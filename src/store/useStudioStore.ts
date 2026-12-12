@@ -1,3 +1,4 @@
+import { staffByMidi } from '../engine/practice';
 import { playOrnaments, type ScoreOrnament } from '../engine/ornaments';
 import { modelNames, takeModelNames, type Pedal } from '../engine/performance/types';
 import { modelScore, renderLocal } from '../engine/performance/client';
@@ -124,13 +125,17 @@ export function getLiveSession(): LiveConductorSession | null {
 }
 
 export interface StudioState {
+  comparing: boolean;
+  pieceId?: string;
   historyWarning: DisplayText;
   openPerformanceMidi: (
     bytes: Uint8Array<ArrayBuffer>,
     title: string,
     label: string | null,
     notation?: SavedNotation,
-    options?: { autoShowSheet?: boolean; isTranscribed?: boolean },
+    options?: { autoShowSheet?: boolean; isTranscribed?: boolean; pieceId?: string;
+      piece?: {source:File; scoreMidi:Midi; loadPages:()=>Promise<string[]>; writtenChords:WrittenChord[]; midiNotation:boolean; id?:string}
+    },
   ) => void;
   openGeneration: (id: number) => Promise<boolean>;
   // Engine status pills
@@ -299,11 +304,13 @@ export const useStudioStore = create<StudioState>((set, get) => {
   };
 
   return {
+    comparing:false,
     historyWarning: '',
     openPerformanceMidi: (bytes, title, label, notation, options) => {
       const st = get();
       if (st.busy || st.liveActive) throw new LocalizedError("请在当前演奏生成结束后试听。");
-      const midi = new Midi(bytes);
+      const piece = options?.piece;
+      const midi = piece?.scoreMidi ?? new Midi(bytes);
       const isMultiInstrument = midi.tracks.some(
         (track) => track.notes.length > 0 && (track.channel === 9 || (track.instrument?.number ?? 0) !== 0),
       );
@@ -315,6 +322,7 @@ export const useStudioStore = create<StudioState>((set, get) => {
           const strikes = track.notes.map((n) => ({
             p: n.midi,
             s: n.time,
+            ...(piece ? {scoreTime:n.time} : {}),
             d: n.duration,
             v: Math.round(n.velocity * 127),
             ...(isMultiInstrument ? { ch, prog } : {}),
@@ -333,7 +341,20 @@ export const useStudioStore = create<StudioState>((set, get) => {
       if (!notes.length) throw new LocalizedError("无法打开这份演奏 MIDI。");
       const duration = notes.reduce((end, n) => Math.max(end, n.s + n.d), 0);
       const scoreMidi = notation ? new Midi() : midi;
-      if (notation) scoreMidi.fromJSON(notation.score);
+      if (notation) {
+        scoreMidi.fromJSON(notation.score);
+        if (Array.isArray(notation.staves)) staffByMidi.set(scoreMidi, new Map(notation.staves));
+        // MIDI export rounds note onsets. Map each attack back to the nearest
+        // written onset so saved variations can still be practised by hand.
+        const anchors = [...notation.clock].sort((a, b) => a.s - b.s);
+        if (anchors.length) {
+          let i = 0;
+          for (const note of notes) {
+            while (i+1 < anchors.length && Math.abs(anchors[i+1].s-note.s) <= Math.abs(anchors[i].s-note.s)) i++;
+            note.scoreTime = anchors[i].scoreTime;
+          }
+        }
+      }
       const source = new File([bytes], title + '.mid', { type: 'audio/midi' });
       const take: TakeRecord = {
         id: crypto.randomUUID(),
@@ -355,7 +376,8 @@ export const useStudioStore = create<StudioState>((set, get) => {
       const lastTick = midi.tracks.reduce((last, track) => Math.max(last, track.notes.at(-1)?.ticks ?? 0), 0);
       set({
         performanceTitle: title,
-        performanceSource: null,
+        comparing:false, pieceId:piece?.id ?? options?.pieceId,
+        performanceSource: piece?.source ?? null,
         ornaments: [],
         savedNotation: notation ?? null,
         scoreMidi,
@@ -366,9 +388,9 @@ export const useStudioStore = create<StudioState>((set, get) => {
         activeTakeId: take.id,
         activeTrack: 'final_restored',
         rawAnnotations: [],
-        writtenChords: notation?.writtenChords ?? [],
-        loadSheetPages: notation ? async () => notation.pages : importedSheetLoader({ midiFile: source, title, composer: '' }),
-        midiNotation: notation?.midiNotation ?? true,
+        writtenChords: piece?.writtenChords ?? notation?.writtenChords ?? [],
+        loadSheetPages: piece?.loadPages ?? (notation ? async () => notation.pages : importedSheetLoader({ midiFile: source, title, composer: '' })),
+        midiNotation: piece?.midiNotation ?? notation?.midiNotation ?? true,
         autoShowSheet: Boolean(options?.autoShowSheet),
         suppressMissingOriginal: Boolean(options?.isTranscribed),
         isMultiInstrument,
@@ -394,9 +416,10 @@ export const useStudioStore = create<StudioState>((set, get) => {
       try {
         const saved = await getGeneration(id);
         if (!saved) throw new LocalizedError("这条生成记录已不可用。");
-        const { score, mixer, ...session } = saved;
+        const { score, mixer, staves, ...session } = saved;
         const scoreMidi = new Midi();
         scoreMidi.fromJSON(score);
+        if(staves)staffByMidi.set(scoreMidi,new Map(staves));
         const source = session.performanceSource;
         let pending: Promise<string[]> | undefined;
         const loadPages = async () => {
@@ -415,7 +438,7 @@ export const useStudioStore = create<StudioState>((set, get) => {
         pianoPlayer.setTrack(take.restoredNotes, take.restoredDuration);
         pianoPlayer.seek(0);
         set({
-          ...session, ornaments:session.ornaments ?? [], savedNotation:null, scoreMidi, isPlaying: false, activeTrack: 'final_restored',
+          comparing:false, pieceId:undefined, ...session, ornaments:session.ornaments ?? [], savedNotation:null, scoreMidi, isPlaying: false, activeTrack: 'final_restored',
           autoShowSheet: false, suppressMissingOriginal: false, isMultiInstrument: false,
           loadSheetPages: () => pending ??= loadPages().catch(e => { pending = undefined; throw e; }),
           stages: { ...session.stages, st5: get().stages.st5 }, progressMsg: '', progressPct: 100,
@@ -808,8 +831,9 @@ export const useStudioStore = create<StudioState>((set, get) => {
 
         set({
           savedNotation: null,
+          comparing:false, pieceId: score.selectedPreset?.id===score.selectedPresetId?score.selectedPresetId:undefined,
           performanceSource: score.originalFile ?? new File([lyCode], score.selectedPresetId + ".ly"),
-          performanceTitle:
+          performanceTitle: st.pieceId && score.selectedPresetId === st.pieceId ? st.performanceTitle :
             imported ? () => imported.title :
             lyCode.match(/^\s*title\s*=\s*"([^"\n]+)"/m)?.[1] ||
             message("自定义乐谱"),
@@ -884,8 +908,8 @@ export const useStudioStore = create<StudioState>((set, get) => {
       const st = get();
       if (st.liveActive) return;
       if (!pianoPlayer.ready) return;
-      if (pianoPlayer.isPlaying) {
-        pianoPlayer.pause();
+      if (pianoPlayer.isPlaying || st.isPlaying) {
+        if (pianoPlayer.isPlaying) pianoPlayer.pause(); else pianoPlayer.stop();
         set({ isPlaying: false });
       } else {
         set({ isPlaying: true });
@@ -918,7 +942,7 @@ export const useStudioStore = create<StudioState>((set, get) => {
       const st = get();
       const take = st.takes.find(t => t.id === st.activeTakeId);
       if (track === 'final_restored' && take && st.scoreMidi) return finalTakeMidi(take, st.scoreMidi.header);
-      if (take?.finalMidi) return take.finalMidi;
+      if (track !== 'score' && take?.finalMidi) return take.finalMidi;
       const scoreHeader = take?.model === 'pianist' || track === 'score' ? st.scoreMidi?.header : undefined;
       if (take?.midi && track !== 'score') {
         const notes = track === 'pianoflow_raw' ? take.midi.raw : take.midi.restored;

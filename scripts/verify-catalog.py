@@ -2,7 +2,7 @@
 import argparse, hashlib, json, os
 from pathlib import Path
 from urllib.parse import quote
-from control_actions import choose_option
+from control_actions import choose_option, download_score
 from playwright.sync_api import sync_playwright, expect
 
 parser = argparse.ArgumentParser()
@@ -58,12 +58,12 @@ with sync_playwright() as pw:
         bach_tab.click()
     expect(page.locator('.score-card')).to_have_count(len(filtered))
     page.locator('.score-card').first.click()
-    expect(page.locator('#lyEditor')).to_have_value((seed/'files'/manifest['scores'][3]['file']).read_text())
+    assert download_score(page) == (seed/'files'/manifest['scores'][3]['file']).read_text()
     page.unroute('**/api/catalog/scores', small_page)
     page.reload()
     for key in ('red_dust_inn', 'sunny_day'):
         choose_option(page.locator('#presetSelect'), key)
-        expect(page.locator('#importedScoreCard')).to_contain_text(next(s['name'] for s in manifest['scores'] if s['id'] == key))
+        expect(page.locator('.piece-name')).to_contain_text(next(s['name'] for s in manifest['scores'] if s['id'] == key))
         expect(page.locator('#renderBtn')).to_be_enabled()
     args.output.parent.mkdir(parents=True, exist_ok=True)
     args.output.write_text(json.dumps({'origin':base, 'composers':listing, 'verifiedFiles':hashes,

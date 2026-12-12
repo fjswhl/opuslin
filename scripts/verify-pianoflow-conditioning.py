@@ -7,7 +7,7 @@ from statistics import mean
 import mido
 from playwright.sync_api import expect, sync_playwright
 
-from control_actions import choose_option
+from control_actions import choose_option, download_score
 
 out = Path(os.getenv("PIANORA_ARTIFACTS", "artifacts/pianoflow-conditioning"))
 out.mkdir(parents=True, exist_ok=True)
@@ -48,13 +48,13 @@ with sync_playwright() as p:
         source = lily(dynamic, tempo)
         (out / f"{name}.ly").write_text(source)
         page.locator("#fileInput").set_input_files(out / f"{name}.ly")
-        expect(page.locator("#lyEditor")).to_have_value(source)
+        assert download_score(page) == source
         choose_option(page.locator("#performanceModel"), "pianoflow")
-        page.locator(".advanced summary").click()
         page.locator("#seed").fill("42")
         choose_option(page.locator("#batchCount"), "1")
         page.locator("#renderBtn").click()
         page.wait_for_url("**/#studio", timeout=240000)
+        page.get_by_role("button", name="音色与导出", exact=True).click()
         report[name] = {
             "score": export(page, "原谱演奏", out / f"{name}-score.mid"),
             "final": export(page, "琶音还原版", out / f"{name}-final.mid"),

@@ -1,3 +1,4 @@
+import { staffByMidi } from './practice';
 import { Midi } from '@tonejs/midi';
 import { readFollowScore, registerFollowScore, type FollowScore } from './followScore';
 import type { WrittenChord } from './harmony';
@@ -9,6 +10,7 @@ export interface SavedNotation {
   layout: FollowScore;
   score: ReturnType<Midi['toJSON']>;
   clock: { scoreTime: number; s: number }[];
+  staves?: [string, number][];
   writtenChords: WrittenChord[];
   bars: number;
   midiNotation: boolean;
@@ -21,7 +23,8 @@ export async function captureNotation(load: () => Promise<string[]>, midi: Midi,
   const earliest = new Map<number, number>();
   for (const note of notes) if (note.scoreTime !== undefined)
     earliest.set(note.scoreTime, Math.min(earliest.get(note.scoreTime) ?? Infinity, note.s));
-  return { version: 1, pages, layout: readFollowScore(pages), score: midi.toJSON(),
+  const staves = staffByMidi.get(midi);
+  return { version: 1, staves: staves ? Array.from(staves) : undefined, pages, layout: readFollowScore(pages), score: midi.toJSON(),
     clock: Array.from(earliest, ([scoreTime, s]) => ({ scoreTime, s })), writtenChords, bars, midiNotation };
 }
 

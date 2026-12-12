@@ -11,10 +11,14 @@ export function SaveRecord({
   title,
   midi,
   disabled,
+  pieceId,
+  notation,
 }: {
   title: string;
   midi: () => Uint8Array;
   disabled?: boolean;
+  pieceId?: string;
+  notation?: () => Promise<Blob | undefined>;
 }) {
   const input = useRef<HTMLInputElement>(null);
   const [open, setOpen] = useState(false);
@@ -63,7 +67,7 @@ export function SaveRecord({
               <Dialog.Title aria-live="polite">{t('已保存到这台设备')}</Dialog.Title>
               <Button asChild>
                 <a href="#records" onClick={() => setOpen(false)}>
-                  {t('我的唱片')}
+                  {t('我的音乐')}
                 </a>
               </Button>
             </>
@@ -74,7 +78,13 @@ export function SaveRecord({
                 if (saving || !name.trim() || disabled) return;
                 setState('saving');
                 try {
-                  await saveRecord(name.trim(), midi());
+                  await saveRecord(
+                    name.trim(),
+                    midi(),
+                    title,
+                    pieceId,
+                    await notation?.().catch(() => undefined),
+                  );
                   setState('saved');
                 } catch {
                   setState('error');
@@ -82,7 +92,11 @@ export function SaveRecord({
               }}
             >
               <Dialog.Title>{t('收进唱片架')}</Dialog.Title>
-              <p>{t('仅在当前浏览器保存这版 MIDI，不会保存原始录音或上传云端。')}</p>
+              <p>
+                {notation
+                  ? t('保存演奏和可用的谱面，仅保存在本机。')
+                  : t('仅在当前浏览器保存这版 MIDI，不会保存原始录音或上传云端。')}
+              </p>
               <Input
                 ref={input}
                 aria-label={t('唱片名称')}

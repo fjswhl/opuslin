@@ -40,6 +40,7 @@ with tempfile.TemporaryDirectory() as tmp, sync_playwright() as pw:
     page.locator("#cfmSteps").fill("4")
     page.locator("#renderBtn").click()
     page.wait_for_url("**/#studio", timeout=180000)
+    page.get_by_role("button", name="音色与导出", exact=True).click()
     expect(page.locator(".mixer-field small")).to_contain_text("就绪", timeout=60000)
     page.get_by_role("button", name="原谱演奏", exact=True).click()
     canvas = page.locator("#pianoCanvas")

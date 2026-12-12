@@ -10,7 +10,7 @@ from playwright.sync_api import expect, sync_playwright
 parser = argparse.ArgumentParser()
 parser.add_argument('--url', default='http://127.0.0.1:4173')
 args = parser.parse_args()
-report_path = Path('artifacts/recent-generations.json')
+report_path = Path(os.getenv('PIANORA_ARTIFACTS', 'artifacts')) / 'recent-generations.json'
 
 
 def scale_file():
@@ -25,6 +25,7 @@ def scale_file():
 
 
 def final_digest(page):
+    page.get_by_role('button', name='音色与导出',exact=True).click()
     with page.expect_download() as download:
         page.locator('#dlMidiBtn').click()
     return hashlib.sha256(Path(download.value.path()).read_bytes()).hexdigest()
@@ -74,6 +75,7 @@ with sync_playwright() as pw:
         page.wait_for_url('**/#studio', timeout=180000)
         print(f'Generated seed {seed}', flush=True)
         if seed == 101:
+            page.get_by_role('button', name='音色与导出',exact=True).click()
             page.locator('#reverbSlider').focus()
             page.locator('#reverbSlider').press('End')
             expected_wet = page.locator('#reverbSlider').input_value()

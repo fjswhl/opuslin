@@ -1,3 +1,4 @@
+import { staffByMidi } from './practice';
 import { LocalizedError, t } from '../i18n';
 /**
  * Pure-browser multi-format score importer for Pianora:
@@ -287,6 +288,8 @@ export async function parseMusicXmlFile(file: File): Promise<ImportedScoreData> 
   const midi = new Midi();
   const PPQ = midi.header.ppq; // 480
   const tempos: Array<{ ticks: number; bpm: number }> = [];
+  const staves = new Map<string, number>();
+  staffByMidi.set(midi, staves);
   const timeSigs: Array<{ ticks: number; timeSignature: number[] }> = [];
   const rawAnnotations: RawArpeggioAnnotation[] = [];
   const arpDedup = new Set<string>();
@@ -470,6 +473,7 @@ export async function parseMusicXmlFile(file: File): Promise<ImportedScoreData> 
                     durationTicks: durTicks,
                     velocity: curVel,
                   };
+                  staves.set(onsetTick + '/' + midiPitch, Number(staff));
                   performanceMarks.set([midi.tracks.length - 1, onsetTick, midiPitch].join('/'), {
                     voice: Number(voice) || pIdx + 1, divisions, measure: barNum - 1, measureStart: measureStartTick,
                     dynamic, dynamicStart,

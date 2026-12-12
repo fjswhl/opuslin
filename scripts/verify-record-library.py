@@ -7,6 +7,7 @@ import hashlib
 import json
 import os
 import re
+import subprocess
 from pathlib import Path
 from urllib.parse import quote
 
@@ -40,7 +41,7 @@ def watch(page):
     page.on("pageerror", lambda exc: errors.append(str(exc)))
     page.goto(base + "/")
     expect(page.locator(".score-card").first).to_be_visible()
-    expect(page.locator(".album")).to_have_count(5)
+    expect(page.locator(".album")).to_have_count(4)
 
 
 def playing(page, clip, after=0.02):
@@ -59,12 +60,17 @@ def desktop(browser):
     capture(page, "discover")
     names = ["satie_gymnopedie_1-5-6-steady", "mozart_sonata_k545_1-1-2-steady",
              "bach_invention_01-1-2-steady", "short_etude-3-4-steady", "bwv846-0"]
+    # The daily record rotates. The shelf contains the other four.
     for i, clip in enumerate(names):
-        ui(".album").nth(i).click()
+        name = ["第一号裸体舞曲", "C 大调钢琴奏鸣曲", "C 大调二部创意曲", "月光小品", "C 大调前奏曲"][i]
+        if name in ui(".featured-intro h1").inner_text():
+            ui(".featured-intro button").first.click()
+        else:
+            ui(".album").filter(has_text=name).click()
         checks[clip] = playing(page, clip)
     ui(".sample-title .favorite").click()
     ui('.record-header a[href="#records"]').click()
-    expect(ui(".collection .album")).to_have_count(1)
+    expect(ui(".collection .favorite-row")).to_have_count(1)
     assert not audio.evaluate("a=>a.paused")
     ui('.record-header nav a[href="#library"]').click()
     ui(".player-more button").click()
@@ -72,7 +78,7 @@ def desktop(browser):
     checks["bwv846-1"] = playing(page, "bwv846-1", 8)
     assert audio.evaluate("a => a.seekable.end(0) > 16")
     page.keyboard.press("Escape")
-    ui(".featured-intro button").last.click()
+    ui(".sample-title a").click()
     staff = ui(".sample-staff")
     expect(staff).to_be_visible()
     ui(".version-choices button").nth(2).click()
@@ -99,7 +105,9 @@ def desktop(browser):
     checks["export_sha256"] = hashlib.sha256(data).hexdigest()
     ui(".record-info .album-actions button").last.click()
     expect(ui("#presetSelect")).to_have_attribute("data-value", "bach_wtc1_prelude1")
-    expect(ui("#lyEditor")).to_have_value(re.compile("BWV"), timeout=30000)
+    expect(ui(".piece-name h1")).to_have_text("C 大调前奏曲", timeout=30000)
+    expect(ui("textarea")).to_have_count(0)
+    expect(ui(".follow-system").first).to_be_visible(timeout=120000)
     capture(page, "editor")
     ui(".wordmark").click()
     search = ui(".record-search input")
@@ -122,14 +130,14 @@ def desktop(browser):
     ui('.record-header a[href="#records"]').click()
     page.reload()
     expect(ui(".collection .favorite")).to_have_count(2)
-    expect(ui(".collection .album")).to_have_count(1)
+    expect(ui(".collection .favorite-row")).to_have_count(2)
     ui(".collection .favorite").first.click()
     expect(ui(".collection .favorite")).to_have_count(1)
     with page.expect_file_chooser() as picker:
         ui(".record-import").click()
     picker.value.set_files(downloaded)
-    expect(ui("#importedScoreCard")).to_be_visible()
-    page.get_by_role("button", name="跳过 AI，直接进入演奏室").click()
+    expect(ui(".piece-name h1")).to_be_visible()
+    ui(".piece-options a").click()
     expect(ui("#playBtn")).to_be_enabled(timeout=120000)
     ui("#playBtn").click()
     page.wait_for_function("Number(document.querySelector('#seekSlider').value) > .3")
@@ -146,7 +154,11 @@ def desktop(browser):
     ui('.press-dialog a[href="#records"]').click()
     expect(ui(".disc-row")).to_contain_text("巴赫 · 我的渐慢版")
     expect(ui(".player")).to_have_attribute("data-playing", "true")
-    ui(".album").first.click()
+    ui('.record-header nav a[href="#library"]').click()
+    if "前奏曲" in ui(".featured-intro h1").inner_text():
+        ui(".featured-intro button").first.click()
+    else:
+        ui(".album").filter(has_text="前奏曲").first.click()
     playing(page, "bwv846-0")
     ui(".menu-trigger").click()
     ui('.record-menu a[href="#studio"]').click()
@@ -177,7 +189,7 @@ def desktop(browser):
     ui(".disc-row div button").last.click()
     expect(ui(".disc-row")).to_have_count(0)
     page.reload()
-    expect(ui(".my-performances .empty-records")).to_be_visible()
+    expect(ui(".my-performances .favorite-row")).to_be_visible()
     checks["saved_midi_replayed_and_removed"] = True
     ui('.record-header a[href="#transcribe"]').click()
     expect(ui(".tx-header")).to_be_visible()
@@ -190,6 +202,62 @@ def desktop(browser):
         expect(save).to_be_visible(timeout=180000)
         checks["transcription"] = ui(".tx-playback-controls .tn").inner_text()
         capture(page, "transcribed")
+        ui(".proofread summary").click()
+        expect(ui(".proofread .choice-trigger")).to_be_enabled(timeout=120000)
+        def export_midi(label):
+            with page.expect_download() as event:
+                page.get_by_role("button", name="MIDI", exact=True).click()
+            target=out/(label+".mid")
+            event.value.save_as(target)
+            return target.read_bytes()
+        def export_xml(label):
+            with page.expect_download() as event:
+                page.get_by_role("button",name="MusicXML",exact=True).click()
+            dest=out/(label+".musicxml")
+            event.value.save_as(dest)
+            return dest.read_text()
+        original=export_midi("transcription-original")
+        score_before=export_xml("transcription-original")
+        ui(".beat-box button").first.click()
+        page.get_by_role("button", name="原声", exact=True).click()
+        page.wait_for_function("document.querySelector('.is-transcriber main audio').currentTime>.12")
+        page.get_by_role("button", name="识别版",exact=True).click()
+        page.get_by_role("button", name="升半音").click()
+        expect(ui(".proofread")).to_contain_text("撤销修改",timeout=60000)
+        changed=export_midi("transcription-edited")
+        assert original!=changed and changed.startswith(b"MThd")
+        score_after=export_xml("transcription-edited")
+        assert score_after != score_before
+        check = """const {Midi}=require('@tonejs/midi'), fs=require('fs');
+const notes=process.argv.slice(1).map(f=>new Midi(fs.readFileSync(f)).tracks.flatMap(t=>
+  t.notes.map(n=>[n.ticks,n.midi])).sort((a,b)=>a[0]-b[0]||a[1]-b[1]));
+const difference=(a,b)=>{const rest=b.map(String);return a.filter(n=>{
+  let index=rest.indexOf(String(n));if(index<0)return true;rest.splice(index,1);return false})};
+console.log(JSON.stringify([difference(notes[0],notes[1]),difference(notes[1],notes[0])]))"""
+        before,after=json.loads(subprocess.check_output(["node","-e",check,str(out/"transcription-original.mid"),
+            str(out/"transcription-edited.mid")],cwd=Path(__file__).resolve().parents[1]))
+        assert len(before)==len(after)==1 and before[0][0]==after[0][0] and after[0][1]==before[0][1]+1,(before,after)
+        checks["correction_pitch"]=[before[0][1], after[0][1]]
+        ui(".tx-sheet-viewport img").first.evaluate("e => e.decode()")
+        ui(".proofread").evaluate("el=>el.scrollIntoView({block:'start'})")
+        capture(page,"note-correction")
+        page.get_by_role("button",name="撤销修改").click()
+        expect(ui(".proofread")).not_to_contain_text("撤销修改",timeout=60000)
+        assert original==export_midi("transcription-reverted")
+        assert score_before==export_xml("transcription-reverted")
+        checks["correction_undo"]=True
+        ui(".proofread").get_by_role("button",name="下一小节").click()
+        expect(ui(".proofread .page-turn")).to_contain_text("第 2 小节")
+        page.get_by_role("button",name="添加音符").click()
+        page.get_by_role("button",name="加入乐谱").click()
+        expect(ui(".proofread")).to_contain_text("撤销修改",timeout=60000)
+        assert len(export_midi("transcription-added"))>len(changed)
+        page.get_by_role("button",name="删去此音").click()
+        expect(ui(".proofread .choice-trigger")).to_be_enabled(timeout=60000)
+        page.get_by_role("button",name="还原识别结果").click()
+        expect(ui(".proofread")).not_to_contain_text("撤销修改",timeout=60000)
+        assert original==export_midi("transcription-reset")
+        checks["add_delete_reset"]=True
         save.click()
         ui(".press-dialog input").fill("从录音制谱 · Prelude")
         ui(".press-dialog button[type=submit]").click()
@@ -210,8 +278,9 @@ def touch(browser):
     for width, height in [(1024, 768), (768, 960), (390, 844), (320, 720), (375, 812)]:
         page.set_viewport_size({"width": width, "height": height})
         capture(page, "discover-" + str(width))
-    ui(".featured-intro button").last.tap()
+    ui(".record-bar .sample-play").tap()
     playing(page, "bwv846-0")
+    ui(".sample-title a").tap()
     ui(".version-choices button").last.tap()
     playing(page, "bwv846-2", 8)
     ui(".sample-staff").tap(position={"x": 230, "y": 55})
@@ -219,7 +288,7 @@ def touch(browser):
     capture(page, "listen-mobile")
     ui(".sample-title .favorite").tap()
     ui('.record-header a[href="#records"]').tap()
-    expect(ui(".album")).to_have_count(1)
+    expect(ui(".music-group")).to_have_count(1)
     expect(ui(".my-performances")).to_be_visible()
     capture(page, "records-mobile")
     ui('.record-header nav a[href="#library"]').tap()
@@ -231,7 +300,7 @@ def touch(browser):
     choose_language(page, "en")
     expect(ui("html")).to_have_attribute("lang", "en")
     capture(page, "english-mobile")
-    ui(".featured-intro button").last.tap()
+    ui(".sample-title a").tap()
     capture(page, "english-listen-mobile")
     page.set_viewport_size({"width": 320, "height": 700})
     capture(page, "english-listen-320")

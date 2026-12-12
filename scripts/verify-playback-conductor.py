@@ -31,11 +31,11 @@ with sync_playwright() as p:
     page.goto(os.getenv("PIANORA_URL","http://127.0.0.1:4275")+"/#editor")
     page.locator("#fileInput").set_input_files({"name":"conduct.ly","mimeType":"text/plain","buffer":score.encode()})
     choose_option(page.locator("#performanceModel"), "pianoflow")
-    page.locator(".advanced summary").click()
     page.locator("#cfmSteps").fill("4")
     choose_option(page.locator("#batchCount"), "1")
     page.locator("#renderBtn").click()
     page.wait_for_url("**/#studio",timeout=240000)
+    page.get_by_role("button", name="音色与导出", exact=True).click()
     controls = page.locator(".playback-conductor")
     tempo = controls.get_by_role("slider",name="实时速度倍率",exact=True)
     velocity = controls.get_by_role("slider",name="实时强弱情绪",exact=True)
@@ -87,7 +87,7 @@ with sync_playwright() as p:
     expect(page.locator("#liveStatus")).to_contain_text("已保存")
     # A paused slider gesture starts at the chosen position, then the end callback
     # persists one take without a separate start or save gesture.
-    page.get_by_role("button",name="试听与导出",exact=True).click()
+    page.get_by_role("button",name="音色与导出",exact=True).click()
     page.locator("#seekSlider").fill(str(round(after["starts"][-5],1)))
     velocity.press("End")
     expect(save).to_be_enabled()

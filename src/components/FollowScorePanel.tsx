@@ -8,11 +8,14 @@ import { followTimeline, readFollowScore, type FollowScore } from '../engine/fol
 import { pianoPlayer } from '../engine/instances';
 import { useStudioStore } from '../store/useStudioStore';
 
-type HarmonyProps = { harmony: Harmony; degrees: boolean };
+type HarmonyProps = { harmony: Harmony; degrees: boolean;
+  onRange?: (first:number,last:number)=>void;
+  onTimeline?: (timeline:ReturnType<typeof followTimeline>)=>void;
+};
 type Bar = ReturnType<typeof followTimeline>[number]['bar'];
 type PageImage = { original: string; highlighted: string };
 
-function ScoreWindow({ score, images, harmony, degrees }: { score: FollowScore; images: PageImage[] } & HarmonyProps) {
+function ScoreWindow({ score, images, harmony, degrees, onRange, onTimeline }: { score: FollowScore; images: PageImage[] } & HarmonyProps) {
   const labels = useHarmonyLayout(score, harmony);
   const isPlaying = useStudioStore(s => s.isPlaying);
   const midi = useStudioStore(s => s.scoreMidi);
@@ -21,10 +24,12 @@ function ScoreWindow({ score, images, harmony, degrees }: { score: FollowScore; 
   const liveStatus = useStudioStore(s => s.liveActive ? s.liveStatus : null);
   const playback = useScoreTimeline(score);
   const { timeline } = playback;
+  useEffect(()=>{ if (timeline.length) onTimeline?.(timeline) },[timeline,onTimeline]);
   // Red pencil: bars where the AI pianist noticeably slows down or presses on against the score.
+  const comparing=useStudioStore(s=>s.comparing);
   const pencil = useMemo(() => {
     const marks = new Map<Bar, string>();
-    if (!midi || track === 'score' || liveStatus !== null) return marks;
+    if (comparing || !midi || track === 'score' || liveStatus !== null) return marks;
     const written = followTimeline(score, midi, [], scoreDuration, false);
     const span = (list: typeof timeline) => (list.at(-1)?.end ?? 0) - (list[0]?.start ?? 0);
     // Compare each bar with the take's own average pace, so the pencil shows rubato, not overall tempo.
@@ -37,7 +42,7 @@ function ScoreWindow({ score, images, harmony, degrees }: { score: FollowScore; 
       if (Math.abs(change) >= 15) marks.set(entry.bar, change < 0 ? `rit. ${change}%` : `accel. +${change}%`);
     });
     return marks;
-  }, [score, midi, timeline, track, scoreDuration, liveStatus]);
+  }, [score, midi, timeline, track, scoreDuration, liveStatus, comparing]);
   const [position, setPosition] = useState({ index: 0, cueIndex: -1 });
   useEffect(() => {
     let frame = 0, lastBar = -1, lastCue = -1;
@@ -57,8 +62,9 @@ function ScoreWindow({ score, images, harmony, degrees }: { score: FollowScore; 
     tick();
     return () => cancelAnimationFrame(frame);
   }, [timeline]);
-  const editable = useStudioStore(s => !s.liveActive && s.activeTrack !== 'score' &&
+  const canRegenerate = useStudioStore(s => !s.liveActive && s.activeTrack !== 'score' &&
     !!s.takes.find(take => take.id === s.activeTakeId && take.model === 'pianoflow')?.perfState);
+  const editable = !comparing&&(Boolean(onRange) || canRegenerate);
   const busy = useStudioStore(s => s.busy);
   const index = timeline[position.index] ? position.index : 0;
   const selection = useScoreRangeSelection(editable && !busy, index);
@@ -106,7 +112,7 @@ function ScoreWindow({ score, images, harmony, degrees }: { score: FollowScore; 
     }
   }}>
     <p className="follow-measure">{editable
-      ? <small>{selection.tapMode ? t('点选起止小节，也可跨行拖选') : t('点击音符定位，拖选小节可重新生成')}</small>
+      ? <small>{selection.tapMode ? t('点选起止小节，也可跨行拖选') : onRange ? t('点音符定位，拖动选小节') : t('点击音符定位，拖选小节可重新生成')}</small>
       : playback.rows.has(active.row) && <small>{t('点击音符可定位播放')}</small>}{t("第 {0} 小节", active.number)}</p>
     <div className="follow-systems" data-playing={isPlaying} data-editable={editable} data-picking={selection.tapMode}
       {...selection.handlers}>
@@ -174,7 +180,8 @@ function ScoreWindow({ score, images, harmony, degrees }: { score: FollowScore; 
         timeline[first].bar.number, timeline[last].bar.number, last-first+1)}</span>}
       {!range && !selection.tapMode && <Button ref={selectButton} size="sm" variant="secondary" disabled={busy}
         onClick={selection.begin}>{t('选择小节')}</Button>}
-      {range && <Button size="sm" disabled={busy} onClick={regenerate}>{t('重新生成选区')}</Button>}
+      {range && onRange && <Button size="sm" disabled={busy} onClick={()=>{onRange(first,last);clearSelection()}}>{t('使用这段')}</Button>}
+      {range && canRegenerate && <Button size="sm" disabled={busy} onClick={regenerate}>{t('重新生成选区')}</Button>}
       {(range || selection.tapMode) && <Button size="sm" variant="ghost" disabled={busy}
         onClick={clearSelection}>{t('取消选择')}</Button>}
     </div>}

@@ -16,6 +16,7 @@ import { useStudioStore, fmtTime } from '../store/useStudioStore';
 import { takeLetter } from './PipelineHeader';
 import { Card } from './ui/card';
 import { Select, SelectOption } from './ui/select';
+import { albums } from '../store/recordPlayer';
 import { Jacket } from './records/Artwork';
 import { TooltipProvider, Tooltip, TooltipContent, TooltipTrigger } from './ui/tooltip';
 
@@ -26,6 +27,9 @@ export function StudioBar() {
 
 /** Persistent transport, synchronised with the piano audio clock. */
 export function PlayerBar({ title }: { title: string }) {
+  const comparing=useStudioStore(s=>s.comparing);
+  const base=useStudioStore(s=>Boolean(s.performanceSource&&s.takes[0]?.id===s.activeTakeId&&s.takes[0].model==='midi'));
+  const cover=useStudioStore(s=>albums.findIndex(a=>a.score===s.pieceId));
   const hasScore = useStudioStore((s) => Boolean(s.scoreMidi));
   const pianoReady = useStudioStore(s => s.pianoReady);
   const isPlaying = useStudioStore((s) => s.isPlaying);
@@ -52,7 +56,7 @@ export function PlayerBar({ title }: { title: string }) {
         seekRef.current.style.setProperty('--played', dur ? Math.min(100, cur / dur * 100) + '%' : '0%');
       }
       if (timeRef.current) {
-        const clock = state.liveActive ? fmtTime(cur) : `${fmtTime(cur)} / ${fmtTime(dur)}`;
+        const clock = state.comparing?t('盲听对比'):state.liveActive ? fmtTime(cur) : `${fmtTime(cur)} / ${fmtTime(dur)}`;
         if (timeRef.current.textContent !== clock) timeRef.current.textContent = clock;
       }
       raf = requestAnimationFrame(syncClock);
@@ -61,13 +65,13 @@ export function PlayerBar({ title }: { title: string }) {
     return () => cancelAnimationFrame(raf);
   }, []);
 
-  const trackName = liveActive ? t("实时指挥") : track === 'score' && !finalTake ? t("原谱演奏")
+  const trackName = comparing?t('盲听对比'):base?t('原谱演奏'):liveActive ? t("实时指挥") : track === 'score' && !finalTake ? t("原谱演奏")
     : track === 'pianoflow_raw' ? t("AI 演绎") : t("版本 {0}", takeLetter(Math.max(0, takeIndex)));
   return (
     <div className="player" data-playing={isPlaying} role="region" aria-label={t("播放")}>
       <a className="player-now" href={location.hash.startsWith('#studio/') ? location.hash : '#studio'}>
         <span className="mini-sleeve" aria-hidden="true">
-          <i className="vinyl-disc"/><Jacket id={4} subtitle="Studio recording" />
+          <i className="vinyl-disc"/><Jacket id={cover<0?4:cover} />
         </span>
         <div className="player-caption"><b title={title}>{title}</b><span>{trackName}</span></div>
       </a>
@@ -85,7 +89,7 @@ export function PlayerBar({ title }: { title: string }) {
           <TooltipContent>{liveActive ? t("停止并保存为版本") : t("停止")}</TooltipContent>
         </Tooltip>
       </div>
-      <div className="player-timeline">
+      <div className="player-timeline" data-blind={comparing}>
         <Slider
           ref={seekRef}
           aria-label={t("播放位置")}
@@ -94,7 +98,7 @@ export function PlayerBar({ title }: { title: string }) {
           max={100}
           step={0.1}
           defaultValue={0}
-          disabled={!hasScore || liveActive}
+          disabled={!hasScore || liveActive || comparing}
           onChange={(e) => seekTo(Number(e.target.value))}
         />
         <span ref={timeRef} id="timeTxt">00:00 / 00:00</span>

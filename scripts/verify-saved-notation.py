@@ -5,7 +5,7 @@ import os
 from pathlib import Path
 from urllib.parse import urlsplit
 
-from control_actions import choose_option
+from control_actions import choose_option, download_score
 from playwright.sync_api import expect, sync_playwright
 
 dev = os.environ["PIANORA_NOTATION_DEV_URL"]
@@ -58,7 +58,7 @@ def snapshot(page):
     hashes = images.evaluate_all("""imgs => Promise.all(imgs.map(async img =>
       Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',
         await (await fetch(img.getAttribute('href'))).arrayBuffer())), b=>b.toString(16).padStart(2,'0')).join('')))""")
-    page.get_by_role("button", name="试听与导出", exact=True).click()
+    page.get_by_role("button", name="音色与导出", exact=True).click()
     with page.expect_download() as dl:
         page.locator("#dlMidiBtn").click()
     return {"bars":bars,"pages": hashes, "midi": hashlib.sha256(Path(dl.value.path()).read_bytes()).hexdigest()}
@@ -71,7 +71,7 @@ with sync_playwright() as pw:
     page = ctx.new_page()
     page.goto(dev + "/#editor")
     page.locator("#fileInput").set_input_files(score)
-    page.wait_for_function("document.querySelector('#lyEditor')?.value.includes('Kinderscenen')")
+    assert "Kinderscenen" in download_score(page)
     choose_option(page.locator("#performanceModel"), "virtuosonet")
     page.locator("#renderBtn").click()
     page.wait_for_function("location.hash === '#studio' || document.querySelector('#errBox')", timeout=240000)

@@ -143,14 +143,14 @@ function SaveDraft({intent,finish}:SaveProps) {
 }
 
 
-export default function AccountLibrary({publishableKey}:{publishableKey:string}) {
-  return <AccountProvider publishableKey={publishableKey}><Profile/></AccountProvider>;
+export default function AccountLibrary({publishableKey,search=''}:{publishableKey:string;search?:string}) {
+  return <AccountProvider publishableKey={publishableKey}><Profile search={search}/></AccountProvider>;
 }
 
-function Profile() {
+function Profile({search}:{search:string}) {
   const {isLoaded,userId} = useAuth();
   if (!isLoaded) return <p role="status">{t("正在打开曲库…")}</p>;
-  if (userId) return <PrivateLibrary key={userId}/>;
+  if (userId) return <PrivateLibrary key={userId} search={search}/>;
   return <section className="profile-page profile-guest">
     <Card className="guest-cover"><Vinyl id={4} subtitle="Personal collection"/><h1>{t("个人中心")}</h1>
       <p>{t("登录后，在这里打开保存的乐谱和演奏，管理分享链接。")}</p></Card>
@@ -158,7 +158,7 @@ function Profile() {
   </section>;
 }
 
-function PrivateLibrary() {
+function PrivateLibrary({search}:{search:string}) {
   const { getToken } = useAuth();
   const { signOut } = useClerk();
   const { user } = useUser();
@@ -226,7 +226,8 @@ function PrivateLibrary() {
     {key:'takes',label:t("演奏"),rows:items.filter(item=>item.has_performance)},
     {key:'shared',label:t("已分享"),rows:items.filter(item=>item.share_id)},
   ] as const;
-  const visible = filters.find(f=>f.key===filter)!.rows;
+  const filtered = filters.find(f=>f.key===filter)!.rows;
+  const visible=filtered.filter(item=>[item.title,item.filename,item.take_label].join(' ').toLowerCase().includes(search.toLowerCase()));
   const date = new Intl.DateTimeFormat(getLocale(),{year:'numeric',month:'short',day:'numeric'});
   const name = user?.fullName || user?.username || t("个人中心");
   const initial = Array.from(user?.fullName || user?.username || user?.primaryEmailAddress?.emailAddress || 'P')[0];
@@ -245,7 +246,7 @@ function PrivateLibrary() {
       {busy && !items.length && <p role="status">{t("正在打开曲库…")}</p>}
       {!busy && !error && !visible.length && <div className="collection-empty"><LibraryBig size={30}/>
         <h3>{items.length ? t("暂无此类作品") : t("曲库里还没有作品")}</h3>
-        {!items.length && <a href="#editor">{t("前往乐谱编辑")} <ArrowUpRight size={16}/></a>}</div>}
+        {!items.length && <a href="#editor">{t("打开作品")} <ArrowUpRight size={16}/></a>}</div>}
       <ul className="collection-list">{visible.map(item=>{
         const performance=Boolean(item.has_performance);
         return <li key={item.id}><div className="work-main">

@@ -1,3 +1,4 @@
+import type { PlaybackWindow } from './practice';
 import { LocalizedError, t, message, type DisplayText } from '../i18n';
 import type { WorkletSynthesizer } from 'spessasynth_lib';
 import { Midi } from '@tonejs/midi';
@@ -212,6 +213,32 @@ export class StudioGrandPianoPlayer {
   private notes: SimpleNote[] = [];
   private duration = 0;
   private onEnd?: () => void;
+  private window: PlaybackWindow | null = null;
+  private nextBeat = 0;
+  private playRequest = 0;
+  private clicks = new Set<OscillatorNode>();
+
+  configureWindow(next: PlaybackWindow | null) {
+    const position = this.getCurrentTime();
+    const playing = this.isPlaying;
+    if (playing) this.pause();
+    this.window = next;
+    this.offsetSec = next && (position < next.from || position >= next.to) ? next.from : position;
+    if (playing) void this.play(this.offsetSec, this.onEnd);
+  }
+
+  private click(ctx: AudioContext, at: number, down: boolean) {
+    const osc = ctx.createOscillator(), gain = ctx.createGain();
+    osc.frequency.value = down ? 1450 : 940;
+    gain.gain.setValueAtTime(0.0001, at);
+    gain.gain.exponentialRampToValueAtTime(down ? 0.21 : 0.14, at + 0.002);
+    gain.gain.exponentialRampToValueAtTime(0.0001, at + 0.045);
+    osc.connect(gain).connect(ctx.destination);
+    this.clicks.add(osc);
+    osc.onended = () => { this.clicks.delete(osc); osc.disconnect(); gain.disconnect(); };
+    osc.start(at);
+    osc.stop(at + 0.05);
+  }
 
   // =========================================================================
   // Master Acoustic Chain Initialization (Sympathetic Worklet + Real Hall IR)
@@ -631,6 +658,7 @@ export class StudioGrandPianoPlayer {
   // Transport & Live Playback
   // =========================================================================
   setTrack(notes: SimpleNote[], duration: number) {
+    this.window = null;
     this.notes = notes;
     this.duration = duration;
     if (this.offsetSec > duration) this.offsetSec = 0;
@@ -667,16 +695,18 @@ export class StudioGrandPianoPlayer {
 
   getCurrentTime(): number {
     if (!this.isPlaying) return this.offsetSec;
-    return this.offsetSec + (performance.now() - this.startPerfMs) / 1000;
+    return this.offsetSec + (performance.now() - this.startPerfMs) / 1000 * (this.window?.rate ?? 1);
   }
 
   seek(sec: number) {
     const wasPlaying = this.isPlaying;
-    this.offsetSec = Math.max(0, Math.min(sec, this.duration));
+    this.offsetSec = Math.max(this.window?.from ?? 0, Math.min(sec, this.window?.to ?? this.duration));
     if (wasPlaying) void this.play(this.offsetSec, this.onEnd);
   }
 
   private releaseAll() {
+    for (const click of this.clicks) click.stop();
+    this.clicks.clear();
     for (const id of this.pendingTimers) window.clearTimeout(id);
     this.pendingTimers = [];
 
@@ -698,13 +728,14 @@ export class StudioGrandPianoPlayer {
   }
 
   stop(resetZero = false) {
+    this.playRequest++;
     this.isPlaying = false;
     if (this.timer !== null) {
       window.clearInterval(this.timer);
       this.timer = null;
     }
     this.releaseAll();
-    if (resetZero) this.offsetSec = 0;
+    if (resetZero) this.offsetSec = this.window?.from ?? 0;
   }
 
   pause() {
@@ -715,14 +746,19 @@ export class StudioGrandPianoPlayer {
 
   async play(fromSec?: number, onEnd?: () => void, isCurrent?: () => boolean) {
     if (!this.notes.length || !this.ready) return;
+    const request = ++this.playRequest;
     const ctx = await this.ensureMasterChain();
     if (ctx.state === 'suspended') await ctx.resume();
 
-    if (isCurrent && !isCurrent()) return;
+    if (request !== this.playRequest || (isCurrent && !isCurrent())) return;
     this.onEnd = onEnd;
     this.stop(false);
     this.offsetSec = fromSec !== undefined ? Math.max(0, Math.min(fromSec, this.duration)) : this.offsetSec;
-    if (this.offsetSec >= this.duration) this.offsetSec = 0;
+    const segment = this.window;
+    if (this.offsetSec >= (segment?.to ?? this.duration) || this.offsetSec < (segment?.from ?? 0))
+      this.offsetSec = segment?.from ?? 0;
+    this.nextBeat = 0;
+    if (segment) while (segment.beats[this.nextBeat]?.time < this.offsetSec - 0.01) this.nextBeat++;
 
     let lo = 0;
     let hi = this.notes.length;
@@ -741,18 +777,36 @@ export class StudioGrandPianoPlayer {
 
     this.timer = window.setInterval(() => {
       if (!this.isPlaying || !this.ctx || !this.dryBus) return;
-      const songSec = this.offsetSec + (performance.now() - this.startPerfMs) / 1000;
+      const songSec = this.getCurrentTime();
+      const speed = segment?.rate ?? 1;
+      if (segment && songSec >= segment.to) {
+        this.stop(true);
+        if (segment.repeat && segment.to > segment.from) {
+          segment.rate = Math.min(1, segment.rate + segment.step);
+          segment.onRepeat?.(segment.rate);
+          void this.play(segment.from, this.onEnd);
+        } else this.onEnd?.();
+        return;
+      }
       const nowAudio = this.ctx.currentTime;
 
-      while (this.nextIdx < this.notes.length && this.notes[this.nextIdx].s <= songSec + LOOKAHEAD) {
+      const horizon = songSec + LOOKAHEAD * speed;
+      if (segment) {
+        while (segment.beats[this.nextBeat]?.time <= horizon) {
+          const beat = segment.beats[this.nextBeat++];
+          if (beat.time < segment.to) this.click(this.ctx, nowAudio + Math.max(0,(beat.time-songSec)/speed), beat.down);
+        }
+      }
+      while (this.nextIdx < this.notes.length && this.notes[this.nextIdx].s <= horizon) {
         const n = this.notes[this.nextIdx++];
+        if (segment && (n.s >= segment.to || (segment.include && !segment.include(n)))) continue;
         if (n.s > this.lastScheduledSec) this.lastScheduledSec = n.s;
         const isDrum = n.ch === 9;
         // Skip percussion when playing through a solo-piano soundbank
         if (isDrum && !this.activeMultiChannel) continue;
 
-        const delta = Math.max(0, n.s - songSec);
-        const dur = Math.max(0.06, n.d);
+        const delta = Math.max(0, (n.s - songSec) / speed);
+        const dur = Math.max(0.06, n.d / speed);
         const onMs = Math.round(delta * 1000);
         const offMs = Math.round((delta + dur) * 1000);
         const pitch = n.p;

@@ -7,7 +7,7 @@ import { Button } from './ui/button';
 import { fmtTime, useStudioStore, type TakeRecord, type TrackKey } from '../store/useStudioStore';
 
 const STAGE_META = [
-  { key: 'st1' as const, get name() { return t(".ly 乐谱编译"); } },
+  { key: 'st1' as const, get name() { return t("准备乐谱"); } },
   { key: 'st2' as const, get name() { return t("装饰音提取"); } },
   { key: 'st3' as const, name: 'PianoFlow AI' },
   { key: 'st4' as const, get name() { return t("符号精准还原"); } },
@@ -43,7 +43,7 @@ function TakeCard({ take, index, checked, select }: { take: TakeRecord; index: n
       title={`${display(take.label)} · ${display(take.subtitle)}`}>
       <span className="take-letter" aria-hidden="true">{takeLetter(index)}</span>
       <b>{t("版本 {0}", takeLetter(index))}</b>
-      <small>{takeModelNames[take.model]} · {fmtTime(take.restoredDuration)}</small>
+      <small>{take.model==='midi'?display(take.label):takeModelNames[take.model]} · {fmtTime(take.restoredDuration)}</small>
       <svg className="take-curve" viewBox="0 0 200 22" preserveAspectRatio="none" aria-hidden="true">
         <line x1="0" x2="200" y1="11" y2="11" stroke="currentColor" strokeOpacity=".18" strokeDasharray="2 3" />
         <path d={curvePath(character.curve, 200, 22)} fill="none" strokeWidth="1.75" strokeLinecap="round"

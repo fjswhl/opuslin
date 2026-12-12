@@ -3,7 +3,7 @@ import json
 import os
 from pathlib import Path
 
-from control_actions import choose_language, choose_option
+from control_actions import choose_language, choose_option, download_score, upload_score
 from playwright.sync_api import expect, sync_playwright
 
 root = Path(__file__).resolve().parents[1]
@@ -42,18 +42,18 @@ with sync_playwright() as pw:
     choose_language(page, "zh-CN")
     expect(page.get_by_role("alert")).to_contain_text("MusicXML 文件解析失败")
     choose_language(page, "en")
-    page.get_by_role("button", name="Open score", exact=True).click()
-    source = page.locator("#lyEditor")
-    expect(source).not_to_have_value("")
-    edited = source.input_value() + "\n% 保留原文 / keep source\n"
-    source.fill(edited)
+    page.locator(".score-card").filter(has_text="Lune Miniature").first.click()
+    expect(page.locator("textarea")).to_have_count(0)
+    edited = download_score(page) + "\n% 保留原文 / keep source\n"
+    upload_score(page, edited)
     choose_language(page, "zh-CN")
-    expect(source).to_have_value(edited)
-    expect(page.get_by_role("heading", name="乐谱编辑")).to_be_visible()
+    assert download_score(page) == edited
+    expect(page.locator(".piece-name h1")).to_be_visible()
     page.locator("#renderBtn").click()
     page.wait_for_url("**/#studio", timeout=240000)
     choose_language(page, "en")
     expect(page.get_by_role("button", name="Shape performance")).to_be_visible()
+    page.get_by_role("button", name="Sound & export").click()
     expect(page.locator("#takesBar [aria-pressed=true]")).to_contain_text("Take A")
     expect(page.locator(".mixer-field small")).to_contain_text("ready", timeout=120000)
     page.get_by_role("button", name="View score").click()

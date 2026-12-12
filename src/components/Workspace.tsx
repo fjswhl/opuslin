@@ -1,17 +1,13 @@
+import { AudioLines, LibraryBig, Music2 } from 'lucide-react';
 import { unpackNotation } from '../engine/savedNotation';
 import { t, display, errorText, type DisplayText } from '../i18n';
 import { lazy, Suspense, useEffect, useState } from 'react';
-import { ArrowRight, AudioLines, LibraryBig, Music2 } from 'lucide-react';
 import { Alert, AlertDescription } from './ui/alert';
 import { Button } from './ui/button';
 import { Card } from './ui/card';
 import { useScoreStore } from '../store/useScoreStore';
 import { useStudioStore } from '../store/useStudioStore';
 import { RecentGenerations } from './RecentGenerations';
-import { Jacket } from './records/Artwork';
-import { label } from '../engine/presets';
-import { FavoriteButton } from './records/Collection';
-import { albums, useRecords } from '../store/recordPlayer';
 import { ScoreSidebar } from './ScoreSidebar';
 const StudioPanel = lazy(() =>
   import('./StudioPanel').then((m) => ({ default: m.StudioPanel })),
@@ -19,14 +15,10 @@ const StudioPanel = lazy(() =>
 
 export default function Workspace({
   page, shareId, publishableKey,
-  title,
-  description,
 }: {
   page: 'editor' | 'studio';
   shareId: string | null;
   publishableKey: string | null;
-  title: string;
-  description: string;
 }) {
   const [shared, setShared] = useState<{id: string; error?: DisplayText} | null>(null);
   useEffect(() => {
@@ -48,12 +40,6 @@ export default function Workspace({
     })();
     return () => controller.abort();
   }, [page, shareId]);
-  const preset = useScoreStore(s=>s.importedScore ? null : s.selectedPresetId);
-  const source = useScoreStore(s => s.selectedPreset);
-  const imported = useScoreStore(s=>s.importedScore);
-  const score = source && source.id === preset ? source : null;
-  const name = imported?.title || (score && (label(score,'displayName') || score.title || label(score,'name')));
-  const cover = albums.findIndex(a=>a.score===preset);
   const takes = useStudioStore((s) => s.takes);
   const error = useStudioStore(s => s.errorMsg);
   const progress = useStudioStore(s => s.progressMsg);
@@ -67,7 +53,12 @@ export default function Workspace({
       !source.loading &&
       source.selectedPresetId === 'short_etude'
     ) {
-      void source.selectPreset('short_etude');
+      let id = 'short_etude';
+      try {
+        const recent = JSON.parse(localStorage.getItem('pianora.lastPiece') || 'null');
+        if (typeof recent?.id === 'string' && recent.id) id = recent.id;
+      } catch { /* Storage can be disabled in private browsing. */ }
+      void source.selectPreset(id);
     }
     const studio = useStudioStore.getState();
     if (page === 'editor' && !studio.pianoReady && !studio.pianoLoading) {
@@ -75,7 +66,7 @@ export default function Workspace({
     }
     const play = (e: KeyboardEvent) => {
       if (
-        page !== 'studio' ||
+        (page !== 'studio' && page !== 'editor') ||
         e.code !== 'Space' ||
         (e.target as HTMLElement).closest(
           'button,input,textarea,a,summary,[role=listbox],[role=option],[contenteditable]',
@@ -83,7 +74,7 @@ export default function Workspace({
       )
         return;
       const st = useStudioStore.getState();
-      if (st.scoreMidi) {
+      if (st.scoreMidi && !st.busy) {
         e.preventDefault();
         st.togglePlay();
       }
@@ -97,34 +88,6 @@ export default function Workspace({
   }
   return (
     <Suspense fallback={<p role="status">{t("正在打开演奏室…")}</p>}>
-      {(page === 'editor' || !takes.length) && (
-        <div className="page-title work-title">
-          {page === 'editor' && cover>=0 ? <Jacket id={cover}/> : <Jacket id={4} subtitle="Piano scores"/>}
-          <div>
-            {page==='editor' && name ? <>
-              <h2 className="eyebrow">{title}</h2>
-              <h1>{name}</h1>
-              <p>{imported?.composer || (score && label(score,'credit')) || description}</p>
-            </> : <>
-              <div className="eyebrow">{page === 'editor' ? t('Pianora 乐谱台') : t('Pianora 演奏室')}</div>
-              <h1>{title}</h1>
-              <p>{description}</p>
-            </>}
-          </div>
-          {page==='editor' && score && <div className="album-actions">
-            <FavoriteButton score={score}/>
-            {cover>=0 && <Button onClick={()=>{
-              useRecords.getState().play(albums[cover].sample);
-              location.hash='listen';
-            }}><AudioLines/>{cover===0?t('跟谱听'):t('试听片段')}</Button>}
-          </div>}
-          {page === 'studio' && (
-            <div className="page-actions">
-              <Button asChild variant="outline"><a href="#editor">{t("前往乐谱编辑")} <ArrowRight /></a></Button>
-            </div>
-          )}
-        </div>
-      )}
       {page === 'editor' && (
         <ScoreSidebar publishableKey={publishableKey}
           onGenerated={() => {
@@ -140,7 +103,7 @@ export default function Workspace({
             <Music2 size={20} />
           </div>
           <h2>{t('演奏室准备就绪')}</h2>
-          <p>{t('从曲谱馆挑选一首作品生成 AI 钢琴家演绎，或在听音扒谱工作室把任意录音直接送入演奏室试听。')}</p>
+          <p>{t('挑一首作品，跟谱听或分手练习。也可以把扒谱结果送到这里试听。')}</p>
           <div className="studio-empty-actions">
             <Button asChild>
               <a href="#library">

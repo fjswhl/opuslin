@@ -142,7 +142,7 @@ interface Connection extends EventTarget {
   type?: string;
 }
 
-let warmPianoFlow = true;
+let warmPianoFlow = false;
 export function setPianoFlowPreload(enabled: boolean) {
   warmPianoFlow = enabled;
   window.dispatchEvent(new Event('pianora:preload-model'));

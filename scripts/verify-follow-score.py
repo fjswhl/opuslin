@@ -2,12 +2,13 @@
 with the audio/model assets installed. PIANORA_URL, PIANORA_BROWSER and
 PIANORA_ARTIFACTS work as in verify-studio.py.
 """
+import base64
 import json
 import os
 import subprocess
 from tempfile import TemporaryDirectory
 from pathlib import Path
-from control_actions import choose_option
+from control_actions import choose_option, upload_score
 from playwright.sync_api import expect, sync_playwright
 
 root = Path(__file__).resolve().parents[1]
@@ -24,6 +25,7 @@ with sync_playwright() as p:
     page.locator("#renderBtn").click()
     page.wait_for_function("location.hash === '#studio' || document.querySelector('#errBox')", timeout=240000)
     assert page.url.endswith("#studio"), page.locator("#errBox").inner_text()
+    page.get_by_role("button", name="音色与导出", exact=True).click()
     systems = page.locator(".follow-system")
     mark = page.locator(".follow-highlight")
     note = page.locator(".follow-note")
@@ -103,15 +105,16 @@ with sync_playwright() as p:
     page.locator(".roll-card").screenshot(path=artifacts / "follow-score-mobile.png")
     page.get_by_role("button", name="查看谱面").click()
     expect(page.locator(".svg-sheet-page svg").first).to_be_visible()
-    page.get_by_role("button", name="试听与导出").click()
+    page.get_by_role("button", name="音色与导出").click()
     expect(mark).to_have_attribute("data-bar", "11")
 
     # A short custom score exercises browser engraving and avoids padding blank rows.
-    page.get_by_role("link", name="乐谱编辑").click()
-    page.locator("#lyEditor").fill((root / "catalog/seed/files/short_etude.ly").read_text() + "\n% follow score E2E")
+    page.get_by_role("link", name="作品").click()
+    upload_score(page, (root / "catalog/seed/files/short_etude.ly").read_text() + "\n% follow score E2E")
     page.locator("#renderBtn").click()
     page.wait_for_function("location.hash === '#studio' || document.querySelector('#errBox')", timeout=180000)
     assert page.url.endswith("#studio"), page.locator("#errBox").inner_text()
+    page.get_by_role("button", name="音色与导出", exact=True).click()
     expect(systems).to_have_count(1, timeout=120000)
     expect(mark).to_have_attribute("data-bar", "1")
     seek.press("End")
@@ -124,8 +127,8 @@ with sync_playwright() as p:
 
     # Each bar has one identifiable attack. Use the exported performance MIDI as
     # an independent clock, including all three passes and both alternative endings.
-    page.get_by_role("link", name="乐谱编辑").click()
-    page.locator("#lyEditor").fill(r"""
+    page.get_by_role("link", name="作品").click()
+    upload_score(page, r"""
 \version "2.24.3"
 theme = \absolute {
   \time 4/4 \tempo 4=100
@@ -139,6 +142,7 @@ theme = \absolute {
     page.locator("#renderBtn").click()
     page.wait_for_function("location.hash === '#studio' || document.querySelector('#errBox')", timeout=180000)
     assert page.url.endswith("#studio"), page.locator("#errBox").inner_text()
+    page.get_by_role("button", name="音色与导出", exact=True).click()
     expect(systems).to_have_count(2, timeout=120000)
     for track in ["AI 演绎", "琶音还原版"]:
         page.get_by_role("button", name=track, exact=True).click()
@@ -176,10 +180,10 @@ theme = \absolute {
         page.get_by_role("button", name="放大").click()
         page.locator(".svg-sheet-page .score-note-hit[data-seek-bar='4']").first.click()
         page.wait_for_function("t => Math.abs(+document.querySelector('#seekSlider').value-t)<0.12", arg=notes[8][1])
-        page.get_by_role("button", name="试听与导出").click()
+        page.get_by_role("button", name="音色与导出").click()
         expect(systems.first).to_have_attribute("data-row", "4")
     # A MusicXML chord, rest and half note exercise OSMD's independent geometry and clock.
-    page.get_by_role("link", name="乐谱编辑").click()
+    page.get_by_role("link", name="作品").click()
     page.locator("#fileInput").set_input_files({
         "name": "cue-rest.musicxml", "mimeType": "application/xml", "buffer": b"""
 <score-partwise version="3.1"><part-list><score-part id="P1"><part-name>Piano</part-name>
@@ -190,10 +194,11 @@ theme = \absolute {
 <note><rest/><duration>1</duration><type>quarter</type></note>
 <note><pitch><step>G</step><octave>4</octave></pitch><duration>2</duration><type>half</type></note>
 </measure></part></score-partwise>"""})
-    expect(page.locator("#importedScoreCard")).to_contain_text("cue-rest")
+    expect(page.locator(".piece-name")).to_contain_text("cue rest")
     choose_option(page.locator("#performanceModel"), "virtuosonet")
     page.locator("#renderBtn").click()
     page.wait_for_url("**/#studio", timeout=180000)
+    page.get_by_role("button", name="音色与导出", exact=True).click()
     page.get_by_role("button", name="原谱演奏", exact=True).click()
     expect(systems).to_have_count(1, timeout=120000)
     seek_to(0.2)
@@ -229,10 +234,30 @@ theme = \absolute {
         expect(hits.last).to_be_focused()
         expect(hits.last).to_have_css("outline-style", "none")
         expect(hits.last).to_have_css("fill-opacity", "0")
+        # Compare the same settled note, independent of its 80 ms onset animation.
+        follow.evaluate("el => Promise.all(el.getAnimations({subtree:true}).map(a => a.finished))")
         focused = follow.screenshot(path=artifacts / "clicked-note-mobile.png")
         hits.last.evaluate("el => el.blur()")
         page.mouse.move(0, 0)
-        assert follow.screenshot() == focused, "Pointer focus or hover painted over the score"
+        blurred = follow.screenshot(path=artifacts / "unfocused-note-mobile.png")
+        # Chrome can round antialiased staff lines by one channel value on repaint.
+        # Compare decoded pixels, keeping both frames and the CSS focus assertions.
+        if focused != blurred:
+            delta = page.evaluate('''async images => {
+              const [a,b] = await Promise.all(images.map(async src => {
+                const image = new Image();
+                image.src = 'data:image/png;base64,' + src;
+                await image.decode();
+                const canvas = document.createElement('canvas');
+                canvas.width = image.width; canvas.height = image.height;
+                const ctx = canvas.getContext('2d');
+                ctx.drawImage(image,0,0);
+                return ctx.getImageData(0,0,image.width,image.height);
+              }));
+              if (a.width !== b.width || a.height !== b.height) return Infinity;
+              return a.data.reduce((max,n,i) => Math.max(max, Math.abs(n-b.data[i])), 0);
+            }''', [base64.b64encode(png).decode() for png in (focused, blurred)])
+            assert delta <= 1, f"Pointer focus or hover painted over the score (maximum channel change {delta})"
 
     (artifacts/"note-seek.json").write_text(json.dumps({
         "source":page.url, "repeatPasses":3, "comparedAgainst":"exported performance MIDI",

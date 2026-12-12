@@ -14,7 +14,7 @@ with sync_playwright() as playwright:
     page = browser.new_page()
     for artist, count in [("周杰伦", 5), ("林俊杰", 4)]:
         page.goto(base)
-        page.get_by_role("tab", name=artist, exact=False).click()
+        choose_option(page.locator("#catalogComposer"), artist)
         cards = page.locator(".score-card")
         expect(cards).to_have_count(count)
         if artist == "林俊杰":
@@ -23,25 +23,26 @@ with sync_playwright() as playwright:
         songs = cards.locator("h3").all_text_contents()
         for song in songs:
             cards.filter(has=page.get_by_role("heading", name=song, exact=True)).click()
-            card = page.locator("#importedScoreCard")
+            card = page.locator(".piece-name")
             expect(card.get_by_role("heading", name=song, exact=True)).to_be_visible()
             expect(page.locator("#renderBtn")).to_be_enabled()
             report[song] = card.inner_text()
             page.go_back()
-            page.get_by_role("tab", name=artist, exact=False).click()
+            choose_option(page.locator("#catalogComposer"), artist)
     playback = []
     page.goto(urljoin(base, "/#editor"))
     for preset, song in [("red_dust_inn", "红尘客栈"), ("back_to_back", "背对背拥抱")]:
         choose_option(page.locator("#presetSelect"), preset)
-        expect(page.locator("#importedScoreCard h3")).to_have_text(song)
+        expect(page.locator(".piece-name h1")).to_have_text(song)
         page.locator("#renderBtn").click()
         page.wait_for_url("**/#studio", timeout=240000)
+        page.get_by_role("button", name="音色与导出", exact=True).click()
         expect(page.locator(".mixer-field small")).to_contain_text("就绪", timeout=120000)
         page.locator("#playBtn").click()
         expect(page.locator("#playBtn")).to_have_text("暂停")
         page.locator("#stopBtn").click()
         playback.append(song)
-        page.get_by_role("link", name="乐谱编辑").click()
+        page.get_by_role("link", name="作品").click()
     report["playback"] = playback
     browser.close()
 

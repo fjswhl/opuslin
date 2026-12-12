@@ -20,12 +20,10 @@ interface ScoreState {
   error: DisplayText;
   pipelineBusy: boolean;
   selectPreset: (id: string) => Promise<void>;
-  setLyCode: (code: string) => void;
   importFile: (file: File) => Promise<boolean>;
-  clearImportedScore: () => void;
 }
 
-export const useScoreStore = create<ScoreState>((set, get) => ({
+export const useScoreStore = create<ScoreState>((set) => ({
   lyCode: '',
   originalFile: null,
   selectedPresetId: 'short_etude',
@@ -35,25 +33,6 @@ export const useScoreStore = create<ScoreState>((set, get) => ({
   error: '',
   pipelineBusy: false,
 
-  setLyCode(code) {
-    revision++;
-    set({
-      lyCode: code,
-      originalFile: null,
-      selectedPresetId: 'custom',
-      importedScore: null,
-      loading: false,
-      error: '',
-    });
-  },
-
-  clearImportedScore() {
-    set({ originalFile: null, importedScore: null, error: '' });
-    if (!get().lyCode) {
-      void get().selectPreset('short_etude');
-    }
-  },
-
   async importFile(file) {
     const request = ++revision;
     set({ loading: true, error: '' });
@@ -62,6 +41,7 @@ export const useScoreStore = create<ScoreState>((set, get) => ({
         const parsed = await parseDirectScoreFile(file);
         if (request === revision) {
           set({
+            lyCode: '', selectedPreset: null,
             originalFile: file,
             importedScore: parsed,
             selectedPresetId: 'imported',
@@ -75,7 +55,7 @@ export const useScoreStore = create<ScoreState>((set, get) => ({
       if (request === revision) {
         set({
           originalFile: file,
-          lyCode: text,
+          selectedPreset: null, lyCode: text,
           importedScore: null,
           selectedPresetId: 'custom',
           loading: false,
@@ -135,7 +115,7 @@ export const useScoreStore = create<ScoreState>((set, get) => ({
     } catch {
       if (request === revision)
         set({
-          selectedPresetId: 'custom',
+          selectedPreset: null, lyCode: '',
           loading: false,
           error: navigator.onLine ? message("曲谱加载失败，请重新选择。") : message("本机尚未缓存这份乐谱，请联网打开一次。"),
         });

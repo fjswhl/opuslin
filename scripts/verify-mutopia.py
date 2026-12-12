@@ -3,7 +3,7 @@ import argparse
 import hashlib
 import json
 from pathlib import Path
-from control_actions import choose_option, menu_option
+from control_actions import choose_option, menu_option, download_score
 from playwright.sync_api import sync_playwright, expect
 
 args = argparse.ArgumentParser()
@@ -16,6 +16,7 @@ with sync_playwright() as pw:
     browser = pw.chromium.launch(channel='chrome')
     page = browser.new_page()
     page.goto(args.url + '/#editor')
+    page.locator(".edition summary").click()
     select = page.locator('#presetSelect')
     select.click()
     expect(menu_option(select, 'short_etude')).to_be_visible(timeout=20000)
@@ -35,10 +36,10 @@ with sync_playwright() as pw:
             expect(page.get_by_role('option').nth(before)).to_be_attached()
         menu_option(select, score['id']).click()
         expect(page.locator('#renderBtn')).to_be_enabled(timeout=30000)
-        actual = page.locator('#lyEditor').input_value()
+        actual = download_score(page)
         digest = hashlib.sha256(actual.encode()).hexdigest()
         if digest != score['sha256']:
-            # Textareas normalize the original CRLF. Verify both the R2 bytes and displayed source.
+            # Reading as text normalizes CRLF. Also check the original bytes.
             detail = page.request.get(args.url + '/api/catalog/scores/' + score['id']).json()
             data = page.request.get(args.url + detail['url']).body()
             assert actual == data.decode().replace('\r\n','\n'), score['id']
@@ -63,7 +64,7 @@ with sync_playwright() as pw:
     page.wait_for_url('**/#studio', timeout=240000)
     page.get_by_role('button', name='查看谱面').click()
     expect(page.locator('.svg-sheet-page svg').first).to_be_visible(timeout=120000)
-    page.get_by_role('button', name='试听与导出').click()
+    page.get_by_role('button', name='音色与导出').click()
     page.locator('#playBtn').click()
     expect(page.locator('#playBtn')).to_have_text('暂停', timeout=90000)
     args.output.parent.mkdir(parents=True, exist_ok=True)

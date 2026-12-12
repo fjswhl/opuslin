@@ -42,6 +42,7 @@ with sync_playwright() as p:
             page.locator("#renderBtn").click()
             page.wait_for_function("location.hash === '#studio' || !!document.querySelector('#errBox')",timeout=1800000)
             assert page.url.endswith("#studio"), page.locator("#errBox").inner_text()
+            page.get_by_role("button", name="音色与导出", exact=True).click()
             expect(page.locator("#takesBar [aria-pressed=true]")).to_contain_text(re.compile({"pianist":"Pianist Transformer","dexter":"DExter","virtuosonet":"VirtuosoNet"}[model]))
             with page.expect_download() as download:
                 page.locator("#dlMidiBtn").click()

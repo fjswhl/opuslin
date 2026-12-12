@@ -1,5 +1,6 @@
 """Interact with Pianora's visible controls in browser E2E flows."""
 import json
+from pathlib import Path
 
 
 def menu_option(trigger, value):
@@ -8,7 +9,33 @@ def menu_option(trigger, value):
     )
 
 
+def reveal(trigger):
+    trigger.wait_for(state="attached")
+    panel = trigger.locator("xpath=ancestor::details[1]")
+    if panel.count() and panel.get_attribute("open") is None:
+        panel.locator("summary").first.click()
+
+
+def download_score(page):
+    """Check the actual file offered in the score credits, without rendering source."""
+    page.locator("#renderBtn:enabled").wait_for(timeout=120000)
+    link = page.locator("#sourceDownload")
+    reveal(link)
+    with page.expect_download() as download:
+        link.click()
+    return Path(download.value.path()).read_text()
+
+
+def upload_score(page, source):
+    page.locator("#fileInput").set_input_files({
+        "name": "custom.ly", "mimeType": "text/plain", "buffer": source.encode()
+    })
+    page.locator('#presetSelect[data-value="custom"]').wait_for(state="attached")
+    page.locator("#renderBtn:enabled").wait_for(timeout=120000)
+
+
 def choose_option(trigger, value):
+    reveal(trigger)
     trigger.click()
     menu_option(trigger, value).click()
 

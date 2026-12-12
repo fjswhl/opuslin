@@ -60,7 +60,7 @@ export function RecordHeader({
           aria-current={page === 'records' || page === 'profile' ? 'page' : undefined}
           onClick={goHome}
         >
-          {t('我的唱片')}
+          {t('我的音乐')}
         </a>
         {page === 'studio' && (
           <a

@@ -5,7 +5,7 @@ import re
 import sys
 from pathlib import Path
 from playwright.sync_api import expect, sync_playwright
-from control_actions import choose_language, choose_option
+from control_actions import choose_language, choose_option, download_score
 
 url, destination = sys.argv[1:]
 out = Path(destination)
@@ -91,6 +91,6 @@ with sync_playwright() as p:
     fits()
     page.locator(".score-card").first.click()
     page.wait_for_url("**/#editor")
-    expect(page.locator("#lyEditor")).to_have_value(re.compile("BWV 846"), timeout=30000)
+    assert "BWV 846" in download_score(page)
     browser.close()
 (out / "report.json").write_text(json.dumps(report, ensure_ascii=False, indent=2) + "\n")

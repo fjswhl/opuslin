@@ -2,7 +2,7 @@
 import json
 import os
 from pathlib import Path
-from control_actions import choose_language, choose_option
+from control_actions import choose_language, choose_option, upload_score
 from playwright.sync_api import expect, sync_playwright
 
 out = Path(os.getenv("PIANORA_ARTIFACTS", "artifacts"))
@@ -32,13 +32,12 @@ with sync_playwright() as pw:
     errors = []
     page.on('pageerror', lambda error: errors.append(str(error)))
     page.goto(url + '/#editor')
-    editor = page.locator('#lyEditor')
-    expect(editor).not_to_have_value('')
-    editor.fill(ly)
+    upload_score(page, ly)
     def generate():
         page.locator('#renderBtn').click()
         page.wait_for_function("location.hash === '#studio' || document.querySelector('#errBox')", timeout=240000)
         assert page.url.endswith('#studio'), page.locator('#errBox').inner_text()
+        page.get_by_role("button", name="音色与导出", exact=True).click()
         expect(page.locator('.mixer-field small')).to_contain_text('就绪', timeout=120000)
         page.get_by_role('button', name='原谱演奏',exact=True).click()
     generate()
@@ -81,8 +80,8 @@ with sync_playwright() as pw:
     page.get_by_label('和声分析').uncheck()
     expect(page.locator('.harmony-overlay')).to_have_count(0)
     page.get_by_label('和声分析').check()
-    page.get_by_role('link',name='乐谱编辑').click()
-    editor.fill(r'''\version "2.24.3"
+    page.get_by_role('link',name='作品').click()
+    upload_score(page, r'''\version "2.24.3"
 harmonyStudyChanges = \chordmode { \repeat volta 2 { f2:maj7 g:7 } c1 }
 melody = { \key c \major \tempo 4 = 120 \repeat volta 2 { <c' e' g'>1 } <c' e' g'>1 }
 \score { << \new ChordNames \harmonyStudyChanges \new Staff \melody >> \layout {} }
@@ -94,7 +93,7 @@ melody = { \key c \major \tempo 4 = 120 \repeat volta 2 { <c' e' g'>1 } <c' e' g
         page.locator('#seekSlider').fill(seconds)
         expect(current).to_have_text(chord)
         expect(page.locator('.harmony-readout')).to_contain_text('原谱标记')
-    page.get_by_role('link',name='乐谱编辑').click()
+    page.get_by_role('link',name='作品').click()
     page.locator('#fileInput').set_input_files({'name':'harmony.musicxml','mimeType':'application/xml',
         'buffer':(xml % (triad('CEG'),triad('GBD'))).encode()})
     generate()
@@ -106,16 +105,16 @@ melody = { \key c \major \tempo 4 = 120 \repeat volta 2 { <c' e' g'>1 } <c' e' g
     choose_language(page, 'zh-CN')
     page.locator('#seekSlider').fill('1.7')
     expect(current).to_have_text('G7')
-    page.get_by_role('link',name='乐谱编辑').click()
+    page.get_by_role('link',name='作品').click()
     choose_option(page.locator('#presetSelect'), 'sunny_day')
-    expect(page.locator('#importedScoreCard')).to_be_visible()
+    expect(page.locator('.piece-name')).to_be_visible()
     generate()
     page.get_by_role('button',name='显示 MIDI 随奏谱').click()
     expect(page.locator('.follow-system .harmony-labels text').first).to_be_visible(timeout=120000)
 
     # An engraved MusicXML title must stay clear of dense harmony labels, and
     # colliding labels move to a second line instead of squeezing together.
-    page.get_by_role('link',name='乐谱编辑').click()
+    page.get_by_role('link',name='作品').click()
     page.locator('#fileInput').set_input_files({'name':'titled.musicxml','mimeType':'application/xml',
         'buffer':(xml % (triad('CEG'),triad('GBD'))).replace(
             '<part-list>', '<work><work-title>Authored chords</work-title></work><part-list>').encode()})

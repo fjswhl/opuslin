@@ -6,7 +6,7 @@ import uuid
 from pathlib import Path
 from urllib.parse import parse_qsl, urlencode, urlparse, urlunparse
 from urllib.request import Request, urlopen
-from control_actions import choose_option
+from control_actions import choose_option, download_score, upload_score
 from playwright.sync_api import expect, sync_playwright
 
 base = "http://127.0.0.1:8791"
@@ -27,11 +27,11 @@ def clerk(path, method="POST", body=None):
 email = "pianora-" + uuid.uuid4().hex + "+clerk_test@example.com"
 testing_token = clerk("testing_tokens", body={})["token"]
 user = clerk("users", body={"email_address":[email], "first_name":"Aria", "last_name":"Lin", "skip_password_requirement":True})
-music = '\\header {\n title = "晨光练习曲"\n}\n\\score { { c4 d e f } }'
+music = '\\header {\n title = "晨光练习曲"\n}\n\\score { { c4 d e f } \\layout {} \\midi {} }'
 def verify_performance(page, browser):
     import hashlib
     page.locator("#fileInput").set_input_files({"name":"夜曲片段.mid", "mimeType":"audio/midi", "buffer":Path("artifacts/browser-models/inputs/classical.mid").read_bytes()})
-    page.locator("#importedScoreCard").wait_for()
+    page.locator(".piece-name").wait_for()
     choose_option(page.locator("#performanceModel"), "pianist")
     page.locator("#renderBtn").click()
     page.wait_for_url("**/#studio", timeout=300000)
@@ -47,7 +47,7 @@ def verify_performance(page, browser):
         hashes = images.evaluate_all("""imgs => Promise.all(imgs.map(async img =>
           Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',
             await (await fetch(img.getAttribute('href'))).arrayBuffer()))).join(',')))""")
-        page.get_by_role("button", name="试听与导出",exact=True).click()
+        page.get_by_role("button", name="音色与导出",exact=True).click()
         return hashes
     original_sheet = sheet(page)
     final_midi = download(page.locator("#dlMidiBtn"))
@@ -118,9 +118,10 @@ try:
                 route.continue_()
         page.route("**/*", testing_request)
         page.goto(base + "/#editor")
-        page.locator("#lyEditor").fill(music)
+        upload_score(page, music)
+        page.locator(".edition summary").click()
         expect(page.locator(".crumb button")).to_have_count(0)
-        page.locator("main .editing").get_by_role("button", name="保存到曲库").click()
+        page.locator("main .edition").get_by_role("button", name="保存到曲库").click()
         identifier = page.locator('dialog input[autocomplete*=email], dialog input[name=identifier]').first
         identifier.fill(email, timeout=45000)
         identifier.press("Enter")
@@ -139,7 +140,7 @@ try:
         page.get_by_role("link", name="个人中心",exact=True).first.click()
         expect(page.locator(".collection-list > li").first).to_contain_text("晨光练习曲", timeout=20000)
         page.get_by_role("button", name="打开乐谱").click()
-        expect(page.locator("#lyEditor")).to_have_value(music)
+        assert download_score(page) == music
         if os.getenv("PIANORA_TEST_PERFORMANCE"):
             performance = verify_performance(page, browser)
         page.get_by_role("link", name="个人中心",exact=True).first.click()

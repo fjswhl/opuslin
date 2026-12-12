@@ -3,7 +3,7 @@ import argparse, hashlib, json, os, re
 from collections import Counter
 from pathlib import Path
 from urllib.parse import urlencode
-from control_actions import choose_option
+from control_actions import choose_option, reveal, download_score
 from playwright.sync_api import sync_playwright, expect
 
 parser = argparse.ArgumentParser()
@@ -87,9 +87,10 @@ with sync_playwright() as pw:
             card.first.click()
             expect(page.locator('#presetSelect')).to_have_attribute("data-value", sample)
             if expected['file'].endswith('.ly'):
-                expect(page.locator('#lyEditor')).to_have_value(re.compile(r'\\version'), timeout=30000)
+                assert r'\version' in download_score(page)
             else:
-                expect(page.locator('#importedScoreCard')).to_be_visible(timeout=30000)
+                expect(page.locator('.piece-name')).to_be_visible(timeout=30000)
+            reveal(page.locator('#sourceDownload'))
             download = page.get_by_role('link',name='下载原谱')
             with page.expect_download() as saved:
                 download.click()
@@ -104,7 +105,7 @@ with sync_playwright() as pw:
         page.wait_for_url('**/#studio', timeout=240000)
         page.get_by_role('button', name='查看谱面').click()
         expect(page.locator('.svg-sheet-page svg').first).to_be_visible(timeout=150000)
-        page.get_by_role('button', name='试听与导出').click()
+        page.get_by_role('button', name='音色与导出').click()
         page.locator('#playBtn').click()
         expect(page.locator('#playBtn')).to_have_text('暂停', timeout=90000)
     args.output.parent.mkdir(parents=True,exist_ok=True)

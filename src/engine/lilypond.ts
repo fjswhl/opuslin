@@ -23,6 +23,7 @@ type Compiler = ReturnType<typeof createReusableCompiler>;
 export class BrowserLilyPondEngine {
   private ready?: Promise<Compiler>;
   private progress?: Progress;
+  private lastSheet?: { source: string; load: () => Promise<string[]> };
   private last?: { source: string; data: ScoreData };
 
   // Share initialization between editing and generation, including the first download.
@@ -82,12 +83,15 @@ export class BrowserLilyPondEngine {
   }
 
   sheetLoader(source: string) {
+    if (this.lastSheet?.source === source) return this.lastSheet.load;
     let pending: Promise<string[]> | undefined;
-    return () =>
+    const load = () =>
       (pending ??= this.run(source, 'svg').then(result => result.svgPages).catch(error => {
         pending = undefined;
         throw error;
       }));
+    this.lastSheet = { source, load };
+    return load;
   }
 
   async compile(source: string, onProgress?: Progress) {

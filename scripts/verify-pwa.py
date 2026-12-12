@@ -11,7 +11,7 @@ import threading
 import time
 from urllib.parse import urlsplit
 
-from control_actions import choose_option
+from control_actions import choose_option, download_score, reveal
 from playwright.sync_api import expect, sync_playwright
 
 parser = argparse.ArgumentParser()
@@ -136,7 +136,7 @@ with TemporaryDirectory() as profile, sync_playwright() as pw:
     assert page.evaluate("p=>fetch(p,{cache:'no-store',headers:{Authorization:'fixture'}}).then(r=>r.text())",css) == "authorized-network-response"
     expect(page.locator(".score-card").first).to_be_visible()
     page.locator(".score-card").first.click()
-    expect(page.locator("#lyEditor")).to_have_value(source.decode())
+    assert download_score(page) == source.decode()
     for path in private:
         page.evaluate("path=>fetch(path).then(r=>r.text())",path)
     all_keys = """async()=> (await Promise.all((await caches.keys()).filter(k=>k.startsWith('pianora-pwa-'))
@@ -146,6 +146,7 @@ with TemporaryDirectory() as profile, sync_playwright() as pw:
         choose_option(page.locator("#performanceModel"), "virtuosonet")
         page.locator("#renderBtn").click()
         page.wait_for_url("**/#studio",timeout=200000)
+        page.get_by_role("button", name="音色与导出", exact=True).click()
         expect(page.locator(".follow-system").first).to_be_visible(timeout=90000)
         expect(page.locator(".mixer-field small")).to_contain_text("就绪",timeout=120000)
         report["midi"] = digest(page)
@@ -162,11 +163,15 @@ with TemporaryDirectory() as profile, sync_playwright() as pw:
     expect(page.locator(".pwa-offline")).to_be_visible()
     expect(page.locator(".score-card").first).to_be_visible()
     page.locator(".score-card").first.click()
-    expect(page.locator("#lyEditor")).to_have_value(source.decode())
+    assert download_score(page) == source.decode()
     if args.playback:
         page.locator(".pwa-offline").click()
-        page.locator(".recent-generations li button").first.click()
+        recent=page.locator(".recent-generations li button").first
+        reveal(recent)
+        recent.click()
+        expect(page.locator(".recent-generations details[open]")).to_have_count(0)
         expect(page.locator(".follow-system").first).to_be_visible(timeout=60000)
+        page.get_by_role("button", name="音色与导出", exact=True).click()
         assert digest(page) == report["midi"]
         page.locator("#playBtn").click()
         page.wait_for_function("Number(document.querySelector('#seekSlider').value) > 0.5")
@@ -176,6 +181,7 @@ with TemporaryDirectory() as profile, sync_playwright() as pw:
         choose_option(page.locator("#performanceModel"), "virtuosonet")
         page.locator("#renderBtn").click()
         page.wait_for_url("**/#studio",timeout=200000)
+        page.get_by_role("button", name="音色与导出", exact=True).click()
         assert digest(page) == report["midi"]
     report["offlineCatalogAndSource"] = True
     report["offlinePlaybackAndGeneration"] = args.playback

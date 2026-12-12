@@ -1,5 +1,5 @@
-import { normalizeSearch, searchTerms } from '../../../catalog/search';
-import { ArrowUpRight, AudioLines, BookOpen, ChevronRight, Heart, Pause, Play } from 'lucide-react';
+import { useState, useEffect } from 'react';
+import { ArrowUpRight, AudioLines, BookOpen, Heart, Pause, Play } from 'lucide-react';
 import { getLocale, t } from '../../i18n';
 import { albums, matchingAlbums, togglePreview, useRecords } from '../../store/recordPlayer';
 import { Button } from '../ui/button';
@@ -40,16 +40,42 @@ export function Caption({ index }: { index: number }) {
 function albumClip(index: number, clip: string) {
   return index === 0 && clip.startsWith('bwv846-') ? clip : albums[index].sample;
 }
-function showFeatured() {
-  const s = useRecords.getState();
-  if (!s.playing || !s.clip.startsWith('bwv846-')) s.play(albumClip(0, s.clip));
-  location.hash = 'listen';
+const listeningNotes = [
+  '听左手的低音怎样在重复的分解和弦里缓缓移动。',
+  '留意低音和第二拍的和弦之间，空出了多少时间。',
+  '听右手唱出旋律，左手轻轻托住每一句。',
+  '听开头的旋律从右手传到左手。',
+  '留意和弦中的音怎样从低到高依次落下。',
+] as const;
+function daily() {
+  const day = new Date();
+  return Math.floor(Date.UTC(day.getFullYear(), day.getMonth(), day.getDate()) / 86400000) % albums.length;
 }
-export function Discover({ search }: { search: string }) {
-  const a = albums[0];
-  const playing = useRecords((s) => s.playing && s.clip.startsWith('bwv846-'));
+function lastPiece() {
+  try {
+    const recent = JSON.parse(localStorage.getItem('pianora.lastPiece') || 'null');
+    if (
+      typeof recent?.id === 'string' &&
+      typeof recent.title === 'string' &&
+      Number(localStorage.getItem('pianora.position.' + recent.id)) > 1
+    )
+      return recent as { id: string; title: string };
+  } catch {}
+}
+export function Discover({ search, openScore }: { search: string; openScore: (id: string) => void }) {
+  const [index, choose] = useState(daily);
+  const [resume] = useState(lastPiece);
+  useEffect(() => {
+    const timer = window.setInterval(() => choose(daily()), 60000);
+    return () => clearInterval(timer);
+  }, []);
+  const a = albums[index];
+  const playing = useRecords((s) => s.playing && s.clip === albumClip(index, s.clip));
+  function showFeatured() {
+    openScore(a.score);
+  }
   const matches = matchingAlbums(search);
-  const order = [1, 2, 3, 4, 0].filter((id) => matches.includes(id));
+  const order = [1, 2, 3, 4, 0].filter((id) => matches.includes(id) && (search || id !== index));
   return (
     <>
       {!search && (
@@ -63,14 +89,15 @@ export function Discover({ search }: { search: string }) {
             </div>
             <h1>{t(a.title)}</h1>
             <p>
-              {t('约翰·塞巴斯蒂安·巴赫')} <span>/</span> {a.opus}
+              {getLocale() === 'zh-CN' ? t(a.composer) : a.artist} <span>/</span> {a.opus}
             </p>
+            <p className="listening-note">{t(listeningNotes[index])}</p>
             <div className="album-actions">
               <Button
                 onClick={() =>
                   playing
                     ? useRecords.getState().pause()
-                    : togglePreview(albumClip(0, useRecords.getState().clip))
+                    : togglePreview(albumClip(index, useRecords.getState().clip))
                 }
               >
                 {playing ? <Pause fill="currentColor" /> : <Play fill="currentColor" />}
@@ -88,9 +115,16 @@ export function Discover({ search }: { search: string }) {
             aria-label={t('打开今日唱片')}
             onClick={showFeatured}
           >
-            <Vinyl />
+            <Vinyl id={index} />
           </Button>
         </section>
+      )}
+      {resume && !search && (
+        <Button className="resume-piece" variant="ghost" onClick={() => openScore(resume.id)}>
+          <Play />
+          {t('继续听')} · {resume.title}
+          <ArrowUpRight />
+        </Button>
       )}
       {order.length > 0 && (
         <section className="album-shelf">
@@ -114,7 +148,7 @@ function Albums({ ids }: { ids: number[] }) {
   const clip = useRecords((s) => s.clip);
   const active = useRecords((s) => (s.playing ? s.clip : ''));
   return (
-    <div className="albums">
+    <div className={ids.length === 4 ? 'albums four-albums' : 'albums'}>
       {ids.map((index) => {
         const album = albums[index];
         const sample = albumClip(index, clip);
@@ -139,74 +173,27 @@ function Albums({ ids }: { ids: number[] }) {
     </div>
   );
 }
-export function Collection({
-  openScore,
-  search,
-  children,
-}: {
-  openScore: (id: string) => void;
-  search: string;
-  children: React.ReactNode;
-}) {
-  const favorites = useRecords((s) => s.favorites);
-  const term = search.trim();
-  const terms = searchTerms(term);
-  const matchedAlbums = matchingAlbums(term);
-  const rows = favorites.filter((f) => {
-    const idx = albums.findIndex((a) => a.score === f.id);
-    return (
-      !term ||
-      (idx !== -1 && matchedAlbums.includes(idx)) ||
-      terms.every((word) => normalizeSearch(Object.values(f).join(' ')).includes(word))
-    );
-  });
-  const ids = rows.map((f) => albums.findIndex((a) => a.score === f.id)).filter((i) => i !== -1);
+export function Collection({ children, cloud }: { children: React.ReactNode; cloud?: React.ReactNode }) {
+  const [online, setOnline] = useState(false);
   return (
     <section className="collection">
       <div className="page-title">
         <div>
-          <div className="eyebrow">{t('本机收藏')}</div>
-          <h1>{t('我的唱片')}</h1>
+          <div className="eyebrow">{online && cloud ? t('云端曲库') : t('本机收藏')}</div>
+          <h1>{t('我的音乐')}</h1>
         </div>
-        <Button asChild variant="outline">
-          <a href="#library">
-            {t('发现')}
-            <ArrowUpRight />
-          </a>
-        </Button>
-      </div>
-      <div className="record-shelves">
-        <div>
-          {ids.length > 0 && <Albums ids={ids} />}
-          <div className="shelf-heading">
-            <h2>
-              {t('收藏的曲谱')} · {rows.length}
-            </h2>
+        {cloud && (
+          <div className="music-tabs" role="group" aria-label={t('我的音乐')}>
+            <Button variant="ghost" aria-pressed={!online} onClick={() => setOnline(false)}>
+              {t('本机保存')}
+            </Button>
+            <Button variant="ghost" aria-pressed={online} onClick={() => setOnline(true)}>
+              {t('云端曲库')}
+            </Button>
           </div>
-          {!rows.length && (
-            <p className="empty-records">
-              {term ? t('没有符合这些条件的曲谱。') : t('点曲目旁的爱心，把喜欢的作品收进这台设备。')}
-            </p>
-          )}
-          {rows.map((row) => {
-            const name =
-              getLocale() === 'en'
-                ? row.displayNameEn || row.nameEn || row.name
-                : row.displayName || row.name;
-            return (
-              <div className="catalog-row" key={row.id}>
-                <Button variant="ghost" className="favorite-row" onClick={() => openScore(row.id)}>
-                  <BookOpen />
-                  <span>{name}</span>
-                  <ChevronRight />
-                </Button>
-                <FavoriteButton score={row} />
-              </div>
-            );
-          })}
-        </div>
-        {children}
+        )}
       </div>
+      {online && cloud ? cloud : children}
     </section>
   );
 }

@@ -16,6 +16,7 @@ with sync_playwright() as pw:
     choose_option(page.locator("#performanceModel"), "virtuosonet")
     page.locator("#renderBtn").click()
     page.wait_for_url("**/#studio", timeout=180000)
+    page.get_by_role("button", name="音色与导出", exact=True).click()
     player = page.locator(".player")
     disc = player.locator(".vinyl-disc")
     play = player.locator("#playBtn")

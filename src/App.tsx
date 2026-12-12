@@ -3,7 +3,6 @@ import {
   currentPage,
   sharedTake,
   pageTitles,
-  workspaceDescriptions,
   type Page,
   type ReturnPage,
 } from './navigation';
@@ -112,7 +111,7 @@ export function App() {
       className={
         'shell page-' +
         page +
-        (showBar || page === 'studio' ? ' has-player' : '') +
+        (showBar || page === 'studio' || page==='editor' ? ' has-player' : '') +
         (page === 'transcribe' ? ' is-transcriber' : '')
       }
     >
@@ -144,7 +143,7 @@ export function App() {
         {page !== 'editor' && fileError && <p role="alert">{display(fileError)}</p>}
         {page === 'library' && (
           <>
-            <Discover search={search} />
+            <Discover search={search} openScore={openScore} />
             <div className="shelf-heading catalog-title">
               <h2>{t(pageTitles.library)}</h2>
               <Button variant="ghost" disabled={pipelineBusy} onClick={importScore}>
@@ -158,9 +157,9 @@ export function App() {
         {page === 'listen' && <Listening returnTo={returnTo} openScore={openScore} />}
         {page === 'records' && (
           <>
-            <Collection search={search} openScore={openScore}>
+            <Collection cloud={online&&publishableKey?<Suspense fallback={<p role="status">{t('正在打开曲库…')}</p>}><AccountLibrary publishableKey={publishableKey} search={search}/></Suspense>:null}>
               <Suspense fallback={null}>
-                <MyPerformances search={search} connected={Boolean(publishableKey)} />
+                <MyPerformances search={search} openScore={openScore} />
               </Suspense>
             </Collection>
           </>
@@ -193,8 +192,6 @@ export function App() {
               page={page}
               shareId={shareId}
               publishableKey={online ? publishableKey : null}
-              title={t(pageTitles[page])}
-              description={t(workspaceDescriptions[page])}
             />
           </Suspense>
         )}

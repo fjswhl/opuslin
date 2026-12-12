@@ -19,14 +19,11 @@ with sync_playwright() as playwright:
             choose_option(page.locator("#presetSelect"), preset)
         else:
             page.locator("#fileInput").set_input_files(root / "catalog/seed/files/mandopop" / (song + ".mid"))
-        expect(page.locator("#importedScoreCard")).to_contain_text(song)
+        expect(page.locator(".piece-name")).to_contain_text(song)
         page.locator("#renderBtn").click()
         page.wait_for_url("**/#studio", timeout=240000)
-        expect(page.get_by_role("button", name="显示 MIDI 随奏谱")).to_be_visible()
-        assert not page.evaluate("performance.getEntriesByType('resource').some(e => e.name.includes('/MidiToMusicXML-'))")
-        if not preset:
-            page.get_by_role("button", name="显示 MIDI 随奏谱").click()
-            expect(page.locator(".follow-system").first).to_be_visible(timeout=90000)
+        # The immersive view now shows inferred notation straight away.
+        expect(page.locator(".follow-system").first).to_be_visible(timeout=90000)
         page.get_by_role("button", name="查看谱面").click()
         pages = page.locator(".svg-sheet-page svg:not(.harmony-overlay)")
         expect(pages.first).to_be_visible(timeout=90000)
@@ -34,7 +31,7 @@ with sync_playwright() as playwright:
         report[song] = {"pages": pages.count(), "entry": "preset" if preset else "upload"}
         if preset:
             page.locator("#svgGallery").screenshot(path=output / "midi-notation.png")
-        page.get_by_role("button", name="试听与导出").click()
+        page.get_by_role("button", name="音色与导出").click()
         expect(page.locator(".follow-system").first).to_be_visible(timeout=90000)
         expect(page.locator(".mixer-field small")).to_contain_text("就绪", timeout=120000)
         page.locator("#playBtn").click()

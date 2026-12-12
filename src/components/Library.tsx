@@ -104,6 +104,11 @@ export function Library({ openScore, search }: { openScore: (id: string) => void
 
   return (
     <div className="library">
+      {browsing&&<div className="themes" role="group" aria-label={t('主题歌单')}>
+        {([['genre','nocturne','夜晚聆听'],['level','intro','适合初学者'],['duration','short','3 分钟以内']] as const).map(([key,value,title])=>
+          <Button key={key} variant="outline" aria-pressed={selected[key]===value}
+            onClick={()=>{stopStudy();setCollection('');setComposer('');setSelected(selected[key]===value?{}:{[key]:value})}}>{t(title)}</Button>)}
+      </div>}
       <LibraryViews
         mode={mode}
         change={(next) => {

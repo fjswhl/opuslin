@@ -4,7 +4,7 @@ import json
 from pathlib import Path
 
 import mido
-from control_actions import choose_option
+from control_actions import choose_option, download_score
 from playwright.sync_api import sync_playwright
 
 parser = argparse.ArgumentParser()
@@ -108,13 +108,14 @@ with sync_playwright() as p:
         page.goto(args.url.rstrip("/") + "/#editor")
         page.locator("#fileInput").set_input_files(path)
         if filename.endswith(".ly"):
-            page.wait_for_function("code => document.querySelector('#lyEditor')?.value === code", arg=data)
+            assert download_score(page) == data
         else:
-            page.locator("#importedScoreCard").wait_for()
+            page.locator(".piece-name").wait_for()
         choose_option(page.locator("#performanceModel"), args.model or ("virtuosonet" if filename in (mozart.name, goldberg.name, invention.name) else "pianist"))
         page.locator("#renderBtn").click()
         page.wait_for_function("location.hash === '#studio' || document.querySelector('#errBox')", timeout=900000)
         assert page.url.endswith("#studio"), page.locator("#errBox").inner_text()
+        page.get_by_role("button", name="音色与导出", exact=True).click()
         for variant in ["原谱演奏", "AI 演绎", "琶音还原版"]:
             page.get_by_role("button", name=variant, exact=True).click()
             with page.expect_download() as dl:

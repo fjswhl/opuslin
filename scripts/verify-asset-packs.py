@@ -23,6 +23,7 @@ def generate(page):
     page.locator("#renderBtn").click()
     page.wait_for_function("location.hash === '#studio' || document.querySelector('#errBox')", timeout=180000)
     assert page.url.endswith("#studio"), page.locator("#errBox").inner_text()
+    page.get_by_role("button", name="音色与导出", exact=True).click()
     expect(page.locator(".mixer-field small")).to_contain_text("就绪", timeout=60000)
     page.locator("#playBtn").click()
     expect(page.locator("#playBtn")).to_have_text("暂停")
@@ -34,7 +35,7 @@ with sync_playwright() as p:
     context = browser.new_context()
     context.add_init_script("""window.modelProgress = [];
       new MutationObserver(() => {
-        const msg = document.querySelector('#progressMsg')?.textContent;
+        const msg = document.querySelector('.advanced .advanced-settings > p')?.textContent;
         if (msg?.includes('PianoFlow 模型') && msg !== modelProgress.at(-1)) modelProgress.push(msg);
       }).observe(document, {subtree:true, childList:true, characterData:true});""")
     page = context.new_page()
@@ -52,7 +53,7 @@ with sync_playwright() as p:
     while not held:
         page.wait_for_timeout(20)
     first = urlsplit(held[0].request.url).path
-    page.get_by_role("button", name="打开乐谱").click()
+    page.locator(".score-card").first.click()
     expect(page.locator("#renderBtn")).to_be_visible()
     held[0].continue_()
     generate(page)
@@ -74,7 +75,7 @@ with sync_playwright() as p:
     cold = page.evaluate("modelProgress")
     assert any("获取" in msg for msg in cold), cold
     # Reload the editor to destroy the in-memory model and synth on the same origin.
-    page.get_by_role("link", name="乐谱编辑").click()
+    page.get_by_role("link", name="作品").click()
     forbidden = []
     def block(route):
         forbidden.append(route.request.url)
@@ -100,7 +101,7 @@ with sync_playwright() as p:
                   [cache_name, key])
     recovered = []
     page.on("request", lambda req: recovered.append(urlsplit(req.url).path))
-    page.get_by_role("button", name="打开乐谱").click()
+    page.locator(".score-card").first.click()
     expect(page.locator("#renderBtn")).to_be_visible()
     generate(page)
     assert [u for u in recovered if u.startswith("/packs/") and u.endswith(".pack")] == [key], recovered
@@ -117,7 +118,7 @@ with sync_playwright() as p:
     page.wait_for_timeout(5500)
     assert not any(u.startswith("/packs/") for u in attempts)
     page.route("**/packs/abbey_steinway_d.sf2-*.pack", lambda route: route.fulfill(status=503, body="unavailable"))
-    page.get_by_role("button", name="打开乐谱").click()
+    page.locator(".score-card").first.click()
     generate(page)
     assert paths[0] in attempts
     report["saveDataIdleRequests"] = 0

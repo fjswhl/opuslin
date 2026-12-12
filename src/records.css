@@ -512,7 +512,6 @@
 .work-title .album-actions { gap: 4px; }
 
 @media (max-width: 980px) {
-  .editing .generate-panel { grid-row: 1; }
   .record-shelves { grid-template-columns: 100%; gap: 24px; }
   .record-shelves .albums { grid-template-columns: repeat(4, minmax(0, 1fr)); }
   .record-shelves .album strong { font-size: 14px; }

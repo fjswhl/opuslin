@@ -7,7 +7,7 @@ production app, source, WASM engine and rendering pipeline.
 import json
 import os
 from pathlib import Path
-from control_actions import choose_option
+from control_actions import choose_option, download_score
 from playwright.sync_api import expect, sync_playwright
 
 root = Path(__file__).resolve().parents[1]
@@ -57,11 +57,11 @@ def run(browser, piece, reference):
         page.add_init_script(observer.replace("REFERENCE", json.dumps(reference)))
         page.goto(url + "/#editor")
         choose_option(page.locator("#presetSelect"), piece)
-        expect(page.locator("#lyEditor")).to_have_value((root / "catalog/seed/files" / scores[piece]).read_text())
+        assert download_score(page) == (root / "catalog/seed/files" / scores[piece]).read_text()
         page.locator("summary").first.click()
         page.locator("#cfmSteps").fill("4")
         page.locator("#renderBtn").click()
-        page.wait_for_function("""() => (engravingJobs.midi && engravingJobs.svg &&
+        page.wait_for_function("""() => (location.hash === '#studio' && engravingJobs.midi && engravingJobs.svg &&
           document.querySelector('.follow-system')) || document.querySelector('#errBox')""", timeout=240000)
         expect(page.locator("#errBox")).to_have_count(0)
         page.locator("#playBtn").click()

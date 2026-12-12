@@ -1,3 +1,4 @@
+import { staffByMidi } from '../engine/practice';
 import type { Midi } from '@tonejs/midi';
 import { display } from '../i18n';
 import type { StudioState, TakeRecord } from './useStudioStore';
@@ -7,6 +8,7 @@ const limit = 10;
 
 export interface HistoryEntry {
   id: number;
+  pieceId?:string;
   time: number;
   title: string;
   model: TakeRecord['model'];
@@ -17,8 +19,10 @@ export interface HistoryEntry {
 
 type Session = Pick<StudioState, 'writtenChords' | 'scoreNotes' | 'scoreDuration' |
   'rawAnnotations' | 'midiNotation' | 'totalBars' | 'arpMs' | 'cues' | 'cfmSteps' | 'stepFactor' | 'dexSteps'> & {
+  staves?: [string,number][];
   ornaments?: StudioState['ornaments'];
   mixer: Pick<StudioState, 'activeTimbreId' | 'activeHallId' | 'reverbWet' | 'resonanceAmount'> & { customFile?: File };
+  pieceId?:string;
   performanceTitle: string;
   performanceSource: File;
   score: ReturnType<Midi['toJSON']>;
@@ -79,11 +83,13 @@ export async function rememberGeneration(state: StudioState, takes: TakeRecord[]
   if (!state.scoreMidi || !state.performanceSource || !takes.length) return;
   const take = takes.find(item => item.id === state.activeTakeId) ?? takes[0];
   const title = display(state.performanceTitle);
+  const staves=staffByMidi.get(state.scoreMidi);
   const snapshot: Session = {
+    staves:staves ? Array.from(staves):undefined,
     mixer: { activeTimbreId: state.activeTimbreId, activeHallId: state.activeHallId,
       reverbWet: state.reverbWet, resonanceAmount: state.resonanceAmount,
       customFile: state.customTimbres.find(item => item.id === state.activeTimbreId)?.file },
-    performanceTitle: title, performanceSource: state.performanceSource, score: state.scoreMidi.toJSON(),
+    pieceId:state.pieceId, performanceTitle: title, performanceSource: state.performanceSource, score: state.scoreMidi.toJSON(),
     ornaments: state.ornaments, writtenChords: state.writtenChords, scoreNotes: state.scoreNotes, scoreDuration: state.scoreDuration,
     rawAnnotations: state.rawAnnotations, midiNotation: state.midiNotation, totalBars: state.totalBars,
     arpMs: state.arpMs, cues: state.cues, cfmSteps: state.cfmSteps, stepFactor: state.stepFactor, dexSteps: state.dexSteps,
@@ -94,7 +100,7 @@ export async function rememberGeneration(state: StudioState, takes: TakeRecord[]
   };
   const key = await transaction(stores, 'readwrite', tx => {
     const entries = tx.objectStore('entries');
-    const added = entries.add({ time: Date.now(), title, model: take.model, seed: take.seed,
+    const added = entries.add({ pieceId:state.pieceId, time: Date.now(), title, model: take.model, seed: take.seed,
       count: takes.length, duration: take.restoredDuration });
     added.onsuccess = () => {
       tx.objectStore('sessions').put(snapshot, added.result);

@@ -57,6 +57,7 @@ with sync_playwright() as pw:
             page.locator("#renderBtn").click()
             page.wait_for_url("**/#studio", timeout=180000)
             choose_language(page, "zh-CN")
+            page.get_by_role("button", name="音色与导出", exact=True).click()
             degrees = page.get_by_role("checkbox", name="显示级数")
             degrees.press("Space")
             expect(degrees).to_be_checked()

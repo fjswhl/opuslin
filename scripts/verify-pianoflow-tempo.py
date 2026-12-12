@@ -5,7 +5,7 @@ from collections import Counter
 from pathlib import Path
 
 import mido
-from control_actions import choose_option
+from control_actions import choose_option, download_score
 from playwright.sync_api import expect, sync_playwright
 
 parser = argparse.ArgumentParser()
@@ -64,17 +64,18 @@ with sync_playwright() as playwright:
     for name, source in cases.items():
         page = context.new_page()
         page.goto(args.url.rstrip("/") + "/#editor", wait_until="domcontentloaded")
-        expect(page.locator("#lyEditor")).not_to_have_value("", timeout=45000)
+        page.locator("#renderBtn:enabled").wait_for(timeout=45000)
         extension = ".musicxml" if name == "metronome" else ".ly"
         page.locator("#fileInput").set_input_files(dict(name=name + extension, mimeType="text/plain", buffer=source))
         if extension == ".ly":
-            expect(page.locator("#lyEditor")).to_have_value(source.decode().replace("\r\n", "\n"))
+            assert download_score(page) == source.decode().replace("\r\n", "\n")
         else:
-            page.locator("#importedScoreCard").wait_for()
+            page.locator(".piece-name").wait_for()
         choose_option(page.locator("#performanceModel"), "pianoflow")
         page.locator("#renderBtn").click()
         page.wait_for_function("location.hash === '#studio' || document.querySelector('#errBox')", timeout=360000)
         assert page.url.endswith("#studio"), page.locator("#errBox").inner_text()
+        page.get_by_role("button", name="音色与导出", exact=True).click()
         score, written = read_track(page, "原谱演奏", args.output / f"{name}-score.mid")
         ai, performed = read_track(page, "AI 演绎", args.output / f"{name}-ai.mid")
         restored, final = read_track(page, "琶音还原版", args.output / f"{name}-final.mid")

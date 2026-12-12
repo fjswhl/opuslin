@@ -153,15 +153,15 @@ with sync_playwright() as playwright:
                 source = args.output / "tempo-input.mid"
                 tempo_fixture(source)
             page.locator("#fileInput").set_input_files(source)
-        page.locator("#importedScoreCard").wait_for()
+        page.locator(".piece-name").wait_for()
         choose_option(page.locator("#performanceModel"), "pianist")
         if args.seed != 42:
-            page.locator("details.advanced summary").click()
             page.locator("#seed").fill(str(args.seed))
         page.locator("#renderBtn").click()
         page.wait_for_function("location.hash === '#studio' || document.querySelector('#errBox')",
                                timeout=1800000)
         assert page.url.endswith("#studio"), page.locator("#errBox").inner_text()
+        page.get_by_role("button", name="音色与导出", exact=True).click()
         score_file = args.output / f"{case}-score.mid"
         performance_file = args.output / f"{case}-pianist.mid"
         restored_file = args.output / f"{case}-restored.mid"

@@ -9,14 +9,38 @@
 
 作品目录保存在 Cloudflare D1，乐谱和附件保存在 R2。浏览器按作曲家分页浏览，打开作品时再获取谱面。后续曲集可以独立导入。[曲库架构、免费容量与导入步骤](catalog/README.md)
 
+## 听一首、练一段
+
+从「发现」打开作品，等钢琴音色就绪即可播放全曲。首页每日换一张唱片，按本机日期轮换。最近听过的曲库作品会记住播放位置。「乐谱与来源」可切换版本、导入乐谱、查看署名并下载原文件。「生成演奏」可选，模型和参数在「高级演奏设置」里。
+
+- **跟谱听**　点音符定位。拖选小节，或点「选择小节」后点起止小节，按「使用这段」确认。键盘可用方向键在音符间移动，用 Enter 或空格定位。
+- **盲听对比**　默认听最后三小节，也可以指定选段。浏览器会对选段做力度、声部或时值处理，随机安排 A 和 B，试听两版后可把选择保存到「我的音乐」。这一步无需运行演奏模型。
+- **练琴**　选择双手、左手或右手，调到原速的 30% 至 100%，按需开启节拍器与循环。勾选提速后每轮加 5 个百分点，最高为原速。分手优先使用 MusicXML 谱表或分轨信息，缺少标记时按中央 C 估算。浏览器支持 Web MIDI 时，点「连接 MIDI 键盘」并授权，播放期间可看错音、漏音和时差。
+- **逐小节校对**　完成扒谱后，可对照原声和识别版，按拍选音、调整音高、增删音符或撤销。修改会更新试听和导出。原始录音不会随本机唱片保存。
+- **我的音乐**　按作品归集收藏、手动保存版本和最近生成。手动保存的演奏在谱面可用时会附带谱面和时间映射，旧版仅含 MIDI 的唱片仍可播放。清除站点数据会删除本机版本。
+
+更新内置 LilyPond 谱源后，在项目根目录运行 `node scripts/prepare-score-playback.mjs` 重建基础演奏。浏览器校验谱源摘要，匹配时直接读取 MIDI。其他曲库版本首次在浏览器编译，之后可复用本机缓存。用户直接上传的乐谱不写入这个缓存。
+
+在已导入 `catalog/seed` 且具备音色与模型资源的本地 Worker 上，可以用 Python Playwright 和 Chrome 复验。按本地服务地址修改端口，第二个脚本的 `--transcribe` 需要可用的 WebGPU 和 Small Q4 模型。
+
+```sh
+export PIANORA_URL=http://127.0.0.1:8797
+export PIANORA_ARTIFACTS=artifacts/music-practice
+export PIANORA_BROWSER=chrome
+python scripts/verify-music-practice.py
+python scripts/verify-record-library.py "$PIANORA_URL" --output "$PIANORA_ARTIFACTS/library" --transcribe
+```
+
+检查 `practice.json` 和 `library/checks.json`，同目录保留页面截图及修改前后的 MIDI、MusicXML。自动化通过虚拟 MIDI 输入端口发送按键，节拍和分手播放由浏览器音频引擎执行。
+
 ## Core Architecture (5-Stage Pure-Browser Pipeline)
 
 1. **Stage 1 · In-Browser Sheet Music Compilation (`@sightread/lilypond-wasm`)**
-   When Generate is clicked, the browser Worker compiles the selected or edited LilyPond source. MIDI and MusicXML imports use their own browser parsers. For MIDI, opening the sheet or enabling the follow score loads PlanetScore locally and converts the original file to MusicXML. Both views reuse the same OSMD engraving. Playback uses the original performance timing. MIDI and symbolic ornaments are prepared for playback first. The listening view loads the engraving independently and shares it with the full sheet view. Both paths use the same Mutopia/2.18 sanitization and Scheme hook.
+   Opening a score prepares playback and starts engraving. When Generate is clicked, the browser Worker compiles the selected LilyPond source if its annotations are not already in memory. MIDI and MusicXML imports use their own browser parsers. For MIDI, opening the sheet or enabling the follow score loads PlanetScore locally and converts the original file to MusicXML. Both views reuse the same OSMD engraving. Playback uses the original performance timing. MIDI and symbolic ornaments are prepared for playback first. The listening view loads the engraving independently and shares it with the full sheet view. Both paths use the same Mutopia/2.18 sanitization and Scheme hook.
 2. **Stage 2 · Symbolic Ornament Extraction (Scheme Engraver)**
    Injects a custom LilyPond Scheme Engraver (`Demo_arpeggio_collector_engraver`) to extract exact symbolic moments (such as `\arpeggio`) that standard MIDI drops.
 3. **Stage 3 · On-device expressive performance**
-   Choose a model in the score editor. PianoFlow uses WebGPU or WASM. Pianist Transformer, DExter and VirtuosoNet load the selected ONNX graphs on demand and run inside a Web Worker using WASM. Score parsing, sampling and MIDI generation run on the visitor’s device.
+   Choose a model under Advanced performance settings on the piece page. PianoFlow uses WebGPU or WASM. Pianist Transformer, DExter and VirtuosoNet load the selected ONNX graphs on demand and run inside a Web Worker using WASM. Score parsing, sampling and MIDI generation run on the visitor’s device.
 4. **Stage 4 · Symbolic Precision Restoration**
    Restores rolled arpeggios bottom-to-top while preserving 100% of the AI pianist's rubato, dynamics, and voicing — with real-time slider retuning (< 1 ms).
 5. **Stage 5 · Studio Acoustic Grand Piano Engine (Pure Web Audio + AudioWorklet)**
@@ -36,7 +60,7 @@
 | DExter | 204 MiB | 200-note segments with a 10-note overlap. Choose 32-step DDIM for speed or the original 999-step DDPM sampler in generation settings |
 | VirtuosoNet | 45 MiB | HAN + GRU note, voice, beat and measure encoders with autoregressive tempo, velocity, articulation and pedal prediction |
 
-The three additional models share the editor’s MIDI, MusicXML and LilyPond import paths. MusicXML supplies voice and notation information. MIDI and compiled LilyPond use track and meter information. MIDI exports carry the predicted pedal controls. Playback and WAV rendering extend note lengths using the sustain pedal. Quantization, sampling and score feature extraction can produce a different take from the upstream Python demos. Checkpoint sources and notices are in [model credits](public/notices/performance-models/SOURCES.txt).
+The three additional models share the piece page’s MIDI, MusicXML and LilyPond import paths. MusicXML supplies voice and notation information. MIDI and compiled LilyPond use track and meter information. MIDI exports carry the predicted pedal controls. Playback and WAV rendering extend note lengths using the sustain pedal. Quantization, sampling and score feature extraction can produce a different take from the upstream Python demos. Checkpoint sources and notices are in [model credits](public/notices/performance-models/SOURCES.txt).
 
 ## 7 Interactive PianoFlow Modes
 
@@ -155,11 +179,11 @@ src/
 
 ### Loading and caching
 
-The library ships the score catalogue. Opening a piece fetches its source. Generating starts score preparation and model loading concurrently. The browser Worker extracts MIDI and arpeggio events without fitting pages. The SVG pass engraves the score with LilyPond, caching repeated named glyph paths for that run. On devices reporting four or more logical cores, engraving overlaps model inference. Other devices request it when opening the listening or sheet view. The most recently prepared source is reused across seed and parameter changes. The tokenizer is emitted as a Vite content-hashed module paired with the model in `src/engine/assetRelease.ts`.
+Opening a piece fetches its source and prepares the original performance. Generating starts model loading alongside any remaining score preparation. The browser Worker extracts MIDI and arpeggio events without fitting pages. The SVG pass engraves the score with LilyPond, caching repeated named glyph paths for that run. The piece and studio views reuse the same engraving for the current source. The most recently prepared source is reused across seed and parameter changes. The tokenizer is emitted as a Vite content-hashed module paired with the model in `src/engine/assetRelease.ts`.
 
 `public/_headers` gives hashed `/assets/*` a one-year browser TTL. HTML keeps the Workers Static Assets revalidation default. Model and soundfont requests use a revision from the release manifest. The same-origin Worker checks the R2 ETag, caches successful full GETs in the local Cloudflare edge cache, and supports range reads from those cached objects. Unversioned URLs remain available for older clients.
 
-The default piano, model and ORT runtime are split into individually verified gzip chunks. A visible library or editor can fetch them during idle time. Data-saving, cellular and slow connections skip background downloads. Choosing another piano loads it on demand. Foreground use shares in-flight chunks, and later visits reuse the compressed bytes in Cache Storage. If a pack is unavailable, the app falls back to the original asset. Run `scripts/verify-asset-packs.py` to exercise background transfer, cache reuse, recovery and playback.
+The default piano, model and ORT runtime are split into individually verified gzip chunks. The default piano can download while the app is idle. The performance model and runtime load when the user requests generation or explicitly selects PianoFlow. Data-saving, cellular and slow connections skip background downloads. Choosing another piano loads it on demand. Foreground use shares in-flight chunks, and later visits reuse the compressed bytes in Cache Storage. If a pack is unavailable, the app falls back to the original asset. Run `scripts/verify-asset-packs.py` to exercise background transfer, cache reuse, recovery and playback.
 
 For an asset update, upload the file to a **new R2 key**, record its actual R2 ETag in the manifest, and update the matching tokenizer before building. Keep previous keys for older sessions. The first release references the existing keys in place.
 
@@ -173,7 +197,7 @@ The listening view follows the selected performance with the current and next en
 
 ### Accounts and private scores
 
-The main navigation opens “个人中心” at `/#profile`. “我的曲库” groups saved scores, performances and public links. Opening the profile or saving a work loads Clerk on demand. Clerk handles registration, sign-in and verification email. The Worker checks the Clerk session signature, issuer, expiration and authorized origin before accessing the owner's scores in D1 and private R2. “保存到曲库” in the editor saves the source score.
+The main navigation opens “个人中心” at `/#profile`. “我的音乐” also exposes the private library under “云端曲库” when accounts are enabled. Opening the profile or saving a work loads Clerk on demand. Clerk handles registration, sign-in and verification email. The Worker checks the Clerk session signature, issuer, expiration and authorized origin before accessing the owner's scores in D1 and private R2. “保存到曲库” in the score credits saves the source score.
 
 In the studio, “保存最终演奏” uploads the selected take’s final MIDI as a single file. Click “打开演奏” in the private library to go straight to the studio. The owner can publish a revocable link with “公开分享演奏”. Anyone with that link can play or download the same MIDI in the studio without signing in or running a performance model. Previously published recording links continue to stream their original audio. Set `PIANORA_TEST_PERFORMANCE=1` when running `scripts/verify-clerk-login.py` with local model assets to exercise the complete sharing flow. The test writes `artifacts/shared-performance.json`.
 
@@ -186,7 +210,7 @@ For local development, run `CLERK_PUBLISHABLE_KEY=<dev publishable key> node scr
 
 ### 界面语言与翻译
 
-在页面顶部选择「中文」或「English」即可切换语言。首次使用默认中文，浏览器通过 `pianora.locale` 保存选择。切换语言时可以继续编辑或试听当前乐谱。
+在页面顶部选择「中文」或「English」即可切换语言。首次使用默认中文，浏览器通过 `pianora.locale` 保存选择。切换语言时可以继续试听或练习当前乐谱。
 
 中文原文用作消息键，英文译文集中在 `src/i18n/en.json`。组件用 `t(key, ...values)` 渲染文案，含变量的句子用 `{0}`、`{1}` 占位。需要留在状态中的异步提示用 `message` 创建，在展示时调用 `display`。账户 API 通过 `Accept-Language` 接收界面语言，登录组件跟随界面语言，验证码邮件由 Clerk 投递。
 
@@ -194,7 +218,7 @@ For local development, run `CLERK_PUBLISHABLE_KEY=<dev publishable key> node scr
 
 ### 播放时查看和声
 
-演奏室默认打开「和声分析」。在「试听与导出」或「查看谱面」中播放，当前和弦会随音乐高亮，旁边显示和弦类型和下一个和弦。「显示级数」可在和弦下方加上当前调内的罗马数字。MIDI 可以先看当前和弦，再点击「显示 MIDI 随奏谱」打开五线谱。
+演奏室默认打开「跟谱听」。在「音色与导出」或「查看谱面」中播放，当前和弦会随音乐高亮，旁边显示和弦类型和下一个和弦。「显示级数」可在和弦下方加上当前调内的罗马数字。MIDI 可以先看当前和弦，再点击「显示 MIDI 随奏谱」打开五线谱。
 
 Pianora 优先读取 MusicXML 的和弦标记或 LilyPond 的 ChordNames。其余段落按原谱音高、低音和时值估算，因此分解和弦、经过音密集的段落和临时转调可能有多种解释。无法确定调内级数时，仅显示和弦。使用本地资源启动预览后，可运行 `python scripts/verify-harmony.py` 重放浏览器验证，生成和声截图与 JSON 报告。
 
