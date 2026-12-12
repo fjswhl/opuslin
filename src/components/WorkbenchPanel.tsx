@@ -100,6 +100,8 @@ export function WorkbenchPanel() {
           <button
             key={mode.id}
             data-mode={mode.id}
+            aria-label={mode.label}
+            aria-description={mode.desc}
             aria-pressed={activeMode === mode.id}
             onClick={() => setActiveMode(mode.id)}
             className="mode-pill"

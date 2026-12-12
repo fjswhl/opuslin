@@ -1,0 +1,18 @@
+export const chineseComposerNames: Record<string, string> = {
+  Bach: '巴赫', Mozart: '莫扎特', Beethoven: '贝多芬', Schumann: '舒曼', Liszt: '李斯特',
+  Debussy: '德彪西', Satie: '萨蒂', Scarlatti: '斯卡拉蒂', Chopin: '肖邦', Brahms: '勃拉姆斯',
+  Tchaikovsky: '柴可夫斯基', Burgmüller: '布格缪勒', Scriabin: '斯克里亚宾', Czerny: '车尔尼',
+  Diabelli: '迪亚贝利', Handel: '亨德尔', Schubert: '舒伯特', Rachmaninoff: '拉赫玛尼诺夫',
+  Verdi: '威尔第', Grieg: '格里格', Ravel: '拉威尔', Mendelssohn: '门德尔松', Haydn: '海顿',
+  'Rimsky-Korsakov': '里姆斯基-科萨科夫', Alkan: '阿尔康', Rameau: '拉莫', Kuhlau: '库劳',
+  Field: '菲尔德', 'J. C. F. Fischer': '约翰·卡斯帕·费迪南德·费舍尔', Albéniz: '阿尔贝尼兹',
+  Bizet: '比才', Borodin: '鲍罗丁', Dvořák: '德沃夏克', Elgar: '埃尔加', Fauré: '福雷',
+  Glinka: '格林卡', 'Johann Strauss II': '小约翰·施特劳斯', Joplin: '斯科特·乔普林',
+  Mascagni: '马斯卡尼', Mussorgsky: '穆索尔斯基', Offenbach: '奥芬巴赫', Puccini: '普契尼',
+  Rossini: '罗西尼', Smetana: '斯美塔那', Vivaldi: '维瓦尔第', Wagner: '瓦格纳',
+  'C. P. E. Bach': '卡尔·菲利普·埃马努埃尔·巴赫', Pachelbel: '帕赫贝尔',
+  Clementi: '克莱门蒂', Lemoine: '勒穆瓦纳', Moszkowski: '莫什科夫斯基',
+  Paderewski: '帕德雷夫斯基', Moniuszko: '莫纽什科', Szymanowska: '玛丽亚·席曼诺夫斯卡',
+  Szymanowski: '卡罗尔·席曼诺夫斯基', 'Józef Wieniawski': '约瑟夫·维尼亚夫斯基',
+  'Henryk Wieniawski': '亨里克·维尼亚夫斯基', 'Xaver Scharwenka': '克萨韦尔·沙尔文卡',
+};

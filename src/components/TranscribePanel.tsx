@@ -21,6 +21,8 @@ import {
 } from 'lucide-react';
 import { t, display } from '../i18n';
 import { useScoreStore } from '../store/useScoreStore';
+import { SaveRecord } from './records/SaveRecord';
+import { Jacket } from './records/Artwork';
 import { useStudioStore } from '../store/useStudioStore';
 import { pianoPlayer } from '../engine/instances';
 import { DEFAULT_TIMBRE_ID, GM_TIMBRE_ID } from '../engine/pianoAudio';
@@ -276,6 +278,11 @@ export default function TranscribePanel({
       }
       abortTranscription();
       pianoPlayer.stop(false);
+      const studio = useStudioStore.getState();
+      if (studio.scoreMidi) {
+        const track = studio.getActiveTrackData();
+        pianoPlayer.setTrack(track.notes, track.duration);
+      }
       origAudioRef.current?.pause();
       for (const u of ownedUrlsRef.current) URL.revokeObjectURL(u);
       ownedUrlsRef.current.clear();
@@ -979,7 +986,8 @@ export default function TranscribePanel({
       />
 
       {/* Editorial Studio Header */}
-      <header className="tx-header">
+      <header className="tx-header work-title">
+        <Jacket id={1} title="Pianora" subtitle="Transcription" />
         <div>
           <div className="eyebrow">{t('独立离线扒谱工作室 · 音频仅在本机处理')}</div>
           <h1>{t('听音扒谱')}</h1>
@@ -1283,10 +1291,10 @@ export default function TranscribePanel({
                     <Square size={13} />
                   </button>
                   <div className="ml-1 min-w-0">
-                    <div className="truncate text-sm font-semibold text-[#faf6ed]">
+                    <div className="truncate text-sm font-semibold text-foreground">
                       {activeSession.title}
                     </div>
-                    <div className="tn text-xs text-[#b8b1a4]">
+                    <div className="tn text-xs text-muted-foreground">
                       {t('{0} 个音符 · {1} BPM', activeSession.result.noteCount, activeSession.result.bpm)}
                       {activeSession.isMultiInstrument ? ` · ${t('多乐器合奏')}` : ` · ${t('纯钢琴')}`}
                     </div>
@@ -1294,7 +1302,7 @@ export default function TranscribePanel({
                 </div>
 
                 {/* Instant A/B Comparison Switcher */}
-                <div className="tx-ab-seg" role="group" aria-label={t('试听音源切换')}>
+                <div className="tx-ab-seg seg seg-sm" role="group" aria-label={t('试听音源切换')}>
                   <button
                     type="button"
                     aria-pressed={listenSource === 'synth'}
@@ -1330,7 +1338,7 @@ export default function TranscribePanel({
                   value={Math.min(playheadSec, activeSession.durationSec)}
                   onChange={(e) => handleSeek(Number(e.target.value))}
                 />
-                <span className="tn whitespace-nowrap font-mono text-xs text-[#dfd8cb]">
+                <span className="tn whitespace-nowrap font-mono text-xs text-muted-foreground">
                   {fmtSec(playheadSec)} / {fmtSec(activeSession.durationSec)}
                 </span>
               </div>
@@ -1344,6 +1352,7 @@ export default function TranscribePanel({
                       : t('点击播放即可自动载入真钢 / 全乐器音色')}
                 </span>
                 <div className="tx-playback-actions">
+                  <SaveRecord key={activeSession.id} title={activeSession.title} midi={()=>activeSession.result.midiBytes} />
                   <button
                     type="button"
                     className="tx-dock-btn"

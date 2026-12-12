@@ -8,6 +8,10 @@ import { Card } from './ui/card';
 import { useScoreStore } from '../store/useScoreStore';
 import { useStudioStore } from '../store/useStudioStore';
 import { RecentGenerations } from './RecentGenerations';
+import { Jacket } from './records/Artwork';
+import { label } from '../engine/presets';
+import { FavoriteButton } from './records/Collection';
+import { albums, useRecords } from '../store/recordPlayer';
 import { ScoreSidebar } from './ScoreSidebar';
 const StudioPanel = lazy(() =>
   import('./StudioPanel').then((m) => ({ default: m.StudioPanel })),
@@ -44,6 +48,12 @@ export default function Workspace({
     })();
     return () => controller.abort();
   }, [page, shareId]);
+  const preset = useScoreStore(s=>s.importedScore ? null : s.selectedPresetId);
+  const source = useScoreStore(s => s.selectedPreset);
+  const imported = useScoreStore(s=>s.importedScore);
+  const score = source && source.id === preset ? source : null;
+  const name = imported?.title || (score && (label(score,'displayName') || score.title || label(score,'name')));
+  const cover = albums.findIndex(a=>a.score===preset);
   const takes = useStudioStore((s) => s.takes);
   const error = useStudioStore(s => s.errorMsg);
   const progress = useStudioStore(s => s.progressMsg);
@@ -88,12 +98,26 @@ export default function Workspace({
   return (
     <Suspense fallback={<p role="status">{t("正在打开演奏室…")}</p>}>
       {(page === 'editor' || !takes.length) && (
-        <div className="page-title">
+        <div className="page-title work-title">
+          {page === 'editor' && cover>=0 ? <Jacket id={cover}/> : <Jacket id={4} subtitle="Piano scores"/>}
           <div>
-            <div className="eyebrow">{page === 'editor' ? t('Pianora 乐谱台') : t('Pianora 演奏室')}</div>
-            <h1>{title}</h1>
-            <p>{description}</p>
+            {page==='editor' && name ? <>
+              <h2 className="eyebrow">{title}</h2>
+              <h1>{name}</h1>
+              <p>{imported?.composer || (score && label(score,'credit')) || description}</p>
+            </> : <>
+              <div className="eyebrow">{page === 'editor' ? t('Pianora 乐谱台') : t('Pianora 演奏室')}</div>
+              <h1>{title}</h1>
+              <p>{description}</p>
+            </>}
           </div>
+          {page==='editor' && score && <div className="album-actions">
+            <FavoriteButton score={score}/>
+            {cover>=0 && <Button onClick={()=>{
+              useRecords.getState().play(albums[cover].sample);
+              location.hash='listen';
+            }}><AudioLines/>{cover===0?t('跟谱听'):t('试听片段')}</Button>}
+          </div>}
           {page === 'studio' && (
             <div className="page-actions">
               <Button asChild variant="outline"><a href="#editor">{t("前往乐谱编辑")} <ArrowRight /></a></Button>
@@ -108,7 +132,6 @@ export default function Workspace({
           }}
         />
       )}
-      {page === 'studio' && !shareId && <RecentGenerations hasSession={Boolean(takes.length)} />}
       {page === 'studio' && !takes.length && error && <Alert variant="destructive" className="mb-4"><AlertDescription>{display(error)}</AlertDescription></Alert>}
       {page === 'studio' && !takes.length && busy && <p role="status" className="muted mb-4">{display(progress)}</p>}
       {page === 'studio' && !takes.length && !busy && !error && (
@@ -135,6 +158,7 @@ export default function Workspace({
         </Card>
       )}
       {page === 'studio' && takes.length > 0 && <StudioPanel publishableKey={publishableKey} key={takes[0].id} />}
+      {page === 'studio' && !shareId && <RecentGenerations hasSession={Boolean(takes.length)} />}
     </Suspense>
   );
 }

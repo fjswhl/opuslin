@@ -1,14 +1,10 @@
-import {
-  CatalogFilters,
-  LibraryViews,
-  PracticeGoals,
-  facetLabel,
-  type Mode,
-} from './discovery/Discovery';
-import { StudyClips, useStudyAudio } from './discovery/StudyClips';
+import { FavoriteButton } from './records/Collection';
+import { useRecords } from '../store/recordPlayer';
+import { CatalogFilters, LibraryViews, PracticeGoals, facetLabel, type Mode } from './discovery/Discovery';
+import { StudyClips } from './discovery/StudyClips';
 import type { Dimension, Selections } from '../../catalog/discovery';
 import { t } from '../i18n';
-import { Fragment, useState } from 'react';
+import { Fragment, useState, useEffect } from 'react';
 import { ChevronRight, ArrowUpRight } from 'lucide-react';
 import { Button } from './ui/button';
 import { Card } from './ui/card';
@@ -32,18 +28,26 @@ const primaryComposers = [
   'Pianora',
 ];
 
-export function Library({ openScore }: { openScore: (id: string) => void }) {
+export function Library({ openScore, search }: { openScore: (id: string) => void; search: string }) {
   const [composer, setComposer] = useState('');
   const [collection, setCollection] = useState('');
   const [mode, setMode] = useState<Mode>('browse');
   const [goal, setGoal] = useState('');
   const [selected, setSelected] = useState<Selections>({});
-  const audio = useStudyAudio();
+  const [term, setTerm] = useState(search);
+  useEffect(() => {
+    const timer = window.setTimeout(() => setTerm(search.trim()), 220);
+    return () => clearTimeout(timer);
+  }, [search]);
+  function stopStudy() {
+    const current = useRecords.getState();
+    if (current.practice && current.playing) current.pause();
+  }
   const browsing = mode === 'browse';
   const practice = mode === 'practice';
   const filtered = Object.keys(selected).length > 0 || !!composer;
   function select(d: Dimension, value: string) {
-    audio.stop();
+    stopStudy();
     setSelected((previous) => {
       const next = { ...previous };
       if (value) next[d] = value;
@@ -52,7 +56,7 @@ export function Library({ openScore }: { openScore: (id: string) => void }) {
     });
   }
   function reset() {
-    audio.stop();
+    stopStudy();
     setSelected({});
     setComposer('');
     setCollection('');
@@ -63,9 +67,10 @@ export function Library({ openScore }: { openScore: (id: string) => void }) {
     browsing ? collection : '',
     browsing ? selected : practice && goal ? { goal } : {},
     browsing ? '' : mode,
+    term,
   );
   function chooseComposer(value: string) {
-    audio.stop();
+    stopStudy();
     setCollection('');
     setComposer(value);
   }
@@ -76,7 +81,7 @@ export function Library({ openScore }: { openScore: (id: string) => void }) {
     ...composers.items.map((entry) => entry.composer).filter((id) => !primaryComposers.includes(id)),
   ];
   const count =
-    !browsing || Object.keys(selected).length
+    term || !browsing || Object.keys(selected).length
       ? scores.total
       : collection
         ? collections.items.find((c) => c.collection === collection)?.pieces
@@ -102,11 +107,10 @@ export function Library({ openScore }: { openScore: (id: string) => void }) {
       <LibraryViews
         mode={mode}
         change={(next) => {
-          audio.stop();
+          stopStudy();
           setMode(next);
         }}
       />
-      {audio.player}
       <Card asChild className="shelf">
         <section>
           {browsing && (
@@ -132,7 +136,7 @@ export function Library({ openScore }: { openScore: (id: string) => void }) {
                       label: '作品集',
                       value: collection,
                       onChange: (value) => {
-                        audio.stop();
+                        stopStudy();
                         setCollection(value);
                       },
                       options: collections.items.map((c) => ({
@@ -150,7 +154,7 @@ export function Library({ openScore }: { openScore: (id: string) => void }) {
             <PracticeGoals
               value={goal}
               choose={(value) => {
-                audio.stop();
+                stopStudy();
                 setGoal(value);
               }}
             />
@@ -162,7 +166,7 @@ export function Library({ openScore }: { openScore: (id: string) => void }) {
                 {count === undefined ? '…' : count === 1 ? t('1 部作品') : t('{0} 部作品', count)}
               </span>
             </div>
-            {browsing && !filtered && (
+            {browsing && !filtered && !term && (
               <div className="catalog-starter">
                 <span>{t('初次体验 · 月光小品')}</span>
                 <Button size="sm" variant="secondary" onClick={() => openScore('short_etude')}>
@@ -173,9 +177,7 @@ export function Library({ openScore }: { openScore: (id: string) => void }) {
             )}
           </header>
           {mode === 'compare' && (
-            <p className="comparison-note">
-              {t('听巴赫怎样回到主和弦。切换三个版本，比较句尾放慢的位置。')}
-            </p>
+            <p className="comparison-note">{t('听巴赫怎样回到主和弦。切换三个版本，比较句尾放慢的位置。')}</p>
           )}
           <div className="score-grid" aria-busy={scores.loading}>
             {scores.items.map((p) => {
@@ -183,24 +185,26 @@ export function Library({ openScore }: { openScore: (id: string) => void }) {
               const credit = label(p, 'credit') || composerName(p.composer);
               return (
                 <Fragment key={p.id}>
-                  <button className="score-card" onClick={() => openScore(p.id)}>
-                    <span className="catalogue-no">{String(p.number).padStart(3, '0')}</span>
-                    <span>
-                      <h3>{p.title || label(p, 'name')}</h3>
-                      <p>{p.scoreType ? credit : name + ' · ' + credit}</p>
-                    </span>
-                    <span className="type">{p.scoreType ? label(p, 'subtitle') : t('钢琴独奏')}</span>
-                    <span className="bars">{(p.bars ?? 0) > 0 ? `${p.bars} ${t('小节')}` : ''}</span>
-                    <span className="go" aria-hidden="true">
-                      <ChevronRight />
-                    </span>
-                  </button>
+                  <div className="catalog-row">
+                    <button className="score-card" onClick={() => openScore(p.id)}>
+                      <span className="catalogue-no">{String(p.number).padStart(3, '0')}</span>
+                      <span>
+                        <h3>{p.title || label(p, 'name')}</h3>
+                        <p>{p.scoreType ? credit : name + ' · ' + credit}</p>
+                      </span>
+                      <span className="type">{p.scoreType ? label(p, 'subtitle') : t('钢琴独奏')}</span>
+                      <span className="bars">{(p.bars ?? 0) > 0 ? `${p.bars} ${t('小节')}` : ''}</span>
+                      <span className="go" aria-hidden="true">
+                        <ChevronRight />
+                      </span>
+                    </button>
+                    <FavoriteButton score={p} />
+                  </div>
                   {(!browsing || selected.goal) && (
                     <StudyClips
                       score={p.id}
                       goal={browsing ? selected.goal : practice ? goal : undefined}
                       compare={mode === 'compare'}
-                      audio={audio}
                     />
                   )}
                 </Fragment>

@@ -5,7 +5,7 @@ import re
 import sys
 from pathlib import Path
 from playwright.sync_api import expect, sync_playwright
-from control_actions import choose_option
+from control_actions import choose_language, choose_option
 
 url, destination = sys.argv[1:]
 out = Path(destination)
@@ -20,8 +20,8 @@ with sync_playwright() as p:
     def field(name):
         return page.get_by_role("combobox", name=name, exact=True)
     def playing():
-        page.wait_for_function("document.querySelector('audio')?.currentTime > 0.12")
-        return page.locator("audio").evaluate("(a) => ({url:a.currentSrc, seconds:a.duration})")
+        page.wait_for_function("document.querySelector('audio')?.currentTime > 0.12 && !document.querySelector('audio').paused")
+        return page.locator("audio").evaluate("(a) => ({clip:a.dataset.clip, seconds:a.duration})")
     def fits():
         assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
     shelf = page.locator(".shelf")
@@ -81,10 +81,10 @@ with sync_playwright() as p:
     page.screenshot(path=out / "catalog-mobile.png")
     page.set_viewport_size({"width":320,"height":700})
     fits()
-    choose_option(page.locator(".locale-select"), "en")
+    choose_language(page, "en")
     expect(field("Musical period")).to_be_visible()
     fits()
-    choose_option(page.locator(".locale-select"), "zh-CN")
+    choose_language(page, "zh-CN")
     button("练习片段").click()
     expect(button("声部独立")).to_have_attribute("aria-pressed", "true")
     button("演绎对照").click()

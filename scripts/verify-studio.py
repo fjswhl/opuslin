@@ -106,7 +106,9 @@ with sync_playwright() as playwright:
     expect(page.locator(".svg-sheet-page svg").first).to_be_visible()
     # Open a fresh editor directly, retry a failed lazy fetch, then supersede a
     # delayed selection. Its late response must never replace the current score.
-    editor = browser.new_page()
+    # Page routes cannot intercept the PWA cache. Use a fresh network-only
+    # context for the injected 503 and intentionally delayed request.
+    editor = browser.new_page(service_workers="block")
     editor.goto(library_url + "#editor")
     expect(editor.locator("#lyEditor")).to_have_value(re.compile("Lune Miniature"))
     preset = editor.locator("#presetSelect")

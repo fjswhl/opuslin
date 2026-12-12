@@ -1,6 +1,7 @@
+import { Jacket, Vinyl } from './records/Artwork';
 import { message, errorText, display, type DisplayText, LocalizedError, t, getLocale } from '../i18n';
 import { useEffect, useRef, useState } from 'react';
-import { ArrowUpRight, BookOpen, Disc3, Download, FileMusic, LibraryBig, Link2, LockKeyhole, LogOut, MoreHorizontal, Unlink, X } from 'lucide-react';
+import { ArrowUpRight, BookOpen, Download, FileMusic, LibraryBig, Link2, LockKeyhole, LogOut, MoreHorizontal, Unlink, X } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { captureNotation, packNotation, unpackNotation, notationFromSource } from '../engine/savedNotation';
 import { Button } from './ui/button';
@@ -85,7 +86,7 @@ function Login() {
       const next = new URL(location.href);
       if (!next.searchParams.has('pianora-login')) return;
       next.searchParams.delete('pianora-login');
-      if (!/^#(library|editor|studio|profile)(\/|$)/.test(next.hash)) next.hash = page;
+      if (!/^#(library|records|listen|transcribe|editor|studio|profile)(\/|$)/.test(next.hash)) next.hash = page;
       history.replaceState(history.state,'',next.href);
     };
   }, []);
@@ -151,7 +152,7 @@ function Profile() {
   if (!isLoaded) return <p role="status">{t("正在打开曲库…")}</p>;
   if (userId) return <PrivateLibrary key={userId}/>;
   return <section className="profile-page profile-guest">
-    <Card className="guest-cover"><LibraryBig size={28}/><h1>{t("个人中心")}</h1>
+    <Card className="guest-cover"><Vinyl id={4} subtitle="Personal collection"/><h1>{t("个人中心")}</h1>
       <p>{t("登录后，在这里打开保存的乐谱和演奏，管理分享链接。")}</p></Card>
     <Card className="profile-signin"><Login/></Card>
   </section>;
@@ -248,7 +249,7 @@ function PrivateLibrary() {
       <ul className="collection-list">{visible.map(item=>{
         const performance=Boolean(item.has_performance);
         return <li key={item.id}><div className="work-main">
-          <div aria-hidden="true" className={'work-cover '+(performance?'disc-cover':'score-cover')}>{performance?<Disc3/>:<FileMusic/>}</div>
+          <div aria-hidden="true" className={'work-cover '+(performance?'disc-cover':'score-cover')}>{performance?<Jacket id={4} subtitle="Performance"/>:<FileMusic/>}</div>
           <div className="work-info"><div className="work-meta">{performance?t("演奏"):t("乐谱")}<span>·</span><time dateTime={new Date(item.created_at).toISOString()}>{date.format(item.created_at)}</time></div>
             <h3>{item.title}</h3><small>{item.take_label || item.filename}</small></div>
           <span className="work-visibility">{item.share_id?<Link2 size={14}/>:<LockKeyhole size={14}/>}

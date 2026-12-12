@@ -2,7 +2,7 @@
 import json
 import os
 from pathlib import Path
-from control_actions import choose_option
+from control_actions import choose_language, choose_option
 from playwright.sync_api import expect, sync_playwright
 
 out = Path(os.getenv("PIANORA_ARTIFACTS", "artifacts"))
@@ -100,10 +100,10 @@ melody = { \key c \major \tempo 4 = 120 \repeat volta 2 { <c' e' g'>1 } <c' e' g
     generate()
     expect(current).to_have_text('Fmaj7')
     expect(page.locator('.harmony-readout')).to_contain_text('原谱标记')
-    choose_option(page.locator('.locale-select'), 'en')
+    choose_language(page, 'en')
     expect(page.locator('.harmony-readout')).to_contain_text('From score')
     expect(page.locator('.harmony-readout')).to_contain_text('Major seventh')
-    choose_option(page.locator('.locale-select'), 'zh-CN')
+    choose_language(page, 'zh-CN')
     page.locator('#seekSlider').fill('1.7')
     expect(current).to_have_text('G7')
     page.get_by_role('link',name='乐谱编辑').click()

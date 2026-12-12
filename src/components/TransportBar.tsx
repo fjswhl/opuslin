@@ -16,7 +16,13 @@ import { useStudioStore, fmtTime } from '../store/useStudioStore';
 import { takeLetter } from './PipelineHeader';
 import { Card } from './ui/card';
 import { Select, SelectOption } from './ui/select';
-import { Tooltip, TooltipContent, TooltipTrigger } from './ui/tooltip';
+import { Jacket } from './records/Artwork';
+import { TooltipProvider, Tooltip, TooltipContent, TooltipTrigger } from './ui/tooltip';
+
+export function StudioBar() {
+  const title = useStudioStore(s=>s.performanceTitle);
+  return <TooltipProvider><PlayerBar title={display(title)} /></TooltipProvider>;
+}
 
 /** Persistent transport, synchronised with the piano audio clock. */
 export function PlayerBar({ title }: { title: string }) {
@@ -59,13 +65,12 @@ export function PlayerBar({ title }: { title: string }) {
     : track === 'pianoflow_raw' ? t("AI 演绎") : t("版本 {0}", takeLetter(Math.max(0, takeIndex)));
   return (
     <div className="player" data-playing={isPlaying} role="region" aria-label={t("播放")}>
-      <div className="player-now">
-        <div className="platter" aria-hidden="true">
-          <div className="vinyl-disc"><i className="record-label" /></div>
-          <i className="tonearm" />
-        </div>
+      <a className="player-now" href={location.hash.startsWith('#studio/') ? location.hash : '#studio'}>
+        <span className="mini-sleeve" aria-hidden="true">
+          <i className="vinyl-disc"/><Jacket id={4} subtitle="Studio recording" />
+        </span>
         <div className="player-caption"><b title={title}>{title}</b><span>{trackName}</span></div>
-      </div>
+      </a>
       <div className="player-controls">
         <button id="playBtn" disabled={!hasScore || !pianoReady || liveActive} onClick={togglePlay} aria-keyshortcuts="Space" title={`${isPlaying ? t("暂停") : t("播放")} (Space)`}>
           {isPlaying ? <Pause aria-hidden="true" /> : <Play aria-hidden="true" style={{ marginLeft: 2 }} />}

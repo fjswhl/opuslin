@@ -1,6 +1,9 @@
 import { Checkbox } from './ui/checkbox';
 import { t, display } from '../i18n';
-import { useState } from 'react';
+import { SaveRecord } from './records/SaveRecord';
+import { Vinyl } from './records/Artwork';
+import { useRecords } from '../store/recordPlayer';
+import { useEffect, useState } from 'react';
 import { GenerationRecord, TakeRail, TrackSwitch } from './PipelineHeader';
 import { useHarmony, HarmonyReadout } from './HarmonyAnalysis';
 import { PlayerBar, SoundPanel } from './TransportBar';
@@ -25,6 +28,13 @@ const views = [
 type View = (typeof views)[number]['id'];
 
 export function StudioPanel({publishableKey}: {publishableKey:string | null}) {
+  useEffect(() => {
+    useRecords.getState().showStudio(() => {
+      const player = useStudioStore.getState();
+      if (player.liveActive) player.stopPlayback();
+      else if (player.isPlaying) player.togglePlay();
+    });
+  }, []);
   const activeTakeId = useStudioStore(s => s.activeTakeId);
   const live = useStudioStore(s => s.liveActive);
   const [view, setView] = useState<View>('listen');
@@ -65,13 +75,15 @@ export function StudioPanel({publishableKey}: {publishableKey:string | null}) {
   return (
     <TooltipProvider delayDuration={300}>
     <section className="studio-session">
-      <header className="session-head">
-        <div>
+      <header className="session-head record-session">
+        <Vinyl id={4} subtitle="Studio recording" />
+        <div className="session-info">
           <div className="eyebrow">{t("演奏室")} · {isMultiInstrument ? t("多乐器合奏") : t("钢琴独奏")}</div>
           <h1>{display(title)}</h1>
           <div className="chips">
             <Badge variant="surface"><b className="tn">{bars}</b> {t("小节")}</Badge>
             <Badge variant="surface">{savedMidi ? t("演奏时长") : t("原谱")} <b className="tn">{fmtTime(duration)}</b></Badge>
+            <SaveRecord key={activeTakeId+track} title={display(title)} midi={()=>useStudioStore.getState().activeMidi()} disabled={busy||live} />
             {publishableKey && <div className="studio-save"><SaveControl publishableKey={publishableKey} intent="studio" source={activeTakeId} disabled={busy || live}/></div>}
           </div>
         </div>
@@ -94,11 +106,11 @@ export function StudioPanel({publishableKey}: {publishableKey:string | null}) {
                 <TrackSwitch />
                 {harmonyTools}
               </div>
-              {hasFlowTake && <LiveConductorControls playback />}
               {midiNotation && !autoShowSheet && requestedScore !== score
                 ? <Button size="sm" variant="secondary" className="mb-3" onClick={() => setRequestedScore(score)}>{t("显示 MIDI 随奏谱")}</Button>
                 : <FollowScorePanel harmony={harmony} degrees={degrees} />}
               <PianoRollCanvas />
+              {hasFlowTake && <LiveConductorControls playback />}
               <GenerationRecord />
             </section></Card>
           )}

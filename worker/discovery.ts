@@ -1,3 +1,5 @@
+import { normalizeSearch, searchTerms } from '../catalog/search';
+import { chineseComposerNames } from '../catalog/composers';
 import { dimensions, type Dimension, type Selections } from '../catalog/discovery';
 import studyData from '../catalog/studies.json';
 import scoreFacts from '../catalog/score-facts.json';
@@ -9,6 +11,7 @@ interface Row {
   collection: string;
   name: string;
   title: string | null;
+  aliases?: string;
 }
 const facts: Record<
   string,
@@ -171,9 +174,7 @@ function inFacet(row: Row, d: Dimension, value: string, title: string) {
     case 'meter':
       return (fact?.meter ?? 'unknown') === value;
     case 'key':
-      return (
-        (fact?.key ?? 'unknown') === value || (fact?.tonic && fact.tonic + '-' + fact.key === value)
-      );
+      return (fact?.key ?? 'unknown') === value || (fact?.tonic && fact.tonic + '-' + fact.key === value);
     case 'setting': {
       if (/改编|arrang|transcri/i.test(title)) return value === 'arranged';
       if (keyboardOriginals.has(row.id) || (row.composer === 'Scarlatti' && /奏鸣曲|sonat/i.test(title)))
@@ -188,6 +189,7 @@ export async function discover(
   collection: string | null,
   selected: Selections,
   view: string | null,
+  search = '',
 ) {
   const comparisons = studyData
     .filter((s) => s.comparison && (!selected.goal || s.goals.includes(selected.goal)))
@@ -200,9 +202,13 @@ export async function discover(
     where.push('id IN (SELECT value FROM json_each(?))');
     bindings.push(JSON.stringify(candidates));
   }
+  const terms = searchTerms(search);
+  const aliases = terms.length
+    ? ",json_extract(metadata, '$.displayName', '$.displayNameEn', '$.nameEn', '$.credit', '$.creditEn') AS aliases"
+    : '';
   const query =
     `SELECT number,id,composer,collection,json_extract(metadata,'$.name') AS name,
-    json_extract(metadata,'$.title') AS title FROM catalog_scores` +
+    json_extract(metadata,'$.title') AS title${aliases} FROM catalog_scores` +
     (where.length ? ' WHERE ' + where.join(' AND ') : '');
   const { results } = await db
     .prepare(query)
@@ -212,6 +218,12 @@ export async function discover(
   return results
     .filter((row) => {
       const title = [row.name, row.title, row.collection].join(' ');
+      if (terms.length) {
+        const text = normalizeSearch(
+          [title, row.composer, chineseComposerNames[row.composer], row.aliases].join(' '),
+        );
+        if (!terms.every((word) => text.includes(word))) return false;
+      }
       return active.every((d) => inFacet(row, d, selected[d]!, title));
     })
     .map((row) => row.number);

@@ -148,10 +148,12 @@ async function readCatalog(url: URL, env: CatalogEnv) {
       if (!matchesFacet(dimension, value)) return invalid();
       selected[dimension] = value;
     }
+    const search = url.searchParams.get('q')?.trim() ?? '';
+    if (search.length > 100) return invalid();
     const view = url.searchParams.get('view');
     if (view !== null && view !== 'compare' && view !== 'practice') return invalid();
-    if (view || Object.keys(selected).length) {
-      const numbers = await discover(env.CATALOG, composer, collection, selected, view);
+    if (search || view || Object.keys(selected).length) {
+      const numbers = await discover(env.CATALOG, composer, collection, selected, view, search);
       const page = numbers.filter(n => n > after).sort((a,b) => a-b).slice(0,limit + 1);
       const items = page.length ? (await env.CATALOG.prepare(
         selectScore + ' WHERE s.number IN (SELECT value FROM json_each(?)) ORDER BY s.number',
@@ -196,7 +198,7 @@ export async function catalogApi(
   const url = new URL(request.url);
   const allowed =
     url.pathname === '/api/catalog/scores'
-      ? ['composer', 'collection', 'after', 'limit', 'view', ...dimensions]
+      ? ['composer', 'collection', 'after', 'limit', 'view', 'q', ...dimensions]
       : url.pathname === '/api/catalog/collections'
         ? ['composer', 'after']
         : url.pathname === '/api/catalog/composers'

@@ -30,7 +30,7 @@ export function pianoraPwa() {
         for (const dep of chunk.imports) include(bundle[dep]);
       }
       for (const entry of Object.values(bundle)) {
-        if (entry.type === 'chunk' && (entry.isEntry || /\/components\/(Workspace|StudioPanel)\.tsx$/.test(entry.facadeModuleId ?? ''))) include(entry);
+        if (entry.type === 'chunk' && (entry.isEntry || /\/components\/(Workspace|StudioPanel|records\/MyPerformances)\.tsx$/.test(entry.facadeModuleId ?? ''))) include(entry);
       }
       const config = { html, assets, runtime, core:[...core] };
       const worker = readFileSync(new URL('./pwa-worker.js', import.meta.url), 'utf8');

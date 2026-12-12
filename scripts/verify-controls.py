@@ -4,7 +4,7 @@ from pathlib import Path
 
 from playwright.sync_api import expect, sync_playwright
 
-from control_actions import choose_option, menu_option
+from control_actions import choose_language, choose_option, menu_option
 
 parser = argparse.ArgumentParser()
 parser.add_argument("--url", required=True)
@@ -45,7 +45,7 @@ with sync_playwright() as pw:
         expect(page.get_by_role("heading", name="巴赫", exact=True)).to_be_visible()
         choose_option(composer, "")
         expect(page.get_by_role("heading", name="精选曲谱")).to_be_visible()
-        choose_option(page.locator(".locale-select"), "en")
+        choose_language(page, "en")
         expect(page.locator("html")).to_have_attribute("lang", "en")
         page.goto(args.url.rstrip("/") + "/#editor")
         model = page.locator("#performanceModel")
@@ -56,7 +56,7 @@ with sync_playwright() as pw:
             choose_option(model, "virtuosonet")
             page.locator("#renderBtn").click()
             page.wait_for_url("**/#studio", timeout=180000)
-            choose_option(page.locator(".locale-select"), "zh-CN")
+            choose_language(page, "zh-CN")
             degrees = page.get_by_role("checkbox", name="显示级数")
             degrees.press("Space")
             expect(degrees).to_be_checked()
