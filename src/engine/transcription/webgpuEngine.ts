@@ -184,8 +184,12 @@ fn embed_next_token_batch(
 
   let d0 = half_d * 2u;
   let d1 = d0 + 1u;
-  let pe0 = select(sin(p / pow(10000.0, f32(d0 - ${half}u) / ${halfM1})), cos(p / pow(10000.0, f32(d0) / ${halfM1})), d0 < ${half}u);
-  let pe1 = select(sin(p / pow(10000.0, f32(d1 - ${half}u) / ${halfM1})), cos(p / pow(10000.0, f32(d1) / ${halfM1})), d1 < ${half}u);
+  let k0 = select(d0 - ${half}u, d0, d0 < ${half}u);
+  let k1 = select(d1 - ${half}u, d1, d1 < ${half}u);
+  let a0 = p / pow(10000.0, f32(k0) / ${halfM1});
+  let a1 = p / pow(10000.0, f32(k1) / ${halfM1});
+  let pe0 = select(sin(a0), cos(a0), d0 < ${half}u);
+  let pe1 = select(sin(a1), cos(a1), d1 < ${half}u);
 
   let base_out = b * ${dim}u;
   out_x[base_out + d0] = v.x + pe0;
@@ -201,7 +205,9 @@ fn add_pos_prefill(
   let d = gid.x;
   if (d >= ${dim}u || row >= sp.t_q) { return; }
   let p = f32(sp.pos + row);
-  let pe = select(sin(p / pow(10000.0, f32(d - ${half}u) / ${halfM1})), cos(p / pow(10000.0, f32(d) / ${halfM1})), d < ${half}u);
+  let k = select(d - ${half}u, d, d < ${half}u);
+  let a = p / pow(10000.0, f32(k) / ${halfM1});
+  let pe = select(sin(a), cos(a), d < ${half}u);
   out_x[row * ${dim}u + d] += pe;
 }
 `;
@@ -1364,21 +1370,27 @@ export class MuScriptorWebGPU {
     const device = this.device;
     const dim = this.meta.dim;
     const instIds = instGroupIds.length > 0 ? instGroupIds : [-1];
-    const prefixRows = 1 + instIds.length;
-    const melStartRow = prefixRows;
-    const promptStartRow = prefixRows + N_FRAMES;
+    // Exact PyTorch LMModel.forward condition layout:
+    //   rows [0 .. 500]            : self_wav (500 log-mel frames + 1 masked zero frame at row 500)
+    //   row  [501]                 : dataset_name embedding (attends to all 501 audio frames)
+    //   rows [502 .. 502+k-1]      : instrument_group embedding(s) (attends to audio + dataset)
+    //   rows [502+k .. seqLen-1]   : prompt token embeddings ([initial_token_id, ...tieTokens])
+    const melStartRow = 0;
+    const condStartRow = N_FRAMES;
+    const condRows = 1 + instIds.length;
+    const promptStartRow = condStartRow + condRows;
     const seqLen = promptStartRow + promptTokens.length;
 
     const logMel = this.computeLogMel500(chunk80k);
     device.queue.writeBuffer(this.bufMel, 0, logMel.buffer, logMel.byteOffset, logMel.byteLength);
 
-    const prefixBuf = new Float32Array(prefixRows * dim);
-    prefixBuf.set(this.dsEmb, 0);
+    const condBuf = new Float32Array(condRows * dim);
+    condBuf.set(this.dsEmb, 0);
     for (let i = 0; i < instIds.length; i++) {
       const idx = instIds[i] + 2;
-      prefixBuf.set(this.instEmb.subarray(idx * dim, (idx + 1) * dim), (1 + i) * dim);
+      condBuf.set(this.instEmb.subarray(idx * dim, (idx + 1) * dim), (1 + i) * dim);
     }
-    device.queue.writeBuffer(this.bufX, 0, prefixBuf);
+    device.queue.writeBuffer(this.bufX, condStartRow * dim * 4, condBuf);
 
     const promptBuf = new Float32Array(promptTokens.length * dim);
     for (let i = 0; i < promptTokens.length; i++) {
