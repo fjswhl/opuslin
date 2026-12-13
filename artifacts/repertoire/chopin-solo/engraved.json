@@ -142,5 +142,13 @@
     "format": "musicxml",
     "pitchHash": "8402829bf89def0eff1548db48768c9089925fd5b02025519e274e8fb1ac96c8",
     "sha256": "83ec52a82f40a06ec492297373237b0adea876371bfbd3377c7b5be871465754"
+  },
+  "chopin_contredanse_b17": {
+    "pages": 2,
+    "notes": 878,
+    "seconds": 69.04,
+    "format": "musicxml",
+    "pitchHash": "cdb056f253768f947c788e69736837aee5b7d7186740038443ff47d05c521ac1",
+    "sha256": "e86fe434283875a2a98fb7555514f35543c6bbd439781e1d3ba16c78d40bf88e"
   }
 }
