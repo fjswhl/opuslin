@@ -1,5 +1,6 @@
 import { repeatOrder } from './repeats';
 import { scoreToPerformanceTime } from './performanceClock';
+import { rowXml, svgXml } from './scoreSvg';
 import type { Midi } from '@tonejs/midi';
 import type { SimpleNote } from './arpeggio';
 
@@ -70,7 +71,7 @@ export function registerFollowScore(sources: string[], score: FollowScore): void
         groups.forEach((group, i) => {
           const wrapper = group.parentElement!.cloneNode(false) as Element;
           wrapper.append(group);
-          rowDrawings.set(rows[i], wrapper.outerHTML);
+          rowDrawings.set(rows[i], rowXml(wrapper, svg.documentElement));
         });
       }
     }
@@ -154,7 +155,7 @@ export function readFollowScore(sources: string[]): FollowScore {
       row.pageLabelTop = row.top;
       row.top -= 1;
       row.bottom += 1;
-      rowDrawings.set(row, group.outerHTML);
+      rowDrawings.set(row, svgXml(group));
     }
     const pageStart = measures.length;
     for (const system of [...systems.values()].sort((a, b) => a.moment - b.moment)) {

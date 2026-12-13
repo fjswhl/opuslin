@@ -47,11 +47,14 @@ python scripts/verify-score-listening.py
 python scripts/verify-auto-performance.py "$PIANORA_URL" "$PIANORA_ARTIFACTS/automatic"
 python scripts/verify-held-notes.py "$PIANORA_URL" "$PIANORA_ARTIFACTS/holds" --models virtuosonet pianist dexter pianoflow
 python scripts/verify-keyboard.py "$PIANORA_URL" "$PIANORA_ARTIFACTS/keyboard"
+python scripts/verify-score-images.py "$PIANORA_URL" "$PIANORA_ARTIFACTS/images" --fault
 python scripts/verify-mobile-listening.py "$PIANORA_URL" "$PIANORA_ARTIFACTS/mobile"
 python scripts/verify-record-library.py "$PIANORA_URL" --output "$PIANORA_ARTIFACTS/library" --transcribe
 ```
 
 检查 `listening.json` 和 `library/checks.json`。同目录保留跟谱、跳转、保存唱片与重新打开的截图和 MIDI 导出结果。`holds/report.json` 记录肖邦《幻想即兴曲》开头的按键、松键、暂停续播和跳转事件，以及四个引擎在测试谱上的演奏结果。`keyboard/keyboard.json` 记录完整曲目每行的符头数量和谱面上下留白，`mobile/walkthrough.json` 记录手机布局和溢出检查。
+
+`verify-score-images.py` 需要能读取曲库里的肖邦《练习曲》Op. 10 No. 1，也可以加 `--scores <曲谱根目录>` 指向含有 `nifc/61bba5a378fc38.mxl` 的本地目录。脚本会逐张解码全谱、分行谱和高亮图，复查电脑与手机的点谱定位，并在 `images/report.json` 保存结果。`--fault` 会额外模拟一张损坏的分行图，检查能否从整页恢复。
 
 ## Core Architecture (5-Stage Pure-Browser Pipeline)
 
@@ -199,6 +202,7 @@ src/
 
 - Expressive performance model: [SyMuPe / PianoFlow-base](https://huggingface.co/SyMuPe/PianoFlow-base)
 - Browser LilyPond compiler: [@sightread/lilypond-wasm](https://www.npmjs.com/package/@sightread/lilypond-wasm)
+- MusicXML text symbols use Pianora Symbols, a renamed subset of Steinberg's [Bravura Text](https://github.com/steinbergmedia/bravura/tree/37b194378b710cc40e406ab6c4b07608bb9548ae) ([SIL OFL 1.1](public/licenses/Bravura.txt)). See [the subset script](scripts/subset-score-symbols.py) to reproduce the font.
 - Browser SoundFont2 AudioWorklet: [SpessaSynth](https://github.com/spessasus/spessasynth_lib)
 - Acoustic piano samples: Salamander Grand Piano v3 (Alexander Holm, CC-BY-3.0) & Soundfonts4U
 - Measured acoustic hall impulse responses: Voxengo Free Impulse Responses via `oramics/sampled`

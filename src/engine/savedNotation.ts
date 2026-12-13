@@ -1,6 +1,7 @@
 import { staffByMidi } from './scoreStructure';
 import { Midi } from '@tonejs/midi';
 import { readFollowScore, registerFollowScore, type FollowScore } from './followScore';
+import { restoreMusicText } from './scoreSvg';
 import type { WrittenChord } from './harmony';
 import type { SimpleNote } from './arpeggio';
 
@@ -57,6 +58,7 @@ export async function unpackNotation(response: Response): Promise<SavedNotation>
       typeof data.layout.repeats !== 'string' || !Array.isArray(data.layout.rows) || !Array.isArray(data.layout.measures) ||
       !Array.isArray(data.clock) || !Array.isArray(data.writtenChords) || !data.score?.header)
     throw new Error('Invalid saved notation');
+  await restoreMusicText(data.pages);
   registerFollowScore(data.pages, data.layout);
   return data;
 }

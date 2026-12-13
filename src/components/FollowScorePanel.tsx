@@ -13,7 +13,7 @@ type HarmonyProps = { harmony: Harmony; degrees: boolean;
   onTimeline?: (timeline:ReturnType<typeof followTimeline>)=>void;
 };
 type Bar = ReturnType<typeof followTimeline>[number]['bar'];
-type RowImage = { original: string; highlighted: string; box: number[] };
+type RowImage = { original: string; highlighted: string; box: number[]; onError: () => void };
 
 function ScoreWindow({ score, images, harmony, degrees, onTimeline }: { score: FollowScore; images: RowImage[] } & HarmonyProps) {
   const labels = useHarmonyLayout(score, harmony);
@@ -161,7 +161,7 @@ function ScoreWindow({ score, images, harmony, degrees, onTimeline }: { score: F
           viewBox={`${row.left - 3} ${row.top - 0.7 - band} ${width} ${height + 1.4 + band}`}>
           <svg x={row.left-3} y={row.top-0.7} width={width} height={height+1.4}
             viewBox={`${row.left-3} ${row.top-0.7} ${width} ${height+1.4}`} overflow="hidden">
-            <image href={image.original} x={image.box[0]} y={image.box[1]}
+            <image href={image.original} onError={image.onError} x={image.box[0]} y={image.box[1]}
               width={image.box[2]} height={image.box[3]} />
           </svg>
           {band > 0 && <rect x={row.left-3} y={row.top-band-0.7} width={width} height={band} fill="white" />}
@@ -180,7 +180,7 @@ function ScoreWindow({ score, images, harmony, degrees, onTimeline }: { score: F
             {cue && cue.right > cue.left && <g key={cue.moment} className="follow-note" data-onset={cue.moment}>
               <svg x={cue.left} y={row.top} width={cue.right - cue.left} height={height}
                 viewBox={`${cue.left} ${row.top} ${cue.right - cue.left} ${height}`} overflow="hidden">
-                <image href={image.highlighted} x={image.box[0]} y={image.box[1]}
+                <image href={image.highlighted} onError={image.onError} x={image.box[0]} y={image.box[1]}
                   width={image.box[2]} height={image.box[3]} />
               </svg>
             </g>}
@@ -228,44 +228,59 @@ export function FollowScorePanel(props: HarmonyProps) {
   useEffect(() => {
     if (!load) return;
     let mounted = true;
-    const images: RowImage[] = [];
+    const urls: string[] = [];
     setFailed(false);
     load().then(sources => {
       if (!mounted) return;
       const score = readFollowScore(sources);
-      const imageUrl = (parts: string[]) => URL.createObjectURL(new Blob(parts, { type: 'image/svg+xml' }));
+      const imageUrl = (parts: string[]) => {
+        const url = URL.createObjectURL(new Blob(parts, { type: 'image/svg+xml' }));
+        urls.push(url);
+        return url;
+      };
       // Keep imported SVGs isolated as images. Repaint only the original engraver's noteheads,
       // preserving open noteheads, beams, fingering and both staves at every zoom.
       const ink = '<style>path,line,rect,text,polygon,polyline,ellipse,circle,use{visibility:hidden}' +
         '[data-onset] path,.vf-notehead,.vf-notehead path{visibility:visible;fill:#874bb5!important;color:#874bb5!important}' +
         '[data-onset][data-bass] path,[data-bass] .vf-notehead,[data-bass] .vf-notehead path{fill:#176cc0!important;color:#176cc0!important}</style>';
-      const fallback = new Map<number, RowImage>();
-      for (const row of score.rows) {
-        const drawing = rowDrawings.get(row);
-        const cached = fallback.get(row.page);
-        if (!drawing && cached) {
-          images.push(cached);
-          continue;
-        }
-        const box = drawing
-          ? [row.left - 3, row.top - .7, row.right - row.left + 4, row.bottom - row.top + 1.4]
-          : score.pages[row.page].box;
-        const source = drawing
-          ? `<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="${box.join(' ')}"><style>tspan{white-space:pre}</style>${drawing}</svg>`
-          : sources[row.page];
+      const makeImage = (source: string, box: number[], onError: () => void): RowImage => {
         const end = source.lastIndexOf('</svg>');
-        const image = { box, original: imageUrl([source]), highlighted: imageUrl([source.slice(0,end), ink, source.slice(end)]) };
-        images.push(image);
-        if (!drawing) fallback.set(row.page, image);
-      }
+        return { box, onError, original: imageUrl([source]), highlighted: imageUrl([source.slice(0,end), ink, source.slice(end)]) };
+      };
+      // Only allocate full-page images for missing or undecodable fragments.
+      // The original row viewport clips both layers to the same coordinates.
+      const pages = new Map<number, RowImage>();
+      const fullPage = (page: number) => {
+        const cached = pages.get(page);
+        if (cached) return cached;
+        // The first system's vertical padding can overlap the page credits.
+        const source = sources[page].replace(/<\/svg>\s*$/,
+          '<style>.osmd-title,.osmd-subtitle,.osmd-composer,.osmd-lyricist,.osmd-copyright{display:none}</style></svg>');
+        const image = makeImage(source, score.pages[page].box, () => {
+          if (!mounted) return;
+          setLoaded(undefined);
+          setFailed(true);
+        });
+        pages.set(page, image);
+        return image;
+      };
+      const images = score.rows.map((row, index) => {
+        const drawing = rowDrawings.get(row);
+        if (!drawing) return fullPage(row.page);
+        const box = [row.left - 3, row.top - .7, row.right - row.left + 4, row.bottom - row.top + 1.4];
+        const source = `<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="${box.join(' ')}"><style>tspan{white-space:pre}</style>${drawing}</svg>`;
+        return makeImage(source, box, () => {
+          if (!mounted) return;
+          const page = fullPage(row.page);
+          setLoaded(prev => prev?.load === load
+            ? { ...prev, images: prev.images.map((image, i) => i === index ? page : image) } : prev);
+        });
+      });
       setLoaded({ score, images, load });
     }).catch(() => { if (mounted) setFailed(true); });
     return () => {
       mounted = false;
-      for (const image of images) {
-        URL.revokeObjectURL(image.original);
-        URL.revokeObjectURL(image.highlighted);
-      }
+      for (const url of urls) URL.revokeObjectURL(url);
     };
   }, [load, attempt]);
   if (!load) return null;

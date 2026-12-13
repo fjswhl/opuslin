@@ -11,11 +11,30 @@ import { LocalizedError } from '../i18n';
  * seamlessly on MusicXML imports.
  */
 import { registerFollowScore, rowDrawings, type FollowScore } from './followScore';
+import { embedMusicText, rowXml, svgXml } from './scoreSvg';
 
 const OSMD_UNIT_IN_PIXELS = 10;
 const RENDER_WIDTH_PX = 1080;
 const ROW_PADDING = 2;
 const FOLLOW_BLEED = 0.7; // Extra space above and below each FollowScorePanel image.
+
+// converter21 translates Humdrum layout-review comments into crimson
+// warning signs. Omit only those editorial flags before OSMD joins adjacent
+// words, preserving musical instructions, sound data and the original file.
+function engravingSource(xml: string) {
+  if (!xml.includes('converter21') || !xml.includes('⚠')) return xml;
+  const doc = new DOMParser().parseFromString(xml, 'application/xml');
+  if (![...doc.querySelectorAll('encoding > software')].some(s => s.textContent?.trim() === 'converter21')) return xml;
+  for (const words of doc.querySelectorAll('direction-type > words[color="#dc143c" i]')) {
+    if (words.textContent?.trim() !== '⚠') continue;
+    const type = words.parentElement!;
+    const direction = type.parentElement!;
+    words.remove();
+    if (!type.childElementCount) type.remove();
+    if (!direction.querySelector('direction-type, sound')) direction.remove();
+  }
+  return doc;
+}
 
 // OSMD centers titles and publisher credits without reserving space for
 // adjacent labels. Fit only overflowing text, keeping the full credit in SVG.
@@ -87,7 +106,7 @@ function serializeNormalizedSvg(
   }
   clone.appendChild(wrapper);
 
-  const source = new XMLSerializer().serializeToString(clone);
+  const source = svgXml(clone);
   return { source, box: [0, 0, boxW, boxH] };
 }
 
@@ -117,7 +136,7 @@ function systemInks(svg: SVGSVGElement, count: number, unitPx: number) {
     return {
       top: box.y / unitPx,
       bottom: (box.y + box.height) / unitPx,
-      ink: '<g transform="scale(' + 1 / unitPx + ')">' + group.outerHTML + '</g>',
+      ink: '<g transform="scale(' + 1 / unitPx + ')">' + rowXml(group, svg) + '</g>',
     };
   });
 }
@@ -147,7 +166,7 @@ export async function renderMusicXmlToSvgPages(xmlText: string, measureOrder?: n
       drawingParameters: 'compacttight',
     });
 
-    await osmd.load(xmlText);
+    await osmd.load(engravingSource(xmlText));
     osmd.render();
 
     // A dense tuplet can push the closing chord beyond the last barline.
@@ -173,6 +192,7 @@ export async function renderMusicXmlToSvgPages(xmlText: string, measureOrder?: n
     const measures: FollowScore['measures'] = [];
 
     const musicPages = osmd.GraphicSheet?.MusicPages ?? [];
+    await embedMusicText(svgElements);
     const drawings = svgElements.map((svg, page) => {
       fitPageLabels(svg);
       const inks = systemInks(svg, musicPages[page]?.MusicSystems.length ?? 0, unitPx);
