@@ -2,7 +2,7 @@ import { t } from '../i18n';
 import { useEffect, useRef } from 'react';
 import { Button } from './ui/button';
 import { pianoPlayer } from '../engine/instances';
-import { useStudioStore, fmtTime, getLiveSession } from '../store/useStudioStore';
+import { useStudioStore, fmtTime } from '../store/useStudioStore';
 import type { SimpleNote } from '../engine/arpeggio';
 import type { Midi } from '@tonejs/midi';
 import { drawRoll, prepareRoll } from './pianoRollScene';
@@ -34,7 +34,7 @@ export function PianoRollCanvas() {
     function frame() {
       if (!canvas || !ctx) return;
       const state = useStudioStore.getState();
-      const notes = (state.liveActive && getLiveSession()?.committedNotes) || state.getActiveTrackData().notes;
+      const notes = state.getActiveTrackData().notes;
       const changed = prevNotes !== notes || prevMidi !== state.scoreMidi ||
         prevCount !== notes.length || prevLast !== notes.at(-1);
       if (changed) {

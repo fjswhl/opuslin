@@ -7,6 +7,7 @@ import { listeningSeed } from '../engine/performance/listening';
 import { performanceToScoreTime, scoreToPerformanceTime } from '../engine/performanceClock';
 import { setPianoFlowPreload } from '../engine/assetPacks';
 import { withSustain } from '../engine/performance/playback';
+import { holdsByScore, holdWrittenNotes } from '../engine/performance/holds';
 import type { WrittenChord } from '../engine/harmony';
 import { errorText, LocalizedError, t, message, type DisplayText } from '../i18n';
 import { create } from 'zustand';
@@ -109,7 +110,8 @@ function restorePerformance(score: Midi, principals: SimpleNote[], annotations: 
 function renderTake(original: Performance, seed: number, score: Midi, annotations: RawArpeggioAnnotation[],
   sweep: number, ornaments: ScoreOrnament[], style?: Interpretation) {
   const virtuoso = style && { original, style };
-  const { notes: principals, pedals: strokes } = virtuoso ? interpret(virtuoso, score) : original;
+  const { notes: predicted, pedals: strokes } = virtuoso ? interpret(virtuoso, score) : original;
+  const principals = holdWrittenNotes(score, predicted);
   const flourish = (style?.ornaments ?? 0)/100;
   const warp = timeChange(original.tempo, style);
   const notes = retimeNotes(playOrnaments(principals, ornaments, seed, flourish), warp);
@@ -149,6 +151,9 @@ function defaultCuesForBars(totalBars: number): ConductorCue[] {
 // Keep live conductor session & interval outside React render tree
 let generationController: AbortController | null = null;
 let liveSessionRef: LiveConductorSession | null = null;
+// The clock uses the unornamented attacks. Share the actual rendered notes
+// between the audio scheduler and piano roll, once per generated chunk.
+let liveTrack: { notes: SimpleNote[]; duration: number } | null = null;
 let liveLoopTimer: number | null = null;
 
 export function getLiveSession(): LiveConductorSession | null {
@@ -294,7 +299,7 @@ export const useStudioStore = create<StudioState>((set, get) => {
   const buildTake = (id: string, label: DisplayText, seed: number, perfState: PerfState, ornamentSeed = seed): TakeRecord => {
     const st = get();
     const decoded = decodePerfState(perfState);
-    const principals = decoded.perfSustainNotes;
+    const principals = holdWrittenNotes(st.scoreMidi!, decoded.perfSustainNotes);
     const rawNotes = playOrnaments(principals,st.ornaments,ornamentSeed);
     const fixed = restorePerformance(st.scoreMidi!,principals,st.rawAnnotations,st.arpMs,st.ornaments,ornamentSeed);
     return {
@@ -472,10 +477,11 @@ export const useStudioStore = create<StudioState>((set, get) => {
       try {
         const saved = await getGeneration(id);
         if (!saved) throw new LocalizedError("这条生成记录已不可用。");
-        const { score, mixer, staves, ...session } = saved;
+        const { score, mixer, staves, holds, ...session } = saved;
         const scoreMidi = new Midi();
         scoreMidi.fromJSON(score);
         if(staves)staffByMidi.set(scoreMidi,new Map(staves));
+        if (holds) holdsByScore.set(scoreMidi, holds);
         const source = session.performanceSource;
         let pending: Promise<string[]> | undefined;
         const loadPages = async () => {
@@ -736,10 +742,7 @@ export const useStudioStore = create<StudioState>((set, get) => {
 
     getActiveTrackData: () => {
       const st = get();
-      if (st.liveActive && liveSessionRef) {
-        const dur = liveSessionRef.committedNotes.reduce((mx, n) => Math.max(mx, n.s + n.d), 0);
-        return { notes: playOrnaments(liveSessionRef.committedNotes, get().ornaments, liveSessionRef.seed), duration: dur };
-      }
+      if (st.liveActive && liveTrack) return liveTrack;
       const tk = st.takes.find((t) => t.id === st.activeTakeId) ?? st.takes[0];
       if (st.activeTrack === 'score' || !tk) {
         return { notes: st.scoreNotes, duration: st.scoreDuration };
@@ -1283,17 +1286,22 @@ export const useStudioStore = create<StudioState>((set, get) => {
         });
         session = liveSessionRef = sess;
         const isCurrent = () => liveSessionRef === sess;
-        const notes = () => playOrnaments(sess.committedNotes, st.ornaments, baseTake.ornamentSeed ?? baseTake.seed);
+        const renderChunk = () => {
+          const notes = playOrnaments(holdWrittenNotes(st.scoreMidi!, sess.committedNotes),
+            st.ornaments, baseTake.ornamentSeed ?? baseTake.seed);
+          liveTrack = { notes, duration: notes.reduce((end, n) => Math.max(end, n.s + n.d), 0) };
+          return notes;
+        };
         while (!sess.finished && sess.getBufferHeadTime() < fromSec + 0.9) {
           await sess.generateNextChunk(10);
           if (!isCurrent()) return;
         }
-        await pianoPlayer.startLiveStream(notes(), fromSec, () => {
+        await pianoPlayer.startLiveStream(renderChunk(), fromSec, () => {
           if (isCurrent()) get().stopLiveConductor(true, Infinity);
         }, isCurrent);
         if (!isCurrent()) return;
         const finish = () => {
-          if (sess.finished) pianoPlayer.finishLiveStream(notes().reduce((end,n) => Math.max(end,n.s+n.d),0));
+          if (sess.finished && liveTrack) pianoPlayer.finishLiveStream(liveTrack.duration);
         };
         finish();
         set({ isPlaying: true, liveStatus: message("实时指挥中！随时拖动滑块 · 单块推理 {0} ms", sess.lastChunkMs) });
@@ -1316,7 +1324,7 @@ export const useStudioStore = create<StudioState>((set, get) => {
           try {
             await sess.generateNextChunk(10);
             if (!isCurrent()) return;
-            pianoPlayer.hotReplaceNotes(notes(), 9999);
+            pianoPlayer.hotReplaceNotes(renderChunk(), 9999);
             finish();
             set({ liveStatus: message("实时指挥中 · 缓冲至第 {0}/{1} 小节 · 响应 {2} ms",
               sess.scoreData.noteBars[sess.generatedNoteCount-1], sess.scoreData.totalBars, sess.lastChunkMs) });
@@ -1338,6 +1346,7 @@ export const useStudioStore = create<StudioState>((set, get) => {
       }
       const sess = liveSessionRef;
       liveSessionRef = null;
+      liveTrack = null;
       const st = get();
       const baseTake = st.takes.find(take => take.id === st.activeTakeId);
       const recording = saveTake && st.isPlaying && sess?.recordingThrough(throughSec);

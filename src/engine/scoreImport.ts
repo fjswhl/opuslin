@@ -18,6 +18,7 @@ import { collectOrnaments, readXmlOrnament, type Ornament, type ScoreOrnament } 
 import type { Note } from '@tonejs/midi/dist/Note';
 import { addWords, applyDirections, completePhrases, wordTempo, type Direction, type WrittenRest } from './performance/expression';
 import type { PerformanceMarks, ScoreMark } from './performance/types';
+import { indexHolds } from './performance/holds';
 
 export type ImportedFormat = 'midi' | 'musicxml';
 
@@ -617,9 +618,13 @@ export async function parseMusicXmlFile(file: File): Promise<ImportedScoreData> 
                 for (const line of lines) if (line.getAttribute('type') === 'stop')
                   trillLines.delete(lineKey + (line.getAttribute('number') || '1'));
                 const tieKey = id + '/' + midiPitch;
-                const tieEls = Array.from(child.querySelectorAll('tie'));
-                const hasTieStart = tieEls.some((t) => t.getAttribute('type') === 'start');
-                const hasTieStop = tieEls.some((t) => t.getAttribute('type') === 'stop');
+                // Prefer the sounding tie. Some editions supply only the
+                // printed mark. A slur or a let-ring is not a tie.
+                const soundTies = child.querySelectorAll('tie');
+                const ties = Array.from(soundTies.length ? soundTies : child.querySelectorAll('notations > tied'),
+                  t => t.getAttribute('type'));
+                const hasTieStart = ties.includes('start') || ties.includes('continue');
+                const hasTieStop = ties.includes('stop') || ties.includes('continue');
 
                 // Extract symbolic <arpeggiate/> moment for Stage 4 restoration!
                 if (child.querySelector('notations > arpeggiate')) {
@@ -631,11 +636,13 @@ export async function parseMusicXmlFile(file: File): Promise<ImportedScoreData> 
                   }
                 }
 
-                if (hasTieStop && openTies.has(tieKey)) {
-                  const prev = openTies.get(tieKey)!;
-                  prev.durationTicks += durTicks;
+                const prev = openTies.get(tieKey);
+                if (hasTieStop && prev && Math.abs(prev.ticks + prev.durationTicks - onsetTick) <= 1) {
+                  prev.durationTicks = onsetTick + durTicks - prev.ticks;
+                  prev.mark.tied = true;
                   if (!hasTieStart) openTies.delete(tieKey);
                 } else {
+                  openTies.delete(tieKey);
                   const mark: ScoreMark = {
                     voice: id, divisions, measure: barNum - 1, measureStart: measureStartTick,
                     dynamic: 0, dynamicStart: onsetTick / PPQ,
@@ -643,7 +650,7 @@ export async function parseMusicXmlFile(file: File): Promise<ImportedScoreData> 
                       ...['start','continue','stop'].map(type => Number(Boolean(child.querySelector('slur[type="'+type+'"]')))),
                       ...['begin','continue','end'].map(type => Number(Array.from(child.querySelectorAll('beam')).some(el => el.textContent?.trim()===type))),
                     ],
-                    notation: ['trill-mark','tenuto','accent','staccato','fermata','arpeggiate','strong-accent','cue','slash']
+                    notation: ['trill-mark','tenuto','accent','staccato, staccatissimo','fermata','arpeggiate','strong-accent','cue','slash']
                       .map(tag => Number(Boolean(child.querySelector(tag)))),
                   };
                   const noteObj: PendingNote = {
@@ -720,6 +727,7 @@ export async function parseMusicXmlFile(file: File): Promise<ImportedScoreData> 
     midi.header.timeSignatures.push({ ticks: 0, timeSignature: [4, 4] });
   }
   midi.header.update();
+  indexHolds(midi, performanceMarks);
   const ornaments = collectOrnaments(midi, ornamentMarks, composer ?? '', note => voices.get(note) ?? '');
 
   const stats = summarizeMidi(midi);

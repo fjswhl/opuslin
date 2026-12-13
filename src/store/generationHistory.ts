@@ -1,4 +1,5 @@
 import { staffByMidi } from '../engine/scoreStructure';
+import { holdsByScore, type WrittenHold } from '../engine/performance/holds';
 import type { Midi } from '@tonejs/midi';
 import { display } from '../i18n';
 import type { StudioState, TakeRecord } from './useStudioStore';
@@ -20,6 +21,7 @@ export interface HistoryEntry {
 type Session = Pick<StudioState, 'writtenChords' | 'scoreNotes' | 'scoreDuration' |
   'rawAnnotations' | 'midiNotation' | 'totalBars' | 'arpMs' | 'cues' | 'cfmSteps' | 'stepFactor' | 'dexSteps'> & {
   staves?: [string,number][];
+  holds?: WrittenHold[];
   ornaments?: StudioState['ornaments'];
   mixer: Pick<StudioState, 'activeTimbreId' | 'activeHallId' | 'reverbWet' | 'resonanceAmount'> & { customFile?: File };
   pieceId?:string;
@@ -86,6 +88,7 @@ export async function rememberGeneration(state: StudioState, takes: TakeRecord[]
   const staves=staffByMidi.get(state.scoreMidi);
   const snapshot: Session = {
     staves:staves ? Array.from(staves):undefined,
+    holds: holdsByScore.get(state.scoreMidi),
     mixer: { activeTimbreId: state.activeTimbreId, activeHallId: state.activeHallId,
       reverbWet: state.reverbWet, resonanceAmount: state.resonanceAmount,
       customFile: state.customTimbres.find(item => item.id === state.activeTimbreId)?.file },

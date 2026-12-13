@@ -8,11 +8,13 @@ import {
   type WrittenRest,
 } from './expression';
 import type { PerformanceMarks, ScoreMark } from './types';
+import { indexHolds } from './holds';
 
 interface EventNote {
   staff: string;
   voice: string;
   signs: string[];
+  nextTick?: number;
 }
 
 // MIDI discards printed articulation and can merge voices into a staff.
@@ -30,6 +32,7 @@ export function lilyExpression(midi: Midi, source: string, text: string): Perfor
     midi.header.tempos.every((t) => t.bpm === 60) && !/tempoWholesPerMinute|\\tempo\b[^\n]*?\d+\.*\s*=/.test(music);
   const lastRest = new Map<number, WrittenRest>();
   const written = new Map<number, EventNote[]>();
+  const previous = new Map<string, EventNote>();
   const key = (tick: number, pitch: number) => tick * 128 + pitch;
   for (const row of text.split('\n')) {
     const [moment, staff, voice, kind, value, flags] = row.split('\t');
@@ -55,7 +58,15 @@ export function lilyExpression(midi: Midi, source: string, text: string): Perfor
     for (const pitch of value.split(',')) {
       const id = key(tick, Number(pitch));
       if (!written.has(id)) written.set(id, []);
-      written.get(id)!.push({ staff, voice, signs });
+      // LilyPond keeps every written notehead here but merges a successful
+      // tie in MIDI. A continuation lies strictly inside that same MIDI
+      // note. Match each chord tone by voice and pitch, including cached scores.
+      const line = voice + '/' + pitch;
+      const last = previous.get(line);
+      if (last) last.nextTick = tick;
+      const head = { staff, voice, signs };
+      previous.set(line, head);
+      written.get(id)!.push(head);
     }
   }
   const marks: PerformanceMarks = new Map();
@@ -75,6 +86,8 @@ export function lilyExpression(midi: Midi, source: string, text: string): Perfor
       const has = (...names: string[]) => Number(names.some((s) => signs.includes(s)));
       const at = note.ticks / ppq;
       const mark: ScoreMark = {
+        tied: item?.nextTick != null && item.nextTick > note.ticks &&
+          item.nextTick < note.ticks + note.durationTicks - 1,
         voice: Number(voice),
         divisions: ppq,
         dynamic: 0,
@@ -99,5 +112,6 @@ export function lilyExpression(midi: Midi, source: string, text: string): Perfor
   attacks.sort((a, b) => a.at - b.at);
   applyDirections(attacks, events, heading, estimateTempo);
   completePhrases(attacks, rests);
+  indexHolds(midi, marks);
   return marks;
 }

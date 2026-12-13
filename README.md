@@ -31,6 +31,7 @@
 - **速度起伏**　新版 VirtuosoNet 默认选「自然」，平滑相邻拍的快慢变化，保留句尾呼吸、谱面变速和延长记号。在「调整演绎」中向左拉到「平稳」可贴近谱面节拍，向右拉到「模型原始起伏」可听到模型更大的局部变化。三种设置保持相同的整体速度，播放中可以随时调整。
 - **读谱与速度校准**　VirtuosoNet 按谱表和声部读取力度、渐强渐弱、速度术语、奏法、连线、倚音和休止。数字速度优先，只有速度词时会估算。模型在乐句内自由处理快慢，校准把首末拍之间的累计时长偏差限制在谱面基准的 5% 以内。起奏留白、单音提前或延后、收尾延音和手动调速另计。
 - **延音踏板**　VirtuosoNet 优先按谱面标记换踏板，随演奏速度调整时机。长段缺少标记时，会结合低音、和声变化和休止自动判断。打开「演奏室 → 调整演绎 → 延音踏板」可在「干净」和「丰润」之间微调。内置钢琴和 WAV 导出模拟半踏板衰减，MIDI 保留连续的 CC64 深度，外部播放器的效果取决于音源。
+- **延音线与长音**　四个引擎都按实际演奏速度保持 LilyPond 和 MusicXML 中用延音线连接的音，换踏板时仍按住琴键。普通长音从二分音符起，至少保留对应时值的 80%，跳音和倚音除外。遇到同键再奏会预留松键时间。暂停后继续或跳进长音时，只播放剩余部分。Yamaha C5 从采样的相应位置接续，钢琴 SoundFont 用柔和的起音模拟接续。
 - **逐小节校对**　完成扒谱后，可对照原声和识别版，按拍选音、调整音高、增删音符或撤销。修改会更新试听和导出。原始录音不会随本机唱片保存。
 - **我的音乐**　按作品归集收藏、手动保存版本和最近生成。手动保存的演奏在谱面可用时会附带谱面和时间映射，旧版仅含 MIDI 的唱片仍可播放。清除站点数据会删除本机版本。
 
@@ -44,12 +45,13 @@ export PIANORA_ARTIFACTS=artifacts/score-listening
 export PIANORA_BROWSER=chrome
 python scripts/verify-score-listening.py
 python scripts/verify-auto-performance.py "$PIANORA_URL" "$PIANORA_ARTIFACTS/automatic"
+python scripts/verify-held-notes.py "$PIANORA_URL" "$PIANORA_ARTIFACTS/holds" --models virtuosonet pianist dexter pianoflow
 python scripts/verify-keyboard.py "$PIANORA_URL" "$PIANORA_ARTIFACTS/keyboard"
 python scripts/verify-mobile-listening.py "$PIANORA_URL" "$PIANORA_ARTIFACTS/mobile"
 python scripts/verify-record-library.py "$PIANORA_URL" --output "$PIANORA_ARTIFACTS/library" --transcribe
 ```
 
-检查 `listening.json` 和 `library/checks.json`。同目录保留跟谱、跳转、保存唱片与重新打开的截图和 MIDI 导出结果。`keyboard/keyboard.json` 记录完整曲目每行的符头数量和谱面上下留白，`mobile/walkthrough.json` 记录手机布局和溢出检查。
+检查 `listening.json` 和 `library/checks.json`。同目录保留跟谱、跳转、保存唱片与重新打开的截图和 MIDI 导出结果。`holds/report.json` 记录肖邦《幻想即兴曲》开头的按键、松键、暂停续播和跳转事件，以及四个引擎在测试谱上的演奏结果。`keyboard/keyboard.json` 记录完整曲目每行的符头数量和谱面上下留白，`mobile/walkthrough.json` 记录手机布局和溢出检查。
 
 ## Core Architecture (5-Stage Pure-Browser Pipeline)
 

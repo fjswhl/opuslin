@@ -13,6 +13,9 @@ import { notesToMidiBytes } from './pianoflow';
 // keep the original finger releases and continuous damper CC64 instead.
 const releaseCC = [64, 116, 120, 123, 125];
 const releaseChannel = (n: SimpleNote) => Math.round((n.pedalRelease ?? 0) * (releaseCC.length - 1));
+// SoundFont has no sample-offset control. Keep the softer attack of resumed
+// piano voices separate from new attacks (and away from drum channel 9).
+const resumeChannel = 10;
 
 export interface PianoPresetSpec {
   id: string;
@@ -466,22 +469,27 @@ export class StudioGrandPianoPlayer {
     durSec: number,
     trackLive: boolean,
     pedalRelease = 0,
+    elapsed = 0,
   ) {
     const { key, playbackRate, gain } = this.findClosestSample(midi, vel);
     const buf = bufMap.get(key);
-    if (!buf) return;
+    const offset = elapsed * playbackRate;
+    if (!buf || offset >= buf.duration) return;
 
     const src = targetCtx.createBufferSource();
     src.buffer = buf;
     src.playbackRate.value = playbackRate;
 
     const env = targetCtx.createGain();
-    env.gain.setValueAtTime(gain, startTime);
+    if (elapsed) {
+      env.gain.setValueAtTime(0, startTime);
+      env.gain.linearRampToValueAtTime(gain, startTime + Math.min(.012, durSec));
+    } else env.gain.setValueAtTime(gain, startTime);
 
     // Realistic pitch-dependent felt damper release time (longer in bass, crisp in treble)
     const pitchNorm = Math.max(0, Math.min(1, (midi - 21) / 87));
     const releaseSec = (0.32 - 0.16 * pitchNorm) * (1 + 2.5 * pedalRelease);
-    const relStart = startTime + Math.max(0.05, durSec);
+    const relStart = startTime + (elapsed ? durSec : Math.max(0.05, durSec));
     const stopAt = relStart + releaseSec + 0.04;
 
     env.gain.setValueAtTime(gain, relStart);
@@ -491,7 +499,7 @@ export class StudioGrandPianoPlayer {
     src.connect(env);
     env.connect(dest);
 
-    src.start(startTime);
+    src.start(startTime, offset);
     src.stop(stopAt + 0.01);
 
     if (trackLive) {
@@ -566,6 +574,12 @@ export class StudioGrandPianoPlayer {
     for (let ch = 1; ch < releaseCC.length; ch++) {
       synth.programChange(ch, 0);
       synth.controllerChange(ch, 72, multiChannel ? 64 : releaseCC[ch]);
+    }
+    for (let i = 0; i < releaseCC.length; i++) {
+      const ch = resumeChannel + i;
+      if (!multiChannel) synth.programChange(ch, 0);
+      synth.controllerChange(ch, 72, multiChannel ? 64 : releaseCC[i]);
+      synth.controllerChange(ch, 73, multiChannel ? 64 : 112);
     }
     this.cacheSf2Buffer(id, buf);
     this.activeSf2Id = id;
@@ -758,6 +772,17 @@ export class StudioGrandPianoPlayer {
       else hi = mid;
     }
     this.nextIdx = lo;
+    // The normal cursor only finds future attacks. Recover sounding voices
+    // once per transport start, not on every scheduler tick or hot edit.
+    const held: SimpleNote[] = [];
+    const seen = new Set<number>();
+    for (let i = lo - 1; i >= 0; i--) {
+      const note = this.notes[i];
+      const key = note.p + (this.activeMultiChannel ? (note.ch ?? 0) * 128 : 0);
+      if (note.ch === 9 || seen.has(key)) continue;
+      seen.add(key);
+      if (note.s + note.d > this.offsetSec) held.push(note);
+    }
     this.lastScheduledSec = this.offsetSec - 0.02;
     this.startPerfMs = performance.now();
     this.isPlaying = true;
@@ -771,20 +796,24 @@ export class StudioGrandPianoPlayer {
       const nowAudio = this.ctx.currentTime;
 
       const horizon = songSec + LOOKAHEAD;
-      while (this.nextIdx < this.notes.length && this.notes[this.nextIdx].s <= horizon) {
-        const n = this.notes[this.nextIdx++];
+      while (held.length || (this.nextIdx < this.notes.length && this.notes[this.nextIdx].s <= horizon)) {
+        const resumed = held.pop();
+        const n = resumed ?? this.notes[this.nextIdx++];
         if (n.s > this.lastScheduledSec) this.lastScheduledSec = n.s;
         const isDrum = n.ch === 9;
         // Skip percussion when playing through a solo-piano soundbank
         if (isDrum && !this.activeMultiChannel) continue;
 
         const delta = Math.max(0, n.s - songSec);
-        const dur = Math.max(0.06, n.d);
+        const elapsed = resumed ? songSec - n.s : 0;
+        const dur = resumed ? n.d - elapsed : Math.max(0.06, n.d);
+        if (dur <= .01) continue;
         const onMs = Math.round(delta * 1000);
         const offMs = Math.round((delta + dur) * 1000);
         const pitch = n.p;
-        const vel = Math.max(1, Math.min(127, n.v));
-        const ch = this.activeMultiChannel ? (n.ch ?? 0) : releaseChannel(n);
+        const soften = resumed && this.activeEngine === 'sf2' && !this.activeMultiChannel;
+        const vel = Math.max(1, Math.min(127, soften ? Math.round(n.v / (1 + elapsed * .38)) : n.v));
+        const ch = this.activeMultiChannel ? (n.ch ?? 0) : releaseChannel(n) + (soften ? resumeChannel : 0);
         const prog = this.activeMultiChannel && ch !== 9 ? (n.prog ?? 0) : 0;
 
         if (this.activeEngine === 'salamander_multi') {
@@ -798,6 +827,7 @@ export class StudioGrandPianoPlayer {
             dur,
             true,
             n.pedalRelease,
+            elapsed,
           );
         } else if (this.activeEngine === 'sf2' && this.sfSynth) {
           const synth = this.sfSynth;

@@ -27,6 +27,7 @@ interface Expression {
   fermataRest?: boolean;
 }
 export interface ScoreMark extends Expression {
+  tied?: boolean;
   voice: number;
   divisions: number;
   tempoHint?: number;
