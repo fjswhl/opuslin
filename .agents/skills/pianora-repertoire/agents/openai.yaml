@@ -1,4 +1,4 @@
 interface:
   display_name: "Pianora 古典钢琴补谱"
-  short_description: "按计划续补钢琴曲库，核对版本授权、本地校谱和分曲进度"
-  default_prompt: "使用 $pianora-repertoire 按计划继续补全 Pianora 曲库，从上次进度开始，报告补齐和待核的分曲。"
+  short_description: "按进度查缺补谱，批量整理谱源，逐曲校订并集中验收钢琴作品集"
+  default_prompt: "使用 $pianora-repertoire 从上次进度继续补谱，先查重，逐曲校订，集中验收后报告补齐与待核的分曲。"

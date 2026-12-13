@@ -1,6 +1,6 @@
 # 参与 Pianora 校谱
 
-按[免费曲库建设计划](../../REPERTOIRE.md)继续时，先在项目根目录运行 `npm run scores:next`。上次进度保存在 [progress.tsv](progress.tsv)，不会随索引重建而覆盖。用[本地命令](../../REPERTOIRE.md#本地校谱)批量校谱，成稿再做浏览器验收。
+按[免费曲库建设计划](../../REPERTOIRE.md)继续时，先在项目根目录运行 `npm run scores:next`。上次进度保存在 [progress.tsv](progress.tsv)，不会随索引重建而覆盖。整套补谱时先[集中整理谱源](../../REPERTOIRE.md#批量补谱流程)，按曲[增量校谱](../../REPERTOIRE.md#增量校谱)，成稿合并后再做浏览器验收。
 
 从[剩余分曲缺口](gaps.csv)挑一首，或者在[候选队列](queue.csv)找感兴趣的作曲家。也欢迎只提供出处、纠正作品名，或指出某一小节的错音。
 
@@ -22,7 +22,18 @@
 
 ## 只有 PDF 时怎样试做
 
-先确认具体 PDF 的来源、改编与再发布条件。下面的例子使用 [Mutopia 1590](https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=1590) 的 [A4 版](https://www.mutopiaproject.org/ftp/ChopinFF/O9/chopin_nocturne_op9_n2/chopin_nocturne_op9_n2-a4.pdf)，由 Renato Biolcati Rinaldi 制谱，按 [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/) 提供。已知有数字原谱，适合作为对照。
+### 逐行读谱
+
+1. **分好页面。** 确认具体底本、使用条件和文件哈希。同一册只渲染一次，按谱本 ID 记录页码、谱行与小节范围。可按曲并行处理。若一曲跨页，交接处带上前后谱行，核对延音、谱号、调拍、八度线与跨页连音。
+2. **先定节拍和段落。** 标弱起、变拍、反复、不同结尾和返始。先写出按印本顺序排列的小节，再分别录入左右手及内声部。把书写小节和展开后的演奏顺序分开核对。
+3. **复用经核对的音型。** 伴奏或节奏相同时可复用录入逻辑，逐次回看低音、和弦转位、临时记号、声部交叉和句尾差异。改了共用写法就重生成受影响的小节。不要用相似段落补猜模糊音符。
+4. **保留可复核的首稿。** 记录已见过的参考材料，保存首稿和摘要后再与同版 MIDI 或其他版本对照。逐小节检查每个声部时值，重排后对照原图，标出修订、取舍和仍不确定的地方。用[肖邦逐曲记录](../../../artifacts/repertoire/chopin-visual/proof.json)查看页码、小节、哈希与排版结果的对应方式。
+
+### 可选的自动识谱
+
+用户指定直接读谱时跳过这一步。其他情况下可先选一页有代表性的难段试识别，比较谱表、声部、小节边界和时值。若反复错分声部、漏音或超拍，保留问题页与原因，转为读图录入。已有失败记录时，只有底本质量或识别条件改善才值得重试。
+
+下面的例子使用 [Mutopia 1590](https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=1590) 的 [A4 版](https://www.mutopiaproject.org/ftp/ChopinFF/O9/chopin_nocturne_op9_n2/chopin_nocturne_op9_n2-a4.pdf)，由 Renato Biolcati Rinaldi 制谱，按 [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/) 提供。已知有数字原谱，适合作为对照。
 
 准备好 [Audiveris 命令行](https://audiveris.github.io/audiveris/_pages/guides/advanced/cli/)，在项目根目录运行。下例假定本机已有 PDF，开发服务运行在 5173 端口。处理其他作品请复制 [op9-2.json](op9-2.json) 并填写本次实际使用的版本。工具只检查字段、许可标签和文件哈希，仍需维护者审查。
 

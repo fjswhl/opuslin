@@ -14,7 +14,7 @@
 
 ## 发布一个曲集
 
-Node 24，在仓库根目录运行。每个批次提供一份 JSON 清单及文件目录。路径相对于文件目录，在不同曲集前加稳定的目录名。一个乐章的多个版本分别使用独立 ID 与路径，更新原版本复用它们。保留整理来源和授权文本可参考当前种子清单。
+Node 24，在仓库根目录运行。按[批量补谱流程](REPERTOIRE.md#批量补谱流程)集中验收成稿，再按曲集合并成可恢复的 JSON 清单及文件目录。路径相对于文件目录，在不同曲集前加稳定的目录名。一个乐章的多个版本分别使用独立 ID 与路径，更新原版本复用它们。保留整理来源和授权文本可参考当前种子清单。
 
 示例清单（文件存在于导入目录中）
 
@@ -42,7 +42,9 @@ npx wrangler d1 migrations apply CATALOG --remote
 npx wrangler d1 execute CATALOG --remote --file /tmp/catalog-verified.sql
 ```
 
-规划会打印批次曲目数、唯一对象数、原始和压缩字节。上传先检查已有对象，只写缺失对象，读回并核对 SHA-256 后才生成 SQL。仅在上传命令成功后使用它本次生成的 SQL。同一批次可重跑，重复曲目通过 ID 更新，未改动的行跳过写入。导入后等目录缓存刷新即可浏览，前端无需重新部署。GitHub Actions 的 **Verify and upload catalog objects** 支持选择种子或已收录的开放曲集，生成经远端校验的 SQL artifact。
+规划会打印批次曲目数、唯一对象数、原始和压缩字节。上传先检查已有对象，只写缺失对象，读回并核对 SHA-256 后才生成 SQL。仅在上传命令成功后使用它本次生成的 SQL。GitHub Actions 的 **Verify and upload catalog objects** 支持选择种子或已收录的开放曲集，生成经远端校验的 SQL artifact，仍需单独应用到 D1。
+
+恢复时按谱本 ID 和哈希查 R2、D1 与主站。已写入且一致的部分直接复验，目录缓存尚未刷新时先等缓存更新。缺项可重跑同一批次，重复曲目通过 ID 更新，未改动的行跳过写入。仅更新曲谱馆 API 数据时无需重新部署前端。若还修改了作品页、曲集索引、封面或内置谱，按[发布检查](REPERTOIRE.md#发布检查)合并部署一次，再核对主站检索、打开与播放。
 
 首批新增的 [Mutopia 钢琴曲目](collections/mutopia-piano.json) 含 14 首公有领域排版，每首记录作品页、版本来源、制谱者和文件哈希。选取 `mutopia-piano` 可从固定上游版本重新下载原件。也可以在本地运行 `python3 scripts/fetch-mutopia.py /tmp/mutopia`，然后向导入工具传入 `--manifest catalog/collections/mutopia-piano.json --files /tmp/mutopia`。上线后用 `python3 scripts/verify-mutopia.py` 复验编辑器选曲和播放，加 `--dev-origin http://127.0.0.1:5173` 可在本地 Vite 的浏览器引擎中逐首复验 MIDI 与 SVG 排版。
 
@@ -107,7 +109,7 @@ python3 scripts/verify-collections.py https://opuslin.uk --minimum 1011 --play -
 
 [piano-keyboard-repairs](collections/piano-keyboard-repairs.json) 补入巴赫《平均律钢琴曲集》第二册四首前奏曲和肖邦 Op. 29 即兴曲。沿用 Knute Snortum 的 CC BY-SA 4.0 排版，去掉与浏览器不兼容的可选 MIDI 后处理，逐首验证谱面和发声音符。[乐谱发行包](https://github.com/fjswhl/pianora/releases/tag/catalog-piano-keyboard-repairs-v1)
 
-[chopin-solo](collections/chopin-solo.json) 收录 16 份 MXL。其中 12 份据肖邦研究所首版数字谱转换，4 份据公版印本重新录入。清单中的 `packaged` 表示校订成稿随仓库保存在 [editions](editions/chopin-solo)，恢复时逐份核对 SHA-256。见[底本、校验和播放器验收](../artifacts/repertoire/chopin-solo/README.md)。
+[chopin-solo](collections/chopin-solo.json) 收录 33 份 MXL。其中 12 份据肖邦研究所首版数字谱转换，21 份据公版印本录入。清单中的 `packaged` 表示校订成稿随仓库保存在 [editions](editions/chopin-solo)，恢复时逐份核对 SHA-256。见[前 20 份校订记录](../artifacts/repertoire/chopin-solo/README.md)与[最后 13 份视觉转写和整套验收](../artifacts/repertoire/chopin-visual/README.md)。
 
 [chopin-posthumous](collections/chopin-posthumous.json) 收录肖邦两首夜曲 B. 49、B. 108 和 A 小调圆舞曲 B. 150。三份钢琴独奏谱均使用 Noctave 发布的原始 CC0 1.0 MXL，清单保留逐份来源、制谱信息、许可和校验值。见[校订及播放验收](../artifacts/repertoire/chopin/README.md)。
 
