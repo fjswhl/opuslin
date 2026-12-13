@@ -113,15 +113,22 @@ export function interpret({ original, style }: VirtuosoSource, score: Midi): Per
     }
   }
   const depth = style.pedal / 100;
-  return {
-    notes: shaped,
-    pedals: pedals.map((cc) => {
-      if (cc.number !== 64 || cc.value === 0) return { ...cc, time: warp(cc.time) };
-      // Preserve explicit pedal-up. Move fractional pressures across the sustain
-      // threshold; softer settings also shorten the pedal tail in the player.
-      const value =
-        depth < 0 ? cc.value * (1 + depth) : cc.value + (127 - cc.value) * depth * Math.min(1, cc.value / 64);
-      return { ...cc, time: warp(cc.time), value: bound(Math.round(value), 0, 127) };
-    }),
-  };
+  const adjusted = pedals.map(cc => {
+    const time = warp(cc.time);
+    if (cc.number !== 64 || cc.value === 0) return { ...cc, time };
+    const value = depth < 0 ? cc.value * (1 + depth) : cc.value + (127 - cc.value) * depth;
+    return { ...cc, time, value: Math.round(value) };
+  });
+  // Even a fully depressed written pedal can sound warmer. Narrow the gap
+  // before the next stroke without erasing a single change of harmony.
+  if (depth > 0) {
+    let up: typeof adjusted[number] | undefined;
+    for (const cc of adjusted) {
+      if (cc.number !== 64) continue;
+      if (up && cc.value) up.time += depth * Math.min(.12, (cc.time - up.time) * .65);
+      up = cc.value ? undefined : cc;
+    }
+    adjusted.sort((a, b) => a.time - b.time);
+  }
+  return { notes: shaped, pedals: adjusted };
 }

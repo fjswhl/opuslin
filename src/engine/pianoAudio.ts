@@ -7,6 +7,13 @@ import type { AssetProgress } from './assetPacks';
 import type { SimpleNote } from './arpeggio';
 import { notesToMidiBytes } from './pianoflow';
 
+// SoundFont release time (CC72) is channel-wide. Reserve separate piano
+// channels for partial damping so a new stroke cannot retime an older voice.
+// Use the same channel map for the internal offline sequence only. Downloads
+// keep the original finger releases and continuous damper CC64 instead.
+const releaseCC = [64, 116, 120, 123, 125];
+const releaseChannel = (n: SimpleNote) => Math.round((n.pedalRelease ?? 0) * (releaseCC.length - 1));
+
 export interface PianoPresetSpec {
   id: string;
   name: string;
@@ -458,6 +465,7 @@ export class StudioGrandPianoPlayer {
     startTime: number,
     durSec: number,
     trackLive: boolean,
+    pedalRelease = 0,
   ) {
     const { key, playbackRate, gain } = this.findClosestSample(midi, vel);
     const buf = bufMap.get(key);
@@ -472,7 +480,7 @@ export class StudioGrandPianoPlayer {
 
     // Realistic pitch-dependent felt damper release time (longer in bass, crisp in treble)
     const pitchNorm = Math.max(0, Math.min(1, (midi - 21) / 87));
-    const releaseSec = 0.32 - 0.16 * pitchNorm;
+    const releaseSec = (0.32 - 0.16 * pitchNorm) * (1 + 2.5 * pedalRelease);
     const relStart = startTime + Math.max(0.05, durSec);
     const stopAt = relStart + releaseSec + 0.04;
 
@@ -554,6 +562,10 @@ export class StudioGrandPianoPlayer {
     for (let ch = 0; ch < 16; ch++) {
       synth.controllerChange(ch, 91, 0);
       synth.controllerChange(ch, 93, 0);
+    }
+    for (let ch = 1; ch < releaseCC.length; ch++) {
+      synth.programChange(ch, 0);
+      synth.controllerChange(ch, 72, multiChannel ? 64 : releaseCC[ch]);
     }
     this.cacheSf2Buffer(id, buf);
     this.activeSf2Id = id;
@@ -763,7 +775,7 @@ export class StudioGrandPianoPlayer {
         const offMs = Math.round((delta + dur) * 1000);
         const pitch = n.p;
         const vel = Math.max(1, Math.min(127, n.v));
-        const ch = this.activeMultiChannel ? (n.ch ?? 0) : 0;
+        const ch = this.activeMultiChannel ? (n.ch ?? 0) : releaseChannel(n);
         const prog = this.activeMultiChannel && ch !== 9 ? (n.prog ?? 0) : 0;
 
         if (this.activeEngine === 'salamander_multi') {
@@ -776,6 +788,7 @@ export class StudioGrandPianoPlayer {
             nowAudio + delta,
             dur,
             true,
+            n.pedalRelease,
           );
         } else if (this.activeEngine === 'sf2' && this.sfSynth) {
           const synth = this.sfSynth;
@@ -923,12 +936,14 @@ export class StudioGrandPianoPlayer {
 
       const isMultiRender = this.activeMultiChannel && notes.some((n) => (n.ch ?? 0) !== 0 || (n.prog ?? 0) !== 0);
       let midiBytes: Uint8Array;
-      if (isMultiRender) {
+      const partialPedal = !this.activeMultiChannel && notes.some(n => releaseChannel(n) > 0);
+      if (isMultiRender || partialPedal) {
         const midi = new Midi();
         midi.header.setTempo(120);
         const byChan = new Map<string, SimpleNote[]>();
         for (const n of notes) {
-          const key = `${n.ch ?? 0}:${n.prog ?? 0}`;
+          if (partialPedal && n.ch === 9) continue;
+          const key = partialPedal ? releaseChannel(n) + ':0' : `${n.ch ?? 0}:${n.prog ?? 0}`;
           let arr = byChan.get(key);
           if (!arr) { arr = []; byChan.set(key, arr); }
           arr.push(n);
@@ -938,6 +953,8 @@ export class StudioGrandPianoPlayer {
           const tr = midi.addTrack();
           tr.channel = Number(chStr);
           if (tr.channel !== 9) tr.instrument.number = Number(progStr);
+          if (partialPedal && tr.channel)
+            tr.addCC({ number: 72, ticks: 0, value: releaseCC[tr.channel] / 127 });
           for (const n of list) {
             tr.addNote({
               midi: Math.max(0, Math.min(127, Math.round(n.p))),
@@ -979,7 +996,7 @@ export class StudioGrandPianoPlayer {
     );
 
     for (const n of notes) {
-      this.triggerMultiNote(offCtx, offDry, offBufs, n.p, n.v, n.s + leadIn, Math.max(0.06, n.d), false);
+      this.triggerMultiNote(offCtx, offDry, offBufs, n.p, n.v, n.s + leadIn, Math.max(0.06, n.d), false, n.pedalRelease);
     }
 
     return offCtx.startRendering();

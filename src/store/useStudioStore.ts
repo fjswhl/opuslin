@@ -114,8 +114,8 @@ function renderTake(original: Performance, seed: number, score: Midi, annotation
   const flourish = (style?.ornaments ?? 0)/100;
   const notes = playOrnaments(principals, ornaments, seed, flourish);
   const fixed = restorePerformance(score, principals, annotations, sweep, ornaments, seed, flourish);
-  const rawNotes = withSustain(notes, pedals).sort((a,b) => a.s-b.s || a.p-b.p);
-  const restoredNotes = withSustain(fixed.notes, pedals);
+  const rawNotes = withSustain(notes, pedals, !!virtuoso).sort((a,b) => a.s-b.s || a.p-b.p);
+  const restoredNotes = withSustain(fixed.notes, pedals, !!virtuoso);
   const duration = (list: SimpleNote[]) => list.reduce((t,n) => Math.max(t,n.s+n.d),0);
   return {virtuoso, rawNotes, restoredNotes, subtitle:summarizeNotes(restoredNotes),
     arpeggios:fixed.arpeggios, rawDuration:duration(rawNotes), restoredDuration:duration(restoredNotes),
@@ -375,7 +375,8 @@ export const useStudioStore = create<StudioState>((set, get) => {
                   time: cc.time,
                   value: Math.round(cc.value * 127),
                 }));
-          return withSustain(strikes, pedal);
+          const continuous = track.name === takeModelNames.virtuosonet || (piece && !piece.midiNotation);
+          return withSustain(strikes, pedal, continuous);
         })
         .sort((a, b) => a.s - b.s);
       const bytes = !rendered && input instanceof Uint8Array ? input : scoreMidiBytes(rendered ?? midi);
@@ -611,7 +612,7 @@ export const useStudioStore = create<StudioState>((set, get) => {
       const t0 = performance.now();
       const fixed = restorePerformance(st.scoreMidi, tk.principalNotes ?? tk.midi?.raw ?? tk.rawNotes,
         st.rawAnnotations, v, st.ornaments, tk.ornamentSeed ?? tk.seed, (tk.virtuoso?.style.ornaments ?? 0)/100);
-      const restored = tk.midi ? withSustain(fixed.notes, tk.midi.pedals) : fixed.notes;
+      const restored = tk.midi ? withSustain(fixed.notes, tk.midi.pedals, !!tk.virtuoso) : fixed.notes;
       const length = restored.reduce((end,n) => Math.max(end,n.s+n.d),fixed.duration);
       const updatedTakes = st.takes.map((item) =>
         item.id === tk.id

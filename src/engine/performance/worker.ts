@@ -1,6 +1,7 @@
 import { loadGraphs, generator, ModelPackError, watchGpuDevice } from './runtime';
 import { dexter } from './dexter';
 import { pianist } from './pianist';
+import { planPedals } from './pedaling';
 import { virtuoso } from './virtuoso';
 import type { Progress, WorkerRequest, Update } from './types';
 
@@ -23,6 +24,7 @@ self.onmessage = async ({ data }: MessageEvent<WorkerRequest>) => {
     if (output.notes.some((n) => ![n.s, n.d, n.v].every(Number.isFinite)))
       throw new Error('Non-finite model prediction');
     output.pedals.sort((a, b) => a.time - b.time);
+    if (model === 'virtuosonet') output.pedals = planPedals(score, output);
     send({ status: 'result', output });
   } catch (error) {
     const status = data.backend === 'WebGPU' && !(error instanceof ModelPackError) ? 'backend-error' : 'error';

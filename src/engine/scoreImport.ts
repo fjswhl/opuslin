@@ -345,6 +345,22 @@ function addChange<T extends { ticks: number }>(events: T[], event: T) {
   events.push(event);
 }
 
+// MusicXML can supply both visual pedal directions and numeric sound data.
+// Retain a change as a real lift and re-depression, even on a single beat.
+function readPedal(element: Element) {
+  const mark = element.querySelector('direction-type > pedal')?.getAttribute('type');
+  const sound = (element.tagName === 'sound' ? element : element.querySelector('sound'))?.getAttribute('damper-pedal');
+  let value: number | undefined;
+  if (sound === 'yes') value = 127;
+  else if (sound === 'no') value = 0;
+  else if (sound && Number.isFinite(Number(sound))) value = Math.round(Math.max(0, Math.min(100, Number(sound))) * 127 / 100);
+  if (mark === 'change') return [0, value || 127];
+  if (value !== undefined) return [value];
+  // Discontinue/resume only interrupt the printed line at a system break.
+  if (mark === 'start') return [127];
+  if (mark === 'stop') return [0];
+}
+
 /** Parse MusicXML, keeping the written rhythm independent from grace attacks. */
 export async function parseMusicXmlFile(file: File): Promise<ImportedScoreData> {
   const xmlText = await readMusicXmlText(file);
@@ -372,6 +388,7 @@ export async function parseMusicXmlFile(file: File): Promise<ImportedScoreData> 
   const timeSigs: Array<{ ticks: number; timeSignature: number[] }> = [];
   const rawAnnotations: RawArpeggioAnnotation[] = [];
   const arpDedup = new Set<string>();
+  const pedals = new Map<number, number[]>();
 
   const parts = Array.from(doc.querySelectorAll('score-partwise > part'));
   if (!parts.length) {
@@ -449,6 +466,12 @@ export async function parseMusicXmlFile(file: File): Promise<ImportedScoreData> 
       for (const child of Array.from(measure.children)) {
         const tag = child.tagName;
 
+        if (tag === 'direction' || tag === 'sound') {
+          const values = readPedal(child);
+          const offset = Number(child.querySelector('offset')?.textContent ?? 0);
+          const tick = Math.max(0, cursorTick + Math.round(offset * PPQ / divisions));
+          if (values && Number.isFinite(tick) && !pedals.has(tick)) pedals.set(tick, values);
+        }
         if (tag === 'attributes') {
           const divTxt = child.querySelector('divisions')?.textContent;
           if (divTxt) {
@@ -620,6 +643,13 @@ export async function parseMusicXmlFile(file: File): Promise<ImportedScoreData> 
       if (ornament) ornamentMarks.set(track.notes[track.notes.length - 1], ornament);
       totalNotes++;
     }
+  }
+
+  for (const track of midi.tracks) {
+    if (!track.notes.length) continue;
+    for (const [ticks, values] of pedals) values.forEach((value, i) => {
+      track.addCC({ number: 64, ticks: ticks + i * Math.round(PPQ / 24), value: value / 127 });
+    });
   }
 
   if (totalNotes === 0) {

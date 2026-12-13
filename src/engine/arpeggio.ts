@@ -7,6 +7,7 @@ export interface SimpleNote {
   s: number; // start time (seconds)
   d: number; // duration (seconds)
   keyDuration?: number; // Finger contact before a damper pedal extends the sounding duration
+  pedalRelease?: number; // Additional damper release, 0 (dry) to 1 (slow)
   v: number; // velocity 1..127
   ch?: number; // Optional MIDI channel 0..15 (9 = GM percussion) for multi-instrument playback
   prog?: number; // Optional GM program 0..127 for multi-instrument playback
