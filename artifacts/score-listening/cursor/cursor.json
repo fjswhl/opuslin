@@ -1,0 +1,62 @@
+{
+  "url": "http://127.0.0.1:4899",
+  "errors": [],
+  "samples": {
+    "held-rest-barline": {
+      "frames": 285,
+      "missing": 0,
+      "forward": 284,
+      "backward": 0,
+      "sameRowPairs": 284,
+      "rows": [
+        1
+      ]
+    },
+    "turn": {
+      "frames": 111,
+      "missing": 0,
+      "forward": 109,
+      "backward": 0,
+      "sameRowPairs": 109,
+      "rows": [
+        1,
+        2
+      ]
+    },
+    "silent-bar": {
+      "frames": 81,
+      "missing": 0,
+      "forward": 80,
+      "backward": 0,
+      "sameRowPairs": 80,
+      "rows": [
+        2
+      ]
+    },
+    "mobile-virtuoso": {
+      "frames": 297,
+      "missing": 0,
+      "forward": 296,
+      "backward": 0,
+      "sameRowPairs": 296,
+      "rows": [
+        1
+      ]
+    }
+  },
+  "browser": "158.0.8127.37",
+  "alignment": [
+    {
+      "seconds": 3,
+      "errorPx": 0.017
+    },
+    {
+      "seconds": 4,
+      "errorPx": 0.007
+    },
+    {
+      "seconds": 2.4908,
+      "errorPx": 0.001
+    }
+  ]
+}

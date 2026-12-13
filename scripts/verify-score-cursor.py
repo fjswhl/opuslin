@@ -1,0 +1,144 @@
+"""Measure the rendered score cursor on real animation frames, against the player's clock."""
+import json
+import os
+import sys
+from pathlib import Path
+
+from playwright.sync_api import expect, sync_playwright
+from control_actions import choose_option, upload_score
+
+url, folder = sys.argv[1:]
+out = Path(folder)
+out.mkdir(parents=True, exist_ok=True)
+report = {"url": url, "errors": [], "samples": {}}
+fixture = r"""\version "2.24.3"
+\header { title = "Legato" composer = "Pianora" }
+\score {
+  \new PianoStaff <<
+    \new Staff { \time 4/4 \tempo 4 = 60
+      <c' e' g'>2 r4 g'4 | a'8 b' c'' b' a' g' f' e' | \break
+      d'1 | r1 | <c' e' g'>1 \bar "|." }
+    \new Staff { \clef bass c2 r4 c4 | f2 c2 | g,1 | r1 | c1 }
+  >> \layout {} \midi {}
+}"""
+
+# Use screen coordinates to include the browser's actual SVG and CSS transforms.
+observe = """async end => {
+    const slider = document.querySelector('#seekSlider');
+    const samples = [];
+    const t0 = performance.now();
+    while (performance.now() - t0 < 13000) {
+        await new Promise(requestAnimationFrame);
+        const line = document.querySelector('.follow-cue');
+        const t = parseFloat(slider.style.getPropertyValue('--played')) * Number(slider.max) / 100;
+        const x = line?.getScreenCTM()?.e;
+        const row = document.querySelector('.follow-system[data-current=true]');
+        samples.push([+t.toFixed(4), x == null ? null : +x.toFixed(3), Number(row?.dataset.row)]);
+        if (t >= end) break;
+    }
+    return samples;
+}"""
+
+
+def sample(name, start, end):
+    play = page.locator("#playBtn")
+    seek.fill(str(start))
+    play.click()
+    frames = page.evaluate(observe, end)
+    play.click()
+    assert frames[-1][0] >= end, frames[-1]
+    frames = [f for f in frames if start + .05 <= f[0] < end]
+    pairs = [(a, b) for a, b in zip(frames, frames[1:])
+             if a[1] is not None and b[1] is not None and a[2] == b[2] and b[0] > a[0]]
+    report["samples"][name] = {
+        "frames": len(frames),
+        "missing": sum(x is None for _, x, _ in frames),
+        "forward": sum(b[1] > a[1] for a, b in pairs),
+        "backward": sum(b[1] < a[1] for a, b in pairs),
+        "sameRowPairs": len(pairs),
+        "rows": sorted(set(f[2] for f in frames)),
+    }
+    stats = report["samples"][name]
+    print(name, stats, flush=True)
+    (out / (name + ".json")).write_text(json.dumps(frames) + "\n")
+    assert len(pairs) >= 15 and not stats["missing"] and not stats["backward"], stats
+    assert stats["forward"] >= len(pairs) * .98, stats
+    # Even a mostly moving line must not race across a barline in one frame.
+    # Scale the bound with elapsed playback time so a slow frame can catch up.
+    for a, b in pairs:
+        assert b[1] - a[1] < 4 + 250 * (b[0] - a[0]), (a, b)
+    return frames
+
+
+def paused_position():
+    # Wait for the seek to paint. No transition should be running after a pause.
+    position = page.evaluate("""async () => {
+        const frame = () => new Promise(requestAnimationFrame);
+        await frame(); await frame();
+        const x = () => document.querySelector('.follow-cue').getScreenCTM().e;
+        const slider = document.querySelector('#seekSlider');
+        const time = parseFloat(slider.style.getPropertyValue('--played')) * Number(slider.max) / 100;
+        const start = x();
+        for (let i = 0; i < 10; i++) await frame();
+        return [time, start, x()];
+    }""")
+    assert position[1] == position[2], position
+    return position[:2]
+
+
+def check_alignment(frames, hit, touch=False):
+    if touch:
+        hit.tap()
+    else:
+        hit.press("Enter")
+    time, x = paused_position()
+    expect(page.locator(".follow-note")).to_be_visible()
+    # Compare passing the same note in normal playback with jumping to it.
+    i = next(i for i, frame in enumerate(frames) if frame[0] >= time)
+    before, after = frames[i - 1], frames[i]
+    played = before[1] + (after[1] - before[1]) * (time - before[0]) / (after[0] - before[0])
+    error = abs(played - x)
+    report.setdefault("alignment", []).append({"seconds": round(time, 4), "errorPx": round(error, 3)})
+    assert error < 2, (time, x, played)
+
+
+with sync_playwright() as pw:
+    browser = pw.chromium.launch(channel=os.getenv("PIANORA_BROWSER", "chrome"))
+    page = browser.new_page(locale="zh-CN", has_touch=True, viewport={"width": 1440, "height": 940})
+    page.set_default_timeout(60000)
+    page.on("pageerror", lambda e: report["errors"].append(str(e)))
+    report["browser"] = browser.version
+    try:
+        page.goto(url.rstrip("/") + "/#editor", wait_until="domcontentloaded")
+        page.locator('#renderBtn:enabled').wait_for()
+        upload_score(page, fixture)
+        version = page.locator("#listeningVersion")
+        choose_option(version, "score")
+        expect(page.locator(".follow-system")).to_have_count(2)
+        expect(page.locator("#playBtn")).to_be_enabled()
+        seek = page.locator("#seekSlider")
+        page.evaluate("scrollTo({top:0,behavior:'instant'})")
+        opening = sample("held-rest-barline", 0, 4.8)
+        paused_position()
+        check_alignment(opening, page.locator('[data-seek-bar="1"]').last)
+        check_alignment(opening, page.locator('[data-seek-bar="2"]').first)
+        sample("turn", 6.9, 8.8)
+        assert report["samples"]["turn"]["rows"] == [1, 2]
+        sample("silent-bar", 11.7, 13.1)
+        expect(page.locator(".follow-note")).to_have_count(0)
+        page.locator("#stopBtn").click()
+        assert paused_position()[0] == 0
+        page.set_viewport_size({"width": 390, "height": 844})
+        page.emulate_media(reduced_motion="reduce")
+        page.locator("#fileInput").set_input_files("artifacts/repertoire/vision/Nocturne.mxl")
+        page.locator('#presetSelect[data-value="imported"]').wait_for(state="attached")
+        expect(version).to_have_attribute("data-value", "virtuosonet", timeout=90000)
+        expect(page.locator(".follow-system")).to_have_count(2, timeout=90000)
+        page.evaluate("scrollTo({top:0,behavior:'instant'})")
+        mobile = sample("mobile-virtuoso", 1, 6)
+        page.screenshot(path=out / "nocturne.png", animations="disabled")
+        check_alignment(mobile, page.locator('.follow-system[data-current=true] [data-seek-bar]').nth(4), touch=True)
+        assert not report["errors"], report["errors"]
+    finally:
+        (out / "cursor.json").write_text(json.dumps(report, indent=2) + "\n")
+        browser.close()

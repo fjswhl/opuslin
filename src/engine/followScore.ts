@@ -235,6 +235,17 @@ export function performanceOrder({ measures, repeats }: FollowScore, midi: Midi)
   return stack.length || !order.length ? measures : order;
 }
 
+export function atTime(events: { start: number }[], time: number) {
+  let left = 0,
+    right = events.length;
+  while (left < right) {
+    const middle = (left + right) >>> 1;
+    if (events[middle].start <= time) left = middle + 1;
+    else right = middle;
+  }
+  return left - 1;
+}
+
 export function followTimeline(score: FollowScore, midi: Midi, notes: (Pick<SimpleNote, 'scoreTime' | 's'> & Partial<Pick<SimpleNote, 'd'>>)[], duration: number, withNotes = true) {
   const playbackTime = scoreToPerformanceTime(notes);
   const ticksPerWhole = midi.header.ppq * 4;

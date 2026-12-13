@@ -10,7 +10,7 @@ import { Select, SelectOption } from '../ui/select';
 import { Vinyl } from '../records/Artwork';
 import { FollowScorePanel } from '../FollowScorePanel';
 import { useHarmony } from '../HarmonyAnalysis';
-import { atTime } from '../ScoreNoteSeek';
+import { atTime } from '../../engine/followScore';
 import { PlaybackKeyboard } from './PlaybackKeyboard';
 
 export function MusicDesk({

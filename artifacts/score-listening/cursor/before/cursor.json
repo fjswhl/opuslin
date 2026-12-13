@@ -1,0 +1,38 @@
+{
+  "url": "http://127.0.0.1:4899",
+  "errors": [],
+  "samples": {
+    "held-rest-barline": {
+      "frames": 285,
+      "missing": 60,
+      "forward": 12,
+      "backward": 0,
+      "sameRowPairs": 223,
+      "rows": [
+        1
+      ]
+    },
+    "turn": {
+      "frames": 110,
+      "missing": 0,
+      "forward": 12,
+      "backward": 0,
+      "sameRowPairs": 108,
+      "rows": [
+        1,
+        2
+      ]
+    },
+    "silent-bar": {
+      "frames": 81,
+      "missing": 65,
+      "forward": 0,
+      "backward": 0,
+      "sameRowPairs": 15,
+      "rows": [
+        2
+      ]
+    }
+  },
+  "browser": "158.0.8127.37"
+}

@@ -5,7 +5,7 @@ import { pianoPlayer } from '../../engine/instances';
 import { handsFor, pitchName } from '../../engine/scoreStructure';
 import { t } from '../../i18n';
 import { pianoKeys, whiteKeyCount } from '../pianoKeys';
-import { atTime } from '../ScoreNoteSeek';
+import { atTime } from '../../engine/followScore';
 
 function keyboardLayout(midi: Midi, notes: SimpleNote[]) {
   const pitched = notes.filter((n) => n.p >= 21 && n.p <= 108 && n.ch !== 9).sort((a, b) => a.s - b.s);

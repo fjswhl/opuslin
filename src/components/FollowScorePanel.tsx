@@ -1,10 +1,11 @@
 import { Button } from './ui/button';
 import { useScoreRangeSelection } from './scoreRangeSelection';
-import { atTime, useScoreTimeline, ScoreNoteTargets } from './ScoreNoteSeek';
+import { useScoreTimeline, ScoreNoteTargets } from './ScoreNoteSeek';
 import { HarmonyLabels, useHarmonyLayout, type Harmony } from './HarmonyAnalysis';
 import { t } from '../i18n';
-import { useEffect, useMemo, useRef, useState } from 'react';
-import { followTimeline, readFollowScore, rowDrawings, type FollowScore } from '../engine/followScore';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { cursorPaths, cursorX } from '../engine/scoreCursor';
+import { atTime, followTimeline, readFollowScore, rowDrawings, type FollowScore } from '../engine/followScore';
 import { pianoPlayer } from '../engine/instances';
 import { useStudioStore } from '../store/useStudioStore';
 
@@ -50,29 +51,40 @@ function ScoreWindow({ score, images, harmony, degrees, onTimeline }: { score: F
     return `min(${Math.min(31, ratio * 100)}cqw, var(--row-limit))`;
   }, [score, onTimeline]);
   const [position, setPosition] = useState({ index: 0, cueIndex: -1 });
-  useEffect(() => {
-    let frame = 0, lastBar = -1, lastCue = -1;
-    function tick() {
-      const now = pianoPlayer.getCurrentTime();
-      const index = Math.max(0, atTime(timeline, now));
-      const cues = timeline[index]?.cues ?? [];
-      const candidate = atTime(cues, now);
-      const cueIndex = candidate >= 0 && now < cues[candidate].end ? candidate : -1;
-      if (index !== lastBar || cueIndex !== lastCue) {
-        lastBar = index;
-        lastCue = cueIndex;
-        setPosition({ index, cueIndex });
-      }
-      frame = requestAnimationFrame(tick);
-    }
-    tick();
-    return () => cancelAnimationFrame(frame);
-  }, [timeline]);
   const canRegenerate = useStudioStore(s => !s.liveActive && s.activeTrack !== 'score' &&
     !!s.takes.find(take => take.id === s.activeTakeId && take.model === 'pianoflow')?.perfState);
   const busy = useStudioStore(s => s.busy);
   const index = timeline[position.index] ? position.index : 0;
   const selection = useScoreRangeSelection(canRegenerate && !busy, index);
+  const cursor = useRef<SVGGElement>(null);
+  const paths = useMemo(() => cursorPaths(timeline), [timeline]);
+  const path = paths[index];
+  useLayoutEffect(() => {
+    // Paint the current row before it becomes visible. Only note and measure
+    // changes need a React render; the line follows the player clock directly.
+    let frame = 0, lastTime = -1, lastBar = -1, lastCue = -1;
+    function tick() {
+      frame = requestAnimationFrame(tick);
+      const now = pianoPlayer.getCurrentTime();
+      if (now === lastTime) return;
+      lastTime = now;
+      if (cursor.current && path?.length) {
+        cursor.current.setAttribute('transform', 'translate(' + cursorX(path, now) + ' 0)');
+      }
+      const barIndex = Math.max(0, atTime(timeline, now));
+      const cues = timeline[barIndex]?.cues ?? [];
+      const candidate = atTime(cues, now);
+      const cueIndex = candidate >= 0 && now < cues[candidate].end ? candidate : -1;
+      if (barIndex !== lastBar || cueIndex !== lastCue) {
+        lastBar = barIndex;
+        lastCue = cueIndex;
+        setPosition(current => current.index === barIndex && current.cueIndex === cueIndex
+          ? current : { index: barIndex, cueIndex });
+      }
+    }
+    tick();
+    return () => cancelAnimationFrame(frame);
+  }, [timeline, path, selection.pinned]);
   const panel = useRef<HTMLDivElement>(null);
   const selectButton = useRef<HTMLButtonElement>(null);
   function clearSelection() {
@@ -155,10 +167,10 @@ function ScoreWindow({ score, images, harmony, degrees, onTimeline }: { score: F
             </g>)}
           </g>}
           {here && <g className="follow-highlight" data-bar={active.number} aria-hidden="true" pointerEvents="none">
-            {cue && cue.right > cue.left && <g className="follow-cue" style={{ transform: `translateX(${cue.x + .45}px)` }}>
+            <g ref={cursor} className="follow-cue">
               <rect x="-.52" y={row.top-.45} width="1.04" height={height+.9} fill="#f2b345" fillOpacity=".25" />
               <rect x="-.085" y={row.top-.45} width=".17" height={height+.9} fill="#ce8c20" />
-            </g>}
+            </g>
             {cue && cue.right > cue.left && <g key={cue.moment} className="follow-note" data-onset={cue.moment}>
               <svg x={cue.left} y={row.top} width={cue.right - cue.left} height={height}
                 viewBox={`${cue.left} ${row.top} ${cue.right - cue.left} ${height}`} overflow="hidden">

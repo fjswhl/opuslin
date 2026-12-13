@@ -1,19 +1,8 @@
 import { memo, useId, useMemo, type KeyboardEvent } from 'react';
-import { followTimeline, type FollowScore } from '../engine/followScore';
+import { atTime, followTimeline, type FollowScore } from '../engine/followScore';
 import { pianoPlayer } from '../engine/instances';
 import { getLiveSession, useStudioStore } from '../store/useStudioStore';
 import { t, useLocale } from '../i18n';
-
-export function atTime(events: { start: number }[], time: number) {
-  let left = 0,
-    right = events.length;
-  while (left < right) {
-    const middle = (left + right) >>> 1;
-    if (events[middle].start <= time) left = middle + 1;
-    else right = middle;
-  }
-  return left - 1;
-}
 
 export function useScoreTimeline(score: FollowScore | undefined) {
   const midi = useStudioStore((s) => s.scoreMidi);
