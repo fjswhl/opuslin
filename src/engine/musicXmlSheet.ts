@@ -14,6 +14,8 @@ import { registerFollowScore, type FollowScore } from './followScore';
 
 const OSMD_UNIT_IN_PIXELS = 10;
 const RENDER_WIDTH_PX = 1080;
+const ROW_PADDING = 2;
+const FOLLOW_BLEED = 0.7; // Extra space above and below each FollowScorePanel image.
 
 // OSMD centers titles and publisher credits without reserving space for
 // adjacent labels. Fit only overflowing text, keeping the full credit in SVG.
@@ -233,18 +235,29 @@ export async function renderMusicXmlToSvgPages(xmlText: string): Promise<string[
         // Clamp row bounds cleanly inside the page box with breathing room for tempo & volta marks
         const sysLeft = Math.max(0, Math.min(...ordered.map((m) => m.left)));
         const sysRight = Math.min(pageBox[2], Math.max(...ordered.map((m) => m.right)));
-        const prevRow = rows.at(-1);
-        // Two label lines sit above the first row; keep both below the header.
-        const minTop = prevRow && prevRow.page === pageIdx ? prevRow.bottom + 2.6 : pageIdx === 0 ? headerBottom + 3.4 : 0.7;
-        // Measure bounds include tempo marks and the first page's title block, which
-        // would pull the first system's overlay labels up over the engraved title.
-        // Anchor the row at the staves, allowing room above them for tempo marks only.
-        const staffTop = Math.min(...system.StaffLines
-          .map((line) => line.PositionAndShape?.AbsolutePosition?.y ?? Infinity));
-        const top = Math.max(minTop, (Number.isFinite(staffTop) ? staffTop : sysTop) - 4.2);
-        const bottom = Math.min(pageBox[3] - 0.7, sysBottom + 2.0);
+        const lastRow = rows.at(-1);
+        const prevRow = lastRow?.page === pageIdx ? lastRow : undefined;
+        const staff = system.StaffLines[0];
+        const staffTop = staff?.PositionAndShape.AbsolutePosition.y ?? sysTop;
+        const skyline = staff?.SkyBottomLineCalculator.getSkyLineMin();
+        const inkTop = Math.min(sysTop, staffTop + (Number.isFinite(skyline) ? skyline : -4.2));
+        // The two-line view adds its own label band. Cropping at the full-page
+        // label position can cut off ledger lines, high notes and octave marks.
+        const clearTop = prevRow
+          ? Math.min(prevRow.bottom - ROW_PADDING + FOLLOW_BLEED, ...ordered.map(m => m.top))
+          : pageIdx === 0 ? headerBottom + FOLLOW_BLEED : FOLLOW_BLEED;
+        const top = Math.max(FOLLOW_BLEED, clearTop, inkTop);
+        const pageLabelTop = Math.max(
+          prevRow ? prevRow.bottom + 2.6 : pageIdx === 0 ? headerBottom + 3.4 : 0.7,
+          Math.min(staffTop - 4.2, top),
+        );
+        const bottom = Math.min(pageBox[3] - FOLLOW_BLEED, sysBottom + ROW_PADDING);
         if (sysRight <= sysLeft || bottom <= top) continue;
 
+        // Trim only the previous system's extra padding when systems are tight.
+        if (prevRow) {
+          prevRow.bottom = Math.min(prevRow.bottom, Math.max(prevRow.bottom - ROW_PADDING, top - 2 * FOLLOW_BLEED));
+        }
         const rowIndex = rows.length;
         rows.push({
           page: pageIdx,
@@ -254,6 +267,7 @@ export async function renderMusicXmlToSvgPages(xmlText: string): Promise<string[
           right: sysRight,
           top,
           bottom,
+          pageLabelTop,
         });
 
         for (const m of ordered) {

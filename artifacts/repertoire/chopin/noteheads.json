@@ -1,0 +1,50 @@
+{
+  "chopin-nocturne-b108.mxl": [
+    {
+      "page": 1,
+      "systems": 6,
+      "glyphs": 458,
+      "clipped": []
+    },
+    {
+      "page": 2,
+      "systems": 6,
+      "glyphs": 387,
+      "clipped": []
+    }
+  ],
+  "chopin-nocturne-b49.mxl": [
+    {
+      "page": 1,
+      "systems": 5,
+      "glyphs": 366,
+      "clipped": []
+    },
+    {
+      "page": 2,
+      "systems": 5,
+      "glyphs": 306,
+      "clipped": []
+    },
+    {
+      "page": 3,
+      "systems": 4,
+      "glyphs": 223,
+      "clipped": []
+    }
+  ],
+  "chopin-valse-b150.mxl": [
+    {
+      "page": 1,
+      "systems": 5,
+      "glyphs": 494,
+      "clipped": []
+    },
+    {
+      "page": 2,
+      "systems": 5,
+      "glyphs": 446,
+      "clipped": []
+    }
+  ]
+}

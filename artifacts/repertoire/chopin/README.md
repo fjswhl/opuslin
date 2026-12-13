@@ -27,3 +27,11 @@ diff artifacts/repertoire/chopin/events.jsonl "$work/events.jsonl"
 uv run --no-project --with playwright python scripts/audit-catalog-files.py "$manifest" "$work" --engrave --output "$work/engraved.json"
 uv run --no-project --with playwright python scripts/verify-chopin.py https://opuslin.uk "$work/browser"
 ```
+
+## 线上验收与跟谱复查
+
+[上传和回读](https://github.com/fjswhl/pianora/actions/runs/49116967041)核过三个原档后，逐字节比较本地及 Actions 生成的 SQL。D1 执行三条文件和三条谱目写入。曲目编号为 2825、2826、2827。[首次部署](https://github.com/fjswhl/pianora/actions/runs/49116966214)后读取[正式站索引](deployed-index.json)，肖邦名下有 65 个作品集、175 份公开谱本和 2 份内置谱本。
+
+[正式站记录](production.json)覆盖原文件摘要、作品搜索、[两首夜曲连播](nocturnes.png)、跳转和终止。[圆舞曲手机视口](b150.png)使用 Chrome 模拟触控。演奏室抽查[和声标注](harmony.png)，在约 1、37、90 秒读到的和弦均与谱面高亮一致。
+
+复查首次上线的跟谱画面时，升 C 小调第 64 小节的高音在两行窗口中被裁掉。修正后由谱行上缘和相邻谱行的位置确定可见范围，整页和声另计。用生产曲谱在本地构建复核[升 C 小调第 58–64 小节](b49.png)和[C 小调结尾](b108.png)。[七页音符边界抽查](noteheads.json)将 Chrome 中的谱头图形边界与每页各行的垂直显示范围比较，36 行均未发现超出范围的谱头。图形数含延音续音、休止符等，和播放起音数分开计算。

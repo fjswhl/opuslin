@@ -7,3 +7,6 @@ date	key	state	evidence	next
 2026-12-13	page:3848	待发布	chopin_nocturne_b49 已在本地 Chrome 核对至第 59 小节并接续第 21 首，见 artifacts/repertoire/chopin/local.json。	校验线上文件、搜索与连播。
 2026-12-13	page:41792	待发布	chopin_nocturne_b108 已复查末小节连音与终止线，校订记录见 artifacts/repertoire/chopin/README.md。	校验线上接续与终止。
 2026-12-13	page:113759	待发布	chopin_waltz_b150 已在 390 像素视口试听，演奏室抽查三处和声。	校验线上触控跟谱与和声。
+2026-12-13	page:3848	已验收	线上 2825 chopin_nocturne_b49，搜索、起播、59 小节、自动接续通过。终止高音复查见 artifacts/repertoire/chopin/b49.png。	无
+2026-12-13	page:41792	已验收	线上 2826 chopin_nocturne_b108，从第 20 夜曲自动接续，44 小节跟谱并在结尾停止，见 artifacts/repertoire/chopin/production.json。	无
+2026-12-13	page:113759	已验收	线上 2827 chopin_waltz_b150，手机尺寸触控起播，75 小节跟谱，演奏室三处和声一致，见 artifacts/repertoire/chopin/production.json。	无

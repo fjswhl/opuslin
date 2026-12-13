@@ -80,7 +80,7 @@ with sync_playwright() as pw:
     page.get_by_label('和声分析').uncheck()
     expect(page.locator('.harmony-overlay')).to_have_count(0)
     page.get_by_label('和声分析').check()
-    page.get_by_role('link',name='作品').click()
+    page.get_by_role('link',name='作品',exact=True).click()
     upload_score(page, r'''\version "2.24.3"
 harmonyStudyChanges = \chordmode { \repeat volta 2 { f2:maj7 g:7 } c1 }
 melody = { \key c \major \tempo 4 = 120 \repeat volta 2 { <c' e' g'>1 } <c' e' g'>1 }
@@ -93,7 +93,7 @@ melody = { \key c \major \tempo 4 = 120 \repeat volta 2 { <c' e' g'>1 } <c' e' g
         page.locator('#seekSlider').fill(seconds)
         expect(current).to_have_text(chord)
         expect(page.locator('.harmony-readout')).to_contain_text('原谱标记')
-    page.get_by_role('link',name='作品').click()
+    page.get_by_role('link',name='作品',exact=True).click()
     page.locator('#fileInput').set_input_files({'name':'harmony.musicxml','mimeType':'application/xml',
         'buffer':(xml % (triad('CEG'),triad('GBD'))).encode()})
     generate()
@@ -105,7 +105,7 @@ melody = { \key c \major \tempo 4 = 120 \repeat volta 2 { <c' e' g'>1 } <c' e' g
     choose_language(page, 'zh-CN')
     page.locator('#seekSlider').fill('1.7')
     expect(current).to_have_text('G7')
-    page.get_by_role('link',name='作品').click()
+    page.get_by_role('link',name='作品',exact=True).click()
     choose_option(page.locator('#presetSelect'), 'sunny_day')
     expect(page.locator('.piece-name')).to_be_visible()
     generate()
@@ -114,7 +114,7 @@ melody = { \key c \major \tempo 4 = 120 \repeat volta 2 { <c' e' g'>1 } <c' e' g
 
     # An engraved MusicXML title must stay clear of dense harmony labels, and
     # colliding labels move to a second line instead of squeezing together.
-    page.get_by_role('link',name='作品').click()
+    page.get_by_role('link',name='作品',exact=True).click()
     page.locator('#fileInput').set_input_files({'name':'titled.musicxml','mimeType':'application/xml',
         'buffer':(xml % (triad('CEG'),triad('GBD'))).replace(
             '<part-list>', '<work><work-title>Authored chords</work-title></work><part-list>').encode()})

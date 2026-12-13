@@ -20,6 +20,8 @@ interface System {
   right: number;
   top: number;
   bottom: number;
+  // Full-page harmony labels share space with the header and adjacent systems.
+  pageLabelTop?: number;
 }
 
 export interface FollowScore {
