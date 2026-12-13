@@ -16,7 +16,9 @@
     "chopin_galop_marquis": "6596ab7f90c147421e145da7ad3d8924ebe7c8b25c423833d15c3249c28a6d57",
     "chopin_cantabile_b84": "63be7b77fa1004f5ea0ec06307f19620638ce6d52c99e48db1e501ca51c052a3",
     "chopin_mazurka_b16_g": "f6f95323492174032399a315a2ea129ee0d288ae2458c94f24dbc2ee91d8813b",
-    "chopin_mazurka_b16_bb": "faa98be97f62422ea51807de8f9d9d46d215ed1b729bcbc7b3bc5cb978321d94"
+    "chopin_mazurka_b16_bb": "faa98be97f62422ea51807de8f9d9d46d215ed1b729bcbc7b3bc5cb978321d94",
+    "chopin_waltz_b44": "d0c6b1633ba95f493b907d6fdc09f5b8693b259a0de83e6c7b41663b2360117f",
+    "chopin_hexameron_b113": "83ec52a82f40a06ec492297373237b0adea876371bfbd3377c7b5be871465754"
   },
   "searches": {
     "肖邦第一钢琴奏鸣曲": 2362,
@@ -184,6 +186,26 @@
       "seek": "34.8",
       "bar": "28",
       "afterSeek": 1,
+      "ended": true
+    },
+    {
+      "id": "chopin_waltz_b44",
+      "title": "E 大调圆舞曲 · B. 44",
+      "duration": 144.0,
+      "attacks": 2,
+      "seek": "121.2",
+      "bar": "105",
+      "afterSeek": 2,
+      "ended": true
+    },
+    {
+      "id": "chopin_hexameron_b113",
+      "title": "《六人集》第六变奏 · B. 113",
+      "duration": 85.71428571428572,
+      "attacks": 2,
+      "seek": "72.3",
+      "bar": "15",
+      "afterSeek": 2,
       "ended": true
     }
   ],

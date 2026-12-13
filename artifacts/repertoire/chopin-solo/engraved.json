@@ -126,5 +126,21 @@
     "format": "musicxml",
     "pitchHash": "9fb57fde3787b3f4e9a44a66f2e0eab9b2a52f0da03483bd3caa80d0e6fd1983",
     "sha256": "faa98be97f62422ea51807de8f9d9d46d215ed1b729bcbc7b3bc5cb978321d94"
+  },
+  "chopin_waltz_b44": {
+    "pages": 3,
+    "notes": 1180,
+    "seconds": 144,
+    "format": "musicxml",
+    "pitchHash": "2aee5cafab2c03b8351472bc7e12b5f69a63d4ed40f7f18caa6394f9e2f58965",
+    "sha256": "d0c6b1633ba95f493b907d6fdc09f5b8693b259a0de83e6c7b41663b2360117f"
+  },
+  "chopin_hexameron_b113": {
+    "pages": 2,
+    "notes": 591,
+    "seconds": 85.71,
+    "format": "musicxml",
+    "pitchHash": "8402829bf89def0eff1548db48768c9089925fd5b02025519e274e8fb1ac96c8",
+    "sha256": "83ec52a82f40a06ec492297373237b0adea876371bfbd3377c7b5be871465754"
   }
 }

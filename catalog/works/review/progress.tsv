@@ -51,3 +51,5 @@ date	key	state	evidence	next
 2026-12-13	page:15875	待发布	如歌的小品 B. 84，对照 #6555 和 #339380。 见 artifacts/repertoire/chopin-solo/local.json。	核验线上哈希、跟谱和曲序。
 2026-12-13	page:2363	待验收	第二奏鸣曲按乐章对照四份已有谱，未新增谱本。	复查线上索引曲序。
 2026-12-13	page:2364	待验收	第三奏鸣曲按乐章对照四份已有谱，未新增谱本。	复查线上索引曲序。
+2026-12-13	page:152708	待发布	E 大调圆舞曲 B.44，125 小节，含再现部。 见 artifacts/repertoire/chopin-solo/local.json。	核验正式站文件摘要及起播、定位、结束。
+2026-12-13	page:6592	待发布	《六人集》第六变奏 B.113，按米库利版两页重录。 见 artifacts/repertoire/chopin-solo/local.json。	核验正式站文件摘要及起播、定位、结束。

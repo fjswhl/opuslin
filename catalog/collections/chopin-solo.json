@@ -335,6 +335,48 @@
       "changes": "Pianora transcription, source pp. 3. Engraved for two staves in MusicXML. Editorial playback tempo. Re-entered the notated two-staff version after inspecting an incomplete Audiveris draft. Retained both endings and the Da Capo instruction.",
       "packaged": true,
       "sha256": "faa98be97f62422ea51807de8f9d9d46d215ed1b729bcbc7b3bc5cb978321d94"
+    },
+    {
+      "id": "chopin_waltz_b44",
+      "composer": "Chopin",
+      "name": "E 大调圆舞曲 · B. 44",
+      "nameEn": "Waltz in E major, B. 44",
+      "collection": "圆舞曲 · B. 44",
+      "file": "chopin-solo/waltz-b44.mxl",
+      "scoreType": "MusicXML",
+      "subtitle": "钢琴独奏 · Pianora 校订谱",
+      "subtitleEn": "Solo piano · Pianora edition",
+      "bars": 125,
+      "sourceUrl": "https://s9.imslp.org/files/imglnks/usimg/7/7c/IMSLP138636-PMLP152708-FChopin_Waltz_in_E_major%2C_B.44_BH13.pdf",
+      "edition": "Breitkopf & Härtel, Leipzig, 1880, C. XIII. 22 · IMSLP #138636 · Public Domain",
+      "transcriber": "Pianora",
+      "license": "CC0 1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "sourceSha256": "5f8fa7ac3032507ccb432e3bd0586ebdbe9377c1eb14ad32979a64ba8ff1afe2",
+      "changes": "Pianora transcription, source pp. 2–3. Engraved for two staves in MusicXML. Editorial playback tempo. Manual transcription of both pages, including the written reprise, double sharps and octave shifts. Unison quarter and half notes in the same left-hand chord sound once. Fingering omitted.",
+      "packaged": true,
+      "sha256": "d0c6b1633ba95f493b907d6fdc09f5b8693b259a0de83e6c7b41663b2360117f"
+    },
+    {
+      "id": "chopin_hexameron_b113",
+      "composer": "Chopin",
+      "name": "《六人集》第六变奏 · B. 113",
+      "nameEn": "Hexaméron · Variation VI in E major, B. 113",
+      "collection": "《六人集》 · B. 113",
+      "file": "chopin-solo/hexameron-b113.mxl",
+      "scoreType": "MusicXML",
+      "subtitle": "钢琴独奏 · Pianora 校订谱",
+      "subtitleEn": "Solo piano · Pianora edition",
+      "bars": 18,
+      "sourceUrl": "https://s9.imslp.org/files/imglnks/usimg/7/7c/IMSLP02553-Chopin_variation_no6_hexameron.pdf",
+      "edition": "Carl Mikuli, ed., Fr. Kistner, Leipzig, ca. 1879, pp. 970–971 · IMSLP #02553 · Public Domain",
+      "transcriber": "Pianora",
+      "license": "CC0 1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "sourceSha256": "72fa3b60a6c1fb7d642e0a6fd2521808faad0f2e15f68e90b5f0596f04acafea",
+      "changes": "Pianora transcription, source pp. 1–2. Engraved for two staves in MusicXML. Editorial playback tempo. Complete Chopin variation only. The triplet accompaniment is divided between the printed staves. Editorial fingering omitted.",
+      "packaged": true,
+      "sha256": "83ec52a82f40a06ec492297373237b0adea876371bfbd3377c7b5be871465754"
     }
   ]
 }
