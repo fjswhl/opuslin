@@ -6,6 +6,7 @@ import type { Performance } from './types';
 // Each value is a signed percentage relative to the original VirtuosoNet take.
 // The latent style dimensions are learned, not seven labelled musical axes.
 export const naturalStyle = {
+  speed: 0,
   freedom: 0,
   rubato: 0,
   touch: 0,
@@ -18,6 +19,19 @@ export type Interpretation = typeof naturalStyle;
 export interface VirtuosoSource {
   original: Performance;
   style: Interpretation;
+}
+
+// Older history entries predate the rate control.
+export function speedRatio(style?: Interpretation) {
+  return 1 + (style?.speed ?? 0) / 100;
+}
+
+// Expand ornaments and rolls at the original rate first. Scaling principal
+// notes alone would change the number of notes in a trill.
+export function atSpeed(notes: SimpleNote[], rate: number) {
+  if (rate === 1) return notes;
+  return notes.map(n => ({ ...n, s: n.s / rate, d: n.d / rate,
+    keyDuration: n.keyDuration == null ? undefined : n.keyDuration / rate }));
 }
 
 const bound = (n: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, n));

@@ -8,6 +8,7 @@ import { Button } from './ui/button';
 import './virtuosoStyle.css';
 
 const controls = [
+  ['speed', '演奏速度', '较慢', '较快'],
   ['freedom', '演奏自由度', '忠于谱面', '更自由'],
   ['rubato', '速度起伏', '平稳', '舒展'],
   ['touch', '触键', '轻柔', '有力'],
@@ -53,14 +54,14 @@ export function VirtuosoStyle({ live = false }: { live?: boolean }) {
       <p>{live ? t('边听边调，只改变当前版本。') : t('在原始演奏基础上调整，生成后仍可微调。')}</p>
       <div className="vn-presets">
         {presets.map(([name, settings]) => {
-          const preset = { ...naturalStyle, ...settings };
+          const preset = { ...naturalStyle, ...settings, speed: style.speed ?? 0 };
           return (
             <Button
               key={name}
               size="sm"
               variant="toggle"
               disabled={disabled}
-              aria-pressed={controls.every(([key]) => style[key] === preset[key])}
+              aria-pressed={controls.every(([key]) => (style[key] ?? 0) === preset[key])}
               onClick={() => change(preset)}
             >
               {t(name)}
@@ -70,30 +71,31 @@ export function VirtuosoStyle({ live = false }: { live?: boolean }) {
       </div>
       <div className="vn-grid">
         {controls.map(([key, label, min, max]) => {
-          const v = style[key];
+          const rate = key === 'speed';
+          const v = (style[key] ?? 0) + (rate ? 100 : 0);
           const id = (live ? 'vn-studio-' : 'vn-editor-') + key;
           return (
             <div key={key} className="vn-dial">
               <div className="vn-line">
                 <label htmlFor={id}>{t(label)}</label>
                 <output htmlFor={id}>
-                  {v > 0 ? '+' : ''}
-                  {v}
+                  {rate ? `${v}%` : `${v > 0 ? '+' : ''}${v}`}
                 </output>
               </div>
               <Slider
                 id={id}
-                min={-100}
-                max={100}
+                min={rate ? 50 : -100}
+                max={rate ? 150 : 100}
                 step={1}
                 value={v}
                 disabled={disabled}
-                aria-valuetext={v ? t(v > 0 ? max : min) + ' ' + Math.abs(v) : t('原始演奏')}
-                onChange={(e) => change({ ...style, [key]: Number(e.target.value) })}
+                aria-valuetext={rate ? `${v}%` : v ? t(v > 0 ? max : min) + ' ' + Math.abs(v) : t('原始演奏')}
+                onChange={(e) => change({ ...style, [key]: Number(e.target.value) - (rate ? 100 : 0) })}
               />
               <div className="vn-line vn-scale" aria-hidden="true">
-                <span>{t(min)}</span>
-                <span>{t(max)}</span>
+                <span>{t(min)}{rate && ' 50%'}</span>
+                {rate && <span>100%</span>}
+                <span>{t(max)}{rate && ' 150%'}</span>
               </div>
             </div>
           );

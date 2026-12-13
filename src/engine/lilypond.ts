@@ -9,7 +9,12 @@ import midiOnly from './midiOnly.ily?raw';
 import glyphCache from './svgGlyphCache.ily?raw';
 import { readScoreFiles } from './scoreFiles';
 
+import { lilyExpression } from './performance/lilyExpression';
+import type { PerformanceMarks } from './performance/types';
+
 interface ScoreData {
+  expressionText: string;
+  performanceMarks: PerformanceMarks;
   ornaments: ScoreOrnament[];
   ornamentEvents: number;
   scoreMidi: Midi;
@@ -115,7 +120,7 @@ export class BrowserLilyPondEngine {
     try {
       await this.prepare();
       onProgress?.(message("正在提取演奏 MIDI 和琶音标记…"), 22);
-      const { midi, rawAnnotations, chordText, ornamentText } = await this.run(source, 'midi');
+      const { midi, rawAnnotations, chordText, ornamentText, expressionText } = await this.run(source, 'midi');
       const scoreMidi = new Midi(midi);
       const composer = source.match(/\bcomposer\s*=\s*"([^"]+)"/)?.[1] ?? '';
       const ornaments = readLilyOrnaments(scoreMidi, ornamentText, composer);
@@ -143,7 +148,8 @@ export class BrowserLilyPondEngine {
         }
       }
       const ornamentEvents = ornamentText.trim().split('\n').filter(Boolean).length;
-      const data = { scoreMidi, midiBytes: midi, ornaments, ornamentEvents, writtenChords, loadPages, rawAnnotations };
+      const performanceMarks = lilyExpression(scoreMidi, source, expressionText);
+      const data = { scoreMidi, expressionText, performanceMarks, midiBytes: midi, ornaments, ornamentEvents, writtenChords, loadPages, rawAnnotations };
       this.last = { source, data };
       return result(data, message("浏览器编译"));
     } finally {

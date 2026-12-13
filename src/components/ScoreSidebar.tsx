@@ -165,7 +165,7 @@ export function ScoreSidebar({
                 if (canceled) return;
                 const loadingPct = loading ? Math.round(100 * done / total) : undefined;
                 setPreparing(prev => prev?.loadingPct === loadingPct ? prev : { controller, loadingPct });
-              }, controller.signal,
+              }, controller.signal, piece.performanceMarks,
             );
           } catch {
             if (!canceled && controller.signal.reason !== 'original') setFallback(true);

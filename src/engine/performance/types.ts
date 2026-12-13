@@ -1,3 +1,4 @@
+import type { Note } from '@tonejs/midi/dist/Note';
 import type { SimpleNote } from '../arpeggio';
 
 export const defaultModel = 'virtuosonet';
@@ -9,17 +10,30 @@ export const modelNames = {
 };
 export const takeModelNames = { ...modelNames, midi: 'MIDI' };
 export type LocalModel = Exclude<keyof typeof modelNames, 'pianoflow'>;
-export interface ScoreMark {
-  voice: number;
-  divisions: number;
-  measure: number;
-  measureStart: number;
+// Keyed by the actual attack. Two voices can play the same pitch at the
+// same tick with different marks. Quarter positions are on the unfolded score.
+export type PerformanceMarks = Map<Note, ScoreMark>;
+interface Expression {
   notation: number[];
   slurBeam: number[];
   dynamic: number;
   dynamicStart: number;
+  dynamicShape?: number[];
+  tempoWords?: number[];
+  directionStart?: number;
+  graceOrder?: number;
+  afterGrace?: boolean;
+  followingRest?: number;
+  fermataRest?: boolean;
 }
-export interface InputNote extends SimpleNote {
+export interface ScoreMark extends Expression {
+  voice: number;
+  divisions: number;
+  tempoHint?: number;
+  measure?: number;
+  measureStart?: number;
+}
+export interface InputNote extends SimpleNote, Expression {
   quarter: number;
   length: number;
   voice: number;
@@ -30,10 +44,7 @@ export interface InputNote extends SimpleNote {
   denominator: number;
   bpm: number;
   tempoStart: number;
-  notation: number[];
-  slurBeam: number[];
-  dynamic: number;
-  dynamicStart: number;
+  estimatedTempo?: boolean;
 }
 export interface Pedal {
   time: number;

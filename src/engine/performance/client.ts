@@ -1,12 +1,13 @@
 import type { Midi } from '@tonejs/midi';
-import type { Backend, InputNote, ModelScore, Performance, Progress, RenderRequest, ScoreMark, Update } from './types';
+import { velocityFeature } from './expression';
+import type { Backend, InputNote, ModelScore, Performance, Progress, RenderRequest, PerformanceMarks, Update } from './types';
 
-export function modelScore(midi: Midi, composer = '', marks?: Map<string, ScoreMark>): ModelScore {
+export function modelScore(midi: Midi, composer = '', marks?: PerformanceMarks): ModelScore {
   const ppq = midi.header.ppq;
   const notes = midi.tracks
     .flatMap((tr, track) =>
       tr.notes.map((n): InputNote => {
-        const mark = marks?.get([track, n.ticks, n.midi].join('/'));
+        const mark = marks?.get(n);
         const meter = midi.header.timeSignatures.filter((s) => s.ticks <= n.ticks).at(-1);
         const tempo = midi.header.tempos.filter((s) => s.ticks <= n.ticks).at(-1);
         const [numerator, denominator] = meter?.timeSignature ?? [4, 4];
@@ -23,13 +24,20 @@ export function modelScore(midi: Midi, composer = '', marks?: Map<string, ScoreM
           voice: mark?.voice ?? track + 1,
           divisions: mark?.divisions ?? ppq,
           bar: mark?.measure ?? Math.floor(meter?.measures ?? 0) + relative,
-          barStart: mark ? mark.measureStart / ppq : (meter?.ticks ?? 0) / ppq + relative * barLength,
+          barStart: mark?.measureStart != null ? mark.measureStart / ppq : (meter?.ticks ?? 0) / ppq + relative * barLength,
           numerator,
           denominator,
-          bpm: tempo?.bpm ?? 120,
-          tempoStart: (tempo?.ticks ?? 0) / ppq,
-          dynamic: mark?.dynamic ?? 0,
-          dynamicStart: mark?.dynamicStart ?? 0,
+          estimatedTempo: mark?.tempoHint != null,
+          bpm: mark?.tempoHint ?? tempo?.bpm ?? 120,
+          tempoStart: Math.min(quarter, Math.max((tempo?.ticks ?? 0) / ppq, mark?.directionStart ?? 0)),
+          dynamic: mark?.dynamic ?? velocityFeature(n.velocity),
+          dynamicStart: mark?.dynamicStart ?? quarter,
+          dynamicShape: mark?.dynamicShape,
+          tempoWords: mark?.tempoWords,
+          graceOrder: mark?.graceOrder,
+          afterGrace: mark?.afterGrace,
+          followingRest: mark?.followingRest,
+          fermataRest: mark?.fermataRest,
           slurBeam: mark?.slurBeam ?? [],
           notation: mark?.notation ?? [],
         };

@@ -12,7 +12,7 @@ export function readScoreFiles(files: Record<string, Uint8Array>) {
     .map((key) => decoder.decode(files[key]));
   return {
     ...(svgPages.length
-      ? { midi: files[midiKey], rawAnnotations: [], ornamentText: '' }
+      ? { midi: files[midiKey], rawAnnotations: [], ornamentText: '', expressionText: '' }
       : lilyPlayback(files[midiKey], files)),
     svgPages,
     chordText: decoder.decode(files['pn-chords.tsv']),

@@ -74,15 +74,24 @@ with sync_playwright() as pw:
     try:
         open_piece(root / "catalog/works/editions/chopin_op9_1.ly")
         notes, original, soft = download("op9-1")
-        assert len(notes) == 3450 and len(original) == 276
-        assert sum(211 <= t < 225 and value == 0 for t, value in original) == 13
+        assert len(notes) == 3452 and len(original) == 276
         choose_option(page.locator("#listeningVersion"), "score")
         _, score, _ = download("written")
         assert [v for _, v in score] == [v for _, v in original]
         assert abs(original[0][0] - score[0][0]) > .05
+        # Check the same 13 written changes on the performed clock after calibration.
+        releases = [t for t,v in original if v==0]
+        assert len(releases)==138 and all(b>a for a,b in zip(releases,releases[1:]))
+        written_releases = [t for t,v in score if v==0]
+        passage = [i for i,t in enumerate(written_releases) if 230 <= t < 250]
+        assert len(passage) == 13
+        for i in passage:
+            gap = releases[i] - releases[i-1]
+            written_gap = written_releases[i] - written_releases[i-1]
+            assert .5 < gap/written_gap < 1.6, (i, gap, written_gap)
         choose_option(page.locator("#listeningVersion"), "virtuosonet")
         page.locator(".piece-options a[href='#studio']").click()
-        page.locator("#seekSlider").fill("211")
+        page.locator("#seekSlider").fill(str(releases[passage[0]] - .5))
         page.locator("#playBtn").click()
         for value in [-40, -100, 60, 0]:
             page.get_by_role("button", name="调整演绎", exact=True).click()

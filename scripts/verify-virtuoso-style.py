@@ -159,8 +159,15 @@ with sync_playwright() as pw:
         assert len(notes) > 1250
         if width > 500:
             # The LilyPond edition prints the chromatic turn and middle trill as markup.
-            turn = [n for s,n,v in notes if 7.5 < s < 7.96 and n >= 71]
-            trill = [n for s,n,v in notes if 76.1 < s < 77.25 and n >= 77]
+            # Follow the actual attacks as the model's tempo changes.
+            def pattern(low, high, minimum, pitches):
+                seq = [(s,n) for s,n,_ in notes if low<s<high and n>=minimum]
+                for i in range(len(seq)-len(pitches)+1):
+                    if [n for _,n in seq[i:i+len(pitches)]] == pitches and seq[i+len(pitches)-1][0]-seq[i][0]<1.25:
+                        return pitches
+                return []
+            turn = pattern(4,14,71,[73,72,71,72])
+            trill = pattern(55,110,77,[77,79,77,79,77])
             assert turn == [73,72,71,72], turn
             assert len(trill) >= 5 and all(n == (77,79)[i%2] for i,n in enumerate(trill)), trill
             report['library'].update(turn=turn, trill=trill)
@@ -174,7 +181,7 @@ with sync_playwright() as pw:
                 assert [n for _,n in attacks] == [67,70,75] and len(set(s for s,_ in attacks)) == 3, attacks
             page.get_by_role('button', name='琶音还原版', exact=True).click()
         panel = shape(page)
-        expect(panel.get_by_role('slider')).to_have_count(7)
+        expect(panel.get_by_role('slider')).to_have_count(8)
         assert page.evaluate('document.documentElement.scrollWidth<=innerWidth+1')
         page.locator('#playBtn:enabled').click()
         page.wait_for_function("Number(document.querySelector('#seekSlider').value) > 0.3")
@@ -184,7 +191,7 @@ with sync_playwright() as pw:
         else:
             for control in panel.get_by_role('slider').all():
                 control.press('End')
-                expect(control).to_have_value('100')
+                expect(control).to_have_value('150' if control.get_attribute('id')=='vn-studio-speed' else '100')
         page.wait_for_function("t => Number(document.querySelector('#seekSlider').value) > t + 0.2", arg=before)
         page.locator('#playBtn').click()
         if width > 500:

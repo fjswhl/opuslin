@@ -25,11 +25,13 @@
 
 - **跟谱听**　金色竖线标出当前音符，下方的钢琴键盘按所选演奏版本同步亮键。蓝色和紫色区分低音部和高音部，声部信息缺失时按音高估算。点击音符或使用上一小节、下一小节跳转。也可以按方向键移动焦点，再用 Enter 或空格定位。演奏室的「音色与导出」和「查看谱面」提供和声分析。
 - **演奏版本**　用谱面上方的菜单切换 VirtuosoNet 和原谱演奏。自动演奏不会占用生成记录。可以在演奏室边听边调，也可以在「高级演奏设置」选择模型与参数，再点「生成新版本」。PianoFlow 演奏支持在谱面选中小节重新生成。
+- **演奏速度**　在「演奏室 → 调整演绎」把速度设为 50% 至 150%。调速保持音高、触键和乐句里的速度起伏，踏板与装饰音同步变化。切换风格预设保留速度，点「恢复原演奏」回到 100%。下载 MIDI 和导出 WAV 都使用当前速度。
+- **读谱与速度校准**　VirtuosoNet 按谱表和声部读取力度、渐强渐弱、速度术语、奏法、连线、倚音和休止。数字速度优先，只有速度词时会估算。模型在乐句内自由处理快慢，校准把首末拍之间的累计时长偏差限制在谱面基准的 5% 以内。起奏留白、单音提前或延后、收尾延音和手动调速另计。
 - **延音踏板**　VirtuosoNet 优先按谱面标记换踏板，随演奏速度调整时机。长段缺少标记时，会结合低音、和声变化和休止自动判断。打开「演奏室 → 调整演绎 → 延音踏板」可在「干净」和「丰润」之间微调。内置钢琴和 WAV 导出模拟半踏板衰减，MIDI 保留连续的 CC64 深度，外部播放器的效果取决于音源。
 - **逐小节校对**　完成扒谱后，可对照原声和识别版，按拍选音、调整音高、增删音符或撤销。修改会更新试听和导出。原始录音不会随本机唱片保存。
 - **我的音乐**　按作品归集收藏、手动保存版本和最近生成。手动保存的演奏在谱面可用时会附带谱面和时间映射，旧版仅含 MIDI 的唱片仍可播放。清除站点数据会删除本机版本。
 
-更新内置 LilyPond 谱源后，在项目根目录运行 `node scripts/prepare-score-playback.mjs` 重建基础演奏。浏览器校验谱源摘要，匹配时直接读取 MIDI。其他曲库版本首次在浏览器编译，之后可复用本机缓存。用户直接上传的乐谱不写入这个缓存。
+更新内置 LilyPond 谱源后，在项目根目录运行 `node scripts/prepare-score-playback.mjs` 重建基础演奏。浏览器校验谱源摘要，匹配时一起读取 MIDI 和对应的演奏标记。其他曲库版本首次在浏览器编译，之后可复用本机缓存。用户直接上传的乐谱不写入这个缓存。
 
 在已导入 `catalog/seed` 且具备音色与模型资源的本地 Worker 上，可以用 Python Playwright、mido 和 Chrome 复验。按本地服务地址修改端口，最后一个脚本的 `--transcribe` 需要可用的 WebGPU 和 Small Q4 模型。
 
@@ -75,11 +77,11 @@ python scripts/verify-record-library.py "$PIANORA_URL" --output "$PIANORA_ARTIFA
 
 Opening a piano score prepares a VirtuosoNet performance locally. Switch to the original score above the staff, or use the original while the model downloads. The automatic take stays out of generation history. Saved performances keep their recorded timing.
 
-New take uses the model and parameters selected in advanced settings. With VirtuosoNet you can choose a preset or change expressive freedom, rubato, touch, voice balance, legato, sustain and ornaments before generation or in the studio. The controls reshape the original take locally without running inference again. Reset restores the model output. Saving the current interpretation adds it to this browser’s generation history.
+New take uses the model and parameters selected in advanced settings. With VirtuosoNet you can choose a preset or change overall speed, expressive freedom, rubato, touch, voice balance, legato, sustain and ornaments before generation or in the studio. The controls reshape the original take locally without running inference again. Reset restores the model output. Saving the current interpretation adds it to this browser’s generation history.
 
 Written ornament instructions take precedence. Where a score leaves the realization open, the player estimates phrasing from the composer, voice, available time and seed. Voice balance uses staff or track assignments and the upper note of a chord as a melody estimate. See the [MIDI and browser checks](artifacts/repertoire/virtuoso/README.md).
 
-The four models share the piece page’s MIDI, MusicXML and LilyPond import paths. MusicXML supplies voice and notation information. MIDI and compiled LilyPond use track and meter information. MIDI exports carry the predicted pedal controls. Playback and WAV rendering extend note lengths using the sustain pedal. Quantization, sampling and score feature extraction can produce a different take from the upstream Python demos. Checkpoint sources and notices are in [model credits](public/notices/performance-models/SOURCES.txt).
+The four models share the piece page’s MIDI, MusicXML and LilyPond import paths. MusicXML and LilyPond preserve timed expression marks and individual voices. MIDI uses track, meter and velocity information. VirtuosoNet corrects tempo drift against the written beat clock while retaining local rubato. Text-only tempo estimates are approximate. The 50–150% speed control scales the result, including ornaments and pedals, without changing pitch or dynamics. MIDI exports carry the predicted pedal controls. Playback and WAV rendering extend note lengths using the sustain pedal. Quantization, sampling and score feature extraction can produce a different take from the upstream Python demos. Checkpoint sources and notices are in [model credits](public/notices/performance-models/SOURCES.txt).
 
 ## 7 Interactive PianoFlow Modes
 
@@ -209,6 +211,8 @@ For an asset update, upload the file to a **new R2 key**, record its actual R2 E
 To serve these public binaries via a dedicated CDN hostname instead, connect an R2 custom domain, enable a Cache Rule for the model and soundfont paths (keep the revision in the cache key), set object cache metadata, and configure CORS for the studio origin. Set `VITE_R2_PUBLIC_ORIGIN` to that HTTPS origin **at build time** (or set the identically named GitHub repository variable for CI). This bypasses the same-origin Worker for these files. Without this setting, no Cloudflare account changes are required.
 
 Run `scripts/verify-studio.py` against a production build as described in the script. `PIANORA_URL` selects the server and `PIANORA_ARTIFACTS` selects the evidence directory. Set `PIANORA_VERIFY_EDGE=1` against Wrangler or the deployed Worker to also check static headers, cached byte ranges, conditional requests and legacy URLs. For local Wrangler tests, populate its local R2 bucket with the release model, default soundfont and ORT WASM files using `wrangler r2 object put ... --local`. The browser run records the initial assets, overlap of model transfer and compilation, and soundfont request count in `loading-performance.json`.
+
+To check score expression and speed in Chrome, run `uv run --with playwright --with mido python scripts/verify-score-expression.py http://127.0.0.1:4173 artifacts/score-expression` against a production preview with the local model, catalog and piano assets. It saves score fixtures, MIDI exports, desktop and mobile screenshots and a JSON report.
 
 Run `scripts/verify-score-compilation.py` against a production build to verify browser compilation, engraving and source reuse across seed changes. Run `scripts/verify-browser-engraving.py` to compare reference and optimized Worker timings, MIDI, arpeggio events and every SVG page through real playback. The scripts write `score-compilation.json` and `browser-engraving.json` to the evidence directory.
 

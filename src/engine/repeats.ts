@@ -142,23 +142,40 @@ export function lilyPlayback(midi: Uint8Array, files: Record<string, Uint8Array>
   const decoder = new TextDecoder();
   const ornamentText = decoder.decode(files['pn-ornaments-0.tsv']);
   const rawAnnotations: RawArpeggioAnnotation[] = JSON.parse(decoder.decode(files['annotations.json']) || '[]');
-  const original = { midi, ornamentText, rawAnnotations };
+  const dynamicLine = decoder.decode(files['pn-dynamics-0.tsv']);
+  const original = { midi, ornamentText, rawAnnotations, expressionText: decoder.decode(files['pn-expression-0.tsv']) };
   const [length, repeats] = decoder.decode(files['pn-repeats-0.tsv']).trim().split('\t');
-  if (!repeats) return original;
+  if (!repeats && !dynamicLine) return original;
   const data = parseMidi(midi);
   const whole = (data.header.ticksPerBeat ?? 0) * 4;
   // Some editions already provide a separate, unfolded MIDI score (Mozart K.331).
   const endTick = Math.max(...data.tracks.map(track => track.reduce((n, e) => n + e.deltaTime, 0)));
-  if (!whole || Math.abs(endTick - Number(length) * whole) > 1) return original;
+  const aligned = (duration: string) => whole > 0 && Math.abs(endTick - Number(duration) * whole) <= 1;
+  if (dynamicLine) {
+    const [duration, ...rows] = dynamicLine.split('\n');
+    if (aligned(duration)) original.expressionText += '\n' + rows.join('\n');
+  }
+  if (!repeats || !aligned(length)) return original;
   const spans = playbackSpans(repeats, Number(length), whole);
   if (spans.length < 2) return original;
   data.tracks = data.tracks.map(track => unfoldTrack(track, spans));
 
   const marks = ornamentText.trim().split('\n').filter(Boolean).map(line => line.split('\t'));
+  const directions = original.expressionText.split('\n').filter(Boolean).map(row => row.split('\t'));
+  const expressions: string[] = [];
   const ornaments: string[] = [];
   const rolls: RawArpeggioAnnotation[] = [];
+  const entries = new Set(spans.map(span => span.start));
   for (const { start, end, shift } of spans) {
     const inside = (moment: number) => Math.round(moment * whole) >= start && Math.round(moment * whole) < end;
+    // The first pass may cross a repeat entry without a MIDI jump. Store
+    // its expression state there and restore it before replaying the notes.
+    for (const tick of entries) if (tick >= start && tick < end)
+      expressions.push([(tick + shift) / whole, 0, 0, 'entry', tick].join('\t'));
+    for (const [position, ...detail] of directions) {
+      const time = Number(position);
+      if (inside(time)) expressions.push([time + shift / whole, ...detail].join('\t'));
+    }
     for (const mark of marks) {
       if (!inside(Number(mark[0]))) continue;
       const copy = mark.slice();
@@ -174,5 +191,5 @@ export function lilyPlayback(midi: Uint8Array, files: Record<string, Uint8Array>
         rolls.push({ bar: roll.bar, num: Math.round(roll.num / roll.den * whole) + shift, den: whole });
     }
   }
-  return { midi: new Uint8Array(writeMidi(data)), ornamentText: ornaments.join('\n'), rawAnnotations: rolls };
+  return { midi: new Uint8Array(writeMidi(data)), ornamentText: ornaments.join('\n'), expressionText: expressions.join('\n'), rawAnnotations: rolls };
 }

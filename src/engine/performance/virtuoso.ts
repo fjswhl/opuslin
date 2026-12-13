@@ -1,3 +1,4 @@
+import { calibratedBeats } from './tempo';
 import config from './virtuosonet.json';
 import { float, values, type Run } from './runtime';
 import type { InputNote, ModelScore, Performance, Progress } from './types';
@@ -53,7 +54,7 @@ function beatImportance(position: number, beats: number): number {
   return 0;
 }
 
-function features(n: InputNote, total: number, primo: number, composer: number) {
+function features(n: InputNote, total: number, primo: InputNote, composer: number) {
   const x = zeros(84),
     measure = (n.numerator * 4) / n.denominator,
     pos = (n.quarter - n.barStart) / measure;
@@ -64,11 +65,12 @@ function features(n: InputNote, total: number, primo: number, composer: number) 
     n.length,
     importance,
     measure,
-    Math.log10(primo),
+    Math.log10(primo.bpm),
     Math.log10(n.bpm),
-    0,
-    n.quarter - n.dynamicStart,
-    n.quarter - n.tempoStart,
+    n.followingRest ?? 0,
+    // Missing or sparse directions must not turn into an unbounded position signal.
+    Math.min(96, Math.max(0, n.quarter - n.dynamicStart)),
+    Math.min(512, Math.max(0, n.quarter - n.tempoStart)),
   ];
   const keys = [
     'midi_pitch',
@@ -86,6 +88,9 @@ function features(n: InputNote, total: number, primo: number, composer: number) 
   });
   x[9] = pos;
   x[10] = n.quarter / total;
+  x[11] = n.graceOrder ?? 0;
+  x[12] = Number(!!n.afterGrace);
+  x[13] = Number(!!n.fermataRest);
   x[14] = (Math.floor(n.p / 12) - 5) / 4;
   x[15 + (n.p % 12)] = 1;
   const meterBits: Record<number, number[]> = {
@@ -99,11 +104,14 @@ function features(n: InputNote, total: number, primo: number, composer: number) 
   };
   for (const bit of meterBits[beats] ?? [4]) x[36 + bit] = 1;
   x[41 + Math.min(3, Math.max(0, Math.round(Math.log2(n.denominator)) - 1))] = 1;
+  if (n.tempoWords) x.set(n.tempoWords, 27);
   x[32] = n.dynamic;
+  if (n.dynamicShape) x.set(n.dynamicShape, 33);
+  if (primo.tempoWords) x.set(primo.tempoWords.slice(0, 2), 77);
   x.set(n.slurBeam, 45);
   x[51 + composer] = 1;
   x.set(n.notation, 68);
-  x.set([n.p, n.length, importance, measure, 0], 79);
+  x.set([n.p, n.length, importance, measure, n.followingRest ?? 0], 79);
   return x;
 }
 
@@ -116,7 +124,7 @@ export async function virtuoso(
   const notes = score.notes;
   const total = notes.reduce((m, n) => Math.max(m, n.quarter + n.length), 0.001);
   const composer = composers.findIndex((name) => score.composer.toLowerCase().includes(name.toLowerCase()));
-  const rows = notes.map((n) => features(n, total, notes[0].bpm, composer < 0 ? 16 : composer));
+  const rows = notes.map((n) => features(n, total, notes[0], composer < 0 ? 16 : composer));
   async function seq(name: string, input: Float32Array[], width: number) {
     const out = await run(name, { x: float(join(input), [1, input.length, input[0].length]) });
     return split(values(out.y), width);
@@ -137,7 +145,7 @@ export async function virtuoso(
   const noteEnc = timeline.map((r, i) => join([r, voices[i]]));
   const beats = group(notes, (n) => {
     const beatLength = (4 / n.denominator) * (n.numerator > 3 && n.numerator % 3 === 0 ? 3 : 1);
-    return n.bar + '/' + Math.floor((n.quarter - n.barStart) / beatLength + 1e-6);
+    return n.bar + '/' + Math.floor((n.quarter - n.barStart) / beatLength + 1e-6) + '/' + n.bpm;
   });
   const measures = group(beats, (indices) => notes[indices[0]].bar);
   async function hierarchy(groups: number[][], input: Float32Array[], pool: string, rnn: string) {
@@ -156,8 +164,9 @@ export async function virtuoso(
   }
   const beatEnc = await hierarchy(beats, noteEnc, 'beat_pool', 'beats');
   const measureEnc = await hierarchy(measures, beatEnc, 'measure_pool', 'measures');
+  // Upstream samples with zero log variance, i.e. a unit normal.
   const style = (
-    await seq('style', [Float32Array.from({ length: 16 }, () => normal() * Math.exp(0.5))], 256)
+    await seq('style', [Float32Array.from({ length: 16 }, () => normal())], 256)
   )[0];
   const hidden: Record<string, Float32Array> = {};
   async function step(name: string, pieces: Float32Array[]) {
@@ -198,15 +207,12 @@ export async function virtuoso(
       return v * s.stds + s.mean;
     }),
   );
+  const clock = calibratedBeats(notes, beats, raw);
   const result: Performance = { notes: [], pedals: [] };
-  let beatTime = 0,
-    prevQuarter = notes[0].quarter,
-    period = 0.5;
-  for (const indices of beats) {
+  let beatTime = 0;
+  for (const [b, indices] of beats.entries()) {
     const quarter = notes[indices[0]].quarter;
-    beatTime += (quarter - prevQuarter) * period;
-    period = 60 / 10 ** raw[indices[0]][0];
-    prevQuarter = quarter;
+    const {period, elapsed} = clock[b];
     for (const i of indices) {
       const n = notes[i],
         f = raw[i];
@@ -223,6 +229,7 @@ export async function virtuoso(
       if (f[10] < f[7])
         result.pedals.push({ time: Math.max(s, s + d - Math.max(0, f[5])), value: clip(f[10]), number: 64 });
     }
+    beatTime += elapsed;
   }
   return result;
 }

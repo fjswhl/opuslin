@@ -9,6 +9,11 @@ import { importedSheetLoader } from './importedSheet';
 import type { ImportedScoreData } from './scoreImport';
 import type { WrittenChord } from './harmony';
 
+import { lilyExpression } from './performance/lilyExpression';
+
+const expressions = import.meta.glob<string>('../assets/score-playback/*.expression.json', {
+  query: '?url', import: 'default', eager: true,
+});
 const editions = import.meta.glob<string>('../assets/score-playback/*.mid', {
   query: '?url',
   import: 'default',
@@ -19,6 +24,7 @@ async function prepare(id: string, source: string, imported: ImportedScoreData |
   if (imported)
     return {
       scoreMidi: imported.midi,
+      performanceMarks: imported.performanceMarks,
       rawAnnotations: imported.rawAnnotations,
       ornaments: imported.ornaments ?? [],
       loadPages: importedSheetLoader(imported),
@@ -29,35 +35,41 @@ async function prepare(id: string, source: string, imported: ImportedScoreData |
   const hash = Array.from(new Uint8Array(bytes), (v) => v.toString(16).padStart(2, '0')).join('');
   const bundled = (digests as Record<string, string>)[id] === hash;
   // Only cache catalog scores. A new edition or a compiler change gets a fresh key.
-  const key = '/score-playback/v4/' + hash;
+  const key = '/score-playback/v5/' + hash;
   const cache =
     !bundled && 'caches' in window
       ? await caches.open('pianora-score-playback-v1').catch(() => undefined)
       : undefined;
   try {
-    const res = bundled
-      ? await fetch(editions['../assets/score-playback/' + id + '.mid'])
-      : await cache?.match(key);
+    const [res, sidecar] = bundled
+      ? await Promise.all([fetch(editions['../assets/score-playback/' + id + '.mid']),
+          fetch(expressions['../assets/score-playback/' + id + '.expression.json'])])
+      : [await cache?.match(key), undefined];
     if (res?.ok) {
       let scoreMidi: Midi;
+      let expressionText: string;
       let ornaments: ScoreOrnament[];
       let rawAnnotations: RawArpeggioAnnotation[];
       let writtenChords: WrittenChord[] = [];
       if (bundled) {
+        expressionText = await sidecar!.json();
         scoreMidi = new Midi(await res.arrayBuffer());
         rawAnnotations = (rolls as Record<string, RawArpeggioAnnotation[]>)[id] ?? [];
         const composer = source.match(/\bcomposer\s*=\s*"([^"]+)"/)?.[1] ?? '';
         ornaments = readLilyOrnaments(scoreMidi, (signs as Record<string, string>)[id] ?? '', composer);
       } else {
         const entry = await res.formData();
+        expressionText = String(entry.get('expression') ?? '');
         scoreMidi = new Midi(await (entry.get('midi') as Blob).arrayBuffer());
         ornaments = JSON.parse(String(entry.get('ornaments')));
         rawAnnotations = JSON.parse(String(entry.get('arpeggios')));
         writtenChords = JSON.parse(String(entry.get('chords')));
         if (![ornaments, rawAnnotations, writtenChords].every(Array.isArray)) throw Error('Incomplete cached score');
       }
-      if (scoreMidi.duration > 0)
-        return { scoreMidi, ornaments, rawAnnotations, loadPages: lilypondEngine.sheetLoader(source), writtenChords };
+      if (scoreMidi.duration > 0 && expressionText) {
+        const performanceMarks = lilyExpression(scoreMidi, source, expressionText);
+        return { scoreMidi, performanceMarks, ornaments, rawAnnotations, loadPages: lilypondEngine.sheetLoader(source), writtenChords };
+      }
     }
   } catch {
     /* Fall back to the source when a browser cache is incomplete. */
@@ -68,6 +80,7 @@ async function prepare(id: string, source: string, imported: ImportedScoreData |
     // distinguish a written trill from a single sustained note.
     const entry = new FormData();
     entry.set('midi', new Blob([new Uint8Array(compiled.midiBytes)]));
+    entry.set('expression', compiled.expressionText);
     entry.set('chords', JSON.stringify(compiled.writtenChords));
     entry.set('ornaments', JSON.stringify(compiled.ornaments));
     entry.set('arpeggios', JSON.stringify(compiled.rawAnnotations));

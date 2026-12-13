@@ -655,9 +655,18 @@ export class StudioGrandPianoPlayer {
    * Mode 6 Live Streaming Hot-Update:
    * Replace future notes beyond the current playhead cleanly WITHOUT stopping playback!
    */
-  hotReplaceNotes(notes: SimpleNote[], duration: number) {
+  hotReplaceNotes(notes: SimpleNote[], duration: number, timeRatio = 1) {
+    const sameLength = notes.length === this.notes.length;
     this.notes = notes;
     this.duration = duration;
+    if (timeRatio !== 1) {
+      // Keep the same musical position and scheduled attacks. Seeking would
+      // silence held notes and retrigger chords on every pointer movement.
+      this.offsetSec = Math.min(duration, this.getCurrentTime() * timeRatio);
+      this.lastScheduledSec *= timeRatio;
+      this.startPerfMs = performance.now();
+      if (sameLength) return;
+    }
     if (!this.isPlaying) return;
     const cutoff = Math.max(this.lastScheduledSec + 0.001, this.getCurrentTime() + 0.03);
     let lo = 0;

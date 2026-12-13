@@ -16,7 +16,8 @@ import type { RawArpeggioAnnotation } from './arpeggio';
 
 import { collectOrnaments, readXmlOrnament, type Ornament, type ScoreOrnament } from './ornaments';
 import type { Note } from '@tonejs/midi/dist/Note';
-import type { ScoreMark } from './performance/types';
+import { addWords, applyDirections, completePhrases, wordTempo, type Direction, type WrittenRest } from './performance/expression';
+import type { PerformanceMarks, ScoreMark } from './performance/types';
 
 export type ImportedFormat = 'midi' | 'musicxml';
 
@@ -30,7 +31,7 @@ export interface ImportedScoreData {
   musicXmlText?: string;
   measureOrder?: number[];
   ornaments?: ScoreOrnament[];
-  performanceMarks?: Map<string, ScoreMark>;
+  performanceMarks?: PerformanceMarks;
   midiFile?: File;
   writtenChords?: WrittenChord[];
   noteCount: number;
@@ -50,16 +51,11 @@ const STEP_SEMITONES: Record<string, number> = {
   B: 11,
 };
 
-const DYNAMICS_VEL: Record<string, number> = {
-  ppp: 0.22,
-  pp: 0.32,
-  p: 0.44,
-  mp: 0.56,
-  mf: 0.68,
-  f: 0.80,
-  ff: 0.90,
-  fff: 0.98,
-};
+// MusicXML dynamics is a percentage of a MIDI forte (90), not a velocity.
+function xmlVelocity(el?: Element | null) {
+  const value = parseFloat(el?.getAttribute('dynamics') ?? '');
+  return Number.isFinite(value) ? Math.min(1, Math.max(1/127, value * .9/127)) : undefined;
+}
 
 // MusicXML sound tempo counts quarter notes; a printed metronome counts
 // whichever (possibly dotted) note value is engraved next to the number.
@@ -267,6 +263,10 @@ async function readMusicXmlText(file: File): Promise<string> {
 }
 
 interface PendingNote {
+  at: number;
+  staff: string;
+  voice: string;
+  explicitVelocity?: number;
   midi: number;
   ticks: number;
   durationTicks: number;
@@ -328,7 +328,7 @@ function scheduleGraces(notes: PendingNote[]) {
         for (const n of chord) {
           n.ticks = cursor;
           n.durationTicks = end-cursor;
-          if (previous && cursor < n.mark.measureStart) {
+          if (previous && cursor < (n.mark.measureStart ?? 0)) {
             n.mark.measure = previous.mark.measure;
             n.mark.measureStart = previous.mark.measureStart;
           }
@@ -366,7 +366,20 @@ export async function parseMusicXmlFile(file: File): Promise<ImportedScoreData> 
   const xmlText = await readMusicXmlText(file);
   const voices = new Map<Note,string>();
   const ornamentMarks = new Map<Note, Ornament>();
-  const performanceMarks = new Map<string, ScoreMark>();
+  const performanceMarks: PerformanceMarks = new Map();
+  const voiceIds = new Map<string, number>();
+  const usedIds = new Set<number>();
+  function voiceNumber(part: number, staff: string, voice: string) {
+    const key = JSON.stringify([part, staff, voice]);
+    const prior = voiceIds.get(key);
+    if (prior != null) return prior;
+    let id = Number(voice);
+    if (!Number.isSafeInteger(id) || id <= 0 || usedIds.has(id)) id = voiceIds.size + 1;
+    while (usedIds.has(id)) ++id;
+    voiceIds.set(key, id);
+    usedIds.add(id);
+    return id;
+  }
   const writtenChords = new Map<number, WrittenChord>();
   const doc = new DOMParser().parseFromString(xmlText, 'application/xml');
   if (doc.querySelector('parsererror')) {
@@ -413,9 +426,8 @@ export async function parseMusicXmlFile(file: File): Promise<ImportedScoreData> 
 
     let divisions = 1;
     let partTick = 0;
-    let curVel = 0.65;
-    let dynamic = 0;
-    let dynamicStart = 0;
+    const directions: Direction[] = [];
+    const rests: WrittenRest[] = [];
     let barNum = 0;
     let fifths = 0;
     const staffKeys = new Map<string, number>();
@@ -431,15 +443,15 @@ export async function parseMusicXmlFile(file: File): Promise<ImportedScoreData> 
       const measure = measures[index];
       if (returns.has(index)) {
         // A later key, tempo or duration unit must not leak into a replay.
+        directions.push({ at: partTick / PPQ, entry: index });
         const reset = restore.get(index);
         if (reset) reset();
         else {
-          const entry = { divisions, curVel, dynamic, fifths, keys: new Map(staffKeys),
+          const entry = { divisions, fifths, keys: new Map(staffKeys),
             tempo: tempos.at(-1)?.bpm ?? 92, meter: timeSigs.at(-1)?.timeSignature ?? [4, 4],
             key: midi.header.keySignatures.at(-1) ?? { key: 'C', scale: 'major' } };
           restore.set(index, () => {
-            ({ divisions, curVel, dynamic, fifths } = entry);
-            dynamicStart = partTick / PPQ;
+            ({ divisions, fifths } = entry);
             staffKeys.clear();
             entry.keys.forEach((key, staff) => staffKeys.set(staff, key));
             openTies.clear();
@@ -467,10 +479,34 @@ export async function parseMusicXmlFile(file: File): Promise<ImportedScoreData> 
         const tag = child.tagName;
 
         if (tag === 'direction' || tag === 'sound') {
+          const sound = tag === 'sound' ? child : child.querySelector('sound');
+          const offset = child.querySelector(':scope > offset');
+          // A sound's own offset takes precedence. Direction offsets can
+          // move printed symbols only, unless sound="yes" was specified.
+          const delay = sound?.querySelector('offset') ??
+            (offset?.getAttribute('sound') === 'yes' ? offset : null);
+          const tick = Math.max(0, cursorTick + Math.round((Number(delay?.textContent) || 0) * PPQ / divisions));
           const values = readPedal(child);
-          const offset = Number(child.querySelector('offset')?.textContent ?? 0);
-          const tick = Math.max(0, cursorTick + Math.round(offset * PPQ / divisions));
-          if (values && Number.isFinite(tick) && !pedals.has(tick)) pedals.set(tick, values);
+          if (values && !pedals.has(tick)) pedals.set(tick, values);
+          const words = Array.from(child.querySelectorAll('direction-type > words'))
+            .map(el => el.textContent?.trim()).join(' ');
+          if (pIdx === 0) {
+            const number = tag === 'sound' ? parseFloat(child.getAttribute('tempo') ?? '') : directionTempo(child);
+            const bpm = Number.isFinite(number) && number > 0 ? number : wordTempo(words);
+            if (bpm && (number > 0 || !tempos.some(t => t.ticks === tick)))
+              addChange(tempos, { ticks: tick, bpm });
+          }
+          const dynamic = child.querySelector('direction-type > dynamics')?.firstElementChild?.tagName;
+          const wedge = child.querySelector('direction-type > wedge')?.getAttribute('type');
+          const at = tick / PPQ;
+          const staff = child.querySelector('staff')?.textContent?.trim();
+          const voice = child.querySelector('voice')?.textContent?.trim();
+          const velocity = xmlVelocity(sound);
+          if (dynamic || velocity != null || wedge) {
+            directions.push({ at, staff, voice, velocity, dynamic,
+              wedge: wedge === 'crescendo' ? 1 : wedge === 'diminuendo' ? -1 : wedge === 'stop' ? 0 : undefined });
+          }
+          if (words) addWords(directions, at, words, staff, voice);
         }
         if (tag === 'attributes') {
           const divTxt = child.querySelector('divisions')?.textContent;
@@ -506,31 +542,6 @@ export async function parseMusicXmlFile(file: File): Promise<ImportedScoreData> 
           const tick = Math.max(0, cursorTick + Math.round(offset * PPQ / divisions));
           if (Number.isFinite(tick) && !writtenChords.has(tick))
             writtenChords.set(tick, { tick, chord: readWrittenChord(child) });
-        } else if (tag === 'direction') {
-          if (pIdx === 0) {
-            const bpm = directionTempo(child);
-            if (Number.isFinite(bpm) && bpm > 0) {
-              addChange(tempos, { ticks: cursorTick, bpm });
-            }
-          }
-          const dynEl = child.querySelector('direction-type > dynamics');
-          if (dynEl && dynEl.firstElementChild) {
-            const v = DYNAMICS_VEL[dynEl.firstElementChild.tagName.toLowerCase()];
-            if (v !== undefined) {
-              curVel = v;
-              const word = dynEl.firstElementChild.tagName.toLowerCase();
-              const scale: Record<string, number> = { ppp:-.9, pp:-.7, p:-.4, mp:-.2, mf:.2, f:.4, ff:.7, fff:.9 };
-              dynamic = scale[word] ?? 0;
-              dynamicStart = cursorTick / PPQ;
-            }
-          }
-        } else if (tag === 'sound') {
-          if (pIdx === 0) {
-            const bpm = parseFloat(child.getAttribute('tempo') || '');
-            if (Number.isFinite(bpm) && bpm >= 20 && bpm <= 300) {
-              addChange(tempos, { ticks: cursorTick, bpm });
-            }
-          }
         } else if (tag === 'backup') {
           const dur = parseFloat(child.querySelector('duration')?.textContent || '0');
           const dTicks = Math.round((dur / divisions) * PPQ);
@@ -556,7 +567,13 @@ export async function parseMusicXmlFile(file: File): Promise<ImportedScoreData> 
               ? lastNoteOnsetTick
               : cursorTick;
 
-          if (!isRest) {
+          const voice = child.querySelector('voice')?.textContent?.trim() || '1';
+          const staff = child.querySelector('staff')?.textContent?.trim() || '1';
+          const id = voiceNumber(pIdx, staff, voice);
+          if (isRest) {
+            rests.push({ at: onsetTick / PPQ, length: durTicks / PPQ, voice: id,
+              fermata: !!child.querySelector('fermata') });
+          } else {
             const pitchEl = child.querySelector('pitch');
             if (pitchEl) {
               const step = (pitchEl.querySelector('step')?.textContent || 'C').trim().toUpperCase();
@@ -566,8 +583,6 @@ export async function parseMusicXmlFile(file: File): Promise<ImportedScoreData> 
               const midiPitch = Math.round((octave + 1) * 12 + semi + alter);
 
               if (midiPitch >= 21 && midiPitch <= 108) {
-                const voice = child.querySelector('voice')?.textContent?.trim() || '1';
-                const staff = child.querySelector('staff')?.textContent?.trim() || '1';
                 const accidentalKey = (s: string, o: number) => [staff, s, o].join('/');
                 accidentals.set(accidentalKey(step, octave), alter);
                 const lineKey = voice + '/' + staff + '/';
@@ -600,8 +615,8 @@ export async function parseMusicXmlFile(file: File): Promise<ImportedScoreData> 
                   if (!hasTieStart) openTies.delete(tieKey);
                 } else {
                   const mark: ScoreMark = {
-                    voice: Number(voice) || pIdx + 1, divisions, measure: barNum - 1, measureStart: measureStartTick,
-                    dynamic, dynamicStart,
+                    voice: id, divisions, measure: barNum - 1, measureStart: measureStartTick,
+                    dynamic: 0, dynamicStart: onsetTick / PPQ,
                     slurBeam: [
                       ...['start','continue','stop'].map(type => Number(Boolean(child.querySelector('slur[type="'+type+'"]')))),
                       ...['begin','continue','end'].map(type => Number(Array.from(child.querySelectorAll('beam')).some(el => el.textContent?.trim()===type))),
@@ -610,11 +625,15 @@ export async function parseMusicXmlFile(file: File): Promise<ImportedScoreData> 
                       .map(tag => Number(Boolean(child.querySelector(tag)))),
                   };
                   const noteObj: PendingNote = {
+                    at: onsetTick / PPQ, staff, voice, explicitVelocity: xmlVelocity(child),
                     ornament, voiceId: staff + "/" + voice, mark,
-                    midi: midiPitch, ticks: onsetTick, durationTicks: durTicks, velocity: curVel,
+                    midi: midiPitch, ticks: onsetTick, durationTicks: durTicks, velocity: .65,
                     grace: grace ? { chord: isChord, previous: Number(grace.getAttribute('steal-time-previous')),
                       following: Number(grace.getAttribute('steal-time-following')) } : undefined,
                   };
+                  if (grace?.getAttribute('slash') === 'yes') mark.notation[8] = 1;
+                  const local = child.querySelector('notations > dynamics')?.firstElementChild;
+                  if (local) directions.push({ at: noteObj.at, staff, voice, dynamic: local.tagName });
                   pendingNotes.push(noteObj);
                   if (hasTieStart) openTies.set(tieKey, noteObj);
                 }
@@ -633,12 +652,21 @@ export async function parseMusicXmlFile(file: File): Promise<ImportedScoreData> 
       partTick = maxMeasureEndTick;
     }
 
+    // Backup moves the cursor, not the scope of subsequent markings.
+    // Resolve the directions before borrowing any time for grace notes.
+    applyDirections(pendingNotes.slice().sort((a,b) => a.at-b.at), directions);
     if (pendingNotes.some(n => n.grace)) scheduleGraces(pendingNotes);
     pendingNotes.sort((a, b) => a.ticks - b.ticks || a.midi - b.midi);
-    for (const { ornament, voiceId, mark, grace, ...n } of pendingNotes) {
+    for (const n of pendingNotes) {
+      n.at = n.ticks / PPQ;
+      n.mark.dynamicStart = Math.min(n.at, n.mark.dynamicStart);
+    }
+    completePhrases(pendingNotes, rests);
+    for (const n of pendingNotes) {
+      const { ornament, voiceId, mark } = n;
       staves.set(n.ticks + '/' + n.midi, Number(voiceId.split('/')[0]));
-      performanceMarks.set([pIdx,n.ticks,n.midi].join('/'), mark);
-      track.addNote(n);
+      track.addNote({ midi: n.midi, ticks: n.ticks, durationTicks: n.durationTicks, velocity: n.velocity });
+      performanceMarks.set(track.notes[track.notes.length-1], mark);
       voices.set(track.notes[track.notes.length - 1], voiceId);
       if (ornament) ornamentMarks.set(track.notes[track.notes.length - 1], ornament);
       totalNotes++;
@@ -657,7 +685,10 @@ export async function parseMusicXmlFile(file: File): Promise<ImportedScoreData> 
   }
 
   if (tempos.length) {
-    midi.header.tempos = tempos;
+    // Different voices can attach directions out of chronological order.
+    tempos.sort((a,b) => a.ticks-b.ticks);
+    if (tempos[0].ticks > 0) tempos.unshift({ticks: 0, bpm: 92});
+    midi.header.tempos = tempos.filter((t,i) => t.ticks !== tempos[i+1]?.ticks);
   } else {
     midi.header.setTempo(92);
   }

@@ -23,12 +23,14 @@ for (const { file, id } of scores) {
     const result = await compiler.compile(withPerformanceAnnotations(source), { format: 'midi', includeSettings: settings, files });
     const midi = Object.entries(result.files).find(([name]) => /\.midi?$/.test(name))?.[1];
     if (!midi) throw Error('Missing MIDI for ' + file);
-    const { midi: bytes, ornamentText, rawAnnotations } = lilyPlayback(midi, result.files);
+    const { midi: bytes, ornamentText, rawAnnotations, expressionText } = lilyPlayback(midi, result.files);
     if (!new tone.Midi(bytes).duration) throw Error('No music for ' + file);
     index[id] = createHash('sha256').update(source).digest('hex');
     if (ornamentText.trim()) ornaments[id] = ornamentText.trim();
     if (rawAnnotations.length) arpeggios[id] = rawAnnotations;
     await writeFile(target + '/' + id + '.mid', bytes);
+    if (!expressionText.trim()) throw Error('Missing performance marks for ' + file);
+    await writeFile(target + '/' + id + '.expression.json', JSON.stringify(expressionText) + '\n');
     console.log(id, bytes.length);
   } finally {
     compiler.dispose();

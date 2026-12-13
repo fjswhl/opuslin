@@ -127,3 +127,116 @@
   \context { \Staff \consists #pn-ornament-staff }
   \context { \Voice \consists #pn-ornament-voice }
 }
+
+% Keep expressions on the interpreted performance timeline. The layout pass
+% cannot tell which MIDI voice played a unison or when a grace was scheduled.
+#(define pn-expression-count 0)
+#(define pn-expressions (make-hash-table))
+#(define pn-staff-ids (make-hash-table))
+#(define pn-next-voice 0)
+#(define pn-next-staff 0)
+#(define (pn-expression-score ctx)
+   (let ((first 0) (rows '()) (index pn-expression-count))
+     (set! pn-expression-count (+ index 1))
+     (hashq-set! pn-expressions ctx
+       (lambda (moment info) (set! rows (cons (cons moment info) rows))))
+     (make-performer
+       ((start-translation-timestep self)
+        (set! first (min first (pn-midi-moment ctx))))
+       ((finalize self)
+        (call-with-output-file (format #f "pn-expression-~a.tsv" index)
+          (lambda (port)
+            (for-each (lambda (row)
+              (format port "~a\t~a\n" (exact->inexact (- (car row) first)) (cdr row)))
+              (reverse rows))))))))
+
+#(define (pn-expression-staff ctx)
+   (set! pn-next-staff (+ pn-next-staff 1))
+   (hashq-set! pn-staff-ids ctx pn-next-staff)
+   (make-performer))
+
+#(define (pn-expression-voice ctx)
+   (let ((voice (+ pn-next-voice 1)) (notes '()) (signs '()))
+     (define (emit kind value)
+       (let ((put (hashq-ref pn-expressions (ly:context-find ctx 'Score)))
+             (staff (hashq-ref pn-staff-ids (ly:context-find ctx 'Staff) 0)))
+         (when put (put (pn-midi-moment ctx)
+           (format #f "~a\t~a\t~a\t~a" staff voice kind value)))))
+     (define (text-of event)
+       (let ((text (ly:event-property event 'text)))
+         (if (or (string? text) (markup? text))
+             (string-map (lambda (c) (if (char-whitespace? c) #\space c))
+               (if (string? text) text (markup->string text))) "")))
+     (define (span e a b)
+       (set! signs (cons (if (= START (ly:event-property e 'span-direction)) a b) signs)))
+     (define (art e)
+       (let ((k (ly:event-property e 'articulation-type)))
+         (when (symbol? k) (set! signs (cons (symbol->string k) signs)))))
+     (set! pn-next-voice voice)
+     (make-performer
+       (listeners
+        ((note-event self e)
+         (let ((pitch (ly:event-property e 'pitch)))
+           (when (ly:pitch? pitch)
+             (set! notes (cons (+ 60 (ly:pitch-semitones pitch)) notes)))
+           (for-each art (ly:event-property e 'articulations '()))))
+        ((rest-event self e)
+         (let ((d (ly:event-property e 'duration)))
+           (when (ly:duration? d) (emit "r" (exact->inexact (ly:duration->number d))))))
+        ((absolute-dynamic-event self e) (emit "d" (text-of e)))
+        ((crescendo-event self e) (emit "w" (if (= START (ly:event-property e 'span-direction)) 1 0)))
+        ((decrescendo-event self e) (emit "w" (if (= START (ly:event-property e 'span-direction)) -1 0)))
+        ((tempo-change-event self e) (emit "t" (text-of e)))
+        ((text-script-event self e) (emit "t" (text-of e)))
+        ((articulation-event self e) (art e))
+        ((slur-event self e) (span e "s" "S"))
+        ((phrasing-slur-event self e) (span e "p" "P"))
+        ((beam-event self e) (span e "b" "B"))
+        ((arpeggio-event self e) (set! signs (cons "arpeggio" signs))))
+       ((stop-translation-timestep self)
+        (when (or (pair? notes) (pair? signs))
+          (when (not (zero? (ly:moment-grace (ly:context-current-moment ctx))))
+            (set! signs (cons "grace" signs)))
+          (emit "n" (string-append (string-join (map number->string (reverse notes)) ",")
+                                   "\t" (string-join signs ","))))
+        (set! notes '()) (set! signs '())))))
+
+\midi {
+  \context { \Score \consists #pn-expression-score }
+  \context { \Staff \consists #pn-expression-staff }
+  \context { \Voice \consists #pn-expression-voice }
+}
+
+% A separate Dynamics line can exist only in the printed score (e.g.
+% Gnossienne No. 1). Keep it separate until we can compare the two clocks.
+#(define pn-dynamic-lines (make-hash-table))
+#(define pn-dynamic-layout-count 0)
+#(define (pn-dynamic-layout ctx)
+   (let ((index pn-dynamic-layout-count) (rows '()))
+     (set! pn-dynamic-layout-count (+ index 1))
+     (hashq-set! pn-dynamic-lines ctx (lambda (row) (set! rows (cons row rows))))
+     (make-engraver
+       ((finalize self)
+        (when (pair? rows)
+          (call-with-output-file (format #f "pn-dynamics-~a.tsv" index)
+            (lambda (port)
+              (format port "~a\n" (exact->inexact (ly:moment-main (ly:context-current-moment ctx))))
+              (for-each (lambda (row) (display row port)) (reverse rows)))))))))
+
+#(define (pn-dynamic-line ctx)
+   (define (record kind value)
+     (let ((put (hashq-ref pn-dynamic-lines (ly:context-find ctx 'Score))))
+       (when put (put (format #f "~a\t0\t0\t~a\t~a\n"
+                        (exact->inexact (ly:moment-main (ly:context-current-moment ctx))) kind value)))))
+   (make-engraver
+     (listeners
+       ((absolute-dynamic-event self e)
+        (let ((label (ly:event-property e 'text)))
+          (when (string? label) (record "d" label))))
+       ((crescendo-event self e) (record "w" (if (= START (ly:event-property e 'span-direction)) 1 0)))
+       ((decrescendo-event self e) (record "w" (if (= START (ly:event-property e 'span-direction)) -1 0))))))
+
+\layout {
+  \context { \Score \consists #pn-dynamic-layout }
+  \context { \Dynamics \consists #pn-dynamic-line }
+}

@@ -1,7 +1,7 @@
 import type { Midi } from '@tonejs/midi';
 import type { ImportedScoreData } from '../scoreImport';
 import { modelScore, renderLocal } from './client';
-import type { Performance, Progress } from './types';
+import type { Performance, Progress, PerformanceMarks } from './types';
 
 export const listeningSeed = 42;
 
@@ -23,7 +23,7 @@ export function isKeyboardScore(midi: Midi) {
 }
 
 export async function performForListening(
-  midi: Midi, source: string | File, imported: ImportedScoreData | null, progress: Progress, signal: AbortSignal,
+  midi: Midi, source: string | File, imported: ImportedScoreData | null, progress: Progress, signal: AbortSignal, marks?: PerformanceMarks,
 ) {
   const key = await editionKey(source, imported?.composer);
   signal.throwIfAborted();
@@ -32,7 +32,7 @@ export async function performForListening(
   const composer = typeof source === 'string'
     ? source.match(/composer\s*=\s*"([^"]+)"/)?.[1]
     : imported?.composer;
-  const score = modelScore(midi, composer, imported?.performanceMarks);
+  const score = modelScore(midi, composer, marks ?? imported?.performanceMarks);
   const result = await renderLocal({
     model: 'virtuosonet', score, seed: listeningSeed, dexSteps: 32,
   }, progress, signal);
