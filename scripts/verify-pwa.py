@@ -101,7 +101,9 @@ with TemporaryDirectory() as profile, sync_playwright() as pw:
     page.wait_for_function("!!navigator.serviceWorker.controller")
     release = 'meta[name="qa-release"]'
     other = ctx.new_page()
-    other.goto(origin + "/#editor")
+    # The editor fetches engraving and model runtimes on demand. Keep
+    # both tabs on the library until installation traffic is measured.
+    other.goto(origin + "/#library")
     expect(other.locator(release)).to_have_attribute("content", "0")
     revision = 1
     page.reload(wait_until="commit")

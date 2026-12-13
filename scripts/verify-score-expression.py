@@ -130,9 +130,12 @@ def run(browser):
     path = out/'voices.musicxml'
     def voice(v):
         mark = 'accent' if v==1 else 'tenuto'
+        # A continuous second voice crosses to the top staff for one note.
+        def slur(p):
+            return {'C':'<slur type="start"/>', 'B':'<slur type="stop"/>'}.get(p, '') if v == 2 else ''
         return ''.join(f'<note><pitch><step>{p}</step><octave>4</octave></pitch><duration>1</duration>'
-                       f'<voice>{v}</voice><type>quarter</type><staff>{v}</staff>'
-                       f'<notations><articulations><{mark}/></articulations></notations></note>'
+                       f'<voice>{v}</voice><type>quarter</type><staff>{1 if p=="G" else v}</staff>'
+                       f'<notations>{slur(p)}<articulations><{mark}/></articulations></notations></note>'
                        for p in ('CDEF' if v==1 else 'CGAB'))
     path.write_text('''<score-partwise version="4.0"><part-list><score-part id="P"><part-name>Piano</part-name>
       </score-part></part-list><part id="P"><measure number="1"><attributes><divisions>1</divisions>
@@ -149,6 +152,9 @@ def run(browser):
     assert {tuple(n['notation'][1:3]) for n in ns[:2]}=={(1,0),(0,1)}
     assert all(n['dynamicStart']<=n['quarter'] and n['bpm']==(85 if n['quarter']<2 else 110) for n in ns)
     assert sum(n['dynamic']>.5 for n in ns)==2
+    lower = [n for n in ns if n['notation'][1]]
+    assert len({n['voice'] for n in lower})==1
+    assert [n['slurBeam'][1] for n in lower]==[0,1,1,0]
     assert ns[0]['tempoWords'][0] < 0
     assert any(n['dynamicShape'][0] > 0 for n in ns)
     page.locator(".piece-options a[href='#studio']").click()

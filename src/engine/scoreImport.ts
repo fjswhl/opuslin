@@ -271,19 +271,39 @@ interface PendingNote {
   ticks: number;
   durationTicks: number;
   velocity: number;
-  voiceId: string;
   ornament?: Ornament;
   mark: ScoreMark;
   grace?: { chord: boolean; previous: number; following: number };
 }
 
+// A named voice can move between staves without breaking its slur or
+// tie. Some exporters instead reuse a voice number on parallel staves
+// after <backup>. Detect those names before allocating the part's IDs.
+function parallelVoices(measures: Element[]) {
+  const parallel = new Set<string>();
+  for (const measure of measures) {
+    if (!measure.querySelector('backup')) continue;
+    const seen = new Map<string, number>();
+    let pass = 0;
+    for (const el of measure.children) {
+      if (el.tagName === 'backup') pass++;
+      if (el.tagName !== 'note') continue;
+      const voice = el.querySelector('voice')?.textContent?.trim();
+      if (!voice) continue;
+      if (seen.has(voice) && seen.get(voice) !== pass) parallel.add(voice);
+      seen.set(voice, pass);
+    }
+  }
+  return parallel;
+}
+
 // MusicXML grace notes don't advance the measure cursor. Allocate their time
 // in voice order, before MIDI sorting destroys the order of equal-tick notes.
 function scheduleGraces(notes: PendingNote[]) {
-  const voices = new Map<string, PendingNote[]>();
+  const voices = new Map<number, PendingNote[]>();
   for (const n of notes) {
-    if (!voices.has(n.voiceId)) voices.set(n.voiceId, []);
-    voices.get(n.voiceId)!.push(n);
+    if (!voices.has(n.mark.voice)) voices.set(n.mark.voice, []);
+    voices.get(n.mark.voice)!.push(n);
   }
   for (const voice of voices.values()) {
     for (let i = 0; i < voice.length;) {
@@ -433,12 +453,13 @@ export async function parseMusicXmlFile(file: File): Promise<ImportedScoreData> 
     const staffKeys = new Map<string, number>();
     const trillLines = new Set<string>();
 
-    // Active ties keyed by `${voice}_${staff}_${midiPitch}` -> { ticks, durationTicks, velocity }
+    // Tie identity follows the logical voice even across staves.
     const openTies = new Map<string, PendingNote>();
     const pendingNotes: PendingNote[] = [];
 
     const restore = new Map<number, () => void>();
     const measures = written[pIdx];
+    const parallel = parallelVoices(measures);
     for (const index of measureOrder ?? measures.keys()) {
       const measure = measures[index];
       if (returns.has(index)) {
@@ -567,9 +588,10 @@ export async function parseMusicXmlFile(file: File): Promise<ImportedScoreData> 
               ? lastNoteOnsetTick
               : cursorTick;
 
-          const voice = child.querySelector('voice')?.textContent?.trim() || '1';
+          const name = child.querySelector('voice')?.textContent?.trim();
+          const voice = name || '1';
           const staff = child.querySelector('staff')?.textContent?.trim() || '1';
-          const id = voiceNumber(pIdx, staff, voice);
+          const id = voiceNumber(pIdx, !name || parallel.has(name) ? staff : '', voice);
           if (isRest) {
             rests.push({ at: onsetTick / PPQ, length: durTicks / PPQ, voice: id,
               fermata: !!child.querySelector('fermata') });
@@ -585,7 +607,7 @@ export async function parseMusicXmlFile(file: File): Promise<ImportedScoreData> 
               if (midiPitch >= 21 && midiPitch <= 108) {
                 const accidentalKey = (s: string, o: number) => [staff, s, o].join('/');
                 accidentals.set(accidentalKey(step, octave), alter);
-                const lineKey = voice + '/' + staff + '/';
+                const lineKey = id + '/';
                 const lines = Array.from(child.querySelectorAll('ornaments > wavy-line'));
                 for (const line of lines) if (line.getAttribute('type') === 'start')
                   trillLines.add(lineKey + (line.getAttribute('number') || '1'));
@@ -594,7 +616,7 @@ export async function parseMusicXmlFile(file: File): Promise<ImportedScoreData> 
                   (s, o) => accidentals.get(accidentalKey(s, o)));
                 for (const line of lines) if (line.getAttribute('type') === 'stop')
                   trillLines.delete(lineKey + (line.getAttribute('number') || '1'));
-                const tieKey = `${voice}_${staff}_${midiPitch}`;
+                const tieKey = id + '/' + midiPitch;
                 const tieEls = Array.from(child.querySelectorAll('tie'));
                 const hasTieStart = tieEls.some((t) => t.getAttribute('type') === 'start');
                 const hasTieStop = tieEls.some((t) => t.getAttribute('type') === 'stop');
@@ -626,7 +648,7 @@ export async function parseMusicXmlFile(file: File): Promise<ImportedScoreData> 
                   };
                   const noteObj: PendingNote = {
                     at: onsetTick / PPQ, staff, voice, explicitVelocity: xmlVelocity(child),
-                    ornament, voiceId: staff + "/" + voice, mark,
+                    ornament, mark,
                     midi: midiPitch, ticks: onsetTick, durationTicks: durTicks, velocity: .65,
                     grace: grace ? { chord: isChord, previous: Number(grace.getAttribute('steal-time-previous')),
                       following: Number(grace.getAttribute('steal-time-following')) } : undefined,
@@ -663,11 +685,11 @@ export async function parseMusicXmlFile(file: File): Promise<ImportedScoreData> 
     }
     completePhrases(pendingNotes, rests);
     for (const n of pendingNotes) {
-      const { ornament, voiceId, mark } = n;
-      staves.set(n.ticks + '/' + n.midi, Number(voiceId.split('/')[0]));
+      const { ornament, mark } = n;
+      staves.set(n.ticks + '/' + n.midi, Number(n.staff));
       track.addNote({ midi: n.midi, ticks: n.ticks, durationTicks: n.durationTicks, velocity: n.velocity });
       performanceMarks.set(track.notes[track.notes.length-1], mark);
-      voices.set(track.notes[track.notes.length - 1], voiceId);
+      voices.set(track.notes[track.notes.length - 1], String(mark.voice));
       if (ornament) ornamentMarks.set(track.notes[track.notes.length - 1], ornament);
       totalNotes++;
     }
