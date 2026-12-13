@@ -7,7 +7,20 @@
 - [Audiveris 识别样本](omr/draft.json)及其[浏览器报告](omr/browser.json)保留校订前状态。样本 MXL 源自 Renato Biolcati Rinaldi 在 [Mutopia 1590](https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=1590) 发布的肖邦夜曲，Pianora 使用 Audiveris 5.11.0 转谱并将本机路径替换为底本链接。改编稿沿用 [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/)，有明显错漏，未进曲库。复现方法见[校谱指南](../../catalog/works/review/README.md)。
 - [肖邦 Op. 9 No. 2 视觉校谱实验](vision/README.md)用同一底本转写全曲，保留校订版 MXL、打印谱及可复查的浏览器对比结果。未重复上架。
 
-## 从项目根目录复现
+## 本地批量校谱
+
+[本地校谱记录](local-check.jsonl)来自一份 MXL 和五份应用内 LilyPond。安装依赖后从根目录运行以下命令即可复查，无需 Chrome、开发服务器或网络。对照同版 MIDI 和解释差异的方法见[本地校谱](../../catalog/REPERTOIRE.md#本地校谱)。
+
+```sh
+report="$(mktemp)"
+npm run --silent scores:check -- artifacts/repertoire/vision/Nocturne.mxl \
+  catalog/works/editions/bethena.ly catalog/works/editions/chopin_op9_1.ly \
+  catalog/works/editions/chopin_op9_2.ly catalog/works/editions/wtc_prelude_893a.ly \
+  catalog/works/editions/wtc_prelude_893b.ly > "$report"
+diff -u artifacts/repertoire/local-check.jsonl "$report"
+```
+
+## 从项目根目录复现浏览器验收
 
 准备好项目运行资源、本机 Chrome 和 uv。开发服务器与预览服务器需要能访问曲库 API。先运行 `npm run catalog:works`、`npm run typecheck` 和 `npm run build`。另开终端分别执行 `npm run dev -- --port 5187 --strictPort` 和 `node_modules/.bin/vite preview --port 4188 --strictPort`。
 

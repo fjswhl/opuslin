@@ -1,41 +1,42 @@
 # 免费曲库建设计划
 
-目标是让听众搜得到、听得全、看得懂。优先补齐一套作品的最后几个缺口，让已有的谱本也变得好找、好听。收录进度要能回答「这部作品现在哪几个乐章可以听」。
+让听众按曲名、作品号或作品集找齐一部古典钢琴作品，按顺序听到各乐章，播放时能跟谱并查看和声。优先补齐听众熟悉的整套作品。每批分别统计作品、分曲位置、谱本和已验收的作品集。
 
-[产品计划](../PRODUCT.md) · [钢琴作品目录](works/README.md) · [现有曲集清单](collections/) · [恢复、验证与发布](README.md)
+[项目补谱技能](../.agents/skills/pianora-repertoire/SKILL.md) · [产品计划](../PRODUCT.md) · [作品目录](works/README.md) · [剩余缺口](works/review/gaps.csv) · [候选队列](works/review/queue.csv) · [进度表](works/review/progress.tsv)
 
-第一版目录按 IMSLP 页面 ID 归并，保留所有编制标签。现在优先查[剩余分曲缺口](works/review/gaps.csv)和[逐页校谱队列](works/review/queue.csv)，按[校谱指南](works/review/README.md)确认编制和乐章。下表保留原始公开曲库的基线，应用内新增的 5 份谱本已补上肖邦 Op.9 的前两首、BWV 893 的前奏曲（两个版本）以及乔普林《贝蒂娜》。重点曲集 222 个分曲位置中，缺少独立谱目的位置由 15 个降至 12 个。
+## 从下一批开始
 
-## 从哪些作品开始
+在项目中说「使用 `$pianora-repertoire` 按计划继续补谱」即可。默认先续上次的工作，再取下一批，通常一次两个任务。点名的曲目或数量优先。只想预览时可运行以下离线命令。
 
-2026-12-13 对照[线上目录](https://opuslin.uk/api/catalog/scores?limit=64)与仓库 `9aee3cc` 的 [种子清单](seed/manifest.json) 和 22 份追加清单。逐页读到 `next` 为空，2,707 个曲谱 ID 的作曲家、曲名、作品集和文件路径均相符。按 [现有校验脚本](../scripts/verify-collections.py) 排除「原创钢琴小品」与「流行钢琴改编」，有 **2,696 条古典谱目**，包括 1,030 份 LilyPond 与 1,666 份 MusicXML（含 MXL）。
+```sh
+npm run scores:next
+npm run --silent scores:next -- --limit 12 --json
+```
 
-这些是目录记录，可能分别代表一个乐章、整部作品、改编或不同版本。下表按指定曲集的编号核对目录，尚未逐份听审。数字随新批次更新。
+以下是 2026-12-13 仓库快照。公开清单有 **2,696 份古典谱本**，应用另带 5 份，合计 2,701 份，归入 797 个作品集。14 个重点系列已对照 222 个位置，210 个位置有谱目，12 个待核。作品集页面另有按曲序对照的分组，不能用所有分组作分母。IMSLP 的 73,877 个参考页面包含合集、编制和版本差异，无法据此计算独立作品总量。
 
-| 先后 | 曲集 | 目录覆盖 | 下一步 |
-| --- | --- | --- | --- |
-| 1 | 肖邦[夜曲 Op. 9](https://imslp.org/wiki/Nocturnes%2C_Op.9_%28Chopin%2C_Fr%C3%A9d%C3%A9ric%29) | 1 / 3 | 已有 No. 3。补 No. 1 和 No. 2，同时验证「肖邦第二夜曲」「降 E 大调夜曲」「Chopin Op.9/2」 |
-| 1 | 巴赫《平均律钢琴曲集》[上册](https://github.com/ksnortum/bach-well-tempered-1)与[下册](https://github.com/ksnortum/bach-well-tempered-2) | 48 / 48、47 / 48 | 按 BWV 846–893 各一首前奏曲和一首赋格清点。仅缺 BWV 893 前奏曲，赋格已在库 |
-| 1 | 舒曼《童年情景》Op. 15、布格缪勒《25 首练习曲》Op. 100 | 12 / 13、24 / 25 | 分别核对第 12 首《Kind im Einschlummern》和第 1 首《La candeur》。同页现有排谱附件对应其他曲目改编 |
-| 2 | 德彪西《前奏曲》[第一册](https://imslp.org/wiki/Pr%C3%A9ludes%2C_Livre_1_%28Debussy%2C_Claude%29)与[第二册](https://imslp.org/wiki/Pr%C3%A9ludes%2C_Livre_2_%28Debussy%2C_Claude%29) | 9 / 12、8 / 12 | 第一册查缺 7、9、11，第二册查缺 3、8、10、11。先核对法文曲名及别名，再找缺谱 |
-| 2 | 贝多芬的 [32 首钢琴奏鸣曲](https://github.com/DCMLab/beethoven_piano_sonatas#overview) | 先补三部各缺一个乐章的作品 | 第 1 首 Op. 2 No. 1 缺 II，第 5 首 Op. 10 No. 1 缺 II，第 23 首《热情》缺 I。其余逐部检查整谱内含的乐章 |
-| 并行整理 | 肖邦前奏曲 Op. 28、练习曲 Op. 10 与 Op. 25 | 24 / 24、12 / 12、12 / 12 | 编号已齐，先做曲序、别名与完整连播验收。用这些现成曲集检验搜索体验 |
+贝多芬的三个缺口目前只表示没见到独立谱目，整谱里可能已有相应乐章。下表是启动顺序，执行时以命令读出的实际缺口与进度为准。
 
-**区分搜不到和没收录。** 同日线上[搜「肖邦夜曲」](https://opuslin.uk/api/catalog/scores?q=肖邦夜曲)返回 0 条，[搜「肖邦 夜曲」](https://opuslin.uk/api/catalog/scores?q=肖邦%20夜曲)返回 19 条。这 19 条中还包含 Op. 72 的葬礼进行曲和舞曲，因为合集名含「夜曲」。缺口要用作品编号、乐章和实际谱面复核。
-
-## 首批候选谱试验
-
-以下三首作品都有免费数字谱。四个版本只在本地试过，未写入公开目录。制谱者、版本、修改说明与许可应随对应谱本保存。
-
-| 作品 | 来源与谱本许可 | Chrome 本地试验 |
+| 阶段 | 目标与任务键 | 具体动作和完成条件 |
 | --- | --- | --- |
-| 肖邦 Op. 9 No. 1 | [Mutopia 582](https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=582)，Benjamin D. Esham，[CC BY-SA 2.5](https://creativecommons.org/licenses/by-sa/2.5/) | 旧语法适配后 5 页，1,718 个演奏音符 |
-| 肖邦 Op. 9 No. 2 | [Mutopia 1590](https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=1590)，Renato Biolcati Rinaldi，[CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/) | 旧语法适配后 3 页，1,243 个演奏音符 |
-| 巴赫 BWV 893 前奏曲 | Knute Snortum 的 [Altnikol 抄本版](https://github.com/ksnortum/bach-well-tempered-2/blob/27f5de11ef2458d93238217b10f2e98a1782aa7e/prelude-24a-bwv-893-individual.ly)和[手稿版](https://github.com/ksnortum/bach-well-tempered-2/blob/27f5de11ef2458d93238217b10f2e98a1782aa7e/prelude-24b-bwv-893-individual.ly)，[CC BY-SA 4.0](https://github.com/ksnortum/bach-well-tempered-2#license) | 合并依赖并移除可选的 MIDI 后处理后，各 3 页，分别 873、876 个演奏音符。计一个缺口 |
+| 1A · 两套各差一首 | 舒曼《童年情景》Op. 15 第 12 首《Kind im Einschlummern》`2799:12`，布格缪勒 Op. 100 第 1 首《La candeur》`7983:1` | 先查完整套谱。当前页面的可编辑附件分别指向第 7、21 首改编。核对独奏底本，目标为 13/13、25/25，尤其检查前后曲和从第一首起播 |
+| 1B · 三部奏鸣曲 | 贝多芬第 1 首 Op. 2 No. 1 的 II `1446:2`，第 5 首 Op. 10 No. 1 的 II `1407:2`，第 23 首《热情》Op. 57 的 I `1480:1` | 核查整谱是否包含缺章和可定位的起点。全曲已有时优先修复章节关联。目标依次为 4/4、3/3、3/3 |
+| 1C · 德彪西《前奏曲》第一册 | CD 125，`2394:7`、`2394:9`、`2394:11` | 按法文曲名及作品编号查找，排除同页第 8 首的其他编制。目标从 9/12 到 12/12 |
+| 1D · 德彪西《前奏曲》第二册 | CD 131，`2396:3`、`2396:8`、`2396:10`、`2396:11` | 核对别名、调号变化、跨谱表和多声部。目标从 8/12 到 12/12 |
+| 2 · 扩大逐曲对照 | 贝多芬 32 首钢琴奏鸣曲、肖邦夜曲、莫扎特钢琴奏鸣曲，依次按编号清点 | 每次可处理一段编号，在进度表记录已核范围与下一编号。核对页、整谱、章节、已收录版本，再将有可靠分母的系列加入分曲表。新发现的缺口回到优先队列 |
+| 3 · 扩充其他作品 | 从[候选队列](works/review/queue.csv)查莫扎特 K.626b/16、舒伯特 D.915、德彪西 CD 150、克拉拉·舒曼的学生前奏曲，再按附件类型分批 | 219 页中 1 页已接入替代谱本。余下 86 页优先查 MXL，118 页查压缩包，14 页先查编制和范围。逐份排除重复、非目标编制、片段及权利不明的版本 |
+| 4 · 继续向外查缺 | 对现有作品集逐步建立曲序，再按用户点名、缺少的乐章数和可用底本选下一组 | 未核实曲序的作品集只标已有谱本。数字附件用尽时，从目录原谱区检索可用的旧版 PDF。新系列要补对照表和缺口，再进入上述循环 |
 
-两份肖邦原文件直接编译都失败。试验副本处理了旧版踏板、移高八度、连桁、断奏及文字标记语法。四份谱均在本机完成导入、谱面显示、起播及演奏室自动和声高亮切换。该检查只覆盖开头，不能据此判断整曲演奏或和声准确。
+**不重复补谱。** 肖邦 Op. 9 已有 3/3，巴赫《平均律》上下册均为 48/48。BWV 893 前奏曲有两个版本，只占一个位置。肖邦前奏曲 Op. 28 及练习曲 Op. 10、25 已有全套曲号，可用来检查排序和连播。搜索无结果时先检查中文别名、作品号、合集与分曲归属。
 
-**入库前要解决的细节。** 肖邦 Op. 9 No. 1 的跟谱页和演奏室页头分别显示 86、85 小节，No. 2 分别显示 36、37 小节。先复核弱起、自由节拍段和两个视图的计数规则。巴赫两版分别显示 33 和 66 小节，切换时不能直接沿用小节号。对照底本核对节拍、反复和乐句位置，再决定默认版本。
+## 如何续接进度
+
+[progress.tsv](works/review/progress.tsv) 是手工维护的追加记录。每行按制表符填写日期（YYYY-MM-DD）、任务键、状态、证据、下一步。相同键以最后一行为准，日期相同也按行序。证据写清稳定的谱本 ID、具体附件、许可链接、校验报告或提交，避免写私有路径。完成后下一步可填「无」。不要手改生成的 `gaps.csv`、`queue.csv` 或 `coverage.csv` 来销项。
+
+- 任务键为分曲 `页面ID:位置`、候选页 `page:页面ID` 或清点任务 `series:beethoven-sonatas`、`series:chopin-nocturnes`、`series:mozart-sonatas`。候选页若有多首，记录具体组号、附件号及剩余范围。系列清点完成仅代表建好了逐曲对照。
+- 进行中、校订中、待发布、待验收的任务优先续接。即使生成的缺口已消失，仍要保留未做完的线上验证。修改映射或清单以前先登记任务。
+- 暂缓时写明缺少的证据、已排查来源、何时可重启。遇到新的合格版本时追加「进行中」。已排除用于明确重复或不适用的候选页。退回某个版本不会消除作品缺口。
+- 已验收须有可复查的结果。分曲必须实际可检索、打开、播放并跟谱，补齐整套还要验证顺序、接续和版本切换。若只修映射，记为补齐位置，新增谱本数为零。未核对到独立谱本时不得把整谱 ID 机械填入每一章。
 
 ## 去哪里找免费谱源
 
@@ -50,12 +51,47 @@
 
 **第一阶段优先古典钢琴独奏。** 钢琴改编、四手联弹和其他编制单列，不能填入独奏原作的缺口。新增公开谱本统一保存为 MusicXML（含 MXL）或 LilyPond（`.ly`）。扫描件可作底本，音频与 MIDI 可辅助对照，均不单独计入可跟谱作品。
 
-## 维护公开版本
+- **逐版本看授权。** 默认选公有领域状态已核实的版本、[CC0](https://creativecommons.org/publicdomain/zero/1.0/)、[CC BY](https://creativecommons.org/licenses/by/4.0/) 和可履行[相同方式共享](https://creativecommons.org/licenses/by-sa/4.0/)条件的谱本。保留原作者、制谱者、来源、授权版本、修改说明与文件 SHA-256。改编版按适用条款共享。原作、现代排谱、分析标注、采样和录音分别核验。
+- **让他人能再发布。** 项目免费使用，默认公开包也希望允许他人自由改编和再分发。带非商业限制的材料（如 [DCML 的贝多芬钢琴奏鸣曲集](https://github.com/DCMLab/beethoven_piano_sonatas#license)）、禁止改编、仅个人使用或权属不明的谱本，不自动并入。可另寻开放版本或取得明确授权。项目代码许可与资产许可分开记录。
 
-1. **建缺口表。** 记录作曲家、作品编号、乐章顺序、常用名、编制、已有谱本 ID 与缺口。先解决别名、错分、重复和已收录整谱未分章的问题，再找新谱。按「用户点名」「只缺少量乐章」「已有可靠谱源」排先后。
-2. **逐版本看授权。** 默认选公有领域状态已核实的版本、[CC0](https://creativecommons.org/publicdomain/zero/1.0/)、[CC BY](https://creativecommons.org/licenses/by/4.0/) 和可履行[相同方式共享](https://creativecommons.org/licenses/by-sa/4.0/)条件的谱本。保留原作者、制谱者、来源、授权版本、修改说明与文件 SHA-256。改编版按适用条款共享。原作、现代排谱、分析标注、采样和录音分别核验。
-3. **让他人能再发布。** 项目免费使用，默认公开包也希望允许他人自由改编和再分发。带非商业限制的材料（如 [DCML 的贝多芬钢琴奏鸣曲集](https://github.com/DCMLab/beethoven_piano_sonatas#license)）、禁止改编、仅个人使用或权属不明的谱本，不自动并入。可另寻开放版本或取得明确授权。项目代码许可与资产许可分开记录。
-4. **校谱和试听。** SHA-256 查相同文件，音高与节奏指纹查相似演奏，人工判断版本关系。比对底本首尾、段落、小节、反复、装饰音、延音和双手声部。检查有谱有声、音符定位、和声同步与自然结束。保留截图和逐谱报告。分别记录技术检查和音乐校订结果。
-5. **按曲集发布。** 在 [collections/](collections/) 留可恢复的清单。用 [LilyPond 浏览器校验](../scripts/audit-lilypond.py) 或 [MusicXML 导入与排版校验](../scripts/audit-catalog-files.py) 逐谱验证，依照[导入流程](README.md)先回读校验存储对象，再更新目录。用 [线上验证脚本](../scripts/verify-collections.py) 和真实播放器检查搜索、打开、连播及跟谱。复验后再标为已补齐。
+## 本地校谱
 
-每批公布新增的唯一作品数、补齐的乐章、完成的整套作品、尚缺曲目和退回原因。保留退回记录，便于下次升级编译器或找到新底本时重新检查。免费渠道能降低授权采购成本，仍需为校谱、计算、存储和流量安排预算。优先保存小体积的谱本与播放数据，复用本地钢琴音色，按需获取文件。
+使用 Node.js 24 和 Python 3.10 以上，在仓库根目录运行 `npm ci` 安装依赖。首条命令可离线复现[六份样谱的校验记录](../artifacts/repertoire/local-check.jsonl)。其余命令演示如何对照同一底本发布的 MIDI。先按[底本记录](../artifacts/repertoire/vision/draft.json)核对参考文件的 SHA-256，重复校对时复用本地文件。
+
+```sh
+npm run --silent scores:check -- artifacts/repertoire/vision/Nocturne.mxl catalog/works/editions/*.ly
+work="$(mktemp -d)"
+curl -fsS https://www.mutopiaproject.org/ftp/ChopinFF/O9/chopin_nocturne_op9_n2/chopin_nocturne_op9_n2.mid -o "$work/chopin.mid"
+echo "e202d3941ce5f26397f57f59f0e2e4e3ad9e19061fa3c4dc596c5ee6a6a2548e  $work/chopin.mid" | shasum -a 256 -c - &&
+npm run --silent scores:check -- artifacts/repertoire/vision/Nocturne.mxl --reference "$work/chopin.mid" > "$work/comparison.jsonl"
+```
+
+[本地命令](../scripts/repertoire/check.mjs)在一个 Node 进程里调用项目的 MusicXML 导入器和 LilyPond WASM 编译器，不启动开发服务器，也不用等待播放。输出每文件一行 JSON。批量中某份导入失败会标出错误并继续，最终退出码非零。对照模式先输出参考文件摘要，再输出谱本结果。核验来源和摘要后再解释差异。
+
+- `sha256` 核对文件本身，`pitchHash` 核对起音的音高序列，`eventHash` 同时包含拍位和时值。不同包装可能是同一份音乐。同指纹先查重，不同指纹仍需检查反复、移调、别名及版本差异。
+- `pitchOnset`、`pitchOnsetDuration` 分别逐音精确匹配起拍与含时值的结果，和弦逐音计数。数组依次为 MIDI 音高、以四分音符为单位的起拍及可选的持续拍数。差异示例最多列十个，计数覆盖全曲。成功退出仅说明文件可解析。时序差异要回查，未展开的装饰音、自由华彩、反复和不同版次都会影响统计。
+- 每份成稿核对首尾、调拍、段落、手别、内声部、延音、踏板与装饰。无同版 MIDI 时检查各声部每小节实际时值，注明弱起、跨小节和自由节拍的例外。用本地排版工具逐行对照，必要时用项目音色离线合成难段。MIDI 不能替代谱面复核。
+- 只有 PDF 时优先按谱表直接视觉转写，可辅以 [Audiveris 流程](works/review/README.md)。保留底本哈希、页码到小节的对应、首稿、改动和存疑点。先存首稿再开参考谱。评估识谱能力时另选未见过的清晰印刷谱、旧扫描和复杂复调样本，分开报告初读和校订结果。
+
+### 已验证样本
+
+[肖邦 Op. 9 No. 2](../artifacts/repertoire/vision/README.md) 的视觉校订稿共有 1,242 次起音。与上面同版 MIDI 对照，1,227 次音高、起拍一致，1,217 次连时值也一致。余下 25 项为倚音及其前音，当前播放器可能把一组倚音同时弹出。这个样本开头已见过参考，不能外推为其他乐谱的准确率。同曲的应用内 LilyPond 版本有 1,243 次起音，不能混用两版报告。
+
+[应用内五份谱本的浏览器记录](../artifacts/repertoire/compilation.jsonl)和[同版演奏核对](../artifacts/repertoire/publisher-midi.json)用于回归。两首肖邦夜曲仍有起音差异，巴赫 BWV 893 的版本也要按乐句而非相同小节号对齐。曲序已齐和演奏校订是两个维度。
+
+## 发布检查
+
+1. **保留出处。** 记录稳定的作品页、分曲位置、谱本 ID、编制、版本、出版与制谱信息、源链接和哈希、许可版本和链接、改动、成品哈希。新制谱记录贡献者。无公开授权的私人材料不上传、不进入公开证据包。未过校验的谱本留在本地待审目录。
+2. **按路径接入。** 修复已有谱目的对应关系时维护 [identifications.tsv](works/identifications.tsv)、[collections.tsv](works/collections.tsv) 或 [positions.tsv](works/positions.tsv)。扩充分曲对照时检查 [coverage.py](../scripts/repertoire/coverage.py) 中的系列定义与章节数。少量自包含 LilyPond 可按[应用内清单](works/editions/manifest.json)保留 `pageId` 和已确认的 `position`。MusicXML 和批量曲集走[公开曲谱馆](README.md)的可恢复清单。先用 `node scripts/import-catalog.mjs --plan --manifest "$manifest" --files "$files"` 检查公开批次。
+3. **重建关联。** 修改公共清单、映射或分曲范围后依次执行下方命令。只变更应用内谱本时可直接运行最后一条。检查新增谱本能从作品页与作品集打开，必要时按[作品集说明](works/README.md#作品集封面)更新开头数据和封面。确认索引、曲序和版本选择没有回退。
+4. **成批验收。** 用[浏览器导入与排版检查](../scripts/audit-catalog-files.py)的 `--engrave` 或 [LilyPond 编译检查](../scripts/audit-lilypond.py)批量复验成稿。对新曲集、结构复杂和发现过问题的谱本，在真实播放器抽查搜索、曲序、起播、定位、难段和结尾、和声跟随、跨曲连播。记录样本与截图，未实际检查的项目要注明。无需在每次校音时打开页面或等全曲结束。
+5. **区分发布与验证。** 在已有权限和任务范围内发布。公开批次先核实免费容量，上传并回读 R2 对象，哈希相符后再应用 D1 目录。失败时保留批次证据，检查已有对象和记录再续做。应用内版本检查对应部署。按[线上验证脚本](../scripts/verify-collections.py)的 `--manifest` 和 `--play` 或实际作品页复查。提交代码、部署成功和曲目上线分别报告。
+
+```sh
+python3 scripts/repertoire/match.py
+python3 scripts/repertoire/coverage.py
+python3 scripts/repertoire/database.py
+npm run catalog:works
+```
+
+每批在进度表追加已核范围、来源、未解决项和下一动作。保留本地校谱报告与浏览器证据，公布可再分发的部分。最后执行 `npm run scores:next` 确认后续任务。
