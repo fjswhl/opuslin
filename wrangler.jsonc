@@ -4,7 +4,8 @@
   "main": "worker/index.ts",
   "compatibility_date": "2025-09-01",
   "compatibility_flags": ["nodejs_compat"],
-  "routes": [{ "pattern": "opuslin.uk", "custom_domain": true }],
+  // EdgeOne proxies opuslin.uk -> origin.opuslin.uk (do not bind opuslin.uk here or deploys will overwrite EdgeOne CNAME)
+  "routes": [{ "pattern": "origin.opuslin.uk", "custom_domain": true }],
   "assets": {
     "directory": "./dist",
     "binding": "ASSETS",
