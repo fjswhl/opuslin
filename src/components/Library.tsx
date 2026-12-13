@@ -1,5 +1,6 @@
 import { FavoriteButton } from './records/Collection';
 import { AlbumLinks } from './repertoire/AlbumLinks';
+import { composerHref } from '../navigation';
 import { CatalogFilters, facetLabel } from './discovery/Discovery';
 import type { Dimension, Selections } from '../../catalog/discovery';
 import { t } from '../i18n';
@@ -7,7 +8,7 @@ import { useState, useEffect } from 'react';
 import { ChevronRight, ArrowUpRight } from 'lucide-react';
 import { Button } from './ui/button';
 import { Card } from './ui/card';
-import { useScores, useComposers, useCollections, composerName, label } from '../engine/presets';
+import { useScores, useCollections, composerName, label, type ComposerCatalogue } from '../engine/presets';
 
 const primaryComposers = [
   '周杰伦',
@@ -27,7 +28,11 @@ const primaryComposers = [
   'Pianora',
 ];
 
-export function Library({ openScore, search }: { openScore: (id: string) => void; search: string }) {
+export function Library({ openScore, search, composers }: {
+  openScore: (id: string) => void;
+  search: string;
+  composers: ComposerCatalogue;
+}) {
   const [composer, setComposer] = useState('');
   const [collection, setCollection] = useState('');
   const [selected, setSelected] = useState<Selections>({});
@@ -56,7 +61,6 @@ export function Library({ openScore, search }: { openScore: (id: string) => void
     setCollection('');
     setComposer(value);
   }
-  const composers = useComposers();
   const counts = new Map(composers.items.map((c) => [c.composer, c.pieces]));
   const orderedComposers = [
     ...primaryComposers.filter((id) => counts.has(id)),
@@ -156,6 +160,9 @@ export function Library({ openScore, search }: { openScore: (id: string) => void
               </span>
             </div>
             {collection && <AlbumLinks composer={composer} collection={collection} />}
+            {composer && <Button asChild variant="ghost"><a href={composerHref(composer)}>
+              {t('作曲家主页')}<ArrowUpRight aria-hidden/>
+            </a></Button>}
             {!filtered && !term && (
               <div className="catalog-starter">
                 <span>{t('初次体验 · 月光小品')}</span>

@@ -3,6 +3,7 @@ import {
   currentPage,
   workPageId,
   albumPageId,
+  composerPageId,
   sharedTake,
   pageTitles,
   type Page,
@@ -16,7 +17,8 @@ import { Listening, PreviewAudio, RecordBar } from './components/records/Listeni
 import { useRecords, watchFavorites } from './store/recordPlayer';
 import { Button } from './components/ui/button';
 import { Library } from './components/Library';
-import { useScoreStore } from './store/useScoreStore';
+import { useComposers } from './engine/presets';
+import { useScoreStore, type AlbumPlayback } from './store/useScoreStore';
 
 const StudioBar = lazy(() => import('./components/TransportBar').then((m) => ({ default: m.StudioBar })));
 const MyPerformances = lazy(() => import('./components/records/MyPerformances'));
@@ -25,6 +27,7 @@ const AccountLibrary = lazy(() => import('./components/AccountLibrary'));
 const Workspace = lazy(() => import('./components/Workspace'));
 const Repertoire = lazy(() => import('./components/repertoire/Repertoire'));
 const AlbumBrowser = lazy(() => import('./components/repertoire/AlbumBrowser'));
+const Composers = lazy(() => import('./components/repertoire/Composers'));
 const TranscribePanel = lazy(() => import('./components/TranscribePanel'));
 
 export function App() {
@@ -61,9 +64,12 @@ export function App() {
   const [page, setPage] = useState<Page>(currentPage);
   const [workId, setWorkId] = useState(workPageId);
   const [albumId, setAlbumId] = useState(albumPageId);
+  const [composerId, setComposerId] = useState(composerPageId);
+  const [composerQuery, setComposerQuery] = useState('');
+  const composers = useComposers(page === 'library' || (page === 'composers' && !composerId));
   const [returnTo, setReturnTo] = useState<ReturnPage>('library');
   useEffect(() => {
-    if (page === 'records' || page === 'library' || page === 'editor' || page === 'works' || page === 'albums') setReturnTo(page);
+    if (page === 'records' || page === 'library' || page === 'editor' || page === 'works' || page === 'albums' || page === 'composers') setReturnTo(page);
   }, [page]);
   const [shareId, setShareId] = useState(sharedTake);
   const [query, setQuery] = useState('');
@@ -97,7 +103,8 @@ export function App() {
       setPage(next);
       setWorkId(workPageId());
       setAlbumId(albumPageId());
-      if (next !== 'editor') useScoreStore.setState({playOnReady: false, albumQueue: []});
+      setComposerId(composerPageId());
+      if (next !== 'editor') useScoreStore.setState({playOnReady: false, albumPlayback: undefined});
       if (next === 'transcribe' || next === 'studio' || next === 'editor') useRecords.getState().pause();
       if (next === 'listen' || next === 'transcribe' || next === 'editor' || sharedTake())
         useRecords.getState().leaveStudio();
@@ -108,10 +115,10 @@ export function App() {
     return () => window.removeEventListener('hashchange', navigate);
   }, []);
 
-  const canSearch = page === 'library' || page === 'records' || page === 'works' || page === 'albums';
+  const canSearch = page === 'library' || page === 'records' || page === 'works' || page === 'albums' || page === 'composers';
   const showBar = canSearch || page === 'listen' || page === 'profile';
-  function openScore(id: string, play = false, queue: string[] = []) {
-    void selectPreset(id, play, queue);
+  function openScore(id: string, play = false, playback?: AlbumPlayback) {
+    void selectPreset(id, play, playback);
     location.hash = 'editor';
   }
   const importScore = () => upload.current?.click();
@@ -127,9 +134,15 @@ export function App() {
       <PreviewAudio />
       <RecordHeader
         page={page}
-        detail={!!(albumId || workId)}
-        query={query}
+        detail={!!(albumId || workId || composerId)}
+        query={page === 'composers' ? composerQuery : query}
         setQuery={value => {
+          if (page === 'composers') {
+            setComposerQuery(value);
+            if (!value) setQuery('');
+            if (composerId) location.hash = 'composers';
+            return;
+          }
           setQuery(value);
           if (workId) location.hash = 'works';
           if (albumId) location.hash = 'albums';
@@ -155,6 +168,12 @@ export function App() {
           }}
         />
         {page !== 'editor' && fileError && <p role="alert">{display(fileError)}</p>}
+        {(page === 'composers' || (page === 'library' && search)) && (
+          <Suspense fallback={null}>
+            <Composers id={composerId} catalogue={composers} search={page === 'composers' ? composerQuery.trim() : search}
+              preview={page === 'library'} openScore={openScore} />
+          </Suspense>
+        )}
         {(page === 'works' || (page === 'library' && search)) && (
           <Suspense fallback={<p role="status">{t('正在打开曲库…')}</p>}>
             <Repertoire search={search} preview={page === 'library'} id={workId}
@@ -179,7 +198,7 @@ export function App() {
                 <span className="import-short">{t('导入')}</span>
               </Button>
             </div>
-            <Library search={search} openScore={openScore} />
+            <Library search={search} openScore={openScore} composers={composers} />
           </>
         )}
         {page === 'listen' && <Listening returnTo={returnTo} openScore={openScore} />}

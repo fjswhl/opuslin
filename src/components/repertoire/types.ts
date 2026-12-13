@@ -18,6 +18,7 @@ export interface Work {
 }
 
 export interface WorkQuery {
+  author?: string;
   term: string;
   group: string;
   state: string;

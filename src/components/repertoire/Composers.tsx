@@ -1,0 +1,407 @@
+import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
+import { ArrowLeft, ArrowRight, BookOpen, ChevronRight, Disc3, Play, Search, Shuffle } from 'lucide-react';
+import { label, useScores, type ComposerCatalogue } from '../../engine/presets';
+import { t, useLocale } from '../../i18n';
+import { composerHref } from '../../navigation';
+import { Jacket } from '../records/Artwork';
+import { Button } from '../ui/button';
+import { Input } from '../ui/input';
+import { Select, SelectOption } from '../ui/select';
+import {
+  albumArt,
+  albumHref,
+  albumSize,
+  albumTitle,
+  albumSearchTerms,
+  searchable,
+  searchTerms,
+  trackTitle,
+  useAlbumIndex,
+  type Album,
+} from './albumIndex';
+import { canonicalComposer, catalogueAuthor, composerNames } from './composerNames';
+import './albums.css';
+import './composers.css';
+
+const Repertoire = lazy(() => import('./Repertoire'));
+
+interface Props {
+  id: string;
+  catalogue: ComposerCatalogue;
+  search: string;
+  preview: boolean;
+  openScore: (id: string, play: boolean) => void;
+}
+interface Piece {
+  id: string;
+  name: string;
+  album?: Album;
+  searchable: string;
+}
+type Bookshelf = Map<string, Album[]>;
+
+function Directory({
+  shelves,
+  search,
+  preview,
+  selected,
+  catalogue,
+}: {
+  shelves: Bookshelf;
+  search: string;
+  preview: boolean;
+  selected: string;
+  catalogue: ComposerCatalogue;
+}) {
+  const chinese = useLocale() === 'zh-CN';
+  const [order, sort] = useState('size');
+  const [page, show] = useState({ key: '', count: 24 });
+  const key = order + '/' + search;
+  const limit = preview ? 3 : page.key === key ? page.count : 24;
+  const last = useRef<{ id: string; keyboard: boolean } | null>(null);
+  const rows = useMemo(() => {
+    if (selected) return [];
+    // The live catalogue also includes scores released outside a collection.
+    const counts = new Map(catalogue.items.map((c) => [canonicalComposer(c.composer), c.pieces]));
+    const ids = new Set([...shelves.keys(), ...counts.keys()]);
+    const terms = searchTerms(search);
+    const data = [...ids].flatMap((id) => {
+      const { full, zh, short } = composerNames(id);
+      const names = searchTerms([id, full, zh, short].join(' '));
+      if (!terms.every((word) => names.some((part) => part.startsWith(word)))) return [];
+      const albums = shelves.get(id);
+      const count = albums ? albums.reduce((n, a) => n + albumSize(a), 0) : counts.get(id)!;
+      return [{ id, name: (chinese && zh) || short, full, count, cover: albums?.[0] }];
+    });
+    const collate = new Intl.Collator(chinese ? 'zh-CN' : 'en', { sensitivity: 'base' });
+    return data.sort((a, b) => (order === 'size' && b.count - a.count) || collate.compare(a.name, b.name));
+  }, [selected, shelves, catalogue.items, search, order, chinese]);
+  useEffect(() => {
+    if (selected || !last.current) return;
+    const card = document.getElementById('composer-' + last.current.id);
+    if (last.current.keyboard) card?.focus({ preventScroll: true });
+    card?.scrollIntoView({ block: 'nearest' });
+    last.current = null;
+  }, [selected]);
+  if (selected || (preview && !rows.length)) return null;
+  return (
+    <section className={'set-browser composer-directory' + (preview ? ' set-preview' : '')}>
+      <div className="set-top">
+        <div>
+          {!preview && (
+            <div className="kicker">
+              <i className="press-dot" />
+              PIANORA
+              <span />
+              COMPOSERS
+            </div>
+          )}
+          <h2>
+            {chinese ? t('作曲家') : t('作曲家目录')} <small aria-live="polite">{rows.length}</small>
+          </h2>
+        </div>
+        {preview ? (
+          <Button asChild variant="ghost">
+            <a href="#composers">
+              {t('全部作曲家')}
+              <ArrowRight />
+            </a>
+          </Button>
+        ) : (
+          <Select aria-label={t('作曲家排序')} value={order} onValueChange={sort}>
+            <SelectOption value="size">{t('按收录曲数')}</SelectOption>
+            <SelectOption value="name">{t('按姓名')}</SelectOption>
+          </Select>
+        )}
+      </div>
+      <div className="composer-grid">
+        {rows.slice(0, limit).map(({ id, name, full, cover, count }) => (
+          <a
+            key={id}
+            id={'composer-' + id}
+            href={composerHref(id)}
+            className="composer-card"
+            onClick={(e) => {
+              last.current = { id, keyboard: e.detail === 0 };
+            }}
+          >
+            <span className="composer-thumb">
+              <Jacket {...(cover ? albumArt(cover) : { title: full, subtitle: 'Pianora' })} />
+            </span>
+            <span>
+              <strong>{name}</strong>
+              {name !== full && <em>{full}</em>}
+              <small>{t('{0} 首可听', count)}</small>
+            </span>
+            <ChevronRight size={16} aria-hidden />
+          </a>
+        ))}
+      </div>
+      {!preview && rows.length > limit && (
+        <Button variant="outline" className="composer-more" onClick={() => show({ key, count: limit + 24 })}>
+          {t('更多作曲家')}
+        </Button>
+      )}
+      {!preview && !rows.length && !catalogue.loading && !catalogue.error && (
+        <p className="set-notice" role="status">
+          {t('暂无匹配作曲家')}
+        </p>
+      )}
+      {!preview && catalogue.error && (
+        <Button variant="ghost" onClick={catalogue.more}>
+          {t('重试')}
+        </Button>
+      )}
+    </section>
+  );
+}
+
+function ComposerPage({
+  id,
+  albums,
+  tracks,
+  openScore,
+  more,
+}: {
+  id: string;
+  albums: Album[];
+  tracks: Piece[];
+  openScore: Props['openScore'];
+  more?: () => void;
+}) {
+  const chinese = useLocale() === 'zh-CN';
+  const { zh, full } = composerNames(id);
+  const author = catalogueAuthor(id);
+  const [catalogue, view] = useState(false);
+  const [albumLimit, expand] = useState(5);
+  const [trackLimit, extend] = useState(12);
+  const [query, search] = useState('');
+  const terms = albumSearchTerms(query);
+  const matches = tracks.filter((track) => terms.every((word) => track.searchable.includes(word)));
+  const name = (chinese && zh) || full;
+  const showWorks = !!author && (catalogue || !tracks.length);
+  return (
+    <article className="composer-page">
+      <header className="composer-hero">
+        <div className="composer-intro">
+          <div className="kicker">
+            <i className="press-dot" />
+            PIANORA
+            <span />
+            COMPOSER
+          </div>
+          <h1>{name}</h1>
+          {name !== full && <p lang="en">{full}</p>}
+          {!!tracks.length && (
+            <div className="composer-stats">
+              <Disc3 size={16} aria-hidden />
+              {t('{0} 首可听', tracks.length)}
+              {!!albums.length && (
+                <> · {albums.length === 1 ? t('1 个作品集') : t('{0} 个作品集', albums.length)}</>
+              )}
+            </div>
+          )}
+          {!!tracks.length && (
+            <div className="set-actions">
+              <Button onClick={() => openScore(tracks[Math.floor(Math.random() * tracks.length)].id, true)}>
+                {tracks.length > 1 ? <Shuffle aria-hidden /> : <Play fill="currentColor" aria-hidden />}
+                {tracks.length > 1 ? t('随机听一首') : t('播放')}
+              </Button>
+              {author && (
+                <Button variant="outline" aria-pressed={catalogue} onClick={() => view(!catalogue)}>
+                  <BookOpen aria-hidden />
+                  {catalogue ? t('返回曲目') : t('作品目录')}
+                </Button>
+              )}
+            </div>
+          )}
+        </div>
+        {!!albums.length && (
+          <div className="composer-covers" aria-hidden>
+            {albums.slice(0, 3).map((a) => (
+              <Jacket key={a.id} {...albumArt(a)} />
+            ))}
+          </div>
+        )}
+      </header>
+      {showWorks ? (
+        <Suspense fallback={<p role="status">{t('正在查找作品…')}</p>}>
+          <Repertoire
+            author={author}
+            id={0}
+            search=""
+            changeSearch={() => {}}
+            openScore={openScore}
+            preview={false}
+          />
+        </Suspense>
+      ) : (
+        <>
+          {!!albums.length && (
+            <section className="composer-albums" data-expanded={albumLimit > 5}>
+              <div className="composer-heading">
+                <h2>{chinese ? t('作品集') : t('作品集与专辑')}</h2>
+                {albums.length > albumLimit && (
+                  <Button variant="ghost" onClick={() => expand(albumLimit + 10)}>
+                    {t('更多作品集')}
+                    <ArrowRight aria-hidden />
+                  </Button>
+                )}
+              </div>
+              <div className="set-grid">
+                {albums.slice(0, albumLimit).map((a) => (
+                  <a className="set-card" key={a.id} href={albumHref(a)}>
+                    <Jacket {...albumArt(a)} />
+                    <strong>{albumTitle(a, chinese)}</strong>
+                    <small>{t('{0} 首可听', albumSize(a))}</small>
+                  </a>
+                ))}
+              </div>
+            </section>
+          )}
+          <section className="composer-tracks">
+            <div className="composer-heading">
+              <h2>{t('曲目列表')}</h2>
+              {tracks.length > 12 && (
+                <div className="composer-search">
+                  <Search size={16} aria-hidden />
+                  <Input
+                    type="search"
+                    aria-label={t('查找这位作曲家的曲目')}
+                    placeholder={t('查找这位作曲家的曲目')}
+                    value={query}
+                    onChange={(e) => {
+                      search(e.target.value);
+                      extend(12);
+                    }}
+                  />
+                </div>
+              )}
+            </div>
+            {matches.slice(0, trackLimit).map(({ id, name, album }, i) => (
+              <div className="composer-track" key={id}>
+                <span className="set-pos">{String(i + 1).padStart(2, '0')}</span>
+                <div>
+                  <strong>{name}</strong>
+                  {album && <a href={albumHref(album)}>{albumTitle(album, chinese)}</a>}
+                </div>
+                <Button
+                  className="set-play"
+                  variant="secondary"
+                  data-score={id}
+                  aria-label={t('播放《{0}》', name)}
+                  onClick={() => openScore(id, true)}
+                >
+                  <Play fill="currentColor" aria-hidden />
+                  <span>{t('播放')}</span>
+                </Button>
+              </div>
+            ))}
+            {!matches.length && (
+              <p role="status" className="set-notice">
+                {t('没有符合这些条件的曲谱。')}
+              </p>
+            )}
+            {(matches.length > trackLimit || more) && (
+              <Button
+                variant="outline"
+                className="composer-more"
+                onClick={() => (matches.length > trackLimit ? extend(trackLimit + 24) : more?.())}
+              >
+                {t('更多曲目')}
+              </Button>
+            )}
+          </section>
+        </>
+      )}
+    </article>
+  );
+}
+
+function Standalone({ id, openScore }: Pick<Props, 'id' | 'openScore'>) {
+  const scores = useScores(id);
+  if (scores.error)
+    return (
+      <p role="alert">
+        {t('作曲家加载失败。')} <Button onClick={scores.more}>{t('重试')}</Button>
+      </p>
+    );
+  if (!scores.items.length && scores.loading) return <p role="status">{t('正在打开曲库…')}</p>;
+  if (!scores.items.length && !catalogueAuthor(id)) return <p role="status">{t('找不到这位作曲家。')}</p>;
+  const tracks = scores.items.map((score) => {
+    const name = label(score, 'displayName') || label(score, 'name');
+    return { id: score.id, name, searchable: searchable([name, score.name, score.nameEn]) };
+  });
+  return (
+    <ComposerPage
+      id={id}
+      openScore={openScore}
+      albums={[]}
+      tracks={tracks}
+      more={scores.next !== null ? scores.more : undefined}
+    />
+  );
+}
+
+function Profile({ id, albums, openScore }: Pick<Props, 'id' | 'openScore'> & { albums?: Album[] }) {
+  const chinese = useLocale() === 'zh-CN';
+  if (!albums && !id.startsWith('@')) return <Standalone id={id} openScore={openScore} />;
+  const tracks = (albums ?? []).flatMap((album) =>
+    album.tracks.flatMap((track) => {
+      if (!track.scores.length) return [];
+      const name = trackTitle(track, chinese);
+      return [
+        {
+          id: track.scores[0][0],
+          name,
+          album,
+          searchable: searchable([
+            track.name,
+            track.en,
+            album.name,
+            album.en,
+            ...track.scores.flatMap((s) => s.slice(1)),
+          ]),
+        },
+      ];
+    }),
+  );
+  return <ComposerPage id={id} openScore={openScore} albums={albums ?? []} tracks={tracks} />;
+}
+
+export default function Composers({ id: requested, search, preview, openScore, catalogue }: Props) {
+  const id = canonicalComposer(requested);
+  const { index, failed, retry } = useAlbumIndex();
+  const shelves = useMemo(() => {
+    const rows: Bookshelf = new Map();
+    for (const { album } of index?.entries ?? []) {
+      const key = canonicalComposer(album.composer);
+      if (!rows.has(key)) rows.set(key, []);
+      rows.get(key)!.push(album);
+    }
+    return rows;
+  }, [index]);
+  if (!index && !failed) return preview ? null : <p role="status">{t('正在打开曲库…')}</p>;
+  if (failed)
+    return (
+      <p role="alert">
+        {t('作品集加载失败。')} <Button onClick={retry}>{t('重试')}</Button>
+      </p>
+    );
+  return (
+    <>
+      <Directory shelves={shelves} search={search} preview={preview} selected={id} catalogue={catalogue} />
+      {id && (
+        <section className="set-browser composer-detail">
+          <Button variant="ghost" asChild>
+            <a className="composer-back" href="#composers">
+              <ArrowLeft />
+              {t('返回作曲家目录')}
+            </a>
+          </Button>
+          <Profile key={id} id={id} albums={shelves.get(id)} openScore={openScore} />
+        </section>
+      )}
+    </>
+  );
+}

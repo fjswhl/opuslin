@@ -10,6 +10,13 @@ import {
 let revision = 0;
 const sources = new Map<string, string>();
 
+// Keep the whole order, including the chosen edition of each track. Skipping
+// backwards must work even after the last track or after cancelling autoplay.
+export interface AlbumPlayback {
+  ids: string[];
+  continuous: boolean;
+}
+
 interface ScoreState {
   lyCode: string;
   originalFile: File | null;
@@ -20,8 +27,8 @@ interface ScoreState {
   error: DisplayText;
   pipelineBusy: boolean;
   playOnReady: boolean;
-  albumQueue: string[];
-  selectPreset: (id: string, play?: boolean, queue?: string[]) => Promise<void>;
+  albumPlayback?: AlbumPlayback;
+  selectPreset: (id: string, play?: boolean, albumPlayback?: AlbumPlayback) => Promise<void>;
   importFile: (file: File) => Promise<boolean>;
 }
 
@@ -35,11 +42,10 @@ export const useScoreStore = create<ScoreState>((set) => ({
   error: '',
   pipelineBusy: false,
   playOnReady: false,
-  albumQueue: [],
 
   async importFile(file) {
     const request = ++revision;
-    set({ loading: true, error: '', playOnReady: false, albumQueue: [] });
+    set({ loading: true, error: '', playOnReady: false, albumPlayback: undefined });
     try {
       if (isDirectScoreFile(file.name)) {
         const parsed = await parseDirectScoreFile(file);
@@ -78,9 +84,9 @@ export const useScoreStore = create<ScoreState>((set) => ({
     }
   },
 
-  async selectPreset(id, play = false, queue = []) {
+  async selectPreset(id, play = false, albumPlayback) {
     const request = ++revision;
-    set({ selectedPresetId: id, originalFile: null, importedScore: null, loading: true, error: '', playOnReady: play, albumQueue: queue });
+    set({ selectedPresetId: id, originalFile: null, importedScore: null, loading: true, error: '', playOnReady: play, albumPlayback });
     try {
       const preset = await getPreset(id);
       if (request !== revision) return;

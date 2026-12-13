@@ -18,7 +18,8 @@ import {
 import { Popover } from 'radix-ui';
 import positions from '../../assets/records/positions.json';
 import { getLocale, t } from '../../i18n';
-import type { ReturnPage } from '../../navigation';
+import { composerHref, type ReturnPage } from '../../navigation';
+import { useAlbumIndex } from '../repertoire/albumIndex';
 import {
   albumIndex,
   albumInfo,
@@ -327,13 +328,15 @@ export function Listening({
   const id = albumIndex(clip);
   const album = albums[id];
   const [sheet, setSheet] = useState(true);
+  const composer = useAlbumIndex().index?.byScore.get(album.score)?.composer;
+  const credit = album.artist + (getLocale() === 'zh-CN' ? '　·　' + t(album.composer) : '');
   return (
     <section className="listening-view">
       <div className="listen-nav">
         <Button variant="ghost" asChild>
           <a href={'#' + returnTo}>
             <ArrowLeft />
-            {t(returnTo === 'library' ? '返回唱片馆' : returnTo === 'records' ? '我的音乐' : returnTo === 'works' ? '作品目录' : returnTo === 'albums' ? '作品集' : '作品')}
+            {t(returnTo === 'library' ? '返回唱片馆' : returnTo === 'records' ? '我的音乐' : returnTo === 'works' ? '作品目录' : returnTo === 'albums' ? '作品集' : returnTo === 'composers' ? '作曲家目录' : '作品')}
           </a>
         </Button>
         {clip.startsWith('bwv846-') && (
@@ -353,10 +356,7 @@ export function Listening({
             {excerpt(clip)}　/　{album.opus}
           </div>
           <h1>{t(album.title)}</h1>
-          <p>
-            {album.artist}
-            {getLocale() === 'zh-CN' && '　·　' + t(album.composer)}
-          </p>
+          <p>{composer ? <a className="composer-link" href={composerHref(composer)}>{credit}</a> : credit}</p>
           {id === 0 && <VersionChoices />}
           <div className="album-actions">
             <PreviewButton />

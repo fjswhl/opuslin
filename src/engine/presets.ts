@@ -138,5 +138,6 @@ export const useCollections = (composer: string) =>
       : null,
     undefined, true,
   );
-export const useComposers = () =>
-  usePages<{ composer: string; pieces: number }>('/api/catalog/composers', undefined, true);
+export const useComposers = (enabled = true) =>
+  usePages<{ composer: string; pieces: number }>(enabled ? '/api/catalog/composers' : null, undefined, true);
+export type ComposerCatalogue = ReturnType<typeof useComposers>;

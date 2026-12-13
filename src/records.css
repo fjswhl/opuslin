@@ -138,13 +138,14 @@
 .header-tools .search-toggle, .menu-language, .record-menu .menu-account { display: none; }
 .record-search { flex: 0 1 286px; position: relative; min-width: 128px; }
 .record-search input {
-  width: 100%; background: var(--bg-2); padding: 0 42px; height: 44px; font-size: 13px;
+  width: 100%; background: var(--bg-2); padding: 0 42px; height: 44px; font-size: 13px; text-overflow:ellipsis;
   border: 1px solid var(--line-2); border-radius: 44px; box-shadow: none;
 }
 .record-search input:focus-visible { outline: 2px solid var(--ink); outline-offset: 1px; }
 .record-search > svg { position: absolute; width: 17px; left: 15px; color: var(--ink-3); pointer-events: none; }
 .record-search button { position: absolute; right: 3px; }
 .record-menu {
+  max-height:var(--radix-popover-content-available-height); overflow-y:auto;
   width: min(316px, 94vw); padding: 8px; background: var(--card); box-shadow: 0 10px 32px #38241b1c;
   z-index: 120; border: 1px solid var(--line); border-radius: 16px;
 }
@@ -567,4 +568,33 @@
   .listen-nav a { font-size: 12px; }
   .listen-nav { gap: 8px; }
   .listen-nav a:lang(en) { flex-shrink: 1; line-height: 1.3; white-space: normal; }
+}
+
+.composer-link {
+  display:inline-flex; align-items:center; gap:5px; min-height:44px; min-width:44px;
+  max-width:100%; overflow-wrap:anywhere; color:var(--red);
+}
+.composer-link svg { flex:none; }
+.composer-link:hover, .composer-link:focus-visible { text-decoration:underline; text-underline-offset:4px; }
+.composer-link:focus-visible { outline:2px solid var(--red); outline-offset:2px; border-radius:4px; }
+.composer-link:active { opacity:.7; }
+@media (min-width:761px) and (max-width:1080px) {
+  .record-header .header-tools .record-import { display:none; }
+  .record-header .header-tools { gap:2px; }
+  .record-header .header-tools .locale-select { padding-inline:5px; }
+}
+@media (min-width:761px) and (max-width:970px) {
+  .record-header nav a { padding-inline:3px; font-size:13px; }
+  .record-header .header-tools .locale-select { display:none; }
+  .record-menu .menu-language { display:flex; }
+  .record-header:has(.pwa-install,.pwa-offline) { column-gap:8px; }
+}
+@media (min-width:761px) {
+  .record-header:has(.pwa-install,.pwa-offline) .record-import { display:none; }
+  .record-header .header-tools { flex-shrink:0; }
+}
+@media (min-width:1161px) {
+  .record-header:has(.record-search):lang(en) { gap:16px; }
+  .record-header:has(.record-search):lang(en) nav { margin-left:0; gap:4px; }
+  .record-header:has(.record-search):lang(en) nav a { padding-inline:5px; }
 }

@@ -5,7 +5,9 @@ import type { MessageKey } from '../../i18n/catalog';
 import { Button } from '../ui/button';
 import { Select, SelectOption } from '../ui/select';
 import { Jacket } from '../records/Artwork';
-import { useScoreArtwork } from './albumIndex';
+import { albumArt, useAlbumIndex } from './albumIndex';
+import { composerId } from './composerNames';
+import { composerHref } from '../../navigation';
 import { AlbumLinks } from './AlbumLinks';
 import { availability, type Result, type Work, type WorkQuery } from './types';
 import './repertoire.css';
@@ -17,6 +19,7 @@ const states = { available: '有谱可听', complete: '分曲已齐', partial: '
 const pageSize = 24;
 type OpenScore = (id: string, play: boolean) => void;
 interface Props {
+  author?: string;
   search: string;
   id: number;
   preview: boolean;
@@ -29,7 +32,7 @@ function useWorks(request: WorkQuery) {
   const [attempt, retry] = useState(0);
   const [result, setResult] = useState<Result>();
   const sequence = useRef(0);
-  const { term, group, state, offset, limit, id } = request;
+  const { term, group, state, offset, limit, id, author } = request;
   useEffect(() => {
     const serial = ++sequence.current;
     setResult(undefined);
@@ -41,11 +44,11 @@ function useWorks(request: WorkQuery) {
           if (e.data.serial === sequence.current) setResult(e.data);
         };
         current.onerror = failed;
-        current.postMessage({ serial, term, group, state, offset, limit, id });
+        current.postMessage({ serial, term, group, state, offset, limit, id, author });
       } catch { failed(); }
     }, term && !id ? 150 : 0);
     return () => window.clearTimeout(timer);
-  }, [term, group, state, offset, limit, id, attempt]);
+  }, [term, group, state, offset, limit, id, author, attempt]);
   useEffect(() => () => { worker.current?.terminate(); worker.current = null; }, []);
   return {result, restart() { worker.current?.terminate(); worker.current = null; retry(n => n + 1); }};
 }
@@ -77,7 +80,9 @@ function Details({ work: w, part, openScore }: { work: Work; part: number; openS
   const chinese = useLocale() === 'zh-CN';
   const [expanded, setExpanded] = useState(false);
   const title = nameOf(w, chinese);
-  const artwork = useScoreArtwork(w.scores[0]?.[0]);
+  const { index } = useAlbumIndex(!!w.scores.length);
+  const album = index?.byScore.get(w.scores[0]?.[0]);
+  const artwork = album && albumArt(album);
   const author = authorOf(w, chinese);
   const source = 'https://imslp.org/wiki/' + encodeURIComponent((w.title+' ('+w.author+')').replaceAll(' ', '_'));
   const missing = w.links.flatMap((ids,i) => ids.length ? [] : [i+1]);
@@ -99,7 +104,11 @@ function Details({ work: w, part, openScore }: { work: Work; part: number; openS
     <div className="work-feature">
       <Jacket {...(artwork ?? { albumId: 'work-' + w.id, title: w.author.split(',')[0], subtitle: w.opus.split(';')[0] })} />
       <div>
-        <div className="work-byline">{author}{chinese && w.zh && <span>{w.author}</span>}</div>
+        <div className="work-byline">
+          <a className="composer-link" href={composerHref(album?.composer ?? composerId(w.author))}>
+            {author}<ArrowUpRight size={15} aria-hidden/>
+          </a>{chinese && w.zh && <span>{w.author}</span>}
+        </div>
         <h1>{title}</h1>
         {title !== w.title && <p>{w.title}</p>}
         <div className="repertoire-meta"><Badge work={w}/>{[w.groups.map(groupTitle).join(' / '), w.key, w.year, w.style]
@@ -149,14 +158,14 @@ function Details({ work: w, part, openScore }: { work: Work; part: number; openS
   </>;
 }
 
-export default function Repertoire({ search, preview, id, changeSearch, openScore }: Props) {
+export default function Repertoire({ search, preview, id, changeSearch, openScore, author }: Props) {
   const chinese = useLocale() === 'zh-CN';
   const [group, setGroup] = useState('');
   const [state, setState] = useState('');
   const [cursor, setCursor] = useState({key:'', offset:0});
   const key = JSON.stringify([group, state, search]);
   const offset = key === cursor.key ? cursor.offset : 0;
-  const {result, restart} = useWorks({term: search, id, group: preview ? '' : group,
+  const {result, restart} = useWorks({term: search, id, author, group: preview ? '' : group,
     state:preview ? '' : state, limit:preview ? 3 : pageSize, offset:preview ? 0 : offset});
   const count = result?.total.toLocaleString(chinese ? 'zh-CN' : 'en');
   function clear() { setGroup(''); setState(''); changeSearch(''); setCursor({key:'',offset:0}); }
@@ -164,7 +173,7 @@ export default function Repertoire({ search, preview, id, changeSearch, openScor
   return <section className={'repertoire'+(preview?' work-preview':'')} aria-label={t('作品目录')}>
     {id ? <Button asChild variant="ghost" className="work-back"><a href="#works"><ArrowLeft/>{t('返回作品目录')}</a></Button>
       : <div className="repertoire-heading">
-        <div>{!preview && <div className="kicker"><i className="press-dot"/>PIANORA<span/>REPERTOIRE</div>}
+        <div>{!preview && !author && <div className="kicker"><i className="press-dot"/>PIANORA<span/>REPERTOIRE</div>}
           <h2>{t('作品目录')} <small aria-live="polite">{!result?.error && count}</small></h2>
         </div>
         {preview ? <Button asChild variant="ghost"><a href="#works">{t('查看全部')}<ArrowRight/></a></Button> :
@@ -179,7 +188,7 @@ export default function Repertoire({ search, preview, id, changeSearch, openScor
             </Select>
           </div>}
       </div>}
-    {!id && !preview && <div className="work-suggestions">
+    {!id && !preview && !author && <div className="work-suggestions">
       <Button asChild variant="secondary" size="sm"><a className="to-albums" href="#albums">{t('浏览作品集')}<ChevronRight/></a></Button>
       <Search size={15} aria-hidden/>
       {(chinese ? ['肖邦夜曲','月光','BWV 893','德彪西前奏曲'] : ['Chopin Nocturnes','Moonlight','BWV 893','Debussy Préludes']).map(q =>

@@ -1,13 +1,14 @@
 import { Slider } from './ui/slider';
 import { t, display } from '../i18n';
 import { useEffect, useState } from 'react';
-import { currentPage } from '../navigation';
+import { composerHref, currentPage } from '../navigation';
 import { preparePiece } from '../engine/piece';
 import { isKeyboardScore, performForListening } from '../engine/performance/listening';
 import { performanceToScoreTime, scoreToPerformanceTime } from '../engine/performanceClock';
 import { albums, useRecords } from '../store/recordPlayer';
 import { FavoriteButton } from './records/Collection';
 import { MusicDesk } from './music/MusicDesk';
+import { useAlbumTracks } from './music/useAlbumTracks';
 import { AlbumLinks } from './repertoire/AlbumLinks';
 import { PlayerBar } from './TransportBar';
 import { TooltipProvider } from './ui/tooltip';
@@ -15,7 +16,7 @@ import { pianoPlayer } from '../engine/instances';
 import { message, type DisplayText } from '../i18n';
 import { useScoreStore } from '../store/useScoreStore';
 import { useScores, label } from '../engine/presets';
-import { FileUp, Sparkles, AlertCircle, ArrowRight } from 'lucide-react';
+import { FileUp, Sparkles, AlertCircle, ArrowRight, ArrowUpRight } from 'lucide-react';
 import { SaveControl } from './SaveControl';
 import { useStudioStore } from '../store/useStudioStore';
 
@@ -97,19 +98,22 @@ export function ScoreSidebar({
   const automatic = useStudioStore(s => !!s.takes[0]?.scoreBytes);
   const ready = !!session && session === active && !loading && !error;
   const pianoReady = useStudioStore(s => s.pianoReady);
-  const queued = useScoreStore(s => s.albumQueue.length);
+  const tracks = useAlbumTracks(score?.id, ready, busy);
+  const playback = useScoreStore(s => s.albumPlayback);
+  const position = playback?.ids.indexOf(selectedPresetId) ?? -1;
+  const queued = playback?.continuous && position >= 0 ? playback.ids.length - position - 1 : 0;
   useEffect(() => {
-    if (!ready || !queued) return;
+    if (!ready || !queued || !playback) return;
     pianoPlayer.onScoreEnd = () => {
       const source = useScoreStore.getState();
-      const [next, ...rest] = source.albumQueue;
+      const next = playback.ids[position + 1];
       const studio = useStudioStore.getState();
-      if (next && !source.loading && !studio.busy && !studio.liveActive && location.hash === '#editor'
+      if (next && source.albumPlayback === playback && !source.loading && !studio.busy && !studio.liveActive && location.hash === '#editor'
         && source.selectedPresetId === selectedPresetId && studio.takes[0]?.id === session)
-        void source.selectPreset(next, true, rest);
+        void source.selectPreset(next, true, playback);
     };
     return () => { pianoPlayer.onScoreEnd = undefined; };
-  }, [ready, queued, selectedPresetId, session]);
+  }, [ready, queued, playback, position, selectedPresetId, session]);
   useEffect(() => {
     const source = useScoreStore.getState();
     if (!ready || !pianoReady || !source.playOnReady || source.selectedPresetId !== selectedPresetId
@@ -270,13 +274,15 @@ export function ScoreSidebar({
           <MusicDesk
             key={session}
             title={title}
-            artist={artist}
-            album={score && <>
-              <AlbumLinks scores={[score.id]}/>
-              {queued > 0 && <Button size="sm" variant="ghost" onClick={() => useScoreStore.setState({albumQueue: []})}>
-                {t('取消连播 · 余 {0} 首', queued)}
-              </Button>}
-            </>}
+            artist={score?.composer ? <a className="composer-link" href={composerHref(score.composer)}>
+              {artist}<ArrowUpRight size={14} aria-hidden/>
+            </a> : artist}
+            tracks={tracks}
+            album={score && <AlbumLinks scores={[score.id]}/>}
+            queue={queued > 0 && playback && <Button size="sm" variant="ghost" className="cancel-queue"
+              onClick={() => useScoreStore.setState({albumPlayback: {...playback, continuous: false}})}>
+              {t('取消连播 · 余 {0} 首', queued)}
+            </Button>}
             cover={cover >= 0 ? cover : 4}
             actions={score ? <FavoriteButton score={score} /> : null}
             footer={
@@ -300,7 +306,7 @@ export function ScoreSidebar({
               variant="outline"
               onClick={() =>
                 error
-                  ? selectPreset(selectedPresetId === 'custom' ? 'short_etude' : selectedPresetId)
+                  ? selectPreset(selectedPresetId === 'custom' ? 'short_etude' : selectedPresetId, useScoreStore.getState().playOnReady, playback)
                   : retry((n) => n + 1)
               }
             >

@@ -73,6 +73,7 @@ async function load() {
     }
     const matches: Work[][] = [[], [], [], []];
     for (const { w, state: status, head, body, surname } of entries) {
+      if (request.author && w.author !== request.author) continue;
       if (author && surname !== author) continue;
       if (group && !w.groups.includes(group)) continue;
       if (state && (state === 'available' ? !w.scores.length : status !== state)) continue;

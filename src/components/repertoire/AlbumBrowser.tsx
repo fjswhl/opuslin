@@ -1,6 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { ArrowLeft, ArrowRight, BookOpen, ChevronRight, Disc3, Play, X } from 'lucide-react';
 import { composerName } from '../../engine/presets';
+import { composerHref } from '../../navigation';
+import type { AlbumPlayback } from '../../store/useScoreStore';
 import { t, useLocale } from '../../i18n';
 import { Button } from '../ui/button';
 import { Select, SelectOption } from '../ui/select';
@@ -16,7 +18,7 @@ interface Props {
   search: string;
   changeSearch: (term: string) => void;
   preview: boolean;
-  openScore: (id: string, play: boolean, queue?: string[]) => void;
+  openScore: (id: string, play: boolean, playback?: AlbumPlayback) => void;
 }
 const pageSize = 20;
 
@@ -38,20 +40,22 @@ function AlbumPage({ album, openScore }: { album: Album; openScore: Props['openS
   const common = pages.size === 1 && tracks[0].page;
   const title = albumTitle(album, chinese);
   function play(score: Edition) {
-    openScore(score[0], true);
+    openScore(score[0], true, { ids: playable, continuous: false });
   }
   return <article className="set-detail">
     <header className="set-cover">
       <Jacket {...albumArt(album)}/>
       <div className="set-description">
         <div>
-          <div className="set-artist">{composerName(album.composer)}</div>
+          <div className="set-artist"><a className="composer-link" href={composerHref(album.composer)}>
+            {composerName(album.composer)}<ArrowRight size={15} aria-hidden/>
+          </a></div>
           <h1>{title}</h1>
           {chinese && album.en && album.en !== title && <p lang="en">{album.en}</p>}
           <div className="set-count"><Disc3 size={16} aria-hidden/><Count album={album}/></div>
         </div>
         <div className="set-actions">
-          <Button onClick={() => openScore(playable[0], true, playable.slice(1))} disabled={!playable.length}>
+          <Button onClick={() => openScore(playable[0], true, { ids: playable, continuous: true })} disabled={!playable.length}>
             <Play fill="currentColor" aria-hidden/>{t(playable.length > 1 ? '顺序播放' : '播放')}
           </Button>
           {!!common && <Button asChild variant="outline"><a href={'#works/'+common}>

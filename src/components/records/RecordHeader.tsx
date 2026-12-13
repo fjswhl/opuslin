@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { AudioLines, BookOpen, Disc3, LibraryBig, Menu, Plus, Search, User, X } from 'lucide-react';
+import { AudioLines, BookOpen, Disc3, LibraryBig, Menu, Plus, Search, User, Users, X } from 'lucide-react';
 import { Popover } from 'radix-ui';
 import { t, setLocale, useLocale, type Locale } from '../../i18n';
 import { pageTitles, type Page } from '../../navigation';
@@ -30,9 +30,10 @@ export function RecordHeader({
   hasAccount,
 }: Props) {
   const language = useLocale();
-  const canSearch = page === 'library' || page === 'records' || page === 'works' || page === 'albums';
-  const catalogue = page === 'works' || page === 'albums';
-  const searchLabel = page === 'albums' ? t('搜索作品集、作曲家或曲名') : t('搜索曲名、作曲家');
+  const catalogue = page === 'works' || page === 'albums' || page === 'composers';
+  const canSearch = page === 'library' || page === 'records' || catalogue;
+  const searchLabel = page === 'composers' ? t('搜索作曲家') :
+    page === 'albums' ? t('搜索作品集、作曲家或曲名') : t('搜索曲名、作曲家');
   const [searching, setSearching] = useState(false);
   const searchOpen = searching || (!detail && (catalogue || !!query));
   const [menuOpen, setMenuOpen] = useState(false);
@@ -61,10 +62,13 @@ export function RecordHeader({
           {t('发现')}
         </a>
         <a href="#works" className="wide-nav library-nav" aria-current={page === 'works' ? 'page' : undefined}>
-          <span className="nav-long">{t('作品目录')}</span><span className="nav-short">{language === 'en' ? t('曲目目录') : t('作品目录')}</span>
+          {language === 'en' ? t('曲目目录') : t('作品目录')}
         </a>
         <a href="#albums" className="wide-nav library-nav" aria-current={page === 'albums' ? 'page' : undefined}>
           {language === 'en' ? t('作品集与专辑') : t('作品集')}
+        </a>
+        <a href="#composers" className="wide-nav library-nav" aria-current={page === 'composers' ? 'page' : undefined}>
+          {language === 'en' ? t('作曲家目录') : t('作曲家')}
         </a>
         <a
           href="#records"
@@ -84,7 +88,7 @@ export function RecordHeader({
           </a>
         )}
         <a className="wide-nav" href="#transcribe" aria-current={page === 'transcribe' ? 'page' : undefined}>
-          {t('听音扒谱')}
+          {language === 'en' ? t('在线扒谱') : t('听音扒谱')}
         </a>
       </nav>
       <div className="header-tools">
@@ -151,6 +155,7 @@ export function RecordHeader({
                   {t('作品目录')}
                 </a>
                 <a href="#albums"><LibraryBig />{t('作品集')}</a>
+                <a href="#composers"><Users />{t('作曲家目录')}</a>
                 <Button variant="ghost" onClick={importScore} disabled={pipelineBusy}>
                   <Plus />
                   {t('导入乐谱 (.ly / .mid / MusicXML)')}

@@ -59,7 +59,7 @@ with sync_playwright() as pw:
     try:
         go('library','.score-card')
         first = shot('home')
-        assert len(first["nav"])==4 and min(h for _,h in first['nav'])>=44
+        assert len(first["nav"])==5 and min(h for _,h in first['nav'])>=44
         page.locator('.catalog-title').evaluate("e=>e.scrollIntoView({block:'start'})")
         shot('catalogue-filters')
         top()

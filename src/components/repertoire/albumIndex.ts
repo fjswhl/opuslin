@@ -51,7 +51,7 @@ export function searchTerms(text: string) {
     .match(/\d+|[\p{Script=Han}]|[\p{Script=Latin}]+/gu) ?? [];
 }
 
-function searchable(values: (string | undefined)[]) {
+export function searchable(values: (string | undefined)[]) {
   return ' ' + searchTerms(values.join(' ')).join(' ') + ' ';
 }
 
@@ -75,7 +75,7 @@ function indexAlbums(albums: Album[], covers: Record<string, EditionArt>) {
 }
 export type AlbumIndex = ReturnType<typeof indexAlbums>;
 
-export function matchAlbums(index: AlbumIndex, term: string, composer: string) {
+export function albumSearchTerms(term: string) {
   const terms = searchTerms(term);
   const words: string[] = [];
   for (let i = 0; i < terms.length; i++) {
@@ -87,6 +87,11 @@ export function matchAlbums(index: AlbumIndex, term: string, composer: string) {
       words.push(/^\d+$|^i{1,2}$/.test(word) ? ' '+word+' ' : word);
     }
   }
+  return words;
+}
+
+export function matchAlbums(index: AlbumIndex, term: string, composer: string) {
+  const words = albumSearchTerms(term);
   const direct: Album[] = [];
   const related: Album[] = [];
   for (const {album, head, tracks} of index.entries) {

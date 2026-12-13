@@ -1,6 +1,5 @@
 /* Small-screen navigation and score reading. The same buttons and links serve
    both layouts, including keyboard users and installed web apps. */
-.record-header .nav-short { display:none; }
 .featured-intro p .daily-opus { white-space:nowrap; margin:0; opacity:1; color:inherit; }
 .piece-name h1 .title-part { color:inherit; font:inherit; }
 @media (max-width:760px) {
@@ -25,13 +24,15 @@
   .record-header[data-browse=true] .header-tools { grid-area:tools; }
   .record-header[data-browse=true] nav {
     grid-area:tabs; margin:0; width:100%; display:grid; gap:0;
-    grid-template-columns:repeat(4,minmax(0,1fr)); border-bottom:1px solid var(--line);
+    grid-template-columns:repeat(5,minmax(0,1fr)); border-bottom:1px solid var(--line);
   }
   .record-header[data-browse=true] nav a.library-nav { display:grid; }
   .record-header[data-browse=true] nav a { font-size:14px; padding:0; min-height:44px; }
+  html[lang=en] .record-header[data-browse=true] nav {
+    grid-template-columns:auto auto auto auto auto; justify-content:space-between;
+  }
+  html[lang=en] .record-header[data-browse=true] nav a { font-size:clamp(11px,3.35vw,14px); }
   .record-header[data-browse=true] nav a[aria-current]:after { inset:auto 18% -1px; }
-  .record-header .nav-long { display:none; }
-  .record-header .nav-short { display:inline; }
   .record-header[data-browse=true] .record-search { grid-area:search; margin:14px 0 0; width:100%; }
   .record-header[data-detail=true] nav { display:none; }
   .record-header .record-search { margin-bottom:8px; }
@@ -229,6 +230,11 @@
   .page-editor .piece-album .album-link span { white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
   .page-editor .piece-album .album-link { padding-inline:2px; }
   .page-editor .music-desk .piece-play [data-size=lg] { min-width:0; padding:0 11px; }
+  .page-editor .music-desk .piece-play[data-album=true] { gap:1px; }
+  .page-editor .music-desk .piece-play[data-album=true] [data-size=lg] { width:44px; padding:0; }
+  .page-editor .piece-play[data-album=true] [data-size=lg] span {
+    position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%);
+  }
   .page-editor .piece-play { gap:4px; margin:4px 0 8px; }
   .page-editor .desk-reader { grid-area:1/2; }
   .page-editor .music-desk .desk-header { gap:2px; flex-wrap:wrap; padding-bottom:4px; }
@@ -258,4 +264,16 @@
   .shell .record-bar .player-more { display:none; }
   .shell .record-bar .sample-progress,.shell .player .player-timeline { grid-area:1/3; font-size:12px; gap:6px; }
   .shell .record-bar .jacket,.shell .player .jacket { width:38px; }
+}
+@media(max-width:760px) {
+  .music-desk .piece-play[data-album=true] { gap:clamp(2px,1.4vw,8px); }
+  .music-desk .piece-play[data-album=true] [data-size=lg] { min-width:0; padding-inline:15px; }
+  .piece-play[data-album=true] .favorite { margin-left:auto; }
+  .piece-name .composer-link { margin-block:-9px -7px; }
+  .music-desk .cancel-queue { grid-column:1/-1; order:2; }
+}
+@media(max-width:359px) {
+  .music-desk .piece-play[data-album=true] { gap:1px; }
+  .music-desk .piece-play[data-album=true] [data-size=lg] { padding-inline:11px; }
+  .record-header[data-browse=true] nav a { font-size:13px; }
 }

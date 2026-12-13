@@ -11,15 +11,16 @@ interface SelectProps extends Omit<ComponentProps<typeof Menu.Trigger>, 'value' 
   onValueChange: (value: string) => void;
   size?: 'sm' | 'default';
   wrapperClassName?: string;
+  valueLabel?: ReactNode;
 }
 
-export function Select({ value, onValueChange, disabled, className, wrapperClassName, size,
+export function Select({ value, onValueChange, disabled, className, wrapperClassName, size, valueLabel,
   children, ...props }: SelectProps) {
   return (
     <div className={cn('min-w-0 w-fit', wrapperClassName)}>
       <Menu.Root value={keyFor(value)} onValueChange={key => onValueChange(key.slice(1))} disabled={disabled}>
         <Menu.Trigger {...props} className={cn('choice-trigger', className)} data-size={size} data-value={value}>
-          <Menu.Value />
+          <Menu.Value>{valueLabel}</Menu.Value>
           <Menu.Icon asChild><ChevronDown size={16} aria-hidden="true" /></Menu.Icon>
         </Menu.Trigger>
         <Menu.Portal>

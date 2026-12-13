@@ -219,3 +219,27 @@
 .beat-box button[data-slot=button] { padding:0 8px; background:var(--card-bg); }
 .beat-box button[data-slot=button]:hover { background:#f5dabe; }
 .beat-box button[data-slot=button][aria-pressed=true] { background:var(--ink); color:var(--bg); }
+
+/* Album transport is distinct from the measure controls above the score. */
+.piece-name .composer-link { margin-block:-10px -6px; }
+.music-desk .piece-album:has(.album-picker) {
+  display:grid; grid-template-columns:minmax(0,1fr) auto; align-items:center; column-gap:6px;
+}
+.piece-album .album-picker .choice-trigger {
+  border-radius:32px; font-size:12px; min-height:44px; padding:0 11px; gap:5px; font-variant-numeric:tabular-nums;
+}
+.album-picker .choice-trigger>span:first-child { display:flex; align-items:center; gap:7px; }
+.album-picker .choice-trigger:hover, .album-picker .choice-trigger[data-state=open] { color:var(--red); }
+.album-picker .choice-trigger svg { color:inherit; }
+.music-desk .cancel-queue { justify-self:start; color:var(--red); padding-inline:2px; }
+.piece-play .album-skip svg { width:18px; height:18px; }
+.piece-play[data-album=true] { gap:4px; margin-top:14px; }
+@media (min-width:881px) and (max-width:1130px) {
+  .music-desk:not(.desk-studio):has(.album-picker) { grid-template-columns:minmax(294px,32fr) minmax(0,64fr); gap:4%; }
+  .piece-play[data-album=true] [data-size=lg] { padding-inline:12px; }
+  .piece-play[data-album=true] { gap:2px; }
+}
+@media (min-width:761px) and (max-width:880px) {
+  .music-desk .piece-album,.music-desk .piece-play,.music-desk .cancel-queue { grid-column:2; }
+  .music-desk .piece-art { grid-row:1/4; }
+}

@@ -1,0 +1,39 @@
+import source from '../../../catalog/works/composers.tsv?raw';
+import translations from '../../../catalog/works/composer-zh.tsv?raw';
+import { chineseComposerNames } from '../../../catalog/composers';
+import { composerName } from '../../engine/presets';
+
+function pairs(file: string) {
+  return file
+    .trim()
+    .split(/\r?\n/)
+    .slice(1)
+    .map((row) => {
+      const [key, value] = row.split('\t');
+      return [key, value] as const;
+    });
+}
+
+// Catalogue authors use "surname, given names". Retain the full key for
+// exact attribution, including different members of the Bach family.
+const authors = new Map(pairs(source));
+const ids = new Map([...authors].map(([key, value]) => [value, key]));
+const chinese = new Map(pairs(translations));
+
+export function composerId(author: string) {
+  return ids.get(author) ?? '@' + author;
+}
+// Some editions credit the same author under different abbreviations.
+export function canonicalComposer(id: string) {
+  const author = authors.get(id);
+  return author ? composerId(author) : id;
+}
+export function catalogueAuthor(id: string) {
+  return id.startsWith('@') ? id.slice(1) : authors.get(id);
+}
+export function composerNames(id: string) {
+  const author = catalogueAuthor(id);
+  const full = author ? author.split(', ').reverse().join(' ') : id;
+  const zh = chineseComposerNames[id] ?? (author && chinese.get(author));
+  return { full, zh, short: id.startsWith('@') ? full : composerName(id) };
+}

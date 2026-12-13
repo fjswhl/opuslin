@@ -12,19 +12,24 @@ import { FollowScorePanel } from '../FollowScorePanel';
 import { useHarmony } from '../HarmonyAnalysis';
 import { atTime } from '../../engine/followScore';
 import { PlaybackKeyboard } from './PlaybackKeyboard';
+import type { useAlbumTracks } from './useAlbumTracks';
 
 export function MusicDesk({
   title,
   artist,
   album,
+  queue,
+  tracks,
   cover,
   actions,
   footer,
   studio = false,
 }: {
   title: string;
-  artist: string;
+  artist: ReactNode;
   album?: ReactNode;
+  queue?: ReactNode;
+  tracks?: ReturnType<typeof useAlbumTracks>;
   cover: number;
   actions?: ReactNode;
   footer?: ReactNode;
@@ -102,12 +107,14 @@ export function MusicDesk({
               {fmtTime(duration)} · {t('{0} 小节', count)}
             </span>
           </div>
-          {album && <div className="piece-album">{album}</div>}
-          <div className="piece-play">
+          {album && <div className="piece-album">{album}{tracks?.picker}</div>}
+          <div className="piece-play" data-album={!!tracks}>
+            {tracks?.previous}
             <Button size="lg" disabled={disabled} onClick={() => useStudioStore.getState().togglePlay()}>
               {playing ? <Pause fill="currentColor" /> : <Play fill="currentColor" />}
-              {playing ? t('暂停') : !ready ? t('准备音色…') : isStart ? t('播放全曲') : t('继续听')}
+              <span>{playing ? t('暂停') : !ready ? t('准备音色…') : isStart ? t('播放全曲') : t('继续听')}</span>
             </Button>
+            {tracks?.next}
             {!isStart && (
               <Button
                 variant="ghost"
@@ -120,6 +127,7 @@ export function MusicDesk({
             )}
             {actions}
           </div>
+          {queue}
           {!ready && (
             <div className="muted" role="status">
               {display(status)}
