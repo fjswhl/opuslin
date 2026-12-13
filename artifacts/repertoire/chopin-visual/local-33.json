@@ -1,0 +1,68 @@
+{
+  "origin": "http://127.0.0.1:8896",
+  "files": {
+    "chopin_polonaise_b36": "b4be07a3e032018dbc32099397ed49cb1d0532a76b1d4bd7b7e4d943d4074cc4",
+    "chopin_op71_2": "e9e7ef3ba9160d3c7857c0229ba8f0e33826b40a2b3abfc7d23a83d1dbff328a",
+    "chopin_op71_3": "105090b48a448cf57238fb193a7d2266ec4ccb2aed42b3992d266efdef466b13"
+  },
+  "searches": {
+    "肖邦 降 G 大调波洛奈兹": 24486,
+    "肖邦 Op.71": 2332
+  },
+  "playback": [
+    {
+      "id": "chopin_polonaise_b36",
+      "title": "降 G 大调波洛奈兹 · B. 36（WN 35）",
+      "duration": 227.91783886319183,
+      "attacks": 4,
+      "seek": "191.6",
+      "bar": "109",
+      "afterSeek": 2,
+      "ended": true
+    },
+    {
+      "id": "chopin_op71_2",
+      "title": "波洛奈兹 · Op. 71 No. 2",
+      "duration": 200.65004460642382,
+      "attacks": 1,
+      "seek": "168.6",
+      "bar": "87",
+      "afterSeek": 5,
+      "ended": true
+    },
+    {
+      "id": "chopin_op71_3",
+      "title": "波洛奈兹 · Op. 71 No. 3",
+      "duration": 229.47627086952969,
+      "attacks": 4,
+      "seek": "192.9",
+      "bar": "83",
+      "afterSeek": 2,
+      "ended": true
+    }
+  ],
+  "errors": [],
+  "sequence": [
+    "波洛奈兹 · Op. 71 No. 1",
+    "波洛奈兹 · Op. 71 No. 2",
+    "波洛奈兹 · Op. 71 No. 3"
+  ],
+  "harmony": [
+    [
+      "30.3",
+      "G♭maj7/B♭",
+      "G♭maj7/B♭"
+    ],
+    [
+      "110.4",
+      "Fm/C",
+      "Fm/C"
+    ],
+    [
+      "198.3",
+      "D♭dim/E",
+      "D♭dim/E"
+    ]
+  ],
+  "passed": true
+}

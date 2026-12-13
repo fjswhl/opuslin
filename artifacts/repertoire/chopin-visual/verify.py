@@ -85,6 +85,11 @@ with sync_playwright() as pw:
         for work in scores:
             pid=tracks[work["id"]][3]
             term="肖邦 "+work["name"].split(" · ")[0].split("（")[0]
+            if pid == 2332:
+                term = "肖邦 Op.71"
+            if term in report["searches"]:
+                assert report["searches"][term] == pid
+                continue
             page.locator(".record-search input").fill(term)
             expect(page.locator(".work-rows")).to_have_attribute("data-query", term)
             expect(page.locator(f'.work-row[href="#works/{pid}"]')).to_be_visible()
@@ -135,6 +140,47 @@ with sync_playwright() as pw:
             )
             record["ended"] = True
         page.set_viewport_size(dict(width=1320, height=900))
+        if "chopin_op71_2" in report["files"]:
+            album("chopin_op71_2")
+            snap("op71-sequence")
+            page.get_by_role("button", name="顺序播放").press("Enter")
+            report["sequence"] = []
+            for i in range(3):
+                playing()
+                title = heading.inner_text()
+                assert title not in report["sequence"], title
+                report["sequence"].append(title)
+                slider.fill(str(round(float(slider.get_attribute("max")) - 1, 1)))
+                if i < 2:
+                    page.wait_for_function(
+                        "s => document.querySelector('.piece-name h1')?.innerText !== s",
+                        arg=title,
+                        timeout=90000,
+                    )
+                    page.evaluate("window.attacks=0")
+            expect(page.locator("#playBtn")).to_have_attribute("title", "播放 (Space)")
+            assert report["sequence"] == [f"波洛奈兹 · Op. 71 No. {i}" for i in (1, 2, 3)]
+            page.get_by_role("link", name="演奏室", exact=True).click()
+            page.get_by_role("button", name="音色与导出", exact=True).click()
+            current = page.locator("[data-current-chord]")
+            mark = page.locator(".follow-system .harmony-labels .current")
+            report["harmony"] = []
+            page.locator("#playBtn").click()
+            for seconds in (30, 106, 198):
+                slider.fill(str(seconds))
+                page.wait_for_function(
+                    """seconds => {
+                  const t=Number(document.querySelector('#seekSlider')?.value);
+                  const chord=document.querySelector('[data-current-chord]')?.textContent;
+                  return t>seconds+.2 && chord && document.querySelector('.follow-system .harmony-labels .current')?.textContent.startsWith(chord);
+                }""",
+                    arg=seconds,
+                )
+                report["harmony"].append(
+                    [slider.input_value(), current.inner_text(), mark.text_content()]
+                )
+            assert len({entry[1] for entry in report["harmony"]}) > 1
+            snap("harmony")
         assert not report["errors"], report["errors"]
         report["passed"] = True
     except Exception:
