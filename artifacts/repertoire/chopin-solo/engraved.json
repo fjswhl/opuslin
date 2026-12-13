@@ -150,5 +150,13 @@
     "format": "musicxml",
     "pitchHash": "cdb056f253768f947c788e69736837aee5b7d7186740038443ff47d05c521ac1",
     "sha256": "e86fe434283875a2a98fb7555514f35543c6bbd439781e1d3ba16c78d40bf88e"
+  },
+  "chopin_waltz_b21": {
+    "pages": 2,
+    "notes": 884,
+    "seconds": 74.66,
+    "format": "musicxml",
+    "pitchHash": "d1d6409a4e10aba784a964ec2e96f11b9addc154f947807c518f02f5b8e53084",
+    "sha256": "d28a1920bc028d83af8785ee2abb4a0e5f908d979770c795aee8a216da6c496b"
   }
 }

@@ -398,6 +398,27 @@
       "changes": "Pianora transcription, source pp. 1–3. Engraved for two staves in MusicXML. Editorial playback tempo. Transcription of pitches and rhythms with the written reprise. Includes split measures before and after the trio. First pickup labelled separately. Fingering and pedal omitted. Playback tempo is editorial. Attribution follows National Edition WN 27.",
       "packaged": true,
       "sha256": "e86fe434283875a2a98fb7555514f35543c6bbd439781e1d3ba16c78d40bf88e"
+    },
+    {
+      "id": "chopin_waltz_b21",
+      "composer": "Chopin",
+      "name": "降 A 大调圆舞曲 · B. 21",
+      "nameEn": "Waltz in A-flat major, B. 21",
+      "collection": "圆舞曲 · B. 21",
+      "file": "chopin-solo/waltz-b21.mxl",
+      "scoreType": "MusicXML",
+      "subtitle": "钢琴独奏 · Pianora 校订谱",
+      "subtitleEn": "Solo piano · Pianora edition",
+      "bars": 76,
+      "sourceUrl": "https://s9.imslp.org/files/imglnks/usimg/7/77/IMSLP140313-PMLP30273-FChopin_Waltz_in_A-flat_major%2C_B.21_BH1902.pdf",
+      "edition": "Breitkopf & Härtel, Leipzig, Klav. Bibl. 23183 II, 1902 · IMSLP #140313 · Public Domain",
+      "transcriber": "Pianora",
+      "license": "CC0 1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "sourceSha256": "3cc56a87c4e6481006ed889a00e8b75ce695c9133887f5ec45520b7eddbc2da7",
+      "changes": "Pianora transcription, source pp. 2–3. Engraved for two staves in MusicXML. Editorial playback tempo. Transcription including the written reprise, the Trio in D-flat and both endings. Split bars at section boundaries. The 3/8 tempo is editorial. The player reads the written score without expanding repeats or Da Capo.",
+      "packaged": true,
+      "sha256": "d28a1920bc028d83af8785ee2abb4a0e5f908d979770c795aee8a216da6c496b"
     }
   ]
 }

@@ -85,3 +85,6 @@ date	key	state	evidence	next
 2026-12-13	page:72018	暂缓	B.37 · WN 16 A 大调帕格尼尼的回忆。原谱 #37298 共五页，识别时多处声部超拍。	按各变奏校对连音及反复。
 2026-12-13	page:41966	暂缓	B.151 · WN 56 E 大调中板（纪念册页）。有 #17695 等候选，未取得可再分发的可靠底本。	核对 E 大调 Moderato 的谱源及版本。
 2026-12-13	series:chopin-solo	校订中	前两批新增 18 份，B.17 通过本地验收。作品号内 176/178。	先校订 Op.71 后两首，另 12 首见 review/chopin-solo.tsv。
+2026-12-13	page:16011	已验收	B.17 在正式站 955d951 校验哈希、起播、定位和结束。	复查时运行 scripts/verify-chopin-solo.py。
+2026-12-13	page:30273	待发布	B.21 改按 #140313 第 2–3 页重录，76 个谱面小节单元。本地验收见 artifacts/repertoire/chopin-solo/local.json。	核对正式站文件摘要与播放器。
+2026-12-13	series:chopin-solo	校订中	19 份正式站验收通过，另 1 份 B.21 已通过本地验收。	先校订 Op.71 后两首，另 11 首见 review/chopin-solo.tsv。

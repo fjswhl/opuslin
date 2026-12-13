@@ -19,7 +19,8 @@
     "chopin_mazurka_b16_bb": "faa98be97f62422ea51807de8f9d9d46d215ed1b729bcbc7b3bc5cb978321d94",
     "chopin_waltz_b44": "d0c6b1633ba95f493b907d6fdc09f5b8693b259a0de83e6c7b41663b2360117f",
     "chopin_hexameron_b113": "83ec52a82f40a06ec492297373237b0adea876371bfbd3377c7b5be871465754",
-    "chopin_contredanse_b17": "e86fe434283875a2a98fb7555514f35543c6bbd439781e1d3ba16c78d40bf88e"
+    "chopin_contredanse_b17": "e86fe434283875a2a98fb7555514f35543c6bbd439781e1d3ba16c78d40bf88e",
+    "chopin_waltz_b21": "d28a1920bc028d83af8785ee2abb4a0e5f908d979770c795aee8a216da6c496b"
   },
   "searches": {
     "肖邦第一钢琴奏鸣曲": 2362,
@@ -123,7 +124,7 @@
       "id": "chopin_op72_4",
       "title": "G 大调第二苏格兰舞曲 · Op. 72 No. 4",
       "duration": 20.0,
-      "attacks": 6,
+      "attacks": 5,
       "seek": "12.7",
       "bar": "12",
       "afterSeek": 1,
@@ -143,7 +144,7 @@
       "id": "chopin_op22",
       "title": "平静的行板与华丽大波洛奈兹 · Op. 22（钢琴版）",
       "duration": 714.3090412569013,
-      "attacks": 12,
+      "attacks": 11,
       "seek": "600.3",
       "bar": "333",
       "afterSeek": 5,
@@ -217,6 +218,16 @@
       "seek": "58.2",
       "bar": "49",
       "afterSeek": 5,
+      "ended": true
+    },
+    {
+      "id": "chopin_waltz_b21",
+      "title": "降 A 大调圆舞曲 · B. 21",
+      "duration": 74.6590909090909,
+      "attacks": 3,
+      "seek": "62.8",
+      "bar": "63",
+      "afterSeek": 2,
       "ended": true
     }
   ],
