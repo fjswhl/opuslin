@@ -1,0 +1,23 @@
+{
+  "origin": "http://127.0.0.1:8896",
+  "files": {
+    "chopin_polonaise_b13": "7500b5bbfcd2c8292dcffef0c466b3ef6aa1a081c1ac7aec4ea0ffd2adb4a6ab"
+  },
+  "searches": {
+    "肖邦 降 B 小调波洛奈兹": 45768
+  },
+  "playback": [
+    {
+      "id": "chopin_polonaise_b13",
+      "title": "降 B 小调波洛奈兹 · B. 13（WN 10）",
+      "duration": 104.35464861224197,
+      "attacks": 1,
+      "seek": "87.8",
+      "bar": "52",
+      "afterSeek": 1,
+      "ended": true
+    }
+  ],
+  "errors": [],
+  "passed": true
+}
