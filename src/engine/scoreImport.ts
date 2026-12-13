@@ -264,9 +264,80 @@ async function readMusicXmlText(file: File): Promise<string> {
   return decoder.decode(entries.get(targetPath)!);
 }
 
-/**
- * Parse MusicXML (.musicxml / .xml / .mxl) into a standard Midi object + extracted arpeggio annotations.
- */
+interface PendingNote {
+  midi: number;
+  ticks: number;
+  durationTicks: number;
+  velocity: number;
+  voiceId: string;
+  ornament?: Ornament;
+  mark: ScoreMark;
+  grace?: { chord: boolean; previous: number; following: number };
+}
+
+// MusicXML grace notes don't advance the measure cursor. Allocate their time
+// in voice order, before MIDI sorting destroys the order of equal-tick notes.
+function scheduleGraces(notes: PendingNote[]) {
+  const voices = new Map<string, PendingNote[]>();
+  for (const n of notes) {
+    if (!voices.has(n.voiceId)) voices.set(n.voiceId, []);
+    voices.get(n.voiceId)!.push(n);
+  }
+  for (const voice of voices.values()) {
+    for (let i = 0; i < voice.length;) {
+      if (!voice[i].grace) { i++; continue; }
+      const at = voice[i].ticks;
+      const last = i-1;
+      const previous = voice[last];
+      const groups: PendingNote[][] = [];
+      while (voice[i]?.grace && voice[i].ticks === at) {
+        const note = voice[i++];
+        if (!note.grace!.chord || !groups.length) groups.push([]);
+        groups[groups.length-1].push(note);
+      }
+      const host = voice[i]?.ticks === at ? voice[i] : undefined;
+      const following = host && (at < groups.length || groups.some(([n]) => n.grace!.following > 0));
+      const gap = at - (previous?.ticks ?? 0);
+      const source = following ? host.durationTicks : Math.min(previous?.durationTicks ?? gap, gap);
+      const desired = groups.map(([n]) => {
+        const pct = following ? n.grace!.following : n.grace!.previous;
+        return Number.isFinite(pct) && pct > 0 && source > 0 ? source * Math.min(pct,100) / 100 : n.durationTicks;
+      });
+      const total = desired.reduce((a,b) => a+b, 0);
+      const available = following ? host.durationTicks : gap;
+      const span = Math.min(Math.max(groups.length, Math.round(total)), Math.max(groups.length, Math.floor(available * 0.75)));
+      const start = following ? at : Math.max(0, at - span);
+      if (following) {
+        for (let k = i; voice[k]?.ticks === at && !voice[k].grace; k++) {
+          voice[k].ticks += span;
+          voice[k].durationTicks = Math.max(1, voice[k].durationTicks - span);
+        }
+      } else if (previous) {
+        for (let k = last; k >= 0 && voice[k].ticks === previous.ticks; k--) {
+          const n = voice[k];
+          if (n.ticks+n.durationTicks === at) n.durationTicks = Math.max(1, start-n.ticks);
+        }
+      }
+      let cursor = start, used = 0;
+      groups.forEach((chord, j) => {
+        used += desired[j];
+        const end = Math.min(start+span-(groups.length-j-1),
+          Math.max(cursor+1, start+Math.round(used / (total || 1) * span)));
+        for (const n of chord) {
+          n.ticks = cursor;
+          n.durationTicks = end-cursor;
+          if (previous && cursor < n.mark.measureStart) {
+            n.mark.measure = previous.mark.measure;
+            n.mark.measureStart = previous.mark.measureStart;
+          }
+        }
+        cursor = end;
+      });
+    }
+  }
+}
+
+/** Parse MusicXML, keeping the written rhythm independent from grace attacks. */
 export async function parseMusicXmlFile(file: File): Promise<ImportedScoreData> {
   const xmlText = await readMusicXmlText(file);
   const voices = new Map<Note,string>();
@@ -323,8 +394,8 @@ export async function parseMusicXmlFile(file: File): Promise<ImportedScoreData> 
     const trillLines = new Set<string>();
 
     // Active ties keyed by `${voice}_${staff}_${midiPitch}` -> { ticks, durationTicks, velocity }
-    const openTies = new Map<string, { midi: number; ticks: number; durationTicks: number; velocity: number }>();
-    const pendingNotes: Array<{ midi: number; ticks: number; durationTicks: number; velocity: number; voiceId: string; ornament?: Ornament }> = [];
+    const openTies = new Map<string, PendingNote>();
+    const pendingNotes: PendingNote[] = [];
 
     const measures = Array.from(part.children).filter((el) => el.tagName === 'measure');
     for (const measure of measures) {
@@ -411,14 +482,17 @@ export async function parseMusicXmlFile(file: File): Promise<ImportedScoreData> 
           cursorTick += dTicks;
           if (cursorTick > maxMeasureEndTick) maxMeasureEndTick = cursorTick;
         } else if (tag === 'note') {
-          const isGrace = Boolean(child.querySelector('grace'));
+          const grace = child.querySelector('grace');
+          const isGrace = Boolean(grace);
           const isChord = Boolean(child.querySelector('chord'));
           const isRest = Boolean(child.querySelector('rest'));
           const durDiv = parseFloat(child.querySelector('duration')?.textContent || '0');
-          const durTicks = isGrace ? Math.round(PPQ * 0.14) : Math.max(1, Math.round((durDiv / divisions) * PPQ));
+          const short = child.querySelector('type')?.textContent?.trim();
+          const durTicks = isGrace ? Math.round(PPQ * (short === '16th' ? 0.06 : short === '32nd' ? 0.03 : 0.12))
+            : Math.max(1, Math.round((durDiv / divisions) * PPQ));
 
           const onsetTick = isGrace
-            ? Math.max(0, cursorTick - durTicks)
+            ? cursorTick
             : isChord
               ? lastNoteOnsetTick
               : cursorTick;
@@ -466,15 +540,7 @@ export async function parseMusicXmlFile(file: File): Promise<ImportedScoreData> 
                   prev.durationTicks += durTicks;
                   if (!hasTieStart) openTies.delete(tieKey);
                 } else {
-                  const noteObj = {
-                    ornament, voiceId: staff + "/" + voice,
-                    midi: midiPitch,
-                    ticks: onsetTick,
-                    durationTicks: durTicks,
-                    velocity: curVel,
-                  };
-                  staves.set(onsetTick + '/' + midiPitch, Number(staff));
-                  performanceMarks.set([midi.tracks.length - 1, onsetTick, midiPitch].join('/'), {
+                  const mark: ScoreMark = {
                     voice: Number(voice) || pIdx + 1, divisions, measure: barNum - 1, measureStart: measureStartTick,
                     dynamic, dynamicStart,
                     slurBeam: [
@@ -483,7 +549,13 @@ export async function parseMusicXmlFile(file: File): Promise<ImportedScoreData> 
                     ],
                     notation: ['trill-mark','tenuto','accent','staccato','fermata','arpeggiate','strong-accent','cue','slash']
                       .map(tag => Number(Boolean(child.querySelector(tag)))),
-                  });
+                  };
+                  const noteObj: PendingNote = {
+                    ornament, voiceId: staff + "/" + voice, mark,
+                    midi: midiPitch, ticks: onsetTick, durationTicks: durTicks, velocity: curVel,
+                    grace: grace ? { chord: isChord, previous: Number(grace.getAttribute('steal-time-previous')),
+                      following: Number(grace.getAttribute('steal-time-following')) } : undefined,
+                  };
                   pendingNotes.push(noteObj);
                   if (hasTieStart) openTies.set(tieKey, noteObj);
                 }
@@ -502,8 +574,11 @@ export async function parseMusicXmlFile(file: File): Promise<ImportedScoreData> 
       partTick = maxMeasureEndTick;
     }
 
+    if (pendingNotes.some(n => n.grace)) scheduleGraces(pendingNotes);
     pendingNotes.sort((a, b) => a.ticks - b.ticks || a.midi - b.midi);
-    for (const { ornament, voiceId, ...n } of pendingNotes) {
+    for (const { ornament, voiceId, mark, grace, ...n } of pendingNotes) {
+      staves.set(n.ticks + '/' + n.midi, Number(voiceId.split('/')[0]));
+      performanceMarks.set([pIdx,n.ticks,n.midi].join('/'), mark);
       track.addNote(n);
       voices.set(track.notes[track.notes.length - 1], voiceId);
       if (ornament) ornamentMarks.set(track.notes[track.notes.length - 1], ornament);

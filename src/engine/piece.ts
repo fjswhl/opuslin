@@ -1,9 +1,12 @@
 import { Midi } from '@tonejs/midi';
 import digests from '../assets/score-playback/index.json';
+import signs from '../assets/score-playback/ornaments.json';
+import { readLilyOrnaments, type ScoreOrnament } from './ornaments';
 import { lilypondEngine } from './instances';
 import { importedSheetLoader } from './importedSheet';
 import type { ImportedScoreData } from './scoreImport';
 import { t } from '../i18n';
+import type { WrittenChord } from './harmony';
 import type { SimpleNote } from './arpeggio';
 import type { TakeRecord } from '../store/useStudioStore';
 import { notesToMidiBytes } from './pianoflow';
@@ -19,6 +22,7 @@ async function prepare(id: string, source: string, imported: ImportedScoreData |
   if (imported)
     return {
       scoreMidi: imported.midi,
+      ornaments: imported.ornaments ?? [],
       loadPages: importedSheetLoader(imported),
       writtenChords: imported.writtenChords ?? [],
     };
@@ -27,7 +31,7 @@ async function prepare(id: string, source: string, imported: ImportedScoreData |
   const hash = Array.from(new Uint8Array(bytes), (v) => v.toString(16).padStart(2, '0')).join('');
   const bundled = (digests as Record<string, string>)[id] === hash;
   // Only cache catalog scores. A new edition or a compiler change gets a fresh key.
-  const key = '/score-playback/v1/' + hash + '.mid';
+  const key = '/score-playback/v2/' + hash;
   const cache =
     !bundled && 'caches' in window
       ? await caches.open('pianora-score-playback-v1').catch(() => undefined)
@@ -37,15 +41,36 @@ async function prepare(id: string, source: string, imported: ImportedScoreData |
       ? await fetch(editions['../assets/score-playback/' + id + '.mid'])
       : await cache?.match(key);
     if (res?.ok) {
-      const scoreMidi = new Midi(await res.arrayBuffer());
+      let scoreMidi: Midi;
+      let ornaments: ScoreOrnament[];
+      let writtenChords: WrittenChord[] = [];
+      if (bundled) {
+        scoreMidi = new Midi(await res.arrayBuffer());
+        const composer = source.match(/\bcomposer\s*=\s*"([^"]+)"/)?.[1] ?? '';
+        ornaments = readLilyOrnaments(scoreMidi, (signs as Record<string, string>)[id] ?? '', composer);
+      } else {
+        const entry = await res.formData();
+        scoreMidi = new Midi(await (entry.get('midi') as Blob).arrayBuffer());
+        ornaments = JSON.parse(String(entry.get('ornaments')));
+        writtenChords = JSON.parse(String(entry.get('chords')));
+        if (!Array.isArray(ornaments) || !Array.isArray(writtenChords)) throw Error('Incomplete cached score');
+      }
       if (scoreMidi.duration > 0)
-        return { scoreMidi, loadPages: lilypondEngine.sheetLoader(source), writtenChords: [] };
+        return { scoreMidi, ornaments, loadPages: lilypondEngine.sheetLoader(source), writtenChords };
     }
   } catch {
     /* Fall back to the source when a browser cache is incomplete. */
   }
   const compiled = await lilypondEngine.compile(source);
-  if (cache) void cache.put(key, new Response(new Uint8Array(compiled.scoreMidi.toArray()))).catch(() => {});
+  if (cache) {
+    // Commit the MIDI and its note-indexed plan together. A bare MIDI cannot
+    // distinguish a written trill from a single sustained note.
+    const entry = new FormData();
+    entry.set('midi', new Blob([new Uint8Array(compiled.midiBytes)]));
+    entry.set('chords', JSON.stringify(compiled.writtenChords));
+    entry.set('ornaments', JSON.stringify(compiled.ornaments));
+    void cache.put(key, new Response(entry)).catch(() => {});
+  }
   return compiled;
 }
 

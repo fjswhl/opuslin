@@ -6,6 +6,7 @@ const kinds = ['trill', 'prall', 'mordent', 'prallmordent', 'turn', 'reverseturn
 type Kind = (typeof kinds)[number];
 export interface Ornament {
   kind: Kind;
+  printed?: boolean;
   upper: number;
   lower: number;
   start?: 'upper' | 'below' | 'main';
@@ -29,7 +30,17 @@ export interface ScoreOrnament extends Ornament {
   writtenGap: number;
   quarterSeconds: number;
   writtenDuration: number;
-  baroque: boolean;
+  period?: 'baroque' | 'classical' | 'romantic';
+  baroque?: boolean; // Earlier saved performances.
+}
+
+// Use conservative defaults only where the edition leaves phrasing open.
+function ornamentPeriod(composer: string): ScoreOrnament['period'] {
+  const name = composer.normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+  if (/carl philipp|c\.?\s*p\.?\s*e\.?\s*bach|johann christian/i.test(name)) return 'classical';
+  if (/\b(bach|handel|haendel|scarlatti|rameau|couperin|telemann|vivaldi|bwv)\b|巴赫|亨德尔|斯卡拉蒂/i.test(name)) return 'baroque';
+  if (/\b(mozart|haydn|beethoven|clementi|kuhlau)\b|莫扎特|海顿|贝多芬/i.test(name)) return 'classical';
+  if (/\b(chopin|schumann|schubert|liszt|brahms|mendelssohn|rachmaninoff|tchaikovsky|grieg|burgmuller)\b|肖邦|舒曼|舒伯特|李斯特|勃拉姆斯/i.test(name)) return 'romantic';
 }
 
 interface Neighbours {
@@ -45,6 +56,7 @@ export function collectOrnaments(
   links?: Map<Note, Neighbours>
 ): ScoreOrnament[] {
   if (!marks.size) return [];
+  const period = ornamentPeriod(composer);
   const ordered = midi.tracks
     .flatMap((track) => track.notes)
     .sort((a, b) => a.ticks - b.ticks || a.midi - b.midi);
@@ -75,7 +87,7 @@ export function collectOrnaments(
           writtenGap: adjacent.next ? adjacent.next.time - n.time : n.duration,
           writtenDuration: n.duration,
           quarterSeconds: midi.header.ticksToSeconds(n.ticks + midi.header.ppq) - n.time,
-          baroque: /johann sebastian bach|j\.?\s*s\.?\s*bach|bwv\s*\d/i.test(composer),
+          period,
         });
       }
   }
@@ -86,7 +98,9 @@ const clamp = (value: number, lo: number, hi: number) => Math.min(hi, Math.max(l
 
 function pitchesFor(mark: ScoreOrnament, span: number, interval: number, previous?: SimpleNote) {
   const { pitch: p, upper, lower, kind } = mark;
-  const start = mark.start ?? (kind === 'trill' && mark.baroque && previous?.p !== upper ? 'upper' : 'main');
+  const upperStart = mark.baroque || mark.period === 'baroque' ||
+    (mark.period === 'classical' && mark.writtenDuration >= mark.quarterSeconds);
+  const start = mark.start ?? (kind === 'trill' && upperStart && previous?.p !== upper ? 'upper' : 'main');
   const first = start === 'upper' ? upper : start === 'below' ? lower : p;
   let pitches: number[];
   if (kind === 'turn' || kind === 'reverseturn') {
@@ -123,7 +137,8 @@ function performMark(
   mark: ScoreOrnament,
   previous: SimpleNote | undefined,
   next: SimpleNote | undefined,
-  character: number
+  character: number,
+  flourish: number
 ): SimpleNote[] {
   const gap = next ? next.s - n.s : n.d;
   // A pedal tail or legato overlap is not extra time in which to insert attacks.
@@ -133,10 +148,12 @@ function performMark(
   // model predicts a short key release for the single unornamented host.
   const measured = mark.second !== undefined || mark.last !== undefined;
   const carry = measured || (mark.kind === 'trill' && mark.writtenDuration >= mark.quarterSeconds);
-  const span = carry && next ? writtenSpan : Math.min(n.d, writtenSpan);
+  // Allow a clipped key a short flourish if there is room before the next onset.
+  const span = carry && next ? writtenSpan : Math.min(Math.max(0.045, n.d), writtenSpan);
   if (span < 0.018 || n.p !== mark.pitch) return [n];
   const beat = mark.quarterSeconds * stretch;
-  const interval = clamp(0.054 + 0.039 * beat + 0.012 * character, 0.048, 0.14);
+  const detail = measured || mark.beats !== undefined ? 0 : flourish;
+  const interval = clamp((0.054 + 0.039 * beat + 0.012 * character) * (1 - detail * 0.3), 0.043, 0.16);
   const pitches = pitchesFor(mark, span, interval, previous);
   if (pitches.some((p) => !Number.isInteger(p) || p < 0 || p > 127) || span / pitches.length < 0.002)
     return [n];
@@ -154,7 +171,7 @@ function performMark(
   const landing = clamp(mark.last ?? inferredLanding, 0.002, 0.999);
   const risingIntoMark = previous && previous.p < n.p;
   const leadWeight = prepared ? 1.7 + 0.55 * character + (risingIntoMark ? 0.7 : 0) : 1.15;
-  const accelerate = mark.accelerate ?? (full && last > 4);
+  const accelerate = mark.accelerate ?? (full && last > 4 && mark.period !== 'classical' && mark.period !== 'baroque');
   const firstWeight = accelerate ? Math.max(1.65, leadWeight) : leadWeight;
   const second =
     last === 1
@@ -179,27 +196,36 @@ function performMark(
       s: n.s + offset,
       scoreTime: n.scoreTime ?? n.s,
       d: i === last ? span - offset : (onsets[i + 1] - fraction) * span,
-      v: clamp(Math.round(n.v * (emphasis + (0.07 * direction + melodicLift) * fraction)), 1, 127),
+      v: clamp(Math.round(n.v * (emphasis + (0.07 * direction + melodicLift) * fraction +
+        (p !== mark.pitch ? 0.12 * detail : 0))), 1, 127),
     };
   });
 }
 
 // Principal notes may already have been reordered by arpeggio restoration.
-export function playOrnaments(notes: SimpleNote[], plan: ScoreOrnament[], seed = 0): SimpleNote[] {
+export function playOrnaments(notes: SimpleNote[], plan: ScoreOrnament[], seed = 0, flourish = 0,
+  inspect?: (mark: ScoreOrnament, attacks: SimpleNote[]) => void): SimpleNote[] {
   if (!plan.length) return notes;
+  const expanded = ornamentAttacks(notes, plan, seed, flourish, inspect);
+  return notes.flatMap((n) => expanded.get(n) ?? [n]).sort((a, b) => a.s - b.s || a.p - b.p);
+}
+
+// Keep the per-note mapping when the caller must retain individual MIDI
+// tracks, programs, channels and their pedal events.
+export function ornamentAttacks(notes: SimpleNote[], plan: ScoreOrnament[], seed = 0, flourish = 0,
+  inspect?: (mark: ScoreOrnament, attacks: SimpleNote[]) => void) {
   const byIndex = new Map(notes.map((n, i) => [n.scoreIndex ?? i, n]));
   const expanded = new Map<SimpleNote, SimpleNote[]>();
   // One repeatable phrasing choice per take, shared across the passage.
   const character = ((Math.imul(seed, 2654435761) >>> 0) / 0xffffffff) * 2 - 1;
   for (const mark of plan) {
     const n = byIndex.get(mark.index);
-    if (n)
-      expanded.set(
-        n,
-        performMark(n, mark, byIndex.get(mark.previous ?? -1), byIndex.get(mark.next ?? -1), character)
-      );
+    const attacks = n ? performMark(n, mark, byIndex.get(mark.previous ?? -1),
+      byIndex.get(mark.next ?? -1), character, flourish) : [];
+    inspect?.(mark, attacks);
+    if (n) expanded.set(n, attacks);
   }
-  return notes.flatMap((n) => expanded.get(n) ?? [n]).sort((a, b) => a.s - b.s || a.p - b.p);
+  return expanded;
 }
 
 export function readLilyOrnaments(midi: Midi, sidecar: string, composer: string): ScoreOrnament[] {
@@ -220,11 +246,11 @@ export function readLilyOrnaments(midi: Midi, sidecar: string, composer: string)
   const marks = new Map<Note, Ornament>();
   const links = new Map<Note, Neighbours>();
   for (const line of sidecar.trim().split('\n')) {
-    const [moment, pitch, name, upper, lower, prevTime, prevPitch, nextTime, nextPitch] = line.split('\t');
+    const [moment, pitch, name, upper, lower, prevTime, prevPitch, nextTime, nextPitch, source] = line.split('\t');
     const kind = kinds.find((k) => k === name);
     const n = lookup(moment, pitch);
     if (!kind || !n) continue;
-    marks.set(n, { kind, upper: Number(upper), lower: Number(lower) });
+    marks.set(n, { kind, upper: Number(upper), lower: Number(lower), printed: source === 'glyph' });
     links.set(n, { previous: lookup(prevTime, prevPitch), next: lookup(nextTime, nextPitch) });
   }
   return collectOrnaments(midi, marks, composer, undefined, links);

@@ -7,6 +7,7 @@ import os
 import subprocess
 import tempfile
 from pathlib import Path
+from control_actions import choose_option
 from playwright.sync_api import expect, sync_playwright
 
 root = Path(__file__).resolve().parents[1]
@@ -36,7 +37,7 @@ with tempfile.TemporaryDirectory() as tmp, sync_playwright() as pw:
     with page.expect_file_chooser() as picker:
         page.get_by_role("button", name="导入乐谱").click()
     picker.value.set_files(file)
-    page.locator("summary").first.click()
+    choose_option(page.locator("#performanceModel"), "pianoflow")
     page.locator("#cfmSteps").fill("4")
     page.locator("#renderBtn").click()
     page.wait_for_url("**/#studio", timeout=180000)

@@ -10,11 +10,16 @@ import { DOMParser } from 'linkedom';
 
 const { values, positionals: files } = parseArgs({
   allowPositionals: true,
-  options: { reference: { type: 'string' }, help: { type: 'boolean', short: 'h' } },
+  options: {
+    reference: { type: 'string' }, 'strict-ornaments': { type: 'boolean' },
+    'expect-ornaments': { type: 'string' }, help: { type: 'boolean', short: 'h' },
+  },
 });
+const expected = values['expect-ornaments'];
 if (values.help || !files.length ||
+    (expected !== undefined && (files.length !== 1 || !/^\d+$/.test(expected))) ||
     (values.reference !== undefined && (files.length !== 1 || !/\.midi?$/i.test(values.reference)))) {
-  console.log('npm run scores:check -- SCORE [SCORE ...]\nnpm run scores:check -- SCORE --reference EDITION.mid');
+  console.log('npm run scores:check -- [--strict-ornaments] SCORE [SCORE ...]\nnpm run scores:check -- SCORE [--expect-ornaments N] [--reference EDITION.mid]');
   process.exit(values.help ? 0 : 2);
 }
 
@@ -22,6 +27,7 @@ globalThis.DOMParser = DOMParser;
 const { outputFiles } = await build({
   stdin: {
     contents: `export { parseDirectScoreFile } from './scoreImport';
+               export { playOrnaments } from './ornaments';
                export { BrowserLilyPondEngine } from './lilypond';`,
     resolveDir: fileURLToPath(new URL('../../src/engine/', import.meta.url)),
   },
@@ -42,6 +48,33 @@ const engine = await import('data:text/javascript;base64,' + Buffer.from(outputF
 const lilypond = new engine.BrowserLilyPondEngine();
 const sha = data => createHash('sha256').update(data).digest('hex');
 
+// Compare the source's lower bound with the mapped plan, then realize each sign
+// on the original score clock. Repeats may legitimately add more occurrences.
+function auditOrnaments(score, midi) {
+  const plan = score.ornaments ?? [];
+  const issues = [];
+  const printed = plan.filter(m => m.printed).length;
+  // The MIDI pass sees note-attached signs after expansion of variables,
+  // repeats and tags. Raw source also contains definitions used only for layout.
+  if (score.ornamentEvents > plan.length) issues.push('Review unlinked LilyPond ornaments');
+  if (score.musicXmlText) {
+    const doc = new DOMParser().parseFromString(score.musicXmlText, 'application/xml');
+    const ornaments = Array.from(doc.querySelectorAll('note > notations > ornaments'));
+    const signs = ornaments.filter(o => o.querySelector('trill-mark,inverted-mordent,mordent,turn,inverted-turn'));
+    if (signs.length > plan.length) issues.push('Review unlinked MusicXML ornaments');
+    const extra = new Set(ornaments.flatMap(o => Array.from(o.children, el => el.tagName))
+      .filter(tag => !['trill-mark','inverted-mordent','mordent','turn','inverted-turn','wavy-line','accidental-mark'].includes(tag)));
+    for (const tag of extra) issues.push('Review unsupported ornament ' + tag);
+  }
+  const notes = midi.tracks.flatMap(t => t.notes).sort((a,b) => a.ticks-b.ticks || a.midi-b.midi)
+    .map(n => ({p:n.midi, s:n.time, d:n.duration, v:Math.round(n.velocity*127)}));
+  const rendered = engine.playOrnaments(notes, plan, 0, 0, (m,hits) => {
+    if (hits.length < 2 || hits.some((h,i) => !Number.isFinite(h.s) || (i && h.s <= hits[i-1].s)))
+      issues.push('Check ' + m.kind + ' at note index ' + m.index);
+  });
+  return { printed, extraAttacks: rendered.length-notes.length, issues };
+}
+
 async function load(path) {
   const bytes = await readFile(path);
   const score = extname(path).toLowerCase() === '.ly'
@@ -57,6 +90,7 @@ async function load(path) {
     summary: {
       file: basename(path), sha256: sha(bytes), notes: events.length,
       seconds: Number(midi.duration.toFixed(2)), ornaments: score.ornaments?.length ?? 0,
+      ornamentCheck: auditOrnaments(score, midi),
       pitchHash: sha(Uint8Array.from(events, row => row[0])),
       eventHash: sha(JSON.stringify(events)),
     },
@@ -93,6 +127,9 @@ async function check() {
         summary.pitchOnsetDuration = difference(reference.events, events, 3);
         summary.firstExtra = difference(events, reference.events, 3).firstMissing;
       }
+      if (expected !== undefined && summary.ornaments !== Number(expected))
+        summary.ornamentCheck.issues.push('Expected ' + expected + ' ornaments, found ' + summary.ornaments);
+      if ((values['strict-ornaments'] || expected !== undefined) && summary.ornamentCheck.issues.length) process.exitCode = 1;
       console.log(JSON.stringify(summary));
     } catch (error) {
       process.exitCode = 1;

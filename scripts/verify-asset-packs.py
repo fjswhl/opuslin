@@ -6,6 +6,7 @@ import os
 import time
 from pathlib import Path
 from urllib.parse import urlsplit
+from control_actions import choose_option
 from playwright.sync_api import expect, sync_playwright
 
 root = Path(__file__).resolve().parents[1]
@@ -20,6 +21,7 @@ report = {}
 
 
 def generate(page):
+    choose_option(page.locator("#performanceModel"), "pianoflow")
     page.locator("#renderBtn").click()
     page.wait_for_function("location.hash === '#studio' || document.querySelector('#errBox')", timeout=180000)
     assert page.url.endswith("#studio"), page.locator("#errBox").inner_text()

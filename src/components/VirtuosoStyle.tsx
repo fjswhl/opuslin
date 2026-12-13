@@ -1,0 +1,121 @@
+import { useState } from 'react';
+import { Check, RotateCcw } from 'lucide-react';
+import { naturalStyle, type Interpretation } from '../engine/performance/interpretation';
+import { t } from '../i18n';
+import { useStudioStore } from '../store/useStudioStore';
+import { Slider } from './ui/slider';
+import { Button } from './ui/button';
+import './virtuosoStyle.css';
+
+const controls = [
+  ['freedom', '演奏自由度', '忠于谱面', '更自由'],
+  ['rubato', '速度起伏', '平稳', '舒展'],
+  ['touch', '触键', '轻柔', '有力'],
+  ['melody', '声部平衡', '突出伴奏', '突出旋律'],
+  ['legato', '连奏程度', '短促', '连贯'],
+  ['pedal', '延音踏板', '干净', '丰润'],
+  ['ornaments', '装饰音', '克制', '华丽'],
+] as const;
+
+const presets = [
+  ['歌唱', { rubato: 35, melody: 52, legato: 25, touch: -10, ornaments: 15 }],
+  ['明晰', { freedom: -22, rubato: -38, touch: 10, legato: -28, pedal: -42, ornaments: 20 }],
+  ['静谧', { touch: -45, melody: 24, rubato: 12, legato: 18, pedal: 15, ornaments: -45 }],
+] as const;
+
+export function VirtuosoStyle({ live = false }: { live?: boolean }) {
+  const take = useStudioStore((s) => (live ? s.takes.find((t) => t.id === s.activeTakeId) : undefined));
+  const initial = useStudioStore((s) => s.virtuosoStyle);
+  const disabled = useStudioStore((s) => s.busy || s.exportingWav || s.liveActive || s.comparing);
+  const [saved, setSaved] = useState<Interpretation>();
+  const [saving, setSaving] = useState(false);
+  const style = take?.virtuoso?.style ?? initial;
+  const change = (value: Interpretation) => useStudioStore.getState().setVirtuosoStyle(value, live);
+  const dirty = Object.values(style).some(Boolean);
+  async function save() {
+    setSaving(true);
+    try {
+      await useStudioStore.getState().saveInterpretation();
+      if (!useStudioStore.getState().historyWarning) setSaved(style);
+    } finally {
+      setSaving(false);
+    }
+  }
+  return (
+    <section className="vn-style" aria-label={t('演奏风格')}>
+      <div className="vn-line">
+        <h2>{t('演奏风格')}</h2>
+        <Button variant="ghost" size="sm" disabled={disabled || !dirty} onClick={() => change(naturalStyle)}>
+          <RotateCcw />
+          {t('恢复原演奏')}
+        </Button>
+      </div>
+      <p>{live ? t('边听边调，只改变当前版本。') : t('在原始演奏基础上调整，生成后仍可微调。')}</p>
+      <div className="vn-presets">
+        {presets.map(([name, settings]) => {
+          const preset = { ...naturalStyle, ...settings };
+          return (
+            <Button
+              key={name}
+              size="sm"
+              variant="toggle"
+              disabled={disabled}
+              aria-pressed={controls.every(([key]) => style[key] === preset[key])}
+              onClick={() => change(preset)}
+            >
+              {t(name)}
+            </Button>
+          );
+        })}
+      </div>
+      <div className="vn-grid">
+        {controls.map(([key, label, min, max]) => {
+          const v = style[key];
+          const id = (live ? 'vn-studio-' : 'vn-editor-') + key;
+          return (
+            <div key={key} className="vn-dial">
+              <div className="vn-line">
+                <label htmlFor={id}>{t(label)}</label>
+                <output htmlFor={id}>
+                  {v > 0 ? '+' : ''}
+                  {v}
+                </output>
+              </div>
+              <Slider
+                id={id}
+                min={-100}
+                max={100}
+                step={1}
+                value={v}
+                disabled={disabled}
+                aria-valuetext={v ? t(v > 0 ? max : min) + ' ' + Math.abs(v) : t('原始演奏')}
+                onChange={(e) => change({ ...style, [key]: Number(e.target.value) })}
+              />
+              <div className="vn-line vn-scale" aria-hidden="true">
+                <span>{t(min)}</span>
+                <span>{t(max)}</span>
+              </div>
+            </div>
+          );
+        })}
+      </div>
+      {live && (
+        <div className="vn-line vn-save">
+          <span>
+            VirtuosoNet · {t('随机种子')} {take?.seed}
+          </span>
+          <Button size="sm" variant="outline" onClick={save} disabled={disabled || saving || saved === style}>
+            {saved === style ? (
+              <>
+                <Check />
+                {t('已存入生成记录')}
+              </>
+            ) : (
+              t('保存到生成记录')
+            )}
+          </Button>
+        </div>
+      )}
+    </section>
+  );
+}

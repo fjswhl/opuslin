@@ -1,4 +1,4 @@
-import { takeModelNames } from '../engine/performance/types';
+import { defaultModel, takeModelNames } from '../engine/performance/types';
 import { t, display } from '../i18n';
 import { useMemo } from 'react';
 import { Plus } from 'lucide-react';
@@ -15,7 +15,7 @@ const STAGE_META = [
 ];
 
 export function GenerationRecord() {
-  const model = useStudioStore(s => s.takes.find(take => take.id === s.activeTakeId)?.model ?? 'pianoflow');
+  const model = useStudioStore(s => s.takes.find(take => take.id === s.activeTakeId)?.model ?? defaultModel);
   const stages = useStudioStore((s) => s.stages);
   if (model === 'midi') return null;
   return (

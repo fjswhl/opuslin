@@ -1,6 +1,7 @@
 import { staffByMidi } from '../engine/practice';
-import { playOrnaments, type ScoreOrnament } from '../engine/ornaments';
-import { modelNames, takeModelNames, type Pedal } from '../engine/performance/types';
+import { ornamentAttacks, playOrnaments, type ScoreOrnament } from '../engine/ornaments';
+import { defaultModel, modelNames, takeModelNames, type Pedal, type Performance } from '../engine/performance/types';
+import { interpret, naturalStyle, type Interpretation, type VirtuosoSource } from '../engine/performance/interpretation';
 import { modelScore, renderLocal } from '../engine/performance/client';
 import { setPianoFlowPreload } from '../engine/assetPacks';
 import { withSustain } from '../engine/performance/playback';
@@ -40,7 +41,7 @@ import { rememberGeneration, getGeneration, getGenerationPages, storeGenerationP
 import type { SavedNotation } from '../engine/savedNotation';
 import { readFollowScore } from '../engine/followScore';
 import { scoreToPerformanceTime } from '../engine/performanceClock';
-import { finalTakeMidi } from '../engine/takeMidi';
+import { finalTakeMidi, scoreMidiBytes } from '../engine/takeMidi';
 
 export type TrackKey = 'score' | 'pianoflow_raw' | 'final_restored';
 export type StageStatus = 'idle' | 'active' | 'done';
@@ -55,6 +56,7 @@ export interface TakeRecord {
   finalMidi?: Uint8Array<ArrayBuffer>;
   ornamentSeed?: number; // Keep the parent take’s ornament character during local edits.
   principalNotes?: SimpleNote[]; // Before chord rolls and ornament realization, for live adjustments
+  virtuoso?: VirtuosoSource;
   perfState?: PerfState;
   midi?: { raw: SimpleNote[]; restored: SimpleNote[]; pedals: Pedal[] };
   rawNotes: SimpleNote[];
@@ -91,12 +93,31 @@ function summarizeNotes(notes: SimpleNote[]): DisplayText {
 }
 
 function restorePerformance(score: Midi, principals: SimpleNote[], annotations: RawArpeggioAnnotation[],
-  sweep: number, ornaments: ScoreOrnament[], seed: number) {
+  sweep: number, ornaments: ScoreOrnament[], seed: number, flourish = 0) {
   const indexed = ornaments.length ? principals.map((n,scoreIndex) => ({...n,scoreIndex})) : principals;
   const fixed = restoreArpeggios(score,indexed,annotations,sweep);
   if (!ornaments.length) return fixed;
-  const notes = playOrnaments(fixed.notes,ornaments,seed);
+  const notes = playOrnaments(fixed.notes,ornaments,seed,flourish);
   return {notes, arpeggios:fixed.arpeggios, duration:notes.reduce((end,n) => Math.max(end,n.s+n.d),0)};
+}
+
+// Initial rendering and live edits share the same path, including pedal CCs
+// for MIDI downloads and note tails for the synthesizer.
+function renderTake(original: Performance, seed: number, score: Midi, annotations: RawArpeggioAnnotation[],
+  sweep: number, ornaments: ScoreOrnament[], style?: Interpretation) {
+  const virtuoso = style && { original, style };
+  const {notes: principals, pedals} = virtuoso && Object.values(virtuoso.style).some(Boolean)
+    ? interpret(virtuoso, score) : original;
+  const flourish = (style?.ornaments ?? 0)/100;
+  const notes = playOrnaments(principals, ornaments, seed, flourish);
+  const fixed = restorePerformance(score, principals, annotations, sweep, ornaments, seed, flourish);
+  const rawNotes = withSustain(notes, pedals).sort((a,b) => a.s-b.s || a.p-b.p);
+  const restoredNotes = withSustain(fixed.notes, pedals);
+  const duration = (list: SimpleNote[]) => list.reduce((t,n) => Math.max(t,n.s+n.d),0);
+  return {virtuoso, rawNotes, restoredNotes, subtitle:summarizeNotes(restoredNotes),
+    arpeggios:fixed.arpeggios, rawDuration:duration(rawNotes), restoredDuration:duration(restoredNotes),
+    principalNotes: ornaments.length ? principals : undefined,
+    midi: {raw:notes, restored:fixed.notes, pedals}};
 }
 
 function defaultCuesForBars(totalBars: number): ConductorCue[] {
@@ -129,12 +150,12 @@ export interface StudioState {
   pieceId?: string;
   historyWarning: DisplayText;
   openPerformanceMidi: (
-    bytes: Uint8Array<ArrayBuffer>,
+    sourceMidi: Uint8Array<ArrayBuffer> | Midi,
     title: string,
     label: string | null,
     notation?: SavedNotation,
     options?: { autoShowSheet?: boolean; isTranscribed?: boolean; pieceId?: string;
-      piece?: {source:File; scoreMidi:Midi; loadPages:()=>Promise<string[]>; writtenChords:WrittenChord[]; midiNotation:boolean; id?:string}
+      piece?: {source:File; ornaments:ScoreOrnament[]; loadPages:()=>Promise<string[]>; writtenChords:WrittenChord[]; midiNotation:boolean; id?:string}
     },
   ) => void;
   openGeneration: (id: number) => Promise<boolean>;
@@ -162,6 +183,9 @@ export interface StudioState {
   savedNotation: SavedNotation | null;
   performanceSource: File | null;
   model: keyof typeof modelNames;
+  virtuosoStyle: Interpretation;
+  setVirtuosoStyle: (style: Interpretation, live: boolean) => void;
+  saveInterpretation: () => Promise<void>;
   dexSteps: number;
   setModel: (model: keyof typeof modelNames) => void;
   setDexSteps: (steps: number) => void;
@@ -306,27 +330,38 @@ export const useStudioStore = create<StudioState>((set, get) => {
   return {
     comparing:false,
     historyWarning: '',
-    openPerformanceMidi: (bytes, title, label, notation, options) => {
+    openPerformanceMidi: (input, title, label, notation, options) => {
       const st = get();
       if (st.busy || st.liveActive) throw new LocalizedError("请在当前演奏生成结束后试听。");
       const piece = options?.piece;
-      const midi = piece?.scoreMidi ?? new Midi(bytes);
+      const midi = input instanceof Uint8Array ? new Midi(input) : input;
       const isMultiInstrument = midi.tracks.some(
         (track) => track.notes.length > 0 && (track.channel === 9 || (track.instrument?.number ?? 0) !== 0),
       );
+      const ornaments = piece?.ornaments ?? [];
+      const tracks = midi.tracks.map(track => track.notes.map((n): SimpleNote => ({
+        p: n.midi, s: n.time, d: n.duration, v: Math.round(n.velocity * 127),
+        ...(piece ? {scoreTime:n.time} : {}),
+      })));
+      // Expand before sustain, leaving the score and its follow cursor intact.
+      // Some editions use separate harpsichord tracks for the two staves.
+      const rendered = ornaments.length ? midi.clone() : undefined;
+      const attacks = rendered
+        ? ornamentAttacks(tracks.flat().sort((a,b) => a.s-b.s || a.p-b.p), ornaments)
+        : undefined;
       const notes = midi.tracks
-        .filter((track) => track.notes.length > 0 && (isMultiInstrument || track.channel !== 9))
-        .flatMap((track) => {
+        .flatMap((track, index) => {
           const ch = track.channel;
           const prog = ch === 9 ? 0 : (track.instrument?.number ?? 0);
-          const strikes = track.notes.map((n) => ({
-            p: n.midi,
-            s: n.time,
-            ...(piece ? {scoreTime:n.time} : {}),
-            d: n.duration,
-            v: Math.round(n.velocity * 127),
-            ...(isMultiInstrument ? { ch, prog } : {}),
-          }));
+          let strikes = tracks[index];
+          if (rendered && attacks && strikes.some(n => attacks.has(n))) {
+            strikes = strikes.flatMap(n => attacks.get(n) ?? [n]).sort((a,b) => a.s-b.s);
+            const target = rendered.tracks[index];
+            target.notes = [];
+            for (const n of strikes)
+              target.addNote({midi:n.p, time:n.s, duration:n.d, velocity:n.v/127});
+          }
+          if (isMultiInstrument) strikes = strikes.map(n => ({...n, ch, prog}));
           const pedal =
             ch === 9
               ? []
@@ -338,6 +373,7 @@ export const useStudioStore = create<StudioState>((set, get) => {
           return withSustain(strikes, pedal);
         })
         .sort((a, b) => a.s - b.s);
+      const bytes = !rendered && input instanceof Uint8Array ? input : scoreMidiBytes(rendered ?? midi);
       if (!notes.length) throw new LocalizedError("无法打开这份演奏 MIDI。");
       const duration = notes.reduce((end, n) => Math.max(end, n.s + n.d), 0);
       const scoreMidi = notation ? new Midi() : midi;
@@ -378,7 +414,7 @@ export const useStudioStore = create<StudioState>((set, get) => {
         performanceTitle: title,
         comparing:false, pieceId:piece?.id ?? options?.pieceId,
         performanceSource: piece?.source ?? null,
-        ornaments: [],
+        ornaments,
         savedNotation: notation ?? null,
         scoreMidi,
         scoreNotes: notes,
@@ -476,7 +512,27 @@ export const useStudioStore = create<StudioState>((set, get) => {
     savedNotation: null,
     performanceSource: null,
     performanceTitle: '',
-    model: 'pianoflow',
+    model: defaultModel,
+    virtuosoStyle: naturalStyle,
+    setVirtuosoStyle: (style,live) => {
+      const st=get();
+      if (st.busy || st.liveActive || st.exportingWav) return;
+      if (!live) { set({ virtuosoStyle:style }); return; }
+      const tk=st.takes.find(t=>t.id===st.activeTakeId);
+      if (!tk?.virtuoso || !st.scoreMidi) return;
+      const rendered=renderTake(tk.virtuoso.original,tk.seed,st.scoreMidi,st.rawAnnotations,st.arpMs,st.ornaments,style);
+      set({ takes: st.takes.map(t=>t===tk ? {...tk,...rendered} : t) });
+      if (st.activeTrack === 'score') get().selectTrack('final_restored');
+      else {
+        const {notes,duration}=get().getActiveTrackData();
+        pianoPlayer.hotReplaceNotes(notes,duration);
+      }
+    },
+    saveInterpretation: async () => {
+      const st=get();
+      const tk=st.takes.find(t=>t.id===st.activeTakeId);
+      if (tk?.virtuoso && !st.busy) await remember([tk]);
+    },
     setModel: model => {
       if (get().busy) return;
       setPianoFlowPreload(model === 'pianoflow');
@@ -542,7 +598,7 @@ export const useStudioStore = create<StudioState>((set, get) => {
       if (!st.scoreMidi || !tk || tk.finalMidi) return;
       const t0 = performance.now();
       const fixed = restorePerformance(st.scoreMidi, tk.principalNotes ?? tk.midi?.raw ?? tk.rawNotes,
-        st.rawAnnotations, v, st.ornaments, tk.ornamentSeed ?? tk.seed);
+        st.rawAnnotations, v, st.ornaments, tk.ornamentSeed ?? tk.seed, (tk.virtuoso?.style.ornaments ?? 0)/100);
       const restored = tk.midi ? withSustain(fixed.notes, tk.midi.pedals) : fixed.notes;
       const length = restored.reduce((end,n) => Math.max(end,n.s+n.d),fixed.duration);
       const updatedTakes = st.takes.map((item) =>
@@ -856,16 +912,10 @@ export const useStudioStore = create<StudioState>((set, get) => {
         const takes: TakeRecord[] = generated.map((item, idx) => {
           const id = `take_${Date.now()}_${idx}`;
           if (item.out) return buildTake(id, message("#{0} 演奏 (Seed {1})", idx + 1, item.seed), item.seed, item.out.perfState);
-          const {notes:principals, pedals} = item.performance;
-          const notes = playOrnaments(principals,compiled.ornaments,item.seed);
-          const fixed = restorePerformance(compiled.scoreMidi, principals, compiled.rawAnnotations, st.arpMs, compiled.ornaments,item.seed);
-          const rawNotes = withSustain(notes, pedals);
-          const restoredNotes = withSustain(fixed.notes, pedals);
           return { id, model: modelId, label: `${modelNames[modelId]} #${idx+1} (Seed ${item.seed})`,
-            subtitle: summarizeNotes(restoredNotes), seed: item.seed, rawNotes, restoredNotes, arpeggios: fixed.arpeggios,
-            rawDuration: duration(rawNotes), restoredDuration: duration(restoredNotes),
-            principalNotes: compiled.ornaments.length ? principals : undefined,
-            midi: { raw: notes, restored: fixed.notes, pedals },
+            seed: item.seed,
+            ...renderTake(item.performance,item.seed,compiled.scoreMidi,compiled.rawAnnotations,st.arpMs,
+              compiled.ornaments,modelId==='virtuosonet' ? st.virtuosoStyle : undefined),
           };
         });
         const dt4 = (performance.now() - t4).toFixed(1);

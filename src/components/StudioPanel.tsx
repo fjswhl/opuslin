@@ -13,6 +13,7 @@ import { PlayerBar, SoundPanel } from './TransportBar';
 import { PianoRollCanvas } from './PianoRollCanvas';
 import { LiveConductorControls } from './LiveConductorControls';
 import { WorkbenchPanel } from './WorkbenchPanel';
+import { VirtuosoStyle } from './VirtuosoStyle';
 import { FollowScorePanel } from './FollowScorePanel';
 import { SheetMusicPanel } from './SheetMusicPanel';
 import { SaveControl } from './SaveControl';
@@ -78,6 +79,7 @@ export function StudioPanel({ publishableKey }: { publishableKey: string | null 
   const hasFlowTake = useStudioStore(
     (s) => s.takes.find((take) => take.id === s.activeTakeId)?.model === 'pianoflow',
   );
+  const hasVirtuosoTake = useStudioStore(s => s.takes.some(t => t.id === s.activeTakeId && !!t.virtuoso));
   const title = useStudioStore((s) => s.performanceTitle);
   const savedMidi = useStudioStore((s) => s.takes[0]?.model === 'midi');
   const takeCount = useStudioStore((s) => s.takes.length);
@@ -98,6 +100,7 @@ export function StudioPanel({ publishableKey }: { publishableKey: string | null 
   const duration = useStudioStore((s) => s.scoreDuration);
   const track = useStudioStore((s) => s.activeTrack);
   const showView = (id: View) => {
+    if (id === 'shape' && hasVirtuosoTake && track === 'score') useStudioStore.getState().selectTrack('final_restored');
     if (id === 'sheet' && midiNotation) setRequestedScore(score);
     setView(id);
   };
@@ -157,7 +160,7 @@ export function StudioPanel({ publishableKey }: { publishableKey: string | null 
             {views
               .filter(
                 (v) =>
-                  (v.id !== 'shape' || hasFlowTake) && (!live || (v.id !== 'practice' && v.id !== 'music')),
+                  (v.id !== 'shape' || hasFlowTake || hasVirtuosoTake) && (!live || (v.id !== 'practice' && v.id !== 'music')),
               )
               .map(({ id, label }) => (
                 <button key={id} aria-pressed={view === id} disabled={comparing} onClick={() => showView(id)}>
@@ -236,7 +239,7 @@ export function StudioPanel({ publishableKey }: { publishableKey: string | null 
                 </Card>
               )}
               <div hidden={view !== 'shape'}>
-                <WorkbenchPanel />
+                {hasVirtuosoTake ? <VirtuosoStyle key={activeTakeId} live /> : <WorkbenchPanel />}
               </div>
               {view === 'sheet' && (
                 <SheetMusicPanel

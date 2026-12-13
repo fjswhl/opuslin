@@ -1,10 +1,11 @@
 import type { SimpleNote } from '../arpeggio';
 
+export const defaultModel = 'virtuosonet';
 export const modelNames = {
+  virtuosonet: 'VirtuosoNet',
   pianoflow: 'PianoFlow',
   pianist: 'Pianist Transformer',
   dexter: 'DExter',
-  virtuosonet: 'VirtuosoNet',
 };
 export const takeModelNames = { ...modelNames, midi: 'MIDI' };
 export type LocalModel = Exclude<keyof typeof modelNames, 'pianoflow'>;

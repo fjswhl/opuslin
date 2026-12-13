@@ -141,6 +141,7 @@ with sync_playwright() as p:
         if filename == goldberg.name:
             page.reload()
             page.locator(".recent-generations li button").first.click()
+            page.get_by_role("button", name="音色与导出", exact=True).click()
             with page.expect_download() as dl:
                 page.locator("#dlMidiBtn").click()
             assert Path(dl.value.path()).read_bytes() == midi_path.read_bytes(), "Reopened take changed MIDI"

@@ -48,7 +48,7 @@ python scripts/verify-record-library.py "$PIANORA_URL" --output "$PIANORA_ARTIFA
 2. **Stage 2 · Symbolic Ornament Extraction (Scheme Engraver)**
    Injects a custom LilyPond Scheme Engraver (`Demo_arpeggio_collector_engraver`) to extract exact symbolic moments (such as `\arpeggio`) that standard MIDI drops.
 3. **Stage 3 · On-device expressive performance**
-   Choose a model under Advanced performance settings on the piece page. PianoFlow uses WebGPU or WASM. Pianist Transformer, DExter and VirtuosoNet load the selected ONNX graphs on demand and run inside a Web Worker using WASM. Score parsing, sampling and MIDI generation run on the visitor’s device.
+   Generate a performance with VirtuosoNet by default. Choose another model under Advanced performance settings on the piece page. PianoFlow and DExter can use WebGPU or WASM. Pianist Transformer and VirtuosoNet use WASM in a Web Worker. Score parsing, sampling and MIDI generation run on the visitor’s device.
 4. **Stage 4 · Symbolic Precision Restoration**
    Restores rolled arpeggios bottom-to-top while preserving 100% of the AI pianist's rubato, dynamics, and voicing — with real-time slider retuning (< 1 ms).
 5. **Stage 5 · Studio Acoustic Grand Piano Engine (Pure Web Audio + AudioWorklet)**
@@ -63,12 +63,16 @@ python scripts/verify-record-library.py "$PIANORA_URL" --output "$PIANORA_ARTIFA
 
 | Model | Compressed download | Browser rendering |
 | --- | ---: | --- |
-| PianoFlow (default) | Existing PianoFlow pack | Flow matching with seven interactive editing modes |
+| VirtuosoNet (default) | 45 MiB | HAN + GRU note, voice, beat and measure encoders with autoregressive tempo, velocity, articulation and pedal prediction |
+| PianoFlow | Existing PianoFlow pack | Flow matching with seven interactive editing modes |
 | Pianist Transformer | 97 MiB | Int8 linear projections, cached autoregressive decoding, 512-note windows. Beat-level rubato carries across barlines, with gradual correction of sustained tempo drift |
 | DExter | 204 MiB | 200-note segments with a 10-note overlap. Choose 32-step DDIM for speed or the original 999-step DDPM sampler in generation settings |
-| VirtuosoNet | 45 MiB | HAN + GRU note, voice, beat and measure encoders with autoregressive tempo, velocity, articulation and pedal prediction |
 
-The three additional models share the piece page’s MIDI, MusicXML and LilyPond import paths. MusicXML supplies voice and notation information. MIDI and compiled LilyPond use track and meter information. MIDI exports carry the predicted pedal controls. Playback and WAV rendering extend note lengths using the sustain pedal. Quantization, sampling and score feature extraction can produce a different take from the upstream Python demos. Checkpoint sources and notices are in [model credits](public/notices/performance-models/SOURCES.txt).
+Play opens the written score immediately, including ornaments. Generate performance starts the selected model. With VirtuosoNet you can choose a preset or change expressive freedom, rubato, touch, voice balance, legato, sustain and ornaments before generation or in the studio. The controls reshape the original take locally without running inference again. Reset restores the model output. Saving the current interpretation adds it to this browser’s generation history.
+
+Written ornament instructions take precedence. Where a score leaves the realization open, the player estimates phrasing from the composer, voice, available time and seed. Voice balance uses staff or track assignments and the upper note of a chord as a melody estimate. See the [MIDI and browser checks](artifacts/repertoire/virtuoso/README.md).
+
+The four models share the piece page’s MIDI, MusicXML and LilyPond import paths. MusicXML supplies voice and notation information. MIDI and compiled LilyPond use track and meter information. MIDI exports carry the predicted pedal controls. Playback and WAV rendering extend note lengths using the sustain pedal. Quantization, sampling and score feature extraction can produce a different take from the upstream Python demos. Checkpoint sources and notices are in [model credits](public/notices/performance-models/SOURCES.txt).
 
 ## 7 Interactive PianoFlow Modes
 
@@ -191,7 +195,7 @@ Opening a piece fetches its source and prepares the original performance. Genera
 
 `public/_headers` gives hashed `/assets/*` a one-year browser TTL. HTML keeps the Workers Static Assets revalidation default. Model and soundfont requests use a revision from the release manifest. The same-origin Worker checks the R2 ETag, caches successful full GETs in the local Cloudflare edge cache, and supports range reads from those cached objects. Unversioned URLs remain available for older clients.
 
-The default piano, model and ORT runtime are split into individually verified gzip chunks. The default piano can download while the app is idle. The performance model and runtime load when the user requests generation or explicitly selects PianoFlow. Data-saving, cellular and slow connections skip background downloads. Choosing another piano loads it on demand. Foreground use shares in-flight chunks, and later visits reuse the compressed bytes in Cache Storage. If a pack is unavailable, the app falls back to the original asset. Run `scripts/verify-asset-packs.py` to exercise background transfer, cache reuse, recovery and playback.
+The default piano, PianoFlow model and its ORT runtime are split into individually verified gzip chunks. The default piano can download while the app is idle. Performance models load on demand. Explicitly selecting PianoFlow also enables preloading its assets. Data-saving, cellular and slow connections skip background downloads. Choosing another piano loads it on demand. Foreground use shares in-flight chunks, and later visits reuse the compressed bytes in Cache Storage. If a pack is unavailable, the app falls back to the original asset. Run `scripts/verify-asset-packs.py` to exercise background transfer, cache reuse, recovery and playback.
 
 For an asset update, upload the file to a **new R2 key**, record its actual R2 ETag in the manifest, and update the matching tokenizer before building. Keep previous keys for older sessions. The first release references the existing keys in place.
 

@@ -59,23 +59,24 @@ npm run --silent scores:next -- --limit 12 --json
 使用 Node.js 24 和 Python 3.10 以上，在仓库根目录运行 `npm ci` 安装依赖。首条命令可离线复现[六份样谱的校验记录](../artifacts/repertoire/local-check.jsonl)。其余命令演示如何对照同一底本发布的 MIDI。先按[底本记录](../artifacts/repertoire/vision/draft.json)核对参考文件的 SHA-256，重复校对时复用本地文件。
 
 ```sh
-npm run --silent scores:check -- artifacts/repertoire/vision/Nocturne.mxl catalog/works/editions/*.ly
+npm run --silent scores:check -- --strict-ornaments artifacts/repertoire/vision/Nocturne.mxl catalog/works/editions/*.ly
 work="$(mktemp -d)"
 curl -fsS https://www.mutopiaproject.org/ftp/ChopinFF/O9/chopin_nocturne_op9_n2/chopin_nocturne_op9_n2.mid -o "$work/chopin.mid"
 echo "e202d3941ce5f26397f57f59f0e2e4e3ad9e19061fa3c4dc596c5ee6a6a2548e  $work/chopin.mid" | shasum -a 256 -c - &&
-npm run --silent scores:check -- artifacts/repertoire/vision/Nocturne.mxl --reference "$work/chopin.mid" > "$work/comparison.jsonl"
+npm run --silent scores:check -- --expect-ornaments 11 artifacts/repertoire/vision/Nocturne.mxl --reference "$work/chopin.mid" > "$work/comparison.jsonl"
 ```
 
 [本地命令](../scripts/repertoire/check.mjs)在一个 Node 进程里调用项目的 MusicXML 导入器和 LilyPond WASM 编译器，不启动开发服务器，也不用等待播放。输出每文件一行 JSON。批量中某份导入失败会标出错误并继续，最终退出码非零。对照模式先输出参考文件摘要，再输出谱本结果。核验来源和摘要后再解释差异。
 
 - `sha256` 核对文件本身，`pitchHash` 核对起音的音高序列，`eventHash` 同时包含拍位和时值。不同包装可能是同一份音乐。同指纹先查重，不同指纹仍需检查反复、移调、别名及版本差异。
+- `ornaments` 是按演奏顺序关联的记号数。`ornamentCheck.printed` 统计由 LilyPond 排版图形识别的记号，`extraAttacks` 是原速下增加的起音数，`issues` 提示未关联、未支持或未展开的记号。`--strict-ornaments` 会在发现问题时返回非零退出码。对已逐项核对的单曲可用 `--expect-ornaments N` 同时检查数量。实际写成小音符的倚音单独核对。未知的自定义图形仍需看谱，空报告不代表所有符号都已识别。
 - `pitchOnset`、`pitchOnsetDuration` 分别逐音精确匹配起拍与含时值的结果，和弦逐音计数。数组依次为 MIDI 音高、以四分音符为单位的起拍及可选的持续拍数。差异示例最多列十个，计数覆盖全曲。成功退出仅说明文件可解析。时序差异要回查，未展开的装饰音、自由华彩、反复和不同版次都会影响统计。
 - 每份成稿核对首尾、调拍、段落、手别、内声部、延音、踏板与装饰。无同版 MIDI 时检查各声部每小节实际时值，注明弱起、跨小节和自由节拍的例外。用本地排版工具逐行对照，必要时用项目音色离线合成难段。MIDI 不能替代谱面复核。
 - 只有 PDF 时优先按谱表直接视觉转写，可辅以 [Audiveris 流程](works/review/README.md)。保留底本哈希、页码到小节的对应、首稿、改动和存疑点。先存首稿再开参考谱。评估识谱能力时另选未见过的清晰印刷谱、旧扫描和复杂复调样本，分开报告初读和校订结果。
 
 ### 已验证样本
 
-[肖邦 Op. 9 No. 2](../artifacts/repertoire/vision/README.md) 的视觉校订稿共有 1,242 次起音。与上面同版 MIDI 对照，1,227 次音高、起拍一致，1,217 次连时值也一致。余下 25 项为倚音及其前音，当前播放器可能把一组倚音同时弹出。这个样本开头已见过参考，不能外推为其他乐谱的准确率。同曲的应用内 LilyPond 版本有 1,243 次起音，不能混用两版报告。
+[肖邦 Op. 9 No. 2](../artifacts/repertoire/vision/README.md) 的视觉校订稿共有 1,242 次起音。与上面同版 MIDI 对照，1,234 次音高、起拍一致，1,221 次连时值也一致。第 13 和 21 小节的连续倚音已按顺序起音，仍有 21 项起拍或时值差异。两份谱本各有 11 处装饰记号，见[演奏与缓存回归](../artifacts/repertoire/virtuoso/README.md)。这个样本开头已见过参考，不能外推为其他乐谱的准确率。同曲的应用内 LilyPond 版本有 1,243 次起音，不能混用两版报告。
 
 [应用内五份谱本的浏览器记录](../artifacts/repertoire/compilation.jsonl)和[同版演奏核对](../artifacts/repertoire/publisher-midi.json)用于回归。两首肖邦夜曲仍有起音差异，巴赫 BWV 893 的版本也要按乐句而非相同小节号对齐。曲序已齐和演奏校订是两个维度。
 

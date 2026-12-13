@@ -58,7 +58,7 @@ def run(browser, piece, reference):
         page.goto(url + "/#editor")
         choose_option(page.locator("#presetSelect"), piece)
         assert download_score(page) == (root / "catalog/seed/files" / scores[piece]).read_text()
-        page.locator("summary").first.click()
+        choose_option(page.locator("#performanceModel"), "pianoflow")
         page.locator("#cfmSteps").fill("4")
         page.locator("#renderBtn").click()
         page.wait_for_function("""() => (location.hash === '#studio' && engravingJobs.midi && engravingJobs.svg &&

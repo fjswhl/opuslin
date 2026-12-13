@@ -1,0 +1,127 @@
+import type { Midi } from '@tonejs/midi';
+import { handsFor } from '../practice';
+import type { SimpleNote } from '../arpeggio';
+import type { Performance } from './types';
+
+// Each value is a signed percentage relative to the original VirtuosoNet take.
+// The latent style dimensions are learned, not seven labelled musical axes.
+export const naturalStyle = {
+  freedom: 0,
+  rubato: 0,
+  touch: 0,
+  melody: 0,
+  legato: 0,
+  pedal: 0,
+  ornaments: 0,
+};
+export type Interpretation = typeof naturalStyle;
+export interface VirtuosoSource {
+  original: Performance;
+  style: Interpretation;
+}
+
+const bound = (n: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, n));
+
+// Estimate the pulse from a sparse set of score/performance correspondences.
+// Alter local tempo deviations, keeping the endpoints, attack order, chord
+// alignment and the pedal clock together. Ignore rolled/out-of-order onsets.
+function tempoMap(notes: SimpleNote[], amount: number) {
+  const identity = (s: number) => s;
+  if (!amount || notes.length < 2) return identity;
+  const anchors: { score: number; time: number; offset: number }[] = [];
+  for (const n of notes) {
+    if (n.scoreTime == null) continue;
+    const last = anchors.at(-1);
+    if (last && (n.scoreTime - last.score < 0.45 || n.s - last.time < 0.12)) continue;
+    anchors.push({ score: n.scoreTime, time: n.s, offset: 0 });
+  }
+  if (anchors.length < 3) return identity;
+  const first = anchors[0],
+    last = anchors.at(-1)!;
+  const scale = (last.time - first.time) / (last.score - first.score);
+  for (let i = 1; i < anchors.length - 1; i++) {
+    const prev = anchors[i - 1],
+      a = anchors[i],
+      next = anchors[i + 1];
+    const steady = first.time + (a.score - first.score) * scale;
+    // Limit the change to a fraction of either interval so no segment reverses.
+    const max = Math.min(0.24, 0.4 * (a.time - prev.time), 0.4 * (next.time - a.time));
+    a.offset = amount * bound((a.time - steady) * 0.65, -max, max);
+  }
+  return (s: number) => {
+    if (s <= first.time || s >= last.time) return s;
+    let lo = 0,
+      hi = anchors.length - 1;
+    while (lo + 1 < hi) {
+      const m = (lo + hi) >>> 1;
+      if (anchors[m].time <= s) lo = m;
+      else hi = m;
+    }
+    const a = anchors[lo],
+      b = anchors[hi];
+    return s + a.offset + ((b.offset - a.offset) * (s - a.time)) / (b.time - a.time);
+  };
+}
+
+// Keep the same note order as the model. Reuse practice mode's staff and
+// track assignments so an isolated bass note isn't treated as the melody.
+const scoreCache = new WeakMap<Midi, { d: number; v: number; voice: number }[]>();
+function scoreReference(midi: Midi) {
+  const cached = scoreCache.get(midi);
+  if (cached) return cached;
+  const notes = midi.tracks
+    .flatMap((track) => track.notes)
+    .sort((a, b) => a.ticks - b.ticks || a.midi - b.midi)
+    .map((n) => ({ p: n.midi, s: n.time, d: n.duration, v: Math.round(n.velocity * 127) }));
+  const { hand } = handsFor(midi, notes);
+  const upper = new Map<number, number>();
+  for (const n of notes) if (hand.get(n) === 'right') upper.set(n.s, Math.max(n.p, upper.get(n.s) ?? 0));
+  const ref = notes.map((n) => ({
+    v: n.v,
+    d: n.d,
+    voice: hand.get(n) === 'left' ? -0.8 : n.p === upper.get(n.s) ? 1 : -0.35,
+  }));
+  scoreCache.set(midi, ref);
+  return ref;
+}
+
+// Rebuild from the untouched model output on every edit, never from an
+// already sustained or ornamented rendition. Keep score indices stable.
+export function interpret({ original, style }: VirtuosoSource, score: Midi): Performance {
+  const written = scoreReference(score);
+  const { notes, pedals } = original;
+  if (notes.length !== written.length) return original;
+  const warp = tempoMap(notes, style.rubato / 100);
+  const freedom = style.freedom / 100;
+  const shaped = notes.map((n, i) => {
+    const w = written[i];
+    const gain = Math.pow(2, style.touch / 155 + (w.voice * style.melody) / 210);
+    const velocity = n.v + freedom * 0.65 * (n.v - w.v);
+    const s = warp(n.s);
+    const timeRatio = bound(n.d / Math.max(0.01, w.d), 0.6, 1.5);
+    const duration =
+      (warp(n.s + n.d) - s) * Math.pow(timeRatio, freedom * 0.5) * Math.pow(2, style.legato / 145);
+    return { ...n, s, d: Math.max(0.01, duration), v: bound(Math.round(velocity * gain), 1, 127) };
+  });
+  // Piano keys must release before the same key is struck again.
+  if (style.legato || freedom) {
+    const next = new Map<number, number>();
+    for (const n of [...shaped].sort((a, b) => b.s - a.s)) {
+      const repeat = next.get(n.p);
+      if (repeat != null && repeat > n.s) n.d = Math.min(n.d, Math.max(0.005, repeat - n.s - 0.008));
+      next.set(n.p, n.s);
+    }
+  }
+  const depth = style.pedal / 100;
+  return {
+    notes: shaped,
+    pedals: pedals.map((cc) => {
+      if (cc.number !== 64 || cc.value === 0) return { ...cc, time: warp(cc.time) };
+      // Preserve explicit pedal-up. Move fractional pressures across the sustain
+      // threshold; softer settings also shorten the pedal tail in the player.
+      const value =
+        depth < 0 ? cc.value * (1 + depth) : cc.value + (127 - cc.value) * depth * Math.min(1, cc.value / 64);
+      return { ...cc, time: warp(cc.time), value: bound(Math.round(value), 0, 127) };
+    }),
+  };
+}

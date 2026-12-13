@@ -247,6 +247,8 @@ export function analyzeHarmony(midi: Midi, marks: WrittenChord[]): HarmonyEvent[
   for (let tick = 0; tick < end; ) {
     while (keyIndex < keys.length && keys[keyIndex].ticks <= tick) {
       const signature = keys[keyIndex++];
+      // Older MIDI exports can contain a key outside the signed circle of fifths.
+      if (!keyNames.includes(signature.key)) continue;
       const minor = signature.scale === 'minor';
       key = {
         tonic: (pitch(signature.key) + (minor ? 9 : 0)) % 12,

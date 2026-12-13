@@ -24,6 +24,8 @@ import { Label } from './ui/label';
 import { Select, SelectOption } from './ui/select';
 import { Progress } from './ui/progress';
 
+import { VirtuosoStyle } from './VirtuosoStyle';
+
 export function ScoreSidebar({
   onGenerated,
   publishableKey,
@@ -132,8 +134,7 @@ export function ScoreSidebar({
     void preparePiece(selectedPresetId, lyCode.trim(), importedScore)
       .then((piece) => {
         if (canceled) return;
-        const bytes = new Uint8Array(piece.scoreMidi.toArray());
-        store().openPerformanceMidi(bytes, title, t('原谱演奏'), undefined, {
+        store().openPerformanceMidi(piece.scoreMidi, title, t('原谱演奏'), undefined, {
           autoShowSheet: true,
           isTranscribed: true,
           piece: { ...piece, source, id: score?.id, midiNotation: importedScore?.kind === 'midi' },
@@ -396,6 +397,7 @@ export function ScoreSidebar({
               </div>
             </div>
 
+            {model === 'virtuosonet' && <VirtuosoStyle />}
             {busy && progressMsg && <p>{display(progressMsg)}</p>}
           </div>
         </details>

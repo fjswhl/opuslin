@@ -49,6 +49,7 @@ with sync_playwright() as pw:
     choose_language(page, "zh-CN")
     assert download_score(page) == edited
     expect(page.locator(".piece-name h1")).to_be_visible()
+    choose_option(page.locator("#performanceModel"), "pianoflow")
     page.locator("#renderBtn").click()
     page.wait_for_url("**/#studio", timeout=240000)
     choose_language(page, "en")

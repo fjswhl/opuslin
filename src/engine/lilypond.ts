@@ -11,7 +11,9 @@ import { readScoreFiles } from './scoreFiles';
 
 interface ScoreData {
   ornaments: ScoreOrnament[];
+  ornamentEvents: number;
   scoreMidi: Midi;
+  midiBytes: Uint8Array;
   writtenChords: WrittenChord[];
   loadPages: () => Promise<string[]>;
   rawAnnotations: RawArpeggioAnnotation[];
@@ -140,7 +142,8 @@ export class BrowserLilyPondEngine {
           }
         }
       }
-      const data = { scoreMidi, ornaments, writtenChords, loadPages, rawAnnotations };
+      const ornamentEvents = ornamentText.trim().split('\n').filter(Boolean).length;
+      const data = { scoreMidi, midiBytes: midi, ornaments, ornamentEvents, writtenChords, loadPages, rawAnnotations };
       this.last = { source, data };
       return result(data, message("浏览器编译"));
     } finally {
