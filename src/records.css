@@ -179,6 +179,25 @@
 }
 .catalog-row .score-card { border: none; }
 .catalog-row:last-child { border: none; }
+.album-link[data-slot=button] {
+  height: auto; min-height: 44px; max-width:100%; justify-content:flex-start; text-align:left;
+  white-space:normal; line-height:1.45; overflow-wrap:anywhere; color:var(--ink-2);
+}
+.album-link span { min-width:0; }
+.piece-album { display:flex; flex-wrap:wrap; align-items:center; margin-inline:-10px 0; }
+.piece-album .album-link[data-slot=button] { padding:6px 10px; font-size:13px; }
+.piece-album .album-link span { color:inherit; }
+.piece-album button { min-height:44px; }
+@media (min-width:761px) and (max-width:1250px) {
+  .record-header nav a[href="#transcribe"] { display:none; }
+  .record-header nav a { padding-inline:5px; }
+  .record-header nav { gap:4px; margin-left:0; }
+}
+@media (min-width:971px) and (max-width:1160px) {
+  .record-header { flex-wrap:wrap; }
+  .record-header .record-search.is-open { order:2; flex-basis:100%; margin-bottom:16px; }
+  .header-tools { gap:4px; }
+}
 .favorite-row {
   width: 100%; text-align: left; justify-content: start; white-space: normal; overflow-wrap: anywhere;
   height: auto; min-height: 58px; border-radius: 10px; padding-block: 10px;

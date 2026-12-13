@@ -1,3 +1,4 @@
+import { useScoreArtwork } from './repertoire/albumIndex';
 import { Slider } from './ui/slider';
 import { t, display } from '../i18n';
 import { useEffect, useRef } from 'react';
@@ -29,7 +30,9 @@ export function StudioBar() {
 export function PlayerBar({ title }: { title: string }) {
   const comparing=useStudioStore(s=>s.comparing);
   const base=useStudioStore(s=>Boolean(s.performanceSource&&s.takes[0]?.id===s.activeTakeId&&s.takes[0].model==='midi'));
-  const cover=useStudioStore(s=>albums.findIndex(a=>a.score===s.pieceId));
+  const pieceId = useStudioStore(s => s.pieceId);
+  const artwork = useScoreArtwork(pieceId);
+  const cover = albums.findIndex(a => a.score === pieceId);
   const hasScore = useStudioStore((s) => Boolean(s.scoreMidi));
   const pianoReady = useStudioStore(s => s.pianoReady);
   const isPlaying = useStudioStore((s) => s.isPlaying);
@@ -71,7 +74,7 @@ export function PlayerBar({ title }: { title: string }) {
     <div className="player" data-playing={isPlaying} role="region" aria-label={t("播放")}>
       <a className="player-now" href={location.hash.startsWith('#studio/') ? location.hash : '#studio'}>
         <span className="mini-sleeve" aria-hidden="true">
-          <i className="vinyl-disc"/><Jacket id={cover<0?4:cover} />
+          <i className="vinyl-disc"/><Jacket {...(artwork ?? { id: cover < 0 ? 4 : cover })} />
         </span>
         <div className="player-caption"><b title={title}>{title}</b><span>{trackName}</span></div>
       </a>

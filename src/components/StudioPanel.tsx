@@ -1,3 +1,4 @@
+import { useScoreArtwork } from './repertoire/albumIndex';
 import { recordSheet } from '../store/localRecords';
 import { MusicDesk } from './music/MusicDesk';
 import { Checkbox } from './ui/checkbox';
@@ -65,6 +66,7 @@ export function StudioPanel({ publishableKey }: { publishableKey: string | null 
     });
   }, []);
   const pieceId = useStudioStore((s) => s.pieceId);
+  const artwork = useScoreArtwork(pieceId);
   const cover = albums.findIndex((a) => a.score === pieceId);
   const comparing = useStudioStore((s) => s.comparing);
   const activeTakeId = useStudioStore((s) => s.activeTakeId);
@@ -118,7 +120,7 @@ export function StudioPanel({ publishableKey }: { publishableKey: string | null 
     <TooltipProvider delayDuration={300}>
       <section className="studio-session">
         <header className="session-head record-session">
-          <Vinyl id={cover < 0 ? 4 : cover} />
+          <Vinyl {...(artwork ?? { id: cover < 0 ? 4 : cover })} />
           <div className="session-info">
             <div className="eyebrow">
               {t('演奏室')} · {isMultiInstrument ? t('多乐器合奏') : t('钢琴独奏')}

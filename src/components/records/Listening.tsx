@@ -312,7 +312,7 @@ export function Listening({
         <Button variant="ghost" asChild>
           <a href={'#' + returnTo}>
             <ArrowLeft />
-            {t(returnTo === 'library' ? '返回唱片馆' : returnTo === 'records' ? '我的音乐' : returnTo === 'works' ? '作品目录' : '作品')}
+            {t(returnTo === 'library' ? '返回唱片馆' : returnTo === 'records' ? '我的音乐' : returnTo === 'works' ? '作品目录' : returnTo === 'albums' ? '作品集' : '作品')}
           </a>
         </Button>
         {clip.startsWith('bwv846-') && (

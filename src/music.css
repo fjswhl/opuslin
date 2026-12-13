@@ -180,8 +180,3 @@
  .desk-studio .practice-row .tempo-control { flex-basis:100%; }
  .desk-studio .practice-row [data-variant=outline],.desk-studio .practice-row .music-tabs button { font-size:13px; padding:0 12px; }
 }
-@media(max-width:560px) {
- .featured-record:has(.listening-note) { height:auto; min-height:350px; padding:18px 10px 20px; gap:6px; }
- .featured-record:has(.listening-note) .record-art { height:clamp(154px,46vw,212px); }
- .featured-intro:has(.listening-note) .album-actions { flex-wrap:wrap; gap:8px; }
-}

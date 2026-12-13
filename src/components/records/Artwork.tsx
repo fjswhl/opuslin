@@ -130,7 +130,8 @@ export const Jacket = memo(function Jacket({
           </>
         )}
         <g fill={fg} fontFamily="Baskerville, Times New Roman, serif">
-          <text x="17" y="57" fontSize={id === 4 ? 39 : 49} letterSpacing="-2.5">
+          <text x="17" y="57" fontSize={Math.min(id === 4 ? 39 : 49, 460 / (title?.length || 1))}
+            letterSpacing={title && title.length > 12 ? '-.02em' : '-2.5'}>
             {title ?? ['Bach', 'Satie', 'Mozart', 'Bach', 'Pianora'][id]}
           </text>
           <text x="20" y="77" fontSize="11.5" fontStyle="italic">

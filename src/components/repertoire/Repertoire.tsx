@@ -5,6 +5,7 @@ import type { MessageKey } from '../../i18n/catalog';
 import { Button } from '../ui/button';
 import { Select, SelectOption } from '../ui/select';
 import { Jacket } from '../records/Artwork';
+import { AlbumLinks } from './AlbumLinks';
 import { availability, type Result, type Work, type WorkQuery } from './types';
 import './repertoire.css';
 
@@ -103,6 +104,7 @@ function Details({ work: w, part, openScore }: { work: Work; part: number; openS
           .filter(Boolean).map((v,i) => <span key={i}>{v}</span>)}</div>
       </div>
     </div>
+    {!!w.scores.length && <div className="work-albums"><AlbumLinks scores={w.scores.map(score => score[0])} /></div>}
     <section className="work-body">
       <div className="work-music">
         {!!w.parts.length && <h2>{t('分曲与乐章')} <small>{w.parts.length}</small></h2>}
@@ -176,6 +178,7 @@ export default function Repertoire({ search, preview, id, changeSearch, openScor
           </div>}
       </div>}
     {!id && !preview && <div className="work-suggestions">
+      <Button asChild variant="secondary" size="sm"><a className="to-albums" href="#albums">{t('浏览作品集')}<ChevronRight/></a></Button>
       <Search size={15} aria-hidden/>
       {(chinese ? ['肖邦夜曲','月光','BWV 893','德彪西前奏曲'] : ['Chopin Nocturnes','Moonlight','BWV 893','Debussy Préludes']).map(q =>
         <Button key={q} variant="ghost" size="sm" aria-pressed={search===q} onClick={() => changeSearch(q)}>{q}</Button>)}

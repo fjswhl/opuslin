@@ -1,0 +1,22 @@
+import { ArrowUpRight, LibraryBig } from 'lucide-react';
+import { t, useLocale } from '../../i18n';
+import { Button } from '../ui/button';
+import { albumHref, albumTitle, useAlbumIndex } from './albumIndex';
+
+export function AlbumLinks({ scores, composer, collection }: {
+  scores?: string[]; composer?: string; collection?: string;
+}) {
+  const { index } = useAlbumIndex();
+  const chinese = useLocale() === 'zh-CN';
+  if (!index) return null;
+  const albums = scores
+    ? [...new Set(scores.map(id => index.byScore.get(id)))]
+    : [index.entries.find(e => e.album.composer === composer && e.album.name === collection)?.album];
+  return albums.map(a => a &&
+    <Button key={a.id} asChild variant="ghost" className="album-link">
+      <a href={albumHref(a)}><LibraryBig aria-hidden/>
+        {scores ? <span>{t('作品集')} · {albumTitle(a, chinese)}</span> : t('查看作品集')}
+        <ArrowUpRight aria-hidden/>
+      </a>
+    </Button>);
+}

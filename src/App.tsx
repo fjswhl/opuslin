@@ -2,6 +2,7 @@ import { display, t, useLocale } from './i18n';
 import {
   currentPage,
   workPageId,
+  albumPageId,
   sharedTake,
   pageTitles,
   type Page,
@@ -23,6 +24,7 @@ const AccountLibrary = lazy(() => import('./components/AccountLibrary'));
 
 const Workspace = lazy(() => import('./components/Workspace'));
 const Repertoire = lazy(() => import('./components/repertoire/Repertoire'));
+const AlbumBrowser = lazy(() => import('./components/repertoire/AlbumBrowser'));
 const TranscribePanel = lazy(() => import('./components/TranscribePanel'));
 
 export function App() {
@@ -58,9 +60,10 @@ export function App() {
   }, [online]);
   const [page, setPage] = useState<Page>(currentPage);
   const [workId, setWorkId] = useState(workPageId);
+  const [albumId, setAlbumId] = useState(albumPageId);
   const [returnTo, setReturnTo] = useState<ReturnPage>('library');
   useEffect(() => {
-    if (page === 'records' || page === 'library' || page === 'editor' || page === 'works') setReturnTo(page);
+    if (page === 'records' || page === 'library' || page === 'editor' || page === 'works' || page === 'albums') setReturnTo(page);
   }, [page]);
   const [shareId, setShareId] = useState(sharedTake);
   const [query, setQuery] = useState('');
@@ -93,7 +96,8 @@ export function App() {
       const next = currentPage();
       setPage(next);
       setWorkId(workPageId());
-      if (next !== 'editor') useScoreStore.setState({playOnReady: false});
+      setAlbumId(albumPageId());
+      if (next !== 'editor') useScoreStore.setState({playOnReady: false, albumQueue: []});
       if (next === 'transcribe' || next === 'studio' || next === 'editor') useRecords.getState().pause();
       if (next === 'listen' || next === 'transcribe' || next === 'editor' || sharedTake())
         useRecords.getState().leaveStudio();
@@ -104,10 +108,10 @@ export function App() {
     return () => window.removeEventListener('hashchange', navigate);
   }, []);
 
-  const canSearch = page === 'library' || page === 'records' || page === 'works';
+  const canSearch = page === 'library' || page === 'records' || page === 'works' || page === 'albums';
   const showBar = canSearch || page === 'listen' || page === 'profile';
-  function openScore(id: string, play = false) {
-    void selectPreset(id, play);
+  function openScore(id: string, play = false, queue: string[] = []) {
+    void selectPreset(id, play, queue);
     location.hash = 'editor';
   }
   const importScore = () => upload.current?.click();
@@ -123,10 +127,12 @@ export function App() {
       <PreviewAudio />
       <RecordHeader
         page={page}
+        detail={!!(albumId || workId)}
         query={query}
         setQuery={value => {
           setQuery(value);
           if (workId) location.hash = 'works';
+          if (albumId) location.hash = 'albums';
         }}
         importScore={importScore}
         pipelineBusy={pipelineBusy}
@@ -155,14 +161,22 @@ export function App() {
               changeSearch={setQuery} openScore={openScore} />
           </Suspense>
         )}
+        {(page === 'albums' || (page === 'library' && search)) && (
+          <Suspense fallback={<p role="status">{t('正在打开曲库…')}</p>}>
+            <AlbumBrowser search={search} id={albumId} preview={page === 'library'}
+              changeSearch={setQuery} openScore={openScore} />
+          </Suspense>
+        )}
         {page === 'library' && (
           <>
             <Discover search={search} openScore={openScore} />
             <div className="shelf-heading catalog-title">
               <h2>{t(pageTitles.library)}</h2>
-              <Button variant="ghost" disabled={pipelineBusy} onClick={importScore}>
+              <Button variant="ghost" disabled={pipelineBusy} onClick={importScore}
+                aria-label={t('导入乐谱 (.ly / .mid / MusicXML)')}>
                 <Plus />
-                {t('导入乐谱 (.ly / .mid / MusicXML)')}
+                <span className="import-long">{t('导入乐谱 (.ly / .mid / MusicXML)')}</span>
+                <span className="import-short">{t('导入')}</span>
               </Button>
             </div>
             <Library search={search} openScore={openScore} />

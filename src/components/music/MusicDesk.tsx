@@ -1,3 +1,4 @@
+import { useScoreArtwork } from '../repertoire/albumIndex';
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import {
   ArrowRight,
@@ -49,6 +50,7 @@ function stop() {
 export function MusicDesk({
   title,
   artist,
+  album,
   cover,
   actions,
   footer,
@@ -58,6 +60,7 @@ export function MusicDesk({
 }: {
   title: string;
   artist: string;
+  album?: ReactNode;
   cover: number;
   actions?: ReactNode;
   footer?: ReactNode;
@@ -71,6 +74,7 @@ export function MusicDesk({
   const take = takes.find((item) => item.id === active) ?? takes[0];
   const track = useStudioStore((s) => s.activeTrack);
   const pieceId = useStudioStore((s) => s.pieceId);
+  const artwork = useScoreArtwork(pieceId);
   const isMulti = useStudioStore((s) => s.isMultiInstrument);
   const playing = useStudioStore((s) => s.isPlaying);
   const busy = useStudioStore((s) => s.busy);
@@ -241,15 +245,17 @@ export function MusicDesk({
       {!studio && (
         <div className="piece-identity">
           <div className="piece-art">
-            <Vinyl id={cover} subtitle={cover === 4 ? 'Piano music' : undefined} />
+            <Vinyl {...(artwork ?? { id: cover, subtitle: cover === 4 ? 'Piano music' : undefined })} />
           </div>
           <div className="piece-name">
             <p>{artist}</p>
-            <h1>{title}</h1>
+            <h1>{title.split(' · ').map((part,i) =>
+              <span className="title-part" key={i}>{i > 0 ? ' · ' : ''}{part}</span>)}</h1>
             <span>
               {trial ? t('盲听对比') : fmtTime(duration)} · {t('{0} 小节', count)}
             </span>
           </div>
+          {album && <div className="piece-album">{album}</div>}
           <div className="piece-play">
             <Button size="lg" disabled={disabled} onClick={() => useStudioStore.getState().togglePlay()}>
               {playing ? <Pause fill="currentColor" /> : <Play fill="currentColor" />}

@@ -1,4 +1,5 @@
 import { FavoriteButton } from './records/Collection';
+import { AlbumLinks } from './repertoire/AlbumLinks';
 import { useRecords } from '../store/recordPlayer';
 import { CatalogFilters, LibraryViews, PracticeGoals, facetLabel, type Mode } from './discovery/Discovery';
 import { StudyClips } from './discovery/StudyClips';
@@ -106,6 +107,7 @@ export function Library({ openScore, search }: { openScore: (id: string) => void
     <div className="library">
       {browsing&&<div className="themes" role="group" aria-label={t('主题歌单')}>
         <Button asChild variant="secondary"><a href="#works">{t('作品目录')}<ChevronRight /></a></Button>
+        <Button asChild variant="secondary"><a href="#albums">{t('作品集')}<ChevronRight /></a></Button>
         {([['genre','nocturne','夜晚聆听'],['level','intro','适合初学者'],['duration','short','3 分钟以内']] as const).map(([key,value,title])=>
           <Button key={key} variant="outline" aria-pressed={selected[key]===value}
             onClick={()=>{stopStudy();setCollection('');setComposer('');setSelected(selected[key]===value?{}:{[key]:value})}}>{t(title)}</Button>)}
@@ -172,6 +174,7 @@ export function Library({ openScore, search }: { openScore: (id: string) => void
                 {count === undefined ? '…' : count === 1 ? t('1 部作品') : t('{0} 部作品', count)}
               </span>
             </div>
+            {browsing && collection && <AlbumLinks composer={composer} collection={collection} />}
             {browsing && !filtered && !term && (
               <div className="catalog-starter">
                 <span>{t('初次体验 · 月光小品')}</span>

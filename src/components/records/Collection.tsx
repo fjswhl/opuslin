@@ -83,13 +83,13 @@ export function Discover({ search, openScore }: { search: string; openScore: (id
           <div className="featured-intro">
             <div className="kicker">
               <i className="press-dot" />
-              {t('今日选曲')}
+              <b className="daily-label">{t('今日选曲')}</b>
               <span />
               THE DAILY SPIN
             </div>
             <h1>{t(a.title)}</h1>
             <p>
-              {getLocale() === 'zh-CN' ? t(a.composer) : a.artist} <span>/</span> {a.opus}
+              {getLocale() === 'zh-CN' ? t(a.composer) : a.artist} <span>/</span> <span className="daily-opus">{a.opus}</span>
             </p>
             <p className="listening-note">{t(listeningNotes[index])}</p>
             <div className="album-actions">

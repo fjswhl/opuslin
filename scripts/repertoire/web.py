@@ -5,6 +5,7 @@ import hashlib
 import json
 import re
 
+from albums import build_albums
 from database import DIRECTORY, local_table, mapping, read_table
 from match import load_scores
 
@@ -90,6 +91,7 @@ def build():
         raise ValueError("Missing or duplicate work pages")
     if not (set(local) | set(positions)).issubset(ids):
         raise ValueError("Stale work associations")
+    build_albums(works, rows)
     result = DIRECTORY / "index.json.gz"
     payload = gzip.compress(json.dumps(works, ensure_ascii=False, separators=(",", ":")).encode(), compresslevel=6, mtime=0)
     if not result.exists() or result.read_bytes() != payload:

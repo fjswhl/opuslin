@@ -213,6 +213,8 @@ export class StudioGrandPianoPlayer {
   private notes: SimpleNote[] = [];
   private duration = 0;
   private onEnd?: () => void;
+  /** Natural end of a whole score. Practice windows and manual stops never advance an album. */
+  onScoreEnd?: () => void;
   private window: PlaybackWindow | null = null;
   private nextBeat = 0;
   private playRequest = 0;
@@ -868,6 +870,7 @@ export class StudioGrandPianoPlayer {
       if (songSec >= this.duration + 1.5) {
         this.stop(true);
         this.onEnd?.();
+        if (!segment) this.onScoreEnd?.();
       }
     }, INTERVAL_MS);
   }

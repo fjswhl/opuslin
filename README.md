@@ -9,6 +9,8 @@
 
 在「发现」输入「月光」「肖邦夜曲」或 `Chopin Op.9/2`，也可以从「作品目录」按编制和收录状态筛选。作品页列出已知分曲、可播放版本和来源。缺谱时可通过「参与校谱」[提供线索或认领校订](catalog/works/review/README.md)。
 
+在「作品集」按作曲家浏览，也可以用曲名和作品号搜索。打开肖邦《夜曲》`#albums/chopin-nocturnes-op-9` 或巴赫《平均律钢琴曲集》第二册 `#albums/bach-wtc-2`，可直接分享当前地址、选一首跟谱听或按顺序播放已收录曲目。手机横屏时，控制区与谱面并排显示。[作品集归类规则](catalog/works/README.md#浏览作品集) · [浏览器验收记录](artifacts/album-browser/README.md)
+
 ---
 
 ## 公开曲谱馆

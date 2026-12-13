@@ -20,7 +20,8 @@ interface ScoreState {
   error: DisplayText;
   pipelineBusy: boolean;
   playOnReady: boolean;
-  selectPreset: (id: string, play?: boolean) => Promise<void>;
+  albumQueue: string[];
+  selectPreset: (id: string, play?: boolean, queue?: string[]) => Promise<void>;
   importFile: (file: File) => Promise<boolean>;
 }
 
@@ -34,10 +35,11 @@ export const useScoreStore = create<ScoreState>((set) => ({
   error: '',
   pipelineBusy: false,
   playOnReady: false,
+  albumQueue: [],
 
   async importFile(file) {
     const request = ++revision;
-    set({ loading: true, error: '', playOnReady: false });
+    set({ loading: true, error: '', playOnReady: false, albumQueue: [] });
     try {
       if (isDirectScoreFile(file.name)) {
         const parsed = await parseDirectScoreFile(file);
@@ -76,9 +78,9 @@ export const useScoreStore = create<ScoreState>((set) => ({
     }
   },
 
-  async selectPreset(id, play = false) {
+  async selectPreset(id, play = false, queue = []) {
     const request = ++revision;
-    set({ selectedPresetId: id, originalFile: null, importedScore: null, loading: true, error: '', playOnReady: play });
+    set({ selectedPresetId: id, originalFile: null, importedScore: null, loading: true, error: '', playOnReady: play, albumQueue: queue });
     try {
       const preset = await getPreset(id);
       if (request !== revision) return;

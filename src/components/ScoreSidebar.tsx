@@ -5,6 +5,7 @@ import { preparePiece } from '../engine/piece';
 import { albums, useRecords } from '../store/recordPlayer';
 import { FavoriteButton } from './records/Collection';
 import { MusicDesk } from './music/MusicDesk';
+import { AlbumLinks } from './repertoire/AlbumLinks';
 import { PlayerBar } from './TransportBar';
 import { TooltipProvider } from './ui/tooltip';
 import { pianoPlayer } from '../engine/instances';
@@ -88,6 +89,19 @@ export function ScoreSidebar({
   const active = useStudioStore((s) => s.takes[0]?.id);
   const ready = !!session && session === active && !loading && !error;
   const pianoReady = useStudioStore(s => s.pianoReady);
+  const queued = useScoreStore(s => s.albumQueue.length);
+  useEffect(() => {
+    if (!ready || !queued) return;
+    pianoPlayer.onScoreEnd = () => {
+      const source = useScoreStore.getState();
+      const [next, ...rest] = source.albumQueue;
+      const studio = useStudioStore.getState();
+      if (next && !source.loading && !studio.busy && !studio.liveActive && location.hash === '#editor'
+        && source.selectedPresetId === selectedPresetId && studio.takes[0]?.id === session)
+        void source.selectPreset(next, true, rest);
+    };
+    return () => { pianoPlayer.onScoreEnd = undefined; };
+  }, [ready, queued, selectedPresetId, session]);
   useEffect(() => {
     const source = useScoreStore.getState();
     if (!ready || !pianoReady || !source.playOnReady || source.selectedPresetId !== selectedPresetId
@@ -205,6 +219,12 @@ export function ScoreSidebar({
             key={session}
             title={title}
             artist={artist}
+            album={score && <>
+              <AlbumLinks scores={[score.id]}/>
+              {queued > 0 && <Button size="sm" variant="ghost" onClick={() => useScoreStore.setState({albumQueue: []})}>
+                {t('取消连播 · 余 {0} 首', queued)}
+              </Button>}
+            </>}
             cover={cover >= 0 ? cover : 4}
             actions={score ? <FavoriteButton score={score} /> : null}
             footer={

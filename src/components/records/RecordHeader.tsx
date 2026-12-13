@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { AudioLines, BookOpen, Disc3, Menu, Plus, Search, User, X } from 'lucide-react';
+import { AudioLines, BookOpen, Disc3, LibraryBig, Menu, Plus, Search, User, X } from 'lucide-react';
 import { Popover } from 'radix-ui';
 import { t, setLocale, useLocale, type Locale } from '../../i18n';
 import { pageTitles, type Page } from '../../navigation';
@@ -10,6 +10,7 @@ import { Select, SelectOption } from '../ui/select';
 
 type Props = {
   page: Page;
+  detail: boolean;
   query: string;
   setQuery: (text: string) => void;
   importScore: () => void;
@@ -20,6 +21,7 @@ type Props = {
 
 export function RecordHeader({
   page,
+  detail,
   query,
   setQuery,
   importScore,
@@ -28,8 +30,11 @@ export function RecordHeader({
   hasAccount,
 }: Props) {
   const language = useLocale();
-  const canSearch = page === 'library' || page === 'records' || page === 'works';
+  const canSearch = page === 'library' || page === 'records' || page === 'works' || page === 'albums';
+  const catalogue = page === 'works' || page === 'albums';
+  const searchLabel = page === 'albums' ? t('搜索作品集、作曲家或曲名') : t('搜索曲名、作曲家');
   const [searching, setSearching] = useState(false);
+  const searchOpen = searching || (!detail && (catalogue || !!query));
   const [menuOpen, setMenuOpen] = useState(false);
   const searchRef = useRef<HTMLInputElement>(null);
   const goHome = () => {
@@ -40,9 +45,9 @@ export function RecordHeader({
   useEffect(() => {
     setMenuOpen(false);
     setSearching(false);
-  }, [page]);
+  }, [page, detail]);
   return (
-    <header className="record-header">
+    <header className="record-header" data-browse={!detail && canSearch} data-detail={detail}>
       <a
         className="wordmark"
         href="#library"
@@ -55,8 +60,11 @@ export function RecordHeader({
         <a href="#library" aria-current={page === 'library' ? 'page' : undefined} onClick={goHome}>
           {t('发现')}
         </a>
-        <a href="#works" className="wide-nav" aria-current={page === 'works' ? 'page' : undefined}>
-          {t('作品目录')}
+        <a href="#works" className="wide-nav library-nav" aria-current={page === 'works' ? 'page' : undefined}>
+          <span className="nav-long">{t('作品目录')}</span><span className="nav-short">{language === 'en' ? t('曲目目录') : t('作品目录')}</span>
+        </a>
+        <a href="#albums" className="wide-nav library-nav" aria-current={page === 'albums' ? 'page' : undefined}>
+          {language === 'en' ? t('作品集与专辑') : t('作品集')}
         </a>
         <a
           href="#records"
@@ -80,20 +88,21 @@ export function RecordHeader({
         </a>
       </nav>
       <div className="header-tools">
-        {canSearch && (
+        {canSearch && (!catalogue || detail) && (
           <Button
             className="search-toggle"
-            aria-expanded={searching || Boolean(query)}
-            aria-label={t('搜索曲名、作曲家')}
+            aria-expanded={searchOpen}
+            aria-label={searchOpen ? t('收起搜索') : searchLabel}
             size="icon"
             variant="ghost"
             onClick={() => {
-              setSearching(!searching && !query);
-              if (searching || query) setQuery('');
+              setSearching(!searchOpen);
+              if (searchOpen && !detail) setQuery('');
+              else if (searchOpen) searchRef.current?.blur();
               else requestAnimationFrame(() => searchRef.current?.focus());
             }}
           >
-            {searching || query ? <X /> : <Search />}
+            {searchOpen ? t('取消') : <Search />}
           </Button>
         )}
         <Button className="record-import" variant="outline" disabled={pipelineBusy} onClick={importScore}>
@@ -141,6 +150,7 @@ export function RecordHeader({
                   <BookOpen />
                   {t('作品目录')}
                 </a>
+                <a href="#albums"><LibraryBig />{t('作品集')}</a>
                 <Button variant="ghost" onClick={importScore} disabled={pipelineBusy}>
                   <Plus />
                   {t('导入乐谱 (.ly / .mid / MusicXML)')}
@@ -181,14 +191,14 @@ export function RecordHeader({
         </Popover.Root>
       </div>
       {canSearch && (
-        <div className={'record-search' + (searching || query || page === 'works' ? ' is-open' : '')}>
+        <div className={'record-search' + (searchOpen ? ' is-open' : '')}>
           <Search />
           <Input
             ref={searchRef}
             value={query}
             maxLength={100}
-            placeholder={t('搜索曲名、作曲家')}
-            aria-label={t('搜索曲名、作曲家')}
+            placeholder={searchLabel}
+            aria-label={searchLabel}
             onChange={(e) => setQuery(e.target.value)}
             onKeyDown={(e) => {
               if (e.key === 'Escape') {

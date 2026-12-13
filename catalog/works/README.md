@@ -19,6 +19,14 @@
 
 下方表格保留原始公开目录的统计。应用另外打包了[首批 5 份谱本](editions/manifest.json)，不改变远程曲库 API 的统计。新增版本会反映在[剩余缺口](review/gaps.csv)与[候选核查队列](review/queue.csv)中，具体流程见[校谱指南](review/README.md)。[浏览器与音乐核对记录](../../artifacts/repertoire/README.md)列出了已测范围和肖邦两首夜曲仍待复核的起音差异。
 
+## 浏览作品集
+
+在 `#albums` 浏览已有乐谱的作品集。从发现页搜索、曲谱馆选中的曲集、作品资料或跟谱页也可以打开对应的作品集。每集有独立地址，例如 `#albums/chopin-nocturnes-op-9`。
+
+[生成脚本](../../scripts/repertoire/albums.py)按作曲家和曲集名称归类，将古典曲库的 2,701 份谱本归入 215 位作曲家的 797 个分组。其中 423 组目前只有一份谱本。作品集沿用谱源清单的分类，与商业录音专辑无关。
+
+其中 17 集已有逐曲对照。这些作品集按分曲顺序列出缺谱位置，同一分曲的不同谱本可以切换，顺序播放只播放所选版本并跳过缺谱位置。其余分组按可识别的曲号和标题自然排序，仅显示现有谱本，不推断整集是否齐全。
+
 ## 先看哪些数据
 
 | 要回答的问题 | 查哪张表 | 本次结果 |
@@ -84,7 +92,7 @@ uv run scripts/repertoire/verify.py
 npm run catalog:works
 ```
 
-若只改了浏览器用的中文作品名、分曲映射或本地谱本清单，单独运行 `npm run catalog:works` 即可。此命令检查快照和谱本 SHA-256、分曲顺序与归属，再生成应用读取的 `index.json.gz` 和两张核查表。构建时请同时保留索引和源表。
+若只改了浏览器用的中文作品名、分曲映射或本地谱本清单，单独运行 `npm run catalog:works` 即可。此命令检查快照和谱本 SHA-256、分曲顺序与归属，再生成作品目录 `index.json.gz`、作品集索引 `albums.json` 和两张核查表。构建时请同时保留索引和源表。
 
 输出在 `catalog/works/exports/`，包括 `Pianora.xlsx`、`pianora.sqlite`、`verification.json`。Excel 将独奏页优先放入「钢琴独奏」，「扩展目录」列其余页面。查跨编制作品需检索两张表的「全部分类」列，或在 SQLite 里用 `membership` 精确筛选。SQL 示例使用 `sqlite3 -readonly catalog/works/exports/pianora.sqlite`。
 

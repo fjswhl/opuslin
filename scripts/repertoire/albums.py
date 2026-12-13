@@ -1,0 +1,106 @@
+"""Compile score collections independently of the much larger reference catalogue."""
+from collections import defaultdict
+from hashlib import sha256
+import json
+import re
+import unicodedata
+
+from database import DIRECTORY
+
+# Keep these public links stable even when a particular edition is replaced.
+FEATURED = {
+    ("Chopin", "夜曲 · Op. 9"): ("chopin-nocturnes-op-9", "Nocturnes · Op. 9"),
+    ("Bach", "平均律钢琴曲集 I"): ("bach-wtc-1", "The Well-Tempered Clavier I"),
+    ("Debussy", "贝加马斯克组曲 · L. 75"): ("debussy-suite-bergamasque", "Suite bergamasque · L. 75"),
+    ("Schumann", "童年情景 · Op. 15"): ("schumann-kinderszenen", "Kinderszenen · Op. 15"),
+    ("Beethoven", "月光奏鸣曲 · Op. 27 No. 2"): ("beethoven-moonlight", "Moonlight Sonata · Op. 27 No. 2"),
+    ("Bach", "平均律钢琴曲集 II"): ("bach-wtc-2", "The Well-Tempered Clavier II"),
+    ("Chopin", "前奏曲 · Op. 28"): ("chopin-preludes", "Preludes · Op. 28"),
+    ("Debussy", "前奏曲集 I"): ("debussy-preludes-1", "Préludes · Book I"),
+    ("Bach", "哥德堡变奏曲 · BWV 988"): ("bach-goldberg", "Goldberg Variations · BWV 988"),
+    ("Burgmüller", "25 首简易进阶练习曲 · Op. 100"): ("burgmuller-op-100", "25 Progressive Studies · Op. 100"),
+    ("Chopin", "练习曲 · Op. 10"): ("chopin-etudes-10", "Études · Op. 10"),
+    ("Chopin", "练习曲 · Op. 25"): ("chopin-etudes-25", "Études · Op. 25"),
+    ("Debussy", "前奏曲集 II"): ("debussy-preludes-2", "Préludes · Book II"),
+    ("Bach", "二部创意曲 · BWV 772–786"): ("bach-inventions", "Two-part Inventions · BWV 772–786"),
+    ("Bach", "三部创意曲 · BWV 787–801"): ("bach-sinfonias", "Sinfonias · BWV 787–801"),
+    ("Joplin", "拉格泰姆钢琴曲"): ("joplin-ragtime", "Piano Rags"),
+}
+
+
+def natural(text):
+    return [int(x) if x.isdigit() else x.casefold() for x in re.split(r'(\d+)', text)]
+
+
+def album_id(key):
+    author = unicodedata.normalize("NFKD", key[0]).encode("ascii", "ignore").decode().lower()
+    prefix = re.sub("[^a-z0-9]+", "-", author).strip("-") or "album"
+    return prefix + "-" + sha256("\n".join(key).encode()).hexdigest()[:12]
+
+
+def score_order(score):
+    name = score["name"]
+    if score["composer"] == "Bach" and "988" in score["collection"]:
+        if score["id"] == "bach_goldberg_aria":
+            return 0, []
+        match = re.search(r"(?:Variations?\s*[-·]?|第)\s*(\d+)", name, re.I)
+    else:
+        match = re.search(r"(?:\bN(?:o|r)?[.°º]?\s*|\bBWV\s+|第\s*)(\d+)", name, re.I)
+    return (int(match[1]) if match else 10000), natural(name)
+
+
+def build_albums(works, rows):
+    groups = defaultdict(list)
+    for score in rows.values():
+        groups[score["composer"], score["collection"]].append(score)
+    by_score = {sid: w for w in works for sid, *_ in w["scores"]}
+
+    def edition(sid):
+        s = rows[sid]
+        return [sid, s["name"], s.get("nameEn", "")]
+
+    albums = []
+    for key, scores in groups.items():
+        author, name = key
+        ids = {s["id"] for s in scores}
+        pages = {by_score[sid]["id"]: by_score[sid] for sid in ids if sid in by_score}
+        slug, english = FEATURED.get(key, (album_id(key), ""))
+        # Only use movement positions when the full set of associations is exact.
+        # The two WTC volumes span 24 separate work pages each.
+        ordered = sorted(pages.values(), key=lambda w: natural(w["opus"]))
+        tracked = (len(pages) == 1 or slug.startswith("bach-wtc-")) and all(w["links"] for w in ordered)
+        tracked = tracked and ids == {sid for w in ordered for group in w["links"] for sid in group}
+        tracks = []
+        if tracked:
+            for w in ordered:
+                for i, links in enumerate(w["links"]):
+                    title = w["partNames"][i] if i < len(w["partNames"]) else ""
+                    en = w["parts"][i]
+                    if slug.startswith("bach-wtc-"):
+                        bwv = w["opus"].split(";")[0].strip()
+                        title = ("前奏曲" if i == 0 else "赋格") + " · " + bwv
+                        en = ("Prelude" if i == 0 else "Fugue") + " · " + bwv
+                    tracks.append(dict(name=title or en, en=en, page=w["id"], scores=[edition(sid) for sid in links]))
+            if not english and len(pages) == 1:
+                english = ordered[0]["title"]
+        else:
+            # Retain unlinked scores too. A collection label alone cannot establish completeness.
+            for s in sorted(scores, key=score_order):
+                row = dict(scores=[edition(s["id"])])
+                if s["id"] in by_score:
+                    row["page"] = by_score[s["id"]]["id"]
+                tracks.append(row)
+        if sorted(s[0] for track in tracks for s in track["scores"]) != sorted(ids):
+            raise ValueError(f"Album has missing or repeated editions: {key}")
+        albums.append(dict(id=slug, composer=author, name=name, en=english, tracked=tracked, tracks=tracks))
+
+    if len({a["id"] for a in albums}) != len(groups) or not set(FEATURED).issubset(groups):
+        raise ValueError("Check album identifiers and featured catalogue links")
+    rank = {slug: i for i, (slug, _) in enumerate(FEATURED.values())}
+    albums.sort(key=lambda a: (rank.get(a["id"], len(rank)), len(a["tracks"]) == 1,
+                               a["composer"].casefold(), natural(a["name"])))
+    output = "[\n" + ",\n".join(json.dumps(a, ensure_ascii=False, separators=(",", ":")) for a in albums) + "\n]\n"
+    path = DIRECTORY / "albums.json"
+    if not path.exists() or path.read_text() != output:
+        path.write_text(output)
+    print(f"Indexed {len(albums)} collections from {len(rows)} scores for {len({a['composer'] for a in albums})} composers")
