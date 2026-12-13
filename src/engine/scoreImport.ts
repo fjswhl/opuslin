@@ -1,3 +1,4 @@
+import { xmlMeasureOrder } from './musicXmlRepeats';
 import { staffByMidi } from './scoreStructure';
 import { LocalizedError, t } from '../i18n';
 /**
@@ -27,6 +28,7 @@ export interface ImportedScoreData {
   midi: Midi;
   rawAnnotations: RawArpeggioAnnotation[];
   musicXmlText?: string;
+  measureOrder?: number[];
   ornaments?: ScoreOrnament[];
   performanceMarks?: Map<string, ScoreMark>;
   midiFile?: File;
@@ -337,6 +339,12 @@ function scheduleGraces(notes: PendingNote[]) {
   }
 }
 
+// An explicit mark at a repeat destination supersedes the restored state.
+function addChange<T extends { ticks: number }>(events: T[], event: T) {
+  if (events.at(-1)?.ticks === event.ticks) events.pop();
+  events.push(event);
+}
+
 /** Parse MusicXML, keeping the written rhythm independent from grace attacks. */
 export async function parseMusicXmlFile(file: File): Promise<ImportedScoreData> {
   const xmlText = await readMusicXmlText(file);
@@ -370,6 +378,9 @@ export async function parseMusicXmlFile(file: File): Promise<ImportedScoreData> 
     throw new LocalizedError("仅支持标准 score-partwise 格式的 MusicXML 文件（未找到 <part> 节点）。");
   }
 
+  const written = parts.map(part => Array.from(part.children).filter(el => el.tagName === 'measure'));
+  const measureOrder = xmlMeasureOrder(written);
+  const returns = new Set(measureOrder?.filter((n, i, order) => i && n <= order[i - 1]));
   let totalNotes = 0;
 
   for (let pIdx = 0; pIdx < parts.length; pIdx++) {
@@ -397,8 +408,37 @@ export async function parseMusicXmlFile(file: File): Promise<ImportedScoreData> 
     const openTies = new Map<string, PendingNote>();
     const pendingNotes: PendingNote[] = [];
 
-    const measures = Array.from(part.children).filter((el) => el.tagName === 'measure');
-    for (const measure of measures) {
+    const restore = new Map<number, () => void>();
+    const measures = written[pIdx];
+    for (const index of measureOrder ?? measures.keys()) {
+      const measure = measures[index];
+      if (returns.has(index)) {
+        // A later key, tempo or duration unit must not leak into a replay.
+        const reset = restore.get(index);
+        if (reset) reset();
+        else {
+          const entry = { divisions, curVel, dynamic, fifths, keys: new Map(staffKeys),
+            tempo: tempos.at(-1)?.bpm ?? 92, meter: timeSigs.at(-1)?.timeSignature ?? [4, 4],
+            key: midi.header.keySignatures.at(-1) ?? { key: 'C', scale: 'major' } };
+          restore.set(index, () => {
+            ({ divisions, curVel, dynamic, fifths } = entry);
+            dynamicStart = partTick / PPQ;
+            staffKeys.clear();
+            entry.keys.forEach((key, staff) => staffKeys.set(staff, key));
+            openTies.clear();
+            trillLines.clear();
+            if (pIdx !== 0) return;
+            if (tempos.length && entry.tempo !== tempos.at(-1)?.bpm)
+              addChange(tempos, { ticks: partTick, bpm: entry.tempo });
+            const meter = timeSigs.at(-1)?.timeSignature;
+            if (meter && (meter[0] !== entry.meter[0] || meter[1] !== entry.meter[1]))
+              addChange(timeSigs, { ticks: partTick, timeSignature: entry.meter });
+            const key = midi.header.keySignatures.at(-1);
+            if (key && (entry.key.key !== key.key || entry.key.scale !== key.scale))
+              addChange(midi.header.keySignatures, { ...entry.key, ticks: partTick });
+          });
+        }
+      }
       barNum++;
       const accidentals = new Map<string, number>();
       let measureStartTick = partTick;
@@ -428,16 +468,14 @@ export async function parseMusicXmlFile(file: File): Promise<ImportedScoreData> 
               const name = keyNames[7 + Number(key.querySelector('fifths')?.textContent)];
               const scale = key.querySelector('mode')?.textContent || 'major';
               if (name && (scale === 'minor' || scale === 'major'))
-                midi.header.keySignatures.push({ ticks: cursorTick, key: name, scale });
+                addChange(midi.header.keySignatures, { ticks: cursorTick, key: name, scale });
             }
             const beatsEl = child.querySelector('time > beats');
             const beatTypeEl = child.querySelector('time > beat-type');
             if (beatsEl && beatTypeEl) {
               const num = parseInt(beatsEl.textContent || '4', 10) || 4;
               const den = parseInt(beatTypeEl.textContent || '4', 10) || 4;
-              if (!timeSigs.length || timeSigs[timeSigs.length - 1].ticks !== cursorTick) {
-                timeSigs.push({ ticks: cursorTick, timeSignature: [num, den] });
-              }
+              addChange(timeSigs, { ticks: cursorTick, timeSignature: [num, den] });
             }
           }
         } else if (tag === 'harmony') {
@@ -449,9 +487,7 @@ export async function parseMusicXmlFile(file: File): Promise<ImportedScoreData> 
           if (pIdx === 0) {
             const bpm = directionTempo(child);
             if (Number.isFinite(bpm) && bpm > 0) {
-              if (!tempos.length || tempos[tempos.length - 1].ticks !== cursorTick) {
-                tempos.push({ ticks: cursorTick, bpm });
-              }
+              addChange(tempos, { ticks: cursorTick, bpm });
             }
           }
           const dynEl = child.querySelector('direction-type > dynamics');
@@ -469,7 +505,7 @@ export async function parseMusicXmlFile(file: File): Promise<ImportedScoreData> 
           if (pIdx === 0) {
             const bpm = parseFloat(child.getAttribute('tempo') || '');
             if (Number.isFinite(bpm) && bpm >= 20 && bpm <= 300) {
-              tempos.push({ ticks: cursorTick, bpm });
+              addChange(tempos, { ticks: cursorTick, bpm });
             }
           }
         } else if (tag === 'backup') {
@@ -613,6 +649,7 @@ export async function parseMusicXmlFile(file: File): Promise<ImportedScoreData> 
     rawAnnotations,
     ornaments,
     musicXmlText: xmlText,
+    measureOrder,
     performanceMarks,
     writtenChords: [...writtenChords.values()],
     ...stats,

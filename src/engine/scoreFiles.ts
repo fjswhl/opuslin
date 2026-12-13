@@ -1,5 +1,5 @@
 import { LocalizedError } from '../i18n';
-import type { RawArpeggioAnnotation } from './arpeggio';
+import { lilyPlayback } from './repeats';
 
 export function readScoreFiles(files: Record<string, Uint8Array>) {
   const midiKey = Object.keys(files).find((key) => /\.midi?$/.test(key));
@@ -10,14 +10,11 @@ export function readScoreFiles(files: Record<string, Uint8Array>) {
     .filter((key) => key.endsWith('.svg'))
     .sort((a, b) => a.localeCompare(b, undefined, { numeric: true }))
     .map((key) => decoder.decode(files[key]));
-  const rawAnnotations: RawArpeggioAnnotation[] = files['annotations.json']
-    ? JSON.parse(decoder.decode(files['annotations.json']))
-    : [];
   return {
-    midi: files[midiKey],
-    ornamentText: decoder.decode(files['pn-ornaments-0.tsv']),
+    ...(svgPages.length
+      ? { midi: files[midiKey], rawAnnotations: [], ornamentText: '' }
+      : lilyPlayback(files[midiKey], files)),
     svgPages,
-    rawAnnotations,
     chordText: decoder.decode(files['pn-chords.tsv']),
   };
 }

@@ -4,6 +4,7 @@ import { createHash } from 'node:crypto';
 import { readFile, writeFile, mkdir } from 'node:fs/promises';
 import { createReusableCompiler } from '@sightread/lilypond-wasm';
 import tone from '@tonejs/midi';
+import { lilyPlayback } from '../src/engine/repeats.ts';
 import { withPerformanceAnnotations } from '../src/engine/arpeggio.ts';
 
 const target = 'src/assets/score-playback';
@@ -20,16 +21,13 @@ for (const { file, id } of scores) {
   const compiler = createReusableCompiler();
   try {
     const result = await compiler.compile(withPerformanceAnnotations(source), { format: 'midi', includeSettings: settings, files });
-    const bytes = Object.entries(result.files).find(([name]) => /\.midi?$/.test(name))?.[1];
-    if (!bytes || !new tone.Midi(bytes).duration) throw Error('No music for ' + file);
+    const midi = Object.entries(result.files).find(([name]) => /\.midi?$/.test(name))?.[1];
+    if (!midi) throw Error('Missing MIDI for ' + file);
+    const { midi: bytes, ornamentText, rawAnnotations } = lilyPlayback(midi, result.files);
+    if (!new tone.Midi(bytes).duration) throw Error('No music for ' + file);
     index[id] = createHash('sha256').update(source).digest('hex');
-    const marks = new TextDecoder().decode(result.files['pn-ornaments-0.tsv']).trim();
-    if (marks) ornaments[id] = marks;
-    const annotations = result.files['annotations.json'];
-    if (annotations) {
-      const events = JSON.parse(new TextDecoder().decode(annotations));
-      if (events.length) arpeggios[id] = events;
-    }
+    if (ornamentText.trim()) ornaments[id] = ornamentText.trim();
+    if (rawAnnotations.length) arpeggios[id] = rawAnnotations;
     await writeFile(target + '/' + id + '.mid', bytes);
     console.log(id, bytes.length);
   } finally {

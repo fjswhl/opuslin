@@ -3,7 +3,7 @@ import { convertMidiToMusicXml } from './midiToMusicXml';
 import { renderMusicXmlToSvgPages } from './musicXmlSheet';
 import type { ImportedScoreData } from './scoreImport';
 
-export function importedSheetLoader(imported: Pick<ImportedScoreData, 'midiFile' | 'musicXmlText' | 'title' | 'composer'>) {
+export function importedSheetLoader(imported: Pick<ImportedScoreData, 'midiFile' | 'musicXmlText' | 'measureOrder' | 'title' | 'composer'>) {
   const render = async () => {
     let xml = imported.musicXmlText;
     if (imported.midiFile) {
@@ -14,7 +14,7 @@ export function importedSheetLoader(imported: Pick<ImportedScoreData, 'midiFile'
       });
     }
     if (!xml) throw new LocalizedError("缺少可排版的乐谱数据");
-    return renderMusicXmlToSvgPages(xml);
+    return renderMusicXmlToSvgPages(xml, imported.measureOrder);
   };
   let pending: Promise<string[]> | null = null;
   return () => {

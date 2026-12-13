@@ -122,7 +122,7 @@ function systemInks(svg: SVGSVGElement, count: number, unitPx: number) {
   });
 }
 
-export async function renderMusicXmlToSvgPages(xmlText: string): Promise<string[]> {
+export async function renderMusicXmlToSvgPages(xmlText: string, measureOrder?: number[]): Promise<string[]> {
   const { OpenSheetMusicDisplay } = await import('opensheetmusicdisplay');
 
   const host = document.createElement('div');
@@ -323,7 +323,7 @@ export async function renderMusicXmlToSvgPages(xmlText: string): Promise<string[
       }
     }
 
-    registerFollowScore(svgStrings, { rows, measures, pages, repeats: '' });
+    registerFollowScore(svgStrings, { rows, measures, pages, repeats: '', measureOrder });
     return svgStrings;
   } finally {
     try {

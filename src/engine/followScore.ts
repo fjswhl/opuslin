@@ -1,3 +1,4 @@
+import { repeatOrder } from './repeats';
 import { scoreToPerformanceTime } from './performanceClock';
 import type { Midi } from '@tonejs/midi';
 import type { SimpleNote } from './arpeggio';
@@ -28,6 +29,7 @@ export interface FollowScore {
   rows: System[];
   measures: Measure[];
   repeats: string;
+  measureOrder?: number[];
   pages: { box: number[] }[];
 }
 
@@ -190,49 +192,15 @@ export function readFollowScore(sources: string[]): FollowScore {
 
 // LilyPond emits repeat and alternative events even when the MIDI score has
 // been unfolded separately from the printed score (e.g. Mozart K.331).
-export function performanceOrder({ measures, repeats }: FollowScore, midi: Midi) {
+export function performanceOrder({ measures, repeats, measureOrder }: FollowScore, midi: Midi) {
+  if (Array.isArray(measureOrder) && measureOrder.length <= Math.max(100_000, measures.length * 16)
+      && measureOrder.length > measures.length && measureOrder.every(i => Number.isInteger(i) && measures[i]))
+    return measureOrder.map(i => measures[i]);
   const writtenEnd = measures.at(-1)?.end ?? 0;
   if (!repeats) return measures;
   const endTick = midi.tracks.reduce((end, track) => Math.max(end, track.endOfTrackTicks ?? 0), midi.durationTicks);
   if (endTick <= writtenEnd * midi.header.ppq * 4 + 1) return measures;
-  const events = repeats.split(';').map(value => {
-    const [moment, kind, numbers] = value.split(':');
-    return { moment: Number(moment), kind, numbers: numbers ? numbers.split(',').map(Number) : [] };
-  });
-  type Section = { passes: number[]; bars: Measure[] };
-  const stack: { count: number; sections: Section[] }[] = [];
-  const order: Measure[] = [];
-  const current = () => stack.at(-1)?.sections.at(-1)?.bars ?? order;
-  // Bound expansion for imported and shared scores with malformed repeat metadata.
-  let work = 0;
-  const budget = Math.max(100_000, measures.length * 16);
-  let next = 0;
-  for (let i = 0; i <= measures.length; i++) {
-    const bar = measures[i];
-    while (next < events.length && events[next].moment <= (bar?.moment ?? Infinity)) {
-      const { kind, numbers } = events[next++];
-      const frame = stack.at(-1);
-      if (kind === 'start') {
-        if (!Number.isSafeInteger(numbers[0]) || numbers[0] < 1 || numbers[0] > budget) return measures;
-        stack.push({ count: numbers[0], sections: [{ passes: [], bars: [] }] });
-      } else if (frame && kind === 'ending' && numbers.length) {
-        frame.sections.push({ passes: numbers, bars: [] });
-      } else if (frame && (kind === 'ending' || frame.sections.length === 1)) {
-        stack.pop();
-        const target = current();
-        for (let pass = 1; pass <= frame.count; pass++) {
-          for (const section of frame.sections) {
-            work += 1 + section.bars.length;
-            if (work > budget) return measures;
-            if (!section.passes.length || section.passes.includes(pass))
-              for (const measure of section.bars) target.push(measure);
-          }
-        }
-      }
-    }
-    if (bar) current().push(bar);
-  }
-  return stack.length || !order.length ? measures : order;
+  return repeatOrder(measures, repeats);
 }
 
 export function atTime(events: { start: number }[], time: number) {

@@ -29,7 +29,7 @@ async function prepare(id: string, source: string, imported: ImportedScoreData |
   const hash = Array.from(new Uint8Array(bytes), (v) => v.toString(16).padStart(2, '0')).join('');
   const bundled = (digests as Record<string, string>)[id] === hash;
   // Only cache catalog scores. A new edition or a compiler change gets a fresh key.
-  const key = '/score-playback/v3/' + hash;
+  const key = '/score-playback/v4/' + hash;
   const cache =
     !bundled && 'caches' in window
       ? await caches.open('pianora-score-playback-v1').catch(() => undefined)

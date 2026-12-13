@@ -66,13 +66,24 @@ export const SCHEME_ARP_HOOK = String.raw`
            (cons 'data-top (number->string (- y (cdr extent))))
            (cons 'data-bottom (number->string (- y (car extent)))))))
 
+% Voices and staves may send the same repeat, or only one may carry it.
+% Keep a single score-wide sequence for both the SVG and the audio pass.
+#(define pn-layout-count 0)
 #(define (pn-bar-engraver ctx)
-  (let ((repeats '()))
+  (let ((repeats '()) (index pn-layout-count))
+   (define (sequence) (string-join (delete-duplicates (reverse repeats)) ";"))
    (define (record kind numbers)
      (set! repeats (cons (format #f "~a:~a:~a"
                         (exact->inexact (ly:moment-main (ly:context-current-moment ctx)))
                         kind (string-join (map number->string numbers) ",")) repeats)))
+   (set! pn-layout-count (+ 1 index))
    (make-engraver
+    ((finalize self)
+     (when (pair? repeats)
+       (call-with-output-file (format #f "pn-repeats-~a.tsv" index)
+         (lambda (port)
+           (format port "~a\t~a"
+             (exact->inexact (ly:moment-main (ly:context-current-moment ctx))) (sequence))))))
     (listeners
      ((volta-repeat-start-event engraver event)
       (record "start" (list (ly:event-property event 'repeat-count 2))))
@@ -86,7 +97,7 @@ export const SCHEME_ARP_HOOK = String.raw`
      ((staff-symbol-interface engraver grob source)
       (ly:grob-set-property! grob 'output-attributes
        (lambda (piece)
-         (cons (cons 'data-repeats (string-join (reverse repeats) ";")) (pn-staff-attributes piece)))))
+         (cons (cons 'data-repeats (sequence)) (pn-staff-attributes piece)))))
      ((bar-line-interface engraver grob source)
       (let ((moment (number->string (exact->inexact (ly:moment-main (ly:context-current-moment ctx)))))
             (number (number->string (ly:context-property ctx 'currentBarNumber 1))))
@@ -130,7 +141,7 @@ export const SCHEME_ARP_HOOK = String.raw`
            (for-each (lambda (line) (display line port) (newline port)) (reverse pn-chords))))))))
 
 \layout {
-  \context { \Staff \consists #pn-bar-engraver }
+  \context { \Score \consists #pn-bar-engraver }
   \context { \ChordNames \consists #pn-chord-collector }
   \context {
     \Voice
