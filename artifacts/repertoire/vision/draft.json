@@ -1,0 +1,46 @@
+{
+  "source": {
+    "page_id": 2312,
+    "title": "Nocturne in E-flat major, Op. 9 No. 2",
+    "composer": "Frédéric Chopin",
+    "credit": "Renato Biolcati Rinaldi / Mutopia Project 1590. G. Schirmer, New York, 1881.",
+    "sourceUrl": "https://www.mutopiaproject.org/ftp/ChopinFF/O9/chopin_nocturne_op9_n2/chopin_nocturne_op9_n2-a4.pdf",
+    "license": "CC BY-SA",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0/",
+    "pdfSha256": "049a434aa4c5b5c7b837001cbc02245c220c429fed27728df98b0860c05f6438"
+  },
+  "referenceMidi": {
+    "url": "https://www.mutopiaproject.org/ftp/ChopinFF/O9/chopin_nocturne_op9_n2/chopin_nocturne_op9_n2.mid",
+    "sha256": "e202d3941ce5f26397f57f59f0e2e4e3ad9e19061fa3c4dc596c5ee6a6a2548e"
+  },
+  "status": "needs-proofreading",
+  "changes": "Visual transcription from the A4 PDF to MusicXML, corrected against the published MIDI and re-engraved. The unmetered cadenza is one measure, split only for print. CC BY-SA 3.0.",
+  "firstReading": {
+    "xmlSha256": "82da43f2341276798cb7dd1eab569db00d46a70d31de8fbee6c03da20cc34c10",
+    "writtenPitches": 1250,
+    "attacks": 1241,
+    "exactPitchAndOnset": 1156,
+    "exactPitchOnsetDuration": 1144
+  },
+  "scores": [
+    {
+      "id": "vision-2312-1",
+      "file": "Nocturne.mxl",
+      "sha256": "8bcdc6706bc174afc9dee2a51695d010d6f3c3e1cc2b6ccae8cc1bd3f83ea6d1",
+      "musicXmlSha256": "02a44ae9e3052d0e3b169c835ebc615538fbc0bfe813c7f0455dc948ddb5158a",
+      "measuresPerPart": [
+        35
+      ],
+      "writtenPitches": 1251,
+      "graceNotes": 15,
+      "tiedStops": 9,
+      "unevenMeasures": false
+    }
+  ],
+  "printPdfSha256": "090405f6db5b79918823edd9b2592bdbb874c02ae1d3781b39fb6793bba9d8cc",
+  "pending": [
+    "editorial markings",
+    "independent proofreading",
+    "grace playback in Pianora"
+  ]
+}

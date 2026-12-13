@@ -5,6 +5,7 @@
 - [编译记录](compilation.jsonl)对应[五份应用内谱本](../../catalog/works/editions/manifest.json)，每一行包括源码校验值、音符数、时长和页数。
 - [发布者 MIDI 对照](publisher-midi.json)按音高和最近未使用的起音位置匹配，容差是 0.3 个四分音符。肖邦 Op.9 第 1、2 首分别多出 4 次和 1 次起音，保留了位置供核对。乔普林《贝蒂娜》的 2,739 个音高和起音位置全部对应。此检查不评估时值、力度与踏板。巴赫两个版本只做了编译、排版和播放验证。
 - [Audiveris 识别样本](omr/draft.json)及其[浏览器报告](omr/browser.json)保留校订前状态。样本 MXL 源自 Renato Biolcati Rinaldi 在 [Mutopia 1590](https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=1590) 发布的肖邦夜曲，Pianora 使用 Audiveris 5.11.0 转谱并将本机路径替换为底本链接。改编稿沿用 [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/)，有明显错漏，未进曲库。复现方法见[校谱指南](../../catalog/works/review/README.md)。
+- [肖邦 Op. 9 No. 2 视觉校谱实验](vision/README.md)用同一底本转写全曲，保留校订版 MXL、打印谱及可复查的浏览器对比结果。未重复上架。
 
 ## 从项目根目录复现
 

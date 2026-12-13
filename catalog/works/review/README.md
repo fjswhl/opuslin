@@ -33,3 +33,5 @@ uv run --no-project --with playwright python scripts/audit-catalog-files.py "$wo
 `raw/` 下保留 Audiveris 工程和原始导出，供逐页修订。日志和工程可能含本机路径，留在本地。校订后可以将最后一项 `--audiveris /path/to/Audiveris` 改成 `--from-export "$work/draft/raw"`，另选新输出目录重新检查。脚本只生成待审 MXL 和 `draft.json`，不会发布或改变收录状态。
 
 本次 Audiveris 5.11.0 的[识别稿与验证报告](../../../artifacts/repertoire/omr/)显示三个声部的小节数分别为 35、36 和 26。Pianora 能排版并解析出 430 个演奏音符，发布者 MIDI 有 1,242 个。该稿仅作失败样本。反复、连音和演奏版本也可能改变音符数，不能用二者之比估算识别准确率。
+
+同一底本的[全曲视觉转写实验](../../../artifacts/repertoire/vision/README.md)记录了首稿和校订结果。可下载压缩 MusicXML、三页打印谱，并复查倚音与前音的 25 项时序差异。
