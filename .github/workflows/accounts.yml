@@ -36,5 +36,6 @@ jobs:
           name: account-regression
           path: |
             artifacts/accounts.json
+            artifacts/static-delivery.json
             artifacts/catalog.json
             artifacts/catalog-collections.json

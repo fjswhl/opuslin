@@ -18,6 +18,14 @@ export default defineConfig({
   },
   build: {
     target: 'es2022',
+    // Give the module graph fresh URLs after an upstream cache stored the
+    // old app shell under several eight-character chunk hashes.
+    rollupOptions: {
+      output: {
+        entryFileNames: 'assets/[name]-[hash:12].js',
+        chunkFileNames: 'assets/[name]-[hash:12].js',
+      },
+    },
   },
   server: {
     proxy: Object.fromEntries(['/api/catalog/', '/presets/'].map(path => [path, {

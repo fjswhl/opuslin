@@ -93,6 +93,10 @@ export default {
     ctx: ExecutionContext,
   ): Promise<Response> {
     const path = new URL(request.url).pathname;
+    // Static assets are served first. During a rolling deployment a miss
+    // must stay retryable instead of being cached as HTML under a JS hash.
+    if (path.startsWith('/assets/'))
+      return new Response('Not Found', { status: 404, headers: { 'Cache-Control': 'no-store' } });
     if (path.startsWith('/api/catalog/') || path.startsWith('/presets/')) return catalogApi(request, env, ctx);
     if (path.startsWith('/p/')) return sharedPerformance(request, env);
     if (new URL(request.url).pathname.startsWith('/api/')) return accountApi(request, env);

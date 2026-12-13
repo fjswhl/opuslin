@@ -37,6 +37,8 @@ for attempt in {1..60}; do
   curl -fsS http://127.0.0.1:8791/api/account/options 2>/dev/null | grep -q "$CLERK_PUBLISHABLE_KEY" && break
   sleep 1
 done
+mkdir -p artifacts
+node scripts/verify-static-delivery.mjs http://127.0.0.1:8791 artifacts/static-delivery.json
 python3 scripts/verify-accounts.py
 if [ -n "${PIANORA_NOTATION_DEV_URL:-}" ]; then python3 scripts/verify-saved-notation.py; fi
 
