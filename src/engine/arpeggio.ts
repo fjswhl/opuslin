@@ -170,6 +170,10 @@ export function injectSchemeHook(lyCode: string): string {
     // LilyPond 2.18 -> 2.24 compatibility: \consists #Span_stem_engraver -> \consists "Span_stem_engraver"
     .replace(/\\consists\s+#([A-Z][A-Za-z0-9_]*engraver)\b/g, '\\consists "$1"');
 
+  return withPerformanceAnnotations(safeLy);
+}
+
+export function withPerformanceAnnotations(safeLy: string): string {
   const m = safeLy.match(/\\version\s+"[^"]+"\s*/);
   if (m && m.index !== undefined) {
     const pos = m.index + m[0].length;

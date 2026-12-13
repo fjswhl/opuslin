@@ -1,7 +1,10 @@
 import { Slider } from './ui/slider';
 import { t, display } from '../i18n';
 import { useEffect, useState } from 'react';
+import { currentPage } from '../navigation';
 import { preparePiece } from '../engine/piece';
+import { isKeyboardScore, performForListening } from '../engine/performance/listening';
+import { performanceToScoreTime, scoreToPerformanceTime } from '../engine/performanceClock';
 import { albums, useRecords } from '../store/recordPlayer';
 import { FavoriteButton } from './records/Collection';
 import { MusicDesk } from './music/MusicDesk';
@@ -16,7 +19,7 @@ import { FileUp, Sparkles, AlertCircle, ArrowRight } from 'lucide-react';
 import { SaveControl } from './SaveControl';
 import { useStudioStore } from '../store/useStudioStore';
 
-import { modelNames } from '../engine/performance/types';
+import { modelNames, type Performance } from '../engine/performance/types';
 import { Alert, AlertDescription } from './ui/alert';
 import { Button, buttonVariants } from './ui/button';
 import { Input } from './ui/input';
@@ -74,6 +77,8 @@ export function ScoreSidebar({
   const [session, opened] = useState<string>();
   const [failure, failed] = useState<DisplayText>('');
   const [attempt, retry] = useState(0);
+  const [preparing, setPreparing] = useState<{ controller: AbortController; loadingPct?: number }>();
+  const [fallback, setFallback] = useState(false);
   const score = current?.id === selectedPresetId ? current : null;
   const cover = albums.findIndex((a) => a.score === selectedPresetId);
   const title =
@@ -89,6 +94,7 @@ export function ScoreSidebar({
     ? label(score, 'credit') || score.composer
     : importedScore?.composer || lyCode.match(/^\s*composer\s*=\s*"([^"\n]+)"/m)?.[1] || t('本机乐谱');
   const active = useStudioStore((s) => s.takes[0]?.id);
+  const automatic = useStudioStore(s => !!s.takes[0]?.scoreBytes);
   const ready = !!session && session === active && !loading && !error;
   const pianoReady = useStudioStore(s => s.pianoReady);
   const queued = useScoreStore(s => s.albumQueue.length);
@@ -115,6 +121,10 @@ export function ScoreSidebar({
     let canceled = false;
     opened(undefined);
     failed('');
+    setPreparing(undefined);
+    setFallback(false);
+    const store = useStudioStore.getState;
+    if (store().isPlaying && !store().busy && !store().liveActive) store().togglePlay();
     if (loading || error) return;
     if (!importedScore && !lyCode.trim()) {
       if (originalFile) failed(message('无法读取这份乐谱，请检查文件或更换版本。'));
@@ -122,28 +132,64 @@ export function ScoreSidebar({
     }
     const source = originalFile ?? new File([lyCode], selectedPresetId + '.ly');
     const positionKey = score ? 'pianora.position.' + score.id : null;
-    const store = useStudioStore.getState;
+    const controller = new AbortController();
+    let toScore: ReturnType<typeof performanceToScoreTime> | undefined;
     let id = '',
       timer = 0;
     function savePosition() {
       if (!positionKey || store().takes[0]?.id !== id) return;
       try {
-        localStorage.setItem(positionKey, String(pianoPlayer.getCurrentTime()));
+        const now = pianoPlayer.getCurrentTime();
+        const position = toScore && store().activeTrack !== 'score' ? toScore(now) : now;
+        localStorage.setItem(positionKey, String(position));
       } catch {}
     }
     void preparePiece(selectedPresetId, lyCode.trim(), importedScore)
-      .then((piece) => {
+      .then(async (piece) => {
         if (canceled) return;
+        let performance: Performance | undefined;
+        if (isKeyboardScore(piece.scoreMidi)) {
+          // Publish a single version. Neither a late model nor a previous
+          // selection may replace the track under a listener mid-phrase.
+          setPreparing({ controller, loadingPct: 0 });
+          if (navigator.hardwareConcurrency >= 4) void piece.loadPages().catch(() => {});
+          // Give slow downloads and long pieces time as long as they advance.
+          const stalled = () => controller.abort();
+          let timeout = window.setTimeout(stalled, 20000);
+          try {
+            performance = await performForListening(
+              piece.scoreMidi, importedScore ? source : lyCode.trim(), importedScore,
+              (done, total, loading) => {
+                clearTimeout(timeout);
+                timeout = window.setTimeout(stalled, 20000);
+                if (canceled) return;
+                const loadingPct = loading ? Math.round(100 * done / total) : undefined;
+                setPreparing(prev => prev?.loadingPct === loadingPct ? prev : { controller, loadingPct });
+              }, controller.signal,
+            );
+          } catch {
+            if (!canceled && controller.signal.reason !== 'original') setFallback(true);
+          } finally {
+            clearTimeout(timeout);
+            if (!canceled) setPreparing(undefined);
+          }
+        }
+        const selected = useScoreStore.getState();
+        if (canceled || selected.loading || selected.selectedPresetId !== selectedPresetId ||
+          selected.originalFile !== originalFile || currentPage() !== 'editor') return;
         store().openPerformanceMidi(piece.scoreMidi, title, t('原谱演奏'), undefined, {
           autoShowSheet: true,
           isTranscribed: true,
-          piece: { ...piece, source, id: score?.id, midiNotation: importedScore?.kind === 'midi' },
+          piece: { ...piece, source, id: score?.id, midiNotation: importedScore?.kind === 'midi', performance },
         });
-        id = store().takes[0].id;
+        const take = store().takes[0];
+        id = take.id;
         if (positionKey) {
+          if (performance) toScore = performanceToScoreTime(take.restoredNotes);
           try {
             const at = Number(localStorage.getItem(positionKey));
-            if (at > 0 && at < store().scoreDuration - 0.2) store().seekTo(at);
+            if (at > 0 && at < store().scoreDuration - 0.2)
+              store().seekTo(performance ? scoreToPerformanceTime(take.restoredNotes)(at) : at);
             localStorage.setItem('pianora.lastPiece', JSON.stringify({ id: score?.id, title }));
           } catch {}
           timer = window.setInterval(savePosition, 2500);
@@ -164,6 +210,7 @@ export function ScoreSidebar({
       });
     return () => {
       canceled = true;
+      controller.abort();
       if (timer) {
         clearInterval(timer);
         window.removeEventListener('pagehide', savePosition);
@@ -200,7 +247,7 @@ export function ScoreSidebar({
       }}
     >
       <Sparkles className={busy ? 'spin' : ''} />
-      {busy ? t('正在生成演奏…') + ' ' + Math.round(progressPct) + '%' : t('生成演奏')}
+      {busy ? t('正在生成演奏…') + ' ' + Math.round(progressPct) + '%' : automatic ? t('生成新版本') : t('生成演奏')}
     </Button>
   );
 
@@ -216,6 +263,10 @@ export function ScoreSidebar({
     >
       {ready ? (
         <TooltipProvider>
+          {fallback && <div className="listening-fallback" role="status">
+            {t('VirtuosoNet 暂不可用，已切换到原谱。')}
+            <Button variant="ghost" size="sm" onClick={() => retry(n => n + 1)}>{t('重试')}</Button>
+          </div>}
           <MusicDesk
             key={session}
             title={title}
@@ -261,7 +312,13 @@ export function ScoreSidebar({
         <div className="piece-pending" role="status">
           <span>{artist}</span>
           <h1>{title}</h1>
-          {t('正在准备乐谱…')}
+          {preparing ? <>
+            <span>{preparing.loadingPct === undefined
+              ? t('VirtuosoNet 正在准备演奏…')
+              : t('正在加载 {0} · {1}%', modelNames.virtuosonet, preparing.loadingPct)}</span>
+            {preparing.loadingPct !== undefined && preparing.loadingPct < 100 && <small>{t('首次下载约 {0} MiB', 45)}</small>}
+            <Button variant="outline" onClick={() => preparing.controller.abort('original')}>{t('先听原谱')}</Button>
+          </> : t('正在准备乐谱…')}
         </div>
       )}
       {busy && (

@@ -68,7 +68,8 @@ with sync_playwright() as pw:
         expect(page.locator("#playBtn")).to_be_enabled(timeout=90000)
         page.evaluate("scrollTo({top:0,behavior:'instant'})")
         capture(page, "listen")
-        export(page, "original", button(page, "下载 MIDI"))
+        expect(page.locator("#listeningVersion")).to_have_attribute("data-value", "virtuosonet")
+        export(page, "performance", button(page, "下载 MIDI"))
         button(page, "播放全曲").click()
         page.wait_for_function("Number(document.querySelector('#seekSlider').value) > 0.4")
         page.locator("#playBtn").click()
@@ -76,14 +77,23 @@ with sync_playwright() as pw:
         hit.press("Enter")
         highlight = page.locator(".follow-highlight")
         expect(highlight).to_have_attribute("data-bar", "2")
+        # The transport writes to the range input on the next animation frame.
+        page.wait_for_function("Number(document.querySelector('#seekSlider').value) > 2")
+        performed = page.locator("#seekSlider").input_value()
+        assert float(performed) != 4, performed
+        choose_option(page.locator("#listeningVersion"), "score")
         expect(page.locator("#seekSlider")).to_have_value("4")
+        export(page, "original", button(page, "下载 MIDI"))
+        assert report["exports"]["performance"] != report["exports"]["original"]
+        choose_option(page.locator("#listeningVersion"), "virtuosonet")
+        expect(page.locator("#seekSlider")).to_have_value(performed)
         button(page, "下一小节").click()
         expect(highlight).to_have_attribute("data-bar", "3")
         button(page, "上一小节").click()
         expect(highlight).to_have_attribute("data-bar", "2")
         page.reload()
         expect(highlight).to_have_attribute("data-bar", "2", timeout=90000)
-        expect(page.locator("#seekSlider")).to_have_value("4")
+        expect(page.locator("#seekSlider")).to_have_value(performed)
         page.locator('.piece-options a[href="#studio"]').click()
         expect(page.locator(".studio-session .follow-system").first).to_be_visible(timeout=90000)
         capture(page, "studio")
@@ -102,7 +112,7 @@ with sync_playwright() as pw:
         capture(page, "saved")
         button(page, "音色与导出").click()
         export(page, "reopened", page.locator("#dlMidiBtn"))
-        assert report["exports"]["reopened"] == report["exports"]["original"]
+        assert report["exports"]["reopened"] == report["exports"]["performance"]
         button(page, "跟谱听").click()
         choose_language(page, "en")
         capture(page, "studio-en")

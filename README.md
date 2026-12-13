@@ -19,22 +19,25 @@
 
 ## 播放作品与跟谱听
 
-从「发现」打开作品，等钢琴音色就绪即可播放全曲。首页每日换一张唱片，按本机日期轮换。最近听过的曲库作品会记住播放位置。「乐谱与来源」可切换版本、导入乐谱、查看署名并下载原文件。「生成演奏」可选，模型和参数在「高级演奏设置」里。
+打开钢琴曲谱，浏览器会自动用 VirtuosoNet 准备全曲演奏。作品集连播和导入的钢琴谱也走同一流程。首次下载模型约 45 MiB，可点「先听原谱」跳过。模型不可用或连续 20 秒没有进展时，播放器会切回原谱并提供重试。单纯打开曲谱不会自动出声，点播放或从作品集发起连播后才会播放。
+
+首页每日换一张唱片，按本机日期轮换。最近听过的曲库作品按谱面位置续听。「乐谱与来源」可切换版本、导入乐谱、查看署名并下载原文件。
 
 - **跟谱听**　金色竖线标出当前音符，下方的钢琴键盘按所选演奏版本同步亮键。蓝色和紫色区分低音部和高音部，声部信息缺失时按音高估算。点击音符或使用上一小节、下一小节跳转。也可以按方向键移动焦点，再用 Enter 或空格定位。演奏室的「音色与导出」和「查看谱面」提供和声分析。
-- **演奏版本**　使用「生成演奏」创建版本。选用 VirtuosoNet 后可在演奏室边听边调。PianoFlow 演奏支持在谱面选中小节重新生成。
+- **演奏版本**　用谱面上方的菜单切换 VirtuosoNet 和原谱演奏。自动演奏不会占用生成记录。可以在演奏室边听边调，也可以在「高级演奏设置」选择模型与参数，再点「生成新版本」。PianoFlow 演奏支持在谱面选中小节重新生成。
 - **逐小节校对**　完成扒谱后，可对照原声和识别版，按拍选音、调整音高、增删音符或撤销。修改会更新试听和导出。原始录音不会随本机唱片保存。
 - **我的音乐**　按作品归集收藏、手动保存版本和最近生成。手动保存的演奏在谱面可用时会附带谱面和时间映射，旧版仅含 MIDI 的唱片仍可播放。清除站点数据会删除本机版本。
 
 更新内置 LilyPond 谱源后，在项目根目录运行 `node scripts/prepare-score-playback.mjs` 重建基础演奏。浏览器校验谱源摘要，匹配时直接读取 MIDI。其他曲库版本首次在浏览器编译，之后可复用本机缓存。用户直接上传的乐谱不写入这个缓存。
 
-在已导入 `catalog/seed` 且具备音色与模型资源的本地 Worker 上，可以用 Python Playwright 和 Chrome 复验。按本地服务地址修改端口，第二个脚本的 `--transcribe` 需要可用的 WebGPU 和 Small Q4 模型。
+在已导入 `catalog/seed` 且具备音色与模型资源的本地 Worker 上，可以用 Python Playwright、mido 和 Chrome 复验。按本地服务地址修改端口，最后一个脚本的 `--transcribe` 需要可用的 WebGPU 和 Small Q4 模型。
 
 ```sh
 export PIANORA_URL=http://127.0.0.1:8797
 export PIANORA_ARTIFACTS=artifacts/score-listening
 export PIANORA_BROWSER=chrome
 python scripts/verify-score-listening.py
+python scripts/verify-auto-performance.py "$PIANORA_URL" "$PIANORA_ARTIFACTS/automatic"
 python scripts/verify-keyboard.py "$PIANORA_URL" "$PIANORA_ARTIFACTS/keyboard"
 python scripts/verify-mobile-listening.py "$PIANORA_URL" "$PIANORA_ARTIFACTS/mobile"
 python scripts/verify-record-library.py "$PIANORA_URL" --output "$PIANORA_ARTIFACTS/library" --transcribe
@@ -69,7 +72,9 @@ python scripts/verify-record-library.py "$PIANORA_URL" --output "$PIANORA_ARTIFA
 | Pianist Transformer | 97 MiB | Int8 linear projections, cached autoregressive decoding, 512-note windows. Beat-level rubato carries across barlines, with gradual correction of sustained tempo drift |
 | DExter | 204 MiB | 200-note segments with a 10-note overlap. Choose 32-step DDIM for speed or the original 999-step DDPM sampler in generation settings |
 
-Play opens the written score immediately, including ornaments. Generate performance starts the selected model. With VirtuosoNet you can choose a preset or change expressive freedom, rubato, touch, voice balance, legato, sustain and ornaments before generation or in the studio. The controls reshape the original take locally without running inference again. Reset restores the model output. Saving the current interpretation adds it to this browser’s generation history.
+Opening a piano score prepares a VirtuosoNet performance locally. Switch to the original score above the staff, or use the original while the model downloads. The automatic take stays out of generation history. Saved performances keep their recorded timing.
+
+New take uses the model and parameters selected in advanced settings. With VirtuosoNet you can choose a preset or change expressive freedom, rubato, touch, voice balance, legato, sustain and ornaments before generation or in the studio. The controls reshape the original take locally without running inference again. Reset restores the model output. Saving the current interpretation adds it to this browser’s generation history.
 
 Written ornament instructions take precedence. Where a score leaves the realization open, the player estimates phrasing from the composer, voice, available time and seed. Voice balance uses staff or track assignments and the upper note of a chord as a melody estimate. See the [MIDI and browser checks](artifacts/repertoire/virtuoso/README.md).
 

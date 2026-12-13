@@ -100,6 +100,7 @@ def verify_direct_play(browser):
     page.locator('#renderBtn:enabled').wait_for(timeout=90000)
     choose_option(page.locator('#presetSelect'), 'bach_goldberg_aria')
     page.locator('#renderBtn:enabled').wait_for(timeout=90000)
+    choose_option(page.locator('#listeningVersion'), 'score')
     page.goto(origin + '/#studio')
     bach = export(page, 'bach-bundled')
     assert len(bach) > 418
@@ -112,6 +113,7 @@ def verify_direct_play(browser):
         page.locator('.work-play').nth(1).click()
         expect(page.locator('.piece-name h1')).to_contain_text('Op. 9 No. 2', timeout=90000)
         page.locator('#renderBtn:enabled').wait_for(timeout=90000)
+        choose_option(page.locator('#listeningVersion'), 'score')
         page.goto(origin + '/#studio')
         notes = export(page, name)
         assert [n for s,n,v in notes if 6.8 < s < 7.25 and n >= 71] == [73,72,71,72]
@@ -136,6 +138,12 @@ with sync_playwright() as pw:
         errors = []
         page.on('pageerror', lambda error: errors.append(str(error)))
         model = open_score(page, 'catalog/works/editions/chopin_op9_2.ly' if width > 500 else 'artifacts/repertoire/vision/Nocturne.mxl')
+        name = 'library' if width > 500 else 'xml'
+        expect(page.locator('#listeningVersion')).to_have_attribute('data-value', 'virtuosonet')
+        with page.expect_download() as direct:
+            page.get_by_role('button', name='下载 MIDI', exact=True).click()
+        auto_midi = args.output / (name + '-auto.mid')
+        direct.value.save_as(auto_midi)
         choose_option(model, 'pianoflow')
         expect(page.locator('#cfmSteps')).to_be_visible()
         choose_option(model, 'virtuosonet')
@@ -144,8 +152,9 @@ with sync_playwright() as pw:
             choose_option(page.locator('#batchCount'), 2)
         page.locator('#renderBtn').click()
         page.wait_for_url('**/#studio', timeout=180000)
-        name = 'library' if width > 500 else 'xml'
         notes = export(page, name)
+        assert auto_midi.read_bytes() == (args.output / (name + '.mid')).read_bytes(), name
+        report[name]['automaticMatchesManual'] = True
         expect(page.locator('#takesBar [aria-pressed=true]')).to_contain_text('VirtuosoNet')
         assert len(notes) > 1250
         if width > 500:

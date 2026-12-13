@@ -10,8 +10,9 @@
     "library-en"
   ],
   "exports": {
+    "performance": "268479ec8e0b6fdbbe68739d7cca1669c5e3c0d226081367e46b6a782e0b3f0f",
     "original": "914d1253adf97dd7e17ae888cbcc3faea1b04e590b682098ef45d07d44abbcd7",
-    "reopened": "914d1253adf97dd7e17ae888cbcc3faea1b04e590b682098ef45d07d44abbcd7"
+    "reopened": "268479ec8e0b6fdbbe68739d7cca1669c5e3c0d226081367e46b6a782e0b3f0f"
   },
   "browser": "158.0.8127.37"
 }

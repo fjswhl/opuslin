@@ -1,0 +1,39 @@
+{
+  "origin": "http://127.0.0.1:4899",
+  "errors": [],
+  "readyMs": {
+    "coldOpen": 3202,
+    "secondPiece": 1935,
+    "backToFirst": 126
+  },
+  "exports": {
+    "automatic": {
+      "notes": 40,
+      "pedals": 159,
+      "sha256": "71642aeb4137bf6d64d6b5aaffd1380db56792f5f0244e574edca9f9ff338725"
+    },
+    "score": {
+      "notes": 40,
+      "pedals": 0,
+      "sha256": "a17323970ba76d826978383adb4a916f64b1f838c2b2b5d83217fa3a5437791b"
+    },
+    "repeat": {
+      "notes": 40,
+      "pedals": 159,
+      "sha256": "71642aeb4137bf6d64d6b5aaffd1380db56792f5f0244e574edca9f9ff338725"
+    },
+    "manual": {
+      "notes": 40,
+      "pedals": 159,
+      "sha256": "71642aeb4137bf6d64d6b5aaffd1380db56792f5f0244e574edca9f9ff338725"
+    }
+  },
+  "browser": "158.0.8127.37",
+  "packs": 13,
+  "reusedWithoutWorker": true,
+  "automaticHistoryEntries": 0,
+  "fallbackPlaybackAndRetry": true,
+  "midiImport": true,
+  "cancelPreviousAndSkip": true,
+  "stalledFallbackMs": 19941
+}

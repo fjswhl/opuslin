@@ -42,16 +42,29 @@ export async function loadGraphs(model: LocalModel, backend: Backend, progress: 
   const selected = Object.entries(graphs).filter(([name]) => name.startsWith(model + '-'));
   const total = selected.reduce((s, [, g]) => s + g.size, 0);
   let loaded = 0;
-  for (const [name, pack] of selected) {
-    const bytes = await unpackAsset({ path: '/performance-packs/' + name, pack }, (done) =>
-      progress(loaded + done, total, true),
-    ).catch(error => {
-      throw new ModelPackError(error instanceof Error ? error.message : String(error));
-    });
-    const session = await ort.InferenceSession.create(bytes, { executionProviders: [backend.toLowerCase()] });
-    sessions.set(name.slice(model.length + 1), session);
-    loaded += pack.size;
+  let next = 0;
+  let ready = Promise.resolve();
+  // Overlap the small VirtuosoNet downloads with WASM startup. Keep ORT
+  // initialization serial and never buffer several large-model graphs.
+  async function load() {
+    while (next < selected.length) {
+      const [name, pack] = selected[next++];
+      let previous = 0;
+      const bytes = await unpackAsset({ path: '/performance-packs/' + name, pack }, (done) => {
+        loaded += done - previous;
+        previous = done;
+        progress(loaded, total, true);
+      }).catch(error => {
+        throw new ModelPackError(error instanceof Error ? error.message : String(error));
+      });
+      ready = ready.then(async () => {
+        const session = await ort.InferenceSession.create(bytes, { executionProviders: [backend.toLowerCase()] });
+        sessions.set(name.slice(model.length + 1), session);
+      });
+      await ready;
+    }
   }
+  await Promise.all(Array.from({ length: model === 'virtuosonet' ? 3 : 1 }, load));
   ort.env.wasm.wasmBinary = undefined;
   return (name: string, feeds: Feeds) => sessions.get(name)!.run(feeds);
 }

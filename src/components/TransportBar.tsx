@@ -29,6 +29,7 @@ export function StudioBar() {
 /** Persistent transport, synchronised with the piano audio clock. */
 export function PlayerBar({ title }: { title: string }) {
   const base=useStudioStore(s=>Boolean(s.performanceSource&&s.takes[0]?.id===s.activeTakeId&&s.takes[0].model==='midi'));
+  const listening=useStudioStore(s=>Boolean(s.takes[0]?.id===s.activeTakeId&&s.takes[0].scoreBytes));
   const pieceId = useStudioStore(s => s.pieceId);
   const artwork = useScoreArtwork(pieceId);
   const cover = albums.findIndex(a => a.score === pieceId);
@@ -68,7 +69,7 @@ export function PlayerBar({ title }: { title: string }) {
   }, []);
 
   const trackName = base ? t('原谱演奏') : liveActive ? t("实时指挥") : track === 'score' && !finalTake ? t("原谱演奏")
-    : track === 'pianoflow_raw' ? t("AI 演绎") : t("版本 {0}", takeLetter(Math.max(0, takeIndex)));
+    : listening ? 'VirtuosoNet' : track === 'pianoflow_raw' ? t("AI 演绎") : t("版本 {0}", takeLetter(Math.max(0, takeIndex)));
   return (
     <div className="player" data-playing={isPlaying} role="region" aria-label={t("播放")}>
       <a className="player-now" href={location.hash.startsWith('#studio/') ? location.hash : '#studio'}>

@@ -17,6 +17,7 @@
   "library": {
     "notes": 1293,
     "sha256": "d1768a89c80faef2648c70a3220100b12abe25a140c4e1aacfe783b6512ffe72",
+    "automaticMatchesManual": true,
     "turn": [
       73,
       72,
@@ -130,7 +131,8 @@
   },
   "xml": {
     "notes": 1293,
-    "sha256": "3eb00c8a6056e4a5b1aaaf8c77377bf0622c0781fe3b083c0d58b054a4762441"
+    "sha256": "3eb00c8a6056e4a5b1aaaf8c77377bf0622c0781fe3b083c0d58b054a4762441",
+    "automaticMatchesManual": true
   },
   "xml-score": {
     "notes": 1305,

@@ -94,6 +94,8 @@ with sync_playwright() as pw:
     page.goto(url + "/#editor")
     page.locator("#renderBtn:enabled").wait_for(timeout=90000)
     upload_score(page, ly)
+    # This fixture specifies exact notated seconds, independent of rubato.
+    choose_option(page.locator('#listeningVersion'), 'score')
     expect(page.locator(".desk-reader .follow-system")).to_have_count(2, timeout=110000)
     keyboard = page.locator(".playback-keyboard")
     expect(keyboard).to_be_visible()

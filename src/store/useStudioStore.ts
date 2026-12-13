@@ -3,6 +3,8 @@ import { ornamentAttacks, playOrnaments, type ScoreOrnament } from '../engine/or
 import { defaultModel, modelNames, takeModelNames, type Pedal, type Performance } from '../engine/performance/types';
 import { interpret, naturalStyle, type Interpretation, type VirtuosoSource } from '../engine/performance/interpretation';
 import { modelScore, renderLocal } from '../engine/performance/client';
+import { listeningSeed } from '../engine/performance/listening';
+import { performanceToScoreTime, scoreToPerformanceTime } from '../engine/performanceClock';
 import { setPianoFlowPreload } from '../engine/assetPacks';
 import { withSustain } from '../engine/performance/playback';
 import type { WrittenChord } from '../engine/harmony';
@@ -40,7 +42,6 @@ import { rememberGeneration, getGeneration, getGenerationPages, storeGenerationP
 
 import type { SavedNotation } from '../engine/savedNotation';
 import { readFollowScore } from '../engine/followScore';
-import { scoreToPerformanceTime } from '../engine/performanceClock';
 import { finalTakeMidi, scoreMidiBytes } from '../engine/takeMidi';
 
 export type TrackKey = 'score' | 'pianoflow_raw' | 'final_restored';
@@ -54,6 +55,8 @@ export interface TakeRecord {
   model: keyof typeof takeModelNames;
   scoreClock?: SavedNotation['clock'];
   finalMidi?: Uint8Array<ArrayBuffer>;
+  // Direct listening retains the edition for switching and lossless score export.
+  scoreBytes?: Uint8Array<ArrayBuffer>;
   ornamentSeed?: number; // Keep the parent take’s ornament character during local edits.
   principalNotes?: SimpleNote[]; // Before chord rolls and ornament realization, for live adjustments
   virtuoso?: VirtuosoSource;
@@ -154,7 +157,11 @@ export interface StudioState {
     label: string | null,
     notation?: SavedNotation,
     options?: { autoShowSheet?: boolean; isTranscribed?: boolean; pieceId?: string;
-      piece?: {source:File; ornaments:ScoreOrnament[]; loadPages:()=>Promise<string[]>; writtenChords:WrittenChord[]; midiNotation:boolean; id?:string}
+      piece?: {
+        source: File; ornaments: ScoreOrnament[]; loadPages: () => Promise<string[]>;
+        writtenChords: WrittenChord[]; midiNotation: boolean; id?: string;
+        rawAnnotations: RawArpeggioAnnotation[]; performance?: Performance;
+      }
     },
   ) => void;
   openGeneration: (id: number) => Promise<boolean>;
@@ -333,7 +340,7 @@ export const useStudioStore = create<StudioState>((set, get) => {
       if (st.busy || st.liveActive) throw new LocalizedError("请在当前演奏生成结束后试听。");
       const piece = options?.piece;
       const midi = input instanceof Uint8Array ? new Midi(input) : input;
-      const isMultiInstrument = midi.tracks.some(
+      const isMultiInstrument = !piece?.performance && midi.tracks.some(
         (track) => track.notes.length > 0 && (track.channel === 9 || (track.instrument?.number ?? 0) !== 0),
       );
       const ornaments = piece?.ornaments ?? [];
@@ -389,8 +396,15 @@ export const useStudioStore = create<StudioState>((set, get) => {
           }
         }
       }
-      const source = new File([bytes], title + '.mid', { type: 'audio/midi' });
-      const take: TakeRecord = {
+      const source = piece?.source ?? new File([bytes], title + '.mid', { type: 'audio/midi' });
+      const take: TakeRecord = piece?.performance ? {
+        id: crypto.randomUUID(),
+        model: 'virtuosonet',
+        label: modelNames.virtuosonet,
+        seed: listeningSeed,
+        scoreBytes: bytes,
+        ...renderTake(piece.performance, listeningSeed, scoreMidi, piece.rawAnnotations, st.arpMs, ornaments, naturalStyle),
+      } : {
         id: crypto.randomUUID(),
         model: 'midi',
         label: label || message("最终演奏"),
@@ -405,7 +419,7 @@ export const useStudioStore = create<StudioState>((set, get) => {
         arpeggios: [],
       };
       pianoPlayer.stop(true);
-      pianoPlayer.setTrack(notes, duration);
+      pianoPlayer.setTrack(take.restoredNotes, take.restoredDuration);
       pianoPlayer.seek(0);
       const lastTick = midi.tracks.reduce((last, track) => Math.max(last, track.notes.at(-1)?.ticks ?? 0), 0);
       set({
@@ -421,7 +435,7 @@ export const useStudioStore = create<StudioState>((set, get) => {
         takes: [take],
         activeTakeId: take.id,
         activeTrack: 'final_restored',
-        rawAnnotations: [],
+        rawAnnotations: piece?.rawAnnotations ?? [],
         writtenChords: piece?.writtenChords ?? notation?.writtenChords ?? [],
         loadSheetPages: piece?.loadPages ?? (notation ? async () => notation.pages : importedSheetLoader({ midiFile: source, title, composer: '' })),
         midiNotation: piece?.midiNotation ?? notation?.midiNotation ?? true,
@@ -541,7 +555,7 @@ export const useStudioStore = create<StudioState>((set, get) => {
     cancelGeneration: () => generationController?.abort(new LocalizedError("已取消生成")),
     cfmSteps: 10,
     stepFactor: 0.75,
-    seed: 42,
+    seed: listeningSeed,
     batchCount: 1,
     arpMs: 240,
 
@@ -728,7 +742,13 @@ export const useStudioStore = create<StudioState>((set, get) => {
     selectTrack: (track, fromSec) => {
       const st = get();
       const wasPlaying = pianoPlayer.isPlaying && !st.liveActive;
-      const curT = fromSec ?? pianoPlayer.getCurrentTime();
+      let curT = fromSec ?? pianoPlayer.getCurrentTime();
+      const take = st.takes.find(t => t.id === st.activeTakeId);
+      if (fromSec === undefined && take?.scoreBytes && track !== st.activeTrack) {
+        if (track === 'score') curT = performanceToScoreTime(st.getActiveTrackData().notes)(curT);
+        else if (st.activeTrack === 'score')
+          curT = scoreToPerformanceTime(track === 'pianoflow_raw' ? take.rawNotes : take.restoredNotes)(curT);
+      }
       if (wasPlaying) pianoPlayer.pause();
       set({ activeTrack: track });
       if (!st.liveActive) {
@@ -989,6 +1009,7 @@ export const useStudioStore = create<StudioState>((set, get) => {
     activeMidi: (track = get().activeTrack) => {
       const st = get();
       const take = st.takes.find(t => t.id === st.activeTakeId);
+      if (track === 'score' && take?.scoreBytes) return take.scoreBytes;
       if (track === 'final_restored' && take && st.scoreMidi) return finalTakeMidi(take, st.scoreMidi.header);
       if (track !== 'score' && take?.finalMidi) return take.finalMidi;
       const scoreHeader = take?.model === 'pianist' || track === 'score' ? st.scoreMidi?.header : undefined;

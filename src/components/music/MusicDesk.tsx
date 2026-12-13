@@ -6,6 +6,7 @@ import { measureGrid, type MeasureTime } from '../../engine/scoreStructure';
 import { display, t } from '../../i18n';
 import { fmtTime, useStudioStore } from '../../store/useStudioStore';
 import { Button } from '../ui/button';
+import { Select, SelectOption } from '../ui/select';
 import { Vinyl } from '../records/Artwork';
 import { FollowScorePanel } from '../FollowScorePanel';
 import { useHarmony } from '../HarmonyAnalysis';
@@ -146,7 +147,21 @@ export function MusicDesk({
       )}
       <div className="desk-reader">
         <div className="desk-header">
-          <h2>{t('跟着谱子听')}</h2>
+          {!studio && take.scoreBytes ? (
+            <Select
+              id="listeningVersion"
+              aria-label={t('演奏版本')}
+              size="sm"
+              disabled={busy}
+              value={track === 'score' ? 'score' : 'virtuosonet'}
+              onValueChange={value => useStudioStore.getState().selectTrack(
+                value === 'score' ? 'score' : 'final_restored',
+              )}
+            >
+              <SelectOption value="virtuosonet">VirtuosoNet</SelectOption>
+              <SelectOption value="score">{t('原谱演奏')}</SelectOption>
+            </Select>
+          ) : <h2>{t('跟着谱子听')}</h2>}
           <small>{t('点击音符可定位播放')}</small>
           <div className="page-turn">
             <Button

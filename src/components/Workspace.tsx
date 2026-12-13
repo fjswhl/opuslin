@@ -67,6 +67,7 @@ export default function Workspace({
     const play = (e: KeyboardEvent) => {
       if (
         (page !== 'studio' && page !== 'editor') ||
+        (page === 'editor' && !document.getElementById('playBtn')) ||
         e.code !== 'Space' ||
         (e.target as HTMLElement).closest(
           'button,input,textarea,a,summary,[role=listbox],[role=option],[contenteditable]',
