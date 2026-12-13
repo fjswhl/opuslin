@@ -28,7 +28,6 @@ export function StudioBar() {
 
 /** Persistent transport, synchronised with the piano audio clock. */
 export function PlayerBar({ title }: { title: string }) {
-  const comparing=useStudioStore(s=>s.comparing);
   const base=useStudioStore(s=>Boolean(s.performanceSource&&s.takes[0]?.id===s.activeTakeId&&s.takes[0].model==='midi'));
   const pieceId = useStudioStore(s => s.pieceId);
   const artwork = useScoreArtwork(pieceId);
@@ -59,7 +58,7 @@ export function PlayerBar({ title }: { title: string }) {
         seekRef.current.style.setProperty('--played', dur ? Math.min(100, cur / dur * 100) + '%' : '0%');
       }
       if (timeRef.current) {
-        const clock = state.comparing?t('盲听对比'):state.liveActive ? fmtTime(cur) : `${fmtTime(cur)} / ${fmtTime(dur)}`;
+        const clock = state.liveActive ? fmtTime(cur) : `${fmtTime(cur)} / ${fmtTime(dur)}`;
         if (timeRef.current.textContent !== clock) timeRef.current.textContent = clock;
       }
       raf = requestAnimationFrame(syncClock);
@@ -68,7 +67,7 @@ export function PlayerBar({ title }: { title: string }) {
     return () => cancelAnimationFrame(raf);
   }, []);
 
-  const trackName = comparing?t('盲听对比'):base?t('原谱演奏'):liveActive ? t("实时指挥") : track === 'score' && !finalTake ? t("原谱演奏")
+  const trackName = base ? t('原谱演奏') : liveActive ? t("实时指挥") : track === 'score' && !finalTake ? t("原谱演奏")
     : track === 'pianoflow_raw' ? t("AI 演绎") : t("版本 {0}", takeLetter(Math.max(0, takeIndex)));
   return (
     <div className="player" data-playing={isPlaying} role="region" aria-label={t("播放")}>
@@ -92,7 +91,7 @@ export function PlayerBar({ title }: { title: string }) {
           <TooltipContent>{liveActive ? t("停止并保存为版本") : t("停止")}</TooltipContent>
         </Tooltip>
       </div>
-      <div className="player-timeline" data-blind={comparing}>
+      <div className="player-timeline">
         <Slider
           ref={seekRef}
           aria-label={t("播放位置")}
@@ -101,7 +100,7 @@ export function PlayerBar({ title }: { title: string }) {
           max={100}
           step={0.1}
           defaultValue={0}
-          disabled={!hasScore || liveActive || comparing}
+          disabled={!hasScore || liveActive}
           onChange={(e) => seekTo(Number(e.target.value))}
         />
         <span ref={timeRef} id="timeTxt">00:00 / 00:00</span>

@@ -10,7 +10,7 @@ import { LocalizedError } from '../i18n';
  * `followScore.ts` so both `SheetMusicPanel` (五线谱) and `FollowScorePanel` (两行随奏谱) work
  * seamlessly on MusicXML imports.
  */
-import { registerFollowScore, type FollowScore } from './followScore';
+import { registerFollowScore, rowDrawings, type FollowScore } from './followScore';
 
 const OSMD_UNIT_IN_PIXELS = 10;
 const RENDER_WIDTH_PX = 1080;
@@ -91,6 +91,37 @@ function serializeNormalizedSvg(
   return { source, box: [0, 0, boxW, boxH] };
 }
 
+// OSMD draws each system as sibling staff groups, then its brace and bar
+// numbers. Keep the complete group, before page credits, for the two-row view.
+// Keep the groups in the original order so these layers survive saving.
+function systemInks(svg: SVGSVGElement, count: number, unitPx: number) {
+  const groups: SVGGElement[] = [];
+  const children = [...svg.children];
+  const firstStaff = '.osmd-staffline[id$="-0"]';
+  if (children.filter(child => child.matches(firstStaff)).length !== count) return [];
+  for (const child of children) {
+    if (child.matches(firstStaff)) {
+      const group = document.createElementNS('http://www.w3.org/2000/svg', 'g');
+      group.setAttribute('data-row-ink', '');
+      child.before(group);
+      groups.push(group);
+    } else if (child.matches('.osmd-staffline')) {
+      child.setAttribute('data-bass', '');
+    }
+    if (!child.matches('defs,style,.osmd-title,.osmd-subtitle,.osmd-composer,.osmd-lyricist,.osmd-copyright'))
+      groups.at(-1)?.append(child);
+  }
+  return groups.map(group => {
+    const box = group.getBBox();
+    if (!(box.height > 0)) return;
+    return {
+      top: box.y / unitPx,
+      bottom: (box.y + box.height) / unitPx,
+      ink: '<g transform="scale(' + 1 / unitPx + ')">' + group.outerHTML + '</g>',
+    };
+  });
+}
+
 export async function renderMusicXmlToSvgPages(xmlText: string): Promise<string[]> {
   const { OpenSheetMusicDisplay } = await import('opensheetmusicdisplay');
 
@@ -141,24 +172,28 @@ export async function renderMusicXmlToSvgPages(xmlText: string): Promise<string[
     const rows: FollowScore['rows'] = [];
     const measures: FollowScore['measures'] = [];
 
-    for (const svg of svgElements) {
+    const musicPages = osmd.GraphicSheet?.MusicPages ?? [];
+    const drawings = svgElements.map((svg, page) => {
       fitPageLabels(svg);
+      const inks = systemInks(svg, musicPages[page]?.MusicSystems.length ?? 0, unitPx);
       const { source, box } = serializeNormalizedSvg(svg, unitPx);
       svgStrings.push(source);
       pages.push({ box });
-    }
+      return inks;
+    });
     // The engraved title block sits above the first system. Its text anchors
     // are baselines, so include the descender below each one.
     const headerBottom = Math.max(0, ...[...svgElements[0].querySelectorAll<SVGTextElement>(
       '.osmd-title text, .osmd-subtitle text, .osmd-composer text, .osmd-lyricist text')]
       .map((text) => (parseFloat(text.getAttribute('y') ?? '0') + parseFloat(text.getAttribute('font-size') ?? '0') * 0.25) / unitPx));
 
-    const musicPages = osmd.GraphicSheet?.MusicPages ?? [];
     for (let pageIdx = 0; pageIdx < musicPages.length && pageIdx < pages.length; pageIdx++) {
       const musicPage = musicPages[pageIdx];
       const pageBox = pages[pageIdx].box;
 
-      for (const system of musicPage.MusicSystems ?? []) {
+      const systems = musicPage.MusicSystems ?? [];
+      const inks = drawings[pageIdx];
+      for (const [index, system] of systems.entries()) {
         // Group GraphicalMeasures across all staves by measureListIndex so ordering is guaranteed
         // regardless of [staff][col] vs [col][staff] layout.
         const anchors = new Map<number, Map<number,{ moment: number; x: number; rest: boolean }>>();
@@ -246,16 +281,17 @@ export async function renderMusicXmlToSvgPages(xmlText: string): Promise<string[
         const clearTop = prevRow
           ? Math.min(prevRow.bottom - ROW_PADDING + FOLLOW_BLEED, ...ordered.map(m => m.top))
           : pageIdx === 0 ? headerBottom + FOLLOW_BLEED : FOLLOW_BLEED;
-        const top = Math.max(FOLLOW_BLEED, clearTop, inkTop);
+        const drawing = inks[index];
+        const top = drawing?.top ?? Math.max(FOLLOW_BLEED, clearTop, inkTop);
         const pageLabelTop = Math.max(
           prevRow ? prevRow.bottom + 2.6 : pageIdx === 0 ? headerBottom + 3.4 : 0.7,
           Math.min(staffTop - 4.2, top),
         );
-        const bottom = Math.min(pageBox[3] - FOLLOW_BLEED, sysBottom + ROW_PADDING);
+        const bottom = drawing?.bottom ?? Math.min(pageBox[3] - FOLLOW_BLEED, sysBottom + ROW_PADDING);
         if (sysRight <= sysLeft || bottom <= top) continue;
 
         // Trim only the previous system's extra padding when systems are tight.
-        if (prevRow) {
+        if (prevRow && !rowDrawings.has(prevRow)) {
           prevRow.bottom = Math.min(prevRow.bottom, Math.max(prevRow.bottom - ROW_PADDING, top - 2 * FOLLOW_BLEED));
         }
         const rowIndex = rows.length;
@@ -269,6 +305,8 @@ export async function renderMusicXmlToSvgPages(xmlText: string): Promise<string[
           bottom,
           pageLabelTop,
         });
+
+        if (drawing) rowDrawings.set(rows[rowIndex], drawing.ink);
 
         for (const m of ordered) {
           if (m.right > m.left && m.end > m.moment) {

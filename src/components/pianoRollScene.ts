@@ -1,3 +1,4 @@
+import { pianoKeys as keys, whiteKeyCount as whites } from './pianoKeys';
 import type { Midi } from '@tonejs/midi';
 import type { SimpleNote } from '../engine/arpeggio';
 import { scoreToPerformanceTime } from '../engine/performanceClock';
@@ -31,14 +32,6 @@ function performedBeat(midi: Midi, notes: SimpleNote[]) {
     return a === b ? a.beat : a.beat + (sec - a.sec) * (b.beat - a.beat) / (b.sec - a.sec);
   };
 }
-
-const blackNotes = [false, true, false, true, false, false, true, false, true, false, true, false];
-let whites = 0;
-const keys = Array.from({ length: 88 }, (_, i) => {
-  const pitch = i + 21;
-  const black = blackNotes[pitch % 12];
-  return { pitch, black, center: black ? whites : whites++ + 0.5 };
-});
 
 // Ink on paper: soft notes are pale graphite, loud notes are near-black.
 // The red pencil marks only what is sounding now.

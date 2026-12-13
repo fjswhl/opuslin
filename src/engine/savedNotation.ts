@@ -1,4 +1,4 @@
-import { staffByMidi } from './practice';
+import { staffByMidi } from './scoreStructure';
 import { Midi } from '@tonejs/midi';
 import { readFollowScore, registerFollowScore, type FollowScore } from './followScore';
 import type { WrittenChord } from './harmony';

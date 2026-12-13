@@ -17,13 +17,12 @@
 
 作品目录保存在 Cloudflare D1，乐谱和附件保存在 R2。浏览器按作曲家分页浏览，打开作品时再获取谱面。后续曲集可以独立导入。[曲库架构、免费容量与导入步骤](catalog/README.md)
 
-## 听一首、练一段
+## 播放作品与跟谱听
 
 从「发现」打开作品，等钢琴音色就绪即可播放全曲。首页每日换一张唱片，按本机日期轮换。最近听过的曲库作品会记住播放位置。「乐谱与来源」可切换版本、导入乐谱、查看署名并下载原文件。「生成演奏」可选，模型和参数在「高级演奏设置」里。
 
-- **跟谱听**　点音符定位。拖选小节，或点「选择小节」后点起止小节，按「使用这段」确认。键盘可用方向键在音符间移动，用 Enter 或空格定位。
-- **盲听对比**　默认听最后三小节，也可以指定选段。浏览器会对选段做力度、声部或时值处理，随机安排 A 和 B，试听两版后可把选择保存到「我的音乐」。这一步无需运行演奏模型。
-- **练琴**　选择双手、左手或右手，调到原速的 30% 至 100%，按需开启节拍器与循环。勾选提速后每轮加 5 个百分点，最高为原速。分手优先使用 MusicXML 谱表或分轨信息，缺少标记时按中央 C 估算。浏览器支持 Web MIDI 时，点「连接 MIDI 键盘」并授权，播放期间可看错音、漏音和时差。
+- **跟谱听**　金色竖线标出当前音符，下方的钢琴键盘按所选演奏版本同步亮键。蓝色和紫色区分低音部和高音部，声部信息缺失时按音高估算。点击音符或使用上一小节、下一小节跳转。也可以按方向键移动焦点，再用 Enter 或空格定位。演奏室的「音色与导出」和「查看谱面」提供和声分析。
+- **演奏版本**　使用「生成演奏」创建版本。选用 VirtuosoNet 后可在演奏室边听边调。PianoFlow 演奏支持在谱面选中小节重新生成。
 - **逐小节校对**　完成扒谱后，可对照原声和识别版，按拍选音、调整音高、增删音符或撤销。修改会更新试听和导出。原始录音不会随本机唱片保存。
 - **我的音乐**　按作品归集收藏、手动保存版本和最近生成。手动保存的演奏在谱面可用时会附带谱面和时间映射，旧版仅含 MIDI 的唱片仍可播放。清除站点数据会删除本机版本。
 
@@ -33,13 +32,15 @@
 
 ```sh
 export PIANORA_URL=http://127.0.0.1:8797
-export PIANORA_ARTIFACTS=artifacts/music-practice
+export PIANORA_ARTIFACTS=artifacts/score-listening
 export PIANORA_BROWSER=chrome
-python scripts/verify-music-practice.py
+python scripts/verify-score-listening.py
+python scripts/verify-keyboard.py "$PIANORA_URL" "$PIANORA_ARTIFACTS/keyboard"
+python scripts/verify-mobile-listening.py "$PIANORA_URL" "$PIANORA_ARTIFACTS/mobile"
 python scripts/verify-record-library.py "$PIANORA_URL" --output "$PIANORA_ARTIFACTS/library" --transcribe
 ```
 
-检查 `practice.json` 和 `library/checks.json`，同目录保留页面截图及修改前后的 MIDI、MusicXML。自动化通过虚拟 MIDI 输入端口发送按键，节拍和分手播放由浏览器音频引擎执行。
+检查 `listening.json` 和 `library/checks.json`。同目录保留跟谱、跳转、保存唱片与重新打开的截图和 MIDI 导出结果。`keyboard/keyboard.json` 记录完整曲目每行的符头数量和谱面上下留白，`mobile/walkthrough.json` 记录手机布局和溢出检查。
 
 ## Core Architecture (5-Stage Pure-Browser Pipeline)
 

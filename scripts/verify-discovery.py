@@ -1,4 +1,4 @@
-"""Run against a populated catalog and save browser evidence for the three library views."""
+"""Run against a populated catalog and save browser evidence for the listening catalogue."""
 import json
 import os
 import re
@@ -19,9 +19,6 @@ with sync_playwright() as p:
         return page.get_by_role("button", name=name, exact=True)
     def field(name):
         return page.get_by_role("combobox", name=name, exact=True)
-    def playing():
-        page.wait_for_function("document.querySelector('audio')?.currentTime > 0.12 && !document.querySelector('audio').paused")
-        return page.locator("audio").evaluate("(a) => ({clip:a.dataset.clip, seconds:a.duration})")
     def fits():
         assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
     shelf = page.locator(".shelf")
@@ -41,21 +38,10 @@ with sync_playwright() as p:
     expect(page.locator(".score-card").filter(has_text="WTC I").first).to_be_visible()
     report["combinedFilters"] = shelf.locator("header").inner_text()
     page.screenshot(path=out / "catalog-desktop.png")
-    button("练习片段").click()
-    button("声部独立").click()
-    expect(page.get_by_text("第 1–2 小节", exact=True).first).to_be_visible()
-    button("试听片段").first.click()
-    report["practice"] = playing()
-    button("演绎对照").click()
-    assert page.locator("audio").evaluate("a => a.paused")
-    report["takes"] = []
-    for name in ["保持原速", "末拍放慢", "两小节渐慢"]:
-        button(name).click()
-        expect(button(name)).to_have_attribute("aria-pressed", "true")
-        report["takes"].append(playing())
-    lengths = [take["seconds"] for take in report["takes"]]
-    assert lengths[0] < lengths[1] < lengths[2]
-    button("找曲谱").click()
+    expect(page.locator('.library-views,.study-clip,.practice-goals')).to_have_count(0)
+    button("更多筛选").click()
+    expect(field("练习目标")).to_have_count(0)
+    button("更多筛选").click()
     expect(field("作曲家")).to_have_attribute("data-value", "Bach")
     expect(field("作品集")).to_have_attribute("data-value", "平均律钢琴曲集 I")
     expect(field("音乐时期")).to_have_attribute("data-value", "baroque")
@@ -85,12 +71,11 @@ with sync_playwright() as p:
     expect(field("Musical period")).to_be_visible()
     fits()
     choose_language(page, "zh-CN")
-    button("练习片段").click()
-    expect(button("声部独立")).to_have_attribute("aria-pressed", "true")
-    button("演绎对照").click()
+    expect(button("练习片段")).to_have_count(0)
+    expect(button("演绎对照")).to_have_count(0)
     fits()
-    page.locator(".score-card").first.click()
+    page.locator(".score-card").filter(has_text="BWV 772").first.click()
     page.wait_for_url("**/#editor")
-    assert "BWV 846" in download_score(page)
+    assert "772" in download_score(page)
     browser.close()
 (out / "report.json").write_text(json.dumps(report, ensure_ascii=False, indent=2) + "\n")

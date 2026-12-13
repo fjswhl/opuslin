@@ -1,5 +1,5 @@
 import type { Midi } from '@tonejs/midi';
-import { handsFor } from '../practice';
+import { handsFor } from '../scoreStructure';
 import type { SimpleNote } from '../arpeggio';
 import type { Performance } from './types';
 
@@ -63,7 +63,7 @@ function tempoMap(notes: SimpleNote[], amount: number) {
   };
 }
 
-// Keep the same note order as the model. Reuse practice mode's staff and
+// Keep the same note order as the model. Reuse the score’s staff and
 // track assignments so an isolated bass note isn't treated as the melody.
 const scoreCache = new WeakMap<Midi, { d: number; v: number; voice: number }[]>();
 function scoreReference(midi: Midi) {

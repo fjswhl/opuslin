@@ -1,4 +1,4 @@
-import { staffByMidi } from '../engine/practice';
+import { staffByMidi } from '../engine/scoreStructure';
 import { ornamentAttacks, playOrnaments, type ScoreOrnament } from '../engine/ornaments';
 import { defaultModel, modelNames, takeModelNames, type Pedal, type Performance } from '../engine/performance/types';
 import { interpret, naturalStyle, type Interpretation, type VirtuosoSource } from '../engine/performance/interpretation';
@@ -146,7 +146,6 @@ export function getLiveSession(): LiveConductorSession | null {
 }
 
 export interface StudioState {
-  comparing: boolean;
   pieceId?: string;
   historyWarning: DisplayText;
   openPerformanceMidi: (
@@ -328,7 +327,6 @@ export const useStudioStore = create<StudioState>((set, get) => {
   };
 
   return {
-    comparing:false,
     historyWarning: '',
     openPerformanceMidi: (input, title, label, notation, options) => {
       const st = get();
@@ -412,7 +410,7 @@ export const useStudioStore = create<StudioState>((set, get) => {
       const lastTick = midi.tracks.reduce((last, track) => Math.max(last, track.notes.at(-1)?.ticks ?? 0), 0);
       set({
         performanceTitle: title,
-        comparing:false, pieceId:piece?.id ?? options?.pieceId,
+        pieceId:piece?.id ?? options?.pieceId,
         performanceSource: piece?.source ?? null,
         ornaments,
         savedNotation: notation ?? null,
@@ -474,7 +472,7 @@ export const useStudioStore = create<StudioState>((set, get) => {
         pianoPlayer.setTrack(take.restoredNotes, take.restoredDuration);
         pianoPlayer.seek(0);
         set({
-          comparing:false, pieceId:undefined, ...session, ornaments:session.ornaments ?? [], savedNotation:null, scoreMidi, isPlaying: false, activeTrack: 'final_restored',
+          pieceId:undefined, ...session, ornaments:session.ornaments ?? [], savedNotation:null, scoreMidi, isPlaying: false, activeTrack: 'final_restored',
           autoShowSheet: false, suppressMissingOriginal: false, isMultiInstrument: false,
           loadSheetPages: () => pending ??= loadPages().catch(e => { pending = undefined; throw e; }),
           stages: { ...session.stages, st5: get().stages.st5 }, progressMsg: '', progressPct: 100,
@@ -887,7 +885,7 @@ export const useStudioStore = create<StudioState>((set, get) => {
 
         set({
           savedNotation: null,
-          comparing:false, pieceId: score.selectedPreset?.id===score.selectedPresetId?score.selectedPresetId:undefined,
+          pieceId: score.selectedPreset?.id===score.selectedPresetId?score.selectedPresetId:undefined,
           performanceSource: score.originalFile ?? new File([lyCode], score.selectedPresetId + ".ly"),
           performanceTitle: st.pieceId && score.selectedPresetId === st.pieceId ? st.performanceTitle :
             imported ? () => imported.title :

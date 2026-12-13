@@ -5,12 +5,7 @@ import { readLilyOrnaments, type ScoreOrnament } from './ornaments';
 import { lilypondEngine } from './instances';
 import { importedSheetLoader } from './importedSheet';
 import type { ImportedScoreData } from './scoreImport';
-import { t } from '../i18n';
 import type { WrittenChord } from './harmony';
-import type { SimpleNote } from './arpeggio';
-import type { TakeRecord } from '../store/useStudioStore';
-import { notesToMidiBytes } from './pianoflow';
-import { handsFor } from './practice';
 
 const editions = import.meta.glob<string>('../assets/score-playback/*.mid', {
   query: '?url',
@@ -82,62 +77,4 @@ export function preparePiece(id: string, source: string, imported: ImportedScore
   const job = prepare(id, source, null).finally(() => inflight.delete(key));
   inflight.set(key, job);
   return job;
-}
-
-export const gestures = ['渐慢', '更温柔', '突出旋律', '更有活力', '换一种弹法'] as const;
-export type Gesture = (typeof gestures)[number];
-export function phraseTake(midi: Midi, notes: SimpleNote[], start: number, end: number, gesture: Gesture) {
-  const span = Math.max(0.01, end - start);
-  // Slow the approach to a sustained final chord, without stretching its release.
-  const lastAttack = notes.reduce(
-    (last, n) => (n.s >= start && n.s < end ? Math.max(last, n.s) : last),
-    start,
-  );
-  const arrival = end - lastAttack > 1 && lastAttack > start + 0.5 ? lastAttack : end;
-  const length = Math.min(Math.max(0.01, arrival - start), 6);
-  const begin = arrival - length;
-  const seed = crypto.getRandomValues(new Uint32Array(1))[0];
-  const velocity = gesture === '更温柔' ? 0.69 : gesture === '更有活力' ? 1.17 : 1;
-  const stretch = gesture === '渐慢' ? 0.32 : gesture === '换一种弹法' ? 0.07 + (seed % 8) * 0.012 : 0;
-  function warp(t: number) {
-    if (t <= begin) return t;
-    const dt = Math.min(t, arrival) - begin;
-    return t + (stretch * dt * dt) / length;
-  }
-  const hands = gesture === '突出旋律' ? handsFor(midi, notes).hand : null;
-  const result = notes.map((n) => {
-    const at = warp(n.s);
-    const gain =
-      n.s < start - 0.001 || n.s >= end
-        ? 1
-        : hands
-          ? hands.get(n) === 'right'
-            ? 1.18
-            : 0.68
-          : gesture === '换一种弹法'
-            ? 1 + 0.18 * Math.sin((seed % 11) + (Math.PI * 2 * (n.s - start)) / span)
-            : velocity;
-    return {
-      ...n,
-      scoreTime: n.scoreTime ?? n.s,
-      s: at,
-      d: Math.max(0.01, warp(n.s + n.d) - at),
-      v: Math.max(1, Math.min(127, Math.round(n.v * gain))),
-    };
-  });
-  const duration = result.reduce((d, n) => Math.max(d, n.s + n.d), 0);
-  const take: TakeRecord = {
-    id: crypto.randomUUID(),
-    model: 'midi',
-    label: () => t(gesture),
-    subtitle: '',
-    seed,
-    rawNotes: result,
-    rawDuration: duration,
-    restoredNotes: result,
-    restoredDuration: duration,
-    arpeggios: [],
-    finalMidi: new Uint8Array(notesToMidiBytes(result, 'Pianora', [], midi.header)),
-  };
-  return { take, end: warp(end) };
 }

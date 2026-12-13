@@ -18,6 +18,7 @@ with sync_playwright() as p:
     browser = p.chromium.launch(channel=os.getenv("PIANORA_BROWSER", "chrome"))
     page = browser.new_page(viewport={"width": 1440, "height": 1000}, has_touch=True)
     page.goto(os.getenv("PIANORA_URL", "http://127.0.0.1:4173") + "/#editor")
+    page.locator("#renderBtn:enabled").wait_for(timeout=90000)
     choose_option(page.locator("#presetSelect"), "mozart_sonata_k331_tema")
     choose_option(page.locator("#performanceModel"), "pianoflow")
     page.locator("#cfmSteps").fill("4")

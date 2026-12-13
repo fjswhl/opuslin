@@ -1,0 +1,17 @@
+{
+  "url": "http://127.0.0.1:4899",
+  "errors": [],
+  "screens": [
+    "empty-studio",
+    "listen",
+    "studio",
+    "saved",
+    "studio-en",
+    "library-en"
+  ],
+  "exports": {
+    "original": "914d1253adf97dd7e17ae888cbcc3faea1b04e590b682098ef45d07d44abbcd7",
+    "reopened": "914d1253adf97dd7e17ae888cbcc3faea1b04e590b682098ef45d07d44abbcd7"
+  },
+  "browser": "158.0.8127.37"
+}

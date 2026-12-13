@@ -32,12 +32,6 @@ const views = [
     },
   },
   {
-    id: 'practice',
-    get label() {
-      return t('练琴');
-    },
-  },
-  {
     id: 'listen',
     get label() {
       return t('音色与导出');
@@ -69,7 +63,6 @@ export function StudioPanel({ publishableKey }: { publishableKey: string | null 
   const pieceId = useStudioStore((s) => s.pieceId);
   const artwork = useScoreArtwork(pieceId);
   const cover = albums.findIndex((a) => a.score === pieceId);
-  const comparing = useStudioStore((s) => s.comparing);
   const activeTakeId = useStudioStore((s) => s.activeTakeId);
   const live = useStudioStore((s) => s.liveActive);
   const [view, setView] = useState<View>('music');
@@ -142,7 +135,7 @@ export function StudioPanel({ publishableKey }: { publishableKey: string | null 
                 key={activeTakeId + track}
                 title={display(title)}
                 midi={() => useStudioStore.getState().activeMidi()}
-                disabled={busy || live || comparing}
+                disabled={busy || live}
               />
               {publishableKey && (
                 <div className="studio-save">
@@ -150,7 +143,7 @@ export function StudioPanel({ publishableKey }: { publishableKey: string | null 
                     publishableKey={publishableKey}
                     intent="studio"
                     source={activeTakeId}
-                    disabled={busy || live || comparing}
+                    disabled={busy || live}
                   />
                 </div>
               )}
@@ -160,10 +153,10 @@ export function StudioPanel({ publishableKey }: { publishableKey: string | null 
             {views
               .filter(
                 (v) =>
-                  (v.id !== 'shape' || hasFlowTake || hasVirtuosoTake) && (!live || (v.id !== 'practice' && v.id !== 'music')),
+                  (v.id !== 'shape' || hasFlowTake || hasVirtuosoTake) && (!live || v.id !== 'music'),
               )
               .map(({ id, label }) => (
-                <button key={id} aria-pressed={view === id} disabled={comparing} onClick={() => showView(id)}>
+                <button key={id} aria-pressed={view === id} onClick={() => showView(id)}>
                   {label}
                 </button>
               ))}
@@ -184,19 +177,12 @@ export function StudioPanel({ publishableKey }: { publishableKey: string | null 
             <AlertDescription>{display(error)}</AlertDescription>
           </Alert>
         )}
-        {(view === 'music' || view === 'practice') && score && !live ? (
+        {view === 'music' && score && !live ? (
           <div className="studio-work">
-            {takeCount > 1 && !comparing && (
+            {takeCount > 1 && (
               <TakeRail onMore={() => (hasFlowTake ? setView('shape') : (location.hash = 'editor'))} />
             )}
-            <MusicDesk
-              studio
-              practice={view === 'practice'}
-              onMode={(next) => setView(next ? 'practice' : 'music')}
-              title={display(title)}
-              artist=""
-              cover={4}
-            />
+            <MusicDesk studio title={display(title)} artist="" cover={4} />
           </div>
         ) : (
           <div className={showTakeRail ? 'studio-grid console' : 'studio-grid studio-solo console'}>

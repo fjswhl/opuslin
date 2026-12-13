@@ -126,7 +126,7 @@ export function ScoreSidebar({
     let id = '',
       timer = 0;
     function savePosition() {
-      if (!positionKey || store().takes[0]?.id !== id || store().comparing) return;
+      if (!positionKey || store().takes[0]?.id !== id) return;
       try {
         localStorage.setItem(positionKey, String(pianoPlayer.getCurrentTime()));
       } catch {}

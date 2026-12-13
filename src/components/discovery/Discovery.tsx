@@ -1,44 +1,21 @@
 import { useState } from 'react';
-import { BookOpen, Disc3, LibraryBig, SlidersHorizontal, X } from 'lucide-react';
+import { SlidersHorizontal, X } from 'lucide-react';
 import { facets, type Dimension, type Selections } from '../../../catalog/discovery';
 import { t } from '../../i18n';
 import type { MessageKey } from '../../i18n/catalog';
 import { Button } from '../ui/button';
 import { Select, SelectOption } from '../ui/select';
 
-const views = {
-  browse: { label: '找曲谱', icon: LibraryBig },
-  practice: { label: '练习片段', icon: BookOpen },
-  compare: { label: '演绎对照', icon: Disc3 },
-} as const;
-export type Mode = keyof typeof views;
-export function LibraryViews({ mode, change }: { mode: Mode; change: (mode: Mode) => void }) {
-  return (
-    <div className="library-views" role="group" aria-label={t('曲谱分类')}>
-      {(Object.keys(views) as Mode[]).map((view) => {
-        const { icon: Icon, label } = views[view];
-        return (
-          <Button key={view} variant="ghost" aria-pressed={mode === view} onClick={() => change(view)}>
-            <Icon aria-hidden="true" />
-            {t(label)}
-          </Button>
-        );
-      })}
-    </div>
-  );
-}
-
 const labels = {
   period: '音乐时期',
   genre: '体裁',
   level: '参考难度',
   duration: '参考时长',
-  goal: '练习目标',
   key: '调性',
   meter: '起始拍号',
   setting: '编制',
 } as const;
-const advanced = ['level', 'duration', 'key', 'meter', 'setting', 'goal'] as const;
+const advanced = ['level', 'duration', 'key', 'meter', 'setting'] as const;
 const dates: Record<string, string> = {
   baroque: '≈ 1600–1750',
   classical: '≈ 1750–1820',
@@ -107,7 +84,7 @@ export function CatalogFilters({
 }: FilterProps) {
   const [expanded, setExpanded] = useState(false);
   const active = advanced.filter((d) => selected[d]);
-  function field(d: Dimension) {
+  function field(d: keyof typeof labels) {
     const options = Object.entries(facets[d]).map(([value, label]) => ({
       value,
       text: d === 'period' && dates[value] ? t(label) + ' · ' + dates[value] : t(label),
@@ -169,19 +146,5 @@ export function CatalogFilters({
         </div>
       )}
     </section>
-  );
-}
-export function PracticeGoals({ value, choose }: { value: string; choose: (value: string) => void }) {
-  return (
-    <div className="practice-goals" role="group" aria-label={t('练习目标')}>
-      <Button variant="toggle" aria-pressed={!value} onClick={() => choose('')}>
-        {t('全部目标')}
-      </Button>
-      {Object.entries(facets.goal).map(([id, label]) => (
-        <Button key={id} variant="toggle" aria-pressed={value === id} onClick={() => choose(id)}>
-          {t(label)}
-        </Button>
-      ))}
-    </div>
   );
 }

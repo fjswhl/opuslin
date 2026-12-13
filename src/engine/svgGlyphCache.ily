@@ -15,3 +15,16 @@
                        (hash-set! paths key path)
                        path)))
                (original font size glyph)))))))
+
+% Preserve each complete system as one SVG group. Adjacent systems can overlap
+% vertically where a low bass and the next treble have different X positions.
+#(let* ((backend (resolve-module '(lily paper-system)))
+        (original (module-ref backend 'system-stencil #f)))
+   (when (and original (not (module-defined? backend 'pn-row-groups)))
+     (module-define! backend 'pn-row-groups #t)
+     (module-set! backend 'system-stencil
+       (lambda (system main)
+         (let* ((ink (original system main))
+                (attrs (list (cons 'data-row-ink "true"))))
+           (ly:make-stencil (list 'output-attributes attrs (ly:stencil-expr ink))
+                            (ly:stencil-extent ink X) (ly:stencil-extent ink Y)))))))

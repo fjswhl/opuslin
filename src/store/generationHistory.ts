@@ -1,4 +1,4 @@
-import { staffByMidi } from '../engine/practice';
+import { staffByMidi } from '../engine/scoreStructure';
 import type { Midi } from '@tonejs/midi';
 import { display } from '../i18n';
 import type { StudioState, TakeRecord } from './useStudioStore';

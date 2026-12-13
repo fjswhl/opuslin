@@ -116,7 +116,7 @@ export function matchingAlbums(query: string) {
   });
 }
 
-// The four-bar record and the practice excerpts use the same timing functions
+// The four-bar record and the other preview clips use the same timing functions
 // as scripts/render-catalog-studies.mjs. Keep musical position when comparing.
 function timing(clip: string) {
   if (clip.startsWith('bwv846-')) return { offset: 0, variant: Number(clip.at(-1)) };
@@ -145,13 +145,12 @@ export function excerpt(clip: string) {
 interface Records {
   clip: string;
   playing: boolean;
-  practice: boolean;
   failed: boolean;
   favoriteError: boolean;
   favorites: Favorite[];
   studio: boolean;
   toggleFavorite: (item: Favorite) => void;
-  play: (clip?: string, start?: number, practice?: boolean) => void;
+  play: (clip?: string, start?: number) => void;
   pause: () => void;
   seek: (time: number) => void;
   compare: (variant: number) => void;
@@ -217,7 +216,6 @@ export function previewAudio() {
 export const useRecords = create<Records>((set, get) => ({
   clip: albums[0].sample,
   playing: false,
-  practice: false,
   failed: false,
   studio: false,
   favorites: readFavorites(),
@@ -245,14 +243,14 @@ export const useRecords = create<Records>((set, get) => ({
     stopStudio = undefined;
     set({ studio: false });
   },
-  play: (clip = get().clip, start, practice = false) => {
+  play: (clip = get().clip, start) => {
     if (!tracks.has(clip)) {
       set({ failed: true });
       return;
     }
     if (get().studio) get().leaveStudio();
     if (get().failed && audio) delete audio.dataset.clip;
-    set({ clip, playing: true, practice, studio: false, failed: false });
+    set({ clip, playing: true, studio: false, failed: false });
     void cue(clip, start, true);
   },
   pause: () => {

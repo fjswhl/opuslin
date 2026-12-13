@@ -103,7 +103,7 @@ export default function Workspace({
             <Music2 size={20} />
           </div>
           <h2>{t('演奏室准备就绪')}</h2>
-          <p>{t('挑一首作品，跟谱听或分手练习。也可以把扒谱结果送到这里试听。')}</p>
+          <p>{t('挑一首作品，边听边看谱。也可以把扒谱结果送到这里试听。')}</p>
           <div className="studio-empty-actions">
             <Button asChild>
               <a href="#library">

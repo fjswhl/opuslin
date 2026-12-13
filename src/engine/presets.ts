@@ -120,12 +120,11 @@ function usePages<T>(path: string | null, onItem?: (item: T) => void, allPages =
   }, [load]);
   return { ...page, error, loading, more: () => load(page.next) };
 }
-export const useScores = (composer = '', collection = '', selections: Selections = {}, view = '', search = '') => {
+export const useScores = (composer = '', collection = '', selections: Selections = {}, search = '') => {
   const query = new URLSearchParams();
   if (composer) query.set('composer', composer);
   if (composer && collection) query.set('collection', collection);
   for (const [dimension, value] of Object.entries(selections)) if (value) query.set(dimension, value);
-  if (view) query.set('view', view);
   if (search) query.set('q', search);
   return usePages<ScorePreset>(
     '/api/catalog/scores' + (query.size ? '?' + query : ''),

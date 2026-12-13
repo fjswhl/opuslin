@@ -81,6 +81,8 @@ def desktop(browser):
     ui(".sample-title a").click()
     staff = ui(".sample-staff")
     expect(staff).to_be_visible()
+    keys = ui(".stage-paper .playback-keyboard")
+    expect(keys.locator("[data-hand]").first).to_be_visible()
     ui(".version-choices button").nth(2).click()
     checks["bwv846-2"] = playing(page, "bwv846-2", 8)
     expect(ui(".version-choices button").last).to_have_attribute("aria-pressed", "true")
@@ -95,6 +97,7 @@ def desktop(browser):
     staff.press("ArrowRight")
     page.wait_for_function("prev=>document.querySelector('audio').currentTime > prev", arg=current)
     checks["seek"] = [current, audio.evaluate("a=>a.currentTime")]
+    expect(keys.locator("[data-hand]").first).to_be_visible()
     with page.expect_download() as dl:
         ui(".listen-nav a[download]").click()
     downloaded = out / dl.value.suggested_filename
@@ -122,8 +125,12 @@ def desktop(browser):
     opus = page.request.get(base + "/api/catalog/scores?q=BWV846").json()
     assert any(r["id"] == "bach_wtc1_prelude1" for r in opus["items"])
     first = page.request.get(base + "/api/catalog/scores?limit=1&q=" + quote("巴赫")).json()
-    nxt = page.request.get(base + "/api/catalog/scores?limit=1&q=Bach&after=" + str(first["next"])).json()
-    assert first["items"][0]["id"] != nxt["items"][0]["id"] and nxt["total"] == rows["total"]
+    # A pagination cursor belongs to one query. "Bach" can also match other surnames.
+    nxt = page.request.get(base + "/api/catalog/scores?limit=1&q=" + quote("巴赫") + "&after=" + str(first["next"])).json()
+    assert [first["items"][0]["id"], nxt["items"][0]["id"]] == [r["id"] for r in rows["items"][:2]]
+    assert first["total"] == nxt["total"] == rows["total"]
+    english = page.request.get(base + "/api/catalog/scores?q=Bach").json()
+    assert any(r["id"] == "bach_wtc1_prelude1" for r in english["items"])
     assert page.request.get(base + "/api/catalog/scores?q=" + "a" * 101).status == 400
     capture(page, "search")
     ui(".score-grid .favorite").first.click()
@@ -285,6 +292,7 @@ def touch(browser):
     playing(page, "bwv846-2", 8)
     ui(".sample-staff").tap(position={"x": 230, "y": 55})
     page.wait_for_function("document.querySelector('audio').currentTime > 10")
+    expect(ui(".stage-paper .playback-keyboard [data-hand]").first).to_be_visible()
     capture(page, "listen-mobile")
     ui(".sample-title .favorite").tap()
     ui('.record-header a[href="#records"]').tap()

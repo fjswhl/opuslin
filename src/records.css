@@ -104,7 +104,6 @@
 .listening-record .vinyl { height: min(23vw, 90%); transform: rotate(-4deg); }
 .record-info h1 { font-size: clamp(30px, 3.4vw, 58px); margin: 13px 0 8px; }
 .version-choices { display: flex; gap: 10px; margin: 24px 0 10px; }
-.record-info .listen-hint { font-size: 13px; color: #686052; margin: 4px 0 20px; }
 .record-info .album-actions { margin-top: 20px; }
 .record-info [data-slot='button']:not(.sample-play) { border-radius: 30px; }
 .version-choices [data-slot='button'] { border: 1px solid #c8baa8; min-height: 42px; font-size: 13px; }
@@ -234,7 +233,8 @@
 .record-info { min-width: 0; }
 .record-info .kicker svg { width: 18px; }
 .record-info .album-actions [aria-pressed='true']:not(.favorite) { background: #3a231014; }
-.stage-paper { border-top: 1px solid var(--line-2); margin: 32px auto 0; padding-top: 24px; }
+.stage-paper { container-type: inline-size; max-width: 960px; border-top: 1px solid var(--line-2); margin: 32px auto 0; padding-top: 24px; }
+.stage-paper .playback-keyboard { margin-top: 8px; }
 .sample-staff {
   display: block; border-radius: 0; max-width: 960px; height: auto; position: relative; width: 100%;
   margin: auto; padding: 0; touch-action: manipulation;
@@ -243,8 +243,8 @@
 .sample-staff:focus-visible { box-shadow: none; outline: 2px solid var(--ink-3); outline-offset: 5px; }
 .sample-staff img { display: block; width: 100%; }
 .sample-staff i {
-  position: absolute; inset-block: 4%; width: 2px; background: var(--needle);
-  box-shadow: 0 0 0 4px #c84b2718; pointer-events: none;
+  position: absolute; inset-block: 4%; width: 2px; background: #ce8c20;
+  box-shadow: 0 0 0 4px #f2b34540; pointer-events: none;
 }
 .record-credit { text-align: center; font-size: 12px; color: var(--ink-3); margin: 18px auto; }
 .record-credit a { text-decoration: underline; }
@@ -405,7 +405,6 @@
   .version-choices [data-slot='button'] {
     min-height: 44px; white-space: normal; height: auto; line-height: 1.2; padding: 6px 12px;
   }
-  .record-info .listen-hint { font-size: 12px; margin: 6px 0 13px; }
   .record-info .album-actions { margin-top: 12px; gap: 6px; }
   .album-actions button:not([data-size='icon']) { padding-inline: 12px; }
   .stage-paper { margin-top: 20px; padding-top: 16px; }

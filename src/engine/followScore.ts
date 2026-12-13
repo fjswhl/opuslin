@@ -36,9 +36,43 @@ function translation(element: Element) {
   return match && [Number(match[1]), Number(match[2])];
 }
 
+// Derived SVG fragments must not double the size of saved scores. Only the
+// original pages and the numeric layout are stored with the performance.
+export const rowDrawings = new WeakMap<System, string>();
+
 const engravedScores = new WeakMap<string[], FollowScore>();
 
 export function registerFollowScore(sources: string[], score: FollowScore): void {
+  // A saved score has no in-memory drawings. Recover the same layers from
+  // its pages, retaining the saved playback layout and all repeat positions.
+  if (score.rows.length && !rowDrawings.has(score.rows[0])) {
+    const byPage = new Map<number, System[]>();
+    for (const row of score.rows) {
+      if (!byPage.has(row.page)) byPage.set(row.page, []);
+      byPage.get(row.page)!.push(row);
+    }
+    for (const [page, rows] of byPage) {
+      const source = sources[page];
+      if (!source?.includes('data-row-ink')) continue;
+      if (source.includes('data-system=')) {
+        const parsed = readFollowScore([source]);
+        for (const row of rows) {
+          const match = parsed.rows.find(r => r.moment === row.moment);
+          const drawing = match && rowDrawings.get(match);
+          if (drawing) rowDrawings.set(row, drawing);
+        }
+      } else {
+        const svg = new DOMParser().parseFromString(source, 'image/svg+xml');
+        const groups = svg.querySelectorAll('[data-row-ink]');
+        if (groups.length !== rows.length) continue;
+        groups.forEach((group, i) => {
+          const wrapper = group.parentElement!.cloneNode(false) as Element;
+          wrapper.append(group);
+          rowDrawings.set(rows[i], wrapper.outerHTML);
+        });
+      }
+    }
+  }
   engravedScores.set(sources, score);
 }
 
@@ -53,10 +87,10 @@ export function readFollowScore(sources: string[]): FollowScore {
     const svg = new DOMParser().parseFromString(source, 'image/svg+xml');
     const box = (svg.documentElement.getAttribute('viewBox') ?? '').split(/\s+/).map(Number);
     const systems = new Map<number, System>();
+    const staffCenters = new Map<number, number[]>();
     for (const staff of svg.querySelectorAll('[data-system]')) {
       repeats ||= staff.getAttribute('data-repeats') ?? '';
       const moment = Number(staff.getAttribute('data-system'));
-      if (systems.has(moment)) continue;
       const lines = [...staff.querySelectorAll('line')];
       if (!lines.length) continue;
       const first = lines[0];
@@ -64,6 +98,10 @@ export function readFollowScore(sources: string[]): FollowScore {
       const last = translation(lines[lines.length - 1].parentElement!);
       if (!start || !last) continue;
       const center = (start[1] + last[1]) / 2;
+      const centers = staffCenters.get(moment) ?? [];
+      centers.push(center);
+      staffCenters.set(moment, centers);
+      if (systems.has(moment)) continue;
       systems.set(moment, {
         page, moment, end: Number(staff.getAttribute('data-end')),
         left: start[0], right: start[0] + Number(first.getAttribute('x2')),
@@ -84,12 +122,37 @@ export function readFollowScore(sources: string[]): FollowScore {
       });
     }
     const onsets = new Map<number, number>();
+    // A single onset may contain a whole chord on both staves. Include every
+    // head in the ink bounds, but use only one X anchor for playback.
+    const groups = new Map<Element, System>();
+    for (const group of svg.querySelectorAll('[data-row-ink]')) {
+      const staff = group.querySelector('[data-system]');
+      const system = staff && systems.get(Number(staff.getAttribute('data-system')));
+      if (system) groups.set(group, system);
+    }
     for (const head of svg.querySelectorAll('[data-onset]')) {
       const onset = Number(head.getAttribute('data-onset'));
-      if (onsets.has(onset)) continue;
       const mark = head.querySelector('[transform]');
       const pos = mark && translation(mark);
-      if (pos) onsets.set(onset, pos[0]);
+      if (!pos) continue;
+      if (!onsets.has(onset)) onsets.set(onset, pos[0]);
+      const group = head.closest('[data-row-ink]');
+      const row = group && groups.get(group);
+      if (!row) continue;
+      row.top = Math.min(row.top, pos[1] - 1);
+      row.bottom = Math.max(row.bottom, pos[1] + 1);
+      const centers = staffCenters.get(row.moment)!;
+      if (centers.length > 1 && pos[1] > (Math.min(...centers) + Math.max(...centers)) / 2)
+        head.setAttribute('data-bass', '');
+    }
+    for (const [group, row] of groups) {
+      // Browser font ascenders and descenders (octaves, dynamics, bar numbers)
+      // can extend beyond LilyPond's stencil by a staff space. This margin is
+      // safe only for isolated rows. Keep full-page harmony in its original gap.
+      row.pageLabelTop = row.top;
+      row.top -= 1;
+      row.bottom += 1;
+      rowDrawings.set(row, group.outerHTML);
     }
     const pageStart = measures.length;
     for (const system of [...systems.values()].sort((a, b) => a.moment - b.moment)) {

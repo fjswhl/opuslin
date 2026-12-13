@@ -1,4 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
+import { Midi } from '@tonejs/midi';
+import { PlaybackKeyboard } from '../music/PlaybackKeyboard';
 import {
   ArrowLeft,
   ArrowUpRight,
@@ -14,11 +16,9 @@ import {
   SkipForward,
 } from 'lucide-react';
 import { Popover } from 'radix-ui';
-import studies from '../../../catalog/studies.json';
 import positions from '../../assets/records/positions.json';
 import { getLocale, t } from '../../i18n';
 import type { ReturnPage } from '../../navigation';
-import type { MessageKey } from '../../i18n/catalog';
 import {
   albumIndex,
   albumInfo,
@@ -202,7 +202,7 @@ export function RecordBar({ expanded, returnTo }: { expanded: boolean; returnTo:
                 align="end"
                 aria-label={t('演奏版本')}
               >
-                <p>{t('从第 3 小节开始，听听同一句的三种收尾。')}</p>
+                <p>{t('演奏版本')}</p>
                 <VersionChoices />
               </Popover.Content>
             </Popover.Portal>
@@ -224,7 +224,28 @@ function activeNote(clip: string) {
   return Math.min(63, Math.floor(time * 4 + 0.0001));
 }
 
+async function readPreviewKeys(clip: string) {
+  const response = await fetch(downloads['../../assets/records/' + clip + '.mid']);
+  const midi = new Midi(await response.arrayBuffer());
+  const notes = midi.tracks.flatMap(track => track.notes.map(n => ({
+    p: n.midi, s: n.time, d: n.duration, v: Math.round(n.velocity * 127),
+  })));
+  return { clip, midi, notes };
+}
+
+const previewTime = () => previewAudio()?.currentTime ?? 0;
+
 function PreviewSheet({ clip }: { clip: string }) {
+  const [keys, setKeys] = useState<Awaited<ReturnType<typeof readPreviewKeys>>>();
+  useEffect(() => {
+    let mounted = true;
+    if (clip.startsWith('bwv846-')) {
+      readPreviewKeys(clip).then(data => { if (mounted) setKeys(data); }).catch(() => {
+        // A missing optional MIDI must not interrupt the recorded audio.
+      });
+    }
+    return () => { mounted = false; };
+  }, [clip]);
   const [n, count] = useState(() => (window.innerWidth <= 700 ? 1 : 2));
   const [note, show] = useState(() => activeNote(clip));
   useEffect(() => {
@@ -290,6 +311,7 @@ function PreviewSheet({ clip }: { clip: string }) {
         <img src={scores['../../assets/records/bwv846-' + key + '.svg']} alt="" draggable={false} />
         <i style={{ left: xs[note - row * 16] + '%' }} />
       </Button>
+      {keys?.clip === clip && <PlaybackKeyboard midi={keys.midi} notes={keys.notes} clock={previewTime} />}
     </div>
   );
 }
@@ -305,7 +327,6 @@ export function Listening({
   const id = albumIndex(clip);
   const album = albums[id];
   const [sheet, setSheet] = useState(true);
-  const study = studies.find((s) => clip.startsWith([s.score, s.first, s.last].join('-')));
   return (
     <section className="listening-view">
       <div className="listen-nav">
@@ -336,13 +357,7 @@ export function Listening({
             {album.artist}
             {getLocale() === 'zh-CN' && '　·　' + t(album.composer)}
           </p>
-          {id === 0 && (
-            <>
-              <VersionChoices />
-              <p className="listen-hint">{t('从第 3 小节开始，听听同一句的三种收尾。')}</p>
-            </>
-          )}
-          {id !== 0 && study && <p className="listen-hint">{t(study.task as MessageKey)}</p>}
+          {id === 0 && <VersionChoices />}
           <div className="album-actions">
             <PreviewButton />
             <FavoriteButton score={albumInfo(id)} />

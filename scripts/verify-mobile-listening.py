@@ -45,7 +45,7 @@ with sync_playwright() as pw:
             }).map(el=>el.className?.toString().slice(0,50));
             return {viewport:innerWidth,width:document.documentElement.scrollWidth,
               nav:nav.map(r=>[Math.round(r.width),Math.round(r.height)]),overflow,
-              bar:bar?.top, sheet:sheet?.top};
+              bar:bar?.top, sheet:sheet?.top, keys:bounds($('.playback-keyboard'))?.bottom};
         }""")
         width = page.viewport_size["width"]
         report["screens"].append(dict(name=name,requested=width,**metrics))
@@ -100,32 +100,32 @@ with sync_playwright() as pw:
         page.locator('#playBtn').tap()
         top()
         player = shot('follow')
-        assert player['sheet']+100 < player['bar']
-        page.get_by_role('button',name='练琴',exact=True).first.tap()
-        page.locator('.practice-tools').wait_for()
-        shot('practice')
-        page.get_by_role('button',name='右手',exact=True).tap()
-        page.locator('.practice-tools').evaluate("e=>e.scrollIntoView({block:'start'})")
-        shot('right-hand')
+        assert player['sheet']+100 < player['keys'] <= player['bar']
+        expect(page.locator('.practice-tools,.compare-sheet,.music-desk .range-tools')).to_have_count(0)
+        page.get_by_role('button', name='下一小节', exact=True).tap()
+        expect(page.get_by_role('button', name='上一小节', exact=True)).to_be_enabled()
+        page.get_by_role('button', name='上一小节', exact=True).tap()
         top()
-        page.get_by_role('button',name='跟谱听',exact=True).first.tap()
         resize(320, 700)
         choose_language(page,'en')
         top()
         narrow = shot('follow-en')
-        assert narrow['sheet']+65 < narrow['bar']
+        assert narrow['sheet']+65 < narrow['keys'] <= narrow['bar']
         page.locator('.piece-details .edition summary').tap()
         page.locator('#presetSelect').scroll_into_view_if_needed()
         shot('sources-en')
         page.locator('.piece-details .edition summary').tap()
         resize(844,390)
         landscape = shot('landscape-player')
-        assert landscape['sheet']+80 < landscape['bar']
+        assert landscape['sheet']+80 < landscape['keys'] <= landscape['bar']
         resize(390,844)
         choose_language(page,'zh-CN')
         page.locator('.piece-options a[href="#studio"]').tap()
         page.locator('.studio-session').wait_for()
         top()
+        expect(page.locator('.studio-views')).not_to_contain_text('练琴')
+        expect(page.locator('.studio-session .follow-system').first).to_be_visible(timeout=90000)
+        expect(page.locator('.practice-tools,.compare-sheet')).to_have_count(0)
         shot('studio')
         go('library','.score-card')
         header.locator('.menu-trigger').tap()
@@ -145,7 +145,9 @@ with sync_playwright() as pw:
             go('works','.work-row')
             shot('works-en-'+str(width),width==320)
             go('listen','.listening-record')
-            shot('listen-en-'+str(width),width==320)
+            page.locator('.stage-paper .playback-keyboard').wait_for()
+            sample = shot('listen-en-'+str(width),width in (320,844))
+            assert sample['keys'] <= sample['bar'], sample
             go('transcribe','.tx-studio')
             shot('transcribe-en-'+str(width),width==320)
         assert not report['errors'],report['errors']

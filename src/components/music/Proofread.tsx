@@ -1,7 +1,7 @@
 import { Midi } from '@tonejs/midi';
 import { ChevronLeft, ChevronRight, Headphones, Minus, Plus, RotateCcw, Trash2, Undo2 } from 'lucide-react';
 import { memo, useMemo, useState } from 'react';
-import { measureGrid, pitchName } from '../../engine/practice';
+import { measureGrid, pitchName } from '../../engine/scoreStructure';
 import { t, useLocale } from '../../i18n';
 import { Button } from '../ui/button';
 import { Select, SelectOption } from '../ui/select';
@@ -25,8 +25,8 @@ export const Proofread = memo(function Proofread({ bytes, original, busy, auditi
   const [editing, wait] = useState(false);
   const midi = useMemo(() => new Midi(bytes), [bytes]);
   const grid = useMemo(() => measureGrid(midi, [], midi.duration), [midi]);
-  const index = Math.min(grid.bars.length - 1, selectedBar);
-  const bar = grid.bars[index];
+  const index = Math.min(grid.length - 1, selectedBar);
+  const bar = grid[index];
   const notes = useMemo(
     () =>
       midi.tracks
@@ -124,7 +124,7 @@ export const Proofread = memo(function Proofread({ bytes, original, busy, auditi
   return (
     <details className="disclosure proofread">
       <summary>{t('逐小节校对')}</summary>
-      <div className="practice-row">
+      <div className="proof-toolbar">
         <div className="page-turn">
           <Button
             variant="ghost"
@@ -139,7 +139,7 @@ export const Proofread = memo(function Proofread({ bytes, original, busy, auditi
           <Button
             variant="ghost"
             size="icon"
-            disabled={index >= grid.bars.length - 1 || disabled}
+            disabled={index >= grid.length - 1 || disabled}
             aria-label={t('下一小节')}
             onClick={() => move(index + 1)}
           >

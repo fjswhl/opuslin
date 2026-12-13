@@ -1,4 +1,4 @@
-import { staffByMidi } from './practice';
+import { staffByMidi } from './scoreStructure';
 import { LocalizedError, t } from '../i18n';
 /**
  * Pure-browser multi-format score importer for Pianora:

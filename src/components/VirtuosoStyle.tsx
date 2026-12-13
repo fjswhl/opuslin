@@ -26,7 +26,7 @@ const presets = [
 export function VirtuosoStyle({ live = false }: { live?: boolean }) {
   const take = useStudioStore((s) => (live ? s.takes.find((t) => t.id === s.activeTakeId) : undefined));
   const initial = useStudioStore((s) => s.virtuosoStyle);
-  const disabled = useStudioStore((s) => s.busy || s.exportingWav || s.liveActive || s.comparing);
+  const disabled = useStudioStore((s) => s.busy || s.exportingWav || s.liveActive);
   const [saved, setSaved] = useState<Interpretation>();
   const [saving, setSaving] = useState(false);
   const style = take?.virtuoso?.style ?? initial;

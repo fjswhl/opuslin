@@ -2,20 +2,8 @@ import type { Midi } from '@tonejs/midi';
 import type { SimpleNote } from './arpeggio';
 import { scoreToPerformanceTime } from './performanceClock';
 
-export type Hand = 'both' | 'left' | 'right';
+type Hand = 'left' | 'right';
 export type MeasureTime = { start: number; end: number; scoreStart: number; scoreEnd: number };
-export type Beat = { time: number; down: boolean };
-export interface PlaybackWindow {
-  from: number;
-  to: number;
-  rate: number;
-  repeat: boolean;
-  step: number;
-  beats: Beat[];
-  include?: (note: SimpleNote) => boolean;
-  onRepeat?: (rate: number) => void;
-}
-
 // MusicXML can encode two staves in one track. Preserve that information
 // separately, without changing a track's exported notes or instrument.
 export const staffByMidi = new WeakMap<Midi, Map<string, number>>();
@@ -51,40 +39,29 @@ export function measureGrid(
   duration: number,
   printed?: MeasureTime[],
 ) {
+  // The printed timeline already accounts for upbeats, repeats and tempo changes.
+  if (printed?.length) return printed;
   const { header } = midi;
   const signatures = header.timeSignatures;
   const time = scoreToPerformanceTime(notes);
   const bars: MeasureTime[] = [];
-  const beats: Beat[] = [];
   let tick = 0,
     sig = 0;
   const endTick = Math.max(1, midi.durationTicks);
-  // Prefer actual engraving boundaries (upbeats, repeats, irregular measures).
-  // The MIDI grid is immediately available while the page is being engraved.
-  for (let i = 0; i < 100000 && (printed?.length ? i < printed.length : tick < endTick); i++) {
-    const measure = printed?.[i];
-    if (measure) tick = header.secondsToTicks(measure.scoreStart);
+  // Fall back to the MIDI grid while engraving and during transcription edits.
+  for (let i = 0; i < 100000 && tick < endTick; i++) {
     while (sig + 1 < signatures.length && signatures[sig + 1].ticks <= tick) sig++;
     const [num, den] = signatures[sig]?.timeSignature ?? [4, 4];
     const unit = Math.max(1, (header.ppq * 4) / (den || 4));
-    const next = measure
-      ? header.secondsToTicks(measure.scoreEnd)
-      : Math.min(tick + unit * (num || 4), signatures[sig + 1]?.ticks ?? Infinity);
-    if (next <= tick && !measure) break;
-    const scoreStart = measure?.scoreStart ?? header.ticksToSeconds(tick);
-    const scoreEnd = measure?.scoreEnd ?? header.ticksToSeconds(next);
-    const start = time(scoreStart);
-    const stride = den === 8 && num > 3 && num % 3 === 0 ? unit * 3 : unit;
-    for (let b = tick; b < next - 0.01 && b - tick < stride * 128; b += stride) {
-      const at = time(header.ticksToSeconds(Math.round(b)));
-      if (at < duration) beats.push({ time: at, down: b === tick });
-    }
-    const end = time(scoreEnd);
-    bars.push(measure ?? { scoreStart, scoreEnd, start, end: Math.min(duration, end) });
+    const next = Math.min(tick + unit * (num || 4), signatures[sig + 1]?.ticks ?? Infinity);
+    if (next <= tick) break;
+    const scoreStart = header.ticksToSeconds(tick);
+    const scoreEnd = header.ticksToSeconds(next);
+    bars.push({ scoreStart, scoreEnd, start: time(scoreStart), end: Math.min(duration, time(scoreEnd)) });
     tick = next;
   }
   if (bars.length) bars[bars.length - 1] = { ...bars[bars.length - 1], end: duration };
-  return { bars, beats };
+  return bars;
 }
 
 export const pitchName = (p: number) =>
