@@ -1,7 +1,7 @@
 import type { Midi } from '@tonejs/midi';
 import { handsFor } from '../scoreStructure';
 import type { SimpleNote } from '../arpeggio';
-import type { Performance } from './types';
+import type { Performance, TempoAnchor } from './types';
 
 // Each value is a signed percentage relative to the original VirtuosoNet take.
 // The latent style dimensions are learned, not seven labelled musical axes.
@@ -22,24 +22,43 @@ export interface VirtuosoSource {
 }
 
 // Older history entries predate the rate control.
-export function speedRatio(style?: Interpretation) {
+function speedRatio(style?: Interpretation) {
   return 1 + (style?.speed ?? 0) / 100;
+}
+
+// Interpolate between complete beat clocks. Every interval stays positive,
+// including when moving directly between two live slider settings.
+export function timeChange(tempo?: TempoAnchor[], to = naturalStyle, from = naturalStyle) {
+  const before = speedRatio(from), after = speedRatio(to);
+  if (!tempo?.length || from.rubato === to.rubato) {
+    return before === after ? undefined : (s: number) => s * before / after;
+  }
+  const at = (beat: TempoAnchor, amount: number) =>
+    beat[0] + (beat[amount < 0 ? 1 : 2] - beat[0]) * Math.abs(amount) / 100;
+  const adjust = interpolateOffsets(tempo.map(beat => {
+    const time = at(beat, from.rubato);
+    return { time, offset: at(beat, to.rubato) - time };
+  }));
+  return (s: number) => adjust(s * before) / after;
 }
 
 // Expand ornaments and rolls at the original rate first. Scaling principal
 // notes alone would change the number of notes in a trill.
-export function atSpeed(notes: SimpleNote[], rate: number) {
-  if (rate === 1) return notes;
-  return notes.map(n => ({ ...n, s: n.s / rate, d: n.d / rate,
-    keyDuration: n.keyDuration == null ? undefined : n.keyDuration / rate }));
+export function retimeNotes(notes: SimpleNote[], warp?: (s: number) => number) {
+  if (!warp) return notes;
+  return notes.map(n => {
+    const s = warp(n.s);
+    return { ...n, s, d: warp(n.s + n.d) - s,
+      keyDuration: n.keyDuration == null ? undefined : warp(n.s + n.keyDuration) - s };
+  });
 }
 
 const bound = (n: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, n));
 
-// Estimate the pulse from a sparse set of score/performance correspondences.
+// History saved before beat clocks used sparse score/performance correspondences.
 // Alter local tempo deviations, keeping the endpoints, attack order, chord
 // alignment and the pedal clock together. Ignore rolled/out-of-order onsets.
-function tempoMap(notes: SimpleNote[], amount: number) {
+function legacyTempoMap(notes: SimpleNote[], amount: number) {
   const identity = (s: number) => s;
   if (!amount || notes.length < 2) return identity;
   const anchors: { score: number; time: number; offset: number }[] = [];
@@ -62,6 +81,11 @@ function tempoMap(notes: SimpleNote[], amount: number) {
     const max = Math.min(0.24, 0.4 * (a.time - prev.time), 0.4 * (next.time - a.time));
     a.offset = amount * bound((a.time - steady) * 0.65, -max, max);
   }
+  return interpolateOffsets(anchors);
+}
+
+function interpolateOffsets(anchors: { time: number; offset: number }[]) {
+  const first = anchors[0], last = anchors[anchors.length - 1];
   return (s: number) => {
     if (s <= first.time || s >= last.time) return s;
     let lo = 0,
@@ -102,10 +126,14 @@ function scoreReference(midi: Midi) {
 // Rebuild from the untouched model output on every edit, never from an
 // already sustained or ornamented rendition. Keep score indices stable.
 export function interpret({ original, style }: VirtuosoSource, score: Midi): Performance {
+  // Beat-clock rubato and overall speed are applied after ornament expansion.
+  const legacyRubato = original.tempo ? 0 : style.rubato;
+  if (!legacyRubato && !style.freedom && !style.touch && !style.melody && !style.legato && !style.pedal)
+    return original;
   const written = scoreReference(score);
   const { notes, pedals } = original;
   if (notes.length !== written.length) return original;
-  const warp = tempoMap(notes, style.rubato / 100);
+  const warp = legacyTempoMap(notes, legacyRubato / 100);
   const freedom = style.freedom / 100;
   const shaped = notes.map((n, i) => {
     const w = written[i];

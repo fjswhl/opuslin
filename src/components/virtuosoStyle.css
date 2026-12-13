@@ -60,6 +60,13 @@
   font-size: 12px;
   color: var(--ink-2);
 }
+.vn-scale > span:first-child,
+.vn-scale > span:last-child {
+  flex: 1;
+}
+.vn-scale > span:last-child {
+  text-align: end;
+}
 .vn-save {
   margin-top: 22px;
   padding-top: 16px;

@@ -56,9 +56,12 @@ export interface ModelScore {
   pedals: Pedal[];
   composer: string;
 }
+// Seconds at the same beat in each rendition. All three share endpoints.
+export type TempoAnchor = [natural: number, even: number, expressive: number];
 export interface Performance {
   notes: SimpleNote[];
   pedals: Pedal[];
+  tempo?: TempoAnchor[];
 }
 export interface RenderRequest {
   model: LocalModel;

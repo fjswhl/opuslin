@@ -1,7 +1,7 @@
 import { staffByMidi } from '../engine/scoreStructure';
 import { ornamentAttacks, playOrnaments, type ScoreOrnament } from '../engine/ornaments';
 import { defaultModel, modelNames, takeModelNames, type Pedal, type Performance } from '../engine/performance/types';
-import { atSpeed, speedRatio, interpret, naturalStyle, type Interpretation, type VirtuosoSource } from '../engine/performance/interpretation';
+import { retimeNotes, timeChange, interpret, naturalStyle, type Interpretation, type VirtuosoSource } from '../engine/performance/interpretation';
 import { modelScore, renderLocal } from '../engine/performance/client';
 import { listeningSeed } from '../engine/performance/listening';
 import { performanceToScoreTime, scoreToPerformanceTime } from '../engine/performanceClock';
@@ -109,17 +109,18 @@ function restorePerformance(score: Midi, principals: SimpleNote[], annotations: 
 function renderTake(original: Performance, seed: number, score: Midi, annotations: RawArpeggioAnnotation[],
   sweep: number, ornaments: ScoreOrnament[], style?: Interpretation) {
   const virtuoso = style && { original, style };
-  const { notes: principals, pedals: strokes } = virtuoso &&
-    Object.entries(virtuoso.style).some(([key, v]) => key !== 'speed' && v) ? interpret(virtuoso, score) : original;
+  const { notes: principals, pedals: strokes } = virtuoso ? interpret(virtuoso, score) : original;
   const flourish = (style?.ornaments ?? 0)/100;
-  const rate = speedRatio(style);
-  const notes = atSpeed(playOrnaments(principals, ornaments, seed, flourish), rate);
+  const warp = timeChange(original.tempo, style);
+  const notes = retimeNotes(playOrnaments(principals, ornaments, seed, flourish), warp);
   const fixed = restorePerformance(score, principals, annotations, sweep, ornaments, seed, flourish);
-  const restored = atSpeed(fixed.notes, rate);
-  const pedals = rate === 1 ? strokes : strokes.map(cc => ({ ...cc, time: cc.time / rate }));
-  const arpeggios = rate === 1 ? fixed.arpeggios : fixed.arpeggios.map(roll => ({
-    ...roll, time_sec: roll.time_sec / rate, before_ms: roll.before_ms / rate, after_ms: roll.after_ms / rate,
-  }));
+  const restored = retimeNotes(fixed.notes, warp);
+  const pedals = warp ? strokes.map(cc => ({ ...cc, time: warp(cc.time) })) : strokes;
+  const arpeggios = !warp ? fixed.arpeggios : fixed.arpeggios.map(roll => {
+    const time = warp(roll.time_sec);
+    const span = (ms: number) => (warp(roll.time_sec + ms / 1000) - time) * 1000;
+    return { ...roll, time_sec: time, before_ms: span(roll.before_ms), after_ms: span(roll.after_ms) };
+  });
   const rawNotes = withSustain(notes, pedals, !!virtuoso).sort((a,b) => a.s-b.s || a.p-b.p);
   const restoredNotes = withSustain(restored, pedals, !!virtuoso);
   const duration = (list: SimpleNote[]) => list.reduce((t,n) => Math.max(t,n.s+n.d),0);
@@ -544,8 +545,8 @@ export const useStudioStore = create<StudioState>((set, get) => {
       if (st.activeTrack === 'score') get().selectTrack('final_restored');
       else {
         const {notes,duration}=get().getActiveTrackData();
-        const ratio = speedRatio(tk.virtuoso.style) / speedRatio(style);
-        pianoPlayer.hotReplaceNotes(notes, duration, ratio);
+        const warp = timeChange(tk.virtuoso.original.tempo, style, tk.virtuoso.style);
+        pianoPlayer.hotReplaceNotes(notes, duration, warp);
       }
     },
     saveInterpretation: async () => {

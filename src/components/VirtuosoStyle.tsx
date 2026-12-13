@@ -10,7 +10,7 @@ import './virtuosoStyle.css';
 const controls = [
   ['speed', '演奏速度', '较慢', '较快'],
   ['freedom', '演奏自由度', '忠于谱面', '更自由'],
-  ['rubato', '速度起伏', '平稳', '舒展'],
+  ['rubato', '速度起伏', '平稳', '模型原始起伏'],
   ['touch', '触键', '轻柔', '有力'],
   ['melody', '声部平衡', '突出伴奏', '突出旋律'],
   ['legato', '连奏程度', '短促', '连贯'],
@@ -70,8 +70,10 @@ export function VirtuosoStyle({ live = false }: { live?: boolean }) {
         })}
       </div>
       <div className="vn-grid">
-        {controls.map(([key, label, min, max]) => {
+        {controls.map(([key, label, min, upper]) => {
           const rate = key === 'speed';
+          const rubato = key === 'rubato' && (!live || !!take?.virtuoso?.original.tempo);
+          const max = key === 'rubato' && !rubato ? '舒展' : upper;
           const v = (style[key] ?? 0) + (rate ? 100 : 0);
           const id = (live ? 'vn-studio-' : 'vn-editor-') + key;
           return (
@@ -89,12 +91,13 @@ export function VirtuosoStyle({ live = false }: { live?: boolean }) {
                 step={1}
                 value={v}
                 disabled={disabled}
-                aria-valuetext={rate ? `${v}%` : v ? t(v > 0 ? max : min) + ' ' + Math.abs(v) : t('原始演奏')}
+                aria-valuetext={rate ? `${v}%` : v ? t(v > 0 ? max : min) + ' ' + Math.abs(v) : t(rubato ? '自然' : '原始演奏')}
                 onChange={(e) => change({ ...style, [key]: Number(e.target.value) - (rate ? 100 : 0) })}
               />
               <div className="vn-line vn-scale" aria-hidden="true">
                 <span>{t(min)}{rate && ' 50%'}</span>
                 {rate && <span>100%</span>}
+                {rubato && <span>{t('自然')}</span>}
                 <span>{t(max)}{rate && ' 150%'}</span>
               </div>
             </div>

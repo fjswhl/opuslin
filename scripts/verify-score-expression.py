@@ -55,6 +55,67 @@ def open_page(browser, path=None, width=1360):
     return page
 
 
+def endings(events):
+    # The two visits to K.545 m.28 share three chords, then lead into
+    # different downbeats. Find them from exported attacks, not wall time.
+    def chord(bass, *others):
+        times = {p: [t for (kind, note, v), ts in events.items() if kind=='key' and note==p and v for t in ts]
+                 for p in (bass, *others)}
+        clusters = ([min(ts, key=lambda s: abs(t-s)) for ts in times.values()] for t in times[bass])
+        return sorted(min(c) for c in clusters if max(c)-min(c) < .07)
+
+    first, second, third = chord(55,59,67), chord(43,55,74,83), chord(43,55,71,79)
+    assert len(first)==len(second)==len(third)==2, (first,second,third)
+    return [[first[i],second[i],third[i],next(t for t in restart if t > third[i]+.3)]
+            for i,restart in enumerate([chord(60,72),chord(43,55,67)])]
+
+
+def rubato(page, baseline):
+    stats = report['rubato'] = {}
+    def inspect(label, events):
+        bars = endings(events)
+        stats[label] = {'attacks':bars, 'seconds':[b[-1]-b[0] for b in bars]}
+        for i,b in enumerate(bars):
+            page.locator('#seekSlider').fill(str(b[0]+.25))
+            row = page.locator('.follow-system[data-current=true]')
+            expect(row.locator('.follow-highlight')).to_have_attribute('data-bar','28')
+            # Identical printed bars can remain mounted while the playhead
+            # changes pass. Only the first visit previews the opening line.
+            preview = page.locator('.follow-system[data-row="1"]')
+            expect(preview).to_have_count(0 if i else 1)
+            stats[label][str(i)] = row.locator('.pencil text').all_text_contents()
+            if not i:
+                stats[label]['repeat'] = preview.locator('.pencil text').all_text_contents()
+            page.locator('.follow-systems').screenshot(path=out/f'{label}-{i+1}.png')
+
+    stats['opening'] = page.locator('.follow-system[data-row="1"] .pencil text').all_text_contents()
+    inspect('k545',baseline)
+    page.locator(".piece-options a[href='#studio']").click()
+    count = page.evaluate('window.count')
+    for value,label in [(-100,'even'),(100,'full')]:
+        page.get_by_role('button', name='调整演绎', exact=True).click()
+        page.locator('#vn-studio-rubato').fill(str(value))
+        # The playhead was just after the second cadence's first chord.
+        # Changing the clock must keep it there, even across both extremes.
+        cursor = page.locator('#seekSlider')
+        events = export(page,label,True)
+        assert {k:len(v) for k,v in events.items()} == {k:len(v) for k,v in baseline.items()}
+        assert abs(float(cursor.input_value()) - endings(events)[1][0] - .25) < .13
+        assert abs(report[label]['seconds'] - report['k545']['seconds']) < .1
+        inspect(label,events)
+    assert page.evaluate('window.count') == count
+    assert not stats['opening'] and not stats['full']['repeat'], stats
+    assert not stats['k545']['0'] and not stats['k545']['1'], stats
+    assert stats['full']['0'] == ['rit. -35%'] and stats['full']['1'] == ['rit. -24%'], stats
+    for i in range(2):
+        even, natural, full = (stats[k]['seconds'][i] for k in ('even','k545','full'))
+        assert 1.74 < even < 1.93 and even+.06 < natural < 2.16 and full > 2.3, stats
+        a,b,c,d = stats['k545']['attacks'][i]
+        assert .36 < b-a < .57 and .36 < c-b < .57 and .84 < d-c < 1.15, stats
+    page.get_by_role('button', name='调整演绎', exact=True).click()
+    page.get_by_role('button', name='恢复原演奏', exact=True).click()
+
+
 def run(browser):
     page = open_page(browser)
     baseline = export(page, 'k545')
@@ -66,7 +127,7 @@ def run(browser):
     assert any(n['slurBeam'][1] for n in ns) and any(n['notation'][2] for n in ns)
     assert any(n.get('followingRest') for n in ns)
     page.screenshot(path=out / 'k545.png')
-    page.locator(".piece-options a[href='#studio']").click()
+    rubato(page,baseline)
     page.locator('#seekSlider').fill('96')
     page.get_by_role('button', name='调整演绎', exact=True).click()
     speed = page.locator('#vn-studio-speed')
@@ -126,6 +187,23 @@ def run(browser):
         export(page, dynamics)
         page.close()
     assert (out/'p.mid').read_bytes() != (out/'f.mid').read_bytes()
+
+    path = out/'breath.ly'
+    path.write_text(r'''\version "2.24.0"
+\score { \new Staff { \time 4/4 \tempo 4 = 120
+  c'4 d' e' f' | g'4 r2. | r1 | \tempo 4 = 60 a'4 b' c'' d'' |
+  e''4^"rit." f'' g''\fermata r4 | a''^"a tempo" b'' c''4 d'' |
+} \layout {} \midi {} }''')
+    page = open_page(browser,path)
+    ns = page.evaluate('window.input')
+    assert any(n['notation'][4] for n in ns)
+    assert ns[9]['tempoWords'][2]<0 and ns[12]['tempoWords'][2]==0
+    strikes = export(page,'breath')
+    onsets = sorted(t for (kind,_,v),ts in strikes.items() if kind=='key' and v for t in ts)
+    assert len(onsets)==16 and 3.65 < onsets[5]-onsets[4] < 4.35, onsets
+    assert .42 < (onsets[4]-onsets[0])/4 < .59 and .84 < (onsets[9]-onsets[5])/4 < 1.19, onsets
+    assert onsets[12]-onsets[11] > 2.35, onsets  # Fermata and a written rest
+    page.close()
 
     path = out/'voices.musicxml'
     def voice(v):

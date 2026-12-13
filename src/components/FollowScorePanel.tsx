@@ -18,30 +18,36 @@ type RowImage = { original: string; highlighted: string; box: number[] };
 function ScoreWindow({ score, images, harmony, degrees, onTimeline }: { score: FollowScore; images: RowImage[] } & HarmonyProps) {
   const labels = useHarmonyLayout(score, harmony);
   const isPlaying = useStudioStore(s => s.isPlaying);
-  const midi = useStudioStore(s => s.scoreMidi);
   const track = useStudioStore(s => s.activeTrack);
-  const scoreDuration = useStudioStore(s => s.scoreDuration);
   const liveStatus = useStudioStore(s => s.liveActive ? s.liveStatus : null);
   const playback = useScoreTimeline(score);
   const { timeline } = playback;
   useEffect(()=>{ if (timeline.length) onTimeline?.(timeline) },[timeline,onTimeline]);
   // Red pencil: bars where the AI pianist noticeably slows down or presses on against the score.
   const pencil = useMemo(() => {
-    const marks = new Map<Bar, string>();
-    if (!midi || track === 'score' || liveStatus !== null) return marks;
-    const written = followTimeline(score, midi, [], scoreDuration, false);
-    const span = (list: typeof timeline) => (list.at(-1)?.end ?? 0) - (list[0]?.start ?? 0);
-    // Compare each bar with the take's own average pace, so the pencil shows rubato, not overall tempo.
-    const pace = span(written) / Math.max(1e-3, span(timeline));
-    timeline.forEach((entry, i) => {
-      const plain = written[i];
-      if (!plain || marks.has(entry.bar) || !pace) return;
-      const ratio = (plain.end - plain.start) / Math.max(1e-3, entry.end - entry.start) / pace;
+    const marks = new Map<string, [Bar, string][]>();
+    if (track === 'score' || liveStatus !== null || timeline.length < 2) return marks;
+    // Compare complete downbeat intervals only. Neither the player's lead-in
+    // nor the final decay is part of the tempo. Don't trim a written pickup rest.
+    const opening = timeline[0], last = timeline[timeline.length - 1];
+    const cue = opening.cues[0];
+    const first = cue?.moment === opening.bar.moment && !opening.bar.anchors?.[0]?.rest ? 0 : 1;
+    const start = first ? timeline[1].start : cue.start;
+    if (last.start <= start) return marks;
+    const pace = (last.scoreStart - timeline[first].scoreStart) / (last.start - start);
+    for (let i = first; i < timeline.length - 1; i++) {
+      const { bar, pass, scoreStart, scoreEnd, start: downbeat, end } = timeline[i];
+      const duration = end - (i === first ? start : downbeat);
+      if (duration <= 0 || scoreEnd <= scoreStart || !pace) continue;
+      const ratio = (scoreEnd - scoreStart) / duration / pace;
       const change = Math.round((ratio - 1) * 100);
-      if (Math.abs(change) >= 15) marks.set(entry.bar, change < 0 ? `rit. ${change}%` : `accel. +${change}%`);
-    });
+      if (Math.abs(change) < 15) continue;
+      const key = `${bar.row}/${pass}`;
+      if (!marks.has(key)) marks.set(key, []);
+      marks.get(key)!.push([bar, change < 0 ? `rit. ${change}%` : `accel. +${change}%`]);
+    }
     return marks;
-  }, [score, midi, timeline, track, scoreDuration, liveStatus]);
+  }, [timeline, track, liveStatus]);
   // Keep the keyboard still on page turns. Share this height between the two
   // systems in proportion to their drawings so both staves have the same scale.
   const slotHeight = useMemo(() => {
@@ -117,7 +123,7 @@ function ScoreWindow({ score, images, harmony, degrees, onTimeline }: { score: F
     const height = row.bottom - row.top;
     const width = row.right - row.left + 4;
     const harmonyBand = labels[rowIndex]?.length ? (degrees ? 4.8 : 3) : 0;
-    const rowMarks = [...pencil].filter(([bar]) => bar.row === rowIndex);
+    const rowMarks = pencil.get(`${rowIndex}/${timeline[barIndex].pass}`) ?? [];
     const band = harmonyBand + (rowMarks.length ? 2.8 : 0);
     return { barIndex, rowIndex, row, height, width, harmonyBand, rowMarks, band,
       ratio: (height + 1.4 + band) / width };

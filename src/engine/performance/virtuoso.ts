@@ -207,16 +207,15 @@ export async function virtuoso(
       return v * s.stds + s.mean;
     }),
   );
-  const clock = calibratedBeats(notes, beats, raw);
-  const result: Performance = { notes: [], pedals: [] };
-  let beatTime = 0;
+  const { periods, tempo } = calibratedBeats(notes, beats, raw);
+  const result: Performance = { notes: [], pedals: [], tempo };
   for (const [b, indices] of beats.entries()) {
     const quarter = notes[indices[0]].quarter;
-    const {period, elapsed} = clock[b];
+    const period = periods[b];
     for (const i of indices) {
       const n = notes[i],
         f = raw[i];
-      const s = Math.max(0, 0.5 + beatTime + (n.quarter - quarter + f[2]) * period);
+      const s = Math.max(0, tempo[b][0] + (n.quarter - quarter + f[2]) * period);
       const d = Math.max(0.01, n.length * period * 10 ** f[3]);
       const clip = (v: number) => Math.max(0, Math.min(127, Math.round(v)));
       result.notes.push({ p: n.p, scoreTime: n.s, s, d, v: Math.max(1, clip(f[1])) });
@@ -229,7 +228,6 @@ export async function virtuoso(
       if (f[10] < f[7])
         result.pedals.push({ time: Math.max(s, s + d - Math.max(0, f[5])), value: clip(f[10]), number: 64 });
     }
-    beatTime += elapsed;
   }
   return result;
 }
