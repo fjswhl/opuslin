@@ -1,0 +1,259 @@
+{
+  "origin": "https://origin.opuslin.uk",
+  "files": {
+    "chopin_op4_4": "1290afb597f9288d9a28d998ddbfb443bc6a0a5cd15e390e5b67d78f40eea0b8",
+    "chopin_op7_1": "9fea47b42afa316c8f4177c2ec33cc7c090a829c6cd0c11f3cd9ffdc436b70ea",
+    "chopin_op7_3": "a1033b8af1995539f9ba35e3446e2bb7b3a39a1469ad47410aac2412469b9604",
+    "chopin_op7_4": "c1f54c3a34e83e44811e6903ca880199b95ed9709fefb57b30a3c7459700fe02",
+    "chopin_op7_5": "5a8a457d061a6d5a1b5cbb80ffabaa6df283e7e34279c881244ba78f6decc439",
+    "chopin_op36": "f8b5b1373a80b5d91b3a22b8b6c488a636a5394f5bb81da64c80ee5e60d66c47",
+    "chopin_op44": "9e104aa6aa31026c069e9c96725bc15ac5936380039ebbeaa2126b3e399d42f3",
+    "chopin_op46": "c44b2612eab2ea55c6d8e27598e86a76c0204df607868a12e33a0fbd08121ef5",
+    "chopin_op72_3": "a9823257d0840ad287662f15904b45d31eed7bdb76dadc7668b6d24ec549fd2c",
+    "chopin_op72_4": "a58b80fd4701acdae5dc67dfacc62dd060344d6b275a68df410852169c574945",
+    "chopin_variations_b14": "d994f0ffd2391f23a36f96b2fa559773463dab736ba3812188d27ad1342bcbe9",
+    "chopin_op22": "1ff3cc5da7b4d314498c7a8ad81498e80b742cb22538285acf8990a238b464f4",
+    "chopin_galop_marquis": "6596ab7f90c147421e145da7ad3d8924ebe7c8b25c423833d15c3249c28a6d57",
+    "chopin_cantabile_b84": "63be7b77fa1004f5ea0ec06307f19620638ce6d52c99e48db1e501ca51c052a3",
+    "chopin_mazurka_b16_g": "f6f95323492174032399a315a2ea129ee0d288ae2458c94f24dbc2ee91d8813b",
+    "chopin_mazurka_b16_bb": "faa98be97f62422ea51807de8f9d9d46d215ed1b729bcbc7b3bc5cb978321d94",
+    "chopin_waltz_b44": "d0c6b1633ba95f493b907d6fdc09f5b8693b259a0de83e6c7b41663b2360117f",
+    "chopin_hexameron_b113": "83ec52a82f40a06ec492297373237b0adea876371bfbd3377c7b5be871465754",
+    "chopin_contredanse_b17": "e86fe434283875a2a98fb7555514f35543c6bbd439781e1d3ba16c78d40bf88e",
+    "chopin_waltz_b21": "d28a1920bc028d83af8785ee2abb4a0e5f908d979770c795aee8a216da6c496b"
+  },
+  "searches": {
+    "肖邦第一钢琴奏鸣曲": 2362,
+    "Chopin Op. 7": 2289,
+    "肖邦第二即兴曲": 2261,
+    "肖邦苏格兰舞曲": 2626,
+    "肖邦德国民歌变奏曲": 6593
+  },
+  "playback": [
+    {
+      "id": "chopin_op4_4",
+      "title": "C 小调第一钢琴奏鸣曲 · 第四乐章 · 终曲，急板 · Op. 4",
+      "duration": 362.732481060606,
+      "attacks": 2,
+      "seek": "304.8",
+      "bar": "336",
+      "afterSeek": 3,
+      "ended": true
+    },
+    {
+      "id": "chopin_op7_1",
+      "title": "降 B 大调玛祖卡 · Op. 7 No. 1",
+      "duration": 77.2,
+      "attacks": 3,
+      "seek": "64.9",
+      "bar": "57",
+      "afterSeek": 3,
+      "ended": true
+    },
+    {
+      "id": "chopin_op7_3",
+      "title": "F 小调玛祖卡 · Op. 7 No. 3",
+      "duration": 116.29629629629629,
+      "attacks": 3,
+      "seek": "97.8",
+      "bar": "89",
+      "afterSeek": 1,
+      "ended": true
+    },
+    {
+      "id": "chopin_op7_4",
+      "title": "降 A 大调玛祖卡 · Op. 7 No. 4",
+      "duration": 34.868421052631575,
+      "attacks": 10,
+      "seek": "29.4",
+      "bar": "38",
+      "afterSeek": 4,
+      "ended": true
+    },
+    {
+      "id": "chopin_op7_5",
+      "title": "C 大调玛祖卡 · Op. 7 No. 5",
+      "duration": 20.0,
+      "attacks": 4,
+      "seek": "12.7",
+      "bar": "13",
+      "afterSeek": 4,
+      "ended": true
+    },
+    {
+      "id": "chopin_op36",
+      "title": "升 F 大调第二即兴曲 · Op. 36",
+      "duration": 244.44444444444446,
+      "attacks": 4,
+      "seek": "205.4",
+      "bar": "93",
+      "afterSeek": 1,
+      "ended": true
+    },
+    {
+      "id": "chopin_op44",
+      "title": "升 F 小调第五波洛奈兹 · Op. 44",
+      "duration": 469.1238425925926,
+      "attacks": 8,
+      "seek": "394.2",
+      "bar": "282",
+      "afterSeek": 4,
+      "ended": true
+    },
+    {
+      "id": "chopin_op46",
+      "title": "A 大调音乐会快板 · Op. 46",
+      "duration": 512.7660984848484,
+      "attacks": 8,
+      "seek": "430.8",
+      "bar": "234",
+      "afterSeek": 3,
+      "ended": true
+    },
+    {
+      "id": "chopin_op72_3",
+      "title": "D 大调第一苏格兰舞曲 · Op. 72 No. 3",
+      "duration": 28.88888888888889,
+      "attacks": 5,
+      "seek": "18.3",
+      "bar": "17",
+      "afterSeek": 1,
+      "ended": true
+    },
+    {
+      "id": "chopin_op72_4",
+      "title": "G 大调第二苏格兰舞曲 · Op. 72 No. 4",
+      "duration": 20.0,
+      "attacks": 6,
+      "seek": "12.7",
+      "bar": "12",
+      "afterSeek": 1,
+      "ended": true
+    },
+    {
+      "id": "chopin_variations_b14",
+      "title": "E 大调德国民歌变奏曲 · B. 14",
+      "duration": 260.61904761904765,
+      "attacks": 15,
+      "seek": "219",
+      "bar": "137",
+      "afterSeek": 3,
+      "ended": true
+    },
+    {
+      "id": "chopin_op22",
+      "title": "平静的行板与华丽大波洛奈兹 · Op. 22（钢琴版）",
+      "duration": 714.3090412569013,
+      "attacks": 14,
+      "seek": "600.2",
+      "bar": "333",
+      "afterSeek": 5,
+      "ended": true
+    },
+    {
+      "id": "chopin_galop_marquis",
+      "title": "降 A 大调侯爵加洛普舞曲 · WN 59",
+      "duration": 22.916666666666668,
+      "attacks": 10,
+      "seek": "14.6",
+      "bar": "18",
+      "afterSeek": 2,
+      "ended": true
+    },
+    {
+      "id": "chopin_cantabile_b84",
+      "title": "降 B 大调如歌的小品 · B. 84",
+      "duration": 35.0,
+      "attacks": 5,
+      "seek": "29.6",
+      "bar": "12",
+      "afterSeek": 3,
+      "ended": true
+    },
+    {
+      "id": "chopin_mazurka_b16_g",
+      "title": "G 大调玛祖卡 · B. 16 No. 1（WN 8）",
+      "duration": 41.61971830985915,
+      "attacks": 4,
+      "seek": "35.1",
+      "bar": "30",
+      "afterSeek": 1,
+      "ended": true
+    },
+    {
+      "id": "chopin_mazurka_b16_bb",
+      "title": "降 B 大调玛祖卡 · B. 16 No. 2（WN 7）",
+      "duration": 41.25,
+      "attacks": 8,
+      "seek": "34.8",
+      "bar": "28",
+      "afterSeek": 1,
+      "ended": true
+    },
+    {
+      "id": "chopin_waltz_b44",
+      "title": "E 大调圆舞曲 · B. 44",
+      "duration": 144.0,
+      "attacks": 2,
+      "seek": "121.1",
+      "bar": "104",
+      "afterSeek": 3,
+      "ended": true
+    },
+    {
+      "id": "chopin_hexameron_b113",
+      "title": "《六人集》第六变奏 · B. 113",
+      "duration": 85.71428571428572,
+      "attacks": 4,
+      "seek": "72.3",
+      "bar": "15",
+      "afterSeek": 2,
+      "ended": true
+    },
+    {
+      "id": "chopin_contredanse_b17",
+      "title": "降 G 大调对舞曲 · B. 17（WN 27）",
+      "duration": 69.04109589041096,
+      "attacks": 2,
+      "seek": "58.2",
+      "bar": "49",
+      "afterSeek": 5,
+      "ended": true
+    },
+    {
+      "id": "chopin_waltz_b21",
+      "title": "降 A 大调圆舞曲 · B. 21",
+      "duration": 74.6590909090909,
+      "attacks": 3,
+      "seek": "62.8",
+      "bar": "63",
+      "afterSeek": 2,
+      "ended": true
+    }
+  ],
+  "errors": [],
+  "sequence": [
+    "第一钢琴奏鸣曲 · 第 1 乐章",
+    "第一钢琴奏鸣曲 · 第 2 乐章",
+    "第一钢琴奏鸣曲 · 第 3 乐章",
+    "C 小调第一钢琴奏鸣曲 · 第四乐章 · 终曲，急板 · Op. 4"
+  ],
+  "harmony": [
+    [
+      "12.3",
+      "F/A",
+      "F/A"
+    ],
+    [
+      "37.3",
+      "Dm",
+      "Dm"
+    ],
+    [
+      "90.3",
+      "Gm",
+      "Gm"
+    ]
+  ],
+  "passed": true
+}

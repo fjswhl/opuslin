@@ -1,0 +1,43 @@
+{
+  "albums.json": {
+    "path": "/assets/albums-D4-d2qUn.json",
+    "uncompressedSha256": "92360ff46a7b33126d926abaf72957eee79727a7218543b54f72622afc651375"
+  },
+  "index.json.gz": {
+    "path": "/assets/index.json-D1HaoEsb.gz",
+    "uncompressedSha256": "c14df077b9ab3fe3973dd5a5dd4a9789d87d129bcb4f153d733a3bba0825da5b"
+  },
+  "nocturnes": [
+    "chopin_op9_1",
+    "chopin_op9_2",
+    "mutopia_1955",
+    "nifc_9fd068ee465a0b",
+    "pdmx_6047021",
+    "nifc_7743db39fd3c37",
+    "nifc_b02ab99a375da0",
+    "mutopia_486",
+    "nifc_3417f05d97a47a",
+    "nifc_fd6ec20cba9d50",
+    "ks_chopin_nocturne_op37_no1",
+    "ks_chopin_nocturne_op37_no2",
+    "ks_chopin_nocturne_op48_no1",
+    "ks_chopin_nocturne_op48_no2",
+    "ks_chopin_nocturne_op55_no1",
+    "ks_chopin_nocturne_op55_no2",
+    "ks_chopin_nocturne_op62_no1",
+    "ks_chopin_nocturne_op62_no2",
+    "mutopia_509",
+    "chopin_nocturne_b49",
+    "chopin_nocturne_b108"
+  ],
+  "chopin": {
+    "catalogScores": 195,
+    "bundled": 2,
+    "albums": 77,
+    "files": 197,
+    "bytes": 4998420,
+    "uniquePitchHashes": 197,
+    "uniqueEventHashes": 197,
+    "uniqueFileHashes": 197
+  }
+}

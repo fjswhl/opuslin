@@ -1,0 +1,164 @@
+{
+  "engine": "Audiveris 5.11.0",
+  "widthPixels": 1880,
+  "imageDpi": 300,
+  "source": "https://s9.imslp.org/files/imglnks/usimg/e/e8/IMSLP136262-PMLP02332-FChopin_Polonaises%2C_Op.71_BH13.pdf",
+  "pdfSha256": "8bfbb8f3b5edcaad4ae9c17f38b86e4e258084c5bf9ed307b105d11c46e27536",
+  "published": false,
+  "results": [
+    {
+      "position": 2,
+      "pages": [
+        {
+          "pdfPage": 8,
+          "excessDurationMessages": 58,
+          "unresolvedRhythmMessages": 16,
+          "sampleIssues": [
+            "Measure{#2} Voice{#1 excess:1/4} too long",
+            "Measure{#3} Voice{#1 excess:1/8} too long",
+            "S1 MeasureStack#2 no correct rhythm"
+          ]
+        },
+        {
+          "pdfPage": 9,
+          "excessDurationMessages": 52,
+          "unresolvedRhythmMessages": 19,
+          "sampleIssues": [
+            "Measure{#2} Voice{#4 excess:1/8} too long",
+            "Measure{#3} Voice{#2 excess:1/8} too long",
+            "S1 MeasureStack#2 no correct rhythm"
+          ]
+        },
+        {
+          "pdfPage": 10,
+          "excessDurationMessages": 34,
+          "unresolvedRhythmMessages": 18,
+          "sampleIssues": [
+            "Measure{#2} Voice{#6 excess:1/8} too long",
+            "Measure{#4} Voice{#2 excess:1/8} too long",
+            "S1 MeasureStack#2 no correct rhythm"
+          ]
+        },
+        {
+          "pdfPage": 11,
+          "excessDurationMessages": 74,
+          "unresolvedRhythmMessages": 20,
+          "sampleIssues": [
+            "Measure{#1} Voice{#5 excess:1/4} too long",
+            "Measure{#1} Voice{#3 excess:1/2} too long",
+            "S1 MeasureStack#1 no correct rhythm"
+          ]
+        },
+        {
+          "pdfPage": 12,
+          "excessDurationMessages": 48,
+          "unresolvedRhythmMessages": 17,
+          "sampleIssues": [
+            "Measure{#2} Voice{#1 excess:1/8} too long",
+            "Measure{#5} Voice{#1 excess:1/4} too long",
+            "S1 MeasureStack#1 no correct rhythm"
+          ]
+        },
+        {
+          "pdfPage": 13,
+          "excessDurationMessages": 42,
+          "unresolvedRhythmMessages": 16,
+          "sampleIssues": [
+            "Measure{#5} Voice{#5 excess:1/8} too long",
+            "Measure{#5} Voice{#7 excess:1/8} too long",
+            "S1 MeasureStack#1 no correct rhythm"
+          ]
+        }
+      ],
+      "drafts": [
+        {
+          "sha256": "9083d94cc8990edfdacaf49967bc4a06ef4231129fc37c7fbb2e74db85bf510c",
+          "measuresByPart": [
+            155,
+            155,
+            134
+          ],
+          "pitchedHeads": 2280
+        }
+      ],
+      "excessMessages": 308,
+      "unresolvedRhythmMessages": 106
+    },
+    {
+      "position": 3,
+      "pages": [
+        {
+          "pdfPage": 14,
+          "excessDurationMessages": 52,
+          "unresolvedRhythmMessages": 16,
+          "sampleIssues": [
+            "Measure{#3} Voice{#5 excess:1/8} too long",
+            "Measure{#5} Voice{#3 excess:1/8} too long",
+            "S1 MeasureStack#3 no correct rhythm"
+          ]
+        },
+        {
+          "pdfPage": 15,
+          "excessDurationMessages": 50,
+          "unresolvedRhythmMessages": 14,
+          "sampleIssues": [
+            "Measure{#1} Voice{#4 excess:1/8} too long",
+            "Measure{#1} Voice{#6 excess:1/8} too long",
+            "S1 MeasureStack#1 no correct rhythm"
+          ]
+        },
+        {
+          "pdfPage": 16,
+          "excessDurationMessages": 48,
+          "unresolvedRhythmMessages": 18,
+          "sampleIssues": [
+            "Measure{#2} Voice{#2 excess:1/8} too long",
+            "Measure{#10} Voice{#6 excess:3/8} too long",
+            "S1 MeasureStack#2 no correct rhythm"
+          ]
+        },
+        {
+          "pdfPage": 17,
+          "excessDurationMessages": 54,
+          "unresolvedRhythmMessages": 16,
+          "sampleIssues": [
+            "Measure{#1} Voice{#7 excess:3/16} too long",
+            "Measure{#2} Voice{#1 excess:1/32} too long",
+            "S1 MeasureStack#1 no correct rhythm"
+          ]
+        },
+        {
+          "pdfPage": 18,
+          "excessDurationMessages": 54,
+          "unresolvedRhythmMessages": 18,
+          "sampleIssues": [
+            "Measure{#2} Voice{#1 excess:1/8} too long",
+            "Measure{#2} Voice{#6 excess:1/4} too long",
+            "S1 MeasureStack#2 no correct rhythm"
+          ]
+        },
+        {
+          "pdfPage": 19,
+          "excessDurationMessages": 22,
+          "unresolvedRhythmMessages": 11,
+          "sampleIssues": [
+            "Measure{#1} Voice{#1 excess:1/8} too long",
+            "Measure{#1} Voice{#6 excess:1/8} too long",
+            "S1 MeasureStack#1 no correct rhythm"
+          ]
+        }
+      ],
+      "drafts": [
+        {
+          "sha256": "a90c65d3b56f1e31ebe6522767dc0ec9fe1718f99384e60ddb5d1964ec1f6d64",
+          "measuresByPart": [
+            163
+          ],
+          "pitchedHeads": 2837
+        }
+      ],
+      "excessMessages": 280,
+      "unresolvedRhythmMessages": 93
+    }
+  ]
+}

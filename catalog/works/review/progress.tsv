@@ -88,3 +88,6 @@ date	key	state	evidence	next
 2026-12-13	page:16011	已验收	B.17 在正式站 955d951 校验哈希、起播、定位和结束。	复查时运行 scripts/verify-chopin-solo.py。
 2026-12-13	page:30273	待发布	B.21 改按 #140313 第 2–3 页重录，76 个谱面小节单元。本地验收见 artifacts/repertoire/chopin-solo/local.json。	核对正式站文件摘要与播放器。
 2026-12-13	series:chopin-solo	校订中	19 份正式站验收通过，另 1 份 B.21 已通过本地验收。	先校订 Op.71 后两首，另 11 首见 review/chopin-solo.tsv。
+2026-12-13	page:30273	已验收	B.21 已在正式站核对文件摘要、起播和跳转。见 artifacts/repertoire/chopin-solo/production.json。	替换谱本时复核临时记号和两个结尾。
+2026-12-13	series:chopin-solo	校订中	本轮已验收 20 份新谱。正式站 77 个曲集、197 份谱，独奏原作 196/209，Op.22 钢琴版单列。	先校订 Op.71 后两首，另 11 首见 review/chopin-solo.tsv。
+2026-12-13	page:45768	暂缓	更正底本类型。B.13 的 #271825 为三页手稿。	复核弱起、装饰音、Trio 和结尾。
