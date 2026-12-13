@@ -25,6 +25,8 @@ FEATURED = {
     ("Bach", "二部创意曲 · BWV 772–786"): ("bach-inventions", "Two-part Inventions · BWV 772–786"),
     ("Bach", "三部创意曲 · BWV 787–801"): ("bach-sinfonias", "Sinfonias · BWV 787–801"),
     ("Joplin", "拉格泰姆钢琴曲"): ("joplin-ragtime", "Piano Rags"),
+    ("Chopin", "夜曲 · 遗作"): ("chopin-nocturnes-posthumous", "Posthumous Nocturnes"),
+    ("Chopin", "圆舞曲 · B. 150"): ("chopin-waltz-b150", "Waltz · B. 150"),
 }
 
 

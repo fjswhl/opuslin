@@ -1,1 +1,9 @@
 date	key	state	evidence	next
+2026-12-13	series:chopin-nocturnes	进行中	已查 19 首，Op.27 No.2 为 mutopia_486，Op.72 No.1 为 mutopia_509。	核对两首遗作并验收 21 首的对应关系。
+2026-12-13	page:3848	校订中	升 C 小调夜曲 B.49，Noctave 的 CC0 双谱表 MXL。	检查变拍、末段连音及起播。
+2026-12-13	page:41792	校订中	C 小调夜曲 B.108，Noctave 的 CC0 双谱表 MXL。	核对弱起、华彩与自动接续。
+2026-12-13	page:113759	校订中	A 小调圆舞曲 B.150，Noctave 的 CC0 双谱表 MXL。	核对弱起、反复写法及终止。
+2026-12-13	series:chopin-nocturnes	已验收	coverage.csv 已按 Op. 9 至 B. 108 对照 21 个位置，应用索引逐项复核到 21 个不同谱本，含内置 Op. 9 两首。	无
+2026-12-13	page:3848	待发布	chopin_nocturne_b49 已在本地 Chrome 核对至第 59 小节并接续第 21 首，见 artifacts/repertoire/chopin/local.json。	校验线上文件、搜索与连播。
+2026-12-13	page:41792	待发布	chopin_nocturne_b108 已复查末小节连音与终止线，校订记录见 artifacts/repertoire/chopin/README.md。	校验线上接续与终止。
+2026-12-13	page:113759	待发布	chopin_waltz_b150 已在 390 像素视口试听，演奏室抽查三处和声。	校验线上触控跟谱与和声。

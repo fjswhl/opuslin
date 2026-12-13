@@ -14,12 +14,23 @@ NAMES = {
     1458: "月光奏鸣曲", 2397: "贝加马斯克组曲", 14377: "致爱丽丝", 1480: "热情奏鸣曲",
     1410: "悲怆奏鸣曲", 1462: "暴风雨奏鸣曲", 1474: "华尔斯坦奏鸣曲", 1483: "告别奏鸣曲",
     2312: "夜曲 · Op. 9", 1969: "练习曲 · Op. 10", 1970: "练习曲 · Op. 25", 2344: "前奏曲 · Op. 28",
+    2313: "E 小调第十九夜曲", 3848: "升 C 小调第二十夜曲", 41792: "C 小调第二十一夜曲",
+    113759: "A 小调圆舞曲 · B. 150",
     2394: "前奏曲 · 第一册", 2396: "前奏曲 · 第二册", 2799: "童年情景", 2982: "哥德堡变奏曲",
     2383: "两首阿拉伯风格曲", 4215: "三首裸体舞曲", 7983: "25 首简易进阶练习曲", 2716: "四季",
     3722: "图画展览会", 2387: "儿童园地", 7506: "玄秘曲", 1846: "第 11 钢琴奏鸣曲",
 }
+# These numbers refer to complete works, not positions within an opus.
+ALIASES = {2313: "Nocturne No. 19", 3848: "Nocturne No. 20", 41792: "Nocturne No. 21"}
 PART_NAMES = {
     2312: ["降 B 小调第一夜曲", "降 E 大调第二夜曲", "B 大调第三夜曲"],
+    2311: ["F 大调第四夜曲", "升 F 大调第五夜曲", "G 小调第六夜曲"],
+    2305: ["升 C 小调第七夜曲", "降 D 大调第八夜曲"],
+    2306: ["B 大调第九夜曲", "降 A 大调第十夜曲"],
+    2307: ["G 小调第十一夜曲", "G 大调第十二夜曲"],
+    2308: ["C 小调第十三夜曲", "升 F 小调第十四夜曲"],
+    2309: ["F 小调第十五夜曲", "降 E 大调第十六夜曲"],
+    2310: ["B 大调第十七夜曲", "E 大调第十八夜曲"],
     2397: ["前奏曲", "小步舞曲", "月光", "帕斯皮耶舞曲"],
     1458: ["第一乐章 · 持续的柔板", "第二乐章 · 小快板", "第三乐章 · 激动的急板"],
 }
@@ -73,6 +84,8 @@ def build():
             if 846 <= number <= 893:
                 zh = f"平均律 · 前奏曲与赋格 BWV {number}"
         part_ids = positions.get(pid, {})
+        if not titles and list(part_ids) == [1]:
+            titles = [w["title"]]
         if part_ids and (sorted(part_ids) != list(range(1,len(titles)+1)) or
                          set(local[pid]) != {s for ids in part_ids.values() for s in ids}):
             raise ValueError(f"Recheck movement links on {pid}")
@@ -81,7 +94,8 @@ def build():
         categories.sort(key=lambda group: '改编' in group)
         works.append(dict(id=pid, author=w["composer"], zh=authors.get(w["composer"], ""),
                           title=w["title"], cn=zh, opus=w["catalogue"], key=w["key"],
-                          style=w["style"], year=w["composed"], aliases=w["aliases"],
+                          style=w["style"], year=w["composed"],
+                          aliases=" · ".join(filter(None, (w["aliases"], ALIASES.get(pid)))),
                           groups=categories, parts=titles, partNames=PART_NAMES.get(pid, []),
                           links=[part_ids[i] for i in sorted(part_ids)], scores=scores))
     works.sort(key=lambda w: (FEATURED.index(w["id"]) if w["id"] in FEATURED else len(FEATURED),

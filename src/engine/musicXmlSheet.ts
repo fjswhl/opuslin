@@ -15,6 +15,32 @@ import { registerFollowScore, type FollowScore } from './followScore';
 const OSMD_UNIT_IN_PIXELS = 10;
 const RENDER_WIDTH_PX = 1080;
 
+// OSMD centers titles and publisher credits without reserving space for
+// adjacent labels. Fit only overflowing text, keeping the full credit in SVG.
+function fitPageLabels(svg: SVGSVGElement) {
+  const center = readSvgDimension(svg).width / 2;
+  const margin = 2 * OSMD_UNIT_IN_PIXELS;
+  for (const text of svg.querySelectorAll<SVGTextElement>('.osmd-title text, .osmd-copyright text')) {
+    const box = text.getBBox();
+    let halfWidth = center - margin;
+    if (text.closest('.osmd-title')) {
+      for (const label of svg.querySelectorAll<SVGTextElement>('.osmd-composer text, .osmd-lyricist text')) {
+        const other = label.getBBox();
+        if (other.y < box.y + box.height && other.y + other.height > box.y) {
+          const gap = Math.max(other.x - center, center - other.x - other.width);
+          if (gap > margin) halfWidth = Math.min(halfWidth, gap - margin);
+        }
+      }
+    }
+    if (box.width <= 2 * halfWidth || halfWidth <= 0) continue;
+    const size = parseFloat(text.getAttribute('font-size') || '');
+    if (!Number.isFinite(size)) continue;
+    text.setAttribute('font-size', `${size * 2 * halfWidth / box.width}px`);
+    text.setAttribute('text-anchor', 'middle');
+    text.setAttribute('x', String(center));
+  }
+}
+
 function readSvgDimension(svg: SVGSVGElement): { width: number; height: number } {
   const attrW = parseFloat(svg.getAttribute('width') || '');
   const attrH = parseFloat(svg.getAttribute('height') || '');
@@ -91,6 +117,18 @@ export async function renderMusicXmlToSvgPages(xmlText: string): Promise<string[
     await osmd.load(xmlText);
     osmd.render();
 
+    // A dense tuplet can push the closing chord beyond the last barline.
+    // Reflow once before capturing both SVG and follow-score coordinates.
+    const last = osmd.GraphicSheet?.MusicPages.at(-1)?.MusicSystems.at(-1)?.GraphicalMeasures.at(-1);
+    if (last?.some(measure => {
+      const pos = measure.PositionAndShape;
+      const end = measure.staffEntries.at(-1)?.PositionAndShape.AbsolutePosition.x;
+      return end !== undefined && end >= pos.AbsolutePosition.x + pos.BorderRight;
+    })) {
+      host.style.width = `${Math.round(RENDER_WIDTH_PX * 1.05)}px`;
+      osmd.render();
+    }
+
     const unitPx = OSMD_UNIT_IN_PIXELS * (osmd.Zoom || 1);
     const svgElements = Array.from(host.querySelectorAll('svg'));
     if (!svgElements.length) {
@@ -102,6 +140,7 @@ export async function renderMusicXmlToSvgPages(xmlText: string): Promise<string[
     const measures: FollowScore['measures'] = [];
 
     for (const svg of svgElements) {
+      fitPageLabels(svg);
       const { source, box } = serializeNormalizedSvg(svg, unitPx);
       svgStrings.push(source);
       pages.push({ box });

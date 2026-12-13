@@ -6,8 +6,11 @@ from collections import defaultdict, Counter
 from snapshot import DIRECTORY, read_table
 from metadata import url
 
+# Op. 9 through 62, then Op. 72 No. 1, B. 49 and B. 108 in recital order.
+NOCTURNES = {"2312": 3, "2311": 3, "2305": 2, "2306": 2, "2307": 2, "2308": 2,
+             "2309": 2, "2310": 2, "2313": 1, "3848": 1, "41792": 1}
 SERIES = {
-    "2312": ("肖邦 · 夜曲 Op.9", 3),
+    **{pid: ("肖邦 · 夜曲", count) for pid, count in NOCTURNES.items()},
     "1969": ("肖邦 · 练习曲 Op.10", 12),
     "1970": ("肖邦 · 练习曲 Op.25", 12),
     "2344": ("肖邦 · 前奏曲 Op.28", 24),
@@ -50,6 +53,8 @@ def coverage():
             sid = row["score_id"]
             if sid in positions:
                 position = positions[sid]
+            elif series[pid][1] == 1:
+                position = "1"
             elif pid not in SERIES and re.search("fug|赋格", row["score"], re.I):
                 position = "2"
             elif pid not in SERIES and re.search("pr[aæ]?el|前奏", row["score"], re.I):
@@ -59,8 +64,12 @@ def coverage():
             else:
                 raise ValueError(f"Review movement for {sid}")
             found[pid, position].append(sid)
-    for pid in sorted(targets, key=lambda k: (series[k][0], targets[k]["catalogue"])):
+    order = {pid: n for n, pid in enumerate(NOCTURNES)}
+    for pid in sorted(targets, key=lambda k: (series[k][0], order.get(k, 0), targets[k]["catalogue"])):
         w = targets[pid]
+        if series[pid][1] == 1 and not parts[pid]:
+            # A single work may have no separate movement listing.
+            parts[pid].append(dict(position="1", title=w["title"]))
         if len(parts[pid]) != series[pid][1]:
             raise ValueError(f"Recheck the movement list on {pid}")
         for part in parts[pid]:

@@ -1,0 +1,26 @@
+{
+  "chopin_nocturne_b49": {
+    "pages": 3,
+    "notes": 830,
+    "seconds": 281.29,
+    "format": "musicxml",
+    "pitchHash": "c5db1f1c6f60a3759ace00a30870d3cb591e29211a99cfa3cd9713e41d1d4bd7",
+    "sha256": "9fc00b3a461e4794b0fbe1222bec86ede409da7ebc3521cba9cbfb5c22c6e7a5"
+  },
+  "chopin_nocturne_b108": {
+    "pages": 2,
+    "notes": 828,
+    "seconds": 189.67,
+    "format": "musicxml",
+    "pitchHash": "153dc2abf68c8ad4ffe3f6426553939bbc710a6f046d865da002386ac82b92f6",
+    "sha256": "52e42651d57640e8dac10911f71004c34d03a052881df47de2c33a5bc1380140"
+  },
+  "chopin_waltz_b150": {
+    "pages": 2,
+    "notes": 920,
+    "seconds": 100,
+    "format": "musicxml",
+    "pitchHash": "df0413db3c677d3ac6b5b79282417d9f379428730cd836ca41724f017e855ab0",
+    "sha256": "624e1279e49f2024051545624d6a84192347f67e3ba977735dfc4e6a0899e0c0"
+  }
+}

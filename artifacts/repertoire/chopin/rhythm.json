@@ -1,0 +1,148 @@
+{
+  "chopin-nocturne-b108.mxl": {
+    "sha256": "52e42651d57640e8dac10911f71004c34d03a052881df47de2c33a5bc1380140",
+    "pdfSha256": "de6c1a9fbfb4da8abb1dd802370baca9a1158ea15198ed9e27269d10a36c750b",
+    "measures": 45,
+    "voices": [
+      "1",
+      "5"
+    ],
+    "attacks": 828,
+    "staffCounts": {
+      "1": 404,
+      "2": 424
+    },
+    "tieBalance": {},
+    "nonFull": [
+      [
+        "0",
+        "1",
+        "4"
+      ]
+    ],
+    "first": [
+      "0",
+      "1",
+      [
+        "G4"
+      ],
+      [
+        "G4"
+      ]
+    ],
+    "last": [
+      "44",
+      "4",
+      [
+        "G4",
+        "F#4",
+        "G4"
+      ],
+      [
+        "C3",
+        "G3",
+        "Eb4"
+      ]
+    ],
+    "grace": 20,
+    "pedals": 0,
+    "finalBar": "light-heavy"
+  },
+  "chopin-nocturne-b49.mxl": {
+    "sha256": "9fc00b3a461e4794b0fbe1222bec86ede409da7ebc3521cba9cbfb5c22c6e7a5",
+    "pdfSha256": "c934e02ac60b5e0f118e1769aa043e6fcd372194f4c601890a8cbefd2999052a",
+    "measures": 64,
+    "voices": [
+      "1",
+      "3",
+      "5",
+      "6",
+      "7"
+    ],
+    "attacks": 830,
+    "staffCounts": {
+      "1": 381,
+      "2": 449
+    },
+    "tieBalance": {},
+    "nonFull": [],
+    "first": [
+      "1",
+      "4",
+      [
+        "E4",
+        "G#4",
+        "C#5"
+      ],
+      [
+        "C#3",
+        "F#3",
+        "C#3"
+      ]
+    ],
+    "last": [
+      "64",
+      "4",
+      [
+        "C#7",
+        "C#2"
+      ],
+      [
+        "C#7",
+        "C#2"
+      ]
+    ],
+    "grace": 28,
+    "pedals": 159,
+    "finalBar": "light-heavy"
+  },
+  "chopin-valse-b150.mxl": {
+    "sha256": "624e1279e49f2024051545624d6a84192347f67e3ba977735dfc4e6a0899e0c0",
+    "pdfSha256": "ab6f24cdd0278d340d6003a329586f30f834a8c162ec57a51697db0f71f8c98f",
+    "measures": 81,
+    "voices": [
+      "1",
+      "5"
+    ],
+    "attacks": 920,
+    "staffCounts": {
+      "1": 392,
+      "2": 528
+    },
+    "tieBalance": {},
+    "nonFull": [
+      [
+        "0",
+        "1",
+        "3"
+      ]
+    ],
+    "first": [
+      "0",
+      "1",
+      [
+        "E4"
+      ],
+      [
+        "E4"
+      ]
+    ],
+    "last": [
+      "80",
+      "3",
+      [
+        "A4",
+        "A2",
+        "E3"
+      ],
+      [
+        "A2",
+        "E3",
+        "C4"
+      ]
+    ],
+    "grace": 42,
+    "pedals": 0,
+    "finalBar": "light-heavy"
+  }
+}

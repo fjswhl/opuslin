@@ -1,0 +1,60 @@
+{
+  "origin": "http://127.0.0.1:5196",
+  "files": {
+    "chopin_nocturne_b49": "9fc00b3a461e4794b0fbe1222bec86ede409da7ebc3521cba9cbfb5c22c6e7a5",
+    "chopin_nocturne_b108": "52e42651d57640e8dac10911f71004c34d03a052881df47de2c33a5bc1380140",
+    "chopin_waltz_b150": "624e1279e49f2024051545624d6a84192347f67e3ba977735dfc4e6a0899e0c0"
+  },
+  "searches": {
+    "Chopin Nocturne No. 20": 3848,
+    "肖邦第21夜曲": 41792,
+    "肖邦第20夜曲": 3848,
+    "肖邦 A小调圆舞曲": 113759
+  },
+  "playback": [
+    {
+      "title": "升 C 小调第 20 夜曲 · B. 49",
+      "start": "0.5",
+      "noteOn": 4,
+      "seek": "253.7",
+      "bar": "59",
+      "attacksAfterSeek": 1
+    },
+    {
+      "title": "C 小调第 21 夜曲 · B. 108",
+      "start": "0.5",
+      "noteOn": 1,
+      "seek": "185.7",
+      "bar": "44",
+      "attacksAfterSeek": 1
+    },
+    {
+      "title": "A 小调圆舞曲 · B. 150",
+      "start": "0.5",
+      "noteOn": 3,
+      "seek": "93.1",
+      "bar": "75",
+      "attacksAfterSeek": 1
+    }
+  ],
+  "errors": [],
+  "advancedAndStopped": true,
+  "harmony": [
+    [
+      "1.3",
+      "Am",
+      "Am"
+    ],
+    [
+      "37.3",
+      "Am/E",
+      "Am/E"
+    ],
+    [
+      "90.3",
+      "Asus2",
+      "Asus2"
+    ]
+  ],
+  "passed": true
+}
