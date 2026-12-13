@@ -104,3 +104,18 @@ date	key	state	evidence	next
 2026-12-14	page:24486	待发布	按原谱逐行录入 B.36 · WN 35，129 个谱面小节单元。通过本地排版、播放及定位。	核对线上资源和曲集。
 2026-12-14	2332:2	待发布	按原谱逐行录入 Op. 71 No. 2，105 个谱面小节单元。通过本地排版、播放及定位。	核对线上资源和曲集。
 2026-12-14	2332:3	待发布	按原谱逐行录入 Op. 71 No. 3，100 个谱面小节单元。通过本地排版、播放及定位。	核对线上资源和曲集。
+2026-12-14	page:41966	已验收	B.151 · WN 56 正式站已核对谱本摘要、搜索、起播、跳转及结束。见 artifacts/repertoire/chopin-visual/production-27.json。	无
+2026-12-14	page:162187	已验收	B.73 · WN 41 正式站已核对谱本摘要、搜索、起播、跳转及结束。见 artifacts/repertoire/chopin-visual/production-27.json。	无
+2026-12-14	page:143036	已验收	B.133 · WN 53 正式站已核对谱本摘要、搜索、起播、跳转及结束。见 artifacts/repertoire/chopin-visual/production-27.json。	无
+2026-12-14	page:28254	已验收	B.86 · WN 44 正式站已核对谱本摘要、搜索、起播、跳转及结束。见 artifacts/repertoire/chopin-visual/production-27.json。	无
+2026-12-14	page:45743	已验收	B.3 · WN 1 正式站已核对谱本摘要、搜索、起播、跳转及结束。见 artifacts/repertoire/chopin-visual/production-27.json。	无
+2026-12-14	page:45764	已验收	B.5 · WN 3 正式站已核对谱本摘要、搜索、起播、跳转及结束。见 artifacts/repertoire/chopin-visual/production-27.json。	无
+2026-12-14	page:199598	已验收	B.85 · WN 45 正式站已核对谱本摘要、搜索、起播、跳转及结束。见 artifacts/repertoire/chopin-visual/production-27.json。	无
+2026-12-14	page:152738	已验收	B.134 · Dbop. 42 B 正式站已核对谱本摘要、搜索、起播、跳转及结束。见 artifacts/repertoire/chopin-visual/production-30.json。	无
+2026-12-14	page:72018	已验收	B.37 · WN 16 正式站已核对谱本摘要、搜索、起播、跳转及结束。见 artifacts/repertoire/chopin-visual/production-30.json。	无
+2026-12-14	page:45768	已验收	B.13 · WN 10 正式站已核对谱本摘要、搜索、起播、跳转及结束。见 artifacts/repertoire/chopin-visual/production-30.json。	无
+2026-12-14	page:24486	已验收	B.36 · WN 35 正式站已核对谱本摘要、搜索、起播、跳转及结束。见 artifacts/repertoire/chopin-visual/production-33.json。	无
+2026-12-14	2332:2	已验收	Op. 71 No. 2 正式站已核对谱本摘要、搜索、起播、跳转及结束。见 artifacts/repertoire/chopin-visual/production-33.json。	无
+2026-12-14	2332:3	已验收	Op. 71 No. 3 正式站已核对谱本摘要、搜索、起播、跳转及结束。见 artifacts/repertoire/chopin-visual/production-33.json。	无
+2026-12-14	page:2332	已验收	Op. 71 已有 3/3，主站实测第 1、2、3 首按序切换，末首和声与谱上高亮同步。	无
+2026-12-14	series:chopin-solo	已验收	独奏清单 209/209，另列 Op.22 钢琴版。正式站 88 个曲集、210 份谱。逐一核对文件哈希、解析及去重，见 artifacts/repertoire/chopin-visual/catalogue.tsv。	如需再校音，按 proof.json 的小节对照回查底本。

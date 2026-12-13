@@ -1,0 +1,42 @@
+{
+  "albums.json": {
+    "path": "/assets/albums-CbSdVbCh.json",
+    "uncompressedSha256": "6908846b5277e5d18a73b5c26e873001a5d768a664602087bc66bbd3d7ba1b6b"
+  },
+  "index.json.gz": {
+    "path": "/assets/index.json-DXK04cGk.gz",
+    "uncompressedSha256": "51b27dc439a709304ddb9542328df9a039fb25d0f0614ba72c32162e6ac8caf4"
+  },
+  "nocturnes": [
+    "chopin_op9_1",
+    "chopin_op9_2",
+    "mutopia_1955",
+    "nifc_9fd068ee465a0b",
+    "pdmx_6047021",
+    "nifc_7743db39fd3c37",
+    "nifc_b02ab99a375da0",
+    "mutopia_486",
+    "nifc_3417f05d97a47a",
+    "nifc_fd6ec20cba9d50",
+    "ks_chopin_nocturne_op37_no1",
+    "ks_chopin_nocturne_op37_no2",
+    "ks_chopin_nocturne_op48_no1",
+    "ks_chopin_nocturne_op48_no2",
+    "ks_chopin_nocturne_op55_no1",
+    "ks_chopin_nocturne_op55_no2",
+    "ks_chopin_nocturne_op62_no1",
+    "ks_chopin_nocturne_op62_no2",
+    "mutopia_509",
+    "chopin_nocturne_b49",
+    "chopin_nocturne_b108"
+  ],
+  "op71": [
+    "nifc_7ae5e05bf87464",
+    "chopin_op71_2",
+    "chopin_op71_3"
+  ],
+  "chopin": {
+    "scores": 210,
+    "albums": 88
+  }
+}

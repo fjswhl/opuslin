@@ -1,0 +1,188 @@
+{
+  "origin": "https://opuslin.uk",
+  "files": {
+    "chopin_moderato_b151": "16cf256674de8530cd6ba0363ee71069820b4ea85456261e5aa2718e83462d60",
+    "chopin_mazurka_b73": "0c49f72bafe3d0bf3f92e6b4d5e41575b78673908516f09c3e0502d0e6437b4a",
+    "chopin_waltz_b133": "12f338160613e8360717330478489bc0695fdb076b74729c3e71056055034aa0",
+    "chopin_prelude_b86": "56471bac5b4898211bddbb627c63656a2a7f51e0d4951a8b7e2db72bf41f8642",
+    "chopin_polonaise_b3": "0d1e91040370c2e4981107794d0974ff372285d2744b67e0edfcb8f976d605a5",
+    "chopin_polonaise_b5": "452d92f16d95ed658fee63fd64489df485e979682db7d223616f9cc91c0ae68e",
+    "chopin_mazurka_b85": "240393f8a0bba300e091d5c7ab77326613730337cb10a0779738bebb88ced2c0",
+    "chopin_mazurka_b134": "3a45ad09aec8f1f362213ad205ede3a9e8f77427ca67573442a7e523fd4d7e6a",
+    "chopin_souvenir_b37": "e658376173b4ddfc3a506c66e211826d5c4f06a155b01c3aa199d17e4483e1b7",
+    "chopin_polonaise_b13": "7500b5bbfcd2c8292dcffef0c466b3ef6aa1a081c1ac7aec4ea0ffd2adb4a6ab",
+    "chopin_polonaise_b36": "b4be07a3e032018dbc32099397ed49cb1d0532a76b1d4bd7b7e4d943d4074cc4",
+    "chopin_op71_2": "e9e7ef3ba9160d3c7857c0229ba8f0e33826b40a2b3abfc7d23a83d1dbff328a",
+    "chopin_op71_3": "105090b48a448cf57238fb193a7d2266ec4ccb2aed42b3992d266efdef466b13"
+  },
+  "searches": {
+    "肖邦 E 大调中板《纪念册页》": 41966,
+    "肖邦 降 B 大调玛祖卡《沃沃夫斯卡》": 162187,
+    "肖邦 降 E 大调圆舞曲《持续地》": 143036,
+    "肖邦 降 A 大调前奏曲": 28254,
+    "肖邦 降 B 大调波洛奈兹": 45743,
+    "肖邦 降 A 大调波洛奈兹": 45764,
+    "肖邦 降 A 大调玛祖卡": 199598,
+    "肖邦 A 小调玛祖卡": 152738,
+    "肖邦 A 大调帕格尼尼的回忆": 72018,
+    "肖邦 降 B 小调波洛奈兹": 45768,
+    "肖邦 降 G 大调波洛奈兹": 24486,
+    "肖邦 Op.71": 2332
+  },
+  "playback": [
+    {
+      "id": "chopin_moderato_b151",
+      "title": "E 大调中板《纪念册页》 · B. 151（WN 56）",
+      "duration": 67.39432715674602,
+      "attacks": 1,
+      "seek": "57.4",
+      "bar": "17",
+      "afterSeek": 1,
+      "ended": true
+    },
+    {
+      "id": "chopin_mazurka_b73",
+      "title": "降 B 大调玛祖卡《沃沃夫斯卡》 · B. 73（WN 41）",
+      "duration": 77.45436100194458,
+      "attacks": 2,
+      "seek": "65.2",
+      "bar": "26",
+      "afterSeek": 1,
+      "ended": true
+    },
+    {
+      "id": "chopin_waltz_b133",
+      "title": "降 E 大调圆舞曲《持续地》 · B. 133（WN 53）",
+      "duration": 102.57576429281094,
+      "attacks": 1,
+      "seek": "86.8",
+      "bar": "18",
+      "afterSeek": 2,
+      "ended": true
+    },
+    {
+      "id": "chopin_prelude_b86",
+      "title": "降 A 大调前奏曲 · B. 86（WN 44）",
+      "duration": 35.39830164936924,
+      "attacks": 2,
+      "seek": "29.8",
+      "bar": "34",
+      "afterSeek": 2,
+      "ended": true
+    },
+    {
+      "id": "chopin_polonaise_b3",
+      "title": "降 B 大调波洛奈兹 · B. 3（WN 1）",
+      "duration": 142.6099654670717,
+      "attacks": 2,
+      "seek": "120",
+      "bar": "38",
+      "afterSeek": 1,
+      "ended": true
+    },
+    {
+      "id": "chopin_polonaise_b5",
+      "title": "降 A 大调波洛奈兹 · B. 5（WN 3）",
+      "duration": 202.1000399071077,
+      "attacks": 3,
+      "seek": "169.9",
+      "bar": "52",
+      "afterSeek": 1,
+      "ended": true
+    },
+    {
+      "id": "chopin_mazurka_b85",
+      "title": "降 A 大调玛祖卡 · B. 85（WN 45）",
+      "duration": 107.90580891380694,
+      "attacks": 1,
+      "seek": "90.7",
+      "bar": "47",
+      "afterSeek": 3,
+      "ended": true
+    },
+    {
+      "id": "chopin_mazurka_b134",
+      "title": "A 小调玛祖卡 · B. 134（Notre temps）",
+      "duration": 163.84608738349465,
+      "attacks": 3,
+      "seek": "137.7",
+      "bar": "95",
+      "afterSeek": 5,
+      "ended": true
+    },
+    {
+      "id": "chopin_souvenir_b37",
+      "title": "A 大调帕格尼尼的回忆 · B. 37（WN 16）",
+      "duration": 159.8957,
+      "attacks": 3,
+      "seek": "134.4",
+      "bar": "76",
+      "afterSeek": 1,
+      "ended": true
+    },
+    {
+      "id": "chopin_polonaise_b13",
+      "title": "降 B 小调波洛奈兹 · B. 13（WN 10）",
+      "duration": 116.32843013533528,
+      "attacks": 1,
+      "seek": "97.8",
+      "bar": "51",
+      "afterSeek": 3,
+      "ended": true
+    },
+    {
+      "id": "chopin_polonaise_b36",
+      "title": "降 G 大调波洛奈兹 · B. 36（WN 35）",
+      "duration": 259.2163466686801,
+      "attacks": 4,
+      "seek": "217.8",
+      "bar": "106",
+      "afterSeek": 3,
+      "ended": true
+    },
+    {
+      "id": "chopin_op71_2",
+      "title": "波洛奈兹 · Op. 71 No. 2",
+      "duration": 273.29524546681546,
+      "attacks": 1,
+      "seek": "229.7",
+      "bar": "80",
+      "afterSeek": 2,
+      "ended": true
+    },
+    {
+      "id": "chopin_op71_3",
+      "title": "波洛奈兹 · Op. 71 No. 3",
+      "duration": 307.01270058894306,
+      "attacks": 4,
+      "seek": "258.1",
+      "bar": "77",
+      "afterSeek": 2,
+      "ended": true
+    }
+  ],
+  "errors": [],
+  "sequence": [
+    "波洛奈兹 · Op. 71 No. 1",
+    "波洛奈兹 · Op. 71 No. 2",
+    "波洛奈兹 · Op. 71 No. 3"
+  ],
+  "harmony": [
+    [
+      "30.3",
+      "G♭maj7/B♭",
+      "G♭maj7/B♭"
+    ],
+    [
+      "106.6",
+      "D♭maj7/C",
+      "D♭maj7/C"
+    ],
+    [
+      "198.3",
+      "B♭m/D♭",
+      "B♭m/D♭"
+    ]
+  ],
+  "passed": true
+}

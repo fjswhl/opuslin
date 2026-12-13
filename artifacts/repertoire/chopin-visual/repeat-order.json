@@ -1,0 +1,219 @@
+{
+  "chopin_moderato_b151": {
+    "notes": 307,
+    "seconds": 58.54,
+    "ornaments": 0,
+    "written": 21,
+    "performed": 21,
+    "jumps": []
+  },
+  "chopin_mazurka_b73": {
+    "notes": 590,
+    "seconds": 72,
+    "ornaments": 2,
+    "written": 35,
+    "performed": 53,
+    "jumps": [
+      [
+        12,
+        5
+      ],
+      [
+        11,
+        13
+      ],
+      [
+        17,
+        14
+      ],
+      [
+        25,
+        18
+      ],
+      [
+        24,
+        26
+      ]
+    ]
+  },
+  "chopin_waltz_b133": {
+    "notes": 487,
+    "seconds": 90,
+    "ornaments": 0,
+    "written": 27,
+    "performed": 51,
+    "jumps": [
+      [
+        17,
+        1
+      ],
+      [
+        26,
+        19
+      ],
+      [
+        25,
+        27
+      ]
+    ]
+  },
+  "chopin_prelude_b86": {
+    "notes": 656,
+    "seconds": 36.59,
+    "ornaments": 0,
+    "written": 41,
+    "performed": 41,
+    "jumps": []
+  },
+  "chopin_polonaise_b3": {
+    "notes": 1248,
+    "seconds": 135,
+    "ornaments": 6,
+    "written": 42,
+    "performed": 84,
+    "jumps": [
+      [
+        12,
+        1
+      ],
+      [
+        20,
+        13
+      ],
+      [
+        32,
+        21
+      ],
+      [
+        42,
+        33
+      ]
+    ]
+  },
+  "chopin_polonaise_b5": {
+    "notes": 1964,
+    "seconds": 192.82,
+    "ornaments": 36,
+    "written": 59,
+    "performed": 118,
+    "jumps": [
+      [
+        12,
+        1
+      ],
+      [
+        38,
+        13
+      ],
+      [
+        46,
+        39
+      ],
+      [
+        59,
+        47
+      ]
+    ]
+  },
+  "chopin_mazurka_b85": {
+    "notes": 882,
+    "seconds": 111.36,
+    "ornaments": 3,
+    "written": 57,
+    "performed": 73,
+    "jumps": [
+      [
+        20,
+        5
+      ]
+    ]
+  },
+  "chopin_mazurka_b134": {
+    "notes": 1406,
+    "seconds": 152.73,
+    "ornaments": 0,
+    "written": 113,
+    "performed": 113,
+    "jumps": []
+  },
+  "chopin_souvenir_b37": {
+    "notes": 1430,
+    "seconds": 154.9,
+    "ornaments": 5,
+    "written": 90,
+    "performed": 90,
+    "jumps": []
+  },
+  "chopin_polonaise_b13": {
+    "notes": 1741,
+    "seconds": 117.84,
+    "ornaments": 15,
+    "written": 62,
+    "performed": 69,
+    "jumps": [
+      [
+        9,
+        2
+      ],
+      [
+        8,
+        10
+      ]
+    ]
+  },
+  "chopin_polonaise_b36": {
+    "notes": 3669,
+    "seconds": 256.15,
+    "ornaments": 37,
+    "written": 129,
+    "performed": 149,
+    "jumps": [
+      [
+        28,
+        9
+      ]
+    ]
+  },
+  "chopin_op71_2": {
+    "notes": 3085,
+    "seconds": 279.79,
+    "ornaments": 31,
+    "written": 105,
+    "performed": 144,
+    "jumps": [
+      [
+        25,
+        2
+      ],
+      [
+        24,
+        26
+      ],
+      [
+        69,
+        54
+      ]
+    ]
+  },
+  "chopin_op71_3": {
+    "notes": 2357,
+    "seconds": 297,
+    "ornaments": 25,
+    "written": 100,
+    "performed": 133,
+    "jumps": [
+      [
+        26,
+        1
+      ],
+      [
+        81,
+        74
+      ],
+      [
+        80,
+        82
+      ]
+    ]
+  }
+}

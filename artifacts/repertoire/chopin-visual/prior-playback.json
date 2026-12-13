@@ -1,0 +1,98 @@
+{
+  "origin": "https://opuslin.uk",
+  "files": {
+    "ks_chopin_waltz_op18": "e09fbe1413cac3732eaf5ceedd1a4bb246967bf3a1290366399f8bb59fe78948",
+    "nifc_4802a999bef974": "c33de165303112c850c7d13cd2bf5c7f335abecbc17861db606940f742b5e239",
+    "nifc_92d959041adb93": "f2e3109024121ae7af4bc761e97b93e6bc87237317044743757f900e2054a9b9",
+    "nifc_c7404b49baf956": "0845cc0fc99698b8c4ac4f255ea65850bd5b272e8235630a09ab213e66099c92",
+    "nifc_f78f427c05d6e8": "d0468ef67849937a780403df4da3c053925adb5f4b5aee4ee5939f5dffb72f10",
+    "nifc_fb74d713c1c388": "952354d62f385550ba6012e1558b1892370e4a930b84cde29650ee6667c14b08",
+    "nifc_fd6ec20cba9d50": "78bfb65cfba61bf483025c749ef6132c6c8429f9a385f62234fe43bbae87ffb5",
+    "pdmx_4383186": "6163f4f2711ed76ed517a640cfd74210b843fbdb354b3bf01ba492bd7e34980e"
+  },
+  "searches": {},
+  "playback": [
+    {
+      "id": "ks_chopin_waltz_op18",
+      "title": "圆舞曲 · Op. 18",
+      "duration": 260.96667770531303,
+      "attacks": 1,
+      "seek": "219.3",
+      "bar": "125",
+      "afterSeek": 3,
+      "ended": true
+    },
+    {
+      "id": "nifc_4802a999bef974",
+      "title": "回旋曲 · Op. 1",
+      "duration": 659.7264968746892,
+      "attacks": 3,
+      "seek": "554.3",
+      "bar": "305",
+      "afterSeek": 1,
+      "ended": true
+    },
+    {
+      "id": "nifc_92d959041adb93",
+      "title": "玛祖卡 · Op. 56 No. 3",
+      "duration": 431.72061087363073,
+      "attacks": 1,
+      "seek": "362.7",
+      "bar": "183",
+      "afterSeek": 1,
+      "ended": true
+    },
+    {
+      "id": "nifc_c7404b49baf956",
+      "title": "G 小调波洛奈兹",
+      "duration": 83.1366915010137,
+      "attacks": 5,
+      "seek": "69.9",
+      "bar": "33",
+      "afterSeek": 3,
+      "ended": true
+    },
+    {
+      "id": "nifc_f78f427c05d6e8",
+      "title": "圆舞曲 · Op. 64 No. 1",
+      "duration": 246.61633440871927,
+      "attacks": 1,
+      "seek": "207.4",
+      "bar": "104",
+      "afterSeek": 3,
+      "ended": true
+    },
+    {
+      "id": "nifc_fb74d713c1c388",
+      "title": "波洛奈兹 · Op. 26 No. 2",
+      "duration": 323.6033563667341,
+      "attacks": 2,
+      "seek": "272.1",
+      "bar": "148",
+      "afterSeek": 2,
+      "ended": true
+    },
+    {
+      "id": "nifc_fd6ec20cba9d50",
+      "title": "夜曲 · Op. 32 No. 2",
+      "duration": 239.4144,
+      "attacks": 1,
+      "seek": "201.3",
+      "bar": "63",
+      "afterSeek": 2,
+      "ended": true
+    },
+    {
+      "id": "pdmx_4383186",
+      "title": "Polonaise-Fantasie (F.Chopin Op.61)",
+      "duration": 788.5853782622459,
+      "attacks": 5,
+      "seek": "662.5",
+      "bar": "218",
+      "afterSeek": 2,
+      "ended": true
+    }
+  ],
+  "errors": [],
+  "passed": true
+}

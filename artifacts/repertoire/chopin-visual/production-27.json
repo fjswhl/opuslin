@@ -1,0 +1,95 @@
+{
+  "origin": "https://opuslin.uk",
+  "files": {
+    "chopin_moderato_b151": "16cf256674de8530cd6ba0363ee71069820b4ea85456261e5aa2718e83462d60",
+    "chopin_mazurka_b73": "0c49f72bafe3d0bf3f92e6b4d5e41575b78673908516f09c3e0502d0e6437b4a",
+    "chopin_waltz_b133": "12f338160613e8360717330478489bc0695fdb076b74729c3e71056055034aa0",
+    "chopin_prelude_b86": "56471bac5b4898211bddbb627c63656a2a7f51e0d4951a8b7e2db72bf41f8642",
+    "chopin_polonaise_b3": "0d1e91040370c2e4981107794d0974ff372285d2744b67e0edfcb8f976d605a5",
+    "chopin_polonaise_b5": "452d92f16d95ed658fee63fd64489df485e979682db7d223616f9cc91c0ae68e",
+    "chopin_mazurka_b85": "240393f8a0bba300e091d5c7ab77326613730337cb10a0779738bebb88ced2c0"
+  },
+  "searches": {
+    "肖邦 E 大调中板《纪念册页》": 41966,
+    "肖邦 降 B 大调玛祖卡《沃沃夫斯卡》": 162187,
+    "肖邦 降 E 大调圆舞曲《持续地》": 143036,
+    "肖邦 降 A 大调前奏曲": 28254,
+    "肖邦 降 B 大调波洛奈兹": 45743,
+    "肖邦 降 A 大调波洛奈兹": 45764,
+    "肖邦 降 A 大调玛祖卡": 199598
+  },
+  "playback": [
+    {
+      "id": "chopin_moderato_b151",
+      "title": "E 大调中板《纪念册页》 · B. 151（WN 56）",
+      "duration": 58.536585365853654,
+      "attacks": 1,
+      "seek": "49.8",
+      "bar": "17",
+      "afterSeek": 4,
+      "ended": true
+    },
+    {
+      "id": "chopin_mazurka_b73",
+      "title": "降 B 大调玛祖卡《沃沃夫斯卡》 · B. 73（WN 41）",
+      "duration": 47.07692307692308,
+      "attacks": 2,
+      "seek": "39.7",
+      "bar": "30",
+      "afterSeek": 4,
+      "ended": true
+    },
+    {
+      "id": "chopin_waltz_b133",
+      "title": "降 E 大调圆舞曲《持续地》 · B. 133（WN 53）",
+      "duration": 46.875,
+      "attacks": 1,
+      "seek": "39.7",
+      "bar": "22",
+      "afterSeek": 1,
+      "ended": true
+    },
+    {
+      "id": "chopin_prelude_b86",
+      "title": "降 A 大调前奏曲 · B. 86（WN 44）",
+      "duration": 36.590909090909086,
+      "attacks": 7,
+      "seek": "30.8",
+      "bar": "34",
+      "afterSeek": 2,
+      "ended": true
+    },
+    {
+      "id": "chopin_polonaise_b3",
+      "title": "降 B 大调波洛奈兹 · B. 3（WN 1）",
+      "duration": 67.5,
+      "attacks": 7,
+      "seek": "56.8",
+      "bar": "36",
+      "afterSeek": 3,
+      "ended": true
+    },
+    {
+      "id": "chopin_polonaise_b5",
+      "title": "降 A 大调波洛奈兹 · B. 5（WN 3）",
+      "duration": 96.27272727272727,
+      "attacks": 8,
+      "seek": "81",
+      "bar": "50",
+      "afterSeek": 1,
+      "ended": true
+    },
+    {
+      "id": "chopin_mazurka_b85",
+      "title": "降 A 大调玛祖卡 · B. 85（WN 45）",
+      "duration": 86.94915254237287,
+      "attacks": 1,
+      "seek": "73.2",
+      "bar": "49",
+      "afterSeek": 2,
+      "ended": true
+    }
+  ],
+  "errors": [],
+  "passed": true
+}
