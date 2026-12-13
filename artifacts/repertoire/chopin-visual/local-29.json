@@ -1,0 +1,35 @@
+{
+  "origin": "http://127.0.0.1:8896",
+  "files": {
+    "chopin_mazurka_b134": "3a45ad09aec8f1f362213ad205ede3a9e8f77427ca67573442a7e523fd4d7e6a",
+    "chopin_souvenir_b37": "e658376173b4ddfc3a506c66e211826d5c4f06a155b01c3aa199d17e4483e1b7"
+  },
+  "searches": {
+    "肖邦 A 小调玛祖卡": 152738,
+    "肖邦 A 大调帕格尼尼的回忆": 72018
+  },
+  "playback": [
+    {
+      "id": "chopin_mazurka_b134",
+      "title": "A 小调玛祖卡 · B. 134（Notre temps）",
+      "duration": 163.84608738349465,
+      "attacks": 3,
+      "seek": "137.7",
+      "bar": "95",
+      "afterSeek": 5,
+      "ended": true
+    },
+    {
+      "id": "chopin_souvenir_b37",
+      "title": "A 大调帕格尼尼的回忆 · B. 37（WN 16）",
+      "duration": 159.8957,
+      "attacks": 3,
+      "seek": "134.4",
+      "bar": "76",
+      "afterSeek": 1,
+      "ended": true
+    }
+  ],
+  "errors": [],
+  "passed": true
+}

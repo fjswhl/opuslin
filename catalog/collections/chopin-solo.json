@@ -566,6 +566,48 @@
       "changes": "Pianora visual transcription of the public-domain composition, source pp. 3–6. Two staves. Editorial playback tempo. Fingering omitted. The written return varies bar 44. Middle section in three left-hand voices. Pedal indications at beats, printed tempo changes shown as cues.",
       "packaged": true,
       "sha256": "240393f8a0bba300e091d5c7ab77326613730337cb10a0779738bebb88ced2c0"
+    },
+    {
+      "id": "chopin_mazurka_b134",
+      "composer": "Chopin",
+      "name": "A 小调玛祖卡 · B. 134（Notre temps）",
+      "nameEn": "Mazurka in A minor, B. 134 (Notre temps)",
+      "collection": "玛祖卡 · B. 134",
+      "file": "chopin-solo/mazurka-b134.mxl",
+      "scoreType": "MusicXML",
+      "subtitle": "钢琴独奏 · Pianora 校订谱",
+      "subtitleEn": "Solo piano · Pianora edition",
+      "bars": 113,
+      "sourceUrl": "https://s9.imslp.org/files/imglnks/usimg/e/e2/IMSLP96715-PMLP152738-Chopin_Klindworth_Band_1_Bote_12261_B_134_scan.pdf",
+      "edition": "Klindworth, Bote & Bock, 12261, pp. 260–262 · IMSLP #96715 · Public Domain",
+      "transcriber": "Pianora",
+      "license": "CC0 1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "sourceSha256": "591fd6ae5f783a4ac6a74236a5d6992ff1395d6bbd5e4a612dd4d2ad9d0f682b",
+      "changes": "Pianora visual transcription of the public-domain composition, source pp. 1–3. Two staves. Editorial playback tempo. Fingering omitted. Written reprise. Slurs, inner-voice rests, expression and pedalling regularized.",
+      "packaged": true,
+      "sha256": "3a45ad09aec8f1f362213ad205ede3a9e8f77427ca67573442a7e523fd4d7e6a"
+    },
+    {
+      "id": "chopin_souvenir_b37",
+      "composer": "Chopin",
+      "name": "A 大调帕格尼尼的回忆 · B. 37（WN 16）",
+      "nameEn": "Souvenir de Paganini in A major, B. 37 (WN 16)",
+      "collection": "帕格尼尼的回忆 · B. 37",
+      "file": "chopin-solo/souvenir-b37.mxl",
+      "scoreType": "MusicXML",
+      "subtitle": "钢琴独奏 · Pianora 校订谱",
+      "subtitleEn": "Solo piano · Pianora edition",
+      "bars": 90,
+      "sourceUrl": "https://s9.imslp.org/files/imglnks/usimg/0/01/IMSLP37298-PMLP82898-CHOPIN_Variations_sur_un_souvenir_de_Paganini.pdf",
+      "edition": "PWM, Warsaw, plate 244, pp. 51–55 · IMSLP #37298 · Public Domain",
+      "transcriber": "Pianora",
+      "license": "CC0 1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "sourceSha256": "1f8c8e472d828f6fed69472f392b451b291b1ffce90b2a673f2222c820beb83d",
+      "changes": "Pianora visual transcription of the public-domain composition, source pp. 1–5. Two staves. Editorial playback tempo. Fingering omitted. Ottava passages written at sounding pitch. Pedal simile as in print. Phrasing and grace note beaming normalized.",
+      "packaged": true,
+      "sha256": "e658376173b4ddfc3a506c66e211826d5c4f06a155b01c3aa199d17e4483e1b7"
     }
   ]
 }
