@@ -28,7 +28,7 @@ export function RecordHeader({
   hasAccount,
 }: Props) {
   const language = useLocale();
-  const canSearch = page === 'library' || page === 'records';
+  const canSearch = page === 'library' || page === 'records' || page === 'works';
   const [searching, setSearching] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
   const searchRef = useRef<HTMLInputElement>(null);
@@ -54,6 +54,9 @@ export function RecordHeader({
       <nav aria-label={t('工作空间')}>
         <a href="#library" aria-current={page === 'library' ? 'page' : undefined} onClick={goHome}>
           {t('发现')}
+        </a>
+        <a href="#works" className="wide-nav" aria-current={page === 'works' ? 'page' : undefined}>
+          {t('作品目录')}
         </a>
         <a
           href="#records"
@@ -134,6 +137,10 @@ export function RecordHeader({
               aria-label={t('更多操作')}
             >
               <nav onClick={() => setMenuOpen(false)}>
+                <a href="#works">
+                  <BookOpen />
+                  {t('作品目录')}
+                </a>
                 <Button variant="ghost" onClick={importScore} disabled={pipelineBusy}>
                   <Plus />
                   {t('导入乐谱 (.ly / .mid / MusicXML)')}
@@ -174,7 +181,7 @@ export function RecordHeader({
         </Popover.Root>
       </div>
       {canSearch && (
-        <div className={'record-search' + (searching || query ? ' is-open' : '')}>
+        <div className={'record-search' + (searching || query || page === 'works' ? ' is-open' : '')}>
           <Search />
           <Input
             ref={searchRef}

@@ -1,5 +1,7 @@
 # 公开曲谱馆
 
+先在[钢琴作品目录](works/README.md)查作品、分曲和谱源线索，再按[免费补谱计划](REPERTOIRE.md)核对版本及授权。下文说明可播放曲库怎样存储、恢复和发布。
+
 生产库为 D1 `pianora-catalog`（绑定 `CATALOG`）。曲名、作曲家、版本、展示字段和原始文件路径进入 D1。乐谱、PDF、MuseScore 源文件、出处与许可证原件进入 R2 Standard 的 `pianora-assets/catalog/v1/`。账户自己的资产使用独立的私人存储。
 
 ## 读取与更新

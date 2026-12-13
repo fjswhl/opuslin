@@ -1,0 +1,208 @@
+import { useEffect, useRef, useState } from 'react';
+import { ArrowLeft, ArrowRight, ArrowUpRight, BookOpen, ChevronRight, Disc3, Play, Search } from 'lucide-react';
+import { t, useLocale } from '../../i18n';
+import type { MessageKey } from '../../i18n/catalog';
+import { Button } from '../ui/button';
+import { Select, SelectOption } from '../ui/select';
+import { Jacket } from '../records/Artwork';
+import { availability, type Result, type Work, type WorkQuery } from './types';
+import './repertoire.css';
+
+const groups = ['钢琴独奏', '独奏改编', '四手联弹', '四手改编', '双钢琴', '双钢琴改编',
+  '多钢琴', '多钢琴改编', '钢琴与乐队', '钢琴与乐队改编', '早期键盘', '单手钢琴', '单手改编',
+  '其他联弹', '其他联弹改编', '踏板钢琴', '踏板钢琴改编', '玩具钢琴', '玩具钢琴改编'] as const;
+const states = { available: '有谱可听', complete: '分曲已齐', partial: '部分收录', missing: '待补谱' } as const;
+const pageSize = 24;
+type OpenScore = (id: string, play: boolean) => void;
+interface Props {
+  search: string;
+  id: number;
+  preview: boolean;
+  changeSearch: (text: string) => void;
+  openScore: OpenScore;
+}
+
+function useWorks(request: WorkQuery) {
+  const worker = useRef<Worker | null>(null);
+  const [attempt, retry] = useState(0);
+  const [result, setResult] = useState<Result>();
+  const sequence = useRef(0);
+  const { term, group, state, offset, limit, id } = request;
+  useEffect(() => {
+    const serial = ++sequence.current;
+    setResult(undefined);
+    const timer = window.setTimeout(() => {
+      const failed = () => setResult({ rows: [], total: 0, part: 0, error: true });
+      try {
+        const current = worker.current ??= new Worker(new URL('./works.worker.ts', import.meta.url), {type:'module'});
+        current.onmessage = e => {
+          if (e.data.serial === sequence.current) setResult(e.data);
+        };
+        current.onerror = failed;
+        current.postMessage({ serial, term, group, state, offset, limit, id });
+      } catch { failed(); }
+    }, term && !id ? 150 : 0);
+    return () => window.clearTimeout(timer);
+  }, [term, group, state, offset, limit, id, attempt]);
+  useEffect(() => () => { worker.current?.terminate(); worker.current = null; }, []);
+  return {result, restart() { worker.current?.terminate(); worker.current = null; retry(n => n + 1); }};
+}
+
+function nameOf(w: Work, chinese: boolean) {
+  return chinese && w.cn ? w.cn : w.title;
+}
+function authorOf(w: Work, chinese: boolean) {
+  return chinese && w.zh ? w.zh : w.author;
+}
+function groupTitle(name: string) {
+  return groups.includes(name as typeof groups[number]) ? t(name as MessageKey) : name;
+}
+function Badge({ work }: { work: Work }) {
+  const state = availability(work);
+  return <span className={'work-badge ' + state}>{t(state === 'linked' ? '有谱可听' : states[state])}</span>;
+}
+
+function ScoreButton({ score, openScore }: { score: Work['scores'][number]; openScore: OpenScore }) {
+  const chinese = useLocale() === 'zh-CN';
+  const [id, name, english] = score;
+  return <Button variant="secondary" className="work-play" onClick={() => openScore(id, true)}
+    aria-label={t('播放《{0}》', chinese ? name : english || name)}>
+    <Play fill="currentColor" aria-hidden />{t('播放')}
+  </Button>;
+}
+
+function Details({ work: w, part, openScore }: { work: Work; part: number; openScore: OpenScore }) {
+  const chinese = useLocale() === 'zh-CN';
+  const [expanded, setExpanded] = useState(false);
+  const title = nameOf(w, chinese);
+  const author = authorOf(w, chinese);
+  const source = 'https://imslp.org/wiki/' + encodeURIComponent((w.title+' ('+w.author+')').replaceAll(' ', '_'));
+  const missing = w.links.flatMap((ids,i) => ids.length ? [] : [i+1]);
+  const issue = new URL('https://github.com/fjswhl/pianora/issues/new');
+  issue.searchParams.set('title', '[IMSLP '+w.id+'] '+w.title.slice(0,100));
+  issue.searchParams.set('body', [
+    w.author+' · '+w.title.slice(0,160), source, '',
+    missing.length ? t('待补谱')+' · '+missing.slice(0,32).join(', ') : '',
+    t('分曲、乐章或小节位置'), '', t('版本来源、制谱人和许可链接'), '', t('需要补充或校订的内容'), '',
+  ].join('\n'));
+  const scores = new Map(w.scores.map(s => [s[0], s]));
+  const scoreName = (score: Work['scores'][number]) => chinese ? score[1] : score[2] || score[1];
+  const visible = expanded ? w.parts : w.parts.slice(0, Math.max(32, part));
+  const chosen = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (part > 3) chosen.current?.scrollIntoView({block:'center'});
+  }, [part]);
+  return <>
+    <div className="work-feature">
+      <Jacket id={w.id % 5} title={w.author.split(',')[0]} subtitle={w.opus.split(';')[0]} />
+      <div>
+        <div className="work-byline">{author}{chinese && w.zh && <span>{w.author}</span>}</div>
+        <h1>{title}</h1>
+        {title !== w.title && <p>{w.title}</p>}
+        <div className="repertoire-meta"><Badge work={w}/>{[w.groups.map(groupTitle).join(' / '), w.key, w.year, w.style]
+          .filter(Boolean).map((v,i) => <span key={i}>{v}</span>)}</div>
+      </div>
+    </div>
+    <section className="work-body">
+      <div className="work-music">
+        {!!w.parts.length && <h2>{t('分曲与乐章')} <small>{w.parts.length}</small></h2>}
+        {visible.map((_,i) => {
+          const ids = w.links[i] ?? [];
+          const name = chinese && w.partNames[i] ? w.partNames[i] : w.parts[i];
+          return <div key={i} ref={part === i+1 ? chosen : undefined} className={'movement'+(part === i+1 ? ' chosen' : '')}>
+            <span className="work-index">{String(i+1).padStart(2,'0')}</span>
+            <div><strong>{name}</strong>
+              {name !== w.parts[i] && <small>{w.parts[i]}</small>}
+              {ids.length > 1 && ids.map(id => <div key={id} className="edition">
+                <span>{scoreName(scores.get(id)!)}</span><ScoreButton openScore={openScore} score={scores.get(id)!}/>
+              </div>)}
+            </div>
+            {ids.length === 1 && <ScoreButton openScore={openScore} score={scores.get(ids[0])!}/>}
+            {w.links.length > 0 && !ids.length && <span className="work-badge missing">{t('待补谱')}</span>}
+          </div>;
+        })}
+        {visible.length < w.parts.length &&
+          <Button variant="ghost" onClick={() => setExpanded(true)}>{t('展开全部分曲')}</Button>}
+        {!w.links.length && w.scores.length > 0 && <>
+          <h2>{t('相关谱本')}</h2>
+          {w.scores.map((score,i) => <div className="movement" key={score[0]}>
+            <span className="work-index">{String(i+1).padStart(2,'0')}</span>
+            <strong>{scoreName(score)}</strong><ScoreButton openScore={openScore} score={score}/>
+          </div>)}
+        </>}
+        {!w.scores.length && <p className="work-quiet">{t('暂未找到可播放的谱本。可以从作品来源查看现有版本。')}</p>}
+      </div>
+      <aside>
+        <h2>{t('作品信息')}</h2>
+        <dl>{([['作品编号',w.opus],['其他名称', w.aliases],['编制', w.groups.map(groupTitle).join(' / ')]] as const)
+          .map(([label,value]) => value && <div key={label}><dt>{t(label)}</dt><dd>{value}</dd></div>)}</dl>
+        <Button variant="outline" asChild><a href={source} target="_blank" rel="noopener noreferrer">
+          {t('作品来源')} · IMSLP <ArrowUpRight aria-hidden/></a></Button>
+        <Button variant="ghost" asChild><a href={issue.href} target="_blank" rel="noopener noreferrer">
+          {t('参与校谱')} · GitHub <ArrowUpRight aria-hidden/></a></Button>
+      </aside>
+    </section>
+  </>;
+}
+
+export default function Repertoire({ search, preview, id, changeSearch, openScore }: Props) {
+  const chinese = useLocale() === 'zh-CN';
+  const [group, setGroup] = useState('');
+  const [state, setState] = useState('');
+  const [cursor, setCursor] = useState({key:'', offset:0});
+  const key = JSON.stringify([group, state, search]);
+  const offset = key === cursor.key ? cursor.offset : 0;
+  const {result, restart} = useWorks({term: search, id, group: preview ? '' : group,
+    state:preview ? '' : state, limit:preview ? 3 : pageSize, offset:preview ? 0 : offset});
+  const count = result?.total.toLocaleString(chinese ? 'zh-CN' : 'en');
+  function clear() { setGroup(''); setState(''); changeSearch(''); setCursor({key:'',offset:0}); }
+  function move(delta: number) { setCursor({key, offset:offset+delta}); window.scrollTo(0,0); }
+  return <section className={'repertoire'+(preview?' work-preview':'')} aria-label={t('作品目录')}>
+    {id ? <Button asChild variant="ghost" className="work-back"><a href="#works"><ArrowLeft/>{t('返回作品目录')}</a></Button>
+      : <div className="repertoire-heading">
+        <div>{!preview && <div className="kicker"><i className="press-dot"/>PIANORA<span/>REPERTOIRE</div>}
+          <h2>{t('作品目录')} <small aria-live="polite">{!result?.error && count}</small></h2>
+        </div>
+        {preview ? <Button asChild variant="ghost"><a href="#works">{t('查看全部')}<ArrowRight/></a></Button> :
+          <div className="work-filters">
+            <Select aria-label={t('编制')} value={group} onValueChange={setGroup}>
+              <SelectOption value="">{t('全部编制')}</SelectOption>
+              {groups.map(g => <SelectOption key={g} value={g}>{t(g)}</SelectOption>)}
+            </Select>
+            <Select aria-label={t('收录状态')} value={state} onValueChange={setState}>
+              <SelectOption value="">{t('全部状态')}</SelectOption>
+              {Object.entries(states).map(([k,v]) => <SelectOption key={k} value={k}>{t(v)}</SelectOption>)}
+            </Select>
+          </div>}
+      </div>}
+    {!id && !preview && <div className="work-suggestions">
+      <Search size={15} aria-hidden/>
+      {(chinese ? ['肖邦夜曲','月光','BWV 893','德彪西前奏曲'] : ['Chopin Nocturnes','Moonlight','BWV 893','Debussy Préludes']).map(q =>
+        <Button key={q} variant="ghost" size="sm" aria-pressed={search===q} onClick={() => changeSearch(q)}>{q}</Button>)}
+      {(group || state || search) && <Button size="sm" variant="link" onClick={clear}>{t('清除筛选')}</Button>}
+    </div>}
+    {!result ? <p role="status" className="work-quiet">{t('正在查找作品…')}</p> :
+      result.error ? <div className="work-quiet" role="alert">{t('作品目录加载失败。')} <Button variant="outline" onClick={restart}>{t('重试')}</Button></div> :
+      !result.rows.length ? <p role="status" className="work-quiet">{t('暂无匹配作品')}</p> :
+      id ? <Details key={id} work={result.rows[0]} part={result.part} openScore={openScore}/> :
+      <>
+        <div className="work-rows" data-query={search}>
+          {result.rows.map(w => <a key={w.id} className="work-row" href={'#works/'+w.id}>
+            <span className="work-icon">{w.scores.length ? <Disc3/> : <BookOpen/>}</span>
+            <span className="work-name"><strong>{nameOf(w,chinese)}</strong>
+              {!!w.matchedPart && <small className="match">{w.matchedPart}. {chinese && w.partNames[w.matchedPart-1] || w.parts[w.matchedPart-1]}</small>}
+              <small>{[authorOf(w,chinese),w.opus.split(';')[0]].filter(Boolean).join(' · ')}</small></span>
+            <span className="work-group">{groupTitle(w.groups[0])}</span>
+            <Badge work={w}/><ChevronRight className="work-next" aria-hidden/>
+          </a>)}
+        </div>
+        {!preview && result.total>pageSize && <div className="work-pages">
+          <Button variant="outline" disabled={!offset} onClick={() => move(-pageSize)}><ArrowLeft/>{t('上一页')}</Button>
+          <span>{offset+1}–{offset+result.rows.length} / {count}</span>
+          <Button variant="outline" disabled={offset+pageSize>=result.total} onClick={() => move(pageSize)}>{t('下一页')}<ArrowRight/></Button>
+        </div>}
+      </>}
+    {!preview && <footer className="work-source">{t('目录资料')} · <a href="https://imslp.org/wiki/Category:For_piano" target="_blank" rel="noreferrer">IMSLP contributors</a>
+      {' / '}<a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noreferrer">CC BY-SA 4.0</a> · {t('Pianora 整理')}</footer>}
+  </section>;
+}

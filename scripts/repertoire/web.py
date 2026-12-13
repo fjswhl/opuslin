@@ -1,0 +1,103 @@
+"""Build the browser work index offline from the portable CSV snapshot."""
+from collections import defaultdict
+import gzip
+import hashlib
+import json
+import re
+
+from database import DIRECTORY, local_table, mapping, read_table
+from match import load_scores
+
+# Page-level names and search synonyms. The displayed original title remains in the index.
+NAMES = {
+    1458: "月光奏鸣曲", 2397: "贝加马斯克组曲", 14377: "致爱丽丝", 1480: "热情奏鸣曲",
+    1410: "悲怆奏鸣曲", 1462: "暴风雨奏鸣曲", 1474: "华尔斯坦奏鸣曲", 1483: "告别奏鸣曲",
+    2312: "夜曲 · Op. 9", 1969: "练习曲 · Op. 10", 1970: "练习曲 · Op. 25", 2344: "前奏曲 · Op. 28",
+    2394: "前奏曲 · 第一册", 2396: "前奏曲 · 第二册", 2799: "童年情景", 2982: "哥德堡变奏曲",
+    2383: "两首阿拉伯风格曲", 4215: "三首裸体舞曲", 7983: "25 首简易进阶练习曲", 2716: "四季",
+    3722: "图画展览会", 2387: "儿童园地", 7506: "玄秘曲", 1846: "第 11 钢琴奏鸣曲",
+}
+PART_NAMES = {
+    2312: ["降 B 小调第一夜曲", "降 E 大调第二夜曲", "B 大调第三夜曲"],
+    2397: ["前奏曲", "小步舞曲", "月光", "帕斯皮耶舞曲"],
+    1458: ["第一乐章 · 持续的柔板", "第二乐章 · 小快板", "第三乐章 · 激动的急板"],
+}
+# The four movements are independently identified by the titles in the public manifest.
+MORE_PARTS = {2397: ["pdmx_4794865", "pdmx_4794867", "clair_de_lune", "pdmx_4794869"],
+              14377: ["beethoven_fur_elise"], 2383: ["debussy_arabesque_1", "debussy_arabesque_2"]}
+FEATURED = [1458, 2397, 2312, 786915, 2799, 14377, 2394, 7983, 2344, 533917, 1480, 2383]
+
+
+def build():
+    snapshot = json.loads((DIRECTORY / "sources.json").read_text())
+    for table, expected in snapshot["sha256"].items():
+        if hashlib.sha256((DIRECTORY / (table + ".csv.gz")).read_bytes()).hexdigest() != expected:
+            raise ValueError(f"Snapshot mismatch in {table}")
+    authors = mapping("composer-zh")
+    groups = mapping("categories")
+    rows = {s["id"]: s for s in load_scores()}
+    local = defaultdict(list)
+    for item in local_table("pianora"):
+        # Never bind a name-only guess or a multi-match to the player.
+        if item["basis"] in ("曲集对照", "编号关联", "逐条对照"):
+            local[int(item["page_id"])].append(item["score_id"])
+    positions = defaultdict(dict)
+    for row in local_table("coverage"):
+        positions[int(row["page_id"])][int(row["position"])] = row["score_ids"].split(" | ") if row["score_ids"] else []
+    for pid, ids in MORE_PARTS.items():
+        positions[pid] = {i: [sid] for i, sid in enumerate(ids, 1)}
+    editions = DIRECTORY / "editions"
+    for s in json.loads((editions / "manifest.json").read_text())["scores"]:
+        pid, sid = s["pageId"], s["id"]
+        if not all(s.get(k) for k in ("sourceUrl", "transcriber", "license", "licenseUrl", "changes")):
+            raise ValueError(f"Missing edition provenance for {sid}")
+        if not re.fullmatch(r"[a-zA-Z0-9_-]+\.ly", s["file"]):
+            raise ValueError(f"Invalid bundled LilyPond filename for {sid}")
+        if sid in rows or hashlib.sha256((editions / s["file"]).read_bytes()).hexdigest() != s["sha256"]:
+            raise ValueError(f"Invalid edition {sid}")
+        rows[sid] = s
+        local[pid].append(sid)
+        if "position" in s:
+            positions[pid][s["position"]].append(sid)
+    sections = defaultdict(list)
+    for row in read_table("sections"):
+        sections[int(row["page_id"])].append(row["title"])
+    works = []
+    for w in read_table("works"):
+        pid = int(w["page_id"])
+        titles = sections.get(pid, [])
+        zh = NAMES.get(pid, "")
+        if w["composer"] == "Bach, Johann Sebastian" and (m := re.search(r"BWV (\d+)$", w["title"])):
+            number = int(m[1])
+            if 846 <= number <= 893:
+                zh = f"平均律 · 前奏曲与赋格 BWV {number}"
+        part_ids = positions.get(pid, {})
+        if part_ids and (sorted(part_ids) != list(range(1,len(titles)+1)) or
+                         set(local[pid]) != {s for ids in part_ids.values() for s in ids}):
+            raise ValueError(f"Recheck movement links on {pid}")
+        scores = [[sid, rows[sid]["name"], rows[sid].get("nameEn", "")] for sid in local.get(pid, [])]
+        categories = list(dict.fromkeys(groups[g] for g in w["categories"].split(" | ")))
+        categories.sort(key=lambda group: '改编' in group)
+        works.append(dict(id=pid, author=w["composer"], zh=authors.get(w["composer"], ""),
+                          title=w["title"], cn=zh, opus=w["catalogue"], key=w["key"],
+                          style=w["style"], year=w["composed"], aliases=w["aliases"],
+                          groups=categories, parts=titles, partNames=PART_NAMES.get(pid, []),
+                          links=[part_ids[i] for i in sorted(part_ids)], scores=scores))
+    works.sort(key=lambda w: (FEATURED.index(w["id"]) if w["id"] in FEATURED else len(FEATURED),
+                              not bool(w["scores"]), w["author"], w["title"]))
+    ids = {w["id"] for w in works}
+    if len(works) != len(ids) or len(ids) != snapshot["totals"]["works"]:
+        raise ValueError("Missing or duplicate work pages")
+    if not (set(local) | set(positions)).issubset(ids):
+        raise ValueError("Stale work associations")
+    result = DIRECTORY / "index.json.gz"
+    payload = gzip.compress(json.dumps(works, ensure_ascii=False, separators=(",", ":")).encode(), compresslevel=6, mtime=0)
+    if not result.exists() or result.read_bytes() != payload:
+        result.write_bytes(payload)
+    linked = sum(bool(w["scores"]) for w in works)
+    scores = sum(len(w["scores"]) for w in works)
+    print(f"Indexed {len(works)} work pages, {linked} pages with {scores} linked scores, {len(payload):,} bytes")
+
+
+if __name__ == "__main__":
+    build()

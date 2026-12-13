@@ -1,6 +1,7 @@
 import { display, t, useLocale } from './i18n';
 import {
   currentPage,
+  workPageId,
   sharedTake,
   pageTitles,
   type Page,
@@ -21,6 +22,7 @@ const MyPerformances = lazy(() => import('./components/records/MyPerformances'))
 const AccountLibrary = lazy(() => import('./components/AccountLibrary'));
 
 const Workspace = lazy(() => import('./components/Workspace'));
+const Repertoire = lazy(() => import('./components/repertoire/Repertoire'));
 const TranscribePanel = lazy(() => import('./components/TranscribePanel'));
 
 export function App() {
@@ -55,9 +57,10 @@ export function App() {
     return () => abort.abort();
   }, [online]);
   const [page, setPage] = useState<Page>(currentPage);
+  const [workId, setWorkId] = useState(workPageId);
   const [returnTo, setReturnTo] = useState<ReturnPage>('library');
   useEffect(() => {
-    if (page === 'records' || page === 'library' || page === 'editor') setReturnTo(page);
+    if (page === 'records' || page === 'library' || page === 'editor' || page === 'works') setReturnTo(page);
   }, [page]);
   const [shareId, setShareId] = useState(sharedTake);
   const [query, setQuery] = useState('');
@@ -89,6 +92,8 @@ export function App() {
     const navigate = () => {
       const next = currentPage();
       setPage(next);
+      setWorkId(workPageId());
+      if (next !== 'editor') useScoreStore.setState({playOnReady: false});
       if (next === 'transcribe' || next === 'studio' || next === 'editor') useRecords.getState().pause();
       if (next === 'listen' || next === 'transcribe' || next === 'editor' || sharedTake())
         useRecords.getState().leaveStudio();
@@ -99,10 +104,10 @@ export function App() {
     return () => window.removeEventListener('hashchange', navigate);
   }, []);
 
-  const canSearch = page === 'library' || page === 'records';
+  const canSearch = page === 'library' || page === 'records' || page === 'works';
   const showBar = canSearch || page === 'listen' || page === 'profile';
-  function openScore(id: string) {
-    void selectPreset(id);
+  function openScore(id: string, play = false) {
+    void selectPreset(id, play);
     location.hash = 'editor';
   }
   const importScore = () => upload.current?.click();
@@ -119,7 +124,10 @@ export function App() {
       <RecordHeader
         page={page}
         query={query}
-        setQuery={setQuery}
+        setQuery={value => {
+          setQuery(value);
+          if (workId) location.hash = 'works';
+        }}
         importScore={importScore}
         pipelineBusy={pipelineBusy}
         online={online}
@@ -141,6 +149,12 @@ export function App() {
           }}
         />
         {page !== 'editor' && fileError && <p role="alert">{display(fileError)}</p>}
+        {(page === 'works' || (page === 'library' && search)) && (
+          <Suspense fallback={<p role="status">{t('正在打开曲库…')}</p>}>
+            <Repertoire search={search} preview={page === 'library'} id={workId}
+              changeSearch={setQuery} openScore={openScore} />
+          </Suspense>
+        )}
         {page === 'library' && (
           <>
             <Discover search={search} openScore={openScore} />

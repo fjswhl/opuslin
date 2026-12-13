@@ -1,0 +1,71 @@
+{
+  "toleranceQuarterNotes": 0.3,
+  "columns": [
+    "pitch",
+    "quarterNote",
+    "length"
+  ],
+  "check": "Same pitch, nearest unused onset. Durations, articulation and dynamics are not scored.",
+  "scores": {
+    "chopin_op9_1": {
+      "url": "https://www.mutopiaproject.org/ftp/ChopinFF/O9/nocturne_in_b-flat_minor/nocturne_in_b-flat_minor.mid",
+      "midiSha256": "97194fec7586ca37280a3a5641db96f09f515c8358ccba9a9dd6a0f427ff9330",
+      "scoreSha256": "1ceb9f40c638c9ab3bdccefb0b3b3a0adc9df0ea7cd13c43c8c1a8c3fb5b2bb5",
+      "referenceNotes": 1714,
+      "compiledNotes": 1718,
+      "matched": 1714,
+      "maxOnsetDifference": 0.15833,
+      "missing": [],
+      "extra": [
+        [
+          77,
+          84,
+          0.4271
+        ],
+        [
+          77,
+          456.9427,
+          0.0547
+        ],
+        [
+          80,
+          179.8854,
+          0.112
+        ],
+        [
+          68,
+          179.8854,
+          0.112
+        ]
+      ]
+    },
+    "chopin_op9_2": {
+      "url": "https://www.mutopiaproject.org/ftp/ChopinFF/O9/chopin_nocturne_op9_n2/chopin_nocturne_op9_n2.mid",
+      "midiSha256": "e202d3941ce5f26397f57f59f0e2e4e3ad9e19061fa3c4dc596c5ee6a6a2548e",
+      "scoreSha256": "17093ed05e1fca74bc8cafaa0215837d0d28567a522761ec00e6c145f5c51740",
+      "referenceNotes": 1242,
+      "compiledNotes": 1243,
+      "matched": 1242,
+      "maxOnsetDifference": 0.00104,
+      "missing": [],
+      "extra": [
+        [
+          58,
+          216.5,
+          1.5
+        ]
+      ]
+    },
+    "joplin_bethena": {
+      "url": "https://www.mutopiaproject.org/ftp/JoplinS/bethena/bethena.mid",
+      "midiSha256": "7e4c0b5a9402f112b90a8bf39558bc781f1909e9a023878f850456b9eda3390f",
+      "scoreSha256": "a7368576b00ae1a6a14a2b57c820d7e7066f59408363fd93dac9451754f2f562",
+      "referenceNotes": 2739,
+      "compiledNotes": 2739,
+      "matched": 2739,
+      "maxOnsetDifference": 0,
+      "missing": [],
+      "extra": []
+    }
+  }
+}

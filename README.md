@@ -1,7 +1,13 @@
 # Pianora 琴境
 
-> **Turn sheet music into living grand piano performances — 100% locally in your browser.**
-> 让静态乐谱拥有钢琴家的呼吸与音乐厅灵魂：在访客浏览器内完成制谱、AI 演奏演绎、交互指挥与真实三角钢琴声学渲染。
+> **Pianora · 看见音乐**
+> Listen to classical piano and follow the score in real time.
+>
+> 为古典钢琴音乐爱好者而做。找到想听的作品，播放全曲，跟着乐谱聆听和声的变化。制谱、演奏与钢琴音色渲染在浏览器本地完成。
+
+[产品计划](PRODUCT.md) · [钢琴作品目录](catalog/works/README.md) · [曲库缺口与免费补谱计划](catalog/REPERTOIRE.md) · [曲库架构与导入](catalog/README.md)
+
+在「发现」输入「月光」「肖邦夜曲」或 `Chopin Op.9/2`，也可以从「作品目录」按编制和收录状态筛选。作品页列出已知分曲、可播放版本和来源。缺谱时可通过「参与校谱」[提供线索或认领校订](catalog/works/review/README.md)。
 
 ---
 

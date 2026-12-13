@@ -1,0 +1,24 @@
+# 作品目录与补谱验收
+
+- [开发版](browser/walkthrough.json)与[构建预览](preview/walkthrough.json)的 Chrome 验收覆盖中文、英文、组合搜索、触屏尺寸、键盘、筛选、分页、缺谱和重试。逐首记录跟谱页可见后观察到的音频指令数和播放位置。截图在对应报告旁。测试验证开始播放，未自动听审全曲。
+- [原发现页](discovery/report.json)包含曲库筛选、片段试听、不同演绎和移动端检查。
+- [编译记录](compilation.jsonl)对应[五份应用内谱本](../../catalog/works/editions/manifest.json)，每一行包括源码校验值、音符数、时长和页数。
+- [发布者 MIDI 对照](publisher-midi.json)按音高和最近未使用的起音位置匹配，容差是 0.3 个四分音符。肖邦 Op.9 第 1、2 首分别多出 4 次和 1 次起音，保留了位置供核对。乔普林《贝蒂娜》的 2,739 个音高和起音位置全部对应。此检查不评估时值、力度与踏板。巴赫两个版本只做了编译、排版和播放验证。
+- [Audiveris 识别样本](omr/draft.json)及其[浏览器报告](omr/browser.json)保留校订前状态。样本 MXL 源自 Renato Biolcati Rinaldi 在 [Mutopia 1590](https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=1590) 发布的肖邦夜曲，Pianora 使用 Audiveris 5.11.0 转谱并将本机路径替换为底本链接。改编稿沿用 [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/)，有明显错漏，未进曲库。复现方法见[校谱指南](../../catalog/works/review/README.md)。
+
+## 从项目根目录复现
+
+准备好项目运行资源、本机 Chrome 和 uv。开发服务器与预览服务器需要能访问曲库 API。先运行 `npm run catalog:works`、`npm run typecheck` 和 `npm run build`。另开终端分别执行 `npm run dev -- --port 5187 --strictPort` 和 `node_modules/.bin/vite preview --port 4188 --strictPort`。
+
+```sh
+out="$(mktemp -d)"
+dev=http://127.0.0.1:5187
+uv run --no-project --with playwright python scripts/verify-repertoire.py "$dev" "$out/browser"
+uv run --no-project --with playwright python scripts/verify-repertoire.py http://127.0.0.1:4188 "$out/preview"
+uv run --no-project --with playwright python scripts/verify-discovery.py "$dev" "$out/discovery"
+uv run --no-project --with playwright python scripts/audit-lilypond.py catalog/works/editions catalog/works/editions/manifest.json --dev-origin "$dev" --output "$out/compilation.jsonl" --workers 1
+uv run --no-project --with playwright python scripts/verify-edition-midi.py "$dev" "$out/publisher-midi.json"
+uv run --no-project --with playwright python scripts/audit-catalog-files.py artifacts/repertoire/omr/draft.json artifacts/repertoire/omr --dev-origin "$dev" --engrave --output "$out/omr-browser.json"
+```
+
+MIDI 对照命令默认从 Mutopia 读取三个参考文件并核对哈希。可用 `--references DIR` 指向相同文件的本地目录。所有对照均在本机执行。

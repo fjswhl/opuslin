@@ -87,6 +87,14 @@ export function ScoreSidebar({
     : importedScore?.composer || lyCode.match(/^\s*composer\s*=\s*"([^"\n]+)"/m)?.[1] || t('本机乐谱');
   const active = useStudioStore((s) => s.takes[0]?.id);
   const ready = !!session && session === active && !loading && !error;
+  const pianoReady = useStudioStore(s => s.pianoReady);
+  useEffect(() => {
+    const source = useScoreStore.getState();
+    if (!ready || !pianoReady || !source.playOnReady || source.selectedPresetId !== selectedPresetId
+      || location.hash !== '#editor') return;
+    useScoreStore.setState({playOnReady: false});
+    useStudioStore.getState().playFrom(0);
+  }, [ready, pianoReady, selectedPresetId]);
   useEffect(() => {
     let canceled = false;
     opened(undefined);

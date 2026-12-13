@@ -1,0 +1,21 @@
+{
+  "combinedFilters": "平均律钢琴曲集 I · 巴洛克时期\n39 部作品",
+  "practice": {
+    "clip": "bach_invention_01-1-2-steady",
+    "seconds": 6.696
+  },
+  "takes": [
+    {
+      "clip": "bach_wtc1_prelude1-3-4-steady",
+      "seconds": 8.712
+    },
+    {
+      "clip": "bach_wtc1_prelude1-3-4-lastbeat",
+      "seconds": 9.36
+    },
+    {
+      "clip": "bach_wtc1_prelude1-3-4-rit",
+      "seconds": 11.736
+    }
+  ]
+}

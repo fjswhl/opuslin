@@ -1,0 +1,82 @@
+"""Audit selected series at section level. Keep unmatched sections explicit."""
+import csv
+import re
+from collections import defaultdict, Counter
+
+from snapshot import DIRECTORY, read_table
+from metadata import url
+
+SERIES = {
+    "2312": ("肖邦 · 夜曲 Op.9", 3),
+    "1969": ("肖邦 · 练习曲 Op.10", 12),
+    "1970": ("肖邦 · 练习曲 Op.25", 12),
+    "2344": ("肖邦 · 前奏曲 Op.28", 24),
+    "2394": ("德彪西 · 前奏曲 I", 12),
+    "2396": ("德彪西 · 前奏曲 II", 12),
+    "1446": ("贝多芬 · 第 1 钢琴奏鸣曲", 4),
+    "1407": ("贝多芬 · 第 5 钢琴奏鸣曲", 3),
+    "1458": ("贝多芬 · 第 14 钢琴奏鸣曲《月光》", 3),
+    "1480": ("贝多芬 · 第 23 钢琴奏鸣曲《热情》", 3),
+    "2799": ("舒曼 · 童年情景 Op.15", 13),
+    "7983": ("布格缪勒 · 25 首练习曲 Op.100", 25),
+}
+
+
+def coverage():
+    with (DIRECTORY / "positions.tsv").open() as fp:
+        positions = {r["score_id"]: r["position"] for r in csv.DictReader(fp, delimiter="\t")}
+    series = dict(SERIES)
+    targets = {}
+    for w in read_table("works"):
+        pid = w["page_id"]
+        if w["composer"] == "Bach, Johann Sebastian" and (bwv := re.search(r"\bBWV (\d+)$", w["title"])):
+            n = int(bwv[1])
+            if 846 <= n <= 893:
+                series[pid] = ("巴赫 · 平均律 " + ("I" if n < 870 else "II"), 2)
+        if pid in series:
+            targets[pid] = w
+    if len(targets) != 48 + len(SERIES):
+        raise ValueError("Recheck the 48 WTC pairs and selected pages")
+    parts = defaultdict(list)
+    for row in read_table("sections"):
+        if row["page_id"] in series:
+            parts[row["page_id"]].append(row)
+    found = defaultdict(list)
+    with (DIRECTORY / "pianora.csv").open(encoding="utf-8-sig") as fp:
+        for row in csv.DictReader(fp):
+            pid = row["page_id"]
+            if pid not in series:
+                continue
+            sid = row["score_id"]
+            if sid in positions:
+                position = positions[sid]
+            elif pid not in SERIES and re.search("fug|赋格", row["score"], re.I):
+                position = "2"
+            elif pid not in SERIES and re.search("pr[aæ]?el|前奏", row["score"], re.I):
+                position = "1"
+            elif m := re.search(r"No\.(\d+)$", row["evidence"]):
+                position = m[1]
+            else:
+                raise ValueError(f"Review movement for {sid}")
+            found[pid, position].append(sid)
+    for pid in sorted(targets, key=lambda k: (series[k][0], targets[k]["catalogue"])):
+        w = targets[pid]
+        if len(parts[pid]) != series[pid][1]:
+            raise ValueError(f"Recheck the movement list on {pid}")
+        for part in parts[pid]:
+            ids = found.pop((pid, part["position"]), [])
+            yield dict(series=series[pid][0], page_id=pid, catalogue=w["catalogue"].split(" ;")[0],
+                       position=part["position"], section=part["title"], score_ids=" | ".join(ids),
+                       status="目录有谱" if ids else "未见单独谱目",
+                       url=url(w["title"] + " (" + w["composer"] + ")"))
+    if found:
+        raise ValueError(f"Unknown movement positions: {found}")
+
+
+if __name__ == "__main__":
+    rows = list(coverage())
+    print(Counter(r["status"] for r in rows))
+    with (DIRECTORY / "coverage.csv").open("w", newline="", encoding="utf-8-sig") as fp:
+        out = csv.DictWriter(fp, fieldnames=rows[0], lineterminator="\n")
+        out.writeheader()
+        out.writerows(rows)

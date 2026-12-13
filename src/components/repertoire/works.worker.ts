@@ -1,0 +1,110 @@
+import indexUrl from '../../../catalog/works/index.json.gz?url&no-inline';
+import { availability, type Work, type WorkQuery, type Result } from './types';
+
+const genres = {
+  钢琴奏鸣曲: 'sonata', 奏鸣曲: 'sonata', 夜曲: 'nocturne', 练习曲: 'etude', 前奏曲: 'prelude',
+  赋格: 'fug', 圆舞曲: 'waltz', 华尔兹: 'waltz', 玛祖卡: 'mazurka', 叙事曲: 'ballade',
+  协奏曲: 'concerto', 变奏曲: 'variation', 波兰舞曲: 'polonaise', 谐谑曲: 'scherzo',
+  即兴曲: 'impromptu', 幻想曲: 'fantas', 小步舞曲: 'minuet', 组曲: 'suite',
+};
+
+function fold(value: string) {
+  return value.normalize('NFKD').replace(/\p{M}/gu, '').toLowerCase().replaceAll('ł', 'l')
+    .replace(/♭|-flat/g, ' flat ').replace(/♯|#|-sharp/g, ' sharp ')
+    .replace(/(\d+)/g, ' $1 ').replace(/[^\p{L}\p{N}]+/gu, ' ').replace(/\s+/g, ' ').trim();
+}
+
+function query(text: string, authors: RegExp, surnames: Set<string>) {
+  const match = text.match(/(?:第\s*(\d+|[一二三四五六七八九十])\s*(?:乐章|首|(?=夜曲))|(?:\/|\bno\.?|movement)\s*(\d+)\s*$)/i);
+  const part = match ? Number(match[1] || match[2]) || '零一二三四五六七八九十'.indexOf(match[1]) : 0;
+  let value = (match ? text.replace(match[0], ' ') : text)
+    .replace(/(降|升)\s*([a-g])\s*(大调|小调)/gi, (_, sign, key, mode) =>
+      ' ' + key + (sign === '降' ? ' flat' : ' sharp') + (mode === '大调' ? ' major ' : ' minor '))
+    .replace(/([a-g])\s*(大调|小调)/gi, (_, key, mode) => ' ' + key + (mode === '大调' ? ' major ' : ' minor '))
+    .replace(/opus/gi, 'op').replace(/KV(?=[ .]*\d)/gi, 'K').replace(authors, ' $& ');
+  for (const [zh, en] of Object.entries(genres)) value = value.replaceAll(zh, ' ' + en + ' ');
+  const cleaned = fold(value);
+  const number = cleaned.match(/\b(op|bwv|hwv|k|s|d|woo|cd|hob|l) (\d+)\b/)?.[0];
+  const key = cleaned.match(/\b[a-g] (?:flat |sharp )?(?:minor|major)\b/)?.[0];
+  const words = cleaned.replace(key || '', '').split(' ').filter(Boolean);
+  const author = words.find(word => surnames.has(word));
+  return { part, words, number, key, author, explicitMovement: /乐章|movement/i.test(text) };
+}
+
+async function load() {
+  const response = await fetch(indexUrl);
+  if (!response.ok) throw Error('Index unavailable');
+  const data = new Uint8Array(await response.arrayBuffer());
+  const bytes = new Blob([data]).stream();
+  const source = data[0] === 31 && data[1] === 139 ? bytes.pipeThrough(new DecompressionStream('gzip')) : bytes;
+  const works: Work[] = await new Response(source).json();
+  const surnames = new Set(works.filter(w => w.zh).map(w => fold(w.author.split(',')[0])));
+  const zh = [...new Set(works.map(w => w.zh).filter(Boolean))].sort((a,b) => b.length - a.length);
+  const authors = new RegExp(zh.map(s => s.replace(/[.*+?^$()|[\]\\]/g, '\\$&')).join('|'), 'g');
+  // Precompute once off the main thread. Numeric tokens must end exactly (Op. 9 vs Op. 90).
+  const entries = works.map(w => {
+    const head = fold([w.author,w.zh,w.title,w.cn,w.opus,w.aliases,w.key].join(' '));
+    const body = fold([...w.parts, ...w.partNames, ...w.scores.flatMap(s => s.slice(1))].join(' '));
+    return { w, head: ' ' + head + ' ', body: ' ' + body + ' ', state: availability(w),
+      surname: fold(w.author.split(',')[0]) };
+  });
+  return (request: WorkQuery): Result => {
+    const { term, group, state, offset, limit, id } = request;
+    const { words, part, number, key, author, explicitMovement } = query(term, authors, surnames);
+    // Only inspect the visible page. Show the matching movement even when the
+    // parent suite is known by a different name, e.g. Clair de lune.
+    function matchedPart(w: Work) {
+      if (!term || !w.parts.length) return 0;
+      if (part) {
+        if (!explicitMovement && (' '+fold(w.title)+' ').includes(' no '+part+' ')) return 0;
+        return part <= w.parts.length ? part : 0;
+      }
+      const title = fold([w.author,w.zh,w.title,w.cn,w.opus,w.aliases].join(' '));
+      const keywords = words.filter(word => !title.includes(word));
+      if (key) keywords.push(key);
+      if (!keywords.length) return 0;
+      const hits = w.parts.map((name,i) => fold(name+' '+(w.partNames[i] || '')))
+        .flatMap((name,i) => keywords.every(k => name.includes(k)) ? [i+1] : []);
+      return hits.length === 1 ? hits[0] : 0;
+    }
+    if (id) {
+      const work = works.find(w => w.id === id);
+      return {rows: work ? [work] : [], total: work ? 1 : 0, part: work ? matchedPart(work) : 0};
+    }
+    const matches: Work[][] = [[], [], [], []];
+    for (const { w, state: status, head, body, surname } of entries) {
+      if (author && surname !== author) continue;
+      if (group && !w.groups.includes(group)) continue;
+      if (state && (state === 'available' ? !w.scores.length : status !== state)) continue;
+      if (number && !head.includes(' ' + number + ' ')) continue;
+      if (key && !head.includes(' ' + key + ' ') && !body.includes(' ' + key + ' ')) continue;
+      if (part && part > w.parts.length && !head.includes(' no ' + part + ' ')) continue;
+      let secondary = false;
+      if (!words.every(word => {
+        const needle = /^\d+$/.test(word) ? ' ' + word + ' ' : word;
+        if (head.includes(needle)) return true;
+        secondary = true;
+        return body.includes(needle);
+      })) continue;
+      const rank = !term ? 0 : (w.scores.length ? 0 : 2) + Number(secondary);
+      matches[rank].push(w);
+    }
+    const result = matches.flat();
+    return {rows: result.slice(offset, offset + limit).map(w => ({...w, matchedPart: matchedPart(w)})),
+      total: result.length, part};
+  };
+}
+
+let index: ReturnType<typeof load> | undefined;
+let current = 0;
+self.onmessage = async (event: MessageEvent<WorkQuery & {serial: number}>) => {
+  const {serial} = event.data;
+  current = serial;
+  try {
+    const search = await (index ??= load());
+    if (current === serial) self.postMessage({serial, ...search(event.data)});
+  } catch {
+    index = undefined;
+    if (current === serial) self.postMessage({serial, error: true, rows: [], total: 0, part: 0});
+  }
+};

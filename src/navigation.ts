@@ -1,5 +1,6 @@
 export const pageTitles = {
   library: '曲谱馆',
+  works: '作品目录',
   records: '我的音乐',
   listen: '唱片试听',
   profile: '个人中心',
@@ -8,13 +9,18 @@ export const pageTitles = {
   studio: '演奏室',
 } as const;
 export type Page = keyof typeof pageTitles;
-export type ReturnPage = 'records' | 'library' | 'editor';
+export type ReturnPage = 'records' | 'library' | 'editor' | 'works';
+
+export function workPageId() {
+  return Number(/^#works\/(\d{1,10})$/.exec(location.hash)?.[1] ?? 0);
+}
 
 export function sharedTake() {
   return /^#studio\/([0-9a-f]{32})$/.exec(location.hash)?.[1] ?? null;
 }
 export function currentPage(): Page {
   if (sharedTake()) return 'studio';
+  if (workPageId()) return 'works';
   const hash = location.hash.slice(1);
   const loginPage = new URLSearchParams(location.search).get('pianora-login')?.split('/')[0];
   if (Object.hasOwn(pageTitles, hash)) return hash as Page;

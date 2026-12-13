@@ -1,0 +1,39 @@
+{
+  "source": {
+    "page_id": 2312,
+    "title": "Nocturne in E-flat major, Op. 9 No. 2",
+    "composer": "Frédéric Chopin",
+    "credit": "Renato Biolcati Rinaldi / Mutopia Project 1590. G. Schirmer, New York, 1881.",
+    "sourceUrl": "https://www.mutopiaproject.org/ftp/ChopinFF/O9/chopin_nocturne_op9_n2/chopin_nocturne_op9_n2-a4.pdf",
+    "license": "CC BY-SA",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0/",
+    "pdfSha256": "049a434aa4c5b5c7b837001cbc02245c220c429fed27728df98b0860c05f6438"
+  },
+  "status": "needs-proofreading",
+  "scores": [
+    {
+      "id": "draft-2312-1",
+      "file": "draft-2312-1.mxl",
+      "sha256": "1cfb4496ae6a8593cbd3234ab1c06a4bc4651c14296585005e7fa5a7744de0a8",
+      "measuresPerPart": [
+        35,
+        36,
+        26
+      ],
+      "writtenPitches": 433,
+      "unevenMeasures": true
+    }
+  ],
+  "pending": [
+    "instrumentation",
+    "voices",
+    "pitches",
+    "rhythm",
+    "ties",
+    "repeats",
+    "pedal",
+    "engraving",
+    "playback",
+    "license"
+  ]
+}

@@ -2,6 +2,7 @@ import { chineseComposerNames } from '../../catalog/composers';
 import type { Selections } from '../../catalog/discovery';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { getLocale, t } from '../i18n';
+import editions from '../../catalog/works/editions/manifest.json';
 
 export interface ScorePreset {
   number: number;
@@ -50,7 +51,13 @@ function remember(score: ScorePreset) {
   known.set(score.id, { score, expires: Date.now() + 60_000 });
   if (known.size > 160) known.delete(known.keys().next().value!);
 }
-export async function getPreset(id: string) {
+const editionUrls = import.meta.glob<string>('../../catalog/works/editions/*.ly', {
+  query: '?url&no-inline', import: 'default', eager: true,
+});
+
+export async function getPreset(id: string): Promise<ScorePreset> {
+  const edition = editions.scores.find(score => score.id === id);
+  if (edition) return { ...edition, url: editionUrls['../../catalog/works/editions/' + edition.file] };
   const cached = known.get(id);
   if (cached && cached.expires > Date.now()) return cached.score;
   const score = await read<ScorePreset>(

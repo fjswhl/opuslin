@@ -5,6 +5,7 @@
   "private": true,
   "type": "module",
   "scripts": {
+    "catalog:works": "python3 scripts/repertoire/web.py && python3 scripts/repertoire/triage.py",
     "dev": "vite --host 127.0.0.1 --port 5173",
     "setup:performance-models": "node scripts/performance-models/restore.mjs",
     "setup:packs": "node scripts/prepare-asset-packs.mjs",

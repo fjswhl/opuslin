@@ -1,0 +1,39 @@
+export interface Work {
+  id: number;
+  author: string;
+  zh: string;
+  title: string;
+  cn: string;
+  opus: string;
+  key: string;
+  style: string;
+  year: string;
+  aliases: string;
+  groups: string[];
+  parts: string[];
+  partNames: string[];
+  matchedPart?: number;
+  links: string[][];
+  scores: [id: string, name: string, english: string][];
+}
+
+export interface WorkQuery {
+  term: string;
+  group: string;
+  state: string;
+  offset: number;
+  limit: number;
+  id: number;
+}
+export interface Result {
+  rows: Work[];
+  total: number;
+  part: number;
+  error?: boolean;
+}
+
+export function availability(work: Work) {
+  if (!work.scores.length) return 'missing';
+  if (!work.links.length) return 'linked';
+  return work.links.every(ids => ids.length) ? 'complete' : 'partial';
+}
