@@ -107,6 +107,8 @@ python3 scripts/verify-collections.py https://opuslin.uk --minimum 1011 --play -
 
 [piano-keyboard-repairs](collections/piano-keyboard-repairs.json) 补入巴赫《平均律钢琴曲集》第二册四首前奏曲和肖邦 Op. 29 即兴曲。沿用 Knute Snortum 的 CC BY-SA 4.0 排版，去掉与浏览器不兼容的可选 MIDI 后处理，逐首验证谱面和发声音符。[乐谱发行包](https://github.com/fjswhl/pianora/releases/tag/catalog-piano-keyboard-repairs-v1)
 
+[chopin-solo](collections/chopin-solo.json) 收录 16 份 MXL。其中 12 份据肖邦研究所首版数字谱转换，4 份据公版印本重新录入。清单中的 `packaged` 表示校订成稿随仓库保存在 [editions](editions/chopin-solo)，恢复时逐份核对 SHA-256。见[底本、校验和播放器验收](../artifacts/repertoire/chopin-solo/README.md)。
+
 [chopin-posthumous](collections/chopin-posthumous.json) 收录肖邦两首夜曲 B. 49、B. 108 和 A 小调圆舞曲 B. 150。三份钢琴独奏谱均使用 Noctave 发布的原始 CC0 1.0 MXL，清单保留逐份来源、制谱信息、许可和校验值。见[校订及播放验收](../artifacts/repertoire/chopin/README.md)。
 
 ## 免费容量规划

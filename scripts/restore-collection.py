@@ -115,7 +115,13 @@ if members:
 archives = defaultdict(list)
 singles = []
 for row in rows:
-    if 'sourceArchive' in row:
+    if row.get('packaged'):
+        editions = (args.manifest.resolve().parent.parent / 'editions').resolve()
+        source = (editions / row['file']).resolve()
+        if not source.is_relative_to(editions):
+            raise ValueError('Invalid packaged edition: ' + row['id'])
+        save(row, source.read_bytes())
+    elif 'sourceArchive' in row:
         archives[row['sourceArchive']].append(row)
     elif 'archiveMember' not in row:
         singles.append(row)

@@ -40,7 +40,14 @@ def album_id(key):
     return prefix + "-" + sha256("\n".join(key).encode()).hexdigest()[:12]
 
 
+# This posthumous opus spans three work pages. The nocturne's genre number
+# (19) and each écossaise's within-set number cannot determine album order.
+CHOPIN_OP72 = ("mutopia_509", "lib_42ee4707991800", "chopin_op72_3", "chopin_op72_4", "nifc_44eeb4ca16e4cd")
+
+
 def score_order(score):
+    if score["id"] in CHOPIN_OP72:
+        return CHOPIN_OP72.index(score["id"]), []
     name = score["name"]
     if score["composer"] == "Bach" and "988" in score["collection"]:
         if score["id"] == "bach_goldberg_aria":

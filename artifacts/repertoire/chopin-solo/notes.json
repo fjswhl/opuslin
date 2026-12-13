@@ -1,0 +1,74 @@
+{
+  "chopin_op4_4": {
+    "bars": 399,
+    "heads": 6387,
+    "sourceOnly": 0,
+    "exportOnly": 0
+  },
+  "chopin_op7_1": {
+    "bars": 67,
+    "heads": 709,
+    "sourceOnly": 0,
+    "exportOnly": 0
+  },
+  "chopin_op7_3": {
+    "bars": 105,
+    "heads": 1235,
+    "sourceOnly": 0,
+    "exportOnly": 0
+  },
+  "chopin_op7_4": {
+    "bars": 45,
+    "heads": 663,
+    "sourceOnly": 0,
+    "exportOnly": 0
+  },
+  "chopin_op7_5": {
+    "bars": 20,
+    "heads": 252,
+    "sourceOnly": 0,
+    "exportOnly": 0
+  },
+  "chopin_op36": {
+    "bars": 110,
+    "heads": 2666,
+    "sourceOnly": 0,
+    "exportOnly": 0
+  },
+  "chopin_op44": {
+    "bars": 326,
+    "heads": 7556,
+    "sourceOnly": 0,
+    "exportOnly": 0
+  },
+  "chopin_op46": {
+    "bars": 279,
+    "heads": 8767,
+    "sourceOnly": 0,
+    "exportOnly": 0
+  },
+  "chopin_op72_3": {
+    "bars": 27,
+    "heads": 413,
+    "sourceOnly": 0,
+    "exportOnly": 0
+  },
+  "chopin_op72_4": {
+    "bars": 19,
+    "heads": 255,
+    "sourceOnly": 0,
+    "exportOnly": 0
+  },
+  "chopin_variations_b14": {
+    "bars": 187,
+    "heads": 2895,
+    "sourceOnly": 0,
+    "exportOnly": 0
+  },
+  "chopin_op22": {
+    "bars": 393,
+    "heads": 9749,
+    "sourceOnly": 0,
+    "exportOnly": 0
+  }
+}

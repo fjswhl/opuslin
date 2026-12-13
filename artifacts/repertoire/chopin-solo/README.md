@@ -1,0 +1,40 @@
+# 肖邦钢琴曲校订记录
+
+2026-12-13。首轮在原有 177 份可播放谱上增加 16 份，含一份单列的钢琴版。以独立作品或乐章计，Op. 1–72 的 178 个钢琴独奏位置从 166 增至 176。缺 Op. 71 第 2、3 首。原列 20 个未编号缺口补入五首，余 15 首。完整作品、异名、遗稿和其他编制分开统计。
+
+## 数字谱
+
+[肖邦研究所初版档案](https://github.com/pl-wnifc/humdrum-chopin-first-editions/tree/95dfb105c1669c72d10b04088566154f12d3dc1c/kern)的 12 份数字谱采用 CC BY 4.0。每份的首版出版者、制谱人、机构署名、授权及版本哈希见[清单](../../../catalog/collections/chopin-solo.json)。[成稿](../../../catalog/editions/chopin-solo)保留反复、倚音、调拍和声部。播放以当前 MusicXML 导入器为准，未展开反复与返始记号，原谱的文字速度与踏板不保证全部在播放中执行。
+
+- converter21 4.0.2 与 music21 10.5.2 按记谱转换。每四分音符默认 10,080 格，遇到不能整除的连音会产生极小的声部空隙，OSMD 无法排版。Op. 4、36、46 加乘 11，Op. 44 加乘 13，B. 14 加乘 17。Op. 22 取所需分母的最小公倍数 85,645,560。清除数字底本的校对警示，用普通文字标出速度单位。
+- Op. 4 第 27 小节的 8va 快速音型与前一小节相隔八度。Op. 7 第三首第 32 小节的左手降 A 对照 Kistner、Schlesinger、Wessel 三版。修复 Op. 36、44、22 的中间延音，Op. 46 第 216、218 小节的倚音和弦补回连向本音的 12 个起点。B. 14 按底本各变奏的节拍单位恢复速度。区别印本与编辑播放速度的说明见清单。
+- Op. 22 选 Schlesinger 版 022-1-Sm，开头行板、华丽大波洛奈兹与各次齐奏缩谱同在两行钢琴谱内。参见[亨乐版前言](https://www.henle.de/media/05/39/32/1690886061/0631-1690886061-sync.pdf)。独奏版单列，不占 178 个原作位置。
+- [逐小节复查](notes.json)涵盖 1,977 个书写小节的 41,547 个有音高的音头。读取 Humdrum 原谱的时间位置，按小节分别核对起拍、时值、音高、谱表和延音方向，包括和弦、同音叠置及装饰音。音头与播放器合并延音后的起音数口径不同。
+
+## 印本
+
+| 作品 | 底本及检查 |
+| --- | --- |
+| 侯爵加洛普舞曲 WN 59 | IMSLP #54986，第 1 页。识别器在划分声部时出错。按五行谱重新录入 28 小节，核对第 12、28 小节反复和中段降 G。 |
+| 如歌的小品 B. 84 | IMSLP #6555，第 47 页及 1834 年签名手稿 #339380。以印本为主，按四行双谱表录入 14 小节，检查第 3 小节两组三连音、第 6 小节临时记号和结尾低音。 |
+| G 大调与降 B 大调玛祖卡 B. 16 | IMSLP #136263，Breitkopf & Härtel 第十三卷第 2、3 页。按该版次序列 G 大调 WN 8、降 B 大调 WN 7。Audiveris 草稿有错谱表和缺音，重新录入并逐行对读。核对弱起、三连音、转调、Trio、两个结尾与返始。 |
+
+以上四份按公版音符重新制谱，省略指法，添加播放速度，Pianora 录入部分以 CC0 1.0 提供。未使用私人谱库文件。
+
+## 验收与复跑
+
+[浏览器导入排版](engraved.json)共 129 页。[本地 Chrome](local.json)逐一验证文件哈希、起播、后段定位、音频消息与结尾，另测 390 像素触控、作品搜索、第一奏鸣曲连续播放与三处和声。检查未覆盖每小节试听。
+
+```sh
+work=$(mktemp -d)
+git clone https://github.com/pl-wnifc/humdrum-chopin-first-editions "$work/upstream"
+git -C "$work/upstream" checkout 95dfb105c1669c72d10b04088566154f12d3dc1c
+uv run --python 3.12 --with converter21==4.0.2 --with music21==10.5.2 python artifacts/repertoire/chopin-solo/compare.py "$work/upstream/kern" > "$work/notes.json"
+diff artifacts/repertoire/chopin-solo/notes.json "$work/notes.json"
+python3 scripts/restore-collection.py catalog/collections/chopin-solo.json "$work/files"
+npm run --silent scores:check -- "$work"/files/chopin-solo/*.mxl
+# 启动开发服务后
+uv run --with playwright python scripts/audit-catalog-files.py catalog/collections/chopin-solo.json "$work/files" --dev-origin http://localhost:5173 --engrave --output "$work/engraved.json"
+# 发布后
+uv run --with playwright python scripts/verify-chopin-solo.py https://opuslin.uk "$work/browser"
+```
