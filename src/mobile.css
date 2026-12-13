@@ -235,7 +235,7 @@
   .page-editor .music-desk .desk-header small { display:none; }
   .page-editor .music-desk .follow-score { padding:5px 3px; }
   .page-editor .music-desk .follow-systems { gap:5px; }
-  .page-editor .music-desk .follow-system { max-height:clamp(54px, (100dvh - 240px) / 2, 114px); }
+  .page-editor .music-desk .follow-system { --row-limit:clamp(54px, (100dvh - 240px) / 2, 114px); }
   .page-editor .playback-keyboard { height:38px; }
   .listening-view:has(.stage-paper) {
     display:grid; grid-template-columns:minmax(0, 43fr) minmax(0,57fr); column-gap:18px; align-items:center;

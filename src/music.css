@@ -35,7 +35,7 @@
   box-shadow: 0 0 0 1px #54371620, 0 9px 20px -12px #46311a45;
 }
 .music-desk .follow-score { margin: 0; padding: 16px 9px; background: transparent; border: 0; }
-.music-desk .follow-system { max-height: 220px; mix-blend-mode: multiply; }
+.music-desk .follow-system { --row-limit: clamp(140px, (100dvh - 350px) / 2, 240px); max-height: none; mix-blend-mode: multiply; }
 .music-desk .follow-system[data-current=false] { opacity: .62; }
 .music-desk .follow-systems { gap: 14px; }
 .playback-keyboard {
@@ -100,7 +100,28 @@
 .advanced-settings { display: grid; gap: 12px; }
 .desk-studio { display: block; max-width: 950px; margin: 0 auto; padding: 0; }
 .studio-work { margin: 30px auto; }
-.studio-work .take-rail { margin-bottom: 20px; }
+.studio-work .take-rail { margin: 20px auto 0; max-width: 950px; }
+@media(min-width:881px) {
+  .studio-session:has(.desk-studio) {
+    display: grid; grid-template-columns: minmax(0,30fr) minmax(0,64fr);
+    column-gap: 6%; align-items: start; padding: 12px 0 24px;
+  }
+  .studio-session:has(.desk-studio) > :not(.studio-work,.session-head) { grid-column: 1/-1; }
+  .studio-session:has(.desk-studio) .session-head {
+    grid-area: 1/1; display: block; padding: 16px 0 0 4%; background: none; margin: 0;
+  }
+  .studio-session:has(.desk-studio) .session-head > .vinyl {
+    display: block; width: min(94%, 42vh); height: auto; margin: 0 0 32px 2%;
+  }
+  .studio-session:has(.desk-studio) .studio-views {
+    display: grid; grid-template-columns: 1fr 1fr; margin-top: 24px; background: var(--bg-2);
+  }
+  .studio-session:has(.desk-studio) .studio-views:has(button:nth-child(3):last-child) {
+    grid-template-columns: repeat(3,minmax(0,1fr));
+  }
+  .studio-session:has(.desk-studio) .studio-views button { justify-content: center; white-space: normal; padding: 6px; }
+  .studio-work { grid-area: 1/2; margin: 0; }
+}
 .studio-work #takesBar { display: flex; gap: 10px; flex-wrap: wrap; }
 .studio-work .take-card { min-width: 155px; }
 .record-session .studio-views { max-width: 100%; flex-wrap: wrap; border-radius: 22px; }
@@ -137,7 +158,7 @@
  .featured-intro:has(.listening-note) h1 { font-size: clamp(26px,6.7vw,38px); margin: 10px 0 5px; }
  .featured-intro:has(.listening-note) .album-actions { margin-top: 12px; }
  .featured-intro .listening-note { font-size: 12px; line-height: 1.55; margin-top: 5px; }
- .music-desk .follow-system { max-height: 180px; }
+ .music-desk .follow-system { --row-limit: 180px; }
  .music-desk .follow-systems { gap: 12px; }
  .desk-header,.page-turn { gap: 0; }
  .desk-header { padding-bottom: 8px; }

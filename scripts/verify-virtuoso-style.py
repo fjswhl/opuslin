@@ -32,6 +32,47 @@ def export(page, name):
     return notes
 
 
+def verify_performed_keys(page, name):
+    # CC64 keeps the strings sounding after the pianist lifts a finger.
+    # Compare the keyboard with the exported key releases, even on a long pedal.
+    page.get_by_role('button', name='跟谱听', exact=True).click()
+    clock = 0
+    events = []
+    for msg in mido.MidiFile(args.output / (name + '.mid')):
+        clock += msg.time
+        if msg.type in ('note_on', 'note_off'):
+            events.append((clock, msg.note, msg.type == 'note_on' and msg.velocity > 0))
+    frames = {}
+    for sec in [76.3, 76.4, 76.5, 76.7, 76.9, 77.0, 7.6, 7.7, 7.8, 7.9, 9.5]:
+        if any(abs(sec - s) < 0.005 for s, _, _ in events):
+            continue  # MIDI export and the transport use different clock resolutions.
+        expected = set()
+        for s, pitch, down in events:
+            if s > sec:
+                break
+            if down:
+                expected.add(pitch)
+            else:
+                expected.discard(pitch)
+        page.locator('#seekSlider').fill(str(sec))
+        page.wait_for_function("""pitches => [...document.querySelectorAll('.playback-keyboard [data-hand]')]
+            .map(k => k.dataset.pitch).join(',') === pitches""",
+            arg=','.join(map(str, sorted(expected))), timeout=4000)
+        frames[sec] = sorted(expected)
+    assert len(frames) >= 5
+    report[name]['pressedKeys'] = frames
+    original = page.viewport_size
+    for width, height in [(1366, 768), (1440, 940)]:
+        page.set_viewport_size(dict(width=width, height=height))
+        page.evaluate("scrollTo({top:0,behavior:'instant'})")
+        assert page.locator('.session-head .vinyl').bounding_box()['width'] > 180
+        keys = page.locator('.playback-keyboard').bounding_box()
+        page.screenshot(path=args.output / f"keyboard-{width}.png", animations="disabled")
+        assert keys['y'] + keys['height'] <= page.locator('.player').bounding_box()['y'], keys
+    page.set_viewport_size(original)
+    page.locator('#stopBtn').click()
+
+
 def shape(page):
     page.get_by_role('button', name='调整演绎', exact=True).click()
     return page.locator('.vn-style')
@@ -114,6 +155,7 @@ with sync_playwright() as pw:
             assert turn == [73,72,71,72], turn
             assert len(trill) >= 5 and all(n == (77,79)[i%2] for i,n in enumerate(trill)), trill
             report['library'].update(turn=turn, trill=trill)
+            verify_performed_keys(page, name)
         else:
             score = page.get_by_role('button', name='原谱演奏', exact=True)
             score.click()

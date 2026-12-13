@@ -19,7 +19,7 @@ function keyboardLayout(midi: Midi, notes: SimpleNote[]) {
     const { center } = pianoKeys[n.p - 21];
     left = Math.max(0, Math.min(left, Math.floor(center - 1)));
     right = Math.min(whiteKeyCount, Math.max(right, Math.ceil(center + 1)));
-    const end = n.s + n.d;
+    const end = n.s + Math.min(n.keyDuration ?? n.d, n.d);
     latest = Math.max(latest, end);
     return { start: n.s, end, latest, pitch: n.p, hand: hand.get(n)! };
   });

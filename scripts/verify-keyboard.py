@@ -136,6 +136,7 @@ with sync_playwright() as pw:
     seek.fill("1.72")
     score_svg(page, "xml")
     page.set_viewport_size({"width": 390, "height": 844})
+    page.locator(".piece-name h1").tap()
     page.evaluate("scrollTo(0,0)")
     score_svg(page, "xml-mobile")
     keyboard_bounds = keyboard.bounding_box()

@@ -123,9 +123,9 @@ export function StudioPanel({ publishableKey }: { publishableKey: string | null 
             </div>
             <h1>{display(title)}</h1>
             <div className="chips">
-              <Badge variant="surface">
+              {view !== 'music' && <Badge variant="surface">
                 <b className="tn">{bars}</b> {t('小节')}
-              </Badge>
+              </Badge>}
               <Badge variant="surface">
                 {savedMidi ? t('演奏时长') : t('原谱')} <b className="tn">{fmtTime(duration)}</b>
               </Badge>
@@ -179,10 +179,10 @@ export function StudioPanel({ publishableKey }: { publishableKey: string | null 
         )}
         {view === 'music' && score && !live ? (
           <div className="studio-work">
+            <MusicDesk studio title={display(title)} artist="" cover={4} />
             {takeCount > 1 && (
               <TakeRail onMore={() => (hasFlowTake ? setView('shape') : (location.hash = 'editor'))} />
             )}
-            <MusicDesk studio title={display(title)} artist="" cover={4} />
           </div>
         ) : (
           <div className={showTakeRail ? 'studio-grid console' : 'studio-grid studio-solo console'}>

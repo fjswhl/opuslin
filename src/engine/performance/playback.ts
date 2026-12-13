@@ -29,6 +29,6 @@ export function withSustain(notes: SimpleNote[], pedals: Pedal[]): SimpleNote[] 
     const strikes = byPitch.get(n.p)!;
     const next = strikes[after(strikes, n.s, (t) => t)] ?? Infinity;
     const up = releases[after(releases, off, (cc) => cc.time)]?.time ?? tail;
-    return { ...n, d: Math.max(n.d, Math.min(next, up) - n.s) };
+    return { ...n, keyDuration: n.keyDuration ?? n.d, d: Math.max(n.d, Math.min(next, up) - n.s) };
   });
 }

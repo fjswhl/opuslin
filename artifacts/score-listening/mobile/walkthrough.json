@@ -208,7 +208,7 @@
       "overflow": [],
       "bar": 755,
       "sheet": null,
-      "keys": 547.859375
+      "keys": 409.484375
     },
     {
       "name": "transcribe",
@@ -316,7 +316,7 @@
       "overflow": [],
       "bar": 327,
       "sheet": 109,
-      "keys": 307
+      "keys": 306.984375
     },
     {
       "name": "studio",
@@ -339,8 +339,8 @@
       ],
       "overflow": [],
       "bar": 755,
-      "sheet": 382.078125,
-      "keys": 672.390625
+      "sheet": 345.078125,
+      "keys": 635.375
     },
     {
       "name": "menu",
@@ -366,7 +366,7 @@
         ]
       ],
       "overflow": [],
-      "bar": 755,
+      "bar": null,
       "sheet": null,
       "keys": null
     },

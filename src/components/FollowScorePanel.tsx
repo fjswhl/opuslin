@@ -41,13 +41,13 @@ function ScoreWindow({ score, images, harmony, degrees, onTimeline }: { score: F
     });
     return marks;
   }, [score, midi, timeline, track, scoreDuration, liveStatus]);
-  // Reserve equal-height slots across page turns. The SVG scales uniformly
-  // inside the slot, so a tall chord can't push the keyboard up and down.
+  // Keep the keyboard still on page turns. Share this height between the two
+  // systems in proportion to their drawings so both staves have the same scale.
   const slotHeight = useMemo(() => {
     if (!onTimeline) return;
     const ratio = score.rows.reduce((max, row) =>
       Math.max(max, (row.bottom - row.top + 1.4) / (row.right - row.left + 4)), 0);
-    return Math.min(31, ratio * 100) + 'cqw';
+    return `min(${Math.min(31, ratio * 100)}cqw, var(--row-limit))`;
   }, [score, onTimeline]);
   const [position, setPosition] = useState({ index: 0, cueIndex: -1 });
   useEffect(() => {
@@ -99,6 +99,18 @@ function ScoreWindow({ score, images, harmony, degrees, onTimeline }: { score: F
   const active = entry.bar;
   const cue = entry.cues[position.cueIndex];
   const visible = view.nextRowIndex < 0 ? [viewIndex] : [viewIndex, view.nextRowIndex];
+  const layouts = visible.map(barIndex => {
+    const rowIndex = timeline[barIndex].bar.row;
+    const row = score.rows[rowIndex];
+    const height = row.bottom - row.top;
+    const width = row.right - row.left + 4;
+    const harmonyBand = labels[rowIndex]?.length ? (degrees ? 4.8 : 3) : 0;
+    const rowMarks = [...pencil].filter(([bar]) => bar.row === rowIndex);
+    const band = harmonyBand + (rowMarks.length ? 2.8 : 0);
+    return { barIndex, rowIndex, row, height, width, harmonyBand, rowMarks, band,
+      ratio: (height + 1.4 + band) / width };
+  });
+  const averageRatio = layouts.reduce((sum, r) => sum + r.ratio, 0) / layouts.length;
   const range = selection.range;
   const first = range ? Math.min(range.anchor, range.end) : -1;
   const last = range ? Math.max(range.anchor, range.end) : -1;
@@ -121,19 +133,12 @@ function ScoreWindow({ score, images, harmony, degrees, onTimeline }: { score: F
       : playback.rows.has(active.row) && <small>{t('点击音符可定位播放')}</small>}{t("第 {0} 小节", active.number)}</p>}
     <div className="follow-systems" data-playing={isPlaying} data-editable={canRegenerate} data-picking={selection.tapMode}
       {...selection.handlers}>
-      {visible.map((barIndex) => {
-        const rowIndex = timeline[barIndex].bar.row;
-        const row = score.rows[rowIndex];
+      {layouts.map(({ barIndex, rowIndex, row, height, width, harmonyBand, rowMarks, band, ratio }) => {
         const image = images[rowIndex];
         const pass = timeline[barIndex].pass;
         const here = active.row === rowIndex && entry.pass === pass;
-        const height = row.bottom - row.top;
-        const width = row.right - row.left + 4;
-        const harmonyBand = labels[rowIndex]?.length ? (degrees ? 4.8 : 3) : 0;
-        const rowMarks = [...pencil].filter(([bar]) => bar.row === rowIndex);
-        const pencilBand = rowMarks.length ? 2.8 : 0;
-        const band = harmonyBand + pencilBand;
-        return <svg className="follow-system" key={`${rowIndex}/${pass}`} role="group" style={{height: slotHeight}}
+        return <svg className="follow-system" key={`${rowIndex}/${pass}`} role="group"
+          style={slotHeight ? { height: `calc(${slotHeight} * ${ratio / averageRatio})` } : undefined}
           aria-label={t("第 {0} 行钢琴谱", rowIndex + 1)} data-row={rowIndex + 1} data-current={here}
           viewBox={`${row.left - 3} ${row.top - 0.7 - band} ${width} ${height + 1.4 + band}`}>
           <svg x={row.left-3} y={row.top-0.7} width={width} height={height+1.4}

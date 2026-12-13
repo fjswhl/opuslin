@@ -361,7 +361,8 @@ export function decodePerfState(perfState: PerfState): {
 
     const pitch = scoreData.pitches[i];
     perfDryNotes.push({ p: pitch, s: Number(curSec.toFixed(4)), d: Number(dryDur.toFixed(4)), v: vel });
-    perfSustainNotes.push({ scoreTime: scoreData.scoreSimpleNotes[i].s, p: pitch, s: Number(curSec.toFixed(4)), d: Number(susDur.toFixed(4)), v: vel });
+    perfSustainNotes.push({ scoreTime: scoreData.scoreSimpleNotes[i].s, p: pitch, s: Number(curSec.toFixed(4)),
+      keyDuration: Number(dryDur.toFixed(4)), d: Number(susDur.toFixed(4)), v: vel });
   }
   const perfDuration = perfSustainNotes.reduce((mx, n) => Math.max(mx, n.s + n.d), 0);
   return { perfDryNotes, perfSustainNotes, perfDuration: Number(perfDuration.toFixed(2)) };
