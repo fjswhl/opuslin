@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import source from '../../../catalog/works/albums.json?url&no-inline';
 import { chineseComposerNames } from '../../../catalog/composers';
+import type { EditionArt } from '../records/coverDesign';
 import type { Work } from './types';
 
 export type Edition = Work['scores'][number];
@@ -17,25 +18,11 @@ export interface Album {
   en: string;
   tracked: boolean;
   tracks: Track[];
+  art?: EditionArt;
 }
 
-const featuredArt: Record<string, number> = {
-  'chopin-nocturnes-op-9': 2, 'bach-wtc-1': 3, 'debussy-suite-bergamasque': 4,
-  'schumann-kinderszenen': 1, 'beethoven-moonlight': 0, 'bach-wtc-2': 3,
-  'chopin-preludes': 0, 'debussy-preludes-1': 1, 'bach-goldberg': 2, 'burgmuller-op-100': 4,
-  'chopin-etudes-10': 1, 'chopin-etudes-25': 4, 'debussy-preludes-2': 3,
-  'bach-inventions': 0, 'bach-sinfonias': 2, 'joplin-ragtime': 4,
-};
-
 export function albumArt(album: Album) {
-  const {composer, en, name} = album;
-  const subtitle = en || name;
-  const code = [...album.id].reduce((value, c) => (value * 31 + c.charCodeAt(0)) % 997, 0);
-  return {
-    id: featuredArt[album.id] ?? code % 5,
-    title: composer,
-    subtitle: subtitle.length > 40 ? subtitle.slice(0,39)+'…' : subtitle,
-  };
+  return { albumId: album.id, art: album.art, title: album.composer, subtitle: album.en || album.name };
 }
 
 export function albumTitle(album: Album, chinese: boolean) {
@@ -68,11 +55,12 @@ function searchable(values: (string | undefined)[]) {
   return ' ' + searchTerms(values.join(' ')).join(' ') + ' ';
 }
 
-function indexAlbums(albums: Album[]) {
+function indexAlbums(albums: Album[], covers: Record<string, EditionArt>) {
   const byScore = new Map<string, Album>();
   const byId = new Map<string, Album>();
   const composers = new Map<string, number>();
   const entries = albums.map(album => {
+    album.art = covers[album.id];
     byId.set(album.id, album);
     composers.set(album.composer, (composers.get(album.composer) ?? 0) + 1);
     const head = searchable([album.composer, chineseComposerNames[album.composer], album.name, album.en,
@@ -110,15 +98,21 @@ export function matchAlbums(index: AlbumIndex, term: string, composer: string) {
   return direct.concat(related);
 }
 
-// The album browser and contextual links share one request. Do not load the
-// reference catalogue or fan out to the per-composer API to build an album.
+// Load the musical artwork in parallel with the searchable index. A failed
+// illustration download must not prevent opening or playing a score.
 let ready: AlbumIndex | undefined;
 let loading: Promise<AlbumIndex> | undefined;
 function load() {
-  return loading ??= fetch(source).then(async response => {
-    if (!response.ok) throw Error('Album index HTTP ' + response.status);
-    return ready = indexAlbums(await response.json());
-  }).finally(() => { loading = undefined; });
+  return loading ??= Promise.all([
+    fetch(source).then(response => {
+      if (!response.ok) throw Error('Album index HTTP ' + response.status);
+      return response.json();
+    }),
+    import('../../../catalog/works/openings.json')
+      .then(data => data.default as Record<string, EditionArt>)
+      .catch(() => ({})),
+  ]).then(([albums, covers]) => ready = indexAlbums(albums, covers))
+    .finally(() => { loading = undefined; });
 }
 
 export function useAlbumIndex(enabled = true) {

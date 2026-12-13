@@ -5,6 +5,7 @@ import type { MessageKey } from '../../i18n/catalog';
 import { Button } from '../ui/button';
 import { Select, SelectOption } from '../ui/select';
 import { Jacket } from '../records/Artwork';
+import { useScoreArtwork } from './albumIndex';
 import { AlbumLinks } from './AlbumLinks';
 import { availability, type Result, type Work, type WorkQuery } from './types';
 import './repertoire.css';
@@ -76,6 +77,7 @@ function Details({ work: w, part, openScore }: { work: Work; part: number; openS
   const chinese = useLocale() === 'zh-CN';
   const [expanded, setExpanded] = useState(false);
   const title = nameOf(w, chinese);
+  const artwork = useScoreArtwork(w.scores[0]?.[0]);
   const author = authorOf(w, chinese);
   const source = 'https://imslp.org/wiki/' + encodeURIComponent((w.title+' ('+w.author+')').replaceAll(' ', '_'));
   const missing = w.links.flatMap((ids,i) => ids.length ? [] : [i+1]);
@@ -95,7 +97,7 @@ function Details({ work: w, part, openScore }: { work: Work; part: number; openS
   }, [part]);
   return <>
     <div className="work-feature">
-      <Jacket id={w.id % 5} title={w.author.split(',')[0]} subtitle={w.opus.split(';')[0]} />
+      <Jacket {...(artwork ?? { albumId: 'work-' + w.id, title: w.author.split(',')[0], subtitle: w.opus.split(';')[0] })} />
       <div>
         <div className="work-byline">{author}{chinese && w.zh && <span>{w.author}</span>}</div>
         <h1>{title}</h1>

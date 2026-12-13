@@ -1,3 +1,4 @@
+import { albumArt, useAlbumIndex } from '../repertoire/albumIndex';
 import { normalizeSearch, searchTerms } from '../../../catalog/search';
 import { useEffect, useState } from 'react';
 import { BookOpen, Disc3, Trash2, History } from 'lucide-react';
@@ -94,6 +95,7 @@ export default function MyPerformances({
     group((locale === 'en' ? f.displayNameEn || f.nameEn : '') || f.displayName || f.name, f.id).favorite = f;
   for (const row of saved) group(row.work || row.title, row.pieceId).records.push(row);
   for (const row of history) group(row.title, row.pieceId).recent.push(row);
+  const {index} = useAlbumIndex([...groups.values()].some(group => !!group.id));
   const filtered = [...groups.values()].filter((g) => {
     const haystack = normalizeSearch(
       [
@@ -126,11 +128,12 @@ export default function MyPerformances({
       )}
       <div className="music-shelf">
         {filtered.map((g) => {
+          const album = g.id && index?.byScore.get(g.id);
           const cover = albums.findIndex((a) => a.score === g.id);
           return (
             <article key={g.key} className="music-group">
               <header>
-                <Jacket id={cover === -1 ? 4 : cover} />
+                <Jacket {...(album ? albumArt(album) : {id: cover === -1 ? 4 : cover})} />
                 <h3>{g.title}</h3>
                 {g.favorite && <FavoriteButton score={g.favorite} />}
                 {g.id && (
