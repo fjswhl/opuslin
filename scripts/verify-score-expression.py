@@ -53,6 +53,11 @@ def open_page(browser, path=None, width=1360):
     expect(page.locator('#listeningVersion')).to_have_attribute('data-value', 'virtuosonet', timeout=90000)
     expect(page.locator('#playBtn')).to_be_enabled()
     page.locator('.follow-system').first.wait_for()
+    if path:
+        # Every import opens in a fresh context. Its pages and take must never
+        # enter the persistent listening cache reserved for public editions.
+        assert not page.evaluate("caches.has('pianora-listening-v1')")
+        report.setdefault('importsOutsideCatalogCache', []).append(path.name)
     return page
 
 

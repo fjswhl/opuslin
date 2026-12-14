@@ -9,6 +9,7 @@ import { sheetLayouts } from './sheetLayout';
 import { importedSheetLoader } from './importedSheet';
 import type { ImportedScoreData } from './scoreImport';
 import type { WrittenChord } from './harmony';
+import type { ListeningTakes } from './performance/listening';
 
 import { lilyExpression } from './performance/lilyExpression';
 
@@ -22,7 +23,7 @@ const editions = import.meta.glob<string>('../assets/score-playback/*.mid', {
   import: 'default',
   eager: true,
 });
-const inflight = new Map<string, ReturnType<typeof prepare>>();
+const inflight = new Map<string, Promise<Piece>>();
 async function prepare(id: string, source: string, imported: ImportedScoreData | null) {
   if (imported) {
     return {
@@ -64,7 +65,9 @@ async function prepare(id: string, source: string, imported: ImportedScoreData |
         ornaments = readLilyOrnaments(scoreMidi, (signs as Record<string, string>)[id] ?? '', composer);
       } else {
         const entry = await res.formData();
-        expressionText = String(entry.get('expression') ?? '');
+        // Multipart FormData normalizes newlines to CRLF. Keep the final
+        // articulation or tie flag identical to the compiler output.
+        expressionText = String(entry.get('expression') ?? '').replace(/\r\n/g, '\n');
         scoreMidi = new Midi(await (entry.get('midi') as Blob).arrayBuffer());
         ornaments = JSON.parse(String(entry.get('ornaments')));
         rawAnnotations = JSON.parse(String(entry.get('arpeggios')));
@@ -99,7 +102,7 @@ async function prepare(id: string, source: string, imported: ImportedScoreData |
 
 // Keep recently opened public editions with their parsed timeline. Limit the
 // total SVG text across both layouts and skip large or private imports.
-type Piece = Awaited<ReturnType<typeof prepare>>;
+type Piece = Omit<Awaited<ReturnType<typeof prepare>>, 'loadTake'> & ListeningTakes;
 const recent = new Map<string, { piece: Piece; chars: number }>();
 
 function trimEditions() {
@@ -112,10 +115,11 @@ function trimEditions() {
   }
 }
 
-export function preparePiece(id: string, source: string, imported: ImportedScoreData | null, url?: string) {
-  const xmlHash = imported?.musicXmlText && url?.match(/\/([a-f0-9]{64})\./)?.[1];
+export function preparePiece(id: string, source: string, imported: ImportedScoreData | null, url?: string): Promise<Piece> {
+  const file = url?.match(/^\/api\/catalog\/files\/([a-f0-9]{64}\.(?:ly|xml|mxl|musicxml))$/)?.[1];
+  const xmlHash = imported?.musicXmlText && file;
   if (imported && !xmlHash) return prepare(id, '', imported);
-  const key = id + '\n' + (xmlHash || source);
+  const key = id + '\n' + (xmlHash ? xmlHash + '\n' + imported?.composer : source);
   const cached = recent.get(key);
   if (cached) {
     recent.delete(key);
@@ -124,8 +128,17 @@ export function preparePiece(id: string, source: string, imported: ImportedScore
   }
   const prior = inflight.get(key);
   if (prior) return prior;
-  const job = prepare(id, source, imported).then(piece => {
+  const job = prepare(id, source, imported).then(async (piece: Piece) => {
     if (!url || id === 'custom' || piece.scoreMidi.tracks.reduce((n, t) => n + t.notes.length, 0) > 10000) return piece;
+    if (file && !piece.loadTake && 'caches' in window && typeof CompressionStream !== 'undefined' &&
+        typeof DecompressionStream !== 'undefined') {
+      // Vite's hashed module URL changes with the renderer or model code.
+      const prefix = new URL(import.meta.url).pathname + '/listening/' + file + '/' +
+        encodeURIComponent(imported?.composer ?? '') + '/';
+      const disk = await import('./catalogListening')
+        .then(m => m.catalogListening(prefix, piece.loadPages, !!xmlHash)).catch(() => undefined);
+      if (disk) piece = { ...piece, ...disk };
+    }
     const entry = { piece: { ...piece }, chars: imported?.musicXmlText?.length ?? source.length };
     entry.piece.loadPages = sheetLayouts(async compact => {
       const pages = await piece.loadPages(compact);

@@ -5,9 +5,14 @@ import type { Performance, Progress, PerformanceMarks } from './types';
 
 export const listeningSeed = 42;
 
-// Keep recent interpretations in this tab only. Editions with matching titles
+// Private imports use this tab-local cache only. Editions with matching titles
 // can have different notes, repeats, or expression marks.
 const recent = new Map<string | File, Performance>();
+
+export interface ListeningTakes {
+  loadTake?: (signal: AbortSignal) => Promise<Performance | undefined>;
+  saveTake?: (result: Performance) => void;
+}
 
 async function editionKey(source: string | File, composer = '') {
   if (typeof source === 'string' || !crypto.subtle) return source;
@@ -24,7 +29,7 @@ export function isKeyboardScore(midi: Midi) {
 
 export async function performForListening(
   midi: Midi, source: string | File, imported: ImportedScoreData | null, progress: Progress, signal: AbortSignal, marks?: PerformanceMarks,
-  loadTake?: (signal: AbortSignal) => Promise<Performance | undefined>,
+  edition?: ListeningTakes,
 ) {
   const key = await editionKey(source, imported?.composer);
   signal.throwIfAborted();
@@ -36,7 +41,7 @@ export async function performForListening(
   const score = modelScore(midi, composer, marks ?? imported?.performanceMarks);
   // The public edition uses the same predictions as a local render. Keep
   // ornament realization and all subsequent interpretation controls live.
-  const take = await loadTake?.(signal);
+  const take = await edition?.loadTake?.(signal);
   signal.throwIfAborted();
   const valid = take && Array.isArray(take.notes) && Array.isArray(take.pedals) && Array.isArray(take.tempo)
     && take.notes.length === score.notes.length
@@ -48,6 +53,7 @@ export async function performForListening(
   signal.throwIfAborted();
   if (result.notes.length !== score.notes.length) throw new Error('Incomplete VirtuosoNet performance');
   if (result.notes.length <= 10000) {
+    if (!valid) edition?.saveTake?.(result);
     if (recent.size >= 4) recent.delete(recent.keys().next().value!);
     recent.set(key, result);
   }

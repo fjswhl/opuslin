@@ -22,6 +22,7 @@ parser.add_argument("--dist", type=Path, default=Path("dist"))
 parser.add_argument("--out", type=Path, required=True)
 parser.add_argument("--runs", type=int, default=3)
 parser.add_argument("--editions", action="store_true", help="check prepared takes and layouts instead of timing")
+parser.add_argument("--reopen", choices=["baseline", "verify"], help="reopen public scores in fresh tabs")
 args = parser.parse_args()
 args.out.mkdir(parents=True, exist_ok=True)
 scores = {}
@@ -35,6 +36,18 @@ for number, item in enumerate(json.loads(Path("catalog/seed/manifest.json").read
     files[item["url"]] = data
 first = "mozart_sonata_k545_1"
 sequence = [first, "bach_wtc1_prelude1", "beethoven_fur_elise", first]
+
+if args.reopen:
+    # A real, unbundled MusicXML edition and a LilyPond score under a new
+    # catalog ID. Neither may consume the built-in performance or sheet URLs.
+    item = next(s for s in json.loads(Path("catalog/collections/chopin-solo.json").read_text())["scores"]
+                if s["id"] == "chopin_op7_1")
+    data = (Path("catalog/editions") / item["file"]).read_bytes()
+    assert hashlib.sha256(data).hexdigest() == item["sha256"]
+    item.update(number=len(scores)+1, url="/api/catalog/files/" + item["sha256"] + ".mxl")
+    scores[item["id"]] = item
+    files[item["url"]] = data
+    scores["remote_bach"] = dict(scores["bach_wtc1_prelude1"], id="remote_bach", number=len(scores)+1)
 
 
 class Site(SimpleHTTPRequestHandler):
@@ -55,7 +68,8 @@ class Site(SimpleHTTPRequestHandler):
                 result = scores[path.split("/")[-1]]
             body = json.dumps(result).encode()
         self.send_response(200)
-        self.send_header("Content-Type", "text/plain" if path in files else "application/json")
+        self.send_header("Content-Type", "application/vnd.recordare.musicxml" if path.endswith(".mxl")
+                         else "text/plain" if path in files else "application/json")
         self.send_header("Content-Length", str(len(body)))
         self.end_headers()
         self.wfile.write(body)
@@ -163,6 +177,60 @@ def measure(pw, index):
     return times
 
 
+def reopen(pw, index):
+    report = {}
+    for piece in ["chopin_op7_1", "remote_bach"]:
+        browser = pw.chromium.launch(channel="chrome", args=["--mute-audio"])
+        context = browser.new_context(locale="zh-CN", service_workers="block", viewport={"width": 1440, "height": 950})
+        visits = report[piece] = []
+        cases = ["first", "reopened"]
+        if args.reopen == "verify" and index == 1:
+            cases += ["damaged", "unavailable"]
+        for case in cases:
+            page = context.new_page()
+            page.set_default_timeout(90000)
+            workers, errors, requests = [], [], []
+            page.on("worker", lambda w: workers.append(urlsplit(w.url).path))
+            page.on("pageerror", lambda e: errors.append(str(e)))
+            page.on("request", lambda r: requests.append(urlsplit(r.url).path))
+            page.add_init_script(probe.replace(first, piece))
+            if case == "unavailable":
+                page.add_init_script("""const open=caches.open.bind(caches);
+                    caches.open=name=>name.startsWith('pianora-listening-')?Promise.reject(Error('no storage')):open(name)""")
+            page.goto(origin+"/#editor", wait_until="domcontentloaded")
+            page.wait_for_function("checkpoints.scoreMs && checkpoints.readyMs")
+            page.locator("#playBtn").click()
+            page.wait_for_function("checkpoints.attackMs!==undefined && document.querySelector('.playback-keyboard [data-hand]')!==null")
+            page.locator("#stopBtn").click()
+            with page.expect_download() as download:
+                page.get_by_role("button", name="下载 MIDI", exact=True).click()
+            sha = hashlib.sha256(Path(download.value.path()).read_bytes()).hexdigest()
+            assert args.reopen == "baseline" or not visits or sha == visits[0]["midi"], (case, sha)
+            stats = page.evaluate("({...checkpoints,...blobs(),hits:document.querySelectorAll('.score-note-hit').length})")
+            stats.pop("decoding")
+            assert stats["hits"] and (not visits or stats["hits"] == visits[0]["hits"])
+            stats.update(case=case, midi=sha, workers=workers, osmd=any("opensheetmusicdisplay" in p for p in requests))
+            if index == 1:
+                page.locator(".desk-reader").screenshot(path=args.out/f"{piece}-{case}.png", animations="disabled")
+            if case == "reopened" and args.reopen == "verify":
+                assert not workers and not stats["osmd"], stats
+                if index == 1:
+                    count = page.evaluate("""async () => {
+                        const c = await caches.open('pianora-listening-v1'), keys=await c.keys();
+                        for (const k of keys) await c.put(k, new Response('bad cache'));
+                        return keys.length;
+                    }""")
+                    assert count == 2, count
+            else:
+                assert workers, (case, stats)
+            assert not errors, errors
+            visits.append(stats)
+            print(index, piece, case, stats["scoreMs"], workers, flush=True)
+            page.close()
+        browser.close()
+    (args.out / f"reopen-{index}.json").write_text(json.dumps(report, indent=2))
+
+
 def verify_editions(pw):
     """Cover every digest in both layouts. Any unexpected compiler/model job is a miss."""
     ids = json.loads(Path("src/assets/score-playback/index.json").read_text())
@@ -208,12 +276,15 @@ server = ThreadingHTTPServer(("127.0.0.1", 0), lambda *a: Site(*a, directory=str
 origin = "http://127.0.0.1:" + str(server.server_port)
 threading.Thread(target=server.serve_forever, daemon=True).start()
 with sync_playwright() as engine:
-    if args.editions:
+    if args.reopen:
+        for i in range(args.runs):
+            reopen(engine, i+1)
+    elif args.editions:
         verify_editions(engine)
     else:
         runs = [measure(engine, i+1) for i in range(args.runs)]
 server.shutdown()
-if args.editions:
+if args.editions or args.reopen:
     raise SystemExit
 medians = [{k: statistics.median(t[k] for t in track) if isinstance(v, (float, int)) else v
             for k, v in track[0].items()} for track in zip(*runs)]

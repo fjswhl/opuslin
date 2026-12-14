@@ -141,11 +141,14 @@ The player fetches only the requested piece and layout. Public LilyPond editions
 
 After a public LilyPond source changes, regenerate MIDI and expression data with `node scripts/prepare-score-playback.mjs`. Run `npm run setup:sheets` when a source, engraving hook, layout or LilyPond version changes and commit the resulting `.wide.bin` and `.compact.bin` files. Run `npm run setup:listening` to check the sheets and regenerate the ignored `.take.bin` files after a score or model change, then rebuild.
 
+For other public LilyPond and MusicXML editions, the browser can reuse rendered pages and the default performance across visits. Cache Storage keeps up to 40 compressed entries of at most 2 MiB each, keyed by application build, file digest, layout and composer where applicable. Private imports stay out of this cache. A missing entry or unavailable storage falls back to local rendering.
+
 For a repeatable comparison, use Chrome and the same local soundfont, runtime and packs in both builds. Serve the catalog fixtures from the benchmark itself. Each run uses a fresh browser profile with service workers disabled. The JSON records time to decoded score, enabled play button and first note command, plus sampled RSS of the largest renderer. The note command precedes device output. Compare MIDI hashes alongside the medians and screenshots.
 
 ```sh
 uv run --with playwright python scripts/benchmark-listening.py --out artifacts/listening --runs 3
 uv run --with playwright python scripts/benchmark-listening.py --out artifacts/listening --editions
+uv run --with playwright python scripts/benchmark-listening.py --out artifacts/listening --reopen verify
 ```
 
 On macOS, run `swift scripts/verify-webkit-score.swift http://127.0.0.1:4173 artifacts/safari-score` against the preview to check K. 545 in the system WebKit. Append `390` for the narrow layout. Each run writes a screenshot and a JSON report to the specified directory.
