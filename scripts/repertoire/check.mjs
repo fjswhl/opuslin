@@ -32,7 +32,7 @@ const { outputFiles } = await build({
     resolveDir: fileURLToPath(new URL('../../src/engine/', import.meta.url)),
   },
   bundle: true, write: false, format: 'esm', platform: 'node', target: 'node24',
-  loader: { '.ily': 'text' },
+  loader: { '.ily': 'text', '.woff2': 'dataurl' },
   // The compiler locates its WASM assets relative to its own module URL.
   plugins: [{
     name: 'local-lilypond',

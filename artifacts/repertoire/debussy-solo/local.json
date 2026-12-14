@@ -1,0 +1,347 @@
+{
+  "origin": "http://127.0.0.1:5197",
+  "files": {
+    "debussy_l108": "abfa6bc0b41bc78075ea7f880a457fc59be1f57d296fa8bc0dcfe07b2f9d155d",
+    "debussy_l117_07": "4c14679f1f6fb52f2b5fb18dec0603ab6a599d5e7dfb51e0706bfb97a7800544",
+    "debussy_l117_09": "e6bb99bd04c73a45f10b535e60b55ad984bef9079a05c6943f8c3f4b934ed76c",
+    "debussy_l117_11": "5c0353820ae75a890b9762d914bc9cbb5dd59b71a1800700a1520419e303ac32",
+    "debussy_l123_03": "521e0584f359162412b8c7a582fa80dd8195c03ac0ba1fcc5a94d3326990709f",
+    "debussy_l123_08": "baec2b30198570a10f5f068feb46ee6a760c7cf0d60a5c112463b7d0cc601890",
+    "debussy_l123_10": "52e8896cf8039efcf0b1c1e4975841f6597efb70bc6baa6acf400a7ea6edbbea",
+    "debussy_l123_11": "533ae691f9938a3ddb2ded003c8f6e5832c4b2ade485b8b7f5472d564bc0f9c6",
+    "debussy_l138": "e5eb1889815321ee6f2c25a05713aef395244c716a9aa737296848142db0ef37",
+    "pdmx_29514": "336bd61d0295b4c6ef6808371bbbd388e6639f2edb414a82d65288abe705905d",
+    "pdmx_29546": "c784661544c58004c1efeec8c1051ee77277632584ead7ae5a765aa86612428f",
+    "pdmx_29517": "a1f6adfbf5f5f82ac13160f970a2b17f91a4c6e2e269f2f9b097d2e7ee1f73e1",
+    "pdmx_5715607": "cbbcb10a0ed3dcbc366add75a67f91002b162da2024a0102d109777f2d7e7293",
+    "pdmx_5835723": "543ab5c69ca566b271f24a02a068c3d98529fd98b1b455a983f7395586c365c9",
+    "pdmx_6168143": "bff559b53f6e316137853dba5663940ae5203e8c3853df9c5096a9b546392a8f",
+    "pdmx_101607": "9d8f2aeda5cb597cee4c8b446c1e506bd4e251e38be993e4b5c3c6c56830f694",
+    "pdmx_113076": "c2f72f64fd21ea8dd367b98d76f95b390cdb7fdb3fbc8718c8d961bc48861de4",
+    "pdmx_6170327": "b3f322b29a4aadf161b1372431613744088e2aec6d1d282bd4441d63d497c292",
+    "pdmx_86980": "ec0295a264bafdb3d0b554ba497a377206034706eebebb78d38e38b790bb965f",
+    "pdmx_6078729": "5eca61a6c07f402437d029e93ce1f0a9a777d5339229828d94e6164175d8a01e",
+    "pdmx_86941": "f4f1ab9d4e442e305fda250050aaf3d37246eb13537b2db921f8b3191878bd44",
+    "pdmx_5125937": "00d8d2918c814fedeb81c3182c7b17e3d334a369cdf25544d797e8439e8d6247",
+    "pdmx_6305197": "a0c9c2f4a0980a03f07341421f5ef16bea5113ce22a19f20f45ca23a0042572e",
+    "pdmx_86943": "fb2ca04e4e48066a372c769c9367128b8415372152efe581eff9f50c7caeee69",
+    "pdmx_6197179": "0f1d24a41b7438402717d74ee03a54cffd66c9d794546b612ccf859d73122497",
+    "pdmx_6195188": "e63143dcb5f6a05bb5544f2935049939de7c48138e55bc8f2a6d4bb3e5671b89",
+    "pdmx_6189705": "3e06ed225069a7dea46b9fa8699068373d112bbfe79a2940508edfd808d95699",
+    "pdmx_6187793": "100df50263e495a5c9aa7501e1d1d4fffa7754d60443e1305610b8c1adc5837b",
+    "pdmx_6186267": "d59734ddc3130f7d493ca9f4db09fa9c574166399fcc5c3760c31cb85dabc065",
+    "pdmx_6184900": "e34dc5822b7c004b08b26c860708636d31023d38a4e613ec961b680c9ccd30de",
+    "pdmx_6182418": "313fbaf00eaaf43734efbda450ae94d00ec0fc133ae8ba20e16d441d5f57b66b",
+    "pdmx_6177740": "0e470d908bfb233198df02811cdad1d3fea831cd65ac8336ead903a21e3692df"
+  },
+  "searches": {
+    "德彪西 CD 125": 2394,
+    "德彪西 CD 131": 2396,
+    "德彪西 竞赛小品": 7052,
+    "德彪西 悲歌": 424981
+  },
+  "playback": [
+    {
+      "id": "debussy_l108",
+      "title": "竞赛小品· CD 117",
+      "duration": 35.416548732823316,
+      "attacks": 1,
+      "seek": "27.7",
+      "bar": "21",
+      "afterSeek": 10,
+      "ended": true
+    },
+    {
+      "id": "debussy_l117_07",
+      "title": "前奏曲集 I· 第 7 首· 西风所见",
+      "duration": 162.4588637509784,
+      "attacks": 2,
+      "seek": "126.8",
+      "bar": "55",
+      "afterSeek": 10,
+      "ended": true
+    },
+    {
+      "id": "debussy_l117_09",
+      "title": "前奏曲集 I· 第 9 首· 中断的小夜曲",
+      "duration": 92.86149569924831,
+      "attacks": 2,
+      "seek": "72.5",
+      "bar": "104",
+      "afterSeek": 3,
+      "ended": true
+    },
+    {
+      "id": "debussy_l117_11",
+      "title": "前奏曲集 I· 第 11 首· 帕克之舞",
+      "duration": 171.70454503146956,
+      "attacks": 2,
+      "seek": "134",
+      "bar": "75",
+      "afterSeek": 5,
+      "ended": true
+    },
+    {
+      "id": "debussy_l123_03",
+      "title": "前奏曲集 II· 第 3 首· 葡萄酒之门",
+      "duration": 148.0078146292273,
+      "attacks": 2,
+      "seek": "115.5",
+      "bar": "70",
+      "afterSeek": 5,
+      "ended": true
+    },
+    {
+      "id": "debussy_l123_08",
+      "title": "前奏曲集 II · 第 8 首 · 水妖",
+      "duration": 189.41420574690355,
+      "attacks": 4,
+      "seek": "147.8",
+      "bar": "62",
+      "afterSeek": 4,
+      "ended": true
+    },
+    {
+      "id": "debussy_l123_10",
+      "title": "前奏曲集 II· 第 10 首· 古瓮",
+      "duration": 147.37496807843198,
+      "attacks": 4,
+      "seek": "115.1",
+      "bar": "26",
+      "afterSeek": 10,
+      "ended": true
+    },
+    {
+      "id": "debussy_l123_11",
+      "title": "前奏曲集 II· 第 11 首· 交替三度",
+      "duration": 192.22465553546178,
+      "attacks": 2,
+      "seek": "150",
+      "bar": "129",
+      "afterSeek": 4,
+      "ended": true
+    },
+    {
+      "id": "debussy_l138",
+      "title": "悲歌 · CD 146",
+      "duration": 101.81785465419247,
+      "attacks": 2,
+      "seek": "79.5",
+      "bar": "17",
+      "afterSeek": 5,
+      "ended": true
+    },
+    {
+      "id": "pdmx_29514",
+      "title": "Children's Corner - Doctor Gradus ad Parnassum",
+      "duration": 272.5704794806392,
+      "attacks": 1,
+      "seek": "217.2",
+      "bar": "47",
+      "afterSeek": 2,
+      "ended": true
+    },
+    {
+      "id": "pdmx_29546",
+      "title": "Children's Corner - Jimbo's Lullaby",
+      "duration": 223.98659393322478,
+      "attacks": 1,
+      "seek": "174.8",
+      "bar": "65",
+      "afterSeek": 3,
+      "ended": true
+    },
+    {
+      "id": "pdmx_29517",
+      "title": "Children's Corner - The Little Shepherd",
+      "duration": 186.56104141496152,
+      "attacks": 1,
+      "seek": "145.6",
+      "bar": "25",
+      "afterSeek": 10,
+      "ended": true
+    },
+    {
+      "id": "pdmx_5715607",
+      "title": "Hommage à Rameau de Images (2) Claude Debussy",
+      "duration": 388.2194987058011,
+      "attacks": 2,
+      "seek": "302.9",
+      "bar": "61",
+      "afterSeek": 7,
+      "ended": true
+    },
+    {
+      "id": "pdmx_5835723",
+      "title": "Mouvement (Images Nr. III) C. Debussy",
+      "duration": 223.386847561234,
+      "attacks": 2,
+      "seek": "174.3",
+      "bar": "139",
+      "afterSeek": 7,
+      "ended": true
+    },
+    {
+      "id": "pdmx_6168143",
+      "title": "Claude Debussy Pour le Piano II Sarabande",
+      "duration": 257.4290959671574,
+      "attacks": 6,
+      "seek": "200.9",
+      "bar": "57",
+      "afterSeek": 9,
+      "ended": true
+    }
+  ],
+  "sequence": {
+    "debussy-preludes-1": [
+      {
+        "id": "pdmx_101607",
+        "title": "Debussy - Préludes - Book I - I",
+        "duration": 132.83698573772787,
+        "attacks": 6
+      },
+      {
+        "id": "pdmx_113076",
+        "title": "Debussy - Préludes - Book I - II",
+        "duration": 181.06628166319504,
+        "attacks": 2
+      },
+      {
+        "id": "pdmx_6170327",
+        "title": "Debussy Prelude Bk 1 No 3 Le Vent dans la plaine",
+        "duration": 114.40928105052618,
+        "attacks": 7
+      },
+      {
+        "id": "pdmx_86980",
+        "title": "第 4 首· 声音和香气在晚风中飘荡",
+        "duration": 131.49238960276335,
+        "attacks": 1
+      },
+      {
+        "id": "pdmx_6078729",
+        "title": "Les collines d'Anacapri",
+        "duration": 177.96520426716964,
+        "attacks": 1
+      },
+      {
+        "id": "pdmx_86941",
+        "title": "Debussy - Préludes - Book I - VI",
+        "duration": 193.89410520162815,
+        "attacks": 2
+      },
+      {
+        "id": "debussy_l117_07",
+        "title": "前奏曲集 I· 第 7 首· 西风所见",
+        "duration": 162.4588637509784,
+        "attacks": 4
+      },
+      {
+        "id": "pdmx_5125937",
+        "title": "Debussy - La fille aux cheveux de lin",
+        "duration": 125.42722734007353,
+        "attacks": 1
+      },
+      {
+        "id": "debussy_l117_09",
+        "title": "前奏曲集 I· 第 9 首· 中断的小夜曲",
+        "duration": 92.86149569924831,
+        "attacks": 1
+      },
+      {
+        "id": "pdmx_6305197",
+        "title": "Claude Debussy: La cathédrale engloutie (The Submerged Cathedral)",
+        "duration": 344.7585166541866,
+        "attacks": 6
+      },
+      {
+        "id": "debussy_l117_11",
+        "title": "前奏曲集 I· 第 11 首· 帕克之舞",
+        "duration": 171.70454503146956,
+        "attacks": 1
+      },
+      {
+        "id": "pdmx_86943",
+        "title": "Debussy - Préludes - Book I - XII",
+        "duration": 129.40720368753747,
+        "attacks": 2
+      }
+    ],
+    "debussy-preludes-2": [
+      {
+        "id": "pdmx_6197179",
+        "title": "Debussy Prelude Book 2 No 1 Brouillards",
+        "duration": 144.36261955509212,
+        "attacks": 4
+      },
+      {
+        "id": "pdmx_6195188",
+        "title": "Debussy Prelude Book 2 No 2 Feuilles mortes",
+        "duration": 140.98526411748747,
+        "attacks": 8
+      },
+      {
+        "id": "debussy_l123_03",
+        "title": "前奏曲集 II· 第 3 首· 葡萄酒之门",
+        "duration": 148.0078146292273,
+        "attacks": 2
+      },
+      {
+        "id": "pdmx_6189705",
+        "title": "Debussy Prelude Book 2 No 4 Les fees sont d'exquises danseuses",
+        "duration": 176.94940665617943,
+        "attacks": 8
+      },
+      {
+        "id": "pdmx_6187793",
+        "title": "Debussy Prelude Book 2 No 5 Bruyères",
+        "duration": 133.93721271809457,
+        "attacks": 1
+      },
+      {
+        "id": "pdmx_6186267",
+        "title": "Debussy Prelude Book 2 No 6 General Lavine - excentric",
+        "duration": 120.05404523220986,
+        "attacks": 1
+      },
+      {
+        "id": "pdmx_6184900",
+        "title": "Debussy Prelude Book 2 No 7 La terrasse des audiences du clair de lune",
+        "duration": 202.77016623599218,
+        "attacks": 1
+      },
+      {
+        "id": "debussy_l123_08",
+        "title": "前奏曲集 II· 第 8 首· 水妖",
+        "duration": 189.41420574690355,
+        "attacks": 4
+      },
+      {
+        "id": "pdmx_6182418",
+        "title": "Debussy Prelude Book 2 No 9 Hommage a S. Pickwick Esq. P. P. M. P. C",
+        "duration": 139.49698444217685,
+        "attacks": 2
+      },
+      {
+        "id": "debussy_l123_10",
+        "title": "前奏曲集 II· 第 10 首· 古瓮",
+        "duration": 147.37496807843198,
+        "attacks": 2
+      },
+      {
+        "id": "debussy_l123_11",
+        "title": "前奏曲集 II· 第 11 首· 交替三度",
+        "duration": 192.22465553546178,
+        "attacks": 2
+      },
+      {
+        "id": "pdmx_6177740",
+        "title": "Debussy Prelude Book 2 No 12 Feux d'artifice",
+        "duration": 187.39391281428573,
+        "attacks": 4
+      }
+    ]
+  },
+  "errors": [],
+  "passed": true
+}

@@ -1,0 +1,74 @@
+{
+  "debussy_l108": {
+    "pages": 1,
+    "notes": 487,
+    "seconds": 34.57,
+    "format": "musicxml",
+    "pitchHash": "e01bb4b82f20df281bc8925b120ad8eb435ffb16740d76cab91f74559bbbb794",
+    "sha256": "abfa6bc0b41bc78075ea7f880a457fc59be1f57d296fa8bc0dcfe07b2f9d155d"
+  },
+  "debussy_l117_07": {
+    "pages": 11,
+    "notes": 2755,
+    "seconds": 167.81,
+    "format": "musicxml",
+    "pitchHash": "29cd42f15d5012510289ce31145f38177c833f62ac29dc2074e9da7ae46ee663",
+    "sha256": "4c14679f1f6fb52f2b5fb18dec0603ab6a599d5e7dfb51e0706bfb97a7800544"
+  },
+  "debussy_l117_09": {
+    "pages": 4,
+    "notes": 1309,
+    "seconds": 96.25,
+    "format": "musicxml",
+    "pitchHash": "727fe857bbd43f132e6f3c11d25360e6c34dac683e6246fa8c8c6baaa95719f0",
+    "sha256": "e6bb99bd04c73a45f10b535e60b55ad984bef9079a05c6943f8c3f4b934ed76c"
+  },
+  "debussy_l117_11": {
+    "pages": 6,
+    "notes": 1576,
+    "seconds": 172.61,
+    "format": "musicxml",
+    "pitchHash": "939ef180eb446bf99cd6d67287840453f31700d1f150d4fc87e1e54540d546de",
+    "sha256": "5c0353820ae75a890b9762d914bc9cbb5dd59b71a1800700a1520419e303ac32"
+  },
+  "debussy_l123_03": {
+    "pages": 4,
+    "notes": 1085,
+    "seconds": 149.17,
+    "format": "musicxml",
+    "pitchHash": "aca66541f5a99100f48e022bf0721f94e4469cf22f9a5427639a1f5d02fb5cd0",
+    "sha256": "521e0584f359162412b8c7a582fa80dd8195c03ac0ba1fcc5a94d3326990709f"
+  },
+  "debussy_l123_08": {
+    "pages": 6,
+    "notes": 1735,
+    "seconds": 192.04,
+    "format": "musicxml",
+    "pitchHash": "87d3c46facac75615743a305404e5273a0c6e7b6f1cb4b62800821507021d7eb",
+    "sha256": "baec2b30198570a10f5f068feb46ee6a760c7cf0d60a5c112463b7d0cc601890"
+  },
+  "debussy_l123_10": {
+    "pages": 2,
+    "notes": 467,
+    "seconds": 147.35,
+    "format": "musicxml",
+    "pitchHash": "5ea1d3db4fe531cd5ec1e997a18942ecd89f6f83f9055931a3bfec6310de27c0",
+    "sha256": "52e8896cf8039efcf0b1c1e4975841f6597efb70bc6baa6acf400a7ea6edbbea"
+  },
+  "debussy_l123_11": {
+    "pages": 5,
+    "notes": 2140,
+    "seconds": 197.4,
+    "format": "musicxml",
+    "pitchHash": "61750f97be95d14c3d1454f913d664a300284033a7c01dc4528ad296a6a8e917",
+    "sha256": "533ae691f9938a3ddb2ded003c8f6e5832c4b2ade485b8b7f5472d564bc0f9c6"
+  },
+  "debussy_l138": {
+    "pages": 2,
+    "notes": 280,
+    "seconds": 102.6,
+    "format": "musicxml",
+    "pitchHash": "58da054973698268db0311b60c5d20811a8d68370dcd7fe3d9e37b7572a62fb5",
+    "sha256": "e5eb1889815321ee6f2c25a05713aef395244c716a9aa737296848142db0ef37"
+  }
+}

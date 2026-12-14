@@ -1,12 +1,39 @@
 ﻿series,page_id,catalogue,position,section,score_ids,status,url,review
 布格缪勒 · 25 首练习曲 Op.100,7983,Op.100,1,La candeur,,未见单独谱目,"https://imslp.org/wiki/25_%C3%89tudes_faciles_et_progressives,_Op.100_(Burgm%C3%BCller,_Friedrich)",页面的 LilyPond 附件对应第 21 首改编。另查第 1 首原谱。
-德彪西 · 前奏曲 I,2394,CD 125,7,Ce qu'a vu le vent d'ouest,,未见单独谱目,"https://imslp.org/wiki/Pr%C3%A9ludes,_Livre_1,_CD_125_(Debussy,_Claude)",现有数字附件对应第 8 首的其他编制。先找独奏版。
-德彪西 · 前奏曲 I,2394,CD 125,9,La sérénade interrompue,,未见单独谱目,"https://imslp.org/wiki/Pr%C3%A9ludes,_Livre_1,_CD_125_(Debussy,_Claude)",现有数字附件对应第 8 首的其他编制。先找独奏版。
-德彪西 · 前奏曲 I,2394,CD 125,11,La danse de Puck,,未见单独谱目,"https://imslp.org/wiki/Pr%C3%A9ludes,_Livre_1,_CD_125_(Debussy,_Claude)",现有数字附件对应第 8 首的其他编制。先找独奏版。
-德彪西 · 前奏曲 II,2396,CD 131,3,...La puerta del vino,,未见单独谱目,"https://imslp.org/wiki/Pr%C3%A9ludes,_Livre_2,_CD_131_(Debussy,_Claude)",先按法文标题和 CD 131 核对异名，再查开放版本。
-德彪西 · 前奏曲 II,2396,CD 131,8,...Ondine,,未见单独谱目,"https://imslp.org/wiki/Pr%C3%A9ludes,_Livre_2,_CD_131_(Debussy,_Claude)",先按法文标题和 CD 131 核对异名，再查开放版本。
-德彪西 · 前奏曲 II,2396,CD 131,10,...Canope,,未见单独谱目,"https://imslp.org/wiki/Pr%C3%A9ludes,_Livre_2,_CD_131_(Debussy,_Claude)",先按法文标题和 CD 131 核对异名，再查开放版本。
-德彪西 · 前奏曲 II,2396,CD 131,11,...Les tierces alternées,,未见单独谱目,"https://imslp.org/wiki/Pr%C3%A9ludes,_Livre_2,_CD_131_(Debussy,_Claude)",先按法文标题和 CD 131 核对异名，再查开放版本。
+德彪西 · 为钢琴而作,5501,CD 95,1,Prélude,,未见单独谱目,"https://imslp.org/wiki/Pour_le_piano,_CD_95_(Debussy,_Claude)",
+德彪西 · 为钢琴而作,5501,CD 95,3,Toccata,,未见单独谱目,"https://imslp.org/wiki/Pour_le_piano,_CD_95_(Debussy,_Claude)",
+德彪西 · 儿童园地,2387,CD 119,3,"Serenade for the Doll Allegretto ma non troppo (E major, 124 bars)",,未见单独谱目,"https://imslp.org/wiki/Children%27s_Corner,_CD_119_(Debussy,_Claude)",
+德彪西 · 儿童园地,2387,CD 119,4,"The Snow Is Dancing Modérément animé (D minor, 74 bars)",,未见单独谱目,"https://imslp.org/wiki/Children%27s_Corner,_CD_119_(Debussy,_Claude)",
+德彪西 · 儿童园地,2387,CD 119,6,"Golliwog's Cake-walk Allegro giusto (E-flat major, 128 bars)",,未见单独谱目,"https://imslp.org/wiki/Children%27s_Corner,_CD_119_(Debussy,_Claude)",
+德彪西 · 十二首练习曲,2389,CD 143,1,Pour les cinq doigts (after M. Czerny),,未见单独谱目,"https://imslp.org/wiki/Etudes,_CD_143_(Debussy,_Claude)",
+德彪西 · 十二首练习曲,2389,CD 143,2,Pour les tierces,,未见单独谱目,"https://imslp.org/wiki/Etudes,_CD_143_(Debussy,_Claude)",
+德彪西 · 十二首练习曲,2389,CD 143,3,Pour les quartes,,未见单独谱目,"https://imslp.org/wiki/Etudes,_CD_143_(Debussy,_Claude)",
+德彪西 · 十二首练习曲,2389,CD 143,4,Pour les sixtes,,未见单独谱目,"https://imslp.org/wiki/Etudes,_CD_143_(Debussy,_Claude)",
+德彪西 · 十二首练习曲,2389,CD 143,5,Pour les octaves,,未见单独谱目,"https://imslp.org/wiki/Etudes,_CD_143_(Debussy,_Claude)",
+德彪西 · 十二首练习曲,2389,CD 143,6,Pour les huit doigts,,未见单独谱目,"https://imslp.org/wiki/Etudes,_CD_143_(Debussy,_Claude)",
+德彪西 · 十二首练习曲,2389,CD 143,7,Pour les degrés chromatiques,,未见单独谱目,"https://imslp.org/wiki/Etudes,_CD_143_(Debussy,_Claude)",
+德彪西 · 十二首练习曲,2389,CD 143,8,Pour les agréments,,未见单独谱目,"https://imslp.org/wiki/Etudes,_CD_143_(Debussy,_Claude)",
+德彪西 · 十二首练习曲,2389,CD 143,9,Pour les notes répétées,,未见单独谱目,"https://imslp.org/wiki/Etudes,_CD_143_(Debussy,_Claude)",
+德彪西 · 十二首练习曲,2389,CD 143,10,Pour les sonorités opposées,,未见单独谱目,"https://imslp.org/wiki/Etudes,_CD_143_(Debussy,_Claude)",
+德彪西 · 十二首练习曲,2389,CD 143,11,Pour les arpèges composés,,未见单独谱目,"https://imslp.org/wiki/Etudes,_CD_143_(Debussy,_Claude)",
+德彪西 · 十二首练习曲,2389,CD 143,12,Pour les accords,,未见单独谱目,"https://imslp.org/wiki/Etudes,_CD_143_(Debussy,_Claude)",
+德彪西 · 意象集 I,7652,CD 105,1,Reflets dans l'eau,,未见单独谱目,"https://imslp.org/wiki/Images,_1re_s%C3%A9rie,_CD_105_(Debussy,_Claude)",
+德彪西 · 意象集 II,2391,CD 120,1,Cloches à travers les feuilles,,未见单独谱目,"https://imslp.org/wiki/Images,_2e_s%C3%A9rie,_CD_120_(Debussy,_Claude)",
+德彪西 · 意象集 II,2391,CD 120,2,Et la lune descend sur le temple qui fut,,未见单独谱目,"https://imslp.org/wiki/Images,_2e_s%C3%A9rie,_CD_120_(Debussy,_Claude)",
+德彪西 · 意象集 II,2391,CD 120,3,Poissons d'or,,未见单独谱目,"https://imslp.org/wiki/Images,_2e_s%C3%A9rie,_CD_120_(Debussy,_Claude)",
+德彪西 · 版画集,2408,CD 108,1,Pagodes (98 bars),,未见单独谱目,"https://imslp.org/wiki/Estampes,_CD_108_(Debussy,_Claude)",
+德彪西 · 版画集,2408,CD 108,2,La soirée dans Grenade (136 bars),,未见单独谱目,"https://imslp.org/wiki/Estampes,_CD_108_(Debussy,_Claude)",
+德彪西 · 版画集,2408,CD 108,3,Jardins sous la pluie,,未见单独谱目,"https://imslp.org/wiki/Estampes,_CD_108_(Debussy,_Claude)",
+德彪西 · 独立钢琴作品,5499,CD 109,1,"L'isle joyeuse, CD 109",,未见单独谱目,"https://imslp.org/wiki/L%27isle_joyeuse,_CD_109_(Debussy,_Claude)",
+德彪西 · 独立钢琴作品,10162,CD 110,1,"Masques, CD 110",,未见单独谱目,"https://imslp.org/wiki/Masques,_CD_110_(Debussy,_Claude)",
+德彪西 · 独立钢琴作品,9130,CD 112,1,"D'un cahier d'esquisses, CD 112",,未见单独谱目,"https://imslp.org/wiki/D%27un_cahier_d%27esquisses,_CD_112_(Debussy,_Claude)",
+德彪西 · 独立钢琴作品,7050,CD 141,1,"Pièce pour le Vêtement du blessé, CD 141",,未见单独谱目,"https://imslp.org/wiki/Pi%C3%A8ce_pour_le_V%C3%AAtement_du_bless%C3%A9,_CD_141_(Debussy,_Claude)",
+德彪西 · 独立钢琴作品,651683,CD 150,1,Lent et rêveur (23 bars),,未见单独谱目,"https://imslp.org/wiki/Les_soirs_illumin%C3%A9s_par_l%27ardeur_du_charbon,_CD_150_(Debussy,_Claude)",
+德彪西 · 独立钢琴作品,34834,CD 4,1,"Danse bohémienne, CD 4",,未见单独谱目,"https://imslp.org/wiki/Danse_boh%C3%A9mienne,_CD_4_(Debussy,_Claude)",
+德彪西 · 独立钢琴作品,9136,CD 77,1,"Danse, CD 77",,未见单独谱目,"https://imslp.org/wiki/Danse,_CD_77_(Debussy,_Claude)",
+德彪西 · 被遗忘的意象,449630,CD 94,1,Lent (mélancolique et doux) (F♯ minor),,未见单独谱目,"https://imslp.org/wiki/Images_oubli%C3%A9es,_CD_94_(Debussy,_Claude)",
+德彪西 · 被遗忘的意象,449630,CD 94,2,Souvenir du Louvre* (C♯ minor),,未见单独谱目,"https://imslp.org/wiki/Images_oubli%C3%A9es,_CD_94_(Debussy,_Claude)",
+德彪西 · 被遗忘的意象,449630,CD 94,3,Quelques aspects de Nous n'irons plus au bois parce qu’il fait un temps insupportable. (D minor),,未见单独谱目,"https://imslp.org/wiki/Images_oubli%C3%A9es,_CD_94_(Debussy,_Claude)",
 舒曼 · 童年情景 Op.15,2799,Op.15,12,Kind im Einschlummern,,未见单独谱目,"https://imslp.org/wiki/Kinderszenen,_Op.15_(Schumann,_Robert)",页面的 MuseScore 附件对应第 7 首改编。另查第 12 首原谱。
 贝多芬 · 第 1 钢琴奏鸣曲,1446,Op.2 No.1,2,Adagio (F major),,未见单独谱目,"https://imslp.org/wiki/Piano_Sonata_No.1,_Op.2_No.1_(Beethoven,_Ludwig_van)",先查整谱是否包含第二乐章，再补单独谱目。
 贝多芬 · 第 23 钢琴奏鸣曲《热情》,1480,Op.57,1,"Allegro assai (F minor, 262 bars)",,未见单独谱目,"https://imslp.org/wiki/Piano_Sonata_No.23,_Op.57_(Beethoven,_Ludwig_van)",现有 LilyPond 对应第二乐章，含非商业限制。另查第一乐章。

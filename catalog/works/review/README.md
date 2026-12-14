@@ -8,7 +8,7 @@
 
 ## 如何读两张表
 
-- [gaps.csv](gaps.csv) 从公开目录的 [265 个分曲位置](../coverage.csv)减去已补上的位置。肖邦 Op.9 第 1、2 首各补一个位置，巴赫 BWV 893 前奏曲的两个版本只补一个位置。还缺 12 个。肖邦 Op. 71 的三首波洛奈兹已齐，见[逐曲核对记录](../../../artifacts/repertoire/chopin-visual/README.md)。先检查整谱、别名和改编，再判断是否缺谱。
+- [gaps.csv](gaps.csv) 从公开目录的 [322 个分曲位置](../coverage.csv)减去已补上的位置。肖邦 Op.9 第 1、2 首各补一个位置，巴赫 BWV 893 前奏曲的两个版本只补一个位置。还缺 39 个，其中 34 个为德彪西独奏作品，见[逐曲清单](../../../artifacts/repertoire/debussy-solo/README.md)。肖邦 Op. 71 的三首波洛奈兹已齐，见[逐曲核对记录](../../../artifacts/repertoire/chopin-visual/README.md)。先检查整谱、别名和改编，再判断是否缺谱。
 - [queue.csv](queue.csv) 汇总原始候选中没有关联谱目的 219 个页面和 227 个附件。90 页有 MXL 文件名，另 129 页只有压缩包线索。按优先动作分为 86 页核验 MXL、118 页检查压缩包、14 页核对编制或选段、1 页已有替代谱本。乔普林《贝蒂娜》使用独立的 [Mutopia 版本](https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=463)，没有下载或审核该页的 IMSLP 附件。
 - 用 `page_id` 和 `groups` 的「组号.组内序号」回查[逐附件记录](../candidates.csv)。`labels` 是页面标签。逐一确认文件内声明、底本、制谱人、授权范围和署名方式。仅凭扩展名、同组 PDF 或作曲家年代无法确认具体文件可用。
 - 运行 `npm run catalog:works` 会重建这两张表。把认领和校订记录留在对应的 GitHub 讨论中，避免在生成的 CSV 里手工改状态。
