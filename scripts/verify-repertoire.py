@@ -87,13 +87,17 @@ with sync_playwright() as pw:
         page.get_by_role("button",name="清除筛选").tap()
         lookup("德彪西前奏曲","2394")
         rows.first.tap()
-        expect(page.locator(".movement .missing")).to_have_count(3)
+        # All twelve preludes in Book I are available. Do not prefill a false gap.
+        expect(page.locator(".movement .work-play")).to_have_count(12)
+        expect(page.locator(".movement .missing")).to_have_count(0)
         issue = urlsplit(page.get_by_role("link",name="参与校谱").get_attribute("href"))
         assert issue.netloc == 'github.com' and issue.path == '/fjswhl/opuslin/issues/new'
         fields = parse_qs(issue.query)
-        assert '2394' in fields['title'][0] and '待补谱' in fields['body'][0]
+        assert '2394' in fields['title'][0] and '待补谱' not in fields['body'][0]
+        assert '分曲、乐章或小节位置' in fields['body'][0] and 'https://imslp.org/' in fields['body'][0]
+        report["reviewURL"] = issue.path
         report["reviewDraft"] = fields
-        snap("partial-mobile")
+        snap("review-mobile")
         page.locator(".work-back").tap()
         page.set_viewport_size({"width":320,"height":700})
         choose_language(page,"en")
@@ -102,7 +106,7 @@ with sync_playwright() as pw:
         snap("english-narrow")
         choose_language(page,"zh-CN")
         page.set_viewport_size({"width":1320,"height":880})
-        for pid, item, expected in [('2312',0,'Op. 9'),('2312',1,'Op. 9'),('786915',0,'893'),
+        for pid, item, expected in [('2312',0,'Op. 9'),('2312',1,'降 E 大调夜曲'),('786915',0,'893'),
                                     ('786915',1,'893'),('13269',0,'贝蒂娜'),('1458',1,'第二乐章')]:
             page.goto(origin+"/#works/"+pid, wait_until="domcontentloaded")
             expect(page.locator(".work-body")).to_be_visible()

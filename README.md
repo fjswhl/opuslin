@@ -1,6 +1,6 @@
 # Opuslin 谱林
 
-[![Opuslin](public/icons/opuslin-signature.svg)](https://opuslin.uk/)
+<a href="https://opuslin.uk/"><img src="public/icons/opuslin-signature.svg" width="210" alt="Opuslin"></a>
 
 > **[Opuslin · 看见音乐](https://opuslin.uk/)**
 > Listen to classical piano and follow the score in real time.
@@ -106,6 +106,10 @@ The four models share the piece page’s MIDI, MusicXML and LilyPond import path
 ---
 
 ## Quick Start
+
+已有 Pianora 工作副本可以运行 `git remote set-url origin https://github.com/fjswhl/opuslin.git`。线上地址仍为 [opuslin.uk](https://opuslin.uk/)，已安装的应用会在联网打开后自动更新。离线资源下载完成前，断网打开可能仍会看到旧版。请保留站点数据，以免丢失本机录音、演奏和收藏。
+
+仓库保留了原有的 Cloudflare 资源名、`PIANORA_*` 环境变量、浏览器存储键和曲库内部编号，便于旧版本继续访问同一份数据。品牌验收使用 `python3 scripts/verify-opuslin.py https://opuslin.uk artifacts/opuslin-production`，需要 Playwright 和 Chromium。脚本会保存中英文截图及布局检查结果。
 
 ```bash
 # 1. Install dependencies & copy browser WASM/AudioWorklet runtimes
