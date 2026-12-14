@@ -24,7 +24,12 @@ const editions = import.meta.glob<string>('../assets/score-playback/*.mid', {
   eager: true,
 });
 const inflight = new Map<string, Promise<Piece>>();
-async function prepare(id: string, source: string, imported: ImportedScoreData | null) {
+async function prepare(
+  id: string,
+  source: string,
+  imported: ImportedScoreData | null,
+  onProgress?: (msg: import('../i18n').DisplayText) => void,
+) {
   if (imported) {
     return {
       scoreMidi: imported.midi,
@@ -35,7 +40,7 @@ async function prepare(id: string, source: string, imported: ImportedScoreData |
       writtenChords: imported.writtenChords ?? [],
     };
   }
-  if (!crypto.subtle || id === 'custom') return lilypondEngine.compile(source);
+  if (!crypto.subtle || id === 'custom') return lilypondEngine.compile(source, onProgress);
   const bytes = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(source));
   const hash = Array.from(new Uint8Array(bytes), (v) => v.toString(16).padStart(2, '0')).join('');
   const bundled = (digests as Record<string, string>)[id] === hash;
@@ -85,7 +90,7 @@ async function prepare(id: string, source: string, imported: ImportedScoreData |
   } catch {
     /* Fall back to the source when a browser cache is incomplete. */
   }
-  const compiled = await lilypondEngine.compile(source);
+  const compiled = await lilypondEngine.compile(source, onProgress);
   if (cache) {
     // Commit the MIDI and its note-indexed plan together. A bare MIDI cannot
     // distinguish a written trill from a single sustained note.
@@ -115,10 +120,16 @@ function trimEditions() {
   }
 }
 
-export function preparePiece(id: string, source: string, imported: ImportedScoreData | null, url?: string): Promise<Piece> {
+export function preparePiece(
+  id: string,
+  source: string,
+  imported: ImportedScoreData | null,
+  url?: string,
+  onProgress?: (msg: import('../i18n').DisplayText) => void,
+): Promise<Piece> {
   const file = url?.match(/^\/api\/catalog\/files\/([a-f0-9]{64}\.(?:ly|xml|mxl|musicxml))$/)?.[1];
   const xmlHash = imported?.musicXmlText && file;
-  if (imported && !xmlHash) return prepare(id, '', imported);
+  if (imported && !xmlHash) return prepare(id, '', imported, onProgress);
   const key = id + '\n' + (xmlHash ? xmlHash + '\n' + imported?.composer : source);
   const cached = recent.get(key);
   if (cached) {
@@ -128,7 +139,7 @@ export function preparePiece(id: string, source: string, imported: ImportedScore
   }
   const prior = inflight.get(key);
   if (prior) return prior;
-  const job = prepare(id, source, imported).then(async (piece: Piece) => {
+  const job = prepare(id, source, imported, onProgress).then(async (piece: Piece) => {
     if (!url || id === 'custom' || piece.scoreMidi.tracks.reduce((n, t) => n + t.notes.length, 0) > 10000) return piece;
     if (file && !piece.loadTake && 'caches' in window && typeof CompressionStream !== 'undefined' &&
         typeof DecompressionStream !== 'undefined') {

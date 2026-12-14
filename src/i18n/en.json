@@ -1135,5 +1135,6 @@
   "专攻纯钢琴录音：还原真实触键力度与延音踏板，AI 自动识别调号、拍号与左右手大谱表，首次下载约 54 MB。": "Built for solo piano recordings: captures expressive velocity and sustain pedal, and engraves key signature, meter, and two-hand grand staff automatically (~54 MB first download).",
   "更擅长复杂和声与多乐器分离，首次下载约 145 MB。": "Better for complex harmony and multi-instrument separation (~145 MB first download).",
   "通用快速模型，适合手机端或多乐器快速初扒，首次下载约 52 MB。": "Fast general-purpose model for mobile or quick multi-instrument drafts (~52 MB first download).",
-  "乐谱编译器加载失败（站点刚更新或网络波动），请刷新页面后重试。": "Couldn’t load the score compiler (the site may have just updated or the connection dropped). Refresh the page and try again."
+  "乐谱编译器加载失败（站点刚更新或网络波动），请刷新页面后重试。": "Couldn’t load the score compiler (the site may have just updated or the connection dropped). Refresh the page and try again.",
+  "刷新重试": "Refresh & retry"
 }

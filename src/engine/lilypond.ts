@@ -45,26 +45,33 @@ export class BrowserLilyPondEngine {
   }
 
   private async initialize() {
-    const compiler = (
-      await import('@sightread/lilypond-wasm')
-    ).createReusableCompiler();
-    try {
-      const start = performance.now();
-      await compiler.preload({
-        onProgress: ({ loadedBytes, totalBytes }) => {
-          if (totalBytes)
-            this.progress?.(
-              message("加载 LilyPond：{0}%", Math.round((100 * loadedBytes) / totalBytes)),
-              5 + (15 * loadedBytes) / totalBytes,
-            );
-        },
-      });
-      performance.measure('pianora:lilypond-preload', { start });
-      return compiler;
-    } catch (error) {
-      compiler.dispose();
-      throw error;
+    const mod = await import('@sightread/lilypond-wasm');
+    let lastError: unknown;
+    for (let attempt = 0; attempt < 3; attempt++) {
+      const compiler = mod.createReusableCompiler();
+      try {
+        const start = performance.now();
+        await compiler.preload({
+          onProgress: ({ loadedBytes, totalBytes }) => {
+            if (totalBytes)
+              this.progress?.(
+                message("加载 LilyPond：{0}%", Math.round((100 * loadedBytes) / totalBytes)),
+                5 + (15 * loadedBytes) / totalBytes,
+              );
+          },
+        });
+        performance.measure('pianora:lilypond-preload', { start });
+        return compiler;
+      } catch (error) {
+        compiler.dispose();
+        lastError = error;
+        const msg = error instanceof Error ? error.message : String(error ?? '');
+        // Do not retry permanent 404s from stale deployments; let the UI prompt a reload immediately.
+        if (/\b404\b|not found/i.test(msg) || attempt === 2) throw error;
+        await new Promise((resolve) => setTimeout(resolve, 700 * (attempt + 1)));
+      }
     }
+    throw lastError;
   }
 
   private async run(source: string, format: 'midi' | 'svg', compact = false) {

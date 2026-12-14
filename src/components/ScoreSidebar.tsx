@@ -79,6 +79,8 @@ export function ScoreSidebar({
   const [dragging, setDragging] = useState(false);
   const [session, opened] = useState<string>();
   const [failure, failed] = useState<DisplayText>('');
+  const [reloadOnRetry, setReloadOnRetry] = useState(false);
+  const [compileMsg, setCompileMsg] = useState<DisplayText>('');
   const [attempt, retry] = useState(0);
   const [preparing, setPreparing] = useState<{ controller: AbortController; loadingPct?: number }>();
   const [fallback, setFallback] = useState(false);
@@ -145,6 +147,8 @@ export function ScoreSidebar({
     let canceled = false;
     opened(undefined);
     failed('');
+    setReloadOnRetry(false);
+    setCompileMsg('');
     setPreparing(undefined);
     setFallback(false);
     const store = useStudioStore.getState;
@@ -168,7 +172,9 @@ export function ScoreSidebar({
         localStorage.setItem(positionKey, String(position));
       } catch {}
     }
-    void preparePiece(selectedPresetId, lyCode.trim(), importedScore, score?.url)
+    void preparePiece(selectedPresetId, lyCode.trim(), importedScore, score?.url, (msg) => {
+      if (!canceled) setCompileMsg(msg);
+    })
       .then(async (piece) => {
         if (canceled) return;
         let performance: Performance | undefined;
@@ -228,14 +234,17 @@ export function ScoreSidebar({
         console.error('[pianora] failed to prepare score:', err);
         if (!canceled) {
           const text = err instanceof Error ? err.message : String(err ?? '');
-          const isModuleOrNetwork =
-            /Failed to fetch|dynamically imported module|Importing a module script failed|Loading chunk|NetworkError|Load failed|\b404\b/i.test(
+          const isStaleChunk =
+            /dynamically imported module|Importing a module script failed|Loading chunk|download failed:\s*404|\b404\b/i.test(
               text,
             );
+          const isNetwork =
+            isStaleChunk || /Failed to fetch|NetworkError|Load failed/i.test(text);
+          setReloadOnRetry(isStaleChunk);
           failed(
             store().busy || store().liveActive
               ? message('请在当前演奏生成结束后试听。')
-              : isModuleOrNetwork
+              : isNetwork
                 ? message('乐谱编译器加载失败（站点刚更新或网络波动），请刷新页面后重试。')
                 : message('无法读取这份乐谱，请检查文件或更换版本。'),
           );
@@ -334,13 +343,23 @@ export function ScoreSidebar({
             {display(error || failure)}
             <Button
               variant="outline"
-              onClick={() =>
-                error
-                  ? selectPreset(selectedPresetId === 'custom' ? 'short_etude' : selectedPresetId, useScoreStore.getState().playOnReady, playback)
-                  : retry((n) => n + 1)
-              }
+              onClick={() => {
+                if (reloadOnRetry) {
+                  window.location.reload();
+                  return;
+                }
+                if (error) {
+                  void selectPreset(
+                    selectedPresetId === 'custom' ? 'short_etude' : selectedPresetId,
+                    useScoreStore.getState().playOnReady,
+                    playback,
+                  );
+                } else {
+                  retry((n) => n + 1);
+                }
+              }}
             >
-              {t('重试')}
+              {reloadOnRetry ? t('刷新重试') : t('重试')}
             </Button>
           </AlertDescription>
         </Alert>
@@ -350,9 +369,13 @@ export function ScoreSidebar({
             <PieceHeading artwork={album && albumArt(album)} cover={cover >= 0 ? cover : 4}
               artist={byline} title={pieceTitle}>
               <span role="status">
-                {!preparing ? t('正在准备乐谱…') : preparing.loadingPct === undefined
-                  ? t('VirtuosoNet 正在准备演奏…')
-                  : t('正在加载 {0} · {1}%', modelNames.virtuosonet, preparing.loadingPct)}
+                {!preparing
+                  ? compileMsg
+                    ? display(compileMsg)
+                    : t('正在准备乐谱…')
+                  : preparing.loadingPct === undefined
+                    ? t('VirtuosoNet 正在准备演奏…')
+                    : t('正在加载 {0} · {1}%', modelNames.virtuosonet, preparing.loadingPct)}
               </span>
             </PieceHeading>
             {album && <div className="piece-album"><AlbumLinks scores={[selectedPresetId]}/></div>}
