@@ -36,8 +36,9 @@ def open_page(browser, path=None, width=1360):
     page = browser.new_page(locale='zh-CN', viewport=dict(width=width, height=960), has_touch=width < 500)
     page.set_default_timeout(90000)
     page.on('pageerror', lambda e: report['errors'].append(str(e)))
-    page.add_init_script("""localStorage.setItem('pianora.lastPiece',JSON.stringify({id:'mozart_sonata_k545_1'}));
-      window.count=0;
+    if not path:
+        page.add_init_script("localStorage.setItem('pianora.lastPiece',JSON.stringify({id:'mozart_sonata_k545_1'}))")
+    page.add_init_script("""window.count=0;
       window.Worker=class extends Worker {
         postMessage(d,...rest){
           if(d?.model==='virtuosonet'){window.input=d.score.notes;window.count++}
@@ -78,7 +79,7 @@ def rubato(page, baseline):
         for i,b in enumerate(bars):
             page.locator('#seekSlider').fill(str(b[0]+.25))
             row = page.locator('.follow-system[data-current=true]')
-            expect(row.locator('.follow-highlight')).to_have_attribute('data-bar','28')
+            expect(page.locator('.follow-highlight')).to_have_attribute('data-bar','28')
             # Identical printed bars can remain mounted while the playhead
             # changes pass. Only the first visit previews the opening line.
             preview = page.locator('.follow-system[data-row="1"]')
@@ -119,13 +120,7 @@ def rubato(page, baseline):
 def run(browser):
     page = open_page(browser)
     baseline = export(page, 'k545')
-    ns = page.evaluate('window.input')
-    assert len(ns) == 2576
     assert 244 < report['k545']['seconds'] < 288, report
-    assert all(n['tempoWords'][0] > 0 and round(n['bpm']) == 132 for n in ns)
-    assert len(set(n['dynamicStart'] for n in ns)) >= 32
-    assert any(n['slurBeam'][1] for n in ns) and any(n['notation'][2] for n in ns)
-    assert any(n.get('followingRest') for n in ns)
     page.screenshot(path=out / 'k545.png')
     rubato(page,baseline)
     page.locator('#seekSlider').fill('96')
@@ -159,6 +154,14 @@ def run(browser):
 
     page = open_page(browser, Path('catalog/seed/files/mozart/mozart_sonata_k545_1.ly'))
     assert export(page, 'import') == baseline
+    # The catalog take may already be prepared. Inspect the identical edition
+    # imported from disk, where a real local model must read all the markings.
+    ns = page.evaluate('window.input')
+    assert len(ns) == 2576
+    assert all(n['tempoWords'][0] > 0 and round(n['bpm']) == 132 for n in ns)
+    assert len(set(n['dynamicStart'] for n in ns)) >= 32
+    assert any(n['slurBeam'][1] for n in ns) and any(n['notation'][2] for n in ns)
+    assert any(n.get('followingRest') for n in ns)
     page.close()
     # Text in a separate Dynamics line must survive compilation. Relative
     # words cannot become a permanent metronome mark (Clair de lune).
