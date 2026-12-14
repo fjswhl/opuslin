@@ -11,7 +11,7 @@ from urllib.parse import urlencode
 ROOT = Path(__file__).resolve().parents[2]
 DIRECTORY = ROOT / "catalog" / "works"
 API = "https://imslp.org/api.php"
-USER_AGENT = "PianoraCatalog/0.1 (https://github.com/fjswhl/pianora; music catalog metadata)"
+USER_AGENT = "OpuslinCatalog/0.1 (https://github.com/fjswhl/opuslin; music catalog metadata)"
 last_start = 0
 
 

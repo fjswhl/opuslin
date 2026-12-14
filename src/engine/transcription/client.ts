@@ -1,5 +1,5 @@
 /**
- * Main-thread client for Pianora's on-device audio transcription (upload + live mic/system).
+ * Main-thread client for Opuslin's on-device audio transcription (upload + live mic/system).
  *
  * Routes solo-piano (`variant === 'piano'`) to the dedicated Transkun 2.0 +
  * MIDI2ScoreTransformer worker (44.1 kHz expressive MIDI with velocity & pedal +

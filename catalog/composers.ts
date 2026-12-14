@@ -1,3 +1,14 @@
+// Published D1 rows, saved favourites and older links use the original artist key.
+export function publicComposer(id: string) {
+  return id === 'Pianora' ? 'Opuslin' : id;
+}
+export function catalogComposer(id: string) {
+  return id === 'Opuslin' ? 'Pianora' : id;
+}
+export function editionCredit(text: string) {
+  return text.replace(/\bPianora\b/g, 'Opuslin');
+}
+
 export const chineseComposerNames: Record<string, string> = {
   Bach: '巴赫', Mozart: '莫扎特', Beethoven: '贝多芬', Schumann: '舒曼', Liszt: '李斯特',
   Debussy: '德彪西', Satie: '萨蒂', Scarlatti: '斯卡拉蒂', Chopin: '肖邦', Brahms: '勃拉姆斯',

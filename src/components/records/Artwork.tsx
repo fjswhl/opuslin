@@ -1,19 +1,22 @@
-import { memo } from 'react';
+import { memo, useState } from 'react';
 import previews from '../../../catalog/works/sample-openings.json';
 import { albums } from '../../store/recordPlayer';
 import { coverDesign, type EditionArt } from './coverDesign';
 import { Print } from './Print';
+import bachPrelude from '../../assets/records/bwv846.webp';
+import needle from '../../assets/brand/needle.svg';
 
 interface JacketProps {
   id?: number;
   albumId?: string;
+  scoreId?: string;
   art?: EditionArt;
   title?: string;
   subtitle?: string;
 }
 
-const samples = previews as Record<string, Required<Omit<JacketProps, 'id'>>>;
-const local = { albumId: 'short_etude', title: 'Pianora', subtitle: 'Lune Miniature', art: undefined };
+const samples = previews as Record<string, Required<Omit<JacketProps, 'id' | 'scoreId'>>>;
+const local = { albumId: 'short_etude', title: 'Opuslin', subtitle: 'Lune Miniature', art: undefined };
 
 function caption(text: string) {
   let width = 0;
@@ -25,11 +28,21 @@ function caption(text: string) {
   return text;
 }
 
-export const Jacket = memo(function Jacket({ id = 0, albumId, art, title, subtitle }: JacketProps) {
+export const Jacket = memo(function Jacket({ id = 0, albumId, scoreId, art, title, subtitle }: JacketProps) {
+  const [missingArt, setMissingArt] = useState(false);
   const sample = samples[albums[id]?.score] ?? local;
   const name = title ?? sample.title;
   const work = subtitle ?? sample.subtitle;
   const key = albumId ?? (title || subtitle ? name + '/' + work : sample.albumId);
+  // The single names BWV 846. Other pieces and the complete WTC volume keep the album sleeve.
+  const piece = scoreId ?? (!albumId && !title && !subtitle ? albums[id]?.score : undefined);
+  if (piece === 'bach_wtc1_prelude1' && !missingArt) {
+    return (
+      <span className="jacket single-sleeve" data-sleeve={key} aria-hidden="true">
+        <img src={bachPrelude} width="768" height="768" alt="" onError={() => setMissingArt(true)} />
+      </span>
+    );
+  }
   const d = coverDesign(key, work, art ?? (key === sample.albumId ? sample.art : undefined));
   const length = Array.from(name).length;
   const size = Math.min(47, Math.floor(430 / length));
@@ -55,7 +68,7 @@ export const Jacket = memo(function Jacket({ id = 0, albumId, art, title, subtit
             fontWeight="600"
             letterSpacing=".8"
           >
-            PN · {d.serial}
+            OP · {d.serial}
           </text>
         </g>
       </svg>
@@ -68,8 +81,7 @@ export function Vinyl(props: JacketProps) {
     <span className="vinyl" aria-hidden="true">
       <span className="record">
         <span className="disc-sticker">
-          <b>pianora.</b>
-          <span>STEREO</span>
+          <img src={needle} alt="" />
         </span>
       </span>
       <Jacket {...props} />

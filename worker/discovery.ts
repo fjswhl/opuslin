@@ -220,7 +220,7 @@ export async function discover(
       const title = [row.name, row.title, row.collection].join(' ');
       if (terms.length) {
         const text = normalizeSearch(
-          [title, row.composer, chineseComposerNames[row.composer], row.aliases].join(' '),
+          [title, row.composer, row.composer === 'Pianora' ? 'Opuslin 谱林' : '', chineseComposerNames[row.composer], row.aliases].join(' '),
         );
         if (!terms.every((word) => text.includes(word))) return false;
       }

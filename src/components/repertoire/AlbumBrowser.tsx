@@ -145,7 +145,7 @@ export default function AlbumBrowser({id, search, changeSearch, preview, openSco
   return <section aria-label={t('作品集与专辑')} className={'set-browser'+(preview?' set-preview':'')}>
     <div className="set-top">
       <div>
-        {!preview && <div className="kicker"><i className="press-dot"/>PIANORA<span/>ALBUMS</div>}
+        {!preview && <div className="kicker"><i className="press-dot"/>OPUSLIN<span/>ALBUMS</div>}
         <h2>{t('作品集与专辑')} <small aria-live="polite">{matches.length}</small></h2>
       </div>
       {preview ? <Button variant="ghost" asChild><a href="#albums">{t('查看全部作品集')}<ArrowRight/></a></Button>

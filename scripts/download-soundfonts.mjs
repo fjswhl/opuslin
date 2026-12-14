@@ -44,7 +44,7 @@ for (const key of keys) {
     continue;
   }
   console.log(`[download] ${file} <- ${url}`);
-  const resp = await fetch(url, { headers: { 'User-Agent': 'Pianora-Setup/0.1' } });
+  const resp = await fetch(url, { headers: { 'User-Agent': 'Opuslin-Setup/0.1' } });
   if (!resp.ok || !resp.body) {
     console.error(`[error] Failed ${file}: HTTP ${resp.status}`);
     continue;

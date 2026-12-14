@@ -1,5 +1,5 @@
 """Export MuScriptor (small or medium) into ultra-compact Q4_32 binary weights for
-Pianora's batched pure-WGSL WebGPU engine.
+Opuslin's batched pure-WGSL WebGPU engine.
 
 Usage:
   python scripts/export_muscriptor_q4.py --variant small

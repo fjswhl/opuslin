@@ -86,7 +86,7 @@ function Directory({
           {!preview && (
             <div className="kicker">
               <i className="press-dot" />
-              PIANORA
+              OPUSLIN
               <span />
               COMPOSERS
             </div>
@@ -119,7 +119,7 @@ function Directory({
             onClick={remember}
           >
             <span className="composer-thumb">
-              <Jacket {...(cover ? albumArt(cover) : { title: full, subtitle: 'Pianora' })} />
+              <Jacket {...(cover ? albumArt(cover) : { title: full, subtitle: 'Opuslin' })} />
             </span>
             <span>
               <strong>{name}</strong>
@@ -177,7 +177,7 @@ function ComposerPage({
         <div className="composer-intro">
           <div className="kicker">
             <i className="press-dot" />
-            PIANORA
+            OPUSLIN
             <span />
             COMPOSER
           </div>

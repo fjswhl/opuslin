@@ -132,7 +132,7 @@ export async function accountApi(request: Request, env: AccountEnv): Promise<Res
       const object = await bucket.get(`${owner}/${match[1]}/${match[2]}`);
       if (object) return new Response(object.body, { headers: { ...headers,
         'Content-Type': 'application/octet-stream',
-        'Content-Disposition': "attachment; filename*=UTF-8''" + encodeURIComponent(match[2] === 'source' ? row.filename : match[2] === 'notation' ? 'notation.gz' : 'Pianora.mid'),
+        'Content-Disposition': "attachment; filename*=UTF-8''" + encodeURIComponent(match[2] === 'source' ? row.filename : match[2] === 'notation' ? 'notation.gz' : 'Opuslin.mid'),
       } });
     }
   }

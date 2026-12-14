@@ -27,7 +27,7 @@
         "https://github.com/pl-wnifc/humdrum-polish-scores/blob/13ac964e0dd8bcd5fffd837169cbf653242c12e8/pl-wnifc/kern/pl-wnifc--1890-n--001-001_dobrzynski-ignacy-feliks--symfonia-charakterystyczna-op-15-introduzione.krn": "f4f501ac30ac06e1be50de7ad3ca8afd2102d41a84c0095a13708d6cbf675876",
         "https://github.com/pl-wnifc/humdrum-polish-scores/blob/13ac964e0dd8bcd5fffd837169cbf653242c12e8/pl-wnifc/kern/pl-wnifc--1890-n--001-002_dobrzynski-ignacy-feliks--symfonia-charakterystyczna-op-15-allegro-vivace.krn": "915c9d33fd63b0afe97570b181b7d6c47187220bfca461456202a281bb7cc2e2"
       },
-      "sourceArchive": "https://github.com/fjswhl/pianora/releases/download/catalog-piano-archive-duets-v1/piano-archive-duets-musicxml.tar.gz",
+      "sourceArchive": "https://github.com/fjswhl/opuslin/releases/download/catalog-piano-archive-duets-v1/piano-archive-duets-musicxml.tar.gz",
       "sourceEntry": "piano-archive-duets/dobrzynski-op15-introduction-allegro.musicxml"
     },
     {
@@ -48,7 +48,7 @@
       "originalSource": "https://imslp.org/wiki/Slavonic_Dances,_Op.72_(Dvořák,_Antonín_Leopold)",
       "sha256": "b9f0d562c7a3f8bce559a6b00a329ea2c4f28efd7342fcd41abf350388c02fee",
       "sourceAdaptation": "Original MusicXML extracted from the PDMX MXL container.",
-      "sourceArchive": "https://github.com/fjswhl/pianora/releases/download/catalog-piano-archive-duets-v1/piano-archive-duets-musicxml.tar.gz",
+      "sourceArchive": "https://github.com/fjswhl/opuslin/releases/download/catalog-piano-archive-duets-v1/piano-archive-duets-musicxml.tar.gz",
       "sourceEntry": "piano-archive-duets/dvorak-slavonic-dance-op72-no2.musicxml"
     },
     {
@@ -70,7 +70,7 @@
       "sha256": "f0f6acd08c19e54f2fd568d788b917217ede30e5ac51e8c268ba7b5fe73c1d37",
       "sourceAdaptation": "Converted the source Humdrum to MusicXML, with two grand staves for Primo and Secondo.",
       "originalSource": "https://polish.musicsources.pl/pl/lokalizacje/galeria/rekopisy/6636",
-      "sourceArchive": "https://github.com/fjswhl/pianora/releases/download/catalog-piano-archive-duets-v1/piano-archive-duets-musicxml.tar.gz",
+      "sourceArchive": "https://github.com/fjswhl/opuslin/releases/download/catalog-piano-archive-duets-v1/piano-archive-duets-musicxml.tar.gz",
       "sourceEntry": "piano-archive-duets/ouverture.musicxml"
     },
     {
@@ -100,7 +100,7 @@
         "https://github.com/pl-wnifc/humdrum-polish-scores/blob/13ac964e0dd8bcd5fffd837169cbf653242c12e8/pl-wtm/kern/pl-wtm--r-1184--001-001_lessel-franciszek--adagio-et-fugue-adagio.krn": "b6af26b936881692806a65a1f84c7f34ca1ad58b3ffaeb03dbf3dbd0432362d2",
         "https://github.com/pl-wnifc/humdrum-polish-scores/blob/13ac964e0dd8bcd5fffd837169cbf653242c12e8/pl-wtm/kern/pl-wtm--r-1184--001-002_lessel-franciszek--adagio-et-fugue-fuga.krn": "3096a2c42fc7c786941bf83793e01c1b09d76a298fcb70ee25fa7f34b454b926"
       },
-      "sourceArchive": "https://github.com/fjswhl/pianora/releases/download/catalog-piano-archive-duets-v1/piano-archive-duets-musicxml.tar.gz",
+      "sourceArchive": "https://github.com/fjswhl/opuslin/releases/download/catalog-piano-archive-duets-v1/piano-archive-duets-musicxml.tar.gz",
       "sourceEntry": "piano-archive-duets/lessel-op11-adagio-fugue.musicxml"
     },
     {
@@ -122,7 +122,7 @@
       "sha256": "2e2cc40f4b4900c846d3b97571216c253f08774259ba7d2fd0cbccb2c664010c",
       "sourceAdaptation": "Converted the source Humdrum to MusicXML, with two grand staves for Primo and Secondo.",
       "originalSource": "https://polish.musicsources.pl/pl/lokalizacje/galeria/druki-muzyczne/16920/2",
-      "sourceArchive": "https://github.com/fjswhl/pianora/releases/download/catalog-piano-archive-duets-v1/piano-archive-duets-musicxml.tar.gz",
+      "sourceArchive": "https://github.com/fjswhl/opuslin/releases/download/catalog-piano-archive-duets-v1/piano-archive-duets-musicxml.tar.gz",
       "sourceEntry": "piano-archive-duets/u-nas-inaczej-chant-d-oukraine-op-15.musicxml"
     }
   ]

@@ -1,5 +1,5 @@
 /**
- * AudioWorkletProcessor for Pianora live microphone piano recording.
+ * AudioWorkletProcessor for Opuslin live microphone piano recording.
  * Captures raw mono PCM (with echoCancellation / noiseSuppression / AGC disabled
  * on getUserMedia) and streams blocks to the main thread for 16 kHz resampling and
  * live RMS metering.

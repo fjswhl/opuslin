@@ -1,4 +1,4 @@
-"""Reuse successful strict score checks during editing. Run from the Pianora root."""
+"""Reuse successful strict score checks during editing. Run from the Opuslin root."""
 import argparse
 from hashlib import sha256
 import json

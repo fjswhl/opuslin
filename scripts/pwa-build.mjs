@@ -4,9 +4,9 @@ import { resolve } from 'node:path';
 
 // Emit the worker after Vite has produced the real HTML, route chunks and worker binaries.
 // Stable public filenames get content-addressed cache keys as well.
-export function pianoraPwa() {
+export function opuslinPwa() {
   return {
-    name: 'pianora-pwa',
+    name: 'opuslin-pwa',
     apply: 'build',
     enforce: 'post',
     generateBundle(_options, bundle) {
@@ -22,7 +22,9 @@ export function pianoraPwa() {
         }
       }
       runtime['/manifest.webmanifest'] = digest(readFileSync('public/manifest.webmanifest'));
-      const core = new Set(['/manifest.webmanifest', ...Object.keys(runtime).filter(k => k.startsWith('/icons/'))]);
+      // The app shell needs the wordmark and favicon. Installers fetch raster icons
+      // at the appropriate size; like album art, they're cached when requested.
+      const core = new Set(['/manifest.webmanifest', '/icons/opuslin.svg', '/icons/opuslin-signature.svg']);
       function include(chunk) {
         if (!chunk || chunk.type !== 'chunk' || core.has('/'+chunk.fileName)) return;
         core.add('/'+chunk.fileName);

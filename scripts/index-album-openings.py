@@ -1,4 +1,4 @@
-"""Extract a short musical contour per album with the same score readers as Pianora."""
+"""Extract a short musical contour per album with the same score readers as Opuslin."""
 import argparse
 import asyncio
 from base64 import b64encode
@@ -12,7 +12,7 @@ from playwright.async_api import async_playwright
 root = Path(__file__).resolve().parents[1] / 'catalog'
 parser = argparse.ArgumentParser(description=__doc__)
 parser.add_argument('directory', type=Path, help='Restored score files and incremental build cache')
-parser.add_argument('--fetch', action='store_true', help='Retrieve missing verified editions from Pianora')
+parser.add_argument('--fetch', action='store_true', help='Retrieve missing verified editions from Opuslin')
 parser.add_argument('--dev-origin', default='http://127.0.0.1:5173')
 parser.add_argument('--output-directory', type=Path, default=root/'works')
 args = parser.parse_args()
@@ -97,7 +97,7 @@ async def main():
 
         async def module_page():
             page = await browser.new_page()
-            await page.route(origin + '/', lambda r: r.fulfill(content_type='text/html', body='<title>Pianora</title>'))
+            await page.route(origin + '/', lambda r: r.fulfill(content_type='text/html', body='<title>Opuslin</title>'))
             await page.goto(origin)
             return page
 

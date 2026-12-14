@@ -25,8 +25,8 @@ export interface Album {
   art?: EditionArt;
 }
 
-export function albumArt(album: Album) {
-  return { albumId: album.id, art: album.art, title: album.composer, subtitle: album.en || album.name };
+export function albumArt(album: Album, scoreId?: string) {
+  return { scoreId, albumId: album.id, art: album.art, title: album.composer, subtitle: album.en || album.name };
 }
 
 export function albumTitle(album: Album, chinese: boolean) {
@@ -146,5 +146,5 @@ export function useAlbumIndex(enabled = true) {
 export function useScoreArtwork(pieceId?: string) {
   const { index } = useAlbumIndex(!!pieceId);
   const album = pieceId && index?.byScore.get(pieceId);
-  return album ? albumArt(album) : undefined;
+  return album ? albumArt(album, pieceId) : undefined;
 }

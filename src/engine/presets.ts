@@ -1,4 +1,4 @@
-import { chineseComposerNames } from '../../catalog/composers';
+import { chineseComposerNames, editionCredit, publicComposer } from '../../catalog/composers';
 import type { Selections } from '../../catalog/discovery';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { getLocale, t } from '../i18n';
@@ -32,13 +32,16 @@ export interface ScorePreset {
 }
 export function label(
   p: ScorePreset,
-  key: 'name' | 'subtitle' | 'displayName' | 'credit',
+  key: 'name' | 'subtitle' | 'displayName' | 'credit' | 'transcriber',
 ) {
-  return (getLocale() === 'en' && p[`${key}En`]) || p[key] || '';
+  if (key === 'transcriber') return editionCredit(p.transcriber || '');
+  const text = (getLocale() === 'en' && p[`${key}En`]) || p[key] || '';
+  // Public editions and saved favorites can contain credits from before the rename.
+  return key === 'credit' || key === 'subtitle' ? editionCredit(text) : text;
 }
 export function composerName(composer: string) {
   if (composer === '周杰伦' || composer === '林俊杰') return t(composer);
-  return (getLocale() === 'zh-CN' && chineseComposerNames[composer]) || composer;
+  return (getLocale() === 'zh-CN' && chineseComposerNames[composer]) || publicComposer(composer);
 }
 
 async function read<T>(path: string, signal?: AbortSignal): Promise<T> {

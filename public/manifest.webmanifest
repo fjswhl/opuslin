@@ -1,19 +1,18 @@
 {
   "id": "/",
-  "name": "Pianora 琴境",
-  "short_name": "Pianora",
-  "description": "在浏览器中把乐谱生成钢琴演奏，随谱试听。",
+  "name": "Opuslin 谱林",
+  "short_name": "Opuslin",
+  "description": "聆听古典钢琴，实时跟谱，制作与分享自己的演奏。",
   "lang": "zh-CN",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",
-  "background_color": "#fbf8f2",
-  "theme_color": "#fbf8f2",
+  "background_color": "#fbf7ee",
+  "theme_color": "#fbf7ee",
   "categories": ["music", "entertainment"],
   "icons": [
-    { "src": "/icons/piano-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
-    { "src": "/icons/piano-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
-    { "src": "/icons/maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+    { "src": "/icons/opuslin-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/icons/opuslin-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }
   ],
   "shortcuts": [
     { "name": "乐谱编辑", "url": "/#editor" },

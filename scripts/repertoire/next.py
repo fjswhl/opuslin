@@ -1,4 +1,4 @@
-"""Read-only next batch for the Pianora repertoire plan. Uses the repository snapshot."""
+"""Read-only next batch for the Opuslin repertoire plan. Uses the repository snapshot."""
 import argparse
 from collections import Counter
 import csv

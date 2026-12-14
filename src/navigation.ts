@@ -1,3 +1,5 @@
+import { catalogComposer, publicComposer } from '../catalog/composers';
+
 export const pageTitles = {
   library: '曲谱馆',
   works: '作品目录',
@@ -14,13 +16,14 @@ export type Page = keyof typeof pageTitles;
 export type ReturnPage = 'records' | 'library' | 'editor' | 'works' | 'albums' | 'composers';
 
 export function composerHref(name: string) {
-  return '#composers/' + encodeURIComponent(name);
+  return '#composers/' + encodeURIComponent(publicComposer(name));
 }
 
 export function composerPageId() {
   if (!location.hash.startsWith('#composers/')) return '';
-  try { return decodeURIComponent(location.hash.slice('#composers/'.length)); }
-  catch { return ''; }
+  try {
+    return catalogComposer(decodeURIComponent(location.hash.slice('#composers/'.length)));
+  } catch { return ''; }
 }
 
 export function albumPageId() {
@@ -40,7 +43,8 @@ export function currentPage(): Page {
   if (location.hash.startsWith('#albums/')) return 'albums';
   if (location.hash.startsWith('#composers/')) return 'composers';
   const hash = location.hash.slice(1);
-  const loginPage = new URLSearchParams(location.search).get('pianora-login')?.split('/')[0];
+  const params = new URLSearchParams(location.search);
+  const loginPage = (params.get('opuslin-login') ?? params.get('pianora-login'))?.split('/')[0];
   if (Object.hasOwn(pageTitles, hash)) return hash as Page;
   return loginPage && Object.hasOwn(pageTitles, loginPage) ? (loginPage as Page) : 'library';
 }

@@ -1,4 +1,4 @@
-"""Link public Pianora scores to work pages. A link never implies complete coverage."""
+"""Link public Opuslin scores to work pages. A link never implies complete coverage."""
 from collections import defaultdict, Counter
 import csv
 import json

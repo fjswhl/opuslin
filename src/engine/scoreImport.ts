@@ -2,7 +2,7 @@ import { xmlMeasureOrder } from './musicXmlRepeats';
 import { staffByMidi } from './scoreStructure';
 import { LocalizedError, t } from '../i18n';
 /**
- * Pure-browser multi-format score importer for Pianora:
+ * Pure-browser multi-format score importer for Opuslin:
  *  - Standard MIDI (.mid / .midi)
  *  - Uncompressed MusicXML (.musicxml / .xml)
  *  - Compressed MusicXML (.mxl — standard ZIP archive, decompressed natively via DecompressionStream)

@@ -51,10 +51,10 @@ async function currentDraft(intent: Intent): Promise<Draft> {
 }
 
 // Keep Clerk's completion redirect inside the workspace so authentication preserves the selected take.
-const completed = '/?pianora-clerk=complete';
+const completed = '?opuslin-clerk=complete';
 function navigate(to: string) {
   const url = new URL(to, location.href);
-  if (url.origin === location.origin && url.pathname === '/' && url.search === '?pianora-clerk=complete') return;
+  if (url.origin === location.origin && url.pathname === '/' && (url.search === completed || url.search === '?pianora-clerk=complete')) return;
   location.assign(url.href);
 }
 
@@ -62,11 +62,11 @@ function AccountProvider({publishableKey, children, recovery}: {publishableKey:s
   const base = getLocale() === 'zh-CN' ? zhCN : undefined;
   const localization = {
     ...base,
-    signIn:{...base?.signIn, start:{...base?.signIn?.start, title:t("登录 Pianora"),titleCombined:t("登录 Pianora")}},
-    signUp:{...base?.signUp, start:{...base?.signUp?.start, subtitle:'Pianora',subtitleCombined:'Pianora'}},
+    signIn:{...base?.signIn, start:{...base?.signIn?.start, title:t("登录 Opuslin"),titleCombined:t("登录 Opuslin")}},
+    signUp:{...base?.signUp, start:{...base?.signUp?.start, subtitle:'Opuslin',subtitleCombined:'Opuslin'}},
   };
   return <ClerkProvider publishableKey={publishableKey} localization={localization}
-    routerPush={navigate} routerReplace={navigate} signInForceRedirectUrl={completed} signUpForceRedirectUrl={completed}>
+    routerPush={navigate} routerReplace={navigate} signInForceRedirectUrl={'/' + completed} signUpForceRedirectUrl={'/' + completed}>
     <ClerkFailed><p role="alert">{t("请求未完成，请重试。")} {recovery}</p></ClerkFailed>
     {children}
   </ClerkProvider>;
@@ -76,25 +76,26 @@ function Login() {
   const [ready,setReady] = useState(false);
   useEffect(() => {
     const current = new URL(location.href);
-    const page = current.searchParams.get('pianora-login') || current.hash.slice(1) || 'profile';
-    if (!current.searchParams.has('pianora-login')) {
-      current.searchParams.set('pianora-login',page);
+    const key = current.searchParams.has('pianora-login') ? 'pianora-login' : 'opuslin-login';
+    const page = current.searchParams.get(key) || current.hash.slice(1) || 'profile';
+    if (!current.searchParams.has(key)) {
+      current.searchParams.set(key,page);
       current.hash = '';
       history.replaceState(history.state,'',current.href);
     }
     setReady(true);
     return () => {
       const next = new URL(location.href);
-      if (!next.searchParams.has('pianora-login')) return;
-      next.searchParams.delete('pianora-login');
+      if (!next.searchParams.has(key)) return;
+      next.searchParams.delete(key);
       if (!/^#(library|records|listen|transcribe|editor|studio|profile)(\/|$)/.test(next.hash)) next.hash = page;
       history.replaceState(history.state,'',next.href);
     };
   }, []);
   if (!ready) return null;
   return <SignIn routing="hash" withSignUp oauthFlow="popup" appearance={{
-    variables:{colorPrimary:'#28513d', borderRadius:'8px'},
-    elements:{rootBox:{maxWidth:'100%'}, cardBox:{maxWidth:'100%',boxShadow:'none',border:'1px solid #d8dcd1'}},
+    variables:{colorPrimary:'#ab3018', borderRadius:'8px'},
+    elements:{rootBox:{maxWidth:'100%'}, cardBox:{maxWidth:'100%',boxShadow:'none',border:'1px solid #e5dacb'}},
   }}/>;
 }
 

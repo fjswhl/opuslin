@@ -1,6 +1,6 @@
 import source from '../../../catalog/works/composers.tsv?raw';
 import translations from '../../../catalog/works/composer-zh.tsv?raw';
-import { chineseComposerNames } from '../../../catalog/composers';
+import { chineseComposerNames, publicComposer } from '../../../catalog/composers';
 import { composerName } from '../../engine/presets';
 
 function pairs(file: string) {
@@ -33,7 +33,7 @@ export function catalogueAuthor(id: string) {
 }
 export function composerNames(id: string) {
   const author = catalogueAuthor(id);
-  const full = author ? author.split(', ').reverse().join(' ') : id;
+  const full = author ? author.split(', ').reverse().join(' ') : publicComposer(id);
   const zh = chineseComposerNames[id] ?? (author && chinese.get(author));
   return { full, zh, short: id.startsWith('@') ? full : composerName(id) };
 }

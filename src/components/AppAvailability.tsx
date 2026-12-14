@@ -32,6 +32,12 @@ export function startPwa() {
       (navigator as Navigator & {standalone?:boolean}).standalone) {
     window.addEventListener('click', requestDurableStorage, {once:true});
   }
+  // On first install or upgrade the visible sleeve may have loaded before
+  // the new worker knew its hashed URL. Reuse the HTTP copy for offline play.
+  navigator.serviceWorker.addEventListener('controllerchange', () => {
+    const cover = document.querySelector<HTMLImageElement>('.single-sleeve img');
+    if (cover) void fetch(cover.src, {priority:'low'}).catch(() => {});
+  });
   // The initial catalog requests can finish before the first worker claims this page.
   // Replay only that public metadata through the worker; the HTTP cache supplies fresh entries.
   if (!navigator.serviceWorker.controller) {
@@ -84,7 +90,7 @@ export function AppAvailability({online}: {online:boolean}) {
     {!online && <a className="pwa-offline" href="#studio"><WifiOff size={15}/>{t('离线 · 最近演奏')}</a>}
     {import.meta.env.PROD && !standalone && (pending || ios) && <div className="pwa-install">
       <button onClick={install} aria-expanded={ios && !pending ? help : undefined}>
-        <Download size={15}/>{t('安装 Pianora')}
+        <Download size={15}/>{t('安装 Opuslin')}
       </button>
       {help && <p role="status">{t('在浏览器的分享菜单中选择“添加到主屏幕”。')}</p>}
     </div>}

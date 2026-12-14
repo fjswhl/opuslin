@@ -678,7 +678,7 @@ export function detokenizeM2STToMusicXml(
     `  <work><work-title>${title}</work-title></work>`,
     `  <identification>`,
     ...(creator ? [`    <creator type="composer">${creator}</creator>`] : []),
-    `    <encoding><software>Pianora (Transkun + MIDI2ScoreTransformer)</software></encoding>`,
+    `    <encoding><software>Opuslin (Transkun + MIDI2ScoreTransformer)</software></encoding>`,
     `  </identification>`,
     `  <part-list>`,
     `    <score-part id="P1">`,

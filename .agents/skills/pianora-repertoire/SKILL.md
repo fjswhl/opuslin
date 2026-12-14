@@ -1,9 +1,9 @@
 ---
 name: pianora-repertoire
-description: 在 Pianora 仓库查钢琴曲库缺口、续补单曲或整套作品、从开放数字谱或印刷谱制作 MusicXML、校对 LilyPond。用于按计划补谱、视觉识谱、核实收录进度与批量验收。
+description: 在 Opuslin 仓库查钢琴曲库缺口、续补单曲或整套作品、从开放数字谱或印刷谱制作 MusicXML、校对 LilyPond。用于按计划补谱、视觉识谱、核实收录进度与批量验收。
 ---
 
-# Pianora 曲库补谱
+# Opuslin 曲库补谱
 
 在仓库根目录读[补谱计划](../../../catalog/REPERTOIRE.md)和[进度表](../../../catalog/works/review/progress.tsv)。只问缺口或进度时只读查询。先用现有快照，按需扩大预览范围。
 

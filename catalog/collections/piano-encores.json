@@ -18,7 +18,7 @@
       "originalArchiveMember": "./mxl/2/47/QmcUSHF7CPTohQHXBiUxabMZDdAVZyiXWCYFW8YBbZgCpr.mxl",
       "sourceAdaptation": "Original MusicXML extracted from the PDMX MXL container.",
       "sha256": "0f819c64c226e97957020ec76303e76e29a5a4a978330454af861001506a11ca",
-      "sourceArchive": "https://github.com/fjswhl/pianora/releases/download/catalog-piano-encores-v1/piano-encores-scores.tar.gz",
+      "sourceArchive": "https://github.com/fjswhl/opuslin/releases/download/catalog-piano-encores-v1/piano-encores-scores.tar.gz",
       "sourceEntry": "piano-encores/beyer-op101-38.musicxml"
     },
     {
@@ -39,7 +39,7 @@
       "originalArchiveMember": "./mxl/2/33/QmcnHx5NQFbrBC7NxcNec9Zn4WcEVxTi9JQc3ZcqtRht3y.mxl",
       "sourceAdaptation": "Original MusicXML extracted from the PDMX MXL container.",
       "sha256": "1fb4d30e997fa2e74310d7e63c37e451a36566ab7fdb5d621178b672d84c3ed3",
-      "sourceArchive": "https://github.com/fjswhl/pianora/releases/download/catalog-piano-encores-v1/piano-encores-scores.tar.gz",
+      "sourceArchive": "https://github.com/fjswhl/opuslin/releases/download/catalog-piano-encores-v1/piano-encores-scores.tar.gz",
       "sourceEntry": "piano-encores/czerny-op599-69.musicxml"
     },
     {
@@ -60,7 +60,7 @@
       "sourceSha256": "d298031f0d2c3ac2a689ae3ea551ed01b80368e879ec46f38c7d0bf46cf45238",
       "sha256": "1bc7e663b5c695f6e84a746a28c78badacb68a5de569de0fc9cb966c25939fc3",
       "sourceAdaptation": "Updated LilyPond syntax and combined the original playback sections with the written da capo.",
-      "sourceArchive": "https://github.com/fjswhl/pianora/releases/download/catalog-piano-encores-v1/piano-encores-scores.tar.gz",
+      "sourceArchive": "https://github.com/fjswhl/opuslin/releases/download/catalog-piano-encores-v1/piano-encores-scores.tar.gz",
       "sourceEntry": "piano-encores/diabelli-op149-06.ly",
       "packagedScore": true
     },
@@ -82,7 +82,7 @@
       "sourceSha256": "18875d3588368c97fdb30b9c10d8383d7e6efa3058500501ccda375992919872",
       "sha256": "d5c6f0fade466df45df72cac23adf787932d3cbd47bb8ffdcf35bf4fa90cd41f",
       "sourceAdaptation": "Updated LilyPond syntax and combined the original playback sections with the written da capo.",
-      "sourceArchive": "https://github.com/fjswhl/pianora/releases/download/catalog-piano-encores-v1/piano-encores-scores.tar.gz",
+      "sourceArchive": "https://github.com/fjswhl/opuslin/releases/download/catalog-piano-encores-v1/piano-encores-scores.tar.gz",
       "sourceEntry": "piano-encores/diabelli-op149-07.ly",
       "packagedScore": true
     },
@@ -104,7 +104,7 @@
       "sourceSha256": "4517444e9a68a6557fd81c5dbf394f7641bf111f24e7978bc3beca0ee093e122",
       "sha256": "a3ea617b7984f880ca3499e54efb5263af433c538e919ea43f8299a58eed7c97",
       "sourceAdaptation": "Updated LilyPond syntax and combined the original playback sections with the written da capo.",
-      "sourceArchive": "https://github.com/fjswhl/pianora/releases/download/catalog-piano-encores-v1/piano-encores-scores.tar.gz",
+      "sourceArchive": "https://github.com/fjswhl/opuslin/releases/download/catalog-piano-encores-v1/piano-encores-scores.tar.gz",
       "sourceEntry": "piano-encores/diabelli-op149-14.ly",
       "packagedScore": true
     },
@@ -126,7 +126,7 @@
       "sourceSha256": "67ef44d5b04e5ba0faed9f004f4c8a3fdd70cc41c9c4f56f5b4bed715d2038cc",
       "sha256": "234b1de835cd2912c3ae089a9ef3aa46e46e3ee6948ea2c2657d3a35b8ef9815",
       "sourceAdaptation": "Updated LilyPond syntax and combined the original playback sections with the written da capo.",
-      "sourceArchive": "https://github.com/fjswhl/pianora/releases/download/catalog-piano-encores-v1/piano-encores-scores.tar.gz",
+      "sourceArchive": "https://github.com/fjswhl/opuslin/releases/download/catalog-piano-encores-v1/piano-encores-scores.tar.gz",
       "sourceEntry": "piano-encores/diabelli-op149-16.ly",
       "packagedScore": true
     },
@@ -148,7 +148,7 @@
       "sourceSha256": "d24d82de50ce1d083a2711dd3abec942770d54783b28b2e6a971183628cb7ccb",
       "sha256": "6ee8336da18eadd947fa6381647dcb279acff760fe8249ab608ab2c147715553",
       "sourceAdaptation": "Updated LilyPond language and equivalent dynamic and credit markup. Corrected chord token spacing.",
-      "sourceArchive": "https://github.com/fjswhl/pianora/releases/download/catalog-piano-encores-v1/piano-encores-scores.tar.gz",
+      "sourceArchive": "https://github.com/fjswhl/opuslin/releases/download/catalog-piano-encores-v1/piano-encores-scores.tar.gz",
       "sourceEntry": "piano-encores/czerny-op821-19.ly",
       "packagedScore": true
     }

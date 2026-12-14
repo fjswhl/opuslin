@@ -93,7 +93,7 @@ async function render(record) {
   if (status !== 0 || !Number.isFinite(gain)) throw Error('Cannot measure ' + id);
   execFileSync('ffmpeg', ['-v', 'error', '-y', '-i', 'pipe:0', '-af', 'volume=' + gain + 'dB',
     '-codec:a', 'libmp3lame', '-b:a', '160k',
-    '-metadata', 'artist=' + artist, '-metadata', 'title=' + opus, '-metadata', 'album=Pianora · VirtuosoNet',
+    '-metadata', 'artist=' + artist, '-metadata', 'title=' + opus, '-metadata', 'album=Opuslin · VirtuosoNet',
     '-metadata', 'comment=Mutopia Project · ' + record.credit + (id === 'chopin_op9_2' ? ' · CC BY-SA 3.0 https://creativecommons.org/licenses/by-sa/3.0/' : ''),
     base + '.mp3'], { input: wav });
   // MIDI keeps finger releases and actual pedal CCs, not synthesized note tails.

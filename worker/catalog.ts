@@ -1,4 +1,5 @@
 import { dimensions, matchesFacet, type Selections } from '../catalog/discovery';
+import { catalogComposer, editionCredit } from '../catalog/composers';
 import { discover } from './discovery';
 import formats from '../catalog/formats.json';
 import { storageKey } from '../catalog/objects.mjs';
@@ -25,8 +26,13 @@ const invalid = () => new Response('Invalid catalog query', { status: 400 });
 const json = (body: unknown) =>
   Response.json(body, { headers: { 'cache-control': shortCache } });
 function score(row: ScoreRow) {
+  const metadata = JSON.parse(row.metadata);
+  // Update public credits without rewriting historical editions or their checksums.
+  for (const field of ['credit', 'creditEn', 'subtitle', 'subtitleEn', 'transcriber']) {
+    if (typeof metadata[field] === 'string') metadata[field] = editionCredit(metadata[field]);
+  }
   return {
-    ...JSON.parse(row.metadata),
+    ...metadata,
     number: row.number,
     id: row.id,
     composer: row.composer,
@@ -107,7 +113,8 @@ async function readCatalog(url: URL, env: CatalogEnv) {
     return json({ items: results.slice(0, 100), next, total });
   }
   if (path === '/api/catalog/collections') {
-    const composer = url.searchParams.get('composer');
+    const requested = url.searchParams.get('composer');
+    const composer = requested === null ? null : catalogComposer(requested);
     const after = url.searchParams.get('after') ?? '';
     if (!composer || composer.length > 160 || after.length > 240)
       return invalid();
@@ -128,7 +135,8 @@ async function readCatalog(url: URL, env: CatalogEnv) {
       Number.MAX_SAFE_INTEGER,
     );
     const limit = pageNumber(url.searchParams.get('limit'), 48, 64);
-    const composer = url.searchParams.get('composer');
+    const requested = url.searchParams.get('composer');
+    const composer = requested === null ? null : catalogComposer(requested);
     if (
       !Number.isFinite(after) ||
       !limit ||

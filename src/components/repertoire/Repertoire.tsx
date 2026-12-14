@@ -98,7 +98,7 @@ function Details({ work: w, part, openScore }: { work: Work; part: number; openS
   const author = authorOf(w, chinese);
   const source = 'https://imslp.org/wiki/' + encodeURIComponent((w.title+' ('+w.author+')').replaceAll(' ', '_'));
   const missing = w.links.flatMap((ids,i) => ids.length ? [] : [i+1]);
-  const issue = new URL('https://github.com/fjswhl/pianora/issues/new');
+  const issue = new URL('https://github.com/fjswhl/opuslin/issues/new');
   issue.searchParams.set('title', '[IMSLP '+w.id+'] '+w.title.slice(0,100));
   issue.searchParams.set('body', [
     w.author+' · '+w.title.slice(0,160), source, '',
@@ -187,7 +187,7 @@ export default function Repertoire({ search, preview, id, changeSearch, openScor
   return <section className={'repertoire'+(preview?' work-preview':'')} aria-label={t('作品目录')}>
     {id ? <Button asChild variant="ghost" className="work-back"><a href="#works"><ArrowLeft/>{t('返回作品目录')}</a></Button>
       : <div className="repertoire-heading">
-        <div>{!preview && !author && <div className="kicker"><i className="press-dot"/>PIANORA<span/>REPERTOIRE</div>}
+        <div>{!preview && !author && <div className="kicker"><i className="press-dot"/>OPUSLIN<span/>REPERTOIRE</div>}
           <h2>{t('作品目录')} <small aria-live="polite">{!result?.error && count}</small></h2>
         </div>
         {preview ? <Button asChild variant="ghost"><a href="#works">{t('查看全部')}<ArrowRight/></a></Button> :
@@ -231,6 +231,6 @@ export default function Repertoire({ search, preview, id, changeSearch, openScor
         </div>}
       </>}
     {!preview && <footer className="work-source">{t('目录资料')} · <a href="https://imslp.org/wiki/Category:For_piano" target="_blank" rel="noreferrer">IMSLP contributors</a>
-      {' / '}<a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noreferrer">CC BY-SA 4.0</a> · {t('Pianora 整理')}</footer>}
+      {' / '}<a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noreferrer">CC BY-SA 4.0</a> · {t('Opuslin 整理')}</footer>}
   </section>;
 }

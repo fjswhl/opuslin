@@ -17,7 +17,7 @@ import { TooltipProvider } from './ui/tooltip';
 import { pianoPlayer } from '../engine/instances';
 import { message, type DisplayText } from '../i18n';
 import { useScoreStore } from '../store/useScoreStore';
-import { useScores, label } from '../engine/presets';
+import { useScores, label, composerName } from '../engine/presets';
 import { FileUp, Sparkles, AlertCircle, SlidersHorizontal, ArrowUpRight } from 'lucide-react';
 import { SaveControl } from './SaveControl';
 import { useStudioStore } from '../store/useStudioStore';
@@ -96,7 +96,7 @@ export function ScoreSidebar({
           originalFile?.name.replace(/\.[^.]+$/, '') ||
           t('自定义乐谱');
   const artist = score
-    ? label(score, 'credit') || score.composer
+    ? label(score, 'credit') || composerName(score.composer)
     : importedScore?.composer || lyCode.match(/^\s*composer\s*=\s*"([^"\n]+)"/m)?.[1] || t('本机乐谱');
   const active = useStudioStore((s) => s.takes[0]?.id);
   const automatic = useStudioStore(s => !!s.takes[0]?.scoreBytes);
@@ -114,7 +114,7 @@ export function ScoreSidebar({
   const byline = score?.sourceName && score.sourceUrl && score.license && score.licenseUrl ? (
     <span className="piece-credits">
       {composer}
-      <a href={score.sourceUrl} title={score.transcriber} target="_blank" rel="noreferrer">{score.sourceName}</a>
+      <a href={score.sourceUrl} title={label(score, 'transcriber') || undefined} target="_blank" rel="noreferrer">{score.sourceName}</a>
       <a href={score.licenseUrl} target="_blank" rel="noreferrer"
         title={score.license.startsWith('CC BY-NC') ? t('仅限非商业用途') : undefined}>{score.license}</a>
     </span>
@@ -366,7 +366,7 @@ export function ScoreSidebar({
       ) : (
         <div className="music-desk piece-pending" data-album={!!album}>
           <div className="piece-identity">
-            <PieceHeading artwork={album && albumArt(album)} cover={cover >= 0 ? cover : 4}
+            <PieceHeading artwork={album && albumArt(album, selectedPresetId)} cover={cover >= 0 ? cover : 4}
               artist={byline} title={pieceTitle}>
               <span role="status">
                 {!preparing
@@ -591,7 +591,7 @@ export function ScoreSidebar({
                     <a href={current.sourceUrl} target="_blank" rel="noreferrer">
                       {t('版本来源')}
                     </a>
-                    {current.transcriber && ' · ' + current.transcriber}
+                    {current.transcriber && ' · ' + label(current, 'transcriber')}
                     {current.uploader && <> · {t('发布者：{0}', current.uploader)}</>}
                     {current.license && (
                       <>

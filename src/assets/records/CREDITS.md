@@ -1,6 +1,6 @@
 # Discover recordings
 
-Pianora rendered the complete performances in `full/` with VirtuosoNet and the Abbey Steinway D
+Opuslin rendered the complete performances in `full/` with VirtuosoNet and the Abbey Steinway D
 soundfont. Each performance uses the same ornaments, repeats and sustain settings as the default
 score player. The MP3 and MIDI are generated from the following Mutopia Project editions.
 
@@ -13,7 +13,7 @@ score player. The MP3 and MIDI are generated from the following Mutopia Project 
 | Satie · Gymnopédie No. 1 | `satie_gymnopedie_1` | Evin Robertson · public domain |
 
 The Chopin rendering, performance MIDI and timing data are distributed under
-[CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/). Pianora applied expressive timing,
+[CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/). Opuslin applied expressive timing,
 dynamics, ornament realization and pedal processing and synthesized the audio.
 
 The old four-bar Bach recording `bwv846-0.mp3` is a short transcription test fixture.

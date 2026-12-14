@@ -1,5 +1,5 @@
 /**
- * Live microphone capture for Pianora real-time piano transcription.
+ * Live microphone capture for Opuslin real-time piano transcription.
  *
  * - Disables echoCancellation, noiseSuppression, and autoGainControl so
  *   WebRTC voice DSP never strips piano harmonics or sustain tails.

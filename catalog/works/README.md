@@ -1,10 +1,10 @@
-# Pianora 钢琴作品目录
+# Opuslin 钢琴作品目录
 
 **2026-12-13 来源快照 · 2026-12-14 谱目对照** · [重点曲集与缺口](coverage.csv) · [可编辑谱候选](candidates.csv) · [现有谱目对照](pianora.csv) · [分类范围](categories.tsv) · [来源和校验值](sources.json)
 
-这里可以查一部作品有哪些分曲、有哪些候选谱源，以及 Pianora 已有哪些相关谱目。参考目录与[公开曲谱馆](../README.md)分开维护。仅有附件线索的候选和未校订的识别稿不会出现在播放器中。
+这里可以查一部作品有哪些分曲、有哪些候选谱源，以及 Opuslin 已有哪些相关谱目。参考目录与[公开曲谱馆](../README.md)分开维护。仅有附件线索的候选和未校订的识别稿不会出现在播放器中。
 
-## 在 Pianora 里查找作品
+## 在 Opuslin 里查找作品
 
 打开「作品目录」或进入 `#works`。搜「月光」可以区分贝多芬的奏鸣曲和德彪西组曲中的第三曲，搜 `Chopin Op.9/2` 可以定位第二首夜曲，搜「肖邦第20夜曲」可以打开升 C 小调夜曲 B. 49。作品页地址使用 IMSLP 页面 ID，例如 `#works/2312`。发现页在首次搜索前不会下载目录索引。
 
@@ -42,7 +42,7 @@ uv run --no-project --with playwright --with 'httpx[http2]' python scripts/index
   "${TMPDIR:-/tmp}/pianora-cover-scores" --dev-origin http://127.0.0.1:5173 --fetch
 ```
 
-`--fetch` 仅从 Pianora 获取缺少的公开谱本，并按清单校验 SHA-256。已有还原好的乐谱时，用对应的文件根目录替换缓存目录并去掉 `--fetch`。读取失败不会覆盖现有封面数据。缓存按文件摘要复用，读谱算法改变后可使用空缓存目录重算。提交两个更新后的 JSON 文件前，请运行[封面浏览器验收](../../artifacts/album-art/README.md)。
+`--fetch` 仅从 Opuslin 获取缺少的公开谱本，并按清单校验 SHA-256。已有还原好的乐谱时，用对应的文件根目录替换缓存目录并去掉 `--fetch`。读取失败不会覆盖现有封面数据。缓存按文件摘要复用，读谱算法改变后可使用空缓存目录重算。提交两个更新后的 JSON 文件前，请运行[封面浏览器验收](../../artifacts/album-art/README.md)。
 
 ## 先看哪些数据
 
@@ -77,11 +77,11 @@ uv run --no-project --with playwright --with 'httpx[http2]' python scripts/index
 ### 可编辑谱与许可
 
 - 全部页面共发现 2,331 个 MusicXML 或 LilyPond 附件线索，覆盖 2,042 页，包含其他乐器的改编。依据扩展名、压缩包名、附件说明及单一压缩包的备注识别。XML 标记和文件名都是初筛依据，尚未解包。无明确标记的压缩包留在附件表。
-- 限定 `For piano` 页的原谱区，有 MusicXML 线索的 248 页，有 LilyPond 线索的 70 页，两者重叠 1 页。合并后 317 页，其中 296 页的相应附件带有公有领域、CC0、CC BY 或 CC BY-SA 标记。218 页暂无 Pianora 谱目关联，78 页有至少一个候选关联。另有 49,494 页含通过同样许可初筛的原谱区 PDF，可能与数字谱重叠。
+- 限定 `For piano` 页的原谱区，有 MusicXML 线索的 248 页，有 LilyPond 线索的 70 页，两者重叠 1 页。合并后 317 页，其中 296 页的相应附件带有公有领域、CC0、CC BY 或 CC BY-SA 标记。218 页暂无 Opuslin 谱目关联，78 页有至少一个候选关联。另有 49,494 页含通过同样许可初筛的原谱区 PDF，可能与数字谱重叠。
 - 按每个文件组的许可判断，PDF 的许可不会自动授予其他组的排谱文件。仅限非商业、禁止演绎、许可缺失等均未进入优先表。核查地区、版本、作者、制谱者、具体编制、覆盖乐章以及再发布条款后，才能进入[补谱流程](../REPERTOIRE.md)。
 - 例如[肖邦《夜曲》Op.9](https://imslp.org/wiki/Nocturnes,_Op.9_(Chopin,_Fr%C3%A9d%C3%A9ric)) 的完整谱组列有 LilyPond 附件，第 1、2 首已有内置谱。[巴赫 BWV 893](https://imslp.org/wiki/Prelude_and_Fugue_in_B_minor,_BWV_893_(Bach,_Johann_Sebastian)) 的 LilyPond 附件对应赋格，前奏曲另有两个内置版本，只补一个位置。[贝多芬《热情》](https://imslp.org/wiki/Piano_Sonata_No.23,_Op.57_(Beethoven,_Ludwig_van)) 的相关压缩包对应第二乐章，并标有非商业限制。
 
-### Pianora 对照
+### Opuslin 对照
 
 基于[种子清单](../seed/manifest.json)和[追加清单](../collections/)排除「原创钢琴小品」「流行钢琴改编」。下表按仓库清单的 ID、作曲家、曲名、曲集和文件路径统计，线上可用性另行验收。
 
@@ -111,7 +111,7 @@ npm run catalog:works
 
 按[集中发布流程](../REPERTOIRE.md#发布检查)在批末统一重建。改了 `positions.tsv` 时先重算 `coverage.csv`，不要直接改生成表。若只改了浏览器用的中文作品名、`web.py` 中的分曲映射或内置谱本清单，单独运行 `npm run catalog:works` 即可。此命令检查快照和谱本 SHA-256、分曲顺序与归属，再生成作品目录 `index.json.gz`、作品集索引 `albums.json` 和两张核查表。构建时请同时保留索引和源表。
 
-输出在 `catalog/works/exports/`，包括 `Pianora.xlsx`、`pianora.sqlite`、`verification.json`。Excel 将独奏页优先放入「钢琴独奏」，「扩展目录」列其余页面。查跨编制作品需检索两张表的「全部分类」列，或在 SQLite 里用 `membership` 精确筛选。SQL 示例使用 `sqlite3 -readonly catalog/works/exports/pianora.sqlite`。
+输出在 `catalog/works/exports/`，包括 `Opuslin.xlsx`、`pianora.sqlite`、`verification.json`。Excel 将独奏页优先放入「钢琴独奏」，「扩展目录」列其余页面。查跨编制作品需检索两张表的「全部分类」列，或在 SQLite 里用 `membership` 精确筛选。SQL 示例使用 `sqlite3 -readonly catalog/works/exports/pianora.sqlite`。
 
 ```sql
 SELECT w.page_id, w.title, w.local_count, w.url
@@ -141,4 +141,4 @@ python3 scripts/repertoire/snapshot.py "$cache"
 
 ## 署名
 
-本目录采用 [IMSLP contributors](https://imslp.org/) 的公开页面数据，由 Pianora 提取、清洗、翻译部分作者名并关联公开谱目。整理后的 IMSLP 目录数据按 [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) 共享。页面来源可由 `title (composer)` 重建，修订号和采集时间分别见作品表及 [sources.json](sources.json)。原始乐谱、录音和演奏的权利另计，详见 [IMSLP 免责声明](https://imslp.org/wiki/IMSLP:Disclaimer)。
+本目录采用 [IMSLP contributors](https://imslp.org/) 的公开页面数据，由 Opuslin 提取、清洗、翻译部分作者名并关联公开谱目。整理后的 IMSLP 目录数据按 [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) 共享。页面来源可由 `title (composer)` 重建，修订号和采集时间分别见作品表及 [sources.json](sources.json)。原始乐谱、录音和演奏的权利另计，详见 [IMSLP 免责声明](https://imslp.org/wiki/IMSLP:Disclaimer)。

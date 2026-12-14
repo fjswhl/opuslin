@@ -1,7 +1,7 @@
 {
-  "name": "pianora",
+  "name": "opuslin",
   "version": "0.1.0",
-  "description": "Pianora — Turn sheet music into living grand piano performances, 100% locally in the browser.",
+  "description": "Opuslin — Listen to classical piano, follow the score and render performances in your browser.",
   "private": true,
   "type": "module",
   "scripts": {

@@ -1,6 +1,8 @@
-# Pianora 琴境
+# Opuslin 谱林
 
-> **Pianora · 看见音乐**
+[![Opuslin](public/icons/opuslin-signature.svg)](https://opuslin.uk/)
+
+> **[Opuslin · 看见音乐](https://opuslin.uk/)**
 > Listen to classical piano and follow the score in real time.
 >
 > 为古典钢琴音乐爱好者而做。找到想听的作品，播放全曲，跟着乐谱聆听和声的变化。制谱、演奏与钢琴音色渲染在浏览器本地完成。
@@ -311,7 +313,7 @@ For local development, run `CLERK_PUBLISHABLE_KEY=<dev publishable key> node scr
 
 演奏室默认打开「跟谱听」。在「音色与导出」或「查看谱面」中播放，当前和弦会随音乐高亮，旁边显示和弦类型和下一个和弦。「显示级数」可在和弦下方加上当前调内的罗马数字。MIDI 可以先看当前和弦，再点击「显示 MIDI 随奏谱」打开五线谱。
 
-Pianora 优先读取 MusicXML 的和弦标记或 LilyPond 的 ChordNames。其余段落按原谱音高、低音和时值估算，因此分解和弦、经过音密集的段落和临时转调可能有多种解释。无法确定调内级数时，仅显示和弦。使用本地资源启动预览后，可运行 `python scripts/verify-harmony.py` 重放浏览器验证，生成和声截图与 JSON 报告。
+Opuslin 优先读取 MusicXML 的和弦标记或 LilyPond 的 ChordNames。其余段落按原谱音高、低音和时值估算，因此分解和弦、经过音密集的段落和临时转调可能有多种解释。无法确定调内级数时，仅显示和弦。使用本地资源启动预览后，可运行 `python scripts/verify-harmony.py` 重放浏览器验证，生成和声截图与 JSON 报告。
 
 ### 本机最近生成
 

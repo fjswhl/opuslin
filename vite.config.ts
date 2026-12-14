@@ -3,11 +3,11 @@ import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
 import tailwindcss from '@tailwindcss/vite';
 
-import { pianoraPwa } from './scripts/pwa-build.mjs';
+import { opuslinPwa } from './scripts/pwa-build.mjs';
 import { lilypondWasm } from './scripts/lilypond-wasm.mjs';
 
 export default defineConfig({
-  plugins: [react(), tailwindcss(), lilypondWasm(), pianoraPwa()],
+  plugins: [react(), tailwindcss(), lilypondWasm(), opuslinPwa()],
   resolve: {
     alias: { '@': fileURLToPath(new URL('./src', import.meta.url)) },
   },

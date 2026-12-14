@@ -11,7 +11,7 @@ import xlsxwriter
 from database import DB, DEST
 from metadata import url
 
-XLSX = DEST / "Pianora.xlsx"
+XLSX = DEST / "Opuslin.xlsx"
 NAVY, TEAL, AMBER, INK = "#172E39", "#096D65", "#965012", "#223C47"
 
 
@@ -22,8 +22,8 @@ def make_book():
     date = info["date"]
     book = xlsxwriter.Workbook(XLSX, {"constant_memory": True, "strings_to_formulas": False,
                                      "strings_to_urls": False, "tmpdir": str(DEST)})
-    book.set_properties({"title": f"Pianora 钢琴作品目录 · {date}", "author": "Pianora",
-                         "comments": "IMSLP contributors / CC BY-SA 4.0. Extracted and reorganized by Pianora."})
+    book.set_properties({"title": f"Opuslin 钢琴作品目录 · {date}", "author": "Opuslin",
+                         "comments": "IMSLP contributors / CC BY-SA 4.0. Extracted and reorganized by Opuslin."})
 
     def style(color, bg, size=10, **kwargs):
         return book.add_format(dict(font_name="Calibri", font_size=size, font_color=color,
@@ -55,7 +55,7 @@ def make_book():
         ws.set_row(0, 37)
         ws.set_row(1, 26)
         ws.set_row(2, 26)
-        ws.merge_range(0, 0, 0, last, f"PIANORA    /    {name}     ·     {date}", banner)
+        ws.merge_range(0, 0, 0, last, f"OPUSLIN    /    {name}     ·     {date}", banner)
         ws.merge_range(1, 0, 1, last, caption, note)
         for col, (text, width) in enumerate(columns):
             ws.set_column(col, col, width)
@@ -83,7 +83,7 @@ def make_book():
 
     table("重点分曲", "前排是未见单独谱目的分曲。核查整谱、别名与版本后再补谱。", [
         ("系列", 38), ("目录状态", 20), ("作品号", 16), ("序号", 10), ("分曲或乐章", 52),
-        ("核查建议", 86), ("Pianora 谱目 ID", 43), ("来源", 15), ("页面 ID", 14)],
+        ("核查建议", 86), ("Opuslin 谱目 ID", 43), ("来源", 15), ("页面 ID", 14)],
         db.execute("""SELECT series,status,catalogue,position,section,CASE WHEN score_ids='' THEN note END,
                      score_ids,url,page_id FROM coverage LEFT JOIN review USING(page_id)
                      ORDER BY (score_ids='') DESC,series,catalogue,position"""),
@@ -119,9 +119,9 @@ def make_book():
                      filename,d.url,page_id,group_no,item_no FROM files f JOIN works w USING(page_id)
                      JOIN details d USING(page_id) WHERE format_hint LIKE '%MusicXML%' OR format_hint LIKE '%LilyPond%'
                      ORDER BY d.solo DESC,composer,w.title,group_no,item_no"""))
-    table("曲库对照", "每个 Pianora 古典谱目一行。编号、曲集和同名线索只关联至作品页，不能说明整部作品已齐。", [
+    table("曲库对照", "每个 Opuslin 古典谱目一行。编号、曲集和同名线索只关联至作品页，不能说明整部作品已齐。", [
         ("库内作者", 23), ("库内谱目", 48), ("对照方式", 16), ("依据", 32), ("库内曲集", 40),
-        ("页面 ID", 14), ("IMSLP 作品页", 53), ("来源", 15), ("Pianora 谱目 ID", 44), ("格式", 12), ("其他候选 ID", 40)],
+        ("页面 ID", 14), ("IMSLP 作品页", 53), ("来源", 15), ("Opuslin 谱目 ID", 44), ("格式", 12), ("其他候选 ID", 40)],
         db.execute("""SELECT p.composer,score,basis,evidence,collection,page_id,w.title,d.url,score_id,format,alternatives
                    FROM pianora p LEFT JOIN works w USING(page_id) LEFT JOIN details d USING(page_id)
                    ORDER BY p.composer,collection,score"""))
@@ -138,8 +138,8 @@ def make_book():
     cover.set_column("B:B", 18)
     cover.set_column("C:C", 105)
     cover.set_row(0, 47)
-    cover.merge_range("A1:C1", "PIANORA     /     钢琴作品目录", banner)
-    cover.merge_range("A2:C2", f"{date}    ·    IMSLP 公开目录    /    Pianora 公开古典谱目    /    仅含元数据", note)
+    cover.merge_range("A1:C1", "OPUSLIN     /     钢琴作品目录", banner)
+    cover.merge_range("A2:C2", f"{date}    ·    IMSLP 公开目录    /    Opuslin 公开古典谱目    /    仅含元数据", note)
     summary = [
         ("去重页面", info["totals"]["works"], "按 IMSLP 页面 ID 去重。一个页面可能是单曲、曲集、教材或某种编制。"),
         ("分曲与章节", info["totals"]["sections"], "来源有明确列表的部分。单独建页的分曲可能也出现在曲集下。"),
@@ -162,7 +162,7 @@ def make_book():
     footer = 12 + len(sheets)
     cover.write_url(footer, 0, "https://imslp.org/wiki/Category:For_piano", link, "IMSLP contributors ↗")
     cover.write_url(footer, 1, info["license"], link, "CC BY-SA 4.0 ↗")
-    cover.write(footer, 2, "Pianora 整理、清洗和关联页面元数据。作品、版本和录音的权利分别核验。", note)
+    cover.write(footer, 2, "Opuslin 整理、清洗和关联页面元数据。作品、版本和录音的权利分别核验。", note)
     book.close()
     db.close()
 

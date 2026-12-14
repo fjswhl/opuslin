@@ -18,7 +18,7 @@
       "sourceSha256": "49a70179b38e57c6554a2af4e0fec333a0d0ee3000eee28b975dad63c99c2d88",
       "sha256": "6b36b905d0313d4651b8f488c317d4c2c45d7059b176f99bced7e204b46837bb",
       "sourceAdaptation": "Converted the source Humdrum to MusicXML, with two grand staves for Primo and Secondo.",
-      "sourceArchive": "https://github.com/fjswhl/pianora/releases/download/catalog-piano-polish-duets-v1/piano-polish-duets-musicxml.tar.gz",
+      "sourceArchive": "https://github.com/fjswhl/opuslin/releases/download/catalog-piano-polish-duets-v1/piano-polish-duets-musicxml.tar.gz",
       "sourceEntry": "piano-polish-duets/polonaise-pour-le-piano-forte-a-quatre-mains.musicxml"
     },
     {
@@ -40,7 +40,7 @@
       "sha256": "148f73bbea7346334c27afe4f51bb5c66841267d89e0cee7a081f251feb045a2",
       "sourceAdaptation": "Converted the source Humdrum to MusicXML, with two grand staves for Primo and Secondo.",
       "originalSource": "https://polishmusiccompetition.pl/composers/stanislaw-moniuszko/",
-      "sourceArchive": "https://github.com/fjswhl/pianora/releases/download/catalog-piano-polish-duets-v1/piano-polish-duets-musicxml.tar.gz",
+      "sourceArchive": "https://github.com/fjswhl/opuslin/releases/download/catalog-piano-polish-duets-v1/piano-polish-duets-musicxml.tar.gz",
       "sourceEntry": "piano-polish-duets/kochanka-hetmanska.musicxml"
     },
     {
@@ -62,7 +62,7 @@
       "sha256": "a303fe7971bf41fa98e0ba61fa9986ca533eb75c3e6e585299afa28f36178f40",
       "sourceAdaptation": "Converted the source Humdrum to MusicXML, with two grand staves for Primo and Secondo.",
       "originalSource": "https://nimit.pl/wp-content/uploads/2021/06/NIMiT_2203_05_WykazDofinansowania_A4_2019.pdf",
-      "sourceArchive": "https://github.com/fjswhl/pianora/releases/download/catalog-piano-polish-duets-v1/piano-polish-duets-musicxml.tar.gz",
+      "sourceArchive": "https://github.com/fjswhl/opuslin/releases/download/catalog-piano-polish-duets-v1/piano-polish-duets-musicxml.tar.gz",
       "sourceEntry": "piano-polish-duets/kontredanse-na-4-rece-fig-1.musicxml"
     },
     {
@@ -84,7 +84,7 @@
       "sha256": "c79077296c7ed54c2a1b5a43e2dc25a8a36d966b9c9f9f5fe5532319004758ac",
       "sourceAdaptation": "Converted the source Humdrum to MusicXML, with two grand staves for Primo and Secondo.",
       "originalSource": "https://nimit.pl/wp-content/uploads/2021/06/NIMiT_2203_05_WykazDofinansowania_A4_2019.pdf",
-      "sourceArchive": "https://github.com/fjswhl/pianora/releases/download/catalog-piano-polish-duets-v1/piano-polish-duets-musicxml.tar.gz",
+      "sourceArchive": "https://github.com/fjswhl/opuslin/releases/download/catalog-piano-polish-duets-v1/piano-polish-duets-musicxml.tar.gz",
       "sourceEntry": "piano-polish-duets/kontredanse-na-4-rece-fig-2.musicxml"
     },
     {
@@ -106,7 +106,7 @@
       "sha256": "22c70c16e91426bd14c4ac197d0834897892423072671a6a36ac393e18bac52d",
       "sourceAdaptation": "Converted the source Humdrum to MusicXML, with two grand staves for Primo and Secondo.",
       "originalSource": "https://nimit.pl/wp-content/uploads/2021/06/NIMiT_2203_05_WykazDofinansowania_A4_2019.pdf",
-      "sourceArchive": "https://github.com/fjswhl/pianora/releases/download/catalog-piano-polish-duets-v1/piano-polish-duets-musicxml.tar.gz",
+      "sourceArchive": "https://github.com/fjswhl/opuslin/releases/download/catalog-piano-polish-duets-v1/piano-polish-duets-musicxml.tar.gz",
       "sourceEntry": "piano-polish-duets/kontredanse-na-4-rece-fig-3.musicxml"
     },
     {
@@ -128,7 +128,7 @@
       "sha256": "55c7cb5e10461e144d3ca2542132248daa2bdd738eca169f982c12f3b969f41a",
       "sourceAdaptation": "Converted the source Humdrum to MusicXML, with two grand staves for Primo and Secondo.",
       "originalSource": "https://nimit.pl/wp-content/uploads/2021/06/NIMiT_2203_05_WykazDofinansowania_A4_2019.pdf",
-      "sourceArchive": "https://github.com/fjswhl/pianora/releases/download/catalog-piano-polish-duets-v1/piano-polish-duets-musicxml.tar.gz",
+      "sourceArchive": "https://github.com/fjswhl/opuslin/releases/download/catalog-piano-polish-duets-v1/piano-polish-duets-musicxml.tar.gz",
       "sourceEntry": "piano-polish-duets/kontredanse-na-4-rece-fig-4.musicxml"
     },
     {
@@ -150,7 +150,7 @@
       "sha256": "19c6790f446fa4717fbc05a94aae16482173eaa9391712a0923b1f7994fb4a41",
       "sourceAdaptation": "Converted the source Humdrum to MusicXML, with two grand staves for Primo and Secondo.",
       "originalSource": "https://nimit.pl/wp-content/uploads/2021/06/NIMiT_2203_05_WykazDofinansowania_A4_2019.pdf",
-      "sourceArchive": "https://github.com/fjswhl/pianora/releases/download/catalog-piano-polish-duets-v1/piano-polish-duets-musicxml.tar.gz",
+      "sourceArchive": "https://github.com/fjswhl/opuslin/releases/download/catalog-piano-polish-duets-v1/piano-polish-duets-musicxml.tar.gz",
       "sourceEntry": "piano-polish-duets/kontredanse-na-4-rece-fig-5.musicxml"
     },
     {
@@ -172,7 +172,7 @@
       "sha256": "1a2800e232516f4d722eb86c95eefb6a68150b14a2c6460825774e81da54e066",
       "sourceAdaptation": "Converted the source Humdrum to MusicXML, with two grand staves for Primo and Secondo.",
       "originalSource": "https://nimit.pl/wp-content/uploads/2021/06/NIMiT_2203_05_WykazDofinansowania_A4_2019.pdf",
-      "sourceArchive": "https://github.com/fjswhl/pianora/releases/download/catalog-piano-polish-duets-v1/piano-polish-duets-musicxml.tar.gz",
+      "sourceArchive": "https://github.com/fjswhl/opuslin/releases/download/catalog-piano-polish-duets-v1/piano-polish-duets-musicxml.tar.gz",
       "sourceEntry": "piano-polish-duets/kontredanse-na-4-rece-fig-6.musicxml"
     },
     {
@@ -194,7 +194,7 @@
       "sha256": "18d8e189ecb9533eb466a79c0be7c0ef570165414e15da88a361a41edc04f3a1",
       "sourceAdaptation": "Converted the source Humdrum to MusicXML, with two grand staves for Primo and Secondo.",
       "originalSource": "https://catalogue.bnf.fr/ark:/12148/cb431822718",
-      "sourceArchive": "https://github.com/fjswhl/pianora/releases/download/catalog-piano-polish-duets-v1/piano-polish-duets-musicxml.tar.gz",
+      "sourceArchive": "https://github.com/fjswhl/opuslin/releases/download/catalog-piano-polish-duets-v1/piano-polish-duets-musicxml.tar.gz",
       "sourceEntry": "piano-polish-duets/16-polonaises-14-a-quatre-mains.musicxml"
     },
     {
@@ -216,7 +216,7 @@
       "sha256": "4aa9842e1085a4042e578dd480a2650332bed132c21482b421d654d5067f771e",
       "sourceAdaptation": "Converted the source Humdrum to MusicXML, with two grand staves for Primo and Secondo.",
       "originalSource": "https://urresearch.rochester.edu/institutionalPublicationPublicView.action?institutionalItemId=2629",
-      "sourceArchive": "https://github.com/fjswhl/pianora/releases/download/catalog-piano-polish-duets-v1/piano-polish-duets-musicxml.tar.gz",
+      "sourceArchive": "https://github.com/fjswhl/opuslin/releases/download/catalog-piano-polish-duets-v1/piano-polish-duets-musicxml.tar.gz",
       "sourceEntry": "piano-polish-duets/tatra-album-allegro-con-brio.musicxml"
     },
     {
@@ -238,7 +238,7 @@
       "sha256": "0a40a47af1b9e562346cb7f3b861d0433c6d91363f99de8dba420a25c9fe2b50",
       "sourceAdaptation": "Converted the source Humdrum to MusicXML, with two grand staves for Primo and Secondo.",
       "originalSource": "https://urresearch.rochester.edu/institutionalPublicationPublicView.action?institutionalItemId=2629",
-      "sourceArchive": "https://github.com/fjswhl/pianora/releases/download/catalog-piano-polish-duets-v1/piano-polish-duets-musicxml.tar.gz",
+      "sourceArchive": "https://github.com/fjswhl/opuslin/releases/download/catalog-piano-polish-duets-v1/piano-polish-duets-musicxml.tar.gz",
       "sourceEntry": "piano-polish-duets/tatra-album-allegro-con-motto.musicxml"
     },
     {
@@ -260,7 +260,7 @@
       "sha256": "a8dbba579e98402dc23a7442b47e0185cf1327fe8945916436621348b88d97b6",
       "sourceAdaptation": "Converted the source Humdrum to MusicXML, with two grand staves for Primo and Secondo.",
       "originalSource": "https://urresearch.rochester.edu/institutionalPublicationPublicView.action?institutionalItemId=2629",
-      "sourceArchive": "https://github.com/fjswhl/pianora/releases/download/catalog-piano-polish-duets-v1/piano-polish-duets-musicxml.tar.gz",
+      "sourceArchive": "https://github.com/fjswhl/opuslin/releases/download/catalog-piano-polish-duets-v1/piano-polish-duets-musicxml.tar.gz",
       "sourceEntry": "piano-polish-duets/tatra-album-allegro-ma-non-troppo.musicxml"
     },
     {
@@ -282,7 +282,7 @@
       "sha256": "e881802e016b1bfbea57068579689ffaee7ce42ca6d5e3767185accd1449c176",
       "sourceAdaptation": "Converted the source Humdrum to MusicXML, with two grand staves for Primo and Secondo.",
       "originalSource": "https://urresearch.rochester.edu/institutionalPublicationPublicView.action?institutionalItemId=2629",
-      "sourceArchive": "https://github.com/fjswhl/pianora/releases/download/catalog-piano-polish-duets-v1/piano-polish-duets-musicxml.tar.gz",
+      "sourceArchive": "https://github.com/fjswhl/opuslin/releases/download/catalog-piano-polish-duets-v1/piano-polish-duets-musicxml.tar.gz",
       "sourceEntry": "piano-polish-duets/tatra-album-andantino-quasi-allegretto.musicxml"
     },
     {
@@ -304,7 +304,7 @@
       "sha256": "6773a1fb42fb1cefd359cf6afbd5667a5775091e7f79c55595b0850b79c4e6d2",
       "sourceAdaptation": "Converted the source Humdrum to MusicXML, with two grand staves for Primo and Secondo.",
       "originalSource": "https://urresearch.rochester.edu/institutionalPublicationPublicView.action?institutionalItemId=2629",
-      "sourceArchive": "https://github.com/fjswhl/pianora/releases/download/catalog-piano-polish-duets-v1/piano-polish-duets-musicxml.tar.gz",
+      "sourceArchive": "https://github.com/fjswhl/opuslin/releases/download/catalog-piano-polish-duets-v1/piano-polish-duets-musicxml.tar.gz",
       "sourceEntry": "piano-polish-duets/tatra-album-andantino.musicxml"
     },
     {
@@ -326,7 +326,7 @@
       "sha256": "1ef8800275904115a9ef3f5e28721bb04a6f764d19b8f218895f31f4a5caaa4d",
       "sourceAdaptation": "Converted the source Humdrum to MusicXML, with two grand staves for Primo and Secondo.",
       "originalSource": "https://urresearch.rochester.edu/institutionalPublicationPublicView.action?institutionalItemId=2629",
-      "sourceArchive": "https://github.com/fjswhl/pianora/releases/download/catalog-piano-polish-duets-v1/piano-polish-duets-musicxml.tar.gz",
+      "sourceArchive": "https://github.com/fjswhl/opuslin/releases/download/catalog-piano-polish-duets-v1/piano-polish-duets-musicxml.tar.gz",
       "sourceEntry": "piano-polish-duets/tatra-album-maestoso.musicxml"
     },
     {
@@ -348,7 +348,7 @@
       "sha256": "49942666b56dbdfdab08bc6c8a177d9472bc1c95376156394948303efe0fafcb",
       "sourceAdaptation": "Converted the source Humdrum to MusicXML, with two grand staves for Primo and Secondo.",
       "originalSource": "https://imslp.org/wiki/3_Danses_galiciennes,_Op.2_(Zarębski,_Juliusz)",
-      "sourceArchive": "https://github.com/fjswhl/pianora/releases/download/catalog-piano-polish-duets-v1/piano-polish-duets-musicxml.tar.gz",
+      "sourceArchive": "https://github.com/fjswhl/opuslin/releases/download/catalog-piano-polish-duets-v1/piano-polish-duets-musicxml.tar.gz",
       "sourceEntry": "piano-polish-duets/trois-danses-galiciennes-op-2-no-1.musicxml"
     },
     {
@@ -370,7 +370,7 @@
       "sha256": "7e5fb802e1555b5793a6cce6f7e32f605184cd56cf94c71e9c899c3bac22c551",
       "sourceAdaptation": "Converted the source Humdrum to MusicXML, with two grand staves for Primo and Secondo.",
       "originalSource": "https://imslp.org/wiki/List_of_works_by_Juliusz_Zarębski",
-      "sourceArchive": "https://github.com/fjswhl/pianora/releases/download/catalog-piano-polish-duets-v1/piano-polish-duets-musicxml.tar.gz",
+      "sourceArchive": "https://github.com/fjswhl/opuslin/releases/download/catalog-piano-polish-duets-v1/piano-polish-duets-musicxml.tar.gz",
       "sourceEntry": "piano-polish-duets/divertissement-a-la-polonaise-op-12-no-1.musicxml"
     },
     {
@@ -392,7 +392,7 @@
       "sha256": "8097607e885ab1111aa13fe49b2f7a03ee61872542df9ed682260af3a1f8243c",
       "sourceAdaptation": "Converted the source Humdrum to MusicXML, with two grand staves for Primo and Secondo.",
       "originalSource": "https://imslp.org/wiki/List_of_works_by_Juliusz_Zarębski",
-      "sourceArchive": "https://github.com/fjswhl/pianora/releases/download/catalog-piano-polish-duets-v1/piano-polish-duets-musicxml.tar.gz",
+      "sourceArchive": "https://github.com/fjswhl/opuslin/releases/download/catalog-piano-polish-duets-v1/piano-polish-duets-musicxml.tar.gz",
       "sourceEntry": "piano-polish-duets/divertissement-a-la-polonaise-op-12-no-2.musicxml"
     },
     {
@@ -414,7 +414,7 @@
       "sha256": "8a3eface2956fd83010947c06fc7be0d5998c0ae48e2ec68dbd7ffcc07ea8e38",
       "sourceAdaptation": "Converted the source Humdrum to MusicXML, with two grand staves for Primo and Secondo.",
       "originalSource": "https://imslp.org/wiki/List_of_works_by_Juliusz_Zarębski",
-      "sourceArchive": "https://github.com/fjswhl/pianora/releases/download/catalog-piano-polish-duets-v1/piano-polish-duets-musicxml.tar.gz",
+      "sourceArchive": "https://github.com/fjswhl/opuslin/releases/download/catalog-piano-polish-duets-v1/piano-polish-duets-musicxml.tar.gz",
       "sourceEntry": "piano-polish-duets/passion-op-5-no-2.musicxml"
     },
     {
@@ -436,7 +436,7 @@
       "sha256": "7ea0b3eb7cd0055e77a5c9eadb2753c0bbd4d99c84f5813576a2a3aca9745bb6",
       "sourceAdaptation": "Converted the source Humdrum to MusicXML, with two grand staves for Primo and Secondo.",
       "originalSource": "https://imslp.org/wiki/List_of_works_by_Juliusz_Zarębski",
-      "sourceArchive": "https://github.com/fjswhl/pianora/releases/download/catalog-piano-polish-duets-v1/piano-polish-duets-musicxml.tar.gz",
+      "sourceArchive": "https://github.com/fjswhl/opuslin/releases/download/catalog-piano-polish-duets-v1/piano-polish-duets-musicxml.tar.gz",
       "sourceEntry": "piano-polish-duets/reverie-op-5-no-1.musicxml"
     },
     {
@@ -458,7 +458,7 @@
       "sha256": "0b82bb86252229a11987a51808b99b6a7ee5fb7d816edc21d884b3f738fd6fc3",
       "sourceAdaptation": "Converted the source Humdrum to MusicXML, with two grand staves for Primo and Secondo.",
       "originalSource": "https://imslp.org/wiki/A_travers_Pologne,_Op.23_(Zarębski,_Juliusz)",
-      "sourceArchive": "https://github.com/fjswhl/pianora/releases/download/catalog-piano-polish-duets-v1/piano-polish-duets-musicxml.tar.gz",
+      "sourceArchive": "https://github.com/fjswhl/opuslin/releases/download/catalog-piano-polish-duets-v1/piano-polish-duets-musicxml.tar.gz",
       "sourceEntry": "piano-polish-duets/chant-du-depart-op-23-no-1.musicxml"
     },
     {
@@ -480,7 +480,7 @@
       "sha256": "193305db57c3bbe077bfb9420a0b8e2ba9b69041023c23c57d6b3fe52f418151",
       "sourceAdaptation": "Converted the source Humdrum to MusicXML, with two grand staves for Primo and Secondo.",
       "originalSource": "https://imslp.org/wiki/A_travers_Pologne,_Op.23_(Zarębski,_Juliusz)",
-      "sourceArchive": "https://github.com/fjswhl/pianora/releases/download/catalog-piano-polish-duets-v1/piano-polish-duets-musicxml.tar.gz",
+      "sourceArchive": "https://github.com/fjswhl/opuslin/releases/download/catalog-piano-polish-duets-v1/piano-polish-duets-musicxml.tar.gz",
       "sourceEntry": "piano-polish-duets/cracovienne-op-23-no-4.musicxml"
     },
     {
@@ -502,7 +502,7 @@
       "sha256": "64184e9c7267cc40fef60bb5f6197c9452763cb576ca80efb22e62ae2b8e7d29",
       "sourceAdaptation": "Converted the source Humdrum to MusicXML, with two grand staves for Primo and Secondo.",
       "originalSource": "https://polishmusiccompetition.pl/composers/wladyslaw-zelenski/",
-      "sourceArchive": "https://github.com/fjswhl/pianora/releases/download/catalog-piano-polish-duets-v1/piano-polish-duets-musicxml.tar.gz",
+      "sourceArchive": "https://github.com/fjswhl/opuslin/releases/download/catalog-piano-polish-duets-v1/piano-polish-duets-musicxml.tar.gz",
       "sourceEntry": "piano-polish-duets/trauerklange-op-36.musicxml"
     },
     {
@@ -524,7 +524,7 @@
       "sha256": "5faac1d4dd265fdd58297e9e61170fdc8ac646da1a65eabc95da6bd1fb29a60f",
       "sourceAdaptation": "Converted the source Humdrum to MusicXML, with two grand staves for Primo and Secondo.",
       "originalSource": "https://pwm.sklep.pl/fortepian-na-4-rece/_item/w-tatrach-uwertura-charakterystyczna-op-27",
-      "sourceArchive": "https://github.com/fjswhl/pianora/releases/download/catalog-piano-polish-duets-v1/piano-polish-duets-musicxml.tar.gz",
+      "sourceArchive": "https://github.com/fjswhl/opuslin/releases/download/catalog-piano-polish-duets-v1/piano-polish-duets-musicxml.tar.gz",
       "sourceEntry": "piano-polish-duets/w-tatrach-op-27.musicxml"
     }
   ]

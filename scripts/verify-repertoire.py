@@ -89,7 +89,7 @@ with sync_playwright() as pw:
         rows.first.tap()
         expect(page.locator(".movement .missing")).to_have_count(3)
         issue = urlsplit(page.get_by_role("link",name="参与校谱").get_attribute("href"))
-        assert issue.netloc == 'github.com' and issue.path == '/fjswhl/pianora/issues/new'
+        assert issue.netloc == 'github.com' and issue.path == '/fjswhl/opuslin/issues/new'
         fields = parse_qs(issue.query)
         assert '2394' in fields['title'][0] and '待补谱' in fields['body'][0]
         report["reviewDraft"] = fields

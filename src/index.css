@@ -5,26 +5,26 @@
 @custom-variant dark (&:is(.dark *));
 
 /* ==========================================================================
-   Pianora design system
+   Opuslin design system
    Warm paper, dark ink and a vermilion playhead.
    shadcn/ui components read the semantic tokens below.
    ========================================================================== */
 
 :root {
-  --bg: #fbf8f2;
-  --bg-2: #f3eee6;
+  --bg: #fbf7ee;
+  --bg-2: #f3eee4;
   --card-bg: #fffcf7;
-  --ink: #26231f;
-  --ink-2: #554f47;
-  --ink-3: #70685e;
-  --line: #e3dbd0;
-  --line-2: #d6cdc1;
-  --red: #b74120;
+  --ink: #211f1c;
+  --ink-2: #4a3729;
+  --ink-3: #64594f;
+  --line: #e5dacb;
+  --line-2: #c9bcad;
+  --red: #ab3018;
   --red-soft: rgba(200, 54, 31, 0.08);
   --danger-bg: #fbe9e5;
   --danger-ink: #8f2a18;
   --book: Baskerville, 'Times New Roman', 'Songti SC', STSong, serif;
-  --needle: #c84b27;
+  --needle: #e14821;
   --shadow-card: 0 1px 2px rgba(17, 16, 13, 0.03), 0 10px 28px -18px rgba(17, 16, 13, 0.1);
 
   --r-sm: 8px;
@@ -50,7 +50,7 @@
   --popover: var(--ink);
   --popover-foreground: #ffffff;
   --primary: var(--ink);
-  --primary-foreground: #ffffff;
+  --primary-foreground: #fff7e7;
   --secondary: var(--bg-2);
   --secondary-foreground: var(--ink);
   --muted: var(--bg-2);

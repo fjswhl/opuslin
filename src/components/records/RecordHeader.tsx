@@ -54,10 +54,10 @@ export function RecordHeader({
       <a
         className="wordmark"
         href="#library"
-        aria-label={'Pianora · ' + t(pageTitles.library)}
+        aria-label={'Opuslin · ' + t('发现')}
         onClick={goHome}
       >
-        pianora<span>.</span>
+        <img src="/icons/opuslin-signature.svg" alt="Opuslin" width="146" height="35" />
       </a>
       <nav aria-label={t('工作空间')}>
         <a href="#library" aria-current={page === 'library' ? 'page' : undefined} onClick={goHome}>

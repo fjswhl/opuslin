@@ -80,7 +80,7 @@ def read_edition(root, entry, part=None):
             lesson_music.append(music)
         return INCLUDE.sub(insert, source.replace('\r\n','\n'))
 
-    note = '% Pianora edition: local includes expanded into one file for browser use.\n'
+    note = '% Opuslin edition: local includes expanded into one file for browser use.\n'
     source = expand(main, set())
     if part and 'lesson' in part:
         # One playback score preserves a complete minuet/trio or variation set.
@@ -101,5 +101,5 @@ def read_edition(root, entry, part=None):
         note += ('% Clementi, Introduction to the Art of Playing on the Piano Forte, Op. 42.\n'
                  '% Typeset by Javier Ruiz-Alma, Mutopia 1938.\n'
                  '% CC BY-SA 4.0, https://creativecommons.org/licenses/by-sa/4.0/\n'
-                 '% Pianora adaptation: individual piece and Guile 3 alignment callback.\n')
+                 '% Opuslin adaptation: individual piece and Guile 3 alignment callback.\n')
     return (note + source).encode('utf-8')

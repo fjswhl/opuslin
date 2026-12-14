@@ -1,6 +1,6 @@
 /**
  * Pure-TypeScript Standard MIDI File (SMF Type 1) writer + lightweight IOI BPM estimator
- * for converting transcribed notes into Pianora-ready .mid files.
+ * for converting transcribed notes into Opuslin-ready .mid files.
  */
 
 import { DRUM_PROGRAM, MINIMUM_NOTE_DURATION_SEC, programForInstrument } from './mt3';
@@ -27,7 +27,7 @@ export interface MidiBuildOptions {
   timeSigNum?: number;
   /** Time signature denominator (4 or 8). */
   timeSigDen?: number;
-  /** Keep only pitched notes in piano range (A0..C8) for clean Pianora import. */
+  /** Keep only pitched notes in piano range (A0..C8) for clean Opuslin import. */
   pianoOnly?: boolean;
   /** Optional piano control changes (e.g. CC64 sustain pedal, CC67 una corda). */
   controlChanges?: TranscribedControlChange[];

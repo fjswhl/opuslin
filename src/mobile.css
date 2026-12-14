@@ -12,8 +12,10 @@
     padding-right:env(safe-area-inset-right);
   }
   .record-header { min-height:56px; }
-  .record-header .wordmark { display:flex; align-items:center; min-height:52px; font-size:24px; }
-  .record-header .header-tools { margin-left:auto; gap:2px; }
+  .record-header .wordmark { min-height:56px; }
+  .wordmark img { width:117px; }
+  .disc-sticker img { display:none; }
+  .record-header .header-tools { margin-left:auto; gap:5px; }
   .record-header .header-tools [data-size=icon] { min-width:44px; min-height:44px; }
   .record-header .search-toggle[aria-expanded=true] { width:auto; padding-inline:6px; font-size:13px; }
   .record-header[data-browse=true] {
@@ -27,7 +29,7 @@
     grid-template-columns:repeat(5,minmax(0,1fr)); border-bottom:1px solid var(--line);
   }
   .record-header[data-browse=true] nav a.library-nav { display:grid; }
-  .record-header[data-browse=true] nav a { font-size:14px; padding:0; min-height:44px; }
+  .record-header[data-browse=true] nav a { font-size:clamp(12px,3.5vw,14px); padding:0; min-height:44px; }
   html[lang=en] .record-header[data-browse=true] nav {
     grid-template-columns:auto auto auto auto auto; justify-content:space-between;
   }
@@ -48,7 +50,7 @@
   .page-library .featured-record {
     display:grid; grid-template-columns:minmax(0,1fr) 42%; height:auto;
     padding:21px 18px 18px; column-gap:10px; row-gap:6px; align-items:center;
-    border-radius:16px; background:linear-gradient(116deg,#f6e5cf 0%,#edc399 72%,#e5ac75);
+    border-radius:16px;
   }
   .page-library .featured-intro { display:contents; text-align:left; }
   .page-library .featured-intro > * { grid-column:1; position:relative; z-index:1; }
@@ -70,7 +72,7 @@
     height:auto; width:100%; aspect-ratio:1.43;
   }
   .page-library .featured-record .vinyl { width:100%; height:auto; aspect-ratio:1.43; }
-  .page-library .featured-record .disc-sticker > * { display:none; }
+  .featured-record:before { background-size:150% 100%; background-position:60% 50%; opacity:.68; }
   .page-library .featured-intro > .album-actions {
     grid-column:1/-1; display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-top:11px;
   }
@@ -153,6 +155,8 @@
     grid-template-rows:36px 48px; min-height:calc(var(--player-h) + env(safe-area-inset-bottom));
     padding:0 max(12px,env(safe-area-inset-right)) calc(4px + env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left));
   }
+  .record-bar { padding-bottom:max(env(safe-area-inset-bottom),6px); }
+  .record-bar .sample-progress [data-slot=slider] { height:44px; }
   .sample-title a,.player-now { min-height:44px; }
   .preview-controls [data-slot=button],.sample-title [data-slot=button] { min-width:44px; min-height:44px; }
   .player .player-timeline,.record-bar .sample-progress { font-size:12px; gap:9px; }
@@ -160,7 +164,6 @@
 }
 @media(max-width:380px) {
   .record-header[data-browse=true] nav a { font-size:13px; }
-  .record-header:not([data-browse=true]) .wordmark { font-size:21px; }
   .record-header:not([data-browse=true]) nav a { font-size:12px; }
   .page-library .featured-record { padding:18px 14px 14px; }
   .page-library .featured-intro p { font-size:12px; }

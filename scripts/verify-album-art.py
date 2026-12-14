@@ -1,5 +1,6 @@
 """Inspect every rendered album in Chrome. Compare the artwork without the printed labels."""
 from collections import Counter
+from datetime import datetime, timezone
 import json
 import os
 import re
@@ -62,7 +63,9 @@ inspect = """async cards => {
 }"""
 with sync_playwright() as pw:
     browser=pw.chromium.launch(channel=os.getenv('PIANORA_BROWSER','chrome'))
-    page=browser.new_page(viewport={'width':1280,'height':950},has_touch=True,reduced_motion='reduce')
+    page=browser.new_page(viewport={'width':1280,'height':950},has_touch=True,reduced_motion='reduce',timezone_id='Asia/Shanghai')
+    # The player opens on the daily selection. Keep BWV 846 selected across reloads.
+    page.clock.set_fixed_time(datetime.fromtimestamp(20790 * 86400 + 3600, timezone.utc))
     page.set_default_timeout(15000)
     page.on('pageerror',lambda e:report['errors'].append(str(e)[:200]))
     art_asset=re.compile(r'/openings(?:-[\w-]+)?\.(?:json|js)(?:\?|$)')
@@ -83,6 +86,10 @@ with sync_playwright() as pw:
         go('library')
         samples=page.locator('.featured-record .jacket, .album-shelf .jacket')
         expect(samples).to_have_count(5)
+        single=page.locator('.featured-record .single-sleeve, .album-shelf .single-sleeve')
+        expect(single).to_have_count(1)
+        assert single.locator('img').evaluate('async i=>{await i.decode(); return i.naturalWidth>=512}')
+        prelude=single.inner_html()
         excerpts=samples.evaluate_all('items=>items.map(el=>el.innerHTML)')
         assert not art_loads, 'Discovery fetched the entire art index'
         shot('discovery')
@@ -150,7 +157,7 @@ with sync_playwright() as pw:
         assert report['uniqueLayouts']==report['artistSceneInks']==len(catalog)
         assert not invalid and not fetched
         report['matchingExcerpts']=shared
-        assert shared==4, 'The four public excerpts should match their albums'
+        assert shared==len(excerpts)-1, 'Only the BWV 846 single has a dedicated sleeve'
         go('library')
         page.locator('.record-header .wordmark').click()
         box=page.locator('.record-search input')
@@ -178,12 +185,13 @@ with sync_playwright() as pw:
         shot('phone')
         page.locator('#set-bach-wtc-1').tap()
         bach=cover.inner_html()
-        assert page.locator('.record-bar .jacket').inner_html()==bach
+        assert bach!=prelude, 'The WTC volume cannot be labeled as only BWV 846'
+        assert page.locator('.record-bar .jacket').inner_html()==prelude
         page.locator('.record-bar .favorite').tap()
         go('records')
         expect(page.locator('.music-group .jacket')).to_have_count(1)
-        page.locator('.music-group [data-scene=arcade]').wait_for()
-        assert page.locator('.music-group .jacket').inner_html()==bach
+        page.locator('.music-group .single-sleeve img').wait_for()
+        assert page.locator('.music-group .jacket').inner_html()==prelude
         go('albums/bach-wtc-1')
         cover.wait_for()
         page.set_viewport_size({'width':844,'height':390})

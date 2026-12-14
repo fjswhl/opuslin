@@ -1078,7 +1078,7 @@ export default function TranscribePanel({
 
       {/* Editorial Studio Header */}
       <header className="tx-header work-title">
-        <Jacket id={1} title="Pianora" subtitle="Transcription" />
+        <Jacket id={1} title="Opuslin" subtitle="Transcription" />
         <div>
           <div className="eyebrow">{t('独立离线扒谱工作室 · 音频仅在本机处理')}</div>
           <h1>{t('听音扒谱')}</h1>

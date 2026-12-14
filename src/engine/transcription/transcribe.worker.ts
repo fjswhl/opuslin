@@ -1,5 +1,5 @@
 /**
- * Dedicated Web Worker for Pianora on-device audio transcription
+ * Dedicated Web Worker for Opuslin on-device audio transcription
  * (MuScriptor-small Q4_32 & MuScriptor-medium Q4_32).
  *
  * Supports two workflows:
@@ -7,7 +7,7 @@
  *  2. `live_start` / `live_chunk` / `live_finish`: Real-time 5-second streaming B=1 decoding
  *     with `prelude_forcing` (tie prologue teacher forcing) across live mic/system chunks.
  *
- * Loads quantized weights through Pianora's `downloadBytes(releaseUrl(...))`
+ * Loads quantized weights through Opuslin's `downloadBytes(releaseUrl(...))`
  * pipeline (automatically using 2 MiB SHA-256 verified gzipped packs + Cache API in production
  * and direct local/R2 fetch in development).
  */

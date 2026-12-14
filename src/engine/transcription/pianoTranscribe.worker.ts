@@ -1,5 +1,5 @@
 /**
- * Dedicated Web Worker for Pianora's solo-piano transcription pipeline:
+ * Dedicated Web Worker for Opuslin's solo-piano transcription pipeline:
  *   Stage 1: Transkun 2.0 (44.1 kHz audio -> expressive MIDI with velocity + CC64/CC67 pedals)
  *   Stage 2: MIDI2ScoreTransformer (performance MIDI -> grand-staff MusicXML 4.0)
  *

@@ -133,7 +133,7 @@ export default function MyPerformances({
           return (
             <article key={g.key} className="music-group">
               <header>
-                <Jacket {...(album ? albumArt(album) : {id: cover === -1 ? 4 : cover})} />
+                <Jacket {...(album ? albumArt(album, g.id) : {id: cover === -1 ? 4 : cover})} />
                 <h3>{g.title}</h3>
                 {g.favorite && <FavoriteButton score={g.favorite} />}
                 {g.id && (

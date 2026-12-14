@@ -1033,7 +1033,7 @@ export const useStudioStore = create<StudioState>((set, get) => {
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
-      a.download = `pianora_${st.activeTrack}.mid`;
+      a.download = `opuslin_${st.activeTrack}.mid`;
       a.click();
       setTimeout(() => URL.revokeObjectURL(url), 5000);
     },
@@ -1048,7 +1048,7 @@ export const useStudioStore = create<StudioState>((set, get) => {
         const url = URL.createObjectURL(blob);
         const a = document.createElement('a');
         a.href = url;
-        a.download = `pianora_${st.activeTrack}.wav`;
+        a.download = `opuslin_${st.activeTrack}.wav`;
         a.click();
         setTimeout(() => URL.revokeObjectURL(url), 10000);
       } catch (e) {

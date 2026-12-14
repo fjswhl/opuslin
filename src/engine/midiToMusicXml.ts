@@ -1,5 +1,5 @@
 /**
- * Clean, musicologically-accurate MIDI → MusicXML 4.0 engraver for Pianora.
+ * Clean, musicologically-accurate MIDI → MusicXML 4.0 engraver for Opuslin.
  *
  * Designed specifically for solo piano and multi-instrument transcriptions:
  * - Always engraves piano parts as a standard 2-staff grand staff (Treble G/2 + Bass F/4)
@@ -1160,7 +1160,7 @@ export function convertMidiToMusicXml(
     xml += `    <creator type="composer">${escapeXml(creator)}</creator>\n`;
   }
   xml += '    <encoding>\n';
-  xml += '      <software>Pianora MusicXML Engraver</software>\n';
+  xml += '      <software>Opuslin MusicXML Engraver</software>\n';
   xml += '    </encoding>\n';
   xml += '  </identification>\n';
 

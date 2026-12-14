@@ -21,7 +21,7 @@ export function App() {
   useEffect(watchFavorites, []);
   useEffect(() => {
     document.documentElement.lang = language;
-    document.title = t('Pianora 琴境 · 钢琴演奏工作站');
+    document.title = t('Opuslin 谱林 · 看见音乐');
   }, [language]);
   const [online, setOnline] = useState(navigator.onLine);
   useEffect(() => {

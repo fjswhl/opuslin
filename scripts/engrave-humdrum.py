@@ -45,7 +45,7 @@ def convert(job):
         date = encoding.find('encoding-date')
         if date is not None:
             encoding.remove(date)
-        ET.SubElement(encoding, 'encoding-description').text = 'MusicXML converted directly from the notated Humdrum edition by Pianora.'
+        ET.SubElement(encoding, 'encoding-description').text = 'MusicXML converted directly from the notated Humdrum edition by Opuslin.'
         replacements = {}
         for element in xml.iter():
             ident = element.get('id', '')

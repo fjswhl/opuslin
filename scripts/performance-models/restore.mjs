@@ -34,7 +34,7 @@ try {
     execFileSync(
       'curl',
       ['--fail', '--location', '--silent', '--show-error', '--retry', '3', '--output', join(temp, archive),
-        'https://github.com/fjswhl/pianora/releases/download/' + release + '/' + archive],
+        'https://github.com/fjswhl/opuslin/releases/download/' + release + '/' + archive],
       { stdio: 'inherit' },
     );
     execFileSync('tar', ['-xf', join(temp, archive), '-C', temp, ...files.map((f) => f.name)]);

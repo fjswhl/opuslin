@@ -61,7 +61,7 @@ def verify(public):
                        ("debussy AND preludes AND 125", 2394), ("Beethoven AND moonlight", 1458)]:
         check(pid in {r[0] for r in db.execute("SELECT rowid FROM search WHERE search MATCH ?", (query,))}, query)
 
-    book = DEST / "Pianora.xlsx"
+    book = DEST / "Opuslin.xlsx"
     sheet_sql = {
         "重点分曲": "coverage", "优先核谱": "candidates", "钢琴独奏": "details WHERE solo=1",
         "扩展目录": "details WHERE solo=0", "数字附件": "files WHERE format_hint LIKE '%MusicXML%' OR format_hint LIKE '%LilyPond%'",
