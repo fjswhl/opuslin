@@ -5,7 +5,7 @@
 ## 版本与署名
 
 - 50 份来自 [DCML Beethoven Piano Sonatas](https://doi.org/10.5281/zenodo.7473560)。署名 Johannes Hentschel、Yannis Rammos、Markus Neuwirth、Martin Rohrmeier。另见 Hentschel、Rammos、Neuwirth、Fabian C. Moss 与 Rohrmeier 的[语料报告](https://doi.org/10.18061/emr.v18i1.8903)及[基础设施论文](https://doi.org/10.1038/s41597-025-04976-z)。Pianora 将分开的左右手合为双谱表，略去和声分析标记，通过 MuseScore Studio 4.7.7 转为 MusicXML。对缺速度的谱标明演奏速度，按 Durand 印本复查反复与回奏。第 2 首末乐章校正第 53 小节多余休止和时间偏移。第 5 首第二乐章将三个回音挂回延音线起音，保留延迟。第 13、29 首部分乐章的交替震音写成实音。
-- 4 份来自 [ASAP](https://github.com/fosfrancesco/asap-dataset)。Francesco Foscarin、Andrew McLeod、Philippe Rigaux、Florent Jacquemard、Masahiko Sakai，*ASAP: a dataset of aligned scores and performances for piano transcription*，ISMIR 2020，534–541 页。保留书面装饰音，把重复的隐藏演奏音换成等时空位。第 28 首第二乐章写出回奏段。
+- 4 份来自 [ASAP](https://github.com/fosfrancesco/asap-dataset)。Francesco Foscarin、Andrew McLeod、Philippe Rigaux、Florent Jacquemard、Masahiko Sakai，*ASAP: a dataset of aligned scores and performances for piano transcription*，ISMIR 2020，534–541 页。保留书面装饰音，把重复的隐藏演奏音换成等时空位。第 22 首对照印本恢复主音上的颤音，第 28 首第二乐章写出回奏段。
 - 作曲 Ludwig van Beethoven。Pianora 整理乐章题名，补充来源与版权信息并压缩为 MXL。[逐谱清单](../../collections/beethoven-nc.json)列出原文件和成稿的 SHA-256、注释和校阅信息、每份改动及固定版本的源文件链接。
 
 | 乐谱 | 来源 | 许可 |

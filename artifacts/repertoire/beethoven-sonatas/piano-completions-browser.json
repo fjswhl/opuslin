@@ -1,35 +1,35 @@
 {
   "beethoven_sonata_16_1": {
     "pages": 10,
-    "notes": 4604,
+    "notes": 4590,
     "seconds": 370.66,
     "format": "musicxml",
-    "pitchHash": "dedd772886a3b9217c81af4885cd052f743d580d6ffda8f614636bd98cf4fc79",
-    "sha256": "b24dfe6b381cf860247d2a37d04dd56146b545998629bd8b3d60769f2ecd2346"
+    "pitchHash": "7fb389da5b7f147b279e491f49a0833a03e8a667e65de882a4ed1daa74561d4d",
+    "sha256": "b204b38f3a8292559986bd7b5ae3be5b066383e478ce4f50bf9d356503c68170"
   },
   "beethoven_sonata_16_2": {
-    "pages": 16,
-    "notes": 4704,
+    "pages": 14,
+    "notes": 4006,
     "seconds": 544.65,
     "format": "musicxml",
-    "pitchHash": "398f557bc0a67e1bbbbc412f255c3c7e2d86328b27141df364dc29749202b4ca",
-    "sha256": "2a56de6e5d8b8f6bff99256f1128b4a7ec4b4fecc24df84121f0dbd94656be56"
+    "pitchHash": "983c489821d39d45f3e9ca96508c139b73f38b4a96719fb535afcccfd775bce6",
+    "sha256": "b46f3d9b23d902358ad925ea769e07ce337aed0f195bbf1ba1dfaeae688e9d2d"
   },
   "beethoven_sonata_16_3": {
     "pages": 12,
-    "notes": 4190,
+    "notes": 4081,
     "seconds": 351.06,
     "format": "musicxml",
-    "pitchHash": "a3552460d8635a3059d37fa429b9d6aa408b52d375841fa43bea319b2183e65b",
-    "sha256": "ed63cc3df17bf22f159fa693837b401a1a809844cd154401be11957746ff0309"
+    "pitchHash": "5031c6606a1add5a26ad5873e079c571803fd498977cdcabc783b16224590fab",
+    "sha256": "993f3c0727fe2779c1be7ed73768669c7235aa3f0aa845961d15c2b3f9155344"
   },
   "beethoven_sonata_21_1": {
-    "pages": 17,
-    "notes": 8647,
+    "pages": 18,
+    "notes": 8554,
     "seconds": 587.55,
     "format": "musicxml",
-    "pitchHash": "0f48e1e3b9a916a8ed096c442d8f7dc0da157f8fd89e64c63ada155f89069ffb",
-    "sha256": "3f6148b5bafe73860adef0ab2c037173bc633b59f248770e4efd1b81e5b87e46"
+    "pitchHash": "ba2dc028ecb43c054e0a9207171aa6ab700a34f4738aab974a93cb4419ae603b",
+    "sha256": "22bf06736faa2e88cfc52a5f85064bf9c0c76d15e5055ecaec6d5c4b337aa66e"
   },
   "beethoven_sonata_21_2": {
     "pages": 3,
@@ -40,12 +40,12 @@
     "sha256": "413f0632e286e0ef6395da117968fbe9403ac9a7cb29b3d92bed3f121adb072c"
   },
   "beethoven_sonata_21_3": {
-    "pages": 19,
-    "notes": 7111,
+    "pages": 18,
+    "notes": 6703,
     "seconds": 544.54,
     "format": "musicxml",
-    "pitchHash": "56a6b16e35c637f1cdc0f0cdcc5d3ceba840f7673deddea6ae15b9e59223b1c5",
-    "sha256": "a6d19771790dfd63f79d52247cf030f7ba54cb06e6aae481c633aea7eea08900"
+    "pitchHash": "610c10168782e7a7be43a74ff333a17d7e670ef17381597df3066a75c5e034f1",
+    "sha256": "46d84c740bdf634d0e9506cb76893f031eca81bcd03afa4f47c46c5a97977155"
   },
   "beethoven_sonata_28_3": {
     "pages": 2,
@@ -73,27 +73,27 @@
   },
   "beethoven_sonata_30_2": {
     "pages": 5,
-    "notes": 1482,
+    "notes": 1468,
     "seconds": 135.93,
     "format": "musicxml",
-    "pitchHash": "26ad945ab7b861dbffc4783ae88a8999c2e5eff82ae66aa65255d2f6f7c2ac8a",
-    "sha256": "e6a744a059b48780c8e8d63b17fa42573a6bb92f0e821a05e4f6968b44f4e3fd"
+    "pitchHash": "f42e9a167cf121dd139818a1a569c059a92cc35635daabe177a26c11286067a2",
+    "sha256": "70e7e6a0e4b5db62a123b56337b34c8b72afba8a47cd5b7b157e7a876175bbe9"
   },
   "beethoven_sonata_30_3": {
-    "pages": 14,
-    "notes": 4289,
+    "pages": 13,
+    "notes": 4178,
     "seconds": 540.05,
     "format": "musicxml",
-    "pitchHash": "dae6960cf1e8248cd79b4c9173ace90961cc3d4d1375ab060514e487823becc7",
-    "sha256": "52c34e78922e436e98f4bde3fa7533bafaad23b39f32b7a3fa2594c8afef0223"
+    "pitchHash": "5cd8918820a9354a5400045992c3aafe4c7b0a9ee6e4bf344aadea5f298fcf06",
+    "sha256": "edc3ef056b83c3807da3d984e39457b927aa3d9ba85f4d9c8e7554ad2158503b"
   },
   "beethoven_sonata_31_1": {
     "pages": 11,
-    "notes": 2899,
+    "notes": 2702,
     "seconds": 337.59,
     "format": "musicxml",
-    "pitchHash": "075cb8e36db4a06cd804972bdd53598038ac3e08754a42fd38a6b0f0792ef513",
-    "sha256": "838074702990a34b1817d11fa683d1b715639353ea24ee55c77c734368ef4e44"
+    "pitchHash": "1ea143c1ad32fdacd477c101253196a93fb55679d81604c244d35ddaddbb8c22",
+    "sha256": "e43a7be6c705296a3229a5b31ded3d9f618a30834759f7f63ad2bac7654d59e4"
   },
   "beethoven_sonata_31_2": {
     "pages": 3,
@@ -105,11 +105,11 @@
   },
   "beethoven_sonata_31_3": {
     "pages": 10,
-    "notes": 3854,
+    "notes": 3843,
     "seconds": 539.84,
     "format": "musicxml",
-    "pitchHash": "4c1a9eecbd7b457d69e855c3231d046a1d9c14f2fd1ca0cdafca1b26247ab842",
-    "sha256": "61c64a960008087a680a5c1c56a2231337e6e1180411f9ca7b7624dff9ba674f"
+    "pitchHash": "6e1e089ff1606d3d96e83902c8af33dd0592e4768182f39199b64fd1baee97a5",
+    "sha256": "6bb81373032d79bba52cb0e3eac708739a6b14c46aa4c9456282988fa1379bea"
   },
   "schumann_op15_12": {
     "pages": 2,

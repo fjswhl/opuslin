@@ -277,6 +277,32 @@ interface PendingNote {
   grace?: { chord: boolean; previous: number; following: number };
 }
 
+// A trill line may end in a hidden playback voice or have no closing
+// symbol in an extracted movement. Only extend it over subsequent notes
+// when its stop belongs to the same voice. The written attack still plays.
+function pairedTrillStarts(measures: Element[], parallel: Set<string>) {
+  const pending = new Map<string, { voice: string; line: Element }>();
+  const paired = new Set<Element>();
+  for (const measure of measures) {
+    for (const line of measure.querySelectorAll('ornaments > wavy-line')) {
+      const note = line.closest('note');
+      if (!note) continue;
+      const voice = note.querySelector('voice')?.textContent?.trim() || '';
+      const staff = note.querySelector('staff')?.textContent?.trim() || '1';
+      const id = (!voice || parallel.has(voice) ? staff : '') + '/' + (voice || '1');
+      const number = line.getAttribute('number') || '1';
+      if (line.getAttribute('type') === 'start') {
+        pending.set(number, { voice: id, line });
+      } else if (line.getAttribute('type') === 'stop') {
+        const start = pending.get(number);
+        if (start?.voice === id && note.querySelector('pitch')) paired.add(start.line);
+        pending.delete(number);
+      }
+    }
+  }
+  return paired;
+}
+
 // A named voice can move between staves without breaking its slur or
 // tie. Some exporters instead reuse a voice number on parallel staves
 // after <backup>. Detect those names before allocating the part's IDs.
@@ -461,6 +487,7 @@ export async function parseMusicXmlFile(file: File): Promise<ImportedScoreData> 
     const restore = new Map<number, () => void>();
     const measures = written[pIdx];
     const parallel = parallelVoices(measures);
+    const paired = pairedTrillStarts(measures, parallel);
     for (const index of measureOrder ?? measures.keys()) {
       const measure = measures[index];
       if (returns.has(index)) {
@@ -610,10 +637,11 @@ export async function parseMusicXmlFile(file: File): Promise<ImportedScoreData> 
                 accidentals.set(accidentalKey(step, octave), alter);
                 const lineKey = id + '/';
                 const lines = Array.from(child.querySelectorAll('ornaments > wavy-line'));
-                for (const line of lines) if (line.getAttribute('type') === 'start')
+                for (const line of lines) if (paired.has(line))
                   trillLines.add(lineKey + (line.getAttribute('number') || '1'));
                 const ornament = readXmlOrnament(child, step, octave, midiPitch, staffKeys.get(staff) ?? fifths,
-                  !isGrace && (lines.length > 0 || (!isChord && Array.from(trillLines).some(key => key.startsWith(lineKey)))),
+                  !isGrace && (lines.some(line => line.getAttribute('type') === 'start') ||
+                    (!isChord && Array.from(trillLines).some(key => key.startsWith(lineKey)))),
                   (s, o) => accidentals.get(accidentalKey(s, o)));
                 for (const line of lines) if (line.getAttribute('type') === 'stop')
                   trillLines.delete(lineKey + (line.getAttribute('number') || '1'));

@@ -17,10 +17,10 @@
       "license": "CC0 1.0",
       "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
       "sourceSha256": "b1e25b04b86d5bfdc4768a6ecb78fc79db57e1941035d616111e8507ae5d873d",
-      "changes": "Pianora extracted movement 1 from the complete sonata (physical measure 1 onwards), restored initial staff attributes and set the title.",
+      "changes": "Pianora extracted movement 1 from the complete sonata (physical measure 1 onwards), restored initial staff attributes and set the title. Replaced 14 hidden ornament playback heads with timed spacers to avoid doubling.",
       "packaged": true,
       "sourceName": "PDMX",
-      "sha256": "b24dfe6b381cf860247d2a37d04dd56146b545998629bd8b3d60769f2ecd2346"
+      "sha256": "b204b38f3a8292559986bd7b5ae3be5b066383e478ce4f50bf9d356503c68170"
     },
     {
       "id": "beethoven_sonata_16_2",
@@ -39,10 +39,10 @@
       "license": "CC0 1.0",
       "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
       "sourceSha256": "b1e25b04b86d5bfdc4768a6ecb78fc79db57e1941035d616111e8507ae5d873d",
-      "changes": "Pianora extracted movement 2 from the complete sonata (physical measure 329 onwards), restored initial staff attributes and set the title. Realized 4 alternating tremolos in measured notes.",
+      "changes": "Pianora extracted movement 2 from the complete sonata (physical measure 329 onwards), restored initial staff attributes and set the title. Replaced 658 hidden ornament playback heads with timed spacers to avoid doubling. Moved trills off rests to sounding voices, omitting duplicate signs on ties and rests as applicable.",
       "packaged": true,
       "sourceName": "PDMX",
-      "sha256": "2a56de6e5d8b8f6bff99256f1128b4a7ec4b4fecc24df84121f0dbd94656be56"
+      "sha256": "b46f3d9b23d902358ad925ea769e07ce337aed0f195bbf1ba1dfaeae688e9d2d"
     },
     {
       "id": "beethoven_sonata_16_3",
@@ -61,10 +61,10 @@
       "license": "CC0 1.0",
       "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
       "sourceSha256": "b1e25b04b86d5bfdc4768a6ecb78fc79db57e1941035d616111e8507ae5d873d",
-      "changes": "Pianora extracted movement 3 from the complete sonata (physical measure 450 onwards), restored initial staff attributes and set the title.",
+      "changes": "Pianora extracted movement 3 from the complete sonata (physical measure 450 onwards), restored initial staff attributes and set the title. Replaced 109 hidden ornament playback heads with timed spacers to avoid doubling. Moved trills off rests to sounding voices, omitting duplicate signs on ties and rests as applicable.",
       "packaged": true,
       "sourceName": "PDMX",
-      "sha256": "ed63cc3df17bf22f159fa693837b401a1a809844cd154401be11957746ff0309"
+      "sha256": "993f3c0727fe2779c1be7ed73768669c7235aa3f0aa845961d15c2b3f9155344"
     },
     {
       "id": "beethoven_sonata_21_1",
@@ -83,10 +83,10 @@
       "license": "CC0 1.0",
       "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
       "sourceSha256": "d6750fbeb1f1883888217289a7cd9265b65bdfe2ecd7c77e94c4ee239334e72e",
-      "changes": "Pianora extracted movement 1 from the complete sonata (physical measure 1 onwards), restored initial staff attributes and set the title.",
+      "changes": "Pianora extracted movement 1 from the complete sonata (physical measure 1 onwards), restored initial staff attributes and set the title. Replaced 62 hidden ornament playback heads with timed spacers to avoid doubling.",
       "packaged": true,
       "sourceName": "PDMX",
-      "sha256": "3f6148b5bafe73860adef0ab2c037173bc633b59f248770e4efd1b81e5b87e46"
+      "sha256": "22bf06736faa2e88cfc52a5f85064bf9c0c76d15e5055ecaec6d5c4b337aa66e"
     },
     {
       "id": "beethoven_sonata_21_2",
@@ -127,10 +127,10 @@
       "license": "CC0 1.0",
       "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
       "sourceSha256": "d6750fbeb1f1883888217289a7cd9265b65bdfe2ecd7c77e94c4ee239334e72e",
-      "changes": "Pianora extracted movement 3 from the complete sonata (physical measure 339 onwards), restored initial staff attributes and set the title. Restarted measure numbers for the Rondo. Realized 6 alternating tremolos in measured notes.",
+      "changes": "Pianora extracted movement 3 from the complete sonata (physical measure 339 onwards), restored initial staff attributes and set the title. Replaced 372 hidden ornament playback heads with timed spacers to avoid doubling. Restarted measure numbers for the Rondo. Moved trills off rests to sounding voices, omitting duplicate signs on ties and rests as applicable.",
       "packaged": true,
       "sourceName": "PDMX",
-      "sha256": "a6d19771790dfd63f79d52247cf030f7ba54cb06e6aae481c633aea7eea08900"
+      "sha256": "46d84c740bdf634d0e9506cb76893f031eca81bcd03afa4f47c46c5a97977155"
     },
     {
       "id": "beethoven_sonata_28_3",
@@ -215,10 +215,10 @@
       "license": "CC0 1.0",
       "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
       "sourceSha256": "4ffa1724c7e80a91442fc72809790914d52aec8d123877bc853c849e79ecf2c1",
-      "changes": "Pianora extracted movement 2 from the complete sonata (physical measure 103 onwards), restored initial staff attributes and set the title.",
+      "changes": "Pianora extracted movement 2 from the complete sonata (physical measure 103 onwards), restored initial staff attributes and set the title. Replaced 14 hidden ornament playback heads with timed spacers to avoid doubling.",
       "packaged": true,
       "sourceName": "PDMX",
-      "sha256": "e6a744a059b48780c8e8d63b17fa42573a6bb92f0e821a05e4f6968b44f4e3fd"
+      "sha256": "70e7e6a0e4b5db62a123b56337b34c8b72afba8a47cd5b7b157e7a876175bbe9"
     },
     {
       "id": "beethoven_sonata_30_3",
@@ -237,10 +237,10 @@
       "license": "CC0 1.0",
       "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
       "sourceSha256": "4ffa1724c7e80a91442fc72809790914d52aec8d123877bc853c849e79ecf2c1",
-      "changes": "Pianora extracted movement 3 from the complete sonata (physical measure 280 onwards), restored initial staff attributes and set the title.",
+      "changes": "Pianora extracted movement 3 from the complete sonata (physical measure 280 onwards), restored initial staff attributes and set the title. Replaced 111 hidden ornament playback heads with timed spacers to avoid doubling. Moved trills off rests to sounding voices, omitting duplicate signs on ties and rests as applicable.",
       "packaged": true,
       "sourceName": "PDMX",
-      "sha256": "52c34e78922e436e98f4bde3fa7533bafaad23b39f32b7a3fa2594c8afef0223"
+      "sha256": "edc3ef056b83c3807da3d984e39457b927aa3d9ba85f4d9c8e7554ad2158503b"
     },
     {
       "id": "beethoven_sonata_31_1",
@@ -259,10 +259,10 @@
       "license": "CC0 1.0",
       "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
       "sourceSha256": "2c0459e491526d9f51471468fa46c81aea130238072db017d6beec566889db61",
-      "changes": "Pianora extracted movement 1 from the complete sonata (physical measure 1 onwards), restored initial staff attributes and set the title.",
+      "changes": "Pianora extracted movement 1 from the complete sonata (physical measure 1 onwards), restored initial staff attributes and set the title. Replaced 197 hidden ornament playback heads with timed spacers to avoid doubling.",
       "packaged": true,
       "sourceName": "PDMX",
-      "sha256": "838074702990a34b1817d11fa683d1b715639353ea24ee55c77c734368ef4e44"
+      "sha256": "e43a7be6c705296a3229a5b31ded3d9f618a30834759f7f63ad2bac7654d59e4"
     },
     {
       "id": "beethoven_sonata_31_2",
@@ -303,10 +303,10 @@
       "license": "CC0 1.0",
       "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
       "sourceSha256": "2c0459e491526d9f51471468fa46c81aea130238072db017d6beec566889db61",
-      "changes": "Pianora extracted movement 3 from the complete sonata (physical measure 279 onwards), restored initial staff attributes and set the title.",
+      "changes": "Pianora extracted movement 3 from the complete sonata (physical measure 279 onwards), restored initial staff attributes and set the title. Replaced 11 hidden ornament playback heads with timed spacers to avoid doubling.",
       "packaged": true,
       "sourceName": "PDMX",
-      "sha256": "61c64a960008087a680a5c1c56a2231337e6e1180411f9ca7b7624dff9ba674f"
+      "sha256": "6bb81373032d79bba52cb0e3eac708739a6b14c46aa4c9456282988fa1379bea"
     },
     {
       "id": "schumann_op15_12",

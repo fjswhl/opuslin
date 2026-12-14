@@ -2,7 +2,7 @@
 
 本目录 16 份 MXL 按各自条款提供。[清单](../../collections/piano-completions.json)保留校验值、制谱人、资料链接及修改记录。
 
-- 贝多芬第 16、21、30、31 首的 12 个乐章取自 Y.Murakami@TYO 的四份 [PDMX 整谱](https://zenodo.org/records/15571083)，CC0 1.0。Pianora 按乐章分开，恢复起始谱号等属性，第 21 首末乐章自第 1 小节起编号，展开 6 组交替震音。原整谱仍可单独播放。
+- 贝多芬第 16、21、30、31 首的 12 个乐章取自 Y.Murakami@TYO 的四份 [PDMX 整谱](https://zenodo.org/records/15571083)，CC0 1.0。Pianora 按乐章分开，恢复起始谱号等属性，第 21 首末乐章自第 1 小节起编号，展开 6 组交替震音。分谱删去与书面颤音重复的隐藏演奏音，并将部分休止符上的颤音移至发声声部。原整谱仍可单独播放。
 - 第 28 首第三、四乐章由 Pianora 参照 1915 年 Durand 版（Paul Dukas 编订）重排。感谢 Craig Stuart Sapp 提供印本及[第三乐章](https://github.com/craigsapp/beethoven-piano-sonatas/blob/main/kern/sonata28-3.krn)、[第四乐章](https://github.com/craigsapp/beethoven-piano-sonatas/blob/main/kern/sonata28-4.krn)的对照数据。先用 Audiveris 识谱，再逐小节将识别结果与参考转录的音高、时值和连音信息对齐，对照图版重建声部、谱号、力度、反复和装饰音。CC0 只用于此次新制谱。印本及参考转录不随包分发。原版的指法、排版、表情和踏板标记未全部复刻。
 - 舒曼《童年情景》第 12 首由 Noctave 制作，沿用 CC BY 4.0。署名 Noctave, d’après la saisie MuseScore de tonic64 (CC0) / jeu de données PDMX, CC BY 4.0。底本为 1839 年 Breitkopf & Härtel 首版。
 - 布格缪勒 Op. 100 第 1 首由 Noctave 据 Bas Wassink 在 Mutopia 的 Litolff 版制谱，CC0 1.0。两份 Noctave 谱均保留上游完整字节和原署名。

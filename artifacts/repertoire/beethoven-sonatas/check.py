@@ -29,6 +29,9 @@ for sid,s in new.items():
     assert s['sha256'] == a['sha256'] == b['sha256'] == sha256((root/'editions'/s['file']).read_bytes()).hexdigest()
     assert b['pages'] > 0 and a['notes'] == b['notes'] and a['pitchHash'] == b['pitchHash']
     assert not a['ornamentCheck']['issues']
+# Cross-voice and rest endpoints previously spread trills across hundreds of unrelated notes.
+for suffix, count in {'16_2': 29, '21_3': 27, '28_2': 13, '29_4': 217, '31_1': 15}.items():
+    assert offline['beethoven_sonata_' + suffix]['ornaments'] == count, suffix
 print('70 strict imports and engravings,',sum(x['pages'] for x in browser.values()),'pages')
 if len(sys.argv) > 1:
     folder = Path(sys.argv[1])

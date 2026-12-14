@@ -357,7 +357,7 @@
     "seconds": 278.46,
     "format": "musicxml",
     "pitchHash": "1716b69b41f730b7e12252cb8ea44f6d2f7141bfbfd2c7ffd6c8cf8ae98233b4",
-    "sha256": "31a933cbf84abcaf1f49930bab6477c4330c4625511dc4b68de5c4ca31eb0482"
+    "sha256": "027552bc2af29174bb135348133cc324ee217e6c88ca8360e9b8e0245bbeedfb"
   },
   "beethoven_sonata_22_2": {
     "pages": 8,
@@ -365,7 +365,7 @@
     "seconds": 211.56,
     "format": "musicxml",
     "pitchHash": "d07c5fb12bc30b03e873a6e7abff08fd245a6ce80bda5def7bbf3453fc866449",
-    "sha256": "ff4130c1062904dd98a9635ec67a803952a595961fa75e123a9dc421f344b36a"
+    "sha256": "9a5ccb1c43f7c8f4b36bd92f58176d89f24cbed975f079eb6b8143b2fd7ca437"
   },
   "beethoven_sonata_23_1": {
     "pages": 18,
@@ -429,6 +429,6 @@
     "seconds": 621,
     "format": "musicxml",
     "pitchHash": "f95ad62b4aafab6fd469e54f9983c17c6075f117984c05b44ffab82545a94ce2",
-    "sha256": "4bc3fdf9422f6a39fb9904974a008b72a080566a9c531411984ca49d6954c3d7"
+    "sha256": "8fd5cf50dea6a01f4e1d427490d8910c1b0c745addc6650f59a01433c454ba59"
   }
 }

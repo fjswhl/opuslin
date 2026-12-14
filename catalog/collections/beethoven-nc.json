@@ -985,10 +985,10 @@
       "license": "CC BY-NC-SA 4.0",
       "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
       "sourceSha256": "60575ffccf5b566548a5be5fe7024a25ca1eef82b7c207cc50f26711aea7c6c1",
-      "changes": "Pianora removed 106 hidden ornament playback notes to avoid duplicating the written ornaments, retaining their timing as spacers. Updated movement title and credits.",
+      "changes": "Pianora removed 106 hidden ornament playback notes to avoid duplicating the written ornaments, retaining their timing as spacers. Updated movement title and credits. Restored trill marks on sounding notes from the printed edition.",
       "packaged": true,
       "sourceName": "ASAP",
-      "sha256": "31a933cbf84abcaf1f49930bab6477c4330c4625511dc4b68de5c4ca31eb0482"
+      "sha256": "027552bc2af29174bb135348133cc324ee217e6c88ca8360e9b8e0245bbeedfb"
     },
     {
       "id": "beethoven_sonata_22_2",
@@ -1007,10 +1007,10 @@
       "license": "CC BY-NC-SA 4.0",
       "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
       "sourceSha256": "9a5dbf06a15b73a938ac1cd0ec7052f6bdafc4abf08f6004be5a3b92bda5b536",
-      "changes": "Pianora removed 25 hidden ornament playback notes to avoid duplicating the written ornaments, retaining their timing as spacers. Updated movement title and credits.",
+      "changes": "Pianora removed 25 hidden ornament playback notes to avoid duplicating the written ornaments, retaining their timing as spacers. Updated movement title and credits. Restored trill marks on sounding notes from the printed edition.",
       "packaged": true,
       "sourceName": "ASAP",
-      "sha256": "ff4130c1062904dd98a9635ec67a803952a595961fa75e123a9dc421f344b36a"
+      "sha256": "9a5ccb1c43f7c8f4b36bd92f58176d89f24cbed975f079eb6b8143b2fd7ca437"
     },
     {
       "id": "beethoven_sonata_23_1",
@@ -1183,10 +1183,10 @@
       "license": "CC BY-NC-SA 4.0",
       "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
       "sourceSha256": "68ecfd602369f881bc57e47b187ad8a502afbd20f2b5cffc9da0b1bc50ba0200",
-      "changes": "Pianora joined piano staves where needed, omitted harmonic analysis and exported MusicXML with MuseScore Studio 4.7.7. Updated title and credits. Realized 25 alternating tremolos in measured notes.",
+      "changes": "Pianora joined piano staves where needed, omitted harmonic analysis and exported MusicXML with MuseScore Studio 4.7.7. Updated title and credits. Moved trills off rests to sounding voices, omitting duplicate signs on ties and rests as applicable. Realized 25 alternating tremolos in measured notes.",
       "packaged": true,
       "sourceName": "DCML",
-      "sha256": "4bc3fdf9422f6a39fb9904974a008b72a080566a9c531411984ca49d6954c3d7"
+      "sha256": "8fd5cf50dea6a01f4e1d427490d8910c1b0c745addc6650f59a01433c454ba59"
     }
   ]
 }
