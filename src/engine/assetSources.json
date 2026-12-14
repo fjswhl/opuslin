@@ -1,14 +1,59 @@
-{
-  "model": { "path": "/models/pianoflow_score_context_fp32.onnx", "revision": "8c3b0af664d2adfbc53ca0e655d8a5fc", "release": "pianoflow-score-context-v1" },
-  "transcriber": { "path": "/models/muscriptor_small_q4.bin", "revision": "b22e52e17547774ddd557785cda6ed0a", "release": "muscriptor-small-q4-v1" },
-  "transcriberMedium": { "path": "/models/muscriptor_medium_q4.bin", "revision": "23ee68e16f161f68ec13c725fa17520c", "release": "muscriptor-medium-q4-v1" },
-  "transkunBackbone": { "path": "/models/transkun_backbone.onnx", "revision": "1d8b933ee48b191aff24d1c166814a4c", "release": "transkun-v2-fp16wt-v1" },
-  "transkunScorer": { "path": "/models/transkun_scorer.onnx", "revision": "da87cfce9e2ad533200af8eb0ca99779", "release": "transkun-v2-fp16wt-v1" },
-  "transkunAttrs": { "path": "/models/transkun_attrs.onnx", "revision": "96b56140e4d1ff52325f0f2e426f841f", "release": "transkun-v2-fp16wt-v1" },
-  "m2stEncoder": { "path": "/models/m2st_encoder.onnx", "revision": "9a27b29c29665e3300910205120900cc", "release": "m2st-int8-v1" },
-  "m2stStep": { "path": "/models/m2st_step.onnx", "revision": "3a703240b5561a98f537143bf2ffc140", "release": "m2st-int8-v1" },
-  "abbey": { "path": "/soundfonts/abbey_steinway_d.sf2", "revision": "bc90fc633e520e067896c3c7ffba65f9" },
-  "nice": { "path": "/soundfonts/nice_steinway_v38.sf2", "revision": "c78ef20cffdc7f1e27226a6a7a7c1b43" },
-  "fazioli": { "path": "/soundfonts/fazioli_f308.sf2", "revision": "1ed0ce9e5079536f6ff5561474dab0973" },
-  "gm": { "path": "/soundfonts/musescore_general.sf3", "revision": "7b354559c7ef4e859a2bfad8738d477d", "release": "musescore-general-sf3-v1" }
+﻿{
+    "model":  {
+                  "path":  "/models/pianoflow_score_context_fp32.onnx",
+                  "revision":  "8c3b0af664d2adfbc53ca0e655d8a5fc",
+                  "release":  "pianoflow-score-context-v1"
+              },
+    "transcriber":  {
+                        "path":  "/models/muscriptor_small_q4.bin",
+                        "revision":  "b22e52e17547774ddd557785cda6ed0a",
+                        "release":  "muscriptor-small-q4-v1"
+                    },
+    "transcriberMedium":  {
+                              "path":  "/models/muscriptor_medium_q4.bin",
+                              "revision":  "23ee68e16f161f68ec13c725fa17520c",
+                              "release":  "muscriptor-medium-q4-v1"
+                          },
+    "transkunBackbone":  {
+                             "path":  "/models/transkun_backbone.onnx",
+                             "revision":  "1d8b933ee48b191aff24d1c166814a4c",
+                             "release":  "transkun-v2-fp16wt-v1"
+                         },
+    "transkunScorer":  {
+                           "path":  "/models/transkun_scorer.onnx",
+                           "revision":  "da87cfce9e2ad533200af8eb0ca99779",
+                           "release":  "transkun-v2-fp16wt-v1"
+                       },
+    "transkunAttrs":  {
+                          "path":  "/models/transkun_attrs.onnx",
+                          "revision":  "96b56140e4d1ff52325f0f2e426f841f",
+                          "release":  "transkun-v2-fp16wt-v1"
+                      },
+    "m2stEncoder":  {
+                        "path":  "/models/m2st_encoder.onnx",
+                        "revision":  "9a27b29c29665e3300910205120900cc",
+                        "release":  "m2st-int8-v1"
+                    },
+    "m2stStep":  {
+                     "path":  "/models/m2st_step.onnx",
+                     "revision":  "3a703240b5561a98f537143bf2ffc140",
+                     "release":  "m2st-int8-v1"
+                 },
+    "abbey":  {
+                  "path":  "/soundfonts/abbey_steinway_d.sf2",
+                  "revision":  "bc90fc633e520e067896c3c7ffba65f9"
+              },
+    "nice":  {
+                 "path":  "/soundfonts/nice_steinway_v38.sf2",
+                 "revision":  "c78ef20cffdc7f1e27226a6a7a7c1b43"
+             },
+    "fazioli":  {
+                    "path":  "/soundfonts/fazioli_f308.sf2",
+                    "revision":  "1ed0ce9e5079536f6ff556174dab0973"
+                },
+    "gm":  {
+               "path":  "/soundfonts/musescore_general.sf3",
+               "revision":  "7b354559c7ef4e859a2bfad8738d477d",
+               "release":  "musescore-general-sf3-v1"
+           }
 }

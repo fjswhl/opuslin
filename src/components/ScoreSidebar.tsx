@@ -224,13 +224,22 @@ export function ScoreSidebar({
         });
         opened(id);
       })
-      .catch(() => {
-        if (!canceled)
+      .catch((err) => {
+        console.error('[pianora] failed to prepare score:', err);
+        if (!canceled) {
+          const text = err instanceof Error ? err.message : String(err ?? '');
+          const isModuleOrNetwork =
+            /Failed to fetch|dynamically imported module|Importing a module script failed|Loading chunk|NetworkError|Load failed|\b404\b/i.test(
+              text,
+            );
           failed(
             store().busy || store().liveActive
               ? message('请在当前演奏生成结束后试听。')
-              : message('无法读取这份乐谱，请检查文件或更换版本。'),
+              : isModuleOrNetwork
+                ? message('乐谱编译器加载失败（站点刚更新或网络波动），请刷新页面后重试。')
+                : message('无法读取这份乐谱，请检查文件或更换版本。'),
           );
+        }
       });
     return () => {
       canceled = true;
