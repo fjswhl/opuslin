@@ -188,6 +188,7 @@ export default function TranscribePanel({
 
   // Transcription settings
   const [trackMode, setTrackMode] = useState<TranscriptionTrackMode>('piano_only');
+  const [vocalToPiano, setVocalToPiano] = useState(true);
   const [autoOpenStudio, setAutoOpenStudio] = useState(false);
   const [bpmInput, setBpmInput] = useState('');
   const [timeSig, setTimeSig] = useState('4/4');
@@ -250,8 +251,8 @@ export default function TranscribePanel({
   const lastRenderedCountRef = useRef(0);
   const mountedRef = useRef(true);
   const ownedUrlsRef = useRef<Set<string>>(new Set());
-  const settingsRef = useRef({ trackMode, bpmInput, timeSig, previewTab, phase });
-  settingsRef.current = { trackMode, bpmInput, timeSig, previewTab, phase };
+  const settingsRef = useRef({ trackMode, vocalToPiano, bpmInput, timeSig, previewTab, phase });
+  settingsRef.current = { trackMode, vocalToPiano, bpmInput, timeSig, previewTab, phase };
 
   const stopLocalPlayback = useCallback((resetZero = false) => {
     auditionId.current++;
@@ -389,7 +390,13 @@ export default function TranscribePanel({
       const clampedPitch = Math.max(minPitch, Math.min(maxPitch - 1, n.pitch));
       const y = h - ((clampedPitch - minPitch + 0.5) / pitchSpan) * h - noteH / 2;
       const active = !isRunningNow && playheadRef.current >= n.start && playheadRef.current <= n.end;
-      ctx.fillStyle = active ? '#c8361f' : n.instrument === 'acoustic_piano' ? '#141311' : '#78746c';
+      ctx.fillStyle = active
+        ? '#c8361f'
+        : n.instrument === 'vocal_piano'
+          ? '#a65a1b'
+          : n.instrument === 'acoustic_piano'
+            ? '#141311'
+            : '#78746c';
       ctx.fillRect(x0, y, Math.max(2, x1 - x0), noteH);
     }
 
@@ -493,13 +500,14 @@ export default function TranscribePanel({
     sheetDirtyRef.current = false;
     setSheetRendering(true);
     try {
-      const { trackMode: tm, bpmInput: bi, timeSig: ts } = settingsRef.current;
+      const { trackMode: tm, vocalToPiano: vtp, bpmInput: bi, timeSig: ts } = settingsRef.current;
       const { bpm, timeSigNum, timeSigDen } = parseSettingsFrom(bi, ts);
       const { bytes } = buildMidiBytes(snapshot, {
         bpm,
         timeSigNum,
         timeSigDen,
         pianoOnly: tm !== 'multi_instrument',
+        vocalToPiano: tm !== 'piano_only' && vtp,
       });
       const { pages } = await engraveMidiToPages(bytes, '');
       if (!mountedRef.current || gen !== sheetGenRef.current) return;
@@ -739,6 +747,7 @@ export default function TranscribePanel({
       const res = await transcribeAudioFile(selectedFile, {
         variant,
         trackMode,
+        vocalToPiano: trackMode !== 'piano_only' && vocalToPiano,
         bpm,
         timeSigNum,
         timeSigDen,
@@ -769,6 +778,7 @@ export default function TranscribePanel({
         variant,
         source,
         trackMode,
+        vocalToPiano: trackMode !== 'piano_only' && vocalToPiano,
         bpm,
         timeSigNum,
         timeSigDen,
@@ -1354,6 +1364,7 @@ export default function TranscribePanel({
                     <div className="tn text-xs text-muted-foreground">
                       {t('{0} 个音符 · {1} BPM', activeSession.result.noteCount, activeSession.result.bpm)}
                       {activeSession.isMultiInstrument ? ` · ${t('多乐器合奏')}` : ` · ${t('纯钢琴')}`}
+                      {(activeSession.result.vocalNoteCount ?? 0) > 0 ? ` · ${t('含人声钢琴主旋律')}` : ''}
                     </div>
                   </div>
                 </div>
@@ -1568,10 +1579,22 @@ export default function TranscribePanel({
                 {trackMode === 'all_to_piano'
                   ? t('将人声、弦乐、吉他、贝斯等全部声部自动合并为纯钢琴大谱表。')
                   : trackMode === 'multi_instrument'
-                    ? t('完整保留各乐器分轨，支持 128 种 GM 乐器与鼓组原声回放。')
+                    ? t('完整保留各乐器分轨，默认将人声主旋律用钢琴演奏，支持 128 种 GM 乐器与鼓组回放。')
                     : t('专注钢琴独奏或伴奏，屏蔽无关噪音与打击乐干扰。')}
               </span>
             </div>
+
+            {trackMode !== 'piano_only' && (
+              <div className="flex items-center justify-between gap-3 border-t border-border pt-3">
+                <div className="flex flex-col gap-0.5">
+                  <Label>{t('人声旋律用钢琴演奏')}</Label>
+                  <span className="text-xs leading-relaxed text-muted-foreground">
+                    {t('使用离线人声模型提取主唱旋律并用钢琴音色演奏（首次约 56 MB，纯器乐曲自动跳过）')}
+                  </span>
+                </div>
+                <Checkbox checked={vocalToPiano} onChange={(next) => !busy && setVocalToPiano(next)} />
+              </div>
+            )}
 
             <div className="field">
               <Label htmlFor="transcribeModel">{t('识别精度')}</Label>

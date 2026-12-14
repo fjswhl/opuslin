@@ -10,6 +10,8 @@ export interface TranscribedNote {
   pitch: number;
   start: number;
   end: number;
+  /** Optional MIDI velocity (1..127); defaults to 76 for accompaniment and 96 for vocal_piano. */
+  velocity?: number;
 }
 
 export interface MidiBuildOptions {
@@ -21,6 +23,8 @@ export interface MidiBuildOptions {
   timeSigDen?: number;
   /** Keep only pitched notes in piano range (A0..C8) for clean Pianora import. */
   pianoOnly?: boolean;
+  /** In multi-instrument mode, render vocal melody tracks with Acoustic Grand Piano (Program 0). */
+  vocalToPiano?: boolean;
 }
 
 const TICKS_PER_BEAT = 480;
@@ -148,14 +152,28 @@ export function buildMidiBytes(
       if (opts.pianoOnly && n.instrument === 'drums') return false;
       return n.pitch >= 0 && n.pitch <= 127;
     })
-    .map((n) => ({
-      instrument: opts.pianoOnly ? 'acoustic_piano' : n.instrument,
-      isDrum: !opts.pianoOnly && n.instrument === 'drums',
-      program: opts.pianoOnly ? 0 : n.instrument === 'drums' ? DRUM_PROGRAM : programForInstrument(n.instrument),
-      pitch: opts.pianoOnly ? foldToPianoRange(n.pitch) : Math.round(n.pitch),
-      start: Math.max(0, n.start),
-      end: Math.max(Math.max(0, n.start) + MINIMUM_NOTE_DURATION_SEC, n.end),
-    }));
+    .map((n) => {
+      const remappedInst =
+        !opts.pianoOnly && opts.vocalToPiano && n.instrument === 'voice'
+          ? 'vocal_piano'
+          : n.instrument;
+      const instrument = opts.pianoOnly ? 'acoustic_piano' : remappedInst;
+      const isDrum = !opts.pianoOnly && instrument === 'drums';
+      const defaultVel = remappedInst === 'vocal_piano' ? 96 : 76;
+      const velocity =
+        n.velocity !== undefined && Number.isFinite(n.velocity)
+          ? Math.max(1, Math.min(127, Math.round(n.velocity)))
+          : defaultVel;
+      return {
+        instrument,
+        isDrum,
+        program: opts.pianoOnly ? 0 : isDrum ? DRUM_PROGRAM : programForInstrument(instrument),
+        pitch: opts.pianoOnly ? foldToPianoRange(n.pitch) : Math.round(n.pitch),
+        start: Math.max(0, n.start),
+        end: Math.max(Math.max(0, n.start) + MINIMUM_NOTE_DURATION_SEC, n.end),
+        velocity,
+      };
+    });
 
   // Trim/merge overlapping same-instrument same-pitch notes (handles multi-instrument piano reduction cleanly)
   const byKey = new Map<string, typeof filtered>();
@@ -177,6 +195,7 @@ export function buildMidiBytes(
       if (prev && opts.pianoOnly && cur.start - prev.start <= 0.035) {
         // Two instruments struck the exact same pitch nearly simultaneously -> merge into one piano key strike
         if (cur.end > prev.end) prev.end = cur.end;
+        if (cur.velocity > prev.velocity) prev.velocity = cur.velocity;
         continue;
       }
       if (prev && prev.end > cur.start) prev.end = cur.start;
@@ -238,8 +257,15 @@ export function buildMidiBytes(
     arr.push(n);
   }
 
+  // Ensure Vocal Piano appears first (Channel 0 & top staff in multi-instrument sheet music)
+  const sortedInstEntries = Array.from(byInst.entries()).sort(([a], [b]) => {
+    if (a === 'vocal_piano') return -1;
+    if (b === 'vocal_piano') return 1;
+    return 0;
+  });
+
   let nextChannel = 0;
-  for (const [instName, instNotes] of byInst.entries()) {
+  for (const [instName, instNotes] of sortedInstEntries) {
     const isDrum = instName === 'drums';
     let channel: number;
     if (isDrum) {
@@ -250,7 +276,9 @@ export function buildMidiBytes(
       nextChannel++;
     }
     const program = instNotes[0].program;
-    const labelBytes = Array.from(instName.replace(/_/g, ' '), (c) => c.charCodeAt(0) & 0x7f);
+    const displayName =
+      instName === 'vocal_piano' ? 'Vocal Piano' : instName.replace(/_/g, ' ');
+    const labelBytes = Array.from(displayName, (c) => c.charCodeAt(0) & 0x7f);
     const evs: Array<{ tick: number; bytes: number[] }> = [
       { tick: 0, bytes: [0xff, 0x03, labelBytes.length, ...labelBytes] },
     ];
@@ -260,7 +288,7 @@ export function buildMidiBytes(
     for (const n of instNotes) {
       const tOn = secToTick(n.start);
       const tOff = Math.max(tOn + 1, secToTick(n.end));
-      evs.push({ tick: tOn, bytes: [0x90 | channel, n.pitch & 0x7f, 76] });
+      evs.push({ tick: tOn, bytes: [0x90 | channel, n.pitch & 0x7f, n.velocity & 0x7f] });
       evs.push({ tick: tOff, bytes: [0x80 | channel, n.pitch & 0x7f, 0] });
     }
     tracks.push(buildTrackChunk(evs));
