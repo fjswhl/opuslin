@@ -11,7 +11,8 @@ export function AlbumLinks({ scores, composer, collection }: {
   if (!index) return null;
   const albums = scores
     ? [...new Set(scores.map(id => index.byScore.get(id)))]
-    : [index.entries.find(e => e.album.composer === composer && e.album.name === collection)?.album];
+    : [index.entries.find(({album}) => album.composer === composer &&
+        (album.name === collection || (collection && album.collections?.includes(collection))))?.album];
   return albums.map(a => a &&
     <Button key={a.id} asChild variant="ghost" className="album-link">
       <a href={albumHref(a)}><LibraryBig aria-hidden/>

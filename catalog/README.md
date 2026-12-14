@@ -109,7 +109,11 @@ python3 scripts/verify-collections.py https://opuslin.uk --minimum 1011 --play -
 
 [piano-keyboard-repairs](collections/piano-keyboard-repairs.json) 补入巴赫《平均律钢琴曲集》第二册四首前奏曲和肖邦 Op. 29 即兴曲。沿用 Knute Snortum 的 CC BY-SA 4.0 排版，去掉与浏览器不兼容的可选 MIDI 后处理，逐首验证谱面和发声音符。[乐谱发行包](https://github.com/fjswhl/pianora/releases/tag/catalog-piano-keyboard-repairs-v1)
 
-[debussy-dcml](collections/debussy-dcml.json) 单列 35 份德彪西独奏谱，仅供非商业用途，以 [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/) 提供。再分发请保留[逐份来源、署名和改动](editions/debussy-dcml/README.md)。在作品集里搜索 `DCML` 可定位含这些谱本的 8 个作品集。混用不同来源时逐谱标注。见[82 首清单和验收](../artifacts/repertoire/debussy-dcml/README.md)。
+[beethoven-nc](collections/beethoven-nc.json) 单列 54 份贝多芬钢琴奏鸣曲乐章谱，其中 DCML 50 份、ASAP 4 份。仅供非商业用途，沿用 [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/)，保留[来源、署名及改动](editions/beethoven-nc/README.md)。可分别搜 `贝多芬 DCML` 和 `贝多芬 ASAP`。
+
+[piano-completions](collections/piano-completions.json) 收录 16 份独奏谱。贝多芬 12 个乐章从已有整谱分出，另 2 个按 Durand 印本重排。舒曼与布格缪勒各增 1 份。见[各谱许可](editions/piano-completions/README.md)和[逐乐章验收](../artifacts/repertoire/beethoven-sonatas/README.md)。
+
+[debussy-dcml](collections/debussy-dcml.json) 单列 35 份德彪西独奏谱，仅供非商业用途，以 [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/) 提供。再分发请保留[逐份来源、署名和改动](editions/debussy-dcml/README.md)。在作品集里搜索 `德彪西 DCML` 可定位含这些谱本的 8 个作品集。混用不同来源时逐谱标注。见[82 首清单和验收](../artifacts/repertoire/debussy-dcml/README.md)。
 
 [debussy-solo](collections/debussy-solo.json) 收录《前奏曲》第一册第 7、9、11 首，第二册第 3、8、10、11 首，以及《竞赛小品》《悲歌》。九份 [MXL](editions/debussy-solo) 随仓库保存。前八份按 CC0 1.0 提供，《悲歌》参校 Louis Sauter 版，保留 CC BY 3.0 署名。见[底本、覆盖范围及验收](../artifacts/repertoire/debussy-solo/README.md)。
 

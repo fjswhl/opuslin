@@ -6,6 +6,7 @@ import json
 import re
 
 from albums import build_albums
+from beethoven import SONATAS
 from database import DIRECTORY, local_table, mapping, read_table
 from match import load_scores
 
@@ -94,6 +95,7 @@ def build():
         # Never bind a name-only guess or a multi-match to the player.
         if item["basis"] in ("曲集对照", "编号关联", "逐条对照"):
             local[int(item["page_id"])].append(item["score_id"])
+    whole = {sid for sid, position in mapping("positions").items() if position == "whole"}
     positions = defaultdict(dict)
     for row in local_table("coverage"):
         positions[int(row["page_id"])][int(row["position"])] = row["score_ids"].split(" | ") if row["score_ids"] else []
@@ -120,6 +122,11 @@ def build():
         pid = int(w["page_id"])
         titles = sections.get(pid, [])
         zh = NAMES.get(pid, "")
+        alias = ALIASES.get(pid)
+        if pid in SONATAS:
+            number, _, name = SONATAS[pid]
+            zh = zh or name
+            alias = f"{name} · Piano Sonata No. {number}"
         if w["composer"] == "Bach, Johann Sebastian" and (m := re.search(r"BWV (\d+)$", w["title"])):
             number = int(m[1])
             if 846 <= number <= 893:
@@ -128,17 +135,24 @@ def build():
         if not titles and list(part_ids) == [1]:
             titles = [w["title"]]
         if part_ids and (sorted(part_ids) != list(range(1,len(titles)+1)) or
-                         set(local[pid]) != {s for ids in part_ids.values() for s in ids}):
+                         set(local[pid]) - whole != {s for ids in part_ids.values() for s in ids}):
             raise ValueError(f"Recheck movement links on {pid}")
+        full = [sid for sid in local.get(pid, []) if sid in whole]
+        if full and (not part_ids or any(s in full for ids in part_ids.values() for s in ids)):
+            raise ValueError(f"Check complete score mapping on {pid}")
         scores = [[sid, rows[sid]["name"], rows[sid].get("nameEn", "")] for sid in local.get(pid, [])]
         categories = list(dict.fromkeys(groups[g] for g in w["categories"].split(" | ")))
         categories.sort(key=lambda group: '改编' in group)
         works.append(dict(id=pid, author=w["composer"], zh=authors.get(w["composer"], ""),
                           title=w["title"], cn=zh, opus=w["catalogue"], key=w["key"],
                           style=w["style"], year=w["composed"],
-                          aliases=" · ".join(filter(None, (w["aliases"], ALIASES.get(pid)))),
+                          aliases=" · ".join(filter(None, (w["aliases"], alias))),
                           groups=categories, parts=titles, partNames=PART_NAMES.get(pid, []),
                           links=[part_ids[i] for i in sorted(part_ids)], scores=scores))
+        if full:
+            works[-1]["whole"] = full
+    if whole != {s for w in works for s in w.get("whole", [])}:
+        raise ValueError("Unlinked whole scores")
     works.sort(key=lambda w: (FEATURED.index(w["id"]) if w["id"] in FEATURED else len(FEATURED),
                               not bool(w["scores"]), w["author"], w["title"]))
     ids = {w["id"] for w in works}

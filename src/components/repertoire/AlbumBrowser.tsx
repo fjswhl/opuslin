@@ -60,6 +60,12 @@ function AlbumPage({ album, openScore }: { album: Album; openScore: Props['openS
           <Button onClick={() => openScore(playable[0], true, { ids: playable, continuous: true })} disabled={!playable.length}>
             <Play fill="currentColor" aria-hidden/>{t(playable.length > 1 ? '顺序播放' : '播放')}
           </Button>
+          {album.whole?.map(score => (
+            <Button key={score[0]} variant="outline" title={scoreTitle(score, chinese)}
+              onClick={() => openScore(score[0], true)}>
+              <Play aria-hidden/>{t('播放全曲谱本')}
+            </Button>
+          ))}
           {!!common && <Button asChild variant="outline"><a href={'#works/'+common}>
             <BookOpen aria-hidden/>{t('查看作品资料')}</a></Button>}
         </div>

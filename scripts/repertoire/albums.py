@@ -6,6 +6,7 @@ import re
 import unicodedata
 
 from database import DIRECTORY
+from beethoven import SONATAS
 
 # Keep these public links stable even when a particular edition is replaced.
 FEATURED = {
@@ -65,8 +66,15 @@ def score_order(score):
 
 def build_albums(works, rows):
     groups = defaultdict(list)
+    # Two PDMX labels refer to sonatas already represented by Mutopia.
+    # Preserve their previous public URLs after grouping the editions.
+    merged = {
+        ("Beethoven", "钢琴奏鸣曲 · Op. 78"): ("Beethoven", "Sonata No. 24 · Op. 78"),
+        ("Beethoven", "钢琴奏鸣曲 · Op. 111"): ("Beethoven", "Sonata No. 32 · Op. 111"),
+    }
     for score in rows.values():
-        groups[score["composer"], score["collection"]].append(score)
+        key = score["composer"], score["collection"]
+        groups[merged.get(key, key)].append(score)
     by_score = {sid: w for w in works for sid, *_ in w["scores"]}
 
     def edition(sid):
@@ -83,7 +91,8 @@ def build_albums(works, rows):
         # The two WTC volumes span 24 separate work pages each.
         ordered = sorted(pages.values(), key=lambda w: natural(w["opus"]))
         tracked = (len(pages) == 1 or slug.startswith("bach-wtc-")) and all(w["links"] for w in ordered)
-        tracked = tracked and ids == {sid for w in ordered for group in w["links"] for sid in group}
+        whole = [sid for w in ordered for sid in w.get("whole", [])]
+        tracked = tracked and ids - set(whole) == {sid for w in ordered for group in w["links"] for sid in group}
         tracks = []
         if tracked:
             for w in ordered:
@@ -110,9 +119,22 @@ def build_albums(works, rows):
                        for sid, *_ in track["scores"] if rows[sid].get("sourceName") and rows[sid].get("license")}
             if notices:
                 track["notices"] = notices
-        if sorted(s[0] for track in tracks for s in track["scores"]) != sorted(ids):
+        if sorted([s[0] for track in tracks for s in track["scores"]] + whole) != sorted(ids):
             raise ValueError(f"Album has missing or repeated editions: {key}")
-        albums.append(dict(id=slug, composer=author, name=name, en=english, tracked=tracked, tracks=tracks))
+        if tracked and len(ordered) == 1 and ordered[0]["id"] in SONATAS:
+            w = ordered[0]
+            _, _, sonata = SONATAS[w["id"]]
+            name = sonata + " · " + w["opus"].replace("Op.", "Op. ").replace("No.", "No. ")
+        album = dict(id=slug, composer=author, name=name, en=english, tracked=tracked, tracks=tracks)
+        labels = sorted({score["collection"] for score in scores} - {name})
+        if labels:
+            album["collections"] = labels
+        if whole:
+            album["whole"] = [edition(sid) for sid in whole]
+        aliases = [album_id(old) for old, new in merged.items() if new == key]
+        if aliases:
+            album["aliases"] = aliases
+        albums.append(album)
 
     if len({a["id"] for a in albums}) != len(groups) or not set(FEATURED).issubset(groups):
         raise ValueError("Check album identifiers and featured catalogue links")

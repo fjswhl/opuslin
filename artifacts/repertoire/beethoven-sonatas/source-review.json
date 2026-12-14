@@ -1,0 +1,486 @@
+{
+  "01-2": {
+    "physicalBars": 62,
+    "pitchClassMismatches": 0,
+    "source": "DCML",
+    "writtenHeads": 1302
+  },
+  "02-1": {
+    "physicalBars": 342,
+    "pitchClassMismatches": 0,
+    "source": "DCML",
+    "writtenHeads": 3103
+  },
+  "02-2": {
+    "ornamentOrTimingDifferences": 12,
+    "physicalBars": 80,
+    "pitchClassMismatches": 0,
+    "source": "DCML",
+    "writtenHeads": 1374
+  },
+  "02-3": {
+    "ornamentOrTimingDifferences": 4,
+    "physicalBars": 72,
+    "pitchClassMismatches": 0,
+    "source": "DCML",
+    "writtenHeads": 613
+  },
+  "02-4": {
+    "physicalBars": 188,
+    "pitchClassMismatches": 0,
+    "source": "DCML",
+    "writtenHeads": 3468
+  },
+  "03-1": {
+    "ornamentOrTimingDifferences": 118,
+    "physicalBars": 259,
+    "pitchClassMismatches": 0,
+    "source": "DCML",
+    "writtenHeads": 4373
+  },
+  "03-2": {
+    "physicalBars": 82,
+    "pitchClassMismatches": 0,
+    "source": "DCML",
+    "writtenHeads": 1490
+  },
+  "03-3": {
+    "physicalBars": 132,
+    "pitchClassMismatches": 0,
+    "source": "DCML",
+    "writtenHeads": 1160
+  },
+  "03-4": {
+    "ornamentOrTimingDifferences": 6,
+    "physicalBars": 313,
+    "pitchClassMismatches": 0,
+    "source": "DCML",
+    "writtenHeads": 3955
+  },
+  "04-1": {
+    "physicalBars": 362,
+    "pitchClassMismatches": 0,
+    "source": "DCML",
+    "writtenHeads": 4264
+  },
+  "04-2": {
+    "physicalBars": 90,
+    "pitchClassMismatches": 0,
+    "source": "DCML",
+    "writtenHeads": 1470
+  },
+  "04-3": {
+    "physicalBars": 151,
+    "pitchClassMismatches": 0,
+    "source": "DCML",
+    "writtenHeads": 1526
+  },
+  "04-4": {
+    "physicalBars": 187,
+    "pitchClassMismatches": 0,
+    "source": "DCML",
+    "writtenHeads": 3587
+  },
+  "05-2": {
+    "physicalBars": 112,
+    "pitchClassMismatches": 0,
+    "source": "DCML",
+    "writtenHeads": 1632
+  },
+  "07-1": {
+    "ornamentOrTimingDifferences": 2,
+    "physicalBars": 346,
+    "pitchClassMismatches": 0,
+    "source": "DCML",
+    "writtenHeads": 3619
+  },
+  "07-2": {
+    "physicalBars": 87,
+    "pitchClassMismatches": 0,
+    "source": "DCML",
+    "writtenHeads": 2084
+  },
+  "07-3": {
+    "physicalBars": 89,
+    "pitchClassMismatches": 0,
+    "source": "DCML",
+    "writtenHeads": 704
+  },
+  "07-4": {
+    "ornamentOrTimingDifferences": 19,
+    "physicalBars": 115,
+    "pitchClassMismatches": 0,
+    "source": "DCML",
+    "writtenHeads": 2252
+  },
+  "09-1": {
+    "physicalBars": 163,
+    "pitchClassMismatches": 0,
+    "source": "DCML",
+    "writtenHeads": 2700
+  },
+  "09-2": {
+    "physicalBars": 178,
+    "pitchClassMismatches": 0,
+    "source": "DCML",
+    "writtenHeads": 1291
+  },
+  "09-3": {
+    "physicalBars": 134,
+    "pitchClassMismatches": 0,
+    "source": "DCML",
+    "writtenHeads": 1814
+  },
+  "10-1": {
+    "ornamentOrTimingDifferences": 8,
+    "physicalBars": 202,
+    "pitchClassMismatches": 0,
+    "source": "DCML",
+    "writtenHeads": 2764
+  },
+  "10-2": {
+    "ornamentOrTimingDifferences": 2,
+    "physicalBars": 96,
+    "pitchClassMismatches": 0,
+    "source": "DCML",
+    "writtenHeads": 1512
+  },
+  "10-3": {
+    "physicalBars": 255,
+    "pitchClassMismatches": 0,
+    "source": "DCML",
+    "writtenHeads": 2033
+  },
+  "11-1": {
+    "physicalBars": 201,
+    "pitchClassMismatches": 0,
+    "source": "DCML",
+    "writtenHeads": 3900
+  },
+  "11-2": {
+    "physicalBars": 78,
+    "pitchClassMismatches": 0,
+    "source": "DCML",
+    "writtenHeads": 2200
+  },
+  "11-3": {
+    "physicalBars": 50,
+    "pitchClassMismatches": 0,
+    "source": "DCML",
+    "writtenHeads": 761
+  },
+  "11-4": {
+    "physicalBars": 200,
+    "pitchClassMismatches": 0,
+    "source": "DCML",
+    "writtenHeads": 3813
+  },
+  "12-1": {
+    "ornamentOrTimingDifferences": 2,
+    "physicalBars": 225,
+    "pitchClassMismatches": 0,
+    "source": "DCML",
+    "writtenHeads": 3459
+  },
+  "12-2": {
+    "physicalBars": 100,
+    "pitchClassMismatches": 0,
+    "source": "DCML",
+    "writtenHeads": 752
+  },
+  "12-3": {
+    "physicalBars": 77,
+    "pitchClassMismatches": 0,
+    "source": "DCML",
+    "writtenHeads": 1761
+  },
+  "12-4": {
+    "physicalBars": 171,
+    "pitchClassMismatches": 0,
+    "source": "DCML",
+    "writtenHeads": 2261
+  },
+  "13-1": {
+    "physicalBars": 90,
+    "pitchClassMismatches": 0,
+    "source": "DCML",
+    "writtenHeads": 1719
+  },
+  "13-2": {
+    "physicalBars": 149,
+    "pitchClassMismatches": 0,
+    "source": "DCML",
+    "writtenHeads": 1000
+  },
+  "13-3": {
+    "ornamentOrTimingDifferences": 2,
+    "physicalBars": 26,
+    "pitchClassMismatches": 0,
+    "source": "DCML",
+    "writtenHeads": 830
+  },
+  "13-4": {
+    "physicalBars": 286,
+    "pitchClassMismatches": 0,
+    "source": "DCML",
+    "writtenHeads": 4128
+  },
+  "15-1": {
+    "physicalBars": 462,
+    "pitchClassMismatches": 0,
+    "source": "DCML",
+    "writtenHeads": 4230
+  },
+  "15-2": {
+    "physicalBars": 103,
+    "pitchClassMismatches": 0,
+    "source": "DCML",
+    "writtenHeads": 1805
+  },
+  "15-3": {
+    "physicalBars": 94,
+    "pitchClassMismatches": 0,
+    "source": "DCML",
+    "writtenHeads": 582
+  },
+  "15-4": {
+    "physicalBars": 211,
+    "pitchClassMismatches": 0,
+    "source": "DCML",
+    "writtenHeads": 2745
+  },
+  "16-1": {
+    "original": 5942666,
+    "physicalBars": [
+      1,
+      328
+    ],
+    "realizedTremoloBars": [],
+    "source": "PDMX"
+  },
+  "16-2": {
+    "original": 5942666,
+    "physicalBars": [
+      329,
+      449
+    ],
+    "realizedTremoloBars": [
+      26,
+      90
+    ],
+    "source": "PDMX"
+  },
+  "16-3": {
+    "original": 5942666,
+    "physicalBars": [
+      450,
+      725
+    ],
+    "realizedTremoloBars": [],
+    "source": "PDMX"
+  },
+  "18-1": {
+    "ornamentOrTimingDifferences": 20,
+    "physicalBars": 253,
+    "pitchClassMismatches": 0,
+    "source": "DCML",
+    "writtenHeads": 3082
+  },
+  "18-2": {
+    "ornamentOrTimingDifferences": 4,
+    "physicalBars": 173,
+    "pitchClassMismatches": 0,
+    "source": "DCML",
+    "writtenHeads": 2257
+  },
+  "18-3": {
+    "physicalBars": 73,
+    "pitchClassMismatches": 0,
+    "source": "DCML",
+    "writtenHeads": 822
+  },
+  "18-4": {
+    "physicalBars": 336,
+    "pitchClassMismatches": 0,
+    "source": "DCML",
+    "writtenHeads": 2875
+  },
+  "21-1": {
+    "original": 5185876,
+    "physicalBars": [
+      1,
+      309
+    ],
+    "realizedTremoloBars": [],
+    "source": "PDMX"
+  },
+  "21-2": {
+    "original": 5185876,
+    "physicalBars": [
+      310,
+      338
+    ],
+    "realizedTremoloBars": [],
+    "source": "PDMX"
+  },
+  "21-3": {
+    "original": 5185876,
+    "physicalBars": [
+      339,
+      881
+    ],
+    "realizedTremoloBars": [
+      477,
+      478,
+      479,
+      480,
+      481,
+      482
+    ],
+    "source": "PDMX"
+  },
+  "22-1": {
+    "hiddenPlaybackHeads": 106,
+    "physicalBars": 155,
+    "source": "ASAP"
+  },
+  "22-2": {
+    "hiddenPlaybackHeads": 25,
+    "physicalBars": 189,
+    "source": "ASAP"
+  },
+  "23-1": {
+    "ornamentOrTimingDifferences": 8,
+    "physicalBars": 264,
+    "pitchClassMismatches": 0,
+    "registerDifferences": 153,
+    "source": "DCML",
+    "writtenHeads": 6496
+  },
+  "26-2": {
+    "physicalBars": 42,
+    "pitchClassMismatches": 0,
+    "source": "DCML",
+    "writtenHeads": 886
+  },
+  "26-3": {
+    "physicalBars": 197,
+    "pitchClassMismatches": 0,
+    "registerDifferences": 202,
+    "source": "DCML",
+    "writtenHeads": 3890
+  },
+  "28-1": {
+    "hiddenPlaybackHeads": 8,
+    "physicalBars": 102,
+    "source": "ASAP"
+  },
+  "28-2": {
+    "hiddenPlaybackHeads": 105,
+    "physicalBars": 98,
+    "source": "ASAP"
+  },
+  "28-3": {
+    "crossChecked": 28,
+    "heads": 567,
+    "physicalBars": 28,
+    "recognizedPitches": 509,
+    "recoveredPitches": 58,
+    "source": "Durand 1915"
+  },
+  "28-4": {
+    "crossChecked": 334,
+    "heads": 4014,
+    "physicalBars": 334,
+    "recognizedPitches": 3341,
+    "recoveredPitches": 673,
+    "source": "Durand 1915"
+  },
+  "29-2": {
+    "physicalBars": 179,
+    "pitchClassMismatches": 0,
+    "registerDifferences": 46,
+    "source": "DCML",
+    "writtenHeads": 2029
+  },
+  "29-3": {
+    "ornamentOrTimingDifferences": 10,
+    "physicalBars": 187,
+    "pitchClassMismatches": 0,
+    "registerDifferences": 36,
+    "source": "DCML",
+    "writtenHeads": 5395
+  },
+  "29-4": {
+    "ornamentOrTimingDifferences": 172,
+    "physicalBars": 407,
+    "pitchClassMismatches": 0,
+    "registerDifferences": 23,
+    "source": "DCML",
+    "writtenHeads": 7093
+  },
+  "30-1": {
+    "original": 3455056,
+    "physicalBars": [
+      1,
+      102
+    ],
+    "realizedTremoloBars": [],
+    "source": "PDMX"
+  },
+  "30-2": {
+    "original": 3455056,
+    "physicalBars": [
+      103,
+      279
+    ],
+    "realizedTremoloBars": [],
+    "source": "PDMX"
+  },
+  "30-3": {
+    "original": 3455056,
+    "physicalBars": [
+      280,
+      490
+    ],
+    "realizedTremoloBars": [],
+    "source": "PDMX"
+  },
+  "31-1": {
+    "original": 3468736,
+    "physicalBars": [
+      1,
+      116
+    ],
+    "realizedTremoloBars": [],
+    "source": "PDMX"
+  },
+  "31-2": {
+    "original": 3468736,
+    "physicalBars": [
+      117,
+      278
+    ],
+    "realizedTremoloBars": [],
+    "source": "PDMX"
+  },
+  "31-3": {
+    "original": 3468736,
+    "physicalBars": [
+      279,
+      498
+    ],
+    "realizedTremoloBars": [],
+    "source": "PDMX"
+  },
+  "burgmuller_op100_01": {
+    "physicalBars": 23,
+    "source": "Noctave",
+    "unchanged": true
+  },
+  "schumann_op15_12": {
+    "physicalBars": 32,
+    "source": "Noctave",
+    "unchanged": true
+  }
+}

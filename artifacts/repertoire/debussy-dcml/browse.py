@@ -24,9 +24,9 @@ with sync_playwright() as pw:
     field = page.locator(".record-search input")
     try:
         page.goto(origin + "/#albums", wait_until="domcontentloaded")
-        field.fill("DCML")
+        field.fill("德彪西 DCML")
         grid = page.locator(".set-grid")
-        expect(grid).to_have_attribute("data-query", "DCML")
+        expect(grid).to_have_attribute("data-query", "德彪西 DCML")
         ids = grid.locator(".set-card").evaluate_all("nodes => nodes.map(a=>a.id.slice(4))")
         assert set(ids) == expected, ids
         report["albums"] = ids

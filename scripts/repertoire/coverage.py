@@ -3,6 +3,7 @@ import csv
 import re
 from collections import defaultdict, Counter
 
+from beethoven import SONATAS
 from snapshot import DIRECTORY, read_table
 from metadata import url
 
@@ -37,10 +38,7 @@ SERIES = {
     "2389": ("德彪西 · 十二首练习曲", 12),
     "2394": ("德彪西 · 前奏曲 I", 12),
     "2396": ("德彪西 · 前奏曲 II", 12),
-    "1446": ("贝多芬 · 第 1 钢琴奏鸣曲", 4),
-    "1407": ("贝多芬 · 第 5 钢琴奏鸣曲", 3),
-    "1458": ("贝多芬 · 第 14 钢琴奏鸣曲《月光》", 3),
-    "1480": ("贝多芬 · 第 23 钢琴奏鸣曲《热情》", 3),
+    **{str(pid): ("贝多芬 · " + title, count) for pid, (_, count, title) in SONATAS.items()},
     "2799": ("舒曼 · 童年情景 Op.15", 13),
     "7983": ("布格缪勒 · 25 首练习曲 Op.100", 25),
 }
@@ -74,6 +72,8 @@ def coverage():
             sid = row["score_id"]
             if sid in positions:
                 position = positions[sid]
+                if position == "whole":  # Retain the complete edition outside the movement queue.
+                    continue
             elif series[pid][1] == 1:
                 position = "1"
             elif pid not in SERIES and re.search("fug|赋格", row["score"], re.I):

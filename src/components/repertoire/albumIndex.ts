@@ -19,6 +19,9 @@ export interface Album {
   en: string;
   tracked: boolean;
   tracks: Track[];
+  whole?: Edition[];
+  aliases?: string[];
+  collections?: string[];
   art?: EditionArt;
 }
 
@@ -63,8 +66,11 @@ function indexAlbums(albums: Album[], covers: Record<string, EditionArt>) {
   const entries = albums.map(album => {
     album.art = covers[album.id];
     byId.set(album.id, album);
+    for (const alias of album.aliases ?? []) byId.set(alias, album);
+    for (const [id] of album.whole ?? []) byScore.set(id, album);
     composers.set(album.composer, (composers.get(album.composer) ?? 0) + 1);
     const head = searchable([album.composer, chineseComposerNames[album.composer], album.name, album.en,
+      ...(album.collections ?? []), ...(album.whole ?? []).flatMap(s => s.slice(1)),
       album.id.startsWith('bach-wtc-') ? album.id : '']);
     const tracks = album.tracks.map(track => {
       for (const [id] of track.scores) byScore.set(id, album);

@@ -106,6 +106,7 @@ function Details({ work: w, part, openScore }: { work: Work; part: number; openS
     t('分曲、乐章或小节位置'), '', t('版本来源、制谱人和许可链接'), '', t('需要补充或校订的内容'), '',
   ].join('\n'));
   const scores = new Map(w.scores.map(s => [s[0], s]));
+  const editions = w.links.length ? (w.whole ?? []).map(id => scores.get(id)!) : w.scores;
   const scoreName = (score: Work['scores'][number]) => chinese ? score[1] : score[2] || score[1];
   const visible = expanded ? w.parts : w.parts.slice(0, Math.max(32, part));
   const chosen = useRef<HTMLDivElement>(null);
@@ -148,9 +149,9 @@ function Details({ work: w, part, openScore }: { work: Work; part: number; openS
         })}
         {visible.length < w.parts.length &&
           <Button variant="ghost" onClick={() => setExpanded(true)}>{t('展开全部分曲')}</Button>}
-        {!w.links.length && w.scores.length > 0 && <>
-          <h2>{t('相关谱本')}</h2>
-          {w.scores.map((score,i) => <div className="movement" key={score[0]}>
+        {editions.length > 0 && <>
+          <h2>{w.links.length ? t('全曲谱本') : t('相关谱本')}</h2>
+          {editions.map((score,i) => <div className="movement" key={score[0]}>
             <span className="work-index">{String(i+1).padStart(2,'0')}</span>
             <strong>{scoreName(score)}</strong><ScoreButton openScore={openScore} score={score}/>
           </div>)}

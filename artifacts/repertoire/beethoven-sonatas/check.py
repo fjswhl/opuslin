@@ -1,0 +1,50 @@
+"""Reconcile browser playback reports, catalogue links, local scores and the direct-score checks."""
+from collections import defaultdict
+import csv
+from hashlib import sha256
+import json
+from pathlib import Path
+import sys
+
+
+base = Path(__file__).parent
+root = Path('catalog')
+rows = list(csv.DictReader((base/'catalogue.tsv').open(), delimiter='\t'))
+expected = defaultdict(list)
+for row in rows:
+    suffix = '-whole' if row['position'] == 'whole' else ''
+    expected[row['album']+suffix].append(row['score_id'])
+assert len(expected) == 39 and len(rows) == len({r['score_id'] for r in rows}) == 145
+assert sum(r['work'].isnumeric() and r['position'] != 'whole' for r in rows) == 102
+groups = ('beethoven-nc', 'piano-completions')
+new = {s['id']: s for g in groups for s in json.load(open(root/'collections'/(g+'.json')))['scores']}
+browser = {k: v for g in groups for k,v in json.load(open(base/(g+'-browser.json'))).items()}
+offline = {Path(v['file']).stem: v for v in map(json.loads, open(base/'offline.jsonl'))}
+assert len(new) == 70 and new.keys() == browser.keys() == offline.keys()
+assert {r['score_id'] for r in rows if r['new']=='1'} == new.keys()
+for sid,s in new.items():
+    assert all(s[k] for k in ('license','licenseUrl','sourceUrl','transcriber','changes','sourceSha256'))
+    assert s['license'].startswith('CC BY-NC') == s['file'].startswith('beethoven-nc/')
+    a,b = offline[sid],browser[sid]
+    assert s['sha256'] == a['sha256'] == b['sha256'] == sha256((root/'editions'/s['file']).read_bytes()).hexdigest()
+    assert b['pages'] > 0 and a['notes'] == b['notes'] and a['pitchHash'] == b['pitchHash']
+    assert not a['ornamentCheck']['issues']
+print('70 strict imports and engravings,',sum(x['pages'] for x in browser.values()),'pages')
+if len(sys.argv) > 1:
+    folder = Path(sys.argv[1])
+    reports = {}
+    for name, ids in expected.items():
+        r = json.load(open(folder/(name+'.json')))
+        assert r.get('ended') and not r['errors'] and not r.get('failure'), name
+        assert [x['id'] for x in r['sequence']] == ids, name
+        for x in r['sequence']:
+            assert x['peak'] > .0001 and x['attacks'] > 0 and x['bar']>1, x
+            if x['id'] in new:
+                s = new[x['id']]
+                assert x['download'] == s['sha256'] and x['license'] == s['license'] and x['credit'] == s['sourceName']
+        reports[name] = r
+    browse = json.load(open(folder/'browse.json'))
+    assert browse.get('passed') and len(browse['pages']) == 34
+    print('34 albums and 5 separate full scores, 145 playable scores')
+    if len(sys.argv) > 2:
+        Path(sys.argv[2]).write_text(json.dumps(dict(search=browse,playback=reports),ensure_ascii=False,indent=2)+'\n')

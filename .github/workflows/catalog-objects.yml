@@ -5,7 +5,7 @@ on:
       collection:
         description: Score collection
         type: choice
-        options: [seed, mutopia-piano, keyboard-editions, mutopia-keyboard, classical-mxl, classical-mxl-2, well-tempered, concert-repertoire, piano-classics, nifc-piano, romantic-keyboard, keyboard-library, clementi-school, piano-additions, piano-repertoire, piano-solo-duet, piano-recovered, piano-editorial, piano-encores, piano-polish-duets, piano-scarlatti-recovered, piano-archive-duets, piano-keyboard-repairs, chopin-posthumous, chopin-solo, debussy-solo, debussy-dcml]
+        options: [seed, mutopia-piano, keyboard-editions, mutopia-keyboard, classical-mxl, classical-mxl-2, well-tempered, concert-repertoire, piano-classics, nifc-piano, romantic-keyboard, keyboard-library, clementi-school, piano-additions, piano-repertoire, piano-solo-duet, piano-recovered, piano-editorial, piano-encores, piano-polish-duets, piano-scarlatti-recovered, piano-archive-duets, piano-keyboard-repairs, chopin-posthumous, chopin-solo, debussy-solo, debussy-dcml, beethoven-nc, piano-completions]
         default: seed
 permissions:
   contents: read
