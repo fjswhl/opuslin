@@ -53,7 +53,8 @@ with sync_playwright() as pw:
         report["frames"][name] = metrics
         print(name, metrics["overflow"], len(metrics["transport"]), flush=True)
         assert metrics["overflow"] <= 1
-        assert len(metrics["tools"]) == 3
+        assert len(metrics["tools"]) == 4
+        expect(tools.locator(".stand-link")).to_be_visible()
         if album:
             assert len(metrics["transport"]) == 5 and len(metrics["album"]) == 2
             if width >= 881:
@@ -119,6 +120,13 @@ with sync_playwright() as pw:
         expect(picker).to_have_count(0)
         expect(transport.locator(".album-skip,.favorite")).to_have_count(0)
         frame("imported",album=False)
+        tools.locator(".stand-link").tap()
+        expect(page).to_have_url(origin.rstrip('/')+'/#stand/track/')
+        expect(page.locator(".stand-system image").first).to_be_visible(timeout=60000)
+        page.screenshot(path=out/"imported-stand.png", animations="disabled")
+        page.locator(".stand-page header > button").tap()
+        expect(page).to_have_url(origin.rstrip('/')+'/#editor')
+        expect(picker).to_have_count(0)
         tools.locator('a[href="#studio"]').click()
         expect(page.locator('.studio-session')).to_be_visible()
         assert not report["errors"],report["errors"]

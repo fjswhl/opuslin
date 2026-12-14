@@ -192,7 +192,7 @@ def desktop(browser):
         ui(".record-import").click()
     picker.value.set_files(downloaded)
     expect(ui(".piece-name h1")).to_be_visible()
-    ui(".piece-options a").click()
+    ui('.piece-options a[href="#studio"]').click()
     expect(ui("#playBtn")).to_be_enabled(timeout=120000)
     ui("#playBtn").click()
     page.wait_for_function("Number(document.querySelector('#seekSlider').value) > .3")
