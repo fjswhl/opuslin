@@ -162,6 +162,40 @@ def recording(page):
     log('recording',dict(retained=position,fromBar10=at))
 
 
+def buffered_seek(page):
+    # The browser can quantize a pending seek when the MP3 metadata arrives.
+    # Hold the real response until the listener is already back on the stand.
+    pending = []
+    pattern = '**/recordings/*.mp3'
+    def delay(route):
+        pending.append(route)
+        page.wait_for_function("document.querySelector('audio').paused && !!document.querySelector('.stand-cue')")
+        route.continue_()
+    page.route(pattern, delay, times=1)
+    goto(page, '#stand/record/' + bach)
+    frame(page)
+    page.locator('.stand-listen').tap()
+    page.locator('.stand-pick').nth(5).tap()
+    page.locator('.listening-view .stand-link').wait_for()
+    audio = page.locator('audio').first
+    expect(page.locator('.listening-view .follow-highlight')).to_have_attribute('data-bar', '6', timeout=20000)
+    requested = audio.evaluate('a=>a.currentTime')
+    assert pending and 20 < requested < 21
+    page.locator('.listening-view .stand-link').tap()
+    frame(page)
+    assert audio.evaluate('a=>a.paused')
+    page.wait_for_function("document.querySelector('audio').readyState >= 1 && !document.querySelector('audio').seeking",timeout=40000)
+    actual = audio.evaluate('a=>a.currentTime')
+    assert abs(actual - requested) < .001, (requested,actual)
+    print('buffered seek', requested, actual, flush=True)
+    expect(page.locator('.listening-view .follow-highlight')).to_have_attribute('data-bar','6')
+    page.locator('.stand-controls button:has(.lucide-zoom-in)').tap()
+    page.wait_for_selector('.stand-part:nth-of-type(2):not([data-first="10"])')
+    expect(page.locator('.stand-cue')).to_have_attribute('data-bar','6')
+    snap(page,'buffered-return')
+    log('buffered',dict(requested=requested,actual=actual,printed=6))
+
+
 def queue(page):
     goto(page,'#albums/bach-wtc-1')
     first=page.locator('.set-tracks li').first
@@ -322,6 +356,7 @@ with sync_playwright() as pw:
         'layout':('chromium',lambda page:inspect_sizes(page,'chromium'),'zh-CN'),
         'webkit':('webkit',lambda page:inspect_sizes(page,'webkit'),'en'),
         'record':('chromium',recording,'zh-CN'),
+        'buffered':('chromium',buffered_seek,'zh-CN'),
         'queue':('chromium',queue,'zh-CN'),
         'repeat':('chromium',repeats,'zh-CN'),
         'catalog':('chromium',catalog,'zh-CN'),

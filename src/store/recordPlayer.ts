@@ -162,7 +162,9 @@ export const useRecords = create<Records>((set, get) => ({
     const element = select(get().index);
     if (element) {
       element.preload = 'auto';
-      element.currentTime = Math.max(0, time);
+      // A pending MP3 seek can be truncated to whole microseconds when its
+      // metadata arrives. Keep an exact downbeat on the selected side of the bar.
+      element.currentTime = Math.ceil(Math.max(0, time) * 1e6) / 1e6;
     }
   },
 }));
