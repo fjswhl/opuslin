@@ -4,8 +4,8 @@
   "main": "worker/index.ts",
   "compatibility_date": "2025-09-01",
   "compatibility_flags": ["nodejs_compat"],
-  // HTTPS records can send apex traffic directly to the Worker. Keep both
-  // routes separate from Custom Domains so EdgeOne remains the apex CNAME.
+  // The flattened apex CNAME shares m's IPv4. Keep both routes separate
+  // from Custom Domains to preserve the DNS records and EdgeOne fallback.
   "routes": [
     { "pattern": "origin.opuslin.uk", "custom_domain": true },
     { "pattern": "opuslin.uk/*", "zone_name": "opuslin.uk" },

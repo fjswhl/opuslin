@@ -155,18 +155,22 @@ On macOS, run `swift scripts/verify-webkit-score.swift http://127.0.0.1:4173 art
 
 ## Deployment (Cloudflare Workers + R2)
 
-**https://opuslin.uk** has two delivery paths. Keep the DNS-only apex CNAME pointed at EdgeOne, which proxies to the Worker custom domain `origin.opuslin.uk`. Cloudflare flattens this CNAME for ordinary address lookups. Two DNS-only HTTPS records at the apex (60 s TTL) advertise a preferred path and fallback to clients that support them.
+**https://opuslin.uk** uses the same tested Cloudflare IPv4 address for ordinary DNS lookups and the preferred HTTPS endpoint. Cloudflare flattens the DNS-only apex CNAME, so clients that only look up A records also receive this address. The DNS-only records below are managed outside Wrangler.
 
 ```dns
-opuslin.uk. 60 IN HTTPS 1 m.opuslin.uk. alpn="h2,http/1.1" ipv4hint="104.21.43.146"
-opuslin.uk. 60 IN HTTPS 2 . alpn="h2,http/1.1"
+opuslin.uk.   60 IN CNAME m.opuslin.uk.
+m.opuslin.uk. 60 IN A     104.21.43.146
+opuslin.uk.   60 IN HTTPS 1 m.opuslin.uk. alpn="h2,http/1.1" ipv4hint="104.21.43.146"
+opuslin.uk.   60 IN HTTPS 2 opuslin.uk.eo.dnse4.com. alpn="h2,http/1.1"
 ```
 
-The first target uses the DNS-only A record of `m.opuslin.uk` (60 s TTL). The second uses the apex addresses from EdgeOne. Client behavior varies. Both paths keep `opuslin.uk` as the TLS and HTTP hostname, so the direct path needs the `opuslin.uk/*` Worker route. Keep the apex and `m` outside Workers Custom Domains to preserve their DNS records.
+Clients that honor HTTPS service priorities can try EdgeOne via `opuslin.uk.eo.dnse4.com` as a second choice. EdgeOne proxies to the Worker custom domain `origin.opuslin.uk`. Clients using only ordinary DNS have one address and no automatic EdgeOne fallback. Verify EdgeOne's certificate and renewal method while the apex CNAME points elsewhere. File-based validation may require directing traffic back to EdgeOne or configuring [delegated DNS validation](https://cloud.tencent.com/document/product/1552/90437).
 
-Visiting **https://m.opuslin.uk** directly uses the separate `m.opuslin.uk/*` route for public listening and local work. Browser storage is separate. Clerk and the private library stay on the main site.
+Both paths keep `opuslin.uk` as the TLS and HTTP hostname. Preserve the `opuslin.uk/*` and `m.opuslin.uk/*` Worker routes and keep both hosts outside Workers Custom Domains. Visiting **https://m.opuslin.uk** directly opens a separate public entry for listening and local work. Browser storage is separate. Clerk and the private library stay on the main site.
 
-The tested IPv4 address from `origin.opuslin.uk` can change. If the address leaves the origin's DNS answers or either route fails, check a current address with `curl --resolve opuslin.uk:443:IP https://opuslin.uk/` and repeat with `m.opuslin.uk` in both places. Verify TLS, the catalog and playback on affected networks, then update the A record and the HTTPS `ipv4hint` together. To return to EdgeOne alone on the apex, remove both HTTPS records and let caches expire before removing the apex route. The manual backup can stay live. To retire it as well, remove its A record, allow caches to expire and then remove its route.
+The address from `origin.opuslin.uk` can change. When rotating it, test the candidate with `curl --resolve opuslin.uk:443:IP https://opuslin.uk/` and repeat with `m.opuslin.uk` in both places. Verify TLS, the catalog and playback on affected networks, then update the A record and the HTTPS `ipv4hint` together. Recheck ordinary DNS and both HTTPS paths after caches expire.
+
+For manual rollback, verify the current EdgeOne addresses with the apex hostname and TLS verification enabled. Point the apex CNAME back to `opuslin.uk.eo.dnse4.com` before changing either HTTPS record. To restore the previous split, set priority 2 back to `.`. To return all clients to EdgeOne, remove both HTTPS records once ordinary DNS has converged. Leave the public entry and both Worker routes in place while caches expire.
 
 | Payload | Served from |
 | --- | --- |
