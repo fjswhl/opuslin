@@ -29,7 +29,8 @@ errors = []
 checks = {}
 screens = []
 etude = "ks_chopin_etude_op25_no1"
-scores = [etude, "satie_gymnopedie_1", "chopin_op9_2", "beethoven_fur_elise", "clair_de_lune", "bach_wtc1_prelude1"]
+sonata = "mozart_sonata_k545_1"
+scores = [sonata, etude, "satie_gymnopedie_1", "chopin_op9_2", "clair_de_lune", "bach_wtc1_prelude1"]
 
 
 def capture(page, name):
@@ -47,6 +48,8 @@ def watch(page):
     page.goto(base + "/")
     expect(page.locator(".score-card").first).to_be_visible()
     expect(page.locator(".album")).to_have_count(len(scores) - 1)
+    expect(page.locator('[data-recording="beethoven_fur_elise"]')).to_have_count(0)
+    expect(page.locator(f'[data-recording="{sonata}"]')).to_have_count(1)
 
 
 def playing(page, score, after=0.02):
@@ -84,6 +87,12 @@ def desktop(browser):
         ui(".sample-title a").click()
         expect(ui(".follow-system").first).to_be_visible(timeout=30000)
         expect(ui(".stage-paper .playback-keyboard")).to_be_visible()
+        if score == sonata:
+            expect(ui(".listening-record .jacket")).to_have_attribute("data-sleeve", "mozart-730674284269")
+            expect(ui(".record-info .kicker")).to_contain_text("K. 545 · I. Allegro")
+            expect(ui(".record-credit")).to_contain_text("Alejandro Sierra")
+            expect(ui(".record-credit a").filter(has_text="CC BY-SA")).to_have_attribute("href", "https://creativecommons.org/licenses/by-sa/3.0/")
+            capture(page, "k545")
         if score == etude:
             expect(ui(".listening-record .jacket")).to_have_attribute("data-sleeve", "chopin-etudes-25")
             expect(ui(".record-info .kicker")).to_contain_text("Op. 25 No. 1")
@@ -124,7 +133,7 @@ def desktop(browser):
                              last_bar=last_bar, through=args.through)
         print(score, checks[score], flush=True)
     ui(".record-bar button[aria-label='下一首']").click()
-    playing(page, "beethoven_fur_elise")
+    playing(page, sonata)
     ui(".record-bar button[aria-label='上一首']").click()
     playing(page, "bach_wtc1_prelude1")
     ui(".sample-title .favorite").click()
@@ -354,6 +363,10 @@ def touch(browser):
     capture(page, "records-mobile")
     ui('.record-header nav a[href="#library"]').tap()
     ui(".search-toggle").tap()
+    ui(".record-search input").fill("K545")
+    expect(ui(".album")).to_have_count(1)
+    expect(ui(f'.album[data-recording="{sonata}"]')).to_be_visible()
+    capture(page, "k545-search")
     ui(".record-search input").fill("Chopin")
     expect(ui(".album")).to_have_count(2)
     expect(ui(".score-card").first).to_contain_text(re.compile("Chopin|肖邦"))

@@ -6,9 +6,9 @@ export const albums = [
     credit: 'Shay Rojansky, Han-Wen Nienhuys, Tobias Erbsland & Javier Ruiz-Alma',
   },
   {
-    score: 'beethoven_fur_elise', title: '致爱丽丝', artist: 'L. van Beethoven', composer: '贝多芬', opus: 'WoO 59',
-    note: '每当开头那两个音回来，听听左手怎样接住旋律。',
-    credit: 'Stelios Samelis',
+    score: 'mozart_sonata_k545_1', title: 'C 大调钢琴奏鸣曲', artist: 'W. A. Mozart', composer: '莫扎特', opus: 'K. 545 · I. Allegro',
+    note: '记住开头的三个音，听它们怎样在 F 大调里重现。',
+    credit: 'Alejandro Sierra', shareAlike: '3.0',
   },
   {
     score: 'chopin_op9_2', title: '降 E 大调夜曲', artist: 'F. Chopin', composer: '肖邦', opus: 'Op. 9 No. 2',
