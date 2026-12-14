@@ -2,7 +2,7 @@
 // feature extraction, seed, beat calibration and pedal planner as the browser.
 import { createHash } from 'node:crypto';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
-import { gzipSync } from 'node:zlib';
+import { gunzipSync, gzipSync } from 'node:zlib';
 import { createReusableCompiler } from '@sightread/lilypond-wasm';
 import tone from '@tonejs/midi';
 import { createServer } from 'vite';
@@ -19,6 +19,29 @@ const server = await createServer({
 });
 const engine = name => server.ssrLoadModule('/src/engine/' + name + '.ts');
 const progress = () => {};
+const engraver = JSON.parse(await readFile('node_modules/@sightread/lilypond-wasm/package.json')).version;
+const { lilyLayout } = await engine('lilyLayout');
+const layouts = ['wide', 'compact'];
+const layoutHash = (source, kind) => hash(JSON.stringify([engraver, injectSchemeHook(source), lilyLayout(kind === 'compact')]));
+
+function validPages(pages) {
+  return Array.isArray(pages) && pages.every(p => typeof p === 'string' && p.includes('</svg>'))
+    && pages.some(p => p.includes('data-row-ink'));
+}
+
+// Verify the exact input to the engraver without instantiating its WASM build in CI.
+async function verifySheets(id, source) {
+  for (const kind of layouts) {
+    const path = output + '/' + id + '.' + kind + '.bin';
+    try {
+      const sheet = JSON.parse(gunzipSync(await readFile(path)));
+      if (sheet.digest !== digests[id] || sheet.layout !== layoutHash(source, kind) || !validPages(sheet.data))
+        throw Error('Stale or incomplete engraving');
+    } catch (cause) {
+      throw Error('Refresh ' + path + ' with npm run setup:sheets', { cause });
+    }
+  }
+}
 
 async function localPart(path, digest) {
   const bytes = await readFile('public' + path + '-' + digest + '.pack');
@@ -31,7 +54,8 @@ async function* editions() {
   for await (const { id, source } of lilyEditions()) {
     if (hash(source) !== digests[id]) throw Error('Refresh score-playback for ' + id);
     const save = async (kind, data) => {
-      const bytes = gzipSync(JSON.stringify({ digest: digests[id], data }), { level: 9 });
+      const layout = kind === 'take' ? undefined : layoutHash(source, kind);
+      const bytes = gzipSync(JSON.stringify({ digest: digests[id], layout, data }), { level: 9 });
       await writeFile(output + '/' + id + '.' + kind + '.bin', bytes);
       return bytes.length;
     };
@@ -49,6 +73,7 @@ async function takes() {
   const run = await loadGraphs('virtuosonet', 'WASM', progress,
     (asset, report) => unpackAsset(asset, report, undefined, localPart));
   for await (const { id, source, save } of editions()) {
+    await verifySheets(id, source);
     const midi = new tone.Midi(await readFile(playback + '/' + id + '.mid'));
     const expression = JSON.parse(await readFile(playback + '/' + id + '.expression.json'));
     const composer = source.match(/composer\s*=\s*"([^"]+)"/)?.[1];
@@ -61,21 +86,20 @@ async function takes() {
 }
 
 async function sheets() {
-  const { lilyLayout } = await engine('lilyLayout');
   const { readScoreFiles } = await engine('scoreFiles');
   for await (const { id, source, save } of editions()) {
     const compiler = createReusableCompiler();
     try {
       const sizes = [];
-      for (const compact of [false, true]) {
+      for (const kind of layouts) {
         const settings = 'pianora-svg.ily';
         const result = await compiler.compile(injectSchemeHook(source), {
           format: 'svg', includeSettings: settings,
-          files: { [settings]: new TextEncoder().encode(lilyLayout(compact)) },
+          files: { [settings]: new TextEncoder().encode(lilyLayout(kind === 'compact')) },
         });
         const { svgPages } = readScoreFiles(result.files);
-        if (!svgPages.length || !svgPages.some(s => s.includes('data-row-ink'))) throw Error('Empty pages for ' + id);
-        sizes.push(await save(compact ? 'compact' : 'wide', svgPages));
+        if (!validPages(svgPages)) throw Error('Empty pages for ' + id);
+        sizes.push(await save(kind, svgPages));
       }
       console.log(id, ...sizes);
     } finally {
@@ -85,9 +109,8 @@ async function sheets() {
 }
 
 try {
-  // ORT installs a Worker global that hides Node's worker_threads from LilyPond.
-  if (!process.argv.includes('--takes-only')) await sheets();
-  if (!process.argv.includes('--sheets-only')) await takes();
+  if (process.argv.includes('--sheets-only')) await sheets();
+  else await takes();
 } finally {
   await server.close();
 }

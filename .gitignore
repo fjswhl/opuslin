@@ -32,5 +32,5 @@ wrangler.accounts.generated.json
 wrangler.accounts-test.*.json
 public/performance-packs/
 
-# Generated sheet layouts and default performances
-src/assets/listening/
+# Generated default performances. Keep verified public sheet layouts in git.
+src/assets/listening/*.take.bin

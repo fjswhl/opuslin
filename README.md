@@ -124,7 +124,7 @@ npm run setup:packs
 # 5. Install the three additional models from the pinned GitHub release (uses curl and tar)
 npm run setup:performance-models
 
-# 6. Optionally prepare the public listening assets used by production
+# 6. Optionally verify the bundled sheets and prepare the default performances
 npm run setup:listening
 
 # 7. Run dev server or production build
@@ -137,7 +137,9 @@ Vite caches a stack-optimized copy of LilyPond under `node_modules/.cache/pianor
 
 ### Listening performance
 
-After changing the public LilyPond sources, regenerate MIDI and expression data with `node scripts/prepare-score-playback.mjs`. Run `npm run setup:listening` after updating those files, LilyPond settings, VirtuosoNet or its interpretation code, then rebuild. The command writes compressed assets to the ignored `src/assets/listening/` directory. Deployment regenerates them when its inputs change. The player fetches the requested piece and layout on demand.
+The player fetches only the requested piece and layout. Public LilyPond editions include compressed desktop and phone sheets under `src/assets/listening/`. The deployment job verifies the score digest, engraver version, injected annotations and layout settings before it generates the default VirtuosoNet performances. Imported scores and missing assets use the browser engines.
+
+After a public LilyPond source changes, regenerate MIDI and expression data with `node scripts/prepare-score-playback.mjs`. Run `npm run setup:sheets` when a source, engraving hook, layout or LilyPond version changes and commit the resulting `.wide.bin` and `.compact.bin` files. Run `npm run setup:listening` to check the sheets and regenerate the ignored `.take.bin` files after a score or model change, then rebuild.
 
 For a repeatable comparison, use Chrome and the same local soundfont, runtime and packs in both builds. Serve the catalog fixtures from the benchmark itself. Each run uses a fresh browser profile with service workers disabled. The JSON records time to decoded score, enabled play button and first note command, plus sampled RSS of the largest renderer. The note command precedes device output. Compare MIDI hashes alongside the medians and screenshots.
 
@@ -178,7 +180,7 @@ single-PUT limit is 300 MiB — anything larger must be split before upload.
 
 `.github/workflows/deploy.yml` builds and deploys on every push to `main` (also manually via
 `workflow_dispatch`). It restores the gitignored runtime files with `npm run setup:runtime`,
-typechecks, restores or creates the binary download packs and prepared listening assets, builds the UI, then runs `wrangler deploy`. For a PianoFlow model declared with a GitHub Release tag, CI can download and verify the original model before publishing it to its versioned R2 path.
+typechecks, restores or creates the binary download packs, verifies the bundled sheet layouts, generates performances, builds the UI, then runs `wrangler deploy`. For a PianoFlow model declared with a GitHub Release tag, CI can download and verify the original model before publishing it to its versioned R2 path.
 
 Required repository secrets (**Settings → Secrets and variables → Actions**):
 
