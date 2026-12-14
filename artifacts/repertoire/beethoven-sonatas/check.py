@@ -22,6 +22,12 @@ browser = {k: v for g in groups for k,v in json.load(open(base/(g+'-browser.json
 offline = {Path(v['file']).stem: v for v in map(json.loads, open(base/'offline.jsonl'))}
 assert len(new) == 70 and new.keys() == browser.keys() == offline.keys()
 assert {r['score_id'] for r in rows if r['new']=='1'} == new.keys()
+legacy = {v['id']: v for v in map(json.loads, open(base/'legacy-musicxml.jsonl'))}
+prior = {r['score_id']: r['sha256'] for r in rows if r['new']=='0'}
+assert len(legacy) == 23 and all(v['sha256'] == prior[sid] for sid, v in legacy.items())
+assert {sid for sid,v in legacy.items() if v['ornamentCheck']['issues']} == {
+    'pdmx_1864481', 'pdmx_5942666', 'pdmx_5185876'
+}
 for sid,s in new.items():
     assert all(s[k] for k in ('license','licenseUrl','sourceUrl','transcriber','changes','sourceSha256'))
     assert s['license'].startswith('CC BY-NC') == s['file'].startswith('beethoven-nc/')
@@ -36,18 +42,22 @@ print('70 strict imports and engravings,',sum(x['pages'] for x in browser.values
 if len(sys.argv) > 1:
     folder = Path(sys.argv[1])
     reports = {}
+    digests = {row['score_id']: row['sha256'] for row in rows}
     for name, ids in expected.items():
         r = json.load(open(folder/(name+'.json')))
         assert r.get('ended') and not r['errors'] and not r.get('failure'), name
         assert [x['id'] for x in r['sequence']] == ids, name
         for x in r['sequence']:
             assert x['peak'] > .0001 and x['attacks'] > 0 and x['bar']>1, x
+            assert x.get('download', x.get('fileSha256')) == digests[x['id']], x['id']
             if x['id'] in new:
                 s = new[x['id']]
                 assert x['download'] == s['sha256'] and x['license'] == s['license'] and x['credit'] == s['sourceName']
         reports[name] = r
     browse = json.load(open(folder/'browse.json'))
-    assert browse.get('passed') and len(browse['pages']) == 34
+    assert browse.get('passed') and len(browse['pages']) == 34 and browse['composerSonatas'] == 32
+    assert len(browse['aliases']) == 2 and set(browse['indexes']) == {'albums.json', 'index.json.gz'}
+    assert all(r['origin'] == browse['origin'] for r in reports.values())
     print('34 albums and 5 separate full scores, 145 playable scores')
     if len(sys.argv) > 2:
         Path(sys.argv[2]).write_text(json.dumps(dict(search=browse,playback=reports),ensure_ascii=False,indent=2)+'\n')

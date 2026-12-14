@@ -250,6 +250,7 @@
     "writtenHeads": 2745
   },
   "16-1": {
+    "omittedHiddenTremoloBars": [],
     "original": 5942666,
     "physicalBars": [
       1,
@@ -259,18 +260,20 @@
     "source": "PDMX"
   },
   "16-2": {
+    "omittedHiddenTremoloBars": [
+      26,
+      90
+    ],
     "original": 5942666,
     "physicalBars": [
       329,
       449
     ],
-    "realizedTremoloBars": [
-      26,
-      90
-    ],
+    "realizedTremoloBars": [],
     "source": "PDMX"
   },
   "16-3": {
+    "omittedHiddenTremoloBars": [],
     "original": 5942666,
     "physicalBars": [
       450,
@@ -306,6 +309,7 @@
     "writtenHeads": 2875
   },
   "21-1": {
+    "omittedHiddenTremoloBars": [],
     "original": 5185876,
     "physicalBars": [
       1,
@@ -315,6 +319,7 @@
     "source": "PDMX"
   },
   "21-2": {
+    "omittedHiddenTremoloBars": [],
     "original": 5185876,
     "physicalBars": [
       310,
@@ -324,12 +329,7 @@
     "source": "PDMX"
   },
   "21-3": {
-    "original": 5185876,
-    "physicalBars": [
-      339,
-      881
-    ],
-    "realizedTremoloBars": [
+    "omittedHiddenTremoloBars": [
       477,
       478,
       479,
@@ -337,6 +337,12 @@
       481,
       482
     ],
+    "original": 5185876,
+    "physicalBars": [
+      339,
+      881
+    ],
+    "realizedTremoloBars": [],
     "source": "PDMX"
   },
   "22-1": {
@@ -420,6 +426,7 @@
     "writtenHeads": 7093
   },
   "30-1": {
+    "omittedHiddenTremoloBars": [],
     "original": 3455056,
     "physicalBars": [
       1,
@@ -429,6 +436,7 @@
     "source": "PDMX"
   },
   "30-2": {
+    "omittedHiddenTremoloBars": [],
     "original": 3455056,
     "physicalBars": [
       103,
@@ -438,6 +446,7 @@
     "source": "PDMX"
   },
   "30-3": {
+    "omittedHiddenTremoloBars": [],
     "original": 3455056,
     "physicalBars": [
       280,
@@ -447,6 +456,7 @@
     "source": "PDMX"
   },
   "31-1": {
+    "omittedHiddenTremoloBars": [],
     "original": 3468736,
     "physicalBars": [
       1,
@@ -456,6 +466,7 @@
     "source": "PDMX"
   },
   "31-2": {
+    "omittedHiddenTremoloBars": [],
     "original": 3468736,
     "physicalBars": [
       117,
@@ -465,6 +476,7 @@
     "source": "PDMX"
   },
   "31-3": {
+    "omittedHiddenTremoloBars": [],
     "original": 3468736,
     "physicalBars": [
       279,

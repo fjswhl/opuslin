@@ -126,6 +126,10 @@ def verify(slug):
                      attacks=page.evaluate("window.attacks"), peak=round(page.evaluate("window.measured"), 6))
         if sid in scores:
             entry.update(download=digest, credit=r["sourceName"], license=r["license"])
+        else:
+            file = page.request.get(origin + r["url"])
+            assert file.ok and hashlib.sha256(file.body()).hexdigest() == hashes[sid], sid
+            entry["fileSha256"] = hashes[sid]
         report["sequence"].append(entry)
         print(slug, i+1, sid, bar, entry["peak"], flush=True)
         if sid in {"beethoven_sonata_28_4", "beethoven_sonata_29_4", "beethoven_sonata_01_2", "beethoven_sonata_22_1", "schumann_op15_12", "burgmuller_op100_01", "pdmx_5185876"}:

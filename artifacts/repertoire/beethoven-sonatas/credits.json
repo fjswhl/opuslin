@@ -1,0 +1,20 @@
+{
+  "zh": {
+    "filename": "beethoven_sonata_23_1.mxl",
+    "sha256": "3aaa261967b64b7768c5f65c42e6c8e5c52d11c01b225441ecaf653747fd8c6e",
+    "notice": "仅限非商业用途",
+    "viewport": {
+      "width": 1320,
+      "height": 900
+    }
+  },
+  "en": {
+    "filename": "beethoven_sonata_23_1.mxl",
+    "sha256": "3aaa261967b64b7768c5f65c42e6c8e5c52d11c01b225441ecaf653747fd8c6e",
+    "notice": "Noncommercial use only",
+    "viewport": {
+      "width": 390,
+      "height": 844
+    }
+  }
+}
