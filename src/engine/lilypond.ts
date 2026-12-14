@@ -7,7 +7,7 @@ import { Midi } from '@tonejs/midi';
 import { injectSchemeHook, type RawArpeggioAnnotation } from './arpeggio';
 import { readLilyOrnaments, type ScoreOrnament } from './ornaments';
 import midiOnly from './midiOnly.ily?raw';
-import glyphCache from './svgGlyphCache.ily?raw';
+import { lilyLayout } from './lilyLayout';
 import { readScoreFiles } from './scoreFiles';
 
 import { lilyExpression } from './performance/lilyExpression';
@@ -30,6 +30,8 @@ type Compiler = ReturnType<typeof createReusableCompiler>;
 
 export class BrowserLilyPondEngine {
   private ready?: Promise<Compiler>;
+  private jobs = 0;
+  private idle?: ReturnType<typeof setTimeout>;
   private progress?: Progress;
   private lastSheet?: { source: string; load: SheetLoader };
   private last?: { source: string; data: ScoreData };
@@ -65,29 +67,36 @@ export class BrowserLilyPondEngine {
     }
   }
 
-  async warmForSource(source: string) {
-    if (this.last?.source !== source) await this.prepare();
-  }
-
   private async run(source: string, format: 'midi' | 'svg', compact = false) {
-    const compiler = await this.prepare();
+    clearTimeout(this.idle);
+    this.jobs++;
+    const ready = this.prepare();
     try {
+      const compiler = await ready;
       const start = performance.now();
       const settings = `pianora-${format}.ily`;
-      const layout = compact ? glyphCache + '\n\\paper { line-width = #76 indent = #0 }\n' : glyphCache;
       const { files } = await compiler.compile(injectSchemeHook(source), {
         format,
         includeSettings: settings,
-        files: { [settings]: new TextEncoder().encode(format === 'svg' ? layout : midiOnly) },
+        files: { [settings]: new TextEncoder().encode(format === 'svg' ? lilyLayout(compact) : midiOnly) },
       });
       performance.measure('pianora:lilypond-' + format, { start });
       return readScoreFiles(files);
     } catch (error) {
-      if (/unreachable|RuntimeError|abort/i.test(String(error))) {
-        compiler.dispose();
+      if (this.ready === ready && /unreachable|RuntimeError|abort/i.test(String(error))) {
         this.ready = undefined;
+        void ready.then(compiler => compiler.dispose(), () => {});
       }
       throw error;
+    } finally {
+      // Keep the worker across adjacent MIDI, layout and rotation requests,
+      // then release its WASM heap. Never terminate a queued compilation.
+      if (--this.jobs === 0 && this.ready && typeof window !== 'undefined') {
+        this.idle = setTimeout(() => {
+          void this.ready?.then(compiler => compiler.dispose(), () => {});
+          this.ready = undefined;
+        }, 15_000);
+      }
     }
   }
 

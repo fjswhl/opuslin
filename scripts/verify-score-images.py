@@ -62,10 +62,38 @@ def snapshot(page, name):
     page.locator('.desk-reader').screenshot(path=opts.output / (name+'.png'), animations='disabled')
 
 
+def walk_systems(page):
+    # Visit each preview in order. Visible systems retain both layers, while
+    # moving off screen must release them even on a long MusicXML piece.
+    seen = set()
+    results = dict(images=0, heads=0, invalid=[], warnings=0, labels=[], musicText=0)
+    systems = page.locator('.desk-reader .follow-system')
+    while True:
+        visible = page.evaluate('Array.from(scoreImages.keys())')
+        assert len(visible) == 2 * systems.count() <= 4, visible
+        new = [url for url in visible if url not in seen]
+        assert new or systems.count() == 1
+        seen.update(new)
+        for k, v in page.evaluate(inspect, new).items():
+            results[k] += v
+        if systems.count() == 1:
+            break
+        preview = systems.nth(1)
+        target = preview.get_attribute('data-row')
+        preview.locator('.score-note-hit').first.press('Enter')
+        expect(systems.first).to_have_attribute('data-row', target)
+    page.locator('#seekSlider').press('Home')
+    expect(systems.first).to_have_attribute('data-row', '1')
+    return results
+
+
 def check_recovery(page):
     # Substitute one corrupt SVG on a fresh load. The untouched page must be
     # clipped to the failed row, with seeking and highlights still working.
-    page.add_init_script("""const OriginalBlob = window.Blob;
+    # Do not restore the ending from the prior visit before injecting the
+    # fault. Only mounted systems now have image URLs.
+    page.add_init_script("""localStorage.removeItem('pianora.position.nifc_61bba5a378fc38');
+    const OriginalBlob = window.Blob;
     window.Blob = class extends OriginalBlob {
       constructor(parts,opts) {
         if (opts?.type === 'image/svg+xml' && !window.brokenRow &&
@@ -115,7 +143,7 @@ with sync_playwright() as pw:
         page.goto(opts.url.rstrip('/') + '/#editor', wait_until='domcontentloaded')
         expect(page.locator('#listeningVersion')).to_have_attribute('data-value','virtuosonet',timeout=120000)
         page.locator('.follow-system').first.wait_for()
-        report['rows'] = page.evaluate(inspect, None)
+        report['rows'] = walk_systems(page)
         snapshot(page, 'opening')
         page.locator('.score-note-hit[data-seek-bar="3"]').first.click()
         expect(page.locator('.follow-highlight')).to_have_attribute('data-bar','3')

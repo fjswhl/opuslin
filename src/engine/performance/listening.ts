@@ -24,6 +24,7 @@ export function isKeyboardScore(midi: Midi) {
 
 export async function performForListening(
   midi: Midi, source: string | File, imported: ImportedScoreData | null, progress: Progress, signal: AbortSignal, marks?: PerformanceMarks,
+  loadTake?: (signal: AbortSignal) => Promise<Performance | undefined>,
 ) {
   const key = await editionKey(source, imported?.composer);
   signal.throwIfAborted();
@@ -33,7 +34,15 @@ export async function performForListening(
     ? source.match(/composer\s*=\s*"([^"]+)"/)?.[1]
     : imported?.composer;
   const score = modelScore(midi, composer, marks ?? imported?.performanceMarks);
-  const result = await renderLocal({
+  // The public edition uses the same predictions as a local render. Keep
+  // ornament realization and all subsequent interpretation controls live.
+  const take = await loadTake?.(signal);
+  signal.throwIfAborted();
+  const valid = take && Array.isArray(take.notes) && Array.isArray(take.pedals) && Array.isArray(take.tempo)
+    && take.notes.length === score.notes.length
+    && take.notes.every((n, i) => n?.p === score.notes[i].p && n.scoreTime === score.notes[i].s
+      && [n.s, n.d, n.v].every(Number.isFinite));
+  const result = valid ? take : await renderLocal({
     model: 'virtuosonet', score, seed: listeningSeed, dexSteps: 32,
   }, progress, signal);
   signal.throwIfAborted();

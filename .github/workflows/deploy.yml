@@ -88,6 +88,17 @@ jobs:
       - name: Restore and verify browser performance models
         run: npm run setup:performance-models
 
+      - name: Cache engraved scores and default performances
+        id: listening
+        uses: actions/cache@v4
+        with:
+          path: src/assets/listening
+          key: listening-v1-${{ hashFiles('scripts/prepare-listening.mjs', 'scripts/lily-editions.mjs', 'src/engine/**', 'src/assets/score-playback/**', 'catalog/seed/**', 'catalog/works/editions/**', 'package-lock.json') }}
+
+      - name: Prepare public listening editions
+        if: steps.listening.outputs.cache-hit != 'true'
+        run: npm run setup:listening
+
       - name: Build
         env:
           VITE_R2_PUBLIC_ORIGIN: ${{ vars.VITE_R2_PUBLIC_ORIGIN }}

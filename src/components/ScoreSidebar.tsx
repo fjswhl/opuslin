@@ -149,7 +149,7 @@ export function ScoreSidebar({
         localStorage.setItem(positionKey, String(position));
       } catch {}
     }
-    void preparePiece(selectedPresetId, lyCode.trim(), importedScore)
+    void preparePiece(selectedPresetId, lyCode.trim(), importedScore, score?.url)
       .then(async (piece) => {
         if (canceled) return;
         let performance: Performance | undefined;
@@ -170,7 +170,7 @@ export function ScoreSidebar({
                 if (canceled) return;
                 const loadingPct = loading ? Math.round(100 * done / total) : undefined;
                 setPreparing(prev => prev?.loadingPct === loadingPct ? prev : { controller, loadingPct });
-              }, controller.signal, piece.performanceMarks,
+              }, controller.signal, piece.performanceMarks, 'loadTake' in piece ? piece.loadTake : undefined,
             );
           } catch {
             if (!canceled && controller.signal.reason !== 'original') setFallback(true);

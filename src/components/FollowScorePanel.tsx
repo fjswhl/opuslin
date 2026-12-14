@@ -3,7 +3,7 @@ import { useScoreRangeSelection } from './scoreRangeSelection';
 import { useScoreTimeline, ScoreNoteTargets } from './ScoreNoteSeek';
 import { HarmonyLabels, useHarmonyLayout, type Harmony } from './HarmonyAnalysis';
 import { t } from '../i18n';
-import { useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { compactScore, watchScoreWidth } from '../engine/sheetLayout';
 import { animateCursor, cursorPaths } from '../engine/scoreCursor';
 import { atTime, followTimeline, readFollowScore, rowDrawings, type FollowScore } from '../engine/followScore';
@@ -16,7 +16,71 @@ type HarmonyProps = { harmony: Harmony; degrees: boolean;
 type Bar = ReturnType<typeof followTimeline>[number]['bar'];
 type RowImage = { original: string; highlighted: string; box: number[]; onError: () => void };
 
-function ScoreWindow({ score, images, harmony, degrees, onTimeline }: { score: FollowScore; images: RowImage[] } & HarmonyProps) {
+type SystemRow = FollowScore['rows'][number];
+type Cue = ReturnType<typeof followTimeline>[number]['cues'][number];
+
+// A keyed system stays mounted when the preview becomes the current line.
+// Keep both layers for that line only, even during rests between its notes.
+function SystemImages({ row, page, pageBox, book, cue, fail }: {
+  row: SystemRow; page: string; pageBox: number[]; book: boolean; cue?: Cue; fail: () => void;
+}) {
+  const [image, setImage] = useState<RowImage>();
+  useLayoutEffect(() => {
+    let mounted = true;
+    const urls: string[] = [];
+    const imageUrl = (parts: string[]) => {
+      const url = URL.createObjectURL(new Blob(parts, { type: 'image/svg+xml' }));
+      urls.push(url);
+      return url;
+    };
+    // Isolate imported SVGs as images, repainting only the original noteheads.
+    const treble = book ? '#bf4923' : '#874bb5';
+    const bass = book ? '#a5681d' : '#176cc0';
+    const ink = '<style>path,line,rect,text,polygon,polyline,ellipse,circle,use{visibility:hidden}' +
+      `[data-onset] path,.vf-notehead,.vf-notehead path{visibility:visible;fill:${treble}!important;color:${treble}!important}` +
+      `[data-onset][data-bass] path,[data-bass] .vf-notehead,[data-bass] .vf-notehead path{fill:${bass}!important;color:${bass}!important}</style>`;
+    function show(source: string, box: number[], onError: () => void) {
+      const end = source.lastIndexOf('</svg>');
+      setImage({ box, onError, original: imageUrl([source]), highlighted: imageUrl([source.slice(0,end), ink, source.slice(end)]) });
+    }
+    // If decoding a fragment fails, clip the original page to the same viewport.
+    let fallback = false;
+    function fullPage() {
+      if (!mounted || fallback) return;
+      fallback = true;
+      show(page.replace(/<\/svg>\s*$/,
+        '<style>.osmd-title,.osmd-subtitle,.osmd-composer,.osmd-lyricist,.osmd-copyright{display:none}</style></svg>'),
+        pageBox, () => { if (mounted) fail(); });
+    }
+    const drawing = rowDrawings.get(row);
+    if (drawing) {
+      const box = [row.left - 3, row.top - .7, row.right - row.left + 4, row.bottom - row.top + 1.4];
+      show(`<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="${box.join(' ')}"><style>tspan{white-space:pre}</style>${drawing}</svg>`, box, fullPage);
+    } else fullPage();
+    return () => {
+      mounted = false;
+      for (const url of urls) URL.revokeObjectURL(url);
+    };
+  }, [row, page, pageBox, book, fail]);
+  if (!image) return null;
+  const width = row.right - row.left + 4, height = row.bottom - row.top;
+  const [x, y, w, h] = image.box;
+  return <>
+    <svg x={row.left-3} y={row.top-0.7} width={width} height={height+1.4}
+      viewBox={`${row.left-3} ${row.top-0.7} ${width} ${height+1.4}`} overflow="hidden">
+      <image href={image.original} onError={image.onError} x={x} y={y} width={w} height={h} />
+    </svg>
+    {cue && cue.right > cue.left && <g key={cue.moment} className="follow-note"
+      data-onset={cue.moment} aria-hidden="true" pointerEvents="none">
+      <svg x={cue.left} y={row.top} width={cue.right - cue.left} height={height}
+        viewBox={`${cue.left} ${row.top} ${cue.right - cue.left} ${height}`} overflow="hidden">
+        <image href={image.highlighted} onError={image.onError} x={x} y={y} width={w} height={h} />
+      </svg>
+    </g>}
+  </>;
+}
+
+function ScoreWindow({ score, sources, fail, harmony, degrees, onTimeline }: { score: FollowScore; sources: string[]; fail: () => void } & HarmonyProps) {
   const labels = useHarmonyLayout(score, harmony);
   const isPlaying = useStudioStore(s => s.isPlaying);
   const track = useStudioStore(s => s.activeTrack);
@@ -156,7 +220,6 @@ function ScoreWindow({ score, images, harmony, degrees, onTimeline }: { score: F
       style={slotHeight ? { minHeight: `calc(2 * ${slotHeight} + var(--system-gap))` } : undefined}
       {...selection.handlers}>
       {layouts.map(({ barIndex, rowIndex, row, height, width, harmonyBand, rowMarks, band, ratio }) => {
-        const image = images[rowIndex];
         const pass = timeline[barIndex].pass;
         const here = active.row === rowIndex && entry.pass === pass;
         return <div key={`${rowIndex}/${pass}`} className={here ? 'follow-row follow-highlight' : 'follow-row'}
@@ -165,11 +228,8 @@ function ScoreWindow({ score, images, harmony, degrees, onTimeline }: { score: F
             style={slotHeight ? { height: `calc(${slotHeight} * ${ratio / averageRatio})` } : undefined}
             aria-label={t("第 {0} 行钢琴谱", rowIndex + 1)} data-row={rowIndex + 1} data-current={here}
             viewBox={`${row.left - 3} ${row.top - 0.7 - band} ${width} ${height + 1.4 + band}`}>
-            <svg x={row.left-3} y={row.top-0.7} width={width} height={height+1.4}
-              viewBox={`${row.left-3} ${row.top-0.7} ${width} ${height+1.4}`} overflow="hidden">
-              <image href={image.original} onError={image.onError} x={image.box[0]} y={image.box[1]}
-                width={image.box[2]} height={image.box[3]} />
-            </svg>
+            <SystemImages row={row} page={sources[row.page]} pageBox={score.pages[row.page].box}
+              book={!!onTimeline} cue={here ? cue : undefined} fail={fail} />
             {band > 0 && <rect x={row.left-3} y={row.top-band-0.7} width={width} height={band} fill="white" />}
             {harmonyBand > 0 && <HarmonyLabels labels={labels[rowIndex]} y={row.top-1.1} current={here ? harmony.current : undefined} degrees={degrees} />}
             {rowMarks.length > 0 && <g className="pencil" aria-hidden="true">
@@ -177,14 +237,6 @@ function ScoreWindow({ score, images, harmony, degrees, onTimeline }: { score: F
                 <rect x={bar.left + 0.3} y={row.top - harmonyBand - 0.9} width={Math.max(1, bar.right - bar.left - 0.6)} height=".16" fill="var(--red)" />
                 <text x={bar.left + 0.4} y={row.top - harmonyBand - 1.4}>{text}</text>
               </g>)}
-            </g>}
-            {here && cue && cue.right > cue.left && <g key={cue.moment} className="follow-note"
-              data-onset={cue.moment} aria-hidden="true" pointerEvents="none">
-              <svg x={cue.left} y={row.top} width={cue.right - cue.left} height={height}
-                viewBox={`${cue.left} ${row.top} ${cue.right - cue.left} ${height}`} overflow="hidden">
-                <image href={image.highlighted} onError={image.onError} x={image.box[0]} y={image.box[1]}
-                  width={image.box[2]} height={image.box[3]} />
-              </svg>
             </g>}
             {rowOccurrences.get(`${rowIndex}/${pass}`)?.map(n => {
               const bar = timeline[n].bar;
@@ -237,86 +289,26 @@ export function FollowScorePanel(props: HarmonyProps) {
   const narrow = useSyncExternalStore(watchScoreWidth, compactScore);
   const book = !!props.onTimeline;
   const compact = book && narrow;
-  const [sheet, setSheet] = useState<{ sources: string[]; load: typeof load; compact: boolean }>();
-  const [loaded, setLoaded] = useState<{ score: FollowScore; images: RowImage[]; load: typeof load; compact: boolean }>();
+  const [loaded, setLoaded] = useState<{ score: FollowScore; sources: string[]; load: typeof load; compact: boolean }>();
   const [attempt, retry] = useState(0);
   const [failed, setFailed] = useState(false);
+  const fail = useCallback(() => {
+    setLoaded(undefined);
+    setFailed(true);
+  }, []);
+  // Keep the previous layout usable during rotation until the next one is ready.
   useEffect(() => {
     if (!load) return;
     let mounted = true;
     setFailed(false);
     load(compact).then(sources => {
-      if (mounted) setSheet({ sources, load, compact });
-    }).catch(() => { if (mounted) setFailed(true); });
+      if (mounted) setLoaded({ sources, score: readFollowScore(sources), load, compact });
+    }).catch(() => { if (mounted) fail(); });
     return () => { mounted = false; };
-  }, [load, attempt, compact]);
-  // While turning the phone, keep the previous score and its image URLs
-  // usable for playback and seeking until the replacement pages are ready.
-  useEffect(() => {
-    if (!sheet || sheet.load !== load) return;
-    const { sources, compact } = sheet;
-    let mounted = true;
-    const urls: string[] = [];
-    try {
-      const score = readFollowScore(sources);
-      const imageUrl = (parts: string[]) => {
-        const url = URL.createObjectURL(new Blob(parts, { type: 'image/svg+xml' }));
-        urls.push(url);
-        return url;
-      };
-      // Keep imported SVGs isolated as images. Repaint only the original engraver's noteheads,
-      // preserving open noteheads, beams, fingering and both staves at every zoom.
-      const treble = book ? '#bf4923' : '#874bb5';
-      const bass = book ? '#a5681d' : '#176cc0';
-      const ink = '<style>path,line,rect,text,polygon,polyline,ellipse,circle,use{visibility:hidden}' +
-        `[data-onset] path,.vf-notehead,.vf-notehead path{visibility:visible;fill:${treble}!important;color:${treble}!important}` +
-        `[data-onset][data-bass] path,[data-bass] .vf-notehead,[data-bass] .vf-notehead path{fill:${bass}!important;color:${bass}!important}</style>`;
-      const makeImage = (source: string, box: number[], onError: () => void): RowImage => {
-        const end = source.lastIndexOf('</svg>');
-        return { box, onError, original: imageUrl([source]), highlighted: imageUrl([source.slice(0,end), ink, source.slice(end)]) };
-      };
-      // Only allocate full-page images for missing or undecodable fragments.
-      // The original row viewport clips both layers to the same coordinates.
-      const pages = new Map<number, RowImage>();
-      const fullPage = (page: number) => {
-        const cached = pages.get(page);
-        if (cached) return cached;
-        // The first system's vertical padding can overlap the page credits.
-        const source = sources[page].replace(/<\/svg>\s*$/,
-          '<style>.osmd-title,.osmd-subtitle,.osmd-composer,.osmd-lyricist,.osmd-copyright{display:none}</style></svg>');
-        const image = makeImage(source, score.pages[page].box, () => {
-          if (!mounted) return;
-          setLoaded(undefined);
-          setFailed(true);
-        });
-        pages.set(page, image);
-        return image;
-      };
-      const images = score.rows.map((row, index) => {
-        const drawing = rowDrawings.get(row);
-        if (!drawing) return fullPage(row.page);
-        const box = [row.left - 3, row.top - .7, row.right - row.left + 4, row.bottom - row.top + 1.4];
-        const source = `<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="${box.join(' ')}"><style>tspan{white-space:pre}</style>${drawing}</svg>`;
-        return makeImage(source, box, () => {
-          if (!mounted) return;
-          const page = fullPage(row.page);
-          setLoaded(prev => prev?.load === load
-            ? { ...prev, images: prev.images.map((image, i) => i === index ? page : image) } : prev);
-        });
-      });
-      setLoaded({ score, images, load, compact });
-    } catch {
-      setLoaded(undefined);
-      setFailed(true);
-    }
-    return () => {
-      mounted = false;
-      for (const url of urls) URL.revokeObjectURL(url);
-    };
-  }, [sheet, load, book]);
+  }, [load, attempt, compact, fail]);
   if (!load) return null;
   return <div className="follow-score" role="group" data-compact={loaded?.compact} aria-label={t("随奏谱")}>
-    {loaded?.load === load ? <ScoreWindow key={`${takeId}/${track}/${live}`} {...loaded} {...props} /> : failed
+    {loaded?.load === load ? <ScoreWindow key={`${takeId}/${track}/${live}`} fail={fail} {...loaded} {...props} /> : failed
       ? <p role="alert">{t("随奏谱加载失败。")} <Button variant="outline" size="sm" onClick={() => retry(n => n + 1)}>{t("重试")}</Button></p>
       : <p role="status">{t("正在准备随奏谱…")}</p>}
   </div>;

@@ -197,6 +197,12 @@ with sync_playwright() as pw:
     try:
         for check in (automatic, unavailable, interrupted, stalled):
             page = open_player(check != automatic)
+            if check != automatic:
+                # A missing prepared take must fall back to local inference,
+                # where download, abort, stall and retry behavior still applies.
+                page.context.route("**/assets/*.take-*.bin", lambda route: route.abort())
+            if check == unavailable:
+                page.context.route("**/assets/*.compact-*.bin", lambda route: route.fulfill(body=b"broken"))
             check(page)
             print(check.__name__, report["readyMs"], flush=True)
         assert not report["errors"], report

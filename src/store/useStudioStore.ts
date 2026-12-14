@@ -295,6 +295,14 @@ export interface StudioState {
   runMode7MasterRelay: (prefixBars: number, seed: number) => Promise<void>;
 }
 
+// VirtuosoNet leaves room for attacks ahead of the first beat. Skip that
+// padding only on transport start, never a written rest or a resumed phrase.
+// Keep the original timeline intact for seeking, saving and MIDI export.
+function listeningStart(state: StudioState) {
+  const take = state.takes.find(t => t.id === state.activeTakeId);
+  if (take?.model !== 'virtuosonet' || state.activeTrack === 'score' || state.scoreNotes[0]?.s !== 0) return 0;
+  return state.getActiveTrackData().notes[0]?.s ?? 0;
+}
 
 export const useStudioStore = create<StudioState>((set, get) => {
   const buildTake = (id: string, label: DisplayText, seed: number, perfState: PerfState, ornamentSeed = seed): TakeRecord => {
@@ -1003,7 +1011,8 @@ export const useStudioStore = create<StudioState>((set, get) => {
         set({ isPlaying: false });
       } else {
         set({ isPlaying: true });
-        void pianoPlayer.play(undefined, () => set({ isPlaying: false }));
+        const at = pianoPlayer.getCurrentTime();
+        void pianoPlayer.play(at === 0 ? listeningStart(st) : at, () => set({ isPlaying: false }));
       }
     },
 
@@ -1011,7 +1020,7 @@ export const useStudioStore = create<StudioState>((set, get) => {
       if (!pianoPlayer.ready) return;
       if (get().liveActive) return;
       set({ isPlaying: true });
-      void pianoPlayer.play(sec, () => set({ isPlaying: false }));
+      void pianoPlayer.play(sec === 0 ? listeningStart(get()) : sec, () => set({ isPlaying: false }));
     },
 
     stopPlayback: () => {

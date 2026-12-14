@@ -590,5 +590,24 @@
       "num": 431,
       "den": 4
     }
+  ],
+  "chopin_op9_1": [
+    {
+      "bar": 85,
+      "num": 507,
+      "den": 4
+    }
+  ],
+  "joplin_bethena": [
+    {
+      "bar": 28,
+      "num": 81,
+      "den": 4
+    },
+    {
+      "bar": 28,
+      "num": 81,
+      "den": 4
+    }
   ]
 }

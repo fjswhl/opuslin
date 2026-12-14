@@ -200,9 +200,9 @@ export class StudioGrandPianoPlayer {
 
   // Engine B: SpessaSynth AudioWorklet SoundFont2/3 Engine (routed DRY into Master Acoustic Chain)
   private sfSynth: WorkletSynthesizer | null = null;
-  private sf2Cache = new Map<string, ArrayBuffer>();
-  private sf2CacheOrder: string[] = [];
-  private activeSf2Id: string | null = null;
+  // Retain just the active bank for offline WAV export. Released instruments
+  // can be reconstructed from the verified, compressed parts on disk.
+  private sf2Bank?: { id: string; buffer: ArrayBuffer };
   private activeMultiChannel = false;
   private channelPrograms = new Int16Array(16).fill(-1);
 
@@ -216,7 +216,7 @@ export class StudioGrandPianoPlayer {
   private offsetSec = 0;
   private startPerfMs = 0;
   private timer: number | null = null;
-  private pendingTimers: number[] = [];
+  private pendingTimers = new Set<number>();
   private nextIdx = 0;
   private lastScheduledSec = -1;
   private notes: SimpleNote[] = [];
@@ -531,28 +531,6 @@ export class StudioGrandPianoPlayer {
     return synth;
   }
 
-  private cacheSf2Buffer(id: string, buf: ArrayBuffer) {
-    this.sf2Cache.set(id, buf);
-    this.sf2CacheOrder = this.sf2CacheOrder.filter((k) => k !== id);
-    this.sf2CacheOrder.push(id);
-
-    // Keep memory bounded (~400 MB max cache besides active buffer) so switching between 299MB & 205MB never OOMs
-    let totalBytes = 0;
-    for (const v of this.sf2Cache.values()) totalBytes += v.byteLength;
-    while (totalBytes > 700_000_000 && this.sf2CacheOrder.length > 1) {
-      const oldest = this.sf2CacheOrder.shift()!;
-      if (oldest === id) {
-        this.sf2CacheOrder.push(oldest);
-        break;
-      }
-      const removed = this.sf2Cache.get(oldest);
-      if (removed) {
-        totalBytes -= removed.byteLength;
-        this.sf2Cache.delete(oldest);
-      }
-    }
-  }
-
   private async activateSf2Buffer(
     id: string,
     buf: ArrayBuffer,
@@ -581,8 +559,7 @@ export class StudioGrandPianoPlayer {
       synth.controllerChange(ch, 72, multiChannel ? 64 : releaseCC[i]);
       synth.controllerChange(ch, 73, multiChannel ? 64 : 112);
     }
-    this.cacheSf2Buffer(id, buf);
-    this.activeSf2Id = id;
+    this.sf2Bank = { id, buffer: buf };
     this.activeMultiChannel = multiChannel;
     this.activeEngine = 'sf2';
     this.activePresetId = id;
@@ -619,7 +596,7 @@ export class StudioGrandPianoPlayer {
     // SF2/SF3 preset via SpessaSynth AudioWorklet
     this.ready = false;
     const isMulti = Boolean(spec.multiChannel);
-    const cached = this.sf2Cache.get(spec.id);
+    const cached = this.sf2Bank?.id === spec.id ? this.sf2Bank.buffer : undefined;
     if (cached) {
       await this.activateSf2Buffer(spec.id, cached, () => spec.shortName, onStatus, isMulti);
       return spec;
@@ -636,8 +613,6 @@ export class StudioGrandPianoPlayer {
 
     if (this.activePresetId === spec.id) {
       await this.activateSf2Buffer(spec.id, ab, () => spec.shortName, onStatus, isMulti);
-    } else {
-      this.cacheSf2Buffer(spec.id, ab);
     }
     return spec;
   }
@@ -722,7 +697,7 @@ export class StudioGrandPianoPlayer {
 
   private releaseAll() {
     for (const id of this.pendingTimers) window.clearTimeout(id);
-    this.pendingTimers = [];
+    this.pendingTimers.clear();
 
     if (this.ctx) {
       const now = this.ctx.currentTime;
@@ -796,7 +771,14 @@ export class StudioGrandPianoPlayer {
     const LOOKAHEAD = this.activeEngine === 'salamander_multi' ? 0.12 : 0.055;
     const INTERVAL_MS = this.activeEngine === 'salamander_multi' ? 30 : 15;
 
-    this.timer = window.setInterval(() => {
+    const later = (ms: number, fn: () => void) => {
+      const timer = window.setTimeout(() => {
+        this.pendingTimers.delete(timer);
+        fn();
+      }, ms);
+      this.pendingTimers.add(timer);
+    };
+    const schedule = () => {
       if (!this.isPlaying || !this.ctx || !this.dryBus) return;
       const songSec = this.getCurrentTime();
       const nowAudio = this.ctx.currentTime;
@@ -835,44 +817,27 @@ export class StudioGrandPianoPlayer {
             n.pedalRelease,
             elapsed,
           );
-        } else if (this.activeEngine === 'sf2' && this.sfSynth) {
-          const synth = this.sfSynth;
-          const fireNoteOn = () => {
-            if (!this.isPlaying) return;
-            if (this.activeMultiChannel && ch !== 9 && this.channelPrograms[ch] !== prog) {
-              synth.programChange(ch, prog);
-              this.channelPrograms[ch] = prog;
-            }
-            synth.noteOn(ch, pitch, vel);
-          };
-          if (onMs <= 4) {
-            fireNoteOn();
-          } else {
-            const tOn = window.setTimeout(fireNoteOn, onMs);
-            this.pendingTimers.push(tOn);
-          }
-          const tOff = window.setTimeout(() => {
-            synth.noteOff(ch, pitch);
-          }, offMs);
-          this.pendingTimers.push(tOff);
         }
-
-        // Notify Sympathetic Resonance AudioWorklet only for piano voices (not drums / strings / horns)
-        if (this.sympNode && !isDrum && (!this.activeMultiChannel || prog < 8)) {
-          const port = this.sympNode.port;
-          if (onMs <= 4) {
-            port.postMessage({ type: 'noteOn', midi: pitch, vel });
-          } else {
-            const sOn = window.setTimeout(() => {
-              if (this.isPlaying) port.postMessage({ type: 'noteOn', midi: pitch, vel });
-            }, onMs);
-            this.pendingTimers.push(sOn);
+        // Schedule a single attack/release pair for the synth and resonance
+        // processor. Completed timers must not accumulate for the whole piece.
+        const synth = this.activeEngine === 'sf2' ? this.sfSynth : null;
+        const port = !isDrum && (!this.activeMultiChannel || prog < 8) ? this.sympNode?.port : null;
+        if (!synth && !port) continue;
+        const fireNoteOn = () => {
+          if (!this.isPlaying) return;
+          if (synth && this.activeMultiChannel && ch !== 9 && this.channelPrograms[ch] !== prog) {
+            synth.programChange(ch, prog);
+            this.channelPrograms[ch] = prog;
           }
-          const sOff = window.setTimeout(() => {
-            port.postMessage({ type: 'noteOff', midi: pitch });
-          }, offMs);
-          this.pendingTimers.push(sOff);
-        }
+          synth?.noteOn(ch, pitch, vel);
+          port?.postMessage({ type: 'noteOn', midi: pitch, vel });
+        };
+        if (onMs <= 4) fireNoteOn();
+        else later(onMs, fireNoteOn);
+        later(offMs, () => {
+          synth?.noteOff(ch, pitch);
+          port?.postMessage({ type: 'noteOff', midi: pitch });
+        });
       }
 
       if (songSec >= this.duration + 1.5) {
@@ -880,7 +845,9 @@ export class StudioGrandPianoPlayer {
         this.onEnd?.();
         this.onScoreEnd?.();
       }
-    }, INTERVAL_MS);
+    };
+    this.timer = window.setInterval(schedule, INTERVAL_MS);
+    schedule();
   }
 
   // =========================================================================
@@ -897,7 +864,7 @@ export class StudioGrandPianoPlayer {
   }
 
   async renderOfflineAudio(notes: SimpleNote[], duration: number, reverbWet: number, resonanceAmount: number, hall = this.activeHallId): Promise<AudioBuffer> {
-    const sfBuf = this.activeEngine === 'sf2' && this.activeSf2Id ? this.sf2Cache.get(this.activeSf2Id) : null;
+    const sfBuf = this.activeEngine === 'sf2' ? this.sf2Bank?.buffer : null;
     const { WorkletSynthesizer } = await import('spessasynth_lib');
     const sr = 44100;
     const leadIn = 0.05;

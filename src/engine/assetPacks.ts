@@ -95,6 +95,7 @@ export async function unpackAsset(
   { path, pack }: NonNullable<ReturnType<typeof packedAsset>>,
   progress?: AssetProgress,
   signal?: AbortSignal,
+  readPart = part,
 ) {
   activeReads++;
   try {
@@ -108,7 +109,7 @@ export async function unpackAsset(
       while (!failed && next < pack.parts.length) {
         signal?.throwIfAborted();
         const index = next++;
-        const { bytes, fromCache } = await part(path, pack.parts[index], false);
+        const { bytes, fromCache } = await readPart(path, pack.parts[index], false);
         signal?.throwIfAborted();
         const stream = new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'));
         const raw = new Uint8Array(await new Response(stream).arrayBuffer());

@@ -5,6 +5,7 @@ import rolls from '../assets/score-playback/arpeggios.json';
 import type { RawArpeggioAnnotation } from './arpeggio';
 import { readLilyOrnaments, type ScoreOrnament } from './ornaments';
 import { lilypondEngine } from './instances';
+import { sheetLayouts } from './sheetLayout';
 import { importedSheetLoader } from './importedSheet';
 import type { ImportedScoreData } from './scoreImport';
 import type { WrittenChord } from './harmony';
@@ -23,7 +24,7 @@ const editions = import.meta.glob<string>('../assets/score-playback/*.mid', {
 });
 const inflight = new Map<string, ReturnType<typeof prepare>>();
 async function prepare(id: string, source: string, imported: ImportedScoreData | null) {
-  if (imported)
+  if (imported) {
     return {
       scoreMidi: imported.midi,
       performanceMarks: imported.performanceMarks,
@@ -32,6 +33,7 @@ async function prepare(id: string, source: string, imported: ImportedScoreData |
       loadPages: importedSheetLoader(imported),
       writtenChords: imported.writtenChords ?? [],
     };
+  }
   if (!crypto.subtle || id === 'custom') return lilypondEngine.compile(source);
   const bytes = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(source));
   const hash = Array.from(new Uint8Array(bytes), (v) => v.toString(16).padStart(2, '0')).join('');
@@ -43,9 +45,10 @@ async function prepare(id: string, source: string, imported: ImportedScoreData |
       ? await caches.open('pianora-score-playback-v1').catch(() => undefined)
       : undefined;
   try {
-    const [res, sidecar] = bundled
+    const [res, sidecar, prepared] = bundled
       ? await Promise.all([fetch(editions['../assets/score-playback/' + id + '.mid']),
-          fetch(expressions['../assets/score-playback/' + id + '.expression.json'])])
+          fetch(expressions['../assets/score-playback/' + id + '.expression.json']),
+          import('./listeningEdition').catch(() => undefined)])
       : [await cache?.match(key), undefined];
     if (res?.ok) {
       let scoreMidi: Midi;
@@ -70,7 +73,10 @@ async function prepare(id: string, source: string, imported: ImportedScoreData |
       }
       if (scoreMidi.duration > 0 && expressionText) {
         const performanceMarks = lilyExpression(scoreMidi, source, expressionText);
-        return { scoreMidi, performanceMarks, ornaments, rawAnnotations, loadPages: lilypondEngine.sheetLoader(source), writtenChords };
+        const loadPages = lilypondEngine.sheetLoader(source);
+        const edition = prepared?.listeningEdition(id, hash, loadPages);
+        return { scoreMidi, performanceMarks, ornaments, rawAnnotations, writtenChords,
+          loadPages: edition?.loadPages ?? loadPages, loadTake: edition?.loadTake };
       }
     }
   } catch {
@@ -91,12 +97,46 @@ async function prepare(id: string, source: string, imported: ImportedScoreData |
   return compiled;
 }
 
-export function preparePiece(id: string, source: string, imported: ImportedScoreData | null) {
-  if (imported) return prepare(id, '', imported);
-  const key = id + '\n' + source;
+// Keep recently opened public editions with their parsed timeline. Limit the
+// total SVG text across both layouts and skip large or private imports.
+type Piece = Awaited<ReturnType<typeof prepare>>;
+const recent = new Map<string, { piece: Piece; chars: number }>();
+
+function trimEditions() {
+  let chars = 0;
+  for (const item of recent.values()) chars += item.chars;
+  while (recent.size > 4 || chars > 4 * 1024 * 1024) {
+    const oldest = recent.keys().next().value!;
+    chars -= recent.get(oldest)!.chars;
+    recent.delete(oldest);
+  }
+}
+
+export function preparePiece(id: string, source: string, imported: ImportedScoreData | null, url?: string) {
+  const xmlHash = imported?.musicXmlText && url?.match(/\/([a-f0-9]{64})\./)?.[1];
+  if (imported && !xmlHash) return prepare(id, '', imported);
+  const key = id + '\n' + (xmlHash || source);
+  const cached = recent.get(key);
+  if (cached) {
+    recent.delete(key);
+    recent.set(key, cached);
+    return Promise.resolve(cached.piece);
+  }
   const prior = inflight.get(key);
   if (prior) return prior;
-  const job = prepare(id, source, null).finally(() => inflight.delete(key));
+  const job = prepare(id, source, imported).then(piece => {
+    if (!url || id === 'custom' || piece.scoreMidi.tracks.reduce((n, t) => n + t.notes.length, 0) > 10000) return piece;
+    const entry = { piece: { ...piece }, chars: imported?.musicXmlText?.length ?? source.length };
+    entry.piece.loadPages = sheetLayouts(async compact => {
+      const pages = await piece.loadPages(compact);
+      entry.chars += pages.reduce((sum, page) => sum + page.length, 0);
+      trimEditions();
+      return pages;
+    });
+    recent.set(key, entry);
+    trimEditions();
+    return entry.piece;
+  }).finally(() => inflight.delete(key));
   inflight.set(key, job);
   return job;
 }

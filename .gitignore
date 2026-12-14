@@ -31,3 +31,6 @@ wrangler.accounts.generated.json
 .clerk/
 wrangler.accounts-test.*.json
 public/performance-packs/
+
+# Generated sheet layouts and default performances
+src/assets/listening/

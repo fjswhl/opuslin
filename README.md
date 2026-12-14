@@ -83,7 +83,7 @@ python scripts/verify-record-library.py "$PIANORA_URL" --output "$PIANORA_ARTIFA
 | Pianist Transformer | 97 MiB | Int8 linear projections, cached autoregressive decoding, 512-note windows. Beat-level rubato carries across barlines, with gradual correction of sustained tempo drift |
 | DExter | 204 MiB | 200-note segments with a 10-note overlap. Choose 32-step DDIM for speed or the original 999-step DDPM sampler in generation settings |
 
-Opening a piano score prepares a VirtuosoNet performance locally. Switch to the original score above the staff, or use the original while the model downloads. The automatic take stays out of generation history. Saved performances keep their recorded timing.
+Public LilyPond editions with a matching source digest can load the default VirtuosoNet take and the current sheet layout directly. The release build prepares these files using the same local engines and seed as the player. Edited scores, private imports and editions without these files still run locally in the browser. Switch to the original score above the staff, or use the original while the model downloads. The automatic take stays out of generation history. Saved performances keep their recorded timing.
 
 New take uses the model and parameters selected in advanced settings. With VirtuosoNet you can choose a preset or change overall speed, expressive freedom, rubato, touch, voice balance, legato, sustain and ornaments before generation or in the studio. New takes use Natural rubato by default. This smooths neighboring beats while allowing more room for written tempo directions and fermatas. Move the slider toward Even for a steadier pulse or Model rubato for the model's full local variation at the same overall pace. Changes use the stored beat timings and require no new inference. Reset restores the default interpretation. Saving the current interpretation adds it to this browser’s generation history.
 
@@ -124,13 +124,27 @@ npm run setup:packs
 # 5. Install the three additional models from the pinned GitHub release (uses curl and tar)
 npm run setup:performance-models
 
-# 6. Run dev server or production build
+# 6. Optionally prepare the public listening assets used by production
+npm run setup:listening
+
+# 7. Run dev server or production build
 npm run dev
 # or
 npm run build && npm run preview
 ```
 
-Vite caches a stack-optimized copy of LilyPond under `node_modules/.cache/pianora`. The first build or the first LilyPond request in development runs Binaryen once. The browser still engraves scores locally in a worker.
+Vite caches a stack-optimized copy of LilyPond under `node_modules/.cache/pianora`. The first build or the first LilyPond request in development runs Binaryen once. The browser can still engrave scores locally in a worker.
+
+### Listening performance
+
+After changing the public LilyPond sources, regenerate MIDI and expression data with `node scripts/prepare-score-playback.mjs`. Run `npm run setup:listening` after updating those files, LilyPond settings, VirtuosoNet or its interpretation code, then rebuild. The command writes compressed assets to the ignored `src/assets/listening/` directory. Deployment regenerates them when its inputs change. The player fetches the requested piece and layout on demand.
+
+For a repeatable comparison, use Chrome and the same local soundfont, runtime and packs in both builds. Serve the catalog fixtures from the benchmark itself. Each run uses a fresh browser profile with service workers disabled. The JSON records time to decoded score, enabled play button and first note command, plus sampled RSS of the largest renderer. The note command precedes device output. Compare MIDI hashes alongside the medians and screenshots.
+
+```sh
+uv run --with playwright python scripts/benchmark-listening.py --out artifacts/listening --runs 3
+uv run --with playwright python scripts/benchmark-listening.py --out artifacts/listening --editions
+```
 
 On macOS, run `swift scripts/verify-webkit-score.swift http://127.0.0.1:4173 artifacts/safari-score` against the preview to check K. 545 in the system WebKit. Append `390` for the narrow layout. Each run writes a screenshot and a JSON report to the specified directory.
 
@@ -164,7 +178,7 @@ single-PUT limit is 300 MiB — anything larger must be split before upload.
 
 `.github/workflows/deploy.yml` builds and deploys on every push to `main` (also manually via
 `workflow_dispatch`). It restores the gitignored runtime files with `npm run setup:runtime`,
-typechecks, restores or creates the binary download packs, builds the UI, then runs `wrangler deploy`. For a PianoFlow model declared with a GitHub Release tag, CI can download and verify the original model before publishing it to its versioned R2 path.
+typechecks, restores or creates the binary download packs and prepared listening assets, builds the UI, then runs `wrangler deploy`. For a PianoFlow model declared with a GitHub Release tag, CI can download and verify the original model before publishing it to its versioned R2 path.
 
 Required repository secrets (**Settings → Secrets and variables → Actions**):
 
