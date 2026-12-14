@@ -148,11 +148,12 @@ run `npm run setup:listening` and then `npm run setup:records`. Commit the resul
 `catalog/works/sample-openings.json` in sync with the featured score IDs.
 
 Run the browser check on a built preview with a populated catalogue and Chrome installed.
+The `--compare-editor` option checks every downloaded MIDI against the standard VirtuosoNet export.
 Add `--through` to play every recording to its natural end at 8× speed. The default checks the last
 two seconds after seeking. Both modes save screenshots and a JSON report.
 
 ```sh
-uv run --with playwright python scripts/verify-record-library.py http://127.0.0.1:4173 --output artifacts/full-records --featured-only
+uv run --with playwright python scripts/verify-record-library.py http://127.0.0.1:4173 --output artifacts/full-records --featured-only --compare-editor
 ```
 
 ### Listening performance

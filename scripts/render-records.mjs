@@ -8,6 +8,7 @@ import { createServer } from 'vite';
 import tone from '@tonejs/midi';
 import { audioToWav, SoundBankLoader, SpessaSynthProcessor } from 'spessasynth_core';
 import { albums } from '../src/store/featured.ts';
+import { lilyEditions } from './lily-editions.mjs';
 
 const output = 'src/assets/records/full/';
 const json = async path => JSON.parse(await readFile(path));
@@ -15,6 +16,10 @@ const edition = 'src/assets/score-playback/';
 const digests = await json(edition + 'index.json');
 const signs = await json(edition + 'ornaments.json');
 const rolls = await json(edition + 'arpeggios.json');
+const sources = new Map();
+for await (const { id, source } of lilyEditions()) {
+  if (albums.some(album => album.score === id)) sources.set(id, source);
+}
 const font = (await json('src/engine/assetSources.json')).abbey;
 const sf = await readFile('public' + font.path);
 if (createHash('md5').update(sf).digest('hex') !== font.revision) throw Error('Run npm run setup:soundfonts');
@@ -27,15 +32,23 @@ const engine = name => server.ssrLoadModule('/src/engine/' + name + '.ts');
 async function render(record) {
   const { score: id, artist, opus } = record;
   const { readLilyOrnaments } = await engine('ornaments');
+  const { lilyExpression } = await engine('performance/lilyExpression');
   const { renderPerformance, defaultArpeggioMs } = await engine('performance/render');
   const { naturalStyle } = await engine('performance/interpretation');
   const { releaseCC, releaseChannel } = await engine('performance/playback');
   const { listeningSeed } = await engine('performance/listening');
   const { digest, data } = JSON.parse(gunzipSync(await readFile('src/assets/listening/' + id + '.take.bin')));
+  const source = sources.get(id);
+  if (!source || createHash('sha256').update(source).digest('hex') !== digests[id])
+    throw Error('Missing or stale edition for ' + id);
   const score = new tone.Midi(await readFile(edition + id + '.mid'));
   if (digest !== digests[id] || !data.notes.length || data.notes.length !== score.tracks.reduce((n, t) => n + t.notes.length, 0))
     throw Error('Incomplete or stale take for ' + id);
-  const ornaments = readLilyOrnaments(score, signs[id] ?? '', artist);
+  // The merged MIDI alone cannot distinguish ties from ordinary held notes.
+  // Build the same written release plan as the score player before rendering.
+  lilyExpression(score, source, await json(edition + id + '.expression.json'));
+  const composer = source.match(/\bcomposer\s*=\s*"([^"]+)"/)?.[1] ?? '';
+  const ornaments = readLilyOrnaments(score, signs[id] ?? '', composer);
   const take = renderPerformance(data, listeningSeed, score, rolls[id] ?? [], defaultArpeggioMs, ornaments, naturalStyle);
   const { restoredNotes: notes, restoredDuration } = take;
   const synth = new SpessaSynthProcessor(rate, { eventsEnabled: false });
@@ -89,7 +102,7 @@ async function render(record) {
   const track = midi.addTrack();
   track.name = 'VirtuosoNet';
   for (const n of take.midi.restored)
-    track.addNote({ midi: n.p, time: n.s, duration: n.d, velocity: Math.max(.01, n.v / 127) });
+    track.addNote({ midi: n.p, time: n.s, duration: n.d, velocity: Math.max(.01, Math.min(1, n.v / 127)) });
   for (const cc of take.midi.pedals)
     track.addCC({ number: cc.number, time: cc.time, value: cc.value / 127 });
   await writeFile(base + '.mid', midi.toArray());
