@@ -13,6 +13,8 @@ report = {"url": url, "errors": []}
 # Observe real audio, without replacing the instrument or the browser's destination.
 # The featured recording is an HTMLMediaElement and does not feed this meter.
 meter = """
+// Unbundled Vite pages can request more modules than the default 250 entries.
+performance.setResourceTimingBufferSize(2048);
 window.attacks = [];
 const connect = AudioNode.prototype.connect;
 AudioNode.prototype.connect = function (node, ...args) {
@@ -31,7 +33,8 @@ window.peak = () => {
 for (const cls of [AudioBufferSourceNode, OscillatorNode]) {
   const start = cls.prototype.start;
   cls.prototype.start = function (...args) {
-    attacks.push({sample: !!this.buffer, rate: this.playbackRate?.value, at: args[0] ?? this.context.currentTime});
+    attacks.push({channels: this.buffer?.numberOfChannels, seconds: this.buffer?.duration,
+                  rate: this.playbackRate?.value, at: args[0] ?? this.context.currentTime});
     return start.apply(this, args);
   };
 }
@@ -44,7 +47,7 @@ def open_keys(browser, mobile=False, editor=False, offline=False):
     page.on("pageerror", lambda err: report["errors"].append(str(err)))
     page.add_init_script(meter)
     if offline:
-        page.route("**/*salamander-keys*.bin*", lambda r: r.abort())
+        page.route("**/abbey-keys*.bin*", lambda r: r.abort() if r.request.resource_type == "fetch" else r.continue_())
     if editor:
         page.add_init_script("localStorage.setItem('pianora.lastPiece',JSON.stringify({id:'mozart_sonata_k545_1'}))")
         page.goto(url + "#editor", wait_until="domcontentloaded")
@@ -134,7 +137,15 @@ def desktop(browser, label):
     held(page, [])
     data = page.evaluate("({sequence,attacks})")
     assert data["sequence"] == [60, 60, 61, 62, 61, 61, 69], data
-    assert len(data["attacks"]) == len(data["sequence"]) and data["attacks"][-1]["sample"], data
+    assert len(data["attacks"]) == len(data["sequence"]), data
+    assert all(a.get("channels") == 2 for a in data["attacks"]), data
+    # C4 uses the B3 sample in the Abbey Steinway's 55–61 zone.
+    assert abs(data["attacks"][0]["rate"] - 2 ** (1/12)) < .0001
+    page.wait_for_function("performance.getEntriesByType('resource').some(r=>r.initiatorType==='fetch' && r.name.includes('/abbey-keys'))")
+    page.wait_for_timeout(250)
+    page.mouse.click(*pos(page, 60))
+    page.wait_for_function("attacks.at(-1)?.seconds > 3", timeout=3000)
+    data["sustained"] = page.evaluate("attacks.at(-1)")
     report[label] = dict(data, peak=level)
     page.close()
 
@@ -183,22 +194,28 @@ def mobile(browser):
     page.close()
 
 
-with sync_playwright() as pw:
-    chrome = pw.chromium.launch(channel="chrome")
-    desktop(chrome, "chrome")
-    mobile(chrome)
-    page = open_keys(chrome, offline=True)
+def without_long_samples(browser, label):
+    page = open_keys(browser, offline=True)
     page.mouse.move(*pos(page, 60))
     page.mouse.down()
     page.wait_for_function("peak() > .004", timeout=3000)
-    assert not page.evaluate("attacks[0].sample")
+    attack = page.evaluate("attacks[0]")
+    assert attack["channels"] == 2 and .5 < attack["seconds"] < 1.5
+    assert abs(attack["rate"] - 2 ** (1/12)) < .0001
     page.evaluate("location.hash='#library'")
     expect(page.locator('.playback-keyboard')).to_have_count(0)
     page.wait_for_timeout(450)
     assert page.evaluate("peak()") < .0002
     page.mouse.up()
-    report["fallback"] = "missing samples, exit while holding"
+    report[label]["fallback"] = dict(blocked="long samples", first=attack, exit="while holding")
     page.close()
+
+
+with sync_playwright() as pw:
+    chrome = pw.chromium.launch(channel="chrome")
+    desktop(chrome, "chrome")
+    mobile(chrome)
+    without_long_samples(chrome, 'chrome')
     page = open_keys(chrome, editor=True)
     page.mouse.move(*pos(page, 60))
     page.mouse.down()
@@ -207,10 +224,12 @@ with sync_playwright() as pw:
     page.locator('.playback-keyboard').screenshot(path=out / 'editor.png')
     page.mouse.up()
     held(page, [])
-    report["editor"] = "C4"
+    report["editor"] = page.evaluate("attacks.at(-1)")
+    assert report["editor"]["channels"] == 2
     chrome.close()
     webkit = pw.webkit.launch()
     desktop(webkit, "webkit")
+    without_long_samples(webkit, "webkit")
     webkit.close()
     (out / "results.json").write_text(json.dumps(report, indent=2) + "\n")
     assert not report["errors"], report

@@ -6,7 +6,8 @@ import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { gzipSync, gunzipSync } from 'node:zlib';
 import { createServer } from 'vite';
 import tone from '@tonejs/midi';
-import { audioToWav, SoundBankLoader, SpessaSynthProcessor } from 'spessasynth_core';
+import { audioToWav } from 'spessasynth_core';
+import { rate, recordingPiano } from './record-piano.mjs';
 import { albums } from '../src/store/featured.ts';
 import { lilyEditions } from './lily-editions.mjs';
 
@@ -20,11 +21,6 @@ const sources = new Map();
 for await (const { id, source } of lilyEditions()) {
   if (albums.some(album => album.score === id)) sources.set(id, source);
 }
-const font = (await json('src/engine/assetSources.json')).abbey;
-const sf = await readFile('public' + font.path);
-if (createHash('md5').update(sf).digest('hex') !== font.revision) throw Error('Run npm run setup:soundfonts');
-const piano = SoundBankLoader.fromArrayBuffer(Uint8Array.from(sf).buffer);
-const rate = 44100;
 const server = await createServer({ configFile: false, appType: 'custom',
   server: { middlewareMode: true, hmr: false, watch: null }, optimizeDeps: { noDiscovery: true } });
 const engine = name => server.ssrLoadModule('/src/engine/' + name + '.ts');
@@ -35,7 +31,7 @@ async function render(record) {
   const { lilyExpression } = await engine('performance/lilyExpression');
   const { renderPerformance, defaultArpeggioMs } = await engine('performance/render');
   const { naturalStyle } = await engine('performance/interpretation');
-  const { releaseCC, releaseChannel } = await engine('performance/playback');
+  const { releaseChannel } = await engine('performance/playback');
   const { listeningSeed } = await engine('performance/listening');
   const { digest, data } = JSON.parse(gunzipSync(await readFile('src/assets/listening/' + id + '.take.bin')));
   const source = sources.get(id);
@@ -51,14 +47,7 @@ async function render(record) {
   const ornaments = readLilyOrnaments(score, signs[id] ?? '', composer);
   const take = renderPerformance(data, listeningSeed, score, rolls[id] ?? [], defaultArpeggioMs, ornaments, naturalStyle);
   const { restoredNotes: notes, restoredDuration } = take;
-  const synth = new SpessaSynthProcessor(rate, { eventsEnabled: false });
-  synth.soundBankManager.addSoundBank(piano, 'grand');
-  await synth.ready;
-  releaseCC.forEach((value, ch) => {
-    synth.controllerChange(ch, 72, value);
-    synth.controllerChange(ch, 91, 27);
-    synth.controllerChange(ch, 93, 0);
-  });
+  const synth = await recordingPiano();
   const events = notes.flatMap(n => {
     const ch = releaseChannel(n);
     return [
