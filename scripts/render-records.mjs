@@ -1,0 +1,108 @@
+// Run after setup:listening. The editor and the recordings share the performance,
+// including repeats, ornaments, arpeggios, held notes and half-pedal releases.
+import { execFileSync, spawnSync } from 'node:child_process';
+import { createHash } from 'node:crypto';
+import { mkdir, readFile, writeFile } from 'node:fs/promises';
+import { gzipSync, gunzipSync } from 'node:zlib';
+import { createServer } from 'vite';
+import tone from '@tonejs/midi';
+import { audioToWav, SoundBankLoader, SpessaSynthProcessor } from 'spessasynth_core';
+import { albums } from '../src/store/featured.ts';
+
+const output = 'src/assets/records/full/';
+const json = async path => JSON.parse(await readFile(path));
+const edition = 'src/assets/score-playback/';
+const digests = await json(edition + 'index.json');
+const signs = await json(edition + 'ornaments.json');
+const rolls = await json(edition + 'arpeggios.json');
+const font = (await json('src/engine/assetSources.json')).abbey;
+const sf = await readFile('public' + font.path);
+if (createHash('md5').update(sf).digest('hex') !== font.revision) throw Error('Run npm run setup:soundfonts');
+const piano = SoundBankLoader.fromArrayBuffer(Uint8Array.from(sf).buffer);
+const rate = 44100;
+const server = await createServer({ configFile: false, appType: 'custom',
+  server: { middlewareMode: true, hmr: false, watch: null }, optimizeDeps: { noDiscovery: true } });
+const engine = name => server.ssrLoadModule('/src/engine/' + name + '.ts');
+
+async function render(record) {
+  const { score: id, artist, opus } = record;
+  const { readLilyOrnaments } = await engine('ornaments');
+  const { renderPerformance, defaultArpeggioMs } = await engine('performance/render');
+  const { naturalStyle } = await engine('performance/interpretation');
+  const { releaseCC, releaseChannel } = await engine('performance/playback');
+  const { listeningSeed } = await engine('performance/listening');
+  const { digest, data } = JSON.parse(gunzipSync(await readFile('src/assets/listening/' + id + '.take.bin')));
+  const score = new tone.Midi(await readFile(edition + id + '.mid'));
+  if (digest !== digests[id] || !data.notes.length || data.notes.length !== score.tracks.reduce((n, t) => n + t.notes.length, 0))
+    throw Error('Incomplete or stale take for ' + id);
+  const ornaments = readLilyOrnaments(score, signs[id] ?? '', artist);
+  const take = renderPerformance(data, listeningSeed, score, rolls[id] ?? [], defaultArpeggioMs, ornaments, naturalStyle);
+  const { restoredNotes: notes, restoredDuration } = take;
+  const synth = new SpessaSynthProcessor(rate, { eventsEnabled: false });
+  synth.soundBankManager.addSoundBank(piano, 'grand');
+  await synth.ready;
+  releaseCC.forEach((value, ch) => {
+    synth.controllerChange(ch, 72, value);
+    synth.controllerChange(ch, 91, 27);
+    synth.controllerChange(ch, 93, 0);
+  });
+  const events = notes.flatMap(n => {
+    const ch = releaseChannel(n);
+    return [
+      { frame: Math.max(0, Math.round(n.s * rate)), ch, pitch: n.p, velocity: n.v },
+      { frame: Math.round((n.s + Math.max(.06, n.d)) * rate), ch, pitch: n.p, velocity: 0 },
+    ];
+  }).sort((a, b) => a.frame - b.frame || a.velocity - b.velocity);
+  const length = Math.ceil((restoredDuration + 3) * rate);
+  const channels = [new Float32Array(length), new Float32Array(length)];
+  let index = 0;
+  for (let i = 0; i < length; i += 128) {
+    while (index < events.length && events[index].frame <= i) {
+      const { ch, pitch, velocity } = events[index++];
+      if (velocity) synth.noteOn(ch, pitch, velocity);
+      else synth.noteOff(ch, pitch);
+    }
+    synth.process(...channels, i, Math.min(128, length - i));
+  }
+  let peak = 0;
+  for (const channel of channels) for (const sample of channel) peak = Math.max(peak, Math.abs(sample));
+  if (index !== events.length || !Number.isFinite(peak) || peak < .001) throw Error('Invalid recording for ' + id);
+  // A single gain for the whole take preserves its dynamics. Reserve MP3 headroom.
+  for (const channel of channels) for (let i = 0; i < length; i++)
+    channel[i] *= .8 / peak * Math.min(1, (length - i) / rate);
+  const base = output + id;
+  const wav = new Uint8Array(audioToWav(channels, rate, { normalizeAudio: false }));
+  const { stderr, status } = spawnSync('ffmpeg', ['-nostats', '-hide_banner', '-i', 'pipe:0',
+    '-af', 'ebur128=peak=true:framelog=verbose', '-f', 'null', '-'], { input: wav, encoding: 'utf8' });
+  const loudness = Number(stderr?.match(/I:\s+(-?[\d.]+) LUFS/)?.[1]);
+  const truePeak = Number(stderr?.match(/Peak:\s+(-?[\d.]+) dBFS/)?.[1]);
+  const gain = Math.min(-22 - loudness, -1.6 - truePeak);
+  if (status !== 0 || !Number.isFinite(gain)) throw Error('Cannot measure ' + id);
+  execFileSync('ffmpeg', ['-v', 'error', '-y', '-i', 'pipe:0', '-af', 'volume=' + gain + 'dB',
+    '-codec:a', 'libmp3lame', '-b:a', '160k',
+    '-metadata', 'artist=' + artist, '-metadata', 'title=' + opus, '-metadata', 'album=Pianora · VirtuosoNet',
+    '-metadata', 'comment=Mutopia Project · ' + record.credit + (id === 'chopin_op9_2' ? ' · CC BY-SA 3.0 https://creativecommons.org/licenses/by-sa/3.0/' : ''),
+    base + '.mp3'], { input: wav });
+  // MIDI keeps finger releases and actual pedal CCs, not synthesized note tails.
+  const midi = new tone.Midi();
+  midi.header.setTempo(120);
+  const track = midi.addTrack();
+  track.name = 'VirtuosoNet';
+  for (const n of take.midi.restored)
+    track.addNote({ midi: n.p, time: n.s, duration: n.d, velocity: Math.max(.01, n.v / 127) });
+  for (const cc of take.midi.pedals)
+    track.addCC({ number: cc.number, time: cc.time, value: cc.value / 127 });
+  await writeFile(base + '.mid', midi.toArray());
+  await writeFile(base + '.sync.bin', gzipSync(JSON.stringify({ digest, notes }), { level: 9 }));
+  console.log(id, data.notes.length, 'written attacks,', notes.length, 'performed,', length / rate, 'seconds');
+  return length / rate;
+}
+
+try {
+  await mkdir(output, { recursive: true });
+  const durations = {};
+  for (const record of albums) durations[record.score] = await render(record);
+  await writeFile(output + 'durations.json', JSON.stringify(durations, null, 2) + '\n');
+} finally {
+  await server.close();
+}

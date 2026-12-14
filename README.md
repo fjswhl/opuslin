@@ -135,6 +135,26 @@ npm run build && npm run preview
 
 Vite caches a stack-optimized copy of LilyPond under `node_modules/.cache/pianora`. The first build or the first LilyPond request in development runs Binaryen once. The browser can still engrave scores locally in a worker.
 
+### Discover recordings
+
+Discover plays five complete pieces from the public editions in [the selection](src/store/featured.ts).
+The MP3 files are ready to stream on a fresh checkout. Opening the score fetches just that recording’s
+note timing, original score MIDI and layout. The downloadable performance MIDI keeps the pedal events.
+See [recording credits](src/assets/records/CREDITS.md).
+
+To change the recordings, install FFmpeg with libmp3lame, restore the Abbey Steinway D soundfont,
+run `npm run setup:listening` and then `npm run setup:records`. Commit the resulting
+`src/assets/records/full/` files together. Keep the cover entries in
+`catalog/works/sample-openings.json` in sync with the featured score IDs.
+
+Run the browser check on a built preview with a populated catalogue and Chrome installed.
+Add `--through` to play every recording to its natural end at 8× speed. The default checks the last
+two seconds after seeking. Both modes save screenshots and a JSON report.
+
+```sh
+uv run --with playwright python scripts/verify-record-library.py http://127.0.0.1:4173 --output artifacts/full-records --featured-only
+```
+
 ### Listening performance
 
 The player fetches only the requested piece and layout. Public LilyPond editions include compressed desktop and phone sheets under `src/assets/listening/`. The deployment job verifies the score digest, engraver version, injected annotations and layout settings before it generates the default VirtuosoNet performances. Imported scores and missing assets use the browser engines.

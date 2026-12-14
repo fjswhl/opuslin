@@ -1,15 +1,15 @@
 // Check the deployed app shell and its lazy modules through the real HTTP router.
 // A missing chunk must never be cached as a successful copy of index.html.
 import assert from 'node:assert/strict';
-import { writeFile } from 'node:fs/promises';
+import { readFile, readdir, writeFile } from 'node:fs/promises';
 
 const [, , base, output] = process.argv;
 const responses = [];
-async function request(path, method = 'GET') {
-  const res = await fetch(new URL(path, base), { method, redirect: 'error' });
+async function request(path, method = 'GET', range) {
+  const res = await fetch(new URL(path, base), { method, redirect: 'error', headers: range ? { Range: range } : {} });
   const type = res.headers.get('content-type') ?? '';
   const cache = res.headers.get('cache-control') ?? '';
-  responses.push({ path, method, status: res.status, type, cache });
+  responses.push({ path, method, range, status: res.status, type, cache });
   return res;
 }
 try {
@@ -26,6 +26,26 @@ try {
     assert.equal(script.status, 200, path);
     assert.match(script.headers.get('content-type') ?? '', /javascript/, path);
     await script.arrayBuffer();
+  }
+  // Check the actual Worker rather than the dev server's Range implementation.
+  const recordings = (await readdir('dist/recordings')).filter(file => file.endsWith('.mp3'));
+  assert(recordings.length >= 5);
+  for (const file of recordings) {
+    const path = '/recordings/' + file;
+    const bytes = await readFile('dist' + path);
+    assert(!build.core.includes(path));
+    const head = await request(path, 'HEAD');
+    assert.equal(Number(head.headers.get('content-length')), bytes.length);
+    assert.match(head.headers.get('content-type') ?? '', /audio\/mpeg/);
+    for (const [range, start, end] of [['bytes=0-1', 0, 1], ['bytes=6000-6031', 6000, 6031],
+      ['bytes=-1024', bytes.length - 1024, bytes.length - 1]]) {
+      const res = await request(path, 'GET', range);
+      assert.equal(res.status, 206);
+      assert.equal(res.headers.get('content-range'), `bytes ${start}-${end}/${bytes.length}`);
+      assert.deepEqual(Buffer.from(await res.arrayBuffer()), bytes.subarray(start, end + 1));
+    }
+    const outside = await request(path, 'GET', 'bytes=' + bytes.length + '-');
+    assert.equal(outside.status, 416);
   }
   for (const [path, method] of [['/assets/missing-module.js', 'GET'], ['/assets/missing-score.json', 'HEAD']]) {
     const res = await request(path, method);

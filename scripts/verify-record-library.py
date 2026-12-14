@@ -17,6 +17,8 @@ from control_actions import choose_language
 parser = argparse.ArgumentParser()
 parser.add_argument("url")
 parser.add_argument("--output", type=Path, required=True)
+parser.add_argument("--through", action="store_true", help="Run each full MP3 to its natural end in Chrome at 8x")
+parser.add_argument("--featured-only", action="store_true", help="Check full recordings, note sync and transport only")
 parser.add_argument("--transcribe", action="store_true", help="Also transcribe a bundled recording with the Small Q4 model on WebGPU")
 args = parser.parse_args()
 base = args.url.rstrip("/")
@@ -44,68 +46,90 @@ def watch(page):
     expect(page.locator(".album")).to_have_count(4)
 
 
-def playing(page, clip, after=0.02):
-    page.wait_for_function("""([clip,after]) => {
+def playing(page, score, after=0.02):
+    page.wait_for_function("""([score,after]) => {
       const player = document.querySelector('.shell > audio');
-      return player.dataset.clip === clip && !player.paused && player.currentTime > after && player.readyState >= 2;
-    }""", arg=[clip, after])
+      return player.dataset.score === score && !player.paused && player.currentTime > after && player.readyState >= 2;
+    }""", arg=[score, after])
     return page.locator(".shell > audio").evaluate("a => a.duration")
 
 
 def desktop(browser):
     page = browser.new_page(viewport={"width": 1440, "height": 960}, locale="zh-CN", accept_downloads=True)
+    requests = []
+    page.on("request", lambda r: requests.append(r.url) if ".mp3" in r.url else None)
     watch(page)
     ui = page.locator
     audio = ui(".shell > audio")
     capture(page, "discover")
-    names = ["satie_gymnopedie_1-5-6-steady", "mozart_sonata_k545_1-1-2-steady",
-             "bach_invention_01-1-2-steady", "short_etude-3-4-steady", "bwv846-0"]
-    # The daily record rotates. The shelf contains the other four.
-    for i, clip in enumerate(names):
-        name = ["第一号裸体舞曲", "C 大调钢琴奏鸣曲", "C 大调二部创意曲", "月光小品", "C 大调前奏曲"][i]
-        if name in ui(".featured-intro h1").inner_text():
-            ui(".featured-intro button").first.click()
+    assert not requests, requests
+    expect(ui(".featured-intro button").first).to_have_text("播放全曲")
+    expect(ui("body")).not_to_contain_text("播放片段")
+    scores = ["satie_gymnopedie_1", "chopin_op9_2", "beethoven_fur_elise", "clair_de_lune", "bach_wtc1_prelude1"]
+    for score in scores:
+        card = ui(f'button[data-recording="{score}"]')
+        card.press("Enter")
+        length = playing(page, score)
+        assert length > 90, (score, length)
+        assert abs(float(ui(".sample-progress input").get_attribute("max")) - length) < .1
+        src = audio.evaluate("a=>a.currentSrc")
+        assert score in src and all(any(key in r for key in scores) for r in requests)
+        if score == scores[0]:
+            assert all(score in r for r in requests), requests
+        size = int(page.request.head(src).headers["content-length"])
+        tail = page.request.get(src, headers={"Range": f"bytes={size-1024}-"})
+        assert tail.status == 206 and len(tail.body()) == 1024, tail.headers
+        ui(".sample-title a").click()
+        expect(ui(".follow-system").first).to_be_visible(timeout=30000)
+        expect(ui(".stage-paper .playback-keyboard")).to_be_visible()
+        if args.through:
+            audio.evaluate("a=>a.playbackRate=8")
         else:
-            ui(".album").filter(has_text=name).click()
-        checks[clip] = playing(page, clip)
+            audio.evaluate("a=>a.currentTime = a.duration - 2")
+        page.wait_for_function("document.querySelector('audio').ended", timeout=60000)
+        audio.evaluate("a=>a.playbackRate=1")
+        last_bar = int(ui(".follow-row[data-bar]").get_attribute("data-bar"))
+        assert last_bar > 20, (score, last_bar)
+        ui(".sample-title a").click()
+        expect(ui(".record-bar .sample-play")).to_have_attribute("aria-label","播放")
+        card.press("Enter")
+        playing(page, score)
+        assert audio.evaluate("a=>a.currentTime < 10")
+        checks[score] = dict(seconds=length, tail=tail.headers["content-range"], ended=True,
+                             last_bar=last_bar, through=args.through)
+        print(score, checks[score], flush=True)
+    ui(".record-bar button[aria-label='下一首']").click()
+    playing(page, "beethoven_fur_elise")
+    ui(".record-bar button[aria-label='上一首']").click()
+    playing(page, "bach_wtc1_prelude1")
     ui(".sample-title .favorite").click()
     ui('.record-header a[href="#records"]').click()
-    expect(ui(".collection .favorite-row")).to_have_count(1)
+    expect(ui(".collection .favorite")).to_have_count(1)
     assert not audio.evaluate("a=>a.paused")
     ui('.record-header nav a[href="#library"]').click()
-    ui(".player-more button").click()
-    ui(".version-picker .version-choices button").nth(1).click()
-    checks["bwv846-1"] = playing(page, "bwv846-1", 8)
-    assert audio.evaluate("a => a.seekable.end(0) > 16")
-    page.keyboard.press("Escape")
     ui(".sample-title a").click()
-    staff = ui(".sample-staff")
-    expect(staff).to_be_visible()
-    keys = ui(".stage-paper .playback-keyboard")
-    expect(keys.locator("[data-hand]").first).to_be_visible()
-    ui(".version-choices button").nth(2).click()
-    checks["bwv846-2"] = playing(page, "bwv846-2", 8)
-    expect(ui(".version-choices button").last).to_have_attribute("aria-pressed", "true")
+    expect(ui(".follow-system").first).to_be_visible(timeout=30000)
+    expect(ui(".stage-paper .playback-keyboard")).to_be_visible()
+    assert not audio.evaluate("a=>a.paused")
     ui(".record-bar .sample-play").click()
-    expect(ui(".record-bar .sample-play")).to_have_attribute("aria-label", "播放")
-    assert audio.evaluate("a=>a.paused")
-    page.wait_for_function("document.querySelector('.sample-staff img').naturalWidth > 0")
-    capture(page, "listen")
-    staff.click(position={"x": staff.bounding_box()['width'] * .6, "y": 45})
-    page.wait_for_function("document.querySelector('audio').currentTime > 11")
+    ui(".sample-progress input").press("Home")
+    audio.evaluate("a=>a.currentTime = a.duration * .66")
+    page.wait_for_function("Number(document.querySelector('.follow-row[data-bar]')?.dataset.bar)>16")
     current = audio.evaluate("a=>a.currentTime")
-    staff.press("ArrowRight")
-    page.wait_for_function("prev=>document.querySelector('audio').currentTime > prev", arg=current)
+    ui(".score-note-hit").first.press("Enter")
+    page.wait_for_function("prev=>Math.abs(document.querySelector('audio').currentTime - prev) > .01", arg=current)
     checks["seek"] = [current, audio.evaluate("a=>a.currentTime")]
-    expect(keys.locator("[data-hand]").first).to_be_visible()
+    capture(page, "listen")
     with page.expect_download() as dl:
         ui(".listen-nav a[download]").click()
     downloaded = out / dl.value.suggested_filename
     dl.value.save_as(downloaded)
     data = downloaded.read_bytes()
-    assert data.startswith(b"MThd")
-    assert data == (Path(__file__).resolve().parents[1] / "src/assets/records/bwv846-2.mid").read_bytes()
+    assert data.startswith(b"MThd") and len(data) > 3500
     checks["export_sha256"] = hashlib.sha256(data).hexdigest()
+    if args.featured_only:
+        page.close()
+        return
     ui(".record-info .album-actions button").last.click()
     expect(ui("#presetSelect")).to_have_attribute("data-value", "bach_wtc1_prelude1")
     expect(ui(".piece-name h1")).to_have_text("C 大调前奏曲", timeout=30000)
@@ -120,7 +144,7 @@ def desktop(browser):
     assert rows["total"] >= 3
     assert all("Bach" in r["composer"] for r in rows["items"])
     expect(ui(".score-card")).to_have_count(len(rows["items"]))
-    expect(ui(".album")).to_have_count(2)
+    expect(ui(".album")).to_have_count(1)
     checks["search_total"] = rows["total"]
     opus = page.request.get(base + "/api/catalog/scores?q=BWV846").json()
     assert any(r["id"] == "bach_wtc1_prelude1" for r in opus["items"])
@@ -137,7 +161,6 @@ def desktop(browser):
     ui('.record-header a[href="#records"]').click()
     page.reload()
     expect(ui(".collection .favorite")).to_have_count(2)
-    expect(ui(".collection .favorite-row")).to_have_count(2)
     ui(".collection .favorite").first.click()
     expect(ui(".collection .favorite")).to_have_count(1)
     with page.expect_file_chooser() as picker:
@@ -166,7 +189,7 @@ def desktop(browser):
         ui(".featured-intro button").first.click()
     else:
         ui(".album").filter(has_text="前奏曲").first.click()
-    playing(page, "bwv846-0")
+    playing(page, "bach_wtc1_prelude1")
     ui(".menu-trigger").click()
     ui('.record-menu a[href="#studio"]').click()
     expect(ui(".player")).to_have_attribute("data-playing", "false")
@@ -285,14 +308,19 @@ def touch(browser):
     for width, height in [(1024, 768), (768, 960), (390, 844), (320, 720), (375, 812)]:
         page.set_viewport_size({"width": width, "height": height})
         capture(page, "discover-" + str(width))
-    ui(".record-bar .sample-play").tap()
-    playing(page, "bwv846-0")
-    ui(".sample-title a").tap()
-    ui(".version-choices button").last.tap()
-    playing(page, "bwv846-2", 8)
-    ui(".sample-staff").tap(position={"x": 230, "y": 55})
-    page.wait_for_function("document.querySelector('audio').currentTime > 10")
-    expect(ui(".stage-paper .playback-keyboard [data-hand]").first).to_be_visible()
+    primary = ui(".featured-intro button").first
+    score = primary.get_attribute("data-recording")
+    primary.tap()
+    playing(page, score)
+    primary.tap()
+    assert ui("audio").evaluate("a=>a.paused")
+    primary.tap()
+    playing(page, score)
+    ui(".featured-intro button").last.tap()
+    expect(ui(".follow-system").first).to_be_visible(timeout=30000)
+    assert not ui("audio").evaluate("a=>a.paused")
+    ui(".score-note-hit").last.tap()
+    expect(ui(".stage-paper .playback-keyboard")).to_be_visible()
     capture(page, "listen-mobile")
     ui(".sample-title .favorite").tap()
     ui('.record-header a[href="#records"]').tap()
@@ -301,9 +329,9 @@ def touch(browser):
     capture(page, "records-mobile")
     ui('.record-header nav a[href="#library"]').tap()
     ui(".search-toggle").tap()
-    ui(".record-search input").fill("Mozart")
+    ui(".record-search input").fill("Chopin")
     expect(ui(".album")).to_have_count(1)
-    expect(ui(".score-card").first).to_contain_text(re.compile("Mozart|莫扎特"))
+    expect(ui(".score-card").first).to_contain_text(re.compile("Chopin|肖邦"))
     ui(".search-toggle").tap()
     choose_language(page, "en")
     expect(ui("html")).to_have_attribute("lang", "en")
@@ -316,12 +344,13 @@ def touch(browser):
 
 
 with sync_playwright() as pw:
-    browser = pw.chromium.launch(channel=os.environ.get("PIANORA_BROWSER", "chrome"))
+    engine = os.environ.get("PIANORA_BROWSER", "chrome")
+    browser = pw.webkit.launch() if engine == "webkit" else pw.chromium.launch(channel=engine)
     desktop(browser)
     touch(browser)
     assert not errors, errors
     (out / "checks.json").write_text(json.dumps({
-        "browser": browser.version, "url": base, "checks": checks, "screenshots": screens,
+        "engine": engine, "browser": browser.version, "url": base, "checks": checks, "screenshots": screens,
         "page_errors": errors,
     }, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
     browser.close()

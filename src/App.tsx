@@ -5,7 +5,7 @@ import { RecordHeader } from './components/records/RecordHeader';
 import { Suspense, useEffect, useRef, useState } from 'react';
 import { Plus } from 'lucide-react';
 import { Collection, Discover } from './components/records/Collection';
-import { Listening, PreviewAudio, RecordBar } from './components/records/Listening';
+import { Listening, RecordAudio, RecordBar } from './components/records/Listening';
 import { useRecords, watchFavorites } from './store/recordPlayer';
 import { Button } from './components/ui/button';
 import { Library } from './components/Library';
@@ -105,7 +105,7 @@ export function App() {
         (page === 'transcribe' ? ' is-transcriber' : '')
       }
     >
-      <PreviewAudio />
+      <RecordAudio />
       <RecordHeader
         page={page}
         detail={!!(albumId || workId || composerId)}

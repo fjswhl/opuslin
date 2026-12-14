@@ -1,6 +1,13 @@
 import type { SimpleNote } from '../arpeggio';
 import type { Pedal } from './types';
 
+// SoundFont release time (CC72) is channel-wide. Reserve separate piano
+// channels for partial damping so a new stroke cannot retime an older voice.
+// Use the same channel map for the internal offline sequence only. Downloads
+// keep the original finger releases and continuous damper CC64 instead.
+export const releaseCC = [64, 116, 120, 123, 125];
+export const releaseChannel = (n: SimpleNote) => Math.round((n.pedalRelease ?? 0) * (releaseCC.length - 1));
+
 // The synthesizer plays note events. Extend key releases until pedal-up or the next strike of that key.
 export function withSustain(notes: SimpleNote[], pedals: Pedal[], continuous = false): SimpleNote[] {
   const changes = pedals.filter((cc) => cc.number === 64);

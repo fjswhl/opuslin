@@ -86,6 +86,10 @@
 .album .trackname { margin-top: 14px; gap: 4px; }
 .album strong { font-size: 16px; }
 .album small { font-size: 13px; }
+.record-length {
+  position: absolute; left: 10px; bottom: 10px; padding: 3px 7px; border-radius: 5px;
+  color: #fffaf2; background: #211d18cc; font-size: 12px; font-weight: 600; font-variant-numeric: tabular-nums;
+}
 .cover-action {
   position: absolute; bottom: 12px; right: 12px; border-radius: 50%; width: 38px; height: 38px;
   display: grid; place-items: center; background: #fffaf2; color: #241e19; opacity: 0;
@@ -103,13 +107,8 @@
 }
 .listening-record .vinyl { height: min(23vw, 90%); transform: rotate(-4deg); }
 .record-info h1 { font-size: clamp(30px, 3.4vw, 58px); margin: 13px 0 8px; }
-.version-choices { display: flex; gap: 10px; margin: 24px 0 10px; }
 .record-info .album-actions { margin-top: 20px; }
 .record-info [data-slot='button']:not(.sample-play) { border-radius: 30px; }
-.version-choices [data-slot='button'] { border: 1px solid #c8baa8; min-height: 42px; font-size: 13px; }
-.version-choices [data-slot='button'][aria-pressed='true'] {
-  background: var(--ink); color: var(--bg); border-color: var(--ink);
-}
 
 /* Catalog navigation */
 .shell { --edge: max(5%, calc((100% - 1250px) / 2)); --bar: #fffaf2; }
@@ -163,8 +162,8 @@
 .trackname strong { font-weight: 650; }
 .trackname small { font-weight: 450; color: var(--ink-3); }
 .album-actions { gap: 9px; flex-wrap: wrap; }
-.featured-intro [data-variant='outline'], .version-choices [data-slot='button'] { box-shadow: none; }
-.featured-intro [data-variant='outline']:hover, .version-choices [data-slot='button']:hover { border-color: var(--ink); }
+.featured-intro [data-variant='outline'] { box-shadow: none; }
+.featured-intro [data-variant='outline']:hover { border-color: var(--ink); }
 .shelf-heading { justify-content: space-between; gap: 10px; }
 .shelf-heading h2 { font-weight: 720; line-height: 1.3; }
 .album-shelf { margin-bottom: 42px; }
@@ -229,24 +228,64 @@
 .listening-record { min-height: fit-content; }
 .record-info { min-width: 0; }
 .record-info .kicker svg { width: 18px; }
+.record-info .kicker .take-time { width: auto; height: auto; background: none; }
 .record-info .album-actions [aria-pressed='true']:not(.favorite) { background: #3a231014; }
-.stage-paper { container-type: inline-size; max-width: 960px; border-top: 1px solid var(--line-2); margin: 32px auto 0; padding-top: 24px; }
-.stage-paper .playback-keyboard { margin-top: 8px; }
-.sample-staff {
-  display: block; border-radius: 0; max-width: 960px; height: auto; position: relative; width: 100%;
-  margin: auto; padding: 0; touch-action: manipulation;
-}
-.sample-staff:hover { background: none; }
-.sample-staff:focus-visible { box-shadow: none; outline: 2px solid var(--ink-3); outline-offset: 5px; }
-.sample-staff img { display: block; width: 100%; }
-.sample-staff i {
-  position: absolute; inset-block: 4%; width: 2px; background: #ce8c20;
-  box-shadow: 0 0 0 4px #f2b34540; pointer-events: none;
-}
+.stage-paper { max-width: 880px; margin: 24px auto 0; }
+
 .record-credit { text-align: center; font-size: 12px; color: var(--ink-3); margin: 18px auto; }
 .record-credit a { text-decoration: underline; }
 
-/* Consistent preview and full-performance transport */
+/* Keep the score, keyboard and transport together while following a recording. */
+@media (min-width: 921px) {
+  .listening-view[data-sheet=true] {
+    display: grid; grid-template-columns: minmax(296px, 32%) minmax(0, 1fr);
+    align-items: center; column-gap: clamp(28px, 5vw, 88px);
+  }
+  .listening-view .listen-nav { grid-column: 1 / -1; }
+  .listening-view[data-sheet=true] .listening-record {
+    height: auto; flex-direction: column; align-items: flex-start; gap: 24px;
+  }
+  .listening-view[data-sheet=true] .vinyl { height: min(18vw, 236px, 28dvh); margin: 10px 0 8px 3%; }
+  .listening-view[data-sheet=true] .record-info { width: 100%; }
+  .listening-view[data-sheet=true] .album-actions { gap: 4px; }
+  .listening-view[data-sheet=true] .record-info h1 { font-size: clamp(34px, 3.25vw, 54px); }
+  .listening-view[data-sheet=true] .record-credit { grid-column: 2; }
+  .listening-view .stage-paper { margin: 0; width: 100%; max-width: none; }
+}
+@media (max-width: 920px) {
+  .listening-view[data-sheet=true] .listen-nav { margin: 4px 0 10px; }
+  .listening-view[data-sheet=true] .listening-record {
+    height: auto; display: grid; grid-template-columns: auto minmax(0, 1fr);
+    gap: 4px 16px; text-align: left;
+  }
+  .listening-view[data-sheet=true] .vinyl {
+    grid-row: 1 / 4; height: clamp(54px, 18vw, 102px); margin-left: 4px;
+  }
+  .listening-view[data-sheet=true] .record-info { display: contents; text-align: left; }
+  .listening-view[data-sheet=true] .kicker {
+    gap: 2px; justify-content: start; letter-spacing: .01em; font-size: 11px;
+  }
+  .listening-view[data-sheet=true] .kicker svg { display: none; }
+  .listening-view[data-sheet=true] .record-info h1 { font-size: clamp(20px, 5.4vw, 32px); margin: 0; }
+  .listening-view[data-sheet=true] .album-actions {
+    grid-column: 1 / -1; justify-content: center; margin-top: 9px; gap: 5px;
+  }
+  .listening-view .stage-paper { padding-top: 0; margin-top: 16px; }
+  .listening-view .record-credit { margin-top: 12px; }
+}
+@media (max-width: 374px) {
+  .listening-view[data-sheet=true] .album-actions { gap: 1px; }
+  .listening-view .record-info .kicker .take-time,
+  .listening-view .album-actions [aria-pressed] span { display: none; }
+  .listening-view .album-actions [aria-pressed] { min-width: 44px; min-height: 44px; }
+  .listening-view[data-sheet=true] .album-actions button:not([data-size='icon']) { padding-inline: 9px; }
+}
+
+@media (max-width: 560px) {
+  .stage-paper .score-book-title > span { display: none; }
+}
+
+/* Shared recording and studio transport */
 .record-bar, .player {
   position: fixed; inset: auto 0 0; z-index: 40; display: grid; align-items: center;
   min-height: calc(var(--player-h) + env(safe-area-inset-bottom)); background: var(--bar);
@@ -346,7 +385,6 @@
   .listening-record { gap: 5vw; }
   .listening-record .vinyl { height: 25vw; }
   .record-info h1 { font-size: 36px; }
-  .version-choices [data-slot='button'] { padding: 0 12px; }
   .record-bar, .player { gap: 16px; }
   .record-bar { grid-template-columns: minmax(180px, 240px) auto 1fr auto; }
   .sample-title { gap: 2px; }
@@ -395,13 +433,9 @@
   .listening-record .vinyl { height: clamp(136px, 39vw, 210px); }
   .listen-nav { margin: 6px 0 16px; }
   .record-info { text-align: center; }
-  .record-info .kicker, .record-info .album-actions, .version-choices { justify-content: center; }
+  .record-info .kicker, .record-info .album-actions { justify-content: center; }
   .record-info h1 { font-size: 33px; margin: 9px 0 4px; }
   .record-info p { font-size: 13px; }
-  .version-choices { margin: 14px 0 8px; gap: 7px; }
-  .version-choices [data-slot='button'] {
-    min-height: 44px; white-space: normal; height: auto; line-height: 1.2; padding: 6px 12px;
-  }
   .record-info .album-actions { margin-top: 12px; gap: 6px; }
   .album-actions button:not([data-size='icon']) { padding-inline: 12px; }
   .stage-paper { margin-top: 20px; padding-top: 16px; }
@@ -454,7 +488,6 @@
   .sample-title a { gap: 6px; }
   .record-bar { padding-inline: 10px; }
   .record-info .album-actions button:not([data-size='icon']) { padding: 0 10px; font-size: 13px; }
-  .version-choices [data-slot='button'] { font-size: 12px; padding: 6px 10px; }
   .album strong { font-size: 14px; }
   .record-session > .vinyl { display: none; }
   .shelf-heading h2 { font-size: 18px; }
@@ -481,11 +514,9 @@
 }
 
 @media (forced-colors: active) {
-  .version-choices [aria-pressed='true'], .favorite[aria-pressed='true'] { border: 2px solid Highlight; }
+  .favorite[aria-pressed='true'] { border: 2px solid Highlight; }
 }
 .player-more { display: flex; align-items: center; gap: 5px; }
-.version-picker { width: auto; max-width: 94vw; padding: 18px; font-size: 13px; }
-.version-picker .version-choices { margin: 12px 0 0; }
 .catalog-title { margin: 14px 0 2px; }
 .catalog-title button { overflow-wrap: anywhere; white-space: normal; max-width: 58%; }
 .mini-sleeve { flex: none; display: block; position: relative; padding-right: 20px; }
@@ -550,8 +581,6 @@
   .studio-grid { gap: 12px; }
   .stage-head { margin-bottom: 6px; }
   .record-info { width: 100%; }
-  .version-choices [data-slot='button'] { flex-shrink: 1; }
-  .version-choices:lang(en) [data-slot='button'] { padding-inline: 8px; }
 }
 
 @media (max-width: 560px) {

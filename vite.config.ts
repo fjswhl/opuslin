@@ -24,6 +24,9 @@ export default defineConfig({
     // old app shell under several eight-character chunk hashes.
     rollupOptions: {
       output: {
+        assetFileNames: asset => typeof asset.source !== 'string' && asset.names.some(name => name.endsWith('.mp3'))
+          ? `recordings/[name]-[hash]-${asset.source.byteLength}[extname]`
+          : 'assets/[name]-[hash][extname]',
         entryFileNames: 'assets/[name]-[hash:12].js',
         chunkFileNames: 'assets/[name]-[hash:12].js',
       },

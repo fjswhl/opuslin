@@ -9,6 +9,7 @@
     "dev": "vite --host 127.0.0.1 --port 5173",
     "setup:performance-models": "node scripts/performance-models/restore.mjs",
     "setup:listening": "node scripts/prepare-listening.mjs",
+    "setup:records": "node scripts/render-records.mjs",
     "setup:sheets": "node scripts/prepare-listening.mjs --sheets-only",
     "setup:packs": "node scripts/prepare-asset-packs.mjs",
     "build": "vite build",

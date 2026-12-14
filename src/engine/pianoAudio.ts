@@ -1,3 +1,4 @@
+import { releaseCC, releaseChannel } from './performance/playback';
 import { LocalizedError, t, message, type DisplayText } from '../i18n';
 import type { WorkletSynthesizer } from 'spessasynth_lib';
 import { Midi } from '@tonejs/midi';
@@ -7,12 +8,6 @@ import type { AssetProgress } from './assetPacks';
 import type { SimpleNote } from './arpeggio';
 import { notesToMidiBytes } from './pianoflow';
 
-// SoundFont release time (CC72) is channel-wide. Reserve separate piano
-// channels for partial damping so a new stroke cannot retime an older voice.
-// Use the same channel map for the internal offline sequence only. Downloads
-// keep the original finger releases and continuous damper CC64 instead.
-const releaseCC = [64, 116, 120, 123, 125];
-const releaseChannel = (n: SimpleNote) => Math.round((n.pedalRelease ?? 0) * (releaseCC.length - 1));
 // SoundFont has no sample-offset control. Keep the softer attack of resumed
 // piano voices separate from new attacks (and away from drum channel 9).
 const resumeChannel = 10;

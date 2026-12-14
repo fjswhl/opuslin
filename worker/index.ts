@@ -38,6 +38,57 @@ function unsatisfiable(size: number) {
   });
 }
 
+// The static asset binding can ignore Range. Keep a normal first play
+// streaming, and satisfy Safari probes and seeks against the same hashed file.
+async function recording(request: Request, assets: Env['ASSETS'], ctx: ExecutionContext) {
+  const response = await assets.fetch(request);
+  if (response.status !== 200) return response;
+  const headers = new Headers(response.headers);
+  headers.set('Accept-Ranges', 'bytes');
+  headers.set('Cache-Control', 'public, max-age=31536000, immutable');
+  // The binding sometimes omits Content-Length, even for a known-length
+  // stream. Vite includes the exact byte count in the immutable asset URL.
+  const size = Number(headers.get('content-length') ?? new URL(request.url).pathname.match(/-(\d+)\.mp3$/)?.[1]);
+  if (size) headers.set('Content-Length', String(size));
+  const range = /^bytes=(\d*)-(\d*)$/i.exec(request.headers.get('range') ?? '');
+  const validator = request.headers.get('if-range');
+  if (!response.body || !size || !range || !(range[1] || range[2]) || (validator && validator !== headers.get('etag')))
+    return new Response(response.body, { headers });
+  if (rangeOutsideObject(range, size)) {
+    void response.body.cancel();
+    return unsatisfiable(size);
+  }
+  const start = range[1] ? Number(range[1]) : Math.max(0, size - Number(range[2]));
+  const end = range[1] && range[2] ? Math.min(size - 1, Number(range[2])) : size - 1;
+  headers.set('Content-Range', `bytes ${start}-${end}/${size}`);
+  headers.set('Content-Length', String(end - start + 1));
+  if (start === 0 && end === size - 1)
+    return new Response(response.body, { status: 206, headers });
+
+  // A two-byte probe should not buffer an entire recording in the Worker.
+  const part = new FixedLengthStream(end - start + 1);
+  const reader = response.body.getReader();
+  const writer = part.writable.getWriter();
+  ctx.waitUntil((async () => {
+    try {
+      let offset = 0;
+      while (offset <= end) {
+        const { done, value } = await reader.read();
+        if (done) throw Error('Incomplete recording');
+        if (offset + value.length > start)
+          await writer.write(value.subarray(Math.max(0, start - offset), end + 1 - offset));
+        offset += value.length;
+      }
+      await writer.close();
+    } catch (error) {
+      await writer.abort(error);
+    } finally {
+      await reader.cancel();
+    }
+  })());
+  return new Response(part.readable, { status: 206, headers });
+}
+
 // A native tee can queue the whole soundfont for its slower consumer. Await
 // both sinks per chunk so a mobile connection never builds an object-sized queue.
 function streamAndCache(
@@ -93,6 +144,7 @@ export default {
     ctx: ExecutionContext,
   ): Promise<Response> {
     const path = new URL(request.url).pathname;
+    if (path.startsWith('/recordings/') && path.endsWith('.mp3')) return recording(request, env.ASSETS, ctx);
     // Static assets are served first. During a rolling deployment a miss
     // must stay retryable instead of being cached as HTML under a JS hash.
     if (path.startsWith('/assets/'))

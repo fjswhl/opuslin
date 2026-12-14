@@ -1,8 +1,9 @@
+import { defaultArpeggioMs, renderPerformance, restorePerformance } from '../engine/performance/render';
 import type { SheetLoader } from '../engine/sheetLayout';
 import { staffByMidi } from '../engine/scoreStructure';
 import { ornamentAttacks, playOrnaments, type ScoreOrnament } from '../engine/ornaments';
 import { defaultModel, modelNames, takeModelNames, type Pedal, type Performance } from '../engine/performance/types';
-import { retimeNotes, timeChange, interpret, naturalStyle, type Interpretation, type VirtuosoSource } from '../engine/performance/interpretation';
+import { timeChange, naturalStyle, type Interpretation, type VirtuosoSource } from '../engine/performance/interpretation';
 import { modelScore, renderLocal } from '../engine/performance/client';
 import { listeningSeed } from '../engine/performance/listening';
 import { performanceToScoreTime, scoreToPerformanceTime } from '../engine/performanceClock';
@@ -14,7 +15,6 @@ import { errorText, LocalizedError, t, message, type DisplayText } from '../i18n
 import { create } from 'zustand';
 import { Midi } from '@tonejs/midi';
 import {
-  restoreArpeggios,
   type RawArpeggioAnnotation,
   type RestoredArpeggioInfo,
   type SimpleNote,
@@ -97,40 +97,9 @@ function summarizeNotes(notes: SimpleNote[]): DisplayText {
   return message("均力 {0} ({1}–{2})", Math.round(sumV / notes.length), minV, maxV);
 }
 
-function restorePerformance(score: Midi, principals: SimpleNote[], annotations: RawArpeggioAnnotation[],
-  sweep: number, ornaments: ScoreOrnament[], seed: number, flourish = 0) {
-  const indexed = ornaments.length ? principals.map((n,scoreIndex) => ({...n,scoreIndex})) : principals;
-  const fixed = restoreArpeggios(score,indexed,annotations,sweep);
-  if (!ornaments.length) return fixed;
-  const notes = playOrnaments(fixed.notes,ornaments,seed,flourish);
-  return {notes, arpeggios:fixed.arpeggios, duration:notes.reduce((end,n) => Math.max(end,n.s+n.d),0)};
-}
-
-// Initial rendering and live edits share the same path, including pedal CCs
-// for MIDI downloads and note tails for the synthesizer.
-function renderTake(original: Performance, seed: number, score: Midi, annotations: RawArpeggioAnnotation[],
-  sweep: number, ornaments: ScoreOrnament[], style?: Interpretation) {
-  const virtuoso = style && { original, style };
-  const { notes: predicted, pedals: strokes } = virtuoso ? interpret(virtuoso, score) : original;
-  const principals = holdWrittenNotes(score, predicted);
-  const flourish = (style?.ornaments ?? 0)/100;
-  const warp = timeChange(original.tempo, style);
-  const notes = retimeNotes(playOrnaments(principals, ornaments, seed, flourish), warp);
-  const fixed = restorePerformance(score, principals, annotations, sweep, ornaments, seed, flourish);
-  const restored = retimeNotes(fixed.notes, warp);
-  const pedals = warp ? strokes.map(cc => ({ ...cc, time: warp(cc.time) })) : strokes;
-  const arpeggios = !warp ? fixed.arpeggios : fixed.arpeggios.map(roll => {
-    const time = warp(roll.time_sec);
-    const span = (ms: number) => (warp(roll.time_sec + ms / 1000) - time) * 1000;
-    return { ...roll, time_sec: time, before_ms: span(roll.before_ms), after_ms: span(roll.after_ms) };
-  });
-  const rawNotes = withSustain(notes, pedals, !!virtuoso).sort((a,b) => a.s-b.s || a.p-b.p);
-  const restoredNotes = withSustain(restored, pedals, !!virtuoso);
-  const duration = (list: SimpleNote[]) => list.reduce((t,n) => Math.max(t,n.s+n.d),0);
-  return {virtuoso, rawNotes, restoredNotes, subtitle:summarizeNotes(restoredNotes),
-    arpeggios, rawDuration:duration(rawNotes), restoredDuration:duration(restoredNotes),
-    principalNotes: ornaments.length ? principals : undefined,
-    midi: {raw:notes, restored, pedals}};
+function renderTake(...args: Parameters<typeof renderPerformance>) {
+  const take = renderPerformance(...args);
+  return { ...take, subtitle: summarizeNotes(take.restoredNotes) };
 }
 
 function defaultCuesForBars(totalBars: number): ConductorCue[] {
@@ -587,7 +556,7 @@ export const useStudioStore = create<StudioState>((set, get) => {
     stepFactor: 0.75,
     seed: listeningSeed,
     batchCount: 1,
-    arpMs: 240,
+    arpMs: defaultArpeggioMs,
 
     busy: false,
     progressMsg: '',

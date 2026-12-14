@@ -1,10 +1,24 @@
+import type { Midi } from '@tonejs/midi';
+import type { SimpleNote } from '../engine/arpeggio';
+import type { SheetLoader } from '../engine/sheetLayout';
 import { memo, useId, useMemo, type KeyboardEvent } from 'react';
 import { atTime, followTimeline, type FollowScore } from '../engine/followScore';
 import { pianoPlayer } from '../engine/instances';
 import { getLiveSession, useStudioStore } from '../store/useStudioStore';
 import { t, useLocale } from '../i18n';
 
-export function useScoreTimeline(score: FollowScore | undefined) {
+// A mastered recording supplies the same score clock as the editor, but
+// playback and seeking belong to its HTML audio element.
+export interface Recording {
+  midi: Midi;
+  notes: SimpleNote[];
+  duration: number;
+  loadPages: SheetLoader;
+  time: () => number;
+  seek: (time: number) => void;
+}
+
+export function useScoreTimeline(score: FollowScore | undefined, recording?: Recording) {
   const midi = useStudioStore((s) => s.scoreMidi);
   const track = useStudioStore((s) => s.activeTrack);
   const take = useStudioStore((s) => s.takes.find((item) => item.id === s.activeTakeId));
@@ -12,18 +26,20 @@ export function useScoreTimeline(score: FollowScore | undefined) {
   const liveActive = useStudioStore(s => s.liveActive);
   const liveStatus = useStudioStore(s => s.liveStatus);
   const timeline = useMemo(() => {
-    if (!score || !midi) return [];
+    if (!score) return [];
+    if (recording) return followTimeline(score, recording.midi, recording.notes, recording.duration);
+    if (!midi) return [];
     const live = liveActive && getLiveSession();
     if (live) return followTimeline(score, midi, live.committedNotes, live.getBufferHeadTime());
     if (!take || track === 'score') return followTimeline(score, midi, [], duration);
     return track === 'pianoflow_raw'
       ? followTimeline(score, midi, take.rawNotes, take.rawDuration)
       : followTimeline(score, midi, take.scoreClock ?? take.restoredNotes, take.restoredDuration);
-  }, [score, midi, take, track, duration, liveActive, liveStatus]);
+  }, [score, midi, take, track, duration, liveActive, liveStatus, recording]);
   return useMemo(() => {
     // Each printed bar has one set of hit areas, but can have several performed occurrences.
     const rows = new Map<number, Map<FollowScore['measures'][number], number[]>>();
-    if (!liveActive) {
+    if (recording || !liveActive) {
       timeline.forEach(({ bar, cues }, index) => {
         if (!cues.some((cue, i) => cue.right > cue.left && !bar.anchors?.[i]?.rest)) return;
         let row = rows.get(bar.row);
@@ -36,8 +52,8 @@ export function useScoreTimeline(score: FollowScore | undefined) {
         else row.set(bar, [index]);
       });
     }
-    return { timeline, rows };
-  }, [timeline, liveActive]);
+    return { timeline, rows, recording };
+  }, [timeline, liveActive, recording]);
 }
 
 function noteKey(event: KeyboardEvent<SVGRectElement>, seek: () => void) {
@@ -97,14 +113,16 @@ export const ScoreNoteTargets = memo(function ScoreNoteTargets({
           const tabIndex = first ? 0 : -1;
           first = false;
           function seek() {
-            const pivot = index ?? Math.max(0, atTime(timeline, pianoPlayer.getCurrentTime()));
+            const pivot = index ?? Math.max(0, atTime(timeline, playback.recording?.time() ?? pianoPlayer.getCurrentTime()));
             // Prefer this pass in either direction. For a skipped ending, use its next
             // occurrence, or its last occurrence if all have already played.
             const target =
               occurrences.find((n) => timeline[n].pass === timeline[pivot].pass) ??
               occurrences.find((n) => n >= pivot) ??
               occurrences[occurrences.length - 1];
-            useStudioStore.getState().seekTo(timeline[target].cues[i].start);
+            const time = timeline[target].cues[i].start;
+            if (playback.recording) playback.recording.seek(time);
+            else useStudioStore.getState().seekTo(time);
           }
           return (
             <rect

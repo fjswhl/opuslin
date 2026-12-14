@@ -138,8 +138,8 @@ async def main():
                               for a in albums]
             previous = json.loads(index.read_text()) if index.exists() else {}
             page = await module_page()
-            excerpt_ids = await page.evaluate('''async () => {
-              const {albums} = await import('/src/store/recordPlayer.ts');
+            featured_ids = await page.evaluate('''async () => {
+              const {albums} = await import('/src/store/featured.ts');
               return albums.map(a => a.score);
             }''')
             covers = await page.evaluate('''async ([albums, previous]) => {
@@ -156,7 +156,7 @@ async def main():
     for album in albums:
         for track in album['tracks']:
             for score_id, *_ in track['scores']:
-                if score_id in excerpt_ids:
+                if score_id in featured_ids:
                     previews[score_id] = dict(albumId=album['id'], title=album['composer'],
                                               subtitle=album['en'] or album['name'], art=covers[album['id']])
     for path, items in ((index, covers), (samples, previews)):

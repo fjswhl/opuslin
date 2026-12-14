@@ -1,6 +1,6 @@
 import { Button } from './ui/button';
 import { useScoreRangeSelection } from './scoreRangeSelection';
-import { useScoreTimeline, ScoreNoteTargets } from './ScoreNoteSeek';
+import { useScoreTimeline, ScoreNoteTargets, type Recording } from './ScoreNoteSeek';
 import { HarmonyLabels, useHarmonyLayout, type Harmony } from './HarmonyAnalysis';
 import { t } from '../i18n';
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
@@ -11,6 +11,8 @@ import { pianoPlayer } from '../engine/instances';
 import { useStudioStore } from '../store/useStudioStore';
 
 type HarmonyProps = { harmony: Harmony; degrees: boolean;
+  recording?: Recording;
+  playing?: boolean;
   onTimeline?: (timeline:ReturnType<typeof followTimeline>)=>void;
 };
 type Bar = ReturnType<typeof followTimeline>[number]['bar'];
@@ -80,12 +82,13 @@ function SystemImages({ row, page, pageBox, book, cue, fail }: {
   </>;
 }
 
-function ScoreWindow({ score, sources, fail, harmony, degrees, onTimeline }: { score: FollowScore; sources: string[]; fail: () => void } & HarmonyProps) {
+function ScoreWindow({ score, sources, fail, harmony, degrees, onTimeline, recording, playing }: { score: FollowScore; sources: string[]; fail: () => void } & HarmonyProps) {
+  const book = !!(recording || onTimeline);
   const labels = useHarmonyLayout(score, harmony);
-  const isPlaying = useStudioStore(s => s.isPlaying);
-  const track = useStudioStore(s => s.activeTrack);
-  const liveStatus = useStudioStore(s => s.liveActive ? s.liveStatus : null);
-  const playback = useScoreTimeline(score);
+  const isPlaying = useStudioStore(s => playing ?? s.isPlaying);
+  const track = useStudioStore(s => recording ? 'final_restored' : s.activeTrack);
+  const liveStatus = useStudioStore(s => !recording && s.liveActive ? s.liveStatus : null);
+  const playback = useScoreTimeline(score, recording);
   const { timeline } = playback;
   useEffect(()=>{ if (timeline.length) onTimeline?.(timeline) },[timeline,onTimeline]);
   // Red pencil: bars where the AI pianist noticeably slows down or presses on against the score.
@@ -116,13 +119,13 @@ function ScoreWindow({ score, sources, fail, harmony, degrees, onTimeline }: { s
   // Keep the keyboard still on page turns. Share this height between the two
   // systems in proportion to their drawings so both staves have the same scale.
   const slotHeight = useMemo(() => {
-    if (!onTimeline) return;
+    if (!book) return;
     const ratio = score.rows.reduce((max, row) =>
       Math.max(max, (row.bottom - row.top + 1.4) / (row.right - row.left + 4)), 0);
     return `min(${ratio * 100}cqw, var(--row-limit))`;
-  }, [score, onTimeline]);
+  }, [score, book]);
   const [position, setPosition] = useState({ index: 0, cueIndex: -1 });
-  const canRegenerate = useStudioStore(s => !s.liveActive && s.activeTrack !== 'score' &&
+  const canRegenerate = useStudioStore(s => !recording && !s.liveActive && s.activeTrack !== 'score' &&
     !!s.takes.find(take => take.id === s.activeTakeId && take.model === 'pianoflow')?.perfState);
   const busy = useStudioStore(s => s.busy);
   const index = timeline[position.index] ? position.index : 0;
@@ -137,8 +140,9 @@ function ScoreWindow({ score, sources, fail, harmony, degrees, onTimeline }: { s
     let frame = 0, lastTime = -1, lastBar = -1, lastCue = -1;
     function tick() {
       frame = requestAnimationFrame(tick);
-      const now = pianoPlayer.getCurrentTime();
-      motion?.sync(now, pianoPlayer.playbackOriginMs);
+      const now = recording?.time() ?? pianoPlayer.getCurrentTime();
+      // Follow the media clock through buffering, pauses and seeks.
+      motion?.sync(now, recording ? null : pianoPlayer.playbackOriginMs);
       if (now === lastTime) return;
       lastTime = now;
       const barIndex = Math.max(0, atTime(timeline, now));
@@ -157,7 +161,7 @@ function ScoreWindow({ score, sources, fail, harmony, degrees, onTimeline }: { s
       cancelAnimationFrame(frame);
       motion?.dispose();
     };
-  }, [timeline, path, selection.pinned, labels, degrees]);
+  }, [timeline, path, selection.pinned, labels, degrees, recording]);
   const panel = useRef<HTMLDivElement>(null);
   const selectButton = useRef<HTMLButtonElement>(null);
   function clearSelection() {
@@ -213,7 +217,7 @@ function ScoreWindow({ score, sources, fail, harmony, degrees, onTimeline }: { s
       clearSelection();
     }
   }}>
-    {(!onTimeline || canRegenerate) && <p className="follow-measure">{canRegenerate
+    {(!book || canRegenerate) && <p className="follow-measure">{canRegenerate
       ? <small>{selection.tapMode ? t('点选起止小节，也可跨行拖选') : t('点击音符定位，拖选小节可重新生成')}</small>
       : playback.rows.has(active.row) && <small>{t('点击音符可定位播放')}</small>}{t("第 {0} 小节", active.number)}</p>}
     <div className="follow-systems" data-playing={isPlaying} data-editable={canRegenerate} data-picking={selection.tapMode}
@@ -229,7 +233,7 @@ function ScoreWindow({ score, sources, fail, harmony, degrees, onTimeline }: { s
             aria-label={t("第 {0} 行钢琴谱", rowIndex + 1)} data-row={rowIndex + 1} data-current={here}
             viewBox={`${row.left - 3} ${row.top - 0.7 - band} ${width} ${height + 1.4 + band}`}>
             <SystemImages row={row} page={sources[row.page]} pageBox={score.pages[row.page].box}
-              book={!!onTimeline} cue={here ? cue : undefined} fail={fail} />
+              book={book} cue={here ? cue : undefined} fail={fail} />
             {band > 0 && <rect x={row.left-3} y={row.top-band-0.7} width={width} height={band} fill="white" />}
             {harmonyBand > 0 && <HarmonyLabels labels={labels[rowIndex]} y={row.top-1.1} current={here ? harmony.current : undefined} degrees={degrees} />}
             {rowMarks.length > 0 && <g className="pencil" aria-hidden="true">
@@ -258,7 +262,7 @@ function ScoreWindow({ score, sources, fail, harmony, degrees, onTimeline }: { s
           </svg>
           {here && <svg ref={cursor} className="follow-cue" aria-hidden="true" pointerEvents="none"
             viewBox={`-.6 ${row.top-.7} 1.2 ${height+1.4}`}>
-            {onTimeline ? <>
+            {book ? <>
               <rect x="-.095" y={row.top-.45} width=".19" height={height+.9} fill="var(--needle)" />
               <path transform={`translate(0 ${row.top-.6})`} d="M-.48 0H.48V.38L0 .89L-.48 .38Z" fill="var(--needle)" />
             </> : <>
@@ -285,9 +289,9 @@ export function FollowScorePanel(props: HarmonyProps) {
   const takeId = useStudioStore(s => s.activeTakeId);
   const track = useStudioStore(s => s.activeTrack);
   const live = useStudioStore(s => s.liveActive);
-  const load = useStudioStore(s => s.loadSheetPages);
+  const load = useStudioStore(s => props.recording?.loadPages ?? s.loadSheetPages);
   const narrow = useSyncExternalStore(watchScoreWidth, compactScore);
-  const book = !!props.onTimeline;
+  const book = !!(props.recording || props.onTimeline);
   const compact = book && narrow;
   const [loaded, setLoaded] = useState<{ score: FollowScore; sources: string[]; load: typeof load; compact: boolean }>();
   const [attempt, retry] = useState(0);

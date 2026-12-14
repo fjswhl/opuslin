@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react';
 import { ArrowUpRight, AudioLines, BookOpen, Heart, Pause, Play } from 'lucide-react';
 import { getLocale, t } from '../../i18n';
-import { albums, matchingAlbums, togglePreview, useRecords } from '../../store/recordPlayer';
+import { albums, clock, daily, matchingAlbums, recordAudio, seconds, toggleRecord, useRecords } from '../../store/recordPlayer';
 import { Button } from '../ui/button';
 import { Jacket, Vinyl } from './Artwork';
 
@@ -37,20 +37,6 @@ export function Caption({ index }: { index: number }) {
     </span>
   );
 }
-function albumClip(index: number, clip: string) {
-  return index === 0 && clip.startsWith('bwv846-') ? clip : albums[index].sample;
-}
-const listeningNotes = [
-  '听左手的低音怎样在重复的分解和弦里缓缓移动。',
-  '留意低音和第二拍的和弦之间，空出了多少时间。',
-  '听右手唱出旋律，左手轻轻托住每一句。',
-  '听开头的旋律从右手传到左手。',
-  '留意和弦中的音怎样从低到高依次落下。',
-] as const;
-function daily() {
-  const day = new Date();
-  return Math.floor(Date.UTC(day.getFullYear(), day.getMonth(), day.getDate()) / 86400000) % albums.length;
-}
 function lastPiece() {
   try {
     const recent = JSON.parse(localStorage.getItem('pianora.lastPiece') || 'null');
@@ -70,12 +56,13 @@ export function Discover({ search, openScore }: { search: string; openScore: (id
     return () => clearInterval(timer);
   }, []);
   const a = albums[index];
-  const playing = useRecords((s) => s.playing && s.clip === albumClip(index, s.clip));
+  const playing = useRecords((s) => s.playing && s.index === index);
   function showFeatured() {
-    openScore(a.score);
+    const { index: selected } = useRecords.getState();
+    if (selected === index && (playing || (recordAudio()?.currentTime ?? 0) > 0)) location.hash = 'listen';
+    else openScore(a.score);
   }
-  const matches = matchingAlbums(search);
-  const order = [1, 2, 3, 4, 0].filter((id) => matches.includes(id) && (search || id !== index));
+  const order = matchingAlbums(search).filter(id => search || id !== index);
   return (
     <>
       {!search && (
@@ -89,19 +76,13 @@ export function Discover({ search, openScore }: { search: string; openScore: (id
             </div>
             <h1>{t(a.title)}</h1>
             <p>
-              {getLocale() === 'zh-CN' ? t(a.composer) : a.artist} <span>/</span> <span className="daily-opus">{a.opus}</span>
+              {getLocale() === 'zh-CN' ? t(a.composer) : a.artist} <span>/</span> <span className="daily-opus">{a.opus}</span> <span>/</span> <span className="daily-opus">{clock(seconds(index))}</span>
             </p>
-            <p className="listening-note">{t(listeningNotes[index])}</p>
+            <p className="listening-note">{t(a.note)}</p>
             <div className="album-actions">
-              <Button
-                onClick={() =>
-                  playing
-                    ? useRecords.getState().pause()
-                    : togglePreview(albumClip(index, useRecords.getState().clip))
-                }
-              >
+              <Button data-recording={a.score} onClick={() => toggleRecord(index)}>
                 {playing ? <Pause fill="currentColor" /> : <Play fill="currentColor" />}
-                {playing ? t('暂停') : t('播放片段')}
+                {playing ? t('暂停') : t('播放全曲')}
               </Button>
               <Button variant="outline" onClick={showFeatured}>
                 <BookOpen />
@@ -129,7 +110,7 @@ export function Discover({ search, openScore }: { search: string; openScore: (id
       {order.length > 0 && (
         <section className="album-shelf">
           <div className="shelf-heading">
-            <h2>{search ? t('可试听的唱片') : t('换一首听听')}</h2>
+            <h2>{search ? t('精选演奏') : t('换一首听听')}</h2>
             <Button asChild variant="ghost">
               <a href="#transcribe">
                 <AudioLines />
@@ -145,25 +126,25 @@ export function Discover({ search, openScore }: { search: string; openScore: (id
   );
 }
 function Albums({ ids }: { ids: number[] }) {
-  const clip = useRecords((s) => s.clip);
-  const active = useRecords((s) => (s.playing ? s.clip : ''));
+  const active = useRecords((s) => (s.playing ? s.index : -1));
   return (
     <div className={ids.length === 4 ? 'albums four-albums' : 'albums'}>
       {ids.map((index) => {
         const album = albums[index];
-        const sample = albumClip(index, clip);
-        const playing = active === sample;
+        const playing = active === index;
         return (
           <Button
             variant="ghost"
             className="album"
             key={album.score}
-            aria-label={t(playing ? '暂停《{0}》' : '试听《{0}》', t(album.title))}
+            data-recording={album.score}
+            aria-label={t(playing ? '暂停《{0}》' : '播放《{0}》', t(album.title))}
             aria-pressed={playing}
-            onClick={() => togglePreview(sample)}
+            onClick={() => toggleRecord(index)}
           >
             <span className="cover">
               <Jacket id={index} />
+              <span className="record-length">{clock(seconds(index))}</span>
               <span className="cover-action">{playing ? <Pause /> : <Play />}</span>
             </span>
             <Caption index={index} />

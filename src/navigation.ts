@@ -4,7 +4,7 @@ export const pageTitles = {
   composers: '作曲家',
   albums: '作品集',
   records: '我的音乐',
-  listen: '唱片试听',
+  listen: '唱片播放器',
   profile: '个人中心',
   transcribe: '听音扒谱',
   editor: '作品',
