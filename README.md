@@ -155,11 +155,18 @@ On macOS, run `swift scripts/verify-webkit-score.swift http://127.0.0.1:4173 art
 
 ## Deployment (Cloudflare Workers + R2)
 
-The production site at **https://opuslin.uk** uses EdgeOne with `origin.opuslin.uk` as the Cloudflare Worker custom domain. Keep the apex CNAME pointed at EdgeOne.
+**https://opuslin.uk** has two delivery paths. Keep the DNS-only apex CNAME pointed at EdgeOne, which proxies to the Worker custom domain `origin.opuslin.uk`. Cloudflare flattens this CNAME for ordinary address lookups. Two DNS-only HTTPS records at the apex (60 s TTL) advertise a preferred path and fallback to clients that support them.
 
-**https://m.opuslin.uk** serves the same Worker over a separate route for visitors who lose the HTTPS connection to the main site. It supports public listening and local work. Clerk and the private library stay on the main site. Browser storage is separate for each hostname.
+```dns
+opuslin.uk. 60 IN HTTPS 1 m.opuslin.uk. alpn="h2,http/1.1" ipv4hint="104.21.43.146"
+opuslin.uk. 60 IN HTTPS 2 . alpn="h2,http/1.1"
+```
 
-The backup uses a manually managed DNS-only A record (60 s TTL) pointing to a tested Cloudflare IPv4 address from `origin.opuslin.uk`. This address can change. Keep the `m.opuslin.uk/*` route in Wrangler. If the address leaves the origin's DNS answers or the backup fails, check a current address with `curl --resolve m.opuslin.uk:443:IP https://m.opuslin.uk/` and verify the home page, catalog and playback on the affected networks before updating the A record. To retire the backup, remove its A record first, allow caches to expire, then remove the route.
+The first target uses the DNS-only A record of `m.opuslin.uk` (60 s TTL). The second uses the apex addresses from EdgeOne. Client behavior varies. Both paths keep `opuslin.uk` as the TLS and HTTP hostname, so the direct path needs the `opuslin.uk/*` Worker route. Keep the apex and `m` outside Workers Custom Domains to preserve their DNS records.
+
+Visiting **https://m.opuslin.uk** directly uses the separate `m.opuslin.uk/*` route for public listening and local work. Browser storage is separate. Clerk and the private library stay on the main site.
+
+The tested IPv4 address from `origin.opuslin.uk` can change. If the address leaves the origin's DNS answers or either route fails, check a current address with `curl --resolve opuslin.uk:443:IP https://opuslin.uk/` and repeat with `m.opuslin.uk` in both places. Verify TLS, the catalog and playback on affected networks, then update the A record and the HTTPS `ipv4hint` together. To return to EdgeOne alone on the apex, remove both HTTPS records and let caches expire before removing the apex route. The manual backup can stay live. To retire it as well, remove its A record, allow caches to expire and then remove its route.
 
 | Payload | Served from |
 | --- | --- |
