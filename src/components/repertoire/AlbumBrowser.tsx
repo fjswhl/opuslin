@@ -1,4 +1,5 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useListReturn } from './useListReturn';
+import { useMemo, useState } from 'react';
 import { ArrowLeft, ArrowRight, BookOpen, ChevronRight, Disc3, Play, X } from 'lucide-react';
 import { composerName } from '../../engine/presets';
 import { composerHref } from '../../navigation';
@@ -104,21 +105,14 @@ export default function AlbumBrowser({id, search, changeSearch, preview, openSco
   const matches = useMemo(() => index ? matchAlbums(index,search,artist) : [], [index,search,artist]);
   const composers = useMemo(() => index ? [...index.composers].sort(([a],[b]) =>
     composerName(a).localeCompare(composerName(b), chinese ? 'zh-CN' : 'en')) : [], [index,chinese]);
-  const lastCard = useRef<{id: string; keyboard: boolean} | null>(null);
-  useEffect(() => {
-    if (id || !lastCard.current) return;
-    const card = document.getElementById('set-'+lastCard.current.id);
-    if (lastCard.current.keyboard) card?.focus({ preventScroll:true });
-    card?.scrollIntoView({ block:'nearest' });
-    lastCard.current = null;
-  }, [id]);
+  const remember = useListReturn(!!id);
   function move(delta: number) {
     setPosition({key, offset:offset+delta});
     window.scrollTo(0,0);
   }
   if (failed) return <div className="set-notice" role="alert">{t('作品集加载失败。')}
     <Button variant="outline" onClick={retry}>{t('重试')}</Button></div>;
-  if (!index) return preview ? null : <p className="set-notice" role="status">{t('正在打开曲库…')}</p>;
+  if (!index) return preview ? null : <p className="set-notice" role="status" aria-busy="true">{t('正在打开曲库…')}</p>;
   if (id) {
     const album = index.byId.get(id);
     return <section className="set-browser">
@@ -150,7 +144,7 @@ export default function AlbumBrowser({id, search, changeSearch, preview, openSco
     <div className="set-grid" data-query={search}>
       {matches.slice(offset,offset+(preview ? 3 : pageSize)).map(album =>
         <a id={'set-'+album.id} className="set-card" key={album.id} href={albumHref(album)}
-          onClick={event => { lastCard.current = { id:album.id, keyboard:event.detail === 0 }; }}>
+          onClick={remember}>
           <Jacket {...albumArt(album)}/>
           <div>
             <strong>{albumTitle(album, chinese)}</strong>

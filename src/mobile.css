@@ -32,7 +32,7 @@
     grid-template-columns:auto auto auto auto auto; justify-content:space-between;
   }
   html[lang=en] .record-header[data-browse=true] nav a { font-size:clamp(11px,3.35vw,14px); }
-  .record-header[data-browse=true] nav a[aria-current]:after { inset:auto 18% -1px; }
+  .record-header[data-browse=true] nav a[aria-current] > i { inset:auto 18% -1px; }
   .record-header[data-browse=true] .record-search { grid-area:search; margin:14px 0 0; width:100%; }
   .record-header[data-detail=true] nav { display:none; }
   .record-header .record-search { margin-bottom:8px; }

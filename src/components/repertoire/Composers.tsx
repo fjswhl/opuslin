@@ -1,4 +1,5 @@
-import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
+import { useListReturn } from './useListReturn';
+import { lazy, Suspense, useMemo, useState } from 'react';
 import { ArrowLeft, ArrowRight, BookOpen, ChevronRight, Disc3, Play, Search, Shuffle } from 'lucide-react';
 import { label, useScores, type ComposerCatalogue } from '../../engine/presets';
 import { t, useLocale } from '../../i18n';
@@ -58,7 +59,7 @@ function Directory({
   const [page, show] = useState({ key: '', count: 24 });
   const key = order + '/' + search;
   const limit = preview ? 3 : page.key === key ? page.count : 24;
-  const last = useRef<{ id: string; keyboard: boolean } | null>(null);
+  const remember = useListReturn(!!selected);
   const rows = useMemo(() => {
     if (selected) return [];
     // The live catalogue also includes scores released outside a collection.
@@ -76,13 +77,6 @@ function Directory({
     const collate = new Intl.Collator(chinese ? 'zh-CN' : 'en', { sensitivity: 'base' });
     return data.sort((a, b) => (order === 'size' && b.count - a.count) || collate.compare(a.name, b.name));
   }, [selected, shelves, catalogue.items, search, order, chinese]);
-  useEffect(() => {
-    if (selected || !last.current) return;
-    const card = document.getElementById('composer-' + last.current.id);
-    if (last.current.keyboard) card?.focus({ preventScroll: true });
-    card?.scrollIntoView({ block: 'nearest' });
-    last.current = null;
-  }, [selected]);
   if (selected || (preview && !rows.length)) return null;
   return (
     <section className={'set-browser composer-directory' + (preview ? ' set-preview' : '')}>
@@ -121,9 +115,7 @@ function Directory({
             id={'composer-' + id}
             href={composerHref(id)}
             className="composer-card"
-            onClick={(e) => {
-              last.current = { id, keyboard: e.detail === 0 };
-            }}
+            onClick={remember}
           >
             <span className="composer-thumb">
               <Jacket {...(cover ? albumArt(cover) : { title: full, subtitle: 'Pianora' })} />
@@ -326,7 +318,7 @@ function Standalone({ id, openScore }: Pick<Props, 'id' | 'openScore'>) {
         {t('作曲家加载失败。')} <Button onClick={scores.more}>{t('重试')}</Button>
       </p>
     );
-  if (!scores.items.length && scores.loading) return <p role="status">{t('正在打开曲库…')}</p>;
+  if (!scores.items.length && scores.loading) return <p role="status" aria-busy="true">{t('正在打开曲库…')}</p>;
   if (!scores.items.length && !catalogueAuthor(id)) return <p role="status">{t('找不到这位作曲家。')}</p>;
   const tracks = scores.items.map((score) => {
     const name = label(score, 'displayName') || label(score, 'name');
@@ -381,7 +373,7 @@ export default function Composers({ id: requested, search, preview, openScore, c
     }
     return rows;
   }, [index]);
-  if (!index && !failed) return preview ? null : <p role="status">{t('正在打开曲库…')}</p>;
+  if (!index && !failed) return preview ? null : <p role="status" aria-busy="true">{t('正在打开曲库…')}</p>;
   if (failed)
     return (
       <p role="alert">

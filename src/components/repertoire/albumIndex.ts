@@ -107,7 +107,8 @@ export function matchAlbums(index: AlbumIndex, term: string, composer: string) {
 // illustration download must not prevent opening or playing a score.
 let ready: AlbumIndex | undefined;
 let loading: Promise<AlbumIndex> | undefined;
-function load() {
+export function loadAlbumIndex() {
+  if (ready) return Promise.resolve(ready);
   return loading ??= Promise.all([
     fetch(source).then(response => {
       if (!response.ok) throw Error('Album index HTTP ' + response.status);
@@ -128,7 +129,7 @@ export function useAlbumIndex(enabled = true) {
     if (!enabled || index) return;
     if (ready) { setIndex(ready); return; }
     let active = true;
-    load().then(data => { if (active) setIndex(data); }, () => { if (active) setFailed(true); });
+    loadAlbumIndex().then(data => { if (active) setIndex(data); }, () => { if (active) setFailed(true); });
     return () => { active = false; };
   }, [enabled, index, attempt]);
   return {index, failed, retry() { setFailed(false); setAttempt(n => n+1); }};

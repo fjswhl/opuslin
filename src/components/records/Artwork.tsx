@@ -34,7 +34,7 @@ export const Jacket = memo(function Jacket({ id = 0, albumId, art, title, subtit
   const length = Array.from(name).length;
   const size = Math.min(47, Math.floor(430 / length));
   return (
-    <span className="jacket" data-scene={d.scene} data-frame={d.frame} aria-hidden="true">
+    <span className="jacket" data-sleeve={key} data-scene={d.scene} data-frame={d.frame} aria-hidden="true">
       <svg viewBox="0 0 300 300" xmlns="http://www.w3.org/2000/svg">
         <rect width="300" height="300" fill={d.ground} />
         <Print design={d} />

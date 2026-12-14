@@ -322,3 +322,51 @@ html:has(.desk-reader[data-expanded=true]) { overflow: hidden; }
   }
   .desk-reader .playback-keyboard .white { font-size: 6px; }
 }
+
+
+/* Keep the paper and sleeve in place while the model and score load. */
+.piece-pending .desk-reader { padding:54px 0 102px; }
+@media (min-width:881px) {
+  .piece-page .piece-identity { align-self:start; }
+}
+.piece-pending .piece-art { --reserved-height:402px; }
+.preparing-actions {
+  display:flex;
+  align-items:center;
+  gap:12px;
+  min-height:48px;
+  color:var(--ink-2);
+}
+.preparing-actions:empty::before {
+  content:"";
+  width:32px;
+  height:22px;
+  background:repeating-linear-gradient(90deg, var(--needle) 0 2px, transparent 2px 6px);
+}
+.preparing-score, .score-book .follow-score > p[role=status] {
+  min-height:calc(2 * var(--row-limit) + var(--system-gap));
+}
+.preparing-score {
+  display:grid;
+  align-content:space-around;
+  padding-inline:3%;
+}
+.preparing-score::before, .preparing-score::after {
+  content:"";
+  height:min(calc(var(--row-limit) * .68),114px);
+  --staff:repeating-linear-gradient(#a8855440 0 1px, transparent 1px 23%);
+  background:var(--staff) top / 100% 39% no-repeat, var(--staff) bottom / 100% 39% no-repeat;
+}
+@media (max-width:880px) {
+  .piece-pending .desk-reader { padding-bottom:68px; }
+}
+@media (max-width:760px) {
+  .preparing-actions { grid-column:1/-1; justify-content:center; }
+  .piece-pending .piece-name [role=status] { display:block; min-height:26px; }
+}
+@media (prefers-reduced-motion:no-preference) {
+  .preparing-actions:empty::before { animation:pulse-staves .85s ease-in-out infinite alternate; }
+  .piece-page :is(.piece-play,.piece-options,.desk-header,.follow-systems) {
+    animation:ink-in 200ms ease-out;
+  }
+}

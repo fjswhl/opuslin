@@ -1,16 +1,8 @@
 import { display, t, useLocale } from './i18n';
-import {
-  currentPage,
-  workPageId,
-  albumPageId,
-  composerPageId,
-  sharedTake,
-  pageTitles,
-  type Page,
-  type ReturnPage,
-} from './navigation';
+import { pageTitles, type ReturnPage } from './navigation';
+import { readRoute, watchNavigation } from './routeMotion';
 import { RecordHeader } from './components/records/RecordHeader';
-import { lazy, Suspense, useEffect, useRef, useState } from 'react';
+import { Suspense, useEffect, useRef, useState } from 'react';
 import { Plus } from 'lucide-react';
 import { Collection, Discover } from './components/records/Collection';
 import { Listening, PreviewAudio, RecordBar } from './components/records/Listening';
@@ -19,16 +11,10 @@ import { Button } from './components/ui/button';
 import { Library } from './components/Library';
 import { useComposers } from './engine/presets';
 import { useScoreStore, type AlbumPlayback } from './store/useScoreStore';
-
-const StudioBar = lazy(() => import('./components/TransportBar').then((m) => ({ default: m.StudioBar })));
-const MyPerformances = lazy(() => import('./components/records/MyPerformances'));
-const AccountLibrary = lazy(() => import('./components/AccountLibrary'));
-
-const Workspace = lazy(() => import('./components/Workspace'));
-const Repertoire = lazy(() => import('./components/repertoire/Repertoire'));
-const AlbumBrowser = lazy(() => import('./components/repertoire/AlbumBrowser'));
-const Composers = lazy(() => import('./components/repertoire/Composers'));
-const TranscribePanel = lazy(() => import('./components/TranscribePanel'));
+import {
+  AccountLibrary, AlbumBrowser, Composers, MyPerformances, Repertoire, StudioBar,
+  TranscribePanel, Workspace, prepareRoute,
+} from './routes';
 
 export function App() {
   const language = useLocale();
@@ -61,17 +47,13 @@ export function App() {
       });
     return () => abort.abort();
   }, [online]);
-  const [page, setPage] = useState<Page>(currentPage);
-  const [workId, setWorkId] = useState(workPageId);
-  const [albumId, setAlbumId] = useState(albumPageId);
-  const [composerId, setComposerId] = useState(composerPageId);
+  const [{page, workId, albumId, composerId, shareId}, setRoute] = useState(readRoute);
   const [composerQuery, setComposerQuery] = useState('');
   const composers = useComposers(page === 'library' || (page === 'composers' && !composerId));
   const [returnTo, setReturnTo] = useState<ReturnPage>('library');
   useEffect(() => {
     if (page === 'records' || page === 'library' || page === 'editor' || page === 'works' || page === 'albums' || page === 'composers') setReturnTo(page);
   }, [page]);
-  const [shareId, setShareId] = useState(sharedTake);
   const [query, setQuery] = useState('');
   const studioPlayer = useRecords((s) => s.studio);
   const favoriteError = useRecords((s) => s.favoriteError);
@@ -97,27 +79,19 @@ export function App() {
   const pipelineBusy = useScoreStore((s) => s.pipelineBusy);
   const { selectPreset, importFile } = useScoreStore.getState();
   const fileError = useScoreStore((s) => s.error);
-  useEffect(() => {
-    const navigate = () => {
-      const next = currentPage();
-      setPage(next);
-      setWorkId(workPageId());
-      setAlbumId(albumPageId());
-      setComposerId(composerPageId());
-      if (next !== 'editor') useScoreStore.setState({playOnReady: false, albumPlayback: undefined});
-      if (next === 'transcribe' || next === 'studio' || next === 'editor') useRecords.getState().pause();
-      if (next === 'listen' || next === 'transcribe' || next === 'editor' || sharedTake())
-        useRecords.getState().leaveStudio();
-      setShareId(sharedTake());
-      window.scrollTo(0, 0);
-    };
-    window.addEventListener('hashchange', navigate);
-    return () => window.removeEventListener('hashchange', navigate);
-  }, []);
+  useEffect(() => watchNavigation(route => {
+    const next = route.page;
+    setRoute(route);
+    if (next !== 'editor') useScoreStore.setState({playOnReady: false, albumPlayback: undefined});
+    if (next === 'transcribe' || next === 'studio' || next === 'editor') useRecords.getState().pause();
+    if (next === 'listen' || next === 'transcribe' || next === 'editor' || route.shareId)
+      useRecords.getState().leaveStudio();
+  }, prepareRoute), []);
 
   const canSearch = page === 'library' || page === 'records' || page === 'works' || page === 'albums' || page === 'composers';
   const showBar = canSearch || page === 'listen' || page === 'profile';
   function openScore(id: string, play = false, playback?: AlbumPlayback) {
+    void Workspace.preload().catch(() => {});
     void selectPreset(id, play, playback);
     location.hash = 'editor';
   }
@@ -136,6 +110,10 @@ export function App() {
         page={page}
         detail={!!(albumId || workId || composerId)}
         query={page === 'composers' ? composerQuery : query}
+        resetSearch={() => {
+          setQuery('');
+          setComposerQuery('');
+        }}
         setQuery={value => {
           if (page === 'composers') {
             setComposerQuery(value);
@@ -169,19 +147,19 @@ export function App() {
         />
         {page !== 'editor' && fileError && <p role="alert">{display(fileError)}</p>}
         {(page === 'composers' || (page === 'library' && search)) && (
-          <Suspense fallback={null}>
+          <Suspense fallback={page === 'library' ? null : <p role="status" aria-busy="true">{t('正在打开曲库…')}</p>}>
             <Composers id={composerId} catalogue={composers} search={page === 'composers' ? composerQuery.trim() : search}
               preview={page === 'library'} openScore={openScore} />
           </Suspense>
         )}
         {(page === 'works' || (page === 'library' && search)) && (
-          <Suspense fallback={<p role="status">{t('正在打开曲库…')}</p>}>
+          <Suspense fallback={<p role="status" aria-busy="true">{t('正在打开曲库…')}</p>}>
             <Repertoire search={search} preview={page === 'library'} id={workId}
               changeSearch={setQuery} openScore={openScore} />
           </Suspense>
         )}
         {(page === 'albums' || (page === 'library' && search)) && (
-          <Suspense fallback={<p role="status">{t('正在打开曲库…')}</p>}>
+          <Suspense fallback={<p role="status" aria-busy="true">{t('正在打开曲库…')}</p>}>
             <AlbumBrowser search={search} id={albumId} preview={page === 'library'}
               changeSearch={setQuery} openScore={openScore} />
           </Suspense>
@@ -204,7 +182,7 @@ export function App() {
         {page === 'listen' && <Listening returnTo={returnTo} openScore={openScore} />}
         {page === 'records' && (
           <>
-            <Collection cloud={online&&publishableKey?<Suspense fallback={<p role="status">{t('正在打开曲库…')}</p>}><AccountLibrary publishableKey={publishableKey} search={search}/></Suspense>:null}>
+            <Collection cloud={online&&publishableKey?<Suspense fallback={<p role="status" aria-busy="true">{t('正在打开曲库…')}</p>}><AccountLibrary publishableKey={publishableKey} search={search}/></Suspense>:null}>
               <Suspense fallback={null}>
                 <MyPerformances search={search} openScore={openScore} />
               </Suspense>
@@ -212,7 +190,7 @@ export function App() {
           </>
         )}
         {page === 'transcribe' && (
-          <Suspense fallback={<p role="status">{t('正在打开听音扒谱…')}</p>}>
+          <Suspense fallback={<p role="status" aria-busy="true">{t('正在打开听音扒谱…')}</p>}>
             <TranscribePanel
               onOpenStudio={() => {
                 location.hash = 'studio';
@@ -227,14 +205,14 @@ export function App() {
           (!online ? (
             <p role="status">{t('联网后即可打开个人曲库。')}</p>
           ) : publishableKey ? (
-            <Suspense fallback={<p role="status">{t('正在打开曲库…')}</p>}>
+            <Suspense fallback={<p role="status" aria-busy="true">{t('正在打开曲库…')}</p>}>
               <AccountLibrary publishableKey={publishableKey} />
             </Suspense>
           ) : (
-            <p role="status">{accountChecked ? t('账户服务尚未启用') : t('正在打开曲库…')}</p>
+            <p role="status" aria-busy={!accountChecked}>{accountChecked ? t('账户服务尚未启用') : t('正在打开曲库…')}</p>
           ))}
         {(page === 'editor' || page === 'studio') && (
-          <Suspense fallback={<p role="status">{t('正在打开工作区…')}</p>}>
+          <Suspense fallback={<p role="status" aria-busy="true">{t('正在打开工作区…')}</p>}>
             <Workspace
               page={page}
               shareId={shareId}

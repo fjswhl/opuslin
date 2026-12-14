@@ -1,6 +1,6 @@
 import { compactScore } from '../engine/sheetLayout';
 import { Slider } from './ui/slider';
-import { t, display } from '../i18n';
+import { t, display, getLocale } from '../i18n';
 import { useEffect, useState } from 'react';
 import { composerHref, currentPage } from '../navigation';
 import { preparePiece } from '../engine/piece';
@@ -8,7 +8,8 @@ import { isKeyboardScore, performForListening } from '../engine/performance/list
 import { performanceToScoreTime, scoreToPerformanceTime } from '../engine/performanceClock';
 import { albums, useRecords } from '../store/recordPlayer';
 import { FavoriteButton } from './records/Collection';
-import { MusicDesk } from './music/MusicDesk';
+import { albumArt, scoreTitle, useAlbumIndex } from './repertoire/albumIndex';
+import { MusicDesk, PieceHeading } from './music/MusicDesk';
 import { useAlbumTracks } from './music/useAlbumTracks';
 import { AlbumLinks } from './repertoire/AlbumLinks';
 import { PlayerBar } from './TransportBar';
@@ -98,6 +99,16 @@ export function ScoreSidebar({
   const active = useStudioStore((s) => s.takes[0]?.id);
   const automatic = useStudioStore(s => !!s.takes[0]?.scoreBytes);
   const ready = !!session && session === active && !loading && !error;
+  // Use the same sleeve as the originating album while the score and model load.
+  // The old preset's LilyPond text may still be in the store during this window.
+  const { index } = useAlbumIndex(!ready && !originalFile);
+  const album = index?.byScore.get(selectedPresetId);
+  const pending = loading && !score;
+  const edition = pending && album?.tracks.flatMap(track => track.scores).find(s => s[0] === selectedPresetId);
+  const pieceTitle = pending && cover < 0 ? (edition ? scoreTitle(edition, getLocale() === 'zh-CN') : '') : title;
+  const byline = score?.composer ? <a className="composer-link" href={composerHref(score.composer)}>
+    {artist}<ArrowUpRight size={14} aria-hidden/>
+  </a> : pending ? album?.composer : artist;
   const pianoReady = useStudioStore(s => s.pianoReady);
   const tracks = useAlbumTracks(score?.id, ready, busy);
   const playback = useScoreStore(s => s.albumPlayback);
@@ -277,9 +288,7 @@ export function ScoreSidebar({
             key={session}
             title={title}
             scoreTitle={score?.title}
-            artist={score?.composer ? <a className="composer-link" href={composerHref(score.composer)}>
-              {artist}<ArrowUpRight size={14} aria-hidden/>
-            </a> : artist}
+            artist={byline}
             tracks={tracks}
             album={score && <AlbumLinks scores={[score.id]}/>}
             queue={queued > 0 && playback && <Button size="sm" variant="ghost" className="cancel-queue"
@@ -319,16 +328,34 @@ export function ScoreSidebar({
           </AlertDescription>
         </Alert>
       ) : (
-        <div className="piece-pending" role="status">
-          <span>{artist}</span>
-          <h1>{title}</h1>
-          {preparing ? <>
-            <span>{preparing.loadingPct === undefined
-              ? t('VirtuosoNet 正在准备演奏…')
-              : t('正在加载 {0} · {1}%', modelNames.virtuosonet, preparing.loadingPct)}</span>
-            {preparing.loadingPct !== undefined && preparing.loadingPct < 100 && <small>{t('首次下载约 {0} MiB', 45)}</small>}
-            <Button variant="outline" onClick={() => preparing.controller.abort('original')}>{t('先听原谱')}</Button>
-          </> : t('正在准备乐谱…')}
+        <div className="music-desk piece-pending" data-album={!!album}>
+          <div className="piece-identity">
+            <PieceHeading artwork={album && albumArt(album)} cover={cover >= 0 ? cover : 4}
+              artist={byline} title={pieceTitle}>
+              <span role="status">
+                {!preparing ? t('正在准备乐谱…') : preparing.loadingPct === undefined
+                  ? t('VirtuosoNet 正在准备演奏…')
+                  : t('正在加载 {0} · {1}%', modelNames.virtuosonet, preparing.loadingPct)}
+              </span>
+            </PieceHeading>
+            {album && <div className="piece-album"><AlbumLinks scores={[selectedPresetId]}/></div>}
+            <div className="preparing-actions">
+              {preparing && <>
+                <Button variant="outline" onClick={() => preparing.controller.abort('original')}>{t('先听原谱')}</Button>
+                {preparing.loadingPct !== undefined && preparing.loadingPct < 100 && <small>{t('首次下载约 {0} MiB', 45)}</small>}
+              </>}
+            </div>
+          </div>
+          <div className="desk-reader" data-expanded="false" aria-hidden="true">
+            <div className="score-book">
+              <div className="score-binding" />
+              <div className="score-ribbon" />
+              <div className="score-book-heading">
+                <span className="score-book-title">{score?.title || pieceTitle}</span>
+              </div>
+              <div className="preparing-score" />
+            </div>
+          </div>
         </div>
       )}
       {busy && (

@@ -1,3 +1,4 @@
+import './transcription.css';
 import { Proofread } from './music/Proofread';
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Midi } from '@tonejs/midi';

@@ -1,3 +1,4 @@
+import { useListReturn } from './useListReturn';
 import { useEffect, useRef, useState } from 'react';
 import { ArrowLeft, ArrowRight, ArrowUpRight, BookOpen, ChevronRight, Disc3, Play, Search } from 'lucide-react';
 import { t, useLocale } from '../../i18n';
@@ -30,25 +31,36 @@ interface Props {
 function useWorks(request: WorkQuery) {
   const worker = useRef<Worker | null>(null);
   const [attempt, retry] = useState(0);
-  const [result, setResult] = useState<Result>();
+  const [answer, setAnswer] = useState<{ key: string; id: number; value: Result }>();
   const sequence = useRef(0);
   const { term, group, state, offset, limit, id, author } = request;
+  // List rows already include the score editions, movements and matched part.
+  // Reuse the selected row and keep the same list available when going back.
+  const key = JSON.stringify([term, group, state, offset, limit, author, attempt]);
+  const cached = answer?.key === key ? answer : undefined;
+  const selected = id && cached?.id === 0 ? cached.value.rows.find(w => w.id === id) : undefined;
+  const result = selected ? { rows: [selected], total: 1, part: selected.matchedPart ?? 0 }
+    : cached?.id === id ? cached.value : undefined;
+  const resolved = !!result;
   useEffect(() => {
     const serial = ++sequence.current;
-    setResult(undefined);
+    if (resolved) return;
+    function setResult(value: Result) {
+      if (sequence.current === serial) setAnswer({ key, id, value });
+    }
     const timer = window.setTimeout(() => {
       const failed = () => setResult({ rows: [], total: 0, part: 0, error: true });
       try {
         const current = worker.current ??= new Worker(new URL('./works.worker.ts', import.meta.url), {type:'module'});
         current.onmessage = e => {
-          if (e.data.serial === sequence.current) setResult(e.data);
+          if (e.data.serial === serial) setResult(e.data);
         };
         current.onerror = failed;
         current.postMessage({ serial, term, group, state, offset, limit, id, author });
       } catch { failed(); }
     }, term && !id ? 150 : 0);
     return () => window.clearTimeout(timer);
-  }, [term, group, state, offset, limit, id, author, attempt]);
+  }, [term, group, state, offset, limit, id, author, key, resolved]);
   useEffect(() => () => { worker.current?.terminate(); worker.current = null; }, []);
   return {result, restart() { worker.current?.terminate(); worker.current = null; retry(n => n + 1); }};
 }
@@ -160,6 +172,7 @@ function Details({ work: w, part, openScore }: { work: Work; part: number; openS
 
 export default function Repertoire({ search, preview, id, changeSearch, openScore, author }: Props) {
   const chinese = useLocale() === 'zh-CN';
+  const remember = useListReturn(!!id);
   const [group, setGroup] = useState('');
   const [state, setState] = useState('');
   const [cursor, setCursor] = useState({key:'', offset:0});
@@ -201,7 +214,7 @@ export default function Repertoire({ search, preview, id, changeSearch, openScor
       id ? <Details key={id} work={result.rows[0]} part={result.part} openScore={openScore}/> :
       <>
         <div className="work-rows" data-query={search}>
-          {result.rows.map(w => <a key={w.id} className="work-row" href={'#works/'+w.id}>
+          {result.rows.map(w => <a key={w.id} id={'work-'+w.id} onClick={remember} className="work-row" href={'#works/'+w.id}>
             <span className="work-icon">{w.scores.length ? <Disc3/> : <BookOpen/>}</span>
             <span className="work-name"><strong>{nameOf(w,chinese)}</strong>
               {!!w.matchedPart && <small className="match">{w.matchedPart}. {chinese && w.partNames[w.matchedPart-1] || w.parts[w.matchedPart-1]}</small>}

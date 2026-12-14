@@ -1,0 +1,57 @@
+import { createElement, use, type ComponentType } from 'react';
+import type { Page } from './navigation';
+import { Button } from './components/ui/button';
+import { t } from './i18n';
+
+function Unavailable() {
+  return <div className="route-unavailable" role="alert">
+    {t('此页面暂时无法打开。')}
+    <Button variant="outline" onClick={() => location.reload()}>{t('重新加载页面')}</Button>
+  </div>;
+}
+
+// Navigation can warm a route while the current screen is still interactive.
+// A resolved component must render immediately, including on its first visit.
+function routePage<P extends object>(load: () => Promise<{ default: ComponentType<P> }>) {
+  let loaded: ComponentType<P> | undefined;
+  let promise: Promise<ComponentType<P>> | undefined;
+  const preload = () => promise ??= load().then(m => m.default, () => Unavailable)
+    .then(component => loaded = component);
+  function Screen(props: P) {
+    return createElement(loaded ?? use(preload()), props);
+  }
+  return Object.assign(Screen, { preload });
+}
+
+export const StudioBar = routePage(async () => ({ default: (await import('./components/TransportBar')).StudioBar }));
+export const MyPerformances = routePage(() => import('./components/records/MyPerformances'));
+export const AccountLibrary = routePage(() => import('./components/AccountLibrary'));
+
+export const StudioPanel = routePage(async () => ({ default: (await import('./components/StudioPanel')).StudioPanel }));
+// TransportBar is already part of Workspace. Resolve its persistent version
+// at the same time so it can move out of the score without a Suspense gap.
+export const Workspace = routePage(async () => {
+  const [module] = await Promise.all([import('./components/Workspace'), StudioBar.preload()]);
+  return module;
+});
+export const Repertoire = routePage(() => import('./components/repertoire/Repertoire'));
+export const AlbumBrowser = routePage(() => import('./components/repertoire/AlbumBrowser'));
+export const Composers = routePage(() => import('./components/repertoire/Composers'));
+export const TranscribePanel = routePage(() => import('./components/TranscribePanel'));
+
+export function prepareRoute(page: Page) {
+  switch (page) {
+    case 'composers':
+    case 'albums':
+      return Promise.all([
+        (page === 'albums' ? AlbumBrowser : Composers).preload(),
+        import('./components/repertoire/albumIndex').then(m => m.loadAlbumIndex()),
+      ]);
+    case 'works': return Repertoire.preload();
+    case 'records': return MyPerformances.preload();
+    case 'transcribe': return TranscribePanel.preload();
+    case 'editor': return Workspace.preload();
+    case 'studio': return Promise.all([Workspace.preload(), StudioPanel.preload()]);
+    case 'profile': return navigator.onLine ? AccountLibrary.preload() : undefined;
+  }
+}

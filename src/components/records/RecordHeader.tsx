@@ -13,6 +13,7 @@ type Props = {
   detail: boolean;
   query: string;
   setQuery: (text: string) => void;
+  resetSearch: () => void;
   importScore: () => void;
   pipelineBusy: boolean;
   online: boolean;
@@ -24,6 +25,7 @@ export function RecordHeader({
   detail,
   query,
   setQuery,
+  resetSearch,
   importScore,
   pipelineBusy,
   online,
@@ -38,10 +40,10 @@ export function RecordHeader({
   const searchOpen = searching || (!detail && (catalogue || !!query));
   const [menuOpen, setMenuOpen] = useState(false);
   const searchRef = useRef<HTMLInputElement>(null);
-  const goHome = () => {
-    setQuery('');
+  const goHome = (event: React.MouseEvent<HTMLAnchorElement>) => {
+    resetSearch();
     setSearching(false);
-    window.scrollTo(0, 0);
+    if (event.currentTarget.hash === location.hash) window.scrollTo(0, 0);
   };
   useEffect(() => {
     setMenuOpen(false);
@@ -60,15 +62,19 @@ export function RecordHeader({
       <nav aria-label={t('工作空间')}>
         <a href="#library" aria-current={page === 'library' ? 'page' : undefined} onClick={goHome}>
           {t('发现')}
+          <i aria-hidden="true" />
         </a>
         <a href="#works" className="wide-nav library-nav" aria-current={page === 'works' ? 'page' : undefined}>
           {language === 'en' ? t('曲目目录') : t('作品目录')}
+          <i aria-hidden="true" />
         </a>
         <a href="#albums" className="wide-nav library-nav" aria-current={page === 'albums' ? 'page' : undefined}>
           {language === 'en' ? t('作品集与专辑') : t('作品集')}
+          <i aria-hidden="true" />
         </a>
         <a href="#composers" className="wide-nav library-nav" aria-current={page === 'composers' ? 'page' : undefined}>
           {language === 'en' ? t('作曲家目录') : t('作曲家')}
+          <i aria-hidden="true" />
         </a>
         <a
           href="#records"
@@ -76,6 +82,7 @@ export function RecordHeader({
           onClick={goHome}
         >
           {t('我的音乐')}
+          <i aria-hidden="true" />
         </a>
         {page === 'studio' && (
           <a
@@ -89,6 +96,7 @@ export function RecordHeader({
         )}
         <a className="wide-nav" href="#transcribe" aria-current={page === 'transcribe' ? 'page' : undefined}>
           {language === 'en' ? t('在线扒谱') : t('听音扒谱')}
+          <i aria-hidden="true" />
         </a>
       </nav>
       <div className="header-tools">

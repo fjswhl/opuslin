@@ -239,6 +239,13 @@ export class StudioGrandPianoPlayer {
     }
 
     this.masterInitPromise = (async () => {
+      // Opening the system audio device for the first time can synchronously
+      // stall a frame. Keep downloading the bank in parallel, but let a page
+      // turn already on screen finish before creating the audio graph.
+      const turn = typeof document !== 'undefined'
+        ? (document as Document & { activeViewTransition?: ViewTransition }).activeViewTransition
+        : undefined;
+      if (turn) await turn.finished.catch(() => {});
       const ctx = new AudioContext({ sampleRate: 44100 });
       this.ctx = ctx;
 

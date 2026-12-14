@@ -1,7 +1,7 @@
 import { AudioLines, LibraryBig, Music2 } from 'lucide-react';
 import { unpackNotation } from '../engine/savedNotation';
 import { t, display, errorText, type DisplayText } from '../i18n';
-import { lazy, Suspense, useEffect, useState } from 'react';
+import { Suspense, useEffect, useState } from 'react';
 import { Alert, AlertDescription } from './ui/alert';
 import { Button } from './ui/button';
 import { Card } from './ui/card';
@@ -9,9 +9,7 @@ import { useScoreStore } from '../store/useScoreStore';
 import { useStudioStore } from '../store/useStudioStore';
 import { RecentGenerations } from './RecentGenerations';
 import { ScoreSidebar } from './ScoreSidebar';
-const StudioPanel = lazy(() =>
-  import('./StudioPanel').then((m) => ({ default: m.StudioPanel })),
-);
+import { StudioPanel } from '../routes';
 
 export default function Workspace({
   page, shareId, publishableKey,
@@ -84,11 +82,11 @@ export default function Workspace({
     return () => window.removeEventListener('keydown', play);
   }, [page]);
   if (page === 'studio' && shareId) {
-    if (shared?.id !== shareId) return <p role="status">{t("正在打开演奏…")}</p>;
+    if (shared?.id !== shareId) return <p role="status" aria-busy="true">{t("正在打开演奏…")}</p>;
     if (shared.error) return <p role="alert">{display(shared.error)}</p>;
   }
   return (
-    <Suspense fallback={<p role="status">{t("正在打开演奏室…")}</p>}>
+    <Suspense fallback={<p role="status" aria-busy="true">{t("正在打开演奏室…")}</p>}>
       {page === 'editor' && (
         <ScoreSidebar publishableKey={publishableKey}
           onGenerated={() => {

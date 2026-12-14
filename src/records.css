@@ -127,8 +127,8 @@
   position: relative; color: var(--ink-3); font-size: 14px; font-weight: 600; white-space: nowrap;
 }
 .record-header nav a:hover, .record-header nav a[aria-current] { color: var(--ink); }
-.record-header nav a[aria-current]:after {
-  content: ''; height: 2px; background: var(--needle); position: absolute; inset: auto 9px 0;
+.record-header nav a[aria-current] > i {
+  height: 2px; background: var(--needle); position: absolute; inset: auto 9px 0;
 }
 .record-header a:focus-visible, .record-menu a:focus-visible, .player-now:focus-visible, .sample-title a:focus-visible {
   outline: 2px solid var(--red); outline-offset: 3px; border-radius: 6px;

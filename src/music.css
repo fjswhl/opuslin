@@ -2,11 +2,10 @@
 .page-editor { background: radial-gradient(ellipse 40% 60% at 12% 35%,#f7e6ce8c,transparent), var(--bg); }
 .piece-page { max-width: 1240px; margin: auto; }
 .piece-page.dragging { outline: 2px dashed var(--needle); }
-.piece-pending { min-height: 48vh; display: grid; align-content: center; gap: 16px; justify-items: center; color: var(--ink-2); }
 .listening-fallback { margin-bottom: 12px; color: var(--ink-2); font-size: 14px; }
 #listeningVersion { color: var(--ink); background: var(--bg-2); min-height: 44px; font-weight: 600; }
 #listeningVersion:hover { color: var(--red); }
-.piece-pending h1,.piece-name h1 { color: var(--ink); font: 700 clamp(32px,3.2vw,48px)/1.2 var(--book); letter-spacing: -.04em; overflow-wrap: anywhere; text-wrap: balance; }
+.piece-name h1 { color: var(--ink); font: 700 clamp(32px,3.2vw,48px)/1.2 var(--book); letter-spacing: -.04em; overflow-wrap: anywhere; text-wrap: balance; }
 .music-desk {
   --desk-top: clamp(16px,10vh - 55px,40px);
   display: grid;
@@ -320,7 +319,7 @@
   .piece-options { padding-top: 6px; }
 }
 @media (min-width:881px) and (max-width:1130px) {
-  .music-desk:not(.desk-studio):has(.album-picker) { grid-template-columns:minmax(294px,32fr) minmax(0,64fr); gap:4%; }
+  .piece-pending[data-album=true], .music-desk:not(.desk-studio):has(.album-picker) { grid-template-columns:minmax(294px,32fr) minmax(0,64fr); gap:4%; }
 }
 @media (max-width:880px) {
   .piece-play { margin-block: 0; }
@@ -330,6 +329,6 @@
   .piece-options { padding-top: 6px; }
 }
 @media (min-width:761px) and (max-width:880px) {
-  .piece-album,.piece-play,.piece-options { grid-column:2; }
+  .piece-album,.piece-play,.preparing-actions,.piece-options { grid-column:2; }
   .music-desk .piece-art { grid-row:1/5; }
 }

@@ -15,6 +15,32 @@ import { PlaybackKeyboard } from './PlaybackKeyboard';
 import { useReaderFullscreen } from './useReaderFullscreen';
 import type { useAlbumTracks } from './useAlbumTracks';
 
+export function PieceHeading({ artwork, cover, artist, title, children }: {
+  artwork: ReturnType<typeof useScoreArtwork>;
+  cover: number;
+  artist: ReactNode;
+  title: string;
+  children?: ReactNode;
+}) {
+  return <>
+    <div className="piece-art">
+      <Vinyl {...(artwork ?? { id: cover, subtitle: cover === 4 ? 'Piano music' : undefined })} />
+    </div>
+    <div className="piece-name">
+      <p>{artist}</p>
+      <h1>
+        {title.split(' · ').map((part, i) => (
+          <span className="title-part" key={i}>
+            {i > 0 ? ' · ' : ''}
+            {part}
+          </span>
+        ))}
+      </h1>
+      {children}
+    </div>
+  </>;
+}
+
 export function MusicDesk({
   title,
   scoreTitle,
@@ -125,23 +151,9 @@ export function MusicDesk({
     <section className={'music-desk' + (studio ? ' desk-studio' : '')}>
       {!studio && (
         <div className="piece-identity">
-          <div className="piece-art">
-            <Vinyl {...(artwork ?? { id: cover, subtitle: cover === 4 ? 'Piano music' : undefined })} />
-          </div>
-          <div className="piece-name">
-            <p>{artist}{queue}</p>
-            <h1>
-              {title.split(' · ').map((part, i) => (
-                <span className="title-part" key={i}>
-                  {i > 0 ? ' · ' : ''}
-                  {part}
-                </span>
-              ))}
-            </h1>
-            <span>
-              {fmtTime(duration)} · {t('{0} 小节', count)}
-            </span>
-          </div>
+          <PieceHeading artwork={artwork} cover={cover} artist={<>{artist}{queue}</>} title={title}>
+            <span>{fmtTime(duration)} · {t('{0} 小节', count)}</span>
+          </PieceHeading>
           {album && <div className="piece-album">{album}{tracks?.picker}</div>}
           <div className="piece-play" data-album={!!tracks} role="group" aria-label={t('播放控制')}>
             <Button
