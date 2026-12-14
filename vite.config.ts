@@ -4,9 +4,10 @@ import react from '@vitejs/plugin-react';
 import tailwindcss from '@tailwindcss/vite';
 
 import { pianoraPwa } from './scripts/pwa-build.mjs';
+import { lilypondWasm } from './scripts/lilypond-wasm.mjs';
 
 export default defineConfig({
-  plugins: [react(), tailwindcss(), pianoraPwa()],
+  plugins: [react(), tailwindcss(), lilypondWasm(), pianoraPwa()],
   resolve: {
     alias: { '@': fileURLToPath(new URL('./src', import.meta.url)) },
   },
@@ -15,6 +16,7 @@ export default defineConfig({
   },
   worker: {
     format: 'es',
+    plugins: () => [lilypondWasm()],
   },
   build: {
     target: 'es2022',

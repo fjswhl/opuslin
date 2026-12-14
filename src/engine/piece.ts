@@ -14,8 +14,10 @@ import { lilyExpression } from './performance/lilyExpression';
 const expressions = import.meta.glob<string>('../assets/score-playback/*.expression.json', {
   query: '?url', import: 'default', eager: true,
 });
+// Even short editions should be cached with the selected score. Inlining the
+// MIDI would preload every small piece in the offline app shell.
 const editions = import.meta.glob<string>('../assets/score-playback/*.mid', {
-  query: '?url',
+  query: '?url&no-inline',
   import: 'default',
   eager: true,
 });

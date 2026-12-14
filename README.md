@@ -130,6 +130,10 @@ npm run dev
 npm run build && npm run preview
 ```
 
+Vite caches a stack-optimized copy of LilyPond under `node_modules/.cache/pianora`. The first build or the first LilyPond request in development runs Binaryen once. The browser still engraves scores locally in a worker.
+
+On macOS, run `swift scripts/verify-webkit-score.swift http://127.0.0.1:4173 artifacts/safari-score` against the preview to check K. 545 in the system WebKit. Append `390` for the narrow layout. Each run writes a screenshot and a JSON report to the specified directory.
+
 ## Deployment (Cloudflare Workers + R2)
 
 Production runs as a single Cloudflare Worker on **https://opuslin.uk** (`wrangler.jsonc` → `routes[].custom_domain`).
