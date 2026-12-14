@@ -1,5 +1,6 @@
-"""Play the eight affected collections in Chrome, verifying sound, follow-along and licence scope."""
+"""Play the solo catalogue in Chrome, verifying sound, follow-along and licence scope."""
 from pathlib import Path
+import csv
 import hashlib
 import json
 import sys
@@ -12,11 +13,12 @@ out = Path(directory)
 out.mkdir(parents=True, exist_ok=True)
 catalog = Path("catalog")
 scores = {r["id"]: r for r in json.loads((catalog / "collections/debussy-dcml.json").read_text())["scores"]}
+solo = {r["score_id"] for r in csv.DictReader((Path(__file__).parent / "catalogue.tsv").open(), delimiter="\t")}
 albums = {a["id"]: [t["scores"][0][0] for t in a["tracks"]]
           for a in json.loads((catalog / "works/albums.json").read_text())
-          if any(s[0] in scores for t in a["tracks"] for s in t["scores"])}
-assert len(scores) == 35 and len(albums) == 8
-assert {sid for ids in albums.values() for sid in ids} >= scores.keys()
+          if any(s[0] in solo for t in a["tracks"] for s in t["scores"])}
+assert len(scores) == 35 and len(solo) == 82 and scores.keys() <= solo
+assert sorted(sid for ids in albums.values() for sid in ids) == sorted(solo)
 mobile = {"debussy-estampes", "debussy-9652de8287ce"}
 # Listen at the last connection to the output, including samples after seeking.
 meter = """
@@ -70,7 +72,7 @@ def verify(slug):
             assert all(r.get(k) == value for k, value in scores[sid].items()), sid
             assert "DCML" in label and r["license"] in label
     snap(slug)
-    play = page.get_by_role("button", name="顺序播放")
+    play = page.locator(".set-actions").get_by_role("button", name="顺序播放" if len(items) > 1 else "播放", exact=True)
     if slug in mobile:
         play.tap()
     else:

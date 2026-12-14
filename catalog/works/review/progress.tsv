@@ -262,3 +262,39 @@ date	key	state	evidence	next
 2026-12-14	2389:10	进行中	十二首练习曲 · 第 10 首 · 对比音响 · debussy_l136_10。已确认非商业展示，已核 DCML 源谱、署名和许可。	独立清单 debussy-dcml，保留 CC BY-NC-SA 4.0。复验主站许可、播放和跟谱。
 2026-12-14	2389:11	进行中	十二首练习曲 · 第 11 首 · 复合琶音 · debussy_l136_11。已确认非商业展示，已核 DCML 源谱、署名和许可。	独立清单 debussy-dcml，保留 CC BY-NC-SA 4.0。复验主站许可、播放和跟谱。
 2026-12-14	2389:12	进行中	十二首练习曲 · 第 12 首 · 和弦 · debussy_l136_12。已确认非商业展示，已核 DCML 源谱、署名和许可。	独立清单 debussy-dcml，保留 CC BY-NC-SA 4.0。复验主站许可、播放和跟谱。
+2026-12-14	series:debussy-etude-retrouvee	已验收	重新发现的练习曲 · debussy_l000_etude · 85fc339f32b5。DCML 非商业版，主站署名、下载、播放、定位至第 59 小节跟谱和曲终均通过。	见 artifacts/repertoire/debussy-dcml/production.json。再分发保留署名及 CC BY-NC-SA 4.0。
+2026-12-14	651683:1	已验收	炉火映照的夜晚 · debussy_l000_soirs · 6f8e41e97883。DCML 非商业版，主站署名、下载、播放、定位至第 18 小节跟谱和曲终均通过。	见 artifacts/repertoire/debussy-dcml/production.json。再分发保留署名及 CC BY-NC-SA 4.0。
+2026-12-14	34834:1	已验收	波希米亚舞曲 · debussy_l009 · d5309d56822c。DCML 非商业版，主站署名、下载、播放、定位至第 74 小节跟谱和曲终均通过。	见 artifacts/repertoire/debussy-dcml/production.json。再分发保留署名及 CC BY-NC-SA 4.0。
+2026-12-14	9136:1	已验收	舞曲 · 施蒂里亚塔兰泰拉 · debussy_l069 · 70f194a87315。DCML 非商业版，主站署名、下载、播放、定位至第 259 小节跟谱和曲终均通过。	见 artifacts/repertoire/debussy-dcml/production.json。再分发保留署名及 CC BY-NC-SA 4.0。
+2026-12-14	449630:1	已验收	被遗忘的意象 · 第 1 首 · 缓板，忧郁而温柔 · debussy_l087_01 · 0dd1c1b10504。DCML 非商业版，主站署名、下载、播放、定位至第 45 小节跟谱和曲终均通过。	见 artifacts/repertoire/debussy-dcml/production.json。再分发保留署名及 CC BY-NC-SA 4.0。
+2026-12-14	449630:2	已验收	被遗忘的意象 · 第 2 首 · 卢浮宫的回忆 · debussy_l087_02 · e8dec55983be。DCML 非商业版，主站署名、下载、播放、定位至第 56 小节跟谱和曲终均通过。	见 artifacts/repertoire/debussy-dcml/production.json。再分发保留署名及 CC BY-NC-SA 4.0。
+2026-12-14	449630:3	已验收	被遗忘的意象 · 第 3 首 · 《我们不再去森林》的几个侧面 · debussy_l087_03 · 5b675f0236b9。DCML 非商业版，主站署名、下载、播放、定位至第 140 小节跟谱和曲终均通过。	见 artifacts/repertoire/debussy-dcml/production.json。再分发保留署名及 CC BY-NC-SA 4.0。
+2026-12-14	5501:1	已验收	为钢琴而作 · 第 1 首 · 前奏曲 · debussy_l095_01 · dcfdf08b6910。DCML 非商业版，主站署名、下载、播放、定位至第 138 小节跟谱和曲终均通过。	见 artifacts/repertoire/debussy-dcml/production.json。再分发保留署名及 CC BY-NC-SA 4.0。
+2026-12-14	5501:3	已验收	为钢琴而作 · 第 3 首 · 托卡塔 · debussy_l095_03 · 2fe3645b2858。DCML 非商业版，主站署名、下载、播放、定位至第 213 小节跟谱和曲终均通过。	见 artifacts/repertoire/debussy-dcml/production.json。再分发保留署名及 CC BY-NC-SA 4.0。
+2026-12-14	9130:1	已验收	素描本的一页 · debussy_l099 · c95187e811ba。DCML 非商业版，主站署名、下载、播放、定位至第 50 小节跟谱和曲终均通过。	见 artifacts/repertoire/debussy-dcml/production.json。再分发保留署名及 CC BY-NC-SA 4.0。
+2026-12-14	2408:1	已验收	版画集 · 第 1 首 · 塔 · debussy_l100_01 · 109a8138c2ed。DCML 非商业版，主站署名、下载、播放、定位至第 79 小节跟谱和曲终均通过。	见 artifacts/repertoire/debussy-dcml/production.json。再分发保留署名及 CC BY-NC-SA 4.0。
+2026-12-14	2408:2	已验收	版画集 · 第 2 首 · 格拉纳达之夜 · debussy_l100_02 · 24185527388e。DCML 非商业版，主站署名、下载、播放、定位至第 99 小节跟谱和曲终均通过。	见 artifacts/repertoire/debussy-dcml/production.json。再分发保留署名及 CC BY-NC-SA 4.0。
+2026-12-14	2408:3	已验收	版画集 · 第 3 首 · 雨中庭院 · debussy_l100_03 · 5355a3458c35。DCML 非商业版，主站署名、下载、播放、定位至第 123 小节跟谱和曲终均通过。	见 artifacts/repertoire/debussy-dcml/production.json。再分发保留署名及 CC BY-NC-SA 4.0。
+2026-12-14	10162:1	已验收	假面舞会 · debussy_l105 · 8b2b8b710197。DCML 非商业版，主站署名、下载、播放、定位至第 298 小节跟谱和曲终均通过。	见 artifacts/repertoire/debussy-dcml/production.json。再分发保留署名及 CC BY-NC-SA 4.0。
+2026-12-14	5499:1	已验收	欢乐岛 · debussy_l106 · a901872238d2。DCML 非商业版，主站署名、下载、播放、定位至第 185 小节跟谱和曲终均通过。	见 artifacts/repertoire/debussy-dcml/production.json。再分发保留署名及 CC BY-NC-SA 4.0。
+2026-12-14	7652:1	已验收	意象集 I · 第 1 首 · 水中倒影 · debussy_l110_01 · cffca7e92e42。DCML 非商业版，主站署名、下载、播放、定位至第 77 小节跟谱和曲终均通过。	见 artifacts/repertoire/debussy-dcml/production.json。再分发保留署名及 CC BY-NC-SA 4.0。
+2026-12-14	2391:1	已验收	意象集 II · 第 1 首 · 穿过树叶的钟声 · debussy_l111_01 · ebe0621b6356。DCML 非商业版，主站署名、下载、播放、定位至第 39 小节跟谱和曲终均通过。	见 artifacts/repertoire/debussy-dcml/production.json。再分发保留署名及 CC BY-NC-SA 4.0。
+2026-12-14	2391:2	已验收	意象集 II · 第 2 首 · 月落荒寺 · debussy_l111_02 · 0eadb2431023。DCML 非商业版，主站署名、下载、播放、定位至第 47 小节跟谱和曲终均通过。	见 artifacts/repertoire/debussy-dcml/production.json。再分发保留署名及 CC BY-NC-SA 4.0。
+2026-12-14	2391:3	已验收	意象集 II · 第 3 首 · 金鱼 · debussy_l111_03 · 5124eb02b993。DCML 非商业版，主站署名、下载、播放、定位至第 80 小节跟谱和曲终均通过。	见 artifacts/repertoire/debussy-dcml/production.json。再分发保留署名及 CC BY-NC-SA 4.0。
+2026-12-14	2387:3	已验收	儿童园地 · 第 3 首 · 给洋娃娃的小夜曲 · debussy_l113_03 · 65de2f62f54f。DCML 非商业版，主站署名、下载、播放、定位至第 96 小节跟谱和曲终均通过。	见 artifacts/repertoire/debussy-dcml/production.json。再分发保留署名及 CC BY-NC-SA 4.0。
+2026-12-14	2387:4	已验收	儿童园地 · 第 4 首 · 雪花飞舞 · debussy_l113_04 · 1d5fe1910a44。DCML 非商业版，主站署名、下载、播放、定位至第 59 小节跟谱和曲终均通过。	见 artifacts/repertoire/debussy-dcml/production.json。再分发保留署名及 CC BY-NC-SA 4.0。
+2026-12-14	2387:6	已验收	儿童园地 · 第 6 首 · 木偶的步态舞 · debussy_l113_06 · 12731fe09ece。DCML 非商业版，主站署名、下载、播放、定位至第 98 小节跟谱和曲终均通过。	见 artifacts/repertoire/debussy-dcml/production.json。再分发保留署名及 CC BY-NC-SA 4.0。
+2026-12-14	7050:1	已验收	纪念册页 · debussy_l133 · f5a3c8d931f7。DCML 非商业版，主站署名、下载、播放、定位至第 31 小节跟谱和曲终均通过。	见 artifacts/repertoire/debussy-dcml/production.json。再分发保留署名及 CC BY-NC-SA 4.0。
+2026-12-14	2389:1	已验收	十二首练习曲 · 第 1 首 · 五指练习 · debussy_l136_01 · cb560ab7bf40。DCML 非商业版，主站署名、下载、播放、定位至第 89 小节跟谱和曲终均通过。	见 artifacts/repertoire/debussy-dcml/production.json。再分发保留署名及 CC BY-NC-SA 4.0。
+2026-12-14	2389:2	已验收	十二首练习曲 · 第 2 首 · 三度 · debussy_l136_02 · 9b4ca55a3acc。DCML 非商业版，主站署名、下载、播放、定位至第 63 小节跟谱和曲终均通过。	见 artifacts/repertoire/debussy-dcml/production.json。再分发保留署名及 CC BY-NC-SA 4.0。
+2026-12-14	2389:3	已验收	十二首练习曲 · 第 3 首 · 四度 · debussy_l136_03 · 0a352304f838。DCML 非商业版，主站署名、下载、播放、定位至第 67 小节跟谱和曲终均通过。	见 artifacts/repertoire/debussy-dcml/production.json。再分发保留署名及 CC BY-NC-SA 4.0。
+2026-12-14	2389:4	已验收	十二首练习曲 · 第 4 首 · 六度 · debussy_l136_04 · 1d86fc0052f0。DCML 非商业版，主站署名、下载、播放、定位至第 45 小节跟谱和曲终均通过。	见 artifacts/repertoire/debussy-dcml/production.json。再分发保留署名及 CC BY-NC-SA 4.0。
+2026-12-14	2389:5	已验收	十二首练习曲 · 第 5 首 · 八度 · debussy_l136_05 · 587707643f43。DCML 非商业版，主站署名、下载、播放、定位至第 89 小节跟谱和曲终均通过。	见 artifacts/repertoire/debussy-dcml/production.json。再分发保留署名及 CC BY-NC-SA 4.0。
+2026-12-14	2389:6	已验收	十二首练习曲 · 第 6 首 · 八指练习 · debussy_l136_06 · 5a491386b03b。DCML 非商业版，主站署名、下载、播放、定位至第 56 小节跟谱和曲终均通过。	见 artifacts/repertoire/debussy-dcml/production.json。再分发保留署名及 CC BY-NC-SA 4.0。
+2026-12-14	2389:7	已验收	十二首练习曲 · 第 7 首 · 半音阶 · debussy_l136_07 · 99bf4eb4caa1。DCML 非商业版，主站署名、下载、播放、定位至第 69 小节跟谱和曲终均通过。	见 artifacts/repertoire/debussy-dcml/production.json。再分发保留署名及 CC BY-NC-SA 4.0。
+2026-12-14	2389:8	已验收	十二首练习曲 · 第 8 首 · 装饰音 · debussy_l136_08 · 5b2aa1301b85。DCML 非商业版，主站署名、下载、播放、定位至第 44 小节跟谱和曲终均通过。	见 artifacts/repertoire/debussy-dcml/production.json。再分发保留署名及 CC BY-NC-SA 4.0。
+2026-12-14	2389:9	已验收	十二首练习曲 · 第 9 首 · 重复音 · debussy_l136_09 · 105f13b4e2ea。DCML 非商业版，主站署名、下载、播放、定位至第 63 小节跟谱和曲终均通过。	见 artifacts/repertoire/debussy-dcml/production.json。再分发保留署名及 CC BY-NC-SA 4.0。
+2026-12-14	2389:10	已验收	十二首练习曲 · 第 10 首 · 对比音响 · debussy_l136_10 · d9e2c6a71669。DCML 非商业版，主站署名、下载、播放、定位至第 63 小节跟谱和曲终均通过。	见 artifacts/repertoire/debussy-dcml/production.json。再分发保留署名及 CC BY-NC-SA 4.0。
+2026-12-14	2389:11	已验收	十二首练习曲 · 第 11 首 · 复合琶音 · debussy_l136_11 · e9f0aac299ba。DCML 非商业版，主站署名、下载、播放、定位至第 54 小节跟谱和曲终均通过。	见 artifacts/repertoire/debussy-dcml/production.json。再分发保留署名及 CC BY-NC-SA 4.0。
+2026-12-14	2389:12	已验收	十二首练习曲 · 第 12 首 · 和弦 · debussy_l136_12 · 5a9061d665ec。DCML 非商业版，主站署名、下载、播放、定位至第 143 小节跟谱和曲终均通过。	见 artifacts/repertoire/debussy-dcml/production.json。再分发保留署名及 CC BY-NC-SA 4.0。
+2026-12-14	series:debussy-solo	已验收	按 DCML 独奏目录 82/82。81 个分曲位置和独立的 Étude retrouvée。原 47 份保留，35 份按 CC BY-NC-SA 4.0 单列。主站核过 87 份文件，14 集 82 首顺序播放、68 次接续均通过。	见 artifacts/repertoire/debussy-dcml/README.md。

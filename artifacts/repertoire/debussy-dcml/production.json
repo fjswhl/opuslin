@@ -1,0 +1,1001 @@
+{
+  "browse": {
+    "origin": "https://opuslin.uk",
+    "pages": {
+      "2383": "德彪西 CD 74",
+      "5501": "德彪西 CD 95",
+      "2387": "德彪西 CD 119",
+      "2394": "德彪西 CD 125",
+      "2396": "德彪西 CD 131",
+      "2389": "德彪西 CD 143",
+      "7652": "德彪西 CD 105",
+      "2391": "德彪西 CD 120",
+      "2408": "德彪西 CD 108",
+      "5499": "德彪西 CD 109",
+      "10162": "德彪西 CD 110",
+      "9130": "德彪西 CD 112",
+      "7052": "德彪西 CD 117",
+      "6052": "德彪西 CD 122",
+      "9574": "德彪西 CD 123",
+      "7080": "德彪西 CD 128",
+      "9127": "德彪西 CD 140",
+      "7050": "德彪西 CD 141",
+      "424981": "德彪西 CD 146",
+      "651683": "德彪西 CD 150",
+      "34834": "德彪西 CD 4",
+      "11234": "德彪西 CD 75",
+      "2404": "德彪西 CD 76",
+      "9136": "德彪西 CD 77",
+      "4580": "德彪西 CD 78",
+      "2407": "德彪西 CD 79",
+      "10189": "德彪西 CD 89",
+      "449630": "德彪西 CD 94",
+      "2397": "德彪西 CD 82"
+    },
+    "titles": {
+      "重新发现的练习曲": "debussy-dcml-pieces",
+      "炉火映照的夜晚": "debussy-dcml-pieces",
+      "波希米亚舞曲": "debussy-dcml-pieces",
+      "舞曲 · 施蒂里亚塔兰泰拉": "debussy-dcml-pieces",
+      "被遗忘的意象 · 第 1 首 · 缓板，忧郁而温柔": "debussy-images-oubliees",
+      "被遗忘的意象 · 第 2 首 · 卢浮宫的回忆": "debussy-images-oubliees",
+      "被遗忘的意象 · 第 3 首 · 《我们不再去森林》的几个侧面": "debussy-images-oubliees",
+      "为钢琴而作 · 第 1 首 · 前奏曲": "debussy-c27722d3e8f3",
+      "为钢琴而作 · 第 3 首 · 托卡塔": "debussy-c27722d3e8f3",
+      "素描本的一页": "debussy-dcml-pieces",
+      "版画集 · 第 1 首 · 塔": "debussy-estampes",
+      "版画集 · 第 2 首 · 格拉纳达之夜": "debussy-estampes",
+      "版画集 · 第 3 首 · 雨中庭院": "debussy-estampes",
+      "假面舞会": "debussy-dcml-pieces",
+      "欢乐岛": "debussy-dcml-pieces",
+      "意象集 I · 第 1 首 · 水中倒影": "debussy-0b60e7977aa1",
+      "意象集 II · 第 1 首 · 穿过树叶的钟声": "debussy-images-2",
+      "意象集 II · 第 2 首 · 月落荒寺": "debussy-images-2",
+      "意象集 II · 第 3 首 · 金鱼": "debussy-images-2",
+      "儿童园地 · 第 3 首 · 给洋娃娃的小夜曲": "debussy-9652de8287ce",
+      "儿童园地 · 第 4 首 · 雪花飞舞": "debussy-9652de8287ce",
+      "儿童园地 · 第 6 首 · 木偶的步态舞": "debussy-9652de8287ce",
+      "纪念册页": "debussy-dcml-pieces",
+      "十二首练习曲 · 第 1 首 · 五指练习": "debussy-etudes",
+      "十二首练习曲 · 第 2 首 · 三度": "debussy-etudes",
+      "十二首练习曲 · 第 3 首 · 四度": "debussy-etudes",
+      "十二首练习曲 · 第 4 首 · 六度": "debussy-etudes",
+      "十二首练习曲 · 第 5 首 · 八度": "debussy-etudes",
+      "十二首练习曲 · 第 6 首 · 八指练习": "debussy-etudes",
+      "十二首练习曲 · 第 7 首 · 半音阶": "debussy-etudes",
+      "十二首练习曲 · 第 8 首 · 装饰音": "debussy-etudes",
+      "十二首练习曲 · 第 9 首 · 重复音": "debussy-etudes",
+      "十二首练习曲 · 第 10 首 · 对比音响": "debussy-etudes",
+      "十二首练习曲 · 第 11 首 · 复合琶音": "debussy-etudes",
+      "十二首练习曲 · 第 12 首 · 和弦": "debussy-etudes"
+    },
+    "albums": [
+      "debussy-dcml-pieces",
+      "debussy-etudes",
+      "debussy-estampes",
+      "debussy-images-2",
+      "debussy-images-oubliees",
+      "debussy-c27722d3e8f3",
+      "debussy-9652de8287ce",
+      "debussy-0b60e7977aa1"
+    ],
+    "passed": true
+  },
+  "playback": {
+    "debussy-0b60e7977aa1": {
+      "origin": "https://opuslin.uk",
+      "viewport": {
+        "width": 1320,
+        "height": 900
+      },
+      "sequence": [
+        {
+          "id": "debussy_l110_01",
+          "duration": 259.09748009083125,
+          "seek": 202.6,
+          "bar": 77,
+          "attacks": 7,
+          "peak": 0.064595,
+          "download": "cffca7e92e42913296c58f84c21242243b7309dc676333d9116986baee995823",
+          "credit": "DCML",
+          "license": "CC BY-NC-SA 4.0"
+        },
+        {
+          "id": "pdmx_5715607",
+          "duration": 388.2194987058011,
+          "seek": 303.3,
+          "bar": 62,
+          "attacks": 8,
+          "peak": 0.061047
+        },
+        {
+          "id": "pdmx_5835723",
+          "duration": 223.386847561234,
+          "seek": 174.7,
+          "bar": 140,
+          "attacks": 14,
+          "peak": 0.273428
+        }
+      ],
+      "errors": [],
+      "ended": true
+    },
+    "debussy-13ad686391a6": {
+      "origin": "https://opuslin.uk",
+      "viewport": {
+        "width": 1320,
+        "height": 900
+      },
+      "sequence": [
+        {
+          "id": "debussy_arabesque_1",
+          "duration": 174.6648613417519,
+          "seek": 136.7,
+          "bar": 83,
+          "attacks": 5,
+          "peak": 0.18369
+        },
+        {
+          "id": "debussy_arabesque_2",
+          "duration": 213.12635802105763,
+          "seek": 166.7,
+          "bar": 86,
+          "attacks": 7,
+          "peak": 0.149466
+        }
+      ],
+      "errors": [],
+      "ended": true
+    },
+    "debussy-216a49e7f1b0": {
+      "origin": "https://opuslin.uk",
+      "viewport": {
+        "width": 1320,
+        "height": 900
+      },
+      "sequence": [
+        {
+          "id": "pdmx_5825949",
+          "duration": 375.0072508324832,
+          "seek": 293.0,
+          "bar": 85,
+          "attacks": 9,
+          "peak": 0.029811
+        },
+        {
+          "id": "pdmx_6174172",
+          "duration": 202.85464528855317,
+          "seek": 159.1,
+          "bar": 57,
+          "attacks": 6,
+          "peak": 0.015066
+        },
+        {
+          "id": "pdmx_5663924",
+          "duration": 280.1557550780852,
+          "seek": 219.0,
+          "bar": 120,
+          "attacks": 8,
+          "peak": 0.189099
+        },
+        {
+          "id": "pdmx_2749626",
+          "duration": 275.82034502510857,
+          "seek": 215.6,
+          "bar": 82,
+          "attacks": 6,
+          "peak": 0.063581
+        },
+        {
+          "id": "pdmx_94830",
+          "duration": 119.44033927611889,
+          "seek": 93.7,
+          "bar": 73,
+          "attacks": 2,
+          "peak": 0.031121
+        },
+        {
+          "id": "pdmx_5699433",
+          "duration": 203.22752040509198,
+          "seek": 159.0,
+          "bar": 110,
+          "attacks": 4,
+          "peak": 0.11701
+        },
+        {
+          "id": "pdmx_5459867",
+          "duration": 338.674102657979,
+          "seek": 264.6,
+          "bar": 61,
+          "attacks": 5,
+          "peak": 0.184825
+        },
+        {
+          "id": "pdmx_5696215",
+          "duration": 243.57192338663825,
+          "seek": 190.5,
+          "bar": 119,
+          "attacks": 6,
+          "peak": 0.107664
+        },
+        {
+          "id": "debussy_l138",
+          "duration": 101.81785465419247,
+          "seek": 79.9,
+          "bar": 17,
+          "attacks": 5,
+          "peak": 0.056613
+        },
+        {
+          "id": "debussy_l108",
+          "duration": 35.416548732823316,
+          "seek": 28.1,
+          "bar": 21,
+          "attacks": 18,
+          "peak": 0.355679
+        }
+      ],
+      "errors": [],
+      "ended": true
+    },
+    "debussy-433513165d35": {
+      "origin": "https://opuslin.uk",
+      "viewport": {
+        "width": 1320,
+        "height": 900
+      },
+      "sequence": [
+        {
+          "id": "lib_3d67995b596bd4",
+          "duration": 140.9268008345955,
+          "seek": 110.4,
+          "bar": 87,
+          "attacks": 10,
+          "peak": 0.381941
+        }
+      ],
+      "errors": [],
+      "ended": true
+    },
+    "debussy-9652de8287ce": {
+      "origin": "https://opuslin.uk",
+      "viewport": {
+        "width": 390,
+        "height": 844
+      },
+      "sequence": [
+        {
+          "id": "pdmx_29514",
+          "duration": 272.5704794806392,
+          "seek": 217.2,
+          "bar": 47,
+          "attacks": 2,
+          "peak": 0.032871
+        },
+        {
+          "id": "pdmx_29546",
+          "duration": 223.98659393322478,
+          "seek": 175.2,
+          "bar": 65,
+          "attacks": 3,
+          "peak": 0.012618
+        },
+        {
+          "id": "debussy_l113_03",
+          "duration": 138.60608145811503,
+          "seek": 108.6,
+          "bar": 96,
+          "attacks": 9,
+          "peak": 0.146874,
+          "download": "65de2f62f54f0aa3c55c6d41374d65f6ed17cb7cdea5f013181b2ade5968f86c",
+          "credit": "DCML",
+          "license": "CC BY-NC-SA 4.0"
+        },
+        {
+          "id": "debussy_l113_04",
+          "duration": 185.6757,
+          "seek": 145.3,
+          "bar": 59,
+          "attacks": 8,
+          "peak": 0.109649,
+          "download": "1d5fe1910a4436c232986225708ab26087c1e8cf5dcef0b3b0f01c3baddec3e7",
+          "credit": "DCML",
+          "license": "CC BY-NC-SA 4.0"
+        },
+        {
+          "id": "pdmx_29517",
+          "duration": 186.56104141496152,
+          "seek": 146.0,
+          "bar": 25,
+          "attacks": 10,
+          "peak": 0.035078
+        },
+        {
+          "id": "debussy_l113_06",
+          "duration": 133.99032201622765,
+          "seek": 105.0,
+          "bar": 98,
+          "attacks": 10,
+          "peak": 0.139011,
+          "download": "12731fe09ecead41bf4d4060bf6d08c90ff5f5aeec658f2deb460272aadf083f",
+          "credit": "DCML",
+          "license": "CC BY-NC-SA 4.0"
+        }
+      ],
+      "errors": [],
+      "ended": true
+    },
+    "debussy-c27722d3e8f3": {
+      "origin": "https://opuslin.uk",
+      "viewport": {
+        "width": 1320,
+        "height": 900
+      },
+      "sequence": [
+        {
+          "id": "debussy_l095_01",
+          "duration": 208.20683762376638,
+          "seek": 162.9,
+          "bar": 138,
+          "attacks": 10,
+          "peak": 0.218571,
+          "download": "dcfdf08b6910083c04e27a671d18189071334dc690f52a5bdab309ecdac24890",
+          "credit": "DCML",
+          "license": "CC BY-NC-SA 4.0"
+        },
+        {
+          "id": "pdmx_6168143",
+          "duration": 257.4290959671574,
+          "seek": 201.3,
+          "bar": 57,
+          "attacks": 9,
+          "peak": 0.056739
+        },
+        {
+          "id": "debussy_l095_03",
+          "duration": 207.9257280125489,
+          "seek": 162.7,
+          "bar": 213,
+          "attacks": 10,
+          "peak": 0.198228,
+          "download": "2fe3645b285825b9d4e7feaba0b198947489edcc47842129d2dee87d24868b86",
+          "credit": "DCML",
+          "license": "CC BY-NC-SA 4.0"
+        }
+      ],
+      "errors": [],
+      "ended": true
+    },
+    "debussy-dcml-pieces": {
+      "origin": "https://opuslin.uk",
+      "viewport": {
+        "width": 1320,
+        "height": 900
+      },
+      "sequence": [
+        {
+          "id": "debussy_l105",
+          "duration": 225.22253270160107,
+          "seek": 176.2,
+          "bar": 298,
+          "attacks": 11,
+          "peak": 0.180709,
+          "download": "8b2b8b71019796bb813eacc756f8647a46514db75603d11c92227590784cdcc2",
+          "credit": "DCML",
+          "license": "CC BY-NC-SA 4.0"
+        },
+        {
+          "id": "debussy_l106",
+          "duration": 329.5991671357975,
+          "seek": 257.6,
+          "bar": 185,
+          "attacks": 12,
+          "peak": 0.264313,
+          "download": "a901872238d2295300d696a81618d8ff6801a65c3f4f97f5983fe4a859e33c92",
+          "credit": "DCML",
+          "license": "CC BY-NC-SA 4.0"
+        },
+        {
+          "id": "debussy_l009",
+          "duration": 74.40501733432855,
+          "seek": 58.5,
+          "bar": 74,
+          "attacks": 17,
+          "peak": 0.311848,
+          "download": "d5309d56822c979dd859bc683cef05388a7974cf368d640b4d57783ac43fcff6",
+          "credit": "DCML",
+          "license": "CC BY-NC-SA 4.0"
+        },
+        {
+          "id": "debussy_l000_soirs",
+          "duration": 99.41719380143746,
+          "seek": 78.0,
+          "bar": 18,
+          "attacks": 8,
+          "peak": 0.047229,
+          "download": "6f8e41e97883add356c77b31f61df335152be843899c4557550a4dcbb7ffc45d",
+          "credit": "DCML",
+          "license": "CC BY-NC-SA 4.0"
+        },
+        {
+          "id": "debussy_l099",
+          "duration": 219.93609939342332,
+          "seek": 172.1,
+          "bar": 50,
+          "attacks": 9,
+          "peak": 0.096504,
+          "download": "c95187e811baff1929aaf9a21606cf8861cdcd80eba1b8375b343236fb2ff484",
+          "credit": "DCML",
+          "license": "CC BY-NC-SA 4.0"
+        },
+        {
+          "id": "debussy_l133",
+          "duration": 68.02799889738428,
+          "seek": 53.6,
+          "bar": 31,
+          "attacks": 8,
+          "peak": 0.069804,
+          "download": "f5a3c8d931f77f7682e85449c34ea65879a3f003cd204b9f57c823ccbace5905",
+          "credit": "DCML",
+          "license": "CC BY-NC-SA 4.0"
+        },
+        {
+          "id": "debussy_l069",
+          "duration": 581.4558361669141,
+          "seek": 454.0,
+          "bar": 259,
+          "attacks": 7,
+          "peak": 0.110319,
+          "download": "70f194a87315860a5baae653d47a4a950a78df4621e189fb7851fa3e29b6113e",
+          "credit": "DCML",
+          "license": "CC BY-NC-SA 4.0"
+        },
+        {
+          "id": "debussy_l000_etude",
+          "duration": 165.11603021810848,
+          "seek": 129.3,
+          "bar": 59,
+          "attacks": 14,
+          "peak": 0.248388,
+          "download": "85fc339f32b5214cc17616f82023de8ca7e549325e48a6ab4e2a9f09f449d2ec",
+          "credit": "DCML",
+          "license": "CC BY-NC-SA 4.0"
+        }
+      ],
+      "errors": [],
+      "ended": true
+    },
+    "debussy-estampes": {
+      "origin": "https://opuslin.uk",
+      "viewport": {
+        "width": 390,
+        "height": 844
+      },
+      "sequence": [
+        {
+          "id": "debussy_l100_01",
+          "duration": 329.02606036071603,
+          "seek": 257.1,
+          "bar": 79,
+          "attacks": 13,
+          "peak": 0.034942,
+          "download": "109a8138c2edf77455fe49c26cfa41ddda2815b0317c87d38a12a744811c266d",
+          "credit": "DCML",
+          "license": "CC BY-NC-SA 4.0"
+        },
+        {
+          "id": "debussy_l100_02",
+          "duration": 292.4322992407688,
+          "seek": 214.0,
+          "bar": 99,
+          "attacks": 19,
+          "peak": 0.31559,
+          "download": "24185527388e13a21324722086c470c97cfb72302cc76b21f3d9e376d665d92e",
+          "credit": "DCML",
+          "license": "CC BY-NC-SA 4.0"
+        },
+        {
+          "id": "debussy_l100_03",
+          "duration": 227.4216582614963,
+          "seek": 177.9,
+          "bar": 123,
+          "attacks": 18,
+          "peak": 0.249782,
+          "download": "5355a3458c3589fe3e6ec16cdaa1eafd78fc9c4321e7ff236e598f900098c9dd",
+          "credit": "DCML",
+          "license": "CC BY-NC-SA 4.0"
+        }
+      ],
+      "errors": [],
+      "ended": true
+    },
+    "debussy-etudes": {
+      "origin": "https://opuslin.uk",
+      "viewport": {
+        "width": 1320,
+        "height": 900
+      },
+      "sequence": [
+        {
+          "id": "debussy_l136_01",
+          "duration": 169.4797387922623,
+          "seek": 132.7,
+          "bar": 89,
+          "attacks": 21,
+          "peak": 0.249367,
+          "download": "cb560ab7bf40bd796e62d8bea3a96d7a0b1dbf7f069054587ee2bfc9fcd73886",
+          "credit": "DCML",
+          "license": "CC BY-NC-SA 4.0"
+        },
+        {
+          "id": "debussy_l136_02",
+          "duration": 163.22540461834026,
+          "seek": 127.8,
+          "bar": 63,
+          "attacks": 22,
+          "peak": 0.290506,
+          "download": "9b4ca55a3acc89549bb8ddf9784748ff770363a2aff9bda9873731d0a60dbb00",
+          "credit": "DCML",
+          "license": "CC BY-NC-SA 4.0"
+        },
+        {
+          "id": "debussy_l136_03",
+          "duration": 129.32862820687785,
+          "seek": 101.4,
+          "bar": 67,
+          "attacks": 6,
+          "peak": 0.091703,
+          "download": "0a352304f8387f9d6ea961c1329266f03dce125221ae19d8bca9c16ee6cbce49",
+          "credit": "DCML",
+          "license": "CC BY-NC-SA 4.0"
+        },
+        {
+          "id": "debussy_l136_04",
+          "duration": 234.91072950319898,
+          "seek": 183.7,
+          "bar": 45,
+          "attacks": 11,
+          "peak": 0.104735,
+          "download": "1d86fc0052f025fc1ca300c7afb01bc169c02f4a1af8996275d5c382a87ea314",
+          "credit": "DCML",
+          "license": "CC BY-NC-SA 4.0"
+        },
+        {
+          "id": "debussy_l136_05",
+          "duration": 106.88236356857942,
+          "seek": 83.9,
+          "bar": 89,
+          "attacks": 14,
+          "peak": 0.444841,
+          "download": "587707643f43f7ed1ebe15d73946b4a8a6a749b8b31fc969d014e3841436ff17",
+          "credit": "DCML",
+          "license": "CC BY-NC-SA 4.0"
+        },
+        {
+          "id": "debussy_l136_06",
+          "duration": 91.16811662311093,
+          "seek": 71.6,
+          "bar": 56,
+          "attacks": 13,
+          "peak": 0.165994,
+          "download": "5a491386b03b8652c98fd56b489086d69d411a04798a1d05d6784349683d2415",
+          "credit": "DCML",
+          "license": "CC BY-NC-SA 4.0"
+        },
+        {
+          "id": "debussy_l136_07",
+          "duration": 110.63035838102681,
+          "seek": 86.8,
+          "bar": 69,
+          "attacks": 22,
+          "peak": 0.256491,
+          "download": "99bf4eb4caa16511e58e6bf3d7fae6ff31f3f7c6668b339da86a1237931847a5",
+          "credit": "DCML",
+          "license": "CC BY-NC-SA 4.0"
+        },
+        {
+          "id": "debussy_l136_08",
+          "duration": 109.56937170373617,
+          "seek": 86.0,
+          "bar": 44,
+          "attacks": 32,
+          "peak": 0.391968,
+          "download": "5b2aa1301b85e8b6f56c6d3d38c41644ad631a262d687dde71eade9e79575aaa",
+          "credit": "DCML",
+          "license": "CC BY-NC-SA 4.0"
+        },
+        {
+          "id": "debussy_l136_09",
+          "duration": 196.96792892834853,
+          "seek": 154.1,
+          "bar": 63,
+          "attacks": 15,
+          "peak": 0.256988,
+          "download": "105f13b4e2eac18ba8b3637e422bbd95dab7629a1442a24a6137883992606bcf",
+          "credit": "DCML",
+          "license": "CC BY-NC-SA 4.0"
+        },
+        {
+          "id": "debussy_l136_10",
+          "duration": 205.42555078833993,
+          "seek": 160.7,
+          "bar": 63,
+          "attacks": 8,
+          "peak": 0.099675,
+          "download": "d9e2c6a716696325d4b43585de459585cb53ffba484add9faf50366619e27148",
+          "credit": "DCML",
+          "license": "CC BY-NC-SA 4.0"
+        },
+        {
+          "id": "debussy_l136_11",
+          "duration": 322.70232166891253,
+          "seek": 252.2,
+          "bar": 54,
+          "attacks": 5,
+          "peak": 0.087886,
+          "download": "e9f0aac299ba3f3e20e86f6db85c6ef3ebe5adcb40b503a504aef741c87b06b6",
+          "credit": "DCML",
+          "license": "CC BY-NC-SA 4.0"
+        },
+        {
+          "id": "debussy_l136_12",
+          "duration": 289.7110478525489,
+          "seek": 226.5,
+          "bar": 143,
+          "attacks": 19,
+          "peak": 0.1626,
+          "download": "5a9061d665ece11a25f58793bd9522b95c6f605f3a8d1972b7598f52f479d4e9",
+          "credit": "DCML",
+          "license": "CC BY-NC-SA 4.0"
+        }
+      ],
+      "errors": [],
+      "ended": true
+    },
+    "debussy-images-2": {
+      "origin": "https://opuslin.uk",
+      "viewport": {
+        "width": 1320,
+        "height": 900
+      },
+      "sequence": [
+        {
+          "id": "debussy_l111_01",
+          "duration": 277.4899571214113,
+          "seek": 216.9,
+          "bar": 39,
+          "attacks": 19,
+          "peak": 0.070356,
+          "download": "ebe0621b635642db75731b91f9fd8a86e064e8fa8ebf950eddb654848c3e52f3",
+          "credit": "DCML",
+          "license": "CC BY-NC-SA 4.0"
+        },
+        {
+          "id": "debussy_l111_02",
+          "duration": 230.56991135297267,
+          "seek": 180.3,
+          "bar": 47,
+          "attacks": 6,
+          "peak": 0.028041,
+          "download": "0eadb2431023b8d7d2a0d5aaf9c779defa6270aa777d6a78f65dcf1f48594b0f",
+          "credit": "DCML",
+          "license": "CC BY-NC-SA 4.0"
+        },
+        {
+          "id": "debussy_l111_03",
+          "duration": 156.11792042575442,
+          "seek": 122.3,
+          "bar": 80,
+          "attacks": 15,
+          "peak": 0.257304,
+          "download": "5124eb02b993e063a29694b03d475fc47fb423a82f968bfdea12780e2433f990",
+          "credit": "DCML",
+          "license": "CC BY-NC-SA 4.0"
+        }
+      ],
+      "errors": [],
+      "ended": true
+    },
+    "debussy-images-oubliees": {
+      "origin": "https://opuslin.uk",
+      "viewport": {
+        "width": 1320,
+        "height": 900
+      },
+      "sequence": [
+        {
+          "id": "debussy_l087_01",
+          "duration": 198.05532048965307,
+          "seek": 155.0,
+          "bar": 45,
+          "attacks": 13,
+          "peak": 0.14703,
+          "download": "0dd1c1b105044d31f1279dfb4a785be5592b40880c3dbf2ced2161f75aa9b8ac",
+          "credit": "DCML",
+          "license": "CC BY-NC-SA 4.0"
+        },
+        {
+          "id": "debussy_l087_02",
+          "duration": 143.36651635244198,
+          "seek": 112.3,
+          "bar": 56,
+          "attacks": 9,
+          "peak": 0.277515,
+          "download": "e8dec55983be5c08db8311bb9924bdd59a0d6b541b471314f1b328f6a94aa59e",
+          "credit": "DCML",
+          "license": "CC BY-NC-SA 4.0"
+        },
+        {
+          "id": "debussy_l087_03",
+          "duration": 263.83844721818315,
+          "seek": 206.3,
+          "bar": 140,
+          "attacks": 10,
+          "peak": 0.141742,
+          "download": "5b675f0236b9bdff96683691601c63b96239fc229b185a5d261452f0e8ec32f1",
+          "credit": "DCML",
+          "license": "CC BY-NC-SA 4.0"
+        }
+      ],
+      "errors": [],
+      "ended": true
+    },
+    "debussy-preludes-1": {
+      "origin": "https://opuslin.uk",
+      "viewport": {
+        "width": 1320,
+        "height": 900
+      },
+      "sequence": [
+        {
+          "id": "pdmx_101607",
+          "duration": 132.83698573772787,
+          "seek": 104.1,
+          "bar": 24,
+          "attacks": 13,
+          "peak": 0.035274
+        },
+        {
+          "id": "pdmx_113076",
+          "duration": 181.06628166319504,
+          "seek": 141.7,
+          "bar": 51,
+          "attacks": 14,
+          "peak": 0.169313
+        },
+        {
+          "id": "pdmx_6170327",
+          "duration": 114.40928105052618,
+          "seek": 89.7,
+          "bar": 48,
+          "attacks": 12,
+          "peak": 0.170136
+        },
+        {
+          "id": "pdmx_86980",
+          "duration": 131.49238960276335,
+          "seek": 103.1,
+          "bar": 43,
+          "attacks": 16,
+          "peak": 0.264659
+        },
+        {
+          "id": "pdmx_6078729",
+          "duration": 177.96520426716964,
+          "seek": 139.3,
+          "bar": 72,
+          "attacks": 10,
+          "peak": 0.11761
+        },
+        {
+          "id": "pdmx_86941",
+          "duration": 193.89410520162815,
+          "seek": 151.7,
+          "bar": 28,
+          "attacks": 1,
+          "peak": 0.01374
+        },
+        {
+          "id": "debussy_l117_07",
+          "duration": 162.4588637509784,
+          "seek": 127.2,
+          "bar": 55,
+          "attacks": 18,
+          "peak": 0.281616
+        },
+        {
+          "id": "pdmx_5125937",
+          "duration": 125.42722734007353,
+          "seek": 98.3,
+          "bar": 30,
+          "attacks": 6,
+          "peak": 0.06857
+        },
+        {
+          "id": "debussy_l117_09",
+          "duration": 92.86149569924831,
+          "seek": 72.9,
+          "bar": 104,
+          "attacks": 11,
+          "peak": 0.189627
+        },
+        {
+          "id": "pdmx_6305197",
+          "duration": 344.7585166541866,
+          "seek": 269.3,
+          "bar": 69,
+          "attacks": 3,
+          "peak": 0.031989
+        },
+        {
+          "id": "debussy_l117_11",
+          "duration": 171.70454503146956,
+          "seek": 134.4,
+          "bar": 75,
+          "attacks": 7,
+          "peak": 0.101177
+        },
+        {
+          "id": "pdmx_86943",
+          "duration": 129.40720368753747,
+          "seek": 101.4,
+          "bar": 69,
+          "attacks": 8,
+          "peak": 0.158742
+        }
+      ],
+      "errors": [],
+      "ended": true
+    },
+    "debussy-preludes-2": {
+      "origin": "https://opuslin.uk",
+      "viewport": {
+        "width": 1320,
+        "height": 900
+      },
+      "sequence": [
+        {
+          "id": "pdmx_6197179",
+          "duration": 144.36261955509212,
+          "seek": 113.1,
+          "bar": 42,
+          "attacks": 5,
+          "peak": 0.039365
+        },
+        {
+          "id": "pdmx_6195188",
+          "duration": 140.98526411748747,
+          "seek": 110.5,
+          "bar": 43,
+          "attacks": 9,
+          "peak": 0.039247
+        },
+        {
+          "id": "debussy_l123_03",
+          "duration": 148.0078146292273,
+          "seek": 115.9,
+          "bar": 70,
+          "attacks": 8,
+          "peak": 0.135316
+        },
+        {
+          "id": "pdmx_6189705",
+          "duration": 176.94940665617943,
+          "seek": 138.5,
+          "bar": 97,
+          "attacks": 17,
+          "peak": 0.090483
+        },
+        {
+          "id": "pdmx_6187793",
+          "duration": 133.93721271809457,
+          "seek": 105.0,
+          "bar": 41,
+          "attacks": 7,
+          "peak": 0.098732
+        },
+        {
+          "id": "pdmx_6186267",
+          "duration": 120.05404523220986,
+          "seek": 94.1,
+          "bar": 87,
+          "attacks": 6,
+          "peak": 0.136145
+        },
+        {
+          "id": "pdmx_6184900",
+          "duration": 202.77016623599218,
+          "seek": 158.7,
+          "bar": 36,
+          "attacks": 3,
+          "peak": 0.020742
+        },
+        {
+          "id": "debussy_l123_08",
+          "duration": 189.41420574690355,
+          "seek": 148.2,
+          "bar": 62,
+          "attacks": 5,
+          "peak": 0.031439
+        },
+        {
+          "id": "pdmx_6182418",
+          "duration": 139.49698444217685,
+          "seek": 109.3,
+          "bar": 43,
+          "attacks": 5,
+          "peak": 0.03799
+        },
+        {
+          "id": "debussy_l123_10",
+          "duration": 147.37496807843198,
+          "seek": 115.5,
+          "bar": 27,
+          "attacks": 17,
+          "peak": 0.23815
+        },
+        {
+          "id": "debussy_l123_11",
+          "duration": 192.22465553546178,
+          "seek": 150.4,
+          "bar": 129,
+          "attacks": 10,
+          "peak": 0.145187
+        },
+        {
+          "id": "pdmx_6177740",
+          "duration": 187.39391281428573,
+          "seek": 146.7,
+          "bar": 85,
+          "attacks": 6,
+          "peak": 0.137245
+        }
+      ],
+      "errors": [],
+      "ended": true
+    },
+    "debussy-suite-bergamasque": {
+      "origin": "https://opuslin.uk",
+      "viewport": {
+        "width": 1320,
+        "height": 900
+      },
+      "sequence": [
+        {
+          "id": "pdmx_4794865",
+          "duration": 222.87978026752947,
+          "seek": 174.3,
+          "bar": 69,
+          "attacks": 8,
+          "peak": 0.166312
+        },
+        {
+          "id": "pdmx_4794867",
+          "duration": 188.70530322475312,
+          "seek": 147.7,
+          "bar": 81,
+          "attacks": 12,
+          "peak": 0.251262
+        },
+        {
+          "id": "clair_de_lune",
+          "duration": 238.2964,
+          "seek": 186.4,
+          "bar": 57,
+          "attacks": 11,
+          "peak": 0.164624
+        },
+        {
+          "id": "pdmx_4794869",
+          "duration": 201.4204424537181,
+          "seek": 157.6,
+          "bar": 121,
+          "attacks": 6,
+          "peak": 0.163952
+        }
+      ],
+      "errors": [],
+      "ended": true
+    }
+  }
+}
