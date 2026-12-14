@@ -38,3 +38,5 @@ uv run --no-project --with playwright python scripts/audit-catalog-files.py arti
 ```
 
 MIDI 对照命令默认从 Mutopia 读取三个参考文件并核对哈希。可用 `--references DIR` 指向相同文件的本地目录。所有对照均在本机执行。
+
+- [德彪西独奏清单与主站验收](debussy-solo/README.md)记录两册前奏曲的 24 个位置、9 份新增谱与其余独奏作品的公开收录进度。

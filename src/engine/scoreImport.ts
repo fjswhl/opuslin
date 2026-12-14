@@ -744,6 +744,8 @@ export async function parseMusicXmlFile(file: File): Promise<ImportedScoreData> 
     performanceMarks,
     writtenChords: [...writtenChords.values()],
     ...stats,
+    // A tie or rest can fill the final measure without another MIDI attack.
+    barCount: Math.max(...written.map(part => part.length)),
   };
 }
 

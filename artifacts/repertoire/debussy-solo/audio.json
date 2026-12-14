@@ -1,0 +1,51 @@
+{
+  "origin": "https://opuslin.uk",
+  "samples": {
+    "debussy_l108": {
+      "seconds": 18.8,
+      "bar": 14,
+      "peak": 0.194949
+    },
+    "debussy_l117_07": {
+      "seconds": 85.0,
+      "bar": 36,
+      "peak": 0.553541
+    },
+    "debussy_l117_09": {
+      "seconds": 48.7,
+      "bar": 67,
+      "peak": 0.285875
+    },
+    "debussy_l117_11": {
+      "seconds": 89.8,
+      "bar": 49,
+      "peak": 0.111485
+    },
+    "debussy_l123_03": {
+      "seconds": 77.5,
+      "bar": 47,
+      "peak": 0.161062
+    },
+    "debussy_l123_08": {
+      "seconds": 99.0,
+      "bar": 47,
+      "peak": 0.104808
+    },
+    "debussy_l123_10": {
+      "seconds": 77.1,
+      "bar": 18,
+      "peak": 0.021217
+    },
+    "debussy_l123_11": {
+      "seconds": 100.5,
+      "bar": 87,
+      "peak": 0.172462
+    },
+    "debussy_l138": {
+      "seconds": 53.4,
+      "bar": 11,
+      "peak": 0.064722
+    }
+  },
+  "passed": true
+}

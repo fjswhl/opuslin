@@ -1,4 +1,5 @@
 import { useScoreArtwork } from './repertoire/albumIndex';
+import { useScoreStore } from '../store/useScoreStore';
 import { recordSheet } from '../store/localRecords';
 import { MusicDesk } from './music/MusicDesk';
 import { Checkbox } from './ui/checkbox';
@@ -89,7 +90,13 @@ export function StudioPanel({ publishableKey }: { publishableKey: string | null 
   const progress = useStudioStore((s) => s.progressMsg);
   const error = useStudioStore((s) => s.errorMsg);
   const pianoStatus = useStudioStore((s) => s.pianoStatus);
-  const bars = useStudioStore((s) => s.totalBars);
+  const source = useStudioStore((s) => s.performanceSource);
+  const performanceBars = useStudioStore((s) => s.totalBars);
+  const writtenBars = useScoreStore((s) =>
+    source && s.originalFile === source && s.importedScore?.kind === 'musicxml'
+      ? s.importedScore.barCount
+      : undefined,
+  );
   const duration = useStudioStore((s) => s.scoreDuration);
   const track = useStudioStore((s) => s.activeTrack);
   const showView = (id: View) => {
@@ -124,7 +131,7 @@ export function StudioPanel({ publishableKey }: { publishableKey: string | null 
             <h1>{display(title)}</h1>
             <div className="chips">
               {view !== 'music' && <Badge variant="surface">
-                <b className="tn">{bars}</b> {t('小节')}
+                <b className="tn">{writtenBars ?? performanceBars}</b> {t('小节')}
               </Badge>}
               <Badge variant="surface">
                 {savedMidi ? t('演奏时长') : t('原谱')} <b className="tn">{fmtTime(duration)}</b>

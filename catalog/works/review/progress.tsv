@@ -216,3 +216,13 @@ date	key	state	evidence	next
 2026-12-14	2389:12	暂缓	十二首练习曲 · 第 12 首 · 和弦，DCML l136-12_etudes_accords.mscx 为 CC BY-NC-SA 4.0。	另据 IMSLP #917244 或 917245 独立录谱校订，或确认非商业发布范围。
 2026-12-14	page:424981	待发布	悲歌 · CD 146，21 小节，e5eb18898153。已通过严格校谱、浏览器排版及本地起播。	检查对象哈希、主站曲序和单曲跟谱。
 2026-12-14	series:debussy-solo	待验收	核定 82 个独奏位置。已有 38，新增公开谱 9，余 35 份研究谱单列。	回读主站文件，核对两册前奏曲各 12 首的顺序播放。
+2026-12-14	page:7052	已验收	竞赛小品 · CD 117，abfa6bc0b41b。主站回读、起播、跳转至第 21 小节跟谱及结尾通过。	见 artifacts/repertoire/debussy-solo/production.json 和 proof.json。
+2026-12-14	2394:7	已验收	前奏曲集 I · 第 7 首 · 西风所见，4c14679f1f6f。主站回读、起播、跳转至第 55 小节跟谱及结尾通过。	见 artifacts/repertoire/debussy-solo/production.json 和 proof.json。
+2026-12-14	2394:9	已验收	前奏曲集 I · 第 9 首 · 中断的小夜曲，e6bb99bd04c7。主站回读、起播、跳转至第 104 小节跟谱及结尾通过。	见 artifacts/repertoire/debussy-solo/production.json 和 proof.json。
+2026-12-14	2394:11	已验收	前奏曲集 I · 第 11 首 · 帕克之舞，5c0353820ae7。主站回读、起播、跳转至第 75 小节跟谱及结尾通过。	见 artifacts/repertoire/debussy-solo/production.json 和 proof.json。
+2026-12-14	2396:3	已验收	前奏曲集 II · 第 3 首 · 葡萄酒之门，521e0584f359。主站回读、起播、跳转至第 70 小节跟谱及结尾通过。	见 artifacts/repertoire/debussy-solo/production.json 和 proof.json。
+2026-12-14	2396:8	已验收	前奏曲集 II · 第 8 首 · 水妖，baec2b301985。主站回读、起播、跳转至第 62 小节跟谱及结尾通过。	见 artifacts/repertoire/debussy-solo/production.json 和 proof.json。
+2026-12-14	2396:10	已验收	前奏曲集 II · 第 10 首 · 古瓮，52e8896cf803。主站回读、起播、跳转至第 26 小节跟谱及结尾通过。	见 artifacts/repertoire/debussy-solo/production.json 和 proof.json。
+2026-12-14	2396:11	已验收	前奏曲集 II · 第 11 首 · 交替三度，533ae691f993。主站回读、起播、跳转至第 129 小节跟谱及结尾通过。	见 artifacts/repertoire/debussy-solo/production.json 和 proof.json。
+2026-12-14	page:424981	已验收	悲歌 · CD 146，e5eb18898153。主站回读、起播、跳转至第 17 小节跟谱及结尾通过。	见 artifacts/repertoire/debussy-solo/production.json 和 proof.json。
+2026-12-14	series:debussy-solo	暂缓	公开独奏 47/82。两册前奏曲 24/24 已连播。余 34 个分曲及单列的 Étude retrouvée 未公开。	按 artifacts/repertoire/debussy-solo/catalogue.tsv 查开放来源，另核研究版本发布范围。

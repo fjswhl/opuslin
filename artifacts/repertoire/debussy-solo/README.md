@@ -41,3 +41,21 @@ uv run --no-project --with playwright python artifacts/repertoire/debussy-solo/v
 [离线解析](offline.jsonl)与[浏览器排版](engrave.json)逐首核对文件、起音数和音高指纹。9 份新谱共排出 41 页。已有的第二册第 4、9、12 首仍触发震音兼容性提示，未变更这三个旧文件。
 
 [播放器检查](verify.py)核对两册、两份独立作品和 6 份补关联谱的 32 个文件。逐一检查 9 份新谱和 6 份补关联谱的起播、跳转、跟谱与曲终，含手机尺寸触屏和桌面键盘。两册各从第一首启动顺序播放，定位到每首最后一秒检查自然接续。起播依据为发给音频引擎的音符事件和播放进度，未逐首从头听到尾，也未测量长时间漂移。
+
+## 发布结果和演奏室复核
+
+[曲库提交](https://github.com/fjswhl/pianora/commit/69431c53e9b1d91a013dbbc9ea91ab80d193d434)的 [R2 文件校验](https://github.com/fjswhl/pianora/actions/runs/49306717622)和[前端部署](https://github.com/fjswhl/pianora/actions/runs/49306663801)均已通过。回读 9 个对象后，校对发布 SQL 与本地生成结果一致，再写入 D1。主站德彪西谱本从 43 份增至 52 份，原 43 份逐份保留原哈希。
+
+- [主站两份索引和 52 个文件](deployed-index.json) · [第一册作品页](work-bk1.png) · [第二册曲目列表](debussy-preludes-2.png)
+- [本地构建](local.json)与[正式站播放器](production.json)均通过。两册分别完成 11 次接续，最后一首结束后停止。[手机尺寸的《水妖》](debussy_l123_08.png)定位到第 62 小节。
+- [音频检查](audio.json)在 9 个独立页面的最终输出节点读取波形。每份谱起播及跳至约 52% 后的峰值都大于 0.0001。报告记录跳转后的采样，未检测物理扬声器。
+- 《古瓮》最后一次起音在第 32 小节，和弦延续到第 33 小节。演奏室此前用末次起音估算，只显示 32。修正后，当前 MusicXML 的标题栏按书写小节计数，生成和选段仍按演奏时间线计算。用[本地构建回归](studio-local.json)检查了换曲、重新打开、LilyPond 回退、三个和声提示和[第 33 小节的实际定位](ending.png)。重新解析全部九份谱，起音与时值摘要均未改变。
+
+复查上述项目时，在仓库根目录运行下列命令。部署索引检查需要与线上一致的曲库快照。
+
+```sh
+out="$(mktemp -d)"
+for check in deployed audio studio; do
+  uv run --no-project --with playwright python "artifacts/repertoire/debussy-solo/$check.py" https://opuslin.uk "$out"
+done
+```
