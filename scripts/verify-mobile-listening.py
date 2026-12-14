@@ -146,6 +146,8 @@ with sync_playwright() as pw:
             shot('works-en-'+str(width),width==320)
             go('listen','.listening-record')
             page.locator('.stage-paper .playback-keyboard').wait_for()
+            page.locator('.stage-paper .follow-system image').first.wait_for()
+            expect(page.locator('.listening-view .stand-link span')).to_be_visible()
             sample = shot('listen-en-'+str(width),width in (320,844))
             assert sample['keys'] <= sample['bar'], sample
             go('transcribe','.tx-studio')

@@ -1,3 +1,4 @@
+import { StandLink } from '../music/StandLink';
 import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import {
   ArrowLeft, ArrowUpRight, AudioLines, BookOpen, ChevronDown, Download, ListMusic,
@@ -99,7 +100,7 @@ export function RecordBar({ expanded, returnTo }: { expanded: boolean; returnTo:
   }
   useEffect(() => {
     const key = (e: KeyboardEvent) => {
-      if (e.code === 'Space' && !e.defaultPrevented && e.target === document.body) {
+      if (e.code === 'Space' && !location.hash.startsWith('#stand/') && !e.defaultPrevented && e.target === document.body) {
         e.preventDefault();
         toggleRecord();
       }
@@ -185,8 +186,10 @@ export function Listening({
               <BookOpen />
               <span>{t('随奏谱')}</span>
             </Button>
-            <Button variant="outline" onClick={() => openScore(album.score)}>
-              {t('打开作品')}
+            <StandLink mode="record" id={album.score} />
+            <Button variant="outline" className="open-edition" aria-label={t('打开作品')} title={t('打开作品')}
+              onClick={() => openScore(album.score)}>
+              <span>{t('打开作品')}</span>
               <ArrowUpRight />
             </Button>
           </div>

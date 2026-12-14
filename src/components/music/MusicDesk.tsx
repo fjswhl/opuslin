@@ -1,3 +1,4 @@
+import { StandLink } from './StandLink';
 import { useScoreArtwork } from '../repertoire/albumIndex';
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { ChevronLeft, ChevronRight, Download, Expand, LoaderCircle, Pause, Piano, Play, RotateCcw, Shrink } from 'lucide-react';
@@ -199,6 +200,7 @@ export function MusicDesk({
             </div>
           )}
           <div className="piece-options" role="group" aria-label={t('演奏工具')}>
+            <StandLink id={pieceId} mode="track" />
             <Button variant="ghost" onClick={() => useStudioStore.getState().downloadMidi()}>
               <Download aria-hidden />
               <span>{t('下载 MIDI')}</span>

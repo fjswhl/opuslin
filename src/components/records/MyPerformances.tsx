@@ -1,3 +1,4 @@
+import { StandLink } from '../music/StandLink';
 import { albumArt, useAlbumIndex } from '../repertoire/albumIndex';
 import { normalizeSearch, searchTerms } from '../../../catalog/search';
 import { useEffect, useState } from 'react';
@@ -135,6 +136,7 @@ export default function MyPerformances({
               <header>
                 <Jacket {...(album ? albumArt(album, g.id) : {id: cover === -1 ? 4 : cover})} />
                 <h3>{g.title}</h3>
+                {g.id && <StandLink id={g.id} name={g.title} />}
                 {g.favorite && <FavoriteButton score={g.favorite} />}
                 {g.id && (
                   <Button

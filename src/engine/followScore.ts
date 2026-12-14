@@ -215,6 +215,14 @@ export function atTime(events: { start: number }[], time: number) {
   return left - 1;
 }
 
+// A printed bar can occur several times in a performance. Prefer the current
+// pass in either direction, then the next occurrence, then the last ending.
+export function barOccurrence(timeline: { pass: number }[], occurrences: number[], pivot: number) {
+  return occurrences.find(n => timeline[n].pass === timeline[pivot].pass)
+    ?? occurrences.find(n => n >= pivot)
+    ?? occurrences[occurrences.length - 1];
+}
+
 export function followTimeline(score: FollowScore, midi: Midi, notes: (Pick<SimpleNote, 'scoreTime' | 's'> & Partial<Pick<SimpleNote, 'd'>>)[], duration: number, withNotes = true) {
   const playbackTime = scoreToPerformanceTime(notes);
   const ticksPerWhole = midi.header.ppq * 4;

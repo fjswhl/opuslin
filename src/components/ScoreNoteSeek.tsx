@@ -2,7 +2,7 @@ import type { Midi } from '@tonejs/midi';
 import type { SimpleNote } from '../engine/arpeggio';
 import type { SheetLoader } from '../engine/sheetLayout';
 import { memo, useId, useMemo, type KeyboardEvent } from 'react';
-import { atTime, followTimeline, type FollowScore } from '../engine/followScore';
+import { atTime, barOccurrence, followTimeline, type FollowScore } from '../engine/followScore';
 import { pianoPlayer } from '../engine/instances';
 import { getLiveSession, useStudioStore } from '../store/useStudioStore';
 import { t, useLocale } from '../i18n';
@@ -114,12 +114,7 @@ export const ScoreNoteTargets = memo(function ScoreNoteTargets({
           first = false;
           function seek() {
             const pivot = index ?? Math.max(0, atTime(timeline, playback.recording?.time() ?? pianoPlayer.getCurrentTime()));
-            // Prefer this pass in either direction. For a skipped ending, use its next
-            // occurrence, or its last occurrence if all have already played.
-            const target =
-              occurrences.find((n) => timeline[n].pass === timeline[pivot].pass) ??
-              occurrences.find((n) => n >= pivot) ??
-              occurrences[occurrences.length - 1];
+            const target = barOccurrence(timeline, occurrences, pivot);
             const time = timeline[target].cues[i].start;
             if (playback.recording) playback.recording.seek(time);
             else useStudioStore.getState().seekTo(time);

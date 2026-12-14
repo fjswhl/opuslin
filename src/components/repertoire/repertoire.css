@@ -100,3 +100,8 @@
   .work-filters .choice-trigger { padding-inline: 10px; font-size: 13px; }
   .work-filters .choice-trigger span { overflow: hidden; white-space:nowrap; text-overflow:ellipsis; }
 }
+.work-actions { display: flex; align-items: center; gap: 4px; }
+@media (max-width: 540px) {
+  .work-actions .work-play { min-width: 44px; padding: 0; font-size: 0; gap: 0; }
+  .work-actions .work-play svg { width: 16px; height: 16px; }
+}

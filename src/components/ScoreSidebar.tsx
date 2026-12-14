@@ -140,8 +140,9 @@ export function ScoreSidebar({
     const source = useScoreStore.getState();
     if (!ready || !pianoReady || !source.playOnReady || source.selectedPresetId !== selectedPresetId
       || location.hash !== '#editor') return;
-    useScoreStore.setState({playOnReady: false});
-    useStudioStore.getState().playFrom(0);
+    const start = source.startAtScoreTime === undefined ? 0 : pianoPlayer.getCurrentTime();
+    useScoreStore.setState({playOnReady: false, startAtScoreTime: undefined});
+    useStudioStore.getState().playFrom(start);
   }, [ready, pianoReady, selectedPresetId]);
   useEffect(() => {
     let canceled = false;
@@ -217,7 +218,7 @@ export function ScoreSidebar({
         if (positionKey) {
           if (performance) toScore = performanceToScoreTime(take.restoredNotes);
           try {
-            const at = Number(localStorage.getItem(positionKey));
+            const at = selected.startAtScoreTime ?? Number(localStorage.getItem(positionKey));
             if (at > 0 && at < store().scoreDuration - 0.2)
               store().seekTo(performance ? scoreToPerformanceTime(take.restoredNotes)(at) : at);
             localStorage.setItem('pianora.lastPiece', JSON.stringify({ id: score?.id, title }));

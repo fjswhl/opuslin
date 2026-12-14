@@ -14,7 +14,7 @@ const assets = import.meta.glob<string>(['../../assets/records/full/*.sync.bin',
   eager: true, query: '?url&no-inline', import: 'default',
 });
 
-async function loadRecording(id: number, signal: AbortSignal): Promise<Recording> {
+export async function loadRecording(id: number, signal: AbortSignal): Promise<Recording> {
   const score = albums[id].score;
   const [midi, sync] = await Promise.all([
     fetch(assets['../../assets/score-playback/' + score + '.mid'], { signal }),

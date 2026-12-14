@@ -97,3 +97,4 @@
   .set-pages { justify-content:center; }
   .set-pages > span { order:-1; text-align:center; flex-basis:100%; }
 }
+.set-whole { display:flex; align-items:center; }

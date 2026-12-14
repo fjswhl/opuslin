@@ -107,6 +107,11 @@ export function mountAudio(element: HTMLAudioElement | null) {
 export function recordAudio() {
   return audio;
 }
+export function pauseForStand() {
+  useRecords.getState().pause();
+  stopStudio?.();
+}
+
 export const useRecords = create<Records>((set, get) => ({
   index: daily(),
   playing: false,

@@ -11,6 +11,7 @@ export const pageTitles = {
   transcribe: '听音扒谱',
   editor: '作品',
   studio: '演奏室',
+  stand: '谱架',
 } as const;
 export type Page = keyof typeof pageTitles;
 export type ReturnPage = 'records' | 'library' | 'editor' | 'works' | 'albums' | 'composers';
@@ -37,7 +38,25 @@ export function workPageId() {
 export function sharedTake() {
   return /^#studio\/([0-9a-f]{32})$/.exec(location.hash)?.[1] ?? null;
 }
+export type StandMode = 'score' | 'track' | 'record';
+
+export function standHref(id: string, mode: StandMode = 'score') {
+  return '#stand/' + mode + '/' + encodeURIComponent(id);
+}
+
+export function standRoute() {
+  if (location.hash === '#stand') return { mode: 'score' as const, id: '' };
+  const match = /^#stand\/(score|track|record)\/([^/]*)$/.exec(location.hash);
+  if (!match) return null;
+  try {
+    const id = decodeURIComponent(match[2]);
+    if (id === '.' || id === '..' || /[/?#]/.test(id)) return null;
+    return { mode: match[1] as StandMode, id };
+  } catch { return null; }
+}
+
 export function currentPage(): Page {
+  if (standRoute()) return 'stand';
   if (sharedTake()) return 'studio';
   if (workPageId()) return 'works';
   if (location.hash.startsWith('#albums/')) return 'albums';

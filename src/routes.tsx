@@ -23,6 +23,7 @@ function routePage<P extends object>(load: () => Promise<{ default: ComponentTyp
   return Object.assign(Screen, { preload });
 }
 
+export const Stand = routePage(() => import('./components/music/Stand'));
 export const StudioBar = routePage(async () => ({ default: (await import('./components/TransportBar')).StudioBar }));
 export const MyPerformances = routePage(() => import('./components/records/MyPerformances'));
 export const AccountLibrary = routePage(() => import('./components/AccountLibrary'));

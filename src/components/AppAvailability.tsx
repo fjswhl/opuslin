@@ -39,11 +39,15 @@ export function startPwa() {
     if (cover) void fetch(cover.src, {priority:'low'}).catch(() => {});
   });
   // The initial catalog requests can finish before the first worker claims this page.
-  // Replay only that public metadata through the worker; the HTTP cache supplies fresh entries.
+  // Only replay public catalog and static resources through the worker.
   if (!navigator.serviceWorker.controller) {
     navigator.serviceWorker.addEventListener('controllerchange', () => {
       const requested = performance.getEntriesByType('resource').map(entry => new URL(entry.name,location.href))
-        .filter(url => url.origin === location.origin && /^\/api\/catalog\/(composers|collections|scores)(\/|$)/.test(url.pathname));
+        .filter(url => url.origin === location.origin && (
+          /^\/api\/catalog\/(composers|collections|scores)(\/|$)/.test(url.pathname) ||
+          (location.hash.startsWith('#stand/') && !url.search &&
+            /^\/(assets\/[^/]+\.(js|css|woff2|mid|expression\.json|(compact|wide|sync)\.bin)|api\/catalog\/files\/[a-f0-9]{64}\.(ly|mid|midi|musicxml|xml|mxl))$/.test(url.pathname))
+        ));
       const urls = new Set(requested.map(u => u.href));
       // A slow first catalog request may still be in flight and absent from Resource Timing.
       if (location.hash === '' || location.hash === '#library') {

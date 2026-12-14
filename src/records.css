@@ -184,7 +184,7 @@
 .favorite[aria-pressed='true'] { color: var(--red); }
 .favorite { width: 44px; height: 44px; }
 .catalog-row {
-  display: grid; align-items: center; grid-template-columns: minmax(0, 1fr) 44px;
+  display: grid; align-items: center; grid-template-columns: minmax(0, 1fr) 44px 44px;
   border-bottom: 1px solid var(--line); gap: 4px;
 }
 .catalog-row .score-card { border: none; }
@@ -641,4 +641,47 @@
   .record-header:has(.record-search):lang(en) { gap:16px; }
   .record-header:has(.record-search):lang(en) nav { margin-left:0; gap:4px; }
   .record-header:has(.record-search):lang(en) nav a { padding-inline:5px; }
+}
+
+/* The player stays mounted behind the stand, including its queue and the
+   current audio element. Keep the page still until the stand closes. */
+html:has(.stand-layer) { overflow: hidden; overscroll-behavior: none; }
+.stand-layer {
+  position: fixed; inset: 0; z-index: 500; background: var(--card-bg); color: var(--ink);
+  display: grid; place-items: center; isolation: isolate;
+}
+.stand-link[data-slot=button] { min-width: 44px; min-height: 44px; color: var(--ink-2); }
+.stand-link[data-slot=button] svg { width: 18px; height: 18px; }
+.stand-link[data-slot=button]:hover { color: var(--red); }
+@media (max-width: 540px) {
+  .music-group header:has(.stand-link) { display: grid; grid-template-columns: auto minmax(0,1fr) 44px 44px; }
+  .music-group header:has(.stand-link) .favorite-row { grid-column: 2/-1; justify-self: start; }
+}
+
+/* The player has a narrow side column on tablets and a full row on phones.
+   Keep the stand label visible so it can be distinguished from follow mode. */
+.listening-view[data-sheet=true] .record-info .album-actions {
+  container: playback / inline-size; gap:4px;
+}
+@container playback (max-width: 520px) {
+  .listening-view .album-actions .open-edition:lang(en) span { display:none; }
+  .listening-view .record-info .album-actions .open-edition:lang(en) { width:44px; padding:0; }
+  .listening-view .record-info .album-actions .stand-link { padding:0 6px; gap:5px; }
+}
+@container playback (max-width: 405px) {
+  .listening-view .album-actions :is(.open-edition,[aria-pressed]:lang(en)) span { display:none; }
+  .listening-view .record-info .album-actions :is(.open-edition,[aria-pressed]:lang(en)) { width:44px; padding:0; }
+}
+@container playback (max-width: 318px) {
+  .listening-view .album-actions [aria-pressed] span { display:none; }
+  .listening-view .record-info .album-actions [aria-pressed] { width:44px; padding:0; }
+  .listening-view .record-info .album-actions .stand-link { padding:0 4px; font-size:12px; }
+}
+@container playback (max-width: 300px) {
+  .listening-view .record-info .album-actions .stand-link { white-space:normal; line-height:1.18; width:calc(100% - 198px); }
+  .listening-view .stand-link:lang(en) svg { display:none; }
+}
+@container playback (max-width: 264px) {
+  .listening-view .stand-link svg { display:none; }
+  .listening-view .record-info .album-actions .stand-link { padding:0; }
 }

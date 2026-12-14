@@ -1,3 +1,4 @@
+import { StandLink } from './music/StandLink';
 import { useScoreArtwork } from './repertoire/albumIndex';
 import { useScoreStore } from '../store/useScoreStore';
 import { recordSheet } from '../store/localRecords';
@@ -136,6 +137,7 @@ export function StudioPanel({ publishableKey }: { publishableKey: string | null 
               <Badge variant="surface">
                 {savedMidi ? t('演奏时长') : t('原谱')} <b className="tn">{fmtTime(duration)}</b>
               </Badge>
+              {!busy && !live && <StandLink id={pieceId} mode="track" />}
               <SaveRecord
                 notation={() => recordSheet(useStudioStore.getState())}
                 pieceId={pieceId}

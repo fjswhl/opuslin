@@ -1,3 +1,4 @@
+import { StandLink } from '../music/StandLink';
 import { useListReturn } from './useListReturn';
 import { useEffect, useRef, useState } from 'react';
 import { ArrowLeft, ArrowRight, ArrowUpRight, BookOpen, ChevronRight, Disc3, Play, Search } from 'lucide-react';
@@ -82,10 +83,13 @@ function Badge({ work }: { work: Work }) {
 function ScoreButton({ score, openScore }: { score: Work['scores'][number]; openScore: OpenScore }) {
   const chinese = useLocale() === 'zh-CN';
   const [id, name, english] = score;
-  return <Button variant="secondary" className="work-play" onClick={() => openScore(id, true)}
+  return <div className="work-actions">
+    <StandLink id={id} name={chinese ? name : english || name} />
+    <Button variant="secondary" className="work-play" onClick={() => openScore(id, true)}
     aria-label={t('播放《{0}》', chinese ? name : english || name)}>
     <Play fill="currentColor" aria-hidden />{t('播放')}
-  </Button>;
+    </Button>
+  </div>;
 }
 
 function Details({ work: w, part, openScore }: { work: Work; part: number; openScore: OpenScore }) {

@@ -1,3 +1,4 @@
+import { StandLink } from '../music/StandLink';
 import { albumOrigin, returnToComposer } from './composerReturn';
 import { useListReturn } from './useListReturn';
 import { useMemo, useState } from 'react';
@@ -61,10 +62,12 @@ function AlbumPage({ album, openScore }: { album: Album; openScore: Props['openS
             <Play fill="currentColor" aria-hidden/>{t(playable.length > 1 ? '顺序播放' : '播放')}
           </Button>
           {album.whole?.map(score => (
-            <Button key={score[0]} variant="outline" title={scoreTitle(score, chinese)}
-              onClick={() => openScore(score[0], true)}>
-              <Play aria-hidden/>{t('播放全曲谱本')}
-            </Button>
+            <div className="set-whole" key={score[0]}>
+              <Button variant="outline" title={scoreTitle(score, chinese)} onClick={() => openScore(score[0], true)}>
+                <Play aria-hidden/>{t('播放全曲谱本')}
+              </Button>
+              <StandLink id={score[0]} name={scoreTitle(score, chinese)} />
+            </div>
           ))}
           {!!common && <Button asChild variant="outline"><a href={'#works/'+common}>
             <BookOpen aria-hidden/>{t('查看作品资料')}</a></Button>}
@@ -98,6 +101,7 @@ function AlbumPage({ album, openScore }: { album: Album; openScore: Props['openS
           <div className="set-controls">
             {page && !common && <Button asChild variant="ghost" size="icon"><a href={'#works/'+page}
               aria-label={t('查看《{0}》的作品资料', name)} title={t('查看作品资料')}><BookOpen aria-hidden/></a></Button>}
+            {selected && <StandLink id={selected[0]} name={name} />}
             {selected
               ? <Button className="set-play" aria-label={t('播放《{0}》', name)} variant="secondary" onClick={() => play(selected)}>
                   <Play fill="currentColor" aria-hidden/><span>{t('播放')}</span>

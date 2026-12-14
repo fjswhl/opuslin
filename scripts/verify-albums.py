@@ -71,7 +71,15 @@ with sync_playwright() as pw:
             for score in json.loads(file.read_text())['scores']:
                 if score['collection'] not in ('原创钢琴小品','流行钢琴改编'):
                     expected[score['composer'], score['collection'], score['id']] += 1
-        actual = Counter((a['composer'],a['name'],score[0]) for a in albums for tr in a['tracks'] for score in tr['scores'])
+        # Published album names can differ from a source collection. Whole-score
+        # editions sit next to the track list and must also appear exactly once.
+        collection = {sid: name for composer, name, sid in expected}
+        actual = Counter()
+        for album in albums:
+            scores = [s for tr in album['tracks'] for s in tr['scores']] + album.get('whole', [])
+            for sid, *_ in scores:
+                assert collection[sid] in [album['name'], *album.get('collections', [])]
+                actual[album['composer'],collection[sid],sid] += 1
         assert expected == actual and len({a['id'] for a in albums}) == len(albums)
         report.update(albums=len(albums), editions=len(actual), composers=len({a['composer'] for a in albums}))
         shot('albums')
@@ -102,10 +110,13 @@ with sync_playwright() as pw:
         page.set_viewport_size({'width':390,'height':844})
         page.locator('#set-debussy-preludes-1').tap()
         expect(tracks).to_have_count(12)
-        expect(page.locator('.set-gap')).to_have_count(3)
-        expect(page.locator('.set-gap button')).to_have_count(0)
-        expect(page.locator('.set-play')).to_have_count(9)
-        shot('partial-phone')
+        debussy = next(a for a in albums if a['id']=='debussy-preludes-1')
+        available = sum(bool(tr['scores']) for tr in debussy['tracks'])
+        expect(page.locator('.set-gap')).to_have_count(12-available)
+        expect(page.locator('.set-gap button,.set-gap .stand-link')).to_have_count(0)
+        expect(page.locator('.set-play')).to_have_count(available)
+        expect(tracks.locator('.stand-link')).to_have_count(available)
+        shot('preludes-phone')
         page.locator('.set-back').tap()
         expect(page.locator('.set-filters .choice-trigger')).to_have_attribute('data-value','Debussy')
         page.get_by_role('button',name='清除筛选').tap()
@@ -124,6 +135,7 @@ with sync_playwright() as pw:
         picker.scroll_into_view_if_needed()
         choose_option(picker,'wtc_prelude_893a')
         expect(picker).to_have_attribute('data-value','wtc_prelude_893a')
+        expect(tracks.nth(46).locator('.stand-link')).to_have_attribute('href','#stand/score/wtc_prelude_893a')
         shot('versions-narrow')
         page.set_viewport_size({'width':1300,'height':900})
         choose_language(page,'zh-CN')
@@ -153,14 +165,15 @@ with sync_playwright() as pw:
         shot('continuous')
         slider.fill(str(round(float(slider.get_attribute('max'))-1,1)))
         page.evaluate('window.attacks=0')
-        is_playing('Op. 9 No. 2')
+        is_playing('降 E 大调夜曲')
+        expect(page.locator('.piece-options .stand-link')).to_have_attribute('href','#stand/track/'+albums[0]['tracks'][1]['scores'][0][0])
         expect(page.locator('#listeningVersion')).to_have_attribute('data-value', 'virtuosonet')
         assert page.locator('.piece-art .jacket').inner_html() == cover
         page.get_by_text('取消连播 · 余 1 首',exact=True).click()
         expect(page.get_by_text(re.compile('取消连播'))).to_have_count(0)
         slider.fill(str(round(float(slider.get_attribute('max'))-1,1)))
         expect(page.locator('#playBtn')).to_have_attribute('title','播放 (Space)',timeout=12000)
-        expect(page.locator('.piece-name h1')).to_contain_text('Op. 9 No. 2')
+        expect(page.locator('.piece-name h1')).to_contain_text('降 E 大调夜曲')
         report['advancedAndCancelled'] = True
         go('albums/unknown-id')
         expect(page.get_by_text('找不到这个作品集。',exact=True)).to_be_visible()

@@ -23,7 +23,7 @@ type Cue = ReturnType<typeof followTimeline>[number]['cues'][number];
 
 // A keyed system stays mounted when the preview becomes the current line.
 // Keep both layers for that line only, even during rests between its notes.
-function SystemImages({ row, page, pageBox, book, cue, fail }: {
+export function SystemImages({ row, page, pageBox, book, cue, fail }: {
   row: SystemRow; page: string; pageBox: number[]; book: boolean; cue?: Cue; fail: () => void;
 }) {
   const [image, setImage] = useState<RowImage>();

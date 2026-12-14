@@ -1,9 +1,9 @@
 import { flushSync } from 'react-dom';
 import './routeMotion.css';
-import { albumPageId, composerPageId, currentPage, sharedTake, workPageId, type Page } from './navigation';
+import { albumPageId, composerPageId, currentPage, sharedTake, standRoute, workPageId, type Page } from './navigation';
 
 export function readRoute() {
-  return { page: currentPage(), albumId: albumPageId(), composerId: composerPageId(), workId: workPageId(), shareId: sharedTake() };
+  return { hash: location.hash, stand: standRoute(), page: currentPage(), albumId: albumPageId(), composerId: composerPageId(), workId: workPageId(), shareId: sharedTake() };
 }
 type Route = ReturnType<typeof readRoute>;
 
@@ -39,7 +39,7 @@ function cover(route: Route, other: Route) {
   if (width && top < innerHeight && bottom > 0) return node;
 }
 
-export function watchNavigation(render: (next: Route) => void, prepare: (page: Page) => Promise<unknown> | undefined) {
+export function watchNavigation(render: (next: Route, from: Route) => void, prepare: (page: Page) => Promise<unknown> | undefined) {
   const root = document.documentElement;
   const motion = matchMedia('(prefers-reduced-motion: reduce)');
   const restoration = history.scrollRestoration;
@@ -65,6 +65,13 @@ export function watchNavigation(render: (next: Route) => void, prepare: (page: P
     const to = readRoute();
     const from = shown;
     stop();
+    // The stand covers a mounted player. Returning must not remount it,
+    // reset its queue or move the catalogue underneath the reader.
+    if (to.stand || from.stand) {
+      shown = to;
+      flushSync(() => render(to, from));
+      return;
+    }
     const loading = prepare(to.page);
     // Never hold the browser's snapshot lock across a network request.
     if (loading) await Promise.race([loading.catch(() => {}), new Promise(resolve => setTimeout(resolve, 120))]);
@@ -73,7 +80,7 @@ export function watchNavigation(render: (next: Route) => void, prepare: (page: P
       if (id !== revision) return;
       shown = to;
       window.scrollTo(0, 0);
-      flushSync(() => render(to));
+      flushSync(() => render(to, from));
     }
     if (motion.matches || document.hidden) return commit();
     if (typeof document.startViewTransition !== 'function') {

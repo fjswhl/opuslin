@@ -6,13 +6,13 @@ import { Suspense, useEffect, useRef, useState } from 'react';
 import { Plus } from 'lucide-react';
 import { Collection, Discover } from './components/records/Collection';
 import { Listening, RecordAudio, RecordBar } from './components/records/Listening';
-import { useRecords, watchFavorites } from './store/recordPlayer';
+import { pauseForStand, useRecords, watchFavorites } from './store/recordPlayer';
 import { Button } from './components/ui/button';
 import { Library } from './components/Library';
 import { useComposers } from './engine/presets';
 import { useScoreStore, type AlbumPlayback } from './store/useScoreStore';
 import {
-  AccountLibrary, AlbumBrowser, Composers, MyPerformances, Repertoire, StudioBar,
+  AccountLibrary, AlbumBrowser, Composers, MyPerformances, Repertoire, Stand, StudioBar,
   TranscribePanel, Workspace, prepareRoute,
 } from './routes';
 
@@ -48,6 +48,8 @@ export function App() {
     return () => abort.abort();
   }, [online]);
   const [{page, workId, albumId, composerId, shareId}, setRoute] = useState(readRoute);
+  const [stand, setStand] = useState(() => readRoute().stand);
+  const beneath = useRef<{ hash: string; focus: Element | null } | undefined>(undefined);
   const [composerQuery, setComposerQuery] = useState('');
   const composers = useComposers(page === 'library' || (page === 'composers' && !composerId));
   const [returnTo, setReturnTo] = useState<ReturnPage>('library');
@@ -59,7 +61,7 @@ export function App() {
   const favoriteError = useRecords((s) => s.favoriteError);
   const search = query.trim();
   useEffect(() => {
-    if (shareId || page === 'profile') return;
+    if (stand || shareId || page === 'profile') return;
     let disposed = false;
     let stop: (() => void) | undefined;
     const timer = window.setTimeout(() => {
@@ -74,12 +76,29 @@ export function App() {
       clearTimeout(timer);
       stop?.();
     };
-  }, [shareId, page === 'profile']);
+  }, [shareId, page === 'profile', stand]);
   const upload = useRef<HTMLInputElement>(null);
   const pipelineBusy = useScoreStore((s) => s.pipelineBusy);
   const { selectPreset, importFile } = useScoreStore.getState();
   const fileError = useScoreStore((s) => s.error);
-  useEffect(() => watchNavigation(route => {
+  useEffect(() => watchNavigation((route, from) => {
+    setStand(route.stand);
+    if (route.stand) {
+      if (!from.stand) beneath.current = { hash: from.hash, focus: document.activeElement };
+      pauseForStand();
+      useScoreStore.setState({ playOnReady: false });
+      return;
+    }
+    if (from.stand) {
+      const original = beneath.current;
+      beneath.current = undefined;
+      if (original?.hash === route.hash) {
+        const focus = original.focus;
+        if (focus instanceof HTMLElement) requestAnimationFrame(() => focus.focus({ preventScroll: true }));
+        return;
+      }
+      window.scrollTo(0, 0);
+    }
     const next = route.page;
     setRoute(route);
     if (next !== 'editor') useScoreStore.setState({playOnReady: false, albumPlayback: undefined});
@@ -96,8 +115,17 @@ export function App() {
     location.hash = 'editor';
   }
   const importScore = () => upload.current?.click();
-  return (
-    <div
+  function closeStand() {
+    if (beneath.current !== undefined) history.back();
+    else location.replace('#library');
+  }
+  function listenFrom(id: string, time: number) {
+    void Workspace.preload().catch(() => {});
+    void selectPreset(id, true, undefined, time);
+    location.replace('#editor');
+  }
+  const shell = (
+    <div inert={!!stand}
       className={
         'shell page-' +
         page +
@@ -231,4 +259,13 @@ export function App() {
         ))}
     </div>
   );
+  return <>
+    {shell}
+    {stand && <div className="stand-layer">
+      <Suspense fallback={<p role="status">{t('正在打开谱架…')}</p>}>
+        <Stand key={stand.mode + '/' + stand.id} request={stand} direct={page === 'stand'}
+          close={closeStand} listenFrom={listenFrom} />
+      </Suspense>
+    </div>}
+  </>;
 }

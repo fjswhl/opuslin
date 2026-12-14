@@ -1,6 +1,9 @@
-@import 'tailwindcss';
+@import 'tailwindcss' source('./');
 @import 'tw-animate-css';
 @import '@fontsource-variable/schibsted-grotesk/wght.css';
+
+/* Offline prototypes and test reports are not application templates. */
+@source '../index.html';
 
 @custom-variant dark (&:is(.dark *));
 

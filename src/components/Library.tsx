@@ -1,3 +1,4 @@
+import { StandLink } from './music/StandLink';
 import { FavoriteButton } from './records/Collection';
 import { AlbumLinks } from './repertoire/AlbumLinks';
 import { composerHref } from '../navigation';
@@ -191,6 +192,7 @@ export function Library({ openScore, search, composers }: {
                       <ChevronRight />
                     </span>
                   </button>
+                  <StandLink id={p.id} name={name} />
                   <FavoriteButton score={p} />
                 </div>
               );

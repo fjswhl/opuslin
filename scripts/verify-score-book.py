@@ -66,7 +66,10 @@ with sync_playwright() as pw:
         expect(active.locator(".follow-cue rect")).to_be_visible()
         assert stats["measure"][0] <= stats["cursor"] <= stats["measure"][1]
         assert 0 <= stats["paper"][0] < stats["cursor"] < stats["paper"][1] <= stats["screen"]+1
-        assert stats["bottom"] <= stats["player"]+1 and stats["minButton"] >= 43
+        assert stats["bottom"] <= stats["player"]+1
+        # The short landscape transport uses 38px controls. The stand remains a
+        # separate, full-size touch target below the cover.
+        assert stats["minButton"] >= (38 if name == "landscape" else 43)
         assert stats["height"] <= 60
         return stats
 
@@ -131,14 +134,23 @@ with sync_playwright() as pw:
             watch.observe(document.querySelector('.desk-reader'), {childList:true,subtree:true});
         }""")
         page.set_viewport_size({"width":844,"height":390})
-        expect(reader.locator('.follow-score[data-compact="false"] .follow-system')).to_have_count(2,timeout=60000)
+        expect(reader.locator('.follow-score[data-compact="false"] .follow-system')).to_have_count(1,timeout=60000)
         report["rotationGaps"] = page.evaluate("() => { watch.disconnect(); return window.gaps; }")
         assert report["rotationGaps"] == 0
         expect(active).to_have_attribute("data-bar",second)
         snapshot("landscape")
+        stand = page.locator(".piece-options .stand-link")
+        assert stand.evaluate("e=>Math.min(e.offsetWidth,e.offsetHeight)>=44")
+        stand.tap()
+        expect(page.locator(".stand-cue")).to_have_attribute("data-bar",second)
+        page.screenshot(path=out/"landscape-stand.png", animations="disabled")
+        page.keyboard.press("Escape")
+        expect(page.locator(".stand-layer")).to_have_count(0)
+        expect(active).to_have_attribute("data-bar",second)
         page.locator("#seekSlider").press("End")
         expect(reader.get_by_role("button", name="下一小节")).to_be_disabled()
         assert not report["errors"]
+        (out/"failure.png").unlink(missing_ok=True)
         report["passed"] = True
     finally:
         if not report.get("passed"):
