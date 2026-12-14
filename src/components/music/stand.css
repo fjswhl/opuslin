@@ -33,13 +33,95 @@
 }
 .stand .stand-rack {
   margin:0 max(15px,2vw) 14px max(20px,2.5vw);
-  display:grid; grid-template-columns:minmax(0,1fr); grid-template-rows:repeat(2,minmax(0,1fr));
+  container-type:inline-size;
   min-height:0; position:relative; cursor:pointer; user-select:none; -webkit-user-select:none;
-  touch-action:manipulation; padding:8px clamp(10px,1.5vw,24px) 10px clamp(24px,3vw,42px);
+  --paper-top:8px; --paper-bottom:10px;
+  touch-action:manipulation; padding:var(--paper-top) clamp(10px,1.5vw,24px) var(--paper-bottom) clamp(24px,3vw,42px);
 }
 .stand .stand-rack[data-spread=true] {
   margin-inline:max(16px,1.8vw); padding:10px 1.2vw;
-  grid-template-rows:minmax(0,1fr); grid-template-columns:repeat(2,minmax(0,1fr)); column-gap:4%;
+}
+.stand-leaf {
+  position:absolute; inset:0; display:grid; padding:inherit; grid-template:minmax(0,1fr) / minmax(0,1fr);
+  --middle:calc(50% + (var(--paper-top) - var(--paper-bottom)) / 2);
+}
+.stand-leaf[data-side=whole] { grid-template-rows:repeat(2,minmax(0,1fr)); }
+.stand-leaf[data-side=top] { bottom:auto; height:var(--middle); padding-bottom:0; }
+.stand-leaf[data-side=bottom] { top:var(--middle); padding-top:0; }
+.stand-leaf[data-side=left] { right:50%; padding-right:2cqw; }
+.stand-leaf[data-side=right] { left:50%; padding-left:2cqw; }
+.stand-rack :is(.score-binding,.score-ribbon) { z-index:5; }
+
+/* Every face pivots at the brass rings. The clipped corner peels first,
+   then the reflected light travels across the sheet as it goes edge-on. */
+@media (prefers-reduced-motion:no-preference) {
+  .stand-leaf[data-phase] {
+    --duration:310ms; --delay:0ms; --way:normal;
+    --sign:1; --hinge:0%; --edge:100%; --light:90deg; --tilt:-.65deg;
+    --depth:max(1100vw,12000px);
+    --curl:min(13cqw,14dvh,126px);
+    --flight:var(--duration) cubic-bezier(.35,.02,.64,.99) var(--delay) var(--way) both;
+    pointer-events:none;
+  }
+  .stand-rack[data-paired=true] .stand-leaf[data-phase] { --duration:224ms; --flight:var(--duration) ease-in var(--delay) var(--way) both; }
+  .stand-rack[data-paired=true] .stand-leaf:is([data-phase=land],[data-phase=cover]) { --delay:var(--duration); }
+  .stand-leaf[data-side=left] { --sign:-1; --hinge:100%; --edge:0%; --light:270deg; }
+  .stand-leaf:is([data-phase=land],[data-phase=cover]) { --way:reverse; }
+  .stand-leaf:is([data-phase=lift],[data-phase=land],[data-phase=cover]) {
+    background:url('../../assets/score-paper.svg'),linear-gradient(var(--light),#ebdcc5,#fffaf1 5%,#fffcf6 50%,#fdf8ef 92%,#fffdf9);
+    border-radius:inherit;
+  }
+  .stand-leaf:is([data-phase=lift],[data-phase=land]) {
+    z-index:3; transform-origin:var(--hinge) 50%; backface-visibility:hidden;
+    animation:stand-fold var(--flight);
+  }
+  .stand-leaf[data-side=top] { transform-origin:left bottom; --depth:max(1900vw,16000px); }
+  .stand-leaf[data-side=bottom] { transform-origin:left top; --tilt:.65deg; --depth:max(1900vw,16000px); }
+  .stand-leaf[data-phase]::before,.stand-leaf[data-phase]::after { content:""; position:absolute; pointer-events:none; }
+  .stand-leaf:is([data-phase=lift],[data-phase=land])::before {
+    inset:0; z-index:1; background:linear-gradient(var(--light),#44210d73,#7d4c2740 21%,#ffedd316 45%,#fffcee88 68%,#fff6de0a 84%,#85543255);
+    animation:stand-sheen var(--flight);
+  }
+  .stand-leaf:is([data-phase=lift],[data-phase=land])::after {
+    bottom:0; left:var(--edge); width:var(--curl); height:var(--curl); z-index:2;
+    transform-origin:left bottom;
+    background:linear-gradient(45deg,#b29265 31%,#ecdbbf 34%,#fffdf5 40%,#f3e5cc 49%,#d0b893 64%,#56352052 65%,transparent 75%);
+    clip-path:polygon(0 36%,70% 30%,64% 100%,0 100%);
+    animation:stand-corner var(--flight);
+  }
+  .stand-leaf[data-phase=cover] { z-index:1; }
+  .stand-leaf:is([data-phase=cover],[data-phase=reveal])::before {
+    inset:0; z-index:1; background:linear-gradient(var(--light),#492a1190,#733e1845 50%,#4c291356 83%,transparent);
+    transform-origin:var(--hinge) 50%; animation:stand-shadow var(--flight);
+  }
+}
+@keyframes stand-fold {
+  0% {
+    transform:perspective(var(--depth)) rotateY(0deg) skewY(0deg);
+    clip-path:polygon(var(--hinge) 0,var(--edge) 0,var(--edge) 100%,var(--edge) 100%,var(--hinge) 100%);
+  }
+  52% {
+    transform:perspective(var(--depth)) rotateY(calc(-39deg * var(--sign))) skewY(calc(var(--tilt) * var(--sign)));
+    clip-path:polygon(var(--hinge) 0,var(--edge) 0,var(--edge) calc(100% - var(--curl) * .64),calc(var(--edge) - var(--sign) * var(--curl) * .64) 100%,var(--hinge) 100%);
+  }
+  100% {
+    transform:perspective(var(--depth)) rotateY(calc(-90deg * var(--sign))) skewY(0deg);
+    clip-path:polygon(var(--hinge) 0,var(--edge) 0,var(--edge) 100%,var(--edge) 100%,var(--hinge) 100%);
+  }
+}
+@keyframes stand-corner {
+  0%,100% { transform:scale(0); }
+  52% { transform:scaleX(calc(-1 * var(--sign))); }
+}
+@keyframes stand-sheen {
+  from { opacity:0; transform:scaleX(1.6); }
+  62% { opacity:.72; }
+  to { opacity:1; transform:scaleX(1); }
+}
+@keyframes stand-shadow {
+  from { opacity:0; transform:scaleX(1); }
+  52% { opacity:.82; transform:scaleX(.97); }
+  to { opacity:.2; transform:scaleX(.24); }
 }
 /* In a spread the two sheets meet under the same brass binding. */
 .stand-rack[data-spread=true]::before {
@@ -118,7 +200,7 @@
   .stand-progress { font-size:12px; margin-inline:auto; }
   .stand-progress span { text-align:center; line-height:1.15; }
   .stand-page .stand-listen { flex-direction:column; gap:2px; padding:0 5px; font-size:11px; }
-  .stand .stand-rack { margin:0 10px 12px 14px; padding:2px 4px 6px 14px; }
+  .stand .stand-rack { margin:0 10px 12px 14px; --paper-top:2px; --paper-bottom:6px; padding-inline:14px 4px; }
   .stand-rack .score-binding { width:17px; left:-8px; }
   .stand-rack .score-ribbon { width:13px; height:25px; }
   .stand-rack .stand-index { font-size:15px; }
@@ -131,7 +213,7 @@
   .stand-title h1 { font-size:19px; }
   .stand-signature,.stand-title p,.stand-progress span,.stand-back span,.stand-next span { display:none; }
   .stand-switch { padding-block:1px; }
-  .stand .stand-rack { padding-block:5px; margin-bottom:10px; }
+  .stand .stand-rack { --paper-top:5px; --paper-bottom:5px; margin-bottom:10px; }
   .stand-index { font-size:12px; }
 }
 @media(max-height:420px){

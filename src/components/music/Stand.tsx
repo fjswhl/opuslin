@@ -124,6 +124,24 @@ function Reader({ request, book, direct, close, listenFrom, fail, large, zoom }:
   const total = Math.ceil(groups.length / 2);
   const atStart = !preview && base === 0;
   const atEnd = page === total;
+  // Keep just the outgoing paper mounted. The new position takes effect
+  // immediately, even when a pedal sends a second turn before the first lands.
+  const [outgoing, leave] = useState<{
+    first: number; second: number; preview: boolean; direction: number;
+    groups: typeof groups; half: boolean; picking: boolean;
+  }>();
+  const flip = outgoing?.groups === groups && outgoing.half === half && outgoing.picking === picking ? outgoing : undefined;
+  useLayoutEffect(() => {
+    if (!outgoing) return;
+    if (!flip) { leave(undefined); return; }
+    const animations = rack.current!.getAnimations({subtree:true}).filter(a =>
+      a instanceof CSSAnimation && a.animationName === 'stand-fold');
+    let active = true;
+    void Promise.allSettled(animations.map(a => a.finished)).then(() => {
+      if (active) leave(undefined);
+    });
+    return () => { active = false; };
+  }, [flip, outgoing]);
 
   useEffect(() => {
     try {
@@ -137,9 +155,13 @@ function Reader({ request, book, direct, close, listenFrom, fail, large, zoom }:
     const step = base + Number(preview) + direction * (half ? 1 : 2);
     if (step < 0 || step > (total - 1) * 2) return;
     const bar = groups[step]?.first;
-    if (bar !== undefined) mark({ bar, preview: step % 2 === 1 });
+    if (bar === undefined) return;
+    leave(!flip && rack.current?.getAnimations && matchMedia('(prefers-reduced-motion: no-preference)').matches
+      ? { first, second, preview, direction, groups, half, picking } : undefined);
+    mark({ bar, preview: step % 2 === 1 });
   }
   function jump(last: boolean) {
+    leave(undefined);
     const bar = groups[last ? (total - 1) * 2 : 0]?.first;
     if (bar !== undefined) mark({ bar, preview: false });
   }
@@ -215,6 +237,24 @@ function Reader({ request, book, direct, close, listenFrom, fail, large, zoom }:
     </section>;
   }
 
+  function leaf(index: number, side: 'left' | 'right' | 'top' | 'bottom' | 'whole', old = false) {
+    const leading = side !== 'right' && side !== 'bottom';
+    const changed = flip && (side === 'whole' || (leading ? flip.first !== first : flip.second !== second));
+    if (old && !changed) return null;
+    // A right-hand leaf lifts on advance and lands on rewind. On the other
+    // side of the rings its reverse face follows the complementary path.
+    const lifts = flip && (flip.direction > 0) !== (side === 'left');
+    const phase = !changed ? undefined : lifts ? old ? 'lift' : 'reveal' : old ? 'cover' : 'land';
+    return <div className="stand-leaf" key={index} data-side={side} data-phase={phase} inert={old}>
+      {panel(index, leading && (old ? flip!.preview : preview))}
+      {side === 'whole' && panel(index + 1, false)}
+    </div>;
+  }
+  function leaves(position: {first:number; second:number}, old = false) {
+    if (!spread && !half) return [leaf(position.first, 'whole', old)];
+    return [leaf(position.first, spread ? 'left' : 'top', old), leaf(position.second, spread ? 'right' : 'bottom', old)];
+  }
+
   return <div className="stand-page" data-quiet={expanded} data-picking={picking}>
     <header>
       <Button variant="ghost" size="icon" onClick={close} aria-label={t('退出谱架')} title={t('退出谱架')}>
@@ -241,7 +281,7 @@ function Reader({ request, book, direct, close, listenFrom, fail, large, zoom }:
         </Button>
       </div>
     </header>
-    <div ref={rack} className="stand-rack score-book" data-spread={spread}
+    <div ref={rack} className="stand-rack score-book" data-spread={spread} data-paired={spread && !half}
       onPointerDown={e => { down.current = e.isPrimary && !picking ? {x:e.clientX,y:e.clientY} : null; }}
       onPointerCancel={() => {down.current = null;}}
       onPointerUp={e => {
@@ -257,7 +297,7 @@ function Reader({ request, book, direct, close, listenFrom, fail, large, zoom }:
       }}>
       <div className="score-binding" aria-hidden="true" />
       <div className="score-ribbon" aria-hidden="true" />
-      {size.width > 0 && <>{panel(first, preview)}{panel(second, false)}</>}
+      {size.width > 0 && [...leaves({first,second}), ...flip ? leaves(flip, true) : []]}
       {preview && !spread && <div className="stand-bridge" aria-hidden><ArrowUp/></div>}
     </div>
     <footer>

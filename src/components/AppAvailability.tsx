@@ -38,9 +38,10 @@ export function startPwa() {
     const cover = document.querySelector<HTMLImageElement>('.single-sleeve img');
     if (cover) void fetch(cover.src, {priority:'low'}).catch(() => {});
   });
-  // The initial catalog requests can finish before the first worker claims this page.
+  // A previous worker doesn't know the new stand chunk hashes either. On upgrade
+  // the first online reading must warm the new cache before a subsequent offline visit.
   // Only replay public catalog and static resources through the worker.
-  if (!navigator.serviceWorker.controller) {
+  if (!navigator.serviceWorker.controller || location.hash.startsWith('#stand/')) {
     navigator.serviceWorker.addEventListener('controllerchange', () => {
       const requested = performance.getEntriesByType('resource').map(entry => new URL(entry.name,location.href))
         .filter(url => url.origin === location.origin && (

@@ -90,7 +90,7 @@ def inspect_sizes(page, browser):
     page.keyboard.press('Home')
     page.locator('.stand-switch button').last.tap()
     page.locator('.stand-controls button:has(.lucide-zoom-in)').tap()
-    page.wait_for_selector('.stand-part:nth-of-type(2):not([data-first="10"])')
+    page.locator('.stand-part[data-first="10"]').wait_for(state='detached')
     big = frame(page)
     assert big[1]['first'] < a[1]['first']
     page.locator('.stand-controls button:has(.lucide-zoom-out)').tap()
@@ -112,6 +112,75 @@ def inspect_sizes(page, browser):
     assert not hits,hits[:2]
     log(browser+'-viewports',widths)
     log(browser+'-audio-downloads',len(hits))
+
+
+def paper_turns(page,engine):
+    goto(page,route)
+    original = frame(page)
+    page.keyboard.press('PageDown')
+    assert not page.locator('.stand-leaf[inert]').count()
+    assert frame(page)[1] == original[1]
+    page.keyboard.press('Home')
+    page.emulate_media(reduced_motion='no-preference')
+    # Freeze actual browser animations, including paper and shadow, at a repeatable instant.
+    def freeze(progress,name):
+        state = page.evaluate("""progress=>{
+          const rack=document.querySelector('.stand-rack')
+          const turns=rack.getAnimations({subtree:true})
+          const duration=Math.max(...turns.map(a=>a.effect.getComputedTiming().endTime))
+          for(const a of turns){a.pause(); a.currentTime=progress*duration}
+          return [duration,rack.querySelectorAll('.stand-leaf[inert]').length,
+            [...rack.querySelectorAll('.stand-leaf')].some(el=>getComputedStyle(el).transform.startsWith('matrix3d'))]
+        }""",progress)
+        assert 150 < state[0] <= 500 and state[1] and state[2], state
+        page.wait_for_timeout(65)
+        page.screenshot(path=out/(engine+'-'+name+'.png'))
+    def finish():
+        page.evaluate("document.querySelector('.stand-rack').getAnimations({subtree:true}).forEach(a=>a.finish())")
+        page.locator('.stand-leaf[inert]').first.wait_for(state='detached',timeout=2000)
+    page.touchscreen.tap(770,600)
+    freeze(.56,'half-lift')
+    assert page.locator('.stand-part[data-first="10"]').evaluate("e=>getComputedStyle(e.parentElement).transform")=='none'
+    finish()
+    assert frame(page)[1]==original[1]
+    page.keyboard.press('ArrowLeft')
+    freeze(.52,'half-back')
+    finish()
+    assert frame(page)==original
+    page.locator('.stand-switch button').first.tap()
+    page.touchscreen.tap(774,580)
+    freeze(.66,'portrait-full')
+    assert page.locator('.stand-leaf[inert] .stand-part').count()==2
+    finish()
+    page.keyboard.press('Home')
+    page.set_viewport_size(dict(width=1194,height=834))
+    spread=frame(page)
+    page.keyboard.press('ArrowRight')
+    freeze(.28,'spread-lift')
+    freeze(.73,'spread-land')
+    finish()
+    assert frame(page)[0]['first']==19
+    page.locator('.stand-back').tap()
+    page.locator('.stand-leaf[inert]').first.wait_for(state='detached',timeout=1500)
+    assert frame(page)==spread
+    page.locator('.stand-switch button').last.tap()
+    page.touchscreen.tap(1100,380)
+    freeze(.36,'spread-half')
+    assert page.locator('.stand-leaf[data-side=right][data-phase]').count()==0
+    page.emulate_media(reduced_motion='reduce')
+    page.locator('.stand-leaf[inert]').first.wait_for(state='detached',timeout=1500)
+    assert frame(page)[1]==spread[1]
+    page.keyboard.press('Home')
+    page.emulate_media(reduced_motion='no-preference')
+    for key in ['PageDown','PageDown','PageUp','PageUp']:
+        page.keyboard.press(key)
+    page.locator('.stand-leaf[inert]').first.wait_for(state='detached',timeout=1500)
+    assert frame(page)==spread
+    page.keyboard.press('PageDown')
+    page.set_viewport_size(dict(width=834,height=1194))
+    assert frame(page)[1]==original[1]
+    assert not page.locator('.stand-leaf[inert]').count()
+    log(engine+'-paper',dict(half=True,spread=True,reverse=True,rapid=True,rotation=True,reducedMotion=True))
 
 
 def recording(page):
@@ -190,7 +259,7 @@ def buffered_seek(page):
     print('buffered seek', requested, actual, flush=True)
     expect(page.locator('.listening-view .follow-highlight')).to_have_attribute('data-bar','6')
     page.locator('.stand-controls button:has(.lucide-zoom-in)').tap()
-    page.wait_for_selector('.stand-part:nth-of-type(2):not([data-first="10"])')
+    page.locator('.stand-part[data-first="10"]').wait_for(state='detached')
     expect(page.locator('.stand-cue')).to_have_attribute('data-bar','6')
     snap(page,'buffered-return')
     log('buffered',dict(requested=requested,actual=actual,printed=6))
@@ -355,6 +424,8 @@ with sync_playwright() as pw:
     tests = {
         'layout':('chromium',lambda page:inspect_sizes(page,'chromium'),'zh-CN'),
         'webkit':('webkit',lambda page:inspect_sizes(page,'webkit'),'en'),
+        'paper':('chromium',lambda page:paper_turns(page,'chromium'),'zh-CN'),
+        'paper-webkit':('webkit',lambda page:paper_turns(page,'webkit'),'en'),
         'record':('chromium',recording,'zh-CN'),
         'buffered':('chromium',buffered_seek,'zh-CN'),
         'queue':('chromium',queue,'zh-CN'),
