@@ -27,3 +27,12 @@ export function watchScoreWidth(changed: () => void) {
   query.addEventListener('change', changed);
   return () => query.removeEventListener('change', changed);
 }
+
+const shortLandscape = '(orientation: landscape) and (max-height: 500px)';
+export const singleSystemScore = () => window.matchMedia(shortLandscape).matches;
+
+export function watchScoreHeight(changed: () => void) {
+  const query = window.matchMedia(shortLandscape);
+  query.addEventListener('change', changed);
+  return () => query.removeEventListener('change', changed);
+}

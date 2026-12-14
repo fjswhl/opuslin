@@ -4,7 +4,7 @@ import { useScoreTimeline, ScoreNoteTargets, type Recording } from './ScoreNoteS
 import { HarmonyLabels, useHarmonyLayout, type Harmony } from './HarmonyAnalysis';
 import { t } from '../i18n';
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
-import { compactScore, watchScoreWidth } from '../engine/sheetLayout';
+import { compactScore, singleSystemScore, watchScoreHeight, watchScoreWidth } from '../engine/sheetLayout';
 import { animateCursor, cursorPaths } from '../engine/scoreCursor';
 import { atTime, followTimeline, readFollowScore, rowDrawings, type FollowScore } from '../engine/followScore';
 import { pianoPlayer } from '../engine/instances';
@@ -125,8 +125,10 @@ function ScoreWindow({ score, sources, fail, harmony, degrees, onTimeline, recor
     return `min(${ratio * 100}cqw, var(--row-limit))`;
   }, [score, book]);
   const [position, setPosition] = useState({ index: 0, cueIndex: -1 });
+  const shortLandscape = useSyncExternalStore(watchScoreHeight, singleSystemScore);
   const canRegenerate = useStudioStore(s => !recording && !s.liveActive && s.activeTrack !== 'score' &&
     !!s.takes.find(take => take.id === s.activeTakeId && take.model === 'pianoflow')?.perfState);
+  const singleRow = book && !canRegenerate && shortLandscape;
   const busy = useStudioStore(s => s.busy);
   const index = timeline[position.index] ? position.index : 0;
   const selection = useScoreRangeSelection(canRegenerate && !busy, index);
@@ -187,7 +189,7 @@ function ScoreWindow({ score, sources, fail, harmony, degrees, onTimeline, recor
   if (!entry || !view) return <p>{t("这份乐谱没有可跟随的小节。")}</p>;
   const active = entry.bar;
   const cue = entry.cues[position.cueIndex];
-  const visible = view.nextRowIndex < 0 ? [viewIndex] : [viewIndex, view.nextRowIndex];
+  const visible = singleRow || view.nextRowIndex < 0 ? [viewIndex] : [viewIndex, view.nextRowIndex];
   const layouts = visible.map(barIndex => {
     const rowIndex = timeline[barIndex].bar.row;
     const row = score.rows[rowIndex];
@@ -221,7 +223,8 @@ function ScoreWindow({ score, sources, fail, harmony, degrees, onTimeline, recor
       ? <small>{selection.tapMode ? t('点选起止小节，也可跨行拖选') : t('点击音符定位，拖选小节可重新生成')}</small>
       : playback.rows.has(active.row) && <small>{t('点击音符可定位播放')}</small>}{t("第 {0} 小节", active.number)}</p>}
     <div className="follow-systems" data-playing={isPlaying} data-editable={canRegenerate} data-picking={selection.tapMode}
-      style={slotHeight ? { minHeight: `calc(2 * ${slotHeight} + var(--system-gap))` } : undefined}
+      data-rows={singleRow ? 1 : 2}
+      style={slotHeight ? { minHeight: singleRow ? slotHeight : `calc(2 * ${slotHeight} + var(--system-gap))` } : undefined}
       {...selection.handlers}>
       {layouts.map(({ barIndex, rowIndex, row, height, width, harmonyBand, rowMarks, band, ratio }) => {
         const pass = timeline[barIndex].pass;

@@ -108,7 +108,7 @@ export function MusicDesk({
     const identity = desk.querySelector<HTMLElement>('.piece-identity');
     const cover = desk.querySelector<HTMLElement>('.piece-art');
     const measure = () => {
-      if (identity && cover && window.matchMedia('(min-width: 881px)').matches) {
+      if (identity && cover && window.matchMedia('(min-width: 881px) and (min-height: 501px)').matches) {
         const reserved = desk.getBoundingClientRect().top + window.scrollY +
           identity.getBoundingClientRect().height - cover.getBoundingClientRect().height;
         cover.style.setProperty('--reserved-height', Math.ceil(reserved) + 'px');
@@ -118,6 +118,7 @@ export function MusicDesk({
       }
     };
     const observer = new ResizeObserver(measure);
+    if (desk.parentElement) observer.observe(desk.parentElement);
     desk.querySelectorAll('.piece-identity > :not(.piece-art)')
       .forEach(part => observer.observe(part));
     window.addEventListener('resize', measure);
@@ -266,7 +267,7 @@ export function MusicDesk({
             <div className="score-book-heading" aria-hidden="true">
               <span className="score-book-title">{scoreTitle || title}</span>
             </div>
-            <div title={t('点击音符可定位播放')}>
+            <div>
               <FollowScorePanel harmony={harmony} degrees={false} onTimeline={receive} />
             </div>
           </div>

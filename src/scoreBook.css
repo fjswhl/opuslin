@@ -298,18 +298,37 @@ html:has(.desk-reader[data-expanded=true]) { overflow: hidden; }
 /* Short phones keep the transport and both rows above the fixed player.
    The album link and track picker follow the keyboard, before the exports. */
 @media (max-width: 560px) and (max-height: 760px) and (orientation: portrait) {
+  .music-desk:not(.desk-studio) { padding: 4px 0 16px; row-gap: 5px; }
   .music-desk .piece-album { order: 2; }
-  .desk-reader[data-expanded=false] { --row-limit: clamp(74px,(var(--available) - 192px) / 2,132px); }
-  .desk-reader[data-expanded=false] .playback-keyboard { height: 52px; }
+  .music-desk .piece-play { margin-block: 2px 4px; }
+  .music-desk .piece-play .piece-toggle { width: 48px; height: 48px; }
+  .desk-reader[data-expanded=false] { --row-limit: clamp(58px,(var(--available) - 150px) / 2,165px); }
+  .desk-reader[data-expanded=false] .desk-header { padding-bottom: 4px; }
+  .desk-reader[data-expanded=false] .score-book { padding-top: 10px; padding-bottom: 8px; --system-gap: 6px; }
+  .desk-reader[data-expanded=false] .score-book-heading { display: none; }
+  .desk-reader[data-expanded=false] .playback-keyboard { height: 48px; margin-top: 8px; }
 }
 @media (max-height: 500px) and (orientation: landscape) {
-  .desk-reader[data-expanded=false] { --row-limit: clamp(45px,(100dvh - 264px) / 2,112px); }
-  .desk-reader[data-expanded=true] { --row-limit: max(48px,(100dvh - var(--player-h) - 160px) / 2); }
-  .desk-header { padding-bottom: 4px; }
-  .score-book { --system-gap: 5px; padding-bottom: 6px; }
-  .score-book-heading { font-size: 13px; height: 24px; }
-  .score-binding { background-size: 100% 25px; }
-  .score-ribbon { width: 12px; height: 22px; }
+  /* Show a single full-width system at a comfortable reading scale on short landscape screens. */
+  .desk-reader[data-expanded=false] {
+    --available: calc(100dvh - var(--reader-top, 46px) - var(--player-h) - env(safe-area-inset-bottom));
+    --row-limit: clamp(80px, calc(var(--available) - 108px), 178px);
+  }
+  .stage-paper.desk-reader[data-expanded=false] { --row-limit: clamp(96px, calc(100dvh - var(--player-h) - 160px), 184px); }
+  .desk-reader[data-expanded=true] {
+    padding-top: max(4px, env(safe-area-inset-top));
+    padding-bottom: 6px;
+    --row-limit: clamp(104px, calc(100dvh - var(--player-h) - 142px), 210px);
+  }
+  .desk-reader[data-expanded=true][data-keys=false] { --row-limit: clamp(132px, calc(100dvh - var(--player-h) - 82px), 260px); }
+  .desk-header { padding-bottom: 3px; }
+  .desk-header [data-slot=button], .desk-header #listeningVersion { min-height: 38px; height: 38px; }
+  .score-book { --system-gap: 6px; margin: 0 5px 5px 8px; padding: 0 10px 7px 22px; }
+  .desk-reader[data-expanded=false] .score-book { padding-top: 7px; }
+  .desk-reader[data-expanded=false] .score-book-heading { display: none; }
+  .score-book-heading { font-size: 13px; height: 22px; }
+  .score-binding { width: 21px; left: -9px; background-size: 100% 24px; }
+  .score-ribbon { width: 13px; height: 22px; }
   .desk-reader .playback-keyboard {
     --rail: 4px;
     --cheek: 4px;
@@ -318,9 +337,11 @@ html:has(.desk-reader[data-expanded=true]) { overflow: hidden; }
     --ivory-front: 2.5px;
     --ebony-front: 4px;
     height: 38px;
-    margin-top: 14px;
+    margin-top: 7px;
   }
   .desk-reader .playback-keyboard .white { font-size: 6px; }
+  .preparing-score, .score-book .follow-score > p[role=status] { min-height: var(--row-limit); }
+  .preparing-score::after { display: none; }
 }
 
 
