@@ -36,7 +36,8 @@ with sync_playwright() as pw:
         expect(reader.locator(".page-turn b")).to_have_text(active.get_attribute("data-bar"))
         page.wait_for_function("""() => [...document.querySelectorAll('.follow-system image')]
             .every(i=>i.getBoundingClientRect().height>1)""")
-        page.screenshot(path=out/(name+".png"), animations="disabled")
+        # Fast-forwarding all animations also moves the paused line to the row end.
+        page.screenshot(path=out/(name+".png"))
         stats = reader.evaluate("""el => {
           const bounds = select => document.querySelector(select).getBoundingClientRect();
           const controls = [...el.querySelectorAll('.desk-header button')].map(b=>b.getBoundingClientRect())
@@ -45,8 +46,12 @@ with sync_playwright() as pw:
             row:r.dataset.row, bars:[...new Set([...r.querySelectorAll('[data-seek-bar]')].map(b=>b.dataset.seekBar))]
           }));
           const header=bounds('.desk-header'), paper=bounds('.score-book');
+          const row=el.querySelector('.follow-highlight');
+          const hits=row.querySelectorAll(`[data-seek-bar="${row.dataset.bar}"]`);
+          const line=bounds('.follow-cue rect');
           return {lines, width:document.documentElement.scrollWidth, screen:innerWidth,
-            cursor:bounds('.follow-cue').left, paper:[paper.left,paper.right], height:header.height,
+            cursor:line.left+line.width/2, paper:[paper.left,paper.right], height:header.height,
+            measure:[hits[0].getBoundingClientRect().left,hits[hits.length-1].getBoundingClientRect().right],
             minButton:Math.min(...controls.map(b=>Math.min(b.width,b.height))),
             bottom:bounds('.playback-keyboard').bottom, player:bounds('.player').top,
             bar:el.querySelector('.follow-highlight').dataset.bar}
@@ -55,8 +60,12 @@ with sync_playwright() as pw:
         print(name, stats, flush=True)
         assert stats["width"] <= stats["screen"]+1
         # Keep the playhead and sounding notes, with no fill behind the bar.
-        assert not reader.locator(".follow-highlight > rect").count()
+        assert not active.locator(".follow-system rect:not(.score-note-hit)").evaluate_all(
+            "rects => rects.some(r => r.getBoundingClientRect().height > r.ownerSVGElement.getBoundingClientRect().height / 2)"
+        )
+        assert active.locator(".follow-cue rect").count() == 1
         expect(active.locator(".follow-cue rect")).to_be_visible()
+        assert stats["measure"][0] <= stats["cursor"] <= stats["measure"][1]
         assert 0 <= stats["paper"][0] < stats["cursor"] < stats["paper"][1] <= stats["screen"]+1
         assert stats["bottom"] <= stats["player"]+1 and stats["minButton"] >= 43
         assert stats["height"] <= 60

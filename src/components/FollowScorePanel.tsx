@@ -5,7 +5,7 @@ import { HarmonyLabels, useHarmonyLayout, type Harmony } from './HarmonyAnalysis
 import { t } from '../i18n';
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { compactScore, watchScoreWidth } from '../engine/sheetLayout';
-import { cursorPaths, cursorX } from '../engine/scoreCursor';
+import { animateCursor, cursorPaths } from '../engine/scoreCursor';
 import { atTime, followTimeline, readFollowScore, rowDrawings, type FollowScore } from '../engine/followScore';
 import { pianoPlayer } from '../engine/instances';
 import { useStudioStore } from '../store/useStudioStore';
@@ -63,21 +63,20 @@ function ScoreWindow({ score, images, harmony, degrees, onTimeline }: { score: F
   const busy = useStudioStore(s => s.busy);
   const index = timeline[position.index] ? position.index : 0;
   const selection = useScoreRangeSelection(canRegenerate && !busy, index);
-  const cursor = useRef<SVGGElement>(null);
+  const system = useRef<SVGSVGElement>(null);
+  const cursor = useRef<SVGSVGElement>(null);
   const paths = useMemo(() => cursorPaths(timeline), [timeline]);
   const path = paths[index];
   useLayoutEffect(() => {
-    // Paint the current row before it becomes visible. Only note and measure
-    // changes need a React render; the line follows the player clock directly.
+    const motion = system.current && cursor.current && path?.length
+      ? animateCursor(system.current, cursor.current, path) : null;
     let frame = 0, lastTime = -1, lastBar = -1, lastCue = -1;
     function tick() {
       frame = requestAnimationFrame(tick);
       const now = pianoPlayer.getCurrentTime();
+      motion?.sync(now, pianoPlayer.playbackOriginMs);
       if (now === lastTime) return;
       lastTime = now;
-      if (cursor.current && path?.length) {
-        cursor.current.setAttribute('transform', 'translate(' + cursorX(path, now) + ' 0)');
-      }
       const barIndex = Math.max(0, atTime(timeline, now));
       const cues = timeline[barIndex]?.cues ?? [];
       const candidate = atTime(cues, now);
@@ -90,8 +89,11 @@ function ScoreWindow({ score, images, harmony, degrees, onTimeline }: { score: F
       }
     }
     tick();
-    return () => cancelAnimationFrame(frame);
-  }, [timeline, path, selection.pinned]);
+    return () => {
+      cancelAnimationFrame(frame);
+      motion?.dispose();
+    };
+  }, [timeline, path, selection.pinned, labels, degrees]);
   const panel = useRef<HTMLDivElement>(null);
   const selectButton = useRef<HTMLButtonElement>(null);
   function clearSelection() {
@@ -157,59 +159,62 @@ function ScoreWindow({ score, images, harmony, degrees, onTimeline }: { score: F
         const image = images[rowIndex];
         const pass = timeline[barIndex].pass;
         const here = active.row === rowIndex && entry.pass === pass;
-        return <svg className="follow-system" key={`${rowIndex}/${pass}`} role="group"
-          style={slotHeight ? { height: `calc(${slotHeight} * ${ratio / averageRatio})` } : undefined}
-          aria-label={t("第 {0} 行钢琴谱", rowIndex + 1)} data-row={rowIndex + 1} data-current={here}
-          viewBox={`${row.left - 3} ${row.top - 0.7 - band} ${width} ${height + 1.4 + band}`}>
-          <svg x={row.left-3} y={row.top-0.7} width={width} height={height+1.4}
-            viewBox={`${row.left-3} ${row.top-0.7} ${width} ${height+1.4}`} overflow="hidden">
-            <image href={image.original} onError={image.onError} x={image.box[0]} y={image.box[1]}
-              width={image.box[2]} height={image.box[3]} />
-          </svg>
-          {band > 0 && <rect x={row.left-3} y={row.top-band-0.7} width={width} height={band} fill="white" />}
-          {harmonyBand > 0 && <HarmonyLabels labels={labels[rowIndex]} y={row.top-1.1} current={here ? harmony.current : undefined} degrees={degrees} />}
-          {rowMarks.length > 0 && <g className="pencil" aria-hidden="true">
-            {rowMarks.map(([bar, text]) => <g key={bar.left}>
-              <rect x={bar.left + 0.3} y={row.top - harmonyBand - 0.9} width={Math.max(1, bar.right - bar.left - 0.6)} height=".16" fill="var(--red)" />
-              <text x={bar.left + 0.4} y={row.top - harmonyBand - 1.4}>{text}</text>
-            </g>)}
-          </g>}
-          {here && <g className="follow-highlight" data-bar={active.number} aria-hidden="true" pointerEvents="none">
-            <g ref={cursor} className="follow-cue">
-              {onTimeline ? <>
-                <rect x="-.095" y={row.top-.45} width=".19" height={height+.9} fill="var(--needle)" />
-                <path transform={`translate(0 ${row.top-.6})`} d="M-.48 0H.48V.38L0 .89L-.48 .38Z" fill="var(--needle)" />
-              </> : <>
-                <rect x="-.52" y={row.top-.45} width="1.04" height={height+.9} fill="#f2b345" fillOpacity=".25" />
-                <rect x="-.085" y={row.top-.45} width=".17" height={height+.9} fill="#ce8c20" />
-              </>}
-            </g>
-            {cue && cue.right > cue.left && <g key={cue.moment} className="follow-note" data-onset={cue.moment}>
+        return <div key={`${rowIndex}/${pass}`} className={here ? 'follow-row follow-highlight' : 'follow-row'}
+          data-bar={here ? active.number : undefined}>
+          <svg ref={here ? system : undefined} className="follow-system" role="group"
+            style={slotHeight ? { height: `calc(${slotHeight} * ${ratio / averageRatio})` } : undefined}
+            aria-label={t("第 {0} 行钢琴谱", rowIndex + 1)} data-row={rowIndex + 1} data-current={here}
+            viewBox={`${row.left - 3} ${row.top - 0.7 - band} ${width} ${height + 1.4 + band}`}>
+            <svg x={row.left-3} y={row.top-0.7} width={width} height={height+1.4}
+              viewBox={`${row.left-3} ${row.top-0.7} ${width} ${height+1.4}`} overflow="hidden">
+              <image href={image.original} onError={image.onError} x={image.box[0]} y={image.box[1]}
+                width={image.box[2]} height={image.box[3]} />
+            </svg>
+            {band > 0 && <rect x={row.left-3} y={row.top-band-0.7} width={width} height={band} fill="white" />}
+            {harmonyBand > 0 && <HarmonyLabels labels={labels[rowIndex]} y={row.top-1.1} current={here ? harmony.current : undefined} degrees={degrees} />}
+            {rowMarks.length > 0 && <g className="pencil" aria-hidden="true">
+              {rowMarks.map(([bar, text]) => <g key={bar.left}>
+                <rect x={bar.left + 0.3} y={row.top - harmonyBand - 0.9} width={Math.max(1, bar.right - bar.left - 0.6)} height=".16" fill="var(--red)" />
+                <text x={bar.left + 0.4} y={row.top - harmonyBand - 1.4}>{text}</text>
+              </g>)}
+            </g>}
+            {here && cue && cue.right > cue.left && <g key={cue.moment} className="follow-note"
+              data-onset={cue.moment} aria-hidden="true" pointerEvents="none">
               <svg x={cue.left} y={row.top} width={cue.right - cue.left} height={height}
                 viewBox={`${cue.left} ${row.top} ${cue.right - cue.left} ${height}`} overflow="hidden">
                 <image href={image.highlighted} onError={image.onError} x={image.box[0]} y={image.box[1]}
                   width={image.box[2]} height={image.box[3]} />
               </svg>
             </g>}
-          </g>}
-          {rowOccurrences.get(`${rowIndex}/${pass}`)?.map(n => {
-            const bar = timeline[n].bar;
-            return <rect key={n} className="score-range-hit" data-occurrence={n}
-              data-selected={n >= first && n <= last} x={bar.left} y={row.top}
-              width={bar.right - bar.left} height={height}
-              role={selection.tapMode ? 'button' : undefined} tabIndex={selection.tapMode ? 0 : undefined}
-              aria-pressed={selection.tapMode ? n >= first && n <= last : undefined}
-              aria-label={selection.tapMode ? t('第 {0} 小节', bar.number) : undefined}
-              onClick={selection.tapMode && !busy ? () => selection.pick(n) : undefined}
-              onKeyDown={event => {
-                if (!selection.tapMode || busy || !['Enter', ' '].includes(event.key)) return;
-                event.preventDefault();
-                event.stopPropagation();
-                if (!event.repeat) selection.pick(n);
-              }} />;
-          })}
-          {!selection.tapMode && <ScoreNoteTargets score={score} rowIndex={rowIndex} playback={playback} index={barIndex}/>}
-        </svg>;
+            {rowOccurrences.get(`${rowIndex}/${pass}`)?.map(n => {
+              const bar = timeline[n].bar;
+              return <rect key={n} className="score-range-hit" data-occurrence={n}
+                data-selected={n >= first && n <= last} x={bar.left} y={row.top}
+                width={bar.right - bar.left} height={height}
+                role={selection.tapMode ? 'button' : undefined} tabIndex={selection.tapMode ? 0 : undefined}
+                aria-pressed={selection.tapMode ? n >= first && n <= last : undefined}
+                aria-label={selection.tapMode ? t('第 {0} 小节', bar.number) : undefined}
+                onClick={selection.tapMode && !busy ? () => selection.pick(n) : undefined}
+                onKeyDown={event => {
+                  if (!selection.tapMode || busy || !['Enter', ' '].includes(event.key)) return;
+                  event.preventDefault();
+                  event.stopPropagation();
+                  if (!event.repeat) selection.pick(n);
+                }} />;
+            })}
+            {!selection.tapMode && <ScoreNoteTargets score={score} rowIndex={rowIndex} playback={playback} index={barIndex}/>}
+          </svg>
+          {here && <svg ref={cursor} className="follow-cue" aria-hidden="true" pointerEvents="none"
+            viewBox={`-.6 ${row.top-.7} 1.2 ${height+1.4}`}>
+            {onTimeline ? <>
+              <rect x="-.095" y={row.top-.45} width=".19" height={height+.9} fill="var(--needle)" />
+              <path transform={`translate(0 ${row.top-.6})`} d="M-.48 0H.48V.38L0 .89L-.48 .38Z" fill="var(--needle)" />
+            </> : <>
+              <rect x="-.52" y={row.top-.45} width="1.04" height={height+.9} fill="#f2b345" fillOpacity=".25" />
+              <rect x="-.085" y={row.top-.45} width=".17" height={height+.9} fill="#ce8c20" />
+            </>}
+          </svg>}
+        </div>;
       })}
     </div>
     {canRegenerate && <div className="range-tools">

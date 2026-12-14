@@ -1,4 +1,7 @@
-"""Measure the rendered score cursor on real animation frames, against the player's clock."""
+"""Measure the rendered cursor against the player clock and the display's frame timestamps.
+
+uv run --with playwright python scripts/verify-score-cursor.py http://127.0.0.1:4173 artifacts/score-motion
+"""
 import json
 import os
 import sys
@@ -28,19 +31,19 @@ observe = """async end => {
     const samples = [];
     const t0 = performance.now();
     while (performance.now() - t0 < 13000) {
-        await new Promise(requestAnimationFrame);
+        const frameTime = await new Promise(requestAnimationFrame);
         const line = document.querySelector('.follow-cue');
         const t = parseFloat(slider.style.getPropertyValue('--played')) * Number(slider.max) / 100;
         const x = line?.getScreenCTM()?.e;
         const row = document.querySelector('.follow-system[data-current=true]');
-        samples.push([+t.toFixed(4), x == null ? null : +x.toFixed(3), Number(row?.dataset.row)]);
+        samples.push([+t.toFixed(4), x ?? null, Number(row?.dataset.row), frameTime]);
         if (t >= end) break;
     }
     return samples;
 }"""
 
 
-def sample(name, start, end):
+def sample(name, start, end, max_jitter=None):
     play = page.locator("#playBtn")
     seek.fill(str(start))
     play.click()
@@ -52,15 +55,26 @@ def sample(name, start, end):
              if a[1] is not None and b[1] is not None and a[2] == b[2] and b[0] > a[0]]
     report["samples"][name] = {
         "frames": len(frames),
-        "missing": sum(x is None for _, x, _ in frames),
+        "missing": sum(f[1] is None for f in frames),
         "forward": sum(b[1] > a[1] for a, b in pairs),
         "backward": sum(b[1] < a[1] for a, b in pairs),
         "sameRowPairs": len(pairs),
         "rows": sorted(set(f[2] for f in frames)),
     }
     stats = report["samples"][name]
+    if max_jitter is not None:
+        # Measure the held chord before any new attack. On real recordings,
+        # include changes of speed at noteheads and across measure boundaries.
+        low, high = (.2, 1.85) if name == "held-rest-barline" else (start, end)
+        speeds = [(b[1] - a[1]) / (b[3] - a[3]) for a, b in pairs
+                  if low < a[0] and b[0] < high and b[3] > a[3]]
+        jitter = sorted(2 * abs(a - b) / max(a + b, 1e-9) for a, b in zip(speeds, speeds[1:]))
+        assert len(jitter) > 15
+        stats["speedChangeP95"] = jitter[int(len(jitter) * .95)]
     print(name, stats, flush=True)
     (out / (name + ".json")).write_text(json.dumps(frames) + "\n")
+    if max_jitter is not None:
+        assert stats["speedChangeP95"] < max_jitter, stats
     assert len(pairs) >= 15 and not stats["missing"] and not stats["backward"], stats
     assert stats["forward"] >= len(pairs) * .98, stats
     # Even a mostly moving line must not race across a barline in one frame.
@@ -109,6 +123,16 @@ with sync_playwright() as pw:
     page.on("pageerror", lambda e: report["errors"].append(str(e)))
     report["browser"] = browser.version
     try:
+        page.add_init_script("""{
+            let odd = false;
+            function work() {
+                requestAnimationFrame(work);
+                if (!window.simulateLoad || !(odd = !odd)) return;
+                const end = performance.now() + 5;
+                while (performance.now() < end) {}
+            }
+            requestAnimationFrame(work);
+        }""")
         page.goto(url.rstrip("/") + "/#editor", wait_until="domcontentloaded")
         page.locator('#renderBtn:enabled').wait_for()
         upload_score(page, fixture)
@@ -118,7 +142,9 @@ with sync_playwright() as pw:
         expect(page.locator("#playBtn")).to_be_enabled()
         seek = page.locator("#seekSlider")
         page.evaluate("scrollTo({top:0,behavior:'instant'})")
-        opening = sample("held-rest-barline", 0, 4.8)
+        page.evaluate("window.simulateLoad = true")
+        opening = sample("held-rest-barline", 0, 4.8, max_jitter=.08)
+        page.evaluate("window.simulateLoad = false")
         paused_position()
         check_alignment(opening, page.locator('[data-seek-bar="1"]').last)
         check_alignment(opening, page.locator('[data-seek-bar="2"]').first)
@@ -136,8 +162,25 @@ with sync_playwright() as pw:
         expect(page.locator(".follow-system")).to_have_count(2, timeout=90000)
         page.evaluate("scrollTo({top:0,behavior:'instant'})")
         mobile = sample("mobile-virtuoso", 1, 6)
-        page.screenshot(path=out / "nocturne.png", animations="disabled")
+        page.screenshot(path=out / "nocturne.png")
         check_alignment(mobile, page.locator('.follow-system[data-current=true] [data-seek-bar]').nth(4), touch=True)
+        # Compare slow chords and a fast run with irregular spacing on one row.
+        for name, piece, start, end, limit in [
+            ("gymnopedie", "satie_gymnopedie_1", 12.3, 18.9, .06),
+            ("etude", "nifc_61bba5a378fc38", 5.2, 8.6, .20),
+        ]:
+            page.close()
+            page = browser.new_page(viewport={"width": 1420, "height": 950}, device_scale_factor=2, locale="zh-CN")
+            page.on("pageerror", lambda e: report["errors"].append(str(e)))
+            page.add_init_script(f"localStorage.setItem('pianora.lastPiece', JSON.stringify({{id:'{piece}'}}))")
+            page.goto(url.rstrip("/") + "/#editor", wait_until="domcontentloaded")
+            expect(page.locator("#listeningVersion")).to_have_attribute("data-value", "virtuosonet", timeout=110000)
+            expect(page.locator(".follow-system").first).to_be_visible(timeout=90000)
+            expect(page.locator("#playBtn")).to_be_enabled(timeout=90000)
+            seek = page.locator("#seekSlider")
+            sample(name, start, end, max_jitter=limit)
+            paused_position()
+            page.locator(".follow-systems").screenshot(path=out / (name + ".png"))
         assert not report["errors"], report["errors"]
     finally:
         (out / "cursor.json").write_text(json.dumps(report, indent=2) + "\n")

@@ -708,6 +708,12 @@ export class StudioGrandPianoPlayer {
     return this.offsetSec + (performance.now() - this.startPerfMs) / 1000;
   }
 
+  // The document animation timeline shares performance.now()'s time origin.
+  // Seeking, resuming or changing tempo establishes a new playback origin.
+  get playbackOriginMs(): number | null {
+    return this.isPlaying ? this.startPerfMs - this.offsetSec * 1000 : null;
+  }
+
   seek(sec: number) {
     const wasPlaying = this.isPlaying;
     this.offsetSec = Math.max(0, Math.min(sec, this.duration));
