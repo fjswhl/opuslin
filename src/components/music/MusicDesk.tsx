@@ -1,6 +1,6 @@
 import { useScoreArtwork } from '../repertoire/albumIndex';
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { ChevronLeft, ChevronRight, Download, Expand, Pause, Piano, Play, RotateCcw, Shrink } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Download, Expand, LoaderCircle, Pause, Piano, Play, RotateCcw, Shrink } from 'lucide-react';
 import { pianoPlayer } from '../../engine/instances';
 import { measureGrid, type MeasureTime } from '../../engine/scoreStructure';
 import { display, t } from '../../i18n';
@@ -70,19 +70,29 @@ export function MusicDesk({
   const { expanded, toggle, trigger } = useReaderFullscreen();
   const reader = useRef<HTMLDivElement>(null);
   const disabled = busy || !ready;
+  const playLabel = !ready ? t('准备音色…') : playing ? t('暂停') : isStart ? t('播放全曲') : t('继续听');
   const count = bars.length;
   const idx = Math.min(count - 1, Math.max(0, position));
-  // A wrapped title or a collection picker can take another line above the
-  // score on a phone. Measure that space without following the user's scroll.
+  // Fit the cover above the controls on laptops and the score below them
+  // on phones. A change in title length or album state can add another line.
   useLayoutEffect(() => {
     const element = reader.current;
-    if (!element || studio || expanded) return;
+    const desk = element?.parentElement;
+    if (!element || !desk || studio || expanded) return;
+    const identity = desk.querySelector<HTMLElement>('.piece-identity');
+    const cover = desk.querySelector<HTMLElement>('.piece-art');
     const measure = () => {
-      const top = element.getBoundingClientRect().top + window.scrollY;
-      element.style.setProperty('--reader-top', Math.round(top) + 'px');
+      if (identity && cover && window.matchMedia('(min-width: 881px)').matches) {
+        const reserved = desk.getBoundingClientRect().top + window.scrollY +
+          identity.getBoundingClientRect().height - cover.getBoundingClientRect().height;
+        cover.style.setProperty('--reserved-height', Math.ceil(reserved) + 'px');
+      } else {
+        const top = element.getBoundingClientRect().top + window.scrollY;
+        element.style.setProperty('--reader-top', Math.round(top) + 'px');
+      }
     };
     const observer = new ResizeObserver(measure);
-    element.parentElement?.querySelectorAll('.piece-name, .piece-play, .piece-album, .piece-art')
+    desk.querySelectorAll('.piece-identity > :not(.piece-art)')
       .forEach(part => observer.observe(part));
     window.addEventListener('resize', measure);
     measure();
@@ -90,7 +100,7 @@ export function MusicDesk({
       observer.disconnect();
       window.removeEventListener('resize', measure);
     };
-  }, [studio, expanded, !!count]);
+  }, [studio, expanded, !!count, !!queue, ready]);
   useEffect(() => {
     function update() {
       const now = pianoPlayer.getCurrentTime();
@@ -119,7 +129,7 @@ export function MusicDesk({
             <Vinyl {...(artwork ?? { id: cover, subtitle: cover === 4 ? 'Piano music' : undefined })} />
           </div>
           <div className="piece-name">
-            <p>{artist}</p>
+            <p>{artist}{queue}</p>
             <h1>
               {title.split(' · ').map((part, i) => (
                 <span className="title-part" key={i}>
@@ -133,26 +143,32 @@ export function MusicDesk({
             </span>
           </div>
           {album && <div className="piece-album">{album}{tracks?.picker}</div>}
-          <div className="piece-play" data-album={!!tracks}>
+          <div className="piece-play" data-album={!!tracks} role="group" aria-label={t('播放控制')}>
+            <Button
+              variant="ghost"
+              size="icon"
+              disabled={disabled || isStart}
+              aria-label={t('从头听')}
+              title={t('从头听')}
+              onClick={() => useStudioStore.getState().playFrom(0)}
+            >
+              <RotateCcw aria-hidden />
+            </Button>
             {tracks?.previous}
-            <Button size="lg" disabled={disabled} onClick={() => useStudioStore.getState().togglePlay()}>
-              {playing ? <Pause fill="currentColor" /> : <Play fill="currentColor" />}
-              <span>{playing ? t('暂停') : !ready ? t('准备音色…') : isStart ? t('播放全曲') : t('继续听')}</span>
+            <Button
+              className="piece-toggle"
+              size="icon"
+              disabled={disabled}
+              aria-label={playLabel}
+              title={playLabel}
+              onClick={() => useStudioStore.getState().togglePlay()}
+            >
+              {!ready ? <LoaderCircle aria-hidden className="spin" /> :
+                playing ? <Pause aria-hidden fill="currentColor" /> : <Play aria-hidden fill="currentColor" />}
             </Button>
             {tracks?.next}
-            {!isStart && (
-              <Button
-                variant="ghost"
-                size="icon"
-                aria-label={t('从头听')}
-                onClick={() => useStudioStore.getState().playFrom(0)}
-              >
-                <RotateCcw />
-              </Button>
-            )}
             {actions}
           </div>
-          {queue}
           {!ready && (
             <div className="muted" role="status">
               {display(status)}
@@ -169,10 +185,10 @@ export function MusicDesk({
               )}
             </div>
           )}
-          <div className="piece-options">
-            <Button variant="outline" onClick={() => useStudioStore.getState().downloadMidi()}>
-              <Download />
-              {t('下载 MIDI')}
+          <div className="piece-options" role="group" aria-label={t('演奏工具')}>
+            <Button variant="ghost" onClick={() => useStudioStore.getState().downloadMidi()}>
+              <Download aria-hidden />
+              <span>{t('下载 MIDI')}</span>
             </Button>
             {footer}
           </div>

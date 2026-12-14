@@ -21,6 +21,8 @@ with sync_playwright() as pw:
         composer.press("Enter")
         menu = page.get_by_role("listbox")
         expect(menu).to_be_visible()
+        # The trigger is usable before the asynchronous catalogue populates.
+        expect(menu_option(composer, "Bach")).to_be_attached(timeout=30000)
         expect(menu_option(composer, "")).to_have_attribute("aria-selected", "true")
         box = menu.bounding_box()
         assert 0 <= box["x"] and box["x"] + box["width"] <= width + 1

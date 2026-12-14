@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef } from 'react';
-import { ListMusic, SkipBack, SkipForward } from 'lucide-react';
+import { SkipBack, SkipForward } from 'lucide-react';
 import { t, useLocale } from '../../i18n';
 import { useScoreStore } from '../../store/useScoreStore';
 import { trackTitle, useAlbumIndex } from '../repertoire/albumIndex';
@@ -67,16 +67,12 @@ export function useAlbumTracks(id: string | undefined, ready: boolean, busy: boo
     <Select
       id="albumTrack"
       aria-label={t('切换作品集曲目')}
+      title={t('切换作品集曲目')}
       value={id}
       disabled={busy}
       wrapperClassName="album-picker"
       onValueChange={(value) => play(value, 'albumTrack')}
-      valueLabel={
-        <>
-          <ListMusic aria-hidden size={16} />
-          {pad(current.number)} / {pad(album.tracks.length)}
-        </>
-      }
+      valueLabel={`${pad(current.number)} / ${pad(album.tracks.length)}`}
     >
       {tracks.map((track) => (
         <SelectOption value={track.id} key={track.id}>

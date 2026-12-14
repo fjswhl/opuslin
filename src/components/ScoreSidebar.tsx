@@ -17,7 +17,7 @@ import { pianoPlayer } from '../engine/instances';
 import { message, type DisplayText } from '../i18n';
 import { useScoreStore } from '../store/useScoreStore';
 import { useScores, label } from '../engine/presets';
-import { FileUp, Sparkles, AlertCircle, ArrowRight, ArrowUpRight } from 'lucide-react';
+import { FileUp, Sparkles, AlertCircle, SlidersHorizontal, ArrowUpRight } from 'lucide-react';
 import { SaveControl } from './SaveControl';
 import { useStudioStore } from '../store/useStudioStore';
 
@@ -244,15 +244,16 @@ export function ScoreSidebar({
   const generate = (
     <Button
       id="renderBtn"
-      variant="outline"
+      variant="ghost"
+      aria-label={busy ? t('正在生成演奏…') + ' ' + Math.round(progressPct) + '%' : undefined}
       disabled={!canGenerate || !ready}
       onClick={async () => {
         await runFullPipeline();
         if (!useStudioStore.getState().errorMsg) onGenerated();
       }}
     >
-      <Sparkles className={busy ? 'spin' : ''} />
-      {busy ? t('正在生成演奏…') + ' ' + Math.round(progressPct) + '%' : automatic ? t('生成新版本') : t('生成演奏')}
+      <Sparkles aria-hidden className={busy ? 'spin' : ''} />
+      <span>{busy ? Math.round(progressPct) + '%' : automatic ? t('生成新版本') : t('生成演奏')}</span>
     </Button>
   );
 
@@ -292,7 +293,8 @@ export function ScoreSidebar({
                 {generate}
                 <Button asChild variant="ghost">
                   <a href="#studio">
-                    {t('演奏室')} <ArrowRight />
+                    <SlidersHorizontal aria-hidden />
+                    <span>{t('演奏室')}</span>
                   </a>
                 </Button>
               </>
