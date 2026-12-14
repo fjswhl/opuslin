@@ -14,6 +14,9 @@ function depth(r: Route) {
   return r.albumId || r.workId || r.composerId || r.page === 'profile' ? 1 : 0;
 }
 function direction(from: Route, to: Route) {
+  // The two detail pages are nested when browsing a composer's albums.
+  if (from.composerId && to.albumId) return 'open';
+  if (from.albumId && to.composerId) return 'close';
   const diff = depth(to) - depth(from);
   if (diff) return diff > 0 ? 'open' : 'close';
   return order.indexOf(to.page) < order.indexOf(from.page) ? 'previous' : 'next';

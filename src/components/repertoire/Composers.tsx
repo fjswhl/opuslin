@@ -1,3 +1,4 @@
+import { useComposerAlbums } from './composerReturn';
 import { useListReturn } from './useListReturn';
 import { lazy, Suspense, useMemo, useState } from 'react';
 import { ArrowLeft, ArrowRight, BookOpen, ChevronRight, Disc3, Play, Search, Shuffle } from 'lucide-react';
@@ -165,9 +166,7 @@ function ComposerPage({
   const { zh, full } = composerNames(id);
   const author = catalogueAuthor(id);
   const [catalogue, view] = useState(false);
-  const [albumLimit, expand] = useState(5);
-  const [trackLimit, extend] = useState(12);
-  const [query, search] = useState('');
+  const { albumLimit, expand, trackLimit, extend, query, search, shelf, openAlbum } = useComposerAlbums(id);
   const terms = albumSearchTerms(query);
   const matches = tracks.filter((track) => terms.every((word) => track.searchable.includes(word)));
   const name = (chinese && zh) || full;
@@ -240,9 +239,10 @@ function ComposerPage({
                   </Button>
                 )}
               </div>
-              <div className="set-grid">
+              <div className="set-grid" ref={shelf}>
                 {albums.slice(0, albumLimit).map((a) => (
-                  <a className="set-card" key={a.id} href={albumHref(a)}>
+                  <a className="set-card" key={a.id} id={'composer-album-' + a.id}
+                    href={albumHref(a)} onClick={openAlbum}>
                     <Jacket {...albumArt(a)} />
                     <strong>{albumTitle(a, chinese)}</strong>
                     <small>{t('{0} 首可听', albumSize(a))}</small>
@@ -275,7 +275,9 @@ function ComposerPage({
                 <span className="set-pos">{String(i + 1).padStart(2, '0')}</span>
                 <div>
                   <strong>{name}</strong>
-                  {album && <a href={albumHref(album)}>{albumTitle(album, chinese)}</a>}
+                  {album && <a id={'composer-track-' + id} href={albumHref(album)} onClick={openAlbum}>
+                    {albumTitle(album, chinese)}
+                  </a>}
                 </div>
                 <Button
                   className="set-play"

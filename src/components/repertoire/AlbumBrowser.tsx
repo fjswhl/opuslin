@@ -1,3 +1,4 @@
+import { albumOrigin, returnToComposer } from './composerReturn';
 import { useListReturn } from './useListReturn';
 import { useMemo, useState } from 'react';
 import { ArrowLeft, ArrowRight, BookOpen, ChevronRight, Disc3, Play, X } from 'lucide-react';
@@ -123,8 +124,13 @@ export default function AlbumBrowser({id, search, changeSearch, preview, openSco
   if (!index) return preview ? null : <p className="set-notice" role="status" aria-busy="true">{t('正在打开曲库…')}</p>;
   if (id) {
     const album = index.byId.get(id);
+    const origin = albumOrigin(id);
     return <section className="set-browser">
-      <Button asChild variant="ghost"><a href="#albums" className="set-back"><ArrowLeft/>{t('返回作品集')}</a></Button>
+      <Button asChild variant="ghost">
+        <a href={origin?.href ?? '#albums'} className="set-back" onClick={origin ? returnToComposer : undefined}>
+          <ArrowLeft aria-hidden/>{origin ? t('返回{0}主页', composerName(origin.composer)) : t('返回作品集')}
+        </a>
+      </Button>
       {album ? <AlbumPage key={id} album={album} openScore={openScore}/> :
         <p className="set-notice" role="status">{t('找不到这个作品集。')}</p>}
     </section>;
