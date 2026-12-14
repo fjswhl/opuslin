@@ -54,6 +54,9 @@ with sync_playwright() as pw:
         report["frames"][name] = stats
         print(name, stats, flush=True)
         assert stats["width"] <= stats["screen"]+1
+        # Keep the playhead and sounding notes, with no fill behind the bar.
+        assert not reader.locator(".follow-highlight > rect").count()
+        expect(active.locator(".follow-cue rect")).to_be_visible()
         assert 0 <= stats["paper"][0] < stats["cursor"] < stats["paper"][1] <= stats["screen"]+1
         assert stats["bottom"] <= stats["player"]+1 and stats["minButton"] >= 43
         assert stats["height"] <= 60
@@ -69,6 +72,7 @@ with sync_playwright() as pw:
         expect(reader.get_by_role("button", name="上一小节")).to_be_disabled()
         reader.locator('[data-seek-bar="5"]').nth(1).press("Enter")
         expect(active).to_have_attribute("data-bar", "5")
+        expect(active.locator(".follow-note image")).to_be_visible()
         expect(keys.locator("[data-hand]").first).to_be_visible()
         first = snapshot("desktop")
         toggle.press("Space")

@@ -91,7 +91,6 @@
 .score-book .follow-systems { gap: var(--system-gap); align-content: center; }
 .score-book .follow-system { max-height: none; mix-blend-mode: multiply; }
 .score-book .follow-system[data-current=false] { opacity: .71; }
-.score-book .measure-wash { fill: #ffc15e; fill-opacity: .29; mix-blend-mode: multiply; }
 
 /* Separate keybed with a felt strip, ivory fronts and depressed keys. */
 .desk-reader .playback-keyboard {

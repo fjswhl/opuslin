@@ -175,8 +175,6 @@ function ScoreWindow({ score, images, harmony, degrees, onTimeline }: { score: F
             </g>)}
           </g>}
           {here && <g className="follow-highlight" data-bar={active.number} aria-hidden="true" pointerEvents="none">
-            {onTimeline && <rect className="measure-wash" x={active.left} y={row.top - .5}
-              width={active.right - active.left} height={height + 1} />}
             <g ref={cursor} className="follow-cue">
               {onTimeline ? <>
                 <rect x="-.095" y={row.top-.45} width=".19" height={height+.9} fill="var(--needle)" />
