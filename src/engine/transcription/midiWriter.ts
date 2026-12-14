@@ -10,6 +10,14 @@ export interface TranscribedNote {
   pitch: number;
   start: number;
   end: number;
+  /** Optional MIDI velocity (1..127). Defaults to 76 when omitted. */
+  velocity?: number;
+}
+
+export interface TranscribedControlChange {
+  number: number;
+  value: number;
+  time: number;
 }
 
 export interface MidiBuildOptions {
@@ -21,6 +29,8 @@ export interface MidiBuildOptions {
   timeSigDen?: number;
   /** Keep only pitched notes in piano range (A0..C8) for clean Pianora import. */
   pianoOnly?: boolean;
+  /** Optional piano control changes (e.g. CC64 sustain pedal, CC67 una corda). */
+  controlChanges?: TranscribedControlChange[];
 }
 
 const TICKS_PER_BEAT = 480;
@@ -155,6 +165,10 @@ export function buildMidiBytes(
       pitch: opts.pianoOnly ? foldToPianoRange(n.pitch) : Math.round(n.pitch),
       start: Math.max(0, n.start),
       end: Math.max(Math.max(0, n.start) + MINIMUM_NOTE_DURATION_SEC, n.end),
+      velocity:
+        n.velocity !== undefined && Number.isFinite(n.velocity)
+          ? Math.max(1, Math.min(127, Math.round(n.velocity)))
+          : 76,
     }));
 
   // Trim/merge overlapping same-instrument same-pitch notes (handles multi-instrument piano reduction cleanly)
@@ -177,6 +191,7 @@ export function buildMidiBytes(
       if (prev && opts.pianoOnly && cur.start - prev.start <= 0.035) {
         // Two instruments struck the exact same pitch nearly simultaneously -> merge into one piano key strike
         if (cur.end > prev.end) prev.end = cur.end;
+        if (cur.velocity > prev.velocity) prev.velocity = cur.velocity;
         continue;
       }
       if (prev && prev.end > cur.start) prev.end = cur.start;
@@ -260,8 +275,16 @@ export function buildMidiBytes(
     for (const n of instNotes) {
       const tOn = secToTick(n.start);
       const tOff = Math.max(tOn + 1, secToTick(n.end));
-      evs.push({ tick: tOn, bytes: [0x90 | channel, n.pitch & 0x7f, 76] });
+      evs.push({ tick: tOn, bytes: [0x90 | channel, n.pitch & 0x7f, n.velocity & 0x7f] });
       evs.push({ tick: tOff, bytes: [0x80 | channel, n.pitch & 0x7f, 0] });
+    }
+    if (!isDrum && instName === 'acoustic_piano' && opts.controlChanges?.length) {
+      for (const cc of opts.controlChanges) {
+        evs.push({
+          tick: secToTick(Math.max(0, cc.time)),
+          bytes: [0xb0 | channel, cc.number & 0x7f, Math.max(0, Math.min(127, Math.round(cc.value))) & 0x7f],
+        });
+      }
     }
     tracks.push(buildTrackChunk(evs));
   }

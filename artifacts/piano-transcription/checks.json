@@ -1,0 +1,25 @@
+{
+  "default_piano_variant": true,
+  "multi_instrument_switches_to_small": true,
+  "keyboard_select_works": true,
+  "piano_only_restores_transkun": true,
+  "elapsed_sec": 41.31,
+  "dock_text": "chopin 25s\n97 个音符 · 98 BPM · 纯钢琴\n扒谱回放\n原声对照\n混合试听\n00:00 / 00:24\n点击播放即可自动载入真钢 / 全乐器音色\n收进唱片架\n在演奏室打开\nAI 润色演奏",
+  "engine_pill": "Transkun + M2ST 已就绪\n离线就绪",
+  "engine_title": "WebGPU · Transkun (WebGPU) + M2ST (WASM)",
+  "sheet_page_count": 1,
+  "alert_count": 0,
+  "midi_bytes": 1040,
+  "musicxml_chars": 18162,
+  "musicxml_has_m2st_tag": true,
+  "musicxml_has_grand_staff": true,
+  "musicxml_has_3_flats": true,
+  "mobile_scroll_width": 390,
+  "mobile_inner_width": 390,
+  "page_errors": [],
+  "console_errors": [
+    "\u001b[0;93m2026-12-14 22:34:20.209298 [W:onnxruntime:, session_state.cc:1598 VerifyEachNodeIsAssignedToAnEp] Some nodes were not assigned to the preferred execution providers which may or may not have an negative impact on performance. e.g. ORT explicitly assigns shape related ops to CPU to improve perf.\u001b[m",
+    "\u001b[0;93m2026-12-14 22:34:20.210899 [W:onnxruntime:, session_state.cc:1600 VerifyEachNodeIsAssignedToAnEp] Rerunning with verbose output on a non-minimal build will show node assignments.\u001b[m",
+    "Error: Expected 'RIFF' or 'RIFS' header, got '<!DO'\n    at di.fromArrayBuffer (http://127.0.0.1:4175/spessa/spessasynth_processor.min.js:30:856)\n    at qn.processMessage (http://127.0.0.1:4175/spessa/spessasynth_processor.min.js:30:35855)\n    at qn.handleMessage (http://127.0.0.1:4175/spessa/spessasynth_processor.min.js:30:33114)\n    at qn.handleMessage (http://127.0.0.1:4175/spessa/spessasynth_processor.min.js:30:37317)\n    at port.onmessage (http://127.0.0.1:4175/spessa/spessasynth_processor.min.js:30:36863)"
+  ]
+}

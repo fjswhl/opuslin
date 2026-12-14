@@ -5,7 +5,7 @@ export const pianoFlowRelease = {
   model: assets.model,
   tokenizer: () => import('../../public/models/pianoflow_tokenizer_meta.json'),
 };
-export type TranscriberVariant = 'small' | 'medium';
+export type TranscriberVariant = 'piano' | 'small' | 'medium';
 
 export const transcriberRelease = {
   model: assets.transcriber,
@@ -16,6 +16,19 @@ export const transcriberReleases = {
   medium: {
     model: assets.transcriberMedium,
     meta: () => import('../../public/models/muscriptor_medium_q4_meta.json'),
+  },
+} as const;
+export const pianoTranscriberRelease = {
+  transkun: {
+    backbone: assets.transkunBackbone,
+    scorer: assets.transkunScorer,
+    attrs: assets.transkunAttrs,
+    dsp: () => import('./transcription/transkun_dsp.json'),
+  },
+  m2st: {
+    encoder: assets.m2stEncoder,
+    step: assets.m2stStep,
+    meta: () => import('./transcription/m2st_meta.json'),
   },
 } as const;
 export const soundfonts = { abbey: assets.abbey, nice: assets.nice, fazioli: assets.fazioli, gm: assets.gm };

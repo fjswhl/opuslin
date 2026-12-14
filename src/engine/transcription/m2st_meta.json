@@ -1,0 +1,118 @@
+{
+  "chunk": 512,
+  "overlap": 64,
+  "numLayers": 4,
+  "numHeads": 8,
+  "headDim": 64,
+  "inVocab": {
+    "onset": 200,
+    "duration": 200,
+    "pitch": 128,
+    "velocity": 8
+  },
+  "decInputKeys": [
+    "offset",
+    "downbeat",
+    "duration",
+    "pitch",
+    "accidental",
+    "keysignature",
+    "grace",
+    "trill",
+    "staccato",
+    "voice",
+    "stem",
+    "hand"
+  ],
+  "decOutputKeys": [
+    "offset",
+    "downbeat",
+    "duration",
+    "pitch",
+    "accidental",
+    "keysignature",
+    "velocity",
+    "grace",
+    "trill",
+    "staccato",
+    "voice",
+    "stem",
+    "hand",
+    "pad"
+  ],
+  "vocabSizes": {
+    "offset": 145,
+    "downbeat": 146,
+    "duration": 97,
+    "pitch": 128,
+    "accidental": 7,
+    "keysignature": 16,
+    "velocity": 8,
+    "grace": 2,
+    "trill": 2,
+    "staccato": 2,
+    "voice": 9,
+    "stem": 4,
+    "hand": 3,
+    "pad": 1
+  },
+  "vocabSlices": {
+    "offset": [
+      0,
+      145
+    ],
+    "downbeat": [
+      145,
+      291
+    ],
+    "duration": [
+      291,
+      388
+    ],
+    "pitch": [
+      388,
+      516
+    ],
+    "accidental": [
+      516,
+      523
+    ],
+    "keysignature": [
+      523,
+      539
+    ],
+    "velocity": [
+      539,
+      547
+    ],
+    "grace": [
+      547,
+      549
+    ],
+    "trill": [
+      549,
+      551
+    ],
+    "staccato": [
+      551,
+      553
+    ],
+    "voice": [
+      553,
+      562
+    ],
+    "stem": [
+      562,
+      566
+    ],
+    "hand": [
+      566,
+      569
+    ],
+    "pad": [
+      569,
+      570
+    ]
+  },
+  "totalLogitDim": 570
+}

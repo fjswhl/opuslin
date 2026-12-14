@@ -169,7 +169,7 @@ export interface StudioState {
     title: string,
     label: string | null,
     notation?: SavedNotation,
-    options?: { autoShowSheet?: boolean; isTranscribed?: boolean; pieceId?: string;
+    options?: { autoShowSheet?: boolean; isTranscribed?: boolean; pieceId?: string; musicXmlText?: string;
       piece?: {
         source: File; ornaments: ScoreOrnament[]; loadPages: SheetLoader;
         writtenChords: WrittenChord[]; midiNotation: boolean; id?: string;
@@ -459,7 +459,13 @@ export const useStudioStore = create<StudioState>((set, get) => {
         activeTrack: 'final_restored',
         rawAnnotations: piece?.rawAnnotations ?? [],
         writtenChords: piece?.writtenChords ?? notation?.writtenChords ?? [],
-        loadSheetPages: piece?.loadPages ?? (notation ? async () => notation.pages : importedSheetLoader({ midiFile: source, title, composer: '' })),
+        loadSheetPages:
+          piece?.loadPages ??
+          (notation
+            ? async () => notation.pages
+            : options?.musicXmlText
+              ? importedSheetLoader({ musicXmlText: options.musicXmlText, title, composer: '' })
+              : importedSheetLoader({ midiFile: source, title, composer: '' })),
         midiNotation: piece?.midiNotation ?? notation?.midiNotation ?? true,
         autoShowSheet: Boolean(options?.autoShowSheet),
         suppressMissingOriginal: Boolean(options?.isTranscribed),

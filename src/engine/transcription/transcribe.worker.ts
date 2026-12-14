@@ -38,7 +38,7 @@ import {
 } from './webgpuEngine';
 
 const SEGMENT_SAMPLES = 16000 * 5; // 80,000 samples (5.0s @ 16kHz)
-const MAX_GEN_LEN = 512;
+const MAX_GEN_LEN = 960;
 const SILENCE_RMS_THRESHOLD = 0.0012;
 const RECOVERY_RMS_THRESHOLD = 0.0035;
 const MAX_TIE_OPEN_KEYS = 24; // Keeps promptTokens well inside MAX_PREFILL (560)
@@ -316,7 +316,7 @@ async function ensureLoaded(variant: TranscriberVariant): Promise<MuScriptorWebG
         progress: 0.02,
         message: `正在加载 ${label} 模型配置…`,
       });
-      const release = transcriberReleases[variant];
+      const release = transcriberReleases[variant === 'medium' ? 'medium' : 'small'];
       const metaMod = await release.meta();
       const meta = (metaMod.default ?? metaMod) as WgpuQ4Meta;
 

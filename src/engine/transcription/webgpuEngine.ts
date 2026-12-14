@@ -43,7 +43,7 @@ function float16ToFloat32(u16: Uint16Array): Float32Array {
   return out;
 }
 
-export const MAX_SEQ = 1024;    // 504 prefill + up to 520 generated tokens per 5s chunk
+export const MAX_SEQ = 1536;    // ~504 prefill + up to 960 generated tokens per 5s chunk
 export const MAX_PREFILL = 560;
 export const DECODE_CHAIN = 16;
 const UNIFORM_STRIDE = 256;
@@ -324,8 +324,9 @@ function buildGemvQ4Wgsl(useDirectSubgroup: boolean, useF16: boolean): string {
       let sp = unpack2x16float(w_s[s${i} + s_off]);
       let sc = select(sp.x, sp.y, odd);
       let qv = w_q[q${i} + blk];
-      let d = dot_q4_word(qv.x, x0, x1) + dot_q4_word(qv.y, x2, x3) + dot_q4_word(qv.z, x4, x5) + dot_q4_word(qv.w, x6, x7);
-      a${i} += (f32(d.x) + f32(d.y)) * sc;
+      let ds = (vec2<f32>(dot_q4_word(qv.x, x0, x1)) + vec2<f32>(dot_q4_word(qv.y, x2, x3)))
+             + (vec2<f32>(dot_q4_word(qv.z, x4, x5)) + vec2<f32>(dot_q4_word(qv.w, x6, x7)));
+      a${i} += (ds.x + ds.y) * sc;
     }`;
 
     return /* wgsl */ `enable f16;
@@ -674,14 +675,14 @@ var<workgroup> tileA: array<vec4<f16>, 1024>; // [128 rows, 8 k4]
 var<workgroup> tileB: array<vec4<f16>, 1024>; // [32 k, 32 col4]
 
 struct Tile8x8 {
-  r0a: vec4<f16>, r0b: vec4<f16>,
-  r1a: vec4<f16>, r1b: vec4<f16>,
-  r2a: vec4<f16>, r2b: vec4<f16>,
-  r3a: vec4<f16>, r3b: vec4<f16>,
-  r4a: vec4<f16>, r4b: vec4<f16>,
-  r5a: vec4<f16>, r5b: vec4<f16>,
-  r6a: vec4<f16>, r6b: vec4<f16>,
-  r7a: vec4<f16>, r7b: vec4<f16>,
+  r0a: vec4<f32>, r0b: vec4<f32>,
+  r1a: vec4<f32>, r1b: vec4<f32>,
+  r2a: vec4<f32>, r2b: vec4<f32>,
+  r3a: vec4<f32>, r3b: vec4<f32>,
+  r4a: vec4<f32>, r4b: vec4<f32>,
+  r5a: vec4<f32>, r5b: vec4<f32>,
+  r6a: vec4<f32>, r6b: vec4<f32>,
+  r7a: vec4<f32>, r7b: vec4<f32>,
 };
 
 fn compute_tile_8x8(lx: u32, ly: u32, wx: u32, wy: u32) -> Tile8x8 {
@@ -725,14 +726,16 @@ fn compute_tile_8x8(lx: u32, ly: u32, wx: u32, wy: u32) -> Tile8x8 {
   let eight = vec4<f16>(8.0);
   let mask4 = vec4<u32>(15u);
 
-  var h0a = vec4<f16>(0.0); var h0b = vec4<f16>(0.0);
-  var h1a = vec4<f16>(0.0); var h1b = vec4<f16>(0.0);
-  var h2a = vec4<f16>(0.0); var h2b = vec4<f16>(0.0);
-  var h3a = vec4<f16>(0.0); var h3b = vec4<f16>(0.0);
-  var h4a = vec4<f16>(0.0); var h4b = vec4<f16>(0.0);
-  var h5a = vec4<f16>(0.0); var h5b = vec4<f16>(0.0);
-  var h6a = vec4<f16>(0.0); var h6b = vec4<f16>(0.0);
-  var h7a = vec4<f16>(0.0); var h7b = vec4<f16>(0.0);
+  // Accumulate across K-blocks in f32 (each K=32 inner loop uses fast packed f16 FMA)
+  // to eliminate cumulative FP16 drift/overflow on deep K=3072 FFN projections.
+  var c0a = vec4<f32>(0.0); var c0b = vec4<f32>(0.0);
+  var c1a = vec4<f32>(0.0); var c1b = vec4<f32>(0.0);
+  var c2a = vec4<f32>(0.0); var c2b = vec4<f32>(0.0);
+  var c3a = vec4<f32>(0.0); var c3b = vec4<f32>(0.0);
+  var c4a = vec4<f32>(0.0); var c4b = vec4<f32>(0.0);
+  var c5a = vec4<f32>(0.0); var c5b = vec4<f32>(0.0);
+  var c6a = vec4<f32>(0.0); var c6b = vec4<f32>(0.0);
+  var c7a = vec4<f32>(0.0); var c7b = vec4<f32>(0.0);
 
   let a0_base = (ly * 8u) * 8u;
 
@@ -771,6 +774,15 @@ fn compute_tile_8x8(lx: u32, ly: u32, wx: u32, wy: u32) -> Tile8x8 {
     }
 
     workgroupBarrier();
+
+    var h0a = vec4<f16>(0.0); var h0b = vec4<f16>(0.0);
+    var h1a = vec4<f16>(0.0); var h1b = vec4<f16>(0.0);
+    var h2a = vec4<f16>(0.0); var h2b = vec4<f16>(0.0);
+    var h3a = vec4<f16>(0.0); var h3b = vec4<f16>(0.0);
+    var h4a = vec4<f16>(0.0); var h4b = vec4<f16>(0.0);
+    var h5a = vec4<f16>(0.0); var h5b = vec4<f16>(0.0);
+    var h6a = vec4<f16>(0.0); var h6b = vec4<f16>(0.0);
+    var h7a = vec4<f16>(0.0); var h7b = vec4<f16>(0.0);
 
     for (var i = 0u; i < 8u; i++) {
       let a0 = tileA[a0_base + i];       let a1 = tileA[a0_base + 8u + i];
@@ -824,10 +836,19 @@ fn compute_tile_8x8(lx: u32, ly: u32, wx: u32, wy: u32) -> Tile8x8 {
       }
     }
 
+    c0a += vec4<f32>(h0a); c0b += vec4<f32>(h0b);
+    c1a += vec4<f32>(h1a); c1b += vec4<f32>(h1b);
+    c2a += vec4<f32>(h2a); c2b += vec4<f32>(h2b);
+    c3a += vec4<f32>(h3a); c3b += vec4<f32>(h3b);
+    c4a += vec4<f32>(h4a); c4b += vec4<f32>(h4b);
+    c5a += vec4<f32>(h5a); c5b += vec4<f32>(h5b);
+    c6a += vec4<f32>(h6a); c6b += vec4<f32>(h6b);
+    c7a += vec4<f32>(h7a); c7b += vec4<f32>(h7b);
+
     workgroupBarrier();
   }
 
-  return Tile8x8(h0a, h0b, h1a, h1b, h2a, h2b, h3a, h3b, h4a, h4b, h5a, h5b, h6a, h6b, h7a, h7b);
+  return Tile8x8(c0a, c0b, c1a, c1b, c2a, c2b, c3a, c3b, c4a, c4b, c5a, c5b, c6a, c6b, c7a, c7b);
 }
 
 fn store_row_write(r: u32, c0: u32, v: vec4<f32>) {
@@ -863,14 +884,14 @@ fn gemm_q4_write(@builtin(local_invocation_id) lid: vec3<u32>, @builtin(workgrou
   let r0 = wid.y * 128u + lid.y * 8u;
   let ca = wid.x * 128u + lid.x * 4u;
   let cb = ca + 64u;
-  store_row_write(r0, ca, vec4<f32>(t.r0a));      store_row_write(r0, cb, vec4<f32>(t.r0b));
-  store_row_write(r0 + 1u, ca, vec4<f32>(t.r1a)); store_row_write(r0 + 1u, cb, vec4<f32>(t.r1b));
-  store_row_write(r0 + 2u, ca, vec4<f32>(t.r2a)); store_row_write(r0 + 2u, cb, vec4<f32>(t.r2b));
-  store_row_write(r0 + 3u, ca, vec4<f32>(t.r3a)); store_row_write(r0 + 3u, cb, vec4<f32>(t.r3b));
-  store_row_write(r0 + 4u, ca, vec4<f32>(t.r4a)); store_row_write(r0 + 4u, cb, vec4<f32>(t.r4b));
-  store_row_write(r0 + 5u, ca, vec4<f32>(t.r5a)); store_row_write(r0 + 5u, cb, vec4<f32>(t.r5b));
-  store_row_write(r0 + 6u, ca, vec4<f32>(t.r6a)); store_row_write(r0 + 6u, cb, vec4<f32>(t.r6b));
-  store_row_write(r0 + 7u, ca, vec4<f32>(t.r7a)); store_row_write(r0 + 7u, cb, vec4<f32>(t.r7b));
+  store_row_write(r0, ca, t.r0a);      store_row_write(r0, cb, t.r0b);
+  store_row_write(r0 + 1u, ca, t.r1a); store_row_write(r0 + 1u, cb, t.r1b);
+  store_row_write(r0 + 2u, ca, t.r2a); store_row_write(r0 + 2u, cb, t.r2b);
+  store_row_write(r0 + 3u, ca, t.r3a); store_row_write(r0 + 3u, cb, t.r3b);
+  store_row_write(r0 + 4u, ca, t.r4a); store_row_write(r0 + 4u, cb, t.r4b);
+  store_row_write(r0 + 5u, ca, t.r5a); store_row_write(r0 + 5u, cb, t.r5b);
+  store_row_write(r0 + 6u, ca, t.r6a); store_row_write(r0 + 6u, cb, t.r6b);
+  store_row_write(r0 + 7u, ca, t.r7a); store_row_write(r0 + 7u, cb, t.r7b);
 }
 
 @compute @workgroup_size(16, 16)
@@ -879,14 +900,14 @@ fn gemm_q4_add(@builtin(local_invocation_id) lid: vec3<u32>, @builtin(workgroup_
   let r0 = wid.y * 128u + lid.y * 8u;
   let ca = wid.x * 128u + lid.x * 4u;
   let cb = ca + 64u;
-  store_row_add(r0, ca, vec4<f32>(t.r0a));      store_row_add(r0, cb, vec4<f32>(t.r0b));
-  store_row_add(r0 + 1u, ca, vec4<f32>(t.r1a)); store_row_add(r0 + 1u, cb, vec4<f32>(t.r1b));
-  store_row_add(r0 + 2u, ca, vec4<f32>(t.r2a)); store_row_add(r0 + 2u, cb, vec4<f32>(t.r2b));
-  store_row_add(r0 + 3u, ca, vec4<f32>(t.r3a)); store_row_add(r0 + 3u, cb, vec4<f32>(t.r3b));
-  store_row_add(r0 + 4u, ca, vec4<f32>(t.r4a)); store_row_add(r0 + 4u, cb, vec4<f32>(t.r4b));
-  store_row_add(r0 + 5u, ca, vec4<f32>(t.r5a)); store_row_add(r0 + 5u, cb, vec4<f32>(t.r5b));
-  store_row_add(r0 + 6u, ca, vec4<f32>(t.r6a)); store_row_add(r0 + 6u, cb, vec4<f32>(t.r6b));
-  store_row_add(r0 + 7u, ca, vec4<f32>(t.r7a)); store_row_add(r0 + 7u, cb, vec4<f32>(t.r7b));
+  store_row_add(r0, ca, t.r0a);      store_row_add(r0, cb, t.r0b);
+  store_row_add(r0 + 1u, ca, t.r1a); store_row_add(r0 + 1u, cb, t.r1b);
+  store_row_add(r0 + 2u, ca, t.r2a); store_row_add(r0 + 2u, cb, t.r2b);
+  store_row_add(r0 + 3u, ca, t.r3a); store_row_add(r0 + 3u, cb, t.r3b);
+  store_row_add(r0 + 4u, ca, t.r4a); store_row_add(r0 + 4u, cb, t.r4b);
+  store_row_add(r0 + 5u, ca, t.r5a); store_row_add(r0 + 5u, cb, t.r5b);
+  store_row_add(r0 + 6u, ca, t.r6a); store_row_add(r0 + 6u, cb, t.r6b);
+  store_row_add(r0 + 7u, ca, t.r7a); store_row_add(r0 + 7u, cb, t.r7b);
 }
 
 @compute @workgroup_size(16, 16)
@@ -895,14 +916,14 @@ fn gemm_q4_gelu(@builtin(local_invocation_id) lid: vec3<u32>, @builtin(workgroup
   let r0 = wid.y * 128u + lid.y * 8u;
   let ca = wid.x * 128u + lid.x * 4u;
   let cb = ca + 64u;
-  store_row_gelu(r0, ca, vec4<f32>(t.r0a));      store_row_gelu(r0, cb, vec4<f32>(t.r0b));
-  store_row_gelu(r0 + 1u, ca, vec4<f32>(t.r1a)); store_row_gelu(r0 + 1u, cb, vec4<f32>(t.r1b));
-  store_row_gelu(r0 + 2u, ca, vec4<f32>(t.r2a)); store_row_gelu(r0 + 2u, cb, vec4<f32>(t.r2b));
-  store_row_gelu(r0 + 3u, ca, vec4<f32>(t.r3a)); store_row_gelu(r0 + 3u, cb, vec4<f32>(t.r3b));
-  store_row_gelu(r0 + 4u, ca, vec4<f32>(t.r4a)); store_row_gelu(r0 + 4u, cb, vec4<f32>(t.r4b));
-  store_row_gelu(r0 + 5u, ca, vec4<f32>(t.r5a)); store_row_gelu(r0 + 5u, cb, vec4<f32>(t.r5b));
-  store_row_gelu(r0 + 6u, ca, vec4<f32>(t.r6a)); store_row_gelu(r0 + 6u, cb, vec4<f32>(t.r6b));
-  store_row_gelu(r0 + 7u, ca, vec4<f32>(t.r7a)); store_row_gelu(r0 + 7u, cb, vec4<f32>(t.r7b));
+  store_row_gelu(r0, ca, t.r0a);      store_row_gelu(r0, cb, t.r0b);
+  store_row_gelu(r0 + 1u, ca, t.r1a); store_row_gelu(r0 + 1u, cb, t.r1b);
+  store_row_gelu(r0 + 2u, ca, t.r2a); store_row_gelu(r0 + 2u, cb, t.r2b);
+  store_row_gelu(r0 + 3u, ca, t.r3a); store_row_gelu(r0 + 3u, cb, t.r3b);
+  store_row_gelu(r0 + 4u, ca, t.r4a); store_row_gelu(r0 + 4u, cb, t.r4b);
+  store_row_gelu(r0 + 5u, ca, t.r5a); store_row_gelu(r0 + 5u, cb, t.r5b);
+  store_row_gelu(r0 + 6u, ca, t.r6a); store_row_gelu(r0 + 6u, cb, t.r6b);
+  store_row_gelu(r0 + 7u, ca, t.r7a); store_row_gelu(r0 + 7u, cb, t.r7b);
 }
 `;
   }
@@ -1186,7 +1207,7 @@ ${WGSL_COMMON}
 const NUM_HEADS: u32 = ${numHeads}u;
 const HEAD_DIM: u32 = 64u;
 const HEAD_DIM_HALF: u32 = 32u;
-const MAX_SEQ_LEN: u32 = 1024u;
+const MAX_SEQ_LEN: u32 = 1536u;
 
 @group(0) @binding(0) var<uniform> sp: StepParams;
 @group(1) @binding(0) var<storage, read> qkv: array<f32>;
@@ -1336,7 +1357,7 @@ fn attn_prefill(@builtin(local_invocation_id) lid: vec3<u32>, @builtin(workgroup
 const NUM_HEADS: u32 = ${numHeads}u;
 const HEAD_DIM: u32 = 64u;
 const HEAD_DIM_HALF: u32 = 32u;
-const MAX_SEQ_LEN: u32 = 1024u;
+const MAX_SEQ_LEN: u32 = 1536u;
 
 @group(0) @binding(0) var<uniform> sp: StepParams;
 @group(1) @binding(0) var<storage, read> qkv: array<f32>;
@@ -1362,7 +1383,7 @@ fn write_kv_prefill(@builtin(local_invocation_id) lid: vec3<u32>, @builtin(workg
 }
 
 var<workgroup> q_sh: array<f32, 64>;
-var<workgroup> scores: array<f32, 1024>;
+var<workgroup> scores: array<f32, 1536>;
 var<workgroup> red: array<f32, 128>;
 var<workgroup> v_acc_sh: array<f32, 256>;
 
@@ -1450,7 +1471,7 @@ ${WGSL_COMMON}
 const NUM_HEADS: u32 = ${numHeads}u;
 const HEAD_DIM: u32 = 64u;
 const HEAD_DIM_HALF: u32 = 32u;
-const MAX_SEQ_LEN: u32 = 1024u;
+const MAX_SEQ_LEN: u32 = 1536u;
 
 @group(0) @binding(0) var<uniform> sp: StepParams;
 @group(1) @binding(0) var<storage, read> qkv: array<f32>;
@@ -1546,7 +1567,7 @@ fn kv_attn_decode_batch(@builtin(local_invocation_id) lid: vec3<u32>, @builtin(w
 const NUM_HEADS: u32 = ${numHeads}u;
 const HEAD_DIM: u32 = 64u;
 const HEAD_DIM_HALF: u32 = 32u;
-const MAX_SEQ_LEN: u32 = 1024u;
+const MAX_SEQ_LEN: u32 = 1536u;
 
 @group(0) @binding(0) var<uniform> sp: StepParams;
 @group(1) @binding(0) var<storage, read> qkv: array<f32>;
@@ -1558,7 +1579,7 @@ fn kv_base_for(slot: u32, is_v: u32, h: u32) -> u32 {
 }
 
 var<workgroup> q_sh: array<f32, 64>;
-var<workgroup> scores: array<f32, 1024>;
+var<workgroup> scores: array<f32, 1536>;
 var<workgroup> red: array<f32, 128>;
 var<workgroup> v_acc_sh: array<f32, 256>;
 

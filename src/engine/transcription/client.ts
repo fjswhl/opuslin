@@ -1,8 +1,14 @@
 /**
- * Main-thread client for Pianora's on-device audio transcription (upload + live mic).
+ * Main-thread client for Pianora's on-device audio transcription (upload + live mic/system).
+ *
+ * Routes solo-piano (`variant === 'piano'`) to the dedicated Transkun 2.0 +
+ * MIDI2ScoreTransformer worker (44.1 kHz expressive MIDI with velocity & pedal +
+ * grand-staff MusicXML 4.0), and multi-instrument / piano-reduction modes to
+ * the MuScriptor Q4 WebGPU worker (16 kHz).
  */
 
 import TranscribeWorker from './transcribe.worker?worker';
+import PianoTranscribeWorker from './pianoTranscribe.worker?worker';
 import type { TranscriberVariant } from '../assetRelease';
 import {
   LiveMicCapture,
@@ -16,8 +22,9 @@ export const TRANSCRIBER_MODELS: Record<
   TranscriberVariant,
   { label: string; shortLabel: string; sizeMb: number }
 > = {
-  small: { label: 'MuScriptor-small Q4', shortLabel: 'Small Q4', sizeMb: 58 },
-  medium: { label: 'MuScriptor-medium Q4', shortLabel: 'Medium Q4', sizeMb: 168 },
+  piano: { label: 'Transkun + M2ST', shortLabel: 'Transkun + M2ST', sizeMb: 54 },
+  small: { label: 'MuScriptor-small Q4', shortLabel: 'Small Q4', sizeMb: 52 },
+  medium: { label: 'MuScriptor-medium Q4', shortLabel: 'Medium Q4', sizeMb: 145 },
 };
 
 export interface TranscriberModelStatus {
@@ -42,6 +49,8 @@ export interface TranscriptionDoneResult {
   variant: TranscriberVariant;
   midiFile: File;
   midiBytes: Uint8Array<ArrayBuffer>;
+  /** Publication-grade grand-staff MusicXML produced directly by MIDI2ScoreTransformer (solo piano). */
+  musicXml?: string;
   bpm: number;
   noteCount: number;
   elapsedSec: number;
@@ -61,16 +70,35 @@ export interface TranscribeOptions {
   onProgress?: (completed: number, total: number) => void;
 }
 
-let worker: Worker | null = null;
-let status: TranscriberModelStatus = {
-  variant: 'small',
-  phase: 'idle',
-  progress: 0,
-  message: '点击开始时将按需加载离线扒谱模型',
+let muscriptorWorker: Worker | null = null;
+let pianoWorker: Worker | null = null;
+
+const statusByVariant: Record<TranscriberVariant, TranscriberModelStatus> = {
+  piano: {
+    variant: 'piano',
+    phase: 'idle',
+    progress: 0,
+    message: '点击开始时将按需加载纯钢琴专用模型',
+  },
+  small: {
+    variant: 'small',
+    phase: 'idle',
+    progress: 0,
+    message: '点击开始时将按需加载离线扒谱模型',
+  },
+  medium: {
+    variant: 'medium',
+    phase: 'idle',
+    progress: 0,
+    message: '点击开始时将按需加载离线扒谱模型',
+  },
 };
+
+let lastUpdatedStatus: TranscriberModelStatus = statusByVariant.piano;
 const statusListeners = new Set<(s: TranscriberModelStatus) => void>();
 
 type ActiveCallbacks = {
+  variant: TranscriberVariant;
   onNotes?: (events: LiveNoteEvent[]) => void;
   onProgress?: (completed: number, total: number) => void;
   onLiveProgress?: (processed: number, queued: number) => void;
@@ -83,18 +111,27 @@ type ActiveCallbacks = {
 let activeCb: ActiveCallbacks | null = null;
 
 function setStatus(next: TranscriberModelStatus) {
-  status = next;
-  for (const fn of statusListeners) fn(status);
+  statusByVariant[next.variant] = next;
+  lastUpdatedStatus = next;
+  for (const fn of statusListeners) fn(next);
 }
 
-function getWorker(): Worker {
-  if (worker) return worker;
-  worker = new TranscribeWorker();
-  worker.onmessage = (e: MessageEvent) => {
+export function getTranscriberModelStatus(variant: TranscriberVariant): TranscriberModelStatus {
+  return statusByVariant[variant];
+}
+
+function normalizeVariant(v: unknown, fallback: TranscriberVariant): TranscriberVariant {
+  if (v === 'piano' || v === 'small' || v === 'medium') return v;
+  return fallback;
+}
+
+function attachWorkerHandlers(w: Worker, kind: 'piano' | 'muscriptor') {
+  w.onmessage = (e: MessageEvent) => {
     const msg = e.data;
     if (msg.type === 'model_status') {
+      const v = normalizeVariant(msg.variant, kind === 'piano' ? 'piano' : 'small');
       setStatus({
-        variant: msg.variant === 'medium' ? 'medium' : 'small',
+        variant: v,
         phase: msg.phase,
         progress: msg.progress ?? 0,
         adapter: msg.adapter,
@@ -116,9 +153,10 @@ function getWorker(): Worker {
       const bytes = msg.midiBytes as Uint8Array<ArrayBuffer>;
       const midiFile = new File([bytes], cb.filename, { type: 'audio/midi' });
       cb.onComplete({
-        variant: msg.variant === 'medium' ? 'medium' : 'small',
+        variant: normalizeVariant(msg.variant, cb.variant),
         midiFile,
         midiBytes: bytes,
+        musicXml: typeof msg.musicXml === 'string' && msg.musicXml.length > 0 ? msg.musicXml : undefined,
         bpm: msg.bpm,
         noteCount: msg.noteCount,
         elapsedSec: msg.elapsedSec,
@@ -131,33 +169,57 @@ function getWorker(): Worker {
       cb?.onError(msg.message || '音频扒谱失败');
     }
   };
-  worker.onerror = (err) => {
-    const msg = err.message || '扒谱引擎异常退出（可能是设备内存不足，请尝试切换回 Small 模型）';
+
+  w.onerror = (err) => {
+    const fallbackVariant: TranscriberVariant =
+      kind === 'piano' ? 'piano' : activeCb?.variant === 'medium' ? 'medium' : 'small';
+    const msg =
+      err.message ||
+      (kind === 'piano'
+        ? '纯钢琴扒谱引擎异常退出，请重试或切换至 Small 模型。'
+        : '扒谱引擎异常退出（可能是设备内存不足，请尝试切换回 Small 模型）');
     try {
-      worker?.terminate();
+      w.terminate();
     } catch {
       // Ignore termination errors
     }
-    worker = null;
-    setStatus({ variant: status.variant, phase: 'error', progress: 0, message: msg });
+    if (kind === 'piano') pianoWorker = null;
+    else muscriptorWorker = null;
+    setStatus({ variant: fallbackVariant, phase: 'error', progress: 0, message: msg });
     const cb = activeCb;
     activeCb = null;
     cb?.onError(msg);
   };
-  return worker;
+}
+
+function getWorkerFor(variant: TranscriberVariant): Worker {
+  if (variant === 'piano') {
+    if (!pianoWorker) {
+      pianoWorker = new PianoTranscribeWorker();
+      attachWorkerHandlers(pianoWorker, 'piano');
+    }
+    return pianoWorker;
+  }
+  if (!muscriptorWorker) {
+    muscriptorWorker = new TranscribeWorker();
+    attachWorkerHandlers(muscriptorWorker, 'muscriptor');
+  }
+  return muscriptorWorker;
 }
 
 export function subscribeTranscriberStatus(cb: (s: TranscriberModelStatus) => void): () => void {
   statusListeners.add(cb);
-  cb(status);
+  cb(lastUpdatedStatus);
   return () => {
     statusListeners.delete(cb);
   };
 }
 
-export function preloadTranscriberModel(variant: TranscriberVariant = 'small'): void {
-  const w = getWorker();
-  if ((status.phase === 'ready' || status.phase === 'loading') && status.variant === variant) {
+export function preloadTranscriberModel(variant: TranscriberVariant = 'piano'): void {
+  const w = getWorkerFor(variant);
+  const cur = statusByVariant[variant];
+  if (cur.phase === 'ready' || cur.phase === 'loading') {
+    setStatus(cur);
     return;
   }
   const info = TRANSCRIBER_MODELS[variant];
@@ -167,11 +229,14 @@ export function preloadTranscriberModel(variant: TranscriberVariant = 'small'): 
 
 export function abortTranscription(): void {
   activeCb = null;
-  worker?.postMessage({ type: 'abort' });
+  muscriptorWorker?.postMessage({ type: 'abort' });
+  pianoWorker?.postMessage({ type: 'abort' });
 }
 
-/** Decode any browser-supported audio or video file (MP3/WAV/OGG/M4A/FLAC/MP4/MOV) to 16 kHz mono PCM. */
-export async function decodeAudioFileTo16k(file: File): Promise<{ pcm16k: Float32Array; durationSec: number }> {
+async function decodeAudioFileToSampleRate(
+  file: File,
+  targetSampleRate: number,
+): Promise<{ pcm: Float32Array; durationSec: number }> {
   const ab = await file.arrayBuffer();
   const AudioCtx =
     window.AudioContext ||
@@ -184,15 +249,15 @@ export async function decodeAudioFileTo16k(file: File): Promise<{ pcm16k: Float3
     } catch {
       throw new Error('无法解析该文件的音轨，请确认音频或录屏视频包含声音且格式受浏览器支持。');
     }
-    const targetLen = Math.max(1, Math.ceil(decoded.duration * 16000));
-    const offline = new OfflineAudioContext(1, targetLen, 16000);
+    const targetLen = Math.max(1, Math.ceil(decoded.duration * targetSampleRate));
+    const offline = new OfflineAudioContext(1, targetLen, targetSampleRate);
     const src = offline.createBufferSource();
     src.buffer = decoded;
     src.connect(offline.destination);
     src.start(0);
     const rendered = await offline.startRendering();
     return {
-      pcm16k: new Float32Array(rendered.getChannelData(0)),
+      pcm: new Float32Array(rendered.getChannelData(0)),
       durationSec: decoded.duration,
     };
   } finally {
@@ -200,19 +265,68 @@ export async function decodeAudioFileTo16k(file: File): Promise<{ pcm16k: Float3
   }
 }
 
+/** Decode any browser-supported audio or video file (MP3/WAV/OGG/M4A/FLAC/MP4/MOV) to 16 kHz mono PCM. */
+export async function decodeAudioFileTo16k(file: File): Promise<{ pcm16k: Float32Array; durationSec: number }> {
+  const { pcm, durationSec } = await decodeAudioFileToSampleRate(file, 16000);
+  return { pcm16k: pcm, durationSec };
+}
+
+/** Decode any browser-supported audio or video file to 44.1 kHz mono PCM for Transkun. */
+export async function decodeAudioFileTo44k(file: File): Promise<{ pcm44k: Float32Array; durationSec: number }> {
+  const { pcm, durationSec } = await decodeAudioFileToSampleRate(file, 44100);
+  return { pcm44k: pcm, durationSec };
+}
+
+function resolveEffectiveVariant(opts: { variant?: TranscriberVariant; trackMode: TranscriptionTrackMode }): TranscriberVariant {
+  if (opts.trackMode !== 'piano_only') {
+    return opts.variant === 'medium' ? 'medium' : 'small';
+  }
+  return opts.variant ?? 'piano';
+}
+
 /** Transcribe an uploaded audio File completely locally in the browser. */
 export async function transcribeAudioFile(
   file: File,
   opts: TranscribeOptions,
 ): Promise<TranscriptionDoneResult> {
-  const w = getWorker();
-  const { pcm16k } = await decodeAudioFileTo16k(file);
+  const variant = resolveEffectiveVariant(opts);
+  const w = getWorkerFor(variant);
   const baseName = file.name.replace(/\.[^/.]+$/, '') || 'transcribed';
+  const cleanTitle = baseName.replace(/[_-]+/g, ' ').trim() || 'Piano Transcription';
+
+  if (variant === 'piano') {
+    const { pcm44k } = await decodeAudioFileTo44k(file);
+    return new Promise<TranscriptionDoneResult>((resolve, reject) => {
+      activeCb = {
+        variant: 'piano',
+        filename: `${baseName}.mid`,
+        onNotes: opts.onNotes,
+        onProgress: opts.onProgress,
+        onComplete: resolve,
+        onError: (msg) => reject(new Error(msg)),
+      };
+      w.postMessage(
+        {
+          type: 'transcribe_file',
+          variant: 'piano',
+          pcm44k,
+          bpm: opts.bpm,
+          timeSigNum: opts.timeSigNum,
+          timeSigDen: opts.timeSigDen,
+          title: cleanTitle,
+        },
+        [pcm44k.buffer],
+      );
+    });
+  }
+
+  const { pcm16k } = await decodeAudioFileTo16k(file);
   const instruments = opts.trackMode === 'piano_only' ? ['acoustic_piano'] : [];
   const pianoOnly = opts.trackMode !== 'multi_instrument';
 
   return new Promise<TranscriptionDoneResult>((resolve, reject) => {
     activeCb = {
+      variant,
       filename: `${baseName}.mid`,
       onNotes: opts.onNotes,
       onProgress: opts.onProgress,
@@ -222,7 +336,7 @@ export async function transcribeAudioFile(
     w.postMessage(
       {
         type: 'transcribe_file',
-        variant: opts.variant ?? 'small',
+        variant,
         pcm16k,
         instruments,
         bpm: opts.bpm,
@@ -255,7 +369,8 @@ export async function startLiveRecordingTranscription(opts: {
   onNotes?: (events: LiveNoteEvent[]) => void;
   onLiveProgress?: (processed: number, queued: number) => void;
 }): Promise<LiveSessionController> {
-  const w = getWorker();
+  const variant = resolveEffectiveVariant(opts);
+  const w = getWorkerFor(variant);
   const instruments = opts.trackMode === 'piano_only' ? ['acoustic_piano'] : [];
   const pianoOnly = opts.trackMode !== 'multi_instrument';
   const source: CaptureSource = opts.source ?? 'mic';
@@ -269,9 +384,13 @@ export async function startLiveRecordingTranscription(opts: {
 
   // 1. Initialize worker live session (loads model first if not cached yet)
   const prefix = source === 'system' ? 'system-audio' : 'live-recording';
+  const stamp = new Date().toISOString().slice(11, 19).replace(/:/g, '');
+  const filename = `${prefix}-${stamp}.mid`;
+
   await new Promise<void>((resolve, reject) => {
     activeCb = {
-      filename: `${prefix}-${new Date().toISOString().slice(11, 19).replace(/:/g, '')}.mid`,
+      variant,
+      filename,
       onNotes: opts.onNotes,
       onLiveProgress: opts.onLiveProgress,
       onLiveReady: resolve,
@@ -282,28 +401,46 @@ export async function startLiveRecordingTranscription(opts: {
         rejectComplete(e);
       },
     };
-    w.postMessage({
-      type: 'live_start',
-      variant: opts.variant ?? 'small',
-      instruments,
-      bpm: opts.bpm,
-      timeSigNum: opts.timeSigNum,
-      timeSigDen: opts.timeSigDen,
-      pianoOnly,
-    });
+    if (variant === 'piano') {
+      w.postMessage({
+        type: 'live_start',
+        variant: 'piano',
+        bpm: opts.bpm,
+        timeSigNum: opts.timeSigNum,
+        timeSigDen: opts.timeSigDen,
+        title: `${prefix} ${stamp}`,
+      });
+    } else {
+      w.postMessage({
+        type: 'live_start',
+        variant,
+        instruments,
+        bpm: opts.bpm,
+        timeSigNum: opts.timeSigNum,
+        timeSigDen: opts.timeSigDen,
+        pianoOnly,
+      });
+    }
   });
 
   // 2. Start microphone or desktop tab/system audio AudioWorklet capture
+  const isPiano = variant === 'piano';
   const mic = new LiveMicCapture({
     source,
+    sampleRate: isPiano ? 44100 : 16000,
+    chunkSeconds: isPiano ? 8 : 5,
     metronomeEnabled: opts.metronomeEnabled,
     bpm: opts.bpm ?? 100,
     beatsPerBar: opts.timeSigNum,
     onLevel: opts.onLevel,
     onElapsed: opts.onElapsed,
     onExternalStop: opts.onExternalStop,
-    onChunk: (pcm16k, chunkIndex, rms) => {
-      w.postMessage({ type: 'live_chunk', pcm16k, chunkIndex, rms }, [pcm16k.buffer]);
+    onChunk: (pcm, chunkIndex, rms) => {
+      if (isPiano) {
+        w.postMessage({ type: 'live_chunk', pcm44k: pcm, chunkIndex, rms }, [pcm.buffer]);
+      } else {
+        w.postMessage({ type: 'live_chunk', pcm16k: pcm, chunkIndex, rms }, [pcm.buffer]);
+      }
     },
   });
 

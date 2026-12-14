@@ -10,8 +10,8 @@
  * - Optional WebAudio woodblock metronome + Screen WakeLock for mobile stability.
  */
 
-const TARGET_SR = 16000;
-const CHUNK_SAMPLES = TARGET_SR * 5; // 80,000 samples (5.0 s)
+const DEFAULT_TARGET_SR = 16000;
+const DEFAULT_CHUNK_SECONDS = 5;
 
 export type CaptureSource = 'mic' | 'system';
 
@@ -24,13 +24,17 @@ export function supportsSystemAudioCapture(): boolean {
 
 export interface MicCaptureOptions {
   source?: CaptureSource;
+  /** Target output sample rate in Hz (default 16000 for MuScriptor; 44100 for Transkun). */
+  sampleRate?: number;
+  /** Emitted chunk duration in seconds (default 5 for MuScriptor; 8 for Transkun). */
+  chunkSeconds?: number;
   metronomeEnabled?: boolean;
   bpm?: number;
   beatsPerBar?: number;
   onLevel?: (rms: number) => void;
   onElapsed?: (seconds: number) => void;
   onExternalStop?: () => void;
-  onChunk: (pcm16k: Float32Array, chunkIndex: number, rms: number) => void;
+  onChunk: (pcm: Float32Array, chunkIndex: number, rms: number) => void;
 }
 
 export class LiveMicCapture {
@@ -42,10 +46,12 @@ export class LiveMicCapture {
   private metroTimer = 0;
   private metroBeat = 0;
 
-  private pending = new Float32Array(CHUNK_SAMPLES);
+  private readonly targetSr: number;
+  private readonly chunkSamples: number;
+  private pending: Float32Array;
   private pendingOffset = 0;
   private chunkIndex = 0;
-  private totalSamples16k = 0;
+  private totalSamplesOut = 0;
   private resampleFrac = 0;
   private lastSample = 0;
   private active = false;
@@ -53,6 +59,10 @@ export class LiveMicCapture {
 
   constructor(opts: MicCaptureOptions) {
     this.opts = opts;
+    this.targetSr = opts.sampleRate ?? DEFAULT_TARGET_SR;
+    const secs = opts.chunkSeconds ?? DEFAULT_CHUNK_SECONDS;
+    this.chunkSamples = Math.max(1, Math.round(this.targetSr * secs));
+    this.pending = new Float32Array(this.chunkSamples);
   }
 
   async start(): Promise<void> {
@@ -113,7 +123,7 @@ export class LiveMicCapture {
     this.active = true;
     this.pendingOffset = 0;
     this.chunkIndex = 0;
-    this.totalSamples16k = 0;
+    this.totalSamplesOut = 0;
     this.resampleFrac = 0;
     this.lastSample = 0;
 
@@ -172,8 +182,8 @@ export class LiveMicCapture {
     const rms = Math.sqrt(sq / Math.max(1, block.length));
     this.opts.onLevel?.(Math.min(1, rms * 4.5));
 
-    // Linear-interpolated resampling srcRate -> 16000 Hz
-    const step = srcRate / TARGET_SR;
+    // Linear-interpolated resampling srcRate -> targetSr
+    const step = srcRate / this.targetSr;
     let pos = this.resampleFrac;
     while (pos < block.length) {
       const idx = Math.floor(pos);
@@ -183,8 +193,8 @@ export class LiveMicCapture {
       const sample = s0 + (s1 - s0) * frac;
 
       this.pending[this.pendingOffset++] = sample;
-      this.totalSamples16k++;
-      if (this.pendingOffset >= CHUNK_SAMPLES) {
+      this.totalSamplesOut++;
+      if (this.pendingOffset >= this.chunkSamples) {
         this.flushChunk(false);
       }
       pos += step;
@@ -192,17 +202,17 @@ export class LiveMicCapture {
     this.resampleFrac = pos - block.length;
     if (block.length > 0) this.lastSample = block[block.length - 1];
 
-    this.opts.onElapsed?.(this.totalSamples16k / TARGET_SR);
+    this.opts.onElapsed?.(this.totalSamplesOut / this.targetSr);
   }
 
   private flushChunk(isTail: boolean) {
     if (this.pendingOffset === 0) return;
-    if (isTail && this.pendingOffset < TARGET_SR * 0.25) {
+    if (isTail && this.pendingOffset < this.targetSr * 0.25) {
       // Ignore tiny <0.25s tail after user hits Stop
       this.pendingOffset = 0;
       return;
     }
-    const out = new Float32Array(CHUNK_SAMPLES);
+    const out = new Float32Array(this.chunkSamples);
     out.set(this.pending.subarray(0, this.pendingOffset), 0);
     let sq = 0;
     for (let i = 0; i < this.pendingOffset; i++) sq += out[i] * out[i];
@@ -239,7 +249,7 @@ export class LiveMicCapture {
     this.wakeLock = null;
 
     return {
-      totalSeconds: this.totalSamples16k / TARGET_SR,
+      totalSeconds: this.totalSamplesOut / this.targetSr,
       chunksEmitted: this.chunkIndex,
     };
   }

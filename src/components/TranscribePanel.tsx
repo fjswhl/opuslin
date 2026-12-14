@@ -36,6 +36,7 @@ import { convertMidiToMusicXml } from '../engine/midiToMusicXml';
 import {
   abortTranscription,
   decodeAudioFileTo16k,
+  getTranscriberModelStatus,
   preloadTranscriberModel,
   startLiveRecordingTranscription,
   subscribeTranscriberStatus,
@@ -178,16 +179,22 @@ export default function TranscribePanel({
   const [mode, setMode] = useState<Mode>('upload');
   const [previewTab, setPreviewTab] = useState<PreviewTab>('sheet');
   const [phase, setPhase] = useState<RunPhase>('idle');
-  const [variant, setVariant] = useState<TranscriberVariant>('small');
-  const [modelStatus, setModelStatus] = useState<TranscriberModelStatus>({
-    variant: 'small',
-    phase: 'idle',
-    progress: 0,
-    message: '',
-  });
+  const [variant, setVariant] = useState<TranscriberVariant>('piano');
+  const [modelStatus, setModelStatus] = useState<TranscriberModelStatus>(() =>
+    getTranscriberModelStatus('piano'),
+  );
 
   // Transcription settings
   const [trackMode, setTrackMode] = useState<TranscriptionTrackMode>('piano_only');
+
+  const handleTrackModeChange = useCallback((next: TranscriptionTrackMode) => {
+    setTrackMode(next);
+    if (next === 'piano_only') {
+      setVariant('piano');
+    } else {
+      setVariant((cur) => (cur === 'piano' ? 'small' : cur));
+    }
+  }, []);
   const [autoOpenStudio, setAutoOpenStudio] = useState(false);
   const [bpmInput, setBpmInput] = useState('');
   const [timeSig, setTimeSig] = useState('4/4');
@@ -270,8 +277,14 @@ export default function TranscribePanel({
   }, []);
 
   useEffect(() => {
+    setModelStatus(getTranscriberModelStatus(variant));
+  }, [variant]);
+
+  useEffect(() => {
     mountedRef.current = true;
-    const unsub = subscribeTranscriberStatus(setModelStatus);
+    const unsub = subscribeTranscriberStatus((next) => {
+      setModelStatus((cur) => (next.variant === cur.variant || next.phase === 'loading' ? next : cur));
+    });
     return () => {
       mountedRef.current = false;
       auditionId.current++;
@@ -647,7 +660,7 @@ export default function TranscribePanel({
   );
 
   const openResultInStudio = useCallback(
-    (res: TranscriptionDoneResult) => {
+    (res: TranscriptionDoneResult, musicXml?: string | null) => {
       stopLocalPlayback(true);
       if (res.noteCount <= 0) {
         setErrorMsg(t('未识别到有效音符，请尝试切换「任意曲子转纯钢琴谱」模式或检查音频音量。'));
@@ -659,6 +672,7 @@ export default function TranscribePanel({
       openPerformanceMidi(res.midiBytes, cleanTitle, takeLabel, undefined, {
         autoShowSheet: true,
         isTranscribed: true,
+        musicXmlText: musicXml ?? res.musicXml,
       });
       onOpenStudio();
     },
@@ -688,7 +702,7 @@ export default function TranscribePanel({
         isMultiInstrument,
         originalUrl,
         sheetPages: liveSheetPages,
-        musicXml: null,
+        musicXml: res.musicXml ?? null,
       };
 
       setSessions((prev) => [newSession, ...prev.slice(0, 7)]);
@@ -697,7 +711,7 @@ export default function TranscribePanel({
       setPhase('done');
 
       if (autoOpenStudio) {
-        openResultInStudio(res);
+        openResultInStudio(res, res.musicXml);
         return;
       }
 
@@ -705,7 +719,22 @@ export default function TranscribePanel({
       void ensureSynthForSession(newSession).catch(() => {});
       setSheetRendering(true);
       try {
-        const { xml, pages } = await engraveMidiToPages(res.midiBytes, cleanTitle);
+        let xml: string;
+        let pages: string[];
+        if (res.musicXml) {
+          try {
+            xml = res.musicXml;
+            pages = await renderMusicXmlToSvgPages(xml);
+          } catch {
+            const fallback = await engraveMidiToPages(res.midiBytes, cleanTitle);
+            xml = fallback.xml;
+            pages = fallback.pages;
+          }
+        } else {
+          const engraved = await engraveMidiToPages(res.midiBytes, cleanTitle);
+          xml = engraved.xml;
+          pages = engraved.pages;
+        }
         if (!mountedRef.current) return;
         setLiveSheetPages(pages);
         if(sheetScrollRef.current)sheetScrollRef.current.scrollTop=0;
@@ -1016,7 +1045,12 @@ export default function TranscribePanel({
   const handleImportToEditor = async () => {
     if (!activeSession) return;
     stopLocalPlayback(true);
-    const ok = await importFile(activeSession.result.midiFile);
+    const fileToImport = activeSession.musicXml
+      ? new File([activeSession.musicXml], `${activeSession.title}.musicxml`, {
+          type: 'application/vnd.recordare.musicxml+xml',
+        })
+      : activeSession.result.midiFile;
+    const ok = await importFile(fileToImport);
     if (ok) onImported();
   };
 
@@ -1102,7 +1136,7 @@ export default function TranscribePanel({
         <Alert variant="destructive">
           <AlertDescription className="flex flex-wrap items-center justify-between gap-2">
             <span>{errorMsg}</span>
-            {variant === 'medium' && !busy && (
+            {(variant === 'medium' || variant === 'piano') && !busy && (
               <Button
                 type="button"
                 size="sm"
@@ -1414,7 +1448,7 @@ export default function TranscribePanel({
                     type="button"
                     className="tx-dock-btn"
                     data-primary="true"
-                    onClick={() => openResultInStudio(activeSession.result)}
+                    onClick={() => openResultInStudio(activeSession.result, activeSession.musicXml)}
                   >
                     <ArrowUpRight size={14} />
                     {t('在演奏室打开')}
@@ -1558,7 +1592,7 @@ export default function TranscribePanel({
                 wrapperClassName="w-full"
                 disabled={busy}
                 value={trackMode}
-                onValueChange={(next) => setTrackMode(next as TranscriptionTrackMode)}
+                onValueChange={(next) => handleTrackModeChange(next as TranscriptionTrackMode)}
               >
                 <SelectOption value="piano_only">{t('仅识别钢琴（钢琴录音推荐）')}</SelectOption>
                 <SelectOption value="all_to_piano">{t('任意曲子转纯钢琴谱（全乐器缩谱）')}</SelectOption>
@@ -1569,7 +1603,7 @@ export default function TranscribePanel({
                   ? t('将人声、弦乐、吉他、贝斯等全部声部自动合并为纯钢琴大谱表。')
                   : trackMode === 'multi_instrument'
                     ? t('完整保留各乐器分轨，支持 128 种 GM 乐器与鼓组原声回放。')
-                    : t('专注钢琴独奏或伴奏，屏蔽无关噪音与打击乐干扰。')}
+                    : t('默认启用 Transkun + MIDI2ScoreTransformer 纯钢琴专用双模型，还原力度踏板并自动分左右手排谱。')}
               </span>
             </div>
 
@@ -1582,13 +1616,18 @@ export default function TranscribePanel({
                 value={variant}
                 onValueChange={(next) => setVariant(next as TranscriberVariant)}
               >
+                {trackMode === 'piano_only' && (
+                  <SelectOption value="piano">{t('纯钢琴专用（Transkun + M2ST · 推荐）')}</SelectOption>
+                )}
                 <SelectOption value="small">{t('快速标准（Small · 推荐）')}</SelectOption>
                 <SelectOption value="medium">{t('高精度增强（Medium · 复杂多乐器）')}</SelectOption>
               </Select>
               <span className="text-xs leading-relaxed text-muted-foreground">
-                {variant === 'medium'
-                  ? t('更擅长复杂和声与多乐器分离，首次下载约 168 MB。')
-                  : t('独奏钢琴与手机端首选，速度快，首次下载约 58 MB。')}
+                {variant === 'piano'
+                  ? t('专攻纯钢琴录音：还原真实触键力度与延音踏板，AI 自动识别调号、拍号与左右手大谱表，首次下载约 54 MB。')
+                  : variant === 'medium'
+                    ? t('更擅长复杂和声与多乐器分离，首次下载约 145 MB。')
+                    : t('通用快速模型，适合手机端或多乐器快速初扒，首次下载约 52 MB。')}
               </span>
             </div>
 

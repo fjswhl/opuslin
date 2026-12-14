@@ -10,7 +10,21 @@ const staging = out + '-' + process.pid;
 const chunkSize = 2 * 1024 * 1024;
 const hash = (algorithm, data) => createHash(algorithm).update(data).digest('hex');
 const runtime = '/ort/ort-wasm-simd-threaded.jsep.wasm';
-const assets = [releases.model, releases.transcriber, releases.transcriberMedium, releases.abbey, releases.gm, { path: runtime }, releases.nice, releases.fazioli];
+const assets = [
+  releases.model,
+  releases.transcriber,
+  releases.transcriberMedium,
+  releases.transkunBackbone,
+  releases.transkunScorer,
+  releases.transkunAttrs,
+  releases.m2stEncoder,
+  releases.m2stStep,
+  releases.abbey,
+  releases.gm,
+  { path: runtime },
+  releases.nice,
+  releases.fazioli,
+];
 const manifest = {};
 
 async function source(asset) {
@@ -71,7 +85,15 @@ try {
     if (!bytes) continue;
     const revision = hash('md5', bytes);
     if (asset.revision && asset.revision !== revision) throw new Error('Unexpected release ' + asset.path);
-    const stride = asset.path.endsWith('.onnx') ? 4 : asset.path.endsWith('.sf2') ? 2 : 1;
+    const stride = asset.path.includes('transkun_')
+      ? 2
+      : asset.path.includes('m2st_')
+        ? 1
+        : asset.path.endsWith('.onnx')
+          ? 4
+          : asset.path.endsWith('.sf2')
+            ? 2
+            : 1;
     const parts = [];
     let wire = 0;
     for (let offset = 0; offset < bytes.length; offset += chunkSize) {
