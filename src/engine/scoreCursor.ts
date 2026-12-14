@@ -1,4 +1,4 @@
-import type { followTimeline } from './followScore';
+import { atTime, type followTimeline } from './followScore';
 
 type Point = { start: number; x: number; speed: number };
 const halfHead = 0.45;
@@ -58,6 +58,18 @@ export function cursorPaths(timeline: ReturnType<typeof followTimeline>) {
   return paths;
 }
 
+function cursorX(path: Point[], time: number) {
+  const index = atTime(path, time);
+  if (index < 0) return path[0].x;
+  const a = path[index], b = path[index + 1];
+  if (!b) return a.x;
+  const duration = b.start - a.start;
+  const t = (time - a.start) / duration;
+  // Cubic Hermite interpolation passes through each attack at its exact time.
+  return a.x + (b.x - a.x) * t * t * (3 - 2 * t)
+    + duration * t * (1 - t) * ((1 - t) * a.speed - t * b.speed);
+}
+
 // Convert each Hermite segment to a Bézier with linear time. The line still
 // crosses each note at its attack, but the compositor can run the entire row.
 function keyframes(path: Point[], scale: number): Keyframe[] {
@@ -84,13 +96,19 @@ export function animateCursor(system: SVGSVGElement, line: SVGSVGElement, path: 
   let seconds = 0;
 
   function align() {
-    if (!animation) return;
-    if (origin === null) {
-      animation.pause();
-      animation.currentTime = seconds * 1000 - startMs;
-    } else {
-      animation.startTime = origin + startMs;
+    if (!scale) return;
+    // A paused score has no pending animation. A seek paints its exact
+    // position immediately, even if the browser finishes all animations.
+    if (origin === null || path.length === 1) {
+      animation?.cancel();
+      animation = undefined;
+      line.style.transform = `translateX(${cursorX(path, seconds) * scale}px)`;
+      return;
     }
+    animation ??= line.animate(keyframes(path, scale), {
+      duration: path.at(-1)!.start * 1000 - startMs, fill: 'both',
+    });
+    animation.startTime = origin + startMs;
   }
 
   // A small, independent SVG keeps the engraved page out of the moving layer.
@@ -105,14 +123,8 @@ export function animateCursor(system: SVGSVGElement, line: SVGSVGElement, path: 
     scale = matrix.a;
     line.style.width = `${box.width * scale}px`;
     line.style.height = `${box.height * scale}px`;
-    if (path.length === 1) {
-      line.style.transform = `translateX(${path[0].x * scale}px)`;
-      return;
-    }
     animation?.cancel();
-    animation = line.animate(keyframes(path, scale), {
-      duration: path.at(-1)!.start * 1000 - startMs, fill: 'both',
-    });
+    animation = undefined;
     align();
   }
 

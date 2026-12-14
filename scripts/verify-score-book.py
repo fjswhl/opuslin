@@ -36,8 +36,7 @@ with sync_playwright() as pw:
         expect(reader.locator(".page-turn b")).to_have_text(active.get_attribute("data-bar"))
         page.wait_for_function("""() => [...document.querySelectorAll('.follow-system image')]
             .every(i=>i.getBoundingClientRect().height>1)""")
-        # Fast-forwarding all animations also moves the paused line to the row end.
-        page.screenshot(path=out/(name+".png"))
+        page.screenshot(path=out/(name+".png"), animations="disabled")
         stats = reader.evaluate("""el => {
           const bounds = select => document.querySelector(select).getBoundingClientRect();
           const controls = [...el.querySelectorAll('.desk-header button')].map(b=>b.getBoundingClientRect())

@@ -159,9 +159,9 @@ theme = \absolute {
         for i, (pitch, onset) in enumerate(notes):
             if i:
                 seek_to(onset - 0.16)
-                expect(mark.locator("..")).to_have_attribute("data-row", str(rows[notes[i - 1][0]]))
+                expect(mark.locator(".follow-system")).to_have_attribute("data-row", str(rows[notes[i - 1][0]]))
             seek_to(onset + 0.16)
-            expect(mark.locator("..")).to_have_attribute("data-row", str(rows[pitch]))
+            expect(mark.locator(".follow-system")).to_have_attribute("data-row", str(rows[pitch]))
             expect(systems.first).to_have_attribute("data-row", str(rows[pitch]))
             if i + 1 < len(notes):
                 expect(systems).to_have_count(2)

@@ -52,7 +52,7 @@ def sample(name, start, end, max_jitter=None):
     assert frames[-1][0] >= end, frames[-1]
     frames = [f for f in frames if start + .05 <= f[0] < end]
     pairs = [(a, b) for a, b in zip(frames, frames[1:])
-             if a[1] is not None and b[1] is not None and a[2] == b[2] and b[0] > a[0]]
+             if a[1] is not None and b[1] is not None and a[2] == b[2] and b[3] > a[3]]
     report["samples"][name] = {
         "frames": len(frames),
         "missing": sum(f[1] is None for f in frames),
@@ -67,7 +67,7 @@ def sample(name, start, end, max_jitter=None):
         # include changes of speed at noteheads and across measure boundaries.
         low, high = (.2, 1.85) if name == "held-rest-barline" else (start, end)
         speeds = [(b[1] - a[1]) / (b[3] - a[3]) for a, b in pairs
-                  if low < a[0] and b[0] < high and b[3] > a[3]]
+                  if low < a[0] and b[0] < high]
         jitter = sorted(2 * abs(a - b) / max(a + b, 1e-9) for a, b in zip(speeds, speeds[1:]))
         assert len(jitter) > 15
         stats["speedChangeP95"] = jitter[int(len(jitter) * .95)]
@@ -78,14 +78,15 @@ def sample(name, start, end, max_jitter=None):
     assert len(pairs) >= 15 and not stats["missing"] and not stats["backward"], stats
     assert stats["forward"] >= len(pairs) * .98, stats
     # Even a mostly moving line must not race across a barline in one frame.
-    # Scale the bound with elapsed playback time so a slow frame can catch up.
+    # Use display time here. Two delayed slider updates can run back-to-back.
     for a, b in pairs:
-        assert b[1] - a[1] < 4 + 250 * (b[0] - a[0]), (a, b)
+        assert b[1] - a[1] < 4 + 250 * (b[3] - a[3]) / 1000, (a, b)
     return frames
 
 
 def paused_position():
-    # Wait for the seek to paint. No transition should be running after a pause.
+    # A paused reader should be static, even for clients that wait for all
+    # animations to finish or fast-forward them when taking a screenshot.
     position = page.evaluate("""async () => {
         const frame = () => new Promise(requestAnimationFrame);
         await frame(); await frame();
@@ -94,9 +95,9 @@ def paused_position():
         const time = parseFloat(slider.style.getPropertyValue('--played')) * Number(slider.max) / 100;
         const start = x();
         for (let i = 0; i < 10; i++) await frame();
-        return [time, start, x()];
+        return [time, start, x(), document.querySelector('.follow-cue').getAnimations().length];
     }""")
-    assert position[1] == position[2], position
+    assert position[1] == position[2] and position[3] == 0, position
     return position[:2]
 
 
@@ -162,7 +163,7 @@ with sync_playwright() as pw:
         expect(page.locator(".follow-system")).to_have_count(2, timeout=90000)
         page.evaluate("scrollTo({top:0,behavior:'instant'})")
         mobile = sample("mobile-virtuoso", 1, 6)
-        page.screenshot(path=out / "nocturne.png")
+        page.screenshot(path=out / "nocturne.png", animations="disabled")
         check_alignment(mobile, page.locator('.follow-system[data-current=true] [data-seek-bar]').nth(4), touch=True)
         # Compare slow chords and a fast run with irregular spacing on one row.
         for name, piece, start, end, limit in [
