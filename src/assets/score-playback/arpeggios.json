@@ -609,5 +609,17 @@
       "num": 81,
       "den": 4
     }
+  ],
+  "ks_chopin_etude_op25_no1": [
+    {
+      "bar": 49,
+      "num": 193,
+      "den": 4
+    },
+    {
+      "bar": 49,
+      "num": 193,
+      "den": 4
+    }
   ]
 }

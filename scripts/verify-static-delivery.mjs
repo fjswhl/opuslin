@@ -2,6 +2,7 @@
 // A missing chunk must never be cached as a successful copy of index.html.
 import assert from 'node:assert/strict';
 import { readFile, readdir, writeFile } from 'node:fs/promises';
+import { albums } from '../src/store/featured.ts';
 
 const [, , base, output] = process.argv;
 const responses = [];
@@ -29,7 +30,8 @@ try {
   }
   // Check the actual Worker rather than the dev server's Range implementation.
   const recordings = (await readdir('dist/recordings')).filter(file => file.endsWith('.mp3'));
-  assert(recordings.length >= 5);
+  for (const { score } of albums)
+    assert(recordings.some(name => name.startsWith(score + '-')), 'Missing recording for ' + score);
   for (const file of recordings) {
     const path = '/recordings/' + file;
     const bytes = await readFile('dist' + path);

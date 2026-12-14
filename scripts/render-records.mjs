@@ -91,10 +91,13 @@ async function render(record) {
   const truePeak = Number(stderr?.match(/Peak:\s+(-?[\d.]+) dBFS/)?.[1]);
   const gain = Math.min(-22 - loudness, -1.6 - truePeak);
   if (status !== 0 || !Number.isFinite(gain)) throw Error('Cannot measure ' + id);
+  const credit = record.source ? record.credit + ' · ' + record.source : 'Mutopia Project · ' + record.credit;
+  const license = record.shareAlike
+    ? ` · CC BY-SA ${record.shareAlike} https://creativecommons.org/licenses/by-sa/${record.shareAlike}/` : '';
   execFileSync('ffmpeg', ['-v', 'error', '-y', '-i', 'pipe:0', '-af', 'volume=' + gain + 'dB',
     '-codec:a', 'libmp3lame', '-b:a', '160k',
     '-metadata', 'artist=' + artist, '-metadata', 'title=' + opus, '-metadata', 'album=Opuslin · VirtuosoNet',
-    '-metadata', 'comment=Mutopia Project · ' + record.credit + (id === 'chopin_op9_2' ? ' · CC BY-SA 3.0 https://creativecommons.org/licenses/by-sa/3.0/' : ''),
+    '-metadata', 'comment=' + credit + license,
     base + '.mp3'], { input: wav });
   // MIDI keeps finger releases and actual pedal CCs, not synthesized note tails.
   const midi = new tone.Midi();

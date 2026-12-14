@@ -13,7 +13,7 @@ export const albums = [
   {
     score: 'chopin_op9_2', title: '降 E 大调夜曲', artist: 'F. Chopin', composer: '肖邦', opus: 'Op. 9 No. 2',
     note: '同一句旋律每次回来，肖邦都添了哪些装饰音？',
-    credit: 'Renato Biolcati Rinaldi',
+    credit: 'Renato Biolcati Rinaldi', shareAlike: '3.0',
   },
   {
     score: 'clair_de_lune', title: '月光', artist: 'Claude Debussy', composer: '德彪西', opus: 'L. 75',
@@ -24,5 +24,10 @@ export const albums = [
     score: 'satie_gymnopedie_1', title: '第一号裸体舞曲', artist: 'Erik Satie', composer: '萨蒂', opus: 'Gymnopédie No. 1',
     note: '留意低音和第二拍的和弦之间，空出了多少时间。',
     credit: 'Evin Robertson',
+  },
+  {
+    score: 'ks_chopin_etude_op25_no1', title: '练习曲「竖琴」', artist: 'F. Chopin', composer: '肖邦', opus: 'Op. 25 No. 1',
+    note: '跟着右手最高的音，听琶音里藏着的旋律。',
+    credit: 'Knute Snortum', shareAlike: '4.0', source: 'https://github.com/ksnortum/chopin-opus-25/releases/tag/v0.2',
   },
 ] as const;

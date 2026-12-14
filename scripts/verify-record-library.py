@@ -28,6 +28,8 @@ out.mkdir(parents=True, exist_ok=True)
 errors = []
 checks = {}
 screens = []
+etude = "ks_chopin_etude_op25_no1"
+scores = [etude, "satie_gymnopedie_1", "chopin_op9_2", "beethoven_fur_elise", "clair_de_lune", "bach_wtc1_prelude1"]
 
 
 def capture(page, name):
@@ -44,7 +46,7 @@ def watch(page):
     page.on("pageerror", lambda exc: errors.append(str(exc)))
     page.goto(base + "/")
     expect(page.locator(".score-card").first).to_be_visible()
-    expect(page.locator(".album")).to_have_count(4)
+    expect(page.locator(".album")).to_have_count(len(scores) - 1)
 
 
 def playing(page, score, after=0.02):
@@ -66,7 +68,6 @@ def desktop(browser):
     assert not requests, requests
     expect(ui(".featured-intro button").first).to_have_text("播放全曲")
     expect(ui("body")).not_to_contain_text("播放片段")
-    scores = ["satie_gymnopedie_1", "chopin_op9_2", "beethoven_fur_elise", "clair_de_lune", "bach_wtc1_prelude1"]
     for score in scores:
         card = ui(f'button[data-recording="{score}"]')
         card.press("Enter")
@@ -83,6 +84,12 @@ def desktop(browser):
         ui(".sample-title a").click()
         expect(ui(".follow-system").first).to_be_visible(timeout=30000)
         expect(ui(".stage-paper .playback-keyboard")).to_be_visible()
+        if score == etude:
+            expect(ui(".listening-record .jacket")).to_have_attribute("data-sleeve", "chopin-etudes-25")
+            expect(ui(".record-info .kicker")).to_contain_text("Op. 25 No. 1")
+            expect(ui(".record-credit")).to_contain_text("Knute Snortum")
+            expect(ui(".record-credit a").filter(has_text="CC BY-SA")).to_have_attribute("href", "https://creativecommons.org/licenses/by-sa/4.0/")
+            capture(page, "op25-no1")
         if args.through:
             audio.evaluate("a=>a.playbackRate=8")
         else:
@@ -348,13 +355,22 @@ def touch(browser):
     ui('.record-header nav a[href="#library"]').tap()
     ui(".search-toggle").tap()
     ui(".record-search input").fill("Chopin")
-    expect(ui(".album")).to_have_count(1)
+    expect(ui(".album")).to_have_count(2)
     expect(ui(".score-card").first).to_contain_text(re.compile("Chopin|肖邦"))
+    ui(".record-search input").fill("Op. 25 No. 1")
+    expect(ui(".album")).to_have_count(1)
+    card = ui(f'.album[data-recording="{etude}"]')
+    if card.get_attribute("aria-pressed") != "true":
+        card.tap()
+    playing(page, etude)
+    capture(page, "op25-no1-search")
     ui(".search-toggle").tap()
     choose_language(page, "en")
     expect(ui("html")).to_have_attribute("lang", "en")
     capture(page, "english-mobile")
     ui(".sample-title a").tap()
+    expect(ui(".record-info .kicker")).to_contain_text("Op. 25 No. 1")
+    expect(ui(".follow-system").first).to_be_visible(timeout=30000)
     capture(page, "english-listen-mobile")
     page.set_viewport_size({"width": 320, "height": 700})
     capture(page, "english-listen-320")

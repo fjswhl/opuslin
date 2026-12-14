@@ -198,10 +198,12 @@ export function Listening({
         </Suspense>
       )}
       <p className="record-credit">
-        Mutopia · {album.credit}
-        {album.score === 'chopin_op9_2' && (
-          <> · <a href="https://creativecommons.org/licenses/by-sa/3.0/" target="_blank" rel="noreferrer">
-            CC BY-SA 3.0
+        {'source' in album
+          ? <a href={album.source} target="_blank" rel="noreferrer">{album.credit}</a>
+          : <>Mutopia · {album.credit}</>}
+        {'shareAlike' in album && (
+          <> · <a href={`https://creativecommons.org/licenses/by-sa/${album.shareAlike}/`} target="_blank" rel="noreferrer">
+            CC BY-SA {album.shareAlike}
           </a></>
         )}
       </p>

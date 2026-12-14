@@ -143,7 +143,7 @@ Vite caches a stack-optimized copy of LilyPond under `node_modules/.cache/pianor
 
 ### Discover recordings
 
-Discover plays five complete pieces from the public editions in [the selection](src/store/featured.ts).
+Discover plays six complete pieces from the public editions in [the selection](src/store/featured.ts).
 The MP3 files are ready to stream on a fresh checkout. Opening the score fetches just that recording’s
 note timing, original score MIDI and layout. The downloadable performance MIDI keeps the pedal events.
 See [recording credits](src/assets/records/CREDITS.md).
@@ -152,6 +152,10 @@ To change the recordings, install FFmpeg with libmp3lame, restore the Abbey Stei
 run `npm run setup:listening` and then `npm run setup:records`. Commit the resulting
 `src/assets/records/full/` files together. Keep the cover entries in
 `catalog/works/sample-openings.json` in sync with the featured score IDs.
+For selections from `keyboard-editions.json` such as Chopin Op. 25 No. 1, keep the exact catalog file
+under `catalog/editions/keyboard-editions/` using its manifest path. Run
+`node scripts/prepare-score-playback.mjs` followed by `npm run setup:sheets -- --score ks_chopin_etude_op25_no1`
+to prepare that score without re-engraving the others. The catalog ID and album stay the same.
 
 Run the browser check on a built preview with a populated catalogue and Chrome installed.
 The `--compare-editor` option checks every downloaded MIDI against the standard VirtuosoNet export.

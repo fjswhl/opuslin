@@ -9,5 +9,6 @@
   "beethoven_tempest_1": "5\t68\tturn\t69\t65\t-\t#f\t5.375\t71\tglyph\n97\t68\tturn\t69\t65\t-\t#f\t97.375\t71\tglyph\n244.625\t68\tturn\t69\t65\t-\t#f\t245\t71\tglyph",
   "chopin_op9_1": "19.5\t75\ttrill\t77\t73\t19.25\t74\t19.75\t74\tevent\n114.0\t77\ttrill\t78\t75\t113.75\t76\t114.221875\t76\tevent",
   "chopin_op9_2": "1.875\t72\tturn\t73\t71\t1.625\t79\t2.0\t84\tglyph\n6.625\t77\tprall\t79\t75\t6.5625\t79\t6.6875\t76\tevent\n7.375\t75\tprall\t77\t74\t7.3125\t77\t7.4375\t74\tevent\n9.125\t77\ttrill\t79\t75\t9.0\t79\t9.471875\t76\tevent\n19.375\t75\tprall\t77\t74\t19.3125\t77\t19.4375\t74\tevent\n21.125\t77\ttrill\t79\t75\t21.0\t79\t21.471875\t76\tglyph\n31.375\t75\ttrill\t77\t74\t31.3125\t77\t31.4375\t74\tevent\n33.125\t77\ttrill\t79\t75\t33.0\t79\t33.471875\t76\tevent\n38.625\t75\tturn\t77\t74\t38.375\t79\t38.75\t87\tevent\n40.0625\t75\tprall\t77\t74\t40.0\t77\t40.125\t74\tevent\n43.875\t68\ttrill\t70\t67\t43.8125\t70\t43.9375\t67\tevent",
-  "wtc_prelude_893b": "31.75\t75\treverseturn\t76\t73\t31.5\t59\t32.0\t76\tevent"
+  "wtc_prelude_893b": "31.75\t75\treverseturn\t76\t73\t31.5\t59\t32.0\t76\tevent",
+  "ks_chopin_etude_op25_no1": "48.0\t39\ttrill\t41\t37\t47.9859375\t39\t48.25\t51\tevent"
 }

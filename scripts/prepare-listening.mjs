@@ -2,6 +2,7 @@
 // feature extraction, seed, beat calibration and pedal planner as the browser.
 import { createHash } from 'node:crypto';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
+import { parseArgs } from 'node:util';
 import { gunzipSync, gzipSync } from 'node:zlib';
 import { createReusableCompiler } from '@sightread/lilypond-wasm';
 import tone from '@tonejs/midi';
@@ -13,6 +14,11 @@ const output = 'src/assets/listening';
 const playback = 'src/assets/score-playback';
 const hash = data => createHash('sha256').update(data).digest('hex');
 const digests = JSON.parse(await readFile(playback + '/index.json'));
+const { values: options } = parseArgs({
+  options: { 'sheets-only': { type: 'boolean' }, score: { type: 'string' } },
+});
+if (options.score !== undefined && !Object.hasOwn(digests, options.score))
+  throw Error('Unknown playback score: ' + options.score);
 const server = await createServer({
   configFile: false, appType: 'custom', server: { middlewareMode: true, hmr: false, watch: null },
   optimizeDeps: { noDiscovery: true },
@@ -52,6 +58,7 @@ async function localPart(path, digest) {
 async function* editions() {
   await mkdir(output, { recursive: true });
   for await (const { id, source } of lilyEditions()) {
+    if (options.score && id !== options.score) continue;
     if (hash(source) !== digests[id]) throw Error('Refresh score-playback for ' + id);
     const save = async (kind, data) => {
       const layout = kind === 'take' ? undefined : layoutHash(source, kind);
@@ -109,7 +116,7 @@ async function sheets() {
 }
 
 try {
-  if (process.argv.includes('--sheets-only')) await sheets();
+  if (options['sheets-only']) await sheets();
   else await takes();
 } finally {
   await server.close();
