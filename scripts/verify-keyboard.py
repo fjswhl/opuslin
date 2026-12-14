@@ -86,6 +86,27 @@ def check_keys(*pitches):
     }""", arg=",".join(map(str, pitches)), timeout=4000)
 
 
+def check_keybed(name):
+    keyboard.screenshot(path=out / (name + ".png"), animations="disabled")
+    stats = keyboard.evaluate("""el => {
+        const keys = [...el.querySelectorAll('[data-pitch]')];
+        const bounds = el.getBoundingClientRect();
+        const rects = keys.map(key => key.getBoundingClientRect());
+        const labels = keys.filter(key => key.textContent);
+        const spills = labels.filter(key => {
+            const box = key.getBoundingClientRect();
+            const range = document.createRange();
+            range.selectNodeContents(key);
+            return [...range.getClientRects()].some(r => r.left < box.left - .5 || r.right > box.right + .5);
+        });
+        return {keys:keys.length, labels:labels.length, spills:spills.map(k => k.textContent),
+            contained:rects.every(r => r.left >= bounds.left && r.right <= bounds.right &&
+              r.top >= bounds.top && r.bottom <= bounds.bottom)};
+    }""")
+    report[name] = stats
+    assert stats == {"keys": 88, "labels": 7, "spills": [], "contained": True}, stats
+
+
 with sync_playwright() as pw:
     browser = pw.chromium.launch(channel=os.getenv("PIANORA_BROWSER", "chrome"))
     page = browser.new_page(viewport={"width": 1440, "height": 940}, locale="zh-CN", has_touch=True)
@@ -112,6 +133,13 @@ with sync_playwright() as pw:
     seek.fill("0.2")
     check_keys(36, 60, 64, 68)
     expect(keyboard.locator('[data-pitch="68"]')).to_have_class("black")
+    check_keybed("keybed-chord")
+    page.set_viewport_size({"width": 375, "height": 667})
+    page.emulate_media(reduced_motion="reduce")
+    check_keybed("keybed-small")
+    page.set_viewport_size({"width": 1440, "height": 940})
+    page.emulate_media(reduced_motion="no-preference")
+    check_keys(36, 60, 64, 68)
     play.click()
     check_keys(36, 73)
     play.click()

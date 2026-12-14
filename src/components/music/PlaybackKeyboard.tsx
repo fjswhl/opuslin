@@ -7,6 +7,11 @@ import { t } from '../../i18n';
 import { pianoKeys, whiteKeyCount } from '../pianoKeys';
 import { atTime } from '../../engine/followScore';
 
+// Offset the sharps within each group so the exposed backs of C–E and
+// F–B are equally wide. Keep the note centers used by the piano roll intact.
+const sharpWidth = 0.6;
+const sharpOffset = [0, -1 / 6, 0, 1 / 6, 0, 0, -1 / 4, 0, 0, 0, 1 / 4, 0];
+
 function keyboardLayout(midi: Midi, notes: SimpleNote[]) {
   const pitched = notes.filter((n) => n.p >= 21 && n.p <= 108 && n.ch !== 9).sort((a, b) => a.s - b.s);
   const { hand } = handsFor(midi, pitched);
@@ -84,8 +89,8 @@ export function PlaybackKeyboard({
           aria-hidden="true"
           className={black ? 'black' : 'white'}
           style={{
-            left: (center - left - (black ? 0.31 : 0.5)) * width + '%',
-            width: (black ? 0.62 : 1) * width + '%',
+            left: (center - left - (black ? sharpWidth * (0.5 - sharpOffset[pitch % 12]) : 0.5)) * width + '%',
+            width: (black ? sharpWidth : 1) * width + '%',
           }}
         >
           {pitch % 12 === 0 && pitch < 108 && pitchName(pitch)}

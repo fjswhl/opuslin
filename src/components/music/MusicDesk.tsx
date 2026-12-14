@@ -194,7 +194,7 @@ export function MusicDesk({
           </div>
         </div>
       )}
-      <div className="desk-reader" ref={reader} data-expanded={expanded} data-keys={showKeys}>
+      <div className="desk-reader" ref={reader} data-expanded={expanded} data-keys={showKeys} data-playing={playing}>
         <div className="desk-header">
           {!studio && take.scoreBytes ? (
             <Select
