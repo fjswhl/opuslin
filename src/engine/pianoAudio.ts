@@ -224,6 +224,12 @@ export class StudioGrandPianoPlayer {
   // =========================================================================
   // Master Acoustic Chain Initialization (Sympathetic Worklet + Real Hall IR)
   // =========================================================================
+  // A manual note must unlock audio inside the gesture, even on the MP3
+  // player where no SoundFont, effects or transport have been initialized.
+  audioContext(): AudioContext {
+    return this.ctx ??= new AudioContext({ sampleRate: 44100, latencyHint: 'interactive' });
+  }
+
   private async ensureMasterChain(): Promise<AudioContext> {
     if (this.ctx && this.dryBus && this.hallConvolver) {
       return this.ctx;
@@ -241,8 +247,7 @@ export class StudioGrandPianoPlayer {
         ? (document as Document & { activeViewTransition?: ViewTransition }).activeViewTransition
         : undefined;
       if (turn) await turn.finished.catch(() => {});
-      const ctx = new AudioContext({ sampleRate: 44100 });
-      this.ctx = ctx;
+      const ctx = this.audioContext();
 
       const dryBus = ctx.createGain();
       dryBus.gain.value = 1.0;

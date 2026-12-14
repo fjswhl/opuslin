@@ -4,6 +4,8 @@ import type { SimpleNote } from '../../engine/arpeggio';
 import { pianoPlayer } from '../../engine/instances';
 import { handsFor, pitchName } from '../../engine/scoreStructure';
 import { t } from '../../i18n';
+import { Button } from '../ui/button';
+import { bindKeyboard } from './keyboardInput';
 import { pianoKeys, whiteKeyCount } from '../pianoKeys';
 import { atTime } from '../../engine/followScore';
 
@@ -46,6 +48,8 @@ export function PlaybackKeyboard({
   const { keys, events, left, width } = useMemo(() => keyboardLayout(midi, notes), [midi, notes]);
   const piano = useRef<HTMLDivElement>(null);
 
+  useEffect(() => bindKeyboard(piano.current!), [keys]);
+
   useEffect(() => {
     const elements = new Map(
       [...piano.current!.querySelectorAll<HTMLElement>('[data-pitch]')].map(
@@ -81,12 +85,21 @@ export function PlaybackKeyboard({
   }, [events, clock]);
 
   return (
-    <div className="playback-keyboard" ref={piano} role="img" aria-label={t('随演奏亮起的钢琴键盘')}>
+    <div
+      className="playback-keyboard"
+      ref={piano}
+      role="group"
+      aria-label={t('钢琴键盘')}
+      aria-description={t('点击或滑动琴键演奏。用左右方向键选音，按空格或回车弹奏。')}
+    >
       {keys.map(({ pitch, center, black }) => (
-        <span
+        <Button
           key={pitch}
+          type="button"
+          variant="ghost"
+          tabIndex={pitch === 60 ? 0 : -1}
           data-pitch={pitch}
-          aria-hidden="true"
+          aria-label={pitchName(pitch)}
           className={black ? 'black' : 'white'}
           style={{
             left: (center - left - (black ? sharpWidth * (0.5 - sharpOffset[pitch % 12]) : 0.5)) * width + '%',
@@ -94,7 +107,7 @@ export function PlaybackKeyboard({
           }}
         >
           {pitch % 12 === 0 && pitch < 108 && pitchName(pitch)}
-        </span>
+        </Button>
       ))}
     </div>
   );

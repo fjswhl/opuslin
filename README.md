@@ -35,7 +35,8 @@
 
 首页每日换一张唱片，按本机日期轮换。最近听过的曲库作品按谱面位置续听。「乐谱与来源」可切换版本、导入乐谱、查看署名并下载原文件。
 
-- **跟谱听**　金色竖线标出当前音符，下方的钢琴键盘按所选演奏版本同步亮键。蓝色和紫色区分低音部和高音部，声部信息缺失时按音高估算。点击音符或使用上一小节、下一小节跳转。也可以按方向键移动焦点，再用 Enter 或空格定位。演奏室的「音色与导出」和「查看谱面」提供和声分析。
+- **跟谱听**　竖线标出当前位置，下方的钢琴键盘按所选演奏版本同步亮键。琥珀色和朱红色区分左右手，声部信息缺失时按音高估算。点击音符或使用上一小节、下一小节跳转。也可以按方向键移动焦点，再用 Enter 或空格定位。演奏室的「音色与导出」和「查看谱面」提供和声分析。
+- **跟着弹**　直接点按琴键，或按住鼠标、手指左右滑奏。沿白键前端滑动只弹白键，靠上滑动可以弹到黑键，触屏支持多指和弦。手弹的琴键显示为青绿色，松开后恢复跟谱提示。用 Tab 聚焦键盘，左右方向键选音，空格或回车弹奏。手弹不会改变原曲进度或写入导出的 MIDI。
 - **演奏版本**　用谱面上方的菜单切换 VirtuosoNet 和原谱演奏。自动演奏不会占用生成记录。可以在演奏室边听边调，也可以在「高级演奏设置」选择模型与参数，再点「生成新版本」。PianoFlow 演奏支持在谱面选中小节重新生成。
 - **演奏速度**　在「演奏室 → 调整演绎」把速度设为 50% 至 150%。调速保持音高、触键和乐句里的速度起伏，踏板与装饰音同步变化。切换风格预设保留速度，点「恢复原演奏」回到 100%。下载 MIDI 和导出 WAV 都使用当前速度。
 - **速度起伏**　新版 VirtuosoNet 默认选「自然」，平滑相邻拍的快慢变化，保留句尾呼吸、谱面变速和延长记号。在「调整演绎」中向左拉到「平稳」可贴近谱面节拍，向右拉到「模型原始起伏」可听到模型更大的局部变化。三种设置保持相同的整体速度，播放中可以随时调整。
@@ -57,6 +58,7 @@ python scripts/verify-score-listening.py
 python scripts/verify-auto-performance.py "$PIANORA_URL" "$PIANORA_ARTIFACTS/automatic"
 python scripts/verify-held-notes.py "$PIANORA_URL" "$PIANORA_ARTIFACTS/holds" --models virtuosonet pianist dexter pianoflow
 python scripts/verify-keyboard.py "$PIANORA_URL" "$PIANORA_ARTIFACTS/keyboard"
+python scripts/verify-playable-keys.py "$PIANORA_URL" "$PIANORA_ARTIFACTS/playable-keys"
 python scripts/verify-score-images.py "$PIANORA_URL" "$PIANORA_ARTIFACTS/images" --fault
 python scripts/verify-mobile-listening.py "$PIANORA_URL" "$PIANORA_ARTIFACTS/mobile"
 python scripts/verify-record-library.py "$PIANORA_URL" --output "$PIANORA_ARTIFACTS/library" --transcribe
@@ -281,7 +283,7 @@ src/
 - Browser LilyPond compiler: [@sightread/lilypond-wasm](https://www.npmjs.com/package/@sightread/lilypond-wasm)
 - MusicXML text symbols use Pianora Symbols, a renamed subset of Steinberg's [Bravura Text](https://github.com/steinbergmedia/bravura/tree/37b194378b710cc40e406ab6c4b07608bb9548ae) ([SIL OFL 1.1](public/licenses/Bravura.txt)). See [the subset script](scripts/subset-score-symbols.py) to reproduce the font.
 - Browser SoundFont2 AudioWorklet: [SpessaSynth](https://github.com/spessasus/spessasynth_lib)
-- Acoustic piano samples: Salamander Grand Piano v3 (Alexander Holm, CC-BY-3.0) & Soundfonts4U
+- Acoustic piano samples include Soundfonts4U and [Salamander Grand Piano v3](https://tambien.github.io/Piano/audio/C4v10.mp3) by Alexander Holm ([CC BY 3.0](https://creativecommons.org/licenses/by/3.0/)). For the playable keys, [prepare-keyboard.py](scripts/prepare-keyboard.py) trims, downmixes, levels, fades and re-encodes 15 v10 samples. Run it with Python 3 and FFmpeg to rebuild the bundled bank.
 - Measured acoustic hall impulse responses: Voxengo Free Impulse Responses via `oramics/sampled`
 
 ### Loading and caching

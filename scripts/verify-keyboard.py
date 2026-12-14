@@ -132,7 +132,7 @@ with sync_playwright() as pw:
     check_keys()
     seek.fill("0.2")
     check_keys(36, 60, 64, 68)
-    expect(keyboard.locator('[data-pitch="68"]')).to_have_class("black")
+    expect(keyboard.locator('button.black[data-pitch="68"]')).to_be_visible()
     check_keybed("keybed-chord")
     page.set_viewport_size({"width": 375, "height": 667})
     page.emulate_media(reduced_motion="reduce")
