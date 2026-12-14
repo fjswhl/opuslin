@@ -4,6 +4,7 @@ import './index.css';
 import './records.css';
 import './music.css';
 import './mobile.css';
+import './scoreBook.css';
 import { App } from './App';
 
 import { startPwa } from './components/AppAvailability';

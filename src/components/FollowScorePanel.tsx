@@ -3,7 +3,8 @@ import { useScoreRangeSelection } from './scoreRangeSelection';
 import { useScoreTimeline, ScoreNoteTargets } from './ScoreNoteSeek';
 import { HarmonyLabels, useHarmonyLayout, type Harmony } from './HarmonyAnalysis';
 import { t } from '../i18n';
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
+import { compactScore, watchScoreWidth } from '../engine/sheetLayout';
 import { cursorPaths, cursorX } from '../engine/scoreCursor';
 import { atTime, followTimeline, readFollowScore, rowDrawings, type FollowScore } from '../engine/followScore';
 import { pianoPlayer } from '../engine/instances';
@@ -54,7 +55,7 @@ function ScoreWindow({ score, images, harmony, degrees, onTimeline }: { score: F
     if (!onTimeline) return;
     const ratio = score.rows.reduce((max, row) =>
       Math.max(max, (row.bottom - row.top + 1.4) / (row.right - row.left + 4)), 0);
-    return `min(${Math.min(31, ratio * 100)}cqw, var(--row-limit))`;
+    return `min(${ratio * 100}cqw, var(--row-limit))`;
   }, [score, onTimeline]);
   const [position, setPosition] = useState({ index: 0, cueIndex: -1 });
   const canRegenerate = useStudioStore(s => !s.liveActive && s.activeTrack !== 'score' &&
@@ -150,6 +151,7 @@ function ScoreWindow({ score, images, harmony, degrees, onTimeline }: { score: F
       ? <small>{selection.tapMode ? t('点选起止小节，也可跨行拖选') : t('点击音符定位，拖选小节可重新生成')}</small>
       : playback.rows.has(active.row) && <small>{t('点击音符可定位播放')}</small>}{t("第 {0} 小节", active.number)}</p>}
     <div className="follow-systems" data-playing={isPlaying} data-editable={canRegenerate} data-picking={selection.tapMode}
+      style={slotHeight ? { minHeight: `calc(2 * ${slotHeight} + var(--system-gap))` } : undefined}
       {...selection.handlers}>
       {layouts.map(({ barIndex, rowIndex, row, height, width, harmonyBand, rowMarks, band, ratio }) => {
         const image = images[rowIndex];
@@ -173,9 +175,16 @@ function ScoreWindow({ score, images, harmony, degrees, onTimeline }: { score: F
             </g>)}
           </g>}
           {here && <g className="follow-highlight" data-bar={active.number} aria-hidden="true" pointerEvents="none">
+            {onTimeline && <rect className="measure-wash" x={active.left} y={row.top - .5}
+              width={active.right - active.left} height={height + 1} />}
             <g ref={cursor} className="follow-cue">
-              <rect x="-.52" y={row.top-.45} width="1.04" height={height+.9} fill="#f2b345" fillOpacity=".25" />
-              <rect x="-.085" y={row.top-.45} width=".17" height={height+.9} fill="#ce8c20" />
+              {onTimeline ? <>
+                <rect x="-.095" y={row.top-.45} width=".19" height={height+.9} fill="var(--needle)" />
+                <path transform={`translate(0 ${row.top-.6})`} d="M-.48 0H.48V.38L0 .89L-.48 .38Z" fill="var(--needle)" />
+              </> : <>
+                <rect x="-.52" y={row.top-.45} width="1.04" height={height+.9} fill="#f2b345" fillOpacity=".25" />
+                <rect x="-.085" y={row.top-.45} width=".17" height={height+.9} fill="#ce8c20" />
+              </>}
             </g>
             {cue && cue.right > cue.left && <g key={cue.moment} className="follow-note" data-onset={cue.moment}>
               <svg x={cue.left} y={row.top} width={cue.right - cue.left} height={height}
@@ -222,16 +231,30 @@ export function FollowScorePanel(props: HarmonyProps) {
   const track = useStudioStore(s => s.activeTrack);
   const live = useStudioStore(s => s.liveActive);
   const load = useStudioStore(s => s.loadSheetPages);
-  const [loaded, setLoaded] = useState<{ score: FollowScore; images: RowImage[]; load: typeof load }>();
+  const narrow = useSyncExternalStore(watchScoreWidth, compactScore);
+  const book = !!props.onTimeline;
+  const compact = book && narrow;
+  const [sheet, setSheet] = useState<{ sources: string[]; load: typeof load; compact: boolean }>();
+  const [loaded, setLoaded] = useState<{ score: FollowScore; images: RowImage[]; load: typeof load; compact: boolean }>();
   const [attempt, retry] = useState(0);
   const [failed, setFailed] = useState(false);
   useEffect(() => {
     if (!load) return;
     let mounted = true;
-    const urls: string[] = [];
     setFailed(false);
-    load().then(sources => {
-      if (!mounted) return;
+    load(compact).then(sources => {
+      if (mounted) setSheet({ sources, load, compact });
+    }).catch(() => { if (mounted) setFailed(true); });
+    return () => { mounted = false; };
+  }, [load, attempt, compact]);
+  // While turning the phone, keep the previous score and its image URLs
+  // usable for playback and seeking until the replacement pages are ready.
+  useEffect(() => {
+    if (!sheet || sheet.load !== load) return;
+    const { sources, compact } = sheet;
+    let mounted = true;
+    const urls: string[] = [];
+    try {
       const score = readFollowScore(sources);
       const imageUrl = (parts: string[]) => {
         const url = URL.createObjectURL(new Blob(parts, { type: 'image/svg+xml' }));
@@ -240,9 +263,11 @@ export function FollowScorePanel(props: HarmonyProps) {
       };
       // Keep imported SVGs isolated as images. Repaint only the original engraver's noteheads,
       // preserving open noteheads, beams, fingering and both staves at every zoom.
+      const treble = book ? '#bf4923' : '#874bb5';
+      const bass = book ? '#a5681d' : '#176cc0';
       const ink = '<style>path,line,rect,text,polygon,polyline,ellipse,circle,use{visibility:hidden}' +
-        '[data-onset] path,.vf-notehead,.vf-notehead path{visibility:visible;fill:#874bb5!important;color:#874bb5!important}' +
-        '[data-onset][data-bass] path,[data-bass] .vf-notehead,[data-bass] .vf-notehead path{fill:#176cc0!important;color:#176cc0!important}</style>';
+        `[data-onset] path,.vf-notehead,.vf-notehead path{visibility:visible;fill:${treble}!important;color:${treble}!important}` +
+        `[data-onset][data-bass] path,[data-bass] .vf-notehead,[data-bass] .vf-notehead path{fill:${bass}!important;color:${bass}!important}</style>`;
       const makeImage = (source: string, box: number[], onError: () => void): RowImage => {
         const end = source.lastIndexOf('</svg>');
         return { box, onError, original: imageUrl([source]), highlighted: imageUrl([source.slice(0,end), ink, source.slice(end)]) };
@@ -276,17 +301,20 @@ export function FollowScorePanel(props: HarmonyProps) {
             ? { ...prev, images: prev.images.map((image, i) => i === index ? page : image) } : prev);
         });
       });
-      setLoaded({ score, images, load });
-    }).catch(() => { if (mounted) setFailed(true); });
+      setLoaded({ score, images, load, compact });
+    } catch {
+      setLoaded(undefined);
+      setFailed(true);
+    }
     return () => {
       mounted = false;
       for (const url of urls) URL.revokeObjectURL(url);
     };
-  }, [load, attempt]);
+  }, [sheet, load, book]);
   if (!load) return null;
-  return <div className="follow-score" role="group" aria-label={t("随奏谱")}>
+  return <div className="follow-score" role="group" data-compact={loaded?.compact} aria-label={t("随奏谱")}>
     {loaded?.load === load ? <ScoreWindow key={`${takeId}/${track}/${live}`} {...loaded} {...props} /> : failed
-      ? <p role="alert">{t("随奏谱加载失败。")} <button onClick={() => retry(n => n + 1)}>{t("重试")}</button></p>
+      ? <p role="alert">{t("随奏谱加载失败。")} <Button variant="outline" size="sm" onClick={() => retry(n => n + 1)}>{t("重试")}</Button></p>
       : <p role="status">{t("正在准备随奏谱…")}</p>}
   </div>;
 }

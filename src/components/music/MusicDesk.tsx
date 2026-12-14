@@ -1,6 +1,6 @@
 import { useScoreArtwork } from '../repertoire/albumIndex';
-import { useEffect, useMemo, useState, type ReactNode } from 'react';
-import { ChevronLeft, ChevronRight, Download, Pause, Play, RotateCcw } from 'lucide-react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { ChevronLeft, ChevronRight, Download, Expand, Pause, Piano, Play, RotateCcw, Shrink } from 'lucide-react';
 import { pianoPlayer } from '../../engine/instances';
 import { measureGrid, type MeasureTime } from '../../engine/scoreStructure';
 import { display, t } from '../../i18n';
@@ -12,10 +12,12 @@ import { FollowScorePanel } from '../FollowScorePanel';
 import { useHarmony } from '../HarmonyAnalysis';
 import { atTime } from '../../engine/followScore';
 import { PlaybackKeyboard } from './PlaybackKeyboard';
+import { useReaderFullscreen } from './useReaderFullscreen';
 import type { useAlbumTracks } from './useAlbumTracks';
 
 export function MusicDesk({
   title,
+  scoreTitle,
   artist,
   album,
   queue,
@@ -26,6 +28,7 @@ export function MusicDesk({
   studio = false,
 }: {
   title: string;
+  scoreTitle?: string;
   artist: ReactNode;
   album?: ReactNode;
   queue?: ReactNode;
@@ -63,9 +66,31 @@ export function MusicDesk({
   );
   const [position, move] = useState(0);
   const [isStart, atStart] = useState(true);
+  const [showKeys, setShowKeys] = useState(true);
+  const { expanded, toggle, trigger } = useReaderFullscreen();
+  const reader = useRef<HTMLDivElement>(null);
   const disabled = busy || !ready;
   const count = bars.length;
   const idx = Math.min(count - 1, Math.max(0, position));
+  // A wrapped title or a collection picker can take another line above the
+  // score on a phone. Measure that space without following the user's scroll.
+  useLayoutEffect(() => {
+    const element = reader.current;
+    if (!element || studio || expanded) return;
+    const measure = () => {
+      const top = element.getBoundingClientRect().top + window.scrollY;
+      element.style.setProperty('--reader-top', Math.round(top) + 'px');
+    };
+    const observer = new ResizeObserver(measure);
+    element.parentElement?.querySelectorAll('.piece-name, .piece-play, .piece-album, .piece-art')
+      .forEach(part => observer.observe(part));
+    window.addEventListener('resize', measure);
+    measure();
+    return () => {
+      observer.disconnect();
+      window.removeEventListener('resize', measure);
+    };
+  }, [studio, expanded, !!count]);
   useEffect(() => {
     function update() {
       const now = pianoPlayer.getCurrentTime();
@@ -153,7 +178,7 @@ export function MusicDesk({
           </div>
         </div>
       )}
-      <div className="desk-reader">
+      <div className="desk-reader" ref={reader} data-expanded={expanded} data-keys={showKeys}>
         <div className="desk-header">
           {!studio && take.scoreBytes ? (
             <Select
@@ -170,7 +195,6 @@ export function MusicDesk({
               <SelectOption value="score">{t('原谱演奏')}</SelectOption>
             </Select>
           ) : <h2>{t('跟着谱子听')}</h2>}
-          <small>{t('点击音符可定位播放')}</small>
           <div className="page-turn">
             <Button
               size="icon"
@@ -182,7 +206,7 @@ export function MusicDesk({
               <ChevronLeft />
             </Button>
             <span>
-              {idx + 1} / {count}
+              <b>{idx + 1}</b> / {count}
             </span>
             <Button
               size="icon"
@@ -194,10 +218,31 @@ export function MusicDesk({
               <ChevronRight />
             </Button>
           </div>
+          <div className="desk-tools">
+            <Button className="desk-keys" size="sm" variant="ghost" aria-label={t('琴键')}
+              aria-pressed={showKeys} title={showKeys ? t('隐藏琴键') : t('显示琴键')}
+              onClick={() => setShowKeys(!showKeys)}>
+              <Piano /><span>{t('琴键')}</span>
+            </Button>
+            <Button className="desk-expand" ref={trigger} size="icon" variant="ghost"
+              aria-label={expanded ? t('退出全屏') : t('全屏看谱')}
+              title={expanded ? t('退出全屏') : t('全屏看谱')} onClick={toggle}>
+              {expanded ? <Shrink /> : <Expand />}
+            </Button>
+          </div>
         </div>
         <div className="score-stage">
-          <FollowScorePanel harmony={harmony} degrees={false} onTimeline={receive} />
-          <PlaybackKeyboard midi={midi} notes={strikes} />
+          <div className="score-book">
+            <div className="score-binding" aria-hidden="true" />
+            <div className="score-ribbon" aria-hidden="true" />
+            <div className="score-book-heading" aria-hidden="true">
+              <span className="score-book-title">{scoreTitle || title}</span>
+            </div>
+            <div title={t('点击音符可定位播放')}>
+              <FollowScorePanel harmony={harmony} degrees={false} onTimeline={receive} />
+            </div>
+          </div>
+          {showKeys && <PlaybackKeyboard midi={midi} notes={strikes} />}
         </div>
       </div>
     </section>

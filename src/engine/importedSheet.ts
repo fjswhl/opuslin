@@ -1,10 +1,11 @@
+import { sheetLayouts } from './sheetLayout';
 import { t, LocalizedError } from '../i18n';
 import { convertMidiToMusicXml } from './midiToMusicXml';
 import { renderMusicXmlToSvgPages } from './musicXmlSheet';
 import type { ImportedScoreData } from './scoreImport';
 
 export function importedSheetLoader(imported: Pick<ImportedScoreData, 'midiFile' | 'musicXmlText' | 'measureOrder' | 'title' | 'composer'>) {
-  const render = async () => {
+  return sheetLayouts(async compact => {
     let xml = imported.musicXmlText;
     if (imported.midiFile) {
       xml = convertMidiToMusicXml(await imported.midiFile.arrayBuffer(), {
@@ -14,14 +15,6 @@ export function importedSheetLoader(imported: Pick<ImportedScoreData, 'midiFile'
       });
     }
     if (!xml) throw new LocalizedError("缺少可排版的乐谱数据");
-    return renderMusicXmlToSvgPages(xml, imported.measureOrder);
-  };
-  let pending: Promise<string[]> | null = null;
-  return () => {
-    pending ??= render().catch(err => {
-      pending = null;
-      throw err;
-    });
-    return pending;
-  };
+    return renderMusicXmlToSvgPages(xml, imported.measureOrder, compact);
+  });
 }

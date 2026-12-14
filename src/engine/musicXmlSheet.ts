@@ -141,12 +141,13 @@ function systemInks(svg: SVGSVGElement, count: number, unitPx: number) {
   });
 }
 
-export async function renderMusicXmlToSvgPages(xmlText: string, measureOrder?: number[]): Promise<string[]> {
+export async function renderMusicXmlToSvgPages(xmlText: string, measureOrder?: number[], compact = false): Promise<string[]> {
   const { OpenSheetMusicDisplay } = await import('opensheetmusicdisplay');
 
   const host = document.createElement('div');
+  const renderWidth = compact ? 640 : RENDER_WIDTH_PX;
   host.style.cssText =
-    `position:fixed;left:-10000px;top:0;width:${RENDER_WIDTH_PX}px;` +
+    `position:fixed;left:-10000px;top:0;width:${renderWidth}px;` +
     'visibility:hidden;pointer-events:none;background:#ffffff;';
   document.body.appendChild(host);
 
@@ -177,7 +178,7 @@ export async function renderMusicXmlToSvgPages(xmlText: string, measureOrder?: n
       const end = measure.staffEntries.at(-1)?.PositionAndShape.AbsolutePosition.x;
       return end !== undefined && end >= pos.AbsolutePosition.x + pos.BorderRight;
     })) {
-      host.style.width = `${Math.round(RENDER_WIDTH_PX * 1.05)}px`;
+      host.style.width = `${Math.round(renderWidth * 1.05)}px`;
       osmd.render();
     }
 

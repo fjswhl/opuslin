@@ -4,7 +4,7 @@
 .piece-page.dragging { outline: 2px dashed var(--needle); }
 .piece-pending { min-height: 48vh; display: grid; align-content: center; gap: 16px; justify-items: center; color: var(--ink-2); }
 .listening-fallback { margin-bottom: 12px; color: var(--ink-2); font-size: 14px; }
-#listeningVersion { color: var(--ink); background: var(--bg-2); min-height: 38px; font-weight: 600; }
+#listeningVersion { color: var(--ink); background: var(--bg-2); min-height: 44px; font-weight: 600; }
 #listeningVersion:hover { color: var(--red); }
 .piece-pending h1,.piece-name h1 { color: var(--ink); font: 700 clamp(32px,3.2vw,48px)/1.2 var(--book); letter-spacing: -.04em; overflow-wrap: anywhere; text-wrap: balance; }
 .music-desk { display: grid; grid-template-columns: minmax(0,30fr) minmax(0,64fr); gap: 6%; align-items: center; padding: clamp(20px,4vh,52px) 0 24px; }
@@ -25,22 +25,8 @@
 .music-tabs { gap: 2px; background: var(--bg-2); padding: 3px; border-radius: 99px; }
 .music-tabs [data-slot=button] { padding: 0 18px; }
 .music-tabs button[aria-pressed=true],.music-desk [data-variant=outline][aria-pressed=true],.themes button[aria-pressed=true] { color: var(--bg); background: var(--ink); }
-.desk-reader { min-width: 0; }
-.desk-header { padding: 0 0 8px 2px; gap: 16px; }
-.desk-header h2 { font: 700 22px var(--book); }
-.desk-header small { font-size: 12px; color: var(--ink-3); }
 .page-turn { gap: 3px; margin-inline-start: auto; font-variant-numeric: tabular-nums; }
 .page-turn span { min-width: 58px; text-align: center; white-space: nowrap; }
-.score-stage {
-  container-type: inline-size;
-  background: #fffaf2;
-  border-radius: 12px;
-  box-shadow: 0 0 0 1px #54371620, 0 9px 20px -12px #46311a45;
-}
-.music-desk .follow-score { margin: 0; padding: 16px 9px; background: transparent; border: 0; }
-.music-desk .follow-system { --row-limit: clamp(140px, (100dvh - 350px) / 2, 240px); max-height: none; mix-blend-mode: multiply; }
-.music-desk .follow-system[data-current=false] { opacity: .62; }
-.music-desk .follow-systems { gap: 14px; }
 .playback-keyboard {
   position: relative;
   height: clamp(52px, 9.3cqw, 86px);
@@ -157,14 +143,9 @@
  .desk-studio { padding: 0 3px; }
 }
 @media(max-width:700px) {
- .desk-header small { display: none; }
  .featured-intro:has(.listening-note) h1 { font-size: clamp(26px,6.7vw,38px); margin: 10px 0 5px; }
  .featured-intro:has(.listening-note) .album-actions { margin-top: 12px; }
  .featured-intro .listening-note { font-size: 12px; line-height: 1.55; margin-top: 5px; }
- .music-desk .follow-system { --row-limit: 180px; }
- .music-desk .follow-systems { gap: 12px; }
- .desk-header,.page-turn { gap: 0; }
- .desk-header { padding-bottom: 8px; }
  .page-turn span { font-size: 12px; min-width: 43px; }
  .piece-name h1 { font-size: clamp(22px,6vw,31px); }
  .piece-identity { row-gap: 4px; margin-bottom: 10px; }

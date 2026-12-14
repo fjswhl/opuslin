@@ -1,3 +1,4 @@
+import { compactScore } from '../engine/sheetLayout';
 import { Slider } from './ui/slider';
 import { t, display } from '../i18n';
 import { useEffect, useState } from 'react';
@@ -156,7 +157,7 @@ export function ScoreSidebar({
           // Publish a single version. Neither a late model nor a previous
           // selection may replace the track under a listener mid-phrase.
           setPreparing({ controller, loadingPct: 0 });
-          if (navigator.hardwareConcurrency >= 4) void piece.loadPages().catch(() => {});
+          if (navigator.hardwareConcurrency >= 4) void piece.loadPages(compactScore()).catch(() => {});
           // Give slow downloads and long pieces time as long as they advance.
           const stalled = () => controller.abort();
           let timeout = window.setTimeout(stalled, 20000);
@@ -274,6 +275,7 @@ export function ScoreSidebar({
           <MusicDesk
             key={session}
             title={title}
+            scoreTitle={score?.title}
             artist={score?.composer ? <a className="composer-link" href={composerHref(score.composer)}>
               {artist}<ArrowUpRight size={14} aria-hidden/>
             </a> : artist}

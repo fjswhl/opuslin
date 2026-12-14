@@ -1,3 +1,4 @@
+import type { SheetLoader } from '../engine/sheetLayout';
 import { staffByMidi } from '../engine/scoreStructure';
 import { ornamentAttacks, playOrnaments, type ScoreOrnament } from '../engine/ornaments';
 import { defaultModel, modelNames, takeModelNames, type Pedal, type Performance } from '../engine/performance/types';
@@ -170,7 +171,7 @@ export interface StudioState {
     notation?: SavedNotation,
     options?: { autoShowSheet?: boolean; isTranscribed?: boolean; pieceId?: string;
       piece?: {
-        source: File; ornaments: ScoreOrnament[]; loadPages: () => Promise<string[]>;
+        source: File; ornaments: ScoreOrnament[]; loadPages: SheetLoader;
         writtenChords: WrittenChord[]; midiNotation: boolean; id?: string;
         rawAnnotations: RawArpeggioAnnotation[]; performance?: Performance;
       }
@@ -233,7 +234,7 @@ export interface StudioState {
   autoShowSheet: boolean;
   suppressMissingOriginal: boolean;
   isMultiInstrument: boolean;
-  loadSheetPages: (() => Promise<string[]>) | null;
+  loadSheetPages: SheetLoader | null;
   totalBars: number;
   takes: TakeRecord[];
   activeTakeId: string;
@@ -820,7 +821,7 @@ export const useStudioStore = create<StudioState>((set, get) => {
         });
         let compiled: Awaited<ReturnType<typeof lilypondEngine.compile>> | {
           ornaments: ScoreOrnament[]; scoreMidi: Midi; writtenChords: WrittenChord[]; rawAnnotations: RawArpeggioAnnotation[]; compileSec: number;
-          loadPages: (() => Promise<string[]>) | null; method: DisplayText;
+          loadPages: SheetLoader | null; method: DisplayText;
         };
         if (imported) {
           const method = imported.kind === 'musicxml' ? 'MusicXML' : 'MIDI';

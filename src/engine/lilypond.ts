@@ -1,3 +1,4 @@
+import { sheetLayouts, type SheetLoader } from './sheetLayout';
 import { readFollowScore, performanceOrder } from './followScore';
 import { readLilyChords, type WrittenChord } from './harmony';
 import { display, message, type DisplayText } from '../i18n';
@@ -20,7 +21,7 @@ interface ScoreData {
   scoreMidi: Midi;
   midiBytes: Uint8Array;
   writtenChords: WrittenChord[];
-  loadPages: () => Promise<string[]>;
+  loadPages: SheetLoader;
   rawAnnotations: RawArpeggioAnnotation[];
 }
 
@@ -30,7 +31,7 @@ type Compiler = ReturnType<typeof createReusableCompiler>;
 export class BrowserLilyPondEngine {
   private ready?: Promise<Compiler>;
   private progress?: Progress;
-  private lastSheet?: { source: string; load: () => Promise<string[]> };
+  private lastSheet?: { source: string; load: SheetLoader };
   private last?: { source: string; data: ScoreData };
 
   // Share initialization between editing and generation, including the first download.
@@ -68,15 +69,16 @@ export class BrowserLilyPondEngine {
     if (this.last?.source !== source) await this.prepare();
   }
 
-  private async run(source: string, format: 'midi' | 'svg') {
+  private async run(source: string, format: 'midi' | 'svg', compact = false) {
     const compiler = await this.prepare();
     try {
       const start = performance.now();
       const settings = `pianora-${format}.ily`;
+      const layout = compact ? glyphCache + '\n\\paper { line-width = #76 indent = #0 }\n' : glyphCache;
       const { files } = await compiler.compile(injectSchemeHook(source), {
         format,
         includeSettings: settings,
-        files: { [settings]: new TextEncoder().encode(format === 'svg' ? glyphCache : midiOnly) },
+        files: { [settings]: new TextEncoder().encode(format === 'svg' ? layout : midiOnly) },
       });
       performance.measure('pianora:lilypond-' + format, { start });
       return readScoreFiles(files);
@@ -91,12 +93,7 @@ export class BrowserLilyPondEngine {
 
   sheetLoader(source: string) {
     if (this.lastSheet?.source === source) return this.lastSheet.load;
-    let pending: Promise<string[]> | undefined;
-    const load = () =>
-      (pending ??= this.run(source, 'svg').then(result => result.svgPages).catch(error => {
-        pending = undefined;
-        throw error;
-      }));
+    const load = sheetLayouts(async compact => (await this.run(source, 'svg', compact)).svgPages);
     this.lastSheet = { source, load };
     return load;
   }
