@@ -10,6 +10,7 @@ import { useStudioStore } from '../store/useStudioStore';
 import { RecentGenerations } from './RecentGenerations';
 import { ScoreSidebar } from './ScoreSidebar';
 import { StudioPanel } from '../routes';
+import { StudioBar } from './TransportBar';
 
 export default function Workspace({
   page, shareId, publishableKey,
@@ -85,7 +86,7 @@ export default function Workspace({
     if (shared?.id !== shareId) return <p role="status" aria-busy="true">{t("正在打开演奏…")}</p>;
     if (shared.error) return <p role="alert">{display(shared.error)}</p>;
   }
-  return (
+  const content = (
     <Suspense fallback={<p role="status" aria-busy="true">{t("正在打开演奏室…")}</p>}>
       {page === 'editor' && (
         <ScoreSidebar publishableKey={publishableKey}
@@ -123,4 +124,10 @@ export default function Workspace({
       {page === 'studio' && !shareId && <RecentGenerations hasSession={Boolean(takes.length)} />}
     </Suspense>
   );
+  // The audio session can already be playing when the studio chunk is cold.
+  // Keep the transport mounted even if Suspense needs to show its fallback.
+  return <>
+    {content}
+    {page === 'studio' && takes.length > 0 && <StudioBar />}
+  </>;
 }

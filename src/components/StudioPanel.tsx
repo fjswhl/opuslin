@@ -9,7 +9,7 @@ import { albums, useRecords } from '../store/recordPlayer';
 import { useEffect, useState } from 'react';
 import { GenerationRecord, TakeRail, TrackSwitch } from './PipelineHeader';
 import { useHarmony, HarmonyReadout } from './HarmonyAnalysis';
-import { PlayerBar, SoundPanel } from './TransportBar';
+import { SoundPanel } from './TransportBar';
 import { PianoRollCanvas } from './PianoRollCanvas';
 import { LiveConductorControls } from './LiveConductorControls';
 import { WorkbenchPanel } from './WorkbenchPanel';
@@ -243,7 +243,6 @@ export function StudioPanel({ publishableKey }: { publishableKey: string | null 
             <SoundPanel pianoStatus={display(pianoStatus)} />
           </div>
         )}
-        <PlayerBar title={display(title)} />
       </section>
     </TooltipProvider>
   );

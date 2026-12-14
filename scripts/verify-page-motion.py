@@ -5,6 +5,7 @@ Add --baseline against the build before the motion change.
 import argparse
 import json
 import os
+import time
 from pathlib import Path
 from playwright.sync_api import expect, sync_playwright
 
@@ -14,6 +15,7 @@ parser.add_argument("output", type=Path)
 parser.add_argument("--video", action="store_true")
 parser.add_argument("--baseline", action="store_true")
 parser.add_argument("--quick", action="store_true")
+parser.add_argument("--delay-studio", action="store_true", help="Hold studio modules for 650 ms")
 args = parser.parse_args()
 out = args.output
 out.mkdir(exist_ok=True, parents=True)
@@ -148,7 +150,16 @@ def walkthrough():
             p.wait_for_timeout(370)
             assert float(p.locator('#seekSlider').input_value()) > value
             p.locator('#stopBtn').click()
+            if args.delay_studio:
+                def hold_module(route):
+                    report['studioDelayMs'] = 650
+                    time.sleep(.65)
+                    route.continue_()
+                p.route('**/assets/StudioPanel-*.js', hold_module)
             scene(p, 'studio', p.locator('.player-now').click, '.studio-session')
+            expect(p.locator('.player')).to_have_count(1)
+            if args.delay_studio:
+                assert 'studioDelayMs' in report
     finally:
         video = p.video
         p.context.close()
