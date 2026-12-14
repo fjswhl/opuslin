@@ -155,7 +155,11 @@ On macOS, run `swift scripts/verify-webkit-score.swift http://127.0.0.1:4173 art
 
 ## Deployment (Cloudflare Workers + R2)
 
-Production runs as a single Cloudflare Worker on **https://opuslin.uk** (`wrangler.jsonc` → `routes[].custom_domain`).
+The production site at **https://opuslin.uk** uses EdgeOne with `origin.opuslin.uk` as the Cloudflare Worker custom domain. Keep the apex CNAME pointed at EdgeOne.
+
+**https://m.opuslin.uk** serves the same Worker over a separate route for visitors who lose the HTTPS connection to the main site. It supports public listening and local work. Clerk and the private library stay on the main site. Browser storage is separate for each hostname.
+
+The backup uses a manually managed DNS-only A record (60 s TTL) pointing to a tested Cloudflare IPv4 address from `origin.opuslin.uk`. This address can change. Keep the `m.opuslin.uk/*` route in Wrangler. If the address leaves the origin's DNS answers or the backup fails, check a current address with `curl --resolve m.opuslin.uk:443:IP https://m.opuslin.uk/` and verify the home page, catalog and playback on the affected networks before updating the A record. To retire the backup, remove its A record first, allow caches to expire, then remove the route.
 
 | Payload | Served from |
 | --- | --- |

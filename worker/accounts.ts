@@ -7,9 +7,12 @@ const maxScoreSize = 12 * 1024 * 1024;
 export async function accountApi(request: Request, env: AccountEnv): Promise<Response> {
   const headers = { 'Cache-Control': 'private, no-store', 'X-Content-Type-Options': 'nosniff' };
   const json = (data: unknown, status = 200) => Response.json(data, { status, headers });
-  const path = new URL(request.url).pathname;
+  const { hostname, pathname: path } = new URL(request.url);
   const locale = /^en(?:[-,;]|$)/i.test(request.headers.get('accept-language') ?? '') ? 'en' : 'zh-CN';
-  const publishableKey = env.DB && env.PRIVATE_SCORES && env.APP_ORIGIN ? env.CLERK_PUBLISHABLE_KEY : undefined;
+  // The public backup has a different browser origin. Keep private library
+  // access and Clerk sign-in on the original site, including via EdgeOne.
+  const publishableKey = hostname !== 'm.opuslin.uk' && env.DB && env.PRIVATE_SCORES && env.APP_ORIGIN
+    ? env.CLERK_PUBLISHABLE_KEY : undefined;
   if (request.method === 'GET' && path === '/api/account/options') return json({ publishableKey: publishableKey ?? null });
   if (!/^\/api\/library(?:\/|$)/.test(path)) return json({ error: formatMessage(locale, '未找到接口') }, 404);
   if (!publishableKey) return json({ error: formatMessage(locale, '账户服务尚未启用') }, 503);

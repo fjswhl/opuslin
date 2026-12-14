@@ -4,8 +4,12 @@
   "main": "worker/index.ts",
   "compatibility_date": "2025-09-01",
   "compatibility_flags": ["nodejs_compat"],
-  // EdgeOne proxies opuslin.uk -> origin.opuslin.uk (do not bind opuslin.uk here or deploys will overwrite EdgeOne CNAME)
-  "routes": [{ "pattern": "origin.opuslin.uk", "custom_domain": true }],
+  // EdgeOne proxies opuslin.uk to origin.opuslin.uk. Keep the apex CNAME and
+  // the independent m.opuslin.uk A record outside Workers Custom Domains.
+  "routes": [
+    { "pattern": "origin.opuslin.uk", "custom_domain": true },
+    { "pattern": "m.opuslin.uk/*", "zone_name": "opuslin.uk" }
+  ],
   "assets": {
     "directory": "./dist",
     "binding": "ASSETS",
