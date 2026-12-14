@@ -1,4 +1,4 @@
-﻿{
+{
     "model":  {
                   "path":  "/models/pianoflow_score_context_fp32.onnx",
                   "revision":  "8c3b0af664d2adfbc53ca0e655d8a5fc",
