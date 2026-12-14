@@ -18,9 +18,6 @@ export const transcriberReleases = {
     meta: () => import('../../public/models/muscriptor_medium_q4_meta.json'),
   },
 } as const;
-export const vocalMelodyRelease = {
-  model: assets.vocalMelody,
-};
 export const soundfonts = { abbey: assets.abbey, nice: assets.nice, fazioli: assets.fazioli, gm: assets.gm };
 
 export function releaseUrl(asset: { path: string; revision: string }): string {

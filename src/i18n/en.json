@@ -1126,9 +1126,5 @@
   "取消连播 · 余 {0} 首": "Cancel autoplay · {0} left",
   "作品集与专辑": "Albums",
   "曲目目录": "Works",
-  "收起搜索": "Close search",
-  "含人声钢琴主旋律": "Vocal melody on piano",
-  "人声旋律用钢琴演奏": "Play vocal melody on piano",
-  "使用离线人声模型提取主唱旋律并用钢琴音色演奏（首次约 56 MB，纯器乐曲自动跳过）": "Uses an offline vocal pitch model to render lead vocals on piano (~56 MB first download; automatically skipped on instrumentals)",
-  "完整保留各乐器分轨，默认将人声主旋律用钢琴演奏，支持 128 种 GM 乐器与鼓组回放。": "Keeps separate instrument tracks with lead vocals rendered on piano by default, supporting 128 GM instruments and drums."
+  "收起搜索": "Close search"
 }

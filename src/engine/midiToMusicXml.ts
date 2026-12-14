@@ -294,16 +294,11 @@ function buildPartsFromMidi(midi: Midi, muteChannels: Set<number>, preferPianoGr
 
   if (buckets.length === 0) return [];
 
-  const isVocalPianoTrack = (name: string) => /^vocal[\s_-]*piano$/i.test(name.trim());
-
-  // Special case: 2 separate piano tracks (typical RH + LH classical piano MIDI export).
-  // Skip collapsing if one track is an explicit Vocal Piano melody part (keep Vocal 1-staff + Piano 2-staff!).
+  // Special case: 2 separate piano tracks (typical RH + LH classical piano MIDI export)
   if (
     buckets.length === 2 &&
     isPianoProgram(buckets[0].program) &&
-    isPianoProgram(buckets[1].program) &&
-    !isVocalPianoTrack(buckets[0].name) &&
-    !isVocalPianoTrack(buckets[1].name)
+    isPianoProgram(buckets[1].program)
   ) {
     const highIdx = buckets[0].medianPitch >= buckets[1].medianPitch ? 0 : 1;
     const lowIdx = 1 - highIdx;
@@ -354,16 +349,14 @@ function buildPartsFromMidi(midi: Midi, muteChannels: Set<number>, preferPianoGr
     const sorted = [...pitches].sort((a, b) => a - b);
     const medP = sorted[Math.floor(sorted.length / 2)];
 
-    const isVocalLead = isVocalPianoTrack(g.name);
     const pianoPart =
-      !isVocalLead &&
-      (isPianoProgram(g.program) ||
-        (totalGroups === 1 && preferPianoGrandStaff && isKeyboardProgram(g.program)) ||
-        (isKeyboardProgram(g.program) && range >= 16));
+      isPianoProgram(g.program) ||
+      (totalGroups === 1 && preferPianoGrandStaff && isKeyboardProgram(g.program)) ||
+      (isKeyboardProgram(g.program) && range >= 16);
 
     const meta = gmInstrumentMeta(g.program, g.name);
     let clef: 'G' | 'F' | 'C' = 'G';
-    if (!pianoPart && !isVocalLead) {
+    if (!pianoPart) {
       if (isBassProgram(g.program) || (medP < 55 && maxP <= 74)) {
         clef = 'F';
       } else if (g.program === 41) {
@@ -373,9 +366,9 @@ function buildPartsFromMidi(midi: Midi, muteChannels: Set<number>, preferPianoGr
 
     parts.push({
       id: `P${partIdx++}`,
-      name: isVocalLead ? 'Vocal (Piano)' : pianoPart ? 'Piano' : meta.name,
-      abbr: isVocalLead ? 'Voc.' : pianoPart ? 'Pno.' : meta.abbr,
-      sound: isVocalLead || pianoPart ? 'keyboard.piano' : meta.sound,
+      name: pianoPart ? 'Piano' : meta.name,
+      abbr: pianoPart ? 'Pno.' : meta.abbr,
+      sound: pianoPart ? 'keyboard.piano' : meta.sound,
       channel: g.channel,
       program: g.program,
       staves: pianoPart ? 2 : 1,

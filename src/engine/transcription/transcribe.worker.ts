@@ -36,12 +36,6 @@ import {
   MuScriptorWebGPU,
   type WgpuQ4Meta,
 } from './webgpuEngine';
-import {
-  mergeVocalWithAccompaniment,
-  RmvpeVocalExtractor,
-  segmentVocalContourToNotes,
-  type VocalContour,
-} from './vocalMelody';
 
 const SEGMENT_SAMPLES = 16000 * 5; // 80,000 samples (5.0s @ 16kHz)
 const MAX_GEN_LEN = 512;
@@ -275,8 +269,6 @@ let engine: MuScriptorWebGPU | null = null;
 let loadedVariant: TranscriberVariant | null = null;
 let loadPromise: Promise<MuScriptorWebGPU> | null = null;
 let loadingVariant: TranscriberVariant | null = null;
-let vocalExtractor: RmvpeVocalExtractor | null = null;
-let vocalLoadPromise: Promise<RmvpeVocalExtractor | null> | null = null;
 const vocab: MT3Vocab = buildMT3Vocab();
 let activeJobId = 0;
 
@@ -399,69 +391,6 @@ async function ensureLoaded(variant: TranscriberVariant): Promise<MuScriptorWebG
   return loadPromise;
 }
 
-async function ensureVocalLoaded(
-  variant: TranscriberVariant,
-  gpu: MuScriptorWebGPU,
-): Promise<RmvpeVocalExtractor | null> {
-  if (vocalExtractor) return vocalExtractor;
-  if (vocalLoadPromise) return vocalLoadPromise;
-
-  const label = variantLabel(variant);
-  vocalLoadPromise = (async () => {
-    try {
-      post({
-        type: 'model_status',
-        variant,
-        phase: 'loading',
-        progress: 0.02,
-        message: '正在加载人声旋律模型 RMVPE-Q4…',
-      });
-      const created = await RmvpeVocalExtractor.create({
-        preferWasm: gpu.isConstrainedGpu,
-        onProgress: (loaded, total) => {
-          const frac = total > 0 ? loaded / total : 0;
-          post({
-            type: 'model_status',
-            variant,
-            phase: 'loading',
-            progress: 0.05 + frac * 0.85,
-            loadedMb: Number((loaded / 1048576).toFixed(1)),
-            totalMb: Number((total / 1048576).toFixed(1)),
-            message: `正在加载人声旋律模型 RMVPE-Q4 (${(loaded / 1048576).toFixed(1)} / ${(total / 1048576).toFixed(1)} MB)…`,
-          });
-        },
-      });
-      vocalExtractor = created;
-      post({
-        type: 'model_status',
-        variant,
-        phase: 'ready',
-        progress: 1,
-        adapter: gpu.adapterName,
-        maxBatch: gpu.maxBatch,
-        message: `${label} + RMVPE 人声引擎已就绪 (${gpu.adapterName})`,
-      });
-      return created;
-    } catch (err) {
-      console.warn('[transcribe.worker] RMVPE vocal extractor unavailable, continuing with MuScriptor only:', err);
-      post({
-        type: 'model_status',
-        variant,
-        phase: 'ready',
-        progress: 1,
-        adapter: gpu.adapterName,
-        maxBatch: gpu.maxBatch,
-        message: `${label} 已就绪 (WebGPU · ${gpu.adapterName})`,
-      });
-      return null;
-    } finally {
-      vocalLoadPromise = null;
-    }
-  })();
-
-  return vocalLoadPromise;
-}
-
 // ---------------------------------------------------------------------------
 // Shared Note Emitter Helper
 // ---------------------------------------------------------------------------
@@ -469,7 +398,6 @@ async function ensureVocalLoaded(
 interface NoteCollector {
   finishedNotes: TranscribedNote[];
   emitActions: (actions: NoteAction[]) => void;
-  emitStaticNotes: (notes: TranscribedNote[]) => void;
 }
 
 function createCollector(jobId: number): NoteCollector {
@@ -507,21 +435,7 @@ function createCollector(jobId: number): NoteCollector {
     }
   };
 
-  const emitStaticNotes = (notes: TranscribedNote[]) => {
-    if (notes.length === 0) return;
-    const batchOut: Array<
-      | { type: 'start'; pitch: number; start: number; index: number; instrument: string }
-      | { type: 'end'; end: number; index: number }
-    > = [];
-    for (const n of notes) {
-      const idx = nextIndex++;
-      batchOut.push({ type: 'start', pitch: n.pitch, start: n.start, index: idx, instrument: n.instrument });
-      batchOut.push({ type: 'end', end: n.end, index: idx });
-    }
-    post({ type: 'notes', jobId, events: batchOut });
-  };
-
-  return { finishedNotes, emitActions, emitStaticNotes };
+  return { finishedNotes, emitActions };
 }
 
 // ---------------------------------------------------------------------------
@@ -537,18 +451,11 @@ async function runFileTranscription(
   timeSigNum: number,
   timeSigDen: number,
   pianoOnly: boolean,
-  vocalToPiano: boolean,
 ): Promise<void> {
   const gpu = await ensureLoaded(variant);
   if (jobId !== activeJobId) return;
 
-  const vocal = vocalToPiano ? await ensureVocalLoaded(variant, gpu) : null;
-  if (jobId !== activeJobId) return;
-
   const numChunks = Math.max(1, Math.ceil(pcm16k.length / SEGMENT_SAMPLES));
-  const vocalChunks = vocal ? Math.max(1, Math.ceil(pcm16k.length / (16000 * 10))) : 0;
-  const totalProgressUnits = numChunks + vocalChunks;
-
   const instGroupIds = instruments
     .map((n) => MT3_FULL_PLUS_GROUP_NAMES[n])
     .filter((id) => id !== undefined);
@@ -557,12 +464,12 @@ async function runFileTranscription(
 
   const defaultProgram = singleInstrumentProgram(instruments);
   const decodeTracker = new OpenNoteTracker(vocab, FRAME_RATE, defaultProgram);
-  const { finishedNotes, emitActions, emitStaticNotes } = createCollector(jobId);
+  const { finishedNotes, emitActions } = createCollector(jobId);
   const eosId = gpu.meta.eos_token_id;
   const initTok = gpu.meta.initial_token_id;
   const chunkBuf = new Float32Array(SEGMENT_SAMPLES);
 
-  post({ type: 'progress', jobId, completed: 0, total: totalProgressUnits });
+  post({ type: 'progress', jobId, completed: 0, total: numChunks });
   const t0 = performance.now();
   let totalTokens = 0;
 
@@ -587,7 +494,7 @@ async function runFileTranscription(
     if (rms < SILENCE_RMS_THRESHOLD) {
       emitActions(decodeTracker.feedBoundary(boundary));
       emitActions(decodeTracker.feedToken(vocab.tieId));
-      post({ type: 'progress', jobId, completed: c + 1, total: totalProgressUnits });
+      post({ type: 'progress', jobId, completed: c + 1, total: numChunks });
       continue;
     }
 
@@ -612,41 +519,18 @@ async function runFileTranscription(
       emitActions(decodeTracker.feedToken(tok));
     }
 
-    post({ type: 'progress', jobId, completed: c + 1, total: totalProgressUnits });
+    post({ type: 'progress', jobId, completed: c + 1, total: numChunks });
   }
 
   if (jobId !== activeJobId) return;
   emitActions(decodeTracker.finish());
 
-  let finalNotes = finishedNotes;
-  let vocalNoteCount = 0;
-  if (vocalToPiano) {
-    let vocalNotes: TranscribedNote[] = [];
-    if (vocal) {
-      const contour = await vocal.extractFullContour(
-        pcm16k,
-        (done, tot) => {
-          post({ type: 'progress', jobId, completed: numChunks + done, total: numChunks + tot });
-        },
-        () => jobId !== activeJobId,
-      );
-      if (jobId !== activeJobId) return;
-      vocalNotes = segmentVocalContourToNotes(contour, { applyTrackGate: true });
-      vocalNoteCount = vocalNotes.length;
-      if (vocalNotes.length > 0) {
-        emitStaticNotes(vocalNotes);
-      }
-    }
-    finalNotes = mergeVocalWithAccompaniment(finishedNotes, vocalNotes, true);
-  }
-
   const elapsedSec = (performance.now() - t0) / 1000;
-  const { bytes, bpm: resolvedBpm, noteCount } = buildMidiBytes(finalNotes, {
+  const { bytes, bpm: resolvedBpm, noteCount } = buildMidiBytes(finishedNotes, {
     bpm,
     timeSigNum,
     timeSigDen,
     pianoOnly,
-    vocalToPiano,
   });
 
   post(
@@ -657,7 +541,6 @@ async function runFileTranscription(
       midiBytes: bytes,
       bpm: resolvedBpm,
       noteCount,
-      vocalNoteCount,
       elapsedSec,
       tokens: totalTokens,
       adapter: gpu.adapterName,
@@ -679,8 +562,6 @@ interface LiveSessionState {
   timeSigNum: number;
   timeSigDen: number;
   pianoOnly: boolean;
-  vocalToPiano: boolean;
-  vocalContours: Array<{ chunkIndex: number; contour: VocalContour }>;
   decodeTracker: OpenNoteTracker;
   collector: NoteCollector;
   queue: Array<{ pcm16k: Float32Array; chunkIndex: number; rms: number }>;
@@ -745,23 +626,6 @@ async function drainLiveQueue(): Promise<void> {
         s.collector.emitActions(s.decodeTracker.feedToken(tok));
       }
 
-      if (s.vocalToPiano && vocalExtractor) {
-        try {
-          const segContour = await vocalExtractor.extractSegmentContour(item.pcm16k);
-          if (liveSession !== s) return;
-          s.vocalContours.push({ chunkIndex: item.chunkIndex, contour: segContour });
-          const previewVocal = segmentVocalContourToNotes(segContour, {
-            timeOffsetSec: item.chunkIndex * 5.0,
-            applyTrackGate: false,
-          });
-          if (previewVocal.length > 0) {
-            s.collector.emitStaticNotes(previewVocal);
-          }
-        } catch {
-          // Ignore single-chunk vocal extraction errors during live capture
-        }
-      }
-
       s.processedChunks++;
       post({
         type: 'live_progress',
@@ -773,39 +637,12 @@ async function drainLiveQueue(): Promise<void> {
 
     if (liveSession === s && s.finishing && s.queue.length === 0) {
       s.collector.emitActions(s.decodeTracker.finish());
-      let finalNotes = s.collector.finishedNotes;
-      let vocalNoteCount = 0;
-      if (s.vocalToPiano) {
-        let vocalNotes: TranscribedNote[] = [];
-        if (s.vocalContours.length > 0) {
-          const maxChunk = s.vocalContours.reduce((mx, c) => Math.max(mx, c.chunkIndex), 0);
-          const totalFrames = (maxChunk + 1) * 500 + 2;
-          const midiAll = new Float32Array(totalFrames);
-          const confAll = new Float32Array(totalFrames);
-          for (const { chunkIndex, contour } of s.vocalContours) {
-            const base = chunkIndex * 500;
-            const len = Math.min(500, contour.midi.length);
-            for (let f = 0; f < len && base + f < totalFrames; f++) {
-              midiAll[base + f] = contour.midi[f];
-              confAll[base + f] = contour.conf[f];
-            }
-          }
-          vocalNotes = segmentVocalContourToNotes(
-            { midi: midiAll, conf: confAll },
-            { applyTrackGate: true },
-          );
-          vocalNoteCount = vocalNotes.length;
-        }
-        finalNotes = mergeVocalWithAccompaniment(s.collector.finishedNotes, vocalNotes, true);
-      }
-
       const elapsedSec = (performance.now() - s.startedAt) / 1000;
-      const { bytes, bpm: resolvedBpm, noteCount } = buildMidiBytes(finalNotes, {
+      const { bytes, bpm: resolvedBpm, noteCount } = buildMidiBytes(s.collector.finishedNotes, {
         bpm: s.bpm,
         timeSigNum: s.timeSigNum,
         timeSigDen: s.timeSigDen,
         pianoOnly: s.pianoOnly,
-        vocalToPiano: s.vocalToPiano,
       });
       const finishedJobId = s.jobId;
       const finishedVariant = s.variant;
@@ -819,7 +656,6 @@ async function drainLiveQueue(): Promise<void> {
           midiBytes: bytes,
           bpm: resolvedBpm,
           noteCount,
-          vocalNoteCount,
           elapsedSec,
           tokens: totalTokens,
           adapter: gpu.adapterName,
@@ -864,7 +700,6 @@ self.onmessage = async (e: MessageEvent) => {
         (msg.timeSigNum as number) ?? 4,
         (msg.timeSigDen as number) ?? 4,
         Boolean(msg.pianoOnly ?? true),
-        Boolean(msg.vocalToPiano ?? false),
       );
     } catch (err) {
       if (jobId === activeJobId) {
@@ -875,15 +710,11 @@ self.onmessage = async (e: MessageEvent) => {
     const jobId = ++activeJobId;
     const variant = normalizeVariant(msg.variant);
     const instruments = (msg.instruments as string[]) ?? ['acoustic_piano'];
-    const vocalToPiano = Boolean(msg.vocalToPiano ?? false);
     const instGroupIds = instruments
       .map((n) => MT3_FULL_PLUS_GROUP_NAMES[n])
       .filter((id) => id !== undefined);
     try {
       const gpu = await ensureLoaded(variant);
-      if (vocalToPiano) {
-        await ensureVocalLoaded(variant, gpu);
-      }
       const forbidden = forbiddenTokenIds(vocab, instruments);
       gpu.setForbiddenMask(forbidden);
       const defaultProgram = singleInstrumentProgram(instruments);
@@ -896,8 +727,6 @@ self.onmessage = async (e: MessageEvent) => {
         timeSigNum: (msg.timeSigNum as number) ?? 4,
         timeSigDen: (msg.timeSigDen as number) ?? 4,
         pianoOnly: Boolean(msg.pianoOnly ?? true),
-        vocalToPiano,
-        vocalContours: [],
         decodeTracker: new OpenNoteTracker(vocab, FRAME_RATE, defaultProgram),
         collector: createCollector(jobId),
         queue: [],

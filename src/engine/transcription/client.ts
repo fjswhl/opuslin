@@ -44,7 +44,6 @@ export interface TranscriptionDoneResult {
   midiBytes: Uint8Array<ArrayBuffer>;
   bpm: number;
   noteCount: number;
-  vocalNoteCount?: number;
   elapsedSec: number;
   tokens: number;
   adapter: string;
@@ -55,8 +54,6 @@ export type TranscriptionTrackMode = 'piano_only' | 'all_to_piano' | 'multi_inst
 export interface TranscribeOptions {
   variant?: TranscriberVariant;
   trackMode: TranscriptionTrackMode;
-  /** Extract singing vocal melody with RMVPE-Q4 and play it as piano (default: true for non-piano_only). */
-  vocalToPiano?: boolean;
   bpm: number | null;
   timeSigNum: number;
   timeSigDen: number;
@@ -124,7 +121,6 @@ function getWorker(): Worker {
         midiBytes: bytes,
         bpm: msg.bpm,
         noteCount: msg.noteCount,
-        vocalNoteCount: typeof msg.vocalNoteCount === 'number' ? msg.vocalNoteCount : 0,
         elapsedSec: msg.elapsedSec,
         tokens: msg.tokens,
         adapter: msg.adapter,
@@ -214,8 +210,6 @@ export async function transcribeAudioFile(
   const baseName = file.name.replace(/\.[^/.]+$/, '') || 'transcribed';
   const instruments = opts.trackMode === 'piano_only' ? ['acoustic_piano'] : [];
   const pianoOnly = opts.trackMode !== 'multi_instrument';
-  const vocalToPiano =
-    opts.trackMode !== 'piano_only' && (opts.vocalToPiano ?? true);
 
   return new Promise<TranscriptionDoneResult>((resolve, reject) => {
     activeCb = {
@@ -235,7 +229,6 @@ export async function transcribeAudioFile(
         timeSigNum: opts.timeSigNum,
         timeSigDen: opts.timeSigDen,
         pianoOnly,
-        vocalToPiano,
       },
       [pcm16k.buffer],
     );
@@ -252,7 +245,6 @@ export async function startLiveRecordingTranscription(opts: {
   variant?: TranscriberVariant;
   source?: CaptureSource;
   trackMode: TranscriptionTrackMode;
-  vocalToPiano?: boolean;
   bpm: number | null;
   timeSigNum: number;
   timeSigDen: number;
@@ -266,8 +258,6 @@ export async function startLiveRecordingTranscription(opts: {
   const w = getWorker();
   const instruments = opts.trackMode === 'piano_only' ? ['acoustic_piano'] : [];
   const pianoOnly = opts.trackMode !== 'multi_instrument';
-  const vocalToPiano =
-    opts.trackMode !== 'piano_only' && (opts.vocalToPiano ?? true);
   const source: CaptureSource = opts.source ?? 'mic';
 
   let resolveComplete!: (res: TranscriptionDoneResult) => void;
@@ -300,7 +290,6 @@ export async function startLiveRecordingTranscription(opts: {
       timeSigNum: opts.timeSigNum,
       timeSigDen: opts.timeSigDen,
       pianoOnly,
-      vocalToPiano,
     });
   });
 

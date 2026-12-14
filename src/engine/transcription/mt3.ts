@@ -72,7 +72,6 @@ export function instrumentForProgram(program: number): string {
 
 export function programForInstrument(instrument: string): number {
   if (instrument === 'drums') return DRUM_PROGRAM;
-  if (instrument === 'vocal_piano') return 0;
   const p = INSTRUMENT_TO_PROGRAM.get(instrument);
   if (p !== undefined) return p;
   if (instrument.startsWith('program_')) {
