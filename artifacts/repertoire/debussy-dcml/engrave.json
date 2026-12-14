@@ -1,0 +1,282 @@
+{
+  "debussy_l000_etude": {
+    "pages": 8,
+    "notes": 2482,
+    "seconds": 167.81,
+    "format": "musicxml",
+    "pitchHash": "e8f2f35823d672ee4b30d6fd53d195ede1e9dd3fecbcc1ec3ea94041eb4f1182",
+    "sha256": "85fc339f32b5214cc17616f82023de8ca7e549325e48a6ab4e2a9f09f449d2ec"
+  },
+  "debussy_l000_soirs": {
+    "pages": 2,
+    "notes": 462,
+    "seconds": 98.2,
+    "format": "musicxml",
+    "pitchHash": "cc00dedd22b903645d2659097fa1228d731f3018f8c8b84f98e282456ba3749b",
+    "sha256": "6f8e41e97883add356c77b31f61df335152be843899c4557550a4dcbb7ffc45d"
+  },
+  "debussy_l009": {
+    "pages": 3,
+    "notes": 1194,
+    "seconds": 75.84,
+    "format": "musicxml",
+    "pitchHash": "f120f63352f2bb56245bbe739a8240328dd9dbc28f2f6bb97735e305f6c7b3ef",
+    "sha256": "d5309d56822c979dd859bc683cef05388a7974cf368d640b4d57783ac43fcff6"
+  },
+  "debussy_l069": {
+    "pages": 9,
+    "notes": 3997,
+    "seconds": 598.23,
+    "format": "musicxml",
+    "pitchHash": "73ef30150cb67ff0b47b16009668fe442b4d7ccfb1f764cc610e0e43033a7458",
+    "sha256": "70f194a87315860a5baae653d47a4a950a78df4621e189fb7851fa3e29b6113e"
+  },
+  "debussy_l087_01": {
+    "pages": 3,
+    "notes": 1231,
+    "seconds": 197.3,
+    "format": "musicxml",
+    "pitchHash": "ca5554bf32bc94048cfc1ee518798f0fb0921dda04d518c66cfa3b8831f215f0",
+    "sha256": "0dd1c1b105044d31f1279dfb4a785be5592b40880c3dbf2ced2161f75aa9b8ac"
+  },
+  "debussy_l087_02": {
+    "pages": 3,
+    "notes": 1659,
+    "seconds": 140.87,
+    "format": "musicxml",
+    "pitchHash": "5965c11132671bc7f26ac74f7413b2627dc9cbcacb7a3856874ffb21fde98b5c",
+    "sha256": "e8dec55983be5c08db8311bb9924bdd59a0d6b541b471314f1b328f6a94aa59e"
+  },
+  "debussy_l087_03": {
+    "pages": 9,
+    "notes": 2847,
+    "seconds": 272.21,
+    "format": "musicxml",
+    "pitchHash": "092e169632c60ae3f522fe25038f497a2b985b8e1b027281dcb2a4561515007d",
+    "sha256": "5b675f0236b9bdff96683691601c63b96239fc229b185a5d261452f0e8ec32f1"
+  },
+  "debussy_l095_01": {
+    "pages": 10,
+    "notes": 3349,
+    "seconds": 213.02,
+    "format": "musicxml",
+    "pitchHash": "d99657ae662cca9e1d67c2a5a3abd41be8ffdb62b144f14d3d2384c22a27c82c",
+    "sha256": "dcfdf08b6910083c04e27a671d18189071334dc690f52a5bdab309ecdac24890"
+  },
+  "debussy_l095_03": {
+    "pages": 12,
+    "notes": 3565,
+    "seconds": 214.99,
+    "format": "musicxml",
+    "pitchHash": "ed20366ab574e6d7b9d30be0b174b4dc0305a6f1f7da82f3d8520a51971e5d76",
+    "sha256": "2fe3645b285825b9d4e7feaba0b198947489edcc47842129d2dee87d24868b86"
+  },
+  "debussy_l099": {
+    "pages": 6,
+    "notes": 1320,
+    "seconds": 222.19,
+    "format": "musicxml",
+    "pitchHash": "87c1b6cf6b0092f3612371267b228dd989923dee1ff831cd1cc955e5e87ff078",
+    "sha256": "c95187e811baff1929aaf9a21606cf8861cdcd80eba1b8375b343236fb2ff484"
+  },
+  "debussy_l100_01": {
+    "pages": 10,
+    "notes": 2746,
+    "seconds": 320.28,
+    "format": "musicxml",
+    "pitchHash": "af86daa3348d930c277f97ce9a0e3dc0b4c246b0e3778adffec64dc1c8300651",
+    "sha256": "109a8138c2edf77455fe49c26cfa41ddda2815b0317c87d38a12a744811c266d"
+  },
+  "debussy_l100_02": {
+    "pages": 8,
+    "notes": 2433,
+    "seconds": 296.06,
+    "format": "musicxml",
+    "pitchHash": "a0c80eef990889c6b8741513bb25eb9c397eb1fbe69f550b1d7d08f1a952f1a5",
+    "sha256": "24185527388e13a21324722086c470c97cfb72302cc76b21f3d9e376d665d92e"
+  },
+  "debussy_l100_03": {
+    "pages": 11,
+    "notes": 3094,
+    "seconds": 226.11,
+    "format": "musicxml",
+    "pitchHash": "929f0b4ae07bec29a532d412278996a89459892cafa21a474de689c957937aee",
+    "sha256": "5355a3458c3589fe3e6ec16cdaa1eafd78fc9c4321e7ff236e598f900098c9dd"
+  },
+  "debussy_l105": {
+    "pages": 14,
+    "notes": 3731,
+    "seconds": 219.81,
+    "format": "musicxml",
+    "pitchHash": "c35aba986fa9ab9663ebd0a31dcbd2680927e974917838d1411df5d3ade8dfa4",
+    "sha256": "8b2b8b71019796bb813eacc756f8647a46514db75603d11c92227590784cdcc2"
+  },
+  "debussy_l106": {
+    "pages": 14,
+    "notes": 5012,
+    "seconds": 337.66,
+    "format": "musicxml",
+    "pitchHash": "5ea957b2e00ae42d672ab6486806b032311ad10ef9bef951a3ad32726c0e1d1c",
+    "sha256": "a901872238d2295300d696a81618d8ff6801a65c3f4f97f5983fe4a859e33c92"
+  },
+  "debussy_l110_01": {
+    "pages": 9,
+    "notes": 2094,
+    "seconds": 263.93,
+    "format": "musicxml",
+    "pitchHash": "ddf42a464bde7d04259edd0b457b7bc447bd2e593e46e64a555c8d91cfeeda9f",
+    "sha256": "cffca7e92e42913296c58f84c21242243b7309dc676333d9116986baee995823"
+  },
+  "debussy_l111_01": {
+    "pages": 11,
+    "notes": 1805,
+    "seconds": 285.95,
+    "format": "musicxml",
+    "pitchHash": "94d8ec9e098c11350d010695a0c6d9f897c23a1c1f3745b8d18a5689835ee3b8",
+    "sha256": "ebe0621b635642db75731b91f9fd8a86e064e8fa8ebf950eddb654848c3e52f3"
+  },
+  "debussy_l111_02": {
+    "pages": 6,
+    "notes": 1358,
+    "seconds": 233.89,
+    "format": "musicxml",
+    "pitchHash": "3a06bb313d38daec0ccd9d3df517e08b7e72335ace5715fd331cb52a4448e13d",
+    "sha256": "0eadb2431023b8d7d2a0d5aaf9c779defa6270aa777d6a78f65dcf1f48594b0f"
+  },
+  "debussy_l111_03": {
+    "pages": 15,
+    "notes": 3270,
+    "seconds": 156.36,
+    "format": "musicxml",
+    "pitchHash": "bed1cc247dda51e068c8bdf37af2c115916f4906d3e756f7595d2eeea855d25f",
+    "sha256": "5124eb02b993e063a29694b03d475fc47fb423a82f968bfdea12780e2433f990"
+  },
+  "debussy_l113_03": {
+    "pages": 5,
+    "notes": 1289,
+    "seconds": 138.07,
+    "format": "musicxml",
+    "pitchHash": "6e7daefd4e51cfb304f520f76a2c928dc01e5045af40cbf8e1b0666332a36675",
+    "sha256": "65de2f62f54f0aa3c55c6d41374d65f6ed17cb7cdea5f013181b2ade5968f86c"
+  },
+  "debussy_l113_04": {
+    "pages": 6,
+    "notes": 1411,
+    "seconds": 190.43,
+    "format": "musicxml",
+    "pitchHash": "aed1fe14235722d8bb934b419a4532c93978c20d923a5cc734e384bc32be2e80",
+    "sha256": "1d5fe1910a4436c232986225708ab26087c1e8cf5dcef0b3b0f01c3baddec3e7"
+  },
+  "debussy_l113_06": {
+    "pages": 4,
+    "notes": 1320,
+    "seconds": 136.75,
+    "format": "musicxml",
+    "pitchHash": "5851798b768ae6506987ad8f54f3f5d9fb02b4726c335a45af384d48c99b5e39",
+    "sha256": "12731fe09ecead41bf4d4060bf6d08c90ff5f5aeec658f2deb460272aadf083f"
+  },
+  "debussy_l133": {
+    "pages": 2,
+    "notes": 290,
+    "seconds": 68.4,
+    "format": "musicxml",
+    "pitchHash": "ec08fa8de5449ec12bd8629c1ab8a3d9d511b36c1a76bb57e3b203c8820d96fc",
+    "sha256": "f5a3c8d931f77f7682e85449c34ea65879a3f003cd204b9f57c823ccbace5905"
+  },
+  "debussy_l136_01": {
+    "pages": 6,
+    "notes": 2071,
+    "seconds": 169.64,
+    "format": "musicxml",
+    "pitchHash": "ad0907d66867934e332cfcfbd6226ed17372b8d2b7020555bac5da0d923546a9",
+    "sha256": "cb560ab7bf40bd796e62d8bea3a96d7a0b1dbf7f069054587ee2bfc9fcd73886"
+  },
+  "debussy_l136_02": {
+    "pages": 9,
+    "notes": 3342,
+    "seconds": 165.55,
+    "format": "musicxml",
+    "pitchHash": "21bff653add5f07d095c649d74044d963e31fe3fb8662c8b6d43161542ae2fb3",
+    "sha256": "9b4ca55a3acc89549bb8ddf9784748ff770363a2aff9bda9873731d0a60dbb00"
+  },
+  "debussy_l136_03": {
+    "pages": 6,
+    "notes": 1603,
+    "seconds": 125,
+    "format": "musicxml",
+    "pitchHash": "c1f8212da5f6091814fc7bb83826d88d1d4143879bdfa1138cafc9ba31409052",
+    "sha256": "0a352304f8387f9d6ea961c1329266f03dce125221ae19d8bca9c16ee6cbce49"
+  },
+  "debussy_l136_04": {
+    "pages": 6,
+    "notes": 1735,
+    "seconds": 234,
+    "format": "musicxml",
+    "pitchHash": "a0361825346a66c6dd4c447bda467e120bf7e374d23c87e63eac3d9f8bdcecb5",
+    "sha256": "1d86fc0052f025fc1ca300c7afb01bc169c02f4a1af8996275d5c382a87ea314"
+  },
+  "debussy_l136_05": {
+    "pages": 7,
+    "notes": 2046,
+    "seconds": 108.97,
+    "format": "musicxml",
+    "pitchHash": "0cd64f1d88c64227aaea6d717d753b821d941724a2bb1f5b5dc4d6fa3556c226",
+    "sha256": "587707643f43f7ed1ebe15d73946b4a8a6a749b8b31fc969d014e3841436ff17"
+  },
+  "debussy_l136_06": {
+    "pages": 6,
+    "notes": 1389,
+    "seconds": 94.24,
+    "format": "musicxml",
+    "pitchHash": "9968cd4d82e052b7d36810efc867f073032b43b19cd31cc560e84fc29147f993",
+    "sha256": "5a491386b03b8652c98fd56b489086d69d411a04798a1d05d6784349683d2415"
+  },
+  "debussy_l136_07": {
+    "pages": 9,
+    "notes": 1956,
+    "seconds": 113.8,
+    "format": "musicxml",
+    "pitchHash": "7a61454b5c84648bd5472f5a406c8f4639ea88f22f47f73a6be3f88dc97bc3d2",
+    "sha256": "99bf4eb4caa16511e58e6bf3d7fae6ff31f3f7c6668b339da86a1237931847a5"
+  },
+  "debussy_l136_08": {
+    "pages": 9,
+    "notes": 2150,
+    "seconds": 107.89,
+    "format": "musicxml",
+    "pitchHash": "cf19b8034a61bfa71f8c543f47960b3111895de7d8540e16caea4f5e5b6c2d5c",
+    "sha256": "5b2aa1301b85e8b6f56c6d3d38c41644ad631a262d687dde71eade9e79575aaa"
+  },
+  "debussy_l136_09": {
+    "pages": 9,
+    "notes": 2026,
+    "seconds": 200.95,
+    "format": "musicxml",
+    "pitchHash": "37e335eb546d8cf3d9a5b832d644bf95b2254f3d0b7fe86a89e7705519229573",
+    "sha256": "105f13b4e2eac18ba8b3637e422bbd95dab7629a1442a24a6137883992606bcf"
+  },
+  "debussy_l136_10": {
+    "pages": 7,
+    "notes": 1191,
+    "seconds": 203.05,
+    "format": "musicxml",
+    "pitchHash": "788896e38cda442608056be8552276c00cf2ef1ff27fd1d419c225b5895c3b07",
+    "sha256": "d9e2c6a716696325d4b43585de459585cb53ffba484add9faf50366619e27148"
+  },
+  "debussy_l136_11": {
+    "pages": 10,
+    "notes": 1994,
+    "seconds": 325.81,
+    "format": "musicxml",
+    "pitchHash": "7ddbdb18a2213de880303a61a967eddcbb34f2c88cd47b2a42297ed2355fb304",
+    "sha256": "e9f0aac299ba3f3e20e86f6db85c6ef3ebe5adcb40b503a504aef741c87b06b6"
+  },
+  "debussy_l136_12": {
+    "pages": 7,
+    "notes": 2866,
+    "seconds": 295.8,
+    "format": "musicxml",
+    "pitchHash": "b0fa9df608e4f5b174184435c965a7b3aa11838ecab7e26e2b45a3d15dd1ea71",
+    "sha256": "5a9061d665ece11a25f58793bd9522b95c6f605f3a8d1972b7598f52f479d4e9"
+  }
+}

@@ -18,7 +18,7 @@ albums = {
     if a["composer"] == "Debussy"
 }
 tracks = {
-    s[0]: (slug, i, t["page"])
+    s[0]: (slug, i, t.get("page"))
     for slug, a in albums.items() for i, t in enumerate(a["tracks"]) for s in t["scores"]
 }
 new = {r["id"]: r for r in json.loads((data / "collections/debussy-solo.json").read_text())["scores"]}

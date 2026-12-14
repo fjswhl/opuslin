@@ -106,9 +106,17 @@ export function ScoreSidebar({
   const pending = loading && !score;
   const edition = pending && album?.tracks.flatMap(track => track.scores).find(s => s[0] === selectedPresetId);
   const pieceTitle = pending && cover < 0 ? (edition ? scoreTitle(edition, getLocale() === 'zh-CN') : '') : title;
-  const byline = score?.composer ? <a className="composer-link" href={composerHref(score.composer)}>
+  const composer = score?.composer ? <a className="composer-link" href={composerHref(score.composer)}>
     {artist}<ArrowUpRight size={14} aria-hidden/>
   </a> : pending ? album?.composer : artist;
+  const byline = score?.sourceName && score.sourceUrl && score.license && score.licenseUrl ? (
+    <span className="piece-credits">
+      {composer}
+      <a href={score.sourceUrl} title={score.transcriber} target="_blank" rel="noreferrer">{score.sourceName}</a>
+      <a href={score.licenseUrl} target="_blank" rel="noreferrer"
+        title={score.license.startsWith('CC BY-NC') ? t('仅限非商业用途') : undefined}>{score.license}</a>
+    </span>
+  ) : composer;
   const pianoReady = useStudioStore(s => s.pianoReady);
   const tracks = useAlbumTracks(score?.id, ready, busy);
   const playback = useScoreStore(s => s.albumPlayback);
@@ -564,6 +572,7 @@ export function ScoreSidebar({
                         ) : (
                           current.license
                         )}
+                        {current.license.startsWith('CC BY-NC') && ' · ' + t('仅限非商业用途')}
                       </>
                     )}
                   </>

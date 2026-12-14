@@ -23,6 +23,7 @@ export interface ScorePreset {
   url: string;
   scoreType?: string;
   collection?: string;
+  sourceName?: string;
   sourceUrl?: string;
   transcriber?: string;
   uploader?: string;

@@ -10,6 +10,7 @@ export interface Track {
   en?: string;
   page?: number;
   scores: Edition[];
+  notices?: Record<string, [source: string, license: string]>;
 }
 export interface Album {
   id: string;
@@ -67,7 +68,8 @@ function indexAlbums(albums: Album[], covers: Record<string, EditionArt>) {
       album.id.startsWith('bach-wtc-') ? album.id : '']);
     const tracks = album.tracks.map(track => {
       for (const [id] of track.scores) byScore.set(id, album);
-      return searchable([track.name, track.en, ...track.scores.flatMap(s => s.slice(1))]);
+      return searchable([track.name, track.en, ...track.scores.flatMap(s => s.slice(1)),
+        ...Object.values(track.notices ?? {}).flat()]);
     });
     return { album, head, tracks };
   });

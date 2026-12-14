@@ -27,6 +27,11 @@ FEATURED = {
     ("Joplin", "拉格泰姆钢琴曲"): ("joplin-ragtime", "Piano Rags"),
     ("Chopin", "夜曲 · 遗作"): ("chopin-nocturnes-posthumous", "Posthumous Nocturnes"),
     ("Chopin", "圆舞曲 · B. 150"): ("chopin-waltz-b150", "Waltz · B. 150"),
+    ("Debussy", "十二首练习曲"): ("debussy-etudes", "Douze Études"),
+    ("Debussy", "版画集"): ("debussy-estampes", "Estampes"),
+    ("Debussy", "意象集 II"): ("debussy-images-2", "Images II"),
+    ("Debussy", "被遗忘的意象"): ("debussy-images-oubliees", "Images oubliées"),
+    ("Debussy", "钢琴独奏小品"): ("debussy-dcml-pieces", "Solo Piano Pieces · DCML"),
 }
 
 
@@ -99,6 +104,12 @@ def build_albums(works, rows):
                 if s["id"] in by_score:
                     row["page"] = by_score[s["id"]]["id"]
                 tracks.append(row)
+        # A set can mix editions with different terms. Credit only the selected file.
+        for track in tracks:
+            notices = {sid: [rows[sid]["sourceName"], rows[sid]["license"]]
+                       for sid, *_ in track["scores"] if rows[sid].get("sourceName") and rows[sid].get("license")}
+            if notices:
+                track["notices"] = notices
         if sorted(s[0] for track in tracks for s in track["scores"]) != sorted(ids):
             raise ValueError(f"Album has missing or repeated editions: {key}")
         albums.append(dict(id=slug, composer=author, name=name, en=english, tracked=tracked, tracks=tracks))

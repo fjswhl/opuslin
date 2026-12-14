@@ -109,6 +109,8 @@ python3 scripts/verify-collections.py https://opuslin.uk --minimum 1011 --play -
 
 [piano-keyboard-repairs](collections/piano-keyboard-repairs.json) 补入巴赫《平均律钢琴曲集》第二册四首前奏曲和肖邦 Op. 29 即兴曲。沿用 Knute Snortum 的 CC BY-SA 4.0 排版，去掉与浏览器不兼容的可选 MIDI 后处理，逐首验证谱面和发声音符。[乐谱发行包](https://github.com/fjswhl/pianora/releases/tag/catalog-piano-keyboard-repairs-v1)
 
+[debussy-dcml](collections/debussy-dcml.json) 单列 35 份德彪西独奏谱，仅供非商业用途，以 [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/) 提供。再分发请保留[逐份来源、署名和改动](editions/debussy-dcml/README.md)。在作品集里搜索 `DCML` 可定位含这些谱本的 8 个作品集。混用不同来源时逐谱标注。见[82 首清单和验收](../artifacts/repertoire/debussy-dcml/README.md)。
+
 [debussy-solo](collections/debussy-solo.json) 收录《前奏曲》第一册第 7、9、11 首，第二册第 3、8、10、11 首，以及《竞赛小品》《悲歌》。九份 [MXL](editions/debussy-solo) 随仓库保存。前八份按 CC0 1.0 提供，《悲歌》参校 Louis Sauter 版，保留 CC BY 3.0 署名。见[底本、覆盖范围及验收](../artifacts/repertoire/debussy-solo/README.md)。
 
 [chopin-solo](collections/chopin-solo.json) 收录 33 份 MXL。其中 12 份据肖邦研究所首版数字谱转换，21 份据公版印本录入。清单中的 `packaged` 表示校订成稿随仓库保存在 [editions](editions/chopin-solo)，恢复时逐份核对 SHA-256。见[前 20 份校订记录](../artifacts/repertoire/chopin-solo/README.md)与[最后 13 份视觉转写和整套验收](../artifacts/repertoire/chopin-visual/README.md)。

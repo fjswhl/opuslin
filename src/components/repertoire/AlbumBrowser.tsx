@@ -68,12 +68,20 @@ function AlbumPage({ album, openScore }: { album: Album; openScore: Props['openS
     <ol className="set-tracks">
       {tracks.map((track, i) => {
         const {selected, scores, page} = track;
+        const notice = selected && track.notices?.[selected[0]];
         const name = trackTitle(track, chinese);
         const extra = track.en && track.en !== name ? track.en : '';
         return <li key={scores[0]?.[0] ?? 'gap-'+page+'-'+i} className={!selected ? 'set-gap' : ''}>
           <span className="set-pos">{String(i+1).padStart(2,'0')}</span>
           <div className="set-name">
-            <div><strong>{name}</strong>{extra && <small>{extra}</small>}</div>
+            <div>
+              <strong>{name}</strong>
+              {extra && <small>{extra}</small>}
+              {notice && <small>
+                {notice.join(' · ')}
+                {notice[1].startsWith('CC BY-NC') && ' · ' + t('仅限非商业用途')}
+              </small>}
+            </div>
             {scores.length > 1 && selected &&
               <Select wrapperClassName="set-versions" aria-label={t('《{0}》的谱本', name)} value={selected[0]}
                 onValueChange={id => setVersions(old => ({...old,[i]:id}))}>

@@ -16,6 +16,10 @@ out.mkdir(parents=True, exist_ok=True)
 works = Path("catalog/works")
 records = list(csv.DictReader((Path(__file__).parent / "catalogue.tsv").open(), delimiter="\t"))
 editions = {r["score_id"]: r["sha256"] for r in records if r["score_id"]}
+# Include separately licensed digital editions in public readback, keeping this batch's original snapshot.
+dcml = Path("catalog/collections/debussy-dcml.json")
+if dcml.exists():
+    editions.update({r["id"]: r["sha256"] for r in json.loads(dcml.read_text())["scores"]})
 report = {}
 
 

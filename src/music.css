@@ -217,6 +217,16 @@
 
 /* One line of album information, followed by transport and secondary actions. */
 .piece-name :is(.composer-link, .cancel-queue) { margin-block: -10px -6px; }
+.piece-name p:has(.piece-credits) { flex-wrap: wrap; }
+.piece-credits {
+  display: inline-flex; align-items: center; flex-wrap: wrap; gap: 0 12px;
+  font-size: 12px; letter-spacing: normal;
+}
+.piece-credits a:not(.composer-link) {
+  display: inline-flex; align-items: center; min-height: 32px;
+  color: inherit; text-decoration: underline; text-underline-offset: 3px;
+}
+.piece-credits a:is(:hover,:focus-visible) { color: var(--red); }
 .piece-album {
   display: grid;
   grid-template-columns: minmax(0,1fr) auto;
