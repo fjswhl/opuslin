@@ -2,15 +2,16 @@ import { StandLink } from '../music/StandLink';
 import { albumArt, useAlbumIndex } from '../repertoire/albumIndex';
 import { normalizeSearch, searchTerms } from '../../../catalog/search';
 import { useEffect, useState } from 'react';
-import { BookOpen, Disc3, Trash2, History } from 'lucide-react';
+import { ArrowUpRight, BookOpen, Disc3, Trash2, History } from 'lucide-react';
 import { t, useLocale } from '../../i18n';
+import { composerName } from '../../engine/presets';
 import { listRecords, readRecord, removeRecord, type LocalRecord } from '../../store/localRecords';
 import { useStudioStore } from '../../store/useStudioStore';
 import { listGenerations, type HistoryEntry } from '../../store/generationHistory';
 import { albums, useRecords } from '../../store/recordPlayer';
 import { FavoriteButton } from './Collection';
 import { Button } from '../ui/button';
-import { Jacket } from './Artwork';
+import { Jacket, Vinyl } from './Artwork';
 
 export default function MyPerformances({
   openScore,
@@ -96,7 +97,7 @@ export default function MyPerformances({
     group((locale === 'en' ? f.displayNameEn || f.nameEn : '') || f.displayName || f.name, f.id).favorite = f;
   for (const row of saved) group(row.work || row.title, row.pieceId).records.push(row);
   for (const row of history) group(row.title, row.pieceId).recent.push(row);
-  const {index} = useAlbumIndex([...groups.values()].some(group => !!group.id));
+  const { index } = useAlbumIndex([...groups.values()].some((group) => !!group.id));
   const filtered = [...groups.values()].filter((g) => {
     const haystack = normalizeSearch(
       [
@@ -111,9 +112,7 @@ export default function MyPerformances({
   return (
     <section className="my-performances">
       <div className="shelf-heading">
-        <h2>
-          {t('乐曲版本')} · {filtered.length}
-        </h2>
+        <h2>{filtered.length === 1 ? t('1 部作品') : t('{0} 部作品', filtered.length)}</h2>
         <Button asChild variant="outline">
           <a href="#studio">
             <Disc3 />
@@ -123,31 +122,48 @@ export default function MyPerformances({
       </div>
       {error && <p role="alert">{t('无法读写本机唱片，请检查浏览器存储设置。')}</p>}
       {!filtered.length && (
-        <p className="empty-records">
-          {search ? t('没有符合这些条件的曲谱。') : t('点曲目旁的爱心，把喜欢的作品收进这台设备。')}
-        </p>
+        <div className="empty-records">
+          <p>{search ? t('没有符合这些条件的曲谱。') : t('点曲目旁的爱心，把喜欢的作品收进这台设备。')}</p>
+          {!search && (
+            <Button asChild variant="outline">
+              <a href="#works">{t('查看全部作品')}<ArrowUpRight /></a>
+            </Button>
+          )}
+        </div>
       )}
       <div className="music-shelf">
         {filtered.map((g) => {
-          const album = g.id && index?.byScore.get(g.id);
+          const album = g.id ? index?.byScore.get(g.id) : undefined;
           const cover = albums.findIndex((a) => a.score === g.id);
+          const recording = albums[cover];
+          const composer = g.favorite?.composer || album?.composer || recording?.artist;
+          const solo = groups.size === 1 && g.favorite && !g.records.length && !g.recent.length;
+          const Cover = solo ? Vinyl : Jacket;
+          const art = album ? albumArt(album, g.id)
+            : recording ? { id: cover }
+            : { title: composer || 'Opuslin', subtitle: g.title, scoreId: g.id };
           return (
             <article key={g.key} className="music-group">
               <header>
-                <Jacket {...(album ? albumArt(album, g.id) : {id: cover === -1 ? 4 : cover})} />
-                <h3>{g.title}</h3>
-                {g.id && <StandLink id={g.id} name={g.title} />}
+                <Cover {...art} />
+                <div className="music-caption">
+                  <h3>{g.title}</h3>
+                  {composer && <p>{composerName(composer)}{recording && <> · {recording.opus}</>}</p>}
+                </div>
                 {g.favorite && <FavoriteButton score={g.favorite} />}
                 {g.id && (
-                  <Button
-                    variant="outline"
-                    className="favorite-row"
-                    disabled={busy || blocked}
-                    onClick={() => openScore(g.id!)}
-                  >
-                    <BookOpen />
-                    {t('打开作品')}
-                  </Button>
+                  <div className="music-actions">
+                    <Button
+                      variant="outline"
+                      className="favorite-row"
+                      disabled={busy || blocked}
+                      onClick={() => openScore(g.id!)}
+                    >
+                      <BookOpen />
+                      {t('打开作品')}
+                    </Button>
+                    <StandLink id={g.id} name={g.title} showLabel />
+                  </div>
                 )}
               </header>
               {g.records.map((row) => (

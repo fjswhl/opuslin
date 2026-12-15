@@ -204,11 +204,6 @@
   .record-header .record-search.is-open { order:2; flex-basis:100%; margin-bottom:16px; }
   .header-tools { gap:4px; }
 }
-.favorite-row {
-  width: 100%; text-align: left; justify-content: start; white-space: normal; overflow-wrap: anywhere;
-  height: auto; min-height: 58px; border-radius: 10px; padding-block: 10px;
-}
-.favorite-row svg:last-child { margin-left: auto; }
 .collection .albums { margin-block: 30px; }
 .empty-records { padding: 30px 20px; background: var(--bg-2); border-radius: 14px; color: var(--ink-2); font-size: 14px; }
 .disc-row { justify-content: space-between; border-bottom: 1px solid var(--line); flex-wrap: wrap; }
@@ -653,10 +648,6 @@ html:has(.stand-layer) { overflow: hidden; overscroll-behavior: none; }
 .stand-link[data-slot=button] { min-width: 44px; min-height: 44px; color: var(--ink-2); }
 .stand-link[data-slot=button] svg { width: 18px; height: 18px; }
 .stand-link[data-slot=button]:hover { color: var(--red); }
-@media (max-width: 540px) {
-  .music-group header:has(.stand-link) { display: grid; grid-template-columns: auto minmax(0,1fr) 44px 44px; }
-  .music-group header:has(.stand-link) .favorite-row { grid-column: 2/-1; justify-self: start; }
-}
 
 /* The player has a narrow side column on tablets and a full row on phones.
    Keep the stand label visible so it can be distinguished from follow mode. */
