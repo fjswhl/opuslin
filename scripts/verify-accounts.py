@@ -88,6 +88,27 @@ with sync_playwright() as pw:
       await fetch(midiItem+'/share',{method:'DELETE',headers:headers(tokens.owner)});
       report.midiRevoked = (await fetch(midiLink+'/performance')).status;
       report.revokedNotation = (await fetch(midiLink+'/notation')).status;
+      const usage = async () => (await read(path+'/usage',tokens.owner)).json();
+      const remove = (item,token=tokens.owner) => fetch(item,{method:'DELETE', headers:headers(token)});
+      const before = await usage();
+      report.countedOnce = before.used > 0 && before.today===4 && before.shared===1;
+      report.otherDelete = (await remove(item,tokens.other)).status;
+      const publicAudio = '/p/'+(await (await share(tokens.owner,'POST')).json()).share_id+'/audio';
+      report.ownerDelete = (await remove(item)).status;
+      const after = await usage();
+      report.released = after.used < before.used && after.today===4 && after.shared===0;
+      report.deletedAudio = (await fetch(publicAudio)).status;
+      report.deletedSource = (await read(item+'/source',tokens.owner)).status;
+      report.repeatedDelete = (await remove(item)).status;
+      const current = await (await fetch(midiItem+'/share',{method:'POST',headers:headers(tokens.owner)})).json();
+      const close = path+'/closure';
+      report.request = (await fetch(close,{method:'POST',headers:headers(tokens.owner)})).status;
+      report.closedLink = (await fetch('/p/'+current.share_id+'/performance')).status;
+      report.closing = Boolean((await usage()).closing);
+      report.stopped = (await write()).status;
+      report.cancel = (await remove(close)).status;
+      report.privateAfterCancel = !(await usage()).closing && (await usage()).shared===0;
+      report.readAfterCancel = (await read(midiItem+'/performance',tokens.owner)).status;
       return report;
     }""", {"tokens": tokens, "source": source})
     result["foreignWrite"] = page.request.post(base+"/api/library", headers={
@@ -100,6 +121,9 @@ expected.update(pending=True, uploaded=True, foreignPublish=404, publicPage=200,
                 midiShare=True, midiSource=404, midiAudio=404, midiRevoked=404)
 expected.update(missingNotation=404,foreignNotationWrite=404,repaired=True,privateNotation=True,
                 foreignNotation=404,sharedNotation=True,savedNotation=True,revokedNotation=404)
+expected.update(countedOnce=True,otherDelete=404,ownerDelete=204,released=True,deletedAudio=404,
+                deletedSource=404,repeatedDelete=404,request=202,closedLink=404,closing=True,
+                stopped=409,cancel=204,privateAfterCancel=True,readAfterCancel=200)
 assert result == expected, result
 out = Path(os.environ.get("PIANORA_ARTIFACTS", "artifacts"))
 out.mkdir(parents=True, exist_ok=True)

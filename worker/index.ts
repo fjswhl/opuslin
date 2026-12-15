@@ -2,6 +2,8 @@ import { catalogApi } from './catalog';
 import { sharedPerformance } from './sharedPerformance';
 import { accountApi } from './accounts';
 import type { AccountEnv } from './auth';
+import { publicLimit } from './limits';
+import { maintainLibrary } from './library';
 
 interface Env extends AccountEnv {
   ASSETS: { fetch(request: Request): Promise<Response> };
@@ -138,12 +140,20 @@ function streamAndCache(
 }
 
 export default {
+  async scheduled(_event: ScheduledController, env: Env) {
+    await maintainLibrary(env);
+  },
   async fetch(
     request: Request,
     env: Env,
     ctx: ExecutionContext,
   ): Promise<Response> {
     const path = new URL(request.url).pathname;
+    const blocked = await publicLimit(request,path,env);
+    if (blocked) return blocked;
+    if (path.startsWith('/packs/') || path.startsWith('/performance-packs/')) return env.ASSETS.fetch(request);
+    if (path.startsWith('/p/') && env.PAUSE_SHARING === '1')
+      return new Response('Sharing paused',{status:503,headers:{'Cache-Control':'no-store'}});
     if (path.startsWith('/recordings/') && path.endsWith('.mp3')) return recording(request, env.ASSETS, ctx);
     // Static assets are served first. During a rolling deployment a miss
     // must stay retryable instead of being cached as HTML under a JS hash.
@@ -161,7 +171,9 @@ export default {
       return new Response('Invalid asset revision', { status: 400 });
     }
 
-    const key = decodeURIComponent(url.pathname.slice(1));
+    let key: string;
+    try { key = decodeURIComponent(url.pathname.slice(1)); }
+    catch { return new Response(null, {status:400}); }
     const ext = key.split('.').pop() ?? '';
     const headersIn = new Headers(request.headers);
     const ifRange = headersIn.get('if-range');

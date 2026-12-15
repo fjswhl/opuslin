@@ -1,3 +1,4 @@
+import { useGuestAllowance } from './GuestAllowance';
 import { compactScore } from '../engine/sheetLayout';
 import { Slider } from './ui/slider';
 import { t, display, getLocale } from '../i18n';
@@ -278,14 +279,17 @@ export function ScoreSidebar({
     if (file && !busy) await importFile(file);
   };
 
+  const trial = useGuestAllowance('render',publishableKey);
   const canGenerate = !busy && !loading && !error && (Boolean(importedScore) || Boolean(lyCode.trim()));
   const generate = (
     <Button
       id="renderBtn"
+      title={trial.hint}
       variant="ghost"
       aria-label={busy ? t('正在生成演奏…') + ' ' + Math.round(progressPct) + '%' : undefined}
       disabled={!canGenerate || !ready}
       onClick={async () => {
+        if (!trial.allow()) return;
         await runFullPipeline();
         if (!useStudioStore.getState().errorMsg) onGenerated();
       }}
@@ -305,6 +309,7 @@ export function ScoreSidebar({
       onDragLeave={() => setDragging(false)}
       onDrop={handleDrop}
     >
+      {trial.gate}
       {ready ? (
         <TooltipProvider>
           {fallback && <div className="listening-fallback" role="status">

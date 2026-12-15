@@ -42,6 +42,7 @@ function partUrl(path: string, digest: string) {
 }
 
 async function verified(response: Response, digest: string) {
+  if (response.status === 429) throw new LocalizedError('操作过于频繁，请在一分钟后重试。');
   if (!response.ok || response.status !== 200) throw new LocalizedError("下载分块失败");
   const bytes = new Uint8Array(await response.arrayBuffer());
   const hash = new Uint8Array(await crypto.subtle.digest('SHA-256', bytes));

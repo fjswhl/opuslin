@@ -580,3 +580,25 @@ details.disclosure[open] > summary::after { transform: rotate(225deg); }
 .score-note-hit:focus-visible { fill-opacity: 1; }
 .score-keyboard-ink { stop-color: var(--red); }
 @media (forced-colors: active) { .score-keyboard-ink { stop-color: Highlight; } }
+
+.login-with-policy { min-width: 0; width: min(100%,400px); }
+.policy-links, .cloud-confirm > div { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 6px 16px; margin-top: 14px; }
+.policy-links a, .cloud-info { font-size: 13px; text-decoration: underline; text-underline-offset: 3px; color: var(--ink-2); min-height:44px; display:inline-flex; align-items:center; }
+.policy-links a:focus-visible, .cloud-info:focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; border-radius: 4px; }
+.cloud-usage { padding: 20px; border: 1px solid var(--line); border-radius: var(--r-xl); margin: 20px 0; }
+.cloud-usage h2 { font-size: 19px; font-weight: 700; margin-bottom: 8px; }
+.cloud-usage p { color: var(--ink-2); font-size: 14px; margin-bottom: 8px; }
+.cloud-usage .policy-links { justify-content: flex-start; margin-top: 4px; }
+.cloud-usage button, .work-options button, .cloud-confirm button { min-height: 44px; }
+.cloud-confirm h2 { margin-top: 0; }
+.cloud-confirm p { overflow-wrap:anywhere; }
+@media (max-width: 450px) {
+  .profile-collection, .cloud-usage { padding: 14px; }
+  .profile-collection .work-main { grid-template-columns: 44px minmax(0,1fr); gap: 5px 12px; }
+  .profile-collection .work-main .work-open { grid-column: 2; grid-row: 3; justify-self: start; min-height:44px; }
+  .profile-collection .work-cover { width:44px; height:44px; }
+  .profile-collection .work-options { margin:6px 0 0; }
+  .profile-collection .work-options summary { padding-left:56px; min-height:44px; }
+  .profile-collection .work-meta { flex-wrap:wrap; }
+  .cloud-confirm > div { gap: 10px; }
+}

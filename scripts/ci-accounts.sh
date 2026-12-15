@@ -18,9 +18,9 @@ const config = JSON.parse(readFileSync(configPath));
 config.vars.CLERK_JWT_KEY = await exportSPKI(publicKey);
 writeFileSync(configPath,JSON.stringify(config));
 const tokens = {};
-for (const name of ['owner','other','expired','foreign','pending','wrongIssuer']) {
+for (const name of ['owner','other','quota','expired','foreign','pending','wrongIssuer']) {
   tokens[name] = await new SignJWT({sid:'sess_local', azp:name === 'foreign' ? 'https://other.test' : 'http://127.0.0.1:8791', sts:name === 'pending' ? 'pending' : 'active'})
-    .setProtectedHeader({alg:'RS256'}).setSubject(name === 'other' ? 'user_other' : 'user_owner')
+    .setProtectedHeader({alg:'RS256'}).setSubject(['other','quota'].includes(name) ? 'user_'+name : 'user_owner')
     .setIssuer(name === 'wrongIssuer' ? 'https://other.test' : 'https://clerk.pianora.test')
     .setIssuedAt().setExpirationTime(name === 'expired' ? '-2m' : '5m').sign(privateKey);
 }
@@ -40,6 +40,27 @@ done
 mkdir -p artifacts
 node scripts/verify-static-delivery.mjs http://127.0.0.1:8791 artifacts/static-delivery.json
 python3 scripts/verify-accounts.py
+python3 scripts/drill-library.py
+python3 scripts/verify-release.py http://127.0.0.1:8791 artifacts/release
+# Only this throwaway database receives quota fixtures. No personal files are used.
+"$tool" d1 execute DB --local -c "$config" --persist-to "$test_dir/state" --command "
+INSERT INTO saved_scores(id,user_id,title,filename,has_performance,created_at,ready,stored_bytes)
+VALUES(printf('%064x',1),'user_quota','Placeholder','',1,unixepoch()*1000,1,536870903);
+UPDATE library_saves SET saves=49 WHERE owner='user_quota';" >/dev/null
+# Compile a separate local app with a signed session fixture. Never deploy this directory.
+node --input-type=module <<'JS'
+import { build } from 'vite';
+import { join } from 'node:path';
+import { writeFileSync } from 'node:fs';
+const dir = process.env.PIANORA_TEST_DIR;
+const stub = join(dir,'account-test.mjs');
+writeFileSync(stub,`export const ClerkProvider = props=>props.children;
+  export const ClerkFailed = ()=>null, SignIn=()=>'Sign-in fixture';
+  const auth={isLoaded:true,userId:window.fixtureToken?'user_owner':null,getToken:async()=>window.fixtureToken};
+  export const useAuth = ()=>auth, useClerk=()=>({}), useUser=()=>({user:{fullName:'Test listener'}});`);
+await build({logLevel:'error',resolve:{alias:{'@clerk/react':stub}},build:{outDir:join(dir,'frontend'),copyPublicDir:false}});
+JS
+python3 scripts/verify-library-controls.py
 if [ -n "${PIANORA_NOTATION_DEV_URL:-}" ]; then python3 scripts/verify-saved-notation.py; fi
 
 PIANORA_BROWSER="${PIANORA_BROWSER:-chromium}" python3 scripts/verify-catalog.py http://127.0.0.1:8791 --output artifacts/catalog.json

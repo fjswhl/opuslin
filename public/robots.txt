@@ -1,0 +1,10 @@
+# Keep crawler traffic on human-readable pages. The Worker enforces access rules.
+User-agent: *
+Disallow: /api/
+Disallow: /p/
+Disallow: /models/
+Disallow: /soundfonts/
+Disallow: /packs/
+Disallow: /performance-packs/
+Disallow: /presets/
+Disallow: /recordings/

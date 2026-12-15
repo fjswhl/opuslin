@@ -1,3 +1,4 @@
+import { useGuestAllowance } from './GuestAllowance';
 import './transcription.css';
 import { Proofread } from './music/Proofread';
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
@@ -162,9 +163,11 @@ function computeWaveformPeaks(pcm: Float32Array, buckets = 120): Float32Array {
 }
 
 export default function TranscribePanel({
+  publishableKey,
   onOpenStudio,
   onImported,
 }: {
+  publishableKey: string | null;
   onOpenStudio: () => void;
   onImported: () => void;
 }) {
@@ -757,8 +760,9 @@ export default function TranscribePanel({
     ],
   );
 
+  const trial = useGuestAllowance('transcribe',publishableKey);
   const handleStartUploadTranscribe = async () => {
-    if (!selectedFile) return;
+    if (!selectedFile || !trial.allow()) return;
     resetPreview();
     setPhase('running');
     setChunkProgress({ completed: 0, total: 1 });
@@ -785,6 +789,7 @@ export default function TranscribePanel({
   };
 
   const handleStartCapture = async (source: CaptureSource) => {
+    if (!trial.allow()) return;
     resetPreview();
     setActiveSource(source);
     setMicLevel(0);
@@ -1082,6 +1087,8 @@ export default function TranscribePanel({
         <div>
           <div className="eyebrow">{t('独立离线扒谱工作室 · 音频仅在本机处理')}</div>
           <h1>{t('听音扒谱')}</h1>
+          {trial.hint && <p className="trial-note">{trial.hint}</p>}
+          {trial.gate}
           <p>{t('上传录音或手机录屏、现场弹奏或桌面内录，实时生成五线谱，并支持原声对比回放与多格式导出。')}</p>
         </div>
 

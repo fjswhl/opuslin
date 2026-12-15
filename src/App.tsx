@@ -220,6 +220,7 @@ export function App() {
         {page === 'transcribe' && (
           <Suspense fallback={<p role="status" aria-busy="true">{t('正在打开听音扒谱…')}</p>}>
             <TranscribePanel
+              publishableKey={online ? publishableKey : null}
               onOpenStudio={() => {
                 location.hash = 'studio';
               }}

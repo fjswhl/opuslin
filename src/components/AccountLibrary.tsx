@@ -1,3 +1,4 @@
+import { ConfirmAction, LibraryUsage, PolicyLinks, type Usage } from './AccountControls';
 import { Jacket, Vinyl } from './records/Artwork';
 import { message, errorText, display, type DisplayText, LocalizedError, t, getLocale } from '../i18n';
 import { useEffect, useRef, useState } from 'react';
@@ -25,6 +26,13 @@ async function api(getToken: GetToken, path: string, body?: FormData | Blob, met
   if (optional && response.status === 404) return response;
   if (!response.ok) {
     if (response.status === 401) throw new LocalizedError("登录已过期，请重新打开我的曲库并登录。");
+    if (response.status === 429) throw new LocalizedError('操作过于频繁，请在一分钟后重试。');
+    if (response.status === 413) throw new LocalizedError('文件过大，请减小文件后重试。');
+    const {code} = await response.json().catch(()=>({}));
+    if (code === 'library_limit') throw new LocalizedError('云端空间或今日新增额度已用完，请前往个人中心查看。');
+    if (code === 'share_limit') throw new LocalizedError('公开分享数量已达上限，请先撤销其他分享。');
+    if (code === 'closing') throw new LocalizedError('已申请注销账号，暂时无法保存或分享。');
+    if (code === 'paused' || response.status===503) throw new LocalizedError('云端服务暂时不可用，请稍后重试。');
     throw new LocalizedError("请求未完成，请重试。");
   }
   return response;
@@ -93,10 +101,10 @@ function Login() {
     };
   }, []);
   if (!ready) return null;
-  return <SignIn routing="hash" withSignUp oauthFlow="popup" appearance={{
+  return <div className="login-with-policy"><SignIn routing="hash" withSignUp oauthFlow="popup" appearance={{
     variables:{colorPrimary:'#ab3018', borderRadius:'8px'},
     elements:{rootBox:{maxWidth:'100%'}, cardBox:{maxWidth:'100%',boxShadow:'none',border:'1px solid #e5dacb'}},
-  }}/>;
+  }}/><PolicyLinks /></div>;
 }
 
 function LoginDialog({close, title}: {close:()=>void; title:string}) {
@@ -106,6 +114,19 @@ function LoginDialog({close, title}: {close:()=>void; title:string}) {
     <header><strong>{title}</strong><button aria-label={t("关闭")} onClick={close}><X size={18}/></button></header>
     <Login/>
   </dialog>;
+}
+
+type TrialProps = {finish:(signedIn:boolean)=>void};
+export function TrialSignIn({publishableKey,finish}:TrialProps & {publishableKey:string}) {
+  return <AccountProvider publishableKey={publishableKey} recovery={<Button onClick={()=>finish(false)}>{t('关闭')}</Button>}>
+    <TrialCheck finish={finish}/>
+  </AccountProvider>;
+}
+function TrialCheck({finish}:TrialProps) {
+  const {isLoaded,userId} = useAuth();
+  useEffect(()=>{ if (isLoaded && userId) finish(true); },[isLoaded,userId,finish]);
+  if (!isLoaded) return <p role="status">{t('检查登录状态…')}</p>;
+  return userId ? null : <LoginDialog title={t('今日的游客体验已用完。登录后可继续，或在 UTC 零时后重试。')} close={()=>finish(false)}/>;
 }
 
 type SaveProps = {intent:Intent; finish:(saved:boolean, error?:DisplayText)=>void};
@@ -170,7 +191,23 @@ function PrivateLibrary({search}:{search:string}) {
   const [filter, setFilter] = useState<'all'|'scores'|'takes'|'shared'>('all');
   const [status, setStatus] = useState<DisplayText>('');
   const [error, setError] = useState<DisplayText>('');
-  const refresh = async () => setItems(await (await api(getToken, 'library')).json());
+  const [usage,setUsage] = useState<Usage>();
+  const updateUsage = async () => setUsage(await (await api(getToken,'library/usage')).json());
+  const refresh = async () => {
+    setItems(await (await api(getToken,'library')).json());
+    await updateUsage();
+  };
+  const requestClosure = (close:boolean) => void run(async()=>{
+    await api(getToken,'library/closure',undefined,close?'POST':'DELETE');
+    await refresh();
+    if (!close) setStatus(()=>message('已撤回注销申请，原分享链接不会恢复。'));
+  });
+  const remove = (item:Item) => void run(async()=>{
+    await api(getToken,'library/'+item.id,undefined,'DELETE');
+    setItems(list=>list.filter(row=>row.id!==item.id));
+    setStatus(()=>message('已删除云端作品并撤销关联分享。'));
+    await updateUsage();
+  });
   useEffect(() => {
     mounted.current = true;
     void run(refresh);
@@ -208,6 +245,7 @@ function PrivateLibrary({search}:{search:string}) {
   async function share(item: Item, method: 'POST' | 'DELETE') {
     const {share_id} = await (await api(getToken, 'library/'+item.id+'/share', undefined, method)).json();
     setItems(rows => rows.map(row => row.id === item.id ? {...row, share_id} : row));
+    await updateUsage();
     setStatus(() => message(share_id ? "有链接的人都可以试听这版演奏。" : "已取消公开分享。"));
   }
   async function openScore(item:Item) {
@@ -260,17 +298,23 @@ function PrivateLibrary({search}:{search:string}) {
           <Button variant="outline" size="sm" className="work-open" disabled={busy} onClick={()=>void run(()=>performance?openPerformance(item):openScore(item))}>
             {performance?t("打开演奏"):t("打开乐谱")}<ArrowUpRight /></Button>
         </div>
-        {performance && <details className="work-options"><summary><MoreHorizontal size={17}/>{t("作品操作")}</summary><div>
+        <details className="work-options"><summary><MoreHorizontal size={17}/>{t("作品操作")}</summary><div>
+          {performance && <>
           {item.filename && <Button variant="secondary" size="sm" disabled={busy} onClick={()=>void run(()=>openScore(item))}><BookOpen size={15}/>{t("打开乐谱")}</Button>}
           <Button variant="secondary" size="sm" disabled={busy} onClick={()=>void run(()=>download(item))}><Download size={15}/>{t("下载 MIDI")}</Button>
           {item.share_id ? <>
             <Button asChild variant="secondary" size="sm"><a href={'/p/'+item.share_id} target="_blank" rel="noreferrer">{t("打开分享页")}<ArrowUpRight size={15}/></a></Button>
             <Button variant="secondary" size="sm" disabled={busy} onClick={()=>void run(async()=>{await navigator.clipboard.writeText(location.origin+'/p/'+item.share_id); setStatus(() => message("已复制分享链接。"));})}><Link2 size={15}/>{t("复制链接")}</Button>
             <Button variant="secondary" size="sm" disabled={busy} onClick={()=>void run(()=>share(item,'DELETE'))}><Unlink size={15}/>{t("取消公开分享")}</Button>
-          </> : <Button variant="secondary" size="sm" disabled={busy} onClick={()=>void run(()=>share(item,'POST'))}><Link2 size={15}/>{t("公开分享演奏")}</Button>}
+          </> : <Button variant="secondary" size="sm" disabled={busy || Boolean(usage?.closing)} onClick={()=>void run(()=>share(item,'POST'))}><Link2 size={15}/>{t("公开分享演奏")}</Button>}
           {!item.has_audio && <small>{t("公开后，持链接者可试听、下载 MIDI，并查看已保存的谱面。")}</small>}
-        </div></details>}</li>;
+          </>}
+          <ConfirmAction label={t('删除云端作品')} disabled={busy} onConfirm={()=>remove(item)}
+            description={t('将永久删除云端的《{0}》及其附件，并撤销相关分享。本机副本不受影响。',item.title)}
+            confirm={t('永久删除')} />
+        </div></details></li>;
       })}</ul>
     </section></Card>
+    {usage && <LibraryUsage usage={usage} busy={busy} request={requestClosure}/>}
   </section>;
 }

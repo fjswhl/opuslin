@@ -14,6 +14,9 @@ if (databaseId) {
   config.d1_databases.push({binding:'DB', database_name:'pianora-accounts', database_id:databaseId});
   config.r2_buckets.push({binding:'PRIVATE_SCORES',bucket_name:'pianora-private-scores'});
   config.vars = { APP_ORIGIN: local ? 'http://127.0.0.1:8791' : 'https://opuslin.uk' };
+  for (const flag of ['PAUSE_WRITES','PAUSE_SHARING']) {
+    if (process.env[flag] === '1') config.vars[flag]='1';
+  }
   if (key) {
     const match = /^pk_(test|live)_([A-Za-z0-9+/=_-]+)$/.exec(key);
     if (!match || (!local && match[1] !== 'live') ||

@@ -72,6 +72,9 @@ with sync_playwright() as pw:
             assert {"/licenses/AGPL-3.0.txt", "/notices/npm.txt", "/notices/scores.txt", "/irs/license.txt"} <= paths
             for path in sorted(paths - {"/"}):
                 response = context.request.get(origin + path)
+                if path == '/help/en/':
+                    assert response.status == 200 and b'Privacy policy' in response.body()
+                    continue
                 assert response.status == 200 and "text/plain" in response.headers["content-type"], path
                 body = response.body()
                 if path == "/notices/npm.txt":

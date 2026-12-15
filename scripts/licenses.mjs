@@ -1,3 +1,4 @@
+import { helpPage } from './help.mjs';
 import { readFileSync } from 'node:fs';
 import { marked } from 'marked';
 import { packageNotices } from './package-notices.mjs';
@@ -30,12 +31,14 @@ function licensePage() {
       }
     },
   });
-  const fields = { article, source, archive, revision: revision.slice(0, 12) };
+  const fields = { style:read('scripts/legal.css'), article, source, archive, revision: revision.slice(0, 12) };
   return read('scripts/licenses.html').replace(/\{\{(\w+)\}\}/g, (_, key) => fields[key]);
 }
 
 const documents = new Map([
   ['/licenses/index.html', licensePage],
+  ['/help/index.html', () => helpPage('zh-CN',read('scripts/legal.css'))],
+  ['/help/en/index.html', () => helpPage('en',read('scripts/legal.css'))],
   ['/licenses/AGPL-3.0.txt', () => read('LICENSE')],
   ['/notices/npm.txt', packageNotices],
   ['/notices/scores.txt', scoreNotices],
@@ -52,7 +55,7 @@ export function licenses() {
     configureServer(server) {
       server.middlewares.use((req, res, next) => {
         const url = req.url.split('?')[0];
-        const path = url === '/licenses/' ? '/licenses/index.html' : url;
+        const path = url.endsWith('/') ? url+'index.html' : url;
         const content = documents.get(path);
         if (!content) return next();
         const type = path.endsWith('.html') ? 'text/html' : 'text/plain';

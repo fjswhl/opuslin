@@ -1,6 +1,7 @@
 import { createRemoteJWKSet, importSPKI, jwtVerify } from 'jose';
+import type { Protection } from './limits';
 
-export interface AccountEnv {
+export interface AccountEnv extends Protection {
   DB?: D1Database;
   PRIVATE_SCORES?: R2Bucket;
   APP_ORIGIN?: string;

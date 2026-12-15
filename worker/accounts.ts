@@ -1,3 +1,5 @@
+import { audioLimit, capacity, measureLegacy, removeCloudItem, reserve, shareLimit, usage } from './library';
+import { writeLimit } from './limits';
 import { formatMessage } from '../src/i18n/catalog';
 import { recordedAudio } from './sharedPerformance';
 import { signedInOwner, type AccountEnv } from './auth';
@@ -23,6 +25,42 @@ export async function accountApi(request: Request, env: AccountEnv): Promise<Res
   catch { return json({ error: formatMessage(locale, '请求未完成，请重试。') }, 503); }
   if (!owner) return json({ error: formatMessage(locale, '请先登录') }, 401);
   const db = env.DB!, bucket = env.PRIVATE_SCORES!;
+  const library = { db,bucket,owner };
+  const empty = () => new Response(null,{status:204,headers});
+  const full = () => json({code:'library_limit'},409);
+  const unavailable = () => json({code:'unavailable'},503);
+  const notFound = () => json({ error: formatMessage(locale, '未找到作品') }, 404);
+  if (path === '/api/library/closure') {
+    if (request.method === 'POST') {
+      const batch = await db.batch([
+        db.prepare('INSERT OR IGNORE INTO account_closures (owner,requested_at) VALUES (?,?)').bind(owner,Date.now()),
+        db.prepare('UPDATE saved_scores SET share_id=NULL WHERE user_id=? AND share_id IS NOT NULL').bind(owner),
+      ]);
+      if (batch[0].meta.changes) console.warn('New account closure request');
+      return json({requested:true},202);
+    }
+    if (request.method === 'DELETE') {
+      const cancelled=await db.prepare('DELETE FROM account_closures WHERE owner=? AND processing=0').bind(owner).run();
+      return cancelled.meta.changes ? empty() : json({code:'closure_processing'},409);
+    }
+    return json({code:'method'},405);
+  }
+  const remove = /^\/api\/library\/([a-f0-9]{64})$/.exec(path);
+  if (remove && request.method==='DELETE') {
+    return await removeCloudItem(library,remove[1]) ? empty() : notFound();
+  }
+  if (path==='/api/library/usage' && request.method==='GET') {
+    if (!await measureLegacy(library)) return unavailable();
+    return json(await usage(db,owner));
+  }
+  if (['POST','PUT'].includes(request.method)) {
+    if (env.PAUSE_SHARING==='1' && path.endsWith('/share')) return unavailable();
+    const stopped = await writeLimit(env,owner);
+    if (stopped) return stopped;
+    if (await db.prepare('SELECT 1 FROM account_closures WHERE owner=?').bind(owner).first())
+      return json({code:'closing'},409);
+    if (!await measureLegacy(library)) return unavailable();
+  }
   if (path === '/api/library' && request.method === 'GET') {
     const { results } = await db.prepare(
       'SELECT id, title, filename, has_performance, audio_sha256 IS NOT NULL AS has_audio, take_label, share_id, created_at FROM saved_scores WHERE user_id=? AND ready=1 ORDER BY created_at DESC',
@@ -62,21 +100,21 @@ export async function accountApi(request: Request, env: AccountEnv): Promise<Res
     if (audioHash) identity.push(audioHash, String(label));
     const id = await digest(new TextEncoder().encode(JSON.stringify(identity)));
     const prefix = `${owner}/${id}`;
-    await db.prepare('INSERT OR IGNORE INTO saved_scores (id,user_id,title,filename,has_performance,created_at,audio_sha256,take_label) VALUES (?,?,?,?,?,?,?,?)')
-      .bind(id, owner, title.trim(), filename, midi ? 1 : 0, Date.now(), audioHash, label).run();
-    const row = await db.prepare('SELECT ready FROM saved_scores WHERE id=? AND user_id=?').bind(id, owner).first<{ready: number}>();
-    if (row?.ready === 1) return json({ id, ready: true });
+    const row = await reserve(db,owner,{
+      id,filename,title:title.trim(),midi:Boolean(midi),hash:audioHash,label,
+      size:(source instanceof File ? source.size : 0)+(midiBytes?.byteLength ?? 0)+(audioHash ? audioLimit : 0),
+      notation:notation instanceof File ? notation.size : 0,
+    });
+    if (!row) return full();
+    if (row.ready === -2) return json({code:'deleting'},409);
+    if (row.ready === 1) return json({ id, ready: true });
     if (row?.ready === -1) return json({ id, ready: false });
     if (source instanceof File) await bucket.put(prefix + '/source', source.stream());
     if (midi instanceof File) await bucket.put(prefix + '/performance', midi.stream());
     if (notation instanceof File) await bucket.put(prefix + '/notation', notation.stream());
-    if (audioHash) {
-      // Mark the source and MIDI durable before accepting the recording upload.
-      await db.prepare('UPDATE saved_scores SET ready=-1 WHERE id=? AND user_id=? AND ready=0').bind(id, owner).run();
-      return json({ id, ready: false }, 201);
-    }
-    await db.prepare('UPDATE saved_scores SET ready=1 WHERE id=? AND user_id=?').bind(id, owner).run();
-    return json({ id }, 201);
+    await db.prepare('UPDATE saved_scores SET ready=? WHERE id=? AND user_id=? AND ready=0 AND created_at=?')
+      .bind(audioHash ? -1 : 1,id,owner,row.created_at).run();
+    return json({ id, ready: !audioHash },201);
   }
   const action = /^\/api\/library\/([a-f0-9]{64})\/(share|audio)$/.exec(path);
   if (action) {
@@ -89,7 +127,7 @@ export async function accountApi(request: Request, env: AccountEnv): Promise<Res
       if (row.ready === 1) return json({ id, ready:true });
       if (row.ready !== -1) return json({error:'Upload the score first'},409);
       const size = Number(request.headers.get('content-length'));
-      if (!Number.isSafeInteger(size) || size < 4 || size > 96 * 1024 * 1024 || !request.body) return json({ error:'Invalid audio size' }, 413);
+      if (!Number.isSafeInteger(size) || size < 4 || size > audioLimit || !request.body) return json({ error:'Invalid audio size' }, 413);
       if (request.headers.get('content-type') !== 'audio/mpeg') return json({error:'Expected MP3'},415);
       // R2 validates the digest while streaming; incomplete uploads never become visible.
       await bucket.put(key, request.body, { sha256: row.audio_sha256!, httpMetadata:{contentType:'audio/mpeg'} });
@@ -99,15 +137,19 @@ export async function accountApi(request: Request, env: AccountEnv): Promise<Res
         await bucket.delete(key);
         return json({error:'Invalid MP3'},400);
       }
-      await db.prepare('UPDATE saved_scores SET ready=1 WHERE id=? AND user_id=?').bind(id,owner).run();
+      await db.prepare('UPDATE saved_scores SET ready=1,stored_bytes=stored_bytes-?+? WHERE id=? AND user_id=? AND ready=-1')
+        .bind(audioLimit,size,id,owner).run();
       return json({id,ready:true});
     }
     if (row.ready !== 1) return json({error:'Recording not found'},404);
     if (action[2] === 'audio' && ['GET','HEAD'].includes(request.method)) return recordedAudio(request,bucket,key);
     if (action[2] === 'share' && request.method === 'POST') {
-      const shared = await db.prepare('UPDATE saved_scores SET share_id=COALESCE(share_id,?) WHERE id=? AND user_id=? RETURNING share_id')
-        .bind(crypto.randomUUID().replaceAll('-',''),id,owner).first<{share_id:string}>();
-      return json(shared);
+      const shared = await db.prepare(`UPDATE saved_scores SET share_id=COALESCE(share_id,?1)
+        WHERE id=?2 AND user_id=?3 AND ready=1
+          AND NOT EXISTS(SELECT 1 FROM account_closures WHERE owner=?3)
+          AND (share_id IS NOT NULL OR (SELECT COUNT(share_id) FROM saved_scores WHERE user_id=?3) < ?4)
+        RETURNING share_id`).bind(crypto.randomUUID().replaceAll('-',''),id,owner,shareLimit).first<{share_id:string}>();
+      return shared ? json(shared) : json({code:'share_limit'},409);
     }
     if (action[2] === 'share' && request.method === 'DELETE') {
       await db.prepare('UPDATE saved_scores SET share_id=NULL WHERE id=? AND user_id=?').bind(id,owner).run();
@@ -122,7 +164,19 @@ export async function accountApi(request: Request, env: AccountEnv): Promise<Res
     if (!row) return json({error:'Performance not found'},404);
     const length = Number(request.headers.get('content-length'));
     if (!request.body || !Number.isSafeInteger(length) || length < 1 || length > maxScoreSize) return json({error:'Invalid notation size'},413);
-    await bucket.put(owner+'/'+match[1]+'/notation', request.body, {onlyIf:{etagDoesNotMatch:'*'}});
+    const key = owner+'/'+match[1]+'/notation';
+    if (await bucket.head(key)) return json({ready:true});
+    const reserved = await db.prepare(`UPDATE saved_scores SET notation_bytes=?1
+      WHERE id=?2 AND user_id=?3 AND ready=1 AND notation_bytes=0
+      AND (SELECT COALESCE(SUM(stored_bytes+notation_bytes),0) FROM saved_scores WHERE user_id=?3)+?1<=?4`)
+      .bind(length,match[1],owner,capacity).run();
+    if (!reserved.meta.changes) return full();
+    try { await bucket.put(key, request.body, {onlyIf:{etagDoesNotMatch:'*'}}); }
+    catch (error) {
+      await db.prepare('UPDATE saved_scores SET notation_bytes=0 WHERE id=? AND user_id=? AND notation_bytes=?')
+        .bind(match[1],owner,length).run();
+      throw error;
+    }
     return json({ready:true});
   }
   if (match && request.method === 'GET') {

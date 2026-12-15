@@ -327,9 +327,17 @@ Run `scripts/verify-score-compilation.py` against a production build to verify b
 
 The listening view follows the selected performance with the current and next engraved systems in playback order. LilyPond supplies the system bounds, bar lines and volta events. The player lights the current engraved note column using the selected take’s attack times. Run `scripts/verify-follow-score.py` against the local production build to exercise playback, seeking, repeats and the mobile layout and capture screenshots.
 
+## Help, privacy and availability
+
+Use [Help & contact](https://opuslin.uk/help/en/) for [feedback](https://opuslin.uk/help/en/#contact), the [privacy policy](https://opuslin.uk/help/en/#privacy) and [terms of use](https://opuslin.uk/help/en/#terms). Use [private security reporting](SECURITY.md) for security problems. The [operations guide](OPERATIONS.md) covers email configuration, request handling, monitoring, recovery and release checks.
+
+Anyone can listen to full public performances, follow scores, import files and keep local favourites. On the main site, each browser gets three manual performance starts and three transcription starts per UTC day as a guest. Signing in lifts the guest prompts. These counters run on the device. Requests for public resources and cloud writes also have independent server limits.
+
 ## Accounts and private scores
 
 Open **My profile** at `/#profile`. When accounts are enabled, **My music → Cloud library** also opens the private library. Opening your profile or saving a work loads Clerk on demand. Clerk handles registration, sign-in and verification email. The Worker checks the Clerk session signature, issuer, expiration and authorized origin before accessing the owner’s scores in D1 and private R2. **Save to library** in the score credits saves the source score.
+
+The initial cloud limits per account are 512 MiB, 50 new saves per UTC day and 20 active public links. Retrying the same save is idempotent. **My profile** shows current usage. Use the item menu to delete a cloud item and revoke its share. This leaves local copies alone. Request account deletion in **Cloud storage & account**. A request revokes all existing links and pauses new saves and shares. You can withdraw it until processing starts. The old links stay revoked.
 
 In the Studio, **Save final performance** uploads the selected take’s final MIDI and any available score and timing data. Choose **Open performance** in the private library to return to the Studio. **Share performance publicly** creates a link that the owner can revoke. Anyone with the link can play or download the MIDI and view the saved score without signing in or running a performance model. Older recording links still stream their original audio. Set `PIANORA_TEST_PERFORMANCE=1` when running `scripts/verify-clerk-login.py` with local model assets to exercise the full sharing flow. The test writes `artifacts/shared-performance.json`.
 
