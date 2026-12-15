@@ -15,21 +15,27 @@ const assets = import.meta.glob<string>(['../../assets/records/full/*.sync.bin',
 });
 
 export async function loadRecording(id: number, signal: AbortSignal): Promise<Recording> {
-  const score = albums[id].score;
+  return {
+    ...await loadScoreClock(albums[id].score, signal),
+    duration: seconds(id),
+    time: () => recordAudio()?.currentTime ?? 0,
+    seek: useRecords.getState().seek,
+  };
+}
+
+export async function loadScoreClock(score: keyof typeof digests, signal: AbortSignal,
+  syncUrl = assets['../../assets/records/full/' + score + '.sync.bin'],
+): Promise<Pick<Recording, 'midi' | 'notes' | 'loadPages'>> {
   const [midi, sync] = await Promise.all([
     fetch(assets['../../assets/score-playback/' + score + '.mid'], { signal }),
-    fetch(assets['../../assets/records/full/' + score + '.sync.bin'], { signal }),
+    fetch(syncUrl, { signal }),
   ]);
   if (!midi.ok || !sync.ok || !sync.body) throw Error('Missing score clock');
   const stream = sync.body.pipeThrough(new DecompressionStream('gzip'));
   const { digest, notes } = await new Response(stream).json();
   if (digest !== digests[score] || !notes?.length) throw Error('Mismatched recording');
   const { loadPages } = listeningEdition(score, digest, async () => { throw Error('Missing edition'); });
-  return {
-    midi: new Midi(await midi.arrayBuffer()), notes, loadPages, duration: seconds(id),
-    time: () => recordAudio()?.currentTime ?? 0,
-    seek: useRecords.getState().seek,
-  };
+  return { midi: new Midi(await midi.arrayBuffer()), notes, loadPages };
 }
 
 export default function RecordSheet({ id }: { id: number }) {
