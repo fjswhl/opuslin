@@ -1,0 +1,113 @@
+{
+  "date": "2026-12-15",
+  "editionsCommit": "b793787d0eefabe654d37445fb1f9ed65757d561",
+  "catalogueCommit": "0f4aa1576124009655930625152f14fac4550a77",
+  "editionsDeployment": 49528457763,
+  "catalogueDeployment": 49530193561,
+  "matchedLiveFiles": 49,
+  "noticesSha256": "b4aed12e4ee9ba6a9d964247384229c96539f6795e1b4493ad4f81db5652567c",
+  "groups": {
+    "romantic-nine-nc": {
+      "uploadRun": 49528534747,
+      "additions": 2,
+      "verifiedObjects": 2,
+      "r2StoredBytes": 71305,
+      "verifiedSqlSha256": "ca7073f90e5bbd4d8dfde43f6db579a627f83f76d642eddb8175356a803b3d56",
+      "catalogRowsBefore": 2903,
+      "catalogRowsAfter": 2905,
+      "storedBytesBefore": 48975775,
+      "storedBytesAfter": 49047080,
+      "d1RowsWritten": 16
+    },
+    "romantic-nine": {
+      "uploadRun": 49528543742,
+      "additions": 11,
+      "verifiedObjects": 11,
+      "r2StoredBytes": 275426,
+      "verifiedSqlSha256": "6724acb9f2f13980ef666512394b5d2c7e3e46e91ab34636f3c8188501273162",
+      "catalogRowsBefore": 2905,
+      "catalogRowsAfter": 2916,
+      "storedBytesBefore": 49047080,
+      "storedBytesAfter": 49322506,
+      "d1RowsWritten": 88
+    }
+  },
+  "indexes": {
+    "albums.json": "be64b866457c0064c7f7a0c6e7425744d28fc5453c491ab724c5f3574608962b",
+    "index.json.gz": "abc4b393b23f8729a53434250495a8a1ee776603ac7e8d05e7794d6c968a7c0c"
+  },
+  "collections": {
+    "mendelssohn-op62": {
+      "album": "mendelssohn-0790c35817f9",
+      "page": 2675,
+      "pieces": 6,
+      "composer": "Mendelssohn",
+      "collection": "无词歌 · Op. 62",
+      "filterSample": "mendelssohn_op62_5"
+    },
+    "brahms-op79": {
+      "album": "brahms-e426c3ff08d8",
+      "page": 3410,
+      "pieces": 2,
+      "composer": "Brahms",
+      "collection": "两首狂想曲 · Op. 79",
+      "filterSample": "brahms_op79_2"
+    },
+    "schubert-d664": {
+      "album": "schubert-db3347b07ab6",
+      "page": 2034,
+      "pieces": 3,
+      "composer": "Schubert",
+      "collection": "钢琴奏鸣曲 · D. 664",
+      "filterSample": "schubert_d664_2"
+    },
+    "rachmaninoff-op3": {
+      "album": "rachmaninoff-78c5b7554a53",
+      "page": 5664,
+      "pieces": 5,
+      "composer": "Rachmaninoff",
+      "collection": "幻想小品 · Op. 3",
+      "filterSample": "rachmaninoff_op3_3"
+    },
+    "schumann-op28": {
+      "album": "schumann-a2883fc92c6a",
+      "page": 2697,
+      "pieces": 3,
+      "composer": "Schumann",
+      "collection": "三首浪漫曲 · Op. 28",
+      "filterSample": "schumann_op28_1"
+    },
+    "liszt-s141": {
+      "album": "liszt-e28bd664f437",
+      "page": 2569,
+      "pieces": 6,
+      "composer": "Liszt",
+      "collection": "帕格尼尼大练习曲 · S. 141",
+      "filterSample": "liszt_s141_1"
+    },
+    "tchaikovsky-seasons": {
+      "album": "tchaikovsky-683117cbbd21",
+      "page": 2716,
+      "pieces": 12,
+      "composer": "Tchaikovsky",
+      "collection": "四季 · Op. 37a",
+      "filterSample": "pdmx_3462386"
+    },
+    "schubert-d780": {
+      "album": "schubert-3dc66df22ec4",
+      "page": 2066,
+      "pieces": 6,
+      "composer": "Schubert",
+      "collection": "音乐瞬间 · D. 780",
+      "filterSample": "mutopia_1023"
+    },
+    "brahms-op118": {
+      "album": "brahms-ee0003d21d61",
+      "page": 4652,
+      "pieces": 6,
+      "composer": "Brahms",
+      "collection": "六首钢琴小品 · Op. 118",
+      "filterSample": "piano_ballade_op118_no3_individual"
+    }
+  }
+}

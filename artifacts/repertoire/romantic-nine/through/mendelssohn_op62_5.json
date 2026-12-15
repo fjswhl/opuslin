@@ -1,0 +1,18 @@
+{
+  "id": "mendelssohn_op62_5",
+  "origin": "https://opuslin.uk",
+  "browser": "158.0.8127.37",
+  "sha256": "b5d7a64d889847b17d0fa40e1e294354e6a0c249418d5cf68e8af4bddbbb1e8e",
+  "duration": 147.9893432533832,
+  "expectedAttacks": 984,
+  "pitchCountsSha256": "6cc1d5cd9e35d720033e1686f03e3ea0d4d75ed8b89ea0ee79761ccdafb739fa",
+  "attacks": 984,
+  "seconds": 147.9,
+  "elapsed": 148.9982999999523,
+  "firstBar": 1,
+  "lastBar": 59,
+  "peak": 0.5440738201141357,
+  "distinctBars": 59,
+  "audibleWindows": 15,
+  "errors": []
+}

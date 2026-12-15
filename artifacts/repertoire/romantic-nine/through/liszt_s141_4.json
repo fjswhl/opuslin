@@ -1,0 +1,18 @@
+{
+  "id": "liszt_s141_4",
+  "origin": "https://opuslin.uk",
+  "browser": "158.0.8127.37",
+  "sha256": "131546abe88d915de897d9b214868054a8aa7262f0852d391424a12f6eeddf57",
+  "duration": 84.06152875758292,
+  "expectedAttacks": 1437,
+  "pitchCountsSha256": "9200b39722bd27fc686813e139ea3bf3506cb9a8406cd1d415908ea5f6fe80f3",
+  "attacks": 1437,
+  "seconds": 84,
+  "elapsed": 85.05979999995232,
+  "firstBar": 1,
+  "lastBar": 77,
+  "peak": 0.5791320204734802,
+  "distinctBars": 77,
+  "audibleWindows": 9,
+  "errors": []
+}

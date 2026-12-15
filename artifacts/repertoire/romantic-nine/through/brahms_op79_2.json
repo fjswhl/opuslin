@@ -1,0 +1,18 @@
+{
+  "id": "brahms_op79_2",
+  "origin": "https://opuslin.uk",
+  "browser": "158.0.8127.37",
+  "sha256": "433b1bdbaa7d12889b4668aef01c6a6bd345b47474ce7daa726f6e1ed90a35a0",
+  "duration": 390.03888726459246,
+  "expectedAttacks": 3565,
+  "pitchCountsSha256": "2ae47141cb166c0778461f149a081f0d3a6dbb5fcc5a0f88e5d318b06f531bef",
+  "attacks": 3565,
+  "seconds": 390,
+  "elapsed": 391.061,
+  "firstBar": 1,
+  "lastBar": 123,
+  "peak": 0.6011408567428589,
+  "distinctBars": 123,
+  "audibleWindows": 40,
+  "errors": []
+}

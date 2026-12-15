@@ -2,6 +2,8 @@
 
 [Edition inventory and hashes](catalogue.tsv) · [Import and engraving checks](checks.jsonl) · [Printed notes and repeats](readings.json) · [Local Chrome report](local.json)
 
+[Live Chrome report](production.json) · [Release details](publication.json) · [Music stand](stand.json) · [Full performances](through/)
+
 The nine albums had 36 playable scores. Thirteen additions complete the first six sets. All 36 existing files retain their IDs and SHA-256 hashes. Each of the 49 positions links to a distinct score.
 
 | Piano solo album | Positions | New scores | Work on the existing editions |
@@ -28,6 +30,20 @@ The 40 MusicXML and nine LilyPond files produced 266 pages in Chrome and 104,780
 
 Chrome tests both search indexes, all nine work pages, the seven composer pages, the previous prelude queue, the English mobile credits and keyboard navigation through February, March and April. The playback run starts each album, samples sound, seeks to 78% of every track, checks the highlighted bar and jumps to the last second to verify automatic transitions and stopping. The local run used a production build served with a temporary Worker, D1 and R2 containing the 49 scores.
 
+## Live verification
+
+The [edition release](https://github.com/fjswhl/opuslin/actions/runs/49528457763) passed on the second attempt at [b793787](https://github.com/fjswhl/opuslin/commit/b793787d0eefabe654d37445fb1f9ed65757d561). The first attempt timed out in the account controls check while waiting for “Submit request”. The [noncommercial upload](https://github.com/fjswhl/opuslin/actions/runs/49528534747) and [CC0 upload](https://github.com/fjswhl/opuslin/actions/runs/49528543742) added 346,731 bytes to R2. All 13 objects matched the local hashes before publication. D1 recorded 104 row writes and the catalogue grew from 2,903 to 2,916 entries, including 11 outside the classical catalogue.
+
+The [catalogue deployment](https://github.com/fjswhl/opuslin/actions/runs/49530193561) at [0f4aa15](https://github.com/fjswhl/opuslin/commit/0f4aa1576124009655930625152f14fac4550a77) passed on its first attempt. The two live indexes and score notices matched the build. The index hashes in the release record refer to the uncompressed JSON. The public API returned the expected members of all nine sets. All 49 public scores matched the inventory. Chrome also opened a sample from each set through the composer and collection filters.
+
+On an 834 × 1,112 touch viewport, Chrome opened each new score from the album, moved to the last page and returned to the original first page. The visible systems fitted on both pages. The final measure on the stand matched the final highlighted measure in the player.
+
+All 13 new scores played to the end at normal speed without seeking, totalling 50 minutes 40 seconds. The browser recorded 34,373 note starts sent to the audio engine. For every track the counts at each pitch matched the MIDI export of the same performance. A separate meter sampled the audio throughout playback. The player highlighted every numbered bar in each score.
+
+Listening by ear covered 16 short excerpts across the 13 new scores. These included Schubert’s repeat, the return from Schumann’s first intermezzo (bars 218–227), the low-register passage in Brahms (bars 105–109) and the closing flourish of Rachmaninoff’s Mélodie. The written notes and the performance can differ in ornament timing. In [Liszt’s fifth study](through/liszt_s141_5.json) each of the four trills uses eight attacks in score mode and three in the performance. This accounts for the difference between 2,076 and 2,056 attacks. Both versions retain the 2,048 principal attacks.
+
+[Op. 3 in order](screens/op3-work.png) · [Schubert credits on mobile](screens/d664-licences.png) · [Andante](screens/d664-andante.png) · [March in third place](screens/seasons.png) · [Gondola Song](screens/op62-5.png) · [Last page of Schumann’s third Romance](screens/op28-3-end.png)
+
 ## Reproduce the checks
 
 Use Node.js 24, Python 3.10 or later, curl, uv and Chrome. Follow the [project setup](../../../README.md) and start `node_modules/.bin/vite --host 127.0.0.1 --port 5198` from the project root. In a second shell run these commands from the same root. The restoration step verifies the original files against the inventory. The reading comparison downloads just the two source MusicXML files at the pinned ASAP revision. A clean restoration reproduced all 49 file hashes, the complete engraving report and the reading comparison byte for byte.
@@ -53,5 +69,6 @@ origin=https://opuslin.uk
 uv run --no-project --with playwright python "$a/browse.py" "$origin" "$q/views"
 uv run --no-project --with playwright python "$a/verify.py" "$origin" "$q/player"
 python3 "$a/check.py" playback "$q/player" "$q/views" "$q/report.json"
+uv run --no-project --with playwright python "$a/stand.py" "$origin" "$q/stand"
 uv run --no-project --with playwright --with mido python "$a/through.py" "$origin" "$q/through"
 ```

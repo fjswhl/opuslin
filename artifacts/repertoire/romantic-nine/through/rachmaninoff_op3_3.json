@@ -1,0 +1,18 @@
+{
+  "id": "rachmaninoff_op3_3",
+  "origin": "https://opuslin.uk",
+  "browser": "158.0.8127.37",
+  "sha256": "eb1a309067dacc6351c6fe0a74713c5e4bbc086552f5dd9a37c06521095d6adb",
+  "duration": 243.60193530026984,
+  "expectedAttacks": 1867,
+  "pitchCountsSha256": "555b53fd6dfe4918da4d18e359a98137d7a1d06f03b857fe953d61b6775bdbb7",
+  "attacks": 1867,
+  "seconds": 243.6,
+  "elapsed": 244.58270000004768,
+  "firstBar": 1,
+  "lastBar": 60,
+  "peak": 0.5676788091659546,
+  "distinctBars": 60,
+  "audibleWindows": 25,
+  "errors": []
+}

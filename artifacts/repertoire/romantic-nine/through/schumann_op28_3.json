@@ -1,0 +1,18 @@
+{
+  "id": "schumann_op28_3",
+  "origin": "https://opuslin.uk",
+  "browser": "158.0.8127.37",
+  "sha256": "32e7ad29c9c95ece587f82dc8eb188480a45d48c2193c787a7ec4508328e2420",
+  "duration": 385.68191969424987,
+  "expectedAttacks": 4149,
+  "pitchCountsSha256": "5b99a65425d4bb4c62965b6f74104ae74d90046342a8d96e1d35a20854c64d08",
+  "attacks": 4149,
+  "seconds": 385.6,
+  "elapsed": 386.6530999999046,
+  "firstBar": 1,
+  "lastBar": 384,
+  "peak": 0.5508136749267578,
+  "distinctBars": 384,
+  "audibleWindows": 39,
+  "errors": []
+}

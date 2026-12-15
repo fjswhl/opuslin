@@ -1,0 +1,19 @@
+{
+  "id": "schubert_d664_2",
+  "origin": "https://opuslin.uk",
+  "browser": "158.0.8127.37",
+  "sha256": "560291be639952ecbb821a390f0bb5237cce54c4e63af4e45aecce8f00913749",
+  "duration": 220.99533828511898,
+  "expectedAttacks": 1366,
+  "pitchCountsSha256": "76feeed38779384e61a25fd44cd9011639983d887d3290fa2da092957395a37a",
+  "attacks": 1366,
+  "seconds": 220.9,
+  "elapsed": 222.00220000004768,
+  "firstBar": 1,
+  "lastBar": 75,
+  "peak": 0.5620121955871582,
+  "distinctBars": 75,
+  "audibleWindows": 23,
+  "errors": [],
+  "scoreAttacks": 1366
+}

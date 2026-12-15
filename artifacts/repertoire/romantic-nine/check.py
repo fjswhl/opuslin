@@ -112,21 +112,29 @@ elif len(sys.argv) > 1 and sys.argv[1] == 'playback':
 elif len(sys.argv) == 1:
     for name in ('local', 'production'):
         proof = base / (name + '.json')
-        if proof.exists():
-            playback(json.load(proof.open()))
+        playback(json.load(proof.open()))
     readings = json.load((base / 'readings.json').open())
     assert set(readings) == set(changed)
     assert sum(r.get('asapHeadsMatched', 0) for r in readings.values()) == 4882
     assert all(readings[r['id']]['attacks'] == r['notes'] for r in checks if r['id'] in changed)
-    if (base / 'through').is_dir():
-        records = {f.stem: json.load(f.open()) for f in (base / 'through').glob('*.json')}
-        assert records.keys() == changed.keys()
-        for sid, track in records.items():
-            assert track['sha256'] == digests[sid] and track['id'] == sid and not track['errors']
-            assert track['attacks'] == track['expectedAttacks'] >= readings[sid]['attacks']
-            assert abs(track['elapsed'] - track['duration']) < 5 and abs(track['seconds'] - track['duration']) < 1
-            assert track['peak'] > .0001 and track['distinctBars'] > 20
-            assert track['audibleWindows'] >= int(track['duration'] / 10) and len(track['pitchCountsSha256']) == 64
-        hunt = records['liszt_s141_5']
-        assert (hunt['trills']['principals'], hunt['scoreAttacks'], hunt['attacks']) == (2048, 2076, 2056)
-        print(len(records), 'full runs,', sum(r['attacks'] for r in records.values()), 'performed attacks')
+    stands = json.load((base / 'stand.json').open())
+    records = {f.stem: json.load(f.open()) for f in (base / 'through').glob('*.json')}
+    assert stands.keys() == records.keys() == changed.keys()
+    for sid, track in records.items():
+        assert track['sha256'] == digests[sid] and track['id'] == sid and not track['errors']
+        assert track['attacks'] == track['expectedAttacks'] >= readings[sid]['attacks']
+        assert abs(track['elapsed'] - track['duration']) < 5 and abs(track['seconds'] - track['duration']) < 1
+        assert track['peak'] > .0001 and track['distinctBars'] == track['lastBar'] > 20
+        assert track['audibleWindows'] >= int(track['duration'] / 10) and len(track['pitchCountsSha256']) == 64
+        stand = stands[sid]
+        assert stand['origin'] == track['origin'] == 'https://opuslin.uk'
+        assert stand['id'] == sid and stand['route'] == '#stand/score/' + sid
+        assert stand['returned'] and not stand['errors']
+        first, last = stand['first'], stand['last']
+        assert all(p['visible'] and p['overflow'] <= 1 for p in (first, last))
+        assert first['row'] == 0 and last['lastRow'] > first['lastRow']
+        assert first['firstBar'] == track['firstBar'] == 1
+        assert last['lastBar'] == track['lastBar'] > first['lastBar'], sid
+    hunt = records['liszt_s141_5']
+    assert (hunt['trills']['principals'], hunt['scoreAttacks'], hunt['attacks']) == (2048, 2076, 2056)
+    print(len(records), 'full runs and stands,', sum(r['attacks'] for r in records.values()), 'performed attacks')
