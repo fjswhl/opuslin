@@ -4,6 +4,7 @@ import { getPreset, label, composerName, type ScorePreset } from '../engine/pres
 import { isDirectScoreFile, parseDirectScoreFile } from '../engine/scoreFormat';
 import type { ImportedScoreData } from '../engine/scoreImport';
 
+import type { KeyChoice } from '../engine/modes';
 import type { Transposition } from '../engine/transpose';
 
 let revision = 0;
@@ -47,7 +48,7 @@ export interface AlbumPlayback {
 
 interface ScoreState {
   transposition?: Transposition;
-  requestedShift?: number;
+  requestedShift?: KeyChoice;
   openTranspose?: boolean;
   lyCode: string;
   originalFile: File | null;
@@ -60,8 +61,8 @@ interface ScoreState {
   playOnReady: boolean;
   startAtScoreTime?: number;
   albumPlayback?: AlbumPlayback;
-  selectPreset: (id: string, play?: boolean, albumPlayback?: AlbumPlayback, startAtScoreTime?: number, requestedShift?: number) => Promise<void>;
-  importFile: (file: File, requestedShift?: number) => Promise<boolean>;
+  selectPreset: (id: string, play?: boolean, albumPlayback?: AlbumPlayback, startAtScoreTime?: number, requestedShift?: KeyChoice) => Promise<void>;
+  importFile: (file: File, requestedShift?: KeyChoice) => Promise<boolean>;
 }
 
 export const useScoreStore = create<ScoreState>((set) => ({

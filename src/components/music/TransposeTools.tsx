@@ -23,6 +23,8 @@ import {
   type Interval,
   type Transposition,
 } from '../../engine/transpose';
+import { changedKey, sameChoice, type KeyChoice, type Arrangement } from '../../engine/modes';
+import { ModeControls } from './ModeControls';
 import type { ScorePreset } from '../../engine/presets';
 import { rememberShift, rememberedShift } from '../../store/scoreKeys';
 import { t } from '../../i18n';
@@ -46,7 +48,7 @@ export interface KeyProps {
   score: ScorePreset | null;
   startOpen: boolean;
   publishableKey: string | null;
-  apply: (edition: Edition, shift: number) => void;
+  apply: (edition: Edition, choice: KeyChoice) => void;
 }
 type Controls = KeyProps & {
   title: string;
@@ -120,15 +122,31 @@ function KeyPanel({ panel, state, publishableKey, show, score, title, disabled, 
   const { original, semitones, identity } = state;
   const midi = original.piece.scoreMidi;
   const [shift, change] = useState(semitones);
-  const [remember, setRemember] = useState(() => !semitones || rememberedShift(identity) === semitones);
-  const [error, fail] = useState(false);
+  const active = changedKey(state);
+  const [arranging, setArranging] = useState(!!state.arrangement);
+  const [settings, setSettings] = useState<Arrangement>(
+    () =>
+      state.arrangement ?? { mode: midi.header.keySignatures[0]?.scale === 'minor' ? 'major' : 'minor', smart: true },
+  );
+  const [remember, setRemember] = useState(() => !active || sameChoice(rememberedShift(identity), state));
+  const [error, fail] = useState<false | 'range' | 'score'>(false);
   const [working, setWorking] = useState(false);
   const job = useRef<AbortController | null>(null);
+  const header = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const el = header.current?.closest('.key-panel:not(.key-sheet)');
+    if (!el) return;
+    // Leave room for the fixed transport when tabs or languages change.
+    const observer = new ResizeObserver(() => el.scrollIntoView({ block: 'nearest', behavior: 'instant' }));
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, []);
   const { low, high } = useMemo(() => pitchRange(original), [original]);
   const { choices, easiest } = useMemo(() => suggestions(midi, low, high), [midi, low, high]);
   const from = interval(midi, 0)!;
   const to = interval(midi, shift)!;
-  const changed = shift !== semitones;
+  const choice: KeyChoice = { semitones: shift, arrangement: arranging && from.known ? settings : undefined };
+  const changed = !sameChoice(state, choice);
   const saving = working || disabled;
   const back = panel === 'print' || panel === 'share' ? 'export' : 'key';
 
@@ -137,20 +155,20 @@ function KeyPanel({ panel, state, publishableKey, show, score, title, disabled, 
     change(n);
     fail(false);
   }
-  async function move(n: number, persist: boolean | null = remember) {
+  async function move(next: KeyChoice, persist: boolean | null = remember) {
     if (saving || job.current) return;
     const controller = new AbortController();
     job.current = controller;
     setWorking(true);
     fail(false);
     try {
-      const target = await transposeEdition(original, n, controller.signal);
+      const target = await transposeEdition(original, next, controller.signal);
       if (controller.signal.aborted) return;
-      apply(target, n);
-      if (persist !== null) rememberShift(identity, persist ? n : 0);
+      apply(target, next);
+      if (persist !== null) rememberShift(identity, persist ? next : undefined);
       show(null);
-    } catch {
-      if (!controller.signal.aborted) fail(true);
+    } catch (e) {
+      if (!controller.signal.aborted) fail(e instanceof RangeError && next.arrangement ? 'range' : 'score');
     } finally {
       job.current = null;
       if (!controller.signal.aborted) setWorking(false);
@@ -158,10 +176,10 @@ function KeyPanel({ panel, state, publishableKey, show, score, title, disabled, 
   }
   if (!panel) return null;
   const atLimit = (shift === low && low > -12) || (shift === high && high < 12);
-  const actions = !!semitones && !changed;
+  const actions = active && !changed;
   return (
     <>
-      <div className="key-top">
+      <div ref={header} className="key-top">
         {panel !== 'key' && (
           <Button variant="ghost" size="icon" aria-label={t('返回')} onClick={() => show(back)} disabled={working}>
             <ArrowLeft />
@@ -185,94 +203,142 @@ function KeyPanel({ panel, state, publishableKey, show, score, title, disabled, 
       </Dialog.Description>
       {panel === 'key' ? (
         <>
-          <div className="key-compare">
-            <div>
-              <span>{t('原调')}</span>
-              <Signature by={from} raised={staffDegree(to) < 0} />
-              <strong>{from.known ? describeKey(from) : t('未标调')}</strong>
-            </div>
-            <ArrowRight aria-hidden />
-            <div>
-              <span>{t('目标调性')}</span>
-              <Signature by={to} highlight={shift !== 0} />
-              <Select
-                aria-label={t('目标调性')}
-                id="targetKey"
-                value={shift}
+          <div className="key-tabs" role="group" aria-label={t('调性工具')}>
+            <Button
+              size="sm"
+              variant="ghost"
+              aria-pressed={!arranging}
+              disabled={saving}
+              onClick={() => {
+                setArranging(false);
+                fail(false);
+              }}
+            >
+              {t('半音移调')}
+            </Button>
+            <Button
+              size="sm"
+              variant="ghost"
+              id="arrangeMode"
+              aria-pressed={arranging}
+              disabled={saving}
+              onClick={() => {
+                setArranging(true);
+                fail(false);
+              }}
+            >
+              {t('调式改编')}
+            </Button>
+          </div>
+          {arranging ? (
+            from.known ? (
+              <ModeControls
+                {...{ original, from, to, choices }}
+                arrangement={settings}
                 disabled={saving}
-                valueLabel={describeKey(to)}
-                wrapperClassName="key-choice"
-                onValueChange={(v) => pick(Number(v))}
-              >
-                {choices.map((v) => (
-                  <SelectOption key={v.semitones} value={v.semitones}>
-                    {label(v)}
-                  </SelectOption>
-                ))}
-              </Select>
-            </div>
-          </div>
-          <div className="key-step">
-            <Button
-              size="icon"
-              variant="outline"
-              aria-label={t('降低半音')}
-              onClick={() => pick(shift - 1)}
-              disabled={saving || !choices.some((v) => v.semitones === shift - 1)}
-            >
-              <Minus />
-            </Button>
-            <output aria-live="polite">
-              <b>{offset(shift)}</b> {t('个半音')}
-            </output>
-            <Button
-              size="icon"
-              variant="outline"
-              aria-label={t('升高半音')}
-              onClick={() => pick(shift + 1)}
-              disabled={saving || !choices.some((v) => v.semitones === shift + 1)}
-            >
-              <Plus />
-            </Button>
-          </div>
-          {atLimit && (
-            <p role="status" className="key-note">
-              <Info />
-              {shift === low ? t('再降将低于钢琴最低音 A0。') : t('再升将超出钢琴最高音 C8。')}
-            </p>
-          )}
-          {easiest.length > 0 && (
-            <div className="key-suggestions">
-              <h3>{t('推荐易读调性')}</h3>
-              <span>{t('按调号和移调幅度推荐')}</span>
-              <div>
-                {easiest.map((v) => (
-                  <Button
-                    variant="surface"
-                    key={v.semitones}
-                    aria-pressed={v.semitones === shift}
+                change={(n, a) => {
+                  pick(n);
+                  setSettings(a);
+                }}
+              />
+            ) : (
+              <p className="key-note">
+                <Info />
+                {t('这份谱未标明原调。请先在源文件中标注大小调，也可以使用半音移调。')}
+              </p>
+            )
+          ) : (
+            <>
+              <div className="key-compare">
+                <div>
+                  <span>{t('原调')}</span>
+                  <Signature by={from} raised={staffDegree(to) < 0} />
+                  <strong>{from.known ? describeKey(from) : t('未标调')}</strong>
+                </div>
+                <ArrowRight aria-hidden />
+                <div>
+                  <span>{t('目标调性')}</span>
+                  <Signature by={to} highlight={shift !== 0} />
+                  <Select
+                    aria-label={t('目标调性')}
+                    id="targetKey"
+                    value={shift}
                     disabled={saving}
-                    onClick={() => pick(v.semitones)}
+                    valueLabel={describeKey(to)}
+                    wrapperClassName="key-choice"
+                    onValueChange={(v) => pick(Number(v))}
                   >
-                    <strong>{describeKey(v)}</strong>
-                    <small>
-                      {!v.key ? t('无升降号') : t(v.key > 0 ? '{0} 个升号' : '{0} 个降号', Math.abs(v.key))} ·{' '}
-                      {offset(v.semitones)}
-                    </small>
-                    {v.semitones === shift && <Check aria-hidden />}
-                  </Button>
-                ))}
+                    {choices.map((v) => (
+                      <SelectOption key={v.semitones} value={v.semitones}>
+                        {label(v)}
+                      </SelectOption>
+                    ))}
+                  </Select>
+                </div>
               </div>
-            </div>
+              <div className="key-step">
+                <Button
+                  size="icon"
+                  variant="outline"
+                  aria-label={t('降低半音')}
+                  onClick={() => pick(shift - 1)}
+                  disabled={saving || !choices.some((v) => v.semitones === shift - 1)}
+                >
+                  <Minus />
+                </Button>
+                <output aria-live="polite">
+                  <b>{offset(shift)}</b> {t('个半音')}
+                </output>
+                <Button
+                  size="icon"
+                  variant="outline"
+                  aria-label={t('升高半音')}
+                  onClick={() => pick(shift + 1)}
+                  disabled={saving || !choices.some((v) => v.semitones === shift + 1)}
+                >
+                  <Plus />
+                </Button>
+              </div>
+              {atLimit && (
+                <p role="status" className="key-note">
+                  <Info />
+                  {shift === low ? t('再降将低于钢琴最低音 A0。') : t('再升将超出钢琴最高音 C8。')}
+                </p>
+              )}
+              {easiest.length > 0 && (
+                <div className="key-suggestions">
+                  <h3>{t('推荐易读调性')}</h3>
+                  <span>{t('按调号和移调幅度推荐')}</span>
+                  <div>
+                    {easiest.map((v) => (
+                      <Button
+                        variant="surface"
+                        key={v.semitones}
+                        aria-pressed={v.semitones === shift}
+                        disabled={saving}
+                        onClick={() => pick(v.semitones)}
+                      >
+                        <strong>{describeKey(v)}</strong>
+                        <small>
+                          {!v.key ? t('无升降号') : t(v.key > 0 ? '{0} 个升号' : '{0} 个降号', Math.abs(v.key))} ·{' '}
+                          {offset(v.semitones)}
+                        </small>
+                        {v.semitones === shift && <Check aria-hidden />}
+                      </Button>
+                    ))}
+                  </div>
+                </div>
+              )}
+            </>
           )}
-          {identity && (
+          {identity && (!arranging || from.known) && (
             <label className="key-remember">
               <Checkbox
                 checked={remember}
                 onChange={(checked) => {
                   if (saving) return;
                   setRemember(checked);
-                  if (!changed && semitones) rememberShift(identity, checked ? shift : 0);
+                  if (!changed && active) rememberShift(identity, checked ? choice : undefined);
                 }}
               />
               {t('下次打开这首作品时沿用此调')}
@@ -280,9 +346,15 @@ function KeyPanel({ panel, state, publishableKey, show, score, title, disabled, 
           )}
           <div className="key-actions">
             <Button
-              disabled={saving || !(shift || semitones)}
+              disabled={saving || !(shift || active || arranging)}
               variant="ghost"
-              onClick={() => (semitones ? move(0) : pick(0))}
+              onClick={() => {
+                if (active) void move({ semitones: 0 });
+                else {
+                  pick(0);
+                  setArranging(false);
+                }
+              }}
             >
               <RotateCcw />
               {t('恢复原调')}
@@ -300,8 +372,12 @@ function KeyPanel({ panel, state, publishableKey, show, score, title, disabled, 
                 <Button onClick={() => show('export')}>{t('导出与分享')}</Button>
               </>
             ) : (
-              <Button id="applyKey" disabled={saving || !changed} onClick={() => move(shift)}>
-                {error ? t('重新移调') : t('应用移调')}
+              <Button
+                id="applyKey"
+                disabled={saving || !changed || (arranging && !from.known)}
+                onClick={() => move(choice)}
+              >
+                {arranging ? t('应用改编') : error ? t('重新移调') : t('应用移调')}
               </Button>
             )}
           </div>
@@ -320,7 +396,13 @@ function KeyPanel({ panel, state, publishableKey, show, score, title, disabled, 
         </Suspense>
       )}
       {working && panel !== 'key' && <p role="status">{t('正在移调…')}</p>}
-      {error && <p role="alert">{t('未能生成新谱。已保留当前调性和播放位置。')}</p>}
+      {error && (
+        <p role="alert">
+          {error === 'range'
+            ? t('改编后有音符超出 A0–C8，请调整主音。')
+            : t('未能生成新谱。已保留当前调性和播放位置。')}
+        </p>
+      )}
     </>
   );
 }
@@ -356,7 +438,7 @@ export function TransposeTools(props: Controls) {
         className="key-trigger"
         aria-haspopup="dialog"
         aria-expanded={!!panel && !exporting}
-        aria-pressed={!!state.semitones}
+        aria-pressed={changedKey(state)}
         disabled={disabled}
         onClick={() => show(panel === 'key' ? null : 'key')}
       >

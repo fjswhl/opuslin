@@ -1,6 +1,7 @@
 import { cancelStart, finishStart } from '../store/playbackMetrics';
 import { useGuestAllowance } from './GuestAllowance';
 import { scoreIdentity, rememberedShift } from '../store/scoreKeys';
+import { changedKey, type KeyChoice } from '../engine/modes';
 import { transposeEdition, type Edition, type Transposition } from '../engine/transpose';
 import { compactScore } from '../engine/sheetLayout';
 import { Slider } from './ui/slider';
@@ -84,7 +85,7 @@ export function ScoreSidebar({
   const [session, opened] = useState<{
     id: string;
     state: Transposition;
-    apply: (current: Edition, shift: number) => void;
+    apply: (current: Edition, choice: KeyChoice) => void;
     startOpen: boolean;
   }>();
   const [keyError, setKeyError] = useState(false);
@@ -239,21 +240,21 @@ export function ScoreSidebar({
             latest.originalFile !== originalFile || currentPage() !== 'editor';
         }
         if (stale()) return;
-        let shift = previous?.semitones ?? selected.requestedShift ?? rememberedShift(identity);
+        let shift: KeyChoice = previous ?? selected.requestedShift ?? rememberedShift(identity);
         let initial = previous?.current ?? original;
-        if (!isKeyboardScore(piece.scoreMidi)) shift = 0;
-        if (!previous && shift) {
+        if (!isKeyboardScore(piece.scoreMidi)) shift = { semitones: 0 };
+        if (!previous && changedKey(shift)) {
           setCompileMsg(message('正在移调…'));
           try {
             initial = await transposeEdition(original, shift, engraving.signal);
           } catch {
             if (stale()) return;
-            shift = 0;
+            shift = { semitones: 0 };
             setKeyError(true);
           }
         }
         if (stale()) return;
-        function install(current: Edition, semitones: number, startOpen = false) {
+        function install(current: Edition, { semitones, arrangement }: KeyChoice, startOpen = false) {
           const { piece, performance, source, importedScore } = current;
           store().openPerformanceMidi(piece.scoreMidi, title, t('原谱演奏'), undefined, {
             autoShowSheet: true, isTranscribed: true,
@@ -262,19 +263,19 @@ export function ScoreSidebar({
           const take = store().takes[0];
           id = take.id;
           toScore = performance ? performanceToScoreTime(take.restoredNotes) : undefined;
-          const state = { original, current, semitones, identity };
+          const state = { original, current, semitones, arrangement, identity };
           useScoreStore.setState({ transposition: state, requestedShift: undefined, openTranspose: false });
           opened({ id, state, apply, startOpen });
           return take;
         }
-        function apply(current: Edition, semitones: number) {
+        function apply(current: Edition, choice: KeyChoice) {
           const before = store();
           if (stale() || before.takes[0]?.id !== id || before.busy || before.liveActive || before.exportingWav)
             throw Error('Score changed');
           // The interpretation and tempo map have not changed. Retain the exact
           // transport time, including repeats, even if playback advanced while engraving.
           const time = pianoPlayer.getCurrentTime();
-          install(current, semitones);
+          install(current, choice);
           setKeyError(false);
           store().selectTrack(before.activeTrack, time);
           if (before.isPlaying) store().playFrom(time);
@@ -379,7 +380,7 @@ export function ScoreSidebar({
           {fallback && <div className="listening-fallback" role="status">
             {t('VirtuosoNet 暂不可用，已切换到原谱。')}
             <Button variant="ghost" size="sm" onClick={() => {
-              useScoreStore.setState({ transposition: undefined, requestedShift: session.state.semitones });
+              useScoreStore.setState({ transposition: undefined, requestedShift: { semitones: session.state.semitones, arrangement: session.state.arrangement } });
               retry(n => n + 1);
             }}>{t('重试')}</Button>
           </div>}

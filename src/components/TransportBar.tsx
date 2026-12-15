@@ -78,7 +78,7 @@ export function PlayerBar({ title, transposition }: { title: string; transpositi
         <span className="mini-sleeve" aria-hidden="true">
           <i className="vinyl-disc"/><Jacket {...(artwork ?? { id: cover < 0 ? 4 : cover })} />
         </span>
-        <div className="player-caption"><b title={title}>{title}</b><span>{trackName}{transposition?.semitones ? ' · ' + keyLabel(transposition) : ''}</span></div>
+        <div className="player-caption"><b title={title}>{title}</b><span>{trackName}{transposition && (transposition.semitones || transposition.arrangement) ? ' · ' + keyLabel(transposition) : ''}</span></div>
       </a>
       <div className="player-controls">
         <button id="playBtn" disabled={!hasScore || !pianoReady || liveActive} onClick={togglePlay} aria-keyshortcuts="Space" title={`${isPlaying ? t("暂停") : t("播放")} (Space)`}>

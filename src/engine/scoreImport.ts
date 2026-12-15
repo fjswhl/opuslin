@@ -30,6 +30,8 @@ export interface ImportedScoreData {
   midi: Midi;
   rawAnnotations: RawArpeggioAnnotation[];
   musicXmlText?: string;
+  /** Document indices let an arrangement edit one written head for all repeat passes. */
+  xmlPositions?: { heads: Map<Note, number[]>; harmonyTicks: number[] };
   measureOrder?: number[];
   ornaments?: ScoreOrnament[];
   /** Written MusicXML heads with an explicit sign linked to playback, before repeats. */
@@ -81,7 +83,7 @@ function cleanBaseName(fileName: string): string {
   return fileName.replace(/\.(mid|midi|musicxml|xml|mxl)$/i, '').replace(/[_-]+/g, ' ').trim() || t("导入乐谱");
 }
 
-function summarizeMidi(midi: Midi): {
+export function summarizeMidi(midi: Midi): {
   noteCount: number;
   barCount: number;
   durationSec: number;
@@ -266,6 +268,7 @@ async function readMusicXmlText(file: File): Promise<string> {
 }
 
 interface PendingNote {
+  heads: number[];
   at: number;
   staff: string;
   voice: string;
@@ -489,6 +492,11 @@ export async function parseMusicXmlFile(file: File): Promise<ImportedScoreData> 
     throw new LocalizedError("MusicXML 文件解析失败，请检查 XML 格式是否完整。");
   }
 
+  const indices = new Map<Element,number>();
+  for (const selector of ['note > pitch', 'harmony'])
+    doc.querySelectorAll(selector).forEach((el, i) => indices.set(el, i));
+  const heads = new Map<Note, number[]>();
+  const harmonyTicks: number[] = [];
   const workTitle =
     doc.querySelector('work > work-title')?.textContent?.trim() ||
     doc.querySelector('movement-title')?.textContent?.trim() ||
@@ -646,6 +654,7 @@ export async function parseMusicXmlFile(file: File): Promise<ImportedScoreData> 
         } else if (tag === 'harmony') {
           const offset = Number(child.querySelector('offset')?.textContent ?? 0);
           const tick = Math.max(0, cursorTick + Math.round(offset * PPQ / divisions));
+          harmonyTicks[indices.get(child)!] ??= tick;
           if (Number.isFinite(tick) && !writtenChords.has(tick))
             writtenChords.set(tick, { tick, chord: readWrittenChord(child) });
         } else if (tag === 'backup') {
@@ -724,6 +733,7 @@ export async function parseMusicXmlFile(file: File): Promise<ImportedScoreData> 
                 const from = hasTieStop && tieSource(openTies, tieKey, midiPitch, staff, onsetTick);
                 if (from) {
                   const prev = openTies.get(from)!;
+                  prev.heads.push(indices.get(pitchEl)!);
                   prev.durationTicks = onsetTick + durTicks - prev.ticks;
                   prev.mark.tied = true;
                   if (prev.ornament?.kind === 'trill' && ornament?.kind === 'trill' &&
@@ -746,6 +756,7 @@ export async function parseMusicXmlFile(file: File): Promise<ImportedScoreData> 
                       .map(tag => Number(Boolean(child.querySelector(tag)))),
                   };
                   const noteObj: PendingNote = {
+                    heads: [indices.get(pitchEl)!],
                     at: onsetTick / PPQ, staff, voice, explicitVelocity: xmlVelocity(child),
                     ornament, mark,
                     midi: midiPitch, ticks: onsetTick, durationTicks: durTicks, velocity: .65,
@@ -791,6 +802,7 @@ export async function parseMusicXmlFile(file: File): Promise<ImportedScoreData> 
       const { ornament, mark } = n;
       staves.set(n.ticks + '/' + n.midi, Number(n.staff));
       track.addNote({ midi: n.midi, ticks: n.ticks, durationTicks: n.durationTicks, velocity: n.velocity });
+      heads.set(track.notes[track.notes.length-1], n.heads);
       performanceMarks.set(track.notes[track.notes.length-1], mark);
       voices.set(track.notes[track.notes.length - 1], String(mark.voice));
       if (ornament) ornamentMarks.set(track.notes[track.notes.length - 1], ornament);
@@ -836,6 +848,7 @@ export async function parseMusicXmlFile(file: File): Promise<ImportedScoreData> 
     rawAnnotations,
     ornaments,
     musicXmlText: xmlText,
+    xmlPositions: { heads, harmonyTicks },
     linkedOrnamentNotes: linked.size,
     measureOrder,
     performanceMarks,

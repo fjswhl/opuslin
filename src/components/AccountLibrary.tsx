@@ -252,13 +252,13 @@ function PrivateLibrary({search}:{search:string}) {
   async function openScore(item:Item) {
     const key = !item.has_performance ? keyVersion(item.take_label) : null;
     if (key?.identity.startsWith('catalog:')) {
-      void useScoreStore.getState().selectPreset(key.identity.slice(8), false, undefined, undefined, key.shift);
+      void useScoreStore.getState().selectPreset(key.identity.slice(8), false, undefined, undefined, key);
       location.hash = 'editor';
       return;
     }
     const file = new File([await (await api(getToken,'library/'+item.id+'/source')).blob()],item.filename);
     if (!mounted.current) return;
-    if (!await useScoreStore.getState().importFile(file, key?.shift)) throw new LocalizedError("无法打开这份乐谱。");
+    if (!await useScoreStore.getState().importFile(file, key ?? undefined)) throw new LocalizedError("无法打开这份乐谱。");
     if (mounted.current) location.hash='editor';
   }
   async function download(item:Item) {

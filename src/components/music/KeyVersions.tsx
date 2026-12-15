@@ -6,8 +6,9 @@ import { Button } from '../ui/button';
 import { Input } from '../ui/input';
 import { display, errorText, message, t, type DisplayText } from '../../i18n';
 import { interval, type Transposition } from '../../engine/transpose';
+import { changedKey, sameChoice, targetInterval, type KeyChoice } from '../../engine/modes';
 import { keyVersion, versionLabel, type KeyVersion } from '../../store/scoreKeys';
-import { describeKey, keyLabel, offset } from './keyLabels';
+import { describeKey, keyLabel, methodName, offset } from './keyLabels';
 import { Signature, type Panel } from './TransposeTools';
 
 type Props = {
@@ -16,7 +17,7 @@ type Props = {
   panel: 'versions' | 'save';
   show: (p: Panel) => void;
   disabled: boolean;
-  choose: (n: number) => void;
+  choose: (n: KeyChoice) => void;
 };
 type Row = { id: string; take_label: string | null; has_performance: number };
 
@@ -95,18 +96,19 @@ function PrivateVersions({ state, panel, title, show, choose, disabled }: Props)
     };
   }, [getToken, identity, panel, attempt]);
   async function save() {
-    if (pending || !identity || !name.trim() || !semitones) return;
+    if (pending || !identity || !name.trim() || !changedKey(state)) return;
     saving(true);
     fail('');
     const form = new FormData();
     const key = keyLabel(state);
     const label = name.trim() === key ? key : name.trim() + ' · ' + key;
-    const suffix = ' · ' + label + ' (' + offset(semitones) + ')';
+    const suffix =
+      ' · ' + label + ' (' + offset(semitones) + ')' + (state.arrangement ? ' · ' + methodName(state.arrangement) : '');
     form.set('title', title.slice(0, 200 - suffix.length) + suffix);
     // Save the untouched source alongside a reversible offset. The existing
     // private library owns access checks, quota enforcement and erasure.
     form.set('source', original.source);
-    form.set('take_label', versionLabel({ identity, shift: semitones, name: name.trim() }));
+    form.set('take_label', versionLabel({ identity, semitones, arrangement: state.arrangement, name: name.trim() }));
     try {
       const response = await api(getToken, 'library', form);
       if (!(await response.json()).ready) throw Error('Not ready');
@@ -120,7 +122,9 @@ function PrivateVersions({ state, panel, title, show, choose, disabled }: Props)
       saving(false);
     }
   }
-  const version = (id: string, shift: number, heading: string) => {
+  const version = (id: string, choice: KeyChoice, heading: string) => {
+    const { semitones: shift, arrangement } = choice;
+    const selected = sameChoice(state, choice);
     const by = interval(midi, shift);
     if (!by) return null;
     return (
@@ -129,17 +133,18 @@ function PrivateVersions({ state, panel, title, show, choose, disabled }: Props)
         className="key-row"
         variant="ghost"
         disabled={disabled || pending}
-        aria-pressed={semitones === shift}
-        onClick={() => (shift === semitones ? show(null) : choose(shift))}
+        aria-pressed={selected}
+        onClick={() => (selected ? show(null) : choose(choice))}
       >
         <BookOpenText />
         <span>
           <b>{heading}</b>
           <small>
-            {describeKey(by)} · {shift ? t('{0} 个半音', offset(shift)) : t('原调')}
+            {describeKey(targetInterval(by, arrangement), arrangement)} ·{' '}
+            {arrangement ? methodName(arrangement) : shift ? t('{0} 个半音', offset(shift)) : t('原调')}
           </small>
         </span>
-        {semitones === shift ? <Check /> : <ChevronRight />}
+        {selected ? <Check /> : <ChevronRight />}
       </Button>
     );
   };
@@ -150,9 +155,9 @@ function PrivateVersions({ state, panel, title, show, choose, disabled }: Props)
           <p className="key-caption">
             {title} · {t('仅自己可见')}
           </p>
-          {version('original', 0, t('原始乐谱'))}
+          {version('original', { semitones: 0 }, t('原始乐谱'))}
           {!list && !error && <p role="status">{t('正在打开曲库…')}</p>}
-          {list?.map((v) => version(v.id, v.shift, v.name))}
+          {list?.map((v) => version(v.id, v, v.name))}
           {list && !list.length && <p className="key-note">{t('移调后可保存第一个版本。')}</p>}
           {saved && (
             <p className="key-note" role="status">
@@ -160,7 +165,7 @@ function PrivateVersions({ state, panel, title, show, choose, disabled }: Props)
               {t('已保存到「我的音乐」，可跨设备使用。')}
             </p>
           )}
-          {semitones !== 0 && (
+          {changedKey(state) && (
             <Button className="key-wide" disabled={disabled} onClick={() => show('save')}>
               <Plus />
               {t('另存当前调性')}
@@ -172,9 +177,9 @@ function PrivateVersions({ state, panel, title, show, choose, disabled }: Props)
           <div className="key-summary">
             <div>
               <b>{keyLabel(state)}</b>
-              {t('{0} 个半音', offset(semitones))}
+              {state.arrangement ? methodName(state.arrangement) : t('{0} 个半音', offset(semitones))}
             </div>
-            <Signature by={interval(midi, semitones)!} highlight />
+            <Signature by={targetInterval(interval(midi, semitones)!, state.arrangement)} highlight />
           </div>
           <label>
             {t('版本名称')}

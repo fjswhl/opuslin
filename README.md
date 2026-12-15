@@ -57,14 +57,19 @@ Discover rotates the featured recording daily using your device’s date. Recent
 
 After updating a bundled LilyPond source, run `node scripts/prepare-score-playback.mjs` from the repository root to rebuild the baseline performance. If the source digest matches, the browser loads the MIDI and performance markings together. It compiles other library editions on first use and can reuse the local cache. Directly uploaded scores stay out of that cache.
 
-### Transpose a piano score
+### Transpose a piano score or change its mode
 
 Select **Transpose** beside the score (beside the title on a phone). Choose a target key, step by semitone or try a suggested key with fewer accidentals. The range is at most one octave in either direction, within A0–C8. Scores with no explicit key signature offer semitone changes. Applying a change keeps the current playback position and shifts the notation, keyboard and both listening tracks together. **Reset key** restores the original. On a featured recording, **Open & transpose** opens the playable score and leaves the recording unchanged.
 
-- **Remember this key** stores an offset on this device for the current catalogue piece or file fingerprint. A shared catalogue link opens its specified key without replacing the listener's preference.
-- **Save version** stores the original source and a named offset in the signed-in user's private library. Local transposition and export work without an account. Imported files have no public key link.
+Open **Transpose → Change mode** on a score with an explicit major or minor key. Set the tonic and mode independently. Use **Original** and **Arrangement** to compare up to ten seconds of the same passage on piano before applying. Each edit starts from the original score.
+
+- Choose major, natural minor, harmonic minor, melodic minor, Dorian, Lydian, Mixolydian, Phrygian, major pentatonic or minor pentatonic. Melodic minor uses natural minor on the way down.
+- **Standard** maps scale degrees at each written key change. **Smart** also follows melodic motion, protects chromatic runs and uses written or inferred chords to retain a leading tone at a minor dominant-to-tonic cadence. These are local musical rules. Review chromatic passages, dense chords and pentatonic reductions by ear.
+- MusicXML and MXL arrangements retain the written structure, including repeats and ties. Unrecognized chord labels may be omitted. MIDI and LilyPond arrangements use a new engraving generated from the notes. Standard MIDI carries the corresponding key signature and a major/minor flag. The chosen mode and method travel in the saved version or catalogue link.
+- **Remember this key** stores the key choice on this device for the current catalogue piece or file fingerprint. A shared catalogue link opens its specified key without replacing the listener's preference.
+- **Save version** stores the original source and the named key and mode settings in the signed-in user's private library. Local transposition and export work without an account. Imported files have no public key link.
 - **Export** provides the current performance as MIDI, a printable A4 or Letter PDF and MusicXML. PDFs contain high-resolution rendered pages. MusicXML and MXL imports keep their original notation structure. MIDI and LilyPond exports to MusicXML reconstruct notation from the written notes, so layout and expression markings can differ. Use **Download original score** to keep the source file.
-- To repeat the browser checks, install Chromium with Playwright and run `uv run --with playwright --with mido --with pymupdf python scripts/verify-transpose.py http://127.0.0.1:5173 artifacts/transpose`. The command saves screenshots, MIDI comparisons, MusicXML and independently rendered PDF pages. The optional `library` mode uses only local signed test sessions from `scripts/ci-accounts.sh`.
+- To repeat the browser checks, install Chromium with Playwright and run `uv run --with playwright --with mido --with pymupdf python scripts/verify-transpose.py http://127.0.0.1:5173 artifacts/transpose`. The command saves screenshots, MIDI comparisons, MusicXML and independently rendered PDF pages. Append `modes` to exercise mode conversion and audition switching, or `mode-studio` to generate a new performance locally. The optional `library` and `mode-library` scenarios use only local signed test sessions from `scripts/ci-accounts.sh`.
 
 ### Verify playback
 

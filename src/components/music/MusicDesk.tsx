@@ -71,7 +71,7 @@ export function MusicDesk({
 }) {
   const [panel, showPanel] = useState<Panel>(transpose?.startOpen ? 'key' : null);
   const shift = transpose?.state.semitones ?? 0;
-  const name = transpose && shift ? keyLabel(transpose.state) : '';
+  const name = transpose && (shift || transpose.state.arrangement) ? keyLabel(transpose.state) : '';
   const midi = useStudioStore((s) => s.scoreMidi)!;
   const takes = useStudioStore((s) => s.takes);
   const active = useStudioStore((s) => s.activeTakeId);
@@ -162,9 +162,9 @@ export function MusicDesk({
         <div className="piece-identity">
           <PieceHeading artwork={artwork} cover={cover} artist={<>{artist}{queue}</>} title={title}>
             <span>{fmtTime(duration)} · {t('{0} 小节', count)}</span>
-            {transpose && <Button variant="ghost" disabled={busy} className="key-badge" data-active={!!shift}
+            {transpose && <Button variant="ghost" disabled={busy} className="key-badge" data-active={!!name}
               onClick={() => showPanel('key')} aria-expanded={!!panel} aria-haspopup="dialog">
-              <ArrowUpDown />{name ? <>{name}<i> · {offset(shift)}</i></> : t('移调')}
+              <ArrowUpDown />{name ? <>{name}{!!shift && <i> · {offset(shift)}</i>}</> : t('移调')}
             </Button>}
           </PieceHeading>
           {album && <div className="piece-album">{album}{tracks?.picker}</div>}

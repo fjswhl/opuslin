@@ -1,3 +1,4 @@
+import type { KeyChoice } from './modes';
 import type { Midi } from '@tonejs/midi';
 import { parseMidi, writeMidi } from 'midi-file';
 import { keyNames } from './harmony';
@@ -15,10 +16,9 @@ export interface Edition {
   lyCode: string;
   performance?: Performance;
 }
-export interface Transposition {
+export interface Transposition extends KeyChoice {
   original: Edition;
   current: Edition;
-  semitones: number;
   identity: string;
 }
 
@@ -205,12 +205,23 @@ async function shiftFile(original: Edition, by: Interval) {
   };
 }
 
-export async function transposeEdition(original: Edition, semitones: number, signal: AbortSignal): Promise<Edition> {
-  if (!semitones) return original;
+export async function transposeEdition(
+  original: Edition,
+  { semitones, arrangement }: KeyChoice,
+  signal: AbortSignal,
+): Promise<Edition> {
+  if (!semitones && !arrangement) return original;
   const midi = original.piece.scoreMidi;
   const { low, high } = pitchRange(original);
   const by = interval(midi, semitones);
   if (!Number.isInteger(semitones) || semitones < low || semitones > high || !by) throw Error('Unplayable interval');
+  if (arrangement) {
+    const { arrangeEdition } = await import('./modeEdition');
+    signal.throwIfAborted();
+    const edition = await arrangeEdition(original, semitones, arrangement, signal);
+    await checkPages(edition.piece, signal);
+    return edition;
+  }
   const input = await shiftFile(original, by);
   signal.throwIfAborted();
   const piece = await preparePiece('custom', input.lyCode, input.importedScore);
@@ -233,9 +244,7 @@ export async function transposeEdition(original: Edition, semitones: number, sig
     })
   )
     throw Error('Score and performance diverged');
-  const pages = await piece.loadPages(compactScore());
-  signal.throwIfAborted();
-  if (!readFollowScore(pages).measures.length) throw Error('Empty engraving');
+  await checkPages(piece, signal);
   // The source can contain hand-placed ornament glyphs whose chromatic
   // neighbours cannot be inferred from the target key alone. The verified
   // attack ordering lets us reuse the original plan, including tied turns.
@@ -261,4 +270,11 @@ export async function transposeEdition(original: Edition, semitones: number, sig
       notes: interpretation.notes.map((n) => ({ ...n, p: n.p + semitones })),
     },
   };
+}
+
+async function checkPages(piece: Edition['piece'], signal: AbortSignal) {
+  signal.throwIfAborted();
+  const pages = await piece.loadPages(compactScore());
+  signal.throwIfAborted();
+  if (!readFollowScore(pages).measures.length) throw Error('Empty engraving');
 }

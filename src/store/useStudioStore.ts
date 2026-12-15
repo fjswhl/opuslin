@@ -854,7 +854,7 @@ export const useStudioStore = create<StudioState>((set, get) => {
           if (navigator.hardwareConcurrency >= 4) void scoreResult.value.loadPages().catch(() => {});
         }
 
-        if (score.transposition?.semitones && edition)
+        if (score.transposition && edition && edition !== score.transposition.original)
           compiled = { ...compiled, ornaments: edition.piece.ornaments };
         const { cfmSteps, stepFactor, seed, batchCount } = get();
         const t3 = performance.now();

@@ -1,26 +1,10 @@
 import type { Midi } from '@tonejs/midi';
 
 const naturals: Record<string, number> = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 };
-export const keyNames = [
-  'Cb',
-  'Gb',
-  'Db',
-  'Ab',
-  'Eb',
-  'Bb',
-  'F',
-  'C',
-  'G',
-  'D',
-  'A',
-  'E',
-  'B',
-  'F#',
-  'C#',
-];
+export const keyNames = ['Cb', 'Gb', 'Db', 'Ab', 'Eb', 'Bb', 'F', 'C', 'G', 'D', 'A', 'E', 'B', 'F#', 'C#'];
 const flats = ['C', 'D♭', 'D', 'E♭', 'E', 'F', 'G♭', 'G', 'A♭', 'A', 'B♭', 'B'];
 const sharps = ['C', 'C♯', 'D', 'D♯', 'E', 'F', 'F♯', 'G', 'G♯', 'A', 'A♯', 'B'];
-const shapes = [
+export const shapes = [
   { kind: 'major', suffix: '', tones: [0, 4, 7] },
   { kind: 'minor', suffix: 'm', tones: [0, 3, 7] },
   { kind: 'dominant', suffix: '7', tones: [0, 4, 7, 10] },
@@ -128,6 +112,7 @@ export function readLilyChords(source: string, ppq: number): WrittenChord[] {
 }
 
 interface Key {
+  scale?: number[];
   tonic: number;
   minor: boolean;
   sharp: boolean;
@@ -152,19 +137,17 @@ function estimateKey(hist: number[]): Key | undefined {
       }));
     })
     .sort((a, b) => b.value - a.value);
-  return candidates[0].value > 0 && candidates[1].value < candidates[0].value * 0.9
-    ? candidates[0]
-    : undefined;
+  return candidates[0].value > 0 && candidates[1].value < candidates[0].value * 0.9 ? candidates[0] : undefined;
 }
 
 function degreeOf(chord: Chord, key?: Key) {
   if (!key) return '';
-  const scale = key.minor ? [0, 2, 3, 5, 7, 8, 10] : [0, 2, 4, 5, 7, 9, 11];
+  const scale = key.scale ?? (key.minor ? [0, 2, 3, 5, 7, 8, 10] : [0, 2, 4, 5, 7, 9, 11]);
   const index = scale.indexOf((chord.root - key.tonic + 12) % 12);
   if (index < 0) return '';
   const shape = shapes.find((s) => s.kind === chord.kind);
   if (!shape || chord.kind.startsWith('suspended')) return '';
-  const inKey = shape.tones.every(tone => {
+  const inKey = shape.tones.every((tone) => {
     const step = (chord.root + tone - key.tonic + 12) % 12;
     return scale.includes(step) || (key.minor && step === 11);
   });
@@ -223,6 +206,10 @@ function recognize(notes: Note[], start: number, end: number, key?: Key): Chord 
   return best;
 }
 
+// MIDI stores only a key signature and a major/minor bit. Other modes
+// need their actual tonic and scale for the in-app harmonic analysis.
+export const modalKeys = new WeakMap<Midi, Map<number, Key>>();
+
 export function analyzeHarmony(midi: Midi, marks: WrittenChord[]): HarmonyEvent[] {
   const notes = midi.tracks
     .filter((tr) => !tr.instrument.percussion)
@@ -250,7 +237,7 @@ export function analyzeHarmony(midi: Midi, marks: WrittenChord[]): HarmonyEvent[
       // Older MIDI exports can contain a key outside the signed circle of fifths.
       if (!keyNames.includes(signature.key)) continue;
       const minor = signature.scale === 'minor';
-      key = {
+      key = modalKeys.get(midi)?.get(signature.ticks) ?? {
         tonic: (pitch(signature.key) + (minor ? 9 : 0)) % 12,
         minor,
         sharp: keyNames.indexOf(signature.key) > 7,
@@ -258,10 +245,7 @@ export function analyzeHarmony(midi: Midi, marks: WrittenChord[]): HarmonyEvent[
     }
     while (meterIndex < beatChanges.length && beatChanges[meterIndex].ticks <= tick) {
       const [num, den] = beatChanges[meterIndex++].timeSignature;
-      beat = Math.max(
-        1,
-        Math.round(((midi.header.ppq * 4) / den) * (den === 8 && num >= 6 && num % 3 === 0 ? 3 : 1)),
-      );
+      beat = Math.max(1, Math.round(((midi.header.ppq * 4) / den) * (den === 8 && num >= 6 && num % 3 === 0 ? 3 : 1)));
     }
     while (markIndex < authored.length && authored[markIndex].tick <= tick) markIndex++;
     const previousMark = authored[markIndex - 1];
@@ -280,8 +264,7 @@ export function analyzeHarmony(midi: Midi, marks: WrittenChord[]): HarmonyEvent[
     // Broken chords may need the next beat to complete the triad.
     if (!mark && !chord && sounding.length) {
       const context = [...sounding];
-      for (let i = noteIndex; i < notes.length && notes[i].ticks < next + beat; i++)
-        context.push(notes[i]);
+      for (let i = noteIndex; i < notes.length && notes[i].ticks < next + beat; i++) context.push(notes[i]);
       chord = recognize(context, tick, next + beat, key);
     }
     if (chord) {

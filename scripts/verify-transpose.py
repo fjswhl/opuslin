@@ -356,12 +356,16 @@ theme = \relative c' { \key c \major \repeat volta 2 { c4 d e f | g a b c | } }
 
 
 
-def studio():
+def studio(arranged=False):
     """Generate a new performance and read the actual exported notes."""
     from urllib.parse import urlsplit
     assert urlsplit(base).hostname in ("127.0.0.1", "localhost")
     import_file("Recital.musicxml",musicxml())
-    change(2)
+    if arranged:
+        mode_panel()
+        apply()
+    else:
+        change(2)
     page.locator("#renderBtn").click()
     page.wait_for_url("**/#studio",timeout=120000)
     page.locator(".studio-session .follow-system").first.wait_for(timeout=60000)
@@ -369,11 +373,12 @@ def studio():
     button("音色与导出").click()
     notes = mido.MidiFile(download(page.locator("#dlMidiBtn"),"new-take.mid"))
     pitches = [m.note for m in notes if m.type=="note_on" and m.velocity]
-    assert pitches == [62,64,66,68,69,71,73,74], pitches
+    expected = [60,62,63,66,67,69,70,72] if arranged else [62,64,66,68,69,71,73,74]
+    assert pitches == expected, pitches
     report["newTakePitches"] = pitches
 
 
-def library():
+def library(arranged=False):
     """Optional local Worker and ephemeral sessions from scripts/ci-accounts.sh."""
     import os
     from urllib.parse import urlsplit
@@ -408,7 +413,12 @@ def library():
         page.route(base+path,forward)
     data = musicxml()
     import_file("Practice.musicxml",data)
-    change(2)
+    expected = "C 自然小调" if arranged else "D 大调"
+    if arranged:
+        mode_panel()
+        apply()
+    else:
+        change(2)
     page.locator(".key-trigger").click()
     button("保存版本").click()
     button("暂不登录").wait_for()
@@ -418,7 +428,7 @@ def library():
     page.evaluate("localStorage.setItem('fixtureUser','owner')")
     page.locator(".key-trigger").click()
     button("保存版本").click()
-    name = "Spring in D"
+    name = "Spring in C minor" if arranged else "Spring in D"
     page.locator("#versionName").fill(name)
     shot("save")
     reject = True
@@ -437,7 +447,7 @@ def library():
     page.locator(".key-trigger").click()
     button("我的版本").click()
     apply(row)
-    expect(page.locator(".key-badge")).to_contain_text("D 大调")
+    expect(page.locator(".key-badge")).to_contain_text(expected)
     page.evaluate("localStorage.clear();localStorage.setItem('fixtureUser','owner')")
     page.goto(base+"/#profile")
     page.reload(wait_until='domcontentloaded')
@@ -447,7 +457,11 @@ def library():
     shot("library")
     entry.locator(".work-open").click()
     wait_current()
-    expect(page.locator(".key-badge")).to_contain_text("D 大调")
+    expect(page.locator(".key-badge")).to_contain_text(expected)
+    if arranged:
+        mode_panel()
+        expect(button("智能改编")).to_have_attribute("aria-pressed","true")
+        page.keyboard.press("Escape")
     source(data)
     page.evaluate("localStorage.clear();localStorage.setItem('fixtureUser','other')")
     page.reload(wait_until='domcontentloaded')
@@ -460,23 +474,264 @@ def library():
     shot("separate-account")
 
 
+def mode_panel():
+    page.locator(".key-trigger").click()
+    tab = page.locator("#arrangeMode")
+    expect(tab).to_be_visible()
+    if tab.get_attribute("aria-pressed")=="false":
+        tab.press("Space")
+    expect(page.locator("#targetMode")).to_be_visible()
+
+
+def mode_midi():
+    def attacks(name):
+        return [p for _,kind,_,p,v in take(name)[0] if kind=="note_on" and v]
+
+    def scale_file(key="C", notes=(60,62,64,65,67,69,71,72,71,69,67,65,64,62,60)):
+        midi = mido.MidiFile()
+        staff = midi.add_track()
+        if key:
+            staff.append(mido.MetaMessage("key_signature",key=key))
+        for pitch in notes:
+            staff.append(mido.Message("note_on",note=pitch,velocity=84))
+            staff.append(mido.Message("note_off",note=pitch,time=480))
+        stream = io.BytesIO()
+        midi.save(file=stream)
+        return stream.getvalue()
+
+    data = scale_file()
+    import_file("Study.mid",data)
+    track("score")
+    source(data)
+    expect(page.locator("#playBtn")).to_be_enabled(timeout=90000)
+    # Observe actual scheduled notes and whether the preview audio bus is still connected.
+    page.evaluate("""() => {
+      const connect = AudioNode.prototype.connect;
+      const disconnect = AudioNode.prototype.disconnect;
+      const start = AudioBufferSourceNode.prototype.start;
+      window.buses = new Set();
+      window.clips = [];
+      AudioNode.prototype.connect = function(dest,...args) {
+        if (dest === this.context.destination && this instanceof GainNode) buses.add(this);
+        return connect.call(this,dest,...args);
+      }
+      AudioNode.prototype.disconnect = function(...args) {
+        buses.delete(this); return disconnect.call(this,...args);
+      }
+      AudioBufferSourceNode.prototype.start = function(...args) {
+        clips.push([this.playbackRate.value,this.buffer?.length]);
+        return start.call(this,...args);
+      }
+    }""")
+    mode_panel()
+    expect(page.locator("#modeTonic")).to_have_attribute("data-value","0")
+    expect(page.locator("#targetMode")).to_have_attribute("data-value","minor")
+    cursor = float(page.locator("#seekSlider").input_value())
+    def play(clip):
+        page.evaluate("clips.length=0")
+        control = page.locator('[data-clip="'+clip+'"]')
+        control.press("Enter")
+        page.wait_for_function("clips.length>=10 && buses.size===1")
+        expect(control).to_have_attribute("aria-pressed","true")
+        return page.evaluate("clips.slice()")
+    a = play("original")
+    b = play("arranged")
+    assert len(a)==len(b) and a[0]==b[0] and a[2]!=b[2], (a,b)
+    shot("preview-playing")
+    page.keyboard.press("Escape")
+    page.wait_for_function("buses.size===0")
+    expect(page.locator(".key-trigger")).to_be_focused()
+    assert abs(float(page.locator("#seekSlider").input_value())-cursor)<.1
+    assert not page.evaluate("Object.keys(localStorage).some(k=>k.startsWith('opuslin.key.file:'))")
+    report["preview"] = dict(original=a, arranged=b, stopped=True)
+    scales = {
+        "minor":[0,2,3,5,7,8,10], "harmonic":[0,2,3,5,7,8,11], "melodic":[0,2,3,5,7,9,11],
+        "dorian":[0,2,3,5,7,9,10], "lydian":[0,2,4,6,7,9,11], "mixolydian":[0,2,4,5,7,9,10],
+        "phrygian":[0,1,3,5,7,8,10], "major":[0,2,4,5,7,9,11],
+        "pentatonic":[0,2,4,7,9], "minorPentatonic":[0,3,5,7,10],
+    }
+    for mode, scale in scales.items():
+        mode_panel()
+        if mode=="minor":
+            button("标准转换").click()
+        if page.locator("#targetMode").get_attribute("data-value")!=mode:
+            choose_option(page.locator("#targetMode"),mode)
+        apply()
+        expect(page.locator(".key-badge")).to_have_attribute("data-active","true")
+        actual = [p-60 for p in attacks(mode)]
+        if len(scale)==5:
+            assert set(p%12 for p in actual)==set(scale),actual
+        else:
+            down = scales["minor"] if mode=="melodic" else scale
+            assert actual==scale+[12]+down[::-1], (mode,actual)
+        print(mode,actual)
+        if mode=="dorian":
+            page.locator(".key-export").click()
+            xml=ET.parse(download(button("下载 MusicXML"),"dorian.musicxml"))
+            assert xml.findtext(".//fifths")=="-2" and xml.findtext(".//mode")=="dorian"
+            page.keyboard.press("Escape")
+    assert page.evaluate("Object.values(localStorage).includes('0/minorPentatonic/standard')")
+    import_file("Study.mid",data)
+    expect(page.locator(".key-badge")).to_contain_text("C 小调五声")
+    mode_panel()
+    apply(button("恢复原调"))
+    expect(page.locator(".key-badge")).to_have_attribute("data-active","false")
+    source(data)
+    import_file("Minor.mid",scale_file("Am",[57,59,60,62,64,65,67,69]))
+    track("score")
+    mode_panel()
+    choose_option(page.locator("#modeTonic"),3)
+    expect(page.locator(".mode-result")).to_contain_text("C 大调")
+    apply()
+    assert attacks("a-minor-to-c-major")==[60,62,64,65,67,69,71,72]
+    import_file("Range.mid",scale_file("C",[21,24,28,31]))
+    track("score")
+    edge=take("lowest")
+    mode_panel()
+    page.locator("#applyKey").click()
+    expect(page.locator(".key-panel [role=alert]")).to_contain_text("A0")
+    page.keyboard.press("Escape")
+    compare(edge,take("lowest-preserved"),0)
+    import_file("Unmarked.mid",scale_file(None))
+    page.locator(".key-trigger").click()
+    page.locator("#arrangeMode").click()
+    expect(page.locator(".key-note")).to_contain_text("未标明")
+    expect(page.locator("#applyKey")).to_be_disabled()
+    page.keyboard.press("Escape")
+
+
+def mode_xml():
+    def harmony(name,kind):
+        return f'<harmony><root><root-step>{name}</root-step></root><kind>{kind}</kind></harmony>'
+    def chord(pitches, tie=""):
+        return "".join(f'<note>{"<chord/>" if i else ""}<pitch><step>{p}</step><octave>{4 if p in "GAB" else 5}</octave></pitch><duration>4</duration>{tie}<type>whole</type></note>'
+                       for i,p in enumerate(pitches))
+    data = musicxml().decode().split("<harmony>")[0] + '<barline location="left"><repeat direction="forward"/></barline>'
+    data += harmony("G","dominant")+chord("GBDF")+'</measure><measure number="2">'
+    data += harmony("C","major")+chord("CE",'<tie type="start"/>')+'</measure><measure number="3">'
+    data += chord("CE",'<tie type="stop"/>')+'<barline location="right"><repeat direction="backward"/></barline></measure></part></score-partwise>'
+    data = data.encode()
+    import_file("Cadence.musicxml",data)
+    track("score")
+    original = take("cadence-source")
+    for smart in (False,True):
+        mode_panel()
+        button("智能改编" if smart else "标准转换").click()
+        apply()
+        name = "cadence-smart" if smart else "cadence-standard"
+        take_notes,_,keys = take(name)
+        expected=[67,71 if smart else 70,74,77,72,75]*2
+        assert [p for _,kind,_,p,v in take_notes if kind=="note_on" and v]==expected,take_notes
+        assert [(t,k,v) for t,k,_,_,v in original[0]]==[(t,k,v) for t,k,_,_,v in take_notes]
+        assert keys[0]=="Cm"
+        page.locator(".key-export").click()
+        xml = ET.parse(download(button("下载 MusicXML"),name+".musicxml"))
+        assert len(xml.findall(".//repeat"))==2 and len(xml.findall(".//tie"))==4
+        assert [k.text for k in xml.findall(".//kind")]==["dominant" if smart else "minor-seventh","minor"]
+        page.keyboard.press("Escape")
+        shot(name)
+    source(data)
+    import_file("Changing.musicxml",musicxml())
+    track("score")
+    mode_panel()
+    choose_option(page.locator("#modeTonic"),2)
+    apply()
+    result,_,keys=take("two-keys")
+    assert keys==["Dm","Am"] and [p for _,k,_,p,v in result if k=="note_on" and v]==[62,64,65,68,69,71,72,74],(keys,result)
+    source(musicxml())
+
+
+def mode_public():
+    page.goto(base+"/#key/"+work+"/0",wait_until="domcontentloaded")
+    wait_current()
+    expect(page.locator("#playBtn")).to_be_enabled(timeout=90000)
+    before = take("nocturne-original")
+    page.locator('[data-seek-bar="2"]').first.click()
+    expect(page.locator(".follow-highlight")).to_have_attribute("data-bar","2")
+    page.wait_for_function("Number(document.querySelector('#seekSlider').value)>0")
+    at=float(page.locator('#seekSlider').input_value())
+    mode_panel()
+    choose_option(page.locator('#modeTonic'),-3)
+    expect(page.locator(".mode-result")).to_contain_text("C 自然小调")
+    for m in ("dorian","major","lydian","minor"):
+        page.locator('[data-mode="'+m+'"]').press("Space")
+        expect(page.locator("#targetMode")).to_have_attribute("data-value",m)
+    shot("nocturne-desktop")
+    page.locator("[data-clip=original]").click()
+    page.locator("[data-clip=arranged]").click()
+    apply()
+    expect(page.locator("#listeningVersion")).to_have_attribute("data-value","virtuosonet")
+    expect(page.locator(".key-badge")).to_contain_text("C 自然小调")
+    page.wait_for_function("t=>Math.abs(Number(document.querySelector('#seekSlider').value)-t)<.15",arg=at,timeout=5000)
+    report["playhead"] = [at,float(page.locator('#seekSlider').input_value())]
+    shot("nocturne-applied")
+    changed = take("nocturne-Cm")
+    assert changed[1]==before[1] and changed[1] and changed[2][0]=="Cm"
+    assert sorted((t,k,ch,v) for t,k,ch,p,v in before[0])==sorted((t,k,ch,v) for t,k,ch,p,v in changed[0])
+    assert before[0]!=changed[0]
+    page.locator(".key-export").click()
+    page.locator(".key-row").filter(has_text="分享调性链接").click()
+    share=page.get_by_role("textbox",name="调性链接").input_value()
+    assert share==base+"/#key/"+work+"/-3/minor/smart"
+    report["share"]=share
+    page.keyboard.press("Escape")
+    print_score("nocturne-Cm")
+    page.evaluate("localStorage.setItem('"+pref+"','2')")
+    page.goto("about:blank")
+    page.goto(share,wait_until="domcontentloaded")
+    wait_current()
+    expect(page.locator(".key-badge")).to_contain_text("C 自然小调")
+    assert page.evaluate("localStorage.getItem('"+pref+"')")=="2"
+    page.set_viewport_size(phone)
+    page.locator(".key-badge").tap()
+    page.locator('[data-mode=lydian]').tap()
+    shot("nocturne-phone")
+    apply()
+    expect(page.locator(".key-badge")).to_contain_text("C 利底亚")
+    choose_language(page,"en")
+    for w,h in [(390,844),(320,720),(844,390),(1024,768)]:
+        page.set_viewport_size(dict(width=w,height=h))
+        page.locator(".key-trigger:visible, .key-badge:visible").first.tap()
+        expect(page.locator("#targetMode")).to_contain_text("Lydian")
+        shot("modes-en-"+str(w))
+        if w>880:
+            page.wait_for_function("""() => {
+              const box=document.querySelector('.key-panel').getBoundingClientRect();
+              return box.top>=-1 && box.bottom<=document.querySelector('.player').getBoundingClientRect().top+1;
+            }""",timeout=5000)
+        page.keyboard.press("Escape")
+    page.set_viewport_size(desktop)
+    choose_language(page,"zh-CN")
+    mode_panel()
+    apply(button("恢复原调"))
+    assert not page.evaluate("localStorage.getItem('"+pref+"')")
+    compare(before,take("nocturne-restored"),0)
+
+
+
+
 with sync_playwright() as pw:
     browser = pw.chromium.launch()
     page = browser.new_page(locale="zh-CN", has_touch=True, viewport=desktop, service_workers="block")
     page.set_default_timeout(25000)
     page.on("pageerror",lambda e:report['errors'].append(str(e)))
     mode = sys.argv[3] if len(sys.argv)>3 else "all"
-    if mode not in ("public","private","library","studio","all"):
+    if mode not in ("public","private","library","studio","mode-studio","mode-library","modes","mode-public","mode-files","all"):
         raise ValueError("Invalid scenario")
     try:
         if mode in ("public","all"):
             public()
         if mode in ("private","all"):
             private()
-        if mode=="studio":
-            studio()
-        if mode=="library":
-            library()
+        if mode in ("modes","mode-files"):
+            mode_midi()
+            mode_xml()
+        if mode in ("modes","mode-public"):
+            mode_public()
+        if mode in ("studio","mode-studio"):
+            studio(mode=="mode-studio")
+        if mode in ("library","mode-library"):
+            library(mode=="mode-library")
         assert not report["errors"], report["errors"]
         report["passed"] = True
     finally:

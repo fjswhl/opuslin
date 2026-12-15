@@ -153,3 +153,49 @@
   .key-sheet { animation:key-rise .17s ease-out; }
   @keyframes key-rise { from { opacity:.5; transform:translate(-50%,16px); } }
 }
+
+/* The same key tools sit beside the score and inside the phone sheet. */
+.key-tabs,.mode-method,.mode-auditions,.mode-fields,.mode-styles {
+  display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px;
+}
+.key-tabs,.mode-method {
+  padding:3px; gap:3px; border-radius:13px; background:var(--bg-2);
+}
+.key-tabs { margin:0 0 12px; }
+.key-panel :is(.key-tabs,.mode-method) [data-slot=button] { color:var(--ink-2); padding-inline:4px; border-radius:10px; }
+.key-panel :is(.key-tabs,.mode-method) [aria-pressed=true] {
+  color:var(--ink); background:var(--card-bg); box-shadow:0 1px 4px #32211516,0 0 0 1px #32211508; font-weight:650;
+}
+.mode-result {
+  display:flex; align-items:center; justify-content:center; gap:12px; padding-block:4px 10px;
+  color:var(--ink-2); font:600 17px/1.26 var(--book); text-align:center;
+}
+.mode-result strong { font-size:21px; color:var(--red); }
+.mode-result svg { flex:none; width:18px; color:var(--ink-3); stroke-width:1.5; }
+.mode-fields { grid-template-columns:minmax(96px,.78fr) minmax(0,1.38fr); }
+.mode-fields label { font-size:13px; font-weight:500; color:var(--ink-2); }
+.mode-fields > div > div { width:100%; }
+.mode-fields .choice-trigger { min-height:44px; width:100%; margin-top:4px; justify-content:space-between; font-size:15px; gap:3px; }
+.mode-fields .choice-trigger span { white-space:normal; }
+.mode-styles { gap:6px; margin:10px 0 14px; grid-template-columns:repeat(4,minmax(0,1fr)); }
+.mode-styles [data-slot=button] { padding-inline:2px; font-size:12px; line-height:1.25; text-wrap:balance; }
+.mode-styles [aria-pressed=true],.mode-auditions [aria-pressed=true] {
+  box-shadow:inset 0 0 0 1px var(--red); background:var(--red-soft); color:var(--red);
+}
+.mode-explain,.mode-reflow { color:var(--ink-2); font-size:13px; line-height:1.5; margin:8px 0 10px; }
+.mode-reflow { color:var(--ink-3); font-size:12px; margin:8px 0 0; }
+.mode-auditions [data-slot=button] { padding-inline:4px; }
+.mode-auditions svg { width:15px; height:15px; }
+.key-panel:has(.mode-controls) .key-remember { margin:5px 0 0; }
+.key-panel:has(.mode-controls) .key-actions { margin-top:4px; }
+@media(min-width:881px) {
+  .key-panel:not(.key-sheet) { max-height:calc(100dvh - 126px); overflow-y:auto; scroll-padding:8px; scroll-margin:12px 0 102px; }
+  .key-panel:not(.key-sheet):has(.mode-controls) { scroll-padding-bottom:64px; }
+  .key-panel:not(.key-sheet):has(.mode-controls) .key-actions {
+    position:sticky; bottom:-6px; background:var(--card-bg); padding-block:4px;
+  }
+}
+@media(max-width:375px) {
+  .mode-styles { grid-template-columns:repeat(2,minmax(0,1fr)); }
+  .mode-fields .choice-trigger { font-size:14px; }
+}

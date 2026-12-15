@@ -16,7 +16,7 @@ function openKeyLink() {
   const key = sharedKey(location.hash);
   if (!key) return;
   history.replaceState(history.state, '', '#editor');
-  void useScoreStore.getState().selectPreset(key.id, false, undefined, undefined, key.shift);
+  void useScoreStore.getState().selectPreset(key.id, false, undefined, undefined, key.choice);
 }
 
 // The hand study is opt-in. Keep the rig and renderer off normal playback paths.

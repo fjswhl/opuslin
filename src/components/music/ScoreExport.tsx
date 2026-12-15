@@ -17,6 +17,7 @@ import { Button } from '../ui/button';
 import { Input } from '../ui/input';
 import { Select, SelectOption } from '../ui/select';
 import { t } from '../../i18n';
+import { targetInterval, changedKey } from '../../engine/modes';
 import { shareKey } from '../../store/scoreKeys';
 import { useStudioStore } from '../../store/useStudioStore';
 import { interval, type Transposition } from '../../engine/transpose';
@@ -25,7 +26,7 @@ import { scoreMidiBytes } from '../../engine/takeMidi';
 import { scoreToPerformanceTime } from '../../engine/performanceClock';
 import { convertMidiToMusicXml } from '../../engine/midiToMusicXml';
 import { printScore, renderPaper, scorePdf, type Paper } from '../../engine/scorePrint';
-import { keyLabel, offset } from './keyLabels';
+import { keyLabel, methodName, offset } from './keyLabels';
 import { Signature, type Panel } from './TransposeTools';
 
 function download(blob: Blob, filename: string) {
@@ -42,7 +43,7 @@ function exportMidi(state: Transposition) {
   const bytes = studio.activeMidi();
   const score = state.current.piece.scoreMidi;
   if (
-    !state.semitones ||
+    !changedKey(state) ||
     studio.activeTrack === 'score' ||
     !studio.takes[0]?.scoreBytes ||
     !score.header.keySignatures.length
@@ -62,7 +63,7 @@ function exportMidi(state: Transposition) {
 type Props = { title: string; state: Transposition; score: ScorePreset | null; panel: Panel; show: (v: Panel) => void };
 export default function ScoreExport({ title, state, score, panel, show }: Props) {
   const { current, original, semitones } = state;
-  const link = score ? shareKey(score.id, semitones) : '';
+  const link = score ? shareKey(score.id, state) : '';
   const description = keyLabel(state) + (semitones ? ' (' + offset(semitones) + ')' : '');
   const filename = title + ' - ' + description;
   const [paper, setPaper] = useState<Paper>('A4');
@@ -84,9 +85,18 @@ export default function ScoreExport({ title, state, score, panel, show }: Props)
     <div className="key-summary">
       <div>
         <b>{keyLabel(state)}</b>
-        <small>{semitones ? t('相对原调 {0} 个半音', offset(semitones)) : t('原调')}</small>
+        <small>
+          {state.arrangement
+            ? methodName(state.arrangement)
+            : semitones
+              ? t('相对原调 {0} 个半音', offset(semitones))
+              : t('原调')}
+        </small>
       </div>
-      <Signature by={interval(original.piece.scoreMidi, semitones)!} highlight={!!semitones} />
+      <Signature
+        by={targetInterval(interval(original.piece.scoreMidi, semitones)!, state.arrangement)}
+        highlight={changedKey(state)}
+      />
     </div>
   );
   useEffect(() => {
@@ -230,7 +240,7 @@ export default function ScoreExport({ title, state, score, panel, show }: Props)
             <span>
               <b>MusicXML</b>
               <small>
-                {current.importedScore?.musicXmlText ? t('在制谱软件中继续编辑') : t('由音符重建，部分演奏标记会简化')}
+                {original.importedScore?.musicXmlText ? t('在制谱软件中继续编辑') : t('由音符重建，部分演奏标记会简化')}
               </small>
             </span>
             <Download />

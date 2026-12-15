@@ -1,4 +1,6 @@
-// Public links carry only a catalogue id and an offset. A private file's
+import { modes, changedKey, type KeyChoice, type Mode } from '../engine/modes';
+
+// Public links carry only a catalogue id and a key choice. A private file's
 // fingerprint is used for local preferences and the owner's library only.
 export const validShift = (value: unknown): value is number =>
   typeof value === 'number' && Number.isInteger(value) && Math.abs(value) <= 12;
@@ -10,54 +12,57 @@ export async function scoreIdentity(source: File, id?: string) {
   return 'file:' + Array.from(new Uint8Array(bytes), (b) => b.toString(16).padStart(2, '0')).join('');
 }
 
-export function rememberedShift(identity: string) {
+function encode({ semitones, arrangement }: KeyChoice) {
+  return (
+    String(semitones) + (arrangement ? '/' + arrangement.mode + '/' + (arrangement.smart ? 'smart' : 'standard') : '')
+  );
+}
+function decode(value: string): KeyChoice | undefined {
+  const match = /^(-?\d{1,2})(?:\/([a-zA-Z]+)\/(smart|standard))?$/.exec(value);
+  if (!match || !validShift(Number(match[1]))) return;
+  const semitones = Number(match[1]);
+  if (!match[2]) return { semitones };
+  if (Object.hasOwn(modes, match[2]))
+    return { semitones, arrangement: { mode: match[2] as Mode, smart: match[3] === 'smart' } };
+}
+export function rememberedShift(identity: string): KeyChoice {
   try {
-    const value = Number(localStorage.getItem('opuslin.key.' + identity));
-    if (identity && validShift(value)) return value;
+    const value = identity && localStorage.getItem('opuslin.key.' + identity);
+    if (value) return decode(value) ?? { semitones: 0 };
   } catch {
     /* Local storage is optional. */
   }
-  return 0;
+  return { semitones: 0 };
 }
-
-export function rememberShift(identity: string, shift: number) {
+export function rememberShift(identity: string, choice?: KeyChoice) {
   if (!identity) return false;
   try {
-    if (shift) localStorage.setItem('opuslin.key.' + identity, String(shift));
+    if (choice && changedKey(choice)) localStorage.setItem('opuslin.key.' + identity, encode(choice));
     else localStorage.removeItem('opuslin.key.' + identity);
     return true;
   } catch {
     return false;
   }
 }
-
 const publicId = /^[A-Za-z0-9_-]{1,128}$/;
-export function shareKey(id: string, shift: number) {
-  if (!publicId.test(id) || !validShift(shift)) return '';
-  return location.origin + '/#key/' + id + '/' + shift;
+export function shareKey(id: string, choice: KeyChoice) {
+  if (!publicId.test(id) || !validShift(choice.semitones)) return '';
+  return location.origin + '/#key/' + id + '/' + encode(choice);
 }
-
-// Consume the link before the ordinary editor route is mounted. Never replace
-// a recipient's remembered key with a shared choice.
 export function sharedKey(hash: string) {
-  const [, id, value, extra] = hash.split('/');
-  if (
-    !hash.startsWith('#key/') ||
-    extra !== undefined ||
-    !publicId.test(id) ||
-    !/^-?\d{1,2}$/.test(value) ||
-    !validShift(Number(value))
-  )
-    return;
-  return { id, shift: Number(value) };
+  const [path, id, ...parts] = hash.split('/');
+  if (path !== '#key' || !publicId.test(id)) return;
+  const choice = decode(parts.join('/'));
+  if (choice) return { id, choice };
 }
-
-export type KeyVersion = { identity: string; shift: number; name: string };
+export type KeyVersion = KeyChoice & { identity: string; name: string };
 export function versionLabel(v: KeyVersion) {
-  return 'key-v1|' + v.shift + '|' + v.identity + '|' + v.name;
+  return (v.arrangement ? 'key-v2|' : 'key-v1|') + encode(v) + '|' + v.identity + '|' + v.name;
 }
 export function keyVersion(label: string | null): KeyVersion | null {
-  const match = /^key-v1\|(-?\d{1,2})\|(catalog:[\w-]{1,128}|file:[a-f0-9]{64})\|(.{1,48})$/u.exec(label ?? '');
-  if (!match || !validShift(Number(match[1]))) return null;
-  return { shift: Number(match[1]), identity: match[2], name: match[3] };
+  const match = /^key-v([12])\|([^|]+)\|(catalog:[\w-]{1,128}|file:[a-f0-9]{64})\|(.{1,48})$/u.exec(label ?? '');
+  if (!match) return null;
+  const choice = decode(match[2]);
+  if (!choice || !!choice.arrangement !== (match[1] === '2')) return null;
+  return { ...choice, identity: match[3], name: match[4] };
 }
