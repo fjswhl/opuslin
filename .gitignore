@@ -8,8 +8,20 @@ dist/
 *.log
 .DS_Store
 Thumbs.db
+
+# Local credentials and private keys. Keep sanitized example files available.
 .env
-.env.local
+.env.*
+!.env.example
+!.env.sample
+*.pem
+*.key
+*.p12
+*.pfx
+*.jks
+*.tfstate
+*.tfstate.*
+.secrets/
 
 # Large local runtime/model/soundfont binaries (auto-restored via npm run setup:*)
 public/ort/

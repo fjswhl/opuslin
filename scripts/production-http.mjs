@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 
 const api = 'https://api.cloudflare.com/client/v4/';
 const token = process.env.CLOUDFLARE_API_TOKEN;
-assert(token, 'Missing Cloudflare analytics credentials');
+assert(token, 'Missing Cloudflare zone analytics credentials. Configure CLOUDFLARE_ZONE_ANALYTICS_TOKEN in Actions secrets.');
 
 async function read(path, body) {
   const response = await fetch(api + path, {
