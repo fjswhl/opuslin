@@ -1,0 +1,127 @@
+[
+  {
+    "reference": {
+      "file": "schumann-op68-32-sheherazade.mid",
+      "sha256": "47be402b14717814f5540a4b6f857437ea75a5e596e03fcf5cc98ba78f411995",
+      "notes": 784,
+      "seconds": 206.67,
+      "ornaments": 0,
+      "ornamentCheck": {
+        "printed": 0,
+        "extraAttacks": 0,
+        "issues": []
+      },
+      "pitchHash": "d8287b895bdd9f096d13451ce11d4a8a28e60dcf17a1dd852538b1bd3e391d15",
+      "eventHash": "120450a1514306e678961a46982cb4fa4bb417921f886220618ea2367d569307"
+    }
+  },
+  {
+    "file": "schumann_op68_32.ly",
+    "sha256": "7ae7da41d3587554e18602a2ab872fa48f1d6095f89da30dae310cc43d888477",
+    "notes": 784,
+    "seconds": 206.67,
+    "ornaments": 0,
+    "ornamentCheck": {
+      "printed": 0,
+      "extraAttacks": 0,
+      "issues": []
+    },
+    "pitchHash": "d8287b895bdd9f096d13451ce11d4a8a28e60dcf17a1dd852538b1bd3e391d15",
+    "eventHash": "794501abeed579cc62f73deeab1925a1af00dec565880288b4e5dcc6318aa6f4",
+    "pitchOnset": {
+      "matched": 784,
+      "missing": 0,
+      "extra": 0,
+      "firstMissing": []
+    },
+    "pitchOnsetDuration": {
+      "matched": 776,
+      "missing": 8,
+      "extra": 8,
+      "firstMissing": [
+        [
+          72,
+          66,
+          1
+        ],
+        [
+          72,
+          67,
+          1
+        ],
+        [
+          77,
+          82,
+          1
+        ],
+        [
+          77,
+          83,
+          1
+        ],
+        [
+          72,
+          142,
+          1
+        ],
+        [
+          72,
+          143,
+          1
+        ],
+        [
+          77,
+          158,
+          1
+        ],
+        [
+          77,
+          159,
+          1
+        ]
+      ]
+    },
+    "firstExtra": [
+      [
+        72,
+        66,
+        0.5
+      ],
+      [
+        72,
+        67,
+        0.5
+      ],
+      [
+        77,
+        82,
+        0.5
+      ],
+      [
+        77,
+        83,
+        0.5
+      ],
+      [
+        72,
+        142,
+        0.5
+      ],
+      [
+        72,
+        143,
+        0.5
+      ],
+      [
+        77,
+        158,
+        0.5
+      ],
+      [
+        77,
+        159,
+        0.5
+      ]
+    ]
+  }
+]

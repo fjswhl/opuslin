@@ -1,0 +1,39 @@
+{
+  "origin": "https://opuslin.uk",
+  "steps": {
+    "ties": {
+      "revision": "dbba8c3d354e1507bf82053d1e0c6b63b90f283e",
+      "workflow": "https://github.com/fjswhl/opuslin/actions/runs/49665842927"
+    },
+    "source": {
+      "revision": "f5eab325d9e90859b5119ea83f359ff13982cf60",
+      "workflow": "https://github.com/fjswhl/opuslin/actions/runs/49668342294"
+    },
+    "files": {
+      "revision": "f5eab325d9e90859b5119ea83f359ff13982cf60",
+      "workflow": "https://github.com/fjswhl/opuslin/actions/runs/49668385592"
+    },
+    "indexes": {
+      "revision": "c526f5c851d645d32ba5378bda8cee41c1980147",
+      "workflow": "https://github.com/fjswhl/opuslin/actions/runs/49670337563"
+    }
+  },
+  "catalogSqlSha256": "01747efd765b1ef30763461c4df2097eb37169aafbaa79dcb2dca3321142fdcf",
+  "manifestFilesVerified": 45,
+  "apiDownloadsVerified": 67,
+  "legacyRedirects": {
+    "tchaikovsky_op39_1": "928e8f72045b5e23ebf0b52973d847572702a21b00e122e6ee578f441c046bfb",
+    "tchaikovsky_op39_5": "ef760e0dbd11fefcadbd3f1d3415fe4d1a443ce7f43af3805fd84e3c7739654e",
+    "pdmx_912266": "c2e2e64b90a9851e19c4529fbba251edb647a82e16bee509d791941ecad088af",
+    "tchaikovsky_op39_16": "b65b68630d04552ff7d6f56d0282a219feba407f1038ad544eb4f7d716876628"
+  },
+  "scores": 2989,
+  "classicalScores": 2978,
+  "classicalFormats": {
+    ".ly": 1040,
+    ".mxl": 1713,
+    ".musicxml": 225
+  },
+  "classicalComposers": 215,
+  "played": "tchaikovsky_op39_24"
+}

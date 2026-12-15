@@ -1018,3 +1018,60 @@ date	key	state	evidence	next
 2026-12-16	19418:22	待验收	柴可夫斯基《儿童曲集 Op.39》第 22 首，tchaikovsky_op39_22 · CC0 1.0 · 28158ce72b4d。线上文件与本地一致。	验收署名、下载和跟谱。
 2026-12-16	19418:23	待验收	柴可夫斯基《儿童曲集 Op.39》第 23 首，tchaikovsky_op39_23 · CC0 1.0 · 985e8c3d72d1。线上文件与本地一致。	验收署名、下载和跟谱。
 2026-12-16	19418:24	待验收	柴可夫斯基《儿童曲集 Op.39》第 24 首，tchaikovsky_op39_24 · CC0 1.0 · 581742cbd329。线上文件与本地一致。	验收署名、下载和跟谱。
+2026-12-16	page:13264	进行中	乔普林《The Sycamore》，#447268。	核对首次出版、许可、原作与双手谱表，查重、校对反复和试播。
+2026-12-16	page:13266	进行中	乔普林《The Chrysanthemum》，#449405。	核对首次出版、许可、原作与双手谱表，查重、校对反复和试播。
+2026-12-16	page:13267	进行中	乔普林《The Cascades》，#447507。	核对首次出版、许可、原作与双手谱表，查重、校对反复和试播。
+2026-12-16	page:13269	进行中	乔普林《Bethena》，#447430、#997974。已有内置谱 joplin_bethena。	核对首次出版、许可、原作与双手谱表，查重、校对反复和试播。
+2026-12-16	page:13294	进行中	乔普林《Combination March》，#454748。	核对首次出版、许可、原作与双手谱表，查重、校对反复和试播。
+2026-12-16	page:13296	进行中	乔普林《Augustan Club Waltz》，#439054、#996430。	核对首次出版、许可、原作与双手谱表，查重、校对反复和试播。
+2026-12-16	page:13298	进行中	乔普林《Binks' Waltz》，#448124、#999539。	核对首次出版、许可、原作与双手谱表，查重、校对反复和试播。
+2026-12-16	page:13300	进行中	乔普林《Antoinette》，#996402。	核对首次出版、许可、原作与双手谱表，查重、校对反复和试播。
+2026-12-16	page:13301	进行中	乔普林《School of Ragtime》，#438712。	核对首次出版、许可、原作与双手谱表，查重、校对反复和试播。
+2026-12-16	page:13302	进行中	乔普林《Cleopha》，#454745。	核对首次出版、许可、原作与双手谱表，查重、校对反复和试播。
+2026-12-16	page:1043456	进行中	弗洛伦斯·普莱斯《3 Little Negro Dances》，#650486。	核对首次出版、许可、原作与双手谱表，查重、校对反复和试播。
+2026-12-16	page:1045027	进行中	弗洛伦斯·普莱斯《3 Sketches for Little Pianists》，#651600、#652042。	核对首次出版、许可、原作与双手谱表，查重、校对反复和试播。
+2026-12-16	page:1047795	进行中	弗洛伦斯·普莱斯《Levee Dance》，#653353。	核对首次出版、许可、原作与双手谱表，查重、校对反复和试播。
+2026-12-16	page:1087323	进行中	弗洛伦斯·普莱斯《Thumbnail Sketches of a Day in the Life of a Washerwoman》，#677695。	核对首次出版、许可、原作与双手谱表，查重、校对反复和试播。
+2026-12-16	series:schumann-op68	已验收	舒曼《少年曲集 Op.68》，43/43。分部标题不计序号，附录 30 条单列。新录 20 首，另补第 32 首，保留 22 份。主站检索、原文件、两种 MIDI 导出、起播与跟谱通过。	https://opuslin.uk/#albums/schumann-42bc68e59a3a · artifacts/repertoire/childrens-albums/production.json
+2026-12-16	2707:20	已验收	舒曼《少年曲集 Op.68》第 20 首，schumann_op68_20 · CC0 1.0 · 73f12574ef84。主站下载、署名、第 27 小节跟谱和曲尾通过。	https://opuslin.uk/#albums/schumann-42bc68e59a3a
+2026-12-16	2707:21	已验收	舒曼《少年曲集 Op.68》第 21 首，schumann_op68_21 · CC0 1.0 · d59498be45d7。主站下载、署名、第 13 小节跟谱和曲尾通过。	https://opuslin.uk/#albums/schumann-42bc68e59a3a
+2026-12-16	2707:22	已验收	舒曼《少年曲集 Op.68》第 22 首，schumann_op68_22 · CC0 1.0 · 458545fc6c29。主站下载、署名、第 38 小节跟谱和曲尾通过。	https://opuslin.uk/#albums/schumann-42bc68e59a3a
+2026-12-16	2707:23	已验收	舒曼《少年曲集 Op.68》第 23 首，schumann_op68_23 · CC0 1.0 · af94f086d225。主站下载、署名、第 41 小节跟谱和曲尾通过。	https://opuslin.uk/#albums/schumann-42bc68e59a3a
+2026-12-16	2707:24	已验收	舒曼《少年曲集 Op.68》第 24 首，schumann_op68_24 · CC0 1.0 · cbc093414990。主站下载、署名、第 16 小节跟谱和曲尾通过。	https://opuslin.uk/#albums/schumann-42bc68e59a3a
+2026-12-16	2707:27	已验收	舒曼《少年曲集 Op.68》第 27 首，schumann_op68_27 · CC0 1.0 · 9b11a5b834e6。主站下载、署名、第 30 小节跟谱和曲尾通过。	https://opuslin.uk/#albums/schumann-42bc68e59a3a
+2026-12-16	2707:28	已验收	舒曼《少年曲集 Op.68》第 28 首，schumann_op68_28 · CC0 1.0 · 4be7b988d5b5。主站下载、署名、第 13 小节跟谱和曲尾通过。	https://opuslin.uk/#albums/schumann-42bc68e59a3a
+2026-12-16	2707:29	已验收	舒曼《少年曲集 Op.68》第 29 首，schumann_op68_29 · CC0 1.0 · 1259f674e1e8。主站下载、署名、第 72 小节跟谱和曲尾通过。	https://opuslin.uk/#albums/schumann-42bc68e59a3a
+2026-12-16	2707:30	已验收	舒曼《少年曲集 Op.68》第 30 首，schumann_op68_30 · CC0 1.0 · 7669059926dd。主站下载、署名、第 31 小节跟谱和曲尾通过。	https://opuslin.uk/#albums/schumann-42bc68e59a3a
+2026-12-16	2707:31	已验收	舒曼《少年曲集 Op.68》第 31 首，schumann_op68_31 · CC0 1.0 · 9ee99b6e5b13。主站下载、署名、第 43 小节跟谱和曲尾通过。	https://opuslin.uk/#albums/schumann-42bc68e59a3a
+2026-12-16	2707:32	已验收	舒曼《少年曲集 Op.68》第 32 首，schumann_op68_32 · CC BY-SA 2.5 · 7ae7da41d358。主站下载、署名、第 17 小节跟谱和曲尾通过。	https://opuslin.uk/#albums/schumann-42bc68e59a3a
+2026-12-16	2707:33	已验收	舒曼《少年曲集 Op.68》第 33 首，schumann_op68_33 · CC0 1.0 · 696d34b5505b。主站下载、署名、第 38 小节跟谱和曲尾通过。	https://opuslin.uk/#albums/schumann-42bc68e59a3a
+2026-12-16	2707:34	已验收	舒曼《少年曲集 Op.68》第 34 首，schumann_op68_34 · CC0 1.0 · 6fe72cb412a7。主站下载、署名、第 14 小节跟谱和曲尾通过。	https://opuslin.uk/#albums/schumann-42bc68e59a3a
+2026-12-16	2707:35	已验收	舒曼《少年曲集 Op.68》第 35 首，schumann_op68_35 · CC0 1.0 · 2f44a2586baf。主站下载、署名、第 18 小节跟谱和曲尾通过。	https://opuslin.uk/#albums/schumann-42bc68e59a3a
+2026-12-16	2707:37	已验收	舒曼《少年曲集 Op.68》第 37 首，schumann_op68_37 · CC0 1.0 · 8ddd57b6bb24。主站下载、署名、第 47 小节跟谱和曲尾通过。	https://opuslin.uk/#albums/schumann-42bc68e59a3a
+2026-12-16	2707:38	已验收	舒曼《少年曲集 Op.68》第 38 首，schumann_op68_38 · CC0 1.0 · d4ccc42efcb5。主站下载、署名、第 12 小节跟谱和曲尾通过。	https://opuslin.uk/#albums/schumann-42bc68e59a3a
+2026-12-16	2707:39	已验收	舒曼《少年曲集 Op.68》第 39 首，schumann_op68_39 · CC0 1.0 · ba7a7c163e6b。主站下载、署名、第 65 小节跟谱和曲尾通过。	https://opuslin.uk/#albums/schumann-42bc68e59a3a
+2026-12-16	2707:40	已验收	舒曼《少年曲集 Op.68》第 40 首，schumann_op68_40 · CC0 1.0 · f75f26938076。主站下载、署名、第 57 小节跟谱和曲尾通过。	https://opuslin.uk/#albums/schumann-42bc68e59a3a
+2026-12-16	2707:41	已验收	舒曼《少年曲集 Op.68》第 41 首，schumann_op68_41 · CC0 1.0 · dc2f3f5ec795。主站下载、署名、第 14 小节跟谱和曲尾通过。	https://opuslin.uk/#albums/schumann-42bc68e59a3a
+2026-12-16	2707:42	已验收	舒曼《少年曲集 Op.68》第 42 首，schumann_op68_42 · CC0 1.0 · 72622034fba1。主站下载、署名、第 22 小节跟谱和曲尾通过。	https://opuslin.uk/#albums/schumann-42bc68e59a3a
+2026-12-16	2707:43	已验收	舒曼《少年曲集 Op.68》第 43 首，schumann_op68_43 · CC0 1.0 · 92b13855de5d。主站下载、署名、第 14 小节跟谱和曲尾通过。	https://opuslin.uk/#albums/schumann-42bc68e59a3a
+2026-12-16	series:tchaikovsky-op39	已验收	柴可夫斯基《儿童曲集 Op.39》，24/24。按尤尔根松初版顺序，补 20 首，修订 4 份保留原谱号，云雀之歌补回第 13 至 16 小节。主站检索、原文件、两种 MIDI 导出、起播与跟谱通过。	https://opuslin.uk/#albums/tchaikovsky-605f5804b2a8 · artifacts/repertoire/childrens-albums/production.json
+2026-12-16	19418:2	已验收	柴可夫斯基《儿童曲集 Op.39》第 2 首，tchaikovsky_op39_2 · CC0 1.0 · 89d93aca1471。主站下载、署名、第 51 小节跟谱和曲尾通过。	https://opuslin.uk/#albums/tchaikovsky-605f5804b2a8
+2026-12-16	19418:3	已验收	柴可夫斯基《儿童曲集 Op.39》第 3 首，tchaikovsky_op39_3 · CC0 1.0 · 315c918c4939。主站下载、署名、第 57 小节跟谱和曲尾通过。	https://opuslin.uk/#albums/tchaikovsky-605f5804b2a8
+2026-12-16	19418:4	已验收	柴可夫斯基《儿童曲集 Op.39》第 4 首，tchaikovsky_op39_4 · CC0 1.0 · 207deadbab0f。主站下载、署名、第 29 小节跟谱和曲尾通过。	https://opuslin.uk/#albums/tchaikovsky-605f5804b2a8
+2026-12-16	19418:6	已验收	柴可夫斯基《儿童曲集 Op.39》第 6 首，tchaikovsky_op39_6 · CC0 1.0 · 70e872283dd8。主站下载、署名、第 31 小节跟谱和曲尾通过。	https://opuslin.uk/#albums/tchaikovsky-605f5804b2a8
+2026-12-16	19418:7	已验收	柴可夫斯基《儿童曲集 Op.39》第 7 首，tchaikovsky_op39_7 · CC0 1.0 · fc334c48474e。主站下载、署名、第 38 小节跟谱和曲尾通过。	https://opuslin.uk/#albums/tchaikovsky-605f5804b2a8
+2026-12-16	19418:9	已验收	柴可夫斯基《儿童曲集 Op.39》第 9 首，tchaikovsky_op39_9 · CC0 1.0 · f4a79cab2897。主站下载、署名、第 45 小节跟谱和曲尾通过。	https://opuslin.uk/#albums/tchaikovsky-605f5804b2a8
+2026-12-16	19418:10	已验收	柴可夫斯基《儿童曲集 Op.39》第 10 首，tchaikovsky_op39_10 · CC0 1.0 · 3c62f0daa9d9。主站下载、署名、第 41 小节跟谱和曲尾通过。	https://opuslin.uk/#albums/tchaikovsky-605f5804b2a8
+2026-12-16	19418:11	已验收	柴可夫斯基《儿童曲集 Op.39》第 11 首，tchaikovsky_op39_11 · CC0 1.0 · 991a329b7589。主站下载、署名、第 24 小节跟谱和曲尾通过。	https://opuslin.uk/#albums/tchaikovsky-605f5804b2a8
+2026-12-16	19418:12	已验收	柴可夫斯基《儿童曲集 Op.39》第 12 首，tchaikovsky_op39_12 · CC0 1.0 · 8340208ff34e。主站下载、署名、第 17 小节跟谱和曲尾通过。	https://opuslin.uk/#albums/tchaikovsky-605f5804b2a8
+2026-12-16	19418:13	已验收	柴可夫斯基《儿童曲集 Op.39》第 13 首，tchaikovsky_op39_13 · CC0 1.0 · f6957dd9fc8c。主站下载、署名、第 38 小节跟谱和曲尾通过。	https://opuslin.uk/#albums/tchaikovsky-605f5804b2a8
+2026-12-16	19418:14	已验收	柴可夫斯基《儿童曲集 Op.39》第 14 首，tchaikovsky_op39_14 · CC0 1.0 · 22562f9d7d2a。主站下载、署名、第 22 小节跟谱和曲尾通过。	https://opuslin.uk/#albums/tchaikovsky-605f5804b2a8
+2026-12-16	19418:15	已验收	柴可夫斯基《儿童曲集 Op.39》第 15 首，tchaikovsky_op39_15 · CC0 1.0 · ca96c2757c62。主站下载、署名、第 40 小节跟谱和曲尾通过。	https://opuslin.uk/#albums/tchaikovsky-605f5804b2a8
+2026-12-16	19418:17	已验收	柴可夫斯基《儿童曲集 Op.39》第 17 首，tchaikovsky_op39_17 · CC0 1.0 · 67ef8ad8791f。主站下载、署名、第 20 小节跟谱和曲尾通过。	https://opuslin.uk/#albums/tchaikovsky-605f5804b2a8
+2026-12-16	19418:18	已验收	柴可夫斯基《儿童曲集 Op.39》第 18 首，tchaikovsky_op39_18 · CC0 1.0 · 11ea8ce1d88d。主站下载、署名、第 36 小节跟谱和曲尾通过。	https://opuslin.uk/#albums/tchaikovsky-605f5804b2a8
+2026-12-16	19418:19	已验收	柴可夫斯基《儿童曲集 Op.39》第 19 首，tchaikovsky_op39_19 · CC0 1.0 · b05d7f2c4dad。主站下载、署名、第 38 小节跟谱和曲尾通过。	https://opuslin.uk/#albums/tchaikovsky-605f5804b2a8
+2026-12-16	19418:20	已验收	柴可夫斯基《儿童曲集 Op.39》第 20 首，tchaikovsky_op39_20 · CC0 1.0 · 226638e71366。主站下载、署名、第 35 小节跟谱和曲尾通过。	https://opuslin.uk/#albums/tchaikovsky-605f5804b2a8
+2026-12-16	19418:21	已验收	柴可夫斯基《儿童曲集 Op.39》第 21 首，tchaikovsky_op39_21 · CC0 1.0 · 814055e983e2。主站下载、署名、第 38 小节跟谱和曲尾通过。	https://opuslin.uk/#albums/tchaikovsky-605f5804b2a8
+2026-12-16	19418:22	已验收	柴可夫斯基《儿童曲集 Op.39》第 22 首，tchaikovsky_op39_22 · CC0 1.0 · 28158ce72b4d。主站下载、署名、第 26 小节跟谱和曲尾通过。	https://opuslin.uk/#albums/tchaikovsky-605f5804b2a8
+2026-12-16	19418:23	已验收	柴可夫斯基《儿童曲集 Op.39》第 23 首，tchaikovsky_op39_23 · CC0 1.0 · 985e8c3d72d1。主站下载、署名、第 26 小节跟谱和曲尾通过。	https://opuslin.uk/#albums/tchaikovsky-605f5804b2a8
+2026-12-16	19418:24	已验收	柴可夫斯基《儿童曲集 Op.39》第 24 首，tchaikovsky_op39_24 · CC0 1.0 · 581742cbd329。主站下载、署名、第 41 小节跟谱和曲尾通过。	https://opuslin.uk/#albums/tchaikovsky-605f5804b2a8

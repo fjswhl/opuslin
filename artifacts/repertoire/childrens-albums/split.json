@@ -1,0 +1,290 @@
+{
+  "1": {
+    "title": "1. Morning Prayer",
+    "start": 1,
+    "end": 24,
+    "bars": 24,
+    "heads": 252,
+    "clefs": [
+      "G",
+      "F"
+    ],
+    "sha256": "2c5f8145fad3fd47bdc60236b3d645ba9aebdbe70a0d69738cd9cfacbc011814"
+  },
+  "2": {
+    "title": "2. Winter Morning",
+    "start": 25,
+    "end": 88,
+    "bars": 64,
+    "heads": 498,
+    "clefs": [
+      "G",
+      "F"
+    ],
+    "sha256": "11e392969ff3183abc4641f02fe4ccc39999d965b350466b820aca92769b81fe"
+  },
+  "3": {
+    "title": "3. Playing Hobby-Horses",
+    "start": 89,
+    "end": 160,
+    "bars": 72,
+    "heads": 854,
+    "clefs": [
+      "G",
+      "F"
+    ],
+    "sha256": "debb38a984e20e7d7ff00271a3b64c969320fd81143c9c147bde61aa99ac35e9"
+  },
+  "4": {
+    "title": "4. Mama",
+    "start": 161,
+    "end": 196,
+    "bars": 36,
+    "heads": 445,
+    "clefs": [
+      "G",
+      "F"
+    ],
+    "sha256": "2de544861cf2c125c388dd660c44db7112676afb4b9a24be4c5e9ee247637add"
+  },
+  "5": {
+    "title": "5. March of the Wooden Soldiers",
+    "start": 197,
+    "end": 244,
+    "bars": 48,
+    "heads": 317,
+    "clefs": [
+      "G",
+      "F"
+    ],
+    "sha256": "3e3e45e69be19588c65e04947c67bc6e23313d579d0458ef5528a17c171597b6"
+  },
+  "6": {
+    "title": "6. The Sick Doll",
+    "start": 245,
+    "end": 286,
+    "bars": 42,
+    "heads": 166,
+    "clefs": [
+      "G",
+      "F"
+    ],
+    "sha256": "2f9695614e883f0cdb2b9c9e098dbb46cdb3d78eb17b7c0bd481226f2db291f2"
+  },
+  "7": {
+    "title": "7. The Doll's Funeral",
+    "start": 287,
+    "end": 334,
+    "bars": 48,
+    "heads": 291,
+    "clefs": [
+      "G",
+      "F"
+    ],
+    "sha256": "c9c2dcc0954fac84139f7ad264a42eda70afdd77f9a01d5f2d4969cf98018e30"
+  },
+  "8": {
+    "title": "8. Waltz",
+    "start": 335,
+    "end": 419,
+    "bars": 85,
+    "heads": 763,
+    "clefs": [
+      "G",
+      "F"
+    ],
+    "sha256": "fbc366d2e9db5617d8e9c1418780dd86fdfda5f9793688201dbaa19ac5418efc"
+  },
+  "9": {
+    "title": "9. The New Doll",
+    "start": 420,
+    "end": 476,
+    "bars": 57,
+    "heads": 347,
+    "clefs": [
+      "G",
+      "F"
+    ],
+    "sha256": "c4e9d221aabc6bc17ee1467018828a5449826a5e45b6a2b3f9b637f97c8d9909"
+  },
+  "10": {
+    "title": "10. Mazurka",
+    "start": 477,
+    "end": 528,
+    "bars": 52,
+    "heads": 445,
+    "clefs": [
+      "G",
+      "F"
+    ],
+    "sha256": "140119963a9a10e19cabce98e42472b304ea832d2192ce141a9ce279d72af5eb"
+  },
+  "11": {
+    "title": "11. Russian Song",
+    "start": 529,
+    "end": 558,
+    "bars": 30,
+    "heads": 230,
+    "clefs": [
+      "G",
+      "F"
+    ],
+    "sha256": "fdf4c9d200d1228258aafd4b8770a900facd3dc4646de2a713958009b84fbc2e"
+  },
+  "12": {
+    "title": "12. The Harmonica Player",
+    "start": 559,
+    "end": 581,
+    "bars": 23,
+    "heads": 412,
+    "clefs": [
+      "G",
+      "F"
+    ],
+    "sha256": "44487c631d894c98ec55d5d2a3240b216c311b9513d38e55093c59fb88bf74a9"
+  },
+  "13": {
+    "title": "13. Kamarinskaya",
+    "start": 582,
+    "end": 630,
+    "bars": 49,
+    "heads": 396,
+    "clefs": [
+      "G",
+      "F"
+    ],
+    "sha256": "bfb2f7dafb71279b8f8336c2c7b50b0453c13b1c9a2efc6a83af9cd12d0e71c5"
+  },
+  "14": {
+    "title": "14. Polka",
+    "start": 631,
+    "end": 660,
+    "bars": 30,
+    "heads": 343,
+    "clefs": [
+      "G",
+      "G"
+    ],
+    "sha256": "b4aa071e777361481ab7c7b7f65c1f76245363d53a530cb330a31d0bb2414b77"
+  },
+  "15": {
+    "title": "15. Italian Song",
+    "start": 661,
+    "end": 709,
+    "bars": 49,
+    "heads": 359,
+    "clefs": [
+      "G",
+      "F"
+    ],
+    "sha256": "b61c71904af34b2168ea05ac15fcbf0adf43bc6ddd791c09de405bc5d4ddc766"
+  },
+  "16": {
+    "title": "16. Old French Song",
+    "start": 710,
+    "end": 742,
+    "bars": 33,
+    "heads": 209,
+    "clefs": [
+      "G",
+      "F"
+    ],
+    "sha256": "22c4421ecb6f0e9088ba9ff4613576f152ec69b732462828716adb61d3725aee"
+  },
+  "17": {
+    "title": "17. German Song",
+    "start": 743,
+    "end": 768,
+    "bars": 26,
+    "heads": 311,
+    "clefs": [
+      "G",
+      "F"
+    ],
+    "sha256": "64446349b63fe16bfbd1d1b9016d9540a56ebb78e641fee920e4fdc945fd93c7"
+  },
+  "18": {
+    "title": "18. Neapolitan Song",
+    "start": 769,
+    "end": 822,
+    "bars": 54,
+    "heads": 774,
+    "clefs": [
+      "G",
+      "F"
+    ],
+    "sha256": "266ef9683d501edde4930cb86eeeb71fef72bfa7760416f300aa785406fc98a7"
+  },
+  "19": {
+    "title": "19. Nanny's Story",
+    "start": 823,
+    "end": 870,
+    "bars": 48,
+    "heads": 517,
+    "clefs": [
+      "G",
+      "F"
+    ],
+    "sha256": "19e765001ee718dd70c4cb35d4b124dc121d6996938ba45a66a495983abdb86e"
+  },
+  "20": {
+    "title": "20. Baba-Yaga",
+    "start": 871,
+    "end": 916,
+    "bars": 46,
+    "heads": 460,
+    "clefs": [
+      "G",
+      "F"
+    ],
+    "sha256": "05af7ccad314177cb2f5000781fa9939107f81463ecdf0ac103749a75469c59a"
+  },
+  "21": {
+    "title": "21. Sweet Dreams",
+    "start": 917,
+    "end": 964,
+    "bars": 48,
+    "heads": 581,
+    "clefs": [
+      "G",
+      "F"
+    ],
+    "sha256": "31983fa882cd10a3fa7983ad40e50186c822ff4e6da93819e82611926cb2e34c"
+  },
+  "22": {
+    "title": "22. Lark Song",
+    "start": 965,
+    "end": 992,
+    "bars": 28,
+    "heads": 457,
+    "clefs": [
+      "G",
+      "F"
+    ],
+    "sha256": "7c17252d721e7d03d6f755053af035d5525eca52abdb2bf2d407345ce97f546d"
+  },
+  "23": {
+    "title": "23. The Organ Grinder",
+    "start": 993,
+    "end": 1024,
+    "bars": 32,
+    "heads": 323,
+    "clefs": [
+      "G",
+      "F"
+    ],
+    "sha256": "2881eca4df1e04445cb2c45877607cef8347e9c249fbcc43cd6553f671a22088"
+  },
+  "24": {
+    "title": "24. In Church",
+    "start": 1025,
+    "end": 1076,
+    "bars": 52,
+    "heads": 414,
+    "clefs": [
+      "G",
+      "F"
+    ],
+    "sha256": "297365a8d28eb2e70d3c7b40112f03511847ed5ba0dbaa418e95c40f2c935d9c"
+  }
+}
