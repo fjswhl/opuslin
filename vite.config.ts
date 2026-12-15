@@ -5,9 +5,10 @@ import tailwindcss from '@tailwindcss/vite';
 
 import { opuslinPwa } from './scripts/pwa-build.mjs';
 import { lilypondWasm } from './scripts/lilypond-wasm.mjs';
+import { licenses } from './scripts/licenses.mjs';
 
 export default defineConfig({
-  plugins: [react(), tailwindcss(), lilypondWasm(), opuslinPwa()],
+  plugins: [react(), tailwindcss(), lilypondWasm(), licenses(), opuslinPwa()],
   resolve: {
     alias: { '@': fileURLToPath(new URL('./src', import.meta.url)) },
   },

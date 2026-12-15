@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { AudioLines, BookOpen, Disc3, LibraryBig, Menu, Plus, Search, User, Users, X } from 'lucide-react';
+import { AudioLines, BookOpen, CodeXml, Disc3, LibraryBig, Menu, Plus, Search, User, Users, X } from 'lucide-react';
 import { Popover } from 'radix-ui';
 import { t, setLocale, useLocale, type Locale } from '../../i18n';
 import { pageTitles, type Page } from '../../navigation';
@@ -188,6 +188,10 @@ export function RecordHeader({
                     {t(pageTitles.profile)}
                   </a>
                 )}
+                <a href="/licenses/" target="_blank" rel="noopener noreferrer">
+                  <CodeXml />
+                  {t('源代码与许可证')}
+                </a>
               </nav>
               <Button
                 className="menu-language"

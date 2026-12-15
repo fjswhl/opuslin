@@ -12,8 +12,22 @@ On-device audio transcription models:
   Code: https://github.com/muscriptor/muscriptor (MIT License)
   Model Weights License: CC BY-NC 4.0 (Non-Commercial use only)
 
+Opuslin converts both MuScriptor models to Q4 for browser inference. See MuScriptor-MIT.txt for the code license.
+The weights and quantized versions retain https://creativecommons.org/licenses/by-nc/4.0/.
+
+- Transkun 2.0 by Yujia Yan
+  Source: https://github.com/Yujia-Yan/Transkun
+  Code: MIT. See Transkun-MIT.txt. Confirm the checkpoint terms before redistribution.
+  Opuslin exports pretrained/2.0.pt to three ONNX graphs with FP16 weights and separate DSP tables.
+
+- MIDI2ScoreTransformer by Tim Felix Beyer and collaborators
+  Source: https://github.com/TimFelixBeyer/MIDI2ScoreTransformer
+  Weights: https://github.com/TimFelixBeyer/MIDI2ScoreTransformer/releases/tag/v0.0.1
+  Opuslin exports separate RoFormer encoder and decoder step graphs for browser inference.
+  No explicit redistribution license found for the checkpoint. Obtain permission before redistributing the model or its conversions.
+
 Multi-instrument playback SoundFont:
 
 - MuseScore_General.sf3 (38 MB General MIDI 128 instruments + percussion, Vorbis-compressed SF3)
   Source: https://ftp.osuosl.org/pub/musescore/soundfont/MuseScore_General/ (re-hosted at https://huggingface.co/MuScriptor/assets)
-  License: MIT License
+  License: MIT License. See MuseScore-General.txt for acknowledgements and the full terms.

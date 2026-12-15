@@ -4,7 +4,7 @@
 
 **[Opuslin · See the Music](https://opuslin.uk/)** lets you listen to complete classical piano performances, follow the score in real time and hear how the harmony changes. The browser engraves scores, generates performances and renders piano audio on your device.
 
-[Quick start](#quick-start) · [Product roadmap](PRODUCT.md) · [Work catalogue](catalog/works/README.md) · [Repertoire plan](catalog/REPERTOIRE.md) · [Repertoire skill](.agents/skills/pianora-repertoire/SKILL.md) · [Catalogue storage and imports](catalog/README.md)
+[Quick start](#quick-start) · [Product roadmap](PRODUCT.md) · [Work catalogue](catalog/works/README.md) · [Repertoire plan](catalog/REPERTOIRE.md) · [Repertoire skill](.agents/skills/pianora-repertoire/SKILL.md) · [Catalogue storage and imports](catalog/README.md) · [AGPLv3](LICENSE) · [Third-party notices](THIRD_PARTY_NOTICES.md)
 
 ## Quick start
 
@@ -18,7 +18,7 @@ npm run dev
 
 Open [the local app](http://127.0.0.1:5173/) and press play in **Discover**. The first visit defaults to Chinese. Select **English** at the top of the page to switch languages. Vite proxies public catalogue and preset requests to [opuslin.uk](https://opuslin.uk/) by default. Set `PIANORA_CATALOG_ORIGIN` to use a different catalogue server.
 
-See [local models and builds](#local-models-and-builds) to generate performances. To contribute, start with the [project rules](AGENTS.md) for interface changes or the [score review guide](catalog/works/review/README.md) for music. The [roadmap](PRODUCT.md#free-access-and-open-development) covers the project’s plans for open development and licensing.
+See [local models and builds](#local-models-and-builds) to generate performances. To contribute, start with the [project rules](AGENTS.md) for interface changes or the [score review guide](catalog/works/review/README.md) for music. See the [roadmap](PRODUCT.md#free-access-and-open-development) for the project’s open development goals.
 
 ## Find music
 
@@ -288,9 +288,17 @@ src/
 
 ---
 
+## License
+
+Copyright © 2026 Opuslin contributors. You may redistribute and modify Opuslin’s original software under the [GNU Affero General Public License, version 3 only](LICENSE) (`AGPL-3.0-only`). The software is distributed without warranty, including any implied warranty of merchantability or fitness for a particular purpose.
+
+Open **More actions → Source & licenses** in the app or visit the [source and licenses page](https://opuslin.uk/licenses/). If you run a modified version as a network service, prominently offer its users the corresponding source at no charge. Keep the source and build scripts for the version they actually use available. The GitHub Actions build uses `GITHUB_REPOSITORY` and `GITHUB_SHA` for the links. For other deployments, set both to the public GitHub repository and full commit of your build or adapt [the source links](scripts/licenses.mjs) to your hosting provider.
+
+The build renders the notices and collects package terms and score credits without adding them to the player bundle. To verify a local preview with Playwright and Chromium installed, run `python3 scripts/verify-licenses.py http://127.0.0.1:4173 artifacts/licenses`. For a deployed build, use its origin and append `--revision` followed by the full commit SHA. The check saves screenshots, license file hashes and coverage counts.
+
 ## Credits and third-party assets
 
-The [project roadmap](PRODUCT.md#free-access-and-open-development) tracks licensing for the application code. Scores, recordings, models and samples have their own credits and terms. The [catalogue guide](catalog/README.md#additional-piano-collections) identifies collections restricted to noncommercial use.
+Read the [third-party notices](THIRD_PARTY_NOTICES.md) before redistributing assets. Scores, recordings, fonts, models and samples retain separate terms. Some are restricted to noncommercial use. Confirm any outstanding permissions for your distribution. The [catalogue guide](catalog/README.md#additional-piano-collections) identifies restricted score collections.
 
 - [SyMuPe / PianoFlow-base](https://huggingface.co/SyMuPe/PianoFlow-base) generates expressive performances.
 - [@sightread/lilypond-wasm](https://www.npmjs.com/package/@sightread/lilypond-wasm) compiles LilyPond in the browser.
