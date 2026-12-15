@@ -57,6 +57,15 @@ Discover rotates the featured recording daily using your device’s date. Recent
 
 After updating a bundled LilyPond source, run `node scripts/prepare-score-playback.mjs` from the repository root to rebuild the baseline performance. If the source digest matches, the browser loads the MIDI and performance markings together. It compiles other library editions on first use and can reuse the local cache. Directly uploaded scores stay out of that cache.
 
+### Transpose a piano score
+
+Select **Transpose** beside the score (beside the title on a phone). Choose a target key, step by semitone or try a suggested key with fewer accidentals. The range is at most one octave in either direction, within A0–C8. Scores with no explicit key signature offer semitone changes. Applying a change keeps the current playback position and shifts the notation, keyboard and both listening tracks together. **Reset key** restores the original. On a featured recording, **Open & transpose** opens the playable score and leaves the recording unchanged.
+
+- **Remember this key** stores an offset on this device for the current catalogue piece or file fingerprint. A shared catalogue link opens its specified key without replacing the listener's preference.
+- **Save version** stores the original source and a named offset in the signed-in user's private library. Local transposition and export work without an account. Imported files have no public key link.
+- **Export** provides the current performance as MIDI, a printable A4 or Letter PDF and MusicXML. PDFs contain high-resolution rendered pages. MusicXML and MXL imports keep their original notation structure. MIDI and LilyPond exports to MusicXML reconstruct notation from the written notes, so layout and expression markings can differ. Use **Download original score** to keep the source file.
+- To repeat the browser checks, install Chromium with Playwright and run `uv run --with playwright --with mido --with pymupdf python scripts/verify-transpose.py http://127.0.0.1:5173 artifacts/transpose`. The command saves screenshots, MIDI comparisons, MusicXML and independently rendered PDF pages. The optional `library` mode uses only local signed test sessions from `scripts/ci-accounts.sh`.
+
 ### Verify playback
 
 Use a local Worker with `catalog/seed` imported and the piano and model assets installed. The following checks need Python Playwright, mido and Chrome. Adjust the port to match your server. The final script’s `--transcribe` option also needs WebGPU and the Small Q4 model.

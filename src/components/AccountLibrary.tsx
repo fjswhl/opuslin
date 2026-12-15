@@ -7,6 +7,7 @@ import type { ReactNode } from 'react';
 import { captureNotation, packNotation, unpackNotation, notationFromSource } from '../engine/savedNotation';
 import { Button } from './ui/button';
 import { Card } from './ui/card';
+import { keyVersion } from '../store/scoreKeys';
 import { useScoreStore } from '../store/useScoreStore';
 
 import { ClerkFailed, ClerkProvider, SignIn, useAuth, useClerk, useUser } from '@clerk/react';
@@ -16,7 +17,7 @@ interface Draft { title: string; source?: File; notation?: Blob; performance?: U
 type Intent = 'editor' | 'studio';
 
 type GetToken = () => Promise<string | null>;
-async function api(getToken: GetToken, path: string, body?: FormData | Blob, method = body ? 'POST' : 'GET', optional = false) {
+export async function api(getToken: GetToken, path: string, body?: FormData | Blob, method = body ? 'POST' : 'GET', optional = false) {
   const token = await getToken();
   if (!token) throw new LocalizedError("登录已过期，请重新打开我的曲库并登录。");
   const response = await fetch('/api/' + path, {
@@ -66,7 +67,7 @@ function navigate(to: string) {
   location.assign(url.href);
 }
 
-function AccountProvider({publishableKey, children, recovery}: {publishableKey:string; children:ReactNode; recovery?:ReactNode}) {
+export function AccountProvider({publishableKey, children, recovery}: {publishableKey:string; children:ReactNode; recovery?:ReactNode}) {
   const base = getLocale() === 'zh-CN' ? zhCN : undefined;
   const localization = {
     ...base,
@@ -80,7 +81,7 @@ function AccountProvider({publishableKey, children, recovery}: {publishableKey:s
   </ClerkProvider>;
 }
 
-function Login() {
+export function Login() {
   const [ready,setReady] = useState(false);
   useEffect(() => {
     const current = new URL(location.href);
@@ -249,9 +250,15 @@ function PrivateLibrary({search}:{search:string}) {
     setStatus(() => message(share_id ? "有链接的人都可以试听这版演奏。" : "已取消公开分享。"));
   }
   async function openScore(item:Item) {
+    const key = !item.has_performance ? keyVersion(item.take_label) : null;
+    if (key?.identity.startsWith('catalog:')) {
+      void useScoreStore.getState().selectPreset(key.identity.slice(8), false, undefined, undefined, key.shift);
+      location.hash = 'editor';
+      return;
+    }
     const file = new File([await (await api(getToken,'library/'+item.id+'/source')).blob()],item.filename);
     if (!mounted.current) return;
-    if (!await useScoreStore.getState().importFile(file)) throw new LocalizedError("无法打开这份乐谱。");
+    if (!await useScoreStore.getState().importFile(file, key?.shift)) throw new LocalizedError("无法打开这份乐谱。");
     if (mounted.current) location.hash='editor';
   }
   async function download(item:Item) {
@@ -292,7 +299,7 @@ function PrivateLibrary({search}:{search:string}) {
         return <li key={item.id}><div className="work-main">
           <div aria-hidden="true" className={'work-cover '+(performance?'disc-cover':'score-cover')}>{performance?<Jacket id={4} subtitle="Performance"/>:<FileMusic/>}</div>
           <div className="work-info"><div className="work-meta">{performance?t("演奏"):t("乐谱")}<span>·</span><time dateTime={new Date(item.created_at).toISOString()}>{date.format(item.created_at)}</time></div>
-            <h3>{item.title}</h3><small>{item.take_label || item.filename}</small></div>
+            <h3>{item.title}</h3><small>{!performance && keyVersion(item.take_label) ? t('调性版本') : item.take_label || item.filename}</small></div>
           <span className="work-visibility">{item.share_id?<Link2 size={14}/>:<LockKeyhole size={14}/>}
             {item.share_id?t("已分享"):t("仅自己可见")}</span>
           <Button variant="outline" size="sm" className="work-open" disabled={busy} onClick={()=>void run(()=>performance?openPerformance(item):openScore(item))}>

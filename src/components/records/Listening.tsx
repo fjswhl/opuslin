@@ -1,8 +1,11 @@
+import { Dialog } from 'radix-ui';
+import { useScoreStore } from '../../store/useScoreStore';
+import '../music/transpose.css';
 import { StandLink } from '../music/StandLink';
 import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import {
-  ArrowLeft, ArrowUpRight, AudioLines, BookOpen, ChevronDown, Download, ListMusic,
-  Pause, Play, SkipBack, SkipForward, LoaderCircle,
+  ArrowLeft, ArrowUpDown, ArrowUpRight, AudioLines, BookOpen, ChevronDown, Download, ListMusic,
+  Pause, Play, SkipBack, SkipForward, LoaderCircle, X,
 } from 'lucide-react';
 import { getLocale, t } from '../../i18n';
 import { composerHref, pageTitles, type ReturnPage } from '../../navigation';
@@ -196,11 +199,30 @@ export function Listening({
             {t(returnTo === 'library' ? '返回唱片馆' : returnTo === 'composers' ? '作曲家目录' : pageTitles[returnTo])}
           </a>
         </Button>
+        <Dialog.Root key={album.score}>
+          <Dialog.Trigger asChild><Button variant="ghost" className="record-key"><ArrowUpDown/>{t('移调')}</Button></Dialog.Trigger>
+          <Dialog.Portal>
+            <Dialog.Overlay className="key-dim"/>
+            <Dialog.Content className="record-key-box">
+              <div className="key-top"><Dialog.Title>{t('移调这首作品')}</Dialog.Title>
+                <Dialog.Close asChild><Button variant="ghost" size="icon" aria-label={t('关闭')}><X/></Button></Dialog.Close>
+              </div>
+              <Dialog.Description>{t('精选录音保留原调。打开作品后，可以同步调整乐谱、演奏和琴键。')}</Dialog.Description>
+              <div className="key-actions">
+                <Dialog.Close asChild><Button variant="ghost">{t('继续听原版')}</Button></Dialog.Close>
+                <Button onClick={() => {
+                  openScore(album.score);
+                  useScoreStore.setState({openTranspose:true});
+                }}>{t('打开作品并移调')}<ArrowUpRight/></Button>
+              </div>
+            </Dialog.Content>
+          </Dialog.Portal>
+        </Dialog.Root>
         <ShareRecord key={id} index={id} />
         <Button variant="ghost" asChild>
-          <a href={downloads['../../assets/records/full/' + album.score + '.mid']} download={album.score + '.mid'}>
+          <a aria-label={t('下载 MIDI')} href={downloads['../../assets/records/full/' + album.score + '.mid']} download={album.score + '.mid'}>
             <Download />
-            {t('下载 MIDI')}
+            <span>{t('下载 MIDI')}</span>
           </a>
         </Button>
       </div>

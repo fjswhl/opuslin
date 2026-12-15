@@ -1,7 +1,9 @@
+import { TransposeTools, type KeyProps, type Panel } from './TransposeTools';
+import { keyLabel, offset } from './keyLabels';
 import { StandLink } from './StandLink';
 import { useScoreArtwork } from '../repertoire/albumIndex';
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { ChevronLeft, ChevronRight, Download, Expand, LoaderCircle, Pause, Piano, Play, RotateCcw, Shrink } from 'lucide-react';
+import { ArrowUpDown, ChevronLeft, ChevronRight, Download, Expand, LoaderCircle, Pause, Piano, Play, RotateCcw, Shrink } from 'lucide-react';
 import { pianoPlayer } from '../../engine/instances';
 import { measureGrid, type MeasureTime } from '../../engine/scoreStructure';
 import { display, t } from '../../i18n';
@@ -51,6 +53,7 @@ export function MusicDesk({
   tracks,
   cover,
   actions,
+  transpose,
   footer,
   studio = false,
 }: {
@@ -61,10 +64,14 @@ export function MusicDesk({
   queue?: ReactNode;
   tracks?: ReturnType<typeof useAlbumTracks>;
   cover: number;
+  transpose?: KeyProps;
   actions?: ReactNode;
   footer?: ReactNode;
   studio?: boolean;
 }) {
+  const [panel, showPanel] = useState<Panel>(transpose?.startOpen ? 'key' : null);
+  const shift = transpose?.state.semitones ?? 0;
+  const name = transpose && shift ? keyLabel(transpose.state) : '';
   const midi = useStudioStore((s) => s.scoreMidi)!;
   const takes = useStudioStore((s) => s.takes);
   const active = useStudioStore((s) => s.activeTakeId);
@@ -150,11 +157,15 @@ export function MusicDesk({
   }
   if (!count) return <p role="alert">{t('这份乐谱没有可跟随的小节。')}</p>;
   return (
-    <section className={'music-desk' + (studio ? ' desk-studio' : '')}>
+    <section className={'music-desk' + (transpose ? ' has-key-tools' : '') + (studio ? ' desk-studio' : '')}>
       {!studio && (
         <div className="piece-identity">
           <PieceHeading artwork={artwork} cover={cover} artist={<>{artist}{queue}</>} title={title}>
             <span>{fmtTime(duration)} · {t('{0} 小节', count)}</span>
+            {transpose && <Button variant="ghost" disabled={busy} className="key-badge" data-active={!!shift}
+              onClick={() => showPanel('key')} aria-expanded={!!panel} aria-haspopup="dialog">
+              <ArrowUpDown />{name ? <>{name}<i> · {offset(shift)}</i></> : t('移调')}
+            </Button>}
           </PieceHeading>
           {album && <div className="piece-album">{album}{tracks?.picker}</div>}
           <div className="piece-play" data-album={!!tracks} role="group" aria-label={t('播放控制')}>
@@ -201,10 +212,11 @@ export function MusicDesk({
           )}
           <div className="piece-options" role="group" aria-label={t('演奏工具')}>
             <StandLink id={pieceId} mode="track" />
+            {transpose ? <TransposeTools {...transpose} panel={panel} show={showPanel} disabled={busy} title={title} /> :
             <Button variant="ghost" onClick={() => useStudioStore.getState().downloadMidi()}>
               <Download aria-hidden />
               <span>{t('下载 MIDI')}</span>
-            </Button>
+            </Button>}
             {footer}
           </div>
         </div>
@@ -267,7 +279,7 @@ export function MusicDesk({
             <div className="score-binding" aria-hidden="true" />
             <div className="score-ribbon" aria-hidden="true" />
             <div className="score-book-heading" aria-hidden="true">
-              <span className="score-book-title">{scoreTitle || title}</span>
+              <span className="score-book-title">{scoreTitle || title}{name && ' · ' + name}</span>
             </div>
             <div>
               <FollowScorePanel harmony={harmony} degrees={false} onTimeline={receive} />

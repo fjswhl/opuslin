@@ -97,7 +97,7 @@ export function StudioPanel({ publishableKey }: { publishableKey: string | null 
   const source = useStudioStore((s) => s.performanceSource);
   const performanceBars = useStudioStore((s) => s.totalBars);
   const writtenBars = useScoreStore((s) =>
-    source && s.originalFile === source && s.importedScore?.kind === 'musicxml'
+    source && (s.transposition?.current.source ?? s.originalFile) === source && s.importedScore?.kind === 'musicxml'
       ? s.importedScore.barCount
       : undefined,
   );

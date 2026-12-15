@@ -8,7 +8,7 @@ from time import monotonic
 
 import mido
 from playwright.sync_api import expect, sync_playwright
-from control_actions import choose_option
+from control_actions import midi_download, choose_option
 
 origin, directory = sys.argv[1:]
 url = origin.rstrip("/") + "/#editor"
@@ -75,8 +75,7 @@ def automatic(page):
     page.on("request", lambda r: requests.append(r.url) if "/performance-packs/" in r.url else None)
     version = listen(page, "coldOpen")
     assert page.evaluate("window.attacks") == 0
-    midi = page.get_by_role("button", name="下载 MIDI", exact=True)
-    auto = download(page, "automatic", midi)
+    auto = download(page, "automatic", midi_download(page))
     assert report["exports"]["automatic"]["pedals"] > 0
     # Exercise Radix keyboard selection and focus restoration.
     version.press("Enter")
@@ -86,7 +85,7 @@ def automatic(page):
     page.keyboard.press("Enter")
     expect(version).to_have_attribute("data-value", "score")
     expect(version).to_be_focused()
-    assert download(page, "score", midi) != auto
+    assert download(page, "score", midi_download(page)) != auto
     expect(page.locator(".player-caption span")).to_have_text("原谱演奏")
     page.locator("#playBtn").click()
     page.wait_for_function("window.attacks > 0")
@@ -98,7 +97,7 @@ def automatic(page):
     worker_count = len(workers)
     listen(page, "backToFirst", "short_etude")
     assert len(workers) == worker_count, workers
-    assert download(page, "repeat", midi) == auto
+    assert download(page, "repeat", midi_download(page)) == auto
     assert not page.evaluate("""async () => {
         if (!(await indexedDB.databases()).some(d => d.name === 'pianora-generations')) return false;
         const db = await new Promise(r => {const q = indexedDB.open('pianora-generations');

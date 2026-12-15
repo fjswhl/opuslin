@@ -6,7 +6,7 @@ from pathlib import Path
 
 import mido
 from playwright.sync_api import expect, sync_playwright
-from control_actions import choose_option, reveal
+from control_actions import midi_download, choose_option, reveal
 
 parser = argparse.ArgumentParser(description=__doc__)
 parser.add_argument('url')
@@ -143,7 +143,7 @@ with sync_playwright() as pw:
         name = 'library' if width > 500 else 'xml'
         expect(page.locator('#listeningVersion')).to_have_attribute('data-value', 'virtuosonet')
         with page.expect_download() as direct:
-            page.get_by_role('button', name='下载 MIDI', exact=True).click()
+            midi_download(page).click()
         auto_midi = args.output / (name + '-auto.mid')
         direct.value.save_as(auto_midi)
         choose_option(model, 'pianoflow')

@@ -1,5 +1,7 @@
 import { cancelStart, finishStart } from '../store/playbackMetrics';
 import { useGuestAllowance } from './GuestAllowance';
+import { scoreIdentity, rememberedShift } from '../store/scoreKeys';
+import { transposeEdition, type Edition, type Transposition } from '../engine/transpose';
 import { compactScore } from '../engine/sheetLayout';
 import { Slider } from './ui/slider';
 import { t, display, getLocale } from '../i18n';
@@ -79,7 +81,13 @@ export function ScoreSidebar({
     return () => URL.revokeObjectURL(url);
   }, [originalFile, lyCode]);
   const [dragging, setDragging] = useState(false);
-  const [session, opened] = useState<string>();
+  const [session, opened] = useState<{
+    id: string;
+    state: Transposition;
+    apply: (current: Edition, shift: number) => void;
+    startOpen: boolean;
+  }>();
+  const [keyError, setKeyError] = useState(false);
   const [failure, failed] = useState<DisplayText>('');
   const [reloadOnRetry, setReloadOnRetry] = useState(false);
   const [compileMsg, setCompileMsg] = useState<DisplayText>('');
@@ -101,8 +109,7 @@ export function ScoreSidebar({
     ? label(score, 'credit') || composerName(score.composer)
     : importedScore?.composer || lyCode.match(/^\s*composer\s*=\s*"([^"\n]+)"/m)?.[1] || t('本机乐谱');
   const active = useStudioStore((s) => s.takes[0]?.id);
-  const automatic = useStudioStore(s => !!s.takes[0]?.scoreBytes);
-  const ready = !!session && session === active && !loading && !error;
+  const ready = !!session && session.id === active && !loading && !error;
   // Use the same sleeve as the originating album while the score and model load.
   // The old preset's LilyPond text may still be in the store during this window.
   const { index } = useAlbumIndex(!ready && !originalFile);
@@ -145,7 +152,7 @@ export function ScoreSidebar({
       const next = playback.ids[returning ? 0 : position + 1];
       const studio = useStudioStore.getState();
       if (next && source.albumPlayback === playback && !source.loading && !studio.busy && !studio.liveActive && location.hash === '#editor'
-        && source.selectedPresetId === selectedPresetId && studio.takes[0]?.id === session)
+        && source.selectedPresetId === selectedPresetId && studio.takes[0]?.id === session.id)
         void source.selectPreset(next, true, returning ? { ...playback, continuous: false, daCapo: false } : playback);
     };
     return () => { pianoPlayer.onScoreEnd = undefined; };
@@ -161,6 +168,7 @@ export function ScoreSidebar({
   useEffect(() => {
     let canceled = false;
     opened(undefined);
+    setKeyError(false);
     failed('');
     setReloadOnRetry(false);
     setCompileMsg('');
@@ -176,6 +184,7 @@ export function ScoreSidebar({
     const source = originalFile ?? new File([lyCode], selectedPresetId + '.ly');
     const positionKey = score ? 'pianora.position.' + score.id : null;
     const controller = new AbortController();
+    const engraving = new AbortController();
     let toScore: ReturnType<typeof performanceToScoreTime> | undefined;
     let id = '',
       timer = 0;
@@ -187,13 +196,15 @@ export function ScoreSidebar({
         localStorage.setItem(positionKey, String(position));
       } catch {}
     }
-    void preparePiece(selectedPresetId, lyCode.trim(), importedScore, score?.url, (msg) => {
+    const previous = useScoreStore.getState().transposition;
+    const prepared = previous ? Promise.resolve(previous.current.piece) : preparePiece(selectedPresetId, lyCode.trim(), importedScore, score?.url, (msg) => {
       if (!canceled) setCompileMsg(msg);
-    })
+    });
+    void prepared
       .then(async (piece) => {
         if (canceled) return;
-        let performance: Performance | undefined;
-        if (isKeyboardScore(piece.scoreMidi)) {
+        let performance: Performance | undefined = previous?.current.performance;
+        if (!previous && isKeyboardScore(piece.scoreMidi)) {
           // Publish a single version. Neither a late model nor a previous
           // selection may replace the track under a listener mid-phrase.
           setPreparing({ controller, loadingPct: 0 });
@@ -219,18 +230,57 @@ export function ScoreSidebar({
             if (!canceled) setPreparing(undefined);
           }
         }
+        const original = previous?.original ?? { piece, source, importedScore, lyCode: lyCode.trim(), performance };
+        const identity = previous?.identity ?? await scoreIdentity(source, score?.id).catch(() => '');
         const selected = useScoreStore.getState();
-        if (canceled || selected.loading || selected.selectedPresetId !== selectedPresetId ||
-          selected.originalFile !== originalFile || currentPage() !== 'editor') return;
-        store().openPerformanceMidi(piece.scoreMidi, title, t('原谱演奏'), undefined, {
-          autoShowSheet: true,
-          isTranscribed: true,
-          piece: { ...piece, source, id: score?.id, midiNotation: importedScore?.kind === 'midi', performance },
-        });
-        const take = store().takes[0];
-        id = take.id;
+        function stale() {
+          const latest = useScoreStore.getState();
+          return canceled || latest.loading || latest.selectedPresetId !== selectedPresetId ||
+            latest.originalFile !== originalFile || currentPage() !== 'editor';
+        }
+        if (stale()) return;
+        let shift = previous?.semitones ?? selected.requestedShift ?? rememberedShift(identity);
+        let initial = previous?.current ?? original;
+        if (!isKeyboardScore(piece.scoreMidi)) shift = 0;
+        if (!previous && shift) {
+          setCompileMsg(message('正在移调…'));
+          try {
+            initial = await transposeEdition(original, shift, engraving.signal);
+          } catch {
+            if (stale()) return;
+            shift = 0;
+            setKeyError(true);
+          }
+        }
+        if (stale()) return;
+        function install(current: Edition, semitones: number, startOpen = false) {
+          const { piece, performance, source, importedScore } = current;
+          store().openPerformanceMidi(piece.scoreMidi, title, t('原谱演奏'), undefined, {
+            autoShowSheet: true, isTranscribed: true,
+            piece: { ...piece, source, id: score?.id, midiNotation: importedScore?.kind === 'midi', performance },
+          });
+          const take = store().takes[0];
+          id = take.id;
+          toScore = performance ? performanceToScoreTime(take.restoredNotes) : undefined;
+          const state = { original, current, semitones, identity };
+          useScoreStore.setState({ transposition: state, requestedShift: undefined, openTranspose: false });
+          opened({ id, state, apply, startOpen });
+          return take;
+        }
+        function apply(current: Edition, semitones: number) {
+          const before = store();
+          if (stale() || before.takes[0]?.id !== id || before.busy || before.liveActive || before.exportingWav)
+            throw Error('Score changed');
+          // The interpretation and tempo map have not changed. Retain the exact
+          // transport time, including repeats, even if playback advanced while engraving.
+          const time = pianoPlayer.getCurrentTime();
+          install(current, semitones);
+          setKeyError(false);
+          store().selectTrack(before.activeTrack, time);
+          if (before.isPlaying) store().playFrom(time);
+        }
+        const take = install(initial, shift, !!selected.openTranspose);
         if (positionKey) {
-          if (performance) toScore = performanceToScoreTime(take.restoredNotes);
           try {
             const at = selected.startAtScoreTime ?? Number(localStorage.getItem(positionKey));
             if (at > 0 && at < store().scoreDuration - 0.2)
@@ -243,7 +293,6 @@ export function ScoreSidebar({
         useRecords.getState().showStudio(() => {
           if (store().isPlaying) store().togglePlay();
         });
-        opened(id);
       })
       .catch((err) => {
         console.error('[pianora] failed to prepare score:', err);
@@ -268,6 +317,7 @@ export function ScoreSidebar({
     return () => {
       canceled = true;
       controller.abort();
+      engraving.abort();
       if (timer) {
         clearInterval(timer);
         window.removeEventListener('pagehide', savePosition);
@@ -299,7 +349,7 @@ export function ScoreSidebar({
       id="renderBtn"
       title={trial.hint}
       variant="ghost"
-      aria-label={busy ? t('正在生成演奏…') + ' ' + Math.round(progressPct) + '%' : undefined}
+      aria-label={busy ? t('正在生成演奏…') + ' ' + Math.round(progressPct) + '%' : t('生成演奏')}
       disabled={!canGenerate || !ready}
       onClick={async () => {
         if (!trial.allow()) return;
@@ -308,7 +358,7 @@ export function ScoreSidebar({
       }}
     >
       <Sparkles aria-hidden className={busy ? 'spin' : ''} />
-      <span>{busy ? Math.round(progressPct) + '%' : automatic ? t('生成新版本') : t('生成演奏')}</span>
+      <span>{busy ? Math.round(progressPct) + '%' : t('生成演奏')}</span>
     </Button>
   );
 
@@ -325,12 +375,17 @@ export function ScoreSidebar({
       {trial.gate}
       {ready ? (
         <TooltipProvider>
+          {keyError && <p role="alert">{t('无法应用这次移调，已打开原谱。')}</p>}
           {fallback && <div className="listening-fallback" role="status">
             {t('VirtuosoNet 暂不可用，已切换到原谱。')}
-            <Button variant="ghost" size="sm" onClick={() => retry(n => n + 1)}>{t('重试')}</Button>
+            <Button variant="ghost" size="sm" onClick={() => {
+              useScoreStore.setState({ transposition: undefined, requestedShift: session.state.semitones });
+              retry(n => n + 1);
+            }}>{t('重试')}</Button>
           </div>}
           <MusicDesk
-            key={session}
+            key={selectedPresetId}
+            transpose={isKeyboardScore(session.state.original.piece.scoreMidi) ? { ...session, score, publishableKey } : undefined}
             title={title}
             scoreTitle={score?.title}
             artist={byline}
@@ -355,7 +410,7 @@ export function ScoreSidebar({
             }
           />
           {!pianoReady && cancel}
-          <PlayerBar title={title} />
+          <PlayerBar title={title} transposition={session.state} />
         </TooltipProvider>
       ) : failure || error ? (
         <Alert role="alert" variant="destructive">

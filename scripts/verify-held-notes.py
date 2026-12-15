@@ -12,7 +12,7 @@ from pathlib import Path
 
 import mido
 from playwright.sync_api import expect, sync_playwright
-from control_actions import choose_option, reveal
+from control_actions import midi_download, choose_option, reveal
 
 args = argparse.ArgumentParser()
 args.add_argument("url")
@@ -71,7 +71,7 @@ def capture(page, name, studio=False):
     if studio:
         page.get_by_role('button', name='音色与导出', exact=True).click()
     with page.expect_download() as dl:
-        (page.locator('#dlMidiBtn') if studio else page.get_by_role('button', name='下载 MIDI', exact=True)).click()
+        (page.locator('#dlMidiBtn') if studio else midi_download(page)).click()
     path = out / (name+'.mid')
     dl.value.save_as(path)
     on, off, pedal = {}, {}, []

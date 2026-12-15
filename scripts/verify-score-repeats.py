@@ -8,7 +8,7 @@ from pathlib import Path
 
 import mido
 from playwright.sync_api import expect, sync_playwright
-from control_actions import choose_option, upload_score
+from control_actions import midi_download, choose_option, upload_score
 
 origin, directory = sys.argv[1:]
 out = Path(directory)
@@ -19,7 +19,7 @@ root = Path(__file__).resolve().parents[1]
 
 def download(label):
     with page.expect_download() as file:
-        page.get_by_role("button", name="下载 MIDI", exact=True).click()
+        midi_download(page).click()
     path = out / (label + ".mid")
     file.value.save_as(path)
     mid = mido.MidiFile(path)

@@ -15,6 +15,7 @@
  */
 
 import { Midi } from '@tonejs/midi';
+import { keyNames } from './harmony';
 
 export interface MidiToMusicXmlOptions {
   title?: string;
@@ -81,14 +82,6 @@ const KS_MINOR = [6.33, 2.68, 3.52, 5.38, 2.60, 3.53, 2.54, 4.75, 3.98, 2.69, 3.
 const MAJOR_PC_TO_FIFTHS: number[] = [0, -5, 2, -3, 4, -1, 6, 1, -4, 3, -2, 5];
 // Relative major of minor tonic `pc` is `(pc + 3) % 12`
 const MINOR_PC_TO_FIFTHS: number[] = MAJOR_PC_TO_FIFTHS.map((_, pc) => MAJOR_PC_TO_FIFTHS[(pc + 3) % 12]);
-
-// MIDI key signature name -> fifths
-const KEY_NAME_TO_FIFTHS: Record<string, number> = {
-  C: 0, G: 1, D: 2, A: 3, E: 4, B: 5, 'F#': 6, 'C#': 7,
-  F: -1, Bb: -2, Eb: -3, Ab: -4, Db: -5, Gb: -6, Cb: -7,
-  Am: 0, Em: 1, Bm: 2, 'F#m': 3, 'C#m': 4, 'G#m': 5, 'D#m': 6, 'A#m': 7,
-  Dm: -1, Gm: -2, Cm: -3, Fm: -4, Bbm: -5, Ebm: -6, Abm: -7,
-};
 
 // GM program names for clean part labeling
 const GM_FAMILIES: Array<[number, number, string, string, string]> = [
@@ -176,14 +169,9 @@ function pearsonCorr(a: number[], b: number[]): number {
 }
 
 function estimateKeyFifths(allNotes: RawNote[], midi: Midi): number {
-  // Respect explicit MIDI key signature if present and non-default (or if MIDI is clearly engraved)
-  const ks = midi.header.keySignatures?.[0];
-  if (ks && typeof ks.key === 'string') {
-    const k = ks.scale === 'minor' ? `${ks.key}m` : ks.key;
-    if (k in KEY_NAME_TO_FIFTHS) {
-      return KEY_NAME_TO_FIFTHS[k];
-    }
-  }
+  // Tone stores the relative major key for minor signatures as well.
+  const index = keyNames.indexOf(midi.header.keySignatures[0]?.key);
+  if (index >= 0) return index - 7;
 
   if (allNotes.length < 16) return 0;
 
@@ -1050,7 +1038,7 @@ export function convertMidiToMusicXml(
   }
 
   const allNotes = parts.flatMap((p) => p.notes);
-  const fifths = estimateKeyFifths(allNotes, midi);
+  const initialFifths = estimateKeyFifths(allNotes, midi);
 
   // Build time-signature timeline in quantized division units
   const rawSigs = (midi.header.timeSignatures || [])
@@ -1188,15 +1176,29 @@ export function convertMidiToMusicXml(
     const { part, stavesEvents } = preparedParts[pIdx];
     xml += `  <part id="${part.id}">\n`;
 
+    const changes = [...midi.header.keySignatures].reverse();
+    let fifths = initialFifths;
+    let mode = midi.header.keySignatures[0]?.scale;
     for (const m of measures) {
+      const signature = changes.find(k =>
+        Math.round(k.ticks * divisions / ppq) <= m.startDiv);
+      const index = signature ? keyNames.indexOf(signature.key) : -1;
+      const newKey = index >= 0 && (index - 7 !== fifths || signature?.scale !== mode);
+      if (newKey) {
+        fifths = index - 7;
+        mode = signature!.scale;
+      }
       xml += `    <measure number="${m.number}">\n`;
 
-      if (m.number === 1 || m.timeSigChanged) {
+      if (m.number === 1 || m.timeSigChanged || newKey) {
         xml += '      <attributes>\n';
         if (m.number === 1) {
           xml += `        <divisions>${divisions}</divisions>\n`;
+        }
+        if (m.number === 1 || newKey) {
           xml += '        <key>\n';
           xml += `          <fifths>${fifths}</fifths>\n`;
+          if (mode) xml += `          <mode>${mode}</mode>\n`;
           xml += '        </key>\n';
         }
         if (m.timeSigChanged) {

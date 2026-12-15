@@ -1,3 +1,5 @@
+import { keyLabel } from './music/keyLabels';
+import type { Transposition } from '../engine/transpose';
 import { useScoreArtwork } from './repertoire/albumIndex';
 import { Slider } from './ui/slider';
 import { t, display } from '../i18n';
@@ -27,7 +29,7 @@ export function StudioBar() {
 }
 
 /** Persistent transport, synchronised with the piano audio clock. */
-export function PlayerBar({ title }: { title: string }) {
+export function PlayerBar({ title, transposition }: { title: string; transposition?: Transposition }) {
   const base=useStudioStore(s=>Boolean(s.performanceSource&&s.takes[0]?.id===s.activeTakeId&&s.takes[0].model==='midi'));
   const listening=useStudioStore(s=>Boolean(s.takes[0]?.id===s.activeTakeId&&s.takes[0].scoreBytes));
   const pieceId = useStudioStore(s => s.pieceId);
@@ -76,7 +78,7 @@ export function PlayerBar({ title }: { title: string }) {
         <span className="mini-sleeve" aria-hidden="true">
           <i className="vinyl-disc"/><Jacket {...(artwork ?? { id: cover < 0 ? 4 : cover })} />
         </span>
-        <div className="player-caption"><b title={title}>{title}</b><span>{trackName}</span></div>
+        <div className="player-caption"><b title={title}>{title}</b><span>{trackName}{transposition?.semitones ? ' · ' + keyLabel(transposition) : ''}</span></div>
       </a>
       <div className="player-controls">
         <button id="playBtn" disabled={!hasScore || !pianoReady || liveActive} onClick={togglePlay} aria-keyshortcuts="Space" title={`${isPlaying ? t("暂停") : t("播放")} (Space)`}>

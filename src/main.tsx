@@ -9,6 +9,17 @@ import { App } from './App';
 import { startPwa } from './components/AppAvailability';
 import { enterRecordPage } from './store/listeningHistory';
 
+import { sharedKey } from './store/scoreKeys';
+import { useScoreStore } from './store/useScoreStore';
+
+function openKeyLink() {
+  const key = sharedKey(location.hash);
+  if (!key) return;
+  history.replaceState(history.state, '', '#editor');
+  void useScoreStore.getState().selectPreset(key.id, false, undefined, undefined, key.shift);
+}
+openKeyLink();
+window.addEventListener('hashchange', openKeyLink);
 enterRecordPage();
 startPwa();
 createRoot(document.getElementById('root')!).render(

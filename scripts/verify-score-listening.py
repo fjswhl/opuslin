@@ -6,7 +6,7 @@ import re
 from pathlib import Path
 
 from playwright.sync_api import expect, sync_playwright
-from control_actions import choose_language, choose_option
+from control_actions import midi_download, choose_language, choose_option
 
 url = os.getenv("PIANORA_URL", "http://127.0.0.1:4899").rstrip("/")
 out = Path(os.getenv("PIANORA_ARTIFACTS", "artifacts/score-listening"))
@@ -69,7 +69,7 @@ with sync_playwright() as pw:
         page.evaluate("scrollTo({top:0,behavior:'instant'})")
         capture(page, "listen")
         expect(page.locator("#listeningVersion")).to_have_attribute("data-value", "virtuosonet")
-        export(page, "performance", button(page, "下载 MIDI"))
+        export(page, "performance", midi_download(page))
         button(page, "播放全曲").click()
         page.wait_for_function("Number(document.querySelector('#seekSlider').value) > 0.4")
         page.locator("#playBtn").click()
@@ -83,7 +83,7 @@ with sync_playwright() as pw:
         assert float(performed) != 4, performed
         choose_option(page.locator("#listeningVersion"), "score")
         expect(page.locator("#seekSlider")).to_have_value("4")
-        export(page, "original", button(page, "下载 MIDI"))
+        export(page, "original", midi_download(page))
         assert report["exports"]["performance"] != report["exports"]["original"]
         choose_option(page.locator("#listeningVersion"), "virtuosonet")
         expect(page.locator("#seekSlider")).to_have_value(performed)

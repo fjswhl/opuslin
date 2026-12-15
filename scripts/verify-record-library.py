@@ -12,7 +12,7 @@ from pathlib import Path
 from urllib.parse import quote
 
 from playwright.sync_api import expect, sync_playwright
-from control_actions import choose_language
+from control_actions import midi_download, choose_language
 
 parser = argparse.ArgumentParser()
 parser.add_argument("url")
@@ -118,7 +118,7 @@ def desktop(browser):
             expect(ui("#listeningVersion")).to_have_attribute("data-value", "virtuosonet", timeout=60000)
             expect(ui("#playBtn")).to_be_enabled(timeout=60000)
             with page.expect_download() as download:
-                page.get_by_role("button", name="下载 MIDI", exact=True).click()
+                midi_download(page).click()
             editor = out / (score + "-editor.mid")
             download.value.save_as(editor)
             assert editor.read_bytes() == featured.read_bytes(), f"Different VirtuosoNet MIDI for {score}"

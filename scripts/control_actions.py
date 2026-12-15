@@ -48,3 +48,11 @@ def choose_language(page, value):
     elif trigger.get_attribute("data-value") != value:
         page.locator(".menu-trigger").click()
         page.locator(".menu-language").click()
+
+
+def midi_download(page):
+    """Reach the active track from the score's export menu or standalone MIDI player."""
+    menu = page.locator('.piece-options .key-export')
+    if menu.count() and not page.locator('.key-panel').count():
+        menu.click()
+    return page.get_by_role('button', name='下载 MIDI', exact=True)

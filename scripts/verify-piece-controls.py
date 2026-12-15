@@ -7,7 +7,7 @@ import json
 import sys
 from pathlib import Path
 from playwright.sync_api import expect, sync_playwright
-from control_actions import choose_language, upload_score
+from control_actions import midi_download, choose_language, upload_score
 
 origin, folder = sys.argv[1:]
 out = Path(folder)
@@ -40,7 +40,7 @@ with sync_playwright() as pw:
         }""")
         page.screenshot(path=out/(name+".png"), animations="disabled")
         metrics = page.evaluate("""() => {
-            const row = s => [...document.querySelectorAll(s)].map(el=>{
+            const row = s => [...document.querySelectorAll(s)].filter(el=>el.getClientRects().length).map(el=>{
                 const {x,y,width:w,height:h} = el.getBoundingClientRect();
                 return [x+w/2, y+h/2, w, h, el.scrollWidth-el.clientWidth];
             });
@@ -53,7 +53,7 @@ with sync_playwright() as pw:
         report["frames"][name] = metrics
         print(name, metrics["overflow"], len(metrics["transport"]), flush=True)
         assert metrics["overflow"] <= 1
-        assert len(metrics["tools"]) == 4
+        assert len(metrics["tools"]) == (5 if width >= 881 else 4)
         expect(tools.locator(".stand-link")).to_be_visible()
         if album:
             assert len(metrics["transport"]) == 5 and len(metrics["album"]) == 2
@@ -102,7 +102,7 @@ with sync_playwright() as pw:
         page.locator("#stopBtn").click()
         expect(restart).to_be_disabled()
         with page.expect_download() as download:
-            tools.get_by_role("button",name="下载 MIDI",exact=True).click()
+            midi_download(page).click()
         assert Path(download.value.path()).read_bytes().startswith(b"MThd")
         expect(tools.locator("#renderBtn")).to_be_enabled()
         for w,h in [(1280,720),(1024,768),(820,1180),(390,844),(320,700),(844,390)]:

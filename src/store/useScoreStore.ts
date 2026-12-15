@@ -4,6 +4,8 @@ import { getPreset, label, composerName, type ScorePreset } from '../engine/pres
 import { isDirectScoreFile, parseDirectScoreFile } from '../engine/scoreFormat';
 import type { ImportedScoreData } from '../engine/scoreImport';
 
+import type { Transposition } from '../engine/transpose';
+
 let revision = 0;
 const sources = new Map<string, string>();
 
@@ -44,6 +46,9 @@ export interface AlbumPlayback {
 }
 
 interface ScoreState {
+  transposition?: Transposition;
+  requestedShift?: number;
+  openTranspose?: boolean;
   lyCode: string;
   originalFile: File | null;
   selectedPresetId: string;
@@ -55,8 +60,8 @@ interface ScoreState {
   playOnReady: boolean;
   startAtScoreTime?: number;
   albumPlayback?: AlbumPlayback;
-  selectPreset: (id: string, play?: boolean, albumPlayback?: AlbumPlayback, startAtScoreTime?: number) => Promise<void>;
-  importFile: (file: File) => Promise<boolean>;
+  selectPreset: (id: string, play?: boolean, albumPlayback?: AlbumPlayback, startAtScoreTime?: number, requestedShift?: number) => Promise<void>;
+  importFile: (file: File, requestedShift?: number) => Promise<boolean>;
 }
 
 export const useScoreStore = create<ScoreState>((set) => ({
@@ -70,9 +75,9 @@ export const useScoreStore = create<ScoreState>((set) => ({
   pipelineBusy: false,
   playOnReady: false,
 
-  async importFile(file) {
+  async importFile(file, requestedShift) {
     const request = ++revision;
-    set({ loading: true, error: '', playOnReady: false, albumPlayback: undefined, startAtScoreTime: undefined });
+    set({ transposition: undefined, requestedShift, openTranspose: false, loading: true, error: '', playOnReady: false, albumPlayback: undefined, startAtScoreTime: undefined });
     try {
       if (isDirectScoreFile(file.name)) {
         const parsed = await parseDirectScoreFile(file);
@@ -111,9 +116,9 @@ export const useScoreStore = create<ScoreState>((set) => ({
     }
   },
 
-  async selectPreset(id, play = false, albumPlayback, startAtScoreTime) {
+  async selectPreset(id, play = false, albumPlayback, startAtScoreTime, requestedShift) {
     const request = ++revision;
-    set({ selectedPresetId: id, originalFile: null, importedScore: null, loading: true, error: '', playOnReady: play, albumPlayback, startAtScoreTime });
+    set({ transposition: undefined, requestedShift, openTranspose: false, selectedPresetId: id, originalFile: null, importedScore: null, loading: true, error: '', playOnReady: play, albumPlayback, startAtScoreTime });
     try {
       const preset = await getPreset(id);
       if (request !== revision) return;

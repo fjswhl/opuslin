@@ -771,8 +771,9 @@ export const useStudioStore = create<StudioState>((set, get) => {
     runFullPipeline: async () => {
       const st = get();
       const score = useScoreStore.getState();
-      const imported = score.importedScore;
-      const lyCode = score.lyCode.trim();
+      const edition = score.transposition?.current;
+      const imported = edition ? edition.importedScore : score.importedScore;
+      const lyCode = (edition ?? score).lyCode.trim();
       if ((!imported && !lyCode) || st.busy || score.loading || score.error) return;
       if (st.liveActive) st.stopLiveConductor(false);
 
@@ -853,6 +854,8 @@ export const useStudioStore = create<StudioState>((set, get) => {
           if (navigator.hardwareConcurrency >= 4) void scoreResult.value.loadPages().catch(() => {});
         }
 
+        if (score.transposition?.semitones && edition)
+          compiled = { ...compiled, ornaments: edition.piece.ornaments };
         const { cfmSteps, stepFactor, seed, batchCount } = get();
         const t3 = performance.now();
         const input = modelId === 'pianoflow' ? null : modelScore(
@@ -911,7 +914,7 @@ export const useStudioStore = create<StudioState>((set, get) => {
         set({
           savedNotation: null,
           pieceId: score.selectedPreset?.id===score.selectedPresetId?score.selectedPresetId:undefined,
-          performanceSource: score.originalFile ?? new File([lyCode], score.selectedPresetId + ".ly"),
+          performanceSource: edition?.source ?? score.originalFile ?? new File([lyCode], score.selectedPresetId + ".ly"),
           performanceTitle: st.pieceId && score.selectedPresetId === st.pieceId ? st.performanceTitle :
             imported ? () => imported.title :
             lyCode.match(/^\s*title\s*=\s*"([^"\n]+)"/m)?.[1] ||
