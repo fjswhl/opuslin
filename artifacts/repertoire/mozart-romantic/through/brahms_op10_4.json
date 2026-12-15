@@ -1,0 +1,17 @@
+{
+  "id": "brahms_op10_4",
+  "origin": "https://opuslin.uk",
+  "browser": "158.0.8127.37",
+  "sha256": "d4a1e9e10653db7650311a272da978f1876fb13eb419c7336d78d53ca931f2fd",
+  "duration": 578.8367571907577,
+  "expectedAttacks": 2440,
+  "attacks": 2440,
+  "seconds": 578.8,
+  "elapsed": 579.78,
+  "firstBar": 1,
+  "lastBar": 149,
+  "peak": 0.27383366227149963,
+  "distinctBars": 149,
+  "audibleWindows": 58,
+  "errors": []
+}

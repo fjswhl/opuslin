@@ -1,6 +1,6 @@
 {
   "search": {
-    "origin": "http://127.0.0.1:5246",
+    "origin": "http://127.0.0.1:5247",
     "pages": {
       "1830": {
         "albums": "莫扎特 K.279",
@@ -187,11 +187,11 @@
     },
     "indexes": {
       "albums.json": {
-        "url": "http://127.0.0.1:5246/assets/albums-wesWr0H2.json",
+        "url": "http://127.0.0.1:5247/assets/albums-wesWr0H2.json",
         "uncompressedSha256": "31d90df453c87a185d0669496afb5eea4be98eadf875ecc2343421717434a57c"
       },
       "index.json.gz": {
-        "url": "http://127.0.0.1:5246/assets/index.json-CwAr3wSg.gz",
+        "url": "http://127.0.0.1:5247/assets/index.json-CwAr3wSg.gz",
         "uncompressedSha256": "d53cdc978c899b297bd5b3844f3d81b292408caa6f506ac2b58a88d032199993"
       }
     },
@@ -215,15 +215,18 @@
     "keyboard": [
       {
         "position": 4,
-        "title": "降 A 大调即兴曲· D. 899 No. 4"
+        "title": "降 A 大调即兴曲· D. 899 No. 4",
+        "sleeve": "schubert-impromptus"
       },
       {
         "position": 5,
-        "title": "Impromptu in f-moll· D.935 (Op. 142, No. 1)"
+        "title": "Impromptu in f-moll· D.935 (Op. 142, No. 1)",
+        "sleeve": "schubert-impromptus"
       },
       {
         "position": 4,
-        "title": "降 A 大调即兴曲· D. 899 No. 4"
+        "title": "降 A 大调即兴曲· D. 899 No. 4",
+        "sleeve": "schubert-impromptus"
       }
     ],
     "englishTouch": true,
@@ -231,7 +234,7 @@
   },
   "playback": {
     "mozart-96faaad5175e": {
-      "origin": "http://127.0.0.1:5246",
+      "origin": "http://127.0.0.1:5247",
       "browser": "158.0.8127.37",
       "viewport": {
         "width": 1320,
@@ -244,7 +247,7 @@
           "seek": 305.8,
           "bar": 56,
           "attacks": 13,
-          "peak": 0.154633,
+          "peak": 0.167231,
           "download": "a2bbafaeeffa1bc69dac9c1608082d62f12546b5a7aa100369eaca551bc62f07",
           "credit": "DCML",
           "license": "CC BY-NC-SA 4.0"
@@ -255,7 +258,7 @@
           "seek": 332.1,
           "bar": 43,
           "attacks": 3,
-          "peak": 0.025176,
+          "peak": 0.024821,
           "download": "1fc6c39518a4681577e8ed58f3c3ad33643759426ce1913a578d9b58705d8551",
           "credit": "DCML",
           "license": "CC BY-NC-SA 4.0"
@@ -266,7 +269,7 @@
           "seek": 201.0,
           "bar": 89,
           "attacks": 7,
-          "peak": 0.155266,
+          "peak": 0.126164,
           "download": "d1b4cdb64d7fe536f382cca0ee0ddca0ca0ad01cc55e79c68e25661607cd1292",
           "credit": "DCML",
           "license": "CC BY-NC-SA 4.0"
@@ -277,7 +280,7 @@
       "ended": true
     },
     "mozart-9d0e85230a8c": {
-      "origin": "http://127.0.0.1:5246",
+      "origin": "http://127.0.0.1:5247",
       "browser": "158.0.8127.37",
       "viewport": {
         "width": 1320,
@@ -290,7 +293,7 @@
           "seek": 295.5,
           "bar": 81,
           "attacks": 2,
-          "peak": 0.041754,
+          "peak": 0.040611,
           "download": "ed4dca8c0d8eb438009b94c4a0435e9e2e4faf3a83d95cd0c85f1e96f30b704e",
           "credit": "DCML",
           "license": "CC BY-NC-SA 4.0"
@@ -300,8 +303,8 @@
           "duration": 471.78963582330323,
           "seek": 368.5,
           "bar": 34,
-          "attacks": 5,
-          "peak": 0.043104,
+          "attacks": 6,
+          "peak": 0.041789,
           "download": "f22e69935c9ee2f210eafa006b6ed661db7f0de5454973c706e08a0c06787e24",
           "credit": "DCML",
           "license": "CC BY-NC-SA 4.0"
@@ -309,10 +312,10 @@
         {
           "id": "mozart_sonata_k280_3",
           "duration": 223.88180070219582,
-          "seek": 175.2,
+          "seek": 175.3,
           "bar": 108,
           "attacks": 1,
-          "peak": 0.003352,
+          "peak": 0.06461,
           "download": "740c6c5aa770438c148502b06e37273378e0fdac924e6ac3e9de518e4fbc2b39",
           "credit": "DCML",
           "license": "CC BY-NC-SA 4.0"
@@ -323,7 +326,7 @@
       "ended": true
     },
     "mozart-262aeb7af319": {
-      "origin": "http://127.0.0.1:5246",
+      "origin": "http://127.0.0.1:5247",
       "browser": "158.0.8127.37",
       "viewport": {
         "width": 1320,
@@ -336,7 +339,7 @@
           "seek": 292.5,
           "bar": 62,
           "attacks": 8,
-          "peak": 0.068445,
+          "peak": 0.070225,
           "download": "b6d577e64abeb4cd771b69d1cae0701b7a98725df734d12cb7e879962eb7378d",
           "credit": "DCML",
           "license": "CC BY-NC-SA 4.0"
@@ -347,7 +350,7 @@
           "seek": 284.5,
           "bar": 60,
           "attacks": 6,
-          "peak": 0.185137,
+          "peak": 0.152035,
           "download": "5bc74f56b0f8c9214445cea68497bf5b145b316194b8d03b22c3717507ba1755",
           "credit": "DCML",
           "license": "CC BY-NC-SA 4.0"
@@ -358,7 +361,7 @@
           "seek": 194.0,
           "bar": 123,
           "attacks": 11,
-          "peak": 0.239587,
+          "peak": 0.242804,
           "download": "d31451194448ab9543dc20a7feef4cb4c9b082cbe3301ea3bb51f5fe00fda166",
           "credit": "DCML",
           "license": "CC BY-NC-SA 4.0"
@@ -369,7 +372,7 @@
       "ended": true
     },
     "mozart-8dfa67b2a4d7": {
-      "origin": "http://127.0.0.1:5246",
+      "origin": "http://127.0.0.1:5247",
       "browser": "158.0.8127.37",
       "viewport": {
         "width": 390,
@@ -382,7 +385,7 @@
           "seek": 281.3,
           "bar": 21,
           "attacks": 3,
-          "peak": 0.060034,
+          "peak": 0.060746,
           "download": "0cb5059c9fcf081aeff99d62454cd8ac473111515f09e3eaa3da583f3b914aa9",
           "credit": "DCML",
           "license": "CC BY-NC-SA 4.0"
@@ -393,7 +396,7 @@
           "seek": 152.2,
           "bar": 69,
           "attacks": 9,
-          "peak": 0.200663,
+          "peak": 0.16181,
           "download": "08c16fe356287e8a216cf6d866a74bdac7fb60569d27b22d0cc52a36bae20bff",
           "credit": "DCML",
           "license": "CC BY-NC-SA 4.0"
@@ -404,7 +407,7 @@
           "seek": 131.3,
           "bar": 58,
           "attacks": 11,
-          "peak": 0.214932,
+          "peak": 0.192658,
           "download": "7a94ac35c6c3ba3423ae9f6d7f0a78255442d5c2cb34ec3858123b2a88c83b51",
           "credit": "DCML",
           "license": "CC BY-NC-SA 4.0"
@@ -415,1400 +418,13 @@
       "ended": true
     },
     "mozart-0b6ac0f33991": {
-      "origin": "http://127.0.0.1:5246",
+      "origin": "http://127.0.0.1:5247",
       "browser": "158.0.8127.37",
       "viewport": {
         "width": 1320,
         "height": 900
       },
       "sequence": [
-        {
-          "id": "mozart_sonata_k283_1",
-          "duration": 281.0064713231002,
-          "seek": 219.7,
-          "bar": 68,
-          "attacks": 8,
-          "peak": 0.139321,
-          "download": "51f73c54ecf08f8796a630eb33e5e1af46eb3ca7dfdd470f0e3787559a245840",
-          "credit": "DCML",
-          "license": "CC BY-NC-SA 4.0"
-        },
-        {
-          "id": "lib_46e8dc540dcb42",
-          "duration": 178.26565830371214,
-          "seek": 139.5,
-          "bar": 31,
-          "attacks": 5,
-          "peak": 0.11822,
-          "fileSha256": "a433be9ff683e86eb4f7a90f064e37e1e4ddfe9917d816d2cb2f7d6c1014f33a"
-        },
-        {
-          "id": "mozart_sonata_k283_3",
-          "duration": 317.1606,
-          "seek": 247.9,
-          "bar": 156,
-          "attacks": 3,
-          "peak": 0.137027,
-          "download": "bbb0f58a37b59b73b7e464e0f518c5a6203104c1cde1664f035d91469c39389a",
-          "credit": "DCML",
-          "license": "CC BY-NC-SA 4.0"
-        }
-      ],
-      "errors": [],
-      "trackCount": 3,
-      "ended": true
-    },
-    "mozart-813b7b98bada": {
-      "origin": "http://127.0.0.1:5246",
-      "browser": "158.0.8127.37",
-      "viewport": {
-        "width": 1320,
-        "height": 900
-      },
-      "sequence": [
-        {
-          "id": "mozart_sonata_k284_1",
-          "duration": 416.715,
-          "seek": 325.5,
-          "bar": 72,
-          "attacks": 10,
-          "peak": 0.386213,
-          "download": "03ff0c1954285fa7e843a1c2ebc259363fa91555226219252ddb9ad65324725e",
-          "credit": "DCML",
-          "license": "CC BY-NC-SA 4.0"
-        },
-        {
-          "id": "mozart_sonata_k284_2",
-          "duration": 306.57498637954365,
-          "seek": 239.6,
-          "bar": 72,
-          "attacks": 11,
-          "peak": 0.154085,
-          "download": "a4fbefb8c6922e6af69c6526de10385b2a083e5a1610bdd119139b0e3b24f27a",
-          "credit": "DCML",
-          "license": "CC BY-NC-SA 4.0"
-        },
-        {
-          "id": "mozart_sonata_k284_3",
-          "duration": 696.4823,
-          "seek": 543.7,
-          "bar": 194,
-          "attacks": 7,
-          "peak": 0.298697,
-          "download": "bd5306d135b93f255c95bb1c3d3f88bafc541d037c4d2d22e5c8c10bc6e4fd6d",
-          "credit": "DCML",
-          "license": "CC BY-NC-SA 4.0"
-        }
-      ],
-      "errors": [],
-      "trackCount": 3,
-      "ended": true
-    },
-    "mozart-d040f34a345a": {
-      "origin": "http://127.0.0.1:5246",
-      "browser": "158.0.8127.37",
-      "viewport": {
-        "width": 1320,
-        "height": 900
-      },
-      "sequence": [
-        {
-          "id": "mutopia_1379",
-          "duration": 259.4709400909995,
-          "seek": 202.9,
-          "bar": 112,
-          "attacks": 14,
-          "peak": 0.431715,
-          "fileSha256": "9354a5c826a1f06681cab4d62010c0b80d8c60f3e25d8f5d87ae5c7e79ec6a97"
-        },
-        {
-          "id": "mozart_sonata_k309_2",
-          "duration": 313.8602892865698,
-          "seek": 245.3,
-          "bar": 62,
-          "attacks": 9,
-          "peak": 0.223483,
-          "download": "efd63c215be35fa0f17122c777342321144cb72e2744fe04965a859fc6ab2ba7",
-          "credit": "DCML",
-          "license": "CC BY-NC-SA 4.0"
-        },
-        {
-          "id": "mozart_sonata_k309_3",
-          "duration": 345.4513011867531,
-          "seek": 270.0,
-          "bar": 197,
-          "attacks": 8,
-          "peak": 0.152108,
-          "download": "ff406d415cb8cda550af65b583152ab72dd41d2f9bd73eda40d2abc69f74ddf0",
-          "credit": "DCML",
-          "license": "CC BY-NC-SA 4.0"
-        }
-      ],
-      "errors": [],
-      "trackCount": 3,
-      "ended": true
-    },
-    "mozart-2b04d56cde19": {
-      "origin": "http://127.0.0.1:5246",
-      "browser": "158.0.8127.37",
-      "viewport": {
-        "width": 390,
-        "height": 844
-      },
-      "sequence": [
-        {
-          "id": "pdmx_5979450",
-          "duration": 528.0133203219425,
-          "seek": 412.3,
-          "bar": 75,
-          "attacks": 11,
-          "peak": 0.173709,
-          "fileSha256": "b7b4a87ba2fe874912358921366da150f82f63e6908e473b84108dc3f326d124"
-        },
-        {
-          "id": "mozart_sonata_k310_2",
-          "duration": 512.2963934431532,
-          "seek": 400.1,
-          "bar": 62,
-          "attacks": 3,
-          "peak": 0.056122,
-          "download": "957ed07f72c3a950bf4f4e598f7c0f4789f38f1748d94dbe528a9f1fa4bc627e",
-          "credit": "DCML",
-          "license": "CC BY-NC-SA 4.0"
-        },
-        {
-          "id": "mozart_sonata_k310_3",
-          "duration": 166.1790442563563,
-          "seek": 130.1,
-          "bar": 191,
-          "attacks": 5,
-          "peak": 0.152998,
-          "download": "8a76b5b5e2e1f4947608c25a9ef7ae90be9f153747bceee5d0c958d8b427bcb1",
-          "credit": "DCML",
-          "license": "CC BY-NC-SA 4.0"
-        }
-      ],
-      "errors": [],
-      "trackCount": 3,
-      "ended": true
-    },
-    "mozart-122376a8d581": {
-      "origin": "http://127.0.0.1:5246",
-      "browser": "158.0.8127.37",
-      "viewport": {
-        "width": 1320,
-        "height": 900
-      },
-      "sequence": [
-        {
-          "id": "mozart_sonata_k311_1",
-          "duration": 350.30273510940515,
-          "seek": 273.6,
-          "bar": 63,
-          "attacks": 12,
-          "peak": 0.374185,
-          "download": "1083bea296943d74542118e4f8534bb891f5cb9d194fba0ad654758daa7b3ae3",
-          "credit": "DCML",
-          "license": "CC BY-NC-SA 4.0"
-        },
-        {
-          "id": "mozart_sonata_k311_2",
-          "duration": 308.6555089715348,
-          "seek": 241.3,
-          "bar": 72,
-          "attacks": 4,
-          "peak": 0.049094,
-          "download": "8743393e55d0a7b0ccb4ef2ca20144e0aeb93af78e7780d0dbae8b55d9c3c716",
-          "credit": "DCML",
-          "license": "CC BY-NC-SA 4.0"
-        },
-        {
-          "id": "mozart_sonata_k311_3",
-          "duration": 469.12127149862795,
-          "seek": 366.3,
-          "bar": 231,
-          "attacks": 6,
-          "peak": 0.133846,
-          "download": "8dbe479f58c24add06944b9e6afde8e4c2838058f87174cb5c2f516f2afcbd6a",
-          "credit": "DCML",
-          "license": "CC BY-NC-SA 4.0"
-        }
-      ],
-      "errors": [],
-      "trackCount": 3,
-      "ended": true
-    },
-    "mozart-b9b623d4218a": {
-      "origin": "http://127.0.0.1:5246",
-      "browser": "158.0.8127.37",
-      "viewport": {
-        "width": 1320,
-        "height": 900
-      },
-      "sequence": [
-        {
-          "id": "lib_1a2cbbb427c58c",
-          "duration": 415.0965873760423,
-          "seek": 324.3,
-          "bar": 84,
-          "attacks": 5,
-          "peak": 0.064893,
-          "fileSha256": "4b8b7786a27b71b8e18a2330929ed6b4156b597dc479fcb5880c0bda25d7cc59"
-        },
-        {
-          "id": "lib_f9fc38d8b73693",
-          "duration": 359.0779067999067,
-          "seek": 280.6,
-          "bar": 48,
-          "attacks": 13,
-          "peak": 0.20659,
-          "fileSha256": "1f2c870e168e4cee47ac3bcfe04772899cdf03bfb3b8191f7ef781129afd84e2"
-        },
-        {
-          "id": "pdmx_6320864",
-          "duration": 345.58684091787126,
-          "seek": 270.1,
-          "bar": 118,
-          "attacks": 6,
-          "peak": 0.168922,
-          "fileSha256": "6729b8414fea16d9b9b3fed6993d0649d280512b140304c0697cd7724286bd8f"
-        }
-      ],
-      "errors": [],
-      "trackCount": 3,
-      "ended": true
-    },
-    "mozart-5b56ad888009": {
-      "origin": "http://127.0.0.1:5246",
-      "browser": "158.0.8127.37",
-      "viewport": {
-        "width": 390,
-        "height": 844
-      },
-      "sequence": [
-        {
-          "id": "mozart_sonata_k331_1",
-          "duration": 730.9149491056781,
-          "seek": 570.6,
-          "bar": 107,
-          "attacks": 9,
-          "peak": 0.068107,
-          "download": "4a567254092be8024dd84e350388aeb0f3594a99d63515431faa03fe89d7ee94",
-          "credit": "DCML",
-          "license": "CC BY-NC-SA 4.0"
-        },
-        {
-          "id": "mutopia_613",
-          "duration": 340.1908909116014,
-          "seek": 265.8,
-          "bar": 94,
-          "attacks": 12,
-          "peak": 0.199152,
-          "fileSha256": "7fe031f8a3cd234e4ec78d7e5fd17aa4f47f66f8a433a2ceb79693e860f871ce"
-        },
-        {
-          "id": "mutopia_108",
-          "duration": 221.84076699070903,
-          "seek": 173.5,
-          "bar": 80,
-          "attacks": 3,
-          "peak": 0.055385,
-          "fileSha256": "1028095aed0b8ee947011cf922eab9412d4354afbd69fbfe7b5080ab7672ca4b"
-        }
-      ],
-      "errors": [],
-      "trackCount": 3,
-      "ended": true
-    },
-    "mozart-5b56ad888009-excerpt": {
-      "origin": "http://127.0.0.1:5246",
-      "browser": "158.0.8127.37",
-      "viewport": {
-        "width": 390,
-        "height": 844
-      },
-      "sequence": [
-        {
-          "id": "mozart_sonata_k331_tema",
-          "duration": 115.1460003317566,
-          "seek": 90.3,
-          "bar": 11,
-          "attacks": 4,
-          "peak": 0.06224,
-          "fileSha256": "6b0e8b44d9748877e184a9ec1c4df67b66367bf3f31d2ddbd20c51d9e1794559"
-        }
-      ],
-      "errors": [],
-      "trackCount": 3,
-      "ended": true
-    },
-    "mozart-8cca8159e39e": {
-      "origin": "http://127.0.0.1:5246",
-      "browser": "158.0.8127.37",
-      "viewport": {
-        "width": 1320,
-        "height": 900
-      },
-      "sequence": [
-        {
-          "id": "mozart_sonata_k332_1",
-          "duration": 541.6836038991682,
-          "seek": 423.0,
-          "bar": 129,
-          "attacks": 2,
-          "peak": 0.010798,
-          "download": "cadac3863b16c8b0d86b5067c995d75a6ad4e47df8389386a6808df76b8aa200",
-          "credit": "DCML",
-          "license": "CC BY-NC-SA 4.0"
-        },
-        {
-          "id": "mozart_sonata_k332_2",
-          "duration": 236.10790409143303,
-          "seek": 184.7,
-          "bar": 32,
-          "attacks": 8,
-          "peak": 0.114082,
-          "download": "8070e76e9660d037fcadae2cb673707f8407d14df36cb1050108a938e208cff0",
-          "credit": "DCML",
-          "license": "CC BY-NC-SA 4.0"
-        },
-        {
-          "id": "mozart_sonata_k332_3",
-          "duration": 573.4810591798278,
-          "seek": 447.8,
-          "bar": 138,
-          "attacks": 9,
-          "peak": 0.180039,
-          "download": "00537d44c1bc597c77ae59dfbec85c71774e2ff43edd1c161c7c2025cf55a4f3",
-          "credit": "DCML",
-          "license": "CC BY-NC-SA 4.0"
-        }
-      ],
-      "errors": [],
-      "trackCount": 3,
-      "ended": true
-    },
-    "mozart-3b0950d8de8f": {
-      "origin": "http://127.0.0.1:5246",
-      "browser": "158.0.8127.37",
-      "viewport": {
-        "width": 1320,
-        "height": 900
-      },
-      "sequence": [
-        {
-          "id": "mozart_sonata_k333_1",
-          "duration": 571.6474376164372,
-          "seek": 446.3,
-          "bar": 94,
-          "attacks": 6,
-          "peak": 0.111978,
-          "download": "246c5777bebe3634c9d7ed6a774341b9907ac3150e21a5897aebeb08362acb50",
-          "credit": "DCML",
-          "license": "CC BY-NC-SA 4.0"
-        },
-        {
-          "id": "mozart_sonata_k333_2",
-          "duration": 650.8787640247629,
-          "seek": 508.1,
-          "bar": 47,
-          "attacks": 3,
-          "peak": 0.157198,
-          "download": "37c62f718eb484d7a4f3d3ae1ece1d3a748488ba5dd7f88d8be58678fc2813e7",
-          "credit": "DCML",
-          "license": "CC BY-NC-SA 4.0"
-        },
-        {
-          "id": "mozart_sonata_k333_3",
-          "duration": 335.9847353107679,
-          "seek": 262.6,
-          "bar": 181,
-          "attacks": 7,
-          "peak": 0.203293,
-          "download": "4eb3adef914dd20e9584bcddda42729702b5a0941ca5f6b589238cc7bf984bfa",
-          "credit": "DCML",
-          "license": "CC BY-NC-SA 4.0"
-        }
-      ],
-      "errors": [],
-      "trackCount": 3,
-      "ended": true
-    },
-    "mozart-2279f6aeadbc": {
-      "origin": "http://127.0.0.1:5246",
-      "browser": "158.0.8127.37",
-      "viewport": {
-        "width": 1320,
-        "height": 900
-      },
-      "sequence": [
-        {
-          "id": "mutopia_356",
-          "duration": 260.621304989785,
-          "seek": 203.8,
-          "bar": 145,
-          "attacks": 10,
-          "peak": 0.166075,
-          "fileSha256": "c0fe1baf1e42bdc789b656f81e5f6cd8a5b620b170c4866b6c3003058ba2e079"
-        },
-        {
-          "id": "mutopia_357",
-          "duration": 399.30794151942007,
-          "seek": 312.0,
-          "bar": 46,
-          "attacks": 3,
-          "peak": 0.011016,
-          "fileSha256": "97376706181ec7d4c2d82986aa85d18e5efbd619cd8bf7eea4a9780c036d80fc"
-        },
-        {
-          "id": "mutopia_358",
-          "duration": 436.5813454181316,
-          "seek": 341.2,
-          "bar": 248,
-          "attacks": 1,
-          "peak": 0.143089,
-          "fileSha256": "6cde1cccbd274b8b6283b43449101da41447c138e1b5ffb5682ad67399eabb68"
-        }
-      ],
-      "errors": [],
-      "trackCount": 3,
-      "ended": true
-    },
-    "mozart-010719a7d464": {
-      "origin": "http://127.0.0.1:5246",
-      "browser": "158.0.8127.37",
-      "viewport": {
-        "width": 1320,
-        "height": 900
-      },
-      "sequence": [
-        {
-          "id": "mozart_sonata_k533_1",
-          "duration": 561.8960272870064,
-          "seek": 438.8,
-          "bar": 135,
-          "attacks": 11,
-          "peak": 0.302356,
-          "download": "e132e8afb482653a3d5f891f70180b1eaabb78daaf0a0b7e9ad6bfabcc1d824d",
-          "credit": "DCML",
-          "license": "CC BY-NC-SA 4.0"
-        },
-        {
-          "id": "mozart_sonata_k533_2",
-          "duration": 826.7750411743446,
-          "seek": 645.4,
-          "bar": 69,
-          "attacks": 6,
-          "peak": 0.063898,
-          "download": "9b750b891371ef1c5dcd9c929a12e026da1f3cd55cb042004a11cbc483675f03",
-          "credit": "DCML",
-          "license": "CC BY-NC-SA 4.0"
-        },
-        {
-          "id": "mozart_sonata_k533_3",
-          "duration": 338.1321307357337,
-          "seek": 264.1,
-          "bar": 143,
-          "attacks": 12,
-          "peak": 0.167028,
-          "download": "147cf5b9a5c75f510d16093aac17d7f0d1fcfda061b9aef4bed5cff8ec3c4297",
-          "credit": "DCML",
-          "license": "CC BY-NC-SA 4.0"
-        }
-      ],
-      "errors": [],
-      "trackCount": 3,
-      "ended": true
-    },
-    "mozart-730674284269": {
-      "origin": "http://127.0.0.1:5246",
-      "browser": "158.0.8127.37",
-      "viewport": {
-        "width": 390,
-        "height": 844
-      },
-      "sequence": [
-        {
-          "id": "mozart_sonata_k545_1",
-          "duration": 265.6382137736018,
-          "seek": 207.7,
-          "bar": 41,
-          "attacks": 7,
-          "peak": 0.192688,
-          "fileSha256": "814400b5bbccf176ca69b70892ae8230c52cd0622337d37ee1e212c9c3b7ad89"
-        },
-        {
-          "id": "mozart_sonata_k545_2",
-          "duration": 312.10249743982456,
-          "seek": 243.9,
-          "bar": 51,
-          "attacks": 6,
-          "peak": 0.058615,
-          "fileSha256": "0d5960cf0f1fa0ab7b351b3e6340430f8df80142e758750485ef962a1ec97b4d"
-        },
-        {
-          "id": "mutopia_1027",
-          "duration": 158.25807222738717,
-          "seek": 123.9,
-          "bar": 55,
-          "attacks": 4,
-          "peak": 0.127277,
-          "fileSha256": "345370148e88f045bb57cf1f24ee044cb0adb7244fb902ac678a58198b2a8f0a"
-        }
-      ],
-      "errors": [],
-      "trackCount": 3,
-      "ended": true
-    },
-    "mozart-cb7c9de4016e": {
-      "origin": "http://127.0.0.1:5246",
-      "browser": "158.0.8127.37",
-      "viewport": {
-        "width": 1320,
-        "height": 900
-      },
-      "sequence": [
-        {
-          "id": "pdmx_6110797",
-          "duration": 511.56669001863617,
-          "seek": 399.5,
-          "bar": 117,
-          "attacks": 4,
-          "peak": 0.133763,
-          "fileSha256": "cdbf0159747647f2bbb3bb353526cc4f3b72981f939f7fe13afef57dd53dcf06"
-        },
-        {
-          "id": "mozart_sonata_k570_2",
-          "duration": 453.92390726176393,
-          "seek": 354.6,
-          "bar": 37,
-          "attacks": 5,
-          "peak": 0.060952,
-          "download": "5b06ec576d8b3116f92ec5602b2ea9cd65bc7ad3a420fb905bfa1363c328e480",
-          "credit": "DCML",
-          "license": "CC BY-NC-SA 4.0"
-        },
-        {
-          "id": "mozart_sonata_k570_3",
-          "duration": 239.20283689267384,
-          "seek": 187.1,
-          "bar": 58,
-          "attacks": 6,
-          "peak": 0.250172,
-          "download": "2c236a45695d8652aefc905d2cad49d5a23768d1ae26d926c3d0870210632262",
-          "credit": "DCML",
-          "license": "CC BY-NC-SA 4.0"
-        }
-      ],
-      "errors": [],
-      "trackCount": 3,
-      "ended": true
-    },
-    "mozart-42864aa64c89": {
-      "origin": "http://127.0.0.1:5246",
-      "browser": "158.0.8127.37",
-      "viewport": {
-        "width": 1320,
-        "height": 900
-      },
-      "sequence": [
-        {
-          "id": "pdmx_5911438",
-          "duration": 303.45257273885125,
-          "seek": 237.2,
-          "bar": 113,
-          "attacks": 13,
-          "peak": 0.34675,
-          "fileSha256": "fde40061abbb4815a19614a3acdee46aaaa9b74567af9cb640de8f9c2bd35de2"
-        },
-        {
-          "id": "pdmx_5911448",
-          "duration": 294.2397847418625,
-          "seek": 230.0,
-          "bar": 53,
-          "attacks": 7,
-          "peak": 0.191906,
-          "fileSha256": "29666714798b44015e6b6d0addd075c3dcdece3b2130862bcc37e2cb244edabc"
-        },
-        {
-          "id": "pdmx_5911457",
-          "duration": 245.39110570421292,
-          "seek": 191.9,
-          "bar": 148,
-          "attacks": 4,
-          "peak": 0.080541,
-          "download": "a0473f2992853092afd6808e9d3d9bd077c0149e525814eeba1ada7b8c85c21d",
-          "credit": "PDMX",
-          "license": "CC0 1.0"
-        }
-      ],
-      "errors": [],
-      "trackCount": 3,
-      "ended": true
-    },
-    "schubert-9b21ed79b30f": {
-      "origin": "http://127.0.0.1:5246",
-      "browser": "158.0.8127.37",
-      "viewport": {
-        "width": 390,
-        "height": 844
-      },
-      "sequence": [
-        {
-          "id": "mutopia_1192",
-          "duration": 547.7570311701867,
-          "seek": 427.8,
-          "bar": 163,
-          "attacks": 8,
-          "peak": 0.086601,
-          "fileSha256": "222a7de5900c735e6dd16221e9bd4f791ced22f028ce1f6a91db7d91210b14c5"
-        },
-        {
-          "id": "imslp_schubert-impromptu-d899-2",
-          "duration": 272.93408311243525,
-          "seek": 213.4,
-          "bar": 220,
-          "attacks": 8,
-          "peak": 0.186378,
-          "fileSha256": "527dfd39287d48643a176b5ce87d55272708623f9a63b749f83760e0e91cb65d"
-        },
-        {
-          "id": "mutopia_1193",
-          "duration": 342.33604091096544,
-          "seek": 267.5,
-          "bar": 70,
-          "attacks": 8,
-          "peak": 0.151843,
-          "fileSha256": "6fd06ef2a530d7cbd7e54a92629f1d0d2f123a439187792670895d373a3221e0"
-        },
-        {
-          "id": "schubert_d899_4",
-          "duration": 406.4660607342041,
-          "seek": 317.5,
-          "bar": 205,
-          "attacks": 7,
-          "peak": 0.134459,
-          "download": "9756b3043e1c62abfe2ce62c6e103cb9835c290617dbd1ae1c08cad5812fbc5b",
-          "credit": "ASAP",
-          "license": "CC BY-NC-SA 4.0"
-        }
-      ],
-      "errors": [],
-      "trackCount": 4,
-      "ended": true
-    },
-    "schubert-f84187f213c5": {
-      "origin": "http://127.0.0.1:5246",
-      "browser": "158.0.8127.37",
-      "viewport": {
-        "width": 1320,
-        "height": 900
-      },
-      "sequence": [
-        {
-          "id": "mutopia_1194",
-          "duration": 526.6452814745961,
-          "seek": 411.3,
-          "bar": 197,
-          "attacks": 5,
-          "peak": 0.110098,
-          "fileSha256": "8a03e31b2f4c4b4a06ef32612088c5e3610b9202a66ad4c8386447dd9c090d3b"
-        },
-        {
-          "id": "mutopia_1195",
-          "duration": 421.59218833634725,
-          "seek": 329.3,
-          "bar": 148,
-          "attacks": 4,
-          "peak": 0.089849,
-          "fileSha256": "34919e7ffe2a9a9084765f7341aff37c763845e2666fea4eadd5ed415c38cf46"
-        },
-        {
-          "id": "mutopia_1721",
-          "duration": 642.4328574696182,
-          "seek": 501.6,
-          "bar": 105,
-          "attacks": 9,
-          "peak": 0.101632,
-          "fileSha256": "778a753bb1584c3c9a5c3fec4e5dbcc404aadce35c41b72e6963e591db60e9b9"
-        },
-        {
-          "id": "mutopia_1689",
-          "duration": 475.92326580970763,
-          "seek": 371.6,
-          "bar": 398,
-          "attacks": 9,
-          "peak": 0.370509,
-          "fileSha256": "6d2418ff448b99572aa92da0848a65f73584861d28d517632efbf17e542e73f2"
-        }
-      ],
-      "errors": [],
-      "trackCount": 4,
-      "ended": true
-    },
-    "rachmaninoff-78c5b7554a53": {
-      "origin": "http://127.0.0.1:5246",
-      "browser": "158.0.8127.37",
-      "viewport": {
-        "width": 1320,
-        "height": 900
-      },
-      "sequence": [
-        {
-          "id": "pdmx_5045949",
-          "duration": 319.2850556361509,
-          "seek": 249.5,
-          "bar": 86,
-          "attacks": 6,
-          "peak": 0.084091,
-          "fileSha256": "bdeb8b2da9e7fb37635927558ba3811c56baa413fa4a174e3dd4dd0538c0838c"
-        },
-        {
-          "id": "pdmx_6177451",
-          "duration": 186.4189784138483,
-          "seek": 145.9,
-          "bar": 53,
-          "attacks": 9,
-          "peak": 0.083155,
-          "fileSha256": "5ab9681ec2974b431812c78a24361c48f4f6d23ed58b24f4e463cf152d1b5d81"
-        }
-      ],
-      "errors": [],
-      "trackCount": 5,
-      "ended": true
-    },
-    "rachmaninoff-e3c97264d276": {
-      "origin": "http://127.0.0.1:5246",
-      "browser": "158.0.8127.37",
-      "viewport": {
-        "width": 390,
-        "height": 844
-      },
-      "sequence": [
-        {
-          "id": "lib_32e5ac4059d46c",
-          "duration": 177.81380172714617,
-          "seek": 139.2,
-          "bar": 34,
-          "attacks": 7,
-          "peak": 0.158116,
-          "fileSha256": "f70a80ef1a13b980205ba715e0559d95dbd3bb14b880cdbe220397a49dceff54"
-        },
-        {
-          "id": "rachmaninoff_op23_02",
-          "duration": 179.16937694549134,
-          "seek": 140.3,
-          "bar": 48,
-          "attacks": 15,
-          "peak": 0.377487,
-          "download": "cbef77519f91a0f4d3594ca3aa11cbcede2c934c63ec7fb10fd2c8fcddf16d69",
-          "credit": "Mutopia",
-          "license": "CC BY-SA 4.0"
-        },
-        {
-          "id": "rachmaninoff_op23_03",
-          "duration": 244.05925674866347,
-          "seek": 190.9,
-          "bar": 59,
-          "attacks": 8,
-          "peak": 0.102212,
-          "download": "e604e977e0b77134d36ce9d883d35e48a6da9e63e1b999b327180e713864ca63",
-          "credit": "Mutopia",
-          "license": "CC BY-SA 4.0"
-        },
-        {
-          "id": "pdmx_6279104",
-          "duration": 270.3647142093196,
-          "seek": 211.4,
-          "bar": 61,
-          "attacks": 10,
-          "peak": 0.210219,
-          "fileSha256": "21a079238fd8b45ae6c0b2b3418a453cd11e2a07da62fc3a8e8f2ef0bde51980"
-        },
-        {
-          "id": "mutopia_2001",
-          "duration": 190.65473270286543,
-          "seek": 149.2,
-          "bar": 68,
-          "attacks": 13,
-          "peak": 0.450961,
-          "fileSha256": "ca68110bf25c2b3d8fdced6f0978fba3055066327deb5e886ef1432582a25b3b"
-        },
-        {
-          "id": "pdmx_4005246",
-          "duration": 150.12130000000002,
-          "seek": 117.6,
-          "bar": 34,
-          "attacks": 8,
-          "peak": 0.101737,
-          "fileSha256": "862084134146b803f135084f71e8838803ffb47c21519724384808e919a2413a"
-        },
-        {
-          "id": "rachmaninoff_op23_07",
-          "duration": 139.0622621443191,
-          "seek": 109.0,
-          "bar": 71,
-          "attacks": 10,
-          "peak": 0.265723,
-          "download": "49a2d380641ab9e1cbbe65bd0af77ea7faf1e6eba16c41578e9d05d9823e45c8",
-          "credit": "Opuslin",
-          "license": "CC0 1.0"
-        },
-        {
-          "id": "mutopia_2057",
-          "duration": 131.19032066326508,
-          "seek": 102.8,
-          "bar": 61,
-          "attacks": 21,
-          "peak": 0.323975,
-          "fileSha256": "5cb7af58dda7188ad8a8d8557239ff1df0ec0f6ae54abc9c4ad3907749f4562c"
-        },
-        {
-          "id": "mutopia_2052",
-          "duration": 133.59983776636875,
-          "seek": 104.7,
-          "bar": 41,
-          "attacks": 11,
-          "peak": 0.197096,
-          "fileSha256": "f03499c63efc243b0843ada3621e6de300c688a24670eb277dc672c60aa2c19b"
-        },
-        {
-          "id": "mutopia_2058",
-          "duration": 223.67342528687243,
-          "seek": 175.0,
-          "bar": 49,
-          "attacks": 14,
-          "peak": 0.129061,
-          "fileSha256": "ba63ae8e87d00b3537549e89f9473f5af6edd6dcc7b4c074467676b74e25ecfc"
-        }
-      ],
-      "errors": [],
-      "trackCount": 10,
-      "ended": true
-    },
-    "rachmaninoff-920fb6cc849f": {
-      "origin": "http://127.0.0.1:5246",
-      "browser": "158.0.8127.37",
-      "viewport": {
-        "width": 1320,
-        "height": 900
-      },
-      "sequence": [
-        {
-          "id": "imslp_rachmaninoff-prelude-op32-1",
-          "duration": 62.14255764982143,
-          "seek": 49.0,
-          "bar": 34,
-          "attacks": 11,
-          "peak": 0.372294,
-          "fileSha256": "2277a33619bf504f1a3bad3b13ac26b595a59822e28ea5841ecc86f20b196636"
-        },
-        {
-          "id": "imslp_rachmaninoff-prelude-op32-2",
-          "duration": 192.37423750749008,
-          "seek": 150.6,
-          "bar": 40,
-          "attacks": 17,
-          "peak": 0.268192,
-          "fileSha256": "fa8f050ef844f99d886e382cef5b86f8c36acd67b6462528ead4e009fe295dd3"
-        },
-        {
-          "id": "imslp_rachmaninoff-prelude-op32-3",
-          "duration": 105.89731890809166,
-          "seek": 83.1,
-          "bar": 51,
-          "attacks": 10,
-          "peak": 0.264109,
-          "fileSha256": "6d817ae25af4cdae34e1be88227df53d9ddd2910897aab06d5a0691bcd808cd9"
-        },
-        {
-          "id": "imslp_rachmaninoff-prelude-op32-4",
-          "duration": 435.95183183928793,
-          "seek": 340.5,
-          "bar": 101,
-          "attacks": 4,
-          "peak": 0.056046,
-          "fileSha256": "234695e242f156a801bcc9e3ac7262d47079dd3e599387bd1e738256b5f47650"
-        },
-        {
-          "id": "imslp_rachmaninoff-prelude-op32-5",
-          "duration": 162.86991756309754,
-          "seek": 127.5,
-          "bar": 32,
-          "attacks": 9,
-          "peak": 0.059953,
-          "fileSha256": "ed30e9be6ea549a384531a684123bbd5e8ffb99815629d4728d1e37f4dbc4722"
-        },
-        {
-          "id": "imslp_rachmaninoff-prelude-op32-6",
-          "duration": 54.819937947692715,
-          "seek": 43.2,
-          "bar": 48,
-          "attacks": 15,
-          "peak": 0.211362,
-          "fileSha256": "5003600d7233bf72699c1dcfaf8ec3fd37dd924b056b4154d8a9724c32f2b9e7"
-        },
-        {
-          "id": "imslp_rachmaninoff-prelude-op32-7",
-          "duration": 152.1882977960806,
-          "seek": 119.2,
-          "bar": 36,
-          "attacks": 8,
-          "peak": 0.13572,
-          "fileSha256": "7df0e484fa39aaa51049b7096e78a9a962add540892007f07c5a8a15c44f867d"
-        },
-        {
-          "id": "imslp_rachmaninoff-prelude-op32-8",
-          "duration": 97.87457625272906,
-          "seek": 76.8,
-          "bar": 38,
-          "attacks": 8,
-          "peak": 0.350627,
-          "fileSha256": "a3096993235b4a86a5d690f9f7550091592db3bc33c29d7af9ef84677b4b951a"
-        },
-        {
-          "id": "imslp_rachmaninoff-prelude-op32-9",
-          "duration": 133.33443931512846,
-          "seek": 104.5,
-          "bar": 45,
-          "attacks": 12,
-          "peak": 0.178501,
-          "fileSha256": "5e7393ba3abac0eb4c759302730313723b096a69b27c8cc1d974e75755bf98b3"
-        },
-        {
-          "id": "pdmx_2425281",
-          "duration": 344.4676899350688,
-          "seek": 269.1,
-          "bar": 52,
-          "attacks": 12,
-          "peak": 0.068958,
-          "fileSha256": "6d4be36b1faa97211ff481cc9a12b53cc5fe6aaf8afa974133c87a7d61347f4d"
-        },
-        {
-          "id": "imslp_rachmaninoff-prelude-op32-11",
-          "duration": 99.04300155237136,
-          "seek": 77.8,
-          "bar": 79,
-          "attacks": 19,
-          "peak": 0.366368,
-          "fileSha256": "70aff292d459dda738470cc9a0dbb178c3ed5fe5432aab63f5a5a74e8f58d69d"
-        },
-        {
-          "id": "imslp_rachmaninoff-prelude-op32-12",
-          "duration": 118.5743380165997,
-          "seek": 93.0,
-          "bar": 36,
-          "attacks": 14,
-          "peak": 0.16506,
-          "fileSha256": "cf0a857687e79bf9bf7c87fac4428eac4fb71aa15d454353b4e04a552ece2323"
-        },
-        {
-          "id": "imslp_rachmaninoff-prelude-op32-13",
-          "duration": 290.38250037292374,
-          "seek": 227.0,
-          "bar": 50,
-          "attacks": 12,
-          "peak": 0.248395,
-          "fileSha256": "c666bfa9e32c45a507d30aaec3da085825f4017e8f754bdbba62d09b85a9e352"
-        }
-      ],
-      "errors": [],
-      "trackCount": 13,
-      "ended": true
-    },
-    "rachmaninoff-6966abab9182": {
-      "origin": "http://127.0.0.1:5246",
-      "browser": "158.0.8127.37",
-      "viewport": {
-        "width": 1320,
-        "height": 900
-      },
-      "sequence": [
-        {
-          "id": "pdmx_6306799",
-          "duration": 383.10449351809126,
-          "seek": 299.3,
-          "bar": 86,
-          "attacks": 4,
-          "peak": 0.00524,
-          "fileSha256": "edd7b45443b28bd3165994e9404290f6189d4404f35230cda815e1988d901ccb"
-        },
-        {
-          "id": "pdmx_6309999",
-          "duration": 174.8087444567347,
-          "seek": 136.9,
-          "bar": 107,
-          "attacks": 14,
-          "peak": 0.2565,
-          "fileSha256": "749dbf260b8405d3101410aaf4654f3bce41ad9332b97818a60f12b65de4cae4"
-        },
-        {
-          "id": "pdmx_6261344",
-          "duration": 366.62250229992713,
-          "seek": 286.5,
-          "bar": 36,
-          "attacks": 7,
-          "peak": 0.069853,
-          "fileSha256": "d5a1cb9b3bdffc0e5abca750b3124293cfb7286a2c26cb5f2786117b7b642298"
-        },
-        {
-          "id": "pdmx_6058350",
-          "duration": 147.20040532115797,
-          "seek": 115.3,
-          "bar": 52,
-          "attacks": 15,
-          "peak": 0.215441,
-          "fileSha256": "cbd8288c913d14ba5bc57d16b94629f3ca538f21e1869b12b6d3102881d13257"
-        },
-        {
-          "id": "pdmx_6210276",
-          "duration": 225.02932483432573,
-          "seek": 176.0,
-          "bar": 42,
-          "attacks": 11,
-          "peak": 0.112222,
-          "fileSha256": "7d3ee99fae8755de1b03e85ec48f59c7b2ffdef8e26be38d8a2080cdb4c93d8e"
-        },
-        {
-          "id": "rachmaninoff_op16_06",
-          "duration": 295.24916008429,
-          "seek": 230.8,
-          "bar": 80,
-          "attacks": 21,
-          "peak": 0.222371,
-          "download": "09dcba7ed15cbd0130461bc81b7a7ca74876fb036491019076df2d09856a3d5b",
-          "credit": "Opuslin",
-          "license": "CC0 1.0"
-        }
-      ],
-      "errors": [],
-      "trackCount": 6,
-      "ended": true
-    },
-    "brahms-a0ed6eec486f": {
-      "origin": "http://127.0.0.1:5246",
-      "browser": "158.0.8127.37",
-      "viewport": {
-        "width": 390,
-        "height": 844
-      },
-      "sequence": [
-        {
-          "id": "pdmx_6348501",
-          "duration": 165.00135724311156,
-          "seek": 129.2,
-          "bar": 59,
-          "attacks": 7,
-          "peak": 0.022461,
-          "fileSha256": "d354d1e49fca0ce88672263c7b6fadf3c311e50539fbd3b7cbcd2da24aa75640"
-        },
-        {
-          "id": "pdmx_6349938",
-          "duration": 272.25233422729775,
-          "seek": 212.9,
-          "bar": 129,
-          "attacks": 5,
-          "peak": 0.085336,
-          "fileSha256": "9e34063acabcf0031556127af3f9c1ab068ae8ec9dcabfa02633ba35ffed4533"
-        },
-        {
-          "id": "pdmx_6351390",
-          "duration": 201.64979156502997,
-          "seek": 157.8,
-          "bar": 97,
-          "attacks": 4,
-          "peak": 0.151058,
-          "fileSha256": "c0b0d3ed6c2d11f37164fa1ed08f45dcdbc48522b4fd089ea1580a5b9a170b55"
-        },
-        {
-          "id": "brahms_op10_4",
-          "duration": 578.8367571907577,
-          "seek": 452.0,
-          "bar": 120,
-          "attacks": 4,
-          "peak": 0.044843,
-          "download": "d4a1e9e10653db7650311a272da978f1876fb13eb419c7336d78d53ca931f2fd",
-          "credit": "Opuslin",
-          "license": "CC0 1.0"
-        }
-      ],
-      "errors": [],
-      "trackCount": 4,
-      "ended": true
-    },
-    "liszt-12047a0b9ceb": {
-      "origin": "http://127.0.0.1:5246",
-      "browser": "158.0.8127.37",
-      "viewport": {
-        "width": 1320,
-        "height": 900
-      },
-      "sequence": [
-        {
-          "id": "pdmx_2190561",
-          "duration": 35.599994581199276,
-          "seek": 28.3,
-          "bar": 18,
-          "attacks": 17,
-          "peak": 0.391537,
-          "fileSha256": "9aa095cad13acaccd59f747c2f44017f1eef398b7e91f19fe95079f326aca569"
-        },
-        {
-          "id": "pdmx_6299753",
-          "duration": 117.87168343150282,
-          "seek": 92.4,
-          "bar": 80,
-          "attacks": 18,
-          "peak": 0.391336,
-          "fileSha256": "d2dd5a2b01f5163b96faec51d46c465b6a42540af956b5e4b0027c5611e36ba9"
-        },
-        {
-          "id": "pdmx_2204471",
-          "duration": 296.7655,
-          "seek": 232.0,
-          "bar": 77,
-          "attacks": 12,
-          "peak": 0.120826,
-          "fileSha256": "44c65842bbd6a2bd820a3ccbc75078b91fac9380aef6868b90ee1decaf3703aa"
-        },
-        {
-          "id": "pdmx_2221471",
-          "duration": 378.6420834617221,
-          "seek": 295.8,
-          "bar": 165,
-          "attacks": 21,
-          "peak": 0.425881,
-          "fileSha256": "7f375acc264552e47a2c52276a1376d3a07f4f0d6850758b3d46f4f46bdb36d6"
-        },
-        {
-          "id": "liszt_s139_05",
-          "duration": 148.4743120888709,
-          "seek": 116.3,
-          "bar": 109,
-          "attacks": 26,
-          "peak": 0.474729,
-          "download": "166444c6f59ff2d6439b345a7d997078211dd7751c365fd1cbdba07b22b96707",
-          "credit": "ASAP",
-          "license": "CC BY-NC-SA 4.0"
-        },
-        {
-          "id": "pdmx_2253141",
-          "duration": 320.98539822843753,
-          "seek": 250.9,
-          "bar": 55,
-          "attacks": 8,
-          "peak": 0.118662,
-          "download": "d15e9ebdbf9844a32cac482b40d95cc8a2a21190a3e6583c17c20d0dd108c2db",
-          "credit": "PDMX",
-          "license": "CC0 1.0"
-        },
-        {
-          "id": "liszt_s139_07",
-          "duration": 253.1214872117459,
-          "seek": 197.9,
-          "bar": 96,
-          "attacks": 24,
-          "peak": 0.27691,
-          "download": "5968ecdd3a0e0af232628314f1b330f4d8b173dc201dfdb54d61b2861aecef1d",
-          "credit": "Opuslin",
-          "license": "CC0 1.0"
-        },
-        {
-          "id": "pdmx_6338294",
-          "duration": 270.87096390980116,
-          "seek": 211.8,
-          "bar": 175,
-          "attacks": 12,
-          "peak": 0.338056,
-          "download": "a5bf4923bccb072a897448230dd0230dc324527eb698321f60a865f27cb80217",
-          "credit": "PDMX",
-          "license": "CC0 1.0"
-        },
-        {
-          "id": "liszt_s139_09",
-          "duration": 460.0743,
-          "seek": 359.3,
-          "bar": 89,
-          "attacks": 9,
-          "peak": 0.177483,
-          "download": "6f1b466ea0876c3a4259e88b0d28aa5f97797906fd4c462f2533a1f72080a27c",
-          "credit": "ASAP",
-          "license": "CC BY-NC-SA 4.0"
-        },
-        {
-          "id": "pdmx_6345138",
-          "duration": 289.89080179347764,
-          "seek": 226.6,
-          "bar": 143,
-          "attacks": 3,
-          "peak": 0.067938,
-          "fileSha256": "576c5ba36125057355938cd77e0df97bf9d2d2921dcb8a76fa0e71b6adcac1fe"
-        },
-        {
-          "id": "pdmx_6339906",
-          "duration": 520.9183506877989,
-          "seek": 406.8,
-          "bar": 127,
-          "attacks": 11,
-          "peak": 0.250502,
-          "fileSha256": "0977d00bd23da28103a7b6eb247d0365d9c8b6dda6439444e8492c7df1760a84"
-        },
-        {
-          "id": "liszt_s139_12",
-          "duration": 277.7367475506597,
-          "seek": 217.1,
-          "bar": 63,
-          "attacks": 18,
-          "peak": 0.219051,
-          "download": "12724c2d309f765d46769772873ab9c335bf472405cc7b9d8c0386ed7f04e1d7",
-          "credit": "Opuslin",
-          "license": "CC0 1.0"
-        }
-      ],
-      "errors": [],
-      "trackCount": 12,
-      "ended": true
-    },
-    "mozart-sonatas": {
-      "origin": "http://127.0.0.1:5246",
-      "browser": "158.0.8127.37",
-      "viewport": {
-        "width": 1320,
-        "height": 900
-      },
-      "sequence": [
-        {
-          "id": "mozart_sonata_k279_1",
-          "duration": 391.5369,
-          "seek": 305.8,
-          "bar": 56,
-          "attacks": 13,
-          "peak": 0.192371,
-          "download": "a2bbafaeeffa1bc69dac9c1608082d62f12546b5a7aa100369eaca551bc62f07",
-          "credit": "DCML",
-          "license": "CC BY-NC-SA 4.0"
-        },
-        {
-          "id": "mozart_sonata_k279_2",
-          "duration": 425.11521270489857,
-          "seek": 332.1,
-          "bar": 43,
-          "attacks": 3,
-          "peak": 0.023498,
-          "download": "1fc6c39518a4681577e8ed58f3c3ad33643759426ce1913a578d9b58705d8551",
-          "credit": "DCML",
-          "license": "CC BY-NC-SA 4.0"
-        },
-        {
-          "id": "mozart_sonata_k279_3",
-          "duration": 257.0076,
-          "seek": 201.0,
-          "bar": 89,
-          "attacks": 7,
-          "peak": 0.146734,
-          "download": "d1b4cdb64d7fe536f382cca0ee0ddca0ca0ad01cc55e79c68e25661607cd1292",
-          "credit": "DCML",
-          "license": "CC BY-NC-SA 4.0"
-        },
-        {
-          "id": "mozart_sonata_k280_1",
-          "duration": 378.2385387797957,
-          "seek": 295.5,
-          "bar": 81,
-          "attacks": 2,
-          "peak": 0.039959,
-          "download": "ed4dca8c0d8eb438009b94c4a0435e9e2e4faf3a83d95cd0c85f1e96f30b704e",
-          "credit": "DCML",
-          "license": "CC BY-NC-SA 4.0"
-        },
-        {
-          "id": "mozart_sonata_k280_2",
-          "duration": 471.78963582330323,
-          "seek": 368.5,
-          "bar": 34,
-          "attacks": 6,
-          "peak": 0.039385,
-          "download": "f22e69935c9ee2f210eafa006b6ed661db7f0de5454973c706e08a0c06787e24",
-          "credit": "DCML",
-          "license": "CC BY-NC-SA 4.0"
-        },
-        {
-          "id": "mozart_sonata_k280_3",
-          "duration": 223.88180070219582,
-          "seek": 175.2,
-          "bar": 108,
-          "attacks": 1,
-          "peak": 0.005715,
-          "download": "740c6c5aa770438c148502b06e37273378e0fdac924e6ac3e9de518e4fbc2b39",
-          "credit": "DCML",
-          "license": "CC BY-NC-SA 4.0"
-        },
-        {
-          "id": "mozart_sonata_k281_1",
-          "duration": 374.37917364998486,
-          "seek": 292.5,
-          "bar": 62,
-          "attacks": 7,
-          "peak": 0.094788,
-          "download": "b6d577e64abeb4cd771b69d1cae0701b7a98725df734d12cb7e879962eb7378d",
-          "credit": "DCML",
-          "license": "CC BY-NC-SA 4.0"
-        },
-        {
-          "id": "mozart_sonata_k281_2",
-          "duration": 364.0406000037452,
-          "seek": 284.5,
-          "bar": 60,
-          "attacks": 6,
-          "peak": 0.174056,
-          "download": "5bc74f56b0f8c9214445cea68497bf5b145b316194b8d03b22c3717507ba1755",
-          "credit": "DCML",
-          "license": "CC BY-NC-SA 4.0"
-        },
-        {
-          "id": "mozart_sonata_k281_3",
-          "duration": 248.12246402689726,
-          "seek": 194.0,
-          "bar": 123,
-          "attacks": 11,
-          "peak": 0.251682,
-          "download": "d31451194448ab9543dc20a7feef4cb4c9b082cbe3301ea3bb51f5fe00fda166",
-          "credit": "DCML",
-          "license": "CC BY-NC-SA 4.0"
-        },
-        {
-          "id": "mozart_sonata_k282_1",
-          "duration": 360.12186695149387,
-          "seek": 281.3,
-          "bar": 21,
-          "attacks": 3,
-          "peak": 0.062695,
-          "download": "0cb5059c9fcf081aeff99d62454cd8ac473111515f09e3eaa3da583f3b914aa9",
-          "credit": "DCML",
-          "license": "CC BY-NC-SA 4.0"
-        },
-        {
-          "id": "mozart_sonata_k282_2",
-          "duration": 194.50411533064047,
-          "seek": 152.2,
-          "bar": 69,
-          "attacks": 9,
-          "peak": 0.151286,
-          "download": "08c16fe356287e8a216cf6d866a74bdac7fb60569d27b22d0cc52a36bae20bff",
-          "credit": "DCML",
-          "license": "CC BY-NC-SA 4.0"
-        },
-        {
-          "id": "mozart_sonata_k282_3",
-          "duration": 167.7493316685927,
-          "seek": 131.3,
-          "bar": 58,
-          "attacks": 11,
-          "peak": 0.23074,
-          "download": "7a94ac35c6c3ba3423ae9f6d7f0a78255442d5c2cb34ec3858123b2a88c83b51",
-          "credit": "DCML",
-          "license": "CC BY-NC-SA 4.0"
-        },
         {
           "id": "mozart_sonata_k283_1",
           "duration": 281.0064713231002,
@@ -1826,7 +442,7 @@
           "seek": 139.5,
           "bar": 31,
           "attacks": 5,
-          "peak": 0.101711,
+          "peak": 0.102538,
           "fileSha256": "a433be9ff683e86eb4f7a90f064e37e1e4ddfe9917d816d2cb2f7d6c1014f33a"
         },
         {
@@ -1835,18 +451,31 @@
           "seek": 247.9,
           "bar": 156,
           "attacks": 3,
-          "peak": 0.136145,
+          "peak": 0.142976,
           "download": "bbb0f58a37b59b73b7e464e0f518c5a6203104c1cde1664f035d91469c39389a",
           "credit": "DCML",
           "license": "CC BY-NC-SA 4.0"
-        },
+        }
+      ],
+      "errors": [],
+      "trackCount": 3,
+      "ended": true
+    },
+    "mozart-813b7b98bada": {
+      "origin": "http://127.0.0.1:5247",
+      "browser": "158.0.8127.37",
+      "viewport": {
+        "width": 1320,
+        "height": 900
+      },
+      "sequence": [
         {
           "id": "mozart_sonata_k284_1",
           "duration": 416.715,
           "seek": 325.5,
           "bar": 72,
           "attacks": 10,
-          "peak": 0.384394,
+          "peak": 0.385531,
           "download": "03ff0c1954285fa7e843a1c2ebc259363fa91555226219252ddb9ad65324725e",
           "credit": "DCML",
           "license": "CC BY-NC-SA 4.0"
@@ -1857,7 +486,7 @@
           "seek": 239.6,
           "bar": 72,
           "attacks": 11,
-          "peak": 0.153198,
+          "peak": 0.143682,
           "download": "a4fbefb8c6922e6af69c6526de10385b2a083e5a1610bdd119139b0e3b24f27a",
           "credit": "DCML",
           "license": "CC BY-NC-SA 4.0"
@@ -1868,18 +497,31 @@
           "seek": 543.7,
           "bar": 194,
           "attacks": 7,
-          "peak": 0.293564,
+          "peak": 0.26596,
           "download": "bd5306d135b93f255c95bb1c3d3f88bafc541d037c4d2d22e5c8c10bc6e4fd6d",
           "credit": "DCML",
           "license": "CC BY-NC-SA 4.0"
-        },
+        }
+      ],
+      "errors": [],
+      "trackCount": 3,
+      "ended": true
+    },
+    "mozart-d040f34a345a": {
+      "origin": "http://127.0.0.1:5247",
+      "browser": "158.0.8127.37",
+      "viewport": {
+        "width": 1320,
+        "height": 900
+      },
+      "sequence": [
         {
           "id": "mutopia_1379",
           "duration": 259.4709400909995,
           "seek": 202.9,
           "bar": 112,
           "attacks": 14,
-          "peak": 0.407279,
+          "peak": 0.435711,
           "fileSha256": "9354a5c826a1f06681cab4d62010c0b80d8c60f3e25d8f5d87ae5c7e79ec6a97"
         },
         {
@@ -1888,7 +530,7 @@
           "seek": 245.3,
           "bar": 62,
           "attacks": 9,
-          "peak": 0.246034,
+          "peak": 0.211947,
           "download": "efd63c215be35fa0f17122c777342321144cb72e2744fe04965a859fc6ab2ba7",
           "credit": "DCML",
           "license": "CC BY-NC-SA 4.0"
@@ -1899,18 +541,31 @@
           "seek": 270.0,
           "bar": 197,
           "attacks": 8,
-          "peak": 0.158568,
+          "peak": 0.166519,
           "download": "ff406d415cb8cda550af65b583152ab72dd41d2f9bd73eda40d2abc69f74ddf0",
           "credit": "DCML",
           "license": "CC BY-NC-SA 4.0"
-        },
+        }
+      ],
+      "errors": [],
+      "trackCount": 3,
+      "ended": true
+    },
+    "mozart-2b04d56cde19": {
+      "origin": "http://127.0.0.1:5247",
+      "browser": "158.0.8127.37",
+      "viewport": {
+        "width": 390,
+        "height": 844
+      },
+      "sequence": [
         {
           "id": "pdmx_5979450",
           "duration": 528.0133203219425,
           "seek": 412.3,
           "bar": 75,
           "attacks": 11,
-          "peak": 0.207227,
+          "peak": 0.264472,
           "fileSha256": "b7b4a87ba2fe874912358921366da150f82f63e6908e473b84108dc3f326d124"
         },
         {
@@ -1919,7 +574,7 @@
           "seek": 400.1,
           "bar": 62,
           "attacks": 3,
-          "peak": 0.054094,
+          "peak": 0.048585,
           "download": "957ed07f72c3a950bf4f4e598f7c0f4789f38f1748d94dbe528a9f1fa4bc627e",
           "credit": "DCML",
           "license": "CC BY-NC-SA 4.0"
@@ -1929,19 +584,32 @@
           "duration": 166.1790442563563,
           "seek": 130.1,
           "bar": 191,
-          "attacks": 5,
-          "peak": 0.192115,
+          "attacks": 6,
+          "peak": 0.198775,
           "download": "8a76b5b5e2e1f4947608c25a9ef7ae90be9f153747bceee5d0c958d8b427bcb1",
           "credit": "DCML",
           "license": "CC BY-NC-SA 4.0"
-        },
+        }
+      ],
+      "errors": [],
+      "trackCount": 3,
+      "ended": true
+    },
+    "mozart-122376a8d581": {
+      "origin": "http://127.0.0.1:5247",
+      "browser": "158.0.8127.37",
+      "viewport": {
+        "width": 1320,
+        "height": 900
+      },
+      "sequence": [
         {
           "id": "mozart_sonata_k311_1",
           "duration": 350.30273510940515,
           "seek": 273.6,
           "bar": 63,
           "attacks": 12,
-          "peak": 0.386199,
+          "peak": 0.361565,
           "download": "1083bea296943d74542118e4f8534bb891f5cb9d194fba0ad654758daa7b3ae3",
           "credit": "DCML",
           "license": "CC BY-NC-SA 4.0"
@@ -1952,7 +620,7 @@
           "seek": 241.3,
           "bar": 72,
           "attacks": 4,
-          "peak": 0.046276,
+          "peak": 0.042842,
           "download": "8743393e55d0a7b0ccb4ef2ca20144e0aeb93af78e7780d0dbae8b55d9c3c716",
           "credit": "DCML",
           "license": "CC BY-NC-SA 4.0"
@@ -1963,18 +631,31 @@
           "seek": 366.3,
           "bar": 231,
           "attacks": 6,
-          "peak": 0.115829,
+          "peak": 0.114458,
           "download": "8dbe479f58c24add06944b9e6afde8e4c2838058f87174cb5c2f516f2afcbd6a",
           "credit": "DCML",
           "license": "CC BY-NC-SA 4.0"
-        },
+        }
+      ],
+      "errors": [],
+      "trackCount": 3,
+      "ended": true
+    },
+    "mozart-b9b623d4218a": {
+      "origin": "http://127.0.0.1:5247",
+      "browser": "158.0.8127.37",
+      "viewport": {
+        "width": 1320,
+        "height": 900
+      },
+      "sequence": [
         {
           "id": "lib_1a2cbbb427c58c",
           "duration": 415.0965873760423,
           "seek": 324.3,
           "bar": 84,
           "attacks": 5,
-          "peak": 0.063501,
+          "peak": 0.067687,
           "fileSha256": "4b8b7786a27b71b8e18a2330929ed6b4156b597dc479fcb5880c0bda25d7cc59"
         },
         {
@@ -1983,7 +664,7 @@
           "seek": 280.6,
           "bar": 48,
           "attacks": 13,
-          "peak": 0.210408,
+          "peak": 0.239266,
           "fileSha256": "1f2c870e168e4cee47ac3bcfe04772899cdf03bfb3b8191f7ef781129afd84e2"
         },
         {
@@ -1992,16 +673,29 @@
           "seek": 270.1,
           "bar": 118,
           "attacks": 6,
-          "peak": 0.142486,
+          "peak": 0.206566,
           "fileSha256": "6729b8414fea16d9b9b3fed6993d0649d280512b140304c0697cd7724286bd8f"
-        },
+        }
+      ],
+      "errors": [],
+      "trackCount": 3,
+      "ended": true
+    },
+    "mozart-5b56ad888009": {
+      "origin": "http://127.0.0.1:5247",
+      "browser": "158.0.8127.37",
+      "viewport": {
+        "width": 390,
+        "height": 844
+      },
+      "sequence": [
         {
           "id": "mozart_sonata_k331_1",
           "duration": 730.9149491056781,
           "seek": 570.6,
           "bar": 107,
           "attacks": 9,
-          "peak": 0.065287,
+          "peak": 0.079549,
           "download": "4a567254092be8024dd84e350388aeb0f3594a99d63515431faa03fe89d7ee94",
           "credit": "DCML",
           "license": "CC BY-NC-SA 4.0"
@@ -2012,7 +706,7 @@
           "seek": 265.8,
           "bar": 94,
           "attacks": 12,
-          "peak": 0.207826,
+          "peak": 0.197905,
           "fileSha256": "7fe031f8a3cd234e4ec78d7e5fd17aa4f47f66f8a433a2ceb79693e860f871ce"
         },
         {
@@ -2020,17 +714,52 @@
           "duration": 221.84076699070903,
           "seek": 173.5,
           "bar": 80,
-          "attacks": 3,
-          "peak": 0.044227,
+          "attacks": 4,
+          "peak": 0.038711,
           "fileSha256": "1028095aed0b8ee947011cf922eab9412d4354afbd69fbfe7b5080ab7672ca4b"
-        },
+        }
+      ],
+      "errors": [],
+      "trackCount": 3,
+      "ended": true
+    },
+    "mozart-5b56ad888009-excerpt": {
+      "origin": "http://127.0.0.1:5247",
+      "browser": "158.0.8127.37",
+      "viewport": {
+        "width": 390,
+        "height": 844
+      },
+      "sequence": [
+        {
+          "id": "mozart_sonata_k331_tema",
+          "duration": 115.1460003317566,
+          "seek": 90.3,
+          "bar": 11,
+          "attacks": 4,
+          "peak": 0.063494,
+          "fileSha256": "6b0e8b44d9748877e184a9ec1c4df67b66367bf3f31d2ddbd20c51d9e1794559"
+        }
+      ],
+      "errors": [],
+      "trackCount": 3,
+      "ended": true
+    },
+    "mozart-8cca8159e39e": {
+      "origin": "http://127.0.0.1:5247",
+      "browser": "158.0.8127.37",
+      "viewport": {
+        "width": 1320,
+        "height": 900
+      },
+      "sequence": [
         {
           "id": "mozart_sonata_k332_1",
           "duration": 541.6836038991682,
           "seek": 423.0,
           "bar": 129,
-          "attacks": 3,
-          "peak": 0.010196,
+          "attacks": 4,
+          "peak": 0.013493,
           "download": "cadac3863b16c8b0d86b5067c995d75a6ad4e47df8389386a6808df76b8aa200",
           "credit": "DCML",
           "license": "CC BY-NC-SA 4.0"
@@ -2041,7 +770,7 @@
           "seek": 184.7,
           "bar": 32,
           "attacks": 8,
-          "peak": 0.124397,
+          "peak": 0.105154,
           "download": "8070e76e9660d037fcadae2cb673707f8407d14df36cb1050108a938e208cff0",
           "credit": "DCML",
           "license": "CC BY-NC-SA 4.0"
@@ -2051,19 +780,32 @@
           "duration": 573.4810591798278,
           "seek": 447.8,
           "bar": 138,
-          "attacks": 9,
-          "peak": 0.161827,
+          "attacks": 10,
+          "peak": 0.174166,
           "download": "00537d44c1bc597c77ae59dfbec85c71774e2ff43edd1c161c7c2025cf55a4f3",
           "credit": "DCML",
           "license": "CC BY-NC-SA 4.0"
-        },
+        }
+      ],
+      "errors": [],
+      "trackCount": 3,
+      "ended": true
+    },
+    "mozart-3b0950d8de8f": {
+      "origin": "http://127.0.0.1:5247",
+      "browser": "158.0.8127.37",
+      "viewport": {
+        "width": 1320,
+        "height": 900
+      },
+      "sequence": [
         {
           "id": "mozart_sonata_k333_1",
           "duration": 571.6474376164372,
           "seek": 446.3,
           "bar": 94,
-          "attacks": 6,
-          "peak": 0.111029,
+          "attacks": 7,
+          "peak": 0.108091,
           "download": "246c5777bebe3634c9d7ed6a774341b9907ac3150e21a5897aebeb08362acb50",
           "credit": "DCML",
           "license": "CC BY-NC-SA 4.0"
@@ -2074,7 +816,7 @@
           "seek": 508.1,
           "bar": 47,
           "attacks": 3,
-          "peak": 0.14496,
+          "peak": 0.15805,
           "download": "37c62f718eb484d7a4f3d3ae1ece1d3a748488ba5dd7f88d8be58678fc2813e7",
           "credit": "DCML",
           "license": "CC BY-NC-SA 4.0"
@@ -2085,18 +827,31 @@
           "seek": 262.6,
           "bar": 181,
           "attacks": 7,
-          "peak": 0.217325,
+          "peak": 0.175783,
           "download": "4eb3adef914dd20e9584bcddda42729702b5a0941ca5f6b589238cc7bf984bfa",
           "credit": "DCML",
           "license": "CC BY-NC-SA 4.0"
-        },
+        }
+      ],
+      "errors": [],
+      "trackCount": 3,
+      "ended": true
+    },
+    "mozart-2279f6aeadbc": {
+      "origin": "http://127.0.0.1:5247",
+      "browser": "158.0.8127.37",
+      "viewport": {
+        "width": 1320,
+        "height": 900
+      },
+      "sequence": [
         {
           "id": "mutopia_356",
           "duration": 260.621304989785,
           "seek": 203.8,
           "bar": 145,
           "attacks": 10,
-          "peak": 0.14992,
+          "peak": 0.174989,
           "fileSha256": "c0fe1baf1e42bdc789b656f81e5f6cd8a5b620b170c4866b6c3003058ba2e079"
         },
         {
@@ -2105,7 +860,7 @@
           "seek": 312.0,
           "bar": 46,
           "attacks": 3,
-          "peak": 0.009466,
+          "peak": 0.008999,
           "fileSha256": "97376706181ec7d4c2d82986aa85d18e5efbd619cd8bf7eea4a9780c036d80fc"
         },
         {
@@ -2114,16 +869,29 @@
           "seek": 341.2,
           "bar": 248,
           "attacks": 1,
-          "peak": 0.000733,
+          "peak": 0.000761,
           "fileSha256": "6cde1cccbd274b8b6283b43449101da41447c138e1b5ffb5682ad67399eabb68"
-        },
+        }
+      ],
+      "errors": [],
+      "trackCount": 3,
+      "ended": true
+    },
+    "mozart-010719a7d464": {
+      "origin": "http://127.0.0.1:5247",
+      "browser": "158.0.8127.37",
+      "viewport": {
+        "width": 1320,
+        "height": 900
+      },
+      "sequence": [
         {
           "id": "mozart_sonata_k533_1",
           "duration": 561.8960272870064,
           "seek": 438.8,
           "bar": 135,
           "attacks": 11,
-          "peak": 0.345903,
+          "peak": 0.286321,
           "download": "e132e8afb482653a3d5f891f70180b1eaabb78daaf0a0b7e9ad6bfabcc1d824d",
           "credit": "DCML",
           "license": "CC BY-NC-SA 4.0"
@@ -2134,7 +902,7 @@
           "seek": 645.4,
           "bar": 69,
           "attacks": 6,
-          "peak": 0.067762,
+          "peak": 0.062566,
           "download": "9b750b891371ef1c5dcd9c929a12e026da1f3cd55cb042004a11cbc483675f03",
           "credit": "DCML",
           "license": "CC BY-NC-SA 4.0"
@@ -2145,18 +913,31 @@
           "seek": 264.1,
           "bar": 143,
           "attacks": 12,
-          "peak": 0.190205,
+          "peak": 0.179364,
           "download": "147cf5b9a5c75f510d16093aac17d7f0d1fcfda061b9aef4bed5cff8ec3c4297",
           "credit": "DCML",
           "license": "CC BY-NC-SA 4.0"
-        },
+        }
+      ],
+      "errors": [],
+      "trackCount": 3,
+      "ended": true
+    },
+    "mozart-730674284269": {
+      "origin": "http://127.0.0.1:5247",
+      "browser": "158.0.8127.37",
+      "viewport": {
+        "width": 390,
+        "height": 844
+      },
+      "sequence": [
         {
           "id": "mozart_sonata_k545_1",
           "duration": 265.6382137736018,
           "seek": 207.7,
           "bar": 41,
           "attacks": 7,
-          "peak": 0.200779,
+          "peak": 0.172151,
           "fileSha256": "814400b5bbccf176ca69b70892ae8230c52cd0622337d37ee1e212c9c3b7ad89"
         },
         {
@@ -2164,8 +945,8 @@
           "duration": 312.10249743982456,
           "seek": 243.9,
           "bar": 51,
-          "attacks": 8,
-          "peak": 0.056247,
+          "attacks": 6,
+          "peak": 0.054802,
           "fileSha256": "0d5960cf0f1fa0ab7b351b3e6340430f8df80142e758750485ef962a1ec97b4d"
         },
         {
@@ -2174,16 +955,29 @@
           "seek": 123.9,
           "bar": 55,
           "attacks": 4,
-          "peak": 0.127169,
+          "peak": 0.136732,
           "fileSha256": "345370148e88f045bb57cf1f24ee044cb0adb7244fb902ac678a58198b2a8f0a"
-        },
+        }
+      ],
+      "errors": [],
+      "trackCount": 3,
+      "ended": true
+    },
+    "mozart-cb7c9de4016e": {
+      "origin": "http://127.0.0.1:5247",
+      "browser": "158.0.8127.37",
+      "viewport": {
+        "width": 1320,
+        "height": 900
+      },
+      "sequence": [
         {
           "id": "pdmx_6110797",
           "duration": 511.56669001863617,
           "seek": 399.5,
           "bar": 117,
           "attacks": 4,
-          "peak": 0.148983,
+          "peak": 0.134832,
           "fileSha256": "cdbf0159747647f2bbb3bb353526cc4f3b72981f939f7fe13afef57dd53dcf06"
         },
         {
@@ -2192,7 +986,7 @@
           "seek": 354.6,
           "bar": 37,
           "attacks": 5,
-          "peak": 0.063551,
+          "peak": 0.059848,
           "download": "5b06ec576d8b3116f92ec5602b2ea9cd65bc7ad3a420fb905bfa1363c328e480",
           "credit": "DCML",
           "license": "CC BY-NC-SA 4.0"
@@ -2203,18 +997,31 @@
           "seek": 187.1,
           "bar": 58,
           "attacks": 6,
-          "peak": 0.240263,
+          "peak": 0.232782,
           "download": "2c236a45695d8652aefc905d2cad49d5a23768d1ae26d926c3d0870210632262",
           "credit": "DCML",
           "license": "CC BY-NC-SA 4.0"
-        },
+        }
+      ],
+      "errors": [],
+      "trackCount": 3,
+      "ended": true
+    },
+    "mozart-42864aa64c89": {
+      "origin": "http://127.0.0.1:5247",
+      "browser": "158.0.8127.37",
+      "viewport": {
+        "width": 1320,
+        "height": 900
+      },
+      "sequence": [
         {
           "id": "pdmx_5911438",
           "duration": 303.45257273885125,
           "seek": 237.2,
           "bar": 113,
           "attacks": 13,
-          "peak": 0.433275,
+          "peak": 0.429218,
           "fileSha256": "fde40061abbb4815a19614a3acdee46aaaa9b74567af9cb640de8f9c2bd35de2"
         },
         {
@@ -2223,7 +1030,7 @@
           "seek": 230.0,
           "bar": 53,
           "attacks": 7,
-          "peak": 0.195612,
+          "peak": 0.198688,
           "fileSha256": "29666714798b44015e6b6d0addd075c3dcdece3b2130862bcc37e2cb244edabc"
         },
         {
@@ -2232,18 +1039,18 @@
           "seek": 191.9,
           "bar": 148,
           "attacks": 4,
-          "peak": 0.070874,
+          "peak": 0.082434,
           "download": "a0473f2992853092afd6808e9d3d9bd077c0149e525814eeba1ada7b8c85c21d",
           "credit": "PDMX",
           "license": "CC0 1.0"
         }
       ],
       "errors": [],
-      "trackCount": 54,
+      "trackCount": 3,
       "ended": true
     },
-    "schubert-impromptus": {
-      "origin": "http://127.0.0.1:5246",
+    "schubert-9b21ed79b30f": {
+      "origin": "http://127.0.0.1:5247",
       "browser": "158.0.8127.37",
       "viewport": {
         "width": 390,
@@ -2256,7 +1063,7 @@
           "seek": 427.8,
           "bar": 163,
           "attacks": 9,
-          "peak": 0.087242,
+          "peak": 0.12645,
           "fileSha256": "222a7de5900c735e6dd16221e9bd4f791ced22f028ce1f6a91db7d91210b14c5"
         },
         {
@@ -2265,7 +1072,7 @@
           "seek": 213.4,
           "bar": 220,
           "attacks": 8,
-          "peak": 0.177574,
+          "peak": 0.16933,
           "fileSha256": "527dfd39287d48643a176b5ce87d55272708623f9a63b749f83760e0e91cb65d"
         },
         {
@@ -2273,8 +1080,8 @@
           "duration": 342.33604091096544,
           "seek": 267.5,
           "bar": 70,
-          "attacks": 8,
-          "peak": 0.122341,
+          "attacks": 11,
+          "peak": 0.129762,
           "fileSha256": "6fd06ef2a530d7cbd7e54a92629f1d0d2f123a439187792670895d373a3221e0"
         },
         {
@@ -2283,7 +1090,1203 @@
           "seek": 317.5,
           "bar": 205,
           "attacks": 7,
-          "peak": 0.123076,
+          "peak": 0.125184,
+          "download": "9756b3043e1c62abfe2ce62c6e103cb9835c290617dbd1ae1c08cad5812fbc5b",
+          "credit": "ASAP",
+          "license": "CC BY-NC-SA 4.0"
+        }
+      ],
+      "errors": [],
+      "trackCount": 4,
+      "ended": true
+    },
+    "schubert-f84187f213c5": {
+      "origin": "http://127.0.0.1:5247",
+      "browser": "158.0.8127.37",
+      "viewport": {
+        "width": 1320,
+        "height": 900
+      },
+      "sequence": [
+        {
+          "id": "mutopia_1194",
+          "duration": 526.6452814745961,
+          "seek": 411.3,
+          "bar": 197,
+          "attacks": 6,
+          "peak": 0.116296,
+          "fileSha256": "8a03e31b2f4c4b4a06ef32612088c5e3610b9202a66ad4c8386447dd9c090d3b"
+        },
+        {
+          "id": "mutopia_1195",
+          "duration": 421.59218833634725,
+          "seek": 329.3,
+          "bar": 148,
+          "attacks": 4,
+          "peak": 0.049251,
+          "fileSha256": "34919e7ffe2a9a9084765f7341aff37c763845e2666fea4eadd5ed415c38cf46"
+        },
+        {
+          "id": "mutopia_1721",
+          "duration": 642.4328574696182,
+          "seek": 501.6,
+          "bar": 105,
+          "attacks": 9,
+          "peak": 0.100989,
+          "fileSha256": "778a753bb1584c3c9a5c3fec4e5dbcc404aadce35c41b72e6963e591db60e9b9"
+        },
+        {
+          "id": "mutopia_1689",
+          "duration": 475.92326580970763,
+          "seek": 371.6,
+          "bar": 398,
+          "attacks": 9,
+          "peak": 0.361264,
+          "fileSha256": "6d2418ff448b99572aa92da0848a65f73584861d28d517632efbf17e542e73f2"
+        }
+      ],
+      "errors": [],
+      "trackCount": 4,
+      "ended": true
+    },
+    "rachmaninoff-78c5b7554a53": {
+      "origin": "http://127.0.0.1:5247",
+      "browser": "158.0.8127.37",
+      "viewport": {
+        "width": 1320,
+        "height": 900
+      },
+      "sequence": [
+        {
+          "id": "pdmx_5045949",
+          "duration": 319.2850556361509,
+          "seek": 249.5,
+          "bar": 86,
+          "attacks": 6,
+          "peak": 0.089326,
+          "fileSha256": "bdeb8b2da9e7fb37635927558ba3811c56baa413fa4a174e3dd4dd0538c0838c"
+        },
+        {
+          "id": "pdmx_6177451",
+          "duration": 186.4189784138483,
+          "seek": 145.9,
+          "bar": 53,
+          "attacks": 9,
+          "peak": 0.103208,
+          "fileSha256": "5ab9681ec2974b431812c78a24361c48f4f6d23ed58b24f4e463cf152d1b5d81"
+        }
+      ],
+      "errors": [],
+      "trackCount": 5,
+      "ended": true
+    },
+    "rachmaninoff-e3c97264d276": {
+      "origin": "http://127.0.0.1:5247",
+      "browser": "158.0.8127.37",
+      "viewport": {
+        "width": 390,
+        "height": 844
+      },
+      "sequence": [
+        {
+          "id": "lib_32e5ac4059d46c",
+          "duration": 177.81380172714617,
+          "seek": 139.2,
+          "bar": 34,
+          "attacks": 7,
+          "peak": 0.159147,
+          "fileSha256": "f70a80ef1a13b980205ba715e0559d95dbd3bb14b880cdbe220397a49dceff54"
+        },
+        {
+          "id": "rachmaninoff_op23_02",
+          "duration": 179.16937694549134,
+          "seek": 140.3,
+          "bar": 48,
+          "attacks": 15,
+          "peak": 0.316569,
+          "download": "cbef77519f91a0f4d3594ca3aa11cbcede2c934c63ec7fb10fd2c8fcddf16d69",
+          "credit": "Mutopia",
+          "license": "CC BY-SA 4.0"
+        },
+        {
+          "id": "rachmaninoff_op23_03",
+          "duration": 244.05925674866347,
+          "seek": 190.9,
+          "bar": 59,
+          "attacks": 8,
+          "peak": 0.104215,
+          "download": "e604e977e0b77134d36ce9d883d35e48a6da9e63e1b999b327180e713864ca63",
+          "credit": "Mutopia",
+          "license": "CC BY-SA 4.0"
+        },
+        {
+          "id": "pdmx_6279104",
+          "duration": 270.3647142093196,
+          "seek": 211.4,
+          "bar": 61,
+          "attacks": 10,
+          "peak": 0.206043,
+          "fileSha256": "21a079238fd8b45ae6c0b2b3418a453cd11e2a07da62fc3a8e8f2ef0bde51980"
+        },
+        {
+          "id": "mutopia_2001",
+          "duration": 190.65473270286543,
+          "seek": 149.2,
+          "bar": 68,
+          "attacks": 13,
+          "peak": 0.433932,
+          "fileSha256": "ca68110bf25c2b3d8fdced6f0978fba3055066327deb5e886ef1432582a25b3b"
+        },
+        {
+          "id": "pdmx_4005246",
+          "duration": 150.12130000000002,
+          "seek": 117.6,
+          "bar": 34,
+          "attacks": 8,
+          "peak": 0.114038,
+          "fileSha256": "862084134146b803f135084f71e8838803ffb47c21519724384808e919a2413a"
+        },
+        {
+          "id": "rachmaninoff_op23_07",
+          "duration": 139.0622621443191,
+          "seek": 109.0,
+          "bar": 71,
+          "attacks": 10,
+          "peak": 0.272122,
+          "download": "49a2d380641ab9e1cbbe65bd0af77ea7faf1e6eba16c41578e9d05d9823e45c8",
+          "credit": "Opuslin",
+          "license": "CC0 1.0"
+        },
+        {
+          "id": "mutopia_2057",
+          "duration": 131.19032066326508,
+          "seek": 102.9,
+          "bar": 61,
+          "attacks": 25,
+          "peak": 0.328025,
+          "fileSha256": "5cb7af58dda7188ad8a8d8557239ff1df0ec0f6ae54abc9c4ad3907749f4562c"
+        },
+        {
+          "id": "mutopia_2052",
+          "duration": 133.59983776636875,
+          "seek": 104.7,
+          "bar": 41,
+          "attacks": 11,
+          "peak": 0.19904,
+          "fileSha256": "f03499c63efc243b0843ada3621e6de300c688a24670eb277dc672c60aa2c19b"
+        },
+        {
+          "id": "mutopia_2058",
+          "duration": 223.67342528687243,
+          "seek": 175.0,
+          "bar": 49,
+          "attacks": 14,
+          "peak": 0.145504,
+          "fileSha256": "ba63ae8e87d00b3537549e89f9473f5af6edd6dcc7b4c074467676b74e25ecfc"
+        }
+      ],
+      "errors": [],
+      "trackCount": 10,
+      "ended": true
+    },
+    "rachmaninoff-920fb6cc849f": {
+      "origin": "http://127.0.0.1:5247",
+      "browser": "158.0.8127.37",
+      "viewport": {
+        "width": 1320,
+        "height": 900
+      },
+      "sequence": [
+        {
+          "id": "imslp_rachmaninoff-prelude-op32-1",
+          "duration": 62.14255764982143,
+          "seek": 49.0,
+          "bar": 34,
+          "attacks": 11,
+          "peak": 0.361915,
+          "fileSha256": "2277a33619bf504f1a3bad3b13ac26b595a59822e28ea5841ecc86f20b196636"
+        },
+        {
+          "id": "imslp_rachmaninoff-prelude-op32-2",
+          "duration": 192.37423750749008,
+          "seek": 150.6,
+          "bar": 40,
+          "attacks": 18,
+          "peak": 0.323792,
+          "fileSha256": "fa8f050ef844f99d886e382cef5b86f8c36acd67b6462528ead4e009fe295dd3"
+        },
+        {
+          "id": "imslp_rachmaninoff-prelude-op32-3",
+          "duration": 105.89731890809166,
+          "seek": 83.1,
+          "bar": 51,
+          "attacks": 10,
+          "peak": 0.276312,
+          "fileSha256": "6d817ae25af4cdae34e1be88227df53d9ddd2910897aab06d5a0691bcd808cd9"
+        },
+        {
+          "id": "imslp_rachmaninoff-prelude-op32-4",
+          "duration": 435.95183183928793,
+          "seek": 340.5,
+          "bar": 101,
+          "attacks": 4,
+          "peak": 0.054887,
+          "fileSha256": "234695e242f156a801bcc9e3ac7262d47079dd3e599387bd1e738256b5f47650"
+        },
+        {
+          "id": "imslp_rachmaninoff-prelude-op32-5",
+          "duration": 162.86991756309754,
+          "seek": 127.5,
+          "bar": 32,
+          "attacks": 9,
+          "peak": 0.057575,
+          "fileSha256": "ed30e9be6ea549a384531a684123bbd5e8ffb99815629d4728d1e37f4dbc4722"
+        },
+        {
+          "id": "imslp_rachmaninoff-prelude-op32-6",
+          "duration": 54.819937947692715,
+          "seek": 43.2,
+          "bar": 48,
+          "attacks": 9,
+          "peak": 0.216111,
+          "fileSha256": "5003600d7233bf72699c1dcfaf8ec3fd37dd924b056b4154d8a9724c32f2b9e7"
+        },
+        {
+          "id": "imslp_rachmaninoff-prelude-op32-7",
+          "duration": 152.1882977960806,
+          "seek": 119.2,
+          "bar": 36,
+          "attacks": 8,
+          "peak": 0.125818,
+          "fileSha256": "7df0e484fa39aaa51049b7096e78a9a962add540892007f07c5a8a15c44f867d"
+        },
+        {
+          "id": "imslp_rachmaninoff-prelude-op32-8",
+          "duration": 97.87457625272906,
+          "seek": 76.8,
+          "bar": 38,
+          "attacks": 8,
+          "peak": 0.366499,
+          "fileSha256": "a3096993235b4a86a5d690f9f7550091592db3bc33c29d7af9ef84677b4b951a"
+        },
+        {
+          "id": "imslp_rachmaninoff-prelude-op32-9",
+          "duration": 133.33443931512846,
+          "seek": 104.5,
+          "bar": 45,
+          "attacks": 13,
+          "peak": 0.175337,
+          "fileSha256": "5e7393ba3abac0eb4c759302730313723b096a69b27c8cc1d974e75755bf98b3"
+        },
+        {
+          "id": "pdmx_2425281",
+          "duration": 344.4676899350688,
+          "seek": 269.1,
+          "bar": 52,
+          "attacks": 12,
+          "peak": 0.075619,
+          "fileSha256": "6d4be36b1faa97211ff481cc9a12b53cc5fe6aaf8afa974133c87a7d61347f4d"
+        },
+        {
+          "id": "imslp_rachmaninoff-prelude-op32-11",
+          "duration": 99.04300155237136,
+          "seek": 77.8,
+          "bar": 79,
+          "attacks": 19,
+          "peak": 0.299347,
+          "fileSha256": "70aff292d459dda738470cc9a0dbb178c3ed5fe5432aab63f5a5a74e8f58d69d"
+        },
+        {
+          "id": "imslp_rachmaninoff-prelude-op32-12",
+          "duration": 118.5743380165997,
+          "seek": 93.0,
+          "bar": 36,
+          "attacks": 14,
+          "peak": 0.166764,
+          "fileSha256": "cf0a857687e79bf9bf7c87fac4428eac4fb71aa15d454353b4e04a552ece2323"
+        },
+        {
+          "id": "imslp_rachmaninoff-prelude-op32-13",
+          "duration": 290.38250037292374,
+          "seek": 227.0,
+          "bar": 50,
+          "attacks": 12,
+          "peak": 0.302331,
+          "fileSha256": "c666bfa9e32c45a507d30aaec3da085825f4017e8f754bdbba62d09b85a9e352"
+        }
+      ],
+      "errors": [],
+      "trackCount": 13,
+      "ended": true
+    },
+    "rachmaninoff-6966abab9182": {
+      "origin": "http://127.0.0.1:5247",
+      "browser": "158.0.8127.37",
+      "viewport": {
+        "width": 1320,
+        "height": 900
+      },
+      "sequence": [
+        {
+          "id": "pdmx_6306799",
+          "duration": 383.10449351809126,
+          "seek": 299.3,
+          "bar": 86,
+          "attacks": 4,
+          "peak": 0.005128,
+          "fileSha256": "edd7b45443b28bd3165994e9404290f6189d4404f35230cda815e1988d901ccb"
+        },
+        {
+          "id": "pdmx_6309999",
+          "duration": 174.8087444567347,
+          "seek": 136.9,
+          "bar": 107,
+          "attacks": 14,
+          "peak": 0.265251,
+          "fileSha256": "749dbf260b8405d3101410aaf4654f3bce41ad9332b97818a60f12b65de4cae4"
+        },
+        {
+          "id": "pdmx_6261344",
+          "duration": 366.62250229992713,
+          "seek": 286.5,
+          "bar": 36,
+          "attacks": 7,
+          "peak": 0.075775,
+          "fileSha256": "d5a1cb9b3bdffc0e5abca750b3124293cfb7286a2c26cb5f2786117b7b642298"
+        },
+        {
+          "id": "pdmx_6058350",
+          "duration": 147.20040532115797,
+          "seek": 115.3,
+          "bar": 52,
+          "attacks": 15,
+          "peak": 0.276843,
+          "fileSha256": "cbd8288c913d14ba5bc57d16b94629f3ca538f21e1869b12b6d3102881d13257"
+        },
+        {
+          "id": "pdmx_6210276",
+          "duration": 225.02932483432573,
+          "seek": 176.0,
+          "bar": 42,
+          "attacks": 11,
+          "peak": 0.113402,
+          "fileSha256": "7d3ee99fae8755de1b03e85ec48f59c7b2ffdef8e26be38d8a2080cdb4c93d8e"
+        },
+        {
+          "id": "rachmaninoff_op16_06",
+          "duration": 295.24916008429,
+          "seek": 230.8,
+          "bar": 80,
+          "attacks": 21,
+          "peak": 0.211747,
+          "download": "09dcba7ed15cbd0130461bc81b7a7ca74876fb036491019076df2d09856a3d5b",
+          "credit": "Opuslin",
+          "license": "CC0 1.0"
+        }
+      ],
+      "errors": [],
+      "trackCount": 6,
+      "ended": true
+    },
+    "brahms-a0ed6eec486f": {
+      "origin": "http://127.0.0.1:5247",
+      "browser": "158.0.8127.37",
+      "viewport": {
+        "width": 390,
+        "height": 844
+      },
+      "sequence": [
+        {
+          "id": "pdmx_6348501",
+          "duration": 165.00135724311156,
+          "seek": 129.2,
+          "bar": 59,
+          "attacks": 7,
+          "peak": 0.026075,
+          "fileSha256": "d354d1e49fca0ce88672263c7b6fadf3c311e50539fbd3b7cbcd2da24aa75640"
+        },
+        {
+          "id": "pdmx_6349938",
+          "duration": 272.25233422729775,
+          "seek": 212.9,
+          "bar": 129,
+          "attacks": 5,
+          "peak": 0.078571,
+          "fileSha256": "9e34063acabcf0031556127af3f9c1ab068ae8ec9dcabfa02633ba35ffed4533"
+        },
+        {
+          "id": "pdmx_6351390",
+          "duration": 201.64979156502997,
+          "seek": 157.8,
+          "bar": 97,
+          "attacks": 4,
+          "peak": 0.20701,
+          "fileSha256": "c0b0d3ed6c2d11f37164fa1ed08f45dcdbc48522b4fd089ea1580a5b9a170b55"
+        },
+        {
+          "id": "brahms_op10_4",
+          "duration": 578.8367571907577,
+          "seek": 452.0,
+          "bar": 120,
+          "attacks": 4,
+          "peak": 0.042042,
+          "download": "d4a1e9e10653db7650311a272da978f1876fb13eb419c7336d78d53ca931f2fd",
+          "credit": "Opuslin",
+          "license": "CC0 1.0"
+        }
+      ],
+      "errors": [],
+      "trackCount": 4,
+      "ended": true
+    },
+    "liszt-12047a0b9ceb": {
+      "origin": "http://127.0.0.1:5247",
+      "browser": "158.0.8127.37",
+      "viewport": {
+        "width": 1320,
+        "height": 900
+      },
+      "sequence": [
+        {
+          "id": "pdmx_2190561",
+          "duration": 35.599994581199276,
+          "seek": 28.3,
+          "bar": 18,
+          "attacks": 17,
+          "peak": 0.309114,
+          "fileSha256": "9aa095cad13acaccd59f747c2f44017f1eef398b7e91f19fe95079f326aca569"
+        },
+        {
+          "id": "pdmx_6299753",
+          "duration": 117.87168343150282,
+          "seek": 92.4,
+          "bar": 80,
+          "attacks": 18,
+          "peak": 0.490247,
+          "fileSha256": "d2dd5a2b01f5163b96faec51d46c465b6a42540af956b5e4b0027c5611e36ba9"
+        },
+        {
+          "id": "pdmx_2204471",
+          "duration": 296.7655,
+          "seek": 232.0,
+          "bar": 77,
+          "attacks": 12,
+          "peak": 0.169882,
+          "fileSha256": "44c65842bbd6a2bd820a3ccbc75078b91fac9380aef6868b90ee1decaf3703aa"
+        },
+        {
+          "id": "pdmx_2221471",
+          "duration": 378.6420834617221,
+          "seek": 295.8,
+          "bar": 165,
+          "attacks": 21,
+          "peak": 0.473262,
+          "fileSha256": "7f375acc264552e47a2c52276a1376d3a07f4f0d6850758b3d46f4f46bdb36d6"
+        },
+        {
+          "id": "liszt_s139_05",
+          "duration": 148.4743120888709,
+          "seek": 116.3,
+          "bar": 109,
+          "attacks": 26,
+          "peak": 0.39809,
+          "download": "166444c6f59ff2d6439b345a7d997078211dd7751c365fd1cbdba07b22b96707",
+          "credit": "ASAP",
+          "license": "CC BY-NC-SA 4.0"
+        },
+        {
+          "id": "pdmx_2253141",
+          "duration": 320.98539822843753,
+          "seek": 250.9,
+          "bar": 55,
+          "attacks": 8,
+          "peak": 0.121777,
+          "download": "d15e9ebdbf9844a32cac482b40d95cc8a2a21190a3e6583c17c20d0dd108c2db",
+          "credit": "PDMX",
+          "license": "CC0 1.0"
+        },
+        {
+          "id": "liszt_s139_07",
+          "duration": 253.1214872117459,
+          "seek": 197.9,
+          "bar": 96,
+          "attacks": 24,
+          "peak": 0.359006,
+          "download": "5968ecdd3a0e0af232628314f1b330f4d8b173dc201dfdb54d61b2861aecef1d",
+          "credit": "Opuslin",
+          "license": "CC0 1.0"
+        },
+        {
+          "id": "pdmx_6338294",
+          "duration": 270.87096390980116,
+          "seek": 211.8,
+          "bar": 175,
+          "attacks": 12,
+          "peak": 0.353274,
+          "download": "a5bf4923bccb072a897448230dd0230dc324527eb698321f60a865f27cb80217",
+          "credit": "PDMX",
+          "license": "CC0 1.0"
+        },
+        {
+          "id": "liszt_s139_09",
+          "duration": 460.0743,
+          "seek": 359.3,
+          "bar": 89,
+          "attacks": 9,
+          "peak": 0.194432,
+          "download": "6f1b466ea0876c3a4259e88b0d28aa5f97797906fd4c462f2533a1f72080a27c",
+          "credit": "ASAP",
+          "license": "CC BY-NC-SA 4.0"
+        },
+        {
+          "id": "pdmx_6345138",
+          "duration": 289.89080179347764,
+          "seek": 226.6,
+          "bar": 143,
+          "attacks": 3,
+          "peak": 0.067892,
+          "fileSha256": "576c5ba36125057355938cd77e0df97bf9d2d2921dcb8a76fa0e71b6adcac1fe"
+        },
+        {
+          "id": "pdmx_6339906",
+          "duration": 520.9183506877989,
+          "seek": 406.8,
+          "bar": 127,
+          "attacks": 11,
+          "peak": 0.320112,
+          "fileSha256": "0977d00bd23da28103a7b6eb247d0365d9c8b6dda6439444e8492c7df1760a84"
+        },
+        {
+          "id": "liszt_s139_12",
+          "duration": 277.7367475506597,
+          "seek": 217.1,
+          "bar": 63,
+          "attacks": 18,
+          "peak": 0.211348,
+          "download": "12724c2d309f765d46769772873ab9c335bf472405cc7b9d8c0386ed7f04e1d7",
+          "credit": "Opuslin",
+          "license": "CC0 1.0"
+        }
+      ],
+      "errors": [],
+      "trackCount": 12,
+      "ended": true
+    },
+    "mozart-sonatas": {
+      "origin": "http://127.0.0.1:5247",
+      "browser": "158.0.8127.37",
+      "viewport": {
+        "width": 1320,
+        "height": 900
+      },
+      "sequence": [
+        {
+          "id": "mozart_sonata_k279_1",
+          "duration": 391.5369,
+          "seek": 305.8,
+          "bar": 56,
+          "attacks": 13,
+          "peak": 0.252686,
+          "download": "a2bbafaeeffa1bc69dac9c1608082d62f12546b5a7aa100369eaca551bc62f07",
+          "credit": "DCML",
+          "license": "CC BY-NC-SA 4.0"
+        },
+        {
+          "id": "mozart_sonata_k279_2",
+          "duration": 425.11521270489857,
+          "seek": 332.1,
+          "bar": 43,
+          "attacks": 3,
+          "peak": 0.021347,
+          "download": "1fc6c39518a4681577e8ed58f3c3ad33643759426ce1913a578d9b58705d8551",
+          "credit": "DCML",
+          "license": "CC BY-NC-SA 4.0"
+        },
+        {
+          "id": "mozart_sonata_k279_3",
+          "duration": 257.0076,
+          "seek": 201.0,
+          "bar": 89,
+          "attacks": 9,
+          "peak": 0.147286,
+          "download": "d1b4cdb64d7fe536f382cca0ee0ddca0ca0ad01cc55e79c68e25661607cd1292",
+          "credit": "DCML",
+          "license": "CC BY-NC-SA 4.0"
+        },
+        {
+          "id": "mozart_sonata_k280_1",
+          "duration": 378.2385387797957,
+          "seek": 295.5,
+          "bar": 81,
+          "attacks": 2,
+          "peak": 0.0367,
+          "download": "ed4dca8c0d8eb438009b94c4a0435e9e2e4faf3a83d95cd0c85f1e96f30b704e",
+          "credit": "DCML",
+          "license": "CC BY-NC-SA 4.0"
+        },
+        {
+          "id": "mozart_sonata_k280_2",
+          "duration": 471.78963582330323,
+          "seek": 368.5,
+          "bar": 34,
+          "attacks": 6,
+          "peak": 0.040046,
+          "download": "f22e69935c9ee2f210eafa006b6ed661db7f0de5454973c706e08a0c06787e24",
+          "credit": "DCML",
+          "license": "CC BY-NC-SA 4.0"
+        },
+        {
+          "id": "mozart_sonata_k280_3",
+          "duration": 223.88180070219582,
+          "seek": 175.3,
+          "bar": 108,
+          "attacks": 1,
+          "peak": 0.075746,
+          "download": "740c6c5aa770438c148502b06e37273378e0fdac924e6ac3e9de518e4fbc2b39",
+          "credit": "DCML",
+          "license": "CC BY-NC-SA 4.0"
+        },
+        {
+          "id": "mozart_sonata_k281_1",
+          "duration": 374.37917364998486,
+          "seek": 292.5,
+          "bar": 62,
+          "attacks": 7,
+          "peak": 0.076832,
+          "download": "b6d577e64abeb4cd771b69d1cae0701b7a98725df734d12cb7e879962eb7378d",
+          "credit": "DCML",
+          "license": "CC BY-NC-SA 4.0"
+        },
+        {
+          "id": "mozart_sonata_k281_2",
+          "duration": 364.0406000037452,
+          "seek": 284.5,
+          "bar": 60,
+          "attacks": 6,
+          "peak": 0.183707,
+          "download": "5bc74f56b0f8c9214445cea68497bf5b145b316194b8d03b22c3717507ba1755",
+          "credit": "DCML",
+          "license": "CC BY-NC-SA 4.0"
+        },
+        {
+          "id": "mozart_sonata_k281_3",
+          "duration": 248.12246402689726,
+          "seek": 194.0,
+          "bar": 123,
+          "attacks": 11,
+          "peak": 0.248286,
+          "download": "d31451194448ab9543dc20a7feef4cb4c9b082cbe3301ea3bb51f5fe00fda166",
+          "credit": "DCML",
+          "license": "CC BY-NC-SA 4.0"
+        },
+        {
+          "id": "mozart_sonata_k282_1",
+          "duration": 360.12186695149387,
+          "seek": 281.3,
+          "bar": 21,
+          "attacks": 3,
+          "peak": 0.061201,
+          "download": "0cb5059c9fcf081aeff99d62454cd8ac473111515f09e3eaa3da583f3b914aa9",
+          "credit": "DCML",
+          "license": "CC BY-NC-SA 4.0"
+        },
+        {
+          "id": "mozart_sonata_k282_2",
+          "duration": 194.50411533064047,
+          "seek": 152.2,
+          "bar": 69,
+          "attacks": 9,
+          "peak": 0.180624,
+          "download": "08c16fe356287e8a216cf6d866a74bdac7fb60569d27b22d0cc52a36bae20bff",
+          "credit": "DCML",
+          "license": "CC BY-NC-SA 4.0"
+        },
+        {
+          "id": "mozart_sonata_k282_3",
+          "duration": 167.7493316685927,
+          "seek": 131.3,
+          "bar": 58,
+          "attacks": 11,
+          "peak": 0.172834,
+          "download": "7a94ac35c6c3ba3423ae9f6d7f0a78255442d5c2cb34ec3858123b2a88c83b51",
+          "credit": "DCML",
+          "license": "CC BY-NC-SA 4.0"
+        },
+        {
+          "id": "mozart_sonata_k283_1",
+          "duration": 281.0064713231002,
+          "seek": 219.7,
+          "bar": 68,
+          "attacks": 9,
+          "peak": 0.129652,
+          "download": "51f73c54ecf08f8796a630eb33e5e1af46eb3ca7dfdd470f0e3787559a245840",
+          "credit": "DCML",
+          "license": "CC BY-NC-SA 4.0"
+        },
+        {
+          "id": "lib_46e8dc540dcb42",
+          "duration": 178.26565830371214,
+          "seek": 139.5,
+          "bar": 31,
+          "attacks": 5,
+          "peak": 0.111276,
+          "fileSha256": "a433be9ff683e86eb4f7a90f064e37e1e4ddfe9917d816d2cb2f7d6c1014f33a"
+        },
+        {
+          "id": "mozart_sonata_k283_3",
+          "duration": 317.1606,
+          "seek": 247.9,
+          "bar": 156,
+          "attacks": 3,
+          "peak": 0.137651,
+          "download": "bbb0f58a37b59b73b7e464e0f518c5a6203104c1cde1664f035d91469c39389a",
+          "credit": "DCML",
+          "license": "CC BY-NC-SA 4.0"
+        },
+        {
+          "id": "mozart_sonata_k284_1",
+          "duration": 416.715,
+          "seek": 325.5,
+          "bar": 72,
+          "attacks": 11,
+          "peak": 0.2886,
+          "download": "03ff0c1954285fa7e843a1c2ebc259363fa91555226219252ddb9ad65324725e",
+          "credit": "DCML",
+          "license": "CC BY-NC-SA 4.0"
+        },
+        {
+          "id": "mozart_sonata_k284_2",
+          "duration": 306.57498637954365,
+          "seek": 239.6,
+          "bar": 72,
+          "attacks": 11,
+          "peak": 0.142852,
+          "download": "a4fbefb8c6922e6af69c6526de10385b2a083e5a1610bdd119139b0e3b24f27a",
+          "credit": "DCML",
+          "license": "CC BY-NC-SA 4.0"
+        },
+        {
+          "id": "mozart_sonata_k284_3",
+          "duration": 696.4823,
+          "seek": 543.7,
+          "bar": 194,
+          "attacks": 7,
+          "peak": 0.279704,
+          "download": "bd5306d135b93f255c95bb1c3d3f88bafc541d037c4d2d22e5c8c10bc6e4fd6d",
+          "credit": "DCML",
+          "license": "CC BY-NC-SA 4.0"
+        },
+        {
+          "id": "mutopia_1379",
+          "duration": 259.4709400909995,
+          "seek": 202.9,
+          "bar": 112,
+          "attacks": 14,
+          "peak": 0.425978,
+          "fileSha256": "9354a5c826a1f06681cab4d62010c0b80d8c60f3e25d8f5d87ae5c7e79ec6a97"
+        },
+        {
+          "id": "mozart_sonata_k309_2",
+          "duration": 313.8602892865698,
+          "seek": 245.3,
+          "bar": 62,
+          "attacks": 9,
+          "peak": 0.234677,
+          "download": "efd63c215be35fa0f17122c777342321144cb72e2744fe04965a859fc6ab2ba7",
+          "credit": "DCML",
+          "license": "CC BY-NC-SA 4.0"
+        },
+        {
+          "id": "mozart_sonata_k309_3",
+          "duration": 345.4513011867531,
+          "seek": 270.0,
+          "bar": 197,
+          "attacks": 8,
+          "peak": 0.153681,
+          "download": "ff406d415cb8cda550af65b583152ab72dd41d2f9bd73eda40d2abc69f74ddf0",
+          "credit": "DCML",
+          "license": "CC BY-NC-SA 4.0"
+        },
+        {
+          "id": "pdmx_5979450",
+          "duration": 528.0133203219425,
+          "seek": 412.3,
+          "bar": 75,
+          "attacks": 11,
+          "peak": 0.193238,
+          "fileSha256": "b7b4a87ba2fe874912358921366da150f82f63e6908e473b84108dc3f326d124"
+        },
+        {
+          "id": "mozart_sonata_k310_2",
+          "duration": 512.2963934431532,
+          "seek": 400.1,
+          "bar": 62,
+          "attacks": 3,
+          "peak": 0.05776,
+          "download": "957ed07f72c3a950bf4f4e598f7c0f4789f38f1748d94dbe528a9f1fa4bc627e",
+          "credit": "DCML",
+          "license": "CC BY-NC-SA 4.0"
+        },
+        {
+          "id": "mozart_sonata_k310_3",
+          "duration": 166.1790442563563,
+          "seek": 130.1,
+          "bar": 191,
+          "attacks": 5,
+          "peak": 0.198975,
+          "download": "8a76b5b5e2e1f4947608c25a9ef7ae90be9f153747bceee5d0c958d8b427bcb1",
+          "credit": "DCML",
+          "license": "CC BY-NC-SA 4.0"
+        },
+        {
+          "id": "mozart_sonata_k311_1",
+          "duration": 350.30273510940515,
+          "seek": 273.6,
+          "bar": 63,
+          "attacks": 12,
+          "peak": 0.376681,
+          "download": "1083bea296943d74542118e4f8534bb891f5cb9d194fba0ad654758daa7b3ae3",
+          "credit": "DCML",
+          "license": "CC BY-NC-SA 4.0"
+        },
+        {
+          "id": "mozart_sonata_k311_2",
+          "duration": 308.6555089715348,
+          "seek": 241.3,
+          "bar": 72,
+          "attacks": 4,
+          "peak": 0.048946,
+          "download": "8743393e55d0a7b0ccb4ef2ca20144e0aeb93af78e7780d0dbae8b55d9c3c716",
+          "credit": "DCML",
+          "license": "CC BY-NC-SA 4.0"
+        },
+        {
+          "id": "mozart_sonata_k311_3",
+          "duration": 469.12127149862795,
+          "seek": 366.3,
+          "bar": 231,
+          "attacks": 6,
+          "peak": 0.137733,
+          "download": "8dbe479f58c24add06944b9e6afde8e4c2838058f87174cb5c2f516f2afcbd6a",
+          "credit": "DCML",
+          "license": "CC BY-NC-SA 4.0"
+        },
+        {
+          "id": "lib_1a2cbbb427c58c",
+          "duration": 415.0965873760423,
+          "seek": 324.3,
+          "bar": 84,
+          "attacks": 5,
+          "peak": 0.065366,
+          "fileSha256": "4b8b7786a27b71b8e18a2330929ed6b4156b597dc479fcb5880c0bda25d7cc59"
+        },
+        {
+          "id": "lib_f9fc38d8b73693",
+          "duration": 359.0779067999067,
+          "seek": 280.6,
+          "bar": 48,
+          "attacks": 13,
+          "peak": 0.225288,
+          "fileSha256": "1f2c870e168e4cee47ac3bcfe04772899cdf03bfb3b8191f7ef781129afd84e2"
+        },
+        {
+          "id": "pdmx_6320864",
+          "duration": 345.58684091787126,
+          "seek": 270.1,
+          "bar": 118,
+          "attacks": 6,
+          "peak": 0.164594,
+          "fileSha256": "6729b8414fea16d9b9b3fed6993d0649d280512b140304c0697cd7724286bd8f"
+        },
+        {
+          "id": "mozart_sonata_k331_1",
+          "duration": 730.9149491056781,
+          "seek": 570.6,
+          "bar": 107,
+          "attacks": 9,
+          "peak": 0.068928,
+          "download": "4a567254092be8024dd84e350388aeb0f3594a99d63515431faa03fe89d7ee94",
+          "credit": "DCML",
+          "license": "CC BY-NC-SA 4.0"
+        },
+        {
+          "id": "mutopia_613",
+          "duration": 340.1908909116014,
+          "seek": 265.8,
+          "bar": 94,
+          "attacks": 12,
+          "peak": 0.210136,
+          "fileSha256": "7fe031f8a3cd234e4ec78d7e5fd17aa4f47f66f8a433a2ceb79693e860f871ce"
+        },
+        {
+          "id": "mutopia_108",
+          "duration": 221.84076699070903,
+          "seek": 173.5,
+          "bar": 80,
+          "attacks": 3,
+          "peak": 0.057019,
+          "fileSha256": "1028095aed0b8ee947011cf922eab9412d4354afbd69fbfe7b5080ab7672ca4b"
+        },
+        {
+          "id": "mozart_sonata_k332_1",
+          "duration": 541.6836038991682,
+          "seek": 423.0,
+          "bar": 129,
+          "attacks": 4,
+          "peak": 0.007243,
+          "download": "cadac3863b16c8b0d86b5067c995d75a6ad4e47df8389386a6808df76b8aa200",
+          "credit": "DCML",
+          "license": "CC BY-NC-SA 4.0"
+        },
+        {
+          "id": "mozart_sonata_k332_2",
+          "duration": 236.10790409143303,
+          "seek": 184.7,
+          "bar": 32,
+          "attacks": 8,
+          "peak": 0.110991,
+          "download": "8070e76e9660d037fcadae2cb673707f8407d14df36cb1050108a938e208cff0",
+          "credit": "DCML",
+          "license": "CC BY-NC-SA 4.0"
+        },
+        {
+          "id": "mozart_sonata_k332_3",
+          "duration": 573.4810591798278,
+          "seek": 447.8,
+          "bar": 138,
+          "attacks": 9,
+          "peak": 0.171164,
+          "download": "00537d44c1bc597c77ae59dfbec85c71774e2ff43edd1c161c7c2025cf55a4f3",
+          "credit": "DCML",
+          "license": "CC BY-NC-SA 4.0"
+        },
+        {
+          "id": "mozart_sonata_k333_1",
+          "duration": 571.6474376164372,
+          "seek": 446.3,
+          "bar": 94,
+          "attacks": 6,
+          "peak": 0.11027,
+          "download": "246c5777bebe3634c9d7ed6a774341b9907ac3150e21a5897aebeb08362acb50",
+          "credit": "DCML",
+          "license": "CC BY-NC-SA 4.0"
+        },
+        {
+          "id": "mozart_sonata_k333_2",
+          "duration": 650.8787640247629,
+          "seek": 508.1,
+          "bar": 47,
+          "attacks": 3,
+          "peak": 0.161092,
+          "download": "37c62f718eb484d7a4f3d3ae1ece1d3a748488ba5dd7f88d8be58678fc2813e7",
+          "credit": "DCML",
+          "license": "CC BY-NC-SA 4.0"
+        },
+        {
+          "id": "mozart_sonata_k333_3",
+          "duration": 335.9847353107679,
+          "seek": 262.6,
+          "bar": 181,
+          "attacks": 7,
+          "peak": 0.170198,
+          "download": "4eb3adef914dd20e9584bcddda42729702b5a0941ca5f6b589238cc7bf984bfa",
+          "credit": "DCML",
+          "license": "CC BY-NC-SA 4.0"
+        },
+        {
+          "id": "mutopia_356",
+          "duration": 260.621304989785,
+          "seek": 203.8,
+          "bar": 145,
+          "attacks": 10,
+          "peak": 0.170677,
+          "fileSha256": "c0fe1baf1e42bdc789b656f81e5f6cd8a5b620b170c4866b6c3003058ba2e079"
+        },
+        {
+          "id": "mutopia_357",
+          "duration": 399.30794151942007,
+          "seek": 312.0,
+          "bar": 46,
+          "attacks": 3,
+          "peak": 0.008805,
+          "fileSha256": "97376706181ec7d4c2d82986aa85d18e5efbd619cd8bf7eea4a9780c036d80fc"
+        },
+        {
+          "id": "mutopia_358",
+          "duration": 436.5813454181316,
+          "seek": 341.2,
+          "bar": 248,
+          "attacks": 1,
+          "peak": 0.053592,
+          "fileSha256": "6cde1cccbd274b8b6283b43449101da41447c138e1b5ffb5682ad67399eabb68"
+        },
+        {
+          "id": "mozart_sonata_k533_1",
+          "duration": 561.8960272870064,
+          "seek": 438.8,
+          "bar": 135,
+          "attacks": 11,
+          "peak": 0.232378,
+          "download": "e132e8afb482653a3d5f891f70180b1eaabb78daaf0a0b7e9ad6bfabcc1d824d",
+          "credit": "DCML",
+          "license": "CC BY-NC-SA 4.0"
+        },
+        {
+          "id": "mozart_sonata_k533_2",
+          "duration": 826.7750411743446,
+          "seek": 645.4,
+          "bar": 69,
+          "attacks": 6,
+          "peak": 0.072318,
+          "download": "9b750b891371ef1c5dcd9c929a12e026da1f3cd55cb042004a11cbc483675f03",
+          "credit": "DCML",
+          "license": "CC BY-NC-SA 4.0"
+        },
+        {
+          "id": "mozart_sonata_k533_3",
+          "duration": 338.1321307357337,
+          "seek": 264.1,
+          "bar": 143,
+          "attacks": 12,
+          "peak": 0.197293,
+          "download": "147cf5b9a5c75f510d16093aac17d7f0d1fcfda061b9aef4bed5cff8ec3c4297",
+          "credit": "DCML",
+          "license": "CC BY-NC-SA 4.0"
+        },
+        {
+          "id": "mozart_sonata_k545_1",
+          "duration": 265.6382137736018,
+          "seek": 207.7,
+          "bar": 41,
+          "attacks": 7,
+          "peak": 0.204641,
+          "fileSha256": "814400b5bbccf176ca69b70892ae8230c52cd0622337d37ee1e212c9c3b7ad89"
+        },
+        {
+          "id": "mozart_sonata_k545_2",
+          "duration": 312.10249743982456,
+          "seek": 243.9,
+          "bar": 51,
+          "attacks": 8,
+          "peak": 0.050342,
+          "fileSha256": "0d5960cf0f1fa0ab7b351b3e6340430f8df80142e758750485ef962a1ec97b4d"
+        },
+        {
+          "id": "mutopia_1027",
+          "duration": 158.25807222738717,
+          "seek": 123.9,
+          "bar": 55,
+          "attacks": 4,
+          "peak": 0.144357,
+          "fileSha256": "345370148e88f045bb57cf1f24ee044cb0adb7244fb902ac678a58198b2a8f0a"
+        },
+        {
+          "id": "pdmx_6110797",
+          "duration": 511.56669001863617,
+          "seek": 399.5,
+          "bar": 117,
+          "attacks": 4,
+          "peak": 0.151922,
+          "fileSha256": "cdbf0159747647f2bbb3bb353526cc4f3b72981f939f7fe13afef57dd53dcf06"
+        },
+        {
+          "id": "mozart_sonata_k570_2",
+          "duration": 453.92390726176393,
+          "seek": 354.6,
+          "bar": 37,
+          "attacks": 5,
+          "peak": 0.058838,
+          "download": "5b06ec576d8b3116f92ec5602b2ea9cd65bc7ad3a420fb905bfa1363c328e480",
+          "credit": "DCML",
+          "license": "CC BY-NC-SA 4.0"
+        },
+        {
+          "id": "mozart_sonata_k570_3",
+          "duration": 239.20283689267384,
+          "seek": 187.1,
+          "bar": 58,
+          "attacks": 6,
+          "peak": 0.22646,
+          "download": "2c236a45695d8652aefc905d2cad49d5a23768d1ae26d926c3d0870210632262",
+          "credit": "DCML",
+          "license": "CC BY-NC-SA 4.0"
+        },
+        {
+          "id": "pdmx_5911438",
+          "duration": 303.45257273885125,
+          "seek": 237.2,
+          "bar": 113,
+          "attacks": 15,
+          "peak": 0.382318,
+          "fileSha256": "fde40061abbb4815a19614a3acdee46aaaa9b74567af9cb640de8f9c2bd35de2"
+        },
+        {
+          "id": "pdmx_5911448",
+          "duration": 294.2397847418625,
+          "seek": 230.0,
+          "bar": 53,
+          "attacks": 7,
+          "peak": 0.19467,
+          "fileSha256": "29666714798b44015e6b6d0addd075c3dcdece3b2130862bcc37e2cb244edabc"
+        },
+        {
+          "id": "pdmx_5911457",
+          "duration": 245.39110570421292,
+          "seek": 191.9,
+          "bar": 148,
+          "attacks": 4,
+          "peak": 0.079579,
+          "download": "a0473f2992853092afd6808e9d3d9bd077c0149e525814eeba1ada7b8c85c21d",
+          "credit": "PDMX",
+          "license": "CC0 1.0"
+        }
+      ],
+      "errors": [],
+      "trackCount": 54,
+      "ended": true
+    },
+    "schubert-impromptus": {
+      "origin": "http://127.0.0.1:5247",
+      "browser": "158.0.8127.37",
+      "viewport": {
+        "width": 390,
+        "height": 844
+      },
+      "sequence": [
+        {
+          "id": "mutopia_1192",
+          "duration": 547.7570311701867,
+          "seek": 427.8,
+          "bar": 163,
+          "attacks": 9,
+          "peak": 0.110745,
+          "fileSha256": "222a7de5900c735e6dd16221e9bd4f791ced22f028ce1f6a91db7d91210b14c5"
+        },
+        {
+          "id": "imslp_schubert-impromptu-d899-2",
+          "duration": 272.93408311243525,
+          "seek": 213.4,
+          "bar": 220,
+          "attacks": 8,
+          "peak": 0.175754,
+          "fileSha256": "527dfd39287d48643a176b5ce87d55272708623f9a63b749f83760e0e91cb65d"
+        },
+        {
+          "id": "mutopia_1193",
+          "duration": 342.33604091096544,
+          "seek": 267.5,
+          "bar": 70,
+          "attacks": 8,
+          "peak": 0.128971,
+          "fileSha256": "6fd06ef2a530d7cbd7e54a92629f1d0d2f123a439187792670895d373a3221e0"
+        },
+        {
+          "id": "schubert_d899_4",
+          "duration": 406.4660607342041,
+          "seek": 317.5,
+          "bar": 205,
+          "attacks": 7,
+          "peak": 0.131375,
           "download": "9756b3043e1c62abfe2ce62c6e103cb9835c290617dbd1ae1c08cad5812fbc5b",
           "credit": "ASAP",
           "license": "CC BY-NC-SA 4.0"
@@ -2294,7 +2297,7 @@
           "seek": 411.3,
           "bar": 197,
           "attacks": 6,
-          "peak": 0.113599,
+          "peak": 0.116338,
           "fileSha256": "8a03e31b2f4c4b4a06ef32612088c5e3610b9202a66ad4c8386447dd9c090d3b"
         },
         {
@@ -2302,8 +2305,8 @@
           "duration": 421.59218833634725,
           "seek": 329.3,
           "bar": 148,
-          "attacks": 6,
-          "peak": 0.08773,
+          "attacks": 4,
+          "peak": 0.087566,
           "fileSha256": "34919e7ffe2a9a9084765f7341aff37c763845e2666fea4eadd5ed415c38cf46"
         },
         {
@@ -2311,8 +2314,8 @@
           "duration": 642.4328574696182,
           "seek": 501.6,
           "bar": 105,
-          "attacks": 10,
-          "peak": 0.100722,
+          "attacks": 9,
+          "peak": 0.092344,
           "fileSha256": "778a753bb1584c3c9a5c3fec4e5dbcc404aadce35c41b72e6963e591db60e9b9"
         },
         {
@@ -2321,7 +2324,7 @@
           "seek": 371.6,
           "bar": 398,
           "attacks": 9,
-          "peak": 0.363868,
+          "peak": 0.361539,
           "fileSha256": "6d2418ff448b99572aa92da0848a65f73584861d28d517632efbf17e542e73f2"
         }
       ],
@@ -2330,7 +2333,7 @@
       "ended": true
     },
     "rachmaninoff-preludes": {
-      "origin": "http://127.0.0.1:5246",
+      "origin": "http://127.0.0.1:5247",
       "browser": "158.0.8127.37",
       "viewport": {
         "width": 1320,
@@ -2343,7 +2346,7 @@
           "seek": 145.9,
           "bar": 53,
           "attacks": 9,
-          "peak": 0.094219,
+          "peak": 0.112685,
           "fileSha256": "5ab9681ec2974b431812c78a24361c48f4f6d23ed58b24f4e463cf152d1b5d81"
         },
         {
@@ -2352,7 +2355,7 @@
           "seek": 139.2,
           "bar": 34,
           "attacks": 7,
-          "peak": 0.149071,
+          "peak": 0.145426,
           "fileSha256": "f70a80ef1a13b980205ba715e0559d95dbd3bb14b880cdbe220397a49dceff54"
         },
         {
@@ -2360,8 +2363,8 @@
           "duration": 179.16937694549134,
           "seek": 140.3,
           "bar": 48,
-          "attacks": 16,
-          "peak": 0.281979,
+          "attacks": 15,
+          "peak": 0.350505,
           "download": "cbef77519f91a0f4d3594ca3aa11cbcede2c934c63ec7fb10fd2c8fcddf16d69",
           "credit": "Mutopia",
           "license": "CC BY-SA 4.0"
@@ -2372,7 +2375,7 @@
           "seek": 190.9,
           "bar": 59,
           "attacks": 8,
-          "peak": 0.104826,
+          "peak": 0.105248,
           "download": "e604e977e0b77134d36ce9d883d35e48a6da9e63e1b999b327180e713864ca63",
           "credit": "Mutopia",
           "license": "CC BY-SA 4.0"
@@ -2383,7 +2386,7 @@
           "seek": 211.4,
           "bar": 61,
           "attacks": 10,
-          "peak": 0.187347,
+          "peak": 0.167533,
           "fileSha256": "21a079238fd8b45ae6c0b2b3418a453cd11e2a07da62fc3a8e8f2ef0bde51980"
         },
         {
@@ -2392,7 +2395,7 @@
           "seek": 149.2,
           "bar": 68,
           "attacks": 13,
-          "peak": 0.459062,
+          "peak": 0.394766,
           "fileSha256": "ca68110bf25c2b3d8fdced6f0978fba3055066327deb5e886ef1432582a25b3b"
         },
         {
@@ -2401,7 +2404,7 @@
           "seek": 117.6,
           "bar": 34,
           "attacks": 8,
-          "peak": 0.101984,
+          "peak": 0.096394,
           "fileSha256": "862084134146b803f135084f71e8838803ffb47c21519724384808e919a2413a"
         },
         {
@@ -2410,7 +2413,7 @@
           "seek": 109.0,
           "bar": 71,
           "attacks": 10,
-          "peak": 0.264408,
+          "peak": 0.264078,
           "download": "49a2d380641ab9e1cbbe65bd0af77ea7faf1e6eba16c41578e9d05d9823e45c8",
           "credit": "Opuslin",
           "license": "CC0 1.0"
@@ -2420,8 +2423,8 @@
           "duration": 131.19032066326508,
           "seek": 102.8,
           "bar": 61,
-          "attacks": 21,
-          "peak": 0.379786,
+          "attacks": 22,
+          "peak": 0.354628,
           "fileSha256": "5cb7af58dda7188ad8a8d8557239ff1df0ec0f6ae54abc9c4ad3907749f4562c"
         },
         {
@@ -2429,8 +2432,8 @@
           "duration": 133.59983776636875,
           "seek": 104.7,
           "bar": 41,
-          "attacks": 11,
-          "peak": 0.194188,
+          "attacks": 13,
+          "peak": 0.178191,
           "fileSha256": "f03499c63efc243b0843ada3621e6de300c688a24670eb277dc672c60aa2c19b"
         },
         {
@@ -2439,7 +2442,7 @@
           "seek": 175.0,
           "bar": 49,
           "attacks": 14,
-          "peak": 0.139372,
+          "peak": 0.152078,
           "fileSha256": "ba63ae8e87d00b3537549e89f9473f5af6edd6dcc7b4c074467676b74e25ecfc"
         },
         {
@@ -2447,8 +2450,8 @@
           "duration": 62.14255764982143,
           "seek": 49.0,
           "bar": 34,
-          "attacks": 12,
-          "peak": 0.400668,
+          "attacks": 11,
+          "peak": 0.395876,
           "fileSha256": "2277a33619bf504f1a3bad3b13ac26b595a59822e28ea5841ecc86f20b196636"
         },
         {
@@ -2457,7 +2460,7 @@
           "seek": 150.6,
           "bar": 40,
           "attacks": 17,
-          "peak": 0.272599,
+          "peak": 0.293981,
           "fileSha256": "fa8f050ef844f99d886e382cef5b86f8c36acd67b6462528ead4e009fe295dd3"
         },
         {
@@ -2466,7 +2469,7 @@
           "seek": 83.1,
           "bar": 51,
           "attacks": 10,
-          "peak": 0.252875,
+          "peak": 0.265645,
           "fileSha256": "6d817ae25af4cdae34e1be88227df53d9ddd2910897aab06d5a0691bcd808cd9"
         },
         {
@@ -2475,7 +2478,7 @@
           "seek": 340.5,
           "bar": 101,
           "attacks": 4,
-          "peak": 0.047261,
+          "peak": 0.045176,
           "fileSha256": "234695e242f156a801bcc9e3ac7262d47079dd3e599387bd1e738256b5f47650"
         },
         {
@@ -2484,7 +2487,7 @@
           "seek": 127.5,
           "bar": 32,
           "attacks": 9,
-          "peak": 0.049114,
+          "peak": 0.048008,
           "fileSha256": "ed30e9be6ea549a384531a684123bbd5e8ffb99815629d4728d1e37f4dbc4722"
         },
         {
@@ -2492,8 +2495,8 @@
           "duration": 54.819937947692715,
           "seek": 43.2,
           "bar": 48,
-          "attacks": 9,
-          "peak": 0.197915,
+          "attacks": 15,
+          "peak": 0.240244,
           "fileSha256": "5003600d7233bf72699c1dcfaf8ec3fd37dd924b056b4154d8a9724c32f2b9e7"
         },
         {
@@ -2502,7 +2505,7 @@
           "seek": 119.2,
           "bar": 36,
           "attacks": 8,
-          "peak": 0.149416,
+          "peak": 0.124769,
           "fileSha256": "7df0e484fa39aaa51049b7096e78a9a962add540892007f07c5a8a15c44f867d"
         },
         {
@@ -2511,7 +2514,7 @@
           "seek": 76.8,
           "bar": 38,
           "attacks": 8,
-          "peak": 0.348116,
+          "peak": 0.329112,
           "fileSha256": "a3096993235b4a86a5d690f9f7550091592db3bc33c29d7af9ef84677b4b951a"
         },
         {
@@ -2520,7 +2523,7 @@
           "seek": 104.5,
           "bar": 45,
           "attacks": 12,
-          "peak": 0.204427,
+          "peak": 0.210472,
           "fileSha256": "5e7393ba3abac0eb4c759302730313723b096a69b27c8cc1d974e75755bf98b3"
         },
         {
@@ -2529,7 +2532,7 @@
           "seek": 269.1,
           "bar": 52,
           "attacks": 12,
-          "peak": 0.067438,
+          "peak": 0.083924,
           "fileSha256": "6d4be36b1faa97211ff481cc9a12b53cc5fe6aaf8afa974133c87a7d61347f4d"
         },
         {
@@ -2538,7 +2541,7 @@
           "seek": 77.8,
           "bar": 79,
           "attacks": 19,
-          "peak": 0.364617,
+          "peak": 0.374814,
           "fileSha256": "70aff292d459dda738470cc9a0dbb178c3ed5fe5432aab63f5a5a74e8f58d69d"
         },
         {
@@ -2547,7 +2550,7 @@
           "seek": 93.0,
           "bar": 36,
           "attacks": 13,
-          "peak": 0.170063,
+          "peak": 0.194091,
           "fileSha256": "cf0a857687e79bf9bf7c87fac4428eac4fb71aa15d454353b4e04a552ece2323"
         },
         {
@@ -2556,7 +2559,7 @@
           "seek": 227.0,
           "bar": 50,
           "attacks": 12,
-          "peak": 0.253528,
+          "peak": 0.31006,
           "fileSha256": "c666bfa9e32c45a507d30aaec3da085825f4017e8f754bdbba62d09b85a9e352"
         }
       ],

@@ -1,0 +1,55 @@
+{
+  "screens": [
+    [
+      "albums",
+      1340
+    ],
+    [
+      "nocturnes",
+      1340
+    ],
+    [
+      "preludes-phone",
+      390
+    ],
+    [
+      "albums-phone",
+      390
+    ],
+    [
+      "versions-narrow",
+      320
+    ],
+    [
+      "continuous",
+      1300
+    ],
+    [
+      "search-preview",
+      1300
+    ]
+  ],
+  "plays": [
+    {
+      "piece": "前奏曲· BWV 893· 阿尔特尼科尔抄本",
+      "seconds": "0.5",
+      "noteOn": 2
+    },
+    {
+      "piece": "降 B 小调夜曲· Op. 9 No. 1",
+      "seconds": "0.6",
+      "noteOn": 1
+    },
+    {
+      "piece": "降 E 大调夜曲",
+      "seconds": "0.9",
+      "noteOn": 1
+    }
+  ],
+  "errors": [],
+  "albums": 847,
+  "editions": 2897,
+  "composers": 215,
+  "advancedAndCancelled": true,
+  "retry": true
+}

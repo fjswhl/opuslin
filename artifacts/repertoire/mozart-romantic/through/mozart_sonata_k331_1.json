@@ -1,0 +1,17 @@
+{
+  "id": "mozart_sonata_k331_1",
+  "origin": "https://opuslin.uk",
+  "browser": "158.0.8127.37",
+  "sha256": "4a567254092be8024dd84e350388aeb0f3594a99d63515431faa03fe89d7ee94",
+  "duration": 730.9149491056781,
+  "expectedAttacks": 6158,
+  "attacks": 6158,
+  "seconds": 730.9,
+  "elapsed": 731.937100000143,
+  "firstBar": 1,
+  "lastBar": 137,
+  "peak": 0.5092445015907288,
+  "distinctBars": 137,
+  "audibleWindows": 74,
+  "errors": []
+}

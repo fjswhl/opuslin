@@ -3,8 +3,8 @@ import csv
 from hashlib import sha256
 import json
 from pathlib import Path
+import subprocess
 import sys
-from urllib.request import urlopen
 
 
 out = Path(sys.argv[1])
@@ -26,8 +26,9 @@ for file in [Path('catalog/seed/manifest.json'), *sorted(Path('catalog/collectio
             elif file.name == 'manifest.json':
                 content = (file.parent / 'files' / score['file']).read_bytes()
             else:
-                with urlopen('https://opuslin.uk/api/catalog/files/' + digest + path.suffix, timeout=60) as response:
-                    content = response.read()
+                url = 'https://opuslin.uk/api/catalog/files/' + digest + path.suffix
+                content = subprocess.check_output(['curl', '--fail', '--silent', '--show-error', '--compressed',
+                                                   '--max-time', '60', '--retry', '3', url])
             assert sha256(content).hexdigest() == digest, path
             path.parent.mkdir(exist_ok=True, parents=True)
             path.write_bytes(content)

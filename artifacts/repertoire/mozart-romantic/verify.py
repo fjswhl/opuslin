@@ -4,6 +4,7 @@ import csv
 import hashlib
 import json
 import sys
+from time import monotonic
 
 from playwright.sync_api import expect, sync_playwright
 
@@ -74,10 +75,13 @@ def verify(slug):
     excerpt = slug.endswith("-excerpt")
     slug = slug.removesuffix("-excerpt")
     items = [excerpts[slug]] if excerpt else plans[slug]
+    start = monotonic()
     page.goto(origin + "/#albums/" + slug, wait_until="domcontentloaded")
     listing = page.locator(".set-tracks li")
+    listing.first.wait_for(state="attached", timeout=25000)
     expect(listing).to_have_count(5 if slug == op3 else len(plans[slug]))
     expect(page.locator(".set-play")).to_have_count(len(plans[slug]))
+    print(slug, "track list ready in", round(monotonic() - start, 2), "s", flush=True)
     report["trackCount"] = listing.count()
     metadata = {}
     for i, sid in enumerate(items):

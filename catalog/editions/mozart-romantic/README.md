@@ -8,7 +8,7 @@ Opuslin dedicates its new engravings to the public domain under [CC0 1.0](https:
 
 - **Sergei Rachmaninoff, Op. 23 No. 7.** A. Gutheil, first edition, 1904, A. 8344 G, IMSLP #388677, PDF pp. 2–7. 91 measures.
 - **Sergei Rachmaninoff, Op. 16 No. 6.** P. Jurgenson, first edition, 1897, plate 20796, IMSLP #105590, PDF pp. 34–43. Also checked Muzgiz, plate 15723, IMSLP #03734. 102 measures.
-- **Johannes Brahms, Op. 10 No. 4.** Eusebius Mandyczewski, *Sämtliche Werke* XIV, Breitkopf & Härtel, 1926–27, J.B. 60, IMSLP #16649, PDF pp. 1–7. 149 measures, including the repeated passage.
+- **Johannes Brahms, Op. 10 No. 4.** Eusebius Mandyczewski, *Sämtliche Werke* XIV, Breitkopf & Härtel, 1926–27, J.B. 60, IMSLP #16649, PDF pp. 1–7. 149 written measures, 172 in playback. Bars 1–16 repeat in full. Bars 47–53 repeat with alternative endings at bars 54 and 55.
 - **Franz Liszt, S. 139 Nos. 7 and 12.** Ferruccio Busoni, *Musikalische Werke* II/2, Breitkopf & Härtel, 1911, F.L. 35, IMSLP #55010, printed pp. 44–49 and 90–99. Also checked Emil von Sauer, Peters 3600c, plate 9882, IMSLP #156882. *Eroica* has 120 measures. *Chasse-neige* has 79, including expanded measured tremolos and irregular chromatic figures.
 
 ## Two Mutopia editions

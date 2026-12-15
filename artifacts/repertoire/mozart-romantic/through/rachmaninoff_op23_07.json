@@ -1,0 +1,17 @@
+{
+  "id": "rachmaninoff_op23_07",
+  "origin": "https://opuslin.uk",
+  "browser": "158.0.8127.37",
+  "sha256": "49a2d380641ab9e1cbbe65bd0af77ea7faf1e6eba16c41578e9d05d9823e45c8",
+  "duration": 139.0622621443191,
+  "expectedAttacks": 1779,
+  "attacks": 1779,
+  "seconds": 139,
+  "elapsed": 140.01089999985695,
+  "firstBar": 1,
+  "lastBar": 91,
+  "peak": 0.5563923716545105,
+  "distinctBars": 91,
+  "audibleWindows": 14,
+  "errors": []
+}

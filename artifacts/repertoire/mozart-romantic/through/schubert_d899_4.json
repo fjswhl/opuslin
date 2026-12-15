@@ -1,0 +1,17 @@
+{
+  "id": "schubert_d899_4",
+  "origin": "https://opuslin.uk",
+  "browser": "158.0.8127.37",
+  "sha256": "9756b3043e1c62abfe2ce62c6e103cb9835c290617dbd1ae1c08cad5812fbc5b",
+  "duration": 406.4660607342041,
+  "expectedAttacks": 5840,
+  "attacks": 5840,
+  "seconds": 406.4,
+  "elapsed": 407.40640000009535,
+  "firstBar": 1,
+  "lastBar": 277,
+  "peak": 0.5885415077209473,
+  "distinctBars": 277,
+  "audibleWindows": 41,
+  "errors": []
+}

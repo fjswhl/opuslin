@@ -1,0 +1,17 @@
+{
+  "id": "liszt_s139_12",
+  "origin": "https://opuslin.uk",
+  "browser": "158.0.8127.37",
+  "sha256": "12724c2d309f765d46769772873ab9c335bf472405cc7b9d8c0386ed7f04e1d7",
+  "duration": 277.7367475506597,
+  "expectedAttacks": 5731,
+  "attacks": 5731,
+  "seconds": 277.7,
+  "elapsed": 278.70140000009536,
+  "firstBar": 1,
+  "lastBar": 79,
+  "peak": 0.5296825170516968,
+  "distinctBars": 79,
+  "audibleWindows": 28,
+  "errors": []
+}

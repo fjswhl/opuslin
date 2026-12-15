@@ -1,0 +1,41 @@
+{
+  "date": "2026-12-15",
+  "editionsCommit": "745321c84cfbca55e1c2568705c6a858b82e1a65",
+  "catalogueCommit": "04be607723de35fbb5cfa193de0a9fc95bb67e98",
+  "editionsDeployment": 49477316793,
+  "catalogueDeployment": 49478466910,
+  "matchedLiveFiles": 110,
+  "noticesSha256": "92d8e0ef208f2a05b8b337e4cbc7a9ed66b006daca4e363069744db715e44b2e",
+  "groups": {
+    "mozart-romantic-nc": {
+      "uploadRun": 49477372565,
+      "additions": 39,
+      "revisedIds": [],
+      "verifiedObjects": 39,
+      "r2StoredBytes": 1656282,
+      "verifiedSqlSha256": "69de3be32d99772f6841b044aa2baeb57137df030ce4885236739434d4ac8ef3",
+      "catalogRowsBefore": 2857,
+      "catalogRowsAfter": 2896,
+      "storedBytesBefore": 47119050,
+      "storedBytesAfter": 48775332,
+      "d1RowsWritten": 312
+    },
+    "mozart-romantic": {
+      "uploadRun": 49477378270,
+      "additions": 7,
+      "revisedIds": [
+        "pdmx_2253141",
+        "pdmx_5911457",
+        "pdmx_6338294"
+      ],
+      "verifiedObjects": 10,
+      "r2StoredBytes": 420975,
+      "verifiedSqlSha256": "b0e56347f77928932e42846cb368346146570a4af1da1d47618c4fc5172eccde",
+      "catalogRowsBefore": 2896,
+      "catalogRowsAfter": 2903,
+      "storedBytesBefore": 48775332,
+      "storedBytesAfter": 48975775,
+      "d1RowsWritten": 65
+    }
+  }
+}
