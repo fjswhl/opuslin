@@ -25,11 +25,11 @@ jobs:
         if: ${{ !cancelled() }}
         env:
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_ANALYTICS_TOKEN || secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ANALYTICS_TOKEN: ${{ secrets.CLOUDFLARE_ANALYTICS_TOKEN }}
           PIANORA_D1_ID: ${{ vars.PIANORA_D1_ID }}
         run: node scripts/production-check.mjs --usage-only
       - name: Check visitor rate limits and server errors
         if: ${{ !cancelled() }}
         env:
-          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_ZONE_ANALYTICS_TOKEN }}
+          CLOUDFLARE_ZONE_ANALYTICS_TOKEN: ${{ secrets.CLOUDFLARE_ZONE_ANALYTICS_TOKEN }}
         run: node scripts/production-http.mjs

@@ -275,6 +275,8 @@ Configure the following repository secrets under **Settings → Secrets and vari
 | `CLOUDFLARE_API_TOKEN` | API token using the **Edit Cloudflare Workers** template, scoped to zone `opuslin.uk` |
 | `CLOUDFLARE_ACCOUNT_ID` | The ID of the Cloudflare account that owns the Worker and storage resources |
 
+For [production monitoring](OPERATIONS.md#abuse-protection-and-alerts), configure two additional read-only Actions secrets. Use `CLOUDFLARE_ANALYTICS_TOKEN` for usage on the hosting account and `CLOUDFLARE_ZONE_ANALYTICS_TOKEN` for visitor HTTP statistics on the production zone. Each check requires its own credential. Keep the deployment token out of both checks.
+
 ---
 
 ## Project architecture

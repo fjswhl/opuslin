@@ -23,7 +23,9 @@ export async function checkSite() {
 }
 
 export async function checkUsage({token,account,db}) {
-  assert(token && account && db,'Missing analytics credentials');
+  assert(token, 'Missing CLOUDFLARE_ANALYTICS_TOKEN. Configure a dedicated Account Analytics Read token.');
+  assert(account, 'Missing CLOUDFLARE_ACCOUNT_ID for account analytics.');
+  assert(db, 'Missing PIANORA_D1_ID for the private library usage check.');
   const config=JSON.parse(readFileSync('wrangler.jsonc','utf8').replace(/^\s*\/\/.*$/gm,''));
   const now=new Date().toISOString().slice(0,19)+'Z';
   const day=now.slice(0,10);
@@ -72,6 +74,6 @@ export async function checkUsage({token,account,db}) {
 if (process.argv[1]?.endsWith('/production-check.mjs')) {
   if (!process.argv.includes('--usage-only')) await checkSite();
   if (!process.argv.includes('--site-only')) {
-    await checkUsage({token:env.CLOUDFLARE_API_TOKEN,account:env.CLOUDFLARE_ACCOUNT_ID,db:env.PIANORA_D1_ID});
+    await checkUsage({token:env.CLOUDFLARE_ANALYTICS_TOKEN,account:env.CLOUDFLARE_ACCOUNT_ID,db:env.PIANORA_D1_ID});
   }
 }
