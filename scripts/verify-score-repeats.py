@@ -110,7 +110,9 @@ with sync_playwright() as pw:
         expect(version).to_have_attribute("data-value", "virtuosonet", timeout=90000)
         choose_option(version, "score")
         assert download("elise-browser") == score
-        for piece, count in [("mozart_sonata_k331_tema", 480), ("bach_goldberg_aria", 964)]:
+        # The Aria adds 168 realized attacks to its 836 performed noteheads,
+        # including eight directional signs on the two repeated halves.
+        for piece, count in [("mozart_sonata_k331_tema", 480), ("bach_goldberg_aria", 1004)]:
             choose_option(page.locator("#presetSelect"), piece)
             expect(version).to_have_attribute("data-value", "virtuosonet", timeout=90000)
             choose_option(version, "score")

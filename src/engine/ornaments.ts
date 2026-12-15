@@ -2,13 +2,14 @@ import type { Midi } from '@tonejs/midi';
 import type { Note } from '@tonejs/midi/dist/Note';
 import type { SimpleNote } from './arpeggio';
 
-const kinds = ['trill', 'prall', 'mordent', 'prallmordent', 'turn', 'reverseturn'] as const;
-type Kind = (typeof kinds)[number];
+const kinds = ['trill', 'prall', 'mordent', 'prallmordent', 'turn', 'reverseturn', 'upprall', 'downprall'] as const;
+type Kind = (typeof kinds)[number] | 'tremolo';
 export interface Ornament {
   kind: Kind;
   printed?: boolean;
-  /** Further LilyPond span events on the tied MIDI note. */
+  /** Further written events on the same held note. */
   continuations?: number;
+  tailTurn?: { offset: number; upper: number; lower: number };
   upper: number;
   lower: number;
   start?: 'upper' | 'below' | 'main';
@@ -115,6 +116,8 @@ function pitchesFor(mark: ScoreOrnament, span: number, interval: number, previou
     );
     pitches.push(resolution, p);
     if (mark.start) pitches[0] = first;
+  } else if (kind === 'upprall' || kind === 'downprall') {
+    pitches = [kind === 'upprall' ? lower : upper, p, upper, p, upper, p];
   } else if (kind === 'prallmordent') {
     // Trillo und mordant: retain the upper preparation and lower resolution.
     const pairs = clamp(Math.round(span / (3.8 * interval)), 1, 4);
@@ -149,10 +152,32 @@ function performMark(
   // A long trill carries the phrase into its written resolution, even when a
   // model predicts a short key release for the single unornamented host.
   const measured = mark.second !== undefined || mark.last !== undefined;
-  const carry = measured || (mark.kind === 'trill' && mark.writtenDuration >= mark.quarterSeconds);
+  const carry = measured || mark.tailTurn || mark.kind === 'tremolo' ||
+    (mark.kind === 'trill' && mark.writtenDuration >= mark.quarterSeconds);
   // Allow a clipped key a short flourish if there is room before the next onset.
   const span = carry && next ? writtenSpan : Math.min(Math.max(0.045, n.d), writtenSpan);
   if (span < 0.018 || n.p !== mark.pitch) return [n];
+  if (mark.kind === 'tremolo' && mark.beats) {
+    const d = span / mark.beats;
+    if (d < 0.002) return [n];
+    return Array.from({ length: mark.beats }, (_, i) => ({
+      p: (i % 2 === 0) === (mark.start === 'upper') ? mark.upper : mark.lower,
+      s: n.s + i * d, d, v: n.v, scoreTime: n.scoreTime ?? n.s,
+    }));
+  }
+  if (mark.tailTurn) {
+    const { offset, upper, lower } = mark.tailTurn;
+    const split = span * offset;
+    const tail = { ...n, s: n.s + split, d: span - split, scoreTime: n.scoreTime ?? n.s };
+    const headMark = { ...mark, tailTurn: undefined, writtenDuration: mark.writtenDuration * offset };
+    return [
+      ...performMark({ ...n, d: split }, { ...headMark, writtenGap: headMark.writtenDuration },
+        previous, tail, character, flourish),
+      ...performMark(tail, { ...headMark, kind: 'turn', upper, lower,
+        writtenDuration: mark.writtenDuration * (1 - offset), writtenGap: mark.writtenGap - headMark.writtenDuration },
+        n, next, character, flourish),
+    ];
+  }
   const beat = mark.quarterSeconds * stretch;
   const detail = measured || mark.beats !== undefined ? 0 : flourish;
   const interval = clamp((0.054 + 0.039 * beat + 0.012 * character) * (1 - detail * 0.3), 0.043, 0.16);
@@ -250,14 +275,18 @@ export function readLilyOrnaments(midi: Midi, sidecar: string, composer: string)
   const links = new Map<Note, Neighbours>();
   for (const line of sidecar.trim().split('\n')) {
     const [moment, pitch, name, upper, lower, prevTime, prevPitch, nextTime, nextPitch, source] = line.split('\t');
-    const kind = kinds.find((k) => k === name);
+    const kind = name === 'mordentturn' ? 'mordent' : kinds.find((k) => k === name);
     if (!kind) continue;
     const n = lookup(moment, pitch);
     if (n === null) continue; // More than one matching attack, including rounding offsets.
     const previous = lookup(prevTime, prevPitch) ?? undefined;
     const next = lookup(nextTime, nextPitch) ?? undefined;
-    const mark = { kind, upper: Number(upper), lower: Number(lower), printed: source === 'glyph' };
+    const mark: Ornament = { kind, upper: Number(upper), lower: Number(lower), printed: source === 'glyph' };
     if (n) {
+      if (name === 'mordentturn') {
+        // Two separated glyphs on one head give an order but no exact division.
+        mark.tailTurn = { offset: 0.5, upper: mark.upper, lower: mark.lower };
+      }
       marks.set(n, mark);
       links.set(n, { previous, next });
       continue;
@@ -270,6 +299,10 @@ export function readLilyOrnaments(midi: Midi, sidecar: string, composer: string)
     const held = marks.get(previous);
     if (kind === 'trill' && held?.kind === 'trill' && held.upper === mark.upper) {
       held.continuations = (held.continuations ?? 0) + 1;
+      links.set(previous, { previous: links.get(previous)?.previous, next });
+    } else if (kind === 'turn' && held?.kind === 'prallmordent' && !held.tailTurn) {
+      held.tailTurn = { offset: offset / previous.durationTicks, upper: mark.upper, lower: mark.lower };
+      held.continuations = 1;
       links.set(previous, { previous: links.get(previous)?.previous, next });
     } else if (!held && (kind === 'turn' || kind === 'reverseturn')) {
       // Preserve the initial attack and turn on the second head (K.457, II).

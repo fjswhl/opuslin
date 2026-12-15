@@ -32,6 +32,8 @@ export interface ImportedScoreData {
   musicXmlText?: string;
   measureOrder?: number[];
   ornaments?: ScoreOrnament[];
+  /** Written MusicXML heads with an explicit sign linked to playback, before repeats. */
+  linkedOrnamentNotes?: number;
   performanceMarks?: PerformanceMarks;
   midiFile?: File;
   writtenChords?: WrittenChord[];
@@ -277,6 +279,59 @@ interface PendingNote {
   grace?: { chord: boolean; previous: number; following: number };
 }
 
+// Some engravings transfer a held note to a new voice. Prefer a continuous
+// voice (including a staff crossing), then accept only a unique staff match.
+function tieSource(open: Map<string, PendingNote>, key: string, pitch: number, staff: string, at: number) {
+  const touches = (n: PendingNote) => Math.abs(n.ticks + n.durationTicks - at) <= 1;
+  const same = open.get(key);
+  if (same && touches(same)) return key;
+  let match: string | undefined;
+  for (const [id, n] of open) {
+    if (n.midi !== pitch || n.staff !== staff || !touches(n)) continue;
+    if (match) return;
+    match = id;
+  }
+  return match;
+}
+
+interface TremoloHead {
+  element: Element;
+  note: PendingNote;
+  beats: number;
+}
+
+// In a measured two-note tremolo the XML duration of each head covers
+// half the gesture. Retain both heads for score following and MIDI alignment.
+function pairTremolo(open: Map<number, TremoloHead>, linked: Set<Element>, element: Element,
+  note: PendingNote, ppq: number) {
+  const voice = note.mark.voice;
+  const first = open.get(voice);
+  open.delete(voice);
+  const signs = element.querySelectorAll('ornaments > tremolo');
+  if (signs.length !== 1 || note.ornament || note.grace || element.querySelector('chord, tie, tied') ||
+      element.nextElementSibling?.querySelector('chord') ||
+      !['whole', 'half', 'quarter'].includes(element.querySelector('type')?.textContent?.trim() ?? '')) return;
+  const strokes = Number(signs[0].textContent);
+  if (!Number.isInteger(strokes) || strokes < 1 || strokes > 8) return;
+  const beats = note.durationTicks * 2 ** strokes / ppq;
+  if (!Number.isInteger(beats) || beats < 2 || beats > 2048) return;
+  const type = signs[0].getAttribute('type');
+  if (type === 'start') {
+    open.set(voice, { element, note, beats });
+    return;
+  }
+  if (type !== 'stop' || !first || beats !== first.beats || first.note.staff !== note.staff ||
+      first.note.durationTicks !== note.durationTicks || first.note.midi === note.midi ||
+      first.note.ticks + first.note.durationTicks !== note.ticks) return;
+  const upper = Math.max(first.note.midi, note.midi);
+  const lower = Math.min(first.note.midi, note.midi);
+  const start = first.note.midi === upper ? 'upper' : 'below';
+  first.note.ornament = { kind: 'tremolo', upper, lower, beats, start };
+  note.ornament = { ...first.note.ornament, start: beats % 2 ? (start === 'upper' ? 'below' : 'upper') : start };
+  linked.add(first.element);
+  linked.add(element);
+}
+
 // A trill line may end in a hidden playback voice or have no closing
 // symbol in an extracted movement. Only extend it over subsequent notes
 // when its stop belongs to the same voice. The written attack still plays.
@@ -413,6 +468,7 @@ export async function parseMusicXmlFile(file: File): Promise<ImportedScoreData> 
   const xmlText = await readMusicXmlText(file);
   const voices = new Map<Note,string>();
   const ornamentMarks = new Map<Note, Ornament>();
+  const linked = new Set<Element>();
   const performanceMarks: PerformanceMarks = new Map();
   const voiceIds = new Map<string, number>();
   const usedIds = new Set<number>();
@@ -518,6 +574,7 @@ export async function parseMusicXmlFile(file: File): Promise<ImportedScoreData> 
         }
       }
       barNum++;
+      const tremolos = new Map<number, TremoloHead>();
       const accidentals = new Map<string, number>();
       let measureStartTick = partTick;
       let cursorTick = measureStartTick;
@@ -664,11 +721,18 @@ export async function parseMusicXmlFile(file: File): Promise<ImportedScoreData> 
                   }
                 }
 
-                const prev = openTies.get(tieKey);
-                if (hasTieStop && prev && Math.abs(prev.ticks + prev.durationTicks - onsetTick) <= 1) {
+                const from = hasTieStop && tieSource(openTies, tieKey, midiPitch, staff, onsetTick);
+                if (from) {
+                  const prev = openTies.get(from)!;
                   prev.durationTicks = onsetTick + durTicks - prev.ticks;
                   prev.mark.tied = true;
-                  if (!hasTieStart) openTies.delete(tieKey);
+                  if (prev.ornament?.kind === 'trill' && ornament?.kind === 'trill' &&
+                      prev.ornament.upper === ornament.upper && child.querySelector('trill-mark')) {
+                    prev.ornament.continuations = (prev.ornament.continuations ?? 0) + 1;
+                    linked.add(child);
+                  }
+                  openTies.delete(from);
+                  if (hasTieStart) openTies.set(tieKey, prev);
                 } else {
                   openTies.delete(tieKey);
                   const mark: ScoreMark = {
@@ -689,6 +753,10 @@ export async function parseMusicXmlFile(file: File): Promise<ImportedScoreData> 
                       following: Number(grace.getAttribute('steal-time-following')) } : undefined,
                   };
                   if (grace?.getAttribute('slash') === 'yes') mark.notation[8] = 1;
+                  if (ornament && child.querySelector('trill-mark, inverted-mordent, mordent, turn, inverted-turn'))
+                    linked.add(child);
+                  if (tremolos.has(id) || child.querySelector('ornaments > tremolo'))
+                    pairTremolo(tremolos, linked, child, noteObj, PPQ);
                   const local = child.querySelector('notations > dynamics')?.firstElementChild;
                   if (local) directions.push({ at: noteObj.at, staff, voice, dynamic: local.tagName });
                   pendingNotes.push(noteObj);
@@ -768,6 +836,7 @@ export async function parseMusicXmlFile(file: File): Promise<ImportedScoreData> 
     rawAnnotations,
     ornaments,
     musicXmlText: xmlText,
+    linkedOrnamentNotes: linked.size,
     measureOrder,
     performanceMarks,
     writtenChords: [...writtenChords.values()],

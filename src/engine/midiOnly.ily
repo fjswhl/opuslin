@@ -44,9 +44,9 @@
       (hashq-set! pn-ornament-keys ctx (ly:event-property event 'pitch-alist))))))
 
 % Inspect interpreted note annotations, not source text. This also covers named
-% markup and repeats. Ignore prose, legends and combinations of multiple signs.
+% markup and repeats. Ignore prose, legends and ambiguous combinations.
 #(define (pn-printed-ornament tree)
-   (let ((kind #f) (above #f) (below #f) (column #f) (ambiguous #f))
+   (let ((kind #f) (above #f) (below #f) (column #f) (spaced #f) (ambiguous #f))
      (define (walk x)
        (cond
          ((string? x) (unless (string-null? (string-trim-both x)) (set! ambiguous #t)))
@@ -59,7 +59,12 @@
                      '(("scripts.trill" . trill) ("scripts.turn" . turn)
                        ("scripts.reverseturn" . reverseturn) ("scripts.prall" . prall)
                        ("scripts.mordent" . mordent) ("scripts.prallmordent" . prallmordent)))))
-                     (if (or kind (not entry)) (set! ambiguous #t) (set! kind (cdr entry)))))
+                     (cond
+                       ((not entry) (set! ambiguous #t))
+                       ((not kind) (set! kind (cdr entry)))
+                       ((and (eq? kind 'mordent) spaced (eq? (cdr entry) 'turn)) (set! kind 'mordentturn))
+                       (else (set! ambiguous #t)))))
+                  ((hspace-markup) (when (and kind (number? (cadr x)) (> (cadr x) 0)) (set! spaced #t)))
                   ((finger-markup) #f)
                   ((flat-markup sharp-markup natural-markup)
                    (let ((alter (case cmd ((flat-markup) -1/2) ((sharp-markup) 1/2) (else 0))))
@@ -68,13 +73,14 @@
                         (walk (cdr x)))))
               (begin (walk (car x)) (walk (cdr x)))))))
      (walk tree)
-     (and kind (not ambiguous) (list kind (and column above) (and column below)))))
+     (and kind (not ambiguous) (not (and (eq? kind 'mordentturn) (or column above below)))
+          (list kind (and column above) (and column below)))))
 
 #(define (pn-ornament-voice ctx)
    (let ((highest #f) (marked '()) (mark #f) (printed #f) (span #f) (trill-pitch #f) (previous #f) (pending '()))
      (define (mark-type event)
        (let ((kind (ly:event-property event 'articulation-type)))
-         (and (memq kind '(trill prall mordent prallmordent turn reverseturn)) kind)))
+         (and (memq kind '(trill prall mordent prallmordent turn reverseturn upprall downprall)) kind)))
      (define (record pitch kind)
        (let* ((staff (ly:context-find ctx 'Staff))
               (key (hashq-ref pn-ornament-keys staff '()))

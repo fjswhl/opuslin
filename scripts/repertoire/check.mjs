@@ -63,7 +63,7 @@ function auditOrnaments(score, midi) {
     const ornaments = Array.from(doc.querySelectorAll('note > notations > ornaments'));
     // One head can carry two competing editorial readings. Repeats may
     // mask a dropped sign if we only compare totals with the playback plan.
-    const supported = ['trill-mark', 'inverted-mordent', 'mordent', 'turn', 'inverted-turn'];
+    const supported = ['trill-mark', 'inverted-mordent', 'mordent', 'turn', 'inverted-turn', 'tremolo'];
     const marked = new Set();
     let stacked = 0;
     for (const group of ornaments) {
@@ -75,7 +75,10 @@ function auditOrnaments(score, midi) {
       }
     }
     if (stacked) issues.push('Review stacked MusicXML ornaments: ' + stacked);
-    if (marked.size > plan.length) issues.push('Review unlinked MusicXML ornaments');
+    // Count distinct written heads. Repeat passes must not hide an unmatched
+    // tremolo, a competing sign or an unlinked sign on a tied continuation.
+    if (marked.size > score.linkedOrnamentNotes || marked.size > linked)
+      issues.push('Review unlinked MusicXML ornaments');
     const extra = new Set(ornaments.flatMap(o => Array.from(o.children, el => el.tagName))
       .filter(tag => !supported.includes(tag) && !['wavy-line', 'accidental-mark'].includes(tag)));
     for (const tag of extra) issues.push('Review unsupported ornament ' + tag);

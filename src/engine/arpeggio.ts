@@ -29,7 +29,15 @@ export interface RestoredArpeggioInfo {
   action: string;
 }
 
-export const SCHEME_ARP_HOOK = String.raw`
+// A hidden BarLine can have no SVG stencil at all. For these scores, retain
+// LilyPond's actual meter on the noteheads, including bars beginning with rests.
+const measureAttribute = String.raw`
+          (cons 'data-measure (format #f "~a:~a"
+            (ly:context-property ctx 'currentBarNumber 1)
+            (exact->inexact (- (ly:moment-main (ly:context-current-moment ctx))
+              (ly:moment-main (ly:context-property ctx 'measurePosition (ly:make-moment 0)))))))`;
+
+const annotationHook = (measureInfo: string) => String.raw`
 #(define demo-arp-moments '())
 
 #(define (Demo_arpeggio_collector_engraver ctx)
@@ -94,7 +102,7 @@ export const SCHEME_ARP_HOOK = String.raw`
      ((note-head-interface engraver grob source)
       (ly:grob-set-property! grob 'output-attributes
         (list (cons 'data-onset (number->string (exact->inexact
-          (ly:moment-main (ly:context-current-moment ctx))))))))
+          (ly:moment-main (ly:context-current-moment ctx)))))${measureInfo})))
      ((staff-symbol-interface engraver grob source)
       (ly:grob-set-property! grob 'output-attributes
        (lambda (piece)
@@ -151,6 +159,8 @@ export const SCHEME_ARP_HOOK = String.raw`
 }
 `;
 
+export const SCHEME_ARP_HOOK = annotationHook('');
+
 export function injectSchemeHook(lyCode: string): string {
   // lilypond-wasm bundles only Emmentaler + default TeX Gyre Latin fonts;
   // custom system font overrides (e.g. Mutopia's "DejaVu Sans"), exotic \char ##x.... glyphs,
@@ -186,12 +196,14 @@ export function injectSchemeHook(lyCode: string): string {
 }
 
 export function withPerformanceAnnotations(safeLy: string): string {
+  const hiddenBars = /\\(?:hide|omit)\s+(?:\w+\.)?BarLine\b|\bBarLine\.stencil\s*=\s*##f/.test(safeLy);
+  const hook = hiddenBars ? annotationHook(measureAttribute) : SCHEME_ARP_HOOK;
   const m = safeLy.match(/\\version\s+"[^"]+"\s*/);
   if (m && m.index !== undefined) {
     const pos = m.index + m[0].length;
-    return safeLy.slice(0, pos) + '\n' + SCHEME_ARP_HOOK + '\n' + safeLy.slice(pos);
+    return safeLy.slice(0, pos) + '\n' + hook + '\n' + safeLy.slice(pos);
   }
-  return '\\version "2.24.3"\n' + SCHEME_ARP_HOOK + '\n' + safeLy;
+  return '\\version "2.24.3"\n' + hook + '\n' + safeLy;
 }
 
 function easeCurve(u: number): number {

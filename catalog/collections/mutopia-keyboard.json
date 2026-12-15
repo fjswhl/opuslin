@@ -3146,23 +3146,6 @@
       "sourceSyntaxVersion": "2.26.0"
     },
     {
-      "id": "mutopia_1446",
-      "name": "Goldberg Variations - 26 · BWV 988",
-      "composer": "Bach",
-      "collection": "哥德堡变奏曲 · BWV 988",
-      "subtitle": "键盘乐谱 · LilyPond",
-      "file": "mutopia/1446.ly",
-      "scoreType": "LilyPond",
-      "license": "CC BY-SA 3.0",
-      "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0/",
-      "transcriber": "Hajo Dezelski",
-      "sourceUrl": "https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=1446",
-      "sha256": "845888311726839553fc32fa2e6644693b6cfbec51e56ccc423d8e30179b4c58",
-      "edition": "Bach-Gesellschaft Edition 1853 Band 3",
-      "sourceArchive": "https://codeload.github.com/MutopiaProject/MutopiaProject/tar.gz/2144afd6f52d56c5b6995b8b589ef1268b3139f0",
-      "sourceEntry": "ftp/BachJS/BWV988/bwv-988-v26/bwv-988-v26.ly"
-    },
-    {
       "id": "mutopia_1390",
       "name": "Goldberg Variations - 27 · BWV 988",
       "composer": "Bach",

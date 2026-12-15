@@ -125,6 +125,7 @@ export function readFollowScore(sources: string[]): FollowScore {
       });
     }
     const onsets = new Map<number, number>();
+    const inferred = new Map<number, { row: System; number: number; x: number }>();
     // A single onset may contain a whole chord on both staves. Include every
     // head in the ink bounds, but use only one X anchor for playback.
     const groups = new Map<Element, System>();
@@ -142,11 +143,28 @@ export function readFollowScore(sources: string[]): FollowScore {
       const group = head.closest('[data-row-ink]');
       const row = group && groups.get(group);
       if (!row) continue;
+      const timing = head.getAttribute('data-measure');
+      if (timing) {
+        const [number, start] = timing.split(':').map(Number);
+        const prev = inferred.get(start);
+        if (Number.isInteger(number) && number > 0 && start >= row.moment && start <= onset &&
+            start < row.end && (!prev || pos[0] < prev.x)) {
+          inferred.set(start, { row, number, x: pos[0] });
+        }
+      }
       row.top = Math.min(row.top, pos[1] - 1);
       row.bottom = Math.max(row.bottom, pos[1] + 1);
       const centers = staffCenters.get(row.moment)!;
       if (centers.length > 1 && pos[1] > (Math.min(...centers) + Math.max(...centers)) / 2)
         head.setAttribute('data-bass', '');
+    }
+    // Restore only missing boundaries. Keep printed lines in their precise
+    // positions and do not draw lines the edition deliberately suppressed.
+    for (const [moment, { row, number, x }] of inferred) {
+      if (!boundaries.has(row.moment)) boundaries.set(row.moment, new Map());
+      const bars = boundaries.get(row.moment)!;
+      if (!bars.has(moment))
+        bars.set(moment, { number, x: moment === row.moment ? row.left : Math.max(row.left, x - 1) });
     }
     for (const [group, row] of groups) {
       // Browser font ascenders and descenders (octaves, dynamics, bar numbers)

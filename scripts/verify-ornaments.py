@@ -72,7 +72,9 @@ def note_events(path):
 def mozart_trills(path, original):
     # Locate each sustained trill by its alternating melody and written two-note ending.
     passages = {}
-    for bar, pitch in [(24, 81), (69, 74)]:
+    # The two repeated sections in K.545/I contain 28 and 45 bars. Listen
+    # for both passes and check the grace-note timing on the unfolded clock.
+    for bar, pitch, repeat_length in [(24, 81, 28), (69, 74, 45)]:
         melody = [e for e in note_events(path) if e[1] >= pitch-2]
         choices = []
         for i in range(1, len(melody)-1):
@@ -85,11 +87,13 @@ def mozart_trills(path, original):
                 j -= 1
             if i-j >= 6:
                 choices.append(melody[j+1:i+2])
-        assert choices, (path, bar)
+        assert len(choices) >= 2, (path, bar)
         passages[bar+1] = max(choices, key=len)
         if path == original:
-            ending = [n for t, n in timed_pitches(original) if bar+0.90 < t < bar+0.94 and n >= pitch-2]
-            assert ending == [pitch-2, pitch], (bar, ending)
+            first = bar if bar < 28 else bar + 28
+            for played in (first, first + repeat_length):
+                ending = [n for t, n in timed_pitches(original) if played+0.90 < t < played+0.94 and n >= pitch-2]
+                assert ending == [pitch-2, pitch], (played, ending)
     return passages
 
 
