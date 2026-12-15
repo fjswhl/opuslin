@@ -56,14 +56,28 @@ function auditOrnaments(score, midi) {
   const printed = plan.filter(m => m.printed).length;
   // The MIDI pass sees note-attached signs after expansion of variables,
   // repeats and tags. Raw source also contains definitions used only for layout.
-  if (score.ornamentEvents > plan.length) issues.push('Review unlinked LilyPond ornaments');
+  const linked = plan.reduce((count, mark) => count + 1 + (mark.continuations ?? 0), 0);
+  if (score.ornamentEvents > linked) issues.push('Review unlinked LilyPond ornaments');
   if (score.musicXmlText) {
     const doc = new DOMParser().parseFromString(score.musicXmlText, 'application/xml');
     const ornaments = Array.from(doc.querySelectorAll('note > notations > ornaments'));
-    const signs = ornaments.filter(o => o.querySelector('trill-mark,inverted-mordent,mordent,turn,inverted-turn'));
-    if (signs.length > plan.length) issues.push('Review unlinked MusicXML ornaments');
+    // One head can carry two competing editorial readings. Repeats may
+    // mask a dropped sign if we only compare totals with the playback plan.
+    const supported = ['trill-mark', 'inverted-mordent', 'mordent', 'turn', 'inverted-turn'];
+    const marked = new Set();
+    let stacked = 0;
+    for (const group of ornaments) {
+      const note = group.closest('note');
+      for (const sign of group.children) {
+        if (!supported.includes(sign.tagName)) continue;
+        if (marked.has(note)) stacked++;
+        marked.add(note);
+      }
+    }
+    if (stacked) issues.push('Review stacked MusicXML ornaments: ' + stacked);
+    if (marked.size > plan.length) issues.push('Review unlinked MusicXML ornaments');
     const extra = new Set(ornaments.flatMap(o => Array.from(o.children, el => el.tagName))
-      .filter(tag => !['trill-mark','inverted-mordent','mordent','turn','inverted-turn','wavy-line','accidental-mark'].includes(tag)));
+      .filter(tag => !supported.includes(tag) && !['wavy-line', 'accidental-mark'].includes(tag)));
     for (const tag of extra) issues.push('Review unsupported ornament ' + tag);
   }
   const notes = midi.tracks.flatMap(t => t.notes).sort((a,b) => a.ticks-b.ticks || a.midi-b.midi)

@@ -1009,24 +1009,6 @@
       "sha256": "29666714798b44015e6b6d0addd075c3dcdece3b2130862bcc37e2cb244edabc"
     },
     {
-      "id": "pdmx_5911457",
-      "name": "Mozart - Piano Sonata No. 18 in D: Allegretto",
-      "composer": "Mozart",
-      "collection": "钢琴奏鸣曲 · K. 576",
-      "file": "pdmx/5911457.mxl",
-      "scoreType": "MusicXML",
-      "subtitle": "钢琴奏鸣曲 · K. 576",
-      "art": "romantic",
-      "bars": 189,
-      "sourceUrl": "https://musescore.com/user/22249306/scores/5911457",
-      "edition": "PDMX · Zenodo 15571083",
-      "uploader": "tonic64",
-      "license": "CC0 1.0",
-      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
-      "archiveMember": "mxl/4/24/QmeHuDfTaHhXPjjr6F5cyx96o8icjuvQT8uLpFbhoC6iEQ.mxl",
-      "sha256": "ec99e105d0c540a7df4ec75badc88e055ed359c91034d288586675916af61954"
-    },
-    {
       "id": "pdmx_5911438",
       "name": "Mozart - Piano Sonata No. 18 in D: Allegro",
       "composer": "Mozart",

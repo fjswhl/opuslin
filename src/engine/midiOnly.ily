@@ -20,7 +20,9 @@
      (hashq-set! pn-ornament-scores ctx
        (lambda (entry) (set! marks (cons entry marks))))
      (make-performer
-       ((start-translation-timestep self)
+       ;; The performer can be created during the first grace timestep,
+       ;; after its start callback. Include that onset in the MIDI origin.
+       ((stop-translation-timestep self)
         (set! first (min first (pn-midi-moment ctx))))
        ((finalize self)
         (when (pair? marks)
@@ -141,7 +143,7 @@
      (hashq-set! pn-expressions ctx
        (lambda (moment info) (set! rows (cons (cons moment info) rows))))
      (make-performer
-       ((start-translation-timestep self)
+       ((stop-translation-timestep self)
         (set! first (min first (pn-midi-moment ctx))))
        ((finalize self)
         (call-with-output-file (format #f "pn-expression-~a.tsv" index)

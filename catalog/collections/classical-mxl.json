@@ -1801,24 +1801,6 @@
       "uploader": "venson72150"
     },
     {
-      "id": "pdmx_6338294",
-      "name": "Franz Liszt: Transcendental Étude No.8 in C minor Wilde Jagd",
-      "composer": "Liszt",
-      "collection": "超技练习曲 · S. 139",
-      "file": "pdmx/6338294.mxl",
-      "scoreType": "MusicXML",
-      "subtitle": "超技练习曲 · S. 139",
-      "art": "romantic",
-      "bars": 228,
-      "sourceUrl": "https://musescore.com/user/33306646/scores/6338294",
-      "edition": "PDMX · Zenodo 15571083",
-      "license": "CC0 1.0",
-      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
-      "archiveMember": "mxl/4/22/QmeGUD86jCsGtpMQCVScrm5yjPv6Hf5H53yMWsJsu9XFPz.mxl",
-      "sha256": "337a8e32de583bd4bca9fdabb8618b9ecdb2130fe3897293b4967fd716393fc7",
-      "uploader": "venson72150"
-    },
-    {
       "id": "pdmx_2221471",
       "name": "Mazeppa from Transcendental Études",
       "composer": "Liszt",
@@ -1870,24 +1852,6 @@
       "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
       "archiveMember": "mxl/6/32/QmNM3h6q7skM8XWj7LcrJRytkUsqu9Qje7A7sBmk3jGhi9.mxl",
       "sha256": "9aa095cad13acaccd59f747c2f44017f1eef398b7e91f19fe95079f326aca569",
-      "uploader": "mooing"
-    },
-    {
-      "id": "pdmx_2253141",
-      "name": "Vision from Transcendental Études",
-      "composer": "Liszt",
-      "collection": "超技练习曲 · S. 139",
-      "file": "pdmx/2253141.mxl",
-      "scoreType": "MusicXML",
-      "subtitle": "超技练习曲 · S. 139",
-      "art": "romantic",
-      "bars": 70,
-      "sourceUrl": "https://musescore.com/user/1397281/scores/2253141",
-      "edition": "PDMX · Zenodo 15571083",
-      "license": "CC0 1.0",
-      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
-      "archiveMember": "mxl/10/25/QmSic19YrnJmUhcsmzggCfTYrdnbUEkhN87fkCnDe8Xj3z.mxl",
-      "sha256": "f4a58ae7b78a499a2d6d3dd862d016c179dd11da0217f4d5a19f4fd1ed7d05a2",
       "uploader": "mooing"
     },
     {

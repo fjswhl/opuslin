@@ -7,6 +7,8 @@ type Kind = (typeof kinds)[number];
 export interface Ornament {
   kind: Kind;
   printed?: boolean;
+  /** Further LilyPond span events on the tied MIDI note. */
+  continuations?: number;
   upper: number;
   lower: number;
   start?: 'upper' | 'below' | 'main';
@@ -236,11 +238,12 @@ export function readLilyOrnaments(midi: Midi, sidecar: string, composer: string)
       const id = note.ticks + '/' + note.midi;
       at.set(id, at.has(id) ? null : note);
     }
+  const ticks = (moment: string) => Math.round(Number(moment) * 4 * midi.header.ppq);
   function lookup(moment: string, pitch: string) {
-    const tick = Math.round(Number(moment) * 4 * midi.header.ppq);
+    const tick = ticks(moment);
     for (const offset of [0, -1, 1]) {
       const key = tick + offset + '/' + pitch;
-      if (at.has(key)) return at.get(key) ?? undefined;
+      if (at.has(key)) return at.get(key);
     }
   }
   const marks = new Map<Note, Ornament>();
@@ -248,10 +251,31 @@ export function readLilyOrnaments(midi: Midi, sidecar: string, composer: string)
   for (const line of sidecar.trim().split('\n')) {
     const [moment, pitch, name, upper, lower, prevTime, prevPitch, nextTime, nextPitch, source] = line.split('\t');
     const kind = kinds.find((k) => k === name);
+    if (!kind) continue;
     const n = lookup(moment, pitch);
-    if (!kind || !n) continue;
-    marks.set(n, { kind, upper: Number(upper), lower: Number(lower), printed: source === 'glyph' });
-    links.set(n, { previous: lookup(prevTime, prevPitch), next: lookup(nextTime, nextPitch) });
+    if (n === null) continue; // More than one matching attack, including rounding offsets.
+    const previous = lookup(prevTime, prevPitch) ?? undefined;
+    const next = lookup(nextTime, nextPitch) ?? undefined;
+    const mark = { kind, upper: Number(upper), lower: Number(lower), printed: source === 'glyph' };
+    if (n) {
+      marks.set(n, mark);
+      links.set(n, { previous, next });
+      continue;
+    }
+    // LilyPond merges tied heads in MIDI. Only use the preceding note in
+    // this voice if the sign lies strictly inside it (allow for rounding).
+    if (!previous || prevPitch !== pitch) continue;
+    const offset = ticks(moment) - previous.ticks;
+    if (offset <= 1 || offset >= previous.durationTicks - 1) continue;
+    const held = marks.get(previous);
+    if (kind === 'trill' && held?.kind === 'trill' && held.upper === mark.upper) {
+      held.continuations = (held.continuations ?? 0) + 1;
+      links.set(previous, { previous: links.get(previous)?.previous, next });
+    } else if (!held && (kind === 'turn' || kind === 'reverseturn')) {
+      // Preserve the initial attack and turn on the second head (K.457, II).
+      marks.set(previous, { ...mark, start: 'main', second: offset / previous.durationTicks });
+      links.set(previous, { next });
+    }
   }
   return collectOrnaments(midi, marks, composer, undefined, links);
 }
