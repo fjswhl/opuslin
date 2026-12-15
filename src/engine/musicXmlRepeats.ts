@@ -82,11 +82,17 @@ export function xmlMeasureOrder(parts: Element[][]) {
     if (edge.forward) starts.push(i);
   }
   const events: string[] = [];
+  let sharedEnding = false;
   for (const [i, edge] of boundaries.entries()) {
+    // At a double repeat (Brahms Op. 116 No. 5), the last volta can be
+    // the opening of the next section. Finish the previous passes here.
+    // Its printed bracket must not end the new repeat a measure later.
+    const joined = edge.forward && edge.backward && edge.stop && edge.passes === String(edge.backward);
     if (edge.backward) events.push(i + ':end:');
-    if (edge.stop && !edge.passes) events.push(i + ':ending:');
+    if (joined || (edge.stop && !edge.passes && !sharedEnding)) events.push(i + ':ending:');
     if (edge.count) events.push(i + ':start:' + edge.count);
-    if (edge.passes) events.push(i + ':ending:' + edge.passes);
+    if (edge.passes && !joined) events.push(i + ':ending:' + edge.passes);
+    if (edge.stop || edge.passes) sharedEnding = !!joined;
   }
   const written = parts[0].map((_, moment) => ({ moment }));
   const order = (events.length ? repeatOrder(written, events.join(';')) : written).map(entry => entry.moment);
