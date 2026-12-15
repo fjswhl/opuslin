@@ -1,0 +1,210 @@
+{
+  "mendelssohn_op62_5": {
+    "measureElements": 60,
+    "visited": 60,
+    "segments": [
+      [
+        1,
+        60
+      ]
+    ],
+    "writtenHeads": 1006,
+    "attacks": 984
+  },
+  "brahms_op79_2": {
+    "measureElements": 124,
+    "visited": 156,
+    "segments": [
+      [
+        1,
+        33
+      ],
+      [
+        2,
+        124
+      ]
+    ],
+    "writtenHeads": 2847,
+    "attacks": 3565
+  },
+  "rachmaninoff_op3_3": {
+    "measureElements": 60,
+    "visited": 60,
+    "segments": [
+      [
+        1,
+        60
+      ]
+    ],
+    "writtenHeads": 1913,
+    "attacks": 1867
+  },
+  "rachmaninoff_op3_4": {
+    "measureElements": 130,
+    "visited": 130,
+    "segments": [
+      [
+        1,
+        130
+      ]
+    ],
+    "writtenHeads": 3297,
+    "attacks": 3166
+  },
+  "rachmaninoff_op3_5": {
+    "measureElements": 155,
+    "visited": 155,
+    "segments": [
+      [
+        1,
+        155
+      ]
+    ],
+    "writtenHeads": 1540,
+    "attacks": 1495
+  },
+  "schumann_op28_1": {
+    "measureElements": 112,
+    "visited": 144,
+    "segments": [
+      [
+        1,
+        8
+      ],
+      [
+        1,
+        24
+      ],
+      [
+        9,
+        32
+      ],
+      [
+        25,
+        112
+      ]
+    ],
+    "writtenHeads": 1918,
+    "attacks": 2400
+  },
+  "schumann_op28_3": {
+    "measureElements": 385,
+    "visited": 439,
+    "segments": [
+      [
+        1,
+        9
+      ],
+      [
+        1,
+        26
+      ],
+      [
+        11,
+        25
+      ],
+      [
+        27,
+        67
+      ],
+      [
+        44,
+        66
+      ],
+      [
+        68,
+        124
+      ],
+      [
+        117,
+        123
+      ],
+      [
+        125,
+        385
+      ]
+    ],
+    "writtenHeads": 3762,
+    "attacks": 4149
+  },
+  "liszt_s141_1": {
+    "measureElements": 64,
+    "visited": 64,
+    "segments": [
+      [
+        1,
+        64
+      ]
+    ],
+    "writtenHeads": 3806,
+    "attacks": 3768
+  },
+  "liszt_s141_2": {
+    "measureElements": 84,
+    "visited": 84,
+    "segments": [
+      [
+        1,
+        84
+      ]
+    ],
+    "writtenHeads": 3379,
+    "attacks": 3367
+  },
+  "liszt_s141_4": {
+    "measureElements": 78,
+    "visited": 78,
+    "segments": [
+      [
+        1,
+        78
+      ]
+    ],
+    "writtenHeads": 1440,
+    "attacks": 1437
+  },
+  "liszt_s141_5": {
+    "measureElements": 132,
+    "visited": 132,
+    "segments": [
+      [
+        1,
+        132
+      ]
+    ],
+    "writtenHeads": 2049,
+    "attacks": 2048
+  },
+  "schubert_d664_2": {
+    "measureElements": 75,
+    "visited": 75,
+    "segments": [
+      [
+        1,
+        75
+      ]
+    ],
+    "writtenHeads": 1452,
+    "attacks": 1363,
+    "asapHeadsMatched": 1452,
+    "tiePairsRemoved": 32
+  },
+  "schubert_d664_3": {
+    "measureElements": 218,
+    "visited": 303,
+    "segments": [
+      [
+        1,
+        85
+      ],
+      [
+        1,
+        218
+      ]
+    ],
+    "writtenHeads": 3430,
+    "attacks": 4717,
+    "asapHeadsMatched": 3430,
+    "tiePairsRemoved": 10
+  }
+}

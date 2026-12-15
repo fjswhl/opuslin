@@ -1,5 +1,6 @@
 # Work catalogue and repertoire verification
 
+- The [nine Romantic albums](romantic-nine/README.md) cover 49 positions with 13 new editions and 36 retained files. The audit includes a separate check of the 24-prelude sequence and the month order in *The Seasons*.
 - The Chrome checks against the [development server](browser/walkthrough.json) and [production preview](preview/walkthrough.json) cover Chinese and English, combined searches, touch viewports, keyboard navigation, filters, pagination, missing scores and retries. Each piece has a count of audio commands and a playback position recorded after the score became visible. Screenshots accompany both reports. The checks verify that playback starts. They do not assess an entire performance by ear.
 - The [original Discover report](discovery/report.json) covers catalogue filters, excerpt previews, alternative performances and mobile checks.
 - The [compilation log](compilation.jsonl) covers the [five bundled editions](../../catalog/works/editions/manifest.json). Each line gives the source checksum, note count, duration and page count.

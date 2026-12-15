@@ -4,7 +4,7 @@ import re
 from collections import defaultdict, Counter
 
 from beethoven import SONATAS
-from cycles import MOZART, SUBSETS, movements
+from cycles import MOZART, movements
 from snapshot import DIRECTORY, read_table
 from metadata import url
 
@@ -43,7 +43,15 @@ SERIES = {
     **{str(pid): ("莫扎特 · 钢琴奏鸣曲", 3) for pid in MOZART},
     "2062": ("舒伯特 · 即兴曲", 4),
     "2063": ("舒伯特 · 即兴曲", 4),
-    "5664": ("拉赫玛尼诺夫 · 前奏曲", 1),
+    "5664": ("拉赫玛尼诺夫 · 幻想小品 Op.3", 5),
+    "2675": ("门德尔松 · 无词歌 Op.62", 6),
+    "3410": ("勃拉姆斯 · 两首狂想曲 Op.79", 2),
+    "2034": ("舒伯特 · A 大调钢琴奏鸣曲 D.664", 3),
+    "2697": ("舒曼 · 三首浪漫曲 Op.28", 3),
+    "2569": ("李斯特 · 帕格尼尼大练习曲 S.141", 6),
+    "2716": ("柴可夫斯基 · 四季 Op.37a", 12),
+    "2066": ("舒伯特 · 音乐瞬间 D.780", 6),
+    "4652": ("勃拉姆斯 · 六首钢琴小品 Op.118", 6),
     "2017": ("拉赫玛尼诺夫 · 前奏曲", 10),
     "2018": ("拉赫玛尼诺夫 · 前奏曲", 13),
     "2010": ("拉赫玛尼诺夫 · 音乐瞬间 Op.16", 6),
@@ -72,7 +80,7 @@ def coverage():
     parts = defaultdict(list)
     for row in movements():
         pid = row["page_id"]
-        if pid in series and (int(pid) not in SUBSETS or int(row["position"]) in SUBSETS[int(pid)]):
+        if pid in series:
             parts[pid].append(row)
     found = defaultdict(list)
     with (DIRECTORY / "pianora.csv").open(encoding="utf-8-sig") as fp:
@@ -85,9 +93,7 @@ def coverage():
                 position = positions[sid]
                 if position in ("whole", "excerpt"):
                     continue
-                if int(pid) in SUBSETS and int(position) not in SUBSETS[int(pid)]:
-                    continue
-            elif series[pid][1] == 1 and int(pid) not in SUBSETS:
+            elif series[pid][1] == 1:
                 position = "1"
             elif pid not in SERIES and re.search("fug|赋格", row["score"], re.I):
                 position = "2"
@@ -100,7 +106,7 @@ def coverage():
             found[pid, position].append(sid)
     order = {pid: n for n, pid in enumerate(NOCTURNES)}
     order.update({str(pid): n for n, pid in enumerate(MOZART)})
-    order.update({"5664": 0, "2017": 1, "2018": 2})
+    order.update({"2017": 1, "2018": 2})
     for pid in sorted(targets, key=lambda k: (series[k][0], order.get(k, 0), targets[k]["catalogue"])):
         w = targets[pid]
         if series[pid][1] == 1 and not parts[pid]:

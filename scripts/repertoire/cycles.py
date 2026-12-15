@@ -13,8 +13,8 @@ MOZART = {
     ), 1)
 }
 
-# Only the C-sharp minor prelude belongs to the cycle. The work page keeps
-# all five Morceaux de fantaisie, including the separate Élégie.
+# Subsets only constrain playback across albums. Work coverage counts each
+# position once, including all five Morceaux de fantaisie on their own page.
 SUBSETS = {5664: (2,)}
 CYCLES = (
     ("mozart-sonatas", "18 首钢琴奏鸣曲", "18 Piano Sonatas", tuple(MOZART), 54),

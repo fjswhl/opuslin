@@ -7,7 +7,7 @@ import re
 
 from albums import build_albums
 from beethoven import SONATAS
-from cycles import MOZART, SUBSETS, movements
+from cycles import MOZART, movements
 from database import DIRECTORY, local_table, mapping, read_table
 from match import load_scores
 
@@ -50,6 +50,9 @@ NAMES = {
     2062: "四首即兴曲 · D. 899", 2063: "四首即兴曲 · D. 935",
     5664: "幻想小品 · Op. 3", 2017: "十首前奏曲 · Op. 23", 2018: "十三首前奏曲 · Op. 32",
     2010: "音乐瞬间 · Op. 16", 4266: "四首叙事曲 · Op. 10", 2567: "超技练习曲 · S. 139",
+    2675: "无词歌 · Op. 62", 3410: "两首狂想曲 · Op. 79", 2034: "A 大调钢琴奏鸣曲 · D. 664",
+    2697: "三首浪漫曲 · Op. 28", 2569: "帕格尼尼大练习曲 · S. 141",
+    2066: "音乐瞬间 · D. 780", 4652: "六首钢琴小品 · Op. 118",
 }
 # These numbers refer to complete works, not positions within an opus.
 ALIASES = {2313: "Nocturne No. 19", 3848: "Nocturne No. 20", 41792: "Nocturne No. 21"}
@@ -75,6 +78,18 @@ PART_NAMES = {
     2062: ["C 小调 · 有节制的快板", "降 E 大调 · 快板", "降 G 大调 · 行板", "降 A 大调 · 小快板"],
     2063: ["F 小调 · 中庸的快板", "降 A 大调 · 小快板", "降 B 大调 · 主题与五段变奏", "F 小调 · 诙谐的快板"],
     5664: ["悲歌", "升 C 小调前奏曲", "旋律", "丑角", "小夜曲"],
+    2675: ["G 大调 · 富于表情的行板", "降 B 大调 · 热情的快板", "葬礼进行曲", "G 大调 · 活泼的快板",
+           "威尼斯船歌", "春之歌"],
+    3410: ["B 小调狂想曲", "G 小调狂想曲"],
+    2034: ["第一乐章 · 中庸的快板", "第二乐章 · 行板", "第三乐章 · 快板"],
+    2697: ["降 B 小调浪漫曲", "升 F 大调浪漫曲", "B 大调浪漫曲"],
+    2569: ["G 小调 · 前奏曲", "降 E 大调 · 行板", "钟", "E 大调 · 活泼地", "狩猎", "A 小调 · 近乎急板"],
+    2716: ["一月 · 炉边", "二月 · 狂欢节", "三月 · 云雀之歌", "四月 · 松雪草", "五月 · 白夜",
+           "六月 · 船歌", "七月 · 刈者之歌", "八月 · 收获", "九月 · 狩猎", "十月 · 秋之歌",
+           "十一月 · 雪橇", "十二月 · 圣诞节"],
+    2066: ["C 大调 · 中板", "降 A 大调 · 小行板", "F 小调 · 中庸的快板",
+           "升 C 小调 · 中板", "F 小调 · 活泼的快板", "降 A 大调 · 小快板"],
+    4652: ["A 小调间奏曲", "A 大调间奏曲", "G 小调叙事曲", "F 小调间奏曲", "F 大调浪漫曲", "降 E 小调间奏曲"],
     2017: ["升 F 小调 · 广板", "降 B 大调 · 庄严地", "D 小调 · 小步舞曲速度", "D 大调 · 如歌的行板",
            "G 小调 · 进行曲风格", "降 E 大调 · 行板", "C 小调 · 快板", "降 A 大调 · 活泼的快板",
            "降 E 小调 · 急板", "降 G 大调 · 广板"],
@@ -154,10 +169,6 @@ def build():
     sections = defaultdict(list)
     for row in movements():
         sections[int(row["page_id"])].append(row["title"])
-    for pid, selected in SUBSETS.items():
-        for i in range(1, len(sections[pid]) + 1):
-            if i not in selected:
-                positions[pid][i] = [sid for sid in local[pid] if assignments[sid] == str(i)]
     works = []
     for w in read_table("works"):
         pid = int(w["page_id"])
