@@ -629,7 +629,7 @@
   "谱林是一座可以听的钢琴曲库。选一首喜欢的作品，让乐谱跟着演奏翻页。也可以带上自己的谱子，试试不同的弹法。": "Opuslin is a piano library you can listen to. Follow the score as the pages turn, or bring your own music and try different interpretations.",
   "开放的代码": "Open source",
   "谱林的代码以 AGPLv3 开源。你可以查看演奏是怎样生成的，也可以参与开发。乐谱、音色和模型有各自的许可。": "Opuslin is open source under the AGPLv3. Explore how a score becomes a performance or contribute to the project. Scores, sound libraries and models have their own licenses.",
-  "在 GitHub 查看项目": "View on GitHub",
+  "查看许可说明": "View licenses",
   "写给谱林": "Write to us",
   "如果听到一个错音，或发现谱面上有疏漏，欢迎告诉我们曲名和小节号。也欢迎写下你想在这里听到的作品。": "Heard a wrong note or spotted a mistake in a score? Send us the title and bar number. We’d also love to know what you’d like to hear next.",
   "界面语言": "Interface language",

@@ -1,7 +1,7 @@
 import { useEffect } from 'react';
 import { ArrowUpRight, Pause, Play } from 'lucide-react';
 import { t, useLocale } from '../i18n';
-import { helpPath, projectUrl } from '../navigation';
+import { helpPath } from '../navigation';
 import { albums, clock, seconds, toggleRecord, useRecords } from '../store/recordPlayer';
 import { Button } from './ui/button';
 import './about.css';
@@ -106,7 +106,7 @@ export default function About() {
         <section>
           <h2>{t('开放的代码')}</h2>
           <p>{t('谱林的代码以 AGPLv3 开源。你可以查看演奏是怎样生成的，也可以参与开发。乐谱、音色和模型有各自的许可。')}</p>
-          <a href={projectUrl} target="_blank" rel="noreferrer">{t('在 GitHub 查看项目')} <ArrowUpRight aria-hidden /></a>
+          <a href="/licenses/" target="_blank" rel="noreferrer">{t('查看许可说明')} <ArrowUpRight aria-hidden /></a>
         </section>
         <section>
           <h2>{t('写给谱林')}</h2>

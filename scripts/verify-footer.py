@@ -21,7 +21,7 @@ report = {"url": url, "layouts": [], "flows": [], "errors": []}
 def check_footer(page, compact=False):
     footer = page.locator(".site-footer")
     expect(footer).to_have_attribute("data-compact", str(compact).lower())
-    expect(footer.locator("nav a")).to_have_count(6)
+    expect(footer.locator("nav a")).to_have_count(5)
     page.evaluate("new Promise(done => requestAnimationFrame(() => requestAnimationFrame(() => done())))")
     page.evaluate("document.fonts.ready")
     page.wait_for_function("""() => {
@@ -117,8 +117,9 @@ def check_flow(browser, mobile):
         expect(footer.locator('[aria-pressed=true]')).to_have_attribute("lang", lang)
         root = "/help/" if lang == "zh-CN" else "/help/en/"
         links = footer.locator("nav a").evaluate_all("els=>els.map(a=>a.getAttribute('href'))")
-        assert links == ["#about", root + "#contact", "https://github.com/fjswhl/opuslin",
-                         root + "#privacy", root + "#terms", "/licenses/"], links
+        assert links == ["#about", root + "#contact", root + "#privacy", root + "#terms", "/licenses/"], links
+        expect(page.locator('.about-page a[href*="github.com"]')).to_have_count(0)
+        expect(page.locator('.about-page a[href="/licenses/"]')).to_be_visible()
         with page.expect_popup() as opened:
             footer.locator('[href$="#contact"]').click()
         help_page = opened.value
@@ -126,15 +127,16 @@ def check_flow(browser, mobile):
         for section in ("privacy", "terms"):
             expect(help_page.locator("#" + section)).to_be_visible()
         help_page.close()
-        for width in ([320, 390, 760] if mobile else [761, 768, 1024, 1080, 1440]):
+        for width in ([320, 390, 760] if mobile else [761, 768, 1000, 1001, 1024, 1080, 1440]):
             page.set_viewport_size({"width": width, "height": 844 if mobile else 900})
             check_footer(page)
             if width in (320, 390, 1440):
                 capture(page, f"footer-{width}-{lang}")
     if not mobile:
         about.focus()
-        for _ in range(7):
+        for control in footer.locator("nav a, button").all()[1:]:
             page.keyboard.press("Tab")
+            expect(control).to_be_focused()
             assert page.evaluate("""() => {
                 const el = document.activeElement;
                 return el.closest('.site-footer') && el.matches(':focus-visible') &&
@@ -152,7 +154,7 @@ def check_flow(browser, mobile):
         page.goto(url + "#" + route)
         page.locator(".page-" + route).wait_for()
         check_footer(page, compact=route not in ("records", "profile"))
-    for width in ([320, 390] if mobile else [761, 1024, 1080, 1440]):
+    for width in ([320, 390] if mobile else [761, 1000, 1001, 1024, 1080, 1440]):
         page.set_viewport_size({"width": width, "height": 844 if mobile else 900})
         check_footer(page, compact=True)
     capture(page, name + "-compact")

@@ -1,6 +1,6 @@
-import { ArrowUpRight, Globe2 } from 'lucide-react';
+import { Globe2 } from 'lucide-react';
 import { setLocale, t, useLocale } from '../i18n';
-import { helpPath, pageTitles, projectUrl } from '../navigation';
+import { helpPath, pageTitles } from '../navigation';
 import { Button } from './ui/button';
 import './siteFooter.css';
 
@@ -29,16 +29,19 @@ export function SiteFooter({ compact, about }: { compact: boolean; about: boolea
           <small>© {new Date().getFullYear()} Opuslin</small>
         </div>
         <nav aria-label={t('站点导航')}>
-          <a href="#about" aria-current={about ? 'page' : undefined}
-            onClick={about ? () => {
-              window.scrollTo(0, 0);
-              document.getElementById('about-heading')?.focus({ preventScroll: true });
-            } : undefined}>{t(pageTitles.about)}</a>
-          <a href={help + '#contact'} target="_blank" rel="noreferrer">{t('帮助与反馈')}</a>
-          <a href={projectUrl} target="_blank" rel="noreferrer">GitHub <ArrowUpRight aria-hidden /></a>
-          <a href={help + '#privacy'} target="_blank" rel="noreferrer">{t('隐私政策')}</a>
-          <a href={help + '#terms'} target="_blank" rel="noreferrer">{t('使用条款')}</a>
-          <a href="/licenses/" target="_blank" rel="noreferrer">{t('开源许可')}</a>
+          <div>
+            <a href="#about" aria-current={about ? 'page' : undefined}
+              onClick={about ? () => {
+                window.scrollTo(0, 0);
+                document.getElementById('about-heading')?.focus({ preventScroll: true });
+              } : undefined}>{t(pageTitles.about)}</a>
+            <a href={help + '#contact'} target="_blank" rel="noreferrer">{t('帮助与反馈')}</a>
+          </div>
+          <div>
+            <a href={help + '#privacy'} target="_blank" rel="noreferrer">{t('隐私政策')}</a>
+            <a href={help + '#terms'} target="_blank" rel="noreferrer">{t('使用条款')}</a>
+            <a href="/licenses/" target="_blank" rel="noreferrer">{t('开源许可')}</a>
+          </div>
         </nav>
         <div className="footer-languages" role="group" aria-label={t('界面语言')}>
           <Globe2 aria-hidden />

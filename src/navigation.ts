@@ -1,7 +1,6 @@
 import { catalogComposer, publicComposer } from '../catalog/composers';
 import type { Locale } from './i18n';
 
-export const projectUrl = 'https://github.com/fjswhl/opuslin';
 export const helpPath = (language: Locale) => language === 'en' ? '/help/en/' : '/help/';
 
 export const pageTitles = {
