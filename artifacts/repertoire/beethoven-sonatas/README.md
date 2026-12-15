@@ -1,57 +1,57 @@
-# 贝多芬钢琴奏鸣曲、舒曼《童年情景》与布格缪勒 Op. 100
+# Beethoven’s piano sonatas, Schumann’s Kinderszenen and Burgmüller’s Op. 100
 
-[逐谱清单](catalogue.tsv)按作品、乐章、作品集地址、谱本和 SHA-256 对照。贝多芬沿用常见编号的 32 首钢琴奏鸣曲，计入《华尔斯坦》的引子和 Op. 101 的慢乐章，合计 102 个乐章。选目不含早期选帝侯奏鸣曲、改编或未完成作品。
+The [score inventory](catalogue.tsv) lists each work, movement, album URL, edition and SHA-256 digest. The Beethoven selection follows the standard numbering of the 32 piano sonatas. Counting the introduction to the *Waldstein* finale and the slow movement of Op. 101 separately gives 102 movements. The selection excludes the early *Kurfürsten* sonatas, arrangements and unfinished works.
 
-| 范围 | 以前已有独立谱 | 新增独立谱 | 顺序播放 | 另存整谱 |
+| Collection | Existing individual scores | New individual scores | Tracks in sequence | Separate complete scores |
 | --- | ---: | ---: | ---: | ---: |
-| 贝多芬 32 首奏鸣曲 | 34 | 68 | 102 | 5 |
-| 舒曼《童年情景》 | 12 | 1 | 13 | 0 |
-| 布格缪勒 25 首简易进阶练习曲 | 24 | 1 | 25 | 0 |
+| Beethoven’s 32 piano sonatas | 34 | 68 | 102 | 5 |
+| Schumann’s *Kinderszenen* | 12 | 1 | 13 | 0 |
+| Burgmüller’s 25 Easy and Progressive Studies | 24 | 1 | 25 | 0 |
 
-原有贝多芬分乐章谱中 10 份已定位，另 24 份补定位。第 16、21、24、30、31 首的原整谱由独立按钮打开。第 24 首已有分乐章谱，其他四份各拆为三个乐章。新谱使 13 个此前无谱的贝多芬作品页可播放。其余新增谱对应已有关联的作品页。
+Of the existing Beethoven movement scores, 10 already had assigned positions and 24 received them in this batch. The original complete scores of Nos. 16, 21, 24, 30 and 31 open from separate buttons. No. 24 already had individual movement scores. Each of the other four was split into three movements. The new editions enabled playback on 13 Beethoven work pages that previously had no scores. The other additions belong to pages that already linked to scores.
 
-## 在线曲目
+## Listen online
 
-在[贝多芬作曲家页](https://opuslin.uk/#composers/Beethoven)展开「更多作品集」，也可按下表直接打开。另见[舒曼《童年情景》](https://opuslin.uk/#albums/schumann-kinderszenen)和[布格缪勒 Op. 100](https://opuslin.uk/#albums/burgmuller-op-100)。
+Expand **More albums** on [Beethoven’s composer page](https://opuslin.uk/#composers/Beethoven) or open a sonata directly below. See also [Schumann’s *Kinderszenen*](https://opuslin.uk/#albums/schumann-kinderszenen) and [Burgmüller’s Op. 100](https://opuslin.uk/#albums/burgmuller-op-100).
 
-| 第 1–8 首 | 第 9–16 首 | 第 17–24 首 | 第 25–32 首 |
+| Nos. 1–8 | Nos. 9–16 | Nos. 17–24 | Nos. 25–32 |
 | --- | --- | --- | --- |
-| [第 1 首 · Op. 2 No. 1](https://opuslin.uk/#albums/beethoven-55a7ccb2e1e5) | [第 9 首 · Op. 14 No. 1](https://opuslin.uk/#albums/beethoven-8d229e013968) | [第 17 首 · Op. 31 No. 2](https://opuslin.uk/#albums/beethoven-80e6a410fb46) | [第 25 首 · Op. 79](https://opuslin.uk/#albums/beethoven-21c6e02db220) |
-| [第 2 首 · Op. 2 No. 2](https://opuslin.uk/#albums/beethoven-e8e7eae7bb3e) | [第 10 首 · Op. 14 No. 2](https://opuslin.uk/#albums/beethoven-5a17d7e5675f) | [第 18 首 · Op. 31 No. 3](https://opuslin.uk/#albums/beethoven-70ef928bda4f) | [第 26 首 · Op. 81a](https://opuslin.uk/#albums/beethoven-f3521a7de875) |
-| [第 3 首 · Op. 2 No. 3](https://opuslin.uk/#albums/beethoven-87aa5c8c5ab2) | [第 11 首 · Op. 22](https://opuslin.uk/#albums/beethoven-48deba6e29a8) | [第 19 首 · Op. 49 No. 1](https://opuslin.uk/#albums/beethoven-3faa2714df75) | [第 27 首 · Op. 90](https://opuslin.uk/#albums/beethoven-de570b8a25cc) |
-| [第 4 首 · Op. 7](https://opuslin.uk/#albums/beethoven-0d74ef56e1ae) | [第 12 首 · Op. 26](https://opuslin.uk/#albums/beethoven-18acc2eb478a) | [第 20 首 · Op. 49 No. 2](https://opuslin.uk/#albums/beethoven-373df9223548) | [第 28 首 · Op. 101](https://opuslin.uk/#albums/beethoven-99fa99dda39b) |
-| [第 5 首 · Op. 10 No. 1](https://opuslin.uk/#albums/beethoven-748ab5278ea4) | [第 13 首 · Op. 27 No. 1](https://opuslin.uk/#albums/beethoven-0ed502d2a0cd) | [第 21 首 · Op. 53](https://opuslin.uk/#albums/beethoven-971d8ea03d5d) | [第 29 首 · Op. 106](https://opuslin.uk/#albums/beethoven-bbab4f3f93fb) |
-| [第 6 首 · Op. 10 No. 2](https://opuslin.uk/#albums/beethoven-882fe50711cf) | [第 14 首 · Op. 27 No. 2](https://opuslin.uk/#albums/beethoven-moonlight) | [第 22 首 · Op. 54](https://opuslin.uk/#albums/beethoven-cdb5bc7e32bb) | [第 30 首 · Op. 109](https://opuslin.uk/#albums/beethoven-a1ac02162e14) |
-| [第 7 首 · Op. 10 No. 3](https://opuslin.uk/#albums/beethoven-6634036815d1) | [第 15 首 · Op. 28](https://opuslin.uk/#albums/beethoven-2abce858d633) | [第 23 首 · Op. 57](https://opuslin.uk/#albums/beethoven-b4d3d02d81d8) | [第 31 首 · Op. 110](https://opuslin.uk/#albums/beethoven-5b31c0a0f17f) |
-| [第 8 首 · Op. 13](https://opuslin.uk/#albums/beethoven-6cc148047d1b) | [第 16 首 · Op. 31 No. 1](https://opuslin.uk/#albums/beethoven-2f5ac0bcb56c) | [第 24 首 · Op. 78](https://opuslin.uk/#albums/beethoven-7ab5d28dfb32) | [第 32 首 · Op. 111](https://opuslin.uk/#albums/beethoven-5e3570cfc596) |
+| [No. 1 · Op. 2 No. 1](https://opuslin.uk/#albums/beethoven-55a7ccb2e1e5) | [No. 9 · Op. 14 No. 1](https://opuslin.uk/#albums/beethoven-8d229e013968) | [No. 17 · Op. 31 No. 2](https://opuslin.uk/#albums/beethoven-80e6a410fb46) | [No. 25 · Op. 79](https://opuslin.uk/#albums/beethoven-21c6e02db220) |
+| [No. 2 · Op. 2 No. 2](https://opuslin.uk/#albums/beethoven-e8e7eae7bb3e) | [No. 10 · Op. 14 No. 2](https://opuslin.uk/#albums/beethoven-5a17d7e5675f) | [No. 18 · Op. 31 No. 3](https://opuslin.uk/#albums/beethoven-70ef928bda4f) | [No. 26 · Op. 81a](https://opuslin.uk/#albums/beethoven-f3521a7de875) |
+| [No. 3 · Op. 2 No. 3](https://opuslin.uk/#albums/beethoven-87aa5c8c5ab2) | [No. 11 · Op. 22](https://opuslin.uk/#albums/beethoven-48deba6e29a8) | [No. 19 · Op. 49 No. 1](https://opuslin.uk/#albums/beethoven-3faa2714df75) | [No. 27 · Op. 90](https://opuslin.uk/#albums/beethoven-de570b8a25cc) |
+| [No. 4 · Op. 7](https://opuslin.uk/#albums/beethoven-0d74ef56e1ae) | [No. 12 · Op. 26](https://opuslin.uk/#albums/beethoven-18acc2eb478a) | [No. 20 · Op. 49 No. 2](https://opuslin.uk/#albums/beethoven-373df9223548) | [No. 28 · Op. 101](https://opuslin.uk/#albums/beethoven-99fa99dda39b) |
+| [No. 5 · Op. 10 No. 1](https://opuslin.uk/#albums/beethoven-748ab5278ea4) | [No. 13 · Op. 27 No. 1](https://opuslin.uk/#albums/beethoven-0ed502d2a0cd) | [No. 21 · Op. 53](https://opuslin.uk/#albums/beethoven-971d8ea03d5d) | [No. 29 · Op. 106](https://opuslin.uk/#albums/beethoven-bbab4f3f93fb) |
+| [No. 6 · Op. 10 No. 2](https://opuslin.uk/#albums/beethoven-882fe50711cf) | [No. 14 · Op. 27 No. 2](https://opuslin.uk/#albums/beethoven-moonlight) | [No. 22 · Op. 54](https://opuslin.uk/#albums/beethoven-cdb5bc7e32bb) | [No. 30 · Op. 109](https://opuslin.uk/#albums/beethoven-a1ac02162e14) |
+| [No. 7 · Op. 10 No. 3](https://opuslin.uk/#albums/beethoven-6634036815d1) | [No. 15 · Op. 28](https://opuslin.uk/#albums/beethoven-2abce858d633) | [No. 23 · Op. 57](https://opuslin.uk/#albums/beethoven-b4d3d02d81d8) | [No. 31 · Op. 110](https://opuslin.uk/#albums/beethoven-5b31c0a0f17f) |
+| [No. 8 · Op. 13](https://opuslin.uk/#albums/beethoven-6cc148047d1b) | [No. 16 · Op. 31 No. 1](https://opuslin.uk/#albums/beethoven-2f5ac0bcb56c) | [No. 24 · Op. 78](https://opuslin.uk/#albums/beethoven-7ab5d28dfb32) | [No. 32 · Op. 111](https://opuslin.uk/#albums/beethoven-5e3570cfc596) |
 
-## 来源与校订
+## Sources and editorial work
 
-- [非商业展示版](../../../catalog/editions/beethoven-nc/README.md)含 50 份 DCML 和 4 份 ASAP。按 CC BY-NC-SA 4.0 单列，下载和分享时保留署名、许可和改动。第 1、5 首的第二乐章和第 23 首第一乐章在这批补齐。
-- [其他独奏谱](../../../catalog/editions/piano-completions/README.md)含 12 份分谱、2 份印本重排和 Noctave 的 2 份原文件。舒曼《孩子入睡》为 CC BY 4.0，其他 15 份为 CC0 1.0。
-- [来源对照](source-review.json)记录制作时的核查。DCML 的 124,861 个音头在初次导出的 MusicXML 与上游音符表之间按小节、音级和装饰音类别比较，未计后加的回奏和震音展开。时值差异包括后倚音挂接位置和成对震音，音区差异集中于八度移记和同音级配对。来源对照和最终播放检查分开保留。
-- 第 28 首第三、四乐章先以 Audiveris 识读 Durand 版印本，再用 Craig Stuart Sapp 的参考数据校核音高、时值与延音，逐页对照印本重建谱面。第三乐章 28 小节，重点为第 20 小节华彩、6/8 拍回忆段与末尾颤音。第四乐章 334 小节，核对第 5 小节反复起点、85–86 小节两种结尾、96 小节起的赋格及末页低八度。书面小节数与按反复展开的播放位置不同。
-- 保留已有版本的编辑选择。速度缺省处加入演奏速度，重排版没有逐项复刻原指法、踏板、表情和页面布局。此批验收确认版本、曲序、导入、排版与抽段发声，不能代替逐音人工审校或全曲听审。
+- The [noncommercial editions](../../../catalog/editions/beethoven-nc/README.md) include 50 scores from DCML and four from ASAP. They are listed separately under CC BY-NC-SA 4.0. Keep the credits, license and change notices with downloads and shared copies. This batch supplied the missing second movements of Nos. 1 and 5 and the first movement of No. 23.
+- The [other solo editions](../../../catalog/editions/piano-completions/README.md) include 12 movements split from complete scores, two new engravings from print and two original files from Noctave. Schumann’s *Kind im Einschlummern* is under CC BY 4.0. The other 15 scores are under CC0 1.0.
+- The [source comparison](source-review.json) records checks during preparation. For DCML, the review compared 124,861 noteheads from the initial MusicXML export against the upstream note tables by bar, pitch class and grace-note category. It excluded subsequent expansion of returns and tremolos. Duration differences included the placement of after-grace notes and paired tremolos. Register differences were concentrated in octave transpositions and the matching of notes with the same pitch class. The source comparison and final playback checks have separate reports.
+- For the third and fourth movements of No. 28, Audiveris first read the Durand print. The review used Craig Stuart Sapp’s reference data to check pitch, duration and ties, then rebuilt the score page by page against the print. Checks for the 28-bar third movement focused on the cadenza in bar 20, the recollection in 6/8 and the closing trill. The 334-bar finale required checks of the repeat start in bar 5, the alternate endings in bars 85–86, the fugue beginning in bar 96 and the octave down on the last page. Written bar numbers differ from playback positions after expanding repeats.
+- The editions retain earlier editorial choices and add playback tempi where missing. The new engravings do not reproduce every fingering, pedal mark, expression mark or page layout. Verification covered editions, track order, import, engraving and audio in selected passages. A note-by-note editorial review and full listening review are outside its scope.
 
-## 颤音与声部
+## Trills and voices
 
-播放器只在配对的同声部波线之间延续颤音。缺少终点或终点落到另一声部时，起音和延音仍保留。按实际谱面移除重复的隐藏演奏音，将部分印在休止符上的颤音移给对应声部，合并同一延音中的重复符号。第 16 首第二乐章从误触发的 2,549 次恢复为 29 次，第 21 首第三乐章从 2,589 次恢复为 27 次。两处均列入复验。原有乐章与整谱保留原文件。
+The player continues a trill only between paired wavy-line marks in the same voice. If the end mark is missing or falls in a different voice, the original onset and sustain remain. Corrections based on the printed score removed duplicate hidden playback notes, moved some trills printed over rests to the appropriate voice and merged repeated symbols within a tie. The number of trill triggers fell from 2,549 to 29 in the second movement of No. 16 and from 2,589 to 27 in the finale of No. 21. Both passages were checked again. The existing movement and complete-score files remain unchanged.
 
-[旧版 MusicXML 复查](legacy-musicxml.jsonl)覆盖原有的 23 份 MusicXML。第 14 首《月光》第三乐章含 25 对交替震音符号。第 16、21 首的原整谱另有未关联的装饰音及隐藏震音。这三份旧谱的装饰音还原仍有限制。第 16、21 首的分乐章播放使用已校订的 6 份新谱。其余 52 份旧谱为 LilyPond，均纳入浏览器连播。
+The [review of older MusicXML scores](legacy-musicxml.jsonl) covered all 23 existing MusicXML files. The finale of No. 14, *Moonlight*, contains 25 pairs of alternating tremolo marks. The original complete scores of Nos. 16 and 21 also have unattached ornaments and hidden tremolos. Playback of ornaments in these three older files still has limitations. Individual movements of Nos. 16 and 21 play from the six new corrected scores. Continuous playback checks included the other 52 existing scores, all in LilyPond.
 
-## 主站复核
+## Production verification
 
-2026 年 12 月 15 日，[曲谱版本](https://github.com/fjswhl/pianora/commit/271bf3bf81ecd6108018332b31c1f66fb99183a1)的两批原文件经 [16 份独奏谱](https://github.com/fjswhl/pianora/actions/runs/49329284058)与 [54 份限非商业谱](https://github.com/fjswhl/pianora/actions/runs/49329292947)上传任务回读验证，共 3,284,216 字节。两批目录 SQL 均与本地逐字节一致。写入后全站从 2,787 份增至 2,857 份，贝多芬从 107 份增至 175 份。
+On 15 December 2026, the upload jobs for [16 solo editions](https://github.com/fjswhl/opuslin/actions/runs/49329284058) and [54 noncommercial editions](https://github.com/fjswhl/opuslin/actions/runs/49329292947) read back and verified both batches of original files from the [score revision](https://github.com/fjswhl/opuslin/commit/271bf3bf81ecd6108018332b31c1f66fb99183a1), totalling 3,284,216 bytes. The catalogue SQL for both batches matched the local copies byte for byte. The site grew from 2,787 scores to 2,857 and Beethoven’s collection from 107 to 175.
 
-- [上线版本](https://github.com/fjswhl/pianora/actions/runs/49329847568)包含本次曲目与播放器改动。[主站索引与文件](deployed-index.json)记录两份前端索引、70 份新谱和 75 份旧谱的 SHA-256。另核对新谱 API 返回的全部清单字段。
-- [作曲家页](beethoven.png)展开后含全部 32 首奏鸣曲。[《华尔斯坦》](waldstein.png)展示分乐章和全曲谱本的不同入口。合并后的第 24、32 首各保留一个旧地址。[德彪西检索复查](debussy-search.json)覆盖 8 个作品集、35 个曲名与 29 个作品页。
-- [桌面版《槌子键琴》](beethoven_sonata_29_4.png)与[手机尺寸的第 28 首末乐章](beethoven_sonata_28_4.png)展示来源、许可与跟谱。第 28 首末乐章展开反复后播放进度为第 324 小节，当前高亮对应印本第 244 小节。另见[舒曼《孩子入睡》](schumann_op15_12.png)与[布格缪勒《坦诉》](burgmuller_op100_01.png)。
-- [主站播放器记录](production.json)覆盖 34 个作品集的 140 首分曲与 5 份整谱，检查 106 次自动接续与 39 次末曲停止。每份都在起播和跳转后测量音频输出，并检查跟谱位置。所有新谱的下载地址均返回与本地相同的文件。
-- 验收期间主站[更新了发现页与录音播放](https://github.com/fjswhl/pianora/actions/runs/49331303884)。切换前后重新检索的结果、两个旧地址及两份前端索引一致。额外复查下载时，《热情》作品集有一次显示页面暂时无法打开，具体原因未确定。新会话中用中文桌面键盘与[英文手机尺寸触屏](credits-en.png)展开来源，核查非商业声明并下载第一乐章。[两份下载](credits.json)的文件名与 SHA-256 均匹配。
+- The [deployment](https://github.com/fjswhl/opuslin/actions/runs/49329847568) included the repertoire and player changes. The [production indexes and file report](deployed-index.json) records SHA-256 digests for both front-end indexes, the 70 new scores and 75 existing scores. Checks also covered every manifest field returned by the API for the new scores.
+- The expanded [composer page](beethoven.png) includes all 32 sonatas. The [*Waldstein* album](waldstein.png) shows separate controls for individual movements and the complete score. Following consolidation, Nos. 24 and 32 each retain one legacy URL. The [Debussy search check](debussy-search.json) covered eight albums, 35 titles and 29 work pages.
+- Screenshots of the [*Hammerklavier* on desktop](beethoven_sonata_29_4.png) and the [finale of No. 28 on mobile](beethoven_sonata_28_4.png) show sources, licenses and score following. In the finale of No. 28, playback bar 324 after expanding repeats corresponds to the highlighted bar 244 in print. See also [Schumann’s *Kind im Einschlummern*](schumann_op15_12.png) and [Burgmüller’s *La Candeur*](burgmuller_op100_01.png).
+- The [production player report](production.json) covers 140 tracks in 34 albums and five complete scores. It records 106 automatic transitions and 39 stops at the end of a queue. Each check measured audio output and verified score position at startup and after seeking. Every new score’s download URL returned a file identical to the local copy.
+- During verification, the site [updated Discover and recording playback](https://github.com/fjswhl/opuslin/actions/runs/49331303884). Search results, both legacy URLs and both front-end indexes were consistent before and after the update. During an additional download check the *Appassionata* album briefly reported that the page was unavailable. The cause is unknown. Fresh sessions used a desktop keyboard in Chinese and a [mobile touchscreen in English](credits-en.png) to open the credits, check the noncommercial notice and download the first movement. The filenames and SHA-256 digests matched for [both downloads](credits.json).
 
-## 重跑
+## Reproduce the checks
 
-在仓库根目录执行。使用 Chrome 和 uv，先运行 `npm ci`。排版报告需要另开终端运行 `npm run dev`。以下操作不写远程曲库。
+Use Chrome and uv. Run `npm ci` from the repository root first. For the engraving reports, start `npm run dev` in another terminal. The commands below leave the remote catalogue unchanged.
 
 ```sh
 A=artifacts/repertoire/beethoven-sonatas
@@ -65,10 +65,10 @@ uv run --no-project --with playwright python "$A/browse.py" https://opuslin.uk "
 uv run --no-project --with playwright python "$A/verify.py" https://opuslin.uk "$out"
 python3 "$A/check.py" "$out" "$out/playback.json"
 
-# 复用双语版权与下载检查，将曲目替换为《热情》第一乐章
+# Reuse the bilingual credits and download check for the first movement of the Appassionata.
 sed -e 's/debussy-dcml.json/beethoven-nc.json/' -e 's/debussy_l136_11/beethoven_sonata_23_1/' -e 's/debussy-etudes/beethoven-b4d3d02d81d8/' -e 's/nth(10)/nth(0)/' artifacts/repertoire/debussy-dcml/credits.py > "$out/credits.py"
 uv run --no-project --with playwright python "$out/credits.py" https://opuslin.uk "$out"
 uv run --no-project --with playwright python artifacts/repertoire/debussy-dcml/browse.py https://opuslin.uk "$out/debussy"
 ```
 
-[严格校谱](offline.jsonl)、[非商业版排版](beethoven-nc-browser.json)与[其他版本排版](piano-completions-browser.json)覆盖 70 份新谱，共 514 页。校验文件摘要、音符数量、演奏音高序列和装饰音。浏览器按每套作品的实际队列起播，在约 78% 处检查音频输出、音符触发和高亮小节，再定位到末尾检查自动接续或停止。整谱逐份单独起播。34 个作品页及对应作品集分别走搜索入口，另外检查两个旧地址。
+The [strict score check](offline.jsonl) and engraving reports for the [noncommercial editions](beethoven-nc-browser.json) and [other editions](piano-completions-browser.json) cover all 70 new scores across 514 pages. Checks include file digests, note counts, performed pitch sequences and ornaments. The browser starts each collection in its actual queue order. Around 78% of the way through each track it checks audio output, note triggers and the highlighted bar, then seeks to the end to check the transition or stop. Each complete score starts separately. Search checks cover all 34 work pages and their corresponding albums, with additional checks for both legacy URLs.

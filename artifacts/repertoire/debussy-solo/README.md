@@ -1,34 +1,34 @@
-# 德彪西钢琴独奏曲目核对
+# Debussy solo piano inventory
 
-以下为首批 9 份开放谱的发布记录。后续 35 份按非商业用途单列，见[最新 82 首清单和验收](../debussy-dcml/README.md)。
+This report documents the first nine open editions. The subsequent 35 noncommercial editions are covered separately in the [updated 82-piece inventory and report](../debussy-dcml/README.md).
 
-本次按 [DCML 的独奏曲目表](https://github.com/DCMLab/debussy_piano/tree/611d43cb0969086e0330ffbfd1379589b16ae729) 清点 82 个位置。按每首可单独演奏的分曲计数。原有 38 首，新增 9 首，公开清单共 47 首。两册《前奏曲》从 9/12、8/12 补至各 12/12。另有 5 份其他编制或改编谱未计入，分别为《六首古代墓志铭》中的三份、《小组曲》和罗克改编的《春》。
+Using the [DCML solo inventory](https://github.com/DCMLab/debussy_piano/tree/611d43cb0969086e0330ffbfd1379589b16ae729), we counted 82 positions, one per independently playable piece. Nine additions brought the public total from 38 to 47. The two books of *Préludes* went from 9/12 and 8/12 to 12/12 each. The count excludes five other instrumentations or arrangements, comprising three entries from *Six épigraphes antiques*, *Petite Suite* and Roques’s arrangement of *Printemps*.
 
-[逐曲清单](catalogue.tsv)记录每个位置的页号、CD 编号、标题、公开版本和哈希。[分曲对照](../../../catalog/works/coverage.csv)收录能对应参考页的 81 个位置，其中 34 个仍缺开放谱。《重新发现的练习曲》另列，未计入《十二首练习曲》。6 份已存在的谱重新定位到《儿童园地》1、2、5，《意象集 I》2、3，《为钢琴而作》2。另将《贝加马斯克组曲》和《两首阿拉伯风格曲》6 个原有位置移入统一对照表。
+The [inventory](catalogue.tsv) gives page IDs, CD numbers, titles, public editions and hashes for every position. The [movement table](../../../catalog/works/coverage.csv) covers 81 positions with matching reference pages. At this stage 34 still lacked an open score. *Étude retrouvée* is listed separately from the twelve études. Six existing editions were mapped to *Children’s Corner* Nos. 1, 2 and 5, *Images I* Nos. 2 and 3 and *Pour le piano* No. 2. Six existing positions from *Suite bergamasque* and *Deux arabesques* moved into the shared table.
 
-## 底本与读谱
+## Sources and transcription
 
-[清单](../../../catalog/collections/debussy-solo.json)含版本、页码、下载地址、许可、改动和校验值。[9 份 MXL](../../../catalog/editions/debussy-solo)可独立恢复。下列页码采用印刷页码。共 713 小节，12,387 个音符头，解析后 11,834 次起音。延音线、倚音和展开的装饰奏法会改变起音统计。
+The [manifest](../../../catalog/collections/debussy-solo.json) records editions, page numbers, download URLs, licenses, changes and hashes. Each of the [nine MXL files](../../../catalog/editions/debussy-solo) can be restored individually. Page references below use printed numbering. The scores contain 713 bars, 12,387 noteheads and 11,834 parsed attacks. Ties, grace notes and ornament realization affect attack totals.
 
-| 曲目 | 底本 | 小节 | 校对说明 |
+| Piece | Source | Bars | Editorial notes |
 | --- | --- | ---: | --- |
-| [第一册](https://opuslin.uk/#albums/debussy-preludes-1) 7 西风所见 | Durand 1910 #521885，第 24–30 页 | 70 | 合回跨行拆开的 7 个小节。第 10、13 小节保留多出的半拍，震音按时值展开 |
-| 第一册 9 中断的小夜曲 | 同上，第 33–37 页 | 137 | 核对拨弦式短音、停顿和变拍 |
-| 第一册 11 帕克之舞 | 同上，第 43–48 页 | 96 | 第 24–29、67–68 小节的震音写成实音，按印本保留末小节高八度 |
-| [第二册](https://opuslin.uk/#albums/debussy-preludes-2) 3 葡萄酒之门 | Durand 1913 #252535，第 11–15 页 | 90 | 扫弦用倚音和延音衔接。分解时值与其他版本不同，注意第 32、49、59 小节的临时记号 |
-| 第二册 8 水妖 | 同上，第 42–49 页 | 74 | 三行谱合并到两行。第 22、72 小节按底本分配重叠声部，尾声保留低音延音 |
-| 第二册 10 古瓮 | 同上，第 55–57 页 | 33 | 核对第 24 小节的升 C 及第 26–28 小节跨谱表共用的音符头 |
-| 第二册 11 交替三度 | 同上，第 58–65 页 | 165 | 第 109–110 小节核对倚音、保持和弦与左手起拍 |
-| [竞赛小品](https://opuslin.uk/#works/7052) | Durand #04564，第 1 页 | 27 | 第 2 小节末的倚音随第 3 小节主音起奏 |
-| [悲歌](https://opuslin.uk/#works/424981) | 手稿影印 #436639，第 1–2 页 | 21 | 参校 Louis Sauter 2012 #262046，核对第 10–11 小节延音和 3/4 变拍 |
+| [Book I](https://opuslin.uk/#albums/debussy-preludes-1) No. 7, *Ce qu’a vu le vent d’Ouest* | Durand 1910 #521885, pp. 24–30 | 70 | Rejoined seven bars split across systems. Preserved the extra half-beat in bars 10 and 13 and wrote out tremolos at their printed durations. |
+| Book I No. 9, *La sérénade interrompue* | Same edition, pp. 33–37 | 137 | Checked short plucked effects, pauses and changes of metre. |
+| Book I No. 11, *La danse de Puck* | Same edition, pp. 43–48 | 96 | Wrote out tremolos in bars 24–29 and 67–68 and kept the printed upper octave in the last bar. |
+| [Book II](https://opuslin.uk/#albums/debussy-preludes-2) No. 3, *La puerta del vino* | Durand 1913 #252535, pp. 11–15 | 90 | Joined strums with grace notes and ties. Duration subdivisions differ across editions. Check accidentals in bars 32, 49 and 59. |
+| Book II No. 8, *Ondine* | Same edition, pp. 42–49 | 74 | Combined three staves into two. Assigned overlapping voices in bars 22 and 72 according to the source and preserved the sustained bass in the coda. |
+| Book II No. 10, *Canope* | Same edition, pp. 55–57 | 33 | Checked C-sharp in bar 24 and shared cross-staff noteheads in bars 26–28. |
+| Book II No. 11, *Les tierces alternées* | Same edition, pp. 58–65 | 165 | Checked grace notes, held chords and left-hand entrances in bars 109–110. |
+| [*Morceau de concours*](https://opuslin.uk/#works/7052) | Durand #04564, p. 1 | 27 | The grace note at the end of bar 2 starts with the principal note of bar 3. |
+| [*Élégie*](https://opuslin.uk/#works/424981) | Manuscript facsimile #436639, pp. 1–2 | 21 | Compared Louis Sauter’s 2012 edition #262046. Checked ties in bars 10–11 and the change to 3/4. |
 
-Pianora 从印本和手稿逐行录入。前八份新录谱采用 [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/)。最后一份保留 Louis Sauter 署名和 [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/)。手工合并谱表，采用试听速度，部分指法、演奏记号及原版布局从简。[校对记录](proof.json)保留首稿摘要、成品摘要和各小节音符头计数。
+Pianora transcribed the prints and manuscript one system at a time. The first eight transcriptions use [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/). The last retains Louis Sauter’s credit and [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/). We combined staves manually, chose tempi for listening and simplified some fingerings, performance markings and layout. The [proofreading log](proof.json) records first and final digests and notehead counts by bar.
 
-制谱前已见过 DCML 版本的导出与分析结果，另存视觉首稿后用跨版本差异定位回读原谱，存在共同参考的影响。对照结果无法给出独立准确率。其余 35 个位置有 [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/) 研究版，未并入公开清单。另查过 Mutopia、PDMX 及 IMSLP 的备选版本，逐曲线索见[进度表](../../../catalog/works/review/progress.tsv)。
+DCML exports and analyses had already been seen before transcription. After saving the first visual draft, we used differences between editions to locate passages for review against the print. Shared references prevent an independent accuracy estimate. At this stage the remaining 35 positions had [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/) research editions outside the public manifest. We also checked Mutopia, PDMX and IMSLP. See the [progress log](../../../catalog/works/review/progress.tsv) for individual leads.
 
-## 复查
+## Reproduce the checks
 
-在仓库根目录执行。浏览器验收需要 Chrome，本地排版使用另一个终端启动的开发服务。
+Run from the repository root with Chrome installed. For local engraving, start the development server in a second terminal on port 5198.
 
 ```sh
 out="$(mktemp -d)"
@@ -40,20 +40,20 @@ uv run --no-project --with playwright python scripts/audit-catalog-files.py "$ma
 uv run --no-project --with playwright python artifacts/repertoire/debussy-solo/verify.py https://opuslin.uk "$out/live"
 ```
 
-[离线解析](offline.jsonl)与[浏览器排版](engrave.json)逐首核对文件、起音数和音高指纹。9 份新谱共排出 41 页。已有的第二册第 4、9、12 首仍触发震音兼容性提示，未变更这三个旧文件。
+[Offline parsing](offline.jsonl) and [browser engraving](engrave.json) compared files, attack counts and pitch fingerprints for each piece. The nine new editions yielded 41 pages. Book II Nos. 4, 9 and 12 still triggered tremolo compatibility warnings. Their existing files were unchanged.
 
-[播放器检查](verify.py)核对两册、两份独立作品和 6 份补关联谱的 32 个文件。逐一检查 9 份新谱和 6 份补关联谱的起播、跳转、跟谱与曲终，含手机尺寸触屏和桌面键盘。两册各从第一首启动顺序播放，定位到每首最后一秒检查自然接续。起播依据为发给音频引擎的音符事件和播放进度，未逐首从头听到尾，也未测量长时间漂移。
+The [player check](verify.py) verified 32 files across the two books, two standalone works and six newly mapped scores. Each of the nine new editions and six mapping fixes underwent startup, seeking, score-following and ending checks using mobile touch emulation and desktop keyboard navigation. Both books started with track one in sequence. We sought to the final second of each track to check natural transitions. Startup was verified from note events sent to the audio engine and playback progress. Full-length listening and long-term drift were outside the check.
 
-## 发布结果和演奏室复核
+## Release and Studio checks
 
-[曲库提交](https://github.com/fjswhl/pianora/commit/69431c53e9b1d91a013dbbc9ea91ab80d193d434)的 [R2 文件校验](https://github.com/fjswhl/pianora/actions/runs/49306717622)和[前端部署](https://github.com/fjswhl/pianora/actions/runs/49306663801)均已通过。回读 9 个对象后，校对发布 SQL 与本地生成结果一致，再写入 D1。主站德彪西谱本从 43 份增至 52 份，原 43 份逐份保留原哈希。
+The [catalogue commit](https://github.com/fjswhl/opuslin/commit/69431c53e9b1d91a013dbbc9ea91ab80d193d434) passed [R2 file verification](https://github.com/fjswhl/opuslin/actions/runs/49306717622) and [frontend deployment](https://github.com/fjswhl/opuslin/actions/runs/49306663801). After reading back nine objects, we compared the release SQL with the local version before applying it to D1. Production went from 43 to 52 Debussy editions. All 43 previous hashes remained unchanged.
 
-- [主站两份索引和 52 个文件](deployed-index.json) · [第一册作品页](work-bk1.png) · [第二册曲目列表](debussy-preludes-2.png)
-- [本地构建](local.json)与[正式站播放器](production.json)均通过。两册分别完成 11 次接续，最后一首结束后停止。[手机尺寸的《水妖》](debussy_l123_08.png)定位到第 62 小节。
-- [音频检查](audio.json)在 9 个独立页面的最终输出节点读取波形。每份谱起播及跳至约 52% 后的峰值都大于 0.0001。报告记录跳转后的采样，未检测物理扬声器。
-- 《古瓮》最后一次起音在第 32 小节，和弦延续到第 33 小节。演奏室此前用末次起音估算，只显示 32。修正后，当前 MusicXML 的标题栏按书写小节计数，生成和选段仍按演奏时间线计算。用[本地构建回归](studio-local.json)检查了换曲、重新打开、LilyPond 回退、三个和声提示和[第 33 小节的实际定位](ending.png)。重新解析全部九份谱，起音与时值摘要均未改变。
+- [Two production indexes and 52 files](deployed-index.json) · [Book I work page](work-bk1.png) · [Book II track list](debussy-preludes-2.png)
+- The [local build](local.json) and [production player](production.json) passed. Each book completed 11 transitions and stopped after the final track. The [mobile view of *Ondine*](debussy_l123_08.png) shows bar 62.
+- The [audio check](audio.json) sampled waveforms at the final output node on nine separate pages. Every score exceeded a peak of 0.0001 at startup and after seeking to about 52%. The report records samples after seeking. It does not measure physical speakers.
+- The final attack in *Canope* occurs in bar 32, with the chord held through bar 33. The Studio previously estimated length from the last attack and displayed 32 bars. The MusicXML title bar now counts written bars, while generation and selection still use the performance timeline. The [local regression](studio-local.json) covered switching tracks, reopening, LilyPond fallback, three harmony cues and [seeking to bar 33](ending.png). Reparsing all nine scores preserved the attack and duration digests.
 
-复查上述项目时，在仓库根目录运行下列命令。部署索引检查需要与线上一致的曲库快照。
+Repeat these checks from the repository root. The deployment index check requires a catalogue snapshot matching the live site.
 
 ```sh
 out="$(mktemp -d)"

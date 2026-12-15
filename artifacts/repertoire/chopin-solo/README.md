@@ -1,35 +1,35 @@
-# 肖邦钢琴曲校订记录
+# Chopin solo piano editions
 
-本页保留 2026-12-13 的阶段记录。后续 13 首已完成[逐行转写与验收](../chopin-visual/README.md)，其中包括 Op. 71 的第 2、3 首。
+This report records the state of the collection on 13 December 2026. A [later transcription and review](../chopin-visual/README.md) covered the remaining 13 pieces, including Op. 71 Nos. 2 and 3, one system at a time.
 
-在原有 177 份可播放谱上分四批增加 20 份，含一份单列的钢琴版。以独立作品或乐章计，Op. 1–72 的 178 个钢琴独奏位置从 166 增至 176。当时还缺 Op. 71 第 2、3 首。原列 20 个未编号缺口补入九首，余 11 首。完整作品、异名、遗稿和其他编制分开统计。
+Four batches added 20 scores to the existing 177, including one piano version counted separately. Counting individual works or movements, coverage of the 178 piano solos in Opp. 1–72 rose from 166 to 176. Op. 71 Nos. 2 and 3 were still missing. Of the 20 gaps originally listed for works without opus numbers, nine were filled and 11 remained. The inventory distinguishes complete works, alternative titles, posthumous works and pieces for other forces.
 
-## 数字谱
+## Digital editions
 
-[肖邦研究所初版档案](https://github.com/pl-wnifc/humdrum-chopin-first-editions/tree/95dfb105c1669c72d10b04088566154f12d3dc1c/kern)的 12 份数字谱采用 CC BY 4.0。每份的首版出版者、制谱人、机构署名、授权及版本哈希见[清单](../../../catalog/collections/chopin-solo.json)。[成稿](../../../catalog/editions/chopin-solo)保留反复、倚音、调拍和声部。播放以当前 MusicXML 导入器为准，未展开反复与返始记号，原谱的文字速度与踏板不保证全部在播放中执行。
+The [Chopin Institute archive of first editions](https://github.com/pl-wnifc/humdrum-chopin-first-editions/tree/95dfb105c1669c72d10b04088566154f12d3dc1c/kern) provides 12 digital scores under CC BY 4.0. The [manifest](../../../catalog/collections/chopin-solo.json) lists the original publisher, encoder, institutional credit, license and revision hash for each. The [finished scores](../../../catalog/editions/chopin-solo) retain repeats, grace notes, key and time signatures, and voices. The current MusicXML importer plays through repeats and da capo signs without jumping back. Playback may omit some textual tempo instructions and pedal markings.
 
-- converter21 4.0.2 与 music21 10.5.2 按记谱转换。每四分音符默认 10,080 格，遇到不能整除的连音会产生极小的声部空隙，OSMD 无法排版。Op. 4、36、46 加乘 11，Op. 44 加乘 13，B. 14 加乘 17。Op. 22 取所需分母的最小公倍数 85,645,560。清除数字底本的校对警示，用普通文字标出速度单位。
-- Op. 4 第 27 小节的 8va 快速音型与前一小节相隔八度。Op. 7 第三首第 32 小节的左手降 A 对照 Kistner、Schlesinger、Wessel 三版。修复 Op. 36、44、22 的中间延音，Op. 46 第 216、218 小节的倚音和弦补回连向本音的 12 个起点。B. 14 按底本各变奏的节拍单位恢复速度。区别印本与编辑播放速度的说明见清单。
-- Op. 22 选 Schlesinger 版 022-1-Sm，开头行板、华丽大波洛奈兹与各次齐奏缩谱同在两行钢琴谱内。参见[亨乐版前言](https://www.henle.de/media/05/39/32/1690886061/0631-1690886061-sync.pdf)。独奏版单列，不占 178 个原作位置。
-- [逐小节复查](notes.json)涵盖 1,977 个书写小节的 41,547 个有音高的音头。读取 Humdrum 原谱的时间位置，按小节分别核对起拍、时值、音高、谱表和延音方向，包括和弦、同音叠置及装饰音。音头与播放器合并延音后的起音数口径不同。
+- **Conversion.** converter21 4.0.2 and music21 10.5.2 converted the written notation. Tuplets that do not divide evenly into the default 10,080 divisions per quarter note leave tiny gaps in voices that prevent OSMD from laying out the score. The conversion multiplied the resolution by 11 for Opp. 4, 36 and 46, by 13 for Op. 44 and by 17 for B. 14. Op. 22 uses 85,645,560 divisions, the least common multiple of the required denominators. The conversion removed proofreading warnings from the source and set tempo units in plain text.
+- **Corrections.** In Op. 4, bar 27, the fast 8va figure is an octave away from the preceding bar. The review checked the left-hand A-flat in Op. 7 No. 3, bar 32, against the Kistner, Schlesinger and Wessel editions. Corrections restored intermediate ties in Opp. 36, 44 and 22 and 12 tie starts from grace-note chords to principal notes in Op. 46, bars 216 and 218. In B. 14 the tempo follows the beat unit in each variation of the source. The manifest distinguishes printed tempi from editorial playback settings.
+- **Piano version.** Schlesinger edition 022-1-Sm of Op. 22 sets the opening Andante, the Grande polonaise brillante and the reductions of all the tutti passages on two piano staves. See the [Henle preface](https://www.henle.de/media/05/39/32/1690886061/0631-1690886061-sync.pdf). This version has its own entry outside the 178 original works and movements.
+- **Note comparison.** The [bar-by-bar review](notes.json) covered 41,547 pitched noteheads across 1,977 written bars. Using the time positions in the Humdrum source, it compared onset, duration, pitch, staff and tie direction in each bar, including chords, overlapping unisons and ornaments. The player merges tied notes, so its onset count differs from the number of written noteheads.
 
-## 印本
+## Printed editions
 
-| 作品 | 底本及检查 |
+| Work | Source and checks |
 | --- | --- |
-| 侯爵加洛普舞曲 WN 59 | IMSLP #54986，第 1 页。识别器在划分声部时出错。按五行谱重新录入 28 小节，核对第 12、28 小节反复和中段降 G。 |
-| 如歌的小品 B. 84 | IMSLP #6555，第 47 页及 1834 年签名手稿 #339380。以印本为主，按四行双谱表录入 14 小节，检查第 3 小节两组三连音、第 6 小节临时记号和结尾低音。 |
-| G 大调与降 B 大调玛祖卡 B. 16 | IMSLP #136263，Breitkopf & Härtel 第十三卷第 2、3 页。按该版次序列 G 大调 WN 8、降 B 大调 WN 7。Audiveris 草稿有错谱表和缺音，重新录入并逐行对读。核对弱起、三连音、转调、Trio、两个结尾与返始。 |
-| E 大调圆舞曲 B. 44 | IMSLP #138636，Breitkopf & Härtel 十三卷第 22 号，第 2–3 页。识别器输出 119 小节，逐行重录为 125 小节，含弱起和写出的再现部。按 #975554 复查重升记号。左手同时起音的四分与二分同音取长音。 |
-| 《六人集》第六变奏 B. 113 | IMSLP #02553，米库利编，Kistner 版第 970–971 页。识别稿有 50 条超拍警告。按印本重录 18 小节。以 24 分度区分三连音、附点及复附点。跨谱表的伴奏按实际谱表拆分，不含其他作者的变奏。 |
-| 降 G 大调对舞曲 B. 17 | IMSLP #06595，第 44–46 页。按[国家版](https://www.chopin-nationaledition.com/wp-content/uploads/2022/06/comment.-various-compositions_2022.pdf)标 WN 27，曾有归属争议。56 小节，弱起与结束互补，第 24、32 小节在换调处拆开，共 59 个谱面小节单元。校对 Trio 的七降号与第 29 小节伴奏，省去踏板。 |
-| 降 A 大调圆舞曲 B. 21 | IMSLP #140313，Breitkopf & Härtel 1902 版，版号 23183 II。第 2–3 页为乐曲，第 4 页是出版目录。按谱重录 76 个小节单元，核对第 14–17 小节半音进行、写出的再现部、Trio 的换调与两个结尾。 |
+| Galop Marquis, WN 59 | IMSLP #54986, p. 1. Optical music recognition assigned voices incorrectly. The new transcription follows the five printed systems across 28 bars. Checks covered the repeats in bars 12 and 28 and the G-flat in the middle section. |
+| Cantabile, B. 84 | IMSLP #6555, p. 47, and the signed manuscript of 1834, #339380. The print was the main source for 14 bars in four two-staff systems. Checks covered both triplets in bar 3, the accidentals in bar 6 and the closing bass line. |
+| Mazurkas in G major and B-flat major, B. 16 | IMSLP #136263, Breitkopf & Härtel, vol. XIII, pp. 2–3. The order follows the edition, with G major, WN 8, followed by B-flat major, WN 7. The Audiveris draft misplaced notes on the wrong staff and omitted others. Both pieces were re-entered and compared system by system, checking the pickup, triplets, modulations, Trio, both endings and da capo. |
+| Waltz in E major, B. 44 | IMSLP #138636, Breitkopf & Härtel, vol. XIII, No. 22, pp. 2–3. Recognition produced 119 bars. Transcribing each system yielded 125, including the pickup and written-out reprise. Double sharps were checked against #975554. Where a quarter note and a half note shared a pitch and onset in the left hand, the longer duration was retained. |
+| Hexaméron, Variation VI, B. 113 | IMSLP #02553, ed. Mikuli, Kistner, pp. 970–971. The draft raised 50 warnings about overfull bars. The new transcription covers 18 printed bars and uses 24 divisions per quarter note to distinguish triplets, dotted notes and double-dotted notes. The cross-staff accompaniment follows the printed staves. Variations by other composers are excluded. |
+| Contredanse in G-flat major, B. 17 | IMSLP #06595, pp. 44–46. The [National Edition](https://www.chopin-nationaledition.com/wp-content/uploads/2022/06/comment.-various-compositions_2022.pdf) lists this piece as WN 27. Its attribution was once disputed. The pickup and ending complement each other. Splitting bars 24 and 32 at key changes brings the 56 bars to 59 measure elements. Checks covered the seven flats in the Trio and the accompaniment in bar 29. Pedal markings were omitted. |
+| Waltz in A-flat major, B. 21 | IMSLP #140313, Breitkopf & Härtel, 1902, plate 23183 II. The score occupies pp. 2–3, followed by a publisher’s catalogue on p. 4. The new transcription covers 76 measure elements. Checks covered the chromatic passage in bars 14–17, the written-out reprise, the key change in the Trio and both endings. |
 
-以上八份按公版音符重新制谱，省略指法，添加播放速度，Pianora 录入部分以 CC0 1.0 提供。未使用私人谱库文件。
+These eight scores were newly typeset from public-domain notation. They omit fingering and add playback tempi. Pianora provides its transcription work under CC0 1.0. No files came from private score libraries.
 
-## 验收与复跑
+## Verification and reproduction
 
-[浏览器导入排版](engraved.json)共 138 页。[本地 Chrome](local.json)逐一验证文件哈希、起播、后段定位、音频消息与结尾，另测 390 像素触控、作品搜索、第一奏鸣曲连续播放与三处和声。检查未覆盖每小节试听。
+The [browser engraving check](engraved.json) produced 138 pages. [Local Chrome checks](local.json) verified each file’s hash, playback start, seeking to a later passage, audio messages and playback end. They also covered touch interaction at a width of 390 pixels, work search, continuous playback of Sonata No. 1 and three harmony samples. Only selected passages were checked by ear.
 
 ```sh
 work=$(mktemp -d)
@@ -39,22 +39,22 @@ uv run --python 3.12 --with converter21==4.0.2 --with music21==10.5.2 python art
 diff artifacts/repertoire/chopin-solo/notes.json "$work/notes.json"
 python3 scripts/restore-collection.py catalog/collections/chopin-solo.json "$work/files"
 npm run --silent scores:check -- "$work"/files/chopin-solo/*.mxl
-# 启动开发服务后
+# With the development server running
 uv run --with playwright python scripts/audit-catalog-files.py catalog/collections/chopin-solo.json "$work/files" --dev-origin http://localhost:5173 --engrave --output "$work/engraved.json"
-# 发布后
+# After deployment
 uv run --with playwright python scripts/verify-chopin-solo.py https://opuslin.uk "$work/browser"
 ```
 
-[当时的缺曲清单](https://github.com/fjswhl/pianora/blob/ac25ee858579f008dbdcff67feb16bce5a32683b/catalog/works/review/chopin-solo.tsv)逐首记录调性、作品页、核对依据和下次校订步骤。Op. 71 第 2、3 首按 Breitkopf 第十三卷 #136262 第 8–13、14–19 页分开处理。两轮识谱均发现跨谱表音符归属和超拍问题。重制为每页宽 1,880 像素后，前三页已有超过 100 条超拍日志，不能把草稿直接收录。日志条数包括识别器的多次尝试，不能据此推算错音率。
+The [gap list at the time](https://github.com/fjswhl/opuslin/blob/ac25ee858579f008dbdcff67feb16bce5a32683b/catalog/works/review/chopin-solo.tsv) records each piece’s key, work page, sources for comparison and next review steps. The two polonaises, Op. 71 Nos. 2 and 3, were processed separately from Breitkopf, vol. XIII, #136262, pp. 8–13 and 14–19 respectively. Both recognition passes misassigned cross-staff notes and produced overfull bars. After rendering each page at 1,880 pixels wide, the first three pages alone produced more than 100 warnings about overfull bars. The drafts were unsuitable for publication. The logs include repeated attempts by the recognition engine, so the warning count cannot establish a note error rate.
 
-## 正式站核对
+## Production checks
 
-[正式环境的浏览器抽查记录](production.json)覆盖本轮全部 20 份新谱，包含 5 组作品搜索、20 组实际播放和定位、第一奏鸣曲连续切换及三处和声检查。见[奏鸣曲曲序](chopin_op4_4-album.png)、[触控宽度跟谱](chopin_op72_4.png)与[降 A 大调圆舞曲](chopin_waltz_b21.png)。保留[前两批记录](production-18.json)以便对照。
+The [production browser report](production.json) covers all 20 new scores, with five work searches, 20 playback and seek checks, continuous playback of Sonata No. 1 and three harmony checks. Screenshots show the [sonata track order](chopin_op4_4-album.png), [score following at touch width](chopin_op72_4.png) and [Waltz in A-flat major](chopin_waltz_b21.png). The [first two batches](production-18.json) remain available for comparison.
 
-最终检查的 [主域名](https://opuslin.uk/) 与 [Worker 源站](https://origin.opuslin.uk/) 提供相同的两份目录文件。部署 34c09b0 时，Cloudflare 成功上传 Worker 和静态文件，随后更新自定义域名遇到已有 DNS 记录（100117）。本机 Chrome 一度报告主域名证书名不匹配。先通过 [HTTPS 源站](production-origin.json) 验收，随后主域名恢复，同一批 20 份谱在主域名的浏览器复验也通过。两次均保留证书校验。
+At the final check, the [main domain](https://opuslin.uk/) and [Worker origin](https://origin.opuslin.uk/) served identical copies of both catalogue files. During deployment of `34c09b0`, Cloudflare uploaded the Worker and static files, then encountered an existing DNS record while updating the custom domain (100117). Local Chrome briefly reported a certificate name mismatch on the main domain. The checks passed first on the [HTTPS origin](production-origin.json) and then, after the main domain recovered, on the same 20 scores there. Both runs kept certificate verification enabled.
 
-[正式站目录快照](deployed-index.json)记录作品索引、曲集与文件校验。四批合计 20 份，按 12 份研究所授权数字谱与 8 份录入谱计，共 2,366 个 MusicXML 小节单元、45,751 个解析起音。正式站曲库含 195 份在线目录谱和 2 份应用自带谱，共 197 份，归入 77 个曲集。所有文件分批从正式站取回，逐个核对 SHA-256 与解析结果。复用已核验的文件时，重新比较最新目录的摘要。197 份的文件、音高序列及播放事件摘要各自无重复。第二、第三奏鸣曲核对线上曲序，不计作新增。
+The [production snapshot](deployed-index.json) records checks of the work index, collections and files. The 20 scores in the four batches comprised 12 licensed digital scores from the Institute and eight new transcriptions, totalling 2,366 MusicXML measure elements and 45,751 parsed onsets. The live collection held 197 scores in 77 albums, with 195 online and two bundled in the app. Each file was retrieved from production in batches and checked against its SHA-256 digest and parser output. Previously verified files were checked again against the latest catalogue digests before reuse. Across all 197 scores, the file, pitch-sequence and playback-event digests were each unique. The review also checked the live track order of Sonatas Nos. 2 and 3, which were already in the collection.
 
-本轮核定清单按 178 个作品号内独奏位置与 31 个未编号位置统计，分别收录 176 和 20 个，合计 196/209。第 197 份为单列的 Op. 22 钢琴版。该范围不涵盖所有编制、改编、残篇和归属存疑的曲目。待校 13 首没有发布识谱草稿。
+The inventory covered 176 of 178 solo works or movements with opus numbers and 20 of 31 without, for a total of 196/209. The separate piano version of Op. 22 brought the score count to 197. This scope excludes some other instrumentations, arrangements, fragments and works of disputed attribution. No recognition drafts were published for the 13 pieces awaiting review.
 
-[Op. 71 逐页识谱记录](op71.json)保留两份草稿的来源、文件摘要和每页节奏问题示例。第 2 首被拆成三个乐器声部，分别为 155、155、134 小节。第 3 首有 93 条节奏无法确定的记录，第 3 小节仅输出五个带音高的音头，印本在该小节可见两条同时进行的声部和多次和弦。播放器分别能读到 2,255 与 2,783 个起音，均未通过底本校对。
+The [page-by-page recognition report for Op. 71](op71.json) preserves the sources, file digests and examples of rhythmic issues on each page of both drafts. Recognition split No. 2 into three instrumental parts of 155, 155 and 134 bars. For No. 3 it reported 93 cases of indeterminate rhythm. In bar 3 it produced only five pitched noteheads, where the print shows two simultaneous voices and several chords. The player could read 2,255 and 2,783 onsets respectively. Both drafts failed comparison with the printed sources.

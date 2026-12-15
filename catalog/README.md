@@ -1,33 +1,33 @@
-# 公开曲谱馆
+# Public score library
 
-先在[钢琴作品目录](works/README.md)查作品、分曲和谱源线索，再按[免费补谱计划](REPERTOIRE.md)核对版本及授权。下文说明可播放曲库怎样存储、恢复和发布。
+Use the [piano work catalogue](works/README.md) to find works, movements and potential sources. Check editions and permissions against the [repertoire plan](REPERTOIRE.md). This guide covers storage, recovery and publication of playable scores.
 
-生产库为 D1 `pianora-catalog`（绑定 `CATALOG`）。曲名、作曲家、版本、展示字段和原始文件路径进入 D1。乐谱、PDF、MuseScore 源文件、出处与许可证原件进入 R2 Standard 的 `pianora-assets/catalog/v1/`。账户自己的资产使用独立的私人存储。
+The production D1 database `pianora-catalog` (binding `CATALOG`) stores titles, composers, editions, display fields and original file paths. Scores, PDFs, MuseScore sources, provenance records and license files live under `pianora-assets/catalog/v1/` in R2 Standard. Account owners’ files use separate private storage.
 
-## 读取与更新
+## Read and update the library
 
-- 曲谱馆先读取 `/api/catalog/composers` 和首页曲目。选择作曲家后，`/api/catalog/collections?composer=Bach` 返回作品集及各自曲目数；选择作品集后，`/api/catalog/scores` 同时接受 `composer` 和 `collection`。曲目默认每页 48 首，作曲家和作品集每页 100 条。各接口均通过返回的 `next` 继续翻页。作品编号、作曲家索引和发布时维护的计数器支持按页查询。
-- 每个乐谱版本有独立的稳定曲目 ID。以同一 ID 更新文件保留作品编号。文件 URL 包含原始文件 SHA-256 和格式，相同内容与格式只占一个 R2 对象。旧的 `/presets/…` 按原路径跳转至当前版本。旧哈希保留，可供已打开的页面继续下载。
-- LilyPond、MusicXML 和文本附件预先 gzip。浏览器读取解压后的原始内容，照常在本机解析、制谱和推理。PDF、MXL、MuseScore 与 MIDI 保留原始字节。
-- 目录的浏览器缓存 60 秒，边缘缓存 5 分钟。带哈希的文件可在浏览器缓存一年。常见小文件也在边缘缓存，大文件直接从 R2 流式返回。边缘缓存按数据中心生效。命中 Worker Cache API 仍计一次 Worker 请求。
-- `seed/` 收录此次迁移的原始曲目，可用于空库恢复与 E2E。部署包不包含这些文件。后续曲集可以直接从仓库外的目录导入。
+- The library requests `/api/catalog/composers` and the first page of scores. Selecting a composer calls `/api/catalog/collections?composer=Bach` for collections and counts. Selecting a collection calls `/api/catalog/scores` with both `composer` and `collection`. Defaults are 48 scores or 100 composers or collections per page. Follow `next` for subsequent pages. Score numbers, composer indexes and counts maintained at publication support pagination.
+- Each edition has a stable score ID. Updating a file under the same ID preserves its catalogue number. File URLs include the original SHA-256 and format, so identical files in the same format share an R2 object. Legacy `/presets/…` paths redirect to the current version. Older hashes remain available to open pages.
+- LilyPond, MusicXML and text attachments use gzip. The browser reads the decompressed content and handles parsing, engraving and inference locally. PDFs, MXL, MuseScore and MIDI retain their original bytes.
+- Catalogue responses are cached for 60 seconds in the browser and five minutes at the edge. Browsers can cache hashed files for a year. The edge caches frequently used small files per data centre. Large files stream directly from R2. A Worker Cache API hit still counts as a Worker request.
+- `seed/` contains the original migration files for empty-library recovery and end-to-end checks. They are excluded from the deployment bundle. Later collections can be imported from outside the repository.
 
-## 发布一个曲集
+## Publish a collection
 
-Node 24，在仓库根目录运行。按[批量补谱流程](REPERTOIRE.md#批量补谱流程)集中验收成稿，再按曲集合并成可恢复的 JSON 清单及文件目录。路径相对于文件目录，在不同曲集前加稳定的目录名。一个乐章的多个版本分别使用独立 ID 与路径，更新原版本复用它们。保留整理来源和授权文本可参考当前种子清单。
+Use Node.js 24 from the repository root. Verify the finished scores together using the [batch workflow](REPERTOIRE.md#batch-workflow). Group each collection into a JSON manifest and a directory of files so imports can be resumed. Use relative paths with a stable directory prefix for each collection. Give each edition of a movement its own ID and path. Reuse both when updating the same edition. The seed manifest shows how to preserve source and license information.
 
-示例清单（文件存在于导入目录中）
+This example assumes the referenced files exist under the import directory.
 
 ```json
 {
   "scores": [{
     "id": "bach_bwv846_example",
     "composer": "Bach",
-    "name": "C 大调前奏曲 BWV 846",
-    "collection": "平均律钢琴曲集 I",
+    "name": "Prelude in C major, BWV 846",
+    "collection": "The Well-Tempered Clavier, Book I",
     "file": "collection-a/bwv846.musicxml",
     "scoreType": "MusicXML",
-    "subtitle": "钢琴独奏"
+    "subtitle": "Solo piano"
   }],
   "attachments": [{"file": "collection-a/LICENSE.txt"}]
 }
@@ -35,109 +35,109 @@ Node 24，在仓库根目录运行。按[批量补谱流程](REPERTOIRE.md#批�
 
 ```sh
 node scripts/import-catalog.mjs --plan --manifest /data/batch.json --files /data/files
-# R2 对象读写令牌和目标账户 ID 通过 CLOUDFLARE_API_TOKEN / CLOUDFLARE_ACCOUNT_ID 注入
+# Supply an R2 read/write token and target account via CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID.
 node scripts/import-catalog.mjs --remote --manifest /data/batch.json --files /data/files --sql-out /tmp/catalog-verified.sql
-# 使用拥有目标 D1 写权限的 Wrangler 凭据
+# Use Wrangler credentials with write access to the target D1 database.
 npx wrangler d1 migrations apply CATALOG --remote
 npx wrangler d1 execute CATALOG --remote --file /tmp/catalog-verified.sql
 ```
 
-规划会打印批次曲目数、唯一对象数、原始和压缩字节。上传先检查已有对象，只写缺失对象，读回并核对 SHA-256 后才生成 SQL。仅在上传命令成功后使用它本次生成的 SQL。GitHub Actions 的 **Verify and upload catalog objects** 支持选择种子或已收录的开放曲集，生成经远端校验的 SQL artifact，仍需单独应用到 D1。
+The plan reports score and unique object counts along with original and compressed bytes. Upload checks existing objects, writes only missing ones and verifies SHA-256 by reading them back before generating SQL. Apply only the SQL generated by that successful upload. The **Verify and upload catalog objects** GitHub Actions workflow accepts the seed or a supported open collection. It produces a remotely verified SQL artifact to apply separately to D1.
 
-恢复时按谱本 ID 和哈希查 R2、D1 与主站。已写入且一致的部分直接复验，目录缓存尚未刷新时先等缓存更新。缺项可重跑同一批次，重复曲目通过 ID 更新，未改动的行跳过写入。仅更新曲谱馆 API 数据时无需重新部署前端。若还修改了作品页、曲集索引、封面或内置谱，按[发布检查](REPERTOIRE.md#发布检查)合并部署一次，再核对主站检索、打开与播放。
+To resume, check R2, D1 and the live site by score ID and hash. Verify matching writes directly, allowing catalogue caches time to refresh. Rerun the batch to fill missing items. Existing IDs are updated in place and unchanged rows are skipped. Library API data changes alone need no frontend deployment. If work pages, album indexes, covers or bundled scores changed, deploy once using the [release checks](REPERTOIRE.md#release-checks), then search, open and play the music on the live site.
 
-首批新增的 [Mutopia 钢琴曲目](collections/mutopia-piano.json) 含 14 首公有领域排版，每首记录作品页、版本来源、制谱者和文件哈希。选取 `mutopia-piano` 可从固定上游版本重新下载原件。也可以在本地运行 `python3 scripts/fetch-mutopia.py /tmp/mutopia`，然后向导入工具传入 `--manifest catalog/collections/mutopia-piano.json --files /tmp/mutopia`。上线后用 `python3 scripts/verify-mutopia.py` 复验编辑器选曲和播放，加 `--dev-origin http://127.0.0.1:5173` 可在本地 Vite 的浏览器引擎中逐首复验 MIDI 与 SVG 排版。
+The first [Mutopia piano collection](collections/mutopia-piano.json) added 14 public-domain engravings. Each records the work page, edition source, engraver and file hash. Select `mutopia-piano` to restore originals from pinned revisions. Alternatively, run `python3 scripts/fetch-mutopia.py /tmp/mutopia` locally and pass `--manifest catalog/collections/mutopia-piano.json --files /tmp/mutopia` to the importer. After release, run `python3 scripts/verify-mutopia.py` to check selection and playback in the editor. Add `--dev-origin http://127.0.0.1:5173` to verify MIDI and SVG engraving for each piece in the local Vite app.
 
-## 古典键盘曲集
+## Classical keyboard collections
 
-| 清单 | 数量 | 版本来源 |
+| Manifest | Scores | Edition sources |
 | --- | ---: | --- |
-| [keyboard-editions](collections/keyboard-editions.json) | 468 | 斯卡拉蒂、肖邦、斯克里亚宾的 LilyPond 原谱。保留 Knute Snortum 的署名、授权和源文件位置。[版本示例](https://github.com/ksnortum/scarlatti-sonatas-k1-k10/releases/tag/v0.2) |
-| [mutopia-keyboard](collections/mutopia-keyboard.json) | 304 | Mutopia 的 LilyPond 原谱，含巴赫、贝多芬、车尔尼和舒曼等。每份谱附作品页和该版本的授权。[授权说明](https://www.mutopiaproject.org/legal.html) |
-| [well-tempered](collections/well-tempered.json) | 66 | 巴赫《平均律钢琴曲集》两卷的前奏曲和赋格，补齐馆藏缺口。Knute Snortum 制谱，CC BY-SA 4.0。[第一卷](https://github.com/ksnortum/bach-well-tempered-1) · [第二卷](https://github.com/ksnortum/bach-well-tempered-2) |
-| [classical-mxl](collections/classical-mxl.json) 与 [classical-mxl-2](collections/classical-mxl-2.json) | 256 | 从 PDMX 的 `no_license_conflict` 与 `all_valid` 交集中选取的压缩 MusicXML。逐谱记录原发布者、作品页、归档位置和授权。[数据版本及论文](https://zenodo.org/records/15571083) |
+| [keyboard-editions](collections/keyboard-editions.json) | 468 | LilyPond scores of Scarlatti, Chopin and Scriabin. Each retains Knute Snortum’s credits, license and source location. [Example release](https://github.com/ksnortum/scarlatti-sonatas-k1-k10/releases/tag/v0.2) |
+| [mutopia-keyboard](collections/mutopia-keyboard.json) | 304 | Mutopia LilyPond scores including Bach, Beethoven, Czerny and Schumann, with individual work pages and edition licenses. [License notes](https://www.mutopiaproject.org/legal.html) |
+| [well-tempered](collections/well-tempered.json) | 66 | Preludes and fugues completing both books of Bach’s *Well-Tempered Clavier*, engraved by Knute Snortum under CC BY-SA 4.0. [Book I](https://github.com/ksnortum/bach-well-tempered-1) · [Book II](https://github.com/ksnortum/bach-well-tempered-2) |
+| [classical-mxl](collections/classical-mxl.json) and [classical-mxl-2](collections/classical-mxl-2.json) | 256 | Compressed MusicXML selected from the intersection of PDMX’s `no_license_conflict` and `all_valid` sets. Records include the original publisher, work page, archive location and license. [Dataset release and paper](https://zenodo.org/records/15571083) |
 
-本次新增 1,094 条原谱，仅收 LilyPond 和 MusicXML。按可单独打开的曲目计数，包括独立出版的乐章、变奏与舞曲。若多个乐章在同一文件内，计为一条。下拉框显示每个作品集的实际馆藏数量。斯卡拉蒂奏鸣曲按 K. 编号每十号分组浏览。
+These batches added 1,094 LilyPond and MusicXML entries. Each independently accessible score counts once, including separately published movements, variations and dances. Multiple movements in one file count as one entry. The collection selector shows actual holdings. Scarlatti sonatas are grouped in tens by K. number.
 
-LilyPond 版本把同一出版物中引用的文件展开到一个可编辑的 `.ly` 文件，保留原始记谱。清单中标有 `sourceSyntaxVersion` 的早期版本通过 GNU convert-ly 更新语法。逐谱在浏览器编译出五线谱和演奏音符后才收录。MXL 保留上游字节。编辑器的「下载原谱」可取回当前馆藏文件。
+LilyPond editions inline the files referenced within the same publication into one editable `.ly` file, preserving the notation. Older sources marked with `sourceSyntaxVersion` in the manifest were updated with GNU convert-ly. Each score had to compile into notation and playable notes in the browser before inclusion. MXL files retain the upstream bytes. Choose **Download original score** in the editor to retrieve the library copy.
 
-在仓库根目录执行以下命令可还原清单内的原始文件并复验。PDMX 的上游压缩包约 1.9 GB，已有副本时可以加 `--pdmx-archive /path/to/mxl.tar.gz` 复用。
+Run the commands below from the repository root to restore and verify the files. The upstream PDMX archive is about 1.9 GB. If you have a local copy, add `--pdmx-archive /path/to/mxl.tar.gz`.
 
 ```sh
 python3 scripts/restore-collection.py catalog/collections/keyboard-editions.json /tmp/pianora-scores
-# 启动 Vite 后，浏览器逐谱编译并记录页数、音符数、时长和 SHA-256
+# Start Vite first. Compile each score in the browser and log pages, notes, duration and SHA-256.
 python3 scripts/audit-lilypond.py /tmp/pianora-scores catalog/collections/keyboard-editions.json --dev-origin http://localhost:5173 --output /tmp/keyboard-editions-audit.jsonl
-# 从线上分页、核对每位作曲家的各作品集计数，并在手机宽度的浏览器打开不同来源的谱
+# Check live pagination and collection counts per composer. Open different sources at phone width.
 python3 scripts/verify-collections.py https://opuslin.uk --minimum 1011 --play --output artifacts/collections-production.json
 ```
 
-## 古典音乐会曲目
+## Classical concert repertoire
 
-[本批清单](collections/concert-repertoire.json)收录 25 位作曲家的 72 份压缩 MusicXML，按 42 个作品集分类。贝多芬第一、第四、第五和第七交响曲收齐全部乐章的钢琴改编，福雷《多莉组曲》收齐六首四手联弹。肖邦第一叙事曲补齐了馆内的四首叙事曲。选段、简易版和钢琴改编在曲库中标明。每份谱保留原发布页、发布者、版本许可和可校验的文件哈希。[PDMX 发行档案](https://zenodo.org/records/15571083)
+The [concert repertoire manifest](collections/concert-repertoire.json) contains 72 compressed MusicXML scores by 25 composers in 42 collections. It includes piano arrangements of all movements of Beethoven’s Symphonies Nos. 1, 4, 5 and 7 and all six pieces of Fauré’s *Dolly Suite* for piano four hands. Chopin’s First Ballade completes the set of four. The library labels excerpts, simplified editions and piano arrangements. Each edition retains the original publication page, publisher, license and verifiable file hash. See the [PDMX release](https://zenodo.org/records/15571083).
 
-选用发布流程中的 `concert-repertoire` 可从归档恢复。使用 `scripts/audit-catalog-files.py` 的 `--engrave` 参数可逐首验证浏览器导入与五线谱排版。发布后用 `scripts/verify-collections.py` 的 `--manifest catalog/collections/concert-repertoire.json --play` 参数可复验线上文件、分类、生成和播放。
+Select `concert-repertoire` in the publishing workflow to restore the archive. Run `scripts/audit-catalog-files.py` with `--engrave` to verify browser import and engraving for each score. After publication, run `scripts/verify-collections.py` with `--manifest catalog/collections/concert-repertoire.json --play` to verify live files, grouping, generation and playback.
 
-## 钢琴曲库扩充
+## Additional piano collections
 
-`piano-classics` 收录 74 份原生 MusicXML 和 4 份 LilyPond，包括贝多芬《迪亚贝利变奏曲》全曲、巴赫《哥德堡变奏曲》第 2 和第 17 变奏、斯卡拉蒂奏鸣曲和勒穆瓦纳练习曲。每条记录保留对应版本的来源与许可。[PDMX 乐谱归档](https://zenodo.org/records/15571083)
+`piano-classics` includes 74 native MusicXML scores and four LilyPond scores. Examples include Beethoven’s complete *Diabelli Variations*, Variations 2 and 17 of Bach’s *Goldberg Variations*, Scarlatti sonatas and Lemoine studies. Each entry retains its edition source and license. See the [PDMX archive](https://zenodo.org/records/15571083).
 
-`nifc-piano` 收录肖邦研究所两套开放记谱中的 797 份钢琴谱。MusicXML 直接取自 Humdrum 记谱，保留原版链接、录谱人和 CC BY 4.0 署名。奏鸣曲乐章和组曲中可单独打开的小品各占一条。发布附件含逐份 SHA-256 清单和两个项目的署名文件。[肖邦第一版](https://github.com/pl-wnifc/humdrum-chopin-first-editions) · [波兰音乐遗产](https://github.com/pl-wnifc/humdrum-polish-scores) · [MusicXML 归档](https://github.com/fjswhl/opuslin/releases/tag/catalog-nifc-piano-v2)
+`nifc-piano` contains 797 piano scores from two open Chopin Institute projects. MusicXML converted from Humdrum retains original links, transcriber credits and CC BY 4.0 attribution. Independently accessible sonata movements and pieces in suites each count once. The release includes a SHA-256 manifest and credit files for both projects. [Chopin first editions](https://github.com/pl-wnifc/humdrum-chopin-first-editions) · [Polish musical heritage](https://github.com/pl-wnifc/humdrum-polish-scores) · [MusicXML archive](https://github.com/fjswhl/opuslin/releases/tag/catalog-nifc-piano-v2)
 
-恢复此批谱面并逐份核验可运行 `python3 scripts/restore-collection.py catalog/collections/nifc-piano.json /tmp/pianora-scores`。从原始记谱重新转换时，把两个来源仓库检出到清单链接指定的提交，使用 Python 3.12、converter21 4.0.2 和 music21 10.5.2，运行 `python3 scripts/engrave-humdrum.py catalog/collections/nifc-piano.json --sources <来源仓库的父目录> --output-directory <输出目录>`。
+Restore and verify the individual files with `python3 scripts/restore-collection.py catalog/collections/nifc-piano.json /tmp/pianora-scores`. To repeat the conversion, check out both source repositories at the commits linked in the manifest. With Python 3.12, converter21 4.0.2 and music21 10.5.2, run `python3 scripts/engrave-humdrum.py catalog/collections/nifc-piano.json --sources <parent-of-source-repositories> --output-directory <output-directory>`.
 
-`clementi-school` 收录克莱门蒂《钢琴演奏艺术入门》Op. 42 中的 54 份 LilyPond 谱，包括前奏曲和科雷利、亨德尔、莫扎特、普莱耶尔等人的键盘选曲。每个小步舞曲与三声中部、主题与变奏保存在同一条目。排版采用 Javier Ruiz-Alma 的 CC BY-SA 4.0 版本，保留逐谱来源与改编说明。恢复脚本展开原版引用，更新旧版文字对齐函数及语法，并生成该完整条目的播放声部。54 份均通过浏览器编译和谱页验证。[原版曲集](https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=1938)
+`clementi-school` contains 54 LilyPond scores from Clementi’s *Introduction to the Art of Playing on the Piano Forte*, Op. 42, including preludes and keyboard selections by Corelli, Handel, Mozart, Pleyel and others. Each minuet and trio or theme and variations stays together. The engravings use Javier Ruiz-Alma’s CC BY-SA 4.0 edition, retaining individual sources and arrangement notes. The restore script expands includes, updates legacy text alignment functions and syntax and generates a playback part for the complete entry. All 54 passed browser compilation and page checks. [Original collection](https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=1938)
 
-`piano-additions` 收录 9 份压缩 MusicXML，包括勃拉姆斯 Op. 18b 主题与变奏、李斯特练习曲与歌剧改编、博尔特凯维奇钢琴小品、雷内克 Op. 136 No. 4，以及德彪西完整《小组曲》四手联弹。文件保留上游字节、逐版本授权、发布者和 SHA-256。9 份均通过浏览器导入与排版验证。恢复使用约 0.84 MB 的版本固定发行包，附 `CREDITS.json` 与 `SHA256SUMS`，清单保留 PDMX 原归档路径。[PDMX 乐谱归档](https://zenodo.org/records/15571083) · [MusicXML 发行包](https://github.com/fjswhl/opuslin/releases/tag/catalog-piano-additions-v1)
+`piano-additions` includes nine compressed MusicXML scores, among them Brahms’s Theme and Variations, Op. 18b, Liszt studies and operatic transcriptions, Bortkiewicz miniatures, Reinecke’s Op. 136 No. 4 and Debussy’s complete *Petite Suite* for four hands. The collection retains upstream bytes, edition licenses, publishers and SHA-256 hashes. All nine passed browser import and engraving checks. Restore them from the pinned release of about 0.84 MB with `CREDITS.json` and `SHA256SUMS`. The manifest retains original PDMX archive paths. [PDMX archive](https://zenodo.org/records/15571083) · [MusicXML release](https://github.com/fjswhl/opuslin/releases/tag/catalog-piano-additions-v1)
 
-这两批先对照现有目录的作品编号、曲名及音符序列排除重复，再通过 `catalog-objects` 工作流恢复并上传 R2。选用对应清单运行 `scripts/verify-collections.py` 的 `--manifest` 和 `--play` 参数，可复验线上文件、作曲家与作品集导航、生成及播放。
+For both batches, compare catalogue numbers, titles and note sequences with existing entries to exclude duplicates before restoring and uploading to R2 through the `catalog-objects` workflow. Use `scripts/verify-collections.py` with the appropriate `--manifest` and `--play` to verify live files, composer and collection navigation, generation and playback.
 
-[piano-repertoire](collections/piano-repertoire.json) 补充 31 首钢琴谱，包括格林卡《夜莺》主题变奏曲、莫舍莱斯 Op. 89 即兴曲和库拉克 Op. 31 歌剧改编。乐谱从 PDMX 的 MXL 容器中提取为 `.musicxml`，保留原始记谱内容。清单记录逐谱授权、发布者、上游归档路径和文件 SHA-256。可用 `scripts/restore-collection.py` 恢复发行包，再用 `scripts/audit-catalog-files.py --engrave` 逐首复验浏览器导入和排版。[PDMX 归档](https://zenodo.org/records/15571083) · [MusicXML 发行包](https://github.com/fjswhl/opuslin/releases/tag/catalog-piano-repertoire-v2)
+[piano-repertoire](collections/piano-repertoire.json) adds 31 scores, including Glinka’s variations on *The Nightingale*, Moscheles’s Impromptu, Op. 89 and Kullak’s operatic transcription, Op. 31. The `.musicxml` files were extracted from PDMX MXL containers with the notation intact. The manifest lists individual licenses, publishers, upstream archive paths and SHA-256 hashes. Use `scripts/restore-collection.py` to restore the release and `scripts/audit-catalog-files.py --engrave` to check browser import and engraving. [PDMX archive](https://zenodo.org/records/15571083) · [MusicXML release](https://github.com/fjswhl/opuslin/releases/tag/catalog-piano-repertoire-v2)
 
-[piano-solo-duet](collections/piano-solo-duet.json) 收录 29 首贝多芬钢琴独奏和 4 首四手联弹，均为 `.musicxml`。独奏谱来自 TROMPA 的 Breitkopf & Härtel 版本。转换后逐谱核对小节数、每小节的音名和八度以及反复记号数量。变奏曲保留全套。四手联弹包括莫扎特 K. 501、柴可夫斯基《花之圆舞曲》和拉威尔《鹅妈妈》前两首完整小品。清单和发行包保留原版链接、署名、授权和文件校验值。[TROMPA 乐谱](https://github.com/trompamusic-encodings) · [MusicXML 发行包](https://github.com/fjswhl/opuslin/releases/tag/catalog-piano-solo-duet-v1)
+[piano-solo-duet](collections/piano-solo-duet.json) contains 29 Beethoven solos and four pieces for four hands, all in `.musicxml`. The solos use TROMPA’s Breitkopf & Härtel editions. After conversion, we checked bar counts, pitch names and octaves per bar and repeat sign counts. Variation sets remain complete. The duets include Mozart’s K. 501, Tchaikovsky’s *Waltz of the Flowers* and the first two complete pieces of Ravel’s *Ma mère l’Oye*. The manifest and release retain source links, credits, licenses and checksums. [TROMPA sources](https://github.com/trompamusic-encodings) · [MusicXML release](https://github.com/fjswhl/opuslin/releases/tag/catalog-piano-solo-duet-v1)
 
-[piano-recovered](collections/piano-recovered.json) 收录 32 首迪亚贝利四手联弹和 5 首钢琴独奏，均为 `.ly`。联弹谱保留 Primo 与 Secondo 的谱页和合奏播放声部。旧式反复记号展开函数已更新为 LilyPond 2.26 的 `\unfoldRepeats`。逐谱验证了浏览器编译、谱页和发声音符。清单保留原始 LilyPond 来源、逐谱授权和校验值。[Mutopia 原谱](https://github.com/MutopiaProject/MutopiaProject/tree/2144afd6f52d56c5b6995b8b589ef1268b3139f0) · [LilyPond 发行包](https://github.com/fjswhl/opuslin/releases/tag/catalog-piano-recovered-v1)
+[piano-recovered](collections/piano-recovered.json) contains 32 Diabelli duets and five solos in `.ly` format. Each duet retains Primo and Secondo pages and a combined playback part. The old repeat expansion function was updated to LilyPond 2.26’s `\unfoldRepeats`. Every score passed browser compilation, page and sounding-note checks. The manifest retains original LilyPond sources, individual licenses and checksums. [Mutopia sources](https://github.com/MutopiaProject/MutopiaProject/tree/2144afd6f52d56c5b6995b8b589ef1268b3139f0) · [LilyPond release](https://github.com/fjswhl/opuslin/releases/tag/catalog-piano-recovered-v1)
 
-[piano-editorial](collections/piano-editorial.json) 收录 147 份 `.musicxml` 钢琴独奏谱和 18 份 `.ly` 哈农独奏练习曲。MusicXML 从 Artform 发布的压缩谱中原样提取，包括拉赫玛尼诺夫 Op. 32 前奏曲、克拉拉·舒曼 Op. 1 波兰舞曲和马斯顿《儿童曲集》选曲。哈农采用 Mutopia 的 Schirmer 版排谱，保留指法、反复和原始署名。逐谱验证了浏览器导入、排版和发声音符。[Artform 曲库](https://jamescarterpiano.com/sheet-music/) · [哈农原谱](https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=2037) · [乐谱发行包](https://github.com/fjswhl/opuslin/releases/tag/catalog-piano-editorial-v1)
+[piano-editorial](collections/piano-editorial.json) contains 147 solo `.musicxml` scores and 18 solo Hanon exercises in `.ly`. The MusicXML was extracted unchanged from compressed Artform scores, including Rachmaninoff’s Op. 32 preludes, Clara Schumann’s Op. 1 polonaises and selections from Marston’s children’s pieces. Hanon uses Mutopia’s engraving of the Schirmer edition, preserving fingering, repeats and original credits. Every score passed browser import, engraving and sounding-note checks. [Artform library](https://jamescarterpiano.com/sheet-music/) · [Hanon source](https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=2037) · [Score release](https://github.com/fjswhl/opuslin/releases/tag/catalog-piano-editorial-v1)
 
-[piano-encores](collections/piano-encores.json) 补齐迪亚贝利 Op. 149 的四首四手联弹，保留独立谱页，并将主段、三声中部和返始串成完整的合奏播放声部。另收车尔尼两首独奏及拜厄 Op. 101 第 38 首。七份 `.ly` 和 `.musicxml` 乐谱均通过浏览器排版和演奏音符验证。[乐谱发行包](https://github.com/fjswhl/opuslin/releases/tag/catalog-piano-encores-v1)
+[piano-encores](collections/piano-encores.json) completes four Diabelli duets from Op. 149. Separate score pages remain available while combined playback joins the main section, trio and return. It also adds two Czerny solos and Beyer’s Op. 101 No. 38. All seven `.ly` and `.musicxml` scores passed browser engraving and sounding-note checks. [Score release](https://github.com/fjswhl/opuslin/releases/tag/catalog-piano-encores-v1)
 
-[piano-polish-duets](collections/piano-polish-duets.json) 收录肖邦研究所开放档案的 24 首钢琴四手联弹。MusicXML 将 Primo 和 Secondo 分别编为两套钢琴大谱表，逐首比对原始 Humdrum 的小节和音符数量，在浏览器中验证排版与发声音符。包括帕德雷夫斯基《塔特拉曲集》、莫纽什科六首对舞曲以及扎伦布斯基和热伦斯基的作品。[数字谱源](https://github.com/pl-wnifc/humdrum-polish-scores/tree/13ac964e0dd8bcd5fffd837169cbf653242c12e8) · [乐谱发行包](https://github.com/fjswhl/opuslin/releases/tag/catalog-piano-polish-duets-v1)
+[piano-polish-duets](collections/piano-polish-duets.json) contains 24 works for piano four hands from the Chopin Institute’s open archive. Each MusicXML score has separate grand staves for Primo and Secondo. We compared bar and note counts with the Humdrum originals and checked browser engraving and sounding notes. The collection includes Paderewski’s *Tatra Album*, six contredanses by Moniuszko and works by Zarębski and Żeleński. [Digital sources](https://github.com/pl-wnifc/humdrum-polish-scores/tree/13ac964e0dd8bcd5fffd837169cbf653242c12e8) · [Score release](https://github.com/fjswhl/opuslin/releases/tag/catalog-piano-polish-duets-v1)
 
-[piano-scarlatti-recovered](collections/piano-scarlatti-recovered.json) 补入 26 首斯卡拉蒂键盘奏鸣曲，采用 Knute Snortum 的 CC BY-SA 4.0 LilyPond 版本。将排版依赖打包到单份源谱，移除会使浏览器编译失败的可选 MIDI 演奏法后处理，保留原排版及谱面上的演奏标记。逐首验证谱面和发声音符。[乐谱发行包](https://github.com/fjswhl/opuslin/releases/tag/catalog-piano-scarlatti-recovered-v1)
+[piano-scarlatti-recovered](collections/piano-scarlatti-recovered.json) adds 26 Scarlatti keyboard sonatas from Knute Snortum’s CC BY-SA 4.0 LilyPond editions. Each source includes its engraving dependencies. We removed optional MIDI articulation postprocessing that prevented browser compilation, retained the original layout and written markings and checked the notation and sounding notes of every score. [Score release](https://github.com/fjswhl/opuslin/releases/tag/catalog-piano-scarlatti-recovered-v1)
 
-[piano-archive-duets](collections/piano-archive-duets.json) 新增五首钢琴四手联弹，包括莱塞尔《柔板与赋格》、多布任斯基《特征交响曲》序奏及 Allegro vivace，和德沃夏克《斯拉夫舞曲》Op. 72 第 2 首。将同一曲目的原始乐段按顺序编入一份 MusicXML，保留两位演奏者的大谱表并核对音符数量。[乐谱发行包](https://github.com/fjswhl/opuslin/releases/tag/catalog-piano-archive-duets-v1)
+[piano-archive-duets](collections/piano-archive-duets.json) adds five duets, including Lessel’s *Adagio and Fugue*, the introduction and Allegro vivace of Dobrzyński’s *Characteristic Symphony* and Dvořák’s Slavonic Dance, Op. 72 No. 2. Each MusicXML file assembles a piece’s original sections in order. We kept both players’ grand staves and checked note counts. [Score release](https://github.com/fjswhl/opuslin/releases/tag/catalog-piano-archive-duets-v1)
 
-[piano-keyboard-repairs](collections/piano-keyboard-repairs.json) 补入巴赫《平均律钢琴曲集》第二册四首前奏曲和肖邦 Op. 29 即兴曲。沿用 Knute Snortum 的 CC BY-SA 4.0 排版，去掉与浏览器不兼容的可选 MIDI 后处理，逐首验证谱面和发声音符。[乐谱发行包](https://github.com/fjswhl/opuslin/releases/tag/catalog-piano-keyboard-repairs-v1)
+[piano-keyboard-repairs](collections/piano-keyboard-repairs.json) adds four preludes from Book II of Bach’s *Well-Tempered Clavier* and Chopin’s Impromptu, Op. 29. These use Knute Snortum’s CC BY-SA 4.0 engravings with incompatible optional MIDI postprocessing removed. We checked the notation and sounding notes of each piece. [Score release](https://github.com/fjswhl/opuslin/releases/tag/catalog-piano-keyboard-repairs-v1)
 
-[beethoven-nc](collections/beethoven-nc.json) 单列 54 份贝多芬钢琴奏鸣曲乐章谱，其中 DCML 50 份、ASAP 4 份。仅供非商业用途，沿用 [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/)，保留[来源、署名及改动](editions/beethoven-nc/README.md)。可分别搜 `贝多芬 DCML` 和 `贝多芬 ASAP`。
+[beethoven-nc](collections/beethoven-nc.json) separately lists 54 Beethoven sonata movements, 50 from DCML and four from ASAP. These editions are for noncommercial use only under [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/). Retain the [sources, credits and changes](editions/beethoven-nc/README.md). The Chinese search queries are `贝多芬 DCML` and `贝多芬 ASAP`.
 
-[piano-completions](collections/piano-completions.json) 收录 16 份独奏谱。贝多芬 12 个乐章从已有整谱分出，另 2 个按 Durand 印本重排。舒曼与布格缪勒各增 1 份。见[各谱许可](editions/piano-completions/README.md)和[逐乐章验收](../artifacts/repertoire/beethoven-sonatas/README.md)。
+[piano-completions](collections/piano-completions.json) contains 16 solo scores. Twelve Beethoven movements were split from existing complete scores and two were re-engraved from Durand prints. Schumann and Burgmüller each gained one score. See [individual licenses](editions/piano-completions/README.md) and [movement checks](../artifacts/repertoire/beethoven-sonatas/README.md).
 
-[debussy-dcml](collections/debussy-dcml.json) 单列 35 份德彪西独奏谱，仅供非商业用途，以 [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/) 提供。再分发请保留[逐份来源、署名和改动](editions/debussy-dcml/README.md)。在作品集里搜索 `德彪西 DCML` 可定位含这些谱本的 8 个作品集。混用不同来源时逐谱标注。见[82 首清单和验收](../artifacts/repertoire/debussy-dcml/README.md)。
+[debussy-dcml](collections/debussy-dcml.json) lists 35 Debussy solo scores separately for noncommercial use under [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/). Retain the [individual sources, credits and changes](editions/debussy-dcml/README.md) when redistributing. Search Albums for `德彪西 DCML` (Debussy DCML) to find all eight albums containing these editions. Label each edition separately in albums with mixed sources. See the [82-piece inventory and verification](../artifacts/repertoire/debussy-dcml/README.md).
 
-[debussy-solo](collections/debussy-solo.json) 收录《前奏曲》第一册第 7、9、11 首，第二册第 3、8、10、11 首，以及《竞赛小品》《悲歌》。九份 [MXL](editions/debussy-solo) 随仓库保存。前八份按 CC0 1.0 提供，《悲歌》参校 Louis Sauter 版，保留 CC BY 3.0 署名。见[底本、覆盖范围及验收](../artifacts/repertoire/debussy-solo/README.md)。
+[debussy-solo](collections/debussy-solo.json) covers *Préludes* Book I Nos. 7, 9 and 11, Book II Nos. 3, 8, 10 and 11, *Morceau de concours* and *Élégie*. All nine [MXL files](editions/debussy-solo) ship in the repository. The first eight use CC0 1.0. *Élégie* was checked against Louis Sauter’s edition and retains CC BY 3.0 attribution. See [sources, coverage and verification](../artifacts/repertoire/debussy-solo/README.md).
 
-[chopin-solo](collections/chopin-solo.json) 收录 33 份 MXL。其中 12 份据肖邦研究所首版数字谱转换，21 份据公版印本录入。清单中的 `packaged` 表示校订成稿随仓库保存在 [editions](editions/chopin-solo)，恢复时逐份核对 SHA-256。见[前 20 份校订记录](../artifacts/repertoire/chopin-solo/README.md)与[最后 13 份视觉转写和整套验收](../artifacts/repertoire/chopin-visual/README.md)。
+[chopin-solo](collections/chopin-solo.json) contains 33 MXL files, 12 converted from the Chopin Institute’s digital first editions and 21 transcribed from public-domain prints. The `packaged` field indicates reviewed scores stored in the repository under [editions](editions/chopin-solo). Restore checks each SHA-256. See the [first 20 reviews](../artifacts/repertoire/chopin-solo/README.md) and [final 13 visual transcriptions and complete set checks](../artifacts/repertoire/chopin-visual/README.md).
 
-[chopin-posthumous](collections/chopin-posthumous.json) 收录肖邦两首夜曲 B. 49、B. 108 和 A 小调圆舞曲 B. 150。三份钢琴独奏谱均使用 Noctave 发布的原始 CC0 1.0 MXL，清单保留逐份来源、制谱信息、许可和校验值。见[校订及播放验收](../artifacts/repertoire/chopin/README.md)。
+[chopin-posthumous](collections/chopin-posthumous.json) includes Chopin’s Nocturnes B. 49 and B. 108 and Waltz in A minor, B. 150. All three solo scores use Noctave’s original CC0 1.0 MXL files. The manifest lists sources, engraving details, licenses and checksums individually. See [editorial and playback checks](../artifacts/repertoire/chopin/README.md).
 
-## 免费容量规划
+## Plan for free-tier capacity
 
-本次 35 首与 5 份附件在 R2 合计 303,516 字节，生产 D1 首次导入后为 73,728 字节，此批记录了 215 行写入。容量规划以未来曲集的实测平均大小为准，尤其要单独计算扫描 PDF、附件和历史版本。
+The initial 35 scores and five attachments used 303,516 bytes in R2. After the first import, the production D1 database occupied 73,728 bytes and the batch recorded 215 row writes. Base future estimates on measured averages for each collection. Count scanned PDFs, attachments and historical versions separately.
 
-| 账户资源 | 免费额度 | 规划方式 |
+| Account resource | Free allowance used for planning | Estimate |
 | --- | --- | --- |
-| R2 Standard | 10 GB-month，每月 100 万次 A 类、1,000 万次 B 类操作，免公网流出费 | 假设扣除全账户其他对象与保留量后，曲谱可用 8 GB。每份 25 KB 可放约 32 万份，100 KB 约 8 万份，1 MB 约 8 千份。按十进制字节计。 |
-| D1 | 每日读 500 万行、写 10 万行，全账户 5 GB，单库 500 MB | 以当前字段和索引，在本机 SQLite 复制 1 万条同结构记录，文件约增长 6.21 MB。长标题、版本和附件会改变结果。批量导入先试 1,000 首，观察 D1 返回的实际行写入和库大小，再按天分批。 |
-| Workers Free | 每日 10 万请求，每次 10 ms CPU | 新访客打开曲谱馆通常请求两次目录，再下载一份谱面约为三次曲库请求。每天一万次这样的访问约用三万次，账户、分享、音源和其他 Worker 流量另计。 |
+| R2 Standard | 10 GB-month, 1 million Class A and 10 million Class B operations per month, no public egress fee | Assuming 8 GB remains for scores after other account objects and reserves, allow about 320,000 files at 25 KB each, 80,000 at 100 KB or 8,000 at 1 MB. These are decimal units. |
+| D1 | 5 million rows read and 100,000 written per day, 5 GB per account and 500 MB per database | Copying 10,000 rows with the same fields and indexes grew a local SQLite file by about 6.21 MB. Long titles, editions and attachments affect this estimate. Start with 1,000 scores and use D1’s actual row writes and database size to plan daily batches. |
+| Workers Free | 100,000 requests per day, 10 ms CPU per request | A new library visit typically makes two catalogue requests and downloads one score. At 10,000 such visits per day, allow about 30,000 requests plus account, sharing, soundfont and other Worker traffic. |
 
-上传前用 Cloudflare 面板查看账户当月 R2 总量和操作数、当天 Workers 和 D1 用量。R2 的免费额度是账户总量，可能产生超额费用。建议曲库单库达到 400 MB 时再按集合拆 D1；若先接近 Worker 请求额度，可把公开乐谱迁到独立公开 R2 桶并绑定缓存域名，让文件下载绕开 Worker。已上线设计使用现有桶的专用前缀。大规模导入前先用样本实测，不自动清除历史版本。
+Before uploading, check the Cloudflare dashboard for monthly R2 storage and operations and daily Workers and D1 usage. R2 allowances are account-wide and excess usage may incur charges. Consider splitting D1 by collection at 400 MB. If Worker requests approach the allowance first, a dedicated public R2 bucket with a cached domain can serve scores directly. The current deployment uses a dedicated prefix in the existing bucket. Measure a sample before large imports and retain historical versions.
 
-官方额度见 [R2 计价](https://developers.cloudflare.com/r2/pricing/)、[D1 计价](https://developers.cloudflare.com/d1/platform/pricing/)、[D1 上限](https://developers.cloudflare.com/d1/platform/limits/) 和 [Workers 上限](https://developers.cloudflare.com/workers/platform/limits/)。
+Check current allowances in [R2 pricing](https://developers.cloudflare.com/r2/pricing/), [D1 pricing](https://developers.cloudflare.com/d1/platform/pricing/), [D1 limits](https://developers.cloudflare.com/d1/platform/limits/) and [Workers limits](https://developers.cloudflare.com/workers/platform/limits/).
 
-## 本地开发和复验
+## Local development and verification
 
-Vite 默认代理公开曲库请求到生产。可设置 `PIANORA_CATALOG_ORIGIN=http://127.0.0.1:8797` 指向本地 Worker。以下命令使用独立的本地持久化目录。
+Vite proxies public library requests to production by default. Set `PIANORA_CATALOG_ORIGIN=http://127.0.0.1:8797` to use a local Worker. The following commands use an isolated persistence directory.
 
 ```sh
 npm ci
@@ -146,8 +146,8 @@ npx wrangler d1 migrations apply CATALOG --local --persist-to /tmp/pianora-catal
 node scripts/import-catalog.mjs --local --persist-to /tmp/pianora-catalog --sql-out /tmp/catalog-local.sql
 npx wrangler d1 execute CATALOG --local --persist-to /tmp/pianora-catalog --file /tmp/catalog-local.sql
 npx wrangler dev --local --port 8797 --persist-to /tmp/pianora-catalog
-# 另一终端，安装 Python Playwright 和 Chrome 后
+# In a second terminal with Python Playwright and Chrome installed
 python3 scripts/verify-catalog.py http://127.0.0.1:8797 --output artifacts/catalog.json
 ```
 
-报告记录逐文件哈希、目录计数、分页及浏览器编辑器验证结果。首次发布后亦可用相同命令将 URL 换成生产域名进行复验。
+The report records file hashes, catalogue counts, pagination and browser editor checks. After the first deployment, repeat the verification command with the production URL.

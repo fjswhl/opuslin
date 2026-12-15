@@ -1,22 +1,22 @@
-# 作品集封面验收
+# Album cover verification
 
-[16 张封面样张](covers.png) · [发现页](discovery.png) · [作品集列表](albums.png) · [手机列表](phone.png) · [英文详情](detail-en.png) · [横屏](landscape.png) · [播放时跟谱](follow.png)
+[16 sample covers](covers.png) · [Discover](discovery.png) · [Albums](albums.png) · [Mobile list](phone.png) · [Album details in English](detail-en.png) · [Landscape](landscape.png) · [Follow score](follow.png)
 
-## 检查范围
+## Scope
 
-在 Chrome 的本地生产构建上，按界面的「下一页」遍历 40 页，共 797 集。去掉作曲家、标题和编号后，将每张封面在浏览器中绘制成 48 × 48 像素的缩略图并比较像素摘要。另将 SVG 去掉颜色、文字和样式后比较图形结构。两项各得到 797 个不同结果。[验收记录](report.json)还列出了缩小后平均颜色差最小的六对，便于肉眼复查。相似度按去掉标题区后缩至 12 × 8 像素的 RGB 平均绝对差计算。
+Using Chrome and a local production build, we followed **Next page** through 40 pages containing 797 albums. We removed composers, titles and numbers, rendered each cover as a 48 × 48 thumbnail in the browser and compared pixel digests. We also compared SVG structure after stripping colour, text and styles. Each check produced 797 distinct results. The [report](report.json) lists the six pairs with the smallest average colour differences for visual review. The similarity measure is the mean absolute RGB difference after removing the title area and reducing the image to 12 × 8 pixels.
 
-检查了文字边界、标题和底色对比度、首页按需加载、键盘打开、直接刷新、中英文切换、收藏、作品资料和缩略图一致性。阻断封面数据下载后确认备用封面和可播放曲目仍然可见。样张以四列排列真实封面，其余截图保留应用布局。手机检查使用模拟触控和浏览器视口。
+We checked text bounds, title contrast, on-demand loading on Discover, keyboard navigation, direct reloads, language switching, favourites, work details and thumbnail consistency. Blocking the cover data download left fallback artwork and playable tracks visible. The contact sheet arranges the actual covers in four columns. Other screenshots preserve the app layout. Mobile checks used simulated touch and browser viewports.
 
-## 复测
+## Reproduce the checks
 
-项目根目录中运行 `npm run typecheck`、`npm run build`，然后启动预览。
+Run `npm run typecheck` and `npm run build` from the repository root, then start the preview.
 
 ```sh
 node_modules/.bin/vite preview --port 4188 --strictPort
 ```
 
-在另一个终端中执行以下命令。后两个流程还会核对选版、连播换曲、跟谱播放器和手机横竖屏布局。
+Run the following commands in a second terminal. The last two checks also cover edition selection, automatic track changes, score following and mobile portrait and landscape layouts.
 
 ```sh
 uv run --no-project --with playwright python scripts/verify-album-art.py http://127.0.0.1:4188 artifacts/album-art

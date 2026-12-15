@@ -1,7 +1,7 @@
-# 华语流行演示谱
+# Mandopop demo scores
 
-《说了再见》《红尘客栈》的 MusicXML 和 MuseScore 源文件来自 [leexiaohui2020/musicscore](https://github.com/leexiaohui2020/musicscore)。
+The MusicXML and MuseScore source files for *Shuo Le Zai Jian* (说了再见) and *Hong Chen Ke Zhan* (红尘客栈) come from [leexiaohui2020/musicscore](https://github.com/leexiaohui2020/musicscore).
 
-《江南》四小节前奏 PDF 由 [Sheen Yang](https://sheenyang.com/scores/jiangnan/) 改编。
+[Sheen Yang](https://sheenyang.com/scores/jiangnan/) arranged the four-bar introduction to *Jiang Nan* (江南) in the PDF.
 
-钢琴改编 MIDI 来自 [Music X Lab 的 POP909](https://github.com/music-x-lab/POP909-Dataset)。原始曲目编号为 019《一千年以后》、074《东风破》、149《修炼爱情》、292《夜曲》、516《晴天》、520《曹操》、739《背对背拥抱》。随附项目的 POP909-LICENSE.txt。
+The piano arrangement MIDI files come from [Music X Lab’s POP909 dataset](https://github.com/music-x-lab/POP909-Dataset). The original track numbers and titles are 019 *Yi Qian Nian Yi Hou* (一千年以后), 074 *Dong Feng Po* (东风破), 149 *Xiu Lian Ai Qing* (修炼爱情), 292 *Ye Qu* (夜曲), 516 *Qing Tian* (晴天), 520 *Cao Cao* (曹操) and 739 *Bei Dui Bei Yong Bao* (背对背拥抱). See the included [POP909 license](POP909-LICENSE.txt).

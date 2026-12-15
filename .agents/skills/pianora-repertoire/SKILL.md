@@ -1,28 +1,28 @@
 ---
 name: pianora-repertoire
-description: 在 Opuslin 仓库查钢琴曲库缺口、续补单曲或整套作品、从开放数字谱或印刷谱制作 MusicXML、校对 LilyPond。用于按计划补谱、视觉识谱、核实收录进度与批量验收。
+description: Find gaps in the Opuslin piano catalogue, resume work on pieces or complete sets, prepare MusicXML from open digital or printed scores and review LilyPond. Use for planned repertoire additions, visual transcription, coverage audits and batch verification.
 ---
 
-# Opuslin 曲库补谱
+# Expand the Opuslin repertoire
 
-在仓库根目录读[补谱计划](../../../catalog/REPERTOIRE.md)和[进度表](../../../catalog/works/review/progress.tsv)。只问缺口或进度时只读查询。先用现有快照，按需扩大预览范围。
+From the repository root, read the [repertoire plan](../../../catalog/REPERTOIRE.md) and [progress log](../../../catalog/works/review/progress.tsv). For questions about gaps or progress, use read-only queries. Start with the existing snapshot and expand the preview as needed.
 
 ```sh
 npm run scores:next
 npm run --silent scores:next -- --limit 12 --json
 ```
 
-## 确定本次范围
+## Define the scope
 
-- 泛指「按计划继续补」时默认续做两个任务，优先在办项。用户点名曲目、数量、作曲家或整套时按指定范围推进到底。`--limit` 只控制预览条数。整套先核定曲序和分母，查全谱、别名、其他版本与已有定位，能修关联就不重复制谱。
-- 按[批量补谱流程](../../../catalog/REPERTOIRE.md#批量补谱流程)一次列出任务键、位置和版本。分曲用 `2799:12`，候选页用 `page:7743`，系列清点用 `series:beethoven-sonatas`。先读各键最后一行，修改目录前登记。中断后核对本地成稿、已发布对象与现有报告，从未完成的步骤续做。
-- 默认收古典钢琴独奏原作，交付 MusicXML（含 MXL）或自包含的 `.ly`。不拿改编、片段、其他编制或私人文件填数。受阻时记录查过的具体版本、原因、重启条件，继续其他曲目。
+- For a general request to continue the plan, resume two tasks by default, prioritizing work already in progress. If the user specifies pieces, a quantity, a composer or a complete set, finish that scope. `--limit` controls only the preview. For sets, verify track order and the total number of positions first. Check complete scores, aliases, other editions and existing mappings. Fix links where possible to avoid duplicate engraving.
+- Follow the [batch workflow](../../../catalog/REPERTOIRE.md#batch-workflow). List task keys, positions and editions together. Use `2799:12` for a movement, `page:7743` for a candidate page and `series:beethoven-sonatas` for a series audit. Read the last row for each key and register the task before changing the catalogue. After an interruption, compare local files, published objects and reports and resume at the first unfinished step.
+- Default to original classical works for solo piano. Deliver MusicXML (including MXL) or self-contained `.ly` files. Do not count arrangements, excerpts, other instrumentations or private files towards this scope. For blocked items, record the editions checked, reasons and conditions for resuming. Continue with the other pieces.
 
-## 集中找谱，按曲校订
+## Gather sources together and review each piece
 
-1. 先查[候选附件](../../../catalog/works/README.md#可编辑谱与许可)，再找[开放谱源](../../../catalog/REPERTOIRE.md#去哪里找免费谱源)。按底本归并下载和页面渲染，复用已核实的文件。逐版本留存编制、完整性、制谱者、署名、许可链接、源文件与成品 SHA-256、改动。
-2. 独立曲目可并行取材、转写和检查，每首使用独立工作目录，最后统一合并映射与进度。按用户指定的识谱方式处理。仅有 PDF 时按[视觉转写步骤](../../../catalog/works/review/README.md#逐行读谱)读双谱表。保留首稿再对照其他版本或同版 MIDI，注明已见材料。自动识谱反复错分声部或超拍时直接读图。
-3. 迭代时调用[增量校谱脚本](scripts/check_batch.py)，一次传入多份文件。仅首次创建工作目录，后续沿用同一缓存。下例只读仓库样谱，实际换成本批路径。
+1. Check [candidate attachments](../../../catalog/works/README.md#editable-scores-and-licenses) before looking for [open sources](../../../catalog/REPERTOIRE.md#find-free-score-sources). Group downloads and page rendering by source edition. Reuse verified files. Record instrumentation, completeness, engraver, attribution, license link, original and final SHA-256 hashes and changes for every edition.
+2. Independent pieces can be sourced, transcribed and checked in parallel in separate working directories. Merge mappings and progress at the end. Follow the user’s requested recognition method. For PDF-only sources, [read both staves visually](../../../catalog/works/review/README.md#read-the-score-one-system-at-a-time). Save the first draft before comparing other editions or same-edition MIDI. Document references already seen. Switch to direct visual transcription if recognition repeatedly misassigns voices or overfills bars.
+3. During edits, pass multiple scores to the [incremental checker](scripts/check_batch.py) in one call. Create the working directory once and reuse its cache. The example only reads repository samples. Substitute the current batch paths.
 
 ```sh
 work="$(mktemp -d)"
@@ -30,10 +30,10 @@ python3 .agents/skills/pianora-repertoire/scripts/check_batch.py --cache "$work/
   catalog/editions/chopin-solo/*.mxl > "$work/review.jsonl"
 ```
 
-4. 按[本地校谱](../../../catalog/REPERTOIRE.md#本地校谱)逐首核对声部时值、弱起、反复、延音与装饰音。检查退出码和 `ornamentCheck.issues`，回听疑点。已知次数或有同版 MIDI 时单曲用 `npm run scores:check -- 文件` 加 `--expect-ornaments 次数` 或 `--reference 同版.mid`。重新排版逐行核对，指纹或能播放都不能证明音符正确。
+4. Follow the [local review procedure](../../../catalog/REPERTOIRE.md#check-scores-locally) for voice durations, pickups, repeats, ties and ornaments. Check the exit status and `ornamentCheck.issues` and listen to doubtful passages. For one file, add `--expect-ornaments N` or `--reference same-edition.mid` to `npm run scores:check -- <file>` when the count or reference is available. Re-engrave and compare every system. Fingerprints and successful playback alone cannot establish note accuracy.
 
-## 合并验收与交接
+## Verify and hand over the batch
 
-- 本地可以分组保存进度。默认合并做一次[发布检查](../../../catalog/REPERTOIRE.md#发布检查)，批末用 `npm run --silent scores:check -- --strict-ornaments 乐谱文件...` 完整检查本批，统一重建受影响的索引、验收真实播放器。用定位检查难段与结尾，仅在验证长时漂移等需要时等全曲播放。用户要求分阶段、容量受限或部分曲目长期受阻时可拆分交付，未通过的谱留在本地。
-- 按已有授权发布。公开谱先回读 R2 核对哈希，再写 D1。核对实际部署与主站。检查失败先定位受影响范围，复用未受影响的证据。技能不授予生产写权限。
-- 保留可复跑的命令、报告和关键截图。向进度表追加各键的证据与下一步，重跑 `npm run scores:next`。分别报告新增作品与谱本、补齐的位置与作品集、仅修关联、待核和受阻项，区分本地、已推送与线上可听。
+- Save local progress in groups. By default, run the [release checks](../../../catalog/REPERTOIRE.md#release-checks) together. At the end, run `npm run --silent scores:check -- --strict-ornaments <score-files...>` on the whole batch, rebuild affected indexes together and verify the real player. Seek to difficult passages and endings. Wait for complete playback only when needed, for example to check long-term drift. Split delivery if the user requests stages, capacity is limited or some items remain blocked. Keep failed scores local.
+- Publish only within existing authorization. For public scores, read back R2 objects and verify their hashes before writing D1. Check the actual deployment and the main site. On failure, identify the affected scope and reuse unaffected evidence. This skill grants no production write permissions.
+- Keep reproducible commands, reports and key screenshots. Append evidence and next steps for every task key and rerun `npm run scores:next`. Report new works and editions, completed positions and albums, mapping-only changes, outstanding reviews and blocked items separately. Distinguish local completion, pushed changes and playable results on the live site.

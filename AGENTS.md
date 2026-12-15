@@ -1,6 +1,6 @@
-# Pianora 项目规则
+# Opuslin project rules
 
-- 所有用户可见的控件都采用 Pianora 设计系统，包括控件展开、选中、禁用与键盘焦点状态。下拉菜单使用共享 Select，复选框使用 Checkbox，滑块使用 Slider，文本和数字输入复用 Input、Textarea。
-- 禁止直接显示浏览器原生控件、系统下拉菜单及 alert、confirm、prompt 对话框。共享组件可用语义化 HTML 实现键盘、表单和辅助技术支持。文件导入由项目样式的入口触发隐藏文件输入，操作系统文件选择器负责授权选择。
-- 控件改动优先通过真实浏览器端到端验证，覆盖键盘、触屏尺寸和对应业务状态，并保存可复查的产物。
-- `npm run typecheck` 会检查业务页面是否绕过共享组件直接渲染原生表单控件。
+- Use the Pianora design system for all user-visible controls, including expanded, selected, disabled and keyboard focus states. Use the shared Select for dropdowns, Checkbox for checkboxes, Slider for sliders, and Input and Textarea for text and numeric entry.
+- Do not expose native browser controls, system dropdown menus or the `alert`, `confirm` and `prompt` dialogs. Shared components may use semantic HTML to support keyboard input, forms and assistive technology. For file imports, use a project-styled control to trigger a hidden file input. The operating system’s file picker lets users authorize their selection.
+- Prefer end-to-end checks in a real browser for control changes. Cover keyboard interaction, touch-sized viewports and the relevant application states. Save artifacts that others can review.
+- `npm run typecheck` checks application pages for native form controls rendered directly instead of through shared components.

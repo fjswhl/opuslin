@@ -1,61 +1,63 @@
-# Opuslin · 看见音乐
+# Opuslin · See the Music
 
-Opuslin 面向古典钢琴音乐爱好者。即使听众从不弹琴、不会读谱，也能在这里找到喜欢的作品，听完一整首。想知道刚才那一句发生了什么时，抬眼就能看见对应的音符与和声。
+Opuslin is for classical piano listeners. Even if you have never played the piano or read a score, you should be able to find a piece you love and hear it all the way through. If a phrase catches your ear, you can look up and see its notes and harmony.
 
-本文记录产品取舍与下一步验收目标。当前可用功能见 [README](README.md)，具体缺曲和补谱方法见 [曲库计划](catalog/REPERTOIRE.md)。
+This roadmap describes design choices and acceptance criteria for upcoming work. See the [README](README.md) for features available today and the [repertoire plan](catalog/REPERTOIRE.md) for missing music and ways to contribute.
 
-## 一次理想的聆听
+## A listening session
 
-有人在手机上输入「月光」。搜索结果把贝多芬的《月光奏鸣曲》和德彪西的《月光》分开，后者注明出自《贝加马斯克组曲》。点奏鸣曲的播放键，从第一乐章开始，三个乐章按顺序连播。输入「月光第三乐章」则直接给出对应乐章。
+A listener types `月光` (moonlight) on a phone. The results distinguish Beethoven’s *Moonlight Sonata* from Debussy’s *Clair de lune* and identify the latter as part of *Suite bergamasque*. Pressing play on the sonata starts the first movement and plays all three in order. Searching for `月光第三乐章` (Moonlight, third movement) goes straight to that movement.
 
-听到一句想重听的旋律，展开播放器，谱面已经停在当前小节。点前面的音符就能重听。打开和声，看到这一句怎样从紧张走向舒缓。收起谱面去翻作曲家主页，音乐继续。下次打开，能从上次的版本、乐章和位置继续听。
+The listener wants to hear a phrase again. Expanding the player reveals the score at the current bar. Tapping an earlier note replays the phrase. Turning on harmony shows how tension resolves. The music continues as the listener closes the score and browses the composer’s page. On the next visit, playback can resume at the same point in the same movement and performance.
 
-## 听众从哪里进入
+## Where listeners start
 
-| 入口 | 首要操作 | 设计取舍 |
+| Entry point | Main action | Design choices |
 | --- | --- | --- |
-| 首页 | 继续听，或播放今日选曲 | 今日选曲和推荐卡直接播放预先生成的全曲，用一句具体的聆听提示引导注意力。展开播放器可跟谱听，保留当前进度 |
-| 探索 | 从作曲家、年代、体裁、作品集或专题进入 | 作曲家页同时提供入门选曲和完整目录。组曲、套曲保留原顺序，缺章可见 |
-| 搜索 | 用习惯的名字找到作品或乐章 | 支持中文连写、别名、原文、变音符号、调性和作品编号。精确匹配优先，同名作品有消歧信息 |
-| 我的音乐 | 找回收藏、歌单、最近聆听和离线内容 | 收藏时区分整部作品、乐章和指定演绎。本机聆听不要求注册 |
+| Discover | Resume listening or play today’s selection | The daily pick and recommendations stream complete, pre-rendered performances. A short listening cue draws attention to one detail. Expanding the player keeps the current position. |
+| Browse | Explore composers, periods, genres, albums or themes | Composer pages offer starting points and a full catalogue. Suites and cycles retain their original order and show missing movements. |
+| Search | Find a work or movement by a familiar name | Support Chinese queries with or without spaces, aliases, original titles, diacritics, keys and catalogue numbers. Rank exact matches first and distinguish works with similar names. |
+| My music | Find favourites, playlists, recent listening and offline music | Let listeners save a complete work, a movement or a particular performance. Anyone can listen locally without an account. |
 
-全局播放器常驻。浏览、搜索、收藏和切换视图共享同一播放位置与队列。点播放开始听，点标题看详情。打开钢琴曲谱时在本机自动准备 VirtuosoNet 演奏，连播沿用这一默认版本。听众可随时切回原谱并从对应乐句继续。模型加载时可先听原谱，加载失败时自动回退并提供重试。只有主动生成或保存的演奏才进入个人记录。
+Keep the player available while browsing, searching, saving favourites or switching views. All views share the same queue and playback position. Play starts the music. The title opens details.
 
-## 一首作品，四种听法
+Opening a piano score prepares a local VirtuosoNet performance, also the default for continuous playback. Listeners can switch to the original score at the corresponding phrase, including while the model downloads. If loading fails, fall back to the score and offer to retry. Only performances the listener explicitly generates or saves enter their history.
 
-| 视图 | 听众能做什么 | 首要约束 |
+## Four ways to listen
+
+| View | What listeners can do | Design constraints |
 | --- | --- | --- |
-| 沉浸 | 看封面、曲名、乐章与演绎信息，控制队列 | 收起分析与工具后仍可完整聆听 |
-| 跟谱 | 看实时谱面、点音符定位、回看前后乐句 | 全屏优先跟谱，记住用户选择。手动翻谱时暂停自动滚动，提供「回到当前」。手机横屏和桌面都清楚可读 |
-| 和声 | 在同一谱面上打开和弦、级数与调性，按需展开简短解读 | 一次操作即可开关。区别原谱标记、自动推断与人工校订。没有可靠结果时留空，分析延迟不阻塞播放 |
-| 结构 | 在时间轴上找主题、段落、转调和再现，点击重听 | 先做少量有依据的人工标注。按作品实际曲式组织，其他作品保留普通进度条 |
+| Listening | See the cover, title, movement and performance details and manage the queue | Keep the whole performance available with analysis and tools hidden. |
+| Score | Follow the notation, seek by note and revisit adjacent phrases | Prioritize the score in full screen and remember the choice. Pause automatic scrolling during manual page turns and offer a way back to the current bar. Keep the score legible on desktop and landscape phones. |
+| Harmony | Show chords, scale degrees and keys on the same score and expand short explanations | Make this a single toggle. Distinguish written markings, estimates and editorial corrections. Leave uncertain results blank and keep playing while analysis loads. |
+| Structure | Replay themes, sections, modulations and recapitulations from the timeline | Start with a few well-supported manual annotations. Follow the actual form of each piece and keep the standard progress bar elsewhere. |
 
-换视图保持当前演奏和进度。换演绎时按乐谱位置对齐，包括反复的第几遍。缺少可靠映射时明确提示可选起点。音符高亮克制，点按不留下选框，键盘定位保留焦点提示。
+Changing views preserves the performance and position. Changing performances uses the written position and repeat pass to align the two versions. If the mapping is uncertain, offer explicit starting points. Keep note highlighting subtle. Tapping a note should leave no selection box. Keyboard navigation needs a visible focus cue.
 
-例如，听巴赫的二部创意曲时，可以跟着提示先听右手，再听左手如何接过动机。听众随时能关掉提示，继续听完整首。推荐下一首时，也可以说清楚它和当前作品在节奏、调性或伴奏织体上有什么共同点。
+For example, when listening to a Bach two-part invention, a cue might draw attention to a motif in the right hand and then to its return in the left. Listeners can hide cues at any time. A recommendation can explain how the next piece shares a rhythm, key or accompaniment texture with the current piece.
 
-## 作品、谱本与声音
+## Works, editions and performances
 
-- **作品决定找不找得到。** 用作曲家、目录体系和编号、作品内序号识别作品，另记乐章、小曲及顺序。保留中文名、原名、俗名和常见输入。无编号作品要有稳定标识。
-- **谱本决定看见什么。** 一个乐章可以有多个版本，一份谱也可能覆盖整部作品。保留既有曲谱 ID、来源、制谱者、授权和修订历史。钢琴原作、改编与四手联弹分别标明。
-- **演绎决定听见什么。** 为每个可听条目准备稳定的基础演奏，重点作品再挑选高质量演绎。检查力度、乐句呼吸、踏板、杂音、尾音和乐章间停顿。明确区分原谱渲染、AI 演绎和获授权的真人录音。
-- **长期目标是尽可能完整地覆盖古典钢琴作品。** 优先补齐听众常找的整套作品。公开进度按作品和乐章计算，同一曲的多个谱本与演绎单独计数。
+- **Works** are the basis of search. Identify a work by composer, catalogue system, catalogue number and sequence within the opus. Record movements and individual pieces in order. Preserve Chinese titles, original names, familiar nicknames and common queries. Give unnumbered works stable IDs.
+- **Editions** determine the notation. One movement may have several editions, and one score may cover a whole work. Preserve existing score IDs, sources, engravers, licenses and revision history. Distinguish piano originals, arrangements and piano four hands.
+- **Performances** determine what listeners hear. Provide a reliable baseline for each playable entry and curate additional performances for key works. Review dynamics, phrasing, pedal use, noise, note releases and pauses between movements. Label score playbacks, AI interpretations and licensed human recordings separately.
+- **Coverage** should eventually extend to as much of the classical piano repertoire as possible. Complete frequently requested sets first. Report progress by work and movement, counting editions and performances separately.
 
-## 开发顺序
+## Development priorities
 
-| 阶段 | 交付 | 怎样验收 |
+| Priority | Deliverable | Acceptance criteria |
 | --- | --- | --- |
-| P0 · 找到 | 核心作品目录、乐章归组、中文与编号搜索、缺章清单 | 「肖邦夜曲」与「肖邦 夜曲」结果一致，Op. 9 No. 2 不混入 Op. 90。曲库暂缺时显示缺口，避免误导。已收录的《悲怆》第二乐章能用中文连写找到 |
-| P0 · 听完 | 一键全曲、顺序连播、持续播放、可靠的默认演绎 | 《月光奏鸣曲》按 I → II → III 播放。搜下一首不中断，离开后恢复同一版本与位置。记录冷启动与再次播放从点按到发声的耗时 |
-| P0 · 看懂 | 播放页直接切换跟谱与和声，优先打磨手机体验 | 播放、暂停、点击音符、拖动进度、跨页和反复时，乐谱与和声不丢位置。关闭和声不打断音乐 |
-| P1 · 常回来听 | 作曲家主页、专题歌单、收藏与历史、离线、后台和锁屏控制 | 整套可收藏、可续听。在目标手机上实测锁屏、切回和弱网，明确平台限制 |
-| P2 · 深入探索 | 人工导赏、结构时间轴、多演绎、能解释原因的相似推荐 | 从导赏直接跳到对应乐句，切换版本后仍能对照同一处 |
-| P3 · 演绎与创作 | 继续打磨扒谱、导入、AI 演奏与导出工具 | 在作品详情或工具入口可找到，高级参数不占日常听歌的主界面 |
+| P0 · Find a piece | Core work catalogue, movement grouping, Chinese and catalogue-number search, list of missing movements | `肖邦夜曲` and `肖邦 夜曲` return identical results. Op. 9 No. 2 excludes Op. 90. Mark unavailable music clearly. Find the second movement of the *Pathétique* using a Chinese query without spaces. |
+| P0 · Listen through | One-click playback of complete works, ordered queues, uninterrupted listening and a dependable default performance | Play the *Moonlight Sonata* from I through III. Keep playing while searching. Restore the same performance and position on return. Measure time from play to sound on first and repeat visits. |
+| P0 · Follow the music | Switch between score and harmony in the player, starting on mobile | Keep notation and harmony aligned through play, pause, note selection, scrubbing, page turns and repeats. Hiding harmony keeps the music playing. |
+| P1 · Return to listening | Composer pages, themed playlists, favourites, history, offline listening, background and lock-screen controls | Save and resume a complete set. Test screen locking, returning to the app and weak connections on target phones. Document platform limitations. |
+| P2 · Explore further | Editorial listening guides, structural timelines, alternative performances and recommendations with reasons | Jump from a guide to the phrase it describes and compare the same passage across performances. |
+| P3 · Create a performance | Improve transcription, import, AI performance and export | Make tools easy to find from work details or a tools menu. Keep advanced settings out of everyday listening controls. |
 
-曲库建设贯穿每个阶段。新功能优先用一部多乐章作品、一首带反复的短曲和一首复调作品贯通验证，再扩到全库。每次迭代保留真实浏览器的检索结果、播放和跟谱记录、桌面与手机截图。跟踪指定曲集的缺章数、典型搜索首条命中率、到发声时间、连续播放与同步失败数。
+Expand the library at every stage. Test each new feature end to end on a multi-movement work, a short piece with repeats and a polyphonic piece before rolling it out across the catalogue. Keep search results, playback and score-following logs and desktop and mobile screenshots from real browsers. Track missing movements in selected sets, first-result accuracy for common searches, time to first sound, queue failures and synchronization errors.
 
-## 免费与开放
+## Free access and open development
 
-听众免费使用。公开曲库不依赖付费曲源、订阅 API 或必须购买的识谱服务。优先利用许可清晰的数字谱、浏览器本地演奏和社区校订。导入个人乐谱不等于同意公开分享。
+Listening is free. Build the public library without paid score sources, subscription APIs or mandatory paid recognition services. Prefer clearly licensed digital editions, on-device playback and community review. Importing a private score does not grant permission to publish it.
 
-开源发布前，先为项目自有代码明确[代码许可证](https://docs.github.com/en/repositories/managing-your-repositorys-settings-and-features/customizing-your-repository/licensing-a-repository)，对乐谱版本、模型、采样和录音分别声明许可与来源。公开贡献应让下一位维护者能够复原谱本、查到授权依据并复验演奏。曲目请求、别名修正和校谱也都是有价值的贡献。
+Before an open-source release, choose a [license for the project’s own code](https://docs.github.com/en/repositories/managing-your-repositorys-settings-and-features/customizing-your-repository/licensing-a-repository). Document the sources and licenses of score editions, models, samples and recordings separately. Contributions should give the next maintainer enough information to reproduce an edition, verify its permissions and check playback. Requests for pieces, alias corrections and score reviews are also welcome.
