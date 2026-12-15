@@ -11,13 +11,7 @@ import { rate, recordingPiano } from './record-piano.mjs';
 import { albums } from '../src/store/featured.ts';
 import { lilyEditions } from './lily-editions.mjs';
 
-// Keep the optional 3D study separate from the six featured recordings.
-const study = process.argv.includes('--hands');
-const records = study ? [{
-  score: 'beethoven_fur_elise', artist: 'L. van Beethoven', opus: 'Für Elise · WoO 59',
-  credit: 'Stelios Samelis',
-}] : albums;
-const output = study ? 'src/assets/hands/' : 'src/assets/records/full/';
+const output = 'src/assets/records/full/';
 const json = async path => JSON.parse(await readFile(path));
 const edition = 'src/assets/score-playback/';
 const digests = await json(edition + 'index.json');
@@ -25,7 +19,7 @@ const signs = await json(edition + 'ornaments.json');
 const rolls = await json(edition + 'arpeggios.json');
 const sources = new Map();
 for await (const { id, source } of lilyEditions()) {
-  if (records.some(album => album.score === id)) sources.set(id, source);
+  if (albums.some(album => album.score === id)) sources.set(id, source);
 }
 const server = await createServer({ configFile: false, appType: 'custom',
   server: { middlewareMode: true, hmr: false, watch: null }, optimizeDeps: { noDiscovery: true } });
@@ -103,7 +97,7 @@ async function render(record) {
     track.addNote({ midi: n.p, time: n.s, duration: n.d, velocity: Math.max(.01, Math.min(1, n.v / 127)) });
   for (const cc of take.midi.pedals)
     track.addCC({ number: cc.number, time: cc.time, value: cc.value / 127 });
-  if (!study) await writeFile(base + '.mid', midi.toArray());
+  await writeFile(base + '.mid', midi.toArray());
   await writeFile(base + '.sync.bin', gzipSync(JSON.stringify({ digest, notes }), { level: 9 }));
   console.log(id, data.notes.length, 'written attacks,', notes.length, 'performed,', length / rate, 'seconds');
   return length / rate;
@@ -112,7 +106,7 @@ async function render(record) {
 try {
   await mkdir(output, { recursive: true });
   const durations = {};
-  for (const record of records) durations[record.score] = await render(record);
+  for (const record of albums) durations[record.score] = await render(record);
   await writeFile(output + 'durations.json', JSON.stringify(durations, null, 2) + '\n');
 } finally {
   await server.close();

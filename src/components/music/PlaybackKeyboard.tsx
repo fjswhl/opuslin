@@ -14,12 +14,7 @@ import { atTime } from '../../engine/followScore';
 const sharpWidth = 0.6;
 const sharpOffset = [0, -1 / 6, 0, 1 / 6, 0, 0, -1 / 4, 0, 0, 0, 1 / 4, 0];
 
-export function keyCenter(pitch: number) {
-  const key = pianoKeys[pitch - 21];
-  return key.center + (key.black ? sharpWidth * sharpOffset[pitch % 12] : 0);
-}
-
-export function keyboardLayout(midi: Midi, notes: SimpleNote[]) {
+function keyboardLayout(midi: Midi, notes: SimpleNote[]) {
   const pitched = notes.filter((n) => n.p >= 21 && n.p <= 108 && n.ch !== 9).sort((a, b) => a.s - b.s);
   const { hand } = handsFor(midi, pitched);
   // Keep a stable four-octave core. Extend it once for the whole piece, so a
@@ -33,7 +28,7 @@ export function keyboardLayout(midi: Midi, notes: SimpleNote[]) {
     right = Math.min(whiteKeyCount, Math.max(right, Math.ceil(center + 1)));
     const end = n.s + Math.min(n.keyDuration ?? n.d, n.d);
     latest = Math.max(latest, end);
-    return { start: n.s, end, latest, pitch: n.p, hand: hand.get(n)!, velocity: n.v };
+    return { start: n.s, end, latest, pitch: n.p, hand: hand.get(n)! };
   });
   const keys = pianoKeys.filter((k) => k.center > left && k.center < right);
   return { keys, events, left, width: 100 / (right - left) };
@@ -50,14 +45,7 @@ export function PlaybackKeyboard({
   notes: SimpleNote[];
   clock?: () => number;
 }) {
-  const layout = useMemo(() => keyboardLayout(midi, notes), [midi, notes]);
-  return <Keyboard layout={layout} clock={clock} />;
-}
-
-export type KeyboardLayout = ReturnType<typeof keyboardLayout>;
-
-export function Keyboard({ layout, clock }: { layout: KeyboardLayout; clock: () => number }) {
-  const { keys, events, left, width } = layout;
+  const { keys, events, left, width } = useMemo(() => keyboardLayout(midi, notes), [midi, notes]);
   const piano = useRef<HTMLDivElement>(null);
 
   useEffect(() => bindKeyboard(piano.current!), [keys]);
@@ -104,7 +92,7 @@ export function Keyboard({ layout, clock }: { layout: KeyboardLayout; clock: () 
       aria-label={t('钢琴键盘')}
       aria-description={t('点击或滑动琴键演奏。用左右方向键选音，按空格或回车弹奏。')}
     >
-      {keys.map(({ pitch, black }) => (
+      {keys.map(({ pitch, center, black }) => (
         <Button
           key={pitch}
           type="button"
@@ -114,7 +102,7 @@ export function Keyboard({ layout, clock }: { layout: KeyboardLayout; clock: () 
           aria-label={pitchName(pitch)}
           className={black ? 'black' : 'white'}
           style={{
-            left: (keyCenter(pitch) - left - (black ? sharpWidth / 2 : 0.5)) * width + '%',
+            left: (center - left - (black ? sharpWidth * (0.5 - sharpOffset[pitch % 12]) : 0.5)) * width + '%',
             width: (black ? sharpWidth : 1) * width + '%',
           }}
         >

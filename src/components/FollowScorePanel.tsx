@@ -12,7 +12,6 @@ import { useStudioStore } from '../store/useStudioStore';
 
 type HarmonyProps = { harmony: Harmony; degrees: boolean;
   recording?: Recording;
-  oneSystem?: boolean;
   playing?: boolean;
   onTimeline?: (timeline:ReturnType<typeof followTimeline>)=>void;
 };
@@ -83,7 +82,7 @@ export function SystemImages({ row, page, pageBox, book, cue, fail }: {
   </>;
 }
 
-function ScoreWindow({ score, sources, fail, harmony, degrees, onTimeline, recording, playing, oneSystem }: { score: FollowScore; sources: string[]; fail: () => void } & HarmonyProps) {
+function ScoreWindow({ score, sources, fail, harmony, degrees, onTimeline, recording, playing }: { score: FollowScore; sources: string[]; fail: () => void } & HarmonyProps) {
   const book = !!(recording || onTimeline);
   const labels = useHarmonyLayout(score, harmony);
   const isPlaying = useStudioStore(s => playing ?? s.isPlaying);
@@ -129,7 +128,7 @@ function ScoreWindow({ score, sources, fail, harmony, degrees, onTimeline, recor
   const shortLandscape = useSyncExternalStore(watchScoreHeight, singleSystemScore);
   const canRegenerate = useStudioStore(s => !recording && !s.liveActive && s.activeTrack !== 'score' &&
     !!s.takes.find(take => take.id === s.activeTakeId && take.model === 'pianoflow')?.perfState);
-  const singleRow = book && !canRegenerate && (oneSystem || shortLandscape);
+  const singleRow = book && !canRegenerate && shortLandscape;
   const busy = useStudioStore(s => s.busy);
   const index = timeline[position.index] ? position.index : 0;
   const selection = useScoreRangeSelection(canRegenerate && !busy, index);

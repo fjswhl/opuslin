@@ -13,12 +13,6 @@ The [package notices](https://opuslin.uk/notices/npm.txt) include versions, lice
 - **MIDI and synthesis.** The player uses @tonejs/midi, midi-file and the SpessaSynth core and AudioWorklet libraries by Spessasus (Apache-2.0). SoundFont® is a registered trademark of Creative Technology Ltd. The [PlanetScore MIDI parser and MusicXML converter](src/vendor/planetscore/README.md) use ES module imports and exports for bundling. See the [PlanetScore MIT license](public/licenses/PlanetScore.txt).
 - **Inference.** ONNX Runtime Web and ONNX Runtime Common use the [Microsoft MIT license](public/notices/onnxruntime/LICENSE.txt). The [ONNX Runtime third-party notices](public/notices/onnxruntime/ThirdPartyNotices.txt) accompany the browser runtime. These notices cover the upstream distribution, which includes components beyond the Web build.
 
-## Hand study
-
-Miodrag Sejic (DigitalN8m4r3) released the [Godot XR Tools hand models](https://github.com/GodotVR/godot-xr-tools/blob/6fc5361db295c12b5e51ee5b9fee09751a4458e7/addons/godot-xr-tools/hands/License.md) under CC0 1.0. Opuslin subdivided the [right-hand mesh](https://github.com/GodotVR/godot-xr-tools/blob/6fc5361db295c12b5e51ee5b9fee09751a4458e7/addons/godot-xr-tools/hands/model/hand_r.gltf), extended the wrist and added vertex shading and nail coordinates. Three.js renders the posed rig and its reflection.
-
-Bach and Chopin use the [Discover recordings](src/assets/records/CREDITS.md) and their respective edition licenses. The study adds a performance of Beethoven’s Für Elise, WoO 59, based on [Stelios Samelis’s public-domain edition](https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=931). Run `node scripts/render-records.mjs --hands` with the same setup as the Discover recordings to render its MP3 and note timing data.
-
 ## LilyPond and its corresponding source
 
 Opuslin delivers LilyPond 2.26.0 to browsers using [@sightread/lilypond-wasm 0.2.0](https://github.com/sightread/lilypond-wasm/tree/c6f21637ef7e9b75f5ab64a06f2762311f564f46). Jake Fried’s JavaScript port, patches and build scripts and the LilyPond program are licensed under GPL-3.0-or-later. The Opuslin application uses the combination provisions of section 13 of GPLv3 and AGPLv3. Each part retains its own license.

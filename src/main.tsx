@@ -1,4 +1,4 @@
-import { lazy, StrictMode, Suspense } from 'react';
+import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import './index.css';
 import './records.css';
@@ -18,18 +18,12 @@ function openKeyLink() {
   history.replaceState(history.state, '', '#editor');
   void useScoreStore.getState().selectPreset(key.id, false, undefined, undefined, key.choice);
 }
-
-// The hand study is opt-in. Keep the rig and renderer off normal playback paths.
-const study = location.pathname === '/' && new URLSearchParams(location.search).has('hands');
-const Hands = lazy(() => import('./components/hands/Hands'));
-if (!study) {
-  openKeyLink();
-  window.addEventListener('hashchange', openKeyLink);
-  enterRecordPage();
-  startPwa();
-}
+openKeyLink();
+window.addEventListener('hashchange', openKeyLink);
+enterRecordPage();
+startPwa();
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
-    {study ? <Suspense fallback={<span role="status">Opuslin…</span>}><Hands /></Suspense> : <App />}
+    <App />
   </StrictMode>,
 );
