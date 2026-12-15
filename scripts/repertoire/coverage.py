@@ -4,7 +4,7 @@ import re
 from collections import defaultdict, Counter
 
 from beethoven import SONATAS
-from cycles import MOZART, movements
+from cycles import ALBUM_POSITIONS, BACH_MEMBERS, MOZART, movements
 from snapshot import DIRECTORY, read_table
 from metadata import url
 
@@ -59,6 +59,26 @@ SERIES = {
     "2567": ("李斯特 · 超技练习曲 S.139", 12),
     "2799": ("舒曼 · 童年情景 Op.15", 13),
     "7983": ("布格缪勒 · 25 首练习曲 Op.100", 25),
+    "3340": ("贝多芬 · 七首小品 Op.33", 7),
+    "3338": ("贝多芬 · 十一首小品 Op.119", 11),
+    "3342": ("贝多芬 · 六首小品 Op.126", 6),
+    "3722": ("穆索尔斯基 · 图画展览会", 16),
+    "6617": ("克莱门蒂 · 六首小奏鸣曲 Op.36", 17),
+    "180600": ("巴赫 · 六首小前奏曲 BWV 933–938", 6),
+    "3267": ("巴赫 · 二部创意曲 BWV 772–786", 15),
+    "3268": ("巴赫 · 三部创意曲 BWV 787–801", 15),
+    "2982": ("巴赫 · 哥德堡变奏曲 BWV 988", 31),
+    "9363": ("斯克里亚宾 · 二十四首前奏曲 Op.11", 24),
+    "7375": ("斯克里亚宾 · 十二首练习曲 Op.8", 12),
+    "7388": ("斯克里亚宾 · 八首练习曲 Op.42", 8),
+    "2592": ("李斯特 · 安慰曲 S.172 定稿", 6),
+    "2598": ("李斯特 · 爱之梦 S.541", 3),
+    "10294": ("李斯特 · 两首音乐会练习曲 S.145", 2),
+    "2187": ("舒曼 · 帕格尼尼随想曲练习 Op.3", 6),
+    "2182": ("舒曼 · 帕格尼尼音乐会练习曲 Op.10", 6),
+    "5510": ("拉赫玛尼诺夫 · 第二钢琴奏鸣曲 Op.36（1931 年版）", 3),
+    "4215": ("萨蒂 · 三首裸体歌舞", 3),
+    "7506": ("萨蒂 · 玄秘曲第 1–3 首", 3),
 }
 
 
@@ -81,11 +101,21 @@ def coverage():
     for row in movements():
         pid = row["page_id"]
         if pid in series:
+            if scope := ALBUM_POSITIONS.get(int(pid)):
+                pos = int(row["position"])
+                if pos not in scope:
+                    continue
+                row["position"] = str(scope.index(pos) + 1)
             parts[pid].append(row)
     found = defaultdict(list)
     with (DIRECTORY / "pianora.csv").open(encoding="utf-8-sig") as fp:
         for row in csv.DictReader(fp):
             pid = row["page_id"]
+            if member := BACH_MEMBERS.get(int(pid or 0)):
+                volume, expected = member
+                pid = str(volume)
+                if positions.get(row["score_id"]) != str(expected):
+                    raise ValueError(f"Check the individual BWV page for {row['score_id']}")
             if pid not in series:
                 continue
             sid = row["score_id"]
@@ -117,6 +147,8 @@ def coverage():
         for part in parts[pid]:
             ids = found.pop((pid, part["position"]), [])
             catalogue = MOZART[int(pid)][1].replace(" ", "") if int(pid) in MOZART else w["catalogue"].split(" ;")[0]
+            if pid == "2592":
+                catalogue = "S.172"
             yield dict(series=series[pid][0], page_id=pid, catalogue=catalogue,
                        position=part["position"], section=part["title"], score_ids=" | ".join(ids),
                        status="目录有谱" if ids else "未见单独谱目",

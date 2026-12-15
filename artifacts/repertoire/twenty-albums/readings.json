@@ -1,0 +1,609 @@
+{
+  "bach_bwv936": {
+    "musescoreRoundTrip": true,
+    "performed": 96,
+    "route": "1–20,1–48,21–48",
+    "written": 48,
+    "writtenHeads": 506
+  },
+  "bach_bwv937": {
+    "musescoreRoundTrip": true,
+    "performed": 40,
+    "route": "1–10,1–20,11–20",
+    "written": 20,
+    "writtenHeads": 477
+  },
+  "bach_bwv938": {
+    "musescoreRoundTrip": true,
+    "performed": 96,
+    "route": "1–20,1–19,21–49,22–48,50",
+    "written": 50,
+    "writtenHeads": 436
+  },
+  "beethoven_op119_1": {
+    "meiDefault": "1–25,18–24,26–34,27–33,35–77",
+    "musescoreRoundTrip": true,
+    "performed": 91,
+    "route": "1–25,18–24,26–34,27–33,35–77",
+    "written": 77,
+    "writtenHeads": 663
+  },
+  "beethoven_op126_1": {
+    "meiDefault": "1–49,18–49",
+    "musescoreRoundTrip": true,
+    "performed": 81,
+    "route": "1–49,18–49",
+    "written": 49,
+    "writtenHeads": 561
+  },
+  "beethoven_op126_4": {
+    "meiDefault": "1–9,1–53,10–52,54–117,109–221",
+    "musescoreRoundTrip": true,
+    "performed": 282,
+    "route": "1–9,1–53,10–52,54–117,109–221",
+    "written": 221,
+    "writtenHeads": 1760
+  },
+  "clementi_op36_2_1": {
+    "musescoreRoundTrip": true,
+    "performed": 122,
+    "route": "1–23,1–61,24–61",
+    "written": 61,
+    "writtenHeads": 554
+  },
+  "clementi_op36_2_2": {
+    "musescoreRoundTrip": true,
+    "performed": 28,
+    "route": "1–28",
+    "written": 28,
+    "writtenHeads": 253
+  },
+  "clementi_op36_2_3": {
+    "musescoreRoundTrip": true,
+    "performed": 111,
+    "route": "1–111",
+    "written": 111,
+    "writtenHeads": 724
+  },
+  "imslp_clementi-op36-3-mvt1": {
+    "performed": 128,
+    "route": "1–26,1–64,27–64",
+    "written": 64,
+    "writtenHeads": 1047
+  },
+  "imslp_clementi-op36-3-mvt2": {
+    "performed": 32,
+    "route": "1–8,1–16,9–16",
+    "written": 16,
+    "writtenHeads": 136
+  },
+  "imslp_clementi-op36-3-mvt3": {
+    "performed": 82,
+    "route": "1–82",
+    "written": 82,
+    "writtenHeads": 867
+  },
+  "imslp_clementi-op36-4-mvt1": {
+    "performed": 142,
+    "route": "1–30,1–71,31–71",
+    "written": 71,
+    "writtenHeads": 855
+  },
+  "imslp_clementi-op36-4-mvt2": {
+    "performed": 46,
+    "route": "1–46",
+    "written": 46,
+    "writtenHeads": 465
+  },
+  "imslp_clementi-op36-4-mvt3": {
+    "performed": 80,
+    "route": "1–52,1–28",
+    "written": 53,
+    "writtenHeads": 730
+  },
+  "imslp_clementi-op36-5-mvt1": {
+    "performed": 172,
+    "route": "1–35,1–86,36–86",
+    "written": 86,
+    "writtenHeads": 1353
+  },
+  "imslp_clementi-op36-5-mvt2": {
+    "performed": 82,
+    "route": "1–82",
+    "written": 82,
+    "writtenHeads": 695
+  },
+  "imslp_clementi-op36-5-mvt3": {
+    "performed": 173,
+    "route": "1–114,1–59",
+    "written": 115,
+    "writtenHeads": 962
+  },
+  "imslp_clementi-op36-6-mvt1": {
+    "performed": 184,
+    "route": "1–39,1–92,40–92",
+    "written": 92,
+    "writtenHeads": 1566
+  },
+  "imslp_clementi-op36-6-mvt2": {
+    "performed": 90,
+    "route": "1–65,1–25",
+    "written": 65,
+    "writtenHeads": 974
+  },
+  "imslp_liszt-consolation-2": {
+    "performed": 83,
+    "route": "1–83",
+    "written": 83,
+    "writtenHeads": 824
+  },
+  "imslp_liszt-consolation-5": {
+    "performed": 60,
+    "route": "1–60",
+    "written": 60,
+    "writtenHeads": 759
+  },
+  "imslp_liszt-consolation-6": {
+    "performed": 101,
+    "route": "1–101",
+    "written": 101,
+    "writtenHeads": 1205
+  },
+  "imslp_liszt-liebestraum-1": {
+    "performed": 123,
+    "route": "1–123",
+    "written": 123,
+    "writtenHeads": 1836
+  },
+  "imslp_liszt-liebestraum-2": {
+    "performed": 75,
+    "route": "1–75",
+    "written": 75,
+    "writtenHeads": 1348
+  },
+  "imslp_mussorgsky-pictures-baba-yaga": {
+    "performed": 211,
+    "route": "1–211",
+    "written": 211,
+    "writtenHeads": 2604
+  },
+  "imslp_mussorgsky-pictures-ballet-unhatched-chicks": {
+    "performed": 64,
+    "route": "1–22,1–42",
+    "written": 42,
+    "writtenHeads": 393
+  },
+  "imslp_mussorgsky-pictures-bydlo": {
+    "performed": 64,
+    "route": "1–64",
+    "written": 64,
+    "writtenHeads": 1075
+  },
+  "imslp_mussorgsky-pictures-catacombae": {
+    "performed": 30,
+    "route": "1–30",
+    "written": 30,
+    "writtenHeads": 179
+  },
+  "imslp_mussorgsky-pictures-gnomus": {
+    "performed": 127,
+    "route": "1–28,1–99",
+    "written": 99,
+    "writtenHeads": 843
+  },
+  "imslp_mussorgsky-pictures-goldenberg-schmuyle": {
+    "performed": 30,
+    "route": "1–30",
+    "written": 30,
+    "writtenHeads": 886
+  },
+  "imslp_mussorgsky-pictures-limoges": {
+    "performed": 40,
+    "route": "1–40",
+    "written": 40,
+    "writtenHeads": 1697
+  },
+  "imslp_mussorgsky-pictures-old-castle": {
+    "performed": 107,
+    "route": "1–107",
+    "written": 107,
+    "writtenHeads": 1248
+  },
+  "imslp_mussorgsky-pictures-promenade-2": {
+    "performed": 12,
+    "route": "1–12",
+    "written": 12,
+    "writtenHeads": 217
+  },
+  "imslp_mussorgsky-pictures-promenade-4": {
+    "performed": 10,
+    "route": "1–10",
+    "written": 10,
+    "writtenHeads": 223
+  },
+  "imslp_mussorgsky-pictures-tuileries": {
+    "performed": 30,
+    "route": "1–30",
+    "written": 30,
+    "writtenHeads": 682
+  },
+  "imslp_scriabin-etude-op8-1": {
+    "performed": 53,
+    "route": "1–53",
+    "written": 53,
+    "writtenHeads": 1515
+  },
+  "imslp_scriabin-etude-op8-10": {
+    "performed": 122,
+    "route": "1–122",
+    "written": 122,
+    "writtenHeads": 2103
+  },
+  "imslp_scriabin-etude-op8-11": {
+    "performed": 54,
+    "route": "1–54",
+    "written": 54,
+    "writtenHeads": 1443
+  },
+  "imslp_scriabin-etude-op8-2": {
+    "performed": 26,
+    "route": "1–26",
+    "written": 26,
+    "writtenHeads": 901
+  },
+  "imslp_scriabin-etude-op8-3": {
+    "performed": 122,
+    "route": "1–122",
+    "written": 122,
+    "writtenHeads": 2089
+  },
+  "imslp_scriabin-etude-op8-4": {
+    "performed": 25,
+    "route": "1–25",
+    "written": 25,
+    "writtenHeads": 762
+  },
+  "imslp_scriabin-etude-op8-5": {
+    "performed": 58,
+    "route": "1–58",
+    "written": 58,
+    "writtenHeads": 1532
+  },
+  "imslp_scriabin-etude-op8-6": {
+    "performed": 65,
+    "route": "1–65",
+    "written": 65,
+    "writtenHeads": 1413
+  },
+  "imslp_scriabin-etude-op8-7": {
+    "performed": 78,
+    "route": "1–78",
+    "written": 78,
+    "writtenHeads": 1692
+  },
+  "imslp_scriabin-etude-op8-8": {
+    "performed": 61,
+    "route": "1–61",
+    "written": 61,
+    "writtenHeads": 1226
+  },
+  "imslp_scriabin-etude-op8-9": {
+    "performed": 103,
+    "route": "1–103",
+    "written": 103,
+    "writtenHeads": 3882
+  },
+  "pdmx_1403641": {
+    "performed": 115,
+    "route": "1–9,1–18,10–27,19–36,28–36,1–18,37–61",
+    "written": 61,
+    "writtenHeads": 459
+  },
+  "pdmx_2495501": {
+    "performed": 99,
+    "route": "1–99",
+    "written": 99,
+    "writtenHeads": 3530
+  },
+  "pdmx_5412514": {
+    "performed": 138,
+    "route": "1–138",
+    "written": 138,
+    "writtenHeads": 5090
+  },
+  "pdmx_5447461": {
+    "performed": 78,
+    "route": "1–78",
+    "written": 78,
+    "writtenHeads": 2528
+  },
+  "pdmx_5447761": {
+    "performed": 240,
+    "route": "1–240",
+    "written": 240,
+    "writtenHeads": 5003
+  },
+  "pdmx_5591577": {
+    "performed": 83,
+    "route": "1–23,5–22,24–65",
+    "written": 65,
+    "writtenHeads": 2526
+  },
+  "pdmx_5600416": {
+    "performed": 112,
+    "route": "1–112",
+    "written": 112,
+    "writtenHeads": 1895
+  },
+  "pdmx_5609326": {
+    "performed": 29,
+    "route": "1–29",
+    "written": 29,
+    "writtenHeads": 475
+  },
+  "pdmx_5617426": {
+    "performed": 106,
+    "route": "1–9,1–18,10–27,19–44,28–62",
+    "written": 62,
+    "writtenHeads": 1083
+  },
+  "pdmx_5625517": {
+    "performed": 90,
+    "route": "1–13,5–34,27–42,35–41,43–66",
+    "written": 66,
+    "writtenHeads": 986
+  },
+  "pdmx_5640508": {
+    "performed": 61,
+    "route": "1–8,1–53",
+    "written": 53,
+    "writtenHeads": 1224
+  },
+  "pdmx_5647841": {
+    "performed": 150,
+    "route": "1–24,1–75,25–75",
+    "written": 75,
+    "writtenHeads": 2594
+  },
+  "pdmx_5657316": {
+    "performed": 70,
+    "route": "1–18,1–52",
+    "written": 52,
+    "writtenHeads": 2375
+  },
+  "pdmx_5666533": {
+    "performed": 106,
+    "route": "1–27,1–79",
+    "written": 79,
+    "writtenHeads": 2056
+  },
+  "pdmx_5670715": {
+    "performed": 176,
+    "route": "1–56,1–120",
+    "written": 120,
+    "writtenHeads": 3636
+  },
+  "pdmx_5685248": {
+    "performed": 93,
+    "route": "1–93",
+    "written": 93,
+    "writtenHeads": 2105
+  },
+  "pdmx_5693333": {
+    "performed": 154,
+    "route": "1–50,25–128",
+    "written": 128,
+    "writtenHeads": 2417
+  },
+  "pdmx_5842273": {
+    "performed": 24,
+    "route": "1–24",
+    "written": 24,
+    "writtenHeads": 676
+  },
+  "pdmx_6028898": {
+    "performed": 60,
+    "route": "1–20,1–40",
+    "written": 40,
+    "writtenHeads": 354
+  },
+  "pdmx_6282292": {
+    "performed": 89,
+    "route": "1–89",
+    "written": 89,
+    "writtenHeads": 1942
+  },
+  "pdmx_6286567": {
+    "performed": 168,
+    "route": "1–168",
+    "written": 168,
+    "writtenHeads": 3304
+  },
+  "pdmx_6296555": {
+    "performed": 174,
+    "route": "1–174",
+    "written": 174,
+    "writtenHeads": 2468
+  },
+  "pdmx_6325171": {
+    "performed": 56,
+    "route": "1–56",
+    "written": 56,
+    "writtenHeads": 2401
+  },
+  "pdmx_6356226": {
+    "performed": 32,
+    "route": "1–8,1–16,9–16",
+    "written": 16,
+    "writtenHeads": 389
+  },
+  "pdmx_6356464": {
+    "performed": 96,
+    "route": "1–24,1–48,25–48",
+    "written": 48,
+    "writtenHeads": 453
+  },
+  "pdmx_693756": {
+    "performed": 76,
+    "route": "1–76",
+    "written": 76,
+    "writtenHeads": 678
+  },
+  "trompa_beethoven_op119_10": {
+    "meiDefault": "1–8,1–7,9–13",
+    "musescoreRoundTrip": true,
+    "performed": 20,
+    "route": "1–8,1–7,9–13",
+    "written": 13,
+    "writtenHeads": 86
+  },
+  "trompa_beethoven_op119_11": {
+    "meiDefault": "1–4,1–22",
+    "musescoreRoundTrip": true,
+    "performed": 26,
+    "route": "1–4,1–22",
+    "written": 22,
+    "writtenHeads": 360
+  },
+  "trompa_beethoven_op119_2": {
+    "meiDefault": "1–41",
+    "performed": 41,
+    "route": "1–41",
+    "written": 41,
+    "writtenHeads": 538
+  },
+  "trompa_beethoven_op119_4": {
+    "meiDefault": "1–9,1–8,10–19,11–19",
+    "musescoreRoundTrip": true,
+    "performed": 36,
+    "route": "1–9,1–8,10–19,11–19",
+    "written": 19,
+    "writtenHeads": 256
+  },
+  "trompa_beethoven_op119_5": {
+    "meiDefault": "2–9,2–8,10–18,11–17,19–29",
+    "musescoreRoundTrip": true,
+    "performed": 43,
+    "route": "1–9,2–8,10–18,11–17,19–29",
+    "written": 29,
+    "writtenHeads": 436
+  },
+  "trompa_beethoven_op119_6": {
+    "meiDefault": "1–70",
+    "musescoreRoundTrip": true,
+    "performed": 70,
+    "route": "1–70",
+    "written": 70,
+    "writtenHeads": 910
+  },
+  "trompa_beethoven_op119_7": {
+    "meiDefault": "1–27",
+    "musescoreRoundTrip": true,
+    "performed": 27,
+    "route": "1–27",
+    "written": 27,
+    "writtenHeads": 368
+  },
+  "trompa_beethoven_op119_8": {
+    "meiDefault": "1–8,1–20,9–20",
+    "performed": 40,
+    "route": "1–8,1–20,9–20",
+    "written": 20,
+    "writtenHeads": 221
+  },
+  "trompa_beethoven_op119_9": {
+    "meiDefault": "1–8,1–20,9–20",
+    "performed": 40,
+    "route": "1–8,1–20,9–20",
+    "written": 20,
+    "writtenHeads": 186
+  },
+  "trompa_beethoven_op126_2": {
+    "meiDefault": "1–27,1–26,28–91,29–90,92",
+    "musescoreRoundTrip": true,
+    "performed": 180,
+    "route": "1–27,1–26,28–91,29–90,92",
+    "written": 92,
+    "writtenHeads": 796
+  },
+  "trompa_beethoven_op126_3": {
+    "meiDefault": "1–52",
+    "musescoreRoundTrip": true,
+    "performed": 52,
+    "route": "1–52",
+    "written": 52,
+    "writtenHeads": 695
+  },
+  "trompa_beethoven_op126_5": {
+    "meiDefault": "1–16,1–15,17–33,18–43",
+    "musescoreRoundTrip": true,
+    "performed": 74,
+    "route": "1–16,1–15,17–33,18–43",
+    "written": 43,
+    "writtenHeads": 514
+  },
+  "trompa_beethoven_op126_6": {
+    "meiDefault": "1–21,7–53,22–74",
+    "musescoreRoundTrip": true,
+    "performed": 121,
+    "route": "1–21,7–53,22–74",
+    "written": 74,
+    "writtenHeads": 1086
+  },
+  "trompa_beethoven_op33_1": {
+    "meiDefault": "1–34,10–33,35–98",
+    "musescoreRoundTrip": true,
+    "performed": 122,
+    "route": "1–34,10–33,35–98",
+    "written": 98,
+    "writtenHeads": 1323
+  },
+  "trompa_beethoven_op33_2": {
+    "meiDefault": "1–16,1–15,17–33,18–31,34–83,65–82,84–144",
+    "musescoreRoundTrip": true,
+    "performed": 204,
+    "route": "1–16,1–15,17–33,18–31,34–64,52–83,65–82,84–144",
+    "written": 144,
+    "writtenHeads": 1218
+  },
+  "trompa_beethoven_op33_3": {
+    "meiDefault": "1–8,1–7,9–17,10–16,18–76",
+    "musescoreRoundTrip": true,
+    "performed": 90,
+    "route": "1–8,1–7,9–17,10–16,18–76",
+    "written": 76,
+    "writtenHeads": 849
+  },
+  "trompa_beethoven_op33_4": {
+    "meiDefault": "1–9,1–18,10–17,19–71",
+    "musescoreRoundTrip": true,
+    "performed": 88,
+    "route": "1–9,1–18,10–17,19–71",
+    "written": 71,
+    "writtenHeads": 860
+  },
+  "trompa_beethoven_op33_5": {
+    "meiDefault": "1–8,1–23,9–22,24–73",
+    "musescoreRoundTrip": true,
+    "performed": 95,
+    "route": "1–8,1–23,9–22,24–73",
+    "written": 73,
+    "writtenHeads": 1720
+  },
+  "trompa_beethoven_op33_6": {
+    "meiDefault": "1–9,1–22,10–88",
+    "musescoreRoundTrip": true,
+    "performed": 110,
+    "route": "1–9,1–22,10–88",
+    "written": 88,
+    "writtenHeads": 772
+  },
+  "trompa_beethoven_op33_7": {
+    "meiDefault": "1–8,1–20,9–28,21–26,29–38,31–37,39–87,80–85,88–97,90–96,98–163",
+    "musescoreRoundTrip": true,
+    "performed": 209,
+    "route": "1–8,1–20,9–28,21–26,29–38,31–37,39–87,80–85,88–97,90–96,98–163",
+    "written": 163,
+    "writtenHeads": 1513
+  }
+}

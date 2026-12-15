@@ -58,7 +58,10 @@ function AlbumPage({ album, openScore }: { album: Album; openScore: Props['openS
           <div className="set-count"><Disc3 size={16} aria-hidden/><Count album={album}/></div>
         </div>
         <div className="set-actions">
-          <Button onClick={() => openScore(playable[0], true, { albumId: album.id, ids: playable, continuous: true })} disabled={!playable.length}>
+          <Button onClick={() => openScore(playable[0], true, {
+            albumId: album.id, ids: playable, continuous: true,
+            daCapo: album.daCapo && playable.length === tracks.length,
+          })} disabled={!playable.length}>
             <Play fill="currentColor" aria-hidden/>{t(playable.length > 1 ? '顺序播放' : '播放')}
           </Button>
           {[...(album.whole ?? []), ...(album.excerpt ?? [])].map(score => (

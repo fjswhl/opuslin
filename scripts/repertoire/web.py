@@ -7,7 +7,7 @@ import re
 
 from albums import build_albums
 from beethoven import SONATAS
-from cycles import MOZART, movements
+from cycles import ALBUM_POSITIONS, BACH_GROUPS, MOZART, movements
 from database import DIRECTORY, local_table, mapping, read_table
 from match import load_scores
 
@@ -53,10 +53,51 @@ NAMES = {
     2675: "无词歌 · Op. 62", 3410: "两首狂想曲 · Op. 79", 2034: "A 大调钢琴奏鸣曲 · D. 664",
     2697: "三首浪漫曲 · Op. 28", 2569: "帕格尼尼大练习曲 · S. 141",
     2066: "音乐瞬间 · D. 780", 4652: "六首钢琴小品 · Op. 118",
+    3340: "七首小品 · Op. 33", 3338: "十一首小品 · Op. 119", 3342: "六首小品 · Op. 126",
+    6617: "六首小奏鸣曲 · Op. 36", 180600: "六首小前奏曲 · BWV 933–938",
+    3267: "二部创意曲 · BWV 772–786", 3268: "三部创意曲 · BWV 787–801",
+    738107: "二部与三部创意曲 · BWV 772–801",
+    9363: "二十四首前奏曲 · Op. 11", 7375: "十二首练习曲 · Op. 8", 7388: "八首练习曲 · Op. 42",
+    2592: "安慰曲 · S. 171a 与 S. 172", 2598: "爱之梦 · S. 541", 10294: "两首音乐会练习曲 · S. 145",
+    2187: "帕格尼尼随想曲练习 · Op. 3", 2182: "帕格尼尼音乐会练习曲 · Op. 10",
+    5510: "第二钢琴奏鸣曲 · Op. 36",
 }
 # These numbers refer to complete works, not positions within an opus.
 ALIASES = {2313: "Nocturne No. 19", 3848: "Nocturne No. 20", 41792: "Nocturne No. 21"}
 PART_NAMES = {
+    3340: ["优雅的行板", "谐谑曲 · 快板", "小快板", "行板", "不太快的快板", "近乎行板的小快板", "急板"],
+    3338: ["小快板", "流动的行板", "德意志舞曲风格", "如歌的行板", "果断地", "行板转小快板",
+           "C 大调小品", "如歌的中板", "中速的活板", "欢快地", "不太慢的行板"],
+    3342: ["如歌而流动的行板", "快板", "富于表情的如歌行板", "急板", "近乎小快板", "急板与温和的行板"],
+    3722: ["漫步 I", "侏儒", "漫步 II", "古堡", "漫步 III", "杜伊勒里花园", "牛车",
+           "漫步 IV", "未出壳小鸡的芭蕾", "塞缪尔·戈登堡与施穆伊勒", "漫步 V", "利摩日的集市",
+           "地下墓穴", "以死者的语言与死者交谈", "鸡脚上的小屋", "基辅大门"],
+    6617: [f"第 {n} 首 · {roman}. {title}" for n, titles in enumerate((
+        ("精神饱满地", "行板", "活泼地"), ("小快板", "小快板", "快板"),
+        ("精神饱满地", "稍慢的柔板", "快板"), ("有精神地", "富于表情的行板", "回旋曲"),
+        ("急板", "咏叹调", "回旋曲"), ("有精神的快板", "回旋曲"),
+    ), 1) for roman, title in zip(("I", "II", "III"), titles)],
+    2982: ["咏叹调"] + [f"第 {i} 变奏" for i in range(1, 31)],
+    180600: [f"{key}小前奏曲 · BWV {i}" for i, key in enumerate(
+        ("C 大调", "C 小调", "D 小调", "D 大调", "E 大调", "E 小调"), 933)],
+    9363: [f"{key}前奏曲" for key in ("C 大调", "A 小调", "G 大调", "E 小调", "D 大调", "B 小调",
+            "A 大调", "升 F 小调", "E 大调", "升 C 小调", "B 大调", "升 G 小调", "降 G 大调",
+            "降 E 小调", "降 D 大调", "降 B 小调", "降 A 大调", "F 小调", "降 E 大调", "C 小调",
+            "降 B 大调", "G 小调", "F 大调", "D 小调")],
+    7375: [f"第 {i} 首 · {key}练习曲" for i, key in enumerate(("升 C 大调", "升 F 小调", "B 小调",
+            "B 大调", "E 大调", "A 大调", "降 B 小调", "降 A 大调", "升 G 小调", "降 D 大调",
+            "降 B 小调", "升 D 小调"), 1)],
+    7388: [f"第 {i} 首 · {key}练习曲" for i, key in enumerate(("降 D 大调", "升 F 小调", "升 F 大调",
+            "升 F 大调", "升 C 小调", "降 D 大调", "F 小调", "降 E 大调"), 1)],
+    2592: [f"{version} · 第 {i} 首" for version in ("初稿 S. 171a", "定稿 S. 172") for i in range(1, 7)],
+    2598: ["崇高的爱", "幸福的死亡", "哦，爱吧，趁你还能爱"],
+    10294: ["森林的细语", "侏儒舞"],
+    2187: [f"据帕格尼尼第 {i} 随想曲" for i in (5, 9, 11, 13, 19, 16)],
+    2182: [f"据帕格尼尼第 {i} 随想曲" for i in (12, 6, 10, 4, 2, 3)],
+    5510: ["第一乐章 · 激动的快板", "第二乐章 · 不快，转慢板", "第三乐章 · 原速，转甚快板"],
+    4215: ["缓慢而痛苦地", "缓慢而忧伤地", "缓慢而庄重地"],
+    7506: ["第一首 · 缓慢地", "第二首 · 惊讶地", "第三首 · 缓慢地", "第四首 · 缓慢地",
+           "第五首 · 中速", "第六首 · 坚定而深切地悲伤着"],
     1830: ["快板", "行板", "快板"],
     1832: ["甚快板", "柔板", "急板"],
     1834: ["快板", "温柔的行板", "回旋曲 · 快板"],
@@ -129,6 +170,12 @@ PART_NAMES = {
     2397: ["前奏曲", "小步舞曲", "月光", "帕斯皮耶舞曲"],
     1458: ["第一乐章 · 持续的柔板", "第二乐章 · 小快板", "第三乐章 · 激动的急板"],
 }
+for volume, first, kind in ((3267, 772, "二部创意曲"), (3268, 787, "三部创意曲")):
+    PART_NAMES[volume] = [f"第 {i} 首{kind} · BWV {first+i-1}" for i in range(1, 16)]
+PART_NAMES[738107] = PART_NAMES[3267] + PART_NAMES[3268]
+for volume, pages in BACH_GROUPS.items():
+    NAMES.update(zip(pages, PART_NAMES[volume], strict=True))
+
 MORE_PARTS = {14377: ["beethoven_fur_elise"]}
 FEATURED = [1458, 2397, 2312, 786915, 2799, 14377, 2394, 7983, 2344, 533917, 1480, 2383]
 
@@ -169,6 +216,19 @@ def build():
     sections = defaultdict(list)
     for row in movements():
         sections[int(row["page_id"])].append(row["title"])
+    for pid, scope in ALBUM_POSITIONS.items():
+        selected = dict(zip(scope, (positions[pid][i] for i in range(1, len(scope)+1)), strict=True))
+        positions[pid] = {i: selected.get(i, []) for i in range(1, len(sections[pid])+1)}
+    for pid, pages in BACH_GROUPS.items():
+        for i, page in enumerate(pages, 1):
+            if set(local[page]) != set(positions[pid][i]):
+                raise ValueError(f"Check the BWV page {page} and position {pid}:{i}")
+            local[pid].extend(positions[pid][i])
+    if sections[738107] != sections[3267] + sections[3268]:
+        raise ValueError("Recheck the combined Inventions and Sinfonias")
+    combined = [positions[pid][i] for pid in (3267, 3268) for i in range(1, 16)]
+    positions[738107] = dict(enumerate(combined, 1))
+    local[738107] = local[3267] + local[3268]
     works = []
     for w in read_table("works"):
         pid = int(w["page_id"])
@@ -222,7 +282,7 @@ def build():
     if not result.exists() or result.read_bytes() != payload:
         result.write_bytes(payload)
     linked = sum(bool(w["scores"]) for w in works)
-    scores = sum(len(w["scores"]) for w in works)
+    scores = len({s[0] for w in works for s in w["scores"]})
     print(f"Indexed {len(works)} work pages, {linked} pages with {scores} linked scores, {len(payload):,} bytes")
 
 

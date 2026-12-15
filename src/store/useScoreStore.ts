@@ -39,6 +39,8 @@ export interface AlbumPlayback {
   albumId?: string;
   ids: string[];
   continuous: boolean;
+  /** Return to the opening track once at the end of a complete performance. */
+  daCapo?: boolean;
 }
 
 interface ScoreState {

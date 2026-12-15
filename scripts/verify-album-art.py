@@ -15,6 +15,7 @@ out.mkdir(exist_ok=True, parents=True)
 origin = base.rstrip('/') + '/#'
 catalog = json.loads(Path('catalog/works/albums.json').read_text())
 openings = json.loads(Path('catalog/works/openings.json').read_text())
+previews = json.loads(Path('catalog/works/sample-openings.json').read_text())
 report = {'albums':len(catalog), 'openings':len(openings), 'pages':0, 'errors':[], 'overflow':[]}
 gallery = {}
 composers = {a['id']:a['composer'] for a in catalog}
@@ -85,7 +86,7 @@ with sync_playwright() as pw:
     try:
         go('library')
         samples=page.locator('.featured-record .jacket, .album-shelf .jacket')
-        expect(samples).to_have_count(5)
+        expect(samples).to_have_count(len(previews))
         single=page.locator('.featured-record .single-sleeve, .album-shelf .single-sleeve')
         expect(single).to_have_count(1)
         assert single.locator('img').evaluate('async i=>{await i.decode(); return i.naturalWidth>=512}')

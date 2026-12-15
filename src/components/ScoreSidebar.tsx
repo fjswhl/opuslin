@@ -135,16 +135,18 @@ export function ScoreSidebar({
   }}>{t('取消加载')}</Button>;
   const tracks = useAlbumTracks(score?.id, ready, busy);
   const position = playback?.ids.indexOf(selectedPresetId) ?? -1;
-  const queued = playback?.continuous && position >= 0 ? playback.ids.length - position - 1 : 0;
+  const queued = playback?.continuous && position >= 0
+    ? playback.ids.length - position - 1 + Number(!!playback.daCapo) : 0;
   useEffect(() => {
     if (!ready || !queued || !playback) return;
     pianoPlayer.onScoreEnd = () => {
       const source = useScoreStore.getState();
-      const next = playback.ids[position + 1];
+      const returning = playback.daCapo && position === playback.ids.length - 1;
+      const next = playback.ids[returning ? 0 : position + 1];
       const studio = useStudioStore.getState();
       if (next && source.albumPlayback === playback && !source.loading && !studio.busy && !studio.liveActive && location.hash === '#editor'
         && source.selectedPresetId === selectedPresetId && studio.takes[0]?.id === session)
-        void source.selectPreset(next, true, playback);
+        void source.selectPreset(next, true, returning ? { ...playback, continuous: false, daCapo: false } : playback);
     };
     return () => { pianoPlayer.onScoreEnd = undefined; };
   }, [ready, queued, playback, position, selectedPresetId, session]);

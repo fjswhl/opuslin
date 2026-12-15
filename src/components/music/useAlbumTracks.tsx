@@ -33,17 +33,19 @@ export function useAlbumTracks(id: string | undefined, ready: boolean, busy: boo
   }, [ready]);
   if (!id || !album || position < 0 || tracks.length < 2) return;
 
-  function play(next: string, origin: string) {
+  function play(next: string, origin: string, returning = false) {
     if (busy || !ready || next === id) return;
     focus.current = origin;
     void useScoreStore.getState().selectPreset(next, true, {
       albumId: playback?.albumId,
       ids: tracks.map((track) => track.id),
-      continuous: !!playback?.continuous,
+      continuous: !!playback?.continuous && !returning,
+      daCapo: playback?.daCapo && !returning,
     });
   }
   function skip(direction: -1 | 1) {
-    const next = tracks[position + direction];
+    const returning = !!playback?.continuous && playback.daCapo && position + direction === tracks.length;
+    const next = tracks[returning ? 0 : position + direction];
     const buttonId = direction < 0 ? 'albumPrevious' : 'albumNext';
     const label = t(direction < 0 ? '作品集上一首' : '作品集下一首');
     const Icon = direction < 0 ? SkipBack : SkipForward;
@@ -56,7 +58,7 @@ export function useAlbumTracks(id: string | undefined, ready: boolean, busy: boo
         disabled={busy || !next}
         aria-label={label}
         title={next ? label + ' · ' + next.title : label}
-        onClick={(event) => play(next.id, event.detail ? '' : buttonId)}
+        onClick={(event) => play(next.id, event.detail ? '' : buttonId, returning)}
       >
         <Icon aria-hidden fill="currentColor" />
       </Button>

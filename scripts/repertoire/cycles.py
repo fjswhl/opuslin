@@ -22,9 +22,53 @@ CYCLES = (
     ("rachmaninoff-preludes", "24 首前奏曲", "24 Preludes", (5664, 2017, 2018), 24),
 )
 
+# Individual BWV pages remain the primary references. The same editions are
+# also readable in the collected works without creating additional scores.
+BACH_GROUPS = {
+    3267: (738086, 738208, 738237, 807106, 807107, 807115, 807120, 807121,
+           807126, 807128, 807133, 807134, 807140, 807145, 807146),
+    3268: (808961, 808963, 808964, 808966, 808967, 808968, 808974, 808988,
+           808989, 808990, 808991, 808993, 808995, 808996, 808999),
+    180600: (1045415, 1045417, 1045419, 1045421, 1045423, 1045426),
+}
+BACH_MEMBERS = {page: (volume, pos) for volume, pages in BACH_GROUPS.items()
+                for pos, page in enumerate(pages, 1)}
+
+# positions.tsv uses the numbering of the chosen edition. A work page also
+# shows the six S.171a readings and the three later Gnossiennes, still unfilled.
+ALBUM_POSITIONS = {2592: (7, 8, 9, 10, 11, 12), 7506: (1, 2, 3)}
+ALBUM_TITLES = {
+    2592: ("安慰曲 · S. 172（定稿）", "Consolations, S. 172 (final version)"),
+    5510: ("第二钢琴奏鸣曲 · Op. 36（1931 年版）", "Piano Sonata No. 2, Op. 36 (1931 version)"),
+    7506: ("玄秘曲 · 第 1–3 首", "Gnossiennes Nos. 1–3"),
+}
+
+# Use the movement boundaries of the playable solo editions. In particular,
+# the returning Aria is a performance instruction, not a 31st variation.
+SECTIONS = {
+    2982: ["Aria"] + [f"Variation {i}" for i in range(1, 31)],
+    3722: ["Promenade I", "Gnomus", "Promenade II", "The Old Castle", "Promenade III",
+           "Tuileries", "Bydło", "Promenade IV", "Ballet of the Unhatched Chicks",
+           "Samuel Goldenberg and Schmuÿle", "Promenade V", "Limoges, the Market",
+           "Catacombae (Sepulcrum romanum)", "Cum mortuis in lingua mortua",
+           "The Hut on Hen’s Legs (Baba Yaga)", "The Great Gate of Kyiv"],
+    6617: [f"No. {n} · {roman}. {title}"
+           for n, titles in enumerate((
+               ("Spiritoso", "Andante", "Vivace"),
+               ("Allegretto", "Allegretto", "Allegro"),
+               ("Spiritoso", "Un poco adagio", "Allegro"),
+               ("Con spirito", "Andante con espressione", "Rondo. Allegro vivace"),
+               ("Presto", "Air. Allegretto moderato", "Rondo. Allegro di molto"),
+               ("Allegro con spirito", "Rondo. Allegro spiritoso"),
+           ), 1) for roman, title in zip(("I", "II", "III"), titles)],
+}
+
 # Match the edition at each position, including Mutopia 356/358 for K.457.
 # In the snapshot K.282 has two separate minuets and K.331 lacks tempo marks.
 MOVEMENT_TITLES = {
+    (2182, 1): "Etude after Caprice No.12 in A♭ major",
+    (2592, 3): "Lento, quasi recitativo (E major)",
+    (7388, 5): "Affannato 84 (C♯ minor)",
     (1834, 3): "Rondeau. Allegro",
     (1836, 2): "Menuetto I & II",
     (1839, 2): "Rondeau en polonaise. Andante",
@@ -43,6 +87,8 @@ MOVEMENT_TITLES = {
 def movements():
     """Use performed movements for both coverage and display, preserving the snapshot."""
     for row in read_table("sections"):
+        if int(row["page_id"]) in SECTIONS:
+            continue
         if row["page_id"] == "1836":
             if row["position"] == "3":
                 continue
@@ -51,4 +97,10 @@ def movements():
         key = (int(row["page_id"]), int(row["position"]))
         if key in MOVEMENT_TITLES:
             row["title"] = MOVEMENT_TITLES[key]
+        if key[0] == 2592:
+            version = "S.171a" if key[1] <= 6 else "S.172"
+            row["title"] = f"{version} No. {(key[1] - 1) % 6 + 1} · " + row["title"]
         yield row
+    for pid, titles in SECTIONS.items():
+        for i, title in enumerate(titles, 1):
+            yield dict(page_id=str(pid), position=str(i), title=title)

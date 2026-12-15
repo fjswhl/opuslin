@@ -705,3 +705,37 @@ date	key	state	evidence	next
 2026-12-16	series:rachmaninoff-op36	待发布	拉赫玛尼诺夫《第二钢琴奏鸣曲》Op.36（1931 年版），3/3。沿用已有谱本并核对曲序。本地检索、逐曲播放和跟谱通过。	核对线上文件与曲序，验收主站。
 2026-12-16	series:satie-gymnopedies	待发布	萨蒂《裸体歌舞》，3/3。沿用已有谱本并核对曲序。本地检索、逐曲播放和跟谱通过。	核对线上文件与曲序，验收主站。
 2026-12-16	series:satie-gnossiennes-1-3	待发布	萨蒂《玄秘曲》第 1–3 首，3/3。沿用已有谱本并核对曲序。第 4–6 首另列。本地检索、逐曲播放和跟谱通过。	核对线上文件与曲序，验收主站。
+2026-12-16	series:beethoven-op33	待验收	贝多芬《七首小品》Op.33，7/7。核对反复、修订已有谱本。线上文件已逐份核对。	等待索引生效，验收 https://opuslin.uk/#albums/beethoven-e177c5d39ed7。
+2026-12-16	series:beethoven-op119	待验收	贝多芬《十一首小品》Op.119，11/11。补齐第 1 位。线上文件已逐份核对。	等待索引生效，验收 https://opuslin.uk/#albums/beethoven-c582790515a6。
+2026-12-16	3338:1	待验收	beethoven_op119_1 · 2468b85eefac · TROMPA CC BY 4.0。线上谱本与目录整条记录回读一致。	验收主站署名、下载、播放及跟谱。
+2026-12-16	series:beethoven-op126	待验收	贝多芬《六首小品》Op.126，6/6。补齐第 1、4 位。线上文件已逐份核对。	等待索引生效，验收 https://opuslin.uk/#albums/beethoven-e72dbdfd30ee。
+2026-12-16	3342:1	待验收	beethoven_op126_1 · 0db8b00f8c4e · TROMPA CC BY 4.0。线上谱本与目录整条记录回读一致。	验收主站署名、下载、播放及跟谱。
+2026-12-16	3342:4	待验收	beethoven_op126_4 · a6c3ab97f6cf · TROMPA CC BY 4.0。线上谱本与目录整条记录回读一致。	验收主站署名、下载、播放及跟谱。
+2026-12-16	series:mussorgsky-pictures	待验收	穆索尔斯基《图画展览会》，16/16。补齐第 5、11、14 位。线上文件已逐份核对。	等待索引生效，验收 https://opuslin.uk/#albums/mussorgsky-bec9d62b161e。
+2026-12-16	3722:5	待验收	mussorgsky_promenade_3 · 47ca12fab29c · Mutopia CC BY-SA 4.0。线上谱本与目录整条记录回读一致。	验收主站署名、下载、播放及跟谱。
+2026-12-16	3722:11	待验收	mussorgsky_promenade_5 · 8d296e75c4fe · Mutopia CC BY-SA 4.0。线上谱本与目录整条记录回读一致。	验收主站署名、下载、播放及跟谱。
+2026-12-16	3722:14	待验收	mussorgsky_cum_mortuis · c0b9cac391ab · Mutopia CC BY-SA 4.0。线上谱本与目录整条记录回读一致。	验收主站署名、下载、播放及跟谱。
+2026-12-16	series:clementi-op36	待验收	克莱门蒂《六首小奏鸣曲》Op.36，17/17。补齐第 2、3、4、5、6 位。线上文件已逐份核对。	等待索引生效，验收 https://opuslin.uk/#albums/clementi-612e2685725a。
+2026-12-16	6617:2	待验收	clementi_op36_1_2 · 5e7540509fd7 · Mutopia Public Domain。线上谱本与目录整条记录回读一致。	验收主站署名、下载、播放及跟谱。
+2026-12-16	6617:3	待验收	clementi_op36_1_3 · 83f2891df4ed · Mutopia Public Domain。线上谱本与目录整条记录回读一致。	验收主站署名、下载、播放及跟谱。
+2026-12-16	6617:4	待验收	clementi_op36_2_1 · 3a7a083db47a · Opuslin CC0 1.0。线上谱本与目录整条记录回读一致。	验收主站署名、下载、播放及跟谱。
+2026-12-16	6617:5	待验收	clementi_op36_2_2 · 0ba83252c7a6 · Opuslin CC0 1.0。线上谱本与目录整条记录回读一致。	验收主站署名、下载、播放及跟谱。
+2026-12-16	6617:6	待验收	clementi_op36_2_3 · b1f8f4e63529 · Opuslin CC0 1.0。线上谱本与目录整条记录回读一致。	验收主站署名、下载、播放及跟谱。
+2026-12-16	series:bach-bwv933-938	待验收	巴赫《六首小前奏曲》BWV 933–938，6/6。补齐第 4、5、6 位。线上文件已逐份核对。	等待索引生效，验收 https://opuslin.uk/#albums/bach-001ebc77cb9d。
+2026-12-16	180600:4	待验收	bach_bwv936 · c946b08bbe38 · Opuslin CC0 1.0。线上谱本与目录整条记录回读一致。	验收主站署名、下载、播放及跟谱。
+2026-12-16	180600:5	待验收	bach_bwv937 · 2c8c734d7673 · Opuslin CC0 1.0。线上谱本与目录整条记录回读一致。	验收主站署名、下载、播放及跟谱。
+2026-12-16	180600:6	待验收	bach_bwv938 · 3ad07d1cfce5 · Opuslin CC0 1.0。线上谱本与目录整条记录回读一致。	验收主站署名、下载、播放及跟谱。
+2026-12-16	series:bach-inventions	待验收	巴赫《二部创意曲》BWV 772–786，15/15。沿用已有谱本并核对曲序。线上文件已逐份核对。	等待索引生效，验收 https://opuslin.uk/#albums/bach-inventions。
+2026-12-16	series:bach-sinfonias	待验收	巴赫《三部创意曲》BWV 787–801，15/15。沿用已有谱本并核对曲序。线上文件已逐份核对。	等待索引生效，验收 https://opuslin.uk/#albums/bach-sinfonias。
+2026-12-16	series:bach-goldberg	待验收	巴赫《哥德堡变奏曲》BWV 988，31/31。核对反复、修订已有谱本。终曲后返回咏叹调一次。线上文件已逐份核对。	等待索引生效，验收 https://opuslin.uk/#albums/bach-goldberg。
+2026-12-16	series:scriabin-op11	待验收	斯克里亚宾《二十四首前奏曲》Op.11，24/24。沿用已有谱本并核对曲序。线上文件已逐份核对。	等待索引生效，验收 https://opuslin.uk/#albums/scriabin-826d36bbf385。
+2026-12-16	series:scriabin-op8	待验收	斯克里亚宾《十二首练习曲》Op.8，12/12。沿用已有谱本并核对曲序。线上文件已逐份核对。	等待索引生效，验收 https://opuslin.uk/#albums/scriabin-8a8e98cadca8。
+2026-12-16	series:scriabin-op42	待验收	斯克里亚宾《八首练习曲》Op.42，8/8。沿用已有谱本并核对曲序。线上文件已逐份核对。	等待索引生效，验收 https://opuslin.uk/#albums/scriabin-2a494237416f。
+2026-12-16	series:liszt-s172	待验收	李斯特《安慰曲》S.172 定稿，6/6。沿用已有谱本并核对曲序。初稿 S.171a 另列。线上文件已逐份核对。	等待索引生效，验收 https://opuslin.uk/#albums/liszt-706376fe7fcc。
+2026-12-16	series:liszt-s541	待验收	李斯特《爱之梦》S.541，3/3。沿用已有谱本并核对曲序。线上文件已逐份核对。	等待索引生效，验收 https://opuslin.uk/#albums/liszt-c5e1c129a0d0。
+2026-12-16	series:liszt-s145	待验收	李斯特《两首音乐会练习曲》S.145，2/2。沿用已有谱本并核对曲序。线上文件已逐份核对。	等待索引生效，验收 https://opuslin.uk/#albums/liszt-2c4c5b0f88f2。
+2026-12-16	series:schumann-op3	待验收	舒曼《帕格尼尼随想曲练习》Op.3，6/6。沿用已有谱本并核对曲序。线上文件已逐份核对。	等待索引生效，验收 https://opuslin.uk/#albums/schumann-aa0b5b22fbb4。
+2026-12-16	series:schumann-op10	待验收	舒曼《帕格尼尼音乐会练习曲》Op.10，6/6。沿用已有谱本并核对曲序。线上文件已逐份核对。	等待索引生效，验收 https://opuslin.uk/#albums/schumann-e1dfffe7c7b4。
+2026-12-16	series:rachmaninoff-op36	待验收	拉赫玛尼诺夫《第二钢琴奏鸣曲》Op.36（1931 年版），3/3。沿用已有谱本并核对曲序。线上文件已逐份核对。	等待索引生效，验收 https://opuslin.uk/#albums/rachmaninoff-659da9bc3d7a。
+2026-12-16	series:satie-gymnopedies	待验收	萨蒂《裸体歌舞》，3/3。沿用已有谱本并核对曲序。线上文件已逐份核对。	等待索引生效，验收 https://opuslin.uk/#albums/satie-87e7d12023ed。
+2026-12-16	series:satie-gnossiennes-1-3	待验收	萨蒂《玄秘曲》第 1–3 首，3/3。沿用已有谱本并核对曲序。第 4–6 首另列。线上文件已逐份核对。	等待索引生效，验收 https://opuslin.uk/#albums/satie-43c2d079f3a9。

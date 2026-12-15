@@ -7,7 +7,7 @@ import unicodedata
 
 from database import DIRECTORY
 from beethoven import SONATAS
-from cycles import CYCLES, MOZART, SUBSETS
+from cycles import ALBUM_POSITIONS, ALBUM_TITLES, BACH_MEMBERS, CYCLES, MOZART, SUBSETS
 
 # Keep these public links stable even when a particular edition is replaced.
 FEATURED = {
@@ -76,7 +76,10 @@ def build_albums(works, rows):
     for score in rows.values():
         key = score["composer"], score["collection"]
         groups[merged.get(key, key)].append(score)
-    by_score = {sid: w for w in works for sid, *_ in w["scores"]}
+    # The Bach sets have both individual pages and a combined reference page.
+    # Only the performing volume contributes tracks and navigable album IDs.
+    by_score = {sid: w for w in works if w["id"] not in BACH_MEMBERS and w["id"] != 738107
+                for sid, *_ in w["scores"]}
 
     def edition(sid):
         s = rows[sid]
@@ -100,6 +103,8 @@ def build_albums(works, rows):
         if tracked:
             for w in ordered:
                 for i, links in enumerate(w["links"]):
+                    if w["id"] in ALBUM_POSITIONS and i+1 not in ALBUM_POSITIONS[w["id"]]:
+                        continue
                     title = w["partNames"][i] if i < len(w["partNames"]) else ""
                     en = w["parts"][i]
                     if slug.startswith("bach-wtc-"):
@@ -130,7 +135,11 @@ def build_albums(works, rows):
             name = sonata + " · " + w["opus"].replace("Op.", "Op. ").replace("No.", "No. ")
         if tracked and len(ordered) == 1 and ordered[0]["id"] in MOZART:
             name = ordered[0]["cn"]
+        if tracked and len(ordered) == 1 and ordered[0]["id"] in ALBUM_TITLES:
+            name, english = ALBUM_TITLES[ordered[0]["id"]]
         album = dict(id=slug, composer=author, name=name, en=english, tracked=tracked, tracks=tracks)
+        if tracked and set(pages) == {2982}:
+            album["daCapo"] = True
         if tracked and len(ordered) == 1:
             by_page[ordered[0]["id"]] = album
         labels = sorted({score["collection"] for score in scores} - {name})

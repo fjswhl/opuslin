@@ -20,6 +20,7 @@ export interface Album {
   en: string;
   tracked: boolean;
   tracks: Track[];
+  daCapo?: boolean;
   whole?: Edition[];
   excerpt?: Edition[];
   cycle?: {

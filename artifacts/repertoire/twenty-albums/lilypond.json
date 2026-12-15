@@ -1,0 +1,294 @@
+{
+  "mussorgsky_promenade_3": {
+    "reference": "promenade-3.mid",
+    "referenceSha256": "99b854ebef7a0cda023456288664c9778bf36e3f752244c7833b85e9d1325b96",
+    "midiEditionHash": "8c68645a817b15d74a2b95b5e8ec0b33afd6621623e0885211e05dc451a7af3a",
+    "pitches": 159,
+    "changes": [],
+    "pitchHash": "b1f6f5ada3186fcd1fc8ea0f732f8aede94f8fad853a8bee3e424b2d0a24c0b9",
+    "sameOnset": 159,
+    "sameDuration": 159
+  },
+  "mussorgsky_promenade_5": {
+    "reference": "promenade-5.mid",
+    "referenceSha256": "f8b6cfe653149baa0b3b73a91c65aed882b60a5032397476366c726880734f3c",
+    "midiEditionHash": "455b5f8c26f30e3bf4f7478a2d7903ce5c6453aa9458df64676761df4135c3d5",
+    "pitches": 726,
+    "changes": [],
+    "pitchHash": "066099f8cc40345b6b37c0033aaeac4efa7f7a0ceed36d0b883d76aa94b2d38e",
+    "sameOnset": 726,
+    "sameDuration": 726
+  },
+  "mussorgsky_cum_mortuis": {
+    "reference": "promenade-6.mid",
+    "referenceSha256": "8cbdf6bcf0c4790dba23b1e0d16d351cc8a5e51bb7d4dc817f2c025cd835e3c1",
+    "midiEditionHash": "8ea9fa1711c251152fa56bb0ec4e2d8fb96e695c226a0611149049df4179dc14",
+    "pitches": 1207,
+    "changes": [
+      [
+        699,
+        42,
+        70,
+        70,
+        1,
+        0.5
+      ],
+      [
+        708,
+        49,
+        71,
+        71,
+        1,
+        0.5
+      ],
+      [
+        717,
+        54,
+        72,
+        72,
+        1,
+        0.5
+      ],
+      [
+        726,
+        58,
+        73,
+        73,
+        1,
+        0.5
+      ],
+      [
+        735,
+        61,
+        74,
+        74,
+        1,
+        0.5
+      ],
+      [
+        819,
+        42,
+        82,
+        82,
+        1,
+        0.5
+      ],
+      [
+        828,
+        49,
+        83,
+        83,
+        1,
+        0.5
+      ],
+      [
+        837,
+        54,
+        84,
+        84,
+        1,
+        0.5
+      ],
+      [
+        846,
+        58,
+        85,
+        85,
+        1,
+        0.5
+      ],
+      [
+        855,
+        61,
+        86,
+        86,
+        1,
+        0.5
+      ],
+      [
+        1111,
+        35,
+        112,
+        112,
+        1,
+        0.5
+      ],
+      [
+        1120,
+        42,
+        113,
+        113,
+        1,
+        0.5
+      ],
+      [
+        1129,
+        51,
+        114,
+        114,
+        1,
+        0.5
+      ]
+    ],
+    "pitchHash": "178572370a005a1c16b3e10f69cb866d26c2fb0da3e5de13febf2e5cacfa4385",
+    "sameOnset": 1207,
+    "sameDuration": 1194
+  },
+  "clementi_op36_1_2": {
+    "reference": "sonatina-1-1.mid",
+    "referenceSha256": "0717762274f532c7e33763ba51e393f21a9e96249154c5757ad5f69fccf12972",
+    "midiEditionHash": "0147efd6bad1dce7d82cfe59f420097b73d54374c44960df63bc23c603374336",
+    "pitches": 332,
+    "changes": [
+      [
+        33,
+        65,
+        8.885416666666666,
+        8.885416666666666,
+        0.05416666666666667,
+        0.0546875
+      ],
+      [
+        34,
+        67,
+        8.94375,
+        8.942708333333334,
+        0.05416666666666667,
+        0.0546875
+      ],
+      [
+        261,
+        62,
+        62.885416666666664,
+        62.885416666666664,
+        0.05416666666666667,
+        0.0546875
+      ],
+      [
+        262,
+        63,
+        62.94375,
+        62.942708333333336,
+        0.05416666666666667,
+        0.0546875
+      ],
+      [
+        322,
+        65,
+        74.88541666666667,
+        74.88541666666667,
+        0.05416666666666667,
+        0.0546875
+      ],
+      [
+        323,
+        67,
+        74.94375,
+        74.94270833333333,
+        0.05416666666666667,
+        0.0546875
+      ]
+    ],
+    "pitchHash": "6b8d941491e59a1478331c94adf1c743e1127e3d0c0eb68771c715147c9b1f80",
+    "sameOnset": 329,
+    "sameDuration": 326
+  },
+  "clementi_op36_1_3": {
+    "reference": "sonatina-1-2.mid",
+    "referenceSha256": "7fab48c3f1e1f879831a7557a1c792a1fdbb2bb5ed9f29da08ce2bbe3f5f168f",
+    "midiEditionHash": "222b747e51d95aa428dfd45557311996117750010e2d64bf81a464770470f4e8",
+    "pitches": 473,
+    "changes": [],
+    "pitchHash": "06ff174f0f1c726557a135177c35a76556ff5976bbc5f8d7b6692bae58aa3c4c",
+    "sameOnset": 473,
+    "sameDuration": 473
+  },
+  "mutopia_1446": {
+    "originalSha256": "845888311726839553fc32fa2e6644693b6cfbec51e56ccc423d8e30179b4c58",
+    "originalEventHash": "6437ea0f384da627c6c6ab0ac7b0e83d8180869da60dd94d5e872fb62d0f8f26",
+    "originalAttacksByPass": [
+      395,
+      443,
+      443
+    ],
+    "attacksByPass": [
+      395,
+      395,
+      443,
+      443
+    ],
+    "followBars": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12,
+      13,
+      14,
+      15,
+      16,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12,
+      13,
+      14,
+      15,
+      16,
+      17,
+      18,
+      19,
+      20,
+      21,
+      22,
+      23,
+      24,
+      25,
+      26,
+      27,
+      28,
+      29,
+      30,
+      31,
+      32,
+      17,
+      18,
+      19,
+      20,
+      21,
+      22,
+      23,
+      24,
+      25,
+      26,
+      27,
+      28,
+      29,
+      30,
+      31,
+      32
+    ],
+    "unitsPerQuarter": 1920,
+    "sectionHashes": [
+      "4c043e6e0197bbf7ff4898977370c460f785acee77c6325b43ed11451319f6b3",
+      "4c043e6e0197bbf7ff4898977370c460f785acee77c6325b43ed11451319f6b3",
+      "71ca280019995c08a6a5bd01531514e14fcc50f2154591283c7565fe378cad02",
+      "71ca280019995c08a6a5bd01531514e14fcc50f2154591283c7565fe378cad02"
+    ]
+  }
+}
