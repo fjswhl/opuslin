@@ -28,3 +28,8 @@ jobs:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_ANALYTICS_TOKEN || secrets.CLOUDFLARE_API_TOKEN }}
           PIANORA_D1_ID: ${{ vars.PIANORA_D1_ID }}
         run: node scripts/production-check.mjs --usage-only
+      - name: Check visitor rate limits and server errors
+        if: ${{ !cancelled() }}
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_ANALYTICS_TOKEN || secrets.CLOUDFLARE_API_TOKEN }}
+        run: node scripts/production-http.mjs

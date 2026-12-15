@@ -21,7 +21,11 @@ Only a signed-in owner can submit or withdraw a request. The Worker immediately 
 
 Check [Clerk’s sign-up protection](https://clerk.com/docs/guides/protect/bot-protection) and sign-in verification limits independently. Review the primary and fallback entry points in Cloudflare. Keep authentication and private data out of shared caches. Avoid interactive challenges on streaming, static chunks and API responses.
 
-The [production workflow](.github/workflows/production-check.yml) checks public availability and UTC-day Cloudflare usage every hour. It uses an account analytics token if configured, otherwise the deployment credential. Give `CLOUDFLARE_ANALYTICS_TOKEN` only the required read permissions. A failed run flags an unavailable endpoint, missing access or a threshold in [the check](scripts/production-check.mjs). Subscribe maintainers to Actions failures and confirm notification delivery. Aggregated metrics can lag. Configure separate [billing alerts](https://developers.cloudflare.com/billing/manage/budget-alerts/) with the account owner’s approved budget and recipients. Usage thresholds do not cap spending.
+The [production workflow](.github/workflows/production-check.yml) checks public availability and UTC-day Cloudflare usage every hour. It uses `CLOUDFLARE_ANALYTICS_TOKEN` if configured and falls back to the deployment credential. The dedicated token needs account analytics read access, plus zone read and analytics read access for opuslin.uk. A failed run flags an unavailable endpoint, missing access or a threshold in [the check](scripts/production-check.mjs).
+
+[HTTP monitoring](scripts/production-http.mjs) flags 100 or more visitor responses with status 429 or 10 or more with status 5xx in the last two hours. Hourly checks overlap to allow for delayed runs. The query filters by `requestSource: "eyeball"` to exclude [internal cache lookups](https://developers.cloudflare.com/workers/observability/errors/#504-responses-from-cache-api-lookups). Review traffic across the main and backup sites before adjusting limits. Check verification email volumes in Clerk separately.
+
+Subscribe maintainers to Actions failures and confirm notification delivery. Aggregated metrics can lag. Configure separate [billing alerts](https://developers.cloudflare.com/billing/manage/budget-alerts/) with the account owner’s approved budget and recipients. Usage thresholds do not cap spending.
 
 ## Release and recovery
 
