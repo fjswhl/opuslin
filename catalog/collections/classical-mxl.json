@@ -1351,24 +1351,6 @@
       "uploader": "PianoWills"
     },
     {
-      "id": "pdmx_5852102",
-      "name": "Grieg - Lyric Pieces Book 1 Op. 12 No. 5 Folk Melody",
-      "composer": "Grieg",
-      "collection": "抒情小品 · Op. 12",
-      "file": "pdmx/5852102.mxl",
-      "scoreType": "MusicXML",
-      "subtitle": "抒情小品 · Op. 12",
-      "art": "romantic",
-      "bars": 41,
-      "sourceUrl": "https://musescore.com/user/31901603/scores/5852102",
-      "edition": "PDMX · Zenodo 15571083",
-      "license": "CC0 1.0",
-      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
-      "archiveMember": "mxl/4/3/Qme4QYAn916MeagaLdKZJRCjaWXXmqb1E2Y3Q24kVdjMma.mxl",
-      "sha256": "372b571f157ed23217ad878f4241c74ed1ebaa71aea06cff61fa705245c16c30",
-      "uploader": "jadr"
-    },
-    {
       "id": "pdmx_5194291",
       "name": "Papillon Op 43 No 1",
       "composer": "Grieg",

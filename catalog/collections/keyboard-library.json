@@ -1572,24 +1572,6 @@
       "originalSource": "https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=1628"
     },
     {
-      "id": "lib_73a8d63959e85f",
-      "name": "Albumblatt in E minor, Op 12, No 7",
-      "composer": "Grieg",
-      "collection": "键盘作品选",
-      "file": "keyboard-library/grieg-albumblatt-in-e-minor-op-12-no-7.mxl",
-      "scoreType": "MusicXML",
-      "subtitle": "键盘乐谱 · MusicXML",
-      "bars": 34,
-      "sourceUrl": "https://noctavepiano.com/en/free-library/grieg-albumblatt-in-e-minor-op-12-no-7/",
-      "upstream": "https://noctavepiano.com/bibliotheque-libre/grieg-albumblatt-in-e-minor-op-12-no-7/grieg-albumblatt-in-e-minor-op-12-no-7.mxl",
-      "edition": "Noctave engraving and MusicXML: CC BY-SA 4.0 (https://creativecommons.org/licenses/by-sa/4.0/), the licence of the Mutopia Project source. Attribution: Knute Snortum / Mutopia Project (Mutopia-2017/10/15-2194). Composition: Edvard Grieg (1843–1907), public domain. Source: Mutopia Project Mutopia-2017/10/15-2194, typeset by Knute Snortum after G. Schirmer, Inc. 1902, https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=2194. Converted from its LilyPond source and checked note by note by Noctave: https://noctavepiano.com/bibliotheque-libre/grieg-albumblatt-in-e-minor-op-12-no-7/",
-      "transcriber": "Knute Snortum, Mutopia Project Mutopia-2017/10/15-2194",
-      "license": "CC BY-SA 4.0",
-      "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
-      "sha256": "50c920391e00381dcc9952aa68cc0384392b28ea29e92e3f2425cfd930058166",
-      "originalSource": "https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=2194"
-    },
-    {
       "id": "lib_e2701a8ee4c4dd",
       "name": "Wedding-day at Troldhaugen, O 65",
       "composer": "Grieg",
