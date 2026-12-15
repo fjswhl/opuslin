@@ -79,6 +79,10 @@ Select `concert-repertoire` in the publishing workflow to restore the archive. R
 
 ## Additional piano collections
 
+[romantic-nine](collections/romantic-nine.json) adds 11 MusicXML engravings of Mendelssohn Op. 62 No. 5, Brahms Op. 79 No. 2, Rachmaninoff Op. 3 Nos. 3–5, Schumann Op. 28 Nos. 1 and 3 and Liszt S. 141 Nos. 1, 2, 4 and 5. Opuslin released the new engravings under CC0 1.0. See [print sources and readings](editions/romantic-nine/README.md).
+
+[romantic-nine-nc](collections/romantic-nine-nc.json) separately lists the Andante and Allegro of Schubert’s Piano Sonata in A major, D. 664. The [ASAP scores and adaptations](editions/romantic-nine-nc/README.md) are available for noncommercial use under [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/). Keep the credits and changes with the files and distribute adaptations under the same license.
+
 [mozart-romantic](collections/mozart-romantic.json) contains ten solo editions. Two Mutopia preludes preserve CC BY-SA 4.0. Five new transcriptions from printed scores and three revisions to PDMX scores use CC0 1.0. The [edition notes](editions/mozart-romantic/README.md) list the prints and changes.
 
 [mozart-romantic-nc](collections/mozart-romantic-nc.json) lists 39 MusicXML editions separately for noncommercial use under [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/). These include 36 Mozart movements from DCML, Schubert D. 899 No. 4 and Liszt S. 139 Nos. 5 and 9 from ASAP. Preserve the [credits and change notices](editions/mozart-romantic-nc/README.md) and apply the same licence to adaptations.

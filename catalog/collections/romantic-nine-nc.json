@@ -1,0 +1,56 @@
+{
+  "scores": [
+    {
+      "id": "schubert_d664_2",
+      "composer": "Schubert",
+      "name": "A 大调钢琴奏鸣曲 · D. 664 · 第二乐章 行板",
+      "nameEn": "Piano Sonata in A major, D. 664 – II. Andante",
+      "collection": "钢琴奏鸣曲 · D. 664",
+      "file": "romantic-nine-nc/schubert_d664_2.mxl",
+      "scoreType": "MusicXML",
+      "subtitle": "钢琴独奏 · ASAP 非商业研究版",
+      "subtitleEn": "Piano solo · ASAP · noncommercial research edition",
+      "sourceUrl": "https://github.com/fosfrancesco/asap-dataset/blob/afc815c75c42e83a79c03feb6da8a35e77d4c6b8/Schubert/Piano_Sonatas/664-2/xml_score.musicxml",
+      "edition": "ASAP · Francesco Foscarin, Andrew McLeod, Philippe Rigaux, Florent Jacquemard, Masahiko Sakai · ASAP: a dataset of aligned scores and performances for piano transcription (ISMIR 2020) · Compared with Julius Epstein (ed.), Franz Schubert’s Werke X, Breitkopf & Härtel, 1888, F.S. 102, IMSLP #55379, PDF pp. 5–6",
+      "transcriber": "Francesco Foscarin, Andrew McLeod, Philippe Rigaux, Florent Jacquemard, Masahiko Sakai",
+      "license": "CC BY-NC-SA 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
+      "sourceSha256": "32ceb4104bee58b36ed03ff05625e526b2d5de2dcd4f3505b1e63cda81d777a6",
+      "changes": "Opuslin updated the title and credits, relaxed fixed layout breaks and set an editorial tempo of 60 quarter notes per minute. Removed 32 noncontiguous tie pairs.",
+      "packaged": true,
+      "sourceName": "ASAP",
+      "sourceUrls": [
+        "https://imslp.org/wiki/Piano_Sonata_in_A_major,_D.664_%28Schubert,_Franz%29#IMSLP55379",
+        "https://s9.imslp.org/files/imglnks/usimg/f/f8/IMSLP55379-PMLP02034-Schubert_Werke_Breitkopf_Serie_10_No_102_Op_120.pdf"
+      ],
+      "bars": 75,
+      "sha256": "560291be639952ecbb821a390f0bb5237cce54c4e63af4e45aecce8f00913749"
+    },
+    {
+      "id": "schubert_d664_3",
+      "composer": "Schubert",
+      "name": "A 大调钢琴奏鸣曲 · D. 664 · 第三乐章 快板",
+      "nameEn": "Piano Sonata in A major, D. 664 – III. Allegro",
+      "collection": "钢琴奏鸣曲 · D. 664",
+      "file": "romantic-nine-nc/schubert_d664_3.mxl",
+      "scoreType": "MusicXML",
+      "subtitle": "钢琴独奏 · ASAP 非商业研究版",
+      "subtitleEn": "Piano solo · ASAP · noncommercial research edition",
+      "sourceUrl": "https://github.com/fosfrancesco/asap-dataset/blob/afc815c75c42e83a79c03feb6da8a35e77d4c6b8/Schubert/Piano_Sonatas/664-3/xml_score.musicxml",
+      "edition": "ASAP · Francesco Foscarin, Andrew McLeod, Philippe Rigaux, Florent Jacquemard, Masahiko Sakai · ASAP: a dataset of aligned scores and performances for piano transcription (ISMIR 2020) · Compared with Julius Epstein (ed.), Franz Schubert’s Werke X, Breitkopf & Härtel, 1888, F.S. 102, IMSLP #55379, PDF pp. 7–12",
+      "transcriber": "Francesco Foscarin, Andrew McLeod, Philippe Rigaux, Florent Jacquemard, Masahiko Sakai",
+      "license": "CC BY-NC-SA 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
+      "sourceSha256": "86c6e23ed488f936e419aad5c586a4c089a43995652bd2e3982ca86cf71d021d",
+      "changes": "Opuslin updated the title and credits, relaxed fixed layout breaks and set an editorial tempo of 138 quarter notes per minute. Removed 10 noncontiguous tie pairs. Split measure 85 at the exposition repeat, included the upbeat on the return and placed both ends of the F tie in measure 154 in the same voice.",
+      "packaged": true,
+      "sourceName": "ASAP",
+      "sourceUrls": [
+        "https://imslp.org/wiki/Piano_Sonata_in_A_major,_D.664_%28Schubert,_Franz%29#IMSLP55379",
+        "https://s9.imslp.org/files/imglnks/usimg/f/f8/IMSLP55379-PMLP02034-Schubert_Werke_Breitkopf_Serie_10_No_102_Op_120.pdf"
+      ],
+      "bars": 218,
+      "sha256": "07134ceb844dc5bf44ed1ab3fb991a5a608766f91ee344eca81380303611c24f"
+    }
+  ]
+}
