@@ -32,6 +32,9 @@ with sync_playwright() as pw:
         def button(label):
             return page.get_by_role('button',name=label,exact=True)
         def activate(control):
+            # After a deletion the list updates before the usage refresh
+            # finishes. A keyboard press does not wait for a disabled trigger.
+            expect(control).to_be_enabled()
             control.tap() if mobile else control.press('Enter')
         def snap(name):
             assert page.evaluate('document.documentElement.scrollWidth<=innerWidth')
@@ -54,7 +57,8 @@ with sync_playwright() as pw:
         expect(cards).to_have_count(before-1)
         request = button('申请注销账号' if mobile else 'Request account deletion')
         activate(request)
-        activate(button('提交注销申请' if mobile else 'Submit request'))
+        expect(dialog).to_be_visible()
+        activate(dialog.get_by_role('button', name='提交注销申请' if mobile else 'Submit request', exact=True))
         cancel = button('撤回注销申请' if mobile else 'Withdraw request')
         expect(cancel).to_be_visible()
         cancel.scroll_into_view_if_needed()
