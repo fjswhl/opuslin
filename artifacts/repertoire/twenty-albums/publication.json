@@ -1,0 +1,237 @@
+{
+  "date": "2026-12-16",
+  "editions": {
+    "commit": "5c2d4fd8eebc42754379172fa1799da8653fb537",
+    "workflow": "https://github.com/fjswhl/opuslin/actions/runs/49601551824"
+  },
+  "albums": {
+    "commit": "bb1f425b4676e2d9903b9ea8b4eefab8471f8258",
+    "workflow": "https://github.com/fjswhl/opuslin/actions/runs/49603478953"
+  },
+  "matchedLiveFiles": 200,
+  "noticesSha256": "a5f22b4ecb62b48c80435530dda4e571c06a58dde892fc7e1b2ce1783ae72098",
+  "objects": {
+    "workflow": "https://github.com/fjswhl/opuslin/actions/runs/49601614419",
+    "sqlSha256": "666217c9084793f60d8a03a8352e010b58328e6b5ebce247aa972f755432e54a",
+    "sqlStatements": 64,
+    "verifiedBeforePublication": 32,
+    "previousLinksVerified": 18,
+    "retainedCatalogueNumbers": 18,
+    "newCatalogueNumbers": 14,
+    "catalogRowsBefore": 2916,
+    "catalogRowsAfter": 2930,
+    "storedBytesBefore": 49322506,
+    "storedBytesAfter": 49714770,
+    "reportedRowsWritten": 166
+  },
+  "globalCatalogueCheck": {
+    "url": "https://opuslin.uk",
+    "scores": 2930,
+    "collections": 852,
+    "classicalScores": 2919,
+    "classicalFormats": {
+      ".ly": 1037,
+      ".mxl": 1657,
+      ".musicxml": 225
+    },
+    "classicalComposers": 215,
+    "classicalCollections": 849,
+    "verifiedManifest": "twenty-albums.json",
+    "openedScores": [
+      "trompa_beethoven_op33_1",
+      "trompa_beethoven_op126_3",
+      "mutopia_1446"
+    ],
+    "played": "mutopia_1446",
+    "verifiedNestedNavigation": true
+  },
+  "timingFix": "077866052dadb1e28bd4a27de0932b3d1c3e82e3",
+  "timingRelease": {
+    "commit": "f0aa9c211d1248d11bda39a2531c61b4380d4ba3",
+    "workflow": "https://github.com/fjswhl/opuslin/actions/runs/49607610549"
+  },
+  "indexes": {
+    "albums.json": "ac0075ce3c99b6f17df199080d85edabf5634b870cdbe930fc85a219b255135d",
+    "index.json.gz": "966dc2e86360d948dba16d86a39624654e49923943be1595924e194c25346580"
+  },
+  "collections": {
+    "beethoven-op33": {
+      "album": "beethoven-e177c5d39ed7",
+      "page": 3340,
+      "pieces": 7,
+      "composer": "Beethoven",
+      "collection": "七首小品 · Op. 33",
+      "filterSample": "trompa_beethoven_op33_1"
+    },
+    "beethoven-op119": {
+      "album": "beethoven-c582790515a6",
+      "page": 3338,
+      "pieces": 11,
+      "composer": "Beethoven",
+      "collection": "小品集 · Op. 119",
+      "filterSample": "beethoven_op119_1"
+    },
+    "beethoven-op126": {
+      "album": "beethoven-e72dbdfd30ee",
+      "page": 3342,
+      "pieces": 6,
+      "composer": "Beethoven",
+      "collection": "六首小品 · Op. 126",
+      "filterSample": "beethoven_op126_1"
+    },
+    "mussorgsky-pictures": {
+      "album": "mussorgsky-bec9d62b161e",
+      "page": 3722,
+      "pieces": 16,
+      "composer": "Mussorgsky",
+      "collection": "图画展览会",
+      "filterSample": "mussorgsky_promenade_3"
+    },
+    "clementi-op36": {
+      "album": "clementi-612e2685725a",
+      "page": 6617,
+      "pieces": 17,
+      "composer": "Clementi",
+      "collection": "小奏鸣曲 · Op. 36",
+      "filterSample": "clementi_op36_1_2"
+    },
+    "bach-bwv933-938": {
+      "album": "bach-001ebc77cb9d",
+      "page": 180600,
+      "pieces": 6,
+      "composer": "Bach",
+      "collection": "六首小前奏曲 · BWV 933–938",
+      "filterSample": "bach_bwv936"
+    },
+    "bach-inventions": {
+      "album": "bach-inventions",
+      "page": 3267,
+      "pieces": 15,
+      "composer": "Bach",
+      "collection": "二部创意曲 · BWV 772–786",
+      "filterSample": "piano_invention_no3_d_maj"
+    },
+    "bach-sinfonias": {
+      "album": "bach-sinfonias",
+      "page": 3268,
+      "pieces": 15,
+      "composer": "Bach",
+      "collection": "三部创意曲 · BWV 787–801",
+      "filterSample": "mutopia_143"
+    },
+    "bach-goldberg": {
+      "album": "bach-goldberg",
+      "page": 2982,
+      "pieces": 31,
+      "composer": "Bach",
+      "collection": "哥德堡变奏曲 · BWV 988",
+      "filterSample": "mutopia_1446"
+    },
+    "scriabin-op11": {
+      "album": "scriabin-826d36bbf385",
+      "page": 9363,
+      "pieces": 24,
+      "composer": "Scriabin",
+      "collection": "前奏曲 · Op. 11",
+      "filterSample": "ks_scriabin_prelude_op11_no03"
+    },
+    "scriabin-op8": {
+      "album": "scriabin-8a8e98cadca8",
+      "page": 7375,
+      "pieces": 12,
+      "composer": "Scriabin",
+      "collection": "练习曲 · Op. 8",
+      "filterSample": "imslp_scriabin-etude-op8-3"
+    },
+    "scriabin-op42": {
+      "album": "scriabin-2a494237416f",
+      "page": 7388,
+      "pieces": 8,
+      "composer": "Scriabin",
+      "collection": "练习曲 · Op. 42",
+      "filterSample": "ks_scriabin_etude_op42_no3"
+    },
+    "liszt-s172": {
+      "album": "liszt-706376fe7fcc",
+      "page": 2592,
+      "pieces": 6,
+      "composer": "Liszt",
+      "collection": "安慰曲 · S. 172",
+      "filterSample": "liszt_consolation_3"
+    },
+    "liszt-s541": {
+      "album": "liszt-c5e1c129a0d0",
+      "page": 2598,
+      "pieces": 3,
+      "composer": "Liszt",
+      "collection": "爱之梦 · S. 541",
+      "filterSample": "pdmx_6282292"
+    },
+    "liszt-s145": {
+      "album": "liszt-2c4c5b0f88f2",
+      "page": 10294,
+      "pieces": 2,
+      "composer": "Liszt",
+      "collection": "两首音乐会练习曲 · S. 145",
+      "filterSample": "pdmx_6286567"
+    },
+    "schumann-op3": {
+      "album": "schumann-aa0b5b22fbb4",
+      "page": 2187,
+      "pieces": 6,
+      "composer": "Schumann",
+      "collection": "帕格尼尼随想曲练习 · Op. 3",
+      "filterSample": "pdmx_5609326"
+    },
+    "schumann-op10": {
+      "album": "schumann-e1dfffe7c7b4",
+      "page": 2182,
+      "pieces": 6,
+      "composer": "Schumann",
+      "collection": "帕格尼尼音乐会练习曲 · Op. 10",
+      "filterSample": "pdmx_5666533"
+    },
+    "rachmaninoff-op36": {
+      "album": "rachmaninoff-659da9bc3d7a",
+      "page": 5510,
+      "pieces": 3,
+      "composer": "Rachmaninoff",
+      "collection": "第二钢琴奏鸣曲 · Op. 36",
+      "filterSample": "pdmx_5447761"
+    },
+    "satie-gymnopedies": {
+      "album": "satie-87e7d12023ed",
+      "page": 4215,
+      "pieces": 3,
+      "composer": "Satie",
+      "collection": "裸体歌舞",
+      "filterSample": "satie_gymnopedie_3"
+    },
+    "satie-gnossiennes-1-3": {
+      "album": "satie-43c2d079f3a9",
+      "page": 7506,
+      "pieces": 3,
+      "composer": "Satie",
+      "collection": "玄秘曲",
+      "filterSample": "mutopia_2131"
+    }
+  },
+  "retestedAfterTimingFix": [
+    "pdmx_6296555",
+    "mutopia_1413",
+    "ks_scriabin_prelude_op11_no16",
+    "ks_scriabin_prelude_op11_no24",
+    "imslp_liszt-liebestraum-1",
+    "pdmx_5657316",
+    "pdmx_5447461",
+    "pdmx_5447761"
+  ],
+  "albumsRetestedAfterTimingFix": [
+    "bach-goldberg",
+    "liszt-c5e1c129a0d0",
+    "mussorgsky-bec9d62b161e",
+    "rachmaninoff-659da9bc3d7a",
+    "schumann-e1dfffe7c7b4",
+    "scriabin-826d36bbf385"
+  ]
+}

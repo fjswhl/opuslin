@@ -1,0 +1,39 @@
+{
+  "id": "bach_goldberg_aria",
+  "origin": "https://opuslin.uk",
+  "browser": "158.0.8127.37",
+  "sha256": "81bd11caedb6f3467dc00c690e8eca9547a3c95090b2b1a90c9e68797de73617",
+  "duration": 199.4470031144694,
+  "expectedAttacks": 984,
+  "pitchCountsSha256": "d8f51251fe413e1ddb82fd1773a0974e79cf624ff62c6b1910002351658480e7",
+  "attacks": 984,
+  "seconds": 199.4,
+  "elapsed": 200.47120000004767,
+  "firstBar": 1,
+  "lastBar": 32,
+  "peak": 0.47999703884124756,
+  "audibleWindows": 20,
+  "distinctBars": 32,
+  "returns": [
+    [
+      16,
+      1
+    ],
+    [
+      32,
+      17
+    ]
+  ],
+  "errors": [],
+  "scoreAttacks": 1004,
+  "scorePitchCountsSha256": "c997de4513bd7c712535a39a1e87199c9eb67a1bc88a12e4f9891ae727829ade",
+  "pitchDeltas": {
+    "52": -2,
+    "54": -2,
+    "67": -2,
+    "69": -4,
+    "71": -2,
+    "76": -4,
+    "78": -4
+  }
+}

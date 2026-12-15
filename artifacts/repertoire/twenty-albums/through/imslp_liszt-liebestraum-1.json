@@ -1,0 +1,25 @@
+{
+  "id": "imslp_liszt-liebestraum-1",
+  "origin": "https://opuslin.uk",
+  "browser": "158.0.8127.37",
+  "sha256": "50bd6fd4e017e6657d764880685525495ce09d20490dc85daba10eaf090482b1",
+  "duration": 490.3041093451135,
+  "expectedAttacks": 2108,
+  "pitchCountsSha256": "5de23dfe61204826bd300c0c73a2aa2b3f19ba44165453616aba6ff8eb58932e",
+  "attacks": 2108,
+  "seconds": 490.3,
+  "elapsed": 491.32439999985695,
+  "firstBar": 1,
+  "lastBar": 123,
+  "peak": 0.4461820125579834,
+  "distinctBars": 123,
+  "audibleWindows": 50,
+  "errors": [],
+  "scoreAttacks": 2189,
+  "scorePitchCountsSha256": "578dd29fc779c195aeb21bb70865e73d827d0f332ea4b7846877abd24bbc2aa7",
+  "pitchDeltas": {
+    "90": -42,
+    "91": -33,
+    "92": -6
+  }
+}

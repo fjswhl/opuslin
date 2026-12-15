@@ -1,0 +1,30 @@
+{
+  "id": "trompa_beethoven_op119_7",
+  "origin": "https://opuslin.uk",
+  "browser": "158.0.8127.37",
+  "sha256": "01f6d1b6dab31dbdab0763879fba49b389b6a389b67845a9c6b5a01bb8dcc53e",
+  "duration": 52.00444290802321,
+  "expectedAttacks": 508,
+  "pitchCountsSha256": "d1a4d95c31d74f1464f58f5f79f5ca7e00ef39bb9174e79653f895d24112e371",
+  "attacks": 508,
+  "seconds": 52,
+  "elapsed": 53.029299999952315,
+  "firstBar": 1,
+  "lastBar": 27,
+  "peak": 0.5616991519927979,
+  "distinctBars": 27,
+  "audibleWindows": 6,
+  "errors": [],
+  "scoreAttacks": 558,
+  "scorePitchCountsSha256": "08dc59be6b775256750808882f8f910dc634d38057db3c7364293fff1d7fe8bc",
+  "pitchDeltas": {
+    "36": -10,
+    "38": -10,
+    "64": -3,
+    "65": -4,
+    "67": -7,
+    "69": -8,
+    "77": -4,
+    "79": -4
+  }
+}

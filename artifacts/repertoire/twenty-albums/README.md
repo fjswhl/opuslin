@@ -48,7 +48,22 @@ The [track inventory](catalogue.tsv) lists 200 distinct positions, each with one
 
 ## Browser checks
 
-[Local Chrome results](local.json) cover 20 album searches, 20 work searches, nine composer views, four related Bach pages, keyboard navigation and English touch controls. Twelve queues used a phone viewport and eight used desktop. Each of the 201 visits checked the title and source bytes, audio output, score following after a seek near 78%, and advancement or stopping at the end. The 32 packaged editions also checked credits and licenses. The 35 tablet stand checks include the three unbarred pieces.
+[Local Chrome results](local.json) and [production results](production.json) cover 20 album searches, 20 work searches, nine composer views, four related Bach pages, keyboard navigation and English touch controls. Twelve queues used a phone viewport and eight used desktop. Each of the 201 visits checked the title and source bytes, audio output, score following after a seek near 78%, and advancement or stopping at the end. The 32 packaged editions also checked credits and licenses. The 35 tablet stand checks include the three unbarred pieces.
+
+[Publication details](publication.json) link to the deployments and object upload. We verified the 32 new files before switching the catalogue, retained all 18 existing numbers and download links, and matched all 200 live files by SHA-256. On a phone viewport, we filtered the library by composer and collection for each set, checked every catalogue number and opened a sample from each list.
+
+The [MIDI export report](exports.json) covers all 200 scores in Chrome. Each entry records the number of attacks and the SHA-256 of the sorted MIDI pitch bytes for both playback modes. The score exports contain 223,859 attacks and the VirtuosoNet exports contain 222,959. Pitch counts agree for 164 scores. For the other 36, the differences involve pitches used by variable-length trills or compound ornaments. [The comparison](compare-exports.mjs) recompiles the sources, checks the score counts and verifies that both versions include every unornamented pitch at least as often as required. Pitch counts alone do not establish the ordering or timing of notes.
+
+The [timing review](timing.json) identified eight pieces in which recurring measure or beat labels could merge separate passages. The model now groups adjacent notes by measure start and beat and writes predictions back to the original note positions. In Goldberg Variation 16, 571 positions had been displaced. All 40 ornament signs now sound, including the ten previously missed. Scriabin’s Op. 11 No. 16 changed from 109.47 to 91.84 seconds. The local queue report records the earlier durations. We repeated both exports and the six affected live queues after this correction. Every live queue duration matches the corresponding corrected export within two milliseconds.
+
+[Uninterrupted performances](through/) cover all 32 packaged editions and 24 retained scores, including all eight timing cases. In separate Chrome runs at normal speed, we observed audio output in ten-second windows, measured score following, waited for playback to finish and compared the live attack counts by pitch with the VirtuosoNet exports. The 56 tracks total about 135 minutes of music.
+
+### Selected production screenshots
+
+- [English album](screens/mobile-pictures.png) and [track 14 with credits](screens/mobile-mortuis.png)
+- [BWV 938](screens/bach_bwv938.png) and [Op. 126 No. 4](screens/beethoven_op126_4.png) during mobile playback
+- [Goldberg Variation 26 on the tablet stand](screens/mutopia_1446.png)
+- Mobile work pages for [Satie](screens/mobile-work-7506.png) and [Liszt](screens/mobile-work-2592.png), showing where the playable editions begin
 
 ## Reproduce
 
@@ -69,13 +84,18 @@ cmp "$a/checks.jsonl" "$q/checks.jsonl"
 
 For the optional external comparisons add `--mei DIR` and `--engraved DIR` to the readings command. Name the 23 linked TROMPA files after their score IDs with the leading `trompa_` removed and the extension `.mei`. Export the 26 packaged MusicXML files as `<score ID>.musicxml`. The comparison verifies the source digests.
 
-Use a deployment with the same album and work indexes. The last command plays the 56 selected tracks at normal speed without seeking. Append one or more score IDs to check individual tracks.
+Use a deployment with the same album and work indexes. The export pass starts and pauses each piece before saving both MIDI versions. The last browser command plays the 56 selected tracks at normal speed without seeking. Append one or more score IDs to either invocation of `through.py` to check individual tracks.
 
 ```sh
 origin=https://opuslin.uk
 uv run --no-project --with playwright python "$a/browse.py" "$origin" "$q/views"
+uv run --no-project --with playwright python "$a/library.py" "$origin" "$q/library"
 uv run --no-project --with playwright python "$a/verify.py" "$origin" "$q/player"
 uv run --no-project --with playwright python "$a/stand.py" "$origin" "$q/stand"
 python3 "$a/check.py" playback "$q/player" "$q/views" "$q/stand" "$q/playback.json"
+uv run --no-project --with playwright --with mido python "$a/through.py" --exports-only "$origin" "$q/exported"
+python3 "$a/check.py" exports "$q/exported" "$q/exports.json"
+node "$a/compare-exports.mjs" "$q/release" "$q/exports.json"
 uv run --no-project --with playwright --with mido python "$a/through.py" "$origin" "$q/through"
+python3 "$a/check.py" through "$q/through"
 ```

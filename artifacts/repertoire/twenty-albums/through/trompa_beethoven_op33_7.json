@@ -1,0 +1,46 @@
+{
+  "id": "trompa_beethoven_op33_7",
+  "origin": "https://opuslin.uk",
+  "browser": "158.0.8127.37",
+  "sha256": "96e8765e0c206f5bdff0b30fe170f5d80e43a6697a54f66383a2244fd303bb86",
+  "duration": 168.21027011019382,
+  "expectedAttacks": 1801,
+  "pitchCountsSha256": "765fd1c77fc73caef8f5d5fed99703570c12279e7a98106141cde3e3ee72eded",
+  "attacks": 1801,
+  "seconds": 168.2,
+  "elapsed": 169.20579999995232,
+  "firstBar": 1,
+  "lastBar": 163,
+  "peak": 0.5445152521133423,
+  "distinctBars": 163,
+  "audibleWindows": 17,
+  "returns": [
+    [
+      8,
+      1
+    ],
+    [
+      20,
+      9
+    ],
+    [
+      28,
+      21
+    ],
+    [
+      38,
+      31
+    ],
+    [
+      87,
+      80
+    ],
+    [
+      97,
+      90
+    ]
+  ],
+  "errors": [],
+  "scoreAttacks": 1801,
+  "scorePitchCountsSha256": "765fd1c77fc73caef8f5d5fed99703570c12279e7a98106141cde3e3ee72eded"
+}

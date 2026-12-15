@@ -1,0 +1,34 @@
+{
+  "id": "mutopia_1446",
+  "origin": "https://opuslin.uk",
+  "browser": "158.0.8127.37",
+  "sha256": "b6a297e8a41ee0c77cff1a5e160ad36812d3ae4991d894db7f11a53dd5fed90c",
+  "duration": 133.8990047624255,
+  "expectedAttacks": 1682,
+  "pitchCountsSha256": "de9488cd2bcf52977ec3ddefa3e8f4c1a3783fd2a520f40c55c5468fc2e1fd42",
+  "attacks": 1682,
+  "seconds": 133.8,
+  "elapsed": 134.9117999999523,
+  "firstBar": 1,
+  "lastBar": 32,
+  "peak": 0.5344860553741455,
+  "distinctBars": 32,
+  "audibleWindows": 14,
+  "returns": [
+    [
+      16,
+      1
+    ],
+    [
+      32,
+      17
+    ]
+  ],
+  "errors": [],
+  "scoreAttacks": 1690,
+  "scorePitchCountsSha256": "b740d7475cf9fdb6487243b13ddc8772e94e5707e508807f9a11a4dd11e7138b",
+  "pitchDeltas": {
+    "86": -4,
+    "88": -4
+  }
+}

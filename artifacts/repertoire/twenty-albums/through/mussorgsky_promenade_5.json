@@ -1,0 +1,20 @@
+{
+  "id": "mussorgsky_promenade_5",
+  "origin": "https://opuslin.uk",
+  "browser": "158.0.8127.37",
+  "sha256": "8d296e75c4fed81186c46f7c0c849d0961f443ea0b0d84b6a98a8e2cee92ae67",
+  "duration": 99.29749556379879,
+  "expectedAttacks": 726,
+  "pitchCountsSha256": "42e38aab0098794c8cc76e525a2e16b08cba2631f30d906fa250664c5d430cfa",
+  "attacks": 726,
+  "seconds": 99.2,
+  "elapsed": 100.32759999990463,
+  "firstBar": 1,
+  "lastBar": 25,
+  "peak": 0.5036402940750122,
+  "distinctBars": 25,
+  "audibleWindows": 10,
+  "errors": [],
+  "scoreAttacks": 726,
+  "scorePitchCountsSha256": "42e38aab0098794c8cc76e525a2e16b08cba2631f30d906fa250664c5d430cfa"
+}

@@ -1,0 +1,20 @@
+{
+  "id": "satie_gnossienne_1",
+  "origin": "https://opuslin.uk",
+  "browser": "158.0.8127.37",
+  "sha256": "bad7348dc612f43c3cacb0f9c993ea7e46a1c63f33f77ec8355e28c2fab10eec",
+  "duration": 201.55379933541553,
+  "expectedAttacks": 832,
+  "pitchCountsSha256": "b2633a1692eb7a43ed6f6d1ba008ce06f8887b0ba24393fd75fa5f4ceb9562dc",
+  "attacks": 832,
+  "seconds": 201.5,
+  "elapsed": 202.5932999999523,
+  "firstBar": 1,
+  "lastBar": 82,
+  "peak": 0.4198320209980011,
+  "distinctBars": 82,
+  "audibleWindows": 21,
+  "errors": [],
+  "scoreAttacks": 832,
+  "scorePitchCountsSha256": "b2633a1692eb7a43ed6f6d1ba008ce06f8887b0ba24393fd75fa5f4ceb9562dc"
+}

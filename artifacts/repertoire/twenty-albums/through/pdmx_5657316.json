@@ -1,0 +1,40 @@
+{
+  "id": "pdmx_5657316",
+  "origin": "https://opuslin.uk",
+  "browser": "158.0.8127.37",
+  "sha256": "edc21782d92b6f0394a712e5b9e0c5884577df7641cc800e137a64fc25d44602",
+  "duration": 259.7237706854529,
+  "expectedAttacks": 3326,
+  "pitchCountsSha256": "8cb169a771d3e033dcb34d7659a714db10b657ff8a2e7201f427dd1c904481a5",
+  "attacks": 3326,
+  "seconds": 259.7,
+  "elapsed": 260.733,
+  "firstBar": 1,
+  "lastBar": 52,
+  "peak": 0.5719429850578308,
+  "distinctBars": 52,
+  "audibleWindows": 26,
+  "returns": [
+    [
+      18,
+      1
+    ]
+  ],
+  "errors": [],
+  "scoreAttacks": 3412,
+  "scorePitchCountsSha256": "45be3262857e2c2e98d29f6a8079287dec2ce74515bbd9e1942ad9549b762e40",
+  "pitchDeltas": {
+    "41": -16,
+    "43": -14,
+    "45": -3,
+    "46": -6,
+    "53": -8,
+    "55": -8,
+    "58": -1,
+    "60": -4,
+    "62": -2,
+    "65": -8,
+    "67": -12,
+    "69": -4
+  }
+}

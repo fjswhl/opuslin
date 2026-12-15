@@ -1,0 +1,20 @@
+{
+  "id": "ks_scriabin_prelude_op11_no16",
+  "origin": "https://opuslin.uk",
+  "browser": "158.0.8127.37",
+  "sha256": "55494a47bdb893218095841fce55ecc43e148a1430b4b6aeca4740c922649944",
+  "duration": 91.83716228402099,
+  "expectedAttacks": 765,
+  "pitchCountsSha256": "de433a62bdf90279d24d1cfdd57dead4918710688c27ddb48239fcd4bf0f46da",
+  "attacks": 765,
+  "seconds": 91.8,
+  "elapsed": 92.85229999995232,
+  "firstBar": 1,
+  "lastBar": 53,
+  "peak": 0.5112591981887817,
+  "distinctBars": 53,
+  "audibleWindows": 10,
+  "errors": [],
+  "scoreAttacks": 765,
+  "scorePitchCountsSha256": "de433a62bdf90279d24d1cfdd57dead4918710688c27ddb48239fcd4bf0f46da"
+}

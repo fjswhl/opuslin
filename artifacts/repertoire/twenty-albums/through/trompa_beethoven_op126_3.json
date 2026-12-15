@@ -1,0 +1,26 @@
+{
+  "id": "trompa_beethoven_op126_3",
+  "origin": "https://opuslin.uk",
+  "browser": "158.0.8127.37",
+  "sha256": "599679b2fc509f08efa2473f99858f0976af3c747edfc47b434d13db019f0ca1",
+  "duration": 63.33823705739015,
+  "expectedAttacks": 730,
+  "pitchCountsSha256": "e3a773572033c2b699b47150181afc9a2e5d4b58202b96c3f5757dbff2756862",
+  "attacks": 730,
+  "seconds": 63.3,
+  "elapsed": 64.39640000009537,
+  "firstBar": 1,
+  "lastBar": 52,
+  "peak": 0.5591874122619629,
+  "distinctBars": 52,
+  "audibleWindows": 7,
+  "errors": [],
+  "scoreAttacks": 752,
+  "scorePitchCountsSha256": "2ed0723beb6d3a3d1b326b4b7c45bf078e98f2db16da1e98a6b39268e529ebe0",
+  "pitchDeltas": {
+    "72": -1,
+    "74": -1,
+    "82": -10,
+    "84": -10
+  }
+}

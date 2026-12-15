@@ -1,0 +1,26 @@
+{
+  "id": "clementi_op36_1_2",
+  "origin": "https://opuslin.uk",
+  "browser": "158.0.8127.37",
+  "sha256": "5e7540509fd705d45b5d6ed6b266108ef3e01a152750d64ccb8bcebe2c936952",
+  "duration": 49.95780097242602,
+  "expectedAttacks": 339,
+  "pitchCountsSha256": "f5747c4a4f0937168f5108a6be70eacad3a5d20c96fa6713dc60b5f80ad12b31",
+  "attacks": 339,
+  "seconds": 49.9,
+  "elapsed": 50.94120000004769,
+  "firstBar": 1,
+  "lastBar": 26,
+  "peak": 0.4769858121871948,
+  "distinctBars": 26,
+  "audibleWindows": 5,
+  "errors": [],
+  "scoreAttacks": 356,
+  "scorePitchCountsSha256": "669338643adad29590bce7aaeec1d1c4fbef1d5e515993a63f866e0f25f532bd",
+  "pitchDeltas": {
+    "63": -3,
+    "65": -3,
+    "67": -6,
+    "69": -5
+  }
+}

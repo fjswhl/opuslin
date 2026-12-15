@@ -1,0 +1,20 @@
+{
+  "id": "mussorgsky_cum_mortuis",
+  "origin": "https://opuslin.uk",
+  "browser": "158.0.8127.37",
+  "sha256": "c0b9cac391ab1ae90b5bd7972aa0248d58923a64fd96b22741bbffe7221d63bb",
+  "duration": 97.23292005017204,
+  "expectedAttacks": 1207,
+  "pitchCountsSha256": "8201e2f9f706f54e047ed143d45f8e1516284ecb91a9f15932390bc40e1c6add",
+  "attacks": 1207,
+  "seconds": 97.2,
+  "elapsed": 98.2105,
+  "firstBar": 1,
+  "lastBar": 20,
+  "peak": 0.4897671937942505,
+  "distinctBars": 20,
+  "audibleWindows": 10,
+  "errors": [],
+  "scoreAttacks": 1207,
+  "scorePitchCountsSha256": "8201e2f9f706f54e047ed143d45f8e1516284ecb91a9f15932390bc40e1c6add"
+}

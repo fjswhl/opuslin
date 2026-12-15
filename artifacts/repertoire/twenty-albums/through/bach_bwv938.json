@@ -1,0 +1,30 @@
+{
+  "id": "bach_bwv938",
+  "origin": "https://opuslin.uk",
+  "browser": "158.0.8127.37",
+  "sha256": "3ad07d1cfce54481bba2ec615ed3b086fc56caf043a354dab401400339a89c33",
+  "duration": 122.75043387541884,
+  "expectedAttacks": 890,
+  "pitchCountsSha256": "98ee0ee0868415bb9facd63ca044e3212fe2bdd37567c401c040535ceeee69cc",
+  "attacks": 890,
+  "seconds": 122.7,
+  "elapsed": 123.721,
+  "firstBar": 1,
+  "lastBar": 50,
+  "peak": 0.49470919370651245,
+  "distinctBars": 50,
+  "audibleWindows": 13,
+  "returns": [
+    [
+      20,
+      1
+    ],
+    [
+      49,
+      22
+    ]
+  ],
+  "errors": [],
+  "scoreAttacks": 890,
+  "scorePitchCountsSha256": "98ee0ee0868415bb9facd63ca044e3212fe2bdd37567c401c040535ceeee69cc"
+}

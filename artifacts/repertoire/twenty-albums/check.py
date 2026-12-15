@@ -149,10 +149,44 @@ for sid, r in ly.items():
 print("20 albums, 200 unique scores, 14 additions, 18 revisions and 168 retained editions.")
 
 
-def playback(data):
+def check_exports(exports):
+    assert exports.keys() == digests.keys()
+    for sid, run in exports.items():
+        r = checks[sid]
+        assert run["id"] == sid and run["sha256"] == digests[sid] and not run["errors"], sid
+        assert run["duration"] > 0 and run["expectedAttacks"] > 0
+        assert run["scoreAttacks"] == r["notes"] + r["ornamentCheck"]["extraAttacks"], sid
+        delta = run.get("pitchDeltas", {})
+        assert sum(delta.values()) == run["expectedAttacks"] - run["scoreAttacks"], sid
+        assert bool(delta) == (run["scorePitchCountsSha256"] != run["pitchCountsSha256"]), sid
+        if delta:
+            assert r["ornaments"] and r["ornamentCheck"]["extraAttacks"], sid
+    print("Checked both MIDI exports for", len(exports), "scores.")
+
+
+if sys.argv[1:2] == ["exports"]:
+    folder, output = map(Path, sys.argv[2:])
+    exports = {sid: read(folder / (sid + ".json")) for sid in digests}
+    check_exports(exports)
+    output.write_text(json.dumps(exports, ensure_ascii=False, indent=2) + "\n")
+    sys.exit()
+
+exports = read(base / "exports.json")
+check_exports(exports)
+timing = read(base / "timing.json")
+assert len(timing) == 8 and timing.keys() <= digests.keys()
+assert all(r["displacedNotesBefore"] or r["displacedBeatsBefore"] for r in timing.values())
+variation = timing["mutopia_1413"]
+assert len(variation["before"]["unplayed"]) == 10 and not variation["after"]["unplayed"]
+assert variation["after"]["attacks"] == exports["mutopia_1413"]["expectedAttacks"]
+
+
+def playback(data, *, before_fix=False):
     browser, runs, origin = data["search"], data["playback"], data["origin"]
     assert browser["origin"] == origin and browser["passed"] and not browser["errors"]
     assert browser["englishTouch"] and browser["returnByKeyboard"]
+    if not before_fix:
+        assert browser["mobilePlayable"] == {"7506": [1, 2, 3], "2592": list(range(7, 13))}
     assert browser["composerAlbums"] == 20 and [a["position"] for a in browser["keyboard"]] == [2, 3, 4, 3]
     assert set(browser["pages"]) == pages and runs.keys() == expected.keys()
     assert browser["related"] == {"738107": 30, "738208": 1, "808961": 1, "1045426": 1}
@@ -173,6 +207,11 @@ def playback(data):
                 r["peak"] > 0.0001 and r["attacks"] > 0 and r["bar"] > 1 and r["seek"] >= 0.77 * r["duration"]
             ), r
             assert r.get("download", r.get("fileSha256")) == digests[sid], sid
+            profile = exports[sid]["duration"]
+            if before_fix and sid in timing:
+                # The local album run was archived before the beat alignment correction.
+                profile = timing[sid]["secondsBefore"]
+            assert abs(r["duration"] - profile) < 0.002, sid
             if sid in changed:
                 assert (
                     r["license"] == changed[sid]["license"] and r["credit"] == changed[sid]["sourceName"]
@@ -198,13 +237,16 @@ def through(folder, targets):
         )
         assert run["audibleWindows"] >= int(run["duration"] / 10) and run["distinctBars"] >= 4
         assert abs(run["seconds"] - run["duration"]) < 1 and abs(run["elapsed"] - run["duration"]) < 5
-        r = checks[sid]
-        assert run["scoreAttacks"] == r["notes"] + r["ornamentCheck"]["extraAttacks"]
-        if run.get("pitchDeltas"):
-            assert r["ornaments"] and r["ornamentCheck"]["extraAttacks"]
-            assert sum(run["pitchDeltas"].values()) == run["attacks"] - run["scoreAttacks"]
-        else:
-            assert run["scorePitchCountsSha256"] == run["pitchCountsSha256"]
+        reference = exports[sid]
+        assert abs(run["duration"] - reference["duration"]) < 0.002, sid
+        for key in (
+            "expectedAttacks",
+            "scoreAttacks",
+            "pitchCountsSha256",
+            "scorePitchCountsSha256",
+            "pitchDeltas",
+        ):
+            assert run.get(key) == reference.get(key), (sid, key)
     print("Verified", len(targets), "full performances.")
 
 
@@ -221,14 +263,21 @@ if sys.argv[1:2] == ["playback"]:
     output.write_text(json.dumps(result, ensure_ascii=False, indent=2) + "\n")
     sys.exit()
 
-playback(read(base / "local.json"))
-if (base / "production.json").exists():
-    live = read(base / "production.json")
-    assert live["origin"] == "https://opuslin.uk"
-    playback(live)
-    published = read(base / "publication.json")
-    assert published["matchedLiveFiles"] == 200
-    assert published["indexes"] == {k: v["uncompressedSha256"] for k, v in live["search"]["indexes"].items()}
-    targets = {p.stem for p in (base / "through").glob("*.json")}
-    assert len(targets) == 50 and set(changed) <= targets
-    through(base / "through", targets)
+playback(read(base / "local.json"), before_fix=True)
+live = read(base / "production.json")
+assert live["origin"] == "https://opuslin.uk"
+playback(live)
+published = read(base / "publication.json")
+assert published["matchedLiveFiles"] == 200
+assert published["indexes"] == {k: v["uncompressedSha256"] for k, v in live["search"]["indexes"].items()}
+filters = {v["album"]: v for v in published["collections"].values()}
+assert len(published["collections"]) == 20 and filters.keys() == expected.keys()
+for slug, ids in expected.items():
+    assert filters[slug]["pieces"] == len(ids) and filters[slug]["filterSample"] in ids
+assert set(published["retestedAfterTimingFix"]) == timing.keys()
+assert set(published["albumsRetestedAfterTimingFix"]) == {
+    slug for slug, ids in expected.items() if not timing.keys().isdisjoint(ids)
+}
+targets = {p.stem for p in (base / "through").glob("*.json")}
+assert len(targets) == 56 and (changed.keys() | timing.keys()) <= targets
+through(Path(sys.argv[2]) if sys.argv[1:2] == ["through"] else base / "through", targets)

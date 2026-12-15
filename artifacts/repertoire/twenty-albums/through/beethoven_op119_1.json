@@ -1,0 +1,30 @@
+{
+  "id": "beethoven_op119_1",
+  "origin": "https://opuslin.uk",
+  "browser": "158.0.8127.37",
+  "sha256": "2468b85eefac76e0e06affd3d29e4959d6bcb52897fedcea67daa2d26e80fcd3",
+  "duration": 134.01640216178112,
+  "expectedAttacks": 751,
+  "pitchCountsSha256": "94f2f7d05573bcca8a2e94ff1e26d027cca2036ac62d0d45a064c73c5816b5fc",
+  "attacks": 751,
+  "seconds": 134,
+  "elapsed": 135.005,
+  "firstBar": 1,
+  "lastBar": 76,
+  "peak": 0.5014483332633972,
+  "distinctBars": 76,
+  "audibleWindows": 14,
+  "returns": [
+    [
+      24,
+      17
+    ],
+    [
+      33,
+      26
+    ]
+  ],
+  "errors": [],
+  "scoreAttacks": 751,
+  "scorePitchCountsSha256": "94f2f7d05573bcca8a2e94ff1e26d027cca2036ac62d0d45a064c73c5816b5fc"
+}

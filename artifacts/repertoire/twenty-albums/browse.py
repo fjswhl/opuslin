@@ -61,7 +61,8 @@ def snap(page, name):
 def search(page, section, term, selector):
     page.locator(".record-search input").fill(term)
     grid = page.locator(".set-grid" if section == "albums" else ".work-rows")
-    expect(grid).to_have_attribute("data-query", term)
+    # A cold start downloads and decodes the complete work index.
+    expect(grid).to_have_attribute("data-query", term, timeout=60000)
     expect(grid.locator(selector)).to_be_visible()
 
 
@@ -125,7 +126,8 @@ def browse(page):
     report["composerAlbums"] = verified
     assert set(indexes) == {"albums.json", "index.json.gz"}
     for name, url in indexes.items():
-        response = page.request.get(url)
+        # Chrome can evict a large response body before all searches have completed.
+        response = page.request.get(url, timeout=90000, max_retries=2)
         assert response.ok, url
         data = response.body()
         expected = (Path("catalog/works") / name).read_bytes()
@@ -191,8 +193,29 @@ def touch(page):
     expect(page.locator(".follow-system").first).to_be_visible(timeout=70000)
     expect(page.locator(".piece-name h1")).to_contain_text("Cum mortuis")
     expect(page.locator(".source-meta")).to_contain_text("Knute Snortum")
+    for name in ("Mutopia", "CC BY-SA 4.0"):
+        page.locator(".piece-credits").get_by_role("link", name=name, exact=True).tap(trial=True)
     snap(page, "mobile-mortuis")
     report["englishTouch"] = True
+
+
+def partial_works(page):
+    report["mobilePlayable"] = {}
+    for pid, slots in [("7506", [1, 2, 3]), ("2592", list(range(7, 13)))]:
+        page.goto(origin + "/#works/" + pid, wait_until="domcontentloaded")
+        expect(page.locator(".work-feature .work-badge.partial")).to_be_visible(timeout=60000)
+        expect(page.locator(".movement .missing")).to_have_count(len(slots))
+        active = page.locator(".movement").evaluate_all(
+            "items => items.map((el,i)=>el.querySelector('.work-play') ? i+1 : 0).filter(Boolean)"
+        )
+        assert active == slots, (pid, active)
+        report["mobilePlayable"][pid] = active
+        slug = rows[pid][0]["album"]
+        link = page.locator('.work-albums a[href="#albums/' + slug + '"]').first
+        expect(link).to_be_visible(timeout=60000)
+        snap(page, "mobile-work-" + pid)
+        link.tap()
+        expect(page.locator(".set-play")).to_have_count(len(slots))
 
 
 with sync_playwright() as pw:
@@ -209,6 +232,10 @@ with sync_playwright() as pw:
         page = browser.new_page(locale="en-US", viewport=dict(width=390, height=844), has_touch=True)
         page.on("pageerror", lambda exc: report["errors"].append(str(exc)[:200]))
         touch(page)
+        page.close()
+        page = browser.new_page(locale="zh-CN", viewport=dict(width=375, height=812), has_touch=True)
+        page.on("pageerror", lambda exc: report["errors"].append(str(exc)[:200]))
+        partial_works(page)
         assert len(report["pages"]) == 20 and not report["errors"]
         report["passed"] = True
         print("20 work pages, 20 albums, 4 related pages, keyboard and mobile passed")

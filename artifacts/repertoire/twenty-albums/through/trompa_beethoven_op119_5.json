@@ -1,0 +1,51 @@
+{
+  "id": "trompa_beethoven_op119_5",
+  "origin": "https://opuslin.uk",
+  "browser": "158.0.8127.37",
+  "sha256": "3845b786eb938765d5ac0c048d1dd4234452615596b4f31317bf3b8698b25022",
+  "duration": 60.32875720439809,
+  "expectedAttacks": 729,
+  "pitchCountsSha256": "54f0ebe60d0d6bb735e122c779f305aa64b5df8c205fb21f40c77fd75d2a508b",
+  "attacks": 729,
+  "seconds": 60.3,
+  "elapsed": 61.35279999995232,
+  "firstBar": 1,
+  "lastBar": 28,
+  "peak": 0.5644315481185913,
+  "distinctBars": 28,
+  "audibleWindows": 7,
+  "returns": [
+    [
+      8,
+      1
+    ],
+    [
+      17,
+      10
+    ]
+  ],
+  "errors": [],
+  "scoreAttacks": 791,
+  "scorePitchCountsSha256": "2c5a773eabf29e23bf5a5726bd5eae86668726bce15004ae4c04a3d48bdcc2c5",
+  "pitchDeltas": {
+    "55": -2,
+    "56": -4,
+    "60": -3,
+    "62": -6,
+    "67": -2,
+    "68": -4,
+    "71": -2,
+    "72": -6,
+    "74": -4,
+    "75": -4,
+    "77": -9,
+    "79": -2,
+    "80": -1,
+    "82": -2,
+    "83": -2,
+    "84": -1,
+    "86": -2,
+    "87": -2,
+    "89": -4
+  }
+}

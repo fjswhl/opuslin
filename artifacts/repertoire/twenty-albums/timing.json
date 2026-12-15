@@ -1,0 +1,137 @@
+{
+  "pdmx_6296555": {
+    "displacedNotesBefore": 0,
+    "displacedBeatsBefore": 208,
+    "previousGroups": [
+      333,
+      174
+    ],
+    "currentGroups": [
+      333,
+      180
+    ],
+    "secondsBefore": 244.51926794778893,
+    "attacksBefore": 2498
+  },
+  "mutopia_1413": {
+    "displacedNotesBefore": 571,
+    "displacedBeatsBefore": 0,
+    "previousGroups": [
+      176,
+      69
+    ],
+    "currentGroups": [
+      252,
+      95
+    ],
+    "secondsBefore": 222.2374454228885,
+    "attacksBefore": 1426,
+    "before": {
+      "notes": 1294,
+      "attacks": 1426,
+      "signs": 40,
+      "unplayed": [
+        650,
+        838,
+        874,
+        977,
+        1165,
+        1201,
+        879,
+        900,
+        1206,
+        1227
+      ]
+    },
+    "after": {
+      "notes": 1294,
+      "attacks": 1460,
+      "signs": 40,
+      "unplayed": []
+    }
+  },
+  "ks_scriabin_prelude_op11_no16": {
+    "displacedNotesBefore": 745,
+    "displacedBeatsBefore": 0,
+    "previousGroups": [
+      80,
+      16
+    ],
+    "currentGroups": [
+      247,
+      54
+    ],
+    "secondsBefore": 109.47187975817405,
+    "attacksBefore": 765
+  },
+  "ks_scriabin_prelude_op11_no24": {
+    "displacedNotesBefore": 754,
+    "displacedBeatsBefore": 26,
+    "previousGroups": [
+      49,
+      13
+    ],
+    "currentGroups": [
+      110,
+      38
+    ],
+    "secondsBefore": 51.37784424584802,
+    "attacksBefore": 835
+  },
+  "imslp_liszt-liebestraum-1": {
+    "displacedNotesBefore": 0,
+    "displacedBeatsBefore": 5,
+    "previousGroups": [
+      464,
+      123
+    ],
+    "currentGroups": [
+      464,
+      124
+    ],
+    "secondsBefore": 490.2351759156936,
+    "attacksBefore": 2108
+  },
+  "pdmx_5657316": {
+    "displacedNotesBefore": 0,
+    "displacedBeatsBefore": 7,
+    "previousGroups": [
+      220,
+      70
+    ],
+    "currentGroups": [
+      220,
+      71
+    ],
+    "secondsBefore": 259.78668712324315,
+    "attacksBefore": 3326
+  },
+  "pdmx_5447461": {
+    "displacedNotesBefore": 11,
+    "displacedBeatsBefore": 5,
+    "previousGroups": [
+      321,
+      77
+    ],
+    "currentGroups": [
+      325,
+      81
+    ],
+    "secondsBefore": 338.9744187236071,
+    "attacksBefore": 2337
+  },
+  "pdmx_5447761": {
+    "displacedNotesBefore": 0,
+    "displacedBeatsBefore": 4,
+    "previousGroups": [
+      713,
+      240
+    ],
+    "currentGroups": [
+      713,
+      241
+    ],
+    "secondsBefore": 287.2436270709843,
+    "attacksBefore": 4777
+  }
+}

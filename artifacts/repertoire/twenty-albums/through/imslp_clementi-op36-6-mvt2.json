@@ -1,0 +1,30 @@
+{
+  "id": "imslp_clementi-op36-6-mvt2",
+  "origin": "https://opuslin.uk",
+  "browser": "158.0.8127.37",
+  "sha256": "62a945d4654f20415d87a42ce308945954a8cc93e0e22afc7d783c33b4497432",
+  "duration": 105.23361372333008,
+  "expectedAttacks": 1406,
+  "pitchCountsSha256": "9ce1dfe7dfa4b977cadf37b2e86915c801a19584a39b348487915d2c8d040f4c",
+  "attacks": 1406,
+  "seconds": 105.2,
+  "elapsed": 106.26529999995232,
+  "firstBar": 1,
+  "lastBar": 24,
+  "peak": 0.5536671876907349,
+  "distinctBars": 64,
+  "audibleWindows": 11,
+  "returns": [
+    [
+      64,
+      1
+    ]
+  ],
+  "errors": [],
+  "scoreAttacks": 1418,
+  "scorePitchCountsSha256": "c7dd6c7a3b55e5e1b2916205a9b67ade3970a70ecf2387ef9845a377bedf1e03",
+  "pitchDeltas": {
+    "81": -6,
+    "83": -6
+  }
+}

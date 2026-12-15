@@ -106,7 +106,7 @@ def play(browser, sid):
     page.on("pageerror", lambda error: errors.append(str(error)))
     page.add_init_script(observe)
     page.goto(origin + "/#albums/" + row["album"], wait_until="domcontentloaded")
-    page.locator(".set-play").nth(int(row["position"]) - 1).click()
+    page.locator(".set-play").nth(int(row["position"]) - 1).click(timeout=60000)
     expect(page.locator("#sourceDownload")).to_have_attribute("download", score["file"], timeout=90000)
     page.wait_for_function("window.run.attacks > 0 && window.run.peak > .0001", timeout=90000)
     digest = page.locator("#sourceDownload").evaluate("""async a => {
