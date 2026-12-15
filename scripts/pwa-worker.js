@@ -38,13 +38,16 @@ self.addEventListener('activate', event => {
     // Older workers served embedded HTML even on reload. Upgrade their already
     // controlled windows once; subsequent releases load directly on navigation.
     const legacyWindows = await cache.match('/') ? [] : await self.clients.matchAll({type:'window'});
-    await cache.put('/', offlineDocument());
-    for (const request of await cache.keys()) {
-      const url = new URL(request.url);
-      if (url.pathname === '/') continue;
-      if (staticKey(url.pathname) !== url.pathname + url.search) await cache.delete(request);
-    }
+    // The offline document is shared with the previous worker. Take control
+    // before publishing new script URLs or removing the old worker's assets.
+    // An immediate offline refresh must not depend on a future clients.claim().
     await self.clients.claim();
+    await cache.put('/', offlineDocument());
+    await Promise.all((await cache.keys()).map(request => {
+      const url = new URL(request.url);
+      if (url.pathname === '/') return;
+      if (staticKey(url.pathname) !== url.pathname + url.search) return cache.delete(request);
+    }));
     for (const client of legacyWindows) {
       const url = new URL(client.url);
       if (!url.search && isAppEntry(url)) {
