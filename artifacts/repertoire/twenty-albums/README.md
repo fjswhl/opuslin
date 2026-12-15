@@ -69,7 +69,7 @@ cmp "$a/checks.jsonl" "$q/checks.jsonl"
 
 For the optional external comparisons add `--mei DIR` and `--engraved DIR` to the readings command. Name the 23 linked TROMPA files after their score IDs with the leading `trompa_` removed and the extension `.mei`. Export the 26 packaged MusicXML files as `<score ID>.musicxml`. The comparison verifies the source digests.
 
-Use a deployment with the same album and work indexes. The last command plays the 50 selected tracks at normal speed without seeking. Append one or more score IDs to check individual tracks.
+Use a deployment with the same album and work indexes. The last command plays the 56 selected tracks at normal speed without seeking. Append one or more score IDs to check individual tracks.
 
 ```sh
 origin=https://opuslin.uk

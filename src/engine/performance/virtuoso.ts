@@ -35,14 +35,18 @@ function join(rows: Float32Array[]) {
 function split(data: Float32Array, width: number) {
   return Array.from({ length: data.length / width }, (_, i) => data.subarray(i * width, (i + 1) * width));
 }
-function group<T>(items: T[], key: (item: T) => string | number) {
-  const map = new Map<string | number, number[]>();
+// Voice membership spans the piece. Beat and measure labels can recur after
+// a meter change or repeat, so only adjacent entries share a time group.
+function timeGroups<T>(items: T[], key: (item: T) => string) {
+  const groups: number[][] = [];
+  let previous: string | undefined;
   items.forEach((item, i) => {
-    const k = key(item);
-    if (!map.has(k)) map.set(k, []);
-    map.get(k)!.push(i);
+    const current = key(item);
+    if (current !== previous) groups.push([]);
+    groups[groups.length - 1].push(i);
+    previous = current;
   });
-  return Array.from(map.values());
+  return groups;
 }
 function beatImportance(position: number, beats: number): number {
   const division = (d: number) => Math.abs(position * d - Math.round(position * d)) < 1e-5;
@@ -132,7 +136,12 @@ export async function virtuoso(
   const embeddings = await seq('embed', rows, 256);
   const timeline = await seq('notes', embeddings, 512);
   const voices: Float32Array[] = new Array(notes.length);
-  for (const indices of group(notes, (n) => n.voice)) {
+  const byVoice = new Map<number, number[]>();
+  notes.forEach(({ voice }, i) => {
+    if (!byVoice.has(voice)) byVoice.set(voice, []);
+    byVoice.get(voice)!.push(i);
+  });
+  for (const indices of byVoice.values()) {
     const encoded = await seq(
       'voices',
       indices.map((i) => embeddings[i]),
@@ -143,11 +152,12 @@ export async function virtuoso(
     });
   }
   const noteEnc = timeline.map((r, i) => join([r, voices[i]]));
-  const beats = group(notes, (n) => {
+  const barKey = (n: InputNote) => n.barStart + '/' + n.bar;
+  const beats = timeGroups(notes, (n) => {
     const beatLength = (4 / n.denominator) * (n.numerator > 3 && n.numerator % 3 === 0 ? 3 : 1);
-    return n.bar + '/' + Math.floor((n.quarter - n.barStart) / beatLength + 1e-6) + '/' + n.bpm;
+    return barKey(n) + '/' + Math.floor((n.quarter - n.barStart) / beatLength + 1e-6) + '/' + n.bpm;
   });
-  const measures = group(beats, (indices) => notes[indices[0]].bar);
+  const measures = timeGroups(beats, (indices) => barKey(notes[indices[0]]));
   async function hierarchy(groups: number[][], input: Float32Array[], pool: string, rnn: string) {
     const pooled: Float32Array[] = [];
     for (const indices of groups)
@@ -218,7 +228,8 @@ export async function virtuoso(
       const s = Math.max(0, tempo[b][0] + (n.quarter - quarter + f[2]) * period);
       const d = Math.max(0.01, n.length * period * 10 ** f[3]);
       const clip = (v: number) => Math.max(0, Math.min(127, Math.round(v)));
-      result.notes.push({ p: n.p, scoreTime: n.s, s, d, v: Math.max(1, clip(f[1])) });
+      // Holds, ornaments and arpeggios all use the original attack index.
+      result.notes[i] = { p: n.p, scoreTime: n.s, s, d, v: Math.max(1, clip(f[1])) };
       result.pedals.push(
         { time: s, value: clip(f[6]), number: 64 },
         { time: s, value: clip(f[8]), number: 67 },
