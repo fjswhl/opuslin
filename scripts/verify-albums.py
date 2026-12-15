@@ -76,7 +76,7 @@ with sync_playwright() as pw:
         collection = {sid: name for composer, name, sid in expected}
         actual = Counter()
         for album in albums:
-            scores = [s for tr in album['tracks'] for s in tr['scores']] + album.get('whole', [])
+            scores = [s for tr in album['tracks'] for s in tr['scores']] + album.get('whole', []) + album.get('excerpt', [])
             for sid, *_ in scores:
                 assert collection[sid] in [album['name'], *album.get('collections', [])]
                 actual[album['composer'],collection[sid],sid] += 1

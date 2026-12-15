@@ -1,0 +1,326 @@
+{
+  "K279-1": {
+    "id": "mozart_sonata_k279_1",
+    "sourceMeasures": 100,
+    "writtenMeasures": 100,
+    "playedMeasures": 200,
+    "sourceNotes": 2050,
+    "afterGraceNotes": 0,
+    "maxQuarterError": 0.0
+  },
+  "K279-2": {
+    "id": "mozart_sonata_k279_2",
+    "sourceMeasures": 76,
+    "writtenMeasures": 76,
+    "playedMeasures": 152,
+    "sourceNotes": 1243,
+    "afterGraceNotes": 0,
+    "maxQuarterError": 0.0
+  },
+  "K279-3": {
+    "id": "mozart_sonata_k279_3",
+    "sourceMeasures": 160,
+    "writtenMeasures": 160,
+    "playedMeasures": 320,
+    "sourceNotes": 1444,
+    "afterGraceNotes": 0,
+    "maxQuarterError": 0.0
+  },
+  "K280-1": {
+    "id": "mozart_sonata_k280_1",
+    "sourceMeasures": 144,
+    "writtenMeasures": 144,
+    "playedMeasures": 288,
+    "sourceNotes": 1784,
+    "afterGraceNotes": 0,
+    "maxQuarterError": 0.0
+  },
+  "K280-2": {
+    "id": "mozart_sonata_k280_2",
+    "sourceMeasures": 60,
+    "writtenMeasures": 60,
+    "playedMeasures": 120,
+    "sourceNotes": 849,
+    "afterGraceNotes": 0,
+    "maxQuarterError": 0.0
+  },
+  "K280-3": {
+    "id": "mozart_sonata_k280_3",
+    "sourceMeasures": 192,
+    "writtenMeasures": 192,
+    "playedMeasures": 384,
+    "sourceNotes": 1223,
+    "afterGraceNotes": 0,
+    "maxQuarterError": 0.0
+  },
+  "K281-1": {
+    "id": "mozart_sonata_k281_1",
+    "sourceMeasures": 109,
+    "writtenMeasures": 109,
+    "playedMeasures": 218,
+    "sourceNotes": 1947,
+    "afterGraceNotes": 0,
+    "maxQuarterError": 0.0
+  },
+  "K281-2": {
+    "id": "mozart_sonata_k281_2",
+    "sourceMeasures": 106,
+    "writtenMeasures": 106,
+    "playedMeasures": 212,
+    "sourceNotes": 1077,
+    "afterGraceNotes": 0,
+    "maxQuarterError": 0.0
+  },
+  "K281-3": {
+    "id": "mozart_sonata_k281_3",
+    "sourceMeasures": 163,
+    "writtenMeasures": 163,
+    "playedMeasures": 179,
+    "sourceNotes": 2076,
+    "afterGraceNotes": 0,
+    "maxQuarterError": 0.0
+  },
+  "K282-1": {
+    "id": "mozart_sonata_k282_1",
+    "sourceMeasures": 36,
+    "writtenMeasures": 36,
+    "playedMeasures": 69,
+    "sourceNotes": 997,
+    "afterGraceNotes": 0,
+    "maxQuarterError": 0.0
+  },
+  "K282-2": {
+    "id": "mozart_sonata_k282_2",
+    "sourceMeasures": 76,
+    "writtenMeasures": 110,
+    "playedMeasures": 186,
+    "sourceNotes": 742,
+    "afterGraceNotes": 0,
+    "maxQuarterError": 0.0
+  },
+  "K282-3": {
+    "id": "mozart_sonata_k282_3",
+    "sourceMeasures": 104,
+    "writtenMeasures": 104,
+    "playedMeasures": 208,
+    "sourceNotes": 979,
+    "afterGraceNotes": 0,
+    "maxQuarterError": 0.0
+  },
+  "K283-1": {
+    "id": "mozart_sonata_k283_1",
+    "sourceMeasures": 122,
+    "writtenMeasures": 122,
+    "playedMeasures": 244,
+    "sourceNotes": 1660,
+    "afterGraceNotes": 0,
+    "maxQuarterError": 0.0
+  },
+  "K283-3": {
+    "id": "mozart_sonata_k283_3",
+    "sourceMeasures": 277,
+    "writtenMeasures": 277,
+    "playedMeasures": 550,
+    "sourceNotes": 1948,
+    "afterGraceNotes": 0,
+    "maxQuarterError": 0.0
+  },
+  "K284-1": {
+    "id": "mozart_sonata_k284_1",
+    "sourceMeasures": 127,
+    "writtenMeasures": 127,
+    "playedMeasures": 254,
+    "sourceNotes": 2658,
+    "afterGraceNotes": 0,
+    "maxQuarterError": 0.0
+  },
+  "K284-2": {
+    "id": "mozart_sonata_k284_2",
+    "sourceMeasures": 92,
+    "writtenMeasures": 92,
+    "playedMeasures": 92,
+    "sourceNotes": 1521,
+    "afterGraceNotes": 0,
+    "maxQuarterError": 0.0
+  },
+  "K284-3": {
+    "id": "mozart_sonata_k284_3",
+    "sourceMeasures": 287,
+    "writtenMeasures": 287,
+    "playedMeasures": 496,
+    "sourceNotes": 4476,
+    "afterGraceNotes": 0,
+    "maxQuarterError": 0.0
+  },
+  "K309-2": {
+    "id": "mozart_sonata_k309_2",
+    "sourceMeasures": 79,
+    "writtenMeasures": 79,
+    "playedMeasures": 79,
+    "sourceNotes": 1488,
+    "afterGraceNotes": 0,
+    "maxQuarterError": 0.0
+  },
+  "K309-3": {
+    "id": "mozart_sonata_k309_3",
+    "sourceMeasures": 253,
+    "writtenMeasures": 253,
+    "playedMeasures": 253,
+    "sourceNotes": 3664,
+    "afterGraceNotes": 0,
+    "maxQuarterError": 0.0
+  },
+  "K310-2": {
+    "id": "mozart_sonata_k310_2",
+    "sourceMeasures": 88,
+    "writtenMeasures": 88,
+    "playedMeasures": 120,
+    "sourceNotes": 2156,
+    "afterGraceNotes": 12,
+    "maxQuarterError": 0.0
+  },
+  "K310-3": {
+    "id": "mozart_sonata_k310_3",
+    "sourceMeasures": 253,
+    "writtenMeasures": 253,
+    "playedMeasures": 284,
+    "sourceNotes": 1872,
+    "afterGraceNotes": 0,
+    "maxQuarterError": 0.0
+  },
+  "K311-1": {
+    "id": "mozart_sonata_k311_1",
+    "sourceMeasures": 112,
+    "writtenMeasures": 112,
+    "playedMeasures": 224,
+    "sourceNotes": 2150,
+    "afterGraceNotes": 0,
+    "maxQuarterError": 0.0
+  },
+  "K311-2": {
+    "id": "mozart_sonata_k311_2",
+    "sourceMeasures": 94,
+    "writtenMeasures": 94,
+    "playedMeasures": 104,
+    "sourceNotes": 1315,
+    "afterGraceNotes": 0,
+    "maxQuarterError": 0.0
+  },
+  "K311-3": {
+    "id": "mozart_sonata_k311_3",
+    "sourceMeasures": 272,
+    "writtenMeasures": 272,
+    "playedMeasures": 272,
+    "sourceNotes": 3494,
+    "afterGraceNotes": 1,
+    "maxQuarterError": 0.0
+  },
+  "K331-1": {
+    "id": "mozart_sonata_k331_1",
+    "sourceMeasures": 137,
+    "writtenMeasures": 137,
+    "playedMeasures": 260,
+    "sourceNotes": 3255,
+    "afterGraceNotes": 0,
+    "maxQuarterError": 0.0
+  },
+  "K332-1": {
+    "id": "mozart_sonata_k332_1",
+    "sourceMeasures": 229,
+    "writtenMeasures": 229,
+    "playedMeasures": 458,
+    "sourceNotes": 2478,
+    "afterGraceNotes": 0,
+    "maxQuarterError": 0.0
+  },
+  "K332-2": {
+    "id": "mozart_sonata_k332_2",
+    "sourceMeasures": 40,
+    "writtenMeasures": 40,
+    "playedMeasures": 40,
+    "sourceNotes": 1232,
+    "afterGraceNotes": 4,
+    "maxQuarterError": 0.0
+  },
+  "K332-3": {
+    "id": "mozart_sonata_k332_3",
+    "sourceMeasures": 245,
+    "writtenMeasures": 245,
+    "playedMeasures": 490,
+    "sourceNotes": 2989,
+    "afterGraceNotes": 0,
+    "maxQuarterError": 0.0
+  },
+  "K333-1": {
+    "id": "mozart_sonata_k333_1",
+    "sourceMeasures": 167,
+    "writtenMeasures": 167,
+    "playedMeasures": 334,
+    "sourceNotes": 2773,
+    "afterGraceNotes": 6,
+    "maxQuarterError": 0.0
+  },
+  "K333-2": {
+    "id": "mozart_sonata_k333_2",
+    "sourceMeasures": 83,
+    "writtenMeasures": 83,
+    "playedMeasures": 163,
+    "sourceNotes": 1464,
+    "afterGraceNotes": 0,
+    "maxQuarterError": 0.0
+  },
+  "K333-3": {
+    "id": "mozart_sonata_k333_3",
+    "sourceMeasures": 227,
+    "writtenMeasures": 227,
+    "playedMeasures": 227,
+    "sourceNotes": 3107,
+    "afterGraceNotes": 8,
+    "maxQuarterError": 0.0
+  },
+  "K533-1": {
+    "id": "mozart_sonata_k533_1",
+    "sourceMeasures": 241,
+    "writtenMeasures": 241,
+    "playedMeasures": 482,
+    "sourceNotes": 3169,
+    "afterGraceNotes": 4,
+    "maxQuarterError": 0.0
+  },
+  "K533-2": {
+    "id": "mozart_sonata_k533_2",
+    "sourceMeasures": 122,
+    "writtenMeasures": 122,
+    "playedMeasures": 244,
+    "sourceNotes": 1688,
+    "afterGraceNotes": 0,
+    "maxQuarterError": 0.0
+  },
+  "K533-3": {
+    "id": "mozart_sonata_k533_3",
+    "sourceMeasures": 188,
+    "writtenMeasures": 188,
+    "playedMeasures": 209,
+    "sourceNotes": 2504,
+    "afterGraceNotes": 0,
+    "maxQuarterError": 0.0
+  },
+  "K570-2": {
+    "id": "mozart_sonata_k570_2",
+    "sourceMeasures": 56,
+    "writtenMeasures": 56,
+    "playedMeasures": 87,
+    "sourceNotes": 1264,
+    "afterGraceNotes": 0,
+    "maxQuarterError": 0.0
+  },
+  "K570-3": {
+    "id": "mozart_sonata_k570_3",
+    "sourceMeasures": 91,
+    "writtenMeasures": 91,
+    "playedMeasures": 146,
+    "sourceNotes": 1365,
+    "afterGraceNotes": 2,
+    "maxQuarterError": 0.0
+  }
+}

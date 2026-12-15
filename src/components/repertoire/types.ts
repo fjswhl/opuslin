@@ -15,6 +15,7 @@ export interface Work {
   matchedPart?: number;
   links: string[][];
   whole?: string[];
+  excerpt?: string[];
   scores: [id: string, name: string, english: string][];
 }
 

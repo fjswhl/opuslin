@@ -10,7 +10,7 @@ export function useAlbumTracks(id: string | undefined, ready: boolean, busy: boo
   const chinese = useLocale() === 'zh-CN';
   const { index } = useAlbumIndex(!!id);
   const playback = useScoreStore((s) => s.albumPlayback);
-  const album = id ? index?.byScore.get(id) : undefined;
+  const album = playback?.albumId ? index?.byId.get(playback.albumId) : id ? index?.byScore.get(id) : undefined;
   const tracks = useMemo(() => {
     const chosen = new Set(playback?.ids);
     return (
@@ -37,6 +37,7 @@ export function useAlbumTracks(id: string | undefined, ready: boolean, busy: boo
     if (busy || !ready || next === id) return;
     focus.current = origin;
     void useScoreStore.getState().selectPreset(next, true, {
+      albumId: playback?.albumId,
       ids: tracks.map((track) => track.id),
       continuous: !!playback?.continuous,
     });

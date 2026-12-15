@@ -3,6 +3,6 @@
 "chopin_op9_2":{"albumId":"chopin-nocturnes-op-9","title":"Chopin","subtitle":"Nocturnes · Op. 9","art":{"scene":"night","paper":"midnight","frame":"bleed","notes":[82,2,84,2,85,2,81,2,82,2,78,2,77,2,53,2,77,2,58,2,77,2,53,2]}},
 "clair_de_lune":{"albumId":"debussy-suite-bergamasque","title":"Debussy","subtitle":"Suite bergamasque · L. 75","art":{"scene":"garden","paper":"petal","frame":"bleed","notes":[29,2,41,2,48,2,48,2,79,9,81,1,82,1,81,1,79,1,81,1,79,1,77,1]}},
 "ks_chopin_etude_op25_no1":{"albumId":"chopin-etudes-25","title":"Chopin","subtitle":"Études · Op. 25","art":{"scene":"orbit","paper":"lemon","frame":"bleed","notes":[75,4,75,1,68,1,72,1,63,1,68,1,72,1,75,1,68,1,72,1,63,1,68,1]}},
-"mozart_sonata_k545_1":{"albumId":"mozart-730674284269","title":"Mozart","subtitle":"钢琴奏鸣曲 · K. 545","art":{"scene":"fan","paper":"lemon","frame":"bleed","notes":[79,2,79,2,76,2,60,2,77,2,77,2,74,2,59,2,72,1,74,1,76,1,72,1]}},
+"mozart_sonata_k545_1":{"albumId":"mozart-730674284269","title":"Mozart","subtitle":"Piano Sonata No.16 in C major, K.545","art":{"scene":"fan","paper":"lemon","frame":"bleed","notes":[72,2,67,2,64,2,67,2,76,2,67,2,79,2,67,2,71,2,67,2,65,2,72,1]}},
 "satie_gymnopedie_1":{"albumId":"satie-87e7d12023ed","title":"Satie","subtitle":"裸体歌舞","art":{"scene":"hills","paper":"cypress","frame":"bleed","notes":[43,4,66,8,38,4,66,8,43,4,66,8,38,4,66,8,43,4,78,4,81,4,79,4]}}
 }

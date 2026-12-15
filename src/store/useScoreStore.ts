@@ -39,6 +39,7 @@ export async function loadPresetSource(preset: ScorePreset, signal?: AbortSignal
 // Keep the whole order, including the chosen edition of each track. Skipping
 // backwards must work even after the last track or after cancelling autoplay.
 export interface AlbumPlayback {
+  albumId?: string;
   ids: string[];
   continuous: boolean;
 }

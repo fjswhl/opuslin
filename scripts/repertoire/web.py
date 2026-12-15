@@ -7,6 +7,7 @@ import re
 
 from albums import build_albums
 from beethoven import SONATAS
+from cycles import MOZART, SUBSETS, movements
 from database import DIRECTORY, local_table, mapping, read_table
 from match import load_scores
 
@@ -45,11 +46,46 @@ NAMES = {
     3809: "平静的行板与华丽大波洛奈兹 · Op. 22",
     2394: "前奏曲 · 第一册", 2396: "前奏曲 · 第二册", 2799: "童年情景", 2982: "哥德堡变奏曲",
     2383: "两首阿拉伯风格曲", 4215: "三首裸体舞曲", 7983: "25 首简易进阶练习曲", 2716: "四季",
-    3722: "图画展览会", 2387: "儿童园地", 7506: "玄秘曲", 1846: "第 11 钢琴奏鸣曲",
+    3722: "图画展览会", 2387: "儿童园地", 7506: "玄秘曲",
+    2062: "四首即兴曲 · D. 899", 2063: "四首即兴曲 · D. 935",
+    5664: "幻想小品 · Op. 3", 2017: "十首前奏曲 · Op. 23", 2018: "十三首前奏曲 · Op. 32",
+    2010: "音乐瞬间 · Op. 16", 4266: "四首叙事曲 · Op. 10", 2567: "超技练习曲 · S. 139",
 }
 # These numbers refer to complete works, not positions within an opus.
 ALIASES = {2313: "Nocturne No. 19", 3848: "Nocturne No. 20", 41792: "Nocturne No. 21"}
 PART_NAMES = {
+    1830: ["快板", "行板", "快板"],
+    1832: ["甚快板", "柔板", "急板"],
+    1834: ["快板", "温柔的行板", "回旋曲 · 快板"],
+    1836: ["柔板", "小步舞曲 I 与 II", "快板"],
+    1837: ["快板", "行板", "急板"],
+    1839: ["快板", "波兰舞曲风格的回旋曲 · 行板", "主题与变奏 · 行板"],
+    1840: ["精神抖擞的快板", "稍慢的行板", "回旋曲 · 优雅的小快板"],
+    1843: ["庄严的快板", "富有表情的如歌行板", "急板"],
+    1842: ["精神抖擞的快板", "富有表情的行板", "回旋曲 · 快板"],
+    1845: ["中庸的快板", "如歌的行板", "小快板"],
+    1846: ["主题与六段变奏", "小步舞曲与三声中部", "土耳其进行曲"],
+    1848: ["快板", "柔板", "甚快板"],
+    1849: ["快板", "如歌的行板", "优雅的小快板"],
+    1852: ["很快的快板", "柔板", "甚快板"],
+    1854: ["快板", "行板", "回旋曲 · K. 494"],
+    1855: ["快板", "行板", "回旋曲 · 小快板"],
+    1857: ["快板", "柔板", "小快板"],
+    1859: ["快板", "柔板", "小快板"],
+    2062: ["C 小调 · 有节制的快板", "降 E 大调 · 快板", "降 G 大调 · 行板", "降 A 大调 · 小快板"],
+    2063: ["F 小调 · 中庸的快板", "降 A 大调 · 小快板", "降 B 大调 · 主题与五段变奏", "F 小调 · 诙谐的快板"],
+    5664: ["悲歌", "升 C 小调前奏曲", "旋律", "丑角", "小夜曲"],
+    2017: ["升 F 小调 · 广板", "降 B 大调 · 庄严地", "D 小调 · 小步舞曲速度", "D 大调 · 如歌的行板",
+           "G 小调 · 进行曲风格", "降 E 大调 · 行板", "C 小调 · 快板", "降 A 大调 · 活泼的快板",
+           "降 E 小调 · 急板", "降 G 大调 · 广板"],
+    2018: ["C 大调 · 活泼的快板", "降 B 小调 · 小快板", "E 大调 · 活泼的快板", "E 小调 · 有活力的快板",
+           "G 大调 · 中板", "F 小调 · 热情的快板", "F 大调 · 中板", "A 小调 · 活泼地",
+           "A 大调 · 中庸的快板", "B 小调 · 缓板", "B 大调 · 小快板", "升 G 小调 · 快板", "降 D 大调 · 庄板"],
+    2010: ["降 B 小调 · 小行板", "降 E 小调 · 小快板", "B 小调 · 如歌的行板", "E 小调 · 急板",
+           "降 D 大调 · 持续的柔板", "C 大调 · 庄严地"],
+    4266: ["D 小调 · 爱德华", "D 大调 · 行板", "B 小调 · 间奏曲", "B 大调 · 流动的行板"],
+    2567: ["前奏曲", "甚快板", "风景", "马捷帕", "鬼火", "幻影", "英雄", "狩猎", "回忆",
+           "激动的快板", "黄昏的和谐", "扫雪"],
     2383: ["第一首", "第二首"],
     449630: ["缓板，忧郁而温柔", "卢浮宫的回忆", "《我们不再去森林》的几个侧面"],
     5501: ["前奏曲", "萨拉班德舞曲", "托卡塔"],
@@ -95,7 +131,8 @@ def build():
         # Never bind a name-only guess or a multi-match to the player.
         if item["basis"] in ("曲集对照", "编号关联", "逐条对照"):
             local[int(item["page_id"])].append(item["score_id"])
-    whole = {sid for sid, position in mapping("positions").items() if position == "whole"}
+    assignments = mapping("positions")
+    extras = {sid for sid, position in assignments.items() if position in ("whole", "excerpt")}
     positions = defaultdict(dict)
     for row in local_table("coverage"):
         positions[int(row["page_id"])][int(row["position"])] = row["score_ids"].split(" | ") if row["score_ids"] else []
@@ -115,14 +152,22 @@ def build():
         if "position" in s:
             positions[pid][s["position"]].append(sid)
     sections = defaultdict(list)
-    for row in read_table("sections"):
+    for row in movements():
         sections[int(row["page_id"])].append(row["title"])
+    for pid, selected in SUBSETS.items():
+        for i in range(1, len(sections[pid]) + 1):
+            if i not in selected:
+                positions[pid][i] = [sid for sid in local[pid] if assignments[sid] == str(i)]
     works = []
     for w in read_table("works"):
         pid = int(w["page_id"])
         titles = sections.get(pid, [])
         zh = NAMES.get(pid, "")
         alias = ALIASES.get(pid)
+        if pid in MOZART:
+            number, opus = MOZART[pid]
+            zh = f"第 {number} 钢琴奏鸣曲 · {opus}"
+            alias = f"Piano Sonata No. {number} · {opus}"
         if pid in SONATAS:
             number, _, name = SONATAS[pid]
             zh = zh or name
@@ -135,11 +180,11 @@ def build():
         if not titles and list(part_ids) == [1]:
             titles = [w["title"]]
         if part_ids and (sorted(part_ids) != list(range(1,len(titles)+1)) or
-                         set(local[pid]) - whole != {s for ids in part_ids.values() for s in ids}):
+                         set(local[pid]) - extras != {s for ids in part_ids.values() for s in ids}):
             raise ValueError(f"Recheck movement links on {pid}")
-        full = [sid for sid in local.get(pid, []) if sid in whole]
-        if full and (not part_ids or any(s in full for ids in part_ids.values() for s in ids)):
-            raise ValueError(f"Check complete score mapping on {pid}")
+        extra = [sid for sid in local.get(pid, []) if sid in extras]
+        if extra and (not part_ids or any(s in extra for ids in part_ids.values() for s in ids)):
+            raise ValueError(f"Check separate editions on {pid}")
         scores = [[sid, rows[sid]["name"], rows[sid].get("nameEn", "")] for sid in local.get(pid, [])]
         categories = list(dict.fromkeys(groups[g] for g in w["categories"].split(" | ")))
         categories.sort(key=lambda group: '改编' in group)
@@ -149,10 +194,10 @@ def build():
                           aliases=" · ".join(filter(None, (w["aliases"], alias))),
                           groups=categories, parts=titles, partNames=PART_NAMES.get(pid, []),
                           links=[part_ids[i] for i in sorted(part_ids)], scores=scores))
-        if full:
-            works[-1]["whole"] = full
-    if whole != {s for w in works for s in w.get("whole", [])}:
-        raise ValueError("Unlinked whole scores")
+        for sid in extra:
+            works[-1].setdefault(assignments[sid], []).append(sid)
+    if extras != {s for w in works for key in ("whole", "excerpt") for s in w.get(key, [])}:
+        raise ValueError("Unlinked whole scores or excerpts")
     works.sort(key=lambda w: (FEATURED.index(w["id"]) if w["id"] in FEATURED else len(FEATURED),
                               not bool(w["scores"]), w["author"], w["title"]))
     ids = {w["id"] for w in works}

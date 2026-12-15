@@ -7,6 +7,7 @@ import unicodedata
 
 from database import DIRECTORY
 from beethoven import SONATAS
+from cycles import CYCLES, MOZART, SUBSETS
 
 # Keep these public links stable even when a particular edition is replaced.
 FEATURED = {
@@ -82,6 +83,7 @@ def build_albums(works, rows):
         return [sid, s["name"], s.get("nameEn", "")]
 
     albums = []
+    by_page = {}
     for key, scores in groups.items():
         author, name = key
         ids = {s["id"] for s in scores}
@@ -91,8 +93,9 @@ def build_albums(works, rows):
         # The two WTC volumes span 24 separate work pages each.
         ordered = sorted(pages.values(), key=lambda w: natural(w["opus"]))
         tracked = (len(pages) == 1 or slug.startswith("bach-wtc-")) and all(w["links"] for w in ordered)
-        whole = [sid for w in ordered for sid in w.get("whole", [])]
-        tracked = tracked and ids - set(whole) == {sid for w in ordered for group in w["links"] for sid in group}
+        extras = {kind: [sid for w in ordered for sid in w.get(kind, [])] for kind in ("whole", "excerpt")}
+        separate = extras["whole"] + extras["excerpt"]
+        tracked = tracked and ids - set(separate) == {sid for w in ordered for group in w["links"] for sid in group}
         tracks = []
         if tracked:
             for w in ordered:
@@ -119,22 +122,44 @@ def build_albums(works, rows):
                        for sid, *_ in track["scores"] if rows[sid].get("sourceName") and rows[sid].get("license")}
             if notices:
                 track["notices"] = notices
-        if sorted([s[0] for track in tracks for s in track["scores"]] + whole) != sorted(ids):
+        if sorted([s[0] for track in tracks for s in track["scores"]] + separate) != sorted(ids):
             raise ValueError(f"Album has missing or repeated editions: {key}")
         if tracked and len(ordered) == 1 and ordered[0]["id"] in SONATAS:
             w = ordered[0]
             _, _, sonata = SONATAS[w["id"]]
             name = sonata + " · " + w["opus"].replace("Op.", "Op. ").replace("No.", "No. ")
+        if tracked and len(ordered) == 1 and ordered[0]["id"] in MOZART:
+            name = ordered[0]["cn"]
         album = dict(id=slug, composer=author, name=name, en=english, tracked=tracked, tracks=tracks)
+        if tracked and len(ordered) == 1:
+            by_page[ordered[0]["id"]] = album
         labels = sorted({score["collection"] for score in scores} - {name})
         if labels:
             album["collections"] = labels
-        if whole:
-            album["whole"] = [edition(sid) for sid in whole]
+        for kind, extra in extras.items():
+            if extra:
+                album[kind] = [edition(sid) for sid in extra]
         aliases = [album_id(old) for old, new in merged.items() if new == key]
         if aliases:
             album["aliases"] = aliases
         albums.append(album)
+
+    # Compile ordered links, not a second copy of the tracks. A score still
+    # belongs to just one source album for navigation and composer counts.
+    for slug, name, english, pages, count in CYCLES:
+        cycle_ids = []
+        for order, page in enumerate(pages):
+            album = by_page[page]
+            prefix = MOZART[page][1] if page in MOZART else album["name"].split(" · ")[-1]
+            members = []
+            for pos in SUBSETS.get(page, range(1, len(album["tracks"]) + 1)):
+                label = (prefix + " · " + ("I", "II", "III")[pos-1] + "."
+                         if page in MOZART else f"{prefix} No. {pos} ·")
+                members.append(dict(position=pos, label=label))
+                cycle_ids.append(album["tracks"][pos-1]["scores"][0][0])
+            album["cycle"] = dict(id=slug, name=name, en=english, order=order, members=members)
+        if len(cycle_ids) != count or len(set(cycle_ids)) != count:
+            raise ValueError(f"Check cycle order and completeness: {slug}")
 
     if len({a["id"] for a in albums}) != len(groups) or not set(FEATURED).issubset(groups):
         raise ValueError("Check album identifiers and featured catalogue links")

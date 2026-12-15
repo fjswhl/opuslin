@@ -105,7 +105,8 @@ export function ScoreSidebar({
   // Use the same sleeve as the originating album while the score and model load.
   // The old preset's LilyPond text may still be in the store during this window.
   const { index } = useAlbumIndex(!ready && !originalFile);
-  const album = index?.byScore.get(selectedPresetId);
+  const playback = useScoreStore(s => s.albumPlayback);
+  const album = playback?.albumId ? index?.byId.get(playback.albumId) : index?.byScore.get(selectedPresetId);
   const pending = loading && !score;
   const edition = pending && album?.tracks.flatMap(track => track.scores).find(s => s[0] === selectedPresetId);
   const pieceTitle = pending && cover < 0 ? (edition ? scoreTitle(edition, getLocale() === 'zh-CN') : '') : title;
@@ -122,7 +123,6 @@ export function ScoreSidebar({
   ) : composer;
   const pianoReady = useStudioStore(s => s.pianoReady);
   const tracks = useAlbumTracks(score?.id, ready, busy);
-  const playback = useScoreStore(s => s.albumPlayback);
   const position = playback?.ids.indexOf(selectedPresetId) ?? -1;
   const queued = playback?.continuous && position >= 0 ? playback.ids.length - position - 1 : 0;
   useEffect(() => {
@@ -322,7 +322,7 @@ export function ScoreSidebar({
             scoreTitle={score?.title}
             artist={byline}
             tracks={tracks}
-            album={score && <AlbumLinks scores={[score.id]}/>}
+            album={score && <AlbumLinks scores={[score.id]} albumId={playback?.albumId}/>}
             queue={queued > 0 && playback && <Button size="sm" variant="ghost" className="cancel-queue"
               onClick={() => useScoreStore.setState({albumPlayback: {...playback, continuous: false}})}>
               {t('取消连播 · 余 {0} 首', queued)}
@@ -384,7 +384,7 @@ export function ScoreSidebar({
                     : t('正在加载 {0} · {1}%', modelNames.virtuosonet, preparing.loadingPct)}
               </span>
             </PieceHeading>
-            {album && <div className="piece-album"><AlbumLinks scores={[selectedPresetId]}/></div>}
+            {album && <div className="piece-album"><AlbumLinks scores={[selectedPresetId]} albumId={playback?.albumId}/></div>}
             <div className="preparing-actions">
               {preparing && <>
                 <Button variant="outline" onClick={() => preparing.controller.abort('original')}>{t('先听原谱')}</Button>

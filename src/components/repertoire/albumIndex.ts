@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import source from '../../../catalog/works/albums.json?url&no-inline';
 import { chineseComposerNames } from '../../../catalog/composers';
+import { useScoreStore } from '../../store/useScoreStore';
 import type { EditionArt } from '../records/coverDesign';
 import type { Work } from './types';
 
@@ -20,6 +21,11 @@ export interface Album {
   tracked: boolean;
   tracks: Track[];
   whole?: Edition[];
+  excerpt?: Edition[];
+  cycle?: {
+    id: string; name: string; en: string; order: number;
+    members: { position: number; label: string }[];
+  };
   aliases?: string[];
   collections?: string[];
   art?: EditionArt;
@@ -39,7 +45,7 @@ export function trackTitle(track: Track, chinese: boolean) {
   if (track.name) return chinese ? track.name : track.en || track.name;
   return scoreTitle(track.scores[0], chinese);
 }
-export function albumHref(album: Album) {
+export function albumHref(album: Pick<Album, 'id'>) {
   return '#albums/' + album.id;
 }
 export function albumSize(album: Album) {
@@ -50,7 +56,7 @@ export function albumSize(album: Album) {
 // across title boundaries without treating Op.90 as a match for Op.9.
 export function searchTerms(text: string) {
   return text.normalize('NFKD').replace(/\p{M}/gu, '').toLowerCase().replaceAll('ł', 'l')
-    .replace(/opus/g, 'op').replace(/平均律钢琴曲集|平均律/g, ' wtc ')
+    .replace(/opus/g, 'op').replace(/\bkv(?=\W*\d)/g, 'k').replace(/平均律钢琴曲集|平均律/g, ' wtc ')
     .replace(/第一册|第1册/g, ' i ').replace(/第二册|第2册/g, ' ii ')
     .match(/\d+|[\p{Script=Han}]|[\p{Script=Latin}]+/gu) ?? [];
 }
@@ -67,10 +73,11 @@ function indexAlbums(albums: Album[], covers: Record<string, EditionArt>) {
     album.art = covers[album.id];
     byId.set(album.id, album);
     for (const alias of album.aliases ?? []) byId.set(alias, album);
-    for (const [id] of album.whole ?? []) byScore.set(id, album);
+    const extras = [...(album.whole ?? []), ...(album.excerpt ?? [])];
+    for (const [id] of extras) byScore.set(id, album);
     composers.set(album.composer, (composers.get(album.composer) ?? 0) + 1);
     const head = searchable([album.composer, chineseComposerNames[album.composer], album.name, album.en,
-      ...(album.collections ?? []), ...(album.whole ?? []).flatMap(s => s.slice(1)),
+      ...(album.collections ?? []), ...extras.flatMap(s => s.slice(1)),
       album.id.startsWith('bach-wtc-') ? album.id : '']);
     const tracks = album.tracks.map(track => {
       for (const [id] of track.scores) byScore.set(id, album);
@@ -79,7 +86,23 @@ function indexAlbums(albums: Album[], covers: Record<string, EditionArt>) {
     });
     return { album, head, tracks };
   });
-  return { byScore, byId, composers, entries };
+  // A cycle reuses the source editions and notices. Keep its extra play queue
+  // out of byScore and the composer shelves so each piece is counted once.
+  const cycles = new Map<string, Album>();
+  const sources = albums.flatMap(album => album.cycle ? [{ album, ...album.cycle }] : []);
+  for (const { album, id, name, en, members } of sources.sort((a, b) => a.order - b.order)) {
+    let cycle = cycles.get(id);
+    if (!cycle) {
+      cycle = { id, name, en, composer: album.composer, tracked: true, tracks: [], art: album.art };
+      cycles.set(id, cycle);
+      byId.set(id, cycle);
+    }
+    for (const { position, label } of members) {
+      const track = album.tracks[position - 1];
+      cycle.tracks.push({ ...track, name: label + ' ' + trackTitle(track, true), en: label + ' ' + trackTitle(track, false) });
+    }
+  }
+  return { byScore, byId, composers, entries, cycles };
 }
 export type AlbumIndex = ReturnType<typeof indexAlbums>;
 
@@ -89,7 +112,7 @@ export function albumSearchTerms(term: string) {
   for (let i = 0; i < terms.length; i++) {
     const word = terms[i];
     // Keep identifiers together. A ninth étude in Op. 10 is not an Op. 9 match.
-    if (/^(op|bwv|kv?|woo|hwv)$/.test(word) && /^\d+$/.test(terms[i+1])) {
+    if (/^(op|bwv|k|d|s|woo|hwv)$/.test(word) && /^\d+$/.test(terms[i+1])) {
       words.push(` ${word} ${terms[++i]} `);
     } else {
       words.push(/^\d+$|^i{1,2}$/.test(word) ? ' '+word+' ' : word);
@@ -102,6 +125,13 @@ export function matchAlbums(index: AlbumIndex, term: string, composer: string) {
   const words = albumSearchTerms(term);
   const direct: Album[] = [];
   const related: Album[] = [];
+  if (words.length) {
+    for (const album of index.cycles.values()) {
+      if (composer && album.composer !== composer) continue;
+      const head = searchable([album.composer, chineseComposerNames[album.composer], album.name, album.en]);
+      if (words.every(word => head.includes(word))) direct.push(album);
+    }
+  }
   for (const {album, head, tracks} of index.entries) {
     if (composer && album.composer !== composer) continue;
     const rest = words.filter(word => !head.includes(word));
@@ -145,6 +175,7 @@ export function useAlbumIndex(enabled = true) {
 
 export function useScoreArtwork(pieceId?: string) {
   const { index } = useAlbumIndex(!!pieceId);
-  const album = pieceId && index?.byScore.get(pieceId);
+  const queue = useScoreStore(s => s.selectedPresetId === pieceId ? s.albumPlayback?.albumId : undefined);
+  const album = queue ? index?.byId.get(queue) : pieceId && index?.byScore.get(pieceId);
   return album ? albumArt(album, pieceId) : undefined;
 }

@@ -3,13 +3,13 @@ import { t, useLocale } from '../../i18n';
 import { Button } from '../ui/button';
 import { albumHref, albumTitle, useAlbumIndex } from './albumIndex';
 
-export function AlbumLinks({ scores, composer, collection }: {
-  scores?: string[]; composer?: string; collection?: string;
+export function AlbumLinks({ scores, composer, collection, albumId }: {
+  scores?: string[]; composer?: string; collection?: string; albumId?: string;
 }) {
   const { index } = useAlbumIndex();
   const chinese = useLocale() === 'zh-CN';
   if (!index) return null;
-  const albums = scores
+  const albums = albumId ? [index.byId.get(albumId)] : scores
     ? [...new Set(scores.map(id => index.byScore.get(id)))]
     : [index.entries.find(({album}) => album.composer === composer &&
         (album.name === collection || (collection && album.collections?.includes(collection))))?.album];

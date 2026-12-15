@@ -55,9 +55,9 @@ The first [Mutopia piano collection](collections/mutopia-piano.json) added 14 pu
 | [keyboard-editions](collections/keyboard-editions.json) | 468 | LilyPond scores of Scarlatti, Chopin and Scriabin. Each retains Knute Snortum’s credits, license and source location. [Example release](https://github.com/ksnortum/scarlatti-sonatas-k1-k10/releases/tag/v0.2) |
 | [mutopia-keyboard](collections/mutopia-keyboard.json) | 304 | Mutopia LilyPond scores including Bach, Beethoven, Czerny and Schumann, with individual work pages and edition licenses. [License notes](https://www.mutopiaproject.org/legal.html) |
 | [well-tempered](collections/well-tempered.json) | 66 | Preludes and fugues completing both books of Bach’s *Well-Tempered Clavier*, engraved by Knute Snortum under CC BY-SA 4.0. [Book I](https://github.com/ksnortum/bach-well-tempered-1) · [Book II](https://github.com/ksnortum/bach-well-tempered-2) |
-| [classical-mxl](collections/classical-mxl.json) and [classical-mxl-2](collections/classical-mxl-2.json) | 256 | Compressed MusicXML selected from the intersection of PDMX’s `no_license_conflict` and `all_valid` sets. Records include the original publisher, work page, archive location and license. [Dataset release and paper](https://zenodo.org/records/15571083) |
+| [classical-mxl](collections/classical-mxl.json) and [classical-mxl-2](collections/classical-mxl-2.json) | 253 | Compressed MusicXML selected from the intersection of PDMX’s `no_license_conflict` and `all_valid` sets. Records include the original publisher, work page, archive location and license. [Dataset release and paper](https://zenodo.org/records/15571083) |
 
-These batches added 1,094 LilyPond and MusicXML entries. Each independently accessible score counts once, including separately published movements, variations and dances. Multiple movements in one file count as one entry. The collection selector shows actual holdings. Scarlatti sonatas are grouped in tens by K. number.
+These manifests contain 1,091 LilyPond and MusicXML entries. Three revised PDMX scores now belong to [mozart-romantic](collections/mozart-romantic.json) under their original IDs and file paths. Each independently accessible score counts once, including separately published movements, variations and dances. Multiple movements in one file count as one entry. The collection selector shows actual holdings. Scarlatti sonatas are grouped in tens by K. number.
 
 LilyPond editions inline the files referenced within the same publication into one editable `.ly` file, preserving the notation. Older sources marked with `sourceSyntaxVersion` in the manifest were updated with GNU convert-ly. Each score had to compile into notation and playable notes in the browser before inclusion. MXL files retain the upstream bytes. Choose **Download original score** in the editor to retrieve the library copy.
 
@@ -78,6 +78,10 @@ The [concert repertoire manifest](collections/concert-repertoire.json) contains 
 Select `concert-repertoire` in the publishing workflow to restore the archive. Run `scripts/audit-catalog-files.py` with `--engrave` to verify browser import and engraving for each score. After publication, run `scripts/verify-collections.py` with `--manifest catalog/collections/concert-repertoire.json --play` to verify live files, grouping, generation and playback.
 
 ## Additional piano collections
+
+[mozart-romantic](collections/mozart-romantic.json) contains ten solo editions. Two Mutopia preludes preserve CC BY-SA 4.0. Five new transcriptions from printed scores and three revisions to PDMX scores use CC0 1.0. The [edition notes](editions/mozart-romantic/README.md) list the prints and changes.
+
+[mozart-romantic-nc](collections/mozart-romantic-nc.json) lists 39 MusicXML editions separately for noncommercial use under [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/). These include 36 Mozart movements from DCML, Schubert D. 899 No. 4 and Liszt S. 139 Nos. 5 and 9 from ASAP. Preserve the [credits and change notices](editions/mozart-romantic-nc/README.md) and apply the same licence to adaptations.
 
 `piano-classics` includes 74 native MusicXML scores and four LilyPond scores. Examples include Beethoven’s complete *Diabelli Variations*, Variations 2 and 17 of Bach’s *Goldberg Variations*, Scarlatti sonatas and Lemoine studies. Each entry retains its edition source and license. See the [PDMX archive](https://zenodo.org/records/15571083).
 

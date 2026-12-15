@@ -4,6 +4,7 @@ import re
 from collections import defaultdict, Counter
 
 from beethoven import SONATAS
+from cycles import MOZART, SUBSETS, movements
 from snapshot import DIRECTORY, read_table
 from metadata import url
 
@@ -39,6 +40,15 @@ SERIES = {
     "2394": ("德彪西 · 前奏曲 I", 12),
     "2396": ("德彪西 · 前奏曲 II", 12),
     **{str(pid): ("贝多芬 · " + title, count) for pid, (_, count, title) in SONATAS.items()},
+    **{str(pid): ("莫扎特 · 钢琴奏鸣曲", 3) for pid in MOZART},
+    "2062": ("舒伯特 · 即兴曲", 4),
+    "2063": ("舒伯特 · 即兴曲", 4),
+    "5664": ("拉赫玛尼诺夫 · 前奏曲", 1),
+    "2017": ("拉赫玛尼诺夫 · 前奏曲", 10),
+    "2018": ("拉赫玛尼诺夫 · 前奏曲", 13),
+    "2010": ("拉赫玛尼诺夫 · 音乐瞬间 Op.16", 6),
+    "4266": ("勃拉姆斯 · 叙事曲 Op.10", 4),
+    "2567": ("李斯特 · 超技练习曲 S.139", 12),
     "2799": ("舒曼 · 童年情景 Op.15", 13),
     "7983": ("布格缪勒 · 25 首练习曲 Op.100", 25),
 }
@@ -60,9 +70,10 @@ def coverage():
     if len(targets) != 48 + len(SERIES):
         raise ValueError("Recheck the 48 WTC pairs and selected pages")
     parts = defaultdict(list)
-    for row in read_table("sections"):
-        if row["page_id"] in series:
-            parts[row["page_id"]].append(row)
+    for row in movements():
+        pid = row["page_id"]
+        if pid in series and (int(pid) not in SUBSETS or int(row["position"]) in SUBSETS[int(pid)]):
+            parts[pid].append(row)
     found = defaultdict(list)
     with (DIRECTORY / "pianora.csv").open(encoding="utf-8-sig") as fp:
         for row in csv.DictReader(fp):
@@ -72,9 +83,11 @@ def coverage():
             sid = row["score_id"]
             if sid in positions:
                 position = positions[sid]
-                if position == "whole":  # Retain the complete edition outside the movement queue.
+                if position in ("whole", "excerpt"):
                     continue
-            elif series[pid][1] == 1:
+                if int(pid) in SUBSETS and int(position) not in SUBSETS[int(pid)]:
+                    continue
+            elif series[pid][1] == 1 and int(pid) not in SUBSETS:
                 position = "1"
             elif pid not in SERIES and re.search("fug|赋格", row["score"], re.I):
                 position = "2"
@@ -86,6 +99,8 @@ def coverage():
                 raise ValueError(f"Review movement for {sid}")
             found[pid, position].append(sid)
     order = {pid: n for n, pid in enumerate(NOCTURNES)}
+    order.update({str(pid): n for n, pid in enumerate(MOZART)})
+    order.update({"5664": 0, "2017": 1, "2018": 2})
     for pid in sorted(targets, key=lambda k: (series[k][0], order.get(k, 0), targets[k]["catalogue"])):
         w = targets[pid]
         if series[pid][1] == 1 and not parts[pid]:
@@ -95,7 +110,8 @@ def coverage():
             raise ValueError(f"Recheck the movement list on {pid}")
         for part in parts[pid]:
             ids = found.pop((pid, part["position"]), [])
-            yield dict(series=series[pid][0], page_id=pid, catalogue=w["catalogue"].split(" ;")[0],
+            catalogue = MOZART[int(pid)][1].replace(" ", "") if int(pid) in MOZART else w["catalogue"].split(" ;")[0]
+            yield dict(series=series[pid][0], page_id=pid, catalogue=catalogue,
                        position=part["position"], section=part["title"], score_ids=" | ".join(ids),
                        status="目录有谱" if ids else "未见单独谱目",
                        url=url(w["title"] + " (" + w["composer"] + ")"))
