@@ -1,0 +1,33 @@
+{
+  "origin": "http://127.0.0.1:5289",
+  "errors": [],
+  "scores": {
+    "guide": {
+      "xmlSha256": "d828a50f3c0ccd1dae8f044d2bc0032b5fd8a572e98dec56bd2642290dc2eccf",
+      "midiSha256": "1f85d974a9a261838487539c0a057e16ec9efee0c1e510b36384d89aa8e4068f",
+      "expected": 2,
+      "silent": 2,
+      "played": 4,
+      "missing": 0,
+      "extra": 2,
+      "follow": []
+    },
+    "school": {
+      "xmlSha256": "a6cdc3d378bd0b64216e59fef281c3eaf3563367f2b6c3e6f43560ddba08ee28",
+      "midiSha256": "4e8b0c2dac4db165286e95678703aa75f9790cb544b3e645f9e329b179926f31",
+      "expected": 1008,
+      "silent": 690,
+      "played": 1698,
+      "missing": 0,
+      "extra": 690,
+      "follow": [
+        1,
+        5,
+        9,
+        13,
+        17,
+        25
+      ]
+    }
+  }
+}

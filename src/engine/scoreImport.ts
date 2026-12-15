@@ -720,7 +720,11 @@ export async function parseMusicXmlFile(file: File): Promise<ImportedScoreData> 
               fermata: !!child.querySelector('fermata') });
           } else {
             const pitchEl = child.querySelector('pitch');
-            if (pitchEl) {
+            // A zero-dynamics cue can be a complete visual guide above the piano.
+            // Keep its duration in the measure without attacking the key. Some
+            // legacy editions also use cue notation for played alternatives.
+            const silentCue = parseFloat(child.getAttribute('dynamics') ?? '') === 0 && child.querySelector('cue') !== null;
+            if (pitchEl && !silentCue) {
               const step = (pitchEl.querySelector('step')?.textContent || 'C').trim().toUpperCase();
               const alter = parseFloat(pitchEl.querySelector('alter')?.textContent || '0') || 0;
               const octave = parseInt(pitchEl.querySelector('octave')?.textContent || '4', 10);
