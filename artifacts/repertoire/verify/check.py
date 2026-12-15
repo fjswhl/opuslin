@@ -48,6 +48,18 @@ def confirm(playback, views):
     print(views["origin"], len(expected), "work pages and", len(playback), "playback sequences verified")
 
 
+def confirm_through(runs):
+    assert runs.keys() == checks.keys()
+    for sid, run in runs.items():
+        assert run["id"] == sid and run["sha256"] == checks[sid]["sha256"]
+        assert run["origin"] == "https://opuslin.uk" and not run["errors"]
+        assert run["attacks"] == run["expectedAttacks"] > 0
+        assert run["peak"] > 0.0001 and run["distinctBars"] >= 4
+        assert run["audibleWindows"] >= int(run["duration"] / 10)
+        assert abs(run["elapsed"] - run["duration"]) < 5 and abs(run["seconds"] - run["duration"]) <= 1
+    print(len(runs), "complete performances,", sum(v["attacks"] for v in runs.values()), "attacks")
+
+
 if len(sys.argv) > 2:
     mode = sys.argv[2]
     if mode == "playback":
@@ -59,6 +71,11 @@ if len(sys.argv) > 2:
     elif mode == "exports":
         directory, result = map(Path, sys.argv[3:])
         store(result, {s: read(directory / (s + ".json")) for s in checks})
+    elif mode == "through":
+        directory, result = map(Path, sys.argv[3:])
+        runs = {s: read(directory / (s + ".json")) for s in checks}
+        confirm_through(runs)
+        store(result, runs)
     elif mode == "library":
         directory, result = map(Path, sys.argv[3:])
         store(result, {s: read(directory / (s + ".json")) for s in plans})
@@ -83,6 +100,12 @@ else:
         if name == "production":
             assert p["search"]["origin"] == "https://opuslin.uk"
     exports = read(scope / "exports.json")
+    if (scope / "through.json").exists():
+        runs = read(scope / "through.json")
+        confirm_through(runs)
+        for sid, run in runs.items():
+            for field in ("expectedAttacks", "pitchCountsSha256", "scoreAttacks", "scorePitchCountsSha256"):
+                assert exports[sid][field] == run[field], (sid, field)
     library = read(scope / "library.json")
     assert exports.keys() == checks.keys() and library.keys() == plans.keys()
     for sid, check in checks.items():

@@ -1,0 +1,45 @@
+{
+  "origin": "https://opuslin.uk",
+  "steps": {
+    "repeat": {
+      "revision": "773cae41ed5ac2a0840baf7ed01a538d1b281b95",
+      "workflow": "https://github.com/fjswhl/opuslin/actions/runs/49628117057"
+    },
+    "unison": {
+      "revision": "8c6a82a777c4f71d18afc04b190640d97537a598",
+      "workflow": "https://github.com/fjswhl/opuslin/actions/runs/49631105846"
+    },
+    "source": {
+      "revision": "58f4a7fafa91aab638a28f91de91443583d0ebdf",
+      "workflow": "https://github.com/fjswhl/opuslin/actions/runs/49642881295"
+    },
+    "files": {
+      "revision": "58f4a7fafa91aab638a28f91de91443583d0ebdf",
+      "workflow": "https://github.com/fjswhl/opuslin/actions/runs/49642948827"
+    },
+    "indexes": {
+      "revision": "f744c32616138f0e69089524e95eddca14fbf71e",
+      "workflow": "https://github.com/fjswhl/opuslin/actions/runs/49644048336"
+    }
+  },
+  "catalogSqlSha256": "bef993174f23ae24dfe3c3feb8299d99be4ac6df436d5d29f431eabada87229e",
+  "manifestFilesVerified": 24,
+  "apiDownloadsVerified": 62,
+  "legacyRedirects": {
+    "mutopia_82": "008774d5e49291d675e843f3a9150689ff914160cb10f671f87bba55b75f23e6",
+    "mutopia_83": "85b308ecd1ca8d0847d98ac15f23e1e62abef87596e036abc01f6afed6ca8267",
+    "mutopia_84": "147277414e1274e8e1c15adc0fd1efa4f332ad2283e09dc707404a5996633cc6",
+    "mutopia_1604": "279c42568aca7357db175d49965187beb6fd295e9f04954dcdfc183d6fa4fb0f",
+    "pdmx_5852102": "372b571f157ed23217ad878f4241c74ed1ebaa71aea06cff61fa705245c16c30",
+    "lib_73a8d63959e85f": "50c920391e00381dcc9952aa68cc0384392b28ea29e92e3f2425cfd930058166"
+  },
+  "scores": 2948,
+  "classicalScores": 2937,
+  "classicalFormats": {
+    ".ly": 1039,
+    ".mxl": 1673,
+    ".musicxml": 225
+  },
+  "classicalComposers": 215,
+  "played": "grieg_op12_8"
+}

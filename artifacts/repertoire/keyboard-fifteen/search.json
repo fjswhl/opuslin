@@ -1,0 +1,194 @@
+{
+  "巴赫 半音阶幻想曲与赋格 · BWV 903": {
+    "target": "179288",
+    "first": [
+      "179288"
+    ],
+    "passed": true
+  },
+  "巴赫 第二英国组曲 · BWV 807": {
+    "target": "411511",
+    "first": [
+      "411511"
+    ],
+    "passed": true
+  },
+  "巴赫 第三帕蒂塔 · BWV 827": {
+    "target": "667909",
+    "first": [
+      "667909"
+    ],
+    "passed": true
+  },
+  "贝多芬 两首回旋曲 · Op. 51": {
+    "target": "44645",
+    "first": [
+      "44645"
+    ],
+    "passed": true
+  },
+  "勃拉姆斯 七首幻想曲 · Op. 116": {
+    "target": "4654",
+    "first": [
+      "4654"
+    ],
+    "passed": true
+  },
+  "格里格 抒情小品第一册 · Op. 12": {
+    "target": "1776",
+    "first": [
+      "1776"
+    ],
+    "passed": true
+  },
+  "莫扎特 D 大调快板 · K. 626b/16": {
+    "target": "1081363",
+    "first": [
+      "1081363"
+    ],
+    "passed": true
+  },
+  "萨蒂 三首高雅圆舞曲": {
+    "target": "7428",
+    "first": [
+      "7428"
+    ],
+    "passed": true
+  },
+  "舒伯特 C 小调稍快板 · D. 915": {
+    "target": "7743",
+    "first": [
+      "7743"
+    ],
+    "passed": true
+  },
+  "克拉拉·舒曼 学生简易前奏曲": {
+    "target": "607560",
+    "first": [
+      "607560"
+    ],
+    "passed": true
+  },
+  "斯克里亚宾 三首小品 · Op. 2": {
+    "target": "7373",
+    "first": [
+      "7373"
+    ],
+    "passed": true
+  },
+  "斯克里亚宾 五首前奏曲 · Op. 15": {
+    "target": "20234",
+    "first": [
+      "20234"
+    ],
+    "passed": true
+  },
+  "斯克里亚宾 五首前奏曲 · Op. 16": {
+    "target": "4554",
+    "first": [
+      "4554"
+    ],
+    "passed": true
+  },
+  "斯克里亚宾 六首前奏曲 · Op. 13": {
+    "target": "20232",
+    "first": [
+      "20232"
+    ],
+    "passed": true
+  },
+  "斯克里亚宾 左手前奏曲与夜曲 · Op. 9": {
+    "target": "20227",
+    "first": [
+      "20227"
+    ],
+    "passed": true
+  },
+  "K.626b/16": {
+    "target": "1081363",
+    "first": [
+      "1081363"
+    ],
+    "passed": true
+  },
+  "K.626b/16/1": {
+    "target": "1081363",
+    "first": [
+      "1081363"
+    ],
+    "passed": true
+  },
+  "莫扎特 K 626b / 16": {
+    "target": "1081363",
+    "first": [
+      "1081363"
+    ],
+    "passed": true
+  },
+  "Mozart K.626b/16/2": {
+    "target": "!1081363",
+    "first": [],
+    "passed": true
+  },
+  "Mozart KV 626b/16": {
+    "target": "1081363",
+    "first": [
+      "1081363"
+    ],
+    "passed": true
+  },
+  "K.626b/17": {
+    "target": "!1081363",
+    "first": [],
+    "passed": true
+  },
+  "K.626b/1": {
+    "target": "!1081363",
+    "first": [],
+    "passed": true
+  },
+  "K.626b/160": {
+    "target": "!1081363",
+    "first": [],
+    "passed": true
+  },
+  "K.545/2": {
+    "target": "1855",
+    "first": [
+      "1855"
+    ],
+    "passed": true
+  },
+  "肖邦 Op.9/2": {
+    "target": "2312",
+    "first": [
+      "2312"
+    ],
+    "passed": true
+  },
+  "BWV893": {
+    "target": "786915",
+    "first": [
+      "786915"
+    ],
+    "passed": true
+  },
+  "肖邦第二夜曲": {
+    "target": "2312",
+    "first": [
+      "2312",
+      "2311",
+      "2305"
+    ],
+    "passed": true
+  },
+  "月光第三乐章": {
+    "target": "1458",
+    "first": [
+      "1458",
+      "2397",
+      "2396"
+    ],
+    "passed": true
+  }
+}
