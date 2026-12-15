@@ -594,7 +594,9 @@ export async function parseMusicXmlFile(file: File): Promise<ImportedScoreData> 
             ({ divisions, fifths } = entry);
             staffKeys.clear();
             entry.keys.forEach((key, staff) => staffKeys.set(staff, key));
-            openTies.clear();
+            // The last note of a repeat can sustain into its first beat.
+            // Keep the actual approach. tieSource requires a touching
+            // duration and a matching stop in the replayed measure.
             trillLines.clear();
             if (pIdx !== 0) return;
             if (tempos.length && entry.tempo !== tempos.at(-1)?.bpm)

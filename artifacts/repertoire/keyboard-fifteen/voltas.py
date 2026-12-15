@@ -129,6 +129,42 @@ def unisons():
     return dest, list(range(9))
 
 
+def tied_return():
+    # Winterzeit II holds D into the same repeat from two different bars.
+    # E sustains only on first entry, A only on exit, and F always restrikes.
+    root = ET.fromstring(
+        '<score-partwise version="4.0"><part-list><score-part id="P1">'
+        '<part-name>Piano</part-name></score-part></part-list><part id="P1"/></score-partwise>'
+    )
+    for i, tied in enumerate(("DE", "DE", "DA", "DA"), 1):
+        m = ET.SubElement(root[1], "measure", number=str(i))
+        if i == 1:
+            m.append(ET.fromstring(
+                "<attributes><divisions>1</divisions><time><beats>4</beats><beat-type>4</beat-type>"
+                "</time><clef><sign>G</sign><line>2</line></clef></attributes>"
+            ))
+        if i == 2:
+            ET.SubElement(ET.SubElement(m, "barline", location="left"), "repeat", direction="forward")
+        for chord in (("G", "DEFA") if i % 2 else ("DEFA", "G")):
+            for j, step in enumerate(chord):
+                n = ET.SubElement(m, "note")
+                if j:
+                    ET.SubElement(n, "chord")
+                n.append(ET.fromstring(f"<pitch><step>{step}</step><octave>4</octave></pitch>"))
+                ET.SubElement(n, "duration").text = "2"
+                action = "start" if i % 2 else "stop"
+                if step in tied:
+                    ET.SubElement(n, "tie", type=action)
+                ET.SubElement(n, "type").text = "half"
+                if step in tied:
+                    ET.SubElement(ET.SubElement(n, "notations"), "tied", type=action)
+        if i == 3:
+            ET.SubElement(ET.SubElement(m, "barline", location="right"), "repeat", direction="backward")
+    dest = out / "tied-return.musicxml"
+    ET.ElementTree(root).write(dest, encoding="utf-8", xml_declaration=True)
+    return dest, [0, 1, 2, 1, 2, 3]
+
+
 def reference(path, visits):
     # These piano scores have one part and no grace notes. Tied continuations
     # sustain their first attack. Compute bar lengths even for incomplete bars.
@@ -225,6 +261,11 @@ def check(path, visits):
         if label == "unisons":
             assert shared == 5 and expected.total() == 14
             assert {(4, 60), (8, 62), (14, 64), (16, 65)} <= releases, releases
+        if label == "tied-return":
+            assert expected.total() == 25
+            assert {at for at, key in releases if key == 62} == {6, 14, 22}
+            assert {at for at, key in releases if key == 64} == {6, 12, 14, 20, 22}
+            assert {at for at, key in releases if key == 69} == {4, 6, 12, 14, 22}
         numbers = [max(1, int(m.get("number"))) for m in ET.parse(path).findall("part/measure")]
         for i, bar in enumerate(visits):
             if len(visits) > 10 and not (
@@ -250,6 +291,7 @@ def check(path, visits):
 with sync_playwright() as pw:
     browser = pw.chromium.launch(channel="chrome")
     try:
+        check(*tied_return())
         check(*unisons())
         check(*sample(False))
         check(*sample(True))
@@ -258,6 +300,12 @@ with sync_playwright() as pw:
         for path in paths:
             if Path(path).stem == "brahms_op116_5":
                 check(Path(path), [*range(13), *range(11), *range(13, 39), *range(13, 37), *range(39, 44)])
+            elif Path(path).stem == "joplin-elite-syncopations":
+                # The last return, 87 to 72 in the print, sustains both B-flats.
+                check(Path(path), [
+                    *range(20), *range(4, 19), *range(20, 37), *range(21, 36), *range(37, 70),
+                    *range(54, 69), *range(70, 87), *range(71, 86), 87,
+                ])
             else:
                 check(Path(path), list(range(len(ET.parse(path).findall("part/measure")))))
         assert not report["errors"], report["errors"]
