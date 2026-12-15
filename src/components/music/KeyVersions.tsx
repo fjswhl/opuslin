@@ -9,7 +9,8 @@ import { interval, type Transposition } from '../../engine/transpose';
 import { changedKey, sameChoice, targetInterval, type KeyChoice } from '../../engine/modes';
 import { keyVersion, versionLabel, type KeyVersion } from '../../store/scoreKeys';
 import { describeKey, keyLabel, methodName, offset } from './keyLabels';
-import { Signature, type Panel } from './TransposeTools';
+import { Signature } from './KeySignature';
+import type { Panel } from './TransposeTools';
 
 type Props = {
   title: string;

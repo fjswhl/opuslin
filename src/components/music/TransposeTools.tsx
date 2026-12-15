@@ -24,6 +24,7 @@ import {
   type Transposition,
 } from '../../engine/transpose';
 import { changedKey, sameChoice, type KeyChoice, type Arrangement } from '../../engine/modes';
+import { Signature, staffDegree } from './KeySignature';
 import { ModeControls } from './ModeControls';
 import type { ScorePreset } from '../../engine/presets';
 import { rememberShift, rememberedShift } from '../../store/scoreKeys';
@@ -56,54 +57,6 @@ type Controls = KeyProps & {
   panel: Panel;
   show: (v: Panel) => void;
 };
-
-// Keep both tonics on one treble staff, crossing C in the chosen direction.
-function staffDegree(by: Interval) {
-  if (!by.known) return 0;
-  const letter = 'CDEFGAB'.indexOf(by.tonic[0]);
-  return ((letter - by.steps + 14) % 7) + by.steps;
-}
-
-export function Signature({
-  by,
-  highlight = false,
-  raised = staffDegree(by) < 0,
-}: {
-  by: Interval;
-  highlight?: boolean;
-  raised?: boolean;
-}) {
-  const flat = by.key < 0;
-  const marks = flat ? [32, 20, 36, 24, 40, 28, 44] : [16, 28, 12, 24, 36, 20, 32];
-  const y = 56 - (staffDegree(by) + (raised ? 7 : 0)) * 4;
-  const x = Math.abs(by.key) > 5 ? 110 : 97;
-  return (
-    <svg className="key-staff" viewBox="0 0 126 68" aria-hidden>
-      <path d="M3 16H123 M3 24H123 M3 32H123 M3 40H123 M3 48H123" stroke="var(--ink-3)" strokeWidth=".85" />
-      <text x="9" y="48">
-        &#xe050;
-      </text>
-      {by.known &&
-        marks.slice(0, Math.abs(by.key)).map((pos, i) => (
-          <text key={i} x={36 + i * 8.5} y={pos + 16}>
-            {flat ? '\ue260' : '\ue262'}
-          </text>
-        ))}
-      {by.known && (
-        <g color={highlight ? 'var(--red)' : 'var(--ink)'}>
-          {y <= 8 && <path d={'M' + (x - 9) + ' 8h18'} stroke="var(--ink)" strokeWidth="1.2" />}
-          {y === 56 && <path d={'M' + (x - 9) + ' 56h18'} stroke="var(--ink)" strokeWidth="1.2" />}
-          <ellipse fill="currentColor" cx={x} cy={y} rx="5.7" ry="3.75" transform={'rotate(-21 ' + x + ' ' + y + ')'} />
-          <path
-            d={y >= 36 ? 'M' + (x + 5) + ' ' + (y - 1) + 'v-26' : 'M' + (x - 5) + ' ' + (y + 1) + 'v26'}
-            stroke="currentColor"
-            strokeWidth="1.25"
-          />
-        </g>
-      )}
-    </svg>
-  );
-}
 
 function label(by: Interval) {
   if (!by.known) return describeKey(by);
@@ -177,6 +130,19 @@ function KeyPanel({ panel, state, publishableKey, show, score, title, disabled, 
   if (!panel) return null;
   const atLimit = (shift === low && low > -12) || (shift === high && high < 12);
   const actions = active && !changed;
+  const preference = identity && (
+    <label className="key-remember">
+      <Checkbox
+        checked={remember}
+        onChange={(checked) => {
+          if (saving) return;
+          setRemember(checked);
+          if (!changed && active) rememberShift(identity, checked ? choice : undefined);
+        }}
+      />
+      {t('下次打开这首作品时沿用此调')}
+    </label>
+  );
   return (
     <>
       <div ref={header} className="key-top">
@@ -235,6 +201,7 @@ function KeyPanel({ panel, state, publishableKey, show, score, title, disabled, 
               <ModeControls
                 {...{ original, from, to, choices }}
                 arrangement={settings}
+                preference={preference}
                 disabled={saving}
                 change={(n, a) => {
                   pick(n);
@@ -312,7 +279,7 @@ function KeyPanel({ panel, state, publishableKey, show, score, title, disabled, 
                   <div>
                     {easiest.map((v) => (
                       <Button
-                        variant="surface"
+                        variant="ghost"
                         key={v.semitones}
                         aria-pressed={v.semitones === shift}
                         disabled={saving}
@@ -331,20 +298,8 @@ function KeyPanel({ panel, state, publishableKey, show, score, title, disabled, 
               )}
             </>
           )}
-          {identity && (!arranging || from.known) && (
-            <label className="key-remember">
-              <Checkbox
-                checked={remember}
-                onChange={(checked) => {
-                  if (saving) return;
-                  setRemember(checked);
-                  if (!changed && active) rememberShift(identity, checked ? choice : undefined);
-                }}
-              />
-              {t('下次打开这首作品时沿用此调')}
-            </label>
-          )}
-          <div className="key-actions">
+          {!arranging && preference}
+          <div className="key-actions key-primary">
             <Button
               disabled={saving || !(shift || active || arranging)}
               variant="ghost"
@@ -366,7 +321,7 @@ function KeyPanel({ panel, state, publishableKey, show, score, title, disabled, 
               </Button>
             ) : actions ? (
               <>
-                <Button disabled={disabled} variant="outline" onClick={() => show('save')}>
+                <Button disabled={disabled} variant="ghost" onClick={() => show('save')}>
                   {t('保存版本')}
                 </Button>
                 <Button onClick={() => show('export')}>{t('导出与分享')}</Button>
@@ -438,15 +393,11 @@ export function TransposeTools(props: Controls) {
         className="key-trigger"
         aria-haspopup="dialog"
         aria-expanded={!!panel && !exporting}
-        aria-pressed={changedKey(state)}
         disabled={disabled}
         onClick={() => show(panel === 'key' ? null : 'key')}
       >
         <ArrowUpDown aria-hidden />
-        <span>
-          {t('移调')}
-          {state.semitones ? ' ' + offset(state.semitones) : ''}
-        </span>
+        <span>{t('移调')}</span>
       </Button>
       <Button
         variant="ghost"

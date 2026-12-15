@@ -1,9 +1,9 @@
 import { TransposeTools, type KeyProps, type Panel } from './TransposeTools';
-import { keyLabel, offset } from './keyLabels';
+import { keyLabel } from './keyLabels';
 import { StandLink } from './StandLink';
 import { useScoreArtwork } from '../repertoire/albumIndex';
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { ArrowUpDown, ChevronLeft, ChevronRight, Download, Expand, LoaderCircle, Pause, Piano, Play, RotateCcw, Shrink } from 'lucide-react';
+import { ChevronDown, ChevronLeft, ChevronRight, Download, Expand, LoaderCircle, Pause, Piano, Play, RotateCcw, Shrink } from 'lucide-react';
 import { pianoPlayer } from '../../engine/instances';
 import { measureGrid, type MeasureTime } from '../../engine/scoreStructure';
 import { display, t } from '../../i18n';
@@ -161,11 +161,17 @@ export function MusicDesk({
       {!studio && (
         <div className="piece-identity">
           <PieceHeading artwork={artwork} cover={cover} artist={<>{artist}{queue}</>} title={title}>
-            <span>{fmtTime(duration)} · {t('{0} 小节', count)}</span>
-            {transpose && <Button variant="ghost" disabled={busy} className="key-badge" data-active={!!name}
-              onClick={() => showPanel('key')} aria-expanded={!!panel} aria-haspopup="dialog">
-              <ArrowUpDown />{name ? <>{name}{!!shift && <i> · {offset(shift)}</i>}</> : t('移调')}
-            </Button>}
+            <div className="piece-meta">
+              <span>{fmtTime(duration)} · {t('{0} 小节', count)}</span>
+              {transpose && (
+                <Button variant="ghost" disabled={busy} className="key-badge" data-active={!!name}
+                  onClick={() => showPanel('key')} aria-expanded={panel === 'key'} aria-haspopup="dialog"
+                  aria-label={name ? t('移调，当前为 {0}', name) : t('移调')}>
+                  {name || t('移调')}
+                  <ChevronDown aria-hidden />
+                </Button>
+              )}
+            </div>
           </PieceHeading>
           {album && <div className="piece-album">{album}{tracks?.picker}</div>}
           <div className="piece-play" data-album={!!tracks} role="group" aria-label={t('播放控制')}>

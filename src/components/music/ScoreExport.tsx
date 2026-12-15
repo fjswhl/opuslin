@@ -27,7 +27,8 @@ import { scoreToPerformanceTime } from '../../engine/performanceClock';
 import { convertMidiToMusicXml } from '../../engine/midiToMusicXml';
 import { printScore, renderPaper, scorePdf, type Paper } from '../../engine/scorePrint';
 import { keyLabel, methodName, offset } from './keyLabels';
-import { Signature, type Panel } from './TransposeTools';
+import { Signature } from './KeySignature';
+import type { Panel } from './TransposeTools';
 
 function download(blob: Blob, filename: string) {
   const url = URL.createObjectURL(blob);

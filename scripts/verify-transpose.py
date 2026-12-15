@@ -460,6 +460,7 @@ def library(arranged=False):
     expect(page.locator(".key-badge")).to_contain_text(expected)
     if arranged:
         mode_panel()
+        page.locator("#modeMore").click()
         expect(button("智能改编")).to_have_attribute("aria-pressed","true")
         page.keyboard.press("Escape")
     source(data)
@@ -553,6 +554,7 @@ def mode_midi():
     for mode, scale in scales.items():
         mode_panel()
         if mode=="minor":
+            page.locator("#modeMore").press("Enter")
             button("标准转换").click()
         if page.locator("#targetMode").get_attribute("data-value")!=mode:
             choose_option(page.locator("#targetMode"),mode)
@@ -581,7 +583,7 @@ def mode_midi():
     track("score")
     mode_panel()
     choose_option(page.locator("#modeTonic"),3)
-    expect(page.locator(".mode-result")).to_contain_text("C 大调")
+    expect(page.locator("[data-clip=arranged]")).to_contain_text("C 大调")
     apply()
     assert attacks("a-minor-to-c-major")==[60,62,64,65,67,69,71,72]
     import_file("Range.mid",scale_file("C",[21,24,28,31]))
@@ -616,6 +618,7 @@ def mode_xml():
     original = take("cadence-source")
     for smart in (False,True):
         mode_panel()
+        page.locator("#modeMore").click()
         button("智能改编" if smart else "标准转换").click()
         apply()
         name = "cadence-smart" if smart else "cadence-standard"
@@ -652,10 +655,17 @@ def mode_public():
     at=float(page.locator('#seekSlider').input_value())
     mode_panel()
     choose_option(page.locator('#modeTonic'),-3)
-    expect(page.locator(".mode-result")).to_contain_text("C 自然小调")
+    expect(page.locator("[data-clip=arranged]")).to_contain_text("C 自然小调")
+    expect(page.locator("#modePreferences")).to_be_hidden()
+    picker = page.locator("#targetMode")
+    picker.press("Enter")
+    expect(page.locator(".mode-option")).to_have_count(10)
+    expect(page.locator(".mode-option small")).to_have_text(["明亮","忧郁","梦幻","爵士"])
+    shot("mode-picker")
+    page.keyboard.press("Escape")
     for m in ("dorian","major","lydian","minor"):
-        page.locator('[data-mode="'+m+'"]').press("Space")
-        expect(page.locator("#targetMode")).to_have_attribute("data-value",m)
+        choose_option(picker,m)
+        expect(picker).to_have_attribute("data-value",m)
     shot("nocturne-desktop")
     page.locator("[data-clip=original]").click()
     page.locator("[data-clip=arranged]").click()
@@ -664,6 +674,12 @@ def mode_public():
     expect(page.locator(".key-badge")).to_contain_text("C 自然小调")
     page.wait_for_function("t=>Math.abs(Number(document.querySelector('#seekSlider').value)-t)<.15",arg=at,timeout=5000)
     report["playhead"] = [at,float(page.locator('#seekSlider').input_value())]
+    expect(page.locator(".key-trigger")).to_have_attribute("aria-expanded","false")
+    assert page.locator(".key-badge").evaluate("""el=>{
+      const r=el.getBoundingClientRect();
+      return r.height>=44 && r.top>=document.querySelector('.piece-name h1').getBoundingClientRect().bottom &&
+        r.bottom<=document.querySelector('.piece-album').getBoundingClientRect().top+1;
+    }""")
     shot("nocturne-applied")
     changed = take("nocturne-Cm")
     assert changed[1]==before[1] and changed[1] and changed[2][0]=="Cm"
@@ -684,7 +700,13 @@ def mode_public():
     assert page.evaluate("localStorage.getItem('"+pref+"')")=="2"
     page.set_viewport_size(phone)
     page.locator(".key-badge").tap()
-    page.locator('[data-mode=lydian]').tap()
+    page.locator("#modeMore").tap()
+    expect(page.locator("#modePreferences")).to_be_visible()
+    expect(page.locator("#modePreferences [role=checkbox]")).not_to_be_checked()
+    shot("phone-preferences")
+    page.locator("#modeMore").tap()
+    page.locator("#targetMode").tap()
+    page.locator(".choice-option[data-value=lydian]").tap()
     shot("nocturne-phone")
     apply()
     expect(page.locator(".key-badge")).to_contain_text("C 利底亚")
