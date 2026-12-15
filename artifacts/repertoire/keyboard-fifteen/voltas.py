@@ -1,4 +1,4 @@
-"""Open MusicXML files in the editor, export MIDI and seek across each written repeat."""
+"""Open MusicXML files in the editor, export MIDI and check repeats and shared notes."""
 
 from collections import Counter
 from fractions import Fraction
@@ -64,12 +64,78 @@ def sample(joined):
     return dest, [0, 1, 0, 2, 3, 4] + ([2] if joined else []) + [3, 5]
 
 
+def unisons():
+    # Pairs 1 and 2 reverse voice order. In 3 the sounding head is tied
+    # across the barline. In 4 the shared E continues, then both stems
+    # of the F last equally long. Controls
+    # 5–9 differ by velocity, staff, pitch, onset or duration.
+    root = ET.fromstring(
+        '<score-partwise version="4.0"><part-list><score-part id="P1">'
+        '<part-name>Piano</part-name></score-part></part-list><part id="P1"/></score-partwise>'
+    )
+    for i, step in enumerate("CDEFGABCD", 1):
+        m = ET.SubElement(root[1], "measure", number=str(i))
+        if i == 1:
+            m.append(ET.fromstring(
+                "<attributes><divisions>1</divisions><time><beats>4</beats><beat-type>4</beat-type>"
+                '</time><staves>2</staves><clef number="1"><sign>G</sign><line>2</line></clef>'
+                '<clef number="2"><sign>F</sign><line>4</line></clef></attributes>'
+            ))
+            m.append(ET.fromstring(
+                '<direction><direction-type><words>Andante</words></direction-type>'
+                '<sound tempo="96"/></direction>'
+            ))
+        for j, v in enumerate((2, 1) if i == 2 else (1, 2)):
+            if j:
+                m.append(ET.fromstring("<backup><duration>4</duration></backup>"))
+            st = 2 if (v == 2 and i == 6) else 1
+            shadow = v == 2 and i != 5
+            pitch = "C" if i == 7 and v == 2 else step
+            if i == 4 and v == 1:
+                m.append(ET.fromstring(
+                    '<note><pitch><step>E</step><octave>4</octave></pitch><duration>2</duration>'
+                    '<tie type="stop"/><voice>1</voice><type>half</type><staff>1</staff>'
+                    '<notations><tied type="stop"/></notations></note>'
+                ))
+            elif i == 4:
+                m.append(ET.fromstring(
+                    '<note dynamics="0"><pitch><step>E</step><octave>4</octave></pitch><duration>2</duration>'
+                    '<voice>2</voice><type>half</type><staff>1</staff></note>'
+                ))
+            elif i == 8 and v == 2:
+                m.append(ET.fromstring(
+                    f"<note><rest/><duration>2</duration><voice>{v}</voice><type>half</type><staff>{st}</staff></note>"
+                ))
+            length = 2 if i in (4, 9) or v == 2 else 4
+            if i == 9 and v == 2:
+                length = 4
+            n = ET.SubElement(m, "note", {"dynamics": "0.0"} if shadow else {})
+            n.append(ET.fromstring(f"<pitch><step>{pitch}</step><octave>4</octave></pitch>"))
+            ET.SubElement(n, "duration").text = str(length)
+            tied = i == 3 and v == 1
+            if tied:
+                ET.SubElement(n, "tie", type="start")
+            ET.SubElement(n, "voice").text = str(v)
+            ET.SubElement(n, "type").text = "whole" if length == 4 else "half"
+            ET.SubElement(n, "staff").text = str(st)
+            if tied:
+                ET.SubElement(ET.SubElement(n, "notations"), "tied", type="start")
+            if length == 2 and i not in (4, 8):
+                m.append(ET.fromstring(
+                    f"<note><rest/><duration>2</duration><voice>{v}</voice><type>half</type><staff>{st}</staff></note>"
+                ))
+    dest = out / "unisons.musicxml"
+    ET.ElementTree(root).write(dest, encoding="utf-8", xml_declaration=True)
+    return dest, list(range(9))
+
+
 def reference(path, visits):
     # These piano scores have one part and no grace notes. Tied continuations
     # sustain their first attack. Compute bar lengths even for incomplete bars.
     measures = ET.parse(path).findall("part/measure")
     notes, offsets, releases = Counter(), [], set()
     cursor, unit = Fraction(), 1
+    shared = 0
     for bar in visits:
         m = measures[bar]
         unit = int(m.findtext("attributes/divisions", unit))
@@ -84,6 +150,9 @@ def reference(path, visits):
             end = max(end, pos)
             if n.find("pitch") is None:
                 continue
+            if n.get("dynamics") in ("0", "0.0") and (path.stem != "unisons" or bar < 4):
+                shared += 1
+                continue
             p = n.find("pitch")
             pitch = (
                 12 * (1 + int(p.findtext("octave")))
@@ -97,14 +166,14 @@ def reference(path, visits):
             if n.find('tie[@type="start"]') is not None:
                 releases.add((at + Fraction(int(n.findtext("duration")), unit), pitch))
         cursor = end
-    return notes, offsets
+    return notes, offsets, shared
 
 
 def check(path, visits):
-    expected, offsets = reference(path, visits)
+    expected, offsets, shared = reference(path, visits)
     label = path.stem
     r = report["scores"][label] = dict(
-        sha256=sha256(path.read_bytes()).hexdigest(), visits=visits, expected=expected.total(), follow=[]
+        sha256=sha256(path.read_bytes()).hexdigest(), visits=visits, shared=shared, expected=expected.total(), follow=[]
     )
     page = browser.new_page(locale="zh-CN", viewport={"width": 1420, "height": 972})
     page.add_init_script(
@@ -128,12 +197,14 @@ def check(path, visits):
         mid = mido.MidiFile(dest)
         notes = Counter()
         tick, seconds, tempo = 0, 0, 500000
-        timeline = {}
+        timeline, releases = {}, set()
         for event in mido.merge_tracks(mid.tracks):
             seconds += mido.tick2second(event.time, mid.ticks_per_beat, tempo)
             tick += event.time
             if event.type == "set_tempo":
                 tempo = event.tempo
+            if event.type == "note_off" or (event.type == "note_on" and not event.velocity):
+                releases.add((Fraction(tick, mid.ticks_per_beat), event.note))
             if event.type == "note_on" and event.velocity:
                 at = Fraction(tick, mid.ticks_per_beat)
                 notes[(at, event.note)] += 1
@@ -151,10 +222,14 @@ def check(path, visits):
             (expected - notes).most_common(5),
             (notes - expected).most_common(5),
         )
+        if label == "unisons":
+            assert shared == 5 and expected.total() == 14
+            assert {(4, 60), (8, 62), (14, 64), (16, 65)} <= releases, releases
         numbers = [max(1, int(m.get("number"))) for m in ET.parse(path).findall("part/measure")]
         for i, bar in enumerate(visits):
             if len(visits) > 10 and not (
-                i == 0 or i == len(visits) - 1 or visits[i - 1] + 1 != bar or visits[i + 1] != bar + 1
+                i == 0 or (shared and numbers[bar] in (25, 33, 37, 60))
+                or i == len(visits) - 1 or visits[i - 1] + 1 != bar or visits[i + 1] != bar + 1
             ):
                 continue
             t = round(timeline[min(p for p in timeline if p >= offsets[i])] + 0.16, 1)
@@ -163,7 +238,7 @@ def check(path, visits):
                 "data-bar", str(numbers[bar]), timeout=3000
             )
             r["follow"].append([i, t, numbers[bar]])
-            if i and visits[i - 1] + 1 != bar:
+            if (i and visits[i - 1] + 1 != bar) or (shared and numbers[bar] in (2, 25, 33, 37, 60)):
                 page.locator(".follow-systems").screenshot(path=out / f"{label}-{i}.png")
     except Exception:
         page.screenshot(path=out / f"{label}-failure.png")
@@ -175,12 +250,16 @@ def check(path, visits):
 with sync_playwright() as pw:
     browser = pw.chromium.launch(channel="chrome")
     try:
+        check(*unisons())
         check(*sample(False))
         check(*sample(True))
         # Brahms Op. 116 No. 5 shares both a start-repeat and a second
         # ending at written measure 13. Each section has two distinct exits.
         for path in paths:
-            check(Path(path), [*range(13), *range(11), *range(13, 39), *range(13, 37), *range(39, 44)])
+            if Path(path).stem == "brahms_op116_5":
+                check(Path(path), [*range(13), *range(11), *range(13, 39), *range(13, 37), *range(39, 44)])
+            else:
+                check(Path(path), list(range(len(ET.parse(path).findall("part/measure")))))
         assert not report["errors"], report["errors"]
     finally:
         browser.close()

@@ -269,6 +269,7 @@ async function readMusicXmlText(file: File): Promise<string> {
 
 interface PendingNote {
   heads: number[];
+  continuations?: { ticks: number; staff: string; voice: string }[];
   at: number;
   staff: string;
   voice: string;
@@ -280,6 +281,31 @@ interface PendingNote {
   ornament?: Ornament;
   mark: ScoreMark;
   grace?: { chord: boolean; previous: number; following: number };
+}
+
+// A held voice and a shorter figure can share a single piano key. Some
+// editions write both stems and give the second head zero attack velocity.
+// Match within one part after resolving ties and grace timing. Keep the
+// shorter head for score alignment, and leave ambiguous unisons alone.
+function mergeSilentUnisons(notes: PendingNote[], silent: Set<PendingNote>) {
+  if (!silent.size) return notes;
+  const sound = new Map<string, { note: PendingNote; voice: string } | null>();
+  const key = (ticks: number, staff: string, midi: number) => [ticks, staff, midi].join('/');
+  for (const n of notes) {
+    if (silent.has(n) || n.grace) continue;
+    for (const head of n.continuations ? [n, ...n.continuations] : [n]) {
+      const id = key(head.ticks, head.staff, n.midi);
+      sound.set(id, sound.has(id) ? null : { note: n, voice: head.voice });
+    }
+  }
+  return notes.filter(n => {
+    if (!silent.has(n) || n.grace || n.ornament) return true;
+    const held = sound.get(key(n.ticks, n.staff, n.midi));
+    if (!held || held.voice === n.voice ||
+        held.note.ticks + held.note.durationTicks < n.ticks + n.durationTicks) return true;
+    held.note.heads.push(...n.heads);
+    return false;
+  });
 }
 
 // Some engravings transfer a held note to a new voice. Prefer a continuous
@@ -547,6 +573,7 @@ export async function parseMusicXmlFile(file: File): Promise<ImportedScoreData> 
     // Tie identity follows the logical voice even across staves.
     const openTies = new Map<string, PendingNote>();
     const pendingNotes: PendingNote[] = [];
+    const silentHeads = new Set<PendingNote>();
 
     const restore = new Map<number, () => void>();
     const measures = written[pIdx];
@@ -734,6 +761,7 @@ export async function parseMusicXmlFile(file: File): Promise<ImportedScoreData> 
                 if (from) {
                   const prev = openTies.get(from)!;
                   prev.heads.push(indices.get(pitchEl)!);
+                  (prev.continuations ??= []).push({ ticks: onsetTick, staff, voice });
                   prev.durationTicks = onsetTick + durTicks - prev.ticks;
                   prev.mark.tied = true;
                   if (prev.ornament?.kind === 'trill' && ornament?.kind === 'trill' &&
@@ -771,6 +799,8 @@ export async function parseMusicXmlFile(file: File): Promise<ImportedScoreData> 
                   const local = child.querySelector('notations > dynamics')?.firstElementChild;
                   if (local) directions.push({ at: noteObj.at, staff, voice, dynamic: local.tagName });
                   pendingNotes.push(noteObj);
+                  if (noteObj.explicitVelocity === 1/127 && Number(child.getAttribute('dynamics')) === 0)
+                    silentHeads.add(noteObj);
                   if (hasTieStart) openTies.set(tieKey, noteObj);
                 }
               }
@@ -797,8 +827,9 @@ export async function parseMusicXmlFile(file: File): Promise<ImportedScoreData> 
       n.at = n.ticks / PPQ;
       n.mark.dynamicStart = Math.min(n.at, n.mark.dynamicStart);
     }
-    completePhrases(pendingNotes, rests);
-    for (const n of pendingNotes) {
+    const sounding = mergeSilentUnisons(pendingNotes, silentHeads);
+    completePhrases(sounding, rests);
+    for (const n of sounding) {
       const { ornament, mark } = n;
       staves.set(n.ticks + '/' + n.midi, Number(n.staff));
       track.addNote({ midi: n.midi, ticks: n.ticks, durationTicks: n.durationTicks, velocity: n.velocity });
