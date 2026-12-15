@@ -1,4 +1,8 @@
 import { catalogComposer, publicComposer } from '../catalog/composers';
+import type { Locale } from './i18n';
+
+export const projectUrl = 'https://github.com/fjswhl/opuslin';
+export const helpPath = (language: Locale) => language === 'en' ? '/help/en/' : '/help/';
 
 export const pageTitles = {
   library: '曲谱馆',
@@ -8,13 +12,14 @@ export const pageTitles = {
   records: '我的音乐',
   listen: '唱片播放器',
   profile: '个人中心',
+  about: '关于谱林',
   transcribe: '听音扒谱',
   editor: '作品',
   studio: '演奏室',
   stand: '谱架',
 } as const;
 export type Page = keyof typeof pageTitles;
-export type ReturnPage = 'records' | 'library' | 'editor' | 'works' | 'albums' | 'composers';
+export type ReturnPage = 'records' | 'library' | 'editor' | 'works' | 'albums' | 'composers' | 'about';
 
 export function composerHref(name: string) {
   return '#composers/' + encodeURIComponent(publicComposer(name));

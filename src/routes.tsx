@@ -26,6 +26,7 @@ function routePage<P extends object>(load: () => Promise<{ default: ComponentTyp
 export const Stand = routePage(() => import('./components/music/Stand'));
 export const StudioBar = routePage(async () => ({ default: (await import('./components/TransportBar')).StudioBar }));
 export const MyPerformances = routePage(() => import('./components/records/MyPerformances'));
+export const About = routePage(() => import('./components/About'));
 export const AccountLibrary = routePage(() => import('./components/AccountLibrary'));
 
 export const StudioPanel = routePage(async () => ({ default: (await import('./components/StudioPanel')).StudioPanel }));
@@ -42,6 +43,7 @@ export const TranscribePanel = routePage(() => import('./components/TranscribePa
 
 export function prepareRoute(page: Page) {
   switch (page) {
+    case 'about': return About.preload();
     case 'composers':
     case 'albums':
       return Promise.all([

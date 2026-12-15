@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
-import { AudioLines, BookOpen, CodeXml, Disc3, Mail, LibraryBig, Menu, Plus, Search, User, Users, X } from 'lucide-react';
+import { AudioLines, BookOpen, CodeXml, Disc3, Info, Mail, LibraryBig, Menu, Plus, Search, User, Users, X } from 'lucide-react';
 import { Popover } from 'radix-ui';
 import { t, setLocale, useLocale, type Locale } from '../../i18n';
-import { pageTitles, type Page } from '../../navigation';
+import { helpPath, pageTitles, type Page } from '../../navigation';
 import { AppAvailability } from '../AppAvailability';
 import { Button } from '../ui/button';
 import { Input } from '../ui/input';
@@ -188,13 +188,17 @@ export function RecordHeader({
                     {t(pageTitles.profile)}
                   </a>
                 )}
-                <a href={language === 'en' ? '/help/en/' : '/help/'} target="_blank" rel="noopener noreferrer">
+                <a href={helpPath(language)} target="_blank" rel="noopener noreferrer">
                   <Mail />
                   {t('联系与帮助')}
                 </a>
                 <a href="/licenses/" target="_blank" rel="noopener noreferrer">
                   <CodeXml />
                   {t('源代码与许可证')}
+                </a>
+                <a href="#about" aria-current={page === 'about' ? 'page' : undefined}>
+                  <Info aria-hidden />
+                  {t(pageTitles.about)}
                 </a>
               </nav>
               <Button

@@ -11,7 +11,7 @@ const order: Page[] = ['library', 'works', 'albums', 'composers', 'records', 'tr
 function depth(r: Route) {
   if (r.page === 'studio') return 3;
   if (r.page === 'editor' || r.page === 'listen') return 2;
-  return r.albumId || r.workId || r.composerId || r.page === 'profile' ? 1 : 0;
+  return r.albumId || r.workId || r.composerId || r.page === 'profile' || r.page === 'about' ? 1 : 0;
 }
 function direction(from: Route, to: Route) {
   // The two detail pages are nested when browsing a composer's albums.

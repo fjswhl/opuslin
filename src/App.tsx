@@ -1,6 +1,7 @@
 import { display, t, useLocale } from './i18n';
 import { pageTitles, type ReturnPage } from './navigation';
 import { readRoute, watchNavigation } from './routeMotion';
+import { SiteFooter } from './components/SiteFooter';
 import { RecordHeader } from './components/records/RecordHeader';
 import { Suspense, useEffect, useRef, useState } from 'react';
 import { Plus } from 'lucide-react';
@@ -12,17 +13,18 @@ import { Library } from './components/Library';
 import { useComposers } from './engine/presets';
 import { useScoreStore, type AlbumPlayback } from './store/useScoreStore';
 import {
-  AccountLibrary, AlbumBrowser, Composers, MyPerformances, Repertoire, Stand, StudioBar,
+  About, AccountLibrary, AlbumBrowser, Composers, MyPerformances, Repertoire, Stand, StudioBar,
   TranscribePanel, Workspace, prepareRoute,
 } from './routes';
 
 export function App() {
   const language = useLocale();
+  const [{page, workId, albumId, composerId, shareId}, setRoute] = useState(readRoute);
   useEffect(watchFavorites, []);
   useEffect(() => {
     document.documentElement.lang = language;
-    document.title = t('Opuslin 谱林 · 看见音乐');
-  }, [language]);
+    document.title = page === 'about' ? t(pageTitles.about) : t('Opuslin 谱林 · 看见音乐');
+  }, [language, page]);
   const [online, setOnline] = useState(navigator.onLine);
   useEffect(() => {
     const sync = () => setOnline(navigator.onLine);
@@ -47,21 +49,22 @@ export function App() {
       });
     return () => abort.abort();
   }, [online]);
-  const [{page, workId, albumId, composerId, shareId}, setRoute] = useState(readRoute);
   const [stand, setStand] = useState(() => readRoute().stand);
   const beneath = useRef<{ hash: string; focus: Element | null } | undefined>(undefined);
   const [composerQuery, setComposerQuery] = useState('');
   const composers = useComposers(page === 'library' || (page === 'composers' && !composerId));
+  const canSearch = page === 'library' || page === 'records' || page === 'works' || page === 'albums' || page === 'composers';
   const [returnTo, setReturnTo] = useState<ReturnPage>('library');
   useEffect(() => {
-    if (page === 'records' || page === 'library' || page === 'editor' || page === 'works' || page === 'albums' || page === 'composers') setReturnTo(page);
-  }, [page]);
+    if (canSearch || page === 'editor' || page === 'about') setReturnTo(page);
+  }, [canSearch, page]);
   const [query, setQuery] = useState('');
   const studioPlayer = useRecords((s) => s.studio);
   const favoriteError = useRecords((s) => s.favoriteError);
   const search = query.trim();
+  const skipWarmup = !!stand || !!shareId || page === 'profile' || page === 'about';
   useEffect(() => {
-    if (stand || shareId || page === 'profile') return;
+    if (skipWarmup) return;
     let disposed = false;
     let stop: (() => void) | undefined;
     const timer = window.setTimeout(() => {
@@ -76,7 +79,7 @@ export function App() {
       clearTimeout(timer);
       stop?.();
     };
-  }, [shareId, page === 'profile', stand]);
+  }, [skipWarmup]);
   const upload = useRef<HTMLInputElement>(null);
   const pipelineBusy = useScoreStore((s) => s.pipelineBusy);
   const { selectPreset, importFile } = useScoreStore.getState();
@@ -107,8 +110,9 @@ export function App() {
       useRecords.getState().leaveStudio();
   }, prepareRoute), []);
 
-  const canSearch = page === 'library' || page === 'records' || page === 'works' || page === 'albums' || page === 'composers';
-  const showBar = canSearch || page === 'listen' || page === 'profile';
+  const showFooter = canSearch || page === 'profile' || page === 'about';
+  const showBar = showFooter || page === 'listen';
+  const compactFooter = canSearch && (Boolean(search) || (page !== 'library' && page !== 'records'));
   function openScore(id: string, play = false, playback?: AlbumPlayback) {
     void Workspace.preload().catch(() => {});
     void selectPreset(id, play, playback);
@@ -130,6 +134,7 @@ export function App() {
         'shell page-' +
         page +
         (showBar || page === 'studio' || page==='editor' ? ' has-player' : '') +
+        (showFooter ? ' has-footer' : '') +
         (page === 'transcribe' ? ' is-transcriber' : '')
       }
     >
@@ -207,6 +212,11 @@ export function App() {
             <Library search={search} openScore={openScore} composers={composers} />
           </>
         )}
+        {page === 'about' && (
+          <Suspense fallback={<p role="status" aria-busy="true">{t('正在打开关于谱林…')}</p>}>
+            <About />
+          </Suspense>
+        )}
         {page === 'listen' && <Listening returnTo={returnTo} openScore={openScore} />}
         {page === 'records' && (
           <>
@@ -250,6 +260,7 @@ export function App() {
           </Suspense>
         )}
       </main>
+      {showFooter && <SiteFooter compact={compactFooter} about={page === 'about'} />}
       {showBar &&
         (studioPlayer && page !== 'listen' ? (
           <Suspense fallback={null}>
