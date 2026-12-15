@@ -13,6 +13,7 @@ from match import load_scores
 
 # Page-level names and search synonyms. The displayed original title remains in the index.
 NAMES = {
+    2707: "少年曲集 · Op. 68", 19418: "儿童曲集 · Op. 39",
     1081363: "D 大调快板 · K. 626b/16", 7743: "C 小调稍快板 · D. 915",
     607560: "学生简易前奏曲", 20227: "左手前奏曲与夜曲 · Op. 9",
     411511: "第二英国组曲 · BWV 807", 667909: "第三帕蒂塔 · BWV 827",
@@ -70,8 +71,30 @@ NAMES = {
     5510: "第二钢琴奏鸣曲 · Op. 36",
 }
 # These numbers refer to complete works, not positions within an opus.
-ALIASES = {2313: "Nocturne No. 19", 3848: "Nocturne No. 20", 41792: "Nocturne No. 21"}
+ALIASES = {
+    2707: "Album for the Young · 青少年曲集 · 少年钢琴曲集",
+    19418: "Children’s Album · 儿童钢琴曲集",
+    2313: "Nocturne No. 19", 3848: "Nocturne No. 20", 41792: "Nocturne No. 21",
+}
 PART_NAMES = {
+    2707: [
+        "旋律", "士兵进行曲", "哼唱的小曲", "圣咏", "小曲",
+        "可怜的孤儿", "猎歌", "勇敢的骑士", "民歌", "快乐的农夫",
+        "西西里舞曲", "鲁普雷希特大叔", "五月，亲爱的五月", "小练习曲", "春之歌",
+        "初次的失落", "清晨散步的小旅人", "收割者之歌", "小浪漫曲", "乡村之歌",
+        "无题", "轮唱曲", "骑士曲", "收获之歌", "剧院的回声",
+        "无题", "小卡农", "回忆 · 1847 年 11 月 4 日", "陌生人", "无题",
+        "战歌", "舍赫拉查德", "葡萄采收时，欢乐时光！", "主题", "迷娘",
+        "意大利水手之歌", "水手之歌", "冬日时光 I", "冬日时光 II", "小赋格",
+        "北欧之歌 · 致敬 G.", "装饰圣咏", "除夕之歌",
+    ],
+    19418: [
+        "晨祷", "冬日的早晨", "骑木马", "妈妈", "木偶兵进行曲",
+        "生病的洋娃娃", "洋娃娃的葬礼", "圆舞曲", "新洋娃娃", "玛祖卡",
+        "俄罗斯歌曲", "手风琴手", "卡玛林斯卡亚舞曲", "波尔卡", "意大利歌曲",
+        "古老的法国歌曲", "德国歌曲", "那不勒斯歌曲", "保姆的故事", "老巫婆",
+        "甜蜜的梦", "云雀之歌", "手摇风琴手的歌", "在教堂里",
+    ],
     1081363: [NAMES[1081363]], 7743: [NAMES[7743]],
     607560: ["C 大调前奏曲", "降 A 大调前奏曲"],
     20227: ["升 C 小调左手前奏曲", "降 D 大调左手夜曲"],
@@ -238,7 +261,8 @@ def build():
         if "position" in s:
             positions[pid][s["position"]].append(sid)
     sections = defaultdict(list)
-    for row in movements():
+    supplements = {}
+    for row in movements(supplements=supplements):
         sections[int(row["page_id"])].append(row["title"])
     for pid, scope in ALBUM_POSITIONS.items():
         selected = dict(zip(scope, (positions[pid][i] for i in range(1, len(scope)+1)), strict=True))
@@ -289,6 +313,8 @@ def build():
                           aliases=" · ".join(filter(None, (w["aliases"], alias))),
                           groups=categories, parts=titles, partNames=PART_NAMES.get(pid, []),
                           links=[part_ids[i] for i in sorted(part_ids)], scores=scores))
+        if pid in supplements:
+            works[-1]["supplement"] = supplements[pid]
         for sid in extra:
             works[-1].setdefault(assignments[sid], []).append(sid)
     if extras != {s for w in works for key in ("whole", "excerpt") for s in w.get(key, [])}:

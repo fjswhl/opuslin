@@ -15,13 +15,21 @@ function fold(value: string) {
     .replace(/(\d+)/g, ' $1 ').replace(/[^\p{L}\p{N}]+/gu, ' ').replace(/\s+/g, ' ').trim();
 }
 
+function movementNumber(value: string) {
+  if (/^\d+$/.test(value)) return Number(value);
+  const digits = '零一二三四五六七八九';
+  const [tens, units] = value.split('十');
+  if (units === undefined) return digits.indexOf(value);
+  return (tens ? digits.indexOf(tens) : 1) * 10 + (units ? digits.indexOf(units) : 0);
+}
+
 function query(text: string, authors: RegExp, surnames: Set<string>) {
   // K. 626b/16 has its own work page. Keep the complete Köchel number
   // together so /1 cannot match /16. K. 545/2 still requests movement 2.
   const item = text.match(/\bKV?[ .]*626b\s*\/\s*(\d+)\b/i);
   const rest = item ? text.replace(item[0], ' ') : text;
-  const match = rest.match(/(?:第\s*(\d+|[一二三四五六七八九十])\s*(?:乐章|首|(?=夜曲))|(?:\/|\bno\.?|movement)\s*(\d+)\s*$)/i);
-  const part = match ? Number(match[1] || match[2]) || '零一二三四五六七八九十'.indexOf(match[1]) : 0;
+  const match = rest.match(/(?:第\s*(\d+|[一二三四五六七八九]?十[一二三四五六七八九]?|[一二三四五六七八九])\s*(?:乐章|首|(?=夜曲))|(?:\/|\bno\.?|movement)\s*(\d+)\s*$)/i);
+  const part = match ? movementNumber(match[1] || match[2]) : 0;
   let value = (match ? rest.replace(match[0], ' ') : rest)
     .replace(/(降|升)\s*([a-g])\s*(大调|小调)/gi, (_, sign, key, mode) =>
       ' ' + key + (sign === '降' ? ' flat' : ' sharp') + (mode === '大调' ? ' major ' : ' minor '))
@@ -49,7 +57,7 @@ async function load() {
   // Precompute once off the main thread. Numeric tokens must end exactly (Op. 9 vs Op. 90).
   const entries = works.map(w => {
     const head = fold([w.author,w.zh,w.title,w.cn,w.opus,w.aliases,w.key].join(' '));
-    const body = fold([...w.parts, ...w.partNames, ...w.scores.flatMap(s => s.slice(1))].join(' '));
+    const body = fold([...w.parts, ...w.partNames, ...(w.supplement ?? []), ...w.scores.flatMap(s => s.slice(1))].join(' '));
     return { w, head: ' ' + head + ' ', body: ' ' + body + ' ', state: availability(w),
       surname: fold(w.author.split(',')[0]) };
   });

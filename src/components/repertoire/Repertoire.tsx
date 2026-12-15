@@ -168,6 +168,12 @@ function Details({ work: w, part, openScore, suggestions }: {
         })}
         {visible.length < w.parts.length &&
           <Button variant="ghost" onClick={() => setExpanded(true)}>{t('展开全部分曲')}</Button>}
+        {!!w.supplement?.length && visible.length === w.parts.length &&
+          <section className="work-supplement">
+            <h2>{t('目录附录')} <small>{w.supplement.length}</small></h2>
+            <p>{t('原目录另列的草稿、片段和选曲，未计入曲集编号。')}</p>
+            <ul>{w.supplement.map((title, i) => <li key={i}>{title}</li>)}</ul>
+          </section>}
         {editions.length > 0 && <>
           <h2>{w.whole && !w.excerpt ? t('全曲谱本') : t('相关谱本')}</h2>
           {editions.map((score,i) => <div className="movement" key={score[0]}>

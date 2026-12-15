@@ -8,7 +8,7 @@ Use this reference catalogue to find a work’s movements, potential sources and
 
 Open [Works](https://opuslin.uk/#works). The Chinese query `月光` (moonlight) distinguishes Beethoven’s sonata from the third piece in Debussy’s suite. `Chopin Op.9/2` finds the second nocturne. `肖邦第20夜曲` (Chopin’s twentieth nocturne) finds the Nocturne in C-sharp minor, B. 49. Work URLs use IMSLP page IDs, such as [`#works/2312`](https://opuslin.uk/#works/2312). Discover downloads the catalogue index on the first search.
 
-The application index contains 73,877 pages. Of those, 1,009 can open 2,078 associated editions. Title-only matches and ambiguous page matches remain unavailable for playback. Instrumentation tags describe the reference page and can include arrangements. Check the source for the instrumentation of a specific edition.
+The application index contains 73,877 pages. Of those, 1,009 can open 2,119 associated editions. Title-only matches and ambiguous page matches remain unavailable for playback. Instrumentation tags describe the reference page and can include arrangements. Check the source for the instrumentation of a specific edition.
 
 | Availability | Meaning |
 | --- | --- |
@@ -23,15 +23,17 @@ The score matching table below counts public editions. The [first five bundled e
 
 Browse [Albums](https://opuslin.uk/#albums) to see collections with available scores. Open the corresponding album from Discover search results, a collection in the library, work details or the score view. Each album has its own address, such as [Chopin’s Nocturnes, Op. 9](https://opuslin.uk/#albums/chopin-nocturnes-op-9).
 
-The [album generator](../../scripts/repertoire/albums.py) groups 2,942 classical editions into 849 albums by 215 composers using composer and collection names. Currently 428 albums contain only one edition. Albums follow the grouping in source manifests, independently of commercial recording releases.
+The [album generator](../../scripts/repertoire/albums.py) groups 2,983 classical editions into 849 albums by 215 composers using composer and collection names. Currently 428 albums contain only one edition. Albums follow the grouping in source manifests, independently of commercial recording releases.
 
-All 134 albums with track-by-track mappings have a score for every position. These albums support switching editions of a piece when alternatives exist. **Play in order** uses the chosen edition and skips gaps. Other groups sort available scores naturally by identifiable numbers and titles, with no claim of completeness.
+All 136 albums with track-by-track mappings have a score for every position. These albums support switching editions of a piece when alternatives exist. **Play in order** uses the chosen edition and skips gaps. Other groups sort available scores naturally by identifiable numbers and titles, with no claim of completeness.
 
 Beethoven’s 32 piano sonatas list 102 movements. Nos. 16, 21, 24, 30 and 31 also offer **Play complete score**. Sequential playback uses the individual movements. The [position table](positions.tsv) uses integers for movements and `whole` for verified complete scores. Use `excerpt` for an independently playable fragment. An excerpt never satisfies a missing movement. Aliases preserve the old groups for Nos. 24 and 32. The [movement inventory](../../artifacts/repertoire/beethoven-sonatas/catalogue.tsv) links the original and new editions.
 
 [Mozart’s 18 sonatas](https://opuslin.uk/#albums/mozart-sonatas), [Schubert’s eight impromptus](https://opuslin.uk/#albums/schubert-impromptus) and [Rachmaninoff’s 24 preludes](https://opuslin.uk/#albums/rachmaninoff-preludes) each have a combined playback list. Search for a set or follow its link from a member album. The [cycle definitions](../../scripts/repertoire/cycles.py) reuse positions in the original albums. Each score still has one home album and counts once on the composer page.
 
 K. 282 combines the two minuets in the second movement. K. 331 plays the full variations first and offers **Play theme excerpt** separately. K. 494 closes K. 533. Rachmaninoff’s prelude sequence starts at Op. 3 No. 2 and continues with Opp. 23 and 32. The complete [Op. 3 anthology](https://opuslin.uk/#works/5664) lists all five pieces in order. Coverage counts each of these positions once. Only No. 2 enters the combined prelude queue.
+
+The [two children’s albums](../../artifacts/repertoire/childrens-albums/catalogue.tsv) have 67 numbered pieces. [Schumann’s Op. 68](https://opuslin.uk/#albums/schumann-42bc68e59a3a) follows the 43 pieces of the main cycle. Its [work page](https://opuslin.uk/#works/2707) keeps 30 supplementary items in a separate section. [Tchaikovsky’s Op. 39](https://opuslin.uk/#albums/tchaikovsky-605f5804b2a8) follows the 24 pieces in published order.
 
 The [keyboard inventory](../../artifacts/repertoire/keyboard-fifteen/catalogue.tsv) maps 62 editions to 61 positions on 15 pages. Fourteen albums gained complete track lists. In [Bach’s second English Suite](https://opuslin.uk/#albums/bach-d046ce7bd4b7), use the edition menu on track 4 to choose the ornamented Sarabande. Both readings occupy one track. [Mozart’s Allegro K. 626b/16](https://opuslin.uk/#works/1081363) has a dedicated page and keeps its place in a mixed album.
 
@@ -64,8 +66,8 @@ uv run --no-project --with playwright --with 'httpx[http2]' python scripts/index
 | What does a collection contain? | Read [parts and sections](sections.csv.gz) by page ID and source order. | 103,064 rows |
 | Which files merit review? | Find [attachments](files.csv.gz) by page ID, file group and item number within the group. | 277,818 rows |
 | Is MusicXML or LilyPond available? | Start with [solo candidates](candidates.csv) with zero matches. | 296 pages, 304 attachments |
-| Which sets should we complete first? | Filter [movement coverage](coverage.csv) by `未见单独谱目` (no separate score found). | 107 series, 828 positions, 3 missing from public manifests and [none missing](review/gaps.csv) after bundled editions |
-| Which library scores may match a work? | Search [score matches](pianora.csv) by score ID, match method or page ID. | 2,146 of 2,937 entries have a single candidate page |
+| Which sets should we complete first? | Filter [movement coverage](coverage.csv) by `未见单独谱目` (no separate score found). | 109 series, 895 positions, 3 missing from public manifests and [none missing](review/gaps.csv) after bundled editions |
+| Which library scores may match a work? | Search [score matches](pianora.csv) by score ID, match method or page ID. | 2,187 of 2,978 entries have a single candidate page |
 
 The sections table preserves source order. Entries may be movements, pieces in a suite, collection entries, editions or subsections. For pages without explicit entries, it keeps the original description without inventing titles. Attachments come only from score sections. The table retains each occurrence of a file in a different location.
 
@@ -99,9 +101,9 @@ The counts use IDs, composers, titles, collections and paths from the [seed mani
 
 | Match method | Scores | Interpretation |
 | --- | ---: | --- |
-| Catalogue number | 1,574 | Match [composers](composers.tsv), then Op., BWV, K., S., D. or another catalogue number. A number can refer to a set. |
+| Catalogue number | 1,570 | Match [composers](composers.tsv), then Op., BWV, K., S., D. or another catalogue number. A number can refer to a set. |
 | Collection | 289 | [Collection-to-page mappings](collections.tsv) still require a movement check. |
-| Individual | 210 | An [explicit score mapping](identifications.tsv) identifies the source work page. |
+| Individual | 255 | An [explicit score mapping](identifications.tsv) identifies the source work page. |
 | Same title, review needed | 73 | The same composer and normalized title can still describe different works. |
 | Multiple pages, review needed | 5 | Retain all candidate IDs. |
 | Unresolved | 786 | No reliable number, composer mapping or corresponding page. |

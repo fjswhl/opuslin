@@ -12,6 +12,7 @@ export interface Work {
   groups: string[];
   parts: string[];
   partNames: string[];
+  supplement?: string[];
   matchedPart?: number;
   links: string[][];
   whole?: string[];

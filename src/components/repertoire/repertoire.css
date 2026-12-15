@@ -63,6 +63,11 @@
 .work-body dd { font-size: 14px; margin: 0 0 16px; }
 .work-body aside dl { margin: 6px 0 24px; }
 .work-body aside a { min-height: 44px; }
+.work-supplement { font-size: 14px; line-height: 1.55; color: var(--ink-2); }
+.work-supplement h2 { color: var(--ink); }
+.work-supplement p { margin: 0 0 12px; }
+.work-supplement ul { padding-left: 18px; margin: 0; columns: 16rem 2; column-gap: 32px; }
+.work-supplement li { break-inside: avoid; padding: 3px 0; }
 .movement { display: grid; align-items: center; grid-template-columns: 30px minmax(0,1fr) auto; gap: 12px; min-height: 70px; border-bottom: 1px solid var(--line); padding: 12px 0; }
 .movement.chosen { padding-inline: 10px; background: var(--red-soft); border-radius: 8px; }
 .work-index { color: var(--ink-3); font-family: var(--mono); font-size: 13px; }

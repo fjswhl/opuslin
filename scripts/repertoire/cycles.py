@@ -38,6 +38,8 @@ BACH_MEMBERS = {page: (volume, pos) for volume, pages in BACH_GROUPS.items()
 # shows the six S.171a readings and the three later Gnossiennes, still unfilled.
 ALBUM_POSITIONS = {2592: (7, 8, 9, 10, 11, 12), 7506: (1, 2, 3)}
 ALBUM_TITLES = {
+    2707: ("少年曲集 · Op. 68", "Album for the Young · Op. 68"),
+    19418: ("儿童曲集 · Op. 39", "Children’s Album · Op. 39"),
     7428: ("三首高雅圆舞曲", "Trois valses distinguées du précieux dégoûté"),
     1776: ("抒情小品第一册 · Op. 12", "Lyric Pieces · Book I, Op. 12"),
     4654: ("七首幻想曲 · Op. 116", "Seven Fantasies · Op. 116"),
@@ -77,6 +79,9 @@ SECTIONS = {
 # Match the edition at each position, including Mutopia 356/358 for K.457.
 # In the snapshot K.282 has two separate minuets and K.331 lacks tempo marks.
 MOVEMENT_TITLES = {
+    (2707, 16): "Erster Verlust",
+    (19418, 1): "Morning Prayer (Утренняя молитва) Andante (G major, 24 bars)",
+    (19418, 22): "Lark Song (Песня жаворонка) Moderato (G major, 32 bars)",
     (2182, 1): "Etude after Caprice No.12 in A♭ major",
     (2592, 3): "Lento, quasi recitativo (E major)",
     (7388, 5): "Affannato 84 (C♯ minor)",
@@ -95,11 +100,22 @@ MOVEMENT_TITLES = {
 }
 
 
-def movements():
+def movements(*, supplements=None):
     """Use performed movements for both coverage and display, preserving the snapshot."""
     for row in read_table("sections"):
         if int(row["page_id"]) in SECTIONS:
             continue
+        if row["page_id"] == "2707":
+            # Op. 68 has 18 pieces in the first part and 25 in the second.
+            # The source lists two headings and then an unnumbered appendix.
+            pos = int(row["position"])
+            if pos in (1, 20):
+                continue
+            if pos > 45:
+                if supplements is not None:
+                    supplements.setdefault(2707, []).append(row["title"])
+                continue
+            row["position"] = str(pos - (1 if pos < 20 else 2))
         if row["page_id"] == "1836":
             if row["position"] == "3":
                 continue
