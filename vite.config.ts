@@ -3,12 +3,13 @@ import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
 import tailwindcss from '@tailwindcss/vite';
 
+import { listeningPages } from './scripts/listening-pages.mjs';
 import { opuslinPwa } from './scripts/pwa-build.mjs';
 import { lilypondWasm } from './scripts/lilypond-wasm.mjs';
 import { licenses } from './scripts/licenses.mjs';
 
 export default defineConfig({
-  plugins: [react(), tailwindcss(), lilypondWasm(), licenses(), opuslinPwa()],
+  plugins: [react(), tailwindcss(), lilypondWasm(), licenses(), listeningPages(), opuslinPwa()],
   resolve: {
     alias: { '@': fileURLToPath(new URL('./src', import.meta.url)) },
   },

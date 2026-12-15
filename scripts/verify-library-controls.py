@@ -80,6 +80,19 @@ with sync_playwright() as pw:
     guest.screenshot(path=out/'guest-limit.png')
     guest.keyboard.press('Escape')
     expect(guest.get_by_role('dialog')).to_have_count(0)
+    # Guest limits are independent. A spent render allowance must still
+    # permit normal playback and cannot cause a verification email.
+    guest.evaluate("""localStorage.setItem('opuslin.guest.render', Math.floor(Date.now()/86400000)+'/3')""")
+    guest.goto(base+'/#editor',wait_until='domcontentloaded')
+    render = guest.locator('#renderBtn')
+    expect(render).to_be_enabled(timeout=90000)
+    render.click()
+    expect(guest.get_by_role('dialog')).to_contain_text('UTC 零时后重试')
+    guest.keyboard.press('Escape')
+    guest.locator('.wordmark').click()
+    guest.locator('.featured-intro [data-recording]').click()
+    guest.wait_for_function("document.querySelector('audio').currentTime>.3")
+    assert guest.evaluate("localStorage.getItem('opuslin.guest.render').endsWith('/3')")
     guest.context.close()
     page = browser.new_page(service_workers='block')
     page.goto(base,wait_until='domcontentloaded')
@@ -111,5 +124,5 @@ with sync_playwright() as pw:
     }""", tokens['quota'])
     assert quota==dict(concurrent=[201,409],storage=True,daily=409,deleted=204,freed=True,retry='60',stillReadable=200),quota
     browser.close()
-(out/'library.json').write_text(json.dumps({'synthetic_sessions':True,'guest_gate_before_capture':True,'screens':screens,'quota':quota},indent=2)+'\n')
+(out/'library.json').write_text(json.dumps({'synthetic_sessions':True,'guest_gate_before_capture':True,'render_gate_and_public_playback':True,'screens':screens,'quota':quota},indent=2)+'\n')
 print('Library controls and quota checks passed')

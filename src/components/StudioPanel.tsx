@@ -8,13 +8,13 @@ import { t, display } from '../i18n';
 import { SaveRecord } from './records/SaveRecord';
 import { Vinyl } from './records/Artwork';
 import { albums, useRecords } from '../store/recordPlayer';
-import { useEffect, useState } from 'react';
+import { lazy, Suspense, useEffect, useState } from 'react';
 import { GenerationRecord, TakeRail, TrackSwitch } from './PipelineHeader';
 import { useHarmony, HarmonyReadout } from './HarmonyAnalysis';
 import { SoundPanel } from './TransportBar';
 import { PianoRollCanvas } from './PianoRollCanvas';
 import { LiveConductorControls } from './LiveConductorControls';
-import { WorkbenchPanel } from './WorkbenchPanel';
+import { Unavailable } from '../routes';
 import { VirtuosoStyle } from './VirtuosoStyle';
 import { FollowScorePanel } from './FollowScorePanel';
 import { SheetMusicPanel } from './SheetMusicPanel';
@@ -25,6 +25,9 @@ import { Button } from './ui/button';
 import { Card } from './ui/card';
 import { TooltipProvider } from './ui/tooltip';
 import { fmtTime, useStudioStore } from '../store/useStudioStore';
+
+const WorkbenchPanel = lazy(() => import('./WorkbenchPanel')
+  .then(module => ({default:module.WorkbenchPanel}), () => ({default:Unavailable})));
 
 const views = [
   {
@@ -234,7 +237,8 @@ export function StudioPanel({ publishableKey }: { publishableKey: string | null 
                 </Card>
               )}
               <div hidden={view !== 'shape'}>
-                {hasVirtuosoTake ? <VirtuosoStyle key={activeTakeId} live /> : <WorkbenchPanel />}
+                {hasVirtuosoTake ? <VirtuosoStyle key={activeTakeId} live /> :
+                  <Suspense fallback={<p role="status">{t('正在打开工作区…')}</p>}><WorkbenchPanel /></Suspense>}
               </div>
               {view === 'sheet' && (
                 <SheetMusicPanel

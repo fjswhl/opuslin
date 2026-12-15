@@ -125,7 +125,9 @@ self.addEventListener('fetch', event => {
   if (request.method !== 'GET' || url.origin !== self.location.origin ||
       request.headers.has('authorization') || request.headers.has('range')) return;
   if (request.mode === 'navigate') {
-    if (isAppEntry(url)) {
+    if (/^\/listen\/(?:[a-z0-9_]+\/v1\/)?$/.test(url.pathname)) {
+      event.respondWith(appDocument(request));
+    } else if (isAppEntry(url)) {
       if (!url.search) event.respondWith(appDocument(request));
       else if (url.search === '?pianora-upgrade') event.respondWith(offlineDocument());
     }

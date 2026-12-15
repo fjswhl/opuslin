@@ -39,7 +39,7 @@ import {
 import { useScoreStore } from './useScoreStore';
 import { lilypondEngine, pianoFlowEngine, pianoPlayer } from '../engine/instances';
 import { importedSheetLoader } from '../engine/importedSheet';
-import { parseDirectScoreFile, isDirectScoreFile } from '../engine/scoreImport';
+import { parseDirectScoreFile, isDirectScoreFile } from '../engine/scoreFormat';
 import { rememberGeneration, getGeneration, getGenerationPages, storeGenerationPages } from './generationHistory';
 
 import type { SavedNotation } from '../engine/savedNotation';

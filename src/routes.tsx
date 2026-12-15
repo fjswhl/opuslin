@@ -3,7 +3,7 @@ import type { Page } from './navigation';
 import { Button } from './components/ui/button';
 import { t } from './i18n';
 
-function Unavailable() {
+export function Unavailable() {
   return <div className="route-unavailable" role="alert">
     {t('此页面暂时无法打开。')}
     <Button variant="outline" onClick={() => location.reload()}>{t('重新加载页面')}</Button>

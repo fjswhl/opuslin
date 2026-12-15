@@ -63,7 +63,8 @@ export function watchNavigation(render: (next: Route, from: Route) => void, prep
     if (event.newURL !== location.href) return;
     const id = ++revision;
     const to = readRoute();
-    const from = shown;
+    // Switching tracks replaces the hash without adding a history entry.
+    const from = shown.page === 'listen' ? { ...shown, hash: new URL(event.oldURL).hash } : shown;
     stop();
     // The stand covers a mounted player. Returning must not remount it,
     // reset its queue or move the catalogue underneath the reader.

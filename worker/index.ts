@@ -1,3 +1,4 @@
+import { playbackMetric } from './playback';
 import { catalogApi } from './catalog';
 import { sharedPerformance } from './sharedPerformance';
 import { accountApi } from './accounts';
@@ -9,6 +10,7 @@ interface Env extends AccountEnv {
   ASSETS: { fetch(request: Request): Promise<Response> };
   BIG_FILES: R2Bucket;
   CATALOG: D1Database;
+  PLAYBACK?: AnalyticsEngineDataset;
 }
 
 const TYPES: Record<string, string> = {
@@ -151,6 +153,7 @@ export default {
     const path = new URL(request.url).pathname;
     const blocked = await publicLimit(request,path,env);
     if (blocked) return blocked;
+    if (path === '/api/playback') return playbackMetric(request, env.PLAYBACK);
     if (path.startsWith('/packs/') || path.startsWith('/performance-packs/')) return env.ASSETS.fetch(request);
     if (path.startsWith('/p/') && env.PAUSE_SHARING === '1')
       return new Response('Sharing paused',{status:503,headers:{'Cache-Control':'no-store'}});

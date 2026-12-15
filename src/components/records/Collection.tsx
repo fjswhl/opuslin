@@ -1,7 +1,8 @@
 import { useState, useEffect } from 'react';
-import { ArrowUpRight, AudioLines, BookOpen, Heart, Pause, Play } from 'lucide-react';
+import { ArrowUpRight, AudioLines, BookOpen, Heart, Pause, Play, X } from 'lucide-react';
 import { getLocale, t } from '../../i18n';
-import { albums, clock, daily, matchingAlbums, recordAudio, seconds, toggleRecord, useRecords } from '../../store/recordPlayer';
+import { albums, clearRecent, clock, daily, matchingAlbums, openRecording, seconds, toggleRecord, useRecords } from '../../store/recordPlayer';
+import { recordHref } from '../../store/listeningHistory';
 import { Button } from '../ui/button';
 import { Jacket, Vinyl } from './Artwork';
 
@@ -57,11 +58,8 @@ export function Discover({ search, openScore }: { search: string; openScore: (id
   }, []);
   const a = albums[index];
   const playing = useRecords((s) => s.playing && s.index === index);
-  function showFeatured() {
-    const { index: selected } = useRecords.getState();
-    if (selected === index && (playing || (recordAudio()?.currentTime ?? 0) > 0)) location.hash = 'listen';
-    else openScore(a.score);
-  }
+  const recent = useRecords(s => s.playing ? undefined : s.recent[0]);
+  function showFeatured() { openRecording(index); }
   const order = matchingAlbums(search).filter(id => search || id !== index);
   return (
     <>
@@ -100,6 +98,16 @@ export function Discover({ search, openScore }: { search: string; openScore: (id
           </Button>
         </section>
       )}
+      {!search && recent && (
+        <div className="recent-spin">
+          <Button className="resume-piece resume-record" variant="ghost"
+            onClick={() => openRecording(recent.index, recent.time)}>
+            <Play aria-hidden />{t('继续听')} · {t(albums[recent.index].title)} · {clock(recent.time)}
+          </Button>
+          <Button variant="ghost" size="icon" aria-label={t('清除唱片播放记录')} title={t('清除唱片播放记录')}
+            onClick={clearRecent}><X /></Button>
+        </div>
+      )}
       {resume && !search && (
         <Button className="resume-piece" variant="ghost" onClick={() => openScore(resume.id)}>
           <Play />
@@ -110,7 +118,7 @@ export function Discover({ search, openScore }: { search: string; openScore: (id
       {order.length > 0 && (
         <section className="album-shelf">
           <div className="shelf-heading">
-            <h2>{search ? t('精选演奏') : t('换一首听听')}</h2>
+            <h2><a className="picks-link" href="#picks">{t('精选演奏')} <ArrowUpRight aria-hidden /></a></h2>
             <Button asChild variant="ghost">
               <a href="#transcribe">
                 <AudioLines />
@@ -177,4 +185,37 @@ export function Collection({ children, cloud }: { children: React.ReactNode; clo
       {online && cloud ? cloud : children}
     </section>
   );
+}
+
+declare const __CATALOGUE_TOTALS__: number[];
+
+export function Picks() {
+  const active = useRecords(s => s.playing ? s.index : -1);
+  const length = Math.round(albums.reduce((sum, _, id) => sum + seconds(id), 0) / 60);
+  const counts = __CATALOGUE_TOTALS__.map(count => count.toLocaleString(getLocale()));
+  return <section className="picks">
+    <header>
+      <div className="kicker"><i className="press-dot" /> OPUSLIN　/　01—06</div>
+      <h1>{t('六首钢琴曲，六种听法')}</h1>
+      <p>{t('精选演奏')}　·　{t('听完约 {0} 分钟', length)}</p>
+    </header>
+    <ol>
+      {albums.map((album, index) => <li key={album.score}>
+        <a href={recordHref(index)}>
+          <Jacket id={index}/>
+          <span><Caption index={index}/><span className="pick-note">{t(album.note)}</span></span>
+        </a>
+        <time>{clock(seconds(index))}</time>
+        <Button variant="secondary" size="icon" data-recording={album.score}
+          aria-label={t(active === index ? '暂停《{0}》' : '播放《{0}》', t(album.title))}
+          onClick={() => active === index ? toggleRecord(index) : openRecording(index)}>
+          {active === index ? <Pause fill="currentColor" /> : <Play fill="currentColor" />}
+        </Button>
+      </li>)}
+    </ol>
+    <div className="picks-catalog">
+      <p>{t('目录收录 {0} 部作品，其中 {1} 部可听，共关联 {2} 份谱本。', ...counts)}</p>
+      <Button asChild variant="outline"><a href="#works">{t('查看全部作品')}<ArrowUpRight /></a></Button>
+    </div>
+  </section>;
 }

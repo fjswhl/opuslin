@@ -23,7 +23,9 @@ with sync_playwright() as pw:
     fired, errors = [], []
     page.on("pageerror", lambda error: errors.append(str(error)[:250]))
     page.on("request", lambda r: fired.append(r.url) if index.search(r.url) and "import" not in r.url else None)
-    page.add_init_script("""window.notes=0; const send=MessagePort.prototype.postMessage;
+    page.add_init_script("""window.notes=0;
+        Object.defineProperty(navigator, 'globalPrivacyControl', {value:true});
+        const send=MessagePort.prototype.postMessage;
         MessagePort.prototype.postMessage=function(...a){ if(a[0]?.type==='noteOn') window.notes++;
         return send.apply(this,a) };""")
     field = page.locator(".record-search input")
@@ -81,6 +83,7 @@ with sync_playwright() as pw:
         rows.first.tap()
         expect(page.locator(".work-body")).to_be_visible()
         expect(page.locator(".work-play")).to_have_count(0)
+        expect(page.locator(".work-related .movement button")).to_have_count(3)
         expect(page.locator(".work-body aside a").first).to_have_attribute("href", re.compile("https://imslp.org/wiki/"))
         snap("missing-mobile")
         page.locator(".work-back").tap()
@@ -112,6 +115,18 @@ with sync_playwright() as pw:
             expect(page.locator(".work-body")).to_be_visible()
             page.evaluate("window.notes=0")
             page.locator(".work-play").nth(item).click()
+            if pid == "2312" and item == 1:
+                expect(page.locator(".listening-record h1")).to_contain_text(expected)
+                expect(page.locator(".listening-view .follow-system").first).to_be_visible(timeout=30000)
+                page.wait_for_function("document.querySelector('audio').currentTime > .5")
+                assert page.url.endswith("#listen/chopin_op9_2/v1")
+                report["played"].append({"page":pid, "edition":item, "recording":"chopin_op9_2",
+                    "clock":page.locator("audio").first.evaluate("e=>e.currentTime")})
+                page.locator(".record-bar .sample-play").click()
+                snap("play-"+pid+"-"+str(item))
+                page.go_back()
+                expect(page.locator(".work-body")).to_be_visible()
+                continue
             expect(page.locator(".piece-name h1")).to_contain_text(expected,timeout=90000)
             expect(page.locator(".follow-system").first).to_be_visible(timeout=90000)
             page.wait_for_function("Number(document.querySelector('#seekSlider')?.value)>.5 && window.notes>0",timeout=45000)

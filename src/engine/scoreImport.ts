@@ -777,10 +777,7 @@ export async function parseMusicXmlFile(file: File): Promise<ImportedScoreData> 
   };
 }
 
-/** Unified file format dispatcher */
-export function isDirectScoreFile(fileName: string): boolean {
-  return /\.(mid|midi|musicxml|xml|mxl)$/i.test(fileName);
-}
+export { isDirectScoreFile } from './scoreFormat';
 
 export async function parseDirectScoreFile(file: File): Promise<ImportedScoreData> {
   if (/\.(mid|midi)$/i.test(file.name)) {

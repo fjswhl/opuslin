@@ -38,3 +38,25 @@ Workflows that use production credentials run those jobs only on `main`. Pull re
 - For an incident set `PAUSE_WRITES` or `PAUSE_SHARING` to `1` in GitHub repository variables and rerun deployment on the current release. The first pauses cloud saves and new shares. The second also suspends link access. Existing owners retain deletion and revocation controls. Remove the flag and redeploy after recovery.
 - If the release itself is broken, check binding and schema compatibility before using [Worker rollback](https://developers.cloudflare.com/workers/configuration/versions-and-deployments/rollbacks/). Keep the additive schema. Older binaries do not enforce closure requests or the new quotas. Freeze affected routes upstream if reverting to a version without those checks. Reconcile object versions and owner permissions before restoring access. Never replay a previously revoked share.
 - After a release, run `node scripts/production-check.mjs --site-only` and the browser checks `python3 scripts/verify-release.py https://opuslin.uk artifacts/release-live`, `python3 scripts/verify-opuslin.py https://opuslin.uk artifacts/playback-live` and `python3 scripts/verify-licenses.py https://opuslin.uk artifacts/licenses-live --revision "$(git rev-parse HEAD)"`. Verify the new version with a fresh browser and an upgraded installation.
+
+## Public listening acceptance
+
+Keep browser reports outside the public site. Use a built preview with its public catalogue proxy or the live site. The browser checks intercept playback reports or opt out, so repeated measurements do not count as listener traffic.
+
+```sh
+python3 scripts/verify-listening.py https://opuslin.uk artifacts/listening --timing --full
+python3 scripts/verify-listening.py https://opuslin.uk artifacts/listening-webkit --webkit
+python3 scripts/verify-pwa.py --output artifacts/pwa --playback
+```
+
+The timing check opens three fresh Chromium contexts. It limits download to 10 Mbps and upload to 2 Mbps with 80 ms of emulated latency. It measures the catalogue tap to the recording’s browser playing event. The median target is under three seconds. A full run checks a complete track at normal speed. The PWA test uses a local server and requires the runtime and packs. It checks failed installs, an upgrade while another tab is open, offline playback and retained asset chunks.
+
+To repeat the shared-network check, run a local Worker against a throwaway database and built assets. From the same checkout run `python3 scripts/verify-shared-network.py http://127.0.0.1:8791 artifacts/shared-network`. The script requires loopback. It plays six independent browser sessions, seeks, changes tracks, checks byte ranges, and fetches a real pack when packs are installed. Use `bash scripts/ci-accounts.sh` for the independent guest gates, local account saves, quotas and restoration. The fixture sends no sign-in messages.
+
+For device sign-off use iPhone Safari, Android Chrome, WeChat and a HarmonyOS browser on actual hardware. Record the OS, browser, carrier, region, timestamp and outcome. Open the programme from the intended channel, confirm the preview and destination, search for Chopin, play, rotate the sheet, lock and unlock, try a Bluetooth headset, interrupt the connection and retry. Listen through one track. Verify a test account can save and reopen a synthetic score on a second device. Check one installed app across an update. Keep authentication codes, personal work, session identifiers and private links out of the evidence.
+
+## Playback quality reports
+
+The public player makes a same-origin, empty POST to `/api/playback` with two allowlisted labels. The Worker rejects arbitrary payloads. It passes only the mode and outcome to the [Cloudflare Analytics Engine binding](https://developers.cloudflare.com/analytics/analytics-engine/get-started/). The endpoint shares no quota key with audio transfers or account requests. The client omits cookies and the referring URL. It skips reports for Do Not Track and Global Privacy Control. Imported files, private takes and editor transport controls never start a measurement.
+
+Use `node scripts/playback-report.mjs` with `CLOUDFLARE_ACCOUNT_ID` and an account analytics read token in `CLOUDFLARE_ANALYTICS_TOKEN` in a private environment. The [SQL API](https://developers.cloudflare.com/analytics/analytics-engine/sql-api/) report weights the last 24 hours by the sample interval. The success buckets cover under one second, one to under three, three to under ten, and ten to under thirty. The other outcomes are error and timeout. A browser playing event and the first scheduled score attack are different milestones. Neither establishes audible output. Cancellations, offline clients, blocked requests and duplicate attempts can affect estimates. Do not interpret the counts as unique listeners. Review [usage and plan limits](https://developers.cloudflare.com/analytics/analytics-engine/pricing/) before broad promotion.

@@ -685,3 +685,51 @@ html:has(.stand-layer) { overflow: hidden; overscroll-behavior: none; }
   .listening-view .stand-link svg { display:none; }
   .listening-view .record-info .album-actions .stand-link { padding:0; }
 }
+
+/* Listening history, the six-record programme and public share links */
+.recent-spin, .picks-link, .picks li, .picks li a, .picks-catalog, .record-share > div,
+.record-share label, .sample-error { display:flex; align-items:center; gap:12px; }
+.recent-spin { margin-top:12px; gap:4px; }
+.recent-spin .resume-piece { margin-top:0; min-width:0; }
+.recent-spin button:last-child, .picks button, .record-share [data-size=icon] { width:44px; height:44px; }
+.picks-link { min-height:44px; gap:6px; }
+.picks-link svg { width:19px; color:var(--red); }
+.picks-link:hover, .picks li a:hover strong { color:var(--red); }
+.picks { max-width:960px; margin:0 auto; }
+.picks header { padding:clamp(24px,4vw,60px) 0 32px; }
+.picks h1 { font:500 clamp(34px,5vw,64px)/1.15 var(--book); letter-spacing:-.045em; margin:18px 0 12px; }
+.picks p, .pick-note, .picks time, .record-share small { color:var(--ink-3); font-size:14px; }
+.picks li { border-top:1px solid var(--line); gap:24px; padding:20px 0; }
+.picks li a { flex:1; gap:24px; min-width:0; }
+.picks li .jacket { width:92px; border-radius:6px; }
+.picks .trackname { white-space:normal; }
+.picks .trackname strong { font-size:20px; }
+.picks .trackname small { font-size:14px; margin-top:2px; }
+.picks time { font-variant-numeric:tabular-nums; }
+.pick-note { display:block; margin-top:8px; }
+.picks-catalog { border-top:1px solid var(--line-2); padding:24px 0; justify-content:space-between; flex-wrap:wrap; }
+.picks-catalog a { min-height:44px; }
+.listen-nav .share-record { margin-left:auto; min-height:44px; }
+.record-share {
+  z-index:100; background:var(--card-bg); border:1px solid var(--line); border-radius:var(--r-lg);
+  box-shadow:0 16px 56px #45332125; padding:14px 20px 20px; width:min(340px, calc(100vw - 24px));
+  max-height:var(--radix-popover-content-available-height); overflow:auto;
+}
+.record-share strong { font:600 21px/1.2 var(--book); }
+.record-share > div { justify-content:space-between; }
+.record-share > div:last-child { margin-top:14px; justify-content:flex-end; }
+.record-share label { min-height:48px; cursor:pointer; font-size:14px; margin:6px 0; gap:9px; }
+.record-share [data-slot=input] { font-size:16px; min-height:44px; }
+.record-share [data-slot=button] { min-height:44px; }
+.record-share [role=checkbox]:focus-visible { outline:2px solid var(--red); outline-offset:3px; }
+.sample-error { right:var(--edge); max-width:fit-content; border-radius:12px; }
+@media(max-width:640px) {
+  .picks li, .picks li a { gap:12px; }
+  .picks li .jacket { width:clamp(50px,16vw,80px); }
+  .picks .trackname strong { font-size:16px; }
+  .pick-note, .picks .trackname small { font-size:12px; line-height:1.5; }
+  .picks .trackname :is(small,strong) { white-space:normal; }
+  .picks time, .share-record span { display:none; }
+  .listen-nav .share-record { width:44px; padding:0; }
+  .listen-nav a { min-height:44px; }
+}

@@ -19,6 +19,9 @@
     // Large binaries are served from R2 through the Worker (with Range support)
     "run_worker_first": ["/recordings/*", "/presets/*", "/p/*", "/api/*", "/soundfonts/*", "/models/*", "/ort/*", "/packs/*", "/performance-packs/*"]
   },
+  "analytics_engine_datasets": [
+    { "binding": "PLAYBACK", "dataset": "opuslin_playback" }
+  ],
   "ratelimits": [
     { "name": "PUBLIC_READS", "namespace_id": "746201", "simple": { "limit": 180, "period": 60 } },
     { "name": "LARGE_FILES", "namespace_id": "746202", "simple": { "limit": 60, "period": 60 } },

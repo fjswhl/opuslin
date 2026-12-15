@@ -6,9 +6,10 @@ import './music.css';
 import './mobile.css';
 import './scoreBook.css';
 import { App } from './App';
-
 import { startPwa } from './components/AppAvailability';
+import { enterRecordPage } from './store/listeningHistory';
 
+enterRecordPage();
 startPwa();
 createRoot(document.getElementById('root')!).render(
   <StrictMode>

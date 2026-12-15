@@ -1,40 +1,20 @@
-import attacksUrl from '../assets/abbey-attacks.bin?url&inline';
-import bankUrl from '../assets/abbey-keys.bin?url';
+import attacksUrl from '../assets/abbey-attacks.bin?url';
 import { pianoPlayer } from './instances';
-
-// Both banks are rendered by scripts/render-keyboard.mjs. Keep the original
-// Abbey Steinway D sample boundaries, including the asymmetric end zones.
-async function decodeBank(bytes: ArrayBuffer) {
-  const decoder = new OfflineAudioContext(2, 1, 32000);
-  const view = new DataView(bytes);
-  const zones = [];
-  for (let pos = 0; pos < bytes.byteLength;) {
-    const min = view.getUint8(pos), max = view.getUint8(pos + 1), root = view.getUint8(pos + 2);
-    const size = view.getUint32(pos + 3, true);
-    pos += 7;
-    zones.push(decoder.decodeAudioData(bytes.slice(pos, pos + size)).then(buffer => {
-      // Skip any priming silence left by the browser's MP3 decoder.
-      const onset = buffer.getChannelData(0).findIndex(value => Math.abs(value) > .004);
-      return { min, max, root, buffer, offset: Math.max(0, onset / buffer.sampleRate - .002) };
-    }));
-    pos += size;
-  }
-  return Promise.all(zones);
-}
+import { decodeBank, loadKeyBank } from './keyBank';
 
 export function createKeyboardSound(signal: AbortSignal) {
   // The short attacks travel with the keyboard. Only switch to longer samples
   // for future strikes, never restart a note that is already sounding.
   let bank: Awaited<ReturnType<typeof decodeBank>> | undefined;
-  const encoded = attacksUrl.slice(attacksUrl.indexOf(',') + 1);
-  const attacks = Uint8Array.from(atob(encoded), c => c.charCodeAt(0));
-  const ready = decodeBank(attacks.buffer).then(samples => { bank ??= samples; }).catch(() => {});
-  void fetch(bankUrl, { signal }).then(async response => {
-    if (!response.ok) return;
-    const bytes = await response.arrayBuffer();
-    signal.throwIfAborted();
-    bank = await decodeBank(bytes);
-  }).catch(() => { /* Short Abbey notes also work offline. */ });
+  const attacks = fetch(attacksUrl, {signal}).then(async response => {
+    if (!response.ok) throw new Error('Missing piano attacks');
+    const samples = await decodeBank(await response.arrayBuffer());
+    bank ??= samples;
+  });
+  const full = loadKeyBank().then(samples => {
+    if (!signal.aborted) bank = samples;
+  });
+  const ready = Promise.any([attacks, full]).catch(() => {});
 
   // Keep manual voices independent of playback's pedal, note-off and stop events.
   return function strike(pitch: number, delay: number) {

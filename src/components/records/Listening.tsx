@@ -2,14 +2,18 @@ import { StandLink } from '../music/StandLink';
 import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import {
   ArrowLeft, ArrowUpRight, AudioLines, BookOpen, ChevronDown, Download, ListMusic,
-  Pause, Play, SkipBack, SkipForward,
+  Pause, Play, SkipBack, SkipForward, LoaderCircle,
 } from 'lucide-react';
 import { getLocale, t } from '../../i18n';
 import { composerHref, pageTitles, type ReturnPage } from '../../navigation';
 import { useAlbumIndex } from '../repertoire/albumIndex';
 import {
-  albumInfo, albums, clock, mountAudio, recordAudio, seconds, toggleRecord, useRecords,
+  albumInfo, albums, applySeek, clock, currentTime, mediaControls, mountAudio, playbackFailed,
+  recordAudio, savePosition, seconds, toggleRecord, useRecords,
 } from '../../store/recordPlayer';
+import { finishStart } from '../../store/playbackMetrics';
+import { recordHref, recordRoute } from '../../store/listeningHistory';
+import { ShareRecord } from './ShareRecord';
 import { Button } from '../ui/button';
 import { Slider } from '../ui/slider';
 import { Jacket, Vinyl } from './Artwork';
@@ -21,11 +25,31 @@ const downloads = import.meta.glob<string>('../../assets/records/full/*.mid', {
 });
 
 export function RecordAudio() {
+  useEffect(() => {
+    const save = () => savePosition(true);
+    const hide = () => { if (document.hidden) save(); };
+    window.addEventListener('pagehide', save);
+    document.addEventListener('visibilitychange', hide);
+    return () => {
+      window.removeEventListener('pagehide', save);
+      document.removeEventListener('visibilitychange', hide);
+    };
+  }, []);
   return (
     <audio
       ref={mountAudio}
       preload="none"
+      onLoadedMetadata={applySeek}
+      onTimeUpdate={() => savePosition()}
+      onSeeked={() => savePosition(true)}
       onEnded={() => useRecords.getState().pause()}
+      onPlaying={() => {
+        finishStart('record');
+        useRecords.setState({ waiting: false });
+      }}
+      onWaiting={event => {
+        if (!event.currentTarget.paused) useRecords.setState({ waiting: true });
+      }}
       onPlay={(event) => {
         if (event.currentTarget.paused) return;
         if (useRecords.getState().studio) event.currentTarget.pause();
@@ -33,22 +57,24 @@ export function RecordAudio() {
       }}
       onPause={(e) => {
         if (e.currentTarget.paused && e.currentTarget.dataset.score === albums[useRecords.getState().index].score)
-          useRecords.setState({ playing: false });
+          useRecords.setState({ playing: false, waiting: false });
+        savePosition(true);
       }}
-      onError={() => useRecords.setState({ playing: false, failed: true })}
+      onError={e => { if (e.currentTarget.error) playbackFailed(); }}
     />
   );
 }
 function RecordButton() {
   const playing = useRecords((s) => s.playing);
+  const waiting = useRecords(s => s.waiting && s.playing);
   return (
     <Button
       className="sample-play"
       size="icon"
-      aria-label={playing ? t('暂停') : t('播放')}
+      aria-label={waiting ? t('取消加载') : playing ? t('暂停') : t('播放')}
       onClick={() => toggleRecord()}
     >
-      {playing ? <Pause fill="currentColor" /> : <Play fill="currentColor" />}
+      {waiting ? <LoaderCircle className="spin" /> : playing ? <Pause fill="currentColor" /> : <Play fill="currentColor" />}
     </Button>
   );
 }
@@ -65,9 +91,9 @@ function Progress() {
       const length = Number.isFinite(audio.duration) ? audio.duration : initial;
       if (!slider.current || !now.current || !end.current) return;
       slider.current.max = String(length);
-      slider.current.value = String(audio.currentTime);
-      slider.current.style.setProperty('--played', (audio.currentTime / length) * 100 + '%');
-      now.current.textContent = clock(audio.currentTime);
+      slider.current.value = String(currentTime());
+      slider.current.style.setProperty('--played', (currentTime() / length) * 100 + '%');
+      now.current.textContent = clock(currentTime());
       end.current.textContent = clock(length);
     };
     const events = ['loadedmetadata', 'timeupdate', 'seeked', 'emptied'];
@@ -91,10 +117,12 @@ function Progress() {
     </div>
   );
 }
-export function RecordBar({ expanded, returnTo }: { expanded: boolean; returnTo: ReturnPage }) {
+export function RecordBar({ expanded, returnHref, stand }: { expanded: boolean; returnHref: string; stand: boolean }) {
   const id = useRecords((s) => s.index);
   const failed = useRecords((s) => s.failed);
-  const link = expanded ? '#' + returnTo : '#listen';
+  const link = expanded ? returnHref : recordHref(id);
+  const title = t(albums[id].title);
+  useEffect(() => stand ? undefined : mediaControls(id, title), [id, title, stand]);
   function next(direction: number) {
     useRecords.getState().play((id + direction + albums.length) % albums.length);
   }
@@ -112,7 +140,8 @@ export function RecordBar({ expanded, returnTo }: { expanded: boolean; returnTo:
     <div className="record-bar" role="region" aria-label={t('唱片播放器')}>
       {failed && (
         <p className="sample-error" role="alert">
-          {t('这首曲子未能播放，请重试。')}
+          {t('播放中断，请检查网络。频繁切歌后可等一分钟重试。')}
+          <Button variant="outline" onClick={() => useRecords.getState().play()}>{t('重试')}</Button>
         </p>
       )}
       <div className="sample-title">
@@ -145,24 +174,29 @@ export function RecordBar({ expanded, returnTo }: { expanded: boolean; returnTo:
 export function Listening({
   openScore,
   returnTo,
+  returnHref,
 }: {
   openScore: (id: string) => void;
   returnTo: ReturnPage;
+  returnHref: string;
 }) {
   const id = useRecords((s) => s.index);
   const album = albums[id];
   const [sheet, setSheet] = useState(true);
   const composer = useAlbumIndex().index?.byScore.get(album.score)?.composer;
+  if (location.hash.startsWith('#listen/') && recordRoute(location.hash).index < 0)
+    return <div role="alert">{t('找不到这版演奏。')} <Button asChild variant="outline"><a href="#library">{t('返回唱片馆')}</a></Button></div>;
   const credit = album.artist + (getLocale() === 'zh-CN' ? '　·　' + t(album.composer) : '');
   return (
     <section className="listening-view" data-sheet={sheet}>
       <div className="listen-nav">
         <Button variant="ghost" asChild>
-          <a href={'#' + returnTo}>
+          <a href={returnHref}>
             <ArrowLeft />
             {t(returnTo === 'library' ? '返回唱片馆' : returnTo === 'composers' ? '作曲家目录' : pageTitles[returnTo])}
           </a>
         </Button>
+        <ShareRecord key={id} index={id} />
         <Button variant="ghost" asChild>
           <a href={downloads['../../assets/records/full/' + album.score + '.mid']} download={album.score + '.mid'}>
             <Download />

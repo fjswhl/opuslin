@@ -40,7 +40,7 @@ function useWorks(request: WorkQuery) {
   const key = JSON.stringify([term, group, state, offset, limit, author, attempt]);
   const cached = answer?.key === key ? answer : undefined;
   const selected = id && cached?.id === 0 ? cached.value.rows.find(w => w.id === id) : undefined;
-  const result = selected ? { rows: [selected], total: 1, part: selected.matchedPart ?? 0 }
+  const result = selected?.scores.length ? { rows: [selected], total: 1, part: selected.matchedPart ?? 0 }
     : cached?.id === id ? cached.value : undefined;
   const resolved = !!result;
   useEffect(() => {
@@ -92,7 +92,9 @@ function ScoreButton({ score, openScore }: { score: Work['scores'][number]; open
   </div>;
 }
 
-function Details({ work: w, part, openScore }: { work: Work; part: number; openScore: OpenScore }) {
+function Details({ work: w, part, openScore, suggestions }: {
+  work: Work; part: number; openScore: OpenScore; suggestions: Result['suggestions'];
+}) {
   const chinese = useLocale() === 'zh-CN';
   const [expanded, setExpanded] = useState(false);
   const title = nameOf(w, chinese);
@@ -136,6 +138,18 @@ function Details({ work: w, part, openScore }: { work: Work; part: number; openS
     {!!w.scores.length && <div className="work-albums"><AlbumLinks scores={w.scores.map(score => score[0])} /></div>}
     <section className="work-body">
       <div className="work-music">
+        {!w.scores.length && <>
+          <p className="work-quiet">{t('暂未找到可播放的谱本。可以从作品来源查看现有版本。')}</p>
+          {!!suggestions?.length && <section className="work-related">
+            <h2>{t('相近的可听作品')}</h2>
+            {suggestions.map(({id, author, zh, score}) => <div key={id} className="movement">
+              <Disc3 className="work-index" aria-hidden />
+              <a href={'#works/' + id}><strong>{scoreName(score)}</strong><small>{chinese && zh || author}</small></a>
+              <Button size="icon" variant="secondary" aria-label={t('播放《{0}》', scoreName(score))}
+                onClick={() => openScore(score[0], true)}><Play fill="currentColor" /></Button>
+            </div>)}
+          </section>}
+        </>}
         {!!w.parts.length && <h2>{t('分曲与乐章')} <small>{w.parts.length}</small></h2>}
         {visible.map((_,i) => {
           const ids = w.links[i] ?? [];
@@ -161,7 +175,6 @@ function Details({ work: w, part, openScore }: { work: Work; part: number; openS
             <strong>{scoreName(score)}</strong><ScoreButton openScore={openScore} score={score}/>
           </div>)}
         </>}
-        {!w.scores.length && <p className="work-quiet">{t('暂未找到可播放的谱本。可以从作品来源查看现有版本。')}</p>}
       </div>
       <aside>
         <h2>{t('作品信息')}</h2>
@@ -217,7 +230,7 @@ export default function Repertoire({ search, preview, id, changeSearch, openScor
     {!result ? <p role="status" className="work-quiet">{t('正在查找作品…')}</p> :
       result.error ? <div className="work-quiet" role="alert">{t('作品目录加载失败。')} <Button variant="outline" onClick={restart}>{t('重试')}</Button></div> :
       !result.rows.length ? <p role="status" className="work-quiet">{t('暂无匹配作品')}</p> :
-      id ? <Details key={id} work={result.rows[0]} part={result.part} openScore={openScore}/> :
+      id ? <Details key={id} work={result.rows[0]} part={result.part} suggestions={result.suggestions} openScore={openScore}/> :
       <>
         <div className="work-rows" data-query={search}>
           {result.rows.map(w => <a key={w.id} id={'work-'+w.id} onClick={remember} className="work-row" href={'#works/'+w.id}>

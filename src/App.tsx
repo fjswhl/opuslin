@@ -5,9 +5,11 @@ import { SiteFooter } from './components/SiteFooter';
 import { RecordHeader } from './components/records/RecordHeader';
 import { Suspense, useEffect, useRef, useState } from 'react';
 import { Plus } from 'lucide-react';
-import { Collection, Discover } from './components/records/Collection';
+import { Collection, Discover, Picks } from './components/records/Collection';
 import { Listening, RecordAudio, RecordBar } from './components/records/Listening';
-import { pauseForStand, useRecords, watchFavorites } from './store/recordPlayer';
+import { unlockPlayback } from './engine/playbackContext';
+import { cancelStart, measureStart } from './store/playbackMetrics';
+import { albums, followRecordLink, openRecording, pauseForStand, useRecords, watchFavorites } from './store/recordPlayer';
 import { Button } from './components/ui/button';
 import { Library } from './components/Library';
 import { useComposers } from './engine/presets';
@@ -19,12 +21,16 @@ import {
 
 export function App() {
   const language = useLocale();
+  const record = useRecords(s => s.index);
   const [{page, workId, albumId, composerId, shareId}, setRoute] = useState(readRoute);
   useEffect(watchFavorites, []);
+  useEffect(followRecordLink, []);
   useEffect(() => {
     document.documentElement.lang = language;
-    document.title = page === 'about' ? t(pageTitles.about) : t('Opuslin 谱林 · 看见音乐');
-  }, [language, page]);
+    document.title = page === 'about' ? t(pageTitles.about)
+      : page === 'listen' ? t(albums[record].title) + ' · ' + albums[record].artist + ' | Opuslin'
+      : page === 'picks' ? t('六首钢琴曲，六种听法') + ' | Opuslin' : t('Opuslin 谱林 · 看见音乐');
+  }, [language, page, record]);
   const [online, setOnline] = useState(navigator.onLine);
   useEffect(() => {
     const sync = () => setOnline(navigator.onLine);
@@ -55,14 +61,19 @@ export function App() {
   const composers = useComposers(page === 'library' || (page === 'composers' && !composerId));
   const canSearch = page === 'library' || page === 'records' || page === 'works' || page === 'albums' || page === 'composers';
   const [returnTo, setReturnTo] = useState<ReturnPage>('library');
+  const [returnHref, setReturnHref] = useState('#library');
   useEffect(() => {
-    if (canSearch || page === 'editor' || page === 'about') setReturnTo(page);
-  }, [canSearch, page]);
+    if (canSearch || page === 'editor' || page === 'about' || page === 'picks') {
+      setReturnTo(page);
+      setReturnHref(location.hash.startsWith('#' + page + '/') ? location.hash : '#' + page);
+    }
+  }, [canSearch, page, albumId, workId, composerId]);
   const [query, setQuery] = useState('');
   const studioPlayer = useRecords((s) => s.studio);
   const favoriteError = useRecords((s) => s.favoriteError);
   const search = query.trim();
-  const skipWarmup = !!stand || !!shareId || page === 'profile' || page === 'about';
+  // A listener should never download the full studio bank in the background.
+  const skipWarmup = !!stand || !!shareId || page !== 'studio';
   useEffect(() => {
     if (skipWarmup) return;
     let disposed = false;
@@ -88,6 +99,7 @@ export function App() {
     setStand(route.stand);
     if (route.stand) {
       if (!from.stand) beneath.current = { hash: from.hash, focus: document.activeElement };
+      cancelStart();
       pauseForStand();
       useScoreStore.setState({ playOnReady: false });
       return;
@@ -103,6 +115,8 @@ export function App() {
       window.scrollTo(0, 0);
     }
     const next = route.page;
+    if (from.page === 'editor' && next !== 'editor') cancelStart();
+    if (next === 'listen') followRecordLink();
     setRoute(route);
     if (next !== 'editor') useScoreStore.setState({playOnReady: false, albumPlayback: undefined});
     if (next === 'transcribe' || next === 'studio' || next === 'editor') useRecords.getState().pause();
@@ -110,10 +124,21 @@ export function App() {
       useRecords.getState().leaveStudio();
   }, prepareRoute), []);
 
-  const showFooter = canSearch || page === 'profile' || page === 'about';
+  const showFooter = page === 'picks' || canSearch || page === 'profile' || page === 'about';
   const showBar = showFooter || page === 'listen';
   const compactFooter = canSearch && (Boolean(search) || (page !== 'library' && page !== 'records'));
   function openScore(id: string, play = false, playback?: AlbumPlayback) {
+    // Only a complete, matching edition can use its own MP3 and score clock.
+    // A queued album or a request to edit keeps the original transport.
+    if (play && !playback) {
+      const index = albums.findIndex(album => album.score === id);
+      if (index >= 0) return openRecording(index);
+    }
+    if (play) {
+      useRecords.getState().pause();
+      measureStart('score');
+      unlockPlayback();
+    }
     void Workspace.preload().catch(() => {});
     void selectPreset(id, play, playback);
     location.hash = 'editor';
@@ -124,6 +149,7 @@ export function App() {
     else location.replace('#library');
   }
   function listenFrom(id: string, time: number) {
+    unlockPlayback();
     void Workspace.preload().catch(() => {});
     void selectPreset(id, true, undefined, time);
     location.replace('#editor');
@@ -212,12 +238,13 @@ export function App() {
             <Library search={search} openScore={openScore} composers={composers} />
           </>
         )}
+        {page === 'picks' && <Picks />}
         {page === 'about' && (
           <Suspense fallback={<p role="status" aria-busy="true">{t('正在打开关于谱林…')}</p>}>
             <About />
           </Suspense>
         )}
-        {page === 'listen' && <Listening returnTo={returnTo} openScore={openScore} />}
+        {page === 'listen' && <Listening returnTo={returnTo} returnHref={returnHref} openScore={openScore} />}
         {page === 'records' && (
           <>
             <Collection cloud={online&&publishableKey?<Suspense fallback={<p role="status" aria-busy="true">{t('正在打开曲库…')}</p>}><AccountLibrary publishableKey={publishableKey} search={search}/></Suspense>:null}>
@@ -267,7 +294,7 @@ export function App() {
             <StudioBar />
           </Suspense>
         ) : (
-          <RecordBar returnTo={returnTo} expanded={page === 'listen'} />
+          <RecordBar returnHref={returnHref} stand={!!stand} expanded={page === 'listen'} />
         ))}
     </div>
   );

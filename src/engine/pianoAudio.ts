@@ -1,3 +1,6 @@
+import { playbackContext } from './playbackContext';
+import { loadKeyBank, type KeyBank } from './keyBank';
+import { finishStart } from '../store/playbackMetrics';
 import { releaseCC, releaseChannel } from './performance/playback';
 import { LocalizedError, t, message, type DisplayText } from '../i18n';
 import type { WorkletSynthesizer } from 'spessasynth_lib';
@@ -17,7 +20,7 @@ export interface PianoPresetSpec {
   name: string;
   shortName: string;
   desc: string;
-  engine: 'salamander_multi' | 'sf2';
+  engine: 'salamander_multi' | 'sf2' | 'preview';
   sf2Url?: string;
   sizeLabel?: string;
   multiChannel?: boolean;
@@ -57,6 +60,7 @@ export const HALL_IR_PRESETS: HallIrSpec[] = [
   },
 ];
 
+export const PREVIEW_TIMBRE_ID = 'abbey_preview';
 export const PIANO_PRESETS: PianoPresetSpec[] = [
   {
     id: 'salamander_c5_multi',
@@ -73,6 +77,13 @@ export const PIANO_PRESETS: PianoPresetSpec[] = [
     engine: 'sf2',
     sf2Url: releaseUrl(soundfonts.abbey),
     sizeLabel: '38 MB',
+  },
+  {
+    id: PREVIEW_TIMBRE_ID,
+    get name() { return t("轻量试听钢琴"); },
+    get shortName() { return t("轻量试听钢琴"); },
+    get desc() { return t("使用同一架施坦威的轻量采样，长音会较早淡出。"); },
+    engine: 'preview',
   },
   {
     id: 'nice_steinway_v38',
@@ -202,7 +213,8 @@ export class StudioGrandPianoPlayer {
   private channelPrograms = new Int16Array(16).fill(-1);
 
   public activePresetId = DEFAULT_TIMBRE_ID;
-  public activeEngine: 'salamander_multi' | 'sf2' = 'salamander_multi';
+  private preview?: KeyBank;
+  public activeEngine: PianoPresetSpec['engine'] = 'salamander_multi';
   public ready = false;
   public isPlaying = false;
 
@@ -227,7 +239,7 @@ export class StudioGrandPianoPlayer {
   // A manual note must unlock audio inside the gesture, even on the MP3
   // player where no SoundFont, effects or transport have been initialized.
   audioContext(): AudioContext {
-    return this.ctx ??= new AudioContext({ sampleRate: 44100, latencyHint: 'interactive' });
+    return this.ctx ??= playbackContext();
   }
 
   private async ensureMasterChain(): Promise<AudioContext> {
@@ -478,9 +490,13 @@ export class StudioGrandPianoPlayer {
     pedalRelease = 0,
     elapsed = 0,
   ) {
-    const { key, playbackRate, gain } = this.findClosestSample(midi, vel);
-    const buf = bufMap.get(key);
-    const offset = elapsed * playbackRate;
+    const sample = this.activeEngine === 'preview'
+      ? this.preview?.find(zone => midi >= zone.min && midi <= zone.max) : undefined;
+    const { key, playbackRate, gain } = sample
+      ? { key: '', playbackRate: 2 ** ((midi - sample.root) / 12), gain: .31 * (vel / 72) ** 1.5 }
+      : this.findClosestSample(midi, vel);
+    const buf = sample?.buffer ?? bufMap.get(key);
+    const offset = (sample?.offset ?? 0) + elapsed * playbackRate;
     if (!buf || offset >= buf.duration) return;
 
     const src = targetCtx.createBufferSource();
@@ -582,6 +598,19 @@ export class StudioGrandPianoPlayer {
     this.activePresetId = spec.id;
     this.releaseAll();
 
+    if (spec.engine === 'preview') {
+      this.ready = false;
+      onStatus?.(true, message("正在准备轻量钢琴…"));
+      const [bank] = await Promise.all([loadKeyBank(), this.ensureMasterChain()]);
+      if (this.activePresetId === spec.id) {
+        this.preview = bank;
+        this.activeEngine = 'preview';
+        this.activeMultiChannel = false;
+        this.ready = true;
+        onStatus?.(false, message("{0} 就绪", () => spec.shortName));
+      }
+      return spec;
+    }
     if (spec.engine === 'salamander_multi') {
       this.activeEngine = 'salamander_multi';
       this.activeMultiChannel = false;
@@ -775,8 +804,8 @@ export class StudioGrandPianoPlayer {
     this.startPerfMs = performance.now();
     this.isPlaying = true;
 
-    const LOOKAHEAD = this.activeEngine === 'salamander_multi' ? 0.12 : 0.055;
-    const INTERVAL_MS = this.activeEngine === 'salamander_multi' ? 30 : 15;
+    const LOOKAHEAD = this.activeEngine !== 'sf2' ? 0.12 : 0.055;
+    const INTERVAL_MS = this.activeEngine !== 'sf2' ? 30 : 15;
 
     const later = (ms: number, fn: () => void) => {
       const timer = window.setTimeout(() => {
@@ -811,7 +840,7 @@ export class StudioGrandPianoPlayer {
         const ch = this.activeMultiChannel ? (n.ch ?? 0) : releaseChannel(n) + (soften ? resumeChannel : 0);
         const prog = this.activeMultiChannel && ch !== 9 ? (n.prog ?? 0) : 0;
 
-        if (this.activeEngine === 'salamander_multi') {
+        if (this.activeEngine !== 'sf2') {
           this.triggerMultiNote(
             this.ctx,
             this.dryBus,
@@ -829,7 +858,7 @@ export class StudioGrandPianoPlayer {
         // processor. Completed timers must not accumulate for the whole piece.
         const synth = this.activeEngine === 'sf2' ? this.sfSynth : null;
         const port = !isDrum && (!this.activeMultiChannel || prog < 8) ? this.sympNode?.port : null;
-        if (!synth && !port) continue;
+        if (!synth && !port) { finishStart('score'); continue; }
         const fireNoteOn = () => {
           if (!this.isPlaying) return;
           if (synth && this.activeMultiChannel && ch !== 9 && this.channelPrograms[ch] !== prog) {
@@ -837,6 +866,7 @@ export class StudioGrandPianoPlayer {
             this.channelPrograms[ch] = prog;
           }
           synth?.noteOn(ch, pitch, vel);
+          finishStart('score');
           port?.postMessage({ type: 'noteOn', midi: pitch, vel });
         };
         if (onMs <= 4) fireNoteOn();
@@ -1000,6 +1030,11 @@ export class StudioGrandPianoPlayer {
       return offCtx.startRendering();
     }
 
+    if (this.activeEngine === 'preview' && this.preview) {
+      for (const n of notes)
+        this.triggerMultiNote(offCtx, offDry, this.salBuffers, n.p, n.v, n.s + leadIn, Math.max(.06, n.d), false, n.pedalRelease);
+      return offCtx.startRendering();
+    }
     // Multi-Velocity Salamander C5 offline render
     const offBufs = new Map<string, AudioBuffer>();
     // Decode only samples actually used by these notes (fast!)

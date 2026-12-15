@@ -100,7 +100,7 @@ def check_flow(browser, mobile):
       const active = [...document.querySelectorAll('audio')].filter(a=>!a.paused);
       return active.length===1 && active[0].dataset.score==='bach_wtc1_prelude1' && active[0].currentTime>.1;
     }""")
-    page.locator('.record-bar .sample-title a[href="#listen"]').click()
+    page.locator('.record-bar .sample-title a[href="#listen/bach_wtc1_prelude1/v1"]').click()
     back = page.locator('.listen-nav a[href="#about"]')
     expect(back).to_be_visible()
     expect(footer).to_have_count(0)

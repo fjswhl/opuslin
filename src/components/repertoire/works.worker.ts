@@ -1,3 +1,4 @@
+import { albums } from '../../store/featured';
 import indexUrl from '../../../catalog/works/index.json.gz?url&no-inline';
 import { availability, type Work, type WorkQuery, type Result } from './types';
 
@@ -48,6 +49,28 @@ async function load() {
     return { w, head: ' ' + head + ' ', body: ' ' + body + ' ', state: availability(w),
       surname: fold(w.author.split(',')[0]) };
   });
+  const featured = new Set<string>(albums.map(album => album.score));
+  const playable = works.filter(w => w.scores.length).map(w => ({
+    work: w, score: w.scores.find(score => featured.has(score[0])) ?? w.scores[0],
+  }));
+  function suggest(missing: Work) {
+    const genre = (s: string) => fold(s).match(/\b(sonata|nocturne|prelude|etude|waltz|mazurka|concerto|ballade|polonaise|fugue|scherzo|impromptu|variation|minuet|suite)s?\b/)?.[1];
+    const form = genre(missing.title);
+    const ranked = playable.map(({work,score}) => {
+      const rank = (missing.author === work.author ? 64 : 0) +
+        (form && genre(work.title) === form ? 16 : 0) +
+        (missing.style && work.style === missing.style ? 8 : 0) +
+        (work.groups.some(group => missing.groups.includes(group)) ? 4 : 0) +
+        (missing.key && work.key === missing.key ? 2 : 0) + Number(featured.has(score[0]));
+      return {work,score,rank};
+    }).sort((a,b) => b.rank - a.rank);
+    const seen = new Set<string>();
+    return ranked.filter(({score}) => {
+      if (seen.has(score[0])) return false;
+      seen.add(score[0]);
+      return true;
+    }).slice(0,3).map(({work: {id, author, zh},score}) => ({id,author,zh,score}));
+  }
   return (request: WorkQuery): Result => {
     const { term, group, state, offset, limit, id } = request;
     const { words, part, number, key, author, explicitMovement } = query(term, authors, surnames);
@@ -69,7 +92,8 @@ async function load() {
     }
     if (id) {
       const work = works.find(w => w.id === id);
-      return {rows: work ? [work] : [], total: work ? 1 : 0, part: work ? matchedPart(work) : 0};
+      return {rows: work ? [work] : [], suggestions: work && !work.scores.length ? suggest(work) : undefined,
+        total: work ? 1 : 0, part: work ? matchedPart(work) : 0};
     }
     const matches: Work[][] = [[], [], [], []];
     for (const { w, state: status, head, body, surname } of entries) {

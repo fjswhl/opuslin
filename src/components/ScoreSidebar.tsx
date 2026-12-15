@@ -1,3 +1,4 @@
+import { cancelStart, finishStart } from '../store/playbackMetrics';
 import { useGuestAllowance } from './GuestAllowance';
 import { compactScore } from '../engine/sheetLayout';
 import { Slider } from './ui/slider';
@@ -122,6 +123,16 @@ export function ScoreSidebar({
     </span>
   ) : composer;
   const pianoReady = useStudioStore(s => s.pianoReady);
+  const autoPlay = useScoreStore(s => s.playOnReady);
+  const pianoLoading = useStudioStore(s => s.pianoLoading);
+  useEffect(() => {
+    if (autoPlay && (failure || error || (ready && !pianoLoading && !pianoReady))) finishStart('score', 'error');
+  }, [autoPlay, failure, error, ready, pianoLoading, pianoReady]);
+  const cancel = autoPlay && <Button variant="outline" onClick={() => {
+    cancelStart();
+    useScoreStore.setState({ playOnReady: false, albumPlayback: undefined });
+    history.back();
+  }}>{t('取消加载')}</Button>;
   const tracks = useAlbumTracks(score?.id, ready, busy);
   const position = playback?.ids.indexOf(selectedPresetId) ?? -1;
   const queued = playback?.continuous && position >= 0 ? playback.ids.length - position - 1 : 0;
@@ -341,6 +352,7 @@ export function ScoreSidebar({
               </>
             }
           />
+          {!pianoReady && cancel}
           <PlayerBar title={title} />
         </TooltipProvider>
       ) : failure || error ? (
@@ -386,6 +398,7 @@ export function ScoreSidebar({
             </PieceHeading>
             {album && <div className="piece-album"><AlbumLinks scores={[selectedPresetId]} albumId={playback?.albumId}/></div>}
             <div className="preparing-actions">
+              {cancel}
               {preparing && <>
                 <Button variant="outline" onClick={() => preparing.controller.abort('original')}>{t('先听原谱')}</Button>
                 {preparing.loadingPct !== undefined && preparing.loadingPct < 100 && <small>{t('首次下载约 {0} MiB', 45)}</small>}

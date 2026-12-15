@@ -157,6 +157,22 @@ The live site remains [opuslin.uk](https://opuslin.uk/). Installed apps update w
 
 ### Discover recordings
 
+[Six ways to listen](https://opuslin.uk/listen/) presents six complete performances with listening notes.
+Each record has a permanent edition URL such as [Chopin at 0:46](https://opuslin.uk/listen/chopin_op9_2/v1/?t=46).
+Open **Share performance** in the expanded player to copy a link from the beginning or the displayed second.
+The recipient starts playback explicitly. Reloading restores local progress. Clear it using the button next
+to **Resume** in Discover. A score shared from a private library uses a separate, revocable link.
+
+Selecting a matching solo edition in the catalogue opens its recording and synchronized sheet.
+Use **Open piece** to edit. Other cold catalogue starts can play the lightweight stereo Steinway bank.
+Long tones fade sooner in this preview. Open the studio for the full instrument, or select a different
+sound. Album queues preserve their order and score-based playback.
+
+The build emits HTML previews for the programme and all six tracks. Render the artwork after changing
+sleeves with `python3 scripts/render-social.py http://127.0.0.1:5173 public/social` against Vite.
+Keep published recording IDs and version paths stable when adding editions. The catalogue totals count
+entries, works with playable scores, and linked scores separately.
+
 Discover plays six complete pieces from the public editions in [the selection](src/store/featured.ts).
 The MP3 files are ready to stream on a fresh checkout. Opening the score fetches that recording’s
 note timing, original score MIDI and layout. The downloadable performance MIDI keeps the pedal events.

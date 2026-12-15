@@ -111,6 +111,8 @@ def verify_direct_play(browser):
         if name == 'chopin-cached':
             page.reload()
         page.locator('.work-play').nth(1).click()
+        expect(page.locator('.listening-record h1')).to_be_visible()
+        page.locator('.open-edition').click()
         expect(page.locator('.piece-name h1')).to_contain_text('Op. 9 No. 2', timeout=90000)
         page.locator('#renderBtn:enabled').wait_for(timeout=90000)
         choose_option(page.locator('#listeningVersion'), 'score')

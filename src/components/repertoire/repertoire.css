@@ -105,3 +105,7 @@
   .work-actions .work-play { min-width: 44px; padding: 0; font-size: 0; gap: 0; }
   .work-actions .work-play svg { width: 16px; height: 16px; }
 }
+.work-related { margin: 0 0 16px; border-top: 1px solid var(--line); }
+.work-related .movement a { display: grid; align-content: center; min-height: 44px; }
+.work-related .movement a:hover strong { color: var(--red); }
+.work-related [data-slot=button] { min-width: 44px; min-height: 44px; }

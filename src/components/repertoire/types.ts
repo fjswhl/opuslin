@@ -28,7 +28,9 @@ export interface WorkQuery {
   limit: number;
   id: number;
 }
+export type Suggestion = Pick<Work, 'id' | 'author' | 'zh'> & { score: Work['scores'][number] };
 export interface Result {
+  suggestions?: Suggestion[];
   rows: Work[];
   total: number;
   part: number;

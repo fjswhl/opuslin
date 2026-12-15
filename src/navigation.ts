@@ -1,10 +1,12 @@
 import { catalogComposer, publicComposer } from '../catalog/composers';
+import { isPlayer } from './store/listeningHistory';
 import type { Locale } from './i18n';
 
 export const helpPath = (language: Locale) => language === 'en' ? '/help/en/' : '/help/';
 
 export const pageTitles = {
   library: '曲谱馆',
+  picks: '精选演奏',
   works: '作品目录',
   composers: '作曲家',
   albums: '作品集',
@@ -18,7 +20,7 @@ export const pageTitles = {
   stand: '谱架',
 } as const;
 export type Page = keyof typeof pageTitles;
-export type ReturnPage = 'records' | 'library' | 'editor' | 'works' | 'albums' | 'composers' | 'about';
+export type ReturnPage = 'picks' | 'records' | 'library' | 'editor' | 'works' | 'albums' | 'composers' | 'about';
 
 export function composerHref(name: string) {
   return '#composers/' + encodeURIComponent(publicComposer(name));
@@ -60,6 +62,7 @@ export function standRoute() {
 }
 
 export function currentPage(): Page {
+  if (isPlayer(location.hash)) return 'listen';
   if (standRoute()) return 'stand';
   if (sharedTake()) return 'studio';
   if (workPageId()) return 'works';

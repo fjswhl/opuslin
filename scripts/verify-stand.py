@@ -187,7 +187,7 @@ def recording(page):
     goto(page,'#library')
     page.locator(f'[data-recording="{bach}"]').first.tap()
     page.wait_for_function("document.querySelector('audio')?.currentTime>.12")
-    page.locator(".record-bar a[href='#listen']").first.click()
+    page.locator(".record-bar a[href^='#listen/']").first.click()
     page.locator('.listening-view .follow-system').first.wait_for()
     page.locator('.sample-progress input').first.fill('86')
     page.wait_for_function("Number(document.querySelector('.listening-view .follow-highlight')?.dataset.bar)>=19")
@@ -217,7 +217,7 @@ def recording(page):
     h=frame(page)
     assert h[1]['first']==10 and page.locator('audio').first.evaluate('a=>a.paused')
     close(page)
-    assert page.url.endswith('#listen')
+    assert page.url.endswith('#listen/' + page.locator('audio').first.get_attribute('data-score') + '/v1')
     assert abs(page.locator('audio').first.evaluate('a=>a.currentTime')-position)<.1
     page.locator('.listening-view .stand-link').click()
     assert frame(page)==a

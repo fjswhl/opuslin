@@ -1,4 +1,5 @@
 import { AudioLines, LibraryBig, Music2 } from 'lucide-react';
+import { DEFAULT_TIMBRE_ID, PREVIEW_TIMBRE_ID } from '../engine/pianoAudio';
 import { unpackNotation } from '../engine/savedNotation';
 import { t, display, errorText, type DisplayText } from '../i18n';
 import { Suspense, useEffect, useState } from 'react';
@@ -60,8 +61,14 @@ export default function Workspace({
       void source.selectPreset(id);
     }
     const studio = useStudioStore.getState();
-    if (page === 'editor' && !studio.pianoReady && !studio.pianoLoading) {
-      void studio.switchTimbre(studio.activeTimbreId);
+    // Cold catalogue listening uses the local sample bank. Do not override
+    // an instrument the musician already loaded or a multichannel score.
+    if (!studio.pianoLoading) {
+      if (page === 'editor' && !studio.pianoReady)
+        void studio.switchTimbre(source.playOnReady && studio.activeTimbreId === DEFAULT_TIMBRE_ID
+          ? PREVIEW_TIMBRE_ID : studio.activeTimbreId);
+      else if (!shareId && page === 'studio' && studio.activeTimbreId === PREVIEW_TIMBRE_ID)
+        void studio.switchTimbre(DEFAULT_TIMBRE_ID);
     }
     const play = (e: KeyboardEvent) => {
       if (

@@ -1,11 +1,8 @@
 import { message, errorText, type DisplayText } from '../i18n';
 import { create } from 'zustand';
 import { getPreset, label, composerName, type ScorePreset } from '../engine/presets';
-import {
-  isDirectScoreFile,
-  parseDirectScoreFile,
-  type ImportedScoreData,
-} from '../engine/scoreImport';
+import { isDirectScoreFile, parseDirectScoreFile } from '../engine/scoreFormat';
+import type { ImportedScoreData } from '../engine/scoreImport';
 
 let revision = 0;
 const sources = new Map<string, string>();
