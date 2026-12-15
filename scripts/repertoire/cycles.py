@@ -38,6 +38,9 @@ BACH_MEMBERS = {page: (volume, pos) for volume, pages in BACH_GROUPS.items()
 # shows the six S.171a readings and the three later Gnossiennes, still unfilled.
 ALBUM_POSITIONS = {2592: (7, 8, 9, 10, 11, 12), 7506: (1, 2, 3)}
 ALBUM_TITLES = {
+    7428: ("三首高雅圆舞曲", "Trois valses distinguées du précieux dégoûté"),
+    1776: ("抒情小品第一册 · Op. 12", "Lyric Pieces · Book I, Op. 12"),
+    4654: ("七首幻想曲 · Op. 116", "Seven Fantasies · Op. 116"),
     2592: ("安慰曲 · S. 172（定稿）", "Consolations, S. 172 (final version)"),
     5510: ("第二钢琴奏鸣曲 · Op. 36（1931 年版）", "Piano Sonata No. 2, Op. 36 (1931 version)"),
     7506: ("玄秘曲 · 第 1–3 首", "Gnossiennes Nos. 1–3"),
@@ -46,6 +49,14 @@ ALBUM_TITLES = {
 # Use the movement boundaries of the playable solo editions. In particular,
 # the returning Aria is a performance instruction, not a 31st variation.
 SECTIONS = {
+    607560: ["Prelude in C major", "Prelude in A-flat major"],
+    20232: [f"Prelude in {key}" for key in
+            ("C major", "A minor", "G major", "E minor", "D major", "B minor")],
+    1776: ["Arietta", "Waltz", "Watchman’s Song", "Elves’ Dance", "Folk Song",
+           "Norwegian Melody", "Album Leaf", "National Song"],
+    4654: ["Capriccio in D minor", "Intermezzo in A minor", "Capriccio in G minor",
+           "Intermezzo in E major", "Intermezzo in E minor", "Intermezzo in E major",
+           "Capriccio in D minor"],
     2982: ["Aria"] + [f"Variation {i}" for i in range(1, 31)],
     3722: ["Promenade I", "Gnomus", "Promenade II", "The Old Castle", "Promenade III",
            "Tuileries", "Bydło", "Promenade IV", "Ballet of the Unhatched Chicks",

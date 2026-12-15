@@ -16,16 +16,20 @@ function fold(value: string) {
 }
 
 function query(text: string, authors: RegExp, surnames: Set<string>) {
-  const match = text.match(/(?:第\s*(\d+|[一二三四五六七八九十])\s*(?:乐章|首|(?=夜曲))|(?:\/|\bno\.?|movement)\s*(\d+)\s*$)/i);
+  // K. 626b/16 has its own work page. Keep the complete Köchel number
+  // together so /1 cannot match /16. K. 545/2 still requests movement 2.
+  const item = text.match(/\bKV?[ .]*626b\s*\/\s*(\d+)\b/i);
+  const rest = item ? text.replace(item[0], ' ') : text;
+  const match = rest.match(/(?:第\s*(\d+|[一二三四五六七八九十])\s*(?:乐章|首|(?=夜曲))|(?:\/|\bno\.?|movement)\s*(\d+)\s*$)/i);
   const part = match ? Number(match[1] || match[2]) || '零一二三四五六七八九十'.indexOf(match[1]) : 0;
-  let value = (match ? text.replace(match[0], ' ') : text)
+  let value = (match ? rest.replace(match[0], ' ') : rest)
     .replace(/(降|升)\s*([a-g])\s*(大调|小调)/gi, (_, sign, key, mode) =>
       ' ' + key + (sign === '降' ? ' flat' : ' sharp') + (mode === '大调' ? ' major ' : ' minor '))
     .replace(/([a-g])\s*(大调|小调)/gi, (_, key, mode) => ' ' + key + (mode === '大调' ? ' major ' : ' minor '))
     .replace(/opus/gi, 'op').replace(/KV(?=[ .]*\d)/gi, 'K').replace(authors, ' $& ');
   for (const [zh, en] of Object.entries(genres)) value = value.replaceAll(zh, ' ' + en + ' ');
   const cleaned = fold(value);
-  const number = cleaned.match(/\b(op|bwv|hwv|k|s|d|woo|cd|hob|l) (\d+)\b/)?.[0];
+  const number = item ? fold('K 626b/' + item[1]) : cleaned.match(/\b(op|bwv|hwv|k|s|d|woo|cd|hob|l) (\d+)\b/)?.[0];
   const key = cleaned.match(/\b[a-g] (?:flat |sharp )?(?:minor|major)\b/)?.[0];
   const words = cleaned.replace(key || '', '').split(' ').filter(Boolean);
   const author = words.find(word => surnames.has(word));
