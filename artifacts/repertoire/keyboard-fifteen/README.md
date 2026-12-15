@@ -33,6 +33,7 @@ Comparison material for Bach and Grieg was consulted after drafting. The record 
 - [Compilation and engraving](checks.jsonl) cover 33 MusicXML scores and 29 LilyPond scores, 163 rendered pages and 61,249 attacks before added ornaments. Every score has its own file hash and note-event hash.
 - The [local](local.json) and [production](production.json) checks exercise searches, scores, downloads, sound, follow-along, seeking, transitions and the end of the queue. The album checks seek near the end of each track. The [catalogue filters](library.json) record the public numbers. [Publication](publication.json) identifies the releases, the verified catalogue update and the earlier downloads that still resolve.
 - The [two MIDI exports](exports.json) record pitch counts from Chrome. The comparison script recompiles the scores and restricts variable trill counts to pitches used in the relevant ornament.
+- [Uninterrupted playback in Chrome](through.json) covered all 62 files at normal speed. The performances total 2 h 9 min 46 s. The browser observed 62,002 attacks, matching the performance MIDI for each score. It recorded sound in 807 sampling windows and reported no playback errors. These measurements do not assess phrasing or balance by ear.
 - In the [repeat and unison checks](voltas.json), two short examples have eight and nine attacks. [Brahms No. 5](brahms_op116_5-13.png) has 44 written measures and 79 visits. Both sets of endings must work. [Brahms No. 6](brahms_op116_6-33.png) and [Grieg No. 6](grieg_op12_6.png) keep the two written rhythms when two voices strike the same key. The script compares every pitch and onset with the score export and checks the highlighted bars.
 
 Follow the [shared verification instructions](../verify/README.md) at the recorded revision. The additional Chrome checks use the MusicXML inside the three published files.
@@ -43,5 +44,13 @@ for id in brahms_op116_5 brahms_op116_6 grieg_op12_6
 do
   unzip -p "catalog/editions/keyboard-fifteen/$id.mxl" score.musicxml > "$work/$id.musicxml"
 done
-python "$batch/voltas.py" "$origin" "$work/voltas" "$work/brahms_op116_5.musicxml" "$work/brahms_op116_6.musicxml" "$work/grieg_op12_6.musicxml"
+curl -fsS https://opuslin.uk/api/catalog/files/aa1ef7d211a639a208a3190590a842bb03628dcb779eb5ec2cf98b5a1b824beb.mxl -o "$work/joplin.mxl"
+unzip -p "$work/joplin.mxl" score.musicxml > "$work/joplin-elite-syncopations.musicxml"
+python "$batch/voltas.py" "$origin" "$work/voltas" "$work/joplin-elite-syncopations.musicxml" "$work/brahms_op116_5.musicxml" "$work/brahms_op116_6.musicxml" "$work/grieg_op12_6.musicxml"
 ```
+
+## Sustaining across a repeat
+
+The [follow-up check](tied-return.json) ran on [dbba8c3](https://github.com/fjswhl/opuslin/actions/runs/49665842927). In the [four-bar example](tied-return-3.png), two tied notes reach the first entry. Only D reaches the return. It should keep sounding for that entry while F is played again. The exported score has 25 attacks and the expected release times. The previous importer produced 26.
+
+Comparing the importers at d5d9bf6 and dbba8c3 on 1,898 catalogued MusicXML files and two seed scores found one change. In [Elite Syncopations](joplin-elite-syncopations-132.png), the two B flats at the end of measure 87 sustain into measure 72 on the repeat. This removes two attacks, leaving 2,238. The [Mutopia edition by Benjamin Bloomfield](https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=1540) and [Noctave MusicXML](https://noctavepiano.com/en/free-library/joplin-elite-syncopations/) are public domain. The commands above include this additional test.
