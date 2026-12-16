@@ -1,0 +1,41 @@
+{
+  "id": "pdmx_6323707",
+  "origin": "https://opuslin.uk",
+  "measures": {
+    "26": {
+      "start": 91.375,
+      "strokes": 32,
+      "pitches": [
+        [
+          79,
+          86
+        ],
+        [
+          87,
+          91
+        ]
+      ]
+    },
+    "48": {
+      "start": 183.375,
+      "strokes": 32,
+      "pitches": [
+        [
+          80,
+          82,
+          85
+        ],
+        [
+          87,
+          90,
+          92,
+          94
+        ]
+      ]
+    }
+  },
+  "scoreAttacks": 4470,
+  "performedAttacks": 4470,
+  "hiddenDuplicates": 8,
+  "added": 161
+}

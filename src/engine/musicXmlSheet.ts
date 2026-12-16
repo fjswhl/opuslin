@@ -141,7 +141,59 @@ function systemInks(svg: SVGSVGElement, count: number, unitPx: number) {
   });
 }
 
+// OSMD fixes the staff count at load time. Some piano scores introduce an
+// extra staff at a system break. Only shorten the engraving copy when the
+// entire hidden staff consists of independent, invisible full-bar rests.
+function twoStaffOpening(xml: string) {
+  if (!xml.includes('<staff-details')) return;
+  const doc = new DOMParser().parseFromString(xml, 'application/xml');
+  const parts = doc.querySelectorAll('score-partwise > part');
+  if (parts.length !== 1) return;
+  const bars = [...parts[0].querySelectorAll('measure')];
+  const staves = parts[0].querySelectorAll('attributes > staves');
+  const changes = parts[0].querySelectorAll('staff-details[number="3"][print-object]');
+  if (staves.length !== 1 || staves[0].textContent !== '3' || changes.length !== 2 ||
+      changes[0].closest('measure') !== bars[0] || changes[0].getAttribute('print-object') !== 'no' ||
+      changes[1].getAttribute('print-object') !== 'yes') return;
+  const start = bars.findIndex(bar => bar.contains(changes[1]));
+  if (start < 1 || !bars[start].querySelector('print[new-system="yes"], print[new-page="yes"]')) return;
+  for (const bar of bars.slice(0, start)) {
+    const third = [...bar.querySelectorAll('staff')].filter(s => s.textContent === '3');
+    const rest = third[0]?.parentElement;
+    const backup = rest?.previousElementSibling;
+    if (third.length !== 1 || !rest?.matches('note[print-object="no"]') ||
+        rest.nextElementSibling?.matches(':not(barline:last-child)') ||
+        !rest.querySelector('rest[measure="yes"]') || !backup?.matches('backup') ||
+        backup.querySelector('duration')?.textContent !== rest.querySelector('duration')?.textContent) return;
+    rest.remove();
+    backup.remove();
+  }
+  for (const bar of bars.slice(start)) bar.remove();
+  staves[0].textContent = '2';
+  for (const node of parts[0].querySelectorAll('clef[number="3"], staff-details[number="3"]')) node.remove();
+  return { xml: new XMLSerializer().serializeToString(doc), start };
+}
+
 export async function renderMusicXmlToSvgPages(xmlText: string, measureOrder?: number[], compact = false): Promise<string[]> {
+  const opening = twoStaffOpening(xmlText);
+  const first = await engravePages(opening?.xml ?? xmlText, compact);
+  if (opening) {
+    // Render the continuation from the full document so clefs, absolute
+    // timestamps, repeat positions and printed bar numbers keep their context.
+    const rest = await engravePages(xmlText, compact, opening.start + 1);
+    for (const row of rest.rows) row.page += first.pages.length;
+    for (const measure of rest.measures) measure.row += first.rows.length;
+    first.svgStrings.push(...rest.svgStrings);
+    first.pages.push(...rest.pages);
+    first.rows.push(...rest.rows);
+    first.measures.push(...rest.measures);
+  }
+  const { svgStrings, rows, measures, pages } = first;
+  registerFollowScore(svgStrings, { rows, measures, pages, repeats: '', measureOrder });
+  return svgStrings;
+}
+
+async function engravePages(xmlText: string, compact: boolean, drawFromMeasureNumber = 1) {
   const { OpenSheetMusicDisplay } = await import('opensheetmusicdisplay');
 
   const host = document.createElement('div');
@@ -157,10 +209,11 @@ export async function renderMusicXmlToSvgPages(xmlText: string, measureOrder?: n
       backend: 'svg',
       autoResize: false,
       pageFormat: 'A4_P',
-      drawTitle: true,
-      drawSubtitle: true,
-      drawComposer: true,
-      drawCredits: true,
+      ...(drawFromMeasureNumber > 1 ? { drawFromMeasureNumber } : {}),
+      drawTitle: drawFromMeasureNumber === 1,
+      drawSubtitle: drawFromMeasureNumber === 1,
+      drawComposer: drawFromMeasureNumber === 1,
+      drawCredits: drawFromMeasureNumber === 1,
       drawPartNames: false,
       drawPartAbbreviations: false,
       drawMeasureNumbers: true,
@@ -344,8 +397,7 @@ export async function renderMusicXmlToSvgPages(xmlText: string, measureOrder?: n
       }
     }
 
-    registerFollowScore(svgStrings, { rows, measures, pages, repeats: '', measureOrder });
-    return svgStrings;
+    return { svgStrings, rows, measures, pages };
   } finally {
     try {
       osmd?.clear();

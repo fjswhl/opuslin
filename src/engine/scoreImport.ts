@@ -326,8 +326,8 @@ function tieSource(open: Map<string, PendingNote>, key: string, pitch: number, s
 // MusicXML may write a whole voice before going back to the first beat
 // for the next voice. A stop can precede its start in the file, or a
 // later attack can already have replaced the start in the voice map.
-// Reconcile only unmatched, unambiguous transfers within the same staff.
-function joinTransferredTies(notes: PendingNote[], starts: Set<PendingNote>, stops: PendingNote[]) {
+// Reconcile only unmatched, unambiguous ties within the same staff.
+function joinScheduledTies(notes: PendingNote[], starts: Set<PendingNote>, stops: PendingNote[]) {
   if (!starts.size || !stops.length) return notes;
   const key = (ticks: number, staff: string, midi: number) => [ticks, staff, midi].join('/');
   const sources = new Map<string, PendingNote | null>();
@@ -346,8 +346,12 @@ function joinTransferredTies(notes: PendingNote[], starts: Set<PendingNote>, sto
   for (const n of stops.sort((a, b) => b.ticks - a.ticks)) {
     const id = key(n.ticks, n.staff, n.midi);
     const prev = sources.get(id);
-    if (!prev || targets.get(id) !== n || prev.grace || n.grace || prev.ornament || n.ornament) continue;
-    if ((prev.continuations?.at(-1) ?? prev).voice === n.voice) continue;
+    if (!prev || targets.get(id) !== n || n.grace || prev.ornament || n.ornament) continue;
+    if (prev.grace) {
+      // The last grace chord may tie into the main chord. Their written
+      // onsets coincide, but the two durations only touch after scheduling.
+      if (prev.at !== n.at || prev.mark.voice !== n.mark.voice) continue;
+    } else if ((prev.continuations?.at(-1) ?? prev).voice === n.voice) continue;
     prev.heads.push(...n.heads);
     (prev.continuations ??= []).push({ ticks: n.ticks, staff: n.staff, voice: n.voice }, ...(n.continuations ?? []));
     prev.durationTicks += n.durationTicks;
@@ -907,7 +911,7 @@ export async function parseMusicXmlFile(file: File): Promise<ImportedScoreData> 
     applyDirections(pendingNotes.slice().sort((a,b) => a.at-b.at), directions);
     if (pendingNotes.some(n => n.grace)) scheduleGraces(pendingNotes);
     // A grace may have borrowed time from either side of the proposed tie.
-    const joined = joinTransferredTies(pendingNotes, unmatchedStarts, unmatchedStops);
+    const joined = joinScheduledTies(pendingNotes, unmatchedStarts, unmatchedStops);
     joined.sort((a, b) => a.ticks - b.ticks || a.midi - b.midi);
     for (const n of joined) {
       n.at = n.ticks / PPQ;

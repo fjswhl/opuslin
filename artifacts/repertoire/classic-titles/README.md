@@ -25,3 +25,9 @@ python3 artifacts/repertoire/verify/through.py --exports-only "$scope" "$site" "
 ```
 
 The [strict import checks](checks.jsonl) cover the twenty title targets. The [browser engraving report](engraving.tsv) includes four more scores from the same sets. Across 24 files Chrome rendered 156 pages and matched the importer’s 62,115 written attacks. Both MIDI exports were compared with the source for each title. Five expressive performances vary the number of trill or prallmordent notes.
+
+## Production check
+
+[Deployment e230b65](https://github.com/fjswhl/opuslin/actions/runs/49719787479) served byte-identical album data and decompressed work data. Chrome passed 43 searches, 20 work links and 20 old bookmarks in both [mobile](live/mobile.json) and [desktop](live/desktop.json) layouts. See the [Chinese query](live/tristesse.png) and the [work page](live/jeux-deau.png).
+
+[All forty MIDI downloads](live/midi.json) matched the sources within the ornament checks above. The [two chord sequences](live/tremolos.json) begin at quarter offsets 91.375 and 183.375. The [uninterrupted performance](live/through.json) visited all 88 measures over 295.2 seconds. All 4,470 attacks reached the audio engine.

@@ -1,0 +1,22 @@
+{
+  "score": "6825fd0ae68ca300325839ed7f15077579389f4fdfd3e53f8256a8d8af3f0847",
+  "url": "https://github.com/DCMLab/grieg_lyric_pieces/blob/91a304563521f3f273b8c0aadec1ce2ede2d1384/notes/op43n06.notes.tsv",
+  "ref": "0bbfe38dfae88f5a9e850e2e0fb62ca6325bde1464e427233ffb40fa66fd2ce0",
+  "primary": 1366,
+  "comparison": 1371,
+  "common": 1365,
+  "bars": 2,
+  "dif": {
+    "59": [
+      "+75@3*0"
+    ],
+    "72": [
+      "-49@0*0",
+      "-54@0*0",
+      "-58@0*0",
+      "-61@0*0",
+      "-30@0*0",
+      "-42@0*0"
+    ]
+  }
+}
