@@ -60,6 +60,25 @@ function fitPageLabels(svg: SVGSVGElement) {
     text.setAttribute('text-anchor', 'middle');
     text.setAttribute('x', String(center));
   }
+
+  // A long opening slur can rise through the movement subtitle. Use
+  // spare space above the heading without changing the playable rows.
+  const subtitle = svg.querySelector<SVGTextElement>('.osmd-subtitle text')?.getBBox();
+  if (!subtitle) return;
+  const heading = [...svg.querySelectorAll<SVGTextElement>('.osmd-title text, .osmd-subtitle text')];
+  const room = Math.min(...heading.map(t => t.getBBox().y)) - 6;
+  let lift = 0;
+  for (const slur of svg.querySelectorAll<SVGGElement>('.osmd-staffline .osmd-slur')) {
+    const box = slur.getBBox();
+    if (box.x >= subtitle.x + subtitle.width || box.x + box.width <= subtitle.x) continue;
+    lift = Math.max(lift, subtitle.y + subtitle.height + 4 - box.y);
+  }
+  if (lift > 0 && room > 0) {
+    for (const t of heading) {
+      const y = parseFloat(t.getAttribute('y') || '');
+      if (Number.isFinite(y)) t.setAttribute('y', String(y - Math.min(lift, room)));
+    }
+  }
 }
 
 // VexFlow can give a mid-bar clef and grace notes the same x coordinate.
@@ -80,7 +99,10 @@ function separateGraceClefs(svg: SVGSVGElement) {
     const dx = clef.x + clef.width + 4 - Math.min(...ink.map(n => n.getBBox().x));
     const limit = Math.min(note.getBBox().x, ...paths.filter(p => p !== clef).map(p => p.x));
     if (right + dx + 2 > limit) continue;
-    if (grace.length > 1) {
+    // Independently flagged grace notes carry their own stems inside the group.
+    const flagged = grace.every(n => n.querySelector(':scope > .vf-note > .vf-flag') &&
+      n.querySelector(':scope > .vf-note > .vf-stem'));
+    if (grace.length > 1 && !flagged) {
       // Beamed grace stems and beams live directly under the measure.
       const measure = modifiers.closest('.vf-measure');
       if (!measure) continue;
@@ -101,6 +123,47 @@ function separateGraceClefs(svg: SVGSVGElement) {
     }
     for (const n of ink) n.setAttribute('transform', `translate(${dx},0)`);
   }
+}
+
+// In a dense run VexFlow can put the final head past the barline even
+// after reflow. Keep the staff, key and meter fixed. Give the musical ink
+// and its playback anchors the same small horizontal adjustment on both hands.
+function fitBar(svg: SVGSVGElement, index: number, unit: number) {
+  const bars = [...svg.querySelectorAll<SVGGElement>(`.vf-measure[id^="osmd-m${index}-"]`)];
+  const stave = bars[0]?.querySelector<SVGPathElement>('.vf-stave path')?.getBBox();
+  if (!stave?.width) return;
+  const heads = bars.flatMap(bar => [...bar.querySelectorAll<SVGGraphicsElement>(
+    ':scope > .vf-stavenote > .vf-note > .vf-notehead')].map(n => n.getBBox()));
+  const left = Math.min(...heads.map(b => b.x));
+  const right = Math.max(...heads.map(b => b.x + b.width));
+  const limit = stave.x + stave.width - 2;
+  if (right <= limit || right - left < 16) return;
+  const scale = (limit - left) / (right - left);
+  if (scale < 0.85) return;
+  const offset = left * (1 - scale);
+  const shift = (x: number) => x > left && x <= right ? x * scale + offset : x;
+  for (const bar of bars) {
+    for (const ink of bar.querySelectorAll(':scope > :is(.vf-stavenote, .vf-ledgers, .vf-stem, .vf-beam, .vf-tuplet, .vf-stavetie)')) {
+      // Beamed grace stems may already carry a mid-bar clef adjustment.
+      const prior = ink.getAttribute('transform') || '';
+      ink.setAttribute('transform', `translate(${offset},0) scale(${scale},1) ${prior}`.trim());
+    }
+    // Phrasing and dynamics are siblings of the measures. A mark can
+    // start in one measure and end in the next one.
+    for (const mark of bar.parentElement?.querySelectorAll<SVGGraphicsElement>(
+      ':scope > :is(.vf-curve, .vf-line, .vf-textbracket, .vf-vibratobracket, .vf-text, .vf-pedalmarking)') ?? []) {
+      if (mark.hasAttribute('transform')) continue;
+      const { x, width } = mark.getBBox();
+      const dx = shift(x) - x;
+      const end = x + width;
+      const dw = mark.matches('.vf-text') ? 0 : shift(end) - end - dx;
+      if ((!dx && !dw) || width + dw <= 0) continue;
+      mark.setAttribute('transform', `translate(${x + dx},0) scale(${1 + dw / width},1) translate(${-x},0)`);
+    }
+  }
+  // Invisible playback heads may lie past the last printed note. Keep
+  // those anchors inside this bar too, in the same order as its ink.
+  return (x: number) => shift(Math.min(right, x * unit)) / unit;
 }
 
 function readSvgDimension(svg: SVGSVGElement): { width: number; height: number } {
@@ -157,7 +220,9 @@ function serializeNormalizedSvg(
 function systemInks(svg: SVGSVGElement, count: number, unitPx: number) {
   const groups: SVGGElement[] = [];
   const children = [...svg.children];
-  const firstStaff = '.osmd-staffline[id$="-0"]';
+  const index = children.find(child => child.matches('.osmd-staffline'))?.id.split('-').at(-1);
+  if (!index || !/^\d+$/.test(index)) return [];
+  const firstStaff = '.osmd-staffline[id$="-' + index + '"]';
   if (children.filter(child => child.matches(firstStaff)).length !== count) return [];
   for (const child of children) {
     if (child.matches(firstStaff)) {
@@ -182,94 +247,52 @@ function systemInks(svg: SVGSVGElement, count: number, unitPx: number) {
   });
 }
 
-// OSMD chooses a fixed staff count at load time. Some solo piano scores
-// switch at system breaks. Keep the original for every three-staff passage
-// and render the other passages from a two-staff copy, with the same bar
-// numbers, clef changes and absolute timestamps.
+type StaffRange = { start: number; end: number; visible: boolean[] };
+
+// Keep the full part in memory, including the timing and clef history of
+// staves that enter later. Suppress a staff only on explicit system breaks
+// and only when all it contains is invisible rests.
 function pianoPassages(xml: string) {
   if (!xml.includes('<staff-details')) return;
   const doc = new DOMParser().parseFromString(xml, 'application/xml');
   const parts = doc.querySelectorAll('score-partwise > part');
   if (parts.length !== 1) return;
   const part = parts[0];
-  const bars = [...part.querySelectorAll('measure')];
   const staves = part.querySelectorAll('attributes > staves');
-  if (staves.length !== 1 || staves[0].textContent !== '3') return;
+  if (!staves.length || [...staves].some(s => s.textContent !== staves[0].textContent)) return;
+  const count = Number(staves[0].textContent);
+  if (count !== 3 && count !== 4) return;
 
-  const ranges: { start: number; end: number; hidden: boolean }[] = [];
-  let hidden = false;
-  for (const [index, bar] of bars.entries()) {
-    const flags = bar.querySelectorAll('staff-details[number="3"][print-object]');
-    if (flags.length > 1) return;
-    if (flags.length) hidden = flags[0].getAttribute('print-object') === 'no';
-    if (ranges.at(-1)?.hidden !== hidden) {
-      if (index && !bar.querySelector('print[new-system="yes"], print[new-page="yes"]')) return;
-      ranges.push({ start: index + 1, end: index + 1, hidden });
+  const ranges: StaffRange[] = [];
+  const visible = Array<boolean>(count).fill(true);
+  const bars = [...part.querySelectorAll('measure')];
+  for (const [i, bar] of bars.entries()) {
+    for (const flag of bar.querySelectorAll('staff-details[print-object]')) {
+      const index = Number(flag.getAttribute('number')) - 1;
+      if (!Number.isInteger(index) || index < 0 || index >= count) return;
+      visible[index] = flag.getAttribute('print-object') !== 'no';
     }
-    ranges.at(-1)!.end = index + 1;
-  }
-  // Every range needs a layout pass. Keep all staves for frequent switches.
-  if (ranges.length > 8) return;
-  const last = ranges.filter(range => range.hidden).at(-1);
-  if (!last) return;
-  for (const bar of bars.slice(last.end)) bar.remove();
-  for (const range of ranges) {
-    if (range.start > last.end) break;
-    for (const bar of bars.slice(range.start - 1, range.end)) {
-      const third = [...bar.querySelectorAll('staff')].filter(s => s.textContent === '3');
-      if (range.hidden) {
-        // Never discard pitches, visible rests or directions from a passage
-        // being drawn. A hidden staff must be just one full-bar spacer.
-        const rest = third[0]?.parentElement;
-        const backup = rest?.previousElementSibling;
-        if (third.length !== 1 || !rest?.matches('note[print-object="no"]') ||
-            rest.nextElementSibling?.matches(':not(barline:last-child)') ||
-            !rest.querySelector('rest[measure="yes"]') || !backup?.matches('backup') ||
-            backup.querySelector('duration')?.textContent !== rest.querySelector('duration')?.textContent) return;
-        rest.remove();
-        backup.remove();
-      } else {
-        // Earlier bars in this copy supply context only. Their actual music
-        // is drawn from the original. Require independent, trailing voices.
-        for (const staff of third) if (staff.parentElement?.matches('direction')) staff.parentElement.remove();
-        const note = third.find(s => s.parentElement?.matches('note'))?.parentElement;
-        const backup = note?.previousElementSibling;
-        if (!backup?.matches('backup')) return;
-        const children = [...bar.children];
-        const tail = children.slice(children.indexOf(backup));
-        for (const child of tail) {
-          if (child.matches('barline')) continue;
-          if (!child.matches('backup') && !(child.matches('note') && child.querySelector('staff')?.textContent === '3')) return;
-          child.remove();
-        }
-        if (third.some(staff => bar.contains(staff))) return;
-      }
+    if (visible.filter(Boolean).length < 2) return;
+    const previous = ranges.at(-1);
+    const movement = bar.getAttribute('number') === '1' && bar.querySelector('print[new-page="yes"]');
+    if (previous && !movement && visible.every((value, index) => value === previous.visible[index])) {
+      previous.end = i;
+    } else {
+      if (i && !bar.querySelector('print[new-system="yes"], print[new-page="yes"]')) return;
+      ranges.push({ start: i, end: i, visible: [...visible] });
+    }
+    if (!visible.includes(false)) continue;
+    for (const child of bar.querySelectorAll('note, direction, harmony')) {
+      const staff = Number(child.querySelector('staff')?.textContent ?? 1);
+      if (visible[staff - 1]) continue;
+      if (child.getAttribute('print-object') !== 'no' || !child.matches('note') || !child.querySelector('rest')) return;
     }
   }
-  staves[0].textContent = '2';
-  for (const node of part.querySelectorAll('clef[number="3"], staff-details[number="3"]')) node.remove();
-  const short = new XMLSerializer().serializeToString(doc);
-  return ranges.map(({ start, end, hidden }) => ({ start, end, xml: hidden ? short : xml }));
+  // Each range needs a layout pass. Bound the cost for scores with frequent switches.
+  if (ranges.length <= 12 && ranges.some(r => r.visible.includes(false))) return ranges;
 }
 
 export async function renderMusicXmlToSvgPages(xmlText: string, measureOrder?: number[], compact = false): Promise<string[]> {
-  const passages = pianoPassages(xmlText) ?? [{ xml: xmlText, start: 1, end: undefined }];
-  const first = await engravePages(passages[0].xml, compact, 1, passages[0].end);
-  for (const { xml, start, end } of passages.slice(1)) {
-    const rest = await engravePages(xml, compact, start, end);
-    for (const row of rest.rows) row.page += first.pages.length;
-    for (const measure of rest.measures) measure.row += first.rows.length;
-    first.svgStrings.push(...rest.svgStrings);
-    first.pages.push(...rest.pages);
-    first.rows.push(...rest.rows);
-    first.measures.push(...rest.measures);
-  }
-  const { svgStrings, rows, measures, pages } = first;
-  registerFollowScore(svgStrings, { rows, measures, pages, repeats: '', measureOrder });
-  return svgStrings;
-}
-
-async function engravePages(xmlText: string, compact: boolean, drawFromMeasureNumber = 1, drawUpToMeasureNumber?: number) {
   const { OpenSheetMusicDisplay } = await import('opensheetmusicdisplay');
 
   const host = document.createElement('div');
@@ -285,12 +308,10 @@ async function engravePages(xmlText: string, compact: boolean, drawFromMeasureNu
       backend: 'svg',
       autoResize: false,
       pageFormat: 'A4_P',
-      ...(drawFromMeasureNumber > 1 ? { drawFromMeasureNumber } : {}),
-      ...(drawUpToMeasureNumber ? { drawUpToMeasureNumber } : {}),
-      drawTitle: drawFromMeasureNumber === 1,
-      drawSubtitle: drawFromMeasureNumber === 1,
-      drawComposer: drawFromMeasureNumber === 1,
-      drawCredits: drawFromMeasureNumber === 1,
+      drawTitle: true,
+      drawSubtitle: true,
+      drawComposer: true,
+      drawCredits: true,
       drawPartNames: false,
       drawPartAbbreviations: false,
       drawMeasureNumbers: true,
@@ -301,192 +322,19 @@ async function engravePages(xmlText: string, compact: boolean, drawFromMeasureNu
     // (0.65) can put the last notes of a tuplet on the following barline.
     osmd.EngravingRules.VoiceSpacingMultiplierVexflow = 0.8;
     await osmd.load(engravingSource(xmlText));
-    osmd.render();
-
-    // A long measure may already have a system to itself. Check both
-    // staves of those systems as well as the final bar. Allow half a
-    // notehead beyond the last anchor and bound the change in print size.
-    const laidOut = osmd.GraphicSheet?.MusicPages ?? [];
-    const finalBar = laidOut.at(-1)?.MusicSystems.at(-1)?.GraphicalMeasures.at(-1);
-    const crowded = laidOut.some(page => page.MusicSystems.some(system => {
-      const columns = system.GraphicalMeasures;
-      const last = columns.at(-1);
-      return (columns.length === 1 || last === finalBar) && last?.some(measure => {
-        const pos = measure.PositionAndShape;
-        const end = measure.staffEntries.at(-1)?.PositionAndShape.AbsolutePosition.x;
-        return end !== undefined && end + 0.6 >= pos.AbsolutePosition.x + pos.BorderRight;
-      });
-    }));
-    if (crowded) {
-      // Reflow once before capturing both SVG and follow-score coordinates.
-      host.style.width = `${Math.round(renderWidth * 1.15)}px`;
-      osmd.render();
+    const ranges = pianoPassages(xmlText);
+    const { svgStrings, rows, measures, pages } = await drawPages(osmd, host, renderWidth, ranges?.[0]);
+    for (const range of ranges?.slice(1) ?? []) {
+      const rest = await drawPages(osmd, host, renderWidth, range);
+      for (const row of rest.rows) row.page += pages.length;
+      for (const measure of rest.measures) measure.row += rows.length;
+      svgStrings.push(...rest.svgStrings);
+      pages.push(...rest.pages);
+      rows.push(...rest.rows);
+      measures.push(...rest.measures);
     }
-
-    const unitPx = OSMD_UNIT_IN_PIXELS * (osmd.Zoom || 1);
-    const svgElements = Array.from(host.querySelectorAll('svg'));
-    if (!svgElements.length) {
-      throw new LocalizedError("MusicXML 五线谱渲染未生成任何页面。");
-    }
-    const svgStrings: string[] = [];
-    const pages: FollowScore['pages'] = [];
-    const rows: FollowScore['rows'] = [];
-    const measures: FollowScore['measures'] = [];
-
-    const musicPages = osmd.GraphicSheet?.MusicPages ?? [];
-    await embedMusicText(svgElements);
-    const drawings = svgElements.map((svg, page) => {
-      fitPageLabels(svg);
-      separateGraceClefs(svg);
-      const inks = systemInks(svg, musicPages[page]?.MusicSystems.length ?? 0, unitPx);
-      const { source, box } = serializeNormalizedSvg(svg, unitPx);
-      svgStrings.push(source);
-      pages.push({ box });
-      return inks;
-    });
-    // The engraved title block sits above the first system. Its text anchors
-    // are baselines, so include the descender below each one.
-    const headerBottom = Math.max(0, ...[...svgElements[0].querySelectorAll<SVGTextElement>(
-      '.osmd-title text, .osmd-subtitle text, .osmd-composer text, .osmd-lyricist text')]
-      .map((text) => (parseFloat(text.getAttribute('y') ?? '0') + parseFloat(text.getAttribute('font-size') ?? '0') * 0.25) / unitPx));
-
-    for (let pageIdx = 0; pageIdx < musicPages.length && pageIdx < pages.length; pageIdx++) {
-      const musicPage = musicPages[pageIdx];
-      const pageBox = pages[pageIdx].box;
-
-      const systems = musicPage.MusicSystems ?? [];
-      const inks = drawings[pageIdx];
-      for (const [index, system] of systems.entries()) {
-        // Group GraphicalMeasures across all staves by measureListIndex so ordering is guaranteed
-        // regardless of [staff][col] vs [col][staff] layout.
-        const anchors = new Map<number, Map<number,{ moment: number; x: number; rest: boolean }>>();
-        const byMeasure = new Map<
-          number,
-          {
-            number: number;
-            moment: number;
-            end: number;
-            left: number;
-            right: number;
-            top: number;
-            bottom: number;
-          }
-        >();
-
-        for (const group of system.GraphicalMeasures ?? []) {
-          for (const gm of group ?? []) {
-            if (!gm || !gm.parentSourceMeasure || !gm.PositionAndShape) continue;
-            const sm = gm.parentSourceMeasure;
-            const idx = sm.measureListIndex;
-            const points = anchors.get(idx) ?? new Map<number,{ moment: number; x: number; rest: boolean }>();
-            for (const entry of gm.staffEntries) {
-              const time = entry.getAbsoluteTimestamp().RealValue;
-              const x = entry.PositionAndShape.AbsolutePosition.x;
-              const hasNote = entry.graphicalVoiceEntries.some(voice => voice.notes.some(note => !note.sourceNote.isRest()));
-              if (Number.isFinite(x) && (hasNote || !points.has(time))) points.set(time, { moment: time, x, rest: !hasNote });
-            }
-            anchors.set(idx, points);
-            const ps = gm.PositionAndShape;
-            const abs = ps.AbsolutePosition;
-            if (!abs) continue;
-
-            const left = abs.x + (ps.BorderLeft ?? 0);
-            const right = abs.x + (ps.BorderRight ?? 0);
-            const top = abs.y + (ps.BorderTop ?? 0);
-            const bottom = abs.y + (ps.BorderBottom ?? 0);
-            const moment = sm.AbsoluteTimestamp?.RealValue ?? 0;
-            const dur = sm.Duration?.RealValue || sm.ActiveTimeSignature?.RealValue || 1;
-            const end = moment + Math.max(0.0625, dur);
-            const num = sm.MeasureNumber > 0 ? sm.MeasureNumber : idx + 1;
-
-            const existing = byMeasure.get(idx);
-            if (!existing) {
-              byMeasure.set(idx, { number: num, moment, end, left, right, top, bottom });
-            } else {
-              existing.left = Math.min(existing.left, left);
-              existing.right = Math.max(existing.right, right);
-              existing.top = Math.min(existing.top, top);
-              existing.bottom = Math.max(existing.bottom, bottom);
-            }
-          }
-        }
-
-        const ordered = [...byMeasure.entries()]
-          .sort(([a], [b]) => a - b)
-          .map(([idx, v]) => ({ ...v, anchors: [...(anchors.get(idx)?.values() ?? [])].sort((a,b) => a.moment-b.moment) }));
-        if (!ordered.length) continue;
-
-        let sysTop = Infinity;
-        let sysBottom = -Infinity;
-        for (const sl of system.StaffLines ?? []) {
-          const ps = sl?.PositionAndShape;
-          const abs = ps?.AbsolutePosition;
-          if (!abs) continue;
-          sysTop = Math.min(sysTop, abs.y + (ps.BorderTop ?? 0));
-          sysBottom = Math.max(sysBottom, abs.y + (ps.BorderBottom ?? 4));
-        }
-        if (!Number.isFinite(sysTop) || !Number.isFinite(sysBottom) || sysBottom <= sysTop) {
-          sysTop = Math.min(...ordered.map((m) => m.top));
-          sysBottom = Math.max(...ordered.map((m) => m.bottom));
-        }
-
-        // Clamp row bounds cleanly inside the page box with breathing room for tempo & volta marks
-        const sysLeft = Math.max(0, Math.min(...ordered.map((m) => m.left)));
-        const sysRight = Math.min(pageBox[2], Math.max(...ordered.map((m) => m.right)));
-        const lastRow = rows.at(-1);
-        const prevRow = lastRow?.page === pageIdx ? lastRow : undefined;
-        const staff = system.StaffLines[0];
-        const staffTop = staff?.PositionAndShape.AbsolutePosition.y ?? sysTop;
-        const skyline = staff?.SkyBottomLineCalculator.getSkyLineMin();
-        const inkTop = Math.min(sysTop, staffTop + (Number.isFinite(skyline) ? skyline : -4.2));
-        // The two-line view adds its own label band. Cropping at the full-page
-        // label position can cut off ledger lines, high notes and octave marks.
-        const clearTop = prevRow
-          ? Math.min(prevRow.bottom - ROW_PADDING + FOLLOW_BLEED, ...ordered.map(m => m.top))
-          : pageIdx === 0 ? headerBottom + FOLLOW_BLEED : FOLLOW_BLEED;
-        const drawing = inks[index];
-        const top = drawing?.top ?? Math.max(FOLLOW_BLEED, clearTop, inkTop);
-        const pageLabelTop = Math.max(
-          prevRow ? prevRow.bottom + 2.6 : pageIdx === 0 ? headerBottom + 3.4 : 0.7,
-          Math.min(staffTop - 4.2, top),
-        );
-        const bottom = drawing?.bottom ?? Math.min(pageBox[3] - FOLLOW_BLEED, sysBottom + ROW_PADDING);
-        if (sysRight <= sysLeft || bottom <= top) continue;
-
-        // Trim only the previous system's extra padding when systems are tight.
-        if (prevRow && !rowDrawings.has(prevRow)) {
-          prevRow.bottom = Math.min(prevRow.bottom, Math.max(prevRow.bottom - ROW_PADDING, top - 2 * FOLLOW_BLEED));
-        }
-        const rowIndex = rows.length;
-        rows.push({
-          page: pageIdx,
-          moment: ordered[0].moment,
-          end: ordered[ordered.length - 1].end,
-          left: sysLeft,
-          right: sysRight,
-          top,
-          bottom,
-          pageLabelTop,
-        });
-
-        if (drawing) rowDrawings.set(rows[rowIndex], drawing.ink);
-
-        for (const m of ordered) {
-          if (m.right > m.left && m.end > m.moment) {
-            measures.push({
-              row: rowIndex, anchors: m.anchors,
-              moment: m.moment,
-              end: m.end,
-              number: m.number,
-              left: m.left,
-              right: m.right,
-            });
-          }
-        }
-      }
-    }
-
-    return { svgStrings, rows, measures, pages };
+    registerFollowScore(svgStrings, { rows, measures, pages, repeats: '', measureOrder });
+    return svgStrings;
   } finally {
     try {
       osmd?.clear();
@@ -495,4 +343,223 @@ async function engravePages(xmlText: string, compact: boolean, drawFromMeasureNu
     }
     host.remove();
   }
+}
+
+async function drawPages(
+  osmd: import('opensheetmusicdisplay').OpenSheetMusicDisplay, host: HTMLElement, renderWidth: number,
+  range?: StaffRange,
+) {
+  if (range) {
+    const credits = range.start === 0;
+    osmd.setOptions({ drawTitle: credits, drawSubtitle: credits, drawComposer: credits, drawCredits: credits });
+    // Numeric bar labels can restart in a suite and skip a pickup.
+    // Work with physical indices throughout, including the pickup.
+    osmd.EngravingRules.MinMeasureToDrawIndex = range.start;
+    osmd.EngravingRules.MaxMeasureToDrawIndex = range.end;
+    osmd.Sheet.Instruments[0].Staves.forEach((staff, i) => { staff.Visible = range.visible[i]; });
+    host.style.width = `${renderWidth}px`;
+  }
+  osmd.render();
+
+  // A long measure may already have a system to itself. Check both
+  // staves of those systems as well as the final bar. Allow half a
+  // notehead beyond the last anchor and bound the change in print size.
+  const laidOut = osmd.GraphicSheet?.MusicPages ?? [];
+  const finalBar = laidOut.at(-1)?.MusicSystems.at(-1)?.GraphicalMeasures.at(-1);
+  const crowded = laidOut.some(page => page.MusicSystems.some(system => {
+    const columns = system.GraphicalMeasures;
+    const last = columns.at(-1);
+    return (columns.length === 1 || last === finalBar) && last?.some(measure => {
+      const pos = measure.PositionAndShape;
+      const end = measure.staffEntries.at(-1)?.PositionAndShape.AbsolutePosition.x;
+      return end !== undefined && end + 0.6 >= pos.AbsolutePosition.x + pos.BorderRight;
+    });
+  }));
+  if (crowded) {
+    // Reflow once before capturing both SVG and follow-score coordinates.
+    host.style.width = `${Math.round(renderWidth * 1.15)}px`;
+    osmd.render();
+  }
+
+  const unitPx = OSMD_UNIT_IN_PIXELS * (osmd.Zoom || 1);
+  const svgElements = Array.from(host.querySelectorAll('svg'));
+  if (!svgElements.length) {
+    throw new LocalizedError("MusicXML 五线谱渲染未生成任何页面。");
+  }
+  const svgStrings: string[] = [];
+  const pages: FollowScore['pages'] = [];
+  const rows: FollowScore['rows'] = [];
+  const measures: FollowScore['measures'] = [];
+
+  const musicPages = osmd.GraphicSheet?.MusicPages ?? [];
+  await embedMusicText(svgElements);
+  const fitted = new Map<number, (x: number) => number>();
+  const drawings = svgElements.map((svg, page) => {
+    fitPageLabels(svg);
+    separateGraceClefs(svg);
+    for (const system of musicPages[page]?.MusicSystems ?? []) {
+      for (const column of system.GraphicalMeasures) {
+        const close = column.some(m => {
+          const end = m.staffEntries.at(-1)?.PositionAndShape.AbsolutePosition.x;
+          const box = m.PositionAndShape;
+          // Accidentals and opposing stems can push the last chord several
+          // spaces past its anchor. Only fit bars whose ink really overflows.
+          return end !== undefined && end + 6 >= box.AbsolutePosition.x + box.BorderRight;
+        });
+        if (!close) continue;
+        const index = column[0].parentSourceMeasure.measureListIndex;
+        const shift = fitBar(svg, index, unitPx);
+        if (shift) fitted.set(index, shift);
+      }
+    }
+    const inks = systemInks(svg, musicPages[page]?.MusicSystems.length ?? 0, unitPx);
+    const { source, box } = serializeNormalizedSvg(svg, unitPx);
+    svgStrings.push(source);
+    pages.push({ box });
+    return inks;
+  });
+  // The engraved title block sits above the first system. Its text anchors
+  // are baselines, so include the descender below each one.
+  const headerBottom = Math.max(0, ...[...svgElements[0].querySelectorAll<SVGTextElement>(
+    '.osmd-title text, .osmd-subtitle text, .osmd-composer text, .osmd-lyricist text')]
+    .map((text) => (parseFloat(text.getAttribute('y') ?? '0') + parseFloat(text.getAttribute('font-size') ?? '0') * 0.25) / unitPx));
+
+  for (let pageIdx = 0; pageIdx < musicPages.length && pageIdx < pages.length; pageIdx++) {
+    const musicPage = musicPages[pageIdx];
+    const pageBox = pages[pageIdx].box;
+
+    const systems = musicPage.MusicSystems ?? [];
+    const inks = drawings[pageIdx];
+    for (const [index, system] of systems.entries()) {
+      // Group GraphicalMeasures across all staves by measureListIndex so ordering is guaranteed
+      // regardless of [staff][col] vs [col][staff] layout.
+      const anchors = new Map<number, Map<number,{ moment: number; x: number; rest: boolean }>>();
+      const byMeasure = new Map<
+        number,
+        {
+          number: number;
+          moment: number;
+          end: number;
+          left: number;
+          right: number;
+          top: number;
+          bottom: number;
+        }
+      >();
+
+      for (const group of system.GraphicalMeasures ?? []) {
+        for (const gm of group ?? []) {
+          if (!gm || !gm.parentSourceMeasure || !gm.PositionAndShape) continue;
+          const sm = gm.parentSourceMeasure;
+          const idx = sm.measureListIndex;
+          const points = anchors.get(idx) ?? new Map<number,{ moment: number; x: number; rest: boolean }>();
+          for (const entry of gm.staffEntries) {
+            const time = entry.getAbsoluteTimestamp().RealValue;
+            const anchor = entry.PositionAndShape.AbsolutePosition.x;
+            const x = fitted.get(idx)?.(anchor) ?? anchor;
+            const hasNote = entry.graphicalVoiceEntries.some(voice => voice.notes.some(note => !note.sourceNote.isRest()));
+            if (Number.isFinite(x) && (hasNote || !points.has(time))) points.set(time, { moment: time, x, rest: !hasNote });
+          }
+          anchors.set(idx, points);
+          const ps = gm.PositionAndShape;
+          const abs = ps.AbsolutePosition;
+          if (!abs) continue;
+
+          const left = abs.x + (ps.BorderLeft ?? 0);
+          const right = abs.x + (ps.BorderRight ?? 0);
+          const top = abs.y + (ps.BorderTop ?? 0);
+          const bottom = abs.y + (ps.BorderBottom ?? 0);
+          const moment = sm.AbsoluteTimestamp?.RealValue ?? 0;
+          const dur = sm.Duration?.RealValue || sm.ActiveTimeSignature?.RealValue || 1;
+          const end = moment + Math.max(0.0625, dur);
+          const num = sm.MeasureNumber > 0 ? sm.MeasureNumber : idx + 1;
+
+          const existing = byMeasure.get(idx);
+          if (!existing) {
+            byMeasure.set(idx, { number: num, moment, end, left, right, top, bottom });
+          } else {
+            existing.left = Math.min(existing.left, left);
+            existing.right = Math.max(existing.right, right);
+            existing.top = Math.min(existing.top, top);
+            existing.bottom = Math.max(existing.bottom, bottom);
+          }
+        }
+      }
+
+      const ordered = [...byMeasure.entries()]
+        .sort(([a], [b]) => a - b)
+        .map(([idx, v]) => ({ ...v, anchors: [...(anchors.get(idx)?.values() ?? [])].sort((a,b) => a.moment-b.moment) }));
+      if (!ordered.length) continue;
+
+      let sysTop = Infinity;
+      let sysBottom = -Infinity;
+      for (const sl of system.StaffLines ?? []) {
+        const ps = sl?.PositionAndShape;
+        const abs = ps?.AbsolutePosition;
+        if (!abs) continue;
+        sysTop = Math.min(sysTop, abs.y + (ps.BorderTop ?? 0));
+        sysBottom = Math.max(sysBottom, abs.y + (ps.BorderBottom ?? 4));
+      }
+      if (!Number.isFinite(sysTop) || !Number.isFinite(sysBottom) || sysBottom <= sysTop) {
+        sysTop = Math.min(...ordered.map((m) => m.top));
+        sysBottom = Math.max(...ordered.map((m) => m.bottom));
+      }
+
+      // Clamp row bounds cleanly inside the page box with breathing room for tempo & volta marks
+      const sysLeft = Math.max(0, Math.min(...ordered.map((m) => m.left)));
+      const sysRight = Math.min(pageBox[2], Math.max(...ordered.map((m) => m.right)));
+      const lastRow = rows.at(-1);
+      const prevRow = lastRow?.page === pageIdx ? lastRow : undefined;
+      const staff = system.StaffLines[0];
+      const staffTop = staff?.PositionAndShape.AbsolutePosition.y ?? sysTop;
+      const skyline = staff?.SkyBottomLineCalculator.getSkyLineMin();
+      const inkTop = Math.min(sysTop, staffTop + (Number.isFinite(skyline) ? skyline : -4.2));
+      // The two-line view adds its own label band. Cropping at the full-page
+      // label position can cut off ledger lines, high notes and octave marks.
+      const clearTop = prevRow
+        ? Math.min(prevRow.bottom - ROW_PADDING + FOLLOW_BLEED, ...ordered.map(m => m.top))
+        : pageIdx === 0 ? headerBottom + FOLLOW_BLEED : FOLLOW_BLEED;
+      const drawing = inks[index];
+      const top = drawing?.top ?? Math.max(FOLLOW_BLEED, clearTop, inkTop);
+      const pageLabelTop = Math.max(
+        prevRow ? prevRow.bottom + 2.6 : pageIdx === 0 ? headerBottom + 3.4 : 0.7,
+        Math.min(staffTop - 4.2, top),
+      );
+      const bottom = drawing?.bottom ?? Math.min(pageBox[3] - FOLLOW_BLEED, sysBottom + ROW_PADDING);
+      if (sysRight <= sysLeft || bottom <= top) continue;
+
+      // Trim only the previous system's extra padding when systems are tight.
+      if (prevRow && !rowDrawings.has(prevRow)) {
+        prevRow.bottom = Math.min(prevRow.bottom, Math.max(prevRow.bottom - ROW_PADDING, top - 2 * FOLLOW_BLEED));
+      }
+      const rowIndex = rows.length;
+      rows.push({
+        page: pageIdx,
+        moment: ordered[0].moment,
+        end: ordered[ordered.length - 1].end,
+        left: sysLeft,
+        right: sysRight,
+        top,
+        bottom,
+        pageLabelTop,
+      });
+
+      if (drawing) rowDrawings.set(rows[rowIndex], drawing.ink);
+
+      for (const m of ordered) {
+        if (m.right > m.left && m.end > m.moment) {
+          measures.push({
+            row: rowIndex, anchors: m.anchors,
+            moment: m.moment,
+            end: m.end,
+            number: m.number,
+            left: m.left,
+            right: m.right,
+          });
+        }
+      }
+    }
+  }
+
+  return { svgStrings, rows, measures, pages };
 }

@@ -1,0 +1,480 @@
+{
+  "pdmx_5251622": {
+    "page": 2576,
+    "xml": "cf74a427d046eedb5fd281f65d3d6480af0da3bab52706d7eda6fbcfaebc3f51",
+    "print": "246875",
+    "printSha256": "3f5b14cd48929fb630101500e8b3a051d1e2ab1536a76aa2cf5abf30acaf3187",
+    "ppq": 480,
+    "seconds": 1230.72,
+    "movement": [
+      {
+        "number": 1,
+        "en": "Ondine",
+        "zh": "水妖",
+        "printPages": [
+          5,
+          16
+        ],
+        "written": [
+          1,
+          99
+        ],
+        "played": [
+          1,
+          99
+        ],
+        "startTick": 0,
+        "endTick": 156540,
+        "startSec": 0.0,
+        "endSec": 370.058832,
+        "firstSound": 0.0,
+        "onsets": 4972,
+        "initial": [
+          73,
+          77,
+          80
+        ],
+        "closing": [
+          65,
+          68,
+          73,
+          85,
+          89
+        ]
+      },
+      {
+        "number": 2,
+        "en": "Le Gibet",
+        "zh": "绞刑架",
+        "printPages": [
+          19,
+          22
+        ],
+        "written": [
+          100,
+          151
+        ],
+        "played": [
+          100,
+          151
+        ],
+        "startTick": 156540,
+        "endTick": 257340,
+        "startSec": 370.058832,
+        "endSec": 720.058832,
+        "firstSound": 372.558832,
+        "onsets": 1453,
+        "initial": [
+          58,
+          70
+        ],
+        "closing": [
+          58,
+          70
+        ]
+      },
+      {
+        "number": 3,
+        "en": "Scarbo",
+        "zh": "斯卡博",
+        "printPages": [
+          25,
+          44
+        ],
+        "written": [
+          152,
+          778
+        ],
+        "played": [
+          152,
+          778
+        ],
+        "startTick": 257340,
+        "endTick": 727620,
+        "startSec": 720.058832,
+        "endSec": 1231.015312,
+        "firstSound": 720.058832,
+        "onsets": 8034,
+        "initial": [
+          31
+        ],
+        "closing": [
+          78,
+          82
+        ]
+      }
+    ],
+    "ornamentPlans": 5,
+    "returns": []
+  },
+  "pdmx_5145647": {
+    "page": 4975,
+    "xml": "f29ffacfb76865aeb681020a3e6d7d4edaf94d2f684a0e5a9df53dcb95f1282d",
+    "print": "918879",
+    "printSha256": "ba0451a207a308d5c6cdddc46515a294d3020e063a89c9b3224cbfa250bbf270",
+    "ppq": 480,
+    "seconds": 1354.53,
+    "movement": [
+      {
+        "number": 1,
+        "en": "Prélude",
+        "zh": "前奏曲",
+        "printPages": [
+          4,
+          8
+        ],
+        "written": [
+          1,
+          97
+        ],
+        "played": [
+          1,
+          123
+        ],
+        "startTick": 0,
+        "endTick": 177120,
+        "startSec": 0.0,
+        "endSec": 170.45128,
+        "firstSound": 0.0,
+        "onsets": 2414,
+        "initial": [
+          64,
+          69
+        ],
+        "closing": [
+          76,
+          79,
+          83,
+          88
+        ]
+      },
+      {
+        "number": 2,
+        "en": "Fugue",
+        "zh": "赋格",
+        "printPages": [
+          9,
+          11
+        ],
+        "written": [
+          98,
+          158
+        ],
+        "played": [
+          124,
+          184
+        ],
+        "startTick": 177120,
+        "endTick": 294240,
+        "startSec": 170.45128,
+        "endSec": 349.357065,
+        "firstSound": 170.808423,
+        "onsets": 936,
+        "initial": [
+          81
+        ],
+        "closing": [
+          64,
+          71,
+          76
+        ]
+      },
+      {
+        "number": 3,
+        "en": "Forlane",
+        "zh": "福拉纳舞曲",
+        "printPages": [
+          12,
+          17
+        ],
+        "written": [
+          159,
+          321
+        ],
+        "played": [
+          185,
+          404
+        ],
+        "startTick": 294240,
+        "endTick": 609600,
+        "startSec": 349.357065,
+        "endSec": 633.082245,
+        "firstSound": 349.357065,
+        "onsets": 3263,
+        "initial": [
+          59,
+          63,
+          64,
+          67
+        ],
+        "closing": [
+          40,
+          47
+        ]
+      },
+      {
+        "number": 4,
+        "en": "Rigaudon",
+        "zh": "里戈东舞曲",
+        "printPages": [
+          18,
+          21
+        ],
+        "written": [
+          322,
+          449
+        ],
+        "played": [
+          405,
+          568
+        ],
+        "startTick": 609600,
+        "endTick": 767280,
+        "startSec": 633.082245,
+        "endSec": 804.976878,
+        "firstSound": 633.082245,
+        "onsets": 2504,
+        "initial": [
+          53,
+          60,
+          64,
+          69
+        ],
+        "closing": [
+          36,
+          43,
+          52,
+          60,
+          64,
+          67,
+          72
+        ]
+      },
+      {
+        "number": 5,
+        "en": "Menuet",
+        "zh": "小步舞曲",
+        "printPages": [
+          22,
+          25
+        ],
+        "written": [
+          450,
+          577
+        ],
+        "played": [
+          569,
+          728
+        ],
+        "startTick": 767280,
+        "endTick": 997680,
+        "startSec": 804.976878,
+        "endSec": 1141.817011,
+        "firstSound": 804.976878,
+        "onsets": 1763,
+        "initial": [
+          67,
+          74
+        ],
+        "closing": [
+          43,
+          50
+        ]
+      },
+      {
+        "number": 6,
+        "en": "Toccata",
+        "zh": "托卡塔",
+        "printPages": [
+          26,
+          34
+        ],
+        "written": [
+          578,
+          828
+        ],
+        "played": [
+          729,
+          979
+        ],
+        "startTick": 997680,
+        "endTick": 1238640,
+        "startSec": 1141.817011,
+        "endSec": 1354.534685,
+        "firstSound": 1141.817011,
+        "onsets": 4254,
+        "initial": [
+          76
+        ],
+        "closing": [
+          28,
+          40
+        ]
+      }
+    ],
+    "ornamentPlans": 19,
+    "returns": [
+      [
+        33,
+        5
+      ],
+      [
+        186,
+        167
+      ],
+      [
+        195,
+        188
+      ],
+      [
+        211,
+        196
+      ],
+      [
+        229,
+        222
+      ],
+      [
+        297,
+        290
+      ],
+      [
+        329,
+        322
+      ],
+      [
+        357,
+        330
+      ],
+      [
+        457,
+        450
+      ],
+      [
+        481,
+        458
+      ]
+    ]
+  },
+  "pdmx_5111461": {
+    "page": 4841,
+    "xml": "f303cdb5a3c201e90d79d7f7bbe286f590076010d4833b0975158bf2f2f05152",
+    "print": "192461",
+    "printSha256": "f612eb8625f365acff3db5a18f440c49f8c0d799963431aa75493adacf4a19f5",
+    "ppq": 480,
+    "seconds": 594.61,
+    "movement": [
+      {
+        "number": 1,
+        "en": "Modéré",
+        "zh": "中板",
+        "printPages": [
+          2,
+          5
+        ],
+        "written": [
+          1,
+          87
+        ],
+        "played": [
+          1,
+          109
+        ],
+        "startTick": 0,
+        "endTick": 105480,
+        "startSec": 0.0,
+        "endSec": 222.919893,
+        "firstSound": 0.441176,
+        "onsets": 1858,
+        "initial": [
+          66,
+          73,
+          78
+        ],
+        "closing": [
+          82,
+          85,
+          94,
+          97
+        ]
+      },
+      {
+        "number": 2,
+        "en": "Mouvement de menuet",
+        "zh": "小步舞曲速度",
+        "printPages": [
+          6,
+          7
+        ],
+        "written": [
+          88,
+          169
+        ],
+        "played": [
+          110,
+          203
+        ],
+        "startTick": 105480,
+        "endTick": 173400,
+        "startSec": 222.919893,
+        "endSec": 397.692132,
+        "firstSound": 222.919893,
+        "onsets": 1105,
+        "initial": [
+          61,
+          65,
+          68,
+          73
+        ],
+        "closing": [
+          37,
+          44
+        ]
+      },
+      {
+        "number": 3,
+        "en": "Animé",
+        "zh": "活跃的快板",
+        "printPages": [
+          8,
+          15
+        ],
+        "written": [
+          170,
+          341
+        ],
+        "played": [
+          204,
+          375
+        ],
+        "startTick": 173400,
+        "endTick": 444840,
+        "startSec": 397.692132,
+        "endSec": 594.611995,
+        "firstSound": 397.692132,
+        "onsets": 2682,
+        "initial": [
+          61
+        ],
+        "closing": [
+          70,
+          73,
+          78,
+          85,
+          90
+        ]
+      }
+    ],
+    "ornamentPlans": 0,
+    "returns": [
+      [
+        28,
+        4
+      ],
+      [
+        99,
+        88
+      ]
+    ]
+  }
+}

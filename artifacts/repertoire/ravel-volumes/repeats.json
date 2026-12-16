@@ -1,0 +1,564 @@
+{
+  "pdmx_5111461": {
+    "sha256": "8495fe30ca4d1cf8fe6f7412f1ca63ed6c6fb466d2b719bd8872bc1df0c22649",
+    "bars": 341,
+    "boundaries": [
+      88,
+      170
+    ],
+    "before": {
+      "played": 434,
+      "seconds": 713.06,
+      "attacks": 7183,
+      "returns": [
+        [
+          28,
+          4
+        ],
+        [
+          99,
+          29
+        ]
+      ]
+    },
+    "after": {
+      "played": 375,
+      "seconds": 594.61,
+      "attacks": 6172,
+      "returns": [
+        [
+          28,
+          4
+        ],
+        [
+          99,
+          88
+        ]
+      ]
+    },
+    "identical": false
+  },
+  "pdmx_5145647": {
+    "sha256": "338f2590ea8ce4befbced7a45d00e7510235f580a1cb360f1bba67bc0ea19340",
+    "bars": 828,
+    "boundaries": [
+      98,
+      159,
+      322,
+      450,
+      578
+    ],
+    "before": {
+      "played": 1095,
+      "seconds": 1493.15,
+      "attacks": 17034,
+      "returns": [
+        [
+          33,
+          5
+        ],
+        [
+          186,
+          167
+        ],
+        [
+          195,
+          188
+        ],
+        [
+          211,
+          196
+        ],
+        [
+          229,
+          222
+        ],
+        [
+          297,
+          290
+        ],
+        [
+          329,
+          298
+        ],
+        [
+          357,
+          330
+        ],
+        [
+          457,
+          358
+        ],
+        [
+          481,
+          458
+        ]
+      ]
+    },
+    "after": {
+      "played": 979,
+      "seconds": 1354.53,
+      "attacks": 15403,
+      "returns": [
+        [
+          33,
+          5
+        ],
+        [
+          186,
+          167
+        ],
+        [
+          195,
+          188
+        ],
+        [
+          211,
+          196
+        ],
+        [
+          229,
+          222
+        ],
+        [
+          297,
+          290
+        ],
+        [
+          329,
+          322
+        ],
+        [
+          357,
+          330
+        ],
+        [
+          457,
+          450
+        ],
+        [
+          481,
+          458
+        ]
+      ]
+    },
+    "identical": false
+  },
+  "pdmx_5251622": {
+    "sha256": "4553590fe01cfd00ca950ec778c773dceccdab81e6ac20400e72030f919c6e79",
+    "bars": 778,
+    "boundaries": [
+      100,
+      152
+    ],
+    "before": {
+      "played": 778,
+      "seconds": 1230.8,
+      "attacks": 14779,
+      "returns": []
+    },
+    "after": {
+      "played": 778,
+      "seconds": 1230.8,
+      "attacks": 14779,
+      "returns": []
+    },
+    "identical": true
+  },
+  "chopin_variations_b14": {
+    "sha256": "d994f0ffd2391f23a36f96b2fa559773463dab736ba3812188d27ad1342bcbe9",
+    "bars": 187,
+    "boundaries": [
+      15
+    ],
+    "before": {
+      "played": 258,
+      "seconds": 407.29,
+      "attacks": 4477,
+      "returns": [
+        [
+          19,
+          1
+        ],
+        [
+          28,
+          20
+        ],
+        [
+          33,
+          30
+        ],
+        [
+          43,
+          35
+        ],
+        [
+          48,
+          45
+        ],
+        [
+          58,
+          51
+        ],
+        [
+          64,
+          61
+        ],
+        [
+          74,
+          66
+        ],
+        [
+          79,
+          76
+        ],
+        [
+          88,
+          81
+        ]
+      ]
+    },
+    "after": {
+      "played": 244,
+      "seconds": 376.74,
+      "attacks": 4081,
+      "returns": [
+        [
+          19,
+          15
+        ],
+        [
+          28,
+          20
+        ],
+        [
+          33,
+          30
+        ],
+        [
+          43,
+          35
+        ],
+        [
+          48,
+          45
+        ],
+        [
+          58,
+          51
+        ],
+        [
+          64,
+          61
+        ],
+        [
+          74,
+          66
+        ],
+        [
+          79,
+          76
+        ],
+        [
+          88,
+          81
+        ]
+      ]
+    },
+    "identical": false
+  },
+  "nifc_a03b395effa80a": {
+    "sha256": "5748275482849daa7e502e8fd43dd0aca2db4e7739627644e397af9f48d0c63e",
+    "bars": 70,
+    "boundaries": [
+      9
+    ],
+    "before": {
+      "played": 111,
+      "seconds": 137.41,
+      "attacks": 1919,
+      "returns": [
+        [
+          17,
+          1
+        ],
+        [
+          41,
+          18
+        ]
+      ]
+    },
+    "after": {
+      "played": 103,
+      "seconds": 120.6,
+      "attacks": 1786,
+      "returns": [
+        [
+          17,
+          9
+        ],
+        [
+          41,
+          18
+        ]
+      ]
+    },
+    "identical": false
+  },
+  "pdmx_4245351": {
+    "sha256": "23d3d6d8993eb3a57160dbf29b7aa7922c4a6e5b8f8849da643f2a2f8d9dffea",
+    "bars": 16,
+    "boundaries": [
+      5,
+      9,
+      13
+    ],
+    "before": {
+      "played": 16,
+      "seconds": 550.34,
+      "attacks": 2064,
+      "returns": []
+    },
+    "after": {
+      "played": 16,
+      "seconds": 550.34,
+      "attacks": 2064,
+      "returns": []
+    },
+    "identical": true
+  },
+  "pdmx_5101178": {
+    "sha256": "2ba9ae8d3545545b172348282c1b4a6e44d931a675650e2f5b9afcb15be52434",
+    "bars": 1247,
+    "boundaries": [
+      139,
+      222,
+      429,
+      509,
+      739,
+      993
+    ],
+    "before": {
+      "played": 1247,
+      "seconds": 1967.51,
+      "attacks": 18090,
+      "returns": []
+    },
+    "after": {
+      "played": 1247,
+      "seconds": 1967.51,
+      "attacks": 18090,
+      "returns": []
+    },
+    "identical": true
+  },
+  "pdmx_5260998": {
+    "sha256": "98b93514ffa23028a0c0932664909d249723806722f73ba087ae221bd7c07f5a",
+    "bars": 433,
+    "boundaries": [
+      110,
+      265
+    ],
+    "before": {
+      "played": 433,
+      "seconds": 688.18,
+      "attacks": 8425,
+      "returns": []
+    },
+    "after": {
+      "played": 433,
+      "seconds": 688.18,
+      "attacks": 8425,
+      "returns": []
+    },
+    "identical": true
+  },
+  "pdmx_5908638": {
+    "sha256": "62bd7325e7e30368fbfc956cc38347144913f43f31e8de4698749c040302d0ef",
+    "bars": 370,
+    "boundaries": [
+      273,
+      275
+    ],
+    "before": {
+      "played": 740,
+      "seconds": 951,
+      "attacks": 11528,
+      "returns": [
+        [
+          298,
+          1
+        ],
+        [
+          370,
+          299
+        ]
+      ]
+    },
+    "after": {
+      "played": 466,
+      "seconds": 619.5,
+      "attacks": 7859,
+      "returns": [
+        [
+          298,
+          275
+        ],
+        [
+          370,
+          299
+        ]
+      ]
+    },
+    "identical": false
+  },
+  "pdmx_2590311": {
+    "sha256": "b4a4932dadc46a245a22187d67ee2e0d05be04275d3622425a3853edc4d28c75",
+    "bars": 92,
+    "boundaries": [
+      35
+    ],
+    "before": {
+      "played": 92,
+      "seconds": 303,
+      "attacks": 1844,
+      "returns": []
+    },
+    "after": {
+      "played": 92,
+      "seconds": 303,
+      "attacks": 1844,
+      "returns": []
+    },
+    "identical": true
+  },
+  "pdmx_3455056": {
+    "sha256": "4ffa1724c7e80a91442fc72809790914d52aec8d123877bc853c849e79ecf2c1",
+    "bars": 490,
+    "boundaries": [
+      103,
+      280
+    ],
+    "before": {
+      "played": 490,
+      "seconds": 882.92,
+      "attacks": 7382,
+      "returns": []
+    },
+    "after": {
+      "played": 490,
+      "seconds": 882.92,
+      "attacks": 7382,
+      "returns": []
+    },
+    "identical": true
+  },
+  "pdmx_3468736": {
+    "sha256": "2c0459e491526d9f51471468fa46c81aea130238072db017d6beec566889db61",
+    "bars": 498,
+    "boundaries": [
+      117,
+      279
+    ],
+    "before": {
+      "played": 682,
+      "seconds": 1343.27,
+      "attacks": 10999,
+      "returns": [
+        [
+          124,
+          1
+        ],
+        [
+          157,
+          126
+        ],
+        [
+          262,
+          231
+        ]
+      ]
+    },
+    "after": {
+      "played": 566,
+      "seconds": 1000.67,
+      "attacks": 8100,
+      "returns": [
+        [
+          124,
+          117
+        ],
+        [
+          157,
+          126
+        ],
+        [
+          262,
+          231
+        ]
+      ]
+    },
+    "identical": false
+  },
+  "pdmx_5185876": {
+    "sha256": "d6750fbeb1f1883888217289a7cd9265b65bdfe2ecd7c77e94c4ee239334e72e",
+    "bars": 881,
+    "boundaries": [
+      310
+    ],
+    "before": {
+      "played": 964,
+      "seconds": 1333.24,
+      "attacks": 16188,
+      "returns": [
+        [
+          87,
+          3
+        ]
+      ]
+    },
+    "after": {
+      "played": 964,
+      "seconds": 1333.24,
+      "attacks": 16188,
+      "returns": [
+        [
+          87,
+          3
+        ]
+      ]
+    },
+    "identical": true
+  },
+  "pdmx_5942666": {
+    "sha256": "b1e25b04b86d5bfdc4768a6ecb78fc79db57e1941035d616111e8507ae5d873d",
+    "bars": 725,
+    "boundaries": [
+      329,
+      450
+    ],
+    "before": {
+      "played": 834,
+      "seconds": 1270.5,
+      "attacks": 13453,
+      "returns": [
+        [
+          114,
+          4
+        ]
+      ]
+    },
+    "after": {
+      "played": 834,
+      "seconds": 1270.5,
+      "attacks": 13453,
+      "returns": [
+        [
+          114,
+          4
+        ]
+      ]
+    },
+    "identical": true
+  }
+}

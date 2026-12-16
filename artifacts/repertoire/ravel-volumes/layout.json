@@ -1,0 +1,379 @@
+{
+  "pdmx_5251622": {
+    "sha256": "7abe073b5a60fd3c04d20078274625d72011df24835b9c2efd68a747dfa7118a",
+    "modes": [
+      {
+        "compact": false,
+        "pages": 56,
+        "systems": 236,
+        "bars": 778,
+        "segments": [
+          [
+            1,
+            "23"
+          ],
+          [
+            60,
+            "123"
+          ],
+          [
+            65,
+            "23"
+          ],
+          [
+            85,
+            "123"
+          ],
+          [
+            89,
+            "23"
+          ],
+          [
+            111,
+            "1234"
+          ],
+          [
+            152,
+            "23"
+          ],
+          [
+            766,
+            "234"
+          ]
+        ],
+        "openings": [
+          {
+            "movement": "Ondine",
+            "page": 1,
+            "bar": 1,
+            "row": 1
+          },
+          {
+            "movement": "Le Gibet",
+            "page": 23,
+            "bar": 100,
+            "row": 88
+          },
+          {
+            "movement": "Scarbo",
+            "page": 31,
+            "bar": 152,
+            "row": 106
+          }
+        ],
+        "timeline": "955f715f4bbfae4754b782bf4f02b426c63325469787f1b5314220c7831fd0a0",
+        "fragments": 236,
+        "cursorOutside": [],
+        "graceGroups": 1,
+        "graceIssues": [],
+        "heads": 16808,
+        "minGap": [
+          2,
+          1,
+          1,
+          2
+        ],
+        "overruns": 0
+      },
+      {
+        "compact": true,
+        "pages": 148,
+        "systems": 397,
+        "bars": 778,
+        "segments": [
+          [
+            1,
+            "23"
+          ],
+          [
+            60,
+            "123"
+          ],
+          [
+            65,
+            "23"
+          ],
+          [
+            85,
+            "123"
+          ],
+          [
+            89,
+            "23"
+          ],
+          [
+            111,
+            "1234"
+          ],
+          [
+            152,
+            "23"
+          ],
+          [
+            766,
+            "234"
+          ]
+        ],
+        "openings": [
+          {
+            "movement": "Ondine",
+            "page": 1,
+            "bar": 1,
+            "row": 1
+          },
+          {
+            "movement": "Le Gibet",
+            "page": 38,
+            "bar": 100,
+            "row": 97
+          },
+          {
+            "movement": "Scarbo",
+            "page": 67,
+            "bar": 152,
+            "row": 139
+          }
+        ],
+        "timeline": "955f715f4bbfae4754b782bf4f02b426c63325469787f1b5314220c7831fd0a0",
+        "fragments": 397,
+        "cursorOutside": [],
+        "graceGroups": 1,
+        "graceIssues": [],
+        "heads": 16808,
+        "minGap": [
+          2,
+          2,
+          6,
+          2
+        ],
+        "overruns": 0
+      }
+    ]
+  },
+  "pdmx_5145647": {
+    "sha256": "0f5563e4100e471ba3df2a2c2d5905fcb1f44f9776347f55f31ab40dea22dc74",
+    "modes": [
+      {
+        "compact": false,
+        "pages": 40,
+        "systems": 200,
+        "bars": 828,
+        "segments": [
+          [
+            1,
+            "12"
+          ]
+        ],
+        "openings": [
+          {
+            "movement": "Prélude",
+            "page": 1,
+            "bar": 1,
+            "row": 1
+          },
+          {
+            "movement": "Fugue",
+            "page": 8,
+            "bar": 98,
+            "row": 37
+          },
+          {
+            "movement": "Forlane",
+            "page": 11,
+            "bar": 159,
+            "row": 53
+          },
+          {
+            "movement": "Rigaudon",
+            "page": 18,
+            "bar": 322,
+            "row": 92
+          },
+          {
+            "movement": "Menuet",
+            "page": 23,
+            "bar": 450,
+            "row": 116
+          },
+          {
+            "movement": "Toccata",
+            "page": 27,
+            "bar": 578,
+            "row": 135
+          }
+        ],
+        "timeline": "33e6ad3476259e38b574a878754ab5e5d8cf0cdb191a359cba7930e8a53c1619",
+        "fragments": 200,
+        "cursorOutside": [],
+        "graceGroups": 0,
+        "graceIssues": [],
+        "heads": 14881,
+        "minGap": [
+          2,
+          2,
+          25,
+          2
+        ],
+        "overruns": 0
+      },
+      {
+        "compact": true,
+        "pages": 138,
+        "systems": 427,
+        "bars": 828,
+        "segments": [
+          [
+            1,
+            "12"
+          ]
+        ],
+        "openings": [
+          {
+            "movement": "Prélude",
+            "page": 1,
+            "bar": 1,
+            "row": 1
+          },
+          {
+            "movement": "Fugue",
+            "page": 31,
+            "bar": 98,
+            "row": 92
+          },
+          {
+            "movement": "Forlane",
+            "page": 41,
+            "bar": 159,
+            "row": 124
+          },
+          {
+            "movement": "Rigaudon",
+            "page": 66,
+            "bar": 322,
+            "row": 201
+          },
+          {
+            "movement": "Menuet",
+            "page": 81,
+            "bar": 450,
+            "row": 249
+          },
+          {
+            "movement": "Toccata",
+            "page": 97,
+            "bar": 578,
+            "row": 287
+          }
+        ],
+        "timeline": "33e6ad3476259e38b574a878754ab5e5d8cf0cdb191a359cba7930e8a53c1619",
+        "fragments": 427,
+        "cursorOutside": [],
+        "graceGroups": 0,
+        "graceIssues": [],
+        "heads": 14881,
+        "minGap": [
+          2,
+          124,
+          748,
+          2
+        ],
+        "overruns": 0
+      }
+    ]
+  },
+  "pdmx_5111461": {
+    "sha256": "449704b0e0f69bdb7d6d20b966b0634ee601f60284c402d51073ebb796ab2912",
+    "modes": [
+      {
+        "compact": false,
+        "pages": 24,
+        "systems": 103,
+        "bars": 341,
+        "segments": [
+          [
+            1,
+            "12"
+          ]
+        ],
+        "openings": [
+          {
+            "movement": "Modéré",
+            "page": 1,
+            "bar": 1,
+            "row": 1
+          },
+          {
+            "movement": "Mouvement de menuet",
+            "page": 7,
+            "bar": 88,
+            "row": 27
+          },
+          {
+            "movement": "Animé",
+            "page": 11,
+            "bar": 170,
+            "row": 43
+          }
+        ],
+        "timeline": "4afed1c3d9c011989b7246c0f173d539c2a34946efd60fb66d35e7cbcd3c40b8",
+        "fragments": 103,
+        "cursorOutside": [],
+        "graceGroups": 0,
+        "graceIssues": [],
+        "heads": 6453,
+        "minGap": [
+          2.51,
+          6,
+          70,
+          1
+        ],
+        "overruns": 0
+      },
+      {
+        "compact": true,
+        "pages": 59,
+        "systems": 179,
+        "bars": 341,
+        "segments": [
+          [
+            1,
+            "12"
+          ]
+        ],
+        "openings": [
+          {
+            "movement": "Modéré",
+            "page": 1,
+            "bar": 1,
+            "row": 1
+          },
+          {
+            "movement": "Mouvement de menuet",
+            "page": 17,
+            "bar": 88,
+            "row": 50
+          },
+          {
+            "movement": "Animé",
+            "page": 27,
+            "bar": 170,
+            "row": 77
+          }
+        ],
+        "timeline": "4afed1c3d9c011989b7246c0f173d539c2a34946efd60fb66d35e7cbcd3c40b8",
+        "fragments": 179,
+        "cursorOutside": [],
+        "graceGroups": 0,
+        "graceIssues": [],
+        "heads": 6453,
+        "minGap": [
+          2,
+          15,
+          70,
+          1
+        ],
+        "overruns": 0
+      }
+    ]
+  }
+}

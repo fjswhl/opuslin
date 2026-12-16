@@ -82,7 +82,9 @@ function returnOrder(parts: Element[][], order: number[], hasEndings: boolean) {
 export function xmlMeasureOrder(parts: Element[][]) {
   const count = parts[0].length;
   if (!count || parts.some(measures => measures.length !== count)) return;
-  type Boundary = { forward?: boolean; backward?: number; passes?: string; stop?: boolean; count?: number };
+  type Boundary = {
+    forward?: boolean; backward?: number; passes?: string; stop?: boolean; count?: number; final?: boolean;
+  };
   const boundaries: Boundary[] = Array.from({ length: count + 1 }, () => ({}));
   for (const measures of parts) for (const [i, measure] of measures.entries()) {
     for (const bar of measure.querySelectorAll('barline')) {
@@ -92,6 +94,8 @@ export function xmlMeasureOrder(parts: Element[][]) {
       if (location === 'middle') continue;
       const edge = boundaries[location === 'left' ? i : i + 1];
       const direction = repeat?.getAttribute('direction');
+      if (!repeat && !ending && bar.querySelector('bar-style')?.textContent?.trim() === 'light-heavy')
+        edge.final = true;
       if (direction === 'forward') edge.forward = true;
       if (direction === 'backward') edge.backward = Number(repeat?.getAttribute('times')) || 2;
       if (ending?.getAttribute('type') === 'start') {
@@ -110,6 +114,10 @@ export function xmlMeasureOrder(parts: Element[][]) {
       implicit = i;
     }
     if (edge.stop && !edge.passes) implicit = i;
+    // In a complete suite a new movement may omit its opening repeat.
+    // Require a final barline and a numbering reset, never just a double bar.
+    if (edge.final && !edge.backward && !edge.stop && !edge.passes && i > 0 && i < count &&
+        parts.every(part => /^[01]$/.test(part[i].getAttribute('number') ?? ''))) implicit = i;
     if (edge.forward) starts.push(i);
   }
   const events: string[] = [];

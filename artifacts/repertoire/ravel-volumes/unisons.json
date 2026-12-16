@@ -1,0 +1,227 @@
+{
+  "pdmx_101607": {
+    "sha256": "9d8f2aeda5cb597cee4c8b446c1e506bd4e251e38be993e4b5c3c6c56830f694",
+    "seconds": 130.91,
+    "attacksBefore": 822,
+    "attacksAfter": 820,
+    "deltas": [
+      [
+        21.5,
+        61,
+        [
+          0.5,
+          0.5
+        ],
+        [
+          0.5
+        ]
+      ],
+      [
+        25,
+        55,
+        [
+          0.75,
+          0.75
+        ],
+        [
+          0.75
+        ]
+      ]
+    ],
+    "unchangedHolds": true,
+    "unchangedOrnaments": true
+  },
+  "pdmx_113076": {
+    "sha256": "c2f72f64fd21ea8dd367b98d76f95b390cdb7fdb3fbc8718c8d961bc48861de4",
+    "seconds": 179.99,
+    "attacksBefore": 1043,
+    "attacksAfter": 1039,
+    "deltas": [
+      [
+        46.25,
+        60,
+        [
+          0.25,
+          0.25
+        ],
+        [
+          0.25
+        ]
+      ],
+      [
+        48.25,
+        60,
+        [
+          0.25,
+          0.25
+        ],
+        [
+          0.25
+        ]
+      ],
+      [
+        53.25,
+        60,
+        [
+          0.25,
+          0.25
+        ],
+        [
+          0.25
+        ]
+      ],
+      [
+        69,
+        72,
+        [
+          0.5,
+          1.5
+        ],
+        [
+          1.5
+        ]
+      ]
+    ],
+    "unchangedHolds": true,
+    "unchangedOrnaments": true
+  },
+  "grieg_op43_2": {
+    "sha256": "65503d20098eb5cb0e8daecdab710112ab85ba354e47ff07c53b1e7a9420c7b6",
+    "seconds": 51.1,
+    "attacksBefore": 436,
+    "attacksAfter": 434,
+    "deltas": [
+      [
+        48,
+        67,
+        [
+          2,
+          0.5
+        ],
+        [
+          2
+        ]
+      ],
+      [
+        81,
+        67,
+        [
+          2,
+          0.5
+        ],
+        [
+          2
+        ]
+      ]
+    ],
+    "unchangedHolds": true,
+    "unchangedOrnaments": true
+  },
+  "dvorak_op101_3": {
+    "sha256": "5395d548583a6d99370a21d5b0cbd155a1f739a951a7442ea4f5422135a1bbe7",
+    "seconds": 181.62,
+    "attacksBefore": 1433,
+    "attacksAfter": 1432,
+    "deltas": [
+      [
+        106.75,
+        61,
+        [
+          0.25,
+          0.25
+        ],
+        [
+          0.25
+        ]
+      ]
+    ],
+    "unchangedHolds": true,
+    "unchangedOrnaments": true
+  },
+  "dvorak_op101_5": {
+    "sha256": "5dfff5dc6cfa5d100038204688940ef977909081563de90f38228228ba7d052f",
+    "seconds": 185.64,
+    "attacksBefore": 2366,
+    "attacksAfter": 2361,
+    "deltas": [
+      [
+        7,
+        64,
+        [
+          0.5,
+          0.5
+        ],
+        [
+          0.5
+        ]
+      ],
+      [
+        103,
+        64,
+        [
+          0.5,
+          0.5
+        ],
+        [
+          0.5
+        ]
+      ],
+      [
+        199,
+        64,
+        [
+          0.5,
+          0.5
+        ],
+        [
+          0.5
+        ]
+      ],
+      [
+        295,
+        64,
+        [
+          0.5,
+          0.5
+        ],
+        [
+          0.5
+        ]
+      ],
+      [
+        407,
+        64,
+        [
+          0.5,
+          0.5
+        ],
+        [
+          0.5
+        ]
+      ]
+    ],
+    "unchangedHolds": true,
+    "unchangedOrnaments": true
+  },
+  "dvorak_op101_8": {
+    "sha256": "1f385338a7210a6775f1972d67a918271fb132595f3386fd68d708426f8498cd",
+    "seconds": 154.87,
+    "attacksBefore": 1512,
+    "attacksAfter": 1511,
+    "deltas": [
+      [
+        144,
+        65,
+        [
+          4,
+          1
+        ],
+        [
+          4
+        ]
+      ]
+    ],
+    "unchangedHolds": true,
+    "unchangedOrnaments": true
+  }
+}

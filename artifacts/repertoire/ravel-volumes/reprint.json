@@ -1,0 +1,59 @@
+{
+  "pdmx_5251622": {
+    "xmlSha256": "cf74a427d046eedb5fd281f65d3d6480af0da3bab52706d7eda6fbcfaebc3f51",
+    "unalteredBoundaries": 778,
+    "quarters": "12127/8",
+    "heads": {
+      "document": 14660,
+      "reexported": 14663,
+      "exactAt480": 14643,
+      "sourceOnly": 17,
+      "reexportOnly": 20
+    },
+    "grace": {
+      "document": 58,
+      "reexported": 59,
+      "exactAt480": 58,
+      "sourceOnly": 0,
+      "reexportOnly": 1
+    }
+  },
+  "pdmx_5145647": {
+    "xmlSha256": "f29ffacfb76865aeb681020a3e6d7d4edaf94d2f684a0e5a9df53dcb95f1282d",
+    "unalteredBoundaries": 828,
+    "quarters": "4327/2",
+    "heads": {
+      "document": 12622,
+      "reexported": 12647,
+      "exactAt480": 12621,
+      "sourceOnly": 1,
+      "reexportOnly": 26
+    },
+    "grace": {
+      "document": 393,
+      "reexported": 393,
+      "exactAt480": 389,
+      "sourceOnly": 4,
+      "reexportOnly": 4
+    }
+  },
+  "pdmx_5111461": {
+    "xmlSha256": "f303cdb5a3c201e90d79d7f7bbe286f590076010d4833b0975158bf2f2f05152",
+    "unalteredBoundaries": 341,
+    "quarters": "3457/4",
+    "heads": {
+      "document": 5608,
+      "reexported": 5611,
+      "exactAt480": 5608,
+      "sourceOnly": 0,
+      "reexportOnly": 3
+    },
+    "grace": {
+      "document": 23,
+      "reexported": 23,
+      "exactAt480": 23,
+      "sourceOnly": 0,
+      "reexportOnly": 0
+    }
+  }
+}

@@ -1,0 +1,174 @@
+{
+  "pdmx_5251622": {
+    "source": "4553590fe01cfd00ca950ec778c773dceccdab81e6ac20400e72030f919c6e79",
+    "playbackTempi": 314,
+    "hiddenCueTies": 0,
+    "tuplets": {
+      "bars": 25,
+      "duration": 106
+    },
+    "binaryTuplets": 54,
+    "shared": 300,
+    "rolls": [
+      {
+        "ordinal": 28,
+        "action": "carry rolled keys to printed ties",
+        "voices": [
+          5,
+          9
+        ],
+        "held": [
+          "Fx4",
+          "D#5",
+          "E#2",
+          "B#2"
+        ],
+        "shared": [
+          "Gx3",
+          "Fx4"
+        ]
+      },
+      {
+        "ordinal": 65,
+        "action": "carry rolled keys to printed ties",
+        "voices": [
+          5
+        ],
+        "held": [
+          "E#3",
+          "B#2"
+        ]
+      },
+      {
+        "ordinal": 73,
+        "action": "carry rolled keys to printed ties",
+        "voices": [
+          5
+        ],
+        "held": [
+          "D6"
+        ]
+      },
+      {
+        "ordinal": 89,
+        "action": "single arpeggiation, no second attack",
+        "held": [
+          "D1",
+          "D2",
+          "A2",
+          "D3",
+          "F3"
+        ]
+      },
+      {
+        "ordinal": 216,
+        "action": "carry rolled keys to printed ties",
+        "voices": [
+          9
+        ],
+        "held": [
+          "G#2",
+          "D3"
+        ]
+      }
+    ],
+    "relocatedDynamics": [
+      75,
+      306,
+      397,
+      482,
+      494,
+      517,
+      674,
+      685,
+      690
+    ],
+    "wedgeOrder": [
+      {
+        "xml": 112,
+        "m": 13,
+        "staff": 2,
+        "wedge": 2,
+        "start": 1680,
+        "stop": 1920,
+        "change": "Place the diminuendo stop after its start at the identical end tick, following voice 6."
+      },
+      {
+        "xml": 501,
+        "m": 350,
+        "staff": 2,
+        "wedge": 1,
+        "start": 120,
+        "stop": 720,
+        "change": "Place the diminuendo stop after its start at the identical end tick, following voice 6."
+      },
+      {
+        "xml": 503,
+        "m": 352,
+        "staff": 2,
+        "wedge": 1,
+        "start": 120,
+        "stop": 720,
+        "change": "Place the diminuendo stop after its start at the identical end tick, following voice 6."
+      },
+      {
+        "xml": 714,
+        "m": 563,
+        "staff": 2,
+        "wedge": 1,
+        "start": 480,
+        "stop": 720,
+        "change": "Place the diminuendo stop after its start at the identical end tick, following voice 6."
+      },
+      {
+        "xml": 719,
+        "m": 568,
+        "staff": 2,
+        "wedge": 1,
+        "start": 480,
+        "stop": 720,
+        "change": "Place the diminuendo stop after its start at the identical end tick, following voice 6."
+      }
+    ],
+    "stage": "cf74a427d046eedb5fd281f65d3d6480af0da3bab52706d7eda6fbcfaebc3f51",
+    "unisonPass": {
+      "seconds": 1230.72,
+      "attacksBefore": 14775,
+      "attacksAfter": 14475,
+      "unchangedHolds": true,
+      "unchangedOrnaments": true
+    },
+    "finalOnsets": 14459
+  },
+  "pdmx_5145647": {
+    "source": "338f2590ea8ce4befbced7a45d00e7510235f580a1cb360f1bba67bc0ea19340",
+    "playbackTempi": 708,
+    "hiddenCueTies": 15,
+    "shared": 226,
+    "stage": "f29ffacfb76865aeb681020a3e6d7d4edaf94d2f684a0e5a9df53dcb95f1282d",
+    "unisonPass": {
+      "seconds": 1354.53,
+      "attacksBefore": 15399,
+      "attacksAfter": 15134,
+      "unchangedHolds": true,
+      "unchangedOrnaments": true
+    },
+    "finalOnsets": 15134
+  },
+  "pdmx_5111461": {
+    "source": "8495fe30ca4d1cf8fe6f7412f1ca63ed6c6fb466d2b719bd8872bc1df0c22649",
+    "playbackTempi": 223,
+    "hiddenCueTies": 2,
+    "binaryTuplets": 4,
+    "shared": 513,
+    "stage": "f303cdb5a3c201e90d79d7f7bbe286f590076010d4833b0975158bf2f2f05152",
+    "unisonPass": {
+      "seconds": 594.61,
+      "attacksBefore": 6172,
+      "attacksAfter": 5645,
+      "unchangedHolds": true,
+      "unchangedOrnaments": true
+    },
+    "finalOnsets": 5645
+  }
+}

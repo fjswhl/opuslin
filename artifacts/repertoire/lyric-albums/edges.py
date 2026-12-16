@@ -90,6 +90,16 @@ async ([name, payload, modes]) => {
               (b) => b.x >= h.x - 0.1 && b.x <= h.x + h.w + 0.1 && b.y <= h.y + h.h && b.y + b.h >= h.y,
             );
             if (!stem) return false;
+            const flag = n.querySelector(':scope > .vf-note > .vf-flag');
+            if (flag) {
+              const f = box(flag);
+              return (
+                stem.x >= f.x - 1 &&
+                stem.x <= f.x + f.w + 1 &&
+                stem.y <= f.y + f.h + 1 &&
+                stem.y + stem.h >= f.y - 1
+              );
+            }
             return (
               small.length === 1 ||
               beams.some(

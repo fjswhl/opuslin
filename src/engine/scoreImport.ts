@@ -294,13 +294,22 @@ function mergeSilentUnisons(notes: PendingNote[], silent: Set<PendingNote>) {
   for (const n of notes) {
     if (silent.has(n) || n.grace) continue;
     for (const head of n.continuations ? [n, ...n.continuations] : [n]) {
-      const id = key(head.ticks, head.staff, n.midi);
-      sound.set(id, sound.has(id) ? null : { note: n, voice: head.voice });
+      const source = { note: n, voice: head.voice };
+      for (const staff of [head.staff, '*']) {
+        const id = key(head.ticks, staff, n.midi);
+        sound.set(id, sound.has(id) ? null : source);
+      }
     }
   }
   return notes.filter(n => {
     if (!silent.has(n) || n.grace || n.ornament) return true;
-    const held = sound.get(key(n.ticks, n.staff, n.midi));
+    let held = sound.get(key(n.ticks, n.staff, n.midi));
+    // The hands can meet on a key written on both staves. Only extend
+    // explicit silent heads to a unique, undecorated note in this part.
+    if (held === undefined && n.explicitVelocity === 1 / 127) {
+      held = sound.get(key(n.ticks, '*', n.midi));
+      if (held?.note.ornament) return true;
+    }
     if (!held || held.voice === n.voice ||
         held.note.ticks + held.note.durationTicks < n.ticks + n.durationTicks) return true;
     held.note.heads.push(...n.heads);

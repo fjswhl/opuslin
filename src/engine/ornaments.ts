@@ -311,13 +311,19 @@ export function readLilyOrnaments(midi: Midi, sidecar: string, composer: string)
   }
   const marks = new Map<Note, Ornament>();
   const links = new Map<Note, Neighbours>();
+  // The third head of a tied trill points back to the second head, which
+  // has no MIDI attack. Remember only confirmed continuations in this span.
+  const trillHeads = new Map<string, Note | null>();
   for (const line of sidecar.trim().split('\n')) {
     const [moment, pitch, name, upper, lower, prevTime, prevPitch, nextTime, nextPitch, source] = line.split('\t');
     const kind = name === 'mordentturn' ? 'mordent' : kinds.find((k) => k === name);
     if (!kind) continue;
     const n = lookup(moment, pitch);
     if (n === null) continue; // More than one matching attack, including rounding offsets.
-    const previous = lookup(prevTime, prevPitch) ?? undefined;
+    const attack = lookup(prevTime, prevPitch);
+    const previous = !n && attack === undefined && kind === 'trill'
+      ? trillHeads.get(prevTime + '/' + prevPitch) ?? undefined
+      : attack ?? undefined;
     const next = lookup(nextTime, nextPitch) ?? undefined;
     const mark: Ornament = { kind, upper: Number(upper), lower: Number(lower), printed: source === 'glyph' };
     if (n) {
@@ -336,6 +342,8 @@ export function readLilyOrnaments(midi: Midi, sidecar: string, composer: string)
     if (offset <= 1 || offset >= previous.durationTicks - 1) continue;
     const held = marks.get(previous);
     if (kind === 'trill' && held?.kind === 'trill' && held.upper === mark.upper) {
+      const key = moment + '/' + pitch;
+      trillHeads.set(key, trillHeads.has(key) ? null : previous);
       held.continuations = (held.continuations ?? 0) + 1;
       links.set(previous, { previous: links.get(previous)?.previous, next });
     } else if (kind === 'turn' && held?.kind === 'prallmordent' && !held.tailTurn) {
