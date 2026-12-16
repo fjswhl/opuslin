@@ -1,0 +1,500 @@
+{
+  "mutopia_1679": {
+    "id": 1679,
+    "author": "Ryan Prince",
+    "license": "CC BY 3.0",
+    "url": "https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=1679",
+    "originalSha256": "2d649ee0e7a7d1891f5377d47c8361abea00b8bb9f5cc712eca93a63415fd64a",
+    "identicalHeader": true,
+    "alias": "第一威尼斯船歌",
+    "pages": 2,
+    "roundtrip": true,
+    "initialKey": "\\key g \\minor",
+    "meter": [
+      6,
+      8
+    ],
+    "quartersPerMinute": 60,
+    "oldAttacks": 589,
+    "scoreAttacks": 591,
+    "afterOrnaments": 591,
+    "ornaments": [],
+    "repeat": {},
+    "writtenQuarters": 138,
+    "performedQuarters": 138,
+    "soundingQuarters": 138.0,
+    "alignedRemovals": [
+      [
+        0,
+        43.5,
+        74,
+        0.5
+      ],
+      [
+        1,
+        41.0,
+        60,
+        0.5
+      ]
+    ],
+    "alignedAdditions": [
+      [
+        0,
+        43.5,
+        74,
+        1.0
+      ],
+      [
+        0,
+        76.0,
+        72,
+        0.25
+      ],
+      [
+        1,
+        41.0,
+        58,
+        0.5
+      ],
+      [
+        1,
+        41.0,
+        61,
+        0.5
+      ]
+    ],
+    "sha256": "bfa01ed1677291d186173262413545273832dbd171fec6c53c935311be761826"
+  },
+  "mutopia_1741": {
+    "id": 1741,
+    "author": "Ryan Prince",
+    "license": "Public Domain",
+    "url": "https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=1741",
+    "originalSha256": "23a420367240ae2f9b4bb4bb01a9228b46cd622d3cfcc70e711b742e069fd896",
+    "identicalHeader": true,
+    "alias": "第二威尼斯船歌",
+    "pages": 2,
+    "roundtrip": true,
+    "initialKey": "\\key fis \\minor",
+    "meter": [
+      6,
+      8
+    ],
+    "quartersPerMinute": 60,
+    "oldAttacks": 579,
+    "scoreAttacks": 821,
+    "afterOrnaments": 1065,
+    "ornaments": [
+      {
+        "kind": "trill",
+        "pitch": 85,
+        "start": 96,
+        "duration": 6.5,
+        "continuations": 2,
+        "attacks": 80,
+        "pitchSet": [
+          85,
+          86
+        ]
+      },
+      {
+        "kind": "prall",
+        "pitch": 71,
+        "start": 107,
+        "duration": 0.5,
+        "continuations": 0,
+        "attacks": 3,
+        "pitchSet": [
+          71,
+          73
+        ]
+      },
+      {
+        "kind": "trill",
+        "pitch": 85,
+        "start": 162,
+        "duration": 6.5,
+        "continuations": 2,
+        "attacks": 80,
+        "pitchSet": [
+          85,
+          86
+        ]
+      },
+      {
+        "kind": "prall",
+        "pitch": 71,
+        "start": 173,
+        "duration": 0.5,
+        "continuations": 0,
+        "attacks": 3,
+        "pitchSet": [
+          71,
+          73
+        ]
+      },
+      {
+        "kind": "trill",
+        "pitch": 77,
+        "start": 201,
+        "duration": 3.395833333333343,
+        "continuations": 1,
+        "attacks": 42,
+        "pitchSet": [
+          77,
+          78
+        ]
+      },
+      {
+        "kind": "trill",
+        "pitch": 77,
+        "start": 213,
+        "duration": 3.395833333333343,
+        "continuations": 1,
+        "attacks": 42,
+        "pitchSet": [
+          77,
+          78
+        ]
+      }
+    ],
+    "repeat": {
+      "pass1": 60.5,
+      "pass2": 126.5,
+      "length": 66,
+      "equal": true,
+      "notesPerPass": 242
+    },
+    "writtenQuarters": 165.5,
+    "performedQuarters": 231.5,
+    "soundingQuarters": 231.5,
+    "alignedRemovals": [
+      [
+        0,
+        96.0,
+        85,
+        5.5
+      ],
+      [
+        0,
+        135.0,
+        77,
+        2.6927083333333335
+      ],
+      [
+        0,
+        137.69270833333334,
+        75,
+        0.026041666666666668
+      ],
+      [
+        0,
+        137.72135416666666,
+        77,
+        0.026041666666666668
+      ],
+      [
+        0,
+        147.0,
+        77,
+        1.0989583333333333
+      ],
+      [
+        0,
+        149.84375,
+        75,
+        0.026041666666666668
+      ],
+      [
+        0,
+        149.86979166666666,
+        77,
+        0.026041666666666668
+      ],
+      [
+        1,
+        131.5,
+        54,
+        0.5
+      ],
+      [
+        1,
+        142.0,
+        54,
+        0.5
+      ]
+    ],
+    "alignedAdditions": [
+      [
+        0,
+        96.0,
+        85,
+        6.5
+      ],
+      [
+        0,
+        135.0,
+        77,
+        3.3958333333333335
+      ],
+      [
+        0,
+        138.39583333333334,
+        75,
+        0.026041666666666668
+      ],
+      [
+        0,
+        138.42447916666666,
+        77,
+        0.026041666666666668
+      ],
+      [
+        0,
+        147.0,
+        77,
+        3.3958333333333335
+      ],
+      [
+        0,
+        150.39583333333334,
+        75,
+        0.026041666666666668
+      ],
+      [
+        0,
+        150.42447916666666,
+        77,
+        0.026041666666666668
+      ],
+      [
+        1,
+        131.5,
+        54,
+        1.0
+      ],
+      [
+        1,
+        142.0,
+        54,
+        1.0
+      ]
+    ],
+    "sha256": "2d7f31c50abc7fe2727e65660adc9fade9ebf3245211e413a4c4fe6cc70ac02d"
+  },
+  "mutopia_592": {
+    "id": 592,
+    "author": "Stelios Samelis",
+    "license": "Public Domain",
+    "url": "https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=592",
+    "originalSha256": "d9a3ce611c26ea497282be4312d95ec41ae16594f04d1d083d8509faa7e09c07",
+    "identicalHeader": true,
+    "alias": "民歌",
+    "pages": 4,
+    "roundtrip": true,
+    "initialKey": "\\key a \\minor",
+    "meter": [
+      4,
+      4
+    ],
+    "quartersPerMinute": 128,
+    "oldAttacks": 1811,
+    "scoreAttacks": 1811,
+    "afterOrnaments": 1811,
+    "ornaments": [],
+    "repeat": {},
+    "writtenQuarters": 332.5,
+    "performedQuarters": 332.5,
+    "soundingQuarters": 332.5,
+    "alignedRemovals": [],
+    "alignedAdditions": [],
+    "sha256": "3a137959b2ebbdd10ff179aeab0fa8e43c92a6015d56e90441445f1ef8bee69c"
+  },
+  "mutopia_1744": {
+    "id": 1744,
+    "author": "Ryan Prince",
+    "license": "Public Domain",
+    "url": "https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=1744",
+    "originalSha256": "8157b1655647afb6de22d7e13cae9aaa171e6559fa5e696f1b8d8764bdeda848",
+    "identicalHeader": true,
+    "alias": "无词歌 梦",
+    "pages": 2,
+    "roundtrip": true,
+    "initialKey": "\\key f \\major",
+    "meter": [
+      2,
+      4
+    ],
+    "quartersPerMinute": 60,
+    "oldAttacks": 742,
+    "scoreAttacks": 742,
+    "afterOrnaments": 742,
+    "ornaments": [],
+    "repeat": {},
+    "writtenQuarters": 100,
+    "performedQuarters": 100,
+    "soundingQuarters": 100.0,
+    "alignedRemovals": [
+      [
+        0,
+        56.0,
+        67,
+        1.0
+      ]
+    ],
+    "alignedAdditions": [
+      [
+        0,
+        56.0,
+        67,
+        2.0
+      ]
+    ],
+    "sha256": "05986f67c7d1670fb71d34bc12401f3c67883aec00e152cc4963aa27f71c15bd"
+  },
+  "mutopia_589": {
+    "id": 589,
+    "author": "Stelios Samelis",
+    "license": "Public Domain",
+    "url": "https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=589",
+    "originalSha256": "32d3867ca23a7d97c04a0c50638edd9bdefadf82200c847d491e5117793612c7",
+    "identicalHeader": true,
+    "alias": "塔兰泰拉舞",
+    "pages": 2,
+    "roundtrip": true,
+    "initialKey": "\\key c \\major",
+    "meter": [
+      6,
+      8
+    ],
+    "quartersPerMinute": 168.0004032009677,
+    "oldAttacks": 1267,
+    "scoreAttacks": 1281,
+    "afterOrnaments": 1281,
+    "ornaments": [],
+    "repeat": {
+      "firstEndingAt": 114,
+      "restartAt": 117,
+      "secondEndingAt": 207,
+      "restoredMeasureStart": 249,
+      "restoredEvents": [
+        [
+          0,
+          0.0,
+          55,
+          0.5
+        ],
+        [
+          0,
+          0.0,
+          60,
+          0.5
+        ],
+        [
+          0,
+          0.0,
+          64,
+          0.5
+        ],
+        [
+          0,
+          1.5,
+          53,
+          0.5
+        ],
+        [
+          0,
+          1.5,
+          59,
+          0.5
+        ],
+        [
+          0,
+          1.5,
+          62,
+          0.5
+        ],
+        [
+          1,
+          0.0,
+          55,
+          0.5
+        ],
+        [
+          1,
+          0.5,
+          57,
+          0.5
+        ],
+        [
+          1,
+          1.0,
+          55,
+          0.5
+        ],
+        [
+          1,
+          1.5,
+          55,
+          0.5
+        ],
+        [
+          1,
+          2.0,
+          57,
+          0.5
+        ],
+        [
+          1,
+          2.5,
+          55,
+          0.5
+        ]
+      ]
+    },
+    "writtenQuarters": 198,
+    "performedQuarters": 288,
+    "soundingQuarters": 285.5,
+    "alignedRemovals": [
+      [
+        1,
+        67.5,
+        48,
+        1.5
+      ],
+      [
+        1,
+        160.5,
+        48,
+        1.5
+      ]
+    ],
+    "alignedAdditions": [
+      [
+        1,
+        67.5,
+        47,
+        1.5
+      ],
+      [
+        1,
+        67.5,
+        49,
+        1.5
+      ],
+      [
+        1,
+        160.5,
+        47,
+        1.5
+      ],
+      [
+        1,
+        160.5,
+        49,
+        1.5
+      ]
+    ],
+    "sha256": "287b2c645f5d38671f7cb272c8ede9275af40c3eae7d3f8c16012aa5d2b5af8e"
+  }
+}

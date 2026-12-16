@@ -1,6 +1,6 @@
 # Eleven Romantic piano solos
 
-Opuslin read these eleven scores from public-domain piano editions. The [CC0 1.0 dedication](https://creativecommons.org/publicdomain/zero/1.0/) covers the new MusicXML engravings. The [manifest](../../collections/romantic-nine.json) includes the source links, SHA-256 of each primary scan, file hashes and editorial changes. Each MXL also carries a source and rights statement.
+Opuslin read these eleven scores from public-domain piano editions. The [CC0 1.0 dedication](https://creativecommons.org/publicdomain/zero/1.0/) covers the new MusicXML engravings. Mendelssohn’s revised score is now in [Songs Without Words](../songs-without-words/README.md) under its original ID and path. For the other ten, the [manifest](../../collections/romantic-nine.json) includes the source links, SHA-256 of each primary scan, file hashes and editorial changes. Each MXL also carries a source and rights statement.
 
 The table uses PDF page numbers. Pickups and split measures can each occupy a separate MusicXML measure. Free passages, measured tremolos, written-out trills and glissandos reflect editorial choices for playback. All pieces use the original piano solo instrumentation.
 

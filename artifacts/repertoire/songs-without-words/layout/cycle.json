@@ -1,0 +1,18 @@
+{
+  "stats": {
+    "files": 43,
+    "bars": 2688,
+    "w-pages": 167,
+    "w-rows": 773,
+    "topmin_w": 2.5,
+    "bottommin_w": 20.13000000000011,
+    "w-heads": 62068,
+    "narrow-pages": 542,
+    "narrow-rows": 1655,
+    "topmin_narrow": 2.63,
+    "bottommin_narrow": 8.639999999999986,
+    "narrow-heads": 62068,
+    "hidden_placeholders": 3
+  },
+  "issues": []
+}

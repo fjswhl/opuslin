@@ -1,0 +1,2173 @@
+{
+  "pdmx_4889297": {
+    "sourceSha256": "1b2927cd832a854edaf9981143e8c67f9119624975c31e30d914ba1fe9d8b93f",
+    "xmlSha256": "5cfaa3b49d79bde6aa4825f0e867aee721f09a04580919b3b38042177bfdc8c5",
+    "corrections": [
+      [
+        "tie",
+        "mm9–10, bass E3 from beat 3 through the next downbeat, as at mm8–9."
+      ],
+      [
+        "pitch",
+        "m13, voice 5, note 12 including rests: C#4 to E4."
+      ],
+      [
+        "pitch",
+        "m14, voice 5, note 14 including rests: B3 to A#3."
+      ],
+      [
+        "pitch",
+        "m27, voice 5, note 5 including rests: D#3 to F#3."
+      ],
+      [
+        "pitch",
+        "m27, voice 5, note 6 including rests: F#3 to A3."
+      ],
+      [
+        "pitch",
+        "m28, voice 5, note 5 including rests: D#3 to F#3."
+      ],
+      [
+        "pitch",
+        "m28, voice 5, note 6 including rests: F#3 to A3."
+      ],
+      [
+        "pitch",
+        "m29, voice 5, note 9 including rests: D#3 to F#3."
+      ],
+      [
+        "pitch",
+        "m29, voice 5, note 10 including rests: F#3 to A3."
+      ],
+      [
+        "pitch",
+        "m43, voice 5, note 6 including rests: B2 to E#3."
+      ],
+      [
+        "pitch",
+        "m45, voice 1, note 3 including rests: D#4 to D4."
+      ],
+      [
+        "layout",
+        "mm17,19,22,25,28,31,50: let the second page reflow and remove the forced last page with a single chord."
+      ],
+      {
+        "tempi": 49,
+        "change": "Keep editorial tempo changes as sound data. Display the printed verbal indication."
+      }
+    ]
+  },
+  "lib_d9098b99da4711": {
+    "sourceSha256": "c6e0b9ef0deef5a66e170508e620751e2b228634280ee34be1823a265fca47e2",
+    "xmlSha256": "b71939745f629b58d0be0e86ebb9c23add4bfe8d07ecfe803d2ed466eb4af570",
+    "corrections": [
+      [
+        "pitch",
+        "m83, voice 1, note 4 including rests: B#4 to B4."
+      ],
+      [
+        "reading",
+        "m83, fourth eighth note: B natural in MB 75 p.14 and IMSLP #53941. The Mutopia 989 source has B sharp."
+      ],
+      [
+        "pedal",
+        "m84: Ped. at the downbeat as in MB 75. Editorial release at the first rest after the last chord in m86."
+      ],
+      {
+        "slurPairs": 161,
+        "renumberedEndpoints": 138,
+        "action": "Separate concurrent phrasing slurs by voice and retain the m20 cross-staff phrase."
+      },
+      {
+        "ordinal": 2,
+        "m": "1",
+        "from": [
+          3,
+          0
+        ],
+        "to": [
+          2,
+          24
+        ],
+        "placement": "above"
+      },
+      {
+        "ordinal": 6,
+        "m": "5",
+        "from": [
+          7,
+          0
+        ],
+        "to": [
+          6,
+          24
+        ],
+        "placement": "above"
+      }
+    ]
+  },
+  "pdmx_5911734": {
+    "sourceSha256": "77162a5ffa122e99f5d0ce8b133e3ed015faba19a2a6d119c63044ee9571cfe5",
+    "xmlSha256": "dcdd05c87b3eb4c87fcb84e06fd073fd4453d75a26fa7ec4c82d797aac6bdc21",
+    "corrections": [
+      [
+        "tie",
+        "mm11–13: sustain the bass Bb2 into both written endings in place of the two phrasing slurs."
+      ],
+      [
+        "tie",
+        "m14: F4 on beat 3 tied to the first triplet note on beat 4, as in m16."
+      ],
+      [
+        "pitch",
+        "m15, voice 1, note 4 including rests: F4 to Ab4."
+      ],
+      [
+        "pitch",
+        "m15, voice 2, note 7 including rests: Ab4 to F4."
+      ],
+      [
+        "tie",
+        "m15: the upper Ab4 is the tied quarter on beat 3, the lower F4 is the triplet eighth, as in m17."
+      ]
+    ]
+  },
+  "imslp_mendelssohn-songs-without-words-op62-1": {
+    "sourceSha256": "d7f5804300bdd3fd412d87070a9f712b36faac03fd0ad565730df541d9bbe803",
+    "xmlSha256": "6cf93fac1a6c32bd7cbc5f07ae742245c0a8e2958d4c60b32bd7fd363f14c0e8",
+    "corrections": [
+      {
+        "m": "37",
+        "index": 38,
+        "note": "C4, D4",
+        "change": "Sustain C4 from the penultimate sixteenth and D4 from the final sixteenth into m38. Remove the premature duplicate D4 attack."
+      },
+      {
+        "change": "Restore both pedal pairs in the pickup and ending. Split a hidden rest to place the first release at the last sixteenth. Turn the two fermatas upright."
+      }
+    ]
+  },
+  "imslp_mendelssohn-songs-without-words-op62-2": {
+    "sourceSha256": "27fb9262950a5db6ef6441dc912bb999d05062448ccdc2997f9b218fcf8a5a9a",
+    "xmlSha256": "a5963b6029414363441fd705ac6fac1fcb0e0007b0ef9221f8d9a646f5cb1348",
+    "corrections": [
+      {
+        "m": "6",
+        "index": 6,
+        "note": "Eb4",
+        "change": "Use the key signature for both low notes of the RH C-minor chords."
+      },
+      {
+        "m": "7",
+        "index": 7,
+        "note": "Eb4",
+        "change": "Give the separately flagged RH lower voice its printed eighth-note duration."
+      },
+      {
+        "m": "13",
+        "index": 13,
+        "note": "G2/G3, G3/Bb3/C4, F3/G3/Bb3/C4",
+        "change": "Restore the initial LH octave, then the two eighth chords and final dotted-quarter chord exactly as printed."
+      },
+      {
+        "m": "15",
+        "index": 15,
+        "note": "Bb4",
+        "change": "Retain the tie and remove the spurious second arc continuing to the fourth RH attack."
+      },
+      {
+        "m": "17",
+        "index": 17,
+        "note": "Eb4",
+        "change": "End the initial RH phrase slur on the first beamed eighth as engraved."
+      },
+      {
+        "m": "18",
+        "index": 18,
+        "note": "Eb4",
+        "change": "End the initial RH phrase slur on the first beamed eighth as engraved."
+      },
+      {
+        "m": "19",
+        "index": 19,
+        "note": "F#5",
+        "change": "End the initial RH phrase slur on the first beamed eighth as engraved."
+      },
+      {
+        "m": "20",
+        "index": 20,
+        "note": "G4",
+        "change": "End the initial RH phrase slur on the first beamed eighth as engraved."
+      },
+      {
+        "m": "21",
+        "index": 21,
+        "note": "E4",
+        "change": "End the initial RH phrase slur on the first beamed eighth as engraved."
+      },
+      {
+        "m": "20",
+        "index": 20,
+        "note": "Bb4",
+        "change": "Tie the dotted quarter through the first eighth in the RH."
+      },
+      {
+        "m": "21",
+        "index": 21,
+        "note": "A4",
+        "change": "Tie the dotted quarter through the first eighth in the RH."
+      },
+      {
+        "m": "23",
+        "index": 23,
+        "note": "A4",
+        "change": "Tie the dotted quarter through the first eighth in the RH."
+      },
+      {
+        "m": "25",
+        "index": 25,
+        "note": "D4",
+        "change": "Tie the dotted quarter through the first eighth in the RH."
+      },
+      {
+        "m": "38",
+        "index": 38,
+        "note": "B3",
+        "change": "Carry B natural into both LH Eb/G/B eighth chords. The parallel edition repeats the natural."
+      },
+      {
+        "m": "42",
+        "index": 42,
+        "note": "B3",
+        "change": "Carry B natural into both LH Eb/G/B eighth chords. The parallel edition repeats the natural."
+      },
+      {
+        "m": "39",
+        "index": 39,
+        "note": "Bb3",
+        "change": "Correct all three LH diminished chords in the second half to E3/G3/Bb3/Db4."
+      },
+      {
+        "m": "39",
+        "index": 39,
+        "note": "Bb4",
+        "change": "Restore the printed trill over the first eighth of the third beat on the upper staff."
+      },
+      {
+        "m": "43",
+        "index": 43,
+        "note": "Bb4",
+        "change": "Restore the printed trill over the first eighth of the third beat on the upper staff."
+      },
+      {
+        "m": "45",
+        "index": 45,
+        "note": "Bb4",
+        "change": "Restore the printed trill over the first eighth of the third beat on the upper staff."
+      },
+      {
+        "change": "Restore Ped. as text at bar 3 and the last pedal from bar 53 to the end. The release comes from IMSLP #53947, p. 5. Turn the two fermatas upright."
+      }
+    ]
+  },
+  "imslp_mendelssohn-songs-without-words-op62-3": {
+    "sourceSha256": "e41d7dbb6166d2f5c1464e85ba0c4bde5e586b829d6b946318ecdfa34e985f58",
+    "xmlSha256": "944b68e4d5b846cb448e5dbf9b0a7f9234090195cf0be4a7e8a0fe54c0d6974c",
+    "corrections": [
+      {
+        "m": "4",
+        "index": 5,
+        "note": "A3/B3",
+        "change": "Restore the lower member of the final dyad and remove the spurious slur to m7."
+      },
+      {
+        "m": "6",
+        "index": 7,
+        "note": "B3 to F#4",
+        "change": "Restore the short phrase arc in the RH."
+      },
+      {
+        "m": "8",
+        "index": 9,
+        "note": "F#4 to G4",
+        "change": "Restore the short phrase arc in the RH."
+      },
+      {
+        "m": "16",
+        "index": 17,
+        "note": "F#4 to G4",
+        "change": "Restore the short phrase arc in the RH."
+      },
+      {
+        "m": "36",
+        "index": 37,
+        "note": "E4 to D#4",
+        "change": "Restore the short phrase arc in the RH."
+      },
+      {
+        "m": "44",
+        "index": 45,
+        "note": "F#3 to G3",
+        "change": "Restore the short phrase arc in the RH."
+      },
+      {
+        "m": "11",
+        "index": 12,
+        "note": "F#3/A3/C4, F#4 to D#4",
+        "change": "Separate the flagged eighth on the upper staff from the dotted sixteenth and 32nd under a slur."
+      },
+      {
+        "m": "19",
+        "index": 20,
+        "note": "F#3/A3/C4, F#4 to D#4",
+        "change": "Separate the flagged eighth on the upper staff from the dotted sixteenth and 32nd under a slur."
+      },
+      {
+        "m": "43",
+        "index": 44,
+        "note": "F#3/A3/C4, F#4 to D#4",
+        "change": "Separate the flagged eighth on the upper staff from the dotted sixteenth and 32nd under a slur."
+      },
+      {
+        "m": "14",
+        "index": 15,
+        "note": "A3",
+        "change": "The last 32nd has its lowest note on the second ledger line."
+      },
+      {
+        "m": "18",
+        "index": 19,
+        "note": "D4",
+        "change": "Keep the inner D natural in the reprise."
+      },
+      {
+        "m": "18",
+        "index": 19,
+        "note": "F4",
+        "change": "Follow the explicit natural on the final 32nd."
+      },
+      {
+        "m": "21",
+        "index": 22,
+        "note": "B3, A3, D#4",
+        "change": "The close initial pair is B3/C#4. The middle triplet has A3 and inherits D sharp."
+      },
+      {
+        "m": "22",
+        "index": 23,
+        "note": "B1/B2",
+        "change": "Sustain each of the two bass B1s for a quarter under the four repeated B2 eighths."
+      },
+      {
+        "m": "26",
+        "index": 27,
+        "note": "F#4/B4/A5",
+        "change": "Restore the arpeggiation on the RH third eighth."
+      },
+      {
+        "m": "27",
+        "index": 28,
+        "note": "F#4, A4, D5, E4, G4, C5, D4, F#4, B4",
+        "change": "Restore the descending inner parts F#4–E4–D4, A4–G4–F#4 and D5–C5–B4 beneath E5."
+      },
+      {
+        "m": "28",
+        "index": 29,
+        "note": "A3/E4, F#3/F#4",
+        "change": "Let the A3/E4 eighth overlap the separately beamed 32nd triplets entered after a 16th rest."
+      },
+      {
+        "m": "35",
+        "index": 36,
+        "note": "A#4, C#5",
+        "change": "Carry the sharps on A4 and C5 into the closing F-sharp major chord."
+      },
+      {
+        "m": "37",
+        "index": 38,
+        "note": "G4, D4",
+        "change": "Keep G4 on top against F natural. The last eighth has G3/D4/G4 only."
+      },
+      {
+        "m": "38",
+        "index": 39,
+        "note": "D4",
+        "change": "The natural on the first triplet restores C4. D remains natural until the final dotted group."
+      },
+      {
+        "m": "40",
+        "index": 41,
+        "note": "B3/D4/E4",
+        "change": "Restore the D4 adjacent to the dotted-quarter E4."
+      },
+      {
+        "m": "42",
+        "index": 43,
+        "note": "B3/D4/E4",
+        "change": "Restore the D4 adjacent to the dotted-quarter E4."
+      },
+      {
+        "m": "43",
+        "index": 44,
+        "note": "A1, A2",
+        "change": "The last bass octave repeats the first A1/A2 octave."
+      },
+      {
+        "m": "44",
+        "index": 45,
+        "note": "C4",
+        "change": "Only D4 is sharpened in the close upper pair."
+      },
+      {
+        "m": "44",
+        "index": 45,
+        "note": "E3",
+        "change": "The LH triplet belongs in the last 16th of beat 2, a quarter later than encoded."
+      },
+      {
+        "m": "46",
+        "index": 47,
+        "note": "G3 to E3",
+        "change": "Replace the false E3 tie with the printed descending third and phrase slur."
+      },
+      {
+        "m": "8",
+        "index": 9,
+        "note": "B3",
+        "change": "Keep the LH slur independent of simultaneous RH phrasing."
+      },
+      {
+        "m": "9",
+        "index": 10,
+        "note": "B3",
+        "change": "Keep the LH slur independent of simultaneous RH phrasing."
+      },
+      {
+        "m": "10",
+        "index": 11,
+        "note": "A3, G2",
+        "change": "Keep the LH slur independent of simultaneous RH phrasing."
+      },
+      {
+        "m": "16",
+        "index": 17,
+        "note": "B3",
+        "change": "Keep the LH slur independent of simultaneous RH phrasing."
+      },
+      {
+        "m": "17",
+        "index": 18,
+        "note": "B3",
+        "change": "Keep the LH slur independent of simultaneous RH phrasing."
+      },
+      {
+        "m": "18",
+        "index": 19,
+        "note": "A3, G2",
+        "change": "Keep the LH slur independent of simultaneous RH phrasing."
+      },
+      {
+        "m": "46",
+        "index": 47,
+        "note": "G3, E3",
+        "change": "Keep the LH slur independent of simultaneous RH phrasing."
+      },
+      {
+        "m": "48",
+        "index": 49,
+        "note": "E2, E1",
+        "change": "Keep the LH slur independent of simultaneous RH phrasing."
+      },
+      {
+        "change": "Restore the pedal from beat two of bar 44 to the final low E, and sempre Ped. at bar 46. Hide the redundant lower rest and retain the two upright fermatas."
+      }
+    ]
+  },
+  "imslp_mendelssohn-songs-without-words-op62-4": {
+    "sourceSha256": "ce49dadb4d292e66960e3b86686dd4eed792063917c88ba2bbc6e7cd5a82d529",
+    "xmlSha256": "f92af5084e65836de09607149e505ea64ba5081a88a337b739adc78cd9da74f4",
+    "corrections": [
+      {
+        "m": "0",
+        "index": 1,
+        "note": "B3/D4, B3/D4, G3, D4/G4/B4; G1/G2",
+        "change": "Separate G3 from the second dyad and give the bass octave its full quarter in the four-eighth pickup."
+      },
+      {
+        "m": "0",
+        "index": 1,
+        "note": "G1",
+        "change": "Place the printed pedal start at the LH attack."
+      },
+      {
+        "m": "3",
+        "index": 4,
+        "note": "D3",
+        "change": "Place the printed pedal stop at the LH attack."
+      },
+      {
+        "m": "37",
+        "index": 40,
+        "note": "D2",
+        "change": "Place the printed pedal stop at the LH attack."
+      },
+      {
+        "m": "35",
+        "index": 38,
+        "note": "D4/B4 to B3/G4",
+        "change": "Restore the reprise slur."
+      },
+      {
+        "m": "2",
+        "index": 3,
+        "note": "D5",
+        "change": "End the two-note slur on the second beamed eighth, voice 1."
+      },
+      {
+        "m": "36",
+        "index": 39,
+        "note": "D5",
+        "change": "End the two-note slur on the second beamed eighth, voice 1."
+      },
+      {
+        "m": "2",
+        "index": 3,
+        "note": "G4",
+        "change": "End the two-note slur on the second beamed eighth, voice 2."
+      },
+      {
+        "m": "36",
+        "index": 39,
+        "note": "D4/B4 to G4",
+        "change": "Restore the short inner-voice slur."
+      },
+      {
+        "m": "3",
+        "index": 4,
+        "note": "G4",
+        "change": "End the two-note slur on the second beamed eighth, voice 1."
+      },
+      {
+        "m": "3",
+        "index": 4,
+        "note": "B3",
+        "change": "End the two-note slur on the second beamed eighth, voice 5."
+      },
+      {
+        "m": "3",
+        "index": 4,
+        "note": "B3",
+        "change": "The dotted-quarter LH note is in the space above the staff."
+      },
+      {
+        "m": "37",
+        "index": 40,
+        "note": "G4",
+        "change": "End the two-note slur on the second beamed eighth, voice 1."
+      },
+      {
+        "m": "37",
+        "index": 40,
+        "note": "B3",
+        "change": "End the two-note slur on the second beamed eighth, voice 5."
+      },
+      {
+        "m": "37",
+        "index": 40,
+        "note": "B3",
+        "change": "The dotted-quarter LH note is in the space above the staff."
+      },
+      {
+        "m": "5",
+        "index": 7,
+        "note": "E3/G3/C4, D3/G3/B3",
+        "change": "Restore the two LH chords of the last compound beat."
+      },
+      {
+        "m": "8",
+        "index": 10,
+        "note": "D4",
+        "change": "Tie the stationary lower note under the moving upper voices."
+      },
+      {
+        "m": "8",
+        "index": 10,
+        "note": "D3",
+        "change": "Tie the stationary lower note under the moving upper voices."
+      },
+      {
+        "m": "24",
+        "index": 26,
+        "note": "D4",
+        "change": "Tie the stationary lower note under the moving upper voices."
+      },
+      {
+        "m": "24",
+        "index": 26,
+        "note": "D3",
+        "change": "Tie the stationary lower note under the moving upper voices."
+      },
+      {
+        "m": "9",
+        "index": 11,
+        "note": "C4/D4/A4",
+        "change": "Sustain the repeated notes under ties in voice 1."
+      },
+      {
+        "m": "9",
+        "index": 11,
+        "note": "D2/D3",
+        "change": "Sustain the repeated notes under ties in voice 5."
+      },
+      {
+        "m": "10",
+        "index": 12,
+        "note": "E4/G4/E5",
+        "change": "Sustain the repeated notes under ties in voice 1."
+      },
+      {
+        "m": "10",
+        "index": 12,
+        "note": "C3/G3/C4",
+        "change": "Sustain the repeated notes under ties in voice 5."
+      },
+      {
+        "m": "11",
+        "index": 13,
+        "note": "D3/G3/B3",
+        "change": "Sustain the repeated notes under ties in voice 5."
+      },
+      {
+        "m": "13",
+        "index": 15,
+        "note": "D2",
+        "change": "Sustain the repeated notes under ties in voice 6."
+      },
+      {
+        "m": "14",
+        "index": 16,
+        "note": "D2",
+        "change": "Sustain the repeated notes under ties in voice 6."
+      },
+      {
+        "m": "15",
+        "index": 17,
+        "note": "D2",
+        "change": "Sustain the repeated notes under ties in voice 6."
+      },
+      {
+        "m": "17",
+        "index": 19,
+        "note": "G2",
+        "change": "Sustain the repeated notes under ties in voice 6."
+      },
+      {
+        "m": "18",
+        "index": 20,
+        "note": "G2",
+        "change": "Sustain the repeated notes under ties in voice 6."
+      },
+      {
+        "m": "21",
+        "index": 23,
+        "note": "C4/D4/A4",
+        "change": "Sustain the repeated notes under ties in voice 1."
+      },
+      {
+        "m": "22",
+        "index": 24,
+        "note": "E4/G4/E5",
+        "change": "Sustain the repeated notes under ties in voice 1."
+      },
+      {
+        "m": "22",
+        "index": 24,
+        "note": "C4",
+        "change": "Sustain the repeated notes under ties in voice 5."
+      },
+      {
+        "m": "23",
+        "index": 25,
+        "note": "G4",
+        "change": "Sustain the repeated notes under ties in voice 2."
+      },
+      {
+        "m": "23",
+        "index": 25,
+        "note": "G3/B3",
+        "change": "Sustain the repeated notes under ties in voice 5."
+      },
+      {
+        "m": "27",
+        "index": 29,
+        "note": "G3/B3",
+        "change": "Sustain the repeated notes under ties in voice 5."
+      },
+      {
+        "m": "31",
+        "index": 33,
+        "note": "D3/G3/B3",
+        "change": "Sustain the repeated notes under ties in voice 5."
+      },
+      {
+        "m": "33",
+        "index": 35,
+        "note": "C#4/E4/G4",
+        "change": "Sustain the repeated notes under ties in voice 2."
+      },
+      {
+        "m": "35",
+        "index": 38,
+        "note": "G1/G2",
+        "change": "Sustain the repeated notes under ties in voice 5."
+      },
+      {
+        "m": "16",
+        "index": 18,
+        "note": "E3",
+        "change": "Sustain the repeated notes under ties in voice 5."
+      },
+      {
+        "m": "27",
+        "index": 29,
+        "note": "D3",
+        "change": "Sustain the repeated notes under ties in voice 6."
+      },
+      {
+        "m": "30",
+        "index": 32,
+        "note": "D4",
+        "change": "Sustain the repeated notes under ties in voice 2."
+      },
+      {
+        "m": "30",
+        "index": 32,
+        "note": "B2",
+        "change": "Sustain the repeated notes under ties in voice 6."
+      },
+      {
+        "m": "13",
+        "index": 15,
+        "note": "D4",
+        "change": "Keep the D4 in the lower RH voice tied from the first dotted quarter through the next chord and its continuation."
+      },
+      {
+        "m": "14",
+        "index": 16,
+        "note": "D4",
+        "change": "Keep the D4 in the lower RH voice tied from the first dotted quarter through the next chord and its continuation."
+      },
+      {
+        "m": "16",
+        "index": 18,
+        "note": "E4",
+        "change": "Carry E4 through the resolution to A minor."
+      },
+      {
+        "m": "17",
+        "index": 19,
+        "note": "B4",
+        "change": "Sustain the repeated notes under ties in voice 1."
+      },
+      {
+        "m": "17",
+        "index": 19,
+        "note": "G4, D4",
+        "change": "Sustain the initial G4, then allow the intervening G4 eighth to sound over the tied dotted-quarter D4 in the third RH voice."
+      },
+      {
+        "m": "18",
+        "index": 20,
+        "note": "B4",
+        "change": "Sustain the repeated notes under ties in voice 1."
+      },
+      {
+        "m": "18",
+        "index": 20,
+        "note": "G4, D4",
+        "change": "Sustain the initial G4, then allow the intervening G4 eighth to sound over the tied dotted-quarter D4 in the third RH voice."
+      },
+      {
+        "m": "20",
+        "index": 22,
+        "note": "D3",
+        "change": "Tie the repeated low D3 and place the pauses above the printed chords."
+      },
+      {
+        "m": "21",
+        "index": 23,
+        "note": "D3",
+        "change": "Tie the final low D3 across the bar to the first quarter of the next measure."
+      },
+      {
+        "m": "22",
+        "index": 24,
+        "note": "D3",
+        "change": "Tie the final low D3 across the bar to the first quarter of the next measure."
+      },
+      {
+        "m": "26",
+        "index": 28,
+        "note": "G3",
+        "change": "The sixth LH eighth is a single G3 before the accented C3/G3/A3 chord."
+      },
+      {
+        "m": "32",
+        "index": 34,
+        "note": "G4/B4, C#4/E4/G4",
+        "change": "Restore the sixth-eighth dyad and repeat the final inner chord without cancelling C sharp. Separate the paired slurs and the phrase from the preceding measure."
+      },
+      {
+        "m": "33",
+        "index": 35,
+        "note": "D3/A3, D3/D4",
+        "change": "Place the two LH chords on the final compound beat, following the eighth rest."
+      },
+      {
+        "m": "36",
+        "index": 39,
+        "note": "D2",
+        "change": "Sustain the repeated notes under ties in voice 5."
+      },
+      {
+        "m": "36",
+        "index": 39,
+        "note": "D2",
+        "change": "The reprise has a single low D2 instead of the opening bass octave."
+      },
+      {
+        "m": "2",
+        "index": 3,
+        "note": "B4, G4",
+        "change": "Keep simultaneous upper, inner and lower phrase slurs independent."
+      },
+      {
+        "m": "3",
+        "index": 4,
+        "note": "D4, B3",
+        "change": "Keep simultaneous upper, inner and lower phrase slurs independent."
+      },
+      {
+        "m": "8",
+        "index": 10,
+        "note": "D3, D3",
+        "change": "Keep simultaneous upper, inner and lower phrase slurs independent."
+      },
+      {
+        "m": "16",
+        "index": 18,
+        "note": "E2, A2",
+        "change": "Keep simultaneous upper, inner and lower phrase slurs independent."
+      },
+      {
+        "m": "19",
+        "index": 21,
+        "note": "E4, D#4, C4, B3, A3, C#3",
+        "change": "Keep simultaneous upper, inner and lower phrase slurs independent."
+      },
+      {
+        "m": "24",
+        "index": 26,
+        "note": "D3, D3",
+        "change": "Keep simultaneous upper, inner and lower phrase slurs independent."
+      },
+      {
+        "m": "25",
+        "index": 27,
+        "note": "C4, B3, F#3, A3",
+        "change": "Keep simultaneous upper, inner and lower phrase slurs independent."
+      },
+      {
+        "m": "26",
+        "index": 28,
+        "note": "C4, B3",
+        "change": "Keep simultaneous upper, inner and lower phrase slurs independent."
+      },
+      {
+        "m": "27",
+        "index": 29,
+        "note": "A3, B3",
+        "change": "Keep simultaneous upper, inner and lower phrase slurs independent."
+      },
+      {
+        "m": "28",
+        "index": 30,
+        "note": "D3, G3",
+        "change": "Keep simultaneous upper, inner and lower phrase slurs independent."
+      },
+      {
+        "m": "29",
+        "index": 31,
+        "note": "C4, B3",
+        "change": "Keep simultaneous upper, inner and lower phrase slurs independent."
+      },
+      {
+        "m": "30",
+        "index": 32,
+        "note": "C4, B3",
+        "change": "Keep simultaneous upper, inner and lower phrase slurs independent."
+      },
+      {
+        "m": "32",
+        "index": 34,
+        "note": "G4, E4, D4, C#4",
+        "change": "Keep simultaneous upper, inner and lower phrase slurs independent."
+      },
+      {
+        "m": "36",
+        "index": 39,
+        "note": "D4, G4",
+        "change": "Keep simultaneous upper, inner and lower phrase slurs independent."
+      },
+      {
+        "m": "37",
+        "index": 40,
+        "note": "D3, B3",
+        "change": "Keep simultaneous upper, inner and lower phrase slurs independent."
+      },
+      "m.34 (X36–37), MB 79 p.8 and #53947 pp.62–63: restore the 5/8 + 4/8 split and tie A4 across the double line for six eighths. Sustain F♯4 and D3/C4 for five eighths without a second attack.",
+      "Restore the four lower right-hand eighths D4, B3/D4, G3, D4/G4/B4, quarter G4 above, and quarter G1/G2 between rests below. Restore the diminuendo, slurs and pedal onset on the bass octave."
+    ]
+  },
+  "mendelssohn_op62_5": {
+    "sourceSha256": "b5d7a64d889847b17d0fa40e1e294354e6a0c249418d5cf68e8af4bddbbb1e8e",
+    "xmlSha256": "b6d0340394b61b6e7f3a73e938543091dbae6c5c2137bb682b543f611de436b6",
+    "corrections": [
+      {
+        "m": "7",
+        "index": 8,
+        "note": "D#4",
+        "change": "Show the short grace-to-chord arc across voices as a slur."
+      },
+      {
+        "m": "7",
+        "index": 8,
+        "note": "F#4",
+        "change": "Hold the graced pitch through its continuation in the chord."
+      },
+      {
+        "m": "16",
+        "index": 17,
+        "note": "A4",
+        "change": "Show the short grace-to-chord arc across voices as a slur."
+      },
+      {
+        "m": "16",
+        "index": 17,
+        "note": "D#5",
+        "change": "Show the short grace-to-chord arc across voices as a slur."
+      },
+      {
+        "m": "16",
+        "index": 17,
+        "note": "F#5",
+        "change": "Show the short grace-to-chord arc across voices as a slur."
+      },
+      {
+        "m": "17",
+        "index": 18,
+        "note": "G#5",
+        "change": "Keep the middle voice for a dotted quarter under the two moving octaves."
+      },
+      {
+        "m": "10",
+        "index": 11,
+        "note": "G5",
+        "change": "Tie the high G to the first eighth. Keep the phrasing of the descending figure independent of the lower voice."
+      },
+      {
+        "m": "19",
+        "index": 20,
+        "note": "G6",
+        "change": "Tie the high G to the first eighth. Keep the phrasing of the descending figure independent of the lower voice."
+      },
+      {
+        "m": "19",
+        "index": 20,
+        "note": "E5",
+        "change": "Sustain the lower dotted quarter into the first chord of the next bar."
+      },
+      {
+        "m": "23",
+        "index": 24,
+        "note": "G#4/B4",
+        "change": "The initial sharp is on G, with B on the middle line, as in the reprise."
+      },
+      {
+        "m": "35",
+        "index": 36,
+        "note": "G#4",
+        "change": "Remove the spurious E4 doubled against the offbeat inner voice."
+      },
+      {
+        "m": "36",
+        "index": 37,
+        "note": "G#4",
+        "change": "Remove the spurious E4 doubled against the offbeat inner voice."
+      },
+      {
+        "m": "38",
+        "index": 39,
+        "note": "G#4",
+        "change": "Remove the spurious E4 doubled against the offbeat inner voice."
+      },
+      {
+        "m": "53",
+        "index": 54,
+        "note": "C#4",
+        "change": "The LH C sharp remains in effect in the fourth eighth."
+      },
+      {
+        "m": "56",
+        "index": 57,
+        "note": "E4",
+        "change": "Retain only the tie over the sustained bass note."
+      },
+      {
+        "m": "57",
+        "index": 58,
+        "note": "E3",
+        "change": "Retain only the tie over the sustained bass note."
+      },
+      {
+        "m": "51",
+        "index": 52,
+        "note": "G#4/B4",
+        "change": "Keep the rising phrase continuous across the bar line."
+      },
+      {
+        "m": "53",
+        "index": 54,
+        "note": "E4",
+        "change": "Start the rising phrase after the held sixteenth and continue through the ascent."
+      },
+      {
+        "m": "0",
+        "index": 1,
+        "note": "E3",
+        "change": "Restore the long opening slur through the third complete bar."
+      },
+      {
+        "m": "4",
+        "index": 5,
+        "note": "A2, E2",
+        "change": "Restore the offbeat LH slurs into the next chord."
+      },
+      {
+        "m": "5",
+        "index": 6,
+        "note": "A1, A2",
+        "change": "Restore the offbeat LH slurs into the next chord."
+      },
+      {
+        "m": "6",
+        "index": 7,
+        "note": "A2, A2",
+        "change": "Restore the offbeat LH slurs into the next chord."
+      },
+      {
+        "m": "7",
+        "index": 8,
+        "note": "A2, A2",
+        "change": "Restore the offbeat LH slurs into the next chord."
+      },
+      {
+        "m": "8",
+        "index": 9,
+        "note": "E2, E2",
+        "change": "Restore the offbeat LH slurs into the next chord."
+      },
+      {
+        "m": "9",
+        "index": 10,
+        "note": "A2, A2",
+        "change": "Restore the offbeat LH slurs into the next chord."
+      },
+      {
+        "m": "10",
+        "index": 11,
+        "note": "B2, C3",
+        "change": "Restore the offbeat LH slurs into the next chord."
+      },
+      {
+        "m": "11",
+        "index": 12,
+        "note": "D3, E3",
+        "change": "Restore the offbeat LH slurs into the next chord."
+      },
+      {
+        "m": "12",
+        "index": 13,
+        "note": "A2, A2",
+        "change": "Restore the offbeat LH slurs into the next chord."
+      },
+      {
+        "m": "13",
+        "index": 14,
+        "note": "A2, E2",
+        "change": "Restore the offbeat LH slurs into the next chord."
+      },
+      {
+        "m": "14",
+        "index": 15,
+        "note": "A1, A2",
+        "change": "Restore the offbeat LH slurs into the next chord."
+      },
+      {
+        "m": "15",
+        "index": 16,
+        "note": "A2, A2",
+        "change": "Restore the offbeat LH slurs into the next chord."
+      },
+      {
+        "m": "16",
+        "index": 17,
+        "note": "A2, A2",
+        "change": "Restore the offbeat LH slurs into the next chord."
+      },
+      {
+        "m": "17",
+        "index": 18,
+        "note": "E2, E2",
+        "change": "Restore the offbeat LH slurs into the next chord."
+      },
+      {
+        "m": "18",
+        "index": 19,
+        "note": "A2, A2",
+        "change": "Restore the offbeat LH slurs into the next chord."
+      },
+      {
+        "m": "19",
+        "index": 20,
+        "note": "B2, C3",
+        "change": "Restore the offbeat LH slurs into the next chord."
+      },
+      {
+        "m": "20",
+        "index": 21,
+        "note": "D3, E3",
+        "change": "Restore the offbeat LH slurs into the next chord."
+      },
+      {
+        "m": "21",
+        "index": 22,
+        "note": "A2, A2",
+        "change": "Restore the offbeat LH slurs into the next chord."
+      },
+      {
+        "m": "22",
+        "index": 23,
+        "note": "E2, E2",
+        "change": "Restore the offbeat LH slurs into the next chord."
+      },
+      {
+        "m": "23",
+        "index": 24,
+        "note": "E2, A2",
+        "change": "Restore the offbeat LH slurs into the next chord."
+      },
+      {
+        "m": "24",
+        "index": 25,
+        "note": "E2, E2",
+        "change": "Restore the offbeat LH slurs into the next chord."
+      },
+      {
+        "m": "25",
+        "index": 26,
+        "note": "E2, E2",
+        "change": "Restore the offbeat LH slurs into the next chord."
+      },
+      {
+        "m": "26",
+        "index": 27,
+        "note": "A2, D3",
+        "change": "Restore the offbeat LH slurs into the next chord."
+      },
+      {
+        "m": "27",
+        "index": 28,
+        "note": "B2, C3",
+        "change": "Restore the offbeat LH slurs into the next chord."
+      },
+      {
+        "m": "28",
+        "index": 29,
+        "note": "C#3, D3",
+        "change": "Restore the offbeat LH slurs into the next chord."
+      },
+      {
+        "m": "29",
+        "index": 30,
+        "note": "D#3, D#3",
+        "change": "Restore the offbeat LH slurs into the next chord."
+      },
+      {
+        "m": "30",
+        "index": 31,
+        "note": "D#3, D#3",
+        "change": "Restore the offbeat LH slurs into the next chord."
+      },
+      {
+        "m": "31",
+        "index": 32,
+        "note": "D#3, E2",
+        "change": "Restore the offbeat LH slurs into the next chord."
+      },
+      {
+        "m": "32",
+        "index": 33,
+        "note": "E2, E2",
+        "change": "Restore the offbeat LH slurs into the next chord."
+      },
+      {
+        "m": "33",
+        "index": 34,
+        "note": "E2, E2",
+        "change": "Restore the offbeat LH slurs into the next chord."
+      },
+      {
+        "m": "34",
+        "index": 35,
+        "note": "F4, E3, E4, D4",
+        "change": "Restore the two LH accompaniment slurs under the long descending phrase."
+      },
+      {
+        "m": "35",
+        "index": 36,
+        "note": "A2, A2",
+        "change": "Restore the offbeat LH slurs into the next chord."
+      },
+      {
+        "m": "36",
+        "index": 37,
+        "note": "E2, E2",
+        "change": "Restore the offbeat LH slurs into the next chord."
+      },
+      {
+        "m": "37",
+        "index": 38,
+        "note": "E2, A2",
+        "change": "Restore the offbeat LH slurs into the next chord."
+      },
+      {
+        "m": "38",
+        "index": 39,
+        "note": "E2, E2",
+        "change": "Restore the offbeat LH slurs into the next chord."
+      },
+      {
+        "m": "39",
+        "index": 40,
+        "note": "E2, E2",
+        "change": "Restore the offbeat LH slurs into the next chord."
+      },
+      {
+        "m": "40",
+        "index": 41,
+        "note": "A2, D3",
+        "change": "Restore the offbeat LH slurs into the next chord."
+      },
+      {
+        "m": "41",
+        "index": 42,
+        "note": "B2, C3",
+        "change": "Restore the offbeat LH slurs into the next chord."
+      },
+      {
+        "m": "42",
+        "index": 43,
+        "note": "C#3, D3",
+        "change": "Restore the offbeat LH slurs into the next chord."
+      },
+      {
+        "m": "43",
+        "index": 44,
+        "note": "D#3, D#3",
+        "change": "Restore the offbeat LH slurs into the next chord."
+      },
+      {
+        "m": "44",
+        "index": 45,
+        "note": "D#3, D#3",
+        "change": "Restore the offbeat LH slurs into the next chord."
+      },
+      {
+        "m": "45",
+        "index": 46,
+        "note": "D#3, E2",
+        "change": "Restore the offbeat LH slurs into the next chord."
+      },
+      {
+        "m": "46",
+        "index": 47,
+        "note": "E2, E2",
+        "change": "Restore the offbeat LH slurs into the next chord."
+      },
+      {
+        "m": "47",
+        "index": 48,
+        "note": "E2, E2",
+        "change": "Restore the offbeat LH slurs into the next chord."
+      },
+      {
+        "m": "48",
+        "index": 49,
+        "note": "F4, E3, E4, D4",
+        "change": "Restore the two LH accompaniment slurs under the long descending phrase."
+      },
+      {
+        "m": "49",
+        "index": 50,
+        "note": "A2, A2",
+        "change": "Restore the offbeat LH slurs into the next chord."
+      },
+      {
+        "m": "50",
+        "index": 51,
+        "note": "A2, D2",
+        "change": "Restore the offbeat LH slurs into the next chord."
+      },
+      {
+        "m": "51",
+        "index": 52,
+        "note": "A2, A2",
+        "change": "Restore the offbeat LH slurs into the next chord."
+      },
+      {
+        "m": "52",
+        "index": 53,
+        "note": "A2, D2",
+        "change": "Restore the offbeat LH slurs into the next chord."
+      },
+      {
+        "m": "53",
+        "index": 54,
+        "note": "A2, A2",
+        "change": "Restore the offbeat LH slurs into the next chord."
+      },
+      {
+        "m": "54",
+        "index": 55,
+        "note": "A2, A2",
+        "change": "Restore the offbeat LH slurs into the next chord."
+      },
+      {
+        "m": "55",
+        "index": 56,
+        "note": "A2",
+        "change": "Restore the offbeat LH slurs into the next chord."
+      },
+      {
+        "m": "1",
+        "index": 2,
+        "note": "A3",
+        "change": "Place the pedal start under the LH at its existing musical onset."
+      },
+      {
+        "m": "5",
+        "index": 6,
+        "note": "E3",
+        "change": "Place the pedal stop under the LH at its existing musical onset."
+      },
+      {
+        "m": "6",
+        "index": 7,
+        "note": "A3",
+        "change": "Place the pedal start under the LH at its existing musical onset."
+      },
+      {
+        "m": "6",
+        "index": 7,
+        "note": "F3",
+        "change": "Place the pedal stop under the LH at its existing musical onset."
+      },
+      {
+        "m": "7",
+        "index": 8,
+        "note": "A3",
+        "change": "Place the pedal start under the LH at its existing musical onset."
+      },
+      {
+        "m": "7",
+        "index": 8,
+        "note": "E3",
+        "change": "Place the pedal stop under the LH at its existing musical onset."
+      },
+      {
+        "m": "12",
+        "index": 13,
+        "note": "A3",
+        "change": "Keep the standalone Ped. as a printed reminder. There is no following release mark before the new pedal instruction many measures later."
+      },
+      {
+        "m": "29",
+        "index": 30,
+        "note": "D#4",
+        "change": "Place the pedal start under the LH at its existing musical onset."
+      },
+      {
+        "m": "31",
+        "index": 32,
+        "note": "C4",
+        "change": "Place the pedal stop under the LH at its existing musical onset."
+      },
+      {
+        "m": "31",
+        "index": 32,
+        "note": "E3",
+        "change": "Keep the standalone Ped. as a printed reminder. There is no following release mark before the new pedal instruction many measures later."
+      },
+      {
+        "m": "43",
+        "index": 44,
+        "note": "D#4",
+        "change": "Place the pedal start under the LH at its existing musical onset."
+      },
+      {
+        "m": "45",
+        "index": 46,
+        "note": "C4",
+        "change": "Place the pedal stop under the LH at its existing musical onset."
+      },
+      {
+        "change": "Remove the duplicate subtitle and retain the full work title."
+      },
+      {
+        "index": 8,
+        "note": "D14",
+        "change": "Add a sounding tie from the grace group to the held same-key note across voices. Preserve the printed arc."
+      },
+      {
+        "index": 17,
+        "note": "A4",
+        "change": "Add a sounding tie from the grace group to the held same-key note across voices. Preserve the printed arc."
+      },
+      {
+        "index": 17,
+        "note": "D15",
+        "change": "Add a sounding tie from the grace group to the held same-key note across voices. Preserve the printed arc."
+      },
+      {
+        "index": 17,
+        "note": "F15",
+        "change": "Add a sounding tie from the grace group to the held same-key note across voices. Preserve the printed arc."
+      }
+    ]
+  },
+  "imslp_mendelssohn-songs-without-words-op62-6": {
+    "sourceSha256": "94b1c342d0d67bb2a7de1143315941081f762b5cc0940f7f303715aab3f6b6a3",
+    "xmlSha256": "44f7159c2031410894d7b35486c5b6c4a2081626a0ded273d8786fe1d935d576",
+    "corrections": [
+      {
+        "m": "7",
+        "index": 7,
+        "note": "D#4",
+        "change": "Both the RH small D and the LH staccato D are sharp, as in m56."
+      },
+      {
+        "m": "8",
+        "index": 8,
+        "note": "B3, D4, E4, G#4",
+        "change": "The LH E is the third small note leading up to the G sharp, not a simultaneous chord tone."
+      },
+      {
+        "m": "57",
+        "index": 57,
+        "note": "B3, D4, E4, G#4",
+        "change": "The LH E is the third small note leading up to the G sharp, not a simultaneous chord tone."
+      },
+      {
+        "m": "10",
+        "index": 10,
+        "note": "E4, A4, C#5, E5",
+        "change": "Three small notes run to the shared melody E, as in m6."
+      },
+      {
+        "m": "11",
+        "index": 11,
+        "note": "D3",
+        "change": "Start the LH ornament with D3 before F sharp and B."
+      },
+      {
+        "m": "52",
+        "index": 52,
+        "note": "F#3, B3",
+        "change": "Only two small LH notes appear here, in contrast with mm3 and 11."
+      },
+      {
+        "m": "40",
+        "index": 40,
+        "note": "B3, D4, F4",
+        "change": "The LH ornament and accented F natural match m36. The upper note has two ledger lines beneath it."
+      },
+      {
+        "m": "47",
+        "index": 47,
+        "note": "A#4",
+        "change": "Carry A sharp into the sixth sixteenth. Neither print has a cancellation."
+      },
+      {
+        "m": "76",
+        "index": 76,
+        "note": "E4/A4/C#5",
+        "change": "The cautionary natural restores A after the preceding A sharp, with no separate G in the chord."
+      },
+      {
+        "m": "46",
+        "index": 46,
+        "note": "D5",
+        "change": "Tie the quarter through the first sixteenth."
+      },
+      {
+        "m": "83",
+        "index": 83,
+        "note": "C#5",
+        "change": "Tie the quarter through the first sixteenth."
+      },
+      {
+        "m": "84",
+        "index": 84,
+        "note": "A5",
+        "change": "Tie the quarter through the first sixteenth."
+      },
+      {
+        "m": "85",
+        "index": 85,
+        "note": "E5",
+        "change": "Tie the quarter through the first sixteenth."
+      },
+      {
+        "m": "86",
+        "index": 86,
+        "note": "C#5",
+        "change": "Tie the quarter through the first sixteenth."
+      },
+      {
+        "m": "1",
+        "index": 1,
+        "note": "D5 to A5",
+        "change": "Restore the printed phrase ending in m2."
+      },
+      {
+        "m": "2",
+        "index": 2,
+        "note": "E5 to C#5",
+        "change": "Restore the printed phrase ending in m2."
+      },
+      {
+        "m": "9",
+        "index": 9,
+        "note": "D5 to A5",
+        "change": "Restore the printed phrase ending in m10."
+      },
+      {
+        "m": "10",
+        "index": 10,
+        "note": "E5 to C#5",
+        "change": "Restore the printed phrase ending in m10."
+      },
+      {
+        "m": "50",
+        "index": 50,
+        "note": "D5 to A5",
+        "change": "Restore the printed phrase ending in m51."
+      },
+      {
+        "m": "51",
+        "index": 51,
+        "note": "E5 to C#5",
+        "change": "Restore the printed phrase ending in m51."
+      },
+      {
+        "m": "58",
+        "index": 58,
+        "note": "D5 to A5",
+        "change": "Restore the printed phrase ending in m59."
+      },
+      {
+        "m": "59",
+        "index": 59,
+        "note": "E5 to C#5",
+        "change": "Restore the printed phrase ending in m59."
+      },
+      {
+        "m": "5",
+        "index": 5,
+        "note": "A#4 to C#5",
+        "change": "Restore the printed phrase ending in m6."
+      },
+      {
+        "m": "6",
+        "index": 6,
+        "note": "E5 to A4",
+        "change": "Restore the printed phrase ending in m7."
+      },
+      {
+        "m": "54",
+        "index": 54,
+        "note": "A#4 to C#5",
+        "change": "Restore the printed phrase ending in m55."
+      },
+      {
+        "m": "55",
+        "index": 55,
+        "note": "E5 to A4",
+        "change": "Restore the printed phrase ending in m56."
+      },
+      {
+        "m": "16",
+        "index": 16,
+        "note": "D#5 to B4",
+        "change": "Restore the printed phrase ending in m17."
+      },
+      {
+        "m": "17",
+        "index": 17,
+        "note": "G#4 to E4",
+        "change": "Restore the printed phrase ending in m17."
+      },
+      {
+        "m": "18",
+        "index": 18,
+        "note": "D#5 to B4",
+        "change": "Restore the printed phrase ending in m19."
+      },
+      {
+        "m": "19",
+        "index": 19,
+        "note": "G#4 to E4",
+        "change": "Restore the printed phrase ending in m19."
+      },
+      {
+        "m": "26",
+        "index": 26,
+        "note": "E4/D5 to E4/B4",
+        "change": "Add the short arc over the final three staccato dyads."
+      },
+      {
+        "m": "27",
+        "index": 27,
+        "note": "B4 to A#4",
+        "change": "Restore the printed phrase ending in m27."
+      },
+      {
+        "m": "27",
+        "index": 27,
+        "note": "C#5 to F#5",
+        "change": "Restore the printed phrase ending in m28."
+      },
+      {
+        "m": "28",
+        "index": 28,
+        "note": "B4 to G#5",
+        "change": "Restore the printed phrase ending in m29."
+      },
+      {
+        "m": "29",
+        "index": 29,
+        "note": "C#5 to B4",
+        "change": "Restore the printed phrase ending in m30."
+      },
+      {
+        "m": "31",
+        "index": 31,
+        "note": "B4 to F#5",
+        "change": "Restore the printed phrase ending in m32."
+      },
+      {
+        "m": "32",
+        "index": 32,
+        "note": "B4 to G#5",
+        "change": "Restore the printed phrase ending in m33."
+      },
+      {
+        "m": "33",
+        "index": 33,
+        "note": "C#5 to B4",
+        "change": "Restore the printed phrase ending in m34."
+      },
+      {
+        "m": "35",
+        "index": 35,
+        "note": "E4 to F#4",
+        "change": "Restore the printed phrase ending in m36."
+      },
+      {
+        "m": "36",
+        "index": 36,
+        "note": "G#4 to A4",
+        "change": "Restore the printed phrase ending in m37."
+      },
+      {
+        "m": "37",
+        "index": 37,
+        "note": "A#4 to B4",
+        "change": "Restore the printed phrase ending in m38."
+      },
+      {
+        "m": "39",
+        "index": 39,
+        "note": "G#3 to F#4",
+        "change": "Restore the printed phrase ending in m40."
+      },
+      {
+        "m": "40",
+        "index": 40,
+        "note": "B3 to A4",
+        "change": "Restore the printed phrase ending in m41."
+      },
+      {
+        "m": "41",
+        "index": 41,
+        "note": "C#4 to B4",
+        "change": "Restore the printed phrase ending in m42."
+      },
+      {
+        "m": "42",
+        "index": 42,
+        "note": "E4 to D5",
+        "change": "Restore the printed phrase ending in m43."
+      },
+      {
+        "m": "43",
+        "index": 43,
+        "note": "C#5 to E5",
+        "change": "Restore the printed phrase ending in m43."
+      },
+      {
+        "m": "44",
+        "index": 44,
+        "note": "C#5 to E5",
+        "change": "Restore the printed phrase ending in m44."
+      },
+      {
+        "m": "45",
+        "index": 45,
+        "note": "A#4 to C#5",
+        "change": "Restore the printed phrase ending in m45."
+      },
+      {
+        "m": "46",
+        "index": 46,
+        "note": "A#4 to E4",
+        "change": "Restore the printed phrase ending in m49."
+      },
+      {
+        "m": "63",
+        "index": 63,
+        "note": "F#5 to B4",
+        "change": "Restore the printed phrase ending in m63."
+      },
+      {
+        "m": "63",
+        "index": 63,
+        "note": "B4 to G#5",
+        "change": "Restore the printed phrase ending in m64."
+      },
+      {
+        "m": "64",
+        "index": 64,
+        "note": "E5 to C#6",
+        "change": "Restore the printed phrase ending in m65."
+      },
+      {
+        "m": "65",
+        "index": 65,
+        "note": "F#5 to E5",
+        "change": "Restore the printed phrase ending in m66."
+      },
+      {
+        "m": "66",
+        "index": 66,
+        "note": "B4 to D5",
+        "change": "Restore the printed phrase ending in m66."
+      },
+      {
+        "m": "67",
+        "index": 67,
+        "note": "E5 to G#5",
+        "change": "Restore the printed phrase ending in m68."
+      },
+      {
+        "m": "68",
+        "index": 68,
+        "note": "E5 to C#6",
+        "change": "Restore the printed phrase ending in m69."
+      },
+      {
+        "m": "69",
+        "index": 69,
+        "note": "F#5 to E5",
+        "change": "Restore the printed phrase ending in m70."
+      },
+      {
+        "m": "70",
+        "index": 70,
+        "note": "B4 to D5",
+        "change": "Restore the printed phrase ending in m70."
+      },
+      {
+        "m": "71",
+        "index": 71,
+        "note": "A#4 to B4",
+        "change": "Restore the printed phrase ending in m72."
+      },
+      {
+        "m": "72",
+        "index": 72,
+        "note": "C#5 to D5",
+        "change": "Restore the printed phrase ending in m73."
+      },
+      {
+        "m": "73",
+        "index": 73,
+        "note": "D#5 to D5",
+        "change": "Restore the printed phrase ending in m74."
+      },
+      {
+        "m": "75",
+        "index": 75,
+        "note": "C#4 to B4",
+        "change": "Restore the printed phrase ending in m76."
+      },
+      {
+        "m": "76",
+        "index": 76,
+        "note": "E4 to D5",
+        "change": "Restore the printed phrase ending in m77."
+      },
+      {
+        "m": "77",
+        "index": 77,
+        "note": "F#4 to D5",
+        "change": "Restore the printed phrase ending in m78."
+      },
+      {
+        "m": "83",
+        "index": 83,
+        "note": "D5 to A5",
+        "change": "Restore the printed phrase ending in m84."
+      },
+      {
+        "m": "84",
+        "index": 84,
+        "note": "B4 to E5",
+        "change": "Restore the printed phrase ending in m85."
+      },
+      {
+        "m": "85",
+        "index": 85,
+        "note": "F#4 to A4",
+        "change": "Restore the printed phrase ending in m85."
+      },
+      {
+        "m": "86",
+        "index": 86,
+        "note": "D4 to A4",
+        "change": "Restore the printed phrase ending in m87."
+      },
+      {
+        "m": "39",
+        "index": 39,
+        "note": "B1 to A1",
+        "change": "Join the printed bass octaves over the bar line."
+      },
+      {
+        "m": "76",
+        "index": 76,
+        "note": "G2 to F#2",
+        "change": "Join the printed bass octaves over the bar line."
+      },
+      {
+        "m": "50",
+        "index": 50,
+        "note": "A1",
+        "change": "Restore the pedal start on the lower staff."
+      },
+      {
+        "m": "50",
+        "index": 50,
+        "note": "A1",
+        "change": "Restore the pedal stop on the lower staff."
+      },
+      {
+        "m": "51",
+        "index": 51,
+        "note": "C#2",
+        "change": "Restore the pedal start on the lower staff."
+      },
+      {
+        "m": "51",
+        "index": 51,
+        "note": "C#2",
+        "change": "Restore the pedal stop on the lower staff."
+      },
+      {
+        "m": "52",
+        "index": 52,
+        "note": "D2",
+        "change": "Restore the pedal start on the lower staff."
+      },
+      {
+        "m": "52",
+        "index": 52,
+        "note": "D2",
+        "change": "Restore the pedal stop on the lower staff."
+      },
+      {
+        "m": "53",
+        "index": 53,
+        "note": "B1",
+        "change": "Restore the pedal start on the lower staff."
+      },
+      {
+        "m": "53",
+        "index": 53,
+        "note": "B1",
+        "change": "Restore the pedal stop on the lower staff."
+      },
+      {
+        "m": "87",
+        "index": 87,
+        "note": "C#3",
+        "change": "Restore the pedal start on the lower staff."
+      },
+      {
+        "m": "90",
+        "index": 90,
+        "note": "A1",
+        "change": "Restore the pedal stop on the lower staff."
+      },
+      {
+        "m": "50",
+        "index": 50,
+        "note": "C#5",
+        "change": "Restore the short crescendo over the rising sixteenths."
+      },
+      {
+        "m": "54",
+        "index": 54,
+        "note": "G#1/G#2",
+        "change": "Keep the printed indication to continue the pedal pattern."
+      },
+      {
+        "m": "2",
+        "index": 2,
+        "note": "A5",
+        "change": "Put the staccato on the first upper note as printed."
+      },
+      {
+        "m": "6",
+        "index": 6,
+        "note": "C#5",
+        "change": "Put the staccato on the first upper note as printed."
+      },
+      {
+        "m": "10",
+        "index": 10,
+        "note": "A5",
+        "change": "Put the staccato on the first upper note as printed."
+      },
+      {
+        "m": "26",
+        "index": 26,
+        "note": "E5",
+        "change": "Put the staccato on the first upper note as printed."
+      },
+      {
+        "m": "48",
+        "index": 48,
+        "note": "D5",
+        "change": "Put the staccato on the first upper note as printed."
+      },
+      {
+        "m": "51",
+        "index": 51,
+        "note": "A5",
+        "change": "Put the staccato on the first upper note as printed."
+      },
+      {
+        "m": "55",
+        "index": 55,
+        "note": "C#5",
+        "change": "Put the staccato on the first upper note as printed."
+      },
+      {
+        "m": "59",
+        "index": 59,
+        "note": "A5",
+        "change": "Put the staccato on the first upper note as printed."
+      },
+      {
+        "m": "12",
+        "index": 12,
+        "note": "F#5",
+        "change": "Restore the printed dynamic sfz."
+      },
+      {
+        "m": "15",
+        "index": 15,
+        "note": "B4",
+        "change": "Restore the printed dynamic p."
+      },
+      {
+        "m": "16",
+        "index": 16,
+        "note": "E5",
+        "change": "Restore the printed dynamic sfz."
+      },
+      {
+        "m": "18",
+        "index": 18,
+        "note": "E5",
+        "change": "Restore the printed dynamic sfz."
+      },
+      {
+        "m": "25",
+        "index": 25,
+        "note": "B4",
+        "change": "Restore the printed dynamic p."
+      },
+      {
+        "m": "28",
+        "index": 28,
+        "note": "F#5",
+        "change": "Restore the printed dynamic f."
+      },
+      {
+        "m": "29",
+        "index": 29,
+        "note": "G#5",
+        "change": "Restore the printed dynamic sfz."
+      },
+      {
+        "m": "32",
+        "index": 32,
+        "note": "F#5",
+        "change": "Restore the printed dynamic f."
+      },
+      {
+        "m": "33",
+        "index": 33,
+        "note": "G#5",
+        "change": "Restore the printed dynamic sfz."
+      },
+      {
+        "m": "35",
+        "index": 35,
+        "note": "E4",
+        "change": "Restore the printed dynamic p."
+      },
+      {
+        "m": "78",
+        "index": 78,
+        "note": "F#5",
+        "change": "Restore the printed dynamic p."
+      },
+      {
+        "m": "12",
+        "index": 12,
+        "note": "E5",
+        "change": "Restore the printed expression dim."
+      },
+      {
+        "m": "20",
+        "index": 20,
+        "note": "E5",
+        "change": "Restore the printed expression cresc."
+      },
+      {
+        "m": "24",
+        "index": 24,
+        "note": "F#4",
+        "change": "Restore the printed expression cresc."
+      },
+      {
+        "m": "26",
+        "index": 26,
+        "note": "E5",
+        "change": "Restore the printed expression cresc."
+      },
+      {
+        "m": "29",
+        "index": 29,
+        "note": "D#5",
+        "change": "Restore the printed expression dim."
+      },
+      {
+        "m": "34",
+        "index": 34,
+        "note": "B4",
+        "change": "Restore the printed expression dim."
+      },
+      {
+        "m": "42",
+        "index": 42,
+        "note": "B4",
+        "change": "Restore the printed expression al"
+      },
+      {
+        "m": "75",
+        "index": 75,
+        "note": "C#4",
+        "change": "Restore the printed expression cresc."
+      },
+      {
+        "m": "78",
+        "index": 78,
+        "note": "F#5",
+        "change": "Restore the printed expression dolce"
+      },
+      {
+        "m": "90",
+        "index": 90,
+        "note": "rest",
+        "change": "Place the closing fermatas above both staves."
+      }
+    ]
+  },
+  "pdmx_5361920": {
+    "sourceSha256": "1392eb0924c70e5955f434322a02df430187610d6619eaa79e4db7c11e30bebf",
+    "xmlSha256": "a0b8b84d52764accb8e8e67977916334d6f79ba210b6e606763781201fd2e15e",
+    "corrections": [
+      [
+        "tie",
+        "m24: sustain all three pitches E5, A5 and E6 from the dotted quarter into the eighth."
+      ],
+      [
+        "duration",
+        "m50: sustain the opening bass C#3 and C#4 octave for a quarter instead of an eighth and an eighth rest."
+      ],
+      [
+        "tie",
+        "mm88–89: sustain the low A3 into the next quarter as in MB 75 p.9."
+      ],
+      [
+        "pitch",
+        "m90, voice 1, note 3 including rests: B5 to D6."
+      ],
+      [
+        "pitch",
+        "m90, voice 1, note 9 including rests: B5 to D6."
+      ],
+      [
+        "pitch",
+        "m91, voice 1, note 3 including rests: B5 to D6."
+      ],
+      [
+        "pitch",
+        "m91, voice 1, note 9 including rests: B5 to D6."
+      ],
+      [
+        "tie",
+        "mm90–91: hold A3, F#4 and A4 into the second half of m90 as in #53941 p.6, F#4 and A4 in m91."
+      ],
+      {
+        "tempi": 3,
+        "change": "Keep editorial tempo changes as sound data. Display the printed verbal indication."
+      }
+    ]
+  }
+}

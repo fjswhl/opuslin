@@ -1,31 +1,6 @@
 {
   "scores": [
     {
-      "id": "mendelssohn_op62_5",
-      "composer": "Mendelssohn",
-      "name": "威尼斯船歌 · 无词歌 Op. 62 No. 5",
-      "nameEn": "Song without Words in A minor, Op. 62 No. 5 – Venetianisches Gondellied",
-      "collection": "无词歌 · Op. 62",
-      "file": "romantic-nine/mendelssohn_op62_5.mxl",
-      "scoreType": "MusicXML",
-      "subtitle": "钢琴独奏 · Opuslin",
-      "subtitleEn": "Piano solo · Opuslin",
-      "sourceUrl": "https://imslp.org/wiki/Lieder_ohne_Worte,_Op.62_%28Mendelssohn,_Felix%29#IMSLP109661",
-      "edition": "Opuslin · Julius Rietz (ed.), Felix Mendelssohn-Bartholdys Werke XI, Breitkopf & Härtel, M.B. 79, IMSLP #109661, PDF pp. 8–9",
-      "transcriber": "Opuslin",
-      "license": "CC0 1.0",
-      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
-      "sourceSha256": "b16282f598d11e53a7043e9c7bda99064547566855797ea8673f77dbc3b4ce84",
-      "changes": "New visual transcription from the public-domain piano score. CC0 applies to the new engraving only. Includes the upbeat and all 59 bars. Retains the melody in the bass, grace figures and the full closing arpeggio.",
-      "packaged": true,
-      "sourceName": "Opuslin",
-      "sourceUrls": [
-        "https://s9.imslp.org/files/imglnks/usimg/7/71/IMSLP109661-PMLP02675-Mendelssohn_Werke_Breitkopf_Gregg_Serie_11_Band_4_MB_79_Op_62_filter.pdf"
-      ],
-      "bars": 60,
-      "sha256": "b5d7a64d889847b17d0fa40e1e294354e6a0c249418d5cf68e8af4bddbbb1e8e"
-    },
-    {
       "id": "brahms_op79_2",
       "composer": "Brahms",
       "name": "G 小调狂想曲 · Op. 79 No. 2",

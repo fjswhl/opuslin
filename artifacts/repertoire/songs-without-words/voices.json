@@ -1,0 +1,786 @@
+{
+  "pdmx_4889297": {
+    "xmlSha256": "5cfaa3b49d79bde6aa4825f0e867aee721f09a04580919b3b38042177bfdc8c5",
+    "measures": 50,
+    "quarters": "200",
+    "heads": 1107,
+    "voicesByBar": 148,
+    "partialBars": [],
+    "restsByOffset": {}
+  },
+  "mendelssohn_op19_2": {
+    "xmlSha256": "5aa452d9fba5145c09c2afb4867fc3cc38e172a5efe31ad292a5b40044adeb20",
+    "measures": 92,
+    "quarters": "137",
+    "heads": 898,
+    "voicesByBar": 235,
+    "partialBars": [
+      [
+        1,
+        "1/2",
+        "3/2"
+      ]
+    ],
+    "restsByOffset": {}
+  },
+  "pdmx_5361920": {
+    "xmlSha256": "a0b8b84d52764accb8e8e67977916334d6f79ba210b6e606763781201fd2e15e",
+    "measures": 102,
+    "quarters": "300",
+    "heads": 1911,
+    "voicesByBar": 222,
+    "partialBars": [
+      [
+        5,
+        "3/2",
+        "3"
+      ],
+      [
+        6,
+        "3/2",
+        "3"
+      ],
+      [
+        30,
+        "3/2",
+        "3"
+      ],
+      [
+        31,
+        "3/2",
+        "3"
+      ]
+    ],
+    "restsByOffset": {}
+  },
+  "mendelssohn_op19_4": {
+    "xmlSha256": "435b93e1a8b6bc0f33f72050a5c2142499171b95d6000f91be50bac30ee3b755",
+    "measures": 30,
+    "quarters": "120",
+    "heads": 594,
+    "voicesByBar": 88,
+    "partialBars": [],
+    "restsByOffset": {}
+  },
+  "lib_d9098b99da4711": {
+    "xmlSha256": "b71939745f629b58d0be0e86ebb9c23add4bfe8d07ecfe803d2ed466eb4af570",
+    "measures": 88,
+    "quarters": "517",
+    "heads": 1660,
+    "voicesByBar": 237,
+    "partialBars": [
+      [
+        1,
+        "1",
+        "6"
+      ],
+      [
+        34,
+        "5",
+        "6"
+      ],
+      [
+        35,
+        "1",
+        "6"
+      ]
+    ],
+    "restsByOffset": {
+      "3": [
+        [
+          "5",
+          "0",
+          "5"
+        ],
+        [
+          "6",
+          "5",
+          "6"
+        ],
+        [
+          "7",
+          "5",
+          "6"
+        ]
+      ],
+      "7": [
+        [
+          "5",
+          "0",
+          "5"
+        ],
+        [
+          "6",
+          "5",
+          "6"
+        ],
+        [
+          "7",
+          "5",
+          "6"
+        ]
+      ],
+      "23": [
+        [
+          "5",
+          "0",
+          "5"
+        ],
+        [
+          "6",
+          "3",
+          "6"
+        ],
+        [
+          "7",
+          "5",
+          "6"
+        ]
+      ],
+      "29": [
+        [
+          "6",
+          "7/2",
+          "6"
+        ]
+      ],
+      "31": [
+        [
+          "6",
+          "7/2",
+          "6"
+        ]
+      ],
+      "32": [
+        [
+          "5",
+          "7/2",
+          "6"
+        ]
+      ],
+      "33": [
+        [
+          "5",
+          "0",
+          "1"
+        ],
+        [
+          "6",
+          "1",
+          "6"
+        ]
+      ],
+      "37": [
+        [
+          "5",
+          "0",
+          "5"
+        ],
+        [
+          "6",
+          "5",
+          "6"
+        ],
+        [
+          "7",
+          "5",
+          "6"
+        ]
+      ],
+      "41": [
+        [
+          "5",
+          "0",
+          "4"
+        ],
+        [
+          "6",
+          "4",
+          "6"
+        ],
+        [
+          "7",
+          "4",
+          "6"
+        ]
+      ],
+      "61": [
+        [
+          "6",
+          "3",
+          "6"
+        ]
+      ],
+      "62": [
+        [
+          "6",
+          "3",
+          "6"
+        ]
+      ],
+      "68": [
+        [
+          "1",
+          "5",
+          "6"
+        ],
+        [
+          "2",
+          "0",
+          "5"
+        ],
+        [
+          "3",
+          "0",
+          "5"
+        ]
+      ],
+      "73": [
+        [
+          "2",
+          "0",
+          "3"
+        ],
+        [
+          "5",
+          "0",
+          "3"
+        ],
+        [
+          "6",
+          "3",
+          "6"
+        ],
+        [
+          "7",
+          "3",
+          "6"
+        ]
+      ],
+      "77": [
+        [
+          "2",
+          "0",
+          "3"
+        ]
+      ]
+    }
+  },
+  "pdmx_5911734": {
+    "xmlSha256": "dcdd05c87b3eb4c87fcb84e06fd073fd4453d75a26fa7ec4c82d797aac6bdc21",
+    "measures": 41,
+    "quarters": "164",
+    "heads": 955,
+    "voicesByBar": 149,
+    "partialBars": [],
+    "restsByOffset": {
+      "8": [
+        [
+          "2",
+          "2",
+          "4"
+        ]
+      ],
+      "9": [
+        [
+          "2",
+          "2",
+          "4"
+        ]
+      ],
+      "27": [
+        [
+          "6",
+          "2",
+          "3"
+        ]
+      ],
+      "30": [
+        [
+          "2",
+          "3",
+          "4"
+        ]
+      ],
+      "31": [
+        [
+          "6",
+          "3",
+          "4"
+        ]
+      ]
+    }
+  },
+  "mendelssohn_op30_2": {
+    "xmlSha256": "b8523918c72ad97f219b857458b06a59353b8e2c81e58c02823a5b91f0d732db",
+    "measures": 109,
+    "quarters": "649/4",
+    "heads": 1580,
+    "voicesByBar": 276,
+    "partialBars": [
+      [
+        1,
+        "1/4",
+        "3/2"
+      ]
+    ],
+    "restsByOffset": {}
+  },
+  "mendelssohn_op30_3": {
+    "xmlSha256": "e76979edf75e65549432e109d43f14c4dd8ae4e424dbd2d2c8c581ce131967b9",
+    "measures": 28,
+    "quarters": "108",
+    "heads": 442,
+    "voicesByBar": 73,
+    "partialBars": [
+      [
+        3,
+        "2",
+        "4"
+      ],
+      [
+        4,
+        "2",
+        "4"
+      ]
+    ],
+    "restsByOffset": {}
+  },
+  "mendelssohn_op30_4": {
+    "xmlSha256": "c83455bd377d90a5b3c4b65cffbe3b92e9df4b3adaa02131578da6b8a761dabd",
+    "measures": 147,
+    "quarters": "441/2",
+    "heads": 2469,
+    "voicesByBar": 382,
+    "partialBars": [],
+    "restsByOffset": {}
+  },
+  "mendelssohn_op30_5": {
+    "xmlSha256": "ba3b68c7162b8382a664c5869e7fcb0f7bb06714f134d4e889029c97fcced046",
+    "measures": 48,
+    "quarters": "92",
+    "heads": 1093,
+    "voicesByBar": 113,
+    "partialBars": [
+      [
+        1,
+        "1",
+        "2"
+      ],
+      [
+        2,
+        "1",
+        "2"
+      ],
+      [
+        13,
+        "1",
+        "2"
+      ],
+      [
+        14,
+        "1",
+        "2"
+      ]
+    ],
+    "restsByOffset": {}
+  },
+  "mendelssohn_op38_1": {
+    "xmlSha256": "2e8af414854da26a0167903a40759bb999ffc2b7637d617866c7cb7068a40123",
+    "measures": 63,
+    "quarters": "378",
+    "heads": 1194,
+    "voicesByBar": 190,
+    "partialBars": [],
+    "restsByOffset": {}
+  },
+  "mendelssohn_op38_2": {
+    "xmlSha256": "554f3d87cd05de45f06aa7b2d004802f62b071339068cde90e71c56243245fce",
+    "measures": 71,
+    "quarters": "142",
+    "heads": 1104,
+    "voicesByBar": 267,
+    "partialBars": [],
+    "restsByOffset": {}
+  },
+  "mendelssohn_op38_3": {
+    "xmlSha256": "d5d977a851518c705157544c6ea307669ec0a079a264545d09ef2ce8db122ec8",
+    "measures": 73,
+    "quarters": "219",
+    "heads": 1771,
+    "voicesByBar": 213,
+    "partialBars": [],
+    "restsByOffset": {}
+  },
+  "mendelssohn_op38_4": {
+    "xmlSha256": "f9c579d7ea733ba4adadd74b934cfda882ef52509750d29f528949202a29f438",
+    "measures": 30,
+    "quarters": "120",
+    "heads": 776,
+    "voicesByBar": 86,
+    "partialBars": [],
+    "restsByOffset": {}
+  },
+  "mendelssohn_op38_5": {
+    "xmlSha256": "a842cb0ace35470671d16226385f9d576c06cfa0c7539f6674b8232ac4f39e48",
+    "measures": 55,
+    "quarters": "649/2",
+    "heads": 2418,
+    "voicesByBar": 160,
+    "partialBars": [
+      [
+        1,
+        "1/2",
+        "6"
+      ]
+    ],
+    "restsByOffset": {}
+  },
+  "mendelssohn_op38_6": {
+    "xmlSha256": "ab435b1cbe93b8f65ca2c5db92046c4891b5bf1554e64293f1f92cdd27438291",
+    "measures": 51,
+    "quarters": "153",
+    "heads": 1282,
+    "voicesByBar": 168,
+    "partialBars": [],
+    "restsByOffset": {}
+  },
+  "mendelssohn_op53_1": {
+    "xmlSha256": "f74b2bfcffc031d033486bb13f4c67b5108be9a8d64e77c2c5b3875f462b862f",
+    "measures": 64,
+    "quarters": "384",
+    "heads": 1268,
+    "voicesByBar": 213,
+    "partialBars": [],
+    "restsByOffset": {}
+  },
+  "mendelssohn_op53_2": {
+    "xmlSha256": "1a719a2afcec7f2b93a1004a8d8e47741c227b63d105c7ba02316fb669f68ded",
+    "measures": 77,
+    "quarters": "231",
+    "heads": 1847,
+    "voicesByBar": 210,
+    "partialBars": [],
+    "restsByOffset": {}
+  },
+  "mendelssohn_op53_3": {
+    "xmlSha256": "d7d7566c23e0e2a81ce73ef3215eb7593f2f3f1313ccdd8d579e795fba5cf505",
+    "measures": 125,
+    "quarters": "375",
+    "heads": 2284,
+    "voicesByBar": 355,
+    "partialBars": [],
+    "restsByOffset": {}
+  },
+  "mendelssohn_op53_4": {
+    "xmlSha256": "9926479b52c5509ff1d6b6885707d16bbffd792c63701c09a0f824b07de3175d",
+    "measures": 30,
+    "quarters": "135",
+    "heads": 845,
+    "voicesByBar": 96,
+    "partialBars": [],
+    "restsByOffset": {}
+  },
+  "mendelssohn_op53_6": {
+    "xmlSha256": "0a689216154c571807e0efe79140339868c5c25bb5761da66af989d62a30a929",
+    "measures": 126,
+    "quarters": "378",
+    "heads": 2639,
+    "voicesByBar": 352,
+    "partialBars": [],
+    "restsByOffset": {}
+  },
+  "imslp_mendelssohn-songs-without-words-op62-1": {
+    "xmlSha256": "6cf93fac1a6c32bd7cbc5f07ae742245c0a8e2958d4c60b32bd7fd363f14c0e8",
+    "measures": 42,
+    "quarters": "164",
+    "heads": 811,
+    "voicesByBar": 149,
+    "partialBars": [
+      [
+        1,
+        "2",
+        "4"
+      ],
+      [
+        42,
+        "2",
+        "4"
+      ]
+    ],
+    "restsByOffset": {}
+  },
+  "imslp_mendelssohn-songs-without-words-op62-2": {
+    "xmlSha256": "a5963b6029414363441fd705ac6fac1fcb0e0007b0ef9221f8d9a646f5cb1348",
+    "measures": 57,
+    "quarters": "342",
+    "heads": 2059,
+    "voicesByBar": 146,
+    "partialBars": [],
+    "restsByOffset": {}
+  },
+  "imslp_mendelssohn-songs-without-words-op62-3": {
+    "xmlSha256": "944b68e4d5b846cb448e5dbf9b0a7f9234090195cf0be4a7e8a0fe54c0d6974c",
+    "measures": 49,
+    "quarters": "385/4",
+    "heads": 1018,
+    "voicesByBar": 116,
+    "partialBars": [
+      [
+        1,
+        "1/4",
+        "2"
+      ]
+    ],
+    "restsByOffset": {}
+  },
+  "imslp_mendelssohn-songs-without-words-op62-4": {
+    "xmlSha256": "f92af5084e65836de09607149e505ea64ba5081a88a337b739adc78cd9da74f4",
+    "measures": 41,
+    "quarters": "171",
+    "heads": 854,
+    "voicesByBar": 116,
+    "partialBars": [
+      [
+        1,
+        "2",
+        "9/2"
+      ],
+      [
+        5,
+        "5/2",
+        "9/2"
+      ],
+      [
+        6,
+        "2",
+        "9/2"
+      ],
+      [
+        36,
+        "5/2",
+        "9/2"
+      ],
+      [
+        37,
+        "2",
+        "9/2"
+      ],
+      [
+        41,
+        "5/2",
+        "9/2"
+      ]
+    ],
+    "restsByOffset": {}
+  },
+  "mendelssohn_op62_5": {
+    "xmlSha256": "b6d0340394b61b6e7f3a73e938543091dbae6c5c2137bb682b543f611de436b6",
+    "measures": 60,
+    "quarters": "355/2",
+    "heads": 1003,
+    "voicesByBar": 141,
+    "partialBars": [
+      [
+        1,
+        "1/2",
+        "3"
+      ]
+    ],
+    "restsByOffset": {}
+  },
+  "imslp_mendelssohn-songs-without-words-op62-6": {
+    "xmlSha256": "44f7159c2031410894d7b35486c5b6c4a2081626a0ded273d8786fe1d935d576",
+    "measures": 90,
+    "quarters": "180",
+    "heads": 1179,
+    "voicesByBar": 259,
+    "partialBars": [],
+    "restsByOffset": {}
+  },
+  "mendelssohn_op67_1": {
+    "xmlSha256": "55a9289e4a5f0059ca749360d04b7b167996a3e5af61020f86139eccb38664bb",
+    "measures": 37,
+    "quarters": "148",
+    "heads": 937,
+    "voicesByBar": 88,
+    "partialBars": [],
+    "restsByOffset": {}
+  },
+  "mendelssohn_op67_2": {
+    "xmlSha256": "e1885725a682acd48c1cdbafbbbe329c76acf9e9977d63afa54f139296ff3f5a",
+    "measures": 57,
+    "quarters": "339/2",
+    "heads": 1399,
+    "voicesByBar": 163,
+    "partialBars": [
+      [
+        1,
+        "3/2",
+        "3"
+      ]
+    ],
+    "restsByOffset": {}
+  },
+  "mendelssohn_op67_3": {
+    "xmlSha256": "0cdb907c462737da746e57e01d9b241d66d202a28f5e8835309e89f7e64409ce",
+    "measures": 50,
+    "quarters": "99",
+    "heads": 930,
+    "voicesByBar": 154,
+    "partialBars": [
+      [
+        1,
+        "1",
+        "2"
+      ]
+    ],
+    "restsByOffset": {}
+  },
+  "mendelssohn_op67_4": {
+    "xmlSha256": "d8471f05c27f2d72ad2c0c8e7fba36046888be72de858f656255640786c27020",
+    "measures": 96,
+    "quarters": "288",
+    "heads": 2039,
+    "voicesByBar": 252,
+    "partialBars": [],
+    "restsByOffset": {}
+  },
+  "mendelssohn_op67_5": {
+    "xmlSha256": "8140c1c9c6c788466e91cad5ed909512a7b0851ae26596a70ed4ab214a680fd7",
+    "measures": 37,
+    "quarters": "111",
+    "heads": 725,
+    "voicesByBar": 132,
+    "partialBars": [],
+    "restsByOffset": {}
+  },
+  "mendelssohn_op67_6": {
+    "xmlSha256": "ba929085c1b5f5647695ae9707266d4afd31caba6e7de7a2c1bf69717fe100bd",
+    "measures": 113,
+    "quarters": "339/2",
+    "heads": 1232,
+    "voicesByBar": 309,
+    "partialBars": [],
+    "restsByOffset": {}
+  },
+  "mendelssohn_op85_2": {
+    "xmlSha256": "dc96ab797d6a1cc205bdbc03a941751c2c3a31f048bc77e293f587cdda2e75a4",
+    "measures": 46,
+    "quarters": "182",
+    "heads": 583,
+    "voicesByBar": 152,
+    "partialBars": [
+      [
+        1,
+        "2",
+        "4"
+      ]
+    ],
+    "restsByOffset": {}
+  },
+  "mendelssohn_op85_3": {
+    "xmlSha256": "71027ec2e8dcc4f30cb939c4926b09dcfcfe9b713fb51d02d1362a432bfdd8e1",
+    "measures": 48,
+    "quarters": "192",
+    "heads": 1926,
+    "voicesByBar": 167,
+    "partialBars": [],
+    "restsByOffset": {}
+  },
+  "mendelssohn_op85_4": {
+    "xmlSha256": "53dc32895f730279afb281d5e92df6ae3c00cf0a207a91f04b7089d07390e412",
+    "measures": 37,
+    "quarters": "148",
+    "heads": 897,
+    "voicesByBar": 132,
+    "partialBars": [],
+    "restsByOffset": {}
+  },
+  "mendelssohn_op85_5": {
+    "xmlSha256": "91fd1820d84d01ae4915e7636230308819dece1605a46f5e834e69e7b2bb5ae7",
+    "measures": 37,
+    "quarters": "577/4",
+    "heads": 936,
+    "voicesByBar": 122,
+    "partialBars": [
+      [
+        1,
+        "9/4",
+        "4"
+      ],
+      [
+        37,
+        "2",
+        "4"
+      ]
+    ],
+    "restsByOffset": {}
+  },
+  "mendelssohn_op85_6": {
+    "xmlSha256": "cb209785ba11d10c0a4cbe4e500e238aff64e1782cd51280499f02c7e99fc7ee",
+    "measures": 74,
+    "quarters": "148",
+    "heads": 1311,
+    "voicesByBar": 220,
+    "partialBars": [],
+    "restsByOffset": {}
+  },
+  "mendelssohn_op102_1": {
+    "xmlSha256": "5b8f3b6cc35d2ed0e54dbabc6119620b2fc9ab1aeb94ccfd2ad376d4d9945418",
+    "measures": 40,
+    "quarters": "159",
+    "heads": 1523,
+    "voicesByBar": 118,
+    "partialBars": [
+      [
+        40,
+        "3",
+        "4"
+      ]
+    ],
+    "restsByOffset": {}
+  },
+  "mendelssohn_op102_2": {
+    "xmlSha256": "99b7b38b8d290b4f4da316896541a52b402576c6b5b1466f4d7229adf00e3a87",
+    "measures": 31,
+    "quarters": "61",
+    "heads": 727,
+    "voicesByBar": 97,
+    "partialBars": [
+      [
+        1,
+        "1",
+        "2"
+      ]
+    ],
+    "restsByOffset": {}
+  },
+  "mendelssohn_op102_4": {
+    "xmlSha256": "e7a9533ec6f69bfd4f39e3d24bb077f5dda69135670050a44810e60b7592c89a",
+    "measures": 40,
+    "quarters": "160",
+    "heads": 827,
+    "voicesByBar": 85,
+    "partialBars": [],
+    "restsByOffset": {}
+  },
+  "mendelssohn_op102_5": {
+    "xmlSha256": "62ae54b7c000e09ac6c46f048dfaf4116dff61f1b0366466ad222023aba225a7",
+    "measures": 73,
+    "quarters": "146",
+    "heads": 1036,
+    "voicesByBar": 232,
+    "partialBars": [],
+    "restsByOffset": {}
+  },
+  "mendelssohn_op102_6": {
+    "xmlSha256": "aebd11d953688f94b05fe1086d96f8b0344e476acb077211ec2ec99988e4d5bb",
+    "measures": 33,
+    "quarters": "132",
+    "heads": 644,
+    "voicesByBar": 100,
+    "partialBars": [],
+    "restsByOffset": {}
+  }
+}

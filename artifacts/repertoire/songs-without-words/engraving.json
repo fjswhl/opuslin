@@ -1,0 +1,987 @@
+{
+  "pdmx_4889297": {
+    "reprint": {
+      "id": "4889297",
+      "bars": 50,
+      "duration": "200",
+      "barsReengraved": 50,
+      "durationReengraved": "200",
+      "heads": 1097,
+      "grace": 0,
+      "graceDifference": 0,
+      "pages": 3,
+      "times": [],
+      "sourceOnly": [],
+      "exportOnly": []
+    },
+    "allHeads": {
+      "published": 1107,
+      "other": 1107,
+      "same": 1107,
+      "diff": {}
+    }
+  },
+  "mendelssohn_op19_2": {
+    "reprint": {
+      "id": "mendelssohn-op19-2",
+      "bars": 92,
+      "duration": "137",
+      "barsReengraved": 92,
+      "durationReengraved": "137",
+      "heads": 858,
+      "grace": 19,
+      "graceDifference": 0,
+      "pages": 2,
+      "times": [],
+      "sourceOnly": [],
+      "exportOnly": []
+    },
+    "allHeads": {
+      "published": 898,
+      "other": 898,
+      "same": 898,
+      "diff": {}
+    }
+  },
+  "pdmx_5361920": {
+    "reprint": {
+      "id": "5361920",
+      "bars": 102,
+      "duration": "300",
+      "barsReengraved": 102,
+      "durationReengraved": "300",
+      "heads": 1866,
+      "grace": 0,
+      "graceDifference": 0,
+      "pages": 5,
+      "times": [],
+      "sourceOnly": [],
+      "exportOnly": []
+    },
+    "allHeads": {
+      "published": 1911,
+      "other": 1911,
+      "same": 1911,
+      "diff": {}
+    }
+  },
+  "mendelssohn_op19_4": {
+    "reprint": {
+      "id": "mendelssohn-op19-4",
+      "bars": 30,
+      "duration": "120",
+      "barsReengraved": 30,
+      "durationReengraved": "120",
+      "heads": 583,
+      "grace": 2,
+      "graceDifference": 0,
+      "pages": 2,
+      "times": [],
+      "sourceOnly": [],
+      "exportOnly": []
+    },
+    "allHeads": {
+      "published": 594,
+      "other": 594,
+      "same": 594,
+      "diff": {}
+    }
+  },
+  "lib_d9098b99da4711": {
+    "reprint": {
+      "id": "mendelssohn-bartholdy-inquietude-op-19-no-5",
+      "bars": 88,
+      "duration": "517",
+      "barsReengraved": 88,
+      "durationReengraved": "517",
+      "heads": 1621,
+      "grace": 3,
+      "graceDifference": 0,
+      "pages": 7,
+      "times": [],
+      "sourceOnly": [],
+      "exportOnly": []
+    },
+    "allHeads": {
+      "published": 1660,
+      "other": 1660,
+      "same": 1660,
+      "diff": {}
+    }
+  },
+  "pdmx_5911734": {
+    "reprint": {
+      "id": "5911734",
+      "bars": 41,
+      "duration": "164",
+      "barsReengraved": 41,
+      "durationReengraved": "164",
+      "heads": 931,
+      "grace": 0,
+      "graceDifference": 0,
+      "pages": 4,
+      "times": [],
+      "sourceOnly": [],
+      "exportOnly": [
+        [
+          13,
+          "0",
+          46,
+          1
+        ]
+      ]
+    },
+    "allHeads": {
+      "published": 955,
+      "other": 955,
+      "same": 955,
+      "diff": {}
+    }
+  },
+  "mendelssohn_op30_2": {
+    "reprint": {
+      "id": "mendelssohn-op30-2",
+      "bars": 109,
+      "duration": "649/4",
+      "barsReengraved": 109,
+      "durationReengraved": "649/4",
+      "heads": 1564,
+      "grace": 3,
+      "graceDifference": 0,
+      "pages": 3,
+      "times": [],
+      "sourceOnly": [],
+      "exportOnly": []
+    },
+    "allHeads": {
+      "published": 1580,
+      "other": 1580,
+      "same": 1580,
+      "diff": {}
+    }
+  },
+  "mendelssohn_op30_3": {
+    "reprint": {
+      "id": "mendelssohn-op30-3",
+      "bars": 28,
+      "duration": "108",
+      "barsReengraved": 28,
+      "durationReengraved": "108",
+      "heads": 441,
+      "grace": 0,
+      "graceDifference": 0,
+      "pages": 1,
+      "times": [],
+      "sourceOnly": [],
+      "exportOnly": []
+    },
+    "allHeads": {
+      "published": 442,
+      "other": 442,
+      "same": 442,
+      "diff": {}
+    }
+  },
+  "mendelssohn_op30_4": {
+    "reprint": {
+      "id": "mendelssohn-op30-4",
+      "bars": 147,
+      "duration": "441/2",
+      "barsReengraved": 147,
+      "durationReengraved": "441/2",
+      "heads": 2451,
+      "grace": 2,
+      "graceDifference": 0,
+      "pages": 4,
+      "times": [],
+      "sourceOnly": [],
+      "exportOnly": [
+        [
+          36,
+          "0",
+          43,
+          1
+        ]
+      ]
+    },
+    "allHeads": {
+      "published": 2469,
+      "other": 2469,
+      "same": 2469,
+      "diff": {}
+    }
+  },
+  "mendelssohn_op30_5": {
+    "reprint": {
+      "id": "mendelssohn-op30-5",
+      "bars": 48,
+      "duration": "92",
+      "barsReengraved": 48,
+      "durationReengraved": "92",
+      "heads": 1085,
+      "grace": 0,
+      "graceDifference": 0,
+      "pages": 3,
+      "times": [],
+      "sourceOnly": [],
+      "exportOnly": []
+    },
+    "allHeads": {
+      "published": 1093,
+      "other": 1093,
+      "same": 1093,
+      "diff": {}
+    }
+  },
+  "mendelssohn_op38_1": {
+    "reprint": {
+      "id": "mendelssohn-op38-1",
+      "bars": 63,
+      "duration": "378",
+      "barsReengraved": 63,
+      "durationReengraved": "378",
+      "heads": 1191,
+      "grace": 2,
+      "graceDifference": 0,
+      "pages": 4,
+      "times": [],
+      "sourceOnly": [],
+      "exportOnly": []
+    },
+    "allHeads": {
+      "published": 1194,
+      "other": 1194,
+      "same": 1194,
+      "diff": {}
+    }
+  },
+  "mendelssohn_op38_2": {
+    "reprint": {
+      "id": "mendelssohn-op38-2",
+      "bars": 71,
+      "duration": "142",
+      "barsReengraved": 71,
+      "durationReengraved": "142",
+      "heads": 1099,
+      "grace": 0,
+      "graceDifference": 0,
+      "pages": 4,
+      "times": [],
+      "sourceOnly": [],
+      "exportOnly": []
+    },
+    "allHeads": {
+      "published": 1104,
+      "other": 1104,
+      "same": 1104,
+      "diff": {}
+    }
+  },
+  "mendelssohn_op38_3": {
+    "reprint": {
+      "id": "mendelssohn-op38-3",
+      "bars": 73,
+      "duration": "219",
+      "barsReengraved": 73,
+      "durationReengraved": "219",
+      "heads": 1768,
+      "grace": 0,
+      "graceDifference": 0,
+      "pages": 6,
+      "times": [],
+      "sourceOnly": [],
+      "exportOnly": []
+    },
+    "allHeads": {
+      "published": 1771,
+      "other": 1771,
+      "same": 1771,
+      "diff": {}
+    }
+  },
+  "mendelssohn_op38_4": {
+    "reprint": {
+      "id": "mendelssohn-op38-4",
+      "bars": 30,
+      "duration": "120",
+      "barsReengraved": 30,
+      "durationReengraved": "120",
+      "heads": 764,
+      "grace": 7,
+      "graceDifference": 0,
+      "pages": 2,
+      "times": [],
+      "sourceOnly": [],
+      "exportOnly": []
+    },
+    "allHeads": {
+      "published": 776,
+      "other": 776,
+      "same": 776,
+      "diff": {}
+    }
+  },
+  "mendelssohn_op38_5": {
+    "reprint": {
+      "id": "mendelssohn-op38-5",
+      "bars": 55,
+      "duration": "649/2",
+      "barsReengraved": 55,
+      "durationReengraved": "649/2",
+      "heads": 2354,
+      "grace": 8,
+      "graceDifference": 0,
+      "pages": 5,
+      "times": [],
+      "sourceOnly": [],
+      "exportOnly": []
+    },
+    "allHeads": {
+      "published": 2418,
+      "other": 2418,
+      "same": 2418,
+      "diff": {}
+    }
+  },
+  "mendelssohn_op38_6": {
+    "reprint": {
+      "id": "mendelssohn-op38-6",
+      "bars": 51,
+      "duration": "153",
+      "barsReengraved": 51,
+      "durationReengraved": "153",
+      "heads": 1263,
+      "grace": 0,
+      "graceDifference": 0,
+      "pages": 4,
+      "times": [],
+      "sourceOnly": [],
+      "exportOnly": []
+    },
+    "allHeads": {
+      "published": 1282,
+      "other": 1282,
+      "same": 1282,
+      "diff": {}
+    }
+  },
+  "mendelssohn_op53_1": {
+    "reprint": {
+      "id": "mendelssohn-op53-1",
+      "bars": 64,
+      "duration": "384",
+      "barsReengraved": 64,
+      "durationReengraved": "384",
+      "heads": 1239,
+      "grace": 16,
+      "graceDifference": 0,
+      "pages": 4,
+      "times": [],
+      "sourceOnly": [],
+      "exportOnly": []
+    },
+    "allHeads": {
+      "published": 1268,
+      "other": 1268,
+      "same": 1268,
+      "diff": {}
+    }
+  },
+  "mendelssohn_op53_2": {
+    "reprint": {
+      "id": "mendelssohn-op53-2",
+      "bars": 77,
+      "duration": "231",
+      "barsReengraved": 77,
+      "durationReengraved": "231",
+      "heads": 1831,
+      "grace": 9,
+      "graceDifference": 0,
+      "pages": 4,
+      "times": [],
+      "sourceOnly": [],
+      "exportOnly": []
+    },
+    "allHeads": {
+      "published": 1847,
+      "other": 1847,
+      "same": 1847,
+      "diff": {}
+    }
+  },
+  "mendelssohn_op53_3": {
+    "reprint": {
+      "id": "mendelssohn-op53-3",
+      "bars": 125,
+      "duration": "375",
+      "barsReengraved": 125,
+      "durationReengraved": "375",
+      "heads": 2248,
+      "grace": 4,
+      "graceDifference": 0,
+      "pages": 5,
+      "times": [],
+      "sourceOnly": [],
+      "exportOnly": []
+    },
+    "allHeads": {
+      "published": 2284,
+      "other": 2284,
+      "same": 2284,
+      "diff": {}
+    }
+  },
+  "mendelssohn_op53_4": {
+    "reprint": {
+      "id": "mendelssohn-op53-4",
+      "bars": 30,
+      "duration": "135",
+      "barsReengraved": 30,
+      "durationReengraved": "135",
+      "heads": 814,
+      "grace": 4,
+      "graceDifference": 0,
+      "pages": 2,
+      "times": [],
+      "sourceOnly": [],
+      "exportOnly": []
+    },
+    "allHeads": {
+      "published": 845,
+      "other": 845,
+      "same": 845,
+      "diff": {}
+    }
+  },
+  "mendelssohn_op53_6": {
+    "reprint": {
+      "id": "mendelssohn-op53-6",
+      "bars": 126,
+      "duration": "378",
+      "barsReengraved": 126,
+      "durationReengraved": "378",
+      "heads": 2628,
+      "grace": 8,
+      "graceDifference": 0,
+      "pages": 6,
+      "times": [],
+      "sourceOnly": [],
+      "exportOnly": []
+    },
+    "allHeads": {
+      "published": 2639,
+      "other": 2639,
+      "same": 2639,
+      "diff": {}
+    }
+  },
+  "imslp_mendelssohn-songs-without-words-op62-1": {
+    "reprint": {
+      "id": "mendelssohn-songs-without-words-op62-1",
+      "bars": 42,
+      "duration": "164",
+      "barsReengraved": 42,
+      "durationReengraved": "164",
+      "heads": 804,
+      "grace": 5,
+      "graceDifference": 0,
+      "pages": 2,
+      "times": [],
+      "sourceOnly": [],
+      "exportOnly": []
+    },
+    "allHeads": {
+      "published": 811,
+      "other": 811,
+      "same": 811,
+      "diff": {}
+    }
+  },
+  "imslp_mendelssohn-songs-without-words-op62-2": {
+    "reprint": {
+      "id": "mendelssohn-songs-without-words-op62-2",
+      "bars": 57,
+      "duration": "342",
+      "barsReengraved": 57,
+      "durationReengraved": "342",
+      "heads": 2036,
+      "grace": 0,
+      "graceDifference": 0,
+      "pages": 4,
+      "times": [],
+      "sourceOnly": [],
+      "exportOnly": []
+    },
+    "allHeads": {
+      "published": 2059,
+      "other": 2059,
+      "same": 2059,
+      "diff": {}
+    }
+  },
+  "imslp_mendelssohn-songs-without-words-op62-3": {
+    "reprint": {
+      "id": "mendelssohn-songs-without-words-op62-3",
+      "bars": 49,
+      "duration": "385/4",
+      "barsReengraved": 49,
+      "durationReengraved": "385/4",
+      "heads": 1007,
+      "grace": 0,
+      "graceDifference": 0,
+      "pages": 2,
+      "times": [],
+      "sourceOnly": [],
+      "exportOnly": []
+    },
+    "allHeads": {
+      "published": 1018,
+      "other": 1018,
+      "same": 1018,
+      "diff": {}
+    }
+  },
+  "imslp_mendelssohn-songs-without-words-op62-4": {
+    "reprint": {
+      "id": "mendelssohn-songs-without-words-op62-4",
+      "bars": 41,
+      "duration": "171",
+      "barsReengraved": 41,
+      "durationReengraved": "171",
+      "heads": 756,
+      "grace": 2,
+      "graceDifference": 0,
+      "pages": 2,
+      "times": [],
+      "sourceOnly": [],
+      "exportOnly": []
+    },
+    "allHeads": {
+      "published": 854,
+      "other": 854,
+      "same": 854,
+      "diff": {}
+    }
+  },
+  "mendelssohn_op62_5": {
+    "reprint": {
+      "id": "mendelssohn_op62_5",
+      "bars": 60,
+      "duration": "355/2",
+      "barsReengraved": 60,
+      "durationReengraved": "355/2",
+      "heads": 953,
+      "grace": 20,
+      "graceDifference": 0,
+      "pages": 3,
+      "times": [],
+      "sourceOnly": [],
+      "exportOnly": [
+        [
+          8,
+          "3/2",
+          63,
+          1
+        ],
+        [
+          17,
+          "3/2",
+          69,
+          1
+        ],
+        [
+          17,
+          "3/2",
+          75,
+          1
+        ],
+        [
+          17,
+          "3/2",
+          78,
+          1
+        ]
+      ]
+    },
+    "allHeads": {
+      "published": 1003,
+      "other": 1003,
+      "same": 1003,
+      "diff": {}
+    }
+  },
+  "imslp_mendelssohn-songs-without-words-op62-6": {
+    "reprint": {
+      "id": "mendelssohn-songs-without-words-op62-6",
+      "bars": 90,
+      "duration": "180",
+      "barsReengraved": 90,
+      "durationReengraved": "180",
+      "heads": 694,
+      "grace": 469,
+      "graceDifference": 0,
+      "pages": 3,
+      "times": [],
+      "sourceOnly": [],
+      "exportOnly": []
+    },
+    "allHeads": {
+      "published": 1179,
+      "other": 1179,
+      "same": 1179,
+      "diff": {}
+    }
+  },
+  "mendelssohn_op67_1": {
+    "reprint": {
+      "id": "mendelssohn-op67-1",
+      "bars": 37,
+      "duration": "148",
+      "barsReengraved": 37,
+      "durationReengraved": "148",
+      "heads": 928,
+      "grace": 2,
+      "graceDifference": 0,
+      "pages": 3,
+      "times": [],
+      "sourceOnly": [],
+      "exportOnly": []
+    },
+    "allHeads": {
+      "published": 937,
+      "other": 937,
+      "same": 937,
+      "diff": {}
+    }
+  },
+  "mendelssohn_op67_2": {
+    "reprint": {
+      "id": "mendelssohn-op67-2",
+      "bars": 57,
+      "duration": "339/2",
+      "barsReengraved": 57,
+      "durationReengraved": "339/2",
+      "heads": 1344,
+      "grace": 12,
+      "graceDifference": 0,
+      "pages": 3,
+      "times": [],
+      "sourceOnly": [],
+      "exportOnly": []
+    },
+    "allHeads": {
+      "published": 1399,
+      "other": 1399,
+      "same": 1399,
+      "diff": {}
+    }
+  },
+  "mendelssohn_op67_3": {
+    "reprint": {
+      "id": "mendelssohn-op67-3",
+      "bars": 50,
+      "duration": "99",
+      "barsReengraved": 50,
+      "durationReengraved": "99",
+      "heads": 851,
+      "grace": 2,
+      "graceDifference": 0,
+      "pages": 2,
+      "times": [],
+      "sourceOnly": [],
+      "exportOnly": []
+    },
+    "allHeads": {
+      "published": 930,
+      "other": 930,
+      "same": 930,
+      "diff": {}
+    }
+  },
+  "mendelssohn_op67_4": {
+    "reprint": {
+      "id": "mendelssohn-op67-4",
+      "bars": 96,
+      "duration": "288",
+      "barsReengraved": 96,
+      "durationReengraved": "288",
+      "heads": 2015,
+      "grace": 17,
+      "graceDifference": 0,
+      "pages": 5,
+      "times": [],
+      "sourceOnly": [],
+      "exportOnly": []
+    },
+    "allHeads": {
+      "published": 2039,
+      "other": 2039,
+      "same": 2039,
+      "diff": {}
+    }
+  },
+  "mendelssohn_op67_5": {
+    "reprint": {
+      "id": "mendelssohn-op67-5",
+      "bars": 37,
+      "duration": "111",
+      "barsReengraved": 37,
+      "durationReengraved": "111",
+      "heads": 695,
+      "grace": 0,
+      "graceDifference": 0,
+      "pages": 2,
+      "times": [],
+      "sourceOnly": [],
+      "exportOnly": []
+    },
+    "allHeads": {
+      "published": 725,
+      "other": 725,
+      "same": 725,
+      "diff": {}
+    }
+  },
+  "mendelssohn_op67_6": {
+    "reprint": {
+      "id": "mendelssohn-op67-6",
+      "bars": 113,
+      "duration": "339/2",
+      "barsReengraved": 113,
+      "durationReengraved": "339/2",
+      "heads": 1188,
+      "grace": 36,
+      "graceDifference": 0,
+      "pages": 3,
+      "times": [],
+      "sourceOnly": [],
+      "exportOnly": []
+    },
+    "allHeads": {
+      "published": 1232,
+      "other": 1232,
+      "same": 1232,
+      "diff": {}
+    }
+  },
+  "mendelssohn_op85_2": {
+    "reprint": {
+      "id": "mendelssohn-op85-2",
+      "bars": 46,
+      "duration": "182",
+      "barsReengraved": 46,
+      "durationReengraved": "182",
+      "heads": 577,
+      "grace": 0,
+      "graceDifference": 0,
+      "pages": 2,
+      "times": [],
+      "sourceOnly": [],
+      "exportOnly": []
+    },
+    "allHeads": {
+      "published": 583,
+      "other": 583,
+      "same": 583,
+      "diff": {}
+    }
+  },
+  "mendelssohn_op85_3": {
+    "reprint": {
+      "id": "mendelssohn-op85-3",
+      "bars": 48,
+      "duration": "192",
+      "barsReengraved": 48,
+      "durationReengraved": "192",
+      "heads": 1920,
+      "grace": 0,
+      "graceDifference": 0,
+      "pages": 4,
+      "times": [],
+      "sourceOnly": [],
+      "exportOnly": []
+    },
+    "allHeads": {
+      "published": 1926,
+      "other": 1926,
+      "same": 1926,
+      "diff": {}
+    }
+  },
+  "mendelssohn_op85_4": {
+    "reprint": {
+      "id": "mendelssohn-op85-4",
+      "bars": 37,
+      "duration": "148",
+      "barsReengraved": 37,
+      "durationReengraved": "148",
+      "heads": 874,
+      "grace": 1,
+      "graceDifference": 0,
+      "pages": 3,
+      "times": [],
+      "sourceOnly": [],
+      "exportOnly": []
+    },
+    "allHeads": {
+      "published": 897,
+      "other": 897,
+      "same": 897,
+      "diff": {}
+    }
+  },
+  "mendelssohn_op85_5": {
+    "reprint": {
+      "id": "mendelssohn-op85-5",
+      "bars": 37,
+      "duration": "577/4",
+      "barsReengraved": 37,
+      "durationReengraved": "577/4",
+      "heads": 906,
+      "grace": 3,
+      "graceDifference": 0,
+      "pages": 2,
+      "times": [],
+      "sourceOnly": [],
+      "exportOnly": []
+    },
+    "allHeads": {
+      "published": 936,
+      "other": 936,
+      "same": 936,
+      "diff": {}
+    }
+  },
+  "mendelssohn_op85_6": {
+    "reprint": {
+      "id": "mendelssohn-op85-6",
+      "bars": 74,
+      "duration": "148",
+      "barsReengraved": 74,
+      "durationReengraved": "148",
+      "heads": 1300,
+      "grace": 0,
+      "graceDifference": 0,
+      "pages": 3,
+      "times": [],
+      "sourceOnly": [],
+      "exportOnly": []
+    },
+    "allHeads": {
+      "published": 1311,
+      "other": 1311,
+      "same": 1311,
+      "diff": {}
+    }
+  },
+  "mendelssohn_op102_1": {
+    "reprint": {
+      "id": "mendelssohn-op102-1",
+      "bars": 40,
+      "duration": "159",
+      "barsReengraved": 40,
+      "durationReengraved": "159",
+      "heads": 1514,
+      "grace": 0,
+      "graceDifference": 0,
+      "pages": 2,
+      "times": [],
+      "sourceOnly": [],
+      "exportOnly": []
+    },
+    "allHeads": {
+      "published": 1523,
+      "other": 1523,
+      "same": 1523,
+      "diff": {}
+    }
+  },
+  "mendelssohn_op102_2": {
+    "reprint": {
+      "id": "mendelssohn-op102-2",
+      "bars": 31,
+      "duration": "61",
+      "barsReengraved": 31,
+      "durationReengraved": "61",
+      "heads": 711,
+      "grace": 0,
+      "graceDifference": 0,
+      "pages": 1,
+      "times": [],
+      "sourceOnly": [],
+      "exportOnly": []
+    },
+    "allHeads": {
+      "published": 727,
+      "other": 727,
+      "same": 727,
+      "diff": {}
+    }
+  },
+  "mendelssohn_op102_4": {
+    "reprint": {
+      "id": "mendelssohn-op102-4",
+      "bars": 40,
+      "duration": "160",
+      "barsReengraved": 40,
+      "durationReengraved": "160",
+      "heads": 814,
+      "grace": 0,
+      "graceDifference": 0,
+      "pages": 2,
+      "times": [],
+      "sourceOnly": [],
+      "exportOnly": []
+    },
+    "allHeads": {
+      "published": 827,
+      "other": 827,
+      "same": 827,
+      "diff": {}
+    }
+  },
+  "mendelssohn_op102_5": {
+    "reprint": {
+      "id": "mendelssohn-op102-5",
+      "bars": 73,
+      "duration": "146",
+      "barsReengraved": 73,
+      "durationReengraved": "146",
+      "heads": 983,
+      "grace": 7,
+      "graceDifference": 0,
+      "pages": 2,
+      "times": [],
+      "sourceOnly": [],
+      "exportOnly": []
+    },
+    "allHeads": {
+      "published": 1036,
+      "other": 1036,
+      "same": 1036,
+      "diff": {}
+    }
+  },
+  "mendelssohn_op102_6": {
+    "reprint": {
+      "id": "mendelssohn-op102-6",
+      "bars": 33,
+      "duration": "132",
+      "barsReengraved": 33,
+      "durationReengraved": "132",
+      "heads": 637,
+      "grace": 0,
+      "graceDifference": 0,
+      "pages": 1,
+      "times": [],
+      "sourceOnly": [],
+      "exportOnly": []
+    },
+    "allHeads": {
+      "published": 644,
+      "other": 644,
+      "same": 644,
+      "diff": {}
+    }
+  }
+}

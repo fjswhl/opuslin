@@ -151,7 +151,10 @@ def verify(slug):
             expect(credits.locator("a").last).to_have_attribute("href", r["licenseUrl"])
             expect(credits.locator("a").last).to_have_text(r["license"])
             meta = page.locator(".source-meta")
-            expect(meta).to_contain_text(r["transcriber"])
+            # PDMX identifies the uploader. Do not assume that person engraved the score.
+            expect(meta).to_contain_text(r.get("transcriber") or r["uploader"])
+            if r.get("transcriber") and r.get("uploader"):
+                expect(meta).to_contain_text(r["uploader"])
             assert ("仅限非商业用途" in meta.text_content()) == r["license"].startswith("CC BY-NC")
         digest = page.locator("#sourceDownload").evaluate("""async a => {
           const res = await fetch(a.href);

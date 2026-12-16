@@ -1,0 +1,1507 @@
+{
+  "pdmx_4889297": {
+    "modes": [
+      {
+        "bars": 50,
+        "compact": false,
+        "graceGroups": 0,
+        "graceIssues": [],
+        "heads": 1140,
+        "minGap": [
+          3,
+          1,
+          2,
+          2
+        ],
+        "overruns": 0,
+        "pages": 5
+      },
+      {
+        "bars": 50,
+        "compact": true,
+        "graceGroups": 0,
+        "graceIssues": [],
+        "heads": 1140,
+        "minGap": [
+          11.29,
+          19,
+          49,
+          1
+        ],
+        "overruns": 0,
+        "pages": 19
+      }
+    ],
+    "sha256": "ee145bebe8e919206116d1121d54a399d52a8ab5d0d66f93b15173ea69c80efa"
+  },
+  "mendelssohn_op19_2": {
+    "modes": [
+      {
+        "bars": 92,
+        "compact": false,
+        "graceGroups": 0,
+        "graceIssues": [],
+        "heads": 931,
+        "minGap": [
+          3.54,
+          1,
+          11,
+          2
+        ],
+        "overruns": 0,
+        "pages": 3
+      },
+      {
+        "bars": 92,
+        "compact": true,
+        "graceGroups": 0,
+        "graceIssues": [],
+        "heads": 931,
+        "minGap": [
+          4.26,
+          6,
+          67,
+          2
+        ],
+        "overruns": 0,
+        "pages": 8
+      }
+    ],
+    "sha256": "228c40ef628bed6e63f32e06a36147696a1d8e459ecd28fcbac9c7243304312f"
+  },
+  "pdmx_5361920": {
+    "modes": [
+      {
+        "bars": 102,
+        "compact": false,
+        "graceGroups": 0,
+        "graceIssues": [],
+        "heads": 2036,
+        "minGap": [
+          2,
+          1,
+          6,
+          1
+        ],
+        "overruns": 0,
+        "pages": 4
+      },
+      {
+        "bars": 102,
+        "compact": true,
+        "graceGroups": 0,
+        "graceIssues": [],
+        "heads": 2036,
+        "minGap": [
+          5.17,
+          13,
+          97,
+          1
+        ],
+        "overruns": 0,
+        "pages": 14
+      }
+    ],
+    "sha256": "cd913f3f3161cf2de58dcdcd994807392968f76980b17d15e9bfbaa5f6f8f088"
+  },
+  "mendelssohn_op19_4": {
+    "modes": [
+      {
+        "bars": 30,
+        "compact": false,
+        "graceGroups": 0,
+        "graceIssues": [],
+        "heads": 657,
+        "minGap": [
+          5.24,
+          1,
+          10,
+          1
+        ],
+        "overruns": 0,
+        "pages": 2
+      },
+      {
+        "bars": 30,
+        "compact": true,
+        "graceGroups": 0,
+        "graceIssues": [],
+        "heads": 657,
+        "minGap": [
+          4.49,
+          3,
+          13,
+          1
+        ],
+        "overruns": 0,
+        "pages": 6
+      }
+    ],
+    "sha256": "43e9b9e2406019b0e6e173d95d149c1922549e49b30f4650fd0cec6085494bba"
+  },
+  "lib_d9098b99da4711": {
+    "modes": [
+      {
+        "bars": 88,
+        "compact": false,
+        "graceGroups": 0,
+        "graceIssues": [],
+        "heads": 1848,
+        "minGap": [
+          3.63,
+          1,
+          4,
+          1
+        ],
+        "overruns": 0,
+        "pages": 6
+      },
+      {
+        "bars": 88,
+        "compact": true,
+        "graceGroups": 0,
+        "graceIssues": [],
+        "heads": 1848,
+        "minGap": [
+          2.99,
+          20,
+          73,
+          2
+        ],
+        "overruns": 0,
+        "pages": 23
+      }
+    ],
+    "sha256": "e984b5145a7ff8e2493f52585f023f6344224baa0f39abe635233c7ca140e913"
+  },
+  "pdmx_5911734": {
+    "modes": [
+      {
+        "bars": 41,
+        "compact": false,
+        "graceGroups": 0,
+        "graceIssues": [],
+        "heads": 1125,
+        "minGap": [
+          2,
+          2,
+          18,
+          2
+        ],
+        "overruns": 0,
+        "pages": 4
+      },
+      {
+        "bars": 41,
+        "compact": true,
+        "graceGroups": 0,
+        "graceIssues": [],
+        "heads": 1125,
+        "minGap": [
+          4.15,
+          12,
+          28,
+          2
+        ],
+        "overruns": 0,
+        "pages": 16
+      }
+    ],
+    "sha256": "09fe76f45f0d34142903cd22d45e49498e399937070be8583ccdf972de003cbf"
+  },
+  "mendelssohn_op30_2": {
+    "modes": [
+      {
+        "bars": 109,
+        "compact": false,
+        "graceGroups": 0,
+        "graceIssues": [],
+        "heads": 1748,
+        "minGap": [
+          3.89,
+          1,
+          8,
+          2
+        ],
+        "overruns": 0,
+        "pages": 4
+      },
+      {
+        "bars": 109,
+        "compact": true,
+        "graceGroups": 0,
+        "graceIssues": [],
+        "heads": 1748,
+        "minGap": [
+          4.18,
+          11,
+          100,
+          2
+        ],
+        "overruns": 0,
+        "pages": 12
+      }
+    ],
+    "sha256": "73a7e43f420a08b3f6906cf24ad20575712ba6e7fa1ed3dbf9f3dccb7a5f9f59"
+  },
+  "mendelssohn_op30_3": {
+    "modes": [
+      {
+        "bars": 28,
+        "compact": false,
+        "graceGroups": 0,
+        "graceIssues": [],
+        "heads": 496,
+        "minGap": [
+          2.69,
+          1,
+          4,
+          1
+        ],
+        "overruns": 0,
+        "pages": 2
+      },
+      {
+        "bars": 28,
+        "compact": true,
+        "graceGroups": 0,
+        "graceIssues": [],
+        "heads": 496,
+        "minGap": [
+          4.32,
+          1,
+          4,
+          1
+        ],
+        "overruns": 0,
+        "pages": 5
+      }
+    ],
+    "sha256": "3263c4aa629dcde7cf6639671e24aadc91bc9ad53ad03189255078a50ad02cfb"
+  },
+  "mendelssohn_op30_4": {
+    "modes": [
+      {
+        "bars": 147,
+        "compact": false,
+        "graceGroups": 0,
+        "graceIssues": [],
+        "heads": 2738,
+        "minGap": [
+          3.56,
+          2,
+          47,
+          2
+        ],
+        "overruns": 0,
+        "pages": 5
+      },
+      {
+        "bars": 147,
+        "compact": true,
+        "graceGroups": 0,
+        "graceIssues": [],
+        "heads": 2738,
+        "minGap": [
+          4.05,
+          11,
+          94,
+          1
+        ],
+        "overruns": 0,
+        "pages": 17
+      }
+    ],
+    "sha256": "8de5fbf42f118fe4f01fc4d7ec963b406e911f50155f27ab5a5d205f3324a37e"
+  },
+  "mendelssohn_op30_5": {
+    "modes": [
+      {
+        "bars": 48,
+        "compact": false,
+        "graceGroups": 0,
+        "graceIssues": [],
+        "heads": 1144,
+        "minGap": [
+          2,
+          2,
+          18,
+          2
+        ],
+        "overruns": 0,
+        "pages": 4
+      },
+      {
+        "bars": 48,
+        "compact": true,
+        "graceGroups": 0,
+        "graceIssues": [],
+        "heads": 1144,
+        "minGap": [
+          5.29,
+          4,
+          15,
+          2
+        ],
+        "overruns": 0,
+        "pages": 14
+      }
+    ],
+    "sha256": "be4e71bab172d25458fed75c8eda7904751e866da7131517a36a084fed5ded58"
+  },
+  "mendelssohn_op38_1": {
+    "modes": [
+      {
+        "bars": 63,
+        "compact": false,
+        "graceGroups": 0,
+        "graceIssues": [],
+        "heads": 1501,
+        "minGap": [
+          3.65,
+          3,
+          38,
+          1
+        ],
+        "overruns": 0,
+        "pages": 5
+      },
+      {
+        "bars": 63,
+        "compact": true,
+        "graceGroups": 0,
+        "graceIssues": [],
+        "heads": 1501,
+        "minGap": [
+          3.5,
+          19,
+          61,
+          1
+        ],
+        "overruns": 0,
+        "pages": 19
+      }
+    ],
+    "sha256": "42834418f8dfaf1a0719f7b6350c3f4732d1ca83cb6bff7ea4aa3914ba1f3c38"
+  },
+  "mendelssohn_op38_2": {
+    "modes": [
+      {
+        "bars": 71,
+        "compact": false,
+        "graceGroups": 0,
+        "graceIssues": [],
+        "heads": 1397,
+        "minGap": [
+          4.39,
+          1,
+          5,
+          2
+        ],
+        "overruns": 0,
+        "pages": 3
+      },
+      {
+        "bars": 71,
+        "compact": true,
+        "graceGroups": 0,
+        "graceIssues": [],
+        "heads": 1397,
+        "minGap": [
+          4.2,
+          8,
+          51,
+          2
+        ],
+        "overruns": 0,
+        "pages": 11
+      }
+    ],
+    "sha256": "410bebb04b7a5751920ac0565d667b57ca9792f1f532f98404883f38f3f1b634"
+  },
+  "mendelssohn_op38_3": {
+    "modes": [
+      {
+        "bars": 73,
+        "compact": false,
+        "graceGroups": 0,
+        "graceIssues": [],
+        "heads": 1865,
+        "minGap": [
+          2.29,
+          4,
+          42,
+          2
+        ],
+        "overruns": 0,
+        "pages": 6
+      },
+      {
+        "bars": 73,
+        "compact": true,
+        "graceGroups": 0,
+        "graceIssues": [],
+        "heads": 1865,
+        "minGap": [
+          5.48,
+          22,
+          72,
+          2
+        ],
+        "overruns": 0,
+        "pages": 22
+      }
+    ],
+    "sha256": "f7aaafb3cf1c7e2ad7aa27554aeccd7641fe4eb37e6ab068aa21c9024cd8f8cb"
+  },
+  "mendelssohn_op38_4": {
+    "modes": [
+      {
+        "bars": 30,
+        "compact": false,
+        "graceGroups": 0,
+        "graceIssues": [],
+        "heads": 868,
+        "minGap": [
+          3.22,
+          2,
+          28,
+          2
+        ],
+        "overruns": 0,
+        "pages": 3
+      },
+      {
+        "bars": 30,
+        "compact": true,
+        "graceGroups": 0,
+        "graceIssues": [],
+        "heads": 868,
+        "minGap": [
+          4.22,
+          3,
+          21,
+          1
+        ],
+        "overruns": 0,
+        "pages": 5
+      }
+    ],
+    "sha256": "2b0541cbb1700f495654189c7a0ff2d350bb452c4bf7a1a9f5c690f32e8204fe"
+  },
+  "mendelssohn_op38_5": {
+    "modes": [
+      {
+        "bars": 55,
+        "compact": false,
+        "graceGroups": 0,
+        "graceIssues": [],
+        "heads": 2608,
+        "minGap": [
+          2,
+          4,
+          35,
+          2
+        ],
+        "overruns": 0,
+        "pages": 7
+      },
+      {
+        "bars": 55,
+        "compact": true,
+        "graceGroups": 0,
+        "graceIssues": [],
+        "heads": 2608,
+        "minGap": [
+          5.11,
+          1,
+          2,
+          1
+        ],
+        "overruns": 0,
+        "pages": 13
+      }
+    ],
+    "sha256": "ffb07524088e32de5ee5d0ba378d06a46aa415d36645099be17ac1807ef22841"
+  },
+  "mendelssohn_op38_6": {
+    "modes": [
+      {
+        "bars": 51,
+        "compact": false,
+        "graceGroups": 0,
+        "graceIssues": [],
+        "heads": 1452,
+        "minGap": [
+          6.9,
+          5,
+          46,
+          1
+        ],
+        "overruns": 0,
+        "pages": 5
+      },
+      {
+        "bars": 51,
+        "compact": true,
+        "graceGroups": 0,
+        "graceIssues": [],
+        "heads": 1452,
+        "minGap": [
+          8.66,
+          15,
+          45,
+          1
+        ],
+        "overruns": 0,
+        "pages": 16
+      }
+    ],
+    "sha256": "6f230538ac781c152158c6e12bf4e51601a14faa6d583cce89c803a7ba8ba9d2"
+  },
+  "mendelssohn_op53_1": {
+    "modes": [
+      {
+        "bars": 64,
+        "compact": false,
+        "graceGroups": 0,
+        "graceIssues": [],
+        "heads": 1500,
+        "minGap": [
+          2,
+          1,
+          1,
+          2
+        ],
+        "overruns": 0,
+        "pages": 5
+      },
+      {
+        "bars": 64,
+        "compact": true,
+        "graceGroups": 0,
+        "graceIssues": [],
+        "heads": 1500,
+        "minGap": [
+          2,
+          1,
+          1,
+          2
+        ],
+        "overruns": 0,
+        "pages": 11
+      }
+    ],
+    "sha256": "605a46bd49612c06909121b1583bd2f257ec53208f4fca682697033736e1c5a7"
+  },
+  "mendelssohn_op53_2": {
+    "modes": [
+      {
+        "bars": 77,
+        "compact": false,
+        "graceGroups": 0,
+        "graceIssues": [],
+        "heads": 1938,
+        "minGap": [
+          2,
+          3,
+          52,
+          2
+        ],
+        "overruns": 0,
+        "pages": 4
+      },
+      {
+        "bars": 77,
+        "compact": true,
+        "graceGroups": 0,
+        "graceIssues": [],
+        "heads": 1938,
+        "minGap": [
+          2,
+          1,
+          4,
+          2
+        ],
+        "overruns": 0,
+        "pages": 15
+      }
+    ],
+    "sha256": "9f7d1752d633c807196ac0837cbba63b48d4fd65df6f8999e3395fbbae0b6f02"
+  },
+  "mendelssohn_op53_3": {
+    "modes": [
+      {
+        "bars": 125,
+        "compact": false,
+        "graceGroups": 0,
+        "graceIssues": [],
+        "heads": 2936,
+        "minGap": [
+          2.62,
+          2,
+          36,
+          1
+        ],
+        "overruns": 0,
+        "pages": 7
+      },
+      {
+        "bars": 125,
+        "compact": true,
+        "graceGroups": 0,
+        "graceIssues": [],
+        "heads": 2936,
+        "minGap": [
+          2,
+          9,
+          49,
+          1
+        ],
+        "overruns": 0,
+        "pages": 21
+      }
+    ],
+    "sha256": "4b8678335ebe2d1b592740ba5caef395d03776f960364a1524f97bcd4604d969"
+  },
+  "mendelssohn_op53_4": {
+    "modes": [
+      {
+        "bars": 30,
+        "compact": false,
+        "graceGroups": 0,
+        "graceIssues": [],
+        "heads": 911,
+        "minGap": [
+          3.4,
+          1,
+          14,
+          2
+        ],
+        "overruns": 0,
+        "pages": 2
+      },
+      {
+        "bars": 30,
+        "compact": true,
+        "graceGroups": 0,
+        "graceIssues": [],
+        "heads": 911,
+        "minGap": [
+          5.44,
+          3,
+          14,
+          2
+        ],
+        "overruns": 0,
+        "pages": 6
+      }
+    ],
+    "sha256": "e7fda31389b326793aaff4c0d5fe20801071651dfb4fdbe5d7ab3b93e1b7b92f"
+  },
+  "mendelssohn_op53_6": {
+    "modes": [
+      {
+        "bars": 126,
+        "compact": false,
+        "graceGroups": 0,
+        "graceIssues": [],
+        "heads": 3293,
+        "minGap": [
+          2.17,
+          5,
+          78,
+          1
+        ],
+        "overruns": 0,
+        "pages": 8
+      },
+      {
+        "bars": 126,
+        "compact": true,
+        "graceGroups": 0,
+        "graceIssues": [],
+        "heads": 3293,
+        "minGap": [
+          3.44,
+          25,
+          111,
+          1
+        ],
+        "overruns": 0,
+        "pages": 27
+      }
+    ],
+    "sha256": "66e1366c4552b50dd4cd81afefbc69036ad2bacdb8d00b832bc99c45f7169f3f"
+  },
+  "imslp_mendelssohn-songs-without-words-op62-1": {
+    "modes": [
+      {
+        "bars": 42,
+        "compact": false,
+        "graceGroups": 0,
+        "graceIssues": [],
+        "heads": 1025,
+        "minGap": [
+          3.6,
+          1,
+          14,
+          1
+        ],
+        "overruns": 0,
+        "pages": 3
+      },
+      {
+        "bars": 42,
+        "compact": true,
+        "graceGroups": 0,
+        "graceIssues": [],
+        "heads": 1025,
+        "minGap": [
+          3.5,
+          12,
+          37,
+          1
+        ],
+        "overruns": 0,
+        "pages": 13
+      }
+    ],
+    "sha256": "6cf93fac1a6c32bd7cbc5f07ae742245c0a8e2958d4c60b32bd7fd363f14c0e8"
+  },
+  "imslp_mendelssohn-songs-without-words-op62-2": {
+    "modes": [
+      {
+        "bars": 57,
+        "compact": false,
+        "graceGroups": 0,
+        "graceIssues": [],
+        "heads": 2311,
+        "minGap": [
+          3.13,
+          2,
+          22,
+          1
+        ],
+        "overruns": 0,
+        "pages": 4
+      },
+      {
+        "bars": 57,
+        "compact": true,
+        "graceGroups": 0,
+        "graceIssues": [],
+        "heads": 2311,
+        "minGap": [
+          3.2,
+          13,
+          47,
+          2
+        ],
+        "overruns": 0,
+        "pages": 16
+      }
+    ],
+    "sha256": "a5963b6029414363441fd705ac6fac1fcb0e0007b0ef9221f8d9a646f5cb1348"
+  },
+  "imslp_mendelssohn-songs-without-words-op62-3": {
+    "modes": [
+      {
+        "bars": 49,
+        "compact": false,
+        "graceGroups": 0,
+        "graceIssues": [],
+        "heads": 1057,
+        "minGap": [
+          2,
+          1,
+          1,
+          1
+        ],
+        "overruns": 0,
+        "pages": 3
+      },
+      {
+        "bars": 49,
+        "compact": true,
+        "graceGroups": 0,
+        "graceIssues": [],
+        "heads": 1057,
+        "minGap": [
+          2.07,
+          1,
+          1,
+          1
+        ],
+        "overruns": 0,
+        "pages": 6
+      }
+    ],
+    "sha256": "944b68e4d5b846cb448e5dbf9b0a7f9234090195cf0be4a7e8a0fe54c0d6974c"
+  },
+  "imslp_mendelssohn-songs-without-words-op62-4": {
+    "modes": [
+      {
+        "bars": 41,
+        "compact": false,
+        "graceGroups": 0,
+        "graceIssues": [],
+        "heads": 914,
+        "minGap": [
+          2,
+          2,
+          37,
+          1
+        ],
+        "overruns": 0,
+        "pages": 2
+      },
+      {
+        "bars": 41,
+        "compact": true,
+        "graceGroups": 0,
+        "graceIssues": [],
+        "heads": 914,
+        "minGap": [
+          2,
+          5,
+          37,
+          1
+        ],
+        "overruns": 0,
+        "pages": 5
+      }
+    ],
+    "sha256": "f92af5084e65836de09607149e505ea64ba5081a88a337b739adc78cd9da74f4"
+  },
+  "mendelssohn_op62_5": {
+    "modes": [
+      {
+        "bars": 60,
+        "compact": false,
+        "graceGroups": 0,
+        "graceIssues": [],
+        "heads": 1056,
+        "minGap": [
+          2.85,
+          1,
+          17,
+          1
+        ],
+        "overruns": 0,
+        "pages": 4
+      },
+      {
+        "bars": 60,
+        "compact": true,
+        "graceGroups": 0,
+        "graceIssues": [],
+        "heads": 1056,
+        "minGap": [
+          3.76,
+          7,
+          42,
+          1
+        ],
+        "overruns": 0,
+        "pages": 10
+      }
+    ],
+    "sha256": "dbbc5d6c23cb3415e7271011a2f04b3d9d241b1a6081b214aeff99b219791203"
+  },
+  "imslp_mendelssohn-songs-without-words-op62-6": {
+    "modes": [
+      {
+        "bars": 90,
+        "compact": false,
+        "graceGroups": 13,
+        "graceIssues": [],
+        "heads": 1533,
+        "minGap": [
+          2.19,
+          3,
+          55,
+          1
+        ],
+        "overruns": 0,
+        "pages": 5
+      },
+      {
+        "bars": 90,
+        "compact": true,
+        "graceGroups": 13,
+        "graceIssues": [],
+        "heads": 1533,
+        "minGap": [
+          4.81,
+          1,
+          2,
+          1
+        ],
+        "overruns": 0,
+        "pages": 19
+      }
+    ],
+    "sha256": "44f7159c2031410894d7b35486c5b6c4a2081626a0ded273d8786fe1d935d576"
+  },
+  "mendelssohn_op67_1": {
+    "modes": [
+      {
+        "bars": 37,
+        "compact": false,
+        "graceGroups": 0,
+        "graceIssues": [],
+        "heads": 991,
+        "minGap": [
+          2.04,
+          1,
+          12,
+          2
+        ],
+        "overruns": 0,
+        "pages": 3
+      },
+      {
+        "bars": 37,
+        "compact": true,
+        "graceGroups": 0,
+        "graceIssues": [],
+        "heads": 991,
+        "minGap": [
+          11.77,
+          5,
+          13,
+          2
+        ],
+        "overruns": 0,
+        "pages": 12
+      }
+    ],
+    "sha256": "2f24f03a6c94f7b330e458ba3bf66676913cbe6823e6cec2c29e5327200e6d87"
+  },
+  "mendelssohn_op67_2": {
+    "modes": [
+      {
+        "bars": 57,
+        "compact": false,
+        "graceGroups": 0,
+        "graceIssues": [],
+        "heads": 1760,
+        "minGap": [
+          3.16,
+          2,
+          18,
+          1
+        ],
+        "overruns": 0,
+        "pages": 5
+      },
+      {
+        "bars": 57,
+        "compact": true,
+        "graceGroups": 0,
+        "graceIssues": [],
+        "heads": 1760,
+        "minGap": [
+          7.94,
+          1,
+          1,
+          1
+        ],
+        "overruns": 0,
+        "pages": 19
+      }
+    ],
+    "sha256": "69d446e93c60828721de5b585e3be6af8e4f9a7aab44f0122bdcb2d30ecf8a25"
+  },
+  "mendelssohn_op67_3": {
+    "modes": [
+      {
+        "bars": 50,
+        "compact": false,
+        "graceGroups": 0,
+        "graceIssues": [],
+        "heads": 975,
+        "minGap": [
+          3.55,
+          2,
+          25,
+          2
+        ],
+        "overruns": 0,
+        "pages": 3
+      },
+      {
+        "bars": 50,
+        "compact": true,
+        "graceGroups": 0,
+        "graceIssues": [],
+        "heads": 975,
+        "minGap": [
+          4.23,
+          4,
+          27,
+          2
+        ],
+        "overruns": 0,
+        "pages": 8
+      }
+    ],
+    "sha256": "24a02e58222bcb594538d30f15c43ecd4b14755edf2952ff79a030156bf5cadc"
+  },
+  "mendelssohn_op67_4": {
+    "modes": [
+      {
+        "bars": 96,
+        "compact": false,
+        "graceGroups": 0,
+        "graceIssues": [],
+        "heads": 2282,
+        "minGap": [
+          4.08,
+          3,
+          54,
+          1
+        ],
+        "overruns": 0,
+        "pages": 6
+      },
+      {
+        "bars": 96,
+        "compact": true,
+        "graceGroups": 0,
+        "graceIssues": [],
+        "heads": 2282,
+        "minGap": [
+          3.03,
+          17,
+          83,
+          2
+        ],
+        "overruns": 0,
+        "pages": 19
+      }
+    ],
+    "sha256": "1198699f85b0b54f663db2f8961fb0e9f66c26c3dfdd8c2c6b1afc75563645ab"
+  },
+  "mendelssohn_op67_5": {
+    "modes": [
+      {
+        "bars": 37,
+        "compact": false,
+        "graceGroups": 0,
+        "graceIssues": [],
+        "heads": 753,
+        "minGap": [
+          4.21,
+          2,
+          33,
+          1
+        ],
+        "overruns": 0,
+        "pages": 2
+      },
+      {
+        "bars": 37,
+        "compact": true,
+        "graceGroups": 0,
+        "graceIssues": [],
+        "heads": 753,
+        "minGap": [
+          4.94,
+          2,
+          6,
+          1
+        ],
+        "overruns": 0,
+        "pages": 6
+      }
+    ],
+    "sha256": "2b909c77e6fd566e933ce54badc6e8b61459a547e298e6367c321ae31556961d"
+  },
+  "mendelssohn_op67_6": {
+    "modes": [
+      {
+        "bars": 113,
+        "compact": false,
+        "graceGroups": 0,
+        "graceIssues": [],
+        "heads": 1498,
+        "minGap": [
+          4.75,
+          2,
+          49,
+          1
+        ],
+        "overruns": 0,
+        "pages": 4
+      },
+      {
+        "bars": 113,
+        "compact": true,
+        "graceGroups": 0,
+        "graceIssues": [],
+        "heads": 1498,
+        "minGap": [
+          4.99,
+          3,
+          18,
+          1
+        ],
+        "overruns": 0,
+        "pages": 13
+      }
+    ],
+    "sha256": "81ea32281e71ccd0142d5469bc4ba85c5fdb6049fff38c3db31165f76e11c60a"
+  },
+  "mendelssohn_op85_2": {
+    "modes": [
+      {
+        "bars": 46,
+        "compact": false,
+        "graceGroups": 0,
+        "graceIssues": [],
+        "heads": 693,
+        "minGap": [
+          4.83,
+          2,
+          41,
+          2
+        ],
+        "overruns": 0,
+        "pages": 3
+      },
+      {
+        "bars": 46,
+        "compact": true,
+        "graceGroups": 0,
+        "graceIssues": [],
+        "heads": 693,
+        "minGap": [
+          5.85,
+          3,
+          17,
+          1
+        ],
+        "overruns": 0,
+        "pages": 7
+      }
+    ],
+    "sha256": "cb277fe45b09a4e1b4493f7e3b0fa0dc24b27b5fec40dcbcce75c4ace03e33c0"
+  },
+  "mendelssohn_op85_3": {
+    "modes": [
+      {
+        "bars": 48,
+        "compact": false,
+        "graceGroups": 0,
+        "graceIssues": [],
+        "heads": 2296,
+        "minGap": [
+          2.55,
+          1,
+          8,
+          2
+        ],
+        "overruns": 0,
+        "pages": 4
+      },
+      {
+        "bars": 48,
+        "compact": true,
+        "graceGroups": 0,
+        "graceIssues": [],
+        "heads": 2296,
+        "minGap": [
+          9.17,
+          15,
+          46,
+          1
+        ],
+        "overruns": 0,
+        "pages": 15
+      }
+    ],
+    "sha256": "c6cc5329ac7d1b7fd656379edc87210fded265edfbe3a055aab28b083572c3d3"
+  },
+  "mendelssohn_op85_4": {
+    "modes": [
+      {
+        "bars": 37,
+        "compact": false,
+        "graceGroups": 0,
+        "graceIssues": [],
+        "heads": 1022,
+        "minGap": [
+          3.12,
+          3,
+          35,
+          1
+        ],
+        "overruns": 0,
+        "pages": 3
+      },
+      {
+        "bars": 37,
+        "compact": true,
+        "graceGroups": 0,
+        "graceIssues": [],
+        "heads": 1022,
+        "minGap": [
+          6.12,
+          10,
+          30,
+          1
+        ],
+        "overruns": 0,
+        "pages": 12
+      }
+    ],
+    "sha256": "b8e08c052f2dd0efbc720eb62b83cf5a4084dda16c5b3b0054104e771a49d842"
+  },
+  "mendelssohn_op85_5": {
+    "modes": [
+      {
+        "bars": 37,
+        "compact": false,
+        "graceGroups": 0,
+        "graceIssues": [],
+        "heads": 1009,
+        "minGap": [
+          3.89,
+          2,
+          36,
+          1
+        ],
+        "overruns": 0,
+        "pages": 2
+      },
+      {
+        "bars": 37,
+        "compact": true,
+        "graceGroups": 0,
+        "graceIssues": [],
+        "heads": 1009,
+        "minGap": [
+          3.99,
+          1,
+          1,
+          2
+        ],
+        "overruns": 0,
+        "pages": 6
+      }
+    ],
+    "sha256": "495acdb2a41f7ed89ffcaabf5dc2bc4ecfaa730a588b9b179c18ab134a1fb790"
+  },
+  "mendelssohn_op85_6": {
+    "modes": [
+      {
+        "bars": 74,
+        "compact": false,
+        "graceGroups": 0,
+        "graceIssues": [],
+        "heads": 1649,
+        "minGap": [
+          5.71,
+          1,
+          15,
+          1
+        ],
+        "overruns": 0,
+        "pages": 4
+      },
+      {
+        "bars": 74,
+        "compact": true,
+        "graceGroups": 0,
+        "graceIssues": [],
+        "heads": 1649,
+        "minGap": [
+          6.49,
+          5,
+          25,
+          1
+        ],
+        "overruns": 0,
+        "pages": 13
+      }
+    ],
+    "sha256": "cec5a9341521184011158be71779c79f3448393240e25efa24c505c81d69d7d6"
+  },
+  "mendelssohn_op102_1": {
+    "modes": [
+      {
+        "bars": 40,
+        "compact": false,
+        "graceGroups": 0,
+        "graceIssues": [],
+        "heads": 1715,
+        "minGap": [
+          5.73,
+          1,
+          10,
+          1
+        ],
+        "overruns": 0,
+        "pages": 3
+      },
+      {
+        "bars": 40,
+        "compact": true,
+        "graceGroups": 0,
+        "graceIssues": [],
+        "heads": 1715,
+        "minGap": [
+          6.24,
+          8,
+          28,
+          1
+        ],
+        "overruns": 0,
+        "pages": 11
+      }
+    ],
+    "sha256": "c7ab2c6003c5a9edb416821535e9d9b6addbde7994fe6509592099f971c2f434"
+  },
+  "mendelssohn_op102_2": {
+    "modes": [
+      {
+        "bars": 31,
+        "compact": false,
+        "graceGroups": 0,
+        "graceIssues": [],
+        "heads": 744,
+        "minGap": [
+          4.95,
+          2,
+          27,
+          1
+        ],
+        "overruns": 0,
+        "pages": 2
+      },
+      {
+        "bars": 31,
+        "compact": true,
+        "graceGroups": 0,
+        "graceIssues": [],
+        "heads": 744,
+        "minGap": [
+          5.64,
+          4,
+          24,
+          1
+        ],
+        "overruns": 0,
+        "pages": 5
+      }
+    ],
+    "sha256": "ab23fe2a7e3d4bdfec5dfae54b3feff034ce98c7dd9903ddf1c8f3c1494a9eb5"
+  },
+  "mendelssohn_op102_4": {
+    "modes": [
+      {
+        "bars": 40,
+        "compact": false,
+        "graceGroups": 0,
+        "graceIssues": [],
+        "heads": 891,
+        "minGap": [
+          3.12,
+          3,
+          29,
+          1
+        ],
+        "overruns": 0,
+        "pages": 3
+      },
+      {
+        "bars": 40,
+        "compact": true,
+        "graceGroups": 0,
+        "graceIssues": [],
+        "heads": 891,
+        "minGap": [
+          8.06,
+          12,
+          38,
+          1
+        ],
+        "overruns": 0,
+        "pages": 13
+      }
+    ],
+    "sha256": "765435813781cd8577e58382719f6959cb430a37c591d3177889430dcf9cefbe"
+  },
+  "mendelssohn_op102_5": {
+    "modes": [
+      {
+        "bars": 73,
+        "compact": false,
+        "graceGroups": 0,
+        "graceIssues": [],
+        "heads": 1079,
+        "minGap": [
+          3.08,
+          1,
+          7,
+          2
+        ],
+        "overruns": 0,
+        "pages": 3
+      },
+      {
+        "bars": 73,
+        "compact": true,
+        "graceGroups": 0,
+        "graceIssues": [],
+        "heads": 1079,
+        "minGap": [
+          4.15,
+          3,
+          17,
+          2
+        ],
+        "overruns": 0,
+        "pages": 9
+      }
+    ],
+    "sha256": "66bd8617dd7027f3d60372b1588582933a7c514564977ab23ace27f680556871"
+  },
+  "mendelssohn_op102_6": {
+    "modes": [
+      {
+        "bars": 33,
+        "compact": false,
+        "graceGroups": 0,
+        "graceIssues": [],
+        "heads": 683,
+        "minGap": [
+          3.36,
+          1,
+          24,
+          2
+        ],
+        "overruns": 0,
+        "pages": 2
+      },
+      {
+        "bars": 33,
+        "compact": true,
+        "graceGroups": 0,
+        "graceIssues": [],
+        "heads": 683,
+        "minGap": [
+          6.86,
+          2,
+          17,
+          1
+        ],
+        "overruns": 0,
+        "pages": 5
+      }
+    ],
+    "sha256": "dca0b5b537deb0a266e673120db0c7233fb1a5f6ae3f873adcb9776eddeb33be"
+  }
+}

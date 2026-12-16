@@ -2101,24 +2101,6 @@
       "sha256": "60afe3d3243aeb62e47ba8e0137675d0fa3b9c2ac9634cac9119b942802f5a35"
     },
     {
-      "id": "lib_d9098b99da4711",
-      "name": "Inquiétude, Op. 19, No. 5",
-      "composer": "Mendelssohn",
-      "collection": "无词歌",
-      "file": "keyboard-library/mendelssohn-bartholdy-inquietude-op-19-no-5.mxl",
-      "scoreType": "MusicXML",
-      "subtitle": "键盘乐谱 · MusicXML",
-      "bars": 88,
-      "sourceUrl": "https://noctavepiano.com/en/free-library/mendelssohn-bartholdy-inquietude-op-19-no-5/",
-      "upstream": "https://noctavepiano.com/bibliotheque-libre/mendelssohn-bartholdy-inquietude-op-19-no-5/mendelssohn-bartholdy-inquietude-op-19-no-5.mxl",
-      "edition": "Noctave engraving and MusicXML: public domain, like the Mutopia Project source. Composition: Felix Mendelssohn (1809–1847), public domain. Source: Mutopia Project Mutopia-2007/06/19-989, typeset by Neil Puttock after Novello, Ewer & Co., ca 1880, https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=989. Converted from its LilyPond source and checked note by note by Noctave: https://noctavepiano.com/bibliotheque-libre/mendelssohn-bartholdy-inquietude-op-19-no-5/",
-      "transcriber": "Neil Puttock, Mutopia Project Mutopia-2007/06/19-989",
-      "license": "Public Domain",
-      "licenseUrl": "https://creativecommons.org/publicdomain/mark/1.0/",
-      "sha256": "c6e0b9ef0deef5a66e170508e620751e2b228634280ee34be1823a265fca47e2",
-      "originalSource": "https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=989"
-    },
-    {
       "id": "lib_e11ab6a4b377a3",
       "name": "Sonata in D major, K. 7 · Minuet I (keyboard version)",
       "composer": "Mozart",
