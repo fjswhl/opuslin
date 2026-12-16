@@ -4,7 +4,7 @@ import { t, useLocale } from '../../i18n';
 import { composerName } from '../../engine/presets';
 import { composerHref } from '../../navigation';
 import { albums, toggleRecord, useRecords } from '../../store/recordPlayer';
-import type { AlbumPlayback } from '../../store/useScoreStore';
+import type { OpenScore } from './types';
 import { Button } from '../ui/button';
 import { Select, SelectOption } from '../ui/select';
 import { Jacket } from '../records/Artwork';
@@ -17,7 +17,6 @@ import { useWorks } from './useWorks';
 import './albums.css';
 import './browse.css';
 
-type OpenScore = (id: string, play: boolean, queue?: AlbumPlayback) => void;
 interface Props {
   hash: string;
   search: string;
@@ -66,7 +65,7 @@ function PieceRow({piece, openScore}: {piece: Piece; openScore: OpenScore}) {
       if (!piece.position && piece.album) {
         const ids = piece.album.tracks.flatMap(tr => tr.scores.length ? [tr.scores[0][0]] : []);
         openScore(ids[0], true, {albumId:piece.album.id, ids, continuous:true, daCapo:piece.album.daCapo});
-      } else openScore(piece.id, true);
+      } else openScore(piece.id, true, undefined, piece.cue?.at);
     }}/>
   </div>;
 }

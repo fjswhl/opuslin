@@ -26,3 +26,14 @@ python artifacts/repertoire/lyric-albums/edges.py "$work/release" --origin "$dev
 - [Silent doublings](unisons.json) lists the six earlier scores affected by recognizing the same key on different staves. Removing 15 redundant attacks preserves key releases and ornament plans. Four of the six appear in [the previous album review](../lyric-albums/README.md).
 - [Trill spans](trills.tsv) records the 24 LilyPond sources with explicit spanners. Tracking intervening tied heads clears two warnings. Event hashes are unchanged.
 - [Barline checks](control.tsv) cover 51 other scores at both sizes with the same file hashes before and after. The 35 remaining overflows fell to zero. Bar and head counts agree. This check does not detect every possible collision between markings.
+
+## Movement links
+
+[Local browser runs](local.json) cover the 33 queries at desktop and phone sizes, the existing album tracks, and favourites saved with the earlier titles. The complete file still opens on the stand. A movement play button seeks to that movement and continues through the rest of the score. On desktop the check uses Enter on a linked work page. On the phone it taps Play beside the movement in search results. Both runs set an earlier listening position first, then verify the file digest, opening pitches, follow bar and score time. The opening of Menuet combines a lower G with two grace notes leading into B and D. The performance may spread those five attacks across the hands.
+
+```sh
+python "$batch/search.py" "$origin" desktop "$work/desktop"
+python "$batch/search.py" "$origin" phone "$work/phone"
+python "$batch/starts.py" "$origin" "$work/keys"
+python "$batch/starts.py" "$origin" "$work/touch" --phone
+```

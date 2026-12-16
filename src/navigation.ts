@@ -38,8 +38,14 @@ export function albumPageId() {
   return location.hash.startsWith('#albums/') ? location.hash.slice('#albums/'.length).split('?')[0] : '';
 }
 
+const workRoute = /^#works\/(\d{1,10})(?:\?part=([1-9]\d{0,3}))?$/;
+
 export function workPageId() {
-  return Number(/^#works\/(\d{1,10})$/.exec(location.hash)?.[1] ?? 0);
+  return Number(workRoute.exec(location.hash)?.[1] ?? 0);
+}
+
+export function workPart() {
+  return Number(workRoute.exec(location.hash)?.[2] ?? 0);
 }
 
 export function sharedTake() {

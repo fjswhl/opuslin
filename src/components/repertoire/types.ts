@@ -1,3 +1,7 @@
+import type { AlbumPlayback } from '../../store/useScoreStore';
+
+export type OpenScore = (id: string, play: boolean, queue?: AlbumPlayback, startAtScoreTime?: number) => void;
+
 export interface Work {
   id: number;
   author: string;
@@ -12,6 +16,7 @@ export interface Work {
   groups: string[];
   parts: string[];
   partNames: string[];
+  cues?: { at: number; aliases: string }[];
   supplement?: string[];
   matchedPart?: number;
   links: string[][];

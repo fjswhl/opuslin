@@ -6,13 +6,13 @@ import { t, useLocale } from '../../i18n';
 import { groups, groupTitle, WorkInfo } from './WorkInfo';
 import { AlbumPage } from './AlbumPage';
 import { BrowseBack } from './browseReturn';
-import type { AlbumPlayback } from '../../store/useScoreStore';
+import type { OpenScore } from './types';
 import { Button } from '../ui/button';
 import { Select, SelectOption } from '../ui/select';
 import { Jacket } from '../records/Artwork';
 import { albumArt, useAlbumIndex } from './albumIndex';
 import { composerId } from './composerNames';
-import { composerHref } from '../../navigation';
+import { composerHref, workPart } from '../../navigation';
 import { AlbumLinks } from './AlbumLinks';
 import { useWorks } from './useWorks';
 import { availability, type Result, type Work } from './types';
@@ -20,7 +20,6 @@ import './repertoire.css';
 
 const states = { available: '有谱可听', complete: '分曲已齐', partial: '部分收录', missing: '待补谱' } as const;
 const pageSize = 24;
-type OpenScore = (id: string, play: boolean, queue?: AlbumPlayback) => void;
 interface Props {
   author?: string;
   search: string;
@@ -75,7 +74,7 @@ function Details({ work: w, part, openScore, suggestions }: {
   if (w.scores.length && !index && !failed) return <p role="status">{t('正在打开曲库…')}</p>;
   // Only collapse equivalent works. Multi-work volumes and individual
   // references to an excerpt keep their own catalogue pages.
-  if (album && album.tracks.every(track => track.page === w.id) &&
+  if (!w.cues && album && album.tracks.every(track => track.page === w.id) &&
     (!w.links.length || w.links.length === album.tracks.length) &&
     w.scores.every(([id]) => index?.byScore.get(id) === album)) {
     return <div className="set-browser"><AlbumPage album={album} openScore={openScore} work={w} part={part}/></div>;
@@ -113,6 +112,7 @@ function Details({ work: w, part, openScore, suggestions }: {
         {!!w.parts.length && <h2>{t('分曲与乐章')} <small>{w.parts.length}</small></h2>}
         {visible.map((_,i) => {
           const ids = w.links[i] ?? [];
+          const cue = w.cues?.[i];
           const name = chinese && w.partNames[i] ? w.partNames[i] : w.parts[i];
           return <div key={i} ref={part === i+1 ? chosen : undefined} className={'movement'+(part === i+1 ? ' chosen' : '')}>
             <span className="work-index">{String(i+1).padStart(2,'0')}</span>
@@ -123,6 +123,10 @@ function Details({ work: w, part, openScore, suggestions }: {
               </div>)}
             </div>
             {ids.length === 1 && <ScoreButton openScore={openScore} score={scores.get(ids[0])!}/>}
+            {cue && <Button variant="secondary" className="work-play" aria-label={t('播放《{0}》', name)}
+              onClick={() => openScore(w.scores[0][0], true, undefined, cue.at)}>
+              <Play fill="currentColor" aria-hidden />{t('播放')}
+            </Button>}
             {w.links.length > 0 && !ids.length && <span className="work-badge missing">{t('待补谱')}</span>}
           </div>;
         })}
@@ -135,7 +139,7 @@ function Details({ work: w, part, openScore, suggestions }: {
             <ul>{w.supplement.map((title, i) => <li key={i}>{title}</li>)}</ul>
           </section>}
         {editions.length > 0 && <>
-          <h2>{w.whole && !w.excerpt ? t('全曲谱本') : t('相关谱本')}</h2>
+          <h2>{w.cues || (w.whole && !w.excerpt) ? t('全曲谱本') : t('相关谱本')}</h2>
           {editions.map((score,i) => <div className="movement" key={score[0]}>
             <span className="work-index">{String(i+1).padStart(2,'0')}</span>
             <strong>{scoreName(score)}</strong><ScoreButton openScore={openScore} score={score}/>
@@ -157,6 +161,7 @@ export default function Repertoire({ search, preview, id, changeSearch, openScor
   const offset = key === cursor.key ? cursor.offset : 0;
   const {result, restart} = useWorks({term: search, id, author, group: preview ? '' : group,
     state:preview ? '' : state, limit:preview ? 3 : pageSize, offset:preview ? 0 : offset});
+  const part = workPart();
   const count = result?.total.toLocaleString(chinese ? 'zh-CN' : 'en');
   function clear() { setGroup(''); setState(''); changeSearch(''); setCursor({key:'',offset:0}); }
   function move(delta: number) { setCursor({key, offset:offset+delta}); window.scrollTo(0,0); }
@@ -189,10 +194,10 @@ export default function Repertoire({ search, preview, id, changeSearch, openScor
     {!result ? <p role="status" className="work-quiet">{t('正在查找作品…')}</p> :
       result.error ? <div className="work-quiet" role="alert">{t('作品目录加载失败。')} <Button variant="outline" onClick={restart}>{t('重试')}</Button></div> :
       !result.rows.length ? <p role="status" className="work-quiet">{t('暂无匹配作品')}</p> :
-      id ? <Details key={id} work={result.rows[0]} part={result.part} suggestions={result.suggestions} openScore={openScore}/> :
+      id ? <Details key={id} work={result.rows[0]} part={result.rows[0].cues?.[part - 1] ? part : result.part} suggestions={result.suggestions} openScore={openScore}/> :
       <>
         <div className="work-rows" data-query={search}>
-          {result.rows.map(w => <a key={w.id} id={'work-'+w.id} onClick={remember} className="work-row" href={'#works/'+w.id}>
+          {result.rows.map(w => <a key={w.id} id={'work-'+w.id} onClick={remember} className="work-row" href={'#works/'+w.id+(w.cues && w.matchedPart ? '?part='+w.matchedPart : '')}>
             <span className="work-icon">{w.scores.length ? <Disc3/> : <BookOpen/>}</span>
             <span className="work-name"><strong>{nameOf(w,chinese)}</strong>
               {!!w.matchedPart && <small className="match">{w.matchedPart}. {chinese && w.partNames[w.matchedPart-1] || w.parts[w.matchedPart-1]}</small>}

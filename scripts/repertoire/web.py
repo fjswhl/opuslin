@@ -3,6 +3,7 @@ from collections import defaultdict
 import gzip
 import hashlib
 import json
+import math
 import re
 
 from albums import SCORE_TITLES, build_albums, edition_label
@@ -13,6 +14,7 @@ from match import load_scores
 
 # Page-level names and search synonyms. The displayed original title remains in the index.
 NAMES = {
+    2576: "夜之幽灵 · M. 55", 4975: "库普兰之墓 · M. 68", 4841: "小奏鸣曲 · M. 40",
     1283540: "D 大调键盘奏鸣曲 · H. 286", 32360: "三首钢琴小品",
     192896: "音乐风俗画 · Op. 14", 505972: "童年情景 · Op. 202",
     6766: "两首旋律 · Op. 3", 131397: "银波 · Op. 39",
@@ -146,6 +148,9 @@ NAMES = {
 }
 # These numbers refer to complete works, not positions within an opus.
 ALIASES = {
+    2576: "夜之加斯帕尔 · 夜之加斯帕 · 夜之精灵 · 夜之幽靈 · 夜之幻影",
+    4975: "库普兰的坟墓 · 库普兰的墓 · 顾普兰之墓 · 庫普蘭之墓 · 向库普兰致敬",
+    4841: "小奏鳴曲 · 升F小调小奏鸣曲 · Sonatina in F sharp minor",
     1283540: "CPE Bach · H286 · 巴赫 · D 大调奏鸣曲",
     32360: "Trois morceaux · 莉莉布朗热 · 莉莉·布朗热 · 莉莉·布朗杰",
     192896: "Albert Ellmenreich · 艾尔门赖希 · 埃尔门莱希",
@@ -190,6 +195,9 @@ ALIASES = {
     2313: "Nocturne No. 19", 3848: "Nocturne No. 20", 41792: "Nocturne No. 21",
 }
 PART_NAMES = {
+    2576: ["水妖", "绞刑架", "斯卡博"],
+    4975: ["前奏曲", "赋格", "福拉纳舞曲", "里戈东舞曲", "小步舞曲", "托卡塔"],
+    4841: ["中板", "小步舞曲速度", "活跃的快板"],
     1283540: ["很快的快板", "小快板", "极急板"],
     32360: ["古老的花园", "明亮的花园", "行列"],
     192896: ["狩猎行列", "悲痛与慰藉", "群蝶飞舞", "纺织歌", "萨瓦舞曲", "葬礼进行曲"],
@@ -397,6 +405,7 @@ def build():
         # Never bind a name-only guess or a multi-match to the player.
         if item["basis"] in ("曲集对照", "编号关联", "逐条对照"):
             local[int(item["page_id"])].append(item["score_id"])
+    cues = json.loads((DIRECTORY / "movement-cues.json").read_text())
     assignments = mapping("positions")
     extras = {sid for sid, position in assignments.items() if position in ("whole", "excerpt")}
     positions = defaultdict(dict)
@@ -473,10 +482,23 @@ def build():
                           aliases=" · ".join(filter(None, (w["aliases"], alias))),
                           groups=categories, parts=titles, partNames=PART_NAMES.get(pid, []),
                           links=[part_ids[i] for i in sorted(part_ids)], scores=scores))
+        # A complete file can have movement entry points without individual
+        # editions. Pin cues to this score's exact repeat and tempo map.
+        if cue := cues.pop(str(pid), None):
+            sid, points = cue["id"], cue["movements"]
+            starts = [point["at"] for point in points]
+            if (part_ids or [s[0] for s in scores] != [sid] or rows[sid]["sha256"] != cue["sha256"]
+                    or not starts or len(starts) != len(titles) or starts[0] != 0
+                    or not all(math.isfinite(t) for t in starts)
+                    or any(b <= a for a, b in zip(starts, starts[1:]))):
+                raise ValueError(f"Recheck the complete score and movement timings on {pid}")
+            works[-1]["cues"] = points
         if pid in supplements:
             works[-1]["supplement"] = supplements[pid]
         for sid in extra:
             works[-1].setdefault(assignments[sid], []).append(sid)
+    if cues:
+        raise ValueError(f"Unknown movement cue pages: {list(cues)}")
     if extras != {s for w in works for key in ("whole", "excerpt") for s in w.get(key, [])}:
         raise ValueError("Unlinked whole scores or excerpts")
     works.sort(key=lambda w: (FEATURED.index(w["id"]) if w["id"] in FEATURED else len(FEATURED),

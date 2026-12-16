@@ -81,6 +81,7 @@ export type Piece = {
   subtitle: string;
   album?: Album;
   position: number;
+  cue?: { href: string; at?: number };
   genres: string[];
   periods: string[];
 };
@@ -134,6 +135,7 @@ export function piecesFor(index: AlbumIndex, chinese: boolean) {
 export type Catalogue = ReturnType<typeof piecesFor>;
 
 export function pieceHref(piece: Piece) {
+  if (piece.cue) return piece.cue.href;
   return piece.album ? albumHref(piece.album) + (piece.position ? '?track=' + piece.position : '') : undefined;
 }
 
@@ -170,11 +172,18 @@ export function searchCatalogue(data: Catalogue, term: string, rows: Work[], chi
   }
   for (const work of rows) {
     const part = work.matchedPart;
-    const id = part ? work.links[part-1]?.[0] : work.scores[0]?.[0];
+    const id = part && !work.cues ? work.links[part-1]?.[0] : work.scores[0]?.[0];
     if (!id) continue;
     const album = index.byScore.get(id);
     if (!album || results.has(album.id)) continue;
     const track = byScore.get(id);
+    if (work.cues && track) {
+      const name = part && (chinese && work.partNames[part-1] || work.parts[part-1]);
+      const href = '#works/' + work.id + (part ? '?part=' + part : '');
+      results.set(album.id, {...track, name: name || track.name, subtitle: name ? track.name : track.subtitle,
+        cue: {href, at: part ? work.cues[part-1]?.at : undefined}});
+      continue;
+    }
     const separate = album.tracks.some(t => t.page !== work.id);
     addAlbum(album, part || separate ? track : undefined);
   }

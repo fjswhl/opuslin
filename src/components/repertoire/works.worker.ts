@@ -4,7 +4,7 @@ import indexUrl from '../../../catalog/works/index.json.gz?url&no-inline';
 import { availability, type Work, type WorkQuery, type Result } from './types';
 
 const genres = {
-  钢琴奏鸣曲: 'sonata', 奏鸣曲: 'sonata', 小夜曲: 'serenad', 夜曲: 'nocturne',
+  小奏鸣曲: 'sonatin', 钢琴奏鸣曲: 'sonata', 奏鸣曲: 'sonata', 小夜曲: 'serenad', 夜曲: 'nocturne',
   练习曲: 'etude', 前奏曲: 'prelude',
   赋格: 'fug', 圆舞曲: 'waltz', 华尔兹: 'waltz', 玛祖卡: 'mazurka', 叙事曲: 'ballade',
   协奏曲: 'concerto', 变奏曲: 'variation', 波兰舞曲: 'polonaise', 谐谑曲: 'scherzo',
@@ -127,7 +127,7 @@ async function load() {
       // A nickname can belong to one edition of a movement. Restrict the
       // match to its assigned position, even when a work has several scores.
       const aliases = new Map(w.scores.map(score => [score[0], editionSearchNames(score).join(' ')]));
-      const hits = w.parts.map((name,i) => fold([name, w.partNames[i],
+      const hits = w.parts.map((name,i) => fold([name, w.partNames[i], w.cues?.[i]?.aliases,
         ...(w.links[i] ?? []).map(id => aliases.get(id))].join(' ')))
         .flatMap((name,i) => keywords.every(k => name.includes(k)) ? [i+1] : []);
       return hits.length === 1 ? hits[0] : 0;
@@ -140,12 +140,15 @@ async function load() {
     const matches: Work[][] = [[], [], [], [], []];
     for (const { w, state: status, head, body, surname } of entries) {
       if (request.author && w.author !== request.author) continue;
-      if (author && surname !== author) continue;
       if (group && !w.groups.includes(group)) continue;
       if (state && (state === 'available' ? !w.scores.length : status !== state)) continue;
+      // A title may name another composer (Le tombeau de Couperin) or
+      // count pieces across books. Keep exact reviewed names in either case.
+      const exact = named && w.scores.some(([id]) => named.has(id));
+      if (!exact && author && surname !== author) continue;
       if (number && !head.includes(' ' + number + ' ')) continue;
       if (key && !head.includes(' ' + key + ' ') && !body.includes(' ' + key + ' ')) continue;
-      if (part && part > w.parts.length && !head.includes(' no ' + part + ' ')) continue;
+      if (!exact && part && part > w.parts.length && !head.includes(' no ' + part + ' ')) continue;
       let secondary = false;
       if (!words.every(word => {
         const needle = /^\d+$/.test(word) ? ' ' + word + ' ' : word;
@@ -156,7 +159,6 @@ async function load() {
       // A movement number qualifies the named work. A match elsewhere in a
       // volume must not make its unrelated third piece a search result.
       if (explicitMovement && part && secondary) continue;
-      const exact = named && w.scores.some(([id]) => named.has(id));
       const rank = !term || exact ? 0 : (w.scores.length ? 1 : 3) + Number(secondary);
       matches[rank].push(w);
     }

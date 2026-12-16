@@ -8,16 +8,18 @@ Use this reference catalogue to find a work’s movements, potential sources and
 
 Open [Works](https://opuslin.uk/#works). The Chinese query `月光` (moonlight) distinguishes Beethoven’s sonata from the third piece in Debussy’s suite. `Chopin Op.9/2` finds the second nocturne. `肖邦第20夜曲` (Chopin’s twentieth nocturne) finds the Nocturne in C-sharp minor, B. 49. Work URLs use IMSLP page IDs, such as [`#works/2312`](https://opuslin.uk/#works/2312). Discover downloads the catalogue index on the first search.
 
-The application index contains 73,877 pages. Of those, 1,088 can open 2,251 associated editions. Title-only matches and ambiguous page matches remain unavailable for playback. Instrumentation tags describe the reference page and can include arrangements. Check the source for the instrumentation of a specific edition.
+The application index contains 73,877 pages. Of those, 1,091 can open 2,254 associated editions. Title-only matches and ambiguous page matches remain unavailable for playback. Instrumentation tags describe the reference page and can include arrangements. Check the source for the instrumentation of a specific edition.
 
 | Availability | Meaning |
 | --- | --- |
 | All parts available | Every mapped position has a score. Multiple editions count once per position. |
 | Partial | The movement order is known and the page lists missing positions. |
-| Playable | A score is linked, but coverage of all movements is unconfirmed. |
+| Playable | The page links to a score. A complete edition can include movement entry points in one file. |
 | No score yet | The page has work details, movements and sources but no reliable score match. |
 
 The score matching table below counts public editions. The [first five bundled editions](editions/manifest.json) do not affect remote library API counts. The [remaining gaps](review/gaps.csv) and [review queue](review/queue.csv) reflect additions. See the [review guide](review/README.md) for the workflow. The [browser and music checks](../../artifacts/repertoire/README.md) describe the tested scope and outstanding attack differences in two Chopin nocturnes.
+
+[Ravel’s three complete scores](../../artifacts/repertoire/ravel-volumes/README.md) have twelve movement entry points. For example, [Le Gibet](https://opuslin.uk/#works/2576?part=2) opens within Gaspard de la nuit. Each volume keeps its existing album track and score ID. [Movement cues](movement-cues.json) use seconds in the written score after repeats, including initial rests. When an edition changes, verify the sequence and first chord of every movement, then update its timings and file digest together.
 
 ## Browse albums
 
@@ -109,12 +111,12 @@ The counts use IDs, composers, titles, collections and paths from the [seed mani
 | --- | ---: | --- |
 | Catalogue number | 1,570 | Match [composers](composers.tsv), then Op., BWV, K., S., D. or another catalogue number. A number can refer to a set. |
 | Collection | 289 | [Collection-to-page mappings](collections.tsv) still require a movement check. |
-| Individual | 387 | An [explicit score mapping](identifications.tsv) identifies the source work page. |
+| Individual | 390 | An [explicit score mapping](identifications.tsv) identifies the source work page. |
 | Same title, review needed | 61 | The same composer and normalized title can still describe different works. |
 | Multiple pages, review needed | 5 | Retain all candidate IDs. |
-| Unresolved | 769 | No reliable number, composer mapping or corresponding page. |
+| Unresolved | 766 | No reliable number, composer mapping or corresponding page. |
 
-The first four categories point to 1,119 distinct pages. A match establishes the associated work. The edition could still be an arrangement, an excerpt or music for other forces. For example, a piano arrangement of a symphony may link to the original symphony page. Priority series also use [movement order](positions.tsv), BWV numbers, titles and numbers within an opus. If the table says `未见单独谱目` (no separate score found), check titles and complete scores first. A complete score may include the movement.
+The first four categories point to 1,122 distinct pages. A match establishes the associated work. The edition could still be an arrangement, an excerpt or music for other forces. For example, a piano arrangement of a symphony may link to the original symphony page. Priority series also use [movement order](positions.tsv), BWV numbers, titles and numbers within an opus. If the table says `未见单独谱目` (no separate score found), check titles and complete scores first. A complete score may include the movement.
 
 ## Offline queries and updates
 

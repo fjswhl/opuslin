@@ -137,10 +137,10 @@ export function App() {
   const showFooter = page === 'picks' || canSearch || page === 'profile' || page === 'about';
   const showBar = showFooter || page === 'listen';
   const compactFooter = canSearch && (Boolean(search) || (page !== 'library' && page !== 'records'));
-  function openScore(id: string, play = false, playback?: AlbumPlayback) {
+  function openScore(id: string, play = false, playback?: AlbumPlayback, startAtScoreTime?: number) {
     // Only a complete, matching edition can use its own MP3 and score clock.
     // A queued album or a request to edit keeps the original transport.
-    if (play && !playback) {
+    if (play && !playback && startAtScoreTime === undefined) {
       const index = albums.findIndex(album => album.score === id);
       if (index >= 0) {
         const from = location.hash || '#library';
@@ -156,7 +156,7 @@ export function App() {
       unlockPlayback();
     }
     void Workspace.preload().catch(() => {});
-    void selectPreset(id, play, playback);
+    void selectPreset(id, play, playback, startAtScoreTime);
     location.hash = 'editor';
   }
   const importScore = () => upload.current?.click();
