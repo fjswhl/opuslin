@@ -308,7 +308,8 @@ def private():
     minor = take("waltz")
     page.locator(".key-trigger").click()
     expect(button("降低半音")).to_be_disabled()
-    expect(page.locator("#targetKey")).to_contain_text("A 小调")
+    expect(page.locator("#targetKey")).to_contain_text("A")
+    expect(page.locator("[data-clip=arranged]")).to_contain_text("A 小调")
     shot("limit")
     button("升高半音").click()
     button("升高半音").click()
@@ -362,7 +363,7 @@ def studio(arranged=False):
     assert urlsplit(base).hostname in ("127.0.0.1", "localhost")
     import_file("Recital.musicxml",musicxml())
     if arranged:
-        mode_panel()
+        mode_panel("minor")
         apply()
     else:
         change(2)
@@ -415,7 +416,7 @@ def library(arranged=False):
     import_file("Practice.musicxml",data)
     expected = "C 自然小调" if arranged else "D 大调"
     if arranged:
-        mode_panel()
+        mode_panel("minor")
         apply()
     else:
         change(2)
@@ -475,13 +476,12 @@ def library(arranged=False):
     shot("separate-account")
 
 
-def mode_panel():
+def mode_panel(target_mode=None):
     page.locator(".key-trigger").click()
-    tab = page.locator("#arrangeMode")
-    expect(tab).to_be_visible()
-    if tab.get_attribute("aria-pressed")=="false":
-        tab.press("Space")
-    expect(page.locator("#targetMode")).to_be_visible()
+    picker = page.locator("#targetMode")
+    expect(picker).to_be_visible()
+    if target_mode and picker.get_attribute("data-value") != target_mode:
+        choose_option(picker, target_mode)
 
 
 def mode_midi():
@@ -525,8 +525,8 @@ def mode_midi():
       }
     }""")
     mode_panel()
-    expect(page.locator("#modeTonic")).to_have_attribute("data-value","0")
-    expect(page.locator("#targetMode")).to_have_attribute("data-value","minor")
+    expect(page.locator("#targetKey")).to_have_attribute("data-value","0")
+    expect(page.locator("#targetMode")).to_have_attribute("data-value","major")
     cursor = float(page.locator("#seekSlider").input_value())
     def play(clip):
         page.evaluate("clips.length=0")
@@ -535,6 +535,13 @@ def mode_midi():
         page.wait_for_function("clips.length>=10 && buses.size===1")
         expect(control).to_have_attribute("aria-pressed","true")
         return page.evaluate("clips.slice()")
+    # Audition pure semitone transposition first.
+    choose_option(page.locator("#targetKey"), 2)
+    orig_step = play("original")
+    shifted_step = play("arranged")
+    assert len(orig_step)==len(shifted_step) and orig_step[0]!=shifted_step[0], (orig_step, shifted_step)
+    choose_option(page.locator("#targetKey"), 0)
+    choose_option(page.locator("#targetMode"), "minor")
     a = play("original")
     b = play("arranged")
     assert len(a)==len(b) and a[0]==b[0] and a[2]!=b[2], (a,b)
@@ -544,20 +551,18 @@ def mode_midi():
     expect(page.locator(".key-trigger")).to_be_focused()
     assert abs(float(page.locator("#seekSlider").input_value())-cursor)<.1
     assert not page.evaluate("Object.keys(localStorage).some(k=>k.startsWith('opuslin.key.file:'))")
-    report["preview"] = dict(original=a, arranged=b, stopped=True)
+    report["preview"] = dict(original=a, arranged=b, transposed=shifted_step, stopped=True)
     scales = {
         "minor":[0,2,3,5,7,8,10], "harmonic":[0,2,3,5,7,8,11], "melodic":[0,2,3,5,7,9,11],
         "dorian":[0,2,3,5,7,9,10], "lydian":[0,2,4,6,7,9,11], "mixolydian":[0,2,4,5,7,9,10],
-        "phrygian":[0,1,3,5,7,8,10], "major":[0,2,4,5,7,9,11],
+        "phrygian":[0,1,3,5,7,8,10],
         "pentatonic":[0,2,4,7,9], "minorPentatonic":[0,3,5,7,10],
     }
     for mode, scale in scales.items():
-        mode_panel()
+        mode_panel(mode)
         if mode=="minor":
             page.locator("#modeMore").press("Enter")
             button("标准转换").click()
-        if page.locator("#targetMode").get_attribute("data-value")!=mode:
-            choose_option(page.locator("#targetMode"),mode)
         apply()
         expect(page.locator(".key-badge")).to_have_attribute("data-active","true")
         actual = [p-60 for p in attacks(mode)]
@@ -581,22 +586,21 @@ def mode_midi():
     source(data)
     import_file("Minor.mid",scale_file("Am",[57,59,60,62,64,65,67,69]))
     track("score")
-    mode_panel()
-    choose_option(page.locator("#modeTonic"),3)
+    mode_panel("major")
+    choose_option(page.locator("#targetKey"),3)
     expect(page.locator("[data-clip=arranged]")).to_contain_text("C 大调")
     apply()
     assert attacks("a-minor-to-c-major")==[60,62,64,65,67,69,71,72]
     import_file("Range.mid",scale_file("C",[21,24,28,31]))
     track("score")
     edge=take("lowest")
-    mode_panel()
+    mode_panel("minor")
     page.locator("#applyKey").click()
     expect(page.locator(".key-panel [role=alert]")).to_contain_text("A0")
     page.keyboard.press("Escape")
     compare(edge,take("lowest-preserved"),0)
     import_file("Unmarked.mid",scale_file(None))
     page.locator(".key-trigger").click()
-    page.locator("#arrangeMode").click()
     expect(page.locator(".key-note")).to_contain_text("未标明")
     expect(page.locator("#applyKey")).to_be_disabled()
     page.keyboard.press("Escape")
@@ -617,7 +621,7 @@ def mode_xml():
     track("score")
     original = take("cadence-source")
     for smart in (False,True):
-        mode_panel()
+        mode_panel("minor")
         page.locator("#modeMore").click()
         button("智能改编" if smart else "标准转换").click()
         apply()
@@ -636,8 +640,8 @@ def mode_xml():
     source(data)
     import_file("Changing.musicxml",musicxml())
     track("score")
-    mode_panel()
-    choose_option(page.locator("#modeTonic"),2)
+    mode_panel("minor")
+    choose_option(page.locator("#targetKey"),2)
     apply()
     result,_,keys=take("two-keys")
     assert keys==["Dm","Am"] and [p for _,k,_,p,v in result if k=="note_on" and v]==[62,64,65,68,69,71,72,74],(keys,result)
@@ -653,14 +657,18 @@ def mode_public():
     expect(page.locator(".follow-highlight")).to_have_attribute("data-bar","2")
     page.wait_for_function("Number(document.querySelector('#seekSlider').value)>0")
     at=float(page.locator('#seekSlider').input_value())
-    mode_panel()
-    choose_option(page.locator('#modeTonic'),-3)
+    mode_panel("minor")
+    choose_option(page.locator('#targetKey'),-3)
     expect(page.locator("[data-clip=arranged]")).to_contain_text("C 自然小调")
     expect(page.locator("#modePreferences")).to_be_hidden()
     picker = page.locator("#targetMode")
     picker.press("Enter")
     expect(page.locator(".mode-option")).to_have_count(10)
-    expect(page.locator(".mode-option small")).to_have_text(["明亮","忧郁","梦幻","爵士"])
+    assert page.evaluate("""() => {
+      const menu = document.querySelector('.choice-menu').getBoundingClientRect();
+      const art = document.querySelector('.piece-art').getBoundingClientRect();
+      return menu.top >= art.bottom - 1 && menu.bottom <= innerHeight;
+    }""")
     shot("mode-picker")
     page.keyboard.press("Escape")
     for m in ("dorian","major","lydian","minor"):

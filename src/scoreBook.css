@@ -78,7 +78,29 @@
   font: italic 18px/1.35 var(--book);
   letter-spacing: .025em;
 }
-.score-book-title { white-space: nowrap; text-overflow: ellipsis; overflow: hidden; }
+.score-book-caption {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 6px;
+  min-width: 0;
+  max-width: 100%;
+}
+.score-book-title { min-width: 0; white-space: nowrap; text-overflow: ellipsis; overflow: hidden; }
+.score-book-key {
+  flex: none;
+  display: inline-flex;
+  align-items: baseline;
+  white-space: nowrap;
+  font-style: normal;
+  font-size: 0.86em;
+  color: var(--ink-2);
+}
+.score-book-key::before {
+  content: "·";
+  margin-right: 6px;
+  color: var(--ink-3);
+  opacity: .75;
+}
 .score-book-heading::before, .score-book-heading::after {
   content: "";
   flex: 0 0 min(6cqw,44px);

@@ -12,6 +12,7 @@ export async function previewMode(
   semitones: number,
   arrangement: Arrangement | undefined,
   signal: AbortSignal,
+  onStart?: (duration: number) => void,
 ) {
   const ctx = pianoPlayer.audioContext();
   const [, bank] = await Promise.all([ctx.resume(), loadKeyBank()]);
@@ -29,7 +30,8 @@ export async function previewMode(
     const offset = note.time - start;
     if (offset < 0) continue;
     if (offset >= 10) break;
-    const p = plan?.pitches.get(note) ?? note.midi;
+    const p = plan ? plan.pitches.get(note) : note.midi + semitones;
+    if (p === undefined) continue;
     const zone = bank.find((z) => p >= z.min && p <= z.max);
     if (!zone) continue;
     const source = ctx.createBufferSource();
@@ -45,6 +47,8 @@ export async function previewMode(
     voices.push(source);
     end = Math.max(end, release);
   }
+  const duration = Math.max(0.4, end + 0.3);
+  onStart?.(duration);
   await new Promise<void>((resolve) => {
     function stop() {
       clearTimeout(timer);
@@ -53,7 +57,7 @@ export async function previewMode(
       signal.removeEventListener('abort', stop);
       resolve();
     }
-    const timer = window.setTimeout(stop, 1000 * (end + 0.3));
+    const timer = window.setTimeout(stop, 1000 * duration);
     signal.addEventListener('abort', stop, { once: true });
   });
 }

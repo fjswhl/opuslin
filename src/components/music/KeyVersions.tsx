@@ -9,7 +9,7 @@ import { interval, type Transposition } from '../../engine/transpose';
 import { changedKey, sameChoice, targetInterval, type KeyChoice } from '../../engine/modes';
 import { keyVersion, versionLabel, type KeyVersion } from '../../store/scoreKeys';
 import { describeKey, keyLabel, methodName, offset } from './keyLabels';
-import { Signature } from './KeySignature';
+import { KeyName, Signature } from './KeySignature';
 import type { Panel } from './TransposeTools';
 
 type Props = {
@@ -177,7 +177,7 @@ function PrivateVersions({ state, panel, title, show, choose, disabled }: Props)
         <>
           <div className="key-summary">
             <div>
-              <b>{keyLabel(state)}</b>
+              <b><KeyName text={keyLabel(state)} /></b>
               {state.arrangement ? methodName(state.arrangement) : t('{0} 个半音', offset(semitones))}
             </div>
             <Signature by={targetInterval(interval(midi, semitones)!, state.arrangement)} highlight />

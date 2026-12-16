@@ -1,5 +1,6 @@
 import { TransposeTools, type KeyProps, type Panel } from './TransposeTools';
 import { keyLabel } from './keyLabels';
+import { KeyName } from './KeySignature';
 import { StandLink } from './StandLink';
 import { useScoreArtwork } from '../repertoire/albumIndex';
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
@@ -167,8 +168,10 @@ export function MusicDesk({
                 <Button variant="ghost" disabled={busy} className="key-badge" data-active={!!name}
                   onClick={() => showPanel('key')} aria-expanded={panel === 'key'} aria-haspopup="dialog"
                   aria-label={name ? t('移调，当前为 {0}', name) : t('移调')}>
-                  {name || t('移调')}
-                  <ChevronDown aria-hidden />
+                  <span className="key-badge-pill">
+                    {name ? <KeyName text={name} /> : t('移调')}
+                    <ChevronDown aria-hidden />
+                  </span>
                 </Button>
               )}
             </div>
@@ -285,7 +288,14 @@ export function MusicDesk({
             <div className="score-binding" aria-hidden="true" />
             <div className="score-ribbon" aria-hidden="true" />
             <div className="score-book-heading" aria-hidden="true">
-              <span className="score-book-title">{scoreTitle || title}{name && ' · ' + name}</span>
+              <span className="score-book-caption">
+                <span className="score-book-title">{scoreTitle || title}</span>
+                {name && (
+                  <span className="score-book-key">
+                    <KeyName text={name} />
+                  </span>
+                )}
+              </span>
             </div>
             <div>
               <FollowScorePanel harmony={harmony} degrees={false} onTimeline={receive} />

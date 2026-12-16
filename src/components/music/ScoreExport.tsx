@@ -27,7 +27,7 @@ import { scoreToPerformanceTime } from '../../engine/performanceClock';
 import { convertMidiToMusicXml } from '../../engine/midiToMusicXml';
 import { printScore, renderPaper, scorePdf, type Paper } from '../../engine/scorePrint';
 import { keyLabel, methodName, offset } from './keyLabels';
-import { Signature } from './KeySignature';
+import { KeyName, Signature } from './KeySignature';
 import type { Panel } from './TransposeTools';
 
 function download(blob: Blob, filename: string) {
@@ -85,7 +85,7 @@ export default function ScoreExport({ title, state, score, panel, show }: Props)
   const summary = (
     <div className="key-summary">
       <div>
-        <b>{keyLabel(state)}</b>
+        <b><KeyName text={keyLabel(state)} /></b>
         <small>
           {state.arrangement
             ? methodName(state.arrangement)

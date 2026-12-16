@@ -16,6 +16,44 @@ export const modeNames: Record<Mode, Parameters<typeof t>[0]> = {
   pentatonic: '大调五声',
   minorPentatonic: '小调五声',
 };
+export const modeOrder: Mode[] = [
+  'major',
+  'minor',
+  'lydian',
+  'dorian',
+  'harmonic',
+  'melodic',
+  'mixolydian',
+  'phrygian',
+  'pentatonic',
+  'minorPentatonic',
+];
+export const modeCharacter: Record<Mode, { mood: Parameters<typeof t>[0]; color?: string; pentatonic?: boolean }> = {
+  major: { mood: '明亮' },
+  minor: { mood: '忧郁', color: '♭3 ♭6 ♭7' },
+  lydian: { mood: '梦幻', color: '♯4' },
+  dorian: { mood: '爵士', color: '♭3 ♮6' },
+  harmonic: { mood: '古典', color: '♭3 ♮7' },
+  melodic: { mood: '流动', color: '♮6 ♮7' },
+  mixolydian: { mood: '松弛', color: '♭7' },
+  phrygian: { mood: '神秘', color: '♭2' },
+  pentatonic: { mood: '开阔', pentatonic: true },
+  minorPentatonic: { mood: '古朴', pentatonic: true },
+};
+export function modeSummary(mode: Mode, native?: Mode) {
+  const { mood, color, pentatonic } = modeCharacter[mode];
+  const parts = [t(mood)];
+  if (mode === native) parts.push(t('原调式'));
+  else if (pentatonic) parts.push(t('五声'));
+  else if (color) parts.push(color);
+  return parts.join(' · ');
+}
+export function modeScaleTag(mode: Mode, native?: Mode) {
+  const { color, pentatonic } = modeCharacter[mode];
+  if (mode === native) return t('原调式');
+  if (pentatonic) return t('五声');
+  return color ?? '';
+}
 export const methodName = (a: Arrangement) => t(a.smart ? '智能改编' : '标准转换');
 export function describeKey(value: Interval, arrangement?: Arrangement) {
   if (!value.known) return value.semitones ? t('{0} 个半音', offset(value.semitones)) : t('原调');
