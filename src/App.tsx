@@ -4,8 +4,8 @@ import { readRoute, watchNavigation } from './routeMotion';
 import { SiteFooter } from './components/SiteFooter';
 import { RecordHeader } from './components/records/RecordHeader';
 import { Suspense, useEffect, useRef, useState } from 'react';
-import { ArrowUpRight, Plus } from 'lucide-react';
-import { Collection, Discover, Picks } from './components/records/Collection';
+import { Plus } from 'lucide-react';
+import { Collection, Discover } from './components/records/Collection';
 import { Listening, RecordAudio, RecordBar } from './components/records/Listening';
 import { unlockPlayback } from './engine/playbackContext';
 import { cancelStart, measureStart } from './store/playbackMetrics';
@@ -15,7 +15,7 @@ import { BrowseBack } from './components/repertoire/browseReturn';
 import { useComposers } from './engine/presets';
 import { useScoreStore, type AlbumPlayback } from './store/useScoreStore';
 import {
-  About, AccountLibrary, AlbumBrowser, Browse, Composers, Library, MyPerformances, Repertoire, Stand, StudioBar,
+  About, AccountLibrary, AlbumBrowser, Browse, Composers, DiscoverShowcase, Library, MyPerformances, Picks, Repertoire, Stand, StudioBar,
   TranscribePanel, Workspace, prepareRoute,
 } from './routes';
 
@@ -243,13 +243,13 @@ export function App() {
         {page === 'library' && !search && (
           <>
             <Discover search="" openScore={openScore} />
-            <div className="discover-browse">
-              <h2><a className="picks-link" href="#browse">{t('曲库')} <ArrowUpRight aria-hidden /></a></h2>
-              <Button asChild variant="secondary"><a href="#browse/genres">{t('按体裁')}</a></Button>
-              <Button asChild variant="secondary"><a href="#browse/periods">{t('按时期')}</a></Button>
-              <Button asChild variant="secondary"><a href="#browse/sets">{t('整套听')}</a></Button>
-              <Button asChild variant="outline"><a href="#browse/scores">{t('筛选曲谱')}</a></Button>
-            </div>
+            <Suspense fallback={null}>
+              <DiscoverShowcase
+                openScore={openScore}
+                importScore={importScore}
+                pipelineBusy={pipelineBusy}
+              />
+            </Suspense>
           </>
         )}
         {scores && (
@@ -269,7 +269,11 @@ export function App() {
             </Suspense>
           </>
         )}
-        {page === 'picks' && <Picks />}
+        {page === 'picks' && (
+          <Suspense fallback={null}>
+            <Picks />
+          </Suspense>
+        )}
         {page === 'about' && (
           <Suspense fallback={<p role="status" aria-busy="true">{t('正在打开关于谱林…')}</p>}>
             <About />

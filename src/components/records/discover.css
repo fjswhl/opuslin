@@ -1,0 +1,641 @@
+/* Editorial magazine sections for the lazy DiscoverShowcase module. */
+
+.guide-main:focus-visible,
+.cycle-link:focus-visible,
+.era-card:focus-visible,
+.cabinet-card:focus-visible {
+  outline: 2px solid var(--red);
+  outline-offset: 3px;
+}
+
+/* ---------- Magazine Sections Container ---------- */
+.discover-magazine {
+  display: block;
+  min-width: 0;
+  max-width: 100%;
+}
+.discover-section {
+  min-width: 0;
+  max-width: 100%;
+  margin-top: clamp(36px, 4.5vw, 56px);
+  padding-top: clamp(28px, 3.8vw, 44px);
+  border-top: 1px solid var(--line);
+}
+.discover-section-head {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 22px;
+  flex-wrap: wrap;
+}
+.discover-section-head .kicker {
+  font-size: 11px;
+  color: var(--ink-3);
+  margin-bottom: 8px;
+}
+.discover-section-head h2 {
+  font: 700 clamp(24px, 2.4vw, 31px) / 1.18 var(--book);
+  letter-spacing: -0.03em;
+  margin: 0;
+}
+.discover-section-head h2 .picks-link {
+  min-height: 38px;
+}
+.discover-section-lead {
+  margin: 6px 0 0;
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--ink-3);
+}
+.discover-section-head > [data-slot='button'] {
+  min-height: 44px;
+  color: var(--ink-2);
+}
+
+/* ---------- Layer 3: Listening Guides (2x2 Editorial Cards) ---------- */
+.guide-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 18px;
+}
+.guide-card {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 14px;
+  padding: 18px;
+  border-radius: 16px;
+  background: var(--card-bg);
+  border: 1px solid var(--line);
+  box-shadow: var(--shadow-card);
+  transition: border-color 0.18s ease, transform 0.18s ease;
+}
+.guide-main {
+  display: flex;
+  align-items: flex-start;
+  gap: 18px;
+  min-width: 0;
+  color: inherit;
+  text-decoration: none;
+  border-radius: 8px;
+}
+.guide-main .jacket {
+  width: 92px;
+  border-radius: 7px;
+  box-shadow: 0 5px 12px rgba(49, 34, 14, 0.16);
+}
+.guide-copy {
+  display: grid;
+  gap: 5px;
+  min-width: 0;
+}
+.guide-eyebrow {
+  display: flex;
+  align-items: baseline;
+  gap: 7px;
+  min-width: 0;
+  font-size: 12px;
+  color: var(--ink-3);
+}
+.guide-eyebrow b {
+  font-family: var(--mono);
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--red);
+  flex: none;
+}
+.guide-eyebrow span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.guide-copy strong {
+  font: 700 19px / 1.3 var(--book);
+  letter-spacing: -0.02em;
+  color: var(--ink);
+  text-wrap: pretty;
+  transition: color 0.15s ease;
+}
+.guide-main:is(:hover, :focus-visible) strong {
+  color: var(--red);
+}
+.guide-note {
+  font-size: 13.5px;
+  line-height: 1.55;
+  color: var(--ink-2);
+}
+.guide-actions {
+  display: flex;
+  justify-content: flex-end;
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
+}
+.guide-actions [data-slot='button'].guide-play {
+  min-height: 40px;
+  padding-inline: 15px;
+  border-radius: 999px;
+  font-weight: 600;
+  gap: 7px;
+}
+
+/* ---------- Layer 4: Complete Cycles (Stacked Box-Set Shelf) ---------- */
+.cycle-shelf {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: clamp(14px, 1.8vw, 22px);
+  min-width: 0;
+  max-width: 100%;
+}
+.cycle-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  padding: 16px 14px 16px;
+  border-radius: 16px;
+  background: var(--card-bg);
+  border: 1px solid var(--line);
+  box-shadow: var(--shadow-card);
+  min-width: 0;
+  transition: border-color 0.18s ease, transform 0.18s ease;
+}
+.cycle-link {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-width: 0;
+  color: inherit;
+  text-decoration: none;
+  border-radius: 8px;
+}
+.cycle-stack {
+  position: relative;
+  display: grid;
+  place-items: center;
+  isolation: isolate;
+  aspect-ratio: 1.18;
+  padding: 6% 18% 8% 7%;
+  margin-bottom: 14px;
+}
+.cycle-stack .jacket {
+  grid-area: 1 / 1;
+  width: 100%;
+  border-radius: 6px;
+  box-shadow: 0 4px 10px rgba(45, 30, 16, 0.2);
+  transition: transform 0.22s ease;
+}
+.cycle-stack .jacket:nth-child(1) {
+  z-index: 3;
+  transform: rotate(-4deg);
+}
+.cycle-stack .jacket:nth-child(2) {
+  z-index: 2;
+  transform: translateX(11%) translateY(2%) rotate(2.5deg);
+}
+.cycle-stack .jacket:nth-child(3) {
+  z-index: 1;
+  transform: translateX(20%) translateY(4%) rotate(8.5deg);
+}
+.cycle-stack[data-count='2'] .jacket:nth-child(1) {
+  transform: rotate(-3.5deg);
+}
+.cycle-stack[data-count='2'] .jacket:nth-child(2) {
+  transform: translateX(14%) translateY(3%) rotate(6deg);
+}
+.cycle-meta {
+  display: grid;
+  gap: 3px;
+  padding-right: 46px;
+  min-width: 0;
+}
+.cycle-artist {
+  font-size: 12px;
+  font-weight: 620;
+  color: var(--red);
+}
+.cycle-meta strong {
+  font-size: 15.5px;
+  font-weight: 680;
+  line-height: 1.32;
+  color: var(--ink);
+  text-wrap: pretty;
+  transition: color 0.15s ease;
+}
+.cycle-link:is(:hover, :focus-visible) strong {
+  color: var(--red);
+}
+.cycle-meta small {
+  margin-top: 2px;
+  font-size: 12.5px;
+  line-height: 1.4;
+  color: var(--ink-3);
+}
+.cycle-card [data-slot='button'].cycle-play {
+  position: absolute;
+  right: 12px;
+  bottom: 12px;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+}
+
+/* ---------- Layer 5: Archive (Eras, Composers, Genres, Workshop) ---------- */
+.discover-browse {
+  display: block;
+  padding-bottom: 0;
+}
+.discover-subblock {
+  margin-top: 28px;
+}
+.discover-subblock:first-of-type {
+  margin-top: 22px;
+}
+.discover-subhead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 14px;
+  flex-wrap: wrap;
+}
+.discover-subhead h3 {
+  margin: 0;
+  font-size: 17px;
+  font-weight: 680;
+  letter-spacing: -0.015em;
+  color: var(--ink);
+}
+.discover-subhead [data-slot='button'] {
+  min-height: 44px;
+  color: var(--ink-2);
+  margin-right: -8px;
+}
+
+/* Four Eras */
+.era-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 14px;
+}
+.era-card {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 18px 18px 16px;
+  border-radius: 14px;
+  background: var(--card-bg);
+  border: 1px solid var(--line);
+  border-top: 3px solid var(--era-ink, var(--line-2));
+  color: inherit;
+  text-decoration: none;
+  box-shadow: var(--shadow-card);
+  transition: border-color 0.18s ease, transform 0.18s ease;
+}
+.era-card[data-era='baroque'] {
+  --era-ink: #275680;
+}
+.era-card[data-era='classical'] {
+  --era-ink: #c58f24;
+}
+.era-card[data-era='romantic'] {
+  --era-ink: #ab3018;
+}
+.era-card[data-era='modern'] {
+  --era-ink: #285942;
+}
+.era-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.era-years {
+  font-family: var(--mono);
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--ink-3);
+}
+.era-arrow {
+  width: 16px;
+  height: 16px;
+  color: var(--ink-3);
+  flex: none;
+  transition: transform 0.16s ease, color 0.16s ease;
+}
+.era-card strong {
+  font: 700 20px / 1.25 var(--book);
+  color: var(--ink);
+  transition: color 0.15s ease;
+}
+.era-summary {
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--ink-3);
+  flex: 1;
+}
+.era-card small {
+  margin-top: 6px;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--ink-2);
+  font-variant-numeric: tabular-nums;
+}
+.era-card:is(:hover, :focus-visible) strong,
+.era-card:is(:hover, :focus-visible) .era-arrow {
+  color: var(--red);
+}
+
+/* Featured Composers Cabinet */
+.cabinet-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px;
+}
+.cabinet-card {
+  display: grid;
+  grid-template-columns: 64px minmax(0, 1fr) 16px;
+  align-items: center;
+  gap: 15px;
+  padding: 14px 16px;
+  border-radius: 14px;
+  background: var(--card-bg);
+  border: 1px solid var(--line);
+  color: var(--ink);
+  text-decoration: none;
+  box-shadow: var(--shadow-card);
+  transition: border-color 0.16s ease, transform 0.16s ease;
+}
+.cabinet-thumb {
+  width: 100%;
+  padding-right: 4px;
+}
+.cabinet-thumb .jacket {
+  width: 100%;
+  box-shadow: 3px 1px var(--card-bg), 5px 2px var(--line-2), 0 4px 8px rgba(44, 32, 15, 0.12);
+}
+.cabinet-info {
+  min-width: 0;
+}
+.cabinet-info strong,
+.cabinet-info em,
+.cabinet-info small {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.cabinet-info strong {
+  font: 700 19px / 1.25 var(--book);
+  letter-spacing: -0.02em;
+  transition: color 0.15s ease;
+}
+.cabinet-info em {
+  margin-top: 2px;
+  font: italic 13.5px / 1.25 var(--book);
+  color: var(--ink-2);
+}
+.cabinet-info small {
+  margin-top: 5px;
+  font-size: 12.5px;
+  color: var(--ink-3);
+}
+.cabinet-card > svg {
+  color: var(--ink-3);
+  transition: color 0.15s ease, transform 0.15s ease;
+}
+.cabinet-card:is(:hover, :focus-visible) strong,
+.cabinet-card:is(:hover, :focus-visible) > svg {
+  color: var(--red);
+}
+
+/* Quick Genres Bar */
+.discover-genres-bar {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  flex-wrap: wrap;
+  margin-top: 26px;
+  padding-top: 20px;
+  border-top: 1px solid var(--line);
+}
+.discover-genres-label {
+  font-size: 13px;
+  font-weight: 620;
+  color: var(--ink-3);
+  white-space: nowrap;
+}
+.discover-genres-list {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  flex: 1;
+}
+.discover-genres-list [data-slot='button'] {
+  min-height: 44px;
+  border-radius: 999px;
+  padding-inline: 15px;
+}
+
+/* Studio & Tools Closing Band */
+.discover-workshop {
+  margin-top: 32px;
+  padding: clamp(22px, 3vw, 32px) clamp(20px, 3.5vw, 36px);
+  border-radius: 18px;
+  background: linear-gradient(112deg, var(--bg-2) 0%, #efe4d2 100%);
+  border: 1px solid var(--line);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+  flex-wrap: wrap;
+}
+.workshop-copy {
+  max-width: 540px;
+  min-width: 0;
+}
+.workshop-copy .kicker {
+  font-size: 11px;
+  color: var(--ink-2);
+  margin-bottom: 8px;
+}
+.workshop-copy h3 {
+  font: 700 clamp(21px, 2.2vw, 27px) / 1.25 var(--book);
+  letter-spacing: -0.025em;
+  margin: 0 0 8px;
+  color: var(--ink);
+}
+.workshop-copy p {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.6;
+  color: var(--ink-2);
+}
+.workshop-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.workshop-actions [data-slot='button'] {
+  min-height: 44px;
+  border-radius: 999px;
+  padding-inline: 18px;
+  font-weight: 600;
+}
+.workshop-actions [data-variant='outline'] {
+  background: color-mix(in srgb, var(--card-bg) 72%, transparent);
+  border-color: color-mix(in srgb, var(--ink) 32%, transparent);
+}
+
+/* ---------- Hover & Motion Guards ---------- */
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .guide-card:hover,
+  .cycle-card:hover,
+  .era-card:hover,
+  .cabinet-card:hover {
+    border-color: var(--line-2);
+    transform: translateY(-2px);
+  }
+  .cycle-card:hover .cycle-stack .jacket:nth-child(1) {
+    transform: rotate(-5.5deg) translateY(-3px);
+  }
+  .cycle-card:hover .cycle-stack .jacket:nth-child(2) {
+    transform: translateX(13%) translateY(1%) rotate(3.5deg);
+  }
+  .cycle-card:hover .cycle-stack .jacket:nth-child(3) {
+    transform: translateX(23%) translateY(3%) rotate(10deg);
+  }
+  .era-card:hover .era-arrow {
+    transform: translate(2px, -2px);
+  }
+  .cabinet-card:hover > svg {
+    transform: translateX(2px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .guide-card,
+  .cycle-card,
+  .cycle-stack .jacket,
+  .era-card,
+  .era-arrow,
+  .cabinet-card,
+  .cabinet-card > svg {
+    transition: none;
+  }
+}
+
+@media (pointer: coarse) {
+  .guide-actions [data-slot='button'].guide-play {
+    min-height: 44px;
+  }
+}
+
+/* ---------- Responsive Breakpoints ---------- */
+@media (max-width: 1120px) {
+  .cycle-shelf {
+    display: flex;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    -webkit-overflow-scrolling: touch;
+    scroll-snap-type: x proximity;
+    gap: 14px;
+    padding: 4px 2px 10px;
+    margin: -4px -2px 0;
+  }
+  .cycle-card {
+    flex: 0 0 clamp(188px, 34vw, 224px);
+    scroll-snap-align: start;
+  }
+}
+
+@media (max-width: 960px) {
+  .era-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .cabinet-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 760px) {
+  .guide-grid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 12px;
+  }
+  .guide-card {
+    padding: 14px;
+    gap: 12px;
+  }
+  .guide-main {
+    gap: 14px;
+  }
+  .guide-main .jacket {
+    width: 72px;
+  }
+  .guide-copy strong {
+    font-size: 17px;
+  }
+  .guide-note {
+    font-size: 13px;
+  }
+  .discover-section {
+    margin-top: 30px;
+    padding-top: 24px;
+  }
+  .discover-section-head {
+    margin-bottom: 16px;
+  }
+  .discover-workshop {
+    padding: 20px 18px;
+    gap: 16px;
+  }
+}
+
+@media (max-width: 600px) {
+  .cabinet-grid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 10px;
+  }
+  .cabinet-card {
+    grid-template-columns: 54px minmax(0, 1fr) 16px;
+    padding: 12px 14px;
+    gap: 12px;
+  }
+  .cabinet-info strong {
+    font-size: 17.5px;
+  }
+  .era-card {
+    padding: 14px;
+  }
+  .era-card strong {
+    font-size: 18px;
+  }
+  .discover-genres-bar {
+    gap: 10px;
+  }
+  .discover-genres-label {
+    flex-basis: 100%;
+  }
+  .workshop-actions {
+    width: 100%;
+  }
+  .workshop-actions [data-slot='button'] {
+    flex: 1 1 auto;
+    justify-content: center;
+  }
+}
+
+@media (max-width: 440px) {
+  .era-grid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 10px;
+  }
+  .guide-main .jacket {
+    width: 58px;
+  }
+  .cycle-card {
+    flex-basis: clamp(168px, 68vw, 208px);
+  }
+}

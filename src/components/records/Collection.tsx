@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { ArrowUpRight, AudioLines, BookOpen, Heart, Pause, Play, X } from 'lucide-react';
+import { ArrowUpRight, BookOpen, Heart, Pause, Play, X } from 'lucide-react';
 import { getLocale, t } from '../../i18n';
 import { albums, clearRecent, clock, daily, matchingAlbums, openRecording, seconds, toggleRecord, useRecords } from '../../store/recordPlayer';
 import { recordHref } from '../../store/listeningHistory';
@@ -41,24 +41,33 @@ export function Caption({ index }: { index: number }) {
 function lastPiece() {
   try {
     const recent = JSON.parse(localStorage.getItem('pianora.lastPiece') || 'null');
-    if (
-      typeof recent?.id === 'string' &&
-      typeof recent.title === 'string' &&
-      Number(localStorage.getItem('pianora.position.' + recent.id)) > 1
-    )
-      return recent as { id: string; title: string };
+    const time = typeof recent?.id === 'string'
+      ? Number(localStorage.getItem('pianora.position.' + recent.id))
+      : 0;
+    if (typeof recent?.id === 'string' && typeof recent.title === 'string' && time > 1)
+      return { id: recent.id, title: recent.title, time };
   } catch {}
 }
 export function Discover({ search, openScore }: { search: string; openScore: (id: string) => void }) {
   const [index, choose] = useState(daily);
-  const [resume] = useState(lastPiece);
+  const [resume, setResume] = useState(lastPiece);
   useEffect(() => {
     const timer = window.setInterval(() => choose(daily()), 60000);
     return () => clearInterval(timer);
   }, []);
   const a = albums[index];
+  const zh = getLocale() === 'zh-CN';
   const playing = useRecords((s) => s.playing && s.index === index);
   const recent = useRecords(s => s.playing ? undefined : s.recent[0]);
+  const showResume = resume && (!recent || resume.id !== albums[recent.index].score) ? resume : undefined;
+  const resumeCount = Number(Boolean(recent)) + Number(Boolean(showResume));
+  function clearLastPiece() {
+    try {
+      if (resume?.id) localStorage.removeItem('pianora.position.' + resume.id);
+      localStorage.removeItem('pianora.lastPiece');
+    } catch {}
+    setResume(undefined);
+  }
   function showFeatured() { openRecording(index); }
   const order = matchingAlbums(search).filter(id => search || id !== index);
   return (
@@ -98,32 +107,104 @@ export function Discover({ search, openScore }: { search: string; openScore: (id
           </Button>
         </section>
       )}
-      {!search && recent && (
-        <div className="recent-spin">
-          <Button className="resume-piece resume-record" variant="ghost"
-            onClick={() => openRecording(recent.index, recent.time)}>
-            <Play aria-hidden />{t('继续听')} · {t(albums[recent.index].title)} · {clock(recent.time)}
-          </Button>
-          <Button variant="ghost" size="icon" aria-label={t('清除唱片播放记录')} title={t('清除唱片播放记录')}
-            onClick={clearRecent}><X /></Button>
-        </div>
-      )}
-      {resume && !search && (
-        <Button className="resume-piece" variant="ghost" onClick={() => openScore(resume.id)}>
-          <Play />
-          {t('继续听')} · {resume.title}
-          <ArrowUpRight />
-        </Button>
+      {!search && resumeCount > 0 && (
+        <section className="resume-dock" data-count={resumeCount} aria-label={t('继续听')}>
+          {recent && (
+            <div className="resume-card recent-spin">
+              <Button
+                className="resume-piece resume-record"
+                variant="ghost"
+                onClick={() => openRecording(recent.index, recent.time)}
+              >
+                <Jacket id={recent.index} />
+                <span className="resume-body">
+                  <span className="resume-meta">
+                    <span className="resume-tag">{zh ? '唱片续播' : 'Recent recording'}</span>
+                    <span className="resume-time">
+                      {clock(recent.time)} / {clock(seconds(recent.index))}
+                    </span>
+                  </span>
+                  <strong>{t(albums[recent.index].title)}</strong>
+                  <span className="resume-bar" aria-hidden="true">
+                    <i
+                      style={{
+                        width: `${Math.min(100, Math.max(4, (recent.time / seconds(recent.index)) * 100))}%`,
+                      }}
+                    />
+                  </span>
+                </span>
+                <span className="resume-go" aria-hidden="true">
+                  <Play fill="currentColor" />
+                </span>
+              </Button>
+              <Button
+                className="resume-dismiss"
+                variant="ghost"
+                size="icon"
+                aria-label={t('清除唱片播放记录')}
+                title={t('清除唱片播放记录')}
+                onClick={clearRecent}
+              >
+                <X />
+              </Button>
+            </div>
+          )}
+          {showResume && (
+            <div className="resume-card resume-score-card">
+              <Button
+                className="resume-piece"
+                variant="ghost"
+                onClick={() => openScore(showResume.id)}
+              >
+                <span className="resume-emblem" aria-hidden="true">
+                  <BookOpen />
+                </span>
+                <span className="resume-body">
+                  <span className="resume-meta">
+                    <span className="resume-tag">{zh ? '乐谱续播' : 'Recent score'}</span>
+                    <span className="resume-time">
+                      {zh ? '已听至 ' + clock(showResume.time) : 'At ' + clock(showResume.time)}
+                    </span>
+                  </span>
+                  <strong>{showResume.title}</strong>
+                </span>
+                <span className="resume-go" aria-hidden="true">
+                  <ArrowUpRight />
+                </span>
+              </Button>
+              <Button
+                className="resume-dismiss"
+                variant="ghost"
+                size="icon"
+                aria-label={zh ? '清除乐谱播放记录' : 'Clear score history'}
+                title={zh ? '清除乐谱播放记录' : 'Clear score history'}
+                onClick={clearLastPiece}
+              >
+                <X />
+              </Button>
+            </div>
+          )}
+        </section>
       )}
       {order.length > 0 && (
         <section className="album-shelf">
-          <div className="shelf-heading">
-            <h2><a className="picks-link" href="#picks">{t('精选演奏')} <ArrowUpRight aria-hidden /></a></h2>
-            <Button asChild variant="ghost">
-              <a href="#transcribe">
-                <AudioLines />
-                {t('从录音制谱')}
-                <ArrowUpRight />
+          <div className="shelf-heading discover-shelf-head">
+            <div className="shelf-title-group">
+              <h2>
+                <a className="picks-link" href="#picks">
+                  {t('精选演奏')} <ArrowUpRight aria-hidden />
+                </a>
+              </h2>
+              <p className="shelf-subtitle">
+                {zh
+                  ? '六首完整演奏，随时切入实时乐谱与和声'
+                  : 'Six complete performances with synchronized notation and harmony'}
+              </p>
+            </div>
+            <Button asChild variant="ghost" size="sm">
+              <a href="#picks">
+                {zh ? '全部节目单' : 'Full programme'}
+                <ArrowUpRight aria-hidden />
               </a>
             </Button>
           </div>
@@ -141,22 +222,32 @@ function Albums({ ids }: { ids: number[] }) {
         const album = albums[index];
         const playing = active === index;
         return (
-          <Button
-            variant="ghost"
-            className="album"
-            key={album.score}
-            data-recording={album.score}
-            aria-label={t(playing ? '暂停《{0}》' : '播放《{0}》', t(album.title))}
-            aria-pressed={playing}
-            onClick={() => toggleRecord(index)}
-          >
-            <span className="cover">
-              <Jacket id={index} />
-              <span className="record-length">{clock(seconds(index))}</span>
-              <span className="cover-action">{playing ? <Pause /> : <Play />}</span>
-            </span>
-            <Caption index={index} />
-          </Button>
+          <div className="album-item" key={album.score}>
+            <Button
+              variant="ghost"
+              className="album"
+              data-recording={album.score}
+              aria-label={t(playing ? '暂停《{0}》' : '播放《{0}》', t(album.title))}
+              aria-pressed={playing}
+              onClick={() => toggleRecord(index)}
+            >
+              <span className="cover">
+                <Jacket id={index} />
+                <span className="record-length">{clock(seconds(index))}</span>
+                <span className="cover-action">{playing ? <Pause /> : <Play />}</span>
+              </span>
+              <Caption index={index} />
+              <span className="album-cue">{t(album.note)}</span>
+            </Button>
+            <a
+              className="album-follow-link"
+              href={recordHref(index)}
+              aria-label={t('跟谱听《{0}》', t(album.title))}
+            >
+              <BookOpen aria-hidden />
+              <span>{t('跟谱听')}</span>
+            </a>
+          </div>
         );
       })}
     </div>
@@ -185,37 +276,4 @@ export function Collection({ children, cloud }: { children: React.ReactNode; clo
       {online && cloud ? cloud : children}
     </section>
   );
-}
-
-declare const __CATALOGUE_TOTALS__: number[];
-
-export function Picks() {
-  const active = useRecords(s => s.playing ? s.index : -1);
-  const length = Math.round(albums.reduce((sum, _, id) => sum + seconds(id), 0) / 60);
-  const counts = __CATALOGUE_TOTALS__.map(count => count.toLocaleString(getLocale()));
-  return <section className="picks">
-    <header>
-      <div className="kicker"><i className="press-dot" /> OPUSLIN　/　01—06</div>
-      <h1>{t('六首钢琴曲，六种听法')}</h1>
-      <p>{t('精选演奏')}　·　{t('听完约 {0} 分钟', length)}</p>
-    </header>
-    <ol>
-      {albums.map((album, index) => <li key={album.score}>
-        <a href={recordHref(index)}>
-          <Jacket id={index}/>
-          <span><Caption index={index}/><span className="pick-note">{t(album.note)}</span></span>
-        </a>
-        <time>{clock(seconds(index))}</time>
-        <Button variant="secondary" size="icon" data-recording={album.score}
-          aria-label={t(active === index ? '暂停《{0}》' : '播放《{0}》', t(album.title))}
-          onClick={() => active === index ? toggleRecord(index) : openRecording(index)}>
-          {active === index ? <Pause fill="currentColor" /> : <Play fill="currentColor" />}
-        </Button>
-      </li>)}
-    </ol>
-    <div className="picks-catalog">
-      <p>{t('目录收录 {0} 部作品，其中 {1} 部可听，共关联 {2} 份谱本。', ...counts)}</p>
-      <Button asChild variant="outline"><a href="#browse">{t('查看全部作品')}<ArrowUpRight /></a></Button>
-    </div>
-  </section>;
 }
