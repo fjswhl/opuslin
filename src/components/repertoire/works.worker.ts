@@ -100,7 +100,11 @@ async function load() {
       const keywords = words.filter(word => !title.includes(word));
       if (key) keywords.push(key);
       if (!keywords.length) return 0;
-      const hits = w.parts.map((name,i) => fold(name+' '+(w.partNames[i] || '')))
+      // A nickname can belong to one edition of a movement. Restrict the
+      // match to its assigned position, even when a work has several scores.
+      const aliases = new Map(w.scores.map(score => [score[0], editionSearchNames(score).join(' ')]));
+      const hits = w.parts.map((name,i) => fold([name, w.partNames[i],
+        ...(w.links[i] ?? []).map(id => aliases.get(id))].join(' ')))
         .flatMap((name,i) => keywords.every(k => name.includes(k)) ? [i+1] : []);
       return hits.length === 1 ? hits[0] : 0;
     }

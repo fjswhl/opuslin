@@ -359,40 +359,76 @@ function joinTransferredTies(notes: PendingNote[], starts: Set<PendingNote>, sto
 
 interface TremoloHead {
   element: Element;
-  note: PendingNote;
+  notes: PendingNote[];
   beats: number;
 }
 
-// In a measured two-note tremolo the XML duration of each head covers
-// half the gesture. Retain both heads for score following and MIDI alignment.
-function pairTremolo(open: Map<number, TremoloHead>, linked: Set<Element>, element: Element,
-  note: PendingNote, ppq: number) {
-  const voice = note.mark.voice;
-  const first = open.get(voice);
-  open.delete(voice);
-  const signs = element.querySelectorAll('ornaments > tremolo');
-  if (signs.length !== 1 || note.ornament || note.grace || element.querySelector('chord, tie, tied') ||
-      element.nextElementSibling?.querySelector('chord') ||
-      !['whole', 'half', 'quarter'].includes(element.querySelector('type')?.textContent?.trim() ?? '')) return;
-  const strokes = Number(signs[0].textContent);
-  if (!Number.isInteger(strokes) || strokes < 1 || strokes > 8) return;
-  const beats = note.durationTicks * 2 ** strokes / ppq;
-  if (!Number.isInteger(beats) || beats < 2 || beats > 2048) return;
-  const type = signs[0].getAttribute('type');
-  if (type === 'start') {
-    open.set(voice, { element, note, beats });
-    return;
+// MusicXML gives each side of a measured tremolo half the duration. A sign
+// on the leading note also covers all following <chord/> tones. Wait for
+// both complete chords before assigning any ornament, including across staves.
+function pairTremolos(notes: Map<Element, PendingNote>, linked: Set<Element>,
+  silent: Set<PendingNote>, ppq: number, nextPair: () => number) {
+  const open = new Map<number, TremoloHead>();
+  const decorated = new Set<string>();
+  const key = (n: PendingNote) => [n.staff, n.ticks, n.durationTicks, n.midi].join('/');
+  for (const [element, note] of notes) {
+    if (element.querySelector('chord')) continue;
+    const voice = note.mark.voice;
+    const first = open.get(voice);
+    open.delete(voice);
+    const signs = element.querySelectorAll('ornaments > tremolo');
+    if (signs.length !== 1 || note.ornament || note.grace || element.querySelector('tie, tied') ||
+        !['whole', 'half', 'quarter'].includes(element.querySelector('type')?.textContent?.trim() ?? '')) continue;
+    const strokes = Number(signs[0].textContent);
+    if (!Number.isInteger(strokes) || strokes < 1 || strokes > 8) continue;
+    const beats = note.durationTicks * 2 ** strokes / ppq;
+    if (!Number.isInteger(beats) || beats < 2 || beats > 2048) continue;
+    const tones = [note];
+    let sibling = element.nextElementSibling;
+    while (sibling?.tagName === 'note' && sibling.querySelector('chord')) {
+      const tone = notes.get(sibling);
+      if (!tone || tone.grace || tone.ornament || tone.mark.voice !== voice ||
+          tone.ticks !== note.ticks || tone.durationTicks !== note.durationTicks ||
+          sibling.querySelector('tie, tied, tremolo')) break;
+      tones.push(tone);
+      sibling = sibling.nextElementSibling;
+    }
+    if (sibling?.querySelector('chord')) continue;
+    const type = signs[0].getAttribute('type');
+    if (type === 'start') {
+      open.set(voice, { element, notes: tones, beats });
+      continue;
+    }
+    if (type !== 'stop' || !first || beats !== first.beats) continue;
+    const a = first.notes[0];
+    if (a.durationTicks !== note.durationTicks || a.ticks + a.durationTicks !== note.ticks) continue;
+    if (first.notes.length === 1 && tones.length === 1) {
+      if (a.staff !== note.staff || a.midi === note.midi) continue;
+      const upper = Math.max(a.midi, note.midi);
+      const lower = Math.min(a.midi, note.midi);
+      const start = a.midi === upper ? 'upper' : 'below';
+      a.ornament = { kind: 'tremolo', upper, lower, beats, start };
+      note.ornament = { ...a.ornament, start: beats % 2 ? (start === 'upper' ? 'below' : 'upper') : start };
+    } else {
+      const pair = nextPair();
+      for (const chord of [first.notes, tones]) {
+        for (const n of chord) {
+          n.ornament = { kind: 'tremolo', upper: n.midi, lower: n.midi, beats,
+            chordTremolo: { pair, side: chord === tones ? 1 : 0 } };
+          decorated.add(key(n));
+        }
+      }
+    }
+    linked.add(first.element);
+    linked.add(element);
   }
-  if (type !== 'stop' || !first || beats !== first.beats || first.note.staff !== note.staff ||
-      first.note.durationTicks !== note.durationTicks || first.note.midi === note.midi ||
-      first.note.ticks + first.note.durationTicks !== note.ticks) return;
-  const upper = Math.max(first.note.midi, note.midi);
-  const lower = Math.min(first.note.midi, note.midi);
-  const start = first.note.midi === upper ? 'upper' : 'below';
-  first.note.ornament = { kind: 'tremolo', upper, lower, beats, start };
-  note.ornament = { ...first.note.ornament, start: beats % 2 ? (start === 'upper' ? 'below' : 'upper') : start };
-  linked.add(first.element);
-  linked.add(element);
+  // Some exports duplicate the written heads in a hidden playback voice.
+  // Merge only identical unisons. Independently timed hidden figures survive.
+  if (decorated.size) {
+    for (const [el, n] of notes)
+      if (el.getAttribute('print-object') === 'no' && !n.ornament && !el.querySelector('tie, tied') &&
+          decorated.has(key(n))) silent.add(n);
+  }
 }
 
 // A trill line may end in a hidden playback voice or have no closing
@@ -566,6 +602,7 @@ export async function parseMusicXmlFile(file: File): Promise<ImportedScoreData> 
 
   const midi = new Midi();
   const PPQ = midi.header.ppq; // 480
+  let tremoloPair = 0;
   const tempos: Array<{ ticks: number; bpm: number }> = [];
   const staves = new Map<string, number>();
   staffByMidi.set(midi, staves);
@@ -647,7 +684,7 @@ export async function parseMusicXmlFile(file: File): Promise<ImportedScoreData> 
         }
       }
       barNum++;
-      const tremolos = new Map<number, TremoloHead>();
+      const tremolos = measure.querySelector('ornaments > tremolo') ? new Map<Element, PendingNote>() : null;
       const accidentals = new Map<string, number>();
       let measureStartTick = partTick;
       let cursorTick = measureStartTick;
@@ -837,8 +874,7 @@ export async function parseMusicXmlFile(file: File): Promise<ImportedScoreData> 
                   if (grace?.getAttribute('slash') === 'yes') mark.notation[8] = 1;
                   if (ornament && child.querySelector('trill-mark, inverted-mordent, mordent, turn, inverted-turn'))
                     linked.add(child);
-                  if (tremolos.has(id) || child.querySelector('ornaments > tremolo'))
-                    pairTremolo(tremolos, linked, child, noteObj, PPQ);
+                  tremolos?.set(child, noteObj);
                   const local = child.querySelector('notations > dynamics')?.firstElementChild;
                   if (local) directions.push({ at: noteObj.at, staff, voice, dynamic: local.tagName });
                   pendingNotes.push(noteObj);
@@ -862,6 +898,7 @@ export async function parseMusicXmlFile(file: File): Promise<ImportedScoreData> 
         }
       }
 
+      if (tremolos) pairTremolos(tremolos, linked, silentHeads, PPQ, () => ++tremoloPair);
       partTick = maxMeasureEndTick;
     }
 

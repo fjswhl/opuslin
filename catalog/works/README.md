@@ -8,7 +8,7 @@ Use this reference catalogue to find a work’s movements, potential sources and
 
 Open [Works](https://opuslin.uk/#works). The Chinese query `月光` (moonlight) distinguishes Beethoven’s sonata from the third piece in Debussy’s suite. `Chopin Op.9/2` finds the second nocturne. `肖邦第20夜曲` (Chopin’s twentieth nocturne) finds the Nocturne in C-sharp minor, B. 49. Work URLs use IMSLP page IDs, such as [`#works/2312`](https://opuslin.uk/#works/2312). Discover downloads the catalogue index on the first search.
 
-The application index contains 73,877 pages. Of those, 1,078 can open 2,217 associated editions. Title-only matches and ambiguous page matches remain unavailable for playback. Instrumentation tags describe the reference page and can include arrangements. Check the source for the instrumentation of a specific edition.
+The application index contains 73,877 pages. Of those, 1,081 can open 2,220 associated editions. Title-only matches and ambiguous page matches remain unavailable for playback. Instrumentation tags describe the reference page and can include arrangements. Check the source for the instrumentation of a specific edition.
 
 | Availability | Meaning |
 | --- | --- |
@@ -70,8 +70,8 @@ uv run --no-project --with playwright --with 'httpx[http2]' python scripts/index
 | What does a collection contain? | Read [parts and sections](sections.csv.gz) by page ID and source order. | 103,064 rows |
 | Which files merit review? | Find [attachments](files.csv.gz) by page ID, file group and item number within the group. | 277,818 rows |
 | Is MusicXML or LilyPond available? | Start with [solo candidates](candidates.csv) with zero matches. | 296 pages, 304 attachments |
-| Which sets should we complete first? | Filter [movement coverage](coverage.csv) by `未见单独谱目` (no separate score found). | 112 series, 931 positions, 3 missing from public manifests and [none missing](review/gaps.csv) after bundled editions |
-| Which library scores may match a work? | Search [score matches](pianora.csv) by score ID, match method or page ID. | 2,273 of 3,056 entries have a single candidate page |
+| Which sets should we complete first? | Filter [movement coverage](coverage.csv) by `未见单独谱目` (no separate score found). | 117 series, 960 positions, 24 missing from public manifests and [21 missing](review/gaps.csv) after bundled editions |
+| Which library scores may match a work? | Search [score matches](pianora.csv) by score ID, match method or page ID. | 2,276 of 3,056 entries have a single candidate page |
 
 The sections table preserves source order. Entries may be movements, pieces in a suite, collection entries, editions or subsections. For pages without explicit entries, it keeps the original description without inventing titles. Attachments come only from score sections. The table retains each occurrence of a file in a different location.
 

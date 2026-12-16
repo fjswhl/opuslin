@@ -20,6 +20,8 @@ export interface Ornament {
   approach?: number;
   departure?: number;
   beats?: number;
+  /** One written tone of two alternating chords, in a single occurrence. */
+  chordTremolo?: { pair: number; side: 0 | 1 };
   ending?: boolean;
 }
 
@@ -243,14 +245,50 @@ export function ornamentAttacks(notes: SimpleNote[], plan: ScoreOrnament[], seed
   inspect?: (mark: ScoreOrnament, attacks: SimpleNote[]) => void) {
   const byIndex = new Map(notes.map((n, i) => [n.scoreIndex ?? i, n]));
   const expanded = new Map<SimpleNote, SimpleNote[]>();
+  // Use one clock per pair. Independent model offsets must not split a
+  // vertical chord, even when the opposite chord has a different size.
+  type Head = { mark: ScoreOrnament; note: SimpleNote };
+  const pairs = new Map<number, [Head[], Head[]]>();
   // One repeatable phrasing choice per take, shared across the passage.
   const character = ((Math.imul(seed, 2654435761) >>> 0) / 0xffffffff) * 2 - 1;
   for (const mark of plan) {
     const n = byIndex.get(mark.index);
+    if (mark.chordTremolo && n) {
+      const { pair, side } = mark.chordTremolo;
+      if (!pairs.has(pair)) pairs.set(pair, [[], []]);
+      pairs.get(pair)![side].push({ mark, note: n });
+      continue;
+    }
     const attacks = n ? performMark(n, mark, byIndex.get(mark.previous ?? -1),
       byIndex.get(mark.next ?? -1), character, flourish) : [];
     inspect?.(mark, attacks);
     if (n) expanded.set(n, attacks);
+  }
+  for (const chords of pairs.values()) {
+    const [a, b] = chords;
+    if (!a.length || !b.length) continue;
+    const count = a[0].mark.beats!;
+    const [start, middle] = chords.map(head => Math.min(...head.map(h => h.note.s)));
+    const last = b[0].mark;
+    const next = byIndex.get(last.next ?? -1);
+    const gap = next ? next.s - middle : last.writtenDuration;
+    const stretch = next && last.writtenGap > 0 ? clamp(gap / last.writtenGap, 0.4, 2.5) : 1;
+    const spans = [middle - start, Math.min(gap, last.writtenDuration * stretch)];
+    if (spans.some(s => s / count < 0.002)) continue;
+    for (const [side, chord] of chords.entries()) {
+      for (const { mark, note } of chord) {
+        const attacks: SimpleNote[] = [];
+        for (let i = side; i < 2 * count; i += 2) {
+          const half = i < count ? 0 : 1;
+          const anchor = chords[half][0].note;
+          const d = spans[half] / count;
+          attacks.push({ p: note.p, v: note.v, s: (half ? middle : start) + i % count * d, d,
+            scoreTime: anchor.scoreTime ?? anchor.s });
+        }
+        inspect?.(mark, attacks);
+        expanded.set(note, attacks);
+      }
+    }
   }
   return expanded;
 }

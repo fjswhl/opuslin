@@ -39,6 +39,10 @@ VOLUME_MEMBERS = {page: (volume, pos) for volume, pages in VOLUME_PAGES.items()
 # shows the six S.171a readings and the three later Gnossiennes, still unfilled.
 ALBUM_POSITIONS = {2592: (7, 8, 9, 10, 11, 12), 7506: (1, 2, 3)}
 ALBUM_TITLES = {
+    1778: ("抒情小品第三册 · Op. 43", "Lyric Pieces · Book III, Op. 43"),
+    1783: ("抒情小品第八册 · Op. 65", "Lyric Pieces · Book VIII, Op. 65"),
+    8342: ("林地素描 · Op. 51", "Woodland Sketches, Op. 51"),
+    22848: ("八首幽默曲 · Op. 101", "Eight Humoresques, Op. 101"),
     165508: ("六首简易奏鸣曲 · Op. 46", "Six Easy Sonatas, Op. 46"),
     1380445: ("20 首库埃卡舞曲", "20 Cuecas para piano"),
     1087323: ("洗衣妇的一天 · 四首小品（早期版）", "Thumbnail Sketches of a Day in the Life of a Washerwoman · Early version"),

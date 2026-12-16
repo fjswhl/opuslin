@@ -13,6 +13,10 @@ from match import load_scores
 
 # Page-level names and search synonyms. The displayed original title remains in the index.
 NAMES = {
+    2331: "两首波洛奈兹 · Op. 40", 2334: "英雄波兰舞曲 · Op. 53", 2373: "三首圆舞曲 · Op. 64",
+    1778: "抒情小品第三册 · Op. 43", 1783: "抒情小品第八册 · Op. 65",
+    8342: "林地素描 · Op. 51", 22848: "八首幽默曲 · Op. 101",
+    55775: "小星星变奏曲 · K. 265",
     149036: "纪念册页",
     165508: "六首简易奏鸣曲 · Op. 46",
     496104: "降 E 大调钢琴小品 · WAB 119",
@@ -176,6 +180,19 @@ ALIASES = {
     2313: "Nocturne No. 19", 3848: "Nocturne No. 20", 41792: "Nocturne No. 21",
 }
 PART_NAMES = {
+    2331: ["军队波兰舞曲 · A 大调", "C 小调波洛奈兹"],
+    2373: ["小狗圆舞曲 · 降 D 大调", "升 C 小调圆舞曲", "降 A 大调圆舞曲"],
+    1969: ["C 大调", "A 小调", "离别曲 · E 大调", "升 C 小调", "黑键练习曲 · 降 G 大调", "降 E 小调",
+           "C 大调", "F 大调", "F 小调", "降 A 大调", "降 E 大调", "革命练习曲 · C 小调"],
+    1970: ["降 A 大调", "F 小调", "F 大调", "A 小调", "E 小调", "升 G 小调",
+           "升 C 小调", "降 D 大调", "蝴蝶练习曲 · 降 G 大调", "B 小调", "冬风练习曲 · A 小调", "C 小调"],
+    2344: ["C 大调", "A 小调", "G 大调", "E 小调", "D 大调", "B 小调", "A 大调", "升 F 小调",
+           "E 大调", "升 C 小调", "B 大调", "升 G 小调", "升 F 大调", "降 E 小调", "雨滴前奏曲 · 降 D 大调",
+           "降 B 小调", "降 A 大调", "F 小调", "降 E 大调", "C 小调", "降 B 大调", "G 小调", "F 大调", "D 小调"],
+    1778: ["蝴蝶", "孤独的旅人", "在故乡", "小鸟", "爱之歌", "致春天"],
+    1783: ["青年时代", "农民之歌", "忧郁", "沙龙", "叙事曲风格", "特罗尔豪根的婚礼日"],
+    8342: ["致野玫瑰", "鬼火", "旧日幽会之地", "秋日", "印第安小屋", "致睡莲", "雷穆斯大叔的故事",
+           "荒废的农庄", "溪畔", "日落时的故事"],
     165508: [
         "第 1 首 · I. 快板", "第 1 首 · II. 中速行板与变奏",
         "第 2 首 · I. 中庸的快板", "第 2 首 · II. 回旋曲 · 中庸的快板",
@@ -338,7 +355,11 @@ PART_NAMES[738107] = PART_NAMES[3267] + PART_NAMES[3268]
 for volume, pages in VOLUME_PAGES.items():
     NAMES.update(zip(pages, PART_NAMES[volume][:len(pages)], strict=True))
 
-MORE_PARTS = {14377: ["beethoven_fur_elise"]}
+# Individual identifications outside the audited series. Preserve missing positions.
+MORE_PARTS = {
+    14377: ["beethoven_fur_elise"],
+    1783: [None, None, None, None, None, "lib_e2701a8ee4c4dd"],
+}
 FEATURED = [1458, 2397, 2312, 786915, 2799, 14377, 2394, 7983, 2344, 533917, 1480, 2383]
 
 
@@ -363,7 +384,7 @@ def build():
     for row in local_table("coverage"):
         positions[int(row["page_id"])][int(row["position"])] = row["score_ids"].split(" | ") if row["score_ids"] else []
     for pid, ids in MORE_PARTS.items():
-        positions[pid] = {i: [sid] for i, sid in enumerate(ids, 1)}
+        positions[pid] = {i: [sid] if sid else [] for i, sid in enumerate(ids, 1)}
     editions = DIRECTORY / "editions"
     for s in json.loads((editions / "manifest.json").read_text())["scores"]:
         pid, sid = s["pageId"], s["id"]
