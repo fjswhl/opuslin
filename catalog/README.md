@@ -79,6 +79,8 @@ Select `concert-repertoire` in the publishing workflow to restore the archive. R
 
 ## Additional piano collections
 
+[Scott Joplin and Florence Price](collections/ragtime.json) adds 35 MusicXML piano solos by Joplin and his collaborators, and four self-contained LilyPond movements of Price’s *Thumbnail Sketches of a Day in the Life of a Washerwoman*. The [edition notes](editions/ragtime/README.md) distinguish source licenses, editorial readings and two new transcriptions.
+
 [childrens-albums](collections/childrens-albums.json) adds 21 pieces from Schumann’s *Album for the Young* and 20 from Tchaikovsky’s *Children’s Album*. Four revised Tchaikovsky scores retain their library IDs. The [edition notes](editions/childrens-albums/README.md) cover the 41 MusicXML and four LilyPond files.
 
 [keyboard-fifteen](collections/keyboard-fifteen.json) adds 18 scores to 17 vacant positions, including two readings of a single Sarabande. Five revisions retain their score IDs and keep the earlier files accessible. The sixth existing entry, Grieg’s Album Leaf, moved from the keyboard library into Op. 12 with its MusicXML unchanged. The [credits and readings](editions/keyboard-fifteen/README.md) identify the editions behind the 18 MusicXML and six LilyPond files.
