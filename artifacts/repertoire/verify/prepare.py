@@ -15,13 +15,17 @@ wanted = {
 }
 count = len(wanted)
 groups = {"xml": [], "ly": []}
-for file in [Path("catalog/seed/manifest.json"), *sorted(Path("catalog/collections").glob("*.json"))]:
+bundled = Path("catalog/works/editions/manifest.json")
+for file in [Path("catalog/seed/manifest.json"), bundled, *sorted(Path("catalog/collections").glob("*.json"))]:
     for score in json.load(file.open())["scores"]:
         if score["id"] not in wanted:
             continue
         digest = wanted.pop(score["id"])
         assert score.get("sha256", digest) == digest
         source = Path("catalog/editions") / score["file"]
+        if file == bundled:
+            source = file.parent / score["file"]
+            score = dict(score, file="editions/" + score["file"])
         path = out / "release" / score["file"]
         assert path.resolve().is_relative_to((out / "release").resolve())
         if not path.exists():

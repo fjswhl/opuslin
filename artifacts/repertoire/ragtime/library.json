@@ -1,0 +1,117 @@
+{
+  "joplin-ragtime": {
+    "album": "joplin-ragtime",
+    "page": 13256,
+    "composer": "Joplin",
+    "collection": "拉格泰姆钢琴曲",
+    "numbers": {
+      "pdmx_145724": "1301",
+      "pdmx_1809426": "1302",
+      "pdmx_332671": "1303",
+      "pdmx_249321": "1304",
+      "pdmx_69479": "1350",
+      "pdmx_172019": "1351",
+      "pdmx_575191": "1352",
+      "lib_7a2c63e982894a": "2343",
+      "lib_4cab53b5a562c9": "2344",
+      "lib_981c7f44f6a11d": "2345",
+      "lib_d5c3e18a4a6a7f": "2346",
+      "lib_6d24effaf86ad4": "2347",
+      "lib_94923a3f39768c": "2348",
+      "lib_85fea906dcd86d": "2349",
+      "lib_9660b5c9ba6c62": "2350",
+      "lib_f48aee6f43979e": "2351"
+    },
+    "pieces": 16,
+    "opened": "lib_981c7f44f6a11d",
+    "sha256": "aeb6939ffe583a50cae0a8aac9ef86e4d236b1bda6baee1b15ef5dd0b88ea90a",
+    "origin": "https://opuslin.uk"
+  },
+  "joplin-rags-1900": {
+    "album": "joplin-rags-1900",
+    "page": 205387,
+    "composer": "Joplin",
+    "collection": "拉格泰姆 · 1900–1906",
+    "numbers": {
+      "joplin_swipesy": "3107",
+      "joplin_something_doing": "3108",
+      "joplin_palm_leaf_rag": "3109",
+      "joplin_sycamore": "3110",
+      "joplin_favorite": "3111",
+      "joplin_chrysanthemum": "3112",
+      "joplin_cascades": "3113",
+      "joplin_leola": "3114",
+      "joplin_eugenia": "3115",
+      "joplin_ragtime_dance": "3116"
+    },
+    "pieces": 10,
+    "opened": "joplin_swipesy",
+    "sha256": "53508609c80f5939885a1f35756f48124075976ac001c49bd47b260073c9fa45",
+    "origin": "https://opuslin.uk"
+  },
+  "joplin-rags-1907": {
+    "album": "joplin-rags-1907",
+    "page": 13273,
+    "composer": "Joplin",
+    "collection": "拉格泰姆 · 1907–1917",
+    "numbers": {
+      "joplin_nonpareil": "3117",
+      "joplin_gladiolus_rag": "3118",
+      "joplin_rose_leaf_rag": "3119",
+      "joplin_heliotrope_bouquet": "3120",
+      "joplin_lily_queen": "3121",
+      "joplin_fig_leaf_rag": "3122",
+      "joplin_school_of_ragtime": "3123",
+      "joplin_solace": "3124",
+      "joplin_country_club": "3125",
+      "joplin_euphonic_sounds": "3126",
+      "joplin_paragon_rag": "3127",
+      "joplin_felicity_rag": "3128",
+      "joplin_kismet_rag": "3129",
+      "joplin_new_rag": "3130",
+      "joplin_reflection_rag": "3131"
+    },
+    "pieces": 15,
+    "opened": "joplin_nonpareil",
+    "sha256": "d647e7de59938a0bbae2d154499a79a6adfac5882ad2060cc6dc206150d3a98d",
+    "origin": "https://opuslin.uk"
+  },
+  "joplin-marches-waltzes": {
+    "album": "joplin-marches-waltzes",
+    "page": 13293,
+    "composer": "Joplin",
+    "collection": "进行曲与圆舞曲",
+    "numbers": {
+      "joplin_crush_collision": "3132",
+      "joplin_combination_march": "3133",
+      "joplin_harmony_club_waltz": "3134",
+      "joplin_augustan_club_waltz": "3135",
+      "joplin_march_majestic": "3136",
+      "joplin_cleopha": "3137",
+      "joplin_binks_waltz": "3138",
+      "joplin_rosebud": "3139",
+      "joplin_antoinette": "3140",
+      "joplin_pleasant_moments": "3141"
+    },
+    "pieces": 10,
+    "opened": "joplin_crush_collision",
+    "sha256": "8d3648bf562a29f4e88ae07a851bc8600efa432f692dbbfa92b5b49f8ae19689",
+    "origin": "https://opuslin.uk"
+  },
+  "price-8d28f2e7234f": {
+    "album": "price-8d28f2e7234f",
+    "page": 1087323,
+    "composer": "Price",
+    "collection": "洗衣妇的一天 · 四首小品（早期版）",
+    "numbers": {
+      "price_washerwoman_1": "3142",
+      "price_washerwoman_2": "3143",
+      "price_washerwoman_3": "3144",
+      "price_washerwoman_4": "3145"
+    },
+    "pieces": 4,
+    "opened": "price_washerwoman_1",
+    "sha256": "77af59b8841818ee3613e3750bf18547e48bdd2ec964abb0842e360ce225292f",
+    "origin": "https://opuslin.uk"
+  }
+}

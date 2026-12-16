@@ -1,0 +1,28 @@
+{
+  "deployments": {
+    "source": {
+      "revision": "60ae3933349b7d92f9383f0953a969096fcf12bd",
+      "workflow": "https://github.com/fjswhl/opuslin/actions/runs/49695016279"
+    },
+    "files": {
+      "revision": "60ae3933349b7d92f9383f0953a969096fcf12bd",
+      "workflow": "https://github.com/fjswhl/opuslin/actions/runs/49695041534"
+    },
+    "indexes": {
+      "revision": "e064be737b4e2e33e31a4e7ee27c267ca228dd8d",
+      "workflow": "https://github.com/fjswhl/opuslin/actions/runs/49695879712"
+    }
+  },
+  "catalogSqlSha256": "a264396140f7d917430c2025ea513d33fd73aadb884dbb07a114ac1d6451d3be",
+  "manifestFilesVerified": 20,
+  "apiDownloadsVerified": 20,
+  "scores": 3048,
+  "classicalScores": 3037,
+  "classicalFormats": {
+    ".ly": 1044,
+    ".mxl": 1768,
+    ".musicxml": 225
+  },
+  "classicalComposers": 217,
+  "played": "roncal_cueca_20"
+}

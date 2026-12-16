@@ -1,0 +1,756 @@
+[
+  {
+    "id": "joplin_fig_leaf_rag",
+    "writtenBars": 88,
+    "playedBars": 148,
+    "quarterNotes": 296.0,
+    "partialBars": [],
+    "playedHeads": 3114,
+    "graces": 26,
+    "sharedHeads": 19,
+    "heldContinuations": 289,
+    "expectedAttacks": 2806,
+    "attacks": 2806,
+    "seconds": 246.25,
+    "eventHash": "f5d04d2237836699d80654e479b78c490a1d262b2dd4a3d7ca7140527c6c656b",
+    "review": false
+  },
+  {
+    "id": "joplin_ragtime_dance",
+    "writtenBars": 83,
+    "playedBars": 148,
+    "quarterNotes": 296.0,
+    "partialBars": [],
+    "playedHeads": 2402,
+    "graces": 0,
+    "sharedHeads": 2,
+    "heldContinuations": 168,
+    "expectedAttacks": 2232,
+    "attacks": 2232,
+    "seconds": 221.63,
+    "eventHash": "e803f688c9b76b648c6eb675c1adb57ce6d5df0eb72984da9824ebaef600b23b",
+    "review": false
+  },
+  {
+    "id": "joplin_something_doing",
+    "writtenBars": 88,
+    "playedBars": 149,
+    "quarterNotes": 296.0,
+    "partialBars": [
+      [
+        1,
+        "1/2",
+        "2"
+      ],
+      [
+        88,
+        "3/2",
+        "2"
+      ]
+    ],
+    "playedHeads": 2511,
+    "graces": 0,
+    "sharedHeads": 9,
+    "heldContinuations": 218,
+    "expectedAttacks": 2284,
+    "attacks": 2284,
+    "seconds": 246.67,
+    "eventHash": "8cc94305a7c940b7f83db3999d2740e509bacc81ad7decb5a3fb41fa4bd7da8d",
+    "review": false
+  },
+  {
+    "id": "joplin_palm_leaf_rag",
+    "writtenBars": 77,
+    "playedBars": 137,
+    "quarterNotes": 272.0,
+    "partialBars": [
+      [
+        38,
+        "3/2",
+        "2"
+      ],
+      [
+        39,
+        "1/2",
+        "2"
+      ]
+    ],
+    "playedHeads": 2139,
+    "graces": 6,
+    "sharedHeads": 2,
+    "heldContinuations": 153,
+    "expectedAttacks": 1984,
+    "attacks": 1984,
+    "seconds": 262.74,
+    "eventHash": "8b6f3c54abd46dd88a98aa9b08c1f5e33555a76da70114c40d9a20b6989d5559",
+    "review": false
+  },
+  {
+    "id": "joplin_sycamore",
+    "writtenBars": 72,
+    "playedBars": 132,
+    "quarterNotes": 264.0,
+    "partialBars": [],
+    "playedHeads": 2283,
+    "graces": 0,
+    "sharedHeads": 38,
+    "heldContinuations": 126,
+    "expectedAttacks": 2119,
+    "attacks": 2119,
+    "seconds": 198,
+    "eventHash": "bdcd5540bacddced894772c7103a00b64decf354719f7148532f937c170d2044",
+    "review": false
+  },
+  {
+    "id": "joplin_favorite",
+    "writtenBars": 88,
+    "playedBars": 148,
+    "quarterNotes": 296.0,
+    "partialBars": [],
+    "playedHeads": 2178,
+    "graces": 0,
+    "sharedHeads": 4,
+    "heldContinuations": 48,
+    "expectedAttacks": 2126,
+    "attacks": 2126,
+    "seconds": 281.43,
+    "eventHash": "b0fe9549bab484e52ff3b490b142b1ac8e1c073270fc78c24769013037f27a55",
+    "review": false
+  },
+  {
+    "id": "joplin_chrysanthemum",
+    "writtenBars": 104,
+    "playedBars": 164,
+    "quarterNotes": 328.0,
+    "partialBars": [],
+    "playedHeads": 2432,
+    "graces": 11,
+    "sharedHeads": 39,
+    "heldContinuations": 65,
+    "expectedAttacks": 2328,
+    "attacks": 2328,
+    "seconds": 327.5,
+    "eventHash": "2b4b1e0d3738a94291290c42fae7015fd1fe0b7aaa61ae3b21e2468c0ccca873",
+    "review": false
+  },
+  {
+    "id": "joplin_cascades",
+    "writtenBars": 76,
+    "playedBars": 136,
+    "quarterNotes": 272.0,
+    "partialBars": [],
+    "playedHeads": 2614,
+    "graces": 0,
+    "sharedHeads": 18,
+    "heldContinuations": 174,
+    "expectedAttacks": 2422,
+    "attacks": 2422,
+    "seconds": 203.63,
+    "eventHash": "dd4d95b6dc0db74ae5063d327f9f7ed1c9ed1c098096a993c672690b439b1964",
+    "review": false
+  },
+  {
+    "id": "joplin_leola",
+    "writtenBars": 85,
+    "playedBars": 145,
+    "quarterNotes": 288.0,
+    "partialBars": [
+      [
+        1,
+        "1/2",
+        "2"
+      ],
+      [
+        85,
+        "3/2",
+        "2"
+      ]
+    ],
+    "playedHeads": 2654,
+    "graces": 0,
+    "sharedHeads": 16,
+    "heldContinuations": 106,
+    "expectedAttacks": 2532,
+    "attacks": 2532,
+    "seconds": 288,
+    "eventHash": "b4e96ef3f9eaf09171a731ae690f2e83bd204a9439bb2eac2405f3ae3ee0d8fb",
+    "review": false
+  },
+  {
+    "id": "joplin_eugenia",
+    "writtenBars": 103,
+    "playedBars": 164,
+    "quarterNotes": 328.0,
+    "partialBars": [],
+    "playedHeads": 3065,
+    "graces": 0,
+    "sharedHeads": 12,
+    "heldContinuations": 208,
+    "expectedAttacks": 2845,
+    "attacks": 2845,
+    "seconds": 272.92,
+    "eventHash": "fae28673c6ffb84f43d222257ea7b0894bc619969b3949500eb8412de389c4c8",
+    "review": false
+  },
+  {
+    "id": "joplin_nonpareil",
+    "writtenBars": 72,
+    "playedBars": 132,
+    "quarterNotes": 264.0,
+    "partialBars": [],
+    "playedHeads": 2683,
+    "graces": 2,
+    "sharedHeads": 0,
+    "heldContinuations": 202,
+    "expectedAttacks": 2481,
+    "attacks": 2481,
+    "seconds": 263.5,
+    "eventHash": "34f3a95e9051b431e614b5e4d5a4237d038bcb2948d155bed1f5c234daaf8123",
+    "review": false
+  },
+  {
+    "id": "joplin_gladiolus_rag",
+    "writtenBars": 86,
+    "playedBars": 146,
+    "quarterNotes": 288.0,
+    "partialBars": [
+      [
+        1,
+        "1/2",
+        "2"
+      ],
+      [
+        51,
+        "3/2",
+        "2"
+      ],
+      [
+        52,
+        "1/2",
+        "2"
+      ],
+      [
+        86,
+        "3/2",
+        "2"
+      ]
+    ],
+    "playedHeads": 3051,
+    "graces": 3,
+    "sharedHeads": 58,
+    "heldContinuations": 217,
+    "expectedAttacks": 2776,
+    "attacks": 2776,
+    "seconds": 288,
+    "eventHash": "1b1b53a5a1471ca846dd523042d08388ef4f0d8721407781121197c461f1fbcc",
+    "review": false
+  },
+  {
+    "id": "joplin_rose_leaf_rag",
+    "writtenBars": 88,
+    "playedBars": 148,
+    "quarterNotes": 296.0,
+    "partialBars": [],
+    "playedHeads": 3067,
+    "graces": 1,
+    "sharedHeads": 64,
+    "heldContinuations": 279,
+    "expectedAttacks": 2724,
+    "attacks": 2724,
+    "seconds": 295.5,
+    "eventHash": "9d69098b6c59f8cbe0609930613cb3b3b3b4947930d79f2a69626d9c8b2bbc3b",
+    "review": false
+  },
+  {
+    "id": "joplin_heliotrope_bouquet",
+    "writtenBars": 87,
+    "playedBars": 132,
+    "quarterNotes": 264.0,
+    "partialBars": [],
+    "playedHeads": 2642,
+    "graces": 3,
+    "sharedHeads": 24,
+    "heldContinuations": 290,
+    "expectedAttacks": 2328,
+    "attacks": 2328,
+    "seconds": 229.13,
+    "eventHash": "ab75de33cdd6d3c103f2b3b5ffc61b552bafc725c6b431d895de7afb4e03f791",
+    "review": false
+  },
+  {
+    "id": "joplin_pleasant_moments",
+    "writtenBars": 98,
+    "playedBars": 127,
+    "quarterNotes": 381.0,
+    "partialBars": [],
+    "playedHeads": 1715,
+    "graces": 0,
+    "sharedHeads": 4,
+    "heldContinuations": 117,
+    "expectedAttacks": 1594,
+    "attacks": 1594,
+    "seconds": 179.82,
+    "eventHash": "9451a8b06c3968ec847b6ab96e85eeb6df495ad500c266c998f26dce21cce522",
+    "review": false
+  },
+  {
+    "id": "joplin_solace",
+    "writtenBars": 88,
+    "playedBars": 148,
+    "quarterNotes": 296.0,
+    "partialBars": [],
+    "playedHeads": 2679,
+    "graces": 30,
+    "sharedHeads": 195,
+    "heldContinuations": 332,
+    "expectedAttacks": 2152,
+    "attacks": 2152,
+    "seconds": 316.61,
+    "eventHash": "71df23f36b3d921bb5200f72fec4d128f6abff227d6ab9fb7a73530b74332cce",
+    "review": false
+  },
+  {
+    "id": "joplin_country_club",
+    "writtenBars": 91,
+    "playedBars": 149,
+    "quarterNotes": 296.0,
+    "partialBars": [
+      [
+        56,
+        "3/2",
+        "2"
+      ],
+      [
+        57,
+        "1/2",
+        "2"
+      ]
+    ],
+    "playedHeads": 2338,
+    "graces": 23,
+    "sharedHeads": 66,
+    "heldContinuations": 65,
+    "expectedAttacks": 2207,
+    "attacks": 2207,
+    "seconds": 221.63,
+    "eventHash": "1a482e060f79a9221cf43a90f5472bc604da93f1d8ebcfa26897793b07472c97",
+    "review": false
+  },
+  {
+    "id": "joplin_euphonic_sounds",
+    "writtenBars": 92,
+    "playedBars": 136,
+    "quarterNotes": 272.0,
+    "partialBars": [],
+    "playedHeads": 2397,
+    "graces": 0,
+    "sharedHeads": 22,
+    "heldContinuations": 198,
+    "expectedAttacks": 2177,
+    "attacks": 2177,
+    "seconds": 232.71,
+    "eventHash": "5c5bc0a5c0a1aa0b396b5d030a7216253690d69998a0b144e12c089a855c9479",
+    "review": false
+  },
+  {
+    "id": "joplin_paragon_rag",
+    "writtenBars": 89,
+    "playedBars": 149,
+    "quarterNotes": 296.0,
+    "partialBars": [
+      [
+        54,
+        "3/2",
+        "2"
+      ],
+      [
+        55,
+        "1/2",
+        "2"
+      ]
+    ],
+    "playedHeads": 2687,
+    "graces": 0,
+    "sharedHeads": 27,
+    "heldContinuations": 181,
+    "expectedAttacks": 2479,
+    "attacks": 2479,
+    "seconds": 256.96,
+    "eventHash": "13990ea7b444c6362f0249d4de10d125062b156b556b704e5d4bea0a9c8d8c50",
+    "review": false
+  },
+  {
+    "id": "joplin_felicity_rag",
+    "writtenBars": 77,
+    "playedBars": 137,
+    "quarterNotes": 272.0,
+    "partialBars": [
+      [
+        55,
+        "3/2",
+        "2"
+      ],
+      [
+        56,
+        "1/2",
+        "2"
+      ]
+    ],
+    "playedHeads": 2577,
+    "graces": 0,
+    "sharedHeads": 8,
+    "heldContinuations": 203,
+    "expectedAttacks": 2366,
+    "attacks": 2366,
+    "seconds": 232.71,
+    "eventHash": "f0cd7e36da2d9428055539de68d7b460fd029520c8a03b1c6c09682d18bb7429",
+    "review": false
+  },
+  {
+    "id": "joplin_new_rag",
+    "writtenBars": 112,
+    "playedBars": 157,
+    "quarterNotes": 310.0,
+    "partialBars": [
+      [
+        4,
+        "1/2",
+        "2"
+      ],
+      [
+        5,
+        "3/2",
+        "2"
+      ],
+      [
+        76,
+        "3/2",
+        "2"
+      ],
+      [
+        77,
+        "1/2",
+        "2"
+      ]
+    ],
+    "playedHeads": 2809,
+    "graces": 0,
+    "sharedHeads": 2,
+    "heldContinuations": 209,
+    "expectedAttacks": 2598,
+    "attacks": 2598,
+    "seconds": 243.55,
+    "eventHash": "da7cd25860dbb36a67b6523567bec499a3614e961e9f3d59769269503ae783f3",
+    "review": false
+  },
+  {
+    "id": "joplin_kismet_rag",
+    "writtenBars": 90,
+    "playedBars": 150,
+    "quarterNotes": 296.0,
+    "partialBars": [
+      [
+        1,
+        "1/2",
+        "2"
+      ],
+      [
+        5,
+        "1",
+        "2"
+      ],
+      [
+        6,
+        "1",
+        "2"
+      ],
+      [
+        90,
+        "3/2",
+        "2"
+      ]
+    ],
+    "playedHeads": 2804,
+    "graces": 0,
+    "sharedHeads": 0,
+    "heldContinuations": 224,
+    "expectedAttacks": 2580,
+    "attacks": 2580,
+    "seconds": 233.68,
+    "eventHash": "a78b00ccf18393d3db313a801139418ba04c471187f107734ed4e56e7c7cfea0",
+    "review": false
+  },
+  {
+    "id": "joplin_reflection_rag",
+    "writtenBars": 90,
+    "playedBars": 165,
+    "quarterNotes": 328.0,
+    "partialBars": [
+      [
+        21,
+        "3/2",
+        "2"
+      ],
+      [
+        22,
+        "1/2",
+        "2"
+      ]
+    ],
+    "playedHeads": 2575,
+    "graces": 0,
+    "sharedHeads": 68,
+    "heldContinuations": 120,
+    "expectedAttacks": 2387,
+    "attacks": 2387,
+    "seconds": 245.63,
+    "eventHash": "a5fce62c2c03457edec32472370da46b2db94da4fdeb4d9d6e8deee5170d9832",
+    "review": false
+  },
+  {
+    "id": "joplin_crush_collision",
+    "writtenBars": 107,
+    "playedBars": 197,
+    "quarterNotes": 784.0,
+    "partialBars": [
+      [
+        1,
+        "1",
+        "4"
+      ],
+      [
+        107,
+        "3",
+        "4"
+      ]
+    ],
+    "playedHeads": 3075,
+    "graces": 36,
+    "sharedHeads": 0,
+    "heldContinuations": 10,
+    "expectedAttacks": 3065,
+    "attacks": 3065,
+    "seconds": 394.09,
+    "eventHash": "b726d40274f2f0fad430e7a0c9bb4405f09c7268cb4fd3ad2cdb49976ce56ef9",
+    "review": false
+  },
+  {
+    "id": "joplin_combination_march",
+    "writtenBars": 85,
+    "playedBars": 145,
+    "quarterNotes": 576.0,
+    "partialBars": [
+      [
+        1,
+        "1",
+        "4"
+      ],
+      [
+        85,
+        "3",
+        "4"
+      ]
+    ],
+    "playedHeads": 2183,
+    "graces": 0,
+    "sharedHeads": 0,
+    "heldContinuations": 0,
+    "expectedAttacks": 2183,
+    "attacks": 2183,
+    "seconds": 209.65,
+    "eventHash": "75b1f92624e0dc02a887ece4fc02058278e6ac7c2e2f8c6f7709adfb961a0bb9",
+    "review": false
+  },
+  {
+    "id": "joplin_harmony_club_waltz",
+    "writtenBars": 162,
+    "playedBars": 344,
+    "quarterNotes": 1040.0,
+    "partialBars": [],
+    "playedHeads": 4585,
+    "graces": 36,
+    "sharedHeads": 0,
+    "heldContinuations": 32,
+    "expectedAttacks": 4553,
+    "attacks": 4553,
+    "seconds": 434.47,
+    "eventHash": "1894ba71d26e68b7fe31501f1f0edb820a2f37a80eb8223f764ef8cb0c9a5897",
+    "review": false
+  },
+  {
+    "id": "joplin_augustan_club_waltz",
+    "writtenBars": 148,
+    "playedBars": 268,
+    "quarterNotes": 804.0,
+    "partialBars": [],
+    "playedHeads": 2936,
+    "graces": 13,
+    "sharedHeads": 0,
+    "heldContinuations": 150,
+    "expectedAttacks": 2786,
+    "attacks": 2786,
+    "seconds": 403.2,
+    "eventHash": "650fb7faa3cb8238c96af47f227714289c0b4d2adfc22580c2c2dd747ce7b705",
+    "review": false
+  },
+  {
+    "id": "joplin_march_majestic",
+    "writtenBars": 89,
+    "playedBars": 164,
+    "quarterNotes": 492.0,
+    "partialBars": [],
+    "playedHeads": 2280,
+    "graces": 0,
+    "sharedHeads": 0,
+    "heldContinuations": 112,
+    "expectedAttacks": 2168,
+    "attacks": 2168,
+    "seconds": 245.5,
+    "eventHash": "696d1ed8c029ad36745345c15146bba460cbc2c2201280e41be10b04beb15fe0",
+    "review": false
+  },
+  {
+    "id": "joplin_binks_waltz",
+    "writtenBars": 143,
+    "playedBars": 202,
+    "quarterNotes": 606.0,
+    "partialBars": [],
+    "playedHeads": 2524,
+    "graces": 0,
+    "sharedHeads": 20,
+    "heldContinuations": 24,
+    "expectedAttacks": 2480,
+    "attacks": 2480,
+    "seconds": 258.77,
+    "eventHash": "328a24639a01322243adf9a9ff87b14549a86a7e5d1fde01e638e7e9363f64a8",
+    "review": false
+  },
+  {
+    "id": "joplin_rosebud",
+    "writtenBars": 94,
+    "playedBars": 168,
+    "quarterNotes": 504.0,
+    "partialBars": [],
+    "playedHeads": 2222,
+    "graces": 0,
+    "sharedHeads": 0,
+    "heldContinuations": 64,
+    "expectedAttacks": 2158,
+    "attacks": 2158,
+    "seconds": 251.5,
+    "eventHash": "fb8ab34790fb7ee627c54edca743b4119fb3db813f87a0be691859dd08f4e841",
+    "review": false
+  },
+  {
+    "id": "joplin_antoinette",
+    "writtenBars": 92,
+    "playedBars": 156,
+    "quarterNotes": 468.0,
+    "partialBars": [],
+    "playedHeads": 2470,
+    "graces": 0,
+    "sharedHeads": 0,
+    "heldContinuations": 111,
+    "expectedAttacks": 2359,
+    "attacks": 2359,
+    "seconds": 172.96,
+    "eventHash": "90f75a07a72974c373568769bbea933a849f1a591abb146f793ca2309b668ed8",
+    "review": false
+  },
+  {
+    "id": "joplin_school_of_ragtime",
+    "writtenBars": 33,
+    "playedBars": 66,
+    "quarterNotes": 128.0,
+    "partialBars": [
+      [
+        1,
+        "1/4",
+        "2"
+      ],
+      [
+        5,
+        "7/4",
+        "2"
+      ]
+    ],
+    "playedHeads": 1158,
+    "graces": 0,
+    "sharedHeads": 0,
+    "heldContinuations": 150,
+    "expectedAttacks": 1008,
+    "attacks": 1008,
+    "seconds": 127.5,
+    "eventHash": "b08bd23197363718f33a4ac5341e2ea2ee848829c53a5a8fdee826273a39c782",
+    "review": false
+  },
+  {
+    "id": "joplin_cleopha",
+    "writtenBars": 90,
+    "playedBars": 150,
+    "quarterNotes": 296.0,
+    "partialBars": [
+      [
+        1,
+        "1/2",
+        "2"
+      ],
+      [
+        55,
+        "3/2",
+        "2"
+      ],
+      [
+        56,
+        "1/2",
+        "2"
+      ],
+      [
+        90,
+        "3/2",
+        "2"
+      ]
+    ],
+    "playedHeads": 2331,
+    "graces": 0,
+    "sharedHeads": 3,
+    "heldContinuations": 86,
+    "expectedAttacks": 2242,
+    "attacks": 2242,
+    "seconds": 186.95,
+    "eventHash": "a18909698ed0b765eee4b146b2a982d16ba3eed7047f370586fbd91330aabaf7",
+    "review": false
+  },
+  {
+    "id": "joplin_swipesy",
+    "writtenBars": 88,
+    "playedBars": 148,
+    "quarterNotes": 296.0,
+    "partialBars": [],
+    "playedHeads": 2489,
+    "graces": 2,
+    "sharedHeads": 0,
+    "heldContinuations": 118,
+    "expectedAttacks": 2371,
+    "attacks": 2371,
+    "seconds": 246.25,
+    "eventHash": "645ee2f502ae73980fcbd59f341bc4752f1d81a14630817e89fcf8bd2052276f",
+    "review": false
+  },
+  {
+    "id": "joplin_lily_queen",
+    "writtenBars": 92,
+    "playedBars": 148,
+    "quarterNotes": 296.0,
+    "partialBars": [],
+    "playedHeads": 2533,
+    "graces": 40,
+    "sharedHeads": 13,
+    "heldContinuations": 106,
+    "expectedAttacks": 2414,
+    "attacks": 2414,
+    "seconds": 186.63,
+    "eventHash": "e564ddea27764c9e4d7a86e62b643f774b88bc8059959a76e6e913c058bca68f",
+    "review": false
+  }
+]

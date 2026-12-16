@@ -15,8 +15,18 @@ dev=http://127.0.0.1:5198
 python "$verify/check.py" "$batch"
 python "$verify/prepare.py" "$batch" "$work"
 find "$work/release" -type f -print0 | xargs -0 node scripts/repertoire/check.mjs --strict-ornaments -- > "$work/strict.jsonl"
-python scripts/audit-catalog-files.py "$work/xml-all.json" "$work/release" --dev-origin "$dev" --engrave --output "$work/xml.json"
-python scripts/audit-lilypond.py "$work/release" "$work/ly-all.json" --dev-origin "$dev" --workers 1 --output "$work/ly.jsonl"
+if python -c 'import json,sys;sys.exit(not json.load(open(sys.argv[1]))["scores"])' "$work/xml-all.json"
+then
+  python scripts/audit-catalog-files.py "$work/xml-all.json" "$work/release" --dev-origin "$dev" --engrave --output "$work/xml.json"
+else
+  printf '{}\n' > "$work/xml.json"
+fi
+if python -c 'import json,sys;sys.exit(not json.load(open(sys.argv[1]))["scores"])' "$work/ly-all.json"
+then
+  python scripts/audit-lilypond.py "$work/release" "$work/ly-all.json" --dev-origin "$dev" --workers 1 --output "$work/ly.jsonl"
+else
+  : > "$work/ly.jsonl"
+fi
 python "$verify/check.py" "$batch" imports "$work/strict.jsonl" "$work/xml.json" "$work/ly.jsonl"
 ```
 

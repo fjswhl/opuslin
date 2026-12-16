@@ -1,0 +1,979 @@
+{
+  "search": {
+    "origin": "http://127.0.0.1:48363",
+    "pages": {
+      "13256": {
+        "albums": "乔普林 拉格泰姆钢琴曲",
+        "works": "乔普林 阿拉巴马的微风",
+        "positions": 1,
+        "playable": 1
+      },
+      "13257": {
+        "albums": "乔普林 拉格泰姆钢琴曲",
+        "works": "乔普林 精英切分音",
+        "positions": 1,
+        "playable": 1
+      },
+      "10782": {
+        "albums": "乔普林 拉格泰姆钢琴曲",
+        "works": "乔普林 磁力拉格",
+        "positions": 1,
+        "playable": 1
+      },
+      "7615": {
+        "albums": "乔普林 拉格泰姆钢琴曲",
+        "works": "乔普林 原创拉格",
+        "positions": 1,
+        "playable": 1
+      },
+      "13253": {
+        "albums": "乔普林 拉格泰姆钢琴曲",
+        "works": "乔普林 蜜桃拉格",
+        "positions": 1,
+        "playable": 1
+      },
+      "13279": {
+        "albums": "乔普林 拉格泰姆钢琴曲",
+        "works": "乔普林 甘蔗",
+        "positions": 1,
+        "playable": 1
+      },
+      "13254": {
+        "albums": "乔普林 拉格泰姆钢琴曲",
+        "works": "乔普林 向日葵慢舞",
+        "positions": 1,
+        "playable": 1
+      },
+      "13259": {
+        "albums": "乔普林 拉格泰姆钢琴曲",
+        "works": "乔普林 紧张的生活",
+        "positions": 1,
+        "playable": 1
+      },
+      "13282": {
+        "albums": "乔普林 拉格泰姆钢琴曲",
+        "works": "乔普林 华尔街拉格",
+        "positions": 1,
+        "playable": 1
+      },
+      "13288": {
+        "albums": "乔普林 拉格泰姆钢琴曲",
+        "works": "乔普林 停步拉格",
+        "positions": 1,
+        "playable": 1
+      },
+      "13262": {
+        "albums": "乔普林 拉格泰姆钢琴曲",
+        "works": "乔普林 垂柳",
+        "positions": 1,
+        "playable": 1
+      },
+      "13275": {
+        "albums": "乔普林 拉格泰姆钢琴曲",
+        "works": "乔普林 探照灯拉格",
+        "positions": 1,
+        "playable": 1
+      },
+      "6700": {
+        "albums": "乔普林 拉格泰姆钢琴曲",
+        "works": "乔普林 枫叶拉格",
+        "positions": 1,
+        "playable": 1
+      },
+      "6701": {
+        "albums": "乔普林 拉格泰姆钢琴曲",
+        "works": "乔普林 演艺人",
+        "positions": 1,
+        "playable": 1
+      },
+      "13281": {
+        "albums": "乔普林 拉格泰姆钢琴曲",
+        "works": "乔普林 菠萝拉格",
+        "positions": 1,
+        "playable": 1
+      },
+      "13269": {
+        "albums": "乔普林 拉格泰姆钢琴曲",
+        "works": "乔普林 贝蒂娜 · 音乐会圆舞曲",
+        "positions": 1,
+        "playable": 1
+      },
+      "13255": {
+        "albums": "乔普林 拉格泰姆钢琴曲",
+        "works": "乔普林 轻松的赢家",
+        "positions": 1,
+        "playable": 1
+      },
+      "205387": {
+        "albums": "乔普林 拉格泰姆 · 1900–1906",
+        "works": "乔普林 斯怀普西蛋糕步舞曲",
+        "positions": 1,
+        "playable": 1
+      },
+      "13261": {
+        "albums": "乔普林 拉格泰姆 · 1900–1906",
+        "works": "乔普林 有好戏看",
+        "positions": 1,
+        "playable": 1
+      },
+      "13263": {
+        "albums": "乔普林 拉格泰姆 · 1900–1906",
+        "works": "乔普林 棕榈叶拉格",
+        "positions": 1,
+        "playable": 1
+      },
+      "13264": {
+        "albums": "乔普林 拉格泰姆 · 1900–1906",
+        "works": "乔普林 梧桐树",
+        "positions": 1,
+        "playable": 1
+      },
+      "13265": {
+        "albums": "乔普林 拉格泰姆 · 1900–1906",
+        "works": "乔普林 宠儿",
+        "positions": 1,
+        "playable": 1
+      },
+      "13266": {
+        "albums": "乔普林 拉格泰姆 · 1900–1906",
+        "works": "乔普林 菊花",
+        "positions": 1,
+        "playable": 1
+      },
+      "13267": {
+        "albums": "乔普林 拉格泰姆 · 1900–1906",
+        "works": "乔普林 瀑布",
+        "positions": 1,
+        "playable": 1
+      },
+      "13270": {
+        "albums": "乔普林 拉格泰姆 · 1900–1906",
+        "works": "乔普林 莉奥拉",
+        "positions": 1,
+        "playable": 1
+      },
+      "13271": {
+        "albums": "乔普林 拉格泰姆 · 1900–1906",
+        "works": "乔普林 尤金妮娅",
+        "positions": 1,
+        "playable": 1
+      },
+      "13260": {
+        "albums": "乔普林 拉格泰姆 · 1900–1906",
+        "works": "乔普林 拉格泰姆舞曲（钢琴版）",
+        "positions": 1,
+        "playable": 1
+      },
+      "13273": {
+        "albums": "乔普林 拉格泰姆 · 1907–1917",
+        "works": "乔普林 无与伦比",
+        "positions": 1,
+        "playable": 1
+      },
+      "13274": {
+        "albums": "乔普林 拉格泰姆 · 1907–1917",
+        "works": "乔普林 剑兰拉格",
+        "positions": 1,
+        "playable": 1
+      },
+      "13277": {
+        "albums": "乔普林 拉格泰姆 · 1907–1917",
+        "works": "乔普林 玫瑰叶拉格",
+        "positions": 1,
+        "playable": 1
+      },
+      "13278": {
+        "albums": "乔普林 拉格泰姆 · 1907–1917",
+        "works": "乔普林 天芥菜花束",
+        "positions": 1,
+        "playable": 1
+      },
+      "434481": {
+        "albums": "乔普林 拉格泰姆 · 1907–1917",
+        "works": "乔普林 百合女王",
+        "positions": 1,
+        "playable": 1
+      },
+      "6699": {
+        "albums": "乔普林 拉格泰姆 · 1907–1917",
+        "works": "乔普林 无花果叶拉格",
+        "positions": 1,
+        "playable": 1
+      },
+      "13301": {
+        "albums": "乔普林 拉格泰姆 · 1907–1917",
+        "works": "乔普林 拉格泰姆教程（六首练习）",
+        "positions": 1,
+        "playable": 1
+      },
+      "13284": {
+        "albums": "乔普林 拉格泰姆 · 1907–1917",
+        "works": "乔普林 慰藉 · 墨西哥小夜曲",
+        "positions": 1,
+        "playable": 1
+      },
+      "13285": {
+        "albums": "乔普林 拉格泰姆 · 1907–1917",
+        "works": "乔普林 乡村俱乐部",
+        "positions": 1,
+        "playable": 1
+      },
+      "13286": {
+        "albums": "乔普林 拉格泰姆 · 1907–1917",
+        "works": "乔普林 悦耳之声",
+        "positions": 1,
+        "playable": 1
+      },
+      "13287": {
+        "albums": "乔普林 拉格泰姆 · 1907–1917",
+        "works": "乔普林 典范拉格",
+        "positions": 1,
+        "playable": 1
+      },
+      "13289": {
+        "albums": "乔普林 拉格泰姆 · 1907–1917",
+        "works": "乔普林 幸福拉格",
+        "positions": 1,
+        "playable": 1
+      },
+      "13291": {
+        "albums": "乔普林 拉格泰姆 · 1907–1917",
+        "works": "乔普林 命运拉格",
+        "positions": 1,
+        "playable": 1
+      },
+      "13290": {
+        "albums": "乔普林 拉格泰姆 · 1907–1917",
+        "works": "乔普林 新拉格（修订版）",
+        "positions": 1,
+        "playable": 1
+      },
+      "13292": {
+        "albums": "乔普林 拉格泰姆 · 1907–1917",
+        "works": "乔普林 沉思拉格",
+        "positions": 1,
+        "playable": 1
+      },
+      "13293": {
+        "albums": "乔普林 进行曲与圆舞曲",
+        "works": "乔普林 克拉什大碰撞进行曲",
+        "positions": 1,
+        "playable": 1
+      },
+      "13294": {
+        "albums": "乔普林 进行曲与圆舞曲",
+        "works": "乔普林 联合进行曲",
+        "positions": 1,
+        "playable": 1
+      },
+      "13295": {
+        "albums": "乔普林 进行曲与圆舞曲",
+        "works": "乔普林 和声俱乐部圆舞曲",
+        "positions": 1,
+        "playable": 1
+      },
+      "13296": {
+        "albums": "乔普林 进行曲与圆舞曲",
+        "works": "乔普林 奥古斯坦俱乐部圆舞曲",
+        "positions": 1,
+        "playable": 1
+      },
+      "13297": {
+        "albums": "乔普林 进行曲与圆舞曲",
+        "works": "乔普林 庄严进行曲",
+        "positions": 1,
+        "playable": 1
+      },
+      "13302": {
+        "albums": "乔普林 进行曲与圆舞曲",
+        "works": "乔普林 克利奥法",
+        "positions": 1,
+        "playable": 1
+      },
+      "13298": {
+        "albums": "乔普林 进行曲与圆舞曲",
+        "works": "乔普林 宾克斯圆舞曲",
+        "positions": 1,
+        "playable": 1
+      },
+      "13299": {
+        "albums": "乔普林 进行曲与圆舞曲",
+        "works": "乔普林 玫瑰花蕾进行曲",
+        "positions": 1,
+        "playable": 1
+      },
+      "13300": {
+        "albums": "乔普林 进行曲与圆舞曲",
+        "works": "乔普林 安托瓦内特",
+        "positions": 1,
+        "playable": 1
+      },
+      "13283": {
+        "albums": "乔普林 进行曲与圆舞曲",
+        "works": "乔普林 欢乐时光圆舞曲",
+        "positions": 1,
+        "playable": 1
+      },
+      "1087323": {
+        "albums": "普莱斯 洗衣妇的一天 · 四首小品（早期版）",
+        "works": "普莱斯 洗衣妇的一天 · 四首小品（早期版）",
+        "positions": 4,
+        "playable": 4
+      }
+    },
+    "indexes": {
+      "albums.json": "ac51ee92c184e5be6bd2bfad8141942ab5b8bc24476037b04a47fe09739aef08",
+      "index.json.gz": "7eda3ae5bbb2cf2a7bf6958fde8fdacded188dae07963456f537f58b4e8c6f1e"
+    },
+    "errors": []
+  },
+  "playback": {
+    "joplin-ragtime": {
+      "origin": "http://127.0.0.1:48363",
+      "browser": "158.0.8127.37",
+      "viewport": {
+        "width": 390,
+        "height": 844
+      },
+      "sequence": [
+        {
+          "id": "lib_7a2c63e982894a",
+          "duration": 244.25217647946084,
+          "seek": 191.0,
+          "bar": 77,
+          "attacks": 9,
+          "peak": 0.295931,
+          "fileSha256": "140af8730af5b274120ccee8555260f66ddcb761befa3109e59d3052157eeb87"
+        },
+        {
+          "id": "lib_4cab53b5a562c9",
+          "duration": 288.9007481721698,
+          "seek": 225.8,
+          "bar": 71,
+          "attacks": 8,
+          "peak": 0.144098,
+          "fileSha256": "aa1ef7d211a639a208a3190590a842bb03628dcb779eb5ec2cf98b5a1b824beb"
+        },
+        {
+          "id": "lib_981c7f44f6a11d",
+          "duration": 403.1281425284382,
+          "seek": 314.8,
+          "bar": 80,
+          "attacks": 4,
+          "peak": 0.079189,
+          "fileSha256": "aeb6939ffe583a50cae0a8aac9ef86e4d236b1bda6baee1b15ef5dd0b88ea90a"
+        },
+        {
+          "id": "lib_d5c3e18a4a6a7f",
+          "duration": 369.3154119111182,
+          "seek": 288.6,
+          "bar": 85,
+          "attacks": 8,
+          "peak": 0.221538,
+          "fileSha256": "8d199370f0fc18b3127f039ce2d55db6a4ff4d7d78a0b7c691116b6bf0a7199f"
+        },
+        {
+          "id": "lib_6d24effaf86ad4",
+          "duration": 217.75998070503056,
+          "seek": 170.4,
+          "bar": 72,
+          "attacks": 4,
+          "peak": 0.019873,
+          "fileSha256": "567d23126505bbfc4733c01257baa510a8c922641e4f305357781b1c5e96d28f"
+        },
+        {
+          "id": "lib_94923a3f39768c",
+          "duration": 166.15010070349427,
+          "seek": 130.1,
+          "bar": 70,
+          "attacks": 6,
+          "peak": 0.381446,
+          "fileSha256": "14493c1c7126f8de69363719424feb1c8e926e34f37961b1370222fae03b5821"
+        },
+        {
+          "id": "lib_85fea906dcd86d",
+          "duration": 244.404654066678,
+          "seek": 191.1,
+          "bar": 74,
+          "attacks": 10,
+          "peak": 0.411287,
+          "fileSha256": "2b9e745d495b3e7adf0cd83152a718ae50189447ca0d528fabc6977f79d21ad5"
+        },
+        {
+          "id": "lib_9660b5c9ba6c62",
+          "duration": 298.88431559089656,
+          "seek": 233.6,
+          "bar": 75,
+          "attacks": 6,
+          "peak": 0.158163,
+          "fileSha256": "48c9d67b220fc8a1840e195af22211f3b37bc5d3e561adca2590a5d4344b6af0"
+        },
+        {
+          "id": "lib_f48aee6f43979e",
+          "duration": 258.41178552050985,
+          "seek": 202.1,
+          "bar": 58,
+          "attacks": 10,
+          "peak": 0.416526,
+          "fileSha256": "e1fac6e7852e5a19ba778fabdbc640d34fbfcd1f57e4ebf08bf2944453b3f254"
+        },
+        {
+          "id": "pdmx_69479",
+          "duration": 185.16715855089248,
+          "seek": 144.9,
+          "bar": 69,
+          "attacks": 5,
+          "peak": 0.181758,
+          "fileSha256": "6d1bef06b6ccbc809adc2dfc0db92d4f8239a598bb4c5f40ffb4b2e80b074378"
+        },
+        {
+          "id": "pdmx_172019",
+          "duration": 186.82746895288346,
+          "seek": 146.2,
+          "bar": 71,
+          "attacks": 8,
+          "peak": 0.230599,
+          "fileSha256": "24c64337f0c9fac345b56d6dc831495eb8fe04c7c17d7fe256ac6a681224416c"
+        },
+        {
+          "id": "pdmx_575191",
+          "duration": 198.53170113534696,
+          "seek": 155.4,
+          "bar": 73,
+          "attacks": 7,
+          "peak": 0.168382,
+          "fileSha256": "85c186c6269a1aa7418d8f5ae039e917eceb490d1cab46ef92a66683e4795b23"
+        },
+        {
+          "id": "pdmx_145724",
+          "duration": 165.65265710540925,
+          "seek": 129.7,
+          "bar": 68,
+          "attacks": 6,
+          "peak": 0.319426,
+          "fileSha256": "068fb1c6b1f590542c938fd1a54d7c04a9c3a4394394f57ad277f7006efa6cd2"
+        },
+        {
+          "id": "pdmx_1809426",
+          "duration": 199.33042071396983,
+          "seek": 156.0,
+          "bar": 74,
+          "attacks": 8,
+          "peak": 0.467603,
+          "fileSha256": "983a477e7adda6a2a090aba2902d42bc2dd90ce3817f9c7d54dd3300523d495f"
+        },
+        {
+          "id": "pdmx_332671",
+          "duration": 167.6099535854052,
+          "seek": 131.2,
+          "bar": 69,
+          "attacks": 10,
+          "peak": 0.338297,
+          "fileSha256": "058b358c95c8413a249475f37c8e43d32006cc35859b9b376dea534dc3e6ee83"
+        },
+        {
+          "id": "joplin_bethena",
+          "duration": 256.9923015039744,
+          "seek": 201.0,
+          "bar": 131,
+          "attacks": 11,
+          "peak": 0.434573,
+          "fileSha256": "a7368576b00ae1a6a14a2b57c820d7e7066f59408363fd93dac9451754f2f562"
+        },
+        {
+          "id": "pdmx_249321",
+          "duration": 190.91349606378452,
+          "seek": 149.4,
+          "bar": 75,
+          "attacks": 12,
+          "peak": 0.430349,
+          "fileSha256": "81bd7b64fde0145478717d3363a5aa023ec70ce721b394dc8d2104c5120c0d02"
+        }
+      ],
+      "errors": [],
+      "trackCount": 17,
+      "ended": true
+    },
+    "joplin-rags-1900": {
+      "origin": "http://127.0.0.1:48363",
+      "browser": "158.0.8127.37",
+      "viewport": {
+        "width": 1320,
+        "height": 900
+      },
+      "sequence": [
+        {
+          "id": "joplin_swipesy",
+          "duration": 238.48209000308674,
+          "seek": 186.5,
+          "bar": 71,
+          "attacks": 6,
+          "peak": 0.25271,
+          "download": "53508609c80f5939885a1f35756f48124075976ac001c49bd47b260073c9fa45",
+          "credit": "Opuslin",
+          "license": "CC0 1.0"
+        },
+        {
+          "id": "joplin_something_doing",
+          "duration": 242.46396065262013,
+          "seek": 189.6,
+          "bar": 70,
+          "attacks": 5,
+          "peak": 0.135935,
+          "download": "af3114e3b74bb701fd1e1c45acbdc8779f52201d3e3570feda6baa87405bd24d",
+          "credit": "James Brigham",
+          "license": "CC0 1.0"
+        },
+        {
+          "id": "joplin_palm_leaf_rag",
+          "duration": 257.008387419705,
+          "seek": 201.0,
+          "bar": 62,
+          "attacks": 9,
+          "peak": 0.350673,
+          "download": "ca814da1356b2dd4b3a6f07edabdf7738e9d1f70af4ea4ea06d3062f6b1ce26d",
+          "credit": "James Brigham",
+          "license": "CC0 1.0"
+        },
+        {
+          "id": "joplin_sycamore",
+          "duration": 195.54390269192183,
+          "seek": 153.0,
+          "bar": 58,
+          "attacks": 6,
+          "peak": 0.276155,
+          "download": "534d198f0369fefbe5948bc8d7ae1909e77b999e0db9cb9d06f5a848004814fc",
+          "credit": "James Brigham",
+          "license": "CC BY 4.0"
+        },
+        {
+          "id": "joplin_favorite",
+          "duration": 276.40192942662276,
+          "seek": 216.1,
+          "bar": 71,
+          "attacks": 9,
+          "peak": 0.160289,
+          "download": "62e13cda9478f9cc15bc224dfea6dace455391d243035f4d7ad4439f5f6f22ad",
+          "credit": "James Brigham",
+          "license": "CC0 1.0"
+        },
+        {
+          "id": "joplin_chrysanthemum",
+          "duration": 328.8970183177023,
+          "seek": 257.0,
+          "bar": 84,
+          "attacks": 12,
+          "peak": 0.257222,
+          "download": "204a668f8fc8c8ee7bf82f1a565b6b86f6139d6e632a5ee2c667fe33843b0cc5",
+          "credit": "James Brigham",
+          "license": "CC BY 4.0"
+        },
+        {
+          "id": "joplin_cascades",
+          "duration": 195.97599903305215,
+          "seek": 153.4,
+          "bar": 62,
+          "attacks": 8,
+          "peak": 0.161029,
+          "download": "6d23f8475ef051c3d1c8bfda0f9301e7639431e8d20906c84dcebad5aa013007",
+          "credit": "James Brigham",
+          "license": "CC BY 4.0"
+        },
+        {
+          "id": "joplin_leola",
+          "duration": 284.9412110194665,
+          "seek": 222.8,
+          "bar": 69,
+          "attacks": 8,
+          "peak": 0.308264,
+          "download": "4e51bddb19c369329774e73420c89438df980a5cd47da108b4bc8b6da1d4809e",
+          "credit": "James Brigham",
+          "license": "CC0 1.0"
+        },
+        {
+          "id": "joplin_eugenia",
+          "duration": 264.59133730489685,
+          "seek": 206.9,
+          "bar": 98,
+          "attacks": 12,
+          "peak": 0.41466,
+          "download": "6a8a1ffc764f749d1e12e7868436a5fddb9bfe44b1d9622b0cd88d6fa309b0b2",
+          "credit": "James Brigham",
+          "license": "CC0 1.0"
+        },
+        {
+          "id": "joplin_ragtime_dance",
+          "duration": 214.2909869574618,
+          "seek": 167.6,
+          "bar": 63,
+          "attacks": 4,
+          "peak": 0.089179,
+          "download": "00eba4f9ed894682156064bf63d5814c67be163b468ff91ce7b28dc7b5a26f05",
+          "credit": "James Brigham",
+          "license": "CC0 1.0"
+        }
+      ],
+      "errors": [],
+      "trackCount": 10,
+      "ended": true
+    },
+    "joplin-rags-1907": {
+      "origin": "http://127.0.0.1:48363",
+      "browser": "158.0.8127.37",
+      "viewport": {
+        "width": 390,
+        "height": 844
+      },
+      "sequence": [
+        {
+          "id": "joplin_nonpareil",
+          "duration": 262.83477970596016,
+          "seek": 205.5,
+          "bar": 59,
+          "attacks": 4,
+          "peak": 0.181537,
+          "download": "d647e7de59938a0bbae2d154499a79a6adfac5882ad2060cc6dc206150d3a98d",
+          "credit": "James Brigham",
+          "license": "CC0 1.0"
+        },
+        {
+          "id": "joplin_gladiolus_rag",
+          "duration": 280.8903057115485,
+          "seek": 219.6,
+          "bar": 69,
+          "attacks": 12,
+          "peak": 0.375623,
+          "download": "03d52a13a5ebfe4bce25d184f1f392745aed7a318acafbf2c5dec76edf8beb33",
+          "credit": "James Brigham",
+          "license": "CC0 1.0"
+        },
+        {
+          "id": "joplin_rose_leaf_rag",
+          "duration": 290.28592006387004,
+          "seek": 226.9,
+          "bar": 71,
+          "attacks": 11,
+          "peak": 0.15563,
+          "download": "09a4545cbb959cd99b00acbb9ad649c06effe9fee3e42c978778830d0767b815",
+          "credit": "James Brigham",
+          "license": "CC0 1.0"
+        },
+        {
+          "id": "joplin_heliotrope_bouquet",
+          "duration": 222.7638244291696,
+          "seek": 174.3,
+          "bar": 74,
+          "attacks": 6,
+          "peak": 0.273645,
+          "download": "e25c9ce4781e6a945c106d34dff47b3cc9ddc72f4dfe75ae73cd56a476b819f7",
+          "credit": "James Brigham",
+          "license": "CC0 1.0"
+        },
+        {
+          "id": "joplin_lily_queen",
+          "duration": 179.75537364866602,
+          "seek": 140.7,
+          "bar": 74,
+          "attacks": 10,
+          "peak": 0.214004,
+          "download": "ab10b18027e3d1b87ee16a97b9f03521e8e2c076047f56fb02137dd18c504190",
+          "credit": "crono23",
+          "license": "CC0 1.0"
+        },
+        {
+          "id": "joplin_fig_leaf_rag",
+          "duration": 238.1256945514215,
+          "seek": 186.2,
+          "bar": 71,
+          "attacks": 11,
+          "peak": 0.303825,
+          "download": "9fdd65be70ff3dc0fa0e7035451c020e8c22e3d385f1b7f60535e5a428822c63",
+          "credit": "James Brigham",
+          "license": "CC0 1.0"
+        },
+        {
+          "id": "joplin_school_of_ragtime",
+          "duration": 128.21353561119295,
+          "seek": 100.5,
+          "bar": 26,
+          "attacks": 2,
+          "peak": 0.149706,
+          "download": "8e19e23c5bdf92d8eadc2fd6440bb09a1bb8562c3698cbf7cbb8d1b7cd69cd03",
+          "credit": "James Brigham",
+          "license": "CC BY 4.0"
+        },
+        {
+          "id": "joplin_solace",
+          "duration": 320.6395234030247,
+          "seek": 250.6,
+          "bar": 71,
+          "attacks": 3,
+          "peak": 0.205595,
+          "download": "567931457f33be4736e5364cb015c586b7ce3f58d27ce1120d50ea819cffa8a7",
+          "credit": "James Brigham",
+          "license": "CC0 1.0"
+        },
+        {
+          "id": "joplin_country_club",
+          "duration": 215.93176735368777,
+          "seek": 168.9,
+          "bar": 72,
+          "attacks": 10,
+          "peak": 0.280727,
+          "download": "eb7eff4c015f514a03a4e3ce872b8fdf60b5328b76ebc3e46036035168c2c8ac",
+          "credit": "James Brigham",
+          "license": "CC0 1.0"
+        },
+        {
+          "id": "joplin_euphonic_sounds",
+          "duration": 224.75740860305436,
+          "seek": 175.8,
+          "bar": 62,
+          "attacks": 7,
+          "peak": 0.274874,
+          "download": "2ff96a1678ea9d2c0881e1d13d9ab8d6d286759100254e2b7d91f9ef852a1ce1",
+          "credit": "James Brigham",
+          "license": "CC0 1.0"
+        },
+        {
+          "id": "joplin_paragon_rag",
+          "duration": 249.91285165687688,
+          "seek": 195.4,
+          "bar": 72,
+          "attacks": 6,
+          "peak": 0.109925,
+          "download": "7167770b92d0a2657d91a4cc1821fc96a454e3a47a51b27c1d882a61f332025d",
+          "credit": "James Brigham",
+          "license": "CC0 1.0"
+        },
+        {
+          "id": "joplin_felicity_rag",
+          "duration": 225.31946904069662,
+          "seek": 176.2,
+          "bar": 63,
+          "attacks": 13,
+          "peak": 0.247175,
+          "download": "873853c4ffce0e7027dbf280897ce4fbaa3949a00a4f80799fcdea0bdd7977d8",
+          "credit": "James Brigham",
+          "license": "CC0 1.0"
+        },
+        {
+          "id": "joplin_kismet_rag",
+          "duration": 227.62098392980428,
+          "seek": 178.0,
+          "bar": 72,
+          "attacks": 10,
+          "peak": 0.357176,
+          "download": "553ab07862527b6c888f9cf541d61015292c9e658dd5883e6f628dc97cb97b73",
+          "credit": "James Brigham",
+          "license": "CC0 1.0"
+        },
+        {
+          "id": "joplin_new_rag",
+          "duration": 236.77270227514143,
+          "seek": 185.2,
+          "bar": 78,
+          "attacks": 10,
+          "peak": 0.325374,
+          "download": "bb4dde4cdd723c1d3a1954a1fc64bb37b58977c0aeece9ab945848fa9b605f31",
+          "credit": "James Brigham",
+          "license": "CC0 1.0"
+        },
+        {
+          "id": "joplin_reflection_rag",
+          "duration": 241.74534769718738,
+          "seek": 189.1,
+          "bar": 70,
+          "attacks": 6,
+          "peak": 0.14127,
+          "download": "f6ca90bca101e595189c99d6a2ce6188c28c49f428e9d341aa2cca5287fb7fd8",
+          "credit": "James Brigham",
+          "license": "CC0 1.0"
+        }
+      ],
+      "errors": [],
+      "trackCount": 15,
+      "ended": true
+    },
+    "joplin-marches-waltzes": {
+      "origin": "http://127.0.0.1:48363",
+      "browser": "158.0.8127.37",
+      "viewport": {
+        "width": 1320,
+        "height": 900
+      },
+      "sequence": [
+        {
+          "id": "joplin_crush_collision",
+          "duration": 385.46277571162705,
+          "seek": 301.1,
+          "bar": 94,
+          "attacks": 3,
+          "peak": 0.135286,
+          "download": "8d3648bf562a29f4e88ae07a851bc8600efa432f692dbbfa92b5b49f8ae19689",
+          "credit": "James Brigham",
+          "license": "CC0 1.0"
+        },
+        {
+          "id": "joplin_combination_march",
+          "duration": 205.65927985346707,
+          "seek": 160.9,
+          "bar": 68,
+          "attacks": 4,
+          "peak": 0.230351,
+          "download": "135c681133e83776d47ea9879070e4900592c038233876f6d51c96a32cb74dce",
+          "credit": "James Brigham",
+          "license": "CC BY 4.0"
+        },
+        {
+          "id": "joplin_harmony_club_waltz",
+          "duration": 424.1736468791837,
+          "seek": 331.3,
+          "bar": 146,
+          "attacks": 9,
+          "peak": 0.265073,
+          "download": "881097fde5b8225715c33bd6f9bd22ca58a8e5f483f59e5d3fff6bb5b379316f",
+          "credit": "James Brigham",
+          "license": "CC0 1.0"
+        },
+        {
+          "id": "joplin_augustan_club_waltz",
+          "duration": 405.0273132534026,
+          "seek": 316.3,
+          "bar": 120,
+          "attacks": 6,
+          "peak": 0.268622,
+          "download": "acf76b70871fed9fb5e93c85fdffd00ede7efbaef27f19790468cd48a0971b15",
+          "credit": "James Brigham",
+          "license": "CC BY-SA 4.0"
+        },
+        {
+          "id": "joplin_march_majestic",
+          "duration": 236.90844073597268,
+          "seek": 185.3,
+          "bar": 84,
+          "attacks": 10,
+          "peak": 0.337973,
+          "download": "db85560d9655d683297b561db1d82bdaf682a8fec47529385ffeef77ceed2076",
+          "credit": "James Brigham",
+          "license": "CC0 1.0"
+        },
+        {
+          "id": "joplin_cleopha",
+          "duration": 182.7578523304279,
+          "seek": 143.1,
+          "bar": 72,
+          "attacks": 6,
+          "peak": 0.342453,
+          "download": "6613236ffa407b7ceada996fc0886cc13b0a88aa8fb277171c3003a5d3f3e699",
+          "credit": "James Brigham",
+          "license": "CC BY 4.0"
+        },
+        {
+          "id": "joplin_binks_waltz",
+          "duration": 251.96865501246063,
+          "seek": 197.0,
+          "bar": 99,
+          "attacks": 12,
+          "peak": 0.447016,
+          "download": "cfb6c771879aaf16c8fa4a912549f5374b4e7f397162867e573d9cf2c06ccee2",
+          "credit": "James Brigham",
+          "license": "CC BY 4.0"
+        },
+        {
+          "id": "joplin_rosebud",
+          "duration": 241.84803312812414,
+          "seek": 189.1,
+          "bar": 72,
+          "attacks": 4,
+          "peak": 0.10365,
+          "download": "b1acb7969159c0e099586450f255ecac56435638b5a186abcad84155ae1e254d",
+          "credit": "James Brigham",
+          "license": "CC0 1.0"
+        },
+        {
+          "id": "joplin_antoinette",
+          "duration": 166.41563325912276,
+          "seek": 130.3,
+          "bar": 56,
+          "attacks": 8,
+          "peak": 0.315171,
+          "download": "2c548ab0018151e8627e1a6fd58e53a438a4d5e6ebe0038c20d6f4755449bd6d",
+          "credit": "Brodie Hagan",
+          "license": "CC0 1.0"
+        },
+        {
+          "id": "joplin_pleasant_moments",
+          "duration": 177.60046128980918,
+          "seek": 139.0,
+          "bar": 68,
+          "attacks": 12,
+          "peak": 0.371494,
+          "download": "026da7b0fbcb5d9c677c66c0474feb522feec65590200129feaf0ea02ede13fe",
+          "credit": "Opuslin",
+          "license": "CC0 1.0"
+        }
+      ],
+      "errors": [],
+      "trackCount": 10,
+      "ended": true
+    },
+    "price-8d28f2e7234f": {
+      "origin": "http://127.0.0.1:48363",
+      "browser": "158.0.8127.37",
+      "viewport": {
+        "width": 390,
+        "height": 844
+      },
+      "sequence": [
+        {
+          "id": "price_washerwoman_1",
+          "duration": 93.45805319272239,
+          "seek": 73.4,
+          "bar": 27,
+          "attacks": 13,
+          "peak": 0.37712,
+          "download": "77af59b8841818ee3613e3750bf18547e48bdd2ec964abb0842e360ce225292f",
+          "credit": "Owain Evans",
+          "license": "CC BY-SA 4.0"
+        },
+        {
+          "id": "price_washerwoman_2",
+          "duration": 56.946300308558655,
+          "seek": 44.9,
+          "bar": 13,
+          "attacks": 7,
+          "peak": 0.154296,
+          "download": "eb82cbce2a9ebfa6190349ebf7ac4d23d1efc73de13d82c37da69aaf7bb0e4d2",
+          "credit": "Owain Evans",
+          "license": "CC BY-SA 4.0"
+        },
+        {
+          "id": "price_washerwoman_3",
+          "duration": 33.76367592879321,
+          "seek": 26.8,
+          "bar": 21,
+          "attacks": 9,
+          "peak": 0.489299,
+          "download": "b0888ae39aa42ce849fadd35aeb281173402887175a93251307e49c1c39f0c5e",
+          "credit": "Owain Evans",
+          "license": "CC BY-SA 4.0"
+        },
+        {
+          "id": "price_washerwoman_4",
+          "duration": 88.24408670487273,
+          "seek": 69.3,
+          "bar": 25,
+          "attacks": 5,
+          "peak": 0.036986,
+          "download": "2cd62294270b8855c7b54d27008adb21e5731cbe40fa6313c3cdb3525625ab6d",
+          "credit": "Owain Evans",
+          "license": "CC BY-SA 4.0"
+        }
+      ],
+      "errors": [],
+      "trackCount": 4,
+      "ended": true
+    }
+  }
+}

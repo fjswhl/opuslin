@@ -15,12 +15,14 @@ out.mkdir(parents=True, exist_ok=True)
 rows = list(csv.DictReader((Path(scope) / "catalogue.tsv").open(), delimiter="\t"))
 hashes = {row["score_id"]: row["sha256"] for row in rows}
 catalog = Path("catalog")
+bundled = {r["id"]: r for r in json.loads((catalog / "works/editions/manifest.json").read_text())["scores"]}
 editions = {
     r["id"]: r
     for source in (catalog / "collections").glob("*.json")
     for r in json.loads(source.read_text())["scores"]
     if r["id"] in hashes
 }
+editions.update({sid: bundled[sid] for sid in hashes.keys() & bundled.keys()})
 scores = {sid: s for sid, s in editions.items() if s.get("sourceName") and s.get("licenseUrl")}
 albums = {a["id"]: a for a in json.loads((catalog / "works/albums.json").read_text())}
 plans = {}
@@ -31,7 +33,7 @@ mobile = {key for i, key in enumerate(plans) if i % 2 == 0}
 assert len(hashes) == len(rows) and hashes.keys() == editions.keys()
 for slug, ids in plans.items():
     tracks = albums[slug]["tracks"]
-    if albums[slug]["tracked"]:
+    if albums[slug]["tracked"] or len(ids) > 1:
         assert ids == [track["scores"][0][0] for track in tracks]
     else:
         assert len(ids) == 1 and ids[0] == tracks[0]["scores"][0][0]
@@ -83,10 +85,14 @@ def verify(slug):
     report["trackCount"] = listing.count()
     metadata = {}
     for i, sid in enumerate(items):
-        response = page.request.get(origin + "/api/catalog/scores/" + sid)
-        assert response.ok, (sid, response.status)
-        r = metadata[sid] = response.json()
-        assert hashes[sid] in r["url"], sid
+        if sid in bundled:
+            r = metadata[sid] = bundled[sid]
+            assert hashes[sid] == r["sha256"]
+        else:
+            response = page.request.get(origin + "/api/catalog/scores/" + sid)
+            assert response.ok, (sid, response.status)
+            r = metadata[sid] = response.json()
+            assert hashes[sid] in r["url"], sid
         label = listing.nth(i).locator(".set-name").inner_text()
         assert (
             ("CC BY-NC-SA" in label)

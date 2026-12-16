@@ -1,0 +1,28 @@
+{
+  "deployments": {
+    "source": {
+      "revision": "14cd7fffb2706b1e284e0eb2a5efed68dbcc9b45",
+      "workflow": "https://github.com/fjswhl/opuslin/actions/runs/49701362052"
+    },
+    "files": {
+      "revision": "14cd7fffb2706b1e284e0eb2a5efed68dbcc9b45",
+      "workflow": "https://github.com/fjswhl/opuslin/actions/runs/49701394410"
+    },
+    "indexes": {
+      "revision": "7fd7a899f4b22c6603fe83120a4cd16cb5707be7",
+      "workflow": "https://github.com/fjswhl/opuslin/actions/runs/49702198269"
+    }
+  },
+  "catalogSqlSha256": "6d3567575fa7155e65c4e45e103062e9315af6972b6165764c5e7e8fea2f007c",
+  "manifestFilesVerified": 14,
+  "apiDownloadsVerified": 19,
+  "scores": 3067,
+  "classicalScores": 3056,
+  "classicalFormats": {
+    ".ly": 1058,
+    ".mxl": 1773,
+    ".musicxml": 225
+  },
+  "classicalComposers": 222,
+  "played": "reicha_harmonie_retrograde"
+}

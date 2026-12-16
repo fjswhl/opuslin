@@ -1,0 +1,151 @@
+{
+  "search": {
+    "origin": "http://127.0.0.1:48365",
+    "pages": {
+      "1672858": {
+        "albums": "霍尔茨曼 钢琴进行曲",
+        "works": "霍尔茨曼 亲和进行曲",
+        "positions": 1,
+        "playable": 1
+      },
+      "1037497": {
+        "albums": "霍尔茨曼 钢琴进行曲",
+        "works": "霍尔茨曼 独立精神进行曲",
+        "positions": 1,
+        "playable": 1
+      },
+      "23981": {
+        "albums": "福斯特 钢琴独奏作品",
+        "works": "福斯特 晚会波尔卡",
+        "positions": 1,
+        "playable": 1
+      },
+      "20644": {
+        "albums": "克雷尔 钢琴独奏作品",
+        "works": "克雷尔 密西西比拉格",
+        "positions": 1,
+        "playable": 1
+      },
+      "715810": {
+        "albums": "莫顿 钢琴独奏作品",
+        "works": "莫顿 新奥尔良布鲁斯",
+        "positions": 1,
+        "playable": 1
+      }
+    },
+    "indexes": {
+      "albums.json": "04bffec232d38c9a0b3ef7ec95fc277c79f4931e443ac02cf59cc4a2e162e373",
+      "index.json.gz": "ae951ff954f5b944f47ed9f3bd30208d747cd2329d2d0d26db350eabaede76cd"
+    },
+    "errors": []
+  },
+  "playback": {
+    "holzmann-87571cc2cdff": {
+      "origin": "http://127.0.0.1:48365",
+      "browser": "158.0.8127.37",
+      "viewport": {
+        "width": 390,
+        "height": 844
+      },
+      "sequence": [
+        {
+          "id": "holzmann_affinity",
+          "duration": 181.89815212274678,
+          "seek": 142.4,
+          "bar": 83,
+          "attacks": 8,
+          "peak": 0.411062,
+          "download": "c5d5873e326e4806e3668855ed614ca92208c3606afcdcfbb16d6ba55dda3a78",
+          "credit": "Altolat",
+          "license": "CC0 1.0"
+        },
+        {
+          "id": "holzmann_spirit",
+          "duration": 248.80626161123726,
+          "seek": 194.6,
+          "bar": 118,
+          "attacks": 8,
+          "peak": 0.521122,
+          "download": "d713696740d18c207121e26dfc6a668e15b4d86ca04aa7ac726fef9708a8a614",
+          "credit": "Compukats",
+          "license": "CC0 1.0"
+        }
+      ],
+      "errors": [],
+      "trackCount": 2,
+      "ended": true
+    },
+    "foster-262ca7229aea": {
+      "origin": "http://127.0.0.1:48365",
+      "browser": "158.0.8127.37",
+      "viewport": {
+        "width": 1320,
+        "height": 900
+      },
+      "sequence": [
+        {
+          "id": "foster_soiree_polka",
+          "duration": 120.82769260313859,
+          "seek": 94.7,
+          "bar": 47,
+          "attacks": 10,
+          "peak": 0.292875,
+          "download": "76666fd28ba46f217253f419eef88c32ebe30cc5695448e43534031248a0d495",
+          "credit": "James Brigham",
+          "license": "CC BY-SA 4.0"
+        }
+      ],
+      "errors": [],
+      "trackCount": 1,
+      "ended": true
+    },
+    "krell-6d00d77827b1": {
+      "origin": "http://127.0.0.1:48365",
+      "browser": "158.0.8127.37",
+      "viewport": {
+        "width": 390,
+        "height": 844
+      },
+      "sequence": [
+        {
+          "id": "krell_mississippi_rag",
+          "duration": 274.47264777267617,
+          "seek": 214.6,
+          "bar": 99,
+          "attacks": 9,
+          "peak": 0.288742,
+          "download": "46db12caa37a2a44542d5377283cccf441cfef582e37dbae1dcc59b0c1356c79",
+          "credit": "James Brigham",
+          "license": "CC BY 4.0"
+        }
+      ],
+      "errors": [],
+      "trackCount": 1,
+      "ended": true
+    },
+    "morton-52b286bbddf5": {
+      "origin": "http://127.0.0.1:48365",
+      "browser": "158.0.8127.37",
+      "viewport": {
+        "width": 1320,
+        "height": 900
+      },
+      "sequence": [
+        {
+          "id": "morton_new_orleans_blues",
+          "duration": 178.94476531801283,
+          "seek": 140.1,
+          "bar": 35,
+          "attacks": 11,
+          "peak": 0.277451,
+          "download": "bc728ce75f9c84f6ae616e15bfc9c5a1ea3ee37c942dd003c6b6c6dd1a8b3e95",
+          "credit": "James Brigham",
+          "license": "CC BY 4.0"
+        }
+      ],
+      "errors": [],
+      "trackCount": 1,
+      "ended": true
+    }
+  }
+}

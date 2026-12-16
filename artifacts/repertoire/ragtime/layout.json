@@ -1,0 +1,394 @@
+{
+  "joplin_fig_leaf_rag": {
+    "before": {
+      "pages": 4,
+      "systems": 22,
+      "oneMeasureSystems": 3,
+      "last": 5
+    },
+    "after": {
+      "pages": 4,
+      "systems": 18,
+      "oneMeasureSystems": 0,
+      "last": 4
+    }
+  },
+  "joplin_something_doing": {
+    "before": {
+      "pages": 4,
+      "systems": 22,
+      "oneMeasureSystems": 0,
+      "last": 4
+    },
+    "after": {
+      "pages": 3,
+      "systems": 16,
+      "oneMeasureSystems": 0,
+      "last": 4
+    }
+  },
+  "joplin_palm_leaf_rag": {
+    "before": {
+      "pages": 4,
+      "systems": 20,
+      "oneMeasureSystems": 4,
+      "last": 2
+    },
+    "after": {
+      "pages": 3,
+      "systems": 15,
+      "oneMeasureSystems": 0,
+      "last": 3
+    }
+  },
+  "joplin_favorite": {
+    "before": {
+      "pages": 4,
+      "systems": 24,
+      "oneMeasureSystems": 8,
+      "last": 6
+    },
+    "after": {
+      "pages": 3,
+      "systems": 16,
+      "oneMeasureSystems": 0,
+      "last": 4
+    }
+  },
+  "joplin_cascades": {
+    "before": {
+      "pages": 4,
+      "systems": 20,
+      "oneMeasureSystems": 0,
+      "last": 3
+    },
+    "after": {
+      "pages": 3,
+      "systems": 15,
+      "oneMeasureSystems": 0,
+      "last": 5
+    }
+  },
+  "joplin_leola": {
+    "before": {
+      "pages": 4,
+      "systems": 21,
+      "oneMeasureSystems": 0,
+      "last": 4
+    },
+    "after": {
+      "pages": 3,
+      "systems": 17,
+      "oneMeasureSystems": 0,
+      "last": 6
+    }
+  },
+  "joplin_eugenia": {
+    "before": {
+      "pages": 5,
+      "systems": 26,
+      "oneMeasureSystems": 3,
+      "last": 3
+    },
+    "after": {
+      "pages": 4,
+      "systems": 21,
+      "oneMeasureSystems": 0,
+      "last": 4
+    }
+  },
+  "joplin_nonpareil": {
+    "before": {
+      "pages": 4,
+      "systems": 19,
+      "oneMeasureSystems": 0,
+      "last": 2
+    },
+    "after": {
+      "pages": 3,
+      "systems": 15,
+      "oneMeasureSystems": 0,
+      "last": 4
+    }
+  },
+  "joplin_gladiolus_rag": {
+    "before": {
+      "pages": 5,
+      "systems": 22,
+      "oneMeasureSystems": 0,
+      "last": 1
+    },
+    "after": {
+      "pages": 4,
+      "systems": 17,
+      "oneMeasureSystems": 0,
+      "last": 4
+    }
+  },
+  "joplin_rose_leaf_rag": {
+    "before": {
+      "pages": 4,
+      "systems": 21,
+      "oneMeasureSystems": 2,
+      "last": 5
+    },
+    "after": {
+      "pages": 4,
+      "systems": 19,
+      "oneMeasureSystems": 0,
+      "last": 4
+    }
+  },
+  "joplin_solace": {
+    "before": {
+      "pages": 5,
+      "systems": 21,
+      "oneMeasureSystems": 0,
+      "last": 1
+    },
+    "after": {
+      "pages": 4,
+      "systems": 18,
+      "oneMeasureSystems": 0,
+      "last": 3
+    }
+  },
+  "joplin_country_club": {
+    "before": {
+      "pages": 4,
+      "systems": 19,
+      "oneMeasureSystems": 0,
+      "last": 2
+    },
+    "after": {
+      "pages": 3,
+      "systems": 15,
+      "oneMeasureSystems": 0,
+      "last": 4
+    }
+  },
+  "joplin_euphonic_sounds": {
+    "before": {
+      "pages": 4,
+      "systems": 22,
+      "oneMeasureSystems": 2,
+      "last": 5
+    },
+    "after": {
+      "pages": 4,
+      "systems": 17,
+      "oneMeasureSystems": 0,
+      "last": 4
+    }
+  },
+  "joplin_paragon_rag": {
+    "before": {
+      "pages": 5,
+      "systems": 25,
+      "oneMeasureSystems": 0,
+      "last": 2
+    },
+    "after": {
+      "pages": 3,
+      "systems": 17,
+      "oneMeasureSystems": 0,
+      "last": 6
+    }
+  },
+  "joplin_felicity_rag": {
+    "before": {
+      "pages": 4,
+      "systems": 19,
+      "oneMeasureSystems": 0,
+      "last": 2
+    },
+    "after": {
+      "pages": 3,
+      "systems": 14,
+      "oneMeasureSystems": 0,
+      "last": 3
+    }
+  },
+  "joplin_new_rag": {
+    "before": {
+      "pages": 5,
+      "systems": 25,
+      "oneMeasureSystems": 2,
+      "last": 2
+    },
+    "after": {
+      "pages": 4,
+      "systems": 23,
+      "oneMeasureSystems": 0,
+      "last": 6
+    }
+  },
+  "joplin_kismet_rag": {
+    "before": {
+      "pages": 4,
+      "systems": 21,
+      "oneMeasureSystems": 1,
+      "last": 3
+    },
+    "after": {
+      "pages": 3,
+      "systems": 17,
+      "oneMeasureSystems": 0,
+      "last": 5
+    }
+  },
+  "joplin_reflection_rag": {
+    "before": {
+      "pages": 4,
+      "systems": 23,
+      "oneMeasureSystems": 7,
+      "last": 5
+    },
+    "after": {
+      "pages": 3,
+      "systems": 16,
+      "oneMeasureSystems": 0,
+      "last": 4
+    }
+  },
+  "joplin_crush_collision": {
+    "before": {
+      "pages": 5,
+      "systems": 27,
+      "oneMeasureSystems": 7,
+      "last": 1
+    },
+    "after": {
+      "pages": 4,
+      "systems": 21,
+      "oneMeasureSystems": 0,
+      "last": 4
+    }
+  },
+  "joplin_combination_march": {
+    "before": {
+      "pages": 4,
+      "systems": 27,
+      "oneMeasureSystems": 10,
+      "last": 7
+    },
+    "after": {
+      "pages": 3,
+      "systems": 18,
+      "oneMeasureSystems": 0,
+      "last": 5
+    }
+  },
+  "joplin_harmony_club_waltz": {
+    "before": {
+      "pages": 7,
+      "systems": 44,
+      "oneMeasureSystems": 12,
+      "last": 4
+    },
+    "after": {
+      "pages": 5,
+      "systems": 28,
+      "oneMeasureSystems": 0,
+      "last": 4
+    }
+  },
+  "joplin_augustan_club_waltz": {
+    "before": {
+      "pages": 6,
+      "systems": 32,
+      "oneMeasureSystems": 8,
+      "last": 2
+    },
+    "after": {
+      "pages": 4,
+      "systems": 22,
+      "oneMeasureSystems": 0,
+      "last": 5
+    }
+  },
+  "joplin_march_majestic": {
+    "before": {
+      "pages": 4,
+      "systems": 20,
+      "oneMeasureSystems": 1,
+      "last": 2
+    },
+    "after": {
+      "pages": 3,
+      "systems": 16,
+      "oneMeasureSystems": 0,
+      "last": 6
+    }
+  },
+  "joplin_binks_waltz": {
+    "before": {
+      "pages": 6,
+      "systems": 29,
+      "oneMeasureSystems": 2,
+      "last": 4
+    },
+    "after": {
+      "pages": 5,
+      "systems": 24,
+      "oneMeasureSystems": 0,
+      "last": 4
+    }
+  },
+  "joplin_rosebud": {
+    "before": {
+      "pages": 4,
+      "systems": 22,
+      "oneMeasureSystems": 5,
+      "last": 2
+    },
+    "after": {
+      "pages": 3,
+      "systems": 17,
+      "oneMeasureSystems": 0,
+      "last": 5
+    }
+  },
+  "joplin_antoinette": {
+    "before": {
+      "pages": 5,
+      "systems": 30,
+      "oneMeasureSystems": 13,
+      "last": 6
+    },
+    "after": {
+      "pages": 4,
+      "systems": 19,
+      "oneMeasureSystems": 0,
+      "last": 4
+    }
+  },
+  "joplin_cleopha": {
+    "before": {
+      "pages": 4,
+      "systems": 19,
+      "oneMeasureSystems": 0,
+      "last": 2
+    },
+    "after": {
+      "pages": 3,
+      "systems": 14,
+      "oneMeasureSystems": 0,
+      "last": 3
+    }
+  },
+  "joplin_lily_queen": {
+    "before": {
+      "pages": 4,
+      "systems": 19,
+      "oneMeasureSystems": 0,
+      "last": 2
+    },
+    "after": {
+      "pages": 3,
+      "systems": 17,
+      "oneMeasureSystems": 0,
+      "last": 6
+    }
+  }
+}

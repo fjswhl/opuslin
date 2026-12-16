@@ -27,7 +27,7 @@ globalThis.DOMParser = DOMParser;
 const { outputFiles } = await build({
   stdin: {
     contents: `export { parseDirectScoreFile } from './scoreImport';
-               export { playOrnaments } from './ornaments';
+               export { isTrilledTurn, playOrnaments } from './ornaments';
                export { BrowserLilyPondEngine } from './lilypond';`,
     resolveDir: fileURLToPath(new URL('../../src/engine/', import.meta.url)),
   },
@@ -68,6 +68,10 @@ function auditOrnaments(score, midi) {
     let stacked = 0;
     for (const group of ornaments) {
       const note = group.closest('note');
+      if (engine.isTrilledTurn(group, score.composer)) {
+        marked.add(note);
+        continue;
+      }
       for (const sign of group.children) {
         if (!supported.includes(sign.tagName)) continue;
         if (marked.has(note)) stacked++;

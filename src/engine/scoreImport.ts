@@ -777,7 +777,7 @@ export async function parseMusicXmlFile(file: File): Promise<ImportedScoreData> 
                 const ornament = readXmlOrnament(child, step, octave, midiPitch, staffKeys.get(staff) ?? fifths,
                   !isGrace && (lines.some(line => line.getAttribute('type') === 'start') ||
                     (!isChord && Array.from(trillLines).some(key => key.startsWith(lineKey)))),
-                  (s, o) => accidentals.get(accidentalKey(s, o)));
+                  (s, o) => accidentals.get(accidentalKey(s, o)), composer);
                 for (const line of lines) if (line.getAttribute('type') === 'stop')
                   trillLines.delete(lineKey + (line.getAttribute('number') || '1'));
                 const tieKey = id + '/' + midiPitch;

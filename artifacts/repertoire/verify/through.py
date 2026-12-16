@@ -6,15 +6,11 @@ from hashlib import sha256
 import json
 from pathlib import Path
 import argparse
-import sys
 from tempfile import TemporaryDirectory
 
 import mido
 
 from playwright.sync_api import expect, sync_playwright
-
-sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "scripts"))
-from control_actions import midi_download
 
 cli = argparse.ArgumentParser(description=__doc__)
 cli.add_argument(
@@ -83,9 +79,20 @@ setInterval(() => {
 def exported_pitches(page):
     with TemporaryDirectory() as folder:
         path = Path(folder) / "take.mid"
+        menu = page.locator(".piece-options .key-export")
+        expect(menu).to_be_visible()
+        # A just-closed Radix dialog can remain mounted during its exit transition.
+        expect(page.locator(".key-panel")).to_have_count(0)
+        expect(menu).to_have_attribute("aria-expanded", "false")
+        menu.press("Enter")
+        expect(menu).to_have_attribute("aria-expanded", "true")
+        action = page.get_by_role("button", name="下载 MIDI", exact=True)
+        expect(action).to_be_visible(timeout=60000)
         with page.expect_download() as download:
-            midi_download(page).click()
+            action.click()
         download.value.save_as(path)
+        expect(menu).to_have_attribute("aria-expanded", "false")
+        expect(page.locator(".key-panel")).to_have_count(0)
         return Counter(msg.note for msg in mido.MidiFile(path) if msg.type == "note_on" and msg.velocity)
 
 
@@ -141,6 +148,10 @@ def play(browser, sid):
     version.press("Enter")
     page.locator("[role=option][data-value=score]").click()
     expect(version).to_have_attribute("data-value", "score")
+    # Let the version picker finish returning keyboard focus before opening
+    # the export dialog. A late focus return would dismiss that dialog.
+    expect(page.locator("[role=listbox]")).to_have_count(0)
+    expect(version).to_be_focused()
     nominal = exported_pitches(page)
     data["scoreAttacks"] = nominal.total()
     data["scorePitchCountsSha256"] = sha256(bytes(sorted(nominal.elements()))).hexdigest()

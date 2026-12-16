@@ -1,0 +1,28 @@
+{
+  "deployments": {
+    "source": {
+      "revision": "eb68bff7205b84d5376bfada493a0d764b389525",
+      "workflow": "https://github.com/fjswhl/opuslin/actions/runs/49698001903"
+    },
+    "files": {
+      "revision": "eb68bff7205b84d5376bfada493a0d764b389525",
+      "workflow": "https://github.com/fjswhl/opuslin/actions/runs/49698039008"
+    },
+    "indexes": {
+      "revision": "a12431a386538a6daf5f658aeb940fa3aaacf016",
+      "workflow": "https://github.com/fjswhl/opuslin/actions/runs/49698965577"
+    }
+  },
+  "catalogSqlSha256": "dce6c588f3aaba0578282b7505cc6f2c0d5587e0ba458b015084a524cb3fbf93",
+  "manifestFilesVerified": 5,
+  "apiDownloadsVerified": 5,
+  "scores": 3053,
+  "classicalScores": 3042,
+  "classicalFormats": {
+    ".ly": 1044,
+    ".mxl": 1773,
+    ".musicxml": 225
+  },
+  "classicalComposers": 221,
+  "played": "morton_new_orleans_blues"
+}

@@ -1,0 +1,62 @@
+{
+  "holzmann_affinity": {
+    "id": "holzmann_affinity",
+    "origin": "https://opuslin.uk",
+    "browser": "158.0.8127.37",
+    "sha256": "c5d5873e326e4806e3668855ed614ca92208c3606afcdcfbb16d6ba55dda3a78",
+    "duration": 181.89815212274678,
+    "expectedAttacks": 1847,
+    "pitchCountsSha256": "1d9f3d597f63cecba834d3588c8f95c94ed9981de9e25b1dd9b0c72bb1c462c7",
+    "errors": [],
+    "scoreAttacks": 1847,
+    "scorePitchCountsSha256": "1d9f3d597f63cecba834d3588c8f95c94ed9981de9e25b1dd9b0c72bb1c462c7"
+  },
+  "holzmann_spirit": {
+    "id": "holzmann_spirit",
+    "origin": "https://opuslin.uk",
+    "browser": "158.0.8127.37",
+    "sha256": "d713696740d18c207121e26dfc6a668e15b4d86ca04aa7ac726fef9708a8a614",
+    "duration": 248.80626161123726,
+    "expectedAttacks": 3524,
+    "pitchCountsSha256": "98802c86130a363522404530b9bdee5664fa2c73ca1d5640c3a9c19904e02e25",
+    "errors": [],
+    "scoreAttacks": 3524,
+    "scorePitchCountsSha256": "98802c86130a363522404530b9bdee5664fa2c73ca1d5640c3a9c19904e02e25"
+  },
+  "foster_soiree_polka": {
+    "id": "foster_soiree_polka",
+    "origin": "https://opuslin.uk",
+    "browser": "158.0.8127.37",
+    "sha256": "76666fd28ba46f217253f419eef88c32ebe30cc5695448e43534031248a0d495",
+    "duration": 120.82769260313859,
+    "expectedAttacks": 1161,
+    "pitchCountsSha256": "7fe97a02b9dc68a402fb6e312585f6c262513d0ff16dd27842658122f8ae4458",
+    "errors": [],
+    "scoreAttacks": 1161,
+    "scorePitchCountsSha256": "7fe97a02b9dc68a402fb6e312585f6c262513d0ff16dd27842658122f8ae4458"
+  },
+  "krell_mississippi_rag": {
+    "id": "krell_mississippi_rag",
+    "origin": "https://opuslin.uk",
+    "browser": "158.0.8127.37",
+    "sha256": "46db12caa37a2a44542d5377283cccf441cfef582e37dbae1dcc59b0c1356c79",
+    "duration": 274.47264777267617,
+    "expectedAttacks": 2799,
+    "pitchCountsSha256": "07fc530fe60e5a448539d49380b5894d18a1f92b499c8c2f9122a9488e97417b",
+    "errors": [],
+    "scoreAttacks": 2799,
+    "scorePitchCountsSha256": "07fc530fe60e5a448539d49380b5894d18a1f92b499c8c2f9122a9488e97417b"
+  },
+  "morton_new_orleans_blues": {
+    "id": "morton_new_orleans_blues",
+    "origin": "https://opuslin.uk",
+    "browser": "158.0.8127.37",
+    "sha256": "bc728ce75f9c84f6ae616e15bfc9c5a1ea3ee37c942dd003c6b6c6dd1a8b3e95",
+    "duration": 178.94476531801283,
+    "expectedAttacks": 1609,
+    "pitchCountsSha256": "ca68ccc04944fa08b6bdd89e8346665ebf606b5679cc9cc2ae79a718c03ae429",
+    "errors": [],
+    "scoreAttacks": 1609,
+    "scorePitchCountsSha256": "ca68ccc04944fa08b6bdd89e8346665ebf606b5679cc9cc2ae79a718c03ae429"
+  }
+}

@@ -13,8 +13,8 @@
       "follow": []
     },
     "school": {
-      "xmlSha256": "a6cdc3d378bd0b64216e59fef281c3eaf3563367f2b6c3e6f43560ddba08ee28",
-      "midiSha256": "d41fca56bd6b381697e280b648019ec3bdb119a24954d26be70b37f90c8d0404",
+      "xmlSha256": "5071f22075584f616f3559e430b92f9e4d4c7a6d9511f24660140431030a8faa",
+      "midiSha256": "f31702ca077bef3b0ba381aa8f6f9be5431fcfe23ab592a6423915f03ee0b618",
       "expected": 1008,
       "silent": 690,
       "played": 1008,

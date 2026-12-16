@@ -1,0 +1,38 @@
+--- a/cpe-bach-sonata-h286-1.musicxml
++++ b/cpe-bach-sonata-h286-1.musicxml
+@@ -2281,13 +2281,17 @@
+      <alter>1</alter>
+      <octave>5</octave>
+     </pitch>
+     <duration>12</duration>
++    <tie type="stop" />
+     <voice>1</voice>
+     <type>eighth</type>
+     <dot />
+     <staff>1</staff>
+     <beam number="1">begin</beam>
++    <notations>
++     <tied type="stop" />
++    </notations>
+    </note>
+    <note>
+     <pitch>
+      <step>E</step>
+@@ -7180,13 +7184,17 @@
+      <step>B</step>
+      <octave>5</octave>
+     </pitch>
+     <duration>12</duration>
++    <tie type="stop" />
+     <voice>1</voice>
+     <type>eighth</type>
+     <dot />
+     <staff>1</staff>
+     <beam number="1">begin</beam>
++    <notations>
++     <tied type="stop" />
++    </notations>
+    </note>
+    <note>
+     <pitch>
+      <step>A</step>

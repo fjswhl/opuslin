@@ -1,5 +1,25 @@
 # Work catalogue and repertoire verification
 
+## 2026-12-16 · Six publication batches
+
+The public catalogue grew from 2,930 to 3,067 editions. The counts below use distinct score IDs and file hashes. Existing files include one regrouped score and one bundled edition. The hand-read column overlaps the new and revised columns. Heads count the written pitches in those transcriptions, including tied continuations.
+
+| Reports | New | Revised | Existing | Hand-read | Heads | Played | Attacks | Time |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| [Fifteen keyboard works](keyboard-fifteen/README.md) | 18 | 5 | 39 | 15 | 11,918 | 62 | 62,002 | 2:09:46 |
+| [Schumann and Tchaikovsky](childrens-albums/README.md) | 41 | 4 | 22 | 20 | 11,533 | 67 | 38,140 | 1:44:22 |
+| [Joplin and Price](ragtime/README.md) | 39 | 0 | 17 | 2 | 2,783 | 56 | 129,790 | 3:37:17 |
+| [Roncal](roncal-cuecas/README.md) | 20 | 0 | 0 | 16 | 15,850 | 20 | 23,450 | 0:35:19 |
+| [American dances and marches](piano-dances/README.md) | 5 | 0 | 0 | 0 | 0 | 5 | 10,940 | 0:16:45 |
+| [Dussek, Bach, Reicha and five existing scores](keyboard-cabinet/README.md) | 14 | 0 | 5 | 0 | 0 | 19 | 29,898 | 1:02:41 |
+| Total | 137 | 9 | 83 | 53 | 42,084 | 229 | 294,220 | 9:26:09 |
+
+Each batch includes file hashes, workflows, browser exports and [repeatable checks](verify/README.md). Times sum full performances in parallel Chrome sessions. Each performance was compared with its own exported MIDI by pitch counts. A successful comparison alone cannot establish editorial accuracy or musical quality.
+
+[Trilled turns in C. P. E. Bach](trilled-turn/README.md) were checked separately. The [next ten reviews](keyboard-cabinet/review.md) include two second-ending ties, Boulanger’s octave markings and possible duplicate Wolff editions.
+
+## Further verification records
+
 - The [fifteen keyboard works](keyboard-fifteen/README.md) cover 61 positions and 62 files. The two versions of Bach’s Sarabande share a position. This report includes the visual readings, adjacent repeat endings, shared piano keys and a Mozart catalogue number containing a slash.
 
 - The [twenty keyboard albums](twenty-albums/README.md) cover 200 distinct positions. Fourteen new scores and eighteen revisions accompany 168 retained files. Checks cover the closing Aria, the five Promenades, unbarred scores, and the distinction between a complete edition and a partially filled work page.

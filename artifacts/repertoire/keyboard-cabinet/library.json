@@ -1,0 +1,105 @@
+{
+  "bruckner-e1482700579f": {
+    "album": "bruckner-e1482700579f",
+    "page": 496104,
+    "composer": "Bruckner",
+    "collection": "钢琴独奏作品",
+    "numbers": {
+      "imslp_bruckner-klavierstuck-wab119": "2598",
+      "imslp_bruckner-steiermarker-wab122": "2599"
+    },
+    "pieces": 2,
+    "opened": "imslp_bruckner-steiermarker-wab122",
+    "sha256": "cf62e443f376fd1e631ff0e70fec45e58821a0edd230dc500bb183bbf3b829e7",
+    "origin": "https://opuslin.uk"
+  },
+  "dussek-2d4f879adf98": {
+    "album": "dussek-2d4f879adf98",
+    "page": 165508,
+    "composer": "Dussek",
+    "collection": "六首简易奏鸣曲 · Op. 46",
+    "numbers": {
+      "dussek_op46_1_1": "3171",
+      "dussek_op46_1_2": "3172",
+      "dussek_op46_2_1": "3173",
+      "dussek_op46_2_2": "3174",
+      "dussek_op46_3_1": "3175",
+      "dussek_op46_3_2": "3176",
+      "dussek_op46_4_1": "3177",
+      "dussek_op46_4_2": "3178",
+      "dussek_op46_5_1": "3179",
+      "dussek_op46_5_2": "3180",
+      "dussek_op46_6_1": "3181",
+      "dussek_op46_6_2": "3182"
+    },
+    "pieces": 12,
+    "opened": "dussek_op46_1_1",
+    "sha256": "be2d4e8e4d6022c5b24d8c16fbfb34e3aab699b313835989ef07b290b10fb4ab",
+    "origin": "https://opuslin.uk"
+  },
+  "arnold-mendelssohn-a5060dc1e745": {
+    "album": "arnold-mendelssohn-a5060dc1e745",
+    "page": 149036,
+    "composer": "Arnold Mendelssohn",
+    "collection": "钢琴独奏作品",
+    "numbers": {
+      "imslp_a-mendelssohn-albumblatt": "2596"
+    },
+    "pieces": 1,
+    "opened": "imslp_a-mendelssohn-albumblatt",
+    "sha256": "fb6759d09d939ea34b61136aa61fe1bb48998301e5259809cb105f35c203873c",
+    "origin": "https://opuslin.uk"
+  },
+  "c-p-e-bach-6a5d8c30becb": {
+    "album": "c-p-e-bach-6a5d8c30becb",
+    "page": 586215,
+    "composer": "C. P. E. Bach",
+    "collection": "键盘幻想曲",
+    "numbers": {
+      "cpe_bach_fantasia_h291": "3183"
+    },
+    "pieces": 1,
+    "opened": "cpe_bach_fantasia_h291",
+    "sha256": "0e18d3cf714450a833317090f1626a17bb9cb8c11c09e8e058d2d1a1e7948148",
+    "origin": "https://opuslin.uk"
+  },
+  "hiller-b833f796561c": {
+    "album": "hiller-b833f796561c",
+    "page": 876037,
+    "composer": "Hiller",
+    "collection": "钢琴独奏作品",
+    "numbers": {
+      "imslp_hiller-reverie": "2635"
+    },
+    "pieces": 1,
+    "opened": "imslp_hiller-reverie",
+    "sha256": "19855f584ae82ed8a8c9fc4b139f8796b9d314fed317f3945aeaa528b7e4a475",
+    "origin": "https://opuslin.uk"
+  },
+  "josephine-lang-8288356a6b09": {
+    "album": "josephine-lang-8288356a6b09",
+    "page": 1011708,
+    "composer": "Josephine Lang",
+    "collection": "钢琴独奏作品",
+    "numbers": {
+      "imslp_lang-apollo-marsch": "2636"
+    },
+    "pieces": 1,
+    "opened": "imslp_lang-apollo-marsch",
+    "sha256": "5fd5e43e8a1f3b5677d90b1c9dd5527fc0afd4a61d5ed7ebf506e50d2a26f56d",
+    "origin": "https://opuslin.uk"
+  },
+  "reicha-303ac20f4226": {
+    "album": "reicha-303ac20f4226",
+    "page": 652262,
+    "composer": "Reicha",
+    "collection": "钢琴独奏作品",
+    "numbers": {
+      "reicha_harmonie_retrograde": "3184"
+    },
+    "pieces": 1,
+    "opened": "reicha_harmonie_retrograde",
+    "sha256": "f962e101e80a842b48403e4d80d66331cc7c9f954e562d11ebe22ca3ad425a70",
+    "origin": "https://opuslin.uk"
+  }
+}

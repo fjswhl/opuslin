@@ -107,13 +107,17 @@ else:
             for field in ("expectedAttacks", "pitchCountsSha256", "scoreAttacks", "scorePitchCountsSha256"):
                 assert exports[sid][field] == run[field], (sid, field)
     library = read(scope / "library.json")
+    bundled = {r["id"]: r["sha256"] for r in read(Path("catalog/works/editions/manifest.json"))["scores"]}
     assert exports.keys() == checks.keys() and library.keys() == plans.keys()
     for sid, check in checks.items():
         row = by_id[sid]
         recording = exports[sid]
         assert recording["scoreAttacks"] == check["notes"] + check["ornamentCheck"]["extraAttacks"]
         assert recording["origin"] == "https://opuslin.uk" and recording["sha256"] == check["sha256"]
-        assert sid in library[row["album"]]["numbers"]
+        if sid in bundled:
+            assert sid not in library[row["album"]]["numbers"] and check["sha256"] == bundled[sid]
+        else:
+            assert sid in library[row["album"]]["numbers"]
         track = row["album"]
         assert library[track]["origin"] == "https://opuslin.uk"
         assert library[track]["sha256"] == checks[library[track]["opened"]]["sha256"]

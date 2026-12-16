@@ -17,7 +17,10 @@ out = Path(directory)
 out.mkdir(exist_ok=True, parents=True)
 base = Path(scope)
 albums = defaultdict(list)
+bundled = {r["id"] for r in json.load(open("catalog/works/editions/manifest.json"))["scores"]}
 for row in csv.DictReader((base / "catalogue.tsv").open(), delimiter="\t"):
+    if row["score_id"] in bundled:
+        continue
     albums[row["album"]].append(row)
 scores = {
     r["score_id"]: r for r in csv.DictReader(Path("catalog/works/pianora.csv").open(encoding="utf-8-sig"))
@@ -46,7 +49,7 @@ def inspect(context, slug):
         groups[composer] = pages(context, "collections", composer=composer)
     (group,) = [r for r in groups[composer] if r["collection"] == collection]
     items = pages(context, "scores", composer=composer, collection=collection, limit=64)
-    expected = {s[0] for t in tracks[slug] for s in t["scores"]}
+    expected = {s[0] for t in tracks[slug] for s in t["scores"]} - bundled
     assert group["pieces"] == len(items) == len(expected), slug
     nums = {r["id"]: f"{r['number']:03}" for r in items}
     assert set(nums) == expected and {r["score_id"] for r in rows} <= expected, slug

@@ -1,0 +1,178 @@
+{
+  "dussek_op46_1_1": {
+    "attacks": 2394,
+    "sections": [
+      {
+        "first": 427,
+        "second": 770,
+        "coda": 0,
+        "form": "aabb"
+      }
+    ]
+  },
+  "dussek_op46_1_2": {
+    "attacks": 1764,
+    "sections": [
+      {
+        "first": 111,
+        "second": 102,
+        "coda": 0,
+        "form": "aab"
+      },
+      {
+        "first": 120,
+        "second": 113,
+        "coda": 0,
+        "form": "aabb"
+      },
+      {
+        "first": 103,
+        "second": 109,
+        "coda": 0,
+        "form": "aabb"
+      },
+      {
+        "first": 133,
+        "second": 142,
+        "coda": 0,
+        "form": "aabb"
+      }
+    ]
+  },
+  "dussek_op46_2_1": {
+    "attacks": 2730,
+    "sections": [
+      {
+        "first": 584,
+        "second": 781,
+        "coda": 0,
+        "form": "aabb"
+      }
+    ]
+  },
+  "dussek_op46_2_2": {
+    "attacks": 1353,
+    "sections": [
+      {
+        "first": 215,
+        "second": 431,
+        "coda": 61,
+        "form": "aabbc"
+      }
+    ]
+  },
+  "dussek_op46_3_1": {
+    "attacks": 2014,
+    "sections": [
+      {
+        "first": 413,
+        "second": 594,
+        "coda": 0,
+        "form": "aabb"
+      }
+    ]
+  },
+  "dussek_op46_3_2": {
+    "attacks": 992,
+    "sections": [
+      {
+        "first": 115,
+        "second": 381,
+        "coda": 0,
+        "form": "aabb"
+      }
+    ]
+  },
+  "dussek_op46_4_1": {
+    "attacks": 2182,
+    "sections": [
+      {
+        "first": 428,
+        "second": 663,
+        "coda": 0,
+        "form": "aabb"
+      }
+    ]
+  },
+  "dussek_op46_4_2": {
+    "attacks": 814,
+    "sections": [
+      {
+        "first": 91,
+        "second": 316,
+        "coda": 0,
+        "form": "aabb"
+      }
+    ]
+  },
+  "dussek_op46_5_1": {
+    "attacks": 1842,
+    "sections": [
+      {
+        "first": 378,
+        "second": 543,
+        "coda": 0,
+        "form": "aabb"
+      }
+    ]
+  },
+  "dussek_op46_5_2": {
+    "attacks": 1064,
+    "sections": [
+      {
+        "first": 158,
+        "second": 374,
+        "coda": 0,
+        "form": "aabb"
+      }
+    ]
+  },
+  "dussek_op46_6_1": {
+    "attacks": 2840,
+    "sections": [
+      {
+        "first": 501,
+        "second": 919,
+        "coda": 0,
+        "form": "aabb"
+      }
+    ]
+  },
+  "dussek_op46_6_2": {
+    "attacks": 1790,
+    "sections": [
+      {
+        "first": 66,
+        "second": 130,
+        "coda": 0,
+        "form": "aabb"
+      },
+      {
+        "first": 70,
+        "second": 139,
+        "coda": 0,
+        "form": "aabb"
+      },
+      {
+        "first": 61,
+        "second": 131,
+        "coda": 0,
+        "form": "aabb"
+      },
+      {
+        "first": 104,
+        "second": 194,
+        "coda": 0,
+        "form": "aabb"
+      }
+    ]
+  },
+  "cpe_bach_fantasia_h291": {
+    "attacks": 1636,
+    "sourceMatch": true
+  },
+  "reicha_harmonie_retrograde": {
+    "attacks": 312,
+    "sourceMatch": true
+  }
+}

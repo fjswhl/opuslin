@@ -330,6 +330,18 @@ const accidentals: Record<string, number> = {
   'flat-flat': -2,
 };
 
+// C. P. E. Bach, Versuch I:2.4 §§28–34. The preceding upper note prepares
+// the prallender Doppelschlag. The host then plays main, upper, main, lower, main.
+// Keep other stacks and explicit playback instructions available for review.
+export function isTrilledTurn(group: Element, composer: string) {
+  const signs = group.children;
+  return signs.length === 2 &&
+    signs[0].tagName === 'inverted-mordent' && signs[1].tagName === 'turn' &&
+    !signs[0].attributes.length && !signs[1].attributes.length &&
+    /^(?:c\.?\s*p\.?\s*e\.?\s*bach|carl philipp emanuel bach)$/i.test(composer) &&
+    group.closest('note')?.querySelectorAll('notations > ornaments').length === 1;
+}
+
 export function readXmlOrnament(
   note: Element,
   step: string,
@@ -337,7 +349,8 @@ export function readXmlOrnament(
   pitch: number,
   fifths: number,
   continuedTrill: boolean,
-  measureAccidental: (step: string, octave: number) => number | undefined
+  measureAccidental: (step: string, octave: number) => number | undefined,
+  composer = ''
 ): Ornament | undefined {
   const ornaments = note.querySelector('notations > ornaments');
   const symbol = Array.from(ornaments?.children ?? []).find((el) => Object.hasOwn(xmlKinds, el.tagName));
@@ -381,6 +394,8 @@ export function readXmlOrnament(
   }
   const upper = neighbor(1),
     lower = neighbor(-1);
+  if (ornaments && isTrilledTurn(ornaments, composer))
+    return { kind: 'turn', upper, lower, start: 'main', beats: 5 };
   const auxiliary = (side?: string | null) =>
     side === 'above' ? upper : side === 'below' ? lower : undefined;
   return {

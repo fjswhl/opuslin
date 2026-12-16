@@ -1,0 +1,195 @@
+{
+  "origin": "http://127.0.0.1:48365",
+  "results": [
+    {
+      "section": "albums",
+      "query": "福斯特 晚会波尔卡",
+      "page": 23981,
+      "position": 0,
+      "found": true,
+      "match": [],
+      "passed": true
+    },
+    {
+      "section": "albums",
+      "query": "Foster Soiree Polka",
+      "page": 23981,
+      "position": 0,
+      "found": true,
+      "match": [],
+      "passed": true
+    },
+    {
+      "section": "albums",
+      "query": "克雷尔 密西西比拉格",
+      "page": 20644,
+      "position": 0,
+      "found": true,
+      "match": [],
+      "passed": true
+    },
+    {
+      "section": "albums",
+      "query": "Krell Mississippi Rag",
+      "page": 20644,
+      "position": 0,
+      "found": true,
+      "match": [],
+      "passed": true
+    },
+    {
+      "section": "albums",
+      "query": "霍尔茨曼 亲和进行曲",
+      "page": 1672858,
+      "position": 0,
+      "found": true,
+      "match": [],
+      "passed": true
+    },
+    {
+      "section": "albums",
+      "query": "Holzmann Spirit of Independence",
+      "page": 1037497,
+      "position": 0,
+      "found": true,
+      "match": [],
+      "passed": true
+    },
+    {
+      "section": "albums",
+      "query": "莫顿 新奥尔良布鲁斯",
+      "page": 715810,
+      "position": 0,
+      "found": true,
+      "match": [],
+      "passed": true
+    },
+    {
+      "section": "albums",
+      "query": "Morton New Orleans Blues",
+      "page": 715810,
+      "position": 0,
+      "found": true,
+      "match": [],
+      "passed": true
+    },
+    {
+      "section": "works",
+      "query": "福斯特 晚会波尔卡",
+      "page": 23981,
+      "position": 0,
+      "found": true,
+      "match": [],
+      "passed": true
+    },
+    {
+      "section": "works",
+      "query": "Foster Soiree Polka",
+      "page": 23981,
+      "position": 0,
+      "found": true,
+      "match": [],
+      "passed": true
+    },
+    {
+      "section": "works",
+      "query": "克雷尔 密西西比拉格",
+      "page": 20644,
+      "position": 0,
+      "found": true,
+      "match": [],
+      "passed": true
+    },
+    {
+      "section": "works",
+      "query": "Krell Mississippi Rag",
+      "page": 20644,
+      "position": 0,
+      "found": true,
+      "match": [],
+      "passed": true
+    },
+    {
+      "section": "works",
+      "query": "霍尔茨曼 亲和进行曲",
+      "page": 1672858,
+      "position": 0,
+      "found": true,
+      "match": [],
+      "passed": true
+    },
+    {
+      "section": "works",
+      "query": "Holzmann Spirit of Independence",
+      "page": 1037497,
+      "position": 0,
+      "found": true,
+      "match": [],
+      "passed": true
+    },
+    {
+      "section": "works",
+      "query": "莫顿 新奥尔良布鲁斯",
+      "page": 715810,
+      "position": 0,
+      "found": true,
+      "match": [],
+      "passed": true
+    },
+    {
+      "section": "works",
+      "query": "Morton New Orleans Blues",
+      "page": 715810,
+      "position": 0,
+      "found": true,
+      "match": [],
+      "passed": true
+    },
+    {
+      "section": "works",
+      "query": "福斯特 舞会波尔卡",
+      "page": 23981,
+      "position": 0,
+      "found": true,
+      "match": [],
+      "passed": true
+    },
+    {
+      "section": "works",
+      "query": "克雷尔 密西西比河拉格",
+      "page": 20644,
+      "position": 0,
+      "found": true,
+      "match": [],
+      "passed": true
+    },
+    {
+      "section": "works",
+      "query": "莫顿 新奥尔良蓝调",
+      "page": 715810,
+      "position": 0,
+      "found": true,
+      "match": [],
+      "passed": true
+    },
+    {
+      "section": "works",
+      "query": "Holzmann Military March",
+      "page": 1037497,
+      "position": 0,
+      "found": true,
+      "match": [],
+      "passed": true
+    },
+    {
+      "section": "works",
+      "query": "Holzmann Affinity",
+      "page": 1672858,
+      "position": 0,
+      "found": true,
+      "match": [],
+      "passed": true
+    }
+  ],
+  "errors": []
+}

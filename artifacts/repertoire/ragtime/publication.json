@@ -1,0 +1,42 @@
+{
+  "origin": "https://opuslin.uk",
+  "steps": {
+    "guides": {
+      "revision": "de91ea49208af24d2446801d58c0edbec48e0457",
+      "workflow": "https://github.com/fjswhl/opuslin/actions/runs/49672598800"
+    },
+    "ties": {
+      "revision": "d92fcbe377572475bd55fec71a10bc85d0b07531",
+      "workflow": "https://github.com/fjswhl/opuslin/actions/runs/49681047803"
+    },
+    "returns": {
+      "revision": "e24ded649c842904e1e78fca59cab17868991fcb",
+      "workflow": "https://github.com/fjswhl/opuslin/actions/runs/49682921760"
+    },
+    "source": {
+      "revision": "a7f11047f0bc3d091994bcf9971b316abb25ab35",
+      "workflow": "https://github.com/fjswhl/opuslin/actions/runs/49683824620"
+    },
+    "files": {
+      "revision": "a7f11047f0bc3d091994bcf9971b316abb25ab35",
+      "workflow": "https://github.com/fjswhl/opuslin/actions/runs/49683856226"
+    },
+    "indexes": {
+      "revision": "f1a5caa098391dc361b491d325cd7d10a164228d",
+      "workflow": "https://github.com/fjswhl/opuslin/actions/runs/49686215531"
+    }
+  },
+  "catalogSqlSha256": "c23e1827c2593672cefefb8b2b2bdbd2079d26ef0886f700c83c4d9f8b2b1e28",
+  "manifestFilesVerified": 39,
+  "apiDownloadsVerified": 55,
+  "bundledDownloadsVerified": 1,
+  "scores": 3028,
+  "classicalScores": 3017,
+  "classicalFormats": {
+    ".ly": 1044,
+    ".mxl": 1748,
+    ".musicxml": 225
+  },
+  "classicalComposers": 216,
+  "played": "price_washerwoman_4"
+}

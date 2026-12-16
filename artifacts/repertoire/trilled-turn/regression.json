@@ -1,0 +1,509 @@
+{
+  "xmlScores": 2000,
+  "unmodifiedScoreEvents": 2000,
+  "ornamentChanges": {
+    "imslp_cpe-bach-sonata-h286-1": {
+      "sha256": "4329995599169b891079679a29dae2115ba9a78d0bdd0e75c897b8efb341550b",
+      "scoreEventsSha256": "4ca4bf974f57aa91527a2bc081e74417de5407ad94730f7de2851502da7722fc",
+      "before": {
+        "printed": 0,
+        "extraAttacks": 30,
+        "issues": [
+          "Review stacked MusicXML ornaments: 2"
+        ]
+      },
+      "after": {
+        "printed": 0,
+        "extraAttacks": 36,
+        "issues": []
+      }
+    },
+    "imslp_cpe-bach-sonata-h286-2": {
+      "sha256": "9e44d87aaa776926488e69c50e0e2f2a4ef8b14118da05ebac16f4655fad167c",
+      "scoreEventsSha256": "2326e8774769eee93cfd9c87b2cf3ad6b2b25916f0a92586d6991bd121d3f1be",
+      "before": {
+        "printed": 0,
+        "extraAttacks": 22,
+        "issues": [
+          "Review stacked MusicXML ornaments: 2"
+        ]
+      },
+      "after": {
+        "printed": 0,
+        "extraAttacks": 26,
+        "issues": []
+      }
+    },
+    "imslp_cpe-bach-sonata-h286-3": {
+      "sha256": "b6cb7c6672ab400675bc16e60c7b88321a56e5234bd1b44635a6817934c7eec3",
+      "scoreEventsSha256": "6bb25ad14075d9ed30102cd6e878a907118933f0f44a599d17d2d051d5d6b69e",
+      "before": {
+        "printed": 0,
+        "extraAttacks": 8,
+        "issues": [
+          "Review stacked MusicXML ornaments: 2"
+        ]
+      },
+      "after": {
+        "printed": 0,
+        "extraAttacks": 16,
+        "issues": []
+      }
+    }
+  },
+  "stacks": [
+    {
+      "id": "imslp_cpe-bach-sonata-h286-1",
+      "measure": 52,
+      "marks": [
+        [
+          "inverted-mordent",
+          {}
+        ],
+        [
+          "turn",
+          {}
+        ]
+      ],
+      "pitch": "E",
+      "alter": "0",
+      "octave": "5",
+      "length": "eighth"
+    },
+    {
+      "id": "imslp_cpe-bach-sonata-h286-1",
+      "measure": 83,
+      "marks": [
+        [
+          "inverted-mordent",
+          {}
+        ],
+        [
+          "turn",
+          {}
+        ]
+      ],
+      "pitch": "G",
+      "alter": "1",
+      "octave": "4",
+      "length": "quarter"
+    },
+    {
+      "id": "imslp_cpe-bach-sonata-h286-2",
+      "measure": 18,
+      "marks": [
+        [
+          "inverted-mordent",
+          {}
+        ],
+        [
+          "turn",
+          {}
+        ]
+      ],
+      "pitch": "F",
+      "alter": "0",
+      "octave": "4",
+      "length": "eighth"
+    },
+    {
+      "id": "imslp_cpe-bach-sonata-h286-2",
+      "measure": 19,
+      "marks": [
+        [
+          "inverted-mordent",
+          {}
+        ],
+        [
+          "turn",
+          {}
+        ]
+      ],
+      "pitch": "E",
+      "alter": "0",
+      "octave": "4",
+      "length": "eighth"
+    },
+    {
+      "id": "imslp_cpe-bach-sonata-h286-3",
+      "measure": 12,
+      "marks": [
+        [
+          "inverted-mordent",
+          {}
+        ],
+        [
+          "turn",
+          {}
+        ]
+      ],
+      "pitch": "E",
+      "alter": "0",
+      "octave": "5",
+      "length": "quarter"
+    },
+    {
+      "id": "imslp_cpe-bach-sonata-h286-3",
+      "measure": 41,
+      "marks": [
+        [
+          "inverted-mordent",
+          {}
+        ],
+        [
+          "turn",
+          {}
+        ]
+      ],
+      "pitch": "C",
+      "alter": "1",
+      "octave": "5",
+      "length": "quarter"
+    },
+    {
+      "id": "nifc_eb19ed3b90bd49",
+      "measure": 6,
+      "marks": [
+        [
+          "inverted-mordent",
+          {
+            "placement": "above"
+          }
+        ],
+        [
+          "turn",
+          {}
+        ]
+      ],
+      "pitch": "C",
+      "alter": "1",
+      "octave": "5",
+      "length": "quarter"
+    },
+    {
+      "id": "pdmx_6135332",
+      "measure": 8,
+      "marks": [
+        [
+          "inverted-mordent",
+          {}
+        ],
+        [
+          "turn",
+          {}
+        ],
+        [
+          "mordent",
+          {
+            "long": "yes",
+            "approach": "below"
+          }
+        ]
+      ],
+      "pitch": "B",
+      "alter": "0",
+      "octave": "4",
+      "length": "eighth"
+    },
+    {
+      "id": "pdmx_6135332",
+      "measure": 9,
+      "marks": [
+        [
+          "inverted-mordent",
+          {}
+        ],
+        [
+          "turn",
+          {}
+        ],
+        [
+          "mordent",
+          {
+            "long": "yes",
+            "approach": "below"
+          }
+        ]
+      ],
+      "pitch": "E",
+      "alter": "-1",
+      "octave": "4",
+      "length": "eighth"
+    },
+    {
+      "id": "pdmx_6135332",
+      "measure": 9,
+      "marks": [
+        [
+          "inverted-mordent",
+          {}
+        ],
+        [
+          "turn",
+          {}
+        ],
+        [
+          "mordent",
+          {
+            "long": "yes",
+            "approach": "below"
+          }
+        ]
+      ],
+      "pitch": "E",
+      "alter": "-1",
+      "octave": "4",
+      "length": "eighth"
+    },
+    {
+      "id": "pdmx_6135332",
+      "measure": 9,
+      "marks": [
+        [
+          "inverted-mordent",
+          {}
+        ],
+        [
+          "turn",
+          {}
+        ],
+        [
+          "mordent",
+          {
+            "long": "yes",
+            "approach": "below"
+          }
+        ]
+      ],
+      "pitch": "E",
+      "alter": "-1",
+      "octave": "4",
+      "length": "eighth"
+    },
+    {
+      "id": "pdmx_6135332",
+      "measure": 12,
+      "marks": [
+        [
+          "inverted-mordent",
+          {}
+        ],
+        [
+          "turn",
+          {}
+        ],
+        [
+          "mordent",
+          {
+            "long": "yes",
+            "approach": "below"
+          }
+        ]
+      ],
+      "pitch": "F",
+      "alter": "0",
+      "octave": "4",
+      "length": "eighth"
+    },
+    {
+      "id": "pdmx_6135332",
+      "measure": 12,
+      "marks": [
+        [
+          "inverted-mordent",
+          {}
+        ],
+        [
+          "turn",
+          {}
+        ],
+        [
+          "mordent",
+          {
+            "long": "yes",
+            "approach": "below"
+          }
+        ]
+      ],
+      "pitch": "F",
+      "alter": "0",
+      "octave": "4",
+      "length": "eighth"
+    },
+    {
+      "id": "pdmx_6135332",
+      "measure": 12,
+      "marks": [
+        [
+          "inverted-mordent",
+          {}
+        ],
+        [
+          "turn",
+          {}
+        ],
+        [
+          "mordent",
+          {
+            "long": "yes",
+            "approach": "below"
+          }
+        ]
+      ],
+      "pitch": "F",
+      "alter": "0",
+      "octave": "4",
+      "length": "eighth"
+    },
+    {
+      "id": "pdmx_6135332",
+      "measure": 66,
+      "marks": [
+        [
+          "inverted-mordent",
+          {}
+        ],
+        [
+          "turn",
+          {}
+        ],
+        [
+          "mordent",
+          {
+            "long": "yes",
+            "approach": "below"
+          }
+        ]
+      ],
+      "pitch": "A",
+      "alter": "0",
+      "octave": "4",
+      "length": "eighth"
+    },
+    {
+      "id": "pdmx_6135332",
+      "measure": 66,
+      "marks": [
+        [
+          "inverted-mordent",
+          {}
+        ],
+        [
+          "turn",
+          {}
+        ],
+        [
+          "mordent",
+          {
+            "long": "yes",
+            "approach": "below"
+          }
+        ]
+      ],
+      "pitch": "A",
+      "alter": "0",
+      "octave": "4",
+      "length": "eighth"
+    },
+    {
+      "id": "pdmx_6135332",
+      "measure": 66,
+      "marks": [
+        [
+          "inverted-mordent",
+          {}
+        ],
+        [
+          "turn",
+          {}
+        ],
+        [
+          "mordent",
+          {
+            "long": "yes",
+            "approach": "below"
+          }
+        ]
+      ],
+      "pitch": "A",
+      "alter": "0",
+      "octave": "4",
+      "length": "eighth"
+    },
+    {
+      "id": "pdmx_6135332",
+      "measure": 68,
+      "marks": [
+        [
+          "inverted-mordent",
+          {}
+        ],
+        [
+          "turn",
+          {}
+        ],
+        [
+          "mordent",
+          {
+            "long": "yes",
+            "approach": "below"
+          }
+        ]
+      ],
+      "pitch": "G",
+      "alter": "0",
+      "octave": "4",
+      "length": "eighth"
+    },
+    {
+      "id": "pdmx_6135332",
+      "measure": 68,
+      "marks": [
+        [
+          "inverted-mordent",
+          {}
+        ],
+        [
+          "turn",
+          {}
+        ],
+        [
+          "mordent",
+          {
+            "long": "yes",
+            "approach": "below"
+          }
+        ]
+      ],
+      "pitch": "G",
+      "alter": "0",
+      "octave": "4",
+      "length": "eighth"
+    },
+    {
+      "id": "pdmx_6135332",
+      "measure": 68,
+      "marks": [
+        [
+          "inverted-mordent",
+          {}
+        ],
+        [
+          "turn",
+          {}
+        ],
+        [
+          "mordent",
+          {
+            "long": "yes",
+            "approach": "below"
+          }
+        ]
+      ],
+      "pitch": "G",
+      "alter": "0",
+      "octave": "4",
+      "length": "eighth"
+    }
+  ]
+}

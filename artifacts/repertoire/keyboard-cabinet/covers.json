@@ -1,0 +1,75 @@
+{
+  "albums": 861,
+  "openings": 861,
+  "pages": 44,
+  "errors": [],
+  "overflow": [],
+  "artRequests": 1,
+  "closestPairs": [
+    [
+      10.67,
+      "chopin-f97208ab9d37",
+      "albeniz-9fc73077dfeb"
+    ],
+    [
+      10.71,
+      "pachelbel-98a13b173817",
+      "moszkowski-f0c73249f8a0"
+    ],
+    [
+      10.8,
+      "moszkowski-6fc7885c3c2f",
+      "moszkowski-f0c73249f8a0"
+    ],
+    [
+      11.33,
+      "beethoven-1774bffd6ad0",
+      "scarlatti-384e305e08b5"
+    ],
+    [
+      11.91,
+      "zarebski-d718ce409071",
+      "chopin-cf7a71fcb09f"
+    ],
+    [
+      12.13,
+      "moszkowski-6fc7885c3c2f",
+      "pachelbel-98a13b173817"
+    ]
+  ],
+  "unique_raster": 861,
+  "unique_shape": 861,
+  "unique_serial": 861,
+  "uniqueLayouts": 861,
+  "artistSceneInks": 861,
+  "subjects": {
+    "night": 48,
+    "arcade": 53,
+    "garden": 49,
+    "mobile": 68,
+    "peaks": 56,
+    "fan": 66,
+    "hills": 48,
+    "rosette": 76,
+    "stairs": 70,
+    "ribbons": 56,
+    "orbit": 82,
+    "bloom": 62,
+    "keys": 51,
+    "collage": 76
+  },
+  "formats": {
+    "bleed": 204,
+    "windows": 229,
+    "disc": 212,
+    "folio": 216
+  },
+  "palettes": 24,
+  "invalidLabels": [],
+  "minimumContrast": 5.47,
+  "maxNodes": 136,
+  "galleryScoreDownloads": 0,
+  "matchingExcerpts": 5,
+  "stableAcrossViews": true,
+  "fallbackWithoutArtIndex": true
+}

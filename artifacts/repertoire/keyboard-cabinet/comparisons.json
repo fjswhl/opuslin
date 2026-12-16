@@ -1,0 +1,121 @@
+{
+  "imslp_boulanger-dun-vieux-jardin": {
+    "page": 32360,
+    "position": 1,
+    "sheet": "https://imslp.org/wiki/3_Morceaux_(Boulanger,_Lili)#IMSLP849041",
+    "referenceSha256": "517f1932635da533069cd7c046c229a143aeb47dd664c1109b0bb31aa5b3a1d9",
+    "sha256": "34ab42b9e0e890c76e4a9aa924f2504af9fc877518966282eb1f773ff4110ab6",
+    "measures": 51,
+    "pitchHeads": 621,
+    "emptyTagsSkipped": 1,
+    "referencePitchHeads": 621,
+    "added": 0,
+    "missing": 0,
+    "exactWithStaffAndDuration": true
+  },
+  "imslp_boulanger-dun-jardin-clair": {
+    "page": 32360,
+    "position": 2,
+    "sheet": "https://imslp.org/wiki/3_Morceaux_(Boulanger,_Lili)#IMSLP849039",
+    "referenceSha256": "01f34351a46f8b099f85c69f728bcb43847f0ba0c097fb0914d68644a63d0188",
+    "sha256": "7a122fcf0bca67b118328faee452f31b83247f2bcef3c34789bee546d610a43d",
+    "measures": 62,
+    "pitchHeads": 753,
+    "emptyTagsSkipped": 0,
+    "referencePitchHeads": 753,
+    "added": 1,
+    "missing": 1,
+    "exactWithStaffAndDuration": false
+  },
+  "imslp_boulanger-cortege": {
+    "page": 32360,
+    "position": 3,
+    "sheet": "https://imslp.org/wiki/3_Morceaux_(Boulanger,_Lili)#IMSLP849043",
+    "referenceSha256": "af61bd85e6ad66810a9d3115f1baf5bbead76aaab19e3029272bab78270f0388",
+    "sha256": "4defa1467b6216fd3bf02668a59073f21e3bb8d2ae2cb0c5b63dd384899f0c3f",
+    "measures": 83,
+    "pitchHeads": 971,
+    "emptyTagsSkipped": 0,
+    "referencePitchHeads": 971,
+    "added": 0,
+    "missing": 0,
+    "exactWithStaffAndDuration": true
+  },
+  "imslp_nielsen-nocturne-op55-1": {
+    "page": 803886,
+    "position": 1,
+    "sheet": "https://imslp.org/wiki/Nocturne,_Op.55_No.1_(Nielsen,_Ludolf)#IMSLP1037469",
+    "referenceSha256": "cb735dc41cf0bb8d9da18b7aa14d14580c76a10e4205e5833b50e821f219744f",
+    "sha256": "3a20cfd6b0fe2f9e08ce90eb9578588d8ac5df11bb08ccf544f9517a797f49a6",
+    "measures": 107,
+    "pitchHeads": 2831,
+    "emptyTagsSkipped": 0,
+    "referencePitchHeads": 2831,
+    "added": 2,
+    "missing": 2,
+    "exactWithStaffAndDuration": false
+  },
+  "imslp_cpe-bach-sonata-h286-1": {
+    "page": 1283540,
+    "position": 1,
+    "sheet": "https://imslp.org/wiki/Keyboard_Sonata_in_D_major,_H.286_(Bach,_Carl_Philipp_Emanuel)#IMSLP815069",
+    "referenceSha256": "8ef20909ed9a8487be99c3f95db3851030c1c765df1c70f19dacdcd65b148dec",
+    "sha256": "4329995599169b891079679a29dae2115ba9a78d0bdd0e75c897b8efb341550b",
+    "measures": 83,
+    "pitchHeads": 511
+  },
+  "imslp_cpe-bach-sonata-h286-2": {
+    "page": 1283540,
+    "position": 2,
+    "sheet": "https://imslp.org/wiki/Keyboard_Sonata_in_D_major,_H.286_(Bach,_Carl_Philipp_Emanuel)#IMSLP815069",
+    "referenceSha256": "8ef20909ed9a8487be99c3f95db3851030c1c765df1c70f19dacdcd65b148dec",
+    "sha256": "9e44d87aaa776926488e69c50e0e2f2a4ef8b14118da05ebac16f4655fad167c",
+    "measures": 48,
+    "pitchHeads": 354
+  },
+  "imslp_cpe-bach-sonata-h286-3": {
+    "page": 1283540,
+    "position": 3,
+    "sheet": "https://imslp.org/wiki/Keyboard_Sonata_in_D_major,_H.286_(Bach,_Carl_Philipp_Emanuel)#IMSLP815069",
+    "referenceSha256": "8ef20909ed9a8487be99c3f95db3851030c1c765df1c70f19dacdcd65b148dec",
+    "sha256": "b6cb7c6672ab400675bc16e60c7b88321a56e5234bd1b44635a6817934c7eec3",
+    "measures": 54,
+    "pitchHeads": 368
+  },
+  "imslp_wolff-morceau-de-salon-op95": {
+    "page": 74734,
+    "sha256": "59bfccc24d81811446f29873ba65f21825e7d128ecbbb7f4216c6e92d967b928",
+    "referenceXmlSha256": "64780e709f0481ffffb3303d5e5917a560bf14969d137c9fa76e7aa18da32b34",
+    "pitchHeads": 2106,
+    "referencePitchHeads": 2106,
+    "extra": 0,
+    "missing": 0
+  },
+  "imslp_wolff-lespoir-op96": {
+    "page": 74734,
+    "sha256": "c582f77662b3ade0e932c75be4b5504d5df7285756cb6dab21d98839fcf176c4",
+    "referenceXmlSha256": "64780e709f0481ffffb3303d5e5917a560bf14969d137c9fa76e7aa18da32b34",
+    "pitchHeads": 1213,
+    "referencePitchHeads": 1213,
+    "extra": 0,
+    "missing": 0
+  },
+  "imslp_wolff-nocturne-op111-2": {
+    "page": 1504333,
+    "sha256": "ceab7c3e268017f5d5c9f8692133c99c4d71f9f7ff7cfbe95b16d1d6cdcaa984",
+    "referenceXmlSha256": "b7b612628b6acf5713f2b8bde1a30f0e4c6414ba671b3cfc01c0134864a519c8",
+    "pitchHeads": 2067,
+    "referencePitchHeads": 2583,
+    "extra": 1988,
+    "missing": 2504
+  },
+  "imslp_wolff-scherzo-2-op133": {
+    "page": 1569592,
+    "sha256": "b6bfa737cfe81a816ccd9091e328c4e721d4689a61d9bb88ff4d885efbb2c886",
+    "referenceXmlSha256": "001c44bfcbaf90e992813998e6514ab7e88350198226c2e0355d181a19636770",
+    "pitchHeads": 6240,
+    "referencePitchHeads": 6240,
+    "extra": 5,
+    "missing": 5
+  }
+}

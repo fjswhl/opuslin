@@ -1,0 +1,72 @@
+{
+  "imslp_a-mendelssohn-albumblatt": {
+    "page": 149036,
+    "position": 1,
+    "sheet": "https://imslp.org/wiki/Albumblatt_(Mendelssohn,_Arnold)#IMSLP335968",
+    "referenceSha256": "e8597b1e3e5de1a5b5d20ce5550c85b9534b817987f94e94fc702dce4023fb32",
+    "sha256": "fb6759d09d939ea34b61136aa61fe1bb48998301e5259809cb105f35c203873c",
+    "measures": 38,
+    "pitchHeads": 601,
+    "emptyTagsSkipped": 0,
+    "referencePitchHeads": 601,
+    "added": 0,
+    "missing": 0,
+    "exactWithStaffAndDuration": true
+  },
+  "imslp_bruckner-klavierstuck-wab119": {
+    "page": 496104,
+    "position": 1,
+    "sheet": "https://imslp.org/wiki/Klavierst%C3%BCck,_WAB_119_(Bruckner,_Anton)#IMSLP435898",
+    "referenceSha256": "97138742bcd979ea60ec7c416255d1f64d8b5bf5333f777f291548f763d12714",
+    "sha256": "bec5fec6f934555ef9b5017295d71d5613dc1953fd38826dd00ef2c42fcf8cdc",
+    "measures": 19,
+    "pitchHeads": 335,
+    "emptyTagsSkipped": 0,
+    "referencePitchHeads": 335,
+    "added": 0,
+    "missing": 0,
+    "exactWithStaffAndDuration": true
+  },
+  "imslp_bruckner-steiermarker-wab122": {
+    "page": 696232,
+    "position": 1,
+    "sheet": "https://imslp.org/wiki/Steierm%C3%A4rker%2C_WAB_122_%28Bruckner%2C_Anton%29#IMSLP431563",
+    "referenceSha256": "e1ff2c360eceed7914d26f2f7fb0985d1a09e2c7237b1d97ee68a14cb40e499e",
+    "sha256": "cf62e443f376fd1e631ff0e70fec45e58821a0edd230dc500bb183bbf3b829e7",
+    "measures": 27,
+    "pitchHeads": 259,
+    "emptyTagsSkipped": 0,
+    "referencePitchHeads": 259,
+    "added": 0,
+    "missing": 0,
+    "exactWithStaffAndDuration": true
+  },
+  "imslp_hiller-reverie": {
+    "page": 876037,
+    "position": 1,
+    "sheet": "https://imslp.org/wiki/R%C3%AAverie_(Hiller,_Ferdinand)#IMSLP577955",
+    "referenceSha256": "e5e0644c4d716b6b18637592183403757aaf9b5be9c6931b8e5c5e30907ea798",
+    "sha256": "19855f584ae82ed8a8c9fc4b139f8796b9d314fed317f3945aeaa528b7e4a475",
+    "measures": 59,
+    "pitchHeads": 820,
+    "emptyTagsSkipped": 0,
+    "referencePitchHeads": 820,
+    "added": 0,
+    "missing": 0,
+    "exactWithStaffAndDuration": true
+  },
+  "imslp_lang-apollo-marsch": {
+    "page": 1011708,
+    "position": 1,
+    "sheet": "https://imslp.org/wiki/Apollo-Marsch_(Lang,_Josephine)#IMSLP826062",
+    "referenceSha256": "793c09efa73f771dbd2afd1d34737e4234143facc45df372295bf2ab7c4e3c28",
+    "sha256": "5fd5e43e8a1f3b5677d90b1c9dd5527fc0afd4a61d5ed7ebf506e50d2a26f56d",
+    "measures": 71,
+    "pitchHeads": 1818,
+    "emptyTagsSkipped": 0,
+    "referencePitchHeads": 1818,
+    "added": 0,
+    "missing": 0,
+    "exactWithStaffAndDuration": true
+  }
+}
