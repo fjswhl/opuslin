@@ -22,22 +22,24 @@ CYCLES = (
     ("rachmaninoff-preludes", "24 首前奏曲", "24 Preludes", (5664, 2017, 2018), 24),
 )
 
-# Individual BWV pages remain the primary references. The same editions are
-# also readable in the collected works without creating additional scores.
-BACH_GROUPS = {
+# Individual pages can serve as references for the first few pieces or the entire
+# volume. Reuse their editions in the collected works and count each score once.
+VOLUME_PAGES = {
+    1380445: (1110244, 1116025, 1125971, 1137740),
     3267: (738086, 738208, 738237, 807106, 807107, 807115, 807120, 807121,
            807126, 807128, 807133, 807134, 807140, 807145, 807146),
     3268: (808961, 808963, 808964, 808966, 808967, 808968, 808974, 808988,
            808989, 808990, 808991, 808993, 808995, 808996, 808999),
     180600: (1045415, 1045417, 1045419, 1045421, 1045423, 1045426),
 }
-BACH_MEMBERS = {page: (volume, pos) for volume, pages in BACH_GROUPS.items()
+VOLUME_MEMBERS = {page: (volume, pos) for volume, pages in VOLUME_PAGES.items()
                 for pos, page in enumerate(pages, 1)}
 
 # positions.tsv uses the numbering of the chosen edition. A work page also
 # shows the six S.171a readings and the three later Gnossiennes, still unfilled.
 ALBUM_POSITIONS = {2592: (7, 8, 9, 10, 11, 12), 7506: (1, 2, 3)}
 ALBUM_TITLES = {
+    1380445: ("20 首库埃卡舞曲", "20 Cuecas para piano"),
     1087323: ("洗衣妇的一天 · 四首小品（早期版）", "Thumbnail Sketches of a Day in the Life of a Washerwoman · Early version"),
     2707: ("少年曲集 · Op. 68", "Album for the Young · Op. 68"),
     19418: ("儿童曲集 · Op. 39", "Children’s Album · Op. 39"),
@@ -52,6 +54,14 @@ ALBUM_TITLES = {
 # Use the movement boundaries of the playable solo editions. In particular,
 # the returning Aria is a performance instruction, not a 31st variation.
 SECTIONS = {
+    # First edition of Música Nacional Boliviana, IMSLP #877406, index on PDF page 44.
+    1380445: [
+        "La Ausencia", "La Brisa", "Julia", "Noche Tempestuosa",
+        "Ramón", "Rosa", "La Huérfana Virginia", "Lección de Piano",
+        "Recuerdo", "Pequeño Simeón", "El Olvido", "Lágrimas",
+        "La Mujer", "Raquel", "Decepción", "La Soñadora",
+        "Amor", "Impresiones", "El Arroyo", "Soledad",
+    ],
     607560: ["Prelude in C major", "Prelude in A-flat major"],
     20232: [f"Prelude in {key}" for key in
             ("C major", "A minor", "G major", "E minor", "D major", "B minor")],

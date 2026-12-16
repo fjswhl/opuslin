@@ -7,12 +7,13 @@ import re
 
 from albums import build_albums
 from beethoven import SONATAS
-from cycles import ALBUM_POSITIONS, BACH_GROUPS, MOZART, movements
+from cycles import ALBUM_POSITIONS, VOLUME_PAGES, MOZART, movements
 from database import DIRECTORY, local_table, mapping, read_table
 from match import load_scores
 
 # Page-level names and search synonyms. The displayed original title remains in the index.
 NAMES = {
+    1380445: "玻利维亚民族音乐 · 20 首库埃卡舞曲",
     1087323: "洗衣妇的一天 · 四首小品（早期版）",
     6699: "无花果叶拉格",
     6700: "枫叶拉格",
@@ -125,6 +126,7 @@ NAMES = {
 }
 # These numbers refer to complete works, not positions within an opus.
 ALIASES = {
+    1380445: "20 Cuecas para piano · Simeón Roncal · 西梅翁·龙卡尔 · 库埃卡 · 奎卡舞曲 · 玻利维亚民族音乐",
     6700: "Maple Leaf Rag · 枫叶拉格泰姆",
     6701: "The Entertainer · 娱乐家",
     13254: "Sun Flower Slow Drag · Scott Hayden · 斯科特·海登",
@@ -148,6 +150,13 @@ ALIASES = {
     2313: "Nocturne No. 19", 3848: "Nocturne No. 20", 41792: "Nocturne No. 21",
 }
 PART_NAMES = {
+    1380445: [
+        "离别", "微风", "胡莉娅", "暴风雨之夜",
+        "拉蒙", "罗莎", "孤女维希尼娅", "钢琴课",
+        "回忆", "小西梅翁", "遗忘", "泪水",
+        "女人", "拉克尔", "失望", "爱做梦的姑娘",
+        "爱", "印象", "小溪", "孤独",
+    ],
     1087323: ["清晨", "洗衣盆边的遐想", "欢乐时刻", "暮影"],
     2707: [
         "旋律", "士兵进行曲", "哼唱的小曲", "圣咏", "小曲",
@@ -292,8 +301,8 @@ PART_NAMES = {
 for volume, first, kind in ((3267, 772, "二部创意曲"), (3268, 787, "三部创意曲")):
     PART_NAMES[volume] = [f"第 {i} 首{kind} · BWV {first+i-1}" for i in range(1, 16)]
 PART_NAMES[738107] = PART_NAMES[3267] + PART_NAMES[3268]
-for volume, pages in BACH_GROUPS.items():
-    NAMES.update(zip(pages, PART_NAMES[volume], strict=True))
+for volume, pages in VOLUME_PAGES.items():
+    NAMES.update(zip(pages, PART_NAMES[volume][:len(pages)], strict=True))
 
 MORE_PARTS = {14377: ["beethoven_fur_elise"]}
 FEATURED = [1458, 2397, 2312, 786915, 2799, 14377, 2394, 7983, 2344, 533917, 1480, 2383]
@@ -339,10 +348,10 @@ def build():
     for pid, scope in ALBUM_POSITIONS.items():
         selected = dict(zip(scope, (positions[pid][i] for i in range(1, len(scope)+1)), strict=True))
         positions[pid] = {i: selected.get(i, []) for i in range(1, len(sections[pid])+1)}
-    for pid, pages in BACH_GROUPS.items():
+    for pid, pages in VOLUME_PAGES.items():
         for i, page in enumerate(pages, 1):
             if set(local[page]) != set(positions[pid][i]):
-                raise ValueError(f"Check the BWV page {page} and position {pid}:{i}")
+                raise ValueError(f"Check the individual page {page} and position {pid}:{i}")
             local[pid].extend(positions[pid][i])
     if sections[738107] != sections[3267] + sections[3268]:
         raise ValueError("Recheck the combined Inventions and Sinfonias")

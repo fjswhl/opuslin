@@ -7,7 +7,7 @@ import unicodedata
 
 from database import DIRECTORY
 from beethoven import SONATAS
-from cycles import ALBUM_POSITIONS, ALBUM_TITLES, BACH_MEMBERS, CYCLES, MOZART, SUBSETS
+from cycles import ALBUM_POSITIONS, ALBUM_TITLES, VOLUME_MEMBERS, CYCLES, MOZART, SUBSETS
 
 # Keep these public links stable even when a particular edition is replaced.
 FEATURED = {
@@ -86,7 +86,7 @@ def build_albums(works, rows):
         groups[merged.get(key, key)].append(score)
     # The Bach sets have both individual pages and a combined reference page.
     # Only the performing volume contributes tracks and navigable album IDs.
-    by_score = {sid: w for w in works if w["id"] not in BACH_MEMBERS and w["id"] != 738107
+    by_score = {sid: w for w in works if w["id"] not in VOLUME_MEMBERS and w["id"] != 738107
                 for sid, *_ in w["scores"]}
 
     def edition(sid):

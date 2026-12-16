@@ -4,7 +4,7 @@ import re
 from collections import defaultdict, Counter
 
 from beethoven import SONATAS
-from cycles import ALBUM_POSITIONS, BACH_MEMBERS, MOZART, movements
+from cycles import ALBUM_POSITIONS, VOLUME_MEMBERS, MOZART, movements
 from snapshot import DIRECTORY, read_table
 from metadata import url
 
@@ -97,6 +97,7 @@ SERIES = {
     "2707": ("舒曼 · 少年曲集 Op.68", 43),
     "19418": ("柴可夫斯基 · 儿童曲集 Op.39", 24),
     "1087323": ("普莱斯 · 洗衣妇的一天（早期版）", 4),
+    "1380445": ("龙卡尔 · 20 首库埃卡舞曲", 20),
 }
 
 
@@ -129,11 +130,11 @@ def coverage():
     with (DIRECTORY / "pianora.csv").open(encoding="utf-8-sig") as fp:
         for row in csv.DictReader(fp):
             pid = row["page_id"]
-            if member := BACH_MEMBERS.get(int(pid or 0)):
+            if member := VOLUME_MEMBERS.get(int(pid or 0)):
                 volume, expected = member
                 pid = str(volume)
                 if positions.get(row["score_id"]) != str(expected):
-                    raise ValueError(f"Check the individual BWV page for {row['score_id']}")
+                    raise ValueError(f"Check the individual page for {row['score_id']}")
             if pid not in series:
                 continue
             sid = row["score_id"]
