@@ -88,18 +88,27 @@ def browse(page):
                 expect(heading).to_contain_text(expected)
                 expect(heading.locator(".work-play")).to_have_count(0)
             report["pages"][pid]["headings"] = w["parts"]
-        badge = "linked" if linked else "complete"
+        missing = [i for i, ids in enumerate(w["links"], 1) if not ids]
+        assert all(r.get("gaps", "-") == (",".join(map(str, missing)) or "-") for r in items)
+        badge = "linked" if linked else "partial" if missing else "complete"
         expect(page.locator(".work-feature .work-badge." + badge)).to_be_visible()
-        expect(page.locator(".movement .missing")).to_have_count(0)
+        expect(page.locator(".movement .missing")).to_have_count(len(missing))
+        for pos in missing:
+            expect(page.locator(".movement").nth(pos - 1).locator(".missing")).to_be_visible()
         expect(page.get_by_role("heading", name="相关谱本")).to_have_count(int(linked and not w.get("whole")))
-        report["pages"][pid].update(positions=positions, playable=len(items))
+        report["pages"][pid].update(positions=positions - len(missing), playable=len(items))
+        if missing:
+            report["pages"][pid]["missing"] = missing
         if positions != len(items):
             expect(page.locator(".edition")).to_have_count(sum(len(x) for x in w["links"] if len(x) > 1))
         snap(page, "work-" + pid)
         page.goto(origin + "/#albums/" + album["id"], wait_until="domcontentloaded")
-        expect(page.locator(".set-play")).to_have_count(len(album["tracks"]))
+        gaps = [i for i, track in enumerate(album["tracks"], 1) if not track["scores"]]
+        expect(page.locator(".set-play")).to_have_count(len(album["tracks"]) - len(gaps))
         expect(page.locator(".set-pos")).to_have_text([f"{i+1:02}" for i in range(len(album["tracks"]))])
-        expect(page.locator(".set-gap")).to_have_count(0)
+        expect(page.locator(".set-gap")).to_have_count(len(gaps))
+        if gaps:
+            expect(page.locator(".set-gap .set-pos")).to_have_text([f"{i:02}" for i in gaps])
         for row in items:
             if row["version"] == "1":
                 continue

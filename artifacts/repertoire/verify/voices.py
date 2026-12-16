@@ -64,7 +64,7 @@ if __name__ == "__main__":
     base = Path(sys.argv[1])
     reports = {}
     for item in json.loads((base / "xml-all.json").read_text())["scores"]:
-        f = base / "files" / item["file"]
+        f = base / "release" / item["file"]
         assert hashlib.sha256(f.read_bytes()).hexdigest() == item["sha256"]
         r = reports[item["id"]] = audit(f)
         assert not item.get("bars") or item["bars"] == r["measures"]

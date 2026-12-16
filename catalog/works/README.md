@@ -8,7 +8,7 @@ Use this reference catalogue to find a work’s movements, potential sources and
 
 Open [Works](https://opuslin.uk/#works). The Chinese query `月光` (moonlight) distinguishes Beethoven’s sonata from the third piece in Debussy’s suite. `Chopin Op.9/2` finds the second nocturne. `肖邦第20夜曲` (Chopin’s twentieth nocturne) finds the Nocturne in C-sharp minor, B. 49. Work URLs use IMSLP page IDs, such as [`#works/2312`](https://opuslin.uk/#works/2312). Discover downloads the catalogue index on the first search.
 
-The application index contains 73,877 pages. Of those, 1,081 can open 2,220 associated editions. Title-only matches and ambiguous page matches remain unavailable for playback. Instrumentation tags describe the reference page and can include arrangements. Check the source for the instrumentation of a specific edition.
+The application index contains 73,877 pages. Of those, 1,088 can open 2,232 associated editions. Title-only matches and ambiguous page matches remain unavailable for playback. Instrumentation tags describe the reference page and can include arrangements. Check the source for the instrumentation of a specific edition.
 
 | Availability | Meaning |
 | --- | --- |
@@ -23,7 +23,7 @@ The score matching table below counts public editions. The [first five bundled e
 
 Browse [Albums](https://opuslin.uk/#albums) to see collections with available scores. Open the corresponding album from Discover search results, a collection in the library, work details or the score view. Each album has its own address, such as [Chopin’s Nocturnes, Op. 9](https://opuslin.uk/#albums/chopin-nocturnes-op-9).
 
-The [album generator](../../scripts/repertoire/albums.py) groups 3,061 classical editions into 861 albums by 222 composers using composer and collection names. Currently 433 albums contain only one edition. Albums follow the grouping in source manifests, independently of commercial recording releases.
+The [album generator](../../scripts/repertoire/albums.py) groups 3,067 classical editions into 866 albums by 226 composers using composer and collection names. Currently 437 albums contain only one edition. Albums follow the grouping in source manifests, independently of commercial recording releases.
 
 All 139 albums with track-by-track mappings have a score for every position. These albums support switching editions of a piece when alternatives exist. **Play in order** uses the chosen edition and skips gaps. Other groups sort available scores naturally by identifiable numbers and titles, with no claim of completeness.
 
@@ -70,8 +70,8 @@ uv run --no-project --with playwright --with 'httpx[http2]' python scripts/index
 | What does a collection contain? | Read [parts and sections](sections.csv.gz) by page ID and source order. | 103,064 rows |
 | Which files merit review? | Find [attachments](files.csv.gz) by page ID, file group and item number within the group. | 277,818 rows |
 | Is MusicXML or LilyPond available? | Start with [solo candidates](candidates.csv) with zero matches. | 296 pages, 304 attachments |
-| Which sets should we complete first? | Filter [movement coverage](coverage.csv) by `未见单独谱目` (no separate score found). | 117 series, 960 positions, 24 missing from public manifests and [21 missing](review/gaps.csv) after bundled editions |
-| Which library scores may match a work? | Search [score matches](pianora.csv) by score ID, match method or page ID. | 2,276 of 3,056 entries have a single candidate page |
+| Which sets should we complete first? | Filter [movement coverage](coverage.csv) by `未见单独谱目` (no separate score found). | 119 series, 966 positions, 22 missing from public manifests and [19 missing](review/gaps.csv) after bundled editions |
+| Which library scores may match a work? | Search [score matches](pianora.csv) by score ID, match method or page ID. | 2,288 of 3,062 entries have a single candidate page |
 
 The sections table preserves source order. Entries may be movements, pieces in a suite, collection entries, editions or subsections. For pages without explicit entries, it keeps the original description without inventing titles. Attachments come only from score sections. The table retains each occurrence of a file in a different location.
 
@@ -95,7 +95,7 @@ There are 80,478 category memberships and 5,324 pages in multiple categories. Re
 ### Editable scores and licenses
 
 - Across all categories, 2,331 potential MusicXML or LilyPond attachments span 2,042 pages, including arrangements for other instruments. Indicators include extensions, archive names, attachment descriptions and notes on individual archives. XML labels and filenames provide preliminary evidence. The archives have yet to be unpacked. Unlabelled archives remain in the attachments table.
-- In the original score sections of `For piano` pages, 248 pages have MusicXML leads, 70 have LilyPond leads and one has both. Of the 317 distinct pages, 296 have relevant attachments labelled public domain, CC0, CC BY or CC BY-SA. Of these, 189 have no Opuslin match and 107 have at least one candidate match. Another 49,494 pages have original-section PDFs that pass the same initial license filter. These may overlap the digital editions.
+- In the original score sections of `For piano` pages, 248 pages have MusicXML leads, 70 have LilyPond leads and one has both. Of the 317 distinct pages, 296 have relevant attachments labelled public domain, CC0, CC BY or CC BY-SA. Of these, 187 have no Opuslin match and 109 have at least one candidate match. Another 49,494 pages have original-section PDFs that pass the same initial license filter. These may overlap the digital editions.
 - Check each file group’s license separately. A PDF’s license does not automatically cover engraving files in another group. The priority list excludes noncommercial, no-derivatives and unlicensed files. Confirm the territory, edition, author, engraver, instrumentation, movements covered and redistribution terms before starting the [repertoire workflow](../REPERTOIRE.md).
 - The complete-score group for [Chopin’s Nocturnes, Op. 9](https://imslp.org/wiki/Nocturnes,_Op.9_(Chopin,_Fr%C3%A9d%C3%A9ric)) lists a LilyPond attachment. Nos. 1 and 2 already have bundled scores. The LilyPond attachment for [Bach’s BWV 893](https://imslp.org/wiki/Prelude_and_Fugue_in_B_minor,_BWV_893_(Bach,_Johann_Sebastian)) covers the fugue. Two bundled editions of the prelude fill a single position. The relevant archive for [Beethoven’s *Appassionata*](https://imslp.org/wiki/Piano_Sonata_No.23,_Op.57_(Beethoven,_Ludwig_van)) covers the second movement and carries a noncommercial restriction.
 
@@ -109,12 +109,12 @@ The counts use IDs, composers, titles, collections and paths from the [seed mani
 | --- | ---: | --- |
 | Catalogue number | 1,570 | Match [composers](composers.tsv), then Op., BWV, K., S., D. or another catalogue number. A number can refer to a set. |
 | Collection | 289 | [Collection-to-page mappings](collections.tsv) still require a movement check. |
-| Individual | 353 | An [explicit score mapping](identifications.tsv) identifies the source work page. |
+| Individual | 368 | An [explicit score mapping](identifications.tsv) identifies the source work page. |
 | Same title, review needed | 61 | The same composer and normalized title can still describe different works. |
 | Multiple pages, review needed | 5 | Retain all candidate IDs. |
-| Unresolved | 778 | No reliable number, composer mapping or corresponding page. |
+| Unresolved | 769 | No reliable number, composer mapping or corresponding page. |
 
-The first four categories point to 1,109 distinct pages. A match establishes the associated work. The edition could still be an arrangement, an excerpt or music for other forces. For example, a piano arrangement of a symphony may link to the original symphony page. Priority series also use [movement order](positions.tsv), BWV numbers, titles and numbers within an opus. If the table says `未见单独谱目` (no separate score found), check titles and complete scores first. A complete score may include the movement.
+The first four categories point to 1,119 distinct pages. A match establishes the associated work. The edition could still be an arrangement, an excerpt or music for other forces. For example, a piano arrangement of a symphony may link to the original symphony page. Priority series also use [movement order](positions.tsv), BWV numbers, titles and numbers within an opus. If the table says `未见单独谱目` (no separate score found), check titles and complete scores first. A complete score may include the movement.
 
 ## Offline queries and updates
 

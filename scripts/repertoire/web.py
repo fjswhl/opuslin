@@ -13,6 +13,9 @@ from match import load_scores
 
 # Page-level names and search synonyms. The displayed original title remains in the index.
 NAMES = {
+    1283540: "D 大调键盘奏鸣曲 · H. 286", 32360: "三首钢琴小品",
+    192896: "音乐风俗画 · Op. 14", 505972: "童年情景 · Op. 202",
+    6766: "两首旋律 · Op. 3", 131397: "银波 · Op. 39",
     2331: "两首波洛奈兹 · Op. 40", 2334: "英雄波兰舞曲 · Op. 53", 2373: "三首圆舞曲 · Op. 64",
     1778: "抒情小品第三册 · Op. 43", 1783: "抒情小品第八册 · Op. 65",
     8342: "林地素描 · Op. 51", 22848: "八首幽默曲 · Op. 101",
@@ -143,6 +146,13 @@ NAMES = {
 }
 # These numbers refer to complete works, not positions within an opus.
 ALIASES = {
+    1283540: "CPE Bach · H286 · 巴赫 · D 大调奏鸣曲",
+    32360: "Trois morceaux · 莉莉布朗热 · 莉莉·布朗热 · 莉莉·布朗杰",
+    192896: "Albert Ellmenreich · 艾尔门赖希 · 埃尔门莱希",
+    505972: "Theodor Oesten · 奥斯汀 · Kinderszenen",
+    6766: "Anton Rubinstein · 安东鲁宾斯坦 · 卢宾斯坦",
+    131397: "银波变奏曲 · 威曼 · 怀曼 · Addison P. Wyman",
+    22848: "Dvorak · Humoresques · 德沃夏克幽默曲",
     149036: "Arnold Mendelssohn · 阿诺德·门德尔松 · 纪念册的一页",
     165508: "Jan Ladislav Dussek · 杜塞克 · 杜西克 · Six Easy Sonatas · Six sonates faciles · C. 17–22 · Op.46",
     496104: "Anton Bruckner · 降E大调钢琴小品 · WAB119",
@@ -180,6 +190,12 @@ ALIASES = {
     2313: "Nocturne No. 19", 3848: "Nocturne No. 20", 41792: "Nocturne No. 21",
 }
 PART_NAMES = {
+    1283540: ["很快的快板", "小快板", "极急板"],
+    32360: ["古老的花园", "明亮的花园", "行列"],
+    192896: ["狩猎行列", "悲痛与慰藉", "群蝶飞舞", "纺织歌", "萨瓦舞曲", "葬礼进行曲"],
+    505972: ["山羊邮车", "荡秋千", "受惊的守夜人", "洋娃娃的梦和醒", "森林的悄悄话", "蒂罗尔小姑娘"],
+    6766: ["F 大调旋律", "行板"],
+    22848: ["降 E 小调", "B 大调", "降 A 大调", "F 大调", "A 小调", "B 大调", "幽默曲 · 降 G 大调", "降 B 小调"],
     2331: ["军队波兰舞曲 · A 大调", "C 小调波洛奈兹"],
     2373: ["小狗圆舞曲 · 降 D 大调", "升 C 小调圆舞曲", "降 A 大调圆舞曲"],
     1969: ["C 大调", "A 小调", "离别曲 · E 大调", "升 C 小调", "黑键练习曲 · 降 G 大调", "降 E 小调",
@@ -357,6 +373,9 @@ for volume, pages in VOLUME_PAGES.items():
 
 # Individual identifications outside the audited series. Preserve missing positions.
 MORE_PARTS = {
+    192896: [None, None, None, "ellmenreich_op14_4", None, None],
+    505972: [None, None, None, "oesten_op202_4", None, None],
+    6766: ["rubinstein_op3_1", None],
     14377: ["beethoven_fur_elise"],
     1783: [None, None, None, None, None, "lib_e2701a8ee4c4dd"],
 }

@@ -56,6 +56,23 @@ async function load() {
   const surnames = new Set(works.filter(w => w.zh).map(w => fold(w.author.split(',')[0])));
   const zh = [...new Set(works.map(w => w.zh).filter(Boolean))].sort((a,b) => b.length - a.length);
   const authors = new RegExp(zh.map(s => s.replace(/[.*+?^$()|[\]\\]/g, '\\$&')).join('|'), 'g');
+  // A library preview shows only three works. Keep exact edition names ahead
+  // of matches assembled from unrelated words in different movements.
+  const namedScores = new Map<string, Set<string>>();
+  for (const w of works) {
+    for (const score of w.scores) {
+      for (const label of editionSearchNames(score)) {
+        if (!label) continue;
+        for (const value of label.split(' · ')) {
+          const name = fold(value);
+          if (!name || !/\p{L}/u.test(name)) continue;
+          const ids = namedScores.get(name) ?? new Set<string>();
+          ids.add(score[0]);
+          namedScores.set(name, ids);
+        }
+      }
+    }
+  }
   // Precompute once off the main thread. Numeric tokens must end exactly (Op. 9 vs Op. 90).
   const entries = works.map(w => {
     const head = fold([w.author,w.zh,w.title,w.cn,w.opus,w.aliases,w.key].join(' '));
@@ -88,10 +105,17 @@ async function load() {
   return (request: WorkQuery): Result => {
     const { term, group, state, offset, limit, id } = request;
     const { words, part, number, key, author, explicitMovement } = query(term, authors, surnames);
+    const named = term && !explicitMovement ? namedScores.get(fold(term)) : undefined;
     // Only inspect the visible page. Show the matching movement even when the
     // parent suite is known by a different name, e.g. Clair de lune.
     function matchedPart(w: Work) {
       if (!term || !w.parts.length) return 0;
+      if (named) {
+        // A named edition can use a different numbering from the collected
+        // works. Only follow it if it identifies a single reviewed position.
+        const hits = w.links.flatMap((group, i) => group.some(id => named.has(id)) ? [i + 1] : []);
+        if (hits.length === 1) return hits[0];
+      }
       if (part) {
         if (!explicitMovement && (' '+fold(w.title)+' ').includes(' no '+part+' ')) return 0;
         return part <= w.parts.length ? part : 0;
@@ -113,7 +137,7 @@ async function load() {
       return {rows: work ? [work] : [], suggestions: work && !work.scores.length ? suggest(work) : undefined,
         total: work ? 1 : 0, part: work ? matchedPart(work) : 0};
     }
-    const matches: Work[][] = [[], [], [], []];
+    const matches: Work[][] = [[], [], [], [], []];
     for (const { w, state: status, head, body, surname } of entries) {
       if (request.author && w.author !== request.author) continue;
       if (author && surname !== author) continue;
@@ -129,7 +153,8 @@ async function load() {
         secondary = true;
         return body.includes(needle);
       })) continue;
-      const rank = !term ? 0 : (w.scores.length ? 0 : 2) + Number(secondary);
+      const exact = named && w.scores.some(([id]) => named.has(id));
+      const rank = !term || exact ? 0 : (w.scores.length ? 1 : 3) + Number(secondary);
       matches[rank].push(w);
     }
     const result = matches.flat();

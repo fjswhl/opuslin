@@ -10,12 +10,13 @@ from playwright.sync_api import expect, sync_playwright
 cli = argparse.ArgumentParser(description=__doc__)
 cli.add_argument("origin")
 cli.add_argument("destination", type=Path)
+cli.add_argument("--scope", type=Path, default=Path(__file__).resolve().parent)
 cli.add_argument("--desktop", action="store_true")
 cli.add_argument("--terms", nargs="*")
 args = cli.parse_args()
 out = args.destination
 out.mkdir(parents=True, exist_ok=True)
-base = Path(__file__).resolve().parent
+base = args.scope
 rows = list(csv.DictReader((base / "catalogue.tsv").open(), delimiter="\t"))
 titles = json.loads(Path("catalog/score-titles.json").read_text())
 extra = {
@@ -26,7 +27,15 @@ extra = {
     "亡公主的帕凡舞曲": 14, "致爱丽丝": 15, "莫扎特土耳其进行曲": 16,
     "门德尔松 春之歌": 19, "演艺人": 20,
 }
-queries = {**{r["query"]: r for r in rows}, **{q: rows[i-1] for q, i in extra.items()}}
+queries = {r["query"]: r for r in rows}
+if (base / "aliases.json").exists():
+    by_id = {r["score_id"]: r for r in rows}
+    extra_terms = json.loads((base / "aliases.json").read_text())
+    for sid, terms in extra_terms.items():
+        for term in terms:
+            queries[term] = by_id[sid]
+else:
+    queries.update({q: rows[i-1] for q, i in extra.items()})
 if args.terms:
     queries = {term: queries[term] for term in args.terms}
 result = dict(origin=args.origin, desktop=args.desktop, queries=[], links=[], errors=[])
@@ -85,7 +94,7 @@ def check_search(page, term, row):
     expect(page.locator(f'.set-card[href="#albums/{row["album"]}"]')).to_be_visible()
     card = page.locator(".catalog-row").filter(has=page.locator(stand(row)))
     expect(card).to_be_visible()
-    if term in ("离别曲", "黑键练习曲", "致野玫瑰", "春之歌"):
+    if term in ("离别曲", "黑键练习曲", "致野玫瑰", "春之歌", "纺织歌", "洋娃娃的梦与醒", "致春天"):
         snap(page, sid + "-search")
     result["queries"].append(dict(query=term, page=int(row["page"]), album=row["album"],
                                   id=sid, total=data["total"], position=row["position"]))
@@ -100,7 +109,7 @@ def check_details(page, row):
     expect(page.locator(".work-feature")).to_be_visible(timeout=30000)
     target = page.locator(".movement.chosen") if row["position"] else page.locator(".work-music")
     expect(target.locator(stand(row))).to_have_count(1)
-    if query in ("雨滴前奏曲", "水之嬉戏", "致野玫瑰"):
+    if query in ("雨滴前奏曲", "水之嬉戏", "致野玫瑰", "第七首幽默曲", "明亮的花园"):
         target.locator(stand(row)).scroll_into_view_if_needed()
         snap(page, sid + "-work")
     page.go_back()
@@ -133,17 +142,18 @@ with sync_playwright() as pw:
                 expect(page.locator(".music-group").locator(stand(r))).to_have_count(1)
             result["favourites"] = len(rows)
             page.context.close()
-            page = new_page("albums/" + rows[11]["album"])
-            tracks = page.locator(".set-tracks li")
-            expect(tracks.nth(0).locator(stand(rows[11]))).to_have_count(1, timeout=30000)
-            expect(tracks.nth(7).locator('a[href="#stand/score/pdmx_881876"]')).to_have_count(1)
-            snap(page, "woodland")
-            page.context.close()
-            page = new_page("stand/score/" + rows[1]["score_id"])
-            expect(page.locator(".stand-title h1")).to_contain_text("离别曲", timeout=60000)
-            expect(page.locator(".stand-system").first).to_be_visible(timeout=60000)
-            snap(page, "stand")
-            page.context.close()
+            if base == Path(__file__).resolve().parent:
+                page = new_page("albums/" + rows[11]["album"])
+                tracks = page.locator(".set-tracks li")
+                expect(tracks.nth(0).locator(stand(rows[11]))).to_have_count(1, timeout=30000)
+                expect(tracks.nth(7).locator('a[href="#stand/score/pdmx_881876"]')).to_have_count(1)
+                snap(page, "woodland")
+                page.context.close()
+                page = new_page("stand/score/" + rows[1]["score_id"])
+                expect(page.locator(".stand-title h1")).to_contain_text("离别曲", timeout=60000)
+                expect(page.locator(".stand-system").first).to_be_visible(timeout=60000)
+                snap(page, "stand")
+                page.context.close()
         assert not result["errors"], result["errors"]
         result["passed"] = True
     except Exception:

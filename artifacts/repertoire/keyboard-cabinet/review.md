@@ -1,14 +1,14 @@
 # Open editorial comparisons
 
-These ten work pages are under review and do not count toward the published batch. Measure numbers count MusicXML measures from 1, including pickups. The [edition comparisons](comparisons.json) record the source and score checksums. The [progress log](../../../catalog/works/review/progress.tsv) records the next action.
+Ten work pages were held for review after this batch. Eight remain open. The two completed checks are recorded in [Piano classics](../classics/README.md). Measure numbers count MusicXML measures from 1, including pickups. The [edition comparisons](comparisons.json) record the source and score checksums. The [progress log](../../../catalog/works/review/progress.tsv) records the next action.
 
 ## [C. P. E. Bach · H. 286](https://imslp.org/wiki/Keyboard_Sonata_in_D_major,_H.286_(Bach,_Carl_Philipp_Emanuel))
 
-The three existing movements match the source pitch order once the two ties in the [local candidate](../trilled-turn/README.md) are applied.
+The [revised first movement](../trilled-turn/README.md) restores the two tie stops. All three movements retain their IDs.
 
 ## [Lili Boulanger · Trois morceaux](https://imslp.org/wiki/3_Morceaux_(Boulanger,_Lili))
 
-Inspect [the print, PDF pp. 6–7](https://imslp.org/wiki/3_Morceaux_(Boulanger,_Lili)#IMSLP13142). In No. 2, XML measure 37 corresponds to printed 36. Check staff 2 on beat 3 (C5 and A natural 5), the next two bars and the three staves in XML 56–62. Read both upper octave lines independently. The low B has a separate octave indication. No. 1 has one malformed empty tag in the comparison source. Check the hidden layers in No. 3, bars 70, 74, 77 and 81.
+The [three revised editions](../../../catalog/editions/classics/README.md) correct the rhythm in the first piece, register and staff changes in the second, and hidden voices in the third.
 
 ## [Ludolf Nielsen · Nocturne, Op. 55 No. 1](https://imslp.org/wiki/Nocturne,_Op.55_No.1_(Nielsen,_Ludolf))
 

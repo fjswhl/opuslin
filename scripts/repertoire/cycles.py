@@ -39,6 +39,11 @@ VOLUME_MEMBERS = {page: (volume, pos) for volume, pages in VOLUME_PAGES.items()
 # shows the six S.171a readings and the three later Gnossiennes, still unfilled.
 ALBUM_POSITIONS = {2592: (7, 8, 9, 10, 11, 12), 7506: (1, 2, 3)}
 ALBUM_TITLES = {
+    1283540: ("D 大调键盘奏鸣曲 · H. 286", "Keyboard Sonata in D major, H. 286"),
+    32360: ("三首钢琴小品", "Trois morceaux"),
+    192896: ("音乐风俗画 · Op. 14", "Musikalische Genrebilder, Op. 14"),
+    505972: ("童年情景 · Op. 202", "Kinderscenen, Op. 202"),
+    6766: ("两首旋律 · Op. 3", "Two Melodies, Op. 3"),
     1778: ("抒情小品第三册 · Op. 43", "Lyric Pieces · Book III, Op. 43"),
     1783: ("抒情小品第八册 · Op. 65", "Lyric Pieces · Book VIII, Op. 65"),
     8342: ("林地素描 · Op. 51", "Woodland Sketches, Op. 51"),
@@ -59,6 +64,7 @@ ALBUM_TITLES = {
 # Use the movement boundaries of the playable solo editions. In particular,
 # the returning Aria is a performance instruction, not a 31st variation.
 SECTIONS = {
+    1283540: ["Allegro di molto", "Allegretto", "Presto di molto"],
     # Richault, plate 663.R. Each sonata has two movements. Variations stay with their theme.
     165508: [
         "Sonata No. 1 in C major, Op. 46 · I. Allegro", "Sonata No. 1 in C major, Op. 46 · II. Andante moderato con variazioni",

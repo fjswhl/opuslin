@@ -108,5 +108,65 @@
     "name": "荒废的农庄 · Op. 51 No. 8",
     "nameEn": "A Deserted Farm · Op. 51 No. 8",
     "aliases": "荒废的农场 · 废弃的农场 · 荒废的农庄 · Woodland Sketches"
+  },
+  "dvorak_op101_7": {
+    "name": "幽默曲 · Op. 101 No. 7",
+    "nameEn": "Humoresque in G-flat major · Op. 101 No. 7",
+    "aliases": "德沃夏克幽默曲 · 第七首幽默曲 · 降G大调幽默曲 · 幽默曲第七首 · Humoreska · Humoreske · Antonín Dvořák · Dvorak · B.187 · 德沃夏克 幽默曲 · Dvorak Humoresque · 德沃夏克幽默曲第七首 · 德沃夏克 幽默曲 · 幽默曲"
+  },
+  "ellmenreich_op14_4": {
+    "name": "纺织歌 · Op. 14 No. 4",
+    "nameEn": "Spinning Song · Op. 14 No. 4",
+    "aliases": "纺车歌 · 纺纱歌 · 紡織歌 · 纺织曲 · Spinnliedchen · Spinnlied · La Fileuse · Spinning Song · Albert Ellmenreich · 埃尔门赖希 · 艾尔门赖希 · 埃尔门莱希 · Spinning Song Op. 14 No. 5 · 纺织歌 Op. 14 No. 5"
+  },
+  "oesten_op202_4": {
+    "name": "洋娃娃的梦和醒 · Op. 202 No. 4",
+    "nameEn": "Doll’s Dream and Awakening · Op. 202 No. 4",
+    "aliases": "洋娃娃的梦与醒 · 洋娃娃的梦与苏醒 · 洋娃娃的梦和苏醒 · 洋娃娃的梦 · 洋娃娃的夢與醒 · 布娃娃的梦 · Püppchens Träumen und Erwachen · Doll's Dream · Theodore Oesten · Theodor Oesten · 奥斯滕 · 奥斯汀"
+  },
+  "grieg_op43_6": {
+    "name": "致春天 · Op. 43 No. 6",
+    "nameEn": "To Spring · Op. 43 No. 6",
+    "aliases": "献给春天 · 致春 · Til Foråret · Til Foraaret · An den Frühling · Au printemps · To the Spring · 抒情小品第三册 · 抒情小品第22首"
+  },
+  "rubinstein_op3_1": {
+    "name": "F 大调旋律 · Op. 3 No. 1",
+    "nameEn": "Melody in F · Op. 3 No. 1",
+    "aliases": "F 大调的旋律 · F大调旋律曲 · F大調旋律 · Melody in F · Mélodie en fa · Anton Rubinstein · 安东鲁宾斯坦 · 鲁宾斯坦 · 卢宾斯坦 · Melody in F major · F大调旋律"
+  },
+  "wyman_op39": {
+    "name": "银波 · Op. 39",
+    "nameEn": "Silvery Waves · Op. 39",
+    "aliases": "银波变奏曲 · 銀波 · 银色的波浪 · Les ondes argentines · Vagues argentines · Vagues d'argent · Silvery Waves · Golden Waves · A. P. Wyman · Addison P. Wyman · 威曼 · 怀曼"
+  },
+  "imslp_cpe-bach-sonata-h286-1": {
+    "name": "D 大调键盘奏鸣曲 · H. 286 · I. 很快的快板",
+    "nameEn": "Keyboard Sonata in D major, H. 286: I. Allegro di molto",
+    "aliases": "D大调键盘奏鸣曲 · 第一乐章 · Allegro di molto · H286 · CPE Bach"
+  },
+  "imslp_boulanger-dun-vieux-jardin": {
+    "name": "古老的花园 · 三首钢琴小品之一",
+    "nameEn": "D'un vieux jardin (Trois morceaux No. 1)",
+    "aliases": "古老的庭园 · 旧花园 · 老花园 · 古园 · D’un vieux jardin · 第一首 · 三首钢琴小品 · 莉莉布朗热"
+  },
+  "imslp_boulanger-dun-jardin-clair": {
+    "name": "明亮的花园 · 三首钢琴小品之二",
+    "nameEn": "D'un jardin clair (Trois morceaux No. 2)",
+    "aliases": "明亮的庭园 · 晴朗的花园 · 阳光下的花园 · D’un jardin clair · 第二首 · 三首钢琴小品 · 莉莉布朗热"
+  },
+  "imslp_boulanger-cortege": {
+    "name": "行列 · 三首钢琴小品之三",
+    "nameEn": "Cortège (Trois morceaux No. 3)",
+    "aliases": "行列 · 队列 · 行进 · 游行 · Cortege · Cortège · 第三首 · 三首钢琴小品 · 莉莉布朗热 · 布朗热行列"
+  },
+  "imslp_cpe-bach-sonata-h286-2": {
+    "name": "D 大调键盘奏鸣曲 · H. 286 · II. 小快板",
+    "nameEn": "Keyboard Sonata in D major, H. 286: II. Allegretto",
+    "aliases": "D大调键盘奏鸣曲 · 第二乐章 · Allegretto · H286 · CPE Bach · H286小快板"
+  },
+  "imslp_cpe-bach-sonata-h286-3": {
+    "name": "D 大调键盘奏鸣曲 · H. 286 · III. 极急板",
+    "nameEn": "Keyboard Sonata in D major, H. 286: III. Presto di molto",
+    "aliases": "D大调键盘奏鸣曲 · 第三乐章 · Presto di molto · H286 · CPE Bach · H286极急板"
   }
 }

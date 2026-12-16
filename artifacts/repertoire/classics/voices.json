@@ -1,4 +1,13 @@
 {
+  "pdmx_5194291": {
+    "xmlSha256": "36f329ce0a7183a424545e9918a0a78a72ac6663ea1137aff65e45ca257deeb0",
+    "measures": 41,
+    "quarters": "164",
+    "heads": 812,
+    "voicesByBar": 87,
+    "partialBars": [],
+    "restsByOffset": {}
+  },
   "dvorak_op101_7": {
     "xmlSha256": "ed35dd4c6a9366e85d9d19a0764282cf0de5d76ae49674a3c67c5d9dad6cb445",
     "measures": 56,

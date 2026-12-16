@@ -26,6 +26,7 @@ editions.update({sid: bundled[sid] for sid in hashes.keys() & bundled.keys()})
 scores = {sid: s for sid, s in editions.items() if s.get("sourceName") and s.get("licenseUrl")}
 albums = {a["id"]: a for a in json.loads((catalog / "works/albums.json").read_text())}
 plans = {}
+titles = json.loads((catalog / "score-titles.json").read_text())
 for row in rows:
     if row["version"] == "1":
         plans.setdefault(row["album"], []).append(row["score_id"])
@@ -34,7 +35,7 @@ assert len(hashes) == len(rows) and hashes.keys() == editions.keys()
 for slug, ids in plans.items():
     tracks = albums[slug]["tracks"]
     if albums[slug]["tracked"] or len(ids) > 1:
-        assert ids == [track["scores"][0][0] for track in tracks]
+        assert ids == [track["scores"][0][0] for track in tracks if track["scores"]]
     else:
         assert len(ids) == 1 and ids[0] == tracks[0]["scores"][0][0]
 
@@ -80,7 +81,8 @@ def verify(slug):
     listing = page.locator(".set-tracks li")
     listing.first.wait_for(state="attached", timeout=25000)
     expect(listing).to_have_count(len(albums[slug]["tracks"]))
-    expect(page.locator(".set-play")).to_have_count(len(albums[slug]["tracks"]))
+    numbers = [i for i, track in enumerate(albums[slug]["tracks"], 1) if track["scores"]]
+    expect(page.locator(".set-play")).to_have_count(len(numbers))
     print(slug, "track list ready in", round(monotonic() - start, 2), "s", flush=True)
     report["trackCount"] = listing.count()
     metadata = {}
@@ -93,18 +95,21 @@ def verify(slug):
             assert response.ok, (sid, response.status)
             r = metadata[sid] = response.json()
             assert hashes[sid] in r["url"], sid
-        label = listing.nth(i).locator(".set-name").inner_text()
+        label = listing.nth(numbers[i] - 1).locator(".set-name").inner_text()
         assert (
             ("CC BY-NC-SA" in label)
             == ("仅限非商业用途" in label)
             == (sid in scores and r["license"].startswith("CC BY-NC"))
         ), sid
         if sid in scores:
-            assert all(r.get(k) == value for k, value in scores[sid].items()), sid
+            expected = dict(scores[sid])
+            if sid in titles:
+                expected.update({k: titles[sid][k] for k in ("name", "nameEn")})
+            assert all(r.get(k) == value for k, value in expected.items()), sid
             assert r["sourceName"] in label and r["license"] in label
     snap(slug)
     if len(items) == 1:
-        play = listing.first.locator(".set-play")
+        play = listing.nth(numbers[0] - 1).locator(".set-play")
     else:
         play = page.locator(".set-actions").get_by_role("button", name="顺序播放", exact=True)
     if slug in mobile:
@@ -125,9 +130,11 @@ def verify(slug):
         )
         title = page.locator(".piece-name h1").inner_text()
         names = {clean(r[k]) for k in ("name", "displayName", "title", "nameEn") if r.get(k)}
+        if sid in titles:
+            names.update(clean(titles[sid][key]) for key in ("name", "nameEn"))
         assert clean(title) in names, (sid, title, names)
-        if report["trackCount"] > 1:
-            expect(page.locator("#albumTrack")).to_have_text(f"{i + 1:02} / {report['trackCount']:02}")
+        if len(numbers) > 1:
+            expect(page.locator("#albumTrack")).to_have_text(f"{numbers[i]:02} / {report['trackCount']:02}")
         assert page.locator(".cancel-queue").count() == int(i + 1 < len(items)), (
             sid,
             "unexpected continuation",
