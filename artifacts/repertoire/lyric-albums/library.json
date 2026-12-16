@@ -1,0 +1,62 @@
+{
+  "grieg-b5d356ccd7f1": {
+    "album": "grieg-b5d356ccd7f1",
+    "page": 1778,
+    "composer": "Grieg",
+    "collection": "抒情小品 · Op. 43",
+    "numbers": {
+      "pdmx_5194291": "631",
+      "grieg_op43_6": "3188",
+      "grieg_op43_2": "3191",
+      "grieg_op43_3": "3192",
+      "grieg_op43_4": "3193",
+      "grieg_op43_5": "3194"
+    },
+    "pieces": 6,
+    "opened": "pdmx_5194291",
+    "sha256": "c76273e03e5483c6c6f2fa54870ec4c35274bff44798e0d467d519e03e90da5d",
+    "origin": "https://opuslin.uk"
+  },
+  "dvorak-ff3cc356592b": {
+    "album": "dvorak-ff3cc356592b",
+    "page": 22848,
+    "composer": "Dvořák",
+    "collection": "八首幽默曲 · Op. 101",
+    "numbers": {
+      "dvorak_op101_7": "3185",
+      "dvorak_op101_1": "3195",
+      "dvorak_op101_2": "3196",
+      "dvorak_op101_3": "3197",
+      "dvorak_op101_4": "3198",
+      "dvorak_op101_5": "3199",
+      "dvorak_op101_6": "3200",
+      "dvorak_op101_8": "3201"
+    },
+    "pieces": 8,
+    "opened": "dvorak_op101_1",
+    "sha256": "e75b0c04ec862a23efbf6dba47d07faff259e62cc2301d68431b69453476f0d7",
+    "origin": "https://opuslin.uk"
+  },
+  "macdowell-f884ee0881ae": {
+    "album": "macdowell-f884ee0881ae",
+    "page": 8342,
+    "composer": "MacDowell",
+    "collection": "林地素描 · Op. 51",
+    "numbers": {
+      "pdmx_881876": "1219",
+      "pdmx_5876486": "1220",
+      "macdowell_op51_2": "3202",
+      "macdowell_op51_3": "3203",
+      "macdowell_op51_4": "3204",
+      "macdowell_op51_5": "3205",
+      "macdowell_op51_6": "3206",
+      "macdowell_op51_7": "3207",
+      "macdowell_op51_9": "3208",
+      "macdowell_op51_10": "3209"
+    },
+    "pieces": 10,
+    "opened": "pdmx_5876486",
+    "sha256": "28358e8015b06610b4dde36871d5e1220f60ff02a5908ee22937078af90d92d6",
+    "origin": "https://opuslin.uk"
+  }
+}

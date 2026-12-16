@@ -1,0 +1,338 @@
+{
+  "search": {
+    "origin": "http://127.0.0.1:4318",
+    "pages": {
+      "1778": {
+        "albums": "格里格 抒情小品第三册 · Op. 43",
+        "works": "格里格 抒情小品第三册 · Op. 43",
+        "positions": 6,
+        "playable": 6,
+        "sharedView": true
+      },
+      "22848": {
+        "albums": "德沃夏克 八首幽默曲 · Op. 101",
+        "works": "德沃夏克 八首幽默曲 · Op. 101",
+        "positions": 8,
+        "playable": 8,
+        "sharedView": true
+      },
+      "8342": {
+        "albums": "麦克道威尔 林地素描 · Op. 51",
+        "works": "麦克道威尔 林地素描 · Op. 51",
+        "positions": 10,
+        "playable": 10,
+        "sharedView": true
+      }
+    },
+    "indexes": {
+      "albums.json": "07a8319d453f0cd6dd16d79efc07679b2ee69efd607ffda05387d915971a5762",
+      "index.json.gz": "ae567dcae0134864967bcf5e2f0371ef491b0fa089d4bf581a9993a0ca69c7b8"
+    },
+    "errors": []
+  },
+  "playback": {
+    "grieg-b5d356ccd7f1": {
+      "origin": "http://127.0.0.1:4318",
+      "browser": "158.0.8127.37",
+      "viewport": {
+        "width": 390,
+        "height": 844
+      },
+      "sequence": [
+        {
+          "id": "pdmx_5194291",
+          "duration": 77.32318107132704,
+          "seek": 60.7,
+          "bar": 32,
+          "attacks": 6,
+          "peak": 0.212624,
+          "download": "c76273e03e5483c6c6f2fa54870ec4c35274bff44798e0d467d519e03e90da5d",
+          "credit": "PDMX",
+          "license": "CC0 1.0"
+        },
+        {
+          "id": "grieg_op43_2",
+          "duration": 52.78263210083587,
+          "seek": 41.7,
+          "bar": 25,
+          "attacks": 12,
+          "peak": 0.41328,
+          "download": "65503d20098eb5cb0e8daecdab710112ab85ba354e47ff07c53b1e7a9420c7b6",
+          "credit": "Opuslin",
+          "license": "CC0 1.0"
+        },
+        {
+          "id": "grieg_op43_3",
+          "duration": 109.94271617570577,
+          "seek": 86.3,
+          "bar": 28,
+          "attacks": 5,
+          "peak": 0.116213,
+          "download": "9f4bf6b6dc83c34dbd61793e078c2911f85b38fd849c73cb14f32df1420a5897",
+          "credit": "Opuslin",
+          "license": "CC0 1.0"
+        },
+        {
+          "id": "grieg_op43_4",
+          "duration": 71.39976976373386,
+          "seek": 56.2,
+          "bar": 24,
+          "attacks": 10,
+          "peak": 0.382296,
+          "download": "0dc478d3822f7e30e4125c2994ee6020e242b0db0dca51a1de44e6acccdc55aa",
+          "credit": "Opuslin",
+          "license": "CC0 1.0"
+        },
+        {
+          "id": "grieg_op43_5",
+          "duration": 90.12599764505846,
+          "seek": 70.8,
+          "bar": 30,
+          "attacks": 9,
+          "peak": 0.25001,
+          "download": "7dc6fa815cf1dbd60388728d9948996c051308df6e8748cc8d2f511a75b8ebc7",
+          "credit": "Opuslin",
+          "license": "CC0 1.0"
+        },
+        {
+          "id": "grieg_op43_6",
+          "duration": 171.3776,
+          "seek": 134.2,
+          "bar": 57,
+          "attacks": 10,
+          "peak": 0.337206,
+          "download": "bc86a7d110b0234160763a534eabbd6519615b190732676c45b605131519037c",
+          "credit": "Opuslin",
+          "license": "CC0 1.0"
+        }
+      ],
+      "errors": [],
+      "trackCount": 6,
+      "ended": true
+    },
+    "dvorak-ff3cc356592b": {
+      "origin": "http://127.0.0.1:4318",
+      "browser": "158.0.8127.37",
+      "viewport": {
+        "width": 1320,
+        "height": 900
+      },
+      "sequence": [
+        {
+          "id": "dvorak_op101_1",
+          "duration": 134.20418941533865,
+          "seek": 105.2,
+          "bar": 65,
+          "attacks": 4,
+          "peak": 0.036924,
+          "download": "e75b0c04ec862a23efbf6dba47d07faff259e62cc2301d68431b69453476f0d7",
+          "credit": "Opuslin",
+          "license": "CC0 1.0"
+        },
+        {
+          "id": "dvorak_op101_2",
+          "duration": 116.41144065360669,
+          "seek": 91.3,
+          "bar": 49,
+          "attacks": 6,
+          "peak": 0.101286,
+          "download": "aa7198c4cc9b9628bc5443230ac7f0eeffbc3372b0a585093cb193f4a8b6a16e",
+          "credit": "Opuslin",
+          "license": "CC0 1.0"
+        },
+        {
+          "id": "dvorak_op101_3",
+          "duration": 184.29222919867524,
+          "seek": 144.2,
+          "bar": 48,
+          "attacks": 6,
+          "peak": 0.100102,
+          "download": "5395d548583a6d99370a21d5b0cbd155a1f739a951a7442ea4f5422135a1bbe7",
+          "credit": "Opuslin",
+          "license": "CC0 1.0"
+        },
+        {
+          "id": "dvorak_op101_4",
+          "duration": 127.03033066685273,
+          "seek": 99.6,
+          "bar": 53,
+          "attacks": 9,
+          "peak": 0.372277,
+          "download": "5d15a14c24f0d215ac8b3cee8a02b82e66226e7c77a01e74e6d493e54429f7d4",
+          "credit": "Opuslin",
+          "license": "CC0 1.0"
+        },
+        {
+          "id": "dvorak_op101_5",
+          "duration": 182.3350872100671,
+          "seek": 142.7,
+          "bar": 149,
+          "attacks": 6,
+          "peak": 0.397499,
+          "download": "5dfff5dc6cfa5d100038204688940ef977909081563de90f38228228ba7d052f",
+          "credit": "Opuslin",
+          "license": "CC0 1.0"
+        },
+        {
+          "id": "dvorak_op101_6",
+          "duration": 139.07598876210528,
+          "seek": 109.0,
+          "bar": 78,
+          "attacks": 12,
+          "peak": 0.425848,
+          "download": "3df8201f0117192657c1726c28b5bbaf61ff3cdd09f14ede7f530893eb9675a9",
+          "credit": "Opuslin",
+          "license": "CC0 1.0"
+        },
+        {
+          "id": "dvorak_op101_7",
+          "duration": 109.1079,
+          "seek": 85.6,
+          "bar": 43,
+          "attacks": 5,
+          "peak": 0.174687,
+          "download": "3dc358f73e7d6247523de74a5baac697fd252895e963ea16e5fec894e45b24f7",
+          "credit": "Opuslin",
+          "license": "CC0 1.0"
+        },
+        {
+          "id": "dvorak_op101_8",
+          "duration": 151.60784946469025,
+          "seek": 118.8,
+          "bar": 85,
+          "attacks": 7,
+          "peak": 0.493135,
+          "download": "1f385338a7210a6775f1972d67a918271fb132595f3386fd68d708426f8498cd",
+          "credit": "Opuslin",
+          "license": "CC0 1.0"
+        }
+      ],
+      "errors": [],
+      "trackCount": 8,
+      "ended": true
+    },
+    "macdowell-f884ee0881ae": {
+      "origin": "http://127.0.0.1:4318",
+      "browser": "158.0.8127.37",
+      "viewport": {
+        "width": 390,
+        "height": 844
+      },
+      "sequence": [
+        {
+          "id": "pdmx_5876486",
+          "duration": 70.64071474408127,
+          "seek": 55.6,
+          "bar": 40,
+          "attacks": 5,
+          "peak": 0.045753,
+          "download": "28358e8015b06610b4dde36871d5e1220f60ff02a5908ee22937078af90d92d6",
+          "credit": "PDMX",
+          "license": "CC0 1.0"
+        },
+        {
+          "id": "macdowell_op51_2",
+          "duration": 70.2715455736855,
+          "seek": 55.2,
+          "bar": 45,
+          "attacks": 9,
+          "peak": 0.340572,
+          "download": "c4e08230b5c6637a6fbf3c365f7c453459137b87067d3688cb9d19f805295da3",
+          "credit": "Opuslin",
+          "license": "CC0 1.0"
+        },
+        {
+          "id": "macdowell_op51_3",
+          "duration": 77.57697782862424,
+          "seek": 61.0,
+          "bar": 24,
+          "attacks": 5,
+          "peak": 0.175537,
+          "download": "1f44c2531f4cd98ffb9f2e8b956042bea895b95ee348775eeeeab6c08ab52a08",
+          "credit": "Opuslin",
+          "license": "CC0 1.0"
+        },
+        {
+          "id": "macdowell_op51_4",
+          "duration": 75.30231439990094,
+          "seek": 59.2,
+          "bar": 65,
+          "attacks": 8,
+          "peak": 0.305265,
+          "download": "de94db549ff68c561f6d2cfc72e94516344127bda15276c459da57a94de44e36",
+          "credit": "Opuslin",
+          "license": "CC0 1.0"
+        },
+        {
+          "id": "macdowell_op51_5",
+          "duration": 124.55684274313855,
+          "seek": 97.7,
+          "bar": 31,
+          "attacks": 4,
+          "peak": 0.109448,
+          "download": "f147419190a2cb10675fec83692f2d2c38b8b2300822cc5777e258c0fde8e726",
+          "credit": "Opuslin",
+          "license": "CC0 1.0"
+        },
+        {
+          "id": "macdowell_op51_6",
+          "duration": 136.4261789586795,
+          "seek": 106.9,
+          "bar": 45,
+          "attacks": 18,
+          "peak": 0.133374,
+          "download": "1ea98b7782975643405d14f8c94ddb26508416f48e9aa5612d9c98697326c0e7",
+          "credit": "Opuslin",
+          "license": "CC0 1.0"
+        },
+        {
+          "id": "macdowell_op51_7",
+          "duration": 58.30169661375216,
+          "seek": 46.0,
+          "bar": 50,
+          "attacks": 10,
+          "peak": 0.42272,
+          "download": "f56ebd276568483409600d9bf1a28f3b8840bd0541217394d78c1dd41d93a2a8",
+          "credit": "Opuslin",
+          "license": "CC0 1.0"
+        },
+        {
+          "id": "pdmx_881876",
+          "duration": 120.57886496238949,
+          "seek": 94.6,
+          "bar": 40,
+          "attacks": 9,
+          "peak": 0.177905,
+          "download": "585bbb3bc664728955c924d709b23cc11b799de6430e85ee7fe0b730f1486bb7",
+          "credit": "PDMX",
+          "license": "CC0 1.0"
+        },
+        {
+          "id": "macdowell_op51_9",
+          "duration": 50.114459643838366,
+          "seek": 39.6,
+          "bar": 42,
+          "attacks": 8,
+          "peak": 0.345453,
+          "download": "69512bd2debcb7534a5b1a49f81cff9c292572f0f08a926506e43ffacc0d83be",
+          "credit": "Opuslin",
+          "license": "CC0 1.0"
+        },
+        {
+          "id": "macdowell_op51_10",
+          "duration": 204.02553052490356,
+          "seek": 159.6,
+          "bar": 75,
+          "attacks": 7,
+          "peak": 0.084642,
+          "download": "24fcfb86c8d1a538616b45fcb2a9be7d1c1df9768ac1f08fe6d21f7388cd1d10",
+          "credit": "Opuslin",
+          "license": "CC0 1.0"
+        }
+      ],
+      "errors": [],
+      "trackCount": 10,
+      "ended": true
+    }
+  }
+}

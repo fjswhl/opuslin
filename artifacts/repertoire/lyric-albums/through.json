@@ -1,0 +1,606 @@
+{
+  "pdmx_5194291": {
+    "id": "pdmx_5194291",
+    "origin": "https://opuslin.uk",
+    "browser": "158.0.8127.37",
+    "sha256": "c76273e03e5483c6c6f2fa54870ec4c35274bff44798e0d467d519e03e90da5d",
+    "duration": 77.32318107132704,
+    "expectedAttacks": 937,
+    "pitchCountsSha256": "da38935a9d3f8af9f1b717089eb50826d32d3143f2d50d1f0e0b1086636f0de6",
+    "attacks": 937,
+    "seconds": 77.3,
+    "elapsed": 78.27179999995232,
+    "firstBar": 1,
+    "lastBar": 42,
+    "peak": 0.5244643688201904,
+    "distinctBars": 42,
+    "audibleWindows": 8,
+    "returns": [
+      [
+        6,
+        1
+      ]
+    ],
+    "errors": [],
+    "scoreAttacks": 937,
+    "scorePitchCountsSha256": "da38935a9d3f8af9f1b717089eb50826d32d3143f2d50d1f0e0b1086636f0de6"
+  },
+  "grieg_op43_2": {
+    "id": "grieg_op43_2",
+    "origin": "https://opuslin.uk",
+    "browser": "158.0.8127.37",
+    "sha256": "65503d20098eb5cb0e8daecdab710112ab85ba354e47ff07c53b1e7a9420c7b6",
+    "duration": 52.78263210083587,
+    "expectedAttacks": 436,
+    "pitchCountsSha256": "1c1a0ab64d829b6d0104f6c5901d1da35d40a62fff98e17e46b92c3ad300d6d3",
+    "attacks": 436,
+    "seconds": 52.7,
+    "elapsed": 53.730299999952315,
+    "firstBar": 1,
+    "lastBar": 30,
+    "peak": 0.4895484745502472,
+    "distinctBars": 30,
+    "audibleWindows": 6,
+    "errors": [],
+    "scoreAttacks": 436,
+    "scorePitchCountsSha256": "1c1a0ab64d829b6d0104f6c5901d1da35d40a62fff98e17e46b92c3ad300d6d3"
+  },
+  "grieg_op43_3": {
+    "id": "grieg_op43_3",
+    "origin": "https://opuslin.uk",
+    "browser": "158.0.8127.37",
+    "sha256": "9f4bf6b6dc83c34dbd61793e078c2911f85b38fd849c73cb14f32df1420a5897",
+    "duration": 109.94271617570577,
+    "expectedAttacks": 518,
+    "pitchCountsSha256": "e4670bb2ebc708c7fada36eb0794b8d461f3d0f7a449c983290cee0abe82049d",
+    "attacks": 518,
+    "seconds": 109.9,
+    "elapsed": 110.88009999990463,
+    "firstBar": 1,
+    "lastBar": 35,
+    "peak": 0.4721822738647461,
+    "distinctBars": 35,
+    "audibleWindows": 11,
+    "errors": [],
+    "scoreAttacks": 518,
+    "scorePitchCountsSha256": "e4670bb2ebc708c7fada36eb0794b8d461f3d0f7a449c983290cee0abe82049d"
+  },
+  "grieg_op43_4": {
+    "id": "grieg_op43_4",
+    "origin": "https://opuslin.uk",
+    "browser": "158.0.8127.37",
+    "sha256": "0dc478d3822f7e30e4125c2994ee6020e242b0db0dca51a1de44e6acccdc55aa",
+    "duration": 71.39976976373386,
+    "expectedAttacks": 880,
+    "pitchCountsSha256": "5258fb2582fb6dfa4b148107f3e3a6aabe446332c9c8c3061caa98d2548d3d08",
+    "attacks": 880,
+    "seconds": 71.3,
+    "elapsed": 72.42170000004768,
+    "firstBar": 1,
+    "lastBar": 38,
+    "peak": 0.5739779472351074,
+    "distinctBars": 38,
+    "audibleWindows": 8,
+    "returns": [
+      [
+        8,
+        1
+      ],
+      [
+        29,
+        9
+      ]
+    ],
+    "errors": [],
+    "scoreAttacks": 880,
+    "scorePitchCountsSha256": "5258fb2582fb6dfa4b148107f3e3a6aabe446332c9c8c3061caa98d2548d3d08"
+  },
+  "grieg_op43_5": {
+    "id": "grieg_op43_5",
+    "origin": "https://opuslin.uk",
+    "browser": "158.0.8127.37",
+    "sha256": "7dc6fa815cf1dbd60388728d9948996c051308df6e8748cc8d2f511a75b8ebc7",
+    "duration": 90.12599764505846,
+    "expectedAttacks": 659,
+    "pitchCountsSha256": "6b9c085b39665b6162ce19a47dc60992c70bd5fcc6dcc627f6b78bbf7c382a0a",
+    "attacks": 659,
+    "seconds": 90.1,
+    "elapsed": 91.20290000009537,
+    "firstBar": 1,
+    "lastBar": 36,
+    "peak": 0.4944978952407837,
+    "distinctBars": 36,
+    "audibleWindows": 10,
+    "errors": [],
+    "scoreAttacks": 659,
+    "scorePitchCountsSha256": "6b9c085b39665b6162ce19a47dc60992c70bd5fcc6dcc627f6b78bbf7c382a0a"
+  },
+  "grieg_op43_6": {
+    "id": "grieg_op43_6",
+    "origin": "https://opuslin.uk",
+    "browser": "158.0.8127.37",
+    "sha256": "bc86a7d110b0234160763a534eabbd6519615b190732676c45b605131519037c",
+    "duration": 171.3776,
+    "expectedAttacks": 1651,
+    "pitchCountsSha256": "70e168292273a81e89ed5e2f0e36f38b79278a158d328665c18c7e92c876d75a",
+    "attacks": 1651,
+    "seconds": 171.3,
+    "elapsed": 172.29490000009537,
+    "firstBar": 1,
+    "lastBar": 72,
+    "peak": 0.5404692888259888,
+    "distinctBars": 72,
+    "audibleWindows": 18,
+    "returns": [
+      [
+        22,
+        3
+      ]
+    ],
+    "errors": [],
+    "scoreAttacks": 1651,
+    "scorePitchCountsSha256": "70e168292273a81e89ed5e2f0e36f38b79278a158d328665c18c7e92c876d75a"
+  },
+  "dvorak_op101_1": {
+    "id": "dvorak_op101_1",
+    "origin": "https://opuslin.uk",
+    "browser": "158.0.8127.37",
+    "sha256": "e75b0c04ec862a23efbf6dba47d07faff259e62cc2301d68431b69453476f0d7",
+    "duration": 134.20418941533865,
+    "expectedAttacks": 1279,
+    "pitchCountsSha256": "6b73403db09cd7d07bcad4d5de4c30e9e0378cb22deb5b76d31844a3c88eca56",
+    "attacks": 1279,
+    "seconds": 134.2,
+    "elapsed": 135.2447999999523,
+    "firstBar": 1,
+    "lastBar": 95,
+    "peak": 0.5451977849006653,
+    "distinctBars": 95,
+    "audibleWindows": 14,
+    "returns": [
+      [
+        8,
+        1
+      ],
+      [
+        16,
+        9
+      ],
+      [
+        24,
+        17
+      ],
+      [
+        32,
+        25
+      ],
+      [
+        40,
+        33
+      ],
+      [
+        48,
+        41
+      ],
+      [
+        56,
+        49
+      ],
+      [
+        64,
+        57
+      ]
+    ],
+    "errors": [],
+    "scoreAttacks": 1285,
+    "scorePitchCountsSha256": "2152801dc0f5e9fcb1ecbbf91c4e70eba8f5bd6da641d8e030ecf8388e0e3220",
+    "pitchDeltas": {
+      "66": -2,
+      "68": -4
+    }
+  },
+  "dvorak_op101_2": {
+    "id": "dvorak_op101_2",
+    "origin": "https://opuslin.uk",
+    "browser": "158.0.8127.37",
+    "sha256": "aa7198c4cc9b9628bc5443230ac7f0eeffbc3372b0a585093cb193f4a8b6a16e",
+    "duration": 116.41144065360669,
+    "expectedAttacks": 982,
+    "pitchCountsSha256": "824dc09d8ea22d84cc909cc4d432c1b23df6ef6dfee2e93ea94ad5cfa29b9b24",
+    "attacks": 982,
+    "seconds": 116.4,
+    "elapsed": 117.36129999995232,
+    "firstBar": 1,
+    "lastBar": 59,
+    "peak": 0.5700119733810425,
+    "distinctBars": 59,
+    "audibleWindows": 12,
+    "returns": [
+      [
+        4,
+        1
+      ]
+    ],
+    "errors": [],
+    "scoreAttacks": 999,
+    "scorePitchCountsSha256": "b86a4c4d8fa226c876721e8d36908018da4215e55bcf08cf32b9cf6906a68ac2",
+    "pitchDeltas": {
+      "80": -2,
+      "82": -6,
+      "83": -6,
+      "85": -3
+    }
+  },
+  "dvorak_op101_3": {
+    "id": "dvorak_op101_3",
+    "origin": "https://opuslin.uk",
+    "browser": "158.0.8127.37",
+    "sha256": "5395d548583a6d99370a21d5b0cbd155a1f739a951a7442ea4f5422135a1bbe7",
+    "duration": 184.29222919867524,
+    "expectedAttacks": 1441,
+    "pitchCountsSha256": "1848ba6db84cc7e7c45a33dbbb4d5bad23f11ccd4f1ca179dfb288e0778b5fb4",
+    "attacks": 1441,
+    "seconds": 184.2,
+    "elapsed": 185.28590000009538,
+    "firstBar": 1,
+    "lastBar": 70,
+    "peak": 0.5322567224502563,
+    "distinctBars": 70,
+    "audibleWindows": 19,
+    "returns": [
+      [
+        8,
+        1
+      ],
+      [
+        24,
+        9
+      ],
+      [
+        44,
+        33
+      ]
+    ],
+    "errors": [],
+    "scoreAttacks": 1441,
+    "scorePitchCountsSha256": "1848ba6db84cc7e7c45a33dbbb4d5bad23f11ccd4f1ca179dfb288e0778b5fb4"
+  },
+  "dvorak_op101_4": {
+    "id": "dvorak_op101_4",
+    "origin": "https://opuslin.uk",
+    "browser": "158.0.8127.37",
+    "sha256": "5d15a14c24f0d215ac8b3cee8a02b82e66226e7c77a01e74e6d493e54429f7d4",
+    "duration": 127.03033066685273,
+    "expectedAttacks": 1177,
+    "pitchCountsSha256": "b8c49258834502c4c0e7d1f51f07543635c7ec214bbb87e414ae45661ff24875",
+    "attacks": 1177,
+    "seconds": 127,
+    "elapsed": 128.00030000019075,
+    "firstBar": 1,
+    "lastBar": 69,
+    "peak": 0.5523152351379395,
+    "distinctBars": 69,
+    "audibleWindows": 13,
+    "returns": [
+      [
+        8,
+        1
+      ]
+    ],
+    "errors": [],
+    "scoreAttacks": 1177,
+    "scorePitchCountsSha256": "b8c49258834502c4c0e7d1f51f07543635c7ec214bbb87e414ae45661ff24875"
+  },
+  "dvorak_op101_5": {
+    "id": "dvorak_op101_5",
+    "origin": "https://opuslin.uk",
+    "browser": "158.0.8127.37",
+    "sha256": "5dfff5dc6cfa5d100038204688940ef977909081563de90f38228228ba7d052f",
+    "duration": 182.3350872100671,
+    "expectedAttacks": 2366,
+    "pitchCountsSha256": "441e295c6590d739d7def0c4f8638d3ce4fd691b3d8cf2a8e6bfbae01ddf8e8c",
+    "attacks": 2366,
+    "seconds": 182.3,
+    "elapsed": 183.37159999990465,
+    "firstBar": 1,
+    "lastBar": 197,
+    "peak": 0.564571738243103,
+    "distinctBars": 197,
+    "audibleWindows": 19,
+    "returns": [
+      [
+        64,
+        57
+      ],
+      [
+        72,
+        65
+      ],
+      [
+        144,
+        137
+      ]
+    ],
+    "errors": [],
+    "scoreAttacks": 2366,
+    "scorePitchCountsSha256": "441e295c6590d739d7def0c4f8638d3ce4fd691b3d8cf2a8e6bfbae01ddf8e8c"
+  },
+  "dvorak_op101_6": {
+    "id": "dvorak_op101_6",
+    "origin": "https://opuslin.uk",
+    "browser": "158.0.8127.37",
+    "sha256": "3df8201f0117192657c1726c28b5bbaf61ff3cdd09f14ede7f530893eb9675a9",
+    "duration": 139.07598876210528,
+    "expectedAttacks": 1205,
+    "pitchCountsSha256": "f526601db7feb5b7707f2e55863c50e17f5e263137f44827be4aad09b7f845e6",
+    "attacks": 1205,
+    "seconds": 139,
+    "elapsed": 140.01290000009536,
+    "firstBar": 1,
+    "lastBar": 95,
+    "peak": 0.5464314818382263,
+    "distinctBars": 95,
+    "audibleWindows": 14,
+    "errors": [],
+    "scoreAttacks": 1205,
+    "scorePitchCountsSha256": "f526601db7feb5b7707f2e55863c50e17f5e263137f44827be4aad09b7f845e6"
+  },
+  "dvorak_op101_7": {
+    "id": "dvorak_op101_7",
+    "origin": "https://opuslin.uk",
+    "browser": "158.0.8127.37",
+    "sha256": "3dc358f73e7d6247523de74a5baac697fd252895e963ea16e5fec894e45b24f7",
+    "duration": 109.1079,
+    "expectedAttacks": 1010,
+    "pitchCountsSha256": "fc8e22b673ca7cb725fc56dc6749e7463603e75c657eb9f4211fea1731757d10",
+    "attacks": 1010,
+    "seconds": 109.1,
+    "elapsed": 110.13369999980927,
+    "firstBar": 1,
+    "lastBar": 56,
+    "peak": 0.5247232913970947,
+    "distinctBars": 56,
+    "audibleWindows": 11,
+    "returns": [
+      [
+        8,
+        1
+      ]
+    ],
+    "errors": [],
+    "scoreAttacks": 1010,
+    "scorePitchCountsSha256": "fc8e22b673ca7cb725fc56dc6749e7463603e75c657eb9f4211fea1731757d10"
+  },
+  "dvorak_op101_8": {
+    "id": "dvorak_op101_8",
+    "origin": "https://opuslin.uk",
+    "browser": "158.0.8127.37",
+    "sha256": "1f385338a7210a6775f1972d67a918271fb132595f3386fd68d708426f8498cd",
+    "duration": 151.60784946469025,
+    "expectedAttacks": 1518,
+    "pitchCountsSha256": "888fb4084b795d00d8d7b7e97ebc874506dcab491539579f636ff04a72f5ba6c",
+    "attacks": 1518,
+    "seconds": 151.6,
+    "elapsed": 152.65190000009537,
+    "firstBar": 1,
+    "lastBar": 104,
+    "peak": 0.6220570802688599,
+    "distinctBars": 104,
+    "audibleWindows": 16,
+    "returns": [
+      [
+        24,
+        17
+      ]
+    ],
+    "errors": [],
+    "scoreAttacks": 1518,
+    "scorePitchCountsSha256": "888fb4084b795d00d8d7b7e97ebc874506dcab491539579f636ff04a72f5ba6c"
+  },
+  "pdmx_5876486": {
+    "id": "pdmx_5876486",
+    "origin": "https://opuslin.uk",
+    "browser": "158.0.8127.37",
+    "sha256": "28358e8015b06610b4dde36871d5e1220f60ff02a5908ee22937078af90d92d6",
+    "duration": 70.64071474408127,
+    "expectedAttacks": 306,
+    "pitchCountsSha256": "148f695e67a9f0eff9698d75c0529b241c4f02bdc59cb703b40297241b4662a7",
+    "attacks": 306,
+    "seconds": 70.6,
+    "elapsed": 71.67269999980927,
+    "firstBar": 1,
+    "lastBar": 51,
+    "peak": 0.43591487407684326,
+    "distinctBars": 51,
+    "audibleWindows": 8,
+    "errors": [],
+    "scoreAttacks": 306,
+    "scorePitchCountsSha256": "148f695e67a9f0eff9698d75c0529b241c4f02bdc59cb703b40297241b4662a7"
+  },
+  "macdowell_op51_2": {
+    "id": "macdowell_op51_2",
+    "origin": "https://opuslin.uk",
+    "browser": "158.0.8127.37",
+    "sha256": "c4e08230b5c6637a6fbf3c365f7c453459137b87067d3688cb9d19f805295da3",
+    "duration": 70.2715455736855,
+    "expectedAttacks": 700,
+    "pitchCountsSha256": "da56c0f059ce79b127891b7de58458f6b0b70b046fabd11e81b0b04cb3642779",
+    "attacks": 700,
+    "seconds": 70.2,
+    "elapsed": 71.22939999985695,
+    "firstBar": 1,
+    "lastBar": 56,
+    "peak": 0.5215712785720825,
+    "distinctBars": 56,
+    "audibleWindows": 8,
+    "errors": [],
+    "scoreAttacks": 700,
+    "scorePitchCountsSha256": "da56c0f059ce79b127891b7de58458f6b0b70b046fabd11e81b0b04cb3642779"
+  },
+  "macdowell_op51_3": {
+    "id": "macdowell_op51_3",
+    "origin": "https://opuslin.uk",
+    "browser": "158.0.8127.37",
+    "sha256": "1f44c2531f4cd98ffb9f2e8b956042bea895b95ee348775eeeeab6c08ab52a08",
+    "duration": 77.57697782862424,
+    "expectedAttacks": 328,
+    "pitchCountsSha256": "515e615df5212458fafb19ca5b12d22e8cd09271fa5bc89dd6be969c68095636",
+    "attacks": 328,
+    "seconds": 77.5,
+    "elapsed": 78.51329999995231,
+    "firstBar": 1,
+    "lastBar": 30,
+    "peak": 0.4232698678970337,
+    "distinctBars": 30,
+    "audibleWindows": 8,
+    "errors": [],
+    "scoreAttacks": 328,
+    "scorePitchCountsSha256": "515e615df5212458fafb19ca5b12d22e8cd09271fa5bc89dd6be969c68095636"
+  },
+  "macdowell_op51_4": {
+    "id": "macdowell_op51_4",
+    "origin": "https://opuslin.uk",
+    "browser": "158.0.8127.37",
+    "sha256": "de94db549ff68c561f6d2cfc72e94516344127bda15276c459da57a94de44e36",
+    "duration": 75.30231439990094,
+    "expectedAttacks": 823,
+    "pitchCountsSha256": "1c866a0ce9886f714f433f2a6d18de6887cd9fe6dae595f7b370ca17358b9a10",
+    "attacks": 823,
+    "seconds": 75.3,
+    "elapsed": 76.28269999980927,
+    "firstBar": 1,
+    "lastBar": 84,
+    "peak": 0.5060662031173706,
+    "distinctBars": 84,
+    "audibleWindows": 8,
+    "errors": [],
+    "scoreAttacks": 823,
+    "scorePitchCountsSha256": "1c866a0ce9886f714f433f2a6d18de6887cd9fe6dae595f7b370ca17358b9a10"
+  },
+  "macdowell_op51_5": {
+    "id": "macdowell_op51_5",
+    "origin": "https://opuslin.uk",
+    "browser": "158.0.8127.37",
+    "sha256": "f147419190a2cb10675fec83692f2d2c38b8b2300822cc5777e258c0fde8e726",
+    "duration": 124.55684274313855,
+    "expectedAttacks": 560,
+    "pitchCountsSha256": "d9f840ed12892dad1442314a1052f5b43a539e1ae7932469e74cc577521fa640",
+    "attacks": 560,
+    "seconds": 124.5,
+    "elapsed": 125.56770000004768,
+    "firstBar": 1,
+    "lastBar": 37,
+    "peak": 0.48347771167755127,
+    "distinctBars": 37,
+    "audibleWindows": 13,
+    "errors": [],
+    "scoreAttacks": 560,
+    "scorePitchCountsSha256": "d9f840ed12892dad1442314a1052f5b43a539e1ae7932469e74cc577521fa640"
+  },
+  "macdowell_op51_6": {
+    "id": "macdowell_op51_6",
+    "origin": "https://opuslin.uk",
+    "browser": "158.0.8127.37",
+    "sha256": "1ea98b7782975643405d14f8c94ddb26508416f48e9aa5612d9c98697326c0e7",
+    "duration": 136.4261789586795,
+    "expectedAttacks": 628,
+    "pitchCountsSha256": "5f09523af97bc6c8752bdfe2b94e86aa631839adf209c3c92ebe5508be59e7fc",
+    "attacks": 628,
+    "seconds": 136.4,
+    "elapsed": 137.41139999985694,
+    "firstBar": 1,
+    "lastBar": 55,
+    "peak": 0.5267049074172974,
+    "distinctBars": 55,
+    "audibleWindows": 14,
+    "errors": [],
+    "scoreAttacks": 628,
+    "scorePitchCountsSha256": "5f09523af97bc6c8752bdfe2b94e86aa631839adf209c3c92ebe5508be59e7fc"
+  },
+  "macdowell_op51_7": {
+    "id": "macdowell_op51_7",
+    "origin": "https://opuslin.uk",
+    "browser": "158.0.8127.37",
+    "sha256": "f56ebd276568483409600d9bf1a28f3b8840bd0541217394d78c1dd41d93a2a8",
+    "duration": 58.30169661375216,
+    "expectedAttacks": 599,
+    "pitchCountsSha256": "05ced6997e0ecf972ef9cf19f0d1dadeb1dcc948dab8e65a18e1e9e0c3bfa750",
+    "attacks": 599,
+    "seconds": 58.3,
+    "elapsed": 59.22120000004768,
+    "firstBar": 1,
+    "lastBar": 64,
+    "peak": 0.495513379573822,
+    "distinctBars": 64,
+    "audibleWindows": 6,
+    "errors": [],
+    "scoreAttacks": 599,
+    "scorePitchCountsSha256": "05ced6997e0ecf972ef9cf19f0d1dadeb1dcc948dab8e65a18e1e9e0c3bfa750"
+  },
+  "pdmx_881876": {
+    "id": "pdmx_881876",
+    "origin": "https://opuslin.uk",
+    "browser": "158.0.8127.37",
+    "sha256": "585bbb3bc664728955c924d709b23cc11b799de6430e85ee7fe0b730f1486bb7",
+    "duration": 120.57886496238949,
+    "expectedAttacks": 382,
+    "pitchCountsSha256": "233c38bfe6c9550bdf493f858d944f66d8928d12b8c1ef4425f525fba56acf25",
+    "attacks": 382,
+    "seconds": 120.5,
+    "elapsed": 121.56059999990464,
+    "firstBar": 1,
+    "lastBar": 49,
+    "peak": 0.399380087852478,
+    "distinctBars": 49,
+    "audibleWindows": 13,
+    "errors": [],
+    "scoreAttacks": 382,
+    "scorePitchCountsSha256": "233c38bfe6c9550bdf493f858d944f66d8928d12b8c1ef4425f525fba56acf25"
+  },
+  "macdowell_op51_9": {
+    "id": "macdowell_op51_9",
+    "origin": "https://opuslin.uk",
+    "browser": "158.0.8127.37",
+    "sha256": "69512bd2debcb7534a5b1a49f81cff9c292572f0f08a926506e43ffacc0d83be",
+    "duration": 50.114459643838366,
+    "expectedAttacks": 632,
+    "pitchCountsSha256": "9610dcab2abc2e19555577ce53c52bdc4d63e80a81b5259bf415e0590286d449",
+    "attacks": 632,
+    "seconds": 50.1,
+    "elapsed": 51.10120000004768,
+    "firstBar": 1,
+    "lastBar": 53,
+    "peak": 0.5276980400085449,
+    "distinctBars": 53,
+    "audibleWindows": 6,
+    "errors": [],
+    "scoreAttacks": 650,
+    "scorePitchCountsSha256": "d0b02b872dccf5646a848875517d681ae61715d6dc63827b30938fb969ee54e7",
+    "pitchDeltas": {
+      "79": -6,
+      "80": -6,
+      "83": -3,
+      "84": -3
+    }
+  },
+  "macdowell_op51_10": {
+    "id": "macdowell_op51_10",
+    "origin": "https://opuslin.uk",
+    "browser": "158.0.8127.37",
+    "sha256": "24fcfb86c8d1a538616b45fcb2a9be7d1c1df9768ac1f08fe6d21f7388cd1d10",
+    "duration": 204.02553052490356,
+    "expectedAttacks": 1090,
+    "pitchCountsSha256": "22b009c438a8026adfa13b9a9167930e5dfbb4820cd3d9dd267768d19f679a66",
+    "attacks": 1090,
+    "seconds": 204,
+    "elapsed": 204.9787000000477,
+    "firstBar": 1,
+    "lastBar": 90,
+    "peak": 0.5432034730911255,
+    "distinctBars": 90,
+    "audibleWindows": 21,
+    "errors": [],
+    "scoreAttacks": 1090,
+    "scorePitchCountsSha256": "22b009c438a8026adfa13b9a9167930e5dfbb4820cd3d9dd267768d19f679a66"
+  }
+}

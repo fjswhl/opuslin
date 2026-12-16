@@ -41,3 +41,34 @@ python3 "$scope/layouts.py" "$out/release/lyric-albums/macdowell-op51-6.mxl" \
   "$out/release/classics/grieg-op43-6.mxl" catalog/editions/piano-editorial/boulanger-dun-jardin-clair.musicxml \
   --baseline "$scope/layout-before.json" --output "$out/layout.json"
 ```
+
+## Release and listening
+
+The [release record](publication.json) covers 22 matched object digests before the catalogue update and 24 matching public file digests after it. All three replacements kept their numbers. At [25decaa](https://github.com/fjswhl/opuslin/actions/runs/49761110993) both production index files matched the local build after decompression.
+
+The [search report](search.json) covers 82 Chinese and international names on both phone and desktop, 24 legacy work links and 24 favourites saved with earlier titles on each. A search for [幽默曲](mobile.png) leads to [No. 7](desktop.png). Mobile checks also covered the earlier 43 terms, five spellings of [The Maiden’s Prayer](maiden.png) and 45 queries from the six-piece release. Tests keep the static results, the public score API and navigation checks separate.
+
+The [local](local.json) and [public](production.json) checks follow all three queues in order and seek through the endings. [Library filters](library.json) verify the complete file lists and one original download per album. See [Woodland Sketches](woodland.png) and [To a Water-lily](water-lily.png).
+
+[Uninterrupted playback](through.json) covered 45 minutes and 5 seconds at normal speed. All 22,107 attacks matched the pitch counts from the performance MIDI for each piece. The [48 exports](exports.json) also include the score versions, with 22,148 attacks. Ornament lengths vary with the performance timing.
+
+| Album | Tracks | Performance attacks | Score attacks |
+| --- | ---: | ---: | ---: |
+| [Lyric Pieces, Op.43](https://opuslin.uk/#albums/grieg-b5d356ccd7f1) | 6 | 5,081 | 5,081 |
+| [8 Humoresques, Op.101](https://opuslin.uk/#albums/dvorak-ff3cc356592b) | 8 | 10,978 | 11,001 |
+| [10 Woodland Sketches, Op.51](https://opuslin.uk/#albums/macdowell-f884ee0881ae) | 10 | 6,048 | 6,066 |
+
+Run the [shared browser checks](../verify/README.md) with this release and the restored files. Use these additional queries and include all retained IDs when checking complete performances.
+
+~~~sh
+origin=https://opuslin.uk
+lookup=artifacts/repertoire/classic-titles/verify.py
+python3 "$lookup" --scope "$scope" "$origin" "$out/mobile"
+python3 "$lookup" --scope "$scope" "$origin" "$out/desktop" --desktop
+python3 "$lookup" "$origin" "$out/earlier" --maiden
+python3 "$lookup" --scope artifacts/repertoire/classics "$origin" "$out/classics"
+python3 "$verify/through.py" "$scope" "$origin" "$out/through" $(tail -n +2 "$scope/catalogue.tsv" | cut -f7)
+python3 "$verify/check.py" "$scope" through "$out/through" "$out/through.json"
+node "$verify/compare-exports.mjs" "$scope" "$out/release" "$out/through.json"
+python3 "$verify/check.py" "$scope"
+~~~

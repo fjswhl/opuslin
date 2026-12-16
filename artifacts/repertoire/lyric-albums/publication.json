@@ -1,0 +1,127 @@
+{
+  "origin": "https://opuslin.uk",
+  "workflows": [
+    {
+      "conclusion": "success",
+      "databaseId": 49758771509,
+      "event": "push",
+      "headSha": "397671f1eb31b00f27ebebb87a7e59b55d4f2c1a",
+      "status": "completed",
+      "updatedAt": "2026-12-16T09:04:16Z",
+      "url": "https://github.com/fjswhl/opuslin/actions/runs/49758771509",
+      "workflowName": "Deploy to Cloudflare Workers"
+    },
+    {
+      "conclusion": "success",
+      "databaseId": 49758828485,
+      "event": "workflow_dispatch",
+      "headSha": "397671f1eb31b00f27ebebb87a7e59b55d4f2c1a",
+      "status": "completed",
+      "updatedAt": "2026-12-16T08:59:30Z",
+      "url": "https://github.com/fjswhl/opuslin/actions/runs/49758828485",
+      "workflowName": "Verify and upload catalog objects"
+    },
+    {
+      "conclusion": "success",
+      "databaseId": 49761110993,
+      "event": "push",
+      "headSha": "25decaa67d3a55a8cfad3650302abbdfe6ea33fe",
+      "status": "completed",
+      "updatedAt": "2026-12-16T09:17:16Z",
+      "url": "https://github.com/fjswhl/opuslin/actions/runs/49761110993",
+      "workflowName": "Deploy to Cloudflare Workers"
+    }
+  ],
+  "catalogSqlSha256": "c188fdbe5a4739e238a2cb0c5b96a9b84155ee1a5b5a6f486b04017ef4b35e04",
+  "existingNumbers": {
+    "pdmx_5194291": 631,
+    "pdmx_881876": 1219,
+    "pdmx_5876486": 1220
+  },
+  "publishedNumbers": {
+    "pdmx_5194291": 631,
+    "pdmx_881876": 1219,
+    "pdmx_5876486": 1220,
+    "grieg_op43_2": 3191,
+    "grieg_op43_3": 3192,
+    "grieg_op43_4": 3193,
+    "grieg_op43_5": 3194,
+    "dvorak_op101_1": 3195,
+    "dvorak_op101_2": 3196,
+    "dvorak_op101_3": 3197,
+    "dvorak_op101_4": 3198,
+    "dvorak_op101_5": 3199,
+    "dvorak_op101_6": 3200,
+    "dvorak_op101_8": 3201,
+    "macdowell_op51_2": 3202,
+    "macdowell_op51_3": 3203,
+    "macdowell_op51_4": 3204,
+    "macdowell_op51_5": 3205,
+    "macdowell_op51_6": 3206,
+    "macdowell_op51_7": 3207,
+    "macdowell_op51_9": 3208,
+    "macdowell_op51_10": 3209
+  },
+  "storedScoresTotalBefore": 3073,
+  "storedScoresTotalAfter": 3092,
+  "filesBeforeDatabaseChange": {
+    "grieg_op43_2": "65503d20098eb5cb0e8daecdab710112ab85ba354e47ff07c53b1e7a9420c7b6",
+    "grieg_op43_3": "9f4bf6b6dc83c34dbd61793e078c2911f85b38fd849c73cb14f32df1420a5897",
+    "grieg_op43_4": "0dc478d3822f7e30e4125c2994ee6020e242b0db0dca51a1de44e6acccdc55aa",
+    "grieg_op43_5": "7dc6fa815cf1dbd60388728d9948996c051308df6e8748cc8d2f511a75b8ebc7",
+    "dvorak_op101_1": "e75b0c04ec862a23efbf6dba47d07faff259e62cc2301d68431b69453476f0d7",
+    "dvorak_op101_2": "aa7198c4cc9b9628bc5443230ac7f0eeffbc3372b0a585093cb193f4a8b6a16e",
+    "dvorak_op101_3": "5395d548583a6d99370a21d5b0cbd155a1f739a951a7442ea4f5422135a1bbe7",
+    "dvorak_op101_4": "5d15a14c24f0d215ac8b3cee8a02b82e66226e7c77a01e74e6d493e54429f7d4",
+    "dvorak_op101_5": "5dfff5dc6cfa5d100038204688940ef977909081563de90f38228228ba7d052f",
+    "dvorak_op101_6": "3df8201f0117192657c1726c28b5bbaf61ff3cdd09f14ede7f530893eb9675a9",
+    "dvorak_op101_8": "1f385338a7210a6775f1972d67a918271fb132595f3386fd68d708426f8498cd",
+    "macdowell_op51_2": "c4e08230b5c6637a6fbf3c365f7c453459137b87067d3688cb9d19f805295da3",
+    "macdowell_op51_3": "1f44c2531f4cd98ffb9f2e8b956042bea895b95ee348775eeeeab6c08ab52a08",
+    "macdowell_op51_4": "de94db549ff68c561f6d2cfc72e94516344127bda15276c459da57a94de44e36",
+    "macdowell_op51_5": "f147419190a2cb10675fec83692f2d2c38b8b2300822cc5777e258c0fde8e726",
+    "macdowell_op51_6": "1ea98b7782975643405d14f8c94ddb26508416f48e9aa5612d9c98697326c0e7",
+    "macdowell_op51_7": "f56ebd276568483409600d9bf1a28f3b8840bd0541217394d78c1dd41d93a2a8",
+    "macdowell_op51_9": "69512bd2debcb7534a5b1a49f81cff9c292572f0f08a926506e43ffacc0d83be",
+    "macdowell_op51_10": "24fcfb86c8d1a538616b45fcb2a9be7d1c1df9768ac1f08fe6d21f7388cd1d10",
+    "pdmx_5194291": "c76273e03e5483c6c6f2fa54870ec4c35274bff44798e0d467d519e03e90da5d",
+    "pdmx_5876486": "28358e8015b06610b4dde36871d5e1220f60ff02a5908ee22937078af90d92d6",
+    "pdmx_881876": "585bbb3bc664728955c924d709b23cc11b799de6430e85ee7fe0b730f1486bb7"
+  },
+  "apiAfterDatabaseChange": {
+    "dvorak_op101_1": "e75b0c04ec862a23efbf6dba47d07faff259e62cc2301d68431b69453476f0d7",
+    "dvorak_op101_2": "aa7198c4cc9b9628bc5443230ac7f0eeffbc3372b0a585093cb193f4a8b6a16e",
+    "dvorak_op101_3": "5395d548583a6d99370a21d5b0cbd155a1f739a951a7442ea4f5422135a1bbe7",
+    "dvorak_op101_4": "5d15a14c24f0d215ac8b3cee8a02b82e66226e7c77a01e74e6d493e54429f7d4",
+    "dvorak_op101_5": "5dfff5dc6cfa5d100038204688940ef977909081563de90f38228228ba7d052f",
+    "dvorak_op101_6": "3df8201f0117192657c1726c28b5bbaf61ff3cdd09f14ede7f530893eb9675a9",
+    "dvorak_op101_7": "3dc358f73e7d6247523de74a5baac697fd252895e963ea16e5fec894e45b24f7",
+    "dvorak_op101_8": "1f385338a7210a6775f1972d67a918271fb132595f3386fd68d708426f8498cd",
+    "grieg_op43_2": "65503d20098eb5cb0e8daecdab710112ab85ba354e47ff07c53b1e7a9420c7b6",
+    "grieg_op43_3": "9f4bf6b6dc83c34dbd61793e078c2911f85b38fd849c73cb14f32df1420a5897",
+    "grieg_op43_4": "0dc478d3822f7e30e4125c2994ee6020e242b0db0dca51a1de44e6acccdc55aa",
+    "grieg_op43_5": "7dc6fa815cf1dbd60388728d9948996c051308df6e8748cc8d2f511a75b8ebc7",
+    "grieg_op43_6": "bc86a7d110b0234160763a534eabbd6519615b190732676c45b605131519037c",
+    "macdowell_op51_10": "24fcfb86c8d1a538616b45fcb2a9be7d1c1df9768ac1f08fe6d21f7388cd1d10",
+    "macdowell_op51_2": "c4e08230b5c6637a6fbf3c365f7c453459137b87067d3688cb9d19f805295da3",
+    "macdowell_op51_3": "1f44c2531f4cd98ffb9f2e8b956042bea895b95ee348775eeeeab6c08ab52a08",
+    "macdowell_op51_4": "de94db549ff68c561f6d2cfc72e94516344127bda15276c459da57a94de44e36",
+    "macdowell_op51_5": "f147419190a2cb10675fec83692f2d2c38b8b2300822cc5777e258c0fde8e726",
+    "macdowell_op51_6": "1ea98b7782975643405d14f8c94ddb26508416f48e9aa5612d9c98697326c0e7",
+    "macdowell_op51_7": "f56ebd276568483409600d9bf1a28f3b8840bd0541217394d78c1dd41d93a2a8",
+    "macdowell_op51_9": "69512bd2debcb7534a5b1a49f81cff9c292572f0f08a926506e43ffacc0d83be",
+    "pdmx_5194291": "c76273e03e5483c6c6f2fa54870ec4c35274bff44798e0d467d519e03e90da5d",
+    "pdmx_5876486": "28358e8015b06610b4dde36871d5e1220f60ff02a5908ee22937078af90d92d6",
+    "pdmx_881876": "585bbb3bc664728955c924d709b23cc11b799de6430e85ee7fe0b730f1486bb7"
+  },
+  "uncompressedAssets": {
+    "index.json-C0XlqnEk.gz": {
+      "bytes": 23330423,
+      "sha256": "ae567dcae0134864967bcf5e2f0371ef491b0fa089d4bf581a9993a0ca69c7b8"
+    },
+    "albums-BKEznwZP.json": {
+      "bytes": 556563,
+      "sha256": "07a8319d453f0cd6dd16d79efc07679b2ee69efd607ffda05387d915971a5762"
+    }
+  }
+}
