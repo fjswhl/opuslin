@@ -1235,3 +1235,4 @@ date	key	state	evidence	next
 2026-12-16	page:1493162	校订中	#959528 有 2437 次起音，12 处潜在重叠。	复核声部与谱内 CC BY 4.0 署名。
 2026-12-16	page:29277	进行中	《少女的祈祷》原有 NIFC 独奏谱 nifc_05ab2b3304e990 可播，中文检索无结果，作品页缺谱本关联。	核对原题和调性，关联现有谱本，复验曲谱、作品和作品集的中文检索与播放。
 2026-12-16	page:29277	待验收	《少女的祈祷》已关联 nifc_05ab2b3304e990，保留原谱与作品集顺序。本地 11 组词、旧收藏、手机端播放与末段跟谱通过。	线上复验 artifacts/repertoire/maidens-prayer/verify.py 并记录发布版本。
+2026-12-16	page:29277	已验收	《少女的祈祷》线上 7c9ac92286ea 的作品、作品集、曲谱和旧收藏已核，11 组检索各返回原谱 nifc_05ab2b3304e990，播放跟至第 44 小节，原谱哈希一致。	见 artifacts/repertoire/maidens-prayer/README.md。

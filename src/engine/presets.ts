@@ -1,4 +1,5 @@
 import { chineseComposerNames, editionCredit, publicComposer } from '../../catalog/composers';
+import { localizeScore, scoreTitleRevision } from '../../catalog/search';
 import type { Selections } from '../../catalog/discovery';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { getLocale, t } from '../i18n';
@@ -50,10 +51,13 @@ async function read<T>(path: string, signal?: AbortSignal): Promise<T> {
   return response.json();
 }
 const known = new Map<string, { score: ScorePreset; expires: number }>();
-function remember(score: ScorePreset) {
+function remember(item: ScorePreset) {
+  // The offline cache may hold metadata from before a title was translated.
+  const score = localizeScore(item);
   known.delete(score.id);
   known.set(score.id, { score, expires: Date.now() + 60_000 });
   if (known.size > 160) known.delete(known.keys().next().value!);
+  return score;
 }
 const editionUrls = import.meta.glob<string>('../../catalog/works/editions/*.ly', {
   query: '?url&no-inline', import: 'default', eager: true,
@@ -70,9 +74,7 @@ export async function getPreset(id: string, options?: { forOffline?: boolean; si
       void fetch(path, { priority: 'low' }).catch(() => {});
     return cached.score;
   }
-  const score = await read<ScorePreset>(path, options?.signal);
-  remember(score);
-  return score;
+  return remember(await read<ScorePreset>(path, options?.signal));
 }
 
 interface Page<T> {
@@ -80,7 +82,7 @@ interface Page<T> {
   next: string | number | null;
   total?: number;
 }
-function usePages<T>(path: string | null, onItem?: (item: T) => void, allPages = false) {
+function usePages<T>(path: string | null, mapItem?: (item: T) => T, allPages = false) {
   const [page, setPage] = useState<Page<T>>({ items: [], next: null });
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(false);
@@ -107,7 +109,7 @@ function usePages<T>(path: string | null, onItem?: (item: T) => void, allPages =
           if (next !== null) url.searchParams.set('after', String(next));
           const result = await read<Page<T>>(url.toString(), controller.signal);
           if (controller.signal.aborted) return;
-          if (onItem) result.items.forEach(onItem);
+          if (mapItem) result.items = result.items.map(mapItem);
           setPage(old => ({
             ...result,
             items: append ? [...old.items, ...result.items] : result.items,
@@ -120,7 +122,7 @@ function usePages<T>(path: string | null, onItem?: (item: T) => void, allPages =
         if (!controller.signal.aborted) setLoading(false);
       }
     },
-    [path, onItem, allPages],
+    [path, mapItem, allPages],
   );
   useEffect(() => {
     void load(null);
@@ -133,7 +135,10 @@ export const useScores = (composer = '', collection = '', selections: Selections
   if (composer) query.set('composer', composer);
   if (composer && collection) query.set('collection', collection);
   for (const [dimension, value] of Object.entries(selections)) if (value) query.set(dimension, value);
-  if (search) query.set('q', search);
+  if (search) {
+    query.set('q', search);
+    query.set('titles', scoreTitleRevision);
+  }
   return usePages<ScorePreset>(
     '/api/catalog/scores' + (query.size ? '?' + query : ''),
     remember,

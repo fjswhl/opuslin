@@ -1,6 +1,6 @@
 import { dimensions, matchesFacet, type Selections } from '../catalog/discovery';
 import { catalogComposer, editionCredit } from '../catalog/composers';
-import { localizeScore } from '../catalog/search';
+import { localizeScore, scoreTitleRevision } from '../catalog/search';
 import { discover } from './discovery';
 import formats from '../catalog/formats.json';
 import { storageKey } from '../catalog/objects.mjs';
@@ -215,6 +215,10 @@ export async function catalogApi(
           : [];
   for (const key of [...url.searchParams.keys()])
     if (!allowed.includes(key)) url.searchParams.delete(key);
+  // Pin our own revision after stripping caller parameters. Old clients and
+  // arbitrary query strings must use the same current metadata cache.
+  if (url.pathname === '/api/catalog/scores' || url.pathname.startsWith('/api/catalog/scores/'))
+    url.searchParams.set('titles', scoreTitleRevision);
   url.searchParams.sort();
   const key = new Request(url.toString());
   let response = await caches.default.match(key);

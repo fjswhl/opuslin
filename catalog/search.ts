@@ -1,4 +1,15 @@
 import translations from './score-titles.json';
+import { chineseComposerNames } from './composers';
+
+// Title and composer corrections invalidate both browser and edge search results,
+// including cached empty lists. Keep score-file URLs stable for offline readers.
+function titleRevision() {
+  const data = JSON.stringify([translations, chineseComposerNames]);
+  let hash = 2166136261;
+  for (let i = 0; i < data.length; i++) hash = Math.imul(hash ^ data.charCodeAt(i), 16777619);
+  return (hash >>> 0).toString(36);
+}
+export const scoreTitleRevision = titleRevision();
 
 // A published edition keeps its ID, source metadata and original file.
 const titles = new Map(Object.entries(translations));

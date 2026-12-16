@@ -19,7 +19,8 @@ stand = f'a[href="#stand/score/{sid}"]'
 
 
 def visit(route):
-    page = browser.new_page(locale="zh-CN", viewport=dict(width=390, height=844), has_touch=True)
+    context = browser.new_context(locale="zh-CN", viewport=dict(width=390, height=844), has_touch=True)
+    page = context.new_page()
     page.on("pageerror", lambda error: report["errors"].append(str(error)[:160]))
     page.goto(origin + "/#" + route, wait_until="domcontentloaded")
     field = page.locator(".record-search input")
@@ -36,6 +37,18 @@ def capture(page, name):
     assert page.evaluate("document.documentElement.scrollWidth <= innerWidth + 1")
 
 
+def seed_old_cache(page):
+    # Only this disposable Chrome profile gets the previous empty result and French-only metadata.
+    page.wait_for_function("navigator.serviceWorker.controller !== null", timeout=60000)
+    cached = dict(score, url="/api/catalog/files/" + score["sha256"] + ".mxl")
+    page.evaluate("""async ({q, score}) => {
+      const cache = await caches.open('pianora-pwa-catalog-v1');
+      const put = (url, data) => cache.put(url, Response.json(data, {headers: {Date: new Date().toUTCString()}}));
+      await put('/api/catalog/scores?' + new URLSearchParams({q}), {items: [], total: 0, next: null});
+      await put('/api/catalog/scores/' + score.id, score);
+    }""", dict(q=zh, score=cached))
+
+
 def query(page, term):
     def score_search(response):
         url = urlsplit(response.url)
@@ -45,6 +58,9 @@ def query(page, term):
     with page.expect_response(score_search, timeout=45000) as response:
         page.locator(".record-search input").fill(term)
     data = response.value.json()
+    if term == zh:
+        assert response.value.from_service_worker
+        report["searchRevision"] = parse_qs(urlsplit(response.value.url).query)["titles"][0]
     ids = [s["id"] for s in data["items"]]
     print(term, data["total"], sid in ids, flush=True)
     assert sid in ids
@@ -62,17 +78,25 @@ def query(page, term):
 with sync_playwright() as pw:
     browser = pw.chromium.launch(channel="chrome")
     page = visit("library")
+    seed_old_cache(page)
     for term in (zh, "少女的祈禱", "少女祈祷", "《少女的祈祷》", "巴达捷夫斯卡 少女的祈祷",
                  "巴达捷夫斯卡少女的祈祷", "少女祈禱", "La prière d'une vierge", en, "The Maiden’s Prayer", "少女的祈祷 Op. 4"):
         query(page, term)
         if term == zh:
             capture(page, "search")
-    page.close()
+    # A separate tab reads the saved metadata without the search tab's in-memory results.
+    tab = page.context.new_page()
+    tab.on("pageerror", lambda error: report["errors"].append(str(error)[:160]))
+    tab.goto(origin + "/#stand/score/" + sid, wait_until="domcontentloaded")
+    expect(tab.locator(".stand-title h1")).to_have_text(zh, timeout=45000)
+    report["cachedStandTitle"] = tab.locator(".stand-title h1").inner_text()
+    tab.close()
+    page.context.close()
 
     page = visit("composers")
     page.locator(".record-search input").fill("巴达捷夫斯卡")
     expect(page.locator('[id="composer-Bądarzewska"]')).to_be_visible(timeout=30000)
-    page.close()
+    page.context.close()
 
     page = visit("records")
     # An old favourite still holds the French title from the published source.
@@ -85,7 +109,7 @@ with sync_playwright() as pw:
     page.locator(".record-search input").fill(zh)
     expect(page.locator(".music-group").locator(stand)).to_have_count(1)
     expect(page.locator(".music-caption h3")).to_have_text(zh)
-    page.close()
+    page.context.close()
 
     page = visit("albums")
     page.locator(".record-search input").fill(zh)
@@ -96,7 +120,7 @@ with sync_playwright() as pw:
     expect(tracks.first.locator(stand)).to_have_count(1)
     expect(page.locator(".set-tracks").locator(stand)).to_have_count(1)
     capture(page, "album")
-    page.close()
+    page.context.close()
 
     page = visit("works")
     page.locator(".record-search input").fill(zh)
@@ -128,7 +152,7 @@ with sync_playwright() as pw:
                   bar=int(page.locator(".follow-highlight").get_attribute("data-bar")))
     capture(page, "play")
     page.locator("#playBtn").click()
-    page.close()
+    page.context.close()
     browser.close()
 assert not report["errors"], report["errors"]
 (out / "verified.json").write_text(json.dumps(report, ensure_ascii=False, indent=2) + "\n")
