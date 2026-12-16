@@ -79,6 +79,8 @@ Select `concert-repertoire` in the publishing workflow to restore the archive. R
 
 ## Additional piano collections
 
+[Keyboard sonatas, fantasia and palindrome](collections/keyboard-cabinet.json) adds the twelve movements of Dussek’s six easy sonatas, C. P. E. Bach’s Fantasia H. 291 and Reicha’s Harmonie rétrograde. See the [editorial notes and source credits](editions/keyboard-cabinet/README.md).
+
 [American piano dances and marches](collections/piano-dances.json) includes Stephen Foster, William Krell, Abe Holzmann and Jelly Roll Morton. The [edition notes](editions/piano-dances/README.md) document five source files, licenses and changes to playback and layout.
 
 [Simeón Roncal’s 20 Cuecas para piano](collections/roncal-cuecas.json) contains the complete solo piano album in first-edition order. The [edition notes](editions/roncal-cuecas/README.md) credit Arold Valda for Nos. 1–4 and document sixteen new Opuslin transcriptions.
