@@ -62,6 +62,47 @@ function fitPageLabels(svg: SVGSVGElement) {
   }
 }
 
+// VexFlow can give a mid-bar clef and grace notes the same x coordinate.
+// Use the space already reserved for both, before the main chord.
+function separateGraceClefs(svg: SVGSVGElement) {
+  const graceNotes = svg.querySelectorAll('.vf-modifiers > .vf-stavenote');
+  for (const modifiers of new Set([...graceNotes].map(n => n.parentElement!))) {
+    const note = modifiers.parentElement?.querySelector<SVGGElement>(':scope > .vf-note');
+    if (!note) continue;
+    const grace = [...modifiers.querySelectorAll<SVGGElement>(':scope > .vf-stavenote')];
+    const boxes = grace.map(n => n.getBBox());
+    const left = Math.min(...boxes.map(b => b.x));
+    const right = Math.max(...boxes.map(b => b.x + b.width));
+    const paths = [...modifiers.querySelectorAll<SVGPathElement>(':scope > path')].map(p => p.getBBox());
+    const clef = paths.find(p => Math.abs(p.x - left) < 2 && p.width > 18 && p.width < 23 && p.height > 24);
+    if (!clef) continue;
+    const ink: SVGGraphicsElement[] = [...grace, ...modifiers.querySelectorAll<SVGGElement>(':scope > .vf-ledgers')];
+    const dx = clef.x + clef.width + 4 - Math.min(...ink.map(n => n.getBBox().x));
+    const limit = Math.min(note.getBBox().x, ...paths.filter(p => p !== clef).map(p => p.x));
+    if (right + dx + 2 > limit) continue;
+    if (grace.length > 1) {
+      // Beamed grace stems and beams live directly under the measure.
+      const measure = modifiers.closest('.vf-measure');
+      if (!measure) continue;
+      const strokes = [...measure.querySelectorAll<SVGPathElement>(':scope > .vf-stem, :scope > .vf-beam')].filter(path => {
+        const box = path.getBBox();
+        return box.x >= left - 1 && box.x + box.width <= right + 1;
+      });
+      if (strokes.filter(n => n.matches('.vf-stem')).length !== grace.length) continue;
+      ink.push(...strokes);
+    }
+    if (ink.some(n => n.hasAttribute('transform'))) continue;
+    const slur = modifiers.querySelector<SVGGElement>(':scope > .vf-stavetie');
+    if (slur) {
+      // Move the left endpoint with the grace, keeping the other end fixed.
+      const { x, width } = slur.getBBox();
+      if (width <= dx || slur.hasAttribute('transform')) continue;
+      slur.setAttribute('transform', `translate(${x + dx},0) scale(${1 - dx / width},1) translate(${-x},0)`);
+    }
+    for (const n of ink) n.setAttribute('transform', `translate(${dx},0)`);
+  }
+}
+
 function readSvgDimension(svg: SVGSVGElement): { width: number; height: number } {
   const attrW = parseFloat(svg.getAttribute('width') || '');
   const attrH = parseFloat(svg.getAttribute('height') || '');
@@ -141,46 +182,81 @@ function systemInks(svg: SVGSVGElement, count: number, unitPx: number) {
   });
 }
 
-// OSMD fixes the staff count at load time. Some piano scores introduce an
-// extra staff at a system break. Only shorten the engraving copy when the
-// entire hidden staff consists of independent, invisible full-bar rests.
-function twoStaffOpening(xml: string) {
+// OSMD chooses a fixed staff count at load time. Some solo piano scores
+// switch at system breaks. Keep the original for every three-staff passage
+// and render the other passages from a two-staff copy, with the same bar
+// numbers, clef changes and absolute timestamps.
+function pianoPassages(xml: string) {
   if (!xml.includes('<staff-details')) return;
   const doc = new DOMParser().parseFromString(xml, 'application/xml');
   const parts = doc.querySelectorAll('score-partwise > part');
   if (parts.length !== 1) return;
-  const bars = [...parts[0].querySelectorAll('measure')];
-  const staves = parts[0].querySelectorAll('attributes > staves');
-  const changes = parts[0].querySelectorAll('staff-details[number="3"][print-object]');
-  if (staves.length !== 1 || staves[0].textContent !== '3' || changes.length !== 2 ||
-      changes[0].closest('measure') !== bars[0] || changes[0].getAttribute('print-object') !== 'no' ||
-      changes[1].getAttribute('print-object') !== 'yes') return;
-  const start = bars.findIndex(bar => bar.contains(changes[1]));
-  if (start < 1 || !bars[start].querySelector('print[new-system="yes"], print[new-page="yes"]')) return;
-  for (const bar of bars.slice(0, start)) {
-    const third = [...bar.querySelectorAll('staff')].filter(s => s.textContent === '3');
-    const rest = third[0]?.parentElement;
-    const backup = rest?.previousElementSibling;
-    if (third.length !== 1 || !rest?.matches('note[print-object="no"]') ||
-        rest.nextElementSibling?.matches(':not(barline:last-child)') ||
-        !rest.querySelector('rest[measure="yes"]') || !backup?.matches('backup') ||
-        backup.querySelector('duration')?.textContent !== rest.querySelector('duration')?.textContent) return;
-    rest.remove();
-    backup.remove();
+  const part = parts[0];
+  const bars = [...part.querySelectorAll('measure')];
+  const staves = part.querySelectorAll('attributes > staves');
+  if (staves.length !== 1 || staves[0].textContent !== '3') return;
+
+  const ranges: { start: number; end: number; hidden: boolean }[] = [];
+  let hidden = false;
+  for (const [index, bar] of bars.entries()) {
+    const flags = bar.querySelectorAll('staff-details[number="3"][print-object]');
+    if (flags.length > 1) return;
+    if (flags.length) hidden = flags[0].getAttribute('print-object') === 'no';
+    if (ranges.at(-1)?.hidden !== hidden) {
+      if (index && !bar.querySelector('print[new-system="yes"], print[new-page="yes"]')) return;
+      ranges.push({ start: index + 1, end: index + 1, hidden });
+    }
+    ranges.at(-1)!.end = index + 1;
   }
-  for (const bar of bars.slice(start)) bar.remove();
+  // Every range needs a layout pass. Keep all staves for frequent switches.
+  if (ranges.length > 8) return;
+  const last = ranges.filter(range => range.hidden).at(-1);
+  if (!last) return;
+  for (const bar of bars.slice(last.end)) bar.remove();
+  for (const range of ranges) {
+    if (range.start > last.end) break;
+    for (const bar of bars.slice(range.start - 1, range.end)) {
+      const third = [...bar.querySelectorAll('staff')].filter(s => s.textContent === '3');
+      if (range.hidden) {
+        // Never discard pitches, visible rests or directions from a passage
+        // being drawn. A hidden staff must be just one full-bar spacer.
+        const rest = third[0]?.parentElement;
+        const backup = rest?.previousElementSibling;
+        if (third.length !== 1 || !rest?.matches('note[print-object="no"]') ||
+            rest.nextElementSibling?.matches(':not(barline:last-child)') ||
+            !rest.querySelector('rest[measure="yes"]') || !backup?.matches('backup') ||
+            backup.querySelector('duration')?.textContent !== rest.querySelector('duration')?.textContent) return;
+        rest.remove();
+        backup.remove();
+      } else {
+        // Earlier bars in this copy supply context only. Their actual music
+        // is drawn from the original. Require independent, trailing voices.
+        for (const staff of third) if (staff.parentElement?.matches('direction')) staff.parentElement.remove();
+        const note = third.find(s => s.parentElement?.matches('note'))?.parentElement;
+        const backup = note?.previousElementSibling;
+        if (!backup?.matches('backup')) return;
+        const children = [...bar.children];
+        const tail = children.slice(children.indexOf(backup));
+        for (const child of tail) {
+          if (child.matches('barline')) continue;
+          if (!child.matches('backup') && !(child.matches('note') && child.querySelector('staff')?.textContent === '3')) return;
+          child.remove();
+        }
+        if (third.some(staff => bar.contains(staff))) return;
+      }
+    }
+  }
   staves[0].textContent = '2';
-  for (const node of parts[0].querySelectorAll('clef[number="3"], staff-details[number="3"]')) node.remove();
-  return { xml: new XMLSerializer().serializeToString(doc), start };
+  for (const node of part.querySelectorAll('clef[number="3"], staff-details[number="3"]')) node.remove();
+  const short = new XMLSerializer().serializeToString(doc);
+  return ranges.map(({ start, end, hidden }) => ({ start, end, xml: hidden ? short : xml }));
 }
 
 export async function renderMusicXmlToSvgPages(xmlText: string, measureOrder?: number[], compact = false): Promise<string[]> {
-  const opening = twoStaffOpening(xmlText);
-  const first = await engravePages(opening?.xml ?? xmlText, compact);
-  if (opening) {
-    // Render the continuation from the full document so clefs, absolute
-    // timestamps, repeat positions and printed bar numbers keep their context.
-    const rest = await engravePages(xmlText, compact, opening.start + 1);
+  const passages = pianoPassages(xmlText) ?? [{ xml: xmlText, start: 1, end: undefined }];
+  const first = await engravePages(passages[0].xml, compact, 1, passages[0].end);
+  for (const { xml, start, end } of passages.slice(1)) {
+    const rest = await engravePages(xml, compact, start, end);
     for (const row of rest.rows) row.page += first.pages.length;
     for (const measure of rest.measures) measure.row += first.rows.length;
     first.svgStrings.push(...rest.svgStrings);
@@ -193,7 +269,7 @@ export async function renderMusicXmlToSvgPages(xmlText: string, measureOrder?: n
   return svgStrings;
 }
 
-async function engravePages(xmlText: string, compact: boolean, drawFromMeasureNumber = 1) {
+async function engravePages(xmlText: string, compact: boolean, drawFromMeasureNumber = 1, drawUpToMeasureNumber?: number) {
   const { OpenSheetMusicDisplay } = await import('opensheetmusicdisplay');
 
   const host = document.createElement('div');
@@ -210,6 +286,7 @@ async function engravePages(xmlText: string, compact: boolean, drawFromMeasureNu
       autoResize: false,
       pageFormat: 'A4_P',
       ...(drawFromMeasureNumber > 1 ? { drawFromMeasureNumber } : {}),
+      ...(drawUpToMeasureNumber ? { drawUpToMeasureNumber } : {}),
       drawTitle: drawFromMeasureNumber === 1,
       drawSubtitle: drawFromMeasureNumber === 1,
       drawComposer: drawFromMeasureNumber === 1,
@@ -220,18 +297,29 @@ async function engravePages(xmlText: string, compact: boolean, drawFromMeasureNu
       drawingParameters: 'compacttight',
     });
 
+    // Keep the short vertical gaps of compacttight. Its horizontal factor
+    // (0.65) can put the last notes of a tuplet on the following barline.
+    osmd.EngravingRules.VoiceSpacingMultiplierVexflow = 0.8;
     await osmd.load(engravingSource(xmlText));
     osmd.render();
 
-    // A dense tuplet can push the closing chord beyond the last barline.
-    // Reflow once before capturing both SVG and follow-score coordinates.
-    const last = osmd.GraphicSheet?.MusicPages.at(-1)?.MusicSystems.at(-1)?.GraphicalMeasures.at(-1);
-    if (last?.some(measure => {
-      const pos = measure.PositionAndShape;
-      const end = measure.staffEntries.at(-1)?.PositionAndShape.AbsolutePosition.x;
-      return end !== undefined && end >= pos.AbsolutePosition.x + pos.BorderRight;
-    })) {
-      host.style.width = `${Math.round(renderWidth * 1.05)}px`;
+    // A long measure may already have a system to itself. Check both
+    // staves of those systems as well as the final bar. Allow half a
+    // notehead beyond the last anchor and bound the change in print size.
+    const laidOut = osmd.GraphicSheet?.MusicPages ?? [];
+    const finalBar = laidOut.at(-1)?.MusicSystems.at(-1)?.GraphicalMeasures.at(-1);
+    const crowded = laidOut.some(page => page.MusicSystems.some(system => {
+      const columns = system.GraphicalMeasures;
+      const last = columns.at(-1);
+      return (columns.length === 1 || last === finalBar) && last?.some(measure => {
+        const pos = measure.PositionAndShape;
+        const end = measure.staffEntries.at(-1)?.PositionAndShape.AbsolutePosition.x;
+        return end !== undefined && end + 0.6 >= pos.AbsolutePosition.x + pos.BorderRight;
+      });
+    }));
+    if (crowded) {
+      // Reflow once before capturing both SVG and follow-score coordinates.
+      host.style.width = `${Math.round(renderWidth * 1.15)}px`;
       osmd.render();
     }
 
@@ -249,6 +337,7 @@ async function engravePages(xmlText: string, compact: boolean, drawFromMeasureNu
     await embedMusicText(svgElements);
     const drawings = svgElements.map((svg, page) => {
       fitPageLabels(svg);
+      separateGraceClefs(svg);
       const inks = systemInks(svg, musicPages[page]?.MusicSystems.length ?? 0, unitPx);
       const { source, box } = serializeNormalizedSvg(svg, unitPx);
       svgStrings.push(source);

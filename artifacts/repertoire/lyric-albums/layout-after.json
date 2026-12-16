@@ -1,0 +1,376 @@
+{
+  "macdowell-op51-6": {
+    "sha256": "1ea98b7782975643405d14f8c94ddb26508416f48e9aa5612d9c98697326c0e7",
+    "modes": [
+      {
+        "compact": false,
+        "pages": 4,
+        "rows": 8,
+        "bars": 55,
+        "ms": 516,
+        "staves": [
+          [
+            1,
+            3
+          ],
+          [
+            17,
+            2
+          ],
+          [
+            33,
+            3
+          ],
+          [
+            47,
+            2
+          ]
+        ],
+        "expected": [
+          [
+            1,
+            3
+          ],
+          [
+            17,
+            2
+          ],
+          [
+            33,
+            3
+          ],
+          [
+            47,
+            2
+          ]
+        ],
+        "heads": "57e41ce90ff53d2ddb9795424757b1f813d51d07ec1d39cf9c946a14a7fe4dfd",
+        "timeline": "cc733a4f6740bdcd3f32f759e78fe0e4295e1c3439caa4e32c71228469fe9c13",
+        "failures": []
+      },
+      {
+        "compact": true,
+        "pages": 9,
+        "rows": 16,
+        "bars": 55,
+        "ms": 210,
+        "staves": [
+          [
+            1,
+            3
+          ],
+          [
+            17,
+            2
+          ],
+          [
+            33,
+            3
+          ],
+          [
+            47,
+            2
+          ]
+        ],
+        "expected": [
+          [
+            1,
+            3
+          ],
+          [
+            17,
+            2
+          ],
+          [
+            33,
+            3
+          ],
+          [
+            47,
+            2
+          ]
+        ],
+        "heads": "57e41ce90ff53d2ddb9795424757b1f813d51d07ec1d39cf9c946a14a7fe4dfd",
+        "timeline": "cc733a4f6740bdcd3f32f759e78fe0e4295e1c3439caa4e32c71228469fe9c13",
+        "failures": []
+      }
+    ]
+  },
+  "macdowell-op51-6-note": {
+    "sha256": "1ea98b7782975643405d14f8c94ddb26508416f48e9aa5612d9c98697326c0e7",
+    "modes": [
+      {
+        "compact": false,
+        "pages": 3,
+        "rows": 7,
+        "bars": 55,
+        "ms": 141,
+        "staves": [
+          [
+            1,
+            3
+          ]
+        ],
+        "expected": [
+          [
+            1,
+            3
+          ]
+        ],
+        "heads": "16e461654a10eb5139d099fcd57f105923ebc32038ea482a139c3ccae8b5690d",
+        "timeline": "cc733a4f6740bdcd3f32f759e78fe0e4295e1c3439caa4e32c71228469fe9c13",
+        "failures": []
+      },
+      {
+        "compact": true,
+        "pages": 8,
+        "rows": 14,
+        "bars": 55,
+        "ms": 143,
+        "staves": [
+          [
+            1,
+            3
+          ]
+        ],
+        "expected": [
+          [
+            1,
+            3
+          ]
+        ],
+        "heads": "16e461654a10eb5139d099fcd57f105923ebc32038ea482a139c3ccae8b5690d",
+        "timeline": "cc733a4f6740bdcd3f32f759e78fe0e4295e1c3439caa4e32c71228469fe9c13",
+        "failures": []
+      }
+    ]
+  },
+  "macdowell-op51-6-no-break": {
+    "sha256": "1ea98b7782975643405d14f8c94ddb26508416f48e9aa5612d9c98697326c0e7",
+    "modes": [
+      {
+        "compact": false,
+        "pages": 3,
+        "rows": 7,
+        "bars": 55,
+        "ms": 110,
+        "staves": [
+          [
+            1,
+            3
+          ]
+        ],
+        "expected": [
+          [
+            1,
+            3
+          ]
+        ],
+        "heads": "16e461654a10eb5139d099fcd57f105923ebc32038ea482a139c3ccae8b5690d",
+        "timeline": "cc733a4f6740bdcd3f32f759e78fe0e4295e1c3439caa4e32c71228469fe9c13",
+        "failures": []
+      },
+      {
+        "compact": true,
+        "pages": 8,
+        "rows": 14,
+        "bars": 55,
+        "ms": 130,
+        "staves": [
+          [
+            1,
+            3
+          ]
+        ],
+        "expected": [
+          [
+            1,
+            3
+          ]
+        ],
+        "heads": "16e461654a10eb5139d099fcd57f105923ebc32038ea482a139c3ccae8b5690d",
+        "timeline": "cc733a4f6740bdcd3f32f759e78fe0e4295e1c3439caa4e32c71228469fe9c13",
+        "failures": []
+      }
+    ]
+  },
+  "macdowell-op51-6-anchor": {
+    "sha256": "1ea98b7782975643405d14f8c94ddb26508416f48e9aa5612d9c98697326c0e7",
+    "modes": [
+      {
+        "compact": false,
+        "pages": 3,
+        "rows": 7,
+        "bars": 55,
+        "ms": 112,
+        "staves": [
+          [
+            1,
+            3
+          ]
+        ],
+        "expected": [
+          [
+            1,
+            3
+          ]
+        ],
+        "heads": "16e461654a10eb5139d099fcd57f105923ebc32038ea482a139c3ccae8b5690d",
+        "timeline": "cc733a4f6740bdcd3f32f759e78fe0e4295e1c3439caa4e32c71228469fe9c13",
+        "failures": []
+      },
+      {
+        "compact": true,
+        "pages": 8,
+        "rows": 14,
+        "bars": 55,
+        "ms": 121,
+        "staves": [
+          [
+            1,
+            3
+          ]
+        ],
+        "expected": [
+          [
+            1,
+            3
+          ]
+        ],
+        "heads": "16e461654a10eb5139d099fcd57f105923ebc32038ea482a139c3ccae8b5690d",
+        "timeline": "cc733a4f6740bdcd3f32f759e78fe0e4295e1c3439caa4e32c71228469fe9c13",
+        "failures": []
+      }
+    ]
+  },
+  "grieg-op43-6": {
+    "sha256": "bc86a7d110b0234160763a534eabbd6519615b190732676c45b605131519037c",
+    "modes": [
+      {
+        "compact": false,
+        "pages": 6,
+        "rows": 19,
+        "bars": 72,
+        "ms": 366,
+        "staves": [
+          [
+            1,
+            2
+          ],
+          [
+            37,
+            3
+          ]
+        ],
+        "expected": [
+          [
+            1,
+            2
+          ],
+          [
+            37,
+            3
+          ]
+        ],
+        "heads": "6291d8dee2ea16fb97b5d52cf9b6e101890a3eecf4e77f3e6aaf19308fe97c45",
+        "timeline": "bd660061054ecf431348c37d2bc4d022c54ed29f909ce70b398a01f0d577f057",
+        "failures": []
+      },
+      {
+        "compact": true,
+        "pages": 17,
+        "rows": 39,
+        "bars": 72,
+        "ms": 334,
+        "staves": [
+          [
+            1,
+            2
+          ],
+          [
+            37,
+            3
+          ]
+        ],
+        "expected": [
+          [
+            1,
+            2
+          ],
+          [
+            37,
+            3
+          ]
+        ],
+        "heads": "6291d8dee2ea16fb97b5d52cf9b6e101890a3eecf4e77f3e6aaf19308fe97c45",
+        "timeline": "bd660061054ecf431348c37d2bc4d022c54ed29f909ce70b398a01f0d577f057",
+        "failures": []
+      }
+    ]
+  },
+  "boulanger-dun-jardin-clair": {
+    "sha256": "fca194d990920ec6541b1e6b44cd94753efdc0f3c2dd675de36d423e1b128f5f",
+    "modes": [
+      {
+        "compact": false,
+        "pages": 4,
+        "rows": 9,
+        "bars": 62,
+        "ms": 200,
+        "staves": [
+          [
+            1,
+            2
+          ],
+          [
+            56,
+            3
+          ]
+        ],
+        "expected": [
+          [
+            1,
+            2
+          ],
+          [
+            56,
+            3
+          ]
+        ],
+        "heads": "6759041080c7622ff133178b6179aca126315dcccff9b7433aaead2e1c0f2d0c",
+        "timeline": "a88bde1ffe751eec902f95afbe6b901b760edbb2f52ff617b1adcc6b14b4a674",
+        "failures": []
+      },
+      {
+        "compact": true,
+        "pages": 9,
+        "rows": 17,
+        "bars": 62,
+        "ms": 198,
+        "staves": [
+          [
+            1,
+            2
+          ],
+          [
+            56,
+            3
+          ]
+        ],
+        "expected": [
+          [
+            1,
+            2
+          ],
+          [
+            56,
+            3
+          ]
+        ],
+        "heads": "6759041080c7622ff133178b6179aca126315dcccff9b7433aaead2e1c0f2d0c",
+        "timeline": "a88bde1ffe751eec902f95afbe6b901b760edbb2f52ff617b1adcc6b14b4a674",
+        "failures": []
+      }
+    ]
+  }
+}

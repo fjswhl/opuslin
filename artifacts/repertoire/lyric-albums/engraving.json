@@ -1,0 +1,838 @@
+{
+  "pdmx_5194291": {
+    "reengraving": {
+      "id": "grieg-op43-1",
+      "bars": 42,
+      "duration": "168",
+      "barsReengraved": 42,
+      "durationReengraved": "168",
+      "heads": 828,
+      "grace": 0,
+      "graceDifference": 0,
+      "pages": 3,
+      "times": [],
+      "sourceOnly": [],
+      "exportOnly": []
+    },
+    "allHeads": {
+      "published": 828,
+      "other": 828,
+      "same": 828,
+      "diff": {}
+    },
+    "browser": {
+      "pages": 4,
+      "notes": 937,
+      "seconds": 75.2,
+      "format": "musicxml",
+      "pitchHash": "ed5c4ff58fc3769c1b4811efef1b33f526fd3fc57b2f52874c91bcfa94095d16",
+      "sha256": "c76273e03e5483c6c6f2fa54870ec4c35274bff44798e0d467d519e03e90da5d"
+    },
+    "previousEdition": {
+      "published": 828,
+      "other": 812,
+      "same": 778,
+      "diff": {
+        "2": [
+          "+76@11/4*1/4",
+          "-78@11/4*1/4"
+        ],
+        "7": [
+          "+74@7/4*1/4",
+          "+74@13/4*1/4",
+          "+74@15/4*1/4",
+          "-73@7/4*1/4",
+          "-67@13/4*1/4",
+          "-67@15/4*1/4"
+        ],
+        "8": [
+          "+57@5/2*1/4",
+          "-59@5/2*1/4"
+        ],
+        "10": [
+          "+78@3*1/4",
+          "+80@13/4*1/4",
+          "+81@7/2*1/4",
+          "+85@15/4*1/4",
+          "+49@1/2*1/4",
+          "+54@9/4*1/4",
+          "+61@5/2*1/4",
+          "+69@11/4*1/4",
+          "-52@1/2*1/4",
+          "-54@2*1/4",
+          "-61@9/4*1/4",
+          "-69@5/2*1/4",
+          "-78@11/4*1/4",
+          "-80@3*1/4",
+          "-81@13/4*1/4",
+          "-85@7/2*1/4"
+        ],
+        "12": [
+          "+62@5/2*1/4",
+          "-66@5/2*1/4"
+        ],
+        "14": [
+          "+71@7/4*1/4",
+          "+75@7/4*1/4",
+          "-73@7/4*1/4",
+          "-76@7/4*1/4"
+        ],
+        "15": [
+          "+71@1*1/4",
+          "+78@7/4*1/4",
+          "-69@1*1/4",
+          "-90@7/4*1/4"
+        ],
+        "16": [
+          "+78@0*2",
+          "+78@2*2",
+          "+74@1*1/4",
+          "+73@5/4*1/4",
+          "+71@3/2*1/4",
+          "+66@7/4*1/4",
+          "+74@3*1/4",
+          "+73@13/4*1/4",
+          "+71@7/2*1/4",
+          "+67@15/4*1/4",
+          "+47@1/4*1/4",
+          "+54@1/2*1/4",
+          "+62@3/4*1/4",
+          "+47@9/4*1/4",
+          "+55@5/2*1/4",
+          "+62@11/4*1/4"
+        ],
+        "18": [
+          "+47@5/4*1/4",
+          "-49@5/4*1/4"
+        ],
+        "19": [
+          "+66@1*1/2",
+          "-66@1*1/4"
+        ],
+        "25": [
+          "+66@11/4*1/4",
+          "+59@7/2*1/4",
+          "-69@11/4*1/4",
+          "-57@7/2*1/4"
+        ],
+        "27": [
+          "+69@3/2*1/4",
+          "+49@1/2*1/4",
+          "-52@1/2*1/4",
+          "-68@3/2*1/4"
+        ],
+        "28": [
+          "+72@0*3/4",
+          "+72@3*1/4",
+          "+52@1/4*1/4",
+          "-69@0*3/4",
+          "-73@3*1/4",
+          "-48@1/4*1/4"
+        ],
+        "32": [
+          "+71@3*1/4",
+          "+54@5/2*1/4",
+          "-56@5/2*1/4",
+          "-75@3*1/4"
+        ],
+        "33": [
+          "+55@5/2*1/4",
+          "-54@5/2*1/4"
+        ],
+        "34": [
+          "+49@13/4*1/4",
+          "+57@7/2*1/4",
+          "+64@15/4*1/4",
+          "-49@3*1/4",
+          "-57@13/4*1/4",
+          "-64@7/2*1/4"
+        ],
+        "39": [
+          "+69@3/4*1/4",
+          "-66@3/4*1/4"
+        ]
+      }
+    }
+  },
+  "grieg_op43_2": {
+    "reengraving": {
+      "id": "grieg-op43-2",
+      "bars": 31,
+      "duration": "90",
+      "barsReengraved": 31,
+      "durationReengraved": "90",
+      "heads": 432,
+      "grace": 4,
+      "graceDifference": 0,
+      "pages": 2,
+      "times": [],
+      "sourceOnly": [],
+      "exportOnly": []
+    },
+    "allHeads": {
+      "published": 490,
+      "other": 490,
+      "same": 490,
+      "diff": {}
+    },
+    "browser": {
+      "pages": 2,
+      "notes": 436,
+      "seconds": 51.1,
+      "format": "musicxml",
+      "pitchHash": "d6348f83a8ad6e646e98040cd5d1ddf38c4356de4d5aa7f0ecdbd03313380134",
+      "sha256": "65503d20098eb5cb0e8daecdab710112ab85ba354e47ff07c53b1e7a9420c7b6"
+    }
+  },
+  "grieg_op43_3": {
+    "reengraving": {
+      "id": "grieg-op43-3",
+      "bars": 35,
+      "duration": "140",
+      "barsReengraved": 35,
+      "durationReengraved": "140",
+      "heads": 509,
+      "grace": 9,
+      "graceDifference": 0,
+      "pages": 2,
+      "times": [],
+      "sourceOnly": [],
+      "exportOnly": []
+    },
+    "allHeads": {
+      "published": 545,
+      "other": 545,
+      "same": 545,
+      "diff": {}
+    },
+    "browser": {
+      "pages": 2,
+      "notes": 518,
+      "seconds": 111.13,
+      "format": "musicxml",
+      "pitchHash": "36f9f08e07ce41ce334eb6ee42d606947021a5d68f779e8196af89a8177363e4",
+      "sha256": "9f4bf6b6dc83c34dbd61793e078c2911f85b38fd849c73cb14f32df1420a5897"
+    }
+  },
+  "grieg_op43_4": {
+    "reengraving": {
+      "id": "grieg-op43-4",
+      "bars": 39,
+      "duration": "108",
+      "barsReengraved": 39,
+      "durationReengraved": "108",
+      "heads": 484,
+      "grace": 0,
+      "graceDifference": 0,
+      "pages": 2,
+      "times": [],
+      "sourceOnly": [],
+      "exportOnly": []
+    },
+    "allHeads": {
+      "published": 493,
+      "other": 493,
+      "same": 493,
+      "diff": {}
+    },
+    "browser": {
+      "pages": 2,
+      "notes": 880,
+      "seconds": 72.33,
+      "format": "musicxml",
+      "pitchHash": "b171b8791e4f89d93574db6d54e80bfdacf55af060577614e03059e9e00a3d34",
+      "sha256": "0dc478d3822f7e30e4125c2994ee6020e242b0db0dca51a1de44e6acccdc55aa"
+    }
+  },
+  "grieg_op43_5": {
+    "reengraving": {
+      "id": "grieg-op43-5",
+      "bars": 36,
+      "duration": "72",
+      "barsReengraved": 36,
+      "durationReengraved": "72",
+      "heads": 653,
+      "grace": 12,
+      "graceDifference": 0,
+      "pages": 2,
+      "times": [],
+      "sourceOnly": [],
+      "exportOnly": []
+    },
+    "allHeads": {
+      "published": 666,
+      "other": 666,
+      "same": 666,
+      "diff": {}
+    },
+    "browser": {
+      "pages": 3,
+      "notes": 659,
+      "seconds": 88.53,
+      "format": "musicxml",
+      "pitchHash": "7cf79473d9ad4811021ee82833ca9929e1c46a50f46bcbe0354f6519deaafbe4",
+      "sha256": "7dc6fa815cf1dbd60388728d9948996c051308df6e8748cc8d2f511a75b8ebc7"
+    }
+  },
+  "dvorak_op101_1": {
+    "reengraving": {
+      "id": "dvorak-op101-1",
+      "bars": 95,
+      "duration": "190",
+      "barsReengraved": 95,
+      "durationReengraved": "190",
+      "heads": 709,
+      "grace": 4,
+      "graceDifference": 4,
+      "pages": 3,
+      "times": [],
+      "sourceOnly": [],
+      "exportOnly": []
+    },
+    "allHeads": {
+      "published": 746,
+      "other": 746,
+      "same": 744,
+      "diff": {
+        "12": [
+          "+65@2",
+          "+66@2",
+          "-65@0",
+          "-66@0"
+        ]
+      }
+    },
+    "browser": {
+      "pages": 3,
+      "notes": 1179,
+      "seconds": 136.1,
+      "format": "musicxml",
+      "pitchHash": "66e496ff0386bd6cfa2c1f0ce7710437230a12ae53df13b08f9ce79e83ba50f7",
+      "sha256": "e75b0c04ec862a23efbf6dba47d07faff259e62cc2301d68431b69453476f0d7"
+    }
+  },
+  "dvorak_op101_2": {
+    "reengraving": {
+      "id": "dvorak-op101-2",
+      "bars": 59,
+      "duration": "118",
+      "barsReengraved": 59,
+      "durationReengraved": "118",
+      "heads": 924,
+      "grace": 13,
+      "graceDifference": 0,
+      "pages": 2,
+      "times": [],
+      "sourceOnly": [],
+      "exportOnly": []
+    },
+    "allHeads": {
+      "published": 939,
+      "other": 939,
+      "same": 939,
+      "diff": {}
+    },
+    "browser": {
+      "pages": 3,
+      "notes": 969,
+      "seconds": 113.26,
+      "format": "musicxml",
+      "pitchHash": "259aa440f90719374a29ca7dc4fa01191fd831dc27cb87df9b2c1a84d1a2492d",
+      "sha256": "aa7198c4cc9b9628bc5443230ac7f0eeffbc3372b0a585093cb193f4a8b6a16e"
+    }
+  },
+  "dvorak_op101_3": {
+    "reengraving": {
+      "id": "dvorak-op101-3",
+      "bars": 70,
+      "duration": "140",
+      "barsReengraved": 70,
+      "durationReengraved": "140",
+      "heads": 946,
+      "grace": 2,
+      "graceDifference": 0,
+      "pages": 3,
+      "times": [],
+      "sourceOnly": [],
+      "exportOnly": []
+    },
+    "allHeads": {
+      "published": 975,
+      "other": 975,
+      "same": 975,
+      "diff": {}
+    },
+    "browser": {
+      "pages": 4,
+      "notes": 1433,
+      "seconds": 181.62,
+      "format": "musicxml",
+      "pitchHash": "ac72a496935d47a595f7b4bfb6adffa69ca11292c33abd5b2cb8d1bfc7ca975e",
+      "sha256": "5395d548583a6d99370a21d5b0cbd155a1f739a951a7442ea4f5422135a1bbe7"
+    }
+  },
+  "dvorak_op101_4": {
+    "reengraving": {
+      "id": "dvorak-op101-4",
+      "bars": 69,
+      "duration": "138",
+      "barsReengraved": 69,
+      "durationReengraved": "138",
+      "heads": 1042,
+      "grace": 24,
+      "graceDifference": 0,
+      "pages": 3,
+      "times": [],
+      "sourceOnly": [],
+      "exportOnly": []
+    },
+    "allHeads": {
+      "published": 1073,
+      "other": 1073,
+      "same": 1073,
+      "diff": {}
+    },
+    "browser": {
+      "pages": 3,
+      "notes": 1177,
+      "seconds": 126.29,
+      "format": "musicxml",
+      "pitchHash": "cf5cd30322f853e390fbd5bf7e38321b35d71e1c1062509180c3ce884ceb6c94",
+      "sha256": "5d15a14c24f0d215ac8b3cee8a02b82e66226e7c77a01e74e6d493e54429f7d4"
+    }
+  },
+  "dvorak_op101_5": {
+    "reengraving": {
+      "id": "dvorak-op101-5",
+      "bars": 197,
+      "duration": "394",
+      "barsReengraved": 197,
+      "durationReengraved": "394",
+      "heads": 2083,
+      "grace": 43,
+      "graceDifference": 0,
+      "pages": 5,
+      "times": [],
+      "sourceOnly": [],
+      "exportOnly": []
+    },
+    "allHeads": {
+      "published": 2138,
+      "other": 2138,
+      "same": 2138,
+      "diff": {}
+    },
+    "browser": {
+      "pages": 7,
+      "notes": 2366,
+      "seconds": 185.64,
+      "format": "musicxml",
+      "pitchHash": "2a501a5cf2c60c31437da0199930e1b13c56ace51f302c73e4b97cb4b1653e18",
+      "sha256": "5dfff5dc6cfa5d100038204688940ef977909081563de90f38228228ba7d052f"
+    }
+  },
+  "dvorak_op101_6": {
+    "reengraving": {
+      "id": "dvorak-op101-6",
+      "bars": 95,
+      "duration": "190",
+      "barsReengraved": 95,
+      "durationReengraved": "190",
+      "heads": 1159,
+      "grace": 47,
+      "graceDifference": 0,
+      "pages": 3,
+      "times": [],
+      "sourceOnly": [],
+      "exportOnly": []
+    },
+    "allHeads": {
+      "published": 1235,
+      "other": 1235,
+      "same": 1235,
+      "diff": {}
+    },
+    "browser": {
+      "pages": 4,
+      "notes": 1205,
+      "seconds": 136.44,
+      "format": "musicxml",
+      "pitchHash": "0b94a5539d3c41562910df320e4292dbaa27924fc3d69ed577d510fa8f3959d0",
+      "sha256": "3df8201f0117192657c1726c28b5bbaf61ff3cdd09f14ede7f530893eb9675a9"
+    }
+  },
+  "dvorak_op101_8": {
+    "reengraving": {
+      "id": "dvorak-op101-8",
+      "bars": 104,
+      "duration": "208",
+      "barsReengraved": 104,
+      "durationReengraved": "208",
+      "heads": 1407,
+      "grace": 1,
+      "graceDifference": 0,
+      "pages": 3,
+      "times": [],
+      "sourceOnly": [],
+      "exportOnly": []
+    },
+    "allHeads": {
+      "published": 1418,
+      "other": 1418,
+      "same": 1418,
+      "diff": {}
+    },
+    "browser": {
+      "pages": 4,
+      "notes": 1512,
+      "seconds": 154.87,
+      "format": "musicxml",
+      "pitchHash": "40cd78606c996c7c21fd6fad0cda81d99f1d46932673012033f76697a46d4750",
+      "sha256": "1f385338a7210a6775f1972d67a918271fb132595f3386fd68d708426f8498cd"
+    }
+  },
+  "pdmx_5876486": {
+    "reengraving": {
+      "id": "macdowell-op51-1",
+      "bars": 51,
+      "duration": "102",
+      "barsReengraved": 51,
+      "durationReengraved": "102",
+      "heads": 306,
+      "grace": 0,
+      "graceDifference": 0,
+      "pages": 1,
+      "times": [],
+      "sourceOnly": [],
+      "exportOnly": []
+    },
+    "allHeads": {
+      "published": 322,
+      "other": 322,
+      "same": 322,
+      "diff": {}
+    },
+    "browser": {
+      "pages": 1,
+      "notes": 306,
+      "seconds": 69.24,
+      "format": "musicxml",
+      "pitchHash": "a47aefb674c8ffcdeb1d172fe086e4986406499c1516fb65a5032b9b7ad66396",
+      "sha256": "28358e8015b06610b4dde36871d5e1220f60ff02a5908ee22937078af90d92d6"
+    },
+    "previousEdition": {
+      "published": 322,
+      "other": 322,
+      "same": 319,
+      "diff": {
+        "14": [
+          "+49@0*2",
+          "-49@0*1/2"
+        ],
+        "41": [
+          "+76@0*3/2",
+          "+75@3/2*1/2",
+          "-76@0*1",
+          "-75@1*1/2"
+        ]
+      }
+    }
+  },
+  "macdowell_op51_2": {
+    "reengraving": {
+      "id": "macdowell-op51-2",
+      "bars": 56,
+      "duration": "207",
+      "barsReengraved": 56,
+      "durationReengraved": "207",
+      "heads": 680,
+      "grace": 20,
+      "graceDifference": 0,
+      "pages": 3,
+      "times": [],
+      "sourceOnly": [],
+      "exportOnly": []
+    },
+    "allHeads": {
+      "published": 752,
+      "other": 752,
+      "same": 752,
+      "diff": {}
+    },
+    "browser": {
+      "pages": 4,
+      "notes": 700,
+      "seconds": 70,
+      "format": "musicxml",
+      "pitchHash": "dc58494b98ebeb0e3c6443448cf50bd06f1b15322cf97f830f0189cf5716d8fc",
+      "sha256": "c4e08230b5c6637a6fbf3c365f7c453459137b87067d3688cb9d19f805295da3"
+    }
+  },
+  "macdowell_op51_3": {
+    "reengraving": {
+      "id": "macdowell-op51-3",
+      "bars": 30,
+      "duration": "120",
+      "barsReengraved": 30,
+      "durationReengraved": "120",
+      "heads": 326,
+      "grace": 2,
+      "graceDifference": 0,
+      "pages": 2,
+      "times": [],
+      "sourceOnly": [],
+      "exportOnly": []
+    },
+    "allHeads": {
+      "published": 332,
+      "other": 332,
+      "same": 332,
+      "diff": {}
+    },
+    "browser": {
+      "pages": 2,
+      "notes": 328,
+      "seconds": 77.33,
+      "format": "musicxml",
+      "pitchHash": "14a428687bf1d235aca4e2df6b5fd00e0289cacec08b51f09518ec50ea7b2940",
+      "sha256": "1f44c2531f4cd98ffb9f2e8b956042bea895b95ee348775eeeeab6c08ab52a08"
+    }
+  },
+  "macdowell_op51_4": {
+    "reengraving": {
+      "id": "macdowell-op51-4",
+      "bars": 85,
+      "duration": "465/2",
+      "barsReengraved": 85,
+      "durationReengraved": "465/2",
+      "heads": 823,
+      "grace": 0,
+      "graceDifference": 0,
+      "pages": 3,
+      "times": [],
+      "sourceOnly": [],
+      "exportOnly": []
+    },
+    "allHeads": {
+      "published": 851,
+      "other": 851,
+      "same": 851,
+      "diff": {}
+    },
+    "browser": {
+      "pages": 3,
+      "notes": 823,
+      "seconds": 75.99,
+      "format": "musicxml",
+      "pitchHash": "81c30687fbf823934edff38ff7386e18f1ed1b976328cb220420e08e68e3a0a1",
+      "sha256": "de94db549ff68c561f6d2cfc72e94516344127bda15276c459da57a94de44e36"
+    }
+  },
+  "macdowell_op51_5": {
+    "reengraving": {
+      "id": "macdowell-op51-5",
+      "bars": 37,
+      "duration": "150",
+      "barsReengraved": 37,
+      "durationReengraved": "150",
+      "heads": 345,
+      "grace": 15,
+      "graceDifference": 0,
+      "pages": 2,
+      "times": [],
+      "sourceOnly": [],
+      "exportOnly": []
+    },
+    "allHeads": {
+      "published": 370,
+      "other": 370,
+      "same": 370,
+      "diff": {}
+    },
+    "browser": {
+      "pages": 2,
+      "notes": 360,
+      "seconds": 121.68,
+      "format": "musicxml",
+      "pitchHash": "9d715566d767e11a01de56169b5ce8e3e499ee2f93676f024eaf33caeef3974e",
+      "sha256": "f147419190a2cb10675fec83692f2d2c38b8b2300822cc5777e258c0fde8e726"
+    }
+  },
+  "macdowell_op51_6": {
+    "reengraving": {
+      "id": "macdowell-op51-6",
+      "bars": 55,
+      "duration": "246",
+      "barsReengraved": 55,
+      "durationReengraved": "246",
+      "heads": 630,
+      "grace": 0,
+      "graceDifference": 0,
+      "pages": 3,
+      "times": [],
+      "sourceOnly": [],
+      "exportOnly": []
+    },
+    "allHeads": {
+      "published": 644,
+      "other": 644,
+      "same": 644,
+      "diff": {}
+    },
+    "browser": {
+      "pages": 4,
+      "notes": 628,
+      "seconds": 137.31,
+      "format": "musicxml",
+      "pitchHash": "539f18b01584f1e62a2f53fc01c139c1fc81b26ec8ab8dad38cbc60ecea32322",
+      "sha256": "1ea98b7782975643405d14f8c94ddb26508416f48e9aa5612d9c98697326c0e7"
+    }
+  },
+  "macdowell_op51_7": {
+    "reengraving": {
+      "id": "macdowell-op51-7",
+      "bars": 65,
+      "duration": "257/2",
+      "barsReengraved": 65,
+      "durationReengraved": "257/2",
+      "heads": 590,
+      "grace": 9,
+      "graceDifference": 0,
+      "pages": 2,
+      "times": [],
+      "sourceOnly": [],
+      "exportOnly": []
+    },
+    "allHeads": {
+      "published": 605,
+      "other": 605,
+      "same": 605,
+      "diff": {}
+    },
+    "browser": {
+      "pages": 3,
+      "notes": 599,
+      "seconds": 60.53,
+      "format": "musicxml",
+      "pitchHash": "ffae8157e4b2cb928f4d2fc007e2c950751faa8ad2a8634f3a97902117760bd2",
+      "sha256": "f56ebd276568483409600d9bf1a28f3b8840bd0541217394d78c1dd41d93a2a8"
+    }
+  },
+  "pdmx_881876": {
+    "reengraving": {
+      "id": "macdowell-op51-8",
+      "bars": 49,
+      "duration": "196",
+      "barsReengraved": 49,
+      "durationReengraved": "196",
+      "heads": 376,
+      "grace": 8,
+      "graceDifference": 0,
+      "pages": 2,
+      "times": [],
+      "sourceOnly": [],
+      "exportOnly": []
+    },
+    "allHeads": {
+      "published": 407,
+      "other": 407,
+      "same": 407,
+      "diff": {}
+    },
+    "browser": {
+      "pages": 2,
+      "notes": 382,
+      "seconds": 117.28,
+      "format": "musicxml",
+      "pitchHash": "9d4a42a66f7fb260f8946d3deaf735534138c79f851f90523aa68d2a15cd429a",
+      "sha256": "585bbb3bc664728955c924d709b23cc11b799de6430e85ee7fe0b730f1486bb7"
+    },
+    "previousEdition": {
+      "published": 407,
+      "other": 403,
+      "same": 400,
+      "diff": {
+        "25": [
+          "+72@0*2",
+          "-73@0*2"
+        ],
+        "26": [
+          "+72@0*2",
+          "-73@0*2"
+        ],
+        "27": [
+          "+72@0*2",
+          "-73@0*2"
+        ],
+        "38": [
+          "+44@0*2",
+          "+45@2*2"
+        ],
+        "39": [
+          "+56@0*2",
+          "+54@2*2"
+        ]
+      }
+    }
+  },
+  "macdowell_op51_9": {
+    "reengraving": {
+      "id": "macdowell-op51-9",
+      "bars": 53,
+      "duration": "159",
+      "barsReengraved": 53,
+      "durationReengraved": "159",
+      "heads": 582,
+      "grace": 17,
+      "graceDifference": 0,
+      "pages": 2,
+      "times": [],
+      "sourceOnly": [],
+      "exportOnly": []
+    },
+    "allHeads": {
+      "published": 613,
+      "other": 613,
+      "same": 613,
+      "diff": {}
+    },
+    "browser": {
+      "pages": 3,
+      "notes": 599,
+      "seconds": 49.98,
+      "format": "musicxml",
+      "pitchHash": "b762d629e9ec702fa8c58bec6bdb6d553d8a45204dd92c3a7616d4e60a696d06",
+      "sha256": "69512bd2debcb7534a5b1a49f81cff9c292572f0f08a926506e43ffacc0d83be"
+    }
+  },
+  "macdowell_op51_10": {
+    "reengraving": {
+      "id": "macdowell-op51-10",
+      "bars": 90,
+      "duration": "360",
+      "barsReengraved": 90,
+      "durationReengraved": "360",
+      "heads": 1062,
+      "grace": 11,
+      "graceDifference": 0,
+      "pages": 3,
+      "times": [],
+      "sourceOnly": [],
+      "exportOnly": []
+    },
+    "allHeads": {
+      "published": 1101,
+      "other": 1101,
+      "same": 1101,
+      "diff": {}
+    },
+    "browser": {
+      "pages": 3,
+      "notes": 1068,
+      "seconds": 203.93,
+      "format": "musicxml",
+      "pitchHash": "cb29983677611dce6381a131527f6d831300d3a575ed71cb0810675d5d10d7f7",
+      "sha256": "24fcfb86c8d1a538616b45fcb2a9be7d1c1df9768ac1f08fe6d21f7388cd1d10"
+    }
+  }
+}

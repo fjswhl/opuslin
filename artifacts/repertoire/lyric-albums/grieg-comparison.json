@@ -1,0 +1,72 @@
+{
+  "pdmx_5194291": {
+    "score": "5892ab1285a973680332b54cdc994349d193cbb1efa7f407c0a42832d3e085bb",
+    "url": "https://github.com/DCMLab/grieg_lyric_pieces/blob/91a304563521f3f273b8c0aadec1ce2ede2d1384/notes/op43n01.notes.tsv",
+    "ref": "d9d889b78779ed6fd542d5b6679fe6f815f4270168369f2da5bc6c88cecb5e6c",
+    "primary": 828,
+    "comparison": 828,
+    "common": 828,
+    "bars": 0,
+    "dif": {}
+  },
+  "grieg_op43_2": {
+    "score": "8d38a130a313516aa5c5da47fb4f3bdd1eb8aafbc454e08e1ccbc5c3064a7b3d",
+    "url": "https://github.com/DCMLab/grieg_lyric_pieces/blob/91a304563521f3f273b8c0aadec1ce2ede2d1384/notes/op43n02.notes.tsv",
+    "ref": "ce72d9b501f8c26c96c1c67cc187a0d22623a3d967272a1909cc9e35921463d3",
+    "primary": 490,
+    "comparison": 490,
+    "common": 489,
+    "bars": 1,
+    "dif": {
+      "6": [
+        "+62@0*3/2",
+        "-62@0*1"
+      ]
+    }
+  },
+  "grieg_op43_3": {
+    "score": "3923ecd46632d05f45161e336f72e5b19b6d87595bb444170450385c9a152249",
+    "url": "https://github.com/DCMLab/grieg_lyric_pieces/blob/91a304563521f3f273b8c0aadec1ce2ede2d1384/notes/op43n03.notes.tsv",
+    "ref": "2c16cb07cc1241a86d409b632db079914ae018c012ff3ca6f87b4c66cc6ed58c",
+    "primary": 545,
+    "comparison": 545,
+    "common": 545,
+    "bars": 0,
+    "dif": {}
+  },
+  "grieg_op43_4": {
+    "score": "29d34f8b63c88c75a48603afe1f25f81bdd0b89f18c1a16bff531769af94face",
+    "url": "https://github.com/DCMLab/grieg_lyric_pieces/blob/91a304563521f3f273b8c0aadec1ce2ede2d1384/notes/op43n04.notes.tsv",
+    "ref": "47226aa04e90242dd226e4633e271902d1864ae8a58140436c7d335d2cb06864",
+    "primary": 493,
+    "comparison": 493,
+    "common": 488,
+    "bars": 2,
+    "dif": {
+      "20": [
+        "+94@5/2*1/8",
+        "+100@21/8*1/8",
+        "+94@11/4*1/8",
+        "+100@23/8*1/8",
+        "-82@5/2*1/8",
+        "-88@21/8*1/8",
+        "-82@11/4*1/8",
+        "-88@23/8*1/8"
+      ],
+      "21": [
+        "+93@0*1/2",
+        "-81@0*1/2"
+      ]
+    }
+  },
+  "grieg_op43_5": {
+    "score": "2a9b12d08be903041e801968713b671a4bcd54c0135fd19faf525dc0065d2b52",
+    "url": "https://github.com/DCMLab/grieg_lyric_pieces/blob/91a304563521f3f273b8c0aadec1ce2ede2d1384/notes/op43n05.notes.tsv",
+    "ref": "e9f324dc0bfd14f933478beea84a28362aad7c47b4e113395f3224b0151852db",
+    "primary": 666,
+    "comparison": 666,
+    "common": 666,
+    "bars": 0,
+    "dif": {}
+  }
+}

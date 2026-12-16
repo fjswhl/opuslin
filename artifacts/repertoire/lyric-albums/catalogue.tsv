@@ -1,0 +1,25 @@
+page	catalogue	position	album	track	version	score_id	edition	sha256	query	artist	old_title
+1778	Lyric Pieces, Op.43	1	grieg-b5d356ccd7f1	1	1	pdmx_5194291	revised	c76273e03e5483c6c6f2fa54870ec4c35274bff44798e0d467d519e03e90da5d	格里格 蝴蝶	Grieg	Papillon Op 43 No 1
+1778	Lyric Pieces, Op.43	2	grieg-b5d356ccd7f1	2	1	grieg_op43_2	new	65503d20098eb5cb0e8daecdab710112ab85ba354e47ff07c53b1e7a9420c7b6	孤独的旅人	Grieg	孤独的旅人 · Op. 43 No. 2
+1778	Lyric Pieces, Op.43	3	grieg-b5d356ccd7f1	3	1	grieg_op43_3	new	9f4bf6b6dc83c34dbd61793e078c2911f85b38fd849c73cb14f32df1420a5897	在故乡	Grieg	在故乡 · Op. 43 No. 3
+1778	Lyric Pieces, Op.43	4	grieg-b5d356ccd7f1	4	1	grieg_op43_4	new	0dc478d3822f7e30e4125c2994ee6020e242b0db0dca51a1de44e6acccdc55aa	小鸟	Grieg	小鸟 · Op. 43 No. 4
+1778	Lyric Pieces, Op.43	5	grieg-b5d356ccd7f1	5	1	grieg_op43_5	new	7dc6fa815cf1dbd60388728d9948996c051308df6e8748cc8d2f511a75b8ebc7	爱之歌	Grieg	爱之歌 · Op. 43 No. 5
+1778	Lyric Pieces, Op.43	6	grieg-b5d356ccd7f1	6	1	grieg_op43_6	retained	bc86a7d110b0234160763a534eabbd6519615b190732676c45b605131519037c	致春天	Grieg	致春天 · Op. 43 No. 6
+22848	8 Humoresques, Op.101	1	dvorak-ff3cc356592b	1	1	dvorak_op101_1	new	e75b0c04ec862a23efbf6dba47d07faff259e62cc2301d68431b69453476f0d7	第一首幽默曲	Dvořák	幽默曲 · Op. 101 No. 1
+22848	8 Humoresques, Op.101	2	dvorak-ff3cc356592b	2	1	dvorak_op101_2	new	aa7198c4cc9b9628bc5443230ac7f0eeffbc3372b0a585093cb193f4a8b6a16e	第二首幽默曲	Dvořák	幽默曲 · Op. 101 No. 2
+22848	8 Humoresques, Op.101	3	dvorak-ff3cc356592b	3	1	dvorak_op101_3	new	5395d548583a6d99370a21d5b0cbd155a1f739a951a7442ea4f5422135a1bbe7	第三首幽默曲	Dvořák	幽默曲 · Op. 101 No. 3
+22848	8 Humoresques, Op.101	4	dvorak-ff3cc356592b	4	1	dvorak_op101_4	new	5d15a14c24f0d215ac8b3cee8a02b82e66226e7c77a01e74e6d493e54429f7d4	第四首幽默曲	Dvořák	幽默曲 · Op. 101 No. 4
+22848	8 Humoresques, Op.101	5	dvorak-ff3cc356592b	5	1	dvorak_op101_5	new	5dfff5dc6cfa5d100038204688940ef977909081563de90f38228228ba7d052f	第五首幽默曲	Dvořák	幽默曲 · Op. 101 No. 5
+22848	8 Humoresques, Op.101	6	dvorak-ff3cc356592b	6	1	dvorak_op101_6	new	3df8201f0117192657c1726c28b5bbaf61ff3cdd09f14ede7f530893eb9675a9	第六首幽默曲	Dvořák	幽默曲 · Op. 101 No. 6
+22848	8 Humoresques, Op.101	7	dvorak-ff3cc356592b	7	1	dvorak_op101_7	retained	3dc358f73e7d6247523de74a5baac697fd252895e963ea16e5fec894e45b24f7	第七首幽默曲	Dvořák	幽默曲 · Op. 101 No. 7
+22848	8 Humoresques, Op.101	8	dvorak-ff3cc356592b	8	1	dvorak_op101_8	new	1f385338a7210a6775f1972d67a918271fb132595f3386fd68d708426f8498cd	第八首幽默曲	Dvořák	幽默曲 · Op. 101 No. 8
+8342	10 Woodland Sketches, Op.51	1	macdowell-f884ee0881ae	1	1	pdmx_5876486	revised	28358e8015b06610b4dde36871d5e1220f60ff02a5908ee22937078af90d92d6	致野玫瑰	MacDowell	Edward MacDowell. To a Wild Rose
+8342	10 Woodland Sketches, Op.51	2	macdowell-f884ee0881ae	2	1	macdowell_op51_2	new	c4e08230b5c6637a6fbf3c365f7c453459137b87067d3688cb9d19f805295da3	鬼火	MacDowell	鬼火 · Op. 51 No. 2
+8342	10 Woodland Sketches, Op.51	3	macdowell-f884ee0881ae	3	1	macdowell_op51_3	new	1f44c2531f4cd98ffb9f2e8b956042bea895b95ee348775eeeeab6c08ab52a08	旧日幽会之地	MacDowell	旧日幽会之地 · Op. 51 No. 3
+8342	10 Woodland Sketches, Op.51	4	macdowell-f884ee0881ae	4	1	macdowell_op51_4	new	de94db549ff68c561f6d2cfc72e94516344127bda15276c459da57a94de44e36	秋日	MacDowell	秋日 · Op. 51 No. 4
+8342	10 Woodland Sketches, Op.51	5	macdowell-f884ee0881ae	5	1	macdowell_op51_5	new	f147419190a2cb10675fec83692f2d2c38b8b2300822cc5777e258c0fde8e726	印第安小屋	MacDowell	印第安小屋 · Op. 51 No. 5
+8342	10 Woodland Sketches, Op.51	6	macdowell-f884ee0881ae	6	1	macdowell_op51_6	new	1ea98b7782975643405d14f8c94ddb26508416f48e9aa5612d9c98697326c0e7	致睡莲	MacDowell	致睡莲 · Op. 51 No. 6
+8342	10 Woodland Sketches, Op.51	7	macdowell-f884ee0881ae	7	1	macdowell_op51_7	new	f56ebd276568483409600d9bf1a28f3b8840bd0541217394d78c1dd41d93a2a8	雷穆斯大叔的故事	MacDowell	雷穆斯大叔的故事 · Op. 51 No. 7
+8342	10 Woodland Sketches, Op.51	8	macdowell-f884ee0881ae	8	1	pdmx_881876	revised	585bbb3bc664728955c924d709b23cc11b799de6430e85ee7fe0b730f1486bb7	荒废的农庄	MacDowell	8. A Deserted Farm
+8342	10 Woodland Sketches, Op.51	9	macdowell-f884ee0881ae	9	1	macdowell_op51_9	new	69512bd2debcb7534a5b1a49f81cff9c292572f0f08a926506e43ffacc0d83be	溪畔	MacDowell	溪畔 · Op. 51 No. 9
+8342	10 Woodland Sketches, Op.51	10	macdowell-f884ee0881ae	10	1	macdowell_op51_10	new	24fcfb86c8d1a538616b45fcb2a9be7d1c1df9768ac1f08fe6d21f7388cd1d10	日落时的故事	MacDowell	日落时的故事 · Op. 51 No. 10

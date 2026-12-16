@@ -1,0 +1,272 @@
+{
+  "dvorak_op101_7": {
+    "xmlSha256": "ed35dd4c6a9366e85d9d19a0764282cf0de5d76ae49674a3c67c5d9dad6cb445",
+    "measures": 56,
+    "quarters": "112",
+    "heads": 903,
+    "voicesByBar": 157,
+    "partialBars": [],
+    "restsByOffset": {}
+  },
+  "grieg_op43_6": {
+    "xmlSha256": "6825fd0ae68ca300325839ed7f15077579389f4fdfd3e53f8256a8d8af3f0847",
+    "measures": 72,
+    "quarters": "432",
+    "heads": 1366,
+    "voicesByBar": 241,
+    "partialBars": [],
+    "restsByOffset": {}
+  },
+  "grieg_op43_2": {
+    "xmlSha256": "8d38a130a313516aa5c5da47fb4f3bdd1eb8aafbc454e08e1ccbc5c3064a7b3d",
+    "measures": 31,
+    "quarters": "90",
+    "heads": 490,
+    "voicesByBar": 103,
+    "partialBars": [
+      [
+        1,
+        "1/2",
+        "3"
+      ],
+      [
+        31,
+        "5/2",
+        "3"
+      ]
+    ],
+    "restsByOffset": {}
+  },
+  "grieg_op43_3": {
+    "xmlSha256": "3923ecd46632d05f45161e336f72e5b19b6d87595bb444170450385c9a152249",
+    "measures": 35,
+    "quarters": "140",
+    "heads": 545,
+    "voicesByBar": 125,
+    "partialBars": [],
+    "restsByOffset": {}
+  },
+  "grieg_op43_4": {
+    "xmlSha256": "29d34f8b63c88c75a48603afe1f25f81bdd0b89f18c1a16bff531769af94face",
+    "measures": 39,
+    "quarters": "108",
+    "heads": 493,
+    "voicesByBar": 78,
+    "partialBars": [
+      [
+        1,
+        "1/2",
+        "3"
+      ],
+      [
+        9,
+        "5/2",
+        "3"
+      ],
+      [
+        10,
+        "1/2",
+        "3"
+      ],
+      [
+        30,
+        "5/2",
+        "3"
+      ],
+      [
+        31,
+        "1/2",
+        "3"
+      ],
+      [
+        39,
+        "5/2",
+        "3"
+      ]
+    ],
+    "restsByOffset": {}
+  },
+  "grieg_op43_5": {
+    "xmlSha256": "2a9b12d08be903041e801968713b671a4bcd54c0135fd19faf525dc0065d2b52",
+    "measures": 36,
+    "quarters": "72",
+    "heads": 666,
+    "voicesByBar": 133,
+    "partialBars": [],
+    "restsByOffset": {}
+  },
+  "dvorak_op101_1": {
+    "xmlSha256": "597833919fc3a7ea1011c27bb0f9525a3cab3b54f4c295a5d5f5b40902444679",
+    "measures": 95,
+    "quarters": "190",
+    "heads": 746,
+    "voicesByBar": 261,
+    "partialBars": [],
+    "restsByOffset": {}
+  },
+  "dvorak_op101_2": {
+    "xmlSha256": "0aac2796ba8db20c7e2d39d4098a83fb01b6ac48d443b0b05c5e911e226ee73e",
+    "measures": 59,
+    "quarters": "118",
+    "heads": 939,
+    "voicesByBar": 153,
+    "partialBars": [],
+    "restsByOffset": {}
+  },
+  "dvorak_op101_3": {
+    "xmlSha256": "c9df75fa351c99f41e877bbe64327180d41951fdd9e488002ae92227948a6d44",
+    "measures": 70,
+    "quarters": "140",
+    "heads": 975,
+    "voicesByBar": 177,
+    "partialBars": [],
+    "restsByOffset": {}
+  },
+  "dvorak_op101_4": {
+    "xmlSha256": "d0db56bc43bd100ad97fab0b29ea2daa37e5eb7134fd79b81e1eee12283c0d13",
+    "measures": 69,
+    "quarters": "138",
+    "heads": 1073,
+    "voicesByBar": 195,
+    "partialBars": [],
+    "restsByOffset": {}
+  },
+  "dvorak_op101_5": {
+    "xmlSha256": "a0fab64eacb8879187bd52e98eb2aebd0d8c8d13510b448565d39f24adc04a2c",
+    "measures": 197,
+    "quarters": "394",
+    "heads": 2138,
+    "voicesByBar": 428,
+    "partialBars": [],
+    "restsByOffset": {}
+  },
+  "dvorak_op101_6": {
+    "xmlSha256": "b2bdc0209a91bcd6ffc5238c2095a117ad334ecfd2bb4ba8124720ec2958edc0",
+    "measures": 95,
+    "quarters": "190",
+    "heads": 1235,
+    "voicesByBar": 257,
+    "partialBars": [],
+    "restsByOffset": {}
+  },
+  "dvorak_op101_8": {
+    "xmlSha256": "cc48bfaf393adf919e7998256e37d54eb43adc76371f8b993e2c59017a96e5a9",
+    "measures": 104,
+    "quarters": "208",
+    "heads": 1418,
+    "voicesByBar": 275,
+    "partialBars": [],
+    "restsByOffset": {}
+  },
+  "macdowell_op51_2": {
+    "xmlSha256": "98a6e9daf51550c0fa32dde4ee6372ec601e183307b4128fdfbbc1479152f7d6",
+    "measures": 56,
+    "quarters": "207",
+    "heads": 752,
+    "voicesByBar": 121,
+    "partialBars": [],
+    "restsByOffset": {}
+  },
+  "macdowell_op51_3": {
+    "xmlSha256": "32f690890e887543cac7f3bc58cfe47a8e985636e5133c61831d82ee8f9d0f9b",
+    "measures": 30,
+    "quarters": "120",
+    "heads": 332,
+    "voicesByBar": 105,
+    "partialBars": [],
+    "restsByOffset": {}
+  },
+  "macdowell_op51_4": {
+    "xmlSha256": "3e8053b628cf938e60a52a0519119b4648bc2c1d99c29ffb14a88ed4a9c54139",
+    "measures": 85,
+    "quarters": "465/2",
+    "heads": 851,
+    "voicesByBar": 180,
+    "partialBars": [
+      [
+        1,
+        "1/2",
+        "3"
+      ]
+    ],
+    "restsByOffset": {}
+  },
+  "macdowell_op51_5": {
+    "xmlSha256": "efb5fe8460ba51fe147359507f2bcdd4d332257266cee1859147caf192d7d138",
+    "measures": 37,
+    "quarters": "150",
+    "heads": 370,
+    "voicesByBar": 106,
+    "partialBars": [],
+    "restsByOffset": {}
+  },
+  "macdowell_op51_6": {
+    "xmlSha256": "a4e8325ecfdbb790fd617da3615c46f7ffaacf30f1b6291dc4438dd90c86dc08",
+    "measures": 55,
+    "quarters": "246",
+    "heads": 644,
+    "voicesByBar": 231,
+    "partialBars": [],
+    "restsByOffset": {}
+  },
+  "macdowell_op51_7": {
+    "xmlSha256": "957e33ff508591d70d987052c3be0b41090a006e00e965ba15663f3c3b63516a",
+    "measures": 65,
+    "quarters": "257/2",
+    "heads": 605,
+    "voicesByBar": 156,
+    "partialBars": [
+      [
+        1,
+        "1/2",
+        "2"
+      ]
+    ],
+    "restsByOffset": {}
+  },
+  "macdowell_op51_9": {
+    "xmlSha256": "35d3c78caa643e4334eab8220a45aa5154e83c77716d12b6d1a66b97225911cf",
+    "measures": 53,
+    "quarters": "159",
+    "heads": 613,
+    "voicesByBar": 131,
+    "partialBars": [],
+    "restsByOffset": {}
+  },
+  "macdowell_op51_10": {
+    "xmlSha256": "5f1c8a3c0f40dae4755bfc16cd0d00af9bc519790f3c97287b94745993467519",
+    "measures": 90,
+    "quarters": "360",
+    "heads": 1101,
+    "voicesByBar": 275,
+    "partialBars": [],
+    "restsByOffset": {}
+  },
+  "pdmx_5194291": {
+    "xmlSha256": "5892ab1285a973680332b54cdc994349d193cbb1efa7f407c0a42832d3e085bb",
+    "measures": 42,
+    "quarters": "168",
+    "heads": 828,
+    "voicesByBar": 90,
+    "partialBars": [],
+    "restsByOffset": {}
+  },
+  "pdmx_5876486": {
+    "xmlSha256": "217ec29700391f8a92daa96ced197b845446b5be5078a4553d51dba65323cd73",
+    "measures": 51,
+    "quarters": "102",
+    "heads": 322,
+    "voicesByBar": 151,
+    "partialBars": [],
+    "restsByOffset": {}
+  },
+  "pdmx_881876": {
+    "xmlSha256": "5ff8ec1ac9def80854737395a8a23781d0cc4e17790616d7caeb03bd94bb86b1",
+    "measures": 49,
+    "quarters": "196",
+    "heads": 407,
+    "voicesByBar": 161,
+    "partialBars": [],
+    "restsByOffset": {}
+  }
+}
