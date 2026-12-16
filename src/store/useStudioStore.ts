@@ -19,16 +19,8 @@ import {
   type RestoredArpeggioInfo,
   type SimpleNote,
 } from '../engine/arpeggio';
-import {
-  LiveConductorSession,
-  alignPerformanceMidiToScore,
-  clonePerfState,
-  decodePerfState,
-  notesToMidiBytes,
-  synthesizeRomanticDemoMidi,
-  type ConductorCue,
-  type PerfState,
-} from '../engine/pianoflow';
+import type { LiveConductorSession, ConductorCue, PerfState } from '../engine/pianoflow';
+import { clonePerfState, decodePerfState } from '../engine/pianoflowState';
 import {
   DEFAULT_TIMBRE,
   DEFAULT_TIMBRE_ID,
@@ -37,14 +29,14 @@ import {
   PIANO_PRESETS,
 } from '../engine/pianoAudio';
 import { useScoreStore } from './useScoreStore';
-import { lilypondEngine, pianoFlowEngine, pianoPlayer } from '../engine/instances';
+import { lilypondEngine, pianoPlayer } from '../engine/instances';
 import { importedSheetLoader } from '../engine/importedSheet';
 import { parseDirectScoreFile, isDirectScoreFile } from '../engine/scoreFormat';
 import { rememberGeneration, getGeneration, getGenerationPages, storeGenerationPages } from './generationHistory';
 
 import type { SavedNotation } from '../engine/savedNotation';
 import { readFollowScore } from '../engine/followScore';
-import { finalTakeMidi, scoreMidiBytes } from '../engine/takeMidi';
+import { finalTakeMidi, notesToMidiBytes, scoreMidiBytes, synthesizeRomanticDemoMidi } from '../engine/takeMidi';
 
 export type TrackKey = 'score' | 'pianoflow_raw' | 'final_restored';
 export type StageStatus = 'idle' | 'active' | 'done';
@@ -306,13 +298,15 @@ export const useStudioStore = create<StudioState>((set, get) => {
     }
   };
 
-  const runGuardedMode = async (title: DisplayText, fn: () => Promise<void>) => {
+  const runGuardedMode = async (
+    title: DisplayText, fn: (flow: typeof import('../engine/pianoflow')) => Promise<void>,
+  ) => {
     const st = get();
     if (!st.scoreMidi || st.busy) return;
     if (st.liveActive) st.stopLiveConductor(false);
     set({ busy: true, errorMsg: '', progressMsg: message("{0}…", title), progressPct: 12 });
     try {
-      await fn();
+      await fn(await import('../engine/pianoflow'));
       const added = get().takes.slice(st.takes.length);
       if (added.length) await remember(added);
     } catch (err) {
@@ -797,6 +791,8 @@ export const useStudioStore = create<StudioState>((set, get) => {
         const controller = new AbortController();
         generationController = controller;
         const modelId = st.model;
+        const pianoFlowEngine = modelId === 'pianoflow' ? (await import('../engine/pianoflow')).pianoFlowEngine : null;
+        controller.signal.throwIfAborted();
         let compileProgress = imported ? 100 : 0;
         let modelProgress = 0;
         const report = (msg: DisplayText) => set({
@@ -815,7 +811,7 @@ export const useStudioStore = create<StudioState>((set, get) => {
             st1: { status: 'done', stat: message("{0} · {1} 音", method, imported.noteCount) },
             st2: { status: 'done', stat: message("提取 {0} 条事件", imported.rawAnnotations.length) },
           } }));
-          if (modelId === 'pianoflow') {
+          if (pianoFlowEngine) {
             await pianoFlowEngine.load(report, controller.signal);
             set({ ortReady: true, ortStatus: message("PianoFlow ({0}) 就绪", pianoFlowEngine.provider) });
           }
@@ -837,7 +833,7 @@ export const useStudioStore = create<StudioState>((set, get) => {
             }));
             return res;
           }).catch(error => { controller.abort(); throw error; });
-          const model = modelId !== 'pianoflow' ? Promise.resolve() : pianoFlowEngine.load((msg, pct) => {
+          const model = !pianoFlowEngine ? Promise.resolve() : pianoFlowEngine.load((msg, pct) => {
             if (pct === modelProgress) return;
             modelProgress = pct ?? modelProgress;
             report(msg);
@@ -886,16 +882,17 @@ export const useStudioStore = create<StudioState>((set, get) => {
             generated.push({ seed: sd, performance });
             continue;
           }
-          const out = await pianoFlowEngine.performScore(compiled.scoreMidi, {
+          const flow = pianoFlowEngine!;
+          const out = await flow.performScore(compiled.scoreMidi, {
             cfmSteps,
             stepFactor,
             seed: sd,
             onProgress: (done, total) => {
               const pct = total ? Math.round(((b + done / total) / batchCount) * 100) : 100;
               set((s) => ({
-                progressMsg: message("Stage 3/5: PianoFlow ({0}) 第 {1}/{2} 版 (Seed {3}) {4}/{5}", pianoFlowEngine.provider, b + 1, batchCount, sd, done, total),
+                progressMsg: message("Stage 3/5: PianoFlow ({0}) 第 {1}/{2} 版 (Seed {3}) {4}/{5}", flow.provider, b + 1, batchCount, sd, done, total),
                 progressPct: 52 + pct * 0.43,
-                stages: { ...s.stages, st3: { status: 'active', stat: `${b + 1}/${batchCount} · ${pianoFlowEngine.provider}` } },
+                stages: { ...s.stages, st3: { status: 'active', stat: `${b + 1}/${batchCount} · ${flow.provider}` } },
               }));
             },
           });
@@ -1065,7 +1062,7 @@ export const useStudioStore = create<StudioState>((set, get) => {
     // 7 Advanced PianoFlow Modes
     // =========================================================================
     runMode1Batch: async (count, startSeed) => {
-      await runGuardedMode(message("玩法 ① 批量盲盒抽卡 ({0} 版)", count), async () => {
+      await runGuardedMode(message("玩法 ① 批量盲盒抽卡 ({0} 版)", count), async ({ pianoFlowEngine }) => {
         const st = get();
         const t0 = performance.now();
         const added: TakeRecord[] = [];
@@ -1093,7 +1090,7 @@ export const useStudioStore = create<StudioState>((set, get) => {
     },
 
     runMode2Continuation: async (lockBarsRaw, count, startSeed) => {
-      await runGuardedMode(message("玩法 ② 锁前 {0} 小节续弹 ({1} 版)", lockBarsRaw, count), async () => {
+      await runGuardedMode(message("玩法 ② 锁前 {0} 小节续弹 ({1} 版)", lockBarsRaw, count), async ({ pianoFlowEngine }) => {
         const st = get();
         const baseTake = st.takes.find((t) => t.id === st.activeTakeId) ?? st.takes[0];
         if (!baseTake?.perfState) return;
@@ -1137,7 +1134,7 @@ export const useStudioStore = create<StudioState>((set, get) => {
     },
 
     runMode3Inpainting: async (sBarRaw, eBarRaw, seed, scoreRange) => {
-      await runGuardedMode(message("玩法 ③ 双向局部重弹 (第 {0}–{1} 小节)", sBarRaw, eBarRaw), async () => {
+      await runGuardedMode(message("玩法 ③ 双向局部重弹 (第 {0}–{1} 小节)", sBarRaw, eBarRaw), async ({ pianoFlowEngine }) => {
         const st = get();
         const baseTake = st.takes.find((t) => t.id === st.activeTakeId) ?? st.takes[0];
         if (!baseTake?.perfState) return;
@@ -1186,7 +1183,7 @@ export const useStudioStore = create<StudioState>((set, get) => {
         return;
       }
       const dimNames = () => [t("力度"), t("呼吸"), t("触键"), t("踏板")].filter((_, i) => dims[i]).join('+');
-      await runGuardedMode(message("玩法 ④ 拆维度精修 ({0})", dimNames), async () => {
+      await runGuardedMode(message("玩法 ④ 拆维度精修 ({0})", dimNames), async ({ pianoFlowEngine }) => {
         const st = get();
         const baseTake = st.takes.find((t) => t.id === st.activeTakeId) ?? st.takes[0];
         if (!baseTake?.perfState) return;
@@ -1227,7 +1224,7 @@ export const useStudioStore = create<StudioState>((set, get) => {
         set({ errorMsg: message("请先添加至少 1 个指挥段落") });
         return;
       }
-      await runGuardedMode(message("玩法 ⑤ 分段指挥家 ({0} 段引导)", cues.length), async () => {
+      await runGuardedMode(message("玩法 ⑤ 分段指挥家 ({0} 段引导)", cues.length), async ({ pianoFlowEngine }) => {
         const st = get();
         const t0 = performance.now();
         const res = await pianoFlowEngine.performScore(st.scoreMidi!, {
@@ -1262,6 +1259,8 @@ export const useStudioStore = create<StudioState>((set, get) => {
         set({ errorMsg: errorText(error) });
       };
       try {
+        const { pianoFlowEngine } = await import('../engine/pianoflow');
+        if (!get().liveActive || get().scoreMidi !== st.scoreMidi) return;
         if (!pianoFlowEngine.meta) {
           set({ busy: true, progressMsg: message("正在加载 PianoFlow…") });
           try { await pianoFlowEngine.load(); } finally { set({ busy: false }); }
@@ -1392,7 +1391,7 @@ export const useStudioStore = create<StudioState>((set, get) => {
     runMode7MasterRelay: async (prefixBarsRaw, seed) => {
       const { refMasterMidi, refMasterLabel } = get();
       if (!refMasterMidi) return;
-      await runGuardedMode(message("玩法 ⑦ 大师风格接力 ({0})", refMasterLabel), async () => {
+      await runGuardedMode(message("玩法 ⑦ 大师风格接力 ({0})", refMasterLabel), async ({ pianoFlowEngine, alignPerformanceMidiToScore }) => {
         const st = get();
         const t0 = performance.now();
         if (!pianoFlowEngine.meta) await pianoFlowEngine.load();

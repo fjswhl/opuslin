@@ -9,7 +9,18 @@ import { releaseUrl, soundfonts } from './assetRelease';
 import { assetLoadMessage, downloadBytes } from './download';
 import type { AssetProgress } from './assetPacks';
 import type { SimpleNote } from './arpeggio';
-import { notesToMidiBytes } from './pianoflow';
+import { notesToMidiBytes } from './takeMidi';
+
+// AudioWorklet requests are absent from Resource Timing. On a direct first
+// visit, also pass the requested module through the worker once it takes over.
+function addWorklet(ctx: BaseAudioContext, path: string) {
+  if (import.meta.env.PROD && 'serviceWorker' in navigator && !navigator.serviceWorker.controller) {
+    navigator.serviceWorker.addEventListener('controllerchange', () => {
+      void fetch(path, { priority: 'low' }).catch(() => {});
+    }, { once: true });
+  }
+  return ctx.audioWorklet.addModule(path);
+}
 
 // SoundFont has no sample-offset control. Keep the softer attack of resumed
 // piano voices separate from new attacks (and away from drum channel 9).
@@ -272,7 +283,7 @@ export class StudioGrandPianoPlayer {
 
       // Load our custom AudioWorklet sympathetic string & soundboard resonance processor
       try {
-        await ctx.audioWorklet.addModule('/audio/sympathetic_resonance.js');
+        await addWorklet(ctx, '/audio/sympathetic_resonance.js');
         const sympNode = new AudioWorkletNode(ctx, 'sympathetic-resonance-processor', {
           numberOfInputs: 1,
           numberOfOutputs: 1,
@@ -544,7 +555,7 @@ export class StudioGrandPianoPlayer {
       if (ctx.state === 'suspended') void ctx.resume().catch(() => {});
       return this.sfSynth;
     }
-    await ctx.audioWorklet.addModule('/spessa/spessasynth_processor.min.js');
+    await addWorklet(ctx, '/spessa/spessasynth_processor.min.js');
     const { WorkletSynthesizer } = await import('spessasynth_lib');
     const synth = new WorkletSynthesizer(ctx);
     // Route SpessaSynth DRY into our Master Acoustic Chain (Sympathetic Worklet + Real Concert Hall IR)
@@ -919,7 +930,7 @@ export class StudioGrandPianoPlayer {
 
     // 1. Sample-accurate Sympathetic String Resonance Worklet
     if (resonanceAmount > 0.001) {
-      await offCtx.audioWorklet.addModule('/audio/sympathetic_resonance.js');
+      await addWorklet(offCtx, '/audio/sympathetic_resonance.js');
       const offSymp = new AudioWorkletNode(offCtx, 'sympathetic-resonance-processor', {
         numberOfInputs: 1,
         numberOfOutputs: 1,
@@ -972,7 +983,7 @@ export class StudioGrandPianoPlayer {
 
     // 3. Feed active piano or multi-instrument GM source into offDry
     if (sfBuf) {
-      await offCtx.audioWorklet.addModule('/spessa/spessasynth_processor.min.js');
+      await addWorklet(offCtx, '/spessa/spessasynth_processor.min.js');
       const offSynth = new WorkletSynthesizer(offCtx);
       offSynth.connect(offDry);
       await offSynth.isReady;

@@ -38,26 +38,36 @@ export function startPwa() {
     const cover = document.querySelector<HTMLImageElement>('.single-sleeve img');
     if (cover) void fetch(cover.src, {priority:'low'}).catch(() => {});
   });
-  // A previous worker doesn't know the new stand chunk hashes either. On upgrade
-  // the first online reading must warm the new cache before a subsequent offline visit.
-  // Only replay public catalog and static resources through the worker.
-  if (!navigator.serviceWorker.controller || location.hash.startsWith('#stand/')) {
-    navigator.serviceWorker.addEventListener('controllerchange', () => {
-      const requested = performance.getEntriesByType('resource').map(entry => new URL(entry.name,location.href))
-        .filter(url => url.origin === location.origin && (
-          /^\/api\/catalog\/(composers|collections|scores)(\/|$)/.test(url.pathname) ||
-          (location.hash.startsWith('#stand/') && !url.search &&
-            /^\/(assets\/[^/]+\.(js|css|woff2|mid|expression\.json|(compact|wide|sync)\.bin)|api\/catalog\/files\/[a-f0-9]{64}\.(ly|mid|midi|musicxml|xml|mxl))$/.test(url.pathname))
-        ));
-      const urls = new Set(requested.map(u => u.href));
-      // A slow first catalog request may still be in flight and absent from Resource Timing.
-      if (location.hash === '' || location.hash === '#library') {
-        for (const path of ['/api/catalog/scores','/api/catalog/composers']) urls.add(new URL(path,location.href).href);
-      }
-      for (const url of urls)
-        void fetch(url,{priority:'low'}).catch(() => {});
-    }, {once:true});
-  }
+  // A direct score visit can fetch the edition and soundfont manifest before
+  // installation finishes. An older worker also misses new hashed modules.
+  const firstInstall = !navigator.serviceWorker.controller;
+  navigator.serviceWorker.addEventListener('controllerchange', () => {
+    const scorePage = /^#(stand|editor|studio)(\/|$)/.test(location.hash);
+    if (!firstInstall && !scorePage) return;
+    const takeover = performance.now();
+    const seen = new Set<string>();
+    function replay(entry: PerformanceEntry) {
+      if (entry.startTime > takeover || seen.has(entry.name)) return;
+      const url = new URL(entry.name, location.href);
+      if (url.origin !== location.origin) return;
+      const catalog = /^\/api\/catalog\/(composers|collections|scores)(\/|$)/.test(url.pathname);
+      const score = scorePage && !url.search && (
+        /^\/assets\/[^/]+\.(js|css|woff2|mid|expression-[\w-]+\.json|(compact|wide|sync|take)-[\w-]+\.bin)$/.test(url.pathname) ||
+        /^\/assets\/(abbey-(attacks|keys)-[\w-]+\.bin|albums-[\w-]+\.json|paper-[\w-]+\.png)$/.test(url.pathname) ||
+        /^\/api\/catalog\/files\/[a-f0-9]{64}\.(ly|mid|midi|musicxml|xml|mxl)$/.test(url.pathname) ||
+        /^\/(audio|spessa|irs)\/[^/]+\.(js|wav)$/.test(url.pathname)
+      );
+      if (!catalog && !score) return;
+      seen.add(entry.name);
+      void fetch(url, {priority:'low'}).catch(() => {});
+    }
+    performance.getEntriesByType('resource').forEach(replay);
+    // Requests in flight at takeover are only reported when they finish.
+    if (!('PerformanceObserver' in window)) return;
+    const observer = new PerformanceObserver(list => list.getEntries().forEach(replay));
+    observer.observe({entryTypes:['resource']});
+    setTimeout(() => observer.disconnect(), 30_000);
+  }, {once:true});
   void navigator.serviceWorker.register('/sw.js', {updateViaCache:'none'}).then(reg => {
     // Navigation already has fresh HTML. Stage its offline assets even in a
     // long-lived browser that throttles automatic worker update checks.

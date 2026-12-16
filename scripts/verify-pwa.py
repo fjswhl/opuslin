@@ -25,10 +25,17 @@ score["url"] = "/api/catalog/files/" + hashlib.sha256(source).hexdigest() + ".ly
 score["number"] = 1
 revision = 0
 down = False
+allow_worker = threading.Event()
+allow_worker.set()
 worker = Path("dist/sw.js").read_text()
 first_line, code = worker.split("\n", 1)
 build = json.loads(first_line.removeprefix("const BUILD = ").removesuffix(";"))
 private = ["/api/account/options", "/api/library", "/p/" + "a" * 32 + "/performance"]
+
+
+class TestServer(ThreadingHTTPServer):
+    # The delayed worker request holds a connection during parallel module loads.
+    request_queue_size = 64
 
 
 class Site(SimpleHTTPRequestHandler):
@@ -51,6 +58,7 @@ class Site(SimpleHTTPRequestHandler):
         if path in ("/", "/index.html"):
             return self.body(html.encode(), "text/html; charset=utf-8")
         if path == "/sw.js":
+            allow_worker.wait(timeout=90)
             cfg = dict(build, html=html)
             if revision > 1:
                 cfg.update(assets=build["assets"] + ["/assets/test-release.css"],
@@ -90,7 +98,7 @@ def digest(page):
     return hashlib.sha256(Path(download.value.path()).read_bytes()).hexdigest()
 
 
-server = ThreadingHTTPServer(("127.0.0.1", 0), functools.partial(Site, directory="dist"))
+server = TestServer(("127.0.0.1", 0), functools.partial(Site, directory="dist"))
 threading.Thread(target=server.serve_forever,daemon=True).start()
 origin = "http://127.0.0.1:" + str(server.server_port)
 report = {}
@@ -130,8 +138,19 @@ with TemporaryDirectory() as profile, sync_playwright() as pw:
     shell = page.evaluate(keys)
     assert all(p in shell for p in build["core"])
     assert not any(p.endswith((".pack",".wasm",".onnx",".bin")) for p in shell)
-    report["installBytesUncompressed"] = sum(Path("dist"+p).stat().st_size for p in build["core"])
-    assert report["installBytesUncompressed"] < 1024 * 1024
+    sizes = {p: Path("dist"+p).stat().st_size for p in build["core"]}
+    cached = page.evaluate("""async paths => {
+      const cache = await caches.open('pianora-pwa-static-v1');
+      return Object.fromEntries(await Promise.all(paths.map(async path => {
+        const response = await cache.match(path, {ignoreSearch:true});
+        return [path, (await response.arrayBuffer()).byteLength];
+      })));
+    }""", build["core"])
+    assert cached == sizes, (cached, sizes)
+    report["installBytesUncompressed"] = sum(sizes.values())
+    report["installBudgetBytes"] = 1024 * 1024
+    report["installedFiles"] = dict(sorted(cached.items(), key=lambda pair: -pair[1]))
+    assert report["installBytesUncompressed"] < report["installBudgetBytes"], report
     css = next(path for path in build["core"] if path.endswith(".css"))
     # Bypass the separate HTTP cache to observe whether the service worker forwards each request.
     assert page.evaluate("p=>fetch(p,{cache:'no-store',headers:{Range:'bytes=0-0'}}).then(r=>r.status)",css) == 206
@@ -167,6 +186,8 @@ with TemporaryDirectory() as profile, sync_playwright() as pw:
     page.locator(".score-card").first.click()
     assert download_score(page) == source.decode()
     if args.playback:
+        expect(page.locator(".follow-system").first).to_be_visible(timeout=60000)
+        page.screenshot(path=args.output/"offline-score.png")
         page.locator(".pwa-offline").click()
         recent=page.locator(".recent-generations li button").first
         reveal(recent)
@@ -233,6 +254,46 @@ with TemporaryDirectory() as profile, sync_playwright() as pw:
     report["singleRefreshWithOtherWindowOpen"] = True
     report["offlineAfterUpgrade"] = True
     ctx.close()
+    if args.playback:
+        # Opening the editor shortcut can finish before the first worker installs.
+        # Keep the first visit entirely outside service-worker control.
+        down = False
+        allow_worker.clear()
+        browser = pw.chromium.launch(channel=os.environ.get("PIANORA_BROWSER","chromium"))
+        ctx = browser.new_context(locale="zh-CN", has_touch=True, viewport={"width":390,"height":844})
+        page = ctx.new_page()
+        page.on("requestfailed", lambda req: print("Request failed", req.url, req.failure))
+        page.on("pageerror", lambda error: print("Editor error", error))
+        page.goto(origin + "/#editor", wait_until="domcontentloaded")
+        try:
+            expect(page.locator(".follow-system").first).to_be_visible(timeout=60000)
+            expect(page.locator("#playBtn")).to_be_enabled(timeout=60000)
+            assert not page.evaluate("!!navigator.serviceWorker.controller")
+        finally:
+            allow_worker.set()
+        page.wait_for_function("navigator.serviceWorker.controller?.state === 'activated'")
+        # Network idle may predate takeover. Wait for the actual cache writes.
+        page.wait_for_function(r"""async () => {
+          const cache = await caches.open('pianora-pwa-static-v1');
+          const paths = new Set((await cache.keys()).map(r => new URL(r.url).pathname));
+          const loaded = performance.getEntriesByType('resource').map(e => new URL(e.name).pathname)
+            .filter(p => p.startsWith('/assets/'));
+          return paths.has('/spessa/spessasynth_processor.min.js') &&
+            loaded.some(p => /^\/assets\/manifest-[\w-]+\.js$/.test(p)) &&
+            loaded.every(p => paths.has(p));
+        }""", polling=100)
+        page.wait_for_load_state("networkidle")
+        down = True
+        ctx.set_offline(True)
+        page.reload(wait_until="domcontentloaded")
+        expect(page.locator(".pwa-offline")).to_be_visible()
+        expect(page.locator(".follow-system").first).to_be_visible(timeout=15000)
+        expect(page.locator("#playBtn")).to_be_enabled(timeout=15000)
+        page.locator("#playBtn").press("Enter")
+        page.wait_for_function("Number(document.querySelector('#seekSlider').value) > 0.5")
+        page.screenshot(path=args.output/"offline-editor-mobile.png")
+        report["offlineEditorAfterLateInstall"] = True
+        browser.close()
 server.shutdown()
 (args.output/"pwa.json").write_text(json.dumps(report,indent=2))
 print(json.dumps(report,indent=2))

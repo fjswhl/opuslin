@@ -9,9 +9,10 @@ interface Pack {
   parts: string[];
 }
 
-// The manifest is embedded in the build so an open tab keeps its own release.
-const manifests = import.meta.glob<Record<string, Pack>>('/public/packs/manifest.json', { eager: true, import: 'default' });
-const packs = Object.values(manifests)[0] ?? {};
+// Keep the chunk hashes in their own build-versioned module. Only clients
+// using a soundfont or model need the list, and an open tab keeps its release.
+const manifests = import.meta.glob<Record<string, Pack>>('/public/packs/manifest.json', { import: 'default' });
+const loadManifest = Object.values(manifests)[0];
 export const ortWasmPath = '/ort/ort-wasm-simd-threaded.jsep.wasm';
 const defaultPaths = [sources.abbey.path, sources.model.path, ortWasmPath];
 interface PartRead {
@@ -84,16 +85,19 @@ function part(path: string, digest: string, background: boolean) {
   return promise;
 }
 
-export function packedAsset(url: string) {
+export async function packedAsset(url: string) {
+  if (!loadManifest || !globalThis.crypto?.subtle || typeof DecompressionStream === 'undefined') return;
   const request = new URL(url, location.href);
-  const pack = packs[request.pathname];
-  if (!pack || !globalThis.crypto?.subtle || typeof DecompressionStream === 'undefined') return;
+  // Builds without packs and stale tabs can still use the original release URL.
+  const packs = await loadManifest().catch(() => undefined);
+  const pack = packs?.[request.pathname];
+  if (!pack) return;
   if (request.searchParams.get('rev') !== pack.revision && request.pathname !== ortWasmPath) return;
   return { path: request.pathname, pack };
 }
 
 export async function unpackAsset(
-  { path, pack }: NonNullable<ReturnType<typeof packedAsset>>,
+  { path, pack }: { path: string; pack: Pack },
   progress?: AssetProgress,
   signal?: AbortSignal,
   readPart = part,
@@ -150,7 +154,9 @@ export function setPianoFlowPreload(enabled: boolean) {
   window.dispatchEvent(new Event('pianora:preload-model'));
 }
 
-export function warmPerformanceAssets() {
+export async function warmPerformanceAssets() {
+  if (!loadManifest) return;
+  const packs = await loadManifest();
   const connection = (navigator as Navigator & { connection?: Connection }).connection;
   let disposed = false;
   let running = false;

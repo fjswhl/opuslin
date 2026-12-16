@@ -1,9 +1,7 @@
 import { Midi } from '@tonejs/midi';
 import digests from '../assets/score-playback/index.json';
-import signs from '../assets/score-playback/ornaments.json';
-import rolls from '../assets/score-playback/arpeggios.json';
 import type { RawArpeggioAnnotation } from './arpeggio';
-import { readLilyOrnaments, type ScoreOrnament } from './ornaments';
+import type { ScoreOrnament } from './ornaments';
 import { lilypondEngine } from './instances';
 import { sheetLayouts } from './sheetLayout';
 import { importedSheetLoader } from './importedSheet';
@@ -13,11 +11,10 @@ import type { ListeningTakes } from './performance/listening';
 
 import { lilyExpression } from './performance/lilyExpression';
 
+// Keep even short MIDI files and expression data with the selected edition.
 const expressions = import.meta.glob<string>('../assets/score-playback/*.expression.json', {
-  query: '?url', import: 'default', eager: true,
+  query: '?url&no-inline', import: 'default', eager: true,
 });
-// Even short editions should be cached with the selected score. Inlining the
-// MIDI would preload every small piece in the offline app shell.
 const editions = import.meta.glob<string>('../assets/score-playback/*.mid', {
   query: '?url&no-inline',
   import: 'default',
@@ -51,10 +48,11 @@ async function prepare(
       ? await caches.open('pianora-score-playback-v1').catch(() => undefined)
       : undefined;
   try {
-    const [res, sidecar, prepared] = bundled
+    const [res, sidecar, prepared, marks] = bundled
       ? await Promise.all([fetch(editions['../assets/score-playback/' + id + '.mid']),
           fetch(expressions['../assets/score-playback/' + id + '.expression.json']),
-          import('./listeningEdition').catch(() => undefined)])
+          import('./listeningEdition').catch(() => undefined),
+          import('./editionMarks')])
       : [await cache?.match(key), undefined];
     if (res?.ok) {
       let scoreMidi: Midi;
@@ -65,9 +63,7 @@ async function prepare(
       if (bundled) {
         expressionText = await sidecar!.json();
         scoreMidi = new Midi(await res.arrayBuffer());
-        rawAnnotations = (rolls as Record<string, RawArpeggioAnnotation[]>)[id] ?? [];
-        const composer = source.match(/\bcomposer\s*=\s*"([^"]+)"/)?.[1] ?? '';
-        ornaments = readLilyOrnaments(scoreMidi, (signs as Record<string, string>)[id] ?? '', composer);
+        ({ rawAnnotations, ornaments } = marks!.editionMarks(id, scoreMidi, source));
       } else {
         const entry = await res.formData();
         // Multipart FormData normalizes newlines to CRLF. Keep the final

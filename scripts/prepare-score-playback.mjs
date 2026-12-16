@@ -6,7 +6,7 @@ import { createReusableCompiler } from '@sightread/lilypond-wasm';
 import tone from '@tonejs/midi';
 import { lilyPlayback } from '../src/engine/repeats.ts';
 import { lilyEditions } from './lily-editions.mjs';
-import { injectSchemeHook, withPerformanceAnnotations } from '../src/engine/arpeggio.ts';
+import { injectSchemeHook, withPerformanceAnnotations } from '../src/engine/lilyAnnotations.ts';
 
 const target = 'src/assets/score-playback';
 const settings = 'pianora-midi.ily';

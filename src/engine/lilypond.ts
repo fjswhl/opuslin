@@ -2,9 +2,10 @@ import { sheetLayouts, type SheetLoader } from './sheetLayout';
 import { readFollowScore, performanceOrder } from './followScore';
 import { readLilyChords, type WrittenChord } from './harmony';
 import { display, message, type DisplayText } from '../i18n';
-import type { createReusableCompiler } from '@sightread/lilypond-wasm';
+import { createReusableCompiler } from '@sightread/lilypond-wasm';
 import { Midi } from '@tonejs/midi';
-import { injectSchemeHook, type RawArpeggioAnnotation } from './arpeggio';
+import type { RawArpeggioAnnotation } from './arpeggio';
+import { injectSchemeHook } from './lilyAnnotations';
 import { readLilyOrnaments, type ScoreOrnament } from './ornaments';
 import midiOnly from './midiOnly.ily?raw';
 import { lilyLayout } from './lilyLayout';
@@ -45,10 +46,9 @@ export class BrowserLilyPondEngine {
   }
 
   private async initialize() {
-    const mod = await import('@sightread/lilypond-wasm');
     let lastError: unknown;
     for (let attempt = 0; attempt < 3; attempt++) {
-      const compiler = mod.createReusableCompiler();
+      const compiler = createReusableCompiler();
       try {
         const start = performance.now();
         await compiler.preload({
@@ -170,3 +170,5 @@ export class BrowserLilyPondEngine {
     }
   }
 }
+
+export const engine = new BrowserLilyPondEngine();

@@ -82,7 +82,7 @@ async function initOrtRuntime(): Promise<OrtModule> {
   const ort = await import('onnxruntime-web');
   ort.env.wasm.numThreads = 1;
   ort.env.wasm.wasmPaths = { wasm: new URL(ortWasmPath, location.origin).href };
-  const runtimePack = packedAsset(ortWasmPath);
+  const runtimePack = await packedAsset(ortWasmPath);
   if (runtimePack) {
     ort.env.wasm.wasmBinary = await unpackAsset(runtimePack);
   }

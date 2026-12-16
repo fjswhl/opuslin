@@ -16,7 +16,8 @@ import type * as Ort from 'onnxruntime-web';
 import { pianoFlowRelease, releaseUrl } from './assetRelease';
 import { packedAsset, ortWasmPath } from './assetPacks';
 import { assetLoadMessage, downloadBytes } from './download';
-import { Midi } from '@tonejs/midi';
+import type { Midi } from '@tonejs/midi';
+import { clonePerfState, decodePerfState } from './pianoflowState';
 import type { SimpleNote } from './arpeggio';
 
 export interface TokenizerMeta {
@@ -338,42 +339,6 @@ function buildConductorCurves(
     smStr[i] = sSum / cnt;
   }
   return { tempoScale: smTempo, velOffsetNorm: smVel, strength: smStr };
-}
-
-/** Reconstruct dry & sustain SimpleNote arrays from PerfState */
-export function decodePerfState(perfState: PerfState): {
-  perfDryNotes: SimpleNote[];
-  perfSustainNotes: SimpleNote[];
-  perfDuration: number;
-} {
-  const { allValues, scoreData } = perfState;
-  const N = scoreData.noteCount;
-  const perfDryNotes: SimpleNote[] = [];
-  const perfSustainNotes: SimpleNote[] = [];
-  let curSec = 0;
-  for (let i = 0; i < N; i++) {
-    const rOff = (i + 1) * 8;
-    const vel = Math.max(12, Math.min(122, Math.round(allValues[rOff + 4] * 127)));
-    const dt = i === 0 ? Math.max(0, allValues[rOff + 5]) : allValues[rOff + 5];
-    curSec = Math.max(0, curSec + dt);
-    const dryDur = Math.max(0.04, allValues[rOff + 6]);
-    const susDur = Math.max(dryDur, allValues[rOff + 7]);
-
-    const pitch = scoreData.pitches[i];
-    perfDryNotes.push({ p: pitch, s: Number(curSec.toFixed(4)), d: Number(dryDur.toFixed(4)), v: vel });
-    perfSustainNotes.push({ scoreTime: scoreData.scoreSimpleNotes[i].s, p: pitch, s: Number(curSec.toFixed(4)),
-      keyDuration: Number(dryDur.toFixed(4)), d: Number(susDur.toFixed(4)), v: vel });
-  }
-  const perfDuration = perfSustainNotes.reduce((mx, n) => Math.max(mx, n.s + n.d), 0);
-  return { perfDryNotes, perfSustainNotes, perfDuration: Number(perfDuration.toFixed(2)) };
-}
-
-export function clonePerfState(st: PerfState): PerfState {
-  return {
-    allTokens: new Int32Array(st.allTokens),
-    allValues: new Float32Array(st.allValues),
-    scoreData: st.scoreData,
-  };
 }
 
 /**
@@ -715,57 +680,6 @@ export function alignPerformanceMidiToScore(
   };
 }
 
-/**
- * Create a realistic built-in "Romantic Master Intro" performance MIDI from any score
- * (so users can immediately test Mode 7 Style Relay even without supplying an external .mid file).
- */
-export function synthesizeRomanticDemoMidi(
-  scoreMidi: Midi,
-  style: 'debussy_poetic' | 'horowitz_dramatic' = 'debussy_poetic',
-): Midi {
-  const out = new Midi();
-  out.header.setTempo(120);
-  const tr = out.addTrack();
-  const notes: Array<{ midi: number; time: number; dur: number; vel: number }> = [];
-  for (const t of scoreMidi.tracks) {
-    for (const n of t.notes) {
-      notes.push({ midi: n.midi, time: n.time, dur: n.duration, vel: n.velocity });
-    }
-  }
-  notes.sort((a, b) => a.time - b.time || a.midi - b.midi);
-
-  let warpedT = 0;
-  let prevRawT = notes.length ? notes[0].time : 0;
-  for (let i = 0; i < notes.length; i++) {
-    const n = notes[i];
-    const dtRaw = Math.max(0, n.time - prevRawT);
-    prevRawT = n.time;
-
-    // Expressive rubato curve + melody voicing + lush sustain
-    const phrasePhase = (i % 16) / 16;
-    const rubato =
-      style === 'debussy_poetic'
-        ? 1.24 + 0.18 * Math.sin(phrasePhase * Math.PI * 2) // slower, dreamy rubato
-        : 0.84 - 0.12 * Math.sin(phrasePhase * Math.PI * 2); // urgent, virtuosic drive
-    warpedT += dtRaw * rubato;
-
-    // Right-hand melody singing slightly louder than accompaniment
-    const melodyBoost = n.midi >= 64 ? 0.14 : -0.06;
-    const baseVel = style === 'debussy_poetic' ? 0.36 : 0.68;
-    const dynArch = 0.14 * Math.sin(phrasePhase * Math.PI);
-    const vel = Math.max(0.14, Math.min(0.96, baseVel + melodyBoost + dynArch));
-    const susScale = style === 'debussy_poetic' ? 1.85 : 1.15;
-
-    tr.addNote({
-      midi: n.midi,
-      time: warpedT,
-      duration: Math.max(0.08, n.dur * rubato * susScale),
-      velocity: vel,
-    });
-  }
-  return out;
-}
-
 export class BrowserPianoFlow {
   private runtime?: typeof Ort;
   private session: Ort.InferenceSession | null = null;
@@ -784,7 +698,7 @@ export class BrowserPianoFlow {
         performance.measure('pianora:model-bytes', { start: modelStart });
         return bytes;
       }),
-      packedAsset(ortWasmPath) ? downloadBytes(ortWasmPath, undefined, signal) : undefined,
+      packedAsset(ortWasmPath).then(pack => pack && downloadBytes(ortWasmPath, undefined, signal)),
     ]);
     signal?.throwIfAborted();
     this.runtime = ort;
@@ -1353,29 +1267,4 @@ export class LiveConductorSession {
   }
 }
 
-/** Serialize SimpleNote[] back to a standard downloadable .mid Uint8Array */
-export function notesToMidiBytes(
-  notes: SimpleNote[], name = 'PianoFlow', pedals: import('./performance/types').Pedal[] = [],
-  scoreHeader?: Midi['header'],
-): Uint8Array {
-  const midi = new Midi();
-  if (scoreHeader) {
-    const { ppq, tempos, timeSignatures } = scoreHeader;
-    midi.header.fromJSON({ ...midi.header.toJSON(), ppq, tempos, timeSignatures });
-  } else {
-    midi.header.setTempo(120);
-  }
-  const tr = midi.addTrack();
-  tr.name = name;
-  tr.instrument.number = 0;
-  for (const n of notes) {
-    tr.addNote({
-      midi: n.p,
-      time: n.s,
-      duration: n.d,
-      velocity: Math.max(0.01, Math.min(1.0, n.v / 127)),
-    });
-  }
-  for (const cc of pedals) tr.addCC({number:cc.number,time:cc.time,value:cc.value/127});
-  return midi.toArray();
-}
+export const pianoFlowEngine = new BrowserPianoFlow();

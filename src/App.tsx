@@ -80,8 +80,10 @@ export function App() {
     let stop: (() => void) | undefined;
     const timer = window.setTimeout(() => {
       void import('./engine/assetPacks')
-        .then(({ warmPerformanceAssets }) => {
-          if (!disposed) stop = warmPerformanceAssets();
+        .then(({ warmPerformanceAssets }) => disposed ? undefined : warmPerformanceAssets())
+        .then(cancel => {
+          if (disposed) cancel?.();
+          else stop = cancel;
         })
         .catch(() => {});
     }, 1000);

@@ -7,7 +7,7 @@ import { gunzipSync, gzipSync } from 'node:zlib';
 import { createReusableCompiler } from '@sightread/lilypond-wasm';
 import tone from '@tonejs/midi';
 import { createServer } from 'vite';
-import { injectSchemeHook } from '../src/engine/arpeggio.ts';
+import { injectSchemeHook } from '../src/engine/lilyAnnotations.ts';
 import { lilyEditions } from './lily-editions.mjs';
 
 const output = 'src/assets/listening';

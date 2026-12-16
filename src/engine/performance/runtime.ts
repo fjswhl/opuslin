@@ -36,7 +36,7 @@ export async function loadGraphs(model: LocalModel, backend: Backend, progress: 
   ort.env.wasm.numThreads = 1;
   const binaryPath = backend === 'WebGPU' ? ortWasmPath : wasmUrl;
   if (!import.meta.env.SSR) ort.env.wasm.wasmPaths = { wasm: new URL(binaryPath, location.origin).href };
-  const runtimePack = backend === 'WebGPU' && packedAsset(ortWasmPath);
+  const runtimePack = backend === 'WebGPU' && await packedAsset(ortWasmPath);
   if (runtimePack) ort.env.wasm.wasmBinary = await unpackAsset(runtimePack);
   const sessions = new Map<string, Ort.InferenceSession>();
   const selected = Object.entries(graphs).filter(([name]) => name.startsWith(model + '-'));

@@ -17,7 +17,8 @@ export async function downloadBytes(
   onProgress?: AssetProgress,
   signal?: AbortSignal,
 ): Promise<Uint8Array<ArrayBuffer>> {
-  const packed = packedAsset(url);
+  const packed = await packedAsset(url);
+  signal?.throwIfAborted();
   if (packed) {
     try { return await unpackAsset(packed, onProgress, signal); }
     catch { signal?.throwIfAborted(); } // Old tabs and unavailable packs can still use R2.
