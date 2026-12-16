@@ -323,6 +323,40 @@ function tieSource(open: Map<string, PendingNote>, key: string, pitch: number, s
   return match;
 }
 
+// MusicXML may write a whole voice before going back to the first beat
+// for the next voice. A stop can precede its start in the file, or a
+// later attack can already have replaced the start in the voice map.
+// Reconcile only unmatched, unambiguous transfers within the same staff.
+function joinTransferredTies(notes: PendingNote[], starts: Set<PendingNote>, stops: PendingNote[]) {
+  if (!starts.size || !stops.length) return notes;
+  const key = (ticks: number, staff: string, midi: number) => [ticks, staff, midi].join('/');
+  const sources = new Map<string, PendingNote | null>();
+  const targets = new Map<string, PendingNote | null>();
+  for (const n of starts) {
+    const tail = n.continuations?.at(-1) ?? n;
+    const id = key(n.ticks + n.durationTicks, tail.staff, n.midi);
+    sources.set(id, sources.has(id) ? null : n);
+  }
+  for (const n of stops) {
+    const id = key(n.ticks, n.staff, n.midi);
+    targets.set(id, targets.has(id) ? null : n);
+  }
+  // Join a chain from the end so a middle note carries its whole tail.
+  const joined = new Set<PendingNote>();
+  for (const n of stops.sort((a, b) => b.ticks - a.ticks)) {
+    const id = key(n.ticks, n.staff, n.midi);
+    const prev = sources.get(id);
+    if (!prev || targets.get(id) !== n || prev.grace || n.grace || prev.ornament || n.ornament) continue;
+    if ((prev.continuations?.at(-1) ?? prev).voice === n.voice) continue;
+    prev.heads.push(...n.heads);
+    (prev.continuations ??= []).push({ ticks: n.ticks, staff: n.staff, voice: n.voice }, ...(n.continuations ?? []));
+    prev.durationTicks += n.durationTicks;
+    prev.mark.tied = true;
+    joined.add(n);
+  }
+  return joined.size ? notes.filter(n => !joined.has(n)) : notes;
+}
+
 interface TremoloHead {
   element: Element;
   note: PendingNote;
@@ -572,6 +606,8 @@ export async function parseMusicXmlFile(file: File): Promise<ImportedScoreData> 
 
     // Tie identity follows the logical voice even across staves.
     const openTies = new Map<string, PendingNote>();
+    const unmatchedStarts = new Set<PendingNote>();
+    const unmatchedStops: PendingNote[] = [];
     const pendingNotes: PendingNote[] = [];
     const silentHeads = new Set<PendingNote>();
 
@@ -777,6 +813,7 @@ export async function parseMusicXmlFile(file: File): Promise<ImportedScoreData> 
                   }
                   openTies.delete(from);
                   if (hasTieStart) openTies.set(tieKey, prev);
+                  else unmatchedStarts.delete(prev);
                 } else {
                   openTies.delete(tieKey);
                   const mark: ScoreMark = {
@@ -807,7 +844,11 @@ export async function parseMusicXmlFile(file: File): Promise<ImportedScoreData> 
                   pendingNotes.push(noteObj);
                   if (noteObj.explicitVelocity === 1/127 && Number(child.getAttribute('dynamics')) === 0)
                     silentHeads.add(noteObj);
-                  if (hasTieStart) openTies.set(tieKey, noteObj);
+                  if (hasTieStop) unmatchedStops.push(noteObj);
+                  if (hasTieStart) {
+                    openTies.set(tieKey, noteObj);
+                    unmatchedStarts.add(noteObj);
+                  }
                 }
               }
             }
@@ -828,12 +869,14 @@ export async function parseMusicXmlFile(file: File): Promise<ImportedScoreData> 
     // Resolve the directions before borrowing any time for grace notes.
     applyDirections(pendingNotes.slice().sort((a,b) => a.at-b.at), directions);
     if (pendingNotes.some(n => n.grace)) scheduleGraces(pendingNotes);
-    pendingNotes.sort((a, b) => a.ticks - b.ticks || a.midi - b.midi);
-    for (const n of pendingNotes) {
+    // A grace may have borrowed time from either side of the proposed tie.
+    const joined = joinTransferredTies(pendingNotes, unmatchedStarts, unmatchedStops);
+    joined.sort((a, b) => a.ticks - b.ticks || a.midi - b.midi);
+    for (const n of joined) {
       n.at = n.ticks / PPQ;
       n.mark.dynamicStart = Math.min(n.at, n.mark.dynamicStart);
     }
-    const sounding = mergeSilentUnisons(pendingNotes, silentHeads);
+    const sounding = mergeSilentUnisons(joined, silentHeads);
     completePhrases(sounding, rests);
     for (const n of sounding) {
       const { ornament, mark } = n;

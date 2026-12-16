@@ -1,0 +1,61 @@
+{
+  "origin": "http://127.0.0.1:5289",
+  "xmlSha256": "0c0b796f5f21f986e84abecdc294d84aa22c13e9d3083fa3e5ec7d8995bdfca8",
+  "errors": [],
+  "follow": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8
+  ],
+  "midiSha256": "2e1eea8b6b0ab0fe007bd168a8d90aeabfc02309b747eac1dfcf6779a87ba2f8",
+  "attacks": 44,
+  "expected": 40,
+  "extra": [
+    [
+      "2",
+      76,
+      "off"
+    ],
+    [
+      "2",
+      76,
+      "on"
+    ],
+    [
+      "5",
+      72,
+      "off"
+    ],
+    [
+      "5",
+      72,
+      "on"
+    ],
+    [
+      "9",
+      67,
+      "off"
+    ],
+    [
+      "9",
+      67,
+      "on"
+    ],
+    [
+      "10",
+      67,
+      "off"
+    ],
+    [
+      "10",
+      67,
+      "on"
+    ]
+  ],
+  "missing": []
+}
