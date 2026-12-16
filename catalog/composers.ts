@@ -21,6 +21,7 @@ export const chineseComposerNames: Record<string, string> = {
   Bizet: '比才', Borodin: '鲍罗丁', Dvořák: '德沃夏克', Elgar: '埃尔加', Fauré: '福雷',
   Glinka: '格林卡', 'Johann Strauss II': '小约翰·施特劳斯', Joplin: '斯科特·乔普林',
   Price: '弗洛伦斯·普莱斯', Roncal: '西梅翁·龙卡尔',
+  Foster: '斯蒂芬·福斯特', Krell: '威廉·克雷尔', Holzmann: '阿贝·霍尔茨曼', Morton: '杰利·罗尔·莫顿',
   Mascagni: '马斯卡尼', Mussorgsky: '穆索尔斯基', Offenbach: '奥芬巴赫', Puccini: '普契尼',
   Rossini: '罗西尼', Smetana: '斯美塔那', Vivaldi: '维瓦尔第', Wagner: '瓦格纳',
   'C. P. E. Bach': '卡尔·菲利普·埃马努埃尔·巴赫', Pachelbel: '帕赫贝尔',

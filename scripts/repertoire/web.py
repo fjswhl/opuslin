@@ -13,6 +13,11 @@ from match import load_scores
 
 # Page-level names and search synonyms. The displayed original title remains in the index.
 NAMES = {
+    20644: "密西西比拉格",
+    23981: "晚会波尔卡",
+    715810: "新奥尔良布鲁斯",
+    1037497: "独立精神进行曲",
+    1672858: "亲和进行曲",
     1380445: "玻利维亚民族音乐 · 20 首库埃卡舞曲",
     1087323: "洗衣妇的一天 · 四首小品（早期版）",
     6699: "无花果叶拉格",
@@ -126,6 +131,11 @@ NAMES = {
 }
 # These numbers refer to complete works, not positions within an opus.
 ALIASES = {
+    20644: "William H. Krell · Mississippi Rag · Two-Step · 密西西比河拉格",
+    23981: "Stephen C. Foster · Soirée Polka · 舞会波尔卡",
+    715810: "Jelly Roll Morton · 杰利·罗尔·莫顿 · 新奥尔良蓝调",
+    1037497: "Abe Holzmann · 阿贝·霍尔茨曼 · Military March and Two-Step",
+    1672858: "Abe Holzmann · 阿贝·霍尔茨曼 · 亲和力进行曲",
     1380445: "20 Cuecas para piano · Simeón Roncal · 西梅翁·龙卡尔 · 库埃卡 · 奎卡舞曲 · 玻利维亚民族音乐",
     6700: "Maple Leaf Rag · 枫叶拉格泰姆",
     6701: "The Entertainer · 娱乐家",
