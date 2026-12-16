@@ -90,7 +90,10 @@ const styles: Record<string, string> = {
   Baroque: 'baroque', Classical: 'classical', Romantic: 'romantic', 'Early 20th century': 'modern',
 };
 const names: Record<string, string> = {
-  lib_c5f4493be31132: '降 E 大调夜曲 · H. 24', bach_invention_01: '二部创意曲第 1 首',
+  lib_c5f4493be31132: '降 E 大调夜曲 · H. 24',
+  bach_invention_01: '二部创意曲第 1 首',
+  bach_goldberg_aria: '哥德堡变奏曲 · 咏叹调',
+  pdmx_5459867: '降 D 大调夜曲',
 };
 export function trackGenres(album: Album, track: Track) {
   const title = [track.name, track.en, ...track.scores.flatMap(s => s.slice(1))].join(' ');

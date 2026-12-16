@@ -38,6 +38,7 @@ export const Workspace = routePage(async () => {
 });
 export const Library = routePage(() => import('./components/Library'));
 export const DiscoverShowcase = routePage(() => import('./components/records/DiscoverShowcase'));
+export const Listening = routePage(() => import('./components/records/ListeningPage'));
 export const Picks = routePage(() => import('./components/records/Picks'));
 export const Browse = routePage(() => import('./components/repertoire/Browse'));
 export const Repertoire = routePage(() => import('./components/repertoire/Repertoire'));
@@ -48,6 +49,7 @@ export const TranscribePanel = routePage(() => import('./components/TranscribePa
 export function prepareRoute(page: Page) {
   switch (page) {
     case 'about': return About.preload();
+    case 'listen': return Listening.preload();
     case 'picks': return Picks.preload();
     case 'browse':
       if (location.hash === '#browse/scores') return Library.preload();

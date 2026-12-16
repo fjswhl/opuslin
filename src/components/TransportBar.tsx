@@ -137,7 +137,7 @@ export function SoundPanel({ pianoStatus }: { pianoStatus: string }) {
   };
 
   return (
-    <Card asChild className="studio-mixer"><aside>
+    <Card asChild className="studio-mixer grid"><aside>
       <h2 className="panel-title" style={{ marginBottom: 0 }}>{t("声音设置")}</h2>
       <div className="mixer-field">
         <label htmlFor="timbreSelect">{isMultiInstrument ? t("演奏音色") : t("钢琴音色")}</label>

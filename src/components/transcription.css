@@ -39,6 +39,9 @@
   border-radius: var(--r-md); border: 1px solid var(--line); background: #ffffff;
   padding: 16px;
 }
+.tx-sheet-viewport[data-empty='true'] { min-height: 148px; }
+.tx-sheet-empty { min-height: 220px; }
+.tx-sheet-viewport[data-empty='true'] .tx-sheet-empty { min-height: 112px; }
 .tx-playback-dock {
   display: grid; gap: 14px; padding: 16px 18px; min-width: 0;
   border-radius: var(--r-lg); background: var(--card); color: var(--ink);

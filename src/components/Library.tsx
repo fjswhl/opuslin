@@ -7,7 +7,7 @@ import { composerHref } from '../navigation';
 import { CatalogFilters, facetLabel } from './discovery/Discovery';
 import { scoreFilter } from '../../catalog/filterScores';
 import type { Dimension, Selections } from '../../catalog/discovery';
-import { t } from '../i18n';
+import { getLocale, t } from '../i18n';
 import { useState, useEffect } from 'react';
 import { ChevronRight, ArrowUpRight } from 'lucide-react';
 import { Button } from './ui/button';
@@ -177,17 +177,28 @@ export default function Library({ openScore, search, composers }: {
           </header>
           <div className="score-grid" aria-busy={scores.loading}>
             {items.map((p) => {
+              const zh = getLocale() === 'zh-CN';
               const name = label(p, 'displayName') || label(p, 'name');
               const credit = label(p, 'credit') || composerName(p.composer);
+              const headingText = zh ? name : p.title || name;
+              const subText = p.scoreType
+                ? credit
+                : zh
+                  ? p.title && p.title !== name
+                    ? p.title + ' · ' + credit
+                    : credit
+                  : name !== headingText
+                    ? name + ' · ' + credit
+                    : credit;
               return (
                 <div key={p.id} className="catalog-row">
-                  <Button variant="ghost" className="score-card h-auto whitespace-normal font-normal"
+                  <Button variant="ghost" className="score-card grid w-full justify-items-stretch h-auto whitespace-normal font-normal"
                     data-source={bundledScores.includes(p) ? 'bundled' : 'online'} data-score={p.id}
                     onClick={() => openScore(p.id)}>
                     <span className="catalogue-no whitespace-nowrap">{bundledScores.includes(p) ? t('内置') : String(p.number).padStart(3, '0')}</span>
-                    <span>
-                      <h3>{p.title || label(p, 'name')}</h3>
-                      <p>{p.scoreType ? credit : name + ' · ' + credit}</p>
+                    <span className="min-w-0">
+                      <h3>{headingText}</h3>
+                      <p>{subText}</p>
                     </span>
                     <span className="type">{p.scoreType ? label(p, 'subtitle') : t('钢琴独奏')}</span>
                     <span className="bars">{(p.bars ?? 0) > 0 ? `${p.bars} ${t('小节')}` : ''}</span>
@@ -221,7 +232,7 @@ export default function Library({ openScore, search, composers }: {
         </section>
       </Card>
 
-      {!Object.keys(selected).length && (composer === '' || composer === '林俊杰') && (
+      {!Object.keys(selected).length && composer === '林俊杰' && (
         <p className="library-note">
           <a href="/presets/mandopop/林俊杰 - 江南（前奏）.pdf" target="_blank" rel="noreferrer">
             {t('林俊杰《江南》前奏 · Sheen 改编 · 查看 4 小节 PDF ↗')}

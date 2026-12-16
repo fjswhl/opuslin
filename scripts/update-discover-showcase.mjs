@@ -8,16 +8,20 @@ import { albums as recordings } from '../src/store/featured.ts';
 const albums = JSON.parse(readFileSync('catalog/works/albums.json', 'utf8'));
 const openings = JSON.parse(readFileSync('catalog/works/openings.json', 'utf8'));
 const seed = JSON.parse(readFileSync('catalog/seed/manifest.json', 'utf8'));
+const composerRows = readFileSync('catalog/works/composers.tsv', 'utf8')
+  .trim()
+  .split(/\r?\n/)
+  .slice(1)
+  .map((row) => row.split('\t'));
 const composerFull = new Map(
-  readFileSync('catalog/works/composers.tsv', 'utf8')
-    .trim()
-    .split(/\r?\n/)
-    .slice(1)
-    .map((row) => {
-      const [key, value] = row.split('\t');
-      return [key, value.split(', ').reverse().join(' ')];
-    }),
+  composerRows.map(([key, value]) => [key, value.split(', ').reverse().join(' ')]),
 );
+const authorByKey = new Map(composerRows);
+const keyByAuthor = new Map(composerRows.map(([key, value]) => [value, key]));
+const canonical = (id) => {
+  const author = authorByKey.get(id);
+  return author ? keyByAuthor.get(author) ?? id : id;
+};
 
 const byId = new Map(albums.map((a) => [a.id, a]));
 const byScore = new Map();
@@ -155,7 +159,7 @@ const seenComposers = new Set();
 let playablePieces = 0;
 
 for (const album of albums) {
-  seenComposers.add(album.composer);
+  seenComposers.add(canonical(album.composer));
   for (const track of album.tracks) {
     if (!track.scores.length) continue;
     playablePieces++;
@@ -173,7 +177,7 @@ for (const album of albums) {
 
 for (const score of seed.scores) {
   if (byScore.has(score.id) || !['原创钢琴小品', '流行钢琴改编'].includes(score.collection)) continue;
-  seenComposers.add(score.composer);
+  seenComposers.add(canonical(score.composer));
   playablePieces++;
   const matched = periods(score.composer, score.displayName || score.name);
   for (const era of matched) {

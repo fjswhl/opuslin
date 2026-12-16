@@ -1191,7 +1191,7 @@ export default function TranscribePanel({
                 </button>
               </div>
               {selectedFile && mode === 'upload' && (
-                <span className="tn text-xs text-muted-foreground">
+                <span className="tn whitespace-nowrap text-xs text-muted-foreground">
                   {fileDurationSec !== null ? `${fmtSec(fileDurationSec)} · ` : ''}
                   {(selectedFile.size / (1024 * 1024)).toFixed(2)} MB
                 </span>
@@ -1503,7 +1503,7 @@ export default function TranscribePanel({
                     {t('钢琴卷帘')}
                   </button>
                 </div>
-                <span className="tn text-xs text-muted-foreground">
+                <span className="tn whitespace-nowrap text-xs text-muted-foreground">
                   {sheetRendering && previewTab === 'sheet' ? `${t('排谱中…')} · ` : ''}
                   {t('{0} 个音符', noteCountLive)}
                 </span>
@@ -1543,6 +1543,7 @@ export default function TranscribePanel({
               <div
                 ref={sheetScrollRef}
                 aria-label={t('实时扒谱五线谱预览')}
+                data-empty={!activeSession && !busy && liveSheetPages.length === 0 ? 'true' : undefined}
                 className="tx-sheet-viewport"
               >
                 {liveSheetPages.length > 0 ? (
@@ -1554,7 +1555,7 @@ export default function TranscribePanel({
                     ))}
                   </div>
                 ) : (
-                  <div className="flex h-[240px] flex-col items-center justify-center gap-2 text-center text-xs text-muted-foreground">
+                  <div className="tx-sheet-empty flex flex-col items-center justify-center gap-2 text-center text-xs text-muted-foreground">
                     {sheetRendering || busy ? (
                       <>
                         <Loader2 size={18} className="animate-spin text-ink-3" />
@@ -1694,7 +1695,7 @@ export default function TranscribePanel({
             <Card className="tx-card flex flex-col gap-3">
               <div className="flex items-center justify-between">
                 <span className="tx-section-label">{t('本次扒谱记录')}</span>
-                <span className="tn text-xs text-muted-foreground">{sessions.length}</span>
+                <span className="tn whitespace-nowrap text-xs text-muted-foreground">{sessions.length}</span>
               </div>
               <div className="tx-history-list">
                 {sessions.map((item) => (

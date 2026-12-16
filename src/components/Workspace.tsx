@@ -106,7 +106,7 @@ export default function Workspace({
       {page === 'studio' && !takes.length && error && <Alert variant="destructive" className="mb-4"><AlertDescription>{display(error)}</AlertDescription></Alert>}
       {page === 'studio' && !takes.length && busy && <p role="status" className="muted mb-4">{display(progress)}</p>}
       {page === 'studio' && !takes.length && !busy && !error && (
-        <Card className="studio-empty">
+        <Card className="studio-empty grid items-center text-center">
           <div className="tx-drop-icon" aria-hidden="true">
             <Music2 size={20} />
           </div>

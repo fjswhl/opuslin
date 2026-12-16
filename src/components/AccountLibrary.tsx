@@ -176,9 +176,9 @@ function Profile({search}:{search:string}) {
   if (!isLoaded) return <p role="status">{t("正在打开曲库…")}</p>;
   if (userId) return <PrivateLibrary key={userId} search={search}/>;
   return <section className="profile-page profile-guest">
-    <Card className="guest-cover"><Vinyl id={4} subtitle="Personal collection"/><h1>{t("个人中心")}</h1>
+    <Card className="guest-cover grid"><Vinyl id={4} subtitle="Personal collection"/><h1>{t("个人中心")}</h1>
       <p>{t("登录后，在这里打开保存的乐谱和演奏，管理分享链接。")}</p></Card>
-    <Card className="profile-signin"><Login/></Card>
+    <Card className="profile-signin grid"><Login/></Card>
   </section>;
 }
 

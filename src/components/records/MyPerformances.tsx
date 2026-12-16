@@ -2,13 +2,13 @@ import { StandLink } from '../music/StandLink';
 import { albumArt, useAlbumIndex } from '../repertoire/albumIndex';
 import { localizeScore, normalizeSearch, scoreSearchNames, searchTerms } from '../../../catalog/search';
 import { useEffect, useState } from 'react';
-import { ArrowUpRight, BookOpen, Disc3, Trash2, History } from 'lucide-react';
+import { ArrowUpRight, AudioLines, BookOpen, Disc3, Play, Trash2, History } from 'lucide-react';
 import { t, useLocale } from '../../i18n';
 import { composerName } from '../../engine/presets';
 import { listRecords, readRecord, removeRecord, type LocalRecord } from '../../store/localRecords';
 import { useStudioStore } from '../../store/useStudioStore';
 import { listGenerations, type HistoryEntry } from '../../store/generationHistory';
-import { albums, useRecords } from '../../store/recordPlayer';
+import { albums, clock, openRecording, seconds, useRecords } from '../../store/recordPlayer';
 import { FavoriteButton } from './Collection';
 import { Button } from '../ui/button';
 import { Jacket, Vinyl } from './Artwork';
@@ -21,6 +21,7 @@ export default function MyPerformances({
   search: string;
 }) {
   const favorites = useRecords((s) => s.favorites);
+  const recent = useRecords((s) => s.recent);
   const [history, remember] = useState<HistoryEntry[]>([]);
   const [saved, setSaved] = useState<LocalRecord[]>([]);
   const [confirming, setConfirming] = useState('');
@@ -114,23 +115,56 @@ export default function MyPerformances({
   });
   return (
     <section className="my-performances">
+      {!search && recent.length > 0 && (
+        <div className="resume-dock" data-count="1" style={{ margin: '0 0 20px' }}>
+          <div className="resume-card">
+            <Button
+              className="resume-piece"
+              variant="ghost"
+              onClick={() => openRecording(recent[0].index, recent[0].time)}
+            >
+              <Jacket id={recent[0].index} />
+              <span className="resume-body">
+                <span className="resume-meta">
+                  <span className="resume-tag">{t('继续听')}</span>
+                  <span className="resume-time">
+                    {clock(recent[0].time)} / {clock(seconds(recent[0].index))}
+                  </span>
+                </span>
+                <strong>{t(albums[recent[0].index].title)}</strong>
+              </span>
+              <span className="resume-go" aria-hidden="true"><Play fill="currentColor" /></span>
+            </Button>
+          </div>
+        </div>
+      )}
       <div className="shelf-heading">
         <h2>{filtered.length === 1 ? t('1 部作品') : t('{0} 部作品', filtered.length)}</h2>
-        <Button asChild variant="outline">
-          <a href="#studio">
-            <Disc3 />
-            {t('演奏室')}
-          </a>
-        </Button>
+        {filtered.length > 0 && (
+          <Button asChild variant="outline">
+            <a href="#studio">
+              <Disc3 />
+              {t('演奏室')}
+            </a>
+          </Button>
+        )}
       </div>
       {error && <p role="alert">{t('无法读写本机唱片，请检查浏览器存储设置。')}</p>}
       {!filtered.length && (
         <div className="empty-records">
           <p>{search ? t('没有符合这些条件的曲谱。') : t('点曲目旁的爱心，把喜欢的作品收进这台设备。')}</p>
           {!search && (
-            <Button asChild variant="outline">
-              <a href="#browse">{t('查看全部作品')}<ArrowUpRight /></a>
-            </Button>
+            <div className="empty-actions">
+              <Button asChild>
+                <a href="#browse">{t('浏览曲库')}<ArrowUpRight /></a>
+              </Button>
+              <Button asChild variant="outline">
+                <a href="#transcribe"><AudioLines />{t('听音扒谱')}</a>
+              </Button>
+              <Button asChild variant="outline">
+                <a href="#studio"><Disc3 />{t('演奏室')}</a>
+              </Button>
+            </div>
           )}
         </div>
       )}

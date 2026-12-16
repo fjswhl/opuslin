@@ -1,5 +1,5 @@
 .repertoire {
-  max-width: 1130px;
+  max-width: none;
   margin: clamp(24px, 4vw, 60px) auto 38px;
   color: var(--ink);
 }
@@ -114,3 +114,9 @@
 .work-related .movement a { display: grid; align-content: center; min-height: 44px; }
 .work-related .movement a:hover strong { color: var(--red); }
 .work-related [data-slot=button] { min-width: 44px; min-height: 44px; }
+.work-loading .work-quiet { padding: 8px 0 14px; font-size: 13px; color: var(--ink-3); }
+.work-skeleton:hover { background: transparent; }
+.work-skeleton i { display: block; height: 14px; width: 58%; border-radius: 6px; background: var(--bg-2); }
+.work-skeleton i.short { height: 11px; width: 34%; margin-top: 8px; }
+.work-skeleton .work-group i { width: 72%; }
+.work-skeleton .work-badge { width: 64px; height: 24px; }

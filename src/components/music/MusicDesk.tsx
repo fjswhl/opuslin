@@ -204,10 +204,11 @@ export function MusicDesk({
             {actions}
           </div>
           {!ready && (
-            <div className="muted" role="status">
-              {display(status)}
+            <div className="desk-status muted" role="status">
+              <span>{display(status)}</span>
               {!loading && (
                 <Button
+                  size="sm"
                   variant="outline"
                   onClick={() => {
                     const st = useStudioStore.getState();

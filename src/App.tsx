@@ -6,7 +6,7 @@ import { RecordHeader } from './components/records/RecordHeader';
 import { Suspense, useEffect, useRef, useState } from 'react';
 import { Plus } from 'lucide-react';
 import { Collection, Discover } from './components/records/Collection';
-import { Listening, RecordAudio, RecordBar } from './components/records/Listening';
+import { RecordAudio, RecordBar } from './components/records/Listening';
 import { unlockPlayback } from './engine/playbackContext';
 import { cancelStart, measureStart } from './store/playbackMetrics';
 import { albums, followRecordLink, openRecording, pauseForStand, useRecords, watchFavorites } from './store/recordPlayer';
@@ -15,7 +15,7 @@ import { BrowseBack } from './components/repertoire/browseReturn';
 import { useComposers } from './engine/presets';
 import { useScoreStore, type AlbumPlayback } from './store/useScoreStore';
 import {
-  About, AccountLibrary, AlbumBrowser, Browse, Composers, DiscoverShowcase, Library, MyPerformances, Picks, Repertoire, Stand, StudioBar,
+  About, AccountLibrary, AlbumBrowser, Browse, Composers, DiscoverShowcase, Library, Listening, MyPerformances, Picks, Repertoire, Stand, StudioBar,
   TranscribePanel, Workspace, prepareRoute,
 } from './routes';
 
@@ -279,7 +279,11 @@ export function App() {
             <About />
           </Suspense>
         )}
-        {page === 'listen' && <Listening returnTo={returnTo} returnHref={returnHref} openScore={openScore} />}
+        {page === 'listen' && (
+          <Suspense fallback={null}>
+            <Listening returnTo={returnTo} returnHref={returnHref} openScore={openScore} />
+          </Suspense>
+        )}
         {page === 'records' && (
           <>
             <Collection cloud={online&&publishableKey?<Suspense fallback={<p role="status" aria-busy="true">{t('正在打开曲库…')}</p>}><AccountLibrary publishableKey={publishableKey} search={search}/></Suspense>:null}>
@@ -304,13 +308,29 @@ export function App() {
         )}
         {page === 'profile' &&
           (!online ? (
-            <p role="status">{t('联网后即可打开个人曲库。')}</p>
+            <div className="studio-empty items-center text-center rounded-xl bg-card" role="status">
+              <h2>{t('个人中心')}</h2>
+              <p>{t('联网后即可打开个人曲库。')}</p>
+              <div className="studio-empty-actions">
+                <Button asChild><a href="#records">{t('我的音乐')}</a></Button>
+                <Button asChild variant="outline"><a href="#library">{t('发现')}</a></Button>
+              </div>
+            </div>
           ) : publishableKey ? (
             <Suspense fallback={<p role="status" aria-busy="true">{t('正在打开曲库…')}</p>}>
               <AccountLibrary publishableKey={publishableKey} />
             </Suspense>
+          ) : accountChecked ? (
+            <div className="studio-empty items-center text-center rounded-xl bg-card" role="status">
+              <h2>{t('账户服务尚未启用')}</h2>
+              <p>{t('本机移调、记住调性和导出乐谱都无需登录。')}</p>
+              <div className="studio-empty-actions">
+                <Button asChild><a href="#records">{t('我的音乐')}</a></Button>
+                <Button asChild variant="outline"><a href="#browse">{t('浏览曲库')}</a></Button>
+              </div>
+            </div>
           ) : (
-            <p role="status" aria-busy={!accountChecked}>{accountChecked ? t('账户服务尚未启用') : t('正在打开曲库…')}</p>
+            <p role="status" aria-busy="true">{t('正在打开曲库…')}</p>
           ))}
         {(page === 'editor' || page === 'studio') && (
           <Suspense fallback={<p role="status" aria-busy="true">{t('正在打开工作区…')}</p>}>

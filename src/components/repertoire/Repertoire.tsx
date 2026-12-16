@@ -191,7 +191,22 @@ export default function Repertoire({ search, preview, id, changeSearch, openScor
         <Button key={q} variant="ghost" size="sm" aria-pressed={search===q} onClick={() => changeSearch(q)}>{q}</Button>)}
       {(group || state || search) && <Button size="sm" variant="link" onClick={clear}>{t('清除筛选')}</Button>}
     </div>}
-    {!result ? <p role="status" className="work-quiet">{t('正在查找作品…')}</p> :
+    {!result ? (
+      <div className="work-loading" role="status" aria-busy="true">
+        <p className="work-quiet">{t('正在查找作品…')}</p>
+        <div className="work-rows work-skeletons" aria-hidden="true">
+          {Array.from({ length: 6 }, (_, i) => (
+            <div key={i} className="work-row work-skeleton">
+              <span className="work-icon" />
+              <span className="work-name"><i /><i className="short" /></span>
+              <span className="work-group"><i /></span>
+              <span className="work-badge missing">&nbsp;</span>
+              <span />
+            </div>
+          ))}
+        </div>
+      </div>
+    ) :
       result.error ? <div className="work-quiet" role="alert">{t('作品目录加载失败。')} <Button variant="outline" onClick={restart}>{t('重试')}</Button></div> :
       !result.rows.length ? <p role="status" className="work-quiet">{t('暂无匹配作品')}</p> :
       id ? <Details key={id} work={result.rows[0]} part={result.rows[0].cues?.[part - 1] ? part : result.part} suggestions={result.suggestions} openScore={openScore}/> :

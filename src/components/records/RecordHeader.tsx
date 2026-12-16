@@ -65,7 +65,7 @@ export function RecordHeader({
           {t('发现')}
           <i aria-hidden="true" />
         </a>
-        <a href="#browse" className="wide-nav library-nav" onClick={goHome}
+        <a href="#browse" className="browse-nav library-nav" onClick={goHome}
           aria-current={page === 'browse' || page === 'works' || page === 'albums' ? 'page' : undefined}>
           {t('曲库')}
           <i aria-hidden="true" />
@@ -89,7 +89,8 @@ export function RecordHeader({
             aria-label={t(pageTitles.editor)}
             title={t(pageTitles.editor)}
           >
-            <BookOpen size={17} />
+            <BookOpen size={15} aria-hidden="true" />
+            <span>{t(pageTitles.editor)}</span>
           </a>
         )}
         <a className="wide-nav" href="#transcribe" aria-current={page === 'transcribe' ? 'page' : undefined}>
@@ -156,23 +157,21 @@ export function RecordHeader({
               aria-label={t('更多操作')}
             >
               <nav onClick={() => setMenuOpen(false)}>
-                <a href="#browse" onClick={goHome}><LibraryBig />{t('曲库')}</a>
-                <a href="#browse/scores" onClick={goHome}><BookOpen />{t('筛选曲谱')}</a>
-                <a href="#composers"><Users />{t('作曲家目录')}</a>
-                <Button variant="ghost" onClick={importScore} disabled={pipelineBusy}>
+                <a className="menu-wide-dup" href="#browse" onClick={goHome}><LibraryBig />{t('曲库')}</a>
+                <a className="menu-wide-dup" href="#composers"><Users />{t('作曲家目录')}</a>
+                <Button className="menu-wide-dup" variant="ghost" onClick={importScore} disabled={pipelineBusy}>
                   <Plus />
                   {t('导入乐谱 (.ly / .mid / MusicXML)')}
                 </Button>
-                <a href="#transcribe">
+                <a className="menu-wide-dup" href="#transcribe">
                   <AudioLines />
                   {t(pageTitles.transcribe)}
                 </a>
-                {page !== 'studio' && (
-                  <a href="#editor">
-                    <BookOpen />
-                    {t(pageTitles.editor)}
-                  </a>
-                )}
+                <a href="#browse/scores" onClick={goHome}><BookOpen />{t('筛选曲谱')}</a>
+                <a className={page === 'studio' ? 'menu-studio-edit' : undefined} href="#editor">
+                  <BookOpen />
+                  {t(pageTitles.editor)}
+                </a>
                 <a href="#studio">
                   <Disc3 />
                   {t(pageTitles.studio)}
@@ -183,6 +182,7 @@ export function RecordHeader({
                     {t(pageTitles.profile)}
                   </a>
                 )}
+                <hr className="menu-divider" />
                 <a href={helpPath(language)} target="_blank" rel="noopener noreferrer">
                   <Mail />
                   {t('联系与帮助')}

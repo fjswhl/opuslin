@@ -1,4 +1,4 @@
-.set-browser { max-width: 1130px; margin: clamp(24px, 4vw, 55px) auto 50px; color: var(--ink); }
+.set-browser { max-width: none; margin: clamp(24px, 4vw, 55px) auto 50px; color: var(--ink); }
 .set-top, .set-filters, .set-controls, .set-actions, .set-pages, .set-count {
   display:flex; align-items:center; gap:10px; flex-wrap:wrap;
 }

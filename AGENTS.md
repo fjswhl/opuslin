@@ -1,6 +1,22 @@
 # Opuslin project rules
 
+## Controls & Design System
 - Use the Pianora design system for all user-visible controls, including expanded, selected, disabled and keyboard focus states. Use the shared Select for dropdowns, Checkbox for checkboxes, Slider for sliders, and Input and Textarea for text and numeric entry.
 - Do not expose native browser controls, system dropdown menus or the `alert`, `confirm` and `prompt` dialogs. Shared components may use semantic HTML to support keyboard input, forms and assistive technology. For file imports, use a project-styled control to trigger a hidden file input. The operating system’s file picker lets users authorize their selection.
-- Prefer end-to-end checks in a real browser for control changes. Cover keyboard interaction, touch-sized viewports and the relevant application states. Save artifacts that others can review.
-- `npm run typecheck` checks application pages for native form controls rendered directly instead of through shared components.
+- Never nest interactive elements (`<a>`, `<button>`, `<Button>`) inside another interactive control (except Radix `asChild` slot forwarding).
+
+## Tailwind v4 Cascade & Layout Discipline
+- In Tailwind v4, `@layer utilities` always overrides `@layer components`. Shared `<Button>` (`inline-flex items-center justify-center`) and `<Card>` (`flex flex-col`) emit utility classes, so never rely solely on a `@layer components` class to set `display: grid` or `justify-items: center` on `<Button>` or `<Card>` — always pass the matching Tailwind utility (`grid`, `w-full`, `items-center`) directly on the component.
+- Never place a horizontal scroll container (`overflow-x: auto`) inside an implicit CSS Grid track without `min-width: 0` (prefer `display: block` on page-level section wrappers) so narrow viewports (`320px`, `390px`) never blow out past `100vw`.
+- Keep top-level browsing views (`Discover`, `Browse`, `Composers`, `Albums`, `Works`, `My music`) aligned to the shared `--edge` (`1250px`) frame used by the header and footer so switching primary tabs causes no horizontal layout jump.
+
+## States, Navigation & Localization
+- Every empty, unavailable, offline or loading state must render a structured surface (card with clear next-step actions or skeleton rows), never a bare line of text over empty space. Inline status messages with action buttons must sit inside a flex container with gap.
+- Do not surface internal curation labels (such as `时期待考订` / unknown period) as top-level primary category buttons alongside historical periods; place them as quiet secondary links instead.
+- In `zh-CN`, always display the Chinese work/composer title as the primary heading and keep original titles secondary. Mark short numeric counters (e.g. `0 个音符`) with `whitespace-nowrap`.
+- Keep mobile top navigation consistent across views (always keep Discover, Library and My music reachable), and avoid repeating links already visible in the wide desktop header inside the overflow `≡` menu.
+
+## Performance & Verification
+- Keep the offline PWA core install bundle under `1 MiB` uncompressed (`scripts/pwa-build.mjs`). Split secondary routes and below-the-fold showcases via `routePage`, never fetch `albums.json` or `openings.json` on initial Discover load, and regenerate `catalog/works/discover-showcase.json` (`node --experimental-strip-types scripts/update-discover-showcase.mjs`) when curated repertoire stats change.
+- Prefer end-to-end checks in a real browser for control and layout changes. Cover keyboard interaction, touch-sized viewports (`390px` and `320px`) and the relevant application states. Save artifacts that others can review.
+- `npm run typecheck` checks application pages for native form controls, Tailwind v4 `@layer components` layout conflicts on `<Button>`/`<Card>`, nested interactive controls, and Discover showcase integrity.

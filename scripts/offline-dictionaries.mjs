@@ -11,8 +11,9 @@ export function offlineDictionaries() {
     apply: 'build',
     enforce: 'post',
     transform(_, id) {
-      if (!files.has(id)) return;
-      const data = JSON.stringify(JSON.parse(readFileSync(id, 'utf8')));
+      const file = resolve(id.split('?', 1)[0]);
+      if (!files.has(file)) return;
+      const data = JSON.stringify(JSON.parse(readFileSync(file, 'utf8')));
       const encoded = deflateRawSync(data, { level: 9 }).toString('base64');
       return [
         "import { inflateSync } from 'fflate';",

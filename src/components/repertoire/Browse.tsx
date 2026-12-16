@@ -12,6 +12,7 @@ import { AlbumCover } from './AlbumCover';
 import { StandLink } from '../music/StandLink';
 import { albumArt, albumHref, albumSize, albumTitle, useAlbumIndex, type Album } from './albumIndex';
 import { cycles, eras, genres, inCycleOrder, leads, pieceHref, piecesFor, searchCatalogue, themes, type Catalogue, type Piece } from './browseIndex';
+import { canonicalComposer } from './composerNames';
 import { BrowseBack, useBrowseReturn } from './browseReturn';
 import { useWorks } from './useWorks';
 import './albums.css';
@@ -95,9 +96,16 @@ function Lead({piece, note, openScore}: {piece: Piece; note: string; openScore: 
   </section>;
 }
 
+const eraMeta = [
+  { id: 'baroque', years: '≈ 1600–1750', zh: '巴赫、斯卡拉蒂等复调与键盘名作', en: 'Bach, Scarlatti and Baroque keyboard works' },
+  { id: 'classical', years: '≈ 1750–1820', zh: '莫扎特、贝多芬奏鸣曲与古典变奏', en: 'Mozart, Beethoven and Classical sonatas' },
+  { id: 'romantic', years: '≈ 1820–1900', zh: '肖邦、舒曼、李斯特的诗意与炫技', en: 'Chopin, Schumann, Liszt and Romantic miniatures' },
+  { id: 'modern', years: '1900–', zh: '德彪西、萨蒂、拉赫玛尼诺夫的现代音色', en: 'Debussy, Satie, Rachmaninoff and modern colour' },
+] as const;
+
 function Themes({data, openScore, preview}: {data: Catalogue; openScore: OpenScore; preview?: boolean}) {
   return <div className="browse-rows">
-    {themes.slice(0, preview ? 2 : undefined).map(([id, title, note]) => {
+    {themes.slice(0, preview ? 4 : undefined).map(([id, title, note]) => {
       const piece = data.byScore.get(id);
       if (!piece?.album) return null;
       return <div className="browse-row" key={id}>
@@ -116,12 +124,46 @@ function Themes({data, openScore, preview}: {data: Catalogue; openScore: OpenSco
   </div>;
 }
 
-function Genres({preview}: {preview?: boolean}) {
-  return <div className="genre-links">
-    {Object.entries(genres).slice(0,preview ? 7 : undefined).map(([id, label]) =>
-      <Button key={id} variant="secondary" asChild><a href={'#browse/genre/'+id} id={'genre-'+id}>{t(label)}</a></Button>)}
+function Genres({data, preview}: {data: Catalogue; preview?: boolean}) {
+  return <div className={'genre-links' + (preview ? '' : ' genre-full')}>
+    {Object.entries(genres).slice(0,preview ? 7 : undefined).map(([id, label]) => {
+      const n = data.pieces.filter(p => p.genres.includes(id)).length;
+      return <Button key={id} variant="secondary" asChild>
+        <a href={'#browse/genre/'+id} id={'genre-'+id}>
+          <span>{t(label)}</span>
+          {!preview && <small>{t('{0} 首可听', n)}</small>}
+        </a>
+      </Button>;
+    })}
     {preview && <Button asChild variant="secondary"><a href="#browse/genres">{t('更多')}<ChevronRight aria-hidden/></a></Button>}
   </div>;
+}
+
+function Eras({data, compact}: {data: Catalogue; compact?: boolean}) {
+  const chinese = useLocale() === 'zh-CN';
+  const unknownCount = data.pieces.filter(p => p.periods.includes('unknown')).length;
+  return <>
+    <div className="browse-era-grid">
+      {eraMeta.map(era => {
+        const count = data.pieces.filter(p => p.periods.includes(era.id)).length;
+        return <a key={era.id} id={'period-' + era.id} className="browse-era-card" data-era={era.id}
+          href={'#browse/period/' + era.id}>
+          <span className="browse-era-top"><span>{era.years}</span><ArrowUpRight size={15} aria-hidden/></span>
+          <strong>{t(eras[era.id])}</strong>
+          {!compact && <span className="browse-era-desc">{chinese ? era.zh : era.en}</span>}
+          <small>{t('{0} 首可听', count)}</small>
+        </a>;
+      })}
+    </div>
+    {!compact && unknownCount > 0 && (
+      <a id="period-unknown" className="browse-unknown-link" href="#browse/period/unknown">
+        {chinese
+          ? `查看其余 ${unknownCount} 首未标注时期曲目`
+          : `Browse ${unknownCount} undated works`}
+        <ChevronRight size={15} aria-hidden/>
+      </a>
+    )}
+  </>;
 }
 
 function Tools() {
@@ -133,10 +175,28 @@ function Tools() {
 }
 
 function Home({data, openScore}: {data: Catalogue; openScore: OpenScore}) {
+  const locale = useLocale();
+  const chinese = locale === 'zh-CN';
+  const composerCount = useMemo(
+    () => new Set([...data.index.composers.keys(), ...data.pieces.map(p => p.composer)].map(canonicalComposer)).size,
+    [data],
+  );
   return <div className="browse-home">
+    <header className="browse-hero">
+      <div>
+        <div className="kicker"><i className="press-dot"/>OPUSLIN<span/>LIBRARY</div>
+        <h1>{t('曲库')}</h1>
+        <p>{chinese
+          ? `${data.pieces.length.toLocaleString(locale)} 首可听 · ${data.index.entries.length.toLocaleString(locale)} 个作品集 · ${composerCount.toLocaleString(locale)} 位作曲家`
+          : `${data.pieces.length.toLocaleString(locale)} playable pieces · ${data.index.entries.length.toLocaleString(locale)} collections · ${composerCount.toLocaleString(locale)} composers`
+        }</p>
+      </div>
+      <Tools/>
+    </header>
     <section>
       <Heading href="#browse/all" label={t('全部曲目')}>{t('按体裁')}</Heading>
-      <Genres preview/>
+      <Genres data={data} preview/>
+      <Eras data={data} compact/>
       <div className="browse-ways">
         <Button asChild variant="secondary"><a href="#composers">{t('按作曲家')}<ChevronRight aria-hidden/></a></Button>
         <Button asChild variant="secondary"><a href="#browse/periods">{t('按时期')}<ChevronRight aria-hidden/></a></Button>
@@ -145,7 +205,7 @@ function Home({data, openScore}: {data: Catalogue; openScore: OpenScore}) {
     <div className="browse-columns">
       <section>
         <Heading href="#browse/sets">{t('整套听')}</Heading>
-        <div className="browse-rows">{cycles.slice(0,2).map(([id]) => {
+        <div className="browse-rows">{cycles.slice(0,4).map(([id]) => {
           const album = data.index.cycles.get(id);
           return album && <AlbumRow key={id} album={album} openScore={openScore}/>;
         })}</div>
@@ -155,7 +215,6 @@ function Home({data, openScore}: {data: Catalogue; openScore: OpenScore}) {
         <Themes data={data} openScore={openScore} preview/>
       </section>
     </div>
-    <Tools/>
   </div>;
 }
 
@@ -243,7 +302,7 @@ function Browser({data, hash, openScore}: {data: Catalogue; hash: string; openSc
   const list = sets ? complete : others;
   const more = list.length > count && <Button className="browse-more" variant="outline"
     onClick={() => setView({...view, count:count+batch})}>{t('加载更多')} · {list.length-count}</Button>;
-  const series = (items: Album[]) => <div className="browse-rows browse-grid">{items.map(album =>
+  const series = (items: Album[]) => <div className={'browse-rows browse-grid' + (items.length === 1 ? ' browse-grid-single' : '')}>{items.map(album =>
     <AlbumRow key={album.id} album={album} openScore={openScore}/>)}</div>;
   const filters = <div className="browse-filters" id="browse-filters">
     {!genre && <Drop value={view.genre} label={t('全部体裁')} change={genre => update({genre, artist:''})}
@@ -258,11 +317,8 @@ function Browser({data, hash, openScore}: {data: Catalogue; hash: string; openSc
   return <div onClickCapture={remember}>
     {!home && <><BrowseBack/><h1>{title}</h1></>}
     {home ? <Home data={data} openScore={openScore}/> :
-      path === 'genres' ? <Genres/> :
-      path === 'periods' ? <div className="browse-periods">{Object.entries(eras).map(([key,label]) =>
-        <Button key={key} asChild variant="secondary"><a id={'period-'+key} href={'#browse/period/'+key}>
-          {t(label)}<small>{t('{0} 首可听', pieces.filter(p => p.periods.includes(key)).length)}</small><ChevronRight aria-hidden/>
-        </a></Button>)}</div> :
+      path === 'genres' ? <Genres data={data}/> :
+      path === 'periods' ? <Eras data={data}/> :
       path === 'themes' ? <Themes data={data} openScore={openScore}/> :
       sets ? <>
         {series(cycles.flatMap(([key]) => index.cycles.get(key) ?? []))}
