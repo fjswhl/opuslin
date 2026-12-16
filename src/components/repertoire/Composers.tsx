@@ -22,6 +22,7 @@ import {
   type Album,
 } from './albumIndex';
 import { canonicalComposer, catalogueAuthor, composerNames } from './composerNames';
+import { editionSearchNames } from '../../../catalog/search';
 import './albums.css';
 import './composers.css';
 
@@ -354,7 +355,7 @@ function Profile({ id, albums, openScore }: Pick<Props, 'id' | 'openScore'> & { 
             track.en,
             album.name,
             album.en,
-            ...track.scores.flatMap((s) => s.slice(1)),
+            ...track.scores.flatMap(editionSearchNames),
           ]),
         },
       ];

@@ -10,6 +10,7 @@ export function editionCredit(text: string) {
 }
 
 export const chineseComposerNames: Record<string, string> = {
+  Bądarzewska: '特克拉·巴达捷夫斯卡',
   Bach: '巴赫', Mozart: '莫扎特', Beethoven: '贝多芬', Schumann: '舒曼', Liszt: '李斯特',
   'Clara Schumann': '克拉拉·舒曼',
   Debussy: '德彪西', Satie: '萨蒂', Scarlatti: '斯卡拉蒂', Chopin: '肖邦', Brahms: '勃拉姆斯',

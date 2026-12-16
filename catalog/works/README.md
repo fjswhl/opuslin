@@ -8,7 +8,7 @@ Use this reference catalogue to find a work’s movements, potential sources and
 
 Open [Works](https://opuslin.uk/#works). The Chinese query `月光` (moonlight) distinguishes Beethoven’s sonata from the third piece in Debussy’s suite. `Chopin Op.9/2` finds the second nocturne. `肖邦第20夜曲` (Chopin’s twentieth nocturne) finds the Nocturne in C-sharp minor, B. 49. Work URLs use IMSLP page IDs, such as [`#works/2312`](https://opuslin.uk/#works/2312). Discover downloads the catalogue index on the first search.
 
-The application index contains 73,877 pages. Of those, 1,077 can open 2,216 associated editions. Title-only matches and ambiguous page matches remain unavailable for playback. Instrumentation tags describe the reference page and can include arrangements. Check the source for the instrumentation of a specific edition.
+The application index contains 73,877 pages. Of those, 1,078 can open 2,217 associated editions. Title-only matches and ambiguous page matches remain unavailable for playback. Instrumentation tags describe the reference page and can include arrangements. Check the source for the instrumentation of a specific edition.
 
 | Availability | Meaning |
 | --- | --- |
@@ -71,7 +71,7 @@ uv run --no-project --with playwright --with 'httpx[http2]' python scripts/index
 | Which files merit review? | Find [attachments](files.csv.gz) by page ID, file group and item number within the group. | 277,818 rows |
 | Is MusicXML or LilyPond available? | Start with [solo candidates](candidates.csv) with zero matches. | 296 pages, 304 attachments |
 | Which sets should we complete first? | Filter [movement coverage](coverage.csv) by `未见单独谱目` (no separate score found). | 112 series, 931 positions, 3 missing from public manifests and [none missing](review/gaps.csv) after bundled editions |
-| Which library scores may match a work? | Search [score matches](pianora.csv) by score ID, match method or page ID. | 2,269 of 3,056 entries have a single candidate page |
+| Which library scores may match a work? | Search [score matches](pianora.csv) by score ID, match method or page ID. | 2,273 of 3,056 entries have a single candidate page |
 
 The sections table preserves source order. Entries may be movements, pieces in a suite, collection entries, editions or subsections. For pages without explicit entries, it keeps the original description without inventing titles. Attachments come only from score sections. The table retains each occurrence of a file in a different location.
 
@@ -101,18 +101,20 @@ There are 80,478 category memberships and 5,324 pages in multiple categories. Re
 
 ### Match Opuslin editions
 
+For a published score missing a translated title, first confirm the [work association](identifications.tsv) against the source. Add its ID, display titles and alternate search terms to [score-titles.json](../score-titles.json) and rebuild the index. The original title still determines album order. An edition can supply the work’s Chinese title only when it is the sole associated score and there are no listed movements. See [The Maiden’s Prayer](../../artifacts/repertoire/maidens-prayer/README.md) for the browser checks.
+
 The counts use IDs, composers, titles, collections and paths from the [seed manifest](../seed/manifest.json) and [additional manifests](../collections/). They exclude original piano miniatures and popular piano arrangements. Verify production availability separately.
 
 | Match method | Scores | Interpretation |
 | --- | ---: | --- |
 | Catalogue number | 1,570 | Match [composers](composers.tsv), then Op., BWV, K., S., D. or another catalogue number. A number can refer to a set. |
 | Collection | 289 | [Collection-to-page mappings](collections.tsv) still require a movement check. |
-| Individual | 352 | An [explicit score mapping](identifications.tsv) identifies the source work page. |
-| Same title, review needed | 58 | The same composer and normalized title can still describe different works. |
+| Individual | 353 | An [explicit score mapping](identifications.tsv) identifies the source work page. |
+| Same title, review needed | 61 | The same composer and normalized title can still describe different works. |
 | Multiple pages, review needed | 5 | Retain all candidate IDs. |
-| Unresolved | 782 | No reliable number, composer mapping or corresponding page. |
+| Unresolved | 778 | No reliable number, composer mapping or corresponding page. |
 
-The first four categories point to 1,105 distinct pages. A match establishes the associated work. The edition could still be an arrangement, an excerpt or music for other forces. For example, a piano arrangement of a symphony may link to the original symphony page. Priority series also use [movement order](positions.tsv), BWV numbers, titles and numbers within an opus. If the table says `未见单独谱目` (no separate score found), check titles and complete scores first. A complete score may include the movement.
+The first four categories point to 1,109 distinct pages. A match establishes the associated work. The edition could still be an arrangement, an excerpt or music for other forces. For example, a piano arrangement of a symphony may link to the original symphony page. Priority series also use [movement order](positions.tsv), BWV numbers, titles and numbers within an opus. If the table says `未见单独谱目` (no separate score found), check titles and complete scores first. A complete score may include the movement.
 
 ## Offline queries and updates
 

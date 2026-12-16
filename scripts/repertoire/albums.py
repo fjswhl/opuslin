@@ -9,6 +9,15 @@ from database import DIRECTORY
 from beethoven import SONATAS
 from cycles import ALBUM_POSITIONS, ALBUM_TITLES, VOLUME_MEMBERS, CYCLES, MOZART, SUBSETS
 
+# Localise the displayed edition without changing the source title used for track order.
+SCORE_TITLES = json.loads((DIRECTORY.parent / "score-titles.json").read_text())
+
+
+def edition_label(score):
+    title = SCORE_TITLES.get(score["id"], score)
+    return [score["id"], title["name"], title.get("nameEn", "")]
+
+
 # Keep these public links stable even when a particular edition is replaced.
 FEATURED = {
     ("Chopin", "夜曲 · Op. 9"): ("chopin-nocturnes-op-9", "Nocturnes · Op. 9"),
@@ -90,8 +99,7 @@ def build_albums(works, rows):
                 for sid, *_ in w["scores"]}
 
     def edition(sid):
-        s = rows[sid]
-        return [sid, s["name"], s.get("nameEn", "")]
+        return edition_label(rows[sid])
 
     albums = []
     by_page = {}

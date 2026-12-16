@@ -1,4 +1,5 @@
 import { albums } from '../../store/featured';
+import { editionSearchNames } from '../../../catalog/search';
 import indexUrl from '../../../catalog/works/index.json.gz?url&no-inline';
 import { availability, type Work, type WorkQuery, type Result } from './types';
 
@@ -58,7 +59,7 @@ async function load() {
   // Precompute once off the main thread. Numeric tokens must end exactly (Op. 9 vs Op. 90).
   const entries = works.map(w => {
     const head = fold([w.author,w.zh,w.title,w.cn,w.opus,w.aliases,w.key].join(' '));
-    const body = fold([...w.parts, ...w.partNames, ...(w.supplement ?? []), ...w.scores.flatMap(s => s.slice(1))].join(' '));
+    const body = fold([...w.parts, ...w.partNames, ...(w.supplement ?? []), ...w.scores.flatMap(editionSearchNames)].join(' '));
     return { w, head: ' ' + head + ' ', body: ' ' + body + ' ', state: availability(w),
       surname: fold(w.author.split(',')[0]) };
   });

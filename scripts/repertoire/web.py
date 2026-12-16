@@ -5,7 +5,7 @@ import hashlib
 import json
 import re
 
-from albums import build_albums
+from albums import SCORE_TITLES, build_albums, edition_label
 from beethoven import SONATAS
 from cycles import ALBUM_POSITIONS, VOLUME_PAGES, MOZART, movements
 from database import DIRECTORY, local_table, mapping, read_table
@@ -350,6 +350,8 @@ def build():
     authors = mapping("composer-zh")
     groups = mapping("categories")
     rows = {s["id"]: s for s in load_scores()}
+    if unknown := SCORE_TITLES.keys() - rows.keys():
+        raise ValueError(f"Unknown scores with translated titles: {unknown}")
     local = defaultdict(list)
     for item in local_table("pianora"):
         # Never bind a name-only guess or a multi-match to the player.
@@ -419,7 +421,10 @@ def build():
         extra = [sid for sid in local.get(pid, []) if sid in extras]
         if extra and (not part_ids or any(s in extra for ids in part_ids.values() for s in ids)):
             raise ValueError(f"Check separate editions on {pid}")
-        scores = [[sid, rows[sid]["name"], rows[sid].get("nameEn", "")] for sid in local.get(pid, [])]
+        scores = [edition_label(rows[sid]) for sid in local.get(pid, [])]
+        # A single movement's title must never rename a multi-movement work.
+        if len(scores) == 1 and not titles and (translation := SCORE_TITLES.get(scores[0][0])):
+            zh = zh or translation["name"]
         categories = list(dict.fromkeys(groups[g] for g in w["categories"].split(" | ")))
         categories.sort(key=lambda group: '改编' in group)
         works.append(dict(id=pid, author=w["composer"], zh=authors.get(w["composer"], ""),

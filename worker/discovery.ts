@@ -1,4 +1,4 @@
-import { normalizeSearch, searchTerms } from '../catalog/search';
+import { normalizeSearch, scoreSearchNames, searchTerms } from '../catalog/search';
 import { chineseComposerNames } from '../catalog/composers';
 import { dimensions, type Dimension, type Selections } from '../catalog/discovery';
 import studyData from '../catalog/studies.json';
@@ -219,8 +219,10 @@ export async function discover(
     .filter((row) => {
       const title = [row.name, row.title, row.collection].join(' ');
       if (terms.length) {
+        const composerName = chineseComposerNames[row.composer];
         const text = normalizeSearch(
-          [title, row.composer, row.composer === 'Pianora' ? 'Opuslin 谱林' : '', chineseComposerNames[row.composer], row.aliases].join(' '),
+          [title, row.composer, row.composer === 'Pianora' ? 'Opuslin 谱林' : '',
+            composerName, row.aliases, scoreSearchNames(row.id, composerName)].join(' '),
         );
         if (!terms.every((word) => text.includes(word))) return false;
       }

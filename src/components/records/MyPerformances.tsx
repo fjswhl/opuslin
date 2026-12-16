@@ -1,6 +1,6 @@
 import { StandLink } from '../music/StandLink';
 import { albumArt, useAlbumIndex } from '../repertoire/albumIndex';
-import { normalizeSearch, searchTerms } from '../../../catalog/search';
+import { localizeScore, normalizeSearch, scoreSearchNames, searchTerms } from '../../../catalog/search';
 import { useEffect, useState } from 'react';
 import { ArrowUpRight, BookOpen, Disc3, Trash2, History } from 'lucide-react';
 import { t, useLocale } from '../../i18n';
@@ -93,8 +93,10 @@ export default function MyPerformances({
     groups.set(key, entry);
     return entry;
   }
-  for (const f of favorites)
+  for (const favorite of favorites) {
+    const f = localizeScore(favorite);
     group((locale === 'en' ? f.displayNameEn || f.nameEn : '') || f.displayName || f.name, f.id).favorite = f;
+  }
   for (const row of saved) group(row.work || row.title, row.pieceId).records.push(row);
   for (const row of history) group(row.title, row.pieceId).recent.push(row);
   const { index } = useAlbumIndex([...groups.values()].some((group) => !!group.id));
@@ -102,6 +104,7 @@ export default function MyPerformances({
     const haystack = normalizeSearch(
       [
         g.title,
+        g.id && scoreSearchNames(g.id),
         ...Object.values(g.favorite ?? {}),
         ...g.records.map((r) => r.title),
         ...g.recent.map((r) => r.title),

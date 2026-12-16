@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import source from '../../../catalog/works/albums.json?url&no-inline';
 import { chineseComposerNames } from '../../../catalog/composers';
+import { editionSearchNames } from '../../../catalog/search';
 import { useScoreStore } from '../../store/useScoreStore';
 import type { EditionArt } from '../records/coverDesign';
 import type { Work } from './types';
@@ -78,11 +79,11 @@ function indexAlbums(albums: Album[], covers: Record<string, EditionArt>) {
     for (const [id] of extras) byScore.set(id, album);
     composers.set(album.composer, (composers.get(album.composer) ?? 0) + 1);
     const head = searchable([album.composer, chineseComposerNames[album.composer], album.name, album.en,
-      ...(album.collections ?? []), ...extras.flatMap(s => s.slice(1)),
+      ...(album.collections ?? []), ...extras.flatMap(editionSearchNames),
       album.id.startsWith('bach-wtc-') ? album.id : '']);
     const tracks = album.tracks.map(track => {
       for (const [id] of track.scores) byScore.set(id, album);
-      return searchable([track.name, track.en, ...track.scores.flatMap(s => s.slice(1)),
+      return searchable([track.name, track.en, ...track.scores.flatMap(editionSearchNames),
         ...Object.values(track.notices ?? {}).flat()]);
     });
     return { album, head, tracks };

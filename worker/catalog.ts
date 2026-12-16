@@ -1,5 +1,6 @@
 import { dimensions, matchesFacet, type Selections } from '../catalog/discovery';
 import { catalogComposer, editionCredit } from '../catalog/composers';
+import { localizeScore } from '../catalog/search';
 import { discover } from './discovery';
 import formats from '../catalog/formats.json';
 import { storageKey } from '../catalog/objects.mjs';
@@ -31,7 +32,7 @@ function score(row: ScoreRow) {
   for (const field of ['credit', 'creditEn', 'subtitle', 'subtitleEn', 'transcriber']) {
     if (typeof metadata[field] === 'string') metadata[field] = editionCredit(metadata[field]);
   }
-  return {
+  return localizeScore({
     ...metadata,
     number: row.number,
     id: row.id,
@@ -39,7 +40,7 @@ function score(row: ScoreRow) {
     collection: row.collection,
     file: row.file,
     url: filesRoute + row.object_name,
-  };
+  });
 }
 function pageNumber(value: string | null, fallback: number, max: number) {
   if (value === null) return fallback;
