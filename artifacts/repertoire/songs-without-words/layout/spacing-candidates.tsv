@@ -1,0 +1,190 @@
+score_id	sha256	composer	title	source_features	eligible_wide	eligible_compact	adjusted_wide	adjusted_compact
+beethoven_op126_1	0db8b00f8c4e0eae5e9f5a2993c94fd52724840d7f81a30c322129958d4c224c	Beethoven	Bagatelle, Op. 126 No. 1	ties,hidden	0	1		""
+beethoven_sonata_01_2	a8df0c9b468a54225a5475dddd853a28283e799443769b152eea5c0c3243fb4b	Beethoven	Piano Sonata No. 1, Op. 2 No. 1 – II. Adagio	ties,hidden,grace	0	6		""
+beethoven_sonata_07_2	ad383b35c5963db5c610bb8bd7bbd96d954ab59a6e8ee1abe46b6c518e9bf3f2	Beethoven	Piano Sonata No. 7, Op. 10 No. 3 – II. Largo e mesto	ties,hidden,grace	0	15		70
+beethoven_sonata_11_2	bfddc67025a433674208c8711b47c76f4cfbd0c7924bf111fc0695917c147bd5	Beethoven	Piano Sonata No. 11, Op. 22 – II. Adagio con molto espressione	ties,grace	0	5		27,74
+beethoven_sonata_13_3	84f35924ec5f45cc9a7dbe53bb2e21cf956445ca65b89c8ec6ba111fee8685c8	Beethoven	Piano Sonata No. 13, Op. 27 No. 1 – III. Adagio con espressione	ties,hidden	0	3		""
+beethoven_sonata_16_2	b46f3d9b23d902358ad925ea769e07ce337aed0f195bbf1ba1dfaeae688e9d2d	Beethoven	Piano Sonata No. 16, Op. 31 No. 1 – II. Adagio grazioso	ties,hidden,grace	10	14		26,92,97
+beethoven_sonata_29_3	c2f90889649ec864a65a02e7c09f03044b73c7ea4236b6fdb67123991bfdaf0e	Beethoven	Piano Sonata No. 29, Op. 106 – III. Adagio sostenuto	ties,hidden,grace	0	20		""
+beethoven_sonata_29_4	8fd5cf50dea6a01f4e1d427490d8910c1b0c745addc6650f59a01433c454ba59	Beethoven	Piano Sonata No. 29, Op. 106 – IV. Largo – Allegro risoluto. Fuga a tre voci	ties,hidden,grace	0	16		""
+beethoven_sonata_30_1	c994b6eab62b9550b3a7bd8dde20981c3063680e1e75ec2c9c224f9a50a2162b	Beethoven	Piano Sonata No. 30, Op. 109 – I. Vivace ma non troppo, sempre legato - Adagio espressivo	ties,hidden	0	7		14,16
+beethoven_sonata_31_3	6bb81373032d79bba52cb0e3eac708739a6b14c46aa4c9456282988fa1379bea	Beethoven	Piano Sonata No. 31, Op. 110 – III. Adagio ma non troppo – Fuga. Allegro ma non troppo	ties,hidden,grace	0	1		""
+chopin_op22	1ff3cc5da7b4d314498c7a8ad81498e80b742cb22538285acf8990a238b464f4	Chopin	Andante spianato and Grande polonaise brillante, Op. 22 · Piano version	ties,hidden,grace	0	7		206
+chopin_op36	f8b5b1373a80b5d91b3a22b8b6c488a636a5394f5bb81da64c80ee5e60d66c47	Chopin	Impromptu No. 2 in F-sharp major, Op. 36	ties,hidden,grace	0	22		""
+chopin_op46	c44b2612eab2ea55c6d8e27598e86a76c0204df607868a12e33a0fbd08121ef5	Chopin	Allegro de concert in A major, Op. 46	ties,hidden,grace	16	21		168
+chopin_souvenir_b37	e658376173b4ddfc3a506c66e211826d5c4f06a155b01c3aa199d17e4483e1b7	Chopin	Souvenir de Paganini in A major, B. 37 (WN 16)	ties,grace	0	1		""
+chopin_variations_b14	d994f0ffd2391f23a36f96b2fa559773463dab736ba3812188d27ad1342bcbe9	Chopin	Variations on a German National Air in E major, B. 14	ties,hidden,grace	0	7		5,7
+debussy_l000_etude	85fc339f32b5214cc17616f82023de8ca7e549325e48a6ab4e2a9f09f449d2ec	Debussy	Étude retrouvée	ties,hidden	0	47		37,66
+debussy_l099	c95187e811baff1929aaf9a21606cf8861cdcd80eba1b8375b343236fb2ff484	Debussy	D’un cahier d’esquisses	ties,hidden,grace	1	2		""
+debussy_l100_01	109a8138c2edf77455fe49c26cfa41ddda2815b0317c87d38a12a744811c266d	Debussy	Estampes No. 1 · Pagodes	ties,hidden	0	21		""
+debussy_l106	a901872238d2295300d696a81618d8ff6801a65c3f4f97f5983fe4a859e33c92	Debussy	L’Isle joyeuse	ties,hidden	0	26		1,2,3,5,8
+debussy_l110_01	cffca7e92e42913296c58f84c21242243b7309dc676333d9116986baee995823	Debussy	Images I No. 1 · Reflets dans l'eau	ties,hidden	0	23		""
+debussy_l111_01	ebe0621b635642db75731b91f9fd8a86e064e8fa8ebf950eddb654848c3e52f3	Debussy	Images II No. 1 · Cloches à travers les feuilles	ties,hidden,grace,visibility	0	30		32
+debussy_l111_03	5124eb02b993e063a29694b03d475fc47fb423a82f968bfdea12780e2433f990	Debussy	Images II No. 3 · Poissons d'or	ties,hidden,grace,visibility	0	20		""
+debussy_l117_07	4c14679f1f6fb52f2b5fb18dec0603ab6a599d5e7dfb51e0706bfb97a7800544	Debussy	Préludes I No. 7 · Ce qu’a vu le vent d’Ouest	ties,grace	33	35		15,17,42
+debussy_l123_08	baec2b30198570a10f5f068feb46ee6a760c7cf0d60a5c112463b7d0cc601890	Debussy	Préludes II No. 8 · Ondine	ties,grace	0	2		""
+debussy_l136_03	0a352304f8387f9d6ea961c1329266f03dce125221ae19d8bca9c16ee6cbce49	Debussy	Douze Études No. 3 · Pour les quartes	ties,hidden,grace	0	3		""
+debussy_l136_04	1d86fc0052f025fc1ca300c7afb01bc169c02f4a1af8996275d5c382a87ea314	Debussy	Douze Études No. 4 · Pour les sixtes	ties,grace	0	1		""
+debussy_l136_06	5a491386b03b8652c98fd56b489086d69d411a04798a1d05d6784349683d2415	Debussy	Douze Études No. 6 · Pour les huit doigts	hidden	0	3		34
+debussy_l136_08	5b2aa1301b85e8b6f56c6d3d38c41644ad631a262d687dde71eade9e79575aaa	Debussy	Douze Études No. 8 · Pour les agréments	ties,hidden,grace	0	21		27,37,43,46,58,59
+debussy_l136_09	105f13b4e2eac18ba8b3637e422bbd95dab7629a1442a24a6137883992606bcf	Debussy	Douze Études No. 9 · Pour les notes répétées	ties,hidden	0	13		""
+debussy_l136_11	e9f0aac299ba3f3e20e86f6db85c6ef3ebe5adcb40b503a504aef741c87b06b6	Debussy	Douze Études No. 11 · Pour les arpèges composés	ties,hidden,grace	17	19		7,10,12,24
+imslp_dunkler-polka-de-genre-2	5b725475645a4aac69d2c215dcde2d5d0c4e5c853725ced61cf81ec012ee0f33	Dunkler	Polka de genre No. 2, Op. 40	ties,grace	0	1		30
+imslp_liszt-consolation-6	de665011fa477ea9be4f06aa0b204a0af9125b0aa9c082d447cee4d818336dc4	Liszt	Consolation No. 6 in E major, S. 172	ties,hidden	1	1	68	68
+imslp_liszt-liebestraum-1	50bd6fd4e017e6657d764880685525495ce09d20490dc85daba10eaf090482b1	Liszt	Liebestraum No. 1 in A-flat major, S. 541	ties,hidden,grace	0	11		""
+imslp_liszt-un-sospiro	522c1bfc225b3ee3004fd4dd4ff70c43590f461607733a7e1e68797de9cc3e74	Liszt	Un sospiro, Concert Étude No. 3 in D-flat major, S. 144	ties,hidden,grace	0	67		29
+imslp_mussorgsky-pictures-goldenberg-schmuyle	b40a6bdb845a41558958d8d5d14024be1529be0e2ce3737f078463ef2842fa1a	Mussorgsky	Pictures at an Exhibition: 6. Samuel Goldenberg and Schmuÿle	ties,grace	0	8		""
+imslp_nielsen-nocturne-op55-1	3a20cfd6b0fe2f9e08ce90eb9578588d8ac5df11bb08ccf544f9517a797f49a6	Ludolf Nielsen	Nocturne in B-flat minor, Op. 55 No. 1	ties,hidden,grace,visibility	0	8		""
+imslp_rachmaninoff-prelude-op32-13	c666bfa9e32c45a507d30aaec3da085825f4017e8f754bdbba62d09b85a9e352	Rachmaninoff	Prelude in D-flat major, Op. 32 No. 13	ties,hidden,grace	0	31		33,36,37,52
+imslp_rachmaninoff-prelude-op32-2	fa8f050ef844f99d886e382cef5b86f8c36acd67b6462528ead4e009fe295dd3	Rachmaninoff	Prelude in B-flat minor, Op. 32 No. 2	ties,hidden	0	18		""
+imslp_rachmaninoff-prelude-op32-5	ed30e9be6ea549a384531a684123bbd5e8ffb99815629d4728d1e37f4dbc4722	Rachmaninoff	Prelude in G major, Op. 32 No. 5	ties,hidden,grace	0	36		""
+imslp_rachmaninoff-prelude-op32-8	a3096993235b4a86a5d690f9f7550091592db3bc33c29d7af9ef84677b4b951a	Rachmaninoff	Prelude in A minor, Op. 32 No. 8	ties,hidden	0	15		""
+imslp_rachmaninoff-prelude-op32-9	5e7393ba3abac0eb4c759302730313723b096a69b27c8cc1d974e75755bf98b3	Rachmaninoff	Prelude in A major, Op. 32 No. 9	ties,hidden	0	6		""
+imslp_schumann-kinderszenen-13	739a452503c638aa69d9da697b6980786a1ea3cd430e7830ea01a9f283a17d85	Schumann	Kinderszenen, Op. 15 No. 13: Der Dichter spricht	ties,hidden,grace,visibility	0	1		13
+imslp_scriabin-etude-op8-2	f5fb429ed7daecae7528e4f402449b1143394806f878ebafb0d82cf5b6533855	Scriabin	Étude in F-sharp minor, Op. 8 No. 2	ties	0	10		""
+imslp_scriabin-etude-op8-4	20f19b4dd4932656b292fadf0daf8a020c601bd2c16a10727253a7a61b3a2ad8	Scriabin	Étude in B major, Op. 8 No. 4	ties	0	20		""
+imslp_wolff-nocturne-op111-2	ceab7c3e268017f5d5c9f8692133c99c4d71f9f7ff7cfbe95b16d1d6cdcaa984	Wolff	Nocturne in D-flat major, Op. 111 No. 2	ties,hidden,grace,visibility	0	32		""
+imslp_wolff-scherzo-3-op188	5b28b4ddfa7c0651f6e8c1a60bdb00b9cad57688a8b7c461254ee989495ad435	Wolff	Scherzo No. 3 in C-sharp minor, Op. 188	ties,hidden,grace,visibility	0	2		147,353
+imslp_wolff-souvenir-de-nice	70877979710f2723cddca9d31eabbd09c4e489f9d8a2b2b4e4c7063b47db65ee	Wolff	Souvenir de Nice, Valse brillante	ties,hidden,grace,visibility	0	3		7
+lib_051f709b978149	8d92c02302f30bf72347516fd117bdd70eb1d8c6a7fefd32c8737f87431307b7	Wolff	Hommage à Chopin, rêverie-nocturne, Op. 169	ties,hidden,grace	0	6		""
+lib_1f61402995f672	cb337e9ca77b1a506088322130d9431ceda571f634a2f9c64384a7f19f2e5a34	Ascher	Alice, Where Art Thou?	ties,grace	0	32		""
+lib_365ba2093f8ece	2e0f8df105914035d0a745c33cd2042f9091bf9969a9b14127a21b3271b1554b	Tchaikovsky	Swan Lake, Op. 20 · No. 29 Final Scene (arranged by Kashkine)	ties,hidden	0	1		""
+lib_42ca9755c740ba	8bad50f9a365d179e3b59c9321661f3261a1d95f76d2d3f2745aacfe25e6e554	Carreño	Gottschalk Waltz, Op. 1 (1863)	ties,hidden,grace	0	3		11,12
+lib_45a4206634872d	1fe3ec7ab08956efdf8c69fa7e1fb61dda9076733ad31ca69056c0dbc2a9595e	Beethoven	Symphony No. 2, Op. 36 · I. Adagio molto – Allegro con brio (solo piano)	ties,hidden,grace	0	6		19,20
+lib_aeef11079791ad	64f67dc8d000c8a67a1911f3a60ee40c1ae89247d18326b50ad76edc6be8b9e4	Tchaikovsky	Symphony No. 4, Op. 36 (arranged by Otto Singer)	ties,hidden,grace	0	14		""
+lib_bc3f0d277f8558	21324a23d0fa6776fad028e95243c1b4f57aec2bf519a944d5d5a7bc850c670f	Beethoven	Overture “Leonore” No. 3, Op. 72b (solo piano)	ties,hidden,grace	1	1		27
+lib_cc3cb88051e620	71c30e8be3a8e0e43d26b44c25e2e35ec87015fdf55af3c3f505de2d4599959c	Schumann	Carnival Scenes from Vienna, Op. 26 · IV. Intermezzo in E-flat minor	ties	0	43		""
+lib_d65ad7f39ab222	3ee1e926af400437e963d48d07fab0103b42b1285dff9d5c96c82c728204363c	Bach	Partita No. 3, BWV 827 · II. Allemande	ties	0	13		""
+lib_ef06c00ba22edd	71d1eb906ab96f1aab29693a6494837cfa17cec4aef9f1cd79d6c5ff0bda70fd	Wagner	Parsifal, WWV 111 · Prelude	ties,hidden,grace	0	22		""
+liszt_s139_07	5968ecdd3a0e0af232628314f1b330f4d8b173dc201dfdb54d61b2861aecef1d	Liszt	Transcendental Étude No. 7, S. 139 – Eroica	ties,hidden,grace	0	3		""
+liszt_s139_09	6f1b466ea0876c3a4259e88b0d28aa5f97797906fd4c462f2533a1f72080a27c	Liszt	Transcendental Étude No. 9, S. 139 – Ricordanza	ties,hidden,grace	35	50	10	10,14,15,16,17,36,43,44,46,47,48,71,72,73,75,76,77,78,79,80
+liszt_s139_12	12724c2d309f765d46769772873ab9c335bf472405cc7b9d8c0386ed7f04e1d7	Liszt	Transcendental Étude No. 12, S. 139 – Chasse-neige	ties,hidden	65	66	48	13,33,38,40,42,44,45,46,47,48,51,64,71,73
+liszt_s141_1	75f200fa6ff31c1392ceb37c7d47be98f46d2dd43f0af2fba154abcb0c271035	Liszt	Grande étude de Paganini in G minor, S. 141 No. 1	ties,hidden	62	62	4,63	1,2,3,4,14,61,62,63
+liszt_s141_2	db838101e19151a434c6a785b0c2d822d94695622191b90994649e69c5cae212	Liszt	Grande étude de Paganini in E♭ major, S. 141 No. 2	ties,hidden,grace	0	29		6,19,20,21,22,65,66,67,68
+mendelssohn_op38_4	2b0541cbb1700f495654189c7a0ff2d350bb452c4bf7a1a9f5c690f32e8204fe	Mendelssohn	A major · Andante · Op. 38 No. 4	ties,hidden,grace	0	1		""
+mendelssohn_op38_5	ffb07524088e32de5ee5d0ba378d06a46aa415d36645099be17ac1807ef22841	Mendelssohn	A minor · Agitato · Op. 38 No. 5	ties,hidden,grace	0	26		""
+mozart_sonata_k284_3	bd5306d135b93f255c95bb1c3d3f88bafc541d037c4d2d22e5c8c10bc6e4fd6d	Mozart	Piano Sonata No. 6 in D major, K. 284 – III. Tema con variazioni. Andante	ties,hidden,grace	0	5		""
+mozart_sonata_k311_3	8dbe479f58c24add06944b9e6afde8e4c2838058f87174cb5c2f516f2afcbd6a	Mozart	Piano Sonata No. 9 in D major, K. 311 – III. Rondeau. Allegro	ties,hidden,grace	0	2		""
+mozart_sonata_k331_1	4a567254092be8024dd84e350388aeb0f3594a99d63515431faa03fe89d7ee94	Mozart	Piano Sonata No. 11 in A major, K. 331 – I. Andante grazioso con variazioni	ties,hidden,grace	0	13		""
+mozart_sonata_k333_3	4eb3adef914dd20e9584bcddda42729702b5a0941ca5f6b589238cc7bf984bfa	Mozart	Piano Sonata No. 13 in B♭ major, K. 333 – III. Allegretto grazioso	ties,hidden,grace	0	2		200,201
+nifc_1a11feebe3d071	a6560a4acbe0f205c325c8064e312f24f684d839a3cdab208a38a733aa9592e7	Szymanowska	No. 4. Con moto	ties	0	43		""
+nifc_1c18fdc32181d9	a0748ce81c40f6402b9182119d171ad633e9c2f10a6a723f929fb6d838d31ab2	Szymanowski	II.	ties,hidden,grace	0	10		25,26,30
+nifc_2ab65288b0d69f	99cbf900b1afe6a95e474f18d2964627762f00db6f830c5e47e261ab98ceb4bc	Śmietański	Caprise sur un theme - Cracovien	ties,hidden,grace	2	3	55	""
+nifc_35ecaa1571ec0b	2404b94df6cd18c58f01ace6cb5014cef823b96504582885170dc5e4686d6326	Monczyński	Melodie religijne op. 26	ties,hidden,undefinedStaff,grace	0	35		22,24,25,28,29,30,31,32,34,35,36,37
+nifc_37680f0a1c6e0c	5b04f63b1d24e1176766e189f4704ccba5e0a24bf3382edff174ceba8c1e4a86	Dobrzyński	Notturno op. 24 No. I	ties,hidden,undefinedStaff,grace	0	3		""
+nifc_3b4fb8e3b7ebb9	0ec3ed33b0b5b8c175e7036339b184aedf189474e4afccfe7a29b3b8e7757b58	Fitelberg	Preludyum	ties,hidden,grace	0	2		38
+nifc_3e6ba2f9496906	0edb28daedac895048044544b485c788947c1eed53a8fd391ad1f872c2753368	Chopin	Rondo Op. 16	ties,hidden,grace	0	4		""
+nifc_439d5e23747b99	1b8a26b645530a2e1b36519d38dc2ffeca63f82169f3773c62b96bae85eeb08e	Chopin	Fantaisie	ties,hidden,undefinedStaff,grace	0	1		""
+nifc_44aac961ed4456	6cf527bb8a91de47c09fb350ecbc889ab6396d71cb5db0924514e2ac512a3552	Moszkowski	En Automne Op. 36 No. 4	ties,hidden	0	34		""
+nifc_4684bd524eac4a	6ed03134fc7216e63d7d90691d543884f12a0bcc7ebd1a49e7a960ee4419e742	Mirecki	No. 1. Synfonia	ties,hidden,undefinedStaff,grace	0	1		""
+nifc_49923deb3007d5	3aa780e25c3deb3c88ffcd6975d78a682197f96d105d2b5d99885d2c8e4479b6	Żeleński	Adagio e capriccio	ties,hidden,undefinedStaff,grace	0	2		8
+nifc_52a8f661c816c8	12a7f3a5acebdeef22df6fd26c22e1be298fe73614b8f7b67e15cb611d6579d4	Troschel	Valse	ties,hidden,grace	0	2		71
+nifc_5610a8a0bf3101	d82af7fca09bda9d67913c5413212f63c30d561fb173e553387213dad60ecd41	Xaver Scharwenka	III.	ties,hidden,grace	0	2		""
+nifc_649955dff386b0	d574700dcf1c138a2da64617ed4aa41c0a9815f3b9e735563a70d6d5b49c9d09	Chopin	Variations	ties,hidden,grace	0	8		""
+nifc_668db684a69a03	336f6ba2e9bf3fee67bba6b22d022004b74255396e3c208df1b1f71f7b42c909	Józef Wieniawski	23me Etude	ties,hidden,grace	0	86		""
+nifc_69d1e364d9e524	4627d60a1924162637a2ac4faf653d2108b10e211e338f039f490e0c1d33b00f	Antoni Kątski	Caprice héroïque Réveil du lion, op. 115	ties,hidden,grace	30	43		""
+nifc_838319ddbb100d	b61ee971b5bd1cc5769d37a960a8389463a4c59e326480cfdb2592bbdad8414b	Moszkowski	Caprice-Étude Op. 70	ties,hidden,undefinedStaff,grace	0	44		""
+nifc_866f85de0741e6	d1e00a91ce6d7cf084928f12032053f1eefe200455663b585563b4729f79bdc8	Śmietański	Ouvertura Lilie op. 15	ties,hidden,grace	0	25		""
+nifc_881f2589b0d902	bfccf952d368dda0497152eca388402989ef7b95148c8b32d54f4b28c563729e	Wolff	Nocturne	ties,hidden,undefinedStaff,grace	0	1		""
+nifc_9511ee5636aca0	618c613397de05384c0d56869e15ea5c48d5492bc9fbbfbbb6d77637e4cfb37f	Mikuli	Reverie op. 9	ties,hidden,grace	0	7		""
+nifc_9802e3408e208a	cf2973600694c081291b3fc5e6c676a537ab578a35f0230d5ecc7a9c960b7e41	Józef Stefani	Andante maestoso	ties,hidden,grace	0	8		""
+nifc_9964455a5c31ae	e8508fe4fe1025bca56ba609a1297236144352d5133894fc6eb69b36b09c163e	Żeleński	Valse-caprice op. 9	ties,hidden,grace	0	2		""
+nifc_9db5bd608e83ce	f4fff96ec35b93d3babd320f468f37fcc97fd73dbb4dbe80d8e5358a094e12ad	Bądarzewska	Vision	ties,hidden,grace	1	1		5
+nifc_a2cacda8a6dcc8	a0d825ac2728dab34d8955e98b5298fdac4ccec72d91e1668991fa5b66902eb9	Różycki	Laguna op. 36	ties,hidden,grace	0	58		40
+nifc_a542b356d57efd	4972ee9c2f2be8ef07721d4e4f28dc4384bc71162819d5d1326ff7335f47c8db	Moszkowski	No. 6 en Fa majeur	ties,hidden,undefinedStaff	0	41		""
+nifc_b02ab99a375da0	843ef9f4b318406561515a2f1d28401886ed374dfe61201fbe713153f82a99d1	Chopin	Nocturne 1.	ties,hidden,grace	0	1		83
+nifc_b813fc62468e2d	8c9f74f7da864ce0e4a1332404d402f169a0e258985fbea33de276a14ae10c4c	Sowiński	Étude d’extension	ties,hidden,undefinedStaff,grace	0	59		""
+nifc_be4b6cd1df70e9	1761d146422acb1707645c7eb0a9588765fe7277aacd49e21ac4d853e362b09a	Philipp Scharwenka	Polonaise pathétique Op. 12	ties,hidden,grace	0	1		""
+nifc_c3385e51b5112d	cef84fcb3042b020e9e7bb1ef4e30201c71a22663a3a15c15d72df2849c7f8a8	Klemczyński	Introduzione	ties,hidden,undefinedStaff	0	6		""
+nifc_c4302f34989d6e	ae4ff24fcae3caadbfd1e54cb1d7514d30aed1594a5c1b511fb76f78ad0d0e37	Żeleński	Allegro con moto	ties,hidden,grace	0	1		""
+nifc_cc9674c41f30e4	09b0cae25bd2d4fa30d09e17e401b6cbb882de009e556986225f1a4e256c37c1	Sowiński	Rêverie au bord de la mer	ties,hidden,undefinedStaff,grace	0	130		16
+nifc_cea0e1df722476	9ee2727b29090efc8753ff20b9f41f67badf2aa920f010cbeb1df0264557bc2e	Różycki	Im Spiel der Wellen	ties,hidden	0	31		""
+nifc_d3d902eadb6e1a	07e63bf526d6daaaee87d94f4520aa15b15f0e283d02f671f7439a51bd83db27	Apolinary Kątski	Le Rêve d'une jeune châtelaine op. 8	ties,hidden,grace	0	2		""
+nifc_e0f94eb36c6619	124b76e66973c09d12c6aeb4a9fbef345c483055b585a65369942c5550c79217	Statkowski	Toccata Op. 33	ties,hidden,undefinedStaff,grace	0	27		""
+nifc_e48ded483ccdb4	e3cf7e54851ddb9195239b70a9e35efc554953e6f681d94369ba8a8af1e9174e	Dobrzyński	Akt II - 13. Solo	ties,hidden,undefinedStaff,grace	0	7		41
+nifc_e4fef67f7678f2	450965bb7a1bb29d431d79f8c1e78a5975bcc7f527de3a1d4dfa4d201771afcf	Sowiński	Fantaisie brillante op. 82	ties,hidden,grace	3	3		120
+nifc_e6245ee6e031f5	1d214360ac4b2e281bd83a220ea9c9c98a94b39d8618bc0bc30966337ac61472	Klemczyński	Romanza	ties,hidden,undefinedStaff,grace	0	21		33
+nifc_f07251ba25ba51	02014f3b064dc9dcb271b1d8aef582e965cd8105ec786a2d2da47ddbcd32ada4	Moszkowski	Romanze	ties,hidden,grace	0	7		""
+nifc_f9bbdc33ab54ee	64dccb9566f108b842257ffa1c96755d3123eccf42b3ec578c3d72ced66a7491	Nowakowski	3. Moderato	ties,hidden,undefinedStaff,grace	0	28		""
+nifc_fd6ec20cba9d50	78bfb65cfba61bf483025c749ef6132c6c8429f9a385f62234fe43bbae87ffb5	Chopin	[Nocturne No. 2.]	ties,hidden,grace	0	1		""
+pdmx_113076	c2f72f64fd21ea8dd367b98d76f95b390cdb7fdb3fbc8718c8d961bc48861de4	Debussy	Debussy - Préludes - Book I - II	ties,hidden,grace	0	2		""
+pdmx_1172966	280e2cab18ca7d94b722126040180e8b03b84757c22770ae13ca0efc615eeac4	Wagner	Wagner Siegfried's Funeral March from Götterdämmerung (Piano solo)	ties,hidden,grace	14	24	63	50
+pdmx_1181641	c75def6905ec25fc7fc542e1a2d250337c87d44de5f69ec008bb341429ec205b	Saint-Saëns	Saint-Saëns 2nd Piano Concerto (1st Movement) Piano solo	ties,hidden,grace	42	63		81,82,83,85,90
+pdmx_154217	98c0ed6940a0e9c2b0504f4adc5a6ab078b99dbd88e3e0f9cff86e24a781da69	Wagner	Wagner Tannhäuser Overture (Piano solo)	ties,hidden,grace	0	64		""
+pdmx_1573321	d178569501478d11015c048d3aae96d8f283942235371226390913dd3782afcb	Vivaldi	Vivaldi - RV 297 L'Hiver - Allegro non molto (Piano)	hidden	0	30		""
+pdmx_1864481	5dfdde32656ffecf1edae41d017d389b5b06b9b3e4e3682a9271aeccead7163c	Beethoven	Beethoven Piano Sonata No. 14 3rd Movement	ties,hidden,grace	0	1		""
+pdmx_1938956	a64b31b4b84d5d652a6fae5b761b703ce65fa3e28edb5dbea0aa4b2cb8566df3	Bach	toccata in e minor BWV 914 - J.S BACH	ties	0	4		""
+pdmx_2182146	afce413d2e28016b74062457c46e5569516817f4628f576faaa2d327e4949611	Chopin	Chopin - Ballade no. 1 in G minor Op. 23	ties,hidden,grace	0	4		253
+pdmx_2190561	9aa095cad13acaccd59f747c2f44017f1eef398b7e91f19fe95079f326aca569	Liszt	Preludio from Transcendental Études	ties,hidden	0	2		1,3
+pdmx_2221471	7f375acc264552e47a2c52276a1376d3a07f4f0d6850758b3d46f4f46bdb36d6	Liszt	Mazeppa from Transcendental Études	ties,hidden,grace	0	11		64
+pdmx_2253141	d15e9ebdbf9844a32cac482b40d95cc8a2a21190a3e6583c17c20d0dd108c2db	Liszt	Transcendental Étude No. 6, S. 139 – Vision	ties,hidden	39	50		40,42,57
+pdmx_23911	e7c80471310f88a294d5b182d588a1c61016c71680b04618aa848e6fd787f8aa	Satie	Vexations - Erik Satie	ties,hidden,undefinedStaff	0	3		""
+pdmx_2425281	6d4be36b1faa97211ff481cc9a12b53cc5fe6aaf8afa974133c87a7d61347f4d	Rachmaninoff	Rachmaninoff - Prelude in B minor Op. 32 no. 10	ties,hidden	0	3		""
+pdmx_2455351	ddf6568893c3cf189c27bc4c2ea2280755f8df769c3dce5f0a8f82b120fefa57	Beethoven	Beethoven Symphony No. 6 Pastoral (4th movement) Piano solo	ties,hidden	0	1		""
+pdmx_2495501	b7c981b71814989b32c13a4fcf79b3058d9c47c9842f034fb12537bf705401aa	Liszt	Concert Etude in D-flat Waldesrauschen (Forest Murmurs)	ties,hidden,undefinedStaff,grace	0	66		""
+pdmx_2590311	b4a4932dadc46a245a22187d67ee2e0d05be04275d3622425a3853edc4d28c75	Scriabin	Scriabin's Nocturne for the left hand	ties,hidden,grace	5	5		62
+pdmx_2781271	fe794975b306419af1f44ab9dd3f6a8065ca39be9a9912c713959070975370af	Glinka	Glinka - The Lark from A Farewell to Saint Petersburg (No. 10)	ties,hidden,grace	0	25		34,64,73
+pdmx_34128	3530def6bd347d1b42ef236b943f3b2ffeff851e4e4ecf8c46c0bdcdfc20ca85	Beethoven	Beethoven Sonata 32 (Opus 111) Mvt 2	ties	0	111		177,178,179,180,181,182,183,184,185,186
+pdmx_3455056	4ffa1724c7e80a91442fc72809790914d52aec8d123877bc853c849e79ecf2c1	Beethoven	Piano Sonata No.30 (L.v.Beethoven Op.109)	ties,hidden,grace	0	29		14,16
+pdmx_3468736	2c0459e491526d9f51471468fa46c81aea130238072db017d6beec566889db61	Beethoven	Piano Sonata No.31 (L.v.Beethoven Op.110)	ties,hidden,grace	0	27		""
+pdmx_3506976	26c629e8d7821b6a11cb1b8973ec3bb0171ce9bda67a627063ef6d546aa5f599	Lyapunov	Nocturne in D-flat major, Op. 8	ties,hidden,grace	12	17	73	51,55,64,73,74
+pdmx_3597116	bb096fb8b1cee6bb9afeb9c573d39bdba686a830a2e8afe856b15d65197ef087	Saint-Saëns	Saint-Saëns Symphony No. 1 3rd Mvmt-Adagio (Arr. for 2 pianos)	ties,hidden,grace	0	7		""
+pdmx_3630651	a5c90bd84e145e482aa1176949c32f79c42c01936ca43c3e8a4db1a8dfd97b4f	Liszt	Liszt - Grandes études No. 4 (Mazeppa)	ties,hidden,grace	0	1		""
+pdmx_4245351	23d3d6d8993eb3a57160dbf29b7aa7922c4a6e5b8f8849da643f2a2f8d9dffea	Satie	Four Ogives (Erik Satie)	ties,hidden	0	16		""
+pdmx_4383186	6163f4f2711ed76ed517a640cfd74210b843fbdb354b3bf01ba492bd7e34980e	Chopin	Polonaise-Fantasie (F.Chopin Op.61)	ties,hidden,grace	0	10		249,251
+pdmx_5093302	368eb6df40a1a28bf101f77e2183b833dcc9afde7ce44cc791d263803780ae52	Lyapunov	Berceuse, Op. 11 No. 1	ties,hidden,grace	0	2		""
+pdmx_5101178	2ba9ae8d3545545b172348282c1b4a6e44d931a675650e2f5b9afcb15be52434	Beethoven	Beethoven - 33 Variations on a Waltz by Anton Diabelli Op. 120	ties,hidden,grace	17	30	1018,1019,1189	1015,1017,1018,1019,1022
+pdmx_5111461	449704b0e0f69bdb7d6d20b966b0634ee601f60284c402d51073ebb796ab2912	Ravel	Sonatine (M.Ravel M.40)	ties,hidden,grace	0	11		""
+pdmx_5161051	da3dd548d5049c62db4933b55c10d8c86ad4809de8e160833a94effc58cdfa46	Liszt	Liszt Bénédiction de Dieu dans la solitude S. 173/3 (piano solo)	ties,hidden,grace	0	25		""
+pdmx_5168666	20232b332c5fa64f77a6f019ab42914c370bf100a0a1524db89ae6cf093c07a8	Liszt	Liszt God Save the Queen Paraphrases	ties,hidden,grace	0	10		""
+pdmx_5189323	ddcd2d5e4847a08aa843e60e5f4c0871edd9c9622689cc654d7b835dfd0ea279	Liszt	Liszt Fantasy on Themes from Mozart's Opera The Marriage of Figaro	ties,hidden,grace	8	21		127,155
+pdmx_5194379	90b03ad293c07f1b3a3c40fb2b145726e9b9185fb3d9af93c594c8d06006a939	Liszt	Liszt Apparitions - No. 1	ties,hidden,grace	0	28		""
+pdmx_5200596	32c0b3c2671e60c1f5bc59a859af5b05d85795fa3b60c09a1c65d6a626ef2705	Liszt	Liszt Apparitions - No. 3 (Fantasy on a Waltz by Franz Schubert)	ties,hidden,grace	0	5		133
+pdmx_5215863	6cc62c717e84852481d61c69d43b1ffe176491fd8c238f9216f629a97161739b	Liszt	Liszt Gaudeamus Igitur Paraphrase (Piano solo)	ties,hidden,grace	7	10		105,377,379
+pdmx_5251622	7abe073b5a60fd3c04d20078274625d72011df24835b9c2efd68a747dfa7118a	Ravel	Gaspard de la nuit (M.Ravel M.55)	ties,hidden,grace,visibility	37	85	69	41,42,46,51,60,61,62,63,64,69,70,79,80,84,94,95,96,587,590,591
+pdmx_5253996	b27a25adc107976444c19ede2be67ecc4800f47c146785e3f23745bd58213e4a	Beethoven	Beethoven - Fantasia in G Minor. Op.77. {Professional production score.}	ties,hidden,undefinedStaff,grace	22	26		41,42,229
+pdmx_5270121	0b3d1cd29626ec4142cba5fe14781a1230ed5d79263ff618f03a33496c1b15db	Elgar	Pomp and Circumstance March No. 3 in C Minor (Piano Transcription)	ties,hidden,grace	0	3		""
+pdmx_5412514	86850b0bd8a0f42aedaeee09834363b5330c6c56b8f88144e055dd89debb06f4	Rachmaninoff	Rachmaninoff - Piano Sonata No. 2 Op.36: I (1931 version)	ties,hidden,grace	19	31		33
+pdmx_5447461	25629d9f391ec3eda3455e3595926941aed21d9dfd48b3ece8e604a2999b3e44	Rachmaninoff	Rachmaninoff - Piano Sonata No. 2 Op. 36: II (1931 version)	ties,hidden,grace	0	6		63
+pdmx_5459867	ff5d6ef973f8140fc58c847b30ef020af37316bca840d595c494c0acb0d3d066	Debussy	Nocturne (C.Debussy)	ties,hidden	0	1		""
+pdmx_5470809	57064315ff4ed091bd495bb6d95d8d1c10255e95fc2528396cf1ac16ca6ae24b	Bach	Fantasy Fantasia in C minor BWV 906	ties,hidden,grace	0	9		""
+pdmx_5555406	0a4d8f907a855eac6296c847e8bf3b2367891185c5157433a27220ce0d874609	Brahms	Brahms B minor Rhapsody 1 Op. 79	ties,hidden	0	2		""
+pdmx_5591577	43340c2d28b193de63ff4602c1a7b0886a5bbf7f25ebf021ec5c969822ddf5a1	Schumann	Étude after Paganini's 5th Caprice - R. Schumann Op. 3 No. 1	ties,hidden,grace	8	8	2,63	1,2,3,4,62,63,64,65
+pdmx_5602576	d447a284bef7decc3d773f962c86de8937b0bdb911b91954ba58e2dfe25f1589	Kullak	Paraphrase on Act IV of Donizetti’s “Dom Sébastien”, Op. 31	ties,hidden	0	20		191,227
+pdmx_5657316	edc21782d92b6f0394a712e5b9e0c5884577df7641cc800e137a64fc25d44602	Schumann	Concert Étude after Paganini's 6th Caprice - R. Schumann Op. 10 No. 2	ties,hidden,grace	0	4		""
+pdmx_5688119	80ed7702ab232aec5027d1deebb83c3e07ec0585cb4e093fd1928d19be4e30af	Liszt	Liszt Venezia e Napoli I (Revised Version)	ties,hidden	0	15		""
+pdmx_5817955	486782349a1ff4f98674f64da7cd669983b0b2a10ac8d1bbebe1878403259069	Albéniz	6 - Triana	ties,hidden,grace	0	1		""
+pdmx_5849889	2e6669e0bfcdb3c6d6d5b237954b05485fc284716b4d8418942ac8dbf7bbdb4f	Liszt	Franz Liszt: Grandes études de Paganini No.6 in A minor	ties,grace	0	18		""
+pdmx_5859408	5e7197e3e716dccec35ec8e48df0f309d8eb2b58defcef7828e1cc5e8ab4e7ff	Liszt	Franz Liszt: Hungarian Rhapsody No.10 in E major	ties,grace	28	35	40	33,35,40,87
+pdmx_5914778	a7ef1c86758ade8a634f9eb74ccb94f1df53f3bacb089756e207b93182f46e5a	Grieg	Grieg Piano Concerto in A Minor (3rd Movement)	ties,hidden,grace	4	6		117,458
+pdmx_5939903	a25aab0a4e05771540ee7ae69b48257c9a0b00e37a8a5f0e109b2d47b8a5e3ea	Debussy	C. Debussy - Pour que la nuit soit propice	ties,hidden,grace	0	5		""
+pdmx_5942666	b1e25b04b86d5bfdc4768a6ecb78fc79db57e1941035d616111e8507ae5d873d	Beethoven	Piano Sonata No.16 Op.31 No.1 (L.v.Beethoven)	ties,hidden,grace	27	35		354,401,403,420,423,425,434,435
+pdmx_5948357	1ebfecc2a26bdc2208881efe7d0f6fd4ec2a648d226b6f69a9f10266a2d5936b	Debussy	C. Debussy Pour remercier la pluie au matin 6 épigraphes antiques 6	ties,hidden	0	1		""
+pdmx_5994603	4bf7fb30632098c6acfb8268e124d3c934fdd33e06e772568ccfac428a3558de	Fauré	Nocturne No.6.(G.Fauré Op.63)	ties,hidden,grace	0	13		89,122
+pdmx_6047021	fcfd4a1141bbedcae1c33f4d9dc1bd9571163b976d568b34ac1776dd71120343	Chopin	Frédéric Chopin: Nocturne in F-sharp major Op.15 No.2	ties,hidden,grace	0	3		""
+pdmx_6058350	cbd8288c913d14ba5bc57d16b94629f3ca538f21e1869b12b6d3102881d13257	Rachmaninoff	Sergei Rachmaninoff: Moment Musicaux Op.16 No.4 in E minor	ties,hidden	0	66		""
+pdmx_6095381	c0df5c1e71c8abd05e7c3d3039103e7da5d699d451d7f610e80f71a161ab7d2f	Liszt	Franz Liszt: Hungarian Rhapsody No.6 in D-flat major	ties,hidden,grace	7	7		41,93,95
+pdmx_6128193	3752872fe924b517e8af8a5393e5ee1479233054229fccd2149affb533e4b268	Tchaikovsky	The Nutcracker 1. Decoration of the Christmas tree (Remaster Piano)	ties,grace	0	13		128,130,131
+pdmx_6135332	434f149b36f9ffccfe610b0fe3a97b3d41b0a8e8fbf6d27a4139e0a70f3697d2	Haydn	Haydn - Sonata in C minor HOB XVI/20 Movement I	ties,hidden,grace	0	22		""
+pdmx_6170327	b3f322b29a4aadf161b1372431613744088e2aec6d1d282bd4441d63d497c292	Debussy	Debussy Prelude Bk 1 No 3 Le Vent dans la plaine	ties,hidden,grace	0	41		""
+pdmx_6177740	0e470d908bfb233198df02811cdad1d3fea831cd65ac8336ead903a21e3692df	Debussy	Debussy Prelude Book 2 No 12 Feux d'artifice	ties,hidden,grace	0	17		69,89
+pdmx_6184713	7ab7abb585f2cb4f3d3dd686b6465ab9233b1887d260d247202cfe2cd9a1f4ba	Tchaikovsky	The Nutcracker 14a. Pas de deux (Piano)	ties,grace	0	37		32,55,57,67,68,69
+pdmx_6184900	e34dc5822b7c004b08b26c860708636d31023d38a4e613ec961b680c9ccd30de	Debussy	Debussy Prelude Book 2 No 7 La terrasse des audiences du clair de lune	ties,hidden,grace	0	2		""
+pdmx_6197179	0f1d24a41b7438402717d74ee03a54cffd66c9d794546b612ccf859d73122497	Debussy	Debussy Prelude Book 2 No 1 Brouillards	ties,hidden,grace	0	6		35
+pdmx_6205381	7dcaf2400cd5553e40bd66020a65bb22c849d22e9318150e8bd0e99e201f5040	Liszt	Franz Liszt: Grande Paraphrase de la Marche de Donizetti S.403	ties,hidden,grace	8	13	54	53,54
+pdmx_6225893	d00b260e152fc7b19f88565804144fbfad0a2377cf69b24b0fb1fd128ad72884	Liszt	Franz Liszt: Grandes études de Paganini No.3 in G-sharp minor La Campanella	ties,hidden,grace	22	29		77,81,82
+pdmx_6282292	dd9e6d568895bc1591460362d85e1f088ce75e54ed77db312a7fc466376e461b	Liszt	Franz Liszt: Liebestraum No.3 in A-flat major	ties,hidden	4	6		26
+pdmx_6295496	377b9e2eeee4e697675b8a7ed6d553462190c5c4f91f5afb732254d4308d200a	Tchaikovsky	Swan Lake 9. Act I Finale (Piano)	ties	0	1		""
+pdmx_6298718	f61ddef204cba351c35db1d4ece338e890430d3f37758b02df6e712d3729fb24	Tchaikovsky	Swan Lake 10. Scène (Moderato Piano)	ties,hidden	0	1		""
+pdmx_6306799	edd7b45443b28bd3165994e9404290f6189d4404f35230cda815e1988d901ccb	Rachmaninoff	Rachmaninoff - Moment Musical No 1 in Bb Minor	ties,hidden,grace	0	31		55
+pdmx_6323707	adfaa3f0e8a3204fc6453bfae0e4492a0be0e6accba0d4b2bb2d70e514f9ea6a	Ravel	Maurice Ravel: Jeux d'eau	ties,hidden,grace	57	64	37	37,40,41,44,46,47,48,68,69,72,74,83,84,85,86
+pdmx_6401484	0daa05178063a6c49360bfcd94d68609a8ecc5a3ddb5d9fe9cf865a4e289f060	Liszt	Hungarian Rhapsody No.2	ties,hidden,grace	4	7		65,97
+pdmx_6405822	e284649fa49c893eaa04f50e1e8aca5d4dd00c6a7f598333546768c686e59f3a	Tchaikovsky	Swan Lake 26. Scène (Piano)	hidden	0	3		""
+pdmx_771856	5fa51089bf20e791f0a9d242a25f5605518b7a9835447b9a3026d99086d1a90f	Rachmaninoff	Études-tableaux Op.33 - Sergei Rachmaninoff	ties,hidden,grace	0	4		""
+pdmx_846481	7b779604d594a7d168dcf13899043b408cc9a6c72fb3a9c985cba28833c1800d	Wagner	Wagner Tristan and Isolde Transfiguration (Act III) Piano solo	ties,hidden,grace	0	7		""
+pdmx_900121	a8510837f6d7f278ac94eaefe92e113b5a6d283f664f52d07852a5dfb90a1414	Beethoven	Beethoven Symphony No. 4 (1st Movement) Piano solo	ties,hidden,grace	0	2		36,38
+pdmx_944826	8a88c216e2e675ce0d0908e83228361c24cb275c99b11650d5d11f3d37414739	Wagner	Wagner Ride of the Valkyries (Piano solo)	hidden,grace	0	28		""
+trompa_beethoven_op35	e813cfbbbf9aaa876f37ebee8777d407907a003b19c71ee180e02d020c8fcc0d	Beethoven	Fifteen Variations and Fugue, Op. 35 “Eroica”	ties,hidden,grace	13	17		124
+trompa_beethoven_op51_2	ec4630bd3e85abee8624be25cb8ee484f3086931c2b318fe4a77a84cfec9c608	Beethoven	Rondo in G major, Op. 51 No. 2	ties,hidden,undefinedStaff,grace	0	4		""
+trompa_beethoven_woo80	bf1ab9e1a34729c691730e82ae3960f2a8fde6b32f7ac90e2e4c2cd68ee29403	Beethoven	Thirty-two Variations in C minor, WoO 80	ties,hidden,undefinedStaff,grace	0	34		258,259,262,263
+wyman_op39	5263f1a8bb4003bc5334be108853bccb3016a1311073038ef8065151ce21f818	Wyman	Silvery Waves · Op. 39	ties,hidden,grace	0	8

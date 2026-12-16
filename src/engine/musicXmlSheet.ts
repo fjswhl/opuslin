@@ -1,3 +1,4 @@
+import { renderDenseSystems } from './denseScoreSpacing';
 import { LocalizedError } from '../i18n';
 /**
  * Lazy-loaded MusicXML sheet music engraver powered by OpenSheetMusicDisplay (OSMD).
@@ -382,7 +383,7 @@ async function drawPages(
   if (crowded) {
     // Reflow once before capturing both SVG and follow-score coordinates.
     host.style.width = `${Math.round(renderWidth * 1.15)}px`;
-    osmd.render();
+    renderDenseSystems(laidOut, () => osmd.render());
   }
 
   const unitPx = OSMD_UNIT_IN_PIXELS * (osmd.Zoom || 1);

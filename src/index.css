@@ -577,7 +577,8 @@ details.disclosure[open] > summary::after { transform: rotate(225deg); }
 }
 
 /* Focus outlines on SVG hit areas scale with the engraving. Keep the notation clear. */
-.score-note-hit { fill-opacity: 0; outline: none; pointer-events: all; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+/* The default SVG stroke can overlap the centre of an adjacent short note. */
+.score-note-hit { fill-opacity: 0; outline: none; pointer-events: fill; cursor: pointer; -webkit-tap-highlight-color: transparent; }
 .score-note-hit:focus-visible { fill-opacity: 1; }
 .score-keyboard-ink { stop-color: var(--red); }
 @media (forced-colors: active) { .score-keyboard-ink { stop-color: Highlight; } }

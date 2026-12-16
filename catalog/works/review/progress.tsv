@@ -1383,3 +1383,4 @@ date	key	state	evidence	next
 2026-12-16	page:4975	已验收	拉威尔《库普兰之墓》保留原整谱、ID 与收藏。线上 a49481b 已核 6 个乐章的起点与中文检索，eee8a09 完整演奏 15,378 次击键，与导出一致。	https://opuslin.uk/#works/4975 · artifacts/repertoire/ravel-volumes/README.md
 2026-12-16	page:4841	已验收	拉威尔《小奏鸣曲》保留原整谱、ID 与收藏。线上 a49481b 已核 3 个乐章的起点与中文检索，eee8a09 完整演奏 5,645 次击键，与导出一致。	https://opuslin.uk/#works/4841 · artifacts/repertoire/ravel-volumes/README.md
 2026-12-16	1970:12	待验收	肖邦 Op. 25 第 12 首，保留 ks_chopin_etude_op25_no12。大海练习曲、海洋练习曲等 7 个查询已在两种宽度命中，离线收藏通过。	复核正式站搜索和收藏及原百词样本。
+2026-12-16	1970:12	已验收	肖邦 Op. 25 第 12 首。线上 dbc23a3 核对 7 个别名、两种屏宽和原收藏，百词检索与完整本地曲库一致。	https://opuslin.uk/#albums/chopin-etudes-25?track=12 · artifacts/repertoire/classic-titles/ocean/SEARCH-100.md

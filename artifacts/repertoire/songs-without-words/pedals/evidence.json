@@ -1,0 +1,108 @@
+{
+  "revision": "a8daa6f04348d152d0e8640f44c4421077fa6c04",
+  "scores": [
+    {
+      "no": 1,
+      "score": "4889297",
+      "before": "ee145bebe8e919206116d1121d54a399d52a8ab5d0d66f93b15173ea69c80efa",
+      "after": "cfc3cd788d8232c91f0b9d045d79201c34075b641cbc3e692b91cb0de40347ef",
+      "testTicks": [26880, 28800, 51840],
+      "check": {
+        "route": "17afa9a575683fa058a03087b4bee9cce7a32f2677ece2b7e6abc0a624acc98f",
+        "before": {
+          "cc64": [183, "de2200aa60eeef40ffb945675d71a519b3ae37e61174c2cb516559b32be5cf18"],
+          "audioPeaks": [0.1143, 0.0898, 0.1152],
+          "pedalGroups": [
+            [30, 21, 23, 45, 22],
+            [3, 12, 11, 8, 4, 8, 5, 5, 9, 5, 8, 11, 10, 12, 8, 7, 6, 4, 5]
+          ],
+          "soundingNotes": "bcee941c84ce45e137df7da795edef3eba031a8eca33a3d798b7bfbbaa5ff681"
+        },
+        "after": {
+          "cc64": [359, "dac6e4a9513920cd3af3aa38599584291292e3bb6302880a4db013d89a3bfd2c"],
+          "audioPeaks": [0.1281, 0.1068, 0.1531],
+          "pedalGroups": [
+            [33, 25, 27, 49, 26],
+            [4, 15, 14, 11, 6, 11, 7, 7, 11, 8, 11, 13, 13, 14, 10, 9, 8, 6, 7]
+          ],
+          "soundingNotes": "870305591d5b054bb86321b024ca39c860fc4538ab88c004646fd04c42299e68"
+        },
+        "pages": [5, 19],
+        "pagination": "8ea5fe1e09f662be4f05d77089ceee6955c0a30308c9961a2af9289ace0121d7",
+        "midiWithoutCC64": [2807, "cdec5b726b2e317787b887a85b1c66e23ce0066563f2a4d23d64f704aff9110e"],
+        "attacks": 1369,
+        "lengthened": 823,
+        "seconds": 173.043328
+      }
+    },
+    {
+      "no": 3,
+      "score": "5361920",
+      "before": "cd913f3f3161cf2de58dcdcd994807392968f76980b17d15e9bfbaa5f6f8f088",
+      "after": "6e3c350baac10f76f86cadef8b320be02ea2b8c60a29d4348a401e9978dd2347",
+      "testTicks": [60480, 100800],
+      "check": {
+        "route": "5929546d37ce363240aa1061a97fd5168dc9831bbcce3f7d082734667e74275a",
+        "before": {
+          "cc64": [102, "380ac81c375d4438aaf0670f4b11a0d4529a4e8ab1a4a4e1c0d652c2cb7f86c1"],
+          "audioPeaks": [0.3814, 0.5606],
+          "pedalGroups": [
+            [13, 22, 17, 20],
+            [4, 3, 6, 4, 5, 7, 5, 5, 6, 5, 3, 6, 7, 5]
+          ],
+          "soundingNotes": "bf23c887960d39ad38938b905a310d640ce37b44a68f779924dabeb0fbf30090"
+        },
+        "after": {
+          "cc64": [146, "3e1c0e4ddad5bd70095b49277e22beff33f4a8e9608dc516ddc37d621659ed13"],
+          "audioPeaks": [0.3935, 0.5578],
+          "pedalGroups": [
+            [14, 24, 18, 22],
+            [4, 3, 8, 4, 6, 8, 6, 6, 7, 7, 4, 6, 9, 6]
+          ],
+          "soundingNotes": "da761c3d35a62e32f7ce2c497041ad397f2a9951809d1d9c273dfbaac3542884"
+        },
+        "pages": [4, 14],
+        "pagination": "40298aea9528b77fce7378bdfee499ef3a04f1aad499f52fdc65b4585bec5644",
+        "midiWithoutCC64": [4786, "8e60a12c072fab15294ec71e0f92e27614712be02bf00f86aeeee482e1bfe5f3"],
+        "attacks": 2387,
+        "lengthened": 369,
+        "seconds": 126.141034
+      }
+    },
+    {
+      "no": 7,
+      "score": "5911734",
+      "before": "09fe76f45f0d34142903cd22d45e49498e399937070be8583ccdf972de003cbf",
+      "after": "f3b198c77d90ae4cf56e0bb409b2e04b2e43498848ab48a4c1817fb98ab74971",
+      "testTicks": [21120, 42240, 44160, 76800, 78720, 111360],
+      "check": {
+        "route": "bc82684452e9e483ce8eef5ae25fd23a114b6f55d9abbc3cbc1941b633fc222f",
+        "before": {
+          "cc64": [87, "c0f88fd0c4f68f5a24145dcb8fca1f3e30cb94f6f8b5f7d83d2209170ea1e370"],
+          "audioPeaks": [0.2448, 0.231, 0.1849, 0.2532, 0.2063, 0.2377],
+          "pedalGroups": [
+            [15, 20, 6, 2],
+            [2, 3, 2, 4, 3, 2, 2, 9, 6, 3, 0, 6, 0, 0, 1, 1]
+          ],
+          "soundingNotes": "8798862674f08c2796df488cebb106f24b29150c34f7137533645d5781db3165"
+        },
+        "after": {
+          "cc64": [151, "3f2a5bd85d0d1309182d0bb875faadaeb604c46e0150b8e0c477af68893519ae"],
+          "audioPeaks": [0.2695, 0.3201, 0.2419, 0.2311, 0.1913, 0.2899],
+          "pedalGroups": [
+            [18, 18, 6, 2],
+            [2, 5, 4, 6, 5, 3, 2, 8, 9, 4, 0, 7, 0, 0, 1, 2]
+          ],
+          "soundingNotes": "04f6daeb700d7c9c87743b647ccd3d4ac99ee3e971383bd1a3552b69a6c80af9"
+        },
+        "pages": [4, 16],
+        "pagination": "b49772dfde8ac97c2a698f958d6448e5f28b788d6a42c4895a2d8fc3825b17d7",
+        "midiWithoutCC64": [3104, "b3d8834e3aaedc08ea44c54fb846cb98c5bbfffd5b1db7b3c47e3996c4f73599"],
+        "attacks": 1548,
+        "lengthened": 735,
+        "seconds": 177.391304
+      }
+    }
+  ],
+  "chrome": "158.0.8127.37"
+}

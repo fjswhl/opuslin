@@ -1,7 +1,7 @@
 {
   "pdmx_4889297": {
     "sourceSha256": "1b2927cd832a854edaf9981143e8c67f9119624975c31e30d914ba1fe9d8b93f",
-    "xmlSha256": "5cfaa3b49d79bde6aa4825f0e867aee721f09a04580919b3b38042177bfdc8c5",
+    "xmlSha256": "07f58934495f901c71f171e411e7fe366b1b791b852966fbaad255c376f4dacf",
     "corrections": [
       [
         "tie",
@@ -54,8 +54,13 @@
       {
         "tempi": 49,
         "change": "Keep editorial tempo changes as sound data. Display the printed verbal indication."
-      }
-    ]
+      },
+      [
+        "pedal",
+        "Carry the PDMX editorial pedal changes through playback. See pedal-timing.md for written and repeated positions."
+      ]
+    ],
+    "beforePedalXmlSha256": "5cfaa3b49d79bde6aa4825f0e867aee721f09a04580919b3b38042177bfdc8c5"
   },
   "lib_d9098b99da4711": {
     "sourceSha256": "c6e0b9ef0deef5a66e170508e620751e2b228634280ee34be1823a265fca47e2",
@@ -108,7 +113,7 @@
   },
   "pdmx_5911734": {
     "sourceSha256": "77162a5ffa122e99f5d0ce8b133e3ed015faba19a2a6d119c63044ee9571cfe5",
-    "xmlSha256": "dcdd05c87b3eb4c87fcb84e06fd073fd4453d75a26fa7ec4c82d797aac6bdc21",
+    "xmlSha256": "6c110272797cd0e282d746beaadcf4969b1cbb51d0762dcde8ba6a09571dad75",
     "corrections": [
       [
         "tie",
@@ -129,8 +134,13 @@
       [
         "tie",
         "m15: the upper Ab4 is the tied quarter on beat 3, the lower F4 is the triplet eighth, as in m17."
+      ],
+      [
+        "pedal",
+        "Carry the PDMX editorial pedal changes through playback. See pedal-timing.md for written and repeated positions."
       ]
-    ]
+    ],
+    "beforePedalXmlSha256": "dcdd05c87b3eb4c87fcb84e06fd073fd4453d75a26fa7ec4c82d797aac6bdc21"
   },
   "imslp_mendelssohn-songs-without-words-op62-1": {
     "sourceSha256": "d7f5804300bdd3fd412d87070a9f712b36faac03fd0ad565730df541d9bbe803",
@@ -2130,7 +2140,7 @@
   },
   "pdmx_5361920": {
     "sourceSha256": "1392eb0924c70e5955f434322a02df430187610d6619eaa79e4db7c11e30bebf",
-    "xmlSha256": "a0b8b84d52764accb8e8e67977916334d6f79ba210b6e606763781201fd2e15e",
+    "xmlSha256": "7b945de85616d4e7bdf1bcdab8c6377dc2271644e1d118e0a72f96f48833921f",
     "corrections": [
       [
         "tie",
@@ -2167,7 +2177,12 @@
       {
         "tempi": 3,
         "change": "Keep editorial tempo changes as sound data. Display the printed verbal indication."
-      }
-    ]
+      },
+      [
+        "pedal",
+        "Carry the PDMX editorial pedal changes through playback. See pedal-timing.md for written and repeated positions."
+      ]
+    ],
+    "beforePedalXmlSha256": "a0b8b84d52764accb8e8e67977916334d6f79ba210b6e606763781201fd2e15e"
   }
 }
