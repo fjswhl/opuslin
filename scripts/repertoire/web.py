@@ -13,6 +13,14 @@ from match import load_scores
 
 # Page-level names and search synonyms. The displayed original title remains in the index.
 NAMES = {
+    149036: "纪念册页",
+    165508: "六首简易奏鸣曲 · Op. 46",
+    496104: "降 E 大调钢琴小品 · WAB 119",
+    586215: "C大调幻想曲 · H. 291",
+    652262: "逆行和声",
+    696232: "施蒂里亚舞曲 · WAB 122",
+    876037: "遐想曲",
+    1011708: "阿波罗进行曲",
     20644: "密西西比拉格",
     23981: "晚会波尔卡",
     715810: "新奥尔良布鲁斯",
@@ -131,6 +139,14 @@ NAMES = {
 }
 # These numbers refer to complete works, not positions within an opus.
 ALIASES = {
+    149036: "Arnold Mendelssohn · 阿诺德·门德尔松 · 纪念册的一页",
+    165508: "Jan Ladislav Dussek · 杜塞克 · 杜西克 · Six Easy Sonatas · Six sonates faciles · C. 17–22 · Op.46",
+    496104: "Anton Bruckner · 降E大调钢琴小品 · WAB119",
+    586215: "C. P. E. Bach · CPE Bach · 巴赫 · Fantasia II · Wq 61/6 · Wq 61:6 · H291",
+    652262: "Antoine Reicha · Anton Reicha · 安东·赖歇 · 雷哈 · 雷恰 · Musical palindrome · 音乐回文 · 回文曲",
+    696232: "Steiermaerker · Steiermarker · WAB122 · 施泰尔马克舞曲",
+    876037: "Ferdinand Hiller · 1838 · Milano · Reverie in A minor · IFH 161",
+    1011708: "Josephine Lang · 约瑟芬·朗 · Apollo Marsch · Schiller",
     20644: "William H. Krell · Mississippi Rag · Two-Step · 密西西比河拉格",
     23981: "Stephen C. Foster · Soirée Polka · 舞会波尔卡",
     715810: "Jelly Roll Morton · 杰利·罗尔·莫顿 · 新奥尔良蓝调",
@@ -160,6 +176,14 @@ ALIASES = {
     2313: "Nocturne No. 19", 3848: "Nocturne No. 20", 41792: "Nocturne No. 21",
 }
 PART_NAMES = {
+    165508: [
+        "第 1 首 · I. 快板", "第 1 首 · II. 中速行板与变奏",
+        "第 2 首 · I. 中庸的快板", "第 2 首 · II. 回旋曲 · 中庸的快板",
+        "第 3 首 · I. 小行板", "第 3 首 · II. 回旋曲 · 小快板",
+        "第 4 首 · I. 快板", "第 4 首 · II. 回旋曲 · 快板",
+        "第 5 首 · I. 中庸的快板", "第 5 首 · II. 回旋曲 · 快板",
+        "第 6 首 · I. 快板", "第 6 首 · II. 小步舞曲与变奏",
+    ],
     1380445: [
         "离别", "微风", "胡莉娅", "暴风雨之夜",
         "拉蒙", "罗莎", "孤女维希尼娅", "钢琴课",

@@ -39,6 +39,7 @@ VOLUME_MEMBERS = {page: (volume, pos) for volume, pages in VOLUME_PAGES.items()
 # shows the six S.171a readings and the three later Gnossiennes, still unfilled.
 ALBUM_POSITIONS = {2592: (7, 8, 9, 10, 11, 12), 7506: (1, 2, 3)}
 ALBUM_TITLES = {
+    165508: ("六首简易奏鸣曲 · Op. 46", "Six Easy Sonatas, Op. 46"),
     1380445: ("20 首库埃卡舞曲", "20 Cuecas para piano"),
     1087323: ("洗衣妇的一天 · 四首小品（早期版）", "Thumbnail Sketches of a Day in the Life of a Washerwoman · Early version"),
     2707: ("少年曲集 · Op. 68", "Album for the Young · Op. 68"),
@@ -54,6 +55,15 @@ ALBUM_TITLES = {
 # Use the movement boundaries of the playable solo editions. In particular,
 # the returning Aria is a performance instruction, not a 31st variation.
 SECTIONS = {
+    # Richault, plate 663.R. Each sonata has two movements. Variations stay with their theme.
+    165508: [
+        "Sonata No. 1 in C major, Op. 46 · I. Allegro", "Sonata No. 1 in C major, Op. 46 · II. Andante moderato con variazioni",
+        "Sonata No. 2 in F major, Op. 46 · I. Allegro moderato", "Sonata No. 2 in F major, Op. 46 · II. Rondo · Allegro moderato",
+        "Sonata No. 3 in B-flat major, Op. 46 · I. Andantino", "Sonata No. 3 in B-flat major, Op. 46 · II. Rondo · Allegretto",
+        "Sonata No. 4 in C major, Op. 46 · I. Allegro", "Sonata No. 4 in C major, Op. 46 · II. Rondo · Allegro",
+        "Sonata No. 5 in D major, Op. 46 · I. Allegro moderato", "Sonata No. 5 in D major, Op. 46 · II. Rondo · Allegro",
+        "Sonata No. 6 in G major, Op. 46 · I. Allegro", "Sonata No. 6 in G major, Op. 46 · II. Tempo di minuetto con variazioni",
+    ],
     # First edition of Música Nacional Boliviana, IMSLP #877406, index on PDF page 44.
     1380445: [
         "La Ausencia", "La Brisa", "Julia", "Noche Tempestuosa",
