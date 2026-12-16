@@ -122,6 +122,7 @@ MOVEMENT_TITLES = {
     (2182, 1): "Etude after Caprice No.12 in A♭ major",
     (2592, 3): "Lento, quasi recitativo (E major)",
     (7388, 5): "Affannato 84 (C♯ minor)",
+    (1778, 2): "Ensom vandrer · Allegretto semplice (B minor) · Solitary Traveller",
     (1834, 3): "Rondeau. Allegro",
     (1836, 2): "Menuetto I & II",
     (1839, 2): "Rondeau en polonaise. Andante",

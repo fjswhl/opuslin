@@ -12,7 +12,7 @@ Ravel’s [Jeux d’eau](https://opuslin.uk/#stand/score/pdmx_6323707) has two p
 
 ## Reproduce
 
-Use Python with Playwright, Chrome and mido. Run the following from the repository root. The browser checks save JSON and screenshots to the chosen output directory. They cover the work, album and score searches, the selected movement, bookmarks saved under the old titles and a reader page.
+Use Python with Playwright, Chrome and mido. Run the following from the repository root. The browser checks save JSON and screenshots to the chosen output directory. On the current site they check the combined results, the selected track, the catalogue API, the work list, bookmarks saved under the old titles and a reader page. Add `--maiden` to include five spellings of *The Maiden’s Prayer*. Use `--legacy` only to repeat the three-list search on the archived build.
 
 ```sh
 scope=artifacts/repertoire/classic-titles

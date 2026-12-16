@@ -52,7 +52,7 @@
   "pdmx_5194291": {
     "name": "蝴蝶 · Op. 43 No. 1",
     "nameEn": "Butterfly · Op. 43 No. 1",
-    "aliases": "Sommerfugl · Papillon Op 43 No 1 · Schmetterling · 抒情小品第三册"
+    "aliases": "Sommerfugl · Papillon Op 43 No 1 · Schmetterling · 抒情小品第三册 · 蝴蝶曲 · 格里格蝴蝶 · Papillon · 抒情小品第17首 · 抒情小品第三册第一首 · Lyric Pieces Book III"
   },
   "lib_e2701a8ee4c4dd": {
     "name": "特罗尔豪根的婚礼日 · Op. 65 No. 6",
@@ -62,7 +62,7 @@
   "pdmx_5876486": {
     "name": "致野玫瑰 · Op. 51 No. 1",
     "nameEn": "To a Wild Rose · Op. 51 No. 1",
-    "aliases": "献给野玫瑰 · 野玫瑰 · 献给一朵野玫瑰 · 致一朵野玫瑰 · Woodland Sketches"
+    "aliases": "献给野玫瑰 · 野玫瑰 · 献给一朵野玫瑰 · 致一朵野玫瑰 · Woodland Sketches · 赠野玫瑰 · 獻給野玫瑰 · To a Wild Rose · 林地素描第一首 · 森林素描 · Edward MacDowell. To a Wild Rose"
   },
   "pdmx_6323707": {
     "name": "水之嬉戏 · M. 30",
@@ -107,12 +107,12 @@
   "pdmx_881876": {
     "name": "荒废的农庄 · Op. 51 No. 8",
     "nameEn": "A Deserted Farm · Op. 51 No. 8",
-    "aliases": "荒废的农场 · 废弃的农场 · 荒废的农庄 · Woodland Sketches"
+    "aliases": "荒废的农场 · 废弃的农场 · 荒废的农庄 · Woodland Sketches · 被遗弃的农场 · 荒芜的农场 · 荒废的农舍 · A Deserted Farm · 林地素描第八首 · 森林素描 · 8. A Deserted Farm"
   },
   "dvorak_op101_7": {
     "name": "幽默曲 · Op. 101 No. 7",
     "nameEn": "Humoresque in G-flat major · Op. 101 No. 7",
-    "aliases": "德沃夏克幽默曲 · 第七首幽默曲 · 降G大调幽默曲 · 幽默曲第七首 · Humoreska · Humoreske · Antonín Dvořák · Dvorak · B.187 · 德沃夏克 幽默曲 · Dvorak Humoresque · 德沃夏克幽默曲第七首 · 德沃夏克 幽默曲 · 幽默曲"
+    "aliases": "德沃夏克幽默曲 · 第七首幽默曲 · 降G大调幽默曲 · 幽默曲第七首 · Humoreska · Humoreske · Antonín Dvořák · Dvorak · B.187 · 德沃夏克 幽默曲 · Dvorak Humoresque · 德沃夏克幽默曲第七首 · 幽默曲 · 第7首幽默曲 · 幽默曲第7首 · 德沃夏克第七首幽默曲 · 德沃夏克幽默曲第7首 · Humoresque Op. 101 No. 7"
   },
   "ellmenreich_op14_4": {
     "name": "纺织歌 · Op. 14 No. 4",
@@ -127,7 +127,7 @@
   "grieg_op43_6": {
     "name": "致春天 · Op. 43 No. 6",
     "nameEn": "To Spring · Op. 43 No. 6",
-    "aliases": "献给春天 · 致春 · Til Foråret · Til Foraaret · An den Frühling · Au printemps · To the Spring · 抒情小品第三册 · 抒情小品第22首"
+    "aliases": "献给春天 · 致春 · Til Foråret · Til Foraaret · An den Frühling · Au printemps · To the Spring · 抒情小品第三册 · 抒情小品第22首 · 致春天 · 致春日 · 獻給春天 · 抒情小品第三册第六首 · Lyric Pieces Book III"
   },
   "rubinstein_op3_1": {
     "name": "F 大调旋律 · Op. 3 No. 1",
@@ -168,5 +168,100 @@
     "name": "D 大调键盘奏鸣曲 · H. 286 · III. 极急板",
     "nameEn": "Keyboard Sonata in D major, H. 286: III. Presto di molto",
     "aliases": "D大调键盘奏鸣曲 · 第三乐章 · Presto di molto · H286 · CPE Bach · H286极急板"
+  },
+  "grieg_op43_2": {
+    "name": "孤独的旅人 · Op. 43 No. 2",
+    "nameEn": "Solitary Traveller · Op. 43 No. 2",
+    "aliases": "孤独的旅行者 · 孤独的流浪者 · 孤独的漫游者 · 孤独的行者 · 孤獨的旅人 · Ensom vandrer · Solitary Traveler · Einsamer Wanderer · Voyageur solitaire · 抒情小品第三册 · 抒情小品第18首 · 抒情小品第三册第二首 · Lyric Pieces Book III"
+  },
+  "grieg_op43_3": {
+    "name": "在故乡 · Op. 43 No. 3",
+    "nameEn": "In My Native Country · Op. 43 No. 3",
+    "aliases": "故乡 · 在家乡 · 在故鄉 · 在我的故乡 · I Hjemmet · In der Heimat · Dans mon pays · 抒情小品第三册 · 抒情小品第19首 · 抒情小品第三册第三首 · Lyric Pieces Book III"
+  },
+  "grieg_op43_4": {
+    "name": "小鸟 · Op. 43 No. 4",
+    "nameEn": "Little Bird · Op. 43 No. 4",
+    "aliases": "小鸟儿 · 小鳥 · 鸟儿 · Liden Fugl · Vöglein · Oisillon · 抒情小品第三册 · 抒情小品第20首 · 抒情小品第三册第四首 · Lyric Pieces Book III"
+  },
+  "grieg_op43_5": {
+    "name": "爱之歌 · Op. 43 No. 5",
+    "nameEn": "Love Song · Op. 43 No. 5",
+    "aliases": "爱之曲 · 爱情曲 · 爱之诗 · 爱情诗 · 爱情小曲 · 爱情之歌 · 愛之歌 · Erotik · Erotikon · Poème érotique · 抒情小品第三册 · 抒情小品第21首 · 抒情小品第三册第五首 · Lyric Pieces Book III"
+  },
+  "dvorak_op101_1": {
+    "name": "幽默曲第 1 首 · 降E小调 · Op. 101 No. 1",
+    "nameEn": "Humoresque in E-flat minor · Op. 101 No. 1",
+    "aliases": "第一首幽默曲 · 幽默曲第一首 · 第1首幽默曲 · 幽默曲第1首 · 德沃夏克第一首幽默曲 · 德沃夏克幽默曲第一首 · 德沃夏克幽默曲第1首 · 降E小调幽默曲 · Humoresque Op. 101 No. 1 · Humoreska · Humoreske · Antonín Dvořák · Dvorak · B.187"
+  },
+  "dvorak_op101_2": {
+    "name": "幽默曲第 2 首 · B大调 · Op. 101 No. 2",
+    "nameEn": "Humoresque in B major · Op. 101 No. 2",
+    "aliases": "第二首幽默曲 · 幽默曲第二首 · 第2首幽默曲 · 幽默曲第2首 · 德沃夏克第二首幽默曲 · 德沃夏克幽默曲第二首 · 德沃夏克幽默曲第2首 · B大调幽默曲 · Humoresque Op. 101 No. 2 · Humoreska · Humoreske · Antonín Dvořák · Dvorak · B.187"
+  },
+  "dvorak_op101_3": {
+    "name": "幽默曲第 3 首 · 降A大调 · Op. 101 No. 3",
+    "nameEn": "Humoresque in A-flat major · Op. 101 No. 3",
+    "aliases": "第三首幽默曲 · 幽默曲第三首 · 第3首幽默曲 · 幽默曲第3首 · 德沃夏克第三首幽默曲 · 德沃夏克幽默曲第三首 · 德沃夏克幽默曲第3首 · 降A大调幽默曲 · Humoresque Op. 101 No. 3 · Humoreska · Humoreske · Antonín Dvořák · Dvorak · B.187"
+  },
+  "dvorak_op101_4": {
+    "name": "幽默曲第 4 首 · F大调 · Op. 101 No. 4",
+    "nameEn": "Humoresque in F major · Op. 101 No. 4",
+    "aliases": "第四首幽默曲 · 幽默曲第四首 · 第4首幽默曲 · 幽默曲第4首 · 德沃夏克第四首幽默曲 · 德沃夏克幽默曲第四首 · 德沃夏克幽默曲第4首 · F大调幽默曲 · Humoresque Op. 101 No. 4 · Humoreska · Humoreske · Antonín Dvořák · Dvorak · B.187"
+  },
+  "dvorak_op101_5": {
+    "name": "幽默曲第 5 首 · A小调 · Op. 101 No. 5",
+    "nameEn": "Humoresque in A minor · Op. 101 No. 5",
+    "aliases": "第五首幽默曲 · 幽默曲第五首 · 第5首幽默曲 · 幽默曲第5首 · 德沃夏克第五首幽默曲 · 德沃夏克幽默曲第五首 · 德沃夏克幽默曲第5首 · A小调幽默曲 · Humoresque Op. 101 No. 5 · Humoreska · Humoreske · Antonín Dvořák · Dvorak · B.187"
+  },
+  "dvorak_op101_6": {
+    "name": "幽默曲第 6 首 · B大调 · Op. 101 No. 6",
+    "nameEn": "Humoresque in B major · Op. 101 No. 6",
+    "aliases": "第六首幽默曲 · 幽默曲第六首 · 第6首幽默曲 · 幽默曲第6首 · 德沃夏克第六首幽默曲 · 德沃夏克幽默曲第六首 · 德沃夏克幽默曲第6首 · B大调幽默曲 · Humoresque Op. 101 No. 6 · Humoreska · Humoreske · Antonín Dvořák · Dvorak · B.187"
+  },
+  "dvorak_op101_8": {
+    "name": "幽默曲第 8 首 · 降B小调 · Op. 101 No. 8",
+    "nameEn": "Humoresque in B-flat minor · Op. 101 No. 8",
+    "aliases": "第八首幽默曲 · 幽默曲第八首 · 第8首幽默曲 · 幽默曲第8首 · 德沃夏克第八首幽默曲 · 德沃夏克幽默曲第八首 · 德沃夏克幽默曲第8首 · 降B小调幽默曲 · Humoresque Op. 101 No. 8 · Humoreska · Humoreske · Antonín Dvořák · Dvorak · B.187"
+  },
+  "macdowell_op51_2": {
+    "name": "鬼火 · Op. 51 No. 2",
+    "nameEn": "Will o’ the Wisp · Op. 51 No. 2",
+    "aliases": "鬼火曲 · 磷火 · Will-o'-the-Wisp · Will o’ the Wisp · 林地素描第二首 · 森林素描 · Woodland Sketches"
+  },
+  "macdowell_op51_3": {
+    "name": "旧日幽会之地 · Op. 51 No. 3",
+    "nameEn": "At an Old Trysting-place · Op. 51 No. 3",
+    "aliases": "往日幽会处 · 昔日幽会处 · 旧日幽会处 · 在昔日幽会的地方 · At an Old Trysting Place · 林地素描第三首 · 森林素描 · Woodland Sketches"
+  },
+  "macdowell_op51_4": {
+    "name": "秋日 · Op. 51 No. 4",
+    "nameEn": "In Autumn · Op. 51 No. 4",
+    "aliases": "秋天 · 在秋天 · 秋季 · In Autumn · 林地素描第四首 · 森林素描 · Woodland Sketches"
+  },
+  "macdowell_op51_5": {
+    "name": "印第安小屋 · Op. 51 No. 5",
+    "nameEn": "From an Indian Lodge · Op. 51 No. 5",
+    "aliases": "来自印第安小屋 · 印第安人的小屋 · 印第安人小屋 · From an Indian Lodge · 林地素描第五首 · 森林素描 · Woodland Sketches"
+  },
+  "macdowell_op51_6": {
+    "name": "致睡莲 · Op. 51 No. 6",
+    "nameEn": "To a Water-lily · Op. 51 No. 6",
+    "aliases": "献给睡莲 · 致一朵睡莲 · 致水莲 · 睡莲 · 致睡蓮 · To a Water Lily · To a Waterlily · 林地素描第六首 · 森林素描 · Woodland Sketches"
+  },
+  "macdowell_op51_7": {
+    "name": "雷穆斯大叔的故事 · Op. 51 No. 7",
+    "nameEn": "From Uncle Remus · Op. 51 No. 7",
+    "aliases": "雷姆斯大叔的故事 · 里默斯叔叔的故事 · 雷穆斯叔叔 · 雷穆斯大叔 · From Uncle Remus · 林地素描第七首 · 森林素描 · Woodland Sketches"
+  },
+  "macdowell_op51_9": {
+    "name": "溪畔 · Op. 51 No. 9",
+    "nameEn": "By a Meadow Brook · Op. 51 No. 9",
+    "aliases": "草地小溪旁 · 在草地的小溪旁 · 溪水旁 · 小溪旁 · 草地上的小溪 · By a Meadow Brook · 林地素描第九首 · 森林素描 · Woodland Sketches"
+  },
+  "macdowell_op51_10": {
+    "name": "日落时的故事 · Op. 51 No. 10",
+    "nameEn": "Told at Sunset · Op. 51 No. 10",
+    "aliases": "夕阳下的故事 · 黄昏的故事 · 日落时分 · 日落时讲的故事 · Told at Sunset · 林地素描第十首 · 森林素描 · Woodland Sketches"
   }
 }

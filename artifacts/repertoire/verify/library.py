@@ -60,7 +60,7 @@ def inspect(context, slug):
     page.on("pageerror", lambda e: errors.append(str(e)[:160]))
     page.set_default_timeout(60000)
     try:
-        page.goto(origin + "/#library", wait_until="domcontentloaded")
+        page.goto(origin + "/#browse/scores", wait_until="domcontentloaded")
         composer_box = page.locator("#catalogComposer")
         expect(composer_box).to_be_enabled(timeout=35000)
         choose_option(composer_box, composer)

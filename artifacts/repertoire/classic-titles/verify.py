@@ -11,6 +11,8 @@ cli = argparse.ArgumentParser(description=__doc__)
 cli.add_argument("origin")
 cli.add_argument("destination", type=Path)
 cli.add_argument("--scope", type=Path, default=Path(__file__).resolve().parent)
+cli.add_argument("--legacy", action="store_true", help="Run against the former three-column discovery view")
+cli.add_argument("--maiden", action="store_true", help="Also check Chinese variants of The Maiden's Prayer")
 cli.add_argument("--desktop", action="store_true")
 cli.add_argument("--terms", nargs="*")
 args = cli.parse_args()
@@ -36,6 +38,10 @@ if (base / "aliases.json").exists():
             queries[term] = by_id[sid]
 else:
     queries.update({q: rows[i-1] for q, i in extra.items()})
+if args.maiden:
+    for q in ("少女的祈祷", "少女祈祷", "少女的祈禱", "少女祈禱", "The Maiden's Prayer"):
+        queries[q] = dict(score_id="nifc_05ab2b3304e990", page=29277,
+                          album="badarzewska-3b36f3f72264", track=1, position="")
 if args.terms:
     queries = {term: queries[term] for term in args.terms}
 result = dict(origin=args.origin, desktop=args.desktop, queries=[], links=[], errors=[])
@@ -73,6 +79,10 @@ def stand(row):
 
 
 def check_search(page, term, row):
+    if not args.legacy:
+        check_unified(page, term, row)
+        return
+
     def match(response):
         u = urlsplit(response.url)
         params = parse_qs(u.query)
@@ -101,13 +111,49 @@ def check_search(page, term, row):
     save()
 
 
+def check_unified(page, term, row):
+    sid = row["score_id"]
+    field(page).fill(term)
+    results = page.locator(".browse-results[aria-busy=false]")
+    expect(results).to_have_attribute("data-query", term, timeout=45000)
+    target = results.locator(f'[data-piece="{sid}"] .browse-title')
+    href = f'#albums/{row["album"]}?track={row["track"]}'
+    expect(target).to_have_attribute("href", href)
+    expect(target).to_be_visible()
+    response = page.request.get(args.origin + "/api/catalog/scores", params={"q": term, "limit": 64})
+    assert response.ok, (term, response.status)
+    data = response.json()
+    ids = [s["id"] for s in data["items"]]
+    print(term, data["total"], sid in ids, flush=True)
+    assert sid in ids, (term, ids[:6])
+    if term in ("幽默曲", "孤独的旅人", "致野玫瑰", "少女的祈祷", "纺织歌", "洋娃娃的梦与醒", "致春天", "春之歌"):
+        snap(page, sid + "-search")
+    if term in (row.get("query"), "幽默曲", "少女的祈祷"):
+        if args.desktop:
+            target.press("Enter")
+        else:
+            target.tap()
+        track = page.locator(".set-tracks li.chosen")
+        expect(track.locator(stand(row))).to_have_count(1, timeout=30000)
+        expect(track).to_have_attribute("id", "set-track-" + str(row["track"]))
+        page.locator(".set-back").click()
+        expect(page.locator(".record-search input")).to_have_value(term, timeout=30000)
+        expect(target).to_have_attribute("href", href, timeout=30000)
+    result["queries"].append(dict(query=term, page=int(row["page"]), album=row["album"],
+                                  id=sid, total=data["total"], position=row["position"], href=href))
+    save()
+
+
 def check_details(page, row):
     sid, query = row["score_id"], row["query"]
     field(page).fill(query)
     expect(page.locator(".work-rows")).to_have_attribute("data-query", query, timeout=30000)
     page.locator(f'.work-row[href="#works/{row["page"]}"]').press("Enter")
-    expect(page.locator(".work-feature")).to_be_visible(timeout=30000)
-    target = page.locator(".movement.chosen") if row["position"] else page.locator(".work-music")
+    page.locator(".page-works .set-detail, .work-feature").first.wait_for()
+    if page.locator(".page-works .set-detail").count():
+        target = page.locator(".set-tracks li.chosen" if row["position"] else ".set-tracks li")
+    else:
+        target = page.locator(".movement.chosen") if row["position"] else page.locator(".work-music")
     expect(target.locator(stand(row))).to_have_count(1)
     if query in ("雨滴前奏曲", "水之嬉戏", "致野玫瑰", "第七首幽默曲", "明亮的花园"):
         target.locator(stand(row)).scroll_into_view_if_needed()

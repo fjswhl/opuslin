@@ -66,41 +66,59 @@ def browse(page):
         album = albums[items[0]["album"]]
         w = works[pid]
         page.goto(origin + "/#works/" + pid, wait_until="domcontentloaded")
-        expect(page.locator('.work-albums a[href="#albums/' + album["id"] + '"]').first).to_be_visible()
         variants = [r["score_id"] for r in items]
         linked = not w["links"]
         if linked:
             assert [s[0] for s in w["scores"]] == variants
         else:
             assert [sid for pos in w["links"] for sid in pos] == variants
-        if len(w["parts"]) > 32:
-            page.get_by_role("button", name="展开全部分曲").press("Enter")
-        expect(page.locator(".work-play")).to_have_count(len(items))
-        positions = len(variants) if linked else len(w["parts"])
-        # A continuous score can have several labelled tempo sections.
-        # Keep those headings separate from the playable editions.
-        headings = len(w["parts"]) if linked else 0
-        expect(page.locator(".movement")).to_have_count(positions + headings)
-        if headings:
-            for i, title in enumerate(w["parts"]):
-                heading = page.locator(".movement").nth(i)
-                expected = w["partNames"][i] if i < len(w["partNames"]) else title
-                expect(heading).to_contain_text(expected)
-                expect(heading.locator(".work-play")).to_have_count(0)
-            report["pages"][pid]["headings"] = w["parts"]
-        missing = [i for i, ids in enumerate(w["links"], 1) if not ids]
-        assert all(r.get("gaps", "-") == (",".join(map(str, missing)) or "-") for r in items)
-        badge = "linked" if linked else "partial" if missing else "complete"
-        expect(page.locator(".work-feature .work-badge." + badge)).to_be_visible()
-        expect(page.locator(".movement .missing")).to_have_count(len(missing))
-        for pos in missing:
-            expect(page.locator(".movement").nth(pos - 1).locator(".missing")).to_be_visible()
-        expect(page.get_by_role("heading", name="相关谱本")).to_have_count(int(linked and not w.get("whole")))
-        report["pages"][pid].update(positions=positions - len(missing), playable=len(items))
-        if missing:
-            report["pages"][pid]["missing"] = missing
-        if positions != len(items):
-            expect(page.locator(".edition")).to_have_count(sum(len(x) for x in w["links"] if len(x) > 1))
+        # A work that maps one-to-one to an album shares its detail view.
+        page.locator(".page-works .set-detail, .work-feature").first.wait_for()
+        if page.locator(".page-works .set-detail").count():
+            missing = [i for i, ids in enumerate(w["links"], 1) if not ids]
+            assert all(r.get("gaps", "-") == (",".join(map(str, missing)) or "-") for r in items)
+            tracks = page.locator(".set-tracks li")
+            expect(tracks).to_have_count(len(album["tracks"]))
+            expect(page.locator(".set-gap")).to_have_count(len(missing))
+            for row in items:
+                if row["version"] == "1":
+                    track = tracks.nth(int(row["track"]) - 1)
+                    expect(track.locator('a[href="#stand/score/' + row["score_id"] + '"]')).to_have_count(1)
+                    expect(track.locator(".set-play")).to_be_enabled()
+            report["pages"][pid].update(positions=len(album["tracks"]) - len(missing),
+                                        playable=len(items), sharedView=True)
+            if missing:
+                report["pages"][pid]["missing"] = missing
+        else:
+            expect(page.locator('.work-albums a[href="#albums/' + album["id"] + '"]').first).to_be_visible()
+            if len(w["parts"]) > 32:
+                page.get_by_role("button", name="展开全部分曲").press("Enter")
+            expect(page.locator(".work-play")).to_have_count(len(items))
+            positions = len(variants) if linked else len(w["parts"])
+            # A continuous score can have several labelled tempo sections.
+            # Keep those headings separate from the playable editions.
+            headings = len(w["parts"]) if linked else 0
+            expect(page.locator(".movement")).to_have_count(positions + headings)
+            if headings:
+                for i, title in enumerate(w["parts"]):
+                    heading = page.locator(".movement").nth(i)
+                    expected = w["partNames"][i] if i < len(w["partNames"]) else title
+                    expect(heading).to_contain_text(expected)
+                    expect(heading.locator(".work-play")).to_have_count(0)
+                report["pages"][pid]["headings"] = w["parts"]
+            missing = [i for i, ids in enumerate(w["links"], 1) if not ids]
+            assert all(r.get("gaps", "-") == (",".join(map(str, missing)) or "-") for r in items)
+            badge = "linked" if linked else "partial" if missing else "complete"
+            expect(page.locator(".work-feature .work-badge." + badge)).to_be_visible()
+            expect(page.locator(".movement .missing")).to_have_count(len(missing))
+            for pos in missing:
+                expect(page.locator(".movement").nth(pos - 1).locator(".missing")).to_be_visible()
+            expect(page.get_by_role("heading", name="相关谱本")).to_have_count(int(linked and not w.get("whole")))
+            report["pages"][pid].update(positions=positions - len(missing), playable=len(items))
+            if missing:
+                report["pages"][pid]["missing"] = missing
+            if positions != len(items):
+                expect(page.locator(".edition")).to_have_count(sum(len(x) for x in w["links"] if len(x) > 1))
         snap(page, "work-" + pid)
         page.goto(origin + "/#albums/" + album["id"], wait_until="domcontentloaded")
         gaps = [i for i, track in enumerate(album["tracks"], 1) if not track["scores"]]
