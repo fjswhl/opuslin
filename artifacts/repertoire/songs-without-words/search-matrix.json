@@ -1,0 +1,20 @@
+{
+  "queries": 2232,
+  "negative": 14,
+  "sha256": {
+    "catalog/score-titles.json": "ffb8f7f50105114a4bda44649fb76bf5354c0afd4a5dc1b16899785319057144",
+    "catalog/collections/songs-without-words.json": "8d9529d44b2312383beb0507dd1d1d7152436338f34e939ac39b7bdfaf1be008",
+    "catalog/works/albums.json": "a911299244ab218b95671600f3fd27c59c33a0490aa1da696efa42d110224c52",
+    "catalog/works/index.json.gz": "4a065f72a80fb850fd9446d1b5c6890bf4217e27df30399a09954e0219a31335"
+  },
+  "casesSha256": "56f18c38171ae2f169313a5df3b10e5b225b9cd93d2eb63dad5c096cc818d8ea",
+  "errors": [],
+  "failed": [],
+  "chrome": "158.0.8127.37",
+  "index": {
+    "songs": 48,
+    "books": 8,
+    "catalogueAlbums": 867
+  },
+  "passed": 2246
+}

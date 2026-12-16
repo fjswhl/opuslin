@@ -20,6 +20,7 @@ MOZART = {
 # them by the first edition. Only the first piece in Op. 72 is a nocturne.
 SUBSETS = {5664: (2,), "mutopia_509": (1,)}
 CYCLES = (
+    ("mendelssohn-songs-without-words", "48 首无词歌", "48 Songs Without Words", tuple(range(2671, 2679)), 48),
     ("chopin-nocturnes", "21 首夜曲", "21 Nocturnes",
      (2312, 2311, 2305, 2306, 2307, 2308, 2309, 2310, "mutopia_509", "chopin_nocturne_b49"), 21),
     ("beethoven-sonatas", "32 首钢琴奏鸣曲", "32 Piano Sonatas", tuple(SONATAS), 102),
@@ -45,6 +46,14 @@ VOLUME_MEMBERS = {page: (volume, pos) for volume, pages in VOLUME_PAGES.items()
 # shows the six S.171a readings and the three later Gnossiennes, still unfilled.
 ALBUM_POSITIONS = {2592: (7, 8, 9, 10, 11, 12), 7506: (1, 2, 3)}
 ALBUM_TITLES = {
+    2671: ("无词歌第一册 · Op. 19b", "Songs Without Words · Book 1, Op. 19b"),
+    2672: ("无词歌第二册 · Op. 30", "Songs Without Words · Book 2, Op. 30"),
+    2673: ("无词歌第三册 · Op. 38", "Songs Without Words · Book 3, Op. 38"),
+    2674: ("无词歌第四册 · Op. 53", "Songs Without Words · Book 4, Op. 53"),
+    2675: ("无词歌第五册 · Op. 62", "Songs Without Words · Book 5, Op. 62"),
+    2676: ("无词歌第六册 · Op. 67", "Songs Without Words · Book 6, Op. 67"),
+    2677: ("无词歌第七册 · Op. 85", "Songs Without Words · Book 7, Op. 85"),
+    2678: ("无词歌第八册 · Op. 102", "Songs Without Words · Book 8, Op. 102"),
     1283540: ("D 大调键盘奏鸣曲 · H. 286", "Keyboard Sonata in D major, H. 286"),
     32360: ("三首钢琴小品", "Trois morceaux"),
     192896: ("音乐风俗画 · Op. 14", "Musikalische Genrebilder, Op. 14"),
@@ -116,6 +125,12 @@ SECTIONS = {
 # Match the edition at each position, including Mutopia 356/358 for K.457.
 # In the snapshot K.282 has two separate minuets and K.331 lacks tempo marks.
 MOVEMENT_TITLES = {
+    # The Leipzig MWV concordance identifies Op. 85/1 as U 189 and
+    # distinguishes two D major songs reversed in the imported work list.
+    (2677, 1): "Andante espressivo, U 189 (F major, 50 bars)",
+    (2677, 4): "Andante sostenuto, U 190 (D major, 37 bars)",
+    (2678, 2): "Adagio, U 192 (D major, 30 bars)",
+    (2672, 6): "Venetianisches Gondellied, Allegretto tranquillo, U 110 (F♯ minor, 55 bars)",
     (2707, 16): "Erster Verlust",
     (19418, 1): "Morning Prayer (Утренняя молитва) Andante (G major, 24 bars)",
     (19418, 22): "Lark Song (Песня жаворонка) Moderato (G major, 32 bars)",

@@ -8,7 +8,7 @@ Use this reference catalogue to find a work’s movements, potential sources and
 
 Open [Works](https://opuslin.uk/#works). The Chinese query `月光` (moonlight) distinguishes Beethoven’s sonata from the third piece in Debussy’s suite. `Chopin Op.9/2` finds the second nocturne. `肖邦第20夜曲` (Chopin’s twentieth nocturne) finds the Nocturne in C-sharp minor, B. 49. Work URLs use IMSLP page IDs, such as [`#works/2312`](https://opuslin.uk/#works/2312). Discover downloads the catalogue index on the first search.
 
-The application index contains 73,877 pages. Of those, 1,091 can open 2,254 associated editions. Title-only matches and ambiguous page matches remain unavailable for playback. Instrumentation tags describe the reference page and can include arrangements. Check the source for the instrumentation of a specific edition.
+The application index contains 73,877 pages. Of those, 1,094 can open 2,291 associated editions. Title-only matches and ambiguous page matches remain unavailable for playback. Instrumentation tags describe the reference page and can include arrangements. Check the source for the instrumentation of a specific edition.
 
 | Availability | Meaning |
 | --- | --- |
@@ -23,11 +23,13 @@ The score matching table below counts public editions. The [first five bundled e
 
 ## Browse albums
 
+[Mendelssohn’s 48 Songs Without Words](../../artifacts/repertoire/songs-without-words/README.md) form a single cycle in eight books. The first book also recognizes the old one-piece album for No. 5. Six earlier track numbers now point to different positions. New links from search use the score ID to identify the selected piece in each book. Existing links still open the same music.
+
 Browse [Albums](https://opuslin.uk/#albums) to see collections with available scores. Open the corresponding album from Discover search results, a collection in the library, work details or the score view. Each album has its own address, such as [Chopin’s Nocturnes, Op. 9](https://opuslin.uk/#albums/chopin-nocturnes-op-9).
 
-The [album generator](../../scripts/repertoire/albums.py) groups 3,086 classical editions into 866 albums by 226 composers using composer and collection names. Currently 436 albums contain only one edition. Albums follow the grouping in source manifests, independently of commercial recording releases.
+The [album generator](../../scripts/repertoire/albums.py) groups 3,119 classical editions into 867 albums by 226 composers using composer and collection names. Currently 432 albums contain only one edition. Albums follow the grouping in source manifests, independently of commercial recording releases.
 
-Of 150 source albums with track-by-track mappings, 146 have a score for every position. Ellmenreich Op. 14, Oesten Op. 202 and Grieg Op. 65 each lack five pieces. Rubinstein Op. 3 lacks the second melody. Those four albums fall outside the current priority series. These albums support switching editions of a piece when alternatives exist. **Play in order** uses the chosen edition and skips gaps. Other groups sort available scores naturally by identifiable numbers and titles, with no claim of completeness.
+Of 157 source albums with track-by-track mappings, 153 have a score for every position. Ellmenreich Op. 14, Oesten Op. 202 and Grieg Op. 65 each lack five pieces. Rubinstein Op. 3 lacks the second melody. Those four albums fall outside the current priority series. These albums support switching editions of a piece when alternatives exist. **Play in order** uses the chosen edition and skips gaps. Other groups sort available scores naturally by identifiable numbers and titles, with no claim of completeness.
 
 Beethoven’s 32 piano sonatas list 102 movements. Nos. 16, 21, 24, 30 and 31 also offer **Play complete score**. Sequential playback uses the individual movements. The [position table](positions.tsv) uses integers for movements and `whole` for verified complete scores. Use `excerpt` for an independently playable fragment. An excerpt never satisfies a missing movement. Aliases preserve the old groups for Nos. 24 and 32. The [movement inventory](../../artifacts/repertoire/beethoven-sonatas/catalogue.tsv) links the original and new editions.
 
@@ -72,8 +74,8 @@ uv run --no-project --with playwright --with 'httpx[http2]' python scripts/index
 | What does a collection contain? | Read [parts and sections](sections.csv.gz) by page ID and source order. | 103,064 rows |
 | Which files merit review? | Find [attachments](files.csv.gz) by page ID, file group and item number within the group. | 277,818 rows |
 | Is MusicXML or LilyPond available? | Start with [solo candidates](candidates.csv) with zero matches. | 296 pages, 304 attachments |
-| Which sets should we complete first? | Filter [movement coverage](coverage.csv) by `未见单独谱目` (no separate score found). | 119 series, 966 positions, 3 missing from public manifests and [none missing](review/gaps.csv) after bundled editions |
-| Which library scores may match a work? | Search [score matches](pianora.csv) by score ID, match method or page ID. | 2,307 of 3,081 entries have a single candidate page |
+| Which sets should we complete first? | Filter [movement coverage](coverage.csv) by `未见单独谱目` (no separate score found). | 126 series, 1,008 positions, 3 missing from public manifests and [none missing](review/gaps.csv) after bundled editions |
+| Which library scores may match a work? | Search [score matches](pianora.csv) by score ID, match method or page ID. | 2,347 of 3,114 entries have a single candidate page |
 
 The sections table preserves source order. Entries may be movements, pieces in a suite, collection entries, editions or subsections. For pages without explicit entries, it keeps the original description without inventing titles. Attachments come only from score sections. The table retains each occurrence of a file in a different location.
 
@@ -109,14 +111,14 @@ The counts use IDs, composers, titles, collections and paths from the [seed mani
 
 | Match method | Scores | Interpretation |
 | --- | ---: | --- |
-| Catalogue number | 1,570 | Match [composers](composers.tsv), then Op., BWV, K., S., D. or another catalogue number. A number can refer to a set. |
+| Catalogue number | 1,565 | Match [composers](composers.tsv), then Op., BWV, K., S., D. or another catalogue number. A number can refer to a set. |
 | Collection | 289 | [Collection-to-page mappings](collections.tsv) still require a movement check. |
-| Individual | 390 | An [explicit score mapping](identifications.tsv) identifies the source work page. |
+| Individual | 432 | An [explicit score mapping](identifications.tsv) identifies the source work page. |
 | Same title, review needed | 61 | The same composer and normalized title can still describe different works. |
 | Multiple pages, review needed | 5 | Retain all candidate IDs. |
-| Unresolved | 766 | No reliable number, composer mapping or corresponding page. |
+| Unresolved | 762 | No reliable number, composer mapping or corresponding page. |
 
-The first four categories point to 1,122 distinct pages. A match establishes the associated work. The edition could still be an arrangement, an excerpt or music for other forces. For example, a piano arrangement of a symphony may link to the original symphony page. Priority series also use [movement order](positions.tsv), BWV numbers, titles and numbers within an opus. If the table says `未见单独谱目` (no separate score found), check titles and complete scores first. A complete score may include the movement.
+The first four categories point to 1,125 distinct pages. A match establishes the associated work. The edition could still be an arrangement, an excerpt or music for other forces. For example, a piano arrangement of a symphony may link to the original symphony page. Priority series also use [movement order](positions.tsv), BWV numbers, titles and numbers within an opus. If the table says `未见单独谱目` (no separate score found), check titles and complete scores first. A complete score may include the movement.
 
 ## Offline queries and updates
 

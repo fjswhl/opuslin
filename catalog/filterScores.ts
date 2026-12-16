@@ -1,5 +1,5 @@
 import { genresFor, periods } from './classification';
-import { normalizeSearch, scoreSearchNames, searchTerms } from './search';
+import { matchSong, normalizeSearch, scoreSearchNames, searchTerms } from './search';
 import { chineseComposerNames } from './composers';
 import { dimensions, type Dimension, type Selections } from './discovery';
 import studyData from './studies.json';
@@ -98,10 +98,13 @@ function inFacet(row: Row, d: Dimension, value: string, title: string) {
 
 export function scoreFilter(selected: Selections, search: string) {
   const terms = searchTerms(search);
+  const song = matchSong(search);
   const active = dimensions.filter(d => selected[d]);
   return (row: Row) => {
     const title = [row.name, row.title, row.collection].join(' ');
-    if (terms.length) {
+    const exact = song?.(row.id);
+    if (exact === false) return false;
+    if (!exact && terms.length) {
       const composerName = chineseComposerNames[row.composer];
       const text = normalizeSearch(
         [title, row.composer, row.composer === 'Pianora' ? 'Opuslin 谱林' : '',

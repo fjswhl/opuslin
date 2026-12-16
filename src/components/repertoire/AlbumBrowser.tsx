@@ -1,4 +1,4 @@
-import { genres, trackGenres } from './browseIndex';
+import { albumPart, genres, trackGenres } from './browseIndex';
 import { AlbumPage, Count } from './AlbumPage';
 import { BrowseBack } from './browseReturn';
 import { albumOrigin, returnToComposer } from './composerReturn';
@@ -55,7 +55,7 @@ export default function AlbumBrowser({id, search, changeSearch, preview, openSco
         </a>
       </Button> : <BrowseBack fallback="#albums" label="返回作品集"/>}
       {album ? <AlbumPage key={location.hash} album={album} openScore={openScore}
-        part={Number(new URLSearchParams(location.hash.split('?')[1]).get('track'))}/> :
+        part={albumPart(album, id, new URLSearchParams(location.hash.split('?')[1]))}/> :
         <p className="set-notice" role="status">{t('找不到这个作品集。')}</p>}
     </section>;
   }

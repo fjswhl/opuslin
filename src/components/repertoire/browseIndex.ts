@@ -8,7 +8,7 @@ import type { MessageKey } from '../../i18n/catalog';
 import { t } from '../../i18n';
 import type { Work } from './types';
 import {
-  albumHref, albumSearchTerms, albumSize, albumTitle, matchAlbums, searchable, trackTitle,
+  albumHref, albumSearchTerms, albumSize, albumTitle, matchAlbums, searchable, songTracks, trackTitle,
   type Album, type AlbumIndex, type Track,
 } from './albumIndex';
 
@@ -134,9 +134,34 @@ export function piecesFor(index: AlbumIndex, chinese: boolean) {
 
 export type Catalogue = ReturnType<typeof piecesFor>;
 
+const songs = 'mendelssohn-songs-without-words';
+
+// Before all eight books were complete, track numbers counted only the
+// available editions. Resolve those bookmarks by score ID in the new order.
+const oldSongTracks = new Map([
+  ['mendelssohn-ce8f9a2c55af/2', 'pdmx_5361920'],
+  ['mendelssohn-ce8f9a2c55af/3', 'mutopia_1679'],
+  ['mendelssohn-470eee7307ff/1', 'lib_d9098b99da4711'],
+  ['mendelssohn-f8482b5ac5a4/2', 'mutopia_1741'],
+  ['mendelssohn-b4b91bc9af93/1', 'mutopia_592'],
+  ['mendelssohn-a6b6f3246755/1', 'mutopia_589'],
+]);
+
+export function albumPart(album: Album, id: string, query: URLSearchParams) {
+  const track = Number(query.get('track'));
+  if (album.cycle?.id !== songs) return track;
+  // The retired one-piece album linked to No. 5 even without a query.
+  const legacy = id !== album.id && !query.has('track') ? 1 : track;
+  const score = query.get('score') ?? oldSongTracks.get(id + '/' + legacy);
+  return score ? album.tracks.findIndex(t => t.scores.some(([key]) => key === score)) + 1 : track;
+}
+
 export function pieceHref(piece: Piece) {
   if (piece.cue) return piece.cue.href;
-  return piece.album ? albumHref(piece.album) + (piece.position ? '?track=' + piece.position : '') : undefined;
+  if (!piece.album) return;
+  const href = albumHref(piece.album);
+  if (!piece.position) return href;
+  return href + (piece.album.cycle?.id === songs ? '?score=' + encodeURIComponent(piece.id) : '?track=' + piece.position);
 }
 
 export function searchCatalogue(data: Catalogue, term: string, rows: Work[], chinese: boolean) {
@@ -149,6 +174,15 @@ export function searchCatalogue(data: Catalogue, term: string, rows: Work[], chi
   const exactSeries = artist && words.some(w => artist.includes(w)) && words.some(w => !artist.includes(w));
   const results = new Map<string, Piece>();
   function addAlbum(album: Album, track?: Piece) {
+    const songs = songTracks(album, term);
+    if (!songs || songs.length === album.tracks.length) return addRow(album, songs ? undefined : track);
+    // A shared title can name two pieces in the same book.
+    for (const song of songs) {
+      const piece = byScore.get(song.scores[0][0]);
+      if (piece) addRow(album, piece, piece.id);
+    }
+  }
+  function addRow(album: Album, track?: Piece, key = album.id) {
     const first = track ?? byScore.get(album.tracks.find(t => t.scores.length)?.scores[0][0] ?? '');
     if (!first) return;
     const title = albumTitle(album, chinese);
@@ -156,7 +190,7 @@ export function searchCatalogue(data: Catalogue, term: string, rows: Work[], chi
       ? [title, !/乐章|movement/i.test(track.name) && t('第 {0} 首', track.position)].filter(Boolean).join(' · ') : first.subtitle;
     const result = track ? {...track, subtitle} : album.tracks.length > 1 ?
       {...first, position: 0, name: title, subtitle: album.cycle?.id.endsWith('-sonatas') ? t('共 {0} 个乐章', albumSize(album)) : t('{0} 首可听', albumSize(album))} : first;
-    results.set(album.id, result);
+    results.set(key, result);
   }
   // For an exact cycle search, show its pieces in musical order. Do not repeat
   // the ten source volumes of Chopin's nocturnes below the same 21 pieces.

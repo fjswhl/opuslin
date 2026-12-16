@@ -16,6 +16,18 @@ A small note tied to a later chord can sound before other small notes. The two w
 
 The [browser comparison](grace-ties.json) covers 92 candidate scores. The [347 affected notes](grace-ties.csv) in 41 scores all have explicit playback ties. Of those, 343 also carry a printed tie on the same note. Four ties cross voices in No. 29 with separate printed arcs. Six older scores have pre-existing warnings about ornament notation. Their ornament checks agree before and after this change. All 48 songs pass the strict ornament check.
 
+## Pedal and grace timing
+
+The [timing record](pedal-timing.md) documents the printed pedal signs in Nos. 25–27 and the last group of grace notes in No. 24. In No. 24 the three left-hand grace notes take about 37 ms each from the following trill. The downbeat of bar 121 stays in place.
+
+## Search and saved music
+
+The eight books form [one cycle](https://opuslin.uk/#albums/mendelssohn-songs-without-words). A [link to No. 34](https://opuslin.uk/#albums/mendelssohn-7c01841cd7c0?score=mendelssohn_op67_4) selects the Spinning Song by its stable score ID. The [earlier one-piece album](https://opuslin.uk/#albums/mendelssohn-470eee7307ff) opens Book I at No. 5. In Chrome at 390 and 1,280 pixels, [16 earlier links and 48 new ones](local-links.json) selected the expected piece. We opened No. 5 in the editor, played it, generated a performance and reopened the saved performance.
+
+- The [local browser search](local-search.json) checks 208 queries, 48 direct links and 48 saved scores at each width. The [wider search matrix](search-matrix.json) covers 2,232 positive queries and 14 negative controls. [Run the matrix](search-qa.md) against a local development server.
+- A [comparison of 2,674 queries](other-results.json) found no loss or change in relative order for other composers. Broad searches can move earlier matches to a later page. Three spellings of the cycle title now omit Mendelssohn’s separate *Am Abend*, Op. 88 No. 2. Its title and opus searches still work.
+- Chrome verified [offline playback, generation and upgrades](offline-install.json) and [16 searches of saved scores](offline-favorites.json) in English and Chinese. The initial offline files use 1,009,604 bytes before network compression. The limit is 1,048,576 bytes.
+
 ## Reproduce
 
 Use Python with Playwright, Chrome, lxml and mido, plus the project's locked Node dependencies. Run in the repository root.
@@ -30,4 +42,6 @@ find "$work/release" -type f -print0 | xargs -0 node scripts/repertoire/check.mj
 npm run typecheck
 npm run build
 PIANORA_BROWSER=chrome python3 scripts/verify-pwa.py --output "$work/pwa" --playback
+PIANORA_BROWSER=chrome python3 scripts/verify-offline-favorites.py --output "$work/favorites"
+python3 scripts/verify-song-links.py https://opuslin.uk "$work/legacy" --playback
 ```

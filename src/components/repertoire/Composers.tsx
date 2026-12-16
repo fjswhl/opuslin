@@ -24,7 +24,7 @@ import {
   type Album,
 } from './albumIndex';
 import { canonicalComposer, catalogueAuthor, composerNames } from './composerNames';
-import { editionSearchNames } from '../../../catalog/search';
+import { editionSearchNames, matchSong } from '../../../catalog/search';
 import './albums.css';
 import './composers.css';
 
@@ -172,10 +172,11 @@ function ComposerPage({
   const [catalogue, view] = useState(false);
   const { albumLimit, expand, trackLimit, extend, query, search, genre, setGenre, shelf, openAlbum } = useComposerAlbums(id);
   const terms = albumSearchTerms(query);
+  const song = matchSong(query);
   const availableGenres = new Set(tracks.flatMap(track => track.genres ?? []));
   const series = albums.find(album => album.cycle)?.cycle;
   const matches = inCycleOrder(tracks.filter((track) =>
-    (!genre || track.genres?.includes(genre)) && terms.every((word) => track.searchable.includes(word))), genre);
+    (!genre || track.genres?.includes(genre)) && (song?.(track.id) ?? terms.every((word) => track.searchable.includes(word)))), genre);
   const name = (chinese && zh) || full;
   const showWorks = !!author && (catalogue || !tracks.length);
   return (

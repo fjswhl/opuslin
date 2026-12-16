@@ -3,6 +3,7 @@ import argparse
 import csv
 import json
 from pathlib import Path
+from time import monotonic, sleep
 from urllib.parse import parse_qs, urlsplit
 
 from playwright.sync_api import expect, sync_playwright
@@ -21,6 +22,7 @@ out.mkdir(parents=True, exist_ok=True)
 base = args.scope
 rows = list(csv.DictReader((base / "catalogue.tsv").open(), delimiter="\t"))
 titles = json.loads(Path("catalog/score-titles.json").read_text())
+song_ids = {s["id"] for s in json.loads(Path("catalog/collections/songs-without-words.json").read_text())["scores"]}
 extra = {
     "雨滴": 1, "肖邦雨滴": 1, "Raindrop": 1, "离别练习曲": 2, "黑键": 3, "革命": 4,
     "小犬圆舞曲": 5, "一分钟圆舞曲": 5, "英雄波洛奈兹": 6, "军队波洛奈兹": 7,
@@ -117,10 +119,16 @@ def check_unified(page, term, row):
     results = page.locator(".browse-results[aria-busy=false]")
     expect(results).to_have_attribute("data-query", term, timeout=45000)
     target = results.locator(f'[data-piece="{sid}"] .browse-title')
-    href = f'#albums/{row["album"]}?track={row["track"]}'
+    param = f'score={sid}' if sid in song_ids else f'track={row["track"]}'
+    href = f'#albums/{row["album"]}?{param}'
     expect(target).to_have_attribute("href", href)
     expect(target).to_be_visible()
-    response = page.request.get(args.origin + "/api/catalog/scores", params={"q": term, "limit": 64})
+    url = args.origin + "/api/catalog/scores"
+    params = {"q": term, "limit": 64}
+    response = page.request.get(url, params=params)
+    if response.status == 429:
+        sleep(int(response.headers.get("retry-after", "60")))
+        response = page.request.get(url, params=params)
     assert response.ok, (term, response.status)
     data = response.json()
     ids = [s["id"] for s in data["items"]]
@@ -169,7 +177,13 @@ with sync_playwright() as pw:
     result["browser"] = browser.version
     try:
         page = new_page("library")
+        # Large cycles exercise the public score API once per query. Leave
+        # room in the public read quota for the catalogue and the player.
+        ready = monotonic()
         for q, row in queries.items():
+            if len(queries) > 100:
+                sleep(max(0, ready - monotonic()))
+                ready = monotonic() + 0.7
             check_search(page, q, row)
         page.context.close()
         if not args.terms:

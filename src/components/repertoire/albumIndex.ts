@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import source from '../../../catalog/works/albums.json?url&no-inline';
 import { chineseComposerNames } from '../../../catalog/composers';
-import { editionSearchNames } from '../../../catalog/search';
+import { editionSearchNames, matchSong } from '../../../catalog/search';
 import { useScoreStore } from '../../store/useScoreStore';
 import type { EditionArt } from '../records/coverDesign';
 import type { Work } from './types';
@@ -128,6 +128,12 @@ export function albumSearchTerms(term: string) {
   return words;
 }
 
+export function songTracks(album: Album, term: string) {
+  if (album.cycle?.id !== 'mendelssohn-songs-without-words') return;
+  const song = matchSong(term);
+  if (song) return album.tracks.filter(track => track.scores.some(([id]) => song(id)));
+}
+
 export function matchAlbums(index: AlbumIndex, term: string, composer: string) {
   const words = albumSearchTerms(term);
   const direct: Album[] = [];
@@ -141,6 +147,11 @@ export function matchAlbums(index: AlbumIndex, term: string, composer: string) {
   }
   for (const {album, head, tracks} of index.entries) {
     if (composer && album.composer !== composer) continue;
+    const songs = songTracks(album, term);
+    if (songs) {
+      if (songs.length) (songs.length === tracks.length ? direct : related).push(album);
+      continue;
+    }
     const rest = words.filter(word => !head.includes(word));
     if (!rest.length) direct.push(album);
     else if (tracks.some(track => rest.every(word => track.includes(word)))) related.push(album);

@@ -1,0 +1,3509 @@
+{
+  "queries": 2674,
+  "complete": true,
+  "counts": {
+    "works": {
+      "oldHitsOther": 52544,
+      "newHitsOther": 52544,
+      "oldQueriesOther": 799,
+      "lost": 0,
+      "added": 0,
+      "reordered": 0,
+      "firstPageShifted": 129
+    },
+    "browse": {
+      "oldHitsOther": 2004,
+      "newHitsOther": 2001,
+      "oldQueriesOther": 451,
+      "lost": 3,
+      "added": 0,
+      "reordered": 0,
+      "firstPageShifted": 16
+    },
+    "albums": {
+      "oldHitsOther": 1468,
+      "newHitsOther": 1468,
+      "oldQueriesOther": 401,
+      "lost": 0,
+      "added": 0,
+      "reordered": 0,
+      "firstPageShifted": 7
+    },
+    "series": {
+      "oldHitsOther": 7,
+      "newHitsOther": 7,
+      "oldQueriesOther": 6,
+      "lost": 0,
+      "added": 0,
+      "reordered": 0,
+      "firstPageShifted": 0
+    },
+    "score": {
+      "oldHitsOther": 1874,
+      "newHitsOther": 1874,
+      "oldQueriesOther": 309,
+      "lost": 0,
+      "added": 0,
+      "reordered": 0,
+      "firstPageShifted": 1
+    }
+  },
+  "diffs": [
+    {
+      "query": "Spinning Song",
+      "scope": "works",
+      "lost": [],
+      "added": [],
+      "movedToLaterPages": [
+        [
+          48631,
+          6
+        ]
+      ],
+      "reordered": false,
+      "totalBefore": 28,
+      "totalAfter": 29
+    },
+    {
+      "query": "Funeral March",
+      "scope": "works",
+      "lost": [],
+      "added": [],
+      "movedToLaterPages": [
+        [
+          1083530,
+          0
+        ]
+      ],
+      "reordered": false,
+      "totalBefore": 86,
+      "totalAfter": 87
+    },
+    {
+      "query": "Op. 19",
+      "scope": "works",
+      "lost": [],
+      "added": [],
+      "movedToLaterPages": [
+        [
+          1551464,
+          0
+        ]
+      ],
+      "reordered": false,
+      "totalBefore": 317,
+      "totalAfter": 317
+    },
+    {
+      "query": "Op. 19b",
+      "scope": "works",
+      "lost": [],
+      "added": [],
+      "movedToLaterPages": [
+        [
+          165746,
+          0
+        ]
+      ],
+      "reordered": false,
+      "totalBefore": 171,
+      "totalAfter": 171
+    },
+    {
+      "query": "Op. 38",
+      "scope": "works",
+      "lost": [],
+      "added": [],
+      "movedToLaterPages": [
+        [
+          514347,
+          0
+        ]
+      ],
+      "reordered": false,
+      "totalBefore": 222,
+      "totalAfter": 222
+    },
+    {
+      "query": "Op. 67",
+      "scope": "works",
+      "lost": [],
+      "added": [],
+      "movedToLaterPages": [
+        [
+          628742,
+          0
+        ]
+      ],
+      "reordered": false,
+      "totalBefore": 122,
+      "totalAfter": 122
+    },
+    {
+      "query": "Op. 19 No. 1",
+      "scope": "works",
+      "lost": [],
+      "added": [],
+      "movedToLaterPages": [
+        [
+          596570,
+          1
+        ]
+      ],
+      "reordered": false,
+      "totalBefore": 111,
+      "totalAfter": 111
+    },
+    {
+      "query": "Op.19/1",
+      "scope": "works",
+      "lost": [],
+      "added": [],
+      "movedToLaterPages": [
+        [
+          596570,
+          1
+        ]
+      ],
+      "reordered": false,
+      "totalBefore": 111,
+      "totalAfter": 111
+    },
+    {
+      "query": "Op. 19 No. 2",
+      "scope": "works",
+      "lost": [],
+      "added": [],
+      "movedToLaterPages": [
+        [
+          596570,
+          2
+        ]
+      ],
+      "reordered": false,
+      "totalBefore": 111,
+      "totalAfter": 111
+    },
+    {
+      "query": "Op.19/2",
+      "scope": "works",
+      "lost": [],
+      "added": [],
+      "movedToLaterPages": [
+        [
+          596570,
+          2
+        ]
+      ],
+      "reordered": false,
+      "totalBefore": 111,
+      "totalAfter": 111
+    },
+    {
+      "query": "Op. 19 No. 3",
+      "scope": "works",
+      "lost": [],
+      "added": [],
+      "movedToLaterPages": [
+        [
+          974850,
+          3
+        ]
+      ],
+      "reordered": false,
+      "totalBefore": 82,
+      "totalAfter": 82
+    },
+    {
+      "query": "Op.19/3",
+      "scope": "works",
+      "lost": [],
+      "added": [],
+      "movedToLaterPages": [
+        [
+          974850,
+          3
+        ]
+      ],
+      "reordered": false,
+      "totalBefore": 82,
+      "totalAfter": 82
+    },
+    {
+      "query": "Op. 19 No. 4",
+      "scope": "works",
+      "lost": [],
+      "added": [],
+      "movedToLaterPages": [
+        [
+          124456,
+          4
+        ]
+      ],
+      "reordered": false,
+      "totalBefore": 62,
+      "totalAfter": 62
+    },
+    {
+      "query": "Op.19/4",
+      "scope": "works",
+      "lost": [],
+      "added": [],
+      "movedToLaterPages": [
+        [
+          124456,
+          4
+        ]
+      ],
+      "reordered": false,
+      "totalBefore": 62,
+      "totalAfter": 62
+    },
+    {
+      "query": "Op. 19 No. 5",
+      "scope": "works",
+      "lost": [],
+      "added": [],
+      "movedToLaterPages": [
+        [
+          1567192,
+          5
+        ]
+      ],
+      "reordered": false,
+      "totalBefore": 39,
+      "totalAfter": 39
+    },
+    {
+      "query": "Op.19/5",
+      "scope": "works",
+      "lost": [],
+      "added": [],
+      "movedToLaterPages": [
+        [
+          1567192,
+          5
+        ]
+      ],
+      "reordered": false,
+      "totalBefore": 39,
+      "totalAfter": 39
+    },
+    {
+      "query": "Op. 38 No. 1",
+      "scope": "works",
+      "lost": [],
+      "added": [],
+      "movedToLaterPages": [
+        [
+          926087,
+          1
+        ]
+      ],
+      "reordered": false,
+      "totalBefore": 82,
+      "totalAfter": 82
+    },
+    {
+      "query": "Op.38/1",
+      "scope": "works",
+      "lost": [],
+      "added": [],
+      "movedToLaterPages": [
+        [
+          926087,
+          1
+        ]
+      ],
+      "reordered": false,
+      "totalBefore": 82,
+      "totalAfter": 82
+    },
+    {
+      "query": "Op. 38 No. 2",
+      "scope": "works",
+      "lost": [],
+      "added": [],
+      "movedToLaterPages": [
+        [
+          477476,
+          2
+        ]
+      ],
+      "reordered": false,
+      "totalBefore": 83,
+      "totalAfter": 83
+    },
+    {
+      "query": "Op.38/2",
+      "scope": "works",
+      "lost": [],
+      "added": [],
+      "movedToLaterPages": [
+        [
+          477476,
+          2
+        ]
+      ],
+      "reordered": false,
+      "totalBefore": 83,
+      "totalAfter": 83
+    },
+    {
+      "query": "Op. 38 No. 3",
+      "scope": "works",
+      "lost": [],
+      "added": [],
+      "movedToLaterPages": [
+        [
+          1777,
+          3
+        ]
+      ],
+      "reordered": false,
+      "totalBefore": 71,
+      "totalAfter": 71
+    },
+    {
+      "query": "Op.38/3",
+      "scope": "works",
+      "lost": [],
+      "added": [],
+      "movedToLaterPages": [
+        [
+          1777,
+          3
+        ]
+      ],
+      "reordered": false,
+      "totalBefore": 71,
+      "totalAfter": 71
+    },
+    {
+      "query": "Op. 38 No. 4",
+      "scope": "works",
+      "lost": [],
+      "added": [],
+      "movedToLaterPages": [
+        [
+          6383,
+          4
+        ]
+      ],
+      "reordered": false,
+      "totalBefore": 49,
+      "totalAfter": 49
+    },
+    {
+      "query": "Op.38/4",
+      "scope": "works",
+      "lost": [],
+      "added": [],
+      "movedToLaterPages": [
+        [
+          6383,
+          4
+        ]
+      ],
+      "reordered": false,
+      "totalBefore": 49,
+      "totalAfter": 49
+    },
+    {
+      "query": "Op. 19b No. 1",
+      "scope": "works",
+      "lost": [],
+      "added": [],
+      "movedToLaterPages": [
+        [
+          14668,
+          1
+        ]
+      ],
+      "reordered": false,
+      "totalBefore": 76,
+      "totalAfter": 76
+    },
+    {
+      "query": "Op. 19b/1",
+      "scope": "works",
+      "lost": [],
+      "added": [],
+      "movedToLaterPages": [
+        [
+          14668,
+          1
+        ]
+      ],
+      "reordered": false,
+      "totalBefore": 76,
+      "totalAfter": 76
+    },
+    {
+      "query": "Op. 19b No. 2",
+      "scope": "works",
+      "lost": [],
+      "added": [],
+      "movedToLaterPages": [
+        [
+          124456,
+          2
+        ]
+      ],
+      "reordered": false,
+      "totalBefore": 77,
+      "totalAfter": 77
+    },
+    {
+      "query": "Op. 19b/2",
+      "scope": "works",
+      "lost": [],
+      "added": [],
+      "movedToLaterPages": [
+        [
+          124456,
+          2
+        ]
+      ],
+      "reordered": false,
+      "totalBefore": 77,
+      "totalAfter": 77
+    },
+    {
+      "query": "Op. 19b No. 3",
+      "scope": "works",
+      "lost": [],
+      "added": [],
+      "movedToLaterPages": [
+        [
+          38785,
+          3
+        ]
+      ],
+      "reordered": false,
+      "totalBefore": 62,
+      "totalAfter": 62
+    },
+    {
+      "query": "Op. 19b/3",
+      "scope": "works",
+      "lost": [],
+      "added": [],
+      "movedToLaterPages": [
+        [
+          38785,
+          3
+        ]
+      ],
+      "reordered": false,
+      "totalBefore": 62,
+      "totalAfter": 62
+    },
+    {
+      "query": "Op. 38/1",
+      "scope": "works",
+      "lost": [],
+      "added": [],
+      "movedToLaterPages": [
+        [
+          926087,
+          1
+        ]
+      ],
+      "reordered": false,
+      "totalBefore": 82,
+      "totalAfter": 82
+    },
+    {
+      "query": "Op. 38/2",
+      "scope": "works",
+      "lost": [],
+      "added": [],
+      "movedToLaterPages": [
+        [
+          477476,
+          2
+        ]
+      ],
+      "reordered": false,
+      "totalBefore": 83,
+      "totalAfter": 83
+    },
+    {
+      "query": "Op. 38/3",
+      "scope": "works",
+      "lost": [],
+      "added": [],
+      "movedToLaterPages": [
+        [
+          1777,
+          3
+        ]
+      ],
+      "reordered": false,
+      "totalBefore": 71,
+      "totalAfter": 71
+    },
+    {
+      "query": "Op. 38/4",
+      "scope": "works",
+      "lost": [],
+      "added": [],
+      "movedToLaterPages": [
+        [
+          6383,
+          4
+        ]
+      ],
+      "reordered": false,
+      "totalBefore": 49,
+      "totalAfter": 49
+    },
+    {
+      "query": "Regrets",
+      "scope": "works",
+      "lost": [],
+      "added": [],
+      "movedToLaterPages": [
+        [
+          906725,
+          5
+        ]
+      ],
+      "reordered": false,
+      "totalBefore": 50,
+      "totalAfter": 51
+    },
+    {
+      "query": "Regret",
+      "scope": "works",
+      "lost": [],
+      "added": [],
+      "movedToLaterPages": [
+        [
+          612373,
+          0
+        ]
+      ],
+      "reordered": false,
+      "totalBefore": 69,
+      "totalAfter": 70
+    },
+    {
+      "query": "Confidence",
+      "scope": "works",
+      "lost": [],
+      "added": [],
+      "movedToLaterPages": [
+        [
+          914466,
+          24
+        ]
+      ],
+      "reordered": false,
+      "totalBefore": 33,
+      "totalAfter": 34
+    },
+    {
+      "query": "Inquiétude",
+      "scope": "works",
+      "lost": [],
+      "added": [],
+      "movedToLaterPages": [
+        [
+          23659,
+          9
+        ]
+      ],
+      "reordered": false,
+      "totalBefore": 36,
+      "totalAfter": 37
+    },
+    {
+      "query": "Consolation",
+      "scope": "works",
+      "lost": [],
+      "added": [],
+      "movedToLaterPages": [
+        [
+          111919,
+          0
+        ]
+      ],
+      "reordered": false,
+      "totalBefore": 65,
+      "totalAfter": 66
+    },
+    {
+      "query": "The Wanderer",
+      "scope": "works",
+      "lost": [],
+      "added": [],
+      "movedToLaterPages": [
+        [
+          245314,
+          26
+        ]
+      ],
+      "reordered": false,
+      "totalBefore": 30,
+      "totalAfter": 31
+    },
+    {
+      "query": "The Brook",
+      "scope": "works",
+      "lost": [],
+      "added": [],
+      "movedToLaterPages": [
+        [
+          354316,
+          0
+        ]
+      ],
+      "reordered": false,
+      "totalBefore": 88,
+      "totalAfter": 89
+    },
+    {
+      "query": "Hope",
+      "scope": "works",
+      "lost": [],
+      "added": [],
+      "movedToLaterPages": [
+        [
+          236579,
+          0
+        ]
+      ],
+      "reordered": false,
+      "totalBefore": 64,
+      "totalAfter": 65
+    },
+    {
+      "query": "Passion",
+      "scope": "works",
+      "lost": [],
+      "added": [],
+      "movedToLaterPages": [
+        [
+          901749,
+          0
+        ]
+      ],
+      "reordered": false,
+      "totalBefore": 379,
+      "totalAfter": 380
+    },
+    {
+      "query": "Duetto",
+      "scope": "works",
+      "lost": [],
+      "added": [],
+      "movedToLaterPages": [
+        [
+          760216,
+          0
+        ]
+      ],
+      "reordered": false,
+      "totalBefore": 55,
+      "totalAfter": 55
+    },
+    {
+      "query": "Duett",
+      "scope": "works",
+      "lost": [],
+      "added": [],
+      "movedToLaterPages": [
+        [
+          1034414,
+          0
+        ]
+      ],
+      "reordered": false,
+      "totalBefore": 181,
+      "totalAfter": 181
+    },
+    {
+      "query": "Duet",
+      "scope": "works",
+      "lost": [],
+      "added": [],
+      "movedToLaterPages": [
+        [
+          975759,
+          0
+        ]
+      ],
+      "reordered": false,
+      "totalBefore": 387,
+      "totalAfter": 387
+    },
+    {
+      "query": "Abendlied",
+      "scope": "works",
+      "lost": [],
+      "added": [],
+      "movedToLaterPages": [
+        [
+          30256,
+          1
+        ]
+      ],
+      "reordered": false,
+      "totalBefore": 32,
+      "totalAfter": 33
+    },
+    {
+      "query": "Folk Song",
+      "scope": "works",
+      "lost": [],
+      "added": [],
+      "movedToLaterPages": [
+        [
+          24042,
+          0
+        ]
+      ],
+      "reordered": false,
+      "totalBefore": 157,
+      "totalAfter": 158
+    },
+    {
+      "query": "Morning Song",
+      "scope": "works",
+      "lost": [],
+      "added": [],
+      "movedToLaterPages": [
+        [
+          58173,
+          0
+        ]
+      ],
+      "reordered": false,
+      "totalBefore": 56,
+      "totalAfter": 57
+    },
+    {
+      "query": "Meditation",
+      "scope": "works",
+      "lost": [],
+      "added": [],
+      "movedToLaterPages": [
+        [
+          1250878,
+          0
+        ]
+      ],
+      "reordered": false,
+      "totalBefore": 228,
+      "totalAfter": 229
+    },
+    {
+      "query": "Cradle Song",
+      "scope": "works",
+      "lost": [],
+      "added": [],
+      "movedToLaterPages": [
+        [
+          47288,
+          11
+        ]
+      ],
+      "reordered": false,
+      "totalBefore": 67,
+      "totalAfter": 68
+    },
+    {
+      "query": "Lullaby",
+      "scope": "works",
+      "lost": [],
+      "added": [],
+      "movedToLaterPages": [
+        [
+          214491,
+          0
+        ]
+      ],
+      "reordered": false,
+      "totalBefore": 131,
+      "totalAfter": 132
+    },
+    {
+      "query": "Reverie",
+      "scope": "works",
+      "lost": [],
+      "added": [],
+      "movedToLaterPages": [
+        [
+          1039476,
+          0
+        ]
+      ],
+      "reordered": false,
+      "totalBefore": 659,
+      "totalAfter": 660
+    },
+    {
+      "query": "Rêverie",
+      "scope": "works",
+      "lost": [],
+      "added": [],
+      "movedToLaterPages": [
+        [
+          1039476,
+          0
+        ]
+      ],
+      "reordered": false,
+      "totalBefore": 659,
+      "totalAfter": 660
+    },
+    {
+      "query": "Adieu",
+      "scope": "works",
+      "lost": [],
+      "added": [],
+      "movedToLaterPages": [
+        [
+          110778,
+          0
+        ]
+      ],
+      "reordered": false,
+      "totalBefore": 163,
+      "totalAfter": 164
+    },
+    {
+      "query": "Farewell",
+      "scope": "works",
+      "lost": [],
+      "added": [],
+      "movedToLaterPages": [
+        [
+          345823,
+          0
+        ]
+      ],
+      "reordered": false,
+      "totalBefore": 88,
+      "totalAfter": 89
+    },
+    {
+      "query": "Elegie",
+      "scope": "works",
+      "lost": [],
+      "added": [],
+      "movedToLaterPages": [
+        [
+          1670195,
+          0
+        ]
+      ],
+      "reordered": false,
+      "totalBefore": 284,
+      "totalAfter": 285
+    },
+    {
+      "query": "Elegy",
+      "scope": "works",
+      "lost": [],
+      "added": [],
+      "movedToLaterPages": [
+        [
+          11061,
+          0
+        ]
+      ],
+      "reordered": false,
+      "totalBefore": 83,
+      "totalAfter": 84
+    },
+    {
+      "query": "Élégie",
+      "scope": "works",
+      "lost": [],
+      "added": [],
+      "movedToLaterPages": [
+        [
+          1670195,
+          0
+        ]
+      ],
+      "reordered": false,
+      "totalBefore": 284,
+      "totalAfter": 285
+    },
+    {
+      "query": "The Return",
+      "scope": "works",
+      "lost": [],
+      "added": [],
+      "movedToLaterPages": [
+        [
+          23740,
+          3
+        ]
+      ],
+      "reordered": false,
+      "totalBefore": 51,
+      "totalAfter": 52
+    },
+    {
+      "query": "Return",
+      "scope": "works",
+      "lost": [],
+      "added": [],
+      "movedToLaterPages": [
+        [
+          322670,
+          0
+        ]
+      ],
+      "reordered": false,
+      "totalBefore": 62,
+      "totalAfter": 63
+    },
+    {
+      "query": "Remembrance",
+      "scope": "works",
+      "lost": [],
+      "added": [],
+      "movedToLaterPages": [
+        [
+          889447,
+          5
+        ]
+      ],
+      "reordered": false,
+      "totalBefore": 34,
+      "totalAfter": 35
+    },
+    {
+      "query": "Tarantella",
+      "scope": "works",
+      "lost": [],
+      "added": [],
+      "movedToLaterPages": [
+        [
+          957344,
+          0
+        ]
+      ],
+      "reordered": false,
+      "totalBefore": 185,
+      "totalAfter": 186
+    },
+    {
+      "query": "Kinderstück",
+      "scope": "works",
+      "lost": [],
+      "added": [],
+      "movedToLaterPages": [
+        [
+          430708,
+          0
+        ]
+      ],
+      "reordered": false,
+      "totalBefore": 31,
+      "totalAfter": 32
+    },
+    {
+      "query": "Tarantelle",
+      "scope": "works",
+      "lost": [],
+      "added": [],
+      "movedToLaterPages": [
+        [
+          629546,
+          0
+        ]
+      ],
+      "reordered": false,
+      "totalBefore": 152,
+      "totalAfter": 153
+    },
+    {
+      "query": "Children's Piece",
+      "scope": "works",
+      "lost": [],
+      "added": [],
+      "movedToLaterPages": [
+        [
+          589252,
+          0
+        ]
+      ],
+      "reordered": false,
+      "totalBefore": 60,
+      "totalAfter": 61
+    },
+    {
+      "query": "Lied ohne Worte",
+      "scope": "works",
+      "lost": [],
+      "added": [],
+      "movedToLaterPages": [
+        [
+          172933,
+          0
+        ],
+        [
+          1612531,
+          0
+        ],
+        [
+          1497038,
+          0
+        ]
+      ],
+      "reordered": false,
+      "totalBefore": 117,
+      "totalAfter": 117
+    },
+    {
+      "query": "Lieder ohne Worte",
+      "scope": "works",
+      "lost": [],
+      "added": [],
+      "movedToLaterPages": [
+        [
+          322108,
+          0
+        ],
+        [
+          19662,
+          0
+        ],
+        [
+          232265,
+          0
+        ]
+      ],
+      "reordered": false,
+      "totalBefore": 53,
+      "totalAfter": 53
+    },
+    {
+      "query": "Op. 19/1",
+      "scope": "works",
+      "lost": [],
+      "added": [],
+      "movedToLaterPages": [
+        [
+          596570,
+          1
+        ]
+      ],
+      "reordered": false,
+      "totalBefore": 111,
+      "totalAfter": 111
+    },
+    {
+      "query": "Op. 19/2",
+      "scope": "works",
+      "lost": [],
+      "added": [],
+      "movedToLaterPages": [
+        [
+          596570,
+          2
+        ]
+      ],
+      "reordered": false,
+      "totalBefore": 111,
+      "totalAfter": 111
+    },
+    {
+      "query": "Op. 19/3",
+      "scope": "works",
+      "lost": [],
+      "added": [],
+      "movedToLaterPages": [
+        [
+          974850,
+          3
+        ]
+      ],
+      "reordered": false,
+      "totalBefore": 82,
+      "totalAfter": 82
+    },
+    {
+      "query": "Op. 19/4",
+      "scope": "works",
+      "lost": [],
+      "added": [],
+      "movedToLaterPages": [
+        [
+          124456,
+          4
+        ]
+      ],
+      "reordered": false,
+      "totalBefore": 62,
+      "totalAfter": 62
+    },
+    {
+      "query": "Inquietude",
+      "scope": "works",
+      "lost": [],
+      "added": [],
+      "movedToLaterPages": [
+        [
+          23659,
+          9
+        ]
+      ],
+      "reordered": false,
+      "totalBefore": 36,
+      "totalAfter": 37
+    },
+    {
+      "query": "Op. 19/5",
+      "scope": "works",
+      "lost": [],
+      "added": [],
+      "movedToLaterPages": [
+        [
+          1567192,
+          5
+        ]
+      ],
+      "reordered": false,
+      "totalBefore": 39,
+      "totalAfter": 39
+    },
+    {
+      "query": "Kinderstuck",
+      "scope": "works",
+      "lost": [],
+      "added": [],
+      "movedToLaterPages": [
+        [
+          430708,
+          0
+        ]
+      ],
+      "reordered": false,
+      "totalBefore": 31,
+      "totalAfter": 32
+    },
+    {
+      "query": "Andante con moto",
+      "scope": "works",
+      "lost": [],
+      "added": [],
+      "movedToLaterPages": [
+        [
+          1630792,
+          0
+        ]
+      ],
+      "reordered": false,
+      "totalBefore": 550,
+      "totalAfter": 549
+    },
+    {
+      "query": "Andante espressivo",
+      "scope": "works",
+      "lost": [],
+      "added": [],
+      "movedToLaterPages": [
+        [
+          18520,
+          4
+        ]
+      ],
+      "reordered": false,
+      "totalBefore": 208,
+      "totalAfter": 208
+    },
+    {
+      "query": "Moderato",
+      "scope": "works",
+      "lost": [],
+      "added": [],
+      "movedToLaterPages": [
+        [
+          160185,
+          0
+        ],
+        [
+          176677,
+          0
+        ]
+      ],
+      "reordered": false,
+      "totalBefore": 2301,
+      "totalAfter": 2301
+    },
+    {
+      "query": "Moderato",
+      "scope": "browse",
+      "lost": [],
+      "added": [],
+      "movedToLaterPages": [
+        [
+          "lib_1a2cbbb427c58c",
+          1,
+          "mozart-b9b623d4218a",
+          "#albums/mozart-b9b623d4218a?track=1"
+        ],
+        [
+          "imslp_rachmaninoff-prelude-op32-1",
+          0,
+          "rachmaninoff-920fb6cc849f",
+          "#albums/rachmaninoff-920fb6cc849f"
+        ]
+      ],
+      "reordered": false,
+      "totalBefore": 44,
+      "totalAfter": 46
+    },
+    {
+      "query": "Moderato",
+      "scope": "albums",
+      "lost": [],
+      "added": [],
+      "movedToLaterPages": [
+        "rachmaninoff-78c5b7554a53",
+        "ravel-af4b9ccb1f1f"
+      ],
+      "reordered": false,
+      "totalBefore": 30,
+      "totalAfter": 32
+    },
+    {
+      "query": "Andante sostenuto",
+      "scope": "works",
+      "lost": [],
+      "added": [],
+      "movedToLaterPages": [
+        [
+          1460105,
+          3
+        ]
+      ],
+      "reordered": false,
+      "totalBefore": 355,
+      "totalAfter": 355
+    },
+    {
+      "query": "Allegro non troppo",
+      "scope": "works",
+      "lost": [],
+      "added": [],
+      "movedToLaterPages": [
+        [
+          1263820,
+          3
+        ],
+        [
+          4973,
+          0
+        ]
+      ],
+      "reordered": false,
+      "totalBefore": 841,
+      "totalAfter": 839
+    },
+    {
+      "query": "行板",
+      "scope": "works",
+      "lost": [],
+      "added": [],
+      "movedToLaterPages": [
+        [
+          6766,
+          2
+        ],
+        [
+          2062,
+          3
+        ]
+      ],
+      "reordered": false,
+      "totalBefore": 29,
+      "totalAfter": 31
+    },
+    {
+      "query": "行板",
+      "scope": "browse",
+      "lost": [],
+      "added": [],
+      "movedToLaterPages": [
+        [
+          "mutopia_1193",
+          3,
+          "schubert-9b21ed79b30f",
+          "#albums/schubert-9b21ed79b30f?track=3"
+        ],
+        [
+          "imslp_schubert-moment-musical-d780-2",
+          2,
+          "schubert-3dc66df22ec4",
+          "#albums/schubert-3dc66df22ec4?track=2"
+        ]
+      ],
+      "reordered": false,
+      "totalBefore": 29,
+      "totalAfter": 31
+    },
+    {
+      "query": "行板",
+      "scope": "albums",
+      "lost": [],
+      "added": [],
+      "movedToLaterPages": [
+        "mozart-010719a7d464",
+        "mozart-730674284269"
+      ],
+      "reordered": false,
+      "totalBefore": 29,
+      "totalAfter": 31
+    },
+    {
+      "query": "Andante",
+      "scope": "works",
+      "lost": [],
+      "added": [],
+      "movedToLaterPages": [
+        [
+          1471,
+          1
+        ],
+        [
+          1482,
+          2
+        ],
+        [
+          1483,
+          2
+        ]
+      ],
+      "reordered": false,
+      "totalBefore": 3050,
+      "totalAfter": 3045
+    },
+    {
+      "query": "Andante",
+      "scope": "browse",
+      "lost": [],
+      "added": [],
+      "movedToLaterPages": [
+        [
+          "beethoven_sonata_30_3",
+          3,
+          "beethoven-a1ac02162e14",
+          "#albums/beethoven-a1ac02162e14?track=3"
+        ],
+        [
+          "lib_6bfb110205f0ad",
+          0,
+          "bertini-28d4f4a05677",
+          "#albums/bertini-28d4f4a05677"
+        ],
+        [
+          "pdmx_1386646",
+          0,
+          "brahms-fffc563dcda0",
+          "#albums/brahms-fffc563dcda0"
+        ]
+      ],
+      "reordered": false,
+      "totalBefore": 88,
+      "totalAfter": 87
+    },
+    {
+      "query": "Andante",
+      "scope": "score",
+      "lost": [],
+      "added": [],
+      "movedToLaterPages": [
+        "clementi_op36_1_2"
+      ],
+      "reordered": false,
+      "totalBefore": 48,
+      "totalAfter": 51
+    },
+    {
+      "query": "Adagio",
+      "scope": "works",
+      "lost": [],
+      "added": [],
+      "movedToLaterPages": [
+        [
+          1487,
+          1
+        ],
+        [
+          1488,
+          3
+        ]
+      ],
+      "reordered": false,
+      "totalBefore": 1617,
+      "totalAfter": 1616
+    },
+    {
+      "query": "Adagio",
+      "scope": "browse",
+      "lost": [],
+      "added": [],
+      "movedToLaterPages": [
+        [
+          "beethoven_pathetique_2",
+          2,
+          "beethoven-6cc148047d1b",
+          "#albums/beethoven-6cc148047d1b?track=2"
+        ],
+        [
+          "pdmx_3804231",
+          0,
+          "beethoven-0340a52ab57c",
+          "#albums/beethoven-0340a52ab57c"
+        ]
+      ],
+      "reordered": false,
+      "totalBefore": 43,
+      "totalAfter": 45
+    },
+    {
+      "query": "Allegro leggiero",
+      "scope": "works",
+      "lost": [],
+      "added": [],
+      "movedToLaterPages": [
+        [
+          1782,
+          4
+        ]
+      ],
+      "reordered": false,
+      "totalBefore": 67,
+      "totalAfter": 67
+    },
+    {
+      "query": "Presto",
+      "scope": "works",
+      "lost": [],
+      "added": [],
+      "movedToLaterPages": [
+        [
+          6512,
+          5
+        ],
+        [
+          2286,
+          4
+        ],
+        [
+          2289,
+          4
+        ]
+      ],
+      "reordered": false,
+      "totalBefore": 1167,
+      "totalAfter": 1165
+    },
+    {
+      "query": "Presto",
+      "scope": "browse",
+      "lost": [],
+      "added": [],
+      "movedToLaterPages": [
+        [
+          "pdmx_5982316",
+          0,
+          "czerny-05588a2f10ea",
+          "#albums/czerny-05588a2f10ea"
+        ],
+        [
+          "pdmx_6286567",
+          2,
+          "liszt-2c4c5b0f88f2",
+          "#albums/liszt-2c4c5b0f88f2?track=2"
+        ],
+        [
+          "pdmx_5849889",
+          6,
+          "liszt-e28bd664f437",
+          "#albums/liszt-e28bd664f437?track=6"
+        ]
+      ],
+      "reordered": false,
+      "totalBefore": 35,
+      "totalAfter": 38
+    },
+    {
+      "query": "Presto",
+      "scope": "albums",
+      "lost": [],
+      "added": [],
+      "movedToLaterPages": [
+        "moszkowski-6ba5b03c9de0"
+      ],
+      "reordered": false,
+      "totalBefore": 29,
+      "totalAfter": 32
+    },
+    {
+      "query": "小快板",
+      "scope": "albums",
+      "lost": [],
+      "added": [],
+      "movedToLaterPages": [
+        "schubert-9b21ed79b30f"
+      ],
+      "reordered": false,
+      "totalBefore": 23,
+      "totalAfter": 24
+    },
+    {
+      "query": "Allegretto",
+      "scope": "works",
+      "lost": [],
+      "added": [],
+      "movedToLaterPages": [
+        [
+          1485,
+          1
+        ]
+      ],
+      "reordered": false,
+      "totalBefore": 2155,
+      "totalAfter": 2152
+    },
+    {
+      "query": "Allegretto",
+      "scope": "browse",
+      "lost": [],
+      "added": [],
+      "movedToLaterPages": [
+        [
+          "beethoven_sonata_04_4",
+          4,
+          "beethoven-0d74ef56e1ae",
+          "#albums/beethoven-0d74ef56e1ae?track=4"
+        ]
+      ],
+      "reordered": false,
+      "totalBefore": 69,
+      "totalAfter": 68
+    },
+    {
+      "query": "Allegro vivace",
+      "scope": "works",
+      "lost": [],
+      "added": [],
+      "movedToLaterPages": [
+        [
+          6617,
+          12
+        ]
+      ],
+      "reordered": false,
+      "totalBefore": 1169,
+      "totalAfter": 1166
+    },
+    {
+      "query": "Allegro vivace",
+      "scope": "browse",
+      "lost": [],
+      "added": [],
+      "movedToLaterPages": [
+        [
+          "pdmx_5982316",
+          0,
+          "czerny-05588a2f10ea",
+          "#albums/czerny-05588a2f10ea"
+        ]
+      ],
+      "reordered": false,
+      "totalBefore": 41,
+      "totalAfter": 42
+    },
+    {
+      "query": "E major · Andante con moto",
+      "scope": "works",
+      "lost": [],
+      "added": [],
+      "movedToLaterPages": [
+        [
+          618255,
+          0
+        ]
+      ],
+      "reordered": false,
+      "totalBefore": 98,
+      "totalAfter": 97
+    },
+    {
+      "query": "A major · Moderato",
+      "scope": "works",
+      "lost": [],
+      "added": [],
+      "movedToLaterPages": [
+        [
+          22593,
+          0
+        ]
+      ],
+      "reordered": false,
+      "totalBefore": 385,
+      "totalAfter": 385
+    },
+    {
+      "query": "C minor · Allegro non troppo",
+      "scope": "works",
+      "lost": [],
+      "added": [],
+      "movedToLaterPages": [
+        [
+          13698,
+          0
+        ]
+      ],
+      "reordered": false,
+      "totalBefore": 112,
+      "totalAfter": 112
+    },
+    {
+      "query": "B-flat major · Andante tranquillo",
+      "scope": "works",
+      "lost": [],
+      "added": [],
+      "movedToLaterPages": [
+        [
+          139930,
+          0
+        ]
+      ],
+      "reordered": false,
+      "totalBefore": 41,
+      "totalAfter": 41
+    },
+    {
+      "query": "B minor · Moderato",
+      "scope": "works",
+      "lost": [],
+      "added": [],
+      "movedToLaterPages": [
+        [
+          3084,
+          0
+        ]
+      ],
+      "reordered": false,
+      "totalBefore": 211,
+      "totalAfter": 211
+    },
+    {
+      "query": "D major · Adagio",
+      "scope": "albums",
+      "lost": [],
+      "added": [],
+      "movedToLaterPages": [
+        "mozart-8cca8159e39e"
+      ],
+      "reordered": false,
+      "totalBefore": 25,
+      "totalAfter": 26
+    },
+    {
+      "query": "C major · Andante",
+      "scope": "browse",
+      "lost": [],
+      "added": [],
+      "movedToLaterPages": [
+        [
+          "mozart_sonata_k309_2",
+          2,
+          "mozart-d040f34a345a",
+          "#albums/mozart-d040f34a345a?track=2"
+        ]
+      ],
+      "reordered": false,
+      "totalBefore": 54,
+      "totalAfter": 55
+    },
+    {
+      "query": "第 1 首 · E 大调",
+      "scope": "works",
+      "lost": [],
+      "added": [],
+      "movedToLaterPages": [
+        [
+          160185,
+          1
+        ]
+      ],
+      "reordered": false,
+      "totalBefore": 1132,
+      "totalAfter": 1129
+    },
+    {
+      "query": "第 1 首 · E 大调",
+      "scope": "browse",
+      "lost": [],
+      "added": [],
+      "movedToLaterPages": [
+        [
+          "ks_scriabin_prelude_op11_no01",
+          1,
+          "scriabin-826d36bbf385",
+          "#albums/scriabin-826d36bbf385?track=1"
+        ]
+      ],
+      "reordered": false,
+      "totalBefore": 29,
+      "totalAfter": 28
+    },
+    {
+      "query": "门德尔松无词歌",
+      "scope": "browse",
+      "lost": [
+        [
+          "pdmx_5459086",
+          1,
+          "mendelssohn-ae72077be96c",
+          "#albums/mendelssohn-ae72077be96c?track=1"
+        ]
+      ],
+      "added": [],
+      "movedToLaterPages": [],
+      "reordered": false,
+      "totalBefore": 8,
+      "totalAfter": 48
+    },
+    {
+      "query": "门德尔松 无词歌",
+      "scope": "browse",
+      "lost": [
+        [
+          "pdmx_5459086",
+          1,
+          "mendelssohn-ae72077be96c",
+          "#albums/mendelssohn-ae72077be96c?track=1"
+        ]
+      ],
+      "added": [],
+      "movedToLaterPages": [],
+      "reordered": false,
+      "totalBefore": 8,
+      "totalAfter": 48
+    },
+    {
+      "query": "门德尔松《无词歌》",
+      "scope": "browse",
+      "lost": [
+        [
+          "pdmx_5459086",
+          1,
+          "mendelssohn-ae72077be96c",
+          "#albums/mendelssohn-ae72077be96c?track=1"
+        ]
+      ],
+      "added": [],
+      "movedToLaterPages": [],
+      "reordered": false,
+      "totalBefore": 8,
+      "totalAfter": 48
+    },
+    {
+      "query": "Op19b/1",
+      "scope": "works",
+      "lost": [],
+      "added": [],
+      "movedToLaterPages": [
+        [
+          14668,
+          1
+        ]
+      ],
+      "reordered": false,
+      "totalBefore": 76,
+      "totalAfter": 76
+    },
+    {
+      "query": "Op.19b No.1",
+      "scope": "works",
+      "lost": [],
+      "added": [],
+      "movedToLaterPages": [
+        [
+          14668,
+          1
+        ]
+      ],
+      "reordered": false,
+      "totalBefore": 76,
+      "totalAfter": 76
+    },
+    {
+      "query": "Op19/1",
+      "scope": "works",
+      "lost": [],
+      "added": [],
+      "movedToLaterPages": [
+        [
+          596570,
+          1
+        ]
+      ],
+      "reordered": false,
+      "totalBefore": 111,
+      "totalAfter": 111
+    },
+    {
+      "query": "Op19 No.1",
+      "scope": "works",
+      "lost": [],
+      "added": [],
+      "movedToLaterPages": [
+        [
+          596570,
+          1
+        ]
+      ],
+      "reordered": false,
+      "totalBefore": 111,
+      "totalAfter": 111
+    },
+    {
+      "query": "Op19b/2",
+      "scope": "works",
+      "lost": [],
+      "added": [],
+      "movedToLaterPages": [
+        [
+          124456,
+          2
+        ]
+      ],
+      "reordered": false,
+      "totalBefore": 77,
+      "totalAfter": 77
+    },
+    {
+      "query": "Op.19b No.2",
+      "scope": "works",
+      "lost": [],
+      "added": [],
+      "movedToLaterPages": [
+        [
+          124456,
+          2
+        ]
+      ],
+      "reordered": false,
+      "totalBefore": 77,
+      "totalAfter": 77
+    },
+    {
+      "query": "Op19/2",
+      "scope": "works",
+      "lost": [],
+      "added": [],
+      "movedToLaterPages": [
+        [
+          596570,
+          2
+        ]
+      ],
+      "reordered": false,
+      "totalBefore": 111,
+      "totalAfter": 111
+    },
+    {
+      "query": "Op19 No.2",
+      "scope": "works",
+      "lost": [],
+      "added": [],
+      "movedToLaterPages": [
+        [
+          596570,
+          2
+        ]
+      ],
+      "reordered": false,
+      "totalBefore": 111,
+      "totalAfter": 111
+    },
+    {
+      "query": "Op19b/3",
+      "scope": "works",
+      "lost": [],
+      "added": [],
+      "movedToLaterPages": [
+        [
+          38785,
+          3
+        ]
+      ],
+      "reordered": false,
+      "totalBefore": 62,
+      "totalAfter": 62
+    },
+    {
+      "query": "Op.19b No.3",
+      "scope": "works",
+      "lost": [],
+      "added": [],
+      "movedToLaterPages": [
+        [
+          38785,
+          3
+        ]
+      ],
+      "reordered": false,
+      "totalBefore": 62,
+      "totalAfter": 62
+    },
+    {
+      "query": "Op19/3",
+      "scope": "works",
+      "lost": [],
+      "added": [],
+      "movedToLaterPages": [
+        [
+          974850,
+          3
+        ]
+      ],
+      "reordered": false,
+      "totalBefore": 82,
+      "totalAfter": 82
+    },
+    {
+      "query": "Op19 No.3",
+      "scope": "works",
+      "lost": [],
+      "added": [],
+      "movedToLaterPages": [
+        [
+          974850,
+          3
+        ]
+      ],
+      "reordered": false,
+      "totalBefore": 82,
+      "totalAfter": 82
+    },
+    {
+      "query": "Op19/4",
+      "scope": "works",
+      "lost": [],
+      "added": [],
+      "movedToLaterPages": [
+        [
+          124456,
+          4
+        ]
+      ],
+      "reordered": false,
+      "totalBefore": 62,
+      "totalAfter": 62
+    },
+    {
+      "query": "Op19 No.4",
+      "scope": "works",
+      "lost": [],
+      "added": [],
+      "movedToLaterPages": [
+        [
+          124456,
+          4
+        ]
+      ],
+      "reordered": false,
+      "totalBefore": 62,
+      "totalAfter": 62
+    },
+    {
+      "query": "Op19/5",
+      "scope": "works",
+      "lost": [],
+      "added": [],
+      "movedToLaterPages": [
+        [
+          1567192,
+          5
+        ]
+      ],
+      "reordered": false,
+      "totalBefore": 39,
+      "totalAfter": 39
+    },
+    {
+      "query": "Op19 No.5",
+      "scope": "works",
+      "lost": [],
+      "added": [],
+      "movedToLaterPages": [
+        [
+          1567192,
+          5
+        ]
+      ],
+      "reordered": false,
+      "totalBefore": 39,
+      "totalAfter": 39
+    },
+    {
+      "query": "Op38/1",
+      "scope": "works",
+      "lost": [],
+      "added": [],
+      "movedToLaterPages": [
+        [
+          926087,
+          1
+        ]
+      ],
+      "reordered": false,
+      "totalBefore": 82,
+      "totalAfter": 82
+    },
+    {
+      "query": "Op.38 No.1",
+      "scope": "works",
+      "lost": [],
+      "added": [],
+      "movedToLaterPages": [
+        [
+          926087,
+          1
+        ]
+      ],
+      "reordered": false,
+      "totalBefore": 82,
+      "totalAfter": 82
+    },
+    {
+      "query": "Op38/2",
+      "scope": "works",
+      "lost": [],
+      "added": [],
+      "movedToLaterPages": [
+        [
+          477476,
+          2
+        ]
+      ],
+      "reordered": false,
+      "totalBefore": 83,
+      "totalAfter": 83
+    },
+    {
+      "query": "Op.38 No.2",
+      "scope": "works",
+      "lost": [],
+      "added": [],
+      "movedToLaterPages": [
+        [
+          477476,
+          2
+        ]
+      ],
+      "reordered": false,
+      "totalBefore": 83,
+      "totalAfter": 83
+    },
+    {
+      "query": "Op38/3",
+      "scope": "works",
+      "lost": [],
+      "added": [],
+      "movedToLaterPages": [
+        [
+          1777,
+          3
+        ]
+      ],
+      "reordered": false,
+      "totalBefore": 71,
+      "totalAfter": 71
+    },
+    {
+      "query": "Op.38 No.3",
+      "scope": "works",
+      "lost": [],
+      "added": [],
+      "movedToLaterPages": [
+        [
+          1777,
+          3
+        ]
+      ],
+      "reordered": false,
+      "totalBefore": 71,
+      "totalAfter": 71
+    },
+    {
+      "query": "Op38/4",
+      "scope": "works",
+      "lost": [],
+      "added": [],
+      "movedToLaterPages": [
+        [
+          6383,
+          4
+        ]
+      ],
+      "reordered": false,
+      "totalBefore": 49,
+      "totalAfter": 49
+    },
+    {
+      "query": "Op.38 No.4",
+      "scope": "works",
+      "lost": [],
+      "added": [],
+      "movedToLaterPages": [
+        [
+          6383,
+          4
+        ]
+      ],
+      "reordered": false,
+      "totalBefore": 49,
+      "totalAfter": 49
+    }
+  ],
+  "focus": {
+    "纺织歌": {
+      "works": {
+        "old": 1,
+        "new": 2,
+        "otherOld": 1,
+        "otherNew": 1,
+        "otherOldTop": 1,
+        "otherNewTop": 1
+      },
+      "browse": {
+        "old": 1,
+        "new": 2,
+        "otherOld": 1,
+        "otherNew": 1,
+        "otherOldTop": 1,
+        "otherNewTop": 1,
+        "oldRows": [
+          [
+            "ellmenreich_op14_4",
+            "Ellmenreich",
+            4,
+            "ellmenreich-64f1a657186e",
+            "纺织歌",
+            "#albums/ellmenreich-64f1a657186e?track=4"
+          ]
+        ],
+        "newRows": [
+          [
+            "ellmenreich_op14_4",
+            "Ellmenreich",
+            4,
+            "ellmenreich-64f1a657186e",
+            "纺织歌",
+            "#albums/ellmenreich-64f1a657186e?track=4"
+          ],
+          [
+            "mendelssohn_op67_4",
+            "Mendelssohn",
+            4,
+            "mendelssohn-7c01841cd7c0",
+            "纺织歌",
+            "#albums/mendelssohn-7c01841cd7c0?score=mendelssohn_op67_4"
+          ]
+        ]
+      },
+      "albums": {
+        "old": 1,
+        "new": 2,
+        "otherOld": 1,
+        "otherNew": 1,
+        "otherOldTop": 1,
+        "otherNewTop": 1
+      },
+      "series": {
+        "old": 0,
+        "new": 0,
+        "otherOld": 0,
+        "otherNew": 0,
+        "otherOldTop": 0,
+        "otherNewTop": 0
+      },
+      "score": {
+        "old": 1,
+        "new": 2,
+        "otherOld": 1,
+        "otherNew": 1,
+        "otherOldTop": 1,
+        "otherNewTop": 1
+      }
+    },
+    "春之歌": {
+      "works": {
+        "old": 2,
+        "new": 2,
+        "otherOld": 1,
+        "otherNew": 1,
+        "otherOldTop": 1,
+        "otherNewTop": 1
+      },
+      "browse": {
+        "old": 2,
+        "new": 2,
+        "otherOld": 1,
+        "otherNew": 1,
+        "otherOldTop": 1,
+        "otherNewTop": 1,
+        "oldRows": [
+          [
+            "imslp_mendelssohn-songs-without-words-op62-6",
+            "Mendelssohn",
+            6,
+            "mendelssohn-0790c35817f9",
+            "春之歌",
+            "#albums/mendelssohn-0790c35817f9?track=6"
+          ],
+          [
+            "pdmx_5942974",
+            "Schumann",
+            15,
+            "schumann-42bc68e59a3a",
+            "春之歌",
+            "#albums/schumann-42bc68e59a3a?track=15"
+          ]
+        ],
+        "newRows": [
+          [
+            "imslp_mendelssohn-songs-without-words-op62-6",
+            "Mendelssohn",
+            6,
+            "mendelssohn-0790c35817f9",
+            "春之歌",
+            "#albums/mendelssohn-0790c35817f9?score=imslp_mendelssohn-songs-without-words-op62-6"
+          ],
+          [
+            "pdmx_5942974",
+            "Schumann",
+            15,
+            "schumann-42bc68e59a3a",
+            "春之歌",
+            "#albums/schumann-42bc68e59a3a?track=15"
+          ]
+        ]
+      },
+      "albums": {
+        "old": 2,
+        "new": 2,
+        "otherOld": 1,
+        "otherNew": 1,
+        "otherOldTop": 1,
+        "otherNewTop": 1
+      },
+      "series": {
+        "old": 0,
+        "new": 0,
+        "otherOld": 0,
+        "otherNew": 0,
+        "otherOldTop": 0,
+        "otherNewTop": 0
+      },
+      "score": {
+        "old": 1,
+        "new": 1,
+        "otherOld": 0,
+        "otherNew": 0,
+        "otherOldTop": 0,
+        "otherNewTop": 0
+      }
+    },
+    "葬礼进行曲": {
+      "works": {
+        "old": 4,
+        "new": 4,
+        "otherOld": 3,
+        "otherNew": 3,
+        "otherOldTop": 3,
+        "otherNewTop": 3
+      },
+      "browse": {
+        "old": 5,
+        "new": 5,
+        "otherOld": 4,
+        "otherNew": 4,
+        "otherOldTop": 4,
+        "otherNewTop": 4,
+        "oldRows": [
+          [
+            "beethoven_sonata_12_1",
+            "Beethoven",
+            0,
+            "beethoven-18acc2eb478a",
+            "第 12 钢琴奏鸣曲《葬礼进行曲》 · Op. 26",
+            "#albums/beethoven-18acc2eb478a"
+          ],
+          [
+            "nifc_e5a6d105a64f8a",
+            "Chopin",
+            3,
+            "chopin-e11c91612092",
+            "第三乐章 · 葬礼进行曲",
+            "#albums/chopin-e11c91612092?track=3"
+          ],
+          [
+            "imslp_mendelssohn-songs-without-words-op62-3",
+            "Mendelssohn",
+            3,
+            "mendelssohn-0790c35817f9",
+            "葬礼进行曲",
+            "#albums/mendelssohn-0790c35817f9?track=3"
+          ],
+          [
+            "ellmenreich_op14_4",
+            "Ellmenreich",
+            0,
+            "ellmenreich-64f1a657186e",
+            "音乐风俗画 · Op. 14",
+            "#albums/ellmenreich-64f1a657186e"
+          ],
+          [
+            "pdmx_1172966",
+            "Wagner",
+            1,
+            "wagner-cdd16208f8f5",
+            "齐格弗里德葬礼进行曲",
+            "#albums/wagner-cdd16208f8f5?track=1"
+          ]
+        ],
+        "newRows": [
+          [
+            "imslp_mendelssohn-songs-without-words-op62-3",
+            "Mendelssohn",
+            3,
+            "mendelssohn-0790c35817f9",
+            "葬礼进行曲",
+            "#albums/mendelssohn-0790c35817f9?score=imslp_mendelssohn-songs-without-words-op62-3"
+          ],
+          [
+            "beethoven_sonata_12_1",
+            "Beethoven",
+            0,
+            "beethoven-18acc2eb478a",
+            "第 12 钢琴奏鸣曲《葬礼进行曲》 · Op. 26",
+            "#albums/beethoven-18acc2eb478a"
+          ],
+          [
+            "nifc_e5a6d105a64f8a",
+            "Chopin",
+            3,
+            "chopin-e11c91612092",
+            "第三乐章 · 葬礼进行曲",
+            "#albums/chopin-e11c91612092?track=3"
+          ],
+          [
+            "ellmenreich_op14_4",
+            "Ellmenreich",
+            0,
+            "ellmenreich-64f1a657186e",
+            "音乐风俗画 · Op. 14",
+            "#albums/ellmenreich-64f1a657186e"
+          ],
+          [
+            "pdmx_1172966",
+            "Wagner",
+            1,
+            "wagner-cdd16208f8f5",
+            "齐格弗里德葬礼进行曲",
+            "#albums/wagner-cdd16208f8f5?track=1"
+          ]
+        ]
+      },
+      "albums": {
+        "old": 5,
+        "new": 5,
+        "otherOld": 4,
+        "otherNew": 4,
+        "otherOldTop": 4,
+        "otherNewTop": 4
+      },
+      "series": {
+        "old": 0,
+        "new": 0,
+        "otherOld": 0,
+        "otherNew": 0,
+        "otherOldTop": 0,
+        "otherNewTop": 0
+      },
+      "score": {
+        "old": 1,
+        "new": 2,
+        "otherOld": 1,
+        "otherNew": 1,
+        "otherOldTop": 1,
+        "otherNewTop": 1
+      }
+    },
+    "童年的回忆": {
+      "works": {
+        "old": 0,
+        "new": 1,
+        "otherOld": 0,
+        "otherNew": 0,
+        "otherOldTop": 0,
+        "otherNewTop": 0
+      },
+      "browse": {
+        "old": 0,
+        "new": 1,
+        "otherOld": 0,
+        "otherNew": 0,
+        "otherOldTop": 0,
+        "otherNewTop": 0,
+        "oldRows": [],
+        "newRows": [
+          [
+            "mendelssohn_op102_5",
+            "Mendelssohn",
+            5,
+            "mendelssohn-a6b6f3246755",
+            "A 大调 · 活泼的快板",
+            "#albums/mendelssohn-a6b6f3246755?score=mendelssohn_op102_5"
+          ]
+        ]
+      },
+      "albums": {
+        "old": 0,
+        "new": 1,
+        "otherOld": 0,
+        "otherNew": 0,
+        "otherOldTop": 0,
+        "otherNewTop": 0
+      },
+      "series": {
+        "old": 0,
+        "new": 0,
+        "otherOld": 0,
+        "otherNew": 0,
+        "otherOldTop": 0,
+        "otherNewTop": 0
+      },
+      "score": {
+        "old": 0,
+        "new": 1,
+        "otherOld": 0,
+        "otherNew": 0,
+        "otherOldTop": 0,
+        "otherNewTop": 0
+      }
+    },
+    "威尼斯船歌": {
+      "works": {
+        "old": 1,
+        "new": 3,
+        "otherOld": 0,
+        "otherNew": 0,
+        "otherOldTop": 0,
+        "otherNewTop": 0
+      },
+      "browse": {
+        "old": 2,
+        "new": 4,
+        "otherOld": 1,
+        "otherNew": 1,
+        "otherOldTop": 1,
+        "otherNewTop": 1,
+        "oldRows": [
+          [
+            "mendelssohn_op62_5",
+            "Mendelssohn",
+            5,
+            "mendelssohn-0790c35817f9",
+            "威尼斯船歌",
+            "#albums/mendelssohn-0790c35817f9?track=5"
+          ],
+          [
+            "pdmx_5688119",
+            "Liszt",
+            1,
+            "liszt-f492b86a4410",
+            "贡多拉船歌",
+            "#albums/liszt-f492b86a4410?track=1"
+          ]
+        ],
+        "newRows": [
+          [
+            "mutopia_1679",
+            "Mendelssohn",
+            6,
+            "mendelssohn-ce8f9a2c55af",
+            "第一威尼斯船歌",
+            "#albums/mendelssohn-ce8f9a2c55af?score=mutopia_1679"
+          ],
+          [
+            "mutopia_1741",
+            "Mendelssohn",
+            6,
+            "mendelssohn-f8482b5ac5a4",
+            "第二威尼斯船歌",
+            "#albums/mendelssohn-f8482b5ac5a4?score=mutopia_1741"
+          ],
+          [
+            "mendelssohn_op62_5",
+            "Mendelssohn",
+            5,
+            "mendelssohn-0790c35817f9",
+            "第三威尼斯船歌",
+            "#albums/mendelssohn-0790c35817f9?score=mendelssohn_op62_5"
+          ],
+          [
+            "pdmx_5688119",
+            "Liszt",
+            1,
+            "liszt-f492b86a4410",
+            "贡多拉船歌",
+            "#albums/liszt-f492b86a4410?track=1"
+          ]
+        ]
+      },
+      "albums": {
+        "old": 2,
+        "new": 4,
+        "otherOld": 1,
+        "otherNew": 1,
+        "otherOldTop": 1,
+        "otherNewTop": 1
+      },
+      "series": {
+        "old": 0,
+        "new": 0,
+        "otherOld": 0,
+        "otherNew": 0,
+        "otherOldTop": 0,
+        "otherNewTop": 0
+      },
+      "score": {
+        "old": 1,
+        "new": 3,
+        "otherOld": 0,
+        "otherNew": 0,
+        "otherOldTop": 0,
+        "otherNewTop": 0
+      }
+    },
+    "Op. 19": {
+      "works": {
+        "old": 317,
+        "new": 317,
+        "otherOld": 316,
+        "otherNew": 316,
+        "otherOldTop": 24,
+        "otherNewTop": 23
+      },
+      "browse": {
+        "old": 7,
+        "new": 6,
+        "otherOld": 5,
+        "otherNew": 5,
+        "otherOldTop": 5,
+        "otherNewTop": 5,
+        "oldRows": [
+          [
+            "ks_chopin_borelo_op19",
+            "Chopin",
+            1,
+            "chopin-7ed13abd6282",
+            "波莱罗舞曲 · Op. 19",
+            "#albums/chopin-7ed13abd6282?track=1"
+          ],
+          [
+            "nifc_c975835f680cce",
+            "Joteyko",
+            0,
+            "joteyko-873559897cbd",
+            "Sonatine h-moll Op. 19 No. 2",
+            "#albums/joteyko-873559897cbd"
+          ],
+          [
+            "nifc_c4c3814e5f5884",
+            "Stojowski",
+            1,
+            "stojowski-2276bd439daa",
+            "Arabesque Op. 19 No. 1",
+            "#albums/stojowski-2276bd439daa?track=1"
+          ],
+          [
+            "nifc_614c97c78f6a0c",
+            "Śmietański",
+            0,
+            "smietanski-795bec230726",
+            "Marcia zingaresca op. 19",
+            "#albums/smietanski-795bec230726"
+          ],
+          [
+            "pdmx_4889297",
+            "Mendelssohn",
+            0,
+            "mendelssohn-ce8f9a2c55af",
+            "无词歌 · Op. 19",
+            "#albums/mendelssohn-ce8f9a2c55af"
+          ],
+          [
+            "nifc_3b4fb8e3b7ebb9",
+            "Fitelberg",
+            1,
+            "fitelberg-811a703d2b55",
+            "1. Preludyum",
+            "#albums/fitelberg-811a703d2b55?track=1"
+          ],
+          [
+            "lib_d9098b99da4711",
+            "Mendelssohn",
+            1,
+            "mendelssohn-470eee7307ff",
+            "Inquiétude, Op. 19, No. 5",
+            "#albums/mendelssohn-470eee7307ff?track=1"
+          ]
+        ],
+        "newRows": [
+          [
+            "ks_chopin_borelo_op19",
+            "Chopin",
+            1,
+            "chopin-7ed13abd6282",
+            "波莱罗舞曲 · Op. 19",
+            "#albums/chopin-7ed13abd6282?track=1"
+          ],
+          [
+            "pdmx_4889297",
+            "Mendelssohn",
+            0,
+            "mendelssohn-ce8f9a2c55af",
+            "无词歌第一册 · Op. 19b",
+            "#albums/mendelssohn-ce8f9a2c55af"
+          ],
+          [
+            "nifc_c975835f680cce",
+            "Joteyko",
+            0,
+            "joteyko-873559897cbd",
+            "Sonatine h-moll Op. 19 No. 2",
+            "#albums/joteyko-873559897cbd"
+          ],
+          [
+            "nifc_c4c3814e5f5884",
+            "Stojowski",
+            1,
+            "stojowski-2276bd439daa",
+            "Arabesque Op. 19 No. 1",
+            "#albums/stojowski-2276bd439daa?track=1"
+          ],
+          [
+            "nifc_614c97c78f6a0c",
+            "Śmietański",
+            0,
+            "smietanski-795bec230726",
+            "Marcia zingaresca op. 19",
+            "#albums/smietanski-795bec230726"
+          ],
+          [
+            "nifc_3b4fb8e3b7ebb9",
+            "Fitelberg",
+            1,
+            "fitelberg-811a703d2b55",
+            "1. Preludyum",
+            "#albums/fitelberg-811a703d2b55?track=1"
+          ]
+        ]
+      },
+      "albums": {
+        "old": 7,
+        "new": 6,
+        "otherOld": 5,
+        "otherNew": 5,
+        "otherOldTop": 5,
+        "otherNewTop": 5
+      },
+      "series": {
+        "old": 0,
+        "new": 0,
+        "otherOld": 0,
+        "otherNew": 0,
+        "otherOldTop": 0,
+        "otherNewTop": 0
+      },
+      "score": {
+        "old": 67,
+        "new": 69,
+        "otherOld": 63,
+        "otherNew": 63,
+        "otherOldTop": 44,
+        "otherNewTop": 48
+      }
+    },
+    "Op. 19b": {
+      "works": {
+        "old": 171,
+        "new": 171,
+        "otherOld": 170,
+        "otherNew": 170,
+        "otherOldTop": 24,
+        "otherNewTop": 23
+      },
+      "browse": {
+        "old": 4,
+        "new": 5,
+        "otherOld": 4,
+        "otherNew": 4,
+        "otherOldTop": 4,
+        "otherNewTop": 4,
+        "oldRows": [
+          [
+            "ks_chopin_borelo_op19",
+            "Chopin",
+            1,
+            "chopin-7ed13abd6282",
+            "波莱罗舞曲 · Op. 19",
+            "#albums/chopin-7ed13abd6282?track=1"
+          ],
+          [
+            "nifc_c975835f680cce",
+            "Joteyko",
+            0,
+            "joteyko-873559897cbd",
+            "Sonatine h-moll Op. 19 No. 2",
+            "#albums/joteyko-873559897cbd"
+          ],
+          [
+            "nifc_c4c3814e5f5884",
+            "Stojowski",
+            1,
+            "stojowski-2276bd439daa",
+            "Arabesque Op. 19 No. 1",
+            "#albums/stojowski-2276bd439daa?track=1"
+          ],
+          [
+            "nifc_3b4fb8e3b7ebb9",
+            "Fitelberg",
+            1,
+            "fitelberg-811a703d2b55",
+            "1. Preludyum",
+            "#albums/fitelberg-811a703d2b55?track=1"
+          ]
+        ],
+        "newRows": [
+          [
+            "pdmx_4889297",
+            "Mendelssohn",
+            0,
+            "mendelssohn-ce8f9a2c55af",
+            "无词歌第一册 · Op. 19b",
+            "#albums/mendelssohn-ce8f9a2c55af"
+          ],
+          [
+            "ks_chopin_borelo_op19",
+            "Chopin",
+            1,
+            "chopin-7ed13abd6282",
+            "波莱罗舞曲 · Op. 19",
+            "#albums/chopin-7ed13abd6282?track=1"
+          ],
+          [
+            "nifc_c975835f680cce",
+            "Joteyko",
+            0,
+            "joteyko-873559897cbd",
+            "Sonatine h-moll Op. 19 No. 2",
+            "#albums/joteyko-873559897cbd"
+          ],
+          [
+            "nifc_c4c3814e5f5884",
+            "Stojowski",
+            1,
+            "stojowski-2276bd439daa",
+            "Arabesque Op. 19 No. 1",
+            "#albums/stojowski-2276bd439daa?track=1"
+          ],
+          [
+            "nifc_3b4fb8e3b7ebb9",
+            "Fitelberg",
+            1,
+            "fitelberg-811a703d2b55",
+            "1. Preludyum",
+            "#albums/fitelberg-811a703d2b55?track=1"
+          ]
+        ]
+      },
+      "albums": {
+        "old": 4,
+        "new": 5,
+        "otherOld": 4,
+        "otherNew": 4,
+        "otherOldTop": 4,
+        "otherNewTop": 4
+      },
+      "series": {
+        "old": 0,
+        "new": 0,
+        "otherOld": 0,
+        "otherNew": 0,
+        "otherOldTop": 0,
+        "otherNewTop": 0
+      },
+      "score": {
+        "old": 0,
+        "new": 6,
+        "otherOld": 0,
+        "otherNew": 0,
+        "otherOldTop": 0,
+        "otherNewTop": 0
+      }
+    },
+    "Op. 30": {
+      "works": {
+        "old": 298,
+        "new": 298,
+        "otherOld": 297,
+        "otherNew": 297,
+        "otherOldTop": 23,
+        "otherNewTop": 23
+      },
+      "browse": {
+        "old": 2,
+        "new": 2,
+        "otherOld": 1,
+        "otherNew": 1,
+        "otherOldTop": 1,
+        "otherNewTop": 1,
+        "oldRows": [
+          [
+            "ks_chopin_mazurka_op30_no1",
+            "Chopin",
+            0,
+            "chopin-2de4ab979509",
+            "玛祖卡 · Op. 30",
+            "#albums/chopin-2de4ab979509"
+          ],
+          [
+            "pdmx_5911734",
+            "Mendelssohn",
+            0,
+            "mendelssohn-f8482b5ac5a4",
+            "无词歌 · Op. 30",
+            "#albums/mendelssohn-f8482b5ac5a4"
+          ]
+        ],
+        "newRows": [
+          [
+            "pdmx_5911734",
+            "Mendelssohn",
+            0,
+            "mendelssohn-f8482b5ac5a4",
+            "无词歌第二册 · Op. 30",
+            "#albums/mendelssohn-f8482b5ac5a4"
+          ],
+          [
+            "ks_chopin_mazurka_op30_no1",
+            "Chopin",
+            0,
+            "chopin-2de4ab979509",
+            "玛祖卡 · Op. 30",
+            "#albums/chopin-2de4ab979509"
+          ]
+        ]
+      },
+      "albums": {
+        "old": 2,
+        "new": 2,
+        "otherOld": 1,
+        "otherNew": 1,
+        "otherOldTop": 1,
+        "otherNewTop": 1
+      },
+      "series": {
+        "old": 0,
+        "new": 0,
+        "otherOld": 0,
+        "otherNew": 0,
+        "otherOldTop": 0,
+        "otherNewTop": 0
+      },
+      "score": {
+        "old": 19,
+        "new": 23,
+        "otherOld": 17,
+        "otherNew": 17,
+        "otherOldTop": 17,
+        "otherNewTop": 17
+      }
+    },
+    "Op. 38": {
+      "works": {
+        "old": 222,
+        "new": 222,
+        "otherOld": 221,
+        "otherNew": 221,
+        "otherOldTop": 24,
+        "otherNewTop": 23
+      },
+      "browse": {
+        "old": 3,
+        "new": 4,
+        "otherOld": 3,
+        "otherNew": 3,
+        "otherOldTop": 3,
+        "otherNewTop": 3,
+        "oldRows": [
+          [
+            "ks_chopin_ballade_op38",
+            "Chopin",
+            1,
+            "chopin-5ea8715f6caf",
+            "叙事曲 · Op. 38",
+            "#albums/chopin-5ea8715f6caf?track=1"
+          ],
+          [
+            "nifc_3d7d1bfa37bfd4",
+            "Moszkowski",
+            1,
+            "moszkowski-11cba2477145",
+            "Bourrée Op. 38 No. 1",
+            "#albums/moszkowski-11cba2477145?track=1"
+          ],
+          [
+            "nifc_9608222bc497f6",
+            "Dietrich",
+            1,
+            "dietrich-63fc082c6f81",
+            "Polonaise Brillante op. 38",
+            "#albums/dietrich-63fc082c6f81?track=1"
+          ]
+        ],
+        "newRows": [
+          [
+            "ks_chopin_ballade_op38",
+            "Chopin",
+            1,
+            "chopin-5ea8715f6caf",
+            "叙事曲 · Op. 38",
+            "#albums/chopin-5ea8715f6caf?track=1"
+          ],
+          [
+            "mendelssohn_op38_1",
+            "Mendelssohn",
+            0,
+            "mendelssohn-2970618247c4",
+            "无词歌第三册 · Op. 38",
+            "#albums/mendelssohn-2970618247c4"
+          ],
+          [
+            "nifc_3d7d1bfa37bfd4",
+            "Moszkowski",
+            1,
+            "moszkowski-11cba2477145",
+            "Bourrée Op. 38 No. 1",
+            "#albums/moszkowski-11cba2477145?track=1"
+          ],
+          [
+            "nifc_9608222bc497f6",
+            "Dietrich",
+            1,
+            "dietrich-63fc082c6f81",
+            "Polonaise Brillante op. 38",
+            "#albums/dietrich-63fc082c6f81?track=1"
+          ]
+        ]
+      },
+      "albums": {
+        "old": 3,
+        "new": 4,
+        "otherOld": 3,
+        "otherNew": 3,
+        "otherOldTop": 3,
+        "otherNewTop": 3
+      },
+      "series": {
+        "old": 0,
+        "new": 0,
+        "otherOld": 0,
+        "otherNew": 0,
+        "otherOldTop": 0,
+        "otherNewTop": 0
+      },
+      "score": {
+        "old": 8,
+        "new": 14,
+        "otherOld": 8,
+        "otherNew": 8,
+        "otherOldTop": 8,
+        "otherNewTop": 8
+      }
+    },
+    "Op. 53": {
+      "works": {
+        "old": 180,
+        "new": 180,
+        "otherOld": 179,
+        "otherNew": 179,
+        "otherOldTop": 23,
+        "otherNewTop": 23
+      },
+      "browse": {
+        "old": 5,
+        "new": 5,
+        "otherOld": 4,
+        "otherNew": 4,
+        "otherOldTop": 4,
+        "otherNewTop": 4,
+        "oldRows": [
+          [
+            "pdmx_1800506",
+            "Chopin",
+            1,
+            "chopin-e4bbf3aa2c1f",
+            "英雄波兰舞曲 · Op. 53",
+            "#albums/chopin-e4bbf3aa2c1f?track=1"
+          ],
+          [
+            "mutopia_592",
+            "Mendelssohn",
+            1,
+            "mendelssohn-b4b91bc9af93",
+            "Lied Ohne Worte - Opus 53, No. 5 - Volkslied · Op. 53",
+            "#albums/mendelssohn-b4b91bc9af93?track=1"
+          ],
+          [
+            "beethoven_sonata_21_1",
+            "Beethoven",
+            0,
+            "beethoven-971d8ea03d5d",
+            "第 21 钢琴奏鸣曲《华尔斯坦》 · Op. 53",
+            "#albums/beethoven-971d8ea03d5d"
+          ],
+          [
+            "nifc_30ec013f657233",
+            "Moszkowski",
+            1,
+            "moszkowski-bb407dbec65b",
+            "Danse des Elfes du Ballet Laurin Op. 53 No. 2",
+            "#albums/moszkowski-bb407dbec65b?track=1"
+          ],
+          [
+            "pdmx_6254256",
+            "Scriabin",
+            1,
+            "scriabin-b6e2b3294e48",
+            "Alexander Scriabin: Piano Sonata No.5 Op.53",
+            "#albums/scriabin-b6e2b3294e48?track=1"
+          ]
+        ],
+        "newRows": [
+          [
+            "pdmx_1800506",
+            "Chopin",
+            1,
+            "chopin-e4bbf3aa2c1f",
+            "英雄波兰舞曲 · Op. 53",
+            "#albums/chopin-e4bbf3aa2c1f?track=1"
+          ],
+          [
+            "mendelssohn_op53_1",
+            "Mendelssohn",
+            0,
+            "mendelssohn-b4b91bc9af93",
+            "无词歌第四册 · Op. 53",
+            "#albums/mendelssohn-b4b91bc9af93"
+          ],
+          [
+            "beethoven_sonata_21_1",
+            "Beethoven",
+            0,
+            "beethoven-971d8ea03d5d",
+            "第 21 钢琴奏鸣曲《华尔斯坦》 · Op. 53",
+            "#albums/beethoven-971d8ea03d5d"
+          ],
+          [
+            "nifc_30ec013f657233",
+            "Moszkowski",
+            1,
+            "moszkowski-bb407dbec65b",
+            "Danse des Elfes du Ballet Laurin Op. 53 No. 2",
+            "#albums/moszkowski-bb407dbec65b?track=1"
+          ],
+          [
+            "pdmx_6254256",
+            "Scriabin",
+            1,
+            "scriabin-b6e2b3294e48",
+            "Alexander Scriabin: Piano Sonata No.5 Op.53",
+            "#albums/scriabin-b6e2b3294e48?track=1"
+          ]
+        ]
+      },
+      "albums": {
+        "old": 5,
+        "new": 5,
+        "otherOld": 4,
+        "otherNew": 4,
+        "otherOldTop": 4,
+        "otherNewTop": 4
+      },
+      "series": {
+        "old": 0,
+        "new": 0,
+        "otherOld": 0,
+        "otherNew": 0,
+        "otherOldTop": 0,
+        "otherNewTop": 0
+      },
+      "score": {
+        "old": 9,
+        "new": 14,
+        "otherOld": 8,
+        "otherNew": 8,
+        "otherOldTop": 8,
+        "otherNewTop": 8
+      }
+    },
+    "Op. 62": {
+      "works": {
+        "old": 146,
+        "new": 146,
+        "otherOld": 145,
+        "otherNew": 145,
+        "otherOldTop": 23,
+        "otherNewTop": 23
+      },
+      "browse": {
+        "old": 3,
+        "new": 3,
+        "otherOld": 2,
+        "otherNew": 2,
+        "otherOldTop": 2,
+        "otherNewTop": 2,
+        "oldRows": [
+          [
+            "ks_chopin_nocturne_op62_no1",
+            "Chopin",
+            0,
+            "chopin-14c3142fc087",
+            "夜曲 · Op. 62",
+            "#albums/chopin-14c3142fc087"
+          ],
+          [
+            "imslp_mendelssohn-songs-without-words-op62-1",
+            "Mendelssohn",
+            0,
+            "mendelssohn-0790c35817f9",
+            "无词歌 · Op. 62",
+            "#albums/mendelssohn-0790c35817f9"
+          ],
+          [
+            "nifc_79aff8bd947cde",
+            "Wroński",
+            1,
+            "wronski-652fcd1d9fa7",
+            "Lutnia Polska op. 62",
+            "#albums/wronski-652fcd1d9fa7?track=1"
+          ]
+        ],
+        "newRows": [
+          [
+            "imslp_mendelssohn-songs-without-words-op62-1",
+            "Mendelssohn",
+            0,
+            "mendelssohn-0790c35817f9",
+            "无词歌第五册 · Op. 62",
+            "#albums/mendelssohn-0790c35817f9"
+          ],
+          [
+            "ks_chopin_nocturne_op62_no1",
+            "Chopin",
+            0,
+            "chopin-14c3142fc087",
+            "夜曲 · Op. 62",
+            "#albums/chopin-14c3142fc087"
+          ],
+          [
+            "nifc_79aff8bd947cde",
+            "Wroński",
+            1,
+            "wronski-652fcd1d9fa7",
+            "Lutnia Polska op. 62",
+            "#albums/wronski-652fcd1d9fa7?track=1"
+          ]
+        ]
+      },
+      "albums": {
+        "old": 3,
+        "new": 3,
+        "otherOld": 2,
+        "otherNew": 2,
+        "otherOldTop": 2,
+        "otherNewTop": 2
+      },
+      "series": {
+        "old": 0,
+        "new": 0,
+        "otherOld": 0,
+        "otherNew": 0,
+        "otherOldTop": 0,
+        "otherNewTop": 0
+      },
+      "score": {
+        "old": 9,
+        "new": 9,
+        "otherOld": 3,
+        "otherNew": 3,
+        "otherOldTop": 3,
+        "otherNewTop": 3
+      }
+    },
+    "Op. 67": {
+      "works": {
+        "old": 122,
+        "new": 122,
+        "otherOld": 121,
+        "otherNew": 121,
+        "otherOldTop": 24,
+        "otherNewTop": 23
+      },
+      "browse": {
+        "old": 3,
+        "new": 4,
+        "otherOld": 3,
+        "otherNew": 3,
+        "otherOldTop": 3,
+        "otherNewTop": 3,
+        "oldRows": [
+          [
+            "mutopia_497",
+            "Beethoven",
+            1,
+            "beethoven-ef06e9811a46",
+            "Symphony no. 5, Piano reduction",
+            "#albums/beethoven-ef06e9811a46?track=1"
+          ],
+          [
+            "nifc_e3847500c3972c",
+            "Chopin",
+            0,
+            "chopin-1a0a4fff954e",
+            "玛祖卡 · Op. 67",
+            "#albums/chopin-1a0a4fff954e"
+          ],
+          [
+            "pdmx_128179",
+            "Beethoven",
+            0,
+            "beethoven-536b2749afef",
+            "第五交响曲《命运》· Op. 67 · 钢琴改编",
+            "#albums/beethoven-536b2749afef"
+          ]
+        ],
+        "newRows": [
+          [
+            "mendelssohn_op67_1",
+            "Mendelssohn",
+            0,
+            "mendelssohn-7c01841cd7c0",
+            "无词歌第六册 · Op. 67",
+            "#albums/mendelssohn-7c01841cd7c0"
+          ],
+          [
+            "mutopia_497",
+            "Beethoven",
+            1,
+            "beethoven-ef06e9811a46",
+            "Symphony no. 5, Piano reduction",
+            "#albums/beethoven-ef06e9811a46?track=1"
+          ],
+          [
+            "nifc_e3847500c3972c",
+            "Chopin",
+            0,
+            "chopin-1a0a4fff954e",
+            "玛祖卡 · Op. 67",
+            "#albums/chopin-1a0a4fff954e"
+          ],
+          [
+            "pdmx_128179",
+            "Beethoven",
+            0,
+            "beethoven-536b2749afef",
+            "第五交响曲《命运》· Op. 67 · 钢琴改编",
+            "#albums/beethoven-536b2749afef"
+          ]
+        ]
+      },
+      "albums": {
+        "old": 3,
+        "new": 4,
+        "otherOld": 3,
+        "otherNew": 3,
+        "otherOldTop": 3,
+        "otherNewTop": 3
+      },
+      "series": {
+        "old": 0,
+        "new": 0,
+        "otherOld": 0,
+        "otherNew": 0,
+        "otherOldTop": 0,
+        "otherNewTop": 0
+      },
+      "score": {
+        "old": 9,
+        "new": 15,
+        "otherOld": 9,
+        "otherNew": 9,
+        "otherOldTop": 9,
+        "otherNewTop": 9
+      }
+    },
+    "Op. 85": {
+      "works": {
+        "old": 75,
+        "new": 75,
+        "otherOld": 74,
+        "otherNew": 74,
+        "otherOldTop": 23,
+        "otherNewTop": 23
+      },
+      "browse": {
+        "old": 2,
+        "new": 2,
+        "otherOld": 1,
+        "otherNew": 1,
+        "otherOldTop": 1,
+        "otherNewTop": 1,
+        "oldRows": [
+          [
+            "lib_f346def7a2291f",
+            "Dvořák",
+            0,
+            "dvorak-dffa025bbcb6",
+            "诗意音画 · Op. 85",
+            "#albums/dvorak-dffa025bbcb6"
+          ],
+          [
+            "mutopia_1744",
+            "Mendelssohn",
+            1,
+            "mendelssohn-57c06588fc31",
+            "Lieder ohne Worte, Op.85 No.1 · Op. 85, No. 1",
+            "#albums/mendelssohn-57c06588fc31?track=1"
+          ]
+        ],
+        "newRows": [
+          [
+            "mutopia_1744",
+            "Mendelssohn",
+            0,
+            "mendelssohn-57c06588fc31",
+            "无词歌第七册 · Op. 85",
+            "#albums/mendelssohn-57c06588fc31"
+          ],
+          [
+            "lib_f346def7a2291f",
+            "Dvořák",
+            0,
+            "dvorak-dffa025bbcb6",
+            "诗意音画 · Op. 85",
+            "#albums/dvorak-dffa025bbcb6"
+          ]
+        ]
+      },
+      "albums": {
+        "old": 2,
+        "new": 2,
+        "otherOld": 1,
+        "otherNew": 1,
+        "otherOldTop": 1,
+        "otherNewTop": 1
+      },
+      "series": {
+        "old": 0,
+        "new": 0,
+        "otherOld": 0,
+        "otherNew": 0,
+        "otherOldTop": 0,
+        "otherNewTop": 0
+      },
+      "score": {
+        "old": 7,
+        "new": 12,
+        "otherOld": 6,
+        "otherNew": 6,
+        "otherOldTop": 6,
+        "otherNewTop": 6
+      }
+    },
+    "Op. 102": {
+      "works": {
+        "old": 95,
+        "new": 95,
+        "otherOld": 94,
+        "otherNew": 94,
+        "otherOldTop": 23,
+        "otherNewTop": 23
+      },
+      "browse": {
+        "old": 1,
+        "new": 1,
+        "otherOld": 0,
+        "otherNew": 0,
+        "otherOldTop": 0,
+        "otherNewTop": 0,
+        "oldRows": [
+          [
+            "mutopia_589",
+            "Mendelssohn",
+            1,
+            "mendelssohn-a6b6f3246755",
+            "Lied Ohne Worte - Opus 102, No. 3 · Op. 102",
+            "#albums/mendelssohn-a6b6f3246755?track=1"
+          ]
+        ],
+        "newRows": [
+          [
+            "mendelssohn_op102_1",
+            "Mendelssohn",
+            0,
+            "mendelssohn-a6b6f3246755",
+            "无词歌第八册 · Op. 102",
+            "#albums/mendelssohn-a6b6f3246755"
+          ]
+        ]
+      },
+      "albums": {
+        "old": 1,
+        "new": 1,
+        "otherOld": 0,
+        "otherNew": 0,
+        "otherOldTop": 0,
+        "otherNewTop": 0
+      },
+      "series": {
+        "old": 0,
+        "new": 0,
+        "otherOld": 0,
+        "otherNew": 0,
+        "otherOldTop": 0,
+        "otherNewTop": 0
+      },
+      "score": {
+        "old": 1,
+        "new": 6,
+        "otherOld": 0,
+        "otherNew": 0,
+        "otherOldTop": 0,
+        "otherNewTop": 0
+      }
+    }
+  }
+}

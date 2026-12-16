@@ -1,5 +1,5 @@
 import { albums } from '../../store/featured';
-import { editionSearchNames } from '../../../catalog/search';
+import { editionSearchNames, matchSong } from '../../../catalog/search';
 import indexUrl from '../../../catalog/works/index.json.gz?url&no-inline';
 import { availability, type Work, type WorkQuery, type Result } from './types';
 
@@ -105,11 +105,18 @@ async function load() {
   return (request: WorkQuery): Result => {
     const { term, group, state, offset, limit, id } = request;
     const { words, part, number, key, author, explicitMovement } = query(term, authors, surnames);
+    const song = matchSong(term);
+    function songParts(w: Work) {
+      if (!song || !w.links.length || !w.scores.some(([id]) => song(id) !== undefined)) return;
+      return w.links.flatMap((group, i) => group.some(song) ? [i+1] : []);
+    }
     const named = term && !explicitMovement ? namedScores.get(fold(term)) : undefined;
     // Only inspect the visible page. Show the matching movement even when the
     // parent suite is known by a different name, e.g. Clair de lune.
     function matchedPart(w: Work) {
       if (!term || !w.parts.length) return 0;
+      const selected = songParts(w);
+      if (selected) return selected.length === 1 ? selected[0] : 0;
       if (named) {
         // A named edition can use a different numbering from the collected
         // works. Only follow it if it identifies a single reviewed position.
@@ -142,6 +149,11 @@ async function load() {
       if (request.author && w.author !== request.author) continue;
       if (group && !w.groups.includes(group)) continue;
       if (state && (state === 'available' ? !w.scores.length : status !== state)) continue;
+      const selected = songParts(w);
+      if (selected) {
+        if (selected.length) matches[0].push(w);
+        continue;
+      }
       // A title may name another composer (Le tombeau de Couperin) or
       // count pieces across books. Keep exact reviewed names in either case.
       const exact = named && w.scores.some(([id]) => named.has(id));

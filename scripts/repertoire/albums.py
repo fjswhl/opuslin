@@ -84,9 +84,9 @@ def score_order(score):
 
 def build_albums(works, rows):
     groups = defaultdict(list)
-    # Two PDMX labels refer to sonatas already represented by Mutopia.
-    # Preserve their previous public URLs after grouping the editions.
+    # Preserve URLs of former one-edition albums after grouping the editions.
     merged = {
+        ("Mendelssohn", "无词歌"): ("Mendelssohn", "无词歌 · Op. 19"),
         ("Beethoven", "钢琴奏鸣曲 · Op. 78"): ("Beethoven", "Sonata No. 24 · Op. 78"),
         ("Beethoven", "钢琴奏鸣曲 · Op. 111"): ("Beethoven", "Sonata No. 32 · Op. 111"),
     }
