@@ -38,6 +38,7 @@ BACH_MEMBERS = {page: (volume, pos) for volume, pages in BACH_GROUPS.items()
 # shows the six S.171a readings and the three later Gnossiennes, still unfilled.
 ALBUM_POSITIONS = {2592: (7, 8, 9, 10, 11, 12), 7506: (1, 2, 3)}
 ALBUM_TITLES = {
+    1087323: ("洗衣妇的一天 · 四首小品（早期版）", "Thumbnail Sketches of a Day in the Life of a Washerwoman · Early version"),
     2707: ("少年曲集 · Op. 68", "Album for the Young · Op. 68"),
     19418: ("儿童曲集 · Op. 39", "Children’s Album · Op. 39"),
     7428: ("三首高雅圆舞曲", "Trois valses distinguées du précieux dégoûté"),

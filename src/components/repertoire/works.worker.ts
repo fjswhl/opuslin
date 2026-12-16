@@ -3,7 +3,8 @@ import indexUrl from '../../../catalog/works/index.json.gz?url&no-inline';
 import { availability, type Work, type WorkQuery, type Result } from './types';
 
 const genres = {
-  钢琴奏鸣曲: 'sonata', 奏鸣曲: 'sonata', 夜曲: 'nocturne', 练习曲: 'etude', 前奏曲: 'prelude',
+  钢琴奏鸣曲: 'sonata', 奏鸣曲: 'sonata', 小夜曲: 'serenad', 夜曲: 'nocturne',
+  练习曲: 'etude', 前奏曲: 'prelude',
   赋格: 'fug', 圆舞曲: 'waltz', 华尔兹: 'waltz', 玛祖卡: 'mazurka', 叙事曲: 'ballade',
   协奏曲: 'concerto', 变奏曲: 'variation', 波兰舞曲: 'polonaise', 谐谑曲: 'scherzo',
   即兴曲: 'impromptu', 幻想曲: 'fantas', 小步舞曲: 'minuet', 组曲: 'suite',

@@ -37,6 +37,14 @@ FEATURED = {
 }
 
 
+# Each group is a selection of independent pieces in recital order.
+JOPLIN_COLLECTIONS = {
+    "拉格泰姆 · 1900–1906": ("joplin-rags-1900", "Ragtime · 1900–1906"),
+    "拉格泰姆 · 1907–1917": ("joplin-rags-1907", "Ragtime · 1907–1917"),
+    "进行曲与圆舞曲": ("joplin-marches-waltzes", "Marches and Waltzes"),
+}
+
+
 def natural(text):
     return [int(x) if x.isdigit() else x.casefold() for x in re.split(r'(\d+)', text)]
 
@@ -91,7 +99,8 @@ def build_albums(works, rows):
         author, name = key
         ids = {s["id"] for s in scores}
         pages = {by_score[sid]["id"]: by_score[sid] for sid in ids if sid in by_score}
-        slug, english = FEATURED.get(key, (album_id(key), ""))
+        recital = JOPLIN_COLLECTIONS.get(name) if author == "Joplin" else None
+        slug, english = recital or FEATURED.get(key, (album_id(key), ""))
         # Only use movement positions when the full set of associations is exact.
         # The two WTC volumes span 24 separate work pages each.
         ordered = sorted(pages.values(), key=lambda w: natural(w["opus"]))
@@ -116,10 +125,13 @@ def build_albums(works, rows):
                 english = ordered[0]["title"]
         else:
             # Retain unlinked scores too. A collection label alone cannot establish completeness.
-            for s in sorted(scores, key=score_order):
+            for s in scores if recital else sorted(scores, key=score_order):
                 row = dict(scores=[edition(s["id"])])
                 if s["id"] in by_score:
-                    row["page"] = by_score[s["id"]]["id"]
+                    work = by_score[s["id"]]
+                    row["page"] = work["id"]
+                    if slug == "joplin-ragtime" and not s.get("nameEn") and work["cn"]:
+                        row.update(name=work["cn"], en=s["name"])
                 tracks.append(row)
         # A set can mix editions with different terms. Credit only the selected file.
         for track in tracks:
