@@ -34,3 +34,19 @@ cmp "$work/voices.json" "$batch/voices.json"
 python3 artifacts/repertoire/classic-titles/verify.py --scope "$batch" "$origin" "$work/mobile"
 python3 artifacts/repertoire/classic-titles/verify.py --scope "$batch" "$origin" "$work/desktop" --desktop
 ~~~
+
+## Publication and listening
+
+[Deployment and catalogue readbacks](publication.json) identify the release at f65fc47. Four existing catalogue numbers and paths remained stable. All ten changed files matched the local digests before the database update. The six additions and the six movements of the two repaired works were fetched via the public API afterwards.
+
+- [Mobile](mobile.png) and [desktop](desktop.png) checks covered [45 queries per viewport](search.json), all 13 original links and 13 saved scores. We ran 43 more familiar-name queries on mobile. The [production queue](production.json) opened each of the eight works and played the right tracks. [Library links](library.json) opened the expected score files.
+- [Uninterrupted performances](through.json) cover 29 minutes and 6 seconds at normal speed with no seeking. Chrome produced the same 15,510 attacks and pitch counts as the performance exports for all 13 scores. [Both MIDI exports](exports.json) were checked for each piece. Score mode has 15,605 attacks. The 95 extra strokes all belong to duration-dependent ornaments in Wyman. The [H. 286 passages](turns.json) were also replayed from the three individual MusicXML scores.
+
+For the full-length check, pass every ID, including retained scores, to the shared script. Run it against this release to reproduce these particular queues. Completing the three albums changes the titles and positions visible in work searches.
+
+~~~sh
+verify=artifacts/repertoire/verify
+python3 "$verify/through.py" "$batch" "$origin" "$work/through" $(tail -n +2 "$batch/catalogue.tsv" | cut -f7)
+python3 "$verify/check.py" "$batch" through "$work/through" "$work/through.json"
+python3 "$verify/check.py" "$batch"
+~~~

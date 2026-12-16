@@ -1,0 +1,111 @@
+{
+  "dvorak-ff3cc356592b": {
+    "album": "dvorak-ff3cc356592b",
+    "page": 22848,
+    "composer": "Dvořák",
+    "collection": "八首幽默曲 · Op. 101",
+    "numbers": {
+      "dvorak_op101_7": "3185"
+    },
+    "pieces": 1,
+    "opened": "dvorak_op101_7",
+    "sha256": "3dc358f73e7d6247523de74a5baac697fd252895e963ea16e5fec894e45b24f7",
+    "origin": "https://opuslin.uk"
+  },
+  "ellmenreich-64f1a657186e": {
+    "album": "ellmenreich-64f1a657186e",
+    "page": 192896,
+    "composer": "Ellmenreich",
+    "collection": "音乐风俗画 · Op. 14",
+    "numbers": {
+      "ellmenreich_op14_4": "3186"
+    },
+    "pieces": 1,
+    "opened": "ellmenreich_op14_4",
+    "sha256": "ad12a20c2c8ca837e6cb2642fa917370150170b099a2115c7dd12f2dd62bbe75",
+    "origin": "https://opuslin.uk"
+  },
+  "oesten-d3adf49b06d8": {
+    "album": "oesten-d3adf49b06d8",
+    "page": 505972,
+    "composer": "Oesten",
+    "collection": "童年情景 · Op. 202",
+    "numbers": {
+      "oesten_op202_4": "3187"
+    },
+    "pieces": 1,
+    "opened": "oesten_op202_4",
+    "sha256": "c264b62425fb219272e2b0bc8f2b66bc12a9e22e19ed45f1f258c436c39fe056",
+    "origin": "https://opuslin.uk"
+  },
+  "grieg-b5d356ccd7f1": {
+    "album": "grieg-b5d356ccd7f1",
+    "page": 1778,
+    "composer": "Grieg",
+    "collection": "抒情小品 · Op. 43",
+    "numbers": {
+      "pdmx_5194291": "631",
+      "grieg_op43_6": "3188"
+    },
+    "pieces": 2,
+    "opened": "grieg_op43_6",
+    "sha256": "bc86a7d110b0234160763a534eabbd6519615b190732676c45b605131519037c",
+    "origin": "https://opuslin.uk"
+  },
+  "rubinstein-40af80d38b2e": {
+    "album": "rubinstein-40af80d38b2e",
+    "page": 6766,
+    "composer": "Rubinstein",
+    "collection": "两首旋律 · Op. 3",
+    "numbers": {
+      "rubinstein_op3_1": "3189"
+    },
+    "pieces": 1,
+    "opened": "rubinstein_op3_1",
+    "sha256": "5805346e4607629a73c6a59c4507db0eb2a04d90293f180a58f00bacfaed85d6",
+    "origin": "https://opuslin.uk"
+  },
+  "wyman-e51af105600e": {
+    "album": "wyman-e51af105600e",
+    "page": 131397,
+    "composer": "Wyman",
+    "collection": "银波 · Op. 39",
+    "numbers": {
+      "wyman_op39": "3190"
+    },
+    "pieces": 1,
+    "opened": "wyman_op39",
+    "sha256": "5263f1a8bb4003bc5334be108853bccb3016a1311073038ef8065151ce21f818",
+    "origin": "https://opuslin.uk"
+  },
+  "c-p-e-bach-e22c90387d6f": {
+    "album": "c-p-e-bach-e22c90387d6f",
+    "page": 1283540,
+    "composer": "C. P. E. Bach",
+    "collection": "键盘奏鸣曲 · H. 286",
+    "numbers": {
+      "imslp_cpe-bach-sonata-h286-1": "2607",
+      "imslp_cpe-bach-sonata-h286-2": "2608",
+      "imslp_cpe-bach-sonata-h286-3": "2609"
+    },
+    "pieces": 3,
+    "opened": "imslp_cpe-bach-sonata-h286-1",
+    "sha256": "933ff622b8ca3e4154b14f9077c5a9169ccdb3c94cc0d6a3b33f0cba5f0e7bb6",
+    "origin": "https://opuslin.uk"
+  },
+  "lili-boulanger-efb6dc9647dd": {
+    "album": "lili-boulanger-efb6dc9647dd",
+    "page": 32360,
+    "composer": "Lili Boulanger",
+    "collection": "三首钢琴小品",
+    "numbers": {
+      "imslp_boulanger-cortege": "2637",
+      "imslp_boulanger-dun-jardin-clair": "2638",
+      "imslp_boulanger-dun-vieux-jardin": "2639"
+    },
+    "pieces": 3,
+    "opened": "imslp_boulanger-dun-vieux-jardin",
+    "sha256": "1f618c18cad323cdcda0c5c929d12ee5eb34ed164021333506ec738ff4d7cf5e",
+    "origin": "https://opuslin.uk"
+  }
+}
