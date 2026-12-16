@@ -46,7 +46,7 @@ async function openSource({ id, mode }: StandRequest, direct: boolean, signal: A
     };
   }
   if (!id) throw Error('No public score');
-  const preset = await getPreset(id, { forOffline: true, signal });
+  const preset = await getPreset(id, signal);
   signal.throwIfAborted();
   const { lyCode, importedScore } = await loadPresetSource(preset, signal);
   signal.throwIfAborted();

@@ -63,18 +63,19 @@ const editionUrls = import.meta.glob<string>('../../catalog/works/editions/*.ly'
   query: '?url&no-inline', import: 'default', eager: true,
 });
 
-export async function getPreset(id: string, options?: { forOffline?: boolean; signal?: AbortSignal }): Promise<ScorePreset> {
+export async function getPreset(id: string, signal?: AbortSignal): Promise<ScorePreset> {
   const edition = editions.scores.find(score => score.id === id);
   if (edition) return { ...edition, url: editionUrls['../../catalog/works/editions/' + edition.file] };
   const cached = known.get(id);
   const path = '/api/catalog/scores/' + encodeURIComponent(id);
   if (cached && cached.expires > Date.now()) {
-    // A stand opened from search needs the single-score URL on offline reload.
-    if (options?.forOffline && navigator.onLine && navigator.serviceWorker?.controller)
+    // The editor and stand can open from list data, but a reload requests
+    // the single-score URL. Warm it only for scores the user actually opens.
+    if (navigator.onLine && 'serviceWorker' in navigator)
       void fetch(path, { priority: 'low' }).catch(() => {});
     return cached.score;
   }
-  return remember(await read<ScorePreset>(path, options?.signal));
+  return remember(await read<ScorePreset>(path, signal));
 }
 
 interface Page<T> {

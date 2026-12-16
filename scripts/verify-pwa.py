@@ -185,6 +185,12 @@ with TemporaryDirectory() as profile, sync_playwright() as pw:
     expect(page.locator(".score-card").first).to_be_visible()
     page.locator(".score-card").first.click()
     assert download_score(page) == source.decode()
+    # The in-memory catalogue is lost on a direct editor reload. The opened
+    # score must have its own metadata cached, even when selected from a list.
+    page.reload(wait_until="domcontentloaded")
+    expect(page.locator("#renderBtn")).to_be_enabled(timeout=15000)
+    assert download_score(page) == source.decode()
+    report["offlineEditorFromCatalog"] = True
     if args.playback:
         expect(page.locator(".follow-system").first).to_be_visible(timeout=60000)
         page.screenshot(path=args.output/"offline-score.png")
