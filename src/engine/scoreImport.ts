@@ -341,6 +341,15 @@ function joinScheduledTies(notes: PendingNote[], starts: Set<PendingNote>, stops
   const key = (ticks: number, staff: string, midi: number) => [ticks, staff, midi].join('/');
   const sources = new Map<string, PendingNote | null>();
   const targets = new Map<string, PendingNote | null>();
+  // A grace arpeggio can anticipate several notes of one chord. The first
+  // key is held while the remaining grace notes sound. Index by written
+  // onset before borrowing time, and reject repeated notes on that key.
+  const graces = new Map<string, PendingNote | null>();
+  for (const n of notes) {
+    if (!n.grace) continue;
+    const id = key(n.at, n.staff, n.midi);
+    graces.set(id, starts.has(n) && !graces.has(id) ? n : null);
+  }
   for (const n of starts) {
     const tail = n.continuations?.at(-1) ?? n;
     const id = key(n.ticks + n.durationTicks, tail.staff, n.midi);
@@ -354,16 +363,15 @@ function joinScheduledTies(notes: PendingNote[], starts: Set<PendingNote>, stops
   const joined = new Set<PendingNote>();
   for (const n of stops.sort((a, b) => b.ticks - a.ticks)) {
     const id = key(n.ticks, n.staff, n.midi);
-    const prev = sources.get(id);
+    const prev = sources.has(id) ? sources.get(id) : graces.get(key(n.at, n.staff, n.midi));
     if (!prev || targets.get(id) !== n || n.grace || prev.ornament || n.ornament) continue;
     if (prev.grace) {
-      // The last grace chord may tie into the main chord. Their written
-      // onsets coincide, but the two durations only touch after scheduling.
-      if (prev.at !== n.at || prev.mark.voice !== n.mark.voice) continue;
+      // A held key may pass to an inner voice on the same staff.
+      if (prev.at !== n.at || prev.ticks + prev.durationTicks > n.ticks) continue;
     } else if ((prev.continuations?.at(-1) ?? prev).voice === n.voice) continue;
     prev.heads.push(...n.heads);
     (prev.continuations ??= []).push({ ticks: n.ticks, staff: n.staff, voice: n.voice }, ...(n.continuations ?? []));
-    prev.durationTicks += n.durationTicks;
+    prev.durationTicks = n.ticks + n.durationTicks - prev.ticks;
     prev.mark.tied = true;
     joined.add(n);
   }

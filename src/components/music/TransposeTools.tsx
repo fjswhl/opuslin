@@ -27,7 +27,8 @@ import { Checkbox } from '../ui/checkbox';
 import './transpose.css';
 
 const VersionPanel = lazy(() => import('./KeyVersions'));
-const ExportPanel = lazy(() => import('./ScoreExport'));
+const loadExportPanel = () => import('./ScoreExport');
+const ExportPanel = lazy(loadExportPanel);
 const small = window.matchMedia('(max-width: 880px), (max-height: 680px)');
 function watch(change: () => void) {
   small.addEventListener('change', change);
@@ -253,6 +254,11 @@ function KeyPanel({ panel, state, publishableKey, show, score, title, disabled, 
 
 export function TransposeTools(props: Controls) {
   const { panel, show, disabled } = props;
+  // A deployment during a long performance can retire this build's chunks
+  // before the first export. Warm the module only when a score is open.
+  useEffect(() => {
+    void loadExportPanel().catch(() => {});
+  }, []);
   const mobile = useSyncExternalStore(watch, () => small.matches);
   const trigger = useRef<HTMLButtonElement>(null);
   const focus = useRef<HTMLElement | null>(null);

@@ -1,0 +1,690 @@
+{
+  "phone": {
+    "search": {
+      "origin": "https://opuslin.uk",
+      "mode": "phone",
+      "searches": [
+        {
+          "query": "拉威尔 夜之幽灵",
+          "id": "pdmx_5251622",
+          "href": "#works/2576",
+          "api": 1
+        },
+        {
+          "query": "Gaspard de la nuit",
+          "id": "pdmx_5251622",
+          "href": "#works/2576",
+          "api": 1
+        },
+        {
+          "query": "夜之幽灵 水妖",
+          "id": "pdmx_5251622",
+          "href": "#works/2576?part=1",
+          "api": 1
+        },
+        {
+          "query": "夜之幽灵 绞刑架",
+          "id": "pdmx_5251622",
+          "href": "#works/2576?part=2",
+          "api": 1
+        },
+        {
+          "query": "夜之幽灵 斯卡博",
+          "id": "pdmx_5251622",
+          "href": "#works/2576?part=3",
+          "api": 1
+        },
+        {
+          "query": "夜之加斯帕尔",
+          "id": "pdmx_5251622",
+          "href": "#works/2576",
+          "api": 1
+        },
+        {
+          "query": "拉威尔水妖",
+          "id": "pdmx_5251622",
+          "href": "#works/2576?part=1",
+          "api": 1
+        },
+        {
+          "query": "拉威尔 绞刑架",
+          "id": "pdmx_5251622",
+          "href": "#works/2576?part=2",
+          "api": 1
+        },
+        {
+          "query": "Scarbo",
+          "id": "pdmx_5251622",
+          "href": "#works/2576?part=3",
+          "api": 1
+        },
+        {
+          "query": "夜之幽灵 第三乐章",
+          "id": "pdmx_5251622",
+          "href": "#works/2576?part=3"
+        },
+        {
+          "query": "史卡博",
+          "id": "pdmx_5251622",
+          "href": "#works/2576?part=3",
+          "api": 1
+        },
+        {
+          "query": "Le Gibet",
+          "id": "pdmx_5251622",
+          "href": "#works/2576?part=2",
+          "api": 1
+        },
+        {
+          "query": "拉威尔 库普兰之墓",
+          "id": "pdmx_5145647",
+          "href": "#works/4975",
+          "api": 1
+        },
+        {
+          "query": "Le tombeau de Couperin",
+          "id": "pdmx_5145647",
+          "href": "#works/4975",
+          "api": 1
+        },
+        {
+          "query": "库普兰之墓 前奏曲",
+          "id": "pdmx_5145647",
+          "href": "#works/4975?part=1",
+          "api": 1
+        },
+        {
+          "query": "库普兰之墓 赋格",
+          "id": "pdmx_5145647",
+          "href": "#works/4975?part=2",
+          "api": 1
+        },
+        {
+          "query": "库普兰之墓 福拉纳舞曲",
+          "id": "pdmx_5145647",
+          "href": "#works/4975?part=3",
+          "api": 1
+        },
+        {
+          "query": "库普兰之墓 里戈东舞曲",
+          "id": "pdmx_5145647",
+          "href": "#works/4975?part=4",
+          "api": 1
+        },
+        {
+          "query": "库普兰之墓 小步舞曲",
+          "id": "pdmx_5145647",
+          "href": "#works/4975?part=5",
+          "api": 1
+        },
+        {
+          "query": "库普兰之墓 托卡塔",
+          "id": "pdmx_5145647",
+          "href": "#works/4975?part=6",
+          "api": 1
+        },
+        {
+          "query": "庫普蘭之墓",
+          "id": "pdmx_5145647",
+          "href": "#works/4975",
+          "api": 1
+        },
+        {
+          "query": "库普兰之墓 第六乐章",
+          "id": "pdmx_5145647",
+          "href": "#works/4975?part=6"
+        },
+        {
+          "query": "Rigaudon Ravel",
+          "id": "pdmx_5145647",
+          "href": "#works/4975?part=4",
+          "api": 1
+        },
+        {
+          "query": "拉威尔 福尔兰舞曲",
+          "id": "pdmx_5145647",
+          "href": "#works/4975?part=3",
+          "api": 1
+        },
+        {
+          "query": "拉威尔 托卡塔",
+          "id": "pdmx_5145647",
+          "href": "#works/4975?part=6",
+          "api": 1
+        },
+        {
+          "query": "拉威尔 小奏鸣曲",
+          "id": "pdmx_5111461",
+          "href": "#works/4841",
+          "api": 1
+        },
+        {
+          "query": "Sonatine",
+          "id": "pdmx_5111461",
+          "href": "#works/4841",
+          "api": 16
+        },
+        {
+          "query": "小奏鸣曲 中板",
+          "id": "pdmx_5111461",
+          "href": "#works/4841?part=1",
+          "api": 1
+        },
+        {
+          "query": "小奏鸣曲 小步舞曲速度",
+          "id": "pdmx_5111461",
+          "href": "#works/4841?part=2",
+          "api": 1
+        },
+        {
+          "query": "小奏鸣曲 活跃的快板",
+          "id": "pdmx_5111461",
+          "href": "#works/4841?part=3",
+          "api": 1
+        },
+        {
+          "query": "Ravel Sonatina",
+          "id": "pdmx_5111461",
+          "href": "#works/4841",
+          "api": 1
+        },
+        {
+          "query": "小奏鸣曲 第二乐章",
+          "id": "pdmx_5111461",
+          "href": "#works/4841?part=2"
+        },
+        {
+          "query": "拉威尔小奏鸣曲",
+          "id": "pdmx_5111461",
+          "href": "#works/4841",
+          "api": 1
+        }
+      ],
+      "legacy": [
+        "pdmx_5251622",
+        "pdmx_5145647",
+        "pdmx_5111461"
+      ],
+      "saved": [
+        "pdmx_5251622",
+        "pdmx_5145647",
+        "pdmx_5111461"
+      ],
+      "errors": [],
+      "browser": "158.0.8127.37"
+    },
+    "cues": [
+      {
+        "id": "pdmx_5251622",
+        "movement": 1,
+        "scoreTime": 2.373686549730855,
+        "bar": 1,
+        "notes": [
+          77,
+          73,
+          80
+        ]
+      },
+      {
+        "id": "pdmx_5251622",
+        "movement": 2,
+        "scoreTime": 376.44071701858405,
+        "bar": 100,
+        "notes": [
+          58,
+          70
+        ]
+      },
+      {
+        "id": "pdmx_5251622",
+        "movement": 3,
+        "scoreTime": 722.2147324205012,
+        "bar": 152,
+        "notes": [
+          31
+        ]
+      },
+      {
+        "id": "pdmx_5145647",
+        "movement": 1,
+        "scoreTime": 2.2303133049110846,
+        "bar": 1,
+        "notes": [
+          64,
+          69
+        ]
+      },
+      {
+        "id": "pdmx_5145647",
+        "movement": 2,
+        "scoreTime": 172.7299435647781,
+        "bar": 98,
+        "notes": [
+          81
+        ]
+      },
+      {
+        "id": "pdmx_5145647",
+        "movement": 3,
+        "scoreTime": 351.62428983895217,
+        "bar": 159,
+        "notes": [
+          59,
+          63,
+          67,
+          64
+        ]
+      },
+      {
+        "id": "pdmx_5145647",
+        "movement": 4,
+        "scoreTime": 635.5490896307111,
+        "bar": 322,
+        "notes": [
+          53,
+          60,
+          64,
+          69
+        ]
+      },
+      {
+        "id": "pdmx_5145647",
+        "movement": 5,
+        "scoreTime": 807.5749480252662,
+        "bar": 450,
+        "notes": [
+          74,
+          76,
+          67,
+          71,
+          74
+        ]
+      },
+      {
+        "id": "pdmx_5145647",
+        "movement": 6,
+        "scoreTime": 1144.2932322457402,
+        "bar": 578,
+        "notes": [
+          76
+        ]
+      },
+      {
+        "id": "pdmx_5111461",
+        "movement": 1,
+        "scoreTime": 2.395574890056032,
+        "bar": 1,
+        "notes": [
+          66,
+          73,
+          78
+        ]
+      },
+      {
+        "id": "pdmx_5111461",
+        "movement": 2,
+        "scoreTime": 225.57209279878467,
+        "bar": 88,
+        "notes": [
+          61,
+          65,
+          73,
+          68
+        ]
+      },
+      {
+        "id": "pdmx_5111461",
+        "movement": 3,
+        "scoreTime": 400.13575434955436,
+        "bar": 170,
+        "notes": [
+          61
+        ]
+      }
+    ]
+  },
+  "desktop": {
+    "search": {
+      "origin": "https://opuslin.uk",
+      "mode": "desktop",
+      "searches": [
+        {
+          "query": "拉威尔 夜之幽灵",
+          "id": "pdmx_5251622",
+          "href": "#works/2576",
+          "api": 1
+        },
+        {
+          "query": "Gaspard de la nuit",
+          "id": "pdmx_5251622",
+          "href": "#works/2576",
+          "api": 1
+        },
+        {
+          "query": "夜之幽灵 水妖",
+          "id": "pdmx_5251622",
+          "href": "#works/2576?part=1",
+          "api": 1
+        },
+        {
+          "query": "夜之幽灵 绞刑架",
+          "id": "pdmx_5251622",
+          "href": "#works/2576?part=2",
+          "api": 1
+        },
+        {
+          "query": "夜之幽灵 斯卡博",
+          "id": "pdmx_5251622",
+          "href": "#works/2576?part=3",
+          "api": 1
+        },
+        {
+          "query": "夜之加斯帕尔",
+          "id": "pdmx_5251622",
+          "href": "#works/2576",
+          "api": 1
+        },
+        {
+          "query": "拉威尔水妖",
+          "id": "pdmx_5251622",
+          "href": "#works/2576?part=1",
+          "api": 1
+        },
+        {
+          "query": "拉威尔 绞刑架",
+          "id": "pdmx_5251622",
+          "href": "#works/2576?part=2",
+          "api": 1
+        },
+        {
+          "query": "Scarbo",
+          "id": "pdmx_5251622",
+          "href": "#works/2576?part=3",
+          "api": 1
+        },
+        {
+          "query": "夜之幽灵 第三乐章",
+          "id": "pdmx_5251622",
+          "href": "#works/2576?part=3"
+        },
+        {
+          "query": "史卡博",
+          "id": "pdmx_5251622",
+          "href": "#works/2576?part=3",
+          "api": 1
+        },
+        {
+          "query": "Le Gibet",
+          "id": "pdmx_5251622",
+          "href": "#works/2576?part=2",
+          "api": 1
+        },
+        {
+          "query": "拉威尔 库普兰之墓",
+          "id": "pdmx_5145647",
+          "href": "#works/4975",
+          "api": 1
+        },
+        {
+          "query": "Le tombeau de Couperin",
+          "id": "pdmx_5145647",
+          "href": "#works/4975",
+          "api": 1
+        },
+        {
+          "query": "库普兰之墓 前奏曲",
+          "id": "pdmx_5145647",
+          "href": "#works/4975?part=1",
+          "api": 1
+        },
+        {
+          "query": "库普兰之墓 赋格",
+          "id": "pdmx_5145647",
+          "href": "#works/4975?part=2",
+          "api": 1
+        },
+        {
+          "query": "库普兰之墓 福拉纳舞曲",
+          "id": "pdmx_5145647",
+          "href": "#works/4975?part=3",
+          "api": 1
+        },
+        {
+          "query": "库普兰之墓 里戈东舞曲",
+          "id": "pdmx_5145647",
+          "href": "#works/4975?part=4",
+          "api": 1
+        },
+        {
+          "query": "库普兰之墓 小步舞曲",
+          "id": "pdmx_5145647",
+          "href": "#works/4975?part=5",
+          "api": 1
+        },
+        {
+          "query": "库普兰之墓 托卡塔",
+          "id": "pdmx_5145647",
+          "href": "#works/4975?part=6",
+          "api": 1
+        },
+        {
+          "query": "庫普蘭之墓",
+          "id": "pdmx_5145647",
+          "href": "#works/4975",
+          "api": 1
+        },
+        {
+          "query": "库普兰之墓 第六乐章",
+          "id": "pdmx_5145647",
+          "href": "#works/4975?part=6"
+        },
+        {
+          "query": "Rigaudon Ravel",
+          "id": "pdmx_5145647",
+          "href": "#works/4975?part=4",
+          "api": 1
+        },
+        {
+          "query": "拉威尔 福尔兰舞曲",
+          "id": "pdmx_5145647",
+          "href": "#works/4975?part=3",
+          "api": 1
+        },
+        {
+          "query": "拉威尔 托卡塔",
+          "id": "pdmx_5145647",
+          "href": "#works/4975?part=6",
+          "api": 1
+        },
+        {
+          "query": "拉威尔 小奏鸣曲",
+          "id": "pdmx_5111461",
+          "href": "#works/4841",
+          "api": 1
+        },
+        {
+          "query": "Sonatine",
+          "id": "pdmx_5111461",
+          "href": "#works/4841",
+          "api": 16
+        },
+        {
+          "query": "小奏鸣曲 中板",
+          "id": "pdmx_5111461",
+          "href": "#works/4841?part=1",
+          "api": 1
+        },
+        {
+          "query": "小奏鸣曲 小步舞曲速度",
+          "id": "pdmx_5111461",
+          "href": "#works/4841?part=2",
+          "api": 1
+        },
+        {
+          "query": "小奏鸣曲 活跃的快板",
+          "id": "pdmx_5111461",
+          "href": "#works/4841?part=3",
+          "api": 1
+        },
+        {
+          "query": "Ravel Sonatina",
+          "id": "pdmx_5111461",
+          "href": "#works/4841",
+          "api": 1
+        },
+        {
+          "query": "小奏鸣曲 第二乐章",
+          "id": "pdmx_5111461",
+          "href": "#works/4841?part=2"
+        },
+        {
+          "query": "拉威尔小奏鸣曲",
+          "id": "pdmx_5111461",
+          "href": "#works/4841",
+          "api": 1
+        }
+      ],
+      "legacy": [
+        "pdmx_5251622",
+        "pdmx_5145647",
+        "pdmx_5111461"
+      ],
+      "saved": [
+        "pdmx_5251622",
+        "pdmx_5145647",
+        "pdmx_5111461"
+      ],
+      "errors": [],
+      "browser": "158.0.8127.37"
+    },
+    "cues": [
+      {
+        "id": "pdmx_5251622",
+        "movement": 1,
+        "scoreTime": 2.3716388472868637,
+        "bar": 1,
+        "notes": [
+          77,
+          73,
+          80
+        ]
+      },
+      {
+        "id": "pdmx_5251622",
+        "movement": 2,
+        "scoreTime": 376.4204650120898,
+        "bar": 100,
+        "notes": [
+          58,
+          70
+        ]
+      },
+      {
+        "id": "pdmx_5251622",
+        "movement": 3,
+        "scoreTime": 722.2251847651125,
+        "bar": 152,
+        "notes": [
+          31
+        ]
+      },
+      {
+        "id": "pdmx_5145647",
+        "movement": 1,
+        "scoreTime": 2.275752449634616,
+        "bar": 1,
+        "notes": [
+          64,
+          69
+        ]
+      },
+      {
+        "id": "pdmx_5145647",
+        "movement": 2,
+        "scoreTime": 172.8218889478921,
+        "bar": 98,
+        "notes": [
+          81
+        ]
+      },
+      {
+        "id": "pdmx_5145647",
+        "movement": 3,
+        "scoreTime": 351.6681030150414,
+        "bar": 159,
+        "notes": [
+          59,
+          63,
+          67,
+          64
+        ]
+      },
+      {
+        "id": "pdmx_5145647",
+        "movement": 4,
+        "scoreTime": 635.5426954215045,
+        "bar": 322,
+        "notes": [
+          53,
+          60,
+          64,
+          69
+        ]
+      },
+      {
+        "id": "pdmx_5145647",
+        "movement": 5,
+        "scoreTime": 807.5650964557823,
+        "bar": 450,
+        "notes": [
+          74,
+          76,
+          67,
+          71,
+          74
+        ]
+      },
+      {
+        "id": "pdmx_5145647",
+        "movement": 6,
+        "scoreTime": 1144.3102473102063,
+        "bar": 578,
+        "notes": [
+          76
+        ]
+      },
+      {
+        "id": "pdmx_5111461",
+        "movement": 1,
+        "scoreTime": 2.4321789164748027,
+        "bar": 1,
+        "notes": [
+          66,
+          73,
+          78
+        ]
+      },
+      {
+        "id": "pdmx_5111461",
+        "movement": 2,
+        "scoreTime": 225.5731638245783,
+        "bar": 88,
+        "notes": [
+          61,
+          65,
+          73,
+          68
+        ]
+      },
+      {
+        "id": "pdmx_5111461",
+        "movement": 3,
+        "scoreTime": 400.1377375478272,
+        "bar": 170,
+        "notes": [
+          61
+        ]
+      }
+    ]
+  }
+}

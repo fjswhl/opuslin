@@ -5,11 +5,12 @@ import tailwindcss from '@tailwindcss/vite';
 
 import { listeningPages } from './scripts/listening-pages.mjs';
 import { opuslinPwa } from './scripts/pwa-build.mjs';
+import { offlineDictionaries } from './scripts/offline-dictionaries.mjs';
 import { lilypondWasm } from './scripts/lilypond-wasm.mjs';
 import { licenses } from './scripts/licenses.mjs';
 
 export default defineConfig({
-  plugins: [react(), tailwindcss(), lilypondWasm(), licenses(), listeningPages(), opuslinPwa()],
+  plugins: [react(), tailwindcss(), lilypondWasm(), licenses(), listeningPages(), offlineDictionaries(), opuslinPwa()],
   resolve: {
     alias: { '@': fileURLToPath(new URL('./src', import.meta.url)) },
   },

@@ -105,18 +105,18 @@ report = {}
 with TemporaryDirectory() as profile, sync_playwright() as pw:
     ctx = pw.chromium.launch_persistent_context(profile,channel=os.environ.get("PIANORA_BROWSER","chromium"),locale="zh-CN",accept_downloads=True)
     page = ctx.new_page()
-    page.goto(origin + "/#library")
+    page.goto(origin + "/#browse/scores")
     page.wait_for_function("!!navigator.serviceWorker.controller")
     release = 'meta[name="qa-release"]'
     other = ctx.new_page()
     # The editor fetches engraving and model runtimes on demand. Keep
     # both tabs on the library until installation traffic is measured.
-    other.goto(origin + "/#library")
+    other.goto(origin + "/#browse/scores")
     expect(other.locator(release)).to_have_attribute("content", "0")
     revision = 1
     page.reload(wait_until="commit")
     expect(page.locator(release)).to_have_attribute("content", "1", timeout=45000)
-    expect(page).to_have_url(origin + "/#library")
+    expect(page).to_have_url(origin + "/#browse/scores")
     assert not other.is_closed()
     other.close()
     report["legacyUpgradeOnSingleRefresh"] = True
@@ -180,7 +180,7 @@ with TemporaryDirectory() as profile, sync_playwright() as pw:
     ctx.set_offline(True)
     page.close()
     page = ctx.new_page()
-    page.goto(origin + "/#library")
+    page.goto(origin + "/#browse/scores")
     expect(page.locator(".pwa-offline")).to_be_visible()
     expect(page.locator(".score-card").first).to_be_visible()
     page.locator(".score-card").first.click()
@@ -218,7 +218,7 @@ with TemporaryDirectory() as profile, sync_playwright() as pw:
     down = False
     # A failed install leaves the complete offline shell available.
     other = ctx.new_page()
-    other.goto(origin + "/#library")
+    other.goto(origin + "/#browse/scores")
     revision = 2
     update = """async()=>{const reg=await navigator.serviceWorker.ready;
       const result=new Promise(resolve=>reg.addEventListener('updatefound',()=>{const w=reg.installing;

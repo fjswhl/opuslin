@@ -1,0 +1,156 @@
+{
+  "pdmx_101607": {
+    "id": "pdmx_101607",
+    "origin": "https://opuslin.uk",
+    "browser": "158.0.8127.37",
+    "sha256": "9d8f2aeda5cb597cee4c8b446c1e506bd4e251e38be993e4b5c3c6c56830f694",
+    "duration": 132.86658016410505,
+    "expectedAttacks": 820,
+    "pitchCountsSha256": "06781b1894227a5ec7997536a16ef87d735cda9a700f52fc832b4cbd7b83cf4e",
+    "attacks": 820,
+    "seconds": 132.8,
+    "elapsed": 133.813,
+    "firstBar": 1,
+    "lastBar": 31,
+    "peak": 0.5546908378601074,
+    "distinctBars": 31,
+    "audibleWindows": 14,
+    "errors": [],
+    "scoreAttacks": 820,
+    "scorePitchCountsSha256": "06781b1894227a5ec7997536a16ef87d735cda9a700f52fc832b4cbd7b83cf4e"
+  },
+  "pdmx_113076": {
+    "id": "pdmx_113076",
+    "origin": "https://opuslin.uk",
+    "browser": "158.0.8127.37",
+    "sha256": "c2f72f64fd21ea8dd367b98d76f95b390cdb7fdb3fbc8718c8d961bc48861de4",
+    "duration": 181.04726103623236,
+    "expectedAttacks": 1039,
+    "pitchCountsSha256": "68ff1fcddaa06ff344828d70091e9f664bcdef2754da1280e3ed1d5d0e25618e",
+    "attacks": 1039,
+    "seconds": 181,
+    "elapsed": 182.0155,
+    "firstBar": 1,
+    "lastBar": 64,
+    "peak": 0.4995917081832886,
+    "distinctBars": 64,
+    "audibleWindows": 19,
+    "errors": [],
+    "scoreAttacks": 1039,
+    "scorePitchCountsSha256": "68ff1fcddaa06ff344828d70091e9f664bcdef2754da1280e3ed1d5d0e25618e"
+  },
+  "grieg_op43_2": {
+    "id": "grieg_op43_2",
+    "origin": "https://opuslin.uk",
+    "browser": "158.0.8127.37",
+    "sha256": "65503d20098eb5cb0e8daecdab710112ab85ba354e47ff07c53b1e7a9420c7b6",
+    "duration": 52.692507108491014,
+    "expectedAttacks": 434,
+    "pitchCountsSha256": "66a5981c57dc8a7f4d93149424ed4f5a1cf72936ca8f10faa867c92973ef1455",
+    "attacks": 434,
+    "seconds": 52.6,
+    "elapsed": 53.68570000004768,
+    "firstBar": 1,
+    "lastBar": 30,
+    "peak": 0.48844313621520996,
+    "distinctBars": 30,
+    "audibleWindows": 6,
+    "errors": [],
+    "scoreAttacks": 434,
+    "scorePitchCountsSha256": "66a5981c57dc8a7f4d93149424ed4f5a1cf72936ca8f10faa867c92973ef1455"
+  },
+  "dvorak_op101_3": {
+    "id": "dvorak_op101_3",
+    "origin": "https://opuslin.uk",
+    "browser": "158.0.8127.37",
+    "sha256": "5395d548583a6d99370a21d5b0cbd155a1f739a951a7442ea4f5422135a1bbe7",
+    "duration": 184.29816168155702,
+    "expectedAttacks": 1440,
+    "pitchCountsSha256": "16fc29488e23a313be85e214b097221c005bbe7c9ec7be92fab81b91df0ed9af",
+    "attacks": 1440,
+    "seconds": 184.2,
+    "elapsed": 185.28939999985695,
+    "firstBar": 1,
+    "lastBar": 70,
+    "peak": 0.5414365530014038,
+    "distinctBars": 70,
+    "audibleWindows": 19,
+    "returns": [
+      [
+        8,
+        1
+      ],
+      [
+        24,
+        9
+      ],
+      [
+        44,
+        33
+      ]
+    ],
+    "errors": [],
+    "scoreAttacks": 1440,
+    "scorePitchCountsSha256": "16fc29488e23a313be85e214b097221c005bbe7c9ec7be92fab81b91df0ed9af"
+  },
+  "dvorak_op101_5": {
+    "id": "dvorak_op101_5",
+    "origin": "https://opuslin.uk",
+    "browser": "158.0.8127.37",
+    "sha256": "5dfff5dc6cfa5d100038204688940ef977909081563de90f38228228ba7d052f",
+    "duration": 182.36334566901564,
+    "expectedAttacks": 2361,
+    "pitchCountsSha256": "939963c63688419be2d6b402bb9f39ef586a4f6681df29354cbf708e4b41206a",
+    "attacks": 2361,
+    "seconds": 182.3,
+    "elapsed": 183.37559999990464,
+    "firstBar": 1,
+    "lastBar": 197,
+    "peak": 0.5898356437683105,
+    "distinctBars": 197,
+    "audibleWindows": 19,
+    "returns": [
+      [
+        64,
+        57
+      ],
+      [
+        72,
+        65
+      ],
+      [
+        144,
+        137
+      ]
+    ],
+    "errors": [],
+    "scoreAttacks": 2361,
+    "scorePitchCountsSha256": "939963c63688419be2d6b402bb9f39ef586a4f6681df29354cbf708e4b41206a"
+  },
+  "dvorak_op101_8": {
+    "id": "dvorak_op101_8",
+    "origin": "https://opuslin.uk",
+    "browser": "158.0.8127.37",
+    "sha256": "1f385338a7210a6775f1972d67a918271fb132595f3386fd68d708426f8498cd",
+    "duration": 151.590438522558,
+    "expectedAttacks": 1517,
+    "pitchCountsSha256": "224f0086b707cfabb3924428977ca1e341d8ce59c5c5e3d7f163607e4879957d",
+    "attacks": 1517,
+    "seconds": 151.5,
+    "elapsed": 152.57290000009536,
+    "firstBar": 1,
+    "lastBar": 104,
+    "peak": 0.5729749798774719,
+    "distinctBars": 104,
+    "audibleWindows": 16,
+    "returns": [
+      [
+        24,
+        17
+      ]
+    ],
+    "errors": [],
+    "scoreAttacks": 1517,
+    "scorePitchCountsSha256": "224f0086b707cfabb3924428977ca1e341d8ce59c5c5e3d7f163607e4879957d"
+  }
+}

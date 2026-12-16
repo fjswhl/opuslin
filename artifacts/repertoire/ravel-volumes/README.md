@@ -37,3 +37,9 @@ python "$batch/search.py" "$origin" phone "$work/phone"
 python "$batch/starts.py" "$origin" "$work/keys"
 python "$batch/starts.py" "$origin" "$work/touch" --phone
 ```
+
+## Deployment and export availability
+
+[Deployment and storage verification](publication.json) covers the three original catalogue numbers. [Production browser checks](production.json) use the same 33 queries and twelve starting points as the local run. The [six full performances on earlier editions](controls/through.json) produced 7,611 attacks matching their exports.
+
+The first attempt to export after playing a complete score could fail if the site published a new version while it was playing. The stand now requests the export module when the score opens. The [reproduction](retire.py) retires the old module after the start of the Sonatine and then checks the download. The [comparison](export-update.json) retains the failing baseline. The long playback runs are checked separately.

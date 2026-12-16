@@ -1,0 +1,28 @@
+{
+  "old": {
+    "origin": "http://127.0.0.1:4318",
+    "browser": "158.0.8127.37",
+    "score": "pdmx_5111461",
+    "requests": [
+      {
+        "asset": "ScoreExport-CAzKHy9Al0Ms.js",
+        "retired": true
+      }
+    ],
+    "available": false
+  },
+  "new": {
+    "origin": "http://127.0.0.1:4318",
+    "browser": "158.0.8127.37",
+    "score": "pdmx_5111461",
+    "requests": [
+      {
+        "asset": "ScoreExport-D5B-Ub9eVsSZ.js",
+        "retired": false
+      }
+    ],
+    "available": true,
+    "count": 5645,
+    "pitchCountsSha256": "014927d4b4a2a926bd83bb4371b527425e07036af9cd7c5e1f854090d7bb843c"
+  }
+}

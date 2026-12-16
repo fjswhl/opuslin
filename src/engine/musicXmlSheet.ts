@@ -321,6 +321,10 @@ export async function renderMusicXmlToSvgPages(xmlText: string, measureOrder?: n
     // Keep the short vertical gaps of compacttight. Its horizontal factor
     // (0.65) can put the last notes of a tuplet on the following barline.
     osmd.EngravingRules.VoiceSpacingMultiplierVexflow = 0.8;
+    // compacttight leaves no vertical margin on continuation pages.
+    // Keep the ends of slurs and ties inside the SVG on both edges.
+    osmd.EngravingRules.PageTopMarginNarrow = 0.5;
+    osmd.EngravingRules.PageBottomMargin = 0.5;
     await osmd.load(engravingSource(xmlText));
     const ranges = pianoPassages(xmlText);
     const { svgStrings, rows, measures, pages } = await drawPages(osmd, host, renderWidth, ranges?.[0]);
