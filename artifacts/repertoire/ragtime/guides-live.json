@@ -1,0 +1,33 @@
+{
+  "origin": "https://opuslin.uk",
+  "errors": [],
+  "scores": {
+    "guide": {
+      "xmlSha256": "d828a50f3c0ccd1dae8f044d2bc0032b5fd8a572e98dec56bd2642290dc2eccf",
+      "midiSha256": "d6a9bfbcda8b39666ffbd1f4da14cffbad9318844299e22b5ee536c25e3d9c87",
+      "expected": 2,
+      "silent": 2,
+      "played": 2,
+      "missing": 0,
+      "extra": 0,
+      "follow": []
+    },
+    "school": {
+      "xmlSha256": "5071f22075584f616f3559e430b92f9e4d4c7a6d9511f24660140431030a8faa",
+      "midiSha256": "f31702ca077bef3b0ba381aa8f6f9be5431fcfe23ab592a6423915f03ee0b618",
+      "expected": 1008,
+      "silent": 690,
+      "played": 1008,
+      "missing": 0,
+      "extra": 0,
+      "follow": [
+        1,
+        5,
+        9,
+        13,
+        17,
+        25
+      ]
+    }
+  }
+}

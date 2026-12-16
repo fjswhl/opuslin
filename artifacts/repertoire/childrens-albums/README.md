@@ -16,4 +16,6 @@ The [score checks](checks.jsonl) cover 44 compressed MusicXML and 23 LilyPond fi
 
 Chrome [exported both MIDI versions](exports.json) for each score. The score versions contain 38,168 attacks and the performances 38,140. The difference is confined to variable-speed ornaments in Schumann No. 33.
 
+The [full playback report](through.json) covers all 67 performances on the live site at normal speed, a total of 1 h 44 min 22 s. Chrome observed 38,140 attacks, matching each performance export, and detected audio in 662 sampling windows. These measurements check continuity and timing. They cannot assess the musical balance of a performance.
+
 Use the [shared verification procedure](../verify/README.md) at the index revision recorded in the publication file. Set `batch=artifacts/repertoire/childrens-albums` and run the extra mobile searches with `python "$batch/album-search.py" "$origin" "$work/search"`.

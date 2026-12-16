@@ -1,0 +1,106 @@
+{
+  "origin": "http://127.0.0.1:5289",
+  "scores": {
+    "matched": {
+      "xmlSha256": "935e202fdef02122ba8c0cdd48d221e79af08f199dfd7b507a1d408f5a06ae23",
+      "midiSha256": "74a668f9db110d022b5290e1bf033fc26854d3e0c6301ed9b6c4c342b107e047",
+      "attacks": 9,
+      "follow": [],
+      "expected": 12,
+      "observed": 9,
+      "missing": 3,
+      "extra": 0
+    },
+    "mismatch": {
+      "xmlSha256": "1305aa9c73f8275f1141c2954c8a95e52d58a4175a288f75b36d7c85d49fa8ef",
+      "midiSha256": "74a668f9db110d022b5290e1bf033fc26854d3e0c6301ed9b6c4c342b107e047",
+      "attacks": 9,
+      "follow": [
+        1,
+        2,
+        3,
+        4,
+        2,
+        3,
+        5,
+        6,
+        7
+      ],
+      "expected": 9,
+      "observed": 9,
+      "missing": 0,
+      "extra": 0
+    },
+    "ambiguous": {
+      "xmlSha256": "2031ca8041b26c3b2cf982cdfb521746c8a4fa0ddcf487fe0bfb1fb34a4cd01a",
+      "midiSha256": "74a668f9db110d022b5290e1bf033fc26854d3e0c6301ed9b6c4c342b107e047",
+      "attacks": 9,
+      "follow": [
+        1,
+        2,
+        3,
+        4,
+        2,
+        3,
+        5,
+        6,
+        7
+      ],
+      "expected": 9,
+      "observed": 9,
+      "missing": 0,
+      "extra": 0
+    },
+    "duplicateFine": {
+      "xmlSha256": "c21d8234c2ff0199c458493588d3e0cac192a7d90ab0365c4ba7bafe1c8aa490",
+      "midiSha256": "74a668f9db110d022b5290e1bf033fc26854d3e0c6301ed9b6c4c342b107e047",
+      "attacks": 9,
+      "follow": [
+        1,
+        2,
+        3,
+        4,
+        2,
+        3,
+        5,
+        6,
+        7
+      ],
+      "expected": 9,
+      "observed": 9,
+      "missing": 0,
+      "extra": 0
+    },
+    "laterPass": {
+      "xmlSha256": "9afd086dfc1e7f4a66e7dfe3410f1d1d654effeed5a995daeb81ec4f7169c6bc",
+      "midiSha256": "74a668f9db110d022b5290e1bf033fc26854d3e0c6301ed9b6c4c342b107e047",
+      "attacks": 9,
+      "follow": [
+        1,
+        2,
+        3,
+        4,
+        2,
+        3,
+        5,
+        6,
+        7
+      ],
+      "expected": 9,
+      "observed": 9,
+      "missing": 0,
+      "extra": 0
+    },
+    "waltz": {
+      "xmlSha256": "0aa10ae0fb240e73ceeffecbc1412d4b194778b8d20824e321d83d23dd96703b",
+      "midiSha256": "30a965d89931c21aab7391a972ec1c006095bc8eea53dcdd69b689801adebc46",
+      "attacks": 3788,
+      "follow": [],
+      "expected": 765,
+      "observed": 0,
+      "missing": 765,
+      "extra": 0
+    }
+  },
+  "errors": []
+}

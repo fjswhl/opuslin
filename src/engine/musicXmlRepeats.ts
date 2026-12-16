@@ -2,9 +2,11 @@ import { repeatOrder } from './repeats';
 
 // Only follow a single, unambiguous return. A re-entry plays the opening
 // once, even when the first traversal has repeated both halves of a dance.
-function daCapo(parts: Element[][], order: number[]) {
+function returnOrder(parts: Element[][], order: number[], hasEndings: boolean) {
   const dc = new Set<number>(), fine = new Set<number>();
+  const ds = new Map<number, string>(), segno = new Map<number, string>();
   const toCoda = new Map<number, string>(), coda = new Map<number, string>();
+  const signs = [['dalsegno', ds], ['segno', segno], ['tocoda', toCoda], ['coda', coda]] as const;
   for (const part of parts) for (const [i, measure] of part.entries()) {
     for (const tag of measure.querySelectorAll('sound, direction-type > words')) {
       if (tag.tagName === 'words') {
@@ -14,20 +16,20 @@ function daCapo(parts: Element[][], order: number[]) {
         if (/^(?:D\.\s*C\.|da\s+capo)\s+al\s+fine\.?$/i.test(text)) dc.add(i);
         if (/^fine\.?$/i.test(text)) fine.add(i);
       } else {
-        if (tag.hasAttribute('dalsegno')) return;
         if (tag.getAttribute('dacapo') === 'yes') dc.add(i);
         if (tag.hasAttribute('fine')) fine.add(i);
-        for (const [attr, marks] of [['tocoda', toCoda], ['coda', coda]] as const) {
-          const id = tag.getAttribute(attr);
-          if (!id) continue;
-          if (marks.has(i) && marks.get(i) !== id) return;
+        if (tag.hasAttribute('dalsegno') && tag.hasAttribute('time-only')) return;
+        for (const [attr, marks] of signs) {
+          const id = tag.getAttribute(attr)?.trim();
+          if (id == null) continue;
+          if (!id || (marks.has(i) && marks.get(i) !== id)) return;
           marks.set(i, id);
         }
       }
     }
   }
-  if (dc.size !== 1) return;
-  const [jump] = dc, count = parts[0].length;
+  if (dc.size + ds.size !== 1 || (dc.size && hasEndings)) return;
+  const [jump] = ds.size ? ds.keys() : dc, count = parts[0].length;
   const last = order.lastIndexOf(jump);
   if (last < 0) return;
   let end: number, resume = order.length;
@@ -35,7 +37,7 @@ function daCapo(parts: Element[][], order: number[]) {
     [end] = fine;
     // Allow a trailing rest bar after the instruction, never discard music.
     if (parts.some(part => part.slice(jump + 1).some(m => m.querySelector('note > pitch')))) return;
-  } else if (!fine.size && toCoda.size === 1 && coda.size === 1) {
+  } else if (!ds.size && !fine.size && toCoda.size === 1 && coda.size === 1) {
     [end] = toCoda.keys();
     const [target] = coda.keys();
     if (target <= jump || coda.get(target) !== toCoda.get(end)) return;
@@ -43,6 +45,29 @@ function daCapo(parts: Element[][], order: number[]) {
     if (resume < 0) return;
   } else return;
   if (end >= jump || last + end + 2 + order.length - resume > Math.max(100_000, count * 16)) return;
+  if (ds.size) {
+    if (segno.size !== 1 || order.indexOf(jump) !== last) return;
+    const [entry] = segno.keys();
+    if (segno.get(entry) !== ds.get(jump) || entry > end) return;
+    if (parts.some(part => part.slice(entry, end + 1).some(m => m.querySelector('repeat[after-jump="yes"]')))) return;
+
+    // A D.S. al Fine takes the final pass of each strain. In Harmony Club
+    // Waltz this goes from 9 to 55 and straight to the second ending at 57.
+    // Skip earlier endings by following the last visit to each printed bar.
+    const visits = new Map<number, number>();
+    for (let i = 0; i < last; i++) visits.set(order[i], i);
+    const replay: number[] = [];
+    let previous = -1;
+    for (let bar = entry; bar <= end; bar++) {
+      const visit = visits.get(bar);
+      if (visit === undefined) return;
+      if (visit <= previous) continue;
+      replay.push(bar);
+      previous = visit;
+    }
+    if (replay.at(-1) !== end) return;
+    return order.slice(0, last + 1).concat(replay);
+  }
   return order.slice(0, last + 1).concat(Array.from({ length: end + 1 }, (_, i) => i), order.slice(resume));
 }
 
@@ -96,8 +121,6 @@ export function xmlMeasureOrder(parts: Element[][]) {
   }
   const written = parts[0].map((_, moment) => ({ moment }));
   const order = (events.length ? repeatOrder(written, events.join(';')) : written).map(entry => entry.moment);
-  // A literal return through numbered alternatives would require a separate
-  // pass policy. Leave those to the existing volta walker.
-  const played = boundaries.some(edge => edge.passes) ? order : daCapo(parts, order) ?? order;
+  const played = returnOrder(parts, order, boundaries.some(edge => edge.passes)) ?? order;
   if (played.length > written.length) return played;
 }
