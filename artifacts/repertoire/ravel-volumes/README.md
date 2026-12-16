@@ -4,9 +4,9 @@ The [edition record](../../../catalog/editions/ravel-volumes/README.md) identifi
 
 | Work | Written measures | Measures played | Imported onsets | Pages, desktop / compact |
 | --- | ---: | ---: | ---: | ---: |
-| Gaspard de la nuit | 778 | 778 | 14,459 | 56 / 148 |
-| Le tombeau de Couperin | 828 | 979 | 15,134 | 40 / 138 |
-| Sonatine | 341 | 375 | 5,645 | 24 / 59 |
+| Gaspard de la nuit | 778 | 778 | 14,456 | 56 / 150 |
+| Le tombeau de Couperin | 828 | 979 | 15,134 | 41 / 139 |
+| Sonatine | 341 | 375 | 5,645 | 25 / 59 |
 
 ## Reading and reproduction
 
@@ -43,3 +43,28 @@ python "$batch/starts.py" "$origin" "$work/touch" --phone
 [Deployment and storage verification](publication.json) covers the three original catalogue numbers. [Production browser checks](production.json) use the same 33 queries and twelve starting points as the local run. The [six full performances on earlier editions](controls/through.json) produced 7,611 attacks matching their exports.
 
 The first attempt to export after playing a complete score could fail if the site published a new version while it was playing. The stand now requests the export module when the score opens. The [reproduction](retire.py) retires the old module after the start of the Sonatine and then checks the download. The [comparison](export-update.json) retains the failing baseline. The long playback runs are checked separately.
+
+## Complete performances
+
+Chrome played the three complete files from [the deployed player](https://github.com/fjswhl/opuslin/actions/runs/49813772996) without seeking. Over 51 minutes and 56 seconds it sent 35,545 key attacks to the audio engine. The [captured pitch counts](through.json) matched each performance MIDI, including both long scores that were open during the following deployment. The [independent downloads](exports.json) matched both versions on the local build.
+
+| Work | Played | Written tempo | Follow view |
+| --- | ---: | ---: | --- |
+| [Gaspard de la nuit](https://opuslin.uk/#works/2576) | 14,522 | 14,544 | The final attack is in bar 777. Both sounding notes in bar 778 continue the preceding chord. |
+| [Le tombeau de Couperin](https://opuslin.uk/#works/4975) | 15,378 | 15,425 | Ten backward jumps, including 329 to 322 and 457 to 450. |
+| [Sonatine](https://opuslin.uk/#works/4841) | 5,645 | 5,645 | Two jumps, 28 to 4 and 99 to 88. |
+
+The three [ties from grace notes](../songs-without-words/grace-ties.csv) in *Ondine* hold the original keys in written bars 17, 52 and 53. The revised count is 4,969 for that movement. The twelve movement offsets stay the same. Variable trill lengths account for the 69 extra attacks at the written tempo. The [layout record](layout.json) covers 122 wide and 348 compact pages.
+
+Use the same restored directory as above. Run the two export checks separately so that one download cannot stand in for both runs.
+
+```sh
+verify=artifacts/repertoire/verify
+origin=https://opuslin.uk
+python3 "$verify/through.py" "$batch" "$origin" "$work/full"
+python3 "$verify/check.py" "$batch" through "$work/full" "$work/through.json"
+node "$verify/compare-exports.mjs" "$batch" "$work/release" "$work/through.json"
+python3 "$verify/through.py" --exports-only "$batch" "$origin" "$work/downloads"
+python3 "$verify/check.py" "$batch" exports "$work/downloads" "$work/exports.json"
+node "$verify/compare-exports.mjs" "$batch" "$work/release" "$work/exports.json"
+```

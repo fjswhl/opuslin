@@ -1379,3 +1379,7 @@ date	key	state	evidence	next
 2026-12-16	series:mendelssohn-op67	进行中	《无词歌》Op. 67 已核 6/6，按印谱新录 6 首，校订旧谱 0 首。声部、反复、装饰音和谱面通过本地检查。	验证主站专辑、旧链接和收藏、中文检索、分曲跟谱及全曲播放。
 2026-12-16	series:mendelssohn-op85	进行中	《无词歌》Op. 85 已核 6/6，按印谱新录 5 首，校订旧谱 1 首。声部、反复、装饰音和谱面通过本地检查。	验证主站专辑、旧链接和收藏、中文检索、分曲跟谱及全曲播放。
 2026-12-16	series:mendelssohn-op102	进行中	《无词歌》Op. 102 已核 6/6，按印谱新录 5 首，校订旧谱 1 首。声部、反复、装饰音和谱面通过本地检查。	验证主站专辑、旧链接和收藏、中文检索、分曲跟谱及全曲播放。
+2026-12-16	page:2576	已验收	拉威尔《夜之幽灵》保留原整谱、ID 与收藏。线上 a49481b 已核 3 个乐章的起点与中文检索，eee8a09 完整演奏 14,522 次击键，与导出一致。	https://opuslin.uk/#works/2576 · artifacts/repertoire/ravel-volumes/README.md
+2026-12-16	page:4975	已验收	拉威尔《库普兰之墓》保留原整谱、ID 与收藏。线上 a49481b 已核 6 个乐章的起点与中文检索，eee8a09 完整演奏 15,378 次击键，与导出一致。	https://opuslin.uk/#works/4975 · artifacts/repertoire/ravel-volumes/README.md
+2026-12-16	page:4841	已验收	拉威尔《小奏鸣曲》保留原整谱、ID 与收藏。线上 a49481b 已核 3 个乐章的起点与中文检索，eee8a09 完整演奏 5,645 次击键，与导出一致。	https://opuslin.uk/#works/4841 · artifacts/repertoire/ravel-volumes/README.md
+2026-12-16	1970:12	待验收	肖邦 Op. 25 第 12 首，保留 ks_chopin_etude_op25_no12。大海练习曲、海洋练习曲等 7 个查询已在两种宽度命中，离线收藏通过。	复核正式站搜索和收藏及原百词样本。

@@ -77,7 +77,7 @@
       },
       {
         "compact": true,
-        "pages": 148,
+        "pages": 150,
         "systems": 397,
         "bars": 778,
         "segments": [
@@ -129,7 +129,7 @@
           },
           {
             "movement": "Scarbo",
-            "page": 67,
+            "page": 69,
             "bar": 152,
             "row": 139
           }
@@ -155,7 +155,7 @@
     "modes": [
       {
         "compact": false,
-        "pages": 40,
+        "pages": 41,
         "systems": 200,
         "bars": 828,
         "segments": [
@@ -185,7 +185,7 @@
           },
           {
             "movement": "Rigaudon",
-            "page": 18,
+            "page": 19,
             "bar": 322,
             "row": 92
           },
@@ -197,7 +197,7 @@
           },
           {
             "movement": "Toccata",
-            "page": 27,
+            "page": 28,
             "bar": 578,
             "row": 135
           }
@@ -218,7 +218,7 @@
       },
       {
         "compact": true,
-        "pages": 138,
+        "pages": 139,
         "systems": 427,
         "bars": 828,
         "segments": [
@@ -242,7 +242,7 @@
           },
           {
             "movement": "Forlane",
-            "page": 41,
+            "page": 42,
             "bar": 159,
             "row": 124
           },
@@ -286,7 +286,7 @@
     "modes": [
       {
         "compact": false,
-        "pages": 24,
+        "pages": 25,
         "systems": 103,
         "bars": 341,
         "segments": [

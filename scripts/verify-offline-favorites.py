@@ -23,6 +23,7 @@ SAVED = [
     ("mendelssohn_op102_5", "Felix Mendelssohn"),
     ("nifc_05ab2b3304e990", "Tekla Bądarzewska"),
     ("ellmenreich_op14_4", "Albert Ellmenreich"),
+    ("ks_chopin_etude_op25_no12", "Frédéric Chopin"),
 ]
 CASES = {
     "甜蜜的回忆": [0],
@@ -31,6 +32,9 @@ CASES = {
     "MWV U 194": [2],
     "少女的祈祷": [3],
     "纺织歌": [1, 4],
+    "大海练习曲": [5],
+    "海洋練習曲": [5],
+    "Ocean Etude": [5],
     "不存在的曲名": [],
     "": list(range(len(SAVED))),
 }

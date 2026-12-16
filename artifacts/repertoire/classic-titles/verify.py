@@ -126,10 +126,13 @@ def check_unified(page, term, row):
     url = args.origin + "/api/catalog/scores"
     params = {"q": term, "limit": 64}
     response = page.request.get(url, params=params)
-    if response.status == 429:
-        sleep(int(response.headers.get("retry-after", "60")))
+    if response.status in (429, 502, 503, 504):
+        delay = int(response.headers.get("retry-after", "60" if response.status == 429 else "5"))
+        result.setdefault("retried", []).append(dict(query=term, status=response.status, wait=delay))
+        save()
+        sleep(delay)
         response = page.request.get(url, params=params)
-    assert response.ok, (term, response.status)
+    assert response.ok, (term, response.status, response.headers.get("cf-ray"))
     data = response.json()
     ids = [s["id"] for s in data["items"]]
     print(term, data["total"], sid in ids, flush=True)

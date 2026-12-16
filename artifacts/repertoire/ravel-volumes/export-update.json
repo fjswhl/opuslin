@@ -24,5 +24,19 @@
     "available": true,
     "count": 5645,
     "pitchCountsSha256": "014927d4b4a2a926bd83bb4371b527425e07036af9cd7c5e1f854090d7bb843c"
+  },
+  "live": {
+    "origin": "https://opuslin.uk",
+    "browser": "158.0.8127.37",
+    "score": "pdmx_5111461",
+    "requests": [
+      {
+        "asset": "ScoreExport-DIkyPg9RtfTY.js",
+        "retired": false
+      }
+    ],
+    "available": true,
+    "count": 5645,
+    "pitchCountsSha256": "014927d4b4a2a926bd83bb4371b527425e07036af9cd7c5e1f854090d7bb843c"
   }
 }

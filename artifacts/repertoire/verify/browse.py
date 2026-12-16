@@ -72,8 +72,11 @@ def browse(page):
             assert [s[0] for s in w["scores"]] == variants
         else:
             assert [sid for pos in w["links"] for sid in pos] == variants
-        # A work that maps one-to-one to an album shares its detail view.
-        page.locator(".page-works .set-detail, .work-feature").first.wait_for()
+        # A hash change can leave the previous work visible while the index
+        # resolves. Wait for this work before looking at its type of view.
+        shared = f'.page-works .set-detail a[href="#stand/score/{variants[0]}"]'
+        related = f'.work-albums a[href="#albums/{album["id"]}"]'
+        page.locator(f"{shared}, {related}").first.wait_for(state="attached")
         if page.locator(".page-works .set-detail").count():
             missing = [i for i, ids in enumerate(w["links"], 1) if not ids]
             assert all(r.get("gaps", "-") == (",".join(map(str, missing)) or "-") for r in items)

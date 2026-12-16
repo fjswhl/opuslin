@@ -1,0 +1,57 @@
+{
+  "pdmx_5251622": {
+    "id": "pdmx_5251622",
+    "origin": "http://127.0.0.1:4318",
+    "browser": "158.0.8127.37",
+    "sha256": "7abe073b5a60fd3c04d20078274625d72011df24835b9c2efd68a747dfa7118a",
+    "duration": 1198.5074876456235,
+    "expectedAttacks": 14522,
+    "pitchCountsSha256": "7cb8f8f084f0028e202ffe7797f7bfdd6a6f7c16899a93f7377294dd778c7971",
+    "errors": [],
+    "scoreAttacks": 14544,
+    "scorePitchCountsSha256": "70d14a7fc36b3f6792c8f7b2fcfd1af2aaaaa5030146ce36c1709a46a279f273",
+    "pitchDeltas": {
+      "24": -2,
+      "26": -2,
+      "82": -2,
+      "83": -3,
+      "85": -4,
+      "87": -3,
+      "88": -3,
+      "89": -2,
+      "91": -1
+    }
+  },
+  "pdmx_5145647": {
+    "id": "pdmx_5145647",
+    "origin": "http://127.0.0.1:4318",
+    "browser": "158.0.8127.37",
+    "sha256": "0f5563e4100e471ba3df2a2c2d5905fcb1f44f9776347f55f31ab40dea22dc74",
+    "duration": 1331.4136077590479,
+    "expectedAttacks": 15378,
+    "pitchCountsSha256": "f4e40ffddd05d561b5442bddfe87f44e03fdfbb2a905d79a74e68926fd6ded49",
+    "errors": [],
+    "scoreAttacks": 15425,
+    "scorePitchCountsSha256": "c20209663a0b3ddd7db314dfe54cb25f92a7e998978c93782b81c47d2c0d493f",
+    "pitchDeltas": {
+      "59": -4,
+      "60": -4,
+      "66": -15,
+      "67": -16,
+      "78": -4,
+      "79": -4
+    }
+  },
+  "pdmx_5111461": {
+    "id": "pdmx_5111461",
+    "origin": "http://127.0.0.1:4318",
+    "browser": "158.0.8127.37",
+    "sha256": "449704b0e0f69bdb7d6d20b966b0634ee601f60284c402d51073ebb796ab2912",
+    "duration": 586.4326058921362,
+    "expectedAttacks": 5645,
+    "pitchCountsSha256": "014927d4b4a2a926bd83bb4371b527425e07036af9cd7c5e1f854090d7bb843c",
+    "errors": [],
+    "scoreAttacks": 5645,
+    "scorePitchCountsSha256": "014927d4b4a2a926bd83bb4371b527425e07036af9cd7c5e1f854090d7bb843c"
+  }
+}

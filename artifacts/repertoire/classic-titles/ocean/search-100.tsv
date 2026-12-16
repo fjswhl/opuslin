@@ -1,0 +1,101 @@
+no	query	coverage	target_scores	works	albums	browse	online	bundled
+1	少女的祈祷	target	nifc_05ab2b3304e990	29277	badarzewska-3b36f3f72264	nifc_05ab2b3304e990	nifc_05ab2b3304e990	-
+2	致爱丽丝	target	beethoven_fur_elise	14377/1	beethoven-9e32901fa1b2	beethoven_fur_elise	beethoven_fur_elise	-
+3	爱之梦	target	imslp_liszt-liebestraum-1,imslp_liszt-liebestraum-2,pdmx_6282292	2598	liszt-c5e1c129a0d0	imslp_liszt-liebestraum-1	imslp_liszt-liebestraum-1,imslp_liszt-liebestraum-2,pdmx_6282292	-
+4	梦幻曲	target	schumann_traumerei	2799/7	schumann-kinderszenen	schumann_traumerei	schumann_traumerei	-
+5	土耳其进行曲	target	mutopia_108	1846/3	mozart-5b56ad888009	mutopia_108	mutopia_108	-
+6	小星星变奏曲	target	pdmx_6281151	55775	mozart-a3f4e24257bb	pdmx_6281151	pdmx_6281151	-
+7	爱的致意	target	pdmx_5008111	3415	elgar-8350c3f2d931	pdmx_5008111	pdmx_5008111	-
+8	蓝色多瑙河	excerpt	pdmx_5944380	-	johann-strauss-ii-d7f47c018831	pdmx_5944380	pdmx_5944380	-
+9	幽默曲	target	dvorak_op101_7	22848/7	dvorak-ff3cc356592b	dvorak_op101_7	dvorak_op101_1,dvorak_op101_2,dvorak_op101_3,dvorak_op101_4,dvorak_op101_5,dvorak_op101_6,dvorak_op101_7,dvorak_op101_8	-
+10	德沃夏克 幽默曲	target	dvorak_op101_7	22848/7	dvorak-ff3cc356592b	dvorak_op101_7	dvorak_op101_1,dvorak_op101_2,dvorak_op101_3,dvorak_op101_4,dvorak_op101_5,dvorak_op101_6,dvorak_op101_7,dvorak_op101_8	-
+11	银波	target	wyman_op39	131397	wyman-e51af105600e	wyman_op39	wyman_op39	-
+12	银波变奏曲	target	wyman_op39	131397	wyman-e51af105600e	wyman_op39	wyman_op39	-
+13	杜鹃圆舞曲	unresolved	-	-	-	-	-	-
+14	纺织歌	target	ellmenreich_op14_4	192896/4,2676/4	ellmenreich-64f1a657186e,mendelssohn-7c01841cd7c0	ellmenreich_op14_4,mendelssohn_op67_4	ellmenreich_op14_4,mendelssohn_op67_4	-
+15	纺纱歌	target	mendelssohn_op67_4	192896/4,2676/4	ellmenreich-64f1a657186e,mendelssohn-7c01841cd7c0	ellmenreich_op14_4,mendelssohn_op67_4	ellmenreich_op14_4,mendelssohn_op67_4	-
+16	致春天	target	grieg_op43_6	1778/6	grieg-b5d356ccd7f1	grieg_op43_6	grieg_op43_6	-
+17	格里格 蝴蝶	target	pdmx_5194291	1778/1	grieg-b5d356ccd7f1	pdmx_5194291	pdmx_5194291	-
+18	蝴蝶	target	pdmx_5194291	1970/9,1778/1	chopin-etudes-25,grieg-b5d356ccd7f1	ks_chopin_etude_op25_no9,pdmx_5194291	ks_chopin_etude_op25_no9,pdmx_5194291	-
+19	特罗尔豪根的婚礼日	target	lib_e2701a8ee4c4dd	1783/6	grieg-51dc1754a9d4	lib_e2701a8ee4c4dd	lib_e2701a8ee4c4dd	-
+20	婚礼日	target	lib_e2701a8ee4c4dd	1783/6	grieg-51dc1754a9d4	lib_e2701a8ee4c4dd	lib_e2701a8ee4c4dd	-
+21	致野玫瑰	target	pdmx_5876486	8342/1	macdowell-f884ee0881ae	pdmx_5876486	pdmx_5876486	-
+22	野玫瑰	target	pdmx_5876486	8342/1	macdowell-f884ee0881ae	pdmx_5876486	pdmx_5876486	-
+23	荒废的农庄	target	pdmx_881876	8342/8	macdowell-f884ee0881ae	pdmx_881876	pdmx_881876	-
+24	睡莲	target	macdowell_op51_6	8342/6	macdowell-f884ee0881ae	macdowell_op51_6	macdowell_op51_6	-
+25	春之歌	target	imslp_mendelssohn-songs-without-words-op62-6	2675/6,2707/15	mendelssohn-0790c35817f9,schumann-42bc68e59a3a	imslp_mendelssohn-songs-without-words-op62-6,pdmx_5942974	imslp_mendelssohn-songs-without-words-op62-6	-
+26	门德尔松 春之歌	target	imslp_mendelssohn-songs-without-words-op62-6	2675/6	mendelssohn-0790c35817f9	imslp_mendelssohn-songs-without-words-op62-6	imslp_mendelssohn-songs-without-words-op62-6	-
+27	春之絮语	unresolved	-	-	-	-	-	-
+28	春之声	unresolved	-	-	-	-	-	-
+29	春之细语	unresolved	-	-	-	-	-	-
+30	F大调旋律	target	rubinstein_op3_1	6766/1	rubinstein-40af80d38b2e	rubinstein_op3_1	rubinstein_op3_1	-
+31	降E大调旋律	unresolved	-	-	-	-	-	-
+32	水之嬉戏	target	pdmx_6323707	5545	ravel-af4b9ccb1f1f	pdmx_6323707	pdmx_6323707	-
+33	水的嬉戏	target	pdmx_6323707	5545	ravel-af4b9ccb1f1f	pdmx_6323707	pdmx_6323707	-
+34	水之游戏	target	pdmx_6323707	5545	ravel-af4b9ccb1f1f	pdmx_6323707	pdmx_6323707	-
+35	悼念公主的帕凡舞曲	target	pdmx_4810274	3577	ravel-af4b9ccb1f1f	pdmx_4810274	pdmx_4810274	-
+36	亡公主的帕凡舞曲	target	pdmx_4810274	3577	ravel-af4b9ccb1f1f	pdmx_4810274	pdmx_4810274	-
+37	帕凡舞曲	target	pdmx_4810274	3577,393224/2	ravel-af4b9ccb1f1f	pdmx_4810274	pdmx_4810274	-
+38	夜之幽灵	target	pdmx_5251622	2576	ravel-af4b9ccb1f1f	pdmx_5251622	pdmx_5251622	-
+39	夜之加斯帕尔	target	pdmx_5251622	2576	ravel-af4b9ccb1f1f	pdmx_5251622	pdmx_5251622	-
+40	库普兰之墓	target	pdmx_5145647	4975	ravel-af4b9ccb1f1f	pdmx_5145647	pdmx_5145647	-
+41	拉威尔 小奏鸣曲	target	pdmx_5111461	4841,915328/3	ravel-af4b9ccb1f1f	pdmx_5111461	pdmx_5111461	-
+42	威尼斯船歌	target	mutopia_1679,mutopia_1741,mendelssohn_op62_5	2671/6,2672/6,2675/5	mendelssohn-ce8f9a2c55af,mendelssohn-f8482b5ac5a4,mendelssohn-0790c35817f9,liszt-f492b86a4410	mutopia_1679,mutopia_1741,mendelssohn_op62_5,pdmx_5688119	mendelssohn_op62_5,mutopia_1679,mutopia_1741	-
+43	五月微风	target	imslp_mendelssohn-songs-without-words-op62-1	2675/1	mendelssohn-0790c35817f9	imslp_mendelssohn-songs-without-words-op62-1	imslp_mendelssohn-songs-without-words-op62-1	-
+44	猎歌	target	pdmx_5361920	2671/3,2707/7	mendelssohn-ce8f9a2c55af,schumann-42bc68e59a3a	pdmx_5361920,mutopia_691	pdmx_5361920	-
+45	古老的花园	target	imslp_boulanger-dun-vieux-jardin	32360/1	lili-boulanger-efb6dc9647dd	imslp_boulanger-dun-vieux-jardin	imslp_boulanger-dun-vieux-jardin	-
+46	明亮的花园	target	imslp_boulanger-dun-jardin-clair	32360/2	lili-boulanger-efb6dc9647dd	imslp_boulanger-dun-jardin-clair	imslp_boulanger-dun-jardin-clair	-
+47	莉莉·布朗热	target	imslp_boulanger-dun-vieux-jardin,imslp_boulanger-dun-jardin-clair,imslp_boulanger-cortege	32360,103926,1357330,891005	lili-boulanger-efb6dc9647dd	imslp_boulanger-dun-vieux-jardin	imslp_boulanger-cortege,imslp_boulanger-dun-jardin-clair,imslp_boulanger-dun-vieux-jardin	-
+48	H.286	target	imslp_cpe-bach-sonata-h286-1,imslp_cpe-bach-sonata-h286-2,imslp_cpe-bach-sonata-h286-3	1283540,970847,753207,1059574,720270,142611,207865,423921,892642,826195/2,446355/64,1069380/285,506809/285,865942/195,626889/241,11021,25691/1	c-p-e-bach-e22c90387d6f	imslp_cpe-bach-sonata-h286-1	imslp_cpe-bach-sonata-h286-1,imslp_cpe-bach-sonata-h286-2,imslp_cpe-bach-sonata-h286-3	-
+49	枫叶拉格	target	pdmx_145724	6700	joplin-ragtime	pdmx_145724	pdmx_145724	-
+50	演艺人	target	pdmx_1809426	6701	joplin-ragtime	pdmx_1809426	pdmx_1809426	-
+51	娱乐家	target	pdmx_1809426	6701	joplin-ragtime	pdmx_1809426	pdmx_1809426	-
+52	钟	target	pdmx_6225893	2569/3,2373/1,2391/1,593762/13	debussy-images-2,chopin-4591f5f8f3ad,liszt-e28bd664f437	pdmx_6225893,nifc_f78f427c05d6e8,debussy_l111_01	debussy_l111_01,nifc_f78f427c05d6e8,pdmx_6225893	-
+53	李斯特 钟	target	pdmx_6225893	2569/3	liszt-e28bd664f437	pdmx_6225893	pdmx_6225893	-
+54	雨滴	target	ks_chopin_prelude_op28_no15	2344/15	chopin-preludes	ks_chopin_prelude_op28_no15	ks_chopin_prelude_op28_no15	-
+55	黑键	target	nifc_200454d2a10ad8	1969/5	chopin-etudes-10	nifc_200454d2a10ad8	nifc_200454d2a10ad8	-
+56	革命	target	mutopia_743	1969/12	chopin-etudes-10	mutopia_743	mutopia_743	-
+57	肖邦 夜曲	target	chopin_op9_1,chopin_op9_2,mutopia_1955,nifc_9fd068ee465a0b,pdmx_6047021,nifc_7743db39fd3c37,nifc_b02ab99a375da0,mutopia_486,nifc_3417f05d97a47a,nifc_fd6ec20cba9d50,ks_chopin_nocturne_op37_no1,ks_chopin_nocturne_op37_no2,ks_chopin_nocturne_op48_no1,ks_chopin_nocturne_op48_no2,ks_chopin_nocturne_op55_no1,ks_chopin_nocturne_op55_no2,ks_chopin_nocturne_op62_no1,ks_chopin_nocturne_op62_no2,mutopia_509,chopin_nocturne_b49,chopin_nocturne_b108	2312,41792,3848,2313,2311,2305,2306,2307,2308,2309,2310,113591,722055,1261317/13,430668/4,722961	chopin-nocturnes,chopin-nocturnes-op-9,chopin-nocturnes-posthumous,chopin-ced547d0a690,chopin-fbc2f19b1bf2,chopin-85fb335f0adf,chopin-bdf67b7e0924,chopin-8abbd35d7fae,chopin-cf7a71fcb09f,chopin-14c3142fc087,chopin-3e54e35cfefa	chopin_op9_1,chopin_op9_2,mutopia_1955,nifc_9fd068ee465a0b,pdmx_6047021,nifc_7743db39fd3c37,nifc_b02ab99a375da0,mutopia_486,nifc_3417f05d97a47a,nifc_fd6ec20cba9d50,ks_chopin_nocturne_op37_no1,ks_chopin_nocturne_op37_no2,ks_chopin_nocturne_op48_no1,ks_chopin_nocturne_op48_no2,ks_chopin_nocturne_op55_no1,ks_chopin_nocturne_op55_no2,ks_chopin_nocturne_op62_no1,ks_chopin_nocturne_op62_no2,mutopia_509,chopin_nocturne_b49,chopin_nocturne_b108	chopin_nocturne_b108,chopin_nocturne_b49,chopin_op72_3,chopin_op72_4,ks_chopin_nocturne_op37_no1,ks_chopin_nocturne_op37_no2,ks_chopin_nocturne_op48_no1,ks_chopin_nocturne_op48_no2,ks_chopin_nocturne_op55_no1,ks_chopin_nocturne_op55_no2,ks_chopin_nocturne_op62_no1,ks_chopin_nocturne_op62_no2,lib_42ee4707991800,mutopia_1955,mutopia_486,mutopia_509,nifc_3417f05d97a47a,nifc_44eeb4ca16e4cd,nifc_7743db39fd3c37,nifc_9fd068ee465a0b,nifc_b02ab99a375da0,nifc_fd6ec20cba9d50,pdmx_6047021	chopin_op9_1,chopin_op9_2
+58	月光	target	clair_de_lune,pdmx_5300478,piano_sonata_op27_no2_allegretto_individual,pdmx_1864481	1458,2397/3,2396/7,1200500	beethoven-moonlight,debussy-suite-bergamasque,debussy-preludes-2	pdmx_5300478,clair_de_lune,pdmx_6184900,short_etude	clair_de_lune,pdmx_1864481,pdmx_5300478,piano_sonata_op27_no2_allegretto_individual,short_etude	-
+59	悲怆	target	beethoven_pathetique_1,beethoven_pathetique_2,beethoven_pathetique_3	1410,2511	beethoven-6cc148047d1b,tchaikovsky-cab1397ba9e1	beethoven_pathetique_1,pdmx_1035276	beethoven_pathetique_1,beethoven_pathetique_2,beethoven_pathetique_3,pdmx_1035276	-
+60	小狗圆舞曲	target	nifc_f78f427c05d6e8	2373/1	chopin-4591f5f8f3ad	nifc_f78f427c05d6e8	nifc_f78f427c05d6e8	-
+61	巴达捷夫斯卡	target	nifc_05ab2b3304e990	29277,92946,89299,52483,72698,505823,89297,1261252,29279,80727,587121,89484,1624126,1226839,52847	badarzewska-3b36f3f72264	nifc_05ab2b3304e990	nifc_05ab2b3304e990,nifc_2830afe124f366,nifc_60e103e3bee370,nifc_8caf47da5c072c,nifc_9db5bd608e83ce,nifc_9ed4ab2c99bc45,nifc_aec89e11b595bf	-
+62	格里格 蝴蝶 Op.43	target	pdmx_5194291	1778/1	grieg-b5d356ccd7f1	pdmx_5194291	pdmx_5194291	-
+63	温柔的叙诉	unresolved	-	-	-	-	-	-
+64	喷泉	unresolved	-	-	-	-	-	-
+65	雪绒花	unresolved	-	-	-	-	-	-
+66	献给爱丽丝	target	beethoven_fur_elise	14377/1	beethoven-9e32901fa1b2	beethoven_fur_elise	beethoven_fur_elise	-
+67	星光圆舞曲	unresolved	-	-	-	-	-	-
+68	阿拉伯风格曲	target	debussy_arabesque_1,debussy_arabesque_2,burgmuller_op100_2	7983/2,2383,587749	debussy-13ad686391a6,burgmuller-op-100	burgmuller_op100_2,debussy_arabesque_1	burgmuller_op100_2,debussy_arabesque_1,debussy_arabesque_2	-
+69	洋娃娃的梦	target	oesten_op202_4	505972/4	oesten-d3adf49b06d8	oesten_op202_4	oesten_op202_4	-
+70	洋娃娃的梦与醒	target	oesten_op202_4	505972/4	oesten-d3adf49b06d8	oesten_op202_4	oesten_op202_4	-
+71	春之沙沙声	unresolved	-	-	-	-	-	-
+72	Silvery Waves	target	wyman_op39	131397,465427/1	wyman-e51af105600e	wyman_op39	wyman_op39	-
+73	Op. 101 No. 7	target	dvorak_op101_7	22848/7,830400/7,98397,144083/7,1100098/7,1475006/7,669484/7,12781/7,425094/7	dvorak-ff3cc356592b	dvorak_op101_7	dvorak_op101_1,dvorak_op101_2,dvorak_op101_3,dvorak_op101_4,dvorak_op101_5,dvorak_op101_6,dvorak_op101_7,dvorak_op101_8	-
+74	Papillon Op 43	target	pdmx_5194291	1778/1	grieg-b5d356ccd7f1	pdmx_5194291	pdmx_5194291	-
+75	Jeux d'eau	target	pdmx_6323707	5545,353489,433680,1267159,146200,449627,43751/7,9971/4,746628/1,556273,239739,482210	ravel-af4b9ccb1f1f	pdmx_6323707	pdmx_6323707	-
+76	To a Wild Rose	target	pdmx_5876486	8342/1,2707,749642,524172,397561	macdowell-f884ee0881ae	pdmx_5876486,mutopia_647	pdmx_5876486	-
+77	Spring Song	target	imslp_mendelssohn-songs-without-words-op62-6	2675/6,4925/4,1778,2707/15,680829,1160880,15295,309634,881154,115259,1079564,362281,892715,76057,821762,1082613/7,493264,168610,168652,168604,1200782,3084,977800,882427/2	mendelssohn-0790c35817f9,schumann-42bc68e59a3a	imslp_mendelssohn-songs-without-words-op62-6,pdmx_5194291,pdmx_5942974	imslp_mendelssohn-songs-without-words-op62-6,pdmx_5942974	-
+78	Wedding-day at Troldhaugen	target	lib_e2701a8ee4c4dd	1783/6	grieg-51dc1754a9d4	lib_e2701a8ee4c4dd	lib_e2701a8ee4c4dd	-
+79	Pavane pour une infante défunte	target	pdmx_4810274	3577	ravel-af4b9ccb1f1f	pdmx_4810274	pdmx_4810274	-
+80	雨滴前奏曲	target	ks_chopin_prelude_op28_no15	2344/15	chopin-preludes	ks_chopin_prelude_op28_no15	ks_chopin_prelude_op28_no15	-
+81	离别曲	target	pdmx_6075555	1969/3	chopin-etudes-10,roncal-538798dc7c63	pdmx_6075555,roncal_cueca_01	pdmx_6075555	-
+82	离别练习曲	target	pdmx_6075555	1969/3	chopin-etudes-10	pdmx_6075555	pdmx_6075555	-
+83	革命练习曲	target	mutopia_743	1969/12	chopin-etudes-10	mutopia_743	mutopia_743	-
+84	黑键练习曲	target	nifc_200454d2a10ad8	1969/5	chopin-etudes-10	nifc_200454d2a10ad8	nifc_200454d2a10ad8	-
+85	一分钟圆舞曲	target	nifc_f78f427c05d6e8	2373/1	chopin-4591f5f8f3ad	nifc_f78f427c05d6e8	nifc_f78f427c05d6e8	-
+86	小犬圆舞曲	target	nifc_f78f427c05d6e8	2373/1	chopin-4591f5f8f3ad	nifc_f78f427c05d6e8	nifc_f78f427c05d6e8	-
+87	英雄波兰舞曲	target	pdmx_1800506	2334	chopin-e4bbf3aa2c1f	pdmx_1800506	pdmx_1800506	-
+88	英雄波洛奈兹	target	pdmx_1800506	2334	chopin-e4bbf3aa2c1f	pdmx_1800506	pdmx_1800506	-
+89	军队波兰舞曲	target	ks_chopin_polonaise_op40_no1	2331/1	chopin-6165ffa54d03	ks_chopin_polonaise_op40_no1	ks_chopin_polonaise_op40_no1	-
+90	冬风	target	ks_chopin_etude_op25_no11	1970/11	chopin-etudes-25	ks_chopin_etude_op25_no11	ks_chopin_etude_op25_no11	-
+91	冬风练习曲	target	ks_chopin_etude_op25_no11	1970/11	chopin-etudes-25	ks_chopin_etude_op25_no11	ks_chopin_etude_op25_no11	-
+92	大海练习曲	target	ks_chopin_etude_op25_no12	1970/12,587750	chopin-etudes-25	ks_chopin_etude_op25_no12	ks_chopin_etude_op25_no12	-
+93	海洋练习曲	target	ks_chopin_etude_op25_no12	1970/12	chopin-etudes-25	ks_chopin_etude_op25_no12	ks_chopin_etude_op25_no12	-
+94	幻想即兴曲	target	chopin_op66	2259	chopin-3a35677435f6	chopin_op66	chopin_op66	-
+95	蝴蝶练习曲	target	ks_chopin_etude_op25_no9	1970/9	chopin-etudes-25	ks_chopin_etude_op25_no9	ks_chopin_etude_op25_no9	-
+96	肖邦 蝴蝶	target	ks_chopin_etude_op25_no9	1970/9	chopin-etudes-25	ks_chopin_etude_op25_no9	ks_chopin_etude_op25_no9	-
+97	云雀	namesake-work	pdmx_2781271	19418/22,2716/3	tchaikovsky-605f5804b2a8,tchaikovsky-683117cbbd21,glinka-2ef308671187	tchaikovsky_op39_22,pdmx_3462386,pdmx_2781271	pdmx_2781271,tchaikovsky_op39_22	-
+98	洋娃娃的梦和醒	target	oesten_op202_4	505972/4	oesten-d3adf49b06d8	oesten_op202_4	oesten_op202_4	-
+99	洋娃娃的梦与苏醒	target	oesten_op202_4	505972/4	oesten-d3adf49b06d8	oesten_op202_4	oesten_op202_4	-
+100	献给野玫瑰	target	pdmx_5876486	8342/1	macdowell-f884ee0881ae	pdmx_5876486	pdmx_5876486	-
