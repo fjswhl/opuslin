@@ -114,9 +114,9 @@ export default function Workspace({
           <p>{t('挑一首作品，边听边看谱。也可以把扒谱结果送到这里试听。')}</p>
           <div className="studio-empty-actions">
             <Button asChild>
-              <a href="#library">
+              <a href="#browse">
                 <LibraryBig size={15} />
-                {t('浏览曲谱馆')}
+                {t('浏览曲库')}
               </a>
             </Button>
             <Button asChild variant="outline">

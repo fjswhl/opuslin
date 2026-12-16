@@ -4,25 +4,25 @@ import { readRoute, watchNavigation } from './routeMotion';
 import { SiteFooter } from './components/SiteFooter';
 import { RecordHeader } from './components/records/RecordHeader';
 import { Suspense, useEffect, useRef, useState } from 'react';
-import { Plus } from 'lucide-react';
+import { ArrowUpRight, Plus } from 'lucide-react';
 import { Collection, Discover, Picks } from './components/records/Collection';
 import { Listening, RecordAudio, RecordBar } from './components/records/Listening';
 import { unlockPlayback } from './engine/playbackContext';
 import { cancelStart, measureStart } from './store/playbackMetrics';
 import { albums, followRecordLink, openRecording, pauseForStand, useRecords, watchFavorites } from './store/recordPlayer';
 import { Button } from './components/ui/button';
-import { Library } from './components/Library';
+import { BrowseBack } from './components/repertoire/browseReturn';
 import { useComposers } from './engine/presets';
 import { useScoreStore, type AlbumPlayback } from './store/useScoreStore';
 import {
-  About, AccountLibrary, AlbumBrowser, Composers, MyPerformances, Repertoire, Stand, StudioBar,
+  About, AccountLibrary, AlbumBrowser, Browse, Composers, Library, MyPerformances, Repertoire, Stand, StudioBar,
   TranscribePanel, Workspace, prepareRoute,
 } from './routes';
 
 export function App() {
   const language = useLocale();
   const record = useRecords(s => s.index);
-  const [{page, workId, albumId, composerId, shareId}, setRoute] = useState(readRoute);
+  const [{hash, page, workId, albumId, composerId, shareId}, setRoute] = useState(readRoute);
   useEffect(watchFavorites, []);
   useEffect(followRecordLink, []);
   useEffect(() => {
@@ -58,8 +58,9 @@ export function App() {
   const [stand, setStand] = useState(() => readRoute().stand);
   const beneath = useRef<{ hash: string; focus: Element | null } | undefined>(undefined);
   const [composerQuery, setComposerQuery] = useState('');
-  const composers = useComposers(page === 'library' || (page === 'composers' && !composerId));
-  const canSearch = page === 'library' || page === 'records' || page === 'works' || page === 'albums' || page === 'composers';
+  const scores = hash === '#browse/scores';
+  const composers = useComposers(scores || (page === 'composers' && !composerId));
+  const canSearch = page === 'browse' || page === 'library' || page === 'records' || page === 'works' || page === 'albums' || page === 'composers';
   const [returnTo, setReturnTo] = useState<ReturnPage>('library');
   const [returnHref, setReturnHref] = useState('#library');
   useEffect(() => {
@@ -67,8 +68,12 @@ export function App() {
       setReturnTo(page);
       setReturnHref(location.hash.startsWith('#' + page + '/') ? location.hash : '#' + page);
     }
-  }, [canSearch, page, albumId, workId, composerId]);
-  const [query, setQuery] = useState('');
+  }, [canSearch, page, hash]);
+  const [query, changeQuery] = useState<string>(history.state?.catalogSearch ?? '');
+  function setQuery(value: string) {
+    changeQuery(value);
+    history.replaceState({ ...history.state, catalogSearch: value }, '');
+  }
   const studioPlayer = useRecords((s) => s.studio);
   const favoriteError = useRecords((s) => s.favoriteError);
   const search = query.trim();
@@ -119,6 +124,9 @@ export function App() {
     const next = route.page;
     if (from.page === 'editor' && next !== 'editor') cancelStart();
     if (next === 'listen') followRecordLink();
+    // Legacy archive links keep their own list query and matched movement.
+    if (from.page !== next || (next !== 'works' && next !== 'albums'))
+      changeQuery(history.state?.catalogSearch ?? '');
     setRoute(route);
     if (next !== 'editor') useScoreStore.setState({playOnReady: false, albumPlayback: undefined});
     if (next === 'transcribe' || next === 'studio' || next === 'editor') useRecords.getState().pause();
@@ -134,7 +142,13 @@ export function App() {
     // A queued album or a request to edit keeps the original transport.
     if (play && !playback) {
       const index = albums.findIndex(album => album.score === id);
-      if (index >= 0) return openRecording(index);
+      if (index >= 0) {
+        const from = location.hash || '#library';
+        openRecording(index);
+        if (page === 'browse' || page === 'library')
+          history.replaceState({...history.state, listeningOrigin: from}, '');
+        return;
+      }
     }
     if (play) {
       useRecords.getState().pause();
@@ -182,9 +196,8 @@ export function App() {
             if (composerId) location.hash = 'composers';
             return;
           }
+          if ((workId || albumId) && location.hash === hash) location.hash = 'browse';
           setQuery(value);
-          if (workId) location.hash = 'works';
-          if (albumId) location.hash = 'albums';
         }}
         importScore={importScore}
         pipelineBusy={pipelineBusy}
@@ -207,29 +220,43 @@ export function App() {
           }}
         />
         {page !== 'editor' && fileError && <p role="alert">{display(fileError)}</p>}
-        {(page === 'composers' || (page === 'library' && search)) && (
-          <Suspense fallback={page === 'library' ? null : <p role="status" aria-busy="true">{t('正在打开曲库…')}</p>}>
-            <Composers id={composerId} catalogue={composers} search={page === 'composers' ? composerQuery.trim() : search}
-              preview={page === 'library'} openScore={openScore} />
-          </Suspense>
-        )}
-        {(page === 'works' || (page === 'library' && search)) && (
+        {page === 'composers' && (
           <Suspense fallback={<p role="status" aria-busy="true">{t('正在打开曲库…')}</p>}>
-            <Repertoire search={search} preview={page === 'library'} id={workId}
-              changeSearch={setQuery} openScore={openScore} />
+            <Composers id={composerId} catalogue={composers} search={composerQuery.trim()} preview={false} openScore={openScore} />
           </Suspense>
         )}
-        {(page === 'albums' || (page === 'library' && search)) && (
+        {page === 'works' && (
           <Suspense fallback={<p role="status" aria-busy="true">{t('正在打开曲库…')}</p>}>
-            <AlbumBrowser search={search} id={albumId} preview={page === 'library'}
-              changeSearch={setQuery} openScore={openScore} />
+            <Repertoire search={search} preview={false} id={workId} changeSearch={setQuery} openScore={openScore} />
           </Suspense>
         )}
-        {page === 'library' && (
+        {page === 'albums' && (
+          <Suspense fallback={<p role="status" aria-busy="true">{t('正在打开曲库…')}</p>}>
+            <AlbumBrowser search={search} id={albumId} preview={false} changeSearch={setQuery} openScore={openScore} />
+          </Suspense>
+        )}
+        {((page === 'browse' && !scores) || (page === 'library' && search)) && (
+          <Suspense fallback={<p role="status" aria-busy="true">{t('正在打开曲库…')}</p>}>
+            <Browse key={hash} hash={hash} search={search} openScore={openScore} />
+          </Suspense>
+        )}
+        {page === 'library' && !search && (
           <>
-            <Discover search={search} openScore={openScore} />
+            <Discover search="" openScore={openScore} />
+            <div className="discover-browse">
+              <h2><a className="picks-link" href="#browse">{t('曲库')} <ArrowUpRight aria-hidden /></a></h2>
+              <Button asChild variant="secondary"><a href="#browse/genres">{t('按体裁')}</a></Button>
+              <Button asChild variant="secondary"><a href="#browse/periods">{t('按时期')}</a></Button>
+              <Button asChild variant="secondary"><a href="#browse/sets">{t('整套听')}</a></Button>
+              <Button asChild variant="outline"><a href="#browse/scores">{t('筛选曲谱')}</a></Button>
+            </div>
+          </>
+        )}
+        {scores && (
+          <>
+            <BrowseBack/>
             <div className="shelf-heading catalog-title">
-              <h2>{t(pageTitles.library)}</h2>
+              <h2>{t('筛选曲谱')}</h2>
               <Button variant="ghost" disabled={pipelineBusy} onClick={importScore}
                 aria-label={t('导入乐谱 (.ly / .mid / MusicXML)')}>
                 <Plus />
@@ -237,7 +264,9 @@ export function App() {
                 <span className="import-short">{t('导入')}</span>
               </Button>
             </div>
-            <Library search={search} openScore={openScore} composers={composers} />
+            <Suspense fallback={<p role="status" aria-busy="true">{t('正在打开曲库…')}</p>}>
+              <Library search={search} openScore={openScore} composers={composers} />
+            </Suspense>
           </>
         )}
         {page === 'picks' && <Picks />}

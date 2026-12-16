@@ -98,3 +98,33 @@
   .set-pages > span { order:-1; text-align:center; flex-basis:100%; }
 }
 .set-whole { display:flex; align-items:center; }
+.set-note { padding:16px 20px; margin:-10px 0 26px; background:var(--bg-2); color:var(--ink-2); border-radius:14px; font-size:15px; line-height:1.7; }
+.set-tracks li.chosen { background:var(--bg-2); box-shadow:inset 3px 0 var(--red); padding-inline:9px 3px; }
+.set-tracks li:focus-visible { outline:2px solid var(--red); outline-offset:2px; }
+.set-tracks .set-group, .set-info > [data-slot=button], .set-detail .set-parent {
+  grid-column:1/-1; display:flex; align-items:center; justify-content:space-between; width:100%; min-height:52px;
+  color:var(--ink); text-decoration:none; padding:10px 4px; border-bottom:1px solid var(--line-2);
+  border-radius:0; font-size:15px; white-space:normal; height:auto; text-align:left; gap:6px;
+}
+.set-tracks .set-group { color:var(--ink-2); }
+.set-tracks .set-group:hover { color:var(--red); }
+.set-info [aria-expanded=true] svg { transform:rotate(180deg); }
+.set-info aside { padding:16px 0; overflow-wrap:anywhere; }
+.set-info h2 { font-size:17px; }
+.set-info dl { font-size:14px; margin:0 0 12px; }
+.set-info dl > div { display:flex; gap:12px; margin:7px 0; }
+.set-info dt { color:var(--ink-3); min-width:90px; }
+.set-info dd { margin:0; }
+.set-actions .choice-trigger { border-radius:30px; width:100%; }
+@media (max-width:590px) {
+  .set-actions > :is(button,[class*="w-fit"]) { flex:1; }
+  .set-actions .choice-trigger { padding-inline:12px; font-size:13px; }
+  .set-note { font-size:14px; padding:13px 16px; }
+  .set-tracks li:has(.set-group) > .set-name + .set-controls { grid-row:2; grid-column:3; }
+  .set-tracks li:has(.set-group) .set-versions { grid-row:3; }
+}
+.series-cover { display:grid; isolation:isolate; flex-shrink:0; padding:4% 12% 4% 3%; }
+.series-cover .jacket { grid-area:1/1; z-index:3; transform:rotate(-5deg); }
+.series-cover .jacket:nth-child(2) { z-index:2; transform:translateX(9%) rotate(2deg); }
+.series-cover .jacket:nth-child(3) { z-index:1; transform:translateX(16%) rotate(9deg); }
+.browse-title .series-cover { padding:0 9px 0 2px; }

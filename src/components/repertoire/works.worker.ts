@@ -153,6 +153,9 @@ async function load() {
         secondary = true;
         return body.includes(needle);
       })) continue;
+      // A movement number qualifies the named work. A match elsewhere in a
+      // volume must not make its unrelated third piece a search result.
+      if (explicitMovement && part && secondary) continue;
       const exact = named && w.scores.some(([id]) => named.has(id));
       const rank = !term || exact ? 0 : (w.scores.length ? 1 : 3) + Number(secondary);
       matches[rank].push(w);

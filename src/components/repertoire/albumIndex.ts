@@ -11,6 +11,9 @@ export interface Track {
   name?: string;
   en?: string;
   page?: number;
+  style?: string;
+  source?: Album;
+  label?: string;
   scores: Edition[];
   notices?: Record<string, [source: string, license: string]>;
 }
@@ -44,6 +47,8 @@ export function scoreTitle(score: Edition, chinese: boolean) {
   return chinese || !score[2] ? score[1] : score[2];
 }
 export function trackTitle(track: Track, chinese: boolean) {
+  if (chinese && track.scores[0]?.[0] === 'mutopia_509') return 'E 小调第 19 夜曲';
+  if (chinese && track.scores[0]?.[0] === 'schumann_traumerei') return '梦幻曲';
   if (track.name) return chinese ? track.name : track.en || track.name;
   return scoreTitle(track.scores[0], chinese);
 }
@@ -101,7 +106,7 @@ function indexAlbums(albums: Album[], covers: Record<string, EditionArt>) {
     }
     for (const { position, label } of members) {
       const track = album.tracks[position - 1];
-      cycle.tracks.push({ ...track, name: label + ' ' + trackTitle(track, true), en: label + ' ' + trackTitle(track, false) });
+      cycle.tracks.push({ ...track, source: album, label });
     }
   }
   return { byScore, byId, composers, entries, cycles };

@@ -162,7 +162,7 @@ def timing(browser):
         cdp.send('Network.emulateNetworkConditions',dict(offline=False,latency=80,
             downloadThroughput=1250000,uploadThroughput=250000,connectionType='cellular4g'))
         page.add_init_script("""window.startup={};
-          document.addEventListener('click',e=>{if(e.target.closest('.work-play')) startup.tap=performance.now()},true);
+          document.addEventListener('click',e=>{if(e.target.closest('.browse-row button')) startup.tap=performance.now()},true);
           document.addEventListener('playing',e=>{if(e.target.tagName==='AUDIO') startup.playing??=performance.now()},true);
           Object.defineProperty(navigator, 'globalPrivacyControl', {value:true})""")
         packs=[]
@@ -170,10 +170,9 @@ def timing(browser):
         page.goto(base+'/',wait_until='domcontentloaded')
         page.locator('.search-toggle').tap()
         page.locator('.record-search input').fill('肖邦夜曲')
-        row=page.locator('.work-row').first
-        expect(row).to_have_attribute('href','#works/2312',timeout=30000)
-        row.tap()
-        page.locator('.work-play').nth(1).tap()
+        row=page.locator('.browse-results [data-piece="chopin_op9_2"]')
+        expect(row).to_be_visible(timeout=30000)
+        row.get_by_role('button').tap()
         page.wait_for_function("startup.playing && document.querySelector('audio').currentTime>.35")
         page.locator('.listening-view .follow-system').first.wait_for()
         assert not packs and page.url.endswith('/#listen/chopin_op9_2/v1')
@@ -181,7 +180,8 @@ def timing(browser):
         if i==0:
             capture(page,'work')
             page.locator('.listen-nav a').first.click()
-            page.wait_for_url('**/#works/2312')
+            expect(page.locator('.record-search input')).to_have_value('肖邦夜曲')
+            expect(row).to_be_visible(timeout=30000)
         page.context.close()
     report['timing'] = dict(downloadMbps=10,uploadMbps=2,latencyMs=80,medianMs=sorted(report['samples'])[1],
                             milestone='click to HTMLAudioElement playing, no service worker')

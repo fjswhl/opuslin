@@ -13,7 +13,9 @@ seed = Path('catalog/seed')
 manifest = json.loads((seed / 'manifest.json').read_text())
 with sync_playwright() as pw:
     browser = pw.chromium.launch(channel=os.getenv('PIANORA_BROWSER', 'chrome'))
-    page = browser.new_page(locale='zh-CN')
+    # The small-page route exercises HTTP pagination. The service worker can
+    # claim this client while the lazy score browser loads and bypass the route.
+    page = browser.new_page(locale='zh-CN', service_workers='block')
     base = args.url.rstrip('/')
     def get(path, **opts):
         return page.request.get(base + path, **opts)
@@ -44,11 +46,15 @@ with sync_playwright() as pw:
         url = route.request.url
         route.continue_(url=url + ('&' if '?' in url else '?') + 'limit=2')
     page.route('**/api/catalog/scores', small_page)
-    page.goto(base)
-    expect(page.locator('.score-card')).to_have_count(2)
+    page.goto(base.rstrip('/') + '/#browse/scores')
+    online = page.locator('.score-card[data-source="online"]')
+    bundled = page.locator('.score-card[data-source="bundled"]')
+    editions = json.loads(Path('catalog/works/editions/manifest.json').read_text())['scores']
+    expect(online).to_have_count(2)
+    expect(bundled).to_have_count(len(editions))
     page.get_by_role('button', name='更多曲谱').click()
-    expect(page.locator('.score-card').nth(2)).to_be_visible()
-    expect(page.locator('.score-card').first).to_be_visible()
+    expect(online.nth(2)).to_be_visible()
+    expect(online.first).to_be_visible()
     composer_select = page.locator('#catalogComposer')
     bach_tab = page.get_by_role('tab', name='巴赫')
     composer_select.or_(bach_tab).first.wait_for()
@@ -56,8 +62,9 @@ with sync_playwright() as pw:
         choose_option(composer_select, 'Bach')
     else:
         bach_tab.click()
-    expect(page.locator('.score-card')).to_have_count(len(filtered))
-    page.locator('.score-card').first.click()
+    expect(online).to_have_count(len(filtered))
+    expect(bundled).to_have_count(sum(s['composer']=='Bach' for s in editions))
+    online.first.click()
     assert download_score(page) == (seed/'files'/manifest['scores'][3]['file']).read_text()
     page.unroute('**/api/catalog/scores', small_page)
     page.reload()

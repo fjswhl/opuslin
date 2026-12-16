@@ -22,6 +22,13 @@ import { Slider } from '../ui/slider';
 import { Jacket, Vinyl } from './Artwork';
 import { Caption, FavoriteButton } from './Collection';
 
+function returnToResults(event: React.MouseEvent<HTMLAnchorElement>) {
+  if (event.defaultPrevented || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey ||
+    history.state?.listeningOrigin !== event.currentTarget.hash || history.length < 2) return;
+  event.preventDefault();
+  history.back();
+}
+
 const RecordSheet = lazy(() => import('./RecordSheet'));
 const downloads = import.meta.glob<string>('../../assets/records/full/*.mid', {
   eager: true, query: '?url&no-inline', import: 'default',
@@ -148,7 +155,7 @@ export function RecordBar({ expanded, returnHref, stand }: { expanded: boolean; 
         </p>
       )}
       <div className="sample-title">
-        <a href={link} aria-label={expanded ? t('收起播放器') : t('展开播放器')}>
+        <a href={link} onClick={expanded ? returnToResults : undefined} aria-label={expanded ? t('收起播放器') : t('展开播放器')}>
           <Jacket id={id} />
           <Caption index={id} />
         </a>
@@ -166,7 +173,7 @@ export function RecordBar({ expanded, returnHref, stand }: { expanded: boolean; 
       <Progress />
       <div className="player-more">
         <Button asChild className="player-open" variant="ghost" size="icon">
-          <a href={link} aria-label={expanded ? t('收起播放器') : t('展开播放器')}>
+          <a href={link} onClick={expanded ? returnToResults : undefined} aria-label={expanded ? t('收起播放器') : t('展开播放器')}>
             {expanded ? <ChevronDown /> : <ListMusic />}
           </a>
         </Button>
@@ -194,7 +201,7 @@ export function Listening({
     <section className="listening-view" data-sheet={sheet}>
       <div className="listen-nav">
         <Button variant="ghost" asChild>
-          <a href={returnHref}>
+          <a href={returnHref} onClick={returnToResults}>
             <ArrowLeft />
             {t(returnTo === 'library' ? '返回唱片馆' : returnTo === 'composers' ? '作曲家目录' : pageTitles[returnTo])}
           </a>

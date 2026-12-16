@@ -14,7 +14,7 @@ report = {}
 with sync_playwright() as p:
     browser = p.chromium.launch(channel=os.getenv("PIANORA_BROWSER", "chrome"))
     page = browser.new_page(viewport={"width": 1280, "height": 900})
-    page.goto(url + "/#library")
+    page.goto(url + "/#browse/scores")
     def button(name):
         return page.get_by_role("button", name=name, exact=True)
     def field(name):

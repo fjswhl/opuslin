@@ -32,9 +32,10 @@ export function RecordHeader({
   hasAccount,
 }: Props) {
   const language = useLocale();
-  const catalogue = page === 'works' || page === 'albums' || page === 'composers';
+  const catalogue = page === 'browse' || page === 'works' || page === 'albums' || page === 'composers';
   const canSearch = page === 'library' || page === 'records' || catalogue;
   const searchLabel = page === 'composers' ? t('搜索作曲家') :
+    page === 'browse' || page === 'library' ? t('搜索曲名、作曲家或作品编号') :
     page === 'albums' ? t('搜索作品集、作曲家或曲名') : t('搜索曲名、作曲家');
   const [searching, setSearching] = useState(false);
   const searchOpen = searching || (!detail && (catalogue || !!query));
@@ -64,15 +65,12 @@ export function RecordHeader({
           {t('发现')}
           <i aria-hidden="true" />
         </a>
-        <a href="#works" className="wide-nav library-nav" aria-current={page === 'works' ? 'page' : undefined}>
-          {language === 'en' ? t('曲目目录') : t('作品目录')}
+        <a href="#browse" className="wide-nav library-nav" onClick={goHome}
+          aria-current={page === 'browse' || page === 'works' || page === 'albums' ? 'page' : undefined}>
+          {t('曲库')}
           <i aria-hidden="true" />
         </a>
-        <a href="#albums" className="wide-nav library-nav" aria-current={page === 'albums' ? 'page' : undefined}>
-          {language === 'en' ? t('作品集与专辑') : t('作品集')}
-          <i aria-hidden="true" />
-        </a>
-        <a href="#composers" className="wide-nav library-nav" aria-current={page === 'composers' ? 'page' : undefined}>
+        <a href="#composers" onClick={goHome} className="wide-nav library-nav" aria-current={page === 'composers' ? 'page' : undefined}>
           {language === 'en' ? t('作曲家目录') : t('作曲家')}
           <i aria-hidden="true" />
         </a>
@@ -158,11 +156,8 @@ export function RecordHeader({
               aria-label={t('更多操作')}
             >
               <nav onClick={() => setMenuOpen(false)}>
-                <a href="#works">
-                  <BookOpen />
-                  {t('作品目录')}
-                </a>
-                <a href="#albums"><LibraryBig />{t('作品集')}</a>
+                <a href="#browse" onClick={goHome}><LibraryBig />{t('曲库')}</a>
+                <a href="#browse/scores" onClick={goHome}><BookOpen />{t('筛选曲谱')}</a>
                 <a href="#composers"><Users />{t('作曲家目录')}</a>
                 <Button variant="ghost" onClick={importScore} disabled={pipelineBusy}>
                   <Plus />

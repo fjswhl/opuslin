@@ -63,9 +63,13 @@ const editionUrls = import.meta.glob<string>('../../catalog/works/editions/*.ly'
   query: '?url&no-inline', import: 'default', eager: true,
 });
 
+export const bundledScores: ScorePreset[] = editions.scores.map(edition => ({
+  ...edition, url: editionUrls['../../catalog/works/editions/' + edition.file],
+}));
+
 export async function getPreset(id: string, signal?: AbortSignal): Promise<ScorePreset> {
-  const edition = editions.scores.find(score => score.id === id);
-  if (edition) return { ...edition, url: editionUrls['../../catalog/works/editions/' + edition.file] };
+  const edition = bundledScores.find(score => score.id === id);
+  if (edition) return edition;
   const cached = known.get(id);
   const path = '/api/catalog/scores/' + encodeURIComponent(id);
   if (cached && cached.expires > Date.now()) {

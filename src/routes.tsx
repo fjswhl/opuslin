@@ -36,6 +36,8 @@ export const Workspace = routePage(async () => {
   const [module] = await Promise.all([import('./components/Workspace'), StudioBar.preload()]);
   return module;
 });
+export const Library = routePage(() => import('./components/Library'));
+export const Browse = routePage(() => import('./components/repertoire/Browse'));
 export const Repertoire = routePage(() => import('./components/repertoire/Repertoire'));
 export const AlbumBrowser = routePage(() => import('./components/repertoire/AlbumBrowser'));
 export const Composers = routePage(() => import('./components/repertoire/Composers'));
@@ -44,6 +46,9 @@ export const TranscribePanel = routePage(() => import('./components/TranscribePa
 export function prepareRoute(page: Page) {
   switch (page) {
     case 'about': return About.preload();
+    case 'browse':
+      if (location.hash === '#browse/scores') return Library.preload();
+      return Promise.all([Browse.preload(), import('./components/repertoire/albumIndex').then(m => m.loadAlbumIndex())]);
     case 'composers':
     case 'albums':
       return Promise.all([

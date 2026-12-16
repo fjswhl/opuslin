@@ -215,7 +215,7 @@ export function Picks() {
     </ol>
     <div className="picks-catalog">
       <p>{t('目录收录 {0} 部作品，其中 {1} 部可听，共关联 {2} 份谱本。', ...counts)}</p>
-      <Button asChild variant="outline"><a href="#works">{t('查看全部作品')}<ArrowUpRight /></a></Button>
+      <Button asChild variant="outline"><a href="#browse">{t('查看全部作品')}<ArrowUpRight /></a></Button>
     </div>
   </section>;
 }

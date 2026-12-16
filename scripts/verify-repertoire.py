@@ -45,19 +45,21 @@ with sync_playwright() as pw:
         report["search"][query] = page.locator(".repertoire-heading h2").inner_text()
     try:
         page.goto(origin+"/#library", wait_until="domcontentloaded")
-        expect(page.locator(".library")).to_be_visible()
+        expect(page.locator(".discover-browse")).to_be_visible()
         assert not fired
-        lookup("肖邦夜曲", "2312")
+        field.fill("肖邦夜曲")
+        expect(page.locator(".browse-results[aria-busy=false] [data-piece]")).to_have_count(21,timeout=20000)
         snap("search")
-        page.locator(".work-preview a[href='#works']").press("Enter")
+        page.locator(".browse-tools a[href='#works']").press("Enter")
         expect(page).to_have_url(origin+"/#works")
+        lookup("肖邦夜曲", "2312")
         lookup("肖邦 夜曲", "2312")
         assert report["search"]["肖邦夜曲"] == report["search"]["肖邦 夜曲"]
         lookup("Chopin Op.9/2", "2312")
         expect(rows).to_have_count(1)
         rows.first.press("Enter")
-        expect(page.locator(".movement.chosen")).to_contain_text("第二夜曲")
-        expect(page.locator(".movement").first).to_contain_text("第一夜曲")
+        expect(page.locator(".set-tracks .chosen")).to_contain_text("第二夜曲")
+        expect(page.locator(".set-tracks li").first).to_contain_text("第一夜曲")
         snap("nocturnes")
         page.locator(".work-back").click()
         lookup("月光", "1458")
@@ -91,8 +93,9 @@ with sync_playwright() as pw:
         lookup("德彪西前奏曲","2394")
         rows.first.tap()
         # All twelve preludes in Book I are available. Do not prefill a false gap.
-        expect(page.locator(".movement .work-play")).to_have_count(12)
-        expect(page.locator(".movement .missing")).to_have_count(0)
+        expect(page.locator(".set-tracks .set-play")).to_have_count(12)
+        expect(page.locator(".set-tracks .set-gap")).to_have_count(0)
+        page.locator('.set-info > button').tap()
         issue = urlsplit(page.get_by_role("link",name="参与校谱").get_attribute("href"))
         assert issue.netloc == 'github.com' and issue.path == '/fjswhl/opuslin/issues/new'
         fields = parse_qs(issue.query)
@@ -112,21 +115,9 @@ with sync_playwright() as pw:
         for pid, item, expected in [('2312',0,'Op. 9'),('2312',1,'降 E 大调夜曲'),('786915',0,'893'),
                                     ('786915',1,'893'),('13269',0,'贝蒂娜'),('1458',1,'第二乐章')]:
             page.goto(origin+"/#works/"+pid, wait_until="domcontentloaded")
-            expect(page.locator(".work-body")).to_be_visible()
+            expect(page.locator(".work-body,.set-detail")).to_be_visible()
             page.evaluate("window.notes=0")
-            page.locator(".work-play").nth(item).click()
-            if pid == "2312" and item == 1:
-                expect(page.locator(".listening-record h1")).to_contain_text(expected)
-                expect(page.locator(".listening-view .follow-system").first).to_be_visible(timeout=30000)
-                page.wait_for_function("document.querySelector('audio').currentTime > .5")
-                assert page.url.endswith("#listen/chopin_op9_2/v1")
-                report["played"].append({"page":pid, "edition":item, "recording":"chopin_op9_2",
-                    "clock":page.locator("audio").first.evaluate("e=>e.currentTime")})
-                page.locator(".record-bar .sample-play").click()
-                snap("play-"+pid+"-"+str(item))
-                page.go_back()
-                expect(page.locator(".work-body")).to_be_visible()
-                continue
+            page.locator(".work-play,.set-tracks .set-play").nth(item).click()
             expect(page.locator(".piece-name h1")).to_contain_text(expected,timeout=90000)
             expect(page.locator(".follow-system").first).to_be_visible(timeout=90000)
             page.wait_for_function("Number(document.querySelector('#seekSlider')?.value)>.5 && window.notes>0",timeout=45000)
@@ -135,7 +126,7 @@ with sync_playwright() as pw:
             page.locator("#playBtn").click()
             snap("play-"+pid+"-"+str(item))
             page.go_back()
-            expect(page.locator(".work-body")).to_be_visible()
+            expect(page.locator(".work-body,.set-detail")).to_be_visible()
         # A warmed production service worker can satisfy the request out of cache.
         # Simulate a genuine first visit with a network failure on the index alone.
         page = browser.new_page(service_workers="block")

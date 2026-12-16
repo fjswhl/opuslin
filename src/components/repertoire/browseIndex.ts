@@ -1,0 +1,199 @@
+import seed from '../../../catalog/seed/manifest.json';
+import { chineseComposerNames, publicComposer } from '../../../catalog/composers';
+import { genresFor, periods } from '../../../catalog/classification';
+import { facets } from '../../../catalog/discovery';
+import { composerName } from '../../engine/presets';
+import { albums as recordings } from '../../store/featured';
+import type { MessageKey } from '../../i18n/catalog';
+import { t } from '../../i18n';
+import type { Work } from './types';
+import {
+  albumHref, albumSearchTerms, albumSize, albumTitle, matchAlbums, searchable, trackTitle,
+  type Album, type AlbumIndex, type Track,
+} from './albumIndex';
+
+export const genres: Record<string, MessageKey> = {
+  nocturne: '夜曲', sonata: '奏鸣曲', study: '练习曲', prelude: '前奏曲', waltz: '圆舞曲',
+  variation: '变奏曲', suite: '组曲', impromptu: '即兴曲', mazurka: '玛祖卡', polonaise: '波兰舞曲',
+  ballade: '叙事曲', fugue: '赋格与创意曲', fantasy: '幻想曲与即兴曲', dance: '舞曲',
+  song: '流行歌曲', other: '其他体裁',
+} as const;
+export const eras: Record<string, MessageKey> = facets.period;
+
+export const cycles = [
+  ['chopin-nocturnes', 'nocturne'], ['beethoven-sonatas', 'sonata'], ['mozart-sonatas', 'sonata'],
+  ['schubert-impromptus', 'impromptu'], ['rachmaninoff-preludes', 'prelude'],
+] as const;
+
+// A programme's sources may be distant from each other on the album shelf.
+// Sort the matching volumes by the reviewed sequence, keeping movements stable.
+export function inCycleOrder<T extends {id: string; album?: Album}>(pieces: T[], genre: string) {
+  const series: string[] = cycles.filter(([,key]) => key === genre).map(([id]) => id);
+  if (!series.length) return pieces;
+  function order(piece: T) {
+    const album = piece.album;
+    if (album?.cycle) {
+      const index = series.indexOf(album.cycle.id);
+      const member = album.cycle.members.findIndex(({position}) =>
+        album.tracks[position - 1].scores.some(([id]) => id === piece.id));
+      if (index >= 0 && member >= 0) return [index, album.cycle.order, member];
+    }
+    return [series.length, 0, 0];
+  }
+  const ranks = new Map(pieces.map(p => [p, order(p)]));
+  return pieces.sort((a,b) => {
+    const x = ranks.get(a)!;
+    const y = ranks.get(b)!;
+    return x[0] - y[0] || x[1] - y[1] || x[2] - y[2];
+  });
+}
+
+export const themes = [
+  ['bach_invention_01', '听两只手如何对话', '左手接过开头的短句时，右手在弹什么？'],
+  ['bach_goldberg_aria', '从咏叹调到三十个变奏', '记住开头的低音线，听它怎样支撑后面的变奏。'],
+  ['chopin_op9_2', '听旋律怎样一次次回来', recordings[2].note],
+  ['schumann_traumerei', '从《梦幻曲》听回《童年情景》', '听开头的上行旋律，留意它在不同声部里的回声。'],
+  ['clair_de_lune', '听琶音托起旋律', recordings[3].note],
+  ['ks_chopin_etude_op25_no1', '从琶音里找到歌声', recordings[5].note],
+] as const;
+
+export const leads: Record<string, readonly [string, MessageKey]> = {
+  nocturne: ['chopin_op9_2', recordings[2].note],
+  sonata: ['mozart_sonata_k545_1', recordings[1].note],
+  prelude: ['bach_wtc1_prelude1', recordings[0].note],
+  study: ['ks_chopin_etude_op25_no1', recordings[5].note],
+  waltz: ['nifc_f78f427c05d6e8', '留意左手的三拍子，听右手的旋律怎样绕着它打转。'],
+  variation: ['bach_goldberg_aria', themes[1][2]],
+  suite: ['clair_de_lune', recordings[3].note],
+  fugue: ['bach_invention_01', themes[0][2]],
+  mazurka: ['ks_chopin_mazurka_op17_no1', '数着三拍，听重音怎样从第一拍移开。'],
+  polonaise: ['pdmx_1800506', '留意左手反复的八度，听它怎样推动旋律。'],
+  ballade: ['pdmx_2182146', '记住引子后的第一段旋律，听它回来时力度有什么变化。'],
+  fantasy: ['mozart_fantasia_k397', '留意乐句间的停顿，听小调怎样转入明亮的大调。'],
+  dance: ['nifc_f78f427c05d6e8', '留意左手的三拍子，听右手的旋律怎样绕着它打转。'],
+  impromptu: ['mutopia_1192', '开头的单音旋律再出现时，听一听伴奏的变化。'],
+};
+
+export type Piece = {
+  id: string;
+  composer: string;
+  name: string;
+  subtitle: string;
+  album?: Album;
+  position: number;
+  genres: string[];
+  periods: string[];
+};
+
+const styles: Record<string, string> = {
+  Baroque: 'baroque', Classical: 'classical', Romantic: 'romantic', 'Early 20th century': 'modern',
+};
+const names: Record<string, string> = {
+  lib_c5f4493be31132: '降 E 大调夜曲 · H. 24', bach_invention_01: '二部创意曲第 1 首',
+};
+export function trackGenres(album: Album, track: Track) {
+  const title = [track.name, track.en, ...track.scores.flatMap(s => s.slice(1))].join(' ');
+  return genresFor(album.composer, title, album.name + ' ' + album.en);
+}
+
+export function piecesFor(index: AlbumIndex, chinese: boolean) {
+  const pieces: Piece[] = [];
+  const byScore = new Map<string, Piece>();
+  for (const {album} of index.entries) {
+    const {composer} = album;
+    album.tracks.forEach((track, i) => {
+      if (!track.scores.length) return;
+      const id = track.scores[0][0];
+      const recording = recordings.find(r => r.score === id);
+      const title = albumTitle(album, chinese);
+      const name = recording ? t(recording.title) : (chinese && names[id]) || trackTitle(track, chinese);
+      const piece = {
+        id, composer, name, album, position: i + 1, genres: trackGenres(album, track),
+        subtitle: recording?.opus || (name === title ? '' : title),
+        periods: periods(composer, [album.name, album.en, name].join(' '), styles[track.style ?? '']),
+      };
+      pieces.push(piece);
+      for (const [key] of track.scores) byScore.set(key, piece);
+    });
+  }
+  // Public originals and arrangements are playable without an IMSLP work or an album.
+  for (const score of seed.scores) {
+    const {id, composer, collection} = score;
+    if (index.byScore.has(id) || !['原创钢琴小品', '流行钢琴改编'].includes(collection)) continue;
+    const name = (!chinese && (score.displayNameEn || score.nameEn)) || score.displayName || score.name;
+    const piece = {id, composer, name, subtitle: '', position: 1,
+      periods: periods(composer, name), genres: genresFor(composer, [score.name, score.nameEn].join(' '), collection)};
+    pieces.push(piece);
+    byScore.set(id, piece);
+  }
+  const sets = index.entries.map(e => e.album)
+    .filter(a => a.tracked && a.tracks.length > 1 && albumSize(a) === a.tracks.length);
+  return { pieces, byScore, sets, index };
+}
+
+export type Catalogue = ReturnType<typeof piecesFor>;
+
+export function pieceHref(piece: Piece) {
+  return piece.album ? albumHref(piece.album) + (piece.position ? '?track=' + piece.position : '') : undefined;
+}
+
+export function searchCatalogue(data: Catalogue, term: string, rows: Work[], chinese: boolean) {
+  const {index, byScore} = data;
+  const words = albumSearchTerms(term);
+  const movement = /乐章|movement/i.test(term);
+  const albums = movement ? [] : matchAlbums(index, term, '');
+  const series = albums.filter(a => index.cycles.has(a.id));
+  const artist = series.length === 1 ? searchable([series[0].composer, chineseComposerNames[series[0].composer]]) : '';
+  const exactSeries = artist && words.some(w => artist.includes(w)) && words.some(w => !artist.includes(w));
+  const results = new Map<string, Piece>();
+  function addAlbum(album: Album, track?: Piece) {
+    const first = track ?? byScore.get(album.tracks.find(t => t.scores.length)?.scores[0][0] ?? '');
+    if (!first) return;
+    const title = albumTitle(album, chinese);
+    const subtitle = track && album.tracks.length > 1
+      ? [title, !/乐章|movement/i.test(track.name) && t('第 {0} 首', track.position)].filter(Boolean).join(' · ') : first.subtitle;
+    const result = track ? {...track, subtitle} : album.tracks.length > 1 ?
+      {...first, position: 0, name: title, subtitle: album.cycle?.id.endsWith('-sonatas') ? t('共 {0} 个乐章', albumSize(album)) : t('{0} 首可听', albumSize(album))} : first;
+    results.set(album.id, result);
+  }
+  // For an exact cycle search, show its pieces in musical order. Do not repeat
+  // the ten source volumes of Chopin's nocturnes below the same 21 pieces.
+  if (exactSeries) {
+    const cycle = series[0];
+    for (const track of cycle.tracks) {
+      const piece = byScore.get(track.scores[0][0]);
+      if (!piece || !track.source) continue;
+      if (cycle.id.endsWith('-sonatas')) addAlbum(track.source);
+      else results.set(piece.id, piece);
+    }
+    return {series, composers: [], results: [...results.values()]};
+  }
+  for (const work of rows) {
+    const part = work.matchedPart;
+    const id = part ? work.links[part-1]?.[0] : work.scores[0]?.[0];
+    if (!id) continue;
+    const album = index.byScore.get(id);
+    if (!album || results.has(album.id)) continue;
+    const track = byScore.get(id);
+    const separate = album.tracks.some(t => t.page !== work.id);
+    addAlbum(album, part || separate ? track : undefined);
+  }
+  for (const album of albums) {
+    if (index.cycles.has(album.id) || results.has(album.id)) continue;
+    const entry = index.entries.find(e => e.album === album)!;
+    const rest = words.filter(word => !entry.head.includes(word));
+    const matches = rest.length ? album.tracks.filter((_, i) => rest.every(w => entry.tracks[i].includes(w))) : [];
+    addAlbum(album, matches.length === 1 ? byScore.get(matches[0].scores[0]?.[0]) : undefined);
+  }
+  for (const score of seed.scores) {
+    const single = byScore.get(score.id);
+    if (!single || single.album) continue;
+    const text = searchable([score.composer, composerName(score.composer), score.name, score.nameEn, score.displayName, score.displayNameEn]);
+    if (words.length && words.every(w => text.includes(w))) results.set(single.id, single);
+  }
+  const composers = [...new Set(data.pieces.map(p => p.composer))].filter(c => {
+    const text = searchable([publicComposer(c), chineseComposerNames[c], composerName(c)]);
+    return words.length && words.every(w => text.includes(w));
+  });
+  return { series, composers, results: [...results.values()] };
+}

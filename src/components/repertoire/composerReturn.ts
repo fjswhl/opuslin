@@ -5,6 +5,7 @@ interface ComposerView {
   albumLimit: number;
   trackLimit: number;
   query: string;
+  genre: string;
   x: number;
   y: number;
   focus?: string;
@@ -28,6 +29,7 @@ export function useComposerAlbums(id: string) {
   });
   const [albumLimit, expand] = useState(saved?.albumLimit ?? 5);
   const [trackLimit, extend] = useState(saved?.trackLimit ?? 12);
+  const [genre, setGenre] = useState(saved?.genre ?? '');
   const [query, search] = useState(saved?.query ?? '');
   const shelf = useRef<HTMLDivElement>(null);
 
@@ -42,7 +44,7 @@ export function useComposerAlbums(id: string) {
     if (!isPlainClick(event) || !location.hash.startsWith('#composers/')) return;
     const link = event.currentTarget;
     const composerView: ComposerView = {
-      id, albumLimit, trackLimit, query, x: shelf.current?.scrollLeft ?? 0, y: window.scrollY,
+      id, albumLimit, trackLimit, query, genre, x: shelf.current?.scrollLeft ?? 0, y: window.scrollY,
       focus: event.detail === 0 ? link.id : undefined,
     };
     const albumOrigin: AlbumOrigin = { album: link.hash, composer: id, href: location.hash };
@@ -54,7 +56,7 @@ export function useComposerAlbums(id: string) {
     history.replaceState({ ...history.state, albumOrigin }, '');
   }
 
-  return { albumLimit, expand, trackLimit, extend, query, search, shelf, openAlbum };
+  return { albumLimit, expand, trackLimit, extend, query, search, genre, setGenre, shelf, openAlbum };
 }
 
 export function albumOrigin(id: string) {

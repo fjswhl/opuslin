@@ -129,7 +129,7 @@ export default function MyPerformances({
           <p>{search ? t('没有符合这些条件的曲谱。') : t('点曲目旁的爱心，把喜欢的作品收进这台设备。')}</p>
           {!search && (
             <Button asChild variant="outline">
-              <a href="#works">{t('查看全部作品')}<ArrowUpRight /></a>
+              <a href="#browse">{t('查看全部作品')}<ArrowUpRight /></a>
             </Button>
           )}
         </div>

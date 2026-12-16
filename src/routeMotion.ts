@@ -7,10 +7,11 @@ export function readRoute() {
 }
 type Route = ReturnType<typeof readRoute>;
 
-const order: Page[] = ['library', 'works', 'albums', 'composers', 'records', 'transcribe'];
+const order: Page[] = ['library', 'browse', 'works', 'albums', 'composers', 'records', 'transcribe'];
 function depth(r: Route) {
   if (r.page === 'studio') return 3;
   if (r.page === 'editor' || r.page === 'listen') return 2;
+  if (r.hash.startsWith('#browse/')) return 1;
   return r.albumId || r.workId || r.composerId || r.page === 'profile' || r.page === 'about' ? 1 : 0;
 }
 function direction(from: Route, to: Route) {

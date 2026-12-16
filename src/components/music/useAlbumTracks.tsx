@@ -16,7 +16,7 @@ export function useAlbumTracks(id: string | undefined, ready: boolean, busy: boo
     return (
       album?.tracks.flatMap((track, i) => {
         const score = track.scores.find((s) => s[0] === id || chosen.has(s[0])) ?? track.scores[0];
-        return score ? [{ id: score[0], title: trackTitle(track, chinese), number: i + 1 }] : [];
+        return score ? [{ id: score[0], title: [track.label, trackTitle(track, chinese)].filter(Boolean).join(' '), number: i + 1 }] : [];
       }) ?? []
     );
   }, [id, album, chinese, playback]);

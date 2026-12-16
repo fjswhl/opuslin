@@ -1,4 +1,5 @@
 """Reviewed movement boundaries and cross-opus piano cycles."""
+from beethoven import SONATAS
 from snapshot import read_table
 
 # The catalogue uses K.310 for No.8 and K.311 for No.9. K.494 is the finale
@@ -15,8 +16,13 @@ MOZART = {
 
 # Subsets only constrain playback across albums. Work coverage counts each
 # position once, including all five Morceaux de fantaisie on their own page.
-SUBSETS = {5664: (2,)}
+# The last two Chopin volumes span several catalogue pages, so address
+# them by the first edition. Only the first piece in Op. 72 is a nocturne.
+SUBSETS = {5664: (2,), "mutopia_509": (1,)}
 CYCLES = (
+    ("chopin-nocturnes", "21 首夜曲", "21 Nocturnes",
+     (2312, 2311, 2305, 2306, 2307, 2308, 2309, 2310, "mutopia_509", "chopin_nocturne_b49"), 21),
+    ("beethoven-sonatas", "32 首钢琴奏鸣曲", "32 Piano Sonatas", tuple(SONATAS), 102),
     ("mozart-sonatas", "18 首钢琴奏鸣曲", "18 Piano Sonatas", tuple(MOZART), 54),
     ("schubert-impromptus", "8 首即兴曲", "8 Impromptus", (2062, 2063), 8),
     ("rachmaninoff-preludes", "24 首前奏曲", "24 Preludes", (5664, 2017, 2018), 24),

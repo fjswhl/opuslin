@@ -1,15 +1,18 @@
 import { StandLink } from './music/StandLink';
 import { FavoriteButton } from './records/Collection';
+import { useAlbumIndex } from './repertoire/albumIndex';
+import { inCycleOrder } from './repertoire/browseIndex';
 import { AlbumLinks } from './repertoire/AlbumLinks';
 import { composerHref } from '../navigation';
 import { CatalogFilters, facetLabel } from './discovery/Discovery';
+import { scoreFilter } from '../../catalog/filterScores';
 import type { Dimension, Selections } from '../../catalog/discovery';
 import { t } from '../i18n';
 import { useState, useEffect } from 'react';
 import { ChevronRight, ArrowUpRight } from 'lucide-react';
 import { Button } from './ui/button';
 import { Card } from './ui/card';
-import { useScores, useCollections, composerName, label, type ComposerCatalogue } from '../engine/presets';
+import { bundledScores, useScores, useCollections, composerName, label, type ComposerCatalogue } from '../engine/presets';
 
 const primaryComposers = [
   '周杰伦',
@@ -29,7 +32,7 @@ const primaryComposers = [
   'Pianora',
 ];
 
-export function Library({ openScore, search, composers }: {
+export default function Library({ openScore, search, composers }: {
   openScore: (id: string) => void;
   search: string;
   composers: ComposerCatalogue;
@@ -62,19 +65,32 @@ export function Library({ openScore, search, composers }: {
     setCollection('');
     setComposer(value);
   }
+  // Built-in editions are absent from the online catalogue. Apply the same
+  // predicates locally without changing the API cursor or the online IDs.
+  const match = scoreFilter(selected, term);
+  const included = bundledScores.filter(p => (!composer || p.composer === composer) &&
+    (!collection || p.collection === collection) &&
+    match({...p, title:p.title ?? null, aliases:p.nameEn, collection:p.collection ?? ''}));
+  const {index} = useAlbumIndex(!!selected.genre);
+  const combined = [...scores.items, ...included];
+  const items = selected.genre && index ? inCycleOrder(combined.map(score => ({
+    id:score.id, album:index.byScore.get(score.id), score,
+  })), selected.genre).map(p => p.score) : combined;
   const counts = new Map(composers.items.map((c) => [c.composer, c.pieces]));
+  const volumes = new Map(collections.items.map(c => [c.collection, c.pieces]));
+  for (const p of bundledScores) {
+    counts.set(p.composer, (counts.get(p.composer) ?? 0) + 1);
+    if (p.composer === composer && p.collection)
+      volumes.set(p.collection, (volumes.get(p.collection) ?? 0) + 1);
+  }
   const orderedComposers = [
     ...primaryComposers.filter((id) => counts.has(id)),
-    ...composers.items.map((entry) => entry.composer).filter((id) => !primaryComposers.includes(id)),
+    ...[...counts.keys()].filter(id => !primaryComposers.includes(id)),
   ];
-  const count =
-    term || Object.keys(selected).length
-      ? scores.total
-      : collection
-        ? collections.items.find((c) => c.collection === collection)?.pieces
-        : composer
-          ? counts.get(composer)
-          : composers.total;
+  const total = term || Object.keys(selected).length ? scores.total : composers.total;
+  const count = !term && !Object.keys(selected).length && composer
+    ? collection ? volumes.get(collection) : counts.get(composer)
+    : total === undefined ? undefined : total + included.length;
   const heading =
     [
       collection || composerName(composer),
@@ -86,18 +102,6 @@ export function Library({ openScore, search, composers }: {
   return (
     <div className="library">
       <div className="themes" role="group" aria-label={t('主题歌单')}>
-        <Button asChild variant="secondary">
-          <a href="#works">
-            {t('作品目录')}
-            <ChevronRight />
-          </a>
-        </Button>
-        <Button asChild variant="secondary">
-          <a href="#albums">
-            {t('作品集')}
-            <ChevronRight />
-          </a>
-        </Button>
         {(
           [
             ['genre', 'nocturne', '夜晚聆听'],
@@ -143,10 +147,7 @@ export function Library({ openScore, search, composers }: {
                     label: '作品集',
                     value: collection,
                     onChange: setCollection,
-                    options: collections.items.map((c) => ({
-                      value: c.collection,
-                      text: c.collection + ' (' + c.pieces + ')',
-                    })),
+                    options: [...volumes].map(([value,n]) => ({value, text: value + ' (' + n + ')'})),
                     disabled: collections.loading && !collections.items.length,
                     retry: collections.error ? collections.more : undefined,
                   }
@@ -175,13 +176,15 @@ export function Library({ openScore, search, composers }: {
             )}
           </header>
           <div className="score-grid" aria-busy={scores.loading}>
-            {scores.items.map((p) => {
+            {items.map((p) => {
               const name = label(p, 'displayName') || label(p, 'name');
               const credit = label(p, 'credit') || composerName(p.composer);
               return (
                 <div key={p.id} className="catalog-row">
-                  <button className="score-card" onClick={() => openScore(p.id)}>
-                    <span className="catalogue-no">{String(p.number).padStart(3, '0')}</span>
+                  <Button variant="ghost" className="score-card h-auto whitespace-normal font-normal"
+                    data-source={bundledScores.includes(p) ? 'bundled' : 'online'} data-score={p.id}
+                    onClick={() => openScore(p.id)}>
+                    <span className="catalogue-no whitespace-nowrap">{bundledScores.includes(p) ? t('内置') : String(p.number).padStart(3, '0')}</span>
                     <span>
                       <h3>{p.title || label(p, 'name')}</h3>
                       <p>{p.scoreType ? credit : name + ' · ' + credit}</p>
@@ -191,14 +194,14 @@ export function Library({ openScore, search, composers }: {
                     <span className="go" aria-hidden="true">
                       <ChevronRight />
                     </span>
-                  </button>
+                  </Button>
                   <StandLink id={p.id} name={name} />
                   <FavoriteButton score={p} />
                 </div>
               );
             })}
           </div>
-          {!scores.loading && !scores.error && !scores.items.length && (
+          {!scores.loading && !scores.error && !items.length && (
             <p className="discovery-empty" role="status">
               {t('没有符合这些条件的曲谱。')}
             </p>

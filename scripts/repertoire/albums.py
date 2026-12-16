@@ -103,6 +103,7 @@ def build_albums(works, rows):
 
     albums = []
     by_page = {}
+    styles = {w["id"]: w["style"] for w in works}
     for key, scores in groups.items():
         author, name = key
         ids = {s["id"] for s in scores}
@@ -143,6 +144,8 @@ def build_albums(works, rows):
                 tracks.append(row)
         # A set can mix editions with different terms. Credit only the selected file.
         for track in tracks:
+            if track.get("page") in styles:
+                track["style"] = styles[track["page"]]
             notices = {sid: [rows[sid]["sourceName"], rows[sid]["license"]]
                        for sid, *_ in track["scores"] if rows[sid].get("sourceName") and rows[sid].get("license")}
             if notices:
@@ -175,15 +178,20 @@ def build_albums(works, rows):
 
     # Compile ordered links, not a second copy of the tracks. A score still
     # belongs to just one source album for navigation and composer counts.
+    by_first = {a["tracks"][0]["scores"][0][0]: a for a in albums if a["tracks"][0]["scores"]}
     for slug, name, english, pages, count in CYCLES:
         cycle_ids = []
         for order, page in enumerate(pages):
-            album = by_page[page]
+            album = by_page[page] if isinstance(page, int) else by_first[page]
             prefix = MOZART[page][1] if page in MOZART else album["name"].split(" · ")[-1]
             members = []
             for pos in SUBSETS.get(page, range(1, len(album["tracks"]) + 1)):
-                label = (prefix + " · " + ("I", "II", "III")[pos-1] + "."
-                         if page in MOZART else f"{prefix} No. {pos} ·")
+                if page in MOZART or page in SONATAS:
+                    label = prefix + " · " + ("I", "II", "III", "IV")[pos-1] + "."
+                elif page == "chopin_nocturne_b49":
+                    label = ("B. 49", "B. 108")[pos-1]
+                else:
+                    label = f"{prefix} No. {pos} ·"
                 members.append(dict(position=pos, label=label))
                 cycle_ids.append(album["tracks"][pos-1]["scores"][0][0])
             album["cycle"] = dict(id=slug, name=name, en=english, order=order, members=members)

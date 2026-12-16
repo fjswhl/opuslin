@@ -3,7 +3,10 @@ import { useListReturn } from './useListReturn';
 import { useEffect, useRef, useState } from 'react';
 import { ArrowLeft, ArrowRight, ArrowUpRight, BookOpen, ChevronRight, Disc3, Play, Search } from 'lucide-react';
 import { t, useLocale } from '../../i18n';
-import type { MessageKey } from '../../i18n/catalog';
+import { groups, groupTitle, WorkInfo } from './WorkInfo';
+import { AlbumPage } from './AlbumPage';
+import { BrowseBack } from './browseReturn';
+import type { AlbumPlayback } from '../../store/useScoreStore';
 import { Button } from '../ui/button';
 import { Select, SelectOption } from '../ui/select';
 import { Jacket } from '../records/Artwork';
@@ -11,15 +14,13 @@ import { albumArt, useAlbumIndex } from './albumIndex';
 import { composerId } from './composerNames';
 import { composerHref } from '../../navigation';
 import { AlbumLinks } from './AlbumLinks';
-import { availability, type Result, type Work, type WorkQuery } from './types';
+import { useWorks } from './useWorks';
+import { availability, type Result, type Work } from './types';
 import './repertoire.css';
 
-const groups = ['钢琴独奏', '独奏改编', '四手联弹', '四手改编', '双钢琴', '双钢琴改编',
-  '多钢琴', '多钢琴改编', '钢琴与乐队', '钢琴与乐队改编', '早期键盘', '单手钢琴', '单手改编',
-  '其他联弹', '其他联弹改编', '踏板钢琴', '踏板钢琴改编', '玩具钢琴', '玩具钢琴改编'] as const;
 const states = { available: '有谱可听', complete: '分曲已齐', partial: '部分收录', missing: '待补谱' } as const;
 const pageSize = 24;
-type OpenScore = (id: string, play: boolean) => void;
+type OpenScore = (id: string, play: boolean, queue?: AlbumPlayback) => void;
 interface Props {
   author?: string;
   search: string;
@@ -29,51 +30,11 @@ interface Props {
   openScore: OpenScore;
 }
 
-function useWorks(request: WorkQuery) {
-  const worker = useRef<Worker | null>(null);
-  const [attempt, retry] = useState(0);
-  const [answer, setAnswer] = useState<{ key: string; id: number; value: Result }>();
-  const sequence = useRef(0);
-  const { term, group, state, offset, limit, id, author } = request;
-  // List rows already include the score editions, movements and matched part.
-  // Reuse the selected row and keep the same list available when going back.
-  const key = JSON.stringify([term, group, state, offset, limit, author, attempt]);
-  const cached = answer?.key === key ? answer : undefined;
-  const selected = id && cached?.id === 0 ? cached.value.rows.find(w => w.id === id) : undefined;
-  const result = selected?.scores.length ? { rows: [selected], total: 1, part: selected.matchedPart ?? 0 }
-    : cached?.id === id ? cached.value : undefined;
-  const resolved = !!result;
-  useEffect(() => {
-    const serial = ++sequence.current;
-    if (resolved) return;
-    function setResult(value: Result) {
-      if (sequence.current === serial) setAnswer({ key, id, value });
-    }
-    const timer = window.setTimeout(() => {
-      const failed = () => setResult({ rows: [], total: 0, part: 0, error: true });
-      try {
-        const current = worker.current ??= new Worker(new URL('./works.worker.ts', import.meta.url), {type:'module'});
-        current.onmessage = e => {
-          if (e.data.serial === serial) setResult(e.data);
-        };
-        current.onerror = failed;
-        current.postMessage({ serial, term, group, state, offset, limit, id, author });
-      } catch { failed(); }
-    }, term && !id ? 150 : 0);
-    return () => window.clearTimeout(timer);
-  }, [term, group, state, offset, limit, id, author, key, resolved]);
-  useEffect(() => () => { worker.current?.terminate(); worker.current = null; }, []);
-  return {result, restart() { worker.current?.terminate(); worker.current = null; retry(n => n + 1); }};
-}
-
 function nameOf(w: Work, chinese: boolean) {
   return chinese && w.cn ? w.cn : w.title;
 }
 function authorOf(w: Work, chinese: boolean) {
   return chinese && w.zh ? w.zh : w.author;
-}
-function groupTitle(name: string) {
-  return groups.includes(name as typeof groups[number]) ? t(name as MessageKey) : name;
 }
 function Badge({ work }: { work: Work }) {
   const state = availability(work);
@@ -98,19 +59,10 @@ function Details({ work: w, part, openScore, suggestions }: {
   const chinese = useLocale() === 'zh-CN';
   const [expanded, setExpanded] = useState(false);
   const title = nameOf(w, chinese);
-  const { index } = useAlbumIndex(!!w.scores.length);
+  const { index, failed } = useAlbumIndex(!!w.scores.length);
   const album = index?.byScore.get(w.scores[0]?.[0]);
   const artwork = album && albumArt(album);
   const author = authorOf(w, chinese);
-  const source = 'https://imslp.org/wiki/' + encodeURIComponent((w.title+' ('+w.author+')').replaceAll(' ', '_'));
-  const missing = w.links.flatMap((ids,i) => ids.length ? [] : [i+1]);
-  const issue = new URL('https://github.com/fjswhl/opuslin/issues/new');
-  issue.searchParams.set('title', '[IMSLP '+w.id+'] '+w.title.slice(0,100));
-  issue.searchParams.set('body', [
-    w.author+' · '+w.title.slice(0,160), source, '',
-    missing.length ? t('待补谱')+' · '+missing.slice(0,32).join(', ') : '',
-    t('分曲、乐章或小节位置'), '', t('版本来源、制谱人和许可链接'), '', t('需要补充或校订的内容'), '',
-  ].join('\n'));
   const scores = new Map(w.scores.map(s => [s[0], s]));
   const extras = [...(w.whole ?? []), ...(w.excerpt ?? [])];
   const editions = w.links.length ? extras.map(id => scores.get(id)!) : w.scores;
@@ -120,6 +72,14 @@ function Details({ work: w, part, openScore, suggestions }: {
   useEffect(() => {
     if (part > 3) chosen.current?.scrollIntoView({block:'center'});
   }, [part]);
+  if (w.scores.length && !index && !failed) return <p role="status">{t('正在打开曲库…')}</p>;
+  // Only collapse equivalent works. Multi-work volumes and individual
+  // references to an excerpt keep their own catalogue pages.
+  if (album && album.tracks.every(track => track.page === w.id) &&
+    (!w.links.length || w.links.length === album.tracks.length) &&
+    w.scores.every(([id]) => index?.byScore.get(id) === album)) {
+    return <div className="set-browser"><AlbumPage album={album} openScore={openScore} work={w} part={part}/></div>;
+  }
   return <>
     <div className="work-feature">
       <Jacket {...(artwork ?? { albumId: 'work-' + w.id, title: w.author.split(',')[0], subtitle: w.opus.split(';')[0] })} />
@@ -182,15 +142,7 @@ function Details({ work: w, part, openScore, suggestions }: {
           </div>)}
         </>}
       </div>
-      <aside>
-        <h2>{t('作品信息')}</h2>
-        <dl>{([['作品编号',w.opus],['其他名称', w.aliases],['编制', w.groups.map(groupTitle).join(' / ')]] as const)
-          .map(([label,value]) => value && <div key={label}><dt>{t(label)}</dt><dd>{value}</dd></div>)}</dl>
-        <Button variant="outline" asChild><a href={source} target="_blank" rel="noopener noreferrer">
-          {t('作品来源')} · IMSLP <ArrowUpRight aria-hidden/></a></Button>
-        <Button variant="ghost" asChild><a href={issue.href} target="_blank" rel="noopener noreferrer">
-          {t('参与校谱')} · GitHub <ArrowUpRight aria-hidden/></a></Button>
-      </aside>
+      <WorkInfo work={w} supplement={false}/>
     </section>
   </>;
 }
@@ -209,7 +161,8 @@ export default function Repertoire({ search, preview, id, changeSearch, openScor
   function clear() { setGroup(''); setState(''); changeSearch(''); setCursor({key:'',offset:0}); }
   function move(delta: number) { setCursor({key, offset:offset+delta}); window.scrollTo(0,0); }
   return <section className={'repertoire'+(preview?' work-preview':'')} aria-label={t('作品目录')}>
-    {id ? <Button asChild variant="ghost" className="work-back"><a href="#works"><ArrowLeft/>{t('返回作品目录')}</a></Button>
+    {!id && !preview && !author && <BrowseBack/>}
+    {id && history.state?.browseOrigin ? <BrowseBack/> : id ? <Button asChild variant="ghost" className="work-back"><a href="#works"><ArrowLeft/>{t('返回作品目录')}</a></Button>
       : <div className="repertoire-heading">
         <div>{!preview && !author && <div className="kicker"><i className="press-dot"/>OPUSLIN<span/>REPERTOIRE</div>}
           <h2>{t('作品目录')} <small aria-live="polite">{!result?.error && count}</small></h2>

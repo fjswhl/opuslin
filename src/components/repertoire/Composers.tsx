@@ -1,3 +1,5 @@
+import { genres, inCycleOrder, trackGenres } from './browseIndex';
+import { BrowseBack } from './browseReturn';
 import { useComposerAlbums } from './composerReturn';
 import { useListReturn } from './useListReturn';
 import { lazy, Suspense, useMemo, useState } from 'react';
@@ -40,6 +42,7 @@ interface Piece {
   name: string;
   album?: Album;
   searchable: string;
+  genres?: string[];
 }
 type Bookshelf = Map<string, Album[]>;
 
@@ -167,9 +170,12 @@ function ComposerPage({
   const { zh, full } = composerNames(id);
   const author = catalogueAuthor(id);
   const [catalogue, view] = useState(false);
-  const { albumLimit, expand, trackLimit, extend, query, search, shelf, openAlbum } = useComposerAlbums(id);
+  const { albumLimit, expand, trackLimit, extend, query, search, genre, setGenre, shelf, openAlbum } = useComposerAlbums(id);
   const terms = albumSearchTerms(query);
-  const matches = tracks.filter((track) => terms.every((word) => track.searchable.includes(word)));
+  const availableGenres = new Set(tracks.flatMap(track => track.genres ?? []));
+  const series = albums.find(album => album.cycle)?.cycle;
+  const matches = inCycleOrder(tracks.filter((track) =>
+    (!genre || track.genres?.includes(genre)) && terms.every((word) => track.searchable.includes(word))), genre);
   const name = (chinese && zh) || full;
   const showWorks = !!author && (catalogue || !tracks.length);
   return (
@@ -233,6 +239,11 @@ function ComposerPage({
             <section className="composer-albums" data-expanded={albumLimit > 5}>
               <div className="composer-heading">
                 <h2>{chinese ? t('作品集') : t('作品集与专辑')}</h2>
+                {series && <Button variant="secondary" asChild>
+                  <a href={albumHref(series)} id={'composer-set-' + series.id} onClick={openAlbum}>
+                    {chinese ? series.name : series.en}<ArrowRight aria-hidden/>
+                  </a>
+                </Button>}
                 {albums.length > albumLimit && (
                   <Button variant="ghost" onClick={() => expand(albumLimit + 10)}>
                     {t('更多作品集')}
@@ -255,6 +266,12 @@ function ComposerPage({
           <section className="composer-tracks">
             <div className="composer-heading">
               <h2>{t('曲目列表')}</h2>
+              {availableGenres.size > 1 && <Select aria-label={t('体裁')} value={genre}
+                onValueChange={value => {setGenre(value); extend(12);}}>
+                <SelectOption value="">{t('全部体裁')}</SelectOption>
+                {Object.entries(genres).filter(([key]) => availableGenres.has(key)).map(([key,label]) =>
+                  <SelectOption key={key} value={key}>{t(label)}</SelectOption>)}
+              </Select>}
               {tracks.length > 12 && (
                 <div className="composer-search">
                   <Search size={16} aria-hidden />
@@ -350,6 +367,7 @@ function Profile({ id, albums, openScore }: Pick<Props, 'id' | 'openScore'> & { 
           id: track.scores[0][0],
           name,
           album,
+          genres: trackGenres(album,track),
           searchable: searchable([
             track.name,
             track.en,
@@ -388,12 +406,12 @@ export default function Composers({ id: requested, search, preview, openScore, c
       <Directory shelves={shelves} search={search} preview={preview} selected={id} catalogue={catalogue} />
       {id && (
         <section className="set-browser composer-detail">
-          <Button variant="ghost" asChild>
+          {history.state?.browseOrigin ? <BrowseBack/> : <Button variant="ghost" asChild>
             <a className="composer-back" href="#composers">
               <ArrowLeft />
               {t('返回作曲家目录')}
             </a>
-          </Button>
+          </Button>}
           <Profile key={id} id={id} albums={shelves.get(id)} openScore={openScore} />
         </section>
       )}

@@ -219,6 +219,8 @@ export async function catalogApi(
   // arbitrary query strings must use the same current metadata cache.
   if (url.pathname === '/api/catalog/scores' || url.pathname.startsWith('/api/catalog/scores/'))
     url.searchParams.set('titles', scoreTitleRevision);
+  // Genre matching now distinguishes movements inside mixed collections.
+  if (url.searchParams.has('genre')) url.searchParams.set('forms', '2');
   url.searchParams.sort();
   const key = new Request(url.toString());
   let response = await caches.default.match(key);
