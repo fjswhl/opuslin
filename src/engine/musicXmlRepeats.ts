@@ -4,6 +4,7 @@ import { repeatOrder } from './repeats';
 // once, even when the first traversal has repeated both halves of a dance.
 function returnOrder(parts: Element[][], order: number[], hasEndings: boolean) {
   const dc = new Set<number>(), fine = new Set<number>();
+  let otherJump = false;
   const ds = new Map<number, string>(), segno = new Map<number, string>();
   const toCoda = new Map<number, string>(), coda = new Map<number, string>();
   const signs = [['dalsegno', ds], ['segno', segno], ['tocoda', toCoda], ['coda', coda]] as const;
@@ -13,12 +14,13 @@ function returnOrder(parts: Element[][], order: number[], hasEndings: boolean) {
         const text = tag.textContent?.trim() ?? '';
         // Some engravings supply words only. Ignore incidental "al fine"
         // (e.g. a pedal instruction) and scores without a matching ending.
-        if (/^(?:D\.\s*C\.|da\s+capo)\s+al\s+fine\.?$/i.test(text)) dc.add(i);
-        if (/^fine\.?$/i.test(text)) fine.add(i);
+        if (/^(?:D\.\s*C\.|(?:polonaise\s+)?da\s+capo)\s+al\s+fine?\.?$/i.test(text)) dc.add(i);
+        else if (/^(?:D\.\s*[SC]\.|da\s+capo\b|dal\s+segno\b)/i.test(text)) otherJump = true;
+        if (/^fine?\.?$/i.test(text)) fine.add(i);
       } else {
         if (tag.getAttribute('dacapo') === 'yes') dc.add(i);
         if (tag.hasAttribute('fine')) fine.add(i);
-        if (tag.hasAttribute('dalsegno') && tag.hasAttribute('time-only')) return;
+        if ((tag.hasAttribute('dalsegno') || tag.hasAttribute('dacapo')) && tag.hasAttribute('time-only')) return;
         for (const [attr, marks] of signs) {
           const id = tag.getAttribute(attr)?.trim();
           if (id == null) continue;
@@ -28,7 +30,7 @@ function returnOrder(parts: Element[][], order: number[], hasEndings: boolean) {
       }
     }
   }
-  if (dc.size + ds.size !== 1 || (dc.size && hasEndings)) return;
+  if (dc.size + ds.size !== 1 || (dc.size && hasEndings && (otherJump || segno.size || !fine.size))) return;
   const [jump] = ds.size ? ds.keys() : dc, count = parts[0].length;
   const last = order.lastIndexOf(jump);
   if (last < 0) return;
@@ -45,15 +47,19 @@ function returnOrder(parts: Element[][], order: number[], hasEndings: boolean) {
     if (resume < 0) return;
   } else return;
   if (end >= jump || last + end + 2 + order.length - resume > Math.max(100_000, count * 16)) return;
-  if (ds.size) {
-    if (segno.size !== 1 || order.indexOf(jump) !== last) return;
-    const [entry] = segno.keys();
-    if (segno.get(entry) !== ds.get(jump) || entry > end) return;
+  if (ds.size || hasEndings) {
+    let entry = 0;
+    if (ds.size) {
+      if (segno.size !== 1 || order.indexOf(jump) !== last) return;
+      [entry] = segno.keys();
+      if (segno.get(entry) !== ds.get(jump) || entry > end) return;
+    }
     if (parts.some(part => part.slice(entry, end + 1).some(m => m.querySelector('repeat[after-jump="yes"]')))) return;
 
-    // A D.S. al Fine takes the final pass of each strain. In Harmony Club
-    // Waltz this goes from 9 to 55 and straight to the second ending at 57.
-    // Skip earlier endings by following the last visit to each printed bar.
+    // Both returns take the final pass of each strain. The last visit to a
+    // first ending precedes the last visit to the bar leading into it.
+    // Spirit of Independence repeats its last strain before the D.C., then
+    // goes from 1 to 19 and straight to the second ending at 21.
     const visits = new Map<number, number>();
     for (let i = 0; i < last; i++) visits.set(order[i], i);
     const replay: number[] = [];

@@ -79,6 +79,8 @@ Select `concert-repertoire` in the publishing workflow to restore the archive. R
 
 ## Additional piano collections
 
+[American piano dances and marches](collections/piano-dances.json) includes Stephen Foster, William Krell, Abe Holzmann and Jelly Roll Morton. The [edition notes](editions/piano-dances/README.md) document five source files, licenses and changes to playback and layout.
+
 [Simeón Roncal’s 20 Cuecas para piano](collections/roncal-cuecas.json) contains the complete solo piano album in first-edition order. The [edition notes](editions/roncal-cuecas/README.md) credit Arold Valda for Nos. 1–4 and document sixteen new Opuslin transcriptions.
 
 [Scott Joplin and Florence Price](collections/ragtime.json) adds 35 MusicXML piano solos by Joplin and his collaborators, and four self-contained LilyPond movements of Price’s *Thumbnail Sketches of a Day in the Life of a Washerwoman*. The [edition notes](editions/ragtime/README.md) distinguish source licenses, editorial readings and two new transcriptions.

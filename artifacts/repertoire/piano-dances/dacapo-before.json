@@ -1,0 +1,126 @@
+{
+  "origin": "http://127.0.0.1:5289",
+  "scores": {
+    "matched": {
+      "xmlSha256": "8aef833af2cb335354a97c494a3952282e1b2554bdb2b5577fa0938cdb25c260",
+      "midiSha256": "74a668f9db110d022b5290e1bf033fc26854d3e0c6301ed9b6c4c342b107e047",
+      "attacks": 9,
+      "follow": [],
+      "expected": 13,
+      "observed": 9,
+      "missing": 4,
+      "extra": 0
+    },
+    "words": {
+      "xmlSha256": "35db97071d6b2dbd07876c4d1cf1656fd5063a0ad55c2b0b10c147728ad5e336",
+      "midiSha256": "74a668f9db110d022b5290e1bf033fc26854d3e0c6301ed9b6c4c342b107e047",
+      "attacks": 9,
+      "follow": [],
+      "expected": 13,
+      "observed": 9,
+      "missing": 4,
+      "extra": 0
+    },
+    "twice": {
+      "xmlSha256": "21478e03b0bcee148274ee13a90bcda1075610d2061707ed1bf770a17149c1c1",
+      "midiSha256": "97ff662fdf8f748351b4a8dbc08980736e91d0e0a1e02161c3e9e2d96b2b9a75",
+      "attacks": 11,
+      "follow": [],
+      "expected": 15,
+      "observed": 11,
+      "missing": 4,
+      "extra": 0
+    },
+    "ambiguous": {
+      "xmlSha256": "bf2fdd28f837267522f8ba561f0856027a0d250db7ddd63dc816f1ee15c59cf1",
+      "midiSha256": "74a668f9db110d022b5290e1bf033fc26854d3e0c6301ed9b6c4c342b107e047",
+      "attacks": 9,
+      "follow": [
+        1,
+        2,
+        3,
+        4,
+        2,
+        3,
+        5,
+        6,
+        7
+      ],
+      "expected": 9,
+      "observed": 9,
+      "missing": 0,
+      "extra": 0
+    },
+    "duplicateFine": {
+      "xmlSha256": "d990fcaa0395f7fcb67dc32fba6f6a5ea0eff63ed9387a3d4268bb5d9c76cc23",
+      "midiSha256": "74a668f9db110d022b5290e1bf033fc26854d3e0c6301ed9b6c4c342b107e047",
+      "attacks": 9,
+      "follow": [
+        1,
+        2,
+        3,
+        4,
+        2,
+        3,
+        5,
+        6,
+        7
+      ],
+      "expected": 9,
+      "observed": 9,
+      "missing": 0,
+      "extra": 0
+    },
+    "laterPass": {
+      "xmlSha256": "84a53fb87b001e294452cb4d8d16bb54ffc9878efcf457c0244228d8e70e9752",
+      "midiSha256": "74a668f9db110d022b5290e1bf033fc26854d3e0c6301ed9b6c4c342b107e047",
+      "attacks": 9,
+      "follow": [
+        1,
+        2,
+        3,
+        4,
+        2,
+        3,
+        5,
+        6,
+        7
+      ],
+      "expected": 9,
+      "observed": 9,
+      "missing": 0,
+      "extra": 0
+    },
+    "repeatAfterJump": {
+      "xmlSha256": "33bf4d900c814ae03bffe743e65a8322ecbb566d5fee9b3fcf5a230752535d63",
+      "midiSha256": "74a668f9db110d022b5290e1bf033fc26854d3e0c6301ed9b6c4c342b107e047",
+      "attacks": 9,
+      "follow": [
+        1,
+        2,
+        3,
+        4,
+        2,
+        3,
+        5,
+        6,
+        7
+      ],
+      "expected": 9,
+      "observed": 9,
+      "missing": 0,
+      "extra": 0
+    },
+    "march": {
+      "xmlSha256": "3f58ae49a905e63fa762f0c744fdf6faf59840dd0af5bac52ca3b6130878ebe3",
+      "midiSha256": "4a4ee38740c14117003034501f2af1d2f851533f2c0c00686a92e327d62bf199",
+      "attacks": 2835,
+      "follow": [],
+      "expected": 689,
+      "observed": 0,
+      "missing": 689,
+      "extra": 0
+    }
+  },
+  "errors": []
+}
