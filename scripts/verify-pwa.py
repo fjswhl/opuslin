@@ -279,15 +279,21 @@ with TemporaryDirectory() as profile, sync_playwright() as pw:
             allow_worker.set()
         page.wait_for_function("navigator.serviceWorker.controller?.state === 'activated'")
         # Network idle may predate takeover. Wait for the actual cache writes.
-        page.wait_for_function(r"""async () => {
+        pending_assets = r"""async () => {
           const cache = await caches.open('pianora-pwa-static-v1');
           const paths = new Set((await cache.keys()).map(r => new URL(r.url).pathname));
-          const loaded = performance.getEntriesByType('resource').map(e => new URL(e.name).pathname)
-            .filter(p => p.startsWith('/assets/'));
-          return paths.has('/spessa/spessasynth_processor.min.js') &&
-            loaded.some(p => /^\/assets\/manifest-[\w-]+\.js$/.test(p)) &&
-            loaded.every(p => paths.has(p));
-        }""", polling=100)
+          const loaded = new Set(performance.getEntriesByType('resource').map(e => new URL(e.name).pathname)
+            .filter(p => p.startsWith('/assets/')));
+          loaded.add('/spessa/spessasynth_processor.min.js');
+          const missing = [...loaded].filter(p => !paths.has(p));
+          if (![...paths].some(p => /^\/assets\/manifest-[\w-]+\.js$/.test(p))) missing.push('pack manifest');
+          return missing;
+        }"""
+        deadline = time.monotonic() + 30
+        while missing := page.evaluate(pending_assets):
+            if time.monotonic() >= deadline:
+                raise AssertionError("Editor assets missing after worker takeover: " + json.dumps(missing))
+            page.wait_for_timeout(100)
         page.wait_for_load_state("networkidle")
         down = True
         ctx.set_offline(True)
