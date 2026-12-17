@@ -26,7 +26,8 @@ const timestamp = ms => new Date(ms).toISOString().slice(0, 19) + 'Z';
 const query = `query Visitors($zone:string!, $begin:Time!, $end:Time!) {
   viewer { zones(filter:{zoneTag:$zone}) {
     limited: httpRequestsAdaptiveGroups(limit:1, filter:{
-      requestSource:"eyeball", datetime_geq:$begin, datetime_lt:$end, edgeResponseStatus:429
+      requestSource:"eyeball", datetime_geq:$begin, datetime_lt:$end, edgeResponseStatus:429,
+      clientRequestHttpHost_in:["opuslin.uk","m.opuslin.uk"]
     }) { count }
     failed: httpRequestsAdaptiveGroups(limit:1, filter:{
       requestSource:"eyeball", datetime_geq:$begin, datetime_lt:$end,

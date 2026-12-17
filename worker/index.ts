@@ -141,6 +141,18 @@ function streamAndCache(
   return new Response(client.readable, { headers });
 }
 
+const WORKER_PREFIXES = [
+  '/api/',
+  '/presets/',
+  '/p/',
+  '/recordings/',
+  '/packs/',
+  '/performance-packs/',
+  '/soundfonts/',
+  '/models/',
+  '/ort/',
+];
+
 export default {
   async scheduled(_event: ScheduledController, env: Env) {
     await maintainLibrary(env);
@@ -151,6 +163,14 @@ export default {
     ctx: ExecutionContext,
   ): Promise<Response> {
     const path = new URL(request.url).pathname;
+    // Static assets are served first. During a rolling deployment a miss
+    // must stay retryable instead of being cached as HTML under a JS hash.
+    if (path.startsWith('/assets/'))
+      return new Response('Not Found', { status: 404, headers: { 'Cache-Control': 'no-store' } });
+    // Reject unknown paths (e.g. scanner probes for /.env or *.php) before
+    // rate limiting or R2 lookups so they return 404 without consuming quota.
+    if (!WORKER_PREFIXES.some((prefix) => path.startsWith(prefix)))
+      return new Response('Not Found', { status: 404 });
     const blocked = await publicLimit(request,path,env);
     if (blocked) return blocked;
     if (path === '/api/playback') return playbackMetric(request, env.PLAYBACK);
@@ -158,10 +178,6 @@ export default {
     if (path.startsWith('/p/') && env.PAUSE_SHARING === '1')
       return new Response('Sharing paused',{status:503,headers:{'Cache-Control':'no-store'}});
     if (path.startsWith('/recordings/') && path.endsWith('.mp3')) return recording(request, env.ASSETS, ctx);
-    // Static assets are served first. During a rolling deployment a miss
-    // must stay retryable instead of being cached as HTML under a JS hash.
-    if (path.startsWith('/assets/'))
-      return new Response('Not Found', { status: 404, headers: { 'Cache-Control': 'no-store' } });
     if (path.startsWith('/api/catalog/') || path.startsWith('/presets/')) return catalogApi(request, env, ctx);
     if (path.startsWith('/p/')) return sharedPerformance(request, env);
     if (new URL(request.url).pathname.startsWith('/api/')) return accountApi(request, env);
