@@ -32,9 +32,8 @@ const TURN_COOLDOWN_SEC = 1.30;
 const REPEAT_HOLD_SEC = 0.14;
 const LOCAL_RETRY_HOLD_SEC = 0.22;
 const LOCAL_RETRY_COOLDOWN_SEC = 0.75;
-const LOOP_GUARD_SEC = 5.5;
-const RELOCALIZE_HOLD_SEC = 0.70;
-const JUMP_COOLDOWN_SEC = 2.40;
+const SINGLE_RETRY_GUARD_SEC = 10.0;
+const DRILL_MODE_WINDOW_SEC = 25.0;
 const MANUAL_LOCKOUT_SEC = 1.5;
 
 export class PageTurnController {
@@ -42,7 +41,7 @@ export class PageTurnController {
   private lastForwardFromGroup = -1;
   private previewFirstEnterTime = -1;
   private lastJumpTime = -10;
-  private lastRetryTime = -10;
+  private retryTimes: number[] = [];
   private manualLockUntil = -10;
   private zoneEnterTime = -1;
   private zoneTargetKey = '';
@@ -65,7 +64,7 @@ export class PageTurnController {
     this.lastForwardFromGroup = -1;
     this.previewFirstEnterTime = -1;
     this.lastJumpTime = -10;
-    this.lastRetryTime = -10;
+    this.retryTimes = [];
     this.manualLockUntil = -10;
     this.zoneEnterTime = -1;
     this.zoneTargetKey = '';
@@ -80,6 +79,7 @@ export class PageTurnController {
     this.manualLockUntil = nowSec + MANUAL_LOCKOUT_SEC;
     this.lastForwardFromGroup = -1;
     this.previewFirstEnterTime = -1;
+    this.retryTimes = [];
     this.zoneEnterTime = -1;
     this.zoneTargetKey = '';
     this.offPageEnterTime = -1;
@@ -171,10 +171,21 @@ export class PageTurnController {
 
     if (layout.groupCount <= 1) return { action: 'none' };
     if (now < this.manualLockUntil) return { action: 'none' };
-    if (est.jumpKind === 'local_retry') {
-      // Pianist just jumped back to drill a passage: remember for Loop Guard so we don't
-      // speculatively flip away the half-page they are looping!
-      this.lastRetryTime = now;
+    // Track recent backward retries inside the page (excluding written repeat signs `:|`)
+    // to detect Practice Drill Mode and freeze speculative lookahead pre-turns while looping.
+    const steppedBackInPractice =
+      est.jumpKind === 'local_retry' ||
+      (prevTimeline >= 0 &&
+        est.timelineIndex < prevTimeline &&
+        est.jumpKind !== 'repeat' &&
+        score.bars[prevTimeline]?.repeatBackToBarIndex !== est.timelineIndex);
+    if (steppedBackInPractice) {
+      if (this.retryTimes.length === 0 || now - this.retryTimes[this.retryTimes.length - 1] >= 0.4) {
+        this.retryTimes.push(now);
+      }
+    }
+    while (this.retryTimes.length > 0 && now - this.retryTimes[0] > DRILL_MODE_WINDOW_SEC) {
+      this.retryTimes.shift();
     }
     if (est.confidence < MIN_TURN_CONFIDENCE) {
       this.zoneEnterTime = -1;
@@ -217,6 +228,7 @@ export class PageTurnController {
             ? (layout.preview ? layout.first : layout.second)
             : Math.min(layout.second, layout.groupCount - 1);
           this.previewFirstEnterTime = -1;
+          this.retryTimes = []; // Cleanly advanced to next page -> exit Practice Drill Mode!
           this.zoneEnterTime = -1;
           return { action: 'turn_next', reason: `entered_next_group_${activeGroup}` };
         }
@@ -254,23 +266,25 @@ export class PageTurnController {
         this.offPageKind = incomingKind;
       }
 
-      // Apply tier-specific confidence, cooldown, and hold rules:
+      // Viewport Gravity in PageTurnController:
       //   - Written repeat (`:|`): fast 0.14s return to repeat start, bypassing forward-turn cooldown
-      //   - Local practice retry (1..4 groups back): fast 0.22s turn back, short 0.75s cooldown (supports looping!)
-      //   - Distant unscripted global jump: strict anti-roulette 0.70s hold + 2.40s cooldown + high confidence
+      //   - Adjacent local retry (1 group back across a page boundary): 0.22s turn back
+      //   - Unscripted distant multi-page `global` teleport: NEVER hijack the user's open spread!
       const kind = this.offPageKind;
+      if (kind === 'global') {
+        this.offPageEnterTime = -1;
+        this.offPageTargetGroup = -1;
+        this.offPageKind = 'none';
+        return { action: 'none' };
+      }
       const canJump =
         kind === 'repeat'
           ? est.confidence >= 0.44
-          : kind === 'local_retry'
-            ? est.listeningActive && est.confidence >= 0.50 && (now - this.lastJumpTime >= LOCAL_RETRY_COOLDOWN_SEC)
-            : est.listeningActive && est.confidence >= 0.62 && (now - this.lastJumpTime >= JUMP_COOLDOWN_SEC);
-      const requiredHold =
-        kind === 'repeat'
-          ? REPEAT_HOLD_SEC
-          : kind === 'local_retry'
-            ? LOCAL_RETRY_HOLD_SEC
-            : RELOCALIZE_HOLD_SEC;
+          : activeGroup >= minVis - 1 &&
+            est.listeningActive &&
+            est.confidence >= 0.52 &&
+            (now - this.lastJumpTime >= LOCAL_RETRY_COOLDOWN_SEC);
+      const requiredHold = kind === 'repeat' ? REPEAT_HOLD_SEC : LOCAL_RETRY_HOLD_SEC;
 
       if (canJump) {
         if (now - this.offPageEnterTime >= requiredHold) {
@@ -356,10 +370,15 @@ export class PageTurnController {
       return { action: 'none' };
     }
 
-    // Practice Loop Guard: if the pianist just restarted a passage (< 5.5s ago), suppress
-    // speculative lookahead pre-turns so we never flip away the half-page they are looping.
-    // (If they actually finish the drill and cross into `nextExpectedGroup`, Case 1a turns immediately.)
-    if (now - this.lastRetryTime < LOOP_GUARD_SEC) {
+    // Practice Drill Mode Guard:
+    //   - Single backward retry -> suppress speculative pre-turn for 10s
+    //   - Repeated retries (>= 2 within 25s) -> lock page against speculative pre-turn until
+    //     the pianist finishes the drill and crosses cleanly into `nextExpectedGroup`!
+    const lastRetryAt = this.retryTimes.length > 0 ? this.retryTimes[this.retryTimes.length - 1] : -100;
+    const inDrillMode =
+      this.retryTimes.length >= 2 ||
+      (now - lastRetryAt) < SINGLE_RETRY_GUARD_SEC;
+    if (inDrillMode) {
       this.zoneEnterTime = -1;
       this.zoneTargetKey = '';
       return { action: 'none' };

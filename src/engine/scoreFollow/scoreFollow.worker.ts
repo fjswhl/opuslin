@@ -158,6 +158,7 @@ self.onmessage = (e: MessageEvent<WorkerInMessage>) => {
     layout = msg.layout;
     dspFrontend = new DspAcousticFrontend();
     engine = new ScoreAlignmentEngine(score, msg.handMode);
+    engine.setLayout(layout);
     turner = new PageTurnController(msg.turnTiming);
     lastPostMs = 0;
     lastSentEvent = -1;
@@ -206,6 +207,7 @@ self.onmessage = (e: MessageEvent<WorkerInMessage>) => {
 
   if (msg.type === 'layout') {
     layout = msg.layout;
+    engine?.setLayout(layout);
     return;
   }
 
