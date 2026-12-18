@@ -1,13 +1,38 @@
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
-import { ArrowLeft, ArrowUp, ChevronLeft, ChevronRight, Headphones, Maximize, Minimize, X, ZoomIn, ZoomOut } from 'lucide-react';
+import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
+import {
+  ArrowLeft,
+  ArrowUp,
+  ChevronLeft,
+  ChevronRight,
+  Headphones,
+  Maximize,
+  Mic,
+  MicOff,
+  Minimize,
+  SlidersHorizontal,
+  X,
+  ZoomIn,
+  ZoomOut,
+} from 'lucide-react';
+import { followTimeline } from '../../engine/followScore';
 import { compactScore, watchScoreWidth } from '../../engine/sheetLayout';
+import type { AudioStreamState, MidiInputStatus, ScoreFollowSession } from '../../engine/scoreFollow/client';
+import type {
+  FollowEstimate,
+  FollowInputSource,
+  PageTurnDecision,
+  StandLayoutSnapshot,
+} from '../../engine/scoreFollow/types';
 import { useStudioStore } from '../../store/useStudioStore';
 import { t } from '../../i18n';
+import { tf } from './standFollowCopy';
 import { Button } from '../ui/button';
 import { SystemImages } from '../FollowScorePanel';
 import { fitBook, openBook, positionKey, type Book, type StandRequest } from './standBook';
 import { useReaderFullscreen } from './useReaderFullscreen';
 import './stand.css';
+
+const StandFollowSettings = lazy(() => import('./StandFollowSettings'));
 
 type Props = {
   request: StandRequest;
@@ -15,6 +40,8 @@ type Props = {
   close: () => void;
   listenFrom: (id: string, time: number) => void;
 };
+
+type FollowPhase = 'off' | 'starting' | 'active' | 'interrupted' | 'error';
 
 function useWakeLock() {
   useEffect(() => {
@@ -95,12 +122,36 @@ function Reader({ request, book, direct, close, listenFrom, fail, large, zoom }:
   const { title, credit, rows, score, pausedBar } = book;
   const [half, split] = useState(() => initialFlag('opuslin.stand.half', true));
   const [picking, pick] = useState(false);
+  const [reanchoring, setReanchoring] = useState(false);
   const [marker, mark] = useState({ bar: book.anchor, preview: false });
   const { expanded, toggle, trigger } = useReaderFullscreen();
   const rack = useRef<HTMLDivElement>(null);
   const [size, resize] = useState({ width: 0, height: 0 });
   const ready = useStudioStore(s => request.mode !== 'track' || direct || s.pianoReady);
   const spread = !large && size.width > size.height * 1.42 && size.height >= 395;
+
+  // Real-time audio / MIDI automatic page-turning state
+  const [followPhase, setFollowPhase] = useState<FollowPhase>('off');
+  const [followError, setFollowError] = useState<string | null>(null);
+  const [followEst, setFollowEst] = useState<FollowEstimate | null>(null);
+  const [followBackend, setFollowBackend] = useState<'dsp' | 'neural'>('dsp');
+  const [followSettingsOpen, setFollowSettingsOpen] = useState(false);
+  const followSettingsOpenRef = useRef(false);
+  followSettingsOpenRef.current = followSettingsOpen;
+  const [followSource, setFollowSource] = useState<FollowInputSource>('mic');
+  const [midiSupported] = useState(() =>
+    typeof navigator !== 'undefined' && typeof (navigator as Navigator & { requestMIDIAccess?: unknown }).requestMIDIAccess === 'function',
+  );
+  const [systemAudioSupported] = useState(() =>
+    typeof navigator !== 'undefined' &&
+    !/Mobi|Android|iPhone|iPad/i.test(navigator.userAgent) &&
+    typeof navigator.mediaDevices?.getDisplayMedia === 'function',
+  );
+  const [midiInfo, setMidiInfo] = useState<MidiInputStatus | null>(null);
+  const sessionRef = useRef<ScoreFollowSession | null>(null);
+  const pendingBackBarRef = useRef<{ measure: number; since: number } | null>(null);
+  const followOn = followPhase === 'starting' || followPhase === 'active' || followPhase === 'interrupted';
+
   useLayoutEffect(() => {
     const el = rack.current!;
     const observer = new ResizeObserver(([entry]) => {
@@ -124,6 +175,23 @@ function Reader({ request, book, direct, close, listenFrom, fail, large, zoom }:
   const total = Math.ceil(groups.length / 2);
   const atStart = !preview && base === 0;
   const atEnd = page === total;
+
+  const layoutSnapshot = useMemo<StandLayoutSnapshot>(() => ({
+    systemsPerGroup: count,
+    groupCount: groups.length,
+    groupFirstBar: groups.map(g => g.first),
+    groupLastBar: groups.map(g => g.last),
+    groupFirstRow: groups.map(g => g.lines[0]?.index ?? 0),
+    groupLastRow: groups.map(g => g.lines.at(-1)?.index ?? 0),
+    half,
+    first,
+    second,
+    base,
+    preview,
+  }), [count, groups, half, first, second, base, preview]);
+  const layoutRef = useRef(layoutSnapshot);
+  layoutRef.current = layoutSnapshot;
+
   // Keep just the outgoing paper mounted. The new position takes effect
   // immediately, even when a pedal sends a second turn before the first lands.
   const [outgoing, leave] = useState<{
@@ -151,7 +219,35 @@ function Reader({ request, book, direct, close, listenFrom, fail, large, zoom }:
     } catch { /* Reading also works when storage is disabled. */ }
   }, [marker.bar, request.id, large, half]);
 
-  function turn(direction: number) {
+  // Keep running worker synced with Stand layout changes
+  useEffect(() => {
+    sessionRef.current?.updateLayout(layoutSnapshot);
+  }, [layoutSnapshot]);
+
+  // Clean up audio/MIDI session on unmount or book switch
+  const stopFollow = useCallback(async () => {
+    const sess = sessionRef.current;
+    sessionRef.current = null;
+    pendingBackBarRef.current = null;
+    setFollowPhase('off');
+    setFollowEst(null);
+    setFollowBackend('dsp');
+    setFollowError(null);
+    setFollowSettingsOpen(false);
+    setReanchoring(false);
+    if (sess) await sess.stop();
+  }, []);
+
+  useEffect(() => {
+    return () => {
+      const sess = sessionRef.current;
+      sessionRef.current = null;
+      if (sess) void sess.stop();
+    };
+  }, [book]);
+
+  const turnRef = useRef<(direction: number, automated?: boolean) => void>(() => {});
+  function turn(direction: number, automated = false) {
     const step = base + Number(preview) + direction * (half ? 1 : 2);
     if (step < 0 || step > (total - 1) * 2) return;
     const bar = groups[step]?.first;
@@ -159,13 +255,164 @@ function Reader({ request, book, direct, close, listenFrom, fail, large, zoom }:
     leave(!flip && rack.current?.getAnimations && matchMedia('(prefers-reduced-motion: no-preference)').matches
       ? { first, second, preview, direction, groups, half, picking } : undefined);
     mark({ bar, preview: step % 2 === 1 });
+    if (!automated && sessionRef.current) {
+      sessionRef.current.reanchor(bar, { manual: true });
+    }
   }
+  turnRef.current = turn;
+
   function jump(last: boolean) {
     leave(undefined);
     const bar = groups[last ? (total - 1) * 2 : 0]?.first;
-    if (bar !== undefined) mark({ bar, preview: false });
+    if (bar !== undefined) {
+      mark({ bar, preview: false });
+      sessionRef.current?.reanchor(bar, { manual: true });
+    }
   }
+
+  function handleFollowDecision(est: FollowEstimate, decision: PageTurnDecision) {
+    setFollowEst(prev => {
+      const showMeter = followSettingsOpenRef.current;
+      // Barline anti-flicker hysteresis: forward moves, explicit repeats, and local practice retries
+      // update immediately; a transient 1-bar backward wobble waits 150 ms before shifting display.
+      let displayEst = est;
+      if (
+        prev &&
+        est.timelineIndex === prev.timelineIndex - 1 &&
+        est.jumpKind !== 'repeat' &&
+        est.jumpKind !== 'local_retry' &&
+        !est.relocalized
+      ) {
+        const pend = pendingBackBarRef.current;
+        if (!pend || pend.measure !== est.measureNumber) {
+          pendingBackBarRef.current = { measure: est.measureNumber, since: est.timeSec };
+          displayEst = {
+            ...est,
+            measureNumber: prev.measureNumber,
+            rowIndex: prev.rowIndex,
+            timelineIndex: prev.timelineIndex,
+          };
+        } else if (est.timeSec - pend.since < 0.15) {
+          displayEst = {
+            ...est,
+            measureNumber: prev.measureNumber,
+            rowIndex: prev.rowIndex,
+            timelineIndex: prev.timelineIndex,
+          };
+        } else {
+          pendingBackBarRef.current = null;
+        }
+      } else {
+        pendingBackBarRef.current = null;
+      }
+
+      if (
+        prev &&
+        prev.measureNumber === displayEst.measureNumber &&
+        prev.rowIndex === displayEst.rowIndex &&
+        prev.listeningActive === displayEst.listeningActive &&
+        (prev.confidence >= 0.25) === (displayEst.confidence >= 0.25) &&
+        Math.abs(prev.confidence - displayEst.confidence) < (showMeter ? 0.06 : 0.22) &&
+        (!showMeter || Math.abs(prev.level - displayEst.level) < 0.08)
+      ) {
+        return prev;
+      }
+      return displayEst;
+    });
+    if (decision.action === 'turn_next') {
+      turnRef.current(1, true);
+    } else if (decision.action === 'jump_bar' && decision.targetBar !== undefined) {
+      leave(undefined);
+      mark({ bar: decision.targetBar, preview: Boolean(decision.targetPreview) });
+    }
+  }
+
+  async function startFollow(sourceOverride?: FollowInputSource) {
+    const chosenSource = sourceOverride ?? followSource;
+    await stopFollow();
+    pick(false);
+    setFollowPhase('starting');
+    setFollowError(null);
+
+    try {
+      // Automatically engage alternating single-side pre-turn (left-first on spread, top-first on single page)
+      // so auto-turn can pre-load the next page 2-3s early without ever erasing the bars still being played.
+      if (!half) split(true);
+      const { ScoreFollowSession } = await import('../../engine/scoreFollow/client');
+      const tl = followTimeline(score, book.midi, [], book.midi.duration, false);
+      const startBar = groups[preview ? second : first]?.first ?? marker.bar;
+      const initialLayout = half ? layoutRef.current : { ...layoutRef.current, half: true };
+      const sess = new ScoreFollowSession({
+        midi: book.midi,
+        timeline: tl,
+        layout: initialLayout,
+        source: chosenSource,
+        handMode: 'both',
+        turnTiming: 'smart',
+        startMeasure: startBar,
+        onUpdate: (est, decision) => {
+          handleFollowDecision(est, decision);
+        },
+        onBackendChange: (backend) => {
+          if (sessionRef.current === sess) setFollowBackend(backend);
+        },
+        onAudioState: (st: AudioStreamState) => {
+          if (sessionRef.current !== sess) return;
+          if (st === 'interrupted') setFollowPhase('interrupted');
+          else if (st === 'running') setFollowPhase('active');
+        },
+        onMidiStatus: (st: MidiInputStatus) => {
+          if (sessionRef.current !== sess) return;
+          setMidiInfo(st);
+        },
+        onExternalStop: () => {
+          if (sessionRef.current === sess) void stopFollow();
+        },
+        onError: (msg) => {
+          if (sessionRef.current !== sess) return;
+          setFollowError(msg);
+          setFollowPhase('error');
+        },
+      });
+      sessionRef.current = sess;
+      await sess.start();
+      if (sessionRef.current === sess) {
+        setFollowPhase('active');
+      }
+    } catch (err) {
+      const raw = err instanceof Error ? err.message : String(err);
+      const friendly = /NotAllowedError|Permission|denied/i.test(raw)
+        ? tf('请允许麦克风权限后重试。')
+        : /NotFoundError|device/i.test(raw)
+          ? tf('未检测到麦克风。')
+          : raw || tf('无法启动听音翻谱。');
+      setFollowError(friendly);
+      setFollowPhase('error');
+      sessionRef.current = null;
+    }
+  }
+
+  async function toggleFollow() {
+    if (followPhase === 'interrupted') {
+      const ok = await sessionRef.current?.resumeAudio();
+      if (ok) {
+        setFollowPhase('active');
+        return;
+      }
+    }
+    if (followOn) {
+      await stopFollow();
+    } else {
+      await startFollow();
+    }
+  }
+
   function play(measure: Measure) {
+    if (reanchoring) {
+      sessionRef.current?.reanchor(measure.number, { manual: true });
+      setReanchoring(false);
+      return;
+    }
     const time = book.times.get(measure);
     if (!time) return;
     mark({ bar: measure.number, preview: false });
@@ -181,11 +428,24 @@ function Reader({ request, book, direct, close, listenFrom, fail, large, zoom }:
   useEffect(() => {
     function key(e: KeyboardEvent) {
       if (e.metaKey || e.ctrlKey || e.altKey || e.defaultPrevented) return;
-      if (e.key === 'Escape' && picking) {
-        e.preventDefault();
-        pick(false);
-        return;
+      if (e.key === 'Escape') {
+        if (followSettingsOpen) {
+          e.preventDefault();
+          setFollowSettingsOpen(false);
+          return;
+        }
+        if (reanchoring) {
+          e.preventDefault();
+          setReanchoring(false);
+          return;
+        }
+        if (picking) {
+          e.preventDefault();
+          pick(false);
+          return;
+        }
       }
+      if (followSettingsOpen) return;
       if (e.code === 'Space' && (e.target as Element)?.closest('button')) return;
       const next = ['PageDown', 'ArrowRight', 'ArrowDown', ' '].includes(e.key);
       const prev = ['PageUp', 'ArrowLeft', 'ArrowUp'].includes(e.key);
@@ -194,41 +454,91 @@ function Reader({ request, book, direct, close, listenFrom, fail, large, zoom }:
       if (e.repeat) return;
       if (next || prev) turn(next ? 1 : -1);
       else if (e.key === 'Home' || e.key === 'End') jump(e.key === 'End');
-      else if (!picking) toggle();
+      else if (!picking && !reanchoring) toggle();
     }
     window.addEventListener('keydown', key, true);
     return () => window.removeEventListener('keydown', key, true);
   });
+
   const down = useRef<{x:number; y:number} | null>(null);
   const nextLabel = atEnd ? t('最后一页') : !half ? t('下一页') :
     spread ? preview ? t('再翻右页') : t('先翻左页') : preview ? t('再翻下半页') : t('先翻上半页');
-  const hint = preview ? (spread ? t('右页弹完，接左页') : t('下半页弹完，接上半页')) : t('点两侧翻谱，点中间全屏');
-  function panel(index: number, future: boolean) {
+
+  const followHint = (() => {
+    if (reanchoring) return tf('点选当前小节以纠偏');
+    if (picking) return t('点选想听的小节');
+    if (followPhase === 'error' && followError) return followError;
+    if (followPhase === 'starting') return tf('正在启动听音…');
+    if (followPhase === 'interrupted') return tf('听音已暂停，轻点恢复');
+    if (followPhase === 'active') {
+      if (followSource === 'midi' && midiInfo && !midiInfo.connected) {
+        return tf('等待 MIDI 电钢…');
+      }
+      if (followEst && followEst.confidence >= 0.25) {
+        return t('第 {0} 小节', followEst.measureNumber);
+      }
+      return tf('开弹即自动跟随');
+    }
+    return preview ? (spread ? t('右页弹完，接左页') : t('下半页弹完，接上半页')) : t('点两侧翻谱，点中间全屏');
+  })();
+
+  const barPickingActive = picking || reanchoring;
+  const followActiveGroup =
+    followPhase === 'active' && followEst && followEst.confidence >= 0.22
+      ? Math.floor(followEst.rowIndex / Math.max(1, count))
+      : -1;
+  // Once the pianist crosses from Right/Bottom onto the pre-turned Left/Top page, clear the
+  // "下一段" badge on Left/Top and softly dim the already-finished Right/Bottom page until it refreshes.
+  const crossedToLeading = preview && followActiveGroup === first;
+
+  function panel(index: number, future: boolean, played = false) {
     const group = groups[index];
     if (!group) return <section key="end" className="stand-end">{t('曲终')}</section>;
     const { first: start, last, lines, lineWidth } = group;
-    return <section key={index} className="stand-part" data-next={future} data-first={start}
+    return <section key={index} className="stand-part" data-next={future} data-played={played || undefined} data-first={start}
       aria-label={t('第 {0}–{1} 小节', start, last)}>
-      <div className="stand-index score-book-heading">{future && <strong>{t('下一段')}</strong>}<span className="score-book-title">{start}{last !== start && '–'+last}</span></div>
+      <div className="stand-index score-book-heading">
+        {future && <strong>{t('下一段')}</strong>}
+        {played && <em>{tf('已弹完')}</em>}
+        <span className="score-book-title">{start}{last !== start && '–'+last}</span>
+      </div>
       <div className="stand-lines">
         {lines.map(line => {
           const { row, measures } = line;
           const width = row.right - row.left + 4;
           const height = row.bottom - row.top + 1.4;
+          const isFollowedRow = followPhase === 'active' && followEst !== null &&
+            followEst.rowIndex === line.index && followEst.confidence >= 0.22;
+          const activeMeasure = isFollowedRow
+            ? measures.find(m => m.number === followEst!.measureNumber)
+            : undefined;
+          const highlightOpacity = followEst ? Math.max(0.24, Math.min(1, 0.20 + followEst.confidence * 0.85)) : 0;
+
           return <div className="stand-system" key={line.index} data-row={line.index}
+            data-following={isFollowedRow ? 'true' : undefined}
             style={{ width: lineWidth, height: lineWidth * line.ratio }}>
+            {activeMeasure && <span
+              className="stand-follow-bar"
+              data-bar={activeMeasure.number}
+              aria-hidden="true"
+              style={{
+                left: (activeMeasure.left - row.left + 3) / width * 100 + '%',
+                width: (activeMeasure.right - activeMeasure.left) / width * 100 + '%',
+                opacity: highlightOpacity,
+              }} />}
             <svg viewBox={[row.left-3, row.top-.7, width, height].join(' ')}
               role="img" aria-label={t('第 {0} 行钢琴谱',line.index+1)}>
-              <SystemImages row={row} page={book.pages[row.page]} pageBox={score.pages[row.page].box} book fail={fail}/>
+              <SystemImages row={row} page={book.pages[row.page]} pageBox={score.pages[row.page].box}
+                book fail={fail}/>
             </svg>
-            {!picking && pausedBar?.row === line.index && <span className="stand-cue" role="img"
+            {!barPickingActive && !followOn && pausedBar?.row === line.index && <span className="stand-cue" role="img"
               data-bar={pausedBar.number} aria-label={t('暂停在第 {0} 小节', pausedBar.number)}
               title={t('暂停在第 {0} 小节', pausedBar.number)}
               style={{left: (pausedBar.left - row.left + 3) / width * 100 + '%'}}/>}
-            {picking && measures.map((measure,i) => <Button variant="ghost" className="stand-pick" key={i}
+            {barPickingActive && measures.map((measure,i) => <Button variant="ghost" className="stand-pick" key={i}
               style={{left: (measure.left-row.left+3)/width*100+'%', width:(measure.right-measure.left)/width*100+'%'}}
-              aria-label={t('从第 {0} 小节试听', measure.number)}
-              disabled={!book.times.has(measure)} onClick={() => play(measure)}>
+              aria-label={reanchoring ? tf('定位到第 {0} 小节', measure.number) : t('从第 {0} 小节试听', measure.number)}
+              disabled={!reanchoring && !book.times.has(measure)} onClick={() => play(measure)}>
               <span>{measure.number}</span>
             </Button>)}
           </div>;
@@ -245,9 +555,12 @@ function Reader({ request, book, direct, close, listenFrom, fail, large, zoom }:
     // side of the rings its reverse face follows the complementary path.
     const lifts = flip && (flip.direction > 0) !== (side === 'left');
     const phase = !changed ? undefined : lifts ? old ? 'lift' : 'reveal' : old ? 'cover' : 'land';
+    const isPreview = old ? flip!.preview : preview;
+    const isFuture = leading && isPreview && (old || !crossedToLeading);
+    const isPlayed = !old && !leading && crossedToLeading;
     return <div className="stand-leaf" key={index} data-side={side} data-phase={phase} inert={old}>
-      {panel(index, leading && (old ? flip!.preview : preview))}
-      {side === 'whole' && panel(index + 1, false)}
+      {panel(index, isFuture, isPlayed)}
+      {side === 'whole' && panel(index + 1, false, false)}
     </div>;
   }
   function leaves(position: {first:number; second:number}, old = false) {
@@ -255,7 +568,7 @@ function Reader({ request, book, direct, close, listenFrom, fail, large, zoom }:
     return [leaf(position.first, spread ? 'left' : 'top', old), leaf(position.second, spread ? 'right' : 'bottom', old)];
   }
 
-  return <div className="stand-page" data-quiet={expanded} data-picking={picking}>
+  return <div className="stand-page" data-quiet={expanded} data-picking={barPickingActive} data-following={followPhase}>
     <header>
       <Button variant="ghost" size="icon" onClick={close} aria-label={t('退出谱架')} title={t('退出谱架')}>
         <ArrowLeft aria-hidden/>
@@ -267,8 +580,10 @@ function Reader({ request, book, direct, close, listenFrom, fail, large, zoom }:
       </div>
       <div className="stand-controls">
         <div role="group" className="stand-switch" aria-label={t('翻谱方式')}>
-          <Button variant="toggle" aria-pressed={!half} onClick={() => {split(false); mark({bar:marker.bar, preview:false});}}>{t('整页')}</Button>
-          <Button variant="toggle" aria-pressed={half} onClick={() => split(true)}>{t('半页')}</Button>
+          <Button variant="toggle" aria-pressed={!half} title={spread ? tf('一次翻两页') : undefined}
+            onClick={() => {split(false); mark({bar:marker.bar, preview:false});}}>{spread ? tf('双页') : t('整页')}</Button>
+          <Button variant="toggle" aria-pressed={half} title={spread ? tf('交替单页预翻（先翻左页，再翻右页）') : undefined}
+            onClick={() => split(true)}>{spread ? tf('单页') : t('半页')}</Button>
         </div>
         <Button size="icon" variant="ghost" aria-label={t('放大谱面')} aria-pressed={large}
           title={large ? t('恢复标准谱面') : t('放大谱面')} onClick={() => zoom(!large)}>
@@ -276,15 +591,19 @@ function Reader({ request, book, direct, close, listenFrom, fail, large, zoom }:
         </Button>
         <Button ref={trigger} size="icon" variant="ghost" className="stand-expand"
           aria-label={expanded ? t('退出全屏') : t('全屏看谱')} title={expanded ? t('退出全屏') : t('全屏看谱')}
-          onClick={() => { pick(false); toggle(); }}>
+          onClick={() => { pick(false); setReanchoring(false); setFollowSettingsOpen(false); toggle(); }}>
           {expanded ? <Minimize aria-hidden/> : <Maximize aria-hidden/>}
         </Button>
       </div>
     </header>
     <div ref={rack} className="stand-rack score-book" data-spread={spread} data-paired={spread && !half}
-      onPointerDown={e => { down.current = e.isPrimary && !picking ? {x:e.clientX,y:e.clientY} : null; }}
+      onPointerDown={e => { down.current = e.isPrimary && !barPickingActive && !followSettingsOpen ? {x:e.clientX,y:e.clientY} : null; }}
       onPointerCancel={() => {down.current = null;}}
       onPointerUp={e => {
+        if (followSettingsOpen) {
+          setFollowSettingsOpen(false);
+          return;
+        }
         const p = down.current;
         down.current = null;
         if (!p || e.button !== 0 || Math.hypot(p.x-e.clientX,p.y-e.clientY)>14 ||
@@ -298,21 +617,107 @@ function Reader({ request, book, direct, close, listenFrom, fail, large, zoom }:
       <div className="score-binding" aria-hidden="true" />
       <div className="score-ribbon" aria-hidden="true" />
       {size.width > 0 && [...leaves({first,second}), ...flip ? leaves(flip, true) : []]}
-      {preview && !spread && <div className="stand-bridge" aria-hidden><ArrowUp/></div>}
+      {preview && !crossedToLeading && (
+        <div className="stand-bridge" data-spread={spread || undefined} aria-hidden>
+          {spread ? <ArrowLeft/> : <ArrowUp/>}
+        </div>
+      )}
     </div>
+
+    {followSettingsOpen && !expanded && (
+      <Suspense fallback={null}>
+        <StandFollowSettings
+          midiSupported={midiSupported}
+          systemAudioSupported={systemAudioSupported}
+          followOn={followOn}
+          followSource={followSource}
+          followEst={followEst}
+          onSourceChange={(next) => {
+            setFollowSource(next);
+            if (followOn) void startFollow(next);
+          }}
+          onStartReanchor={() => {
+            setFollowSettingsOpen(false);
+            pick(false);
+            setReanchoring(true);
+          }}
+          onClose={() => setFollowSettingsOpen(false)}
+        />
+      </Suspense>
+    )}
+
+    {expanded && followOn && (
+      <Button
+        variant="ghost"
+        className="stand-follow-quiet"
+        data-active={followEst?.listeningActive ? 'true' : 'false'}
+        data-interrupted={followPhase === 'interrupted' ? 'true' : 'false'}
+        aria-label={followPhase === 'interrupted' ? tf('恢复听音翻谱') : tf('停止自动翻谱')}
+        onClick={(e) => {
+          e.stopPropagation();
+          void toggleFollow();
+        }}
+      >
+        <span className="stand-follow-dot" aria-hidden="true" />
+        <span>
+          {followPhase === 'interrupted'
+            ? tf('轻点恢复听音')
+            : tf('跟谱中')}
+        </span>
+      </Button>
+    )}
+
     <footer>
       <Button variant="ghost" className="stand-back" aria-label={t('往前翻')} disabled={atStart} onClick={() => turn(-1)}>
         <ChevronLeft aria-hidden/><span>{t('往前')}</span>
       </Button>
-      <div className="stand-progress" role="status" aria-live="polite">
+      <div className="stand-progress" role="status" aria-live="polite" data-error={followPhase === 'error' ? 'true' : undefined}>
         <b>{page} / {total}</b>
-        <span>{picking ? t('点选想听的小节') : hint}</span>
+        <span>{followHint}</span>
       </div>
-      <Button variant="ghost" className="stand-listen" aria-pressed={picking}
-        title={ready ? t('选小节试听') : t('准备音色…')} disabled={!ready || !book.times.size}
-        aria-label={picking ? t('取消试听选择') : t('选小节试听')} onClick={() => pick(!picking)}>
-        {picking ? <X aria-hidden/> : <Headphones aria-hidden/>}<span>{picking ? t('取消') : t('选小节试听')}</span>
-      </Button>
+      <div className="stand-actions">
+        <Button
+          variant="ghost"
+          className="stand-follow"
+          aria-pressed={followOn}
+          data-live={followPhase === 'active' && followEst?.listeningActive ? 'true' : undefined}
+          data-backend={followOn ? followBackend : undefined}
+          title={followOn ? tf('停止自动翻谱') : tf('听音自动翻谱')}
+          aria-label={followOn ? tf('停止自动翻谱') : tf('听音自动翻谱')}
+          onClick={() => void toggleFollow()}
+        >
+          {followPhase === 'interrupted' ? <MicOff aria-hidden/> : <Mic aria-hidden/>}
+          <span>{followPhase === 'interrupted' ? tf('恢复听音') : followOn ? tf('跟谱中') : tf('自动翻谱')}</span>
+        </Button>
+        {(followOn || followPhase === 'error' || systemAudioSupported) && (
+          <Button
+            size="icon"
+            variant="ghost"
+            className="stand-follow-gear"
+            aria-pressed={followSettingsOpen}
+            aria-label={tf('翻谱设置')}
+            title={tf('翻谱设置')}
+            onClick={() => setFollowSettingsOpen(v => !v)}
+          >
+            <SlidersHorizontal aria-hidden/>
+          </Button>
+        )}
+        <Button variant="ghost" className="stand-listen" aria-pressed={picking || reanchoring}
+          title={reanchoring ? tf('取消定位') : ready ? t('选小节试听') : t('准备音色…')}
+          disabled={!reanchoring && (!ready || !book.times.size)}
+          aria-label={reanchoring ? tf('取消定位') : picking ? t('取消试听选择') : t('选小节试听')}
+          onClick={() => {
+            if (reanchoring) {
+              setReanchoring(false);
+            } else {
+              setFollowSettingsOpen(false);
+              pick(!picking);
+            }
+          }}>
+          {barPickingActive ? <X aria-hidden/> : <Headphones aria-hidden/>}
+          <span>{barPickingActive ? t('取消') : t('选小节试听')}</span>
+        </Button>
+      </div>
       <Button variant="ghost" className="stand-next" aria-label={t('往后翻')} disabled={atEnd} onClick={() => turn(1)}>
         <span>{nextLabel}</span><ChevronRight aria-hidden/>
       </Button>

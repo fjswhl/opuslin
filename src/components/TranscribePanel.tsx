@@ -6,6 +6,7 @@ import { Midi } from '@tonejs/midi';
 import {
   ArrowUpRight,
   AudioLines,
+  BookOpenText,
   Download,
   FileAudio,
   FileCode2,
@@ -23,6 +24,7 @@ import {
   X,
 } from 'lucide-react';
 import { t, display } from '../i18n';
+import { standHref } from '../navigation';
 import { useScoreStore } from '../store/useScoreStore';
 import { SaveRecord } from './records/SaveRecord';
 import { Jacket } from './records/Artwork';
@@ -663,7 +665,7 @@ export default function TranscribePanel({
   );
 
   const openResultInStudio = useCallback(
-    (res: TranscriptionDoneResult, musicXml?: string | null) => {
+    (res: TranscriptionDoneResult, musicXml?: string | null, openStand = false) => {
       stopLocalPlayback(true);
       if (res.noteCount <= 0) {
         setErrorMsg(t('未识别到有效音符，请尝试切换「任意曲子转纯钢琴谱」模式或检查音频音量。'));
@@ -677,7 +679,11 @@ export default function TranscribePanel({
         isTranscribed: true,
         musicXmlText: musicXml ?? res.musicXml,
       });
-      onOpenStudio();
+      if (openStand) {
+        location.hash = standHref('', 'track');
+      } else {
+        onOpenStudio();
+      }
     },
     [openPerformanceMidi, onOpenStudio, stopLocalPlayback],
   );
@@ -1459,6 +1465,14 @@ export default function TranscribePanel({
                   >
                     <ArrowUpRight size={14} />
                     {t('在演奏室打开')}
+                  </button>
+                  <button
+                    type="button"
+                    className="tx-dock-btn"
+                    onClick={() => openResultInStudio(activeSession.result, activeSession.musicXml, true)}
+                  >
+                    <BookOpenText size={13} />
+                    {t('在谱架练琴')}
                   </button>
                   <button
                     type="button"

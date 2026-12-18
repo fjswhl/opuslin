@@ -39,6 +39,11 @@
                      "revision":  "3a703240b5561a98f537143bf2ffc140",
                      "release":  "m2st-int8-v1"
                  },
+    "scoreFollowStream":  {
+                              "path":  "/models/score_follow_stream.onnx",
+                              "revision":  "8ca7a7fccf2b16712a8636f203615f78",
+                              "release":  "score-follow-stream-int8-v1"
+                          },
     "abbey":  {
                   "path":  "/soundfonts/abbey_steinway_d.sf2",
                   "revision":  "bc90fc633e520e067896c3c7ffba65f9"

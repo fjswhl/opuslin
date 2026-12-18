@@ -31,6 +31,9 @@ export const pianoTranscriberRelease = {
     meta: () => import('./transcription/m2st_meta.json'),
   },
 } as const;
+export const scoreFollowRelease = {
+  model: assets.scoreFollowStream,
+} as const;
 export const soundfonts = { abbey: assets.abbey, nice: assets.nice, fazioli: assets.fazioli, gm: assets.gm };
 
 export function releaseUrl(asset: { path: string; revision: string }): string {

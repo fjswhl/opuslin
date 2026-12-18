@@ -19,6 +19,7 @@ const assets = [
   releases.transkunAttrs,
   releases.m2stEncoder,
   releases.m2stStep,
+  releases.scoreFollowStream,
   releases.abbey,
   releases.gm,
   { path: runtime },
@@ -87,7 +88,7 @@ try {
     if (asset.revision && asset.revision !== revision) throw new Error('Unexpected release ' + asset.path);
     const stride = asset.path.includes('transkun_')
       ? 2
-      : asset.path.includes('m2st_')
+      : asset.path.includes('m2st_') || asset.path.includes('score_follow_')
         ? 1
         : asset.path.endsWith('.onnx')
           ? 4

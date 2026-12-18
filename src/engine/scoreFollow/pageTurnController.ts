@@ -1,0 +1,436 @@
+/**
+ * Automatic Page-Turn State Machine for Opuslin Stand (谱架).
+ *
+ * Engineered specifically around Opuslin's half-page pre-turn architecture (`half` mode):
+ *   - Displays `[first, second]` = two groups (left/right in landscape spread, top/bottom in portrait).
+ *   - While playing the leading group (`base`), the trailing group (`base + 1`) is already visible,
+ *     so NO page turn is needed until the pianist enters `base + 1` and approaches its end.
+ *   - When entering the lookahead zone of `base + 1` (dynamically 1.8–2.5s remaining at live tempo,
+ *     or the last 1–2 measures), triggers a half-page pre-turn (`preview = true`), flipping the
+ *     *already finished* leading half (`base`) to `base + 2` ("下一段") while `base + 1` stays rock-steady!
+ *   - When the pianist moves into `base + 2` and reaches its lookahead zone, flips `base + 1` to `base + 3`.
+ *
+ * Four guardrails prevent jitter / false turns:
+ *   1. Confidence gate (`confidence >= MIN_TURN_CONFIDENCE`)
+ *   2. Sustained confirmation window (`>= 320 ms` continuously inside the trigger zone)
+ *   3. Post-turn cooldown (`>= 1.4 s`)
+ *   4. Manual-override lockout (when user taps to turn manually, pause auto-turns briefly)
+ */
+
+import type {
+  CompiledScore,
+  FollowEstimate,
+  FollowJumpKind,
+  PageTurnDecision,
+  StandLayoutSnapshot,
+  TurnTimingMode,
+} from './types';
+
+const MIN_TURN_CONFIDENCE = 0.42;
+const CONFIRM_HOLD_SEC = 0.24;
+const TURN_COOLDOWN_SEC = 1.30;
+const REPEAT_HOLD_SEC = 0.14;
+const LOCAL_RETRY_HOLD_SEC = 0.22;
+const LOCAL_RETRY_COOLDOWN_SEC = 0.75;
+const LOOP_GUARD_SEC = 5.5;
+const RELOCALIZE_HOLD_SEC = 0.70;
+const JUMP_COOLDOWN_SEC = 2.40;
+const MANUAL_LOCKOUT_SEC = 1.5;
+
+export class PageTurnController {
+  private lastTurnTime = -10;
+  private lastForwardFromGroup = -1;
+  private previewFirstEnterTime = -1;
+  private lastJumpTime = -10;
+  private lastRetryTime = -10;
+  private manualLockUntil = -10;
+  private zoneEnterTime = -1;
+  private zoneTargetKey = '';
+  private offPageEnterTime = -1;
+  private offPageTargetGroup = -1;
+  private offPageKind: FollowJumpKind = 'none';
+  private lastSeenTimelineIndex = -1;
+  private turnTiming: TurnTimingMode;
+
+  constructor(turnTiming: TurnTimingMode = 'smart') {
+    this.turnTiming = turnTiming;
+  }
+
+  setTurnTiming(mode: TurnTimingMode): void {
+    this.turnTiming = mode;
+  }
+
+  reset(): void {
+    this.lastTurnTime = -10;
+    this.lastForwardFromGroup = -1;
+    this.previewFirstEnterTime = -1;
+    this.lastJumpTime = -10;
+    this.lastRetryTime = -10;
+    this.manualLockUntil = -10;
+    this.zoneEnterTime = -1;
+    this.zoneTargetKey = '';
+    this.offPageEnterTime = -1;
+    this.offPageTargetGroup = -1;
+    this.offPageKind = 'none';
+    this.lastSeenTimelineIndex = -1;
+  }
+
+  /** Call whenever the user manually taps or uses a pedal to turn/jump pages. */
+  notifyManualAction(nowSec: number): void {
+    this.manualLockUntil = nowSec + MANUAL_LOCKOUT_SEC;
+    this.lastForwardFromGroup = -1;
+    this.previewFirstEnterTime = -1;
+    this.zoneEnterTime = -1;
+    this.zoneTargetKey = '';
+    this.offPageEnterTime = -1;
+    this.offPageTargetGroup = -1;
+    this.offPageKind = 'none';
+  }
+
+  private lookaheadSeconds(): number {
+    if (this.turnTiming === 'early') return 3.8;
+    if (this.turnTiming === 'end') return 1.1;
+    return 2.6; // 'smart': smooth 2.0-3.2s visual buffer regardless of tempo
+  }
+
+  private lookaheadBars(): number {
+    if (this.turnTiming === 'early') return 1.8;
+    if (this.turnTiming === 'end') return 0.7;
+    return 1.0;
+  }
+
+  /** Find which layout group (0..groupCount-1) contains the given row index. */
+  private groupForRow(layout: StandLayoutSnapshot, rowIndex: number): number {
+    if (layout.groupCount <= 0) return 0;
+    const g = Math.floor(rowIndex / Math.max(1, layout.systemsPerGroup));
+    return Math.max(0, Math.min(layout.groupCount - 1, g));
+  }
+
+  /** Compute remaining real seconds until the end of the given layout group. */
+  private remainingTimeInGroup(
+    score: CompiledScore,
+    est: FollowEstimate,
+    layout: StandLayoutSnapshot,
+    groupIdx: number,
+  ): { remainingSec: number; remainingBars: number; groupProgress: number; endsAtRepeatSign: boolean } {
+    const lastRow = layout.groupLastRow[groupIdx] ?? 0;
+    const firstRow = layout.groupFirstRow[groupIdx] ?? 0;
+
+    // Locate the first and last bar on this group around `est.timelineIndex`.
+    // Keep scanning monotonically within `[firstRow, lastRow]` without stopping prematurely at
+    // double-bar pass increments, while stopping immediately at an active repeat-back sign (`:|`).
+    let firstBarIdx = est.timelineIndex;
+    while (
+      firstBarIdx > 0 &&
+      score.bars[firstBarIdx - 1].rowIndex >= firstRow &&
+      score.bars[firstBarIdx - 1].rowIndex <= score.bars[firstBarIdx].rowIndex &&
+      score.bars[firstBarIdx - 1].repeatBackToBarIndex === undefined
+    ) {
+      firstBarIdx--;
+    }
+    let lastBarIdx = est.timelineIndex;
+    while (
+      lastBarIdx + 1 < score.bars.length &&
+      score.bars[lastBarIdx].repeatBackToBarIndex === undefined &&
+      score.bars[lastBarIdx + 1].rowIndex <= lastRow &&
+      score.bars[lastBarIdx + 1].rowIndex >= score.bars[lastBarIdx].rowIndex
+    ) {
+      lastBarIdx++;
+    }
+
+    const curBar = score.bars[est.timelineIndex];
+    const endBar = score.bars[lastBarIdx];
+    const startBar = score.bars[firstBarIdx];
+    if (!curBar || !endBar || !startBar) {
+      return { remainingSec: 99, remainingBars: 99, groupProgress: 0, endsAtRepeatSign: false };
+    }
+
+    const scoreRemaining = Math.max(0, endBar.scoreEnd - est.scoreTime);
+    const tempo = Math.max(0.25, Math.min(2.2, est.tempoRatio));
+    const remainingSec = scoreRemaining / tempo;
+
+    const curBarLen = Math.max(0.05, curBar.scoreEnd - curBar.scoreStart);
+    const fracInCurBar = Math.max(0, Math.min(1, (est.scoreTime - curBar.scoreStart) / curBarLen));
+    const remainingBars = (lastBarIdx - est.timelineIndex) + (1 - fracInCurBar);
+
+    const spanSec = Math.max(0.1, endBar.scoreEnd - startBar.scoreStart);
+    const groupProgress = Math.max(0, Math.min(1, (est.scoreTime - startBar.scoreStart) / spanSec));
+    const endsAtRepeatSign = endBar.repeatBackToBarIndex !== undefined;
+
+    return { remainingSec, remainingBars, groupProgress, endsAtRepeatSign };
+  }
+
+  evaluate(
+    score: CompiledScore,
+    est: FollowEstimate,
+    layout: StandLayoutSnapshot,
+  ): PageTurnDecision {
+    const now = est.timeSec;
+    const prevTimeline = this.lastSeenTimelineIndex;
+    this.lastSeenTimelineIndex = est.timelineIndex;
+
+    if (layout.groupCount <= 1) return { action: 'none' };
+    if (now < this.manualLockUntil) return { action: 'none' };
+    if (est.jumpKind === 'local_retry') {
+      // Pianist just jumped back to drill a passage: remember for Loop Guard so we don't
+      // speculatively flip away the half-page they are looping!
+      this.lastRetryTime = now;
+    }
+    if (est.confidence < MIN_TURN_CONFIDENCE) {
+      this.zoneEnterTime = -1;
+      this.offPageEnterTime = -1;
+      this.offPageKind = 'none';
+      return { action: 'none' };
+    }
+
+    const activeGroup = this.groupForRow(layout, est.rowIndex);
+    const isVisible = activeGroup === layout.first || activeGroup === layout.second;
+    const prevBar = prevTimeline >= 0 ? score.bars[prevTimeline] : undefined;
+    const crossedRepeat =
+      est.jumpKind === 'repeat' ||
+      (prevBar !== undefined &&
+        (prevBar.repeatBackToBarIndex === est.timelineIndex ||
+          prevBar.repeatSkipToBarIndex === est.timelineIndex));
+
+    // Case 1: Tracker moved to a group that is NOT currently visible
+    // (written repeat back to page 1, local practice retry on an earlier page, or global relocalization)
+    if (!isVisible) {
+      this.zoneEnterTime = -1;
+
+      // 1a. Forward by exactly 1 step from current view: handle as clean `turn_next`!
+      const nextExpectedGroup = layout.half
+        ? (layout.preview ? layout.first + 1 : layout.second + 1)
+        : layout.base + 2;
+
+      if (activeGroup === nextExpectedGroup && activeGroup < layout.groupCount) {
+        if (!crossedRepeat && now - this.lastTurnTime < TURN_COOLDOWN_SEC) {
+          return { action: 'none' };
+        }
+        const key = `adv:${layout.first}:${layout.second}:${layout.preview}`;
+        const advHold = layout.half ? 0.14 : 0.06;
+        if (this.zoneTargetKey !== key) {
+          this.zoneTargetKey = key;
+          this.zoneEnterTime = now;
+        } else if (now - this.zoneEnterTime >= advHold) {
+          this.lastTurnTime = now;
+          this.lastForwardFromGroup = layout.half
+            ? (layout.preview ? layout.first : layout.second)
+            : Math.min(layout.second, layout.groupCount - 1);
+          this.previewFirstEnterTime = -1;
+          this.zoneEnterTime = -1;
+          return { action: 'turn_next', reason: `entered_next_group_${activeGroup}` };
+        }
+        return { action: 'none' };
+      }
+
+      // Post-forward-turn ping-pong guard: if we just turned forward from `lastForwardFromGroup`
+      // (e.g., whole-page turn near barline or brief barline tail), never snap backward to it!
+      if (
+        !crossedRepeat &&
+        this.lastForwardFromGroup >= 0 &&
+        activeGroup === this.lastForwardFromGroup &&
+        now - this.lastTurnTime < 2.8
+      ) {
+        this.offPageEnterTime = -1;
+        this.offPageTargetGroup = -1;
+        this.offPageKind = 'none';
+        return { action: 'none' };
+      }
+
+      // Classify why we are off-page (preserve `'repeat'` / `'local_retry'` while holding on `activeGroup`)
+      const minVis = Math.min(layout.first, layout.second);
+      const isLocallyBehind = activeGroup < minVis && activeGroup >= minVis - 4;
+      const incomingKind: FollowJumpKind = crossedRepeat
+        ? 'repeat'
+        : est.jumpKind === 'local_retry' || isLocallyBehind
+          ? 'local_retry'
+          : 'global';
+
+      if (this.offPageTargetGroup !== activeGroup) {
+        this.offPageTargetGroup = activeGroup;
+        this.offPageEnterTime = now;
+        this.offPageKind = incomingKind;
+      } else if (incomingKind === 'repeat' || (incomingKind === 'local_retry' && this.offPageKind === 'global')) {
+        this.offPageKind = incomingKind;
+      }
+
+      // Apply tier-specific confidence, cooldown, and hold rules:
+      //   - Written repeat (`:|`): fast 0.14s return to repeat start, bypassing forward-turn cooldown
+      //   - Local practice retry (1..4 groups back): fast 0.22s turn back, short 0.75s cooldown (supports looping!)
+      //   - Distant unscripted global jump: strict anti-roulette 0.70s hold + 2.40s cooldown + high confidence
+      const kind = this.offPageKind;
+      const canJump =
+        kind === 'repeat'
+          ? est.confidence >= 0.44
+          : kind === 'local_retry'
+            ? est.listeningActive && est.confidence >= 0.50 && (now - this.lastJumpTime >= LOCAL_RETRY_COOLDOWN_SEC)
+            : est.listeningActive && est.confidence >= 0.62 && (now - this.lastJumpTime >= JUMP_COOLDOWN_SEC);
+      const requiredHold =
+        kind === 'repeat'
+          ? REPEAT_HOLD_SEC
+          : kind === 'local_retry'
+            ? LOCAL_RETRY_HOLD_SEC
+            : RELOCALIZE_HOLD_SEC;
+
+      if (canJump) {
+        if (now - this.offPageEnterTime >= requiredHold) {
+          this.lastTurnTime = now;
+          this.lastJumpTime = now;
+          this.offPageEnterTime = -1;
+          this.offPageTargetGroup = -1;
+          this.offPageKind = 'none';
+          return {
+            action: 'jump_bar',
+            targetBar: est.measureNumber,
+            targetPreview: false,
+            reason: `${kind}_group_${activeGroup}`,
+          };
+        }
+      } else {
+        this.offPageEnterTime = now;
+      }
+      return { action: 'none' };
+    }
+
+    this.offPageEnterTime = -1;
+    this.offPageTargetGroup = -1;
+    this.offPageKind = 'none';
+    if (now - this.lastTurnTime < TURN_COOLDOWN_SEC) return { action: 'none' };
+
+    // Determine which visible group is the "trailing" group whose completion requires turning the OTHER half/page.
+    // In half-page mode:
+    //   - Normal view (`preview = false`): `[first=base, second=base+1]`.
+    //     While in `base`, `base+1` is already visible -> no turn!
+    //     When approaching end of `base+1` (and `base+2` exists), trigger `turn_next` -> flips `base` to `base+2` (`preview=true`).
+    //   - Preview view (`preview = true`): `[first=base+2, second=base+1]`.
+    //     While finishing `base+1`, `base+2` is already pre-loaded -> no turn!
+    //     Once pianist crosses into `base+2` and approaches end of `base+2` (and `base+3` exists),
+    //     trigger `turn_next` -> flips `base+1` to `base+3` (`preview=false`, new `base=base+2`)!
+    // In whole-page mode (`!half`):
+    //   - Both `base` and `base+1` are shown. Only turn when approaching the end of `base+1` (and `base+2` exists).
+
+    let triggerGroup: number;
+    let hasMoreAfter: boolean;
+
+    if (layout.half) {
+      if (!layout.preview) {
+        triggerGroup = layout.second;
+        hasMoreAfter = layout.base + 2 < layout.groupCount;
+      } else {
+        triggerGroup = layout.first; // which is base + 2
+        hasMoreAfter = layout.first + 1 < layout.groupCount;
+      }
+    } else {
+      triggerGroup = Math.min(layout.second, layout.groupCount - 1);
+      hasMoreAfter = layout.base + 2 < layout.groupCount;
+    }
+
+    if (!hasMoreAfter || activeGroup !== triggerGroup) {
+      if (!layout.preview) this.previewFirstEnterTime = -1;
+      this.zoneEnterTime = -1;
+      this.zoneTargetKey = '';
+      return { action: 'none' };
+    }
+
+    // Track when the pianist crosses onto the pre-turned leading page (`layout.preview === true`)
+    // so we can quietly refresh the dimmed finished trailing page once they are settled on Left/Top.
+    if (layout.half && layout.preview) {
+      if (this.previewFirstEnterTime < 0) this.previewFirstEnterTime = now;
+    } else {
+      this.previewFirstEnterTime = -1;
+    }
+
+    const { remainingSec, remainingBars, groupProgress, endsAtRepeatSign } = this.remainingTimeInGroup(
+      score,
+      est,
+      layout,
+      triggerGroup,
+    );
+
+    // If this group ends at a written repeat sign (`:|`, e.g. K.545 m28 -> m1), do NOT blindly pre-turn
+    // forward past the repeat sign! Wait for the pianist's actual next note to either flip cleanly back
+    // to the repeat start (`repeat_group_0`) or advance forward if they chose to skip the repeat.
+    if (endsAtRepeatSign) {
+      this.zoneEnterTime = -1;
+      this.zoneTargetKey = '';
+      return { action: 'none' };
+    }
+
+    // Practice Loop Guard: if the pianist just restarted a passage (< 5.5s ago), suppress
+    // speculative lookahead pre-turns so we never flip away the half-page they are looping.
+    // (If they actually finish the drill and cross into `nextExpectedGroup`, Case 1a turns immediately.)
+    if (now - this.lastRetryTime < LOOP_GUARD_SEC) {
+      this.zoneEnterTime = -1;
+      this.zoneTargetKey = '';
+      return { action: 'none' };
+    }
+
+    let inTriggerZone: boolean;
+    if (!layout.half) {
+      // Whole-page mode replaces BOTH visible halves simultaneously, so NEVER pre-turn seconds early
+      // and erase the measure the pianist is still reading! Flip right at the final beat or on page entry.
+      inTriggerZone = remainingSec <= 0.42 && remainingBars <= 0.35 && groupProgress >= 0.60;
+    } else if (layout.preview) {
+      // Alternating pre-turn phase 2: Left/Top (`base+2`) is live and Right/Bottom (`base+1`) is already
+      // finished & softly dimmed. Refresh the finished side slightly earlier (~4.2s lead, once settled
+      // >= 1.5s and >= 35% into the live half) to restore natural L->R / Top->Bottom reading order calmly!
+      const settledOnLeading = this.previewFirstEnterTime >= 0 && (now - this.previewFirstEnterTime) >= 1.5;
+      const previewLeadSec = Math.max(this.lookaheadSeconds(), 4.2);
+      const earlyRestore = settledOnLeading && groupProgress >= 0.35 && remainingSec <= previewLeadSec;
+      const endLookahead = (remainingSec <= this.lookaheadSeconds() ||
+        (remainingBars <= this.lookaheadBars() && remainingSec <= this.lookaheadSeconds() * 1.65)) &&
+        (groupProgress >= 0.35 || remainingBars <= 0.85);
+      inTriggerZone = earlyRestore || endLookahead;
+    } else {
+      // Alternating pre-turn phase 1: Pianist is on Right/Bottom (`base+1`); flip ONLY the finished
+      // Left/Top half (`base`) to `base+2` with 2.0–3.2s visual buffer while keeping `base+1` motionless!
+      const maxLeadSec = this.lookaheadSeconds() * 1.65;
+      const timeTrigger = remainingSec <= this.lookaheadSeconds();
+      const barTrigger = remainingBars <= this.lookaheadBars() && remainingSec <= maxLeadSec;
+      inTriggerZone = (timeTrigger || barTrigger) && (groupProgress >= 0.35 || remainingBars <= 0.85);
+    }
+
+    if (!inTriggerZone) {
+      this.zoneEnterTime = -1;
+      this.zoneTargetKey = '';
+      return { action: 'none' };
+    }
+
+    const key = `turn:${layout.first}:${layout.second}:${layout.preview}:${triggerGroup}`;
+    if (this.zoneTargetKey !== key) {
+      this.zoneTargetKey = key;
+      this.zoneEnterTime = now;
+      return { action: 'none' };
+    }
+
+    // Phrase / breath-point preference (Eye-Hand Span):
+    // Prefer landing the turn at a barline or long note/breath (>= 0.32s); if in the middle of a dense
+    // 16th-note run (< 0.18s) with ample reading buffer (> 1.4s), gently wait for a natural breath,
+    // while guaranteeing a prompt turn once remainingSec <= 1.4s.
+    const curEv = score.events[est.eventIndex];
+    const tempo = Math.max(0.25, Math.min(2.2, est.tempoRatio));
+    const curDurSec = curEv ? curEv.duration / tempo : 0.3;
+    const atNaturalBreath = Boolean(curEv?.isBarStart) || curDurSec >= 0.32;
+    const midDenseRun = !atNaturalBreath && curDurSec < 0.18 && remainingSec > 1.4;
+    const requiredHold = remainingSec < 0.75
+      ? 0.14
+      : atNaturalBreath
+        ? 0.18
+        : midDenseRun
+          ? 0.40
+          : CONFIRM_HOLD_SEC;
+    if (now - this.zoneEnterTime >= requiredHold) {
+      this.lastTurnTime = now;
+      this.lastForwardFromGroup = triggerGroup;
+      this.previewFirstEnterTime = -1;
+      this.zoneEnterTime = -1;
+      this.zoneTargetKey = '';
+      return {
+        action: 'turn_next',
+        reason: `lookahead_rem=${remainingSec.toFixed(2)}s_bars=${remainingBars.toFixed(2)}`,
+      };
+    }
+
+    return { action: 'none' };
+  }
+}

@@ -3,7 +3,7 @@ import { useScoreRangeSelection } from './scoreRangeSelection';
 import { useScoreTimeline, ScoreNoteTargets, type Recording } from './ScoreNoteSeek';
 import { HarmonyLabels, useHarmonyLayout, type Harmony } from './HarmonyAnalysis';
 import { t } from '../i18n';
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
+import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { compactScore, singleSystemScore, watchScoreHeight, watchScoreWidth } from '../engine/sheetLayout';
 import { animateCursor, cursorPaths } from '../engine/scoreCursor';
 import { atTime, followTimeline, readFollowScore, rowDrawings, type FollowScore } from '../engine/followScore';
@@ -23,8 +23,8 @@ type Cue = ReturnType<typeof followTimeline>[number]['cues'][number];
 
 // A keyed system stays mounted when the preview becomes the current line.
 // Keep both layers for that line only, even during rests between its notes.
-export function SystemImages({ row, page, pageBox, book, cue, fail }: {
-  row: SystemRow; page: string; pageBox: number[]; book: boolean; cue?: Cue; fail: () => void;
+export const SystemImages = memo(function SystemImages({ row, page, pageBox, book, cue, instant, fail }: {
+  row: SystemRow; page: string; pageBox: number[]; book: boolean; cue?: Cue; instant?: boolean; fail: () => void;
 }) {
   const [image, setImage] = useState<RowImage>();
   useLayoutEffect(() => {
@@ -72,7 +72,7 @@ export function SystemImages({ row, page, pageBox, book, cue, fail }: {
       viewBox={`${row.left-3} ${row.top-0.7} ${width} ${height+1.4}`} overflow="hidden">
       <image href={image.original} onError={image.onError} x={x} y={y} width={w} height={h} />
     </svg>
-    {cue && cue.right > cue.left && <g key={cue.moment} className="follow-note"
+    {cue && cue.right > cue.left && <g key={instant ? 'live' : cue.moment} className="follow-note"
       data-onset={cue.moment} aria-hidden="true" pointerEvents="none">
       <svg x={cue.left} y={row.top} width={cue.right - cue.left} height={height}
         viewBox={`${cue.left} ${row.top} ${cue.right - cue.left} ${height}`} overflow="hidden">
@@ -80,7 +80,7 @@ export function SystemImages({ row, page, pageBox, book, cue, fail }: {
       </svg>
     </g>}
   </>;
-}
+});
 
 function ScoreWindow({ score, sources, fail, harmony, degrees, onTimeline, recording, playing }: { score: FollowScore; sources: string[]; fail: () => void } & HarmonyProps) {
   const book = !!(recording || onTimeline);

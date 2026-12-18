@@ -1,0 +1,118 @@
+{
+  "url": "http://127.0.0.1:4174",
+  "checks": {
+    "desktop_spread": {
+      "parts": [
+        {
+          "first": 1,
+          "next": false
+        },
+        {
+          "first": 10,
+          "next": false
+        }
+      ],
+      "overflow": 0,
+      "minTarget": 44,
+      "headerOk": true,
+      "clipped": false,
+      "loaded": true
+    },
+    "zoomed_before": {
+      "parts": [
+        {
+          "first": 1,
+          "next": false
+        },
+        {
+          "first": 4,
+          "next": false
+        }
+      ],
+      "overflow": 0,
+      "minTarget": 44,
+      "headerOk": true,
+      "clipped": false,
+      "loaded": true
+    },
+    "live_tracking": {
+      "bar": 2,
+      "backend": "neural",
+      "hasNoteCue": false,
+      "hasSystemGuide": true,
+      "progressText": "1 / 7\n第 2 小节"
+    },
+    "auto_half_page_turn": {
+      "parts": [
+        {
+          "first": 7,
+          "next": true
+        },
+        {
+          "first": 4,
+          "next": false
+        }
+      ],
+      "triggeredAroundBar": 6,
+      "progressText": "1 / 7\n第 6 小节"
+    },
+    "reanchor_sync": {
+      "pickCount": 6,
+      "exitedCleanly": true
+    },
+    "mobile_viewports": {
+      "390x844": {
+        "parts": [
+          {
+            "first": 1,
+            "next": false
+          },
+          {
+            "first": 10,
+            "next": false
+          }
+        ],
+        "overflow": 0,
+        "minTarget": 44,
+        "headerOk": true,
+        "clipped": false,
+        "loaded": true
+      },
+      "320x680": {
+        "parts": [
+          {
+            "first": 1,
+            "next": false
+          },
+          {
+            "first": 7,
+            "next": false
+          }
+        ],
+        "overflow": 0,
+        "minTarget": 44,
+        "headerOk": true,
+        "clipped": false,
+        "loaded": true
+      },
+      "844x390": {
+        "parts": [
+          {
+            "first": 7,
+            "next": true
+          },
+          {
+            "first": 4,
+            "next": false
+          }
+        ],
+        "overflow": 0,
+        "minTarget": 44,
+        "headerOk": true,
+        "clipped": false,
+        "loaded": true
+      }
+    }
+  },
+  "errors": []
+}

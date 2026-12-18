@@ -93,6 +93,7 @@ export async function openBook(request: StandRequest, direct: boolean, compact: 
   }
   return {
     score, rows, pages, anchor, times, title: source.title, credit: source.credit, play: source.play,
+    midi: source.midi,
     pausedBar: source.at !== undefined && source.at > 0 ? timeline[pivot]?.bar : undefined,
   };
 }
