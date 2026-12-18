@@ -82,7 +82,7 @@ export interface ScoreEvent {
   repeatFrom: number[];
 }
 
-export type FollowJumpKind = 'none' | 'repeat' | 'local_retry' | 'global';
+export type FollowJumpKind = 'none' | 'repeat' | 'local_retry' | 'phrase_reloc' | 'global';
 
 export interface CompiledBarSpan {
   timelineIndex: number;

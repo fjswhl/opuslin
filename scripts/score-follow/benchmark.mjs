@@ -771,6 +771,212 @@ async function runStressSuite(frontendKind, modelPath) {
     );
   }
 
+  // 5f. Hands-free Restart to Bar 1 from Page 4 (K.545 Development m29-36 -> pause 1.2s -> play m1-8 real MP3)
+  {
+    const id = 'mozart_sonata_k545_1';
+    const { sync, followScore, compiled } = loadPieceAssets(id);
+    const mp3 = path.join(ROOT, `src/assets/records/full/${id}.mp3`);
+    const full = decodeMp3ToFloat32(mp3);
+    const sr = FOLLOW_SAMPLE_RATE;
+    const s2p = scoreToPerformanceTime(sync.notes);
+    const p2s = performanceToScoreTime(sync.notes);
+    const b29 = compiled.bars.find(b => b.measureNumber === 29);
+    const b36 = compiled.bars.find(b => b.measureNumber === 36);
+    const b1 = compiled.bars.find(b => b.measureNumber === 1 && b.pass === 0);
+    const b8 = compiled.bars.find(b => b.measureNumber === 8 && b.pass === 0);
+    if (b29 && b36 && b1 && b8) {
+      const t29 = s2p(b29.scoreStart);
+      const t36End = s2p(b36.scoreEnd);
+      const t1 = s2p(b1.scoreStart);
+      const t8End = s2p(b8.scoreEnd);
+      const segA = full.subarray(Math.floor(t29 * sr), Math.floor(t36End * sr));
+      const pause = new Float32Array(Math.floor(1.2 * sr));
+      const segB = full.subarray(Math.floor(t1 * sr), Math.floor(t8End * sr));
+      const spliced = new Float32Array(segA.length + pause.length + segB.length);
+      spliced.set(segA, 0);
+      spliced.set(segB, segA.length + pause.length);
+      const restartStartT = (segA.length + pause.length) / sr;
+
+      const frontend = await createFrontend(frontendKind, modelPath);
+      const engine = new ScoreAlignmentEngine(compiled, 'both');
+      const turner = new PageTurnController('smart');
+      const layout = makeStandLayout(followScore, 2, true);
+      applyStandTurn(layout, { action: 'jump_bar', targetBar: 29, targetPreview: false }, compiled);
+      engine.setLayout?.(layout);
+      engine.reanchorToMeasure(29);
+
+      let page1TurnSec = -1;
+      let wrongJumps = 0;
+      let postOk = 0;
+      let postTot = 0;
+      for (let off = 0; off < spliced.length; off += 2048) {
+        for (const obs of await feedSamples(frontend, spliced.subarray(off, Math.min(spliced.length, off + 2048)), off / sr)) {
+          const est = engine.stepAudio(obs);
+          const dec = turner.evaluate(compiled, est, layout);
+          if (dec.action !== 'none' && applyStandTurn(layout, dec, compiled)) {
+            engine.setLayout?.(layout);
+            if (obs.timeSec >= restartStartT) {
+              if (layout.first === 0 || layout.second === 0) {
+                if (page1TurnSec < 0) page1TurnSec = obs.timeSec - restartStartT;
+              } else if (page1TurnSec < 0 || dec.action === 'jump_bar') {
+                wrongJumps++;
+              }
+            }
+          }
+          if (page1TurnSec >= 0 && obs.timeSec >= restartStartT + page1TurnSec + 0.15) {
+            const gtScore = p2s(t1 + (obs.timeSec - restartStartT));
+            const gtBar = compiled.bars.find(b => b.pass === 0 && gtScore >= b.scoreStart - 0.05 && gtScore <= b.scoreEnd + 0.05);
+            if (gtBar) {
+              postTot++;
+              if (Math.abs(est.measureNumber - gtBar.measureNumber) <= 1) postOk++;
+            }
+          }
+        }
+      }
+      const postPct = postTot ? (100 * postOk) / postTot : 0;
+      console.log(
+        `  [Restart-Bar1]   ${id} (m29-36 -> m1-8): turnedIn=${page1TurnSec >= 0 ? page1TurnSec.toFixed(2) + 's' : 'NONE'}  wrongJumps=${wrongJumps}  post<=1bar=${postPct.toFixed(1)}%`,
+      );
+    }
+  }
+
+  // 5g. Hands-free Back-2-Pages arbitrary phrase jump (K.545 m33-41 -> pause 1.0s -> play m14-22 real MP3, NOT a repeat!)
+  {
+    const id = 'mozart_sonata_k545_1';
+    const { sync, followScore, compiled } = loadPieceAssets(id);
+    const mp3 = path.join(ROOT, `src/assets/records/full/${id}.mp3`);
+    const full = decodeMp3ToFloat32(mp3);
+    const sr = FOLLOW_SAMPLE_RATE;
+    const s2p = scoreToPerformanceTime(sync.notes);
+    const p2s = performanceToScoreTime(sync.notes);
+    const b33 = compiled.bars.find(b => b.measureNumber === 33);
+    const b41 = compiled.bars.find(b => b.measureNumber === 41);
+    const b14 = compiled.bars.find(b => b.measureNumber === 14 && b.pass === 0);
+    const b22 = compiled.bars.find(b => b.measureNumber === 22 && b.pass === 0);
+    if (b33 && b41 && b14 && b22) {
+      const t33 = s2p(b33.scoreStart);
+      const t41End = s2p(b41.scoreEnd);
+      const t14 = s2p(b14.scoreStart);
+      const t22End = s2p(b22.scoreEnd);
+      const segA = full.subarray(Math.floor(t33 * sr), Math.floor(t41End * sr));
+      const pause = new Float32Array(Math.floor(1.0 * sr));
+      const segB = full.subarray(Math.floor(t14 * sr), Math.floor(t22End * sr));
+      const spliced = new Float32Array(segA.length + pause.length + segB.length);
+      spliced.set(segA, 0);
+      spliced.set(segB, segA.length + pause.length);
+      const jumpStartT = (segA.length + pause.length) / sr;
+
+      const frontend = await createFrontend(frontendKind, modelPath);
+      const engine = new ScoreAlignmentEngine(compiled, 'both');
+      const turner = new PageTurnController('smart');
+      const layout = makeStandLayout(followScore, 2, true);
+      applyStandTurn(layout, { action: 'jump_bar', targetBar: 33, targetPreview: false }, compiled);
+      engine.setLayout?.(layout);
+      engine.reanchorToMeasure(33);
+
+      const targetGroup = Math.floor(b14.rowIndex / layout.systemsPerGroup);
+      let jumpedSec = -1;
+      let wrongJumps = 0;
+      let postOk = 0;
+      let postTot = 0;
+      for (let off = 0; off < spliced.length; off += 2048) {
+        for (const obs of await feedSamples(frontend, spliced.subarray(off, Math.min(spliced.length, off + 2048)), off / sr)) {
+          const est = engine.stepAudio(obs);
+          const dec = turner.evaluate(compiled, est, layout);
+          if (dec.action !== 'none' && applyStandTurn(layout, dec, compiled)) {
+            engine.setLayout?.(layout);
+            if (obs.timeSec >= jumpStartT) {
+              const hitTarget =
+                Math.abs(layout.first - targetGroup) <= 1 || Math.abs(layout.second - targetGroup) <= 1;
+              if (hitTarget) {
+                if (jumpedSec < 0) jumpedSec = obs.timeSec - jumpStartT;
+              } else {
+                wrongJumps++;
+              }
+            }
+          }
+          if (jumpedSec >= 0 && obs.timeSec >= jumpStartT + jumpedSec + 0.15) {
+            const gtScore = p2s(t14 + (obs.timeSec - jumpStartT));
+            const gtBar = compiled.bars.find(b => b.pass === 0 && gtScore >= b.scoreStart - 0.05 && gtScore <= b.scoreEnd + 0.05);
+            if (gtBar) {
+              postTot++;
+              if (Math.abs(est.measureNumber - gtBar.measureNumber) <= 1) postOk++;
+            }
+          }
+        }
+      }
+      const postPct = postTot ? (100 * postOk) / postTot : 0;
+      console.log(
+        `  [Back2Pages]     ${id} (m33-41 -> m14-22): turnedIn=${jumpedSec >= 0 ? jumpedSec.toFixed(2) + 's' : 'NONE'}  wrongJumps=${wrongJumps}  post<=1bar=${postPct.toFixed(1)}%`,
+      );
+    }
+  }
+
+  // 5h. Hands-free Single-Hand cross-page jump (K.545 on Page 4 m29 -> pause 1.0s -> play m5-12 RH-only!)
+  {
+    const id = 'mozart_sonata_k545_1';
+    const { midi, followScore, compiled } = loadPieceAssets(id);
+    const sr = FOLLOW_SAMPLE_RATE;
+    const b5 = compiled.bars.find(b => b.measureNumber === 5 && b.pass === 0);
+    const b12 = compiled.bars.find(b => b.measureNumber === 12 && b.pass === 0);
+    if (b5 && b12) {
+      const t5 = b5.scoreStart;
+      const t12End = b12.scoreEnd;
+      const dur = t12End - t5;
+      const pcm = new Float32Array(Math.ceil((dur + 2.0) * sr));
+      const rhNotes = midi.tracks[0]?.notes ?? [];
+      for (const n of rhNotes) {
+        if (n.time < t5 - 0.01 || n.time >= t12End - 0.01) continue;
+        const f0 = 440 * Math.pow(2, (n.midi - 69) / 12);
+        const s0 = Math.floor((n.time - t5 + 0.8) * sr);
+        const len = Math.min(pcm.length - s0, Math.floor(Math.min(1.4, n.duration + 0.35) * sr));
+        for (let i = 0; i < len; i++) {
+          const t = i / sr;
+          const env = (1 - Math.exp(-t * 180)) * Math.exp(-t * 3.0);
+          pcm[s0 + i] += 0.14 * env * (0.56 * Math.sin(2 * Math.PI * f0 * t) + 0.26 * Math.sin(4 * Math.PI * f0 * t) + 0.13 * Math.sin(6 * Math.PI * f0 * t));
+        }
+      }
+      const frontend = await createFrontend(frontendKind, modelPath);
+      const engine = new ScoreAlignmentEngine(compiled, 'both');
+      const turner = new PageTurnController('smart');
+      const layout = makeStandLayout(followScore, 2, true);
+      applyStandTurn(layout, { action: 'jump_bar', targetBar: 29, targetPreview: false }, compiled);
+      engine.setLayout?.(layout);
+      engine.reanchorToMeasure(29);
+
+      let jumpedSec = -1;
+      let wrongJumps = 0;
+      let postOk = 0;
+      let postTot = 0;
+      for (let off = 0; off < pcm.length; off += 2048) {
+        for (const obs of await feedSamples(frontend, pcm.subarray(off, Math.min(pcm.length, off + 2048)), off / sr)) {
+          const est = engine.stepAudio(obs);
+          const dec = turner.evaluate(compiled, est, layout);
+          if (dec.action !== 'none' && applyStandTurn(layout, dec, compiled)) {
+            engine.setLayout?.(layout);
+            if (layout.first === 0 || layout.second === 0) {
+              if (jumpedSec < 0) jumpedSec = obs.timeSec - 0.8;
+            } else if (jumpedSec < 0 || dec.action === 'jump_bar') {
+              wrongJumps++;
+            }
+          }
+          if (jumpedSec >= 0 && obs.timeSec >= 0.8 + jumpedSec + 0.15) {
+            const gtScore = t5 + (obs.timeSec - 0.8);
+            const gtBar = compiled.bars.find(b => b.pass === 0 && gtScore >= b.scoreStart - 0.05 && gtScore <= b.scoreEnd + 0.05);
+            if (gtBar) {
+              postTot++;
+              if (Math.abs(est.measureNumber - gtBar.measureNumber) <= 1) postOk++;
+            }
+          }
+        }
+      }
+      const postPct = postTot ? (100 * postOk) / postTot : 0;
+      console.log(
+        `  [Back2Pages-RH]  ${id} (m29 -> RH m5-12): turnedIn=${jumpedSec >= 0 ? jumpedSec.toFixed(2) + 's' : 'NONE'}  wrongJumps=${wrongJumps}  post<=1bar=${postPct.toFixed(1)}%`,
+      );
+    }
+  }
+
   // 6. Wrong-note practice (15% random ±1..2 semitone wrong notes) on Mozart K.545
   {
     const id = 'mozart_sonata_k545_1';

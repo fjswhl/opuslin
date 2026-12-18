@@ -171,13 +171,14 @@ export class PageTurnController {
 
     if (layout.groupCount <= 1) return { action: 'none' };
     if (now < this.manualLockUntil) return { action: 'none' };
-    // Track recent backward retries inside the page (excluding written repeat signs `:|`)
-    // to detect Practice Drill Mode and freeze speculative lookahead pre-turns while looping.
+    // Track recent backward retries inside the page (excluding written repeat signs `:|` and
+    // verified cross-page phrase relocations) to detect Practice Drill Mode.
     const steppedBackInPractice =
       est.jumpKind === 'local_retry' ||
       (prevTimeline >= 0 &&
         est.timelineIndex < prevTimeline &&
         est.jumpKind !== 'repeat' &&
+        est.jumpKind !== 'phrase_reloc' &&
         score.bars[prevTimeline]?.repeatBackToBarIndex !== est.timelineIndex);
     if (steppedBackInPractice) {
       if (this.retryTimes.length === 0 || now - this.retryTimes[this.retryTimes.length - 1] >= 0.4) {
@@ -239,6 +240,7 @@ export class PageTurnController {
       // (e.g., whole-page turn near barline or brief barline tail), never snap backward to it!
       if (
         !crossedRepeat &&
+        est.jumpKind !== 'phrase_reloc' &&
         this.lastForwardFromGroup >= 0 &&
         activeGroup === this.lastForwardFromGroup &&
         now - this.lastTurnTime < 2.8
@@ -249,27 +251,35 @@ export class PageTurnController {
         return { action: 'none' };
       }
 
-      // Classify why we are off-page (preserve `'repeat'` / `'local_retry'` while holding on `activeGroup`)
+      // Classify why we are off-page (preserve `'repeat'` / `'phrase_reloc'` / `'local_retry'`)
       const minVis = Math.min(layout.first, layout.second);
       const isLocallyBehind = activeGroup < minVis && activeGroup >= minVis - 4;
       const incomingKind: FollowJumpKind = crossedRepeat
         ? 'repeat'
-        : est.jumpKind === 'local_retry' || isLocallyBehind
-          ? 'local_retry'
-          : 'global';
+        : est.jumpKind === 'phrase_reloc'
+          ? 'phrase_reloc'
+          : est.jumpKind === 'local_retry' || isLocallyBehind
+            ? 'local_retry'
+            : 'global';
 
       if (this.offPageTargetGroup !== activeGroup) {
         this.offPageTargetGroup = activeGroup;
         this.offPageEnterTime = now;
         this.offPageKind = incomingKind;
-      } else if (incomingKind === 'repeat' || (incomingKind === 'local_retry' && this.offPageKind === 'global')) {
+      } else if (
+        incomingKind === 'repeat' ||
+        incomingKind === 'phrase_reloc' ||
+        (incomingKind === 'local_retry' && this.offPageKind === 'global')
+      ) {
         this.offPageKind = incomingKind;
       }
 
-      // Viewport Gravity in PageTurnController:
+      // Viewport Gravity + Verified Shadow Phrase Relocalization in PageTurnController:
       //   - Written repeat (`:|`): fast 0.14s return to repeat start, bypassing forward-turn cooldown
+      //   - Verified cross-page phrase reloc (`phrase_reloc`): already multi-note & Top-1/Top-2 verified
+      //     by the Background Shadow Retriever over 1.0–2.2s -> immediate crisp page jump!
       //   - Adjacent local retry (1 group back across a page boundary): 0.22s turn back
-      //   - Unscripted distant multi-page `global` teleport: NEVER hijack the user's open spread!
+      //   - Unverified distant multi-page `global` teleport: NEVER hijack the user's open spread!
       const kind = this.offPageKind;
       if (kind === 'global') {
         this.offPageEnterTime = -1;
@@ -280,16 +290,24 @@ export class PageTurnController {
       const canJump =
         kind === 'repeat'
           ? est.confidence >= 0.44
-          : activeGroup >= minVis - 1 &&
-            est.listeningActive &&
-            est.confidence >= 0.52 &&
-            (now - this.lastJumpTime >= LOCAL_RETRY_COOLDOWN_SEC);
-      const requiredHold = kind === 'repeat' ? REPEAT_HOLD_SEC : LOCAL_RETRY_HOLD_SEC;
+          : kind === 'phrase_reloc'
+            ? est.listeningActive && est.confidence >= 0.50
+            : activeGroup >= minVis - 1 &&
+              est.listeningActive &&
+              est.confidence >= 0.52 &&
+              (now - this.lastJumpTime >= LOCAL_RETRY_COOLDOWN_SEC);
+      const requiredHold =
+        kind === 'phrase_reloc' ? 0 : kind === 'repeat' ? REPEAT_HOLD_SEC : LOCAL_RETRY_HOLD_SEC;
 
       if (canJump) {
         if (now - this.offPageEnterTime >= requiredHold) {
           this.lastTurnTime = now;
           this.lastJumpTime = now;
+          if (kind === 'phrase_reloc') {
+            this.retryTimes = [];
+            this.lastForwardFromGroup = -1;
+            this.previewFirstEnterTime = -1;
+          }
           this.offPageEnterTime = -1;
           this.offPageTargetGroup = -1;
           this.offPageKind = 'none';

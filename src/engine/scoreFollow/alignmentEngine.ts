@@ -22,6 +22,7 @@
  */
 
 import { FOLLOW_HOP_SIZE, FOLLOW_SAMPLE_RATE } from './dspFrontend';
+import { ShadowPhraseRetriever, type ShadowRetrievalMatch } from './shadowRetriever';
 import type {
   AcousticObservation,
   CompiledBarSpan,
@@ -148,11 +149,20 @@ export class ScoreAlignmentEngine {
   private maxTimelineIndex: number;
 
   // Viewport Gravity scope derived from live Stand layout
+  private currentLayout: StandLayoutSnapshot | null = null;
   private hasViewport = false;
   private inViewportScope: Uint8Array;
   private inVisiblePage: Uint8Array;
   private viewportMinTl = 0;
   private viewportMaxTl = 0;
+
+  // Background Shadow Phrase Retriever (hands-free cross-page phrase relocalization)
+  private shadowRetriever: ShadowPhraseRetriever;
+  private fgLastGoodAdvanceTime = -10;
+  private fgLastMissClusterTime = -10;
+  private fgLastTrackedEvent = -1;
+  private fgForwardAdvanceStreak = 0;
+  private fgMissAttackStreak = 0;
 
   // Shared timing & pause state
   private lastTimeSec = -1;
@@ -195,6 +205,15 @@ export class ScoreAlignmentEngine {
 
     this.buildHandLinks();
     this.buildRetryAnchors();
+    this.shadowRetriever = new ShadowPhraseRetriever(
+      this.score,
+      this.prevRhEvent,
+      this.prevLhEvent,
+      this.rhOnlySilentMask,
+      this.lhOnlySilentMask,
+      this.retryAnchorMask,
+      this.barByTimeline,
+    );
     this.reset(0);
   }
 
@@ -308,12 +327,14 @@ export class ScoreAlignmentEngine {
    * obey Viewport Gravity (visible pages + immediate next-page entry + written repeat targets).
    */
   setLayout(layout: StandLayoutSnapshot | null): void {
+    this.currentLayout = layout;
     if (!layout || layout.groupCount <= 0 || this.E === 0) {
       this.hasViewport = false;
       this.inViewportScope.fill(1);
       this.inVisiblePage.fill(1);
       this.viewportMinTl = 0;
       this.viewportMaxTl = this.maxTimelineIndex;
+      this.shadowRetriever.reset();
       return;
     }
 
@@ -461,6 +482,12 @@ export class ScoreAlignmentEngine {
     this.activeSec = 0;
     this.lastObsIsNeural = false;
     this.midiActivePitches.clear();
+    this.fgLastGoodAdvanceTime = -10;
+    this.fgLastMissClusterTime = -10;
+    this.fgLastTrackedEvent = startEventIndex;
+    this.fgForwardAdvanceStreak = 0;
+    this.fgMissAttackStreak = 0;
+    this.shadowRetriever.reset();
   }
 
   reanchorToMeasure(measureNumber: number, preferredPass?: number): void {
@@ -487,6 +514,12 @@ export class ScoreAlignmentEngine {
     this.lastAttackTimeSec = -10;
     this.started = false;
     this.activeSec = 0;
+    this.fgLastGoodAdvanceTime = Math.max(0, this.lastTimeSec);
+    this.fgLastMissClusterTime = -10;
+    this.fgLastTrackedEvent = target;
+    this.fgForwardAdvanceStreak = 0;
+    this.fgMissAttackStreak = 0;
+    this.shadowRetriever.reset();
   }
 
   private normalizeTrack(track: HandTrackState): number {
@@ -1426,6 +1459,64 @@ export class ScoreAlignmentEngine {
     }
   }
 
+  /**
+   * Commit a verified cross-page phrase match from the background `ShadowPhraseRetriever`:
+   * resets all foreground tracks cleanly onto the matched event, sets hand mode & phrase tempo,
+   * and temporarily grants viewport scope around the destination until Stand pushes the new layout.
+   */
+  private commitShadowRetrieval(match: ShadowRetrievalMatch, nowSec: number): void {
+    if (this.handMode === 'both') {
+      this.activeHand = match.mode;
+      if (match.mode === 'rh') {
+        this.handLogPost = { both: -1.6, rh: 0, lh: -4.5 };
+        this.rhSeenEma = 0.85;
+        this.lhSeenEma = 0.05;
+        this.dualHandAttacks = 6;
+      } else if (match.mode === 'lh') {
+        this.handLogPost = { both: -1.6, rh: -4.5, lh: 0 };
+        this.rhSeenEma = 0.05;
+        this.lhSeenEma = 0.85;
+        this.dualHandAttacks = 6;
+      } else {
+        this.handLogPost = { both: 0, rh: -1.6, lh: -1.6 };
+        this.rhSeenEma = 0.65;
+        this.lhSeenEma = 0.65;
+        this.dualHandAttacks = 4;
+      }
+    }
+
+    for (const tr of this.allTracks()) {
+      this.resetTrackAt(tr, match.eventIndex, false);
+      tr.displayedTimeline = match.timelineIndex;
+      tr.confidence = 0.88;
+      tr.tempoRatio = match.estimatedTempo;
+      tr.tempoWindow = [match.estimatedTempo];
+      tr.lastAnchorEvent = match.eventIndex;
+      tr.lastAnchorTime = nowSec;
+      tr.lastRelocalized = true;
+      tr.lastJumpKind = 'phrase_reloc';
+    }
+
+    // Grant immediate viewport grace around the destination bar so the 1-2 frames before
+    // Stand.tsx replies with the updated `setLayout` never apply viewportDecay to the new page!
+    if (this.hasViewport) {
+      const loTl = Math.max(0, match.timelineIndex - 2);
+      const hiTl = Math.min(this.maxTimelineIndex, match.timelineIndex + 6);
+      for (let e = 0; e < this.E; e++) {
+        const tl = this.score.events[e].timelineIndex;
+        if (tl >= loTl && tl <= hiTl) {
+          this.inViewportScope[e] = 1;
+          this.inVisiblePage[e] = 1;
+        }
+      }
+    }
+    this.fgLastGoodAdvanceTime = nowSec;
+    this.fgLastMissClusterTime = -10;
+    this.fgLastTrackedEvent = match.eventIndex;
+    this.fgForwardAdvanceStreak = 4;
+    this.fgMissAttackStreak = 0;
+  }
+
   /** Process one real-time acoustic frame (23.22 ms neural hop or 11.61 ms DSP hop). */
   stepAudio(obs: AcousticObservation): FollowEstimate {
     if (this.E === 0) {
@@ -1449,6 +1540,9 @@ export class ScoreAlignmentEngine {
         if (this.silentSec > 2.0) {
           tr.confidence *= Math.pow(0.985, dt / 0.02322);
         }
+      }
+      if (this.silentSec >= 3.5) {
+        this.shadowRetriever.reset(true);
       }
       return this.buildEstimate(this.activeTrack(), obs.timeSec, obs.rms, obs.tuningCents, false, false, 'none');
     }
@@ -1496,24 +1590,64 @@ export class ScoreAlignmentEngine {
         ? [this.trackBoth, this.trackRh, this.trackLh]
         : [this.activeTrack()];
 
-    // Score emissions across active tracks first so Null-state rejection can check all hands!
+    // Score emissions across active tracks first so Null-state rejection AND Shadow Phrase Retriever
+    // share the exact same precomputed attack emissions with zero duplicate acoustic scoring!
     const emitStats = runTracks.map(tr => {
       if (tr.postPauseSec > 0) tr.postPauseSec = Math.max(0, tr.postPauseSec - dt);
       return this.scoreTrackEmissions(tr, obs, ctx);
     });
 
+    // Helper: run Background Shadow Phrase Retriever whenever foreground is NOT smoothly locked
+    // on an in-page attack (wakes up on Null-wait, post-pause mismatch, or sustained drift).
+    const tryShadowRetrieve = (fgStrongLocal: boolean): FollowEstimate | null => {
+      if (!hasAttackPeak || !this.hasViewport || !this.currentLayout || fgStrongLocal) return null;
+      const cur = this.activeTrack();
+      const match = this.shadowRetriever.stepAttack({
+        timeSec: obs.timeSec,
+        isNeural,
+        layout: this.currentLayout,
+        inVisiblePage: this.inVisiblePage,
+        activeTimeline: cur.displayedTimeline,
+        activeMode: cur.mode,
+        handMode: this.handMode,
+        fgMismatchScore: cur.mismatchScore,
+        fgConfidence: cur.confidence,
+        fgMissAttackStreak: this.fgMissAttackStreak,
+        emitBoth: this.trackBoth.emitACache,
+        emitRh: this.trackRh ? this.trackRh.emitACache : null,
+        emitLh: this.trackLh ? this.trackLh.emitACache : null,
+      });
+      if (!match) return null;
+      this.commitShadowRetrieval(match, obs.timeSec);
+      return this.buildEstimate(this.activeTrack(), obs.timeSec, obs.rms, obs.tuningCents, true, true, 'phrase_reloc');
+    };
+
+    const activeBefore = this.activeTrack();
+    const prevActiveEvent = activeBefore.currentEvent;
+    const fgCruising =
+      this.fgForwardAdvanceStreak >= 4 &&
+      this.fgMissAttackStreak === 0 &&
+      activeBefore.mismatchScore < 0.12;
+
     // Explicit Null / Practice-Wait State:
     // On an attack frame where NO score event in the visible viewport matches ANY hand mode
-    // (wrong note, hesitant chord fumble, or off-score noodling), hold position calmly and
-    // softly dim confidence instead of drifting onto a wrong bar!
+    // (wrong note, hesitant chord fumble, off-score noodling, OR playing an off-page phrase!),
+    // hold foreground calmly — while letting the Background Shadow Retriever listen silently!
     const bestOverallVpAttack = Math.max(...emitStats.map(s => s.bestViewportAttack));
     if (isNeural && hasAttackPeak && bestOverallVpAttack < 0.25) {
+      this.fgForwardAdvanceStreak = 0;
+      if (obs.timeSec - this.fgLastMissClusterTime >= 0.055) {
+        this.fgMissAttackStreak++;
+        this.fgLastMissClusterTime = obs.timeSec;
+      }
       for (const tr of runTracks) {
         tr.mismatchScore = Math.min(1.0, tr.mismatchScore + 0.14 * dtScale);
         tr.confidence = Math.max(0.24, tr.confidence * 0.94);
         tr.lastRelocalized = false;
         tr.lastJumpKind = 'none';
       }
+      const shadowEst = tryShadowRetrieve(false);
+      if (shadowEst) return shadowEst;
       return this.buildEstimate(this.activeTrack(), obs.timeSec, obs.rms, obs.tuningCents, true, false, 'none');
     }
 
@@ -1526,6 +1660,55 @@ export class ScoreAlignmentEngine {
     }
 
     const winner = this.activeTrack();
+    if (hasAttackPeak) {
+      // Tempo-invariant foreground health: count distinct forward advances vs distinct local misses
+      // (separated by >= 55 ms so multi-frame strike bursts never double-count!).
+      const strongLocalThresh = isNeural ? 1.45 : 0.85;
+      const weakLocalThresh = isNeural ? 1.00 : 0.60;
+      const advancedForward =
+        winner.currentEvent > prevActiveEvent &&
+        winner.currentEvent > this.fgLastTrackedEvent &&
+        winner.lastLocalAttackEmit >= strongLocalThresh &&
+        winner.mismatchScore < 0.14;
+      if (advancedForward) {
+        if (obs.timeSec - this.fgLastGoodAdvanceTime >= 0.055) {
+          this.fgForwardAdvanceStreak++;
+        }
+        this.fgMissAttackStreak = 0;
+        this.fgLastGoodAdvanceTime = obs.timeSec;
+        this.fgLastTrackedEvent = winner.currentEvent;
+        if (this.fgForwardAdvanceStreak >= 4) {
+          this.shadowRetriever.reset(true);
+        }
+      } else if (winner.lastLocalAttackEmit >= strongLocalThresh && winner.mismatchScore < 0.14) {
+        // Strong match on the current sustained/repeated note (e.g. held chord / trill) -> not a miss!
+        this.fgMissAttackStreak = Math.max(0, this.fgMissAttackStreak - 1);
+      } else if (winner.lastLocalAttackEmit < weakLocalThresh || winner.mismatchScore >= 0.22) {
+        this.fgForwardAdvanceStreak = 0;
+        if (obs.timeSec - this.fgLastMissClusterTime >= 0.055) {
+          this.fgMissAttackStreak++;
+          this.fgLastMissClusterTime = obs.timeSec;
+        }
+      }
+    }
+
+    if (winner.lastJumpKind === 'repeat') {
+      // Written repeat sign (`:|`) cleanly executed by foreground -> sleep shadow retriever
+      this.fgLastGoodAdvanceTime = obs.timeSec;
+      this.fgLastTrackedEvent = winner.currentEvent;
+      this.fgForwardAdvanceStreak = 4;
+      this.fgMissAttackStreak = 0;
+      this.shadowRetriever.reset(true);
+    } else if (winner.lastJumpKind === 'local_retry') {
+      // In-page local retry: clear miss counter (so genuine in-page loops stay locked on page),
+      // while letting Shadow keep accumulating silently in case the user actually jumped off-page!
+      this.fgMissAttackStreak = 0;
+      this.fgLastTrackedEvent = winner.currentEvent;
+    } else if (hasAttackPeak && !fgCruising) {
+      const shadowEst = tryShadowRetrieve(false);
+      if (shadowEst) return shadowEst;
+    }
+
     return this.buildEstimate(
       winner,
       obs.timeSec,
