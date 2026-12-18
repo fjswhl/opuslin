@@ -15,7 +15,7 @@ import { BrowseBack } from './components/repertoire/browseReturn';
 import { useComposers } from './engine/presets';
 import { useScoreStore, type AlbumPlayback } from './store/useScoreStore';
 import {
-  About, AccountLibrary, AlbumBrowser, Browse, Composers, DiscoverShowcase, Library, Listening, MyPerformances, Picks, Repertoire, Stand, StudioBar,
+  About, AccountLibrary, AlbumBrowser, Browse, Composers, DiscoverShowcase, IdentifyPanel, Library, Listening, MyPerformances, Picks, Repertoire, Stand, StudioBar,
   TranscribePanel, Workspace, prepareRoute,
 } from './routes';
 
@@ -304,6 +304,11 @@ export function App() {
                 location.hash = 'editor';
               }}
             />
+          </Suspense>
+        )}
+        {page === 'identify' && (
+          <Suspense fallback={<p role="status" aria-busy="true">{t('正在打开听音识曲…')}</p>}>
+            <IdentifyPanel openScore={openScore} />
           </Suspense>
         )}
         {page === 'profile' &&

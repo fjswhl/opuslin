@@ -16,6 +16,7 @@ export const pageTitles = {
   profile: '个人中心',
   about: '关于谱林',
   transcribe: '听音扒谱',
+  identify: '听音识曲',
   editor: '作品',
   studio: '演奏室',
   stand: '谱架',

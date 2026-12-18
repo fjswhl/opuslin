@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { AudioLines, BookOpen, CodeXml, Disc3, Info, Mail, LibraryBig, Menu, Plus, Search, User, Users, X } from 'lucide-react';
+import { AudioLines, BookOpen, CodeXml, Disc3, Info, Mail, LibraryBig, Menu, Mic, Plus, Search, User, Users, X } from 'lucide-react';
 import { Popover } from 'radix-ui';
 import { t, setLocale, useLocale, type Locale } from '../../i18n';
 import { helpPath, pageTitles, type Page } from '../../navigation';
@@ -93,6 +93,10 @@ export function RecordHeader({
             <span>{t(pageTitles.editor)}</span>
           </a>
         )}
+        <a className="wide-nav" href="#identify" aria-current={page === 'identify' ? 'page' : undefined}>
+          {t('听音识曲')}
+          <i aria-hidden="true" />
+        </a>
         <a className="wide-nav" href="#transcribe" aria-current={page === 'transcribe' ? 'page' : undefined}>
           {language === 'en' ? t('在线扒谱') : t('听音扒谱')}
           <i aria-hidden="true" />
@@ -163,6 +167,10 @@ export function RecordHeader({
                   <Plus />
                   {t('导入乐谱 (.ly / .mid / MusicXML)')}
                 </Button>
+                <a className="menu-wide-dup" href="#identify">
+                  <Mic />
+                  {t(pageTitles.identify)}
+                </a>
                 <a className="menu-wide-dup" href="#transcribe">
                   <AudioLines />
                   {t(pageTitles.transcribe)}
@@ -227,7 +235,7 @@ export function RecordHeader({
               }
             }}
           />
-          {query && (
+          {query ? (
             <Button
               variant="ghost"
               size="icon"
@@ -238,6 +246,17 @@ export function RecordHeader({
               }}
             >
               <X />
+            </Button>
+          ) : (
+            <Button
+              asChild
+              variant="ghost"
+              size="icon"
+              className="search-identify"
+            >
+              <a href="#identify" aria-label={t('听音识曲')} title={t('听音识曲')}>
+                <Mic />
+              </a>
             </Button>
           )}
         </div>

@@ -61,7 +61,7 @@ jobs:
         run: |
           node -e '
             const src = require("./src/engine/assetSources.json");
-            for (const key of ["model", "transcriber", "transcriberMedium", "transkunBackbone", "transkunScorer", "transkunAttrs", "m2stEncoder", "m2stStep", "scoreFollowStream", "gm"]) {
+            for (const key of ["model", "transcriber", "transcriberMedium", "transkunBackbone", "transkunScorer", "transkunAttrs", "m2stEncoder", "m2stStep", "scoreFollowStream", "scoreIdIndex", "gm"]) {
               const item = src[key];
               if (item && item.release) console.log(item.path, item.revision, item.release);
             }

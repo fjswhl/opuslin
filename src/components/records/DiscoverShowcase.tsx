@@ -4,6 +4,7 @@ import {
   AudioLines,
   BookOpen,
   ChevronRight,
+  Mic,
   Play,
   Plus,
   SlidersHorizontal,
@@ -375,6 +376,12 @@ export default function DiscoverShowcase({ openScore, importScore, pipelineBusy 
             <Button disabled={pipelineBusy} onClick={importScore}>
               <Plus aria-hidden />
               {bi('导入一份乐谱', 'Import a score')}
+            </Button>
+            <Button asChild variant="outline">
+              <a href="#identify">
+                <Mic aria-hidden />
+                {t('听音识曲')}
+              </a>
             </Button>
             <Button asChild variant="outline">
               <a href="#transcribe">

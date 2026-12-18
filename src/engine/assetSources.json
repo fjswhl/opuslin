@@ -44,6 +44,11 @@
                               "revision":  "8ca7a7fccf2b16712a8636f203615f78",
                               "release":  "score-follow-stream-int8-v1"
                           },
+    "scoreIdIndex":  {
+                         "path":  "/models/score_id_index.bin",
+                         "revision":  "521ecbf59061ae0fbfb145068c7b1476",
+                         "release":  "score-id-index-v1"
+                     },
     "abbey":  {
                   "path":  "/soundfonts/abbey_steinway_d.sf2",
                   "revision":  "bc90fc633e520e067896c3c7ffba65f9"

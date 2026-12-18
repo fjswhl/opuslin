@@ -154,7 +154,7 @@
 }
 .record-search input:focus-visible { outline: 2px solid var(--ink); outline-offset: 1px; }
 .record-search > svg { position: absolute; width: 17px; left: 15px; color: var(--ink-3); pointer-events: none; }
-.record-search button { position: absolute; right: 3px; }
+.record-search [data-slot=button] { position: absolute; right: 3px; }
 .record-menu {
   max-height:var(--radix-popover-content-available-height); overflow-y:auto;
   width: min(316px, 94vw); padding: 8px; background: var(--card); box-shadow: 0 10px 32px #38241b1c;

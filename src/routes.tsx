@@ -45,6 +45,7 @@ export const Repertoire = routePage(() => import('./components/repertoire/Repert
 export const AlbumBrowser = routePage(() => import('./components/repertoire/AlbumBrowser'));
 export const Composers = routePage(() => import('./components/repertoire/Composers'));
 export const TranscribePanel = routePage(() => import('./components/TranscribePanel'));
+export const IdentifyPanel = routePage(() => import('./components/IdentifyPanel'));
 
 export function prepareRoute(page: Page) {
   switch (page) {
@@ -63,6 +64,7 @@ export function prepareRoute(page: Page) {
     case 'works': return Repertoire.preload();
     case 'records': return MyPerformances.preload();
     case 'transcribe': return TranscribePanel.preload();
+    case 'identify': return IdentifyPanel.preload();
     case 'editor': return Workspace.preload();
     case 'studio': return Promise.all([Workspace.preload(), StudioPanel.preload()]);
     case 'profile': return navigator.onLine ? AccountLibrary.preload() : undefined;

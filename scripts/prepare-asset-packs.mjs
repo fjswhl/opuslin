@@ -20,6 +20,7 @@ const assets = [
   releases.m2stEncoder,
   releases.m2stStep,
   releases.scoreFollowStream,
+  releases.scoreIdIndex,
   releases.abbey,
   releases.gm,
   { path: runtime },
