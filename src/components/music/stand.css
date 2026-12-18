@@ -36,7 +36,7 @@
   container-type:inline-size;
   min-height:0; position:relative; cursor:pointer; user-select:none; -webkit-user-select:none;
   --paper-top:8px; --paper-bottom:10px;
-  touch-action:manipulation; padding:var(--paper-top) clamp(10px,1.5vw,24px) var(--paper-bottom) clamp(24px,3vw,42px);
+  touch-action:pan-y pinch-zoom; padding:var(--paper-top) clamp(10px,1.5vw,24px) var(--paper-bottom) clamp(24px,3vw,42px);
 }
 .stand .stand-rack[data-spread=true] {
   margin-inline:max(16px,1.8vw); padding:10px 1.2vw;

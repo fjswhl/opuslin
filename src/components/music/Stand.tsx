@@ -429,6 +429,7 @@ function Reader({ request, book, direct, close, listenFrom, fail, large, zoom }:
     function key(e: KeyboardEvent) {
       if (e.metaKey || e.ctrlKey || e.altKey || e.defaultPrevented) return;
       if (e.key === 'Escape') {
+        if (document.querySelector('[role="listbox"]')) return;
         if (followSettingsOpen) {
           e.preventDefault();
           setFollowSettingsOpen(false);
@@ -460,7 +461,15 @@ function Reader({ request, book, direct, close, listenFrom, fail, large, zoom }:
     return () => window.removeEventListener('keydown', key, true);
   });
 
-  const down = useRef<{x:number; y:number} | null>(null);
+  const gesture = useRef<{
+    id: number;
+    x: number;
+    y: number;
+    t: number;
+    pointerType: string;
+    multiTouch: boolean;
+  } | null>(null);
+  const activePointers = useRef(new Set<number>());
   const nextLabel = atEnd ? t('最后一页') : !half ? t('下一页') :
     spread ? preview ? t('再翻右页') : t('先翻左页') : preview ? t('再翻下半页') : t('先翻上半页');
 
@@ -597,19 +606,67 @@ function Reader({ request, book, direct, close, listenFrom, fail, large, zoom }:
       </div>
     </header>
     <div ref={rack} className="stand-rack score-book" data-spread={spread} data-paired={spread && !half}
-      onPointerDown={e => { down.current = e.isPrimary && !barPickingActive && !followSettingsOpen ? {x:e.clientX,y:e.clientY} : null; }}
-      onPointerCancel={() => {down.current = null;}}
+      onPointerDown={e => {
+        if (e.isPrimary) activePointers.current.clear();
+        activePointers.current.add(e.pointerId);
+        if (activePointers.current.size > 1) {
+          if (gesture.current) gesture.current.multiTouch = true;
+          return;
+        }
+        gesture.current = e.isPrimary && !barPickingActive && !followSettingsOpen
+          ? { id: e.pointerId, x: e.clientX, y: e.clientY, t: e.timeStamp, pointerType: e.pointerType, multiTouch: false }
+          : null;
+      }}
+      onPointerMove={e => {
+        const g = gesture.current;
+        if (!g || g.id !== e.pointerId || g.multiTouch) return;
+        if (g.pointerType !== 'touch' && g.pointerType !== 'pen') return;
+        const dx = e.clientX - g.x;
+        const dy = e.clientY - g.y;
+        if (Math.abs(dx) > 12 && Math.abs(dx) > Math.abs(dy) * 1.2) {
+          try {
+            if (!e.currentTarget.hasPointerCapture(e.pointerId)) {
+              e.currentTarget.setPointerCapture(e.pointerId);
+            }
+          } catch { /* Synthetic or already-released pointer */ }
+        }
+      }}
+      onPointerCancel={e => {
+        activePointers.current.delete(e.pointerId);
+        if (gesture.current?.id === e.pointerId) gesture.current = null;
+      }}
       onPointerUp={e => {
+        activePointers.current.delete(e.pointerId);
         if (followSettingsOpen) {
+          gesture.current = null;
           setFollowSettingsOpen(false);
           return;
         }
-        const p = down.current;
-        down.current = null;
-        if (!p || e.button !== 0 || Math.hypot(p.x-e.clientX,p.y-e.clientY)>14 ||
-          (window.visualViewport?.scale ?? 1)>1.02) return;
+        const g = gesture.current;
+        if (g?.id === e.pointerId) gesture.current = null;
+        if (!g || g.id !== e.pointerId || g.multiTouch || (window.visualViewport?.scale ?? 1) > 1.02) return;
+
+        const dx = e.clientX - g.x;
+        const dy = e.clientY - g.y;
+        const absX = Math.abs(dx);
+        const absY = Math.abs(dy);
+
+        // Touchscreen / stylus horizontal swipe page turn (left -> next, right -> previous)
+        if (g.pointerType === 'touch' || g.pointerType === 'pen') {
+          const dt = Math.max(1, e.timeStamp - g.t);
+          const velocity = absX / dt;
+          const isSwipe =
+            absX > absY * 1.35 &&
+            (absX >= 48 || (absX >= 28 && velocity >= 0.35));
+          if (isSwipe) {
+            turn(dx < 0 ? 1 : -1);
+            return;
+          }
+        }
+
+        if (e.button !== 0 || Math.hypot(dx, dy) > 14) return;
         const rect = e.currentTarget.getBoundingClientRect();
-        const x = (p.x - rect.left) / rect.width;
+        const x = (g.x - rect.left) / rect.width;
         if (x < .29) turn(-1);
         else if (x > .71) turn(1);
         else toggle();

@@ -169,15 +169,30 @@ with tempfile.TemporaryDirectory() as tmpdir:
             page.locator('.choice-menu').wait_for(state='visible', timeout=3000)
             page.wait_for_timeout(120)
             menu_on_top = page.evaluate("""() => {
+              const layer = document.querySelector('.stand-layer');
+              const menu = document.querySelector('.choice-menu');
+              const wrapper = menu?.closest('[data-radix-popper-content-wrapper]');
               const opt = document.querySelector('.choice-option');
-              if (!opt) return false;
+              if (!menu || !opt) return { ok: false };
               const r = opt.getBoundingClientRect();
               const hit = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
-              return Boolean(hit?.closest('.choice-menu'));
+              const layerZ = layer ? Number(getComputedStyle(layer).zIndex) || 0 : 0;
+              const menuZ = Number(getComputedStyle(menu).zIndex) || 0;
+              const wrapperZ = wrapper ? Number(getComputedStyle(wrapper).zIndex) || 0 : menuZ;
+              return {
+                ok: Boolean(hit?.closest('.choice-menu')) && wrapperZ > layerZ && menuZ > layerZ,
+                layerZ,
+                wrapperZ,
+                menuZ,
+              };
             }""")
-            assert menu_on_top, 'Expected .choice-menu dropdown above .stand-layer'
+            assert menu_on_top['ok'], f'Expected .choice-menu above .stand-layer: {menu_on_top}'
+            snap(page, '04b-select-open')
+            report['checks']['stand_layer_select'] = menu_on_top
             page.keyboard.press('Escape')
             page.locator('.choice-menu').wait_for(state='detached', timeout=3000)
+            # First Escape must close only the dropdown, keeping the settings sheet open!
+            assert page.locator('.stand-follow-sheet').is_visible(), 'Expected Escape to keep settings sheet open when closing Select'
 
         # Escape closes settings popover
         page.keyboard.press('Escape')
@@ -205,8 +220,29 @@ with tempfile.TemporaryDirectory() as tmpdir:
         follow_btn.click()
         expect(follow_btn).to_have_attribute('aria-pressed', 'false')
 
-        # 7. Mobile 390x844 & small phone 320x680 layout verification
+        # 7. Mobile 390x844 & small phone 320x680 layout + real touchscreen swipe gestures
         page.locator('.stand-controls button:has(.lucide-zoom-out)').click()
+        cdp = context.new_cdp_session(page)
+
+        def touch_swipe(x0, y0, x1, y1, steps=8):
+            cdp.send('Input.dispatchTouchEvent', {
+                'type': 'touchStart',
+                'touchPoints': [{'x': x0, 'y': y0, 'id': 1}],
+            })
+            for i in range(1, steps + 1):
+                xi = x0 + (x1 - x0) * i / steps
+                yi = y0 + (y1 - y0) * i / steps
+                cdp.send('Input.dispatchTouchEvent', {
+                    'type': 'touchMove',
+                    'touchPoints': [{'x': xi, 'y': yi, 'id': 1}],
+                })
+                page.wait_for_timeout(16)
+            cdp.send('Input.dispatchTouchEvent', {
+                'type': 'touchEnd',
+                'touchPoints': [],
+            })
+            page.wait_for_timeout(250)
+
         mobile_results = {}
         for w, h in [(390, 844), (320, 680), (844, 390)]:
             page.set_viewport_size({'width': w, 'height': h})
@@ -214,6 +250,25 @@ with tempfile.TemporaryDirectory() as tmpdir:
             mobile_results[f'{w}x{h}'] = check_layout(page)
             if w == 390:
                 snap(page, '06-mobile-390')
+                before_swipe = check_layout(page)['parts']
+                # Vertical swipe must NOT turn pages
+                touch_swipe(195, 560, 195, 300)
+                after_vertical = check_layout(page)['parts']
+                assert after_vertical == before_swipe, f'Vertical swipe turned page: {before_swipe} -> {after_vertical}'
+                # Left swipe (right -> left) turns forward
+                touch_swipe(320, 420, 80, 425)
+                after_left = check_layout(page)['parts']
+                assert after_left != before_swipe, f'Left swipe did not turn forward: {before_swipe} -> {after_left}'
+                # Right swipe (left -> right) turns back to original spread
+                touch_swipe(80, 420, 320, 415)
+                after_right = check_layout(page)['parts']
+                assert after_right == before_swipe, f'Right swipe did not turn back: {after_left} -> {after_right}'
+                report['checks']['touch_swipe'] = {
+                    'before': before_swipe,
+                    'afterLeft': after_left,
+                    'afterRight': after_right,
+                    'verticalIgnored': True,
+                }
         report['checks']['mobile_viewports'] = mobile_results
 
         browser.close()

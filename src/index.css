@@ -163,7 +163,7 @@ input[type='range']:disabled { opacity: 0.4; }
 .choice-trigger[data-state='open'] { border-color: var(--line-2); background: var(--card-bg); }
 .choice-trigger:disabled { opacity: .45; }
 .choice-menu {
-  z-index: 120; width: max-content; min-width: var(--radix-select-trigger-width);
+  z-index: 600; width: max-content; min-width: var(--radix-select-trigger-width);
   max-width: min(32rem, calc(100vw - 16px));
   max-height: min(22rem, var(--radix-select-content-available-height));
   display: flex; flex-direction: column; overflow: hidden;
