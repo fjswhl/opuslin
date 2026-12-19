@@ -1,8 +1,21 @@
 import { catalogComposer, publicComposer } from '../catalog/composers';
+import {
+  BROWSE_ERA_IDS,
+  BROWSE_GENRE_IDS,
+  canonicalPathname,
+  isAppRoute,
+  legacyHashToUrl,
+} from './appRoutes';
 import { isPlayer } from './store/listeningHistory';
 import type { Locale } from './i18n';
 
-export const helpPath = (language: Locale) => language === 'en' ? '/help/en/' : '/help/';
+export { canonicalPathname, isAppRoute, legacyHashToUrl };
+
+export const HOME_PATH = '/';
+export const NAVIGATE_EVENT = 'opuslin:navigate';
+export const SYNC_ROUTE_EVENT = 'opuslin:sync-route';
+
+export const helpPath = (language: Locale) => (language === 'en' ? '/help/en/' : '/help/');
 
 export const pageTitles = {
   library: '发现',
@@ -20,66 +33,200 @@ export const pageTitles = {
   editor: '作品',
   studio: '演奏室',
   stand: '谱架',
+  notFound: '找不到此页面',
 } as const;
 export type Page = keyof typeof pageTitles;
 export type ReturnPage = 'browse' | 'picks' | 'records' | 'library' | 'editor' | 'works' | 'albums' | 'composers' | 'about';
-
-export function composerHref(name: string) {
-  return '#composers/' + encodeURIComponent(publicComposer(name));
-}
-
-export function composerPageId() {
-  if (!location.hash.startsWith('#composers/')) return '';
-  try {
-    return catalogComposer(decodeURIComponent(location.hash.slice('#composers/'.length)));
-  } catch { return ''; }
-}
-
-export function albumPageId() {
-  return location.hash.startsWith('#albums/') ? location.hash.slice('#albums/'.length).split('?')[0] : '';
-}
-
-const workRoute = /^#works\/(\d{1,10})(?:\?part=([1-9]\d{0,3}))?$/;
-
-export function workPageId() {
-  return Number(workRoute.exec(location.hash)?.[1] ?? 0);
-}
-
-export function workPart() {
-  return Number(workRoute.exec(location.hash)?.[2] ?? 0);
-}
-
-export function sharedTake() {
-  return /^#studio\/([0-9a-f]{32})$/.exec(location.hash)?.[1] ?? null;
-}
 export type StandMode = 'score' | 'track' | 'record';
 
-export function standHref(id: string, mode: StandMode = 'score') {
-  return '#stand/' + mode + '/' + encodeURIComponent(id);
+const BROWSE_STATIC = new Set(['', 'scores', 'all', 'sets', 'themes', 'genres', 'periods']);
+const BROWSE_GENRES = new Set<string>(BROWSE_GENRE_IDS);
+const BROWSE_ERAS = new Set<string>(BROWSE_ERA_IDS);
+
+export function composerHref(name: string) {
+  return '/composers/' + encodeURIComponent(publicComposer(name));
 }
 
-export function standRoute() {
-  if (location.hash === '#stand') return { mode: 'score' as const, id: '' };
-  const match = /^#stand\/(score|track|record)\/([^/]*)$/.exec(location.hash);
+export function workHref(id: number, part?: number) {
+  return '/works/' + id + (part ? '?part=' + part : '');
+}
+
+export function standHref(id: string, mode: StandMode = 'score') {
+  return '/stand/' + mode + '/' + encodeURIComponent(id);
+}
+
+export function studioHref(shareId?: string | null) {
+  return shareId ? '/studio/' + shareId : '/studio';
+}
+
+export function currentUrl(loc: Pick<Location, 'pathname' | 'search'> = location) {
+  return canonicalPathname(loc.pathname) + loc.search;
+}
+
+export function linkUrl(anchor: Pick<HTMLAnchorElement, 'pathname' | 'search'>) {
+  return canonicalPathname(anchor.pathname) + anchor.search;
+}
+
+export function composerPageId(pathname = location.pathname) {
+  const match = /^\/composers\/([^/]+)$/.exec(pathname);
+  if (!match) return '';
+  try {
+    const decoded = decodeURIComponent(match[1]);
+    if (decoded === '.' || decoded === '..' || /[/?#\\]/.test(decoded)) return '';
+    return catalogComposer(decoded);
+  } catch {
+    return '';
+  }
+}
+
+export function albumPageId(pathname = location.pathname) {
+  const match = /^\/albums\/([A-Za-z0-9_-]{1,128})\/?$/.exec(pathname);
+  return match ? match[1] : '';
+}
+
+export function workPageId(pathname = location.pathname) {
+  const match = /^\/works\/(\d{1,10})\/?$/.exec(pathname);
+  return match ? Number(match[1]) : 0;
+}
+
+export function workPart(search = location.search) {
+  const raw = new URLSearchParams(search).get('part') ?? '';
+  return /^[1-9]\d{0,3}$/.test(raw) ? Number(raw) : 0;
+}
+
+export function sharedTake(pathname = location.pathname) {
+  return /^\/studio\/([0-9a-f]{32})\/?$/.exec(pathname)?.[1] ?? null;
+}
+
+export function standRoute(pathname = location.pathname) {
+  if (/^\/stand\/?$/.test(pathname)) return { mode: 'score' as const, id: '' };
+  const match = /^\/stand\/(score|track|record)\/([^/]*)$/.exec(pathname);
   if (!match) return null;
   try {
     const id = decodeURIComponent(match[2]);
-    if (id === '.' || id === '..' || /[/?#]/.test(id)) return null;
+    if (id === '.' || id === '..' || /[/?#\\]/.test(id)) return null;
     return { mode: match[1] as StandMode, id };
-  } catch { return null; }
+  } catch {
+    return null;
+  }
 }
 
-export function currentPage(): Page {
-  if (isPlayer(location.hash)) return 'listen';
-  if (standRoute()) return 'stand';
-  if (sharedTake()) return 'studio';
-  if (location.hash.startsWith('#browse/')) return 'browse';
-  if (workPageId()) return 'works';
-  if (location.hash.startsWith('#albums/')) return 'albums';
-  if (location.hash.startsWith('#composers/')) return 'composers';
-  const hash = location.hash.slice(1);
-  const params = new URLSearchParams(location.search);
-  const loginPage = (params.get('opuslin-login') ?? params.get('pianora-login'))?.split('/')[0];
-  if (Object.hasOwn(pageTitles, hash)) return hash as Page;
-  return loginPage && Object.hasOwn(pageTitles, loginPage) ? (loginPage as Page) : 'library';
+export function browseSubpath(pathname = location.pathname): string | null {
+  const clean = pathname.length > 1 && pathname.endsWith('/') ? pathname.slice(0, -1) : pathname;
+  if (clean === '/browse') return '';
+  if (!clean.startsWith('/browse/')) return null;
+  const sub = clean.slice('/browse/'.length);
+  if (BROWSE_STATIC.has(sub)) return sub;
+  const [kind, id, extra] = sub.split('/');
+  if (extra !== undefined || !id) return null;
+  if (kind === 'genre' && BROWSE_GENRES.has(id)) return sub;
+  if (kind === 'period' && BROWSE_ERAS.has(id)) return sub;
+  return null;
+}
+
+export function currentPage(pathname = location.pathname): Page {
+  const clean = canonicalPathname(pathname);
+  if (clean === '/') return 'library';
+  if (isPlayer(clean)) return 'listen';
+  if (standRoute(clean)) return 'stand';
+  if (sharedTake(clean)) return 'studio';
+  if (browseSubpath(clean) !== null) return 'browse';
+  if (workPageId(clean)) return 'works';
+  if (albumPageId(clean)) return 'albums';
+  if (composerPageId(clean)) return 'composers';
+  const segment = clean.slice(1);
+  if (segment !== 'notFound' && segment !== 'listen' && Object.hasOwn(pageTitles, segment)) {
+    return segment as Page;
+  }
+  return 'notFound';
+}
+
+export interface NavigateOptions {
+  replace?: boolean;
+  state?: unknown;
+}
+
+function resolveTarget(to: string): string {
+  const converted = to.startsWith('#') ? legacyHashToUrl(to) : null;
+  const raw = converted ?? to;
+  const url = new URL(raw, location.origin);
+  return canonicalPathname(url.pathname) + url.search;
+}
+
+export function navigate(to: string, options?: NavigateOptions): boolean {
+  const nextUrl = resolveTarget(to);
+  const prevUrl = currentUrl();
+  if (nextUrl === prevUrl && !options?.replace && options?.state === undefined) return false;
+  if (options?.replace) {
+    history.replaceState(options.state !== undefined ? options.state : history.state, '', nextUrl);
+  } else {
+    history.pushState(options?.state ?? null, '', nextUrl);
+  }
+  window.dispatchEvent(new CustomEvent(NAVIGATE_EVENT, { detail: { prevUrl, nextUrl, replace: !!options?.replace } }));
+  return true;
+}
+
+// Update the URL without triggering a page transition (e.g. switching tracks in the player
+// or stripping one-shot query params such as `?t=45`).
+export function replaceUrl(to: string, state: unknown = history.state) {
+  const nextUrl = resolveTarget(to);
+  const current = location.pathname + location.search + (location.hash.startsWith('#/') ? location.hash : '');
+  if (current === nextUrl) return;
+  history.replaceState(state, '', nextUrl);
+  window.dispatchEvent(new CustomEvent(SYNC_ROUTE_EVENT));
+}
+
+// Normalize legacy hash URLs, `?opuslin-login`, `?pianora-upgrade`, and trailing slashes
+// synchronously before React mounts so the first render uses the canonical path.
+export function normalizeInitialUrl(defaultRecordHref?: () => string) {
+  const url = new URL(location.href);
+  let targetPathname = url.pathname;
+  let targetSearch = url.search;
+  let targetHash = url.hash;
+  let changed = false;
+
+  if (targetSearch === '?pianora-upgrade') {
+    targetSearch = '';
+    changed = true;
+  }
+
+  const params = new URLSearchParams(targetSearch);
+  const loginKey = params.has('opuslin-login') ? 'opuslin-login' : params.has('pianora-login') ? 'pianora-login' : null;
+  if (loginKey) {
+    const loginTarget = params.get(loginKey) ?? '';
+    params.delete(loginKey);
+    const nextSearch = params.toString();
+    targetSearch = nextSearch ? '?' + nextSearch : '';
+    if ((targetPathname === '/' || targetPathname === '/index.html') && loginTarget) {
+      const migrated = legacyHashToUrl('#' + loginTarget);
+      if (migrated) {
+        const parsed = new URL(migrated, location.origin);
+        targetPathname = parsed.pathname;
+        if (parsed.search) targetSearch = parsed.search;
+      }
+    }
+    changed = true;
+  }
+
+  const legacy = legacyHashToUrl(targetHash);
+  if (legacy) {
+    const resolved = legacy === '/listen' || legacy.startsWith('/listen?')
+      ? (defaultRecordHref?.() ?? '/picks') + (legacy.includes('?') ? legacy.slice(legacy.indexOf('?')) : '')
+      : legacy;
+    const parsed = new URL(resolved, location.origin);
+    targetPathname = parsed.pathname;
+    if (parsed.search) targetSearch = parsed.search;
+    targetHash = '';
+    changed = true;
+  }
+
+  const canonical = isAppRoute(targetPathname) ? canonicalPathname(targetPathname) : targetPathname;
+  if (canonical !== targetPathname) {
+    targetPathname = canonical;
+    changed = true;
+  }
+
+  if (changed) {
+    history.replaceState(history.state, '', targetPathname + targetSearch + targetHash);
+  }
 }

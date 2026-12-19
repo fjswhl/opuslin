@@ -1,17 +1,46 @@
 import { flushSync } from 'react-dom';
 import './routeMotion.css';
-import { albumPageId, composerPageId, currentPage, sharedTake, standRoute, workPageId, type Page } from './navigation';
+import {
+  NAVIGATE_EVENT,
+  SYNC_ROUTE_EVENT,
+  albumPageId,
+  canonicalPathname,
+  composerPageId,
+  currentPage,
+  currentUrl,
+  isAppRoute,
+  legacyHashToUrl,
+  navigate,
+  sharedTake,
+  standRoute,
+  workPageId,
+  type Page,
+} from './navigation';
+import { recordHref } from './store/listeningHistory';
+import { useRecords } from './store/recordPlayer';
 
 export function readRoute() {
-  return { hash: location.hash, stand: standRoute(), page: currentPage(), albumId: albumPageId(), composerId: composerPageId(), workId: workPageId(), shareId: sharedTake() };
+  const pathname = canonicalPathname(location.pathname);
+  const search = location.search;
+  return {
+    url: pathname + search,
+    pathname,
+    search,
+    stand: standRoute(pathname),
+    page: currentPage(pathname),
+    albumId: albumPageId(pathname),
+    composerId: composerPageId(pathname),
+    workId: workPageId(pathname),
+    shareId: sharedTake(pathname),
+  };
 }
-type Route = ReturnType<typeof readRoute>;
+export type Route = ReturnType<typeof readRoute>;
 
 const order: Page[] = ['library', 'browse', 'works', 'albums', 'composers', 'records', 'transcribe'];
 function depth(r: Route) {
   if (r.page === 'studio') return 3;
   if (r.page === 'editor' || r.page === 'listen') return 2;
-  if (r.hash.startsWith('#browse/')) return 1;
+  if (r.pathname.startsWith('/browse/')) return 1;
   return r.albumId || r.workId || r.composerId || r.page === 'profile' || r.page === 'about' ? 1 : 0;
 }
 function direction(from: Route, to: Route) {
@@ -29,7 +58,7 @@ function cover(route: Route, other: Route) {
   let selector: string | undefined;
   if (route.albumId) selector = '.set-cover';
   else if (route.page === 'editor') selector = '.piece-art';
-  else if (other.albumId) selector = '.set-card[href="#albums/' + CSS.escape(other.albumId) + '"]';
+  else if (other.albumId) selector = '.set-card[href="/albums/' + CSS.escape(other.albumId) + '"]';
   else if (route.composerId) selector = '.composer-covers';
   else if (other.composerId) selector = '#composer-' + CSS.escape(other.composerId);
   else if (route.page === 'library' && other.page === 'editor') selector = '.record-art';
@@ -40,7 +69,10 @@ function cover(route: Route, other: Route) {
   if (width && top < innerHeight && bottom > 0) return node;
 }
 
-export function watchNavigation(render: (next: Route, from: Route) => void, prepare: (page: Page) => Promise<unknown> | undefined) {
+export function watchNavigation(
+  render: (next: Route, from: Route) => void,
+  prepare: (page: Page) => Promise<unknown> | undefined,
+) {
   const root = document.documentElement;
   const motion = matchMedia('(prefers-reduced-motion: reduce)');
   const restoration = history.scrollRestoration;
@@ -60,12 +92,11 @@ export function watchNavigation(render: (next: Route, from: Route) => void, prep
     }
   }
 
-  async function navigate(event: HashChangeEvent) {
-    if (event.newURL !== location.href) return;
+  async function transition() {
     const id = ++revision;
     const to = readRoute();
-    // Switching tracks replaces the hash without adding a history entry.
-    const from = shown.page === 'listen' ? { ...shown, hash: new URL(event.oldURL).hash } : shown;
+    const from = shown;
+    if (to.url === from.url && to.page === from.page) return;
     stop();
     // The stand covers a mounted player. Returning must not remount it,
     // reset its queue or move the catalogue underneath the reader.
@@ -96,34 +127,92 @@ export function watchNavigation(render: (next: Route, from: Route) => void, prep
     const sleeve = cover(from, to);
     sleeve?.setAttribute('data-lift', '');
     let target: HTMLElement | undefined;
-    const transition = document.startViewTransition(() => {
+    const transitionRef = document.startViewTransition(() => {
       if (id !== revision) return;
       commit();
       if (!sleeve) return;
       target = cover(to, from);
       if (target && target.dataset.sleeve === sleeve.dataset.sleeve) target.setAttribute('data-lift', '');
     });
-    active = transition;
+    active = transitionRef;
     // A superseding tap can skip capture. The route itself is independent of
     // the animation and only the most recent navigation may clear its styles.
-    transition.ready.catch(() => {});
+    transitionRef.ready.catch(() => {});
     const finish = () => {
-      if (transition !== active) return;
+      if (transitionRef !== active) return;
       active = undefined;
       delete root.dataset.motion;
       sleeve?.removeAttribute('data-lift');
       target?.removeAttribute('data-lift');
     };
-    void transition.finished.then(finish, finish);
+    void transitionRef.finished.then(finish, finish);
   }
+
+  function onDocumentClick(event: MouseEvent) {
+    if (event.defaultPrevented || event.button !== 0 ||
+      event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+    const link = (event.target as Element | null)?.closest<HTMLAnchorElement>('a[href]');
+    if (!link || link.hasAttribute('download')) return;
+    const targetAttr = link.getAttribute('target');
+    if (targetAttr && targetAttr.toLowerCase() !== '_self') return;
+    if (link.getAttribute('rel')?.split(/\s+/).includes('external')) return;
+    const raw = link.getAttribute('href') ?? '';
+    if (raw.startsWith('#')) {
+      const legacy = legacyHashToUrl(raw);
+      if (!legacy) return;
+      event.preventDefault();
+      navigate(legacy === '/listen' ? recordHref(useRecords.getState().index) : legacy);
+      return;
+    }
+    let url: URL;
+    try { url = new URL(link.href); } catch { return; }
+    if (url.origin !== location.origin || !isAppRoute(url.pathname)) return;
+    event.preventDefault();
+    const target = canonicalPathname(url.pathname) + url.search;
+    if (target === currentUrl()) {
+      if (window.scrollY > 0) window.scrollTo(0, 0);
+      return;
+    }
+    navigate(target);
+  }
+
+  function onHashChange() {
+    const legacy = legacyHashToUrl(location.hash);
+    if (!legacy) return;
+    const resolved = legacy === '/listen' || legacy.startsWith('/listen?')
+      ? recordHref(useRecords.getState().index) + (legacy.includes('?') ? legacy.slice(legacy.indexOf('?')) : '')
+      : legacy;
+    history.replaceState(history.state, '', resolved);
+    void transition();
+  }
+
+  function onPopState() {
+    const canonical = isAppRoute(location.pathname) ? canonicalPathname(location.pathname) : location.pathname;
+    if (canonical !== location.pathname) {
+      history.replaceState(history.state, '', canonical + location.search);
+    }
+    void transition();
+  }
+
+  const onNavigate = () => { void transition(); };
+  const onSyncRoute = () => { shown = readRoute(); };
   const reduce = () => { if (motion.matches) stop(); };
+
   motion.addEventListener('change', reduce);
-  window.addEventListener('hashchange', navigate);
+  document.addEventListener('click', onDocumentClick);
+  window.addEventListener(NAVIGATE_EVENT, onNavigate);
+  window.addEventListener(SYNC_ROUTE_EVENT, onSyncRoute);
+  window.addEventListener('popstate', onPopState);
+  window.addEventListener('hashchange', onHashChange);
   return () => {
     revision++;
     stop();
     history.scrollRestoration = restoration;
-    window.removeEventListener('hashchange', navigate);
+    document.removeEventListener('click', onDocumentClick);
+    window.removeEventListener(NAVIGATE_EVENT, onNavigate);
+    window.removeEventListener(SYNC_ROUTE_EVENT, onSyncRoute);
+    window.removeEventListener('popstate', onPopState);
+    window.removeEventListener('hashchange', onHashChange);
     motion.removeEventListener('change', reduce);
   };
 }

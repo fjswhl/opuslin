@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react';
 import { ChevronDown, ListMusic, LoaderCircle, Pause, Play, SkipBack, SkipForward } from 'lucide-react';
 import { t } from '../../i18n';
+import { linkUrl, standRoute } from '../../navigation';
 import { finishStart } from '../../store/playbackMetrics';
 import { recordHref } from '../../store/listeningHistory';
 import {
@@ -14,7 +15,7 @@ import { Caption, FavoriteButton } from './Collection';
 
 export function returnToResults(event: React.MouseEvent<HTMLAnchorElement>) {
   if (event.defaultPrevented || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey ||
-    history.state?.listeningOrigin !== event.currentTarget.hash || history.length < 2) return;
+    history.state?.listeningOrigin !== linkUrl(event.currentTarget) || history.length < 2) return;
   event.preventDefault();
   history.back();
 }
@@ -126,7 +127,7 @@ export function RecordBar({ expanded, returnHref, stand }: { expanded: boolean; 
   }
   useEffect(() => {
     const key = (e: KeyboardEvent) => {
-      if (e.code === 'Space' && !location.hash.startsWith('#stand/') && !e.defaultPrevented && e.target === document.body) {
+      if (e.code === 'Space' && !standRoute() && !e.defaultPrevented && e.target === document.body) {
         e.preventDefault();
         toggleRecord();
       }

@@ -3,6 +3,7 @@ import type { Transposition } from '../engine/transpose';
 import { useScoreArtwork } from './repertoire/albumIndex';
 import { Slider } from './ui/slider';
 import { t, display } from '../i18n';
+import { sharedTake, studioHref } from '../navigation';
 import { useEffect, useRef } from 'react';
 import {
   Play,
@@ -74,7 +75,7 @@ export function PlayerBar({ title, transposition }: { title: string; transpositi
     : listening ? 'VirtuosoNet' : track === 'pianoflow_raw' ? t("AI 演绎") : t("版本 {0}", takeLetter(Math.max(0, takeIndex)));
   return (
     <div className="player" data-playing={isPlaying} role="region" aria-label={t("播放")}>
-      <a className="player-now" href={location.hash.startsWith('#studio/') ? location.hash : '#studio'}>
+      <a className="player-now" href={studioHref(sharedTake())}>
         <span className="mini-sleeve" aria-hidden="true">
           <i className="vinyl-disc"/><Jacket {...(artwork ?? { id: cover < 0 ? 4 : cover })} />
         </span>

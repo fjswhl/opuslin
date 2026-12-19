@@ -24,7 +24,7 @@ import {
   X,
 } from 'lucide-react';
 import { t, display } from '../i18n';
-import { standHref } from '../navigation';
+import { navigate, standHref } from '../navigation';
 import { useScoreStore } from '../store/useScoreStore';
 import { SaveRecord } from './records/SaveRecord';
 import { Jacket } from './records/Artwork';
@@ -680,7 +680,7 @@ export default function TranscribePanel({
         musicXmlText: musicXml ?? res.musicXml,
       });
       if (openStand) {
-        location.hash = standHref('', 'track');
+        navigate(standHref('', 'track'));
       } else {
         onOpenStudio();
       }

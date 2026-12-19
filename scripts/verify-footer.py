@@ -32,7 +32,7 @@ def check_footer(page, compact=False):
     metrics = footer.evaluate("""footer => {
       const controls = [...footer.querySelectorAll('a,button')].map(el=>el.getBoundingClientRect());
       const overlap = (a,b) => a.left<b.right && b.left<a.right && a.top<b.bottom && b.top<a.bottom;
-      return {route:location.hash, lang:document.documentElement.lang, width:innerWidth,
+      return {route:location.pathname, lang:document.documentElement.lang, width:innerWidth,
         overflow:document.documentElement.scrollWidth-innerWidth,
         overlap:controls.some((a,i)=>controls.slice(i+1).some(b=>overlap(a,b))),
         hitSize:Math.min(...controls.map(box=>Math.min(box.width,box.height))),
@@ -60,7 +60,7 @@ def check_flow(browser, mobile):
     page.locator(".featured-intro").wait_for()
     page.locator('.score-grid[aria-busy=false]').wait_for()
     footer = page.locator(".site-footer")
-    about = footer.locator('a[href="#about"]')
+    about = footer.locator('a[href="/about"]')
     check_footer(page)
     capture(page, name + "-discover")
     stand = page.locator(".score-grid .stand-link").last
@@ -79,7 +79,7 @@ def check_flow(browser, mobile):
     assert abs(page.evaluate("scrollY") - before_stand) < 2
     if mobile:
         page.locator(".menu-trigger").tap()
-        page.locator('.record-menu a[href="#about"]').tap()
+        page.locator('.record-menu a[href="/about"]').tap()
     else:
         page.locator(".featured-intro button[data-recording]").press("Enter")
         audio = page.locator("audio")
@@ -100,8 +100,8 @@ def check_flow(browser, mobile):
       const active = [...document.querySelectorAll('audio')].filter(a=>!a.paused);
       return active.length===1 && active[0].dataset.score==='bach_wtc1_prelude1' && active[0].currentTime>.1;
     }""")
-    page.locator('.record-bar .sample-title a[href="#listen/bach_wtc1_prelude1/v1"]').click()
-    back = page.locator('.listen-nav a[href="#about"]')
+    page.locator('.record-bar .sample-title a[href="/listen/bach_wtc1_prelude1/v1/"]').click()
+    back = page.locator('.listen-nav a[href="/about"]')
     expect(back).to_be_visible()
     expect(footer).to_have_count(0)
     back.click()
@@ -117,7 +117,7 @@ def check_flow(browser, mobile):
         expect(footer.locator('[aria-pressed=true]')).to_have_attribute("lang", lang)
         root = "/help/" if lang == "zh-CN" else "/help/en/"
         links = footer.locator("nav a").evaluate_all("els=>els.map(a=>a.getAttribute('href'))")
-        assert links == ["#about", root + "#contact", root + "#privacy", root + "#terms", "/licenses/"], links
+        assert links == ["/about", root + "#contact", root + "#privacy", root + "#terms", "/licenses/"], links
         expect(page.locator('.about-page a[href*="github.com"]')).to_have_count(0)
         expect(page.locator('.about-page a[href="/licenses/"]')).to_be_visible()
         with page.expect_popup() as opened:
@@ -142,7 +142,7 @@ def check_flow(browser, mobile):
                 return el.closest('.site-footer') && el.matches(':focus-visible') &&
                     el.getBoundingClientRect().bottom<=document.querySelector('.record-bar').getBoundingClientRect().top;
             }""")
-    page.goto(url + "#library")
+    page.goto(url)
     if mobile:
         page.locator(".search-toggle").tap()
     search = page.locator(".record-search input")
@@ -151,7 +151,7 @@ def check_flow(browser, mobile):
     search.clear()
     check_footer(page)
     for route in ("records", "profile", "works", "albums", "composers"):
-        page.goto(url + "#" + route)
+        page.goto(url + route)
         page.locator(".page-" + route).wait_for()
         check_footer(page, compact=route not in ("records", "profile"))
     for width in ([320, 390] if mobile else [761, 1000, 1001, 1024, 1080, 1440]):
@@ -159,7 +159,7 @@ def check_flow(browser, mobile):
         check_footer(page, compact=True)
     capture(page, name + "-compact")
     for route in ("transcribe", "studio", "editor", "stand"):
-        page.goto(url + "#" + route)
+        page.goto(url + route)
         page.locator(".stand-layer" if route == "stand" else ".page-" + route).wait_for()
         expect(footer).to_have_count(0)
     report["flows"].append(name)

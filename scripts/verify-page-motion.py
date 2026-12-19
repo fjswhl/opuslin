@@ -57,7 +57,7 @@ function sample(t) {
   if (main && framesSeen.length<200) {
     const placeholder=!!main.querySelector(':scope > p[role=status],.piece-pending:not(:has(.score-book))');
     const active=document.documentElement.dataset.motion || '';
-    framesSeen.push([Math.round(t-start),location.hash,active,placeholder,
+    framesSeen.push([Math.round(t-start),location.pathname,active,placeholder,
         !main.querySelector(':scope > :not(input)'),Math.round(scrollY),!!document.querySelector(".player,.record-bar")]);
   }
   requestAnimationFrame(sample);
@@ -75,14 +75,15 @@ def open_page(name, width=1360, height=870, reduced=False, fallback=False, video
     page.set_default_timeout(20000)
     page.on("pageerror", lambda e: report["errors"].append([name, str(e)[:260]]))
     page.add_init_script(("document.startViewTransition=undefined;" if fallback else "") + probe)
-    page.goto(origin + '/#library', wait_until='domcontentloaded')
+    page.goto(origin + '/', wait_until='domcontentloaded')
     page.locator('.featured-record').wait_for()
     page.evaluate('document.fonts.ready')
     return page
 
 
 def nav(page, key):
-    return page.locator('.record-header nav a[href="#'+key+'"]')
+    href = '/' if key == 'library' else '/' + key
+    return page.locator('.record-header nav a[href="'+href+'"]')
 
 
 def scene(page, label, action, selector, *, animate=True, cover=False):
@@ -90,7 +91,7 @@ def scene(page, label, action, selector, *, animate=True, cover=False):
     action()
     page.locator(selector).first.wait_for(timeout=55000)
     page.wait_for_timeout(545)
-    data = page.evaluate("""() => ({frames:framesSeen,moves,hash:location.hash,
+    data = page.evaluate("""() => ({frames:framesSeen,moves,path:location.pathname,
         supports:!!document.startViewTransition,
         overflow:document.documentElement.scrollWidth-innerWidth,
         lingering:!!document.documentElement.dataset.motion ||
@@ -101,7 +102,7 @@ def scene(page, label, action, selector, *, animate=True, cover=False):
     data['empty'] = sum(1 for f in frames if f[4] and not f[2])
     data['plainLoading'] = sum(1 for f in frames if f[3] and not f[2])
     report['scenes'][label] = data
-    print(label, data['hash'], 'empty', data['empty'], 'plain', data['plainLoading'],
+    print(label, data['path'], 'empty', data['empty'], 'plain', data['plainLoading'],
           'layers', [len(m.get('layers',[])) for m in data['moves']], flush=True)
     assert data['overflow'] <= 1 and not data['lingering'], label
     if args.baseline:
@@ -123,7 +124,7 @@ def walkthrough():
     try:
         p.wait_for_timeout(550)
         scene(p, 'albums', nav(p,'albums').click, '.set-grid .set-card')
-        scene(p, 'album', p.locator('.set-card[href="#albums/bach-wtc-1"]').click, '.set-cover h1', cover=True)
+        scene(p, 'album', p.locator('.set-card[href="/albums/bach-wtc-1"]').click, '.set-cover h1', cover=True)
         scene(p, 'back', p.go_back, '.set-grid .set-card', cover=True)
         scene(p, 'composers', nav(p,'composers').click, '.composer-card')
         scene(p, 'composer', p.locator('.composer-card').first.click, '.composer-hero')
@@ -133,7 +134,7 @@ def walkthrough():
         scene(p, 'work', p.locator('.work-row').first.click, '.work-feature')
         scene(p, 'work-back', p.locator('.work-back').click, '.work-rows')
         scene(p, 'album-list', nav(p,'albums').click, '.set-grid .set-card')
-        scene(p, 'return-album', p.locator('.set-card[href="#albums/bach-wtc-1"]').click, '.set-cover h1', cover=True)
+        scene(p, 'return-album', p.locator('.set-card[href="/albums/bach-wtc-1"]').click, '.set-cover h1', cover=True)
         scene(p, 'play', p.locator('.set-tracks .set-play').first.click, '.music-desk:not(.piece-pending)', cover=True)
         p.locator('.follow-system image').first.wait_for(timeout=90000)
         p.locator('.piece-name .composer-link').wait_for()

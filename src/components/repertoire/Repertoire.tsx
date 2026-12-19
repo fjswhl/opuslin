@@ -103,7 +103,7 @@ function Details({ work: w, part, openScore, suggestions }: {
             <h2>{t('相近的可听作品')}</h2>
             {suggestions.map(({id, author, zh, score}) => <div key={id} className="movement">
               <Disc3 className="work-index" aria-hidden />
-              <a href={'#works/' + id}><strong>{scoreName(score)}</strong><small>{chinese && zh || author}</small></a>
+              <a href={'/works/' + id}><strong>{scoreName(score)}</strong><small>{chinese && zh || author}</small></a>
               <Button size="icon" variant="secondary" aria-label={t('播放《{0}》', scoreName(score))}
                 onClick={() => openScore(score[0], true)}><Play fill="currentColor" /></Button>
             </div>)}
@@ -167,12 +167,12 @@ export default function Repertoire({ search, preview, id, changeSearch, openScor
   function move(delta: number) { setCursor({key, offset:offset+delta}); window.scrollTo(0,0); }
   return <section className={'repertoire'+(preview?' work-preview':'')} aria-label={t('作品目录')}>
     {!id && !preview && !author && <BrowseBack/>}
-    {id && history.state?.browseOrigin ? <BrowseBack/> : id ? <Button asChild variant="ghost" className="work-back"><a href="#works"><ArrowLeft/>{t('返回作品目录')}</a></Button>
+    {id && history.state?.browseOrigin ? <BrowseBack/> : id ? <Button asChild variant="ghost" className="work-back"><a href="/works"><ArrowLeft/>{t('返回作品目录')}</a></Button>
       : <div className="repertoire-heading">
         <div>{!preview && !author && <div className="kicker"><i className="press-dot"/>OPUSLIN<span/>REPERTOIRE</div>}
           <h2>{t('作品目录')} <small aria-live="polite">{!result?.error && count}</small></h2>
         </div>
-        {preview ? <Button asChild variant="ghost"><a href="#works">{t('查看全部')}<ArrowRight/></a></Button> :
+        {preview ? <Button asChild variant="ghost"><a href="/works">{t('查看全部')}<ArrowRight/></a></Button> :
           <div className="work-filters">
             <Select aria-label={t('编制')} value={group} onValueChange={setGroup}>
               <SelectOption value="">{t('全部编制')}</SelectOption>
@@ -185,7 +185,7 @@ export default function Repertoire({ search, preview, id, changeSearch, openScor
           </div>}
       </div>}
     {!id && !preview && !author && <div className="work-suggestions">
-      <Button asChild variant="secondary" size="sm"><a className="to-albums" href="#albums">{t('浏览作品集')}<ChevronRight/></a></Button>
+      <Button asChild variant="secondary" size="sm"><a className="to-albums" href="/albums">{t('浏览作品集')}<ChevronRight/></a></Button>
       <Search size={15} aria-hidden/>
       {(chinese ? ['肖邦夜曲','月光','BWV 893','德彪西前奏曲'] : ['Chopin Nocturnes','Moonlight','BWV 893','Debussy Préludes']).map(q =>
         <Button key={q} variant="ghost" size="sm" aria-pressed={search===q} onClick={() => changeSearch(q)}>{q}</Button>)}
@@ -212,7 +212,7 @@ export default function Repertoire({ search, preview, id, changeSearch, openScor
       id ? <Details key={id} work={result.rows[0]} part={result.rows[0].cues?.[part - 1] ? part : result.part} suggestions={result.suggestions} openScore={openScore}/> :
       <>
         <div className="work-rows" data-query={search}>
-          {result.rows.map(w => <a key={w.id} id={'work-'+w.id} onClick={remember} className="work-row" href={'#works/'+w.id+(w.cues && w.matchedPart ? '?part='+w.matchedPart : '')}>
+          {result.rows.map(w => <a key={w.id} id={'work-'+w.id} onClick={remember} className="work-row" href={'/works/'+w.id+(w.cues && w.matchedPart ? '?part='+w.matchedPart : '')}>
             <span className="work-icon">{w.scores.length ? <Disc3/> : <BookOpen/>}</span>
             <span className="work-name"><strong>{nameOf(w,chinese)}</strong>
               {!!w.matchedPart && <small className="match">{w.matchedPart}. {chinese && w.partNames[w.matchedPart-1] || w.parts[w.matchedPart-1]}</small>}

@@ -8,9 +8,38 @@ import { opuslinPwa } from './scripts/pwa-build.mjs';
 import { offlineDictionaries } from './scripts/offline-dictionaries.mjs';
 import { lilypondWasm } from './scripts/lilypond-wasm.mjs';
 import { licenses } from './scripts/licenses.mjs';
+import { isAppRoute } from './src/appRoutes.ts';
+
+// Support History API routes containing dots (e.g. /composers/C.%20P.%20E.%20Bach)
+// in Vite dev and preview servers without intercepting static pages or missing assets.
+function spaRoutes() {
+  const isDedicatedStatic = (pathname: string) =>
+    pathname === '/' || pathname === '/index.html' || /^\/listen\/(?:[a-z0-9_]+\/v1\/)?$/.test(pathname);
+  const middleware = (req: { method?: string; url?: string; headers: Record<string, string | string[] | undefined> }, _res: unknown, next: () => void) => {
+    if ((req.method === 'GET' || req.method === 'HEAD') && req.url) {
+      const accept = String(req.headers.accept ?? '');
+      if (accept.includes('text/html') || accept.includes('*/*')) {
+        const parsed = new URL(req.url, 'http://localhost');
+        if (!isDedicatedStatic(parsed.pathname) && isAppRoute(parsed.pathname)) {
+          req.url = '/index.html';
+        }
+      }
+    }
+    next();
+  };
+  return {
+    name: 'opuslin-spa-routes',
+    configureServer(server: { middlewares: { use: (fn: typeof middleware) => void } }) {
+      server.middlewares.use(middleware);
+    },
+    configurePreviewServer(server: { middlewares: { use: (fn: typeof middleware) => void } }) {
+      server.middlewares.use(middleware);
+    },
+  };
+}
 
 export default defineConfig({
-  plugins: [react(), tailwindcss(), lilypondWasm(), licenses(), listeningPages(), offlineDictionaries(), opuslinPwa()],
+  plugins: [spaRoutes(), react(), tailwindcss(), lilypondWasm(), licenses(), listeningPages(), offlineDictionaries(), opuslinPwa()],
   resolve: {
     alias: { '@': fileURLToPath(new URL('./src', import.meta.url)) },
   },

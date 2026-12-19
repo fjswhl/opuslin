@@ -67,7 +67,7 @@ def cards(browser):
             expect(page.locator('.listening-record h1')).to_be_visible()
             title = page.locator('.listening-record h1').inner_text()
             assert title in page.locator('meta[property="og:title"]').get_attribute('content')
-            assert page.url == base+'/#listen/'+score+'/v1'
+            assert page.url == base+'/listen/'+score+'/v1/'
             assert page.locator('audio').first.get_attribute('data-score') == score
             at(page,0)
             page.locator('.record-bar .sample-play').tap()
@@ -111,14 +111,14 @@ def sharing(browser):
     page.locator('.resume-record').tap()
     page.wait_for_function("t=>document.querySelector('audio').currentTime>t+.25",arg=pos)
     page.locator('.preview-controls button').last.click()
-    page.wait_for_url('**/#listen/clair_de_lune/v1')
+    page.wait_for_url('**/listen/clair_de_lune/v1/')
     page.locator('.listening-record h1').get_by_text('月光').wait_for()
     page.wait_for_function("document.querySelector('audio').currentTime>.25")
     play.click()
     page.locator('.stand-link').first.click()
     page.locator('.stand-layer').wait_for()
     page.go_back()
-    page.wait_for_url('**/#listen/clair_de_lune/v1')
+    page.wait_for_url('**/listen/clair_de_lune/v1/')
     page.locator('.listening-record h1').get_by_text('月光').wait_for()
     page.reload(wait_until='domcontentloaded')
     page.locator('.listening-record h1').get_by_text('月光').wait_for()
@@ -133,7 +133,7 @@ def sharing(browser):
 def recover(browser):
     page=visit(browser,'/#listen')
     page.locator('.listening-record h1').wait_for()
-    assert '/#listen/' in page.url
+    assert '/listen/' in page.url and '#' not in page.url
     page.route('**/recordings/*.mp3', lambda route:route.abort())
     play=page.locator('.record-bar .sample-play')
     play.click()
@@ -175,7 +175,7 @@ def timing(browser):
         row.get_by_role('button').tap()
         page.wait_for_function("startup.playing && document.querySelector('audio').currentTime>.35")
         page.locator('.listening-view .follow-system').first.wait_for()
-        assert not packs and page.url.endswith('/#listen/chopin_op9_2/v1')
+        assert not packs and page.url.endswith('/listen/chopin_op9_2/v1/')
         report['samples'].append(page.evaluate("Math.round(startup.playing-startup.tap)"))
         if i==0:
             capture(page,'work')

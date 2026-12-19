@@ -1,4 +1,5 @@
 import { LocalizedError } from '../i18n';
+import { NAVIGATE_EVENT } from '../navigation';
 import sources from './assetSources.json';
 
 interface Pack {
@@ -226,7 +227,8 @@ export async function warmPerformanceAssets() {
   document.addEventListener('visibilitychange', resume);
   window.addEventListener('pianora:preload-model', resume);
   window.addEventListener('online', resume);
-  window.addEventListener('hashchange', resume);
+  window.addEventListener(NAVIGATE_EVENT, resume);
+  window.addEventListener('popstate', resume);
   connection?.addEventListener('change', resume);
   schedule(3500);
   return () => {
@@ -236,7 +238,8 @@ export async function warmPerformanceAssets() {
     document.removeEventListener('visibilitychange', resume);
     window.removeEventListener('pianora:preload-model', resume);
     window.removeEventListener('online', resume);
-    window.removeEventListener('hashchange', resume);
+    window.removeEventListener(NAVIGATE_EVENT, resume);
+    window.removeEventListener('popstate', resume);
     connection?.removeEventListener('change', resume);
   };
 }

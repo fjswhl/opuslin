@@ -1,5 +1,12 @@
 import { display, t, useLocale } from './i18n';
-import { pageTitles, type ReturnPage } from './navigation';
+import {
+  HOME_PATH,
+  canonicalPathname,
+  currentUrl,
+  navigate,
+  pageTitles,
+  type ReturnPage,
+} from './navigation';
 import { readRoute, watchNavigation } from './routeMotion';
 import { SiteFooter } from './components/SiteFooter';
 import { RecordHeader } from './components/records/RecordHeader';
@@ -11,6 +18,7 @@ import { unlockPlayback } from './engine/playbackContext';
 import { cancelStart, measureStart } from './store/playbackMetrics';
 import { albums, followRecordLink, openRecording, pauseForStand, useRecords, watchFavorites } from './store/recordPlayer';
 import { Button } from './components/ui/button';
+import { Card } from './components/ui/card';
 import { BrowseBack } from './components/repertoire/browseReturn';
 import { useComposers } from './engine/presets';
 import { useScoreStore, type AlbumPlayback } from './store/useScoreStore';
@@ -22,15 +30,21 @@ import {
 export function App() {
   const language = useLocale();
   const record = useRecords(s => s.index);
-  const [{hash, page, workId, albumId, composerId, shareId}, setRoute] = useState(readRoute);
+  const [{url, pathname, page, workId, albumId, composerId, shareId}, setRoute] = useState(readRoute);
   useEffect(watchFavorites, []);
   useEffect(followRecordLink, []);
   useEffect(() => {
     document.documentElement.lang = language;
-    document.title = page === 'about' ? t(pageTitles.about)
+    document.title = page === 'library' ? t('Opuslin 谱林 · 看见音乐')
+      : page === 'about' ? t(pageTitles.about)
       : page === 'listen' ? t(albums[record].title) + ' · ' + albums[record].artist + ' | Opuslin'
-      : page === 'picks' ? t('六首钢琴曲，六种听法') + ' | Opuslin' : t('Opuslin 谱林 · 看见音乐');
-  }, [language, page, record]);
+      : page === 'picks' ? t('六首钢琴曲，六种听法') + ' | Opuslin'
+      : t(pageTitles[page]) + ' | Opuslin';
+    const canonical = document.querySelector('link[rel="canonical"]');
+    if (canonical) {
+      canonical.setAttribute('href', 'https://opuslin.uk' + (page === 'notFound' ? '/' : canonicalPathname(pathname)));
+    }
+  }, [language, page, pathname, record]);
   const [online, setOnline] = useState(navigator.onLine);
   useEffect(() => {
     const sync = () => setOnline(navigator.onLine);
@@ -56,19 +70,19 @@ export function App() {
     return () => abort.abort();
   }, [online]);
   const [stand, setStand] = useState(() => readRoute().stand);
-  const beneath = useRef<{ hash: string; focus: Element | null } | undefined>(undefined);
+  const beneath = useRef<{ url: string; focus: Element | null } | undefined>(undefined);
   const [composerQuery, setComposerQuery] = useState('');
-  const scores = hash === '#browse/scores';
+  const scores = pathname === '/browse/scores';
   const composers = useComposers(scores || (page === 'composers' && !composerId));
   const canSearch = page === 'browse' || page === 'library' || page === 'records' || page === 'works' || page === 'albums' || page === 'composers';
   const [returnTo, setReturnTo] = useState<ReturnPage>('library');
-  const [returnHref, setReturnHref] = useState('#library');
+  const [returnHref, setReturnHref] = useState(HOME_PATH);
   useEffect(() => {
     if (canSearch || page === 'editor' || page === 'about' || page === 'picks') {
       setReturnTo(page);
-      setReturnHref(location.hash.startsWith('#' + page + '/') ? location.hash : '#' + page);
+      setReturnHref(url);
     }
-  }, [canSearch, page, hash]);
+  }, [canSearch, page, url]);
   const [query, changeQuery] = useState<string>(history.state?.catalogSearch ?? '');
   function setQuery(value: string) {
     changeQuery(value);
@@ -105,7 +119,7 @@ export function App() {
   useEffect(() => watchNavigation((route, from) => {
     setStand(route.stand);
     if (route.stand) {
-      if (!from.stand) beneath.current = { hash: from.hash, focus: document.activeElement };
+      if (!from.stand) beneath.current = { url: from.url, focus: document.activeElement };
       cancelStart();
       pauseForStand();
       useScoreStore.setState({ playOnReady: false });
@@ -114,7 +128,7 @@ export function App() {
     if (from.stand) {
       const original = beneath.current;
       beneath.current = undefined;
-      if (original?.hash === route.hash) {
+      if (original?.url === route.url) {
         const focus = original.focus;
         if (focus instanceof HTMLElement) requestAnimationFrame(() => focus.focus({ preventScroll: true }));
         return;
@@ -134,7 +148,7 @@ export function App() {
       useRecords.getState().leaveStudio();
   }, prepareRoute), []);
 
-  const showFooter = page === 'picks' || canSearch || page === 'profile' || page === 'about';
+  const showFooter = page === 'picks' || canSearch || page === 'profile' || page === 'about' || page === 'notFound';
   const showBar = showFooter || page === 'listen';
   const compactFooter = canSearch && (Boolean(search) || (page !== 'library' && page !== 'records'));
   function openScore(id: string, play = false, playback?: AlbumPlayback, startAtScoreTime?: number) {
@@ -143,10 +157,8 @@ export function App() {
     if (play && !playback && startAtScoreTime === undefined) {
       const index = albums.findIndex(album => album.score === id);
       if (index >= 0) {
-        const from = location.hash || '#library';
-        openRecording(index);
-        if (page === 'browse' || page === 'library')
-          history.replaceState({...history.state, listeningOrigin: from}, '');
+        const from = currentUrl();
+        openRecording(index, undefined, page === 'browse' || page === 'library' ? { listeningOrigin: from } : undefined);
         return;
       }
     }
@@ -157,18 +169,18 @@ export function App() {
     }
     void Workspace.preload().catch(() => {});
     void selectPreset(id, play, playback, startAtScoreTime);
-    location.hash = 'editor';
+    navigate('/editor');
   }
   const importScore = () => upload.current?.click();
   function closeStand() {
     if (beneath.current !== undefined) history.back();
-    else location.replace('#library');
+    else navigate(HOME_PATH, { replace: true });
   }
   function listenFrom(id: string, time: number) {
     unlockPlayback();
     void Workspace.preload().catch(() => {});
     void selectPreset(id, true, undefined, time);
-    location.replace('#editor');
+    navigate('/editor', { replace: true });
   }
   const shell = (
     <div inert={!!stand}
@@ -193,10 +205,14 @@ export function App() {
           if (page === 'composers') {
             setComposerQuery(value);
             if (!value) setQuery('');
-            if (composerId) location.hash = 'composers';
+            if (composerId) navigate('/composers');
             return;
           }
-          if ((workId || albumId) && location.hash === hash) location.hash = 'browse';
+          if ((workId || albumId) && currentUrl() === url) {
+            changeQuery(value);
+            navigate('/browse', { state: { catalogSearch: value } });
+            return;
+          }
           setQuery(value);
         }}
         importScore={importScore}
@@ -216,7 +232,7 @@ export function App() {
             e.target.value = '';
             if (!file) return;
             const ok = await importFile(file);
-            if (ok) location.hash = 'editor';
+            if (ok) navigate('/editor');
           }}
         />
         {page !== 'editor' && fileError && <p role="alert">{display(fileError)}</p>}
@@ -237,7 +253,7 @@ export function App() {
         )}
         {((page === 'browse' && !scores) || (page === 'library' && search)) && (
           <Suspense fallback={<p role="status" aria-busy="true">{t('正在打开曲库…')}</p>}>
-            <Browse key={hash} hash={hash} search={search} openScore={openScore} />
+            <Browse key={pathname} pathname={pathname} search={search} openScore={openScore} />
           </Suspense>
         )}
         {page === 'library' && !search && (
@@ -298,10 +314,10 @@ export function App() {
             <TranscribePanel
               publishableKey={online ? publishableKey : null}
               onOpenStudio={() => {
-                location.hash = 'studio';
+                navigate('/studio');
               }}
               onImported={() => {
-                location.hash = 'editor';
+                navigate('/editor');
               }}
             />
           </Suspense>
@@ -317,8 +333,8 @@ export function App() {
               <h2>{t('个人中心')}</h2>
               <p>{t('联网后即可打开个人曲库。')}</p>
               <div className="studio-empty-actions">
-                <Button asChild><a href="#records">{t('我的音乐')}</a></Button>
-                <Button asChild variant="outline"><a href="#library">{t('发现')}</a></Button>
+                <Button asChild><a href="/records">{t('我的音乐')}</a></Button>
+                <Button asChild variant="outline"><a href="/">{t('发现')}</a></Button>
               </div>
             </div>
           ) : publishableKey ? (
@@ -330,13 +346,23 @@ export function App() {
               <h2>{t('账户服务尚未启用')}</h2>
               <p>{t('本机移调、记住调性和导出乐谱都无需登录。')}</p>
               <div className="studio-empty-actions">
-                <Button asChild><a href="#records">{t('我的音乐')}</a></Button>
-                <Button asChild variant="outline"><a href="#browse">{t('浏览曲库')}</a></Button>
+                <Button asChild><a href="/records">{t('我的音乐')}</a></Button>
+                <Button asChild variant="outline"><a href="/browse">{t('浏览曲库')}</a></Button>
               </div>
             </div>
           ) : (
             <p role="status" aria-busy="true">{t('正在打开曲库…')}</p>
           ))}
+        {page === 'notFound' && (
+          <Card className="studio-empty grid items-center text-center" role="status">
+            <h1>{t('找不到此页面')}</h1>
+            <p>{t('链接可能已失效，或此页面不存在。')}</p>
+            <div className="studio-empty-actions">
+              <Button asChild><a href="/">{t('返回发现')}</a></Button>
+              <Button asChild variant="outline"><a href="/browse">{t('浏览曲库')}</a></Button>
+            </div>
+          </Card>
+        )}
         {(page === 'editor' || page === 'studio') && (
           <Suspense fallback={<p role="status" aria-busy="true">{t('正在打开工作区…')}</p>}>
             <Workspace

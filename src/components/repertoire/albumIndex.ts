@@ -53,7 +53,7 @@ export function trackTitle(track: Track, chinese: boolean) {
   return scoreTitle(track.scores[0], chinese);
 }
 export function albumHref(album: Pick<Album, 'id'>) {
-  return '#albums/' + album.id;
+  return '/albums/' + album.id;
 }
 export function albumSize(album: Album) {
   return album.tracks.filter(t => t.scores.length > 0).length;

@@ -2,7 +2,7 @@ import { useMemo, type ReactNode } from 'react';
 import { ArrowUpRight, BookOpen, ChevronRight, Headphones, Pause, Play } from 'lucide-react';
 import { t, useLocale } from '../../i18n';
 import { composerName } from '../../engine/presets';
-import { composerHref } from '../../navigation';
+import { browseSubpath, composerHref } from '../../navigation';
 import { albums, toggleRecord, useRecords } from '../../store/recordPlayer';
 import type { OpenScore } from './types';
 import { Button } from '../ui/button';
@@ -19,7 +19,7 @@ import './albums.css';
 import './browse.css';
 
 interface Props {
-  hash: string;
+  pathname: string;
   search: string;
   openScore: OpenScore;
 }
@@ -129,13 +129,13 @@ function Genres({data, preview}: {data: Catalogue; preview?: boolean}) {
     {Object.entries(genres).slice(0,preview ? 7 : undefined).map(([id, label]) => {
       const n = data.pieces.filter(p => p.genres.includes(id)).length;
       return <Button key={id} variant="secondary" asChild>
-        <a href={'#browse/genre/'+id} id={'genre-'+id}>
+        <a href={'/browse/genre/'+id} id={'genre-'+id}>
           <span>{t(label)}</span>
           {!preview && <small>{t('{0} 首可听', n)}</small>}
         </a>
       </Button>;
     })}
-    {preview && <Button asChild variant="secondary"><a href="#browse/genres">{t('更多')}<ChevronRight aria-hidden/></a></Button>}
+    {preview && <Button asChild variant="secondary"><a href="/browse/genres">{t('更多')}<ChevronRight aria-hidden/></a></Button>}
   </div>;
 }
 
@@ -147,7 +147,7 @@ function Eras({data, compact}: {data: Catalogue; compact?: boolean}) {
       {eraMeta.map(era => {
         const count = data.pieces.filter(p => p.periods.includes(era.id)).length;
         return <a key={era.id} id={'period-' + era.id} className="browse-era-card" data-era={era.id}
-          href={'#browse/period/' + era.id}>
+          href={'/browse/period/' + era.id}>
           <span className="browse-era-top"><span>{era.years}</span><ArrowUpRight size={15} aria-hidden/></span>
           <strong>{t(eras[era.id])}</strong>
           {!compact && <span className="browse-era-desc">{chinese ? era.zh : era.en}</span>}
@@ -156,7 +156,7 @@ function Eras({data, compact}: {data: Catalogue; compact?: boolean}) {
       })}
     </div>
     {!compact && unknownCount > 0 && (
-      <a id="period-unknown" className="browse-unknown-link" href="#browse/period/unknown">
+      <a id="period-unknown" className="browse-unknown-link" href="/browse/period/unknown">
         {chinese
           ? `查看其余 ${unknownCount} 首未标注时期曲目`
           : `Browse ${unknownCount} undated works`}
@@ -168,9 +168,9 @@ function Eras({data, compact}: {data: Catalogue; compact?: boolean}) {
 
 function Tools() {
   return <div className="browse-tools">
-    <Button variant="outline" asChild><a href="#browse/scores">{t('筛选曲谱')}<ArrowUpRight aria-hidden/></a></Button>
-    <Button variant="ghost" asChild><a href="#works">{t('完整目录')}<ArrowUpRight aria-hidden/></a></Button>
-    <Button variant="ghost" asChild><a href="#albums">{t('全部作品集')}<ArrowUpRight aria-hidden/></a></Button>
+    <Button variant="outline" asChild><a href="/browse/scores">{t('筛选曲谱')}<ArrowUpRight aria-hidden/></a></Button>
+    <Button variant="ghost" asChild><a href="/works">{t('完整目录')}<ArrowUpRight aria-hidden/></a></Button>
+    <Button variant="ghost" asChild><a href="/albums">{t('全部作品集')}<ArrowUpRight aria-hidden/></a></Button>
   </div>;
 }
 
@@ -194,24 +194,24 @@ function Home({data, openScore}: {data: Catalogue; openScore: OpenScore}) {
       <Tools/>
     </header>
     <section>
-      <Heading href="#browse/all" label={t('全部曲目')}>{t('按体裁')}</Heading>
+      <Heading href="/browse/all" label={t('全部曲目')}>{t('按体裁')}</Heading>
       <Genres data={data} preview/>
       <Eras data={data} compact/>
       <div className="browse-ways">
-        <Button asChild variant="secondary"><a href="#composers">{t('按作曲家')}<ChevronRight aria-hidden/></a></Button>
-        <Button asChild variant="secondary"><a href="#browse/periods">{t('按时期')}<ChevronRight aria-hidden/></a></Button>
+        <Button asChild variant="secondary"><a href="/composers">{t('按作曲家')}<ChevronRight aria-hidden/></a></Button>
+        <Button asChild variant="secondary"><a href="/browse/periods">{t('按时期')}<ChevronRight aria-hidden/></a></Button>
       </div>
     </section>
     <div className="browse-columns">
       <section>
-        <Heading href="#browse/sets">{t('整套听')}</Heading>
+        <Heading href="/browse/sets">{t('整套听')}</Heading>
         <div className="browse-rows">{cycles.slice(0,4).map(([id]) => {
           const album = data.index.cycles.get(id);
           return album && <AlbumRow key={id} album={album} openScore={openScore}/>;
         })}</div>
       </section>
       <section>
-        <Heading href="#browse/themes" label={t('更多主题')}>{t('跟着谱听')}</Heading>
+        <Heading href="/browse/themes" label={t('更多主题')}>{t('跟着谱听')}</Heading>
         <Themes data={data} openScore={openScore} preview/>
       </section>
     </div>
@@ -239,8 +239,8 @@ function SearchResults({data, search, openScore}: {data: Catalogue; search: stri
     {result?.error && <p role="alert">{t('作品目录加载失败。')} <Button variant="outline" onClick={restart}>{t('重试')}</Button></p>}
     {result && !results.length && !series.length && <p className="set-notice" role="status">{t('暂无匹配的可听曲目')}</p>}
     {!!missing?.length && <section className="browse-missing">
-      <Heading href="#works" label={t('完整目录')}>{t('待补谱')}</Heading>
-      {missing.map(w => <a className="browse-row" href={'#works/' + w.id} id={'missing-' + w.id} key={w.id}>
+      <Heading href="/works" label={t('完整目录')}>{t('待补谱')}</Heading>
+      {missing.map(w => <a className="browse-row" href={'/works/' + w.id} id={'missing-' + w.id} key={w.id}>
         <span className="browse-title"><span><strong>{chinese && w.cn || w.title}</strong>
           <small>{[chinese && w.zh || w.author, w.opus].filter(Boolean).join(' · ')}</small>
         </span></span><ChevronRight size={18} aria-hidden/>
@@ -264,8 +264,9 @@ function Drop({value, label, options, change}: {
 }
 
 const batch = 24;
-function Browser({data, hash, openScore}: {data: Catalogue; hash: string; openScore: OpenScore}) {
-  const [,path, id] = hash.split('/');
+function Browser({data, pathname, openScore}: {data: Catalogue; pathname: string; openScore: OpenScore}) {
+  const sub = browseSubpath(pathname) ?? '';
+  const [path, id] = sub ? sub.split('/') : [];
   const genre = path === 'genre' && Object.hasOwn(genres, id) ? id : '';
   const period = path === 'period' && Object.hasOwn(eras, id) ? id : '';
   const sets = path === 'sets';
@@ -322,14 +323,14 @@ function Browser({data, hash, openScore}: {data: Catalogue; hash: string; openSc
       path === 'themes' ? <Themes data={data} openScore={openScore}/> :
       sets ? <>
         {series(cycles.flatMap(([key]) => index.cycles.get(key) ?? []))}
-        <Heading href="#albums" label={t('全部作品集')}>{t('完整收录')} <small>{complete.length}</small></Heading>
+        <Heading href="/albums" label={t('全部作品集')}>{t('完整收录')} <small>{complete.length}</small></Heading>
         {filters}
         {series(complete.slice(0,count))}{more}
         {!complete.length && <p role="status" className="set-notice">{t('暂无匹配作品集')}</p>}
       </> :
       <>
         {first && lead && <Lead piece={first} note={t(lead[1])} openScore={openScore}/>}
-        {!!related.length && <section><Heading href="#browse/sets">{t('整套听')}</Heading>{series(related)}</section>}
+        {!!related.length && <section><Heading href="/browse/sets">{t('整套听')}</Heading>{series(related)}</section>}
         <section>
           <div className="browse-heading">
             <h2>{first ? t('更多{0}', title) : t('曲目列表')} <small>{others.length}</small></h2>
@@ -349,7 +350,7 @@ function Browser({data, hash, openScore}: {data: Catalogue; hash: string; openSc
   </div>;
 }
 
-export default function Browse({hash, search, openScore}: Props) {
+export default function Browse({pathname, search, openScore}: Props) {
   const chinese = useLocale() === 'zh-CN';
   const {index, failed, retry} = useAlbumIndex();
   const data = useMemo(() => index && piecesFor(index,chinese), [index,chinese]);
@@ -358,6 +359,6 @@ export default function Browse({hash, search, openScore}: Props) {
   if (!data) return <p role="status" className="set-notice" aria-busy="true">{t('正在打开曲库…')}</p>;
   return <section className="set-browser browse" aria-label={t('曲库')}>
     {search ? <SearchResults data={data} search={search} openScore={openScore}/> :
-      <Browser data={data} hash={hash} openScore={openScore}/>}
+      <Browser data={data} pathname={pathname} openScore={openScore}/>}
   </section>;
 }

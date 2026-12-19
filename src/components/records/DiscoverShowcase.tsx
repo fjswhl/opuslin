@@ -115,7 +115,7 @@ export default function DiscoverShowcase({ openScore, importScore, pipelineBusy 
             </p>
           </div>
           <Button asChild variant="ghost" size="sm">
-            <a href="#browse/themes">
+            <a href="/browse/themes">
               {t('更多主题')}
               <ChevronRight aria-hidden />
             </a>
@@ -128,7 +128,7 @@ export default function DiscoverShowcase({ openScore, importScore, pipelineBusy 
               <article className="guide-card" key={guide.scoreId}>
                 <a
                   className="guide-main"
-                  href={'#albums/' + guide.albumId + '?track=' + guide.position}
+                  href={'/albums/' + guide.albumId + '?track=' + guide.position}
                 >
                   <Jacket
                     albumId={guide.cover.albumId}
@@ -180,7 +180,7 @@ export default function DiscoverShowcase({ openScore, importScore, pipelineBusy 
             </p>
           </div>
           <Button asChild variant="ghost" size="sm">
-            <a href="#browse/sets">
+            <a href="/browse/sets">
               {t('查看全部')}
               <ChevronRight aria-hidden />
             </a>
@@ -198,7 +198,7 @@ export default function DiscoverShowcase({ openScore, importScore, pipelineBusy 
                   : bi(`${cycle.volumes} 辑 · ${cycle.tracks} 首`, `${cycle.volumes} volumes · ${cycle.tracks} pieces`);
             return (
               <article className="cycle-card" key={cycle.id}>
-                <a className="cycle-link" href={'#albums/' + cycle.id}>
+                <a className="cycle-link" href={'/albums/' + cycle.id}>
                   <span
                     className="cycle-stack"
                     data-count={cycle.covers.length}
@@ -247,7 +247,7 @@ export default function DiscoverShowcase({ openScore, importScore, pipelineBusy 
               THE ARCHIVE
             </div>
             <h2 id="discover-archive-heading">
-              <a className="picks-link" href="#browse">
+              <a className="picks-link" href="/browse">
                 {t('曲库')} <ArrowUpRight aria-hidden />
               </a>
             </h2>
@@ -259,7 +259,7 @@ export default function DiscoverShowcase({ openScore, importScore, pipelineBusy 
             </p>
           </div>
           <Button asChild variant="outline" size="sm">
-            <a href="#browse">
+            <a href="/browse">
               {t('浏览曲库')}
               <ChevronRight aria-hidden />
             </a>
@@ -270,7 +270,7 @@ export default function DiscoverShowcase({ openScore, importScore, pipelineBusy 
           <div className="discover-subhead">
             <h3>{bi('四个时期的钢琴声', 'Four eras of piano repertoire')}</h3>
             <Button asChild variant="ghost" size="sm">
-              <a href="#browse/periods">
+              <a href="/browse/periods">
                 {t('按时期')}
                 <ChevronRight aria-hidden />
               </a>
@@ -284,7 +284,7 @@ export default function DiscoverShowcase({ openScore, importScore, pipelineBusy 
                   key={era.id}
                   className="era-card"
                   data-era={era.id}
-                  href={'#browse/period/' + era.id}
+                  href={'/browse/period/' + era.id}
                   aria-label={bi(`浏览${t(era.label)}，${countText}`, `Browse ${t(era.label)}, ${countText}`)}
                 >
                   <span className="era-top">
@@ -304,7 +304,7 @@ export default function DiscoverShowcase({ openScore, importScore, pipelineBusy 
           <div className="discover-subhead">
             <h3>{bi('代表作曲家', 'Featured composers')}</h3>
             <Button asChild variant="ghost" size="sm">
-              <a href="#composers">
+              <a href="/composers">
                 {bi(
                   `全部 ${showcase.stats.composers.toLocaleString(locale)} 位作曲家`,
                   `All ${showcase.stats.composers.toLocaleString(locale)} composers`,
@@ -346,11 +346,11 @@ export default function DiscoverShowcase({ openScore, importScore, pipelineBusy 
           <div className="discover-genres-list">
             {quickGenres.map(([id, label]) => (
               <Button key={id} asChild variant="secondary" size="sm">
-                <a href={'#browse/genre/' + id}>{t(label)}</a>
+                <a href={'/browse/genre/' + id}>{t(label)}</a>
               </Button>
             ))}
             <Button asChild variant="ghost" size="sm">
-              <a href="#browse/genres">
+              <a href="/browse/genres">
                 {t('全部体裁')}
                 <ChevronRight aria-hidden />
               </a>
@@ -378,19 +378,19 @@ export default function DiscoverShowcase({ openScore, importScore, pipelineBusy 
               {bi('导入一份乐谱', 'Import a score')}
             </Button>
             <Button asChild variant="outline">
-              <a href="#identify">
+              <a href="/identify">
                 <Mic aria-hidden />
                 {t('听音识曲')}
               </a>
             </Button>
             <Button asChild variant="outline">
-              <a href="#transcribe">
+              <a href="/transcribe">
                 <AudioLines aria-hidden />
                 {t('从录音制谱')}
               </a>
             </Button>
             <Button asChild variant="outline">
-              <a href="#browse/scores">
+              <a href="/browse/scores">
                 <SlidersHorizontal aria-hidden />
                 {t('筛选曲谱')}
               </a>

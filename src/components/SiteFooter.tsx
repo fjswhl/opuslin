@@ -30,7 +30,7 @@ export function SiteFooter({ compact, about }: { compact: boolean; about: boolea
         </div>
         <nav aria-label={t('站点导航')}>
           <div>
-            <a href="#about" aria-current={about ? 'page' : undefined}
+            <a href="/about" aria-current={about ? 'page' : undefined}
               onClick={about ? () => {
                 window.scrollTo(0, 0);
                 document.getElementById('about-heading')?.focus({ preventScroll: true });

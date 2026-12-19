@@ -2,6 +2,7 @@ import { normalizeSearch, searchTerms } from '../../catalog/search';
 import { useEffect, useState } from 'react';
 import { ArrowUpRight, History } from 'lucide-react';
 import { display, t, useLocale } from '../i18n';
+import { navigate } from '../navigation';
 import { takeModelNames } from '../engine/performance/types';
 import { listGenerations, type HistoryEntry } from '../store/generationHistory';
 import { fmtTime, useStudioStore } from '../store/useStudioStore';
@@ -72,7 +73,7 @@ export function RecentGenerations({ hasSession, search = '' }: { hasSession: boo
                     onClick={async () => {
                       if (await openGeneration(entry.id)) {
                         setOpen(false);
-                        location.hash = 'studio';
+                        navigate('/studio');
                         window.scrollTo(0, 0);
                       } else setEntries(await listGenerations().catch(() => entries));
                     }}

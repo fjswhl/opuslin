@@ -13,8 +13,12 @@ out.mkdir(parents=True, exist_ok=True)
 screens = []
 def frontend(route):
     path = urlsplit(route.request.url).path
-    file = temp/'frontend'/(path[1:] or 'index.html')
-    if path.startswith('/assets/') or path == '/':
+    if path.startswith('/assets/'):
+        file = temp/'frontend'/path[1:]
+        if file.is_file():
+            return route.fulfill(path=file)
+    elif path in ('/', '/profile', '/transcribe', '/editor', '/records', '/browse'):
+        file = temp/'frontend'/'index.html'
         if file.is_file():
             return route.fulfill(path=file)
     return route.continue_()
@@ -28,7 +32,7 @@ with sync_playwright() as pw:
         page.route(base+'/**', frontend)
         page.add_init_script("if(location.origin==='"+base+"'){window.fixtureToken="+json.dumps(tokens['owner'])+
                              "; localStorage.setItem('pianora.locale','"+lang+"')}")
-        page.goto(base+'/#profile',wait_until='domcontentloaded')
+        page.goto(base+'/profile',wait_until='domcontentloaded')
         def button(label):
             return page.get_by_role('button',name=label,exact=True)
         def activate(control):
@@ -75,7 +79,7 @@ with sync_playwright() as pw:
     guest.add_init_script("""localStorage.setItem('opuslin.guest.transcribe', Math.floor(Date.now()/86400000)+'/3');
         window.micOpened=false;
         navigator.mediaDevices.getUserMedia=async()=>{window.micOpened=true;throw Error('Unexpected capture')};""")
-    guest.goto(base+'/#transcribe',wait_until='domcontentloaded')
+    guest.goto(base+'/transcribe',wait_until='domcontentloaded')
     guest.get_by_text('游客每天可开始 3 次扒谱。录音在本机处理。',exact=True).wait_for()
     guest.get_by_role('tab',name='现场录音 / 内录').click()
     guest.get_by_role('button',name='开始麦克风录音').click()
@@ -87,7 +91,7 @@ with sync_playwright() as pw:
     # Guest limits are independent. A spent render allowance must still
     # permit normal playback and cannot cause a verification email.
     guest.evaluate("""localStorage.setItem('opuslin.guest.render', Math.floor(Date.now()/86400000)+'/3')""")
-    guest.goto(base+'/#editor',wait_until='domcontentloaded')
+    guest.goto(base+'/editor',wait_until='domcontentloaded')
     render = guest.locator('#renderBtn')
     expect(render).to_be_enabled(timeout=90000)
     render.click()

@@ -1,6 +1,7 @@
 import { createHash } from 'node:crypto';
 import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { resolve } from 'node:path';
+import { APP_ROUTE_PATTERNS } from '../src/appRoutes.ts';
 
 // Emit the worker after Vite has produced the real HTML, route chunks and worker binaries.
 // Stable public filenames get content-addressed cache keys as well.
@@ -51,7 +52,8 @@ function generateWorker(_options, bundle) {
   const summary = `PWA install: ${bytes} bytes uncompressed (must be below ${budget})`;
   if (bytes >= budget) this.error(summary);
   this.info(summary);
-  const config = { html, assets, runtime, core:[...core] };
+  const routes = APP_ROUTE_PATTERNS.map(pattern => pattern.source);
+  const config = { html, assets, runtime, core:[...core], routes };
   const worker = readFileSync(new URL('./pwa-worker.js', import.meta.url), 'utf8');
   this.emitFile({type:'asset',fileName:'sw.js',source:'const BUILD = '+JSON.stringify(config)+';\n'+worker});
 }

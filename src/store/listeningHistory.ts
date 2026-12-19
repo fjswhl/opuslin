@@ -3,31 +3,20 @@ import durations from '../assets/records/full/durations.json';
 
 export const seconds = (index: number) => durations[albums[index].score];
 export const recordPath = (index: number) => 'listen/' + albums[index].score + '/v1';
-export const recordHref = (index: number) => '#' + recordPath(index);
-export const isPlayer = (hash: string) => hash === '#listen' || hash.startsWith('#listen/');
+export const recordHref = (index: number) => '/' + recordPath(index) + '/';
+export const isPlayer = (pathname: string) => /^\/listen\/[^/]+\/v1\/?$/.test(pathname);
 
 export function publicRecord(index: number, time?: number) {
-  const url = new URL('/' + recordPath(index) + '/', location.origin);
+  const url = new URL(recordHref(index), location.origin);
   if (time !== undefined) url.searchParams.set('t', String(Math.floor(time)));
   return url.href;
 }
 
-// A public page has its own crawlable HTML. Enter the same client-side route
-// that the player bar uses, dropping referral parameters and never autoplaying.
-export function enterRecordPage() {
-  if (/^\/listen\/?$/.test(location.pathname)) {
-    history.replaceState(history.state, '', '/#picks');
-    return;
-  }
-  const match = /^\/(listen\/[a-z0-9_]+\/v1)\/?$/.exec(location.pathname);
-  if (!match) return;
-  const at = new URLSearchParams(location.search).get('t') ?? '';
-  history.replaceState(history.state, '', '/#' + match[1] + '?t=' + (/^\d{1,5}$/.test(at) ? at : '0'));
-}
-
-export function recordRoute(hash: string) {
-  const [path, query] = hash.split('?');
-  const index = albums.findIndex((_, i) => recordHref(i) === path.replace(/\/$/, ''));
+export function recordRoute(pathname: string, search = '') {
+  const [rawPath, inlineQuery] = pathname.split('?');
+  const normalized = rawPath.replace(/^[#/]+/, '').replace(/\/$/, '');
+  const index = albums.findIndex((_, i) => recordPath(i) === normalized);
+  const query = search || inlineQuery || '';
   const at = new URLSearchParams(query).get('t') ?? '';
   const time = index >= 0 && /^\d{1,5}$/.test(at) && Number(at) < seconds(index) ? Number(at) : undefined;
   return { index, time };

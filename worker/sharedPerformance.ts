@@ -53,7 +53,7 @@ export async function sharedPerformance(request: Request, env: AccountEnv): Prom
     return new Response(null, {status:404, headers:privateHeaders});
   }
   if (row && !row.audio_sha256 && match) return new Response(null, {status:302, headers:{
-    ...privateHeaders, Location:'/#studio/'+match[1], 'Referrer-Policy':'no-referrer',
+    ...privateHeaders, Location:'/studio/'+match[1], 'Referrer-Policy':'no-referrer',
   }});
   const en = /^en\b/i.test(request.headers.get('accept-language') ?? '');
   const title = row ? escapeText(row.title) : en ? 'Performance unavailable' : '这场演奏暂不可用';

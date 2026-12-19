@@ -152,7 +152,7 @@ export function ScoreSidebar({
       const returning = playback.daCapo && position === playback.ids.length - 1;
       const next = playback.ids[returning ? 0 : position + 1];
       const studio = useStudioStore.getState();
-      if (next && source.albumPlayback === playback && !source.loading && !studio.busy && !studio.liveActive && location.hash === '#editor'
+      if (next && source.albumPlayback === playback && !source.loading && !studio.busy && !studio.liveActive && currentPage() === 'editor'
         && source.selectedPresetId === selectedPresetId && studio.takes[0]?.id === session.id)
         void source.selectPreset(next, true, returning ? { ...playback, continuous: false, daCapo: false } : playback);
     };
@@ -161,7 +161,7 @@ export function ScoreSidebar({
   useEffect(() => {
     const source = useScoreStore.getState();
     if (!ready || !pianoReady || !source.playOnReady || source.selectedPresetId !== selectedPresetId
-      || location.hash !== '#editor') return;
+      || currentPage() !== 'editor') return;
     const start = source.startAtScoreTime === undefined ? 0 : pianoPlayer.getCurrentTime();
     useScoreStore.setState({playOnReady: false, startAtScoreTime: undefined});
     useStudioStore.getState().playFrom(start);
@@ -402,7 +402,7 @@ export function ScoreSidebar({
               <>
                 {generate}
                 <Button asChild variant="ghost">
-                  <a href="#studio">
+                  <a href="/studio">
                     <SlidersHorizontal aria-hidden />
                     <span>{t('演奏室')}</span>
                   </a>

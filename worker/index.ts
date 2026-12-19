@@ -5,6 +5,7 @@ import { accountApi } from './accounts';
 import type { AccountEnv } from './auth';
 import { publicLimit } from './limits';
 import { maintainLibrary } from './library';
+import { isAppRoute, isSharedStudioRoute } from '../src/appRoutes';
 
 interface Env extends AccountEnv {
   ASSETS: { fetch(request: Request): Promise<Response> };
@@ -167,6 +168,38 @@ export default {
     // must stay retryable instead of being cached as HTML under a JS hash.
     if (path.startsWith('/assets/'))
       return new Response('Not Found', { status: 404, headers: { 'Cache-Control': 'no-store' } });
+    // Serve the SPA shell only for validated application routes so unknown paths
+    // and scanner probes (e.g. /.env, *.php) continue returning HTTP 404.
+    if (isAppRoute(path)) {
+      if (request.method !== 'GET' && request.method !== 'HEAD') {
+        return new Response('Method Not Allowed', { status: 405, headers: { Allow: 'GET, HEAD' } });
+      }
+      const isPicks = path === '/picks' || path === '/picks/';
+      const shellPath = isPicks ? '/listen/' : '/';
+      const assetResponse = await env.ASSETS.fetch(new Request(new URL(shellPath, request.url), { method: request.method }));
+      if (assetResponse.status !== 200) return assetResponse;
+      const headers = new Headers(assetResponse.headers);
+      headers.set('Content-Security-Policy', "frame-ancestors 'self'; base-uri 'self'; object-src 'none'");
+      headers.set('X-Content-Type-Options', 'nosniff');
+      if (isSharedStudioRoute(path)) {
+        headers.set('Referrer-Policy', 'no-referrer');
+        headers.set('X-Robots-Tag', 'noindex');
+        headers.set('Cache-Control', 'private, no-store');
+      } else {
+        headers.set('Referrer-Policy', 'strict-origin-when-cross-origin');
+        headers.set('Cache-Control', 'no-cache');
+      }
+      if (request.method === 'HEAD') {
+        void assetResponse.body?.cancel();
+        return new Response(null, { status: 200, headers });
+      }
+      if (isPicks) {
+        const html = (await assetResponse.text()).replaceAll('https://opuslin.uk/listen/', 'https://opuslin.uk/picks');
+        headers.delete('content-length');
+        return new Response(html, { status: 200, headers });
+      }
+      return new Response(assetResponse.body, { status: 200, headers });
+    }
     // Reject unknown paths (e.g. scanner probes for /.env or *.php) before
     // rate limiting or R2 lookups so they return 404 without consuming quota.
     if (!WORKER_PREFIXES.some((prefix) => path.startsWith(prefix)))

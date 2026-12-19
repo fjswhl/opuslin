@@ -53,9 +53,9 @@ export default function AlbumBrowser({id, search, changeSearch, preview, openSco
         <a href={origin.href} className="set-back" onClick={returnToComposer}>
           <ArrowLeft aria-hidden/>{t('返回{0}主页', composerName(origin.composer))}
         </a>
-      </Button> : <BrowseBack fallback="#albums" label="返回作品集"/>}
-      {album ? <AlbumPage key={location.hash} album={album} openScore={openScore}
-        part={albumPart(album, id, new URLSearchParams(location.hash.split('?')[1]))}/> :
+      </Button> : <BrowseBack fallback="/albums" label="返回作品集"/>}
+      {album ? <AlbumPage key={location.pathname + location.search} album={album} openScore={openScore}
+        part={albumPart(album, id, new URLSearchParams(location.search))}/> :
         <p className="set-notice" role="status">{t('找不到这个作品集。')}</p>}
     </section>;
   }
@@ -67,7 +67,7 @@ export default function AlbumBrowser({id, search, changeSearch, preview, openSco
         {!preview && <div className="kicker"><i className="press-dot"/>OPUSLIN<span/>ALBUMS</div>}
         <h2>{t('作品集与专辑')} <small aria-live="polite">{matches.length}</small></h2>
       </div>
-      {preview ? <Button variant="ghost" asChild><a href="#albums">{t('查看全部作品集')}<ArrowRight/></a></Button>
+      {preview ? <Button variant="ghost" asChild><a href="/albums">{t('查看全部作品集')}<ArrowRight/></a></Button>
         : <div className="set-filters">
             {(artist || genre || search) && <Button variant="ghost" onClick={() => {
               setArtist(''); setGenre(''); changeSearch(''); setPosition({key:'',offset:0});

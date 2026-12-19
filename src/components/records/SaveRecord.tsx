@@ -66,7 +66,7 @@ export function SaveRecord({
             <>
               <Dialog.Title aria-live="polite">{t('已保存到这台设备')}</Dialog.Title>
               <Button asChild>
-                <a href="#records" onClick={() => setOpen(false)}>
+                <a href="/records" onClick={() => setOpen(false)}>
                   {t('我的音乐')}
                 </a>
               </Button>

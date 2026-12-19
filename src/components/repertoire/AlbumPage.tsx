@@ -135,7 +135,7 @@ export function AlbumPage({album, openScore, work, part = 0}: Props) {
               </Select>}
           </div>
           <div className="set-controls">
-            {page && !common && !track.source && <Button asChild variant="ghost" size="icon"><a href={'#works/'+page}
+            {page && !common && !track.source && <Button asChild variant="ghost" size="icon"><a href={'/works/'+page}
               aria-label={t('查看《{0}》的作品资料', name)} title={t('查看作品资料')}><BookOpen aria-hidden/></a></Button>}
             {selected && <StandLink id={selected[0]} name={name} />}
             {selected

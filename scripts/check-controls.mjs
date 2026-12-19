@@ -4,6 +4,7 @@
 //    defeated by <Button> (inline-flex) or <Card> (flex flex-col) utility classes.
 // 3. Prevent nested interactive elements (<a> / <Button> / <button> inside another).
 // 4. Verify catalog/works/discover-showcase.json stays valid and complete.
+// 5. Prevent legacy hash-based app route hrefs from creeping back into TSX.
 import { readFileSync } from 'node:fs';
 import ts from 'typescript';
 
@@ -80,6 +81,14 @@ for (const file of files) {
             `<${tag}> uses @layer components centering class ".${cls}" without "grid" or "items-center" utility override.`,
           );
         }
+      }
+    }
+
+    // Prevent legacy hash-based app route hrefs (keep in-page fragment anchors allowed).
+    if (tag === 'a') {
+      const href = attrs.get('href');
+      if (href && /^#(?:library|browse|picks|works|composers|albums|records|listen|profile|about|transcribe|identify|editor|studio|stand|key)(?:\/|\?|$)/.test(href)) {
+        report(opening, `Use path routing instead of legacy hash route href="${href}".`);
       }
     }
 

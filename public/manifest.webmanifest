@@ -15,7 +15,7 @@
     { "src": "/icons/opuslin-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }
   ],
   "shortcuts": [
-    { "name": "乐谱编辑", "url": "/#editor" },
-    { "name": "最近的演奏", "url": "/#studio" }
+    { "name": "乐谱编辑", "url": "/editor" },
+    { "name": "最近的演奏", "url": "/studio" }
   ]
 }

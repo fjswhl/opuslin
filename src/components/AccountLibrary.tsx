@@ -8,6 +8,7 @@ import { captureNotation, packNotation, unpackNotation, notationFromSource } fro
 import { Button } from './ui/button';
 import { Card } from './ui/card';
 import { keyVersion } from '../store/scoreKeys';
+import { navigate as navigateRoute } from '../navigation';
 import { useScoreStore } from '../store/useScoreStore';
 
 import { ClerkFailed, ClerkProvider, SignIn, useAuth, useClerk, useUser } from '@clerk/react';
@@ -82,26 +83,12 @@ export function AccountProvider({publishableKey, children, recovery}: {publishab
 }
 
 export function Login() {
-  const [ready,setReady] = useState(false);
-  useEffect(() => {
-    const current = new URL(location.href);
-    const key = current.searchParams.has('pianora-login') ? 'pianora-login' : 'opuslin-login';
-    const page = current.searchParams.get(key) || current.hash.slice(1) || 'profile';
-    if (!current.searchParams.has(key)) {
-      current.searchParams.set(key,page);
-      current.hash = '';
-      history.replaceState(history.state,'',current.href);
+  useEffect(() => () => {
+    // Strip any internal `#/...` fragment left behind by Clerk's hash-routed dialog.
+    if (location.hash.startsWith('#/')) {
+      history.replaceState(history.state, '', location.pathname + location.search);
     }
-    setReady(true);
-    return () => {
-      const next = new URL(location.href);
-      if (!next.searchParams.has(key)) return;
-      next.searchParams.delete(key);
-      if (!/^#(library|records|listen|transcribe|editor|studio|profile)(\/|$)/.test(next.hash)) next.hash = page;
-      history.replaceState(history.state,'',next.href);
-    };
   }, []);
-  if (!ready) return null;
   return <div className="login-with-policy"><SignIn routing="hash" withSignUp oauthFlow="popup" appearance={{
     variables:{colorPrimary:'#ab3018', borderRadius:'8px'},
     elements:{rootBox:{maxWidth:'100%'}, cardBox:{maxWidth:'100%',boxShadow:'none',border:'1px solid #e5dacb'}},
@@ -241,7 +228,7 @@ function PrivateLibrary({search}:{search:string}) {
     }
     if (!mounted.current) return;
     useStudioStore.getState().openPerformanceMidi(bytes, item.title, item.take_label, notation);
-    location.hash='studio';
+    navigateRoute('/studio');
   }
   async function share(item: Item, method: 'POST' | 'DELETE') {
     const {share_id} = await (await api(getToken, 'library/'+item.id+'/share', undefined, method)).json();
@@ -253,13 +240,13 @@ function PrivateLibrary({search}:{search:string}) {
     const key = !item.has_performance ? keyVersion(item.take_label) : null;
     if (key?.identity.startsWith('catalog:')) {
       void useScoreStore.getState().selectPreset(key.identity.slice(8), false, undefined, undefined, key);
-      location.hash = 'editor';
+      navigateRoute('/editor');
       return;
     }
     const file = new File([await (await api(getToken,'library/'+item.id+'/source')).blob()],item.filename);
     if (!mounted.current) return;
     if (!await useScoreStore.getState().importFile(file, key ?? undefined)) throw new LocalizedError("无法打开这份乐谱。");
-    if (mounted.current) location.hash='editor';
+    if (mounted.current) navigateRoute('/editor');
   }
   async function download(item:Item) {
     const blob = await (await api(getToken,'library/'+item.id+'/performance')).blob();
@@ -282,7 +269,7 @@ function PrivateLibrary({search}:{search:string}) {
     <Card asChild className="profile-cover"><header><div className="profile-monogram" aria-hidden="true">{initial.toUpperCase()}</div><div className="profile-identity">
       <h1>{name}</h1><p title={user?.primaryEmailAddress?.emailAddress}>{user?.primaryEmailAddress?.emailAddress}</p>
     </div>
-      <Button variant="outline" className="profile-signout" disabled={busy} onClick={()=>void run(()=>signOut({redirectUrl:'/#profile'}))}><LogOut />{t("退出登录")}</Button>
+      <Button variant="outline" className="profile-signout" disabled={busy} onClick={()=>void run(()=>signOut({redirectUrl:'/profile'}))}><LogOut />{t("退出登录")}</Button>
     </header></Card>
     <Card asChild className="profile-collection"><section aria-labelledby="collection-title">
       <header><h2 id="collection-title">{t("我的曲库")}</h2></header>
@@ -293,7 +280,7 @@ function PrivateLibrary({search}:{search:string}) {
       {busy && !items.length && <p role="status">{t("正在打开曲库…")}</p>}
       {!busy && !error && !visible.length && <div className="collection-empty"><LibraryBig size={30}/>
         <h3>{items.length ? t("暂无此类作品") : t("曲库里还没有作品")}</h3>
-        {!items.length && <a href="#editor">{t("打开作品")} <ArrowUpRight size={16}/></a>}</div>}
+        {!items.length && <a href="/editor">{t("打开作品")} <ArrowUpRight size={16}/></a>}</div>}
       <ul className="collection-list">{visible.map(item=>{
         const performance=Boolean(item.has_performance);
         return <li key={item.id}><div className="work-main">

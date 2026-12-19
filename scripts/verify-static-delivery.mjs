@@ -49,10 +49,33 @@ try {
     const outside = await request(path, 'GET', 'bytes=' + bytes.length + '-');
     assert.equal(outside.status, 416);
   }
+  for (const path of ['/browse', '/browse/genre/nocturne', '/picks', '/works/1458', '/albums/chopin-nocturnes', '/composers/C.%20P.%20E.%20Bach', '/editor', '/studio', '/about']) {
+    const res = await request(path);
+    assert.equal(res.status, 200, path);
+    assert.match(res.headers.get('content-type') ?? '', /text\/html/, path);
+    assert.match(res.headers.get('content-security-policy') ?? '', /frame-ancestors 'self'/, path);
+    assert.equal(res.headers.get('x-content-type-options'), 'nosniff', path);
+    const body = await res.text();
+    assert(body.includes('Opuslin'), path);
+    if (path === '/picks') assert(body.includes('https://opuslin.uk/picks'), path);
+  }
+  const shared = await request('/studio/' + 'a'.repeat(32));
+  assert.equal(shared.status, 200);
+  assert.match(shared.headers.get('cache-control') ?? '', /no-store/);
+  assert.equal(shared.headers.get('x-robots-tag'), 'noindex');
+  assert.equal(shared.headers.get('referrer-policy'), 'no-referrer');
+  await shared.text();
+  const postRoute = await request('/browse', 'POST');
+  assert.equal(postRoute.status, 405);
   for (const [path, method] of [['/assets/missing-module.js', 'GET'], ['/assets/missing-score.json', 'HEAD']]) {
     const res = await request(path, method);
     assert.equal(res.status, 404, path);
     assert.match(res.headers.get('cache-control') ?? '', /no-store/, path);
+    assert.doesNotMatch(res.headers.get('content-type') ?? '', /html/, path);
+  }
+  for (const path of ['/nonexistent-route', '/browse/invalid', '/works/notanumber', '/.env', '/wp-login.php']) {
+    const res = await request(path);
+    assert.equal(res.status, 404, path);
     assert.doesNotMatch(res.headers.get('content-type') ?? '', /html/, path);
   }
 } finally {

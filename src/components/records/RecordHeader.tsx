@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { AudioLines, BookOpen, CodeXml, Disc3, Info, Mail, LibraryBig, Menu, Mic, Plus, Search, User, Users, X } from 'lucide-react';
 import { Popover } from 'radix-ui';
 import { t, setLocale, useLocale, type Locale } from '../../i18n';
-import { helpPath, pageTitles, type Page } from '../../navigation';
+import { currentUrl, helpPath, linkUrl, pageTitles, type Page } from '../../navigation';
 import { AppAvailability } from '../AppAvailability';
 import { Button } from '../ui/button';
 import { Input } from '../ui/input';
@@ -44,7 +44,7 @@ export function RecordHeader({
   const goHome = (event: React.MouseEvent<HTMLAnchorElement>) => {
     resetSearch();
     setSearching(false);
-    if (event.currentTarget.hash === location.hash) window.scrollTo(0, 0);
+    if (linkUrl(event.currentTarget) === currentUrl()) window.scrollTo(0, 0);
   };
   useEffect(() => {
     setMenuOpen(false);
@@ -54,28 +54,28 @@ export function RecordHeader({
     <header className="record-header" data-browse={!detail && canSearch} data-detail={detail}>
       <a
         className="wordmark"
-        href="#library"
+        href="/"
         aria-label={'Opuslin · ' + t('发现')}
         onClick={goHome}
       >
         <img src="/icons/opuslin-signature.svg" alt="Opuslin" width="146" height="35" />
       </a>
       <nav aria-label={t('工作空间')}>
-        <a href="#library" aria-current={page === 'library' ? 'page' : undefined} onClick={goHome}>
+        <a href="/" aria-current={page === 'library' ? 'page' : undefined} onClick={goHome}>
           {t('发现')}
           <i aria-hidden="true" />
         </a>
-        <a href="#browse" className="browse-nav library-nav" onClick={goHome}
+        <a href="/browse" className="browse-nav library-nav" onClick={goHome}
           aria-current={page === 'browse' || page === 'works' || page === 'albums' ? 'page' : undefined}>
           {t('曲库')}
           <i aria-hidden="true" />
         </a>
-        <a href="#composers" onClick={goHome} className="wide-nav library-nav" aria-current={page === 'composers' ? 'page' : undefined}>
+        <a href="/composers" onClick={goHome} className="wide-nav library-nav" aria-current={page === 'composers' ? 'page' : undefined}>
           {language === 'en' ? t('作曲家目录') : t('作曲家')}
           <i aria-hidden="true" />
         </a>
         <a
-          href="#records"
+          href="/records"
           aria-current={page === 'records' || page === 'profile' ? 'page' : undefined}
           onClick={goHome}
         >
@@ -84,7 +84,7 @@ export function RecordHeader({
         </a>
         {page === 'studio' && (
           <a
-            href="#editor"
+            href="/editor"
             className="edit-session"
             aria-label={t(pageTitles.editor)}
             title={t(pageTitles.editor)}
@@ -93,11 +93,11 @@ export function RecordHeader({
             <span>{t(pageTitles.editor)}</span>
           </a>
         )}
-        <a className="wide-nav" href="#identify" aria-current={page === 'identify' ? 'page' : undefined}>
+        <a className="wide-nav" href="/identify" aria-current={page === 'identify' ? 'page' : undefined}>
           {t('听音识曲')}
           <i aria-hidden="true" />
         </a>
-        <a className="wide-nav" href="#transcribe" aria-current={page === 'transcribe' ? 'page' : undefined}>
+        <a className="wide-nav" href="/transcribe" aria-current={page === 'transcribe' ? 'page' : undefined}>
           {language === 'en' ? t('在线扒谱') : t('听音扒谱')}
           <i aria-hidden="true" />
         </a>
@@ -141,7 +141,7 @@ export function RecordHeader({
         </Select>
         {hasAccount && (
           <Button className="account-link" asChild variant="ghost" size="icon">
-            <a href="#profile" aria-label={t('个人中心')} title={t('个人中心')}>
+            <a href="/profile" aria-label={t('个人中心')} title={t('个人中心')}>
               <User />
             </a>
           </Button>
@@ -161,31 +161,31 @@ export function RecordHeader({
               aria-label={t('更多操作')}
             >
               <nav onClick={() => setMenuOpen(false)}>
-                <a className="menu-wide-dup" href="#browse" onClick={goHome}><LibraryBig />{t('曲库')}</a>
-                <a className="menu-wide-dup" href="#composers"><Users />{t('作曲家目录')}</a>
+                <a className="menu-wide-dup" href="/browse" onClick={goHome}><LibraryBig />{t('曲库')}</a>
+                <a className="menu-wide-dup" href="/composers"><Users />{t('作曲家目录')}</a>
                 <Button className="menu-wide-dup" variant="ghost" onClick={importScore} disabled={pipelineBusy}>
                   <Plus />
                   {t('导入乐谱 (.ly / .mid / MusicXML)')}
                 </Button>
-                <a className="menu-wide-dup" href="#identify">
+                <a className="menu-wide-dup" href="/identify">
                   <Mic />
                   {t(pageTitles.identify)}
                 </a>
-                <a className="menu-wide-dup" href="#transcribe">
+                <a className="menu-wide-dup" href="/transcribe">
                   <AudioLines />
                   {t(pageTitles.transcribe)}
                 </a>
-                <a href="#browse/scores" onClick={goHome}><BookOpen />{t('筛选曲谱')}</a>
-                <a className={page === 'studio' ? 'menu-studio-edit' : undefined} href="#editor">
+                <a href="/browse/scores" onClick={goHome}><BookOpen />{t('筛选曲谱')}</a>
+                <a className={page === 'studio' ? 'menu-studio-edit' : undefined} href="/editor">
                   <BookOpen />
                   {t(pageTitles.editor)}
                 </a>
-                <a href="#studio">
+                <a href="/studio">
                   <Disc3 />
                   {t(pageTitles.studio)}
                 </a>
                 {hasAccount && (
-                  <a className="menu-account" href="#profile">
+                  <a className="menu-account" href="/profile">
                     <User />
                     {t(pageTitles.profile)}
                   </a>
@@ -199,7 +199,7 @@ export function RecordHeader({
                   <CodeXml />
                   {t('源代码与许可证')}
                 </a>
-                <a href="#about" aria-current={page === 'about' ? 'page' : undefined}>
+                <a href="/about" aria-current={page === 'about' ? 'page' : undefined}>
                   <Info aria-hidden />
                   {t(pageTitles.about)}
                 </a>
@@ -254,7 +254,7 @@ export function RecordHeader({
               size="icon"
               className="search-identify"
             >
-              <a href="#identify" aria-label={t('听音识曲')} title={t('听音识曲')}>
+              <a href="/identify" aria-label={t('听音识曲')} title={t('听音识曲')}>
                 <Mic />
               </a>
             </Button>

@@ -18,7 +18,7 @@ import { composerName } from '../engine/presets';
 import type { ScoreIdentifySession } from '../engine/scoreIdentify/client';
 import type { IdentifyCandidate, IdentifyInputSource, IdentifySnapshot } from '../engine/scoreIdentify/types';
 import { getLocale, useLocale } from '../i18n';
-import { standHref } from '../navigation';
+import { navigate, standHref } from '../navigation';
 import { positionKey } from './music/standBook';
 import { Jacket } from './records/Artwork';
 import { Button } from './ui/button';
@@ -453,7 +453,7 @@ export default function IdentifyPanel({ openScore }: Props) {
         localStorage.removeItem(positionKey(cand.id));
       }
     } catch { /* Private browsing */ }
-    location.hash = standHref(cand.id, 'score');
+    navigate(standHref(cand.id, 'score'));
   }, [recordHistory, stopListening]);
 
   const openInStudio = useCallback((cand: Pick<IdentifyCandidate, 'id' | 'titleZh' | 'titleEn' | 'composer' | 'bars' | 'measureNumber' | 'confidence'>) => {
@@ -769,7 +769,7 @@ export default function IdentifyPanel({ openScore }: Props) {
                   {ti('再试一次')}
                 </Button>
                 <Button asChild variant="outline">
-                  <a href="#transcribe">
+                  <a href="/transcribe">
                     <AudioLines aria-hidden />
                     {ti('去听音扒谱直接扒成乐谱')}
                   </a>

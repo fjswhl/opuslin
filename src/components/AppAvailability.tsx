@@ -42,7 +42,7 @@ export function startPwa() {
   // installation finishes. An older worker also misses new hashed modules.
   const firstInstall = !navigator.serviceWorker.controller;
   navigator.serviceWorker.addEventListener('controllerchange', () => {
-    const scorePage = /^#(stand|editor|studio)(\/|$)/.test(location.hash);
+    const scorePage = /^\/(stand|editor|studio)(\/|$)/.test(location.pathname);
     if (!firstInstall && !scorePage) return;
     const takeover = performance.now();
     const seen = new Set<string>();
@@ -102,7 +102,7 @@ export function AppAvailability({online}: {online:boolean}) {
     try { await event.prompt(); await event.userChoice; } catch { /* Browser dismissed the sheet. */ }
   }
   return <>
-    {!online && <a className="pwa-offline" href="#studio"><WifiOff size={15}/>{t('离线 · 最近演奏')}</a>}
+    {!online && <a className="pwa-offline" href="/studio"><WifiOff size={15}/>{t('离线 · 最近演奏')}</a>}
     {import.meta.env.PROD && !standalone && (pending || ios) && <div className="pwa-install">
       <button onClick={install} aria-expanded={ios && !pending ? help : undefined}>
         <Download size={15}/>{t('安装 Opuslin')}

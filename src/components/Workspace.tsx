@@ -2,6 +2,7 @@ import { AudioLines, LibraryBig, Music2 } from 'lucide-react';
 import { DEFAULT_TIMBRE_ID, PREVIEW_TIMBRE_ID } from '../engine/pianoAudio';
 import { unpackNotation } from '../engine/savedNotation';
 import { t, display, errorText, type DisplayText } from '../i18n';
+import { currentPage, navigate, standRoute } from '../navigation';
 import { Suspense, useEffect, useState } from 'react';
 import { Alert, AlertDescription } from './ui/alert';
 import { Button } from './ui/button';
@@ -74,7 +75,7 @@ export default function Workspace({
       if (
         (page !== 'studio' && page !== 'editor') ||
         (page === 'editor' && !document.getElementById('playBtn')) ||
-        e.defaultPrevented || location.hash.startsWith('#stand/') ||
+        e.defaultPrevented || standRoute() ||
         e.code !== 'Space' ||
         (e.target as HTMLElement).closest(
           'button,input,textarea,a,summary,[role=listbox],[role=option],[contenteditable]',
@@ -99,7 +100,7 @@ export default function Workspace({
       {page === 'editor' && (
         <ScoreSidebar publishableKey={publishableKey}
           onGenerated={() => {
-            if (location.hash === '#editor') location.hash = 'studio';
+            if (currentPage() === 'editor') navigate('/studio');
           }}
         />
       )}
@@ -114,13 +115,13 @@ export default function Workspace({
           <p>{t('挑一首作品，边听边看谱。也可以把扒谱结果送到这里试听。')}</p>
           <div className="studio-empty-actions">
             <Button asChild>
-              <a href="#browse">
+              <a href="/browse">
                 <LibraryBig size={15} />
                 {t('浏览曲库')}
               </a>
             </Button>
             <Button asChild variant="outline">
-              <a href="#transcribe">
+              <a href="/transcribe">
                 <AudioLines size={15} />
                 {t('打开听音扒谱')}
               </a>

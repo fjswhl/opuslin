@@ -101,7 +101,7 @@ function Directory({
         </div>
         {preview ? (
           <Button asChild variant="ghost">
-            <a href="#composers">
+            <a href="/composers">
               {t('全部作曲家')}
               <ArrowRight />
             </a>
@@ -408,7 +408,7 @@ export default function Composers({ id: requested, search, preview, openScore, c
       {id && (
         <section className="set-browser composer-detail">
           {history.state?.browseOrigin ? <BrowseBack/> : <Button variant="ghost" asChild>
-            <a className="composer-back" href="#composers">
+            <a className="composer-back" href="/composers">
               <ArrowLeft />
               {t('返回作曲家目录')}
             </a>

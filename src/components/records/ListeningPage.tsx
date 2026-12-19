@@ -10,6 +10,7 @@ import { useScoreStore } from '../../store/useScoreStore';
 import { StandLink } from '../music/StandLink';
 import { useAlbumIndex } from '../repertoire/albumIndex';
 import { Button } from '../ui/button';
+import { Card } from '../ui/card';
 import { Vinyl } from './Artwork';
 import { FavoriteButton } from './Collection';
 import { RecordButton, returnToResults } from './Listening';
@@ -33,8 +34,16 @@ export default function Listening({
   const album = albums[id];
   const [sheet, setSheet] = useState(true);
   const composer = useAlbumIndex().index?.byScore.get(album.score)?.composer;
-  if (location.hash.startsWith('#listen/') && recordRoute(location.hash).index < 0)
-    return <div role="alert">{t('找不到这版演奏。')} <Button asChild variant="outline"><a href="#library">{t('返回唱片馆')}</a></Button></div>;
+  if (location.pathname.startsWith('/listen/') && recordRoute(location.pathname, location.search).index < 0)
+    return (
+      <Card className="studio-empty grid items-center text-center" role="alert">
+        <h1>{t('找不到这版演奏。')}</h1>
+        <div className="studio-empty-actions">
+          <Button asChild><a href="/">{t('返回唱片馆')}</a></Button>
+          <Button asChild variant="outline"><a href="/picks">{t('精选演奏')}</a></Button>
+        </div>
+      </Card>
+    );
   const credit = album.artist + (getLocale() === 'zh-CN' ? '　·　' + t(album.composer) : '');
   return (
     <section className="listening-view" data-sheet={sheet}>

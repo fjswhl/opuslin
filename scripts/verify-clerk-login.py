@@ -34,7 +34,7 @@ def verify_performance(page, browser):
     page.locator(".piece-name").wait_for()
     choose_option(page.locator("#performanceModel"), "pianist")
     page.locator("#renderBtn").click()
-    page.wait_for_url("**/#studio", timeout=300000)
+    page.wait_for_url("**/studio", timeout=300000)
     def download(button):
         with button.page.expect_download() as result:
             button.click()
@@ -64,11 +64,11 @@ def verify_performance(page, browser):
     assert len(uploads) == 1
     payload = uploads[0].post_data_buffer
     assert b'name="performance"' in payload and b'name="notation"' in payload and b'name="source"' not in payload and b'audio_sha256' not in payload
-    page.goto(base + "/#library")
+    page.goto(base + "/")
     page.reload()
     page.get_by_role("link", name="个人中心",exact=True).first.click()
     row.get_by_role("button", name="打开演奏").click()
-    page.wait_for_url("**/#studio")
+    page.wait_for_url("**/studio")
     expect(page.locator("dialog")).to_have_count(0)
     assert sheet(page) == original_sheet
     assert download(page.locator("#dlMidiBtn")) == final_midi
@@ -81,7 +81,7 @@ def verify_performance(page, browser):
     guest = browser.new_context(viewport={"width":390,"height":844})
     listener = guest.new_page()
     assert listener.goto(link).status == 200
-    assert listener.url.endswith("#studio/" + link.rsplit("/", 1)[-1])
+    assert listener.url.endswith("/studio/" + link.rsplit("/", 1)[-1])
     listener.locator("#playBtn").click()
     listener.wait_for_function("Number(document.querySelector('#seekSlider').value) > 0.2")
     assert download(listener.locator("#dlMidiBtn")) == final_midi
@@ -117,7 +117,7 @@ try:
             else:
                 route.continue_()
         page.route("**/*", testing_request)
-        page.goto(base + "/#editor")
+        page.goto(base + "/editor")
         upload_score(page, music)
         page.locator(".edition summary").click()
         expect(page.locator(".crumb button")).to_have_count(0)

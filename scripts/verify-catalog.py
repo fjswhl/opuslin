@@ -46,7 +46,7 @@ with sync_playwright() as pw:
         url = route.request.url
         route.continue_(url=url + ('&' if '?' in url else '?') + 'limit=2')
     page.route('**/api/catalog/scores', small_page)
-    page.goto(base.rstrip('/') + '/#browse/scores')
+    page.goto(base.rstrip('/') + '/browse/scores')
     online = page.locator('.score-card[data-source="online"]')
     bundled = page.locator('.score-card[data-source="bundled"]')
     editions = json.loads(Path('catalog/works/editions/manifest.json').read_text())['scores']

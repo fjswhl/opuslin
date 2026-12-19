@@ -24,6 +24,9 @@ import type {
   StandLayoutSnapshot,
 } from '../../engine/scoreFollow/types';
 import { useStudioStore } from '../../store/useStudioStore';
+import { recordHref } from '../../store/listeningHistory';
+import { useRecords } from '../../store/recordPlayer';
+import { navigate } from '../../navigation';
 import { t } from '../../i18n';
 import { tf } from './standFollowCopy';
 import { Button } from '../ui/button';
@@ -421,7 +424,7 @@ function Reader({ request, book, direct, close, listenFrom, fail, large, zoom }:
       return;
     }
     book.play(time.start);
-    if (direct) location.replace('#listen');
+    if (direct) navigate(recordHref(useRecords.getState().index), { replace: true });
     else close();
   }
 

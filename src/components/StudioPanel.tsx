@@ -5,6 +5,7 @@ import { recordSheet } from '../store/localRecords';
 import { MusicDesk } from './music/MusicDesk';
 import { Checkbox } from './ui/checkbox';
 import { t, display } from '../i18n';
+import { navigate } from '../navigation';
 import { SaveRecord } from './records/SaveRecord';
 import { Vinyl } from './records/Artwork';
 import { albums, useRecords } from '../store/recordPlayer';
@@ -193,13 +194,13 @@ export function StudioPanel({ publishableKey }: { publishableKey: string | null 
           <div className="studio-work">
             <MusicDesk studio title={display(title)} artist="" cover={4} />
             {takeCount > 1 && (
-              <TakeRail onMore={() => (hasFlowTake ? setView('shape') : (location.hash = 'editor'))} />
+              <TakeRail onMore={() => (hasFlowTake ? setView('shape') : navigate('/editor'))} />
             )}
           </div>
         ) : (
           <div className={showTakeRail ? 'studio-grid console' : 'studio-grid studio-solo console'}>
             {showTakeRail && (
-              <TakeRail onMore={() => (hasFlowTake ? setView('shape') : (location.hash = 'editor'))} />
+              <TakeRail onMore={() => (hasFlowTake ? setView('shape') : navigate('/editor'))} />
             )}
             <div style={{ minWidth: 0, display: 'grid', gap: 16 }}>
               {view === 'listen' && (

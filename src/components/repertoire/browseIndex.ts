@@ -216,7 +216,7 @@ export function searchCatalogue(data: Catalogue, term: string, rows: Work[], chi
     const track = byScore.get(id);
     if (work.cues && track) {
       const name = part && (chinese && work.partNames[part-1] || work.parts[part-1]);
-      const href = '#works/' + work.id + (part ? '?part=' + part : '');
+      const href = '/works/' + work.id + (part ? '?part=' + part : '');
       results.set(album.id, {...track, name: name || track.name, subtitle: name ? track.name : track.subtitle,
         cue: {href, at: part ? work.cues[part-1]?.at : undefined}});
       continue;

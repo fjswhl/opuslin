@@ -191,7 +191,7 @@ export function Discover({ search, openScore }: { search: string; openScore: (id
           <div className="shelf-heading discover-shelf-head">
             <div className="shelf-title-group">
               <h2>
-                <a className="picks-link" href="#picks">
+                <a className="picks-link" href="/picks">
                   {t('精选演奏')} <ArrowUpRight aria-hidden />
                 </a>
               </h2>
@@ -202,7 +202,7 @@ export function Discover({ search, openScore }: { search: string; openScore: (id
               </p>
             </div>
             <Button asChild variant="ghost" size="sm">
-              <a href="#picks">
+              <a href="/picks">
                 {zh ? '全部节目单' : 'Full programme'}
                 <ArrowUpRight aria-hidden />
               </a>

@@ -40,7 +40,7 @@ with sync_playwright() as playwright:
         mail = help_page.locator('a[href^="mailto:"]').count()
         help_page.close()
         if base == "https://opuslin.uk":
-            page.goto(base+"/#profile",wait_until="domcontentloaded")
+            page.goto(base+"/profile",wait_until="domcontentloaded")
             expect(page.locator(".profile-guest .policy-links a")).to_have_count(3,timeout=25000)
             page.locator(".profile-guest input:visible").first.wait_for(timeout=25000)
             page.screenshot(path=args.output / f"profile-{lang}.png")

@@ -47,11 +47,12 @@ export function rememberShift(identity: string, choice?: KeyChoice) {
 const publicId = /^[A-Za-z0-9_-]{1,128}$/;
 export function shareKey(id: string, choice: KeyChoice) {
   if (!publicId.test(id) || !validShift(choice.semitones)) return '';
-  return location.origin + '/#key/' + id + '/' + encode(choice);
+  return location.origin + '/key/' + id + '/' + encode(choice);
 }
-export function sharedKey(hash: string) {
-  const [path, id, ...parts] = hash.split('/');
-  if (path !== '#key' || !publicId.test(id)) return;
+export function sharedKey(pathOrHash: string) {
+  const clean = pathOrHash.replace(/^[#/]+/, '').replace(/\/$/, '');
+  const [prefix, id, ...parts] = clean.split('/');
+  if (prefix !== 'key' || !publicId.test(id)) return;
   const choice = decode(parts.join('/'));
   if (choice) return { id, choice };
 }

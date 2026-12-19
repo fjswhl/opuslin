@@ -2,6 +2,7 @@ import { normalizeSearch, searchTerms } from '../../catalog/search';
 import { create } from 'zustand';
 import { albums } from './featured';
 import { isPlayer, readRecent, recordHref, recordRoute, saveRecent, seconds, type Bookmark } from './listeningHistory';
+import { navigate, replaceUrl } from '../navigation';
 import { cancelStart, finishStart, measureStart } from './playbackMetrics';
 import { formatMessage } from '../i18n/catalog';
 import type { ScorePreset } from '../engine/presets';
@@ -117,26 +118,28 @@ export function clearRecent() {
   useRecords.setState({ recent: [] });
 }
 
-export function openRecording(index: number, time?: number) {
+export function openRecording(index: number, time?: number, state?: unknown) {
   if (time !== undefined) {
     select(index);
     useRecords.setState({ index });
     useRecords.getState().seek(time);
   }
   useRecords.getState().play(index);
-  if (!isPlayer(location.hash)) location.hash = recordHref(index);
+  if (!isPlayer(location.pathname)) {
+    navigate(recordHref(index), state !== undefined ? { state } : undefined);
+  }
 }
 
 export function followRecordLink() {
-  const hash = location.hash;
-  if (!isPlayer(hash)) return;
+  const pathname = location.pathname;
+  if (!isPlayer(pathname)) return;
   const state = useRecords.getState();
-  const route = recordRoute(hash);
-  if (route.index < 0 && hash !== '#listen') {
+  const route = recordRoute(pathname, location.search);
+  if (route.index < 0) {
     state.pause();
     return;
   }
-  const index = route.index >= 0 ? route.index : state.index;
+  const index = route.index;
   if (index !== state.index || route.time !== undefined || !audio?.dataset.score) {
     state.pause();
     const time = route.time ?? state.recent.find(row => row.index === index)?.time ?? 0;
@@ -146,7 +149,9 @@ export function followRecordLink() {
   }
   // A timestamp is an instruction for this visit. A reload should use the
   // latest local position instead of replaying the shared excerpt.
-  if (hash !== recordHref(index)) history.replaceState(history.state, '', recordHref(index));
+  if (location.pathname + location.search !== recordHref(index)) {
+    replaceUrl(recordHref(index));
+  }
 }
 export function playbackFailed() {
   if (!audio || audio.dataset.score !== albums[useRecords.getState().index].score) return;
@@ -190,8 +195,10 @@ export function pauseForStand() {
 }
 
 const recent = readRecent();
-const initialRecord = recordRoute(location.pathname.startsWith('/listen/')
-  ? '#' + location.pathname.slice(1) : location.hash).index;
+const initialRecord = recordRoute(
+  isPlayer(location.pathname) ? location.pathname : location.hash,
+  location.search,
+).index;
 
 export const useRecords = create<Records>((set, get) => ({
   index: initialRecord >= 0 ? initialRecord : recent[0]?.index ?? daily(),
@@ -231,8 +238,8 @@ export const useRecords = create<Records>((set, get) => ({
     if (!element) return;
     historyCleared = false;
     const request = ++playRequest;
-    if (isPlayer(location.hash) && location.hash !== recordHref(index))
-      history.replaceState(history.state, '', recordHref(index));
+    if (isPlayer(location.pathname) && location.pathname + location.search !== recordHref(index))
+      replaceUrl(recordHref(index));
     if (element.paused) measureStart('record');
     set({ index, playing: true, waiting: element.paused, failed: false });
     if (element.ended) element.currentTime = 0;

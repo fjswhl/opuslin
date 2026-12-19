@@ -3,15 +3,16 @@ import { useLayoutEffect, useState, type MouseEvent } from 'react';
 import { Button } from '../ui/button';
 import { t } from '../../i18n';
 import type { MessageKey } from '../../i18n/catalog';
+import { currentUrl, linkUrl, navigate } from '../../navigation';
 
 function plain(event: MouseEvent) {
   return !event.defaultPrevented && event.button === 0 && !event.ctrlKey && !event.altKey && !event.metaKey && !event.shiftKey;
 }
 
 type Origin = { from: string; to: string; title: string };
-export function BrowseBack({ fallback = '#browse', label = '曲库' }: {fallback?: string; label?: MessageKey}) {
+export function BrowseBack({ fallback = '/browse', label = '曲库' }: { fallback?: string; label?: MessageKey }) {
   const saved: Origin | undefined = history.state?.browseOrigin;
-  const origin = saved?.to === location.hash ? saved : undefined;
+  const origin = saved?.to === currentUrl() ? saved : undefined;
   return <Button asChild variant="ghost" className="set-back">
     <a href={origin?.from || fallback} onClick={e => {
       if (!origin || !plain(e) || history.length < 2) return;
@@ -27,26 +28,27 @@ export function BrowseBack({ fallback = '#browse', label = '曲库' }: {fallback
 // list, while Back restores pagination, the filter combination and focus.
 export function useBrowseReturn<T>(initial: T, title: string, ready: boolean, search: string) {
   const [saved] = useState(() => history.state?.browseView as
-    {view: T; y: number; focus?: string; search: string} | undefined);
+    { view: T; y: number; focus?: string; search: string } | undefined);
   const [view, setView] = useState<T>(saved?.search === search ? saved.view : initial);
   useLayoutEffect(() => {
     if (!ready || !saved || saved.search !== search) return;
-    if (saved.focus) document.getElementById(saved.focus)?.focus({preventScroll:true});
+    if (saved.focus) document.getElementById(saved.focus)?.focus({ preventScroll: true });
     window.scrollTo(0, saved.y);
   }, [saved, ready, search]);
   function remember(event: MouseEvent<HTMLElement>) {
     if (!plain(event)) return;
     const control = (event.target as Element).closest<HTMLElement>('a,button');
     if (!control || control.closest('.set-back')) return;
-    const browseView = {view, y: window.scrollY, search, focus: !event.detail ? control.id : undefined};
-    history.replaceState({...history.state, browseView}, '');
-    if (!(control instanceof HTMLAnchorElement) || !/^#(browse|works|albums|composers)/.test(control.hash)) return;
-    const from = location.hash || '#library';
-    if (control.hash === from) return;
+    const browseView = { view, y: window.scrollY, search, focus: !event.detail ? control.id : undefined };
+    history.replaceState({ ...history.state, browseView }, '');
+    if (!(control instanceof HTMLAnchorElement) || control.origin !== location.origin ||
+      !/^\/(browse|works|albums|composers)(\/|$)/.test(control.pathname)) return;
+    const from = currentUrl();
+    const to = linkUrl(control);
+    if (to === from) return;
     event.preventDefault();
-    location.hash = control.hash;
-    const catalogSearch = control.hash === '#works' || control.hash === '#browse/scores' ? search : '';
-    history.replaceState({...history.state, catalogSearch, browseOrigin: { from, to: control.hash, title }}, '');
+    const catalogSearch = control.pathname === '/works' || control.pathname === '/browse/scores' ? search : '';
+    navigate(to, { state: { catalogSearch, browseOrigin: { from, to, title } } });
   }
-  return {view, setView, remember};
+  return { view, setView, remember };
 }

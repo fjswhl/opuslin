@@ -14,12 +14,12 @@ parser.add_argument("output", type=Path)
 parser.add_argument("--browser", choices=("chrome", "webkit"), default="chrome")
 parser.add_argument("--baseline", action="store_true")
 args = parser.parse_args()
-origin = args.origin.rstrip("/") + "/"
+origin = args.origin.rstrip("/")
 out = args.output
 out.mkdir(parents=True, exist_ok=True)
 report = {"browser": args.browser, "origin": origin, "errors": [], "cases": {}}
-composer = "#composers/Chopin"
-album = "#albums/chopin-etudes-10"
+composer = "/composers/Chopin"
+album = "/albums/chopin-etudes-10"
 
 
 def settle(page, selector):
@@ -110,7 +110,9 @@ def journey(browser, name, *, phone=False, keyboard=False, expanded=False, track
             expect(page).to_have_url(origin + composer)
             assert before == position(page)
             # A new visit in the same tab must not reuse the earlier album entry.
-            page.locator('.record-header nav a[href="#albums"]').click()
+            page.locator('.record-header nav a[href="/browse"]').click()
+            settle(page, ".browse-tools")
+            page.locator('.browse-tools a[href="/albums"]').click()
             settle(page, ".set-grid .set-card")
             page.locator(f'.set-card[href="{target}"]').click()
             settle(page, ".set-cover h1")
@@ -119,10 +121,10 @@ def journey(browser, name, *, phone=False, keyboard=False, expanded=False, track
             direct = context.new_page()
             direct.goto(origin + target, wait_until="domcontentloaded")
             settle(direct, ".set-cover h1")
-            expect(direct.locator(".set-back")).to_have_attribute("href", "#albums")
+            expect(direct.locator(".set-back")).to_have_attribute("href", "/albums")
             direct.locator(".set-back").click()
             settle(direct, ".set-grid")
-            expect(direct).to_have_url(origin + "#albums")
+            expect(direct).to_have_url(origin + "/albums")
             data["forwardReloadBackAndDirect"] = True
     context.close()
 

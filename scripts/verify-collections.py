@@ -43,7 +43,7 @@ with sync_playwright() as pw:
         sets = pages('collections', composer=c['composer'])
         assert sum(a['pieces'] for a in sets)==c['pieces']
         assert all(counts[c['composer'],a['collection']]==a['pieces'] for a in sets)
-    page.goto(base.rstrip('/') + '/#browse/scores')
+    page.goto(base.rstrip('/') + '/browse/scores')
     def select_composer(key):
         choose_option(page.locator('#catalogComposer'), key)
     select_composer('Beethoven')
@@ -79,7 +79,7 @@ with sync_playwright() as pw:
             samples = [(s['composer'],s['composer'],s['collection'],s['id'])
                        for s in (editions[0], editions[len(editions)//2], editions[-1])]
         for composer, translated, collection, sample in samples:
-            page.goto(base.rstrip('/') + '/#browse/scores')
+            page.goto(base.rstrip('/') + '/browse/scores')
             select_composer(composer)
             choose_option(menu, collection)
             expected = next(s for s in scores if s['id'] == sample)
@@ -103,7 +103,7 @@ with sync_playwright() as pw:
     if args.play:
         assert opened
         page.locator('#renderBtn').click()
-        page.wait_for_url('**/#studio', timeout=240000)
+        page.wait_for_url('**/studio', timeout=240000)
         page.get_by_role('button', name='查看谱面').click()
         expect(page.locator('.svg-sheet-page svg').first).to_be_visible(timeout=150000)
         page.get_by_role('button', name='音色与导出').click()

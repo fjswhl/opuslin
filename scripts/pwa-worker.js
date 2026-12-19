@@ -103,8 +103,21 @@ async function catalog(event, request) {
   return hit;
 }
 
+const appRoutes = (BUILD.routes || []).map(source => new RegExp(source));
+const safeSegment = /^\/(?:composers|stand\/(?:score|track|record))\/([^/]*)$/;
+
+function hasSafeSegment(pathname) {
+  const match = safeSegment.exec(pathname);
+  if (!match) return true;
+  if (pathname.startsWith('/composers/') && !match[1]) return false;
+  try {
+    const decoded = decodeURIComponent(match[1]);
+    return decoded !== '.' && decoded !== '..' && !/[/?#\\]/.test(decoded);
+  } catch { return false; }
+}
+
 function isAppEntry(url) {
-  return url.pathname === '/' || url.pathname === '/index.html';
+  return appRoutes.some(pattern => pattern.test(url.pathname)) && hasSafeSegment(url.pathname);
 }
 
 function offlineDocument() {
@@ -128,11 +141,9 @@ self.addEventListener('fetch', event => {
   if (request.method !== 'GET' || url.origin !== self.location.origin ||
       request.headers.has('authorization') || request.headers.has('range')) return;
   if (request.mode === 'navigate') {
-    if (/^\/listen\/(?:[a-z0-9_]+\/v1\/)?$/.test(url.pathname)) {
-      event.respondWith(appDocument(request));
-    } else if (isAppEntry(url)) {
-      if (!url.search) event.respondWith(appDocument(request));
-      else if (url.search === '?pianora-upgrade') event.respondWith(offlineDocument());
+    if (isAppEntry(url)) {
+      if (url.search === '?pianora-upgrade') event.respondWith(offlineDocument());
+      else event.respondWith(appDocument(request));
     }
     return;
   }

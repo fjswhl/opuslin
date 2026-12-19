@@ -53,7 +53,7 @@ export function prepareRoute(page: Page) {
     case 'listen': return Listening.preload();
     case 'picks': return Picks.preload();
     case 'browse':
-      if (location.hash === '#browse/scores') return Library.preload();
+      if (location.pathname === '/browse/scores' || location.pathname === '/browse/scores/') return Library.preload();
       return Promise.all([Browse.preload(), import('./components/repertoire/albumIndex').then(m => m.loadAlbumIndex())]);
     case 'composers':
     case 'albums':

@@ -4,6 +4,7 @@ import { localizeScore, normalizeSearch, scoreSearchNames, searchTerms } from '.
 import { useEffect, useState } from 'react';
 import { ArrowUpRight, AudioLines, BookOpen, Disc3, Play, Trash2, History } from 'lucide-react';
 import { t, useLocale } from '../../i18n';
+import { navigate } from '../../navigation';
 import { composerName } from '../../engine/presets';
 import { listRecords, readRecord, removeRecord, type LocalRecord } from '../../store/localRecords';
 import { useStudioStore } from '../../store/useStudioStore';
@@ -70,7 +71,7 @@ export default function MyPerformances({
             autoShowSheet: true,
             isTranscribed: true,
           });
-        location.hash = 'studio';
+        navigate('/studio');
       }
     } catch {
       setError(true);
@@ -142,7 +143,7 @@ export default function MyPerformances({
         <h2>{filtered.length === 1 ? t('1 部作品') : t('{0} 部作品', filtered.length)}</h2>
         {filtered.length > 0 && (
           <Button asChild variant="outline">
-            <a href="#studio">
+            <a href="/studio">
               <Disc3 />
               {t('演奏室')}
             </a>
@@ -156,13 +157,13 @@ export default function MyPerformances({
           {!search && (
             <div className="empty-actions">
               <Button asChild>
-                <a href="#browse">{t('浏览曲库')}<ArrowUpRight /></a>
+                <a href="/browse">{t('浏览曲库')}<ArrowUpRight /></a>
               </Button>
               <Button asChild variant="outline">
-                <a href="#transcribe"><AudioLines />{t('听音扒谱')}</a>
+                <a href="/transcribe"><AudioLines />{t('听音扒谱')}</a>
               </Button>
               <Button asChild variant="outline">
-                <a href="#studio"><Disc3 />{t('演奏室')}</a>
+                <a href="/studio"><Disc3 />{t('演奏室')}</a>
               </Button>
             </div>
           )}
@@ -241,7 +242,7 @@ export default function MyPerformances({
                     variant="ghost"
                     disabled={busy || blocked}
                     onClick={async () => {
-                      if (await useStudioStore.getState().openGeneration(row.id)) location.hash = 'studio';
+                      if (await useStudioStore.getState().openGeneration(row.id)) navigate('/studio');
                       else setError(true);
                     }}
                   >
