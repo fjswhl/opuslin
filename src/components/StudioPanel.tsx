@@ -127,6 +127,9 @@ export function StudioPanel({ publishableKey }: { publishableKey: string | null 
   const setArpMs = useStudioStore((s) => s.setArpMs);
   const runFullPipeline = useStudioStore((s) => s.runFullPipeline);
   const trial = useGuestAllowance('render', publishableKey);
+  const hasSource = useScoreStore(
+    (s) => Boolean(s.importedScore) || Boolean(s.lyCode.trim()),
+  );
   const canGenerate = useScoreStore(
     (s) => !busy && !s.loading && !s.error && (Boolean(s.importedScore) || Boolean(s.lyCode.trim())),
   );
@@ -292,7 +295,7 @@ export function StudioPanel({ publishableKey }: { publishableKey: string | null 
             <SoundPanel pianoStatus={display(pianoStatus)} />
           </div>
         )}
-        {!savedMidi && !live && (
+        {hasSource && !live && (
           <details className="disclosure studio-advanced">
             <summary>{t('模型与重新生成')}</summary>
             {trial.gate}
