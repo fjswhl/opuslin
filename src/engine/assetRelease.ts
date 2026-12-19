@@ -37,7 +37,14 @@ export const scoreFollowRelease = {
 export const scoreIdentifyRelease = {
   index: assets.scoreIdIndex,
 } as const;
-export const soundfonts = { abbey: assets.abbey, nice: assets.nice, fazioli: assets.fazioli, gm: assets.gm };
+export const soundfonts = {
+  abbey: assets.abbey,
+  nice: assets.nice,
+  chateau: assets.chateau,
+  fazioli: assets.fazioli,
+  salamander: assets.salamander,
+  gm: assets.gm,
+};
 
 export function releaseUrl(asset: { path: string; revision: string }): string {
   const origin = import.meta.env.VITE_R2_PUBLIC_ORIGIN || location.origin;

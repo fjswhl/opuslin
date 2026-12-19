@@ -6,7 +6,7 @@ import { releaseCC } from '../src/engine/performance/playback.ts';
 
 const font = JSON.parse(await readFile('src/engine/assetSources.json')).abbey;
 const sf = await readFile('public' + font.path);
-if (createHash('md5').update(sf).digest('hex') !== font.revision) throw Error('Run npm run setup:soundfonts abbey');
+if (createHash('md5').update(sf).digest('hex') !== font.revision) throw Error('Run npm run setup:soundfonts');
 export const piano = SoundBankLoader.fromArrayBuffer(Uint8Array.from(sf).buffer);
 export const rate = 44100;
 

@@ -1,7 +1,6 @@
-import bankUrl from '../assets/abbey-keys.bin?url';
+import bankUrl from '../assets/piano-keys.bin?url';
 
-// Both banks are rendered by scripts/render-keyboard.mjs. Keep the original
-// Abbey Steinway D sample boundaries, including the asymmetric end zones.
+// Both banks are rendered by scripts/render-keyboard.mjs from the default Abbey Steinway D SF3.
 export async function decodeBank(bytes: ArrayBuffer) {
   const decoder = new OfflineAudioContext(2, 1, 32000);
   const view = new DataView(bytes);

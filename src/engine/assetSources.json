@@ -50,17 +50,30 @@
                          "release":  "score-id-index-v1"
                      },
     "abbey":  {
-                  "path":  "/soundfonts/abbey_steinway_d.sf2",
-                  "revision":  "bc90fc633e520e067896c3c7ffba65f9"
+                  "path":  "/soundfonts/abbey_steinway_d.sf3",
+                  "revision":  "3e18800659df6bdc664d041fa1d4ed56",
+                  "release":  "piano-sf3-v1"
               },
     "nice":  {
-                 "path":  "/soundfonts/nice_steinway_v38.sf2",
-                 "revision":  "c78ef20cffdc7f1e27226a6a7a7c1b43"
+                 "path":  "/soundfonts/nice_steinway_v38.sf3",
+                 "revision":  "6e7d3ff635a08d9a7e3e19ded6624f2c",
+                 "release":  "piano-sf3-v1"
              },
-    "fazioli":  {
-                    "path":  "/soundfonts/fazioli_f308.sf2",
-                    "revision":  "1ed0ce9e5079536f6ff556174dab0973"
+    "chateau":  {
+                    "path":  "/soundfonts/chateau_grand_v22.sf3",
+                    "revision":  "0d6628cc31cd66d793003d4ab09a0ca5",
+                    "release":  "piano-sf3-v1"
                 },
+    "fazioli":  {
+                    "path":  "/soundfonts/fazioli_f308.sf3",
+                    "revision":  "5a8514ffdae09f1b852e41df51a9ebf5",
+                    "release":  "piano-sf3-v1"
+                },
+    "salamander":  {
+                       "path":  "/soundfonts/salamander_c5.sf3",
+                       "revision":  "d7a59de03ad45aa710a79a75f0e96c74",
+                       "release":  "piano-sf3-v1"
+                   },
     "gm":  {
                "path":  "/soundfonts/musescore_general.sf3",
                "revision":  "7b354559c7ef4e859a2bfad8738d477d",

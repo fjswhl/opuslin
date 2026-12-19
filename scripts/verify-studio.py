@@ -76,8 +76,8 @@ with sync_playwright() as playwright:
     assert page.evaluate("performance.getEntriesByName('pianora:score-ready').at(-1).detail.method") == "浏览器编译"
     assert not any(".score-" in path or ".pages-" in path for _, path in requests)
     assert any("lilypond" in path for _, path in requests)
-    soundfont_requests = [m for m, path in requests if path.endswith(".sf2")]
-    sf_parts = [path for _, path in requests if path.startswith("/packs/abbey_steinway_d.sf2-")]
+    soundfont_requests = [m for m, path in requests if path.endswith((".sf2", ".sf3"))]
+    sf_parts = [path for _, path in requests if path.startswith("/packs/abbey_steinway_d.sf3-")]
     assert (soundfont_requests == ["GET"] or (sf_parts and not soundfont_requests)), requests
     assert len(sf_parts) == len(set(sf_parts)), sf_parts
     assert [path for m, path in requests if path.endswith(".ly")] == [score_url("clair_de_lune.ly"), score_url("short_etude.ly")]

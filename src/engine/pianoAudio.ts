@@ -24,17 +24,58 @@ function addWorklet(ctx: BaseAudioContext, path: string) {
 
 // SoundFont has no sample-offset control. Keep the softer attack of resumed
 // piano voices separate from new attacks (and away from drum channel 9).
+// Channels 0..4 = normal attacks, 10..14 = resumed attacks, 15 = silent SF3 pre-decode.
 const resumeChannel = 10;
+const warmupChannel = 15;
 
 export interface PianoPresetSpec {
   id: string;
   name: string;
   shortName: string;
   desc: string;
-  engine: 'salamander_multi' | 'sf2' | 'preview';
+  engine: 'sf2' | 'preview';
   sf2Url?: string;
   sizeLabel?: string;
   multiChannel?: boolean;
+}
+
+interface PedalEvent {
+  time: number;
+  down: boolean;
+}
+
+/**
+ * Derives damper-pedal down/up transitions from pedal-extended notes so
+ * SympatheticResonanceProcessor opens its undamped string halo accurately
+ * during both live playback and offline WAV rendering.
+ */
+function derivePedalEvents(notes: SimpleNote[]): PedalEvent[] {
+  const spans: Array<[number, number]> = [];
+  for (const n of notes) {
+    if (n.ch === 9) continue;
+    const extended = n.keyDuration !== undefined && n.d > n.keyDuration + 0.03;
+    const partial = (n.pedalRelease ?? 0) > 0.05;
+    if (!extended && !partial) continue;
+    const start = Math.max(0, n.s + (n.keyDuration ?? 0.03));
+    const end = n.s + Math.max(0.06, n.d);
+    if (end > start + 0.02) spans.push([start, end]);
+  }
+  if (!spans.length) return [];
+  spans.sort((a, b) => a[0] - b[0]);
+  const merged: Array<[number, number]> = [spans[0]];
+  for (let i = 1; i < spans.length; i++) {
+    const prev = merged[merged.length - 1];
+    if (spans[i][0] <= prev[1] + 0.06) {
+      if (spans[i][1] > prev[1]) prev[1] = spans[i][1];
+    } else {
+      merged.push(spans[i]);
+    }
+  }
+  const events: PedalEvent[] = [];
+  for (const [start, end] of merged) {
+    events.push({ time: start, down: true }, { time: end, down: false });
+  }
+  return events;
 }
 
 export interface HallIrSpec {
@@ -71,23 +112,52 @@ export const HALL_IR_PRESETS: HallIrSpec[] = [
   },
 ];
 
-export const PREVIEW_TIMBRE_ID = 'abbey_preview';
+export const PREVIEW_TIMBRE_ID = 'piano_preview';
 export const PIANO_PRESETS: PianoPresetSpec[] = [
   {
-    id: 'salamander_c5_multi',
-    get name() { return t("雅马哈 C5 三角（Salamander · 轻量快开）"); },
-    get shortName() { return t("Yamaha C5 三角"); },
-    get desc() { return t("AKG C414 实录 5 力度层采样，搭配琴弦共鸣与音乐厅混响"); },
-    engine: 'salamander_multi',
-  },
-  {
     id: 'abbey_steinway_d',
-    get name() { return t("Abbey Road 施坦威 Model D（38 MB）"); },
+    get name() { return t("Abbey Road 施坦威 Model D（3.8 MB）"); },
     shortName: 'Abbey Steinway D',
-    get desc() { return t("Abbey Road 录音棚施坦威 Model D 音乐会大三角"); },
+    get desc() { return t("Abbey Road 录音棚施坦威 Model D 音乐会大三角（SF3 轻量快开）"); },
     engine: 'sf2',
     sf2Url: releaseUrl(soundfonts.abbey),
-    sizeLabel: '38 MB',
+    sizeLabel: '3.8 MB',
+  },
+  {
+    id: 'nice_steinway_v38',
+    get name() { return t("Nice Steinway v3.8 音乐会三角（21 MB）"); },
+    shortName: 'Nice Steinway v3.8',
+    get desc() { return t("多力度立体声音乐会施坦威采样（SF3），音色温润细腻"); },
+    engine: 'sf2',
+    sf2Url: releaseUrl(soundfonts.nice),
+    sizeLabel: '21 MB',
+  },
+  {
+    id: 'chateau_grand_v22',
+    get name() { return t("Chateau Grand v2.2 欧式大三角（24 MB）"); },
+    shortName: 'Chateau Grand v2.2',
+    get desc() { return t("5 力度层欧式木质音乐会大三角（SF3），低频浑厚温润"); },
+    engine: 'sf2',
+    sf2Url: releaseUrl(soundfonts.chateau),
+    sizeLabel: '24 MB',
+  },
+  {
+    id: 'fazioli_f308',
+    get name() { return t("Fazioli F308 旗舰大三角（28 MB）"); },
+    get shortName() { return t("Fazioli F308 大三角"); },
+    get desc() { return t("意大利 3.08 米 Fazioli F308 旗舰大三角（SF3），动态宽广通透"); },
+    engine: 'sf2',
+    sf2Url: releaseUrl(soundfonts.fazioli),
+    sizeLabel: '28 MB',
+  },
+  {
+    id: 'salamander_c5',
+    get name() { return t("雅马哈 C5 三角（Salamander · 23 MB）"); },
+    get shortName() { return t("Yamaha C5 三角"); },
+    get desc() { return t("AKG C414 实录 8 力度层大三角（SF3），音准校准并搭配琴弦共鸣与音乐厅混响"); },
+    engine: 'sf2',
+    sf2Url: releaseUrl(soundfonts.salamander),
+    sizeLabel: '23 MB',
   },
   {
     id: PREVIEW_TIMBRE_ID,
@@ -95,24 +165,6 @@ export const PIANO_PRESETS: PianoPresetSpec[] = [
     get shortName() { return t("轻量试听钢琴"); },
     get desc() { return t("使用同一架施坦威的轻量采样，长音会较早淡出。"); },
     engine: 'preview',
-  },
-  {
-    id: 'nice_steinway_v38',
-    get name() { return t("Nice Steinway v3.8 音乐会三角（205 MB）"); },
-    shortName: 'Nice Steinway v3.8',
-    get desc() { return t("多力度立体声音乐会施坦威采样，音色温润细腻"); },
-    engine: 'sf2',
-    sf2Url: releaseUrl(soundfonts.nice),
-    sizeLabel: '205 MB',
-  },
-  {
-    id: 'fazioli_f308',
-    get name() { return t("Fazioli F308 旗舰大三角（299 MB）"); },
-    get shortName() { return t("Fazioli F308 大三角"); },
-    get desc() { return t("意大利 3.08 米 Fazioli F308 旗舰大三角，动态宽广通透"); },
-    engine: 'sf2',
-    sf2Url: releaseUrl(soundfonts.fazioli),
-    sizeLabel: '299 MB',
   },
   {
     id: 'musescore_general_gm',
@@ -129,50 +181,12 @@ export const PIANO_PRESETS: PianoPresetSpec[] = [
 /** Multi-instrument General MIDI preset (128 instruments + drums). */
 export const GM_TIMBRE_ID = 'musescore_general_gm';
 
-/** Timbre preselected on first load: studio Steinway, small enough to start quickly. */
+/** Timbre preselected on first load: compact SF3 Abbey Road Steinway D (~3.8 MB). */
 export const DEFAULT_TIMBRE_ID = 'abbey_steinway_d';
 export const DEFAULT_TIMBRE =
   PIANO_PRESETS.find((preset) => preset.id === DEFAULT_TIMBRE_ID) ?? PIANO_PRESETS[0];
 
-// 30 minor-third sampled pitches hosted on Tambien/Piano (Salamander Grand Piano v3)
-const SAL_MULTI_BASE = 'https://tambien.github.io/Piano/audio/';
-const SAL_NOTE_SPECS: Array<{ midi: number; filePrefix: string }> = [
-  { midi: 21, filePrefix: 'A0' },
-  { midi: 24, filePrefix: 'C1' },
-  { midi: 27, filePrefix: 'Ds1' },
-  { midi: 30, filePrefix: 'Fs1' },
-  { midi: 33, filePrefix: 'A1' },
-  { midi: 36, filePrefix: 'C2' },
-  { midi: 39, filePrefix: 'Ds2' },
-  { midi: 42, filePrefix: 'Fs2' },
-  { midi: 45, filePrefix: 'A2' },
-  { midi: 48, filePrefix: 'C3' },
-  { midi: 51, filePrefix: 'Ds3' },
-  { midi: 54, filePrefix: 'Fs3' },
-  { midi: 57, filePrefix: 'A3' },
-  { midi: 60, filePrefix: 'C4' },
-  { midi: 63, filePrefix: 'Ds4' },
-  { midi: 66, filePrefix: 'Fs4' },
-  { midi: 69, filePrefix: 'A4' },
-  { midi: 72, filePrefix: 'C5' },
-  { midi: 75, filePrefix: 'Ds5' },
-  { midi: 78, filePrefix: 'Fs5' },
-  { midi: 81, filePrefix: 'A5' },
-  { midi: 84, filePrefix: 'C6' },
-  { midi: 87, filePrefix: 'Ds6' },
-  { midi: 90, filePrefix: 'Fs6' },
-  { midi: 93, filePrefix: 'A6' },
-  { midi: 96, filePrefix: 'C7' },
-  { midi: 99, filePrefix: 'Ds7' },
-  { midi: 102, filePrefix: 'Fs7' },
-  { midi: 105, filePrefix: 'A7' },
-  { midi: 108, filePrefix: 'C8' },
-];
-
-// 5 true velocity layers spanning ppp -> fff (original Salamander v1..v16)
-const SAL_VEL_LAYERS = [2, 6, 10, 13, 16] as const;
-
-interface ActiveMultiVoice {
+interface ActivePreviewVoice {
   src: AudioBufferSourceNode;
   gain: GainNode;
   midi: number;
@@ -208,12 +222,8 @@ export class StudioGrandPianoPlayer {
   private irRawCache = new Map<string, ArrayBuffer>();
   public activeHallId = 'musikverein';
 
-  // Engine A: Multi-Velocity Salamander C5 (5 velocity layers x 30 pitches)
-  private salBuffers = new Map<string, AudioBuffer>(); // key: `${midi}_v${v}`
-  private salRawCache = new Map<string, ArrayBuffer>(); // kept for identical offline WAV render
-  private salReady = false;
-  private salLoadPromise: Promise<void> | null = null;
-  private activeVoices: ActiveMultiVoice[] = [];
+  // Engine A: Instant Lightweight Preview Key Bank (bundled stereo samples)
+  private activeVoices: ActivePreviewVoice[] = [];
 
   // Engine B: SpessaSynth AudioWorklet SoundFont2/3 Engine (routed DRY into Master Acoustic Chain)
   private sfSynth: WorkletSynthesizer | null = null;
@@ -225,7 +235,7 @@ export class StudioGrandPianoPlayer {
 
   public activePresetId = DEFAULT_TIMBRE_ID;
   private preview?: KeyBank;
-  public activeEngine: PianoPresetSpec['engine'] = 'salamander_multi';
+  public activeEngine: PianoPresetSpec['engine'] = 'sf2';
   public ready = false;
   public isPlaying = false;
 
@@ -236,6 +246,8 @@ export class StudioGrandPianoPlayer {
   private timer: number | null = null;
   private pendingTimers = new Set<number>();
   private nextIdx = 0;
+  private nextPedalIdx = 0;
+  private pedalEvents: PedalEvent[] = [];
   private lastScheduledSec = -1;
   private notes: SimpleNote[] = [];
   private duration = 0;
@@ -392,107 +404,11 @@ export class StudioGrandPianoPlayer {
   }
 
   // =========================================================================
-  // Engine A: Multi-Velocity Yamaha C5 Salamander (5 velocity layers x 30 notes)
+  // Engine A: Instant Lightweight Preview Key Bank (same default Yamaha C5)
   // =========================================================================
-  private async ensureSalamanderMulti(onStatus?: (loading: boolean, text: DisplayText) => void): Promise<void> {
-    if (this.salReady) return;
-    if (this.salLoadPromise) {
-      await this.salLoadPromise;
-      return;
-    }
-
-    this.salLoadPromise = (async () => {
-      const ctx = await this.ensureMasterChain();
-      const tasks: Array<{ key: string; url: string }> = [];
-      for (const note of SAL_NOTE_SPECS) {
-        for (const v of SAL_VEL_LAYERS) {
-          tasks.push({
-            key: `${note.midi}_v${v}`,
-            url: `${SAL_MULTI_BASE}${note.filePrefix}v${v}.mp3`,
-          });
-        }
-      }
-
-      const total = tasks.length;
-      let done = 0;
-      const CONCURRENCY = 12;
-      let cursor = 0;
-
-      const worker = async () => {
-        while (cursor < tasks.length) {
-          const idx = cursor++;
-          const task = tasks[idx];
-          const resp = await fetch(task.url);
-          if (!resp.ok) throw new LocalizedError("采样下载失败: {0}", task.url);
-          const raw = await resp.arrayBuffer();
-          this.salRawCache.set(task.key, raw);
-          const decoded = await ctx.decodeAudioData(raw.slice(0));
-          this.salBuffers.set(task.key, decoded);
-          done++;
-          if (done % 6 === 0 || done === total) {
-            const pct = Math.round((done / total) * 100);
-            onStatus?.(true, message("加载 5 力度层 Yamaha C5: {0}/{1} ({2}%)", done, total, pct));
-          }
-        }
-      };
-
-      await Promise.all(Array.from({ length: CONCURRENCY }, () => worker()));
-      this.salReady = true;
-    })();
-
-    try {
-      await this.salLoadPromise;
-    } catch (e) {
-      this.salLoadPromise = null;
-      throw e;
-    }
-  }
-
-  private findClosestSample(midi: number, velocity: number): {
-    key: string;
-    playbackRate: number;
-    gain: number;
-  } {
-    // Find nearest minor-third sampled pitch
-    let best = SAL_NOTE_SPECS[0];
-    let bestDist = Math.abs(midi - best.midi);
-    for (let i = 1; i < SAL_NOTE_SPECS.length; i++) {
-      const d = Math.abs(midi - SAL_NOTE_SPECS[i].midi);
-      if (d < bestDist) {
-        bestDist = d;
-        best = SAL_NOTE_SPECS[i];
-      }
-    }
-    const semitoneDiff = midi - best.midi;
-    const playbackRate = Math.pow(2, semitoneDiff / 12);
-
-    // Map MIDI velocity 1..127 to one of the 5 real recorded velocity layers (v2, v6, v10, v13, v16)
-    const vNorm = Math.max(0.02, Math.min(1.0, velocity / 127));
-    let layerIdx = 0;
-    if (vNorm < 0.22) layerIdx = 0; // v2 (ppp-pp)
-    else if (vNorm < 0.42) layerIdx = 1; // v6 (p-mp)
-    else if (vNorm < 0.64) layerIdx = 2; // v10 (mf)
-    else if (vNorm < 0.84) layerIdx = 3; // v13 (f)
-    else layerIdx = 4; // v16 (ff-fff)
-
-    // Smooth continuous dynamic curve within each recorded layer (since layers already have real loudness + timbre)
-    const layerCenters = [0.14, 0.32, 0.53, 0.74, 0.94];
-    const ratio = vNorm / layerCenters[layerIdx];
-    const fineScale = Math.max(0.55, Math.min(1.25, Math.pow(ratio, 0.75)));
-    // Overall perceptual loudness curve across ppp..fff
-    const macroGain = 0.22 + 0.78 * Math.pow(vNorm, 0.82);
-
-    return {
-      key: `${best.midi}_v${SAL_VEL_LAYERS[layerIdx]}`,
-      playbackRate,
-      gain: Math.min(1.05, macroGain * fineScale * 0.72),
-    };
-  }
-
-  private triggerMultiNote(
+  private triggerPreviewNote(
     targetCtx: BaseAudioContext,
     dest: AudioNode,
-    bufMap: Map<string, AudioBuffer>,
     midi: number,
     vel: number,
     startTime: number,
@@ -501,14 +417,13 @@ export class StudioGrandPianoPlayer {
     pedalRelease = 0,
     elapsed = 0,
   ) {
-    const sample = this.activeEngine === 'preview'
-      ? this.preview?.find(zone => midi >= zone.min && midi <= zone.max) : undefined;
-    const { key, playbackRate, gain } = sample
-      ? { key: '', playbackRate: 2 ** ((midi - sample.root) / 12), gain: .31 * (vel / 72) ** 1.5 }
-      : this.findClosestSample(midi, vel);
-    const buf = sample?.buffer ?? bufMap.get(key);
-    const offset = (sample?.offset ?? 0) + elapsed * playbackRate;
-    if (!buf || offset >= buf.duration) return;
+    const sample = this.preview?.find(zone => midi >= zone.min && midi <= zone.max);
+    if (!sample) return;
+    const playbackRate = 2 ** ((midi - sample.root) / 12);
+    const gain = 0.31 * (vel / 72) ** 1.5;
+    const buf = sample.buffer;
+    const offset = sample.offset + elapsed * playbackRate;
+    if (offset >= buf.duration) return;
 
     const src = targetCtx.createBufferSource();
     src.buffer = buf;
@@ -537,7 +452,7 @@ export class StudioGrandPianoPlayer {
     src.stop(stopAt + 0.01);
 
     if (trackLive) {
-      const vObj: ActiveMultiVoice = { src, gain: env, midi, stopAt };
+      const vObj: ActivePreviewVoice = { src, gain: env, midi, stopAt };
       this.activeVoices.push(vObj);
       src.onended = () => {
         const idx = this.activeVoices.indexOf(vObj);
@@ -593,6 +508,20 @@ export class StudioGrandPianoPlayer {
       synth.controllerChange(ch, 72, multiChannel ? 64 : releaseCC[i]);
       synth.controllerChange(ch, 73, multiChannel ? 64 : 112);
     }
+    // Pre-decode core middle-register Vorbis zones on a muted channel so the
+    // first played chord never stalls waiting for lazy SF3 decompression.
+    if (!multiChannel) {
+      synth.programChange(warmupChannel, 0);
+      synth.controllerChange(warmupChannel, 7, 0);
+      synth.controllerChange(warmupChannel, 11, 0);
+      for (let pitch = 36; pitch <= 84; pitch += 3) {
+        for (const vel of [42, 74, 108]) {
+          synth.noteOn(warmupChannel, pitch, vel);
+          synth.noteOff(warmupChannel, pitch);
+        }
+      }
+      synth.stopAll(true);
+    }
     this.sf2Bank = { id, buffer: buf };
     this.activeMultiChannel = multiChannel;
     this.activeEngine = 'sf2';
@@ -622,23 +551,6 @@ export class StudioGrandPianoPlayer {
       }
       return spec;
     }
-    if (spec.engine === 'salamander_multi') {
-      this.activeEngine = 'salamander_multi';
-      this.activeMultiChannel = false;
-      if (this.salReady) {
-        this.ready = true;
-        onStatus?.(false, message("{0} 就绪", () => spec.shortName));
-        return spec;
-      }
-      this.ready = false;
-      onStatus?.(true, message("加载 5 力度层 {0}...", () => spec.shortName));
-      await this.ensureSalamanderMulti(onStatus);
-      if (this.activePresetId === spec.id) {
-        this.ready = true;
-        onStatus?.(false, message("{0} 就绪", () => spec.shortName));
-      }
-      return spec;
-    }
 
     // SF2/SF3 preset via SpessaSynth AudioWorklet
     this.ready = false;
@@ -649,7 +561,7 @@ export class StudioGrandPianoPlayer {
       return spec;
     }
 
-    onStatus?.(true, message("加载 {0} ({1})...", () => spec.shortName, spec.sizeLabel || 'SF2'));
+    onStatus?.(true, message("加载 {0} ({1})...", () => spec.shortName, spec.sizeLabel || 'SF3'));
     let lastReport = 0;
     const ab = await downloadSf2(spec, (loaded, total, parts) => {
       const now = performance.now();
@@ -683,6 +595,7 @@ export class StudioGrandPianoPlayer {
   // =========================================================================
   setTrack(notes: SimpleNote[], duration: number) {
     this.notes = notes;
+    this.pedalEvents = derivePedalEvents(notes);
     this.duration = duration;
     if (this.offsetSec > duration) this.offsetSec = 0;
   }
@@ -694,6 +607,7 @@ export class StudioGrandPianoPlayer {
   hotReplaceNotes(notes: SimpleNote[], duration: number, warp?: (seconds: number) => number) {
     const sameLength = notes.length === this.notes.length;
     this.notes = notes;
+    this.pedalEvents = derivePedalEvents(notes);
     this.duration = duration;
     if (warp) {
       // Keep the same musical position and scheduled attacks. Seeking would
@@ -713,10 +627,19 @@ export class StudioGrandPianoPlayer {
       else hi = mid;
     }
     this.nextIdx = lo;
+    let plo = 0;
+    let phi = this.pedalEvents.length;
+    while (plo < phi) {
+      const mid = (plo + phi) >> 1;
+      if (this.pedalEvents[mid].time <= cutoff) plo = mid + 1;
+      else phi = mid;
+    }
+    this.nextPedalIdx = plo;
   }
 
   async startLiveStream(initialNotes: SimpleNote[], fromSec: number, onEnd: () => void, isCurrent: () => boolean) {
     this.notes = initialNotes;
+    this.pedalEvents = derivePedalEvents(initialNotes);
     this.duration = 9999; // Open-ended until live session marks finished
     await this.play(fromSec, onEnd, isCurrent);
   }
@@ -800,6 +723,18 @@ export class StudioGrandPianoPlayer {
       else hi = mid;
     }
     this.nextIdx = lo;
+    // Align sustain-pedal timeline with the current playhead and restore pedal state.
+    let plo = 0;
+    let phi = this.pedalEvents.length;
+    while (plo < phi) {
+      const mid = (plo + phi) >> 1;
+      if (this.pedalEvents[mid].time < this.offsetSec) plo = mid + 1;
+      else phi = mid;
+    }
+    this.nextPedalIdx = plo;
+    if (plo > 0 && this.pedalEvents[plo - 1].down) {
+      this.sympNode?.port.postMessage({ type: 'pedal', down: true });
+    }
     // The normal cursor only finds future attacks. Recover sounding voices
     // once per transport start, not on every scheduler tick or hot edit.
     const held: SimpleNote[] = [];
@@ -810,6 +745,19 @@ export class StudioGrandPianoPlayer {
       if (note.ch === 9 || seen.has(key)) continue;
       seen.add(key);
       if (note.s + note.d > this.offsetSec) held.push(note);
+    }
+    // Warm up Vorbis samples for the opening phrase on the muted warmup channel.
+    if (this.activeEngine === 'sf2' && !this.activeMultiChannel && this.sfSynth) {
+      const warmed = new Set<string>();
+      for (let i = lo; i < this.notes.length && this.notes[i].s <= this.offsetSec + 3.0; i++) {
+        const n = this.notes[i];
+        if (n.ch === 9) continue;
+        const k = `${n.p}:${n.v >> 4}`;
+        if (warmed.has(k)) continue;
+        warmed.add(k);
+        this.sfSynth.noteOn(warmupChannel, n.p, Math.max(1, Math.min(127, n.v)));
+        this.sfSynth.noteOff(warmupChannel, n.p);
+      }
     }
     this.lastScheduledSec = this.offsetSec - 0.02;
     this.startPerfMs = performance.now();
@@ -831,6 +779,17 @@ export class StudioGrandPianoPlayer {
       const nowAudio = this.ctx.currentTime;
 
       const horizon = songSec + LOOKAHEAD;
+      // Forward damper-pedal transitions to the sympathetic resonance worklet.
+      while (this.nextPedalIdx < this.pedalEvents.length && this.pedalEvents[this.nextPedalIdx].time <= horizon) {
+        const pev = this.pedalEvents[this.nextPedalIdx++];
+        const ms = Math.round(Math.max(0, pev.time - songSec) * 1000);
+        const firePedal = () => {
+          if (!this.isPlaying) return;
+          this.sympNode?.port.postMessage({ type: 'pedal', down: pev.down });
+        };
+        if (ms <= 4) firePedal();
+        else later(ms, firePedal);
+      }
       while (held.length || (this.nextIdx < this.notes.length && this.notes[this.nextIdx].s <= horizon)) {
         const resumed = held.pop();
         const n = resumed ?? this.notes[this.nextIdx++];
@@ -852,10 +811,9 @@ export class StudioGrandPianoPlayer {
         const prog = this.activeMultiChannel && ch !== 9 ? (n.prog ?? 0) : 0;
 
         if (this.activeEngine !== 'sf2') {
-          this.triggerMultiNote(
+          this.triggerPreviewNote(
             this.ctx,
             this.dryBus,
-            this.salBuffers,
             pitch,
             vel,
             nowAudio + delta,
@@ -936,12 +894,16 @@ export class StudioGrandPianoPlayer {
         numberOfOutputs: 1,
         outputChannelCount: [2],
       });
-      const events: Array<{ frame: number; type: 'noteOn' | 'noteOff'; midi: number; vel: number }> = [];
+      const events: Array<{ frame: number; type: 'noteOn' | 'noteOff' | 'pedal'; midi?: number; vel?: number; down?: boolean }> = [];
       for (const n of notes) {
+        if (n.ch === 9) continue;
         const tOn = n.s + leadIn;
         const tOff = tOn + Math.max(0.06, n.d);
         events.push({ frame: Math.round(tOn * sr), type: 'noteOn', midi: n.p, vel: n.v });
         events.push({ frame: Math.round(tOff * sr), type: 'noteOff', midi: n.p, vel: 0 });
+      }
+      for (const pev of derivePedalEvents(notes)) {
+        events.push({ frame: Math.round((pev.time + leadIn) * sr), type: 'pedal', down: pev.down });
       }
       events.sort((a, b) => a.frame - b.frame);
       offSymp.port.postMessage({ type: 'scheduleEvents', events });
@@ -1041,29 +1003,11 @@ export class StudioGrandPianoPlayer {
       return offCtx.startRendering();
     }
 
-    if (this.activeEngine === 'preview' && this.preview) {
-      for (const n of notes)
-        this.triggerMultiNote(offCtx, offDry, this.salBuffers, n.p, n.v, n.s + leadIn, Math.max(.06, n.d), false, n.pedalRelease);
-      return offCtx.startRendering();
+    if (this.preview) {
+      for (const n of notes) {
+        this.triggerPreviewNote(offCtx, offDry, n.p, n.v, n.s + leadIn, Math.max(.06, n.d), false, n.pedalRelease);
+      }
     }
-    // Multi-Velocity Salamander C5 offline render
-    const offBufs = new Map<string, AudioBuffer>();
-    // Decode only samples actually used by these notes (fast!)
-    const neededKeys = new Set<string>();
-    for (const n of notes) {
-      neededKeys.add(this.findClosestSample(n.p, n.v).key);
-    }
-    await Promise.all(
-      Array.from(neededKeys).map(async (k) => {
-        const raw = this.salRawCache.get(k);
-        if (raw) offBufs.set(k, await offCtx.decodeAudioData(raw.slice(0)));
-      }),
-    );
-
-    for (const n of notes) {
-      this.triggerMultiNote(offCtx, offDry, offBufs, n.p, n.v, n.s + leadIn, Math.max(0.06, n.d), false, n.pedalRelease);
-    }
-
     return offCtx.startRendering();
   }
 }

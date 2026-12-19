@@ -18,7 +18,7 @@
     "preview": "vite preview --host 127.0.0.1 --port 4173",
     "typecheck": "node scripts/check-controls.mjs && tsc --noEmit && tsc -p tsconfig.worker.json",
     "setup:runtime": "node scripts/setup-runtime.mjs",
-    "setup:soundfonts": "node scripts/download-soundfonts.mjs",
+    "setup:soundfonts": "node scripts/build-open-soundfonts.mjs",
     "deploy": "npm run build && node scripts/deploy-accounts.mjs",
     "scores:next": "python3 scripts/repertoire/next.py",
     "scores:check": "node scripts/repertoire/check.mjs"

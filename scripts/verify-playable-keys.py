@@ -47,7 +47,7 @@ def open_keys(browser, mobile=False, editor=False, offline=False):
     page.on("pageerror", lambda err: report["errors"].append(str(err)))
     page.add_init_script(meter)
     if offline:
-        page.route("**/abbey-keys*.bin*", lambda r: r.abort() if r.request.resource_type == "fetch" else r.continue_())
+        page.route("**/piano-keys*.bin*", lambda r: r.abort() if r.request.resource_type == "fetch" else r.continue_())
     if editor:
         page.add_init_script("localStorage.setItem('pianora.lastPiece',JSON.stringify({id:'mozart_sonata_k545_1'}))")
         page.goto(url + "#editor", wait_until="domcontentloaded")
@@ -139,9 +139,9 @@ def desktop(browser, label):
     assert data["sequence"] == [60, 60, 61, 62, 61, 61, 69], data
     assert len(data["attacks"]) == len(data["sequence"]), data
     assert all(a.get("channels") == 2 for a in data["attacks"]), data
-    # C4 uses the B3 sample in the Abbey Steinway's 55–61 zone.
-    assert abs(data["attacks"][0]["rate"] - 2 ** (1/12)) < .0001
-    page.wait_for_function("performance.getEntriesByType('resource').some(r=>r.initiatorType==='fetch' && r.name.includes('/abbey-keys'))")
+    # C4 is the unshifted root of the 57–62 zone in the 15-zone Yamaha C5 bank.
+    assert abs(data["attacks"][0]["rate"] - 1.0) < .0001
+    page.wait_for_function("performance.getEntriesByType('resource').some(r=>r.initiatorType==='fetch' && r.name.includes('/piano-keys'))")
     page.wait_for_timeout(250)
     page.mouse.click(*pos(page, 60))
     page.wait_for_function("attacks.at(-1)?.seconds > 3", timeout=3000)
@@ -201,7 +201,7 @@ def without_long_samples(browser, label):
     page.wait_for_function("peak() > .004", timeout=3000)
     attack = page.evaluate("attacks[0]")
     assert attack["channels"] == 2 and .5 < attack["seconds"] < 1.5
-    assert abs(attack["rate"] - 2 ** (1/12)) < .0001
+    assert abs(attack["rate"] - 1.0) < .0001
     page.evaluate("location.hash='#library'")
     expect(page.locator('.playback-keyboard')).to_have_count(0)
     page.wait_for_timeout(450)

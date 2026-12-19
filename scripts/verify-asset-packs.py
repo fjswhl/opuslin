@@ -15,7 +15,7 @@ output = Path(os.getenv("PIANORA_ARTIFACTS", root / "artifacts"))
 output.mkdir(parents=True, exist_ok=True)
 cache_name = "pianora-asset-packs-v1"
 model = json.loads((root / "src/engine/assetSources.json").read_text())["model"]
-paths = ["/soundfonts/abbey_steinway_d.sf2", model["path"],
+paths = ["/soundfonts/abbey_steinway_d.sf3", model["path"],
          "/ort/ort-wasm-simd-threaded.jsep.wasm"]
 report = {}
 
@@ -119,7 +119,7 @@ with sync_playwright() as p:
     page.goto(base)
     page.wait_for_timeout(5500)
     assert not any(u.startswith("/packs/") for u in attempts)
-    page.route("**/packs/abbey_steinway_d.sf2-*.pack", lambda route: route.fulfill(status=503, body="unavailable"))
+    page.route("**/packs/abbey_steinway_d.sf3-*.pack", lambda route: route.fulfill(status=503, body="unavailable"))
     page.locator(".score-card").first.click()
     generate(page)
     assert paths[0] in attempts

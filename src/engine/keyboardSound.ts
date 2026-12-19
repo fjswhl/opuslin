@@ -1,4 +1,4 @@
-import attacksUrl from '../assets/abbey-attacks.bin?url';
+import attacksUrl from '../assets/piano-attacks.bin?url';
 import { pianoPlayer } from './instances';
 import { decodeBank, loadKeyBank } from './keyBank';
 

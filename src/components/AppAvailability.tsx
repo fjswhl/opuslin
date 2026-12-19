@@ -53,7 +53,7 @@ export function startPwa() {
       const catalog = /^\/api\/catalog\/(composers|collections|scores)(\/|$)/.test(url.pathname);
       const score = scorePage && !url.search && (
         /^\/assets\/[^/]+\.(js|css|woff2|mid|expression-[\w-]+\.json|(compact|wide|sync|take)-[\w-]+\.bin)$/.test(url.pathname) ||
-        /^\/assets\/(abbey-(attacks|keys)-[\w-]+\.bin|albums-[\w-]+\.json|paper-[\w-]+\.png)$/.test(url.pathname) ||
+        /^\/assets\/(piano-(attacks|keys)-[\w-]+\.bin|albums-[\w-]+\.json|paper-[\w-]+\.png)$/.test(url.pathname) ||
         /^\/api\/catalog\/files\/[a-f0-9]{64}\.(ly|mid|midi|musicxml|xml|mxl)$/.test(url.pathname) ||
         /^\/(audio|spessa|irs)\/[^/]+\.(js|wav)$/.test(url.pathname)
       );

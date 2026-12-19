@@ -22,10 +22,12 @@ const assets = [
   releases.scoreFollowStream,
   releases.scoreIdIndex,
   releases.abbey,
+  releases.nice,
+  releases.chateau,
+  releases.fazioli,
+  releases.salamander,
   releases.gm,
   { path: runtime },
-  releases.nice,
-  releases.fazioli,
 ];
 const manifest = {};
 
