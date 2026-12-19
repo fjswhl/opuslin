@@ -4,7 +4,7 @@ import { KeyName } from './KeySignature';
 import { StandLink } from './StandLink';
 import { useScoreArtwork } from '../repertoire/albumIndex';
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { ChevronDown, ChevronLeft, ChevronRight, Download, Expand, LoaderCircle, Music2, Pause, Piano, Play, Shrink } from 'lucide-react';
+import { ChevronDown, ChevronLeft, ChevronRight, Download, Expand, LoaderCircle, Pause, Play, Shrink } from 'lucide-react';
 import { pianoPlayer } from '../../engine/instances';
 import { measureGrid, type MeasureTime } from '../../engine/scoreStructure';
 import { display, t } from '../../i18n';
@@ -15,7 +15,7 @@ import { Slider } from '../ui/slider';
 import { Vinyl } from '../records/Artwork';
 import { PlaybackModeButton } from '../records/Listening';
 import { FollowScorePanel } from '../FollowScorePanel';
-import { HarmonyReadout, useHarmony } from '../HarmonyAnalysis';
+import { useHarmony } from '../HarmonyAnalysis';
 import { atTime } from '../../engine/followScore';
 import { formatTakeModelLabel, getRubatoStyle } from '../../engine/performance/rubatoStyles';
 import { PlaybackKeyboard } from './PlaybackKeyboard';
@@ -148,8 +148,7 @@ export function MusicDesk({
     ? notes
     : track === 'pianoflow_raw' ? take.midi.raw : take.midi.restored;
   const clock = track === 'final_restored' && take.scoreClock ? take.scoreClock : notes;
-  const [showHarmony, setShowHarmony] = useState(false);
-  const harmony = useHarmony(showHarmony);
+  const harmony = useHarmony(false);
   const [layout, printed] = useState<{ clock: typeof clock; bars: MeasureTime[] }>();
   const receive = useMemo(() => (bars: MeasureTime[]) => printed({ clock, bars }), [clock]);
   const bars = useMemo(
@@ -158,7 +157,6 @@ export function MusicDesk({
   );
   const [position, move] = useState(0);
   const [isStart, atStart] = useState(true);
-  const [showKeys, setShowKeys] = useState(true);
   const { expanded, toggle, trigger } = useReaderFullscreen();
   const reader = useRef<HTMLDivElement>(null);
   const disabled = busy || !ready;
@@ -275,7 +273,7 @@ export function MusicDesk({
           </div>
         </div>
       )}
-      <div className="desk-reader" ref={reader} data-expanded={expanded} data-keys={showKeys} data-playing={playing}>
+      <div className="desk-reader" ref={reader} data-expanded={expanded} data-keys="true" data-playing={playing}>
         <div className="desk-header">
           {!studio && take.scoreBytes ? (
             <Select
@@ -321,22 +319,6 @@ export function MusicDesk({
             </Button>
           </div>
           <div className="desk-tools">
-            <Button
-              className="desk-harmony"
-              size="sm"
-              variant="ghost"
-              aria-label={t('和声')}
-              aria-pressed={showHarmony}
-              title={showHarmony ? t('隐藏和声') : t('显示和声')}
-              onClick={() => setShowHarmony(!showHarmony)}
-            >
-              <Music2 /><span>{t('和声')}</span>
-            </Button>
-            <Button className="desk-keys" size="sm" variant="ghost" aria-label={t('琴键')}
-              aria-pressed={showKeys} title={showKeys ? t('隐藏琴键') : t('显示琴键')}
-              onClick={() => setShowKeys(!showKeys)}>
-              <Piano /><span>{t('琴键')}</span>
-            </Button>
             <Button className="desk-expand" ref={trigger} size="icon" variant="ghost"
               aria-label={expanded ? t('退出全屏') : t('全屏看谱')}
               title={expanded ? t('退出全屏') : t('全屏看谱')} onClick={toggle}>
@@ -344,11 +326,6 @@ export function MusicDesk({
             </Button>
           </div>
         </div>
-        {showHarmony && (
-          <div className="desk-harmony-bar">
-            <HarmonyReadout harmony={harmony} degrees={false} />
-          </div>
-        )}
         <div className="score-stage">
           <div className="score-book">
             <div className="score-binding" aria-hidden="true" />
@@ -367,7 +344,7 @@ export function MusicDesk({
               <FollowScorePanel harmony={harmony} degrees={false} onTimeline={receive} />
             </div>
           </div>
-          {showKeys && <PlaybackKeyboard midi={midi} notes={strikes} />}
+          <PlaybackKeyboard midi={midi} notes={strikes} />
         </div>
       </div>
     </section>
