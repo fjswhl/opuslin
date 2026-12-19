@@ -1,0 +1,15 @@
+# Franz Liszt · noncommercial piano editions
+
+The 20 MusicXML editions in this directory and Pianora’s packaging changes are distributed for noncommercial use under [CC BY-NC-SA 4.0 International](https://creativecommons.org/licenses/by-nc-sa/4.0/). Retain the source attribution, source links, licence link and change description. Share adaptations under the same licence. This notice applies to the files listed in [the collection manifest](../../collections/liszt-nc.json). Other Liszt editions in the public catalogue retain their own terms.
+
+Liszt composed the music. The 18 *Années de pèlerinage* movements come from the pinned [Piano Corpora DCML](https://github.com/fosfrancesco/piano_corpora_dcml/tree/aa732b635bc75c6583d86c6ac488e77b08b1b37e) dataset, which converts the DCML romantic piano corpus to MusicXML. Credit Francesco Foscarin and the DCML corpus authors listed by the source repository. The S.178 sonata and S.514 *Mephisto Waltz No. 1* come from the pinned [ASAP dataset](https://github.com/fosfrancesco/asap-dataset/tree/afc815c75c42e83a79c03feb6da8a35e77d4c6b8), by Francesco Foscarin, Andrew McLeod, Philippe Rigaux, Florent Jacquemard and Masahiko Sakai.
+
+Pianora kept the score content from both sources, added catalogue metadata and packaged each MusicXML file as MXL. The manifest records the original and final SHA-256 hashes. S.162 No.1 *Gondoliera* is already available in the public CC0 PDMX edition and is reused in the album instead of being duplicated here.
+
+| Work | Source | Licence |
+| --- | --- | --- |
+| [Années de pèlerinage I, S.160 · Nos. 1–9](../../collections/liszt-nc.json) | [DCML pinned source](https://github.com/fosfrancesco/piano_corpora_dcml/tree/aa732b635bc75c6583d86c6ac488e77b08b1b37e/scores/liszt_pelerinage) · [IMSLP #9968](https://imslp.org/wiki/Ann%C3%A9es_de_p%C3%A8lerinage_I,_S.160_(Liszt,_Franz)) | CC BY-NC-SA 4.0 |
+| [Années de pèlerinage II, S.161 · Nos. 1–7](../../collections/liszt-nc.json) | [DCML pinned source](https://github.com/fosfrancesco/piano_corpora_dcml/tree/aa732b635bc75c6583d86c6ac488e77b08b1b37e/scores/liszt_pelerinage) · [IMSLP #9970](https://imslp.org/wiki/Ann%C3%A9es_de_p%C3%A8lerinage_II,_S.161_(Liszt,_Franz)) | CC BY-NC-SA 4.0 |
+| [Venezia e Napoli, S.162 · Nos. 2–3](../../collections/liszt-nc.json) | [DCML pinned source](https://github.com/fosfrancesco/piano_corpora_dcml/tree/aa732b635bc75c6583d86c6ac488e77b08b1b37e/scores/liszt_pelerinage) · [IMSLP #11334](https://imslp.org/wiki/Ann%C3%A9es_de_p%C3%A8lerinage_II,_Suppl%C3%A9ment,_S.162_(Liszt,_Franz)) | CC BY-NC-SA 4.0 |
+| [Piano Sonata in B minor, S.178](liszt_s178.mxl) | [ASAP](https://github.com/fosfrancesco/asap-dataset/tree/afc815c75c42e83a79c03feb6da8a35e77d4c6b8) · [IMSLP #14018](https://imslp.org/wiki/Piano_Sonata_in_B_minor,_S.178_(Liszt,_Franz)) | CC BY-NC-SA 4.0 |
+| [Mephisto Waltz No.1, S.514](liszt_s514_01.mxl) | [ASAP](https://github.com/fosfrancesco/asap-dataset/tree/afc815c75c42e83a79c03feb6da8a35e77d4c6b8) · [IMSLP #2602](https://imslp.org/wiki/Mephisto_Waltz_No.1,_S.514_(Liszt,_Franz)) | CC BY-NC-SA 4.0 |

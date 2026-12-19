@@ -518,5 +518,370 @@
     "name": "C 大调 · 行板 · Op. 102 No. 6",
     "nameEn": "C major · Andante · Op. 102 No. 6",
     "aliases": "信仰 · Belief · Faith · 无词歌第48首 · 无词歌第四十八首 · 第四十八首无词歌 · 无词歌第八册第六首 · 無詞歌 · 无言歌 · 無言歌 · Lied ohne Worte · Lieder ohne Worte · Songs Without Words No. 48 · Song without Words in C major · C大调无词歌 · Op. 102 No. 6 · Op. 102/6 · 作品102第6首 · MWV U 172 · 行板 · Andante · 无词歌 · Songs Without Words · 门德尔松信仰"
+  },
+  "imslp_liszt-consolation-2": {
+    "name": "安慰曲 · E 大调 · S. 172 No. 2",
+    "nameEn": "Consolation No. 2 in E major · S. 172",
+    "aliases": "安慰曲第二首 · 安慰曲 No. 2 · Consolation No. 2 · S. 172 No. 2 · 李斯特安慰曲"
+  },
+  "imslp_liszt-consolation-5": {
+    "name": "安慰曲 · E 大调 · S. 172 No. 5",
+    "nameEn": "Consolation No. 5 in E major · S. 172",
+    "aliases": "安慰曲第五首 · 安慰曲 No. 5 · Consolation No. 5 · S. 172 No. 5 · 李斯特安慰曲"
+  },
+  "imslp_liszt-consolation-6": {
+    "name": "安慰曲 · E 大调 · S. 172 No. 6",
+    "nameEn": "Consolation No. 6 in E major · S. 172",
+    "aliases": "安慰曲第六首 · 安慰曲 No. 6 · Consolation No. 6 · S. 172 No. 6 · 李斯特安慰曲"
+  },
+  "imslp_liszt-liebestraum-1": {
+    "name": "爱之梦 · 第一首 · S. 541 No. 1",
+    "nameEn": "Liebestraum No. 1 in A-flat major · S. 541",
+    "aliases": "爱之梦第一首 · 爱之梦 No. 1 · Liebestraum No. 1 · S. 541 No. 1 · 李斯特爱之梦"
+  },
+  "imslp_liszt-liebestraum-2": {
+    "name": "爱之梦 · 第二首 · S. 541 No. 2",
+    "nameEn": "Liebestraum No. 2 in E major · S. 541",
+    "aliases": "爱之梦第二首 · 爱之梦 No. 2 · Liebestraum No. 2 · S. 541 No. 2 · 李斯特爱之梦"
+  },
+  "imslp_liszt-petite-valse-favorite": {
+    "name": "最爱的短华尔兹 · S. 212",
+    "nameEn": "Petite valse favorite · S. 212",
+    "aliases": "最喜爱的短华尔兹 · 小华尔兹 · Petite valse favorite · 李斯特圆舞曲 · S. 212"
+  },
+  "imslp_liszt-un-sospiro": {
+    "name": "叹息 · 音乐会练习曲第三首 · S. 144",
+    "nameEn": "Un sospiro · Concert Étude No. 3 in D-flat major · S. 144",
+    "aliases": "叹息练习曲 · 叹息曲 · 音乐会练习曲第 3 首 · 音乐会练习曲第三首 · Un sospiro · Un sospiro étude · Concert Étude No. 3 · S. 144 · S144 · 李斯特叹息"
+  },
+  "lib_09b1d42466824c": {
+    "name": "狄亚贝利圆舞曲变奏曲 · S. 147",
+    "nameEn": "Variation on a Waltz by Diabelli · S. 147",
+    "aliases": "狄亚贝利变奏曲 · 迪亚贝利变奏曲 · 迪亚贝利圆舞曲变奏曲 · Variation on a Waltz by Diabelli · S. 147 · S147"
+  },
+  "liszt_consolation_1": {
+    "name": "安慰曲 · 第一首 · S. 172",
+    "nameEn": "Consolation No. 1 · S. 172",
+    "aliases": "安慰曲第一首 · 安慰曲 No. 1 · Consolation No. 1 · S. 172 No. 1 · 李斯特安慰曲"
+  },
+  "liszt_consolation_3": {
+    "name": "安慰曲 · 第三首 · 降 D 大调 · S. 172",
+    "nameEn": "Consolation No. 3 in D-flat major · S. 172",
+    "aliases": "安慰曲第三首 · 安慰曲 No. 3 · Consolation No. 3 · S. 172 No. 3 · 李斯特安慰曲"
+  },
+  "liszt_consolation_4": {
+    "name": "安慰曲 · 第四首 · 降 D 大调 · S. 172",
+    "nameEn": "Consolation No. 4 in D-flat major · S. 172",
+    "aliases": "安慰曲第四首 · 安慰曲 No. 4 · Consolation No. 4 · S. 172 No. 4 · 李斯特安慰曲"
+  },
+  "liszt_s139_05": {
+    "name": "超技练习曲 · 鬼火 · S. 139 No. 5",
+    "nameEn": "Transcendental Étude No. 5 · Feux follets · S. 139",
+    "aliases": "鬼火练习曲 · 鬼火 · Feux follets · Transcendental Étude No. 5 · 超技练习曲第五首 · S. 139 No. 5 · S139 No.5"
+  },
+  "liszt_s139_07": {
+    "name": "超技练习曲 · 英雄 · S. 139 No. 7",
+    "nameEn": "Transcendental Étude No. 7 · Eroica · S. 139",
+    "aliases": "英雄练习曲 · 英雄 · Eroica · Transcendental Étude No. 7 · 超技练习曲第七首 · S. 139 No. 7 · S139 No.7"
+  },
+  "liszt_s139_09": {
+    "name": "超技练习曲 · 回忆 · S. 139 No. 9",
+    "nameEn": "Transcendental Étude No. 9 · Ricordanza · S. 139",
+    "aliases": "回忆练习曲 · 回忆 · Ricordanza · Transcendental Étude No. 9 · 超技练习曲第九首 · S. 139 No. 9 · S139 No.9"
+  },
+  "liszt_s139_12": {
+    "name": "超技练习曲 · 扫雪 · S. 139 No. 12",
+    "nameEn": "Transcendental Étude No. 12 · Chasse-neige · S. 139",
+    "aliases": "扫雪练习曲 · 扫雪 · Chasse-neige · Transcendental Étude No. 12 · 超技练习曲第十二首 · S. 139 No. 12 · S139 No.12"
+  },
+  "liszt_s141_1": {
+    "name": "帕格尼尼大练习曲 · 第一首 · G 小调 · S. 141 No. 1",
+    "nameEn": "Grande étude de Paganini No. 1 in G minor · S. 141",
+    "aliases": "帕格尼尼大练习曲第一首 · 前奏曲 · Preludio · Grande étude de Paganini No. 1 · S. 141 No. 1 · S141 No.1"
+  },
+  "liszt_s141_2": {
+    "name": "帕格尼尼大练习曲 · 第二首 · 降 E 大调 · S. 141 No. 2",
+    "nameEn": "Grande étude de Paganini No. 2 in E-flat major · S. 141",
+    "aliases": "帕格尼尼大练习曲第二首 · Grande étude de Paganini No. 2 · S. 141 No. 2 · S141 No.2"
+  },
+  "liszt_s141_4": {
+    "name": "帕格尼尼大练习曲 · 第四首 · E 大调 · S. 141 No. 4",
+    "nameEn": "Grande étude de Paganini No. 4 in E major · S. 141",
+    "aliases": "帕格尼尼大练习曲第四首 · Grande étude de Paganini No. 4 · S. 141 No. 4 · S141 No.4"
+  },
+  "liszt_s141_5": {
+    "name": "帕格尼尼大练习曲 · 狩猎 · 第五首 · E 大调 · S. 141 No. 5",
+    "nameEn": "Grande étude de Paganini No. 5 · La chasse · S. 141",
+    "aliases": "帕格尼尼大练习曲第五首 · 狩猎练习曲 · La chasse · Grande étude de Paganini No. 5 · S. 141 No. 5 · S141 No.5"
+  },
+  "mutopia_236": {
+    "name": "第二叙事曲 · S. 171",
+    "nameEn": "Second Ballade · S. 171",
+    "aliases": "李斯特第二叙事曲 · 第二号叙事曲 · Ballade No. 2 · S. 171 · S171"
+  },
+  "pdmx_2190561": {
+    "name": "超技练习曲 · 前奏曲 · S. 139 No. 1",
+    "nameEn": "Transcendental Étude No. 1 · Preludio · S. 139",
+    "aliases": "前奏曲练习曲 · 前奏曲 · Preludio · Transcendental Étude No. 1 · 超技练习曲第一首 · S. 139 No. 1 · S139 No.1"
+  },
+  "pdmx_2204471": {
+    "name": "超技练习曲 · 风景 · S. 139 No. 3",
+    "nameEn": "Transcendental Étude No. 3 · Paysage · S. 139",
+    "aliases": "风景练习曲 · 风景 · Paysage · Transcendental Étude No. 3 · 超技练习曲第三首 · S. 139 No. 3 · S139 No.3"
+  },
+  "pdmx_2221471": {
+    "name": "超技练习曲 · 马捷帕 · S. 139 No. 4",
+    "nameEn": "Transcendental Étude No. 4 · Mazeppa · S. 139",
+    "aliases": "马捷帕练习曲 · 马捷帕 · Mazeppa · Transcendental Étude No. 4 · 超技练习曲第四首 · S. 139 No. 4 · S139 No.4"
+  },
+  "pdmx_2253141": {
+    "name": "超技练习曲 · 幻影 · S. 139 No. 6",
+    "nameEn": "Transcendental Étude No. 6 · Vision · S. 139",
+    "aliases": "幻影练习曲 · 幻影 · Vision · Transcendental Étude No. 6 · 超技练习曲第六首 · S. 139 No. 6 · S139 No.6"
+  },
+  "pdmx_2495501": {
+    "name": "音乐会练习曲 · 森林喧响 · S. 145 No. 1",
+    "nameEn": "Concert Étude No. 1 · Waldesrauschen · S. 145",
+    "aliases": "森林喧响 · 森林的喧嚣 · 森林低语 · Waldesrauschen · Forest Murmurs · Concert Étude No. 1 · S. 145 No. 1"
+  },
+  "pdmx_3630651": {
+    "name": "大练习曲 · 马捷帕 · S. 137 No. 4",
+    "nameEn": "Grande Étude No. 4 · Mazeppa · S. 137",
+    "aliases": "马捷帕大练习曲 · 马捷帕 · Mazeppa · Grandes études No. 4 · S. 137 No. 4 · S137 No.4"
+  },
+  "pdmx_3983611": {
+    "name": "被遗忘的圆舞曲 · 第一首 · S. 215 No. 1",
+    "nameEn": "Première Valse oubliée · S. 215 No. 1",
+    "aliases": "第一首被遗忘的圆舞曲 · 被遗忘的华尔兹第一首 · Valse oubliée No. 1 · Première Valse oubliée · S. 215 No. 1"
+  },
+  "pdmx_4370391": {
+    "name": "祈祷 · 诗意与宗教的和谐 · S. 173",
+    "nameEn": "Invocation · Harmonies poétiques et religieuses · S. 173",
+    "aliases": "祈祷 · 召唤 · Invocation · Harmonies poétiques et religieuses · 诗意与宗教的和谐 · S. 173"
+  },
+  "pdmx_5010337": {
+    "name": "亨德尔《阿尔米拉》萨拉班德与恰空",
+    "nameEn": "Handel’s Sarabande and Chaconne from Almira · Liszt arrangement",
+    "aliases": "阿尔米拉萨拉班德与恰空 · 亨德尔萨拉班德与恰空 · Handel Sarabande and Chaconne · Almira · Liszt arrangement"
+  },
+  "pdmx_5161051": {
+    "name": "孤独中的上帝祝福 · S. 173 No. 3",
+    "nameEn": "Bénédiction de Dieu dans la solitude · S. 173 No. 3",
+    "aliases": "上帝在孤独中的祝福 · 祝福 · Bénédiction de Dieu dans la solitude · Harmonies poétiques et religieuses No. 3 · S. 173 No. 3"
+  },
+  "pdmx_5168666": {
+    "name": "《上帝保佑女王》主题改写曲",
+    "nameEn": "God Save the Queen Paraphrases · S. 235",
+    "aliases": "上帝保佑女王主题改写曲 · 天佑女王主题改写曲 · God Save the Queen · Deux Paraphrases de Concert · S. 235"
+  },
+  "pdmx_5189323": {
+    "name": "《费加罗的婚礼》主题幻想曲",
+    "nameEn": "Fantasy on Themes from Mozart’s The Marriage of Figaro",
+    "aliases": "费加罗的婚礼主题幻想曲 · 莫扎特费加罗婚礼幻想曲 · Figaro Fantasy · The Marriage of Figaro · Liszt fantasy"
+  },
+  "pdmx_5194379": {
+    "name": "幻影 · 第一首 · S. 155 No. 1",
+    "nameEn": "Apparitions No. 1 · S. 155",
+    "aliases": "幻影第一首 · 幻影 No. 1 · Apparitions No. 1 · S. 155 No. 1"
+  },
+  "pdmx_5195724": {
+    "name": "幻影 · 第二首 · S. 155 No. 2",
+    "nameEn": "Apparitions No. 2 · S. 155",
+    "aliases": "幻影第二首 · 幻影 No. 2 · Apparitions No. 2 · S. 155 No. 2"
+  },
+  "pdmx_5200596": {
+    "name": "幻影 · 第三首 · S. 155 No. 3",
+    "nameEn": "Apparitions No. 3 · S. 155",
+    "aliases": "幻影第三首 · 幻影 No. 3 · 舒伯特圆舞曲幻想曲 · Apparitions No. 3 · S. 155 No. 3"
+  },
+  "pdmx_5215863": {
+    "name": "《让我们欢乐吧》主题改写曲",
+    "nameEn": "Gaudeamus Igitur Paraphrase · Liszt",
+    "aliases": "让我们欢乐吧主题改写曲 · Gaudeamus Igitur · Gaudeamus paraphrase · Liszt paraphrase"
+  },
+  "pdmx_5232212": {
+    "name": "《罗密欧与朱丽叶》告别幻想曲",
+    "nameEn": "Les Adieux · Rêverie from Romeo and Juliet · Liszt",
+    "aliases": "告别 · 罗密欧与朱丽叶幻想曲 · Les Adieux · Rêverie from Romeo and Juliet · Liszt arrangement"
+  },
+  "pdmx_5657818": {
+    "name": "梅菲斯特圆舞曲 · 第三号 · S. 216",
+    "nameEn": "Mephisto Waltz No. 3 · S. 216",
+    "aliases": "第三号梅菲斯特圆舞曲 · 梅菲斯特圆舞曲第三首 · Mephisto Waltz No. 3 · S. 216"
+  },
+  "pdmx_5688119": {
+    "name": "威尼斯与那不勒斯 · 贡多拉船歌 · S. 162 No. 1",
+    "nameEn": "Venezia e Napoli · Gondoliera · S. 162 No. 1",
+    "aliases": "贡多拉船歌 · 威尼斯船歌 · 威尼斯与那不勒斯第一首 · Gondoliera · Venezia e Napoli · Années de pèlerinage II · S. 162 No. 1"
+  },
+  "pdmx_5849889": {
+    "name": "帕格尼尼大练习曲 · 第六首 · A 小调 · S. 141 No. 6",
+    "nameEn": "Grande étude de Paganini No. 6 in A minor · S. 141",
+    "aliases": "帕格尼尼大练习曲第六首 · A 小调帕格尼尼大练习曲 · Grande étude de Paganini No. 6 · S. 141 No. 6 · S141 No.6"
+  },
+  "pdmx_5859408": {
+    "name": "匈牙利狂想曲 · 第十号 · E 大调 · S. 244 No. 10",
+    "nameEn": "Hungarian Rhapsody No. 10 in E major · S. 244",
+    "aliases": "匈牙利狂想曲第十首 · 匈牙利狂想曲第10首 · Hungarian Rhapsody No. 10 · S. 244 No. 10 · S244 No.10"
+  },
+  "pdmx_5985882": {
+    "name": "帕格尼尼大练习曲 · 第四首第二版 · S. 140 No. 4",
+    "nameEn": "Étude d’après Paganini No. 4 · Version II · S. 140",
+    "aliases": "帕格尼尼大练习曲第四首第二版 · 帕格尼尼练习曲 S. 140 No. 4 · Transcendental Étude after Paganini No. 4 · S. 140 No. 4"
+  },
+  "pdmx_6062281": {
+    "name": "圣多萝西娅 · S. 187",
+    "nameEn": "Sancta Dorothea · S. 187",
+    "aliases": "圣多萝西娅 · Sancta Dorothea · S. 187 · 李斯特圣多萝西娅"
+  },
+  "pdmx_6095381": {
+    "name": "匈牙利狂想曲 · 第六号 · 降 D 大调 · S. 244 No. 6",
+    "nameEn": "Hungarian Rhapsody No. 6 in D-flat major · S. 244",
+    "aliases": "匈牙利狂想曲第六首 · 匈牙利狂想曲第6首 · Hungarian Rhapsody No. 6 · S. 244 No. 6 · S244 No.6"
+  },
+  "pdmx_6205381": {
+    "name": "多尼采蒂进行曲大幻想曲 · S. 403",
+    "nameEn": "Grande paraphrase de la marche de Donizetti · S. 403",
+    "aliases": "多尼采蒂进行曲幻想曲 · 多尼采蒂大幻想曲 · Donizetti March Paraphrase · Grande paraphrase de la marche · S. 403"
+  },
+  "pdmx_6282292": {
+    "name": "爱之梦 · 第三首 · 降 A 大调 · S. 541 No. 3",
+    "nameEn": "Liebestraum No. 3 in A-flat major · S. 541",
+    "aliases": "爱之梦第三首 · 爱之梦 No. 3 · Liebestraum No. 3 · S. 541 No. 3 · S541 No.3 · 李斯特爱之梦"
+  },
+  "pdmx_6286567": {
+    "name": "音乐会练习曲 · 侏儒之舞 · S. 145 No. 2",
+    "nameEn": "Concert Étude No. 2 · Gnomenreigen · S. 145",
+    "aliases": "侏儒之舞 · 小矮人舞 · 小精灵舞曲 · Gnomenreigen · Dance of the Gnomes · Concert Étude No. 2 · S. 145 No. 2"
+  },
+  "pdmx_6299753": {
+    "name": "超技练习曲 · 火箭 · S. 139 No. 2",
+    "nameEn": "Transcendental Étude No. 2 · Fusées · S. 139",
+    "aliases": "火箭练习曲 · 火箭 · Fusées · Transcendental Étude No. 2 · 超技练习曲第二首 · S. 139 No. 2 · S139 No.2"
+  },
+  "pdmx_6320132": {
+    "name": "灰色的云 · S. 199",
+    "nameEn": "Nuages gris · S. 199",
+    "aliases": "灰云 · 灰色云朵 · Nuages gris · Trübe Wolken · S. 199 · 李斯特灰色的云"
+  },
+  "pdmx_6338294": {
+    "name": "超技练习曲 · 猛烈的狩猎 · S. 139 No. 8",
+    "nameEn": "Transcendental Étude No. 8 · Wilde Jagd · S. 139",
+    "aliases": "狩猎练习曲 · 狩猎 · 猛烈的狩猎 · Wilde Jagd · Transcendental Étude No. 8 · 超技练习曲第八首 · S. 139 No. 8 · S139 No.8"
+  },
+  "pdmx_6339906": {
+    "name": "超技练习曲 · 黄昏的和谐 · S. 139 No. 11",
+    "nameEn": "Transcendental Étude No. 11 · Harmonies du soir · S. 139",
+    "aliases": "黄昏的和声 · 黄昏的和谐 · Harmonies du soir · Evening Harmonies · Transcendental Étude No. 11 · 超技练习曲第十一首 · S. 139 No. 11 · S139 No.11"
+  },
+  "pdmx_6345138": {
+    "name": "超技练习曲 · 热情 · S. 139 No. 10",
+    "nameEn": "Transcendental Étude No. 10 · Appassionata · S. 139",
+    "aliases": "热情练习曲 · 热情 · Appassionata · Transcendental Étude No. 10 · 超技练习曲第十首 · S. 139 No. 10 · S139 No.10"
+  },
+  "pdmx_6401484": {
+    "name": "匈牙利狂想曲 · 第二号 · 升 C 小调 · S. 244 No. 2",
+    "nameEn": "Hungarian Rhapsody No. 2 in C-sharp minor · S. 244",
+    "aliases": "匈牙利狂想曲第二首 · 匈牙利狂想曲第2首 · Hungarian Rhapsody No. 2 · S. 244 No. 2 · S244 No.2 · 李斯特匈牙利狂想曲"
+  },
+  "liszt_s160_01": {
+    "name": "旅行岁月第一册 · 第一首 · 威廉·退尔教堂",
+    "nameEn": "Chapelle de Guillaume Tell · Années de pèlerinage I, S. 160 No. 1",
+    "aliases": "威廉·泰尔教堂 · 威廉·退尔礼拜堂 · Chapelle de Guillaume Tell · Chapel of William Tell · S. 160 No. 1"
+  },
+  "liszt_s160_02": {
+    "name": "旅行岁月第一册 · 第二首 · 瓦伦施塔特湖畔",
+    "nameEn": "Au lac de Wallenstadt · Années de pèlerinage I, S. 160 No. 2",
+    "aliases": "瓦伦施塔特湖 · 在瓦伦施塔特湖畔 · Au lac de Wallenstadt · Lake of Wallenstadt · S. 160 No. 2"
+  },
+  "liszt_s160_03": {
+    "name": "旅行岁月第一册 · 第三首 · 田园曲",
+    "nameEn": "Pastorale · Années de pèlerinage I, S. 160 No. 3",
+    "aliases": "田园 · Pastorale · Pastoral · S. 160 No. 3"
+  },
+  "liszt_s160_04": {
+    "name": "旅行岁月第一册 · 第四首 · 泉边",
+    "nameEn": "Au bord d’une source · Années de pèlerinage I, S. 160 No. 4",
+    "aliases": "在泉边 · 源泉边 · Au bord d’une source · Au bord d'une source · Beside a Spring · S. 160 No. 4"
+  },
+  "liszt_s160_05": {
+    "name": "旅行岁月第一册 · 第五首 · 暴风雨",
+    "nameEn": "Orage · Années de pèlerinage I, S. 160 No. 5",
+    "aliases": "暴风雨 · Orage · Storm · S. 160 No. 5"
+  },
+  "liszt_s160_06": {
+    "name": "旅行岁月第一册 · 第六首 · 奥伯曼山谷",
+    "nameEn": "Vallée d’Obermann · Années de pèlerinage I, S. 160 No. 6",
+    "aliases": "奥伯曼谷 · 奥伯曼山谷 · Vallée d’Obermann · Vallée d'Obermann · Obermann's Valley · S. 160 No. 6"
+  },
+  "liszt_s160_07": {
+    "name": "旅行岁月第一册 · 第七首 · 牧歌",
+    "nameEn": "Églogue · Années de pèlerinage I, S. 160 No. 7",
+    "aliases": "牧歌 · Églogue · Eclogue · S. 160 No. 7"
+  },
+  "liszt_s160_08": {
+    "name": "旅行岁月第一册 · 第八首 · 思乡",
+    "nameEn": "Le mal du pays（Heimweh） · Années de pèlerinage I, S. 160 No. 8",
+    "aliases": "思乡 · 乡愁 · Le mal du pays · Heimweh · Homesickness · S. 160 No. 8"
+  },
+  "liszt_s160_09": {
+    "name": "旅行岁月第一册 · 第九首 · 日内瓦的钟声",
+    "nameEn": "Les cloches de Genève（Nocturne） · Années de pèlerinage I, S. 160 No. 9",
+    "aliases": "日内瓦钟声 · 日内瓦的钟声（夜曲） · Les cloches de Genève · Nocturne · The Bells of Geneva · S. 160 No. 9"
+  },
+  "liszt_s161_01": {
+    "name": "旅行岁月第二册 · 第一首 · 婚礼",
+    "nameEn": "Sposalizio · Années de pèlerinage II, S. 161 No. 1",
+    "aliases": "婚礼 · Sposalizio · The Marriage · S. 161 No. 1"
+  },
+  "liszt_s161_02": {
+    "name": "旅行岁月第二册 · 第二首 · 沉思者",
+    "nameEn": "Il penseroso · Années de pèlerinage II, S. 161 No. 2",
+    "aliases": "沉思者 · Il penseroso · The Thinker · S. 161 No. 2"
+  },
+  "liszt_s161_03": {
+    "name": "旅行岁月第二册 · 第三首 · 萨尔瓦托·罗萨的小夜曲",
+    "nameEn": "Canzonetta del Salvator Rosa · Années de pèlerinage II, S. 161 No. 3",
+    "aliases": "萨尔瓦托·罗萨的小夜曲 · 萨尔瓦托·罗萨的短歌 · Canzonetta del Salvator Rosa · Salvator Rosa’s Canzonetta · S. 161 No. 3"
+  },
+  "liszt_s161_04": {
+    "name": "旅行岁月第二册 · 第四首 · 彼特拉克十四行诗第47首",
+    "nameEn": "Sonetto 47 del Petrarca · Années de pèlerinage II, S. 161 No. 4",
+    "aliases": "彼特拉克十四行诗第47首 · 彼特拉克第47号十四行诗 · Sonetto 47 del Petrarca · Petrarch Sonnet 47 · S. 161 No. 4"
+  },
+  "liszt_s161_05": {
+    "name": "旅行岁月第二册 · 第五首 · 彼特拉克十四行诗第104首",
+    "nameEn": "Sonetto 104 del Petrarca · Années de pèlerinage II, S. 161 No. 5",
+    "aliases": "彼特拉克十四行诗第104首 · 彼特拉克第104号十四行诗 · Sonetto 104 del Petrarca · Petrarch Sonnet 104 · S. 161 No. 5"
+  },
+  "liszt_s161_06": {
+    "name": "旅行岁月第二册 · 第六首 · 彼特拉克十四行诗第123首",
+    "nameEn": "Sonetto 123 del Petrarca · Années de pèlerinage II, S. 161 No. 6",
+    "aliases": "彼特拉克十四行诗第123首 · 彼特拉克第123号十四行诗 · Sonetto 123 del Petrarca · Petrarch Sonnet 123 · S. 161 No. 6"
+  },
+  "liszt_s161_07": {
+    "name": "旅行岁月第二册 · 第七首 · 但丁读后感",
+    "nameEn": "Après une lecture du Dante · Années de pèlerinage II, S. 161 No. 7",
+    "aliases": "但丁读后感 · 但丁奏鸣曲 · Dante Sonata · Après une lecture du Dante · Fantasia quasi Sonata · S. 161 No. 7"
+  },
+  "liszt_s162_02": {
+    "name": "威尼斯与那不勒斯 · 第二首 · 船歌 · S. 162",
+    "nameEn": "Canzone · Venezia e Napoli, S. 162 No. 2",
+    "aliases": "船歌 · Canzone · Venezia e Napoli No. 2 · S. 162 No. 2"
+  },
+  "liszt_s162_03": {
+    "name": "威尼斯与那不勒斯 · 第三首 · 塔兰泰拉舞曲 · S. 162",
+    "nameEn": "Tarantella · Venezia e Napoli, S. 162 No. 3",
+    "aliases": "塔兰泰拉 · 那不勒斯塔兰泰拉舞曲 · Tarantella · Tarantella di Guillaume-Louis Cottrau · Presto e canzone napolitana · S. 162 No. 3"
+  },
+  "liszt_s178": {
+    "name": "B 小调钢琴奏鸣曲 · S. 178",
+    "nameEn": "Piano Sonata in B minor, S. 178",
+    "aliases": "李斯特钢琴奏鸣曲 · B 小调奏鸣曲 · B小调奏鸣曲 · Liszt Sonata · Piano Sonata in B minor · S. 178 · S178"
+  },
+  "liszt_s514_01": {
+    "name": "梅菲斯特圆舞曲第一号 · S. 514",
+    "nameEn": "Mephisto Waltz No. 1, S. 514",
+    "aliases": "梅菲斯特圆舞曲 · 梅菲斯特华尔兹 · 梅菲斯特圆舞曲第一首 · Mephisto Waltz No. 1 · Dance in the Village Inn · S. 514 · S514"
   }
 }
