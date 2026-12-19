@@ -655,7 +655,12 @@ export async function parseMusicXmlFile(file: File): Promise<ImportedScoreData> 
 
     let divisions = 1;
     let partTick = 0;
+    const partStaves = Math.max(
+      1,
+      ...Array.from(part.querySelectorAll('attributes > staves'), (el) => parseInt(el.textContent || '1', 10) || 1),
+    );
     const directions: Direction[] = [];
+    const betweenStavesDirs = new Set<Direction>();
     const rests: WrittenRest[] = [];
     let barNum = 0;
     let fifths = 0;
@@ -738,12 +743,35 @@ export async function parseMusicXmlFile(file: File): Promise<ImportedScoreData> 
           const at = tick / PPQ;
           const staff = child.querySelector('staff')?.textContent?.trim();
           const voice = child.querySelector('voice')?.textContent?.trim();
+          const placement = child.getAttribute('placement')?.trim().toLowerCase();
+          const isBetweenStaves =
+            partStaves === 2 &&
+            !voice &&
+            ((staff === '1' && placement === 'below') || (staff === '2' && placement === 'above'));
           const velocity = xmlVelocity(sound);
           if (dynamic || velocity != null || wedge) {
-            directions.push({ at, staff, voice, velocity, dynamic,
-              wedge: wedge === 'crescendo' ? 1 : wedge === 'diminuendo' ? -1 : wedge === 'stop' ? 0 : undefined });
+            const dir: Direction = {
+              at,
+              staff,
+              voice,
+              velocity,
+              dynamic,
+              wedge: wedge === 'crescendo' ? 1 : wedge === 'diminuendo' ? -1 : wedge === 'stop' ? 0 : undefined,
+            };
+            directions.push(dir);
+            if (isBetweenStaves) betweenStavesDirs.add(dir);
           }
-          if (words) addWords(directions, at, words, staff, voice);
+          if (words) {
+            const beforeLen = directions.length;
+            addWords(directions, at, words, staff, voice);
+            if (isBetweenStaves) {
+              for (let k = beforeLen; k < directions.length; k++) {
+                if (directions[k].staff && (directions[k].dynamic != null || directions[k].wedge != null)) {
+                  betweenStavesDirs.add(directions[k]);
+                }
+              }
+            }
+          }
         }
         if (tag === 'attributes') {
           const divTxt = child.querySelector('divisions')?.textContent;
@@ -921,6 +949,34 @@ export async function parseMusicXmlFile(file: File): Promise<ImportedScoreData> 
 
       if (tremolos) pairTremolos(tremolos, linked, silentHeads, PPQ, () => ++tremoloPair);
       partTick = maxMeasureEndTick;
+    }
+
+    // In two-staff piano MusicXML (MuseScore, Finale, music21, NIFC), shared
+    // grand-staff dynamics/wedges placed between the staves are encoded on
+    // staff 1 with placement="below" (or staff 2 with placement="above"). Apply
+    // them to both hands unless the other staff specifies an explicit
+    // conflicting marking at the same beat.
+    if (betweenStavesDirs.size) {
+      const explicit = directions.filter(
+        (d) => d.staff && (d.dynamic != null || d.velocity != null || d.wedge != null),
+      );
+      const shared: Direction[] = [];
+      for (const d of betweenStavesDirs) {
+        if (!d.staff) continue;
+        const isDyn = d.dynamic != null || d.velocity != null;
+        const isWedge = d.wedge != null;
+        const hasConflict = explicit.some(
+          (other) =>
+            other !== d &&
+            other.staff &&
+            other.staff !== d.staff &&
+            Math.abs(other.at - d.at) < 1e-4 &&
+            ((isDyn && (other.dynamic != null || other.velocity != null)) ||
+              (isWedge && other.wedge != null)),
+        );
+        if (!hasConflict) shared.push(d);
+      }
+      for (const d of shared) d.staff = undefined;
     }
 
     // Backup moves the cursor, not the scope of subsequent markings.

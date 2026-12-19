@@ -118,7 +118,10 @@ function readDirection(s: State, d: Direction) {
   const level = /^(sf|f)p$/.test(label) ? 'p' : label === 'sfpp' ? 'pp' : label;
   const pair = Object.hasOwn(dynamics, level) ? dynamics[level] : undefined;
   if (pair || (d.velocity != null && !attack)) {
-    const velocity = d.velocity ?? pair![1];
+    // Prefer the calibrated printed-dynamic curve when a standard dynamic mark
+    // is present; MusicXML converters often emit overly quiet <sound dynamics>
+    // percentages (e.g. p=44 -> vel 40, pp=31 -> vel 28).
+    const velocity = pair?.[1] ?? d.velocity!;
     s.level = { at, velocity, value: pair?.[0] ?? velocityFeature(velocity) };
     s.shape = { at, value: 0 };
   }
