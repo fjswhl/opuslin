@@ -52,14 +52,14 @@ export function RubatoStylePicker({
   return (
     <section
       className={`rubato-picker rubato-picker--${variant}`}
-      aria-label={t('大师演奏风格')}
+      aria-label={t('演奏气质')}
     >
       <div className="rubato-head">
         <h3 className="rubato-title">
           <Sparkles size={15} aria-hidden="true" />
           <span className="rubato-title-engine">OpuslinRubato</span>
           <span>·</span>
-          <span>{t('大师演奏风格')}</span>
+          <span>{t('演奏气质')}</span>
         </h3>
         {switching && (
           <span className="rubato-status" role="status" aria-live="polite">
@@ -69,7 +69,7 @@ export function RubatoStylePicker({
         )}
       </div>
 
-      <div className="rubato-pills" role="group" aria-label={t('大师演奏风格')}>
+      <div className="rubato-pills" role="group" aria-label={t('演奏气质')}>
         {FEATURED_RUBATO_STYLES.map((style) => (
           <Button
             key={style.key}
@@ -80,13 +80,13 @@ export function RubatoStylePicker({
             data-rubato-style={style.key}
             onClick={() => onChange(style.id)}
           >
-            {t(style.id === 0 ? style.shortKey : style.labelKey)}
+            {t(style.labelKey)}
           </Button>
         ))}
 
         <Select
           id={moreSelectId}
-          aria-label={t('更多大师')}
+          aria-label={t('更多风格')}
           size="sm"
           disabled={controlsDisabled}
           wrapperClassName="rubato-more-wrap"
@@ -96,7 +96,7 @@ export function RubatoStylePicker({
           valueLabel={
             isMoreSelected
               ? t(active.labelKey)
-              : t('更多大师（{0} 位）', MORE_RUBATO_STYLES.length)
+              : t('更多风格（{0} 种）', MORE_RUBATO_STYLES.length)
           }
           onValueChange={(raw) => {
             const parsed = Number(raw);
@@ -104,7 +104,7 @@ export function RubatoStylePicker({
           }}
         >
           <SelectOption value="more" hidden>
-            {t('更多大师（{0} 位）', MORE_RUBATO_STYLES.length)}
+            {t('更多风格（{0} 种）', MORE_RUBATO_STYLES.length)}
           </SelectOption>
           {MORE_RUBATO_STYLES.map((style) => (
             <SelectOption key={style.key} value={String(style.id)}>
@@ -159,12 +159,6 @@ export function RubatoStylePicker({
             <span>{t('鲜明强烈')}</span>
           </div>
         </div>
-      )}
-
-      {variant === 'panel' && (
-        <p className="rubato-footnote">
-          {t('风格标签参考钢琴家历史录音特征训练，与音乐家本人无关联。')}
-        </p>
       )}
     </section>
   );

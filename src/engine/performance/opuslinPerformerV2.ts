@@ -6,22 +6,22 @@ export const OPUSLIN_V2_TARGET_DIM = 6;
 export const OPUSLIN_V2_NUM_STYLES = 16;
 
 export const OPUSLIN_V2_STYLES = [
-  { id: 0, key: 'balanced', name: 'Balanced Concert Master', zh: '均衡大师（默认）' },
-  { id: 1, key: 'lang_lang', name: 'Lang Lang', zh: '郎朗风格' },
-  { id: 2, key: 'horowitz', name: 'Vladimir Horowitz', zh: '霍洛维茨风格' },
-  { id: 3, key: 'gould', name: 'Glenn Gould', zh: '古尔德风格' },
-  { id: 4, key: 'argerich', name: 'Martha Argerich', zh: '阿格里奇风格' },
-  { id: 5, key: 'richter', name: 'Sviatoslav Richter', zh: '里赫特风格' },
-  { id: 6, key: 'rubinstein', name: 'Arthur Rubinstein', zh: '鲁宾斯坦风格' },
-  { id: 7, key: 'pollini', name: 'Maurizio Pollini', zh: '波利尼风格' },
-  { id: 8, key: 'ashkenazy', name: 'Vladimir Ashkenazy', zh: '阿什肯纳齐风格' },
-  { id: 9, key: 'arrau', name: 'Claudio Arrau', zh: '阿劳风格' },
-  { id: 10, key: 'barenboim', name: 'Daniel Barenboim', zh: '巴伦博伊姆风格' },
-  { id: 11, key: 'brendel', name: 'Alfred Brendel', zh: '布伦德尔风格' },
-  { id: 12, key: 'schiff', name: 'András Schiff', zh: '席夫风格' },
-  { id: 13, key: 'gieseking', name: 'Walter Gieseking', zh: '吉泽金风格' },
-  { id: 14, key: 'uchida', name: 'Mitsuko Uchida', zh: '内田光子风格' },
-  { id: 15, key: 'pop_lyrical', name: 'Pop Lyrical', zh: '流行抒情风格' },
+  { id: 0, key: 'balanced', name: 'Concert Balanced', zh: '均衡音乐厅' },
+  { id: 1, key: 'dramatic_romantic', name: 'Dramatic Romantic', zh: '戏剧浪漫' },
+  { id: 2, key: 'thunderous_virtuoso', name: 'Thunderous Virtuoso', zh: '雷霆炫技' },
+  { id: 3, key: 'crisp_polyphonic', name: 'Crisp Polyphonic', zh: '明晰复调' },
+  { id: 4, key: 'fiery_passionate', name: 'Fiery Passionate', zh: '炽烈奔放' },
+  { id: 5, key: 'monumental_epic', name: 'Monumental Epic', zh: '宏大史诗' },
+  { id: 6, key: 'lyrical_singing', name: 'Lyrical Singing', zh: '典雅歌唱' },
+  { id: 7, key: 'architectural_precision', name: 'Architectural Precision', zh: '理性精准' },
+  { id: 8, key: 'warm_narrative', name: 'Warm Narrative', zh: '温润叙事' },
+  { id: 9, key: 'rich_poetic', name: 'Rich Poetic', zh: '厚重诗意' },
+  { id: 10, key: 'symphonic_tension', name: 'Symphonic Tension', zh: '交响张力' },
+  { id: 11, key: 'classical_poise', name: 'Classical Poise', zh: '知性古典' },
+  { id: 12, key: 'agile_contrapuntal', name: 'Agile Contrapuntal', zh: '灵动线条' },
+  { id: 13, key: 'impressionist_mist', name: 'Impressionist Mist', zh: '印象光影' },
+  { id: 14, key: 'luminous_delicate', name: 'Luminous Delicate', zh: '澄澈细腻' },
+  { id: 15, key: 'pop_lyrical', name: 'Pop Lyrical', zh: '流行抒情' },
 ] as const;
 
 export type OpuslinV2StyleId = (typeof OPUSLIN_V2_STYLES)[number]['id'];
