@@ -30,10 +30,10 @@
   }
   .record-header[data-browse=true] nav a.library-nav { display:grid; }
   .record-header[data-browse=true] nav a { font-size:clamp(12px,3.5vw,14px); padding:0; min-height:44px; }
-  html[lang=en] .record-header[data-browse=true] nav {
+  html:not([lang^="zh"]) .record-header[data-browse=true] nav {
     grid-template-columns:auto auto auto auto; justify-content:space-between;
   }
-  html[lang=en] .record-header[data-browse=true] nav a { font-size:clamp(11px,3.35vw,14px); }
+  html:not([lang^="zh"]) .record-header[data-browse=true] nav a { font-size:clamp(11px,3.2vw,14px); }
   .record-header[data-browse=true] nav a[aria-current] > i { inset:auto 18% -1px; }
   .record-header[data-browse=true] .record-search { grid-area:search; margin:14px 0 0; width:100%; }
   .record-header[data-detail=true] nav { display:none; }

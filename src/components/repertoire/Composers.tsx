@@ -5,7 +5,7 @@ import { useListReturn } from './useListReturn';
 import { lazy, Suspense, useMemo, useState } from 'react';
 import { ArrowLeft, ArrowRight, BookOpen, ChevronRight, Disc3, Play, Search, Shuffle } from 'lucide-react';
 import { label, useScores, type ComposerCatalogue } from '../../engine/presets';
-import { t, useLocale } from '../../i18n';
+import { isChineseLocale, t, useLocale, type MessageKey } from '../../i18n';
 import { composerHref } from '../../navigation';
 import { Jacket } from '../records/Artwork';
 import { Button } from '../ui/button';
@@ -59,7 +59,8 @@ function Directory({
   selected: string;
   catalogue: ComposerCatalogue;
 }) {
-  const chinese = useLocale() === 'zh-CN';
+  const locale = useLocale();
+  const chinese = isChineseLocale(locale);
   const [order, sort] = useState('size');
   const [page, show] = useState({ key: '', count: 24 });
   const key = order + '/' + search;
@@ -72,16 +73,16 @@ function Directory({
     const ids = new Set([...shelves.keys(), ...counts.keys()]);
     const terms = searchTerms(search);
     const data = [...ids].flatMap((id) => {
-      const { full, zh, short } = composerNames(id);
-      const names = searchTerms([id, full, zh, short].join(' '));
+      const { full, localized, aliases, short } = composerNames(id, locale);
+      const names = searchTerms([id, full, ...aliases, short].join(' '));
       if (!terms.every((word) => names.some((part) => part.startsWith(word)))) return [];
       const albums = shelves.get(id);
       const count = albums ? albums.reduce((n, a) => n + albumSize(a), 0) : counts.get(id)!;
-      return [{ id, name: (chinese && zh) || short, full, count, cover: albums?.[0] }];
+      return [{ id, name: localized || short, full, count, cover: albums?.[0] }];
     });
-    const collate = new Intl.Collator(chinese ? 'zh-CN' : 'en', { sensitivity: 'base' });
+    const collate = new Intl.Collator(locale, { sensitivity: 'base' });
     return data.sort((a, b) => (order === 'size' && b.count - a.count) || collate.compare(a.name, b.name));
-  }, [selected, shelves, catalogue.items, search, order, chinese]);
+  }, [selected, shelves, catalogue.items, search, order, locale]);
   if (selected || (preview && !rows.length)) return null;
   const Heading = preview ? 'h2' : 'h1';
   return (
@@ -167,8 +168,9 @@ function ComposerPage({
   openScore: Props['openScore'];
   more?: () => void;
 }) {
-  const chinese = useLocale() === 'zh-CN';
-  const { zh, full } = composerNames(id);
+  const locale = useLocale();
+  const chinese = isChineseLocale(locale);
+  const { localized, full } = composerNames(id, locale);
   const author = catalogueAuthor(id);
   const [catalogue, view] = useState(false);
   const { albumLimit, expand, trackLimit, extend, query, search, genre, setGenre, shelf, openAlbum } = useComposerAlbums(id);
@@ -178,7 +180,7 @@ function ComposerPage({
   const series = albums.find(album => album.cycle)?.cycle;
   const matches = inCycleOrder(tracks.filter((track) =>
     (!genre || track.genres?.includes(genre)) && (song?.(track.id) ?? terms.every((word) => track.searchable.includes(word)))), genre);
-  const name = (chinese && zh) || full;
+  const name = localized || full;
   const showWorks = !!author && (catalogue || !tracks.length);
   return (
     <article className="composer-page">
@@ -243,7 +245,7 @@ function ComposerPage({
                 <h2>{chinese ? t('作品集') : t('作品集与专辑')}</h2>
                 {series && <Button variant="secondary" asChild>
                   <a href={albumHref(series)} id={'composer-set-' + series.id} onClick={openAlbum}>
-                    {chinese ? series.name : series.en}<ArrowRight aria-hidden/>
+                    {t(series.name as MessageKey)}<ArrowRight aria-hidden/>
                   </a>
                 </Button>}
                 {albums.length > albumLimit && (
@@ -258,7 +260,7 @@ function ComposerPage({
                   <a className="set-card" key={a.id} id={'composer-album-' + a.id}
                     href={albumHref(a)} onClick={openAlbum}>
                     <Jacket {...albumArt(a)} />
-                    <strong>{albumTitle(a, chinese)}</strong>
+                    <strong>{albumTitle(a, locale)}</strong>
                     <small>{t('{0} 首可听', albumSize(a))}</small>
                   </a>
                 ))}
@@ -358,12 +360,12 @@ function Standalone({ id, openScore }: Pick<Props, 'id' | 'openScore'>) {
 }
 
 function Profile({ id, albums, openScore }: Pick<Props, 'id' | 'openScore'> & { albums?: Album[] }) {
-  const chinese = useLocale() === 'zh-CN';
+  const locale = useLocale();
   if (!albums && !id.startsWith('@')) return <Standalone id={id} openScore={openScore} />;
   const tracks = (albums ?? []).flatMap((album) =>
     album.tracks.flatMap((track) => {
       if (!track.scores.length) return [];
-      const name = trackTitle(track, chinese);
+      const name = trackTitle(track, locale);
       return [
         {
           id: track.scores[0][0],

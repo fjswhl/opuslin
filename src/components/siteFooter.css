@@ -28,9 +28,10 @@
 .footer-signature small { font-size: 12px; letter-spacing: .025em; }
 .site-footer nav, .site-footer nav > div {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: center;
-  column-gap: clamp(20px, 2.5vw, 40px);
+  column-gap: clamp(16px, 2.5vw, 40px);
 }
 .site-footer nav { font-size: 14px; }
 .site-footer nav > div + div::before {
@@ -45,20 +46,9 @@
 .site-footer nav a:is(:hover, :focus-visible, [aria-current]) { color: var(--red); }
 .footer-languages [data-slot=button]:focus-visible,
 .record-menu a[aria-current] { color: var(--red); }
-.footer-languages { display: flex; align-items: center; justify-self: end; }
-.footer-languages > svg { width: 16px; height: 16px; margin-right: 4px; }
-.footer-languages [data-slot=button] {
-  position: relative; min-width: 44px; min-height: 44px; padding: 0 8px; font-weight: 500;
-  font-size: 13px; border-radius: 6px;
-}
-.footer-languages [data-slot=button]:last-child { margin-right: -8px; margin-left: 4px; }
-.footer-languages [data-slot=button]:last-child::before {
-  content: ''; position: absolute; left: -2px; width: 1px; height: 11px; background: var(--line-2);
-}
-.footer-languages [aria-pressed=true] { color: var(--ink); font-weight: 720; }
-.footer-languages [aria-pressed=true]::after {
-  content: ''; height: 2px; width: 14px; background: var(--needle); position: absolute; bottom: 4px;
-}
+.footer-languages { display: flex; align-items: center; gap: 6px; justify-self: end; }
+.footer-languages > svg { width: 16px; height: 16px; flex: none; }
+.footer-languages .footer-locale-select { width: auto; min-height: 44px; font-weight: 500; font-size: 13px; background: none; }
 .site-footer[data-compact=true] { padding-block: 32px 22px; }
 .site-footer[data-compact=true] .footer-body { border-top: 1px solid var(--line); padding-top: 20px; }
 .site-footer[data-compact=true] nav { font-size: 13px; }
@@ -77,7 +67,8 @@
 @media (max-width: 760px) {
   .shell.has-footer { padding-bottom: calc(var(--player-h) + 4px + env(safe-area-inset-bottom)); }
   .site-footer { padding: 36px 0 24px; }
-  .footer-body { grid-template-columns: auto auto; row-gap: 16px; justify-content: space-between; }
+  .footer-body { grid-template-columns: minmax(0, auto) minmax(0, auto); row-gap: 16px; justify-content: space-between; }
+  .site-footer nav > div { column-gap: clamp(14px, 4.5vw, 28px); }
   .footer-staff { margin-bottom: 14px; }
   .footer-staff svg { width: 140px; }
   .footer-staff::before, .footer-staff::after { transform: translateY(2px); }

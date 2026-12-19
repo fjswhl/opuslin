@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react';
 import source from '../../../catalog/works/albums.json?url&no-inline';
-import { chineseComposerNames } from '../../../catalog/composers';
+import { allComposerSearchAliases, localizeCatalogText } from '../../../catalog/composerLocales';
 import { editionSearchNames, matchSong } from '../../../catalog/search';
+import { isChineseLocale, type Locale } from '../../i18n';
 import { useScoreStore } from '../../store/useScoreStore';
 import type { EditionArt } from '../records/coverDesign';
 import type { Work } from './types';
@@ -40,17 +41,24 @@ export function albumArt(album: Album, scoreId?: string) {
   return { scoreId, albumId: album.id, art: album.art, title: album.composer, subtitle: album.en || album.name };
 }
 
-export function albumTitle(album: Album, chinese: boolean) {
-  return chinese || !album.en ? album.name : album.en;
+function isZh(localeOrFlag: Locale | boolean): boolean {
+  return typeof localeOrFlag === 'boolean' ? localeOrFlag : isChineseLocale(localeOrFlag);
 }
-export function scoreTitle(score: Edition, chinese: boolean) {
-  return chinese || !score[2] ? score[1] : score[2];
+function localizedZh(text: string, localeOrFlag: Locale | boolean): string {
+  return typeof localeOrFlag === 'string' ? localizeCatalogText(text, localeOrFlag) : text;
 }
-export function trackTitle(track: Track, chinese: boolean) {
-  if (chinese && track.scores[0]?.[0] === 'mutopia_509') return 'E 小调第 19 夜曲';
-  if (chinese && track.scores[0]?.[0] === 'schumann_traumerei') return '梦幻曲';
-  if (track.name) return chinese ? track.name : track.en || track.name;
-  return scoreTitle(track.scores[0], chinese);
+
+export function albumTitle(album: Album, locale: Locale | boolean) {
+  return isZh(locale) || !album.en ? localizedZh(album.name, locale) : album.en;
+}
+export function scoreTitle(score: Edition, locale: Locale | boolean) {
+  return isZh(locale) || !score[2] ? localizedZh(score[1], locale) : score[2];
+}
+export function trackTitle(track: Track, locale: Locale | boolean) {
+  if (isZh(locale) && track.scores[0]?.[0] === 'mutopia_509') return localizedZh('E 小调第 19 夜曲', locale);
+  if (isZh(locale) && track.scores[0]?.[0] === 'schumann_traumerei') return localizedZh('梦幻曲', locale);
+  if (track.name) return isZh(locale) ? localizedZh(track.name, locale) : track.en || track.name;
+  return scoreTitle(track.scores[0], locale);
 }
 export function albumHref(album: Pick<Album, 'id'>) {
   return '/albums/' + album.id;
@@ -59,13 +67,51 @@ export function albumSize(album: Album) {
   return album.tracks.filter(t => t.scores.length > 0).length;
 }
 
-// Separate words, Han characters and whole numbers, so 肖邦夜曲 and Op.9 work
-// across title boundaries without treating Op.90 as a match for Op.9.
+const SEARCH_SYNONYMS: readonly [RegExp, string][] = [
+  [/平均律钢琴曲集|平均律鋼琴曲集|平均律|평균율|wohltemperierte/g, ' wtc '],
+  [/第一册|第1册|第一冊|第1冊|第1巻|1권/g, ' i '],
+  [/第二册|第2册|第二冊|第2冊|第2巻|2권/g, ' ii '],
+  [/ノクターン|녹턴/g, ' nocturne '],
+  [/ソナタ|소나타|klaviersonate|sonate/g, ' sonata '],
+  [/プレリュード|전주곡|praludium|prelude/g, ' prelude '],
+  [/エチュード|練習曲|에튀드|연습곡|etude/g, ' etude '],
+  [/ワルツ|왈츠|walzer|valse/g, ' waltz '],
+  [/マズルカ|마주르카/g, ' mazurka '],
+  [/ポロネーズ|폴로네이즈/g, ' polonaise '],
+  [/バラード|발라드/g, ' ballade '],
+  [/スケルツォ|스케르초/g, ' scherzo '],
+  [/即興曲|즉흥곡/g, ' impromptu '],
+  [/変奏曲|變奏曲|변주곡/g, ' variation '],
+  [/組曲|모음곡/g, ' suite '],
+  [/フーガ|푸가|fuge/g, ' fugue '],
+  [/インヴェンション|인벤션/g, ' invention '],
+  [/月光|월광|mondschein/g, ' moonlight '],
+  [/月の光|달빛/g, ' clair de lune '],
+  [/悲愴|비창/g, ' pathetique '],
+  [/幻想即興曲|환상즉흥곡/g, ' fantaisie impromptu '],
+  [/トロイメライ|트로이메라이/g, ' traumerei '],
+  [/エリーゼのために|엘리제를 위하여|給愛麗絲/g, ' fur elise '],
+  [/ゴルトベルク|골드베르크|郭德堡/g, ' goldberg '],
+  [/ジムノペディ|짐노페디/g, ' gymnopedie '],
+  [/無言歌|無詞歌|무언가|lieder ohne worte/g, ' songs without words '],
+  [/前奏曲/g, ' prelude '],
+  [/夜曲/g, ' nocturne '],
+  [/奏鳴曲/g, ' sonata '],
+  [/圓舞曲/g, ' waltz '],
+];
+
+// Separate words, Han characters, Kana/Hangul words and whole numbers, so CJK
+// and European queries match across title boundaries without Op.90 matching Op.9.
+// Fold diacritics on Latin segments only so Hangul syllables and Kana dakuten stay intact.
 export function searchTerms(text: string) {
-  return text.normalize('NFKD').replace(/\p{M}/gu, '').toLowerCase().replaceAll('ł', 'l')
-    .replace(/opus/g, 'op').replace(/\bkv(?=\W*\d)/g, 'k').replace(/平均律钢琴曲集|平均律/g, ' wtc ')
-    .replace(/第一册|第1册/g, ' i ').replace(/第二册|第2册/g, ' ii ')
-    .match(/\d+|[\p{Script=Han}]|[\p{Script=Latin}]+/gu) ?? [];
+  let norm = text.normalize('NFC').toLowerCase();
+  for (const [pattern, replacement] of SEARCH_SYNONYMS) norm = norm.replace(pattern, replacement);
+  norm = norm
+    .replace(/\p{Script=Latin}+/gu, (word) => word.normalize('NFKD').replace(/\p{M}/gu, ''))
+    .replaceAll('ł', 'l')
+    .replace(/opus/g, 'op')
+    .replace(/\bkv(?=\W*\d)/g, 'k');
+  return norm.match(/\d+|[\p{Script=Han}]|[\p{Script=Hiragana}\p{Script=Katakana}ー]+|[\p{Script=Hangul}]+|[\p{Script=Latin}]+/gu) ?? [];
 }
 
 export function searchable(values: (string | undefined)[]) {
@@ -83,7 +129,7 @@ function indexAlbums(albums: Album[], covers: Record<string, EditionArt>) {
     const extras = [...(album.whole ?? []), ...(album.excerpt ?? [])];
     for (const [id] of extras) byScore.set(id, album);
     composers.set(album.composer, (composers.get(album.composer) ?? 0) + 1);
-    const head = searchable([album.composer, chineseComposerNames[album.composer], album.name, album.en,
+    const head = searchable([album.composer, ...allComposerSearchAliases(album.composer), album.name, album.en,
       ...(album.collections ?? []), ...extras.flatMap(editionSearchNames),
       album.id.startsWith('bach-wtc-') ? album.id : '']);
     const tracks = album.tracks.map(track => {
@@ -141,7 +187,7 @@ export function matchAlbums(index: AlbumIndex, term: string, composer: string) {
   if (words.length) {
     for (const album of index.cycles.values()) {
       if (composer && album.composer !== composer) continue;
-      const head = searchable([album.composer, chineseComposerNames[album.composer], album.name, album.en]);
+      const head = searchable([album.composer, ...allComposerSearchAliases(album.composer), album.name, album.en]);
       if (words.every(word => head.includes(word))) direct.push(album);
     }
   }

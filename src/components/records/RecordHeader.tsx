@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
-import { AudioLines, BookOpen, CodeXml, Disc3, Info, Mail, LibraryBig, Menu, Mic, Plus, Search, User, Users, X } from 'lucide-react';
+import { AudioLines, BookOpen, CodeXml, Disc3, Globe2, Info, Mail, LibraryBig, Menu, Mic, Plus, Search, User, Users, X } from 'lucide-react';
 import { Popover } from 'radix-ui';
-import { t, setLocale, useLocale, type Locale } from '../../i18n';
+import { isChineseLocale, LOCALE_LABELS, setLocale, SUPPORTED_LOCALES, t, useLocale, type Locale } from '../../i18n';
 import { currentUrl, helpPath, linkUrl, pageTitles, type Page } from '../../navigation';
 import { AppAvailability } from '../AppAvailability';
 import { Button } from '../ui/button';
@@ -71,7 +71,7 @@ export function RecordHeader({
           <i aria-hidden="true" />
         </a>
         <a href="/composers" onClick={goHome} className="wide-nav library-nav" aria-current={page === 'composers' ? 'page' : undefined}>
-          {language === 'en' ? t('作曲家目录') : t('作曲家')}
+          {!isChineseLocale(language) ? t('作曲家目录') : t('作曲家')}
           <i aria-hidden="true" />
         </a>
         <a
@@ -98,7 +98,7 @@ export function RecordHeader({
           <i aria-hidden="true" />
         </a>
         <a className="wide-nav" href="/transcribe" aria-current={page === 'transcribe' ? 'page' : undefined}>
-          {language === 'en' ? t('在线扒谱') : t('听音扒谱')}
+          {!isChineseLocale(language) ? t('在线扒谱') : t('听音扒谱')}
           <i aria-hidden="true" />
         </a>
       </nav>
@@ -132,12 +132,11 @@ export function RecordHeader({
           value={language}
           onValueChange={(value) => setLocale(value as Locale)}
         >
-          <SelectOption value="zh-CN" lang="zh-CN">
-            中文
-          </SelectOption>
-          <SelectOption value="en" lang="en">
-            English
-          </SelectOption>
+          {SUPPORTED_LOCALES.map((loc) => (
+            <SelectOption key={loc} value={loc} lang={loc}>
+              {LOCALE_LABELS[loc]}
+            </SelectOption>
+          ))}
         </Select>
         {hasAccount && (
           <Button className="account-link" asChild variant="ghost" size="icon">
@@ -204,16 +203,30 @@ export function RecordHeader({
                   {t(pageTitles.about)}
                 </a>
               </nav>
-              <Button
-                className="menu-language"
-                variant="outline"
-                onClick={() => {
-                  setLocale(language === 'en' ? 'zh-CN' : 'en');
-                  setMenuOpen(false);
-                }}
-              >
-                {language === 'en' ? '中文' : 'English'}
-              </Button>
+              <div className="menu-language" role="group" aria-label={t('界面语言')}>
+                <span className="menu-language-head">
+                  <Globe2 size={14} aria-hidden="true" />
+                  {t('界面语言')}
+                </span>
+                <div className="menu-language-list">
+                  {SUPPORTED_LOCALES.map((loc) => (
+                    <Button
+                      key={loc}
+                      variant={language === loc ? 'secondary' : 'outline'}
+                      size="sm"
+                      lang={loc}
+                      data-locale={loc}
+                      aria-pressed={language === loc}
+                      onClick={() => {
+                        setLocale(loc);
+                        setMenuOpen(false);
+                      }}
+                    >
+                      {LOCALE_LABELS[loc]}
+                    </Button>
+                  ))}
+                </div>
+              </div>
             </Popover.Content>
           </Popover.Portal>
         </Popover.Root>

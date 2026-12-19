@@ -1,6 +1,6 @@
 import { ConfirmAction, LibraryUsage, PolicyLinks, type Usage } from './AccountControls';
 import { Jacket, Vinyl } from './records/Artwork';
-import { message, errorText, display, type DisplayText, LocalizedError, t, getLocale } from '../i18n';
+import { message, errorText, display, type DisplayText, LocalizedError, t, getLocale, useLocale, type Locale } from '../i18n';
 import { useEffect, useRef, useState } from 'react';
 import { ArrowUpRight, BookOpen, Download, FileMusic, LibraryBig, Link2, LockKeyhole, LogOut, MoreHorizontal, Unlink, X } from 'lucide-react';
 import type { ReactNode } from 'react';
@@ -12,7 +12,18 @@ import { navigate as navigateRoute } from '../navigation';
 import { useScoreStore } from '../store/useScoreStore';
 
 import { ClerkFailed, ClerkProvider, SignIn, useAuth, useClerk, useUser } from '@clerk/react';
-import { zhCN } from '@clerk/localizations/zh-CN';
+
+type ClerkLocalization = typeof import('@clerk/localizations/zh-CN').zhCN;
+
+const clerkLocaleLoaders: Partial<Record<Locale, () => Promise<ClerkLocalization>>> = {
+  'zh-CN': () => import('@clerk/localizations/zh-CN').then((m) => m.zhCN),
+  'zh-TW': () => import('@clerk/localizations/zh-TW').then((m) => m.zhTW),
+  ja: () => import('@clerk/localizations/ja-JP').then((m) => m.jaJP),
+  ko: () => import('@clerk/localizations/ko-KR').then((m) => m.koKR),
+  de: () => import('@clerk/localizations/de-DE').then((m) => m.deDE),
+  fr: () => import('@clerk/localizations/fr-FR').then((m) => m.frFR),
+};
+const clerkLocaleCache: Partial<Record<Locale, ClerkLocalization>> = {};
 interface Item { created_at: number; id: string; title: string; filename: string; has_performance: number; has_audio: number; take_label: string | null; share_id: string | null }
 interface Draft { title: string; source?: File; notation?: Blob; performance?: Uint8Array<ArrayBuffer>; takeLabel?: string }
 type Intent = 'editor' | 'studio';
@@ -69,7 +80,19 @@ function navigate(to: string) {
 }
 
 export function AccountProvider({publishableKey, children, recovery}: {publishableKey:string; children:ReactNode; recovery?:ReactNode}) {
-  const base = getLocale() === 'zh-CN' ? zhCN : undefined;
+  const locale = useLocale();
+  const [base, setBase] = useState<ClerkLocalization | undefined>(() => clerkLocaleCache[locale]);
+  useEffect(() => {
+    const load = clerkLocaleLoaders[locale];
+    if (!load) { setBase(undefined); return; }
+    if (clerkLocaleCache[locale]) { setBase(clerkLocaleCache[locale]); return; }
+    let active = true;
+    void load().then((loc) => {
+      clerkLocaleCache[locale] = loc;
+      if (active) setBase(loc);
+    }).catch(() => {});
+    return () => { active = false; };
+  }, [locale]);
   const localization = {
     ...base,
     signIn:{...base?.signIn, start:{...base?.signIn?.start, title:t("登录 Opuslin"),titleCombined:t("登录 Opuslin")}},

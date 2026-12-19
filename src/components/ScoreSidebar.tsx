@@ -118,7 +118,7 @@ export function ScoreSidebar({
   const album = playback?.albumId ? index?.byId.get(playback.albumId) : index?.byScore.get(selectedPresetId);
   const pending = loading && !score;
   const edition = pending && album?.tracks.flatMap(track => track.scores).find(s => s[0] === selectedPresetId);
-  const pieceTitle = pending && cover < 0 ? (edition ? scoreTitle(edition, getLocale() === 'zh-CN') : '') : title;
+  const pieceTitle = pending && cover < 0 ? (edition ? scoreTitle(edition, getLocale()) : '') : title;
   const composer = score?.composer ? <a className="composer-link" href={composerHref(score.composer)}>
     {artist}<ArrowUpRight size={14} aria-hidden/>
   </a> : pending ? album?.composer : artist;

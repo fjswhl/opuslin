@@ -47,7 +47,7 @@ def choose_language(page, value):
         choose_option(trigger, value)
     elif trigger.get_attribute("data-value") != value:
         page.locator(".menu-trigger").click()
-        page.locator(".menu-language").click()
+        page.locator(f'.menu-language [data-locale={json.dumps(str(value))}]').click()
 
 
 def midi_download(page):

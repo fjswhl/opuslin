@@ -26,7 +26,7 @@ interface Props {
 const pageSize = 20;
 
 export default function AlbumBrowser({id, search, changeSearch, preview, openScore}: Props) {
-  const chinese = useLocale() === 'zh-CN';
+  const locale = useLocale();
   const {index, failed, retry} = useAlbumIndex();
   const [genre, setGenre] = useState('');
   const [artist, setArtist] = useState('');
@@ -36,7 +36,7 @@ export default function AlbumBrowser({id, search, changeSearch, preview, openSco
   const matches = useMemo(() => index ? matchAlbums(index,search,artist)
     .filter(a => !genre || a.tracks.some(tr => trackGenres(a,tr).includes(genre))) : [], [index,search,artist,genre]);
   const composers = useMemo(() => index ? [...index.composers].sort(([a],[b]) =>
-    composerName(a).localeCompare(composerName(b), chinese ? 'zh-CN' : 'en')) : [], [index,chinese]);
+    composerName(a).localeCompare(composerName(b), locale)) : [], [index, locale]);
   const remember = useListReturn(!!id);
   function move(delta: number) {
     setPosition({key, offset:offset+delta});
@@ -92,7 +92,7 @@ export default function AlbumBrowser({id, search, changeSearch, preview, openSco
           onClick={remember}>
           <Jacket {...albumArt(album)}/>
           <div>
-            <strong>{albumTitle(album, chinese)}</strong>
+            <strong>{albumTitle(album, locale)}</strong>
             <small>{composerName(album.composer)} · <Count album={album}/></small>
           </div>
           {preview && <ChevronRight aria-hidden/>}

@@ -1,4 +1,5 @@
 import type { AccountEnv } from './auth';
+import { resolveLocale, workerMessage } from './i18n';
 
 const privateHeaders = {
   'Cache-Control': 'private, no-store',
@@ -59,13 +60,13 @@ export async function sharedPerformance(request: Request, env: AccountEnv): Prom
   if (row && !row.audio_sha256 && match) return new Response(null, {status:302, headers:{
     ...privateHeaders, Location:'/studio/'+match[1], 'Referrer-Policy':'no-referrer',
   }});
-  const en = /^en\b/i.test(request.headers.get('accept-language') ?? '');
-  const title = row ? escapeText(row.title) : en ? 'Performance unavailable' : '这场演奏暂不可用';
-  const html = `<!doctype html><html lang="${en?'en':'zh-CN'}"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="color-scheme" content="light"><meta name="text-scale" content="scale">
+  const locale = resolveLocale(request.headers.get('accept-language'), 'en');
+  const title = row ? escapeText(row.title) : workerMessage(locale, '这场演奏暂不可用');
+  const html = `<!doctype html><html lang="${locale}"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="color-scheme" content="light"><meta name="text-scale" content="scale">
 <title>${title} · Opuslin</title><link rel="icon" href="/icons/opuslin.svg"><style>
 *{box-sizing:border-box}body{margin:0;background:#fbf7ee;color:#211f1c;font:1rem/1.5 system-ui,sans-serif}main{width:min(90%,620px);margin:clamp(3rem,12dvh,9rem) auto}a{color:inherit;font-weight:600;text-underline-offset:4px}a:focus-visible,audio:focus-visible{outline:3px solid #ab3018;outline-offset:5px}
 article{margin-top:1.5rem;padding:clamp(1.4rem,5vw,3rem);background:#fffaf1;border:1px solid #e5dacb;border-top:5px solid #e14821;border-radius:9px}h1{margin:0;font:500 clamp(2rem,1rem + 4vw,3.5rem)/1.15 Georgia,serif;overflow-wrap:anywhere}p{color:#64594f;overflow-wrap:anywhere}audio{display:block;width:100%;margin-top:2rem}
-</style><main><a href="/"><img src="/icons/opuslin-signature.svg" width="146" height="35" alt="Opuslin"></a><article><h1>${title}</h1>${row && match ? `<p>${escapeText(row.take_label || '')}</p><audio controls preload="metadata" aria-label="${en?'Performance':'演奏录音'}" src="/p/${match[1]}/audio"></audio>` : `<p>${en?'This link is invalid or sharing has ended.':'链接无效，或作者已取消分享。'}</p>`}</article></main></html>`;
+</style><main><a href="/"><img src="/icons/opuslin-signature.svg" width="146" height="35" alt="Opuslin"></a><article><h1>${title}</h1>${row && match ? `<p>${escapeText(row.take_label || '')}</p><audio controls preload="metadata" aria-label="${workerMessage(locale, '演奏录音')}" src="/p/${match[1]}/audio"></audio>` : `<p>${workerMessage(locale, '链接无效，或作者已取消分享。')}</p>`}</article></main></html>`;
   const responseHeaders: Record<string, string> = {
     ...privateHeaders,
     'Content-Type': 'text/html; charset=utf-8',

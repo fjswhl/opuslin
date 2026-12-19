@@ -7,6 +7,7 @@ import './mobile.css';
 import './scoreBook.css';
 import { App } from './App';
 import { startPwa } from './components/AppAvailability';
+import { initLocale } from './i18n';
 import { NAVIGATE_EVENT, navigate, normalizeInitialUrl } from './navigation';
 import { recordHref } from './store/listeningHistory';
 import { useRecords } from './store/recordPlayer';
@@ -29,8 +30,10 @@ window.addEventListener('hashchange', handleKeyLink);
 window.addEventListener(NAVIGATE_EVENT, handleKeyLink);
 
 startPwa();
-createRoot(document.getElementById('root')!).render(
-  <StrictMode>
-    <App />
-  </StrictMode>,
-);
+void initLocale().finally(() => {
+  createRoot(document.getElementById('root')!).render(
+    <StrictMode>
+      <App />
+    </StrictMode>,
+  );
+});

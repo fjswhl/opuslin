@@ -20,16 +20,19 @@ export function listeningPages() {
       const html = bundle['index.html'].source;
       const emit = (path, title, note, image) => {
         const source = html
-          .replaceAll('Opuslin 谱林 · 看见音乐', meta(title))
-          .replaceAll('在 Opuslin 谱林聆听古典钢琴，跟着乐谱听完整演奏，也可以导入、制作与分享自己的音乐。', meta(note))
+          .replaceAll('Opuslin · See the Music', meta(title))
+          .replaceAll('Listen to complete classical piano performances on Opuslin, follow the score and harmony in real time, or import, shape and share your own music.', meta(note))
           .replaceAll('https://opuslin.uk/"', 'https://opuslin.uk/' + path + '"')
           .replaceAll('/social/opuslin.jpg', '/social/' + image + '.jpg');
         this.emitFile({type:'asset',fileName:path+'index.html',source});
       };
-      emit('listen/', '六首钢琴曲，六种听法 · Opuslin', '从巴赫到萨蒂，听六首完整演奏，跟着乐谱发现旋律里的细节。', 'opuslin');
-      for (const a of albums)
-        emit('listen/' + a.score + '/v1/', a.artist + ' · ' + a.title + ' ' + a.opus + ' | Opuslin',
-          a.note + ' ' + titles[a.title] + ' · Listen and follow the score.', a.score);
+      emit('listen/', 'Six ways to listen · Opuslin', 'From Bach to Satie, listen to six complete piano performances and follow the score in real time.', 'opuslin');
+      for (const a of albums) {
+        const titleEn = titles[a.title] ?? a.title;
+        const noteEn = titles[a.note] ?? a.note;
+        emit('listen/' + a.score + '/v1/', a.artist + ' · ' + titleEn + ' ' + a.opus + ' | Opuslin',
+          noteEn + ' Listen and follow the score on Opuslin.', a.score);
+      }
     },
   };
 }

@@ -15,7 +15,17 @@ export const HOME_PATH = '/';
 export const NAVIGATE_EVENT = 'opuslin:navigate';
 export const SYNC_ROUTE_EVENT = 'opuslin:sync-route';
 
-export const helpPath = (language: Locale) => (language === 'en' ? '/help/en/' : '/help/');
+const HELP_PATHS: Record<Locale, string> = {
+  'zh-CN': '/help/',
+  'zh-TW': '/help/zh-tw/',
+  en: '/help/en/',
+  ja: '/help/ja/',
+  ko: '/help/ko/',
+  de: '/help/de/',
+  fr: '/help/fr/',
+};
+
+export const helpPath = (language: Locale) => HELP_PATHS[language] ?? '/help/en/';
 
 export const pageTitles = {
   library: '发现',

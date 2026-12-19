@@ -38,7 +38,12 @@ function licensePage() {
 const documents = new Map([
   ['/licenses/index.html', licensePage],
   ['/help/index.html', () => helpPage('zh-CN',read('scripts/legal.css'))],
+  ['/help/zh-tw/index.html', () => helpPage('zh-TW',read('scripts/legal.css'))],
   ['/help/en/index.html', () => helpPage('en',read('scripts/legal.css'))],
+  ['/help/ja/index.html', () => helpPage('ja',read('scripts/legal.css'))],
+  ['/help/ko/index.html', () => helpPage('ko',read('scripts/legal.css'))],
+  ['/help/de/index.html', () => helpPage('de',read('scripts/legal.css'))],
+  ['/help/fr/index.html', () => helpPage('fr',read('scripts/legal.css'))],
   ['/licenses/AGPL-3.0.txt', () => read('LICENSE')],
   ['/notices/npm.txt', packageNotices],
   ['/notices/scores.txt', scoreNotices],

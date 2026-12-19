@@ -15,7 +15,7 @@ parser.add_argument('--manifest',type=Path,help='Verify every published file and
 args = parser.parse_args()
 with sync_playwright() as pw:
     browser = pw.chromium.launch(channel=os.getenv('PIANORA_BROWSER','chrome'))
-    page = browser.new_page(viewport={'width':390,'height':844})
+    page = browser.new_page(viewport={'width':390,'height':844}, locale='zh-CN')
     base = args.url.rstrip('/')
     def pages(endpoint, **query):
         rows = []

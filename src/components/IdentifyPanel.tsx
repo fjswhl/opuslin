@@ -17,7 +17,8 @@ import {
 import { composerName } from '../engine/presets';
 import type { ScoreIdentifySession } from '../engine/scoreIdentify/client';
 import type { IdentifyCandidate, IdentifyInputSource, IdentifySnapshot } from '../engine/scoreIdentify/types';
-import { getLocale, useLocale } from '../i18n';
+import { isChineseLocale, t, useLocale, type MessageKey } from '../i18n';
+import { localizeCatalogText } from '../../catalog/composerLocales';
 import { navigate, standHref } from '../navigation';
 import { positionKey } from './music/standBook';
 import { Jacket } from './records/Artwork';
@@ -50,72 +51,8 @@ interface HistoryItem {
   identifiedAt: number;
 }
 
-const EN = {
-  '古典钢琴听音识曲': 'URTEXT ACOUSTIC GALLERY',
-  '听音识曲': 'Identify piece',
-  '声音来源': 'Input source',
-  '麦克风': 'Microphone',
-  '电脑声音': 'System audio',
-  'MIDI 电钢': 'MIDI piano',
-  '点击开始听音': 'Start listening',
-  '停止听音': 'Stop listening',
-  '轻点中央印盘开始听音': 'Tap the center seal to begin listening',
-  '正在唤醒本地听音引擎…': 'Preparing on-device neural ear…',
-  '正在等待钢琴声 · 人声与节拍器会自动忽略': 'Waiting for piano sound · speech & metronomes ignored',
-  '正在捕捉旋律与和声…': 'Listening to melody & harmony…',
-  '持续听音识曲中 · 实时跟踪旋律与和声': 'Listening continuously · tracking melody & harmony',
-  '正在识别下一首…': 'Listening for the next piece…',
-  '已识别曲目 · 轻点印盘可继续连续听音': 'Piece identified · tap seal to continue listening',
-  '听音识曲暂时不可用': 'Audio identification unavailable',
-  '暂停中': 'Paused',
-  '已听取 {0} 秒': '{0}s heard',
-  '{0} 个音符': '{0} notes',
-  '全站 {0} 首古典钢琴谱': '{0} classical piano scores',
-  '任意中间小节与慢练均可认': 'Start at any bar or half tempo',
-  '连续多首识曲 · 纯端侧离线运行': 'Continuous · 100% on-device offline',
-  '等待钢琴声响起': 'Ready when you play',
-  '正在全库比对旋律与和声…': 'Searching the classical catalog…',
-  '弹奏或播放 5–8 秒任意古典钢琴段落，识别结果、唱片版画与对应小节将实时呈现在此处。':
-    'Play or stream 5–8 seconds of any classical piano passage. The matched work, cover print, and bar position appear here live.',
-  '按空格键可快速开始或停止，切换弹奏下一首将自动更新。':
-    'Press Space to start or stop. Switch pieces anytime for continuous updates.',
-  '已识别': 'Matched',
-  '已识别曲目': 'Piece identified',
-  '识别中': 'Matching',
-  '第 {0} 小节': 'Bar {0}',
-  '第 {0} / {1} 小节': 'Bar {0} / {1}',
-  '连续识曲中': 'Continuous',
-  '在谱架打开': 'Open on Stand',
-  '在演奏室试听': 'Open in Studio',
-  '演奏室': 'Studio',
-  '谱架': 'Stand',
-  '再试一次': 'Try again',
-  '其他相近作品': 'Other close matches',
-  '曲目特点': 'Highlights',
-  '当前曲目区分度高，暂无其他相近候选': 'Clear standalone match — no close alternatives.',
-  '最近识别': 'Recently identified',
-  '当前': 'Now',
-  '清空': 'Clear',
-  '刚刚': 'Just now',
-  '{0} 分钟前': '{0}m ago',
-  '{0} 小时前': '{0}h ago',
-  '{0} 天前': '{0}d ago',
-  '未匹配到曲库作品': 'No catalog match yet',
-  '暂未在古典钢琴曲库中匹配到这段演奏，可以靠近琴声再弹一段 6–8 秒的清晰乐句。':
-    'Could not match this excerpt in the classical piano catalog. Try 6–8 seconds of a clear phrase closer to the piano.',
-  '去听音扒谱直接扒成乐谱': 'Transcribe directly instead',
-  '请允许浏览器使用麦克风后重试。': 'Please allow microphone access in your browser and try again.',
-  '未检测到可用的麦克风设备。': 'No microphone device was detected.',
-  '改用电脑声音': 'Use system audio',
-  '重新授权并重试': 'Try again',
-  '实时听到的琴键': 'Live heard piano keys',
-} as const;
-
-type CopyKey = keyof typeof EN;
-
-function ti(key: CopyKey, ...values: (string | number)[]): string {
-  const tpl: string = getLocale() === 'en' ? EN[key] : key;
-  return tpl.replace(/\{(\d+)\}/g, (_, i) => String(values[Number(i)] ?? ''));
+function ti(key: MessageKey, ...values: (string | number)[]): string {
+  return t(key, ...values);
 }
 
 function formatPitch(midi: number): string {
@@ -468,9 +405,11 @@ export default function IdentifyPanel({ openScore }: Props) {
   const activePitches = snapshot.activePitches ?? [];
   const haloScale = running && snapshot.listeningActive ? 1 + Math.min(0.28, snapshot.level * 0.36) : 1;
 
-  const primaryTitle = (c: { titleZh: string; titleEn: string }) => (locale === 'en' && c.titleEn ? c.titleEn : c.titleZh);
+  const chinese = isChineseLocale(locale);
+  const primaryTitle = (c: { titleZh: string; titleEn: string }) =>
+    !chinese && c.titleEn ? c.titleEn : localizeCatalogText(c.titleZh, locale);
   const secondaryTitle = (c: { titleZh: string; titleEn: string }) => {
-    if (locale === 'en') return c.titleZh && c.titleZh !== c.titleEn ? c.titleZh : '';
+    if (!chinese) return '';
     return c.titleEn && c.titleEn !== c.titleZh ? c.titleEn : '';
   };
 

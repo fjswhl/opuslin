@@ -3,7 +3,8 @@ import { albumArt, useAlbumIndex } from '../repertoire/albumIndex';
 import { localizeScore, normalizeSearch, scoreSearchNames, searchTerms } from '../../../catalog/search';
 import { useEffect, useState } from 'react';
 import { ArrowUpRight, AudioLines, BookOpen, Disc3, Play, Trash2, History } from 'lucide-react';
-import { t, useLocale } from '../../i18n';
+import { isChineseLocale, t, useLocale } from '../../i18n';
+import { localizeCatalogText } from '../../../catalog/composerLocales';
 import { navigate } from '../../navigation';
 import { composerName } from '../../engine/presets';
 import { listRecords, readRecord, removeRecord, type LocalRecord } from '../../store/localRecords';
@@ -97,7 +98,8 @@ export default function MyPerformances({
   }
   for (const favorite of favorites) {
     const f = localizeScore(favorite);
-    group((locale === 'en' ? f.displayNameEn || f.nameEn : '') || f.displayName || f.name, f.id).favorite = f;
+    const title = (!isChineseLocale(locale) ? f.displayNameEn || f.nameEn : '') || localizeCatalogText(f.displayName || f.name, locale);
+    group(title, f.id).favorite = f;
   }
   for (const row of saved) group(row.work || row.title, row.pieceId).records.push(row);
   for (const row of history) group(row.title, row.pieceId).recent.push(row);

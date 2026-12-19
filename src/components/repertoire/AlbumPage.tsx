@@ -3,7 +3,7 @@ import { ArrowRight, BookOpen, ChevronDown, ChevronRight, Disc3, Play } from 'lu
 import { composerName } from '../../engine/presets';
 import { composerHref } from '../../navigation';
 import type { AlbumPlayback } from '../../store/useScoreStore';
-import { t, useLocale } from '../../i18n';
+import { isChineseLocale, t, useLocale, type MessageKey } from '../../i18n';
 import { Button } from '../ui/button';
 import { Select, SelectOption } from '../ui/select';
 import { AlbumCover } from './AlbumCover';
@@ -33,7 +33,8 @@ interface Props {
 }
 
 export function AlbumPage({album, openScore, work, part = 0}: Props) {
-  const chinese = useLocale() === 'zh-CN';
+  const locale = useLocale();
+  const chinese = isChineseLocale(locale);
   const [expanded, expand] = useState(false);
   const [chosen, choose] = useState(part);
   const [versions, setVersions] = useState<Record<number,string>>({});
@@ -43,7 +44,7 @@ export function AlbumPage({album, openScore, work, part = 0}: Props) {
   const playable = tracks.flatMap(track => track.selected ? [track.selected[0]] : []);
   const pages = new Set(tracks.map(track => track.page));
   const common = pages.size === 1 && tracks[0].page;
-  const title = albumTitle(album, chinese);
+  const title = albumTitle(album, locale);
   const {remember} = useBrowseReturn(null, title, true, '');
   const groups = tracks.flatMap(({source},i) => source && tracks[i-1]?.source !== source ?
     [{source, start:i+1}] : []);
@@ -87,7 +88,7 @@ export function AlbumPage({album, openScore, work, part = 0}: Props) {
             }}>
             <SelectOption value="" hidden>{t('按作品号定位')}</SelectOption>
             {groups.map(({source,start}) => <SelectOption value={start} key={source.id}>
-              {albumTitle(source,chinese)}
+              {albumTitle(source, locale)}
             </SelectOption>)}
           </Select> : <Button variant="outline" disabled={!playable.length}
             onClick={() => openScore(tracks[chosen-1]?.selected?.[0] ?? playable[0], true,
@@ -95,10 +96,10 @@ export function AlbumPage({album, openScore, work, part = 0}: Props) {
             <BookOpen aria-hidden/>{t('跟谱听')}</Button>}
           {[...(album.whole ?? []), ...(album.excerpt ?? [])].map(score => (
             <div className="set-whole" key={score[0]}>
-              <Button variant="outline" title={scoreTitle(score, chinese)} onClick={() => openScore(score[0], true)}>
+              <Button variant="outline" title={scoreTitle(score, locale)} onClick={() => openScore(score[0], true)}>
                 <Play aria-hidden/>{t(album.excerpt?.includes(score) ? '播放主题节选' : '播放全曲谱本')}
               </Button>
-              <StandLink id={score[0]} name={scoreTitle(score, chinese)} />
+              <StandLink id={score[0]} name={scoreTitle(score, locale)} />
             </div>
           ))}
         </div>
@@ -110,13 +111,13 @@ export function AlbumPage({album, openScore, work, part = 0}: Props) {
       {tracks.map((track, i) => {
         const {selected, scores, page} = track;
         const notice = selected && track.notices?.[selected[0]];
-        const name = trackTitle(track, chinese);
+        const name = trackTitle(track, locale);
         const group = track.source && tracks[i-1]?.source !== track.source ? track.source : null;
         const extra = [track.label?.replace(/ ·$/, ''), track.en !== name && track.en].filter(Boolean).join(' · ');
         return <li key={scores[0]?.[0] ?? 'gap-'+page+'-'+i} id={'set-track-'+(i+1)} tabIndex={-1}
           className={!selected ? 'set-gap' : chosen === i+1 ? 'chosen' : ''}>
           {group && <a className="set-group" href={albumHref(group)}>
-            <strong>{albumTitle(group,chinese)}</strong><ChevronRight size={16} aria-hidden/>
+            <strong>{albumTitle(group, locale)}</strong><ChevronRight size={16} aria-hidden/>
           </a>}
           <span className="set-pos">{String(i+1).padStart(2,'0')}</span>
           <div className="set-name">
@@ -131,7 +132,7 @@ export function AlbumPage({album, openScore, work, part = 0}: Props) {
             {scores.length > 1 && selected &&
               <Select wrapperClassName="set-versions" aria-label={t('《{0}》的谱本', name)} value={selected[0]}
                 onValueChange={id => setVersions(old => ({...old,[i]:id}))}>
-                {scores.map(s => <SelectOption key={s[0]} value={s[0]}>{scoreTitle(s, chinese)}</SelectOption>)}
+                {scores.map(s => <SelectOption key={s[0]} value={s[0]}>{scoreTitle(s, locale)}</SelectOption>)}
               </Select>}
           </div>
           <div className="set-controls">
@@ -156,7 +157,7 @@ export function AlbumPage({album, openScore, work, part = 0}: Props) {
       </div>
     </section>}
     {parent && <Button asChild variant="ghost" className="set-parent"><a href={albumHref(parent)}>
-      {t('收录于《{0}》', composerName(album.composer) + ' · ' + (chinese ? parent.name : parent.en))}
+      {t('收录于《{0}》', composerName(album.composer) + ' · ' + t(parent.name as MessageKey))}
       <ChevronRight aria-hidden/></a></Button>}
   </article>;
 }

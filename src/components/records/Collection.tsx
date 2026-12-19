@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
 import { ArrowUpRight, BookOpen, Heart, Pause, Play, X } from 'lucide-react';
-import { getLocale, t } from '../../i18n';
+import { getLocale, isChineseLocale, showsLocalizedComposer, t } from '../../i18n';
+import { localizeCatalogText } from '../../../catalog/composerLocales';
 import { albums, clearRecent, clock, daily, matchingAlbums, openRecording, seconds, toggleRecord, useRecords } from '../../store/recordPlayer';
 import { recordHref } from '../../store/listeningHistory';
 import { Button } from '../ui/button';
@@ -9,9 +10,10 @@ import { Jacket, Vinyl } from './Artwork';
 type SavedScore = ReturnType<typeof useRecords.getState>['favorites'][number];
 export function FavoriteButton({ score }: { score: SavedScore }) {
   const liked = useRecords((s) => s.favorites.some((x) => x.id === score.id));
+  const locale = getLocale();
   const label = t(
     liked ? '取消收藏《{0}》' : '收藏《{0}》',
-    getLocale() === 'en' && score.nameEn ? score.nameEn : score.name,
+    !isChineseLocale(locale) && score.nameEn ? score.nameEn : localizeCatalogText(score.name, locale),
   );
   return (
     <Button
@@ -56,7 +58,7 @@ export function Discover({ search, openScore }: { search: string; openScore: (id
     return () => clearInterval(timer);
   }, []);
   const a = albums[index];
-  const zh = getLocale() === 'zh-CN';
+  const locale = getLocale();
   const playing = useRecords((s) => s.playing && s.index === index);
   const recent = useRecords(s => s.playing ? undefined : s.recent[0]);
   const showResume = resume && (!recent || resume.id !== albums[recent.index].score) ? resume : undefined;
@@ -83,7 +85,7 @@ export function Discover({ search, openScore }: { search: string; openScore: (id
             </div>
             <h1>{t(a.title)}</h1>
             <p>
-              {getLocale() === 'zh-CN' ? t(a.composer) : a.artist} <span>/</span> <span className="daily-opus">{a.opus}</span> <span>/</span> <span className="daily-opus">{clock(seconds(index))}</span>
+              {showsLocalizedComposer(locale) ? t(a.composer) : a.artist} <span>/</span> <span className="daily-opus">{a.opus}</span> <span>/</span> <span className="daily-opus">{clock(seconds(index))}</span>
             </p>
             <p className="listening-note">{t(a.note)}</p>
             <div className="album-actions">
@@ -119,7 +121,7 @@ export function Discover({ search, openScore }: { search: string; openScore: (id
                 <Jacket id={recent.index} />
                 <span className="resume-body">
                   <span className="resume-meta">
-                    <span className="resume-tag">{zh ? '唱片续播' : 'Recent recording'}</span>
+                    <span className="resume-tag">{t('唱片续播')}</span>
                     <span className="resume-time">
                       {clock(recent.time)} / {clock(seconds(recent.index))}
                     </span>
@@ -161,9 +163,9 @@ export function Discover({ search, openScore }: { search: string; openScore: (id
                 </span>
                 <span className="resume-body">
                   <span className="resume-meta">
-                    <span className="resume-tag">{zh ? '乐谱续播' : 'Recent score'}</span>
+                    <span className="resume-tag">{t('乐谱续播')}</span>
                     <span className="resume-time">
-                      {zh ? '已听至 ' + clock(showResume.time) : 'At ' + clock(showResume.time)}
+                      {t('已听至 {0}', clock(showResume.time))}
                     </span>
                   </span>
                   <strong>{showResume.title}</strong>
@@ -176,8 +178,8 @@ export function Discover({ search, openScore }: { search: string; openScore: (id
                 className="resume-dismiss"
                 variant="ghost"
                 size="icon"
-                aria-label={zh ? '清除乐谱播放记录' : 'Clear score history'}
-                title={zh ? '清除乐谱播放记录' : 'Clear score history'}
+                aria-label={t('清除乐谱播放记录')}
+                title={t('清除乐谱播放记录')}
                 onClick={clearLastPiece}
               >
                 <X />
@@ -196,14 +198,12 @@ export function Discover({ search, openScore }: { search: string; openScore: (id
                 </a>
               </h2>
               <p className="shelf-subtitle">
-                {zh
-                  ? '六首完整演奏，随时切入实时乐谱与和声'
-                  : 'Six complete performances with synchronized notation and harmony'}
+                {t('六首完整演奏，随时切入实时乐谱与和声')}
               </p>
             </div>
             <Button asChild variant="ghost" size="sm">
               <a href="/picks">
-                {zh ? '全部节目单' : 'Full programme'}
+                {t('全部节目单')}
                 <ArrowUpRight aria-hidden />
               </a>
             </Button>

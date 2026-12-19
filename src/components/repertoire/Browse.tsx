@@ -1,6 +1,7 @@
 import { useMemo, type ReactNode } from 'react';
 import { ArrowUpRight, BookOpen, ChevronRight, Headphones, Pause, Play } from 'lucide-react';
-import { t, useLocale } from '../../i18n';
+import { isChineseLocale, t, useLocale, type MessageKey } from '../../i18n';
+import { localizeCatalogText } from '../../../catalog/composerLocales';
 import { composerName } from '../../engine/presets';
 import { browseSubpath, composerHref } from '../../navigation';
 import { albums, toggleRecord, useRecords } from '../../store/recordPlayer';
@@ -38,8 +39,8 @@ function PlayButton({name, play}: {name: string; play: () => void}) {
 }
 
 function AlbumRow({album, openScore}: {album: Album; openScore: OpenScore}) {
-  const chinese = useLocale() === 'zh-CN';
-  const title = composerName(album.composer) + ' · ' + albumTitle(album, chinese);
+  const locale = useLocale();
+  const title = composerName(album.composer) + ' · ' + albumTitle(album, locale);
   const caption = album.id === 'chopin-nocturnes' ? t('从 Op. 9 到遗作') :
     album.id.endsWith('-sonatas') ? t('共 {0} 个乐章', album.tracks.length) : t('{0} 首可听', albumSize(album));
   return <div className="browse-row">
@@ -97,10 +98,10 @@ function Lead({piece, note, openScore}: {piece: Piece; note: string; openScore: 
 }
 
 const eraMeta = [
-  { id: 'baroque', years: '≈ 1600–1750', zh: '巴赫、斯卡拉蒂等复调与键盘名作', en: 'Bach, Scarlatti and Baroque keyboard works' },
-  { id: 'classical', years: '≈ 1750–1820', zh: '莫扎特、贝多芬奏鸣曲与古典变奏', en: 'Mozart, Beethoven and Classical sonatas' },
-  { id: 'romantic', years: '≈ 1820–1900', zh: '肖邦、舒曼、李斯特的诗意与炫技', en: 'Chopin, Schumann, Liszt and Romantic miniatures' },
-  { id: 'modern', years: '1900–', zh: '德彪西、萨蒂、拉赫玛尼诺夫的现代音色', en: 'Debussy, Satie, Rachmaninoff and modern colour' },
+  { id: 'baroque', years: '≈ 1600–1750', summary: '巴赫、斯卡拉蒂等复调与键盘名作' as MessageKey },
+  { id: 'classical', years: '≈ 1750–1820', summary: '莫扎特、贝多芬奏鸣曲与古典变奏' as MessageKey },
+  { id: 'romantic', years: '≈ 1820–1900', summary: '肖邦、舒曼、李斯特的诗意与炫技' as MessageKey },
+  { id: 'modern', years: '1900–', summary: '德彪西、萨蒂、拉赫玛尼诺夫的现代音色' as MessageKey },
 ] as const;
 
 function Themes({data, openScore, preview}: {data: Catalogue; openScore: OpenScore; preview?: boolean}) {
@@ -140,7 +141,7 @@ function Genres({data, preview}: {data: Catalogue; preview?: boolean}) {
 }
 
 function Eras({data, compact}: {data: Catalogue; compact?: boolean}) {
-  const chinese = useLocale() === 'zh-CN';
+  const locale = useLocale();
   const unknownCount = data.pieces.filter(p => p.periods.includes('unknown')).length;
   return <>
     <div className="browse-era-grid">
@@ -150,16 +151,14 @@ function Eras({data, compact}: {data: Catalogue; compact?: boolean}) {
           href={'/browse/period/' + era.id}>
           <span className="browse-era-top"><span>{era.years}</span><ArrowUpRight size={15} aria-hidden/></span>
           <strong>{t(eras[era.id])}</strong>
-          {!compact && <span className="browse-era-desc">{chinese ? era.zh : era.en}</span>}
-          <small>{t('{0} 首可听', count)}</small>
+          {!compact && <span className="browse-era-desc">{t(era.summary)}</span>}
+          <small>{t('{0} 首可听', count.toLocaleString(locale))}</small>
         </a>;
       })}
     </div>
     {!compact && unknownCount > 0 && (
       <a id="period-unknown" className="browse-unknown-link" href="/browse/period/unknown">
-        {chinese
-          ? `查看其余 ${unknownCount} 首未标注时期曲目`
-          : `Browse ${unknownCount} undated works`}
+        {t('查看其余 {0} 首未标注时期曲目', unknownCount.toLocaleString(locale))}
         <ChevronRight size={15} aria-hidden/>
       </a>
     )}
@@ -176,7 +175,6 @@ function Tools() {
 
 function Home({data, openScore}: {data: Catalogue; openScore: OpenScore}) {
   const locale = useLocale();
-  const chinese = locale === 'zh-CN';
   const composerCount = useMemo(
     () => new Set([...data.index.composers.keys(), ...data.pieces.map(p => p.composer)].map(canonicalComposer)).size,
     [data],
@@ -186,10 +184,12 @@ function Home({data, openScore}: {data: Catalogue; openScore: OpenScore}) {
       <div>
         <div className="kicker"><i className="press-dot"/>OPUSLIN<span/>LIBRARY</div>
         <h1>{t('曲库')}</h1>
-        <p>{chinese
-          ? `${data.pieces.length.toLocaleString(locale)} 首可听 · ${data.index.entries.length.toLocaleString(locale)} 个作品集 · ${composerCount.toLocaleString(locale)} 位作曲家`
-          : `${data.pieces.length.toLocaleString(locale)} playable pieces · ${data.index.entries.length.toLocaleString(locale)} collections · ${composerCount.toLocaleString(locale)} composers`
-        }</p>
+        <p>{t(
+          '{0} 首可听 · {1} 个作品集 · {2} 位作曲家',
+          data.pieces.length.toLocaleString(locale),
+          data.index.entries.length.toLocaleString(locale),
+          composerCount.toLocaleString(locale),
+        )}</p>
       </div>
       <Tools/>
     </header>
@@ -219,10 +219,11 @@ function Home({data, openScore}: {data: Catalogue; openScore: OpenScore}) {
 }
 
 function SearchResults({data, search, openScore}: {data: Catalogue; search: string; openScore: OpenScore}) {
-  const chinese = useLocale() === 'zh-CN';
+  const locale = useLocale();
+  const chinese = isChineseLocale(locale);
   const {result, restart} = useWorks({term:search, id:0, state:'', group:'', limit:120, offset:0});
-  const {composers, series, results} = useMemo(() => searchCatalogue(data, search, result?.rows ?? [], chinese),
-    [data, search, result, chinese]);
+  const {composers, series, results} = useMemo(() => searchCatalogue(data, search, result?.rows ?? [], locale),
+    [data, search, result, locale]);
   const {view, setView, remember} = useBrowseReturn({search, count:24}, t('搜索结果'), !!result, search);
   const missing = !results.length && !series.length ? result?.rows.filter(w => !w.scores.length).slice(0,5) : undefined;
   const limit = view.search === search ? view.count : 24;
@@ -241,8 +242,8 @@ function SearchResults({data, search, openScore}: {data: Catalogue; search: stri
     {!!missing?.length && <section className="browse-missing">
       <Heading href="/works" label={t('完整目录')}>{t('待补谱')}</Heading>
       {missing.map(w => <a className="browse-row" href={'/works/' + w.id} id={'missing-' + w.id} key={w.id}>
-        <span className="browse-title"><span><strong>{chinese && w.cn || w.title}</strong>
-          <small>{[chinese && w.zh || w.author, w.opus].filter(Boolean).join(' · ')}</small>
+        <span className="browse-title"><span><strong>{chinese && w.cn ? localizeCatalogText(w.cn, locale) : w.title}</strong>
+          <small>{[chinese && w.zh ? localizeCatalogText(w.zh, locale) : w.author, w.opus].filter(Boolean).join(' · ')}</small>
         </span></span><ChevronRight size={18} aria-hidden/>
       </a>)}
     </section>}
@@ -284,8 +285,8 @@ function Browser({data, pathname, openScore}: {data: Catalogue; pathname: string
   const setAlbums = sets ? new Set(data.sets) : undefined;
   const composers = [...new Set(available.filter(p => !setAlbums || p.album && setAlbums.has(p.album)).map(p => p.composer))].sort((a,b) => composerName(a).localeCompare(composerName(b)));
   const matches = inCycleOrder(available.filter(p => !artist || p.composer === artist), view.genre);
-  const chinese = useLocale() === 'zh-CN';
-  const collator = new Intl.Collator(chinese ? 'zh-CN' : 'en', {numeric:true});
+  const locale = useLocale();
+  const collator = new Intl.Collator(locale, {numeric:true});
   if (order) matches.sort((a,b) => order === 'name' ? collator.compare(a.name, b.name) :
     collator.compare(composerName(a.composer), composerName(b.composer)));
   const lead = genre && !artist && !view.period && !order ? leads[genre] : undefined;
@@ -351,9 +352,9 @@ function Browser({data, pathname, openScore}: {data: Catalogue; pathname: string
 }
 
 export default function Browse({pathname, search, openScore}: Props) {
-  const chinese = useLocale() === 'zh-CN';
+  const locale = useLocale();
   const {index, failed, retry} = useAlbumIndex();
-  const data = useMemo(() => index && piecesFor(index,chinese), [index,chinese]);
+  const data = useMemo(() => index && piecesFor(index, locale), [index, locale]);
   if (failed) return <div role="alert" className="set-notice">{t('作品集加载失败。')}
     <Button variant="outline" onClick={retry}>{t('重试')}</Button></div>;
   if (!data) return <p role="status" className="set-notice" aria-busy="true">{t('正在打开曲库…')}</p>;

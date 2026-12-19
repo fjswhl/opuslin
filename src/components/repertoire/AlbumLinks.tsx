@@ -7,7 +7,7 @@ export function AlbumLinks({ scores, composer, collection, albumId }: {
   scores?: string[]; composer?: string; collection?: string; albumId?: string;
 }) {
   const { index } = useAlbumIndex();
-  const chinese = useLocale() === 'zh-CN';
+  const locale = useLocale();
   if (!index) return null;
   const albums = albumId ? [index.byId.get(albumId)] : scores
     ? [...new Set(scores.map(id => index.byScore.get(id)))]
@@ -16,7 +16,7 @@ export function AlbumLinks({ scores, composer, collection, albumId }: {
   return albums.map(a => a &&
     <Button key={a.id} asChild variant="ghost" className="album-link">
       <a href={albumHref(a)}><LibraryBig aria-hidden/>
-        {scores ? <span>{t('作品集')} · {albumTitle(a, chinese)}</span> : t('查看作品集')}
+        {scores ? <span>{t('作品集')} · {albumTitle(a, locale)}</span> : t('查看作品集')}
         <ArrowUpRight aria-hidden/>
       </a>
     </Button>);

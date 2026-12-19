@@ -7,7 +7,7 @@ import { Button } from '../ui/button';
 import { Select, SelectOption } from '../ui/select';
 
 export function useAlbumTracks(id: string | undefined, ready: boolean, busy: boolean) {
-  const chinese = useLocale() === 'zh-CN';
+  const locale = useLocale();
   const { index } = useAlbumIndex(!!id);
   const playback = useScoreStore((s) => s.albumPlayback);
   const album = playback?.albumId ? index?.byId.get(playback.albumId) : id ? index?.byScore.get(id) : undefined;
@@ -16,10 +16,10 @@ export function useAlbumTracks(id: string | undefined, ready: boolean, busy: boo
     return (
       album?.tracks.flatMap((track, i) => {
         const score = track.scores.find((s) => s[0] === id || chosen.has(s[0])) ?? track.scores[0];
-        return score ? [{ id: score[0], title: [track.label, trackTitle(track, chinese)].filter(Boolean).join(' '), number: i + 1 }] : [];
+        return score ? [{ id: score[0], title: [track.label, trackTitle(track, locale)].filter(Boolean).join(' '), number: i + 1 }] : [];
       }) ?? []
     );
-  }, [id, album, chinese, playback]);
+  }, [id, album, locale, playback]);
   const position = tracks.findIndex((s) => s.id === id);
   const focus = useRef('');
   useEffect(() => {

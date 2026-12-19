@@ -1,9 +1,35 @@
 import { interval, type Interval, type Transposition } from '../../engine/transpose';
 import { targetInterval, type Arrangement, type Mode } from '../../engine/modes';
-import { t } from '../../i18n';
+import { getLocale, t, type Locale } from '../../i18n';
+
+const GERMAN_MAJOR_TONIC: Record<string, string> = {
+  C: 'C', 'C#': 'Cis', Db: 'Des', D: 'D', 'D#': 'Dis', Eb: 'Es', E: 'E',
+  Fb: 'Fes', 'E#': 'Eis', F: 'F', 'F#': 'Fis', Gb: 'Ges', G: 'G', 'G#': 'Gis',
+  Ab: 'As', A: 'A', 'A#': 'Ais', Bb: 'B', B: 'H', Cb: 'Ces', 'B#': 'His',
+};
+
+const FRENCH_TONIC: Record<string, string> = {
+  C: 'Do', 'C#': 'Do♯', Db: 'Ré♭', D: 'Ré', 'D#': 'Ré♯', Eb: 'Mi♭', E: 'Mi',
+  Fb: 'Fa♭', 'E#': 'Mi♯', F: 'Fa', 'F#': 'Fa♯', Gb: 'Sol♭', G: 'Sol', 'G#': 'Sol♯',
+  Ab: 'La♭', A: 'La', 'A#': 'La♯', Bb: 'Si♭', B: 'Si', Cb: 'Do♭', 'B#': 'Si♯',
+};
+
+const JAPANESE_KEY_TONIC: Record<string, string> = {
+  C: 'ハ', 'C#': '嬰ハ', Db: '変ニ', D: 'ニ', 'D#': '嬰ニ', Eb: '変ホ', E: 'ホ',
+  Fb: '変ヘ', 'E#': '嬰ホ', F: 'ヘ', 'F#': '嬰ヘ', Gb: '変ト', G: 'ト', 'G#': '嬰ト',
+  Ab: '変イ', A: 'イ', 'A#': '嬰イ', Bb: '変ロ', B: 'ロ', Cb: '変ハ', 'B#': '嬰ロ',
+};
 
 export const offset = (n: number) => (n > 0 ? '+' + n : String(n).replace('-', '−'));
-export const tonicName = (by: Interval) => by.tonic.replace('b', '♭').replace('#', '♯');
+
+export function formatTonic(raw: string, locale: Locale = getLocale()): string {
+  if (locale === 'de') return GERMAN_MAJOR_TONIC[raw] ?? raw.replace('b', '♭').replace('#', '♯');
+  if (locale === 'fr') return FRENCH_TONIC[raw] ?? raw.replace('b', '♭').replace('#', '♯');
+  return raw.replace('b', '♭').replace('#', '♯');
+}
+
+export const tonicName = (by: Interval) => formatTonic(by.tonic);
+
 export const modeNames: Record<Mode, Parameters<typeof t>[0]> = {
   major: '大调',
   minor: '自然小调',
@@ -56,9 +82,18 @@ export function modeScaleTag(mode: Mode, native?: Mode) {
 }
 export const methodName = (a: Arrangement) => t(a.smart ? '智能改编' : '标准转换');
 export function describeKey(value: Interval, arrangement?: Arrangement) {
+  const locale = getLocale();
   if (!value.known) return value.semitones ? t('{0} 个半音', offset(value.semitones)) : t('原调');
-  if (arrangement) return tonicName(value) + ' ' + t(modeNames[arrangement.mode]);
-  return t(value.minor ? '{0} 小调' : '{0} 大调', tonicName(value));
+  if (arrangement) return formatTonic(value.tonic, locale) + ' ' + t(modeNames[arrangement.mode]);
+  if (locale === 'de') {
+    const german = GERMAN_MAJOR_TONIC[value.tonic] ?? formatTonic(value.tonic, 'de');
+    return value.minor ? `${german.toLowerCase()}-Moll` : `${german}-Dur`;
+  }
+  if (locale === 'ja') {
+    const jp = JAPANESE_KEY_TONIC[value.tonic];
+    if (jp) return jp + (value.minor ? '短調' : '長調');
+  }
+  return t(value.minor ? '{0} 小调' : '{0} 大调', formatTonic(value.tonic, locale));
 }
 
 export function keyLabel(state: Transposition) {

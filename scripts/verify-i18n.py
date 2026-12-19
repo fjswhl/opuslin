@@ -12,7 +12,7 @@ out.mkdir(parents=True, exist_ok=True)
 base = os.getenv("PIANORA_URL", "http://127.0.0.1:4173")
 with sync_playwright() as pw:
     browser = pw.chromium.launch(channel=os.getenv("PIANORA_BROWSER", "chromium"))
-    page = browser.new_page(viewport={"width": 390, "height": 844})
+    page = browser.new_page(viewport={"width": 390, "height": 844}, locale="zh-CN")
     errors = []
     page.on("pageerror", lambda error: errors.append(str(error)))
     page.goto(base)

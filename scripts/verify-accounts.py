@@ -9,7 +9,7 @@ tokens = json.loads((Path(os.environ["PIANORA_TEST_DIR"]) / "sessions.json").rea
 source = r'\score { { c4 d e f } }'
 with sync_playwright() as pw:
     browser = pw.chromium.launch(channel=os.environ.get("PIANORA_BROWSER", "chromium"))
-    page = browser.new_page()
+    page = browser.new_page(locale="zh-CN")
     page.goto(base + "/editor")
     expect(page.get_by_role("link", name="个人中心", exact=True)).to_be_visible()
     result = page.evaluate("""async ({tokens, source}) => {

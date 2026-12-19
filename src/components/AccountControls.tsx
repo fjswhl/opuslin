@@ -1,6 +1,7 @@
 import { AlertDialog } from 'radix-ui';
 import { useId } from 'react';
 import { getLocale, t } from '../i18n';
+import { helpPath } from '../navigation';
 import { Button } from './ui/button';
 
 export type Usage = {
@@ -9,7 +10,7 @@ export type Usage = {
 };
 
 export function PolicyLinks() {
-  const base = getLocale() === 'en' ? '/help/en/' : '/help/';
+  const base = helpPath(getLocale());
   return <div className="policy-links">
     <a href={base+'#contact'} target="_blank" rel="noreferrer">{t('联系与反馈')}</a>
     <a href={base+'#privacy'} target="_blank" rel="noreferrer">{t('隐私政策')}</a>

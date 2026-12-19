@@ -1,11 +1,12 @@
 import seed from '../../../catalog/seed/manifest.json';
-import { chineseComposerNames, publicComposer } from '../../../catalog/composers';
+import { publicComposer } from '../../../catalog/composers';
+import { allComposerSearchAliases, localizeCatalogText } from '../../../catalog/composerLocales';
 import { genresFor, periods } from '../../../catalog/classification';
 import { facets } from '../../../catalog/discovery';
 import { composerName } from '../../engine/presets';
 import { albums as recordings } from '../../store/featured';
-import type { MessageKey } from '../../i18n/catalog';
-import { t } from '../../i18n';
+import type { Locale, MessageKey } from '../../i18n/catalog';
+import { isChineseLocale, t } from '../../i18n';
 import type { Work } from './types';
 import {
   albumHref, albumSearchTerms, albumSize, albumTitle, matchAlbums, searchable, songTracks, trackTitle,
@@ -100,7 +101,8 @@ export function trackGenres(album: Album, track: Track) {
   return genresFor(album.composer, title, album.name + ' ' + album.en);
 }
 
-export function piecesFor(index: AlbumIndex, chinese: boolean) {
+export function piecesFor(index: AlbumIndex, locale: Locale) {
+  const chinese = isChineseLocale(locale);
   const pieces: Piece[] = [];
   const byScore = new Map<string, Piece>();
   for (const {album} of index.entries) {
@@ -109,8 +111,8 @@ export function piecesFor(index: AlbumIndex, chinese: boolean) {
       if (!track.scores.length) return;
       const id = track.scores[0][0];
       const recording = recordings.find(r => r.score === id);
-      const title = albumTitle(album, chinese);
-      const name = recording ? t(recording.title) : (chinese && names[id]) || trackTitle(track, chinese);
+      const title = albumTitle(album, locale);
+      const name = recording ? t(recording.title) : (chinese && names[id] ? localizeCatalogText(names[id], locale) : trackTitle(track, locale));
       const piece = {
         id, composer, name, album, position: i + 1, genres: trackGenres(album, track),
         subtitle: recording?.opus || (name === title ? '' : title),
@@ -124,7 +126,8 @@ export function piecesFor(index: AlbumIndex, chinese: boolean) {
   for (const score of seed.scores) {
     const {id, composer, collection} = score;
     if (index.byScore.has(id) || !['原创钢琴小品', '流行钢琴改编'].includes(collection)) continue;
-    const name = (!chinese && (score.displayNameEn || score.nameEn)) || score.displayName || score.name;
+    const rawName = (!chinese && (score.displayNameEn || score.nameEn)) || score.displayName || score.name;
+    const name = chinese ? localizeCatalogText(rawName, locale) : rawName;
     const piece = {id, composer, name, subtitle: '', position: 1,
       periods: periods(composer, name), genres: genresFor(composer, [score.name, score.nameEn].join(' '), collection)};
     pieces.push(piece);
@@ -167,13 +170,14 @@ export function pieceHref(piece: Piece) {
   return href + (piece.album.cycle?.id === songs ? '?score=' + encodeURIComponent(piece.id) : '?track=' + piece.position);
 }
 
-export function searchCatalogue(data: Catalogue, term: string, rows: Work[], chinese: boolean) {
+export function searchCatalogue(data: Catalogue, term: string, rows: Work[], locale: Locale) {
+  const chinese = isChineseLocale(locale);
   const {index, byScore} = data;
   const words = albumSearchTerms(term);
-  const movement = /乐章|movement/i.test(term);
+  const movement = /乐章|樂章|楽章|악장|movement|\bsatz\b|mouvement/i.test(term);
   const albums = movement ? [] : matchAlbums(index, term, '');
   const series = albums.filter(a => index.cycles.has(a.id));
-  const artist = series.length === 1 ? searchable([series[0].composer, chineseComposerNames[series[0].composer]]) : '';
+  const artist = series.length === 1 ? searchable([series[0].composer, ...allComposerSearchAliases(series[0].composer)]) : '';
   const exactSeries = artist && words.some(w => artist.includes(w)) && words.some(w => !artist.includes(w));
   const results = new Map<string, Piece>();
   function addAlbum(album: Album, track?: Piece) {
@@ -188,9 +192,9 @@ export function searchCatalogue(data: Catalogue, term: string, rows: Work[], chi
   function addRow(album: Album, track?: Piece, key = album.id) {
     const first = track ?? byScore.get(album.tracks.find(t => t.scores.length)?.scores[0][0] ?? '');
     if (!first) return;
-    const title = albumTitle(album, chinese);
+    const title = albumTitle(album, locale);
     const subtitle = track && album.tracks.length > 1
-      ? [title, !/乐章|movement/i.test(track.name) && t('第 {0} 首', track.position)].filter(Boolean).join(' · ') : first.subtitle;
+      ? [title, !/乐章|樂章|楽章|악장|movement|\bsatz\b|mouvement/i.test(track.name) && t('第 {0} 首', track.position)].filter(Boolean).join(' · ') : first.subtitle;
     const result = track ? {...track, subtitle} : album.tracks.length > 1 ?
       {...first, position: 0, name: title, subtitle: album.cycle?.id.endsWith('-sonatas') ? t('共 {0} 个乐章', albumSize(album)) : t('{0} 首可听', albumSize(album))} : first;
     results.set(key, result);
@@ -215,7 +219,7 @@ export function searchCatalogue(data: Catalogue, term: string, rows: Work[], chi
     if (!album || results.has(album.id)) continue;
     const track = byScore.get(id);
     if (work.cues && track) {
-      const name = part && (chinese && work.partNames[part-1] || work.parts[part-1]);
+      const name = part && (chinese && work.partNames[part-1] ? localizeCatalogText(work.partNames[part-1], locale) : work.parts[part-1]);
       const href = '/works/' + work.id + (part ? '?part=' + part : '');
       results.set(album.id, {...track, name: name || track.name, subtitle: name ? track.name : track.subtitle,
         cue: {href, at: part ? work.cues[part-1]?.at : undefined}});
@@ -238,7 +242,7 @@ export function searchCatalogue(data: Catalogue, term: string, rows: Work[], chi
     if (words.length && words.every(w => text.includes(w))) results.set(single.id, single);
   }
   const composers = [...new Set(data.pieces.map(p => p.composer))].filter(c => {
-    const text = searchable([publicComposer(c), chineseComposerNames[c], composerName(c)]);
+    const text = searchable([publicComposer(c), ...allComposerSearchAliases(c), composerName(c)]);
     return words.length && words.every(w => text.includes(w));
   });
   return { series, composers, results: [...results.values()] };

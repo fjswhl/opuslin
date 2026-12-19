@@ -1,18 +1,53 @@
 import { albums } from '../../store/featured';
+import { allComposerSearchAliases, composerNamesByLocale } from '../../../catalog/composerLocales';
 import { editionSearchNames, matchSong } from '../../../catalog/search';
 import indexUrl from '../../../catalog/works/index.json.gz?url&no-inline';
 import { availability, type Work, type WorkQuery, type Result } from './types';
 
-const genres = {
-  小奏鸣曲: 'sonatin', 钢琴奏鸣曲: 'sonata', 奏鸣曲: 'sonata', 小夜曲: 'serenad', 夜曲: 'nocturne',
-  练习曲: 'etude', 前奏曲: 'prelude',
-  赋格: 'fug', 圆舞曲: 'waltz', 华尔兹: 'waltz', 玛祖卡: 'mazurka', 叙事曲: 'ballade',
-  协奏曲: 'concerto', 变奏曲: 'variation', 波兰舞曲: 'polonaise', 谐谑曲: 'scherzo',
-  即兴曲: 'impromptu', 幻想曲: 'fantas', 小步舞曲: 'minuet', 组曲: 'suite',
+const genres: Record<string, string> = {
+  小奏鸣曲: 'sonatin', 小奏鳴曲: 'sonatin', 钢琴奏鸣曲: 'sonata', 鋼琴奏鳴曲: 'sonata',
+  奏鸣曲: 'sonata', 奏鳴曲: 'sonata', 小夜曲: 'serenad', 夜曲: 'nocturne',
+  练习曲: 'etude', 練習曲: 'etude', 前奏曲: 'prelude',
+  赋格: 'fug', 賦格: 'fug', 圆舞曲: 'waltz', 圓舞曲: 'waltz', 华尔兹: 'waltz', 華爾滋: 'waltz',
+  玛祖卡: 'mazurka', 瑪祖卡: 'mazurka', 叙事曲: 'ballade', 敘事曲: 'ballade',
+  协奏曲: 'concerto', 協奏曲: 'concerto', 变奏曲: 'variation', 變奏曲: 'variation',
+  波兰舞曲: 'polonaise', 波蘭舞曲: 'polonaise', 谐谑曲: 'scherzo', 諧謔曲: 'scherzo',
+  即兴曲: 'impromptu', 即興曲: 'impromptu', 幻想曲: 'fantas', 小步舞曲: 'minuet',
+  组曲: 'suite', 組曲: 'suite', 創意曲: 'invention', 创意曲: 'invention',
+  // Japanese
+  ノクターン: 'nocturne', ピアノソナタ: 'sonata', ソナタ: 'sonata', プレリュード: 'prelude',
+  エチュード: 'etude', ワルツ: 'waltz', マズルカ: 'mazurka', ポロネーズ: 'polonaise',
+  バラード: 'ballade', スケルツォ: 'scherzo', フーガ: 'fug', インヴェンション: 'invention',
+  変奏曲: 'variation', 月の光: 'clair de lune', トロイメライ: 'traumerei',
+  ゴルトベルク: 'goldberg', エリーゼのために: 'fur elise', ジムノペディ: 'gymnopedie',
+  悲愴: 'pathetique', 幻想即興曲: 'fantaisie impromptu', 無言歌: 'songs without words',
+  // Korean
+  녹턴: 'nocturne', 소나타: 'sonata', 전주곡: 'prelude', 프렐류드: 'prelude',
+  에튀드: 'etude', 연습곡: 'etude', 왈츠: 'waltz', 마주르카: 'mazurka',
+  폴로네이즈: 'polonaise', 발라드: 'ballade', 스케르초: 'scherzo', 즉흥곡: 'impromptu',
+  변주곡: 'variation', 모음곡: 'suite', 푸가: 'fug', 인벤션: 'invention',
+  월광: 'moonlight', 달빛: 'clair de lune', 비창: 'pathetique', 트로이메라이: 'traumerei',
+  골드베르크: 'goldberg', 짐노페디: 'gymnopedie', 환상즉흥곡: 'fantaisie impromptu',
+  // German & French aliases
+  mondschein: 'moonlight', klaviersonate: 'sonata', walzer: 'waltz', praludium: 'prelude',
+  sonate: 'sonata', valse: 'waltz',
 };
 
+const composerAliasMap = (() => {
+  const map = new Map<string, string>();
+  for (const table of Object.values(composerNamesByLocale)) {
+    for (const [id, name] of Object.entries(table)) {
+      const surname = id.split(' ').at(-1) ?? id;
+      map.set(name.toLowerCase(), surname);
+    }
+  }
+  return [...map.entries()].sort((a, b) => b[0].length - a[0].length);
+})();
+
 function fold(value: string) {
-  return value.normalize('NFKD').replace(/\p{M}/gu, '').toLowerCase().replaceAll('ł', 'l')
+  return value.normalize('NFC').toLowerCase()
+    .replace(/\p{Script=Latin}+/gu, (word) => word.normalize('NFKD').replace(/\p{M}/gu, ''))
+    .replaceAll('ł', 'l')
     .replace(/♭|-flat/g, ' flat ').replace(/♯|#|-sharp/g, ' sharp ')
     .replace(/(\d+)/g, ' $1 ').replace(/[^\p{L}\p{N}]+/gu, ' ').replace(/\s+/g, ' ').trim();
 }
@@ -30,20 +65,29 @@ function query(text: string, authors: RegExp, surnames: Set<string>) {
   // together so /1 cannot match /16. K. 545/2 still requests movement 2.
   const item = text.match(/\bKV?[ .]*626b\s*\/\s*(\d+)\b/i);
   const rest = item ? text.replace(item[0], ' ') : text;
-  const match = rest.match(/(?:第\s*(\d+|[一二三四五六七八九]?十[一二三四五六七八九]?|[一二三四五六七八九])\s*(?:乐章|首|(?=夜曲))|(?:\/|\bno\.?|movement)\s*(\d+)\s*$)/i);
-  const part = match ? movementNumber(match[1] || match[2]) : 0;
+  const match = rest.match(/(?:第\s*(\d+|[一二三四五六七八九]?十[一二三四五六七八九]?|[一二三四五六七八九])\s*(?:乐章|樂章|楽章|首|(?=夜曲))|(\d+)\s*악장|(?:\/|\bno\.?|movement|satz|mouvement)\s*(\d+)\s*$)/i);
+  const part = match ? movementNumber(match[1] || match[2] || match[3]) : 0;
   let value = (match ? rest.replace(match[0], ' ') : rest)
-    .replace(/(降|升)\s*([a-g])\s*(大调|小调)/gi, (_, sign, key, mode) =>
-      ' ' + key + (sign === '降' ? ' flat' : ' sharp') + (mode === '大调' ? ' major ' : ' minor '))
-    .replace(/([a-g])\s*(大调|小调)/gi, (_, key, mode) => ' ' + key + (mode === '大调' ? ' major ' : ' minor '))
+    .replace(/(降|升)\s*([a-g])\s*(大调|小调|大調|小調)/gi, (_, sign, key, mode) =>
+      ' ' + key + (sign === '降' ? ' flat' : ' sharp') + (mode.startsWith('大') ? ' major ' : ' minor '))
+    .replace(/([a-g])\s*(大调|小调|大調|小調|長調|短調|장조|단조)/gi, (_, key, mode) =>
+      ' ' + key + (/[大長장]/.test(mode) ? ' major ' : ' minor '))
+    .replace(/\b([a-g])\s*-\s*(dur|moll)\b/gi, (_, key, mode) => ' ' + key + (mode.toLowerCase() === 'dur' ? ' major ' : ' minor '))
+    .replace(/\b(majeur|mineur)\b/gi, (_, mode) => (mode.toLowerCase() === 'majeur' ? ' major ' : ' minor '))
     .replace(/opus/gi, 'op').replace(/KV(?=[ .]*\d)/gi, 'K').replace(authors, ' $& ');
-  for (const [zh, en] of Object.entries(genres)) value = value.replaceAll(zh, ' ' + en + ' ');
+  const lowerValue = value.toLowerCase();
+  for (const [alias, surname] of composerAliasMap) {
+    if (lowerValue.includes(alias)) value = value.replaceAll(alias, ' ' + surname + ' ');
+  }
+  for (const [termKey, en] of Object.entries(genres)) {
+    value = value.replace(new RegExp(termKey.replace(/[.*+?^$()|[\]\\]/g, '\\$&'), 'gi'), ' ' + en + ' ');
+  }
   const cleaned = fold(value);
   const number = item ? fold('K 626b/' + item[1]) : cleaned.match(/\b(op|bwv|hwv|k|s|d|woo|cd|hob|l) (\d+)\b/)?.[0];
   const key = cleaned.match(/\b[a-g] (?:flat |sharp )?(?:minor|major)\b/)?.[0];
   const words = cleaned.replace(key || '', '').split(' ').filter(Boolean);
   const author = words.find(word => surnames.has(word));
-  return { part, words, number, key, author, explicitMovement: /乐章|movement/i.test(text) };
+  return { part, words, number, key, author, explicitMovement: /乐章|樂章|楽章|악장|movement|\bsatz\b|mouvement/i.test(text) };
 }
 
 async function load() {
@@ -75,10 +119,11 @@ async function load() {
   }
   // Precompute once off the main thread. Numeric tokens must end exactly (Op. 9 vs Op. 90).
   const entries = works.map(w => {
-    const head = fold([w.author,w.zh,w.title,w.cn,w.opus,w.aliases,w.key].join(' '));
+    const surnameRaw = w.author.split(',')[0];
+    const head = fold([w.author, w.zh, ...allComposerSearchAliases(surnameRaw), w.title, w.cn, w.opus, w.aliases, w.key].join(' '));
     const body = fold([...w.parts, ...w.partNames, ...(w.supplement ?? []), ...w.scores.flatMap(editionSearchNames)].join(' '));
     return { w, head: ' ' + head + ' ', body: ' ' + body + ' ', state: availability(w),
-      surname: fold(w.author.split(',')[0]) };
+      surname: fold(surnameRaw) };
   });
   const featured = new Set<string>(albums.map(album => album.score));
   const playable = works.filter(w => w.scores.length).map(w => ({

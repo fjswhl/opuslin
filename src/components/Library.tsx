@@ -7,7 +7,7 @@ import { composerHref } from '../navigation';
 import { CatalogFilters, facetLabel } from './discovery/Discovery';
 import { scoreFilter } from '../../catalog/filterScores';
 import type { Dimension, Selections } from '../../catalog/discovery';
-import { getLocale, t } from '../i18n';
+import { getLocale, isChineseLocale, t } from '../i18n';
 import { useState, useEffect } from 'react';
 import { ChevronRight, ArrowUpRight } from 'lucide-react';
 import { Button } from './ui/button';
@@ -177,7 +177,7 @@ export default function Library({ openScore, search, composers }: {
           </header>
           <div className="score-grid" aria-busy={scores.loading}>
             {items.map((p) => {
-              const zh = getLocale() === 'zh-CN';
+              const zh = isChineseLocale(getLocale());
               const name = label(p, 'displayName') || label(p, 'name');
               const credit = label(p, 'credit') || composerName(p.composer);
               const headingText = zh ? name : p.title || name;

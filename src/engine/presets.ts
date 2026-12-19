@@ -1,8 +1,9 @@
-import { chineseComposerNames, editionCredit, publicComposer } from '../../catalog/composers';
+import { editionCredit } from '../../catalog/composers';
+import { displayComposerName, localizeCatalogText } from '../../catalog/composerLocales';
 import { localizeScore, scoreTitleRevision } from '../../catalog/search';
 import type { Selections } from '../../catalog/discovery';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { getLocale, t } from '../i18n';
+import { getLocale, isChineseLocale, t } from '../i18n';
 import editions from '../../catalog/works/editions/manifest.json';
 
 export interface ScorePreset {
@@ -36,13 +37,16 @@ export function label(
   key: 'name' | 'subtitle' | 'displayName' | 'credit' | 'transcriber',
 ) {
   if (key === 'transcriber') return editionCredit(p.transcriber || '');
-  const text = (getLocale() === 'en' && p[`${key}En`]) || p[key] || '';
+  const locale = getLocale();
+  const chinese = isChineseLocale(locale);
+  const raw = (!chinese && p[`${key}En`]) || p[key] || '';
+  const text = chinese ? localizeCatalogText(raw, locale) : raw;
   // Public editions and saved favorites can contain credits from before the rename.
   return key === 'credit' || key === 'subtitle' ? editionCredit(text) : text;
 }
 export function composerName(composer: string) {
   if (composer === '周杰伦' || composer === '林俊杰') return t(composer);
-  return (getLocale() === 'zh-CN' && chineseComposerNames[composer]) || publicComposer(composer);
+  return displayComposerName(composer, getLocale());
 }
 
 async function read<T>(path: string, signal?: AbortSignal): Promise<T> {

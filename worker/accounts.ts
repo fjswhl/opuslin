@@ -1,6 +1,6 @@
 import { audioLimit, capacity, measureLegacy, removeCloudItem, reserve, shareLimit, usage } from './library';
 import { writeLimit } from './limits';
-import { formatMessage } from '../src/i18n/catalog';
+import { resolveLocale, workerMessage } from './i18n';
 import { recordedAudio } from './sharedPerformance';
 import { signedInOwner, type AccountEnv } from './auth';
 
@@ -15,30 +15,30 @@ export async function accountApi(request: Request, env: AccountEnv): Promise<Res
   };
   const json = (data: unknown, status = 200) => Response.json(data, { status, headers });
   const { hostname, pathname: path } = new URL(request.url);
-  const locale = /^en(?:[-,;]|$)/i.test(request.headers.get('accept-language') ?? '') ? 'en' : 'zh-CN';
+  const locale = resolveLocale(request.headers.get('accept-language'), 'en');
   const fetchSite = request.headers.get('sec-fetch-site');
   if (fetchSite && fetchSite !== 'same-origin' && fetchSite !== 'none') {
-    return json({ error: formatMessage(locale, '请求来源无效') }, 403);
+    return json({ error: workerMessage(locale, '请求来源无效') }, 403);
   }
   // The public backup has a different browser origin. Keep private library
   // access and Clerk sign-in on the original site, including via EdgeOne.
   const publishableKey = hostname !== 'm.opuslin.uk' && env.DB && env.PRIVATE_SCORES && env.APP_ORIGIN
     ? env.CLERK_PUBLISHABLE_KEY : undefined;
   if (request.method === 'GET' && path === '/api/account/options') return json({ publishableKey: publishableKey ?? null });
-  if (!/^\/api\/library(?:\/|$)/.test(path)) return json({ error: formatMessage(locale, '未找到接口') }, 404);
-  if (!publishableKey) return json({ error: formatMessage(locale, '账户服务尚未启用') }, 503);
+  if (!/^\/api\/library(?:\/|$)/.test(path)) return json({ error: workerMessage(locale, '未找到接口') }, 404);
+  if (!publishableKey) return json({ error: workerMessage(locale, '账户服务尚未启用') }, 503);
   if (!['GET','HEAD'].includes(request.method) && request.headers.get('origin') !== env.APP_ORIGIN)
-    return json({ error: formatMessage(locale, '请求来源无效') }, 403);
+    return json({ error: workerMessage(locale, '请求来源无效') }, 403);
   let owner: string | null;
   try { owner = await signedInOwner(request, env); }
-  catch { return json({ error: formatMessage(locale, '请求未完成，请重试。') }, 503); }
-  if (!owner) return json({ error: formatMessage(locale, '请先登录') }, 401);
+  catch { return json({ error: workerMessage(locale, '请求未完成，请重试。') }, 503); }
+  if (!owner) return json({ error: workerMessage(locale, '请先登录') }, 401);
   const db = env.DB!, bucket = env.PRIVATE_SCORES!;
   const library = { db,bucket,owner };
   const empty = () => new Response(null,{status:204,headers});
   const full = () => json({code:'library_limit'},409);
   const unavailable = () => json({code:'unavailable'},503);
-  const notFound = () => json({ error: formatMessage(locale, '未找到作品') }, 404);
+  const notFound = () => json({ error: workerMessage(locale, '未找到作品') }, 404);
   if (path === '/api/library/closure') {
     if (request.method === 'POST') {
       const batch = await db.batch([
@@ -78,9 +78,9 @@ export async function accountApi(request: Request, env: AccountEnv): Promise<Res
   }
   if (path === '/api/library' && request.method === 'POST') {
     const length = Number(request.headers.get('content-length'));
-    if (!length || length > maxScoreSize) return json({ error: formatMessage(locale, '单次保存上限为 12 MB') }, 413);
+    if (!length || length > maxScoreSize) return json({ error: workerMessage(locale, '单次保存上限为 12 MB') }, 413);
     let form: FormData;
-    try { form = await request.formData(); } catch { return json({ error: formatMessage(locale, '文件格式无效') }, 400); }
+    try { form = await request.formData(); } catch { return json({ error: workerMessage(locale, '文件格式无效') }, 400); }
     const source = form.get('source'), midi = form.get('performance'), title = form.get('title');
     const audioHash = form.get('audio_sha256'), label = form.get('take_label');
     if (audioHash !== null && (typeof audioHash !== 'string' || !/^[a-f0-9]{64}$/.test(audioHash) ||
@@ -93,7 +93,7 @@ export async function accountApi(request: Request, env: AccountEnv): Promise<Res
     if ((!midiOnly && (!(source instanceof File) || !source.size || !/\.(ly|txt|mid|midi|musicxml|xml|mxl)$/i.test(source.name)
       || source.name.length > 255)) || typeof title !== 'string' || !title.trim() || title.length > 200
       || (midi !== null && (!(midi instanceof File) || !midi.size)))
-      return json({ error: formatMessage(locale, '乐谱文件或名称无效') }, 400);
+      return json({ error: workerMessage(locale, '乐谱文件或名称无效') }, 400);
     // A retry (including two tabs saving the same take) completes the same private entry.
     const digest = async (bytes: BufferSource) =>
       Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256', bytes)), n => n.toString(16).padStart(2, '0')).join('');
@@ -199,5 +199,5 @@ export async function accountApi(request: Request, env: AccountEnv): Promise<Res
       } });
     }
   }
-  return json({ error: formatMessage(locale, '未找到作品') }, 404);
+  return json({ error: workerMessage(locale, '未找到作品') }, 404);
 }

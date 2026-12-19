@@ -1,7 +1,7 @@
 import { Globe2 } from 'lucide-react';
-import { setLocale, t, useLocale } from '../i18n';
+import { LOCALE_LABELS, setLocale, SUPPORTED_LOCALES, t, useLocale, type Locale } from '../i18n';
 import { helpPath, pageTitles } from '../navigation';
-import { Button } from './ui/button';
+import { Select, SelectOption } from './ui/select';
 import './siteFooter.css';
 
 function Staff() {
@@ -43,14 +43,21 @@ export function SiteFooter({ compact, about }: { compact: boolean; about: boolea
             <a href="/licenses/" target="_blank" rel="noreferrer">{t('开源许可')}</a>
           </div>
         </nav>
-        <div className="footer-languages" role="group" aria-label={t('界面语言')}>
+        <div className="footer-languages">
           <Globe2 aria-hidden />
-          {(['zh-CN', 'en'] as const).map(locale => (
-            <Button key={locale} variant="ghost" lang={locale} aria-pressed={language === locale}
-              onClick={() => setLocale(locale)}>
-              {locale === 'en' ? 'English' : '中文'}
-            </Button>
-          ))}
+          <Select
+            size="sm"
+            className="footer-locale-select rounded-full"
+            aria-label={t('界面语言')}
+            value={language}
+            onValueChange={(value) => setLocale(value as Locale)}
+          >
+            {SUPPORTED_LOCALES.map((loc) => (
+              <SelectOption key={loc} value={loc} lang={loc}>
+                {LOCALE_LABELS[loc]}
+              </SelectOption>
+            ))}
+          </Select>
         </div>
       </div>
     </footer>

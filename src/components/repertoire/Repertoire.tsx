@@ -2,7 +2,8 @@ import { StandLink } from '../music/StandLink';
 import { useListReturn } from './useListReturn';
 import { useEffect, useRef, useState } from 'react';
 import { ArrowLeft, ArrowRight, ArrowUpRight, BookOpen, ChevronRight, Disc3, Play, Search } from 'lucide-react';
-import { t, useLocale } from '../../i18n';
+import { isChineseLocale, t, useLocale, type Locale } from '../../i18n';
+import { localizeCatalogText, localizedComposerName } from '../../../catalog/composerLocales';
 import { groups, groupTitle, WorkInfo } from './WorkInfo';
 import { AlbumPage } from './AlbumPage';
 import { BrowseBack } from './browseReturn';
@@ -29,24 +30,38 @@ interface Props {
   openScore: OpenScore;
 }
 
-function nameOf(w: Work, chinese: boolean) {
-  return chinese && w.cn ? w.cn : w.title;
+function nameOf(w: Work, locale: Locale) {
+  return isChineseLocale(locale) && w.cn ? localizeCatalogText(w.cn, locale) : w.title;
 }
-function authorOf(w: Work, chinese: boolean) {
-  return chinese && w.zh ? w.zh : w.author;
+function authorOf(w: Work, locale: Locale) {
+  const id = composerId(w.author);
+  const localized = localizedComposerName(id, locale);
+  if (localized) return localized;
+  return isChineseLocale(locale) && w.zh ? localizeCatalogText(w.zh, locale) : w.author;
 }
+const WORK_SUGGESTIONS: Record<Locale, readonly string[]> = {
+  'zh-CN': ['肖邦夜曲', '月光', 'BWV 893', '德彪西前奏曲'],
+  'zh-TW': ['蕭邦夜曲', '月光', 'BWV 893', '德布西前奏曲'],
+  en: ['Chopin Nocturnes', 'Moonlight', 'BWV 893', 'Debussy Préludes'],
+  ja: ['ショパン ノクターン', '月光', 'BWV 893', 'ドビュッシー 前奏曲'],
+  ko: ['쇼팽 녹턴', '월광', 'BWV 893', '드뷔시 전주곡'],
+  de: ['Chopin Nocturnes', 'Mondschein', 'BWV 893', 'Debussy Préludes'],
+  fr: ['Chopin Nocturnes', 'Clair de lune', 'BWV 893', 'Debussy Préludes'],
+};
 function Badge({ work }: { work: Work }) {
   const state = availability(work);
   return <span className={'work-badge ' + state}>{t(state === 'linked' ? '有谱可听' : states[state])}</span>;
 }
 
 function ScoreButton({ score, openScore }: { score: Work['scores'][number]; openScore: OpenScore }) {
-  const chinese = useLocale() === 'zh-CN';
+  const locale = useLocale();
+  const chinese = isChineseLocale(locale);
   const [id, name, english] = score;
+  const displayName = chinese ? localizeCatalogText(name, locale) : english || name;
   return <div className="work-actions">
-    <StandLink id={id} name={chinese ? name : english || name} />
+    <StandLink id={id} name={displayName} />
     <Button variant="secondary" className="work-play" onClick={() => openScore(id, true)}
-    aria-label={t('播放《{0}》', chinese ? name : english || name)}>
+    aria-label={t('播放《{0}》', displayName)}>
     <Play fill="currentColor" aria-hidden /><span>{t('播放')}</span>
     </Button>
   </div>;
@@ -55,17 +70,18 @@ function ScoreButton({ score, openScore }: { score: Work['scores'][number]; open
 function Details({ work: w, part, openScore, suggestions }: {
   work: Work; part: number; openScore: OpenScore; suggestions: Result['suggestions'];
 }) {
-  const chinese = useLocale() === 'zh-CN';
+  const locale = useLocale();
+  const chinese = isChineseLocale(locale);
   const [expanded, setExpanded] = useState(false);
-  const title = nameOf(w, chinese);
+  const title = nameOf(w, locale);
   const { index, failed } = useAlbumIndex(!!w.scores.length);
   const album = index?.byScore.get(w.scores[0]?.[0]);
   const artwork = album && albumArt(album);
-  const author = authorOf(w, chinese);
+  const author = authorOf(w, locale);
   const scores = new Map(w.scores.map(s => [s[0], s]));
   const extras = [...(w.whole ?? []), ...(w.excerpt ?? [])];
   const editions = w.links.length ? extras.map(id => scores.get(id)!) : w.scores;
-  const scoreName = (score: Work['scores'][number]) => chinese ? score[1] : score[2] || score[1];
+  const scoreName = (score: Work['scores'][number]) => chinese ? localizeCatalogText(score[1], locale) : score[2] || score[1];
   const visible = expanded ? w.parts : w.parts.slice(0, Math.max(32, part));
   const chosen = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -86,7 +102,7 @@ function Details({ work: w, part, openScore, suggestions }: {
         <div className="work-byline">
           <a className="composer-link" href={composerHref(album?.composer ?? composerId(w.author))}>
             {author}<ArrowUpRight size={15} aria-hidden/>
-          </a>{chinese && w.zh && <span>{w.author}</span>}
+          </a>{author !== w.author && <span>{w.author}</span>}
         </div>
         <h1>{title}</h1>
         {title !== w.title && <p>{w.title}</p>}
@@ -103,7 +119,7 @@ function Details({ work: w, part, openScore, suggestions }: {
             <h2>{t('相近的可听作品')}</h2>
             {suggestions.map(({id, author, zh, score}) => <div key={id} className="movement">
               <Disc3 className="work-index" aria-hidden />
-              <a href={'/works/' + id}><strong>{scoreName(score)}</strong><small>{chinese && zh || author}</small></a>
+              <a href={'/works/' + id}><strong>{scoreName(score)}</strong><small>{localizedComposerName(composerId(author), locale) || (chinese && zh ? localizeCatalogText(zh, locale) : author)}</small></a>
               <Button size="icon" variant="secondary" aria-label={t('播放《{0}》', scoreName(score))}
                 onClick={() => openScore(score[0], true)}><Play fill="currentColor" /></Button>
             </div>)}
@@ -113,7 +129,7 @@ function Details({ work: w, part, openScore, suggestions }: {
         {visible.map((_,i) => {
           const ids = w.links[i] ?? [];
           const cue = w.cues?.[i];
-          const name = chinese && w.partNames[i] ? w.partNames[i] : w.parts[i];
+          const name = chinese && w.partNames[i] ? localizeCatalogText(w.partNames[i], locale) : w.parts[i];
           return <div key={i} ref={part === i+1 ? chosen : undefined} className={'movement'+(part === i+1 ? ' chosen' : '')}>
             <span className="work-index">{String(i+1).padStart(2,'0')}</span>
             <div><strong>{name}</strong>
@@ -152,7 +168,7 @@ function Details({ work: w, part, openScore, suggestions }: {
 }
 
 export default function Repertoire({ search, preview, id, changeSearch, openScore, author }: Props) {
-  const chinese = useLocale() === 'zh-CN';
+  const locale = useLocale();
   const remember = useListReturn(!!id);
   const [group, setGroup] = useState('');
   const [state, setState] = useState('');
@@ -162,7 +178,7 @@ export default function Repertoire({ search, preview, id, changeSearch, openScor
   const {result, restart} = useWorks({term: search, id, author, group: preview ? '' : group,
     state:preview ? '' : state, limit:preview ? 3 : pageSize, offset:preview ? 0 : offset});
   const part = workPart();
-  const count = result?.total.toLocaleString(chinese ? 'zh-CN' : 'en');
+  const count = result?.total.toLocaleString(locale);
   function clear() { setGroup(''); setState(''); changeSearch(''); setCursor({key:'',offset:0}); }
   function move(delta: number) { setCursor({key, offset:offset+delta}); window.scrollTo(0,0); }
   const Heading = preview || author ? 'h2' : 'h1';
@@ -188,7 +204,7 @@ export default function Repertoire({ search, preview, id, changeSearch, openScor
     {!id && !preview && !author && <div className="work-suggestions">
       <Button asChild variant="secondary" size="sm"><a className="to-albums" href="/albums">{t('浏览作品集')}<ChevronRight/></a></Button>
       <Search size={15} aria-hidden/>
-      {(chinese ? ['肖邦夜曲','月光','BWV 893','德彪西前奏曲'] : ['Chopin Nocturnes','Moonlight','BWV 893','Debussy Préludes']).map(q =>
+      {WORK_SUGGESTIONS[locale].map(q =>
         <Button key={q} variant="ghost" size="sm" aria-pressed={search===q} onClick={() => changeSearch(q)}>{q}</Button>)}
       {(group || state || search) && <Button size="sm" variant="link" onClick={clear}>{t('清除筛选')}</Button>}
     </div>}
@@ -215,9 +231,9 @@ export default function Repertoire({ search, preview, id, changeSearch, openScor
         <div className="work-rows" data-query={search}>
           {result.rows.map(w => <a key={w.id} id={'work-'+w.id} onClick={remember} className="work-row" href={'/works/'+w.id+(w.cues && w.matchedPart ? '?part='+w.matchedPart : '')}>
             <span className="work-icon">{w.scores.length ? <Disc3/> : <BookOpen/>}</span>
-            <span className="work-name"><strong>{nameOf(w,chinese)}</strong>
-              {!!w.matchedPart && <small className="match">{w.matchedPart}. {chinese && w.partNames[w.matchedPart-1] || w.parts[w.matchedPart-1]}</small>}
-              <small>{[authorOf(w,chinese),w.opus.split(';')[0]].filter(Boolean).join(' · ')}</small></span>
+            <span className="work-name"><strong>{nameOf(w, locale)}</strong>
+              {!!w.matchedPart && <small className="match">{w.matchedPart}. {isChineseLocale(locale) && w.partNames[w.matchedPart-1] ? localizeCatalogText(w.partNames[w.matchedPart-1], locale) : w.parts[w.matchedPart-1]}</small>}
+              <small>{[authorOf(w, locale), w.opus.split(';')[0]].filter(Boolean).join(' · ')}</small></span>
             <span className="work-group">{groupTitle(w.groups[0])}</span>
             <Badge work={w}/><ChevronRight className="work-next" aria-hidden/>
           </a>)}

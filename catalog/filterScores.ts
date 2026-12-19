@@ -1,6 +1,7 @@
 import { genresFor, periods } from './classification';
 import { matchSong, normalizeSearch, scoreSearchNames, searchTerms } from './search';
 import { chineseComposerNames } from './composers';
+import { allComposerSearchAliases } from './composerLocales';
 import { dimensions, type Dimension, type Selections } from './discovery';
 import studyData from './studies.json';
 import scoreFacts from './score-facts.json';
@@ -107,8 +108,8 @@ export function scoreFilter(selected: Selections, search: string) {
     if (!exact && terms.length) {
       const composerName = chineseComposerNames[row.composer];
       const text = normalizeSearch(
-        [title, row.composer, row.composer === 'Pianora' ? 'Opuslin 谱林' : '',
-          composerName, row.aliases, scoreSearchNames(row.id, composerName)].join(' '),
+        [title, row.composer, row.composer === 'Pianora' ? 'Opuslin 谱林 譜林' : '',
+          ...allComposerSearchAliases(row.composer), row.aliases, scoreSearchNames(row.id, composerName)].join(' '),
       );
       if (!terms.every((word) => text.includes(word))) return false;
     }

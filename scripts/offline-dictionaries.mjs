@@ -3,9 +3,18 @@ import { resolve } from 'node:path';
 import { deflateRawSync } from 'node:zlib';
 
 // The service worker counts decoded bytes. Keep translations and title search
-// available on first use offline, without a separate request or an async import.
+// compact offline while lazy locale chunks stay out of the core install budget.
 export function offlineDictionaries() {
-  const files = new Set(['catalog/score-titles.json', 'src/i18n/en.json'].map(file => resolve(file)));
+  const files = new Set([
+    'catalog/score-titles.json',
+    'catalog/composer-locales.json',
+    'src/i18n/en.json',
+    'src/i18n/locales/zh-TW.json',
+    'src/i18n/locales/ja.json',
+    'src/i18n/locales/ko.json',
+    'src/i18n/locales/de.json',
+    'src/i18n/locales/fr.json',
+  ].map(file => resolve(file)));
   return {
     name: 'opuslin-offline-dictionaries',
     apply: 'build',

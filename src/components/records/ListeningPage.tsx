@@ -2,7 +2,7 @@ import { Dialog } from 'radix-ui';
 import { lazy, Suspense, useState } from 'react';
 import { ArrowLeft, ArrowUpDown, ArrowUpRight, AudioLines, BookOpen, Download, X } from 'lucide-react';
 import '../music/transpose.css';
-import { getLocale, t } from '../../i18n';
+import { getLocale, showsLocalizedComposer, t } from '../../i18n';
 import { composerHref, pageTitles, type ReturnPage } from '../../navigation';
 import { recordRoute } from '../../store/listeningHistory';
 import { albumInfo, albums, clock, seconds, useRecords } from '../../store/recordPlayer';
@@ -44,7 +44,7 @@ export default function Listening({
         </div>
       </Card>
     );
-  const credit = album.artist + (getLocale() === 'zh-CN' ? '　·　' + t(album.composer) : '');
+  const credit = album.artist + (showsLocalizedComposer(getLocale()) ? '　·　' + t(album.composer) : '');
   return (
     <section className="listening-view" data-sheet={sheet}>
       <div className="listen-nav">

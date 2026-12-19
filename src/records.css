@@ -167,6 +167,34 @@
 .record-menu a:hover { background: var(--bg-2); }
 .record-menu svg { width: 17px; }
 .menu-divider { border: 0; border-top: 1px solid var(--line); margin: 6px 10px; }
+.menu-language {
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px 6px 4px;
+  margin-top: 6px;
+  border-top: 1px solid var(--line);
+}
+.menu-language-head {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--ink-3);
+  padding-inline: 4px;
+}
+.menu-language-list {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+  width: 100%;
+}
+.menu-language-list [data-slot='button'] {
+  min-height: 40px;
+  font-size: 13px;
+  justify-content: center;
+  padding-inline: 8px;
+}
 @media (min-width: 1251px) { .record-menu .menu-wide-dup { display: none; } }
 @media (min-width: 761px) { .record-menu .menu-studio-edit { display: none; } }
 .record-header nav .edit-session { display: inline-flex; gap: 5px; }

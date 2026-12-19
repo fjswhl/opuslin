@@ -4,7 +4,7 @@ import { albums } from './featured';
 import { isPlayer, readRecent, recordHref, recordRoute, saveRecent, seconds, type Bookmark } from './listeningHistory';
 import { navigate, replaceUrl } from '../navigation';
 import { cancelStart, finishStart, measureStart } from './playbackMetrics';
-import { formatMessage } from '../i18n/catalog';
+import { allComposerSearchAliases } from '../../catalog/composerLocales';
 import type { ScorePreset } from '../engine/presets';
 
 export { albums };
@@ -52,7 +52,7 @@ export function albumInfo(id: number) {
   return {
     id: record.score,
     name: record.title,
-    nameEn: formatMessage('en', record.title),
+    nameEn: record.titleEn,
     composer: record.artist,
   };
 }
@@ -60,8 +60,9 @@ export function matchingAlbums(query: string) {
   const terms = searchTerms(query);
   return albums.map((_, i) => i).filter((i) => {
     const a = albums[i];
+    const surname = a.artist.split(' ').at(-1) ?? a.artist;
     const name = normalizeSearch(
-      [a.title, formatMessage('en', a.title), a.composer, a.artist, a.opus].join(' '),
+      [a.title, a.titleEn, a.composer, a.artist, ...allComposerSearchAliases(surname), a.opus].join(' '),
     );
     return terms.every((term) => name.includes(term));
   });
