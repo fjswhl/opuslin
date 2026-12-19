@@ -183,22 +183,41 @@
     "revision": "6d2b9aff495733af73a1ad1f9fb82124"
   },
   "rubato-encoder": {
-    "size": 8902901,
+    "size": 9082029,
     "chunkSize": 8388608,
     "stride": 4,
     "parts": [
-      "37edccc934af15adac961e1f941310a63f6d1ef06dec48e9623884068522c496",
-      "10700a77f21290c48e417ae8c6914460b5c0bab13481deff92078a5c81452a2f"
+      "0e5e4912a84dd08101ee185795e678870c922d6792beec1f4136617d77ee0dff",
+      "6d45dace811fe3bcdc382989e3515e2aabe786d3ff0d78d17d617d04956c8610"
     ],
-    "revision": "62b781265dad1db60e1c97b7dd4491c6"
+    "revision": "bbfe8c469c4ddef2a057bab6938eeeac"
   },
   "rubato-flow": {
-    "size": 4711343,
+    "size": 4594508,
     "chunkSize": 8388608,
     "stride": 4,
     "parts": [
-      "6bf74e5f61613a24e0654712f4d5480ee01187ae92d1729ec0cf34be0e6f069e"
+      "7dffcfaa46f06340c15eef2881f1aa8f8e5c61939333e7b51a1adf780aaa4b02"
     ],
-    "revision": "98f3239bf15e3fbd0d4e9f13516307cb"
+    "revision": "073be64f1c7cb348896e05b67ad6f7dd"
+  },
+  "rubato-macro": {
+    "size": 1322893,
+    "chunkSize": 8388608,
+    "stride": 4,
+    "parts": [
+      "153e9e6d06a4e742af61a94667406a19b83c84611eb5c3b5dbedaa2626a10a86"
+    ],
+    "revision": "3d07803f48fe60907f858356cb0f08c1"
+  },
+  "rubato_wg": {
+    "size": 13380816,
+    "chunkSize": 8388608,
+    "stride": 4,
+    "parts": [
+      "da98fc57451e40329ea52ae2d32353b6c356f4f1b6dd2098bb45545a8b336b2d",
+      "d69d9f0cb34a7cd6945811ce5e916d697561c4d36601c772ab2f76e7d5da551b"
+    ],
+    "revision": "6a9d1ffc06cc5cb2854a1ecc1173d0eb"
   }
 }

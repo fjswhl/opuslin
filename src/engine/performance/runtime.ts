@@ -72,7 +72,7 @@ export async function loadGraphs(model: LocalModel, backend: Backend, progress: 
       await ready;
     }
   }
-  await Promise.all(Array.from({ length: model === 'virtuosonet' ? 3 : model === 'rubato' ? 2 : 1 }, load));
+  await Promise.all(Array.from({ length: model === 'virtuosonet' || model === 'rubato' ? 3 : 1 }, load));
   ort.env.wasm.wasmBinary = undefined;
   return (name: string, feeds: Feeds) => sessions.get(name)!.run(feeds);
 }

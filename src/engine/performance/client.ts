@@ -96,16 +96,22 @@ function scheduleWarmReclaim(slot: WarmSlot) {
 // model packs are already present in the local disk cache (never triggers new downloads).
 export async function prewarmRubatoWorker() {
   if (warmRubato || typeof Worker === 'undefined' || typeof caches === 'undefined') return;
+  let targetBackend: Backend | null = null;
   try {
     const cache = await caches.open('pianora-asset-packs-v1');
     const keys = await cache.keys();
-    if (!keys.some((k) => new URL(k.url).pathname.startsWith('/performance-packs/rubato-'))) return;
+    const hasGpu = typeof navigator !== 'undefined' && 'gpu' in navigator && !!navigator.gpu;
+    if (hasGpu && keys.some((k) => new URL(k.url).pathname.startsWith('/performance-packs/rubato_wg-'))) {
+      targetBackend = 'WebGPU';
+    } else if (keys.some((k) => new URL(k.url).pathname.startsWith('/performance-packs/rubato-'))) {
+      targetBackend = 'WASM';
+    }
   } catch {
     return;
   }
-  if (warmRubato) return;
+  if (!targetBackend || warmRubato) return;
   const worker = new Worker(new URL('./worker.ts', import.meta.url), { type: 'module' });
-  const slot: WarmSlot = { worker, backend: 'WASM', busy: false, prewarming: true, idleTimer: null };
+  const slot: WarmSlot = { worker, backend: targetBackend, busy: false, prewarming: true, idleTimer: null };
   warmRubato = slot;
   const id = nextRequestId++;
   const onMessage = ({ data }: MessageEvent<Update>) => {
@@ -127,7 +133,7 @@ export async function prewarmRubatoWorker() {
   };
   worker.addEventListener('message', onMessage);
   worker.addEventListener('error', onError);
-  worker.postMessage({ id, prewarmModel: 'rubato', backend: 'WASM' });
+  worker.postMessage({ id, prewarmModel: 'rubato', backend: targetBackend });
 }
 
 // Keep a lightweight persistent worker for OpuslinRubato so style switches and
@@ -219,14 +225,14 @@ export async function renderLocal(
   signal: AbortSignal,
   preferGPU = true,
 ): Promise<Performance & { backend: Backend }> {
-  if (preferGPU && request.model === 'dexter' && 'gpu' in navigator && navigator.gpu) {
+  if (preferGPU && (request.model === 'rubato' || request.model === 'dexter') && 'gpu' in navigator && navigator.gpu) {
     try {
       const output = await runWorker(request, 'WebGPU', progress, signal);
       return { ...output, backend: 'WebGPU' };
     } catch (error) {
       signal.throwIfAborted();
       if (!(error instanceof BackendError)) throw error;
-      console.warn('DExter WebGPU unavailable; retrying the same take on WASM:', error);
+      console.warn(`${request.model} WebGPU unavailable; retrying the same take on WASM:`, error);
     }
   }
   const output = await runWorker(request, 'WASM', progress, signal);
