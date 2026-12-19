@@ -28,8 +28,9 @@ export type OpuslinV2StyleId = (typeof OPUSLIN_V2_STYLES)[number]['id'];
 
 const RESIDUAL_SCALE_V2 = [2.2, 3.8, 1.8, 1.8, 2.8, 2.5] as const;
 const WINDOW_LEN = 512;
-const WINDOW_STRIDE = 384;
-const DEFAULT_STEPS = 4;
+const WINDOW_STRIDE = 448;
+const DEFAULT_STEPS = 2;
+const TEACHER_STEPS = 4;
 const STEP_FACTOR = 0.82;
 const DEFAULT_TEMP = 0.70;
 const DEFAULT_CFG_SCALE = 1.35;
@@ -821,29 +822,49 @@ export function decodeOpuslinV2Performance(
   return { notes: outNotes, pedals, tempo };
 }
 
-export async function opuslinPerformerV2(
-  score: ModelScore,
-  run: Run,
-  normal: () => number,
-  progress: Progress,
-  opts?: { styleId?: number; steps?: number; temp?: number; cfgScale?: number },
-): Promise<Performance> {
-  const styleId = clamp(Math.round(opts?.styleId ?? 0), 0, OPUSLIN_V2_NUM_STYLES - 1);
-  const steps = opts?.steps ?? DEFAULT_STEPS;
-  const temp = opts?.temp ?? DEFAULT_TEMP;
-  const cfgScale = styleId > 0 ? (opts?.cfgScale ?? DEFAULT_CFG_SCALE) : 1.0;
-  const useCfg = styleId > 0 && cfgScale > 1.01;
+interface ScoreWindowCache {
+  key: string;
+  features: Float32Array;
+  spans: Array<[number, number]>;
+  windows: Array<[number, number]>;
+  uncondMu: Array<Float32Array | null>;
+  uncondCtx: Array<Float32Array | null>;
+  styledId: number;
+  styledMu: Array<Float32Array | null>;
+  styledCtx: Array<Float32Array | null>;
+}
 
-  const n = score.notes.length;
+let cachedScore: ScoreWindowCache | null = null;
+
+function fingerprintScore(score: ModelScore): string {
+  const notes = score.notes;
+  let h1 = 0x811c9dc5;
+  let h2 = 0x811c9dc5;
+  const mix = (v: number) => {
+    const x = Math.round(v * 1000) | 0;
+    h1 = Math.imul(h1 ^ x, 0x01000193);
+    h2 = Math.imul(h2 ^ (x + 0x9e3779b9), 0x01000193);
+  };
+  mix(notes.length);
+  for (let i = 0; i < score.composer.length; i++) mix(score.composer.charCodeAt(i));
+  for (let i = 0; i < notes.length; i++) {
+    const nt = notes[i];
+    mix(nt.p);
+    mix(nt.quarter);
+    mix(nt.length);
+    mix(nt.bpm);
+    mix(nt.dynamic);
+    mix(nt.voice);
+    mix(nt.notation.length * 17 + nt.slurBeam.length);
+  }
+  return `${notes.length}:${h1 >>> 0}:${h2 >>> 0}`;
+}
+
+function getScoreCache(score: ModelScore): ScoreWindowCache {
+  const key = fingerprintScore(score);
+  if (cachedScore && cachedScore.key === key) return cachedScore;
   const { features, spans } = extractOpuslinV2Features(score);
-
-  const noise = new Float32Array(n * OPUSLIN_V2_TARGET_DIM);
-  for (let i = 0; i < noise.length; i++) noise[i] = normal() * temp;
-
-  const accum = new Float32Array(n * OPUSLIN_V2_TARGET_DIM);
-  const weightSum = new Float32Array(n);
-  const ts = buildTimeGrid(steps, STEP_FACTOR);
-
+  const n = score.notes.length;
   const windows: Array<[number, number]> = [];
   if (n <= WINDOW_LEN) {
     windows.push([0, n]);
@@ -854,108 +875,189 @@ export async function opuslinPerformerV2(
       if (end === n) break;
     }
   }
+  cachedScore = {
+    key,
+    features,
+    spans,
+    windows,
+    uncondMu: new Array(windows.length).fill(null),
+    uncondCtx: new Array(windows.length).fill(null),
+    styledId: -1,
+    styledMu: new Array(windows.length).fill(null),
+    styledCtx: new Array(windows.length).fill(null),
+  };
+  return cachedScore;
+}
+
+export async function opuslinPerformerV2(
+  score: ModelScore,
+  run: Run,
+  normal: () => number,
+  progress: Progress,
+  opts?: { styleId?: number; steps?: number; temp?: number; cfgScale?: number },
+): Promise<Performance> {
+  const styleId = clamp(Math.round(opts?.styleId ?? 0), 0, OPUSLIN_V2_NUM_STYLES - 1);
+  const steps = opts?.steps ?? DEFAULT_STEPS;
+  const temp = opts?.temp ?? DEFAULT_TEMP;
+  const cfgScale = styleId > 0 ? clamp(opts?.cfgScale ?? DEFAULT_CFG_SCALE, 1.0, 1.65) : 1.0;
+  const useCfg = styleId > 0 && cfgScale > 1.01;
+
+  const n = score.notes.length;
+  const cache = getScoreCache(score);
+  const { features, spans, windows } = cache;
+
+  if (styleId > 0 && cache.styledId !== styleId) {
+    cache.styledId = styleId;
+    cache.styledMu.fill(null);
+    cache.styledCtx.fill(null);
+  }
+
+  const noise = new Float32Array(n * OPUSLIN_V2_TARGET_DIM);
+  for (let i = 0; i < noise.length; i++) noise[i] = normal() * temp;
+
+  const accum = new Float32Array(n * OPUSLIN_V2_TARGET_DIM);
+  const weightSum = new Float32Array(n);
+  const ts4 = buildTimeGrid(TEACHER_STEPS, STEP_FACTOR);
+  const ts = steps === 2 ? [ts4[0], ts4[2], ts4[4]] : buildTimeGrid(steps, STEP_FACTOR);
 
   const totalWork = windows.length * (steps + 1);
   let doneWork = 0;
 
-  for (let wIdx = 0; wIdx < windows.length; wIdx++) {
-    const [start, end] = windows[wIdx];
-    const L = end - start;
-    const winFeat = features.subarray(start * OPUSLIN_V2_FEATURE_DIM, end * OPUSLIN_V2_FEATURE_DIM);
-    const featTensor = float(winFeat, [1, L, OPUSLIN_V2_FEATURE_DIM]);
-    const styleTensor = ints([styleId], [1]);
+  const styleTensor = ints([styleId], [1]);
+  const zeroTensor = useCfg ? ints([0], [1]) : null;
+  const cfgTensor = float([cfgScale], [1]);
 
-    // 1. Run Style-Conditioned Score Encoder ONCE per window
-    const encOut = await run('encoder', { features: featTensor, style_id: styleTensor });
-    const scoreCtx = encOut.score_ctx;
-    const muCond = values(encOut.mu);
-    let muFinal = muCond;
+  try {
+    for (let wIdx = 0; wIdx < windows.length; wIdx++) {
+      const [start, end] = windows[wIdx];
+      const L = end - start;
+      let featTensor: ReturnType<typeof float> | null = null;
+      const getFeatTensor = () => {
+        if (!featTensor) {
+          const winFeat = features.subarray(start * OPUSLIN_V2_FEATURE_DIM, end * OPUSLIN_V2_FEATURE_DIM);
+          featTensor = float(winFeat, [1, L, OPUSLIN_V2_FEATURE_DIM]);
+        }
+        return featTensor;
+      };
 
-    let ctxUncond: typeof scoreCtx | undefined;
-    let zeroTensor: ReturnType<typeof ints> | undefined;
-    if (useCfg) {
-      zeroTensor = ints([0], [1]);
-      const encU = await run('encoder', { features: featTensor, style_id: zeroTensor });
-      ctxUncond = encU.score_ctx;
-      const muU = values(encU.mu);
-      muFinal = new Float32Array(muCond.length);
-      for (let i = 0; i < L; i++) {
-        const off = i * OPUSLIN_V2_TARGET_DIM;
-        for (let c = 0; c < 4; c++) muFinal[off + c] = muU[off + c] + cfgScale * (muCond[off + c] - muU[off + c]);
-        for (let c = 4; c < 6; c++) muFinal[off + c] = clamp(muU[off + c] + cfgScale * (muCond[off + c] - muU[off + c]), 0, 1);
-      }
-      encU.mu.dispose();
-    }
-    doneWork++;
-    progress(doneWork, totalWork);
-
-    // 2. Run Style-Conditioned Flow Head for K Euler steps
-    const xt = noise.slice(start * OPUSLIN_V2_TARGET_DIM, end * OPUSLIN_V2_TARGET_DIM);
-    for (let s = 0; s < steps; s++) {
-      const t0 = ts[s];
-      const dt = ts[s + 1] - t0;
-      const xtTensor = float(xt, [1, L, OPUSLIN_V2_TARGET_DIM]);
-      const tTensor = float([t0], [1]);
-      const flowOut = await run('flow', {
-        x_t: xtTensor,
-        t: tTensor,
-        score_ctx: scoreCtx,
-        style_id: styleTensor,
-      });
-      const vCond = values(flowOut.v);
-      if (useCfg && ctxUncond && zeroTensor) {
-        const flowU = await run('flow', {
-          x_t: xtTensor,
-          t: tTensor,
-          score_ctx: ctxUncond,
-          style_id: zeroTensor,
-        });
-        const vU = values(flowU.v);
-        for (let j = 0; j < xt.length; j++) xt[j] += (vU[j] + cfgScale * (vCond[j] - vU[j])) * dt;
-        flowU.v.dispose();
+      // 1. Obtain style-conditioned score context + prior `mu` (reusing cached encoder outputs when available)
+      let ctxArr: Float32Array;
+      let muCond: Float32Array;
+      if (styleId === 0) {
+        if (cache.uncondCtx[wIdx] && cache.uncondMu[wIdx]) {
+          ctxArr = cache.uncondCtx[wIdx]!;
+          muCond = cache.uncondMu[wIdx]!;
+        } else {
+          const encOut = await run('encoder', { features: getFeatTensor(), style_id: styleTensor });
+          ctxArr = values(encOut.score_ctx).slice();
+          muCond = values(encOut.mu).slice();
+          encOut.score_ctx.dispose();
+          encOut.mu.dispose();
+          cache.uncondCtx[wIdx] = ctxArr;
+          cache.uncondMu[wIdx] = muCond;
+        }
       } else {
-        for (let j = 0; j < xt.length; j++) xt[j] += vCond[j] * dt;
+        if (cache.styledCtx[wIdx] && cache.styledMu[wIdx]) {
+          ctxArr = cache.styledCtx[wIdx]!;
+          muCond = cache.styledMu[wIdx]!;
+        } else {
+          const encOut = await run('encoder', { features: getFeatTensor(), style_id: styleTensor });
+          ctxArr = values(encOut.score_ctx).slice();
+          muCond = values(encOut.mu).slice();
+          encOut.score_ctx.dispose();
+          encOut.mu.dispose();
+          cache.styledCtx[wIdx] = ctxArr;
+          cache.styledMu[wIdx] = muCond;
+        }
       }
-      flowOut.v.dispose();
+
+      let muFinal = muCond;
+      if (useCfg && zeroTensor) {
+        let muU = cache.uncondMu[wIdx];
+        if (!muU) {
+          const encU = await run('encoder', { features: getFeatTensor(), style_id: zeroTensor });
+          cache.uncondCtx[wIdx] = values(encU.score_ctx).slice();
+          muU = values(encU.mu).slice();
+          cache.uncondMu[wIdx] = muU;
+          encU.score_ctx.dispose();
+          encU.mu.dispose();
+        }
+        muFinal = new Float32Array(muCond.length);
+        for (let i = 0; i < L; i++) {
+          const off = i * OPUSLIN_V2_TARGET_DIM;
+          for (let c = 0; c < 4; c++) muFinal[off + c] = muU[off + c] + cfgScale * (muCond[off + c] - muU[off + c]);
+          for (let c = 4; c < 6; c++) muFinal[off + c] = clamp(muU[off + c] + cfgScale * (muCond[off + c] - muU[off + c]), 0, 1);
+        }
+      }
+      if (featTensor) (featTensor as ReturnType<typeof float>).dispose();
       doneWork++;
       progress(doneWork, totalWork);
-    }
 
-    scoreCtx.dispose();
-    encOut.mu.dispose();
-    if (ctxUncond) ctxUncond.dispose();
-
-    // 3. Reconstruct & Hann-blend overlapping window margins
-    const hasLeft = wIdx > 0;
-    const hasRight = wIdx + 1 < windows.length;
-    const overlap = WINDOW_LEN - WINDOW_STRIDE;
-
-    for (let i = 0; i < L; i++) {
-      let w = 1.0;
-      if (hasLeft && i < overlap) {
-        w = 0.5 - 0.5 * Math.cos((Math.PI * (i + 0.5)) / overlap);
-      } else if (hasRight && i >= L - overlap) {
-        const dist = L - i - 0.5;
-        w = 0.5 - 0.5 * Math.cos((Math.PI * dist) / overlap);
-      }
-      const gIdx = start + i;
-      weightSum[gIdx] += w;
-      const dstOff = gIdx * OPUSLIN_V2_TARGET_DIM;
-      const srcOff = i * OPUSLIN_V2_TARGET_DIM;
-      for (let c = 0; c < OPUSLIN_V2_TARGET_DIM; c++) {
-        let val = muFinal[srcOff + c] + xt[srcOff + c] / RESIDUAL_SCALE_V2[c];
-        if (c === 0) val = clamp(val, -1.95, 1.95);
-        else if (c === 1) val = clamp(val, -1.40, 1.40);
-        else if (c === 2) val = clamp(val, -5.0, 5.0);
-        else if (c === 3) val = clamp(val, -2.2, 1.4);
-        else {
-          const priorVal = clamp(muFinal[srcOff + c], 0, 1);
-          const flowVal = clamp(val, 0, 1);
-          val = 0.65 * priorVal + 0.35 * flowVal;
+      // 2. Run 2-step CFG-Distilled Flow Head (single branch — zero 2x CFG overhead!)
+      const dModel = ctxArr.length / L;
+      const ctxTensor = float(ctxArr, [1, L, dModel]);
+      const xt = noise.slice(start * OPUSLIN_V2_TARGET_DIM, end * OPUSLIN_V2_TARGET_DIM);
+      try {
+        for (let s = 0; s < steps; s++) {
+          const t0 = ts[s];
+          const dt = ts[s + 1] - t0;
+          const xtTensor = float(xt, [1, L, OPUSLIN_V2_TARGET_DIM]);
+          const tTensor = float([t0], [1]);
+          const flowOut = await run('flow', {
+            x_t: xtTensor,
+            t: tTensor,
+            score_ctx: ctxTensor,
+            style_id: styleTensor,
+            cfg_scale: cfgTensor,
+          });
+          const v = values(flowOut.v);
+          for (let j = 0; j < xt.length; j++) xt[j] += v[j] * dt;
+          flowOut.v.dispose();
+          xtTensor.dispose();
+          tTensor.dispose();
+          doneWork++;
+          progress(doneWork, totalWork);
         }
-        accum[dstOff + c] += w * val;
+      } finally {
+        ctxTensor.dispose();
+      }
+
+      // 3. Reconstruct & Hann-blend overlapping window margins
+      const hasLeft = wIdx > 0;
+      const hasRight = wIdx + 1 < windows.length;
+      const overlap = WINDOW_LEN - WINDOW_STRIDE;
+
+      for (let i = 0; i < L; i++) {
+        let w = 1.0;
+        if (hasLeft && i < overlap) {
+          w = 0.5 - 0.5 * Math.cos((Math.PI * (i + 0.5)) / overlap);
+        } else if (hasRight && i >= L - overlap) {
+          const dist = L - i - 0.5;
+          w = 0.5 - 0.5 * Math.cos((Math.PI * dist) / overlap);
+        }
+        const gIdx = start + i;
+        weightSum[gIdx] += w;
+        const dstOff = gIdx * OPUSLIN_V2_TARGET_DIM;
+        const srcOff = i * OPUSLIN_V2_TARGET_DIM;
+        for (let c = 0; c < OPUSLIN_V2_TARGET_DIM; c++) {
+          let val = muFinal[srcOff + c] + xt[srcOff + c] / RESIDUAL_SCALE_V2[c];
+          if (c === 0) val = clamp(val, -1.95, 1.95);
+          else if (c === 1) val = clamp(val, -1.40, 1.40);
+          else if (c === 2) val = clamp(val, -5.0, 5.0);
+          else if (c === 3) val = clamp(val, -2.2, 1.4);
+          else {
+            const priorVal = clamp(muFinal[srcOff + c], 0, 1);
+            const flowVal = clamp(val, 0, 1);
+            val = 0.65 * priorVal + 0.35 * flowVal;
+          }
+          accum[dstOff + c] += w * val;
+        }
       }
     }
+  } finally {
+    styleTensor.dispose();
+    if (zeroTensor) zeroTensor.dispose();
+    cfgTensor.dispose();
   }
 
   for (let i = 0; i < n; i++) {

@@ -83,9 +83,12 @@ export interface RenderRequest {
   cfgScale?: number;
 }
 export type Backend = 'WASM' | 'WebGPU';
-export type WorkerRequest = RenderRequest & { backend: Backend };
+export type WorkerRequest = RenderRequest & { id?: number; backend: Backend };
+export type WorkerPrewarmRequest = { id?: number; prewarmModel: LocalModel; backend: Backend };
+export type WorkerMessage = WorkerRequest | WorkerPrewarmRequest;
 export type Update =
-  | { status: 'progress'; done: number; total: number; loading?: boolean }
-  | { status: 'result'; output: Performance }
-  | { status: 'error' | 'backend-error'; message: string };
+  | { id?: number; status: 'ready' }
+  | { id?: number; status: 'progress'; done: number; total: number; loading?: boolean }
+  | { id?: number; status: 'result'; output: Performance }
+  | { id?: number; status: 'error' | 'backend-error'; message: string };
 export type Progress = (done: number, total: number, loading?: boolean) => void;

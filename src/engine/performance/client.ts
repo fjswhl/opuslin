@@ -63,7 +63,76 @@ export function modelScore(midi: Midi, composer = '', marks?: PerformanceMarks):
 
 class BackendError extends Error {}
 
-// A fresh worker releases backend memory on completion, retry or cancellation.
+const WARM_IDLE_MS = 60_000;
+interface WarmSlot {
+  worker: Worker;
+  backend: Backend;
+  busy: boolean;
+  prewarming: boolean;
+  idleTimer: number | null;
+}
+
+let warmRubato: WarmSlot | null = null;
+let nextRequestId = 1;
+
+function disposeWarmRubato(slot: WarmSlot | null = warmRubato) {
+  if (!slot) return;
+  if (slot.idleTimer !== null) {
+    clearTimeout(slot.idleTimer);
+    slot.idleTimer = null;
+  }
+  slot.worker.terminate();
+  if (warmRubato === slot) warmRubato = null;
+}
+
+function scheduleWarmReclaim(slot: WarmSlot) {
+  if (slot.idleTimer !== null) clearTimeout(slot.idleTimer);
+  slot.idleTimer = window.setTimeout(() => {
+    if (!slot.busy && !slot.prewarming) disposeWarmRubato(slot);
+  }, WARM_IDLE_MS);
+}
+
+// Silently initialize the warm OpuslinRubato worker during idle time only if its
+// model packs are already present in the local disk cache (never triggers new downloads).
+export async function prewarmRubatoWorker() {
+  if (warmRubato || typeof Worker === 'undefined' || typeof caches === 'undefined') return;
+  try {
+    const cache = await caches.open('pianora-asset-packs-v1');
+    const keys = await cache.keys();
+    if (!keys.some((k) => new URL(k.url).pathname.startsWith('/performance-packs/rubato-'))) return;
+  } catch {
+    return;
+  }
+  if (warmRubato) return;
+  const worker = new Worker(new URL('./worker.ts', import.meta.url), { type: 'module' });
+  const slot: WarmSlot = { worker, backend: 'WASM', busy: false, prewarming: true, idleTimer: null };
+  warmRubato = slot;
+  const id = nextRequestId++;
+  const onMessage = ({ data }: MessageEvent<Update>) => {
+    if (data.id !== id) return;
+    worker.removeEventListener('message', onMessage);
+    worker.removeEventListener('error', onError);
+    slot.prewarming = false;
+    if (data.status === 'ready') {
+      if (!slot.busy) scheduleWarmReclaim(slot);
+    } else if (!slot.busy) {
+      disposeWarmRubato(slot);
+    }
+  };
+  const onError = () => {
+    worker.removeEventListener('message', onMessage);
+    worker.removeEventListener('error', onError);
+    slot.prewarming = false;
+    if (!slot.busy) disposeWarmRubato(slot);
+  };
+  worker.addEventListener('message', onMessage);
+  worker.addEventListener('error', onError);
+  worker.postMessage({ id, prewarmModel: 'rubato', backend: 'WASM' });
+}
+
+// Keep a lightweight persistent worker for OpuslinRubato so style switches and
+// consecutive pieces skip WASM/ONNX cold starts; reclaim automatically after 60 s idle.
+// Heavy models still terminate immediately after completion to release memory.
 function runWorker(
   request: RenderRequest,
   backend: Backend,
@@ -72,30 +141,75 @@ function runWorker(
 ): Promise<Performance> {
   return new Promise((resolve, reject) => {
     signal.throwIfAborted();
-    const worker = new Worker(new URL('./worker.ts', import.meta.url), { type: 'module' });
-    const close = () => {
-      worker.terminate();
-      signal.removeEventListener('abort', abort);
+    const reusable = request.model === 'rubato';
+    let slot: WarmSlot | null = null;
+    let worker: Worker;
+
+    if (reusable && warmRubato && warmRubato.backend === backend && !warmRubato.busy) {
+      slot = warmRubato;
+      if (slot.idleTimer !== null) {
+        clearTimeout(slot.idleTimer);
+        slot.idleTimer = null;
+      }
+      slot.busy = true;
+      worker = slot.worker;
+    } else {
+      if (reusable && warmRubato && !warmRubato.busy) disposeWarmRubato(warmRubato);
+      worker = new Worker(new URL('./worker.ts', import.meta.url), { type: 'module' });
+      if (reusable && !warmRubato) {
+        slot = { worker, backend, busy: true, prewarming: false, idleTimer: null };
+        warmRubato = slot;
+      }
+    }
+
+    const id = nextRequestId++;
+    const detach = () => {
+      worker.removeEventListener('message', onMessage);
+      worker.removeEventListener('error', onError);
+      signal.removeEventListener('abort', onAbort);
     };
-    const abort = () => {
-      close();
+    const kill = () => {
+      detach();
+      if (slot) disposeWarmRubato(slot);
+      else worker.terminate();
+    };
+    const finish = () => {
+      detach();
+      if (slot) {
+        slot.busy = false;
+        scheduleWarmReclaim(slot);
+      } else {
+        worker.terminate();
+      }
+    };
+    const onAbort = () => {
+      kill();
       reject(signal.reason);
     };
-    signal.addEventListener('abort', abort, { once: true });
-    worker.onerror = (e) => {
-      close();
+    const onError = (e: ErrorEvent) => {
+      kill();
       reject(new BackendError(e.message));
     };
-    worker.onmessage = ({ data }: MessageEvent<Update>) => {
+    const onMessage = ({ data }: MessageEvent<Update>) => {
+      if (data.id !== undefined && data.id !== id) return;
       if (data.status === 'progress') {
         progress(data.done, data.total, data.loading);
         return;
       }
-      close();
-      if (data.status === 'result') resolve(data.output);
-      else reject(data.status === 'backend-error' ? new BackendError(data.message) : new Error(data.message));
+      if (data.status === 'result') {
+        finish();
+        resolve(data.output);
+        return;
+      }
+      if (data.status === 'ready') return;
+      kill();
+      reject(data.status === 'backend-error' ? new BackendError(data.message) : new Error(data.message));
     };
-    worker.postMessage({ ...request, backend });
+
+    signal.addEventListener('abort', onAbort, { once: true });
+    worker.addEventListener('message', onMessage);
+    worker.addEventListener('error', onError);
+    worker.postMessage({ ...request, id, backend });
   });
 }
 

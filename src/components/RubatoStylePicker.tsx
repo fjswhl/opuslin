@@ -20,6 +20,7 @@ interface RubatoStylePickerProps {
   variant?: 'strip' | 'panel';
   disabled?: boolean;
   switchingStyleId?: RubatoStyleId | null;
+  switchingPct?: number;
   error?: boolean;
   onRetry?: () => void;
   suggestPop?: boolean;
@@ -35,6 +36,7 @@ export function RubatoStylePicker({
   variant = 'strip',
   disabled = false,
   switchingStyleId = null,
+  switchingPct,
   error = false,
   onRetry,
   suggestPop = false,
@@ -64,7 +66,12 @@ export function RubatoStylePicker({
         {switching && (
           <span className="rubato-status" role="status" aria-live="polite">
             <LoaderCircle className="spin" aria-hidden="true" />
-            <span>{t('正在切换至「{0}」…', t(switching.labelKey))}</span>
+            <span>
+              {t('正在切换至「{0}」…', t(switching.labelKey))}
+              {switchingPct !== undefined && switchingPct > 0 && switchingPct < 100 ? (
+                <span className="whitespace-nowrap"> {switchingPct}%</span>
+              ) : null}
+            </span>
           </span>
         )}
       </div>

@@ -193,12 +193,12 @@
     "revision": "62b781265dad1db60e1c97b7dd4491c6"
   },
   "rubato-flow": {
-    "size": 4638736,
+    "size": 4711343,
     "chunkSize": 8388608,
     "stride": 4,
     "parts": [
-      "9453a2c288300edaf85fab4909b17fb567be45f6f92c0fed037751dfed683082"
+      "6bf74e5f61613a24e0654712f4d5480ee01187ae92d1729ec0cf34be0e6f069e"
     ],
-    "revision": "0ddb5a3cc4b4beec6c60296569125c6b"
+    "revision": "98f3239bf15e3fbd0d4e9f13516307cb"
   }
 }

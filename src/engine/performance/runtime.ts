@@ -33,7 +33,10 @@ export function generator(seed: number) {
 
 export async function loadGraphs(model: LocalModel, backend: Backend, progress: Progress, read = unpackAsset) {
   ort = backend === 'WebGPU' ? await import('onnxruntime-web') : await import('onnxruntime-web/wasm');
-  ort.env.wasm.numThreads = 1;
+  ort.env.wasm.numThreads =
+    typeof crossOriginIsolated !== 'undefined' && crossOriginIsolated
+      ? Math.min(4, Math.max(1, (navigator.hardwareConcurrency || 2) >> 1))
+      : 1;
   const binaryPath = backend === 'WebGPU' ? ortWasmPath : wasmUrl;
   if (!import.meta.env.SSR) ort.env.wasm.wasmPaths = { wasm: new URL(binaryPath, location.origin).href };
   const runtimePack = backend === 'WebGPU' && await packedAsset(ortWasmPath);
@@ -58,7 +61,12 @@ export async function loadGraphs(model: LocalModel, backend: Backend, progress: 
         throw new ModelPackError(error instanceof Error ? error.message : String(error));
       });
       ready = ready.then(async () => {
-        const session = await ort.InferenceSession.create(bytes, { executionProviders: [backend.toLowerCase()] });
+        const session = await ort.InferenceSession.create(bytes, {
+          executionProviders: [backend.toLowerCase()],
+          graphOptimizationLevel: 'all',
+          enableMemPattern: true,
+          enableCpuMemArena: true,
+        });
         sessions.set(name.slice(model.length + 1), session);
       });
       await ready;

@@ -9,6 +9,7 @@ import { t, display, getLocale } from '../i18n';
 import { useEffect, useRef, useState } from 'react';
 import { composerHref, currentPage } from '../navigation';
 import { preparePiece } from '../engine/piece';
+import { prewarmRubatoWorker } from '../engine/performance/client';
 import { isKeyboardScore, performForListening } from '../engine/performance/listening';
 import { performanceToScoreTime, scoreToPerformanceTime } from '../engine/performanceClock';
 import { albums, useRecords } from '../store/recordPlayer';
@@ -103,6 +104,7 @@ export function ScoreSidebar({
     startOpen: boolean;
   }>();
   const [switchingStyle, setSwitchingStyle] = useState<RubatoStyleId | null>(null);
+  const [switchingPct, setSwitchingPct] = useState<number | undefined>();
   const [styleError, setStyleError] = useState(false);
   const styleSwitchRef = useRef<AbortController | null>(null);
   const [keyError, setKeyError] = useState(false);
@@ -195,6 +197,7 @@ export function ScoreSidebar({
     styleSwitchRef.current?.abort();
     styleSwitchRef.current = null;
     setSwitchingStyle(null);
+    setSwitchingPct(undefined);
     setStyleError(false);
     const store = useStudioStore.getState;
     if (store().isPlaying && !store().busy && !store().liveActive) store().togglePlay();
@@ -393,6 +396,18 @@ export function ScoreSidebar({
   useEffect(() => {
     if (ready) useStudioStore.setState({ performanceTitle: title });
   }, [title, ready]);
+  useEffect(() => {
+    if (!ready || !listeningTake?.scoreBytes || listeningTake.model !== 'rubato') return;
+    let idle = 0;
+    const timer = window.setTimeout(() => {
+      if ('requestIdleCallback' in window) idle = window.requestIdleCallback(() => void prewarmRubatoWorker());
+      else void prewarmRubatoWorker();
+    }, 900);
+    return () => {
+      clearTimeout(timer);
+      if (idle) window.cancelIdleCallback(idle);
+    };
+  }, [ready, listeningTake?.id]);
 
   const handleFileUpload = async (event: React.ChangeEvent<HTMLInputElement>) => {
     const file = event.currentTarget.files?.[0];
@@ -423,13 +438,18 @@ export function ScoreSidebar({
     const controller = new AbortController();
     styleSwitchRef.current = controller;
     setSwitchingStyle(nextStyleId);
+    setSwitchingPct(undefined);
     try {
       const current = session.state.current;
       const perf = await performForListening(
         current.piece.scoreMidi,
         current.importedScore ? current.source : current.lyCode,
         current.importedScore,
-        () => {},
+        (done, total) => {
+          if (controller.signal.aborted || !total) return;
+          const pct = Math.round((100 * done) / total);
+          setSwitchingPct((prev) => (prev === pct ? prev : pct));
+        },
         controller.signal,
         current.piece.performanceMarks,
         current.piece,
@@ -443,6 +463,7 @@ export function ScoreSidebar({
       if (styleSwitchRef.current === controller) {
         styleSwitchRef.current = null;
         setSwitchingStyle(null);
+        setSwitchingPct(undefined);
       }
     }
   };
@@ -522,6 +543,7 @@ export function ScoreSidebar({
               onChange={(styleId) => void handleListeningStyleChange(styleId)}
               disabled={busy}
               switchingStyleId={switchingStyle}
+              switchingPct={switchingPct}
               error={styleError}
               onRetry={() => void handleListeningStyleChange(rubatoStyleId)}
               suggestPop={suggestPopRubatoStyle(title, typeof artist === 'string' ? artist : '')}
@@ -733,6 +755,7 @@ export function ScoreSidebar({
                 onChange={(styleId) => void handleListeningStyleChange(styleId)}
                 disabled={busy}
                 switchingStyleId={switchingStyle}
+                switchingPct={switchingPct}
                 showIntensity
                 cfgScale={rubatoCfgScale}
                 onCfgScaleChange={setRubatoCfgScale}
