@@ -7,6 +7,7 @@ import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useStat
 import { compactScore, singleSystemScore, watchScoreHeight, watchScoreWidth } from '../engine/sheetLayout';
 import { animateCursor, cursorPaths } from '../engine/scoreCursor';
 import { atTime, followTimeline, readFollowScore, rowDrawings, type FollowScore } from '../engine/followScore';
+import { isCompactAudioDevice } from '../engine/playbackContext';
 import { pianoPlayer } from '../engine/instances';
 import { useStudioStore } from '../store/useStudioStore';
 
@@ -72,7 +73,7 @@ export const SystemImages = memo(function SystemImages({ row, page, pageBox, boo
       viewBox={`${row.left-3} ${row.top-0.7} ${width} ${height+1.4}`} overflow="hidden">
       <image href={image.original} onError={image.onError} x={x} y={y} width={w} height={h} />
     </svg>
-    {cue && cue.right > cue.left && <g key={instant ? 'live' : cue.moment} className="follow-note"
+    {cue && cue.right > cue.left && <g key={instant || isCompactAudioDevice() ? 'live' : cue.moment} className="follow-note"
       data-onset={cue.moment} aria-hidden="true" pointerEvents="none">
       <svg x={cue.left} y={row.top} width={cue.right - cue.left} height={height}
         viewBox={`${cue.left} ${row.top} ${cue.right - cue.left} ${height}`} overflow="hidden">

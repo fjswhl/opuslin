@@ -17,7 +17,17 @@ export function isCompactAudioDevice(): boolean {
   return false;
 }
 
+function configureAudioSession() {
+  try {
+    const nav = navigator as Navigator & { audioSession?: { type: string } };
+    if (nav.audioSession && nav.audioSession.type !== 'playback') {
+      nav.audioSession.type = 'playback';
+    }
+  } catch { /* ignore browsers without AudioSession API */ }
+}
+
 export function playbackContext() {
+  configureAudioSession();
   if (context) return context;
   // Let the OS / Bluetooth / CoreAudio run at its native hardware sample rate
   // (usually 48 kHz on phones, iPads and headphones) instead of forcing 44.1 kHz
@@ -32,6 +42,7 @@ export function playbackContext() {
 }
 
 export function unlockPlayback() {
+  configureAudioSession();
   try {
     const output = playbackContext();
     if (output.state !== 'running') void output.resume().catch(() => {});

@@ -3,7 +3,6 @@ import { loadKeyBank, type KeyBank } from './keyBank';
 import { finishStart } from '../store/playbackMetrics';
 import { releaseCC, releaseChannel } from './performance/playback';
 import { LocalizedError, t, message, type DisplayText } from '../i18n';
-import type { WorkletSynthesizer } from 'spessasynth_lib';
 import { Midi } from '@tonejs/midi';
 import { releaseUrl, soundfonts } from './assetRelease';
 import { assetLoadMessage, downloadBytes } from './download';
@@ -22,18 +21,8 @@ function addWorklet(ctx: BaseAudioContext, path: string) {
   return ctx.audioWorklet.addModule(path);
 }
 
-// SoundFont has no sample-offset control. Keep the softer attack of resumed
-// piano voices separate from new attacks (and away from drum channel 9).
-// Channels 0..4 = normal attacks, 10..14 = resumed attacks, 15 = silent SF3 pre-decode.
-const resumeChannel = 10;
-const warmupChannel = 15;
-
-// Compact SF3 banks (such as the default 3.8 MB Abbey Steinway D) are decoded
-// once to 16-bit PCM SF2 in a background Web Worker so the real-time AudioWorklet
-// never blocks on synchronous Vorbis decoding. Larger 20-38 MB banks stay SF3
-// with a bounded decodedSampleBudget to stay safe on iOS/iPadOS memory limits.
-const SF3_WORKER_DECOMPRESS_MAX_BYTES = 8 * 1024 * 1024;
 const SOFT_CLIP_DRIVE = 4.0;
+const MOBILE_IR_MAX_SEC = 1.4;
 
 let softClipCurveCache: Float32Array<ArrayBuffer> | undefined;
 
@@ -65,32 +54,26 @@ function getSoftClipCurve(): Float32Array<ArrayBuffer> {
   return curve;
 }
 
-function decompressSf3ToPcm(sf3Buffer: ArrayBuffer): Promise<ArrayBuffer> {
-  if (typeof Worker === 'undefined') {
-    return Promise.reject(new Error('Web Worker unavailable'));
+/**
+ * Shorten long concert-hall impulse responses (3–8 s) on touch/mobile devices
+ * with a smooth 250 ms cosine fade-out to reduce ConvolverNode FFT load by 55–82%.
+ */
+function trimIrForMobile(ctx: AudioContext, buf: AudioBuffer, maxSec = MOBILE_IR_MAX_SEC): AudioBuffer {
+  if (buf.duration <= maxSec) return buf;
+  const len = Math.max(1, Math.round(maxSec * buf.sampleRate));
+  const fadeLen = Math.min(Math.round(0.25 * buf.sampleRate), len >> 1);
+  const trimmed = ctx.createBuffer(buf.numberOfChannels, len, buf.sampleRate);
+  for (let ch = 0; ch < buf.numberOfChannels; ch++) {
+    const src = buf.getChannelData(ch);
+    const dst = trimmed.getChannelData(ch);
+    dst.set(src.subarray(0, len));
+    const fadeStart = len - fadeLen;
+    for (let i = 0; i < fadeLen; i++) {
+      const w = 0.5 * (1 + Math.cos((Math.PI * (i + 1)) / fadeLen));
+      dst[fadeStart + i] *= w;
+    }
   }
-  return new Promise<ArrayBuffer>((resolve, reject) => {
-    const worker = new Worker(new URL('./sf3DecodeWorker.ts', import.meta.url), {
-      type: 'module',
-    });
-    const cleanup = () => {
-      worker.onmessage = null;
-      worker.onerror = null;
-      worker.terminate();
-    };
-    worker.onmessage = (event: MessageEvent<{ id: number; buffer?: ArrayBuffer; error?: string }>) => {
-      const data = event.data;
-      cleanup();
-      if (data?.buffer) resolve(data.buffer);
-      else reject(new Error(data?.error || 'SF3 decompression failed'));
-    };
-    worker.onerror = (event) => {
-      cleanup();
-      reject(new Error(event.message || 'SF3 decoder worker error'));
-    };
-    const copy = sf3Buffer.slice(0);
-    worker.postMessage({ id: 1, buffer: copy }, [copy]);
-  });
+  return trimmed;
 }
 
 export interface PianoPresetSpec {
@@ -270,13 +253,13 @@ async function downloadSf2(
 
 export class StudioGrandPianoPlayer {
   // Unified Master Acoustic AudioContext & Chain
-  // dryBus ──┬──► sympNode (AudioWorklet) ──► sympWetGain ──┐
-  //          └──────────────────────────────────────────────┴──► sumBus ──┬──► directGain ──────────────┐
-  //                                                                       └──► hallHp ──► convolver ──► hallWetGain ──┴──► monitor gain + limiter ──► destination
+  // Engine A (preview): dryBus ──────────────────────────┐
+  // Engine B (SF2/3):   pianoSynthWorker (SpessaSynth +   │
+  //                     sample-accurate sequencer +       ├──► sumBus ──┬──► directGain ────────────────────────┐
+  //                     sympathetic resonance)            │             └──► hallHp ─► convolver ─► hallWetGain ┴─► monitor ─► limiter ─► softClipper ─► destination
+  //                     ──► streamNode (ring-buf worklet) ┘
   private ctx: AudioContext | null = null;
   private dryBus: GainNode | null = null;
-  private sympNode: AudioWorkletNode | null = null;
-  private sympWetGain: GainNode | null = null;
   private sumBus: GainNode | null = null;
   private directGain: GainNode | null = null;
   private hallConvolver: ConvolverNode | null = null;
@@ -290,16 +273,24 @@ export class StudioGrandPianoPlayer {
   // Engine A: Instant Lightweight Preview Key Bank (bundled stereo samples)
   private activeVoices: ActivePreviewVoice[] = [];
 
-  // Engine B: SpessaSynth AudioWorklet SoundFont2/3 Engine (routed DRY into Master Acoustic Chain)
-  private sfSynth: WorkletSynthesizer | null = null;
+  // Engine B: Buffered Web Worker Synth + Ultra-Light Ring-Buffer AudioWorklet
+  private synthWorker: Worker | null = null;
+  private streamNode: AudioWorkletNode | null = null;
+  private workerInitPromise: Promise<Worker> | null = null;
+  private bankReqId = 0;
+  private pendingBankReqs = new Map<number, { resolve: () => void; reject: (err: Error) => void }>();
+  private syncedTrackRef: SimpleNote[] | null = null;
+  private streamGeneration = 0;
+  private streamClockReady = false;
+  private clockSongSec = 0;
+  private clockAudioSec = 0;
+  private cachedOriginMs: number | null = null;
+
   // Retain just the active bank for offline WAV export. Released instruments
   // can be reconstructed from the verified, compressed parts on disk.
   private sf2Bank?: { id: string; buffer: ArrayBuffer };
-  private activeBankIsPcm = false;
-  private warmedKeys = new Set<string>();
   private loadGeneration = 0;
   private activeMultiChannel = false;
-  private channelPrograms = new Int16Array(16).fill(-1);
 
   public activePresetId = DEFAULT_TIMBRE_ID;
   private preview?: KeyBank;
@@ -310,11 +301,9 @@ export class StudioGrandPianoPlayer {
   private reverbWet = 0.28;
   private resonanceAmount = 0.55;
   private offsetSec = 0;
-  private startPerfMs = 0;
+  private startAudioSec = 0;
   private timer: number | null = null;
-  private pendingTimers = new Set<number>();
   private nextIdx = 0;
-  private nextPedalIdx = 0;
   private pedalEvents: PedalEvent[] = [];
   private lastScheduledSec = -1;
   private notes: SimpleNote[] = [];
@@ -325,7 +314,7 @@ export class StudioGrandPianoPlayer {
   private playRequest = 0;
 
   // =========================================================================
-  // Master Acoustic Chain Initialization (Sympathetic Worklet + Real Hall IR)
+  // Master Acoustic Chain Initialization (Real Hall IR + True-Peak Limiter)
   // =========================================================================
   // A manual note must unlock audio inside the gesture, even on the MP3
   // player where no SoundFont, effects or transport have been initialized.
@@ -358,29 +347,9 @@ export class StudioGrandPianoPlayer {
       const sumBus = ctx.createGain();
       sumBus.gain.value = 1.0;
 
-      const sympWetGain = ctx.createGain();
-      sympWetGain.gain.value = this.resonanceAmount;
-
       const compact = isCompactAudioDevice();
 
-      // Load our custom AudioWorklet sympathetic string & soundboard resonance processor
-      try {
-        await addWorklet(ctx, '/audio/sympathetic_resonance.js');
-        const sympNode = new AudioWorkletNode(ctx, 'sympathetic-resonance-processor', {
-          numberOfInputs: 1,
-          numberOfOutputs: 1,
-          outputChannelCount: [2],
-          processorOptions: { maxSlots: compact ? 16 : 28 },
-        });
-        dryBus.connect(sympNode);
-        sympNode.connect(sympWetGain);
-        sympWetGain.connect(sumBus);
-        this.sympNode = sympNode;
-      } catch (err) {
-        console.warn('Sympathetic resonance worklet unavailable, falling back to direct chain:', err);
-      }
-
-      // Direct dry path (zero latency, phase-clean)
+      // Preview engine direct path (zero latency, phase-clean)
       dryBus.connect(sumBus);
 
       // Real Concert Hall Convolution Reverb branch with 90 Hz mud-cut highpass
@@ -435,7 +404,6 @@ export class StudioGrandPianoPlayer {
       output.connect(ctx.destination);
 
       this.dryBus = dryBus;
-      this.sympWetGain = sympWetGain;
       this.sumBus = sumBus;
       this.directGain = directGain;
       this.hallConvolver = convolver;
@@ -466,7 +434,7 @@ export class StudioGrandPianoPlayer {
     const ab = await this.fetchIrRaw(spec.id);
     if (this.ctx && this.hallConvolver) {
       const decoded = await this.ctx.decodeAudioData(ab.slice(0));
-      this.hallConvolver.buffer = decoded;
+      this.hallConvolver.buffer = isCompactAudioDevice() ? trimIrForMobile(this.ctx, decoded) : decoded;
     }
     return spec;
   }
@@ -480,9 +448,7 @@ export class StudioGrandPianoPlayer {
 
   setResonanceAmount(v: number) {
     this.resonanceAmount = Math.max(0, Math.min(1.2, v));
-    if (this.sympWetGain && this.ctx) {
-      this.sympWetGain.gain.setTargetAtTime(this.resonanceAmount, this.ctx.currentTime, 0.02);
-    }
+    this.synthWorker?.postMessage({ type: 'setResonance', amount: this.resonanceAmount });
   }
 
   // =========================================================================
@@ -544,68 +510,120 @@ export class StudioGrandPianoPlayer {
   }
 
   // =========================================================================
-  // Engine B: SpessaSynth AudioWorklet SoundFont2 (Dry -> Master Acoustic Chain)
+  // Engine B: Buffered Web Worker Synth + Ultra-Light Ring-Buffer Worklet
   // =========================================================================
-  private async ensureSf2Worklet(): Promise<WorkletSynthesizer> {
+  private async ensureSynthWorker(): Promise<Worker> {
     const ctx = await this.ensureMasterChain();
-    if (this.sfSynth) {
+    if (this.synthWorker && this.streamNode) {
       if (ctx.state === 'suspended') void ctx.resume().catch(() => {});
-      return this.sfSynth;
+      return this.synthWorker;
     }
-    const compact = isCompactAudioDevice();
-    await addWorklet(ctx, '/spessa/spessasynth_processor.min.js');
-    const { WorkletSynthesizer } = await import('spessasynth_lib');
-    const synth = new WorkletSynthesizer(ctx, {
-      eventsEnabled: false,
-      convolverMode: false,
-      decodedSampleBudget: compact ? 160 * 1024 * 1024 : 384 * 1024 * 1024,
+    if (this.workerInitPromise) return this.workerInitPromise;
+
+    this.workerInitPromise = (async () => {
+      const compact = isCompactAudioDevice();
+      const targetChunks = compact ? 6 : 4; // ~128 ms mobile / ~85 ms desktop jitter buffer
+      await addWorklet(ctx, '/audio/stream_playback_worklet.js');
+      const streamNode = new AudioWorkletNode(ctx, 'stream-playback-processor', {
+        numberOfInputs: 0,
+        numberOfOutputs: 1,
+        outputChannelCount: [2],
+        processorOptions: { targetChunks, minPrimeChunks: 2 },
+      });
+      streamNode.connect(this.sumBus!);
+
+      const worker = new Worker(new URL('./pianoSynthWorker.ts', import.meta.url), {
+        type: 'module',
+      });
+      const bridge = new MessageChannel();
+
+      streamNode.port.onmessage = (event: MessageEvent<{ type: string; generation?: number; songSec?: number; audioTime?: number }>) => {
+        const msg = event.data;
+        if (!msg || !this.isPlaying || ((msg.generation ?? 0) | 0) !== this.streamGeneration) return;
+        if (msg.type === 'clock' && typeof msg.songSec === 'number' && typeof msg.audioTime === 'number') {
+          if (!this.streamClockReady) finishStart('score');
+          this.streamClockReady = true;
+          this.clockSongSec = msg.songSec;
+          this.clockAudioSec = msg.audioTime;
+          const nowSong = msg.songSec + Math.max(0, (this.ctx?.currentTime ?? msg.audioTime) - msg.audioTime);
+          const estOrigin = performance.now() - nowSong * 1000;
+          if (this.cachedOriginMs === null || Math.abs(estOrigin - this.cachedOriginMs) > 15) {
+            this.cachedOriginMs = estOrigin;
+          }
+        } else if (msg.type === 'ended') {
+          this.stop(true);
+          this.onEnd?.();
+          this.onScoreEnd?.();
+        }
+      };
+
+      const readyPromise = new Promise<void>((resolve, reject) => {
+        const onInitMsg = (event: MessageEvent<{ type: string; reqId?: number; error?: string }>) => {
+          const msg = event.data;
+          if (!msg) return;
+          if (msg.type === 'ready') {
+            resolve();
+            return;
+          }
+          if (msg.type === 'bankReady' && msg.reqId !== undefined) {
+            const pending = this.pendingBankReqs.get(msg.reqId);
+            if (pending) {
+              this.pendingBankReqs.delete(msg.reqId);
+              pending.resolve();
+            }
+          } else if (msg.type === 'bankError' && msg.reqId !== undefined) {
+            const pending = this.pendingBankReqs.get(msg.reqId);
+            if (pending) {
+              this.pendingBankReqs.delete(msg.reqId);
+              pending.reject(new Error(msg.error || 'SoundBank load failed'));
+            }
+          }
+        };
+        worker.onmessage = onInitMsg;
+        worker.onerror = (e) => {
+          const err = new Error(e.message || 'Synth worker error');
+          reject(err);
+          for (const [, p] of this.pendingBankReqs) p.reject(err);
+          this.pendingBankReqs.clear();
+        };
+      });
+
+      streamNode.port.postMessage({ type: 'connectPort' }, [bridge.port1]);
+      worker.postMessage(
+        {
+          type: 'init',
+          sampleRate: ctx.sampleRate,
+          compact,
+          targetChunks,
+          resonanceAmount: this.resonanceAmount,
+        },
+        [bridge.port2],
+      );
+
+      await readyPromise;
+      this.streamNode = streamNode;
+      this.synthWorker = worker;
+      if (this.notes.length > 0) {
+        this.syncTrackToWorker();
+      }
+      return worker;
+    })().catch((err) => {
+      this.workerInitPromise = null;
+      throw err;
     });
-    // Route SpessaSynth DRY into our Master Acoustic Chain (Sympathetic Worklet + Real Concert Hall IR)
-    synth.connect(this.dryBus!);
-    await synth.isReady;
-    // Our own Hall IR + Sympathetic Worklet handle space; disabling built-in
-    // GS/XG reverb & chorus cuts AudioWorklet DSP load nearly in half.
-    synth.setSystemParameter('effectsEnabled', false);
-    synth.setSystemParameter('voiceCap', compact ? 96 : 160);
-    this.sfSynth = synth;
-    return synth;
+
+    return this.workerInitPromise;
   }
 
-  /**
-   * Silently pre-decode upcoming SF3 Vorbis zones BEFORE audio starts so the
-   * real-time AudioWorklet never stalls mid-phrase. Awaits a snapshot round-trip
-   * to guarantee every decode + stopAll(true) has finished before transport runs.
-   */
-  private async prewarmUpcomingNotes(startIdx: number): Promise<void> {
-    if (this.activeBankIsPcm || this.activeMultiChannel || !this.sfSynth || !this.notes.length) {
-      return;
-    }
-    const synth = this.sfSynth;
-    const compact = isCompactAudioDevice();
-    const maxPairs = compact ? 36 : 64;
-    const maxHorizonSec = this.notes[Math.min(startIdx, this.notes.length - 1)]?.s + (compact ? 22 : 35);
-    const toWarm: Array<[number, number, string]> = [];
-
-    for (let i = Math.max(0, startIdx); i < this.notes.length && toWarm.length < maxPairs; i++) {
-      const n = this.notes[i];
-      if (n.s > maxHorizonSec) break;
-      if (n.ch === 9) continue;
-      const velBucket = n.v < 56 ? 40 : n.v < 92 ? 74 : 110;
-      const key = `${n.p}:${velBucket}`;
-      if (this.warmedKeys.has(key)) continue;
-      this.warmedKeys.add(key);
-      toWarm.push([n.p, velBucket, key]);
-    }
-    if (!toWarm.length) return;
-
-    for (const [pitch, vel] of toWarm) {
-      synth.noteOn(warmupChannel, pitch, vel);
-      synth.noteOff(warmupChannel, pitch);
-    }
-    synth.stopAll(true);
-    try {
-      await synth.getSnapshot();
-    } catch { /* ignore if synth torn down */ }
+  private syncTrackToWorker() {
+    if (!this.synthWorker) return;
+    this.synthWorker.postMessage({
+      type: 'setTrack',
+      notes: this.notes,
+      duration: this.duration,
+      pedalEvents: this.pedalEvents,
+    });
+    this.syncedTrackRef = this.notes;
   }
 
   private async activateSf2Buffer(
@@ -617,55 +635,22 @@ export class StudioGrandPianoPlayer {
     gen = ++this.loadGeneration,
   ): Promise<void> {
     onStatus?.(true, message("初始化 AudioWorklet 并装载 {0}...", label));
-    const synthPromise = this.ensureSf2Worklet();
-    let bankToLoad: ArrayBuffer | null = null;
-    let isPcm = false;
-    if (!multiChannel && buf.byteLength <= SF3_WORKER_DECOMPRESS_MAX_BYTES) {
-      try {
-        bankToLoad = await decompressSf3ToPcm(buf);
-        isPcm = true;
-      } catch (err) {
-        console.warn('Off-thread SF3 decompression failed, falling back to streaming SF3:', err);
-      }
-    }
+    const worker = await this.ensureSynthWorker();
     if (gen !== this.loadGeneration) return;
-    const synth = await synthPromise;
+    if (this.notes.length > 0 && this.syncedTrackRef !== this.notes) {
+      this.syncTrackToWorker();
+    }
+    const reqId = ++this.bankReqId;
+    const copy = buf.slice(0);
+    await new Promise<void>((resolve, reject) => {
+      this.pendingBankReqs.set(reqId, { resolve, reject });
+      worker.postMessage({ type: 'loadBank', reqId, id, buffer: copy, multiChannel }, [copy]);
+    });
     if (gen !== this.loadGeneration) return;
-    await synth.soundBankManager.addSoundBank(bankToLoad ?? buf.slice(0), 'main', 0);
-    if (gen !== this.loadGeneration) return;
-    this.activeBankIsPcm = isPcm;
-    this.warmedKeys.clear();
-    this.channelPrograms.fill(-1);
-    synth.programChange(0, 0);
-    this.channelPrograms[0] = 0;
-    // Disable SpessaSynth's built-in Schroeder reverb & chorus across all 16 channels so our real Concert Hall IR handles all space!
-    for (let ch = 0; ch < 16; ch++) {
-      synth.controllerChange(ch, 91, 0);
-      synth.controllerChange(ch, 93, 0);
-    }
-    for (let ch = 1; ch < releaseCC.length; ch++) {
-      synth.programChange(ch, 0);
-      synth.controllerChange(ch, 72, multiChannel ? 64 : releaseCC[ch]);
-    }
-    for (let i = 0; i < releaseCC.length; i++) {
-      const ch = resumeChannel + i;
-      if (!multiChannel) synth.programChange(ch, 0);
-      synth.controllerChange(ch, 72, multiChannel ? 64 : releaseCC[i]);
-      synth.controllerChange(ch, 73, multiChannel ? 64 : 112);
-    }
-    if (!multiChannel && !isPcm) {
-      synth.programChange(warmupChannel, 0);
-      synth.controllerChange(warmupChannel, 7, 0);
-      synth.controllerChange(warmupChannel, 11, 0);
-    }
     this.sf2Bank = { id, buffer: buf };
     this.activeMultiChannel = multiChannel;
     this.activeEngine = 'sf2';
     this.activePresetId = id;
-    if (!multiChannel && !isPcm && this.notes.length > 0) {
-      await this.prewarmUpcomingNotes(0);
-      if (gen !== this.loadGeneration) return;
-    }
     this.ready = true;
     onStatus?.(false, message("{0} 就绪", label));
   }
@@ -686,7 +671,6 @@ export class StudioGrandPianoPlayer {
       if (gen === this.loadGeneration && this.activePresetId === spec.id) {
         this.preview = bank;
         this.activeEngine = 'preview';
-        this.activeBankIsPcm = false;
         this.activeMultiChannel = false;
         this.ready = true;
         onStatus?.(false, message("{0} 就绪", () => spec.shortName));
@@ -694,7 +678,7 @@ export class StudioGrandPianoPlayer {
       return spec;
     }
 
-    // SF2/SF3 preset via SpessaSynth AudioWorklet
+    // SF2/SF3 preset via buffered Web Worker Synthesizer
     this.ready = false;
     const isMulti = Boolean(spec.multiChannel);
     const cached = this.sf2Bank?.id === spec.id ? this.sf2Bank.buffer : undefined;
@@ -743,6 +727,8 @@ export class StudioGrandPianoPlayer {
     this.pedalEvents = derivePedalEvents(notes);
     this.duration = duration;
     if (this.offsetSec > duration) this.offsetSec = 0;
+    this.syncedTrackRef = null;
+    if (this.synthWorker) this.syncTrackToWorker();
   }
 
   /**
@@ -751,17 +737,34 @@ export class StudioGrandPianoPlayer {
    */
   hotReplaceNotes(notes: SimpleNote[], duration: number, warp?: (seconds: number) => number) {
     const sameLength = notes.length === this.notes.length;
+    const curSec = this.getCurrentTime();
+    const warpedSec = warp ? Math.min(duration, warp(curSec)) : undefined;
     this.notes = notes;
     this.pedalEvents = derivePedalEvents(notes);
     this.duration = duration;
-    if (warp) {
-      // Keep the same musical position and scheduled attacks. Seeking would
-      // silence held notes and retrigger chords on every pointer movement.
-      this.offsetSec = Math.min(duration, warp(this.getCurrentTime()));
-      this.lastScheduledSec = warp(this.lastScheduledSec);
-      this.startPerfMs = performance.now();
-      if (sameLength) return;
+    this.syncedTrackRef = this.synthWorker ? notes : null;
+
+    if (warpedSec !== undefined) {
+      this.offsetSec = warpedSec;
+      this.lastScheduledSec = warp!(this.lastScheduledSec);
+      if (this.ctx) this.startAudioSec = this.ctx.currentTime;
+      this.clockSongSec = warpedSec;
+      if (this.ctx) this.clockAudioSec = this.ctx.currentTime;
+      this.cachedOriginMs = performance.now() - warpedSec * 1000;
     }
+
+    if (this.synthWorker && this.activeEngine === 'sf2') {
+      this.synthWorker.postMessage({
+        type: 'hotReplace',
+        notes: this.notes,
+        duration: this.duration,
+        pedalEvents: this.pedalEvents,
+        warpToSec: warpedSec,
+      });
+      return;
+    }
+
+    if (warpedSec !== undefined && sameLength) return;
     if (!this.isPlaying) return;
     const cutoff = Math.max(this.lastScheduledSec + 0.001, this.getCurrentTime() + 0.03);
     let lo = 0;
@@ -772,36 +775,38 @@ export class StudioGrandPianoPlayer {
       else hi = mid;
     }
     this.nextIdx = lo;
-    let plo = 0;
-    let phi = this.pedalEvents.length;
-    while (plo < phi) {
-      const mid = (plo + phi) >> 1;
-      if (this.pedalEvents[mid].time <= cutoff) plo = mid + 1;
-      else phi = mid;
-    }
-    this.nextPedalIdx = plo;
   }
 
   async startLiveStream(initialNotes: SimpleNote[], fromSec: number, onEnd: () => void, isCurrent: () => boolean) {
     this.notes = initialNotes;
     this.pedalEvents = derivePedalEvents(initialNotes);
     this.duration = 9999; // Open-ended until live session marks finished
-    await this.play(fromSec, onEnd, isCurrent);
+    this.syncedTrackRef = null;
+    await this.play(fromSec, onEnd, isCurrent, true);
   }
 
   finishLiveStream(finalDuration: number) {
     this.duration = Math.max(this.getCurrentTime() + 0.2, finalDuration);
+    this.synthWorker?.postMessage({ type: 'finishLiveStream', finalDuration: this.duration });
   }
 
   getCurrentTime(): number {
     if (!this.isPlaying) return this.offsetSec;
-    return this.offsetSec + (performance.now() - this.startPerfMs) / 1000;
+    if (this.activeEngine === 'sf2' && this.streamNode) {
+      if (!this.streamClockReady) return this.offsetSec;
+      return this.clockSongSec + Math.max(0, (this.ctx?.currentTime ?? this.clockAudioSec) - this.clockAudioSec);
+    }
+    return this.offsetSec + Math.max(0, (this.ctx?.currentTime ?? this.startAudioSec) - this.startAudioSec);
   }
 
   // The document animation timeline shares performance.now()'s time origin.
   // Seeking, resuming or changing tempo establishes a new playback origin.
   get playbackOriginMs(): number | null {
-    return this.isPlaying ? this.startPerfMs - this.offsetSec * 1000 : null;
+    if (!this.isPlaying) return null;
+    if (this.activeEngine === 'sf2' && this.streamNode) {
+      return this.streamClockReady ? this.cachedOriginMs : null;
+    }
+    return this.cachedOriginMs;
   }
 
   seek(sec: number) {
@@ -811,8 +816,9 @@ export class StudioGrandPianoPlayer {
   }
 
   private releaseAll() {
-    for (const id of this.pendingTimers) window.clearTimeout(id);
-    this.pendingTimers.clear();
+    this.streamGeneration++;
+    this.streamClockReady = false;
+    this.cachedOriginMs = null;
 
     if (this.ctx) {
       const now = this.ctx.currentTime;
@@ -827,8 +833,8 @@ export class StudioGrandPianoPlayer {
       this.activeVoices = [];
     }
 
-    this.sfSynth?.stopAll(false);
-    this.sympNode?.port.postMessage({ type: 'reset' });
+    this.streamNode?.port.postMessage({ type: 'flush', generation: this.streamGeneration });
+    this.synthWorker?.postMessage({ type: 'stop', generation: this.streamGeneration });
   }
 
   stop(resetZero = false) {
@@ -848,7 +854,7 @@ export class StudioGrandPianoPlayer {
     this.stop(false);
   }
 
-  async play(fromSec?: number, onEnd?: () => void, isCurrent?: () => boolean) {
+  async play(fromSec?: number, onEnd?: () => void, isCurrent?: () => boolean, liveStream = false) {
     if (!this.notes.length || !this.ready) return;
     const request = ++this.playRequest;
     const ctx = await this.ensureMasterChain();
@@ -861,6 +867,23 @@ export class StudioGrandPianoPlayer {
     this.offsetSec = fromSec !== undefined ? Math.max(0, Math.min(fromSec, this.duration)) : this.offsetSec;
     if (this.offsetSec >= this.duration || this.offsetSec < 0) this.offsetSec = 0;
 
+    // Engine B (SF2/SF3): sample-accurate playback completely inside pianoSynthWorker!
+    if (this.activeEngine === 'sf2') {
+      const worker = await this.ensureSynthWorker();
+      if (activePlayGen !== this.playRequest || (isCurrent && !isCurrent())) return;
+      if (this.syncedTrackRef !== this.notes) this.syncTrackToWorker();
+      const gen = ++this.streamGeneration;
+      this.streamClockReady = false;
+      this.clockSongSec = this.offsetSec;
+      this.clockAudioSec = ctx.currentTime;
+      this.cachedOriginMs = null;
+      this.isPlaying = true;
+      this.streamNode!.port.postMessage({ type: 'start', generation: gen });
+      worker.postMessage({ type: 'play', generation: gen, offsetSec: this.offsetSec, liveStream });
+      return;
+    }
+
+    // Engine A (Preview key bank): hardware Web Audio clock scheduling (zero setTimeout!)
     let lo = 0;
     let hi = this.notes.length;
     while (lo < hi) {
@@ -869,121 +892,59 @@ export class StudioGrandPianoPlayer {
       else hi = mid;
     }
     this.nextIdx = lo;
-    // Align sustain-pedal timeline with the current playhead and restore pedal state.
-    let plo = 0;
-    let phi = this.pedalEvents.length;
-    while (plo < phi) {
-      const mid = (plo + phi) >> 1;
-      if (this.pedalEvents[mid].time < this.offsetSec) plo = mid + 1;
-      else phi = mid;
-    }
-    this.nextPedalIdx = plo;
-    if (plo > 0 && this.pedalEvents[plo - 1].down) {
-      this.sympNode?.port.postMessage({ type: 'pedal', down: true });
-    }
-    // The normal cursor only finds future attacks. Recover sounding voices
-    // once per transport start, not on every scheduler tick or hot edit.
     const held: SimpleNote[] = [];
     const seen = new Set<number>();
     for (let i = lo - 1; i >= 0; i--) {
       const note = this.notes[i];
-      const key = note.p + (this.activeMultiChannel ? (note.ch ?? 0) * 128 : 0);
+      const key = note.p;
       if (note.ch === 9 || seen.has(key)) continue;
       seen.add(key);
       if (note.s + note.d > this.offsetSec) held.push(note);
     }
-    // For large streaming SF3 banks (not pre-decompressed to PCM), decode any
-    // uncached upcoming samples while silent BEFORE starting the transport clock.
-    if (this.activeEngine === 'sf2' && !this.activeBankIsPcm && !this.activeMultiChannel && this.sfSynth) {
-      await this.prewarmUpcomingNotes(lo);
-      if (activePlayGen !== this.playRequest || (isCurrent && !isCurrent())) return;
-    }
+
     this.lastScheduledSec = this.offsetSec - 0.02;
-    this.startPerfMs = performance.now();
+    this.startAudioSec = ctx.currentTime + 0.015;
+    this.cachedOriginMs = performance.now() + 15 - this.offsetSec * 1000;
     this.isPlaying = true;
 
-    const compact = isCompactAudioDevice();
-    const LOOKAHEAD = this.activeEngine !== 'sf2' ? 0.12 : compact ? 0.08 : 0.055;
-    const INTERVAL_MS = this.activeEngine !== 'sf2' ? 30 : compact ? 20 : 15;
+    const LOOKAHEAD = 0.28;
+    const INTERVAL_MS = 40;
+    let signaledStart = false;
 
-    const later = (ms: number, fn: () => void) => {
-      const timer = window.setTimeout(() => {
-        this.pendingTimers.delete(timer);
-        fn();
-      }, ms);
-      this.pendingTimers.add(timer);
-    };
     const schedule = () => {
       if (!this.isPlaying || !this.ctx || !this.dryBus) return;
-      const songSec = this.getCurrentTime();
       const nowAudio = this.ctx.currentTime;
-
+      const songSec = this.offsetSec + Math.max(0, nowAudio - this.startAudioSec);
       const horizon = songSec + LOOKAHEAD;
-      // Forward damper-pedal transitions to the sympathetic resonance worklet.
-      while (this.nextPedalIdx < this.pedalEvents.length && this.pedalEvents[this.nextPedalIdx].time <= horizon) {
-        const pev = this.pedalEvents[this.nextPedalIdx++];
-        const ms = Math.round(Math.max(0, pev.time - songSec) * 1000);
-        const firePedal = () => {
-          if (!this.isPlaying) return;
-          this.sympNode?.port.postMessage({ type: 'pedal', down: pev.down });
-        };
-        if (ms <= 4) firePedal();
-        else later(ms, firePedal);
-      }
+
       while (held.length || (this.nextIdx < this.notes.length && this.notes[this.nextIdx].s <= horizon)) {
         const resumed = held.pop();
         const n = resumed ?? this.notes[this.nextIdx++];
         if (n.s > this.lastScheduledSec) this.lastScheduledSec = n.s;
-        const isDrum = n.ch === 9;
-        // Skip percussion when playing through a solo-piano soundbank
-        if (isDrum && !this.activeMultiChannel) continue;
+        if (n.ch === 9) continue;
 
-        const delta = Math.max(0, n.s - songSec);
-        const elapsed = resumed ? songSec - n.s : 0;
+        const elapsed = resumed ? Math.max(0, songSec - n.s) : 0;
         const dur = resumed ? n.d - elapsed : Math.max(0.06, n.d);
-        if (dur <= .01) continue;
-        const onMs = Math.round(delta * 1000);
-        const offMs = Math.round((delta + dur) * 1000);
-        const pitch = n.p;
-        const soften = resumed && this.activeEngine === 'sf2' && !this.activeMultiChannel;
-        const vel = Math.max(1, Math.min(127, soften ? Math.round(n.v / (1 + elapsed * .38)) : n.v));
-        const ch = this.activeMultiChannel ? (n.ch ?? 0) : releaseChannel(n) + (soften ? resumeChannel : 0);
-        const prog = this.activeMultiChannel && ch !== 9 ? (n.prog ?? 0) : 0;
+        if (dur <= 0.01) continue;
+        const targetAudio = resumed
+          ? Math.max(nowAudio + 0.005, this.startAudioSec)
+          : Math.max(nowAudio + 0.005, this.startAudioSec + (n.s - this.offsetSec));
 
-        if (this.activeEngine !== 'sf2') {
-          this.triggerPreviewNote(
-            this.ctx,
-            this.dryBus,
-            pitch,
-            vel,
-            nowAudio + delta,
-            dur,
-            true,
-            n.pedalRelease,
-            elapsed,
-          );
-        }
-        // Schedule a single attack/release pair for the synth and resonance
-        // processor. Completed timers must not accumulate for the whole piece.
-        const synth = this.activeEngine === 'sf2' ? this.sfSynth : null;
-        const port = !isDrum && (!this.activeMultiChannel || prog < 8) ? this.sympNode?.port : null;
-        if (!synth && !port) { finishStart('score'); continue; }
-        const fireNoteOn = () => {
-          if (!this.isPlaying) return;
-          if (synth && this.activeMultiChannel && ch !== 9 && this.channelPrograms[ch] !== prog) {
-            synth.programChange(ch, prog);
-            this.channelPrograms[ch] = prog;
-          }
-          synth?.noteOn(ch, pitch, vel);
+        this.triggerPreviewNote(
+          this.ctx,
+          this.dryBus,
+          n.p,
+          Math.max(1, Math.min(127, n.v)),
+          targetAudio,
+          dur,
+          true,
+          n.pedalRelease,
+          elapsed,
+        );
+        if (!signaledStart) {
+          signaledStart = true;
           finishStart('score');
-          port?.postMessage({ type: 'noteOn', midi: pitch, vel });
-        };
-        if (onMs <= 4) fireNoteOn();
-        else later(onMs, fireNoteOn);
-        later(offMs, () => {
-          synth?.noteOff(ch, pitch);
-          port?.postMessage({ type: 'noteOff', midi: pitch });
-        });
+        }
       }
 
       if (songSec >= this.duration + 1.5) {
