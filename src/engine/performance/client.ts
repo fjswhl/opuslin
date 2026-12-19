@@ -34,6 +34,7 @@ export function modelScore(midi: Midi, composer = '', marks?: PerformanceMarks):
           dynamicStart: mark?.dynamicStart ?? quarter,
           dynamicShape: mark?.dynamicShape,
           tempoWords: mark?.tempoWords,
+          rubatoExpr: mark?.rubatoExpr,
           graceOrder: mark?.graceOrder,
           afterGrace: mark?.afterGrace,
           followingRest: mark?.followingRest,

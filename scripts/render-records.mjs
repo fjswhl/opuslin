@@ -22,11 +22,12 @@ for await (const { id, source } of lilyEditions()) {
   if (albums.some(album => album.score === id)) sources.set(id, source);
 }
 const server = await createServer({ configFile: false, appType: 'custom',
-  server: { middlewareMode: true, hmr: false, watch: null }, optimizeDeps: { noDiscovery: true } });
+  server: { middlewareMode: true, hmr: false, ws: false, watch: null }, optimizeDeps: { noDiscovery: true } });
 const engine = name => server.ssrLoadModule('/src/engine/' + name + '.ts');
 
 async function render(record) {
   const { score: id, artist, opus } = record;
+  const { defaultModel, modelNames } = await engine('performance/types');
   const { readLilyOrnaments } = await engine('ornaments');
   const { lilyExpression } = await engine('performance/lilyExpression');
   const { renderPerformance, defaultArpeggioMs } = await engine('performance/render');
@@ -83,16 +84,17 @@ async function render(record) {
   const credit = record.source ? record.credit + ' · ' + record.source : 'Mutopia Project · ' + record.credit;
   const license = record.shareAlike
     ? ` · CC BY-SA ${record.shareAlike} https://creativecommons.org/licenses/by-sa/${record.shareAlike}/` : '';
+  const modelLabel = modelNames[defaultModel];
   execFileSync('ffmpeg', ['-v', 'error', '-y', '-i', 'pipe:0', '-af', 'volume=' + gain + 'dB',
     '-codec:a', 'libmp3lame', '-b:a', '160k',
-    '-metadata', 'artist=' + artist, '-metadata', 'title=' + opus, '-metadata', 'album=Opuslin · VirtuosoNet',
+    '-metadata', 'artist=' + artist, '-metadata', 'title=' + opus, '-metadata', 'album=Opuslin · ' + modelLabel,
     '-metadata', 'comment=' + credit + license,
     base + '.mp3'], { input: wav });
   // MIDI keeps finger releases and actual pedal CCs, not synthesized note tails.
   const midi = new tone.Midi();
   midi.header.setTempo(120);
   const track = midi.addTrack();
-  track.name = 'VirtuosoNet';
+  track.name = modelLabel;
   for (const n of take.midi.restored)
     track.addNote({ midi: n.p, time: n.s, duration: n.d, velocity: Math.max(.01, Math.min(1, n.v / 127)) });
   for (const cc of take.midi.pedals)

@@ -2,7 +2,21 @@ import { defaultArpeggioMs, renderPerformance, restorePerformance } from '../eng
 import type { SheetLoader } from '../engine/sheetLayout';
 import { staffByMidi } from '../engine/scoreStructure';
 import { ornamentAttacks, playOrnaments, type ScoreOrnament } from '../engine/ornaments';
-import { defaultModel, modelNames, takeModelNames, type Pedal, type Performance } from '../engine/performance/types';
+import {
+  defaultModel,
+  modelNames,
+  supportsLiveInterpretation,
+  takeModelNames,
+  type LocalModel,
+  type Pedal,
+  type Performance,
+} from '../engine/performance/types';
+import {
+  DEFAULT_RUBATO_CFG,
+  DEFAULT_RUBATO_STYLE_ID,
+  getRubatoStyle,
+  type RubatoStyleId,
+} from '../engine/performance/rubatoStyles';
 import { timeChange, naturalStyle, type Interpretation, type VirtuosoSource } from '../engine/performance/interpretation';
 import { modelScore, renderLocal } from '../engine/performance/client';
 import { listeningSeed } from '../engine/performance/listening';
@@ -47,6 +61,8 @@ export interface TakeRecord {
   subtitle: DisplayText;
   seed: number;
   model: keyof typeof takeModelNames;
+  rubatoStyleId?: RubatoStyleId;
+  rubatoCfgScale?: number;
   scoreClock?: SavedNotation['clock'];
   finalMidi?: Uint8Array<ArrayBuffer>;
   // Direct listening retains the edition for switching and lossless score export.
@@ -135,6 +151,7 @@ export interface StudioState {
         source: File; ornaments: ScoreOrnament[]; loadPages: SheetLoader;
         writtenChords: WrittenChord[]; midiNotation: boolean; id?: string;
         rawAnnotations: RawArpeggioAnnotation[]; performance?: Performance;
+        performanceModel?: LocalModel; rubatoStyleId?: RubatoStyleId; rubatoCfgScale?: number;
       }
     },
   ) => void;
@@ -163,6 +180,10 @@ export interface StudioState {
   savedNotation: SavedNotation | null;
   performanceSource: File | null;
   model: keyof typeof modelNames;
+  rubatoStyleId: RubatoStyleId;
+  rubatoCfgScale: number;
+  setRubatoStyleId: (styleId: RubatoStyleId) => void;
+  setRubatoCfgScale: (cfgScale: number) => void;
   virtuosoStyle: Interpretation;
   setVirtuosoStyle: (style: Interpretation, live: boolean) => void;
   saveInterpretation: () => Promise<void>;
@@ -256,12 +277,12 @@ export interface StudioState {
   runMode7MasterRelay: (prefixBars: number, seed: number) => Promise<void>;
 }
 
-// VirtuosoNet leaves room for attacks ahead of the first beat. Skip that
-// padding only on transport start, never a written rest or a resumed phrase.
+// OpuslinRubato and VirtuosoNet leave room for attacks ahead of the first beat.
+// Skip that padding only on transport start, never a written rest or a resumed phrase.
 // Keep the original timeline intact for seeking, saving and MIDI export.
 function listeningStart(state: StudioState) {
   const take = state.takes.find(t => t.id === state.activeTakeId);
-  if (take?.model !== 'virtuosonet' || state.activeTrack === 'score' || state.scoreNotes[0]?.s !== 0) return 0;
+  if (!take || !supportsLiveInterpretation(take.model) || state.activeTrack === 'score' || state.scoreNotes[0]?.s !== 0) return 0;
   return state.getActiveTrackData().notes[0]?.s ?? 0;
 }
 
@@ -359,7 +380,10 @@ export const useStudioStore = create<StudioState>((set, get) => {
                   time: cc.time,
                   value: Math.round(cc.value * 127),
                 }));
-          const continuous = track.name === takeModelNames.virtuosonet || (piece && !piece.midiNotation);
+          const continuous =
+            track.name === takeModelNames.rubato ||
+            track.name === takeModelNames.virtuosonet ||
+            (piece && !piece.midiNotation);
           return withSustain(strikes, pedal, continuous);
         })
         .sort((a, b) => a.s - b.s);
@@ -382,10 +406,17 @@ export const useStudioStore = create<StudioState>((set, get) => {
         }
       }
       const source = piece?.source ?? new File([bytes], title + '.mid', { type: 'audio/midi' });
+      const perfModel = piece?.performanceModel ?? defaultModel;
+      const perfStyleId = perfModel === 'rubato' ? (piece?.rubatoStyleId ?? DEFAULT_RUBATO_STYLE_ID) : undefined;
+      const perfStyle = perfStyleId ? getRubatoStyle(perfStyleId) : undefined;
       const take: TakeRecord = piece?.performance ? {
         id: crypto.randomUUID(),
-        model: 'virtuosonet',
-        label: modelNames.virtuosonet,
+        model: perfModel,
+        rubatoStyleId: perfStyleId,
+        rubatoCfgScale: perfModel === 'rubato' ? (piece.rubatoCfgScale ?? DEFAULT_RUBATO_CFG) : undefined,
+        label: perfStyle
+          ? message('{0} · {1}', modelNames[perfModel], () => t(perfStyle.shortKey))
+          : modelNames[perfModel],
         seed: listeningSeed,
         scoreBytes: bytes,
         ...renderTake(piece.performance, listeningSeed, scoreMidi, piece.rawAnnotations, st.arpMs, ornaments, naturalStyle),
@@ -517,6 +548,10 @@ export const useStudioStore = create<StudioState>((set, get) => {
     performanceSource: null,
     performanceTitle: '',
     model: defaultModel,
+    rubatoStyleId: DEFAULT_RUBATO_STYLE_ID,
+    rubatoCfgScale: DEFAULT_RUBATO_CFG,
+    setRubatoStyleId: (rubatoStyleId) => set({ rubatoStyleId }),
+    setRubatoCfgScale: (rubatoCfgScale) => set({ rubatoCfgScale: Math.max(1, Math.min(1.65, rubatoCfgScale)) }),
     virtuosoStyle: naturalStyle,
     setVirtuosoStyle: (style,live) => {
       const st=get();
@@ -866,7 +901,12 @@ export const useStudioStore = create<StudioState>((set, get) => {
           if (input && modelId !== 'pianoflow') {
             controller.signal.throwIfAborted();
             const performance = await renderLocal({
-              model: modelId, score: input, seed: sd, dexSteps: st.dexSteps,
+              model: modelId,
+              score: input,
+              seed: sd,
+              dexSteps: st.dexSteps,
+              styleId: modelId === 'rubato' ? st.rubatoStyleId : undefined,
+              cfgScale: modelId === 'rubato' ? st.rubatoCfgScale : undefined,
             }, (done, total, loading) => {
               const pct = Math.round(done / total * 100);
               const status = loading ? message("正在加载 {0} · {1}%", modelNames[modelId], pct)
@@ -935,10 +975,26 @@ export const useStudioStore = create<StudioState>((set, get) => {
         const takes: TakeRecord[] = generated.map((item, idx) => {
           const id = `take_${Date.now()}_${idx}`;
           if (item.out) return buildTake(id, message("#{0} 演奏 (Seed {1})", idx + 1, item.seed), item.seed, item.out.perfState);
-          return { id, model: modelId, label: `${modelNames[modelId]} #${idx+1} (Seed ${item.seed})`,
+          const styleId = modelId === 'rubato' ? st.rubatoStyleId : undefined;
+          const styleProfile = styleId ? getRubatoStyle(styleId) : undefined;
+          return {
+            id,
+            model: modelId,
+            rubatoStyleId: styleId,
+            rubatoCfgScale: modelId === 'rubato' ? st.rubatoCfgScale : undefined,
+            label: styleProfile
+              ? message('{0} · {1} #{2} (Seed {3})', modelNames[modelId], () => t(styleProfile.shortKey), idx + 1, item.seed)
+              : `${modelNames[modelId]} #${idx+1} (Seed ${item.seed})`,
             seed: item.seed,
-            ...renderTake(item.performance,item.seed,compiled.scoreMidi,compiled.rawAnnotations,st.arpMs,
-              compiled.ornaments,modelId==='virtuosonet' ? st.virtuosoStyle : undefined),
+            ...renderTake(
+              item.performance,
+              item.seed,
+              compiled.scoreMidi,
+              compiled.rawAnnotations,
+              st.arpMs,
+              compiled.ornaments,
+              supportsLiveInterpretation(modelId) ? st.virtuosoStyle : undefined,
+            ),
           };
         });
         const dt4 = (performance.now() - t4).toFixed(1);

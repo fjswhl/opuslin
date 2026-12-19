@@ -106,7 +106,7 @@ def open_piece(browser, path=None, stress=False):
               for(const n of data.output.notes)n.d=.06;
           });
         }
-        postMessage(d,...args){if(d?.model==='virtuosonet')window.written=d.score.notes;super.postMessage(d,...args)}
+        postMessage(d,...args){if(d?.model==='rubato')window.written=d.score.notes;super.postMessage(d,...args)}
       };
       const send=MessagePort.prototype.postMessage;
       MessagePort.prototype.postMessage=function(e,...args){
@@ -126,7 +126,7 @@ def open_piece(browser, path=None, stress=False):
         page.locator('#fileInput').set_input_files(path)
         kind = 'custom' if path.suffix == '.ly' else 'imported'
         page.locator(f'#presetSelect[data-value="{kind}"]').wait_for(state='attached')
-    expect(page.locator('#listeningVersion')).to_have_attribute('data-value','virtuosonet',timeout=120000)
+    expect(page.locator('#listeningVersion')).to_have_attribute('data-value','rubato',timeout=120000)
     expect(page.locator('#playBtn')).to_be_enabled()
     page.locator('.follow-system').first.wait_for()
     return page

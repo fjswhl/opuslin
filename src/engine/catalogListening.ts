@@ -58,7 +58,7 @@ export function catalogListening(prefix: string, original: SheetLoader, xml: boo
       }
       return pages;
     }),
-    loadTake: () => read<Performance>('take'),
-    saveTake: (result: Performance) => void save('take', result),
+    loadTake: (_signal: AbortSignal, variant = 'take') => read<Performance>('take:' + variant),
+    saveTake: (result: Performance, variant = 'take') => void save('take:' + variant, result),
   };
 }

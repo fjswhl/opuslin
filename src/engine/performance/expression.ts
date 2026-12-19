@@ -92,6 +92,7 @@ interface State {
   shape?: { at: number; value: number };
   accent?: { at: number; value: number };
   tempo?: { at: number; vector: number[]; estimate?: number };
+  rubato?: number;
 }
 
 // Tempo text applies to the ensemble. Text dynamics stay with their
@@ -139,6 +140,12 @@ function readDirection(s: State, d: Direction) {
       ? 0.5
       : 0;
   const hold = /\briten\w*/.test(words) ? -0.5 : 0;
+  if (/\b(rubato|espress\w*|espr|cantabile|dolce|con\s+espressione|parlando|a\s+piacere|ad\s+lib\w*|liberamente|appassionato|affettuoso)\b/.test(words)) {
+    s.rubato = 1;
+  }
+  if (/\b(a\s+tempo|tempo\s+(primo|i)|senza\s+rubato|rigoroso|strict|in\s+tempo)\b/.test(words)) {
+    s.rubato = 0;
+  }
   if (term || relative || ramp || hold || /\ba tempo\b|tempo (primo|i)\b/.test(words)) {
     s.tempo = { at, estimate: term ? term[1] : s.tempo?.estimate, vector: [absolute, relative, ramp, hold, 0] };
   }
@@ -172,17 +179,18 @@ export function applyDirections(attacks: MarkedAttack[], events: Direction[], op
         const saved = scope.entries.get(event.entry);
         if (!saved) scope.entries.set(event.entry, { ...scope.state });
         else {
-          const { level, shape, tempo } = saved;
+          const { level, shape, tempo, rubato } = saved;
           const at = event.at;
           scope.state = {
             level: level && { ...level, at },
             shape: shape && { ...shape, at },
             tempo: tempo && { ...tempo, at },
+            rubato,
           };
         }
       }
     }
-    const { level, shape, tempo, accent } = scope.state;
+    const { level, shape, tempo, accent, rubato } = scope.state;
     const { mark, at } = n;
     if (level) {
       mark.dynamic = level.value;
@@ -201,6 +209,7 @@ export function applyDirections(attacks: MarkedAttack[], events: Direction[], op
       mark.tempoWords = tempo.vector;
       mark.directionStart = tempo.at;
     }
+    if (rubato) mark.rubatoExpr = rubato;
   }
 }
 

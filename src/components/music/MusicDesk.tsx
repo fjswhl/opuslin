@@ -15,6 +15,7 @@ import { Vinyl } from '../records/Artwork';
 import { FollowScorePanel } from '../FollowScorePanel';
 import { useHarmony } from '../HarmonyAnalysis';
 import { atTime } from '../../engine/followScore';
+import { formatTakeModelLabel } from '../../engine/performance/rubatoStyles';
 import { PlaybackKeyboard } from './PlaybackKeyboard';
 import { useReaderFullscreen } from './useReaderFullscreen';
 import type { useAlbumTracks } from './useAlbumTracks';
@@ -239,12 +240,15 @@ export function MusicDesk({
               aria-label={t('演奏版本')}
               size="sm"
               disabled={busy}
-              value={track === 'score' ? 'score' : 'virtuosonet'}
+              wrapperClassName="max-w-full"
+              value={track === 'score' ? 'score' : take.model}
               onValueChange={value => useStudioStore.getState().selectTrack(
                 value === 'score' ? 'score' : 'final_restored',
               )}
             >
-              <SelectOption value="virtuosonet">VirtuosoNet</SelectOption>
+              <SelectOption value={take.model}>
+                {formatTakeModelLabel(take.model, take.rubatoStyleId, t)}
+              </SelectOption>
               <SelectOption value="score">{t('原谱演奏')}</SelectOption>
             </Select>
           ) : <h2>{t('跟着谱子听')}</h2>}

@@ -14,6 +14,7 @@ import {
   AudioWaveform,
   ChevronRight,
 } from 'lucide-react';
+import { formatTakeModelLabel } from '../engine/performance/rubatoStyles';
 import { PIANO_PRESETS, HALL_IR_PRESETS } from '../engine/pianoAudio';
 import { pianoPlayer } from '../engine/instances';
 import { useStudioStore, fmtTime } from '../store/useStudioStore';
@@ -44,8 +45,9 @@ export function PlayerBar({ title, transposition }: { title: string; transpositi
   const stopPlayback = useStudioStore((s) => s.stopPlayback);
   const seekTo = useStudioStore((s) => s.seekTo);
   const track = useStudioStore((s) => s.activeTrack);
+  const activeTake = useStudioStore((s) => s.takes.find(take => take.id === s.activeTakeId));
   const takeIndex = useStudioStore((s) => s.takes.findIndex(take => take.id === s.activeTakeId));
-  const finalTake = useStudioStore((s) => Boolean(s.takes.find(take => take.id === s.activeTakeId)?.finalMidi));
+  const finalTake = Boolean(activeTake?.finalMidi);
 
   // Update seek bar & clock via direct DOM refs -> zero React re-renders during playback.
   const seekRef = useRef<HTMLInputElement>(null);
@@ -72,7 +74,8 @@ export function PlayerBar({ title, transposition }: { title: string; transpositi
   }, []);
 
   const trackName = base ? t('原谱演奏') : liveActive ? t("实时指挥") : track === 'score' && !finalTake ? t("原谱演奏")
-    : listening ? 'VirtuosoNet' : track === 'pianoflow_raw' ? t("AI 演绎") : t("版本 {0}", takeLetter(Math.max(0, takeIndex)));
+    : listening && activeTake ? formatTakeModelLabel(activeTake.model, activeTake.rubatoStyleId, t)
+    : track === 'pianoflow_raw' ? t("AI 演绎") : t("版本 {0}", takeLetter(Math.max(0, takeIndex)));
   return (
     <div className="player" data-playing={isPlaying} role="region" aria-label={t("播放")}>
       <a className="player-now" href={studioHref(sharedTake())}>

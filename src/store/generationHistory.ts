@@ -2,6 +2,7 @@ import { staffByMidi } from '../engine/scoreStructure';
 import { holdsByScore, type WrittenHold } from '../engine/performance/holds';
 import type { Midi } from '@tonejs/midi';
 import { display } from '../i18n';
+import type { RubatoStyleId } from '../engine/performance/rubatoStyles';
 import type { StudioState, TakeRecord } from './useStudioStore';
 
 const stores = ['entries', 'sessions', 'pages'];
@@ -13,6 +14,7 @@ export interface HistoryEntry {
   time: number;
   title: string;
   model: TakeRecord['model'];
+  rubatoStyleId?: RubatoStyleId;
   seed: number;
   count: number;
   duration: number;
@@ -103,8 +105,16 @@ export async function rememberGeneration(state: StudioState, takes: TakeRecord[]
   };
   const key = await transaction(stores, 'readwrite', tx => {
     const entries = tx.objectStore('entries');
-    const added = entries.add({ pieceId:state.pieceId, time: Date.now(), title, model: take.model, seed: take.seed,
-      count: takes.length, duration: take.restoredDuration });
+    const added = entries.add({
+      pieceId: state.pieceId,
+      time: Date.now(),
+      title,
+      model: take.model,
+      rubatoStyleId: take.model === 'rubato' ? take.rubatoStyleId : undefined,
+      seed: take.seed,
+      count: takes.length,
+      duration: take.restoredDuration,
+    });
     added.onsuccess = () => {
       tx.objectStore('sessions').put(snapshot, added.result);
       const keys = entries.getAllKeys();

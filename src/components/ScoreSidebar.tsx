@@ -6,7 +6,7 @@ import { transposeEdition, type Edition, type Transposition } from '../engine/tr
 import { compactScore } from '../engine/sheetLayout';
 import { Slider } from './ui/slider';
 import { t, display, getLocale } from '../i18n';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { composerHref, currentPage } from '../navigation';
 import { preparePiece } from '../engine/piece';
 import { isKeyboardScore, performForListening } from '../engine/performance/listening';
@@ -27,7 +27,14 @@ import { FileUp, Sparkles, AlertCircle, SlidersHorizontal, ArrowUpRight } from '
 import { SaveControl } from './SaveControl';
 import { useStudioStore } from '../store/useStudioStore';
 
-import { modelNames, type Performance } from '../engine/performance/types';
+import {
+  defaultModel,
+  modelDownloadMiB,
+  modelNames,
+  supportsLiveInterpretation,
+  type Performance,
+} from '../engine/performance/types';
+import { suggestPopRubatoStyle, type RubatoStyleId } from '../engine/performance/rubatoStyles';
 import { Alert, AlertDescription } from './ui/alert';
 import { Button, buttonVariants } from './ui/button';
 import { Input } from './ui/input';
@@ -35,6 +42,7 @@ import { Label } from './ui/label';
 import { Select, SelectOption } from './ui/select';
 import { Progress } from './ui/progress';
 
+import { RubatoStylePicker } from './RubatoStylePicker';
 import { VirtuosoStyle } from './VirtuosoStyle';
 
 export function ScoreSidebar({
@@ -50,6 +58,11 @@ export function ScoreSidebar({
   const current = useScoreStore((s) => s.selectedPreset);
   const lyCode = useScoreStore((s) => s.lyCode);
   const model = useStudioStore((s) => s.model);
+  const rubatoStyleId = useStudioStore((s) => s.rubatoStyleId);
+  const rubatoCfgScale = useStudioStore((s) => s.rubatoCfgScale);
+  const setRubatoStyleId = useStudioStore((s) => s.setRubatoStyleId);
+  const setRubatoCfgScale = useStudioStore((s) => s.setRubatoCfgScale);
+  const listeningTake = useStudioStore((s) => s.takes[0]);
   const dexSteps = useStudioStore((s) => s.dexSteps);
   const cfmSteps = useStudioStore((s) => s.cfmSteps);
   const stepFactor = useStudioStore((s) => s.stepFactor);
@@ -86,8 +99,12 @@ export function ScoreSidebar({
     id: string;
     state: Transposition;
     apply: (current: Edition, choice: KeyChoice) => void;
+    applyStyle: (next: Edition, nextStyleId: RubatoStyleId) => void;
     startOpen: boolean;
   }>();
+  const [switchingStyle, setSwitchingStyle] = useState<RubatoStyleId | null>(null);
+  const [styleError, setStyleError] = useState(false);
+  const styleSwitchRef = useRef<AbortController | null>(null);
   const [keyError, setKeyError] = useState(false);
   const [failure, failed] = useState<DisplayText>('');
   const [reloadOnRetry, setReloadOnRetry] = useState(false);
@@ -175,6 +192,10 @@ export function ScoreSidebar({
     setCompileMsg('');
     setPreparing(undefined);
     setFallback(false);
+    styleSwitchRef.current?.abort();
+    styleSwitchRef.current = null;
+    setSwitchingStyle(null);
+    setStyleError(false);
     const store = useStudioStore.getState;
     if (store().isPlaying && !store().busy && !store().liveActive) store().togglePlay();
     if (loading || error) return;
@@ -205,6 +226,8 @@ export function ScoreSidebar({
       .then(async (piece) => {
         if (canceled) return;
         let performance: Performance | undefined = previous?.current.performance;
+        const initialStyleId: RubatoStyleId = previous?.current.rubatoStyleId ?? store().rubatoStyleId;
+        const initialCfgScale = store().rubatoCfgScale;
         if (!previous && isKeyboardScore(piece.scoreMidi)) {
           // Publish a single version. Neither a late model nor a previous
           // selection may replace the track under a listener mid-phrase.
@@ -223,6 +246,7 @@ export function ScoreSidebar({
                 const loadingPct = loading ? Math.round(100 * done / total) : undefined;
                 setPreparing(prev => prev?.loadingPct === loadingPct ? prev : { controller, loadingPct });
               }, controller.signal, piece.performanceMarks, piece,
+              { model: defaultModel, styleId: initialStyleId, cfgScale: initialCfgScale },
             );
           } catch {
             if (!canceled && controller.signal.reason !== 'original') setFallback(true);
@@ -231,7 +255,9 @@ export function ScoreSidebar({
             if (!canceled) setPreparing(undefined);
           }
         }
-        const original = previous?.original ?? { piece, source, importedScore, lyCode: lyCode.trim(), performance };
+        const original = previous?.original ?? {
+          piece, source, importedScore, lyCode: lyCode.trim(), performance, rubatoStyleId: initialStyleId,
+        };
         const identity = previous?.identity ?? await scoreIdentity(source, score?.id).catch(() => '');
         const selected = useScoreStore.getState();
         function stale() {
@@ -255,17 +281,26 @@ export function ScoreSidebar({
         }
         if (stale()) return;
         function install(current: Edition, { semitones, arrangement }: KeyChoice, startOpen = false) {
-          const { piece, performance, source, importedScore } = current;
+          const { piece, performance, source, importedScore, rubatoStyleId: editionStyleId } = current;
           store().openPerformanceMidi(piece.scoreMidi, title, t('原谱演奏'), undefined, {
             autoShowSheet: true, isTranscribed: true,
-            piece: { ...piece, source, id: score?.id, midiNotation: importedScore?.kind === 'midi', performance },
+            piece: {
+              ...piece,
+              source,
+              id: score?.id,
+              midiNotation: importedScore?.kind === 'midi',
+              performance,
+              performanceModel: defaultModel,
+              rubatoStyleId: editionStyleId ?? store().rubatoStyleId,
+              rubatoCfgScale: store().rubatoCfgScale,
+            },
           });
           const take = store().takes[0];
           id = take.id;
           toScore = performance ? performanceToScoreTime(take.restoredNotes) : undefined;
           const state = { original, current, semitones, arrangement, identity };
           useScoreStore.setState({ transposition: state, requestedShift: undefined, openTranspose: false });
-          opened({ id, state, apply, startOpen });
+          opened({ id, state, apply, applyStyle, startOpen });
           return take;
         }
         function apply(current: Edition, choice: KeyChoice) {
@@ -279,6 +314,33 @@ export function ScoreSidebar({
           setKeyError(false);
           store().selectTrack(before.activeTrack, time);
           if (before.isPlaying) store().playFrom(time);
+        }
+        function applyStyle(nextEdition: Edition, nextStyleId: RubatoStyleId) {
+          const before = store();
+          if (stale() || before.takes[0]?.id !== id || before.busy || before.liveActive || before.exportingWav)
+            return;
+          const wasPlaying = before.isPlaying;
+          const curTime = pianoPlayer.getCurrentTime();
+          const curScoreTime = before.activeTrack === 'score'
+            ? curTime
+            : toScore
+              ? toScore(curTime)
+              : curTime;
+          const latest = useScoreStore.getState().transposition;
+          const choice: KeyChoice = latest
+            ? { semitones: latest.semitones, arrangement: latest.arrangement }
+            : { semitones: 0 };
+          if (!choice.semitones && !choice.arrangement) {
+            original.performance = nextEdition.performance;
+            original.rubatoStyleId = nextStyleId;
+          }
+          const nextTake = install(nextEdition, choice);
+          const nextPerfTime = nextEdition.performance
+            ? scoreToPerformanceTime(nextTake.restoredNotes)(curScoreTime)
+            : curScoreTime;
+          const clamped = Math.max(0, Math.min(nextPerfTime, nextTake.restoredDuration));
+          store().selectTrack('final_restored', clamped);
+          if (wasPlaying) store().playFrom(clamped);
         }
         const take = install(initial, shift, !!selected.openTranspose);
         if (positionKey) {
@@ -319,6 +381,8 @@ export function ScoreSidebar({
       canceled = true;
       controller.abort();
       engraving.abort();
+      styleSwitchRef.current?.abort();
+      styleSwitchRef.current = null;
       if (timer) {
         clearInterval(timer);
         window.removeEventListener('pagehide', savePosition);
@@ -341,6 +405,46 @@ export function ScoreSidebar({
     setDragging(false);
     const file = e.dataTransfer.files?.[0];
     if (file && !busy) await importFile(file);
+  };
+
+  const handleListeningStyleChange = async (nextStyleId: RubatoStyleId) => {
+    setRubatoStyleId(nextStyleId);
+    setStyleError(false);
+    if (!ready || !session) return;
+    const st = useStudioStore.getState();
+    if (st.busy || st.liveActive || st.exportingWav) return;
+    const activeTake = st.takes[0];
+    if (!activeTake?.scoreBytes || activeTake.model !== 'rubato') return;
+    if ((activeTake.rubatoStyleId ?? 0) === nextStyleId) {
+      if (st.activeTrack === 'score') st.selectTrack('final_restored');
+      return;
+    }
+    styleSwitchRef.current?.abort();
+    const controller = new AbortController();
+    styleSwitchRef.current = controller;
+    setSwitchingStyle(nextStyleId);
+    try {
+      const current = session.state.current;
+      const perf = await performForListening(
+        current.piece.scoreMidi,
+        current.importedScore ? current.source : current.lyCode,
+        current.importedScore,
+        () => {},
+        controller.signal,
+        current.piece.performanceMarks,
+        current.piece,
+        { model: 'rubato', styleId: nextStyleId, cfgScale: useStudioStore.getState().rubatoCfgScale },
+      );
+      if (controller.signal.aborted) return;
+      session.applyStyle({ ...current, performance: perf, rubatoStyleId: nextStyleId }, nextStyleId);
+    } catch {
+      if (!controller.signal.aborted) setStyleError(true);
+    } finally {
+      if (styleSwitchRef.current === controller) {
+        styleSwitchRef.current = null;
+        setSwitchingStyle(null);
+      }
+    }
   };
 
   const trial = useGuestAllowance('render',publishableKey);
@@ -378,7 +482,7 @@ export function ScoreSidebar({
         <TooltipProvider>
           {keyError && <p role="alert">{t('无法应用这次移调，已打开原谱。')}</p>}
           {fallback && <div className="listening-fallback" role="status">
-            {t('VirtuosoNet 暂不可用，已切换到原谱。')}
+            {t('{0} 暂不可用，已切换到原谱。', modelNames[defaultModel])}
             <Button variant="ghost" size="sm" onClick={() => {
               useScoreStore.setState({ transposition: undefined, requestedShift: { semitones: session.state.semitones, arrangement: session.state.arrangement } });
               retry(n => n + 1);
@@ -410,6 +514,19 @@ export function ScoreSidebar({
               </>
             }
           />
+          {listeningTake?.scoreBytes && listeningTake.model === 'rubato' && (
+            <RubatoStylePicker
+              idPrefix="listening-rubato"
+              variant="strip"
+              value={listeningTake.rubatoStyleId ?? rubatoStyleId}
+              onChange={(styleId) => void handleListeningStyleChange(styleId)}
+              disabled={busy}
+              switchingStyleId={switchingStyle}
+              error={styleError}
+              onRetry={() => void handleListeningStyleChange(rubatoStyleId)}
+              suggestPop={suggestPopRubatoStyle(title, typeof artist === 'string' ? artist : '')}
+            />
+          )}
           {!pianoReady && cancel}
           <PlayerBar title={title} transposition={session.state} />
         </TooltipProvider>
@@ -450,8 +567,8 @@ export function ScoreSidebar({
                     ? display(compileMsg)
                     : t('正在准备乐谱…')
                   : preparing.loadingPct === undefined
-                    ? t('VirtuosoNet 正在准备演奏…')
-                    : t('正在加载 {0} · {1}%', modelNames.virtuosonet, preparing.loadingPct)}
+                    ? t('{0} 正在准备演奏…', modelNames[defaultModel])
+                    : t('正在加载 {0} · {1}%', modelNames[defaultModel], preparing.loadingPct)}
               </span>
             </PieceHeading>
             {album && <div className="piece-album"><AlbumLinks scores={[selectedPresetId]} albumId={playback?.albumId}/></div>}
@@ -459,7 +576,7 @@ export function ScoreSidebar({
               {cancel}
               {preparing && <>
                 <Button variant="outline" onClick={() => preparing.controller.abort('original')}>{t('先听原谱')}</Button>
-                {preparing.loadingPct !== undefined && preparing.loadingPct < 100 && <small>{t('首次下载约 {0} MiB', 45)}</small>}
+                {preparing.loadingPct !== undefined && preparing.loadingPct < 100 && <small>{t('首次下载约 {0} MiB', modelDownloadMiB[defaultModel])}</small>}
               </>}
             </div>
           </div>
@@ -517,7 +634,7 @@ export function ScoreSidebar({
               </Select>
               {model !== 'pianoflow' && (
                 <small className="muted">
-                  {t('首次下载约 {0} MiB', { pianist: 97, dexter: 204, virtuosonet: 45 }[model])}
+                  {t('首次下载约 {0} MiB', modelDownloadMiB[model])}
                 </small>
               )}
             </div>
@@ -608,7 +725,20 @@ export function ScoreSidebar({
               </div>
             </div>
 
-            {model === 'virtuosonet' && <VirtuosoStyle />}
+            {model === 'rubato' && (
+              <RubatoStylePicker
+                idPrefix="advanced-rubato"
+                variant="panel"
+                value={rubatoStyleId}
+                onChange={(styleId) => void handleListeningStyleChange(styleId)}
+                disabled={busy}
+                switchingStyleId={switchingStyle}
+                showIntensity
+                cfgScale={rubatoCfgScale}
+                onCfgScaleChange={setRubatoCfgScale}
+              />
+            )}
+            {supportsLiveInterpretation(model) && <VirtuosoStyle />}
             {busy && progressMsg && <p>{display(progressMsg)}</p>}
           </div>
         </details>

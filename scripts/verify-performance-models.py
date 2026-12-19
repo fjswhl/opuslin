@@ -15,7 +15,7 @@ from playwright.sync_api import sync_playwright, expect
 parser = argparse.ArgumentParser()
 parser.add_argument("classical", type=Path)
 parser.add_argument("pop", type=Path)
-parser.add_argument("--models", nargs="+", default=["virtuosonet","pianist","dexter"])
+parser.add_argument("--models", nargs="+", default=["rubato","virtuosonet","pianist","dexter"])
 parser.add_argument("--output", type=Path, default=Path("artifacts/browser-models"))
 args = parser.parse_args()
 args.output.mkdir(exist_ok=True, parents=True)
@@ -43,7 +43,7 @@ with sync_playwright() as p:
             page.wait_for_function("location.hash === '#studio' || !!document.querySelector('#errBox')",timeout=1800000)
             assert page.url.endswith("#studio"), page.locator("#errBox").inner_text()
             page.get_by_role("button", name="音色与导出", exact=True).click()
-            expect(page.locator("#takesBar [aria-pressed=true]")).to_contain_text(re.compile({"pianist":"Pianist Transformer","dexter":"DExter","virtuosonet":"VirtuosoNet"}[model]))
+            expect(page.locator("#takesBar [aria-pressed=true]")).to_contain_text(re.compile({"rubato":"OpuslinRubato","pianist":"Pianist Transformer","dexter":"DExter","virtuosonet":"VirtuosoNet"}[model]))
             with page.expect_download() as download:
                 page.locator("#dlMidiBtn").click()
             file = args.output / f"{model}-{genre}.mid"

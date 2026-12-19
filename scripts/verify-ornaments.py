@@ -8,7 +8,7 @@ from control_actions import choose_option, download_score
 from playwright.sync_api import sync_playwright
 
 parser = argparse.ArgumentParser()
-parser.add_argument("--model", choices=["pianoflow","virtuosonet","pianist","dexter"], help="override the fixture model")
+parser.add_argument("--model", choices=["rubato","pianoflow","virtuosonet","pianist","dexter"], help="override the fixture model")
 parser.add_argument("--url", default="http://127.0.0.1:4173")
 parser.add_argument("--output", type=Path, required=True)
 parser.add_argument("--quick", action="store_true", help="only run the two short fixtures")

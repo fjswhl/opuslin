@@ -154,7 +154,7 @@ def public():
     expect(page.locator("#playBtn")).to_be_enabled(timeout=90000)
     page.keyboard.press("Escape")
     expect(page.locator(".key-trigger")).to_be_focused()
-    expect(page.locator("#listeningVersion")).to_have_attribute("data-value","virtuosonet")
+    expect(page.locator("#listeningVersion")).to_have_attribute("data-value","rubato")
     first = take("performance")
     assert first[1]
     page.locator('[data-seek-bar="2"]').first.click()
@@ -170,7 +170,7 @@ def public():
     expect(page.locator(".follow-highlight")).to_have_attribute("data-bar","2")
     assert abs(float(page.locator('#seekSlider').input_value())-cursor) < .15
     expect(page.locator(".key-badge")).to_contain_text("C 大调")
-    expect(page.locator("#listeningVersion")).to_have_attribute("data-value","virtuosonet")
+    expect(page.locator("#listeningVersion")).to_have_attribute("data-value","rubato")
     shot("transposed")
     shifted = take("performance-C")
     compare(first, shifted, -3)
@@ -678,7 +678,7 @@ def mode_public():
     page.locator("[data-clip=original]").click()
     page.locator("[data-clip=arranged]").click()
     apply()
-    expect(page.locator("#listeningVersion")).to_have_attribute("data-value","virtuosonet")
+    expect(page.locator("#listeningVersion")).to_have_attribute("data-value","rubato")
     expect(page.locator(".key-badge")).to_contain_text("C 自然小调")
     page.wait_for_function("t=>Math.abs(Number(document.querySelector('#seekSlider').value)-t)<.15",arg=at,timeout=5000)
     report["playhead"] = [at,float(page.locator('#seekSlider').input_value())]

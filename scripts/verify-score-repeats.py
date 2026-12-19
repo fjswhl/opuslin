@@ -72,7 +72,7 @@ with sync_playwright() as pw:
     systems = page.locator(".follow-systems")
     try:
         page.goto(origin.rstrip("/") + "/#editor", wait_until="domcontentloaded")
-        expect(version).to_have_attribute("data-value", "virtuosonet", timeout=90000)
+        expect(version).to_have_attribute("data-value", "rubato", timeout=90000)
         systems.wait_for()
         auto = download("elise-virtuosonet")
         choose_option(version, "score")
@@ -91,7 +91,7 @@ with sync_playwright() as pw:
         check_jump("second-ending", 115/6, lambda a: a < 2.75, lambda b: b == 3)
         check_jump("return", 227.5/6, lambda a: 8.25 <= a < 8.625, lambda b: b == 3.375)
         check_jump("last-ending", 325/6, lambda a: a < 8.25, lambda b: b == 8.625)
-        choose_option(version, "virtuosonet")
+        choose_option(version, "rubato")
         page.set_viewport_size({"width": 390, "height": 844})
         check_jump("virtuosonet-mobile", auto[53][0], lambda a: 2.75 <= a < 3, lambda b: b == 0)
         # The performance clock differs from the metronomic one. The ordered
@@ -107,14 +107,14 @@ with sync_playwright() as pw:
         page.set_viewport_size({"width": 1440, "height": 940})
         # The uploaded file goes through browser compilation, bypassing bundled MIDI.
         upload_score(page, (root / "catalog/seed/files/beethoven/beethoven_fur_elise_WoO59.ly").read_text())
-        expect(version).to_have_attribute("data-value", "virtuosonet", timeout=90000)
+        expect(version).to_have_attribute("data-value", "rubato", timeout=90000)
         choose_option(version, "score")
         assert download("elise-browser") == score
         # The Aria adds 168 realized attacks to its 836 performed noteheads,
         # including eight directional signs on the two repeated halves.
         for piece, count in [("mozart_sonata_k331_tema", 480), ("bach_goldberg_aria", 1004)]:
             choose_option(page.locator("#presetSelect"), piece)
-            expect(version).to_have_attribute("data-value", "virtuosonet", timeout=90000)
+            expect(version).to_have_attribute("data-value", "rubato", timeout=90000)
             choose_option(version, "score")
             notes = download(piece)
             assert len(notes) == count, (piece, len(notes))
@@ -157,7 +157,7 @@ with sync_playwright() as pw:
         fixture = out / "endings.musicxml"
         fixture.write_text(xml + '</part></score-partwise>')
         page.locator("#fileInput").set_input_files(fixture)
-        expect(version).to_have_attribute("data-value", "virtuosonet", timeout=90000)
+        expect(version).to_have_attribute("data-value", "rubato", timeout=90000)
         choose_option(version, "score")
         xml_notes = download("musicxml")
         assert [t for t, _ in xml_notes] == [0, 2, 6, 8, 10, 12, 14, 16, 18, 20], xml_notes

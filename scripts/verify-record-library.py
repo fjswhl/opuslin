@@ -18,7 +18,7 @@ parser = argparse.ArgumentParser()
 parser.add_argument("url")
 parser.add_argument("--output", type=Path, required=True)
 parser.add_argument("--through", action="store_true", help="Run each full MP3 to its natural end in Chrome at 8x")
-parser.add_argument("--compare-editor", action="store_true", help="Compare each recording's MIDI with the standard VirtuosoNet export")
+parser.add_argument("--compare-editor", action="store_true", help="Compare each recording's MIDI with the standard OpuslinRubato export")
 parser.add_argument("--featured-only", action="store_true", help="Check full recordings, note sync and transport only")
 parser.add_argument("--transcribe", action="store_true", help="Also transcribe a bundled recording with the Small Q4 model on WebGPU")
 args = parser.parse_args()
@@ -115,13 +115,13 @@ def desktop(browser):
             download.value.save_as(featured)
             page.get_by_role("button", name="打开作品", exact=True).click()
             expect(ui("#presetSelect")).to_have_attribute("data-value", score, timeout=60000)
-            expect(ui("#listeningVersion")).to_have_attribute("data-value", "virtuosonet", timeout=60000)
+            expect(ui("#listeningVersion")).to_have_attribute("data-value", "rubato", timeout=60000)
             expect(ui("#playBtn")).to_be_enabled(timeout=60000)
             with page.expect_download() as download:
                 midi_download(page).click()
             editor = out / (score + "-editor.mid")
             download.value.save_as(editor)
-            assert editor.read_bytes() == featured.read_bytes(), f"Different VirtuosoNet MIDI for {score}"
+            assert editor.read_bytes() == featured.read_bytes(), f"Different OpuslinRubato MIDI for {score}"
             checks.setdefault("matched_midi", {})[score] = hashlib.sha256(featured.read_bytes()).hexdigest()
             ui(".wordmark").click()
         else:

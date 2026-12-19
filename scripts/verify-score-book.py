@@ -75,7 +75,7 @@ with sync_playwright() as pw:
 
     try:
         page.goto(origin.rstrip("/")+"/#editor", wait_until="domcontentloaded")
-        expect(page.locator("#listeningVersion")).to_have_attribute("data-value","virtuosonet",timeout=100000)
+        expect(page.locator("#listeningVersion")).to_have_attribute("data-value","rubato",timeout=100000)
         expect(play).to_be_enabled(timeout=90000)
         expect(rows).to_have_count(2,timeout=90000)
         expect(reader.locator(".page-turn")).to_contain_text("78")

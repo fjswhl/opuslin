@@ -106,7 +106,7 @@ def check_recovery(page):
     }""")
     page.goto(opts.url.rstrip('/') + '/#editor', wait_until='domcontentloaded')
     page.reload(wait_until='domcontentloaded')
-    expect(page.locator('#listeningVersion')).to_have_attribute('data-value','virtuosonet',timeout=120000)
+    expect(page.locator('#listeningVersion')).to_have_attribute('data-value','rubato',timeout=120000)
     page.locator('.desk-reader .follow-system').first.wait_for()
     page.locator('#seekSlider').press('Home')
     first = page.locator('.desk-reader .follow-system[data-row="1"]')
@@ -141,7 +141,7 @@ with sync_playwright() as pw:
         page.route('**'+path, lambda route: route.fulfill(body=data, content_type='application/vnd.recordare.musicxml'))
     try:
         page.goto(opts.url.rstrip('/') + '/#editor', wait_until='domcontentloaded')
-        expect(page.locator('#listeningVersion')).to_have_attribute('data-value','virtuosonet',timeout=120000)
+        expect(page.locator('#listeningVersion')).to_have_attribute('data-value','rubato',timeout=120000)
         page.locator('.follow-system').first.wait_for()
         report['rows'] = walk_systems(page)
         snapshot(page, 'opening')

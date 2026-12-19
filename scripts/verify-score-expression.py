@@ -42,7 +42,7 @@ def open_page(browser, path=None, width=1360):
     page.add_init_script("""window.count=0;
       window.Worker=class extends Worker {
         postMessage(d,...rest){
-          if(d?.model==='virtuosonet'){window.input=d.score.notes;window.count++}
+          if(d?.model==='rubato'){window.input=d.score.notes;window.count++}
           super.postMessage(d,...rest)
         }
       }""")
@@ -51,7 +51,7 @@ def open_page(browser, path=None, width=1360):
         page.locator('#fileInput').set_input_files(path)
         kind = 'custom' if path.suffix == '.ly' else 'imported'
         page.locator(f'#presetSelect[data-value="{kind}"]').wait_for(state='attached')
-    expect(page.locator('#listeningVersion')).to_have_attribute('data-value', 'virtuosonet', timeout=90000)
+    expect(page.locator('#listeningVersion')).to_have_attribute('data-value', 'rubato', timeout=90000)
     expect(page.locator('#playBtn')).to_be_enabled()
     page.locator('.follow-system').first.wait_for()
     if path:

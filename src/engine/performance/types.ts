@@ -1,8 +1,9 @@
 import type { Note } from '@tonejs/midi/dist/Note';
 import type { SimpleNote } from '../arpeggio';
 
-export const defaultModel = 'virtuosonet';
+export const defaultModel = 'rubato';
 export const modelNames = {
+  rubato: 'OpuslinRubato',
   virtuosonet: 'VirtuosoNet',
   pianoflow: 'PianoFlow',
   pianist: 'Pianist Transformer',
@@ -10,6 +11,14 @@ export const modelNames = {
 };
 export const takeModelNames = { ...modelNames, midi: 'MIDI' };
 export type LocalModel = Exclude<keyof typeof modelNames, 'pianoflow'>;
+export const modelDownloadMiB: Record<LocalModel, number> = {
+  rubato: 11,
+  virtuosonet: 45,
+  pianist: 97,
+  dexter: 204,
+};
+export const supportsLiveInterpretation = (model?: keyof typeof takeModelNames) =>
+  model === 'rubato' || model === 'virtuosonet';
 // Keyed by the actual attack. Two voices can play the same pitch at the
 // same tick with different marks. Quarter positions are on the unfolded score.
 export type PerformanceMarks = Map<Note, ScoreMark>;
@@ -20,6 +29,7 @@ interface Expression {
   dynamicStart: number;
   dynamicShape?: number[];
   tempoWords?: number[];
+  rubatoExpr?: number;
   directionStart?: number;
   graceOrder?: number;
   afterGrace?: boolean;
@@ -69,6 +79,8 @@ export interface RenderRequest {
   score: ModelScore;
   seed: number;
   dexSteps: number;
+  styleId?: number;
+  cfgScale?: number;
 }
 export type Backend = 'WASM' | 'WebGPU';
 export type WorkerRequest = RenderRequest & { backend: Backend };

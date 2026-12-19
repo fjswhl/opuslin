@@ -26,6 +26,7 @@ import { scoreMidiBytes } from '../../engine/takeMidi';
 import { scoreToPerformanceTime } from '../../engine/performanceClock';
 import { convertMidiToMusicXml } from '../../engine/midiToMusicXml';
 import { printScore, renderPaper, scorePdf, type Paper } from '../../engine/scorePrint';
+import { formatTakeModelLabel } from '../../engine/performance/rubatoStyles';
 import { keyLabel, methodName, offset } from './keyLabels';
 import { KeyName, Signature } from './KeySignature';
 import type { Panel } from './TransposeTools';
@@ -75,7 +76,8 @@ export default function ScoreExport({ title, state, score, panel, show }: Props)
   const input = useRef<HTMLInputElement>(null);
   const job = useRef<AbortController | null>(null);
   const track = useStudioStore((s) => s.activeTrack);
-  const model = useStudioStore((s) => s.takes[0]?.scoreBytes);
+  const activeTake = useStudioStore((s) => s.takes[0]);
+  const model = activeTake?.scoreBytes;
   const creator =
     score?.composer || current.importedScore?.composer || current.lyCode.match(/composer\s*=\s*"([^"]+)"/)?.[1] || '';
   const credit = [creator, score?.sourceName, score?.transcriber, score?.license, score?.sourceUrl]
@@ -261,7 +263,10 @@ export default function ScoreExport({ title, state, score, panel, show }: Props)
             <span>
               <b>MIDI</b>
               <small>
-                {t('当前演奏')} · {model && track !== 'score' ? 'VirtuosoNet' : t('原谱演奏')}
+                {t('当前演奏')} ·{' '}
+                {model && activeTake && track !== 'score'
+                  ? formatTakeModelLabel(activeTake.model, activeTake.rubatoStyleId, t)
+                  : t('原谱演奏')}
               </small>
             </span>
             <Download />

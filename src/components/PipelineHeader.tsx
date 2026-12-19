@@ -1,4 +1,5 @@
-import { defaultModel, takeModelNames } from '../engine/performance/types';
+import { defaultModel } from '../engine/performance/types';
+import { formatTakeModelLabel } from '../engine/performance/rubatoStyles';
 import { t, display } from '../i18n';
 import { useMemo } from 'react';
 import { Plus } from 'lucide-react';
@@ -15,7 +16,8 @@ const STAGE_META = [
 ];
 
 export function GenerationRecord() {
-  const model = useStudioStore(s => s.takes.find(take => take.id === s.activeTakeId)?.model ?? defaultModel);
+  const activeTake = useStudioStore(s => s.takes.find(take => take.id === s.activeTakeId));
+  const model = activeTake?.model ?? defaultModel;
   const stages = useStudioStore((s) => s.stages);
   if (model === 'midi') return null;
   return (
@@ -24,7 +26,7 @@ export function GenerationRecord() {
       <ul>
         {STAGE_META.map((stage) => (
           <li key={stage.key}>
-            <strong>{stage.key === 'st3' ? takeModelNames[model] : stage.name}</strong>
+            <strong>{stage.key === 'st3' ? formatTakeModelLabel(model, activeTake?.rubatoStyleId, t) : stage.name}</strong>
             <span>{display(stages[stage.key].stat)}</span>
           </li>
         ))}
@@ -43,7 +45,7 @@ function TakeCard({ take, index, checked, select }: { take: TakeRecord; index: n
       title={`${display(take.label)} · ${display(take.subtitle)}`}>
       <span className="take-letter" aria-hidden="true">{takeLetter(index)}</span>
       <b>{t("版本 {0}", takeLetter(index))}</b>
-      <small>{take.model==='midi'?display(take.label):takeModelNames[take.model]} · {fmtTime(take.restoredDuration)}</small>
+      <small>{take.model === 'midi' ? display(take.label) : formatTakeModelLabel(take.model, take.rubatoStyleId, t)} · {fmtTime(take.restoredDuration)}</small>
       <svg className="take-curve" viewBox="0 0 200 22" preserveAspectRatio="none" aria-hidden="true">
         <line x1="0" x2="200" y1="11" y2="11" stroke="currentColor" strokeOpacity=".18" strokeDasharray="2 3" />
         <path d={curvePath(character.curve, 200, 22)} fill="none" strokeWidth="1.75" strokeLinecap="round"

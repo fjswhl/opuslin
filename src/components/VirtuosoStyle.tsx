@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { Check, RotateCcw } from 'lucide-react';
+import { formatTakeModelLabel } from '../engine/performance/rubatoStyles';
 import { naturalStyle, type Interpretation } from '../engine/performance/interpretation';
 import { t } from '../i18n';
 import { useStudioStore } from '../store/useStudioStore';
@@ -107,7 +108,7 @@ export function VirtuosoStyle({ live = false }: { live?: boolean }) {
       {live && (
         <div className="vn-line vn-save">
           <span>
-            VirtuosoNet · {t('随机种子')} {take?.seed}
+            {take ? formatTakeModelLabel(take.model, take.rubatoStyleId, t) : 'OpuslinRubato'} · {t('随机种子')} {take?.seed}
           </span>
           <Button size="sm" variant="outline" onClick={save} disabled={disabled || saving || saved === style}>
             {saved === style ? (

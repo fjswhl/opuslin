@@ -9,7 +9,7 @@ export async function* lilyEditions() {
     for (const { file, id } of scores) {
       if (!file.endsWith('.ly')) continue;
       const path = dir + (dir === 'catalog/seed' ? '/files/' : '/') + file;
-      yield { file, id, seed: dir === 'catalog/seed', source: (await readFile(path, 'utf8')).trim() };
+      yield { file, id, seed: dir === 'catalog/seed', source: (await readFile(path, 'utf8')).replace(/\r\n/g, '\n').trim() };
     }
   }
 
@@ -18,8 +18,11 @@ export async function* lilyEditions() {
   const { scores } = JSON.parse(await readFile('catalog/collections/keyboard-editions.json', 'utf8'));
   for (const { id, file, sha256 } of scores) {
     if (!file.endsWith('.ly') || !albums.some(album => album.score === id)) continue;
-    const bytes = await readFile('catalog/editions/keyboard-editions/' + file);
-    if (createHash('sha256').update(bytes).digest('hex') !== sha256) throw Error('Wrong edition for ' + id);
+    let bytes = await readFile('catalog/editions/keyboard-editions/' + file);
+    if (createHash('sha256').update(bytes).digest('hex') !== sha256) {
+      bytes = Buffer.from(bytes.toString('utf8').replace(/\r\n/g, '\n'), 'utf8');
+      if (createHash('sha256').update(bytes).digest('hex') !== sha256) throw Error('Wrong edition for ' + id);
+    }
     yield { file, id, seed: false, source: bytes.toString('utf8').trim() };
   }
 }

@@ -3,7 +3,7 @@ import { useEffect, useState } from 'react';
 import { ArrowUpRight, History } from 'lucide-react';
 import { display, t, useLocale } from '../i18n';
 import { navigate } from '../navigation';
-import { takeModelNames } from '../engine/performance/types';
+import { formatTakeModelLabel } from '../engine/performance/rubatoStyles';
 import { listGenerations, type HistoryEntry } from '../store/generationHistory';
 import { fmtTime, useStudioStore } from '../store/useStudioStore';
 
@@ -81,7 +81,7 @@ export function RecentGenerations({ hasSession, search = '' }: { hasSession: boo
                     <span>
                       <strong>{entry.title}</strong>
                       <small>
-                        {takeModelNames[entry.model]} · Seed {entry.seed} · {fmtTime(entry.duration)} ·{' '}
+                        {formatTakeModelLabel(entry.model, entry.rubatoStyleId, t)} · Seed {entry.seed} · {fmtTime(entry.duration)} ·{' '}
                         {t('{0} 版', entry.count)}
                       </small>
                     </span>

@@ -12,6 +12,14 @@
   gap: 4px;
   padding: 0 0 10px 1px;
 }
+.desk-header #listeningVersion {
+  max-width: 100%;
+}
+.desk-header #listeningVersion > span:first-child {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
 .desk-header h2 { font: 700 20px var(--book); }
 .desk-header .page-turn { margin: 0; gap: 2px; color: var(--ink); }
 .desk-header .page-turn span { color: var(--ink-3); word-spacing: 3px; }

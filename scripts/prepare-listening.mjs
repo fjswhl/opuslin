@@ -20,7 +20,7 @@ const { values: options } = parseArgs({
 if (options.score !== undefined && !Object.hasOwn(digests, options.score))
   throw Error('Unknown playback score: ' + options.score);
 const server = await createServer({
-  configFile: false, appType: 'custom', server: { middlewareMode: true, hmr: false, watch: null },
+  configFile: false, appType: 'custom', server: { middlewareMode: true, hmr: false, ws: false, watch: null },
   optimizeDeps: { noDiscovery: true },
 });
 const engine = name => server.ssrLoadModule('/src/engine/' + name + '.ts');
@@ -28,7 +28,8 @@ const progress = () => {};
 const engraver = JSON.parse(await readFile('node_modules/@sightread/lilypond-wasm/package.json')).version;
 const { lilyLayout } = await engine('lilyLayout');
 const layouts = ['wide', 'compact'];
-const layoutHash = (source, kind) => hash(JSON.stringify([engraver, injectSchemeHook(source), lilyLayout(kind === 'compact')]));
+const lf = text => text.replace(/\r\n/g, '\n');
+const layoutHash = (source, kind) => hash(JSON.stringify([engraver, lf(injectSchemeHook(source)), lf(lilyLayout(kind === 'compact'))]));
 
 function validPages(pages) {
   return Array.isArray(pages) && pages.every(p => typeof p === 'string' && p.includes('</svg>'))
@@ -60,9 +61,9 @@ async function* editions() {
   for await (const { id, source } of lilyEditions()) {
     if (options.score && id !== options.score) continue;
     if (hash(source) !== digests[id]) throw Error('Refresh score-playback for ' + id);
-    const save = async (kind, data) => {
+    const save = async (kind, data, meta = {}) => {
       const layout = kind === 'take' ? undefined : layoutHash(source, kind);
-      const bytes = gzipSync(JSON.stringify({ digest: digests[id], layout, data }), { level: 9 });
+      const bytes = gzipSync(JSON.stringify({ digest: digests[id], layout, ...meta, data }), { level: 9 });
       await writeFile(output + '/' + id + '.' + kind + '.bin', bytes);
       return bytes.length;
     };
@@ -76,8 +77,9 @@ async function takes() {
   const { listeningSeed } = await engine('performance/listening');
   const { lilyExpression } = await engine('performance/lilyExpression');
   const { modelScore } = await engine('performance/client');
+  const { defaultModel } = await engine('performance/types');
   const { predict } = await engine('performance/predict');
-  const run = await loadGraphs('virtuosonet', 'WASM', progress,
+  const run = await loadGraphs(defaultModel, 'WASM', progress,
     (asset, report) => unpackAsset(asset, report, undefined, localPart));
   for await (const { id, source, save } of editions()) {
     await verifySheets(id, source);
@@ -85,9 +87,9 @@ async function takes() {
     const expression = JSON.parse(await readFile(playback + '/' + id + '.expression.json'));
     const composer = source.match(/composer\s*=\s*"([^"]+)"/)?.[1];
     const score = modelScore(midi, composer, lilyExpression(midi, source, expression));
-    const take = await predict({ model: 'virtuosonet', score, seed: listeningSeed, dexSteps: 32 }, run, progress);
+    const take = await predict({ model: defaultModel, score, seed: listeningSeed, dexSteps: 32, styleId: 0 }, run, progress);
     if (!take.notes.length || take.notes.length !== score.notes.length) throw Error('Incomplete take for ' + id);
-    const size = await save('take', take);
+    const size = await save('take', take, { model: defaultModel });
     console.log(id, size);
   }
 }

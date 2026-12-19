@@ -151,6 +151,7 @@ export async function arrangeEdition(
     source,
     importedScore,
     lyCode: '',
+    rubatoStyleId: original.rubatoStyleId,
     performance: performance && {
       ...performance,
       notes: order.map(({ i, p }) => ({ ...performance.notes[i], p })),

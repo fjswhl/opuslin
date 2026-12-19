@@ -86,7 +86,7 @@ def open_score(page, path):
     page.locator('#renderBtn:enabled').wait_for(timeout=120000)
     model = page.locator('#performanceModel')
     reveal(model)
-    expect(model).to_have_attribute('data-value', 'virtuosonet')
+    expect(model).to_have_attribute('data-value', 'rubato')
     return model
 
 
@@ -141,14 +141,14 @@ with sync_playwright() as pw:
         page.on('pageerror', lambda error: errors.append(str(error)))
         model = open_score(page, 'catalog/works/editions/chopin_op9_2.ly' if width > 500 else 'artifacts/repertoire/vision/Nocturne.mxl')
         name = 'library' if width > 500 else 'xml'
-        expect(page.locator('#listeningVersion')).to_have_attribute('data-value', 'virtuosonet')
+        expect(page.locator('#listeningVersion')).to_have_attribute('data-value', 'rubato')
         with page.expect_download() as direct:
             midi_download(page).click()
         auto_midi = args.output / (name + '-auto.mid')
         direct.value.save_as(auto_midi)
         choose_option(model, 'pianoflow')
         expect(page.locator('#cfmSteps')).to_be_visible()
-        choose_option(model, 'virtuosonet')
+        choose_option(model, 'rubato')
         expect(page.locator('#cfmSteps')).to_have_count(0)
         if width > 500:
             choose_option(page.locator('#batchCount'), 2)
@@ -157,7 +157,7 @@ with sync_playwright() as pw:
         notes = export(page, name)
         assert auto_midi.read_bytes() == (args.output / (name + '.mid')).read_bytes(), name
         report[name]['automaticMatchesManual'] = True
-        expect(page.locator('#takesBar [aria-pressed=true]')).to_contain_text('VirtuosoNet')
+        expect(page.locator('#takesBar [aria-pressed=true]')).to_contain_text('OpuslinRubato')
         assert len(notes) > 1250
         if width > 500:
             # The LilyPond edition prints the chromatic turn and middle trill as markup.

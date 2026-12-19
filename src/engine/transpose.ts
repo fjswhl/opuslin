@@ -8,6 +8,7 @@ import { compactScore } from './sheetLayout';
 import { readFollowScore } from './followScore';
 import type { ImportedScoreData } from './scoreImport';
 import type { Performance } from './performance/types';
+import type { RubatoStyleId } from './performance/rubatoStyles';
 
 export interface Edition {
   piece: Awaited<ReturnType<typeof preparePiece>>;
@@ -15,6 +16,7 @@ export interface Edition {
   importedScore: ImportedScoreData | null;
   lyCode: string;
   performance?: Performance;
+  rubatoStyleId?: RubatoStyleId;
 }
 export interface Transposition extends KeyChoice {
   original: Edition;
@@ -265,6 +267,7 @@ export async function transposeEdition(
   return {
     ...input,
     piece: { ...piece, ornaments },
+    rubatoStyleId: original.rubatoStyleId,
     performance: interpretation && {
       ...interpretation,
       notes: interpretation.notes.map((n) => ({ ...n, p: n.p + semitones })),

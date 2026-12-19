@@ -153,7 +153,7 @@ with sync_playwright() as pw:
         page.evaluate('window.attacks=0')
         page.get_by_role('button',name='顺序播放').click()
         is_playing('Op. 9 No. 1')
-        expect(page.locator('#listeningVersion')).to_have_attribute('data-value', 'virtuosonet')
+        expect(page.locator('#listeningVersion')).to_have_attribute('data-value', 'rubato')
         assert page.locator('.piece-art .jacket').inner_html() == cover
         assert page.locator('.player-now .jacket').inner_html() == cover
         page.locator('#playBtn').click()
@@ -168,7 +168,7 @@ with sync_playwright() as pw:
         page.evaluate('window.attacks=0')
         is_playing('降 E 大调夜曲')
         expect(page.locator('.piece-options .stand-link')).to_have_attribute('href','#stand/track/'+albums[0]['tracks'][1]['scores'][0][0])
-        expect(page.locator('#listeningVersion')).to_have_attribute('data-value', 'virtuosonet')
+        expect(page.locator('#listeningVersion')).to_have_attribute('data-value', 'rubato')
         assert page.locator('.piece-art .jacket').inner_html() == cover
         page.get_by_text('取消连播 · 余 1 首',exact=True).click()
         expect(page.get_by_text(re.compile('取消连播'))).to_have_count(0)

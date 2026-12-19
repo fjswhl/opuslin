@@ -61,7 +61,7 @@ def open_piece(path):
     page.locator("#fileInput").set_input_files(path)
     kind = "custom" if path.suffix == ".ly" else "imported"
     page.locator(f'#presetSelect[data-value="{kind}"]').wait_for(state="attached")
-    expect(page.locator("#listeningVersion")).to_have_attribute("data-value", "virtuosonet", timeout=120000)
+    expect(page.locator("#listeningVersion")).to_have_attribute("data-value", "rubato", timeout=120000)
     page.locator(".follow-system").first.wait_for()
     expect(page.locator("#playBtn")).to_be_enabled(timeout=60000)
 
@@ -89,7 +89,7 @@ with sync_playwright() as pw:
             gap = releases[i] - releases[i-1]
             written_gap = written_releases[i] - written_releases[i-1]
             assert .5 < gap/written_gap < 1.6, (i, gap, written_gap)
-        choose_option(page.locator("#listeningVersion"), "virtuosonet")
+        choose_option(page.locator("#listeningVersion"), "rubato")
         page.locator(".piece-options a[href='#studio']").click()
         page.locator("#seekSlider").fill(str(releases[passage[0]] - .5))
         page.locator("#playBtn").click()

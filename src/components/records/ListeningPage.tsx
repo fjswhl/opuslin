@@ -2,6 +2,7 @@ import { Dialog } from 'radix-ui';
 import { lazy, Suspense, useState } from 'react';
 import { ArrowLeft, ArrowUpDown, ArrowUpRight, AudioLines, BookOpen, Download, X } from 'lucide-react';
 import '../music/transpose.css';
+import { defaultModel, modelNames } from '../../engine/performance/types';
 import { getLocale, showsLocalizedComposer, t } from '../../i18n';
 import { composerHref, pageTitles, type ReturnPage } from '../../navigation';
 import { recordRoute } from '../../store/listeningHistory';
@@ -88,7 +89,7 @@ export default function Listening({
         <div className="record-info">
           <div className="kicker">
             <AudioLines />
-            VirtuosoNet　/　{album.opus}<span className="take-time">/　{clock(seconds(id))}</span>
+            {modelNames[defaultModel]}　/　{album.opus}<span className="take-time">/　{clock(seconds(id))}</span>
           </div>
           <h1>{t(album.title)}</h1>
           <p>{composer ? <a className="composer-link" href={composerHref(composer)}>{credit}</a> : credit}</p>

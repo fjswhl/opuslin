@@ -68,7 +68,7 @@ with sync_playwright() as pw:
         expect(page.locator("#playBtn")).to_be_enabled(timeout=90000)
         page.evaluate("scrollTo({top:0,behavior:'instant'})")
         capture(page, "listen")
-        expect(page.locator("#listeningVersion")).to_have_attribute("data-value", "virtuosonet")
+        expect(page.locator("#listeningVersion")).to_have_attribute("data-value", "rubato")
         export(page, "performance", midi_download(page))
         button(page, "播放全曲").click()
         page.wait_for_function("Number(document.querySelector('#seekSlider').value) > 0.4")
@@ -85,7 +85,7 @@ with sync_playwright() as pw:
         expect(page.locator("#seekSlider")).to_have_value("4")
         export(page, "original", midi_download(page))
         assert report["exports"]["performance"] != report["exports"]["original"]
-        choose_option(page.locator("#listeningVersion"), "virtuosonet")
+        choose_option(page.locator("#listeningVersion"), "rubato")
         expect(page.locator("#seekSlider")).to_have_value(performed)
         button(page, "下一小节").click()
         expect(highlight).to_have_attribute("data-bar", "3")

@@ -1,4 +1,4 @@
-"""Exercise normal, cached, interrupted and unavailable VirtuosoNet listening in Chrome."""
+"""Exercise normal, cached, interrupted and unavailable OpuslinRubato listening in Chrome."""
 import hashlib
 import json
 import os
@@ -15,7 +15,7 @@ url = origin.rstrip("/") + "/#editor"
 out = Path(directory)
 out.mkdir(parents=True, exist_ok=True)
 report = {"origin": origin, "errors": [], "readyMs": {}, "exports": {}}
-packs = "**/performance-packs/virtuosonet-*.pack"
+packs = "**/performance-packs/rubato-*.pack"
 
 
 def open_player(phone=False):
@@ -39,11 +39,11 @@ def listen(page, label, preset=None):
     else:
         page.goto(url, wait_until="domcontentloaded")
     version = page.locator("#listeningVersion")
-    expect(version).to_have_attribute("data-value", "virtuosonet", timeout=90000)
+    expect(version).to_have_attribute("data-value", "rubato", timeout=90000)
     expect(page.locator("#playBtn")).to_be_enabled(timeout=60000)
     report["readyMs"][label] = round(1000 * (monotonic() - start))
     expect(page.locator(".player")).to_have_attribute("data-playing", "false")
-    expect(page.locator(".player-caption span")).to_have_text("VirtuosoNet")
+    expect(page.locator(".player-caption span")).to_have_text("OpuslinRubato")
     expect(page.locator(".follow-system").first).to_be_visible(timeout=90000)
     return version
 
@@ -79,7 +79,7 @@ def automatic(page):
     assert report["exports"]["automatic"]["pedals"] > 0
     # Exercise Radix keyboard selection and focus restoration.
     version.press("Enter")
-    expect(page.locator('[role=option][data-value=virtuosonet]')).to_be_focused()
+    expect(page.locator('[role=option][data-value=rubato]')).to_be_focused()
     page.keyboard.press("End")
     expect(page.locator('[role=option][data-value=score]')).to_be_focused()
     page.keyboard.press("Enter")
@@ -89,7 +89,7 @@ def automatic(page):
     expect(page.locator(".player-caption span")).to_have_text("原谱演奏")
     page.locator("#playBtn").click()
     page.wait_for_function("window.attacks > 0")
-    choose_option(version, "virtuosonet")
+    choose_option(version, "rubato")
     expect(page.locator(".player")).to_have_attribute("data-playing", "true")
     page.locator("#stopBtn").click()
     listen(page, "secondPiece", "bach_wtc1_prelude1")
@@ -135,7 +135,7 @@ def unavailable(page):
     page.context.unroute(packs, deny)
     fallback.get_by_role("button", name="重试").tap()
     version = page.locator("#listeningVersion")
-    expect(version).to_have_attribute("data-value", "virtuosonet", timeout=90000)
+    expect(version).to_have_attribute("data-value", "rubato", timeout=90000)
     expect(fallback).to_have_count(0)
     version.tap()
     page.locator('[role=option][data-value=score]').tap()
@@ -144,7 +144,7 @@ def unavailable(page):
     report["fallbackPlaybackAndRetry"] = True
     page.locator("#fileInput").set_input_files(out / "score.mid")
     page.locator('#presetSelect[data-value="imported"]').wait_for(state="attached")
-    expect(version).to_have_attribute("data-value", "virtuosonet", timeout=60000)
+    expect(version).to_have_attribute("data-value", "rubato", timeout=60000)
     expect(page.locator(".listening-fallback")).to_have_count(0)
     report["midiImport"] = True
     page.context.close()

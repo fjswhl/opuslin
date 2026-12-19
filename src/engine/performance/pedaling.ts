@@ -142,3 +142,41 @@ export function planPedals(score: ModelScore, take: Performance): Pedal[] {
   }
   return result.sort((a, b) => a.time - b.time);
 }
+
+// Honor composer-written damper pedal marks on the performed clock while keeping
+// OpuslinRubato's own learned concert pedals in extended unmarked sections (> 10 s).
+export function applyWrittenPedals(score: ModelScore, take: Performance): Pedal[] {
+  const end = take.notes.reduce((t, n) => Math.max(t, n.s + n.d), 0);
+  const written = writtenStrokes(score, take, end);
+  if (!written.length) return take.pedals;
+  const result = take.pedals.filter((cc) => cc.number !== 64);
+  for (const stroke of written) for (const cc of stroke.changes) result.push(cc);
+  const gaps: [number, number][] = [];
+  let from = 0;
+  for (const stroke of written) {
+    if (stroke.start - from > 10) gaps.push([from, stroke.start]);
+    from = stroke.end;
+  }
+  if (end - from > 10) gaps.push([from, end]);
+  if (gaps.length) {
+    const strokes: Stroke[] = [];
+    let active: Pedal[] = [];
+    for (const cc of take.pedals) {
+      if (cc.number !== 64) continue;
+      if (cc.value > 0) {
+        active.push(cc);
+      } else if (active.length) {
+        strokes.push({ start: active[0].time, end: cc.time, changes: [...active, cc] });
+        active = [];
+      }
+    }
+    let i = 0;
+    for (const stroke of strokes) {
+      while (i < gaps.length && gaps[i][1] <= stroke.start) i++;
+      if (i >= gaps.length) break;
+      const [left, right] = gaps[i];
+      if (stroke.start >= left && stroke.end <= right) result.push(...stroke.changes);
+    }
+  }
+  return result.sort((a, b) => a.time - b.time);
+}
