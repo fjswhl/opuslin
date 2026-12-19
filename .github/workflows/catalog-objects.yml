@@ -7,11 +7,6 @@ on:
         type: choice
         options: [seed, mutopia-piano, keyboard-editions, mutopia-keyboard, classical-mxl, classical-mxl-2, well-tempered, concert-repertoire, piano-classics, nifc-piano, romantic-keyboard, keyboard-library, clementi-school, piano-additions, piano-repertoire, piano-solo-duet, piano-recovered, piano-editorial, piano-encores, piano-polish-duets, piano-scarlatti-recovered, piano-archive-duets, piano-keyboard-repairs, chopin-posthumous, chopin-solo, debussy-solo, debussy-dcml, beethoven-nc, piano-completions, mozart-romantic-nc, mozart-romantic, romantic-nine, romantic-nine-nc, liszt-nc, twenty-albums, keyboard-fifteen, childrens-albums, ragtime, roncal-cuecas, piano-dances, keyboard-cabinet, classics, lyric-albums, ravel-volumes, songs-without-words]
         default: seed
-      publish:
-        description: Apply the verified SQL metadata to the production catalogue D1
-        type: boolean
-        required: false
-        default: false
 permissions:
   contents: read
 jobs:
@@ -41,19 +36,6 @@ jobs:
             args=(--manifest "catalog/collections/$COLLECTION.json" --files "$RUNNER_TEMP/scores")
           fi
           node scripts/import-catalog.mjs --remote "${args[@]}" --sql-out catalog.sql
-      - name: Publish verified catalogue metadata to D1
-        if: inputs.publish
-        env:
-          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-        run: |
-          # The deployment token can use the D1 query endpoint but not the
-          # bulk /import endpoint. Each statement is idempotent, so a retry
-          # after a partial run is safe.
-          while IFS= read -r statement; do
-            [[ -z "$statement" ]] && continue
-            npx wrangler d1 execute CATALOG --remote --command "$statement"
-          done < catalog.sql
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: verified-catalog-metadata
