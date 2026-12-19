@@ -38,10 +38,23 @@ function midiToFreq(midi, harmonic = 1) {
 }
 
 class SympatheticResonanceProcessor extends AudioWorkletProcessor {
-  constructor() {
+  constructor(options) {
     super();
     const sr = sampleRate || 44100;
     this.sr = sr;
+    const requestedSlots = options?.processorOptions?.maxSlots;
+    this.maxSlots = Number.isFinite(requestedSlots)
+      ? Math.max(8, Math.min(MAX_SLOTS, Math.round(requestedSlots)))
+      : MAX_SLOTS;
+    // Scale 1-pole filter coefficients from the 44.1 kHz reference so 48 kHz / 96 kHz
+    // devices preserve identical warm soundboard voicing.
+    const srScale = Math.min(1, 44100 / sr);
+    this.inputLpAlpha = 0.28 * srScale;
+    this.bodyLpAlphaA = 0.20 * srScale;
+    this.bodyLpAlphaB = 0.18 * srScale;
+    this.bloomUpCoeff = 0.0025 * srScale;
+    this.bloomDownCoeff = 0.0008 * srScale;
+
     this.heldKeys = new Uint8Array(128);
     this.openCount = 0;
     this.pedalDown = false;
@@ -51,9 +64,10 @@ class SympatheticResonanceProcessor extends AudioWorkletProcessor {
     this.scheduled = [];
     this.schedIdx = 0;
 
-    // 28 damped 2nd-order harmonic string resonators
+    // Damped 2nd-order harmonic string resonators (pre-allocated to avoid per-block GC)
     this.slots = [];
-    for (let i = 0; i < MAX_SLOTS; i++) {
+    this.activeSlots = new Array(this.maxSlots);
+    for (let i = 0; i < this.maxSlots; i++) {
       this.slots.push({
         active: false,
         midi: -1,
@@ -134,7 +148,7 @@ class SympatheticResonanceProcessor extends AudioWorkletProcessor {
 
     // Reuse existing slot if same ownerMidi & close frequency
     let slot = null;
-    for (let i = 0; i < MAX_SLOTS; i++) {
+    for (let i = 0; i < this.maxSlots; i++) {
       const s = this.slots[i];
       if (s.active && s.midi === ownerMidi && Math.abs(s.freq - targetFreq) < 1.5) {
         slot = s;
@@ -144,7 +158,7 @@ class SympatheticResonanceProcessor extends AudioWorkletProcessor {
     if (!slot) {
       // Find inactive slot or quietest / oldest slot
       let bestScore = Infinity;
-      for (let i = 0; i < MAX_SLOTS; i++) {
+      for (let i = 0; i < this.maxSlots; i++) {
         const s = this.slots[i];
         if (!s.active) {
           slot = s;
@@ -195,7 +209,7 @@ class SympatheticResonanceProcessor extends AudioWorkletProcessor {
   }
 
   dampKeySlots(midi) {
-    for (let i = 0; i < MAX_SLOTS; i++) {
+    for (let i = 0; i < this.maxSlots; i++) {
       const s = this.slots[i];
       if (s.active && s.midi === midi && !s.damped) {
         s.damped = true;
@@ -261,7 +275,7 @@ class SympatheticResonanceProcessor extends AudioWorkletProcessor {
   handlePedal(down) {
     this.pedalDown = down;
     if (!down) {
-      for (let i = 0; i < MAX_SLOTS; i++) {
+      for (let i = 0; i < this.maxSlots; i++) {
         const s = this.slots[i];
         if (s.active && !s.damped && s.midi >= 21 && !this.heldKeys[s.midi]) {
           s.damped = true;
@@ -298,12 +312,12 @@ class SympatheticResonanceProcessor extends AudioWorkletProcessor {
 
     // Smooth soundboard bloom envelope based on open strings / sustain pedal
     const targetBloom = this.pedalDown ? 1.0 : Math.min(0.85, this.openCount * 0.16);
-    const bloomCoeff = targetBloom > this.bloomEnv ? 0.0025 : 0.0008;
+    const bloomCoeff = targetBloom > this.bloomEnv ? this.bloomUpCoeff : this.bloomDownCoeff;
 
-    // Pre-collect active slots for tight inner loop
+    // Pre-collect active slots into reusable array (zero real-time GC allocation)
     let activeCount = 0;
-    const activeSlots = [];
-    for (let i = 0; i < MAX_SLOTS; i++) {
+    const activeSlots = this.activeSlots;
+    for (let i = 0; i < this.maxSlots; i++) {
       const s = this.slots[i];
       if (!s.active) continue;
       if (s.damped && Math.abs(s.y1) + Math.abs(s.y2) < 1e-6) {
@@ -319,6 +333,9 @@ class SympatheticResonanceProcessor extends AudioWorkletProcessor {
     const b1 = this.bodyLines[1];
     const b2 = this.bodyLines[2];
     const b3 = this.bodyLines[3];
+    const inputLpAlpha = this.inputLpAlpha;
+    const bodyLpAlphaA = this.bodyLpAlphaA;
+    const bodyLpAlphaB = this.bodyLpAlphaB;
 
     for (let i = 0; i < n; i++) {
       const xL = inL ? inL[i] : 0;
@@ -326,8 +343,8 @@ class SympatheticResonanceProcessor extends AudioWorkletProcessor {
       const xMono = 0.5 * (xL + xR);
 
       // Gentle 1-pole pre-filter (~2.4 kHz) for realistic wooden soundboard & string excitation
-      this.inputLpL += 0.28 * (xL - this.inputLpL);
-      this.inputLpR += 0.28 * (xR - this.inputLpR);
+      this.inputLpL += inputLpAlpha * (xL - this.inputLpL);
+      this.inputLpR += inputLpAlpha * (xR - this.inputLpR);
       const exc = 0.5 * (this.inputLpL + this.inputLpR);
 
       let resL = 0;
@@ -353,10 +370,10 @@ class SympatheticResonanceProcessor extends AudioWorkletProcessor {
       const d3 = b3.buf[b3.idx];
 
       // Lowpass each feedback line (~1.6 kHz) so it sounds like warm spruce wood, never metallic
-      b0.lp += 0.20 * (d0 - b0.lp);
-      b1.lp += 0.20 * (d1 - b1.lp);
-      b2.lp += 0.18 * (d2 - b2.lp);
-      b3.lp += 0.18 * (d3 - b3.lp);
+      b0.lp += bodyLpAlphaA * (d0 - b0.lp);
+      b1.lp += bodyLpAlphaA * (d1 - b1.lp);
+      b2.lp += bodyLpAlphaB * (d2 - b2.lp);
+      b3.lp += bodyLpAlphaB * (d3 - b3.lp);
 
       // Householder-style orthogonal mixing feedback matrix (energy-preserving & lush)
       const avg = 0.5 * (b0.lp + b1.lp + b2.lp + b3.lp);

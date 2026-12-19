@@ -1,4 +1,4 @@
-import { playbackContext } from './playbackContext';
+import { isCompactAudioDevice, playbackContext } from './playbackContext';
 import { loadKeyBank, type KeyBank } from './keyBank';
 import { finishStart } from '../store/playbackMetrics';
 import { releaseCC, releaseChannel } from './performance/playback';
@@ -27,6 +27,71 @@ function addWorklet(ctx: BaseAudioContext, path: string) {
 // Channels 0..4 = normal attacks, 10..14 = resumed attacks, 15 = silent SF3 pre-decode.
 const resumeChannel = 10;
 const warmupChannel = 15;
+
+// Compact SF3 banks (such as the default 3.8 MB Abbey Steinway D) are decoded
+// once to 16-bit PCM SF2 in a background Web Worker so the real-time AudioWorklet
+// never blocks on synchronous Vorbis decoding. Larger 20-38 MB banks stay SF3
+// with a bounded decodedSampleBudget to stay safe on iOS/iPadOS memory limits.
+const SF3_WORKER_DECOMPRESS_MAX_BYTES = 8 * 1024 * 1024;
+const SOFT_CLIP_DRIVE = 4.0;
+
+let softClipCurveCache: Float32Array<ArrayBuffer> | undefined;
+
+/**
+ * Odd-length C1-continuous soft-peak transfer curve over input range
+ * [-SOFT_CLIP_DRIVE, +SOFT_CLIP_DRIVE] (pre-scaled by 1 / SOFT_CLIP_DRIVE into
+ * Web Audio's [-1, +1] WaveShaper domain).
+ * - Linear (bit-transparent, zero harmonics) up to |x| <= 0.72 (-2.85 dBFS).
+ * - Smooth tanh knee asymptotically approaching +/-0.94 above 0.72 so transient
+ *   peaks up to +12 dBFS can never hard-clip at iOS CoreAudio / DAC output.
+ */
+function getSoftClipCurve(): Float32Array<ArrayBuffer> {
+  if (softClipCurveCache) return softClipCurveCache;
+  const size = 4097;
+  const mid = (size - 1) / 2;
+  const knee = 0.72;
+  const ceiling = 0.94;
+  const headroom = ceiling - knee;
+  const curve = new Float32Array(size);
+  for (let i = 0; i < size; i++) {
+    const u = (i - mid) / mid;
+    const x = u * SOFT_CLIP_DRIVE;
+    const ax = Math.abs(x);
+    const y = ax <= knee ? ax : knee + headroom * Math.tanh((ax - knee) / headroom);
+    curve[i] = x < 0 ? -y : y;
+  }
+  curve[mid] = 0;
+  softClipCurveCache = curve;
+  return curve;
+}
+
+function decompressSf3ToPcm(sf3Buffer: ArrayBuffer): Promise<ArrayBuffer> {
+  if (typeof Worker === 'undefined') {
+    return Promise.reject(new Error('Web Worker unavailable'));
+  }
+  return new Promise<ArrayBuffer>((resolve, reject) => {
+    const worker = new Worker(new URL('./sf3DecodeWorker.ts', import.meta.url), {
+      type: 'module',
+    });
+    const cleanup = () => {
+      worker.onmessage = null;
+      worker.onerror = null;
+      worker.terminate();
+    };
+    worker.onmessage = (event: MessageEvent<{ id: number; buffer?: ArrayBuffer; error?: string }>) => {
+      const data = event.data;
+      cleanup();
+      if (data?.buffer) resolve(data.buffer);
+      else reject(new Error(data?.error || 'SF3 decompression failed'));
+    };
+    worker.onerror = (event) => {
+      cleanup();
+      reject(new Error(event.message || 'SF3 decoder worker error'));
+    };
+    const copy = sf3Buffer.slice(0);
+    worker.postMessage({ id: 1, buffer: copy }, [copy]);
+  });
+}
 
 export interface PianoPresetSpec {
   id: string;
@@ -230,6 +295,9 @@ export class StudioGrandPianoPlayer {
   // Retain just the active bank for offline WAV export. Released instruments
   // can be reconstructed from the verified, compressed parts on disk.
   private sf2Bank?: { id: string; buffer: ArrayBuffer };
+  private activeBankIsPcm = false;
+  private warmedKeys = new Set<string>();
+  private loadGeneration = 0;
   private activeMultiChannel = false;
   private channelPrograms = new Int16Array(16).fill(-1);
 
@@ -293,6 +361,8 @@ export class StudioGrandPianoPlayer {
       const sympWetGain = ctx.createGain();
       sympWetGain.gain.value = this.resonanceAmount;
 
+      const compact = isCompactAudioDevice();
+
       // Load our custom AudioWorklet sympathetic string & soundboard resonance processor
       try {
         await addWorklet(ctx, '/audio/sympathetic_resonance.js');
@@ -300,6 +370,7 @@ export class StudioGrandPianoPlayer {
           numberOfInputs: 1,
           numberOfOutputs: 1,
           outputChannelCount: [2],
+          processorOptions: { maxSlots: compact ? 16 : 28 },
         });
         dryBus.connect(sympNode);
         sympNode.connect(sympWetGain);
@@ -327,18 +398,27 @@ export class StudioGrandPianoPlayer {
       const hallWetGain = ctx.createGain();
       hallWetGain.gain.value = this.reverbWet;
 
-      // Monitor gain acts on the mixed sound, after velocity-layer selection.
+      // Monitor gain + gentle musical compressor + zero-latency true-peak soft
+      // clipper. Keeps speakers loud enough without letting fast hammer transients
+      // or WebKit DynamicsCompressor makeup gain hard-clip at the OS DAC.
       const monitor = ctx.createGain();
-      monitor.gain.value = 10 ** (6 / 20);
+      monitor.gain.value = 10 ** (2.5 / 20);
       const limiter = ctx.createDynamicsCompressor();
-      limiter.threshold.value = -8;
-      limiter.knee.value = 3;
-      limiter.ratio.value = 18;
-      limiter.attack.value = 0.001;
-      limiter.release.value = 0.12;
-      // Web Audio's compressor has built-in makeup gain. Reserve output headroom.
+      limiter.threshold.value = -10;
+      limiter.knee.value = 14;
+      limiter.ratio.value = 3.0;
+      limiter.attack.value = 0.005;
+      limiter.release.value = 0.18;
+
+      const clipPre = ctx.createGain();
+      clipPre.gain.value = 1 / SOFT_CLIP_DRIVE;
+      const softClipper = ctx.createWaveShaper();
+      softClipper.curve = getSoftClipCurve();
+      softClipper.oversample = compact ? 'none' : '2x';
+
+      // Final true-peak ceiling (~ -0.9 dBFS max: 0.94 * 0.96 = 0.902).
       const output = ctx.createGain();
-      output.gain.value = 10 ** (-2 / 20);
+      output.gain.value = 0.96;
 
       sumBus.connect(directGain);
       directGain.connect(monitor);
@@ -349,7 +429,9 @@ export class StudioGrandPianoPlayer {
       hallWetGain.connect(monitor);
 
       monitor.connect(limiter);
-      limiter.connect(output);
+      limiter.connect(clipPre);
+      clipPre.connect(softClipper);
+      softClipper.connect(output);
       output.connect(ctx.destination);
 
       this.dryBus = dryBus;
@@ -470,14 +552,60 @@ export class StudioGrandPianoPlayer {
       if (ctx.state === 'suspended') void ctx.resume().catch(() => {});
       return this.sfSynth;
     }
+    const compact = isCompactAudioDevice();
     await addWorklet(ctx, '/spessa/spessasynth_processor.min.js');
     const { WorkletSynthesizer } = await import('spessasynth_lib');
-    const synth = new WorkletSynthesizer(ctx);
+    const synth = new WorkletSynthesizer(ctx, {
+      eventsEnabled: false,
+      convolverMode: false,
+      decodedSampleBudget: compact ? 160 * 1024 * 1024 : 384 * 1024 * 1024,
+    });
     // Route SpessaSynth DRY into our Master Acoustic Chain (Sympathetic Worklet + Real Concert Hall IR)
     synth.connect(this.dryBus!);
     await synth.isReady;
+    // Our own Hall IR + Sympathetic Worklet handle space; disabling built-in
+    // GS/XG reverb & chorus cuts AudioWorklet DSP load nearly in half.
+    synth.setSystemParameter('effectsEnabled', false);
+    synth.setSystemParameter('voiceCap', compact ? 96 : 160);
     this.sfSynth = synth;
     return synth;
+  }
+
+  /**
+   * Silently pre-decode upcoming SF3 Vorbis zones BEFORE audio starts so the
+   * real-time AudioWorklet never stalls mid-phrase. Awaits a snapshot round-trip
+   * to guarantee every decode + stopAll(true) has finished before transport runs.
+   */
+  private async prewarmUpcomingNotes(startIdx: number): Promise<void> {
+    if (this.activeBankIsPcm || this.activeMultiChannel || !this.sfSynth || !this.notes.length) {
+      return;
+    }
+    const synth = this.sfSynth;
+    const compact = isCompactAudioDevice();
+    const maxPairs = compact ? 36 : 64;
+    const maxHorizonSec = this.notes[Math.min(startIdx, this.notes.length - 1)]?.s + (compact ? 22 : 35);
+    const toWarm: Array<[number, number, string]> = [];
+
+    for (let i = Math.max(0, startIdx); i < this.notes.length && toWarm.length < maxPairs; i++) {
+      const n = this.notes[i];
+      if (n.s > maxHorizonSec) break;
+      if (n.ch === 9) continue;
+      const velBucket = n.v < 56 ? 40 : n.v < 92 ? 74 : 110;
+      const key = `${n.p}:${velBucket}`;
+      if (this.warmedKeys.has(key)) continue;
+      this.warmedKeys.add(key);
+      toWarm.push([n.p, velBucket, key]);
+    }
+    if (!toWarm.length) return;
+
+    for (const [pitch, vel] of toWarm) {
+      synth.noteOn(warmupChannel, pitch, vel);
+      synth.noteOff(warmupChannel, pitch);
+    }
+    synth.stopAll(true);
+    try {
+      await synth.getSnapshot();
+    } catch { /* ignore if synth torn down */ }
   }
 
   private async activateSf2Buffer(
@@ -486,10 +614,27 @@ export class StudioGrandPianoPlayer {
     label: DisplayText,
     onStatus?: (loading: boolean, text: DisplayText) => void,
     multiChannel = false,
+    gen = ++this.loadGeneration,
   ): Promise<void> {
     onStatus?.(true, message("初始化 AudioWorklet 并装载 {0}...", label));
-    const synth = await this.ensureSf2Worklet();
-    await synth.soundBankManager.addSoundBank(buf.slice(0), 'main', 0);
+    const synthPromise = this.ensureSf2Worklet();
+    let bankToLoad: ArrayBuffer | null = null;
+    let isPcm = false;
+    if (!multiChannel && buf.byteLength <= SF3_WORKER_DECOMPRESS_MAX_BYTES) {
+      try {
+        bankToLoad = await decompressSf3ToPcm(buf);
+        isPcm = true;
+      } catch (err) {
+        console.warn('Off-thread SF3 decompression failed, falling back to streaming SF3:', err);
+      }
+    }
+    if (gen !== this.loadGeneration) return;
+    const synth = await synthPromise;
+    if (gen !== this.loadGeneration) return;
+    await synth.soundBankManager.addSoundBank(bankToLoad ?? buf.slice(0), 'main', 0);
+    if (gen !== this.loadGeneration) return;
+    this.activeBankIsPcm = isPcm;
+    this.warmedKeys.clear();
     this.channelPrograms.fill(-1);
     synth.programChange(0, 0);
     this.channelPrograms[0] = 0;
@@ -508,24 +653,19 @@ export class StudioGrandPianoPlayer {
       synth.controllerChange(ch, 72, multiChannel ? 64 : releaseCC[i]);
       synth.controllerChange(ch, 73, multiChannel ? 64 : 112);
     }
-    // Pre-decode core middle-register Vorbis zones on a muted channel so the
-    // first played chord never stalls waiting for lazy SF3 decompression.
-    if (!multiChannel) {
+    if (!multiChannel && !isPcm) {
       synth.programChange(warmupChannel, 0);
       synth.controllerChange(warmupChannel, 7, 0);
       synth.controllerChange(warmupChannel, 11, 0);
-      for (let pitch = 36; pitch <= 84; pitch += 3) {
-        for (const vel of [42, 74, 108]) {
-          synth.noteOn(warmupChannel, pitch, vel);
-          synth.noteOff(warmupChannel, pitch);
-        }
-      }
-      synth.stopAll(true);
     }
     this.sf2Bank = { id, buffer: buf };
     this.activeMultiChannel = multiChannel;
     this.activeEngine = 'sf2';
     this.activePresetId = id;
+    if (!multiChannel && !isPcm && this.notes.length > 0) {
+      await this.prewarmUpcomingNotes(0);
+      if (gen !== this.loadGeneration) return;
+    }
     this.ready = true;
     onStatus?.(false, message("{0} 就绪", label));
   }
@@ -535,6 +675,7 @@ export class StudioGrandPianoPlayer {
     onStatus?: (loading: boolean, text: DisplayText) => void,
   ): Promise<PianoPresetSpec> {
     const spec = PIANO_PRESETS.find((p) => p.id === presetId) ?? DEFAULT_TIMBRE;
+    const gen = ++this.loadGeneration;
     this.activePresetId = spec.id;
     this.releaseAll();
 
@@ -542,9 +683,10 @@ export class StudioGrandPianoPlayer {
       this.ready = false;
       onStatus?.(true, message("正在准备轻量钢琴…"));
       const [bank] = await Promise.all([loadKeyBank(), this.ensureMasterChain()]);
-      if (this.activePresetId === spec.id) {
+      if (gen === this.loadGeneration && this.activePresetId === spec.id) {
         this.preview = bank;
         this.activeEngine = 'preview';
+        this.activeBankIsPcm = false;
         this.activeMultiChannel = false;
         this.ready = true;
         onStatus?.(false, message("{0} 就绪", () => spec.shortName));
@@ -557,7 +699,7 @@ export class StudioGrandPianoPlayer {
     const isMulti = Boolean(spec.multiChannel);
     const cached = this.sf2Bank?.id === spec.id ? this.sf2Bank.buffer : undefined;
     if (cached) {
-      await this.activateSf2Buffer(spec.id, cached, () => spec.shortName, onStatus, isMulti);
+      await this.activateSf2Buffer(spec.id, cached, () => spec.shortName, onStatus, isMulti, gen);
       return spec;
     }
 
@@ -570,8 +712,8 @@ export class StudioGrandPianoPlayer {
       onStatus?.(true, assetLoadMessage(() => spec.shortName, loaded, total, parts));
     });
 
-    if (this.activePresetId === spec.id) {
-      await this.activateSf2Buffer(spec.id, ab, () => spec.shortName, onStatus, isMulti);
+    if (gen === this.loadGeneration && this.activePresetId === spec.id) {
+      await this.activateSf2Buffer(spec.id, ab, () => spec.shortName, onStatus, isMulti, gen);
     }
     return spec;
   }
@@ -580,13 +722,16 @@ export class StudioGrandPianoPlayer {
     file: File,
     onStatus?: (loading: boolean, text: DisplayText) => void,
   ): Promise<string> {
+    const gen = ++this.loadGeneration;
     this.releaseAll();
     this.ready = false;
     const shortName = file.name.replace(/\.(sf2|sf3|dls)$/i, '').slice(0, 24);
     onStatus?.(true, message("读取本地音色 {0}...", shortName));
     const ab = await file.arrayBuffer();
     const customId = `custom_${file.name}`;
-    await this.activateSf2Buffer(customId, ab, shortName, onStatus, true);
+    if (gen === this.loadGeneration) {
+      await this.activateSf2Buffer(customId, ab, shortName, onStatus, true, gen);
+    }
     return shortName;
   }
 
@@ -712,6 +857,7 @@ export class StudioGrandPianoPlayer {
     if (request !== this.playRequest || (isCurrent && !isCurrent())) return;
     this.onEnd = onEnd;
     this.stop(false);
+    const activePlayGen = this.playRequest;
     this.offsetSec = fromSec !== undefined ? Math.max(0, Math.min(fromSec, this.duration)) : this.offsetSec;
     if (this.offsetSec >= this.duration || this.offsetSec < 0) this.offsetSec = 0;
 
@@ -746,25 +892,19 @@ export class StudioGrandPianoPlayer {
       seen.add(key);
       if (note.s + note.d > this.offsetSec) held.push(note);
     }
-    // Warm up Vorbis samples for the opening phrase on the muted warmup channel.
-    if (this.activeEngine === 'sf2' && !this.activeMultiChannel && this.sfSynth) {
-      const warmed = new Set<string>();
-      for (let i = lo; i < this.notes.length && this.notes[i].s <= this.offsetSec + 3.0; i++) {
-        const n = this.notes[i];
-        if (n.ch === 9) continue;
-        const k = `${n.p}:${n.v >> 4}`;
-        if (warmed.has(k)) continue;
-        warmed.add(k);
-        this.sfSynth.noteOn(warmupChannel, n.p, Math.max(1, Math.min(127, n.v)));
-        this.sfSynth.noteOff(warmupChannel, n.p);
-      }
+    // For large streaming SF3 banks (not pre-decompressed to PCM), decode any
+    // uncached upcoming samples while silent BEFORE starting the transport clock.
+    if (this.activeEngine === 'sf2' && !this.activeBankIsPcm && !this.activeMultiChannel && this.sfSynth) {
+      await this.prewarmUpcomingNotes(lo);
+      if (activePlayGen !== this.playRequest || (isCurrent && !isCurrent())) return;
     }
     this.lastScheduledSec = this.offsetSec - 0.02;
     this.startPerfMs = performance.now();
     this.isPlaying = true;
 
-    const LOOKAHEAD = this.activeEngine !== 'sf2' ? 0.12 : 0.055;
-    const INTERVAL_MS = this.activeEngine !== 'sf2' ? 30 : 15;
+    const compact = isCompactAudioDevice();
+    const LOOKAHEAD = this.activeEngine !== 'sf2' ? 0.12 : compact ? 0.08 : 0.055;
+    const INTERVAL_MS = this.activeEngine !== 'sf2' ? 30 : compact ? 20 : 15;
 
     const later = (ms: number, fn: () => void) => {
       const timer = window.setTimeout(() => {
@@ -946,9 +1086,13 @@ export class StudioGrandPianoPlayer {
     // 3. Feed active piano or multi-instrument GM source into offDry
     if (sfBuf) {
       await addWorklet(offCtx, '/spessa/spessasynth_processor.min.js');
-      const offSynth = new WorkletSynthesizer(offCtx);
+      const offSynth = new WorkletSynthesizer(offCtx, {
+        eventsEnabled: false,
+        convolverMode: false,
+      });
       offSynth.connect(offDry);
       await offSynth.isReady;
+      offSynth.setSystemParameter('effectsEnabled', false);
       // Disable built-in reverb across all 16 channels so our real Concert Hall IR handles all reverb
       for (let ch = 0; ch < 16; ch++) {
         offSynth.controllerChange(ch, 91, 0);
