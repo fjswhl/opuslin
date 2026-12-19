@@ -24,7 +24,7 @@ album = "/albums/chopin-etudes-10"
 
 def settle(page, selector):
     page.locator(selector).first.wait_for(timeout=25000)
-    page.wait_for_function("!document.documentElement.dataset.motion")
+    page.wait_for_function("!document.documentElement.dataset.motion && !document.activeViewTransition")
     page.evaluate("document.fonts.ready")
 
 
@@ -63,6 +63,12 @@ def journey(browser, name, *, phone=False, keyboard=False, expanded=False, track
         const root = document.documentElement;
         new MutationObserver(() => { if (root.dataset.motion) turns.push(root.dataset.motion) })
             .observe(root, { attributes: true, attributeFilter: ['data-motion'] });
+        const native = document.startViewTransition?.bind(document);
+        if (native) document.startViewTransition = (...args) => {
+            const types = args[0] && typeof args[0] === 'object' ? args[0].types : undefined;
+            if (Array.isArray(types) && types.length) turns.push(types[0]);
+            return native(...args);
+        };
     }""")
     page.screenshot(path=out / (name + "-start.png"))
     if keyboard:

@@ -334,7 +334,7 @@ function buildPartsFromMidi(midi: Midi, muteChannels: Set<number>, preferPianoGr
     const minP = Math.min(...pitches);
     const maxP = Math.max(...pitches);
     const range = maxP - minP;
-    const sorted = [...pitches].sort((a, b) => a - b);
+    const sorted = pitches.toSorted((a, b) => a - b);
     const medP = sorted[Math.floor(sorted.length / 2)];
 
     const pianoPart =
@@ -1176,7 +1176,7 @@ export function convertMidiToMusicXml(
     const { part, stavesEvents } = preparedParts[pIdx];
     xml += `  <part id="${part.id}">\n`;
 
-    const changes = [...midi.header.keySignatures].reverse();
+    const changes = midi.header.keySignatures.toReversed();
     let fifths = initialFifths;
     let mode = midi.header.keySignatures[0]?.scale;
     for (const m of measures) {

@@ -19,6 +19,7 @@ export function finishStart(source: Source, outcome?: 'error' | 'timeout') {
   const bucket = outcome ?? (elapsed < 1000 ? 'fast' : elapsed < 3000 ? 'normal' : elapsed < 10000 ? 'delayed' : 'slow');
   void fetch('/api/playback', {
     method: 'POST', credentials: 'omit', referrerPolicy: 'no-referrer', redirect: 'error',
+    priority: 'low',
     headers: { 'X-Opuslin-Playback': source + '/' + bucket },
-  }).catch(() => {});
+  } as RequestInit).catch(() => {});
 }

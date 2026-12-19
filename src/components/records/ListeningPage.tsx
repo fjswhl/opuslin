@@ -84,7 +84,7 @@ export default function Listening({
         </div>
       </div>
       <div className="listening-record">
-        <Vinyl id={id} />
+        <Vinyl id={id} priority />
         <div className="record-info">
           <div className="kicker">
             <AudioLines />
@@ -109,7 +109,7 @@ export default function Listening({
         </div>
       </div>
       {sheet && (
-        <Suspense fallback={<p role="status">{t('正在准备随奏谱…')}</p>}>
+        <Suspense fallback={<p role="progressbar" aria-busy="true">{t('正在准备随奏谱…')}</p>}>
           <RecordSheet key={album.score} id={id} />
         </Suspense>
       )}

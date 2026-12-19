@@ -92,11 +92,11 @@ export default function Workspace({
     return () => window.removeEventListener('keydown', play);
   }, [page]);
   if (page === 'studio' && shareId) {
-    if (shared?.id !== shareId) return <p role="status" aria-busy="true">{t("正在打开演奏…")}</p>;
+    if (shared?.id !== shareId) return <p role="progressbar" aria-busy="true">{t("正在打开演奏…")}</p>;
     if (shared.error) return <p role="alert">{display(shared.error)}</p>;
   }
   const content = (
-    <Suspense fallback={<p role="status" aria-busy="true">{t("正在打开演奏室…")}</p>}>
+    <Suspense fallback={<p role="progressbar" aria-busy="true">{t("正在打开演奏室…")}</p>}>
       {page === 'editor' && (
         <ScoreSidebar publishableKey={publishableKey}
           onGenerated={() => {
@@ -111,7 +111,7 @@ export default function Workspace({
           <div className="tx-drop-icon" aria-hidden="true">
             <Music2 size={20} />
           </div>
-          <h2>{t('演奏室准备就绪')}</h2>
+          <h1>{t('演奏室准备就绪')}</h1>
           <p>{t('挑一首作品，边听边看谱。也可以把扒谱结果送到这里试听。')}</p>
           <div className="studio-empty-actions">
             <Button asChild>

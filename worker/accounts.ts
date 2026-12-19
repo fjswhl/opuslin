@@ -7,10 +7,19 @@ import { signedInOwner, type AccountEnv } from './auth';
 const maxScoreSize = 12 * 1024 * 1024;
 
 export async function accountApi(request: Request, env: AccountEnv): Promise<Response> {
-  const headers = { 'Cache-Control': 'private, no-store', 'X-Content-Type-Options': 'nosniff' };
+  const headers = {
+    'Cache-Control': 'private, no-store',
+    'X-Content-Type-Options': 'nosniff',
+    'Cross-Origin-Resource-Policy': 'same-origin',
+    Vary: 'Sec-Fetch-Dest, Sec-Fetch-Mode, Sec-Fetch-Site',
+  };
   const json = (data: unknown, status = 200) => Response.json(data, { status, headers });
   const { hostname, pathname: path } = new URL(request.url);
   const locale = /^en(?:[-,;]|$)/i.test(request.headers.get('accept-language') ?? '') ? 'en' : 'zh-CN';
+  const fetchSite = request.headers.get('sec-fetch-site');
+  if (fetchSite && fetchSite !== 'same-origin' && fetchSite !== 'none') {
+    return json({ error: formatMessage(locale, '请求来源无效') }, 403);
+  }
   // The public backup has a different browser origin. Keep private library
   // access and Clerk sign-in on the original site, including via EdgeOne.
   const publishableKey = hostname !== 'm.opuslin.uk' && env.DB && env.PRIVATE_SCORES && env.APP_ORIGIN

@@ -142,6 +142,20 @@ function streamAndCache(
   return new Response(client.readable, { headers });
 }
 
+function clerkScriptOrigin(publishableKey?: string): string | null {
+  try {
+    const encoded = publishableKey?.split('_')[2];
+    if (!encoded) return null;
+    const host = atob(encoded).replace(/\$$/, '');
+    return /^[a-z0-9.-]+$/i.test(host) ? `https://${host}` : null;
+  } catch {
+    return null;
+  }
+}
+
+const APP_PERMISSIONS_POLICY =
+  'camera=(), geolocation=(), payment=(), usb=(), microphone=(self), display-capture=(self)';
+
 const WORKER_PREFIXES = [
   '/api/',
   '/presets/',
@@ -179,8 +193,27 @@ export default {
       const assetResponse = await env.ASSETS.fetch(new Request(new URL(shellPath, request.url), { method: request.method }));
       if (assetResponse.status !== 200) return assetResponse;
       const headers = new Headers(assetResponse.headers);
+      const clerkOrigin = clerkScriptOrigin(env.CLERK_PUBLISHABLE_KEY);
+      const reportScriptSrc = [
+        "'self'",
+        "'wasm-unsafe-eval'",
+        'blob:',
+        clerkOrigin ?? 'https://*.clerk.accounts.dev',
+        'https://challenges.cloudflare.com',
+      ].join(' ');
       headers.set('Content-Security-Policy', "frame-ancestors 'self'; base-uri 'self'; object-src 'none'");
+      headers.set(
+        'Content-Security-Policy-Report-Only',
+        `script-src ${reportScriptSrc}; object-src 'none'; base-uri 'self'; frame-ancestors 'self'`,
+      );
+      if (new URL(request.url).protocol === 'https:') {
+        headers.set('Strict-Transport-Security', 'max-age=31536000; includeSubDomains');
+      }
+      headers.set('X-Frame-Options', 'SAMEORIGIN');
       headers.set('X-Content-Type-Options', 'nosniff');
+      headers.set('Cross-Origin-Opener-Policy', 'same-origin-allow-popups');
+      headers.set('Cross-Origin-Resource-Policy', 'same-origin');
+      headers.set('Permissions-Policy', APP_PERMISSIONS_POLICY);
       if (isSharedStudioRoute(path)) {
         headers.set('Referrer-Policy', 'no-referrer');
         headers.set('X-Robots-Tag', 'noindex');

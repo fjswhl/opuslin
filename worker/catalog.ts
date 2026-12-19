@@ -25,7 +25,13 @@ const shortCache = 'public, max-age=60, s-maxage=300';
 const missing = () => new Response('Not found', { status: 404 });
 const invalid = () => new Response('Invalid catalog query', { status: 400 });
 const json = (body: unknown) =>
-  Response.json(body, { headers: { 'cache-control': shortCache } });
+  Response.json(body, {
+    headers: {
+      'cache-control': shortCache,
+      'x-content-type-options': 'nosniff',
+      'cross-origin-resource-policy': 'same-origin',
+    },
+  });
 function score(row: ScoreRow) {
   const metadata = JSON.parse(row.metadata);
   // Update public credits without rewriting historical editions or their checksums.
@@ -67,6 +73,7 @@ async function catalogFile(
         'content-type': formats[match[1] as keyof typeof formats],
         'content-security-policy': "sandbox; default-src 'none'",
         'x-content-type-options': 'nosniff',
+        'cross-origin-resource-policy': 'same-origin',
         etag: '"' + name.split('.')[0] + '"',
         'cache-control': 'public, max-age=31536000, immutable',
       },

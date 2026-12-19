@@ -44,7 +44,7 @@ export default function AlbumBrowser({id, search, changeSearch, preview, openSco
   }
   if (failed) return <div className="set-notice" role="alert">{t('作品集加载失败。')}
     <Button variant="outline" onClick={retry}>{t('重试')}</Button></div>;
-  if (!index) return preview ? null : <p className="set-notice" role="status" aria-busy="true">{t('正在打开曲库…')}</p>;
+  if (!index) return preview ? null : <p className="set-notice" role="progressbar" aria-busy="true">{t('正在打开曲库…')}</p>;
   if (id) {
     const album = index.byId.get(id);
     const origin = albumOrigin(id);
@@ -60,12 +60,13 @@ export default function AlbumBrowser({id, search, changeSearch, preview, openSco
     </section>;
   }
   if (preview && !matches.length) return null;
+  const Heading = preview ? 'h2' : 'h1';
   return <section aria-label={t('作品集与专辑')} className={'set-browser'+(preview?' set-preview':'')}>
     {!preview && <BrowseBack/>}
     <div className="set-top">
       <div>
         {!preview && <div className="kicker"><i className="press-dot"/>OPUSLIN<span/>ALBUMS</div>}
-        <h2>{t('作品集与专辑')} <small aria-live="polite">{matches.length}</small></h2>
+        <Heading>{t('作品集与专辑')} <small aria-live="polite">{matches.length}</small></Heading>
       </div>
       {preview ? <Button variant="ghost" asChild><a href="/albums">{t('查看全部作品集')}<ArrowRight/></a></Button>
         : <div className="set-filters">

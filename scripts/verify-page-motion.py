@@ -55,8 +55,8 @@ if (native) document.startViewTransition = (...args) => {
 function sample(t) {
   const main=document.querySelector('main');
   if (main && framesSeen.length<200) {
-    const placeholder=!!main.querySelector(':scope > p[role=status],.piece-pending:not(:has(.score-book))');
-    const active=document.documentElement.dataset.motion || '';
+    const placeholder=!!main.querySelector(':scope > p[aria-busy=true],.piece-pending:not(:has(.score-book))');
+    const active=document.documentElement.dataset.motion || [...(document.activeViewTransition?.types ?? [])].join(',');
     framesSeen.push([Math.round(t-start),location.pathname,active,placeholder,
         !main.querySelector(':scope > :not(input)'),Math.round(scrollY),!!document.querySelector(".player,.record-bar")]);
   }
@@ -94,7 +94,7 @@ def scene(page, label, action, selector, *, animate=True, cover=False):
     data = page.evaluate("""() => ({frames:framesSeen,moves,path:location.pathname,
         supports:!!document.startViewTransition,
         overflow:document.documentElement.scrollWidth-innerWidth,
-        lingering:!!document.documentElement.dataset.motion ||
+        lingering:!!document.documentElement.dataset.motion || !!document.activeViewTransition ||
           document.getAnimations().some(a=>a.effect?.pseudoElement?.startsWith('::view-transition'))})""")
     frames = data['frames']
     data['gaps'] = [b[0]-a[0] for a,b in zip(frames,frames[1:]) if a[0] >= 0]
@@ -176,7 +176,7 @@ def slow_navigation():
     nav(page,'albums').click()
     expect(nav(page,'albums')).to_have_attribute('aria-current','page')
     page.wait_for_timeout(440)
-    assert pending and page.locator('main > [role=status]').is_visible()
+    assert pending and page.locator('main > [aria-busy=true]').is_visible()
     page.screenshot(path=out/'slow.png')
     nav(page,'library').click()
     expect(page.locator('.featured-record')).to_be_visible()
@@ -229,7 +229,7 @@ def variants():
     expect(p.locator('.featured-record')).to_be_visible()
     expect(nav(p,'library')).to_have_attribute("aria-current","page")
     report['rapid']=p.evaluate('moves')
-    assert not p.evaluate("document.documentElement.dataset.motion || document.getAnimations().some(a=>a.effect?.pseudoElement?.startsWith('::view-transition'))")
+    assert not p.evaluate("document.documentElement.dataset.motion || !!document.activeViewTransition || document.getAnimations().some(a=>a.effect?.pseudoElement?.startsWith('::view-transition'))")
     scene(p, 'transcribe', nav(p,'transcribe').click, '.tx-dropzone')
     assert p.locator('.tx-dropzone').evaluate("el=>getComputedStyle(el).display") == 'grid'
     p.context.close()

@@ -148,7 +148,7 @@ export function interpret({ original, style }: VirtuosoSource, score: Midi): Per
   // Piano keys must release before the same key is struck again.
   if (style.legato || freedom) {
     const next = new Map<number, number>();
-    for (const n of [...shaped].sort((a, b) => b.s - a.s)) {
+    for (const n of shaped.toSorted((a, b) => b.s - a.s)) {
       const repeat = next.get(n.p);
       if (repeat != null && repeat > n.s) n.d = Math.min(n.d, Math.max(0.005, repeat - n.s - 0.008));
       next.set(n.p, n.s);

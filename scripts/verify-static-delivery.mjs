@@ -54,7 +54,12 @@ try {
     assert.equal(res.status, 200, path);
     assert.match(res.headers.get('content-type') ?? '', /text\/html/, path);
     assert.match(res.headers.get('content-security-policy') ?? '', /frame-ancestors 'self'/, path);
+    assert.match(res.headers.get('content-security-policy-report-only') ?? '', /script-src 'self'/, path);
+    assert.equal(res.headers.get('x-frame-options'), 'SAMEORIGIN', path);
     assert.equal(res.headers.get('x-content-type-options'), 'nosniff', path);
+    assert.equal(res.headers.get('cross-origin-opener-policy'), 'same-origin-allow-popups', path);
+    assert.equal(res.headers.get('cross-origin-resource-policy'), 'same-origin', path);
+    assert.match(res.headers.get('permissions-policy') ?? '', /camera=\(\)/, path);
     const body = await res.text();
     assert(body.includes('Opuslin'), path);
     if (path === '/picks') assert(body.includes('https://opuslin.uk/picks'), path);

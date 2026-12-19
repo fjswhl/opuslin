@@ -372,7 +372,7 @@ export const useStudioStore = create<StudioState>((set, get) => {
         if (Array.isArray(notation.staves)) staffByMidi.set(scoreMidi, new Map(notation.staves));
         // MIDI export rounds note onsets. Map each attack back to the nearest
         // written onset so the keyboard retains the saved score's staff colors.
-        const anchors = [...notation.clock].sort((a, b) => a.s - b.s);
+        const anchors = notation.clock.toSorted((a, b) => a.s - b.s);
         if (anchors.length) {
           let i = 0;
           for (const note of notes) {

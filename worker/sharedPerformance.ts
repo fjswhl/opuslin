@@ -1,6 +1,10 @@
 import type { AccountEnv } from './auth';
 
-const privateHeaders = { 'Cache-Control': 'private, no-store', 'X-Content-Type-Options': 'nosniff' };
+const privateHeaders = {
+  'Cache-Control': 'private, no-store',
+  'X-Content-Type-Options': 'nosniff',
+  'Cross-Origin-Resource-Policy': 'same-origin',
+};
 
 export async function recordedAudio(request: Request, bucket: R2Bucket, key: string) {
   const head = await bucket.head(key);
@@ -57,13 +61,23 @@ export async function sharedPerformance(request: Request, env: AccountEnv): Prom
   }});
   const en = /^en\b/i.test(request.headers.get('accept-language') ?? '');
   const title = row ? escapeText(row.title) : en ? 'Performance unavailable' : '这场演奏暂不可用';
-  const html = `<!doctype html><html lang="${en?'en':'zh-CN'}"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  const html = `<!doctype html><html lang="${en?'en':'zh-CN'}"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="color-scheme" content="light"><meta name="text-scale" content="scale">
 <title>${title} · Opuslin</title><link rel="icon" href="/icons/opuslin.svg"><style>
-*{box-sizing:border-box}body{margin:0;background:#fbf7ee;color:#211f1c;font:1rem/1.5 system-ui,sans-serif}main{width:min(90%,620px);margin:clamp(3rem,12vh,9rem) auto}a{color:inherit;font-weight:600;text-underline-offset:4px}a:focus-visible,audio:focus-visible{outline:3px solid #ab3018;outline-offset:5px}
-article{margin-top:1.5rem;padding:clamp(1.4rem,5vw,3rem);background:#fffaf1;border:1px solid #e5dacb;border-top:5px solid #e14821;border-radius:9px}h1{margin:0;font:500 clamp(2rem,6vw,3.5rem)/1.15 Georgia,serif;overflow-wrap:anywhere}p{color:#64594f;overflow-wrap:anywhere}audio{display:block;width:100%;margin-top:2rem}
+*{box-sizing:border-box}body{margin:0;background:#fbf7ee;color:#211f1c;font:1rem/1.5 system-ui,sans-serif}main{width:min(90%,620px);margin:clamp(3rem,12dvh,9rem) auto}a{color:inherit;font-weight:600;text-underline-offset:4px}a:focus-visible,audio:focus-visible{outline:3px solid #ab3018;outline-offset:5px}
+article{margin-top:1.5rem;padding:clamp(1.4rem,5vw,3rem);background:#fffaf1;border:1px solid #e5dacb;border-top:5px solid #e14821;border-radius:9px}h1{margin:0;font:500 clamp(2rem,1rem + 4vw,3.5rem)/1.15 Georgia,serif;overflow-wrap:anywhere}p{color:#64594f;overflow-wrap:anywhere}audio{display:block;width:100%;margin-top:2rem}
 </style><main><a href="/"><img src="/icons/opuslin-signature.svg" width="146" height="35" alt="Opuslin"></a><article><h1>${title}</h1>${row && match ? `<p>${escapeText(row.take_label || '')}</p><audio controls preload="metadata" aria-label="${en?'Performance':'演奏录音'}" src="/p/${match[1]}/audio"></audio>` : `<p>${en?'This link is invalid or sharing has ended.':'链接无效，或作者已取消分享。'}</p>`}</article></main></html>`;
-  return new Response(request.method === 'HEAD' ? null : html, { status: row ? 200 : 404, headers: {
-    ...privateHeaders, 'Content-Type':'text/html; charset=utf-8', 'Referrer-Policy':'no-referrer', 'X-Robots-Tag':'noindex',
+  const responseHeaders: Record<string, string> = {
+    ...privateHeaders,
+    'Content-Type': 'text/html; charset=utf-8',
+    'Referrer-Policy': 'no-referrer',
+    'X-Robots-Tag': 'noindex',
+    'X-Frame-Options': 'DENY',
+    'Cross-Origin-Opener-Policy': 'same-origin',
+    'Permissions-Policy': 'camera=(), microphone=(), geolocation=(), payment=(), usb=()',
     'Content-Security-Policy': "default-src 'none'; img-src 'self'; media-src 'self'; style-src 'unsafe-inline'; frame-ancestors 'none'; base-uri 'none'",
-  } });
+  };
+  if (new URL(request.url).protocol === 'https:') {
+    responseHeaders['Strict-Transport-Security'] = 'max-age=31536000; includeSubDomains';
+  }
+  return new Response(request.method === 'HEAD' ? null : html, { status: row ? 200 : 404, headers: responseHeaders });
 }

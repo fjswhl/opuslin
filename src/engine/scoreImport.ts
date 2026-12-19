@@ -925,7 +925,7 @@ export async function parseMusicXmlFile(file: File): Promise<ImportedScoreData> 
 
     // Backup moves the cursor, not the scope of subsequent markings.
     // Resolve the directions before borrowing any time for grace notes.
-    applyDirections(pendingNotes.slice().sort((a,b) => a.at-b.at), directions);
+    applyDirections(pendingNotes.toSorted((a,b) => a.at-b.at), directions);
     if (pendingNotes.some(n => n.grace)) scheduleGraces(pendingNotes);
     // A grace may have borrowed time from either side of the proposed tie.
     const joined = joinScheduledTies(pendingNotes, unmatchedStarts, unmatchedStops);

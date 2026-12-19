@@ -219,8 +219,8 @@ export function analyzeHarmony(midi: Midi, marks: WrittenChord[]): HarmonyEvent[
   const histogram: number[] = Array(12).fill(0);
   for (const n of notes) histogram[n.midi % 12] += n.durationTicks;
   const inferredKey = estimateKey(histogram);
-  const authored = [...marks].sort((a, b) => a.tick - b.tick);
-  const keys = [...midi.header.keySignatures].sort((a, b) => a.ticks - b.ticks);
+  const authored = marks.toSorted((a, b) => a.tick - b.tick);
+  const keys = midi.header.keySignatures.toSorted((a, b) => a.ticks - b.ticks);
   const end = midi.durationTicks;
   const beatChanges = midi.header.timeSignatures;
   const events: HarmonyEvent[] = [];

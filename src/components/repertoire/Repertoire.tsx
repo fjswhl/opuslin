@@ -47,7 +47,7 @@ function ScoreButton({ score, openScore }: { score: Work['scores'][number]; open
     <StandLink id={id} name={chinese ? name : english || name} />
     <Button variant="secondary" className="work-play" onClick={() => openScore(id, true)}
     aria-label={t('播放《{0}》', chinese ? name : english || name)}>
-    <Play fill="currentColor" aria-hidden />{t('播放')}
+    <Play fill="currentColor" aria-hidden /><span>{t('播放')}</span>
     </Button>
   </div>;
 }
@@ -71,7 +71,7 @@ function Details({ work: w, part, openScore, suggestions }: {
   useEffect(() => {
     if (part > 3) chosen.current?.scrollIntoView({block:'center'});
   }, [part]);
-  if (w.scores.length && !index && !failed) return <p role="status">{t('正在打开曲库…')}</p>;
+  if (w.scores.length && !index && !failed) return <p role="progressbar" aria-busy="true">{t('正在打开曲库…')}</p>;
   // Only collapse equivalent works. Multi-work volumes and individual
   // references to an excerpt keep their own catalogue pages.
   if (!w.cues && album && album.tracks.every(track => track.page === w.id) &&
@@ -125,7 +125,7 @@ function Details({ work: w, part, openScore, suggestions }: {
             {ids.length === 1 && <ScoreButton openScore={openScore} score={scores.get(ids[0])!}/>}
             {cue && <Button variant="secondary" className="work-play" aria-label={t('播放《{0}》', name)}
               onClick={() => openScore(w.scores[0][0], true, undefined, cue.at)}>
-              <Play fill="currentColor" aria-hidden />{t('播放')}
+              <Play fill="currentColor" aria-hidden /><span>{t('播放')}</span>
             </Button>}
             {w.links.length > 0 && !ids.length && <span className="work-badge missing">{t('待补谱')}</span>}
           </div>;
@@ -165,12 +165,13 @@ export default function Repertoire({ search, preview, id, changeSearch, openScor
   const count = result?.total.toLocaleString(chinese ? 'zh-CN' : 'en');
   function clear() { setGroup(''); setState(''); changeSearch(''); setCursor({key:'',offset:0}); }
   function move(delta: number) { setCursor({key, offset:offset+delta}); window.scrollTo(0,0); }
+  const Heading = preview || author ? 'h2' : 'h1';
   return <section className={'repertoire'+(preview?' work-preview':'')} aria-label={t('作品目录')}>
     {!id && !preview && !author && <BrowseBack/>}
     {id && history.state?.browseOrigin ? <BrowseBack/> : id ? <Button asChild variant="ghost" className="work-back"><a href="/works"><ArrowLeft/>{t('返回作品目录')}</a></Button>
       : <div className="repertoire-heading">
         <div>{!preview && !author && <div className="kicker"><i className="press-dot"/>OPUSLIN<span/>REPERTOIRE</div>}
-          <h2>{t('作品目录')} <small aria-live="polite">{!result?.error && count}</small></h2>
+          <Heading>{t('作品目录')} <small aria-live="polite">{!result?.error && count}</small></Heading>
         </div>
         {preview ? <Button asChild variant="ghost"><a href="/works">{t('查看全部')}<ArrowRight/></a></Button> :
           <div className="work-filters">
@@ -192,7 +193,7 @@ export default function Repertoire({ search, preview, id, changeSearch, openScor
       {(group || state || search) && <Button size="sm" variant="link" onClick={clear}>{t('清除筛选')}</Button>}
     </div>}
     {!result ? (
-      <div className="work-loading" role="status" aria-busy="true">
+      <div className="work-loading" role="progressbar" aria-busy="true">
         <p className="work-quiet">{t('正在查找作品…')}</p>
         <div className="work-rows work-skeletons" aria-hidden="true">
           {Array.from({ length: 6 }, (_, i) => (

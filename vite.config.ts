@@ -51,7 +51,7 @@ export default defineConfig({
     plugins: () => [lilypondWasm()],
   },
   build: {
-    target: 'es2022',
+    target: 'es2024',
     // Give the module graph fresh URLs after an upstream cache stored the
     // old app shell under several eight-character chunk hashes.
     rollupOptions: {

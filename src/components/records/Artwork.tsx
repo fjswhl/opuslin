@@ -13,9 +13,10 @@ interface JacketProps {
   art?: EditionArt;
   title?: string;
   subtitle?: string;
+  priority?: boolean;
 }
 
-const samples = previews as Record<string, Required<Omit<JacketProps, 'id' | 'scoreId'>>>;
+const samples = previews as Record<string, Required<Omit<JacketProps, 'id' | 'scoreId' | 'priority'>>>;
 const local = { albumId: 'short_etude', title: 'Opuslin', subtitle: 'Lune Miniature', art: undefined };
 
 function caption(text: string) {
@@ -28,7 +29,7 @@ function caption(text: string) {
   return text;
 }
 
-export const Jacket = memo(function Jacket({ id = 0, albumId, scoreId, art, title, subtitle }: JacketProps) {
+export const Jacket = memo(function Jacket({ id = 0, albumId, scoreId, art, title, subtitle, priority = false }: JacketProps) {
   const [missingArt, setMissingArt] = useState(false);
   const sample = samples[albums[id]?.score] ?? local;
   const name = title ?? sample.title;
@@ -39,7 +40,16 @@ export const Jacket = memo(function Jacket({ id = 0, albumId, scoreId, art, titl
   if (piece === 'bach_wtc1_prelude1' && !missingArt) {
     return (
       <span className="jacket single-sleeve" data-sleeve={key} aria-hidden="true">
-        <img src={bachPrelude} width="768" height="768" alt="" onError={() => setMissingArt(true)} />
+        <img
+          src={bachPrelude}
+          width="768"
+          height="768"
+          alt=""
+          loading={priority ? 'eager' : 'lazy'}
+          decoding="async"
+          fetchPriority={priority ? 'high' : undefined}
+          onError={() => setMissingArt(true)}
+        />
       </span>
     );
   }
@@ -81,7 +91,7 @@ export function Vinyl(props: JacketProps) {
     <span className="vinyl" aria-hidden="true">
       <span className="record">
         <span className="disc-sticker">
-          <img src={needle} alt="" />
+          <img src={needle} width={100} height={100} decoding="async" alt="" />
         </span>
       </span>
       <Jacket {...props} />

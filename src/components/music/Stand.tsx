@@ -98,7 +98,7 @@ export default function Stand(props: Props) {
     }}>
     {book && !failed ? <Reader {...props} book={book} fail={fail} large={large} zoom={zoom}/> :
       <div className="stand-status">
-        <p role={failed ? 'alert' : 'status'}>{!failed ? t('正在打开谱架…') :
+        <p role={failed ? 'alert' : 'progressbar'} aria-busy={!failed || undefined}>{!failed ? t('正在打开谱架…') :
           !request.id && direct ? t('请从原来的演奏重新打开谱架。') :
           navigator.onLine ? t('这份谱暂时无法打开。') : t('本机尚未缓存这份乐谱，请联网打开一次。')}</p>
         <Button variant="outline" onClick={close}><ArrowLeft aria-hidden/>{t('返回')}</Button>

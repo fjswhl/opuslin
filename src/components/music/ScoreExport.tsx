@@ -168,7 +168,17 @@ export default function ScoreExport({ title, state, score, panel, show }: Props)
       {panel === 'print' ? (
         <>
           <div className="key-print">
-            {preview ? <img src={preview} alt={t('首页预览')} /> : !error && <LoaderCircle className="spin" />}
+            {preview ? (
+              <img
+                src={preview}
+                width={paper === 'A4' ? 595 : 612}
+                height={paper === 'A4' ? 842 : 792}
+                decoding="async"
+                alt={t('首页预览')}
+              />
+            ) : (
+              !error && <LoaderCircle className="spin" />
+            )}
             <div>
               <strong>{title}</strong>
               <div className="key-caption">{creator}</div>

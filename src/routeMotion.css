@@ -2,52 +2,52 @@
    layers, so neither the whole scrolling catalogue nor its sticky controls move. */
 .record-header nav a:not([aria-current]) > i { display:none; }
 @media (prefers-reduced-motion: no-preference) {
-  html[data-motion] {
+  html:is(:active-view-transition-type(next, previous, open, close), [data-motion]) {
     --settle: cubic-bezier(.2,.78,.2,1);
     --arrive: translateX(clamp(18px, 2.2vw, 36px));
     --leave: translateX(-14px);
   }
-  html[data-motion=previous] {
+  html:is(:active-view-transition-type(previous), [data-motion=previous]) {
     --arrive: translateX(clamp(-36px, -2.2vw, -18px));
     --leave: translateX(14px);
   }
-  html[data-motion=open] {
+  html:is(:active-view-transition-type(open), [data-motion=open]) {
     --arrive: translateY(17px);
     --leave: scale(.986);
   }
-  html[data-motion=close] {
+  html:is(:active-view-transition-type(close), [data-motion=close]) {
     --arrive: scale(.986);
     --leave: translateY(16px);
   }
 
-  html[data-motion] .record-header { view-transition-name: masthead; }
-  html[data-motion] .record-header nav a[aria-current] > i { view-transition-name: needle; }
-  html[data-motion] :is(.record-bar, .player) { view-transition-name: transport; }
-  html[data-motion] [data-lift] { view-transition-name: cover; }
-  html[data-motion]::view-transition { pointer-events:none; background:var(--bg); }
-  html[data-motion]::view-transition-group(*) {
+  html:is(:active-view-transition-type(next, previous, open, close), [data-motion]) .record-header { view-transition-name: masthead; }
+  html:is(:active-view-transition-type(next, previous, open, close), [data-motion]) .record-header nav a[aria-current] > i { view-transition-name: needle; }
+  html:is(:active-view-transition-type(next, previous, open, close), [data-motion]) :is(.record-bar, .player) { view-transition-name: transport; }
+  html:is(:active-view-transition-type(next, previous, open, close), [data-motion]) [data-lift] { view-transition-name: cover; }
+  html:is(:active-view-transition-type(next, previous, open, close), [data-motion])::view-transition { pointer-events:none; background:var(--bg); }
+  html:is(:active-view-transition-type(next, previous, open, close), [data-motion])::view-transition-group(*) {
     pointer-events:none;
     animation-duration: 300ms;
     animation-timing-function: var(--settle);
   }
-  html[data-motion]::view-transition-old(root) {
+  html:is(:active-view-transition-type(next, previous, open, close), [data-motion])::view-transition-old(root) {
     animation: page-out 140ms cubic-bezier(.32,0,.32,1) both;
     mix-blend-mode:normal;
   }
-  html[data-motion]::view-transition-new(root) {
+  html:is(:active-view-transition-type(next, previous, open, close), [data-motion])::view-transition-new(root) {
     animation: page-in 310ms var(--settle) both, ink-in 165ms 45ms cubic-bezier(.24,.62,.25,1) both;
     mix-blend-mode:normal;
   }
-  html[data-motion]::view-transition-group(masthead),
-  html[data-motion]::view-transition-group(transport) { animation:none; z-index:2; }
-  html[data-motion]::view-transition-old(masthead),
-  html[data-motion]::view-transition-new(masthead),
-  html[data-motion]::view-transition-old(transport),
-  html[data-motion]::view-transition-new(transport) { animation-duration:155ms; }
-  html[data-motion]::view-transition-group(needle) { z-index:3; animation-duration:290ms; }
-  html[data-motion]::view-transition-group(cover) { z-index:1; animation-duration:365ms; }
-  html[data-motion]::view-transition-old(cover),
-  html[data-motion]::view-transition-new(cover) { height:100%; animation-duration:220ms; }
+  html:is(:active-view-transition-type(next, previous, open, close), [data-motion])::view-transition-group(masthead),
+  html:is(:active-view-transition-type(next, previous, open, close), [data-motion])::view-transition-group(transport) { animation:none; z-index:2; }
+  html:is(:active-view-transition-type(next, previous, open, close), [data-motion])::view-transition-old(masthead),
+  html:is(:active-view-transition-type(next, previous, open, close), [data-motion])::view-transition-new(masthead),
+  html:is(:active-view-transition-type(next, previous, open, close), [data-motion])::view-transition-old(transport),
+  html:is(:active-view-transition-type(next, previous, open, close), [data-motion])::view-transition-new(transport) { animation-duration:155ms; }
+  html:is(:active-view-transition-type(next, previous, open, close), [data-motion])::view-transition-group(needle) { z-index:3; animation-duration:290ms; }
+  html:is(:active-view-transition-type(next, previous, open, close), [data-motion])::view-transition-group(cover) { z-index:1; animation-duration:365ms; }
+  html:is(:active-view-transition-type(next, previous, open, close), [data-motion])::view-transition-old(cover),
+  html:is(:active-view-transition-type(next, previous, open, close), [data-motion])::view-transition-new(cover) { height:100%; animation-duration:220ms; }
 
   .record-header nav a { transition:color .15s; }
   .record-header nav a:active { color:var(--needle); }
@@ -59,6 +59,7 @@
 
 .route-unavailable, .shell:not(.page-library) main.content > p[aria-busy=true] {
   min-height:42vh;
+  min-height:42dvh;
   display:grid;
   place-content:center;
   justify-items:center;
@@ -77,7 +78,7 @@
   .set-browser, .repertoire, .work-rows, .work-feature, .piece-page, .tx-studio {
     transition:opacity .18s ease-out;
     @starting-style {
-      html:not([data-motion]) & { opacity:0; }
+      html:not(:is(:active-view-transition, [data-motion])) & { opacity:0; }
     }
   }
 }

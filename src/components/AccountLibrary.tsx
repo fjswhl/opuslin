@@ -97,9 +97,21 @@ export function Login() {
 
 function LoginDialog({close, title}: {close:()=>void; title:string}) {
   const ref = useRef<HTMLDialogElement>(null);
-  useEffect(() => { ref.current?.showModal(); }, []);
-  return <dialog className="save-login" ref={ref} aria-label={title} onCancel={close}>
-    <header><strong>{title}</strong><button aria-label={t("关闭")} onClick={close}><X size={18}/></button></header>
+  const closed = useRef(false);
+  const dismiss = () => {
+    if (closed.current) return;
+    closed.current = true;
+    close();
+  };
+  useEffect(() => {
+    const dialog = ref.current;
+    if (!dialog) return;
+    dialog.setAttribute('closedby', 'any');
+    if (!dialog.open) dialog.showModal();
+  }, []);
+  return <dialog className="save-login" ref={ref} aria-label={title} onCancel={dismiss} onClose={dismiss}
+    onClick={(e) => { if (e.target === e.currentTarget) ref.current?.close(); }}>
+    <header><strong>{title}</strong><button aria-label={t("关闭")} onClick={() => ref.current?.close()}><X size={18}/></button></header>
     <Login/>
   </dialog>;
 }
@@ -113,7 +125,7 @@ export function TrialSignIn({publishableKey,finish}:TrialProps & {publishableKey
 function TrialCheck({finish}:TrialProps) {
   const {isLoaded,userId} = useAuth();
   useEffect(()=>{ if (isLoaded && userId) finish(true); },[isLoaded,userId,finish]);
-  if (!isLoaded) return <p role="status">{t('检查登录状态…')}</p>;
+  if (!isLoaded) return <p role="progressbar" aria-busy="true">{t('检查登录状态…')}</p>;
   return userId ? null : <LoginDialog title={t('今日的游客体验已用完。登录后可继续，或在 UTC 零时后重试。')} close={()=>finish(false)}/>;
 }
 
@@ -154,22 +166,23 @@ function SaveDraft({intent,finish}:SaveProps) {
 }
 
 
-export default function AccountLibrary({publishableKey,search=''}:{publishableKey:string;search?:string}) {
-  return <AccountProvider publishableKey={publishableKey}><Profile search={search}/></AccountProvider>;
+export default function AccountLibrary({publishableKey,search='',embedded=false}:{publishableKey:string;search?:string;embedded?:boolean}) {
+  return <AccountProvider publishableKey={publishableKey}><Profile search={search} embedded={embedded}/></AccountProvider>;
 }
 
-function Profile({search}:{search:string}) {
+function Profile({search,embedded}:{search:string;embedded:boolean}) {
   const {isLoaded,userId} = useAuth();
-  if (!isLoaded) return <p role="status">{t("正在打开曲库…")}</p>;
-  if (userId) return <PrivateLibrary key={userId} search={search}/>;
+  if (!isLoaded) return <p role="progressbar" aria-busy="true">{t("正在打开曲库…")}</p>;
+  if (userId) return <PrivateLibrary key={userId} search={search} embedded={embedded}/>;
+  const Heading = embedded ? 'h2' : 'h1';
   return <section className="profile-page profile-guest">
-    <Card className="guest-cover grid"><Vinyl id={4} subtitle="Personal collection"/><h1>{t("个人中心")}</h1>
+    <Card className="guest-cover grid"><Vinyl id={4} subtitle="Personal collection"/><Heading>{t("个人中心")}</Heading>
       <p>{t("登录后，在这里打开保存的乐谱和演奏，管理分享链接。")}</p></Card>
     <Card className="profile-signin grid"><Login/></Card>
   </section>;
 }
 
-function PrivateLibrary({search}:{search:string}) {
+function PrivateLibrary({search,embedded}:{search:string;embedded:boolean}) {
   const { getToken } = useAuth();
   const { signOut } = useClerk();
   const { user } = useUser();
@@ -265,9 +278,10 @@ function PrivateLibrary({search}:{search:string}) {
   const date = new Intl.DateTimeFormat(getLocale(),{year:'numeric',month:'short',day:'numeric'});
   const name = user?.fullName || user?.username || t("个人中心");
   const initial = Array.from(user?.fullName || user?.username || user?.primaryEmailAddress?.emailAddress || 'P')[0];
+  const Heading = embedded ? 'h2' : 'h1';
   return <section className="profile-page">
     <Card asChild className="profile-cover"><header><div className="profile-monogram" aria-hidden="true">{initial.toUpperCase()}</div><div className="profile-identity">
-      <h1>{name}</h1><p title={user?.primaryEmailAddress?.emailAddress}>{user?.primaryEmailAddress?.emailAddress}</p>
+      <Heading>{name}</Heading><p title={user?.primaryEmailAddress?.emailAddress}>{user?.primaryEmailAddress?.emailAddress}</p>
     </div>
       <Button variant="outline" className="profile-signout" disabled={busy} onClick={()=>void run(()=>signOut({redirectUrl:'/profile'}))}><LogOut />{t("退出登录")}</Button>
     </header></Card>
@@ -277,7 +291,7 @@ function PrivateLibrary({search}:{search:string}) {
         aria-label={f.key==='takes'?t("仅看演奏"):f.label} onClick={()=>setFilter(f.key)}>{f.label}<span>{f.rows.length}</span></button>)}</div>
       {status && <p className="profile-message" role="status">{display(status)}</p>}
       {error && <p className="profile-message" role="alert">{display(error)} <button onClick={()=>void run(refresh)}>{t("重试")}</button></p>}
-      {busy && !items.length && <p role="status">{t("正在打开曲库…")}</p>}
+      {busy && !items.length && <p role="progressbar" aria-busy="true">{t("正在打开曲库…")}</p>}
       {!busy && !error && !visible.length && <div className="collection-empty"><LibraryBig size={30}/>
         <h3>{items.length ? t("暂无此类作品") : t("曲库里还没有作品")}</h3>
         {!items.length && <a href="/editor">{t("打开作品")} <ArrowUpRight size={16}/></a>}</div>}

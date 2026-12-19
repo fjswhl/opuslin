@@ -749,7 +749,7 @@ export class ScoreAlignmentEngine {
         const inst = Math.max(0.28, Math.min(2.2, dtScore / dtAudio));
         track.tempoWindow.push(inst);
         if (track.tempoWindow.length > 7) track.tempoWindow.shift();
-        const sorted = [...track.tempoWindow].sort((a, b) => a - b);
+        const sorted = track.tempoWindow.toSorted((a, b) => a - b);
         const med = sorted[sorted.length >> 1];
         // Faster upward adaptation when student speeds up out of a slow bar
         const blend = med > track.tempoRatio * 1.15 ? 0.34 : 0.22;

@@ -1,7 +1,7 @@
 {
   "compilerOptions": {
-    "target": "ES2022", "module": "ESNext", "moduleResolution": "bundler",
-    "lib": ["ES2022"], "types": ["@cloudflare/workers-types"], "strict": true,
+    "target": "ES2024", "module": "ESNext", "moduleResolution": "bundler",
+    "lib": ["ES2024"], "types": ["@cloudflare/workers-types"], "strict": true,
     "noEmit": true, "skipLibCheck": true
   },
   "include": ["worker"]

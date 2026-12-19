@@ -63,7 +63,7 @@ with sync_playwright() as pw:
         assert not fetched, "Initial home should not fetch the album index"
         page.locator('.record-header nav a[href="#browse"]').press('Enter')
         page.locator('.browse-tools a[href="#albums"]').press('Enter')
-        expect(page.locator('.set-top h2')).to_contain_text(str(len(albums)))
+        expect(page.locator('.set-top :is(h1, h2)')).to_contain_text(str(len(albums)))
         expect(cards).to_have_count(20)
         assert len(fetched) == 1 and fetched[0].json() == albums
         expected = Counter()

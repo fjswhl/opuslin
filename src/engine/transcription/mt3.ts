@@ -157,7 +157,7 @@ export function tieSectionTokenIds(
 ): number[] {
   const tokens: number[] = [];
   let progState: number | null = null;
-  const sorted = [...openKeys].sort((a, b) => a[0] - b[0] || a[1] - b[1]);
+  const sorted = openKeys.toSorted((a, b) => a[0] - b[0] || a[1] - b[1]);
   for (const [program, pitch] of sorted) {
     if (program !== progState) {
       const pid = vocab.tokenIndex.get(`program:${program}`);

@@ -20,6 +20,12 @@ import type { Midi } from '@tonejs/midi';
 import { clonePerfState, decodePerfState } from './pianoflowState';
 import type { SimpleNote } from './arpeggio';
 
+function yieldToMain(): Promise<void> {
+  const sched = (globalThis as { scheduler?: { yield?: () => Promise<void> } }).scheduler;
+  if (typeof sched?.yield === 'function') return sched.yield();
+  return new Promise((r) => setTimeout(r, 0));
+}
+
 export interface TokenizerMeta {
   score_tempo_reference: number;
   token_types: string[];
@@ -351,7 +357,7 @@ export function tokenizeScoreMidi(scoreMidi: Midi, meta: TokenizerMeta): Tokeniz
   const posPerWhole = maxPosPerBeat * 4; // 96
 
   const tsList = scoreMidi.header.timeSignatures.length
-    ? [...scoreMidi.header.timeSignatures].sort((a, b) => a.ticks - b.ticks)
+    ? scoreMidi.header.timeSignatures.toSorted((a, b) => a.ticks - b.ticks)
     : [{ ticks: 0, timeSignature: [4, 4] }];
 
   const rawNotes: Array<{ ticks: number; durTicks: number; pitch: number; time: number; durSec: number; vel: number }> = [];
@@ -469,7 +475,7 @@ export function alignPerformanceMidiToScore(
   const perfNotes: Array<{ pitch: number; start: number; dryDur: number; susDur: number; vel: number }> = [];
   for (const tr of perfMidi.tracks) {
     // Collect sustain pedal intervals on this track
-    const cc64 = tr.controlChanges[64] ? [...tr.controlChanges[64]].sort((a, b) => a.time - b.time) : [];
+    const cc64 = tr.controlChanges[64] ? tr.controlChanges[64].toSorted((a, b) => a.time - b.time) : [];
     const pedalUpTimes = cc64.filter((c) => c.value < 0.5).map((c) => c.time);
     const pedalDownIntervals: Array<[number, number]> = [];
     let downStart: number | null = null;
@@ -1050,7 +1056,7 @@ export class BrowserPianoFlow {
 
         cursor = chunkEndNote;
         opts.onProgress?.(cursor - firstMasked, totalWork);
-        await new Promise((r) => setTimeout(r, 0));
+        await yieldToMain();
       }
     }
 

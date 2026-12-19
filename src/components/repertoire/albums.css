@@ -5,8 +5,8 @@
 .set-top, .set-pages { justify-content:space-between; }
 .set-top { margin-bottom:28px; }
 .set-top .kicker { color:var(--ink-3); font-size:11px; margin-bottom:12px; }
-.set-top h2 { font: 680 clamp(30px,4vw,48px)/1.2 var(--font); letter-spacing:-.04em; margin:0; }
-.set-top h2 small { font:500 14px var(--font); color:var(--ink-3); letter-spacing:0; margin-left:6px; }
+.set-top :is(h1, h2) { font: 680 clamp(1.875rem, 1rem + 2.5vw, 3rem)/1.2 var(--font); letter-spacing:-.04em; margin:0; }
+.set-top :is(h1, h2) small { font:500 0.875rem var(--font); color:var(--ink-3); letter-spacing:0; margin-left:6px; }
 .set-filters { max-width:100%; }
 .set-filters > div { min-width:175px; max-width:min(100%,300px); }
 .set-filters .choice-trigger { width:100%; }
@@ -40,12 +40,12 @@
 .set-cover .jacket { box-shadow:0 9px 20px #4e2a181c,0 2px 4px #4e2a181a; }
 .set-description { min-width:0; overflow-wrap:anywhere; }
 .set-artist { font-size:17px; color:var(--red); font-weight:600; }
-.set-cover h1 { margin:9px 0; font:700 clamp(30px,4vw,49px)/1.2 var(--book); text-wrap:balance; letter-spacing:-.03em; }
+.set-cover h1 { margin:9px 0; font:700 clamp(1.875rem, 1rem + 2.5vw, 3.0625rem)/1.2 var(--book); text-wrap:balance; letter-spacing:-.03em; }
 .set-cover p { color:var(--ink-2); margin:0; }
 .set-count { margin:15px 0 22px; gap:7px; font-size:14px; color:var(--ink-3); }
 .set-detail h2 { margin:0 0 16px; font-size:21px; font-weight:670; }
 .set-tracks { list-style:none; margin:0; padding:0; border-top:1px solid var(--line-2); }
-.set-tracks li { display:grid; grid-template-columns:38px minmax(0,1fr) auto; gap:14px; align-items:center; min-height:76px; border-bottom:1px solid var(--line); padding:14px 4px; }
+.set-tracks li { display:grid; grid-template-columns:38px minmax(0,1fr) auto; gap:14px; align-items:center; min-height:76px; border-bottom:1px solid var(--line); padding:14px 4px; content-visibility:auto; contain-intrinsic-block-size:auto 76px; }
 .set-pos { font:13px var(--mono); color:var(--ink-3); }
 .set-name { min-width:0; overflow-wrap:anywhere; }
 .set-name strong { font-size:16px; font-weight:610; }
@@ -79,13 +79,13 @@
   .set-filters .choice-trigger { font-size:13px; }
   .set-cover { align-items:start; grid-template-columns:min(31vw,140px) minmax(0,1fr); gap:18px; margin-bottom:28px; }
   .set-description { display:contents; }
-  .set-cover h1 { font-size:clamp(23px,6vw,30px); margin:5px 0; }
+  .set-cover h1 { font-size:clamp(1.4375rem, 0.8rem + 3.8vw, 1.875rem); margin:5px 0; }
   .set-cover p, .set-count { font-size:13px; }
   .set-artist { font-size:14px; }
   .set-count { margin:9px 0 0; }
   .set-actions { grid-column:1/-1; gap:8px; }
   .set-actions [data-slot=button] { padding-inline:12px; }
-  .set-tracks li { grid-template-columns:22px minmax(0,1fr) auto; min-height:68px; padding:10px 0; gap:8px; }
+  .set-tracks li { grid-template-columns:22px minmax(0,1fr) auto; min-height:68px; padding:10px 0; gap:8px; contain-intrinsic-block-size:auto 68px; }
   .set-detail h2 { font-size:19px; }
   .set-name strong { font-size:15px; }
   .set-name:has(.set-versions) { display:contents; }

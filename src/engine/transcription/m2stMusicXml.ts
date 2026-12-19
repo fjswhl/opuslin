@@ -775,7 +775,7 @@ export function detokenizeM2STToMusicXml(
             cursor = ch.offsetDivs;
           }
 
-          const sortedNotes = [...ch.notes].sort((a, b) => a.pitch - b.pitch);
+          const sortedNotes = ch.notes.toSorted((a, b) => a.pitch - b.pitch);
 
           if (ch.isGrace) {
             for (let ni = 0; ni < sortedNotes.length; ni++) {

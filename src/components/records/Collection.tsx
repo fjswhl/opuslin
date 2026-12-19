@@ -79,7 +79,7 @@ export function Discover({ search, openScore }: { search: string; openScore: (id
               <i className="press-dot" />
               <b className="daily-label">{t('今日选曲')}</b>
               <span />
-              THE DAILY SPIN
+              <span className="daily-en">THE DAILY SPIN</span>
             </div>
             <h1>{t(a.title)}</h1>
             <p>
@@ -103,7 +103,7 @@ export function Discover({ search, openScore }: { search: string; openScore: (id
             aria-label={t('打开今日唱片')}
             onClick={showFeatured}
           >
-            <Vinyl id={index} />
+            <Vinyl id={index} priority />
           </Button>
         </section>
       )}

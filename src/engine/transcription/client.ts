@@ -375,12 +375,11 @@ export async function startLiveRecordingTranscription(opts: {
   const pianoOnly = opts.trackMode !== 'multi_instrument';
   const source: CaptureSource = opts.source ?? 'mic';
 
-  let resolveComplete!: (res: TranscriptionDoneResult) => void;
-  let rejectComplete!: (err: Error) => void;
-  const donePromise = new Promise<TranscriptionDoneResult>((resolve, reject) => {
-    resolveComplete = resolve;
-    rejectComplete = reject;
-  });
+  const {
+    promise: donePromise,
+    resolve: resolveComplete,
+    reject: rejectComplete,
+  } = Promise.withResolvers<TranscriptionDoneResult>();
 
   // 1. Initialize worker live session (loads model first if not cached yet)
   const prefix = source === 'system' ? 'system-audio' : 'live-recording';

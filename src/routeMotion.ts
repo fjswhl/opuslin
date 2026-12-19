@@ -123,17 +123,26 @@ export function watchNavigation(
         { duration: 175, easing: 'ease-out' });
       return;
     }
-    root.dataset.motion = direction(from, to);
+    const dir = direction(from, to);
+    const supportsTypes =
+      typeof CSS !== 'undefined' &&
+      typeof CSS.supports === 'function' &&
+      CSS.supports('selector(:active-view-transition-type(next))');
+    if (!supportsTypes) root.dataset.motion = dir;
     const sleeve = cover(from, to);
     sleeve?.setAttribute('data-lift', '');
     let target: HTMLElement | undefined;
-    const transitionRef = document.startViewTransition(() => {
+    const update = () => {
       if (id !== revision) return;
       commit();
       if (!sleeve) return;
       target = cover(to, from);
       if (target && target.dataset.sleeve === sleeve.dataset.sleeve) target.setAttribute('data-lift', '');
-    });
+    };
+    const start = document.startViewTransition.bind(document) as unknown as (
+      arg: (() => void) | { update: () => void; types: string[] },
+    ) => ViewTransition;
+    const transitionRef = supportsTypes ? start({ update, types: [dir] }) : start(update);
     active = transitionRef;
     // A superseding tap can skip capture. The route itself is independent of
     // the animation and only the most recent navigation may clear its styles.

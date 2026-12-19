@@ -5,9 +5,9 @@
 .listening-fallback { margin-bottom: 12px; color: var(--ink-2); font-size: 14px; }
 #listeningVersion { color: var(--ink); background: var(--bg-2); min-height: 44px; font-weight: 600; }
 #listeningVersion:hover { color: var(--red); }
-.piece-name h1 { color: var(--ink); font: 700 clamp(32px,3.2vw,48px)/1.2 var(--book); letter-spacing: -.04em; overflow-wrap: anywhere; text-wrap: balance; }
+.piece-name h1 { color: var(--ink); font: 700 clamp(2rem, 1rem + 2vw, 3rem)/1.2 var(--book); letter-spacing: -.04em; overflow-wrap: anywhere; text-wrap: balance; }
 .music-desk {
-  --desk-top: clamp(16px,10vh - 55px,40px);
+  --desk-top: clamp(16px,10dvh - 55px,40px);
   display: grid;
   grid-template-columns: minmax(0,30fr) minmax(0,64fr);
   gap: 6%;
@@ -17,7 +17,7 @@
 .piece-identity { padding-left: 4%; min-width: 0; }
 .piece-art {
   --room: calc(100dvh - var(--player-h) - var(--desk-top) - var(--reserved-height,0px) - 18px);
-  width: clamp(140px,var(--room) * 1.43,min(94%,44vh));
+  width: clamp(140px,var(--room) * 1.43,min(94%,44dvh));
   aspect-ratio: 1.43;
   margin: 0 0 36px 2%;
 }
@@ -33,7 +33,7 @@
   letter-spacing: .06em;
   overflow-wrap: anywhere;
 }
-.piece-name h1 { margin: 9px 0 8px; font-size: clamp(32px,min(3.2vw,5vh),44px); }
+.piece-name h1 { margin: 9px 0 8px; font-size: clamp(2rem,min(1rem + 2vw,5dvh),2.75rem); }
 .piece-name .title-part { display: inline-block; max-width: 100%; }
 .piece-name span,.muted,.piece-details small { color: var(--ink-3); }
 .music-tabs,.desk-header,.page-turn,.proof-toolbar,.themes { display: flex; align-items: center; gap: 10px; }
@@ -132,7 +132,7 @@
     grid-area: 1/1; display: block; padding: 16px 0 0 4%; background: none; margin: 0;
   }
   .studio-session:has(.desk-studio) .session-head > .vinyl {
-    display: block; width: min(94%, 42vh); height: auto; margin: 0 0 32px 2%;
+    display: block; width: min(94%, 42dvh); height: auto; margin: 0 0 32px 2%;
   }
   .studio-session:has(.desk-studio) .studio-views {
     display: grid; grid-template-columns: 1fr 1fr; margin-top: 24px; background: var(--bg-2);

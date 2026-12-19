@@ -261,7 +261,7 @@ export class TranskunEventMerger {
 }
 
 export function resolveOverlappingEvents(events: TranskunRawEvent[]): TranskunRawEvent[] {
-  const sorted = [...events].sort((a, b) => a.start - b.start || a.end - b.end || a.pitch - b.pitch);
+  const sorted = events.toSorted((a, b) => a.start - b.start || a.end - b.end || a.pitch - b.pitch);
   const out: TranskunRawEvent[] = [];
   const lastIdxByPitch = new Map<number, number>();
 

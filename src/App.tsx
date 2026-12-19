@@ -192,6 +192,9 @@ export function App() {
         (page === 'transcribe' ? ' is-transcriber' : '')
       }
     >
+      <a className="skip-link" href="#main-content">
+        {t('跳至主内容')}
+      </a>
       <RecordAudio />
       <RecordHeader
         page={page}
@@ -220,7 +223,7 @@ export function App() {
         online={online}
         hasAccount={Boolean(publishableKey)}
       />
-      <main className="content">
+      <main id="main-content" className="content" tabIndex={-1}>
         {favoriteError && <p role="alert">{t('浏览器无法保存收藏，刷新后更改会丢失。')}</p>}
         <input
           type="file"
@@ -237,22 +240,22 @@ export function App() {
         />
         {page !== 'editor' && fileError && <p role="alert">{display(fileError)}</p>}
         {page === 'composers' && (
-          <Suspense fallback={<p role="status" aria-busy="true">{t('正在打开曲库…')}</p>}>
+          <Suspense fallback={<p role="progressbar" aria-busy="true">{t('正在打开曲库…')}</p>}>
             <Composers id={composerId} catalogue={composers} search={composerQuery.trim()} preview={false} openScore={openScore} />
           </Suspense>
         )}
         {page === 'works' && (
-          <Suspense fallback={<p role="status" aria-busy="true">{t('正在打开曲库…')}</p>}>
+          <Suspense fallback={<p role="progressbar" aria-busy="true">{t('正在打开曲库…')}</p>}>
             <Repertoire search={search} preview={false} id={workId} changeSearch={setQuery} openScore={openScore} />
           </Suspense>
         )}
         {page === 'albums' && (
-          <Suspense fallback={<p role="status" aria-busy="true">{t('正在打开曲库…')}</p>}>
+          <Suspense fallback={<p role="progressbar" aria-busy="true">{t('正在打开曲库…')}</p>}>
             <AlbumBrowser search={search} id={albumId} preview={false} changeSearch={setQuery} openScore={openScore} />
           </Suspense>
         )}
         {((page === 'browse' && !scores) || (page === 'library' && search)) && (
-          <Suspense fallback={<p role="status" aria-busy="true">{t('正在打开曲库…')}</p>}>
+          <Suspense fallback={<p role="progressbar" aria-busy="true">{t('正在打开曲库…')}</p>}>
             <Browse key={pathname} pathname={pathname} search={search} openScore={openScore} />
           </Suspense>
         )}
@@ -272,7 +275,7 @@ export function App() {
           <>
             <BrowseBack/>
             <div className="shelf-heading catalog-title">
-              <h2>{t('筛选曲谱')}</h2>
+              <h1>{t('筛选曲谱')}</h1>
               <Button variant="ghost" disabled={pipelineBusy} onClick={importScore}
                 aria-label={t('导入乐谱 (.ly / .mid / MusicXML)')}>
                 <Plus />
@@ -280,7 +283,7 @@ export function App() {
                 <span className="import-short">{t('导入')}</span>
               </Button>
             </div>
-            <Suspense fallback={<p role="status" aria-busy="true">{t('正在打开曲库…')}</p>}>
+            <Suspense fallback={<p role="progressbar" aria-busy="true">{t('正在打开曲库…')}</p>}>
               <Library search={search} openScore={openScore} composers={composers} />
             </Suspense>
           </>
@@ -291,7 +294,7 @@ export function App() {
           </Suspense>
         )}
         {page === 'about' && (
-          <Suspense fallback={<p role="status" aria-busy="true">{t('正在打开关于谱林…')}</p>}>
+          <Suspense fallback={<p role="progressbar" aria-busy="true">{t('正在打开关于谱林…')}</p>}>
             <About />
           </Suspense>
         )}
@@ -302,7 +305,7 @@ export function App() {
         )}
         {page === 'records' && (
           <>
-            <Collection cloud={online&&publishableKey?<Suspense fallback={<p role="status" aria-busy="true">{t('正在打开曲库…')}</p>}><AccountLibrary publishableKey={publishableKey} search={search}/></Suspense>:null}>
+            <Collection cloud={online&&publishableKey?<Suspense fallback={<p role="progressbar" aria-busy="true">{t('正在打开曲库…')}</p>}><AccountLibrary publishableKey={publishableKey} search={search} embedded/></Suspense>:null}>
               <Suspense fallback={null}>
                 <MyPerformances search={search} openScore={openScore} />
               </Suspense>
@@ -310,7 +313,7 @@ export function App() {
           </>
         )}
         {page === 'transcribe' && (
-          <Suspense fallback={<p role="status" aria-busy="true">{t('正在打开听音扒谱…')}</p>}>
+          <Suspense fallback={<p role="progressbar" aria-busy="true">{t('正在打开听音扒谱…')}</p>}>
             <TranscribePanel
               publishableKey={online ? publishableKey : null}
               onOpenStudio={() => {
@@ -323,14 +326,14 @@ export function App() {
           </Suspense>
         )}
         {page === 'identify' && (
-          <Suspense fallback={<p role="status" aria-busy="true">{t('正在打开听音识曲…')}</p>}>
+          <Suspense fallback={<p role="progressbar" aria-busy="true">{t('正在打开听音识曲…')}</p>}>
             <IdentifyPanel openScore={openScore} />
           </Suspense>
         )}
         {page === 'profile' &&
           (!online ? (
             <div className="studio-empty items-center text-center rounded-xl bg-card" role="status">
-              <h2>{t('个人中心')}</h2>
+              <h1>{t('个人中心')}</h1>
               <p>{t('联网后即可打开个人曲库。')}</p>
               <div className="studio-empty-actions">
                 <Button asChild><a href="/records">{t('我的音乐')}</a></Button>
@@ -338,12 +341,12 @@ export function App() {
               </div>
             </div>
           ) : publishableKey ? (
-            <Suspense fallback={<p role="status" aria-busy="true">{t('正在打开曲库…')}</p>}>
+            <Suspense fallback={<p role="progressbar" aria-busy="true">{t('正在打开曲库…')}</p>}>
               <AccountLibrary publishableKey={publishableKey} />
             </Suspense>
           ) : accountChecked ? (
             <div className="studio-empty items-center text-center rounded-xl bg-card" role="status">
-              <h2>{t('账户服务尚未启用')}</h2>
+              <h1>{t('账户服务尚未启用')}</h1>
               <p>{t('本机移调、记住调性和导出乐谱都无需登录。')}</p>
               <div className="studio-empty-actions">
                 <Button asChild><a href="/records">{t('我的音乐')}</a></Button>
@@ -351,7 +354,7 @@ export function App() {
               </div>
             </div>
           ) : (
-            <p role="status" aria-busy="true">{t('正在打开曲库…')}</p>
+            <p role="progressbar" aria-busy="true">{t('正在打开曲库…')}</p>
           ))}
         {page === 'notFound' && (
           <Card className="studio-empty grid items-center text-center" role="status">
@@ -364,7 +367,7 @@ export function App() {
           </Card>
         )}
         {(page === 'editor' || page === 'studio') && (
-          <Suspense fallback={<p role="status" aria-busy="true">{t('正在打开工作区…')}</p>}>
+          <Suspense fallback={<p role="progressbar" aria-busy="true">{t('正在打开工作区…')}</p>}>
             <Workspace
               page={page}
               shareId={shareId}
@@ -387,7 +390,7 @@ export function App() {
   return <>
     {shell}
     {stand && <div className="stand-layer">
-      <Suspense fallback={<p role="status">{t('正在打开谱架…')}</p>}>
+      <Suspense fallback={<p role="progressbar" aria-busy="true">{t('正在打开谱架…')}</p>}>
         <Stand key={stand.mode + '/' + stand.id} request={stand} direct={page === 'stand'}
           close={closeStand} listenFrom={listenFrom} />
       </Suspense>

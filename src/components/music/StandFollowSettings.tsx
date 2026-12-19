@@ -1,3 +1,4 @@
+import { useEffect, useRef } from 'react';
 import { Crosshair, X } from 'lucide-react';
 import { t } from '../../i18n';
 import { tf } from './standFollowCopy';
@@ -28,9 +29,33 @@ export default function StandFollowSettings({
   onClose,
 }: StandFollowSettingsProps) {
   const hasMultipleSources = midiSupported || systemAudioSupported;
+  const sheetRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const previous = document.activeElement;
+    sheetRef.current?.focus({ preventScroll: true });
+    return () => {
+      if (previous instanceof HTMLElement && previous.isConnected) {
+        previous.focus({ preventScroll: true });
+      }
+    };
+  }, []);
 
   return (
-    <div className="stand-follow-sheet" role="dialog" aria-label={tf('翻谱设置')}>
+    <div
+      ref={sheetRef}
+      className="stand-follow-sheet"
+      role="dialog"
+      aria-label={tf('翻谱设置')}
+      tabIndex={-1}
+      onKeyDown={(e) => {
+        if (e.key === 'Escape') {
+          e.preventDefault();
+          e.stopPropagation();
+          onClose();
+        }
+      }}
+    >
       <div className="stand-follow-sheet-head">
         <strong>{tf('翻谱设置')}</strong>
         <Button size="icon" variant="ghost" aria-label={t('关闭')} onClick={onClose}>

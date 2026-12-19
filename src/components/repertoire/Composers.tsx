@@ -83,6 +83,7 @@ function Directory({
     return data.sort((a, b) => (order === 'size' && b.count - a.count) || collate.compare(a.name, b.name));
   }, [selected, shelves, catalogue.items, search, order, chinese]);
   if (selected || (preview && !rows.length)) return null;
+  const Heading = preview ? 'h2' : 'h1';
   return (
     <section className={'set-browser composer-directory' + (preview ? ' set-preview' : '')}>
       <div className="set-top">
@@ -95,9 +96,9 @@ function Directory({
               COMPOSERS
             </div>
           )}
-          <h2>
+          <Heading>
             {chinese ? t('作曲家') : t('作曲家目录')} <small aria-live="polite">{rows.length}</small>
-          </h2>
+          </Heading>
         </div>
         {preview ? (
           <Button asChild variant="ghost">

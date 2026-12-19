@@ -80,7 +80,7 @@ export function restoreArpeggios(
     if (idxs.length < 2 || !aligned) continue;
 
     const chord = idxs.map((i) => perfNotes[i]);
-    const beforeOrd = [...chord].sort((a, b) => a.s - b.s);
+    const beforeOrd = chord.toSorted((a, b) => a.s - b.s);
     const beforeSpanMs = Math.round((beforeOrd[beforeOrd.length - 1].s - beforeOrd[0].s) * 1000);
     const sortedPitches = [...chord].map((n) => n.p).sort((a, b) => a - b);
     const beforeAsc = beforeOrd.every((n, idx) => n.p === sortedPitches[idx]);

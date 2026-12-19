@@ -133,7 +133,7 @@ export function planCovers(
   const used = new Set<string>(),
     byComposer = new Set<string>();
   const rank = (id: string) => (previous[id] ? 0 : commissions[id] ? 1 : 2);
-  const sorted = [...albums].sort((a, b) => rank(a.id) - rank(b.id) || a.id.localeCompare(b.id, 'en'));
+  const sorted = albums.toSorted((a, b) => rank(a.id) - rank(b.id) || a.id.localeCompare(b.id, 'en'));
   for (const { id, name, composer, notes } of sorted) {
     const choice = previous[id] ?? initial(id, name, notes);
     let selected: Layout = choice;

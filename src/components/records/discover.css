@@ -21,6 +21,10 @@
   padding-top: clamp(28px, 3.8vw, 44px);
   border-top: 1px solid var(--line);
 }
+.discover-section:nth-child(n + 2) {
+  content-visibility: auto;
+  contain-intrinsic-block-size: auto 520px;
+}
 .discover-section-head {
   display: flex;
   align-items: flex-end;
@@ -35,7 +39,7 @@
   margin-bottom: 8px;
 }
 .discover-section-head h2 {
-  font: 700 clamp(24px, 2.4vw, 31px) / 1.18 var(--book);
+  font: 700 clamp(1.5rem, 0.9rem + 1.4vw, 1.9375rem) / 1.18 var(--book);
   letter-spacing: -0.03em;
   margin: 0;
 }

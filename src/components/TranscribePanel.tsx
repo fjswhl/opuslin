@@ -1043,12 +1043,36 @@ export default function TranscribePanel({
     const win = window.open('', '_blank', 'width=960,height=1100');
     if (!win) return;
     const title = activeSession?.title ?? t('听音扒谱');
-    win.document.write(
-      `<!doctype html><html><head><meta charset="utf-8"><title>${title}</title>` +
-        `<style>body{margin:0;padding:16px;background:#fff}svg{width:100%;height:auto;display:block;page-break-after:always}@media print{body{padding:0}}</style>` +
-        `</head><body>${liveSheetPages.join('')}</body></html>`,
-    );
-    win.document.close();
+    const doc = win.document;
+    doc.title = title;
+    if (!doc.querySelector('meta[charset]')) {
+      const meta = doc.createElement('meta');
+      meta.setAttribute('charset', 'utf-8');
+      doc.head.append(meta);
+    }
+    const style = doc.createElement('style');
+    style.textContent =
+      'body{margin:0;padding:16px;background:#fff}svg{width:100%;height:auto;display:block;page-break-after:always}@media print{body{padding:0}}';
+    doc.head.append(style);
+    doc.body.replaceChildren();
+    const parser = new DOMParser();
+    for (const pageSvg of liveSheetPages) {
+      const parsed = parser.parseFromString(pageSvg, 'image/svg+xml');
+      const root = parsed.documentElement;
+      if (!root || root.localName !== 'svg' || parsed.querySelector('parsererror')) continue;
+      root.querySelectorAll('script, foreignObject').forEach((el) => el.remove());
+      for (const el of [root, ...root.querySelectorAll('*')]) {
+        for (const attr of Array.from(el.attributes)) {
+          if (
+            /^on/i.test(attr.name) ||
+            ((attr.name === 'href' || attr.name === 'xlink:href') && /^\s*javascript:/i.test(attr.value))
+          ) {
+            el.removeAttribute(attr.name);
+          }
+        }
+      }
+      doc.body.append(doc.importNode(root, true));
+    }
     win.focus();
     setTimeout(() => win.print(), 250);
   };
