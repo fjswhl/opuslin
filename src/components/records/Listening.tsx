@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react';
-import { ChevronDown, ListMusic, LoaderCircle, Pause, Play, Repeat, Repeat1, Shuffle, SkipBack, SkipForward } from 'lucide-react';
+import { ListMusic, LoaderCircle, Pause, Play, Repeat, Repeat1, Shuffle, SkipBack, SkipForward } from 'lucide-react';
 import { t } from '../../i18n';
 import { linkUrl, standRoute } from '../../navigation';
 import { finishStart } from '../../store/playbackMetrics';
@@ -165,50 +165,9 @@ function Progress() {
   );
 }
 
-export function InlineRecordTimeline() {
-  const id = useRecords((s) => s.index);
-  const initial = seconds(id);
-  const slider = useRef<HTMLInputElement>(null);
-  const now = useRef<HTMLSpanElement>(null);
-  const end = useRef<HTMLSpanElement>(null);
-  useEffect(() => {
-    const audio = recordAudio();
-    if (!audio) return;
-    const update = () => {
-      const length = Number.isFinite(audio.duration) ? audio.duration : initial;
-      if (!slider.current || !now.current || !end.current) return;
-      slider.current.max = String(length);
-      slider.current.value = String(currentTime());
-      slider.current.style.setProperty('--played', (currentTime() / length) * 100 + '%');
-      now.current.textContent = clock(currentTime());
-      end.current.textContent = clock(length);
-    };
-    const events = ['loadedmetadata', 'timeupdate', 'seeked', 'emptied'];
-    events.forEach((name) => audio.addEventListener(name, update));
-    update();
-    return () => events.forEach((name) => audio.removeEventListener(name, update));
-  }, [initial, id]);
-  return (
-    <div className="inline-timeline">
-      <Slider
-        aria-label={t('播放位置')}
-        ref={slider}
-        min={0}
-        max={initial}
-        step={0.01}
-        defaultValue={0}
-        onChange={(e) => useRecords.getState().seek(e.currentTarget.valueAsNumber)}
-      />
-      <div className="inline-time-row">
-        <span ref={now}>0:00</span>
-        <span ref={end}>{clock(initial)}</span>
-      </div>
-    </div>
-  );
-}
-
 export function RecordBar({ expanded, returnHref }: { expanded: boolean; returnHref: string }) {
   const id = useRecords((s) => s.index);
+  const playing = useRecords((s) => s.playing);
   const failed = useRecords((s) => s.failed);
   const link = expanded ? returnHref : recordHref(id);
   const mode = useScoreStore((s) => s.playbackMode);
@@ -223,16 +182,26 @@ export function RecordBar({ expanded, returnHref }: { expanded: boolean; returnH
   }
   useEffect(() => {
     const key = (e: KeyboardEvent) => {
-      if (e.code === 'Space' && !standRoute() && !e.defaultPrevented && e.target === document.body) {
-        e.preventDefault();
-        toggleRecord();
-      }
+      if (
+        e.code !== 'Space' ||
+        standRoute() ||
+        e.defaultPrevented ||
+        (e.target as HTMLElement)?.closest('button,input,textarea,a,summary,[role=listbox],[role=option],[contenteditable]')
+      ) return;
+      e.preventDefault();
+      toggleRecord();
     };
     window.addEventListener('keydown', key);
     return () => window.removeEventListener('keydown', key);
   }, []);
   return (
-    <div className="record-bar" role="region" aria-label={t('唱片播放器')}>
+    <div
+      className="record-bar"
+      data-playing={playing}
+      data-active-view={expanded ? 'true' : undefined}
+      role="region"
+      aria-label={t('唱片播放器')}
+    >
       {failed && (
         <p className="sample-error" role="alert">
           {t('播放中断，请检查网络。频繁切歌后可等一分钟重试。')}
@@ -241,29 +210,34 @@ export function RecordBar({ expanded, returnHref }: { expanded: boolean; returnH
       )}
       <div className="sample-title">
         <a href={link} onClick={expanded ? returnToResults : undefined} aria-label={expanded ? t('收起播放器') : t('展开播放器')}>
-          <Jacket id={id} />
+          <span className="mini-sleeve" aria-hidden="true">
+            <i className="vinyl-disc" />
+            <Jacket id={id} />
+          </span>
           <Caption index={id} />
         </a>
         <FavoriteButton score={albumInfo(id)} />
       </div>
       <div className="preview-controls">
         <PlaybackModeButton />
-        <Button size="icon" variant="ghost" aria-label={t('上一首')} onClick={() => next(-1)}>
+        <Button className="skip-back" size="icon" variant="ghost" aria-label={t('上一首')} onClick={() => next(-1)}>
           <SkipBack fill="currentColor" />
         </Button>
         <RecordButton />
-        <Button size="icon" variant="ghost" aria-label={t('下一首')} onClick={() => next(1)}>
+        <Button className="skip-forward" size="icon" variant="ghost" aria-label={t('下一首')} onClick={() => next(1)}>
           <SkipForward fill="currentColor" />
         </Button>
       </div>
       <Progress />
-      <div className="player-more">
-        <Button asChild className="player-open" variant="ghost" size="icon">
-          <a href={link} onClick={expanded ? returnToResults : undefined} aria-label={expanded ? t('收起播放器') : t('展开播放器')}>
-            {expanded ? <ChevronDown /> : <ListMusic />}
-          </a>
-        </Button>
-      </div>
+      {!expanded && (
+        <div className="player-more">
+          <Button asChild className="player-open" variant="ghost" size="icon">
+            <a href={link} aria-label={t('展开播放器')}>
+              <ListMusic />
+            </a>
+          </Button>
+        </div>
+      )}
     </div>
   );
 }

@@ -255,7 +255,7 @@
    Fullscreen API. Hiding the rest removes inactive controls from tab order. */
 html:has(.desk-reader[data-expanded=true]) { overflow: hidden; }
 .shell:has(.desk-reader[data-expanded=true]) { visibility: hidden; }
-.shell:has(.desk-reader[data-expanded=true]) .player { visibility: visible; }
+.shell:has(.desk-reader[data-expanded=true]) :is(.player, .record-bar) { visibility: visible; }
 .desk-reader[data-expanded=true] {
   visibility: visible;
   position: fixed;

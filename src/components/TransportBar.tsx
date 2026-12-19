@@ -4,11 +4,12 @@ import { useScoreArtwork } from './repertoire/albumIndex';
 import { Slider } from './ui/slider';
 import { t, display } from '../i18n';
 import { sharedTake, studioHref } from '../navigation';
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, type ReactNode } from 'react';
 import {
   Play,
   Pause,
   Square,
+  LoaderCircle,
   FolderOpen,
   Download,
   AudioWaveform,
@@ -23,6 +24,8 @@ import { Card } from './ui/card';
 import { Select, SelectOption } from './ui/select';
 import { albums } from '../store/recordPlayer';
 import { Jacket } from './records/Artwork';
+import { PlaybackModeButton } from './records/Listening';
+import type { useAlbumTracks } from './music/useAlbumTracks';
 import { TooltipProvider, Tooltip, TooltipContent, TooltipTrigger } from './ui/tooltip';
 
 export function StudioBar() {
@@ -31,7 +34,21 @@ export function StudioBar() {
 }
 
 /** Persistent transport, synchronised with the piano audio clock. */
-export function PlayerBar({ title, transposition }: { title: string; transposition?: Transposition }) {
+export function PlayerBar({
+  title,
+  transposition,
+  tracks,
+  actions,
+  activeView = false,
+  loading = false,
+}: {
+  title: string;
+  transposition?: Transposition;
+  tracks?: ReturnType<typeof useAlbumTracks>;
+  actions?: ReactNode;
+  activeView?: boolean;
+  loading?: boolean;
+}) {
   const base=useStudioStore(s=>Boolean(s.performanceSource&&s.takes[0]?.id===s.activeTakeId&&s.takes[0].model==='midi'));
   const listening=useStudioStore(s=>Boolean(s.takes[0]?.id===s.activeTakeId&&s.takes[0].scoreBytes));
   const pieceId = useStudioStore(s => s.pieceId);
@@ -39,6 +56,7 @@ export function PlayerBar({ title, transposition }: { title: string; transpositi
   const cover = albums.findIndex(a => a.score === pieceId);
   const hasScore = useStudioStore((s) => Boolean(s.scoreMidi));
   const pianoReady = useStudioStore(s => s.pianoReady);
+  const busy = useStudioStore((s) => s.busy);
   const isPlaying = useStudioStore((s) => s.isPlaying);
   const liveActive = useStudioStore((s) => s.liveActive);
   const togglePlay = useStudioStore((s) => s.togglePlay);
@@ -51,7 +69,8 @@ export function PlayerBar({ title, transposition }: { title: string; transpositi
 
   // Update seek bar & clock via direct DOM refs -> zero React re-renders during playback.
   const seekRef = useRef<HTMLInputElement>(null);
-  const timeRef = useRef<HTMLSpanElement>(null);
+  const nowRef = useRef<HTMLSpanElement>(null);
+  const endRef = useRef<HTMLSpanElement>(null);
   useEffect(() => {
     let raf = 0;
     const syncClock = () => {
@@ -63,9 +82,13 @@ export function PlayerBar({ title, transposition }: { title: string; transpositi
         seekRef.current.value = String(Math.min(cur, dur));
         seekRef.current.style.setProperty('--played', dur ? Math.min(100, cur / dur * 100) + '%' : '0%');
       }
-      if (timeRef.current) {
-        const clock = state.liveActive ? fmtTime(cur) : `${fmtTime(cur)} / ${fmtTime(dur)}`;
-        if (timeRef.current.textContent !== clock) timeRef.current.textContent = clock;
+      if (nowRef.current) {
+        const curText = fmtTime(cur);
+        if (nowRef.current.textContent !== curText) nowRef.current.textContent = curText;
+      }
+      if (endRef.current) {
+        const endText = state.liveActive ? '—' : fmtTime(dur);
+        if (endRef.current.textContent !== endText) endRef.current.textContent = endText;
       }
       raf = requestAnimationFrame(syncClock);
     };
@@ -77,29 +100,60 @@ export function PlayerBar({ title, transposition }: { title: string; transpositi
     : listening && activeTake
       ? (activeTake.model === 'rubato' ? t(getRubatoStyle(activeTake.rubatoStyleId).shortKey) : formatTakeModelLabel(activeTake.model, activeTake.rubatoStyleId, t))
     : track === 'pianoflow_raw' ? t("AI 演绎") : t("版本 {0}", takeLetter(Math.max(0, takeIndex)));
+  const playDisabled = loading || busy || !hasScore || !pianoReady || liveActive;
+  const playLabel = loading || !pianoReady ? t('准备音色…') : isPlaying ? t('暂停') : t('播放');
   return (
-    <div className="player" data-playing={isPlaying} role="region" aria-label={t("播放")}>
-      <a className="player-now" href={studioHref(sharedTake())}>
-        <span className="mini-sleeve" aria-hidden="true">
-          <i className="vinyl-disc"/><Jacket {...(artwork ?? { id: cover < 0 ? 4 : cover })} />
-        </span>
-        <div className="player-caption"><b title={title}>{title}</b><span>{trackName}{transposition && (transposition.semitones || transposition.arrangement) ? ' · ' + keyLabel(transposition) : ''}</span></div>
-      </a>
+    <div
+      className="player"
+      data-playing={isPlaying}
+      data-active-view={activeView ? 'true' : undefined}
+      data-tracks={tracks ? 'true' : undefined}
+      role="region"
+      aria-label={t("播放")}
+    >
+      <div className="player-now-wrap">
+        <a className="player-now" href={studioHref(sharedTake())}>
+          <span className="mini-sleeve" aria-hidden="true">
+            <i className="vinyl-disc"/><Jacket {...(artwork ?? { id: cover < 0 ? 4 : cover })} />
+          </span>
+          <div className="player-caption"><b title={title}>{title}</b><span>{trackName}{transposition && (transposition.semitones || transposition.arrangement) ? ' · ' + keyLabel(transposition) : ''}</span></div>
+        </a>
+        {actions}
+      </div>
       <div className="player-controls">
-        <button id="playBtn" disabled={!hasScore || !pianoReady || liveActive} onClick={togglePlay} aria-keyshortcuts="Space" title={`${isPlaying ? t("暂停") : t("播放")} (Space)`}>
-          {isPlaying ? <Pause aria-hidden="true" /> : <Play aria-hidden="true" style={{ marginLeft: 2 }} />}
+        <PlaybackModeButton />
+        {tracks?.previous}
+        <button
+          id="playBtn"
+          disabled={playDisabled}
+          onClick={togglePlay}
+          aria-keyshortcuts="Space"
+          aria-label={playLabel}
+          title={`${isPlaying ? t("暂停") : t("播放")} (Space)`}
+        >
+          {loading || !pianoReady ? (
+            <LoaderCircle aria-hidden="true" className="spin" />
+          ) : isPlaying ? (
+            <Pause aria-hidden="true" />
+          ) : (
+            <Play aria-hidden="true" style={{ marginLeft: 2 }} />
+          )}
           <span className="sr-only">{isPlaying ? t("暂停") : t("播放")}</span>
         </button>
-        <Tooltip>
-          <TooltipTrigger asChild>
-            <button id="stopBtn" disabled={!hasScore || (liveActive && !isPlaying)} onClick={stopPlayback} aria-label={liveActive ? t("停止并保存为版本") : t("停止")}>
-              <Square />
-            </button>
-          </TooltipTrigger>
-          <TooltipContent>{liveActive ? t("停止并保存为版本") : t("停止")}</TooltipContent>
-        </Tooltip>
+        {tracks?.next}
+        {(!activeView || !tracks) && (
+          <Tooltip>
+            <TooltipTrigger asChild>
+              <button id="stopBtn" disabled={loading || !hasScore || (liveActive && !isPlaying)} onClick={stopPlayback} aria-label={liveActive ? t("停止并保存为版本") : t("停止")}>
+                <Square />
+              </button>
+            </TooltipTrigger>
+            <TooltipContent>{liveActive ? t("停止并保存为版本") : t("停止")}</TooltipContent>
+          </Tooltip>
+        )}
       </div>
       <div className="player-timeline">
+        <span ref={nowRef} id="timeTxt">00:00</span>
         <Slider
           ref={seekRef}
           aria-label={t("播放位置")}
@@ -108,10 +162,10 @@ export function PlayerBar({ title, transposition }: { title: string; transpositi
           max={100}
           step={0.1}
           defaultValue={0}
-          disabled={!hasScore || liveActive}
+          disabled={loading || !hasScore || liveActive}
           onChange={(e) => seekTo(Number(e.target.value))}
         />
-        <span ref={timeRef} id="timeTxt">00:00 / 00:00</span>
+        <span ref={endRef}>00:00</span>
       </div>
     </div>
   );

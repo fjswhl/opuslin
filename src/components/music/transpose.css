@@ -45,7 +45,7 @@
 }
 .piece-meta > span { white-space: nowrap; font-variant-numeric: tabular-nums; }
 .piece-name .key-badge {
-  min-height: 44px;
+  min-height: 26px;
   padding: 0;
   font-size: 13px;
   font-weight: 550;
@@ -55,6 +55,7 @@
   max-width: 100%;
   border-radius: var(--r-sm);
 }
+.piece-name .key-badge[data-active=false] { display: none; }
 .piece-name .key-badge:hover { background: transparent; }
 .piece-name .key-badge-pill {
   display: inline-flex;
@@ -95,7 +96,6 @@
 .piece-name:has(.key-badge[data-active=true]) h1 { margin-bottom: 0; }
 
 @media (min-width: 881px) {
-  .piece-name .key-badge[data-active=false] { display: none; }
   .has-key-tools:has(.key-panel) .piece-identity {
     display: grid;
     grid-template-columns: 25% minmax(0, 1fr);
@@ -106,9 +106,10 @@
   }
   .has-key-tools:has(.key-panel) .piece-identity > .muted { grid-column: 1 / -1; }
   .has-key-tools:has(.key-panel) .piece-art { width: 100%; margin: 0 0 0 6px; }
+  .has-key-tools:has(.key-panel) .piece-name { height: auto; }
   .has-key-tools:has(.key-panel) .piece-title-stack { height: auto; margin: 2px 0 0; }
   .has-key-tools:has(.key-panel) .piece-name h1 { font-size: clamp(18px, 1.6vw, 22px); margin: 0; }
-  .has-key-tools:has(.key-panel) :is(.piece-meta, .inline-timeline, .piece-play, .piece-album) { display: none; }
+  .has-key-tools:has(.key-panel) :is(.piece-meta, .piece-album) { display: none; }
   .has-key-tools:has(.key-panel) .piece-options { grid-column: 1 / -1; border: 0; row-gap: 10px; }
   .music-desk.has-key-tools:has(.key-panel) { grid-template-columns: minmax(344px, 31fr) minmax(0, 63fr); gap: 6%; }
 }
@@ -738,11 +739,9 @@
 }
 
 @media (max-width: 880px) {
-  .music-desk.has-key-tools .piece-options > .key-trigger { display: none; }
-  .music-desk.has-key-tools .piece-options { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .piece-name .piece-meta { font-size: 12px; gap: 0 6px; }
   .piece-name .key-badge { font-size: 12px; }
-  .piece-name .key-badge-pill { min-height: 26px; padding: 1px 7px; }
+  .piece-name .key-badge-pill { min-height: 24px; padding: 1px 7px; }
   .has-key-tools .piece-name h1 { margin-bottom: 0; }
 }
 

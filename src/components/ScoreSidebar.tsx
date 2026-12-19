@@ -16,6 +16,7 @@ import { albumArt, scoreTitle, useAlbumIndex } from './repertoire/albumIndex';
 import { MusicDesk, PieceHeading } from './music/MusicDesk';
 import { useAlbumTracks } from './music/useAlbumTracks';
 import { AlbumLinks } from './repertoire/AlbumLinks';
+import { PlayerBar } from './TransportBar';
 import { TooltipProvider } from './ui/tooltip';
 import { pianoPlayer } from '../engine/instances';
 import { message, type DisplayText } from '../i18n';
@@ -137,7 +138,7 @@ export function ScoreSidebar({
     useScoreStore.setState({ playOnReady: false, albumPlayback: undefined });
     history.back();
   }}>{t('取消加载')}</Button>;
-  const tracks = useAlbumTracks(score?.id, ready, busy);
+  const tracks = useAlbumTracks(score?.id ?? selectedPresetId, ready, busy);
   useEffect(() => {
     if (!ready || !session) return;
     pianoPlayer.onScoreEnd = () => {
@@ -482,7 +483,6 @@ export function ScoreSidebar({
             tracks={tracks}
             album={score && <AlbumLinks scores={[score.id]} albumId={playback?.albumId}/>}
             cover={cover >= 0 ? cover : 4}
-            actions={score ? <FavoriteButton score={score} /> : null}
             footer={
               <Button asChild variant="ghost">
                 <a href="/studio">
@@ -697,6 +697,16 @@ export function ScoreSidebar({
           )}
         </details>
       </div>
+      <TooltipProvider>
+        <PlayerBar
+          title={pieceTitle || title}
+          transposition={session?.state}
+          tracks={tracks}
+          actions={score ? <FavoriteButton score={score} /> : null}
+          activeView
+          loading={!ready}
+        />
+      </TooltipProvider>
     </div>
   );
 }

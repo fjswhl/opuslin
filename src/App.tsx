@@ -149,7 +149,7 @@ export function App() {
   }, prepareRoute), []);
 
   const showFooter = page === 'picks' || canSearch || page === 'profile' || page === 'about' || page === 'notFound';
-  const showBar = showFooter;
+  const showBar = showFooter || page === 'listen';
   const compactFooter = canSearch && (Boolean(search) || (page !== 'library' && page !== 'records'));
   function openScore(id: string, play = false, playback?: AlbumPlayback, startAtScoreTime?: number) {
     // Only a complete, matching edition can use its own MP3 and score clock.
@@ -187,7 +187,7 @@ export function App() {
       className={
         'shell page-' +
         page +
-        (showBar || page === 'studio' ? ' has-player' : '') +
+        (showBar || page === 'studio' || page === 'editor' ? ' has-player' : '') +
         (showFooter ? ' has-footer' : '') +
         (page === 'transcribe' ? ' is-transcriber' : '')
       }
@@ -383,7 +383,7 @@ export function App() {
             <StudioBar />
           </Suspense>
         ) : (
-          <RecordBar returnHref={returnHref} expanded={false} />
+          <RecordBar returnHref={returnHref} expanded={page === 'listen'} />
         ))}
     </div>
   );

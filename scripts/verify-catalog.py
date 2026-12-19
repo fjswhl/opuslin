@@ -71,7 +71,7 @@ with sync_playwright() as pw:
     for key in ('red_dust_inn', 'sunny_day'):
         choose_option(page.locator('#presetSelect'), key)
         expect(page.locator('.piece-name')).to_contain_text(next(s['name'] for s in manifest['scores'] if s['id'] == key))
-        expect(page.locator('.music-desk:not(.piece-pending) #playBtn')).to_be_visible(timeout=90000)
+        expect(page.locator('.music-desk:not(.piece-pending) .piece-options')).to_be_visible(timeout=90000)
     args.output.parent.mkdir(parents=True, exist_ok=True)
     args.output.write_text(json.dumps({'origin':base, 'composers':listing, 'verifiedFiles':hashes,
         'editorFormats':['ly','musicxml','mid'], 'pagination':True},ensure_ascii=False,indent=2)+'\n')

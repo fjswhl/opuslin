@@ -1,61 +1,41 @@
 import { Dialog } from 'radix-ui';
-import { lazy, Suspense, useEffect, useState } from 'react';
+import { lazy, Suspense, useCallback, useState } from 'react';
 import {
-  ArrowLeft,
   ArrowUpDown,
   ArrowUpRight,
-  FileMusic,
-  SkipBack,
-  SkipForward,
+  ListMusic,
   SlidersHorizontal,
   X,
 } from 'lucide-react';
 import '../music/transpose.css';
 import { getLocale, showsLocalizedComposer, t } from '../../i18n';
-import { composerHref, pageTitles, standRoute, type ReturnPage } from '../../navigation';
+import { composerHref, type ReturnPage } from '../../navigation';
 import { recordRoute } from '../../store/listeningHistory';
-import { albumInfo, albums, clock, seconds, toggleRecord, useRecords } from '../../store/recordPlayer';
+import { albums, clock, seconds, useRecords } from '../../store/recordPlayer';
 import { useScoreStore } from '../../store/useScoreStore';
+import { PieceHeading } from '../music/PieceHeading';
 import { StandLink } from '../music/StandLink';
 import { useAlbumIndex } from '../repertoire/albumIndex';
 import { Button } from '../ui/button';
 import { Card } from '../ui/card';
-import { Vinyl } from './Artwork';
-import { FavoriteButton } from './Collection';
-import { InlineRecordTimeline, PlaybackModeButton, RecordButton, returnToResults } from './Listening';
+import { Select, SelectOption } from '../ui/select';
 import { ShareRecord } from './ShareRecord';
 
 const RecordSheet = lazy(() => import('./RecordSheet'));
 
 export default function Listening({
   openScore,
-  returnTo,
-  returnHref,
 }: {
   openScore: (id: string) => void;
   returnTo: ReturnPage;
   returnHref: string;
 }) {
   const id = useRecords((s) => s.index);
-  const failed = useRecords((s) => s.failed);
-  const mode = useScoreStore((s) => s.playbackMode);
   const album = albums[id];
-  const [sheet, setSheet] = useState(true);
+  const [barCount, setBarCount] = useState(0);
   const composer = useAlbumIndex().index?.byScore.get(album.score)?.composer;
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      if (
-        e.code !== 'Space' ||
-        e.defaultPrevented ||
-        standRoute() ||
-        (e.target as HTMLElement)?.closest('button,input,textarea,a,summary,[role=listbox],[role=option],[contenteditable]')
-      ) return;
-      e.preventDefault();
-      toggleRecord();
-    };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, []);
+  const handleBars = useCallback((count: number) => setBarCount(count), []);
+
   if (location.pathname.startsWith('/listen/') && recordRoute(location.pathname, location.search).index < 0)
     return (
       <Card className="studio-empty grid items-center text-center" role="alert">
@@ -66,85 +46,76 @@ export default function Listening({
         </div>
       </Card>
     );
-  const credit = album.artist + (showsLocalizedComposer(getLocale()) ? '　·　' + t(album.composer) : '');
 
-  function step(direction: -1 | 1) {
-    if (mode === 'shuffle' && albums.length > 1) {
-      let pick = id;
-      while (pick === id) pick = Math.floor(Math.random() * albums.length);
-      useRecords.getState().play(pick);
-      return;
-    }
-    useRecords.getState().play((id + direction + albums.length) % albums.length);
-  }
+  const artistName = showsLocalizedComposer(getLocale()) ? t(album.composer) : album.artist;
+  const composerLink = composer ? (
+    <a className="composer-link" href={composerHref(composer)}>
+      {artistName}
+      <ArrowUpRight size={14} aria-hidden />
+    </a>
+  ) : (
+    artistName
+  );
+  const license = 'shareAlike' in album ? `CC BY-SA ${album.shareAlike}` : '';
+  const licenseUrl = 'shareAlike' in album
+    ? `https://creativecommons.org/licenses/by-sa/${album.shareAlike}/`
+    : '';
+  const sourceUrl = 'source' in album ? album.source : 'https://www.mutopiaproject.org/';
+  const byline = (
+    <span className="piece-credits">
+      {composerLink}
+      <a href={sourceUrl} target="_blank" rel="noreferrer">{album.credit}</a>
+      {license && (
+        <a href={licenseUrl} target="_blank" rel="noreferrer">{license}</a>
+      )}
+    </span>
+  );
+
+  const pad = (n: number) => String(n).padStart(2, '0');
+  const fullTitle = `${t(album.title)} · ${album.opus}`;
 
   return (
-    <section className="listening-view" data-sheet={sheet}>
-      <div className="listen-nav">
-        <Button variant="ghost" asChild>
-          <a href={returnHref} onClick={returnToResults}>
-            <ArrowLeft />
-            {t(returnTo === 'library' ? '返回唱片馆' : returnTo === 'composers' ? '作曲家目录' : pageTitles[returnTo])}
-          </a>
-        </Button>
-        <div className="listen-tools">
-          <ShareRecord key={id} index={id} />
-        </div>
-      </div>
-      <div className="listening-record">
-        <Vinyl id={id} priority />
-        <div className="record-info">
-          <div className="kicker">
-            <i className="press-dot" />
-            {album.opus}<span className="take-time">/　{clock(seconds(id))}</span>
-          </div>
-          <div className="record-heading-stack" title={t(album.title)}>
-            <h1>{t(album.title)}</h1>
-            <p>{composer ? <a className="composer-link" href={composerHref(composer)}>{credit}</a> : credit}</p>
-          </div>
-          {failed && (
-            <p className="inline-play-error" role="alert">
-              {t('播放中断，请检查网络。频繁切歌后可等一分钟重试。')}
-              <Button size="sm" variant="outline" onClick={() => useRecords.getState().play()}>{t('重试')}</Button>
-            </p>
-          )}
-          <InlineRecordTimeline />
-          <div className="piece-play listen-play" data-album="true" role="group" aria-label={t('播放控制')}>
-            <PlaybackModeButton />
-            <Button
-              className="album-skip"
-              size="icon"
-              variant="ghost"
-              aria-label={t('上一首')}
-              title={t('上一首')}
-              onClick={() => step(-1)}
-            >
-              <SkipBack aria-hidden fill="currentColor" />
+    <div className="piece-page">
+      <section className="music-desk listening-desk-view">
+        <div className="piece-identity">
+          <PieceHeading
+            cover={id}
+            priority
+            artist={byline}
+            title={fullTitle}
+          >
+            <div className="piece-meta">
+              <span>
+                {clock(seconds(id))}
+                {barCount > 0 ? ` · ${t('{0} 小节', barCount)}` : ''}
+              </span>
+            </div>
+          </PieceHeading>
+          <div className="piece-album">
+            <Button asChild variant="ghost" className="album-link">
+              <a href="/picks">
+                <ListMusic aria-hidden />
+                <span>{t('精选演奏')}</span>
+                <ArrowUpRight aria-hidden />
+              </a>
             </Button>
-            <RecordButton className="piece-toggle" />
-            <Button
-              className="album-skip"
-              size="icon"
-              variant="ghost"
-              aria-label={t('下一首')}
-              title={t('下一首')}
-              onClick={() => step(1)}
+            <Select
+              id="albumTrack"
+              aria-label={t('切换播放列表曲目')}
+              title={t('切换播放列表曲目')}
+              value={String(id)}
+              wrapperClassName="album-picker"
+              onValueChange={(value) => useRecords.getState().play(Number(value))}
+              valueLabel={`${pad(id + 1)} / ${pad(albums.length)}`}
             >
-              <SkipForward aria-hidden fill="currentColor" />
-            </Button>
-            <FavoriteButton score={albumInfo(id)} />
+              {albums.map((item, idx) => (
+                <SelectOption value={String(idx)} key={item.score}>
+                  {pad(idx + 1)}　{t(item.title)} · {item.opus}
+                </SelectOption>
+              ))}
+            </Select>
           </div>
           <div className="piece-options listen-options" role="group" aria-label={t('演奏工具')}>
-            <Button
-              className="listen-sheet-toggle"
-              variant="ghost"
-              aria-label={t('随奏谱')}
-              aria-pressed={sheet}
-              onClick={() => setSheet(!sheet)}
-            >
-              <FileMusic aria-hidden />
-              <span>{t('随奏谱')}</span>
-            </Button>
             <StandLink mode="record" id={album.score} />
             <Dialog.Root key={album.score}>
               <Dialog.Trigger asChild>
@@ -159,16 +130,27 @@ export default function Listening({
                   <div className="key-top">
                     <Dialog.Title>{t('移调这首作品')}</Dialog.Title>
                     <Dialog.Close asChild>
-                      <Button variant="ghost" size="icon" aria-label={t('关闭')}><X /></Button>
+                      <Button size="icon" variant="ghost" aria-label={t('关闭')}>
+                        <X />
+                      </Button>
                     </Dialog.Close>
                   </div>
-                  <Dialog.Description>{t('精选录音保留原调。打开作品后，可以同步调整乐谱、演奏和琴键。')}</Dialog.Description>
+                  <Dialog.Description>
+                    {t('精选录音保留原调。打开作品后，可以同步调整乐谱、演奏和琴键。')}
+                  </Dialog.Description>
                   <div className="key-actions">
-                    <Dialog.Close asChild><Button variant="ghost">{t('继续听原版')}</Button></Dialog.Close>
-                    <Button onClick={() => {
-                      openScore(album.score);
-                      useScoreStore.setState({ openTranspose: true });
-                    }}>{t('打开作品并移调')}<ArrowUpRight /></Button>
+                    <Dialog.Close asChild>
+                      <Button variant="ghost">{t('继续听原版')}</Button>
+                    </Dialog.Close>
+                    <Button
+                      onClick={() => {
+                        openScore(album.score);
+                        useScoreStore.setState({ openTranspose: true });
+                      }}
+                    >
+                      {t('打开作品并移调')}
+                      <ArrowUpRight aria-hidden />
+                    </Button>
                   </div>
                 </Dialog.Content>
               </Dialog.Portal>
@@ -183,24 +165,26 @@ export default function Listening({
               <SlidersHorizontal aria-hidden />
               <span>{t('换风格')}</span>
             </Button>
+            <ShareRecord key={id} index={id} />
           </div>
         </div>
-      </div>
-      {sheet && (
-        <Suspense fallback={<p role="progressbar" aria-busy="true">{t('正在准备随奏谱…')}</p>}>
-          <RecordSheet key={album.score} id={id} />
+        <Suspense
+          fallback={
+            <div className="desk-reader" data-expanded="false" aria-hidden="true">
+              <div className="score-book">
+                <div className="score-binding" />
+                <div className="score-ribbon" />
+                <div className="score-book-heading">
+                  <span className="score-book-title">{t(album.title)}</span>
+                </div>
+                <div className="preparing-score" />
+              </div>
+            </div>
+          }
+        >
+          <RecordSheet key={id} id={id} onSwitchStyle={() => openScore(album.score)} onBars={handleBars} />
         </Suspense>
-      )}
-      <p className="record-credit">
-        {'source' in album
-          ? <a href={album.source} target="_blank" rel="noreferrer">{album.credit}</a>
-          : <>Mutopia · {album.credit}</>}
-        {'shareAlike' in album && (
-          <> · <a href={`https://creativecommons.org/licenses/by-sa/${album.shareAlike}/`} target="_blank" rel="noreferrer">
-            CC BY-SA {album.shareAlike}
-          </a></>
-        )}
-      </p>
-    </section>
+      </section>
+    </div>
   );
 }

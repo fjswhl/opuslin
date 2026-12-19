@@ -127,7 +127,7 @@ export function useAlbumTracks(id: string | undefined, ready: boolean, busy: boo
         className="album-skip"
         size="icon"
         variant="ghost"
-        disabled={busy || !nextTrack}
+        disabled={busy || !ready || !nextTrack}
         aria-label={label}
         title={nextTrack ? `${label} · ${nextTrack.title}` : label}
         onClick={(event) => {

@@ -4,102 +4,24 @@ import { KeyName } from './KeySignature';
 import { StandLink } from './StandLink';
 import { useScoreArtwork } from '../repertoire/albumIndex';
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { ChevronDown, ChevronLeft, ChevronRight, Download, Expand, LoaderCircle, Pause, Play, Shrink } from 'lucide-react';
+import { ChevronDown, ChevronLeft, ChevronRight, Download, Expand, Shrink } from 'lucide-react';
 import { pianoPlayer } from '../../engine/instances';
 import { measureGrid, type MeasureTime } from '../../engine/scoreStructure';
 import { display, t } from '../../i18n';
 import { fmtTime, useStudioStore } from '../../store/useStudioStore';
 import { Button } from '../ui/button';
 import { Select, SelectOption } from '../ui/select';
-import { Slider } from '../ui/slider';
 import { Vinyl } from '../records/Artwork';
-import { PlaybackModeButton } from '../records/Listening';
 import { FollowScorePanel } from '../FollowScorePanel';
 import { useHarmony } from '../HarmonyAnalysis';
 import { atTime } from '../../engine/followScore';
 import { formatTakeModelLabel, getRubatoStyle } from '../../engine/performance/rubatoStyles';
 import { PlaybackKeyboard } from './PlaybackKeyboard';
+import { PieceHeading } from './PieceHeading';
 import { useReaderFullscreen } from './useReaderFullscreen';
 import type { useAlbumTracks } from './useAlbumTracks';
 
-function InlineScoreTimeline() {
-  const hasScore = useStudioStore((s) => Boolean(s.scoreMidi));
-  const liveActive = useStudioStore((s) => s.liveActive);
-  const seekTo = useStudioStore((s) => s.seekTo);
-  const seekRef = useRef<HTMLInputElement>(null);
-  const nowRef = useRef<HTMLSpanElement>(null);
-  const endRef = useRef<HTMLSpanElement>(null);
-
-  useEffect(() => {
-    let raf = 0;
-    const sync = () => {
-      const state = useStudioStore.getState();
-      const cur = pianoPlayer.getCurrentTime();
-      const dur = state.liveActive ? 0 : state.getActiveTrackData().duration;
-      if (seekRef.current && !state.liveActive) {
-        seekRef.current.max = String(dur || 100);
-        seekRef.current.value = String(Math.min(cur, dur));
-        seekRef.current.style.setProperty('--played', dur ? `${Math.min(100, (cur / dur) * 100)}%` : '0%');
-      }
-      if (nowRef.current) {
-        const curText = fmtTime(cur);
-        if (nowRef.current.textContent !== curText) nowRef.current.textContent = curText;
-      }
-      if (endRef.current) {
-        const endText = state.liveActive ? '—' : fmtTime(dur);
-        if (endRef.current.textContent !== endText) endRef.current.textContent = endText;
-      }
-      raf = requestAnimationFrame(sync);
-    };
-    raf = requestAnimationFrame(sync);
-    return () => cancelAnimationFrame(raf);
-  }, []);
-
-  return (
-    <div className="inline-timeline">
-      <Slider
-        ref={seekRef}
-        aria-label={t('播放位置')}
-        id="seekSlider"
-        min={0}
-        max={100}
-        step={0.1}
-        defaultValue={0}
-        disabled={!hasScore || liveActive}
-        onChange={(e) => seekTo(Number(e.target.value))}
-      />
-      <div className="inline-time-row">
-        <span ref={nowRef} id="timeTxt">00:00</span>
-        <span ref={endRef}>00:00</span>
-      </div>
-    </div>
-  );
-}
-
-export function PieceHeading({ artwork, cover, artist, title, children }: {
-  artwork: ReturnType<typeof useScoreArtwork>;
-  cover: number;
-  artist: ReactNode;
-  title: string;
-  children?: ReactNode;
-}) {
-  const parts = title.split(' · ').map((s) => s.trim()).filter(Boolean);
-  const mainTitle = parts[0] ?? title;
-  const subTitle = parts.slice(1).join(' · ');
-  return <>
-    <div className="piece-art">
-      <Vinyl {...(artwork ?? { id: cover, subtitle: cover === 4 ? 'Piano music' : undefined })} />
-    </div>
-    <div className="piece-name">
-      <p className="piece-byline">{artist}</p>
-      <div className="piece-title-stack" title={title}>
-        <h1>{mainTitle}</h1>
-        {subTitle && <p className="piece-subtitle">{subTitle}</p>}
-      </div>
-      {children}
-    </div>
-  </>;
-}
+export { PieceHeading };
 
 export function MusicDesk({
   title,
@@ -109,7 +31,6 @@ export function MusicDesk({
   queue,
   tracks,
   cover,
-  actions,
   transpose,
   footer,
   studio = false,
@@ -122,7 +43,6 @@ export function MusicDesk({
   tracks?: ReturnType<typeof useAlbumTracks>;
   cover: number;
   transpose?: KeyProps;
-  actions?: ReactNode;
   footer?: ReactNode;
   studio?: boolean;
 }) {
@@ -156,11 +76,8 @@ export function MusicDesk({
     [midi, clock, duration, layout],
   );
   const [position, move] = useState(0);
-  const [isStart, atStart] = useState(true);
   const { expanded, toggle, trigger } = useReaderFullscreen();
   const reader = useRef<HTMLDivElement>(null);
-  const disabled = busy || !ready;
-  const playLabel = !ready ? t('准备音色…') : playing ? t('暂停') : isStart ? t('播放全曲') : t('继续听');
   const count = bars.length;
   const idx = Math.min(count - 1, Math.max(0, position));
   // Measure score reader offset on narrow viewports so the score fits cleanly.
@@ -187,7 +104,6 @@ export function MusicDesk({
     function update() {
       const now = pianoPlayer.getCurrentTime();
       move(Math.max(0, atTime(bars, now)));
-      atStart(now < 0.08);
     }
     update();
     const timer = window.setInterval(update, 130);
@@ -200,7 +116,6 @@ export function MusicDesk({
     if (!bar) return;
     useStudioStore.getState().seekTo(bar.start);
     move(current + by);
-    atStart(bar.start < 0.08);
   }
   if (!count) return <p role="alert">{t('这份乐谱没有可跟随的小节。')}</p>;
   return (
@@ -225,26 +140,6 @@ export function MusicDesk({
           {(tracks?.playlistLink || album || tracks?.picker) && (
             <div className="piece-album">{tracks?.playlistLink ?? album}{tracks?.picker}</div>
           )}
-          <InlineScoreTimeline />
-          <div className="piece-play" data-album={!!tracks} role="group" aria-label={t('播放控制')}>
-            <PlaybackModeButton />
-            {tracks?.previous}
-            <Button
-              id="playBtn"
-              className="piece-toggle"
-              size="icon"
-              disabled={disabled}
-              aria-label={playLabel}
-              aria-keyshortcuts="Space"
-              title={`${playLabel} (Space)`}
-              onClick={() => useStudioStore.getState().togglePlay()}
-            >
-              {!ready ? <LoaderCircle aria-hidden className="spin" /> :
-                playing ? <Pause aria-hidden fill="currentColor" /> : <Play aria-hidden fill="currentColor" />}
-            </Button>
-            {tracks?.next}
-            {actions}
-          </div>
           {!ready && (
             <div className="desk-status muted" role="status">
               <span>{display(status)}</span>
