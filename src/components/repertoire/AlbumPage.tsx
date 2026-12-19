@@ -1,5 +1,6 @@
 import { useLayoutEffect, useState } from 'react';
-import { ArrowRight, BookOpen, ChevronDown, ChevronRight, Disc3, Play } from 'lucide-react';
+import { ArrowRight, BookOpen, ChevronDown, ChevronRight, Disc3, Play, Shuffle } from 'lucide-react';
+import { shuffleArray } from '../../engine/playlist';
 import { composerName } from '../../engine/presets';
 import { composerHref } from '../../navigation';
 import type { AlbumPlayback } from '../../store/useScoreStore';
@@ -60,7 +61,23 @@ export function AlbumPage({album, openScore, work, part = 0}: Props) {
     if (part > 0) jump(part);
   }, [part]);
   function play(score: Edition) {
-    openScore(score[0], true, { albumId: album.id, ids: playable, continuous: false });
+    openScore(score[0], true, {
+      albumId: album.id,
+      ids: playable,
+      continuous: true,
+      daCapo: album.daCapo && playable.length === tracks.length,
+    });
+  }
+  function playShuffledAlbum() {
+    if (!playable.length) return;
+    const order = shuffleArray(playable);
+    openScore(order[0], true, {
+      albumId: album.id,
+      ids: playable,
+      continuous: true,
+      mode: 'shuffle',
+      shuffleOrder: order,
+    });
   }
   return <article className="set-detail" onClickCapture={remember}>
     <header className="set-cover">
@@ -76,11 +93,16 @@ export function AlbumPage({album, openScore, work, part = 0}: Props) {
         </div>
         <div className="set-actions">
           <Button onClick={() => openScore(playable[0], true, {
-            albumId: album.id, ids: playable, continuous: true,
+            albumId: album.id, ids: playable, continuous: true, mode: 'sequential',
             daCapo: album.daCapo && playable.length === tracks.length,
           })} disabled={!playable.length}>
             <Play fill="currentColor" aria-hidden/>{t(playable.length > 1 ? '顺序播放' : '播放')}
           </Button>
+          {playable.length > 1 && (
+            <Button variant="outline" onClick={playShuffledAlbum}>
+              <Shuffle aria-hidden/>{t('随机播放')}
+            </Button>
+          )}
           {groups.length ? <Select aria-label={t('按作品号定位')} value=""
             valueLabel={t('按作品号定位')} onValueChange={value => {
               choose(Number(value));

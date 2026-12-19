@@ -3,9 +3,18 @@ import { create } from 'zustand';
 import { getPreset, label, composerName, type ScorePreset } from '../engine/presets';
 import { isDirectScoreFile, parseDirectScoreFile } from '../engine/scoreFormat';
 import type { ImportedScoreData } from '../engine/scoreImport';
+import { nextPlaybackMode, readPlaybackMode, savePlaybackMode } from '../engine/playlist';
 
 import type { KeyChoice } from '../engine/modes';
 import type { Transposition } from '../engine/transpose';
+
+export type PlaybackMode = 'sequential' | 'shuffle' | 'repeat-one';
+
+export interface QueueTrack {
+  id: string;
+  title: string;
+  subtitle?: string;
+}
 
 let revision = 0;
 const sources = new Map<string, string>();
@@ -40,8 +49,18 @@ export async function loadPresetSource(preset: ScorePreset, signal?: AbortSignal
 // backwards must work even after the last track or after cancelling autoplay.
 export interface AlbumPlayback {
   albumId?: string;
+  /** Built-in virtual playlist title (e.g., full-library radio, genre, era, composer). */
+  playlistTitle?: string;
+  /** Optional link back to the playlist source view. */
+  playlistHref?: string;
+  /** Optional explicit track entries for virtual playlists outside a single album. */
+  tracks?: QueueTrack[];
   ids: string[];
   continuous: boolean;
+  /** Optional explicit mode override when launching a queue (e.g. 'shuffle' or 'sequential'). */
+  mode?: PlaybackMode;
+  /** Shuffled playback order over `ids` so previous/next stays deterministic in shuffle mode. */
+  shuffleOrder?: string[];
   /** Return to the opening track once at the end of a complete performance. */
   daCapo?: boolean;
 }
@@ -61,11 +80,14 @@ interface ScoreState {
   playOnReady: boolean;
   startAtScoreTime?: number;
   albumPlayback?: AlbumPlayback;
+  playbackMode: PlaybackMode;
+  setPlaybackMode: (mode: PlaybackMode) => void;
+  cyclePlaybackMode: () => PlaybackMode;
   selectPreset: (id: string, play?: boolean, albumPlayback?: AlbumPlayback, startAtScoreTime?: number, requestedShift?: KeyChoice) => Promise<void>;
   importFile: (file: File, requestedShift?: KeyChoice) => Promise<boolean>;
 }
 
-export const useScoreStore = create<ScoreState>((set) => ({
+export const useScoreStore = create<ScoreState>((set, get) => ({
   lyCode: '',
   originalFile: null,
   selectedPresetId: 'short_etude',
@@ -75,6 +97,19 @@ export const useScoreStore = create<ScoreState>((set) => ({
   error: '',
   pipelineBusy: false,
   playOnReady: false,
+  playbackMode: readPlaybackMode(),
+
+  setPlaybackMode(mode) {
+    savePlaybackMode(mode);
+    set({ playbackMode: mode });
+  },
+
+  cyclePlaybackMode() {
+    const next = nextPlaybackMode(get().playbackMode);
+    savePlaybackMode(next);
+    set({ playbackMode: next });
+    return next;
+  },
 
   async importFile(file, requestedShift) {
     const request = ++revision;
@@ -119,7 +154,21 @@ export const useScoreStore = create<ScoreState>((set) => ({
 
   async selectPreset(id, play = false, albumPlayback, startAtScoreTime, requestedShift) {
     const request = ++revision;
-    set({ transposition: undefined, requestedShift, openTranspose: false, selectedPresetId: id, originalFile: null, importedScore: null, loading: true, error: '', playOnReady: play, albumPlayback, startAtScoreTime });
+    if (albumPlayback?.mode) savePlaybackMode(albumPlayback.mode);
+    set((state) => ({
+      transposition: undefined,
+      requestedShift,
+      openTranspose: false,
+      selectedPresetId: id,
+      originalFile: null,
+      importedScore: null,
+      loading: true,
+      error: '',
+      playOnReady: play,
+      albumPlayback,
+      startAtScoreTime,
+      playbackMode: albumPlayback?.mode ?? state.playbackMode,
+    }));
     try {
       const preset = await getPreset(id);
       if (request !== revision) return;

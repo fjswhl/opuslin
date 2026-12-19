@@ -7,6 +7,7 @@ import { getLiveSession, useStudioStore } from '../store/useStudioStore';
 import { t } from '../i18n';
 import type { MessageKey } from '../i18n/catalog';
 import type { Midi } from '@tonejs/midi';
+import type { Recording } from './ScoreNoteSeek';
 
 const kinds: Record<string, MessageKey> = {
   major: '大三和弦',
@@ -78,6 +79,53 @@ export function useHarmony(enabled: boolean) {
     update();
     return () => cancelAnimationFrame(frame);
   }, [times]);
+  return { midi, events, current: events[index], next: index >= 0 ? events[index + 1] : undefined };
+}
+
+export function useRecordingHarmony(enabled: boolean, recording?: Recording) {
+  const midi = recording?.midi ?? null;
+  const events = useMemo(
+    () => (enabled && midi ? analyzeHarmony(midi, []) : []),
+    [enabled, midi],
+  );
+  const times = useMemo(() => {
+    if (!midi || !events.length || !recording) return [];
+    const map = scoreToPerformanceTime(recording.notes);
+    let previous = 0;
+    return events.map((event) => {
+      const start = Math.max(previous, map(midi.header.ticksToSeconds(event.tick)));
+      const end = Math.max(start, map(midi.header.ticksToSeconds(event.end)));
+      previous = end;
+      return { start, end };
+    });
+  }, [midi, events, recording]);
+  const [index, setIndex] = useState(-1);
+  useEffect(() => {
+    if (!times.length || !recording) {
+      setIndex(-1);
+      return;
+    }
+    let frame = 0;
+    let last = -2;
+    function update() {
+      const now = recording!.time();
+      let lo = 0;
+      let hi = times.length;
+      while (lo < hi) {
+        const mid = (lo + hi) >>> 1;
+        if (times[mid].start <= now) lo = mid + 1;
+        else hi = mid;
+      }
+      const current = lo > 0 && now < times[lo - 1].end ? lo - 1 : -1;
+      if (last !== current) {
+        setIndex(current);
+        last = current;
+      }
+      frame = requestAnimationFrame(update);
+    }
+    update();
+    return () => cancelAnimationFrame(frame);
+  }, [times, recording]);
   return { midi, events, current: events[index], next: index >= 0 ? events[index + 1] : undefined };
 }
 export type Harmony = ReturnType<typeof useHarmony>;

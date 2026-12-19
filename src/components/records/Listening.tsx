@@ -1,9 +1,10 @@
 import { useEffect, useRef } from 'react';
-import { ChevronDown, ListMusic, LoaderCircle, Pause, Play, SkipBack, SkipForward } from 'lucide-react';
+import { ChevronDown, ListMusic, LoaderCircle, Pause, Play, Repeat, Repeat1, Shuffle, SkipBack, SkipForward } from 'lucide-react';
 import { t } from '../../i18n';
 import { linkUrl, standRoute } from '../../navigation';
 import { finishStart } from '../../store/playbackMetrics';
 import { recordHref } from '../../store/listeningHistory';
+import { useScoreStore, type PlaybackMode } from '../../store/useScoreStore';
 import {
   albumInfo, albums, applySeek, clock, currentTime, mediaControls, mountAudio, playbackFailed,
   recordAudio, savePosition, seconds, toggleRecord, useRecords,
@@ -13,6 +14,32 @@ import { Slider } from '../ui/slider';
 import { Jacket } from './Artwork';
 import { Caption, FavoriteButton } from './Collection';
 
+export function playbackModeMeta(mode: PlaybackMode) {
+  if (mode === 'shuffle') return { Icon: Shuffle, label: t('随机播放'), active: true };
+  if (mode === 'repeat-one') return { Icon: Repeat1, label: t('单曲循环'), active: true };
+  return { Icon: Repeat, label: t('顺序连播'), active: false };
+}
+
+export function PlaybackModeButton({ className }: { className?: string }) {
+  const mode = useScoreStore((s) => s.playbackMode);
+  const cycle = useScoreStore((s) => s.cyclePlaybackMode);
+  const { Icon, label, active } = playbackModeMeta(mode);
+  return (
+    <Button
+      className={className ? `playback-mode ${className}` : 'playback-mode'}
+      size="icon"
+      variant="ghost"
+      aria-label={t('播放模式：{0}（点击切换）', label)}
+      title={t('播放模式：{0}（点击切换）', label)}
+      data-mode={mode}
+      data-active={active}
+      onClick={() => cycle()}
+    >
+      <Icon aria-hidden />
+    </Button>
+  );
+}
+
 export function returnToResults(event: React.MouseEvent<HTMLAnchorElement>) {
   if (event.defaultPrevented || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey ||
     history.state?.listeningOrigin !== linkUrl(event.currentTarget) || history.length < 2) return;
@@ -20,7 +47,10 @@ export function returnToResults(event: React.MouseEvent<HTMLAnchorElement>) {
   history.back();
 }
 
-export function RecordAudio() {
+export function RecordAudio({ stand = false }: { stand?: boolean }) {
+  const id = useRecords((s) => s.index);
+  const title = t(albums[id].title);
+  useEffect(() => (stand ? undefined : mediaControls(id, title)), [id, title, stand]);
   useEffect(() => {
     const save = () => savePosition(true);
     const hide = () => { if (document.hidden) save(); };
@@ -38,7 +68,26 @@ export function RecordAudio() {
       onLoadedMetadata={applySeek}
       onTimeUpdate={() => savePosition()}
       onSeeked={() => savePosition(true)}
-      onEnded={() => useRecords.getState().pause()}
+      onEnded={() => {
+        const mode = useScoreStore.getState().playbackMode;
+        const { index } = useRecords.getState();
+        if (mode === 'repeat-one') {
+          useRecords.getState().seek(0);
+          useRecords.getState().play(index);
+          return;
+        }
+        if (mode === 'shuffle' && albums.length > 1) {
+          let next = index;
+          while (next === index) next = Math.floor(Math.random() * albums.length);
+          useRecords.getState().play(next);
+          return;
+        }
+        if (albums.length > 1) {
+          useRecords.getState().play((index + 1) % albums.length);
+          return;
+        }
+        useRecords.getState().pause();
+      }}
       onPlaying={() => {
         finishStart('record');
         useRecords.setState({ waiting: false });
@@ -61,12 +110,12 @@ export function RecordAudio() {
   );
 }
 
-export function RecordButton() {
+export function RecordButton({ className }: { className?: string }) {
   const playing = useRecords((s) => s.playing);
   const waiting = useRecords(s => s.waiting && s.playing);
   return (
     <Button
-      className="sample-play"
+      className={className ? `sample-play ${className}` : 'sample-play'}
       size="icon"
       aria-label={waiting ? t('取消加载') : playing ? t('暂停') : t('播放')}
       onClick={() => toggleRecord()}
@@ -116,13 +165,60 @@ function Progress() {
   );
 }
 
-export function RecordBar({ expanded, returnHref, stand }: { expanded: boolean; returnHref: string; stand: boolean }) {
+export function InlineRecordTimeline() {
+  const id = useRecords((s) => s.index);
+  const initial = seconds(id);
+  const slider = useRef<HTMLInputElement>(null);
+  const now = useRef<HTMLSpanElement>(null);
+  const end = useRef<HTMLSpanElement>(null);
+  useEffect(() => {
+    const audio = recordAudio();
+    if (!audio) return;
+    const update = () => {
+      const length = Number.isFinite(audio.duration) ? audio.duration : initial;
+      if (!slider.current || !now.current || !end.current) return;
+      slider.current.max = String(length);
+      slider.current.value = String(currentTime());
+      slider.current.style.setProperty('--played', (currentTime() / length) * 100 + '%');
+      now.current.textContent = clock(currentTime());
+      end.current.textContent = clock(length);
+    };
+    const events = ['loadedmetadata', 'timeupdate', 'seeked', 'emptied'];
+    events.forEach((name) => audio.addEventListener(name, update));
+    update();
+    return () => events.forEach((name) => audio.removeEventListener(name, update));
+  }, [initial, id]);
+  return (
+    <div className="inline-timeline">
+      <Slider
+        aria-label={t('播放位置')}
+        ref={slider}
+        min={0}
+        max={initial}
+        step={0.01}
+        defaultValue={0}
+        onChange={(e) => useRecords.getState().seek(e.currentTarget.valueAsNumber)}
+      />
+      <div className="inline-time-row">
+        <span ref={now}>0:00</span>
+        <span ref={end}>{clock(initial)}</span>
+      </div>
+    </div>
+  );
+}
+
+export function RecordBar({ expanded, returnHref }: { expanded: boolean; returnHref: string }) {
   const id = useRecords((s) => s.index);
   const failed = useRecords((s) => s.failed);
   const link = expanded ? returnHref : recordHref(id);
-  const title = t(albums[id].title);
-  useEffect(() => stand ? undefined : mediaControls(id, title), [id, title, stand]);
+  const mode = useScoreStore((s) => s.playbackMode);
   function next(direction: number) {
+    if (mode === 'shuffle' && albums.length > 1) {
+      let pick = id;
+      while (pick === id) pick = Math.floor(Math.random() * albums.length);
+      useRecords.getState().play(pick);
+      return;
+    }
     useRecords.getState().play((id + direction + albums.length) % albums.length);
   }
   useEffect(() => {
@@ -151,6 +247,7 @@ export function RecordBar({ expanded, returnHref, stand }: { expanded: boolean; 
         <FavoriteButton score={albumInfo(id)} />
       </div>
       <div className="preview-controls">
+        <PlaybackModeButton />
         <Button size="icon" variant="ghost" aria-label={t('上一首')} onClick={() => next(-1)}>
           <SkipBack fill="currentColor" />
         </Button>

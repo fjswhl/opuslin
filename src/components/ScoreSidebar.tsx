@@ -1,10 +1,8 @@
 import { cancelStart, finishStart } from '../store/playbackMetrics';
-import { useGuestAllowance } from './GuestAllowance';
 import { scoreIdentity, rememberedShift } from '../store/scoreKeys';
 import { changedKey, type KeyChoice } from '../engine/modes';
 import { transposeEdition, type Edition, type Transposition } from '../engine/transpose';
 import { compactScore } from '../engine/sheetLayout';
-import { Slider } from './ui/slider';
 import { t, display, getLocale } from '../i18n';
 import { useEffect, useRef, useState } from 'react';
 import { composerHref, currentPage } from '../navigation';
@@ -18,13 +16,12 @@ import { albumArt, scoreTitle, useAlbumIndex } from './repertoire/albumIndex';
 import { MusicDesk, PieceHeading } from './music/MusicDesk';
 import { useAlbumTracks } from './music/useAlbumTracks';
 import { AlbumLinks } from './repertoire/AlbumLinks';
-import { PlayerBar } from './TransportBar';
 import { TooltipProvider } from './ui/tooltip';
 import { pianoPlayer } from '../engine/instances';
 import { message, type DisplayText } from '../i18n';
 import { useScoreStore } from '../store/useScoreStore';
 import { useScores, label, composerName } from '../engine/presets';
-import { FileUp, Sparkles, AlertCircle, SlidersHorizontal, ArrowUpRight } from 'lucide-react';
+import { FileUp, AlertCircle, SlidersHorizontal, ArrowUpRight } from 'lucide-react';
 import { SaveControl } from './SaveControl';
 import { useStudioStore } from '../store/useStudioStore';
 
@@ -32,25 +29,20 @@ import {
   defaultModel,
   modelDownloadMiB,
   modelNames,
-  supportsLiveInterpretation,
   type Performance,
 } from '../engine/performance/types';
 import { suggestPopRubatoStyle, type RubatoStyleId } from '../engine/performance/rubatoStyles';
 import { Alert, AlertDescription } from './ui/alert';
 import { Button, buttonVariants } from './ui/button';
-import { Input } from './ui/input';
-import { Label } from './ui/label';
-import { Select, SelectOption } from './ui/select';
 import { Progress } from './ui/progress';
+import { Select, SelectOption } from './ui/select';
 
 import { RubatoStylePicker } from './RubatoStylePicker';
-import { VirtuosoStyle } from './VirtuosoStyle';
 
 export function ScoreSidebar({
-  onGenerated,
   publishableKey,
 }: {
-  onGenerated: () => void;
+  onGenerated?: () => void;
   publishableKey: string | null;
 }) {
   const { loading, error, importedScore, originalFile } = useScoreStore();
@@ -60,29 +52,14 @@ export function ScoreSidebar({
   const lyCode = useScoreStore((s) => s.lyCode);
   const model = useStudioStore((s) => s.model);
   const rubatoStyleId = useStudioStore((s) => s.rubatoStyleId);
-  const rubatoCfgScale = useStudioStore((s) => s.rubatoCfgScale);
   const setRubatoStyleId = useStudioStore((s) => s.setRubatoStyleId);
-  const setRubatoCfgScale = useStudioStore((s) => s.setRubatoCfgScale);
   const listeningTake = useStudioStore((s) => s.takes[0]);
-  const dexSteps = useStudioStore((s) => s.dexSteps);
-  const cfmSteps = useStudioStore((s) => s.cfmSteps);
-  const stepFactor = useStudioStore((s) => s.stepFactor);
-  const seed = useStudioStore((s) => s.seed);
-  const batchCount = useStudioStore((s) => s.batchCount);
-  const arpMs = useStudioStore((s) => s.arpMs);
   const busy = useStudioStore((s) => s.busy);
-  const progressMsg = useStudioStore((s) => s.progressMsg);
   const progressPct = useStudioStore((s) => s.progressPct);
   const errorMsg = useStudioStore((s) => s.errorMsg);
 
   const selectPreset = useScoreStore((s) => s.selectPreset);
   const importFile = useScoreStore((s) => s.importFile);
-  const setCfmSteps = useStudioStore((s) => s.setCfmSteps);
-  const setStepFactor = useStudioStore((s) => s.setStepFactor);
-  const setSeed = useStudioStore((s) => s.setSeed);
-  const setBatchCount = useStudioStore((s) => s.setBatchCount);
-  const setArpMs = useStudioStore((s) => s.setArpMs);
-  const runFullPipeline = useStudioStore((s) => s.runFullPipeline);
 
   const [localUrl, setLocalUrl] = useState('');
   useEffect(() => {
@@ -161,22 +138,27 @@ export function ScoreSidebar({
     history.back();
   }}>{t('取消加载')}</Button>;
   const tracks = useAlbumTracks(score?.id, ready, busy);
-  const position = playback?.ids.indexOf(selectedPresetId) ?? -1;
-  const queued = playback?.continuous && position >= 0
-    ? playback.ids.length - position - 1 + Number(!!playback.daCapo) : 0;
   useEffect(() => {
-    if (!ready || !queued || !playback) return;
+    if (!ready || !session) return;
     pianoPlayer.onScoreEnd = () => {
       const source = useScoreStore.getState();
-      const returning = playback.daCapo && position === playback.ids.length - 1;
-      const next = playback.ids[returning ? 0 : position + 1];
       const studio = useStudioStore.getState();
-      if (next && source.albumPlayback === playback && !source.loading && !studio.busy && !studio.liveActive && currentPage() === 'editor'
-        && source.selectedPresetId === selectedPresetId && studio.takes[0]?.id === session.id)
-        void source.selectPreset(next, true, returning ? { ...playback, continuous: false, daCapo: false } : playback);
+      if (
+        source.loading ||
+        studio.busy ||
+        studio.liveActive ||
+        currentPage() !== 'editor' ||
+        source.selectedPresetId !== selectedPresetId ||
+        studio.takes[0]?.id !== session.id
+      ) return;
+      if (source.playbackMode === 'repeat-one') {
+        studio.playFrom(0);
+        return;
+      }
+      tracks?.advance();
     };
     return () => { pianoPlayer.onScoreEnd = undefined; };
-  }, [ready, queued, playback, position, selectedPresetId, session]);
+  }, [ready, selectedPresetId, session, tracks]);
   useEffect(() => {
     const source = useScoreStore.getState();
     if (!ready || !pianoReady || !source.playOnReady || source.selectedPresetId !== selectedPresetId
@@ -409,17 +391,18 @@ export function ScoreSidebar({
     };
   }, [ready, listeningTake?.id]);
 
-  const handleFileUpload = async (event: React.ChangeEvent<HTMLInputElement>) => {
-    const file = event.currentTarget.files?.[0];
-    event.currentTarget.value = '';
-    if (file && !busy) await importFile(file);
-  };
-
   const handleDrop = async (e: React.DragEvent<HTMLDivElement>) => {
     e.preventDefault();
     setDragging(false);
     const file = e.dataTransfer.files?.[0];
     if (file && !busy) await importFile(file);
+  };
+
+  const handleFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    await importFile(file);
+    e.target.value = '';
   };
 
   const handleListeningStyleChange = async (nextStyleId: RubatoStyleId) => {
@@ -468,25 +451,7 @@ export function ScoreSidebar({
     }
   };
 
-  const trial = useGuestAllowance('render',publishableKey);
-  const canGenerate = !busy && !loading && !error && (Boolean(importedScore) || Boolean(lyCode.trim()));
-  const generate = (
-    <Button
-      id="renderBtn"
-      title={trial.hint}
-      variant="ghost"
-      aria-label={busy ? t('正在生成演奏…') + ' ' + Math.round(progressPct) + '%' : t('生成演奏')}
-      disabled={!canGenerate || !ready}
-      onClick={async () => {
-        if (!trial.allow()) return;
-        await runFullPipeline();
-        if (!useStudioStore.getState().errorMsg) onGenerated();
-      }}
-    >
-      <Sparkles aria-hidden className={busy ? 'spin' : ''} />
-      <span>{busy ? Math.round(progressPct) + '%' : t('生成演奏')}</span>
-    </Button>
-  );
+  const canSave = !busy && !loading && !error && (Boolean(importedScore) || Boolean(lyCode.trim()));
 
   return (
     <div
@@ -498,7 +463,6 @@ export function ScoreSidebar({
       onDragLeave={() => setDragging(false)}
       onDrop={handleDrop}
     >
-      {trial.gate}
       {ready ? (
         <TooltipProvider>
           {keyError && <p role="alert">{t('无法应用这次移调，已打开原谱。')}</p>}
@@ -517,22 +481,15 @@ export function ScoreSidebar({
             artist={byline}
             tracks={tracks}
             album={score && <AlbumLinks scores={[score.id]} albumId={playback?.albumId}/>}
-            queue={queued > 0 && playback && <Button size="sm" variant="ghost" className="cancel-queue"
-              onClick={() => useScoreStore.setState({albumPlayback: {...playback, continuous: false}})}>
-              {t('取消连播 · 余 {0} 首', queued)}
-            </Button>}
             cover={cover >= 0 ? cover : 4}
             actions={score ? <FavoriteButton score={score} /> : null}
             footer={
-              <>
-                {generate}
-                <Button asChild variant="ghost">
-                  <a href="/studio">
-                    <SlidersHorizontal aria-hidden />
-                    <span>{t('演奏室')}</span>
-                  </a>
-                </Button>
-              </>
+              <Button asChild variant="ghost">
+                <a href="/studio">
+                  <SlidersHorizontal aria-hidden />
+                  <span>{t('演奏室')}</span>
+                </a>
+              </Button>
             }
           />
           {listeningTake?.scoreBytes && listeningTake.model === 'rubato' && (
@@ -550,7 +507,6 @@ export function ScoreSidebar({
             />
           )}
           {!pianoReady && cancel}
-          <PlayerBar title={title} transposition={session.state} />
         </TooltipProvider>
       ) : failure || error ? (
         <Alert role="alert" variant="destructive">
@@ -634,137 +590,6 @@ export function ScoreSidebar({
         </Alert>
       )}
       <div className="piece-details">
-        <details className="disclosure advanced">
-          <summary>{t('高级演奏设置')}</summary>
-          <div className="advanced-settings">
-            <div className="field">
-              <Label htmlFor="performanceModel">{t('演奏模型')}</Label>
-              <Select
-                id="performanceModel"
-                wrapperClassName="w-full"
-                disabled={busy}
-                value={model}
-                onValueChange={(value) =>
-                  useStudioStore.getState().setModel(value as keyof typeof modelNames)
-                }
-              >
-                {Object.entries(modelNames).map(([id, name]) => (
-                  <SelectOption key={id} value={id}>
-                    {name}
-                  </SelectOption>
-                ))}
-              </Select>
-              {model !== 'pianoflow' && (
-                <small className="muted">
-                  {t('首次下载约 {0} MiB', modelDownloadMiB[model])}
-                </small>
-              )}
-            </div>
-
-            <div className="param-grid">
-              {model === 'dexter' && (
-                <label className="field wide">
-                  {t('扩散采样步数')}
-                  <Select
-                    wrapperClassName="w-full"
-                    value={dexSteps}
-                    onValueChange={(value) => useStudioStore.getState().setDexSteps(Number(value))}
-                  >
-                    <SelectOption value={32}>32 · DDIM</SelectOption>
-                    <SelectOption value={999}>999 · DDPM</SelectOption>
-                  </Select>
-                </label>
-              )}
-              {model === 'pianoflow' && (
-                <>
-                  <div className="field wide">
-                    <label htmlFor="cfmSteps" className="field-row">
-                      <span>{t('Flow Matching 步数')}</span>
-                      <output>{cfmSteps}</output>
-                    </label>
-                    <Slider
-                      min={4}
-                      max={20}
-                      step={1}
-                      id="cfmSteps"
-                      value={cfmSteps}
-                      onChange={(e) => setCfmSteps(Number(e.target.value))}
-                    />
-                  </div>
-                  <div className="field wide">
-                    <label htmlFor="stepFactor" className="field-row">
-                      <span>{t('演绎自由度')}</span>
-                      <output>{stepFactor.toFixed(2)}</output>
-                    </label>
-                    <Slider
-                      min={0.5}
-                      max={1.0}
-                      step={0.05}
-                      id="stepFactor"
-                      value={stepFactor}
-                      onChange={(e) => setStepFactor(Number(e.target.value))}
-                    />
-                  </div>
-                </>
-              )}
-              <div className="field">
-                <Label htmlFor="seed">{t('随机种子')}</Label>
-                <Input
-                  type="number"
-                  id="seed"
-                  value={seed}
-                  onChange={(e) => setSeed(Number(e.target.value) || 42)}
-                />
-              </div>
-              <div className="field">
-                <Label htmlFor="batchCount">{t('生成版本数')}</Label>
-                <Select
-                  id="batchCount"
-                  wrapperClassName="w-full"
-                  value={batchCount}
-                  onValueChange={(value) => setBatchCount(Number(value))}
-                >
-                  <SelectOption value={1}>{t('1 版')}</SelectOption>
-                  <SelectOption value={2}>{t('2 版')}</SelectOption>
-                  <SelectOption value={4}>{t('4 版')}</SelectOption>
-                  <SelectOption value={6}>{t('6 版')}</SelectOption>
-                  <SelectOption value={8}>{t('8 版')}</SelectOption>
-                </Select>
-              </div>
-              <div className="field wide">
-                <label htmlFor="arpMs" className="field-row">
-                  <span>{t('琶音滚奏时长')}</span>
-                  <output>{arpMs} ms</output>
-                </label>
-                <Slider
-                  min={100}
-                  max={400}
-                  step={10}
-                  id="arpMs"
-                  value={arpMs}
-                  onChange={(e) => setArpMs(Number(e.target.value))}
-                />
-              </div>
-            </div>
-
-            {model === 'rubato' && (
-              <RubatoStylePicker
-                idPrefix="advanced-rubato"
-                variant="panel"
-                value={rubatoStyleId}
-                onChange={(styleId) => void handleListeningStyleChange(styleId)}
-                disabled={busy}
-                switchingStyleId={switchingStyle}
-                switchingPct={switchingPct}
-                showIntensity
-                cfgScale={rubatoCfgScale}
-                onCfgScaleChange={setRubatoCfgScale}
-              />
-            )}
-            {supportsLiveInterpretation(model) && <VirtuosoStyle />}
-            {busy && progressMsg && <p>{display(progressMsg)}</p>}
-          </div>
-        </details>
         <details className="disclosure edition" open={error || failure ? true : undefined}>
           <summary>{t('乐谱与来源')}</summary>
           <div className="source-head">
@@ -867,7 +692,7 @@ export function ScoreSidebar({
               publishableKey={publishableKey}
               intent="editor"
               source={originalFile ?? lyCode}
-              disabled={!canGenerate}
+              disabled={!canSave}
             />
           )}
         </details>

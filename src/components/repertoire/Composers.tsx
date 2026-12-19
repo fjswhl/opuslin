@@ -5,6 +5,8 @@ import { useListReturn } from './useListReturn';
 import { lazy, Suspense, useMemo, useState } from 'react';
 import { ArrowLeft, ArrowRight, BookOpen, ChevronRight, Disc3, Play, Search, Shuffle } from 'lucide-react';
 import { label, useScores, type ComposerCatalogue } from '../../engine/presets';
+import { buildOrderedPlaylist, buildShuffledPlaylist } from '../../engine/playlist';
+import type { OpenScore } from './types';
 import { isChineseLocale, t, useLocale, type MessageKey } from '../../i18n';
 import { composerHref } from '../../navigation';
 import { Jacket } from '../records/Artwork';
@@ -35,7 +37,7 @@ interface Props {
   catalogue: ComposerCatalogue;
   search: string;
   preview: boolean;
-  openScore: (id: string, play: boolean) => void;
+  openScore: OpenScore;
 }
 interface Piece {
   id: string;
@@ -182,6 +184,53 @@ function ComposerPage({
     (!genre || track.genres?.includes(genre)) && (song?.(track.id) ?? terms.every((word) => track.searchable.includes(word)))), genre);
   const name = localized || full;
   const showWorks = !!author && (catalogue || !tracks.length);
+  const activePool = matches.length ? matches : tracks;
+  const playlistLabel = genre && Object.hasOwn(genres, genre)
+    ? `${name} · ${t(genres[genre])}`
+    : name;
+  function playComposerShuffled() {
+    if (activePool.length <= 1) {
+      if (activePool[0]) openScore(activePool[0].id, true);
+      return;
+    }
+    const built = buildShuffledPlaylist(
+      activePool.map((track) => ({
+        id: track.id,
+        title: track.name,
+        subtitle: track.album ? albumTitle(track.album, locale) : name,
+        composer: id,
+      })),
+      {
+        title: playlistLabel,
+        href: composerHref(id),
+        maxSize: 80,
+        diversifyComposers: false,
+      },
+    );
+    if (built) openScore(built.startId, true, built);
+  }
+  function playComposerTrack(trackId: string) {
+    if (matches.length <= 1) {
+      openScore(trackId, true);
+      return;
+    }
+    const built = buildOrderedPlaylist(
+      matches.map((track) => ({
+        id: track.id,
+        title: track.name,
+        subtitle: track.album ? albumTitle(track.album, locale) : name,
+        composer: id,
+      })),
+      {
+        title: playlistLabel,
+        href: composerHref(id),
+        maxSize: 100,
+        startId: trackId,
+      },
+    );
+    if (built) openScore(built.startId, true, { ...built, mode: undefined });
+    else openScore(trackId, true);
+  }
   return (
     <article className="composer-page">
       <header className="composer-hero">
@@ -205,9 +254,9 @@ function ComposerPage({
           )}
           {!!tracks.length && (
             <div className="set-actions">
-              <Button onClick={() => openScore(tracks[Math.floor(Math.random() * tracks.length)].id, true)}>
-                {tracks.length > 1 ? <Shuffle aria-hidden /> : <Play fill="currentColor" aria-hidden />}
-                {tracks.length > 1 ? t('随机听一首') : t('播放')}
+              <Button onClick={playComposerShuffled}>
+                {activePool.length > 1 ? <Shuffle aria-hidden /> : <Play fill="currentColor" aria-hidden />}
+                {activePool.length > 1 ? t('随机连播') : t('播放')}
               </Button>
               {author && (
                 <Button variant="outline" aria-pressed={catalogue} onClick={() => view(!catalogue)}>
@@ -306,7 +355,7 @@ function ComposerPage({
                   variant="secondary"
                   data-score={id}
                   aria-label={t('播放《{0}》', name)}
-                  onClick={() => openScore(id, true)}
+                  onClick={() => playComposerTrack(id)}
                 >
                   <Play fill="currentColor" aria-hidden />
                   <span>{t('播放')}</span>

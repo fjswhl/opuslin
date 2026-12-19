@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { Music2, Piano } from 'lucide-react';
 import { Midi } from '@tonejs/midi';
 import digests from '../../assets/score-playback/index.json';
 import { listeningEdition } from '../../engine/listeningEdition';
@@ -6,7 +7,7 @@ import { albums, recordAudio, seconds, useRecords } from '../../store/recordPlay
 import { t } from '../../i18n';
 import { Button } from '../ui/button';
 import { FollowScorePanel } from '../FollowScorePanel';
-import { useHarmony } from '../HarmonyAnalysis';
+import { HarmonyReadout, useRecordingHarmony } from '../HarmonyAnalysis';
 import type { Recording } from '../ScoreNoteSeek';
 import { PlaybackKeyboard } from '../music/PlaybackKeyboard';
 
@@ -36,8 +37,10 @@ export default function RecordSheet({ id }: { id: number }) {
   const [recording, setRecording] = useState<Recording>();
   const [failed, fail] = useState(false);
   const [attempt, retry] = useState(0);
+  const [showHarmony, setShowHarmony] = useState(false);
+  const [showKeys, setShowKeys] = useState(true);
   const playing = useRecords(s => s.playing);
-  const harmony = useHarmony(false);
+  const harmony = useRecordingHarmony(showHarmony, recording);
   const album = albums[id];
   useEffect(() => {
     const controller = new AbortController();
@@ -49,7 +52,38 @@ export default function RecordSheet({ id }: { id: number }) {
   }, [id, attempt]);
 
   return (
-    <div className="stage-paper desk-reader" data-expanded="false">
+    <div className="stage-paper desk-reader" data-expanded="false" data-keys={showKeys}>
+      <div className="record-sheet-head">
+        <div className="desk-tools">
+          <Button
+            className="desk-harmony"
+            size="sm"
+            variant="ghost"
+            aria-label={t('和声')}
+            aria-pressed={showHarmony}
+            title={showHarmony ? t('隐藏和声') : t('显示和声')}
+            onClick={() => setShowHarmony(!showHarmony)}
+          >
+            <Music2 /><span>{t('和声')}</span>
+          </Button>
+          <Button
+            className="desk-keys"
+            size="sm"
+            variant="ghost"
+            aria-label={t('琴键')}
+            aria-pressed={showKeys}
+            title={showKeys ? t('隐藏琴键') : t('显示琴键')}
+            onClick={() => setShowKeys(!showKeys)}
+          >
+            <Piano /><span>{t('琴键')}</span>
+          </Button>
+        </div>
+      </div>
+      {showHarmony && (
+        <div className="desk-harmony-bar">
+          <HarmonyReadout harmony={harmony} degrees={false} />
+        </div>
+      )}
       <div className="score-book">
         <div className="score-binding" aria-hidden="true" />
         <div className="score-ribbon" aria-hidden="true" />
@@ -62,7 +96,7 @@ export default function RecordSheet({ id }: { id: number }) {
           <p role="alert">{t('随奏谱加载失败。')} <Button variant="outline" size="sm" onClick={() => retry(n => n + 1)}>{t('重试')}</Button></p>
         ) : <p role="status">{t('正在准备随奏谱…')}</p>}
       </div>
-      {recording && <PlaybackKeyboard midi={recording.midi} notes={recording.notes} clock={recording.time} />}
+      {recording && showKeys && <PlaybackKeyboard midi={recording.midi} notes={recording.notes} clock={recording.time} />}
     </div>
   );
 }

@@ -97,7 +97,7 @@ export default function About() {
         <div className="about-intro">
           <h1 id="about-heading" className="kicker" tabIndex={-1}><i className="press-dot" />{t('关于谱林')}<span /></h1>
           <p className="about-title">{t('看见音乐')}</p>
-          <p className="about-lead">{t('谱林是一座可以听的钢琴曲库。选一首喜欢的作品，让乐谱跟着演奏翻页。也可以带上自己的谱子，试试不同的弹法。')}</p>
+          <p className="about-lead">{t('谱林是一座开放、交互式、可听可翻页的公共古典钢琴数字图书馆。在这里免费听全曲、跟谱看和声、用谱架自动翻页，也可以带上自己的谱子或录音。')}</p>
           <Prelude />
         </div>
         <Hills />

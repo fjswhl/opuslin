@@ -52,9 +52,21 @@
   line-height: 1.5;
   color: var(--ink-3);
 }
-.discover-section-head > [data-slot='button'] {
+.discover-section-head > [data-slot='button'],
+.discover-head-actions [data-slot='button'] {
   min-height: 44px;
+}
+.discover-section-head > [data-slot='button'] {
   color: var(--ink-2);
+}
+.discover-head-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.discover-head-actions [data-slot='button'] {
+  border-radius: 999px;
 }
 
 /* ---------- Layer 3: Listening Guides (2x2 Editorial Cards) ---------- */

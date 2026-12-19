@@ -149,7 +149,7 @@ export function App() {
   }, prepareRoute), []);
 
   const showFooter = page === 'picks' || canSearch || page === 'profile' || page === 'about' || page === 'notFound';
-  const showBar = showFooter || page === 'listen';
+  const showBar = showFooter;
   const compactFooter = canSearch && (Boolean(search) || (page !== 'library' && page !== 'records'));
   function openScore(id: string, play = false, playback?: AlbumPlayback, startAtScoreTime?: number) {
     // Only a complete, matching edition can use its own MP3 and score clock.
@@ -187,7 +187,7 @@ export function App() {
       className={
         'shell page-' +
         page +
-        (showBar || page === 'studio' || page==='editor' ? ' has-player' : '') +
+        (showBar || page === 'studio' ? ' has-player' : '') +
         (showFooter ? ' has-footer' : '') +
         (page === 'transcribe' ? ' is-transcriber' : '')
       }
@@ -195,7 +195,7 @@ export function App() {
       <a className="skip-link" href="#main-content">
         {t('跳至主内容')}
       </a>
-      <RecordAudio />
+      <RecordAudio stand={!!stand} />
       <RecordHeader
         page={page}
         detail={!!(albumId || workId || composerId)}
@@ -378,12 +378,12 @@ export function App() {
       </main>
       {showFooter && <SiteFooter compact={compactFooter} about={page === 'about'} />}
       {showBar &&
-        (studioPlayer && page !== 'listen' ? (
+        (studioPlayer ? (
           <Suspense fallback={null}>
             <StudioBar />
           </Suspense>
         ) : (
-          <RecordBar returnHref={returnHref} stand={!!stand} expanded={page === 'listen'} />
+          <RecordBar returnHref={returnHref} expanded={false} />
         ))}
     </div>
   );

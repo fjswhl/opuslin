@@ -18,7 +18,7 @@ def reveal(trigger):
 
 def download_score(page):
     """Check the actual file offered in the score credits, without rendering source."""
-    page.locator("#renderBtn:enabled").wait_for(timeout=120000)
+    page.locator(".music-desk:not(.piece-pending) #playBtn, #renderBtn:enabled").first.wait_for(state="visible", timeout=120000)
     link = page.locator("#sourceDownload")
     reveal(link)
     with page.expect_download() as download:
@@ -31,7 +31,7 @@ def upload_score(page, source):
         "name": "custom.ly", "mimeType": "text/plain", "buffer": source.encode()
     })
     page.locator('#presetSelect[data-value="custom"]').wait_for(state="attached")
-    page.locator("#renderBtn:enabled").wait_for(timeout=120000)
+    page.locator(".music-desk:not(.piece-pending) #playBtn, #renderBtn:enabled").first.wait_for(state="visible", timeout=120000)
 
 
 def choose_option(trigger, value):
@@ -42,12 +42,13 @@ def choose_option(trigger, value):
 
 def choose_language(page, value):
     trigger = page.locator(".locale-select")
-    trigger.wait_for(state="attached")
-    if trigger.is_visible():
-        choose_option(trigger, value)
-    elif trigger.get_attribute("data-value") != value:
-        page.locator(".menu-trigger").click()
-        page.locator(f'.menu-language [data-locale={json.dumps(str(value))}]').click()
+    if trigger.count() and trigger.first.is_visible():
+        choose_option(trigger.first, value)
+        return
+    if trigger.count() and trigger.first.get_attribute("data-value") == value:
+        return
+    page.locator(".menu-trigger").click()
+    page.locator(f'.menu-language [data-locale={json.dumps(str(value))}]').click()
 
 
 def midi_download(page):

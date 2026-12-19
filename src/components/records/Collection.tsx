@@ -1,9 +1,12 @@
 import { useState, useEffect } from 'react';
-import { ArrowUpRight, BookOpen, Heart, Pause, Play, X } from 'lucide-react';
+import { ArrowUpRight, BookOpen, Heart, LoaderCircle, Pause, Play, Shuffle, X } from 'lucide-react';
 import { getLocale, isChineseLocale, showsLocalizedComposer, t } from '../../i18n';
 import { localizeCatalogText } from '../../../catalog/composerLocales';
+import { composerName } from '../../engine/presets';
+import { buildShuffledPlaylist } from '../../engine/playlist';
 import { albums, clearRecent, clock, daily, matchingAlbums, openRecording, seconds, toggleRecord, useRecords } from '../../store/recordPlayer';
 import { recordHref } from '../../store/listeningHistory';
+import type { AlbumPlayback } from '../../store/useScoreStore';
 import { Button } from '../ui/button';
 import { Jacket, Vinyl } from './Artwork';
 
@@ -50,9 +53,16 @@ function lastPiece() {
       return { id: recent.id, title: recent.title, time };
   } catch {}
 }
-export function Discover({ search, openScore }: { search: string; openScore: (id: string) => void }) {
+export function Discover({
+  search,
+  openScore,
+}: {
+  search: string;
+  openScore: (id: string, play?: boolean, playback?: AlbumPlayback) => void;
+}) {
   const [index, choose] = useState(daily);
   const [resume, setResume] = useState(lastPiece);
+  const [roaming, setRoaming] = useState(false);
   useEffect(() => {
     const timer = window.setInterval(() => choose(daily()), 60000);
     return () => clearInterval(timer);
@@ -62,13 +72,42 @@ export function Discover({ search, openScore }: { search: string; openScore: (id
   const playing = useRecords((s) => s.playing && s.index === index);
   const recent = useRecords(s => s.playing ? undefined : s.recent[0]);
   const showResume = resume && (!recent || resume.id !== albums[recent.index].score) ? resume : undefined;
-  const resumeCount = Number(Boolean(recent)) + Number(Boolean(showResume));
+  const dockCount = 1 + Number(Boolean(recent)) + Number(Boolean(showResume));
   function clearLastPiece() {
     try {
       if (resume?.id) localStorage.removeItem('pianora.position.' + resume.id);
       localStorage.removeItem('pianora.lastPiece');
     } catch {}
     setResume(undefined);
+  }
+  async function startRandomLibrary() {
+    if (roaming) return;
+    setRoaming(true);
+    try {
+      const [{ loadAlbumIndex }, { piecesFor }] = await Promise.all([
+        import('../repertoire/albumIndex'),
+        import('../repertoire/browseIndex'),
+      ]);
+      const albumIdx = await loadAlbumIndex();
+      const { pieces } = piecesFor(albumIdx, locale);
+      const playlist = buildShuffledPlaylist(
+        pieces.map((p) => ({
+          id: p.id,
+          title: p.name,
+          subtitle: composerName(p.composer),
+          composer: p.composer,
+        })),
+        {
+          title: t('全库随心听'),
+          href: '/browse/all',
+          maxSize: 60,
+          diversifyComposers: true,
+        },
+      );
+      if (playlist) openScore(playlist.startId, true, playlist);
+    } finally {
+      setRoaming(false);
+    }
   }
   function showFeatured() { openRecording(index); }
   const order = matchingAlbums(search).filter(id => search || id !== index);
@@ -109,8 +148,30 @@ export function Discover({ search, openScore }: { search: string; openScore: (id
           </Button>
         </section>
       )}
-      {!search && resumeCount > 0 && (
-        <section className="resume-dock" data-count={resumeCount} aria-label={t('继续听')}>
+      {!search && (
+        <section className="resume-dock" data-count={dockCount} aria-label={t('继续听')}>
+          <div className="resume-card roam-card">
+            <Button
+              className="resume-piece"
+              variant="ghost"
+              disabled={roaming}
+              onClick={() => void startRandomLibrary()}
+            >
+              <span className="resume-emblem roam-emblem" aria-hidden="true">
+                {roaming ? <LoaderCircle className="spin" /> : <Shuffle />}
+              </span>
+              <span className="resume-body">
+                <span className="resume-meta">
+                  <span className="resume-tag">{t('随心漫游')}</span>
+                  <span className="resume-subtitle">{t('开放的古典钢琴数字图书馆')}</span>
+                </span>
+                <strong>{t('全库随心听 · 免费听全曲、跟谱看和声')}</strong>
+              </span>
+              <span className="resume-go" aria-hidden="true">
+                <Play fill="currentColor" />
+              </span>
+            </Button>
+          </div>
           {recent && (
             <div className="resume-card recent-spin">
               <Button
@@ -121,7 +182,7 @@ export function Discover({ search, openScore }: { search: string; openScore: (id
                 <Jacket id={recent.index} />
                 <span className="resume-body">
                   <span className="resume-meta">
-                    <span className="resume-tag">{t('唱片续播')}</span>
+                    <span className="resume-tag">{t('继续听')}</span>
                     <span className="resume-time">
                       {clock(recent.time)} / {clock(seconds(recent.index))}
                     </span>
@@ -163,7 +224,7 @@ export function Discover({ search, openScore }: { search: string; openScore: (id
                 </span>
                 <span className="resume-body">
                   <span className="resume-meta">
-                    <span className="resume-tag">{t('乐谱续播')}</span>
+                    <span className="resume-tag">{t('继续听')}</span>
                     <span className="resume-time">
                       {t('已听至 {0}', clock(showResume.time))}
                     </span>

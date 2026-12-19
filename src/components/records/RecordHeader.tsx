@@ -1,12 +1,27 @@
 import { useEffect, useRef, useState } from 'react';
-import { AudioLines, BookOpen, CodeXml, Disc3, Globe2, Info, Mail, LibraryBig, Menu, Mic, Plus, Search, User, Users, X } from 'lucide-react';
+import {
+  AudioLines,
+  BookOpen,
+  ChevronDown,
+  CodeXml,
+  Globe2,
+  Info,
+  Mail,
+  Menu,
+  Mic,
+  Plus,
+  Search,
+  SlidersHorizontal,
+  User,
+  Users,
+  X,
+} from 'lucide-react';
 import { Popover } from 'radix-ui';
-import { isChineseLocale, LOCALE_LABELS, setLocale, SUPPORTED_LOCALES, t, useLocale, type Locale } from '../../i18n';
+import { LOCALE_LABELS, setLocale, SUPPORTED_LOCALES, t, useLocale, type Locale } from '../../i18n';
 import { currentUrl, helpPath, linkUrl, pageTitles, type Page } from '../../navigation';
 import { AppAvailability } from '../AppAvailability';
 import { Button } from '../ui/button';
 import { Input } from '../ui/input';
-import { Select, SelectOption } from '../ui/select';
 
 type Props = {
   page: Page;
@@ -40,7 +55,13 @@ export function RecordHeader({
   const [searching, setSearching] = useState(false);
   const searchOpen = searching || (!detail && (catalogue || !!query));
   const [menuOpen, setMenuOpen] = useState(false);
+  const [toolsOpen, setToolsOpen] = useState(false);
   const searchRef = useRef<HTMLInputElement>(null);
+  const isToolPage =
+    page === 'identify' ||
+    page === 'transcribe' ||
+    (page === 'browse' && location.pathname === '/browse/scores');
+
   const goHome = (event: React.MouseEvent<HTMLAnchorElement>) => {
     resetSearch();
     setSearching(false);
@@ -48,8 +69,10 @@ export function RecordHeader({
   };
   useEffect(() => {
     setMenuOpen(false);
+    setToolsOpen(false);
     setSearching(false);
   }, [page, detail]);
+
   return (
     <header className="record-header" data-browse={!detail && canSearch} data-detail={detail}>
       <a
@@ -65,13 +88,20 @@ export function RecordHeader({
           {t('发现')}
           <i aria-hidden="true" />
         </a>
-        <a href="/browse" className="browse-nav library-nav" onClick={goHome}
-          aria-current={page === 'browse' || page === 'works' || page === 'albums' ? 'page' : undefined}>
+        <a
+          href="/browse"
+          className="library-nav"
+          onClick={goHome}
+          aria-current={
+            (page === 'browse' && location.pathname !== '/browse/scores') ||
+            page === 'works' ||
+            page === 'albums' ||
+            page === 'composers'
+              ? 'page'
+              : undefined
+          }
+        >
           {t('曲库')}
-          <i aria-hidden="true" />
-        </a>
-        <a href="/composers" onClick={goHome} className="wide-nav library-nav" aria-current={page === 'composers' ? 'page' : undefined}>
-          {!isChineseLocale(language) ? t('作曲家目录') : t('作曲家')}
           <i aria-hidden="true" />
         </a>
         <a
@@ -82,25 +112,64 @@ export function RecordHeader({
           {t('我的音乐')}
           <i aria-hidden="true" />
         </a>
+        <Popover.Root open={toolsOpen} onOpenChange={setToolsOpen}>
+          <Popover.Trigger asChild>
+            <Button
+              variant="ghost"
+              className="wide-nav nav-tools-trigger"
+              data-active={isToolPage || undefined}
+              aria-expanded={toolsOpen}
+            >
+              <span>{t('工具')}</span>
+              <ChevronDown size={14} aria-hidden="true" />
+              {isToolPage && <i aria-hidden="true" />}
+            </Button>
+          </Popover.Trigger>
+          <Popover.Portal>
+            <Popover.Content
+              align="start"
+              collisionPadding={10}
+              className="record-menu tools-menu"
+              sideOffset={8}
+              aria-label={t('音乐工具')}
+            >
+              <nav onClick={() => setToolsOpen(false)}>
+                <a href="/identify" aria-current={page === 'identify' ? 'page' : undefined}>
+                  <Mic />
+                  {t('听音识曲')}
+                </a>
+                <a href="/transcribe" aria-current={page === 'transcribe' ? 'page' : undefined}>
+                  <AudioLines />
+                  {t('听音扒谱')}
+                </a>
+                <Button variant="ghost" onClick={importScore} disabled={pipelineBusy}>
+                  <Plus />
+                  {t('导入乐谱 (.ly / .mid / MusicXML)')}
+                </Button>
+                <hr className="menu-divider" />
+                <a href="/browse/scores" onClick={goHome}>
+                  <SlidersHorizontal />
+                  {t('筛选曲谱')}
+                </a>
+                <a href="/composers" onClick={goHome}>
+                  <Users />
+                  {t('作曲家目录')}
+                </a>
+              </nav>
+            </Popover.Content>
+          </Popover.Portal>
+        </Popover.Root>
         {page === 'studio' && (
           <a
             href="/editor"
             className="edit-session"
-            aria-label={t(pageTitles.editor)}
-            title={t(pageTitles.editor)}
+            aria-label={t('返回听赏')}
+            title={t('返回听赏')}
           >
             <BookOpen size={15} aria-hidden="true" />
-            <span>{t(pageTitles.editor)}</span>
+            <span>{t('返回听赏')}</span>
           </a>
         )}
-        <a className="wide-nav" href="/identify" aria-current={page === 'identify' ? 'page' : undefined}>
-          {t('听音识曲')}
-          <i aria-hidden="true" />
-        </a>
-        <a className="wide-nav" href="/transcribe" aria-current={page === 'transcribe' ? 'page' : undefined}>
-          {!isChineseLocale(language) ? t('在线扒谱') : t('听音扒谱')}
-          <i aria-hidden="true" />
-        </a>
       </nav>
       <div className="header-tools">
         {canSearch && (!catalogue || detail) && (
@@ -120,24 +189,7 @@ export function RecordHeader({
             {searchOpen ? t('取消') : <Search />}
           </Button>
         )}
-        <Button className="record-import" variant="outline" disabled={pipelineBusy} onClick={importScore}>
-          <Plus />
-          {t('导入')}
-        </Button>
         <AppAvailability online={online} />
-        <Select
-          size="sm"
-          className="locale-select rounded-full"
-          aria-label={t('界面语言')}
-          value={language}
-          onValueChange={(value) => setLocale(value as Locale)}
-        >
-          {SUPPORTED_LOCALES.map((loc) => (
-            <SelectOption key={loc} value={loc} lang={loc}>
-              {LOCALE_LABELS[loc]}
-            </SelectOption>
-          ))}
-        </Select>
         {hasAccount && (
           <Button className="account-link" asChild variant="ghost" size="icon">
             <a href="/profile" aria-label={t('个人中心')} title={t('个人中心')}>
@@ -160,36 +212,37 @@ export function RecordHeader({
               aria-label={t('更多操作')}
             >
               <nav onClick={() => setMenuOpen(false)}>
-                <a className="menu-wide-dup" href="/browse" onClick={goHome}><LibraryBig />{t('曲库')}</a>
-                <a className="menu-wide-dup" href="/composers"><Users />{t('作曲家目录')}</a>
-                <Button className="menu-wide-dup" variant="ghost" onClick={importScore} disabled={pipelineBusy}>
-                  <Plus />
-                  {t('导入乐谱 (.ly / .mid / MusicXML)')}
-                </Button>
-                <a className="menu-wide-dup" href="/identify">
+                <a className="menu-mobile-only" href="/identify">
                   <Mic />
                   {t(pageTitles.identify)}
                 </a>
-                <a className="menu-wide-dup" href="/transcribe">
+                <a className="menu-mobile-only" href="/transcribe">
                   <AudioLines />
                   {t(pageTitles.transcribe)}
                 </a>
-                <a href="/browse/scores" onClick={goHome}><BookOpen />{t('筛选曲谱')}</a>
-                <a className={page === 'studio' ? 'menu-studio-edit' : undefined} href="/editor">
-                  <BookOpen />
-                  {t(pageTitles.editor)}
+                <Button className="menu-mobile-only" variant="ghost" onClick={importScore} disabled={pipelineBusy}>
+                  <Plus />
+                  {t('导入乐谱 (.ly / .mid / MusicXML)')}
+                </Button>
+                <a className="menu-mobile-only" href="/browse/scores" onClick={goHome}>
+                  <SlidersHorizontal />
+                  {t('筛选曲谱')}
                 </a>
-                <a href="/studio">
-                  <Disc3 />
-                  {t(pageTitles.studio)}
+                <a className="menu-mobile-only" href="/composers" onClick={goHome}>
+                  <Users />
+                  {t('作曲家目录')}
                 </a>
+                <hr className="menu-divider menu-mobile-only" />
                 {hasAccount && (
                   <a className="menu-account" href="/profile">
                     <User />
                     {t(pageTitles.profile)}
                   </a>
                 )}
-                <hr className="menu-divider" />
+                <a href="/about" aria-current={page === 'about' ? 'page' : undefined}>
+                  <Info aria-hidden />
+                  {t(pageTitles.about)}
+                </a>
                 <a href={helpPath(language)} target="_blank" rel="noopener noreferrer">
                   <Mail />
                   {t('联系与帮助')}
@@ -197,10 +250,6 @@ export function RecordHeader({
                 <a href="/licenses/" target="_blank" rel="noopener noreferrer">
                   <CodeXml />
                   {t('源代码与许可证')}
-                </a>
-                <a href="/about" aria-current={page === 'about' ? 'page' : undefined}>
-                  <Info aria-hidden />
-                  {t(pageTitles.about)}
                 </a>
               </nav>
               <div className="menu-language" role="group" aria-label={t('界面语言')}>

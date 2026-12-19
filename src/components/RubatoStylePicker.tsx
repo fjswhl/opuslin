@@ -59,8 +59,6 @@ export function RubatoStylePicker({
       <div className="rubato-head">
         <h3 className="rubato-title">
           <Sparkles size={15} aria-hidden="true" />
-          <span className="rubato-title-engine">OpuslinRubato</span>
-          <span>·</span>
           <span>{t('演奏气质')}</span>
         </h3>
         {switching && (

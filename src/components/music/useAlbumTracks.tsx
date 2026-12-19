@@ -1,53 +1,125 @@
-import { useEffect, useMemo, useRef } from 'react';
-import { SkipBack, SkipForward } from 'lucide-react';
+import { useCallback, useEffect, useMemo, useRef } from 'react';
+import { ArrowUpRight, ListMusic, SkipBack, SkipForward } from 'lucide-react';
+import { ensureShuffleOrder, resolveAdjacentTrack } from '../../engine/playlist';
 import { t, useLocale } from '../../i18n';
-import { useScoreStore } from '../../store/useScoreStore';
+import { useScoreStore, type AlbumPlayback } from '../../store/useScoreStore';
 import { trackTitle, useAlbumIndex } from '../repertoire/albumIndex';
 import { Button } from '../ui/button';
 import { Select, SelectOption } from '../ui/select';
 
+interface ResolvedTrack {
+  id: string;
+  title: string;
+  subtitle?: string;
+  number: number;
+}
+
 export function useAlbumTracks(id: string | undefined, ready: boolean, busy: boolean) {
   const locale = useLocale();
-  const { index } = useAlbumIndex(!!id);
   const playback = useScoreStore((s) => s.albumPlayback);
-  const album = playback?.albumId ? index?.byId.get(playback.albumId) : id ? index?.byScore.get(id) : undefined;
-  const tracks = useMemo(() => {
+  const mode = useScoreStore((s) => s.playbackMode);
+  const isPlaylist = Boolean(playback?.playlistTitle && playback.tracks && playback.tracks.length >= 2);
+  const { index } = useAlbumIndex(Boolean(id) && !isPlaylist);
+  const album = !isPlaylist
+    ? (playback?.albumId ? index?.byId.get(playback.albumId) : id ? index?.byScore.get(id) : undefined)
+    : undefined;
+
+  const tracks = useMemo<ResolvedTrack[]>(() => {
+    if (isPlaylist && playback?.tracks) {
+      return playback.tracks.map((track, i) => ({
+        id: track.id,
+        title: track.title,
+        subtitle: track.subtitle,
+        number: i + 1,
+      }));
+    }
     const chosen = new Set(playback?.ids);
     return (
       album?.tracks.flatMap((track, i) => {
         const score = track.scores.find((s) => s[0] === id || chosen.has(s[0])) ?? track.scores[0];
-        return score ? [{ id: score[0], title: [track.label, trackTitle(track, locale)].filter(Boolean).join(' '), number: i + 1 }] : [];
+        return score
+          ? [{
+              id: score[0],
+              title: [track.label, trackTitle(track, locale)].filter(Boolean).join(' '),
+              number: i + 1,
+            }]
+          : [];
       }) ?? []
     );
-  }, [id, album, locale, playback]);
-  const position = tracks.findIndex((s) => s.id === id);
+  }, [id, album, locale, playback, isPlaylist]);
+
+  const ids = useMemo(() => tracks.map((track) => track.id), [tracks]);
+  const position = id ? tracks.findIndex((s) => s.id === id) : -1;
   const focus = useRef('');
+
   useEffect(() => {
     if (!ready || !focus.current) return;
     const target = document.getElementById(focus.current);
-    if (document.activeElement === document.body)
+    if (document.activeElement === document.body) {
       (target?.matches(':enabled') ? target : document.getElementById('albumTrack'))?.focus({
         preventScroll: true,
       });
+    }
     focus.current = '';
   }, [ready]);
-  if (!id || !album || position < 0 || tracks.length < 2) return;
 
-  function play(next: string, origin: string, returning = false) {
-    if (busy || !ready || next === id) return;
-    focus.current = origin;
-    void useScoreStore.getState().selectPreset(next, true, {
-      albumId: playback?.albumId,
-      ids: tracks.map((track) => track.id),
-      continuous: !!playback?.continuous && !returning,
-      daCapo: playback?.daCapo && !returning,
+  const buildNextQueue = useCallback(
+    (nextId: string, opts?: { returning?: boolean; shuffleOrder?: string[] }): AlbumPlayback => {
+      const returning = !!opts?.returning;
+      const order =
+        opts?.shuffleOrder ??
+        (mode === 'shuffle' ? ensureShuffleOrder(ids, nextId, playback?.shuffleOrder) : playback?.shuffleOrder);
+      return {
+        albumId: isPlaylist ? undefined : (playback?.albumId ?? album?.id),
+        playlistTitle: isPlaylist ? playback?.playlistTitle : undefined,
+        playlistHref: isPlaylist ? playback?.playlistHref : undefined,
+        tracks: isPlaylist ? playback?.tracks : undefined,
+        ids,
+        continuous: !returning,
+        shuffleOrder: order,
+        daCapo: !isPlaylist && Boolean(playback?.daCapo ?? album?.daCapo) && !returning,
+      };
+    },
+    [album?.daCapo, album?.id, ids, isPlaylist, mode, playback?.albumId, playback?.daCapo, playback?.playlistHref, playback?.playlistTitle, playback?.shuffleOrder, playback?.tracks],
+  );
+
+  const playTrack = useCallback(
+    (nextId: string, origin: string, opts?: { returning?: boolean; shuffleOrder?: string[] }) => {
+      if (busy || !ready || !nextId || nextId === id) return;
+      focus.current = origin;
+      void useScoreStore.getState().selectPreset(nextId, true, buildNextQueue(nextId, opts));
+    },
+    [busy, ready, id, buildNextQueue],
+  );
+
+  const advance = useCallback(() => {
+    if (!id || tracks.length < 2) return false;
+    const activeMode = useScoreStore.getState().playbackMode;
+    if (activeMode === 'repeat-one') return false;
+    const step = resolveAdjacentTrack(ids, id, 1, activeMode, {
+      shuffleOrder: playback?.shuffleOrder,
+      daCapo: !isPlaylist && Boolean(playback?.daCapo ?? album?.daCapo),
+      automatic: true,
     });
-  }
+    if (!step.nextId || step.nextId === id) return false;
+    void useScoreStore.getState().selectPreset(
+      step.nextId,
+      true,
+      buildNextQueue(step.nextId, { returning: step.returning, shuffleOrder: step.shuffleOrder }),
+    );
+    return true;
+  }, [album?.daCapo, buildNextQueue, id, ids, isPlaylist, playback?.daCapo, playback?.shuffleOrder, tracks.length]);
+
+  if (!id || position < 0 || tracks.length < 2) return;
+
   function skip(direction: -1 | 1) {
-    const returning = !!playback?.continuous && playback.daCapo && position + direction === tracks.length;
-    const next = tracks[returning ? 0 : position + direction];
+    const step = resolveAdjacentTrack(ids, id!, direction, mode, {
+      shuffleOrder: playback?.shuffleOrder,
+      daCapo: !isPlaylist && Boolean(playback?.daCapo ?? album?.daCapo),
+    });
+    const nextTrack = step.nextId ? tracks.find((item) => item.id === step.nextId) : undefined;
     const buttonId = direction < 0 ? 'albumPrevious' : 'albumNext';
-    const label = t(direction < 0 ? '作品集上一首' : '作品集下一首');
+    const label = t(direction < 0 ? '上一首' : '下一首');
     const Icon = direction < 0 ? SkipBack : SkipForward;
     return (
       <Button
@@ -55,34 +127,68 @@ export function useAlbumTracks(id: string | undefined, ready: boolean, busy: boo
         className="album-skip"
         size="icon"
         variant="ghost"
-        disabled={busy || !next}
+        disabled={busy || !nextTrack}
         aria-label={label}
-        title={next ? label + ' · ' + next.title : label}
-        onClick={(event) => play(next.id, event.detail ? '' : buttonId, returning)}
+        title={nextTrack ? `${label} · ${nextTrack.title}` : label}
+        onClick={(event) => {
+          if (!nextTrack) return;
+          playTrack(nextTrack.id, event.detail ? '' : buttonId, {
+            returning: step.returning,
+            shuffleOrder: step.shuffleOrder,
+          });
+        }}
       >
         <Icon aria-hidden fill="currentColor" />
       </Button>
     );
   }
-  const pad = (n: number) => String(n).padStart(2, '0');
+
+  const totalCount = isPlaylist ? tracks.length : (album?.tracks.length ?? tracks.length);
+  const padWidth = totalCount >= 100 ? 3 : 2;
+  const pad = (n: number) => String(n).padStart(padWidth, '0');
   const current = tracks[position];
   const picker = (
     <Select
       id="albumTrack"
-      aria-label={t('切换作品集曲目')}
-      title={t('切换作品集曲目')}
+      aria-label={isPlaylist ? t('切换播放列表曲目') : t('切换作品集曲目')}
+      title={isPlaylist ? t('切换播放列表曲目') : t('切换作品集曲目')}
       value={id}
       disabled={busy}
       wrapperClassName="album-picker"
-      onValueChange={(value) => play(value, 'albumTrack')}
-      valueLabel={`${pad(current.number)} / ${pad(album.tracks.length)}`}
+      onValueChange={(value) => playTrack(value, 'albumTrack')}
+      valueLabel={`${pad(current.number)} / ${pad(totalCount)}`}
     >
       {tracks.map((track) => (
         <SelectOption value={track.id} key={track.id}>
-          {pad(track.number)}　{track.title}
+          {pad(track.number)}　{track.title}{track.subtitle ? ` · ${track.subtitle}` : ''}
         </SelectOption>
       ))}
     </Select>
   );
-  return { previous: skip(-1), next: skip(1), picker };
+
+  const playlistLink = isPlaylist && playback?.playlistTitle ? (
+    playback.playlistHref ? (
+      <Button asChild variant="ghost" className="album-link">
+        <a href={playback.playlistHref}>
+          <ListMusic aria-hidden />
+          <span>{t('播放列表 · {0}', playback.playlistTitle)}</span>
+          <ArrowUpRight aria-hidden />
+        </a>
+      </Button>
+    ) : (
+      <span className="playlist-label">
+        <ListMusic aria-hidden />
+        <span>{t('播放列表 · {0}', playback.playlistTitle)}</span>
+      </span>
+    )
+  ) : undefined;
+
+  return {
+    previous: skip(-1),
+    next: skip(1),
+    picker,
+    playlistLink,
+    isPlaylist,
+    advance,
+  };
 }

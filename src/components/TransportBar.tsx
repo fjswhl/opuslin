@@ -14,7 +14,7 @@ import {
   AudioWaveform,
   ChevronRight,
 } from 'lucide-react';
-import { formatTakeModelLabel } from '../engine/performance/rubatoStyles';
+import { formatTakeModelLabel, getRubatoStyle } from '../engine/performance/rubatoStyles';
 import { PIANO_PRESETS, HALL_IR_PRESETS } from '../engine/pianoAudio';
 import { pianoPlayer } from '../engine/instances';
 import { useStudioStore, fmtTime } from '../store/useStudioStore';
@@ -74,7 +74,8 @@ export function PlayerBar({ title, transposition }: { title: string; transpositi
   }, []);
 
   const trackName = base ? t('原谱演奏') : liveActive ? t("实时指挥") : track === 'score' && !finalTake ? t("原谱演奏")
-    : listening && activeTake ? formatTakeModelLabel(activeTake.model, activeTake.rubatoStyleId, t)
+    : listening && activeTake
+      ? (activeTake.model === 'rubato' ? t(getRubatoStyle(activeTake.rubatoStyleId).shortKey) : formatTakeModelLabel(activeTake.model, activeTake.rubatoStyleId, t))
     : track === 'pianoflow_raw' ? t("AI 演绎") : t("版本 {0}", takeLetter(Math.max(0, takeIndex)));
   return (
     <div className="player" data-playing={isPlaying} role="region" aria-label={t("播放")}>

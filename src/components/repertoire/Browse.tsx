@@ -1,7 +1,8 @@
 import { useMemo, type ReactNode } from 'react';
-import { ArrowUpRight, BookOpen, ChevronRight, Headphones, Pause, Play } from 'lucide-react';
+import { ArrowUpRight, BookOpen, ChevronRight, Headphones, Pause, Play, Shuffle } from 'lucide-react';
 import { isChineseLocale, t, useLocale, type MessageKey } from '../../i18n';
 import { localizeCatalogText } from '../../../catalog/composerLocales';
+import { buildOrderedPlaylist, buildShuffledPlaylist } from '../../engine/playlist';
 import { composerName } from '../../engine/presets';
 import { browseSubpath, composerHref } from '../../navigation';
 import { albums, toggleRecord, useRecords } from '../../store/recordPlayer';
@@ -55,7 +56,24 @@ function AlbumRow({album, openScore}: {album: Album; openScore: OpenScore}) {
   </div>;
 }
 
-function PieceRow({piece, openScore}: {piece: Piece; openScore: OpenScore}) {
+function toCandidates(list: readonly Piece[]) {
+  return list.map((p) => ({
+    id: p.id,
+    title: p.name,
+    subtitle: composerName(p.composer),
+    composer: p.composer,
+  }));
+}
+
+function PieceRow({
+  piece,
+  openScore,
+  playlist,
+}: {
+  piece: Piece;
+  openScore: OpenScore;
+  playlist?: { list: readonly Piece[]; title: string; href?: string };
+}) {
   const href = pieceHref(piece);
   const text = <span><strong>{piece.name}</strong>
     <small>{[composerName(piece.composer), piece.subtitle].filter(Boolean).join(' · ')}</small></span>;
@@ -67,6 +85,14 @@ function PieceRow({piece, openScore}: {piece: Piece; openScore: OpenScore}) {
       if (!piece.position && piece.album) {
         const ids = piece.album.tracks.flatMap(tr => tr.scores.length ? [tr.scores[0][0]] : []);
         openScore(ids[0], true, {albumId:piece.album.id, ids, continuous:true, daCapo:piece.album.daCapo});
+      } else if (playlist && playlist.list.length > 1) {
+        const built = buildOrderedPlaylist(toCandidates(playlist.list), {
+          title: playlist.title,
+          href: playlist.href,
+          startId: piece.id,
+        });
+        if (built) openScore(built.startId, true, { ...built, mode: undefined }, piece.cue?.at);
+        else openScore(piece.id, true, undefined, piece.cue?.at);
       } else openScore(piece.id, true, undefined, piece.cue?.at);
     }}/>
   </div>;
@@ -179,6 +205,15 @@ function Home({data, openScore}: {data: Catalogue; openScore: OpenScore}) {
     () => new Set([...data.index.composers.keys(), ...data.pieces.map(p => p.composer)].map(canonicalComposer)).size,
     [data],
   );
+  function shuffleAll() {
+    const built = buildShuffledPlaylist(toCandidates(data.pieces), {
+      title: t('全库随心听'),
+      href: '/browse/all',
+      maxSize: 60,
+      diversifyComposers: true,
+    });
+    if (built) openScore(built.startId, true, built);
+  }
   return <div className="browse-home">
     <header className="browse-hero">
       <div>
@@ -191,7 +226,13 @@ function Home({data, openScore}: {data: Catalogue; openScore: OpenScore}) {
           composerCount.toLocaleString(locale),
         )}</p>
       </div>
-      <Tools/>
+      <div className="browse-hero-actions">
+        <Button onClick={shuffleAll} disabled={!data.pieces.length}>
+          <Shuffle aria-hidden/>
+          {t('随心漫游')}
+        </Button>
+        <Tools/>
+      </div>
     </header>
     <section>
       <Heading href="/browse/all" label={t('全部曲目')}>{t('按体裁')}</Heading>
@@ -302,6 +343,30 @@ function Browser({data, pathname, openScore}: {data: Catalogue; pathname: string
       return p && (!view.genre || p.genres.includes(view.genre)) && (!view.period || p.periods.includes(view.period));
     })) : [];
   const list = sets ? complete : others;
+  const playlistPieces = first ? [first, ...others] : others;
+  const playlistLabel = [
+    artist ? composerName(artist) : '',
+    view.genre ? t(genres[view.genre]) : '',
+    view.period ? t(eras[view.period]) : '',
+  ].filter(Boolean).join(' · ') || title;
+  const playlistHref = pathname || '/browse/all';
+  const playShuffled = () => {
+    const built = buildShuffledPlaylist(toCandidates(playlistPieces), {
+      title: playlistLabel,
+      href: playlistHref,
+      maxSize: 60,
+      diversifyComposers: !artist,
+    });
+    if (built) openScore(built.startId, true, built);
+  };
+  const playOrdered = () => {
+    const built = buildOrderedPlaylist(toCandidates(playlistPieces), {
+      title: playlistLabel,
+      href: playlistHref,
+      maxSize: 100,
+    });
+    if (built) openScore(built.startId, true, built);
+  };
   const more = list.length > count && <Button className="browse-more" variant="outline"
     onClick={() => setView({...view, count:count+batch})}>{t('加载更多')} · {list.length-count}</Button>;
   const series = (items: Album[]) => <div className={'browse-rows browse-grid' + (items.length === 1 ? ' browse-grid-single' : '')}>{items.map(album =>
@@ -335,14 +400,33 @@ function Browser({data, pathname, openScore}: {data: Catalogue; pathname: string
         <section>
           <div className="browse-heading">
             <h2>{first ? t('更多{0}', title) : t('曲目列表')} <small>{others.length}</small></h2>
-            {genre && <Button variant="ghost" size="sm" aria-expanded={view.filters} aria-controls="browse-filters"
-              onClick={() => setView({...view, filters:!view.filters})}>
-              {view.filters ? t('收起筛选') : t('筛选')}<ChevronRight aria-hidden/>
-            </Button>}
+            <div className="browse-list-actions">
+              {playlistPieces.length > 1 && (
+                <>
+                  <Button size="sm" onClick={playShuffled}>
+                    <Shuffle aria-hidden/>
+                    {t('随机连播')}
+                  </Button>
+                  <Button size="sm" variant="outline" onClick={playOrdered}>
+                    <Play fill="currentColor" aria-hidden/>
+                    {t('顺序连播')}
+                  </Button>
+                </>
+              )}
+              {genre && <Button variant="ghost" size="sm" aria-expanded={view.filters} aria-controls="browse-filters"
+                onClick={() => setView({...view, filters:!view.filters})}>
+                {view.filters ? t('收起筛选') : t('筛选')}<ChevronRight aria-hidden/>
+              </Button>}
+            </div>
           </div>
           {view.filters && filters}
           <div className="browse-rows browse-grid">{others.slice(0,count).map(p =>
-            <PieceRow key={p.id} piece={p} openScore={openScore}/>)}</div>
+            <PieceRow
+              key={p.id}
+              piece={p}
+              openScore={openScore}
+              playlist={{ list: playlistPieces, title: playlistLabel, href: playlistHref }}
+            />)}</div>
           {!others.length && <p role="status" className="set-notice">{t('暂无匹配的可听曲目')}</p>}
           {more}
         </section>

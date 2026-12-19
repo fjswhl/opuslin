@@ -26,12 +26,12 @@
   .record-header[data-browse=true] .header-tools { grid-area:tools; }
   .record-header[data-browse=true] nav {
     grid-area:tabs; margin:0; width:100%; display:grid; gap:0;
-    grid-template-columns:repeat(4,minmax(0,1fr)); border-bottom:1px solid var(--line);
+    grid-template-columns:repeat(3,minmax(0,1fr)); border-bottom:1px solid var(--line);
   }
-  .record-header[data-browse=true] nav a.library-nav { display:grid; }
+  .record-header[data-browse=true] nav a.library-nav { display:inline-flex; }
   .record-header[data-browse=true] nav a { font-size:clamp(12px,3.5vw,14px); padding:0; min-height:44px; }
   html:not([lang^="zh"]) .record-header[data-browse=true] nav {
-    grid-template-columns:auto auto auto auto; justify-content:space-between;
+    grid-template-columns:repeat(3,minmax(0,1fr));
   }
   html:not([lang^="zh"]) .record-header[data-browse=true] nav a { font-size:clamp(11px,3.2vw,14px); }
   .record-header[data-browse=true] nav a[aria-current] > i { inset:auto 18% -1px; }
@@ -150,11 +150,9 @@
   .music-desk .piece-identity { display:contents; }
   .music-desk .piece-art { grid-column:1; grid-row:1; width:100%; }
   .music-desk .piece-name { min-width:0; grid-column:2; }
-  .piece-name h1 { margin:3px 0; font-size:clamp(1.25rem, 0.7rem + 3.4vw, 1.6875rem); line-height:1.26; text-wrap:pretty; }
-  .piece-name h1 .title-part { white-space:pre-wrap; }
-  .piece-name p { letter-spacing:0; }
+  .piece-name .piece-byline { letter-spacing:0; }
   .piece-name :is(.composer-link,.cancel-queue) { margin-block:-9px -7px; }
-  .music-desk .piece-album, .music-desk .piece-play, .music-desk .piece-identity > .muted { grid-column:1/-1; }
+  .music-desk .piece-album, .music-desk .inline-timeline, .music-desk .piece-play, .music-desk .piece-identity > .muted { grid-column:1/-1; }
   .music-desk .piece-album .album-link svg:last-child { display:none; }
   .music-desk .piece-options { grid-column:1/-1; order:2; margin-top:8px; }
   .music-desk .desk-reader { grid-column:1/-1; min-width:0; order:1; }
@@ -239,8 +237,14 @@
   }
   .page-editor .piece-identity { display:block; min-width:0; padding:0; grid-area:1/1; }
   .page-editor .piece-art { display:none; }
-  .page-editor .piece-name h1 { margin:2px 0; font-size:19px; line-height:1.2; text-wrap:pretty; }
+  .page-editor .piece-title-stack { height: auto; max-height: 54px; margin: 2px 0; }
+  .page-editor .piece-name h1 { margin:0; font-size:18px; line-height:1.22; }
+  .page-editor .piece-subtitle { font-size:12px; }
   .page-editor .piece-album .album-link svg { display:none; }
+  .page-editor .inline-timeline,
+  .listening-view .inline-timeline { margin-block: 2px 0; }
+  .page-editor .inline-timeline [data-slot=slider],
+  .listening-view .inline-timeline [data-slot=slider] { height: 22px; }
   .page-editor .piece-play { margin-block:2px 6px; }
   .page-editor .piece-play .piece-toggle { width:44px; height:44px; }
   .page-editor .piece-options { padding-top:2px; margin-top:0; }
@@ -255,11 +259,12 @@
   .listening-view[data-sheet=true] .listening-record { display:block; height:auto; }
   .listening-view[data-sheet=true] .listening-record .vinyl { display:none; }
   .listening-view[data-sheet=true] .record-info { display:block; text-align:left; }
-  .listening-view[data-sheet=true] .record-info h1 { font-size:20px; margin:2px 0; }
-  .listening-view .record-info :is(.album-actions,.version-choices) { gap:4px; margin:6px 0 0; }
-  .listening-view .record-info :is(.album-actions,.version-choices) > [data-slot=button] {
-    min-width:0; font-size:12px; line-height:1.2; white-space:normal; padding:4px 7px;
-  }
+  .listening-view[data-sheet=true] .record-heading-stack { height:auto; max-height:54px; gap:2px; margin:2px 0; }
+  .listening-view[data-sheet=true] .record-info h1 { font-size:20px; margin:0; }
+  .listening-view .record-info .listen-play { margin-block:4px 6px; }
+  .listening-view .record-info .listen-play .sample-play { width:44px; height:44px; }
+  .listening-view .record-info .listen-options { padding-top:4px; }
+  .listening-view .record-info .listen-options > [data-slot=button] { padding:3px 1px; gap:3px; font-size:11.5px; }
   .listening-view .stage-paper { width:100%; margin:0; padding:0; border:0; }
   .listening-view .record-credit { grid-column:1/-1; }
   .shell .record-bar, .shell .player {

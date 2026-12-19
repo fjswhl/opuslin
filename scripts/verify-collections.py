@@ -97,13 +97,15 @@ with sync_playwright() as pw:
             assert saved.value.suggested_filename == Path(expected['file']).name
             assert hashlib.sha256(Path(saved.value.path()).read_bytes()).hexdigest() == expected['sha256']
             # Automatic playback loads the model before mounting the editor actions.
-            expect(page.locator('#renderBtn')).to_be_enabled(timeout=90000)
+            expect(page.locator('.music-desk:not(.piece-pending) #playBtn')).to_be_visible(timeout=90000)
             expect(page.get_by_role('link',name='版本来源')).to_have_attribute('href', expected['sourceUrl'])
             opened.append(sample)
     if args.play:
         assert opened
+        page.locator('.piece-options a[href="/studio"]').click()
+        page.wait_for_url('**/studio', timeout=30000)
+        reveal(page.locator('#renderBtn'))
         page.locator('#renderBtn').click()
-        page.wait_for_url('**/studio', timeout=240000)
         page.get_by_role('button', name='查看谱面').click()
         expect(page.locator('.svg-sheet-page svg').first).to_be_visible(timeout=150000)
         page.get_by_role('button', name='音色与导出').click()

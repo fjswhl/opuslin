@@ -4,18 +4,20 @@ import {
   AudioLines,
   BookOpen,
   ChevronRight,
+  LoaderCircle,
   Mic,
   Play,
   Plus,
+  Shuffle,
   SlidersHorizontal,
 } from 'lucide-react';
 import showcase from '../../../catalog/works/discover-showcase.json';
+import { buildShuffledPlaylist } from '../../engine/playlist';
 import { composerName } from '../../engine/presets';
 import { t, useLocale } from '../../i18n';
 import type { MessageKey } from '../../i18n/catalog';
 import { composerHref } from '../../navigation';
 import type { AlbumPlayback } from '../../store/useScoreStore';
-import { loadAlbumIndex } from '../repertoire/albumIndex';
 import { Button } from '../ui/button';
 import { Jacket } from './Artwork';
 import type { EditionArt } from './coverDesign';
@@ -70,10 +72,42 @@ const quickGenres: readonly [string, MessageKey][] = [
 export default function DiscoverShowcase({ openScore, importScore, pipelineBusy }: Props) {
   const locale = useLocale();
   const [startingCycle, setStartingCycle] = useState('');
+  const [roaming, setRoaming] = useState(false);
+
+  async function startRandomAll() {
+    if (roaming) return;
+    setRoaming(true);
+    try {
+      const [{ loadAlbumIndex }, { piecesFor }] = await Promise.all([
+        import('../repertoire/albumIndex'),
+        import('../repertoire/browseIndex'),
+      ]);
+      const index = await loadAlbumIndex();
+      const { pieces } = piecesFor(index, locale);
+      const playlist = buildShuffledPlaylist(
+        pieces.map((p) => ({
+          id: p.id,
+          title: p.name,
+          subtitle: composerName(p.composer),
+          composer: p.composer,
+        })),
+        {
+          title: t('全库随心听'),
+          href: '/browse/all',
+          maxSize: 60,
+          diversifyComposers: true,
+        },
+      );
+      if (playlist) openScore(playlist.startId, true, playlist);
+    } finally {
+      setRoaming(false);
+    }
+  }
 
   async function playCycle(cycleId: string) {
     setStartingCycle(cycleId);
     try {
+      const { loadAlbumIndex } = await import('../repertoire/albumIndex');
       const index = await loadAlbumIndex();
       const album = index.cycles.get(cycleId);
       if (!album) return;
@@ -248,12 +282,23 @@ export default function DiscoverShowcase({ openScore, importScore, pipelineBusy 
               )}
             </p>
           </div>
-          <Button asChild variant="outline" size="sm">
-            <a href="/browse">
-              {t('浏览曲库')}
-              <ChevronRight aria-hidden />
-            </a>
-          </Button>
+          <div className="discover-head-actions">
+            <Button
+              variant="secondary"
+              size="sm"
+              disabled={roaming}
+              onClick={() => void startRandomAll()}
+            >
+              {roaming ? <LoaderCircle className="spin" aria-hidden /> : <Shuffle aria-hidden />}
+              {t('随机听全库')}
+            </Button>
+            <Button asChild variant="outline" size="sm">
+              <a href="/browse">
+                {t('浏览曲库')}
+                <ChevronRight aria-hidden />
+              </a>
+            </Button>
+          </div>
         </div>
 
         <div className="discover-subblock">
@@ -353,7 +398,7 @@ export default function DiscoverShowcase({ openScore, importScore, pipelineBusy 
             </div>
             <h3>{t('带上你的乐谱，或从录音开始')}</h3>
             <p>
-              {t('在浏览器中直接导入乐谱生成演奏、从钢琴录音提取乐谱，或按调性与难度精确筛选曲库。')}
+              {t('在浏览器中免费导入自己的乐谱、听音识别钢琴曲目，或从录音自动提取乐谱。')}
             </p>
           </div>
           <div className="workshop-actions">

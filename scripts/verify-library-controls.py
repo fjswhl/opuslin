@@ -17,7 +17,7 @@ def frontend(route):
         file = temp/'frontend'/path[1:]
         if file.is_file():
             return route.fulfill(path=file)
-    elif path in ('/', '/profile', '/transcribe', '/editor', '/records', '/browse'):
+    elif path in ('/', '/profile', '/transcribe', '/editor', '/studio', '/records', '/browse'):
         file = temp/'frontend'/'index.html'
         if file.is_file():
             return route.fulfill(path=file)
@@ -92,6 +92,10 @@ with sync_playwright() as pw:
     # permit normal playback and cannot cause a verification email.
     guest.evaluate("""localStorage.setItem('opuslin.guest.render', Math.floor(Date.now()/86400000)+'/3')""")
     guest.goto(base+'/editor',wait_until='domcontentloaded')
+    studio_link = guest.locator('.piece-options a[href="/studio"]')
+    expect(studio_link).to_be_visible(timeout=90000)
+    studio_link.click()
+    guest.locator('.studio-advanced summary').click()
     render = guest.locator('#renderBtn')
     expect(render).to_be_enabled(timeout=90000)
     render.click()
