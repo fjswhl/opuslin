@@ -3,7 +3,7 @@ import { useScoreRangeSelection } from './scoreRangeSelection';
 import { useScoreTimeline, ScoreNoteTargets, type Recording } from './ScoreNoteSeek';
 import { HarmonyLabels, useHarmonyLayout, type Harmony } from './HarmonyAnalysis';
 import { t } from '../i18n';
-import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
+import { memo, useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { compactScore, singleSystemScore, watchScoreHeight, watchScoreWidth } from '../engine/sheetLayout';
 import { animateCursor, cursorPaths } from '../engine/scoreCursor';
 import { atTime, followTimeline, readFollowScore, rowDrawings, type FollowScore } from '../engine/followScore';
@@ -24,9 +24,10 @@ type Cue = ReturnType<typeof followTimeline>[number]['cues'][number];
 
 // A keyed system stays mounted when the preview becomes the current line.
 // Keep both layers for that line only, even during rests between its notes.
-export const SystemImages = memo(function SystemImages({ row, page, pageBox, book, cue, instant, fail }: {
-  row: SystemRow; page: string; pageBox: number[]; book: boolean; cue?: Cue; instant?: boolean; fail: () => void;
+export const SystemImages = memo(function SystemImages({ row, page, pageBox, book, cue, active, instant, fail }: {
+  row: SystemRow; page: string; pageBox: number[]; book: boolean; cue?: Cue; active?: boolean; instant?: boolean; fail: () => void;
 }) {
+  const clipId = useId();
   const [image, setImage] = useState<RowImage>();
   useLayoutEffect(() => {
     let mounted = true;
@@ -68,15 +69,28 @@ export const SystemImages = memo(function SystemImages({ row, page, pageBox, boo
   if (!image) return null;
   const width = row.right - row.left + 4, height = row.bottom - row.top;
   const [x, y, w, h] = image.box;
+  const hasCue = Boolean(cue && cue.right > cue.left);
+  const compact = isCompactAudioDevice();
   return <>
     <svg x={row.left-3} y={row.top-0.7} width={width} height={height+1.4}
       viewBox={`${row.left-3} ${row.top-0.7} ${width} ${height+1.4}`} overflow="hidden">
       <image href={image.original} onError={image.onError} x={x} y={y} width={w} height={h} />
     </svg>
-    {cue && cue.right > cue.left && <g key={instant || isCompactAudioDevice() ? 'live' : cue.moment} className="follow-note"
-      data-onset={cue.moment} aria-hidden="true" pointerEvents="none">
-      <svg x={cue.left} y={row.top} width={cue.right - cue.left} height={height}
-        viewBox={`${cue.left} ${row.top} ${cue.right - cue.left} ${height}`} overflow="hidden">
+    {compact && (active || hasCue) ? (
+      <g className={hasCue ? 'follow-note' : undefined} data-onset={hasCue ? cue!.moment : undefined}
+        aria-hidden="true" pointerEvents="none">
+        <defs>
+          <clipPath id={clipId}>
+            <rect x={hasCue ? cue!.left : row.left} y={row.top} width={hasCue ? cue!.right - cue!.left : 0} height={height} />
+          </clipPath>
+        </defs>
+        <image href={image.highlighted} onError={image.onError} x={x} y={y} width={w} height={h}
+          clipPath={`url(#${clipId})`} />
+      </g>
+    ) : hasCue && <g key={instant ? 'live' : cue!.moment} className="follow-note"
+      data-onset={cue!.moment} aria-hidden="true" pointerEvents="none">
+      <svg x={cue!.left} y={row.top} width={cue!.right - cue!.left} height={height}
+        viewBox={`${cue!.left} ${row.top} ${cue!.right - cue!.left} ${height}`} overflow="hidden">
         <image href={image.highlighted} onError={image.onError} x={x} y={y} width={w} height={h} />
       </svg>
     </g>}
@@ -141,8 +155,7 @@ function ScoreWindow({ score, sources, fail, harmony, degrees, onTimeline, recor
     const motion = system.current && cursor.current && path?.length
       ? animateCursor(system.current, cursor.current, path) : null;
     let frame = 0, lastTime = -1, lastBar = -1, lastCue = -1;
-    function tick() {
-      frame = requestAnimationFrame(tick);
+    function syncNow() {
       const now = recording?.time() ?? pianoPlayer.getCurrentTime();
       // Follow the media clock through buffering, pauses and seeks.
       motion?.sync(now, recording ? null : pianoPlayer.playbackOriginMs);
@@ -159,12 +172,22 @@ function ScoreWindow({ score, sources, fail, harmony, degrees, onTimeline, recor
           ? current : { index: barIndex, cueIndex });
       }
     }
-    tick();
+    function tick() {
+      syncNow();
+      frame = requestAnimationFrame(tick);
+    }
+    syncNow();
+    const unsub = recording ? null : pianoPlayer.subscribeClock(syncNow);
+    const shouldAnimate = isPlaying || liveStatus !== null || Boolean(recording);
+    if (shouldAnimate) {
+      frame = requestAnimationFrame(tick);
+    }
     return () => {
-      cancelAnimationFrame(frame);
+      unsub?.();
+      if (frame) cancelAnimationFrame(frame);
       motion?.dispose();
     };
-  }, [timeline, path, selection.pinned, labels, degrees, recording]);
+  }, [timeline, path, selection.pinned, labels, degrees, recording, isPlaying, liveStatus]);
   const panel = useRef<HTMLDivElement>(null);
   const selectButton = useRef<HTMLButtonElement>(null);
   function clearSelection() {
@@ -237,7 +260,7 @@ function ScoreWindow({ score, sources, fail, harmony, degrees, onTimeline, recor
             aria-label={t("第 {0} 行钢琴谱", rowIndex + 1)} data-row={rowIndex + 1} data-current={here}
             viewBox={`${row.left - 3} ${row.top - 0.7 - band} ${width} ${height + 1.4 + band}`}>
             <SystemImages row={row} page={sources[row.page]} pageBox={score.pages[row.page].box}
-              book={book} cue={here ? cue : undefined} fail={fail} />
+              book={book} cue={here ? cue : undefined} active={here} fail={fail} />
             {band > 0 && <rect x={row.left-3} y={row.top-band-0.7} width={width} height={band} fill="white" />}
             {harmonyBand > 0 && <HarmonyLabels labels={labels[rowIndex]} y={row.top-1.1} current={here ? harmony.current : undefined} degrees={degrees} />}
             {rowMarks.length > 0 && <g className="pencil" aria-hidden="true">

@@ -52,6 +52,7 @@ export function useHarmony(enabled: boolean) {
       return { start, end };
     });
   }, [midi, events, track, take, live]);
+  const isPlaying = useStudioStore((s) => s.isPlaying);
   const [index, setIndex] = useState(-1);
   useEffect(() => {
     if (!times.length) {
@@ -60,7 +61,7 @@ export function useHarmony(enabled: boolean) {
     }
     let frame = 0,
       last = -2;
-    function update() {
+    function syncOnce() {
       const now = pianoPlayer.getCurrentTime();
       let lo = 0,
         hi = times.length;
@@ -74,11 +75,21 @@ export function useHarmony(enabled: boolean) {
         setIndex(current);
         last = current;
       }
+    }
+    function update() {
+      syncOnce();
       frame = requestAnimationFrame(update);
     }
-    update();
-    return () => cancelAnimationFrame(frame);
-  }, [times]);
+    syncOnce();
+    const unsub = pianoPlayer.subscribeClock(syncOnce);
+    if (isPlaying || live) {
+      frame = requestAnimationFrame(update);
+    }
+    return () => {
+      unsub();
+      if (frame) cancelAnimationFrame(frame);
+    };
+  }, [times, isPlaying, live]);
   return { midi, events, current: events[index], next: index >= 0 ? events[index + 1] : undefined };
 }
 

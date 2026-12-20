@@ -68,19 +68,38 @@ export function PlayerBar({
   const finalTake = Boolean(activeTake?.finalMidi);
 
   // Update seek bar & clock via direct DOM refs -> zero React re-renders during playback.
+  // Only run rAF while playing or live-streaming, and diff quantized slider values so
+  // mobile 120 Hz displays don't force continuous style/GPU repaints when paused or unchanged.
   const seekRef = useRef<HTMLInputElement>(null);
   const nowRef = useRef<HTMLSpanElement>(null);
   const endRef = useRef<HTMLSpanElement>(null);
   useEffect(() => {
     let raf = 0;
-    const syncClock = () => {
+    let lastMax = '';
+    let lastVal = '';
+    let lastPct = '';
+    const syncOnce = () => {
       const state = useStudioStore.getState();
       const cur = pianoPlayer.getCurrentTime();
       const dur = state.liveActive ? 0 : state.getActiveTrackData().duration;
       if (seekRef.current && !state.liveActive) {
-        seekRef.current.max = String(dur || 100);
-        seekRef.current.value = String(Math.min(cur, dur));
-        seekRef.current.style.setProperty('--played', dur ? Math.min(100, cur / dur * 100) + '%' : '0%');
+        const nextMax = String(dur || 100);
+        if (nextMax !== lastMax) {
+          lastMax = nextMax;
+          seekRef.current.max = nextMax;
+        }
+        const clamped = Math.min(cur, dur);
+        const nextVal = (Math.round(clamped * 10) / 10).toFixed(1);
+        if (nextVal !== lastVal) {
+          lastVal = nextVal;
+          seekRef.current.value = nextVal;
+        }
+        const pctNum = dur ? Math.min(100, (clamped / dur) * 100) : 0;
+        const nextPct = `${(Math.round(pctNum * 5) / 5).toFixed(1)}%`;
+        if (nextPct !== lastPct) {
+          lastPct = nextPct;
+          seekRef.current.style.setProperty('--played', nextPct);
+        }
       }
       if (nowRef.current) {
         const curText = fmtTime(cur);
@@ -90,11 +109,21 @@ export function PlayerBar({
         const endText = state.liveActive ? '—' : fmtTime(dur);
         if (endRef.current.textContent !== endText) endRef.current.textContent = endText;
       }
-      raf = requestAnimationFrame(syncClock);
     };
-    raf = requestAnimationFrame(syncClock);
-    return () => cancelAnimationFrame(raf);
-  }, []);
+    const tick = () => {
+      syncOnce();
+      raf = requestAnimationFrame(tick);
+    };
+    syncOnce();
+    const unsub = pianoPlayer.subscribeClock(syncOnce);
+    if (isPlaying || liveActive) {
+      raf = requestAnimationFrame(tick);
+    }
+    return () => {
+      unsub();
+      if (raf) cancelAnimationFrame(raf);
+    };
+  }, [isPlaying, liveActive, pieceId, track, activeTake?.id]);
 
   const trackName = base ? t('原谱演奏') : liveActive ? t("实时指挥") : track === 'score' && !finalTake ? t("原谱演奏")
     : listening && activeTake

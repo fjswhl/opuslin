@@ -404,7 +404,7 @@ let symp: SympatheticResonanceEngine | null = null;
 let workletPort: MessagePort | null = null;
 let sr = 48000;
 let compactDevice = false;
-let targetChunks = 6;
+let targetChunks = 8;
 let resonanceAmount = 0.55;
 
 let activeMultiChannel = false;
@@ -419,6 +419,8 @@ let duration = 0;
 let playing = false;
 let liveStream = false;
 let generation = 0;
+let chunkSeq = 0;
+let ackedSeq = 0;
 let songSec = 0;
 let lastScheduledSec = -1;
 let nextIdx = 0;
@@ -560,10 +562,12 @@ function renderOneChunk() {
     playing = false;
   }
 
+  const seq = ++chunkSeq;
   workletPort.postMessage(
     {
       buf: out,
       generation,
+      seq,
       startSongSec,
       endSongSec: songSec,
       frames: CHUNK_FRAMES,
@@ -573,14 +577,38 @@ function renderOneChunk() {
   );
 }
 
+function topUpBuffer() {
+  while (playing && chunkSeq - ackedSeq < targetChunks) {
+    renderOneChunk();
+  }
+}
+
 function bindWorkletPort(port: MessagePort) {
   workletPort = port;
-  port.onmessage = (event: MessageEvent<{ type: string; generation?: number; buf?: Float32Array }>) => {
+  port.onmessage = (
+    event: MessageEvent<{
+      type: string;
+      generation?: number;
+      consumedSeq?: number;
+      targetChunks?: number;
+      buf?: Float32Array;
+    }>,
+  ) => {
     const msg = event.data;
     if (!msg) return;
-    if (msg.buf) freeBuffers.push(msg.buf);
-    if (msg.type === 'needChunk' && playing && ((msg.generation ?? 0) | 0) === generation) {
-      renderOneChunk();
+    if (msg.buf && freeBuffers.length < 48) freeBuffers.push(msg.buf);
+    if (
+      (msg.type === 'needChunk' || msg.type === 'underrun') &&
+      playing &&
+      ((msg.generation ?? 0) | 0) === generation
+    ) {
+      if (typeof msg.consumedSeq === 'number' && msg.consumedSeq > ackedSeq) {
+        ackedSeq = msg.consumedSeq;
+      }
+      if (typeof msg.targetChunks === 'number' && msg.targetChunks > targetChunks) {
+        targetChunks = Math.max(4, Math.min(32, Math.round(msg.targetChunks)));
+      }
+      topUpBuffer();
     }
   };
 }
@@ -592,7 +620,7 @@ self.onmessage = async (event: MessageEvent<MainInMsg>) => {
   if (msg.type === 'init') {
     sr = msg.sampleRate || 48000;
     compactDevice = Boolean(msg.compact);
-    targetChunks = Math.max(3, Math.min(10, msg.targetChunks || 6));
+    targetChunks = Math.max(4, Math.min(32, msg.targetChunks || 8));
     resonanceAmount = msg.resonanceAmount ?? 0.55;
     if (event.ports && event.ports[0]) {
       bindWorkletPort(event.ports[0]);
@@ -729,6 +757,8 @@ self.onmessage = async (event: MessageEvent<MainInMsg>) => {
   if (msg.type === 'play') {
     if (!synth || !workletPort) return;
     generation = msg.generation;
+    chunkSeq = 0;
+    ackedSeq = 0;
     playing = true;
     liveStream = Boolean(msg.liveStream);
     pendingOffs = [];
@@ -780,9 +810,7 @@ self.onmessage = async (event: MessageEvent<MainInMsg>) => {
       }
     }
 
-    // Pre-fill ring buffer immediately (~85-128 ms of glitch-free PCM headroom)
-    for (let c = 0; c < targetChunks && playing; c++) {
-      renderOneChunk();
-    }
+    // Pre-fill ring buffer immediately (~106-170 ms default, adaptive up to ~680 ms)
+    topUpBuffer();
   }
 };

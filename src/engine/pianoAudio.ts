@@ -285,6 +285,8 @@ export class StudioGrandPianoPlayer {
   private clockSongSec = 0;
   private clockAudioSec = 0;
   private cachedOriginMs: number | null = null;
+  private idleSuspendTimer: number | null = null;
+  private clockListeners = new Set<() => void>();
 
   // Retain just the active bank for offline WAV export. Released instruments
   // can be reconstructed from the verified, compressed parts on disk.
@@ -319,7 +321,42 @@ export class StudioGrandPianoPlayer {
   // A manual note must unlock audio inside the gesture, even on the MP3
   // player where no SoundFont, effects or transport have been initialized.
   audioContext(): AudioContext {
+    this.clearIdleSuspend();
+    if (!this.isPlaying) this.scheduleIdleSuspend(4500);
     return this.ctx ??= playbackContext();
+  }
+
+  subscribeClock(listener: () => void): () => void {
+    this.clockListeners.add(listener);
+    return () => {
+      this.clockListeners.delete(listener);
+    };
+  }
+
+  private notifyClock() {
+    for (const listener of this.clockListeners) {
+      try {
+        listener();
+      } catch { /* ignore subscriber errors */ }
+    }
+  }
+
+  private clearIdleSuspend() {
+    if (this.idleSuspendTimer !== null) {
+      window.clearTimeout(this.idleSuspendTimer);
+      this.idleSuspendTimer = null;
+    }
+  }
+
+  private scheduleIdleSuspend(delayMs = 3400) {
+    this.clearIdleSuspend();
+    if (typeof window === 'undefined') return;
+    this.idleSuspendTimer = window.setTimeout(() => {
+      this.idleSuspendTimer = null;
+      if (!this.isPlaying && this.activeVoices.length === 0 && this.ctx?.state === 'running') {
+        void this.ctx.suspend().catch(() => {});
+      }
+    }, delayMs);
   }
 
   private async ensureMasterChain(): Promise<AudioContext> {
@@ -522,7 +559,7 @@ export class StudioGrandPianoPlayer {
 
     this.workerInitPromise = (async () => {
       const compact = isCompactAudioDevice();
-      const targetChunks = compact ? 6 : 4; // ~128 ms mobile / ~85 ms desktop jitter buffer
+      const targetChunks = compact ? 8 : 5; // ~170 ms mobile / ~106 ms desktop (adaptive up to ~680 ms)
       await addWorklet(ctx, '/audio/stream_playback_worklet.js');
       const streamNode = new AudioWorkletNode(ctx, 'stream-playback-processor', {
         numberOfInputs: 0,
@@ -537,7 +574,17 @@ export class StudioGrandPianoPlayer {
       });
       const bridge = new MessageChannel();
 
-      streamNode.port.onmessage = (event: MessageEvent<{ type: string; generation?: number; songSec?: number; audioTime?: number }>) => {
+      streamNode.port.onmessage = (
+        event: MessageEvent<{
+          type: string;
+          generation?: number;
+          songSec?: number;
+          audioTime?: number;
+          queued?: number;
+          target?: number;
+          underruns?: number;
+        }>,
+      ) => {
         const msg = event.data;
         if (!msg || !this.isPlaying || ((msg.generation ?? 0) | 0) !== this.streamGeneration) return;
         if (msg.type === 'clock' && typeof msg.songSec === 'number' && typeof msg.audioTime === 'number') {
@@ -545,9 +592,19 @@ export class StudioGrandPianoPlayer {
           this.streamClockReady = true;
           this.clockSongSec = msg.songSec;
           this.clockAudioSec = msg.audioTime;
-          const nowSong = msg.songSec + Math.max(0, (this.ctx?.currentTime ?? msg.audioTime) - msg.audioTime);
-          const estOrigin = performance.now() - nowSong * 1000;
-          if (this.cachedOriginMs === null || Math.abs(estOrigin - this.cachedOriginMs) > 15) {
+          const activeCtx = this.ctx;
+          let speakerPerfMs = performance.now();
+          if (activeCtx) {
+            const ts = typeof activeCtx.getOutputTimestamp === 'function' ? activeCtx.getOutputTimestamp() : null;
+            if (ts && ts.performanceTime && ts.contextTime) {
+              speakerPerfMs = ts.performanceTime + (msg.audioTime - ts.contextTime) * 1000;
+            } else {
+              const outLat = Math.min(0.4, Math.max(0, activeCtx.outputLatency || 0));
+              speakerPerfMs = performance.now() + (msg.audioTime - activeCtx.currentTime + outLat) * 1000;
+            }
+          }
+          const estOrigin = speakerPerfMs - msg.songSec * 1000;
+          if (this.cachedOriginMs === null || Math.abs(estOrigin - this.cachedOriginMs) > 35) {
             this.cachedOriginMs = estOrigin;
           }
         } else if (msg.type === 'ended') {
@@ -729,6 +786,7 @@ export class StudioGrandPianoPlayer {
     if (this.offsetSec > duration) this.offsetSec = 0;
     this.syncedTrackRef = null;
     if (this.synthWorker) this.syncTrackToWorker();
+    this.notifyClock();
   }
 
   /**
@@ -751,6 +809,7 @@ export class StudioGrandPianoPlayer {
       this.clockSongSec = warpedSec;
       if (this.ctx) this.clockAudioSec = this.ctx.currentTime;
       this.cachedOriginMs = performance.now() - warpedSec * 1000;
+      this.notifyClock();
     }
 
     if (this.synthWorker && this.activeEngine === 'sf2') {
@@ -794,6 +853,10 @@ export class StudioGrandPianoPlayer {
     if (!this.isPlaying) return this.offsetSec;
     if (this.activeEngine === 'sf2' && this.streamNode) {
       if (!this.streamClockReady) return this.offsetSec;
+      if (this.cachedOriginMs !== null) {
+        const heard = (performance.now() - this.cachedOriginMs) / 1000;
+        return Math.max(this.offsetSec, Math.min(this.clockSongSec + 0.15, heard));
+      }
       return this.clockSongSec + Math.max(0, (this.ctx?.currentTime ?? this.clockAudioSec) - this.clockAudioSec);
     }
     return this.offsetSec + Math.max(0, (this.ctx?.currentTime ?? this.startAudioSec) - this.startAudioSec);
@@ -812,6 +875,7 @@ export class StudioGrandPianoPlayer {
   seek(sec: number) {
     const wasPlaying = this.isPlaying;
     this.offsetSec = Math.max(0, Math.min(sec, this.duration));
+    this.notifyClock();
     if (wasPlaying) void this.play(this.offsetSec, this.onEnd);
   }
 
@@ -846,6 +910,8 @@ export class StudioGrandPianoPlayer {
     }
     this.releaseAll();
     if (resetZero) this.offsetSec = 0;
+    this.scheduleIdleSuspend(3400);
+    this.notifyClock();
   }
 
   pause() {
@@ -856,6 +922,7 @@ export class StudioGrandPianoPlayer {
 
   async play(fromSec?: number, onEnd?: () => void, isCurrent?: () => boolean, liveStream = false) {
     if (!this.notes.length || !this.ready) return;
+    this.clearIdleSuspend();
     const request = ++this.playRequest;
     const ctx = await this.ensureMasterChain();
     if (ctx.state === 'suspended') await ctx.resume();
@@ -863,6 +930,7 @@ export class StudioGrandPianoPlayer {
     if (request !== this.playRequest || (isCurrent && !isCurrent())) return;
     this.onEnd = onEnd;
     this.stop(false);
+    this.clearIdleSuspend();
     const activePlayGen = this.playRequest;
     this.offsetSec = fromSec !== undefined ? Math.max(0, Math.min(fromSec, this.duration)) : this.offsetSec;
     if (this.offsetSec >= this.duration || this.offsetSec < 0) this.offsetSec = 0;
@@ -880,6 +948,7 @@ export class StudioGrandPianoPlayer {
       this.isPlaying = true;
       this.streamNode!.port.postMessage({ type: 'start', generation: gen });
       worker.postMessage({ type: 'play', generation: gen, offsetSec: this.offsetSec, liveStream });
+      this.notifyClock();
       return;
     }
 

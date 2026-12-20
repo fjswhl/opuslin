@@ -3,13 +3,17 @@
  *
  * All SoundFont synthesis, Vorbis decoding, sample-accurate note/pedal
  * scheduling, and sympathetic string resonance run inside `pianoSynthWorker.ts`
- * with a pre-rendered PCM jitter buffer (~85–128 ms). This processor does only
- * flat TypedArray copies (< 0.01 ms per 128-sample quantum) with zero heap
- * allocations on the real-time audio thread.
+ * with an adaptive pre-rendered PCM jitter buffer (~106–170 ms default, expanding
+ * up to ~680 ms if an OS/Bluetooth audio sink pulls giant synchronous bursts).
+ *
+ * This processor does only flat TypedArray copies (< 0.01 ms per 128-sample
+ * quantum) with monotonic sequence-based credit accounting so chunks can never
+ * leak across generation races or underruns.
  */
 
 const CHUNK_FRAMES = 1024;
-const RING_CAP = 16;
+const RING_CAP = 48;
+const MAX_TARGET_CHUNKS = 32;
 const FADE_SAMPLES = 64;
 
 class StreamPlaybackProcessor extends AudioWorkletProcessor {
@@ -17,12 +21,17 @@ class StreamPlaybackProcessor extends AudioWorkletProcessor {
     super();
     const opts = options?.processorOptions ?? {};
     const target = Number(opts.targetChunks);
-    this.targetChunks = Number.isFinite(target) ? Math.max(3, Math.min(12, Math.round(target))) : 6;
+    this.targetChunks = Number.isFinite(target)
+      ? Math.max(4, Math.min(MAX_TARGET_CHUNKS, Math.round(target)))
+      : 8;
     const minPrime = Number(opts.minPrimeChunks);
-    this.minPrimeChunks = Number.isFinite(minPrime) ? Math.max(1, Math.min(this.targetChunks, Math.round(minPrime))) : 2;
+    this.minPrimeChunks = Number.isFinite(minPrime)
+      ? Math.max(1, Math.min(this.targetChunks, Math.round(minPrime)))
+      : 2;
 
     // Pre-allocated circular queue (zero real-time GC)
     this.ringBufs = new Array(RING_CAP).fill(null);
+    this.ringSeq = new Int32Array(RING_CAP);
     this.ringStartSec = new Float64Array(RING_CAP);
     this.ringEndSec = new Float64Array(RING_CAP);
     this.ringFrames = new Int32Array(RING_CAP);
@@ -37,6 +46,9 @@ class StreamPlaybackProcessor extends AudioWorkletProcessor {
     this.primed = false;
     this.active = false;
     this.workerPort = null;
+    this.lastConsumedSeq = 0;
+    this.underrunCount = 0;
+    this.inUnderrun = false;
 
     // Smooth click-free micro-fade state for pause/stop/seek or extreme underrun
     this.lastL = 0;
@@ -52,9 +64,16 @@ class StreamPlaybackProcessor extends AudioWorkletProcessor {
       if (msg.type === 'connectPort' && e.ports && e.ports[0]) {
         this.bindWorkerPort(e.ports[0]);
       } else if (msg.type === 'flush') {
-        this.flush(msg.generation ?? this.generation + 1, false);
+        const nextGen = (msg.generation ?? this.generation + 1) | 0;
+        if (nextGen < this.generation) return;
+        this.flush(nextGen, false);
       } else if (msg.type === 'start') {
-        this.flush(msg.generation ?? this.generation + 1, true);
+        const nextGen = (msg.generation ?? this.generation + 1) | 0;
+        if (nextGen < this.generation) return;
+        // Worker chunks for nextGen may already have arrived on workerPort before
+        // this control message reached streamNode.port — never discard them.
+        if (nextGen === this.generation && this.active) return;
+        this.flush(nextGen, true);
       }
     };
   }
@@ -72,13 +91,18 @@ class StreamPlaybackProcessor extends AudioWorkletProcessor {
       if (gen > this.generation) {
         this.flush(gen, true);
       }
+      if (!this.active) {
+        this.recycleBuffer(msg.buf, false);
+        return;
+      }
       if (this.count >= RING_CAP) {
-        // Queue unexpectedly full — recycle without dropping ownership.
+        // Queue unexpectedly full — recycle without losing ownership.
         this.recycleBuffer(msg.buf, false);
         return;
       }
       const idx = this.tail;
       this.ringBufs[idx] = msg.buf;
+      this.ringSeq[idx] = msg.seq | 0;
       this.ringStartSec[idx] = msg.startSongSec ?? 0;
       this.ringEndSec[idx] = msg.endSongSec ?? 0;
       this.ringFrames[idx] = msg.frames > 0 ? msg.frames : CHUNK_FRAMES;
@@ -98,11 +122,33 @@ class StreamPlaybackProcessor extends AudioWorkletProcessor {
         {
           type: requestMore ? 'needChunk' : 'recycle',
           generation: this.generation,
+          consumedSeq: this.lastConsumedSeq,
           queuedChunks: this.count,
+          targetChunks: this.targetChunks,
           buf,
         },
         [buf.buffer],
       );
+    } catch {
+      /* port closed */
+    }
+  }
+
+  notifyUnderrun() {
+    if (!this.workerPort) return;
+    this.underrunCount++;
+    // Adaptively expand jitter buffer if an OS/Bluetooth audio sink pulls giant bursts.
+    if (this.targetChunks < MAX_TARGET_CHUNKS) {
+      this.targetChunks = Math.min(MAX_TARGET_CHUNKS, this.targetChunks + 4);
+    }
+    try {
+      this.workerPort.postMessage({
+        type: 'underrun',
+        generation: this.generation,
+        consumedSeq: this.lastConsumedSeq,
+        queuedChunks: this.count,
+        targetChunks: this.targetChunks,
+      });
     } catch {
       /* port closed */
     }
@@ -126,6 +172,9 @@ class StreamPlaybackProcessor extends AudioWorkletProcessor {
     this.active = Boolean(keepActive);
     this.readOffset = 0;
     this.chunkClockSent = false;
+    this.lastConsumedSeq = 0;
+    this.underrunCount = 0;
+    this.inUnderrun = false;
     while (this.count > 0) {
       const idx = this.head;
       const buf = this.ringBufs[idx];
@@ -163,6 +212,10 @@ class StreamPlaybackProcessor extends AudioWorkletProcessor {
     }
 
     if (!this.active || !this.primed || this.count === 0) {
+      if (this.active && this.primed && this.count === 0 && !this.inUnderrun) {
+        this.inUnderrun = true;
+        this.notifyUnderrun();
+      }
       // If active playback briefly starves, micro-fade to 0 instead of hard step click
       if (Math.abs(this.lastL) > 1e-5 || Math.abs(this.lastR) > 1e-5) {
         const len = Math.min(n, 32);
@@ -184,6 +237,8 @@ class StreamPlaybackProcessor extends AudioWorkletProcessor {
       return true;
     }
 
+    this.inUnderrun = false;
+
     // Copy samples from ring queue (cross-chunk safe even if block size != 128)
     let written = 0;
     while (written < n && this.count > 0) {
@@ -198,6 +253,9 @@ class StreamPlaybackProcessor extends AudioWorkletProcessor {
           generation: this.generation,
           songSec: this.ringStartSec[idx],
           audioTime: currentTime + written / sampleRate,
+          queued: this.count,
+          target: this.targetChunks,
+          underruns: this.underrunCount,
         });
       }
 
@@ -214,6 +272,7 @@ class StreamPlaybackProcessor extends AudioWorkletProcessor {
 
       if (this.readOffset >= frames) {
         const ended = this.ringEnded[idx] === 1;
+        this.lastConsumedSeq = this.ringSeq[idx];
         this.ringBufs[idx] = null;
         this.head = (idx + 1) % RING_CAP;
         this.count--;

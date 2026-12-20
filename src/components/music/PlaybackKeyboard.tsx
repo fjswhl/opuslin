@@ -3,6 +3,7 @@ import type { Midi } from '@tonejs/midi';
 import type { SimpleNote } from '../../engine/arpeggio';
 import { pianoPlayer } from '../../engine/instances';
 import { handsFor, pitchName } from '../../engine/scoreStructure';
+import { useStudioStore } from '../../store/useStudioStore';
 import { t } from '../../i18n';
 import { Button } from '../ui/button';
 import { bindKeyboard } from './keyboardInput';
@@ -47,6 +48,9 @@ export function PlaybackKeyboard({
 }) {
   const { keys, events, left, width } = useMemo(() => keyboardLayout(midi, notes), [midi, notes]);
   const piano = useRef<HTMLDivElement>(null);
+  const isPlaying = useStudioStore((s) => s.isPlaying);
+  const liveActive = useStudioStore((s) => s.liveActive);
+  const usesPianoClock = clock === performanceTime;
 
   useEffect(() => bindKeyboard(piano.current!), [keys]);
 
@@ -59,8 +63,7 @@ export function PlaybackKeyboard({
     const active = new Map<number, string>();
     let frame = 0,
       previous = -1;
-    function draw() {
-      frame = requestAnimationFrame(draw);
+    function syncOnce() {
       const time = clock();
       if (time === previous) return;
       previous = time;
@@ -80,9 +83,20 @@ export function PlaybackKeyboard({
         else delete key.dataset.hand;
       }
     }
-    draw();
-    return () => cancelAnimationFrame(frame);
-  }, [events, clock]);
+    function draw() {
+      syncOnce();
+      frame = requestAnimationFrame(draw);
+    }
+    syncOnce();
+    const unsub = usesPianoClock ? pianoPlayer.subscribeClock(syncOnce) : null;
+    if (!usesPianoClock || isPlaying || liveActive) {
+      frame = requestAnimationFrame(draw);
+    }
+    return () => {
+      unsub?.();
+      if (frame) cancelAnimationFrame(frame);
+    };
+  }, [events, clock, usesPianoClock, isPlaying, liveActive]);
 
   return (
     <div
