@@ -1,4 +1,5 @@
-import { LoaderCircle } from 'lucide-react';
+import { LoaderCircle, RotateCcw } from 'lucide-react';
+import { naturalStyle, type Interpretation } from '../engine/performance/interpretation';
 import {
   DEFAULT_RUBATO_CFG,
   FEATURED_RUBATO_STYLES,
@@ -51,6 +52,12 @@ function SlurPhraseIcon({ size = 15 }: { size?: number }) {
   );
 }
 
+const QUICK_EXPRESSION_DIALS = [
+  ['rubato', '呼吸弹性', '规整', '自由吟唱'],
+  ['lhSoftness', '左手轻柔度', '饱满清晰', '轻柔托底'],
+  ['pedal', '踏板润度', '干脆清透', '浓郁丰润'],
+] as const;
+
 interface RubatoStylePickerProps {
   idPrefix: string;
   value: RubatoStyleId;
@@ -65,6 +72,8 @@ interface RubatoStylePickerProps {
   showIntensity?: boolean;
   cfgScale?: number;
   onCfgScaleChange?: (cfg: number) => void;
+  expression?: Interpretation;
+  onExpressionChange?: (next: Interpretation) => void;
 }
 
 export function RubatoStylePicker({
@@ -81,6 +90,8 @@ export function RubatoStylePicker({
   showIntensity = false,
   cfgScale = DEFAULT_RUBATO_CFG,
   onCfgScaleChange,
+  expression,
+  onExpressionChange,
 }: RubatoStylePickerProps) {
   const active = getRubatoStyle(value);
   const switching = switchingStyleId !== null ? getRubatoStyle(switchingStyleId) : null;
@@ -89,6 +100,13 @@ export function RubatoStylePicker({
   const cfgSliderId = `${idPrefix}-cfg`;
   const controlsDisabled = disabled || switching !== null;
   const isSidebar = variant === 'sidebar';
+  const expr = expression ?? naturalStyle;
+  const exprDirty = Boolean(
+    expression &&
+      ((expression.rubato ?? 0) !== 0 ||
+        (expression.lhSoftness ?? 0) !== 0 ||
+        (expression.pedal ?? 0) !== 0),
+  );
 
   return (
     <section
@@ -204,6 +222,72 @@ export function RubatoStylePicker({
           <div className="rubato-intensity-scale" aria-hidden="true">
             <span>{t('含蓄自然')}</span>
             <span>{t('鲜明强烈')}</span>
+          </div>
+        </div>
+      )}
+
+      {expression && onExpressionChange && (
+        <div className="rubato-fine" role="group" aria-label={t('演绎微调')}>
+          <div className="rubato-fine-head">
+            <span className="rubato-fine-title">{t('演绎微调')}</span>
+            <Button
+              type="button"
+              size="sm"
+              variant="ghost"
+              className="rubato-fine-reset"
+              disabled={controlsDisabled || !exprDirty}
+              onClick={() =>
+                onExpressionChange({
+                  ...expr,
+                  rubato: 0,
+                  lhSoftness: 0,
+                  pedal: 0,
+                })
+              }
+            >
+              <RotateCcw aria-hidden="true" />
+              <span>{t('恢复默认')}</span>
+            </Button>
+          </div>
+          <div className="rubato-fine-list">
+            {QUICK_EXPRESSION_DIALS.map(([key, label, lowLabel, highLabel]) => {
+              const dialId = `${idPrefix}-expr-${key}`;
+              const val = expr[key] ?? 0;
+              const readout = val === 0 ? t('自然') : `${val > 0 ? '+' : ''}${val}`;
+              const spoken =
+                val === 0
+                  ? t('自然')
+                  : `${t(val > 0 ? highLabel : lowLabel)} ${Math.abs(val)}`;
+              return (
+                <div key={key} className="rubato-fine-dial">
+                  <div className="rubato-fine-row">
+                    <label htmlFor={dialId}>{t(label)}</label>
+                    <output htmlFor={dialId} className="whitespace-nowrap" data-active={val !== 0}>
+                      {readout}
+                    </output>
+                  </div>
+                  <Slider
+                    id={dialId}
+                    min={-100}
+                    max={100}
+                    step={5}
+                    value={val}
+                    disabled={controlsDisabled}
+                    aria-valuetext={spoken}
+                    onChange={(e) =>
+                      onExpressionChange({
+                        ...expr,
+                        [key]: Number(e.target.value),
+                      })
+                    }
+                  />
+                  <div className="rubato-fine-scale" aria-hidden="true">
+                    <span>{t(lowLabel)}</span>
+                    <span>{t(highLabel)}</span>
+                  </div>
+                </div>
+              );
+            })}
           </div>
         </div>
       )}

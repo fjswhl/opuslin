@@ -11,21 +11,22 @@ import './virtuosoStyle.css';
 const controls = [
   ['speed', '演奏速度', '较慢', '较快'],
   ['freedom', '演奏自由度', '忠于谱面', '更自由'],
-  ['rubato', '速度起伏', '平稳', '模型原始起伏'],
+  ['rubato', '呼吸弹性', '规整', '自由吟唱'],
+  ['lhSoftness', '左手轻柔度', '饱满清晰', '轻柔托底'],
+  ['pedal', '踏板润度', '干脆清透', '浓郁丰润'],
   ['touch', '触键', '轻柔', '有力'],
   ['melody', '声部平衡', '突出伴奏', '突出旋律'],
   ['legato', '连奏程度', '短促', '连贯'],
-  ['pedal', '延音踏板', '干净', '丰润'],
   ['ornaments', '装饰音', '克制', '华丽'],
 ] as const;
 
 const presets = [
-  ['歌唱', { rubato: 35, melody: 52, legato: 25, touch: -10, ornaments: 15 }],
-  ['明晰', { freedom: -22, rubato: -38, touch: 10, legato: -28, pedal: -42, ornaments: 20 }],
-  ['静谧', { touch: -45, melody: 24, rubato: 12, legato: 18, pedal: 15, ornaments: -45 }],
+  ['歌唱', { rubato: 35, lhSoftness: 35, melody: 24, legato: 25, touch: -10, ornaments: 15 }],
+  ['明晰', { freedom: -22, rubato: -38, lhSoftness: -15, touch: 10, legato: -28, pedal: -42, ornaments: 20 }],
+  ['静谧', { touch: -45, lhSoftness: 40, rubato: 12, legato: 18, pedal: 15, ornaments: -45 }],
 ] as const;
 
-const primaryKeys = new Set<string>(['speed', 'rubato', 'melody', 'touch', 'pedal']);
+const primaryKeys = new Set<string>(['speed', 'rubato', 'lhSoftness', 'pedal', 'touch']);
 
 export function VirtuosoStyle({ live = false, compact = false }: { live?: boolean; compact?: boolean }) {
   const take = useStudioStore((s) => (live ? s.takes.find((t) => t.id === s.activeTakeId) : undefined));

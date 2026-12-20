@@ -11,6 +11,7 @@ export const naturalStyle = {
   rubato: 0,
   touch: 0,
   melody: 0,
+  lhSoftness: 0,
   legato: 0,
   pedal: 0,
   ornaments: 0,
@@ -103,7 +104,7 @@ function interpolateOffsets(anchors: { time: number; offset: number }[]) {
 
 // Keep the same note order as the model. Reuse the score’s staff and
 // track assignments so an isolated bass note isn't treated as the melody.
-const scoreCache = new WeakMap<Midi, { d: number; v: number; voice: number }[]>();
+const scoreCache = new WeakMap<Midi, { d: number; v: number; voice: number; isLeft: boolean }[]>();
 function scoreReference(midi: Midi) {
   const cached = scoreCache.get(midi);
   if (cached) return cached;
@@ -114,11 +115,15 @@ function scoreReference(midi: Midi) {
   const { hand } = handsFor(midi, notes);
   const upper = new Map<number, number>();
   for (const n of notes) if (hand.get(n) === 'right') upper.set(n.s, Math.max(n.p, upper.get(n.s) ?? 0));
-  const ref = notes.map((n) => ({
-    v: n.v,
-    d: n.d,
-    voice: hand.get(n) === 'left' ? -0.8 : n.p === upper.get(n.s) ? 1 : -0.35,
-  }));
+  const ref = notes.map((n) => {
+    const isLeft = hand.get(n) === 'left';
+    return {
+      v: n.v,
+      d: n.d,
+      isLeft,
+      voice: isLeft ? -0.8 : n.p === upper.get(n.s) ? 1 : -0.35,
+    };
+  });
   scoreCache.set(midi, ref);
   return ref;
 }
@@ -128,7 +133,8 @@ function scoreReference(midi: Midi) {
 export function interpret({ original, style }: VirtuosoSource, score: Midi): Performance {
   // Beat-clock rubato and overall speed are applied after ornament expansion.
   const legacyRubato = original.tempo ? 0 : style.rubato;
-  if (!legacyRubato && !style.freedom && !style.touch && !style.melody && !style.legato && !style.pedal)
+  const lhSoft = style.lhSoftness ?? 0;
+  if (!legacyRubato && !style.freedom && !style.touch && !style.melody && !lhSoft && !style.legato && !style.pedal)
     return original;
   const written = scoreReference(score);
   const { notes, pedals } = original;
@@ -137,7 +143,10 @@ export function interpret({ original, style }: VirtuosoSource, score: Midi): Per
   const freedom = style.freedom / 100;
   const shaped = notes.map((n, i) => {
     const w = written[i];
-    const gain = Math.pow(2, style.touch / 155 + (w.voice * style.melody) / 210);
+    // Selective left-hand softening leaves the right-hand singing melody untouched
+    // so softening accompaniment never pushes treble peaks into harsher velocity layers.
+    const lhFactor = w.isLeft ? -lhSoft / 170 : w.voice < 0 ? (-lhSoft * 0.3) / 170 : 0;
+    const gain = Math.pow(2, style.touch / 155 + (w.voice * style.melody) / 210 + lhFactor);
     const velocity = n.v + freedom * 0.65 * (n.v - w.v);
     const s = warp(n.s);
     const timeRatio = bound(n.d / Math.max(0.01, w.d), 0.6, 1.5);
@@ -158,6 +167,7 @@ export function interpret({ original, style }: VirtuosoSource, score: Midi): Per
   const adjusted = pedals.map(cc => {
     const time = warp(cc.time);
     if (cc.number !== 64 || cc.value === 0) return { ...cc, time };
+    if (depth <= -0.95) return { ...cc, time, value: 0 };
     const value = depth < 0 ? cc.value * (1 + depth) : cc.value + (127 - cc.value) * depth;
     return { ...cc, time, value: Math.round(value) };
   });

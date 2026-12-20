@@ -1041,6 +1041,9 @@ export class StudioGrandPianoPlayer {
       if (warpedSec !== undefined && this.isPlaying) {
         // Tempo warped mid-playback: seamlessly crossfade into freshly rendered segments!
         void this.play(warpedSec, this.onEnd, undefined, this.isLiveStreaming);
+      } else if (this.isPlaying && !this.isLiveStreaming) {
+        // Live expression adjustment (e.g. LH softness / pedal): debounced click-free resync
+        this.scheduleParamResync();
       }
       return;
     }

@@ -153,6 +153,7 @@ export interface StudioState {
         writtenChords: WrittenChord[]; midiNotation: boolean; id?: string;
         rawAnnotations: RawArpeggioAnnotation[]; performance?: Performance;
         performanceModel?: LocalModel; rubatoStyleId?: RubatoStyleId; rubatoCfgScale?: number;
+        interpretation?: Interpretation;
       }
     },
   ) => void;
@@ -427,7 +428,15 @@ export const useStudioStore = create<StudioState>((set, get) => {
           : modelNames[perfModel],
         seed: listeningSeed,
         scoreBytes: bytes,
-        ...renderTake(piece.performance, listeningSeed, scoreMidi, piece.rawAnnotations, st.arpMs, ornaments, naturalStyle),
+        ...renderTake(
+          piece.performance,
+          listeningSeed,
+          scoreMidi,
+          piece.rawAnnotations,
+          st.arpMs,
+          ornaments,
+          piece.interpretation ?? naturalStyle,
+        ),
       } : {
         id: crypto.randomUUID(),
         model: 'midi',

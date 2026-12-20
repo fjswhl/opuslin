@@ -1625,5 +1625,15 @@
   "高级编辑与局部重演": "Advanced editing & re-interpretation",
   "使用 AI 模型重新演绎": "Re-interpret with AI models",
   "当前为已录制的 MIDI 演奏，可调整上方音色与声场实时试听。": "This is a recorded MIDI performance. Adjust the piano sound and hall reverb above to listen.",
-  "聆听导赏": "Listening note"
+  "聆听导赏": "Listening note",
+  "呼吸弹性": "Rubato flow",
+  "规整": "Steady",
+  "自由吟唱": "Free",
+  "左手轻柔度": "Left-hand softness",
+  "饱满清晰": "Bold",
+  "轻柔托底": "Gentle",
+  "踏板润度": "Pedal richness",
+  "干脆清透": "Crisp",
+  "浓郁丰润": "Lush",
+  "恢复默认": "Reset"
 }

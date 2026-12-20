@@ -1625,5 +1625,15 @@
   "高级编辑与局部重演": "Erweiterte Bearbeitung",
   "使用 AI 模型重新演绎": "Mit KI-Modellen neu einspielen",
   "当前为已录制的 MIDI 演奏，可调整上方音色与声场实时试听。": "Dies ist eine aufgezeichnete MIDI-Einspielung. Passen Sie oben Klang und Raumhall an.",
-  "聆听导赏": "Hörhinweis"
+  "聆听导赏": "Hörhinweis",
+  "呼吸弹性": "Rubato-Atmung",
+  "规整": "Streng",
+  "自由吟唱": "Frei",
+  "左手轻柔度": "Linke Hand sanft",
+  "饱满清晰": "Präsent",
+  "轻柔托底": "Sanft",
+  "踏板润度": "Pedalfülle",
+  "干脆清透": "Klar",
+  "浓郁丰润": "Satt",
+  "恢复默认": "Zurücksetzen"
 }

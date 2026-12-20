@@ -304,7 +304,12 @@ export function ScoreSidebar({
           }
         }
         if (stale()) return;
-        function install(current: Edition, { semitones, arrangement }: KeyChoice, startOpen = false) {
+        function install(
+          current: Edition,
+          { semitones, arrangement }: KeyChoice,
+          startOpen = false,
+          interpretation?: import('../engine/performance/interpretation').Interpretation,
+        ) {
           const { piece, performance, source, importedScore, rubatoStyleId: editionStyleId } = current;
           store().openPerformanceMidi(piece.scoreMidi, title, t('原谱演奏'), undefined, {
             autoShowSheet: true, isTranscribed: true,
@@ -317,6 +322,7 @@ export function ScoreSidebar({
               performanceModel: defaultModel,
               rubatoStyleId: editionStyleId ?? store().rubatoStyleId,
               rubatoCfgScale: store().rubatoCfgScale,
+              interpretation,
             },
           });
           const take = store().takes[0];
@@ -334,7 +340,7 @@ export function ScoreSidebar({
           // The interpretation and tempo map have not changed. Retain the exact
           // transport time, including repeats, even if playback advanced while engraving.
           const time = pianoPlayer.getCurrentTime();
-          install(current, choice);
+          install(current, choice, false, before.takes[0]?.virtuoso?.style);
           setKeyError(false);
           store().selectTrack(before.activeTrack, time);
           if (before.isPlaying) store().playFrom(time);
@@ -358,7 +364,7 @@ export function ScoreSidebar({
             original.performance = nextEdition.performance;
             original.rubatoStyleId = nextStyleId;
           }
-          const nextTake = install(nextEdition, choice);
+          const nextTake = install(nextEdition, choice, false, before.takes[0]?.virtuoso?.style);
           const nextPerfTime = nextEdition.performance
             ? scoreToPerformanceTime(nextTake.restoredNotes)(curScoreTime)
             : curScoreTime;
@@ -559,6 +565,12 @@ export function ScoreSidebar({
                   error={styleError}
                   onRetry={() => void handleListeningStyleChange(rubatoStyleId)}
                   suggestPop={suggestPopRubatoStyle(title, typeof artist === 'string' ? artist : '')}
+                  expression={listeningTake.virtuoso?.style}
+                  onExpressionChange={
+                    listeningTake.virtuoso
+                      ? (nextExpr) => useStudioStore.getState().setVirtuosoStyle(nextExpr, true)
+                      : undefined
+                  }
                 />
               ) : undefined
             }

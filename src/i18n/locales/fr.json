@@ -1625,5 +1625,15 @@
   "高级编辑与局部重演": "Édition avancée et reprise",
   "使用 AI 模型重新演绎": "Réinterpréter avec l’IA",
   "当前为已录制的 MIDI 演奏，可调整上方音色与声场实时试听。": "Il s’agit d’un enregistrement MIDI. Ajustez le piano et la réverbération ci-dessus pour écouter.",
-  "聆听导赏": "Note d’écoute"
+  "聆听导赏": "Note d’écoute",
+  "呼吸弹性": "Souplesse rubato",
+  "规整": "Régulier",
+  "自由吟唱": "Libre",
+  "左手轻柔度": "Douceur main gauche",
+  "饱满清晰": "Présente",
+  "轻柔托底": "Douce",
+  "踏板润度": "Richesse pédale",
+  "干脆清透": "Claire",
+  "浓郁丰润": "Riche",
+  "恢复默认": "Réinitialiser"
 }
