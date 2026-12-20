@@ -23,6 +23,9 @@ function addWorklet(ctx: BaseAudioContext, path: string) {
 
 const SOFT_CLIP_DRIVE = 4.0;
 const MOBILE_IR_MAX_SEC = 1.4;
+const DESKTOP_IR_MAX_SEC = 2.6;
+const NORMAL_LOOKAHEAD_SEC = 3.6;
+const LIVE_LOOKAHEAD_SEC = 0.65;
 
 let softClipCurveCache: Float32Array<ArrayBuffer> | undefined;
 
@@ -253,35 +256,49 @@ async function downloadSf2(
 
 export class StudioGrandPianoPlayer {
   // Unified Master Acoustic AudioContext & Chain
-  // Engine A (preview): dryBus ──────────────────────────┐
-  // Engine B (SF2/3):   pianoSynthWorker (SpessaSynth +   │
-  //                     sample-accurate sequencer +       ├──► sumBus ──┬──► directGain ────────────────────────┐
-  //                     sympathetic resonance)            │             └──► hallHp ─► convolver ─► hallWetGain ┴─► monitor ─► limiter ─► softClipper ─► destination
-  //                     ──► streamNode (ring-buf worklet) ┘
+  // Engine A (preview): lazy dryBus -> hallConvolver -> limiter -> softClipper -> destination (disconnected during SF2/SF3!)
+  // Engine B (SF2/3):   pianoSynthWorker (SpessaSynth + click-free resonance + UPOLA FFT hall reverb + limiter/clipper)
+  //                     -> native C++ AudioBufferSourceNode segments (0.256s -> 0.512s -> 1.536s, 3.6s lookahead)
+  //                     -> activeSegBus (GainNode) -> ctx.destination (ZERO AudioWorklet, ZERO real-time JS/Convolver!)
   private ctx: AudioContext | null = null;
   private dryBus: GainNode | null = null;
-  private sumBus: GainNode | null = null;
-  private directGain: GainNode | null = null;
+  private previewOutput: GainNode | null = null;
+  private previewConnected = false;
   private hallConvolver: ConvolverNode | null = null;
   private hallWetGain: GainNode | null = null;
-  private masterInitPromise: Promise<void> | null = null;
+  private previewInitPromise: Promise<void> | null = null;
 
   // Real Concert Hall IR cache (raw ArrayBuffer for both live & offline contexts)
   private irRawCache = new Map<string, ArrayBuffer>();
+  private irDecodedCache = new Map<string, { sampleRate: number; left: Float32Array; right: Float32Array }>();
   public activeHallId = 'musikverein';
 
   // Engine A: Instant Lightweight Preview Key Bank (bundled stereo samples)
   private activeVoices: ActivePreviewVoice[] = [];
 
-  // Engine B: Buffered Web Worker Synth + Ultra-Light Ring-Buffer AudioWorklet
+  // Engine B: Full-Chain Background Worker Synth + Native C++ AudioBufferSourceNode Streaming
   private synthWorker: Worker | null = null;
-  private streamNode: AudioWorkletNode | null = null;
   private workerInitPromise: Promise<Worker> | null = null;
   private bankReqId = 0;
   private pendingBankReqs = new Map<number, { resolve: () => void; reject: (err: Error) => void }>();
   private syncedTrackRef: SimpleNote[] | null = null;
+  private syncedHallId: string | null = null;
   private streamGeneration = 0;
   private streamClockReady = false;
+  private activeSegBus: GainNode | null = null;
+  private scheduledSources: AudioBufferSourceNode[] = [];
+  private genAnchorAudioTime = 0;
+  private genAnchorSongSec = 0;
+  private genScheduledFrames = 0;
+  private genScheduledSongEnd = 0;
+  private genEndedScheduled = false;
+  private genEndAudioTime = 0;
+  private segPumpTimer: number | null = null;
+  private isLiveStreaming = false;
+  private paramResyncTimer: number | null = null;
+  public underrunCount = 0;
+  public scheduledSegmentCount = 0;
+
   private clockSongSec = 0;
   private clockAudioSec = 0;
   private cachedOriginMs: number | null = null;
@@ -401,37 +418,48 @@ export class StudioGrandPianoPlayer {
     }, delayMs);
   }
 
-  private async ensureMasterChain(): Promise<AudioContext> {
-    if (this.ctx && this.dryBus && this.hallConvolver) {
-      return this.ctx;
-    }
-    if (this.masterInitPromise) {
-      await this.masterInitPromise;
-      return this.ctx!;
-    }
-
-    this.masterInitPromise = (async () => {
-      // Opening the system audio device for the first time can synchronously
-      // stall a frame. Keep downloading the bank in parallel, but let a page
-      // turn already on screen finish before creating the audio graph.
+  private async ensureAudioContext(): Promise<AudioContext> {
+    if (!this.ctx) {
       const turn = typeof document !== 'undefined'
         ? (document as Document & { activeViewTransition?: ViewTransition }).activeViewTransition
         : undefined;
       if (turn) await turn.finished.catch(() => {});
-      const ctx = this.audioContext();
+    }
+    return this.audioContext();
+  }
 
+  private setPreviewConnected(connected: boolean) {
+    if (!this.previewOutput || !this.ctx || this.previewConnected === connected) return;
+    try {
+      if (connected) this.previewOutput.connect(this.ctx.destination);
+      else this.previewOutput.disconnect();
+      this.previewConnected = connected;
+    } catch { /* ignore */ }
+  }
+
+  /**
+   * Lazy preview-only audio graph (Engine A). Never instantiated or connected
+   * during normal SF2/SF3 playback so iPadOS/Android real-time audio threads
+   * stay 100% free of live ConvolverNode / DynamicsCompressor / WaveShaper load.
+   */
+  private async ensurePreviewChain(): Promise<AudioContext> {
+    const ctx = await this.ensureAudioContext();
+    if (this.dryBus && this.hallConvolver && this.previewOutput) {
+      this.setPreviewConnected(true);
+      return ctx;
+    }
+    if (this.previewInitPromise) {
+      await this.previewInitPromise;
+      this.setPreviewConnected(true);
+      return this.ctx!;
+    }
+
+    this.previewInitPromise = (async () => {
       const dryBus = ctx.createGain();
       dryBus.gain.value = 1.0;
 
-      const sumBus = ctx.createGain();
-      sumBus.gain.value = 1.0;
-
       const compact = isCompactAudioDevice();
 
-      // Preview engine direct path (zero latency, phase-clean)
-      dryBus.connect(sumBus);
-
-      // Real Concert Hall Convolution Reverb branch with 90 Hz mud-cut highpass
       const directGain = ctx.createGain();
       directGain.gain.value = 1.0;
 
@@ -446,9 +474,6 @@ export class StudioGrandPianoPlayer {
       const hallWetGain = ctx.createGain();
       hallWetGain.gain.value = this.reverbWet;
 
-      // Monitor gain + gentle musical compressor + zero-latency true-peak soft
-      // clipper. Keeps speakers loud enough without letting fast hammer transients
-      // or WebKit DynamicsCompressor makeup gain hard-clip at the OS DAC.
       const monitor = ctx.createGain();
       monitor.gain.value = 10 ** (2.5 / 20);
       const limiter = ctx.createDynamicsCompressor();
@@ -464,14 +489,13 @@ export class StudioGrandPianoPlayer {
       softClipper.curve = getSoftClipCurve();
       softClipper.oversample = compact ? 'none' : '2x';
 
-      // Final true-peak ceiling (~ -0.9 dBFS max: 0.94 * 0.96 = 0.902).
       const output = ctx.createGain();
       output.gain.value = 0.96;
 
-      sumBus.connect(directGain);
+      dryBus.connect(directGain);
       directGain.connect(monitor);
 
-      sumBus.connect(hallHp);
+      dryBus.connect(hallHp);
       hallHp.connect(convolver);
       convolver.connect(hallWetGain);
       hallWetGain.connect(monitor);
@@ -483,16 +507,15 @@ export class StudioGrandPianoPlayer {
       output.connect(ctx.destination);
 
       this.dryBus = dryBus;
-      this.sumBus = sumBus;
-      this.directGain = directGain;
       this.hallConvolver = convolver;
       this.hallWetGain = hallWetGain;
+      this.previewOutput = output;
+      this.previewConnected = true;
 
-      // Load default real concert hall IR
       await this.loadHallIr(this.activeHallId);
     })();
 
-    await this.masterInitPromise;
+    await this.previewInitPromise;
     return this.ctx!;
   }
 
@@ -507,6 +530,51 @@ export class StudioGrandPianoPlayer {
     return ab;
   }
 
+  private async decodeHallIrForWorker(
+    ctx: AudioContext,
+    hallId: string,
+  ): Promise<{ sampleRate: number; left: Float32Array; right: Float32Array }> {
+    const cacheKey = `${hallId}@${ctx.sampleRate}`;
+    const cached = this.irDecodedCache.get(cacheKey);
+    if (cached) return cached;
+    const ab = await this.fetchIrRaw(hallId);
+    const decoded = await ctx.decodeAudioData(ab.slice(0));
+    const maxSec = isCompactAudioDevice() ? MOBILE_IR_MAX_SEC : DESKTOP_IR_MAX_SEC;
+    const trimmed = trimIrForMobile(ctx, decoded, maxSec);
+    const left = trimmed.getChannelData(0).slice();
+    const right = (trimmed.numberOfChannels > 1 ? trimmed.getChannelData(1) : trimmed.getChannelData(0)).slice();
+    const entry = { sampleRate: trimmed.sampleRate, left, right };
+    this.irDecodedCache.set(cacheKey, entry);
+    return entry;
+  }
+
+  private async syncHallIrToWorker(ctx: AudioContext, worker: Worker, hallId: string): Promise<void> {
+    const entry = await this.decodeHallIrForWorker(ctx, hallId);
+    const leftCopy = entry.left.slice();
+    const rightCopy = entry.right.slice();
+    worker.postMessage(
+      {
+        type: 'setHallIr',
+        sampleRate: entry.sampleRate,
+        left: leftCopy,
+        right: rightCopy,
+      },
+      [leftCopy.buffer, rightCopy.buffer],
+    );
+    this.syncedHallId = hallId;
+  }
+
+  private scheduleParamResync() {
+    if (!this.isPlaying || this.activeEngine !== 'sf2' || this.isLiveStreaming) return;
+    if (this.paramResyncTimer !== null) window.clearTimeout(this.paramResyncTimer);
+    this.paramResyncTimer = window.setTimeout(() => {
+      this.paramResyncTimer = null;
+      if (this.isPlaying && this.activeEngine === 'sf2' && !this.isLiveStreaming) {
+        void this.play(this.getCurrentTime(), this.onEnd);
+      }
+    }, 120);
+  }
+
   async loadHallIr(hallId: string): Promise<HallIrSpec> {
     const spec = HALL_IR_PRESETS.find((h) => h.id === hallId) ?? HALL_IR_PRESETS[0];
     this.activeHallId = spec.id;
@@ -514,6 +582,10 @@ export class StudioGrandPianoPlayer {
     if (this.ctx && this.hallConvolver) {
       const decoded = await this.ctx.decodeAudioData(ab.slice(0));
       this.hallConvolver.buffer = isCompactAudioDevice() ? trimIrForMobile(this.ctx, decoded) : decoded;
+    }
+    if (this.ctx && this.synthWorker) {
+      await this.syncHallIrToWorker(this.ctx, this.synthWorker, spec.id);
+      this.scheduleParamResync();
     }
     return spec;
   }
@@ -523,11 +595,18 @@ export class StudioGrandPianoPlayer {
     if (this.hallWetGain && this.ctx) {
       this.hallWetGain.gain.setTargetAtTime(this.reverbWet, this.ctx.currentTime, 0.02);
     }
+    if (this.synthWorker) {
+      this.synthWorker.postMessage({ type: 'setReverbWet', wet: this.reverbWet });
+      this.scheduleParamResync();
+    }
   }
 
   setResonanceAmount(v: number) {
     this.resonanceAmount = Math.max(0, Math.min(1.2, v));
-    this.synthWorker?.postMessage({ type: 'setResonance', amount: this.resonanceAmount });
+    if (this.synthWorker) {
+      this.synthWorker.postMessage({ type: 'setResonance', amount: this.resonanceAmount });
+      this.scheduleParamResync();
+    }
   }
 
   // =========================================================================
@@ -589,63 +668,157 @@ export class StudioGrandPianoPlayer {
   }
 
   // =========================================================================
-  // Engine B: Buffered Web Worker Synth + Ultra-Light Ring-Buffer Worklet
+  // Engine B: Full-Chain Worker Synth + Native C++ AudioBufferSourceNode Stream
   // =========================================================================
+  private handleWorkerSegment(msg: {
+    generation?: number;
+    seq?: number;
+    startSongSec?: number;
+    endSongSec?: number;
+    frames?: number;
+    ended?: boolean;
+    left?: Float32Array;
+    right?: Float32Array;
+  }) {
+    if (
+      !this.isPlaying ||
+      !this.ctx ||
+      !this.activeSegBus ||
+      ((msg.generation ?? 0) | 0) !== this.streamGeneration ||
+      !msg.left ||
+      !msg.right ||
+      !msg.frames
+    ) {
+      return;
+    }
+    const ctx = this.ctx;
+    const sr = ctx.sampleRate;
+    const frames = msg.frames;
+    const audioBuf = ctx.createBuffer(2, frames, sr);
+    audioBuf.copyToChannel(new Float32Array(msg.left.buffer as ArrayBuffer, msg.left.byteOffset, frames), 0);
+    audioBuf.copyToChannel(new Float32Array(msg.right.buffer as ArrayBuffer, msg.right.byteOffset, frames), 1);
+
+    let startAt: number;
+    if (this.genScheduledFrames === 0) {
+      // Schedule segment 0 ~24 ms ahead so CoreAudio/AudioFlinger never clips sample 0.
+      this.genAnchorAudioTime = ctx.currentTime + 0.024;
+      this.genAnchorSongSec = msg.startSongSec ?? this.offsetSec;
+      startAt = this.genAnchorAudioTime;
+    } else {
+      startAt = this.genAnchorAudioTime + this.genScheduledFrames / sr;
+      // Only fires if the OS completely froze the browser for > 3.5 seconds!
+      if (startAt < ctx.currentTime + 0.004) {
+        const shift = ctx.currentTime + 0.024 - startAt;
+        this.genAnchorAudioTime += shift;
+        startAt += shift;
+        this.underrunCount++;
+      }
+    }
+
+    const src = ctx.createBufferSource();
+    src.buffer = audioBuf;
+    src.connect(this.activeSegBus);
+    src.start(startAt);
+
+    this.genScheduledFrames += frames;
+    this.genScheduledSongEnd = msg.endSongSec ?? this.genScheduledSongEnd + frames / sr;
+    this.clockSongSec = this.genScheduledSongEnd;
+    this.clockAudioSec = startAt + frames / sr;
+    this.scheduledSegmentCount++;
+
+    if (!this.streamClockReady) {
+      this.streamClockReady = true;
+      finishStart('score');
+    }
+    this.updateOriginFromClock(ctx, this.genAnchorAudioTime, this.genAnchorSongSec);
+
+    this.scheduledSources.push(src);
+    const myGen = this.streamGeneration;
+    const isEnded = Boolean(msg.ended);
+    if (isEnded) {
+      this.genEndedScheduled = true;
+      this.genEndAudioTime = startAt + frames / sr;
+    }
+
+    src.onended = () => {
+      const idx = this.scheduledSources.indexOf(src);
+      if (idx !== -1) this.scheduledSources.splice(idx, 1);
+      try { src.disconnect(); } catch {}
+      if (myGen !== this.streamGeneration || !this.isPlaying) return;
+      if (isEnded) {
+        this.stop(true);
+        this.onEnd?.();
+        this.onScoreEnd?.();
+        return;
+      }
+      this.pumpMoreSegments();
+    };
+  }
+
+  private pumpMoreSegments() {
+    if (!this.isPlaying || this.activeEngine !== 'sf2' || !this.ctx || !this.synthWorker) return;
+    if (this.streamClockReady) {
+      this.updateOriginFromClock(this.ctx, this.genAnchorAudioTime, this.genAnchorSongSec);
+    }
+    if (this.genEndedScheduled) {
+      if (this.ctx.currentTime >= this.genEndAudioTime + 0.05) {
+        this.stop(true);
+        this.onEnd?.();
+        this.onScoreEnd?.();
+      }
+      return;
+    }
+    const curSong = this.getCurrentTime();
+    const lookahead = this.isLiveStreaming ? LIVE_LOOKAHEAD_SEC : NORMAL_LOOKAHEAD_SEC;
+    const target = curSong + lookahead;
+    if (this.genScheduledSongEnd < target) {
+      this.synthWorker.postMessage({
+        type: 'renderUntil',
+        generation: this.streamGeneration,
+        targetSongSec: target,
+      });
+    }
+  }
+
   private async ensureSynthWorker(): Promise<Worker> {
-    const ctx = await this.ensureMasterChain();
-    if (this.synthWorker && this.streamNode) {
+    const ctx = await this.ensureAudioContext();
+    if (this.synthWorker) {
       if (ctx.state === 'suspended') void ctx.resume().catch(() => {});
+      if (this.syncedHallId !== this.activeHallId) {
+        await this.syncHallIrToWorker(ctx, this.synthWorker, this.activeHallId).catch(() => {});
+      }
       return this.synthWorker;
     }
     if (this.workerInitPromise) return this.workerInitPromise;
 
     this.workerInitPromise = (async () => {
       const compact = isCompactAudioDevice();
-      const targetChunks = compact ? 8 : 5; // ~170 ms mobile / ~106 ms desktop (adaptive up to ~680 ms)
-      await addWorklet(ctx, '/audio/stream_playback_worklet.js');
-      const streamNode = new AudioWorkletNode(ctx, 'stream-playback-processor', {
-        numberOfInputs: 0,
-        numberOfOutputs: 1,
-        outputChannelCount: [2],
-        processorOptions: { targetChunks, minPrimeChunks: 2 },
-      });
-      streamNode.connect(this.sumBus!);
-
       const worker = new Worker(new URL('./pianoSynthWorker.ts', import.meta.url), {
         type: 'module',
       });
-      const bridge = new MessageChannel();
-
-      streamNode.port.onmessage = (
-        event: MessageEvent<{
-          type: string;
-          generation?: number;
-          songSec?: number;
-          audioTime?: number;
-          queued?: number;
-          target?: number;
-          underruns?: number;
-        }>,
-      ) => {
-        const msg = event.data;
-        if (!msg || !this.isPlaying || ((msg.generation ?? 0) | 0) !== this.streamGeneration) return;
-        if (msg.type === 'clock' && typeof msg.songSec === 'number' && typeof msg.audioTime === 'number') {
-          if (!this.streamClockReady) finishStart('score');
-          this.streamClockReady = true;
-          this.clockSongSec = msg.songSec;
-          this.clockAudioSec = msg.audioTime;
-          this.updateOriginFromClock(this.ctx, msg.audioTime, msg.songSec);
-        } else if (msg.type === 'ended') {
-          this.stop(true);
-          this.onEnd?.();
-          this.onScoreEnd?.();
-        }
-      };
 
       const readyPromise = new Promise<void>((resolve, reject) => {
-        const onInitMsg = (event: MessageEvent<{ type: string; reqId?: number; error?: string }>) => {
+        worker.onmessage = (
+          event: MessageEvent<{
+            type: string;
+            reqId?: number;
+            error?: string;
+            generation?: number;
+            seq?: number;
+            startSongSec?: number;
+            endSongSec?: number;
+            frames?: number;
+            ended?: boolean;
+            left?: Float32Array;
+            right?: Float32Array;
+          }>,
+        ) => {
           const msg = event.data;
           if (!msg) return;
+          if (msg.type === 'segment') {
+            this.handleWorkerSegment(msg);
+            return;
+          }
           if (msg.type === 'ready') {
             resolve();
             return;
@@ -664,7 +837,6 @@ export class StudioGrandPianoPlayer {
             }
           }
         };
-        worker.onmessage = onInitMsg;
         worker.onerror = (e) => {
           const err = new Error(e.message || 'Synth worker error');
           reject(err);
@@ -673,20 +845,34 @@ export class StudioGrandPianoPlayer {
         };
       });
 
-      streamNode.port.postMessage({ type: 'connectPort' }, [bridge.port1]);
-      worker.postMessage(
-        {
-          type: 'init',
-          sampleRate: ctx.sampleRate,
-          compact,
-          targetChunks,
-          resonanceAmount: this.resonanceAmount,
-        },
-        [bridge.port2],
-      );
+      worker.postMessage({
+        type: 'init',
+        sampleRate: ctx.sampleRate,
+        compact,
+        resonanceAmount: this.resonanceAmount,
+        reverbWet: this.reverbWet,
+      });
 
-      await readyPromise;
-      this.streamNode = streamNode;
+      // Initialize Worker synth and decode concert hall IR in parallel!
+      const [, irResult] = await Promise.all([
+        readyPromise,
+        this.decodeHallIrForWorker(ctx, this.activeHallId).catch(() => null),
+      ]);
+      if (irResult) {
+        const leftCopy = irResult.left.slice();
+        const rightCopy = irResult.right.slice();
+        worker.postMessage(
+          {
+            type: 'setHallIr',
+            sampleRate: irResult.sampleRate,
+            left: leftCopy,
+            right: rightCopy,
+          },
+          [leftCopy.buffer, rightCopy.buffer],
+        );
+        this.syncedHallId = this.activeHallId;
+      }
+
       this.synthWorker = worker;
       if (this.notes.length > 0) {
         this.syncTrackToWorker();
@@ -752,7 +938,7 @@ export class StudioGrandPianoPlayer {
     if (spec.engine === 'preview') {
       this.ready = false;
       onStatus?.(true, message("正在准备轻量钢琴…"));
-      const [bank] = await Promise.all([loadKeyBank(), this.ensureMasterChain()]);
+      const [bank] = await Promise.all([loadKeyBank(), this.ensurePreviewChain()]);
       if (gen === this.loadGeneration && this.activePresetId === spec.id) {
         this.preview = bank;
         this.activeEngine = 'preview';
@@ -848,6 +1034,10 @@ export class StudioGrandPianoPlayer {
         pedalEvents: this.pedalEvents,
         warpToSec: warpedSec,
       });
+      if (warpedSec !== undefined && this.isPlaying) {
+        // Tempo warped mid-playback: seamlessly crossfade into freshly rendered segments!
+        void this.play(warpedSec, this.onEnd, undefined, this.isLiveStreaming);
+      }
       return;
     }
 
@@ -879,13 +1069,16 @@ export class StudioGrandPianoPlayer {
 
   getCurrentTime(): number {
     if (!this.isPlaying) return this.offsetSec;
-    if (this.activeEngine === 'sf2' && this.streamNode) {
+    if (this.activeEngine === 'sf2') {
       if (!this.streamClockReady) return this.offsetSec;
+      const rawAudio =
+        this.genAnchorSongSec +
+        Math.max(0, (this.ctx?.currentTime ?? this.genAnchorAudioTime) - this.genAnchorAudioTime);
       if (this.cachedOriginMs !== null) {
         const heard = (performance.now() - this.cachedOriginMs) / 1000;
-        return Math.max(this.offsetSec, Math.min(this.clockSongSec + 0.15, heard));
+        return Math.max(this.offsetSec, Math.min(rawAudio + 0.08, heard));
       }
-      return this.clockSongSec + Math.max(0, (this.ctx?.currentTime ?? this.clockAudioSec) - this.clockAudioSec);
+      return rawAudio;
     }
     const rawPreview = this.offsetSec + Math.max(0, (this.ctx?.currentTime ?? this.startAudioSec) - this.startAudioSec);
     if (this.cachedOriginMs !== null) {
@@ -899,7 +1092,7 @@ export class StudioGrandPianoPlayer {
   // Seeking, resuming or changing tempo establishes a new playback origin.
   get playbackOriginMs(): number | null {
     if (!this.isPlaying) return null;
-    if (this.activeEngine === 'sf2' && this.streamNode) {
+    if (this.activeEngine === 'sf2') {
       return this.streamClockReady ? this.cachedOriginMs : null;
     }
     return this.cachedOriginMs;
@@ -917,8 +1110,45 @@ export class StudioGrandPianoPlayer {
     this.streamClockReady = false;
     this.cachedOriginMs = null;
     this.originSpeakerCalibrated = false;
+    this.genScheduledFrames = 0;
+    this.genScheduledSongEnd = 0;
+    this.genEndedScheduled = false;
+    this.genEndAudioTime = 0;
 
-    if (this.ctx) {
+    if (this.segPumpTimer !== null) {
+      window.clearInterval(this.segPumpTimer);
+      this.segPumpTimer = null;
+    }
+    if (this.paramResyncTimer !== null) {
+      window.clearTimeout(this.paramResyncTimer);
+      this.paramResyncTimer = null;
+    }
+
+    // Click-free 18 ms native GainNode fade-out of active segmented playback generation
+    const oldBus = this.activeSegBus;
+    const oldSources = this.scheduledSources;
+    this.activeSegBus = null;
+    this.scheduledSources = [];
+    if (oldBus && this.ctx) {
+      const now = this.ctx.currentTime;
+      try {
+        oldBus.gain.cancelScheduledValues(now);
+        oldBus.gain.setValueAtTime(oldBus.gain.value, now);
+        oldBus.gain.linearRampToValueAtTime(0, now + 0.018);
+      } catch {}
+      for (const s of oldSources) {
+        s.onended = null;
+        try { s.stop(now + 0.022); } catch {}
+      }
+      window.setTimeout(() => {
+        try { oldBus.disconnect(); } catch {}
+        for (const s of oldSources) {
+          try { s.disconnect(); } catch {}
+        }
+      }, 60);
+    }
+
+    if (this.ctx && this.activeVoices.length > 0) {
       const now = this.ctx.currentTime;
       for (const v of this.activeVoices) {
         try {
@@ -931,13 +1161,13 @@ export class StudioGrandPianoPlayer {
       this.activeVoices = [];
     }
 
-    this.streamNode?.port.postMessage({ type: 'flush', generation: this.streamGeneration });
     this.synthWorker?.postMessage({ type: 'stop', generation: this.streamGeneration });
   }
 
   stop(resetZero = false) {
     this.playRequest++;
     this.isPlaying = false;
+    this.isLiveStreaming = false;
     if (this.timer !== null) {
       window.clearInterval(this.timer);
       this.timer = null;
@@ -958,7 +1188,10 @@ export class StudioGrandPianoPlayer {
     if (!this.notes.length || !this.ready) return;
     this.clearIdleSuspend();
     const request = ++this.playRequest;
-    const ctx = await this.ensureMasterChain();
+    const ctx =
+      this.activeEngine === 'sf2'
+        ? await this.ensureAudioContext()
+        : await this.ensurePreviewChain();
     if (ctx.state === 'suspended') await ctx.resume();
 
     if (request !== this.playRequest || (isCurrent && !isCurrent())) return;
@@ -969,25 +1202,52 @@ export class StudioGrandPianoPlayer {
     this.offsetSec = fromSec !== undefined ? Math.max(0, Math.min(fromSec, this.duration)) : this.offsetSec;
     if (this.offsetSec >= this.duration || this.offsetSec < 0) this.offsetSec = 0;
 
-    // Engine B (SF2/SF3): sample-accurate playback completely inside pianoSynthWorker!
+    // Engine B (SF2/SF3): 100% off-thread Worker synthesis + native C++ AudioBufferSourceNode segments!
     if (this.activeEngine === 'sf2') {
+      // Disconnect preview graph if it was used earlier so ConvolverNode burns 0% real-time CPU!
+      this.setPreviewConnected(false);
       const worker = await this.ensureSynthWorker();
       if (activePlayGen !== this.playRequest || (isCurrent && !isCurrent())) return;
       if (this.syncedTrackRef !== this.notes) this.syncTrackToWorker();
+
       const gen = ++this.streamGeneration;
+      const segBus = ctx.createGain();
+      segBus.gain.value = 1.0;
+      segBus.connect(ctx.destination);
+      this.activeSegBus = segBus;
+      this.scheduledSources = [];
+      this.genScheduledFrames = 0;
+      this.genScheduledSongEnd = this.offsetSec;
+      this.genEndedScheduled = false;
+      this.genEndAudioTime = 0;
+      this.genAnchorSongSec = this.offsetSec;
+      this.genAnchorAudioTime = ctx.currentTime;
       this.streamClockReady = false;
       this.clockSongSec = this.offsetSec;
       this.clockAudioSec = ctx.currentTime;
       this.cachedOriginMs = null;
       this.originSpeakerCalibrated = false;
+      this.underrunCount = 0;
+      this.scheduledSegmentCount = 0;
+      this.isLiveStreaming = Boolean(liveStream);
       this.isPlaying = true;
-      this.streamNode!.port.postMessage({ type: 'start', generation: gen });
-      worker.postMessage({ type: 'play', generation: gen, offsetSec: this.offsetSec, liveStream });
+
+      const lookahead = liveStream ? LIVE_LOOKAHEAD_SEC : NORMAL_LOOKAHEAD_SEC;
+      worker.postMessage({
+        type: 'play',
+        generation: gen,
+        offsetSec: this.offsetSec,
+        liveStream,
+        targetSongSec: this.offsetSec + lookahead,
+      });
+
+      this.segPumpTimer = window.setInterval(() => this.pumpMoreSegments(), 250);
       this.notifyClock();
       return;
     }
 
     // Engine A (Preview key bank): hardware Web Audio clock scheduling (zero setTimeout!)
+    this.setPreviewConnected(true);
     let lo = 0;
     let hi = this.notes.length;
     while (lo < hi) {

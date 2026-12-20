@@ -1,25 +1,40 @@
 /**
- * Dedicated background Web Worker piano synthesizer & sample-accurate sequencer.
+ * Dedicated background Web Worker full-chain piano synthesizer & segmented renderer.
  *
- * Runs SpessaSynthProcessor, SF3 Vorbis decoding, sample-accurate note/pedal
- * scheduling, and sympathetic string/soundboard resonance completely off BOTH
- * the UI main thread and the real-time 2.67 ms AudioWorklet thread.
+ * Runs the ENTIRE acoustic pipeline completely off the main thread AND off the
+ * real-time OS audio thread (zero AudioWorklet, zero real-time ConvolverNode,
+ * zero real-time JS/GC on iPadOS CoreAudio or Android AudioFlinger):
  *
- * Transfers recycled 1024-frame stereo Float32 chunks (~21.3 ms @ 48 kHz) over
- * a direct MessagePort to `stream_playback_worklet.js` (~47 transfers/sec),
- * giving mobile devices an ~85–128 ms jitter buffer so neither UI/SVG repaints
- * nor mobile CPU spikes can ever scramble note timing or cause audio crackles.
+ *   Sample-accurate 128-sample sequencer
+ *     -> SpessaSynthProcessor (voiceCap 128 mobile / 200 desktop)
+ *     -> Click-free SympatheticResonanceEngine (smooth steal-tail decay)
+ *     -> WorkerHallConvolver (exact UPOLA stereo FFT concert hall IR + 90 Hz HP)
+ *     -> WorkerMasterLimiter (+2.5 dB monitor + 3:1 soft-knee + C1 true-peak ceiling)
+ *
+ * Emits exact 1024-aligned stereo Float32 segments (`0.256 s` startup -> `0.512 s`
+ * -> `1.536 s` steady) directly to `pianoAudio.ts`, which schedules them via native
+ * C++ `AudioBufferSourceNode.start(exactSampleTime)` with 3.5+ seconds of headroom.
  */
 import { SoundBankLoader, SpessaSynthProcessor } from 'spessasynth_core';
 import type { SimpleNote } from './arpeggio';
 import { releaseCC, releaseChannel } from './performance/playback';
+import { CONV_BLOCK, WorkerHallConvolver, WorkerMasterLimiter } from './workerConvolver';
 
 const BLOCK_SIZE = 128;
-const CHUNK_BLOCKS = 8; // 1024 frames = 21.3 ms @ 48 kHz
-const CHUNK_FRAMES = BLOCK_SIZE * CHUNK_BLOCKS;
+const BLOCKS_PER_CONV = CONV_BLOCK / BLOCK_SIZE; // 8 x 128 = 1024 frames
 const RESUME_CHANNEL = 10;
 const WARMUP_CHANNEL = 15;
 const SF3_PREDECODE_MAX_BYTES = 8 * 1024 * 1024;
+
+// Segment lengths (all exact multiples of CONV_BLOCK = 1024 frames):
+// - Seg 0: 12 * 1024 = 12,288 frames (~0.256 s @ 48 kHz -> ~15-25 ms render, instant start!)
+// - Seg 1: 24 * 1024 = 24,576 frames (~0.512 s @ 48 kHz)
+// - Seg 2+: 72 * 1024 = 73,728 frames (~1.536 s @ 48 kHz -> ~2-3 segments = 3.5-4.5 s ahead!)
+// - Live Conductor: 12 * 1024 = 12,288 frames (~0.256 s) for fast tempo/note responsiveness.
+const STARTUP_SEG_CONV_BLOCKS = 12;
+const RAMP_SEG_CONV_BLOCKS = 24;
+const STEADY_SEG_CONV_BLOCKS = 72;
+const LIVE_SEG_CONV_BLOCKS = 12;
 
 interface PedalEvent {
   time: number;
@@ -38,8 +53,8 @@ type InitMsg = {
   type: 'init';
   sampleRate: number;
   compact: boolean;
-  targetChunks: number;
   resonanceAmount: number;
+  reverbWet: number;
 };
 
 type LoadBankMsg = {
@@ -48,6 +63,18 @@ type LoadBankMsg = {
   id: string;
   buffer: ArrayBuffer;
   multiChannel: boolean;
+};
+
+type SetHallIrMsg = {
+  type: 'setHallIr';
+  sampleRate: number;
+  left: Float32Array;
+  right: Float32Array;
+};
+
+type SetReverbWetMsg = {
+  type: 'setReverbWet';
+  wet: number;
 };
 
 type SetTrackMsg = {
@@ -70,6 +97,13 @@ type PlayMsg = {
   generation: number;
   offsetSec: number;
   liveStream: boolean;
+  targetSongSec: number;
+};
+
+type RenderUntilMsg = {
+  type: 'renderUntil';
+  generation: number;
+  targetSongSec: number;
 };
 
 type FinishLiveMsg = {
@@ -83,15 +117,18 @@ type ResonanceMsg = { type: 'setResonance'; amount: number };
 type MainInMsg =
   | InitMsg
   | LoadBankMsg
+  | SetHallIrMsg
+  | SetReverbWetMsg
   | SetTrackMsg
   | HotReplaceMsg
   | PlayMsg
+  | RenderUntilMsg
   | FinishLiveMsg
   | StopMsg
   | ResonanceMsg;
 
 // =========================================================================
-// Inline Sympathetic String & Soundboard Resonance Engine (runs in Worker!)
+// Click-Free Sympathetic String & Soundboard Resonance Engine
 // =========================================================================
 const MAX_SYMP_SLOTS = 28;
 const SYMP_INTERVALS = new Map<number, number>([
@@ -139,6 +176,7 @@ class SympatheticResonanceEngine {
   private readonly bodyLpAlphaB: number;
   private readonly bloomUpCoeff: number;
   private readonly bloomDownCoeff: number;
+  private readonly stealDecay: number;
   private readonly heldKeys = new Uint8Array(128);
   private readonly slots: SympSlot[] = [];
   private readonly activeSlots: SympSlot[];
@@ -149,6 +187,9 @@ class SympatheticResonanceEngine {
   private bloomEnv = 0;
   private inputLpL = 0;
   private inputLpR = 0;
+  // Smooth continuity tail when a ringing slot is stolen (eliminates 1-sample step clicks)
+  private stealTailL = 0;
+  private stealTailR = 0;
 
   constructor(sr: number, maxSlots: number) {
     this.sr = sr || 48000;
@@ -159,6 +200,7 @@ class SympatheticResonanceEngine {
     this.bodyLpAlphaB = 0.18 * srScale;
     this.bloomUpCoeff = 0.0025 * srScale;
     this.bloomDownCoeff = 0.0008 * srScale;
+    this.stealDecay = Math.exp(-1.0 / (0.0018 * this.sr)); // ~1.8 ms click-free exponential tail
 
     this.activeSlots = new Array<SympSlot>(this.maxSlots);
     const rDamp = Math.exp(-1.0 / (0.055 * this.sr));
@@ -182,6 +224,8 @@ class SympatheticResonanceEngine {
     this.bloomEnv = 0;
     this.inputLpL = 0;
     this.inputLpR = 0;
+    this.stealTailL = 0;
+    this.stealTailR = 0;
     for (const s of this.slots) {
       s.active = false;
       s.midi = -1;
@@ -229,6 +273,13 @@ class SympatheticResonanceEngine {
     const tauOpen = 2.9 - 2.0 * pitchNorm;
     const rOpen = Math.min(0.99992, Math.exp(-1.0 / (tauOpen * this.sr)));
     const isReuse = slot.active && slot.midi === ownerMidi && Math.abs(slot.freq - targetFreq) < 1.5;
+
+    if (!isReuse && slot.active) {
+      // Carry the stolen resonator's instantaneous output into a 1.8 ms decay tail
+      // so resetting y1/y2 never creates a 1-sample step click.
+      this.stealTailL += slot.y1 * slot.panL;
+      this.stealTailR += slot.y1 * slot.panR;
+    }
 
     slot.active = true;
     slot.midi = ownerMidi;
@@ -342,6 +393,9 @@ class SympatheticResonanceEngine {
     const inA = this.inputLpAlpha;
     const bA = this.bodyLpAlphaA;
     const bB = this.bodyLpAlphaB;
+    const sDec = this.stealDecay;
+    let stL = this.stealTailL;
+    let stR = this.stealTailR;
 
     for (let i = 0; i < n; i++) {
       const xL = bufL[i];
@@ -361,6 +415,16 @@ class SympatheticResonanceEngine {
         s.y1 = y;
         resL += y * s.panL;
         resR += y * s.panR;
+      }
+
+      if (Math.abs(stL) > 1e-7 || Math.abs(stR) > 1e-7) {
+        stL *= sDec;
+        stR *= sDec;
+        resL += stL;
+        resR += stR;
+      } else {
+        stL = 0;
+        stR = 0;
       }
 
       this.bloomEnv += bloomCoeff * (targetBloom - this.bloomEnv);
@@ -393,19 +457,23 @@ class SympatheticResonanceEngine {
       bufL[i] = xL + Math.tanh(resL * 1.35 + bodyL) * amount;
       bufR[i] = xR + Math.tanh(resR * 1.35 + bodyR) * amount;
     }
+    this.stealTailL = stL;
+    this.stealTailR = stR;
   }
 }
 
 // =========================================================================
-// Worker State & Sample-Accurate Playback Loop
+// Worker State & Macrotask-Yielding Segmented Renderer
 // =========================================================================
 let synth: SpessaSynthProcessor | null = null;
 let symp: SympatheticResonanceEngine | null = null;
-let workletPort: MessagePort | null = null;
+let hallConv: WorkerHallConvolver | null = null;
+let limiter: WorkerMasterLimiter | null = null;
+
 let sr = 48000;
 let compactDevice = false;
-let targetChunks = 8;
 let resonanceAmount = 0.55;
+let reverbWet = 0.28;
 
 let activeMultiChannel = false;
 let activeBankPredecoded = false;
@@ -419,33 +487,33 @@ let duration = 0;
 let playing = false;
 let liveStream = false;
 let generation = 0;
-let chunkSeq = 0;
-let ackedSeq = 0;
+let segSeq = 0;
 let songSec = 0;
+let targetSongSec = 0;
 let lastScheduledSec = -1;
 let nextIdx = 0;
 let nextPedalIdx = 0;
 let pendingOffs: PendingNoteOff[] = [];
 const activeNoteToken = new Int32Array(16 * 128);
 let noteTokenSeq = 1;
+let pumpScheduled = false;
 
-const freeBuffers: Float32Array[] = [];
 const blkL = new Float32Array(BLOCK_SIZE);
 const blkR = new Float32Array(BLOCK_SIZE);
 
-function postMain(msg: unknown) {
-  (self as unknown as { postMessage(m: unknown): void }).postMessage(msg);
-}
-
-function takeBuffer(): Float32Array {
-  return freeBuffers.pop() ?? new Float32Array(CHUNK_FRAMES * 2);
+function postMain(msg: unknown, transfer?: Transferable[]) {
+  if (transfer) {
+    (self as unknown as { postMessage(m: unknown, t: Transferable[]): void }).postMessage(msg, transfer);
+  } else {
+    (self as unknown as { postMessage(m: unknown): void }).postMessage(msg);
+  }
 }
 
 function prewarmUpcoming(startIdx: number) {
   if (!synth || activeBankPredecoded || activeMultiChannel || !notes.length) return;
-  const maxPairs = compactDevice ? 36 : 64;
+  const maxPairs = compactDevice ? 48 : 72;
   const startNote = notes[Math.min(Math.max(0, startIdx), notes.length - 1)];
-  const horizon = (startNote?.s ?? 0) + (compactDevice ? 22 : 35);
+  const horizon = (startNote?.s ?? 0) + (compactDevice ? 25 : 40);
   let warmed = 0;
   for (let i = Math.max(0, startIdx); i < notes.length && warmed < maxPairs; i++) {
     const n = notes[i];
@@ -463,7 +531,6 @@ function prewarmUpcoming(startIdx: number) {
 }
 
 function insertNoteOff(ev: PendingNoteOff) {
-  // Keep sorted ascending by offSec via fast tail insertion (usually already near end)
   let i = pendingOffs.length;
   pendingOffs.push(ev);
   while (i > 0 && pendingOffs[i - 1].offSec > ev.offSec) {
@@ -509,108 +576,129 @@ function triggerNote(n: SimpleNote, resumed: boolean, blockTime: number) {
   });
 }
 
-function renderOneChunk() {
-  if (!playing || !synth || !workletPort) return;
-  const out = takeBuffer();
+function nextSegmentConvBlocks(): number {
+  if (liveStream) return LIVE_SEG_CONV_BLOCKS;
+  if (segSeq === 0) return STARTUP_SEG_CONV_BLOCKS;
+  if (segSeq === 1) return RAMP_SEG_CONV_BLOCKS;
+  return STEADY_SEG_CONV_BLOCKS;
+}
+
+function renderOneSegment(): void {
+  if (!playing || !synth) return;
+  const convBlocks = nextSegmentConvBlocks();
+  const totalFrames = convBlocks * CONV_BLOCK;
+  const left = new Float32Array(totalFrames);
+  const right = new Float32Array(totalFrames);
   const startSongSec = songSec;
   const blockDur = BLOCK_SIZE / sr;
-  let ended = false;
+  const isFirstSeg = segSeq === 0;
+  const endHorizon = duration + (reverbWet > 0.05 ? 2.2 : 1.5);
 
-  for (let b = 0; b < CHUNK_BLOCKS; b++) {
-    const blockEnd = songSec + blockDur;
+  for (let cb = 0; cb < convBlocks; cb++) {
+    const convOff = cb * CONV_BLOCK;
+    for (let b = 0; b < BLOCKS_PER_CONV; b++) {
+      const blockEnd = songSec + blockDur;
 
-    // 1. Fire any note-offs due up to this 2.67 ms quantum (generation-guarded)
-    let offCount = 0;
-    while (offCount < pendingOffs.length && pendingOffs[offCount].offSec <= blockEnd) {
-      const ev = pendingOffs[offCount++];
-      const slotIdx = (ev.ch & 15) * 128 + ev.pitch;
-      if (activeNoteToken[slotIdx] === ev.token) {
-        synth.noteOff(ev.ch, ev.pitch);
-        if (ev.symp) symp?.noteOff(ev.pitch);
+      // 1. Sample-accurate note-offs (token-guarded)
+      let offCount = 0;
+      while (offCount < pendingOffs.length && pendingOffs[offCount].offSec <= blockEnd) {
+        const ev = pendingOffs[offCount++];
+        const slotIdx = (ev.ch & 15) * 128 + ev.pitch;
+        if (activeNoteToken[slotIdx] === ev.token) {
+          synth.noteOff(ev.ch, ev.pitch);
+          if (ev.symp) symp?.noteOff(ev.pitch);
+        }
       }
-    }
-    if (offCount > 0) pendingOffs.splice(0, offCount);
+      if (offCount > 0) pendingOffs.splice(0, offCount);
 
-    // 2. Fire pedal events due in this block
-    while (nextPedalIdx < pedalEvents.length && pedalEvents[nextPedalIdx].time <= blockEnd) {
-      symp?.setPedal(pedalEvents[nextPedalIdx++].down);
+      // 2. Pedal events
+      while (nextPedalIdx < pedalEvents.length && pedalEvents[nextPedalIdx].time <= blockEnd) {
+        symp?.setPedal(pedalEvents[nextPedalIdx++].down);
+      }
+
+      // 3. Sample-accurate note-ons
+      while (nextIdx < notes.length && notes[nextIdx].s <= blockEnd) {
+        const n = notes[nextIdx++];
+        if (n.s > lastScheduledSec) lastScheduledSec = n.s;
+        triggerNote(n, false, Math.max(songSec, n.s));
+      }
+
+      // 4. Synthesize dry stereo block + click-free sympathetic resonance
+      blkL.fill(0);
+      blkR.fill(0);
+      synth.process(blkL, blkR, 0, BLOCK_SIZE);
+      if (symp && resonanceAmount > 0.001) {
+        symp.mixInto(blkL, blkR, BLOCK_SIZE, resonanceAmount);
+      }
+
+      const dst = convOff + b * BLOCK_SIZE;
+      left.set(blkL, dst);
+      right.set(blkR, dst);
+      songSec = blockEnd;
     }
 
-    // 3. Fire note-ons due in this block (sample-accurate lockstep!)
-    while (nextIdx < notes.length && notes[nextIdx].s <= blockEnd) {
-      const n = notes[nextIdx++];
-      if (n.s > lastScheduledSec) lastScheduledSec = n.s;
-      triggerNote(n, false, Math.max(songSec, n.s));
+    // 5. Partitioned FFT stereo concert hall convolution (continuous FDL & overlap across segments!)
+    if (hallConv && hallConv.ready && reverbWet > 0.001) {
+      hallConv.processBlock1024InPlace(left, right, convOff, reverbWet);
     }
 
-    // 4. Synthesize dry stereo block + inline sympathetic resonance
-    blkL.fill(0);
-    blkR.fill(0);
-    synth.process(blkL, blkR, 0, BLOCK_SIZE);
-    if (symp && resonanceAmount > 0.001) {
-      symp.mixInto(blkL, blkR, BLOCK_SIZE, resonanceAmount);
-    }
-
-    const destOff = b * BLOCK_SIZE;
-    out.set(blkL, destOff);
-    out.set(blkR, CHUNK_FRAMES + destOff);
-    songSec = blockEnd;
+    // 6. Mastering limiter + C1 true-peak soft-clipper (-0.89 dBFS ceiling, 0 hard clips)
+    limiter?.processInPlace(left, right, convOff, CONV_BLOCK);
   }
 
-  if (!liveStream && songSec >= duration + 1.5) {
+  // Click-free 4 ms micro-fade-in when resuming/seeking mid-piece
+  if (isFirstSeg && startSongSec > 0.01) {
+    const fadeIn = Math.min(Math.round(0.004 * sr), totalFrames);
+    for (let i = 0; i < fadeIn; i++) {
+      const g = i / fadeIn;
+      left[i] *= g;
+      right[i] *= g;
+    }
+  }
+
+  let ended = false;
+  if (!liveStream && songSec >= endHorizon) {
     ended = true;
     playing = false;
+    // Gentle 10 ms cosine fade-out on final segment so piece end is strictly click-free
+    const fadeOut = Math.min(Math.round(0.01 * sr), totalFrames);
+    const startIdx = totalFrames - fadeOut;
+    for (let i = 0; i < fadeOut; i++) {
+      const g = 0.5 * (1 + Math.cos((Math.PI * (i + 1)) / fadeOut));
+      left[startIdx + i] *= g;
+      right[startIdx + i] *= g;
+    }
   }
 
-  const seq = ++chunkSeq;
-  workletPort.postMessage(
+  const seq = segSeq++;
+  postMain(
     {
-      buf: out,
+      type: 'segment',
       generation,
       seq,
       startSongSec,
       endSongSec: songSec,
-      frames: CHUNK_FRAMES,
+      frames: totalFrames,
       ended,
+      left,
+      right,
     },
-    [out.buffer],
+    [left.buffer, right.buffer],
   );
 }
 
-function topUpBuffer() {
-  while (playing && chunkSeq - ackedSeq < targetChunks) {
-    renderOneChunk();
-  }
-}
-
-function bindWorkletPort(port: MessagePort) {
-  workletPort = port;
-  port.onmessage = (
-    event: MessageEvent<{
-      type: string;
-      generation?: number;
-      consumedSeq?: number;
-      targetChunks?: number;
-      buf?: Float32Array;
-    }>,
-  ) => {
-    const msg = event.data;
-    if (!msg) return;
-    if (msg.buf && freeBuffers.length < 48) freeBuffers.push(msg.buf);
-    if (
-      (msg.type === 'needChunk' || msg.type === 'underrun') &&
-      playing &&
-      ((msg.generation ?? 0) | 0) === generation
-    ) {
-      if (typeof msg.consumedSeq === 'number' && msg.consumedSeq > ackedSeq) {
-        ackedSeq = msg.consumedSeq;
-      }
-      if (typeof msg.targetChunks === 'number' && msg.targetChunks > targetChunks) {
-        targetChunks = Math.max(4, Math.min(32, Math.round(msg.targetChunks)));
-      }
-      topUpBuffer();
+function schedulePump(): void {
+  if (pumpScheduled || !playing || songSec >= targetSongSec) return;
+  pumpScheduled = true;
+  // Yield one macrotask between segments so stop / seek messages preempt immediately!
+  setTimeout(() => {
+    pumpScheduled = false;
+    if (!playing || songSec >= targetSongSec) return;
+    renderOneSegment();
+    if (playing && songSec < targetSongSec) {
+      schedulePump();
     }
-  };
+  }, 0);
 }
 
 self.onmessage = async (event: MessageEvent<MainInMsg>) => {
@@ -620,21 +708,32 @@ self.onmessage = async (event: MessageEvent<MainInMsg>) => {
   if (msg.type === 'init') {
     sr = msg.sampleRate || 48000;
     compactDevice = Boolean(msg.compact);
-    targetChunks = Math.max(4, Math.min(32, msg.targetChunks || 8));
     resonanceAmount = msg.resonanceAmount ?? 0.55;
-    if (event.ports && event.ports[0]) {
-      bindWorkletPort(event.ports[0]);
-    }
+    reverbWet = msg.reverbWet ?? 0.28;
     synth = new SpessaSynthProcessor(sr, {
       effectsEnabled: false,
       eventsEnabled: false,
-      decodedSampleBudget: compactDevice ? 144 * 1024 * 1024 : 384 * 1024 * 1024,
+      decodedSampleBudget: compactDevice ? 160 * 1024 * 1024 : 384 * 1024 * 1024,
     });
     await synth.ready;
     synth.setSystemParameter('effectsEnabled', false);
-    synth.setSystemParameter('voiceCap', compactDevice ? 72 : 160);
-    symp = new SympatheticResonanceEngine(sr, compactDevice ? 14 : 28);
+    // 128 voices = 64 stereo piano notes on mobile/iPad (prevents voice-steal clicks on pedaled passages!)
+    synth.setSystemParameter('voiceCap', compactDevice ? 128 : 200);
+    symp = new SympatheticResonanceEngine(sr, compactDevice ? 20 : 28);
+    hallConv = new WorkerHallConvolver(sr);
+    limiter = new WorkerMasterLimiter(sr);
     postMain({ type: 'ready' });
+    return;
+  }
+
+  if (msg.type === 'setHallIr') {
+    if (!hallConv) hallConv = new WorkerHallConvolver(sr);
+    hallConv.setImpulseResponse(msg.left, msg.right, msg.sampleRate || sr);
+    return;
+  }
+
+  if (msg.type === 'setReverbWet') {
+    reverbWet = Math.max(0, Math.min(0.85, msg.wet));
     return;
   }
 
@@ -644,7 +743,6 @@ self.onmessage = async (event: MessageEvent<MainInMsg>) => {
       const bank = SoundBankLoader.fromArrayBuffer(msg.buffer);
       const isCompactPcm = !msg.multiChannel && msg.buffer.byteLength <= SF3_PREDECODE_MAX_BYTES;
       if (isCompactPcm) {
-        // Decode all compact SF3 Vorbis samples once in-place inside Worker (zero runtime decode stalls!)
         for (const s of bank.samples) {
           if (s.isCompressed) s.getAudioData();
         }
@@ -750,24 +848,38 @@ self.onmessage = async (event: MessageEvent<MainInMsg>) => {
       activeNoteToken.fill(0);
       synth?.stopAll(true);
       symp?.reset();
+      hallConv?.reset();
+      limiter?.reset();
+    }
+    return;
+  }
+
+  if (msg.type === 'renderUntil') {
+    if (playing && ((msg.generation ?? 0) | 0) === generation) {
+      if (msg.targetSongSec > targetSongSec) {
+        targetSongSec = msg.targetSongSec;
+      }
+      schedulePump();
     }
     return;
   }
 
   if (msg.type === 'play') {
-    if (!synth || !workletPort) return;
+    if (!synth) return;
     generation = msg.generation;
-    chunkSeq = 0;
-    ackedSeq = 0;
+    segSeq = 0;
     playing = true;
     liveStream = Boolean(msg.liveStream);
     pendingOffs = [];
     activeNoteToken.fill(0);
     synth.stopAll(true);
     symp?.reset();
+    hallConv?.reset();
+    limiter?.reset();
 
     songSec = Math.max(0, Math.min(msg.offsetSec, duration));
     if (songSec >= duration || songSec < 0) songSec = 0;
+    targetSongSec = Math.max(songSec + 0.25, msg.targetSongSec);
     lastScheduledSec = songSec - 0.02;
 
     // Locate first future note
@@ -793,7 +905,6 @@ self.onmessage = async (event: MessageEvent<MainInMsg>) => {
       symp?.setPedal(true);
     }
 
-    // Prewarm upcoming uncached Vorbis zones for 21-28 MB banks before filling chunks
     if (!activeBankPredecoded && !activeMultiChannel) {
       prewarmUpcoming(lo);
     }
@@ -810,7 +921,11 @@ self.onmessage = async (event: MessageEvent<MainInMsg>) => {
       }
     }
 
-    // Pre-fill ring buffer immediately (~106-170 ms default, adaptive up to ~680 ms)
-    topUpBuffer();
+    // Render startup 0.256 s segment synchronously for instant playback start (~15-25 ms),
+    // then yield macrotasks between subsequent segments so seeks preempt immediately!
+    renderOneSegment();
+    if (playing && songSec < targetSongSec) {
+      schedulePump();
+    }
   }
 };
