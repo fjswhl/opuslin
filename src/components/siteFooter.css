@@ -43,7 +43,8 @@
   transition: color .17s;
 }
 .site-footer nav > :first-child a { color: var(--ink); font-weight: 610; }
-.site-footer nav a:is(:hover, :focus-visible, [aria-current]) { color: var(--red); }
+.site-footer nav a:is(:focus-visible, [aria-current]) { color: var(--red); }
+@media (hover: hover) and (pointer: fine) { .site-footer nav a:hover { color: var(--red); } }
 .footer-languages [data-slot=button]:focus-visible,
 .record-menu a[aria-current] { color: var(--red); }
 .footer-languages { display: flex; align-items: center; gap: 6px; justify-self: end; }

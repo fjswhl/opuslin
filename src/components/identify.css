@@ -153,8 +153,10 @@
   transition: transform 180ms ease, background-color 180ms ease, box-shadow 180ms ease;
 }
 
-.id-seal-wrap .id-orb-btn[data-slot='button']:hover:not(:disabled) {
-  transform: scale(1.035);
+@media (hover: hover) and (pointer: fine) {
+  .id-seal-wrap .id-orb-btn[data-slot='button']:hover:not(:disabled) {
+    transform: scale(1.035);
+  }
 }
 
 .id-seal-wrap .id-orb-btn[data-slot='button'][aria-pressed='true'] {

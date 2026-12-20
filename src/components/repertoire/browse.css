@@ -42,13 +42,15 @@
 .browse-era-card strong { font:700 20px/1.25 var(--book); color:var(--ink); }
 .browse-era-card span.browse-era-desc { font-size:13px; line-height:1.5; color:var(--ink-3); flex:1; }
 .browse-era-card small { margin-top:4px; font-size:12.5px; font-weight:600; color:var(--ink-2); font-variant-numeric:tabular-nums; }
-.browse-era-card:is(:hover,:focus-visible) strong { color:var(--red); }
+.browse-era-card:focus-visible strong { color:var(--red); }
+@media (hover: hover) and (pointer: fine) { .browse-era-card:hover strong { color:var(--red); } }
 .browse-era-card:focus-visible, .browse-unknown-link:focus-visible { outline:2px solid var(--red); outline-offset:3px; }
 .browse-unknown-link {
   display:inline-flex; align-items:center; gap:6px; min-height:44px; margin-top:18px;
   font-size:13.5px; color:var(--ink-3); border-radius:8px;
 }
-.browse-unknown-link:is(:hover,:focus-visible) { color:var(--red); }
+.browse-unknown-link:focus-visible { color:var(--red); }
+@media (hover: hover) and (pointer: fine) { .browse-unknown-link:hover { color:var(--red); } }
 .browse-columns, .browse-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); column-gap:clamp(24px,5vw,64px); }
 .browse-grid.browse-grid-single { grid-template-columns:minmax(0,1fr); }
 .browse-columns > *, .browse-grid > * { min-width:0; }
@@ -66,7 +68,8 @@
 .browse-title strong { font:640 17px/1.45 var(--font); text-wrap:pretty; }
 .browse-title small { margin-top:4px; font-size:14px; line-height:1.45; color:var(--ink-3); }
 .browse-title .jacket { width:76px; flex-shrink:0; border-radius:5px; box-shadow:0 4px 9px #4e2a1826; }
-.browse-title:is(a):hover strong, .browse-title:focus-visible strong { color:var(--red); }
+.browse-title:focus-visible strong { color:var(--red); }
+@media (hover: hover) and (pointer: fine) { .browse-title:is(a):hover strong { color:var(--red); } }
 .browse-tools, .browse-filters, .browse-people { display:flex; align-items:center; gap:10px; flex-wrap:wrap; margin:0 0 20px; }
 .browse-tools { margin-top:32px; }
 .browse-filters > div { min-width:0; max-width:100%; }

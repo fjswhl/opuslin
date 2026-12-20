@@ -80,7 +80,10 @@ export default function StandFollowSettings({
       )}
       <div className="stand-follow-sheet-foot">
         <div className="stand-follow-meter" aria-hidden="true">
-          <span className="stand-follow-meter-fill" style={{ width: `${Math.round((followEst?.level ?? 0) * 100)}%` }} />
+          <span
+            className="stand-follow-meter-fill"
+            style={{ transform: `scaleX(${Math.max(0, Math.min(1, followEst?.level ?? 0))})` }}
+          />
         </div>
         <span className="stand-follow-telemetry">
           {followEst && followEst.confidence >= 0.25

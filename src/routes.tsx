@@ -1,4 +1,4 @@
-import { createElement, use, type ComponentType } from 'react';
+import { createElement, type ComponentType } from 'react';
 import type { Page } from './navigation';
 import { Button } from './components/ui/button';
 import { t } from './i18n';
@@ -18,7 +18,8 @@ function routePage<P extends object>(load: () => Promise<{ default: ComponentTyp
   const preload = () => promise ??= load().then(m => m.default, () => Unavailable)
     .then(component => loaded = component);
   function Screen(props: P) {
-    return createElement(loaded ?? use(preload()), props);
+    if (loaded) return createElement(loaded, props);
+    throw preload();
   }
   return Object.assign(Screen, { preload });
 }

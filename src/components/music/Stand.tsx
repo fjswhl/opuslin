@@ -534,8 +534,7 @@ function Reader({ request, book, direct, close, listenFrom, fail, large, zoom }:
               data-bar={activeMeasure.number}
               aria-hidden="true"
               style={{
-                left: (activeMeasure.left - row.left + 3) / width * 100 + '%',
-                width: (activeMeasure.right - activeMeasure.left) / width * 100 + '%',
+                transform: `translate3d(${(activeMeasure.left - row.left + 3) / width * 100}%, 0, 0) scaleX(${Math.max(0, (activeMeasure.right - activeMeasure.left) / width)})`,
                 opacity: highlightOpacity,
               }} />}
             <svg viewBox={[row.left-3, row.top-.7, width, height].join(' ')}

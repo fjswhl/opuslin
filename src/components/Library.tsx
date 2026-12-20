@@ -32,9 +32,10 @@ const primaryComposers = [
   'Pianora',
 ];
 
-export default function Library({ openScore, search, composers }: {
+export default function Library({ openScore, search, clearSearch, composers }: {
   openScore: (id: string) => void;
   search: string;
+  clearSearch?: () => void;
   composers: ComposerCatalogue;
 }) {
   const [composer, setComposer] = useState('');
@@ -212,15 +213,45 @@ export default function Library({ openScore, search, composers }: {
               );
             })}
           </div>
+          <div className="sr-only" role="status" aria-live="polite">
+            {scores.loading
+              ? t('正在读取曲谱目录…')
+              : !scores.error && !items.length
+                ? t('没有符合这些条件的曲谱。')
+                : ''}
+          </div>
           {!scores.loading && !scores.error && !items.length && (
-            <p className="discovery-empty" role="status">
-              {t('没有符合这些条件的曲谱。')}
-            </p>
+            <div className="library-empty">
+              <p>{t('没有符合这些条件的曲谱。')}</p>
+              {(filtered || (term && clearSearch)) && (
+                <div className="library-empty-actions">
+                  {filtered && (
+                    <Button size="sm" variant="outline" onClick={reset}>
+                      {t('清除筛选')}
+                    </Button>
+                  )}
+                  {term && clearSearch && (
+                    <Button size="sm" variant="outline" onClick={clearSearch}>
+                      {t('清除搜索')}
+                    </Button>
+                  )}
+                </div>
+              )}
+            </div>
           )}
           {scores.loading && (
-            <p role="status" className="muted" style={{ padding: '12px 0' }}>
-              {t('正在读取曲谱目录…')}
-            </p>
+            <div className="library-skeleton" aria-hidden="true">
+              {[0, 1, 2, 3].map((row) => (
+                <div className="library-skeleton-row" key={row}>
+                  <i />
+                  <span>
+                    <i />
+                    <i className="short" />
+                  </span>
+                  <i />
+                </div>
+              ))}
+            </div>
           )}
           <div className="shelf-more">
             {(scores.next !== null || scores.error) && (

@@ -284,7 +284,7 @@ export function App() {
               </Button>
             </div>
             <Suspense fallback={<p role="progressbar" aria-busy="true">{t('正在打开曲库…')}</p>}>
-              <Library search={search} openScore={openScore} composers={composers} />
+              <Library search={search} clearSearch={() => setQuery('')} openScore={openScore} composers={composers} />
             </Suspense>
           </>
         )}

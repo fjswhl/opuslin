@@ -133,8 +133,11 @@
   text-wrap: pretty;
   transition: color 0.15s ease;
 }
-.guide-main:is(:hover, :focus-visible) strong {
+.guide-main:focus-visible strong {
   color: var(--red);
+}
+@media (hover: hover) and (pointer: fine) {
+  .guide-main:hover strong { color: var(--red); }
 }
 .guide-note {
   font-size: 13.5px;
@@ -237,8 +240,11 @@
   text-wrap: pretty;
   transition: color 0.15s ease;
 }
-.cycle-link:is(:hover, :focus-visible) strong {
+.cycle-link:focus-visible strong {
   color: var(--red);
+}
+@media (hover: hover) and (pointer: fine) {
+  .cycle-link:hover strong { color: var(--red); }
 }
 .cycle-meta small {
   margin-top: 2px;
@@ -356,9 +362,13 @@
   color: var(--ink-2);
   font-variant-numeric: tabular-nums;
 }
-.era-card:is(:hover, :focus-visible) strong,
-.era-card:is(:hover, :focus-visible) .era-arrow {
+.era-card:focus-visible strong,
+.era-card:focus-visible .era-arrow {
   color: var(--red);
+}
+@media (hover: hover) and (pointer: fine) {
+  .era-card:hover strong,
+  .era-card:hover .era-arrow { color: var(--red); }
 }
 
 /* Featured Composers Cabinet */
@@ -419,9 +429,13 @@
   color: var(--ink-3);
   transition: color 0.15s ease, transform 0.15s ease;
 }
-.cabinet-card:is(:hover, :focus-visible) strong,
-.cabinet-card:is(:hover, :focus-visible) > svg {
+.cabinet-card:focus-visible strong,
+.cabinet-card:focus-visible > svg {
   color: var(--red);
+}
+@media (hover: hover) and (pointer: fine) {
+  .cabinet-card:hover strong,
+  .cabinet-card:hover > svg { color: var(--red); }
 }
 
 /* Quick Genres Bar */

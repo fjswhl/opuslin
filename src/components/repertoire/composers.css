@@ -12,7 +12,10 @@
 .composer-card em { margin-top:3px; font:italic 15px/1.25 var(--book); color:var(--ink-2); }
 .composer-card small { font-size:13px; color:var(--ink-3); margin-top:6px; }
 .composer-card>svg { color:var(--ink-3); }
-.composer-card:is(:hover,:focus-visible) :is(strong,svg),.composer-track a:hover { color:var(--red); }
+.composer-card:focus-visible :is(strong,svg) { color:var(--red); }
+@media (hover: hover) and (pointer: fine) {
+  .composer-card:hover :is(strong,svg), .composer-track a:hover { color:var(--red); }
+}
 .composer-card:active,.composer-track a:active { opacity:.72; }
 .composer-more[data-slot=button] { display:flex; margin:24px auto 0; }
 .composer-directory.set-preview .composer-card { grid-template-columns:54px minmax(0,1fr) 16px; padding:12px 0; }
@@ -41,7 +44,7 @@
 .composer-track>div { display:grid; grid-template-columns:minmax(0,3fr) minmax(0,2fr); align-items:center; gap:20px; overflow-wrap:anywhere; }
 .composer-track strong { font-size:16px; font-weight:610; }
 .composer-track a { display:flex; align-items:center; min-height:44px; justify-self:start; color:var(--ink-3); font-size:14px; }
-.composer-track a:hover { text-decoration:underline; text-underline-offset:3px; }
+@media (hover: hover) and (pointer: fine) { .composer-track a:hover { text-decoration:underline; text-underline-offset:3px; } }
 @media(max-width:1000px) {
   .composer-grid { grid-template-columns:repeat(2,minmax(0,1fr)); }
   .composer-albums[data-expanded=false] .set-grid { display:flex; overflow-x:auto; scroll-snap-type:x proximity; padding:6px 5px 12px; margin:-6px -5px 0; }
