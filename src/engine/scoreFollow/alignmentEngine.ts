@@ -48,8 +48,12 @@ const MAX_HAND_REST_BRIDGE = 96;
 function logAddExp(a: number, b: number): number {
   if (a <= NEG_INF * 0.5) return b;
   if (b <= NEG_INF * 0.5) return a;
-  if (a > b) return a + Math.log1p(Math.exp(b - a));
-  return b + Math.log1p(Math.exp(a - b));
+  if (a > b) {
+    const d = b - a;
+    return d < -18 ? a : a + Math.log(1 + Math.exp(d));
+  }
+  const d = a - b;
+  return d < -18 ? b : b + Math.log(1 + Math.exp(d));
 }
 
 /**
@@ -546,200 +550,6 @@ export class ScoreAlignmentEngine {
     return maxVal - logZ;
   }
 
-  /**
-   * Select pitches for a given hand mode.
-   * Crucially, in `'rh'` / `'lh'` mode, events where that hand has NO onset return `onset = []`
-   * (never falling back to the opposite hand's pitches!) so single-hand tracking never penalizes
-   * silent accompaniment events!
-   */
-  private selectPitches(ev: ScoreEvent, mode: HandPracticeMode): { onset: number[]; active: number[]; chroma: Float32Array } {
-    if (mode === 'rh' && this.score.hasTwoHands) {
-      return {
-        onset: ev.rhOnsetPitches,
-        active: ev.rhActivePitches,
-        chroma: ev.chromaRh,
-      };
-    }
-    if (mode === 'lh' && this.score.hasTwoHands) {
-      return {
-        onset: ev.lhOnsetPitches,
-        active: ev.lhActivePitches,
-        chroma: ev.chromaLh,
-      };
-    }
-    return {
-      onset: ev.onsetPitches,
-      active: ev.activePitches,
-      chroma: ev.chromaBoth,
-    };
-  }
-
-  /**
-   * Calibrated Neural / MIDI Bernoulli log-likelihood observation model (`O(|O_e| + |A_e|)`).
-   */
-  private scoreNeuralEmission(
-    ev: ScoreEvent,
-    obs: AcousticObservation,
-    hasAttackPeak: boolean,
-    mode: HandPracticeMode,
-    totalExtraOnset: number,
-    totalExtraFrame: number,
-  ): { emitA: number; emitS: number } {
-    const { onset, active, chroma } = this.selectPitches(ev, mode);
-    const { onset88, frame88, chroma12 } = obs;
-
-    // Silent-hand pass-through event in single-hand track: never attract an attack!
-    if (mode !== 'both' && onset.length === 0) {
-      if (active.length === 0) {
-        return {
-          emitA: hasAttackPeak ? -2.9 : -2.2,
-          emitS: Math.max(-2.6, -0.35 - 1.4 * Math.min(2.0, totalExtraOnset)),
-        };
-      }
-      let frSum = 0;
-      let exOn = 0;
-      let exFr = 0;
-      for (let i = 0; i < active.length; i++) {
-        const k = active[i] - MIN_MIDI;
-        const o = onset88[k];
-        const f = frame88[k];
-        frSum += f;
-        if (o > 0.25) exOn += o - 0.25;
-        if (f > 0.38) exFr += f - 0.38;
-      }
-      const frHit = frSum / active.length;
-      const unOn = Math.min(2.2, Math.max(0, totalExtraOnset - exOn));
-      const unFr = Math.min(2.2, Math.max(0, totalExtraFrame - exFr));
-      return {
-        emitA: hasAttackPeak ? -2.8 : -2.0,
-        emitS: Math.max(-3.0, Math.min(2.8, 2.1 * frHit - 1.8 * unOn - 0.5 * unFr - 0.85)),
-      };
-    }
-
-    let chromaDot = 0;
-    for (let i = 0; i < 12; i++) chromaDot += chroma[i] * chroma12[i];
-
-    // Expected onset recall
-    const nOn = onset.length;
-    let onHitSum = 0;
-    for (let i = 0; i < nOn; i++) {
-      const k = onset[i] - MIN_MIDI;
-      onHitSum += Math.max(onset88[k], 0.35 * frame88[k]);
-    }
-    const onHit = onHitSum / Math.max(1, nOn);
-
-    // Active sustain recall + exact explained onset/frame mass
-    const nAct = active.length;
-    let frHitSum = 0;
-    let explainedOn = 0;
-    let explainedFr = 0;
-    for (let i = 0; i < nAct; i++) {
-      const k = active[i] - MIN_MIDI;
-      const o = onset88[k];
-      const f = frame88[k];
-      frHitSum += f;
-      if (o > 0.25) explainedOn += o - 0.25;
-      if (f > 0.38) explainedFr += f - 0.38;
-    }
-    const frHit = frHitSum / Math.max(1, nAct);
-
-    // Clamped unexplained energy: penalizes wrong bars/variations strongly while tolerating 1 wrong practice note
-    const unexplainedOn = Math.min(2.2, Math.max(0, totalExtraOnset - explainedOn));
-    const unexplainedFr = Math.min(2.2, Math.max(0, totalExtraFrame - explainedFr));
-
-    const emitA = hasAttackPeak
-      ? Math.max(-3.2, Math.min(5.2, 4.4 * onHit + 1.2 * frHit + 0.45 * chromaDot - 1.55 * unexplainedOn - 1.45))
-      : Math.max(-3.0, Math.min(3.0, 1.4 * onHit + 1.6 * frHit + 0.40 * chromaDot - 0.90 * unexplainedOn - 1.30));
-
-    const emitS = Math.max(
-      -3.0,
-      Math.min(3.2, 2.3 * frHit + 0.45 * chromaDot - 1.95 * unexplainedOn - 0.55 * unexplainedFr - 0.85),
-    );
-
-    return { emitA, emitS };
-  }
-
-  /** Fallback emission model for Stage 1 zero-download DSP NMF frontend (`obs.isNeural !== true`). */
-  private scoreDspEmission(
-    ev: ScoreEvent,
-    obs: AcousticObservation,
-    hasAttackPeak: boolean,
-    mode: HandPracticeMode,
-  ): { emitA: number; emitS: number } {
-    const { onset, active, chroma } = this.selectPitches(ev, mode);
-    const { onset88, frame88, chroma12 } = obs;
-
-    if (mode !== 'both' && onset.length === 0) {
-      return {
-        emitA: hasAttackPeak ? -2.4 : -1.8,
-        emitS: -0.6,
-      };
-    }
-
-    let chromaDot = 0;
-    for (let i = 0; i < 12; i++) chromaDot += chroma[i] * chroma12[i];
-
-    const nOn = onset.length;
-    let onsetSum = 0;
-    let onsetPresence = 0;
-    let frameOnSum = 0;
-    let frameOnPresence = 0;
-    for (let i = 0; i < nOn; i++) {
-      const k = onset[i] - MIN_MIDI;
-      let oVal = onset88[k];
-      let fVal = frame88[k];
-      if (k < 24 && k + 12 < 88) {
-        oVal = Math.max(oVal, 0.72 * onset88[k + 12]);
-        fVal = Math.max(fVal, 0.72 * frame88[k + 12]);
-      } else if (k < 36 && k + 12 < 88) {
-        oVal = Math.max(oVal, 0.50 * onset88[k + 12]);
-        fVal = Math.max(fVal, 0.50 * frame88[k + 12]);
-      } else if (k >= 60 && k - 12 >= 0) {
-        oVal = Math.max(oVal, 0.52 * onset88[k - 12]);
-        fVal = Math.max(fVal, 0.52 * frame88[k - 12]);
-      }
-      onsetSum += oVal;
-      onsetPresence += Math.min(1.0, oVal * 3.0);
-      frameOnSum += fVal;
-      frameOnPresence += Math.min(1.0, fVal * 3.0);
-    }
-
-    const invNOn = 1 / Math.max(1, nOn);
-    const invSqrtOn = 1 / Math.sqrt(Math.max(1, nOn));
-    const onsetScore = 0.62 * (onsetPresence * invNOn) + 0.38 * (onsetSum * invSqrtOn);
-    const frameOnScore = 0.62 * (frameOnPresence * invNOn) + 0.38 * (frameOnSum * invSqrtOn);
-
-    const nAct = active.length;
-    let actFrameSum = 0;
-    let actFramePresence = 0;
-    let actOnsetSum = 0;
-    for (let i = 0; i < nAct; i++) {
-      const k = active[i] - MIN_MIDI;
-      let fVal = frame88[k];
-      if (k < 24 && k + 12 < 88) fVal = Math.max(fVal, 0.70 * frame88[k + 12]);
-      else if (k < 36 && k + 12 < 88) fVal = Math.max(fVal, 0.48 * frame88[k + 12]);
-      else if (k >= 60 && k - 12 >= 0) fVal = Math.max(fVal, 0.50 * frame88[k - 12]);
-      actFrameSum += fVal;
-      actFramePresence += Math.min(1.0, fVal * 2.8);
-      actOnsetSum += onset88[k];
-    }
-    const invNAct = 1 / Math.max(1, nAct);
-    const invSqrtAct = 1 / Math.sqrt(Math.max(1, nAct));
-    const sustainScore = 0.65 * (actFramePresence * invNAct) + 0.35 * (actFrameSum * invSqrtAct);
-
-    const explainedOnset = Math.min(1.0, actOnsetSum * invSqrtAct * 1.15);
-    const unexpectedOnset = hasAttackPeak ? Math.max(0, 1.0 - explainedOnset) : 0;
-
-    const attackEvidence = hasAttackPeak
-      ? (2.95 * onsetScore + 1.35 * frameOnScore + 0.80 * chromaDot)
-      : (0.70 * onsetScore + 1.15 * frameOnScore + 0.75 * chromaDot);
-
-    return {
-      emitA: Math.max(-2.6, Math.min(4.5, attackEvidence - 1.25)),
-      emitS: Math.max(-2.4, Math.min(3.0, 1.65 * sustainScore + 1.10 * chromaDot - 1.60 * unexpectedOnset - 0.75)),
-    };
-  }
-
   private updateTrackTempo(track: HandTrackState, newEvent: number, nowSec: number): void {
     const dEv = newEvent - track.lastAnchorEvent;
     const dtAudio = nowSec - track.lastAnchorTime;
@@ -763,36 +573,192 @@ export class ScoreAlignmentEngine {
     }
   }
 
-  /** Precompute emissions for one track and return its best local & in-viewport attack scores. */
+  /** Precompute emissions directly into typed caches (zero per-event allocations). */
   private scoreTrackEmissions(
     track: HandTrackState,
     obs: AcousticObservation,
     ctx: StepContext,
-  ): { bestLocalEmit: number; bestLocalAttack: number; bestViewportAttack: number } {
+  ): number {
     const events = this.score.events;
     const { emitACache, emitSCache, mode } = track;
+    const hasTwoHands = this.score.hasTwoHands;
+    const useRh = hasTwoHands && mode === 'rh';
+    const useLh = hasTwoHands && mode === 'lh';
     const localLo = Math.max(0, track.currentEvent - 1);
     const localHi = Math.min(this.E - 1, track.currentEvent + 5);
     const handSilentMask = mode === 'rh' ? this.rhOnlySilentMask : mode === 'lh' ? this.lhOnlySilentMask : null;
+    const { onset88, frame88, chroma12 } = obs;
+    const { isNeural, hasAttackPeak, totalExtraOnset, totalExtraFrame } = ctx;
+    const hasVp = this.hasViewport;
+    const inVpScope = this.inViewportScope;
 
     let bestLocalEmit = -3.0;
     let bestLocalAttack = -3.0;
     let bestViewportAttack = -3.0;
 
     for (let e = 0; e < this.E; e++) {
-      const { emitA, emitS } = ctx.isNeural
-        ? this.scoreNeuralEmission(events[e], obs, ctx.hasAttackPeak, mode, ctx.totalExtraOnset, ctx.totalExtraFrame)
-        : this.scoreDspEmission(events[e], obs, ctx.hasAttackPeak, mode);
+      const ev = events[e];
+      const onset = useRh ? ev.rhOnsetPitches : useLh ? ev.lhOnsetPitches : ev.onsetPitches;
+      const active = useRh ? ev.rhActivePitches : useLh ? ev.lhActivePitches : ev.activePitches;
+      const chroma = useRh ? ev.chromaRh : useLh ? ev.chromaLh : ev.chromaBoth;
+      let emitA: number;
+      let emitS: number;
+
+      if (isNeural) {
+        if (mode !== 'both' && onset.length === 0) {
+          if (active.length === 0) {
+            emitA = hasAttackPeak ? -2.9 : -2.2;
+            emitS = Math.max(-2.6, -0.35 - 1.4 * Math.min(2.0, totalExtraOnset));
+          } else {
+            let frSum = 0;
+            let exOn = 0;
+            let exFr = 0;
+            for (let i = 0; i < active.length; i++) {
+              const k = active[i] - MIN_MIDI;
+              const o = onset88[k];
+              const f = frame88[k];
+              frSum += f;
+              if (o > 0.25) exOn += o - 0.25;
+              if (f > 0.38) exFr += f - 0.38;
+            }
+            const frHit = frSum / active.length;
+            const unOn = Math.min(2.2, Math.max(0, totalExtraOnset - exOn));
+            const unFr = Math.min(2.2, Math.max(0, totalExtraFrame - exFr));
+            emitA = hasAttackPeak ? -2.8 : -2.0;
+            emitS = Math.max(-3.0, Math.min(2.8, 2.1 * frHit - 1.8 * unOn - 0.5 * unFr - 0.85));
+          }
+        } else {
+          let chromaDot = 0;
+          for (let i = 0; i < 12; i++) chromaDot += chroma[i] * chroma12[i];
+
+          const nOn = onset.length;
+          let onHitSum = 0;
+          for (let i = 0; i < nOn; i++) {
+            const k = onset[i] - MIN_MIDI;
+            const ov = onset88[k];
+            const fv = 0.35 * frame88[k];
+            onHitSum += ov >= fv ? ov : fv;
+          }
+          const onHit = onHitSum / (nOn > 1 ? nOn : 1);
+
+          const nAct = active.length;
+          let frHitSum = 0;
+          let explainedOn = 0;
+          let explainedFr = 0;
+          for (let i = 0; i < nAct; i++) {
+            const k = active[i] - MIN_MIDI;
+            const o = onset88[k];
+            const f = frame88[k];
+            frHitSum += f;
+            if (o > 0.25) explainedOn += o - 0.25;
+            if (f > 0.38) explainedFr += f - 0.38;
+          }
+          const frHit = frHitSum / (nAct > 1 ? nAct : 1);
+          const unexplainedOn = Math.min(2.2, Math.max(0, totalExtraOnset - explainedOn));
+          const unexplainedFr = Math.min(2.2, Math.max(0, totalExtraFrame - explainedFr));
+
+          emitA = hasAttackPeak
+            ? Math.max(-3.2, Math.min(5.2, 4.4 * onHit + 1.2 * frHit + 0.45 * chromaDot - 1.55 * unexplainedOn - 1.45))
+            : Math.max(-3.0, Math.min(3.0, 1.4 * onHit + 1.6 * frHit + 0.40 * chromaDot - 0.90 * unexplainedOn - 1.30));
+          emitS = Math.max(
+            -3.0,
+            Math.min(3.2, 2.3 * frHit + 0.45 * chromaDot - 1.95 * unexplainedOn - 0.55 * unexplainedFr - 0.85),
+          );
+        }
+      } else {
+        if (mode !== 'both' && onset.length === 0) {
+          emitA = hasAttackPeak ? -2.4 : -1.8;
+          emitS = -0.6;
+        } else {
+          let chromaDot = 0;
+          for (let i = 0; i < 12; i++) chromaDot += chroma[i] * chroma12[i];
+
+          const nOn = onset.length;
+          let onsetSum = 0;
+          let onsetPresence = 0;
+          let frameOnSum = 0;
+          let frameOnPresence = 0;
+          for (let i = 0; i < nOn; i++) {
+            const k = onset[i] - MIN_MIDI;
+            let oVal = onset88[k];
+            let fVal = frame88[k];
+            if (k < 24) {
+              const o12 = 0.72 * onset88[k + 12];
+              const f12 = 0.72 * frame88[k + 12];
+              if (o12 > oVal) oVal = o12;
+              if (f12 > fVal) fVal = f12;
+            } else if (k < 36) {
+              const o12 = 0.50 * onset88[k + 12];
+              const f12 = 0.50 * frame88[k + 12];
+              if (o12 > oVal) oVal = o12;
+              if (f12 > fVal) fVal = f12;
+            } else if (k >= 60) {
+              const o12 = 0.52 * onset88[k - 12];
+              const f12 = 0.52 * frame88[k - 12];
+              if (o12 > oVal) oVal = o12;
+              if (f12 > fVal) fVal = f12;
+            }
+            onsetSum += oVal;
+            const op = oVal * 3.0;
+            onsetPresence += op < 1.0 ? op : 1.0;
+            frameOnSum += fVal;
+            const fp = fVal * 3.0;
+            frameOnPresence += fp < 1.0 ? fp : 1.0;
+          }
+
+          const nOnDen = nOn > 1 ? nOn : 1;
+          const invNOn = 1 / nOnDen;
+          const invSqrtOn = nOn > 1 ? 1 / Math.sqrt(nOn) : 1;
+          const onsetScore = 0.62 * (onsetPresence * invNOn) + 0.38 * (onsetSum * invSqrtOn);
+          const frameOnScore = 0.62 * (frameOnPresence * invNOn) + 0.38 * (frameOnSum * invSqrtOn);
+
+          const nAct = active.length;
+          let actFrameSum = 0;
+          let actFramePresence = 0;
+          let actOnsetSum = 0;
+          for (let i = 0; i < nAct; i++) {
+            const k = active[i] - MIN_MIDI;
+            let fVal = frame88[k];
+            if (k < 24) {
+              const f12 = 0.70 * frame88[k + 12];
+              if (f12 > fVal) fVal = f12;
+            } else if (k < 36) {
+              const f12 = 0.48 * frame88[k + 12];
+              if (f12 > fVal) fVal = f12;
+            } else if (k >= 60) {
+              const f12 = 0.50 * frame88[k - 12];
+              if (f12 > fVal) fVal = f12;
+            }
+            actFrameSum += fVal;
+            const fp = fVal * 2.8;
+            actFramePresence += fp < 1.0 ? fp : 1.0;
+            actOnsetSum += onset88[k];
+          }
+          const nActDen = nAct > 1 ? nAct : 1;
+          const invNAct = 1 / nActDen;
+          const invSqrtAct = nAct > 1 ? 1 / Math.sqrt(nAct) : 1;
+          const sustainScore = 0.65 * (actFramePresence * invNAct) + 0.35 * (actFrameSum * invSqrtAct);
+          const explainedOnset = Math.min(1.0, actOnsetSum * invSqrtAct * 1.15);
+          const unexpectedOnset = hasAttackPeak && explainedOnset < 1.0 ? 1.0 - explainedOnset : 0;
+
+          const attackEvidence = hasAttackPeak
+            ? (2.95 * onsetScore + 1.35 * frameOnScore + 0.80 * chromaDot)
+            : (0.70 * onsetScore + 1.15 * frameOnScore + 0.75 * chromaDot);
+          emitA = Math.max(-2.6, Math.min(4.5, attackEvidence - 1.25));
+          emitS = Math.max(-2.4, Math.min(3.0, 1.65 * sustainScore + 1.10 * chromaDot - 1.60 * unexpectedOnset - 0.75));
+        }
+      }
+
       emitACache[e] = emitA;
       emitSCache[e] = emitS;
 
       const isHandEvent = !handSilentMask || handSilentMask[e] === 0;
       if (e >= localLo && e <= localHi && isHandEvent) {
-        const q = Math.max(emitA, emitS);
+        const q = emitA >= emitS ? emitA : emitS;
         if (q > bestLocalEmit) bestLocalEmit = q;
         if (emitA > bestLocalAttack) bestLocalAttack = emitA;
       }
-      if (isHandEvent && (!this.hasViewport || this.inViewportScope[e] === 1)) {
+      if (isHandEvent && (!hasVp || inVpScope[e] === 1)) {
         if (emitA > bestViewportAttack) bestViewportAttack = emitA;
       }
     }
@@ -802,9 +768,11 @@ export class ScoreAlignmentEngine {
       const scanEnd = Math.min(this.E - 1, track.currentEvent + MAX_HAND_REST_BRIDGE);
       for (let e = localHi + 1; e <= scanEnd; e++) {
         if (handSilentMask[e] === 0) {
-          const q = Math.max(emitACache[e], emitSCache[e]);
+          const ea = emitACache[e];
+          const es = emitSCache[e];
+          const q = ea >= es ? ea : es;
           if (q > bestLocalEmit) bestLocalEmit = q;
-          if (emitACache[e] > bestLocalAttack) bestLocalAttack = emitACache[e];
+          if (ea > bestLocalAttack) bestLocalAttack = ea;
           break;
         }
       }
@@ -812,7 +780,7 @@ export class ScoreAlignmentEngine {
 
     track.lastLocalAttackEmit = bestLocalAttack;
     track.lastViewportAttackEmit = bestViewportAttack;
-    return { bestLocalEmit, bestLocalAttack, bestViewportAttack };
+    return bestLocalEmit;
   }
 
   /** Advance one hand track's HSMM posterior and measure-level readout. */
@@ -890,17 +858,41 @@ export class ScoreAlignmentEngine {
     const logAToNextA = (hasAttackPeak ? -0.78 : -3.8) + logDtScale;
     const tempo = Math.max(0.28, Math.min(2.2, track.tempoRatio));
 
-    const isSilentHandEvent = (idx: number): boolean => {
-      if (effMode === 'rh') return this.rhOnlySilentMask[idx] === 1;
-      if (effMode === 'lh') return this.lhOnlySilentMask[idx] === 1;
-      return false;
-    };
+    const handSilentMask = effMode === 'rh' ? this.rhOnlySilentMask : effMode === 'lh' ? this.lhOnlySilentMask : null;
+    const activeCutoff = globalMax - 32;
+    const allowInject = (localRetryOpen || jumpGateOpen) && hasAttackPeak;
+    const useHandLinks = this.score.hasTwoHands && effMode !== 'both';
+    const prevHandArr = effMode === 'rh' ? this.prevRhEvent : this.prevLhEvent;
 
     for (let e = 0; e < this.E; e++) {
       const ev = events[e];
+      const inVp = !this.hasViewport || this.inViewportScope[e] === 1;
+      const curLa = logA[e];
+      const curLs = logS[e];
+
+      // Exact dead-state skip: if this event and all incoming transitions are below
+      // globalMax - 32 (~1e-14 in linear space, zero in Float32) and no retry/jump
+      // can inject mass here, nextA[e] and nextS[e] remain NEG_INF.
+      if (
+        curLa < activeCutoff &&
+        curLs < activeCutoff &&
+        (!allowInject || !inVp || (handSilentMask !== null && handSilentMask[e] === 1)) &&
+        ev.repeatFrom.length === 0 &&
+        (e < 1 || (logA[e - 1] < activeCutoff && logS[e - 1] < activeCutoff)) &&
+        (e < 2 || (logA[e - 2] < activeCutoff && logS[e - 2] < activeCutoff)) &&
+        (e < 3 || (logA[e - 3] < activeCutoff && logS[e - 3] < activeCutoff))
+      ) {
+        if (!useHandLinks) continue;
+        const pH = prevHandArr[e];
+        if (pH < 0) continue;
+        if (logA[pH] < activeCutoff && logS[pH] < activeCutoff) {
+          const ppH = prevHandArr[pH];
+          if (ppH < 0 || (logA[ppH] < activeCutoff && logS[ppH] < activeCutoff)) continue;
+        }
+      }
+
       const emitA = emitACache[e];
       const emitS = emitSCache[e];
-      const inVp = !this.hasViewport || this.inViewportScope[e] === 1;
 
       const expectedSec = ev.duration / tempo;
       const curDwell = track.dwellSec[e];
@@ -931,21 +923,23 @@ export class ScoreAlignmentEngine {
       // 2b. Soft missed-note skip (1..2 quick notes or silent-hand accompaniment events)
       let allSkippedSilent = true;
       for (let sk = 2; sk <= 3 && e >= sk; sk++) {
-        if (!isSilentHandEvent(e - sk + 1)) allSkippedSilent = false;
-        const src = events[e - sk];
+        if (!handSilentMask || handSilentMask[e - sk + 1] === 0) allSkippedSilent = false;
+        const srcIdx = e - sk;
+        if (logS[srcIdx] < candA - 18 && logA[srcIdx] < candA - 18) continue;
+        const src = events[srcIdx];
         const skipSpan = (ev.scoreTime - src.scoreTime) / tempo;
         if (!allSkippedSilent && (ev.timelineIndex > src.timelineIndex + 1 || skipSpan > 0.85 || events[e - 1].duration >= 0.70)) {
           continue;
         }
-        const durPrior = allSkippedSilent ? 0 : durationExitLogPrior(track.dwellSec[e - sk], skipSpan);
+        const durPrior = allSkippedSilent ? 0 : durationExitLogPrior(track.dwellSec[srcIdx], skipSpan);
         const basePen = allSkippedSilent
           ? (hasAttackPeak ? -0.45 - 0.15 * (sk - 2) : -3.8 - 0.3 * (sk - 2))
           : sk === 2
             ? (hasAttackPeak ? -2.7 : -8.5)
             : (hasAttackPeak ? -5.0 : -11.0);
         const skipPen = basePen + durPrior + logDtScale;
-        candA = logAddExp(candA, logS[e - sk] + skipPen);
-        candA = logAddExp(candA, logA[e - sk] + skipPen - (skipSpan > 0.30 ? 3.0 : 0.45));
+        candA = logAddExp(candA, logS[srcIdx] + skipPen);
+        candA = logAddExp(candA, logA[srcIdx] + skipPen - (skipSpan > 0.30 ? 3.0 : 0.45));
       }
 
       // 2c. Unlimited single-hand rest-bridging links (bridges 1..96 silent opposite-hand events!)
@@ -989,7 +983,7 @@ export class ScoreAlignmentEngine {
       }
 
       // 2e. Tier 2: In-viewport local practice-retry cone (current bar start + last 8 bars)
-      if (localRetryOpen && hasAttackPeak && inVp && e <= track.currentEvent - 1 && !isSilentHandEvent(e)) {
+      if (localRetryOpen && hasAttackPeak && inVp && e <= track.currentEvent - 1 && (!handSilentMask || handSilentMask[e] === 0)) {
         const anchorKind = this.retryAnchorMask[e];
         // Also allow first active event of the hand inside a bar to act as a bar-start retry anchor
         const isHandBarAnchor =
@@ -1008,7 +1002,7 @@ export class ScoreAlignmentEngine {
       }
 
       // 2f. Tier 3: Viewport-scoped relocalization (strictly respects Viewport Gravity when layout is set!)
-      if (jumpGateOpen && hasAttackPeak && inVp && !isSilentHandEvent(e)) {
+      if (jumpGateOpen && hasAttackPeak && inVp && (!handSilentMask || handSilentMask[e] === 0)) {
         const barDist = Math.abs(ev.timelineIndex - curTimeline);
         const nearBonus = ev.isBarStart && barDist <= 12 && barDist >= 1 ? 2.2 : 0;
         const jumpVal = (ev.isBarStart ? globalJumpBarStart : globalJumpOther) + nearBonus + logDtScale;
@@ -1592,10 +1586,21 @@ export class ScoreAlignmentEngine {
 
     // Score emissions across active tracks first so Null-state rejection AND Shadow Phrase Retriever
     // share the exact same precomputed attack emissions with zero duplicate acoustic scoring!
-    const emitStats = runTracks.map(tr => {
+    let bestLocal0 = -3.0;
+    let bestLocal1 = -3.0;
+    let bestLocal2 = -3.0;
+    let bestOverallVpAttack = -3.0;
+    for (let i = 0; i < runTracks.length; i++) {
+      const tr = runTracks[i];
       if (tr.postPauseSec > 0) tr.postPauseSec = Math.max(0, tr.postPauseSec - dt);
-      return this.scoreTrackEmissions(tr, obs, ctx);
-    });
+      const localEmit = this.scoreTrackEmissions(tr, obs, ctx);
+      if (i === 0) bestLocal0 = localEmit;
+      else if (i === 1) bestLocal1 = localEmit;
+      else bestLocal2 = localEmit;
+      if (tr.lastViewportAttackEmit > bestOverallVpAttack) {
+        bestOverallVpAttack = tr.lastViewportAttackEmit;
+      }
+    }
 
     // Helper: run Background Shadow Phrase Retriever whenever foreground is NOT smoothly locked
     // on an in-page attack (wakes up on Null-wait, post-pause mismatch, or sustained drift).
@@ -1633,7 +1638,6 @@ export class ScoreAlignmentEngine {
     // On an attack frame where NO score event in the visible viewport matches ANY hand mode
     // (wrong note, hesitant chord fumble, off-score noodling, OR playing an off-page phrase!),
     // hold foreground calmly — while letting the Background Shadow Retriever listen silently!
-    const bestOverallVpAttack = Math.max(...emitStats.map(s => s.bestViewportAttack));
     if (isNeural && hasAttackPeak && bestOverallVpAttack < 0.25) {
       this.fgForwardAdvanceStreak = 0;
       if (obs.timeSec - this.fgLastMissClusterTime >= 0.055) {
@@ -1652,7 +1656,8 @@ export class ScoreAlignmentEngine {
     }
 
     for (let i = 0; i < runTracks.length; i++) {
-      this.advanceTrack(runTracks[i], obs, ctx, emitStats[i].bestLocalEmit);
+      const localEmit = i === 0 ? bestLocal0 : i === 1 ? bestLocal1 : bestLocal2;
+      this.advanceTrack(runTracks[i], obs, ctx, localEmit);
     }
 
     if (hasAttackPeak && runTracks.length === 3) {

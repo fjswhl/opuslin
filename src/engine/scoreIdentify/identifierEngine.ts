@@ -292,9 +292,15 @@ export class ClassicalScoreIdentifier {
   private readonly scoreBlockStart: Int32Array;
   private readonly scoreBlockCount: Int32Array;
 
-  // Reusable alignment DP & coarse scan buffers (zero per-query GC)
+  // Reusable alignment DP, query LUT, & coarse scan buffers (zero per-query GC)
   private dpPrev = new Float32Array(512);
   private dpCurr = new Float32Array(512);
+  private qTopBuf = new Float32Array(0);
+  private qBassBuf = new Float32Array(0);
+  private qLoDotBuf = new Float32Array(0);
+  private qHiDotBuf = new Float32Array(0);
+  private qLoUnexBuf = new Float32Array(0);
+  private qHiUnexBuf = new Float32Array(0);
   private coarseBestScore: Float32Array;
   private coarseBestBlock: Int32Array;
 
@@ -388,6 +394,18 @@ export class ClassicalScoreIdentifier {
     const bass = this.bassMidi;
     const chord = this.chordIoi;
 
+    let maxScoreEvents = 0;
+    for (let s = 0; s < nScores; s++) {
+      if (this.scores[s].eventCount > maxScoreEvents) maxScoreEvents = this.scores[s].eventCount;
+    }
+    const uvPitchesScratch = new Uint8Array(maxScoreEvents);
+    const uvPosScratch = new Uint16Array(maxScoreEvents);
+    const hCap = Math.max(4, maxScoreEvents);
+    const hC24Scratch = new Uint8Array(hCap);
+    const hP24Scratch = new Uint16Array(hCap);
+    const hS220Scratch = new Uint8Array(hCap);
+    const hP220Scratch = new Uint16Array(hCap);
+
     for (let s = 0; s < nScores; s++) {
       const sc = this.scores[s];
       const base = sc.eventOffset;
@@ -430,11 +448,27 @@ export class ClassicalScoreIdentifier {
         }
       }
 
-      // 2. Upper-voice singing melody 4-grams (immune to LH waltz / Alberti bass!)
-      const uv = extractUpperVoice(top, base, cnt);
-      for (let u = 0; u + 3 < uv.length && upper4Len < upper4Keys.length; u++) {
-        upper4Keys[upper4Len] = pc4Key(uv.pitches[u], uv.pitches[u + 1], uv.pitches[u + 2], uv.pitches[u + 3]);
-        upper4Vals[upper4Len] = sPacked | (uv.eventPos[u] & 0x0fff);
+      // 2. Upper-voice singing melody 4-grams (reuses scratch buffers across all scores)
+      let uvLen = 0;
+      let prevP = -1;
+      for (let i = 0; i < cnt; i++) {
+        const p = top[base + i];
+        let localHi = p;
+        const lo = i > 3 ? i - 3 : 0;
+        const hi = i + 3 < cnt ? i + 3 : cnt - 1;
+        for (let k = lo; k <= hi; k++) {
+          const tk = top[base + k];
+          if (tk > localHi) localHi = tk;
+        }
+        if (p < localHi - 9 || p === prevP) continue;
+        uvPitchesScratch[uvLen] = p;
+        uvPosScratch[uvLen] = i < 4095 ? i : 4095;
+        uvLen++;
+        prevP = p;
+      }
+      for (let u = 0; u + 3 < uvLen && upper4Len < upper4Keys.length; u++) {
+        upper4Keys[upper4Len] = pc4Key(uvPitchesScratch[u], uvPitchesScratch[u + 1], uvPitchesScratch[u + 2], uvPitchesScratch[u + 3]);
+        upper4Vals[upper4Len] = sPacked | (uvPosScratch[u] & 0x0fff);
         upper4Len++;
       }
 
@@ -447,16 +481,39 @@ export class ClassicalScoreIdentifier {
         twoHandLen++;
       }
 
-      // 4. Harmonic 24-triad trigrams + exact 220-chord-set transition pairs
-      const hSeq = extractHarmonySeq(chord, base, cnt);
-      for (let c = 0; c + 2 < hSeq.len24 && harm3Len < harm3Keys.length; c++) {
-        harm3Keys[harm3Len] = (hSeq.chords24[c] * 24 + hSeq.chords24[c + 1]) * 24 + hSeq.chords24[c + 2];
-        harm3Vals[harm3Len] = sPacked | (hSeq.pos24[c] & 0x0fff);
+      // 4. Harmonic 24-triad trigrams + exact 220-chord-set transition pairs (reuses scratch buffers)
+      let len24 = 0;
+      let len220 = 0;
+      let prev24 = 255;
+      let prev220 = 255;
+      for (let i = 0; i < cnt; i++) {
+        const m0 = chord[base + i] & 0x0fff;
+        const m1 = i + 1 < cnt ? chord[base + i + 1] & 0x0fff : 0;
+        const m2 = i + 2 < cnt ? chord[base + i + 2] & 0x0fff : 0;
+        const winMask = m0 | m1 | m2;
+        const c24 = MASK_CHORD24[winMask];
+        if (c24 !== 255 && c24 !== prev24) {
+          hC24Scratch[len24] = c24;
+          hP24Scratch[len24] = i < 4095 ? i : 4095;
+          len24++;
+          prev24 = c24;
+        }
+        const s220 = MASK_SET220[winMask];
+        if (s220 !== 255 && s220 !== prev220) {
+          hS220Scratch[len220] = s220;
+          hP220Scratch[len220] = i < 4095 ? i : 4095;
+          len220++;
+          prev220 = s220;
+        }
+      }
+      for (let c = 0; c + 2 < len24 && harm3Len < harm3Keys.length; c++) {
+        harm3Keys[harm3Len] = (hC24Scratch[c] * 24 + hC24Scratch[c + 1]) * 24 + hC24Scratch[c + 2];
+        harm3Vals[harm3Len] = sPacked | (hP24Scratch[c] & 0x0fff);
         harm3Len++;
       }
-      for (let c = 0; c + 1 < hSeq.len220 && cset2Len < cset2Keys.length; c++) {
-        cset2Keys[cset2Len] = hSeq.sets220[c] * 220 + hSeq.sets220[c + 1];
-        cset2Vals[cset2Len] = sPacked | (hSeq.pos220[c] & 0x0fff);
+      for (let c = 0; c + 1 < len220 && cset2Len < cset2Keys.length; c++) {
+        cset2Keys[cset2Len] = hS220Scratch[c] * 220 + hS220Scratch[c + 1];
+        cset2Vals[cset2Len] = sPacked | (hP220Scratch[c] & 0x0fff);
         cset2Len++;
       }
     }
@@ -651,6 +708,8 @@ export class ClassicalScoreIdentifier {
     // ------------------------------------------------------------------
     // Stage 2: Continuous Calibrated Neural Semi-Global Subsequence Alignment
     // ------------------------------------------------------------------
+    this.prepareQueryTables(qSlice);
+
     const scored: {
       scoreIdx: number;
       normScore: number;
@@ -891,6 +950,72 @@ export class ClassicalScoreIdentifier {
     return out;
   }
 
+  /** Precompute 88-key pitch hits and 6+6 chroma LUTs once per query (shared across all candidate windows). */
+  private prepareQueryTables(qSlice: QueryAttackEvent[]): void {
+    const nQ = qSlice.length;
+    const need88 = nQ * NUM_KEYS;
+    const need64 = nQ * 64;
+    if (this.qTopBuf.length < need88) {
+      const cap = nQ + 32;
+      this.qTopBuf = new Float32Array(cap * NUM_KEYS);
+      this.qBassBuf = new Float32Array(cap * NUM_KEYS);
+      this.qLoDotBuf = new Float32Array(cap * 64);
+      this.qHiDotBuf = new Float32Array(cap * 64);
+      this.qLoUnexBuf = new Float32Array(cap * 64);
+      this.qHiUnexBuf = new Float32Array(cap * 64);
+    }
+    const qTop = this.qTopBuf;
+    const qBass = this.qBassBuf;
+    const qLoDot = this.qLoDotBuf;
+    const qHiDot = this.qHiDotBuf;
+    const qLoUnex = this.qLoUnexBuf;
+    const qHiUnex = this.qHiUnexBuf;
+
+    for (let i = 0; i < nQ; i++) {
+      const q = qSlice[i];
+      const on88 = q.onset88;
+      const fr88 = q.frame88;
+      const ch12 = q.chroma12;
+      const row88 = i * NUM_KEYS;
+
+      for (let k = 0; k < NUM_KEYS; k++) {
+        let topHit = Math.max(on88[k], 0.52 * fr88[k]);
+        if (k >= 12) topHit = Math.max(topHit, 0.25 * on88[k - 12]);
+        if (k + 12 < NUM_KEYS) topHit = Math.max(topHit, 0.25 * on88[k + 12]);
+        qTop[row88 + k] = topHit;
+
+        let bassHit = Math.max(on88[k], 0.92 * fr88[k]);
+        if (k + 12 < NUM_KEYS) {
+          bassHit = Math.max(bassHit, 0.55 * Math.max(on88[k + 12], 0.92 * fr88[k + 12]));
+        }
+        qBass[row88 + k] = bassHit;
+      }
+
+      const row64 = i * 64;
+      for (let bits = 0; bits < 64; bits++) {
+        let dLo = 0;
+        let dHi = 0;
+        let uLo = 0;
+        let uHi = 0;
+        for (let b = 0; b < 6; b++) {
+          const cLo = ch12[b];
+          const cHi = ch12[b + 6];
+          if ((bits >> b) & 1) {
+            dLo += cLo;
+            dHi += cHi;
+          } else {
+            if (cLo > 0.22) uLo += cLo - 0.22;
+            if (cHi > 0.22) uHi += cHi - 0.22;
+          }
+        }
+        qLoDot[row64 + bits] = dLo;
+        qHiDot[row64 + bits] = dHi;
+        qLoUnex[row64 + bits] = uLo;
+        qHiUnex[row64 + bits] = uHi;
+      }
+    }
+  }
+
   private alignWindow(
     scoreIdx: number,
     winStart: number,
@@ -912,6 +1037,12 @@ export class ClassicalScoreIdentifier {
     const top = this.topMidi;
     const bass = this.bassMidi;
     const chord = this.chordIoi;
+    const qTop = this.qTopBuf;
+    const qBass = this.qBassBuf;
+    const qLoDot = this.qLoDotBuf;
+    const qHiDot = this.qHiDotBuf;
+    const qLoUnex = this.qLoUnexBuf;
+    const qHiUnex = this.qHiUnexBuf;
 
     let prev = this.dpPrev;
     let curr = this.dpCurr;
@@ -929,43 +1060,30 @@ export class ClassicalScoreIdentifier {
     let bestEndJ = 0;
 
     for (let i = 0; i < nQ; i++) {
-      const q = qSlice[i];
-      const on88 = q.onset88;
-      const fr88 = q.frame88;
-      const ch12 = q.chroma12;
+      const row88 = i * NUM_KEYS;
+      const row64 = i * 64;
+      const isInit = i < 2;
 
-      curr[0] = i < 2 ? 0 : prev[0] + GAP_SKIP_QUERY;
+      curr[0] = isInit ? 0 : prev[0] + GAP_SKIP_QUERY;
 
       for (let j = 1; j <= W; j++) {
         const g = base + j - 1;
         const sTop = top[g] - MIN_MIDI;
         const sBass = bass[g] - MIN_MIDI;
         const sMask = chord[g] & 0x0fff;
+        const lo = sMask & 63;
+        const hi = sMask >>> 6;
 
-        let topHit = Math.max(on88[sTop], 0.52 * fr88[sTop]);
-        if (sTop >= 12) topHit = Math.max(topHit, 0.25 * on88[sTop - 12]);
-        if (sTop + 12 < NUM_KEYS) topHit = Math.max(topHit, 0.25 * on88[sTop + 12]);
-
-        let bassHit = Math.max(on88[sBass], 0.92 * fr88[sBass]);
-        if (sBass + 12 < NUM_KEYS) bassHit = Math.max(bassHit, 0.55 * Math.max(on88[sBass + 12], 0.92 * fr88[sBass + 12]));
-
-        let dot = 0;
-        let unexplained = 0;
-        for (let pc = 0; pc < 12; pc++) {
-          const cVal = ch12[pc];
-          if ((sMask >> pc) & 1) {
-            dot += cVal;
-          } else if (cVal > 0.22) {
-            unexplained += cVal - 0.22;
-          }
-        }
-        const chromaCos = dot * MASK_INV_SQRT[sMask];
+        const topHit = qTop[row88 + sTop];
+        const bassHit = qBass[row88 + sBass];
+        const chromaCos = (qLoDot[row64 + lo] + qHiDot[row64 + hi]) * MASK_INV_SQRT[sMask];
+        const unexplained = qLoUnex[row64 + lo] + qHiUnex[row64 + hi];
 
         const emit =
           wTop * topHit +
           wBass * bassHit +
           wChroma * chromaCos -
-          0.55 * Math.min(1.5, unexplained) -
+          0.55 * (unexplained < 1.5 ? unexplained : 1.5) -
           0.82;
 
         const diag = prev[j - 1] + emit;
@@ -973,7 +1091,7 @@ export class ClassicalScoreIdentifier {
         const skipQuery = prev[j] + GAP_SKIP_QUERY;
         let best = diag >= skipScore ? diag : skipScore;
         if (skipQuery > best) best = skipQuery;
-        if (i < 2 && best < 0) best = 0;
+        if (isInit && best < 0) best = 0;
         curr[j] = best;
       }
 
