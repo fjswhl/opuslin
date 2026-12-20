@@ -16,8 +16,9 @@
     "binding": "ASSETS",
     // Missing lazy chunks and unknown paths must return 404. Known app routes fall back to index.html in worker/index.ts.
     "not_found_handling": "none",
-    // Large binaries are served from R2 through the Worker (with Range support)
-    "run_worker_first": ["/recordings/*", "/presets/*", "/p/*", "/api/*", "/soundfonts/*", "/models/*", "/ort/*", "/packs/*", "/performance-packs/*"]
+    // Large binaries are served from R2 through the Worker (with Range support).
+    // Immutable /packs/* and /performance-packs/* files are served directly by Workers Static Assets (0 Worker invocations).
+    "run_worker_first": ["/recordings/*", "/presets/*", "/p/*", "/api/*", "/soundfonts/*", "/models/*", "/ort/*"]
   },
   "analytics_engine_datasets": [
     { "binding": "PLAYBACK", "dataset": "opuslin_playback" }

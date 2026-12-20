@@ -21,13 +21,53 @@ interface ScoreRow {
 const selectScore = `SELECT s.number,s.id,s.composer,s.collection,s.file,s.metadata,f.object_name
   FROM catalog_scores s JOIN catalog_files f ON f.path=s.file`;
 const filesRoute = '/api/catalog/files/';
-const shortCache = 'public, max-age=60, s-maxage=300';
+const catalogCache = 'public, max-age=300, s-maxage=3600, stale-while-revalidate=86400';
+const ISOLATE_CACHE_TTL_MS = 10 * 60 * 1000;
+const ISOLATE_CACHE_MAX_ENTRIES = 128;
+
+interface CachedJsonEntry {
+  expires: number;
+  body: string;
+}
+
+const isolateCatalogCache = new WeakMap<D1Database, Map<string, CachedJsonEntry>>();
+
+function readIsolateCache(db: D1Database, key: string): string | null {
+  const store = isolateCatalogCache.get(db);
+  const entry = store?.get(key);
+  if (!entry) return null;
+  if (Date.now() >= entry.expires) {
+    store!.delete(key);
+    return null;
+  }
+  return entry.body;
+}
+
+function writeIsolateCache(db: D1Database, key: string, body: string) {
+  let store = isolateCatalogCache.get(db);
+  if (!store) {
+    store = new Map();
+    isolateCatalogCache.set(db, store);
+  }
+  if (store.size >= ISOLATE_CACHE_MAX_ENTRIES && !store.has(key)) {
+    const oldest = store.keys().next().value;
+    if (oldest !== undefined) store.delete(oldest);
+  }
+  store.set(key, { expires: Date.now() + ISOLATE_CACHE_TTL_MS, body });
+}
+
 const missing = () => new Response('Not found', { status: 404 });
 const invalid = () => new Response('Invalid catalog query', { status: 400 });
+const jsonHeaders = {
+  'content-type': 'application/json; charset=utf-8',
+  'cache-control': catalogCache,
+  'x-content-type-options': 'nosniff',
+  'cross-origin-resource-policy': 'same-origin',
+};
 const json = (body: unknown) =>
   Response.json(body, {
     headers: {
-      'cache-control': shortCache,
+      'cache-control': catalogCache,
       'x-content-type-options': 'nosniff',
       'cross-origin-resource-policy': 'same-origin',
     },
@@ -101,7 +141,7 @@ async function readCatalog(url: URL, env: CatalogEnv) {
     return name
       ? new Response(null, {
           status: 302,
-          headers: { location: filesRoute + name, 'cache-control': shortCache },
+          headers: { location: filesRoute + name, 'cache-control': catalogCache },
         })
       : missing();
   }
@@ -229,7 +269,15 @@ export async function catalogApi(
   // Genre matching now distinguishes movements inside mixed collections.
   if (url.searchParams.has('genre')) url.searchParams.set('forms', '2');
   url.searchParams.sort();
-  const key = new Request(url.toString());
+  const cacheUrl = url.toString();
+  const isJsonEndpoint = url.pathname.startsWith('/api/catalog/') && !url.pathname.startsWith(filesRoute);
+  if (isJsonEndpoint) {
+    const memHit = readIsolateCache(env.CATALOG, cacheUrl);
+    if (memHit !== null) {
+      return new Response(request.method === 'HEAD' ? null : memHit, { status: 200, headers: jsonHeaders });
+    }
+  }
+  const key = new Request(cacheUrl);
   let response = await caches.default.match(key);
   if (!response) {
     let cacheable = true;
@@ -243,8 +291,16 @@ export async function catalogApi(
     } else {
       response = await readCatalog(url, env);
     }
-    if (cacheable && (response.ok || response.status === 302))
+    if (cacheable && (response.ok || response.status === 302)) {
+      if (isJsonEndpoint && response.status === 200) {
+        const text = await response.clone().text();
+        writeIsolateCache(env.CATALOG, cacheUrl, text);
+      }
       ctx.waitUntil(caches.default.put(key, response.clone()).catch(() => {}));
+    }
+  } else if (isJsonEndpoint && response.status === 200) {
+    const text = await response.clone().text();
+    writeIsolateCache(env.CATALOG, cacheUrl, text);
   }
   const etag = response.headers.get('etag');
   if (

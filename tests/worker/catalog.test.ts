@@ -71,9 +71,10 @@ describe('worker/catalog & discovery (SQLite D1 + R2 integration)', () => {
     );
     expect(postResp.status).toBe(405);
 
-    // Composers list with trigger-maintained totals
+    // Composers list with trigger-maintained totals and 1h edge cache
     const composersResp = await catalogApi(new Request('https://opuslin.uk/api/catalog/composers'), env, ctx);
     expect(composersResp.status).toBe(200);
+    expect(composersResp.headers.get('cache-control')).toContain('s-maxage=3600');
     const composersBody = (await composersResp.json()) as {
       items: { composer: string; pieces: number }[];
       next: string | null;
@@ -84,6 +85,11 @@ describe('worker/catalog & discovery (SQLite D1 + R2 integration)', () => {
       { composer: 'Bach', pieces: 1 },
       { composer: 'Chopin', pieces: 1 },
     ]);
+
+    // Second hit reuses the per-D1 isolate memory cache without extra D1 reads
+    const composersCached = await catalogApi(new Request('https://opuslin.uk/api/catalog/composers'), env, ctx);
+    expect(composersCached.status).toBe(200);
+    expect(await composersCached.json()).toEqual(composersBody);
 
     // Collections by composer
     const colResp = await catalogApi(

@@ -24,7 +24,18 @@ export async function accountApi(request: Request, env: AccountEnv): Promise<Res
   // access and Clerk sign-in on the original site, including via EdgeOne.
   const publishableKey = hostname !== 'm.opuslin.uk' && env.DB && env.PRIVATE_SCORES && env.APP_ORIGIN
     ? env.CLERK_PUBLISHABLE_KEY : undefined;
-  if (request.method === 'GET' && path === '/api/account/options') return json({ publishableKey: publishableKey ?? null });
+  if (request.method === 'GET' && path === '/api/account/options') {
+    return Response.json(
+      { publishableKey: publishableKey ?? null },
+      {
+        status: 200,
+        headers: {
+          ...headers,
+          'Cache-Control': 'public, max-age=3600, s-maxage=3600, stale-while-revalidate=86400',
+        },
+      },
+    );
+  }
   if (!/^\/api\/library(?:\/|$)/.test(path)) return json({ error: workerMessage(locale, '未找到接口') }, 404);
   if (!publishableKey) return json({ error: workerMessage(locale, '账户服务尚未启用') }, 503);
   if (!['GET','HEAD'].includes(request.method) && request.headers.get('origin') !== env.APP_ORIGIN)

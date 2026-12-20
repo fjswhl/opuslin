@@ -66,10 +66,13 @@ describe('worker/accounts, library & sharedPerformance (SQLite D1 + R2 integrati
   it('exposes Clerk publishableKey on primary origin but disables accounts on backup origin m.opuslin.uk', async () => {
     const primary = await accountApi(new Request(`${APP_ORIGIN}/api/account/options`), env);
     expect(primary.status).toBe(200);
+    expect(primary.headers.get('cache-control')).toContain('public');
+    expect(primary.headers.get('cache-control')).toContain('max-age=3600');
     expect(await primary.json()).toEqual({ publishableKey: clerk.publishableKey });
 
     const backup = await accountApi(new Request('https://m.opuslin.uk/api/account/options'), env);
     expect(backup.status).toBe(200);
+    expect(backup.headers.get('cache-control')).toContain('public');
     expect(await backup.json()).toEqual({ publishableKey: null });
 
     const backupLibrary = await accountApi(
@@ -77,6 +80,7 @@ describe('worker/accounts, library & sharedPerformance (SQLite D1 + R2 integrati
       env,
     );
     expect(backupLibrary.status).toBe(503);
+    expect(backupLibrary.headers.get('cache-control')).toBe('private, no-store');
   });
 
   it('blocks cross-site fetches, foreign origins on writes, and unauthenticated requests', async () => {
