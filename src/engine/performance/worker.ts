@@ -3,14 +3,14 @@ import graphs from './graphs.json';
 import { applyWrittenPedals } from './pedaling';
 import { generator, loadGraphs, ModelPackError, watchGpuDevice, type Run } from './runtime';
 import { predict } from './predict';
-import { RubatoWebGpuEngine } from './rubatoWebGpu';
+import { RubatoWebGpuEngineV4 } from './rubatoWebGpuV4';
 import type { Backend, LocalModel, Progress, Update, WorkerMessage } from './types';
 
 // Keep loaded sessions warm inside the worker so consecutive pieces and style
 // switches skip WASM initialization, cache decompression and ONNX compilation.
 let loadedKey = '';
 let loadedRun: Promise<Run> | null = null;
-let loadedRubatoGpu: Promise<RubatoWebGpuEngine> | null = null;
+let loadedRubatoGpu: Promise<RubatoWebGpuEngineV4> | null = null;
 let gpuWatched = false;
 
 function getGraphs(model: LocalModel, backend: Backend, progress: Progress): Promise<Run> {
@@ -28,7 +28,7 @@ function getGraphs(model: LocalModel, backend: Backend, progress: Progress): Pro
   return pending;
 }
 
-function getRubatoWebGpu(progress: Progress): Promise<RubatoWebGpuEngine> {
+function getRubatoWebGpu(progress: Progress): Promise<RubatoWebGpuEngineV4> {
   if (loadedRubatoGpu) return loadedRubatoGpu;
   const pack = graphs.rubato_wg;
   const pending = (async () => {
@@ -38,7 +38,7 @@ function getRubatoWebGpu(progress: Progress): Promise<RubatoWebGpuEngine> {
     ).catch((error) => {
       throw new ModelPackError(error instanceof Error ? error.message : String(error));
     });
-    return RubatoWebGpuEngine.create(bytes, () => {
+    return RubatoWebGpuEngineV4.create(bytes, () => {
       if (loadedRubatoGpu === pending) loadedRubatoGpu = null;
       send({ status: 'backend-error', message: 'WebGPU device lost' });
     });

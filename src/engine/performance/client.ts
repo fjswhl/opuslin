@@ -50,13 +50,18 @@ export function modelScore(midi: Midi, composer = '', marks?: PerformanceMarks):
     notes,
     composer,
     pedals: midi.tracks
-      .flatMap((tr) =>
-        (tr.controlChanges[64] ?? []).map((cc) => ({
+      .flatMap((tr) => [
+        ...(tr.controlChanges[64] ?? []).map((cc) => ({
           time: cc.time,
           value: Math.round(cc.value * 127),
           number: 64 as const,
         })),
-      )
+        ...(tr.controlChanges[67] ?? []).map((cc) => ({
+          time: cc.time,
+          value: Math.round(cc.value * 127),
+          number: 67 as const,
+        })),
+      ])
       .sort((a, b) => a.time - b.time),
   };
 }

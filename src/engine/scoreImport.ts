@@ -614,10 +614,9 @@ export async function parseMusicXmlFile(file: File): Promise<ImportedScoreData> 
     doc.querySelectorAll(selector).forEach((el, i) => indices.set(el, i));
   const heads = new Map<Note, number[]>();
   const harmonyTicks: number[] = [];
-  const workTitle =
-    doc.querySelector('work > work-title')?.textContent?.trim() ||
-    doc.querySelector('movement-title')?.textContent?.trim() ||
-    cleanBaseName(file.name);
+  const rawWorkTitle = doc.querySelector('work > work-title')?.textContent?.trim() ?? '';
+  const rawMovementTitle = doc.querySelector('movement-title')?.textContent?.trim() ?? '';
+  const workTitle = rawWorkTitle || rawMovementTitle || cleanBaseName(file.name);
   const composer =
     doc.querySelector('identification > creator[type="composer"]')?.textContent?.trim();
 
@@ -625,12 +624,14 @@ export async function parseMusicXmlFile(file: File): Promise<ImportedScoreData> 
   const PPQ = midi.header.ppq; // 480
   let tremoloPair = 0;
   const tempos: Array<{ ticks: number; bpm: number }> = [];
+  let hasExplicitTempo = false;
   const staves = new Map<string, number>();
   staffByMidi.set(midi, staves);
   const timeSigs: Array<{ ticks: number; timeSignature: number[] }> = [];
   const rawAnnotations: RawArpeggioAnnotation[] = [];
   const arpDedup = new Set<string>();
   const pedals = new Map<number, number[]>();
+  const softPedals = new Map<number, number>();
 
   const parts = Array.from(doc.querySelectorAll('score-partwise > part'));
   if (!parts.length) {
@@ -734,9 +735,15 @@ export async function parseMusicXmlFile(file: File): Promise<ImportedScoreData> 
             .map(el => el.textContent?.trim()).join(' ');
           if (pIdx === 0) {
             const number = tag === 'sound' ? parseFloat(child.getAttribute('tempo') ?? '') : directionTempo(child);
+            if (Number.isFinite(number) && number > 0) hasExplicitTempo = true;
             const bpm = Number.isFinite(number) && number > 0 ? number : wordTempo(words);
             if (bpm && (number > 0 || !tempos.some(t => t.ticks === tick)))
               addChange(tempos, { ticks: tick, bpm });
+          }
+          if (words) {
+            const lowWords = words.toLowerCase();
+            if (/\buna\s+corda\b|\bcon\s+sordino\b/.test(lowWords)) softPedals.set(tick, 127);
+            else if (/\btre\s+corde\b|\btutte\s+le\s+corde\b|\bsenza\s+sordino\b/.test(lowWords)) softPedals.set(tick, 0);
           }
           const dynamic = child.querySelector('direction-type > dynamics')?.firstElementChild?.tagName;
           const wedge = child.querySelector('direction-type > wedge')?.getAttribute('type');
@@ -1009,19 +1016,35 @@ export async function parseMusicXmlFile(file: File): Promise<ImportedScoreData> 
     for (const [ticks, values] of pedals) values.forEach((value, i) => {
       track.addCC({ number: 64, ticks: ticks + i * Math.round(PPQ / 24), value: value / 127 });
     });
+    for (const [ticks, value] of softPedals) {
+      track.addCC({ number: 67, ticks, value: value / 127 });
+    }
   }
 
   if (totalNotes === 0) {
     throw new LocalizedError("该 MusicXML 文件中未解析到任何音符。");
   }
 
+  const titleMeta = `${rawWorkTitle} ${rawMovementTitle}`.trim();
+  const is34 = (timeSigs[0]?.timeSignature?.[0] === 3 && timeSigs[0]?.timeSignature?.[1] === 4);
+  const isFastWaltzTitle =
+    is34 &&
+    /\b(valse|waltz)\b/i.test(titleMeta) &&
+    !/\b(lento|lente|adagio|largo|andante|sostenuto|triste|melancol\w*|funebr\w*)\b/i.test(titleMeta);
+  const fallbackBpm = wordTempo(rawMovementTitle) ?? wordTempo(rawWorkTitle) ?? 92;
+
   if (tempos.length) {
     // Different voices can attach directions out of chronological order.
     tempos.sort((a,b) => a.ticks-b.ticks);
-    if (tempos[0].ticks > 0) tempos.unshift({ticks: 0, bpm: 92});
+    if (tempos[0].ticks > 0) tempos.unshift({ticks: 0, bpm: fallbackBpm});
+    if (!hasExplicitTempo && isFastWaltzTitle && tempos[0].bpm >= 95 && tempos[0].bpm <= 116) {
+      // A 3/4 Valse marked Moderato / Allegretto without an explicit metronome is felt in one (~152 BPM).
+      tempos[0] = { ticks: tempos[0].ticks, bpm: 152 };
+    }
     midi.header.tempos = tempos.filter((t,i) => t.ticks !== tempos[i+1]?.ticks);
   } else {
-    midi.header.setTempo(92);
+    const initBpm = isFastWaltzTitle && fallbackBpm >= 95 && fallbackBpm <= 116 ? 152 : fallbackBpm;
+    midi.header.setTempo(initBpm);
   }
   if (timeSigs.length) {
     midi.header.timeSignatures = timeSigs;

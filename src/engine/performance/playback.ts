@@ -11,7 +11,8 @@ export const releaseChannel = (n: SimpleNote) => Math.round((n.pedalRelease ?? 0
 // The synthesizer plays note events. Extend key releases until pedal-up or the next strike of that key.
 export function withSustain(notes: SimpleNote[], pedals: Pedal[], continuous = false): SimpleNote[] {
   const changes = pedals.filter((cc) => cc.number === 64);
-  if (!changes.length) return notes.slice();
+  const softChanges = pedals.filter((cc) => cc.number === 67);
+  if (!changes.length && !softChanges.length) return notes.slice();
   const threshold = continuous ? 1 : 64;
   const releases = changes.filter((cc, i) => cc.value < threshold && i > 0 && changes[i - 1].value >= threshold);
   const byPitch = new Map<number, number[]>();
@@ -32,14 +33,25 @@ export function withSustain(notes: SimpleNote[], pedals: Pedal[], continuous = f
     return lo;
   }
   return notes.map((n) => {
+    // Subtle Una Corda (CC67) velvet hammer-felt softening on quiet passages (<= 82 vel)
+    let noteVel = n.v;
+    if (softChanges.length && n.v <= 82) {
+      const ucIdx = after(softChanges, n.s + 0.005, (cc) => cc.time) - 1;
+      if (ucIdx >= 0 && softChanges[ucIdx].value >= 58) {
+        const depth = Math.min(1, softChanges[ucIdx].value / 127);
+        noteVel = Math.max(10, Math.round(n.v * (1 - 0.075 * depth)));
+      }
+    }
+    const baseNote = noteVel !== n.v ? { ...n, v: noteVel } : n;
+    if (!changes.length) return baseNote;
     const off = n.s + n.d,
       current = after(changes, off, (cc) => cc.time) - 1;
-    if (current < 0 || changes[current].value < threshold) return n;
+    if (current < 0 || changes[current].value < threshold) return baseNote;
     const strikes = byPitch.get(n.p)!;
     const next = strikes[after(strikes, n.s, (t) => t)] ?? Infinity;
     const up = releases[after(releases, off, (cc) => cc.time)]?.time ?? tail;
     const limit = Math.min(next, up);
-    const sustained = { ...n, keyDuration: n.keyDuration ?? n.d, d: Math.max(n.d, limit - n.s) };
+    const sustained = { ...baseNote, keyDuration: n.keyDuration ?? n.d, d: Math.max(n.d, limit - n.s) };
     if (!continuous) return sustained;
 
     // Approximate partial damping with a shorter hold and a slower release

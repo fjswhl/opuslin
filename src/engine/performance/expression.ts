@@ -75,12 +75,32 @@ const emphasis: Record<string, number> = {
   sfpp: 0.5,
 };
 
-function tempoTerm(words: string) {
-  const key = words
-    .toLowerCase()
-    .split(/[^a-zé]+/)
-    .find((k) => Object.hasOwn(tempoTerms, k));
-  return key && tempoTerms[key];
+const danceTempoTerms: Record<string, [number, number]> = {
+  valse: [0.55, 168],
+  waltz: [0.55, 168],
+};
+
+function tempoTerm(words: string): [number, number] | undefined {
+  const lower = words.toLowerCase();
+  const tokens = lower.split(/[^a-zé]+/);
+  const key = tokens.find((k) => Object.hasOwn(tempoTerms, k));
+  if (key) {
+    const [axis, bpm] = tempoTerms[key];
+    const intense = /\b(molto|assai|con\s+fuoco)\b/.test(lower);
+    if (intense) {
+      if (key === 'vivace') return [0.78, 192];
+      if (key === 'allegro') return [0.64, 152];
+      if (key === 'presto') return [0.88, 196];
+      if (key === 'adagio') return [-0.75, 58];
+      if (key === 'lento') return [-0.95, 46];
+    }
+    return [axis, bpm];
+  }
+  const danceKey = tokens.find((k) => Object.hasOwn(danceTempoTerms, k));
+  if (danceKey && !/\b(lente|triste|sostenuto|melancol\w*|funebr\w*)\b/.test(lower)) {
+    return danceTempoTerms[danceKey];
+  }
+  return undefined;
 }
 export function wordTempo(words: string) {
   const term = tempoTerm(words);
@@ -132,11 +152,13 @@ function readDirection(s: State, d: Direction) {
   const absolute = term ? term[0] : (s.tempo?.vector[0] ?? 0);
   const relative = /pi[uù] mosso|un poco mosso/.test(words)
     ? 0.6
-    : /meno mosso|calmato/.test(words)
+    : /meno mosso|calmato|pi[uù]\s+lento/.test(words)
       ? -0.6
       : /agitato/.test(words)
         ? 0.4
-        : 0;
+        : /\banimato\b/.test(words)
+          ? 0.35
+          : 0;
   const ramp = /\b(rit|ritard\w*|rall\w*|allarg\w*|slarg\w*)\b/.test(words)
     ? -0.5
     : /\b(acc|accel\w*|stringendo|animant)\b|animé/.test(words)

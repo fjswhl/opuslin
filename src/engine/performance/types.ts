@@ -12,7 +12,7 @@ export const modelNames = {
 export const takeModelNames = { ...modelNames, midi: 'MIDI' };
 export type LocalModel = Exclude<keyof typeof modelNames, 'pianoflow'>;
 export const modelDownloadMiB: Record<LocalModel, number> = {
-  rubato: 11,
+  rubato: 25,
   virtuosonet: 45,
   pianist: 97,
   dexter: 204,
