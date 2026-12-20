@@ -1,4 +1,5 @@
 import { useGuestAllowance } from './GuestAllowance';
+import { trackTranscription } from '../lib/analytics';
 import './transcription.css';
 import { Proofread } from './music/Proofread';
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
@@ -769,6 +770,7 @@ export default function TranscribePanel({
   const trial = useGuestAllowance('transcribe',publishableKey);
   const handleStartUploadTranscribe = async () => {
     if (!selectedFile || !trial.allow()) return;
+    trackTranscription('started', { tool: 'transcribe', inputType: 'file', model: variant });
     resetPreview();
     setPhase('running');
     setChunkProgress({ completed: 0, total: 1 });
@@ -788,7 +790,9 @@ export default function TranscribePanel({
         },
       });
       await finishTranscription(res, selectedFileUrl);
+      trackTranscription('completed', { tool: 'transcribe', inputType: 'file', model: variant, outcome: 'success' });
     } catch (err) {
+      trackTranscription('completed', { tool: 'transcribe', inputType: 'file', model: variant, outcome: 'error' });
       setErrorMsg(err instanceof Error ? err.message : t('音频扒谱失败，请检查文件格式或浏览器 WebGPU 支持。'));
       setPhase('idle');
     }
@@ -796,6 +800,7 @@ export default function TranscribePanel({
 
   const handleStartCapture = async (source: CaptureSource) => {
     if (!trial.allow()) return;
+    trackTranscription('started', { tool: 'transcribe', inputType: 'mic', model: variant });
     resetPreview();
     setActiveSource(source);
     setMicLevel(0);
@@ -846,7 +851,9 @@ export default function TranscribePanel({
     try {
       const res = await ctrl.stopAndFinish();
       await finishTranscription(res, null);
+      trackTranscription('completed', { tool: 'transcribe', inputType: 'mic', model: variant, outcome: 'success' });
     } catch (err) {
+      trackTranscription('completed', { tool: 'transcribe', inputType: 'mic', model: variant, outcome: 'error' });
       setErrorMsg(err instanceof Error ? err.message : t('实时录音扒谱失败。'));
       setPhase('idle');
     }

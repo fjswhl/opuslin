@@ -1,4 +1,5 @@
 import { cancelStart, finishStart } from '../store/playbackMetrics';
+import { trackPlaybackMilestone, type PlaybackMode } from '../lib/analytics';
 import { scoreIdentity, rememberedShift } from '../store/scoreKeys';
 import { changedKey, type KeyChoice } from '../engine/modes';
 import type { Edition, Transposition } from '../engine/transpose';
@@ -140,6 +141,30 @@ export function ScoreSidebar({
     history.back();
   }}>{t('取消加载')}</Button>;
   const tracks = useAlbumTracks(score?.id ?? selectedPresetId, ready, busy);
+  const isPlayingScore = useStudioStore((s) => s.isPlaying);
+  const milestone30 = useRef<string | null>(null);
+  useEffect(() => {
+    milestone30.current = null;
+  }, [session?.id]);
+  useEffect(() => {
+    if (!ready || !session || !isPlayingScore) return;
+    const timer = window.setInterval(() => {
+      if (milestone30.current === session.id) return;
+      if (pianoPlayer.getCurrentTime() >= 30) {
+        milestone30.current = session.id;
+        const studio = useStudioStore.getState();
+        const activeModel = studio.activeTrack === 'score' ? 'original' : (studio.takes[0]?.model ?? 'rubato');
+        const mode: PlaybackMode = activeModel === 'midi' ? 'original' : activeModel;
+        trackPlaybackMilestone({
+          milestone: '30s',
+          mode,
+          isPublic: isPublicScoreId(selectedPresetId),
+          scoreId: isPublicScoreId(selectedPresetId) ? selectedPresetId : undefined,
+        });
+      }
+    }, 2000);
+    return () => clearInterval(timer);
+  }, [ready, session, isPlayingScore, selectedPresetId]);
   useEffect(() => {
     if (!ready || !session) return;
     pianoPlayer.onScoreEnd = () => {
@@ -153,6 +178,14 @@ export function ScoreSidebar({
         source.selectedPresetId !== selectedPresetId ||
         studio.takes[0]?.id !== session.id
       ) return;
+      const activeModel = studio.activeTrack === 'score' ? 'original' : (studio.takes[0]?.model ?? 'rubato');
+      const mode: PlaybackMode = activeModel === 'midi' ? 'original' : activeModel;
+      trackPlaybackMilestone({
+        milestone: 'completed',
+        mode,
+        isPublic: isPublicScoreId(selectedPresetId),
+        scoreId: isPublicScoreId(selectedPresetId) ? selectedPresetId : undefined,
+      });
       if (source.playbackMode === 'repeat-one') {
         studio.playFrom(0);
         return;

@@ -1,5 +1,6 @@
 import { LocalizedError } from '../i18n';
 import { NAVIGATE_EVENT } from '../navigation';
+import { trackAssetDownload } from '../lib/analytics';
 import sources from './assetSources.json';
 
 interface Pack {
@@ -97,12 +98,26 @@ export async function packedAsset(url: string) {
   return { path: request.pathname, pack };
 }
 
+function assetGroupForPath(path: string): 'rubato' | 'virtuosonet' | 'pianoflow' | 'pianist' | 'dexter' | 'soundfont' | 'lilypond' | null {
+  const lower = path.toLowerCase();
+  if (lower.includes('soundfont') || lower.endsWith('.sf2') || lower.endsWith('.sf3')) return 'soundfont';
+  if (lower.includes('rubato')) return 'rubato';
+  if (lower.includes('virtuosonet')) return 'virtuosonet';
+  if (lower.includes('pianoflow')) return 'pianoflow';
+  if (lower.includes('pianist')) return 'pianist';
+  if (lower.includes('dexter')) return 'dexter';
+  if (lower.includes('lilypond')) return 'lilypond';
+  return null;
+}
+
 export async function unpackAsset(
   { path, pack }: { path: string; pack: Pack },
   progress?: AssetProgress,
   signal?: AbortSignal,
   readPart = part,
 ) {
+  const startedAt = performance.now();
+  const group = assetGroupForPath(path);
   activeReads++;
   try {
     const output = new Uint8Array(pack.size);
@@ -135,8 +150,27 @@ export async function unpackAsset(
         progress?.(loaded, pack.size, { cached, fetched, total: pack.parts.length });
       }
     }
-    try { await Promise.all([read(), read()]); }
-    finally { failed = true; }
+    try {
+      await Promise.all([read(), read()]);
+      if (group) {
+        trackAssetDownload({
+          assetGroup: group,
+          fromCache: fetched === 0,
+          outcome: 'success',
+          durationMs: performance.now() - startedAt,
+        });
+      }
+    } catch (err) {
+      if (group && !signal?.aborted) {
+        trackAssetDownload({
+          assetGroup: group,
+          fromCache: false,
+          outcome: 'error',
+          durationMs: performance.now() - startedAt,
+        });
+      }
+      throw err;
+    } finally { failed = true; }
     return output;
   } finally {
     activeReads--;

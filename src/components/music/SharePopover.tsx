@@ -5,6 +5,7 @@ import { t } from '../../i18n';
 import { Button } from '../ui/button';
 import { Checkbox } from '../ui/checkbox';
 import { Input } from '../ui/input';
+import { trackShareCreated } from '../../lib/analytics';
 
 const formatClock = (s: number) => Math.floor(s / 60) + ':' + String(Math.floor(s % 60)).padStart(2, '0');
 
@@ -36,6 +37,7 @@ export function SharePopover({
     try {
       await navigator.clipboard.writeText(url);
       setCopied('yes');
+      trackShareCreated(Boolean(keyOptionLabel && includeKey) ? 'public_key' : 'public_timestamp');
     } catch {
       link.current?.focus();
       link.current?.select();

@@ -17,6 +17,14 @@ import { Collection, Discover } from './components/records/Collection';
 import { RecordAudio, RecordBar } from './components/records/Listening';
 import { unlockPlayback } from './engine/playbackContext';
 import { cancelStart, measureStart } from './store/playbackMetrics';
+import {
+  initAnalytics,
+  setAnalyticsLocale,
+  trackPageview,
+  trackPieceOpened,
+  trackStandOpened,
+  type PieceSource,
+} from './lib/analytics';
 import { recordHref } from './store/listeningHistory';
 import { albums, followRecordLink, openRecording, pauseForStand, useRecords, watchFavorites } from './store/recordPlayer';
 import { Button } from './components/ui/button';
@@ -40,6 +48,17 @@ export function App() {
   const [{url, pathname, page, workId, albumId, composerId, shareId}, setRoute] = useState(readRoute);
   useEffect(watchFavorites, []);
   useEffect(followRecordLink, []);
+  useEffect(() => {
+    initAnalytics(language);
+    trackPageview(location.pathname);
+    const initial = readRoute();
+    if (initial.stand) {
+      trackStandOpened({ entry: 'direct_url', isPublic: initial.stand.mode !== 'score' || Boolean(initial.stand.id) });
+    }
+  }, []);
+  useEffect(() => {
+    setAnalyticsLocale(language);
+  }, [language]);
   useEffect(() => {
     document.documentElement.lang = language;
     document.title = page === 'library' ? t('Opuslin 谱林 · 看见音乐')
@@ -134,7 +153,11 @@ export function App() {
   useEffect(() => watchNavigation((route, from) => {
     setStand(route.stand);
     if (route.stand) {
-      if (!from.stand) beneath.current = { url: from.url, focus: document.activeElement };
+      if (!from.stand) {
+        beneath.current = { url: from.url, focus: document.activeElement };
+        trackStandOpened({ entry: 'player', isPublic: route.stand.mode !== 'score' || Boolean(route.stand.id) });
+      }
+      trackPageview(route.pathname);
       cancelStart();
       pauseForStand();
       useScoreStore.setState({ playOnReady: false });
@@ -158,6 +181,7 @@ export function App() {
     if (from.page !== next || (next !== 'works' && next !== 'albums'))
       changeQuery(history.state?.catalogSearch ?? '');
     setRoute(route);
+    trackPageview(route.pathname);
     if (next !== 'editor') useScoreStore.setState({playOnReady: false, albumPlayback: undefined});
     if (next === 'transcribe' || next === 'studio' || next === 'editor') useRecords.getState().pause();
     if (next === 'listen' || next === 'transcribe' || next === 'editor' || route.shareId)
@@ -168,16 +192,25 @@ export function App() {
   const showBar = showFooter || page === 'listen';
   const compactFooter = canSearch && (Boolean(search) || (page !== 'library' && page !== 'records'));
   function openScore(id: string, play = false, playback?: AlbumPlayback, startAtScoreTime?: number) {
+    const pieceSource: PieceSource =
+      page === 'library' ? 'discover'
+        : page === 'browse' ? (search ? 'search' : 'browse')
+        : page === 'albums' ? 'album'
+        : page === 'works' ? 'work'
+        : page === 'composers' ? 'composer'
+        : 'direct_url';
     // Only a complete, matching edition can use its own MP3 and score clock.
     // A queued album or a request to edit keeps the original transport.
     if (play && !playback && startAtScoreTime === undefined) {
       const index = albums.findIndex(album => album.score === id);
       if (index >= 0) {
+        trackPieceOpened({ source: pieceSource, isPublic: true, scoreId: id, format: 'mp3' });
         const from = currentUrl();
         openRecording(index, undefined, page === 'browse' || page === 'library' ? { listeningOrigin: from } : undefined);
         return;
       }
     }
+    trackPieceOpened({ source: pieceSource, isPublic: true, scoreId: id });
     if (play) {
       useRecords.getState().pause();
       measureStart('score');

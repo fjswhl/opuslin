@@ -10,6 +10,15 @@ import { Card } from './ui/card';
 import { keyVersion } from '../store/scoreKeys';
 import { navigate as navigateRoute } from '../navigation';
 import { useScoreStore } from '../store/useScoreStore';
+import {
+  identifySignedInUser,
+  resetSignedInUser,
+  trackAccountClosure,
+  trackAuthCompleted,
+  trackCloudItemSaved,
+  trackPieceOpened,
+  trackShareCreated,
+} from '../lib/analytics';
 
 import { ClerkFailed, ClerkProvider, SignIn, useAuth, useClerk, useUser } from '@clerk/react';
 
@@ -147,7 +156,12 @@ export function TrialSignIn({publishableKey,finish}:TrialProps & {publishableKey
 }
 function TrialCheck({finish}:TrialProps) {
   const {isLoaded,userId} = useAuth();
-  useEffect(()=>{ if (isLoaded && userId) finish(true); },[isLoaded,userId,finish]);
+  useEffect(()=>{
+    if (isLoaded && userId) {
+      void identifySignedInUser(userId);
+      finish(true);
+    }
+  },[isLoaded,userId,finish]);
   if (!isLoaded) return <p role="progressbar" aria-busy="true">{t('检查登录状态…')}</p>;
   return userId ? null : <LoginDialog title={t('今日的游客体验已用完。登录后可继续，或在 UTC 零时后重试。')} close={()=>finish(false)}/>;
 }
@@ -160,8 +174,19 @@ export function SaveRequest({publishableKey,...props}: SaveProps & {publishableK
 function SaveDraft({intent,finish}:SaveProps) {
   const {getToken,isLoaded,userId} = useAuth();
   const [draft,setDraft] = useState<Draft | null>(null);
+  const sawGuest = useRef(false);
   const callback = useRef(finish);
   callback.current = finish;
+  useEffect(() => {
+    if (isLoaded && !userId) sawGuest.current = true;
+    if (isLoaded && userId) {
+      void identifySignedInUser(userId);
+      if (sawGuest.current) {
+        sawGuest.current = false;
+        trackAuthCompleted('save_library');
+      }
+    }
+  }, [isLoaded, userId]);
   useEffect(() => {
     let active = true;
     currentDraft(intent).then(value => { if (active) setDraft(value); })
@@ -181,8 +206,18 @@ function SaveDraft({intent,finish}:SaveProps) {
       form.set('take_label',draft.takeLabel ?? '');
     }
     submitted.current ??= api(getToken,'library',form);
-    submitted.current.then(() => { if (active) callback.current(true); })
-      .catch(err => { if (active) callback.current(false,errorText(err)); });
+    submitted.current.then(() => {
+      trackCloudItemSaved({ itemType: intent === 'studio' ? 'performance' : 'score', outcome: 'success' });
+      if (active) callback.current(true);
+    })
+      .catch(err => {
+        const msg = err instanceof Error ? err.message : '';
+        trackCloudItemSaved({
+          itemType: intent === 'studio' ? 'performance' : 'score',
+          outcome: msg.includes('额度') || msg.includes('limit') ? 'quota_limit' : 'error',
+        });
+        if (active) callback.current(false,errorText(err));
+      });
     return () => { active=false; };
   }, [draft,isLoaded,userId,getToken]);
   return isLoaded && !userId && draft ? <LoginDialog title={t("登录后将保存《{0}》。",draft.title)} close={()=>finish(false)}/> : null;
@@ -195,6 +230,17 @@ export default function AccountLibrary({publishableKey,search='',embedded=false}
 
 function Profile({search,embedded}:{search:string;embedded:boolean}) {
   const {isLoaded,userId} = useAuth();
+  const sawGuest = useRef(false);
+  useEffect(() => {
+    if (isLoaded && !userId) sawGuest.current = true;
+    if (isLoaded && userId) {
+      void identifySignedInUser(userId);
+      if (sawGuest.current) {
+        sawGuest.current = false;
+        trackAuthCompleted('profile');
+      }
+    }
+  }, [isLoaded, userId]);
   if (!isLoaded) return <p role="progressbar" aria-busy="true">{t("正在打开曲库…")}</p>;
   if (userId) return <PrivateLibrary key={userId} search={search} embedded={embedded}/>;
   const Heading = embedded ? 'h2' : 'h1';
@@ -223,6 +269,7 @@ function PrivateLibrary({search,embedded}:{search:string;embedded:boolean}) {
   };
   const requestClosure = (close:boolean) => void run(async()=>{
     await api(getToken,'library/closure',undefined,close?'POST':'DELETE');
+    trackAccountClosure(close ? 'requested' : 'withdrawn');
     await refresh();
     if (!close) setStatus(()=>message('已撤回注销申请，原分享链接不会恢复。'));
   });
@@ -263,11 +310,13 @@ function PrivateLibrary({search,embedded}:{search:string;embedded:boolean}) {
       }
     }
     if (!mounted.current) return;
+    trackPieceOpened({ source: 'cloud_library', isPublic: false, format: 'mid' });
     useStudioStore.getState().openPerformanceMidi(bytes, item.title, item.take_label, notation);
     navigateRoute('/studio');
   }
   async function share(item: Item, method: 'POST' | 'DELETE') {
     const {share_id} = await (await api(getToken, 'library/'+item.id+'/share', undefined, method)).json();
+    if (method === 'POST' && share_id) trackShareCreated('private_performance');
     setItems(rows => rows.map(row => row.id === item.id ? {...row, share_id} : row));
     await updateUsage();
     setStatus(() => message(share_id ? "有链接的人都可以试听这版演奏。" : "已取消公开分享。"));
@@ -275,7 +324,9 @@ function PrivateLibrary({search,embedded}:{search:string;embedded:boolean}) {
   async function openScore(item:Item) {
     const key = !item.has_performance ? keyVersion(item.take_label) : null;
     if (key?.identity.startsWith('catalog:')) {
-      void useScoreStore.getState().selectPreset(key.identity.slice(8), false, undefined, undefined, key);
+      const scoreId = key.identity.slice(8);
+      trackPieceOpened({ source: 'cloud_library', isPublic: true, scoreId });
+      void useScoreStore.getState().selectPreset(scoreId, false, undefined, undefined, key);
       navigateRoute('/editor');
       return;
     }
@@ -306,7 +357,7 @@ function PrivateLibrary({search,embedded}:{search:string;embedded:boolean}) {
     <Card asChild className="profile-cover"><header><div className="profile-monogram" aria-hidden="true">{initial.toUpperCase()}</div><div className="profile-identity">
       <Heading>{name}</Heading><p title={user?.primaryEmailAddress?.emailAddress}>{user?.primaryEmailAddress?.emailAddress}</p>
     </div>
-      <Button variant="outline" className="profile-signout" disabled={busy} onClick={()=>void run(()=>signOut({redirectUrl:'/profile'}))}><LogOut />{t("退出登录")}</Button>
+      <Button variant="outline" className="profile-signout" disabled={busy} onClick={()=>void run(async()=>{resetSignedInUser(); await signOut({redirectUrl:'/profile'});})}><LogOut />{t("退出登录")}</Button>
     </header></Card>
     <Card asChild className="profile-collection"><section aria-labelledby="collection-title">
       <header><h2 id="collection-title">{t("我的曲库")}</h2></header>

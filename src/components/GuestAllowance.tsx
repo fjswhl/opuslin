@@ -1,5 +1,6 @@
 import { lazy, Suspense, useCallback, useState } from 'react';
 import { t } from '../i18n';
+import { trackAuthCompleted, trackGuestGateShown } from '../lib/analytics';
 
 const TrialSignIn = lazy(()=>import('./AccountLibrary').then(m=>({default:m.TrialSignIn})));
 const fallback = new Map<string,string>();
@@ -11,6 +12,7 @@ export function useGuestAllowance(action:'render'|'transcribe', publishableKey:s
   const [member,setMember] = useState(false);
   const [notice,setNotice] = useState(false);
   const finish = useCallback((signedIn:boolean)=>{
+    if (signedIn) trackAuthCompleted('guest_gate');
     setChecking(false);
     setMember(signedIn);
     setNotice(signedIn);
@@ -25,6 +27,7 @@ export function useGuestAllowance(action:'render'|'transcribe', publishableKey:s
     const [last,count] = (previous || '').split('/').map(Number);
     const used = last===day && Number.isFinite(count) ? count : 0;
     if (used >= 3) {
+      trackGuestGateShown(action);
       setChecking(true);
       return false;
     }

@@ -5,6 +5,7 @@ import { isDirectScoreFile, parseDirectScoreFile } from '../engine/scoreFormat';
 import type { ImportedScoreData } from '../engine/scoreImport';
 import { nextPlaybackMode, readPlaybackMode, savePlaybackMode } from '../engine/playlist';
 import { currentPage, editorHref, editorPageId, editorStartTime, replaceUrl } from '../navigation';
+import { trackLocalFileImported, trackPieceOpened } from '../lib/analytics';
 
 import type { KeyChoice } from '../engine/modes';
 import type { Transposition } from '../engine/transpose';
@@ -128,6 +129,9 @@ export const useScoreStore = create<ScoreState>((set, get) => ({
       if (isDirectScoreFile(file.name)) {
         const parsed = await parseDirectScoreFile(file);
         if (request === revision) {
+          const ext = file.name.split('.').pop()?.toLowerCase() || 'unknown';
+          trackLocalFileImported({ format: ext, bytes: file.size });
+          trackPieceOpened({ source: 'local_import', isPublic: false, format: ext });
           set({
             lyCode: '', selectedPreset: null,
             originalFile: file,
@@ -141,6 +145,9 @@ export const useScoreStore = create<ScoreState>((set, get) => ({
       }
       const text = await file.text();
       if (request === revision) {
+        const ext = file.name.split('.').pop()?.toLowerCase() || 'ly';
+        trackLocalFileImported({ format: ext, bytes: file.size });
+        trackPieceOpened({ source: 'local_import', isPublic: false, format: ext });
         set({
           originalFile: file,
           selectedPreset: null, lyCode: text,

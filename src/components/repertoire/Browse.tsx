@@ -1,4 +1,5 @@
-import { useMemo, type ReactNode } from 'react';
+import { useEffect, useMemo, type ReactNode } from 'react';
+import { trackCatalogFilter, trackCatalogSearched } from '../../lib/analytics';
 import { ArrowUpRight, BookOpen, ChevronRight, Headphones, Pause, Play, Shuffle } from 'lucide-react';
 import { isChineseLocale, t, useLocale, type MessageKey } from '../../i18n';
 import { localizeCatalogText } from '../../../catalog/composerLocales';
@@ -265,6 +266,13 @@ function SearchResults({data, search, openScore}: {data: Catalogue; search: stri
   const {result, restart} = useWorks({term:search, id:0, state:'', group:'', limit:120, offset:0});
   const {composers, series, results} = useMemo(() => searchCatalogue(data, search, result?.rows ?? [], locale),
     [data, search, result, locale]);
+  useEffect(() => {
+    if (!result || result.error || !search.trim()) return;
+    const timer = window.setTimeout(() => {
+      trackCatalogSearched({ surface: 'browse', query: search, resultCount: results.length + series.length });
+    }, 600);
+    return () => clearTimeout(timer);
+  }, [search, result, results.length, series.length]);
   const {view, setView, remember} = useBrowseReturn({search, count:24}, t('搜索结果'), !!result, search);
   const missing = !results.length && !series.length ? result?.rows.filter(w => !w.scores.length).slice(0,5) : undefined;
   const limit = view.search === search ? view.count : 24;
@@ -372,11 +380,11 @@ function Browser({data, pathname, openScore}: {data: Catalogue; pathname: string
   const series = (items: Album[]) => <div className={'browse-rows browse-grid' + (items.length === 1 ? ' browse-grid-single' : '')}>{items.map(album =>
     <AlbumRow key={album.id} album={album} openScore={openScore}/>)}</div>;
   const filters = <div className="browse-filters" id="browse-filters">
-    {!genre && <Drop value={view.genre} label={t('全部体裁')} change={genre => update({genre, artist:''})}
+    {!genre && <Drop value={view.genre} label={t('全部体裁')} change={genre => { if (genre) trackCatalogFilter({ dimension: 'genre', value: genre }); update({genre, artist:''}); }}
       options={Object.entries(genres).map(([k,v]) => [k,t(v)])}/>}
-    {!period && <Drop value={view.period} label={t('全部时期')} change={period => update({period, artist:''})}
+    {!period && <Drop value={view.period} label={t('全部时期')} change={period => { if (period) trackCatalogFilter({ dimension: 'period', value: period }); update({period, artist:''}); }}
       options={Object.entries(eras).map(([k,v]) => [k,t(v)])}/>}
-    <Drop value={artist} label={t('全部作曲家')} change={artist => update({artist})}
+    <Drop value={artist} label={t('全部作曲家')} change={artist => { if (artist) trackCatalogFilter({ dimension: 'composer', value: artist }); update({artist}); }}
       options={composers.map(c => [c,composerName(c)])}/>
     {!sets && <Drop value={order} label={t('推荐顺序')} change={order => update({order})}
       options={[['name',t('按曲名')],['composer',t('按作曲家')]]}/>}

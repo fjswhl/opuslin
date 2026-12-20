@@ -17,6 +17,7 @@ export function limited(retry = 60) {
 
 export async function publicLimit(req:Request, path:string, env:Protection) {
   const group = path === '/api/playback' ? 'playback'
+    : path.startsWith('/api/pulse/') ? 'pulse'
     : path.startsWith('/api/catalog/files/') ? 'scores'
     : path.startsWith('/presets/') ? 'redirects'
     : path.startsWith('/api/catalog/') ? 'catalog'

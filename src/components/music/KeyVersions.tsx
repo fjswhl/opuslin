@@ -9,6 +9,7 @@ import { interval, type Transposition } from '../../engine/transpose';
 import { changedKey, sameChoice, targetInterval, type KeyChoice } from '../../engine/modes';
 import { keyVersion, versionLabel, type KeyVersion } from '../../store/scoreKeys';
 import { describeKey, keyLabel, methodName, offset } from './keyLabels';
+import { identifySignedInUser, trackCloudItemSaved } from '../../lib/analytics';
 import { KeyName, Signature } from './KeySignature';
 import type { Panel } from './TransposeTools';
 
@@ -35,6 +36,9 @@ export default function KeyVersions({ publishableKey, ...props }: Props & { publ
 function Library(props: Props) {
   const { isLoaded, userId } = useAuth();
   const [login, setLogin] = useState(false);
+  useEffect(() => {
+    if (isLoaded && userId) void identifySignedInUser(userId);
+  }, [isLoaded, userId]);
   if (!isLoaded) return <p role="status">{t('检查登录状态…')}</p>;
   if (userId) return <PrivateVersions key={userId} {...props} />;
   if (login)
@@ -113,11 +117,17 @@ function PrivateVersions({ state, panel, title, show, choose, disabled }: Props)
     try {
       const response = await api(getToken, 'library', form);
       if (!(await response.json()).ready) throw Error('Not ready');
+      trackCloudItemSaved({ itemType: 'key_version', outcome: 'success' });
       if (!savingHere.current) return;
       done(true);
       setList(undefined);
       show('versions');
     } catch (e) {
+      const msg = e instanceof Error ? e.message : '';
+      trackCloudItemSaved({
+        itemType: 'key_version',
+        outcome: msg.includes('额度') || msg.includes('limit') ? 'quota_limit' : 'error',
+      });
       if (savingHere.current) fail(() => errorText(e) || message('请求未完成，请重试。'));
     } finally {
       saving(false);

@@ -3,6 +3,7 @@ import { ListMusic, LoaderCircle, Pause, Play, Repeat, Repeat1, Shuffle, SkipBac
 import { t } from '../../i18n';
 import { linkUrl, standRoute } from '../../navigation';
 import { finishStart } from '../../store/playbackMetrics';
+import { trackPlaybackMilestone } from '../../lib/analytics';
 import { recordHref } from '../../store/listeningHistory';
 import { useScoreStore, type PlaybackMode } from '../../store/useScoreStore';
 import {
@@ -50,6 +51,10 @@ export function returnToResults(event: React.MouseEvent<HTMLAnchorElement>) {
 export function RecordAudio({ stand = false }: { stand?: boolean }) {
   const id = useRecords((s) => s.index);
   const title = t(albums[id].title);
+  const milestone30 = useRef<string | null>(null);
+  useEffect(() => {
+    milestone30.current = null;
+  }, [id]);
   useEffect(() => (stand ? undefined : mediaControls(id, title)), [id, title, stand]);
   useEffect(() => {
     const save = () => savePosition(true);
@@ -66,11 +71,22 @@ export function RecordAudio({ stand = false }: { stand?: boolean }) {
       ref={mountAudio}
       preload="none"
       onLoadedMetadata={applySeek}
-      onTimeUpdate={() => savePosition()}
+      onTimeUpdate={(event) => {
+        savePosition();
+        const scoreId = albums[useRecords.getState().index]?.score;
+        if (scoreId && milestone30.current !== scoreId && event.currentTarget.currentTime >= 30) {
+          milestone30.current = scoreId;
+          trackPlaybackMilestone({ milestone: '30s', mode: 'recording', isPublic: true, scoreId });
+        }
+      }}
       onSeeked={() => savePosition(true)}
       onEnded={() => {
         const mode = useScoreStore.getState().playbackMode;
         const { index } = useRecords.getState();
+        const scoreId = albums[index]?.score;
+        if (scoreId) {
+          trackPlaybackMilestone({ milestone: 'completed', mode: 'recording', isPublic: true, scoreId });
+        }
         if (mode === 'repeat-one') {
           useRecords.getState().seek(0);
           useRecords.getState().play(index);
@@ -89,7 +105,8 @@ export function RecordAudio({ stand = false }: { stand?: boolean }) {
         useRecords.getState().pause();
       }}
       onPlaying={() => {
-        finishStart('record');
+        const scoreId = albums[useRecords.getState().index]?.score;
+        finishStart('record', undefined, { mode: 'recording', isPublic: true, scoreId });
         useRecords.setState({ waiting: false });
       }}
       onWaiting={event => {

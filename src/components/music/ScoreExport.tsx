@@ -29,6 +29,7 @@ import { printScore, renderPaper, scorePdf, type Paper } from '../../engine/scor
 import { formatTakeModelLabel } from '../../engine/performance/rubatoStyles';
 import { keyLabel, methodName, offset } from './keyLabels';
 import { KeyName, Signature } from './KeySignature';
+import { trackScoreExported, trackShareCreated } from '../../lib/analytics';
 import type { Panel } from './TransposeTools';
 
 function download(blob: Blob, filename: string) {
@@ -136,12 +137,14 @@ export default function ScoreExport({ title, state, score, panel, show }: Props)
     try {
       if (format === 'midi') {
         download(new Blob([new Uint8Array(exportMidi(state))], { type: 'audio/midi' }), filename + '.mid');
+        trackScoreExported('midi');
         show(null);
       } else if (format === 'xml') {
         const music =
           current.importedScore?.musicXmlText ??
           convertMidiToMusicXml(scoreMidiBytes(current.piece.scoreMidi), { title: filename, creator: credit });
         download(new Blob([music], { type: 'application/vnd.recordare.musicxml+xml' }), filename + '.musicxml');
+        trackScoreExported('musicxml');
       } else {
         progress(t('正在排版…'));
         const pages = await current.piece.loadPages(false);
@@ -149,6 +152,7 @@ export default function ScoreExport({ title, state, score, panel, show }: Props)
         signal.throwIfAborted();
         if (format === 'print') await printScore(rendered, signal);
         else download(scorePdf(rendered), filename + '.pdf');
+        trackScoreExported('pdf');
       }
     } catch {
       if (!signal.aborted) failed(true);
@@ -160,6 +164,7 @@ export default function ScoreExport({ title, state, score, panel, show }: Props)
     try {
       await navigator.clipboard.writeText(link);
       copied('yes');
+      trackShareCreated('public_key');
     } catch {
       input.current?.select();
       copied('manual');

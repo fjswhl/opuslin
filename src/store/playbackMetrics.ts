@@ -1,20 +1,33 @@
 // Only public playback attempts. Never send a title, a track, an exact
 // timestamp, an exception, a user/session key, or the current page URL.
+import {
+  trackPlaybackFailed,
+  trackPlaybackStarted,
+  type PlaybackMode,
+  type StartupBucket,
+} from '../lib/analytics';
+
 type Source = 'record' | 'score';
-let pending: { source: Source; start: number; timer: number } | undefined;
+interface StartMeta {
+  mode?: PlaybackMode;
+  isPublic?: boolean;
+  scoreId?: string;
+}
+let pending: { source: Source; start: number; timer: number; meta?: StartMeta } | undefined;
 
 export function cancelStart() {
   clearTimeout(pending?.timer);
   pending = undefined;
 }
-export function measureStart(source: Source) {
+export function measureStart(source: Source, meta?: StartMeta) {
   cancelStart();
   if (navigator.doNotTrack === '1' || (navigator as Navigator & { globalPrivacyControl?: boolean }).globalPrivacyControl) return;
-  pending = { source, start: performance.now(), timer: window.setTimeout(() => finishStart(source, 'timeout'), 30000) };
+  pending = { source, start: performance.now(), timer: window.setTimeout(() => finishStart(source, 'timeout'), 30000), meta };
 }
-export function finishStart(source: Source, outcome?: 'error' | 'timeout') {
+export function finishStart(source: Source, outcome?: 'error' | 'timeout', meta?: StartMeta) {
   if (!pending || pending.source !== source) return;
   const elapsed = performance.now() - pending.start;
+  const info = { ...pending.meta, ...meta };
   cancelStart();
   const bucket = outcome ?? (elapsed < 1000 ? 'fast' : elapsed < 3000 ? 'normal' : elapsed < 10000 ? 'delayed' : 'slow');
   void fetch('/api/playback', {
@@ -22,4 +35,15 @@ export function finishStart(source: Source, outcome?: 'error' | 'timeout') {
     priority: 'low',
     headers: { 'X-Opuslin-Playback': source + '/' + bucket },
   } as RequestInit).catch(() => {});
+  const mode: PlaybackMode = info.mode ?? (source === 'record' ? 'recording' : 'rubato');
+  if (outcome) {
+    trackPlaybackFailed({ mode, reason: outcome === 'timeout' ? 'timeout' : 'audio_error' });
+  } else {
+    trackPlaybackStarted({
+      mode,
+      startupBucket: bucket as StartupBucket,
+      isPublic: info.isPublic ?? true,
+      scoreId: info.scoreId,
+    });
+  }
 }

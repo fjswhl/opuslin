@@ -16,6 +16,7 @@ import { t } from '../../i18n';
 import { Button } from '../ui/button';
 import { Checkbox } from '../ui/checkbox';
 import { ModeControls } from './ModeControls';
+import { trackKeyTransformed } from '../../lib/analytics';
 import type { KeyProps, Panel } from './TransposeTools';
 import './transpose.css';
 
@@ -104,6 +105,14 @@ export default function KeyPanel({ panel, state, publishableKey, show, score, ti
       const target = await transposeEdition(original, next, controller.signal);
       if (controller.signal.aborted) return;
       apply(target, next);
+      if (next.semitones !== 0 || next.arrangement) {
+        trackKeyTransformed({
+          type: next.arrangement ? 'mode_change' : 'transpose',
+          semitones: next.semitones,
+          targetMode: next.arrangement?.mode,
+          method: next.arrangement ? (next.arrangement.smart ? 'smart' : 'standard') : undefined,
+        });
+      }
       if (persist !== null) rememberShift(identity, persist ? next : undefined);
       show(null);
     } catch (e) {

@@ -22,6 +22,7 @@ import { modelScore, renderLocal } from '../engine/performance/client';
 import { listeningSeed } from '../engine/performance/listening';
 import { performanceToScoreTime, scoreToPerformanceTime } from '../engine/performanceClock';
 import { setPianoFlowPreload } from '../engine/assetPacks';
+import { trackPerformanceGenerated, trackScoreExported } from '../lib/analytics';
 import { withSustain } from '../engine/performance/playback';
 import { holdsByScore, holdWrittenNotes } from '../engine/performance/holds';
 import type { WrittenChord } from '../engine/harmony';
@@ -822,6 +823,7 @@ export const useStudioStore = create<StudioState>((set, get) => {
         },
       });
 
+      const pipelineStartedAt = performance.now();
       try {
         const controller = new AbortController();
         generationController = controller;
@@ -1014,8 +1016,22 @@ export const useStudioStore = create<StudioState>((set, get) => {
 
         pianoPlayer.setTrack(takes[0].restoredNotes, takes[0].restoredDuration);
         pianoPlayer.seek(0);
+        trackPerformanceGenerated({
+          model: modelId,
+          trigger: 'manual',
+          outcome: 'success',
+          durationMs: performance.now() - pipelineStartedAt,
+        });
         await remember(takes);
       } catch (err) {
+        if (!(err instanceof DOMException && err.name === 'AbortError')) {
+          trackPerformanceGenerated({
+            model: st.model,
+            trigger: 'manual',
+            outcome: 'error',
+            durationMs: performance.now() - pipelineStartedAt,
+          });
+        }
         console.error(err);
         set((s) => ({
           errorMsg: errorText(err),
@@ -1091,6 +1107,7 @@ export const useStudioStore = create<StudioState>((set, get) => {
       a.href = url;
       a.download = `opuslin_${st.activeTrack}.mid`;
       a.click();
+      trackScoreExported('midi');
       setTimeout(() => URL.revokeObjectURL(url), 5000);
     },
 
@@ -1106,6 +1123,7 @@ export const useStudioStore = create<StudioState>((set, get) => {
         a.href = url;
         a.download = `opuslin_${st.activeTrack}.wav`;
         a.click();
+        trackScoreExported('wav');
         setTimeout(() => URL.revokeObjectURL(url), 10000);
       } catch (e) {
         set({ errorMsg: message("WAV 导出失败: {0}", errorText(e)) });

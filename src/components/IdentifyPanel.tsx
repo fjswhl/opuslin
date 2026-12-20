@@ -23,6 +23,7 @@ import { navigate, standHref } from '../navigation';
 import { positionKey } from './music/standBook';
 import { Jacket } from './records/Artwork';
 import { Button } from './ui/button';
+import { trackTranscription } from '../lib/analytics';
 import './identify.css';
 
 const HISTORY_KEY = 'opuslin_identify_history_v1';
@@ -286,6 +287,7 @@ export default function IdentifyPanel({ openScore }: Props) {
 
   const startListening = useCallback(async (overrideSource?: IdentifyInputSource) => {
     const chosen = overrideSource ?? source;
+    trackTranscription('started', { tool: 'identify', inputType: chosen === 'mic' ? 'mic' : 'file' });
     await stopListening();
     setRunning(true);
     setInterrupted(false);
@@ -327,6 +329,11 @@ export default function IdentifyPanel({ openScore }: Props) {
           const seq = snap.matchSeq ?? 0;
           if (snap.locked && snap.candidates.length > 0 && seq > lastRecordedSeqRef.current) {
             lastRecordedSeqRef.current = seq;
+            trackTranscription('completed', {
+              tool: 'identify',
+              inputType: chosen === 'mic' ? 'mic' : 'file',
+              outcome: 'success',
+            });
             recordHistory(snap.candidates[0]);
           }
         },
@@ -346,6 +353,11 @@ export default function IdentifyPanel({ openScore }: Props) {
       sessionRef.current = sess;
       await sess.start();
     } catch (err) {
+      trackTranscription('completed', {
+        tool: 'identify',
+        inputType: chosen === 'mic' ? 'mic' : 'file',
+        outcome: 'error',
+      });
       const raw = err instanceof Error ? err.message : String(err);
       const friendly = /NotAllowedError|Permission|denied/i.test(raw)
         ? ti('请允许浏览器使用麦克风后重试。')

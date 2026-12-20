@@ -4,6 +4,7 @@ import type { MessageKey } from '../../i18n/catalog';
 import { Button } from '../ui/button';
 import type { Work } from './types';
 import { useWorks } from './useWorks';
+import { trackMissingScoreClicked } from '../../lib/analytics';
 
 export const groups = ['钢琴独奏', '独奏改编', '四手联弹', '四手改编', '双钢琴', '双钢琴改编',
   '多钢琴', '多钢琴改编', '钢琴与乐队', '钢琴与乐队改编', '早期键盘', '单手钢琴', '单手改编',
@@ -32,7 +33,8 @@ export function WorkInfo({work: w, supplement = true}: {work: Work; supplement?:
           <ul>{w.supplement.map((s,i) => <li key={i}>{s}</li>)}</ul></div> : null}
         <Button variant="outline" asChild><a href={source} target="_blank" rel="noopener noreferrer">
           {t('作品来源')} · IMSLP <ArrowUpRight aria-hidden/></a></Button>
-        <Button variant="ghost" asChild><a href={issue.href} target="_blank" rel="noopener noreferrer">
+        <Button variant="ghost" asChild><a href={issue.href} target="_blank" rel="noopener noreferrer"
+          onClick={() => trackMissingScoreClicked({ workId: w.id, composer: w.author })}>
           {t('参与校谱')} · GitHub <ArrowUpRight aria-hidden/></a></Button>
       </aside>
   );

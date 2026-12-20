@@ -1,4 +1,5 @@
 import { playbackMetric } from './playback';
+import { pulseProxy, type PulseEnv } from './pulse';
 import { catalogApi } from './catalog';
 import { sharedPerformance } from './sharedPerformance';
 import { accountApi } from './accounts';
@@ -7,7 +8,7 @@ import { publicLimit } from './limits';
 import { maintainLibrary } from './library';
 import { isAppRoute, isSharedStudioRoute } from '../src/appRoutes';
 
-interface Env extends AccountEnv {
+interface Env extends AccountEnv, PulseEnv {
   ASSETS: { fetch(request: Request): Promise<Response> };
   BIG_FILES: R2Bucket;
   CATALOG: D1Database;
@@ -240,6 +241,7 @@ export default {
     const blocked = await publicLimit(request,path,env);
     if (blocked) return blocked;
     if (path === '/api/playback') return playbackMetric(request, env.PLAYBACK);
+    if (path.startsWith('/api/pulse/')) return pulseProxy(request, env);
     if (path.startsWith('/packs/') || path.startsWith('/performance-packs/')) return env.ASSETS.fetch(request);
     if (path.startsWith('/p/') && env.PAUSE_SHARING === '1')
       return new Response('Sharing paused',{status:503,headers:{'Cache-Control':'no-store'}});
