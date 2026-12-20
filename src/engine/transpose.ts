@@ -1,7 +1,7 @@
 import type { KeyChoice } from './modes';
 import type { Midi } from '@tonejs/midi';
 import { parseMidi, writeMidi } from 'midi-file';
-import { keyNames } from './harmony';
+import { interval, type Interval } from './keyInterval';
 import { preparePiece } from './piece';
 import { parseDirectScoreFile } from './scoreFormat';
 import { compactScore } from './sheetLayout';
@@ -47,42 +47,10 @@ export function pitchRange(original: Edition) {
   return { low, high };
 }
 
-const minorNames = ['Ab', 'Eb', 'Bb', 'F', 'C', 'G', 'D', 'A', 'E', 'B', 'F#', 'C#', 'G#', 'D#', 'A#'];
+export { interval, type Interval };
 const natural = [0, 2, 4, 5, 7, 9, 11];
 const letters = 'CDEFGAB';
 const mod = (v: number, d: number) => ((v % d) + d) % d;
-
-// A signed interval is measured from the source every time. Pick a single
-// spelling for the whole piece, including subsequent key changes.
-export function interval(midi: Midi, semitones: number) {
-  const signatures = midi.header.keySignatures;
-  const fifths = signatures.map((s) => keyNames.indexOf(s.key) - 7);
-  const initial = fifths[0] ?? 0;
-  const minor = signatures[0]?.scale === 'minor';
-  const candidates = [];
-  for (let change = -14; change <= 14; change++) {
-    if ((7 * semitones - change) % 12) continue;
-    if (Math.abs(initial + change) > 7 || fifths.some((f) => Math.abs(f + change) > 7)) continue;
-    candidates.push(change);
-  }
-  const delta =
-    semitones % 12 === 0
-      ? 0
-      : candidates.sort((a, b) => Math.abs(initial + a) - Math.abs(initial + b) || Math.abs(a) - Math.abs(b))[0];
-  if (delta === undefined) return null;
-  const key = initial + delta;
-  const tonic = (minor ? minorNames : keyNames)[7 + key];
-  return {
-    delta,
-    steps: (semitones * 7 - delta) / 12,
-    semitones,
-    key,
-    minor,
-    tonic,
-    known: !!signatures.length && !!tonic,
-  };
-}
-export type Interval = NonNullable<ReturnType<typeof interval>>;
 
 export function suggestions(midi: Midi, low: number, high: number) {
   const choices: Interval[] = [];

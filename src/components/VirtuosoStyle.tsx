@@ -25,7 +25,9 @@ const presets = [
   ['静谧', { touch: -45, melody: 24, rubato: 12, legato: 18, pedal: 15, ornaments: -45 }],
 ] as const;
 
-export function VirtuosoStyle({ live = false }: { live?: boolean }) {
+const primaryKeys = new Set<string>(['speed', 'rubato', 'melody', 'touch', 'pedal']);
+
+export function VirtuosoStyle({ live = false, compact = false }: { live?: boolean; compact?: boolean }) {
   const take = useStudioStore((s) => (live ? s.takes.find((t) => t.id === s.activeTakeId) : undefined));
   const initial = useStudioStore((s) => s.virtuosoStyle);
   const disabled = useStudioStore((s) => s.busy || s.exportingWav || s.liveActive);
@@ -43,10 +45,45 @@ export function VirtuosoStyle({ live = false }: { live?: boolean }) {
       setSaving(false);
     }
   }
+  const primary = compact ? controls.filter(([k]) => primaryKeys.has(k)) : controls;
+  const extra = compact ? controls.filter(([k]) => !primaryKeys.has(k)) : [];
+  const renderDial = ([key, label, min, upper]: (typeof controls)[number]) => {
+    const rate = key === 'speed';
+    const rubato = key === 'rubato' && (!live || !!take?.virtuoso?.original.tempo);
+    const max = key === 'rubato' && !rubato ? '舒展' : upper;
+    const v = (style[key] ?? 0) + (rate ? 100 : 0);
+    const id = (live ? 'vn-studio-' : 'vn-editor-') + key;
+    return (
+      <div key={key} className="vn-dial">
+        <div className="vn-line">
+          <label htmlFor={id}>{t(label)}</label>
+          <output htmlFor={id}>
+            {rate ? `${v}%` : `${v > 0 ? '+' : ''}${v}`}
+          </output>
+        </div>
+        <Slider
+          id={id}
+          min={rate ? 50 : -100}
+          max={rate ? 150 : 100}
+          step={1}
+          value={v}
+          disabled={disabled}
+          aria-valuetext={rate ? `${v}%` : v ? t(v > 0 ? max : min) + ' ' + Math.abs(v) : t(rubato ? '自然' : '原始演奏')}
+          onChange={(e) => change({ ...style, [key]: Number(e.target.value) - (rate ? 100 : 0) })}
+        />
+        <div className="vn-line vn-scale" aria-hidden="true">
+          <span>{t(min)}{rate && ' 50%'}</span>
+          {rate && <span>100%</span>}
+          {rubato && <span>{t('自然')}</span>}
+          <span>{t(max)}{rate && ' 150%'}</span>
+        </div>
+      </div>
+    );
+  };
   return (
-    <section className="vn-style" aria-label={t('演奏风格')}>
+    <section className={compact ? 'vn-style vn-style-compact' : 'vn-style'} aria-label={t('演绎微调')}>
       <div className="vn-line">
-        <h2>{t('演奏风格')}</h2>
+        <h2>{compact ? t('演绎微调') : t('演奏风格')}</h2>
         <Button variant="ghost" size="sm" disabled={disabled || !dirty} onClick={() => change(naturalStyle)}>
           <RotateCcw />
           {t('恢复原演奏')}
@@ -70,41 +107,13 @@ export function VirtuosoStyle({ live = false }: { live?: boolean }) {
           );
         })}
       </div>
-      <div className="vn-grid">
-        {controls.map(([key, label, min, upper]) => {
-          const rate = key === 'speed';
-          const rubato = key === 'rubato' && (!live || !!take?.virtuoso?.original.tempo);
-          const max = key === 'rubato' && !rubato ? '舒展' : upper;
-          const v = (style[key] ?? 0) + (rate ? 100 : 0);
-          const id = (live ? 'vn-studio-' : 'vn-editor-') + key;
-          return (
-            <div key={key} className="vn-dial">
-              <div className="vn-line">
-                <label htmlFor={id}>{t(label)}</label>
-                <output htmlFor={id}>
-                  {rate ? `${v}%` : `${v > 0 ? '+' : ''}${v}`}
-                </output>
-              </div>
-              <Slider
-                id={id}
-                min={rate ? 50 : -100}
-                max={rate ? 150 : 100}
-                step={1}
-                value={v}
-                disabled={disabled}
-                aria-valuetext={rate ? `${v}%` : v ? t(v > 0 ? max : min) + ' ' + Math.abs(v) : t(rubato ? '自然' : '原始演奏')}
-                onChange={(e) => change({ ...style, [key]: Number(e.target.value) - (rate ? 100 : 0) })}
-              />
-              <div className="vn-line vn-scale" aria-hidden="true">
-                <span>{t(min)}{rate && ' 50%'}</span>
-                {rate && <span>100%</span>}
-                {rubato && <span>{t('自然')}</span>}
-                <span>{t(max)}{rate && ' 150%'}</span>
-              </div>
-            </div>
-          );
-        })}
-      </div>
+      <div className="vn-grid">{primary.map(renderDial)}</div>
+      {extra.length > 0 && (
+        <details className="vn-more">
+          <summary>{t('更多演绎维度')}</summary>
+          <div className="vn-grid">{extra.map(renderDial)}</div>
+        </details>
+      )}
       {live && (
         <div className="vn-line vn-save">
           <span>

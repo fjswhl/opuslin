@@ -1610,5 +1610,18 @@
   "模型与重新生成": "Models & regenerate",
   "换风格": "Styles",
   "开放的古典钢琴数字图书馆": "Open classical piano digital library",
-  "全库随心听 · 免费听全曲、跟谱看和声": "Shuffle the library · Free full performances, live score & harmony"
+  "全库随心听 · 免费听全曲、跟谱看和声": "Shuffle the library · Free full performances, live score & harmony",
+  "声音": "Sound",
+  "声音与声场": "Sound & hall",
+  "打开演奏室": "Open Studio",
+  "返回播放页": "Back to player",
+  "专注研谱": "Focus score",
+  "退出专注": "Show console",
+  "保存": "Save",
+  "演绎微调": "Expression",
+  "更多演绎维度": "More expression controls",
+  "高级编辑与局部重演": "Advanced editing & re-interpretation",
+  "使用 AI 模型重新演绎": "Re-interpret with AI models",
+  "当前为已录制的 MIDI 演奏，可调整上方音色与声场实时试听。": "This is a recorded MIDI performance. Adjust the piano sound and hall reverb above to listen.",
+  "聆听导赏": "Listening note"
 }

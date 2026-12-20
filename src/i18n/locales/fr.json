@@ -1610,5 +1610,18 @@
   "模型与重新生成": "Modèles & régénérer",
   "换风格": "Style",
   "开放的古典钢琴数字图书馆": "Bibliothèque ouverte de piano classique",
-  "全库随心听 · 免费听全曲、跟谱看和声": "Écoute aléatoire · Œuvres complètes, partition et harmonie"
+  "全库随心听 · 免费听全曲、跟谱看和声": "Écoute aléatoire · Œuvres complètes, partition et harmonie",
+  "声音": "Son",
+  "声音与声场": "Son et salle",
+  "打开演奏室": "Ouvrir le studio",
+  "返回播放页": "Retour au lecteur",
+  "专注研谱": "Focus partition",
+  "退出专注": "Afficher le panneau",
+  "保存": "Enregistrer",
+  "演绎微调": "Interprétation",
+  "更多演绎维度": "Plus de réglages",
+  "高级编辑与局部重演": "Édition avancée et reprise",
+  "使用 AI 模型重新演绎": "Réinterpréter avec l’IA",
+  "当前为已录制的 MIDI 演奏，可调整上方音色与声场实时试听。": "Il s’agit d’un enregistrement MIDI. Ajustez le piano et la réverbération ci-dessus pour écouter.",
+  "聆听导赏": "Note d’écoute"
 }

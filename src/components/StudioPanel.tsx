@@ -1,75 +1,86 @@
-import { StandLink } from './music/StandLink';
-import { useScoreArtwork } from './repertoire/albumIndex';
-import { useScoreStore } from '../store/useScoreStore';
+import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
+import { Popover } from 'radix-ui';
+import {
+  ArrowLeft,
+  AudioWaveform,
+  Bookmark,
+  ChevronDown,
+  ChevronLeft,
+  ChevronRight,
+  Disc3,
+  Download,
+  Expand,
+  PanelRightClose,
+  PanelRightOpen,
+  Shrink,
+  Sparkles,
+} from 'lucide-react';
+import { atTime } from '../engine/followScore';
+import { pianoPlayer } from '../engine/instances';
+import { measureGrid, type MeasureTime } from '../engine/scoreStructure';
+import {
+  modelDownloadMiB,
+  modelNames,
+  supportsLiveInterpretation,
+} from '../engine/performance/types';
+import { display, t } from '../i18n';
+import { editorHref, isPublicScoreId } from '../navigation';
+import { Unavailable } from '../routes';
 import { recordSheet } from '../store/localRecords';
-import { MusicDesk } from './music/MusicDesk';
+import { albums, useRecords } from '../store/recordPlayer';
+import { useScoreStore } from '../store/useScoreStore';
+import { fmtTime, useStudioStore } from '../store/useStudioStore';
+import { FollowScorePanel } from './FollowScorePanel';
+import { useGuestAllowance } from './GuestAllowance';
+import { HarmonyReadout, useHarmony } from './HarmonyAnalysis';
+import { GenerationRecord, TakeRail, TrackSwitch } from './PipelineHeader';
+import { RubatoStylePicker } from './RubatoStylePicker';
+import { SaveControl } from './SaveControl';
+import { SoundPanel } from './TransportBar';
+import { VirtuosoStyle } from './VirtuosoStyle';
+import { PlaybackKeyboard } from './music/PlaybackKeyboard';
+import { StandLink } from './music/StandLink';
+import { useReaderFullscreen } from './music/useReaderFullscreen';
+import { Jacket } from './records/Artwork';
+import { SaveRecord } from './records/SaveRecord';
+import { useScoreArtwork } from './repertoire/albumIndex';
+import { Alert, AlertDescription } from './ui/alert';
+import { Button } from './ui/button';
+import { Card } from './ui/card';
 import { Checkbox } from './ui/checkbox';
 import { Input } from './ui/input';
 import { Label } from './ui/label';
 import { Progress } from './ui/progress';
 import { Select, SelectOption } from './ui/select';
 import { Slider } from './ui/slider';
-import { t, display } from '../i18n';
-import { navigate } from '../navigation';
-import { SaveRecord } from './records/SaveRecord';
-import { Vinyl } from './records/Artwork';
-import { albums, useRecords } from '../store/recordPlayer';
-import { lazy, Suspense, useEffect, useState } from 'react';
-import { Sparkles } from 'lucide-react';
-import { GenerationRecord, TakeRail, TrackSwitch } from './PipelineHeader';
-import { useHarmony, HarmonyReadout } from './HarmonyAnalysis';
-import { SoundPanel } from './TransportBar';
-import { PianoRollCanvas } from './PianoRollCanvas';
-import { LiveConductorControls } from './LiveConductorControls';
-import { Unavailable } from '../routes';
-import { VirtuosoStyle } from './VirtuosoStyle';
-import { RubatoStylePicker } from './RubatoStylePicker';
-import { useGuestAllowance } from './GuestAllowance';
-import { FollowScorePanel } from './FollowScorePanel';
-import { SheetMusicPanel } from './SheetMusicPanel';
-import { SaveControl } from './SaveControl';
-import { Alert, AlertDescription } from './ui/alert';
-import { Badge } from './ui/badge';
-import { Button } from './ui/button';
-import { Card } from './ui/card';
 import { TooltipProvider } from './ui/tooltip';
-import { fmtTime, useStudioStore } from '../store/useStudioStore';
-import {
-  modelDownloadMiB,
-  modelNames,
-  supportsLiveInterpretation,
-} from '../engine/performance/types';
 
-const WorkbenchPanel = lazy(() => import('./WorkbenchPanel')
-  .then(module => ({default:module.WorkbenchPanel}), () => ({default:Unavailable})));
+const WorkbenchPanel = lazy(() =>
+  import('./WorkbenchPanel').then(
+    (module) => ({ default: module.WorkbenchPanel }),
+    () => ({ default: Unavailable }),
+  ),
+);
+const SheetMusicPanel = lazy(() =>
+  import('./SheetMusicPanel').then(
+    (module) => ({ default: module.SheetMusicPanel }),
+    () => ({ default: Unavailable }),
+  ),
+);
+const PianoRollCanvas = lazy(() =>
+  import('./PianoRollCanvas').then(
+    (module) => ({ default: module.PianoRollCanvas }),
+    () => ({ default: Unavailable }),
+  ),
+);
+const LiveConductorControls = lazy(() =>
+  import('./LiveConductorControls').then(
+    (module) => ({ default: module.LiveConductorControls }),
+    () => ({ default: Unavailable }),
+  ),
+);
 
-const views = [
-  {
-    id: 'music',
-    get label() {
-      return t('跟谱听');
-    },
-  },
-  {
-    id: 'listen',
-    get label() {
-      return t('音色与导出');
-    },
-  },
-  {
-    id: 'shape',
-    get label() {
-      return t('调整演绎');
-    },
-  },
-  {
-    id: 'sheet',
-    get label() {
-      return t('查看谱面');
-    },
-  },
-] as const;
-type View = (typeof views)[number]['id'];
+type StageView = 'follow' | 'sheet' | 'roll';
 
 export function StudioPanel({ publishableKey }: { publishableKey: string | null }) {
   useEffect(() => {
@@ -79,23 +90,31 @@ export function StudioPanel({ publishableKey }: { publishableKey: string | null 
       else if (player.isPlaying) player.togglePlay();
     });
   }, []);
+
   const pieceId = useStudioStore((s) => s.pieceId);
   const artwork = useScoreArtwork(pieceId);
   const cover = albums.findIndex((a) => a.score === pieceId);
+  const takes = useStudioStore((s) => s.takes);
   const activeTakeId = useStudioStore((s) => s.activeTakeId);
+  const activeTake = takes.find((item) => item.id === activeTakeId) ?? takes[0];
   const live = useStudioStore((s) => s.liveActive);
-  const [view, setView] = useState<View>('music');
+  const playing = useStudioStore((s) => s.isPlaying);
+  const [stageView, setStageView] = useState<StageView>('follow');
+  const [focusScore, setFocusScore] = useState(false);
   const [showHarmony, setShowHarmony] = useState(true);
   const [degrees, setDegrees] = useState(false);
-  const harmony = useHarmony(showHarmony && view !== 'shape');
-  const hasFlowTake = useStudioStore(
-    (s) => s.takes.find((take) => take.id === s.activeTakeId)?.model === 'pianoflow',
-  );
-  const hasVirtuosoTake = useStudioStore(s => s.takes.some(t => t.id === s.activeTakeId && !!t.virtuoso));
+  const [labOpen, setLabOpen] = useState(false);
+  const [saveMenuOpen, setSaveMenuOpen] = useState(false);
+  const [exportMenuOpen, setExportMenuOpen] = useState(false);
+  const [localSaveOpen, setLocalSaveOpen] = useState(false);
+  const labRef = useRef<HTMLDetailsElement>(null);
+
+  const harmony = useHarmony(showHarmony && !live);
+  const hasFlowTake = activeTake?.model === 'pianoflow';
+  const hasVirtuosoTake = Boolean(activeTake?.virtuoso);
   const title = useStudioStore((s) => s.performanceTitle);
-  const savedMidi = useStudioStore((s) => s.takes[0]?.model === 'midi');
-  const takeCount = useStudioStore((s) => s.takes.length);
-  const showTakeRail = !savedMidi || takeCount > 1;
+  const savedMidi = takes[0]?.model === 'midi';
+  const takeCount = takes.length;
   const missingOriginal = useStudioStore(
     (s) => s.takes[0]?.model === 'midi' && !s.savedNotation && !s.suppressMissingOriginal,
   );
@@ -105,6 +124,7 @@ export function StudioPanel({ publishableKey }: { publishableKey: string | null 
   const score = useStudioStore((s) => s.scoreMidi);
   const [requestedScore, setRequestedScore] = useState<typeof score>(null);
   const busy = useStudioStore((s) => s.busy);
+  const exportingWav = useStudioStore((s) => s.exportingWav);
   const progress = useStudioStore((s) => s.progressMsg);
   const progressPct = useStudioStore((s) => s.progressPct);
   const error = useStudioStore((s) => s.errorMsg);
@@ -126,6 +146,8 @@ export function StudioPanel({ publishableKey }: { publishableKey: string | null 
   const setBatchCount = useStudioStore((s) => s.setBatchCount);
   const setArpMs = useStudioStore((s) => s.setArpMs);
   const runFullPipeline = useStudioStore((s) => s.runFullPipeline);
+  const downloadMidi = useStudioStore((s) => s.downloadMidi);
+  const exportWav = useStudioStore((s) => s.exportWav);
   const trial = useGuestAllowance('render', publishableKey);
   const hasSource = useScoreStore(
     (s) => Boolean(s.importedScore) || Boolean(s.lyCode.trim()),
@@ -140,309 +162,620 @@ export function StudioPanel({ publishableKey }: { publishableKey: string | null 
       ? s.importedScore.barCount
       : undefined,
   );
-  const duration = useStudioStore((s) => s.scoreDuration);
   const track = useStudioStore((s) => s.activeTrack);
-  const showView = (id: View) => {
-    if (id === 'shape' && hasVirtuosoTake && track === 'score') useStudioStore.getState().selectTrack('final_restored');
-    if (id === 'sheet' && midiNotation) setRequestedScore(score);
-    setView(id);
+  const activeData = useStudioStore.getState().getActiveTrackData();
+  const { notes, duration } = activeData;
+  const strikes =
+    track === 'score' || !activeTake?.midi
+      ? notes
+      : track === 'pianoflow_raw'
+        ? activeTake.midi.raw
+        : activeTake.midi.restored;
+  const clock = track === 'final_restored' && activeTake?.scoreClock ? activeTake.scoreClock : notes;
+
+  const [layout, setLayout] = useState<{ clock: typeof clock; bars: MeasureTime[] }>();
+  const receive = useMemo(() => (bars: MeasureTime[]) => setLayout({ clock, bars }), [clock]);
+  const bars = useMemo(
+    () => (score ? measureGrid(score, clock, duration, layout?.clock === clock ? layout.bars : undefined) : []),
+    [score, clock, duration, layout],
+  );
+  const [position, setPosition] = useState(0);
+  const { expanded, toggle: toggleFullscreen, trigger: fullscreenTrigger } = useReaderFullscreen();
+  const count = bars.length;
+  const idx = count ? Math.min(count - 1, Math.max(0, position)) : 0;
+
+  useEffect(() => {
+    if (!count || stageView !== 'follow' || live) return;
+    const update = () => setPosition(Math.max(0, atTime(bars, pianoPlayer.getCurrentTime())));
+    update();
+    const timer = window.setInterval(update, 130);
+    return () => clearInterval(timer);
+  }, [bars, count, stageView, live]);
+
+  function stepBar(by: number) {
+    const current = Math.max(0, atTime(bars, pianoPlayer.getCurrentTime()));
+    const bar = bars[current + by];
+    if (!bar) return;
+    useStudioStore.getState().seekTo(bar.start);
+    setPosition(current + by);
+  }
+
+  function openLab() {
+    setLabOpen(true);
+    requestAnimationFrame(() => {
+      labRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    });
+  }
+
+  const showStageView = (next: StageView) => {
+    if (next === 'sheet' && midiNotation) setRequestedScore(score);
+    setStageView(next);
   };
 
-  const harmonyTools = (
-    <div className="harmony-tools">
-      <label>
-        <Checkbox checked={showHarmony} onChange={setShowHarmony} /> {t('和声分析')}
-      </label>
-      {showHarmony && (
-        <label>
-          <Checkbox checked={degrees} onChange={setDegrees} /> {t('显示级数')}
-        </label>
-      )}
-      {showHarmony && <HarmonyReadout harmony={harmony} degrees={degrees} />}
-    </div>
-  );
+  const backHref = isPublicScoreId(pieceId) ? editorHref(pieceId) : hasSource ? '/editor' : '/browse';
+  const backLabel = hasSource || isPublicScoreId(pieceId) ? t('返回播放页') : t('浏览曲库');
+  const displayBars = writtenBars ?? performanceBars;
+  const effectiveView: StageView = live ? 'roll' : stageView;
+  const showFollowBook = effectiveView === 'follow' && Boolean(score);
+  const canSaveLocal = !busy && !live;
 
   return (
     <TooltipProvider delayDuration={300}>
-      <section className="studio-session">
-        <header className="session-head record-session">
-          <Vinyl {...(artwork ?? { id: cover < 0 ? 4 : cover })} />
-          <div className="session-info">
-            <div className="eyebrow">
-              {t('演奏室')} · {isMultiInstrument ? t('多乐器合奏') : t('钢琴独奏')}
+      <section className="studio-session studio-v2">
+        <header className="studio-topbar">
+          <div className="studio-topbar-id">
+            <Button asChild variant="outline" size="sm" className="studio-back">
+              <a href={backHref}>
+                <ArrowLeft aria-hidden />
+                <span>{backLabel}</span>
+              </a>
+            </Button>
+            <span className="studio-mini-cover" aria-hidden="true">
+              <Jacket {...(artwork ?? { id: cover < 0 ? 4 : cover })} />
+            </span>
+            <div className="studio-title-group">
+              <h1>{display(title)}</h1>
+              <p>
+                {isMultiInstrument ? t('多乐器合奏') : t('钢琴独奏')}
+                {displayBars > 0 && <> · <span className="tn">{t('{0} 小节', displayBars)}</span></>}
+                {' · '}
+                <span className="tn">{fmtTime(duration)}</span>
+              </p>
             </div>
-            <h1>{display(title)}</h1>
-            <div className="chips">
-              {view !== 'music' && <Badge variant="surface">
-                <b className="tn">{writtenBars ?? performanceBars}</b> {t('小节')}
-              </Badge>}
-              <Badge variant="surface">
-                {savedMidi ? t('演奏时长') : t('原谱')} <b className="tn">{fmtTime(duration)}</b>
-              </Badge>
-              {!busy && !live && <StandLink id={pieceId} mode="track" />}
+          </div>
+
+          <div className="studio-topbar-actions">
+            {publishableKey ? (
+              <Popover.Root open={saveMenuOpen} onOpenChange={setSaveMenuOpen}>
+                <Popover.Trigger asChild>
+                  <Button variant="outline" size="sm" disabled={!canSaveLocal}>
+                    <Bookmark aria-hidden />
+                    <span>{t('保存')}</span>
+                    <ChevronDown aria-hidden />
+                  </Button>
+                </Popover.Trigger>
+                <Popover.Portal>
+                  <Popover.Content className="studio-menu-popover" align="end" sideOffset={8} collisionPadding={12}>
+                    <button
+                      type="button"
+                      className="row-link save-disc"
+                      disabled={!canSaveLocal}
+                      onClick={() => {
+                        setSaveMenuOpen(false);
+                        setLocalSaveOpen(true);
+                      }}
+                    >
+                      <i><Disc3 /></i>
+                      <span>
+                        <b>{t('收进唱片架')}</b>
+                        <small>{t('保存演奏和可用的谱面，仅保存在本机。')}</small>
+                      </span>
+                      <ChevronRight />
+                    </button>
+                    <div className="studio-menu-divider" />
+                    <div className="studio-menu-cloud">
+                      <SaveControl
+                        publishableKey={publishableKey}
+                        intent="studio"
+                        source={activeTakeId}
+                        disabled={!canSaveLocal}
+                      />
+                    </div>
+                  </Popover.Content>
+                </Popover.Portal>
+              </Popover.Root>
+            ) : (
               <SaveRecord
                 notation={() => recordSheet(useStudioStore.getState())}
                 pieceId={pieceId}
                 key={activeTakeId + track}
                 title={display(title)}
                 midi={() => useStudioStore.getState().activeMidi()}
-                disabled={busy || live}
+                disabled={!canSaveLocal}
               />
-              {publishableKey && (
-                <div className="studio-save">
-                  <SaveControl
-                    publishableKey={publishableKey}
-                    intent="studio"
-                    source={activeTakeId}
-                    disabled={busy || live}
-                  />
-                </div>
-              )}
-            </div>
-          </div>
-          <div className="seg studio-views" role="group" aria-label={t('演奏工具')}>
-            {views
-              .filter(
-                (v) =>
-                  (v.id !== 'shape' || hasFlowTake || hasVirtuosoTake) && (!live || v.id !== 'music'),
-              )
-              .map(({ id, label }) => (
-                <button key={id} aria-pressed={view === id} onClick={() => showView(id)}>
-                  {label}
-                </button>
-              ))}
+            )}
+
+            <Popover.Root open={exportMenuOpen} onOpenChange={setExportMenuOpen}>
+              <Popover.Trigger asChild>
+                <Button size="sm" disabled={!score || busy}>
+                  <Download aria-hidden />
+                  <span>{t('导出')}</span>
+                  <ChevronDown aria-hidden />
+                </Button>
+              </Popover.Trigger>
+              <Popover.Portal>
+                <Popover.Content className="studio-menu-popover" align="end" sideOffset={8} collisionPadding={12}>
+                  <button
+                    id="exportWavBtn"
+                    type="button"
+                    className="row-link"
+                    disabled={!score || exportingWav}
+                    onClick={() => {
+                      setExportMenuOpen(false);
+                      void exportWav();
+                    }}
+                  >
+                    <i><AudioWaveform /></i>
+                    <span>
+                      <b>{exportingWav ? t('渲染中…') : t('导出 WAV')}</b>
+                      <small>{t('包含音色与厅堂混响')}</small>
+                    </span>
+                    <ChevronRight />
+                  </button>
+                  <button
+                    id="dlMidiBtn"
+                    type="button"
+                    className="row-link"
+                    disabled={!score}
+                    onClick={() => {
+                      setExportMenuOpen(false);
+                      downloadMidi();
+                    }}
+                  >
+                    <i><Download /></i>
+                    <span>
+                      <b>{t('下载 MIDI')}</b>
+                      <small>{t('含踏板控制')}</small>
+                    </span>
+                    <ChevronRight />
+                  </button>
+                </Popover.Content>
+              </Popover.Portal>
+            </Popover.Root>
           </div>
         </header>
+
+        {publishableKey && (
+          <SaveRecord
+            hideTrigger
+            open={localSaveOpen}
+            onOpenChange={setLocalSaveOpen}
+            notation={() => recordSheet(useStudioStore.getState())}
+            pieceId={pieceId}
+            key={activeTakeId + track}
+            title={display(title)}
+            midi={() => useStudioStore.getState().activeMidi()}
+            disabled={!canSaveLocal}
+          />
+        )}
+
+        {takeCount > 1 && <TakeRail compact onMore={openLab} />}
+
         {missingOriginal && (
-          <p role="status" className="muted" style={{ marginBottom: 12 }}>
+          <p role="status" className="muted studio-notice">
             {t('这份旧演奏没有保存原谱。显示的谱面由演奏 MIDI 估算。')}
           </p>
         )}
         {busy && (
-          <p role="status" className="muted" style={{ marginBottom: 12 }}>
-            {display(progress)}
-          </p>
+          <div role="status" className="studio-busy-banner">
+            <span>{display(progress)}</span>
+            <Progress value={Math.max(0, Math.min(100, progressPct))} />
+          </div>
         )}
         {error && (
           <Alert variant="destructive" className="mb-3">
             <AlertDescription>{display(error)}</AlertDescription>
           </Alert>
         )}
-        {view === 'music' && score && !live ? (
-          <div className="studio-work">
-            <MusicDesk studio title={display(title)} artist="" cover={4} />
-            {takeCount > 1 && (
-              <TakeRail onMore={() => (hasFlowTake ? setView('shape') : navigate('/editor'))} />
+
+        <div className="studio-workspace" data-focus={focusScore ? 'true' : 'false'}>
+          <div className="studio-stage">
+            <div className="studio-stage-bar">
+              <div className="seg seg-sm studio-stage-tabs" role="group" aria-label={t('演奏工具')}>
+                {!live && (
+                  <button
+                    type="button"
+                    aria-pressed={effectiveView === 'follow'}
+                    onClick={() => showStageView('follow')}
+                  >
+                    {t('随奏谱')}
+                  </button>
+                )}
+                <button
+                  type="button"
+                  aria-pressed={effectiveView === 'sheet'}
+                  onClick={() => showStageView('sheet')}
+                >
+                  {t('查看谱面')}
+                </button>
+                <button
+                  type="button"
+                  aria-pressed={effectiveView === 'roll'}
+                  onClick={() => showStageView('roll')}
+                >
+                  {t('钢琴卷帘')}
+                </button>
+              </div>
+
+              <div className="studio-stage-actions">
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  className="studio-focus-toggle"
+                  aria-pressed={focusScore}
+                  onClick={() => setFocusScore((v) => !v)}
+                >
+                  {focusScore ? <PanelRightOpen aria-hidden /> : <PanelRightClose aria-hidden />}
+                  <span>{focusScore ? t('退出专注') : t('专注研谱')}</span>
+                </Button>
+
+                {!busy && !live && <StandLink id={pieceId} mode="track" />}
+
+                {showFollowBook && (
+                  <Button
+                    className="desk-expand"
+                    ref={fullscreenTrigger}
+                    size="icon"
+                    variant="ghost"
+                    aria-label={expanded ? t('退出全屏') : t('全屏看谱')}
+                    title={expanded ? t('退出全屏') : t('全屏看谱')}
+                    onClick={toggleFullscreen}
+                  >
+                    {expanded ? <Shrink /> : <Expand />}
+                  </Button>
+                )}
+              </div>
+            </div>
+
+            {(!savedMidi || (effectiveView !== 'roll' && !live) || (showFollowBook && count > 0)) && (
+              <div className="studio-stage-subbar">
+                {!savedMidi && <TrackSwitch />}
+                <div className="studio-stage-tools">
+                  {effectiveView !== 'roll' && !live && (
+                    <div className="studio-harmony-checks">
+                      <label>
+                        <Checkbox checked={showHarmony} onChange={setShowHarmony} />
+                        <span>{t('和声分析')}</span>
+                      </label>
+                      {showHarmony && (
+                        <label>
+                          <Checkbox checked={degrees} onChange={setDegrees} />
+                          <span>{t('显示级数')}</span>
+                        </label>
+                      )}
+                    </div>
+                  )}
+
+                  {showFollowBook && count > 0 && (
+                    <div className="page-turn studio-page-turn">
+                      <Button
+                        size="icon"
+                        variant="ghost"
+                        disabled={idx <= 0}
+                        aria-label={t('上一小节')}
+                        onClick={() => stepBar(-1)}
+                      >
+                        <ChevronLeft />
+                      </Button>
+                      <span>
+                        <b>{idx + 1}</b> / {count}
+                      </span>
+                      <Button
+                        size="icon"
+                        variant="ghost"
+                        disabled={idx >= count - 1}
+                        aria-label={t('下一小节')}
+                        onClick={() => stepBar(1)}
+                      >
+                        <ChevronRight />
+                      </Button>
+                    </div>
+                  )}
+                </div>
+              </div>
             )}
-          </div>
-        ) : (
-          <div className={showTakeRail ? 'studio-grid console' : 'studio-grid studio-solo console'}>
-            {showTakeRail && (
-              <TakeRail onMore={() => (hasFlowTake ? setView('shape') : navigate('/editor'))} />
-            )}
-            <div style={{ minWidth: 0, display: 'grid', gap: 16 }}>
-              {view === 'listen' && (
-                <Card asChild className="roll-card listening-desk">
-                  <section>
-                    <div className="stage-head">
-                      <h2>
-                        {t('跟着谱子听')}
+
+            {showFollowBook && score ? (
+              <div
+                className="desk-reader studio-reader"
+                data-expanded={expanded}
+                data-keys="true"
+                data-playing={playing}
+              >
+                {expanded && (
+                  <div className="desk-header">
+                    <h2>{display(title)}</h2>
+                    {count > 0 && (
+                      <div className="page-turn">
+                        <Button size="icon" variant="ghost" disabled={idx <= 0} aria-label={t('上一小节')} onClick={() => stepBar(-1)}>
+                          <ChevronLeft />
+                        </Button>
+                        <span><b>{idx + 1}</b> / {count}</span>
+                        <Button size="icon" variant="ghost" disabled={idx >= count - 1} aria-label={t('下一小节')} onClick={() => stepBar(1)}>
+                          <ChevronRight />
+                        </Button>
+                      </div>
+                    )}
+                    <div className="desk-tools">
+                      <Button size="icon" variant="ghost" aria-label={t('退出全屏')} onClick={toggleFullscreen}>
+                        <Shrink />
+                      </Button>
+                    </div>
+                  </div>
+                )}
+                <div className="score-stage">
+                  <div className="score-book">
+                    <div className="score-binding" aria-hidden="true" />
+                    <div className="score-ribbon" aria-hidden="true" />
+                    <div className="score-book-heading" aria-hidden="true">
+                      <span className="score-book-caption">
+                        <span className="score-book-title">{display(title)}</span>
                         {track !== 'score' && !savedMidi && (
                           <small className="pencil-legend">
                             <i />
                             {t('红笔：AI 相对原谱的快慢处理')}
                           </small>
                         )}
-                      </h2>
-                      <TrackSwitch />
-                      {harmonyTools}
+                      </span>
                     </div>
-                    {midiNotation && !autoShowSheet && requestedScore !== score ? (
-                      <Button
-                        size="sm"
-                        variant="secondary"
-                        className="mb-3"
-                        onClick={() => setRequestedScore(score)}
-                      >
-                        {t('显示 MIDI 随奏谱')}
-                      </Button>
-                    ) : (
-                      <FollowScorePanel harmony={harmony} degrees={degrees} />
+                    <div>
+                      {midiNotation && !autoShowSheet && requestedScore !== score ? (
+                        <Button
+                          size="sm"
+                          variant="secondary"
+                          className="mb-3"
+                          onClick={() => setRequestedScore(score)}
+                        >
+                          {t('显示 MIDI 随奏谱')}
+                        </Button>
+                      ) : (
+                        <FollowScorePanel harmony={harmony} degrees={degrees} onTimeline={receive} />
+                      )}
+                    </div>
+                    {showHarmony && (
+                      <div className="studio-harmony-foot">
+                        <HarmonyReadout harmony={harmony} degrees={degrees} />
+                      </div>
                     )}
-                    <PianoRollCanvas />
-                    {hasFlowTake && <LiveConductorControls playback />}
-                    <GenerationRecord />
-                  </section>
-                </Card>
-              )}
-              <div hidden={view !== 'shape'}>
-                {hasVirtuosoTake ? <VirtuosoStyle key={activeTakeId} live /> :
-                  <Suspense fallback={<p role="status">{t('正在打开工作区…')}</p>}><WorkbenchPanel /></Suspense>}
+                  </div>
+                  <PlaybackKeyboard midi={score} notes={strikes} />
+                </div>
               </div>
-              {view === 'sheet' && (
+            ) : effectiveView === 'sheet' ? (
+              <Suspense fallback={<p role="status" className="muted">{t('正在准备五线谱…')}</p>}>
                 <SheetMusicPanel
                   harmony={harmony}
                   degrees={degrees}
                   tools={
                     <>
-                      {harmonyTools}
+                      {showHarmony && <HarmonyReadout harmony={harmony} degrees={degrees} />}
                       {hasFlowTake && <LiveConductorControls playback />}
                     </>
                   }
                 />
+              </Suspense>
+            ) : (
+              <Card asChild className="roll-card">
+                <section>
+                  <Suspense fallback={<p role="status" className="muted">{t('正在加载…')}</p>}>
+                    <PianoRollCanvas />
+                    {hasFlowTake && <LiveConductorControls playback />}
+                  </Suspense>
+                  <GenerationRecord />
+                </section>
+              </Card>
+            )}
+          </div>
+
+          {!focusScore && (
+            <div className="studio-console">
+              <SoundPanel pianoStatus={display(pianoStatus)} compact showExport={false} />
+              {hasVirtuosoTake ? (
+                <VirtuosoStyle key={activeTakeId} live compact />
+              ) : hasFlowTake ? (
+                <Card asChild className="studio-expr-card">
+                  <section>
+                    <Suspense fallback={<p role="status" className="muted">{t('正在加载…')}</p>}>
+                      <LiveConductorControls playback />
+                    </Suspense>
+                    <Button variant="outline" size="sm" onClick={openLab}>
+                      <Sparkles aria-hidden />
+                      {t('高级编辑与局部重演')}
+                    </Button>
+                  </section>
+                </Card>
+              ) : (
+                <Card asChild className="studio-expr-card">
+                  <section>
+                    <h2>{t('演绎微调')}</h2>
+                    <p>{t('当前为已录制的 MIDI 演奏，可调整上方音色与声场实时试听。')}</p>
+                    {hasSource && !live && (
+                      <Button variant="outline" size="sm" onClick={openLab}>
+                        <Sparkles aria-hidden />
+                        {t('使用 AI 模型重新演绎')}
+                      </Button>
+                    )}
+                  </section>
+                </Card>
               )}
             </div>
-            <SoundPanel pianoStatus={display(pianoStatus)} />
-          </div>
-        )}
-        {hasSource && !live && (
-          <details className="disclosure studio-advanced">
+          )}
+        </div>
+
+        {(hasSource || hasFlowTake) && !live && (
+          <details
+            ref={labRef}
+            className="disclosure studio-advanced"
+            open={labOpen}
+            onToggle={(e) => setLabOpen(e.currentTarget.open)}
+          >
             <summary>{t('模型与重新生成')}</summary>
             {trial.gate}
             <div className="advanced-settings">
-              <div className="field">
-                <Label htmlFor="performanceModel">{t('演奏模型')}</Label>
-                <Select
-                  id="performanceModel"
-                  wrapperClassName="w-full"
-                  disabled={busy}
-                  value={model}
-                  onValueChange={(value) =>
-                    useStudioStore.getState().setModel(value as keyof typeof modelNames)
-                  }
-                >
-                  {Object.entries(modelNames).map(([id, name]) => (
-                    <SelectOption key={id} value={id}>
-                      {name}
-                    </SelectOption>
-                  ))}
-                </Select>
-                {model !== 'pianoflow' && (
-                  <small className="muted">
-                    {t('首次下载约 {0} MiB', modelDownloadMiB[model])}
-                  </small>
-                )}
-              </div>
-
-              <div className="param-grid">
-                {model === 'dexter' && (
-                  <label className="field wide">
-                    {t('扩散采样步数')}
+              {hasSource && (
+                <>
+                  <div className="field">
+                    <Label htmlFor="performanceModel">{t('演奏模型')}</Label>
                     <Select
+                      id="performanceModel"
                       wrapperClassName="w-full"
-                      value={dexSteps}
-                      onValueChange={(value) => useStudioStore.getState().setDexSteps(Number(value))}
+                      disabled={busy}
+                      value={model}
+                      onValueChange={(value) =>
+                        useStudioStore.getState().setModel(value as keyof typeof modelNames)
+                      }
                     >
-                      <SelectOption value={32}>32 · DDIM</SelectOption>
-                      <SelectOption value={999}>999 · DDPM</SelectOption>
+                      {Object.entries(modelNames).map(([id, name]) => (
+                        <SelectOption key={id} value={id}>
+                          {name}
+                        </SelectOption>
+                      ))}
                     </Select>
-                  </label>
-                )}
-                {model === 'pianoflow' && (
-                  <>
-                    <div className="field wide">
-                      <label htmlFor="cfmSteps" className="field-row">
-                        <span>{t('Flow Matching 步数')}</span>
-                        <output>{cfmSteps}</output>
-                      </label>
-                      <Slider
-                        min={4}
-                        max={20}
-                        step={1}
-                        id="cfmSteps"
-                        value={cfmSteps}
-                        onChange={(e) => setCfmSteps(Number(e.target.value))}
-                      />
-                    </div>
-                    <div className="field wide">
-                      <label htmlFor="stepFactor" className="field-row">
-                        <span>{t('演绎自由度')}</span>
-                        <output>{stepFactor.toFixed(2)}</output>
-                      </label>
-                      <Slider
-                        min={0.5}
-                        max={1.0}
-                        step={0.05}
-                        id="stepFactor"
-                        value={stepFactor}
-                        onChange={(e) => setStepFactor(Number(e.target.value))}
-                      />
-                    </div>
-                  </>
-                )}
-                <div className="field">
-                  <Label htmlFor="seed">{t('随机种子')}</Label>
-                  <Input
-                    type="number"
-                    id="seed"
-                    value={seed}
-                    onChange={(e) => setSeed(Number(e.target.value) || 42)}
-                  />
-                </div>
-                <div className="field">
-                  <Label htmlFor="batchCount">{t('生成版本数')}</Label>
-                  <Select
-                    id="batchCount"
-                    wrapperClassName="w-full"
-                    value={batchCount}
-                    onValueChange={(value) => setBatchCount(Number(value))}
-                  >
-                    <SelectOption value={1}>{t('1 版')}</SelectOption>
-                    <SelectOption value={2}>{t('2 版')}</SelectOption>
-                    <SelectOption value={4}>{t('4 版')}</SelectOption>
-                    <SelectOption value={6}>{t('6 版')}</SelectOption>
-                    <SelectOption value={8}>{t('8 版')}</SelectOption>
-                  </Select>
-                </div>
-                <div className="field wide">
-                  <label htmlFor="arpMs" className="field-row">
-                    <span>{t('琶音滚奏时长')}</span>
-                    <output>{arpMs} ms</output>
-                  </label>
-                  <Slider
-                    min={100}
-                    max={400}
-                    step={10}
-                    id="arpMs"
-                    value={arpMs}
-                    onChange={(e) => setArpMs(Number(e.target.value))}
-                  />
-                </div>
-              </div>
+                    {model !== 'pianoflow' && (
+                      <small className="muted">
+                        {t('首次下载约 {0} MiB', modelDownloadMiB[model])}
+                      </small>
+                    )}
+                  </div>
 
-              {model === 'rubato' && (
-                <RubatoStylePicker
-                  idPrefix="studio-advanced-rubato"
-                  variant="panel"
-                  value={rubatoStyleId}
-                  onChange={setRubatoStyleId}
-                  disabled={busy}
-                  showIntensity
-                  cfgScale={rubatoCfgScale}
-                  onCfgScaleChange={setRubatoCfgScale}
-                />
+                  <div className="param-grid">
+                    {model === 'dexter' && (
+                      <label className="field wide">
+                        {t('扩散采样步数')}
+                        <Select
+                          wrapperClassName="w-full"
+                          value={dexSteps}
+                          onValueChange={(value) => useStudioStore.getState().setDexSteps(Number(value))}
+                        >
+                          <SelectOption value={32}>32 · DDIM</SelectOption>
+                          <SelectOption value={999}>999 · DDPM</SelectOption>
+                        </Select>
+                      </label>
+                    )}
+                    {model === 'pianoflow' && (
+                      <>
+                        <div className="field wide">
+                          <label htmlFor="cfmSteps" className="field-row">
+                            <span>{t('Flow Matching 步数')}</span>
+                            <output>{cfmSteps}</output>
+                          </label>
+                          <Slider
+                            min={4}
+                            max={20}
+                            step={1}
+                            id="cfmSteps"
+                            value={cfmSteps}
+                            onChange={(e) => setCfmSteps(Number(e.target.value))}
+                          />
+                        </div>
+                        <div className="field wide">
+                          <label htmlFor="stepFactor" className="field-row">
+                            <span>{t('演绎自由度')}</span>
+                            <output>{stepFactor.toFixed(2)}</output>
+                          </label>
+                          <Slider
+                            min={0.5}
+                            max={1.0}
+                            step={0.05}
+                            id="stepFactor"
+                            value={stepFactor}
+                            onChange={(e) => setStepFactor(Number(e.target.value))}
+                          />
+                        </div>
+                      </>
+                    )}
+                    <div className="field">
+                      <Label htmlFor="seed">{t('随机种子')}</Label>
+                      <Input
+                        type="number"
+                        id="seed"
+                        value={seed}
+                        onChange={(e) => setSeed(Number(e.target.value) || 42)}
+                      />
+                    </div>
+                    <div className="field">
+                      <Label htmlFor="batchCount">{t('生成版本数')}</Label>
+                      <Select
+                        id="batchCount"
+                        wrapperClassName="w-full"
+                        value={batchCount}
+                        onValueChange={(value) => setBatchCount(Number(value))}
+                      >
+                        <SelectOption value={1}>{t('1 版')}</SelectOption>
+                        <SelectOption value={2}>{t('2 版')}</SelectOption>
+                        <SelectOption value={4}>{t('4 版')}</SelectOption>
+                        <SelectOption value={6}>{t('6 版')}</SelectOption>
+                        <SelectOption value={8}>{t('8 版')}</SelectOption>
+                      </Select>
+                    </div>
+                    <div className="field wide">
+                      <label htmlFor="arpMs" className="field-row">
+                        <span>{t('琶音滚奏时长')}</span>
+                        <output>{arpMs} ms</output>
+                      </label>
+                      <Slider
+                        min={100}
+                        max={400}
+                        step={10}
+                        id="arpMs"
+                        value={arpMs}
+                        onChange={(e) => setArpMs(Number(e.target.value))}
+                      />
+                    </div>
+                  </div>
+
+                  {model === 'rubato' && (
+                    <RubatoStylePicker
+                      idPrefix="studio-advanced-rubato"
+                      variant="panel"
+                      value={rubatoStyleId}
+                      onChange={setRubatoStyleId}
+                      disabled={busy}
+                      showIntensity
+                      cfgScale={rubatoCfgScale}
+                      onCfgScaleChange={setRubatoCfgScale}
+                    />
+                  )}
+                  {supportsLiveInterpretation(model) && <VirtuosoStyle />}
+                  <div className="studio-generate-row">
+                    <Button
+                      id="renderBtn"
+                      title={trial.hint}
+                      disabled={!canGenerate}
+                      onClick={async () => {
+                        if (!trial.allow()) return;
+                        await runFullPipeline();
+                      }}
+                    >
+                      <Sparkles aria-hidden className={busy ? 'spin' : ''} />
+                      <span>{busy ? `${t('正在生成演奏…')} ${Math.round(progressPct)}%` : t('生成演奏')}</span>
+                    </Button>
+                    {busy && model !== 'pianoflow' && (
+                      <Button variant="outline" onClick={() => useStudioStore.getState().cancelGeneration()}>
+                        {t('取消生成')}
+                      </Button>
+                    )}
+                  </div>
+                  {busy && <Progress value={Math.max(0, Math.min(100, progressPct))} />}
+                </>
               )}
-              {supportsLiveInterpretation(model) && <VirtuosoStyle />}
-              <div className="studio-generate-row">
-                <Button
-                  id="renderBtn"
-                  title={trial.hint}
-                  disabled={!canGenerate}
-                  onClick={async () => {
-                    if (!trial.allow()) return;
-                    await runFullPipeline();
-                  }}
-                >
-                  <Sparkles aria-hidden className={busy ? 'spin' : ''} />
-                  <span>{busy ? `${t('正在生成演奏…')} ${Math.round(progressPct)}%` : t('生成演奏')}</span>
-                </Button>
-                {busy && model !== 'pianoflow' && (
-                  <Button variant="outline" onClick={() => useStudioStore.getState().cancelGeneration()}>
-                    {t('取消生成')}
-                  </Button>
-                )}
-              </div>
-              {busy && <Progress value={Math.max(0, Math.min(100, progressPct))} />}
+              {(hasFlowTake || model === 'pianoflow') && (
+                <div className="studio-lab-workbench">
+                  <Suspense fallback={<p role="status">{t('正在打开工作区…')}</p>}>
+                    <WorkbenchPanel />
+                  </Suspense>
+                </div>
+              )}
             </div>
           </details>
         )}

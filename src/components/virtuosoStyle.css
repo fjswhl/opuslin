@@ -74,6 +74,48 @@
   color: var(--ink-2);
   font-size: 12px;
 }
+.vn-style-compact {
+  padding: 16px 18px;
+}
+.vn-style-compact h2 {
+  font-size: 15px;
+}
+.vn-style-compact p {
+  font-size: 12.5px;
+  margin: 2px 0 10px;
+}
+.vn-style-compact .vn-grid {
+  grid-template-columns: minmax(0, 1fr);
+  gap: 11px;
+  margin-top: 12px;
+}
+.vn-style-compact .vn-dial label {
+  font-size: 13px;
+}
+.vn-style-compact .vn-dial [data-slot='slider'] {
+  height: 26px;
+}
+.vn-style-compact .vn-scale {
+  font-size: 11px;
+}
+.vn-style-compact .vn-more {
+  margin-top: 12px;
+  padding-top: 10px;
+  border-top: 1px solid var(--line);
+}
+.vn-style-compact .vn-more summary {
+  cursor: pointer;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--ink-2);
+  min-height: 36px;
+  display: flex;
+  align-items: center;
+}
+.vn-style-compact .vn-save {
+  margin-top: 12px;
+  padding-top: 10px;
+}
 @container (max-width: 430px) {
   .vn-grid {
     grid-template-columns: minmax(0, 1fr);

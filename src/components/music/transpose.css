@@ -5,7 +5,15 @@
 }
 
 .music-desk.has-key-tools .piece-options { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.music-desk.has-key-tools .piece-options:has(.sound-trigger),
 .music-desk.has-key-tools .piece-options:has(.share-record) { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+.music-desk.has-key-tools .piece-options:has(.sound-trigger):has(.share-record) { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+@media (min-width: 881px) and (max-width: 1219px), (max-width: 540px) {
+  .music-desk.has-key-tools .piece-options:has(.sound-trigger):has(.share-record) {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    row-gap: 4px;
+  }
+}
 .piece-options > [data-slot=button][aria-expanded=true] {
   position: relative;
   color: var(--ink);
@@ -114,7 +122,7 @@
   .has-key-tools:has(.key-panel) .piece-name { height: auto; }
   .has-key-tools:has(.key-panel) .piece-title-stack { height: auto; margin: 2px 0 0; }
   .has-key-tools:has(.key-panel) .piece-name h1 { font-size: clamp(18px, 1.6vw, 22px); margin: 0; }
-  .has-key-tools:has(.key-panel) :is(.piece-meta, .piece-album) { display: none; }
+  .has-key-tools:has(.key-panel) :is(.piece-meta, .piece-album, .piece-below) { display: none; }
   .has-key-tools:has(.key-panel) .piece-options { grid-column: 1 / -1; border: 0; row-gap: 10px; }
   .music-desk.has-key-tools:has(.key-panel) { grid-template-columns: minmax(344px, 31fr) minmax(0, 63fr); gap: 6%; }
 }

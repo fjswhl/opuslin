@@ -1,4 +1,5 @@
-import { interval, type Interval, type Transposition } from '../../engine/transpose';
+import { interval, type Interval } from '../../engine/keyInterval';
+import type { Transposition } from '../../engine/transpose';
 import { targetInterval, type Arrangement, type Mode } from '../../engine/modes';
 import { getLocale, t, type Locale } from '../../i18n';
 

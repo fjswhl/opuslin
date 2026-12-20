@@ -57,19 +57,19 @@ function TakeCard({ take, index, checked, select }: { take: TakeRecord; index: n
 }
 
 /** Every generated take as a comparable card; switching keeps the playback position. */
-export function TakeRail({ onMore }: { onMore: () => void }) {
+export function TakeRail({ onMore, compact = false }: { onMore: () => void; compact?: boolean }) {
   const takes = useStudioStore((s) => s.takes);
   const takeId = useStudioStore((s) => s.activeTakeId);
   const selectTake = useStudioStore((s) => s.selectTake);
   return (
-    <aside className="take-rail">
+    <aside className={compact ? 'take-rail take-rail-strip' : 'take-rail'}>
       <div className="eyebrow"><span>{t("同一份谱，几种弹法")}</span><span className="tn">{takes.length}</span></div>
       <div id="takesBar" role="group" aria-label={t("演奏版本")}>
         {takes.map((take, index) => (
           <TakeCard key={take.id} take={take} index={index} checked={take.id === takeId} select={() => selectTake(take.id)} />
         ))}
       </div>
-      <Button variant="ghost" className="take-new" onClick={onMore}>
+      <Button variant="ghost" size={compact ? 'sm' : 'default'} className="take-new" onClick={onMore}>
         <Plus />{t("再来一种弹法")}
       </Button>
     </aside>
@@ -84,13 +84,17 @@ export function TrackSwitch() {
   if (take?.finalMidi) return null;
   const tracks: { key: TrackKey; name: string }[] = [
     { key: 'score', name: t("原谱演奏") },
-    { key: 'pianoflow_raw', name: t("AI 演绎") },
-    { key: 'final_restored', name: t("琶音还原版") },
+    { key: 'final_restored', name: t("AI 演绎") },
   ];
   return (
     <div className="seg seg-sm track-switch" role="group" aria-label={t("试听音轨")}>
       {tracks.map((item) => (
-        <button key={item.key} disabled={live} aria-pressed={track === item.key} onClick={() => selectTrack(item.key)}>
+        <button
+          key={item.key}
+          disabled={live}
+          aria-pressed={item.key === 'final_restored' ? track !== 'score' : track === 'score'}
+          onClick={() => selectTrack(item.key)}
+        >
           {item.name}
         </button>
       ))}

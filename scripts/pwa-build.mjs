@@ -37,8 +37,12 @@ function generateWorker(_options, bundle) {
     for (const css of chunk.viteMetadata?.importedCss ?? []) core.add('/'+css);
     for (const dep of chunk.imports) include(bundle[dep]);
   }
+  const coreScreen = /\/components\/(Workspace|StudioPanel|records\/MyPerformances)\.tsx$/;
   for (const entry of Object.values(bundle)) {
-    if (entry.type === 'chunk' && (entry.isEntry || /\/components\/(Workspace|StudioPanel|records\/MyPerformances)\.tsx$/.test(entry.facadeModuleId ?? ''))) include(entry);
+    if (
+      entry.type === 'chunk' &&
+      (entry.isEntry || coreScreen.test(entry.facadeModuleId ?? '') || entry.moduleIds.some(id => coreScreen.test(id)))
+    ) include(entry);
   }
   // Match verify-pwa.py: count each install request once, before HTTP
   // compression. The release build may contain more packs than a local one.

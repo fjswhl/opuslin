@@ -234,8 +234,12 @@
   :is(.page-editor, .page-listen) .piece-subtitle { font-size:12px; }
   :is(.page-editor, .page-listen) .piece-album .album-link svg { display:none; }
   :is(.page-editor, .page-listen) .piece-options { padding-top:2px; margin-top:4px; }
-  :is(.page-editor, .page-listen) .piece-options:lang(en) { grid-template-columns:.86fr 1.16fr 1.12fr .86fr; gap:0; }
+  :is(.page-editor, .page-listen) .music-desk.has-key-tools .piece-options:has(.sound-trigger):has(.share-record) {
+    grid-template-columns:repeat(3,minmax(0,1fr)); gap:2px;
+  }
+  :is(.page-editor, .page-listen) .piece-options:lang(en):not(:has(.sound-trigger)) { grid-template-columns:.86fr 1.16fr 1.12fr .86fr; gap:0; }
   :is(.page-editor, .page-listen) .piece-options > [data-slot=button] { padding:3px 1px; gap:3px; }
+  :is(.page-editor, .page-listen) .piece-below { margin-top:6px; }
   :is(.page-editor, .page-listen) .desk-reader { grid-area:1/2; }
   .listening-view:has(.stage-paper) {
     display:grid; grid-template-columns:minmax(245px,35fr) minmax(0,65fr); column-gap:14px; align-items:start;

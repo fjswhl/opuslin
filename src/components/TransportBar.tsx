@@ -200,8 +200,15 @@ export function PlayerBar({
   );
 }
 
-export function SoundPanel({ pianoStatus }: { pianoStatus: string }) {
-  const hasScore = useStudioStore((s) => Boolean(s.scoreMidi));
+export function SoundFields({
+  pianoStatus,
+  compact = false,
+  idPrefix = '',
+}: {
+  pianoStatus: string;
+  compact?: boolean;
+  idPrefix?: string;
+}) {
   const isMultiInstrument = useStudioStore((s) => s.isMultiInstrument);
   const activeTimbreId = useStudioStore((s) => s.activeTimbreId);
   const timbreDesc = useStudioStore((s) => s.timbreDesc);
@@ -209,14 +216,11 @@ export function SoundPanel({ pianoStatus }: { pianoStatus: string }) {
   const activeHallId = useStudioStore((s) => s.activeHallId);
   const reverbWet = useStudioStore((s) => s.reverbWet);
   const resonanceAmount = useStudioStore((s) => s.resonanceAmount);
-  const exportingWav = useStudioStore((s) => s.exportingWav);
   const switchTimbre = useStudioStore((s) => s.switchTimbre);
   const importCustomSf2 = useStudioStore((s) => s.importCustomSf2);
   const switchHallIr = useStudioStore((s) => s.switchHallIr);
   const setReverbWet = useStudioStore((s) => s.setReverbWet);
   const setResonanceAmount = useStudioStore((s) => s.setResonanceAmount);
-  const downloadMidi = useStudioStore((s) => s.downloadMidi);
-  const exportWav = useStudioStore((s) => s.exportWav);
 
   const handleSf2 = (e: React.ChangeEvent<HTMLInputElement>) => {
     const f = e.target.files?.[0];
@@ -224,63 +228,106 @@ export function SoundPanel({ pianoStatus }: { pianoStatus: string }) {
     e.target.value = '';
   };
 
+  const timbreId = idPrefix + 'timbreSelect';
+  const hallId = idPrefix + 'hallSelect';
+  const reverbId = idPrefix + 'reverbSlider';
+  const resId = idPrefix + 'resSlider';
+
   return (
-    <Card asChild className="studio-mixer grid"><aside>
-      <h2 className="panel-title" style={{ marginBottom: 0 }}>{t("声音设置")}</h2>
-      <div className="mixer-field">
-        <label htmlFor="timbreSelect">{isMultiInstrument ? t("演奏音色") : t("钢琴音色")}</label>
-        <Select
-          id="timbreSelect"
-          wrapperClassName="w-full"
-          title={display(timbreDesc)}
-          value={activeTimbreId}
-          onValueChange={value => void switchTimbre(value)}
-        >
-          {PIANO_PRESETS.map((p) => (
-            <SelectOption key={p.id} value={p.id}>{p.shortName}</SelectOption>
-          ))}
-          {customTimbres.map((c) => (
-            <SelectOption key={c.id} value={c.id}>{c.name}</SelectOption>
-          ))}
-        </Select>
+    <div className={compact ? 'sound-fields sound-fields-compact' : 'sound-fields'}>
+      <div className="sound-select-grid">
+        <div className="mixer-field">
+          <label htmlFor={timbreId}>{isMultiInstrument ? t("演奏音色") : t("钢琴音色")}</label>
+          <Select
+            id={timbreId}
+            size={compact ? 'sm' : 'default'}
+            wrapperClassName="w-full"
+            title={display(timbreDesc)}
+            value={activeTimbreId}
+            onValueChange={value => void switchTimbre(value)}
+          >
+            {PIANO_PRESETS.map((p) => (
+              <SelectOption key={p.id} value={p.id}>{p.shortName}</SelectOption>
+            ))}
+            {customTimbres.map((c) => (
+              <SelectOption key={c.id} value={c.id}>{c.name}</SelectOption>
+            ))}
+          </Select>
+        </div>
+        <div className="mixer-field">
+          <label htmlFor={hallId}>{t("演奏空间")}</label>
+          <Select
+            id={hallId}
+            size={compact ? 'sm' : 'default'}
+            wrapperClassName="w-full"
+            value={activeHallId}
+            onValueChange={value => void switchHallIr(value)}
+          >
+            {HALL_IR_PRESETS.map((h) => (
+              <SelectOption key={h.id} value={h.id}>{h.shortName}</SelectOption>
+            ))}
+          </Select>
+        </div>
+      </div>
+      <div className="sound-slider-grid">
+        <label className="level-control">
+          {t("厅堂混响")} <output>{Math.round(reverbWet * 100)}%</output>
+          <Slider id={reverbId} min={0} max={0.65} step={0.05} value={reverbWet}
+            onChange={(e) => setReverbWet(Number(e.target.value))} />
+        </label>
+        <label className="level-control">
+          {t("琴弦共鸣")} <output>{Math.round(resonanceAmount * 100)}%</output>
+          <Slider id={resId} min={0} max={1} step={0.05} value={resonanceAmount}
+            onChange={(e) => setResonanceAmount(Number(e.target.value))} />
+        </label>
+      </div>
+      <div className="sound-meta-row">
         <small>{pianoStatus}</small>
         <label className="sf-import">
-          <FolderOpen size={14} />
+          <FolderOpen size={14} aria-hidden="true" />
           {t("导入本地音色")}
           <input type="file" accept=".sf2,.sf3,.dls" className="sr-only" onChange={handleSf2} />
         </label>
       </div>
-      <div className="mixer-field">
-        <label htmlFor="hallSelect">{t("演奏空间")}</label>
-        <Select id="hallSelect" wrapperClassName="w-full" value={activeHallId} onValueChange={value => void switchHallIr(value)}>
-          {HALL_IR_PRESETS.map((h) => (
-            <SelectOption key={h.id} value={h.id}>{h.shortName}</SelectOption>
-          ))}
-        </Select>
+    </div>
+  );
+}
+
+export function SoundPanel({
+  pianoStatus,
+  showExport = true,
+  compact = false,
+}: {
+  pianoStatus: string;
+  showExport?: boolean;
+  compact?: boolean;
+}) {
+  const hasScore = useStudioStore((s) => Boolean(s.scoreMidi));
+  const exportingWav = useStudioStore((s) => s.exportingWav);
+  const downloadMidi = useStudioStore((s) => s.downloadMidi);
+  const exportWav = useStudioStore((s) => s.exportWav);
+
+  return (
+    <Card asChild className={compact ? 'studio-mixer studio-mixer-compact grid' : 'studio-mixer grid'}><aside>
+      <div className="studio-card-head">
+        <h2 className="panel-title" style={{ marginBottom: 0 }}>{t("声音与声场")}</h2>
       </div>
-      <label className="level-control">
-        {t("厅堂混响")} <output>{Math.round(reverbWet * 100)}%</output>
-        <Slider id="reverbSlider" min={0} max={0.65} step={0.05} value={reverbWet}
-          onChange={(e) => setReverbWet(Number(e.target.value))} />
-      </label>
-      <label className="level-control">
-        {t("琴弦共鸣")} <output>{Math.round(resonanceAmount * 100)}%</output>
-        <Slider id="resSlider" min={0} max={1} step={0.05} value={resonanceAmount}
-          onChange={(e) => setResonanceAmount(Number(e.target.value))} />
-      </label>
-      <footer>
-        <h2 className="panel-title" style={{ margin: '4px 0 4px' }}>{t("带走这一版")}</h2>
-        <button id="dlMidiBtn" className="row-link" disabled={!hasScore} onClick={downloadMidi}>
-          <i><Download /></i>
-          <span><b>{t("下载 MIDI")}</b><small>{t("含踏板控制")}</small></span>
-          <ChevronRight />
-        </button>
-        <button id="exportWavBtn" className="row-link" disabled={!hasScore || exportingWav} onClick={() => void exportWav()}>
-          <i><AudioWaveform /></i>
-          <span><b>{exportingWav ? t("渲染中…") : t("导出 WAV")}</b><small>{t("包含音色与厅堂混响")}</small></span>
-          <ChevronRight />
-        </button>
-      </footer>
+      <SoundFields pianoStatus={pianoStatus} compact={compact} />
+      {showExport && (
+        <footer>
+          <h2 className="panel-title" style={{ margin: '4px 0 4px' }}>{t("带走这一版")}</h2>
+          <button id="dlMidiBtn" className="row-link" disabled={!hasScore} onClick={downloadMidi}>
+            <i><Download /></i>
+            <span><b>{t("下载 MIDI")}</b><small>{t("含踏板控制")}</small></span>
+            <ChevronRight />
+          </button>
+          <button id="exportWavBtn" className="row-link" disabled={!hasScore || exportingWav} onClick={() => void exportWav()}>
+            <i><AudioWaveform /></i>
+            <span><b>{exportingWav ? t("渲染中…") : t("导出 WAV")}</b><small>{t("包含音色与厅堂混响")}</small></span>
+            <ChevronRight />
+          </button>
+        </footer>
+      )}
     </aside></Card>
   );
 }

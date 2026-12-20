@@ -1,7 +1,7 @@
 import { cancelStart, finishStart } from '../store/playbackMetrics';
 import { scoreIdentity, rememberedShift } from '../store/scoreKeys';
 import { changedKey, type KeyChoice } from '../engine/modes';
-import { transposeEdition, type Edition, type Transposition } from '../engine/transpose';
+import type { Edition, Transposition } from '../engine/transpose';
 import { compactScore } from '../engine/sheetLayout';
 import { t, display, getLocale } from '../i18n';
 import { useEffect, useRef, useState } from 'react';
@@ -262,6 +262,7 @@ export function ScoreSidebar({
         if (!previous && changedKey(shift)) {
           setCompileMsg(message('正在移调…'));
           try {
+            const { transposeEdition } = await import('../engine/transpose');
             initial = await transposeEdition(original, shift, engraving.signal);
           } catch {
             if (stale()) return;
@@ -512,21 +513,23 @@ export function ScoreSidebar({
                 </a>
               </Button>
             }
+            below={
+              listeningTake?.scoreBytes && listeningTake.model === 'rubato' ? (
+                <RubatoStylePicker
+                  idPrefix="listening-rubato"
+                  variant="sidebar"
+                  value={listeningTake.rubatoStyleId ?? rubatoStyleId}
+                  onChange={(styleId) => void handleListeningStyleChange(styleId)}
+                  disabled={busy}
+                  switchingStyleId={switchingStyle}
+                  switchingPct={switchingPct}
+                  error={styleError}
+                  onRetry={() => void handleListeningStyleChange(rubatoStyleId)}
+                  suggestPop={suggestPopRubatoStyle(title, typeof artist === 'string' ? artist : '')}
+                />
+              ) : undefined
+            }
           />
-          {listeningTake?.scoreBytes && listeningTake.model === 'rubato' && (
-            <RubatoStylePicker
-              idPrefix="listening-rubato"
-              variant="strip"
-              value={listeningTake.rubatoStyleId ?? rubatoStyleId}
-              onChange={(styleId) => void handleListeningStyleChange(styleId)}
-              disabled={busy}
-              switchingStyleId={switchingStyle}
-              switchingPct={switchingPct}
-              error={styleError}
-              onRetry={() => void handleListeningStyleChange(rubatoStyleId)}
-              suggestPop={suggestPopRubatoStyle(title, typeof artist === 'string' ? artist : '')}
-            />
-          )}
           {!pianoReady && cancel}
         </TooltipProvider>
       ) : failure || error ? (

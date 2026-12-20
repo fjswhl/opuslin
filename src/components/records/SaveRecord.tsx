@@ -13,15 +13,23 @@ export function SaveRecord({
   disabled,
   pieceId,
   notation,
+  open: controlledOpen,
+  onOpenChange: controlledOnOpenChange,
+  hideTrigger = false,
 }: {
   title: string;
   midi: () => Uint8Array;
   disabled?: boolean;
   pieceId?: string;
   notation?: () => Promise<Blob | undefined>;
+  open?: boolean;
+  onOpenChange?: (open: boolean) => void;
+  hideTrigger?: boolean;
 }) {
   const input = useRef<HTMLInputElement>(null);
-  const [open, setOpen] = useState(false);
+  const [internalOpen, setInternalOpen] = useState(false);
+  const open = controlledOpen ?? internalOpen;
+  const setOpen = controlledOnOpenChange ?? setInternalOpen;
   const [name, setName] = useState(title);
   const [state, setState] = useState<'ready' | 'saving' | 'saved' | 'error'>('ready');
   const saving = state === 'saving';
@@ -37,12 +45,14 @@ export function SaveRecord({
         setOpen(value);
       }}
     >
-      <Dialog.Trigger asChild>
-        <Button variant="outline" size="sm" className="save-disc" disabled={disabled}>
-          <Disc3 />
-          {t('收进唱片架')}
-        </Button>
-      </Dialog.Trigger>
+      {!hideTrigger && (
+        <Dialog.Trigger asChild>
+          <Button variant="outline" size="sm" className="save-disc" disabled={disabled}>
+            <Disc3 />
+            {t('收进唱片架')}
+          </Button>
+        </Dialog.Trigger>
+      )}
       <Dialog.Portal>
         <Dialog.Overlay className="record-shade" />
         <Dialog.Content

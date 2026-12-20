@@ -64,10 +64,10 @@ export function SharePopover({
       <Popover.Portal>
         <Popover.Content
           className="record-share"
-          side="top"
+          side="bottom"
           align="end"
-          sideOffset={8}
-          collisionPadding={12}
+          sideOffset={6}
+          collisionPadding={{ top: 12, right: 12, bottom: 84, left: 12 }}
           aria-label={t('分享演奏')}
         >
           <div>

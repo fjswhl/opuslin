@@ -3,6 +3,7 @@ import { lazy, Suspense, useCallback, useState } from 'react';
 import {
   ArrowUpDown,
   ArrowUpRight,
+  Feather,
   ListMusic,
   SlidersHorizontal,
   X,
@@ -167,6 +168,15 @@ export default function Listening({
             </Button>
             <ShareRecord key={id} index={id} />
           </div>
+          {album.note && (
+            <section className="piece-below piece-listening-note" aria-label={t('聆听导赏')}>
+              <h3 className="piece-listening-note-title">
+                <Feather size={14} aria-hidden="true" />
+                <span>{t('聆听导赏')}</span>
+              </h3>
+              <p>{t(album.note)}</p>
+            </section>
+          )}
         </div>
         <Suspense
           fallback={

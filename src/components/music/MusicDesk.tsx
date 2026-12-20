@@ -2,6 +2,7 @@ import { TransposeTools, type KeyProps, type Panel } from './TransposeTools';
 import { keyLabel } from './keyLabels';
 import { KeyName } from './KeySignature';
 import { SharePopover } from './SharePopover';
+import { SoundPopover } from './SoundPopover';
 import { StandLink } from './StandLink';
 import { useScoreArtwork } from '../repertoire/albumIndex';
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
@@ -38,6 +39,7 @@ export function MusicDesk({
   transpose,
   share,
   footer,
+  below,
   studio = false,
 }: {
   title: string;
@@ -50,6 +52,7 @@ export function MusicDesk({
   transpose?: KeyProps;
   share?: { id: string; subtitle?: string };
   footer?: ReactNode;
+  below?: ReactNode;
   studio?: boolean;
 }) {
   const [panel, showPanel] = useState<Panel>(transpose?.startOpen ? 'key' : null);
@@ -166,6 +169,7 @@ export function MusicDesk({
           )}
           <div className="piece-options" role="group" aria-label={t('演奏工具')}>
             <StandLink id={pieceId} mode="track" />
+            <SoundPopover disabled={busy} />
             {transpose ? <TransposeTools {...transpose} panel={panel} show={showPanel} disabled={busy} title={title} /> :
             <Button variant="ghost" onClick={() => useStudioStore.getState().downloadMidi()}>
               <Download aria-hidden />
@@ -187,6 +191,7 @@ export function MusicDesk({
               />
             )}
           </div>
+          {below && <div className="piece-below">{below}</div>}
         </div>
       )}
       <div className="desk-reader" ref={reader} data-expanded={expanded} data-keys="true" data-playing={playing}>

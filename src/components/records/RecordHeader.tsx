@@ -1,7 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import {
   AudioLines,
-  BookOpen,
   ChevronDown,
   CodeXml,
   Globe2,
@@ -159,17 +158,6 @@ export function RecordHeader({
             </Popover.Content>
           </Popover.Portal>
         </Popover.Root>
-        {page === 'studio' && (
-          <a
-            href="/editor"
-            className="edit-session"
-            aria-label={t('返回听赏')}
-            title={t('返回听赏')}
-          >
-            <BookOpen size={15} aria-hidden="true" />
-            <span>{t('返回听赏')}</span>
-          </a>
-        )}
       </nav>
       <div className="header-tools">
         {canSearch && (!catalogue || detail) && (

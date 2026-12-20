@@ -17,6 +17,107 @@
   border: 1px solid var(--line);
   border-radius: var(--r-md);
 }
+.rubato-picker--sidebar {
+  container-type: inline-size;
+  gap: 8px;
+  padding: 12px 14px;
+  background: color-mix(in srgb, var(--card-bg) 78%, transparent);
+  border: 1px solid var(--line);
+  border-radius: var(--r-lg);
+}
+.rubato-picker--sidebar .rubato-title {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--ink-2);
+}
+.rubato-picker--sidebar .rubato-title svg {
+  color: var(--red);
+}
+.rubato-picker--sidebar .rubato-pills {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+}
+@container (min-width: 276px) {
+  .rubato-picker--sidebar:where(:lang(zh), :lang(ja), :lang(ko)) .rubato-pills {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+@container (min-width: 560px) {
+  .rubato-picker--sidebar .rubato-pills {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .rubato-picker--sidebar:where(:lang(zh), :lang(ja), :lang(ko)) .rubato-pills {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+  }
+}
+.music-desk .rubato-picker--sidebar .rubato-pills [data-slot='button'] {
+  min-height: 34px;
+  padding: 5px 6px;
+  font-size: 12.5px;
+  line-height: 1.25;
+  text-align: center;
+}
+.rubato-picker--sidebar .rubato-more-trigger {
+  height: auto;
+  min-height: 34px;
+  padding: 5px 6px 5px 9px;
+  gap: 2px;
+  justify-content: center;
+  text-align: center;
+  border-radius: var(--pill);
+  border: 1px solid transparent;
+  background: var(--bg-2);
+  font-size: 12.5px;
+  font-weight: 500;
+  line-height: 1.25;
+  color: var(--ink-2);
+}
+@media (hover: hover) and (pointer: fine) {
+  .rubato-picker--sidebar .rubato-more-trigger:not([data-active='true']):hover {
+    color: var(--ink);
+    background: var(--input, var(--line));
+  }
+}
+.rubato-picker--sidebar .rubato-more-trigger[data-state='open']:not([data-active='true']) {
+  border-color: var(--line-2);
+  background: var(--card-bg);
+  color: var(--ink);
+}
+.rubato-picker--sidebar .rubato-more-trigger[data-active='true'] {
+  background: var(--ink);
+  border-color: var(--ink);
+  color: var(--primary-foreground);
+}
+.rubato-picker--sidebar .rubato-more-trigger[data-active='true'] svg {
+  color: inherit;
+  opacity: 0.85;
+}
+.rubato-picker--sidebar .rubato-more-trigger svg {
+  width: 13px;
+  height: 13px;
+}
+.rubato-picker--sidebar .rubato-hint {
+  font-size: 12px;
+  line-height: 1.45;
+  color: var(--ink-3);
+}
+.rubato-picker--sidebar:not(:where(:lang(zh), :lang(ja), :lang(ko))) {
+  gap: 6px;
+  padding: 10px 12px;
+}
+.music-desk .rubato-picker--sidebar:not(:where(:lang(zh), :lang(ja), :lang(ko))) .rubato-pills [data-slot='button'],
+.rubato-picker--sidebar:not(:where(:lang(zh), :lang(ja), :lang(ko))) .rubato-more-trigger {
+  min-height: 30px;
+  padding: 4px 8px;
+  font-size: 12px;
+}
+@media (min-width: 881px) and (max-height: 820px) {
+  .rubato-picker--sidebar {
+    gap: 7px;
+    padding: 10px 12px;
+  }
+}
 .rubato-head {
   display: flex;
   align-items: baseline;
@@ -32,6 +133,10 @@
   font-size: 14px;
   font-weight: 700;
   color: var(--ink);
+}
+.rubato-title svg {
+  color: var(--red);
+  flex: none;
 }
 .rubato-title-engine {
   color: var(--red);
@@ -141,7 +246,9 @@
   }
 }
 @media (pointer: coarse) {
-  .rubato-pills [data-slot='button'] {
+  .rubato-pills [data-slot='button'],
+  .music-desk .rubato-picker--sidebar .rubato-pills [data-slot='button'],
+  .rubato-picker--sidebar .rubato-more-trigger {
     min-height: 40px;
   }
 }

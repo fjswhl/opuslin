@@ -1,4 +1,4 @@
-import { LoaderCircle, Sparkles } from 'lucide-react';
+import { LoaderCircle } from 'lucide-react';
 import {
   DEFAULT_RUBATO_CFG,
   FEATURED_RUBATO_STYLES,
@@ -13,11 +13,49 @@ import { Select, SelectOption } from './ui/select';
 import { Slider } from './ui/slider';
 import './rubatoStylePicker.css';
 
+function SlurPhraseIcon({ size = 15 }: { size?: number }) {
+  return (
+    <svg
+      width={size}
+      height={size}
+      viewBox="0 0 20 20"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.65"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      <path d="M3.2 7.8C6.4 3.4 13.6 3.4 16.8 7.8" />
+      <ellipse
+        cx="6.1"
+        cy="14.3"
+        rx="2.15"
+        ry="1.55"
+        transform="rotate(-18 6.1 14.3)"
+        fill="currentColor"
+        stroke="none"
+      />
+      <path d="M8 13.8V7.8" />
+      <ellipse
+        cx="13.4"
+        cy="12.8"
+        rx="2.15"
+        ry="1.55"
+        transform="rotate(-18 13.4 12.8)"
+        fill="currentColor"
+        stroke="none"
+      />
+      <path d="M15.3 12.3V6.8" />
+    </svg>
+  );
+}
+
 interface RubatoStylePickerProps {
   idPrefix: string;
   value: RubatoStyleId;
   onChange: (styleId: RubatoStyleId) => void;
-  variant?: 'strip' | 'panel';
+  variant?: 'strip' | 'panel' | 'sidebar';
   disabled?: boolean;
   switchingStyleId?: RubatoStyleId | null;
   switchingPct?: number;
@@ -50,6 +88,7 @@ export function RubatoStylePicker({
   const moreSelectId = `${idPrefix}-more-style`;
   const cfgSliderId = `${idPrefix}-cfg`;
   const controlsDisabled = disabled || switching !== null;
+  const isSidebar = variant === 'sidebar';
 
   return (
     <section
@@ -58,7 +97,7 @@ export function RubatoStylePicker({
     >
       <div className="rubato-head">
         <h3 className="rubato-title">
-          <Sparkles size={15} aria-hidden="true" />
+          <SlurPhraseIcon size={isSidebar ? 15 : 16} />
           <span>{t('演奏气质')}</span>
         </h3>
         {switching && (
@@ -80,6 +119,7 @@ export function RubatoStylePicker({
             key={style.key}
             size="sm"
             variant="toggle"
+            className={isSidebar ? 'w-full justify-center' : undefined}
             disabled={controlsDisabled}
             aria-pressed={value === style.id}
             data-rubato-style={style.key}
@@ -94,14 +134,16 @@ export function RubatoStylePicker({
           aria-label={t('更多风格')}
           size="sm"
           disabled={controlsDisabled}
-          wrapperClassName="rubato-more-wrap"
-          className="rubato-more-trigger"
+          wrapperClassName={isSidebar ? 'rubato-more-wrap w-full' : 'rubato-more-wrap'}
+          className={isSidebar ? 'rubato-more-trigger w-full justify-center' : 'rubato-more-trigger'}
           data-active={isMoreSelected}
           value={isMoreSelected ? String(value) : 'more'}
           valueLabel={
             isMoreSelected
               ? t(active.labelKey)
-              : t('更多风格（{0} 种）', MORE_RUBATO_STYLES.length)
+              : isSidebar
+                ? t('更多风格')
+                : t('更多风格（{0} 种）', MORE_RUBATO_STYLES.length)
           }
           onValueChange={(raw) => {
             const parsed = Number(raw);
