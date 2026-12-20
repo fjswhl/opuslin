@@ -1,0 +1,23 @@
+{
+  "compilerOptions": {
+    "target": "ES2024",
+    "module": "ESNext",
+    "moduleResolution": "bundler",
+    "strict": true,
+    "noEmit": true,
+    "esModuleInterop": true,
+    "skipLibCheck": true,
+    "lib": ["ES2024"],
+    "types": ["node", "@cloudflare/workers-types"],
+    "baseUrl": ".",
+    "paths": {
+      "@/*": ["./src/*"]
+    }
+  },
+  "include": [
+    "tests/worker/**/*.ts",
+    "tests/setup/worker.ts",
+    "tests/helpers/cloudflare.ts",
+    "tests/helpers/musicFixtures.ts"
+  ]
+}

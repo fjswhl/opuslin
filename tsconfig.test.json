@@ -1,0 +1,30 @@
+{
+  "compilerOptions": {
+    "target": "ES2024",
+    "module": "ESNext",
+    "moduleResolution": "bundler",
+    "jsx": "react-jsx",
+    "strict": true,
+    "noEmit": true,
+    "esModuleInterop": true,
+    "skipLibCheck": true,
+    "lib": ["ES2024", "DOM", "DOM.Iterable"],
+    "types": ["node", "vite/client", "@testing-library/jest-dom"],
+    "baseUrl": ".",
+    "paths": {
+      "@/*": ["./src/*"]
+    }
+  },
+  "include": [
+    "src/vite-env.d.ts",
+    "tests/unit/**/*.ts",
+    "tests/component/**/*.tsx",
+    "tests/e2e/**/*.ts",
+    "tests/setup/unit.ts",
+    "tests/setup/component.ts",
+    "tests/helpers/a11y.ts",
+    "tests/helpers/musicFixtures.ts",
+    "vitest.config.ts",
+    "playwright.config.ts"
+  ]
+}

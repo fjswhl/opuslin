@@ -1,0 +1,187 @@
+import { useState } from 'react';
+import { fireEvent, render, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { describe, expect, it, vi } from 'vitest';
+import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
+import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Checkbox } from '@/components/ui/checkbox';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { Progress } from '@/components/ui/progress';
+import { Select, SelectOption } from '@/components/ui/select';
+import { Slider } from '@/components/ui/slider';
+import { Textarea } from '@/components/ui/textarea';
+import { expectNoA11yViolations } from '../helpers/a11y';
+
+describe('Pianora design system components & WCAG 2.2 accessibility', () => {
+  it('renders Button with variants, disabled guard, and asChild slot forwarding without nested interactive elements', async () => {
+    const user = userEvent.setup();
+    const onClick = vi.fn();
+
+    const { container } = render(
+      <div>
+        <Button variant="default" onClick={onClick}>
+          Render Take
+        </Button>
+        <Button variant="outline" disabled onClick={onClick}>
+          Disabled Action
+        </Button>
+        <Button asChild variant="secondary">
+          <a href="/browse">Explore Catalogue</a>
+        </Button>
+      </div>,
+    );
+
+    const primary = screen.getByRole('button', { name: 'Render Take' });
+    await user.click(primary);
+    expect(onClick).toHaveBeenCalledTimes(1);
+
+    const disabledBtn = screen.getByRole('button', { name: 'Disabled Action' });
+    expect(disabledBtn).toBeDisabled();
+    await user.click(disabledBtn);
+    expect(onClick).toHaveBeenCalledTimes(1);
+
+    // asChild forwards styling onto <a> instead of wrapping <a> inside <button>
+    const link = screen.getByRole('link', { name: 'Explore Catalogue' });
+    expect(link).toHaveAttribute('data-slot', 'button');
+    expect(link.closest('button')).toBeNull();
+
+    await expectNoA11yViolations(container);
+  });
+
+  it('supports empty-string "all" option and full keyboard interaction on shared Select', async () => {
+    const user = userEvent.setup();
+    const onChange = vi.fn();
+
+    function ControlledSelect() {
+      const [val, setVal] = useState('');
+      return (
+        <div>
+          <Label htmlFor="composer-select">Composer</Label>
+          <Select
+            id="composer-select"
+            aria-label="Composer"
+            value={val}
+            onValueChange={(next) => {
+              setVal(next);
+              onChange(next);
+            }}
+          >
+            <SelectOption value="">All composers</SelectOption>
+            <SelectOption value="Bach">Bach</SelectOption>
+            <SelectOption value="Chopin">Chopin</SelectOption>
+          </Select>
+        </div>
+      );
+    }
+
+    const { container } = render(<ControlledSelect />);
+    const trigger = screen.getByRole('combobox', { name: 'Composer' });
+    expect(trigger).toHaveAttribute('data-value', '');
+
+    // Open with keyboard and select "Bach"
+    trigger.focus();
+    await user.keyboard('{Enter}');
+    const listbox = await screen.findByRole('listbox');
+    expect(listbox).toBeVisible();
+
+    await user.keyboard('{ArrowDown}{Enter}');
+    expect(onChange).toHaveBeenCalledWith('Bach');
+    expect(trigger).toHaveAttribute('data-value', 'Bach');
+    expect(screen.queryByRole('listbox')).not.toBeInTheDocument();
+
+    // Open and press Escape -> restores focus without changing value
+    await user.keyboard('{Enter}');
+    expect(await screen.findByRole('listbox')).toBeVisible();
+    await user.keyboard('{Escape}');
+    expect(screen.queryByRole('listbox')).not.toBeInTheDocument();
+    expect(trigger).toHaveFocus();
+    expect(trigger).toHaveAttribute('data-value', 'Bach');
+
+    await expectNoA11yViolations(container);
+  });
+
+  it('toggles shared Checkbox with click and keyboard Space and keeps accessible semantics', async () => {
+    const user = userEvent.setup();
+
+    function ControlledCheckbox() {
+      const [checked, setChecked] = useState(false);
+      return (
+        <label className="flex items-center gap-2">
+          <Checkbox checked={checked} onChange={setChecked} />
+          <span>Show Roman numeral degrees</span>
+        </label>
+      );
+    }
+
+    const { container } = render(<ControlledCheckbox />);
+    const box = screen.getByRole('checkbox', { name: 'Show Roman numeral degrees' });
+    expect(box).not.toBeChecked();
+
+    await user.click(box);
+    expect(box).toBeChecked();
+
+    box.focus();
+    await user.keyboard(' ');
+    expect(box).not.toBeChecked();
+
+    await expectNoA11yViolations(container);
+  });
+
+  it('exposes accessible Slider, Input, Textarea, Card, Badge, Progress, and Alert surfaces', async () => {
+    const user = userEvent.setup();
+    const onSliderChange = vi.fn();
+
+    const { container } = render(
+      <Card>
+        <CardHeader>
+          <CardTitle>Studio Controls</CardTitle>
+          <CardDescription>Configure sound and score metadata</CardDescription>
+        </CardHeader>
+        <CardContent>
+          <Badge>Piano</Badge>
+          <Label htmlFor="resonance">Sympathetic resonance</Label>
+          <Slider
+            id="resonance"
+            min={0}
+            max={1}
+            step={0.05}
+            defaultValue={0.25}
+            onChange={(e) => onSliderChange(e.target.value)}
+          />
+
+          <Label htmlFor="score-title">Score title</Label>
+          <Input id="score-title" placeholder="Nocturne Op. 9 No. 2" />
+
+          <Label htmlFor="score-notes">Performance notes</Label>
+          <Textarea id="score-notes" placeholder="Rubato in bar 12" />
+
+          <Progress value={60} aria-label="Rendering progress" />
+
+          <Alert>
+            <AlertTitle>Offline ready</AlertTitle>
+            <AlertDescription>Cached scores remain playable without network access.</AlertDescription>
+          </Alert>
+        </CardContent>
+      </Card>,
+    );
+
+    const slider = screen.getByRole('slider', { name: 'Sympathetic resonance' });
+    expect(slider).toHaveAttribute('data-slot', 'slider');
+    fireEvent.change(slider, { target: { value: '0.5' } });
+    expect(onSliderChange).toHaveBeenCalledWith('0.5');
+
+    const titleInput = screen.getByLabelText('Score title');
+    await user.type(titleInput, 'Clair de Lune');
+    expect(titleInput).toHaveValue('Clair de Lune');
+
+    const notesArea = screen.getByLabelText('Performance notes');
+    await user.type(notesArea, 'Soft pedal');
+    expect(notesArea).toHaveValue('Soft pedal');
+
+    expect(screen.getByRole('alert')).toHaveTextContent('Offline ready');
+    await expectNoA11yViolations(container);
+  });
+});

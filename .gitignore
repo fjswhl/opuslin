@@ -46,3 +46,8 @@ public/performance-packs/
 
 # Generated default performances. Keep verified public sheet layouts in git.
 src/assets/listening/*.take.bin
+
+# Test outputs & reports
+playwright-report/
+test-results/
+blob-report/

@@ -14,10 +14,12 @@ permissions:
   contents: read
 
 jobs:
+  ci:
+    uses: ./.github/workflows/ci.yml
   accounts:
     uses: ./.github/workflows/accounts.yml
   deploy:
-    needs: accounts
+    needs: [ci, accounts]
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 20

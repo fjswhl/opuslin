@@ -1,0 +1,171 @@
+import { describe, expect, it } from 'vitest';
+import worker from '../../worker/index';
+import {
+  createAccountD1,
+  createAssetsFetcher,
+  createCatalogD1,
+  createClerkTokenFactory,
+  createExecutionContext,
+  createMemoryR2,
+  createRateLimiter,
+} from '../helpers/cloudflare';
+
+describe('worker/index (routing, security headers, range streaming & R2 caching)', () => {
+  async function makeEnv() {
+    const clerk = await createClerkTokenFactory('clerk.opuslin.test', 'https://opuslin.uk');
+    const bigFiles = createMemoryR2();
+    const mp3Payload = new Uint8Array(Array.from({ length: 20 }, (_, i) => i + 10));
+    const assets = createAssetsFetcher({
+      '/': { body: '<!doctype html><html><body>Opuslin Shell</body></html>', contentType: 'text/html' },
+      '/listen/': {
+        body: '<!doctype html><link rel="canonical" href="https://opuslin.uk/listen/"><body>Picks</body>',
+        contentType: 'text/html',
+      },
+      '/recordings/demo-20.mp3': {
+        body: mp3Payload,
+        contentType: 'audio/mpeg',
+        headers: { etag: '"demo-etag"' },
+      },
+    });
+    const publicReads = createRateLimiter(10);
+    const largeFiles = createRateLimiter(10);
+    const packReads = createRateLimiter(10);
+    return {
+      env: {
+        ASSETS: assets,
+        BIG_FILES: bigFiles,
+        CATALOG: createCatalogD1(),
+        DB: createAccountD1(),
+        PRIVATE_SCORES: createMemoryR2(),
+        APP_ORIGIN: clerk.appOrigin,
+        CLERK_PUBLISHABLE_KEY: clerk.publishableKey,
+        CLERK_JWT_KEY: clerk.jwtKey,
+        PUBLIC_READS: publicReads,
+        LARGE_FILES: largeFiles,
+        PACK_READS: packReads,
+      },
+      bigFiles,
+      mp3Payload,
+      publicReads,
+    };
+  }
+
+  it('serves SPA routes with strict security headers, rewrites /picks canonical, and hardens shared /studio/:id', async () => {
+    const { env } = await makeEnv();
+    const ctx = createExecutionContext();
+
+    const home = await worker.fetch(new Request('https://opuslin.uk/browse/genre/nocturne'), env, ctx);
+    expect(home.status).toBe(200);
+    expect(home.headers.get('Strict-Transport-Security')).toContain('max-age=31536000');
+    expect(home.headers.get('X-Frame-Options')).toBe('SAMEORIGIN');
+    expect(home.headers.get('X-Content-Type-Options')).toBe('nosniff');
+    expect(home.headers.get('Content-Security-Policy')).toContain("object-src 'none'");
+    expect(home.headers.get('Referrer-Policy')).toBe('strict-origin-when-cross-origin');
+    expect(home.headers.get('Cache-Control')).toBe('no-cache');
+
+    // /picks serves /listen/ shell with canonical rewritten to /picks
+    const picks = await worker.fetch(new Request('https://opuslin.uk/picks'), env, ctx);
+    expect(picks.status).toBe(200);
+    expect(await picks.text()).toContain('https://opuslin.uk/picks');
+
+    // Shared studio route prevents referrer leaks and search indexing
+    const sharedStudio = await worker.fetch(
+      new Request('https://opuslin.uk/studio/0123456789abcdef0123456789abcdef'),
+      env,
+      ctx,
+    );
+    expect(sharedStudio.status).toBe(200);
+    expect(sharedStudio.headers.get('Referrer-Policy')).toBe('no-referrer');
+    expect(sharedStudio.headers.get('X-Robots-Tag')).toBe('noindex');
+    expect(sharedStudio.headers.get('Cache-Control')).toBe('private, no-store');
+
+    // Non-GET/HEAD on app routes -> 405
+    const postApp = await worker.fetch(new Request('https://opuslin.uk/editor', { method: 'POST' }), env, ctx);
+    expect(postApp.status).toBe(405);
+  });
+
+  it('returns 404 without caching for missing /assets/* and rejects scanner probes before consuming rate-limit quota', async () => {
+    const { env, publicReads } = await makeEnv();
+    const ctx = createExecutionContext();
+
+    const missingChunk = await worker.fetch(new Request('https://opuslin.uk/assets/chunk-deadbeef.js'), env, ctx);
+    expect(missingChunk.status).toBe(404);
+    expect(missingChunk.headers.get('Cache-Control')).toBe('no-store');
+
+    const probe = await worker.fetch(new Request('https://opuslin.uk/.env'), env, ctx);
+    expect(probe.status).toBe(404);
+    expect(publicReads.calls).toHaveLength(0);
+  });
+
+  it('streams /recordings/*.mp3 with accurate 206 byte-range slicing and 416 guards', async () => {
+    const { env, mp3Payload } = await makeEnv();
+    const ctx = createExecutionContext();
+
+    const sliceResp = await worker.fetch(
+      new Request('https://opuslin.uk/recordings/demo-20.mp3', { headers: { Range: 'bytes=5-9' } }),
+      env,
+      ctx,
+    );
+    expect(sliceResp.status).toBe(206);
+    expect(sliceResp.headers.get('Content-Range')).toBe('bytes 5-9/20');
+    expect(sliceResp.headers.get('Content-Length')).toBe('5');
+    const bytes = new Uint8Array(await sliceResp.arrayBuffer());
+    expect(bytes).toEqual(mp3Payload.slice(5, 10));
+    await ctx.flush();
+
+    // Unsatisfiable range -> 416
+    const oob = await worker.fetch(
+      new Request('https://opuslin.uk/recordings/demo-20.mp3', { headers: { Range: 'bytes=50-60' } }),
+      env,
+      ctx,
+    );
+    expect(oob.status).toBe(416);
+    expect(oob.headers.get('content-range')).toBe('bytes */20');
+  });
+
+  it('serves R2 large binaries with immutable ?rev= caching (MISS -> HIT), revision validation, and PAUSE_SHARING', async () => {
+    const { env, bigFiles } = await makeEnv();
+    const ctx = createExecutionContext();
+
+    const wasmBytes = new Uint8Array([0x00, 0x61, 0x73, 0x6d, 0x01, 0x00, 0x00, 0x00]);
+    const stored = (await bigFiles.put('ort/runtime.wasm', wasmBytes))!;
+    const rev = stored.etag;
+
+    // Malformed rev -> 400
+    expect(
+      (await worker.fetch(new Request('https://opuslin.uk/ort/runtime.wasm?rev=not-valid'), env, ctx)).status,
+    ).toBe(400);
+
+    // Mismatched rev -> 404 no-store
+    const wrongRev = await worker.fetch(
+      new Request(`https://opuslin.uk/ort/runtime.wasm?rev=${'0'.repeat(32)}`),
+      env,
+      ctx,
+    );
+    expect(wrongRev.status).toBe(404);
+    expect(wrongRev.headers.get('cache-control')).toBe('no-store');
+
+    // First fetch -> MISS + streams and fills edge cache
+    const miss = await worker.fetch(new Request(`https://opuslin.uk/ort/runtime.wasm?rev=${rev}`), env, ctx);
+    expect(miss.status).toBe(200);
+    expect(miss.headers.get('x-pianora-cache')).toBe('MISS');
+    expect(miss.headers.get('content-type')).toBe('application/wasm');
+    expect(miss.headers.get('cache-control')).toBe('public, max-age=31536000, immutable');
+    expect(new Uint8Array(await miss.arrayBuffer())).toEqual(wasmBytes);
+    await ctx.flush();
+
+    // Second fetch -> HIT from caches.default
+    const hit = await worker.fetch(new Request(`https://opuslin.uk/ort/runtime.wasm?rev=${rev}`), env, ctx);
+    expect(hit.status).toBe(200);
+    expect(hit.headers.get('x-pianora-cache')).toBe('HIT');
+    expect(new Uint8Array(await hit.arrayBuffer())).toEqual(wasmBytes);
+
+    // PAUSE_SHARING=1 short-circuits /p/* with 503
+    const paused = await worker.fetch(
+      new Request('https://opuslin.uk/p/0123456789abcdef0123456789abcdef'),
+      { ...env, PAUSE_SHARING: '1' },
+      ctx,
+    );
+    expect(paused.status).toBe(503);
+  });
+});
