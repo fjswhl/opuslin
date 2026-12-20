@@ -1,0 +1,278 @@
+import { existsSync, readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
+import { describe, expect, it } from 'vitest';
+import { SoundBankLoader, SpessaSynthProcessor } from 'spessasynth_core';
+import { DEFAULT_TIMBRE_ID, PIANO_PRESETS } from '@/engine/pianoAudio';
+import {
+  pianoChannel,
+  UNDAMPED_TREBLE_MIDI,
+  withSustain,
+} from '@/engine/performance/playback';
+import { wordTempo } from '@/engine/performance/expression';
+import { extractOpuslinV4Features } from '@/engine/performance/opuslinPerformerV4';
+import {
+  calibrateConcertTempo,
+  extractTempoFingerprint,
+  predictConcertTempoFromFingerprint,
+} from '@/engine/performance/tempoCalibrator';
+import type { InputNote, ModelScore } from '@/engine/performance/types';
+
+function makeWaltzScore(opts: {
+  bpm: number;
+  bars?: number;
+  hasMetronome?: boolean;
+  sparseSlow?: boolean;
+  tempoAbs?: number;
+  multiTempo?: boolean;
+}): ModelScore {
+  const bars = opts.bars ?? 24;
+  const notes: InputNote[] = [];
+  const secPerBeat = 60 / opts.bpm;
+  for (let b = 0; b < bars; b++) {
+    const barBpm = opts.multiTempo && b >= bars / 2 ? opts.bpm * 2.1 : opts.bpm;
+    const spb = 60 / barBpm;
+    const barQ = b * 3;
+    const tempoWords = opts.tempoAbs != null ? [opts.tempoAbs, 0, 0, 0, 0] : undefined;
+    if (opts.sparseSlow) {
+      // Satie Gymnopedie-like sparse 3/4: 1 bass quarter + 1 RH chord quarter + 1 melody half (<= 5 notes/bar, 0 fast subdivs)
+      notes.push(
+        {
+          p: 45, s: barQ * spb, d: spb, v: 54, quarter: barQ, length: 1,
+          voice: 2, divisions: 480, bar: b, barStart: barQ, numerator: 3, denominator: 4,
+          bpm: barBpm, tempoStart: 0, dynamic: -0.4, dynamicStart: 0, tempoWords, slurBeam: [], notation: [],
+        },
+        {
+          p: 57, s: (barQ + 1) * spb, d: spb, v: 50, quarter: barQ + 1, length: 1,
+          voice: 2, divisions: 480, bar: b, barStart: barQ, numerator: 3, denominator: 4,
+          bpm: barBpm, tempoStart: 0, dynamic: -0.4, dynamicStart: 0, tempoWords, slurBeam: [], notation: [],
+        },
+        {
+          p: 61, s: (barQ + 1) * spb, d: spb, v: 50, quarter: barQ + 1, length: 1,
+          voice: 2, divisions: 480, bar: b, barStart: barQ, numerator: 3, denominator: 4,
+          bpm: barBpm, tempoStart: 0, dynamic: -0.4, dynamicStart: 0, tempoWords, slurBeam: [], notation: [],
+        },
+        {
+          p: 73 + (b % 4), s: (barQ + 1) * spb, d: 2 * spb, v: 64, quarter: barQ + 1, length: 2,
+          voice: 1, divisions: 480, bar: b, barStart: barQ, numerator: 3, denominator: 4,
+          bpm: barBpm, tempoStart: 0, dynamic: -0.2, dynamicStart: 0, tempoWords, slurBeam: [], notation: [],
+        },
+      );
+    } else {
+      // Chopin-like oom-pah-pah 3/4 waltz with flowing eighth-note RH melody (~11 notes/bar)
+      notes.push(
+        {
+          p: 44, s: barQ * spb, d: spb, v: 64, quarter: barQ, length: 1,
+          voice: 2, divisions: 480, bar: b, barStart: barQ, numerator: 3, denominator: 4,
+          bpm: barBpm, tempoStart: 0, dynamic: -0.2, dynamicStart: 0, tempoWords, slurBeam: [], notation: [],
+        },
+        {
+          p: 56, s: (barQ + 1) * spb, d: spb, v: 54, quarter: barQ + 1, length: 1,
+          voice: 2, divisions: 480, bar: b, barStart: barQ, numerator: 3, denominator: 4,
+          bpm: barBpm, tempoStart: 0, dynamic: -0.2, dynamicStart: 0, tempoWords, slurBeam: [], notation: [],
+        },
+        {
+          p: 61, s: (barQ + 1) * spb, d: spb, v: 54, quarter: barQ + 1, length: 1,
+          voice: 2, divisions: 480, bar: b, barStart: barQ, numerator: 3, denominator: 4,
+          bpm: barBpm, tempoStart: 0, dynamic: -0.2, dynamicStart: 0, tempoWords, slurBeam: [], notation: [],
+        },
+        {
+          p: 56, s: (barQ + 2) * spb, d: spb, v: 52, quarter: barQ + 2, length: 1,
+          voice: 2, divisions: 480, bar: b, barStart: barQ, numerator: 3, denominator: 4,
+          bpm: barBpm, tempoStart: 0, dynamic: -0.2, dynamicStart: 0, tempoWords, slurBeam: [], notation: [],
+        },
+        {
+          p: 61, s: (barQ + 2) * spb, d: spb, v: 52, quarter: barQ + 2, length: 1,
+          voice: 2, divisions: 480, bar: b, barStart: barQ, numerator: 3, denominator: 4,
+          bpm: barBpm, tempoStart: 0, dynamic: -0.2, dynamicStart: 0, tempoWords, slurBeam: [], notation: [],
+        },
+      );
+      for (let e = 0; e < 6; e++) {
+        const q = barQ + e * 0.5;
+        notes.push({
+          p: 68 + ((b + e) % 9),
+          s: q * secPerBeat,
+          d: 0.5 * secPerBeat,
+          v: 74,
+          quarter: q,
+          length: 0.5,
+          voice: 1,
+          divisions: 480,
+          bar: b,
+          barStart: barQ,
+          numerator: 3,
+          denominator: 4,
+          bpm: barBpm,
+          tempoStart: 0,
+          dynamic: 0.1,
+          dynamicStart: 0,
+          tempoWords,
+          slurBeam: [],
+          notation: [],
+        });
+      }
+    }
+  }
+  notes.sort((a, b) => a.quarter - b.quarter || a.p - b.p);
+  return {
+    notes,
+    pedals: [],
+    composer: 'Frederic Chopin',
+    hasMetronome: opts.hasMetronome,
+  };
+}
+
+describe('Concert-grand playback physics', () => {
+  it('records CC67 Una Corda depth for linear velvet warmth without routing onto nonlinear filter channels', () => {
+    const notes = [
+      { p: 64, s: 0.2, d: 0.5, v: 52 },
+      { p: 67, s: 0.4, d: 0.5, v: 98 }, // forte: not softened by Una Corda
+      { p: 72, s: 1.5, d: 0.5, v: 48 }, // after CC67 release
+    ];
+    const pedals = [
+      { time: 0.0, value: 120, number: 67 as const },
+      { time: 1.0, value: 0, number: 67 as const },
+    ];
+    const out = withSustain(notes, pedals, true);
+
+    expect(out[0].unaCorda).toBeGreaterThan(0.85);
+    expect(out[0].v).toBeLessThan(52);
+    expect(out[0].v).toBeGreaterThanOrEqual(48);
+    expect(pianoChannel(out[0])).toBe(0);
+
+    expect(out[1].unaCorda).toBeUndefined();
+    expect(pianoChannel(out[1])).toBe(0);
+
+    expect(out[2].unaCorda).toBeUndefined();
+    expect(pianoChannel(out[0], true)).toBeGreaterThanOrEqual(10);
+  });
+
+  it('lets undamped top treble (MIDI >= 89, F6..C8) ring naturally while damping E6 (MIDI 88)', () => {
+    const notes = [
+      { p: UNDAMPED_TREBLE_MIDI - 1, s: 0.0, d: 0.2, v: 64 }, // E6: damped
+      { p: UNDAMPED_TREBLE_MIDI, s: 0.0, d: 0.2, v: 64 }, // F6: undamped
+      { p: 96, s: 0.0, d: 0.15, v: 60 }, // C7: undamped, re-struck at 0.9s
+      { p: 96, s: 0.9, d: 0.15, v: 60 },
+    ];
+    const out = withSustain(notes, [], true);
+    expect(out[0].d).toBeCloseTo(0.2, 4);
+    expect(out[1].d).toBeCloseTo(2.2, 2);
+    expect(out[1].keyDuration).toBeCloseTo(0.2, 4);
+    expect(out[2].d).toBeCloseTo(0.895, 2);
+    expect(out[3].d).toBeCloseTo(2.2, 2);
+  });
+
+  it('applies longer half-pedal inertia to bass strings than treble strings', () => {
+    const notes = [
+      { p: 40, s: 0.0, d: 0.2, v: 70 }, // E2 bass
+      { p: 84, s: 0.0, d: 0.2, v: 70 }, // C6 treble
+    ];
+    const pedals = [
+      { time: 0.0, value: 92, number: 64 as const },
+      { time: 6.0, value: 0, number: 64 as const },
+    ];
+    const out = withSustain(notes, pedals, true);
+    expect(out[0].d).toBeGreaterThan(out[1].d + 0.15);
+  });
+});
+
+describe('Expression relative tempo grammar', () => {
+  it('treats relative modifiers and Da Capo Valse as non-absolute tempos', () => {
+    expect(wordTempo('Più lento')).toBeUndefined();
+    expect(wordTempo('Piu lento')).toBeUndefined();
+    expect(wordTempo('Meno allegro')).toBeUndefined();
+    expect(wordTempo('Da Capo Valse')).toBeUndefined();
+    expect(wordTempo('Lento')).toBe(52);
+    expect(wordTempo('Allegro')).toBe(132);
+    expect(wordTempo('Valse')).toBe(168);
+  });
+});
+
+describe('OpuslinTempoCalibrator', () => {
+  it('produces a 100% BPM-blind fingerprint and finite ensemble prediction', () => {
+    const sSlow = makeWaltzScore({ bpm: 95 });
+    const sFast = makeWaltzScore({ bpm: 185 });
+    const fSlow = extractOpuslinV4Features(sSlow);
+    const fFast = extractOpuslinV4Features(sFast);
+    const fpSlow = extractTempoFingerprint(fSlow.features, sSlow.notes.length, fSlow.barFeatures, fSlow.nBars);
+    const fpFast = extractTempoFingerprint(fFast.features, sFast.notes.length, fFast.barFeatures, fFast.nBars);
+
+    expect(fpSlow.length).toBe(128);
+    let maxDiff = 0;
+    for (let i = 0; i < 128; i++) maxDiff = Math.max(maxDiff, Math.abs(fpSlow[i] - fpFast[i]));
+    expect(maxDiff).toBeLessThan(1e-5);
+
+    const pred = predictConcertTempoFromFingerprint(fpSlow);
+    expect(pred.predBpm).toBeGreaterThan(70);
+    expect(pred.predBpm).toBeLessThan(260);
+    expect(pred.sigmaOct).toBeGreaterThan(0.12);
+    expect(pred.sigmaOct).toBeLessThan(0.8);
+  });
+
+  it('rescues a grossly mis-tagged tempo while enforcing metronome, multi-tempo, slow-word, and sparse-slow guards', () => {
+    // 1. Grossly slow-tagged score (50 BPM vs ~104 BPM musical texture) -> rescued upward
+    const slowTagged = makeWaltzScore({ bpm: 50 });
+    const f1 = extractOpuslinV4Features(slowTagged);
+    const r1 = calibrateConcertTempo(slowTagged, f1.features, f1.barFeatures, f1.nBars);
+    expect(r1.applied).toBe(true);
+    expect(r1.scale).toBeGreaterThan(1.25);
+
+    // 2. Printed metronome lock -> never touched
+    const locked = makeWaltzScore({ bpm: 50, hasMetronome: true });
+    const f2 = extractOpuslinV4Features(locked);
+    expect(calibrateConcertTempo(locked, f2.features, f2.barFeatures, f2.nBars).applied).toBe(false);
+
+    // 3. Multi-tempo movement -> never touched
+    const multi = makeWaltzScore({ bpm: 50, multiTempo: true });
+    const f3 = extractOpuslinV4Features(multi);
+    expect(calibrateConcertTempo(multi, f3.features, f3.barFeatures, f3.nBars).applied).toBe(false);
+
+    // 4. Explicit slow tempo word (Lento/Adagio) -> never sped up
+    const slowWord = makeWaltzScore({ bpm: 50, tempoAbs: -0.6 });
+    const f4 = extractOpuslinV4Features(slowWord);
+    expect(calibrateConcertTempo(slowWord, f4.features, f4.barFeatures, f4.nBars).applied).toBe(false);
+
+    // 5. Sparse contemplative slow 3/4 (Gymnopedie texture) -> never sped up
+    const sparse = makeWaltzScore({ bpm: 60, sparseSlow: true });
+    const f5 = extractOpuslinV4Features(sparse);
+    expect(calibrateConcertTempo(sparse, f5.features, f5.barFeatures, f5.nBars).applied).toBe(false);
+  });
+});
+
+describe('NY Steinway Model B Mellow SF3 soundbank', () => {
+  const sfPath = resolve(process.cwd(), 'public/soundfonts/ny_steinway_b_mellow.sf3');
+
+  it('exposes Abbey Steinway D as default and replaces single-layer Nice Steinway with 7-layer NY Steinway Model B Mellow', () => {
+    expect(DEFAULT_TIMBRE_ID).toBe('abbey_steinway_d');
+    const ny = PIANO_PRESETS.find((p) => p.id === 'ny_steinway_b_mellow');
+    expect(ny).toBeDefined();
+    expect(ny?.sf2Url).toContain('/soundfonts/ny_steinway_b_mellow.sf3');
+    expect(PIANO_PRESETS.find((p) => p.id === 'nice_steinway_v38')).toBeUndefined();
+  });
+
+  it.skipIf(!existsSync(sfPath))('promotes S&S Mellow Model B to program 0 with even 7-velocity-layer response across D5..G5', async () => {
+    const raw = readFileSync(sfPath);
+    const bank = SoundBankLoader.fromArrayBuffer(Uint8Array.from(raw).buffer);
+    const p0 = bank.presets.find((p) => p.program === 0);
+    expect(p0?.name).toContain('Mellow');
+
+    const measurePeakDb = async (pitch: number, vel = 62) => {
+      const rate = 44100;
+      const len = Math.round(rate * 0.15);
+      const synth = new SpessaSynthProcessor(rate, { eventsEnabled: false });
+      synth.soundBankManager.addSoundBank(bank, 'grand');
+      await synth.ready;
+      synth.controllerChange(0, 91, 0);
+      synth.noteOn(0, pitch, vel);
+      const L = new Float32Array(len);
+      const R = new Float32Array(len);
+      for (let i = 0; i < len; i += 128) synth.process(L, R, i, Math.min(128, len - i));
+      let pk = 0;
+      for (let i = 0; i < len; i++) pk = Math.max(pk, Math.abs(L[i]), Math.abs(R[i]));
+      return 20 * Math.log10(pk + 1e-9);
+    };
+
+    const peaks = await Promise.all([74, 75, 76, 77, 79].map((p) => measurePeakDb(p)));
+    const spread = Math.max(...peaks) - Math.min(...peaks);
+    expect(spread).toBeLessThan(0.6);
+  });
+});

@@ -73,9 +73,9 @@ export default function Workspace({
     if (!studio.pianoLoading) {
       if (page === 'editor' && !studio.pianoReady)
         void studio.switchTimbre(source.playOnReady && studio.activeTimbreId === DEFAULT_TIMBRE_ID
-          ? PREVIEW_TIMBRE_ID : studio.activeTimbreId);
+          ? PREVIEW_TIMBRE_ID : studio.activeTimbreId, false);
       else if (!shareId && page === 'studio' && studio.activeTimbreId === PREVIEW_TIMBRE_ID)
-        void studio.switchTimbre(DEFAULT_TIMBRE_ID);
+        void studio.switchTimbre(DEFAULT_TIMBRE_ID, false);
     }
     const play = (e: KeyboardEvent) => {
       if (

@@ -82,7 +82,11 @@ const danceTempoTerms: Record<string, [number, number]> = {
 
 function tempoTerm(words: string): [number, number] | undefined {
   const lower = words.toLowerCase();
-  const tokens = lower.split(/[^a-zé]+/);
+  // Relative section modifiers ("più lento", "meno allegro", "più vivace")
+  // adjust relative motion in readDirection rather than setting an absolute
+  // movement tempo like "Lento = 52 BPM".
+  const stripped = lower.replace(/\b(pi[uù]|meno)\s+[a-zé]+\b/g, ' ');
+  const tokens = stripped.split(/[^a-zé]+/);
   const key = tokens.find((k) => Object.hasOwn(tempoTerms, k));
   if (key) {
     const [axis, bpm] = tempoTerms[key];
@@ -97,7 +101,10 @@ function tempoTerm(words: string): [number, number] | undefined {
     return [axis, bpm];
   }
   const danceKey = tokens.find((k) => Object.hasOwn(danceTempoTerms, k));
-  if (danceKey && !/\b(lente|triste|sostenuto|melancol\w*|funebr\w*)\b/.test(lower)) {
+  if (
+    danceKey &&
+    !/\b(lente|triste|sostenuto|melancol\w*|funebr\w*|da\s+capo|dal\s+segno|al\s+fine)\b/.test(lower)
+  ) {
     return danceTempoTerms[danceKey];
   }
   return undefined;
@@ -150,9 +157,9 @@ function readDirection(s: State, d: Direction) {
   if (!words) return;
   const term = tempoTerm(words);
   const absolute = term ? term[0] : (s.tempo?.vector[0] ?? 0);
-  const relative = /pi[uù] mosso|un poco mosso/.test(words)
+  const relative = /pi[uù]\s+(mosso|vivo|vivace|allegro|presto|animato|agitato)|un poco mosso/.test(words)
     ? 0.6
-    : /meno mosso|calmato|pi[uù]\s+lento/.test(words)
+    : /meno\s+(mosso|vivo|vivace|allegro|presto|animato)|calmato|pi[uù]\s+(lento|adagio|andante|calmo|tranquillo)/.test(words)
       ? -0.6
       : /agitato/.test(words)
         ? 0.4

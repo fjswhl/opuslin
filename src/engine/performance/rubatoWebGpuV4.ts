@@ -1647,6 +1647,6 @@ export class RubatoWebGpuEngineV4 {
       for (let c = 0; c < OPUSLIN_V4_TARGET_DIM; c++) accum[off + c] *= inv;
     }
 
-    return decodeOpuslinV4Performance(score, accum, spans, features, globalTempoBias);
+    return decodeOpuslinV4Performance(score, accum, spans, features, globalTempoBias, cache.barFeatures, nBars);
   }
 }

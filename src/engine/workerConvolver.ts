@@ -400,11 +400,11 @@ export class WorkerMasterLimiter {
     const mon = this.monitorGain;
     const atk = this.atkCoeff;
     const rel = this.relCoeff;
-    const thresh = -10.0;
-    const halfKnee = 7.0; // 14 dB soft knee
-    const slope = 1 - 1 / 3.0; // 3:1 ratio -> 2/3 reduction above threshold
+    const thresh = -6.5;
+    const halfKnee = 5.5; // 11 dB soft knee -> 100% transparent linear dynamics below -12 dBFS!
+    const slope = 1 - 1 / 2.2; // Gentle 2.2:1 concert mastering curve preserves ppp-to-ff depth
     const kneeFactor = slope / (4 * halfKnee);
-    const clipKnee = 0.72;
+    const clipKnee = 0.78;
     const clipHeadroom = 0.94 - clipKnee;
     const outCeil = 0.96;
 

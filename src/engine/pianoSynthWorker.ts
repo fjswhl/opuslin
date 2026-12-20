@@ -17,7 +17,11 @@
  */
 import { SoundBankLoader, SpessaSynthProcessor } from 'spessasynth_core';
 import type { SimpleNote } from './arpeggio';
-import { releaseCC, releaseChannel } from './performance/playback';
+import {
+  pianoChannel,
+  releaseCC,
+  UNDAMPED_TREBLE_MIDI,
+} from './performance/playback';
 import { CONV_BLOCK, WorkerHallConvolver, WorkerMasterLimiter } from './workerConvolver';
 
 const BLOCK_SIZE = 128;
@@ -47,6 +51,7 @@ interface PendingNoteOff {
   pitch: number;
   token: number;
   symp: boolean;
+  unaCorda: boolean;
 }
 
 type InitMsg = {
@@ -190,6 +195,17 @@ class SympatheticResonanceEngine {
   // Smooth continuity tail when a ringing slot is stolen (eliminates 1-sample step clicks)
   private stealTailL = 0;
   private stealTailR = 0;
+  // Whisper-quiet pedal-lift damper-felt return air + Una Corda velvet warmth filter
+  private feltEnv = 0;
+  private feltLp1 = 0;
+  private feltLp2 = 0;
+  private feltSeed = 0x13579bdf;
+  private unaCordaActive = 0;
+  private ucEnv = 0;
+  private ucLpL = 0;
+  private ucLpR = 0;
+  private readonly feltDecay: number;
+  private readonly ucLpAlpha: number;
 
   constructor(sr: number, maxSlots: number) {
     this.sr = sr || 48000;
@@ -201,6 +217,8 @@ class SympatheticResonanceEngine {
     this.bloomUpCoeff = 0.0025 * srScale;
     this.bloomDownCoeff = 0.0008 * srScale;
     this.stealDecay = Math.exp(-1.0 / (0.0018 * this.sr)); // ~1.8 ms click-free exponential tail
+    this.feltDecay = Math.exp(-1.0 / (0.028 * this.sr)); // ~28 ms soft wooden felt damper return
+    this.ucLpAlpha = Math.min(0.65, (2.0 * Math.PI * 3000) / (this.sr + 2.0 * Math.PI * 3000));
 
     this.activeSlots = new Array<SympSlot>(this.maxSlots);
     const rDamp = Math.exp(-1.0 / (0.055 * this.sr));
@@ -226,6 +244,13 @@ class SympatheticResonanceEngine {
     this.inputLpR = 0;
     this.stealTailL = 0;
     this.stealTailR = 0;
+    this.feltEnv = 0;
+    this.feltLp1 = 0;
+    this.feltLp2 = 0;
+    this.unaCordaActive = 0;
+    this.ucEnv = 0;
+    this.ucLpL = 0;
+    this.ucLpR = 0;
     for (const s of this.slots) {
       s.active = false;
       s.midi = -1;
@@ -316,12 +341,13 @@ class SympatheticResonanceEngine {
     }
   }
 
-  noteOn(midi: number, vel: number) {
+  noteOn(midi: number, vel: number, isUnaCorda = false) {
     if (midi < 21 || midi > 108) return;
     if (!this.heldKeys[midi]) {
       this.heldKeys[midi] = 1;
       this.openCount++;
     }
+    if (isUnaCorda) this.unaCordaActive++;
     const velFactor = Math.max(0.18, Math.min(1.0, vel / 110));
     let coupledCount = 0;
     for (let u = 21; u <= 108; u++) {
@@ -341,34 +367,47 @@ class SympatheticResonanceEngine {
     }
   }
 
-  noteOff(midi: number) {
+  noteOff(midi: number, isUnaCorda = false) {
     if (midi < 21 || midi > 108) return;
     if (this.heldKeys[midi]) {
       this.heldKeys[midi] = 0;
       this.openCount = Math.max(0, this.openCount - 1);
     }
-    if (!this.pedalDown) this.dampKeySlots(midi);
+    if (isUnaCorda) this.unaCordaActive = Math.max(0, this.unaCordaActive - 1);
+    // Concert grand top treble (F6 / MIDI 89+) has no physical felt dampers
+    if (!this.pedalDown && midi < UNDAMPED_TREBLE_MIDI) this.dampKeySlots(midi);
   }
 
   setPedal(down: boolean) {
+    const wasDown = this.pedalDown;
     this.pedalDown = down;
     if (!down) {
+      let dampedNow = 0;
       for (let i = 0; i < this.maxSlots; i++) {
         const s = this.slots[i];
-        if (s.active && !s.damped && s.midi >= 21 && !this.heldKeys[s.midi]) {
+        if (s.active && !s.damped && s.midi >= 21 && s.midi < UNDAMPED_TREBLE_MIDI && !this.heldKeys[s.midi]) {
           s.damped = true;
           const r = s.rDamp;
           s.a1 = 2.0 * r * s.cosW;
           s.a2 = -(r * r);
           s.g = 0;
+          dampedNow++;
         }
+      }
+      // Subtle acoustic damper-felt return micro-air (~-42 dB) when releasing a resonant sustain chord
+      if (wasDown && dampedNow >= 2) {
+        this.feltEnv = Math.min(0.0075, this.feltEnv + 0.0022 + 0.0005 * Math.min(8, dampedNow));
       }
     }
   }
 
-  /** Adds wet sympathetic resonance directly into dry stereo block [L, R]. */
+  get hasUnaCordaActive(): boolean {
+    return this.unaCordaActive > 0 || this.ucEnv > 0.002;
+  }
+
+  /** Adds wet sympathetic resonance + Una Corda velvet warmth directly into dry stereo block [L, R]. */
   mixInto(bufL: Float32Array, bufR: Float32Array, n: number, amount: number) {
-    if (amount <= 0.001) return;
+    if (amount <= 0.001 && !this.hasUnaCordaActive) return;
     const targetBloom = this.pedalDown ? 1.0 : Math.min(0.85, this.openCount * 0.16);
     const bloomCoeff = targetBloom > this.bloomEnv ? this.bloomUpCoeff : this.bloomDownCoeff;
 
@@ -394,12 +433,34 @@ class SympatheticResonanceEngine {
     const bA = this.bodyLpAlphaA;
     const bB = this.bodyLpAlphaB;
     const sDec = this.stealDecay;
+    const fDec = this.feltDecay;
+    const ucA = this.ucLpAlpha;
+    const ucTarget = this.unaCordaActive > 0 ? 1.0 : 0.0;
     let stL = this.stealTailL;
     let stR = this.stealTailR;
+    let fEnv = this.feltEnv;
+    let fLp1 = this.feltLp1;
+    let fLp2 = this.feltLp2;
+    let fSeed = this.feltSeed;
+    let ucE = this.ucEnv;
+    let ucL = this.ucLpL;
+    let ucR = this.ucLpR;
 
     for (let i = 0; i < n; i++) {
-      const xL = bufL[i];
-      const xR = bufR[i];
+      let xL = bufL[i];
+      let xR = bufR[i];
+      // Smooth real-time Una Corda velvet warmth (gently tames upper-harmonic brilliance while CC67 is active)
+      ucE += 0.0018 * (ucTarget - ucE);
+      if (ucE > 0.002) {
+        ucL += ucA * (xL - ucL);
+        ucR += ucA * (xR - ucR);
+        const blend = 0.24 * ucE;
+        xL = xL + blend * (ucL - xL);
+        xR = xR + blend * (ucR - xR);
+      } else {
+        ucL = xL;
+        ucR = xR;
+      }
       const xMono = 0.5 * (xL + xR);
 
       this.inputLpL += inA * (xL - this.inputLpL);
@@ -425,6 +486,18 @@ class SympatheticResonanceEngine {
       } else {
         stL = 0;
         stR = 0;
+      }
+
+      let feltSig = 0;
+      if (fEnv > 1e-6) {
+        fSeed = (Math.imul(fSeed, 1664525) + 1013904223) | 0;
+        const white = (fSeed >>> 16) * (1 / 32768) - 1.0;
+        fLp1 += 0.055 * (white - fLp1);
+        fLp2 += 0.014 * (fLp1 - fLp2);
+        feltSig = (fLp1 - fLp2) * fEnv;
+        fEnv *= fDec;
+      } else {
+        fEnv = 0;
       }
 
       this.bloomEnv += bloomCoeff * (targetBloom - this.bloomEnv);
@@ -454,11 +527,18 @@ class SympatheticResonanceEngine {
       const bodyL = (b0.lp - b1.lp + b2.lp) * 0.24 * this.bloomEnv;
       const bodyR = (b0.lp + b1.lp + b3.lp) * 0.24 * this.bloomEnv;
 
-      bufL[i] = xL + Math.tanh(resL * 1.35 + bodyL) * amount;
-      bufR[i] = xR + Math.tanh(resR * 1.35 + bodyR) * amount;
+      bufL[i] = xL + Math.tanh(resL * 1.35 + bodyL + feltSig) * amount;
+      bufR[i] = xR + Math.tanh(resR * 1.35 + bodyR + feltSig) * amount;
     }
     this.stealTailL = stL;
     this.stealTailR = stR;
+    this.feltEnv = fEnv;
+    this.feltLp1 = fLp1;
+    this.feltLp2 = fLp2;
+    this.feltSeed = fSeed;
+    this.ucEnv = ucE;
+    this.ucLpL = ucL;
+    this.ucLpR = ucR;
   }
 }
 
@@ -551,7 +631,8 @@ function triggerNote(n: SimpleNote, resumed: boolean, blockTime: number) {
   const pitch = Math.max(0, Math.min(127, Math.round(n.p)));
   const soften = resumed && !activeMultiChannel;
   const vel = Math.max(1, Math.min(127, soften ? Math.round(n.v / (1 + elapsed * 0.38)) : Math.round(n.v)));
-  const ch = activeMultiChannel ? (n.ch ?? 0) : releaseChannel(n) + (soften ? RESUME_CHANNEL : 0);
+  const ch = activeMultiChannel ? (n.ch ?? 0) : pianoChannel(n, soften);
+  const isUnaCorda = !activeMultiChannel && !soften && (n.unaCorda ?? 0) >= 0.45;
   const prog = activeMultiChannel && ch !== 9 ? (n.prog ?? 0) : 0;
 
   if (activeMultiChannel && ch !== 9 && channelPrograms[ch] !== prog) {
@@ -565,7 +646,7 @@ function triggerNote(n: SimpleNote, resumed: boolean, blockTime: number) {
   synth.noteOn(ch, pitch, vel);
 
   const useSymp = !isDrum && (!activeMultiChannel || prog < 8);
-  if (useSymp) symp?.noteOn(pitch, vel);
+  if (useSymp) symp?.noteOn(pitch, vel, isUnaCorda);
 
   insertNoteOff({
     offSec: blockTime + dur,
@@ -573,6 +654,7 @@ function triggerNote(n: SimpleNote, resumed: boolean, blockTime: number) {
     pitch,
     token,
     symp: useSymp,
+    unaCorda: isUnaCorda,
   });
 }
 
@@ -606,7 +688,7 @@ function renderOneSegment(): void {
         const slotIdx = (ev.ch & 15) * 128 + ev.pitch;
         if (activeNoteToken[slotIdx] === ev.token) {
           synth.noteOff(ev.ch, ev.pitch);
-          if (ev.symp) symp?.noteOff(ev.pitch);
+          if (ev.symp) symp?.noteOff(ev.pitch, ev.unaCorda);
         }
       }
       if (offCount > 0) pendingOffs.splice(0, offCount);
@@ -627,7 +709,7 @@ function renderOneSegment(): void {
       blkL.fill(0);
       blkR.fill(0);
       synth.process(blkL, blkR, 0, BLOCK_SIZE);
-      if (symp && resonanceAmount > 0.001) {
+      if (symp && (resonanceAmount > 0.001 || symp.hasUnaCordaActive)) {
         symp.mixInto(blkL, blkR, BLOCK_SIZE, resonanceAmount);
       }
 

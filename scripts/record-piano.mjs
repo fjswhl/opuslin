@@ -21,3 +21,40 @@ export async function recordingPiano() {
   });
   return synth;
 }
+
+/**
+ * Applies the same linear stereo Una Corda velvet warmth shaper (~3.0 kHz) as
+ * pianoSynthWorker.ts without triggering SoundFont velocity-layer filter cliffs.
+ */
+export function createUnaCordaVelvetShaper(sampleRate = rate) {
+  const alpha = 1 - Math.exp((-2 * Math.PI * 3000) / sampleRate);
+  let active = 0;
+  let env = 0;
+  let lpL = 0;
+  let lpR = 0;
+  return {
+    delta(d) {
+      active = Math.max(0, active + d);
+    },
+    process(channels, offset, length) {
+      const target = active > 0 ? 1 : 0;
+      const L = channels[0];
+      const R = channels[1];
+      for (let i = 0; i < length; i++) {
+        env += 0.0012 * (target - env);
+        const xL = L[offset + i];
+        const xR = R[offset + i];
+        if (env > 0.002) {
+          lpL += alpha * (xL - lpL);
+          lpR += alpha * (xR - lpR);
+          const blend = 0.24 * env;
+          L[offset + i] = xL + blend * (lpL - xL);
+          R[offset + i] = xR + blend * (lpR - xR);
+        } else {
+          lpL = xL;
+          lpR = xR;
+        }
+      }
+    },
+  };
+}

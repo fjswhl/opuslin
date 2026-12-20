@@ -8,7 +8,7 @@ import {
   type WrittenRest,
 } from './expression';
 import type { PerformanceMarks, ScoreMark } from './types';
-import { indexHolds } from './holds';
+import { indexHolds, metronomeMidi } from './holds';
 
 interface EventNote {
   staff: string;
@@ -28,8 +28,9 @@ export function lilyExpression(midi: Midi, source: string, text: string): Perfor
   const heading = music.match(/\bpiece\s*=\s*"([^"]+)"/)?.[1];
   // LilyPond emits a default 60 QPM even for a text-only tempo. A real
   // metronome mark (including an explicit 60) always takes priority.
-  const estimateTempo =
-    midi.header.tempos.every((t) => t.bpm === 60) && !/tempoWholesPerMinute|\\tempo\b[^\n]*?\d+\.*\s*=/.test(music);
+  const hasNumericTempo = /tempoWholesPerMinute|\\tempo\b[^\n]*?\d+\.*\s*=/.test(music);
+  if (hasNumericTempo) metronomeMidi.add(midi);
+  const estimateTempo = midi.header.tempos.every((t) => t.bpm === 60) && !hasNumericTempo;
   const lastRest = new Map<number, WrittenRest>();
   const written = new Map<number, EventNote[]>();
   const previous = new Map<string, EventNote>();

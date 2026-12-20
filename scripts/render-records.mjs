@@ -7,7 +7,7 @@ import { gzipSync, gunzipSync } from 'node:zlib';
 import { createServer } from 'vite';
 import tone from '@tonejs/midi';
 import { audioToWav } from 'spessasynth_core';
-import { rate, recordingPiano } from './record-piano.mjs';
+import { createUnaCordaVelvetShaper, rate, recordingPiano } from './record-piano.mjs';
 import { albums } from '../src/store/featured.ts';
 import { lilyEditions } from './lily-editions.mjs';
 
@@ -32,7 +32,7 @@ async function render(record) {
   const { lilyExpression } = await engine('performance/lilyExpression');
   const { renderPerformance, defaultArpeggioMs } = await engine('performance/render');
   const { naturalStyle } = await engine('performance/interpretation');
-  const { releaseChannel } = await engine('performance/playback');
+  const { pianoChannel } = await engine('performance/playback');
   const { listeningSeed } = await engine('performance/listening');
   const { digest, data } = JSON.parse(gunzipSync(await readFile('src/assets/listening/' + id + '.take.bin')));
   const source = sources.get(id);
@@ -49,11 +49,13 @@ async function render(record) {
   const take = renderPerformance(data, listeningSeed, score, rolls[id] ?? [], defaultArpeggioMs, ornaments, naturalStyle);
   const { restoredNotes: notes, restoredDuration } = take;
   const synth = await recordingPiano();
+  const velvet = createUnaCordaVelvetShaper(rate);
   const events = notes.flatMap(n => {
-    const ch = releaseChannel(n);
+    const ch = pianoChannel(n);
+    const uc = (n.unaCorda ?? 0) >= 0.45 ? 1 : 0;
     return [
-      { frame: Math.max(0, Math.round(n.s * rate)), ch, pitch: n.p, velocity: n.v },
-      { frame: Math.round((n.s + Math.max(.06, n.d)) * rate), ch, pitch: n.p, velocity: 0 },
+      { frame: Math.max(0, Math.round(n.s * rate)), ch, pitch: n.p, velocity: n.v, ucDelta: uc },
+      { frame: Math.round((n.s + Math.max(.06, n.d)) * rate), ch, pitch: n.p, velocity: 0, ucDelta: -uc },
     ];
   }).sort((a, b) => a.frame - b.frame || a.velocity - b.velocity);
   const length = Math.ceil((restoredDuration + 3) * rate);
@@ -61,11 +63,14 @@ async function render(record) {
   let index = 0;
   for (let i = 0; i < length; i += 128) {
     while (index < events.length && events[index].frame <= i) {
-      const { ch, pitch, velocity } = events[index++];
+      const { ch, pitch, velocity, ucDelta } = events[index++];
       if (velocity) synth.noteOn(ch, pitch, velocity);
       else synth.noteOff(ch, pitch);
+      if (ucDelta) velvet.delta(ucDelta);
     }
-    synth.process(...channels, i, Math.min(128, length - i));
+    const blockLen = Math.min(128, length - i);
+    synth.process(...channels, i, blockLen);
+    velvet.process(channels, i, blockLen);
   }
   let peak = 0;
   for (const channel of channels) for (const sample of channel) peak = Math.max(peak, Math.abs(sample));

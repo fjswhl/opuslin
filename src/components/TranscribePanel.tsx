@@ -658,7 +658,7 @@ export default function TranscribePanel({
           ? DEFAULT_TIMBRE_ID
           : activeTimbreId;
       if (!pianoPlayer.ready || pianoPlayer.activePresetId !== targetTimbre) {
-        await switchTimbre(targetTimbre);
+        await switchTimbre(targetTimbre, false);
       }
       pianoPlayer.setTrack(sess.playableNotes, sess.durationSec);
     },

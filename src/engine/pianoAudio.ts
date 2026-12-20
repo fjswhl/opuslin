@@ -1,7 +1,10 @@
 import { isCompactAudioDevice, playbackContext } from './playbackContext';
 import { loadKeyBank, type KeyBank } from './keyBank';
 import { finishStart } from '../store/playbackMetrics';
-import { releaseCC, releaseChannel } from './performance/playback';
+import {
+  pianoChannel,
+  releaseCC,
+} from './performance/playback';
 import { LocalizedError, t, message, type DisplayText } from '../i18n';
 import { Midi } from '@tonejs/midi';
 import { releaseUrl, soundfonts } from './assetRelease';
@@ -175,13 +178,13 @@ export const PIANO_PRESETS: PianoPresetSpec[] = [
     sizeLabel: '3.8 MB',
   },
   {
-    id: 'nice_steinway_v38',
-    get name() { return t("Nice Steinway v3.8 音乐会三角（21 MB）"); },
-    shortName: 'Nice Steinway v3.8',
-    get desc() { return t("多力度立体声音乐会施坦威采样（SF3），音色温润细腻"); },
+    id: 'ny_steinway_b_mellow',
+    get name() { return t("纽约施坦威 Model B 温润版（20 MB）"); },
+    shortName: 'NY Steinway B',
+    get desc() { return t("7 力度层纽约施坦威 Model B 立体声采样（SF3），温润细腻、动态均匀"); },
     engine: 'sf2',
     sf2Url: releaseUrl(soundfonts.nice),
-    sizeLabel: '21 MB',
+    sizeLabel: '20 MB',
   },
   {
     id: 'chateau_grand_v22',
@@ -232,8 +235,9 @@ export const PIANO_PRESETS: PianoPresetSpec[] = [
 /** Multi-instrument General MIDI preset (128 instruments + drums). */
 export const GM_TIMBRE_ID = 'musescore_general_gm';
 
-/** Timbre preselected on first load: compact SF3 Abbey Road Steinway D (~3.8 MB). */
+/** Timbre preselected on load: Abbey Road Steinway D (~3.8 MB SF3). */
 export const DEFAULT_TIMBRE_ID = 'abbey_steinway_d';
+
 export const DEFAULT_TIMBRE =
   PIANO_PRESETS.find((preset) => preset.id === DEFAULT_TIMBRE_ID) ?? PIANO_PRESETS[0];
 
@@ -477,9 +481,9 @@ export class StudioGrandPianoPlayer {
       const monitor = ctx.createGain();
       monitor.gain.value = 10 ** (2.5 / 20);
       const limiter = ctx.createDynamicsCompressor();
-      limiter.threshold.value = -10;
-      limiter.knee.value = 14;
-      limiter.ratio.value = 3.0;
+      limiter.threshold.value = -6.5;
+      limiter.knee.value = 11;
+      limiter.ratio.value = 2.2;
       limiter.attack.value = 0.005;
       limiter.release.value = 0.18;
 
@@ -930,7 +934,8 @@ export class StudioGrandPianoPlayer {
     presetId: string,
     onStatus?: (loading: boolean, text: DisplayText) => void,
   ): Promise<PianoPresetSpec> {
-    const spec = PIANO_PRESETS.find((p) => p.id === presetId) ?? DEFAULT_TIMBRE;
+    const resolvedId = presetId === 'nice_steinway_v38' ? 'ny_steinway_b_mellow' : presetId;
+    const spec = PIANO_PRESETS.find((p) => p.id === resolvedId) ?? DEFAULT_TIMBRE;
     const gen = ++this.loadGeneration;
     this.activePresetId = spec.id;
     this.releaseAll();
@@ -952,9 +957,8 @@ export class StudioGrandPianoPlayer {
     // SF2/SF3 preset via buffered Web Worker Synthesizer
     this.ready = false;
     const isMulti = Boolean(spec.multiChannel);
-    const cached = this.sf2Bank?.id === spec.id ? this.sf2Bank.buffer : undefined;
-    if (cached) {
-      await this.activateSf2Buffer(spec.id, cached, () => spec.shortName, onStatus, isMulti, gen);
+    if (this.sf2Bank?.id === spec.id) {
+      await this.activateSf2Buffer(spec.id, this.sf2Bank.buffer, () => spec.shortName, onStatus, isMulti, gen);
       return spec;
     }
 
@@ -1431,14 +1435,14 @@ export class StudioGrandPianoPlayer {
 
       const isMultiRender = this.activeMultiChannel && notes.some((n) => (n.ch ?? 0) !== 0 || (n.prog ?? 0) !== 0);
       let midiBytes: Uint8Array;
-      const partialPedal = !this.activeMultiChannel && notes.some(n => releaseChannel(n) > 0);
+      const partialPedal = !this.activeMultiChannel && notes.some((n) => pianoChannel(n) > 0);
       if (isMultiRender || partialPedal) {
         const midi = new Midi();
         midi.header.setTempo(120);
         const byChan = new Map<string, SimpleNote[]>();
         for (const n of notes) {
           if (partialPedal && n.ch === 9) continue;
-          const key = partialPedal ? releaseChannel(n) + ':0' : `${n.ch ?? 0}:${n.prog ?? 0}`;
+          const key = partialPedal ? pianoChannel(n) + ':0' : `${n.ch ?? 0}:${n.prog ?? 0}`;
           let arr = byChan.get(key);
           if (!arr) { arr = []; byChan.set(key, arr); }
           arr.push(n);
@@ -1448,8 +1452,9 @@ export class StudioGrandPianoPlayer {
           const tr = midi.addTrack();
           tr.channel = Number(chStr);
           if (tr.channel !== 9) tr.instrument.number = Number(progStr);
-          if (partialPedal && tr.channel)
+          if (partialPedal && tr.channel > 0 && tr.channel < releaseCC.length) {
             tr.addCC({ number: 72, ticks: 0, value: releaseCC[tr.channel] / 127 });
+          }
           for (const n of list) {
             tr.addNote({
               midi: Math.max(0, Math.min(127, Math.round(n.p))),

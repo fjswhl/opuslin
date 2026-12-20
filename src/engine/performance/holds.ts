@@ -13,6 +13,8 @@ export interface WrittenHold {
   tied: boolean;
 }
 export const holdsByScore = new WeakMap<Midi, WrittenHold[]>();
+/** Tracks scores whose MusicXML `<metronome>` or LilyPond `\tempo` gave an explicit numeric BPM. */
+export const metronomeMidi = new WeakSet<Midi>();
 
 export function indexHolds(score: Midi, marks?: PerformanceMarks) {
   const notes = score.tracks.flatMap(track => track.notes).sort((a, b) => a.ticks - b.ticks || a.midi - b.midi);

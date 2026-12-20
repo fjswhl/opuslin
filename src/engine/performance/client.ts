@@ -1,5 +1,6 @@
 import type { Midi } from '@tonejs/midi';
 import { velocityFeature } from './expression';
+import { metronomeMidi } from './holds';
 import type { Backend, InputNote, ModelScore, Performance, Progress, RenderRequest, PerformanceMarks, Update } from './types';
 
 export function modelScore(midi: Midi, composer = '', marks?: PerformanceMarks): ModelScore {
@@ -49,6 +50,7 @@ export function modelScore(midi: Midi, composer = '', marks?: PerformanceMarks):
   return {
     notes,
     composer,
+    hasMetronome: metronomeMidi.has(midi),
     pedals: midi.tracks
       .flatMap((tr) => [
         ...(tr.controlChanges[64] ?? []).map((cc) => ({

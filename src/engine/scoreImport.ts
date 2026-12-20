@@ -18,7 +18,7 @@ import { collectOrnaments, readXmlOrnament, type Ornament, type ScoreOrnament } 
 import type { Note } from '@tonejs/midi/dist/Note';
 import { addWords, applyDirections, completePhrases, wordTempo, type Direction, type WrittenRest } from './performance/expression';
 import type { PerformanceMarks, ScoreMark } from './performance/types';
-import { indexHolds } from './performance/holds';
+import { indexHolds, metronomeMidi } from './performance/holds';
 
 export type ImportedFormat = 'midi' | 'musicxml';
 
@@ -625,6 +625,7 @@ export async function parseMusicXmlFile(file: File): Promise<ImportedScoreData> 
   let tremoloPair = 0;
   const tempos: Array<{ ticks: number; bpm: number }> = [];
   let hasExplicitTempo = false;
+  let hasPrintedMetronome = false;
   const staves = new Map<string, number>();
   staffByMidi.set(midi, staves);
   const timeSigs: Array<{ ticks: number; timeSignature: number[] }> = [];
@@ -734,6 +735,7 @@ export async function parseMusicXmlFile(file: File): Promise<ImportedScoreData> 
           const words = Array.from(child.querySelectorAll('direction-type > words'))
             .map(el => el.textContent?.trim()).join(' ');
           if (pIdx === 0) {
+            if (child.querySelector('metronome')) hasPrintedMetronome = true;
             const number = tag === 'sound' ? parseFloat(child.getAttribute('tempo') ?? '') : directionTempo(child);
             if (Number.isFinite(number) && number > 0) hasExplicitTempo = true;
             const bpm = Number.isFinite(number) && number > 0 ? number : wordTempo(words);
@@ -1052,6 +1054,7 @@ export async function parseMusicXmlFile(file: File): Promise<ImportedScoreData> 
     midi.header.timeSignatures.push({ ticks: 0, timeSignature: [4, 4] });
   }
   midi.header.update();
+  if (hasPrintedMetronome) metronomeMidi.add(midi);
   indexHolds(midi, performanceMarks);
   const ornaments = collectOrnaments(midi, ornamentMarks, composer ?? '', note => voices.get(note) ?? '');
 

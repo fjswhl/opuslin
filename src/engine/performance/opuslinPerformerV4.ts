@@ -6,6 +6,7 @@ import {
   OPUSLIN_V3_MAX_BARS,
   OPUSLIN_V3_NUM_STYLES,
 } from './opuslinPerformerV3';
+import { calibrateConcertTempo } from './tempoCalibrator';
 import type { ModelScore, Pedal, Performance, Progress, TempoAnchor } from './types';
 
 export const OPUSLIN_V4_FEATURE_DIM = 80;
@@ -153,10 +154,14 @@ export function decodeOpuslinV4Performance(
   spans: Array<[number, number]>,
   features: Float32Array,
   globalTempoBias = 0.0,
+  barFeatures?: Float32Array,
+  nBars = 0,
 ): Performance {
   const notes = score.notes;
   const n = notes.length;
   const gCount = spans.length;
+  const cal = barFeatures && nBars > 0 ? calibrateConcertTempo(score, features, barFeatures, nBars) : null;
+  const calScale = cal?.applied ? cal.scale : 1.0;
 
   const gQ = new Float64Array(gCount);
   const gRefSpq = new Float64Array(gCount);
@@ -172,7 +177,7 @@ export function decodeOpuslinV4Performance(
     const [s, e] = spans[g];
     const sz = e - s;
     gQ[g] = notes[s].quarter;
-    gRefSpq[g] = 60 / clamp(notes[s].bpm || 100, 30, 260);
+    gRefSpq[g] = 60 / (clamp(notes[s].bpm || 100, 30, 260) * calScale);
     let lt = 0;
     let pd = 0;
     let pl = 0;
@@ -258,7 +263,7 @@ export function decodeOpuslinV4Performance(
     const writtenSpan =
       notes[s].estimatedTempo || notes[spans[g + 1][0]].estimatedTempo
         ? dq * gRefSpq[g]
-        : Math.max(0, notes[spans[g + 1][0]].s - notes[s].s);
+        : Math.max(0, notes[spans[g + 1][0]].s - notes[s].s) / calScale;
     const silentQ = Math.max(0, gQ[g + 1] - soundingUntilQ);
     const restSec = dq > 0 ? (writtenSpan * Math.min(dq, silentQ)) / dq : 0;
     const breathSec = gHold[g] ? restSec : Math.min(restSec, gRefSpq[g]) * 0.65;
@@ -888,5 +893,5 @@ export async function opuslinPerformerV4(
     for (let c = 0; c < OPUSLIN_V4_TARGET_DIM; c++) accum[off + c] *= inv;
   }
 
-  return decodeOpuslinV4Performance(score, accum, spans, features, globalTempoBias);
+  return decodeOpuslinV4Performance(score, accum, spans, features, globalTempoBias, barFeatures, nBars);
 }

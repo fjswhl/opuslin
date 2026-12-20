@@ -3,7 +3,7 @@
  *
  * Targets:
  *   abbey       -> public/soundfonts/abbey_steinway_d.sf3   (Abbey Steinway D, ~3.8 MB)
- *   nice        -> public/soundfonts/nice_steinway_v38.sf3  (Nice Steinway v3.8, ~20.7 MB)
+ *   nice        -> public/soundfonts/ny_steinway_b_mellow.sf3 (NY Steinway Model B Mellow v5.2, 7 vel layers, ~19.7 MB)
  *   chateau     -> public/soundfonts/chateau_grand_v22.sf3  (Chateau Grand v2.2, ~23.9 MB)
  *   fazioli     -> public/soundfonts/fazioli_f308.sf3       (Fazioli F308, ~28.4 MB)
  *   salamander  -> public/soundfonts/salamander_c5.sf3      (Yamaha C5 Salamander v3, 8 vel layers, ~22.7 MB, CC BY 3.0)
@@ -661,10 +661,20 @@ async function buildSplendid() {
 // ============================================================================
 // Optional utility: Compress an existing SF2 into SF3 using parallel ffmpeg
 // ============================================================================
-async function compressExistingSf2(inFile, outFile) {
+async function compressExistingSf2(inFile, outFile, { promoteProgram = null, bankName = null } = {}) {
   console.log(`\n=== Compressing ${path.basename(inFile)} -> ${path.basename(outFile)} (q=${vorbisQuality}) ===`);
   const raw = await fs.readFile(inFile);
   const bank = SoundBankLoader.fromArrayBuffer(raw.buffer.slice(raw.byteOffset, raw.byteOffset + raw.byteLength));
+  if (typeof promoteProgram === 'number' && promoteProgram > 0) {
+    const p0 = bank.presets.find((p) => p.program === 0);
+    const pTarget = bank.presets.find((p) => p.program === promoteProgram);
+    if (p0 && pTarget) {
+      p0.program = promoteProgram;
+      pTarget.program = 0;
+      bank.presets.sort((a, b) => a.program - b.program);
+    }
+  }
+  if (bankName) bank.soundBankInfo.name = bankName;
   const samples = bank.samples.filter((s) => !s.isCompressed);
   await runPool(
     samples,
@@ -685,9 +695,11 @@ const SF2_SOURCES = {
     url: 'https://huggingface.co/datasets/projectlosangeles/soundfonts4u/resolve/main/Abbey-Steinway-D-v1.9.sf2',
   },
   nice: {
-    sf2: 'nice_steinway_v38.sf2',
-    sf3: 'nice_steinway_v38.sf3',
-    url: 'https://huggingface.co/datasets/projectlosangeles/soundfonts4u/resolve/main/Nice-Steinway-v3.8.sf2',
+    sf2: 'dore_ny_steinway_b_v52.sf2',
+    sf3: 'ny_steinway_b_mellow.sf3',
+    url: 'https://huggingface.co/datasets/projectlosangeles/soundfonts4u/resolve/main/Dore%20Mark%27s%20NY%20S%26S%20Model%20B-v5.2.sf2',
+    promoteProgram: 2,
+    bankName: 'NY Steinway Model B Mellow v5.2 (Opuslin SF3)',
   },
   chateau: {
     sf2: 'chateau_grand_v22.sf2',
@@ -720,7 +732,7 @@ async function buildFromUpstreamSf2(key) {
     await fs.writeFile(cachedSf2, Buffer.from(await resp.arrayBuffer()));
     srcPath = cachedSf2;
   }
-  return compressExistingSf2(srcPath, path.join(outDir, spec.sf3));
+  return compressExistingSf2(srcPath, path.join(outDir, spec.sf3), spec);
 }
 
 if (compressPair) {

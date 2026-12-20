@@ -244,7 +244,7 @@ export interface StudioState {
   setBatchCount: (v: number) => void;
   setArpMs: (v: number) => void;
 
-  switchTimbre: (presetId: string) => Promise<void>;
+  switchTimbre: (presetId: string, userInitiated?: boolean) => Promise<void>;
   importCustomSf2: (file: File) => Promise<void>;
   switchHallIr: (hallId: string) => Promise<void>;
   setReverbWet: (v: number) => void;
@@ -376,11 +376,18 @@ export const useStudioStore = create<StudioState>((set, get) => {
           const pedal =
             ch === 9
               ? []
-              : (track.controlChanges[64] ?? []).map((cc) => ({
-                  number: 64 as const,
-                  time: cc.time,
-                  value: Math.round(cc.value * 127),
-                }));
+              : [
+                  ...(track.controlChanges[64] ?? []).map((cc) => ({
+                    number: 64 as const,
+                    time: cc.time,
+                    value: Math.round(cc.value * 127),
+                  })),
+                  ...(track.controlChanges[67] ?? []).map((cc) => ({
+                    number: 67 as const,
+                    time: cc.time,
+                    value: Math.round(cc.value * 127),
+                  })),
+                ];
           const continuous =
             track.name === takeModelNames.rubato ||
             track.name === takeModelNames.virtuosonet ||
@@ -472,12 +479,12 @@ export const useStudioStore = create<StudioState>((set, get) => {
       });
       if (isMultiInstrument) {
         if (st.activeTimbreId !== GM_TIMBRE_ID || (!st.pianoReady && !st.pianoLoading)) {
-          void st.switchTimbre(GM_TIMBRE_ID);
+          void st.switchTimbre(GM_TIMBRE_ID, false);
         }
       } else if (st.activeTimbreId === GM_TIMBRE_ID) {
-        void st.switchTimbre(DEFAULT_TIMBRE_ID);
+        void st.switchTimbre(DEFAULT_TIMBRE_ID, false);
       } else if (!st.pianoReady && !st.pianoLoading) {
-        void st.switchTimbre(st.activeTimbreId);
+        void st.switchTimbre(st.activeTimbreId, false);
       }
     },
     openGeneration: async id => {
@@ -520,7 +527,7 @@ export const useStudioStore = create<StudioState>((set, get) => {
         if (mixer.activeHallId !== previous.activeHallId) await get().switchHallIr(mixer.activeHallId);
         if (mixer.customFile) await get().importCustomSf2(mixer.customFile);
         else if (!pianoPlayer.ready || pianoPlayer.activePresetId !== mixer.activeTimbreId)
-          await get().switchTimbre(mixer.activeTimbreId);
+          await get().switchTimbre(mixer.activeTimbreId, false);
         return true;
       } catch (error) {
         set({ errorMsg: errorText(error) });
@@ -597,7 +604,7 @@ export const useStudioStore = create<StudioState>((set, get) => {
       st2: { status: 'idle', stat: message("待运行") },
       st3: { status: 'idle', stat: message("待运行") },
       st4: { status: 'idle', stat: message("待运行") },
-      st5: { status: 'idle', stat: () => DEFAULT_TIMBRE.shortName },
+      st5: { status: 'idle', stat: () => specShort(get().activeTimbreId) },
     },
 
     ornaments: [],
@@ -675,11 +682,15 @@ export const useStudioStore = create<StudioState>((set, get) => {
       }
     },
 
-    switchTimbre: async (presetId) => {
+    switchTimbre: async (presetId, _userInitiated = true) => {
       const wasPlaying = pianoPlayer.isPlaying && !get().liveActive;
       const curT = pianoPlayer.getCurrentTime();
       if (wasPlaying) pianoPlayer.pause();
-      set({ activeTimbreId: presetId, pianoLoading: true, pianoReady: false });
+      set({
+        activeTimbreId: presetId,
+        pianoLoading: true,
+        pianoReady: false,
+      });
       try {
         const spec = await pianoPlayer.loadPreset(presetId, (loading, text) => {
           set((s) => ({
