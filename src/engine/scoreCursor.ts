@@ -97,9 +97,10 @@ export function animateCursor(system: SVGSVGElement, line: SVGSVGElement, path: 
 
   function align() {
     if (!scale) return;
-    // A paused score has no pending animation. A seek paints its exact
-    // position immediately, even if the browser finishes all animations.
-    if (origin === null || path.length === 1) {
+    // A paused score (or inactive document timeline) has no pending animation.
+    // A seek paints its exact position immediately, even if the browser finishes all animations.
+    const tlNow = Number(document.timeline?.currentTime ?? 0);
+    if (origin === null || path.length === 1 || !(tlNow > 0)) {
       animation?.cancel();
       animation = undefined;
       line.style.transform = `translateX(${cursorX(path, seconds) * scale}px)`;
@@ -108,7 +109,8 @@ export function animateCursor(system: SVGSVGElement, line: SVGSVGElement, path: 
     animation ??= line.animate(keyframes(path, scale), {
       duration: path.at(-1)!.start * 1000 - startMs, fill: 'both',
     });
-    animation.startTime = origin + startMs;
+    // Compensate any skew between document.timeline.currentTime and performance.now().
+    animation.startTime = origin + (tlNow - performance.now()) + startMs;
   }
 
   // A small, independent SVG keeps the engraved page out of the moving layer.
@@ -133,7 +135,7 @@ export function animateCursor(system: SVGSVGElement, line: SVGSVGElement, path: 
   resize();
   return {
     sync(time: number, playbackOrigin: number | null) {
-      if (origin === playbackOrigin && (origin !== null || seconds === time)) return;
+      if (origin === playbackOrigin && (origin !== null ? (animation !== undefined || path.length === 1) : seconds === time)) return;
       origin = playbackOrigin;
       seconds = time;
       align();

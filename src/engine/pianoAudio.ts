@@ -285,6 +285,7 @@ export class StudioGrandPianoPlayer {
   private clockSongSec = 0;
   private clockAudioSec = 0;
   private cachedOriginMs: number | null = null;
+  private originSpeakerCalibrated = false;
   private idleSuspendTimer: number | null = null;
   private clockListeners = new Set<() => void>();
 
@@ -338,6 +339,47 @@ export class StudioGrandPianoPlayer {
       try {
         listener();
       } catch { /* ignore subscriber errors */ }
+    }
+  }
+
+  private estimateSpeakerOriginMs(
+    ctx: AudioContext | null,
+    audioTime: number,
+    songSec: number,
+  ): { originMs: number; calibrated: boolean } {
+    const perfNow = performance.now();
+    if (!ctx) return { originMs: perfNow - songSec * 1000, calibrated: false };
+    const ts = typeof ctx.getOutputTimestamp === 'function' ? ctx.getOutputTimestamp() : null;
+    // After AudioContext.suspend() -> resume(), Chromium can transiently return a
+    // stale pre-suspend performanceTime (tens or hundreds of seconds in the past)
+    // until the first fresh hardware callback arrives. Guard freshness strictly.
+    const tsFresh = Boolean(
+      ts &&
+      ts.performanceTime &&
+      ts.contextTime &&
+      ts.performanceTime > 0 &&
+      ts.contextTime > 0 &&
+      Math.abs(ts.performanceTime - perfNow) < 400 &&
+      Math.abs(ctx.currentTime - ts.contextTime) < 0.6,
+    );
+    if (tsFresh && ts) {
+      const speakerPerfMs = ts.performanceTime! + (audioTime - ts.contextTime!) * 1000;
+      return { originMs: speakerPerfMs - songSec * 1000, calibrated: true };
+    }
+    const outLat = Math.min(0.4, Math.max(0, ctx.outputLatency || 0));
+    const speakerPerfMs = perfNow + (audioTime - ctx.currentTime + outLat) * 1000;
+    return { originMs: speakerPerfMs - songSec * 1000, calibrated: false };
+  }
+
+  private updateOriginFromClock(ctx: AudioContext | null, audioTime: number, songSec: number) {
+    const { originMs, calibrated } = this.estimateSpeakerOriginMs(ctx, audioTime, songSec);
+    if (
+      this.cachedOriginMs === null ||
+      (calibrated && !this.originSpeakerCalibrated) ||
+      Math.abs(originMs - this.cachedOriginMs) > 30
+    ) {
+      this.cachedOriginMs = originMs;
+      if (calibrated) this.originSpeakerCalibrated = true;
     }
   }
 
@@ -592,21 +634,7 @@ export class StudioGrandPianoPlayer {
           this.streamClockReady = true;
           this.clockSongSec = msg.songSec;
           this.clockAudioSec = msg.audioTime;
-          const activeCtx = this.ctx;
-          let speakerPerfMs = performance.now();
-          if (activeCtx) {
-            const ts = typeof activeCtx.getOutputTimestamp === 'function' ? activeCtx.getOutputTimestamp() : null;
-            if (ts && ts.performanceTime && ts.contextTime) {
-              speakerPerfMs = ts.performanceTime + (msg.audioTime - ts.contextTime) * 1000;
-            } else {
-              const outLat = Math.min(0.4, Math.max(0, activeCtx.outputLatency || 0));
-              speakerPerfMs = performance.now() + (msg.audioTime - activeCtx.currentTime + outLat) * 1000;
-            }
-          }
-          const estOrigin = speakerPerfMs - msg.songSec * 1000;
-          if (this.cachedOriginMs === null || Math.abs(estOrigin - this.cachedOriginMs) > 35) {
-            this.cachedOriginMs = estOrigin;
-          }
+          this.updateOriginFromClock(this.ctx, msg.audioTime, msg.songSec);
         } else if (msg.type === 'ended') {
           this.stop(true);
           this.onEnd?.();
@@ -859,7 +887,12 @@ export class StudioGrandPianoPlayer {
       }
       return this.clockSongSec + Math.max(0, (this.ctx?.currentTime ?? this.clockAudioSec) - this.clockAudioSec);
     }
-    return this.offsetSec + Math.max(0, (this.ctx?.currentTime ?? this.startAudioSec) - this.startAudioSec);
+    const rawPreview = this.offsetSec + Math.max(0, (this.ctx?.currentTime ?? this.startAudioSec) - this.startAudioSec);
+    if (this.cachedOriginMs !== null) {
+      const heard = (performance.now() - this.cachedOriginMs) / 1000;
+      return Math.max(this.offsetSec, Math.min(rawPreview + 0.15, heard));
+    }
+    return rawPreview;
   }
 
   // The document animation timeline shares performance.now()'s time origin.
@@ -883,6 +916,7 @@ export class StudioGrandPianoPlayer {
     this.streamGeneration++;
     this.streamClockReady = false;
     this.cachedOriginMs = null;
+    this.originSpeakerCalibrated = false;
 
     if (this.ctx) {
       const now = this.ctx.currentTime;
@@ -945,6 +979,7 @@ export class StudioGrandPianoPlayer {
       this.clockSongSec = this.offsetSec;
       this.clockAudioSec = ctx.currentTime;
       this.cachedOriginMs = null;
+      this.originSpeakerCalibrated = false;
       this.isPlaying = true;
       this.streamNode!.port.postMessage({ type: 'start', generation: gen });
       worker.postMessage({ type: 'play', generation: gen, offsetSec: this.offsetSec, liveStream });
@@ -973,8 +1008,11 @@ export class StudioGrandPianoPlayer {
 
     this.lastScheduledSec = this.offsetSec - 0.02;
     this.startAudioSec = ctx.currentTime + 0.015;
-    this.cachedOriginMs = performance.now() + 15 - this.offsetSec * 1000;
+    this.cachedOriginMs = null;
+    this.originSpeakerCalibrated = false;
+    this.updateOriginFromClock(ctx, this.startAudioSec, this.offsetSec);
     this.isPlaying = true;
+    this.notifyClock();
 
     const LOOKAHEAD = 0.28;
     const INTERVAL_MS = 40;
@@ -984,6 +1022,7 @@ export class StudioGrandPianoPlayer {
       if (!this.isPlaying || !this.ctx || !this.dryBus) return;
       const nowAudio = this.ctx.currentTime;
       const songSec = this.offsetSec + Math.max(0, nowAudio - this.startAudioSec);
+      this.updateOriginFromClock(this.ctx, this.startAudioSec, this.offsetSec);
       const horizon = songSec + LOOKAHEAD;
 
       while (held.length || (this.nextIdx < this.notes.length && this.notes[this.nextIdx].s <= horizon)) {
