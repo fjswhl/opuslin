@@ -4,6 +4,7 @@ import { getPreset, label, composerName, type ScorePreset } from '../engine/pres
 import { isDirectScoreFile, parseDirectScoreFile } from '../engine/scoreFormat';
 import type { ImportedScoreData } from '../engine/scoreImport';
 import { nextPlaybackMode, readPlaybackMode, savePlaybackMode } from '../engine/playlist';
+import { currentPage, editorHref, editorPageId, editorStartTime, replaceUrl } from '../navigation';
 
 import type { KeyChoice } from '../engine/modes';
 import type { Transposition } from '../engine/transpose';
@@ -79,11 +80,19 @@ interface ScoreState {
   pipelineBusy: boolean;
   playOnReady: boolean;
   startAtScoreTime?: number;
+  startAtPlaybackTime?: number;
   albumPlayback?: AlbumPlayback;
   playbackMode: PlaybackMode;
   setPlaybackMode: (mode: PlaybackMode) => void;
   cyclePlaybackMode: () => PlaybackMode;
-  selectPreset: (id: string, play?: boolean, albumPlayback?: AlbumPlayback, startAtScoreTime?: number, requestedShift?: KeyChoice) => Promise<void>;
+  selectPreset: (
+    id: string,
+    play?: boolean,
+    albumPlayback?: AlbumPlayback,
+    startAtScoreTime?: number,
+    requestedShift?: KeyChoice,
+    startAtPlaybackTime?: number,
+  ) => Promise<void>;
   importFile: (file: File, requestedShift?: KeyChoice) => Promise<boolean>;
 }
 
@@ -113,7 +122,8 @@ export const useScoreStore = create<ScoreState>((set, get) => ({
 
   async importFile(file, requestedShift) {
     const request = ++revision;
-    set({ transposition: undefined, requestedShift, openTranspose: false, loading: true, error: '', playOnReady: false, albumPlayback: undefined, startAtScoreTime: undefined });
+    if (currentPage() === 'editor') replaceUrl('/editor');
+    set({ transposition: undefined, requestedShift, openTranspose: false, loading: true, error: '', playOnReady: false, albumPlayback: undefined, startAtScoreTime: undefined, startAtPlaybackTime: undefined });
     try {
       if (isDirectScoreFile(file.name)) {
         const parsed = await parseDirectScoreFile(file);
@@ -152,9 +162,10 @@ export const useScoreStore = create<ScoreState>((set, get) => ({
     }
   },
 
-  async selectPreset(id, play = false, albumPlayback, startAtScoreTime, requestedShift) {
+  async selectPreset(id, play = false, albumPlayback, startAtScoreTime, requestedShift, startAtPlaybackTime) {
     const request = ++revision;
     if (albumPlayback?.mode) savePlaybackMode(albumPlayback.mode);
+    if (currentPage() === 'editor') replaceUrl(editorHref(id));
     set((state) => ({
       transposition: undefined,
       requestedShift,
@@ -167,6 +178,7 @@ export const useScoreStore = create<ScoreState>((set, get) => ({
       playOnReady: play,
       albumPlayback,
       startAtScoreTime,
+      startAtPlaybackTime,
       playbackMode: albumPlayback?.mode ?? state.playbackMode,
     }));
     try {
@@ -185,3 +197,28 @@ export const useScoreStore = create<ScoreState>((set, get) => ({
     }
   },
 }));
+
+export function followEditorLink(id = editorPageId(), search = location.search) {
+  if (!id) return false;
+  const time = editorStartTime(search);
+  const state = useScoreStore.getState();
+  const same =
+    state.selectedPresetId === id &&
+    (state.loading ||
+      Boolean(state.lyCode) ||
+      Boolean(state.importedScore) ||
+      state.selectedPreset?.id === id ||
+      Boolean(state.error));
+  if (!same) {
+    void state.selectPreset(id, false, undefined, undefined, undefined, time);
+    return true;
+  }
+  if (time !== undefined) {
+    useScoreStore.setState({ startAtPlaybackTime: time });
+  }
+  const canonical = editorHref(id);
+  if (location.pathname + location.search !== canonical) {
+    replaceUrl(canonical);
+  }
+  return true;
+}

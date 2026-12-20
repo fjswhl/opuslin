@@ -8,22 +8,25 @@ import './scoreBook.css';
 import { App } from './App';
 import { startPwa } from './components/AppAvailability';
 import { initLocale } from './i18n';
-import { NAVIGATE_EVENT, navigate, normalizeInitialUrl } from './navigation';
+import { NAVIGATE_EVENT, currentPage, editorHref, editorStartTime, navigate, normalizeInitialUrl } from './navigation';
 import { recordHref } from './store/listeningHistory';
 import { useRecords } from './store/recordPlayer';
 import { sharedKey } from './store/scoreKeys';
-import { useScoreStore } from './store/useScoreStore';
+import { followEditorLink, useScoreStore } from './store/useScoreStore';
 
 normalizeInitialUrl(() => recordHref(useRecords.getState().index));
 
 function openKeyLink(notify: boolean) {
   const key = sharedKey(location.pathname) ?? sharedKey(location.hash);
   if (!key) return;
-  if (notify) navigate('/editor', { replace: true });
-  else history.replaceState(history.state, '', '/editor');
-  void useScoreStore.getState().selectPreset(key.id, false, undefined, undefined, key.choice);
+  const time = editorStartTime(location.search);
+  const target = editorHref(key.id);
+  if (notify) navigate(target, { replace: true });
+  else history.replaceState(history.state, '', target);
+  void useScoreStore.getState().selectPreset(key.id, false, undefined, undefined, key.choice, time);
 }
 openKeyLink(false);
+if (currentPage() === 'editor') followEditorLink();
 const handleKeyLink = () => openKeyLink(true);
 window.addEventListener('popstate', handleKeyLink);
 window.addEventListener('hashchange', handleKeyLink);

@@ -8,6 +8,7 @@ import {
   composerPageId,
   currentPage,
   currentUrl,
+  editorPageId,
   isAppRoute,
   legacyHashToUrl,
   navigate,
@@ -31,6 +32,7 @@ export function readRoute() {
     albumId: albumPageId(pathname),
     composerId: composerPageId(pathname),
     workId: workPageId(pathname),
+    editorId: editorPageId(pathname),
     shareId: sharedTake(pathname),
   };
 }

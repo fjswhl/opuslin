@@ -2,12 +2,12 @@ import { AudioLines, LibraryBig, Music2 } from 'lucide-react';
 import { DEFAULT_TIMBRE_ID, PREVIEW_TIMBRE_ID } from '../engine/pianoAudio';
 import { unpackNotation } from '../engine/savedNotation';
 import { t, display, errorText, type DisplayText } from '../i18n';
-import { currentPage, navigate, standRoute } from '../navigation';
+import { currentPage, editorHref, editorPageId, isPublicScoreId, navigate, replaceUrl, standRoute } from '../navigation';
 import { Suspense, useEffect, useState } from 'react';
 import { Alert, AlertDescription } from './ui/alert';
 import { Button } from './ui/button';
 import { Card } from './ui/card';
-import { useScoreStore } from '../store/useScoreStore';
+import { followEditorLink, useScoreStore } from '../store/useScoreStore';
 import { useStudioStore } from '../store/useStudioStore';
 import { RecentGenerations } from './RecentGenerations';
 import { ScoreSidebar } from './ScoreSidebar';
@@ -47,19 +47,25 @@ export default function Workspace({
   const busy = useStudioStore((s) => s.busy);
   useEffect(() => {
     const source = useScoreStore.getState();
-    if (
-      page === 'editor' &&
-      !source.lyCode &&
-      !source.importedScore &&
-      !source.loading &&
-      source.selectedPresetId === 'short_etude'
-    ) {
-      let id = 'short_etude';
-      try {
-        const recent = JSON.parse(localStorage.getItem('pianora.lastPiece') || 'null');
-        if (typeof recent?.id === 'string' && recent.id) id = recent.id;
-      } catch { /* Storage can be disabled in private browsing. */ }
-      void source.selectPreset(id);
+    if (page === 'editor') {
+      const urlId = editorPageId();
+      if (urlId) {
+        followEditorLink(urlId, location.search);
+      } else if (
+        !source.lyCode &&
+        !source.importedScore &&
+        !source.loading &&
+        !source.selectedPreset
+      ) {
+        let id = 'short_etude';
+        try {
+          const recent = JSON.parse(localStorage.getItem('pianora.lastPiece') || 'null');
+          if (isPublicScoreId(recent?.id)) id = recent.id;
+        } catch { /* Storage can be disabled in private browsing. */ }
+        void source.selectPreset(id);
+      } else if (isPublicScoreId(source.selectedPresetId)) {
+        replaceUrl(editorHref(source.selectedPresetId));
+      }
     }
     const studio = useStudioStore.getState();
     // Cold catalogue listening uses the local sample bank. Do not override

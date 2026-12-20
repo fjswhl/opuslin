@@ -5,6 +5,7 @@
 }
 
 .music-desk.has-key-tools .piece-options { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.music-desk.has-key-tools .piece-options:has(.share-record) { grid-template-columns: repeat(5, minmax(0, 1fr)); }
 .piece-options > [data-slot=button][aria-expanded=true] {
   position: relative;
   color: var(--ink);

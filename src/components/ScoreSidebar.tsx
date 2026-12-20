@@ -5,7 +5,7 @@ import { transposeEdition, type Edition, type Transposition } from '../engine/tr
 import { compactScore } from '../engine/sheetLayout';
 import { t, display, getLocale } from '../i18n';
 import { useEffect, useRef, useState } from 'react';
-import { composerHref, currentPage } from '../navigation';
+import { composerHref, currentPage, isPublicScoreId } from '../navigation';
 import { preparePiece } from '../engine/piece';
 import { prewarmRubatoWorker } from '../engine/performance/client';
 import { isKeyboardScore, performForListening } from '../engine/performance/listening';
@@ -48,6 +48,7 @@ export function ScoreSidebar({
 }) {
   const { loading, error, importedScore, originalFile } = useScoreStore();
   const selectedPresetId = useScoreStore((s) => s.selectedPresetId);
+  const startAtPlaybackTime = useScoreStore((s) => s.startAtPlaybackTime);
   const presets = useScores();
   const current = useScoreStore((s) => s.selectedPreset);
   const lyCode = useScoreStore((s) => s.lyCode);
@@ -164,8 +165,11 @@ export function ScoreSidebar({
     const source = useScoreStore.getState();
     if (!ready || !pianoReady || !source.playOnReady || source.selectedPresetId !== selectedPresetId
       || currentPage() !== 'editor') return;
-    const start = source.startAtScoreTime === undefined ? 0 : pianoPlayer.getCurrentTime();
-    useScoreStore.setState({playOnReady: false, startAtScoreTime: undefined});
+    const start =
+      source.startAtScoreTime === undefined && source.startAtPlaybackTime === undefined
+        ? 0
+        : pianoPlayer.getCurrentTime();
+    useScoreStore.setState({ playOnReady: false, startAtScoreTime: undefined, startAtPlaybackTime: undefined });
     useStudioStore.getState().playFrom(start);
   }, [ready, pianoReady, selectedPresetId]);
   useEffect(() => {
@@ -331,9 +335,16 @@ export function ScoreSidebar({
         const take = install(initial, shift, !!selected.openTranspose);
         if (positionKey) {
           try {
-            const at = selected.startAtScoreTime ?? Number(localStorage.getItem(positionKey));
-            if (at > 0 && at < store().scoreDuration - 0.2)
-              store().seekTo(performance ? scoreToPerformanceTime(take.restoredNotes)(at) : at);
+            const activeDuration = performance ? take.restoredDuration : store().scoreDuration;
+            if (selected.startAtPlaybackTime !== undefined) {
+              const at = selected.startAtPlaybackTime;
+              if (at > 0 && at < activeDuration - 0.2) store().seekTo(at);
+              useScoreStore.setState({ startAtPlaybackTime: undefined });
+            } else {
+              const at = selected.startAtScoreTime ?? Number(localStorage.getItem(positionKey));
+              if (at > 0 && at < store().scoreDuration - 0.2)
+                store().seekTo(performance ? scoreToPerformanceTime(take.restoredNotes)(at) : at);
+            }
             localStorage.setItem('pianora.lastPiece', JSON.stringify({ id: score?.id, title }));
           } catch {}
           timer = window.setInterval(savePosition, 2500);
@@ -379,6 +390,15 @@ export function ScoreSidebar({
   useEffect(() => {
     if (ready) useStudioStore.setState({ performanceTitle: title });
   }, [title, ready]);
+  useEffect(() => {
+    if (!ready || startAtPlaybackTime === undefined) return;
+    const st = useStudioStore.getState();
+    const { duration } = st.getActiveTrackData();
+    if (startAtPlaybackTime >= 0 && startAtPlaybackTime < duration - 0.2) {
+      st.seekTo(startAtPlaybackTime);
+    }
+    useScoreStore.setState({ startAtPlaybackTime: undefined });
+  }, [ready, startAtPlaybackTime]);
   useEffect(() => {
     if (!ready || !listeningTake?.scoreBytes || listeningTake.model !== 'rubato') return;
     let idle = 0;
@@ -483,6 +503,7 @@ export function ScoreSidebar({
             tracks={tracks}
             album={score && <AlbumLinks scores={[score.id]} albumId={playback?.albumId}/>}
             cover={cover >= 0 ? cover : 4}
+            share={score && isPublicScoreId(score.id) ? { id: score.id, subtitle: artist } : undefined}
             footer={
               <Button asChild variant="ghost">
                 <a href="/studio">
@@ -521,7 +542,7 @@ export function ScoreSidebar({
                 }
                 if (error) {
                   void selectPreset(
-                    selectedPresetId === 'custom' ? 'short_etude' : selectedPresetId,
+                    selectedPresetId === 'custom' || selectedPresetId === 'imported' ? 'short_etude' : selectedPresetId,
                     useScoreStore.getState().playOnReady,
                     playback,
                   );

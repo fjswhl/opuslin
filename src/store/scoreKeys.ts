@@ -45,9 +45,13 @@ export function rememberShift(identity: string, choice?: KeyChoice) {
   }
 }
 const publicId = /^[A-Za-z0-9_-]{1,128}$/;
-export function shareKey(id: string, choice: KeyChoice) {
+export function shareKey(id: string, choice: KeyChoice, time?: number) {
   if (!publicId.test(id) || !validShift(choice.semitones)) return '';
-  return location.origin + '/key/' + id + '/' + encode(choice);
+  const url = new URL('/key/' + id + '/' + encode(choice), location.origin);
+  if (time !== undefined && Number.isFinite(time) && time >= 0) {
+    url.searchParams.set('t', String(Math.floor(time)));
+  }
+  return url.href;
 }
 export function sharedKey(pathOrHash: string) {
   const clean = pathOrHash.replace(/^[#/]+/, '').replace(/\/$/, '');

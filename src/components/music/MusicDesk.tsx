@@ -1,13 +1,17 @@
 import { TransposeTools, type KeyProps, type Panel } from './TransposeTools';
 import { keyLabel } from './keyLabels';
 import { KeyName } from './KeySignature';
+import { SharePopover } from './SharePopover';
 import { StandLink } from './StandLink';
 import { useScoreArtwork } from '../repertoire/albumIndex';
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { ChevronDown, ChevronLeft, ChevronRight, Download, Expand, Shrink } from 'lucide-react';
 import { pianoPlayer } from '../../engine/instances';
+import { changedKey } from '../../engine/modes';
 import { measureGrid, type MeasureTime } from '../../engine/scoreStructure';
 import { display, t } from '../../i18n';
+import { publicEditorUrl } from '../../navigation';
+import { shareKey } from '../../store/scoreKeys';
 import { fmtTime, useStudioStore } from '../../store/useStudioStore';
 import { Button } from '../ui/button';
 import { Select, SelectOption } from '../ui/select';
@@ -32,6 +36,7 @@ export function MusicDesk({
   tracks,
   cover,
   transpose,
+  share,
   footer,
   studio = false,
 }: {
@@ -43,11 +48,13 @@ export function MusicDesk({
   tracks?: ReturnType<typeof useAlbumTracks>;
   cover: number;
   transpose?: KeyProps;
+  share?: { id: string; subtitle?: string };
   footer?: ReactNode;
   studio?: boolean;
 }) {
   const [panel, showPanel] = useState<Panel>(transpose?.startOpen ? 'key' : null);
   const shift = transpose?.state.semitones ?? 0;
+  const transposed = Boolean(transpose && changedKey(transpose.state));
   const name = transpose && (shift || transpose.state.arrangement) ? keyLabel(transpose.state) : '';
   const midi = useStudioStore((s) => s.scoreMidi)!;
   const takes = useStudioStore((s) => s.takes);
@@ -165,6 +172,20 @@ export function MusicDesk({
               <span>{t('下载 MIDI')}</span>
             </Button>}
             {footer}
+            {share && (
+              <SharePopover
+                title={title}
+                subtitle={share.subtitle}
+                getTime={() => pianoPlayer.getCurrentTime()}
+                duration={duration}
+                keyOptionLabel={transposed && transpose ? t('打开时使用 {0}', keyLabel(transpose.state)) : undefined}
+                buildUrl={({ time, includeKey }) =>
+                  transposed && includeKey && transpose
+                    ? shareKey(share.id, transpose.state, time) || publicEditorUrl(share.id, time)
+                    : publicEditorUrl(share.id, time)
+                }
+              />
+            )}
           </div>
         </div>
       )}

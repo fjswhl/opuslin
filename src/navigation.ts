@@ -52,6 +52,34 @@ export type StandMode = 'score' | 'track' | 'record';
 const BROWSE_STATIC = new Set(['', 'scores', 'all', 'sets', 'themes', 'genres', 'periods']);
 const BROWSE_GENRES = new Set<string>(BROWSE_GENRE_IDS);
 const BROWSE_ERAS = new Set<string>(BROWSE_ERA_IDS);
+const SCORE_ID = /^[A-Za-z0-9_-]{1,128}$/;
+
+export function isPublicScoreId(id?: string | null): id is string {
+  return Boolean(id && id !== 'custom' && id !== 'imported' && SCORE_ID.test(id));
+}
+
+export function editorHref(id?: string | null, time?: number) {
+  const base = isPublicScoreId(id) ? '/editor/' + id : '/editor';
+  if (time !== undefined && Number.isFinite(time) && time >= 0) {
+    return base + '?t=' + Math.floor(time);
+  }
+  return base;
+}
+
+export function publicEditorUrl(id: string, time?: number) {
+  if (!isPublicScoreId(id)) return '';
+  return new URL(editorHref(id, time), location.origin).href;
+}
+
+export function editorPageId(pathname = location.pathname) {
+  const match = /^\/editor\/([A-Za-z0-9_-]{1,128})\/?$/.exec(pathname);
+  return match && isPublicScoreId(match[1]) ? match[1] : '';
+}
+
+export function editorStartTime(search = location.search) {
+  const raw = new URLSearchParams(search).get('t') ?? '';
+  return /^\d{1,5}$/.test(raw) ? Number(raw) : undefined;
+}
 
 export function composerHref(name: string) {
   return '/composers/' + encodeURIComponent(publicComposer(name));
@@ -139,6 +167,7 @@ export function currentPage(pathname = location.pathname): Page {
   if (clean === '/') return 'library';
   if (isPlayer(clean)) return 'listen';
   if (standRoute(clean)) return 'stand';
+  if (editorPageId(clean)) return 'editor';
   if (sharedTake(clean)) return 'studio';
   if (browseSubpath(clean) !== null) return 'browse';
   if (workPageId(clean)) return 'works';

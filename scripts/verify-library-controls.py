@@ -17,7 +17,7 @@ def frontend(route):
         file = temp/'frontend'/path[1:]
         if file.is_file():
             return route.fulfill(path=file)
-    elif path in ('/', '/profile', '/transcribe', '/editor', '/studio', '/records', '/browse'):
+    elif path in ('/', '/profile', '/transcribe', '/editor', '/studio', '/records', '/browse') or path.startswith('/editor/'):
         file = temp/'frontend'/'index.html'
         if file.is_file():
             return route.fulfill(path=file)

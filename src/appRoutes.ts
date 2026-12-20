@@ -22,6 +22,7 @@ export const APP_ROUTE_PATTERNS: readonly RegExp[] = [
   /^\/works\/\d{1,10}\/?$/,
   /^\/albums\/[A-Za-z0-9_-]{1,128}\/?$/,
   /^\/composers\/[^/]+$/,
+  /^\/editor\/[A-Za-z0-9_-]{1,128}\/?$/,
   /^\/studio\/[0-9a-f]{32}\/?$/,
   /^\/stand\/(?:score|track|record)\/[^/]*$/,
   /^\/key\/[A-Za-z0-9_-]{1,128}\/-?\d{1,2}(?:\/[a-zA-Z]{1,32}\/(?:smart|standard))?\/?$/,

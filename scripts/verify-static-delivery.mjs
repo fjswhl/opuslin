@@ -49,7 +49,7 @@ try {
     const outside = await request(path, 'GET', 'bytes=' + bytes.length + '-');
     assert.equal(outside.status, 416);
   }
-  for (const path of ['/browse', '/browse/genre/nocturne', '/picks', '/works/1458', '/albums/chopin-nocturnes', '/composers/C.%20P.%20E.%20Bach', '/editor', '/studio', '/about']) {
+  for (const path of ['/browse', '/browse/genre/nocturne', '/picks', '/works/1458', '/albums/chopin-nocturnes', '/composers/C.%20P.%20E.%20Bach', '/editor', '/editor/bach_wtc1_prelude1', '/studio', '/about']) {
     const res = await request(path);
     assert.equal(res.status, 200, path);
     assert.match(res.headers.get('content-type') ?? '', /text\/html/, path);

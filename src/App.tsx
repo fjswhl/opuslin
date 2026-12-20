@@ -3,6 +3,7 @@ import {
   HOME_PATH,
   canonicalPathname,
   currentUrl,
+  editorHref,
   navigate,
   pageTitles,
   type ReturnPage,
@@ -16,12 +17,13 @@ import { Collection, Discover } from './components/records/Collection';
 import { RecordAudio, RecordBar } from './components/records/Listening';
 import { unlockPlayback } from './engine/playbackContext';
 import { cancelStart, measureStart } from './store/playbackMetrics';
+import { recordHref } from './store/listeningHistory';
 import { albums, followRecordLink, openRecording, pauseForStand, useRecords, watchFavorites } from './store/recordPlayer';
 import { Button } from './components/ui/button';
 import { Card } from './components/ui/card';
 import { BrowseBack } from './components/repertoire/browseReturn';
-import { useComposers } from './engine/presets';
-import { useScoreStore, type AlbumPlayback } from './store/useScoreStore';
+import { composerName, label, useComposers } from './engine/presets';
+import { followEditorLink, useScoreStore, type AlbumPlayback } from './store/useScoreStore';
 import {
   About, AccountLibrary, AlbumBrowser, Browse, Composers, DiscoverShowcase, IdentifyPanel, Library, Listening, MyPerformances, Picks, Repertoire, Stand, StudioBar,
   TranscribePanel, Workspace, prepareRoute,
@@ -30,6 +32,11 @@ import {
 export function App() {
   const language = useLocale();
   const record = useRecords(s => s.index);
+  const selectedPreset = useScoreStore(s => s.selectedPreset);
+  const selectedPresetId = useScoreStore(s => s.selectedPresetId);
+  const editorScore = selectedPreset?.id === selectedPresetId ? selectedPreset : null;
+  const editorTitle = editorScore ? (label(editorScore, 'displayName') || editorScore.title || label(editorScore, 'name')) : '';
+  const editorArtist = editorScore ? (label(editorScore, 'credit') || composerName(editorScore.composer)) : '';
   const [{url, pathname, page, workId, albumId, composerId, shareId}, setRoute] = useState(readRoute);
   useEffect(watchFavorites, []);
   useEffect(followRecordLink, []);
@@ -38,13 +45,21 @@ export function App() {
     document.title = page === 'library' ? t('Opuslin 谱林 · 看见音乐')
       : page === 'about' ? t(pageTitles.about)
       : page === 'listen' ? t(albums[record].title) + ' · ' + albums[record].artist + ' | Opuslin'
+      : page === 'editor' && editorTitle ? (editorArtist ? `${editorTitle} · ${editorArtist} | Opuslin` : `${editorTitle} | Opuslin`)
       : page === 'picks' ? t('六首钢琴曲，六种听法') + ' | Opuslin'
       : t(pageTitles[page]) + ' | Opuslin';
     const canonical = document.querySelector('link[rel="canonical"]');
     if (canonical) {
-      canonical.setAttribute('href', 'https://opuslin.uk' + (page === 'notFound' ? '/' : canonicalPathname(pathname)));
+      const canonicalPath = page === 'notFound'
+        ? '/'
+        : page === 'listen'
+          ? recordHref(record)
+          : page === 'editor'
+            ? editorHref(selectedPresetId)
+            : canonicalPathname(pathname);
+      canonical.setAttribute('href', 'https://opuslin.uk' + canonicalPath);
     }
-  }, [language, page, pathname, record]);
+  }, [language, page, pathname, record, editorTitle, editorArtist, selectedPresetId]);
   const [online, setOnline] = useState(navigator.onLine);
   useEffect(() => {
     const sync = () => setOnline(navigator.onLine);
@@ -138,6 +153,7 @@ export function App() {
     const next = route.page;
     if (from.page === 'editor' && next !== 'editor') cancelStart();
     if (next === 'listen') followRecordLink();
+    if (next === 'editor') followEditorLink(route.editorId, route.search);
     // Legacy archive links keep their own list query and matched movement.
     if (from.page !== next || (next !== 'works' && next !== 'albums'))
       changeQuery(history.state?.catalogSearch ?? '');
@@ -169,7 +185,7 @@ export function App() {
     }
     void Workspace.preload().catch(() => {});
     void selectPreset(id, play, playback, startAtScoreTime);
-    navigate('/editor');
+    navigate(editorHref(id));
   }
   const importScore = () => upload.current?.click();
   function closeStand() {
@@ -180,7 +196,7 @@ export function App() {
     unlockPlayback();
     void Workspace.preload().catch(() => {});
     void selectPreset(id, true, undefined, time);
-    navigate('/editor', { replace: true });
+    navigate(editorHref(id), { replace: true });
   }
   const shell = (
     <div inert={!!stand}
