@@ -85,9 +85,11 @@ describe('worker/pulse (PostHog same-origin reverse proxy)', () => {
 
     let forwardedUrl = '';
     let forwardedHeaders: Headers | undefined;
+    let forwardedRedirect: RequestInit['redirect'];
     globalThis.fetch = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
       forwardedUrl = String(input);
       forwardedHeaders = new Headers(init?.headers);
+      forwardedRedirect = init?.redirect;
       return new Response('{"status":1}', { status: 200, headers: { 'content-type': 'application/json' } });
     }) as typeof fetch;
 
@@ -113,6 +115,7 @@ describe('worker/pulse (PostHog same-origin reverse proxy)', () => {
     expect(res.status).toBe(200);
     expect(res.headers.get('Cache-Control')).toBe('no-store');
     expect(forwardedUrl).toBe('https://us.i.posthog.com/e/?ip=1&ver=1.467.2&compression=gzip-js');
+    expect(forwardedRedirect).toBe('manual');
     expect(forwardedHeaders?.get('cookie')).toBeNull();
     expect(forwardedHeaders?.get('authorization')).toBeNull();
     expect(forwardedHeaders?.get('referer')).toBeNull();

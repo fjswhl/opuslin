@@ -79,9 +79,13 @@ export async function pulseProxy(request: Request, env: PulseEnv): Promise<Respo
       method: 'POST',
       headers,
       body,
-      redirect: 'error',
+      redirect: 'manual',
       signal: AbortSignal.timeout(5000),
     });
+    if (upstream.status >= 300 && upstream.status < 400) {
+      await upstream.body?.cancel();
+      return new Response(null, { status: 204, headers: baseHeaders });
+    }
     if (upstream.status >= 500) {
       await upstream.body?.cancel();
       return new Response(null, { status: 204, headers: baseHeaders });
@@ -90,7 +94,8 @@ export async function pulseProxy(request: Request, env: PulseEnv): Promise<Respo
     const upstreamType = upstream.headers.get('content-type');
     if (upstreamType) responseHeaders.set('content-type', upstreamType);
     return new Response(upstream.body, { status: upstream.status, headers: responseHeaders });
-  } catch {
+  } catch (error) {
+    console.warn('Pulse proxy failed', error instanceof Error ? error.message : String(error));
     return new Response(null, { status: 204, headers: baseHeaders });
   }
 }
