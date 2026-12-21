@@ -1515,3 +1515,39 @@ date	key	state	evidence	next
 2026-12-21	series:wf-bach-f3	待发布	W. F. 巴赫《D 大调键盘奏鸣曲 F.3》，3/3 乐章（CC BY-NC-SA 4.0）。3/3 严格装饰音、本地 Chrome 专辑、封面与构建通过。	推送并运行 catalog-objects 上传 medtner-bach-sons-nc 至 R2/D1，核对正式站专辑与播放。
 2026-12-21	series:haydn-hob16-27	待发布	海顿《G 大调钢琴奏鸣曲 Hob.XVI:27》，3/3 乐章纯映射建序（mutopia_185–187，0 新增文件，无需上传 R2）。本地作品页 1703、专辑、检索及构建通过。	推送并部署前端索引后，在正式站核对专辑与顺序播放。
 2026-12-21	series:haydn-hob16-28	待发布	海顿《降 E 大调钢琴奏鸣曲 Hob.XVI:28》，3/3 乐章纯映射建序（mutopia_210–212，0 新增文件，无需上传 R2）。本地作品页 1704、专辑、检索及构建通过。	推送并部署前端索引后，在正式站核对专辑与顺序播放。
+2026-12-21	series:grieg-op38	已验收	格里格《抒情小品第二册 Op.38》，8/8 正式站已上线（R2 50826158193 与 D1 49/49 全量哈希一致，artifacts/repertoire/grieg-nc/production.json 真机专辑/66 首总辑/检索/播放通过，0 报错）。	无
+2026-12-21	series:grieg-op47	已验收	格里格《抒情小品第四册 Op.47》，7/7 正式站已上线（复用 pdmx_3490086，R2/D1 哈希一致，production.json 真机专辑/总辑/检索通过，0 报错）。	无
+2026-12-21	series:grieg-op54	已验收	格里格《抒情小品第五册 Op.54》，6/6 正式站已上线（复用 pdmx_5864574，R2/D1 哈希一致，production.json 真机专辑/总辑通过，0 报错）。	无
+2026-12-21	series:grieg-op57	已验收	格里格《抒情小品第六册 Op.57》，6/6 正式站已上线（R2/D1 哈希一致，production.json 真机专辑/总辑通过，0 报错）。	无
+2026-12-21	series:grieg-op62	已验收	格里格《抒情小品第七册 Op.62》，6/6 正式站已上线（R2/D1 哈希一致，production.json 真机专辑/总辑通过，0 报错）。	无
+2026-12-21	series:grieg-op65	已验收	格里格《抒情小品第八册 Op.65》，6/6 正式站已上线（旧别名 grieg-51dc1754a9d4 正常跳转，grieg_op65_01 线上 R2 真机起播制谱与 390/320px 适配通过，见 production.json）。	无
+2026-12-21	series:grieg-op68	已验收	格里格《抒情小品第九册 Op.68》，6/6 正式站已上线（R2/D1 哈希一致，production.json 真机专辑/总辑通过，0 报错）。	无
+2026-12-21	series:grieg-op71	已验收	格里格《抒情小品第十册 Op.71》，7/7 正式站已上线（格里格 66/66 全部上线，production.json 通过，0 报错）。	无
+2026-12-21	series:dvorak-op8	已验收	德沃夏克《剪影 Op.8》，12/12 正式站已上线（R2 50826169319 与 D1 20/20 哈希一致，dvorak_op8_01 线上 R2 真机起播制谱、检索及 390/320px 通过，见 artifacts/repertoire/classic-cycles-nc/production.json）。	无
+2026-12-21	series:haydn-hob16-39	已验收	海顿《G 大调钢琴奏鸣曲 Hob.XVI:39》，3/3 正式站已上线（R2/D1 哈希一致，production.json 真机专辑通过，0 报错）。	无
+2026-12-21	series:haydn-hob16-48	已验收	海顿《C 大调钢琴奏鸣曲 Hob.XVI:48》，2/2 正式站已上线（R2/D1 哈希一致，production.json 真机专辑通过，0 报错）。	无
+2026-12-21	86693:1	已验收	舒伯特《流浪者幻想曲 D.760》，1/1 正式站已上线（R2/D1 哈希一致，中文检索与专辑页通过，见 production.json）。	无
+2026-12-21	3367:1	已验收	巴拉基列夫《伊斯拉美 Op.18》，1/1 正式站已上线（R2/D1 哈希一致，中文检索与专辑页通过，见 production.json）。	无
+2026-12-21	3208:1	已验收	普罗科菲耶夫《D 小调托卡塔 Op.11》，1/1 正式站已上线（prokofiev_op11 线上 R2 真机起播制谱与中文检索通过，见 production.json）。	无
+2026-12-21	series:bach-bwv806	已验收	巴赫《英国组曲第 1 号 BWV 806》，10/10 正式站已上线（R2 50826179824 与 D1 71/71 哈希一致，部署 50830017127；bach_bwv806_01 线上起播、46 首总辑与检索通过，见 artifacts/repertoire/bach-suites-nc/production.json）。	无
+2026-12-21	series:bach-bwv808	已验收	巴赫《英国组曲第 3 号 BWV 808》，7/7（8 份谱）正式站已上线（R2/D1 哈希一致，萨拉班德版本切换器真机验证通过，见 production.json）。	无
+2026-12-21	series:bach-bwv809	已验收	巴赫《英国组曲第 4 号 BWV 809》，7/7 正式站已上线（R2/D1 哈希一致，production.json 专辑与总辑通过）。	无
+2026-12-21	series:bach-bwv810	已验收	巴赫《英国组曲第 5 号 BWV 810》，7/7 正式站已上线（R2/D1 哈希一致，production.json 专辑与总辑通过）。	无
+2026-12-21	series:bach-bwv811	已验收	巴赫《英国组曲第 6 号 BWV 811》，8/8 正式站已上线（R2/D1 哈希一致，production.json 专辑与总辑通过）。	无
+2026-12-21	series:bach-bwv812	已验收	巴赫《法国组曲第 1 号 BWV 812》，6/6 正式站已上线（R2/D1 哈希一致，41 首法国组曲总辑与检索通过，见 production.json）。	无
+2026-12-21	series:bach-bwv813	已验收	巴赫《法国组曲第 2 号 BWV 813》，6/6 正式站已上线（bach_bwv813_01 线上 R2 真机起播制谱与专辑页通过，见 production.json）。	无
+2026-12-21	series:bach-bwv814	已验收	巴赫《法国组曲第 3 号 BWV 814》，7/7 正式站已上线（R2/D1 哈希一致，production.json 专辑与总辑通过）。	无
+2026-12-21	series:bach-bwv815	已验收	巴赫《法国组曲第 4 号 BWV 815》，7/7 正式站已上线（R2/D1 哈希一致，production.json 专辑与总辑通过）。	无
+2026-12-21	series:bach-bwv816	已验收	巴赫《法国组曲第 5 号 BWV 816》，7/7 正式站已上线（旧别名 bach-8079c9c99e7d 真机验证通过，见 production.json）。	无
+2026-12-21	series:bach-bwv817	已验收	巴赫《法国组曲第 6 号 BWV 817》，8/8 正式站已上线（旧别名 bach-d6d4e68b3b33 真机验证通过，见 production.json）。	无
+2026-12-21	series:medtner-op26	已验收	梅特纳《四首童话 Op.26》，4/4 正式站已上线（R2 50826188932 与 D1 52/52 哈希一致，部署 50830017127；17 首总辑 medtner-skazki 与检索通过，见 artifacts/repertoire/medtner-bach-sons-nc/production.json）。	无
+2026-12-21	series:medtner-op34	已验收	梅特纳《四首童话 Op.34》，4/4 正式站已上线（medtner_op34_01 线上 R2 真机起播制谱与《魔琴》检索通过，见 production.json）。	无
+2026-12-21	series:medtner-op35	已验收	梅特纳《四首童话 Op.35》，4/4 正式站已上线（R2/D1 哈希一致，production.json 专辑与总辑通过）。	无
+2026-12-21	series:medtner-op42	已验收	梅特纳《三首童话 Op.42》，3/3 正式站已上线（R2/D1 哈希一致，production.json 专辑与总辑通过）。	无
+2026-12-21	series:medtner-op48	已验收	梅特纳《两首童话 Op.48》，2/2 正式站已上线（R2/D1 哈希一致，production.json 专辑与总辑通过）。	无
+2026-12-21	series:jc-bach-op5	已验收	J. C. 巴赫《六首键盘奏鸣曲 Op.5》，16/16 正式站已上线（jcb_wa01op05no1a_allegretto 线上 R2 真机起播制谱、29 乐章总辑 jc-bach-sonatas 与检索通过，见 production.json）。	无
+2026-12-21	series:jc-bach-op17	已验收	J. C. 巴赫《六首键盘奏鸣曲 Op.17》，13/13 正式站已上线（R2/D1 哈希一致，production.json 专辑、总辑与 390/320px 适配通过）。	无
+2026-12-21	series:wf-bach-f1	已验收	W. F. 巴赫《C 大调键盘奏鸣曲 F.1》，3/3 正式站已上线（wfb_f001_n08a 线上 R2 真机起播制谱与检索通过，见 production.json）。	无
+2026-12-21	series:wf-bach-f3	已验收	W. F. 巴赫《D 大调键盘奏鸣曲 F.3》，3/3 正式站已上线（R2/D1 哈希一致，production.json 专辑与检索通过）。	无
+2026-12-21	series:haydn-hob16-27	已验收	海顿《G 大调钢琴奏鸣曲 Hob.XVI:27》，3/3 正式站已上线（纯映射建序，mutopia_185 线上起播制谱与中文检索通过，见 production.json）。	无
+2026-12-21	series:haydn-hob16-28	已验收	海顿《降 E 大调钢琴奏鸣曲 Hob.XVI:28》，3/3 正式站已上线（纯映射建序，production.json 专辑通过）。	无

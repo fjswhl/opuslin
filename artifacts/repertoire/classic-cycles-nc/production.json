@@ -1,0 +1,116 @@
+{
+  "origin": "https://opuslin.uk",
+  "verifiedAt": "2026-12-21",
+  "r2": {
+    "verified": 20,
+    "total": 20,
+    "bytes": 670987
+  },
+  "d1": {
+    "matched": 20,
+    "total": 20
+  },
+  "albums": [
+    {
+      "id": "dvorak-a22fee36510e",
+      "page": 22823,
+      "h1": "剪影 · Op. 8",
+      "tracks": 12,
+      "gaps": 0
+    },
+    {
+      "id": "haydn-03df720dfe91",
+      "page": 1719,
+      "h1": "G 大调钢琴奏鸣曲 · Hob. XVI:39",
+      "tracks": 3,
+      "gaps": 0
+    },
+    {
+      "id": "haydn-e771ffd18265",
+      "page": 1728,
+      "h1": "C 大调钢琴奏鸣曲 · Hob. XVI:48",
+      "tracks": 2,
+      "gaps": 0
+    },
+    {
+      "id": "schubert-6e660ea0368d",
+      "page": 86693,
+      "h1": "流浪者幻想曲 · D. 760",
+      "tracks": 1,
+      "gaps": 0
+    },
+    {
+      "id": "balakirev-91783d877f82",
+      "page": 3367,
+      "h1": "伊斯拉美 · Op. 18",
+      "tracks": 1,
+      "gaps": 0
+    },
+    {
+      "id": "prokofiev-ff8dddd02321",
+      "page": 3208,
+      "h1": "D 小调托卡塔 · Op. 11",
+      "tracks": 1,
+      "gaps": 0
+    }
+  ],
+  "searches": [
+    {
+      "query": "德沃夏克 剪影",
+      "hits": 1,
+      "sample": [
+        "/albums/dvorak-a22fee36510e"
+      ]
+    },
+    {
+      "query": "流浪者幻想曲",
+      "hits": 1,
+      "sample": [
+        "/albums/schubert-6e660ea0368d?track=1"
+      ]
+    },
+    {
+      "query": "伊斯拉美",
+      "hits": 1,
+      "sample": [
+        "/albums/balakirev-91783d877f82?track=1"
+      ]
+    },
+    {
+      "query": "普罗科菲耶夫 托卡塔",
+      "hits": 1,
+      "sample": [
+        "/albums/prokofiev-ff8dddd02321?track=1"
+      ]
+    }
+  ],
+  "playback": [
+    {
+      "score": "dvorak_op8_01",
+      "album": "dvorak-a22fee36510e",
+      "systems": 2,
+      "slider": 2.9
+    },
+    {
+      "score": "prokofiev_op11",
+      "album": "prokofiev-ff8dddd02321",
+      "systems": 2,
+      "slider": 2.4
+    }
+  ],
+  "mobile": [
+    {
+      "viewport": "390x844",
+      "route": "/albums/dvorak-a22fee36510e",
+      "sw": 380,
+      "cw": 390
+    },
+    {
+      "viewport": "320x568",
+      "route": "/albums/dvorak-a22fee36510e",
+      "sw": 310,
+      "cw": 320
+    }
+  ],
+  "errors": []
+}

@@ -1,0 +1,129 @@
+{
+  "origin": "https://opuslin.uk",
+  "verifiedAt": "2026-12-21",
+  "r2": {
+    "verified": 49,
+    "total": 49,
+    "bytes": 603186
+  },
+  "d1": {
+    "matched": 49,
+    "total": 49
+  },
+  "albums": [
+    {
+      "id": "grieg-f4fbdd117919",
+      "page": 1776,
+      "h1": "抒情小品第一册 · Op. 12",
+      "tracks": 8,
+      "gaps": 0
+    },
+    {
+      "id": "grieg-45aca38dbf9d",
+      "page": 1777,
+      "h1": "抒情小品第二册 · Op. 38",
+      "tracks": 8,
+      "gaps": 0
+    },
+    {
+      "id": "grieg-b5d356ccd7f1",
+      "page": 1778,
+      "h1": "抒情小品第三册 · Op. 43",
+      "tracks": 6,
+      "gaps": 0
+    },
+    {
+      "id": "grieg-8daa5da53e0f",
+      "page": 1779,
+      "h1": "抒情小品第四册 · Op. 47",
+      "tracks": 7,
+      "gaps": 0
+    },
+    {
+      "id": "grieg-145173236068",
+      "page": 1780,
+      "h1": "抒情小品第五册 · Op. 54",
+      "tracks": 6,
+      "gaps": 0
+    },
+    {
+      "id": "grieg-30fc7764519a",
+      "page": 1781,
+      "h1": "抒情小品第六册 · Op. 57",
+      "tracks": 6,
+      "gaps": 0
+    },
+    {
+      "id": "grieg-ab738e1020a2",
+      "page": 1782,
+      "h1": "抒情小品第七册 · Op. 62",
+      "tracks": 6,
+      "gaps": 0
+    },
+    {
+      "id": "grieg-ff656b36af6b",
+      "page": 1783,
+      "h1": "抒情小品第八册 · Op. 65",
+      "tracks": 6,
+      "gaps": 0
+    },
+    {
+      "id": "grieg-163ce0391fec",
+      "page": 1784,
+      "h1": "抒情小品第九册 · Op. 68",
+      "tracks": 6,
+      "gaps": 0
+    },
+    {
+      "id": "grieg-0e0657bcab95",
+      "page": 1785,
+      "h1": "抒情小品第十册 · Op. 71",
+      "tracks": 7,
+      "gaps": 0
+    },
+    {
+      "id": "grieg-51dc1754a9d4 (legacy alias)",
+      "tracks": 6,
+      "gaps": 0
+    },
+    {
+      "id": "grieg-lyric-pieces",
+      "tracks": 66,
+      "groups": 10
+    }
+  ],
+  "searches": [
+    {
+      "query": "格里格 抒情小品",
+      "hits": 25,
+      "sample": [
+        "/albums/grieg-lyric-pieces",
+        "/albums/grieg-f4fbdd117919?track=1",
+        "/albums/grieg-f4fbdd117919?track=2"
+      ]
+    }
+  ],
+  "playback": [
+    {
+      "score": "grieg_op65_01",
+      "album": "grieg-ff656b36af6b",
+      "systems": 2,
+      "slider": 2.7
+    }
+  ],
+  "mobile": [
+    {
+      "viewport": "390x844",
+      "route": "/albums/grieg-lyric-pieces",
+      "sw": 380,
+      "cw": 390
+    },
+    {
+      "viewport": "320x568",
+      "route": "/albums/grieg-lyric-pieces",
+      "sw": 310,
+      "cw": 320
+    }
+  ],
+  "errors": []
+}

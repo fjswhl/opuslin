@@ -1,0 +1,168 @@
+{
+  "origin": "https://opuslin.uk",
+  "verifiedAt": "2026-12-21",
+  "deployRun": "50830017127",
+  "r2": {
+    "verified": 71,
+    "total": 71,
+    "bytes": 835937
+  },
+  "d1": {
+    "matched": 71,
+    "total": 71
+  },
+  "albums": [
+    {
+      "id": "bach-b40941d4e454",
+      "page": 251292,
+      "h1": "英国组曲第 1 号 · BWV 806",
+      "tracks": 10,
+      "gaps": 0
+    },
+    {
+      "id": "bach-d046ce7bd4b7",
+      "page": 411511,
+      "h1": "英国组曲第 2 号 · BWV 807",
+      "tracks": 7,
+      "gaps": 0
+    },
+    {
+      "id": "bach-8b3d1a75f70f",
+      "page": 414618,
+      "h1": "英国组曲第 3 号 · BWV 808",
+      "tracks": 7,
+      "gaps": 0,
+      "editionSwitchers": 1
+    },
+    {
+      "id": "bach-b248739adf8a",
+      "page": 587952,
+      "h1": "英国组曲第 4 号 · BWV 809",
+      "tracks": 7,
+      "gaps": 0
+    },
+    {
+      "id": "bach-b9df296d7185",
+      "page": 414602,
+      "h1": "英国组曲第 5 号 · BWV 810",
+      "tracks": 7,
+      "gaps": 0
+    },
+    {
+      "id": "bach-7387913a8f30",
+      "page": 587962,
+      "h1": "英国组曲第 6 号 · BWV 811",
+      "tracks": 8,
+      "gaps": 0
+    },
+    {
+      "id": "bach-2146105871be",
+      "page": 587994,
+      "h1": "法国组曲第 1 号 · BWV 812",
+      "tracks": 6,
+      "gaps": 0
+    },
+    {
+      "id": "bach-bc6ff344dcfd",
+      "page": 593317,
+      "h1": "法国组曲第 2 号 · BWV 813",
+      "tracks": 6,
+      "gaps": 0
+    },
+    {
+      "id": "bach-6f03c0220f11",
+      "page": 772457,
+      "h1": "法国组曲第 3 号 · BWV 814",
+      "tracks": 7,
+      "gaps": 0
+    },
+    {
+      "id": "bach-5fc874f25bf1",
+      "page": 772456,
+      "h1": "法国组曲第 4 号 · BWV 815",
+      "tracks": 7,
+      "gaps": 0
+    },
+    {
+      "id": "bach-2353de1d7f28",
+      "page": 463781,
+      "h1": "法国组曲第 5 号 · BWV 816",
+      "tracks": 7,
+      "gaps": 0
+    },
+    {
+      "id": "bach-39fad30376cf",
+      "page": 587996,
+      "h1": "法国组曲第 6 号 · BWV 817",
+      "tracks": 8,
+      "gaps": 0
+    },
+    {
+      "id": "bach-8079c9c99e7d (legacy alias)",
+      "tracks": 7,
+      "gaps": 0
+    },
+    {
+      "id": "bach-d6d4e68b3b33 (legacy alias)",
+      "tracks": 8,
+      "gaps": 0
+    }
+  ],
+  "cycles": [
+    {
+      "id": "bach-english-suites",
+      "tracks": 46,
+      "groups": 6
+    },
+    {
+      "id": "bach-french-suites",
+      "tracks": 41,
+      "groups": 6
+    }
+  ],
+  "searches": [
+    {
+      "query": "英国组曲",
+      "hits": 7,
+      "sample": [
+        "/albums/bach-english-suites"
+      ]
+    },
+    {
+      "query": "法国组曲",
+      "hits": 7,
+      "sample": [
+        "/albums/bach-french-suites"
+      ]
+    }
+  ],
+  "playback": [
+    {
+      "score": "bach_bwv806_01",
+      "album": "bach-b40941d4e454",
+      "systems": 2,
+      "slider": 2.5
+    },
+    {
+      "score": "bach_bwv813_01",
+      "album": "bach-bc6ff344dcfd",
+      "systems": 2,
+      "slider": 2.6
+    }
+  ],
+  "mobile": [
+    {
+      "viewport": "390x844",
+      "route": "/albums/bach-english-suites",
+      "sw": 380,
+      "cw": 390
+    },
+    {
+      "viewport": "320x568",
+      "route": "/albums/bach-english-suites",
+      "sw": 310,
+      "cw": 320
+    }
+  ],
+  "errors": []
+}

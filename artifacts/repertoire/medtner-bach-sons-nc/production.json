@@ -1,0 +1,195 @@
+{
+  "origin": "https://opuslin.uk",
+  "verifiedAt": "2026-12-21",
+  "deployRun": "50830017127",
+  "r2": {
+    "verified": 52,
+    "total": 52,
+    "bytes": 1221525
+  },
+  "d1": {
+    "matched": 52,
+    "total": 52
+  },
+  "albums": [
+    {
+      "id": "medtner-8854b63ef675",
+      "page": 17052,
+      "h1": "四首童话 · Op. 26",
+      "tracks": 4,
+      "gaps": 0
+    },
+    {
+      "id": "medtner-891fa10729d6",
+      "page": 21270,
+      "h1": "四首童话 · Op. 34",
+      "tracks": 4,
+      "gaps": 0
+    },
+    {
+      "id": "medtner-c816169ca3dc",
+      "page": 21477,
+      "h1": "四首童话 · Op. 35",
+      "tracks": 4,
+      "gaps": 0
+    },
+    {
+      "id": "medtner-d904a8cd9fde",
+      "page": 22005,
+      "h1": "三首童话 · Op. 42",
+      "tracks": 3,
+      "gaps": 0
+    },
+    {
+      "id": "medtner-e655493d9317",
+      "page": 50842,
+      "h1": "两首童话 · Op. 48",
+      "tracks": 2,
+      "gaps": 0
+    },
+    {
+      "id": "j-c-bach-be40a35459b7",
+      "page": 9626,
+      "h1": "六首键盘奏鸣曲 · Op. 5",
+      "tracks": 16,
+      "gaps": 0
+    },
+    {
+      "id": "j-c-bach-33194f9ee86e",
+      "page": 9606,
+      "h1": "六首键盘奏鸣曲 · Op. 17",
+      "tracks": 13,
+      "gaps": 0
+    },
+    {
+      "id": "w-f-bach-9a78d016f379",
+      "page": 9506,
+      "h1": "C 大调键盘奏鸣曲 · F. 1",
+      "tracks": 3,
+      "gaps": 0
+    },
+    {
+      "id": "w-f-bach-2a457709cb0a",
+      "page": 9497,
+      "h1": "D 大调键盘奏鸣曲 · F. 3",
+      "tracks": 3,
+      "gaps": 0
+    },
+    {
+      "id": "haydn-8a6dff97a5dd",
+      "page": 1703,
+      "h1": "G 大调钢琴奏鸣曲 · Hob. XVI:27",
+      "tracks": 3,
+      "gaps": 0
+    },
+    {
+      "id": "haydn-5e37eb8ea6ca",
+      "page": 1704,
+      "h1": "降 E 大调钢琴奏鸣曲 · Hob. XVI:28",
+      "tracks": 3,
+      "gaps": 0
+    }
+  ],
+  "cycles": [
+    {
+      "id": "medtner-skazki",
+      "tracks": 17,
+      "groups": 5
+    },
+    {
+      "id": "jc-bach-sonatas",
+      "tracks": 29,
+      "groups": 2
+    }
+  ],
+  "searches": [
+    {
+      "query": "梅特纳 童话",
+      "hits": 18,
+      "sample": [
+        "/albums/medtner-skazki"
+      ]
+    },
+    {
+      "query": "魔琴",
+      "hits": 2,
+      "sample": [
+        "/albums/medtner-891fa10729d6?track=1"
+      ]
+    },
+    {
+      "query": "J. C. 巴赫",
+      "hits": 25,
+      "sample": [
+        "/albums/j-c-bach-be40a35459b7"
+      ]
+    },
+    {
+      "query": "W. F. 巴赫",
+      "hits": 24,
+      "sample": [
+        "/albums/w-f-bach-9a78d016f379"
+      ]
+    },
+    {
+      "query": "海顿 Hob. XVI:27",
+      "hits": 1,
+      "sample": [
+        "/albums/haydn-8a6dff97a5dd"
+      ]
+    }
+  ],
+  "playback": [
+    {
+      "score": "medtner_op34_01",
+      "album": "medtner-891fa10729d6",
+      "systems": 2,
+      "slider": 2.5
+    },
+    {
+      "score": "jcb_wa01op05no1a_allegretto",
+      "album": "j-c-bach-be40a35459b7",
+      "systems": 2,
+      "slider": 2.7
+    },
+    {
+      "score": "wfb_f001_n08a",
+      "album": "w-f-bach-9a78d016f379",
+      "systems": 2,
+      "slider": 2.7
+    },
+    {
+      "score": "mutopia_185",
+      "album": "haydn-8a6dff97a5dd",
+      "systems": 2,
+      "slider": 2.8
+    }
+  ],
+  "mobile": [
+    {
+      "viewport": "390x844",
+      "route": "/albums/medtner-skazki",
+      "sw": 380,
+      "cw": 390
+    },
+    {
+      "viewport": "390x844",
+      "route": "/albums/jc-bach-sonatas",
+      "sw": 380,
+      "cw": 390
+    },
+    {
+      "viewport": "320x568",
+      "route": "/albums/medtner-skazki",
+      "sw": 310,
+      "cw": 320
+    },
+    {
+      "viewport": "320x568",
+      "route": "/albums/jc-bach-sonatas",
+      "sw": 310,
+      "cw": 320
+    }
+  ],
+  "errors": []
+}
