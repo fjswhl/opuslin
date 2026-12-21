@@ -193,6 +193,8 @@ def build_albums(works, rows):
                     label = prefix + " · " + ("I", "II", "III", "IV")[pos-1] + "."
                 elif page == "chopin_nocturne_b49":
                     label = ("B. 49", "B. 108")[pos-1]
+                elif slug in ("jc-bach-sonatas", "bach-english-suites", "bach-french-suites"):
+                    label = f"{prefix} ·"
                 else:
                     label = f"{prefix} No. {pos} ·"
                 members.append(dict(position=pos, label=label))

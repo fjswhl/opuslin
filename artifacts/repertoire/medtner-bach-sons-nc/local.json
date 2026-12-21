@@ -1,0 +1,290 @@
+{
+  "origin": "http://127.0.0.1:5173",
+  "albums": [
+    {
+      "id": "medtner-8854b63ef675",
+      "h1": "四首童话 · Op. 26",
+      "tracks": 4,
+      "gaps": 0,
+      "coverSvg": true
+    },
+    {
+      "id": "medtner-891fa10729d6",
+      "h1": "四首童话 · Op. 34",
+      "tracks": 4,
+      "gaps": 0,
+      "coverSvg": true
+    },
+    {
+      "id": "medtner-c816169ca3dc",
+      "h1": "四首童话 · Op. 35",
+      "tracks": 4,
+      "gaps": 0,
+      "coverSvg": true
+    },
+    {
+      "id": "medtner-d904a8cd9fde",
+      "h1": "三首童话 · Op. 42",
+      "tracks": 3,
+      "gaps": 0,
+      "coverSvg": true
+    },
+    {
+      "id": "medtner-e655493d9317",
+      "h1": "两首童话 · Op. 48",
+      "tracks": 2,
+      "gaps": 0,
+      "coverSvg": true
+    },
+    {
+      "id": "j-c-bach-be40a35459b7",
+      "h1": "六首键盘奏鸣曲 · Op. 5",
+      "tracks": 16,
+      "gaps": 0,
+      "coverSvg": true
+    },
+    {
+      "id": "j-c-bach-33194f9ee86e",
+      "h1": "六首键盘奏鸣曲 · Op. 17",
+      "tracks": 13,
+      "gaps": 0,
+      "coverSvg": true
+    },
+    {
+      "id": "w-f-bach-9a78d016f379",
+      "h1": "C 大调键盘奏鸣曲 · F. 1",
+      "tracks": 3,
+      "gaps": 0,
+      "coverSvg": true
+    },
+    {
+      "id": "w-f-bach-2a457709cb0a",
+      "h1": "D 大调键盘奏鸣曲 · F. 3",
+      "tracks": 3,
+      "gaps": 0,
+      "coverSvg": true
+    },
+    {
+      "id": "haydn-8a6dff97a5dd",
+      "h1": "G 大调钢琴奏鸣曲 · Hob. XVI:27",
+      "tracks": 3,
+      "gaps": 0,
+      "coverSvg": true
+    },
+    {
+      "id": "haydn-5e37eb8ea6ca",
+      "h1": "降 E 大调钢琴奏鸣曲 · Hob. XVI:28",
+      "tracks": 3,
+      "gaps": 0,
+      "coverSvg": true
+    }
+  ],
+  "cycles": [
+    {
+      "id": "medtner-skazki",
+      "h1": "17 首童话（五套全集）",
+      "tracks": 17,
+      "groups": 5
+    },
+    {
+      "id": "jc-bach-sonatas",
+      "h1": "十二首键盘奏鸣曲 · Op. 5 与 Op. 17",
+      "tracks": 29,
+      "groups": 2
+    }
+  ],
+  "works": [
+    {
+      "page": 17052,
+      "h1": "四首童话 · Op. 26",
+      "tracks": 4,
+      "playable": 4
+    },
+    {
+      "page": 9626,
+      "h1": "六首键盘奏鸣曲 · Op. 5",
+      "tracks": 16,
+      "playable": 16
+    },
+    {
+      "page": 9506,
+      "h1": "C 大调键盘奏鸣曲 · F. 1",
+      "tracks": 3,
+      "playable": 3
+    },
+    {
+      "page": 1703,
+      "h1": "G 大调钢琴奏鸣曲 · Hob. XVI:27",
+      "tracks": 3,
+      "playable": 3
+    }
+  ],
+  "searches": [
+    {
+      "query": "梅特纳 童话",
+      "hits": 18,
+      "sample": [
+        "/albums/medtner-skazki",
+        "/albums/medtner-8854b63ef675?track=1",
+        "/albums/medtner-8854b63ef675?track=2"
+      ]
+    },
+    {
+      "query": "魔琴",
+      "hits": 2,
+      "sample": [
+        "/albums/medtner-891fa10729d6?track=1"
+      ]
+    },
+    {
+      "query": "约翰·克里斯蒂安·巴赫",
+      "hits": 3,
+      "sample": [
+        "/albums/j-c-bach-be40a35459b7",
+        "/albums/j-c-bach-33194f9ee86e"
+      ]
+    },
+    {
+      "query": "J. C. 巴赫",
+      "hits": 25,
+      "sample": [
+        "/albums/j-c-bach-be40a35459b7",
+        "/albums/j-c-bach-33194f9ee86e"
+      ]
+    },
+    {
+      "query": "威廉·弗里德曼·巴赫",
+      "hits": 3,
+      "sample": [
+        "/albums/w-f-bach-9a78d016f379",
+        "/albums/w-f-bach-2a457709cb0a"
+      ]
+    },
+    {
+      "query": "W. F. 巴赫",
+      "hits": 24,
+      "sample": [
+        "/albums/w-f-bach-9a78d016f379",
+        "/albums/w-f-bach-2a457709cb0a"
+      ]
+    },
+    {
+      "query": "海顿 Hob. XVI:27",
+      "hits": 1,
+      "sample": [
+        "/albums/haydn-8a6dff97a5dd"
+      ]
+    },
+    {
+      "query": "海顿 Hob. XVI:28",
+      "hits": 1,
+      "sample": [
+        "/albums/haydn-5e37eb8ea6ca"
+      ]
+    }
+  ],
+  "editor": [
+    {
+      "file": "medtner_op34_01.mxl",
+      "systems": 1,
+      "playbackSliderValue": 1.4
+    },
+    {
+      "file": "jcb_wa01op05no1a_allegretto.mxl",
+      "systems": 2,
+      "playbackSliderValue": 1.9
+    },
+    {
+      "file": "wfb_f001_n08a.mxl",
+      "systems": 2,
+      "playbackSliderValue": 1.9
+    }
+  ],
+  "keyboard": {
+    "tabStops": [
+      {
+        "tag": "A",
+        "text": "Opuslin · 发现"
+      },
+      {
+        "tag": "A",
+        "text": "发现"
+      },
+      {
+        "tag": "A",
+        "text": "曲库"
+      },
+      {
+        "tag": "A",
+        "text": "我的音乐"
+      },
+      {
+        "tag": "BUTTON",
+        "text": "工具"
+      },
+      {
+        "tag": "BUTTON",
+        "text": "更多操作"
+      },
+      {
+        "tag": "INPUT",
+        "text": "搜索作品集、作曲家或曲名"
+      },
+      {
+        "tag": "A",
+        "text": "听音识曲"
+      }
+    ]
+  },
+  "mobile": [
+    {
+      "viewport": "390x844",
+      "route": "/albums/medtner-skazki",
+      "sw": 380,
+      "cw": 390
+    },
+    {
+      "viewport": "390x844",
+      "route": "/albums/jc-bach-sonatas",
+      "sw": 380,
+      "cw": 390
+    },
+    {
+      "viewport": "390x844",
+      "route": "/albums/haydn-8a6dff97a5dd",
+      "sw": 380,
+      "cw": 390
+    },
+    {
+      "viewport": "390x844",
+      "route": "/browse",
+      "sw": 380,
+      "cw": 390
+    },
+    {
+      "viewport": "320x568",
+      "route": "/albums/medtner-skazki",
+      "sw": 310,
+      "cw": 320
+    },
+    {
+      "viewport": "320x568",
+      "route": "/albums/jc-bach-sonatas",
+      "sw": 310,
+      "cw": 320
+    },
+    {
+      "viewport": "320x568",
+      "route": "/albums/haydn-8a6dff97a5dd",
+      "sw": 310,
+      "cw": 320
+    },
+    {
+      "viewport": "320x568",
+      "route": "/browse",
+      "sw": 310,
+      "cw": 320
+    }
+  ],
+  "errors": []
+}

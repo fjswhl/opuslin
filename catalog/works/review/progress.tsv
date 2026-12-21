@@ -1493,3 +1493,25 @@ date	key	state	evidence	next
 2026-12-21	series:bach-bwv815	待发布	巴赫《法国组曲第 4 号 BWV 815》，7/7 乐章。新增 7 份 DCML MXL，全部严格装饰音、本地专辑、封面及构建通过。	推送并运行 catalog-objects 上传 bach-suites-nc 至 R2/D1，核对正式站专辑与播放。
 2026-12-21	series:bach-bwv816	待发布	巴赫《法国组曲第 5 号 BWV 816》，7/7 乐章。复用第 1 乐章阿勒曼德（lib_47726a63a6bd95）并保留旧别名 bach-8079c9c99e7d，新增 6 份 DCML MXL，本地播放与构建通过。	推送并运行 catalog-objects 上传 bach-suites-nc 至 R2/D1，核对正式站旧链接、专辑与播放。
 2026-12-21	series:bach-bwv817	待发布	巴赫《法国组曲第 6 号 BWV 817》，8/8 乐章（小步舞曲置于吉格前）。复用第 4 乐章加沃特（lib_30cab301ab9595）并保留旧别名 bach-d6d4e68b3b33，新增 7 份 DCML MXL，本地排版与构建通过。	推送并运行 catalog-objects 上传 bach-suites-nc 至 R2/D1，核对正式站旧链接、专辑与播放。
+2026-12-21	series:medtner-op26	进行中	梅特纳《四首童话 Op.26》，4/4（1912 年初版，全球公版）。来源 DCML aa732b635bc7（CC BY-NC-SA 4.0）。	打包 MXL、运行严格校谱并重建索引。
+2026-12-21	series:medtner-op34	进行中	梅特纳《四首童话 Op.34》，4/4（1917 年初版，全球公版）。来源 DCML aa732b635bc7（CC BY-NC-SA 4.0）。	打包 MXL、运行严格校谱并重建索引。
+2026-12-21	series:medtner-op35	进行中	梅特纳《四首童话 Op.35》，4/4（1917 年初版，全球公版）。来源 DCML aa732b635bc7（CC BY-NC-SA 4.0）。	打包 MXL、运行严格校谱并重建索引。
+2026-12-21	series:medtner-op42	进行中	梅特纳《三首童话 Op.42》，3/3（1924 年初版，全球公版）。来源 DCML aa732b635bc7（CC BY-NC-SA 4.0）。	打包 MXL、运行严格校谱并重建索引。
+2026-12-21	series:medtner-op48	进行中	梅特纳《两首童话 Op.48》，2/2（1925 年初版，全球公版）。来源 DCML aa732b635bc7（CC BY-NC-SA 4.0）。	打包 MXL、运行严格校谱并重建索引。
+2026-12-21	series:jc-bach-op5	进行中	J. C. 巴赫《六首键盘奏鸣曲 Op.5》，16/16 乐章。来源 DCML jc_bach_sonatas ac9fd07905eb（CC BY-NC-SA 4.0）。	去和声标注、MuseScore 4.7.8 转 MXL 并严格校谱。
+2026-12-21	series:jc-bach-op17	进行中	J. C. 巴赫《六首键盘奏鸣曲 Op.17》，13/13 乐章。来源 DCML jc_bach_sonatas ac9fd07905eb（CC BY-NC-SA 4.0）。	去和声标注、MuseScore 4.7.8 转 MXL 并严格校谱。
+2026-12-21	series:wf-bach-f1	进行中	W. F. 巴赫《C 大调键盘奏鸣曲 F.1》，3/3 乐章。来源 DCML wf_bach_sonatas 379e50dd389d（CC BY-NC-SA 4.0）。	去和声标注、MuseScore 4.7.8 转 MXL 并严格校谱。
+2026-12-21	series:wf-bach-f3	进行中	W. F. 巴赫《D 大调键盘奏鸣曲 F.3》，3/3 乐章。来源 DCML wf_bach_sonatas 379e50dd389d（CC BY-NC-SA 4.0）。	去和声标注、MuseScore 4.7.8 转 MXL 并严格校谱。
+2026-12-21	series:haydn-hob16-27	进行中	海顿《G 大调钢琴奏鸣曲 Hob.XVI:27》，既有 Mutopia 三乐章（mutopia_185–187）纯映射建序，0 新增文件。	关联作品页 1703、补全分曲位置与中文标题。
+2026-12-21	series:haydn-hob16-28	进行中	海顿《降 E 大调钢琴奏鸣曲 Hob.XVI:28》，既有 Mutopia 三乐章（mutopia_210–212）纯映射建序，0 新增文件。	关联作品页 1704、补全分曲位置与中文标题。
+2026-12-21	series:medtner-op26	待发布	梅特纳《四首童话 Op.26》，4/4（medtner_op26_01–04，CC BY-NC-SA 4.0）。4/4 严格装饰音、本地 Chrome 专辑/封面/17 首总辑（medtner-skazki）及 PWA 构建通过。	推送并运行 catalog-objects 上传 medtner-bach-sons-nc 至 R2/D1，核对正式站专辑、合集与播放。
+2026-12-21	series:medtner-op34	待发布	梅特纳《四首童话 Op.34》，4/4（medtner_op34_01–04，CC BY-NC-SA 4.0，No.3 保留 1 处源端未挂接装饰音提示）。含《魔琴》编辑器实测排版起播、本地封面及构建通过。	推送并运行 catalog-objects 上传 medtner-bach-sons-nc 至 R2/D1，核对正式站检索、专辑与播放。
+2026-12-21	series:medtner-op35	待发布	梅特纳《四首童话 Op.35》，4/4（medtner_op35_01–04，CC BY-NC-SA 4.0）。4/4 严格装饰音、本地 Chrome 专辑/封面/总辑及构建通过。	推送并运行 catalog-objects 上传 medtner-bach-sons-nc 至 R2/D1，核对正式站专辑与播放。
+2026-12-21	series:medtner-op42	待发布	梅特纳《三首童话 Op.42》，3/3（medtner_op42_01–03，CC BY-NC-SA 4.0，No.3 保留 1 处源端未挂接装饰音提示）。本地 Chrome 专辑/封面/总辑及构建通过。	推送并运行 catalog-objects 上传 medtner-bach-sons-nc 至 R2/D1，核对正式站专辑与播放。
+2026-12-21	series:medtner-op48	待发布	梅特纳《两首童话 Op.48》，2/2（medtner_op48_01–02，CC BY-NC-SA 4.0，No.2 保留 1 处源端未挂接装饰音提示）。本地 Chrome 专辑/封面/总辑及构建通过。	推送并运行 catalog-objects 上传 medtner-bach-sons-nc 至 R2/D1，核对正式站专辑与播放。
+2026-12-21	series:jc-bach-op5	待发布	J. C. 巴赫《六首键盘奏鸣曲 Op.5》，16/16 乐章（CC BY-NC-SA 4.0，MuseScore 4.7.8 去和声标注转换）。16/16 严格装饰音、编辑器排版起播、29 乐章总辑（jc-bach-sonatas）及构建通过。	推送并运行 catalog-objects 上传 medtner-bach-sons-nc 至 R2/D1，核对正式站专辑、合集与播放。
+2026-12-21	series:jc-bach-op17	待发布	J. C. 巴赫《六首键盘奏鸣曲 Op.17》，13/13 乐章（CC BY-NC-SA 4.0，MuseScore 4.7.8 去和声标注转换；4 个乐章保留源端未挂接装饰音提示）。本地 Chrome 专辑、总辑与构建通过。	推送并运行 catalog-objects 上传 medtner-bach-sons-nc 至 R2/D1，核对正式站专辑与播放。
+2026-12-21	series:wf-bach-f1	待发布	W. F. 巴赫《C 大调键盘奏鸣曲 F.1》，3/3 乐章（CC BY-NC-SA 4.0，第 2 乐章保留 1 处 schleifer 提示；F.2 因源端 MSCX 导致 MuseScore 4.7.8 崩溃暂未纳入）。编辑器实测排版起播及构建通过。	推送并运行 catalog-objects 上传 medtner-bach-sons-nc 至 R2/D1，核对正式站专辑与播放。
+2026-12-21	series:wf-bach-f3	待发布	W. F. 巴赫《D 大调键盘奏鸣曲 F.3》，3/3 乐章（CC BY-NC-SA 4.0）。3/3 严格装饰音、本地 Chrome 专辑、封面与构建通过。	推送并运行 catalog-objects 上传 medtner-bach-sons-nc 至 R2/D1，核对正式站专辑与播放。
+2026-12-21	series:haydn-hob16-27	待发布	海顿《G 大调钢琴奏鸣曲 Hob.XVI:27》，3/3 乐章纯映射建序（mutopia_185–187，0 新增文件，无需上传 R2）。本地作品页 1703、专辑、检索及构建通过。	推送并部署前端索引后，在正式站核对专辑与顺序播放。
+2026-12-21	series:haydn-hob16-28	待发布	海顿《降 E 大调钢琴奏鸣曲 Hob.XVI:28》，3/3 乐章纯映射建序（mutopia_210–212，0 新增文件，无需上传 R2）。本地作品页 1704、专辑、检索及构建通过。	推送并部署前端索引后，在正式站核对专辑与顺序播放。

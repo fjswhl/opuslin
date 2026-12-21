@@ -963,5 +963,35 @@
     "name": "加沃特舞曲 · BWV 817",
     "nameEn": "Gavotte · BWV 817",
     "aliases": "BWV 817 · Gavotte"
+  },
+  "mutopia_185": {
+    "name": "Hob. XVI:27 · 第一乐章 · 活泼的快板",
+    "nameEn": "Sonata Hob. XVI:27 · I. Allegro con brio",
+    "aliases": "Hob.XVI:27"
+  },
+  "mutopia_186": {
+    "name": "Hob. XVI:27 · 第二乐章 · 小步舞曲",
+    "nameEn": "Sonata Hob. XVI:27 · II. Menuetto",
+    "aliases": "Hob.XVI:27"
+  },
+  "mutopia_187": {
+    "name": "Hob. XVI:27 · 第三乐章 · 终曲，急板",
+    "nameEn": "Sonata Hob. XVI:27 · III. Presto",
+    "aliases": "Hob.XVI:27"
+  },
+  "mutopia_210": {
+    "name": "Hob. XVI:28 · 第一乐章 · 中庸的快板",
+    "nameEn": "Sonata Hob. XVI:28 · I. Allegro moderato",
+    "aliases": "Hob.XVI:28"
+  },
+  "mutopia_211": {
+    "name": "Hob. XVI:28 · 第二乐章 · 小步舞曲",
+    "nameEn": "Sonata Hob. XVI:28 · II. Menuetto",
+    "aliases": "Hob.XVI:28"
+  },
+  "mutopia_212": {
+    "name": "Hob. XVI:28 · 第三乐章 · 终曲，急板",
+    "nameEn": "Sonata Hob. XVI:28 · III. Presto",
+    "aliases": "Hob.XVI:28"
   }
 }

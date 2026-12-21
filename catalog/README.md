@@ -79,6 +79,8 @@ Select `concert-repertoire` in the publishing workflow to restore the archive. R
 
 ## Additional piano collections
 
+[medtner-bach-sons-nc](collections/medtner-bach-sons-nc.json) adds 52 DCML MusicXML editions under [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/): Medtner’s complete *Skazki* Opp. 26, 34, 35, 42 and 48 (17/17, linked in `medtner-skazki`), J. C. Bach’s Six Keyboard Sonatas Op. 5 (16/16) and Op. 17 (13/13, linked in `jc-bach-sonatas`), and W. F. Bach’s Keyboard Sonatas F. 1 (3/3) and F. 3 (3/3) (converted from MSCX with MuseScore Studio 4.7.8 after stripping analytical `<Harmony>` labels; F. 2 excluded due to an upstream MSCX crash). See [sources and attributions](editions/medtner-bach-sons-nc/README.md).
+
 [bach-suites-nc](collections/bach-suites-nc.json) adds 71 DCML MusicXML editions under [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/) (converted from MSCX with MuseScore Studio 4.7.8 after stripping analytical `<Harmony>` labels) to complete all six English Suites (BWV 806–811, 46 tracks) and all six French Suites (BWV 812–817, 41 tracks), reusing BWV 807 and ten open editions across BWV 806, 808, 812, 814, 816 and 817. See [sources and attributions](editions/bach-suites-nc/README.md).
 
 [grieg-nc](collections/grieg-nc.json) adds 49 DCML MusicXML editions under [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/) to complete Books II and IV–X of Grieg’s *Lyric Pieces* (66/66 positions across all ten books, reusing 17 open editions including Op. 47 No. 2, Op. 54 No. 3 and Op. 65 No. 6). See [sources and attributions](editions/grieg-nc/README.md).
