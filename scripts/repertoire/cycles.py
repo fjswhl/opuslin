@@ -20,6 +20,8 @@ MOZART = {
 # them by the first edition. Only the first piece in Op. 72 is a nocturne.
 SUBSETS = {5664: (2,), "mutopia_509": (1,)}
 CYCLES = (
+    ("bach-english-suites", "六首英国组曲", "6 English Suites", (251292, 411511, 414618, 587952, 414602, 587962), 46),
+    ("bach-french-suites", "六首法国组曲", "6 French Suites", (587994, 593317, 772457, 772456, 463781, 587996), 41),
     ("grieg-lyric-pieces", "66 首抒情小品", "66 Lyric Pieces", (1776, 1777, 1778, 1779, 1780, 1781, 1782, 1783, 1784, 1785), 66),
     ("mendelssohn-songs-without-words", "48 首无词歌", "48 Songs Without Words", tuple(range(2671, 2679)), 48),
     ("chopin-nocturnes", "21 首夜曲", "21 Nocturnes",
@@ -75,6 +77,17 @@ ALBUM_TITLES = {
     86693: ("流浪者幻想曲 · D. 760", "Wanderer Fantasy in C major, D. 760"),
     3367: ("伊斯拉美 · Op. 18", "Islamey · Oriental Fantasy, Op. 18"),
     3208: ("D 小调托卡塔 · Op. 11", "Toccata in D minor, Op. 11"),
+    251292: ("英国组曲第 1 号 · BWV 806", "English Suite No. 1 in A major, BWV 806"),
+    414618: ("英国组曲第 3 号 · BWV 808", "English Suite No. 3 in G minor, BWV 808"),
+    587952: ("英国组曲第 4 号 · BWV 809", "English Suite No. 4 in F major, BWV 809"),
+    414602: ("英国组曲第 5 号 · BWV 810", "English Suite No. 5 in E minor, BWV 810"),
+    587962: ("英国组曲第 6 号 · BWV 811", "English Suite No. 6 in D minor, BWV 811"),
+    587994: ("法国组曲第 1 号 · BWV 812", "French Suite No. 1 in D minor, BWV 812"),
+    593317: ("法国组曲第 2 号 · BWV 813", "French Suite No. 2 in C minor, BWV 813"),
+    772457: ("法国组曲第 3 号 · BWV 814", "French Suite No. 3 in B minor, BWV 814"),
+    772456: ("法国组曲第 4 号 · BWV 815", "French Suite No. 4 in E-flat major, BWV 815"),
+    463781: ("法国组曲第 5 号 · BWV 816", "French Suite No. 5 in G major, BWV 816"),
+    587996: ("法国组曲第 6 号 · BWV 817", "French Suite No. 6 in E major, BWV 817"),
     8342: ("林地素描 · Op. 51", "Woodland Sketches, Op. 51"),
     22848: ("八首幽默曲 · Op. 101", "Eight Humoresques, Op. 101"),
     165508: ("六首简易奏鸣曲 · Op. 46", "Six Easy Sonatas, Op. 46"),
@@ -93,6 +106,13 @@ ALBUM_TITLES = {
 # Use the movement boundaries of the playable solo editions. In particular,
 # the returning Aria is a performance instruction, not a 31st variation.
 SECTIONS = {
+    251292: ["Prélude", "Allemande", "Courante I", "Courante II", "Double I", "Double II",
+             "Sarabande", "Bourrée I", "Bourrée II", "Gigue"],
+    587962: ["Prélude", "Allemande", "Courante", "Sarabande", "Double", "Gavotte I", "Gavotte II", "Gigue"],
+    593317: ["Allemande", "Courante", "Sarabande", "Air", "Menuet", "Gigue"],
+    772457: ["Allemande", "Courante", "Sarabande", "Anglaise (Gavotte)", "Menuet", "Trio", "Gigue"],
+    772456: ["Allemande", "Courante", "Sarabande", "Gavotte", "Air", "Menuet", "Gigue"],
+    587996: ["Allemande", "Courante", "Sarabande", "Gavotte", "Polonaise", "Bourrée", "Menuet", "Gigue"],
     86693: ["Fantasie in C major, D. 760 (Wanderer Fantasy)"],
     1283540: ["Allegro di molto", "Allegretto", "Presto di molto"],
     # Richault, plate 663.R. Each sonata has two movements. Variations stay with their theme.

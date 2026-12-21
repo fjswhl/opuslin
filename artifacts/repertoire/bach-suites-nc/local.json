@@ -1,0 +1,160 @@
+{
+  "origin": "http://127.0.0.1:5173",
+  "albums": [
+    {
+      "albumId": "bach-b40941d4e454",
+      "name": "英国组曲第 1 号 · BWV 806",
+      "tracks": 10,
+      "ok": true
+    },
+    {
+      "albumId": "bach-8b3d1a75f70f",
+      "name": "英国组曲第 3 号 · BWV 808",
+      "tracks": 7,
+      "ok": true
+    },
+    {
+      "albumId": "bach-b248739adf8a",
+      "name": "英国组曲第 4 号 · BWV 809",
+      "tracks": 7,
+      "ok": true
+    },
+    {
+      "albumId": "bach-b9df296d7185",
+      "name": "英国组曲第 5 号 · BWV 810",
+      "tracks": 7,
+      "ok": true
+    },
+    {
+      "albumId": "bach-7387913a8f30",
+      "name": "英国组曲第 6 号 · BWV 811",
+      "tracks": 8,
+      "ok": true
+    },
+    {
+      "albumId": "bach-2146105871be",
+      "name": "法国组曲第 1 号 · BWV 812",
+      "tracks": 6,
+      "ok": true
+    },
+    {
+      "albumId": "bach-bc6ff344dcfd",
+      "name": "法国组曲第 2 号 · BWV 813",
+      "tracks": 6,
+      "ok": true
+    },
+    {
+      "albumId": "bach-6f03c0220f11",
+      "name": "法国组曲第 3 号 · BWV 814",
+      "tracks": 7,
+      "ok": true
+    },
+    {
+      "albumId": "bach-5fc874f25bf1",
+      "name": "法国组曲第 4 号 · BWV 815",
+      "tracks": 7,
+      "ok": true
+    },
+    {
+      "albumId": "bach-2353de1d7f28",
+      "name": "法国组曲第 5 号 · BWV 816",
+      "tracks": 7,
+      "ok": true
+    },
+    {
+      "albumId": "bach-39fad30376cf",
+      "name": "法国组曲第 6 号 · BWV 817",
+      "tracks": 8,
+      "ok": true
+    }
+  ],
+  "cycles": {
+    "bach-english-suites": {
+      "tracks": 46,
+      "ok": true
+    },
+    "bach-french-suites": {
+      "tracks": 41,
+      "ok": true
+    }
+  },
+  "aliases": [
+    {
+      "alias": "bach-8079c9c99e7d",
+      "target": "bach-2353de1d7f28",
+      "tracks": 7,
+      "ok": true
+    },
+    {
+      "alias": "bach-d6d4e68b3b33",
+      "target": "bach-39fad30376cf",
+      "tracks": 8,
+      "ok": true
+    }
+  ],
+  "searches": [
+    {
+      "query": "英国组曲",
+      "hit": true
+    },
+    {
+      "query": "法国组曲",
+      "hit": true
+    },
+    {
+      "query": "BWV 806",
+      "hit": true
+    },
+    {
+      "query": "BWV 816",
+      "hit": true
+    },
+    {
+      "query": "巴赫 英国组曲第 6 号",
+      "hit": true
+    }
+  ],
+  "engraved": [
+    {
+      "id": "bach_bwv806_01",
+      "followSystems": 2,
+      "seekAfterPlay": null
+    },
+    {
+      "id": "bach_bwv808_04a",
+      "followSystems": 2,
+      "seekAfterPlay": "0.5"
+    },
+    {
+      "id": "bach_bwv811_01",
+      "followSystems": 2,
+      "seekAfterPlay": null
+    },
+    {
+      "id": "bach_bwv813_01",
+      "followSystems": 2,
+      "seekAfterPlay": null
+    },
+    {
+      "id": "bach_bwv816_07",
+      "followSystems": 2,
+      "seekAfterPlay": "0.5"
+    },
+    {
+      "id": "bach_bwv817_08",
+      "followSystems": 2,
+      "seekAfterPlay": null
+    }
+  ],
+  "viewports": {
+    "390": {
+      "noHorizontalOverflow": true,
+      "keyboardFocusTag": "A"
+    },
+    "320": {
+      "noHorizontalOverflow": true,
+      "keyboardFocusTag": "A"
+    }
+  },
+  "errors": []
+}

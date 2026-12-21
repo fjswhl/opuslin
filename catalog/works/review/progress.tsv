@@ -1471,3 +1471,25 @@ date	key	state	evidence	next
 2026-12-21	86693:1	待发布	舒伯特《流浪者幻想曲 D.760》，整曲 718 小节（15,323 次起音）。新增 ASAP MXL（保留源谱震音提示），本地 Chrome 排版与实播通过。	推送并运行 catalog-objects 上传 classic-cycles-nc 至 R2/D1，核对正式站检索与播放。
 2026-12-21	3367:1	待发布	巴拉基列夫《伊斯拉美 Op.18》，整曲 344 小节（8,252 次起音）。新增 ASAP MXL，严格装饰音、本地 Chrome 排版与检索通过。	推送并运行 catalog-objects 上传 classic-cycles-nc 至 R2/D1，核对正式站检索与播放。
 2026-12-21	3208:1	待发布	普罗科菲耶夫《D 小调托卡塔 Op.11》，整曲 226 小节（4,660 次起音）。新增 ASAP MXL，严格装饰音、本地 Chrome 排版与实播通过。	推送并运行 catalog-objects 上传 classic-cycles-nc 至 R2/D1，核对正式站检索与播放。
+2026-12-21	series:bach-bwv806	进行中	巴赫《英国组曲第 1 号 · BWV 806》，共 10 个位置。复用 2 份既有公开谱（mutopia_85, mutopia_86），来源 DCML bach_en_fr_suites 9cd6d362ed82（CC BY-NC-SA 4.0）。	去除分析用和声标记、MuseScore 4.7.8 转 MusicXML 4.0 并严格校谱。
+2026-12-21	series:bach-bwv808	进行中	巴赫《英国组曲第 3 号 · BWV 808》，共 7 个位置。复用 2 份既有公开谱（lib_6d951db0f37edc, pdmx_3607621），来源 DCML bach_en_fr_suites 9cd6d362ed82（CC BY-NC-SA 4.0）。	去除分析用和声标记、MuseScore 4.7.8 转 MusicXML 4.0 并严格校谱。
+2026-12-21	series:bach-bwv809	进行中	巴赫《英国组曲第 4 号 · BWV 809》，共 7 个位置。来源 DCML bach_en_fr_suites 9cd6d362ed82（CC BY-NC-SA 4.0）。	去除分析用和声标记、MuseScore 4.7.8 转 MusicXML 4.0 并严格校谱。
+2026-12-21	series:bach-bwv810	进行中	巴赫《英国组曲第 5 号 · BWV 810》，共 7 个位置。来源 DCML bach_en_fr_suites 9cd6d362ed82（CC BY-NC-SA 4.0）。	去除分析用和声标记、MuseScore 4.7.8 转 MusicXML 4.0 并严格校谱。
+2026-12-21	series:bach-bwv811	进行中	巴赫《英国组曲第 6 号 · BWV 811》，共 8 个位置。来源 DCML bach_en_fr_suites 9cd6d362ed82（CC BY-NC-SA 4.0）。	去除分析用和声标记、MuseScore 4.7.8 转 MusicXML 4.0 并严格校谱。
+2026-12-21	series:bach-bwv812	进行中	巴赫《法国组曲第 1 号 · BWV 812》，共 6 个位置。复用 3 份既有公开谱（lib_bad6a9aa5e63b5, lib_a87facd9fa8d40, lib_2329da5a34aee3），来源 DCML bach_en_fr_suites 9cd6d362ed82（CC BY-NC-SA 4.0）。	去除分析用和声标记、MuseScore 4.7.8 转 MusicXML 4.0 并严格校谱。
+2026-12-21	series:bach-bwv813	进行中	巴赫《法国组曲第 2 号 · BWV 813》，共 6 个位置。来源 DCML bach_en_fr_suites 9cd6d362ed82（CC BY-NC-SA 4.0）。	去除分析用和声标记、MuseScore 4.7.8 转 MusicXML 4.0 并严格校谱。
+2026-12-21	series:bach-bwv814	进行中	巴赫《法国组曲第 3 号 · BWV 814》，共 7 个位置。复用 1 份既有公开谱（lib_ab7546f25a00bb），来源 DCML bach_en_fr_suites 9cd6d362ed82（CC BY-NC-SA 4.0）。	去除分析用和声标记、MuseScore 4.7.8 转 MusicXML 4.0 并严格校谱。
+2026-12-21	series:bach-bwv815	进行中	巴赫《法国组曲第 4 号 · BWV 815》，共 7 个位置。来源 DCML bach_en_fr_suites 9cd6d362ed82（CC BY-NC-SA 4.0）。	去除分析用和声标记、MuseScore 4.7.8 转 MusicXML 4.0 并严格校谱。
+2026-12-21	series:bach-bwv816	进行中	巴赫《法国组曲第 5 号 · BWV 816》，共 7 个位置。复用 1 份既有公开谱（lib_47726a63a6bd95），来源 DCML bach_en_fr_suites 9cd6d362ed82（CC BY-NC-SA 4.0）。	去除分析用和声标记、MuseScore 4.7.8 转 MusicXML 4.0 并严格校谱。
+2026-12-21	series:bach-bwv817	进行中	巴赫《法国组曲第 6 号 · BWV 817》，共 8 个位置。复用 1 份既有公开谱（lib_30cab301ab9595），来源 DCML bach_en_fr_suites 9cd6d362ed82（CC BY-NC-SA 4.0）。	去除分析用和声标记、MuseScore 4.7.8 转 MusicXML 4.0 并严格校谱。
+2026-12-21	series:bach-bwv806	待发布	巴赫《英国组曲第 1 号 BWV 806》，10/10 乐章。复用布列舞曲 I–II（mutopia_85/86），新增 8 份 DCML MXL，严格装饰音、Chrome 排版及构建通过。	推送并运行 catalog-objects 上传 bach-suites-nc 至 R2/D1，核对正式站专辑、46 首英国组曲总辑与播放。
+2026-12-21	series:bach-bwv808	待发布	巴赫《英国组曲第 3 号 BWV 808》，7/7 位置（8 份谱，含第 4 位萨拉班德装饰版）。复用前奏曲与阿勒曼德，新增 6 份 DCML MXL（第 3 乐章保留 1 处复合装饰音提示），本地播放通过。	推送并运行 catalog-objects 上传 bach-suites-nc 至 R2/D1，核对正式站版本切换与播放。
+2026-12-21	series:bach-bwv809	待发布	巴赫《英国组曲第 4 号 BWV 809》，7/7 乐章。新增 7 份 DCML MXL（前奏曲保留 1 处复合装饰音提示），本地专辑、封面及构建通过。	推送并运行 catalog-objects 上传 bach-suites-nc 至 R2/D1，核对正式站专辑与播放。
+2026-12-21	series:bach-bwv810	待发布	巴赫《英国组曲第 5 号 BWV 810》，7/7 乐章。新增 7 份 DCML MXL，全部严格装饰音、本地专辑、封面及构建通过。	推送并运行 catalog-objects 上传 bach-suites-nc 至 R2/D1，核对正式站专辑与播放。
+2026-12-21	series:bach-bwv811	待发布	巴赫《英国组曲第 6 号 BWV 811》，8/8 乐章（含复奏）。新增 8 份 DCML MXL（前奏曲保留 2 处复合装饰音提示），本地 Chrome 排版与构建通过。	推送并运行 catalog-objects 上传 bach-suites-nc 至 R2/D1，核对正式站专辑与播放。
+2026-12-21	series:bach-bwv812	待发布	巴赫《法国组曲第 1 号 BWV 812》，6/6 乐章。复用阿勒曼德、库朗特与小步舞曲 I，新增 3 份 DCML MXL，全部严格装饰音、本地专辑及构建通过。	推送并运行 catalog-objects 上传 bach-suites-nc 至 R2/D1，核对正式站专辑、41 首法国组曲总辑与播放。
+2026-12-21	series:bach-bwv813	待发布	巴赫《法国组曲第 2 号 BWV 813》，6/6 乐章。新增 6 份 DCML MXL，全部严格装饰音、本地 Chrome 排版、封面及构建通过。	推送并运行 catalog-objects 上传 bach-suites-nc 至 R2/D1，核对正式站专辑与播放。
+2026-12-21	series:bach-bwv814	待发布	巴赫《法国组曲第 3 号 BWV 814》，7/7 乐章。复用萨拉班德（lib_ab7546f25a00bb），新增 6 份 DCML MXL，全部严格装饰音、本地专辑及构建通过。	推送并运行 catalog-objects 上传 bach-suites-nc 至 R2/D1，核对正式站专辑与播放。
+2026-12-21	series:bach-bwv815	待发布	巴赫《法国组曲第 4 号 BWV 815》，7/7 乐章。新增 7 份 DCML MXL，全部严格装饰音、本地专辑、封面及构建通过。	推送并运行 catalog-objects 上传 bach-suites-nc 至 R2/D1，核对正式站专辑与播放。
+2026-12-21	series:bach-bwv816	待发布	巴赫《法国组曲第 5 号 BWV 816》，7/7 乐章。复用第 1 乐章阿勒曼德（lib_47726a63a6bd95）并保留旧别名 bach-8079c9c99e7d，新增 6 份 DCML MXL，本地播放与构建通过。	推送并运行 catalog-objects 上传 bach-suites-nc 至 R2/D1，核对正式站旧链接、专辑与播放。
+2026-12-21	series:bach-bwv817	待发布	巴赫《法国组曲第 6 号 BWV 817》，8/8 乐章（小步舞曲置于吉格前）。复用第 4 乐章加沃特（lib_30cab301ab9595）并保留旧别名 bach-d6d4e68b3b33，新增 7 份 DCML MXL，本地排版与构建通过。	推送并运行 catalog-objects 上传 bach-suites-nc 至 R2/D1，核对正式站旧链接、专辑与播放。

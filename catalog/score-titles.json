@@ -918,5 +918,50 @@
     "name": "D 小调托卡塔 · Op. 11",
     "nameEn": "Toccata in D minor, Op. 11",
     "aliases": "普罗科菲耶夫托卡塔 · 普罗高菲夫触技曲 · Toccata Op.11"
+  },
+  "mutopia_85": {
+    "name": "布列舞曲 I · BWV 806",
+    "nameEn": "Bourrée I · BWV 806",
+    "aliases": "BWV 806 · Bourrée I"
+  },
+  "mutopia_86": {
+    "name": "布列舞曲 II · BWV 806",
+    "nameEn": "Bourrée II · BWV 806",
+    "aliases": "BWV 806 · Bourrée II"
+  },
+  "lib_6d951db0f37edc": {
+    "name": "前奏曲 · BWV 808",
+    "nameEn": "Prélude · BWV 808",
+    "aliases": "BWV 808 · Prélude"
+  },
+  "lib_bad6a9aa5e63b5": {
+    "name": "阿勒曼德 · BWV 812",
+    "nameEn": "Allemande · BWV 812",
+    "aliases": "BWV 812 · Allemande"
+  },
+  "lib_a87facd9fa8d40": {
+    "name": "库朗特 · BWV 812",
+    "nameEn": "Courante · BWV 812",
+    "aliases": "BWV 812 · Courante"
+  },
+  "lib_2329da5a34aee3": {
+    "name": "小步舞曲 I · BWV 812",
+    "nameEn": "Menuet I · BWV 812",
+    "aliases": "BWV 812 · Menuet I"
+  },
+  "lib_ab7546f25a00bb": {
+    "name": "萨拉班德 · BWV 814",
+    "nameEn": "Sarabande · BWV 814",
+    "aliases": "BWV 814 · Sarabande"
+  },
+  "lib_47726a63a6bd95": {
+    "name": "阿勒曼德 · BWV 816",
+    "nameEn": "Allemande · BWV 816",
+    "aliases": "BWV 816 · Allemande"
+  },
+  "lib_30cab301ab9595": {
+    "name": "加沃特舞曲 · BWV 817",
+    "nameEn": "Gavotte · BWV 817",
+    "aliases": "BWV 817 · Gavotte"
   }
 }

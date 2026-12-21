@@ -79,6 +79,8 @@ Select `concert-repertoire` in the publishing workflow to restore the archive. R
 
 ## Additional piano collections
 
+[bach-suites-nc](collections/bach-suites-nc.json) adds 71 DCML MusicXML editions under [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/) (converted from MSCX with MuseScore Studio 4.7.8 after stripping analytical `<Harmony>` labels) to complete all six English Suites (BWV 806–811, 46 tracks) and all six French Suites (BWV 812–817, 41 tracks), reusing BWV 807 and ten open editions across BWV 806, 808, 812, 814, 816 and 817. See [sources and attributions](editions/bach-suites-nc/README.md).
+
 [grieg-nc](collections/grieg-nc.json) adds 49 DCML MusicXML editions under [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/) to complete Books II and IV–X of Grieg’s *Lyric Pieces* (66/66 positions across all ten books, reusing 17 open editions including Op. 47 No. 2, Op. 54 No. 3 and Op. 65 No. 6). See [sources and attributions](editions/grieg-nc/README.md).
 
 [classic-cycles-nc](collections/classic-cycles-nc.json) adds 20 DCML and ASAP MusicXML editions under [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/): Dvořák’s *Silhouettes*, Op. 8 (12/12), Haydn’s Sonatas Hob. XVI:39 (3/3) and Hob. XVI:48 (2/2), Schubert’s *Wanderer Fantasy*, D. 760, Balakirev’s *Islamey*, Op. 18 and Prokofiev’s *Toccata*, Op. 11. See [sources and attributions](editions/classic-cycles-nc/README.md).
