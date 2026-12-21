@@ -86,6 +86,8 @@ def build_albums(works, rows):
     groups = defaultdict(list)
     # Preserve URLs of former one-edition albums after grouping the editions.
     merged = {
+        ("Bach", "Italian Concerto, BWV 971"): ("Bach", "意大利协奏曲 · BWV 971"),
+        ("Hanon", "钢琴练指法"): ("Hanon", "哈农钢琴练指法 · 第一册"),
         ("Bach", "钢琴作品 · BWV 816"): ("Bach", "法国组曲第 5 号 · BWV 816"),
         ("Bach", "钢琴作品 · BWV 817"): ("Bach", "法国组曲第 6 号 · BWV 817"),
         ("Grieg", "键盘作品选"): ("Grieg", "抒情小品 · Op. 65"),
@@ -93,8 +95,12 @@ def build_albums(works, rows):
         ("Beethoven", "钢琴奏鸣曲 · Op. 78"): ("Beethoven", "Sonata No. 24 · Op. 78"),
         ("Beethoven", "钢琴奏鸣曲 · Op. 111"): ("Beethoven", "Sonata No. 32 · Op. 111"),
     }
+    moved = {
+        "lib_ec553d7fd8cbd7": ("Bach", "帕蒂塔第 1 号 · BWV 825"),
+        "lib_1dfe4eb8acc410": ("Bach", "帕蒂塔第 5 号 · BWV 829"),
+    }
     for score in rows.values():
-        key = score["composer"], score["collection"]
+        key = moved.get(score["id"], (score["composer"], score["collection"]))
         groups[merged.get(key, key)].append(score)
     # The Bach sets have both individual pages and a combined reference page.
     # Only the performing volume contributes tracks and navigable album IDs.

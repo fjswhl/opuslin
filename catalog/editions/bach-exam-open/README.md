@@ -1,0 +1,10 @@
+# Bach Exam & Core Keyboard Editions (open Mutopia LilyPond batch)
+
+The 38 LilyPond editions in this directory come from the pinned [Mutopia Project](https://github.com/MutopiaProject/MutopiaProject/tree/3484351ebf1ccc8568f4bef35ccd9e0469b4e6f8/ftp/BachJS) repository and are distributed under their individual open licences (**CC0 1.0** or **CC BY-SA 4.0** — commercial and noncommercial redistribution permitted with attribution and ShareAlike where applicable). See [bach-exam-open.json](../../collections/bach-exam-open.json) for per-score credits, Mutopia IDs, source hashes and licence URLs.
+
+- **Partita No. 1 in B-flat major, BWV 825 (Movements II–VI, CC0 1.0, Carl Bolstad):** paired with the existing open Movement I Praeludium (`lib_ec553d7fd8cbd7`) for complete 6/6 coverage. Legacy LilyPond 2.7 `override-auto-beam-setting` calls in Corrente and Sarabande were updated to LilyPond 2.26 Staff beaming properties.
+- **Partita No. 4 in D major, BWV 828 (Movements I–VII, CC BY-SA 4.0, Urs Metzger):** split into seven self-contained movement files with `\unfoldRepeats` MIDI playback scores preserving the printed repeat layout.
+- **Partita No. 5 in G major, BWV 829 (Movements II–VII, CC0 1.0, Carl Bolstad):** paired with the existing open Movement I Praeambulum (`lib_1dfe4eb8acc410`) for complete 7/7 coverage.
+- **Italian Concerto in F major, BWV 971 (Movements I & III, CC BY-SA 4.0, Boris Dušek & Jay Anderson):** paired with the existing open Movement II Andante (`lib_487617860cb8f5`) for complete 3/3 coverage while preserving legacy album URL `bach-092255893fde`.
+- **Five Little Preludes, BWV 939–943 (5/5, CC BY-SA 4.0, Hajo Dezelski):** all five updated to LilyPond 2.26.0.
+- **Notebooks for Anna Magdalena Bach — 13 classic beginner exam pieces (`BWV Anh. 113–131`, 12 CC0 1.0 + 1 CC BY-SA 4.0, Allen Garvin / Steven McDougall / Anonymous):** including Petzold’s Minuets in G major (`BWV Anh. 114`) and G minor (`BWV Anh. 115`) and the Musette in D major (`BWV Anh. 126`), each linked to its individual IMSLP catalogue page.
