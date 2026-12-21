@@ -86,8 +86,10 @@ def build_albums(works, rows):
     groups = defaultdict(list)
     # Preserve URLs of former one-edition albums after grouping the editions.
     merged = {
+        ("Czerny", "钢琴作品 · Op. 849"): ("Czerny", "30 首流畅练习曲 · Op. 849"),
         ("Bach", "Italian Concerto, BWV 971"): ("Bach", "意大利协奏曲 · BWV 971"),
-        ("Hanon", "钢琴练指法"): ("Hanon", "哈农钢琴练指法 · 第一册"),
+        ("Hanon", "钢琴练指法"): ("Hanon", "哈农钢琴练指法 · 全 60 首"),
+        ("Hanon", "哈农钢琴练指法 · 第一册"): ("Hanon", "哈农钢琴练指法 · 全 60 首"),
         ("Bach", "钢琴作品 · BWV 816"): ("Bach", "法国组曲第 5 号 · BWV 816"),
         ("Bach", "钢琴作品 · BWV 817"): ("Bach", "法国组曲第 6 号 · BWV 817"),
         ("Grieg", "键盘作品选"): ("Grieg", "抒情小品 · Op. 65"),

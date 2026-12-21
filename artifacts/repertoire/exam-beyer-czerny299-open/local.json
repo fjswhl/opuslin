@@ -1,0 +1,160 @@
+{
+  "origin": "http://127.0.0.1:5173",
+  "albums": [
+    {
+      "id": "beyer-658d3c1e3a2b",
+      "h1": "拜厄钢琴基本教程 · Op. 101（全 109 首）",
+      "composerLabel": "拜厄",
+      "tracks": 109,
+      "gaps": 0,
+      "coverSvg": true
+    },
+    {
+      "id": "czerny-05588a2f10ea",
+      "h1": "速度练习曲 · Op. 299",
+      "composerLabel": "车尔尼",
+      "tracks": 26,
+      "gaps": 0,
+      "coverSvg": true
+    },
+    {
+      "id": "kuhlau-7b77c1382c7b",
+      "h1": "C 大调小奏鸣曲 · Op. 55 No. 1",
+      "composerLabel": "库劳",
+      "tracks": 2,
+      "gaps": 0,
+      "coverSvg": true
+    }
+  ],
+  "searches": [
+    {
+      "query": "拜厄 101",
+      "hits": 1,
+      "sample": [
+        "/albums/beyer-658d3c1e3a2b"
+      ]
+    },
+    {
+      "query": "拜厄 四手联弹",
+      "hits": 1,
+      "sample": [
+        "/albums/beyer-658d3c1e3a2b"
+      ]
+    },
+    {
+      "query": "车尔尼 299",
+      "hits": 1,
+      "sample": [
+        "/albums/czerny-05588a2f10ea"
+      ]
+    },
+    {
+      "query": "速度练习曲",
+      "hits": 1,
+      "sample": [
+        "/albums/czerny-05588a2f10ea"
+      ]
+    },
+    {
+      "query": "库劳 Op.55",
+      "hits": 1,
+      "sample": [
+        "/albums/kuhlau-7b77c1382c7b"
+      ]
+    }
+  ],
+  "editor": [
+    {
+      "file": "beyer_op101_001.mxl",
+      "systems": 2,
+      "slider": 0.9
+    },
+    {
+      "file": "beyer_op101_003.mxl",
+      "systems": 2,
+      "slider": 0.9
+    },
+    {
+      "file": "beyer_op101_064.mxl",
+      "systems": 2,
+      "slider": 0.9
+    },
+    {
+      "file": "czerny_op299_012.mxl",
+      "systems": 2,
+      "slider": 0.9
+    },
+    {
+      "file": "kuhlau_op55_1_1.mxl",
+      "systems": 2,
+      "slider": 0.9
+    }
+  ],
+  "keyboard": {
+    "tabStops": [
+      {
+        "tag": "A",
+        "text": "跳至主内容"
+      },
+      {
+        "tag": "A",
+        "text": "Opuslin · 发现"
+      },
+      {
+        "tag": "A",
+        "text": "发现"
+      },
+      {
+        "tag": "A",
+        "text": "曲库"
+      },
+      {
+        "tag": "A",
+        "text": "我的音乐"
+      },
+      {
+        "tag": "BUTTON",
+        "text": "工具"
+      }
+    ]
+  },
+  "mobile": [
+    {
+      "viewport": "390x844",
+      "route": "/albums/beyer-658d3c1e3a2b",
+      "sw": 380,
+      "cw": 390
+    },
+    {
+      "viewport": "390x844",
+      "route": "/albums/czerny-05588a2f10ea",
+      "sw": 380,
+      "cw": 390
+    },
+    {
+      "viewport": "390x844",
+      "route": "/albums/kuhlau-7b77c1382c7b",
+      "sw": 380,
+      "cw": 390
+    },
+    {
+      "viewport": "320x568",
+      "route": "/albums/beyer-658d3c1e3a2b",
+      "sw": 310,
+      "cw": 320
+    },
+    {
+      "viewport": "320x568",
+      "route": "/albums/czerny-05588a2f10ea",
+      "sw": 310,
+      "cw": 320
+    },
+    {
+      "viewport": "320x568",
+      "route": "/albums/kuhlau-7b77c1382c7b",
+      "sw": 310,
+      "cw": 320
+    }
+  ],
+  "errors": []
+}

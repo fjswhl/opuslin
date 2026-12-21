@@ -1,0 +1,136 @@
+{
+  "origin": "http://127.0.0.1:5173",
+  "albums": [
+    {
+      "id": "beethoven-475a69cf9402",
+      "h1": "两首小奏鸣曲 · Anh. 5（G 大调与 F 大调）",
+      "composerLabel": "贝多芬",
+      "tracks": 4,
+      "gaps": 0,
+      "coverSvg": true
+    },
+    {
+      "id": "czerny-5ac11e411ff3",
+      "h1": "30 首流畅练习曲 · Op. 849",
+      "composerLabel": "车尔尼",
+      "tracks": 30,
+      "gaps": 0,
+      "coverSvg": true
+    }
+  ],
+  "aliases": [
+    {
+      "alias": "czerny-f8f8ff0897e7",
+      "tracks": 30
+    }
+  ],
+  "searches": [
+    {
+      "query": "贝多芬 小奏鸣曲",
+      "hits": 2,
+      "sample": [
+        "/albums/beethoven-475a69cf9402",
+        "/albums/beethoven-moonlight"
+      ]
+    },
+    {
+      "query": "Anh. 5",
+      "hits": 2,
+      "sample": [
+        "/albums/beethoven-475a69cf9402",
+        "/albums/bach-b59e2ac4b406"
+      ]
+    },
+    {
+      "query": "车尔尼 849",
+      "hits": 1,
+      "sample": [
+        "/albums/czerny-5ac11e411ff3"
+      ]
+    },
+    {
+      "query": "流畅练习曲",
+      "hits": 1,
+      "sample": [
+        "/albums/czerny-5ac11e411ff3"
+      ]
+    }
+  ],
+  "editor": [
+    {
+      "file": "beethoven_anh5_1_1.mxl",
+      "systems": 2,
+      "slider": 0.9
+    },
+    {
+      "file": "czerny_op849_01.mxl",
+      "systems": 2,
+      "slider": 0.9
+    },
+    {
+      "file": "czerny_op849_06.mxl",
+      "systems": 2,
+      "slider": 0.9
+    },
+    {
+      "file": "czerny_op849_17.mxl",
+      "systems": 2,
+      "slider": 0.9
+    }
+  ],
+  "keyboard": {
+    "tabStops": [
+      {
+        "tag": "A",
+        "text": "跳至主内容"
+      },
+      {
+        "tag": "A",
+        "text": "Opuslin · 发现"
+      },
+      {
+        "tag": "A",
+        "text": "发现"
+      },
+      {
+        "tag": "A",
+        "text": "曲库"
+      },
+      {
+        "tag": "A",
+        "text": "我的音乐"
+      },
+      {
+        "tag": "BUTTON",
+        "text": "工具"
+      }
+    ]
+  },
+  "mobile": [
+    {
+      "viewport": "390x844",
+      "route": "/albums/beethoven-475a69cf9402",
+      "sw": 380,
+      "cw": 390
+    },
+    {
+      "viewport": "390x844",
+      "route": "/albums/czerny-5ac11e411ff3",
+      "sw": 380,
+      "cw": 390
+    },
+    {
+      "viewport": "320x568",
+      "route": "/albums/beethoven-475a69cf9402",
+      "sw": 310,
+      "cw": 320
+    },
+    {
+      "viewport": "320x568",
+      "route": "/albums/czerny-5ac11e411ff3",
+      "sw": 310,
+      "cw": 320
+    }
+  ],
+  "errors": []
+}
