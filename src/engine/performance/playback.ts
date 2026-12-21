@@ -7,9 +7,22 @@ import type { Pedal } from './types';
 export const releaseCC = [64, 116, 120, 123, 125];
 export const UNDAMPED_TREBLE_MIDI = 89; // F6..C8 have no physical dampers on a concert grand
 
+// Dedicated double-escapement soft-felt repetition channels (ch 6 mid/low, ch 7 extreme treble >= F#6)
+// simulate a felt hammer kissing an already-vibrating string on rapid sustained trills:
+// gentle ~9 ms attack softening (CC73=72) + clean channel volume compensation (CC7), zero CC74 muffling.
+export const SOFT_REPEAT_MID_CHANNEL = 6;
+export const SOFT_REPEAT_HIGH_CHANNEL = 7;
+export const SOFT_REPEAT_CHANNELS = [
+  { ch: SOFT_REPEAT_MID_CHANNEL, cc7: 118, cc72: 114, cc73: 72 },
+  { ch: SOFT_REPEAT_HIGH_CHANNEL, cc7: 127, cc72: 116, cc73: 72 },
+] as const;
+
 export const releaseChannel = (n: SimpleNote) => Math.round((n.pedalRelease ?? 0) * (releaseCC.length - 1));
 
 export function pianoChannel(n: SimpleNote, resume = false): number {
+  if (!resume && n.softRepeat) {
+    return n.p >= 90 ? SOFT_REPEAT_HIGH_CHANNEL : SOFT_REPEAT_MID_CHANNEL;
+  }
   return (resume ? 10 : 0) + releaseChannel(n);
 }
 

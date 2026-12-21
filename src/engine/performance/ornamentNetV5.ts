@@ -363,6 +363,10 @@ export function realizeOrnamentNeuralV5(
   const start = mark.start ?? (kind === 'trill' && upperStart && prev?.p !== upper ? 'upper' : 'main');
   const first = start === 'upper' ? upper : start === 'below' ? lower : p;
 
+  const isLongTrill = kind === 'trill' && span >= 0.55;
+  const isVeryLongTrill = kind === 'trill' && span >= 1.9;
+  const isRomantic = era === 2;
+
   let pitches: number[];
   if (kind === 'turn' || kind === 'reverseturn') {
     const opening = kind === 'turn' ? upper : lower;
@@ -382,21 +386,24 @@ export function realizeOrnamentNeuralV5(
     const nb = kind === 'mordent' ? lower : upper;
     pitches = mark.long ? [p, nb, p, nb, p] : [p, nb, p];
   } else {
-    // Scale neural trill rate smoothly for long sustained trills (> 0.55 s) so a 1.5-2.2 s
-    // Romantic trill preserves a sparkling 11.4-15 notes/sec shimmer rather than dragging.
+    // Register-calibrated shimmering concert trill rate:
+    // High treble sings swiftly & lightly (~15.2-16.6/s); mid ~14.3/s; warm tenor/bass broader (~12.2/s).
+    const regRate = p >= 84 ? 15.8 : p >= 72 ? 15.2 : p >= 62 ? 14.3 : 12.2;
     const detailScale = 1 + clamp(flourish, -0.5, 0.8) * 0.22;
-    const rawRate = (pred.kPred / Math.max(0.18, Math.min(span, 0.85))) * detailScale;
-    const musicalRate = span >= 0.55 ? clamp(rawRate, 11.4, 15.0) : clamp(rawRate, 8.5, 16.5);
-    const maxFeasible = Math.max(3, Math.floor(span / 0.052));
+    const neuralRate = (pred.kPred / Math.max(0.18, Math.min(span, 0.72))) * detailScale;
+    const musicalRate = isLongTrill
+      ? clamp(0.72 * regRate + 0.28 * clamp(neuralRate, 11.5, 16.6), p < 62 ? 11.2 : 13.5, p < 62 ? 13.4 : 16.6)
+      : clamp(neuralRate, 9.0, 16.6);
+    const maxFeasible = Math.max(3, Math.floor(span / 0.046));
     let targetK = mark.beats
       ? Math.round(mark.beats)
-      : clamp(Math.round(span >= 0.65 ? span * musicalRate : pred.kPred * detailScale), 3, Math.min(48, maxFeasible));
+      : clamp(Math.round(isLongTrill ? span * musicalRate : pred.kPred * detailScale), 3, Math.min(64, maxFeasible));
     // Align final trill pitch cleanly into the resolution / following grace note.
     const wantEndMain = !(next && next.p === p);
     const startIsMain = first === p;
     const endsOnMain = (targetK % 2 === 1) === startIsMain;
     if (!mark.beats && endsOnMain !== wantEndMain) {
-      targetK = targetK + 1 <= Math.min(48, maxFeasible) ? targetK + 1 : Math.max(3, targetK - 1);
+      targetK = targetK + 1 <= Math.min(64, maxFeasible) ? targetK + 1 : Math.max(3, targetK - 1);
     }
     const pair = startIsMain ? [p, upper] : [upper, p];
     pitches = Array.from({ length: targetK }, (_, i) => pair[i % 2]);
@@ -413,7 +420,7 @@ export function realizeOrnamentNeuralV5(
   const isPrepared = kind === 'prallmordent' || kind === 'downprall' || kind === 'upprall' || pitches[0] === upper;
   const defaultNeuralLanding =
     kind === 'trill'
-      ? clamp(Math.max(pred.landing, (k - 1) / (k + 0.15)), 0.58, 0.965)
+      ? clamp(Math.max(pred.landing, (k - 1) / (k + (isLongTrill ? 0.06 : 0.15))), 0.6, isLongTrill ? 0.978 : 0.965)
       : isShortWave
         ? clamp(Math.min(pred.landing, ((k - 1) * 0.075) / Math.max(0.05, span)), 0.25, 0.68)
         : clamp(pred.landing, isPrepared ? 0.42 : 0.3, 0.88);
@@ -423,9 +430,9 @@ export function realizeOrnamentNeuralV5(
       : mark.second + (1 - mark.second) * ((k - 2) / Math.max(1, k - 1));
   const landing = clamp(mark.last ?? inferredLanding, 0.2, 0.98);
 
-  const splineStrength = kind === 'trill' && span >= 0.75 ? 0.32 : 0.88;
   const onsets: number[] = [];
   if (mark.second !== undefined && k > 2) {
+    const splineStrength = isLongTrill ? 0.32 : 0.88;
     onsets.push(0);
     const tailSpan = Math.max(0.01, landing - mark.second);
     for (let i = 1; i < k; i++) {
@@ -433,7 +440,39 @@ export function realizeOrnamentNeuralV5(
       const nu = u * (1 - splineStrength) + interp16(pred.timing16, u) * splineStrength;
       onsets.push((mark.second + nu * tailSpan) * span);
     }
+  } else if (isLongTrill) {
+    // Breath-shaped concert speed curve for long sustained trills:
+    // warm vocal opening lean -> effortless shimmering body -> graceful tail ritardando into resolution.
+    const weights = new Float64Array(k - 1);
+    let wTotal = 0;
+    for (let i = 0; i < k - 1; i++) {
+      const u = (i + 0.5) / (k - 1);
+      const nLo = interp16(pred.timing16, i / (k - 1));
+      const nHi = interp16(pred.timing16, (i + 1) / (k - 1));
+      const neuralW = Math.max(0.35, (nHi - nLo) * (k - 1));
+      const openBreath =
+        i === 0 ? (isRomantic ? 0.54 : 0.26)
+        : i === 1 ? (isRomantic ? 0.21 : 0.1)
+        : i === 2 ? (isRomantic ? 0.08 : 0.04)
+        : 0;
+      const midBloom = isVeryLongTrill
+        ? -0.06 * Math.sin(Math.pow(clamp((u - 0.12) / 0.62, 0, 1), 0.9) * Math.PI)
+        : 0;
+      const tailRit = isRomantic && u > 0.66 ? Math.pow((u - 0.66) / 0.34, 1.65) * 0.42 : 0;
+      const organicWave = 0.026 * Math.sin(u * Math.PI * (isVeryLongTrill ? 4.2 : 2.8) + (p % 7));
+      const breathW = 0.89 + openBreath + midBloom + tailRit + organicWave;
+      const w = 0.84 * breathW + 0.16 * clamp(neuralW, 0.72, 1.35);
+      weights[i] = w;
+      wTotal += w;
+    }
+    onsets.push(0);
+    let acc = 0;
+    for (let i = 1; i < k; i++) {
+      acc += (weights[i - 1] / wTotal) * landing * span;
+      onsets.push(acc);
+    }
   } else {
+    const splineStrength = 0.88;
     for (let i = 0; i < k; i++) {
       const u = i / (k - 1);
       const nu = u * (1 - splineStrength) + interp16(pred.timing16, u) * splineStrength;
@@ -441,25 +480,78 @@ export function realizeOrnamentNeuralV5(
     }
   }
 
+  // Loudness-matched double-escapement dynamic contour for sustained trills:
+  // Keeps body strikes inside the warm felt range (eliminating metallic SoundFont velocity-layer clacks),
+  // while softRepeat=true routes i >= 1 to the dedicated soft-felt repetition channel (CC73=72 + CC7 gain match).
+  const regTrim = p >= 92 ? -10 : p >= 84 ? -8 : p < 62 ? -6 : -7;
+  const baseBodyVel = clamp(Math.round(host.v * 0.8 + 2 + regTrim), 32, 74);
+  const peakBoost = isVeryLongTrill ? 8.0 : 6.5;
+  const maxBodyVel = host.v <= 90 ? 68 : clamp(Math.round(68 + (host.v - 90) * 1.1), 68, 84);
+  const minBodyVel = host.v >= 82 ? 58 : host.v >= 72 ? 54 : 26;
+  const entryVel = clamp(Math.round(host.v * 0.88 - (p >= 92 ? 4 : 2)), 40, Math.min(86, maxBodyVel + 6));
+  const nextVel = next ? clamp(next.v, 36, 94) : baseBodyVel + 4;
+
   const realized: SimpleNote[] = [];
   for (let i = 0; i < k; i++) {
     const u = i / (k - 1);
     const s = host.s + onsets[i];
     const nextS = i + 1 < k ? host.s + onsets[i + 1] : host.s + span;
-    const ioi = Math.max(0.025, nextS - s);
-    const dur =
-      i === k - 1
-        ? Math.max(0.04, Math.min(gap - onsets[i], (span - onsets[i]) * clamp(pred.legato, 0.95, 1.08)))
-        : Math.max(0.03, ioi * clamp(pred.legato, 0.88, 1.12));
-    const vShift = interp16(pred.vel16, u) * 32 * (kind === 'trill' && span >= 0.75 ? 0.3 : 0.52);
-    const trillBodyOffset = kind === 'trill' ? (i === 0 ? 0 : -5) : 0;
-    const vel = clamp(Math.round(host.v + trillBodyOffset + vShift), 16, 118);
+    const ioi = Math.max(0.024, nextS - s);
+
+    let dur: number;
+    let vel: number;
+    let softRepeat = false;
+
+    if (isLongTrill) {
+      // Cross-key finger-legato overlap (1.50x IOI), clamped safely 12ms before re-striking the same key.
+      let sameKeyGap = span - onsets[i] + 0.04;
+      for (let j = i + 1; j < k; j++) {
+        if (pitches[j] === pitches[i]) {
+          sameKeyGap = onsets[j] - onsets[i];
+          break;
+        }
+      }
+      dur =
+        i === k - 1
+          ? Math.max(0.045, Math.min(gap - onsets[i], (span - onsets[i]) * 1.08))
+          : Math.max(0.036, Math.min(ioi * 1.5, sameKeyGap - 0.012));
+
+      if (i === 0) {
+        vel = entryVel;
+      } else {
+        const swell = Math.sin(Math.pow(u, 0.9) * Math.PI) * peakBoost;
+        const startDip = i === 1 ? -3.0 : i === 2 ? -1.5 : 0;
+        const tailTaper =
+          u > 0.65
+            ? -Math.pow((u - 0.65) / 0.35, 1.4) * 4.5 + (nextVel - baseBodyVel) * 0.14 * ((u - 0.65) / 0.35)
+            : 0;
+        const neuralV = interp16(pred.vel16, u) * 18 * 0.12;
+        const fingerAsym = pitches[i] === p ? 1.3 : -1.7;
+        const microHuman = Math.sin(i * 1.618 + (p % 5)) * 1.1;
+        vel = clamp(
+          Math.round(baseBodyVel + swell + startDip + tailTaper + neuralV + fingerAsym + microHuman),
+          minBodyVel,
+          maxBodyVel,
+        );
+        softRepeat = true;
+      }
+    } else {
+      dur =
+        i === k - 1
+          ? Math.max(0.04, Math.min(gap - onsets[i], (span - onsets[i]) * clamp(pred.legato, 0.95, 1.08)))
+          : Math.max(0.03, ioi * clamp(pred.legato, 0.88, 1.12));
+      const vShift = interp16(pred.vel16, u) * 32 * 0.52;
+      const trillBodyOffset = kind === 'trill' ? (i === 0 ? 0 : -5) : 0;
+      vel = clamp(Math.round(host.v + trillBodyOffset + vShift), 16, 118);
+    }
+
     realized.push({
       p: pitches[i],
       s,
       d: dur,
       v: vel,
       scoreTime: host.scoreTime ?? host.s,
+      ...(softRepeat ? { softRepeat: true } : {}),
     });
   }
   return realized;

@@ -2,7 +2,7 @@
 import { createHash } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
 import { SoundBankLoader, SpessaSynthProcessor } from 'spessasynth_core';
-import { releaseCC } from '../src/engine/performance/playback.ts';
+import { releaseCC, SOFT_REPEAT_CHANNELS } from '../src/engine/performance/playback.ts';
 
 const font = JSON.parse(await readFile('src/engine/assetSources.json')).abbey;
 const sf = await readFile('public' + font.path);
@@ -19,6 +19,15 @@ export async function recordingPiano() {
     synth.controllerChange(ch, 91, 27);
     synth.controllerChange(ch, 93, 0);
   });
+  for (const cfg of SOFT_REPEAT_CHANNELS) {
+    synth.programChange(cfg.ch, 0);
+    synth.controllerChange(cfg.ch, 7, cfg.cc7);
+    synth.controllerChange(cfg.ch, 72, cfg.cc72);
+    synth.controllerChange(cfg.ch, 73, cfg.cc73);
+    synth.controllerChange(cfg.ch, 74, 64);
+    synth.controllerChange(cfg.ch, 91, 27);
+    synth.controllerChange(cfg.ch, 93, 0);
+  }
   return synth;
 }
 

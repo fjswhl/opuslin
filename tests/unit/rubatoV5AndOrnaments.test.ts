@@ -18,6 +18,12 @@ import {
   setOrnamentNetV5,
   type OrnamentNetV5Json,
 } from '../../src/engine/performance/ornamentNetV5';
+import {
+  pianoChannel,
+  SOFT_REPEAT_HIGH_CHANNEL,
+  SOFT_REPEAT_MID_CHANNEL,
+  withSustain,
+} from '../../src/engine/performance/playback';
 import type { SimpleNote } from '../../src/engine/arpeggio';
 
 // Minimal valid MusicXML fixture mirroring A Maiden's Prayer Measure 12:
@@ -276,20 +282,107 @@ describe('OpuslinRubato v5 features, native arpeggios, and NeuralOrnamentEngineV
 
     const realized = realizeOrnamentNeuralV5(host, mark, undefined, nextGrace, engine, 0);
     expect(realized).not.toBeNull();
-    // 2-second Romantic trill should have sparkling concert density (20-32 notes, ~65-95ms avg IOI)
-    expect(realized!.length).toBeGreaterThanOrEqual(20);
-    expect(realized!.length).toBeLessThanOrEqual(34);
+    // 2-second Romantic trill should have sparkling concert density (24-36 notes, ~58-82ms avg IOI)
+    expect(realized!.length).toBeGreaterThanOrEqual(24);
+    expect(realized!.length).toBeLessThanOrEqual(36);
     // Must end on main pitch Bb5 (82) so it flows cleanly into A5 (81) turnaround!
     expect(realized![realized!.length - 1].p).toBe(82);
-    // Strictly monotonic onsets & controlled velocity (no harsh +14 MIDI final whack)
+    // Opening note keeps crisp full strike; repeating strokes engage double-escapement softRepeat routing!
+    expect(realized![0].softRepeat).toBeFalsy();
+    expect(realized![1].softRepeat).toBe(true);
+    expect(pianoChannel(realized![1])).toBe(SOFT_REPEAT_MID_CHANNEL);
+    expect(pianoChannel({ ...realized![1], p: 99 })).toBe(SOFT_REPEAT_HIGH_CHANNEL);
+    expect(pianoChannel(realized![1], true)).toBeGreaterThanOrEqual(10);
+    // Vocal opening breath (first IOI slower than shimmering mid-body IOI) & graceful tail ritard
+    const firstIoi = realized![1].s - realized![0].s;
+    const midIdx = Math.floor(realized!.length / 2);
+    const midIoi = realized![midIdx + 1].s - realized![midIdx].s;
+    const tailIoi = realized![realized!.length - 1].s - realized![realized!.length - 2].s;
+    expect(firstIoi).toBeGreaterThan(midIoi * 1.2);
+    expect(tailIoi).toBeGreaterThan(midIoi * 1.1);
+    // Strictly monotonic onsets, controlled velvety velocity & safe same-key clearance (no key collision)
     for (let i = 1; i < realized!.length; i++) {
       expect(realized![i].s).toBeGreaterThan(realized![i - 1].s);
       expect(realized![i].v).toBeGreaterThanOrEqual(16);
       expect(realized![i].v).toBeLessThanOrEqual(118);
+      if (i >= 2 && realized![i].p === realized![i - 2].p) {
+        expect(realized![i - 2].s + realized![i - 2].d).toBeLessThan(realized![i].s);
+      }
     }
+
+    // Short Baroque mordents must stay crisp without softRepeat
+    const mordentMark: ScoreOrnament = {
+      kind: 'mordent',
+      index: 0,
+      pitch: 72,
+      upper: 74,
+      lower: 71,
+      writtenDuration: 0.25,
+      writtenGap: 0.25,
+      quarterSeconds: 0.5,
+      period: 'baroque',
+    };
+    const mordent = realizeOrnamentNeuralV5({ p: 72, s: 0, d: 0.25, v: 70 }, mordentMark, undefined, undefined, engine, 0);
+    expect(mordent).not.toBeNull();
+    expect(mordent!.every((n) => !n.softRepeat)).toBe(true);
 
     // playOrnaments dispatches cleanly to the active NeuralOrnamentEngineV5
     const expanded = playOrnaments([host, nextGrace], [mark], 42, 0, undefined, 0);
     expect(expanded.length).toBe(realized!.length + 1);
+  });
+
+  it('transfers grace-note syncopated half-pedal onto principal beats and releases grace keys cleanly before pedal catch', () => {
+    const midi = new Midi();
+    midi.header.setTempo(80);
+    const ppq = midi.header.ppq;
+    const tr = midi.addTrack();
+    // Mirror Maiden's Prayer opening: Eb -> [grace Eb] -> D -> [grace D] -> C -> [grace C] -> Bb
+    const pattern = [
+      { p: 75, t: 0, d: Math.round(ppq * 0.88), grace: false },
+      { p: 75, t: Math.round(ppq * 0.88), d: Math.round(ppq * 0.12), grace: true },
+      { p: 74, t: ppq, d: Math.round(ppq * 0.88), grace: false },
+      { p: 74, t: Math.round(ppq * 1.88), d: Math.round(ppq * 0.12), grace: true },
+      { p: 72, t: ppq * 2, d: Math.round(ppq * 0.88), grace: false },
+      { p: 72, t: Math.round(ppq * 2.88), d: Math.round(ppq * 0.12), grace: true },
+      { p: 70, t: ppq * 3, d: ppq, grace: false },
+    ];
+    const marks = new Map();
+    for (const item of pattern) {
+      tr.addNote({ midi: item.p, ticks: item.t, durationTicks: item.d, velocity: 0.8 });
+      const added = tr.notes[tr.notes.length - 1];
+      if (item.grace) {
+        marks.set(added, {
+          notation: [0, 0, 0, 0, 0, 0, 0, 0, 1],
+          slurBeam: [1, 0, 0, 0, 0, 0],
+        });
+      }
+    }
+    const score = modelScore(midi, 'Badarzewska', marks);
+    const ext = extractOpuslinV5Features(score);
+    const pred = new Float32Array(score.notes.length * OPUSLIN_V5_TARGET_DIM);
+    for (let i = 0; i < score.notes.length; i++) {
+      const isGrace = pattern[i].grace;
+      const off = i * OPUSLIN_V5_TARGET_DIM;
+      pred[off + 0] = 0.6;
+      // Simulate bounced octave finger hold (art ~ 0.35x) on principal beats + stretched grace (1.8x)
+      // and syncopated half-pedal attack dip (pedDepth=0, pedLift=1 on principal; pedDepth=0.27 on grace)
+      pred[off + 4] = isGrace ? 0.85 : -1.5;
+      pred[off + 5] = isGrace ? 0.27 : 0.0;
+      pred[off + 6] = isGrace ? 0.04 : 1.0;
+    }
+
+    const perf = decodeOpuslinV5Performance(score, pred, ext.spans, ext.features, 0, ext.barFeatures, ext.nBars, 0);
+    const sustained = withSustain(perf.notes, perf.pedals, true);
+
+    // Every principal beat (0, 2, 4) must ring smoothly into the next beat via syncopated half-pedal!
+    for (const idx of [0, 2, 4]) {
+      const nextOnset = perf.notes[idx + 1].s;
+      expect(sustained[idx].d).toBeGreaterThan((nextOnset - perf.notes[idx].s) * 0.8);
+    }
+    // Every grace note (1, 3, 5) must release cleanly right at its principal note (+10ms) and NEVER blur into its sustain!
+    for (const idx of [1, 3, 5]) {
+      const principalOnset = perf.notes[idx + 1].s;
+      expect(sustained[idx].s + sustained[idx].d).toBeLessThan(principalOnset + 0.025);
+    }
   });
 });

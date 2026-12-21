@@ -20,6 +20,7 @@ import type { SimpleNote } from './arpeggio';
 import {
   pianoChannel,
   releaseCC,
+  SOFT_REPEAT_CHANNELS,
 } from './performance/playback';
 import { SympatheticResonanceEngine } from './sympatheticResonance';
 import { CONV_BLOCK, WorkerHallConvolver, WorkerMasterLimiter } from './workerConvolver';
@@ -433,6 +434,13 @@ self.onmessage = async (event: MessageEvent<MainInMsg>) => {
       for (let ch = 1; ch < releaseCC.length; ch++) {
         synth.programChange(ch, 0);
         synth.controllerChange(ch, 72, activeMultiChannel ? 64 : releaseCC[ch]);
+      }
+      for (const cfg of SOFT_REPEAT_CHANNELS) {
+        if (!activeMultiChannel) synth.programChange(cfg.ch, 0);
+        synth.controllerChange(cfg.ch, 7, activeMultiChannel ? 100 : cfg.cc7);
+        synth.controllerChange(cfg.ch, 72, activeMultiChannel ? 64 : cfg.cc72);
+        synth.controllerChange(cfg.ch, 73, activeMultiChannel ? 64 : cfg.cc73);
+        synth.controllerChange(cfg.ch, 74, 64);
       }
       for (let i = 0; i < releaseCC.length; i++) {
         const ch = RESUME_CHANNEL + i;

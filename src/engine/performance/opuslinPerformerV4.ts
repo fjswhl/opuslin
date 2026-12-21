@@ -472,6 +472,37 @@ export function decodeOpuslinV4Performance(
     nextByPitch.set(p, outNotes[i].s);
   }
 
+  // Classify grace-only and staccato groups for clean acciaccatura key release & syncopated pedal alignment
+  const gIsGrace = new Uint8Array(gCount);
+  const gAllStacc = new Uint8Array(gCount);
+  for (let g = 0; g < gCount; g++) {
+    const [s, e] = spans[g];
+    let allG = 1;
+    let allS = 1;
+    for (let i = s; i < e; i++) {
+      if (!notes[i].notation[8]) allG = 0;
+      if (!notes[i].notation[3]) allS = 0;
+    }
+    gIsGrace[g] = allG;
+    gAllStacc[g] = allS;
+  }
+
+  // Clean grace-note key release: a fleeting acciaccatura releases right as its principal beat lands
+  // (+10 ms finger-legato overlap, strictly before the principal beat's +16 ms syncopated pedal catch)
+  // so dissonant grace notes never bleed into the principal chord's sustain pedal.
+  for (let g = 0; g + 1 < gCount; g++) {
+    if (!gIsGrace[g] || gIsGrace[g + 1] || gQ[g + 1] - gQ[g] > 0.24) continue;
+    const [s0, e0] = spans[g];
+    const [s1, e1] = spans[g + 1];
+    let nextStrike = Infinity;
+    for (let i = s1; i < e1; i++) nextStrike = Math.min(nextStrike, outNotes[i].s);
+    for (let i = s0; i < e0; i++) {
+      if (outNotes[i].s < nextStrike) {
+        outNotes[i].d = Math.min(outNotes[i].d, Math.max(0.035, nextStrike - outNotes[i].s + 0.01));
+      }
+    }
+  }
+
   // Continuous Disklavier CC64 Half-Pedal + Flutter-Pedal Trough Reconstruction + Physical CC67 Una Corda
   const gScoreRestBeforeQ = new Float64Array(gCount);
   const gPrevWrittenEndT = new Float64Array(gCount);
@@ -486,6 +517,37 @@ export function decodeOpuslinV4Performance(
       scoreSoundUntilQ = Math.max(scoreSoundUntilQ, notes[i].quarter + notes[i].length);
       writtenSoundUntilT = Math.max(writtenSoundUntilT, outNotes[i].s + Math.max(0.025, notes[i].length * localSpq));
     }
+  }
+
+  // Align grace-note syncopated pedal intent cleanly onto the immediately following principal beat
+  // so a fleeting grace note never grabs a standalone pedal while stranding its principal chord dry.
+  const pedDepthPlan = Float64Array.from(gPedDepth);
+  const pedLiftPlan = Float64Array.from(gPedLift);
+  for (let g = 0; g + 1 < gCount; g++) {
+    const gapQ = gQ[g + 1] - gQ[g];
+    if (gIsGrace[g] && !gIsGrace[g + 1] && !gAllStacc[g + 1] && gapQ <= 0.24) {
+      if (pedDepthPlan[g] >= 0.2 && pedDepthPlan[g + 1] < Math.max(0.24, pedDepthPlan[g])) {
+        const carry = Math.max(pedDepthPlan[g], 0.3);
+        pedDepthPlan[g + 1] = Math.max(pedDepthPlan[g + 1], carry);
+        pedLiftPlan[g + 1] = Math.max(pedLiftPlan[g + 1], 0.65);
+        if (g === 0 || pedDepthPlan[g - 1] < 0.2) {
+          pedDepthPlan[g] = Math.min(pedDepthPlan[g], 0.12);
+        }
+      }
+    }
+  }
+  if (
+    gCount >= 3 &&
+    !gIsGrace[0] &&
+    !gAllStacc[0] &&
+    notes[spans[0][0]].length >= 0.7 &&
+    gIsGrace[1] &&
+    !gIsGrace[2] &&
+    gScoreRestBeforeQ[1] <= 0.15 &&
+    pedDepthPlan[0] < 0.2 &&
+    pedDepthPlan[2] >= 0.24
+  ) {
+    pedDepthPlan[0] = Math.max(pedDepthPlan[0], Math.min(0.36, pedDepthPlan[2]));
   }
 
   const pedals: Pedal[] = [];
@@ -517,13 +579,12 @@ export function decodeOpuslinV4Performance(
     const t = gTimeNat[g];
     let earliestStrike = t;
     let anySlurInterior = false;
-    let allStaccato = true;
+    const allStaccato = gAllStacc[g] === 1;
     let minPitch = 127;
     let maxVel = 0;
     for (let i = s; i < e; i++) {
       earliestStrike = Math.min(earliestStrike, outNotes[i].s);
       if ((notes[i].slurBeam[0] || notes[i].slurBeam[1]) && !notes[i].slurBeam[2]) anySlurInterior = true;
-      if (!notes[i].notation[3]) allStaccato = false;
       if (notes[i].p < minPitch) minPitch = notes[i].p;
       if (outNotes[i].v > maxVel) maxVel = outNotes[i].v;
     }
@@ -541,20 +602,20 @@ export function decodeOpuslinV4Performance(
     const writtenGapSec = g > 0 ? Math.max(0, earliestStrike - gPrevWrittenEndT[g]) : 0;
     const isRestBefore = g > 0 && scoreRestQ > 0.35 && writtenGapSec > 0.32;
 
-    const liftProb = gPedLift[g];
+    const liftProb = pedLiftPlan[g];
     const liftThreshold = anySlurInterior ? 0.45 : 0.42;
     const nextScoreRestQ = g + 1 < gCount ? gScoreRestBeforeQ[g + 1] : 99;
     const nextOnsetGapQ = g + 1 < gCount ? gQ[g + 1] - gQ[g] : 99;
-    const nextDepth = g + 1 < gCount ? gPedDepth[g + 1] : 0;
+    const nextDepth = g + 1 < gCount ? pedDepthPlan[g + 1] : 0;
     const isPedaledBassLeap = minPitch <= 52 && nextDepth >= 0.72 && nextOnsetGapQ <= 0.75;
 
-    let effectiveDepth = gPedDepth[g];
+    let effectiveDepth = pedDepthPlan[g];
     if (
       curPedal > 0 &&
       !isRestBefore &&
       ((!allStaccato && nextScoreRestQ <= 0.15) || isPedaledBassLeap) &&
       liftProb >= liftThreshold &&
-      nextDepth >= 0.48 &&
+      nextDepth >= 0.22 &&
       effectiveDepth < nextDepth
     ) {
       effectiveDepth = nextDepth;

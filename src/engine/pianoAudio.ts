@@ -4,6 +4,7 @@ import { finishStart } from '../store/playbackMetrics';
 import {
   pianoChannel,
   releaseCC,
+  SOFT_REPEAT_CHANNELS,
 } from './performance/playback';
 import { LocalizedError, t, message, type DisplayText } from '../i18n';
 import { Midi } from '@tonejs/midi';
@@ -1455,7 +1456,13 @@ export class StudioGrandPianoPlayer {
           const tr = midi.addTrack();
           tr.channel = Number(chStr);
           if (tr.channel !== 9) tr.instrument.number = Number(progStr);
-          if (partialPedal && tr.channel > 0 && tr.channel < releaseCC.length) {
+          const softCfg = partialPedal ? SOFT_REPEAT_CHANNELS.find((c) => c.ch === tr.channel) : undefined;
+          if (softCfg) {
+            tr.addCC({ number: 7, ticks: 0, value: softCfg.cc7 / 127 });
+            tr.addCC({ number: 72, ticks: 0, value: softCfg.cc72 / 127 });
+            tr.addCC({ number: 73, ticks: 0, value: softCfg.cc73 / 127 });
+            tr.addCC({ number: 74, ticks: 0, value: 64 / 127 });
+          } else if (partialPedal && tr.channel > 0 && tr.channel < releaseCC.length) {
             tr.addCC({ number: 72, ticks: 0, value: releaseCC[tr.channel] / 127 });
           }
           for (const n of list) {
