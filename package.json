@@ -29,7 +29,8 @@
     "setup:soundfonts": "node scripts/build-open-soundfonts.mjs",
     "deploy": "npm run build && node scripts/deploy-accounts.mjs",
     "scores:next": "python3 scripts/repertoire/next.py",
-    "scores:check": "node scripts/repertoire/check.mjs"
+    "scores:check": "node scripts/repertoire/check.mjs",
+    "eval:golden": "node scripts/eval-golden-suite.mjs --audio"
   },
   "dependencies": {
     "@clerk/localizations": "^4.28.0",

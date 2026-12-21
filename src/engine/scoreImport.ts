@@ -165,6 +165,12 @@ export async function parseMidiScoreFile(file: File): Promise<ImportedScoreData>
     throw new LocalizedError("该 MIDI 文件中没有找到可用的钢琴音符（可能仅包含打击乐轨道或为空文件）。");
   }
 
+  // Upgrade raw single-track piano MIDI into coherent RH + LH staves for grand-staff engraving & voicing
+  if (clean.tracks.length === 1) {
+    const { splitSingleTrackPianoMidi } = await import('./midiHandSplit');
+    splitSingleTrackPianoMidi(clean);
+  }
+
   const stats = summarizeMidi(clean);
   const title = raw.name?.trim() || cleanBaseName(file.name);
   return {

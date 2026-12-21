@@ -3,11 +3,13 @@ import { createHash } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
 import { SoundBankLoader, SpessaSynthProcessor } from 'spessasynth_core';
 import { releaseCC, SOFT_REPEAT_CHANNELS } from '../src/engine/performance/playback.ts';
+import { smoothPianoSoundBank } from '../src/engine/soundBankSmoothing.ts';
 
 const font = JSON.parse(await readFile('src/engine/assetSources.json')).abbey;
 const sf = await readFile('public' + font.path);
 if (createHash('md5').update(sf).digest('hex') !== font.revision) throw Error('Run npm run setup:soundfonts');
 export const piano = SoundBankLoader.fromArrayBuffer(Uint8Array.from(sf).buffer);
+smoothPianoSoundBank(piano);
 export const rate = 44100;
 
 export async function recordingPiano() {

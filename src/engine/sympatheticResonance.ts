@@ -372,6 +372,13 @@ export class SympatheticResonanceEngine {
     if (this.pedaledKeys[midi]) {
       this.pedaledKeys[midi] = 0;
     }
+    const energy = this.stringEnergy[midi];
+    if (energy >= 0.32) {
+      // Whisper-subtle physical felt damper settling onto a vibrating string on key release
+      const pitchNorm = Math.max(0, Math.min(1, (midi - 21) / 68));
+      const keyOffFelt = 0.00075 * (1.2 - 0.65 * pitchNorm) * energy;
+      this.feltEnv = Math.min(0.0065, this.feltEnv + keyOffFelt);
+    }
     this.stringEnergy[midi] *= 0.2;
     this.dampKeySlots(midi);
     this.recomputeUndampedCount();
@@ -395,6 +402,10 @@ export class SympatheticResonanceEngine {
         }
       }
       this.recomputeUndampedCount();
+      // Feather-soft damper-rail lift inhale bloom (~-48 dB) when lifting dampers off active strings
+      if (this.undampedCount > 0) {
+        this.feltEnv = Math.min(0.0055, this.feltEnv + 0.0014);
+      }
       return;
     }
 

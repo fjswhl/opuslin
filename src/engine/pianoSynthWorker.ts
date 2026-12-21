@@ -21,7 +21,10 @@ import {
   pianoChannel,
   releaseCC,
   SOFT_REPEAT_CHANNELS,
+  SOFT_REPEAT_HIGH_CHANNEL,
+  SOFT_REPEAT_MID_CHANNEL,
 } from './performance/playback';
+import { smoothPianoSoundBank } from './soundBankSmoothing';
 import { SympatheticResonanceEngine } from './sympatheticResonance';
 import { CONV_BLOCK, WorkerHallConvolver, WorkerMasterLimiter } from './workerConvolver';
 
@@ -166,6 +169,8 @@ let nextIdx = 0;
 let nextPedalIdx = 0;
 let pendingOffs: PendingNoteOff[] = [];
 const activeNoteToken = new Int32Array(16 * 128);
+const lastKeyStrikeSec = new Float64Array(128).fill(-10);
+const keyRepeatRun = new Uint8Array(128);
 let noteTokenSeq = 1;
 let pumpScheduled = false;
 
@@ -221,8 +226,26 @@ function triggerNote(n: SimpleNote, resumed: boolean, blockTime: number) {
 
   const pitch = Math.max(0, Math.min(127, Math.round(n.p)));
   const soften = resumed && !activeMultiChannel;
-  const vel = Math.max(1, Math.min(127, soften ? Math.round(n.v / (1 + elapsed * 0.38)) : Math.round(n.v)));
-  const ch = activeMultiChannel ? (n.ch ?? 0) : pianoChannel(n, soften);
+  let vel = Math.max(1, Math.min(127, soften ? Math.round(n.v / (1 + elapsed * 0.38)) : Math.round(n.v)));
+  let ch = activeMultiChannel ? (n.ch ?? 0) : pianoChannel(n, soften);
+  // Subtle physical piano-action repetition variation on rapid same-key re-strikes:
+  // breaks identical static-sample repetition without affecting phrasing or chord balance.
+  if (!activeMultiChannel && !soften && !isDrum) {
+    const dt = blockTime - lastKeyStrikeSec[pitch];
+    if (dt > 0.005 && dt < 0.28) {
+      const run = Math.min(255, keyRepeatRun[pitch] + 1);
+      keyRepeatRun[pitch] = run;
+      if (!n.softRepeat) {
+        vel = Math.max(12, Math.min(127, vel + ((run & 1) ? -1 : 1)));
+        if (dt < 0.14 && run >= 2) {
+          ch = pitch >= 90 ? SOFT_REPEAT_HIGH_CHANNEL : SOFT_REPEAT_MID_CHANNEL;
+        }
+      }
+    } else if (dt >= 0.28 || dt < 0) {
+      keyRepeatRun[pitch] = 0;
+    }
+    lastKeyStrikeSec[pitch] = blockTime;
+  }
   const isUnaCorda = !activeMultiChannel && !soften && (n.unaCorda ?? 0) >= 0.45;
   const prog = activeMultiChannel && ch !== 9 ? (n.prog ?? 0) : 0;
 
@@ -414,6 +437,7 @@ self.onmessage = async (event: MessageEvent<MainInMsg>) => {
     try {
       if (!synth) throw new Error('Synthesizer not initialized');
       const bank = SoundBankLoader.fromArrayBuffer(msg.buffer);
+      if (!msg.multiChannel) smoothPianoSoundBank(bank);
       const isCompactPcm = !msg.multiChannel && msg.buffer.byteLength <= SF3_PREDECODE_MAX_BYTES;
       if (isCompactPcm) {
         for (const s of bank.samples) {
@@ -424,6 +448,8 @@ self.onmessage = async (event: MessageEvent<MainInMsg>) => {
       activeMultiChannel = Boolean(msg.multiChannel);
       activeBankPredecoded = isCompactPcm;
       warmedKeys.clear();
+      lastKeyStrikeSec.fill(-10);
+      keyRepeatRun.fill(0);
       channelPrograms.fill(-1);
       synth.programChange(0, 0);
       channelPrograms[0] = 0;
@@ -552,6 +578,8 @@ self.onmessage = async (event: MessageEvent<MainInMsg>) => {
     liveStream = Boolean(msg.liveStream);
     pendingOffs = [];
     activeNoteToken.fill(0);
+    lastKeyStrikeSec.fill(-10);
+    keyRepeatRun.fill(0);
     synth.stopAll(true);
     symp?.reset();
     hallConv?.reset();
