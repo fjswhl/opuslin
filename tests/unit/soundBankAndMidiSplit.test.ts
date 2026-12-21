@@ -1,61 +1,138 @@
+import { existsSync } from 'node:fs';
 import { readFile } from 'node:fs/promises';
 import { describe, expect, it } from 'vitest';
 import { Midi } from '@tonejs/midi';
-import { SoundBankLoader, SpessaSynthProcessor } from 'spessasynth_core';
+import {
+  Generator,
+  GeneratorTypes,
+  ModulatorControllerSources,
+  SoundBankLoader,
+  SpessaSynthProcessor,
+  type BasicSoundBank,
+  type Modulator,
+} from 'spessasynth_core';
 import { smoothPianoSoundBank } from '../../src/engine/soundBankSmoothing';
 import { splitSingleTrackPianoMidi } from '../../src/engine/midiHandSplit';
 import { SympatheticResonanceEngine } from '../../src/engine/sympatheticResonance';
 
+function makeSyntheticAbbeyBank(): BasicSoundBank {
+  const makeZone = (sampleName: string, minV: number, maxV: number, fc?: number) => {
+    const mods: Modulator[] = [];
+    return {
+      sample: { name: sampleName },
+      keyRange: { min: 0, max: 127 },
+      velRange: { min: minV, max: maxV },
+      generators: fc !== undefined ? [new Generator(GeneratorTypes.initialFilterFc, fc)] : [],
+      get modulators() {
+        return mods;
+      },
+      setModulators(next: readonly Modulator[]) {
+        mods.length = 0;
+        mods.push(...next);
+      },
+      addModulators(...added: Modulator[]) {
+        mods.push(...added);
+      },
+    };
+  };
+  const inst = {
+    name: 'ABrange7',
+    globalZone: { generators: [new Generator(GeneratorTypes.initialAttenuation, 20)] },
+    zones: [
+      makeZone('SteinwayAB-19L', 0, 58, 8637),
+      makeZone('SteinwayAB-19L', 59, 68, 9290),
+      makeZone('SteinwayAB-19L', 69, 85),
+      makeZone('SteinwayAB-20L', 86, 92, 9521),
+      makeZone('SteinwayAB-20L', 93, 100, 10490),
+      makeZone('SteinwayAB-20L', 101, 127),
+    ],
+  };
+  return {
+    presets: [
+      {
+        bankMSB: 0,
+        program: 0,
+        zones: [{ keyRange: { min: 69, max: 75 }, instrument: inst }],
+      },
+    ],
+  } as unknown as BasicSoundBank;
+}
+
 describe('smoothPianoSoundBank (velocity-layer timbre & loudness continuity)', () => {
-  it('merges stepped Abbey Steinway D filter staircases and eliminates 85->86 loudness dips and 92->93 brightness cliffs', async () => {
-    const sfBuf = await readFile('public/soundfonts/abbey_steinway_d.sf3');
-    const bank = SoundBankLoader.fromArrayBuffer(sfBuf.buffer.slice(sfBuf.byteOffset, sfBuf.byteOffset + sfBuf.byteLength));
-    const merged = smoothPianoSoundBank(bank);
-    expect(merged).toBe(44);
-    // Calling a second time is idempotent
+  it('collapses stepped identical-sample filter staircases into continuous velocity-modulated zones with global attenuation preserved', () => {
+    const bank = makeSyntheticAbbeyBank();
+    expect(smoothPianoSoundBank(bank)).toBe(2);
+    // Strictly idempotent
     expect(smoothPianoSoundBank(bank)).toBe(0);
 
-    const rate = 44100;
-    const measure = async (pitch: number, vel: number) => {
-      const synth = new SpessaSynthProcessor(rate, { effectsEnabled: false, eventsEnabled: false });
-      synth.soundBankManager.addSoundBank(bank, 'main', 0);
-      await synth.ready;
-      synth.setSystemParameter('effectsEnabled', false);
-      synth.controllerChange(0, 91, 0);
-      synth.noteOn(0, pitch, vel);
-      const N = 16384;
-      const L = new Float32Array(N);
-      const R = new Float32Array(N);
-      for (let i = 0; i < N; i += 128) synth.process(L, R, i, Math.min(128, N - i));
-      let rms = 0;
-      let hp = 0;
-      let prev = 0;
-      for (let i = 0; i < N; i++) {
-        const m = 0.5 * (L[i] + R[i]);
-        rms += m * m;
-        const d = m - prev;
-        prev = m;
-        hp += d * d;
-      }
-      return {
-        db: 10 * Math.log10(Math.max(1e-12, rms / N)),
-        bright: 10 * Math.log10(Math.max(1e-12, hp / Math.max(1e-12, rms))),
-      };
-    };
+    const zones = bank.presets[0].zones[0].instrument.zones.sort((a, b) => a.velRange.min - b.velRange.min);
+    expect(zones).toHaveLength(2);
+    expect(zones[0].velRange).toEqual({ min: 0, max: 85 });
+    expect(zones[1].velRange).toEqual({ min: 86, max: 127 });
 
-    // Check D5 (MIDI 74, Chopin singing register) and C3 (MIDI 48, previously -3.3 dB dip!)
-    for (const pitch of [48, 74, 93]) {
-      const r85 = await measure(pitch, 85);
-      const r86 = await measure(pitch, 86);
-      const r92 = await measure(pitch, 92);
-      const r93 = await measure(pitch, 93);
-      // Monotonic loudness across 85 -> 86 (zero sudden volume drop!)
-      expect(r86.db - r85.db).toBeGreaterThan(-0.15);
-      expect(r86.db - r85.db).toBeLessThan(1.0);
-      // Eliminated +2.5 dB 92 -> 93 brightness cliff!
-      expect(Math.abs(r93.bright - r92.bright)).toBeLessThan(0.5);
-    }
+    // Lower layer has positive linear velocity->filterFc modulator & calibrated attenuation (global 20 + 16 = 36)
+    const modLo = zones[0].modulators.find((m) => m.destination === GeneratorTypes.initialFilterFc);
+    expect(modLo).toBeDefined();
+    expect(modLo!.primarySource.index).toBe(ModulatorControllerSources.noteOnVelocity);
+    expect(modLo!.primarySource.isNegative).toBe(false);
+    expect(modLo!.transformAmount).toBeGreaterThan(1000);
+    const attenLo = zones[0].generators.find((g) => g.type === GeneratorTypes.initialAttenuation);
+    expect(attenLo?.value).toBe(36);
+
+    // Upper layer starts warm at v=86 via negative linear modulator from 13500
+    const modHi = zones[1].modulators.find((m) => m.destination === GeneratorTypes.initialFilterFc);
+    expect(modHi).toBeDefined();
+    expect(modHi!.primarySource.isNegative).toBe(true);
+    expect(modHi!.transformAmount).toBeLessThan(-1000);
   });
+
+  it.skipIf(!existsSync('public/soundfonts/abbey_steinway_d.sf3'))(
+    'eliminates 85->86 loudness dips and 92->93 brightness cliffs on the real Abbey Steinway D SoundFont',
+    async () => {
+      const sfBuf = await readFile('public/soundfonts/abbey_steinway_d.sf3');
+      const bank = SoundBankLoader.fromArrayBuffer(sfBuf.buffer.slice(sfBuf.byteOffset, sfBuf.byteOffset + sfBuf.byteLength));
+      expect(smoothPianoSoundBank(bank)).toBe(44);
+      expect(smoothPianoSoundBank(bank)).toBe(0);
+
+      const rate = 44100;
+      const measure = async (pitch: number, vel: number) => {
+        const synth = new SpessaSynthProcessor(rate, { effectsEnabled: false, eventsEnabled: false });
+        synth.soundBankManager.addSoundBank(bank, 'main', 0);
+        await synth.ready;
+        synth.setSystemParameter('effectsEnabled', false);
+        synth.controllerChange(0, 91, 0);
+        synth.noteOn(0, pitch, vel);
+        const N = 16384;
+        const L = new Float32Array(N);
+        const R = new Float32Array(N);
+        for (let i = 0; i < N; i += 128) synth.process(L, R, i, Math.min(128, N - i));
+        let rms = 0;
+        let hp = 0;
+        let prev = 0;
+        for (let i = 0; i < N; i++) {
+          const m = 0.5 * (L[i] + R[i]);
+          rms += m * m;
+          const d = m - prev;
+          prev = m;
+          hp += d * d;
+        }
+        return {
+          db: 10 * Math.log10(Math.max(1e-12, rms / N)),
+          bright: 10 * Math.log10(Math.max(1e-12, hp / Math.max(1e-12, rms))),
+        };
+      };
+
+      for (const pitch of [48, 74, 93]) {
+        const r85 = await measure(pitch, 85);
+        const r86 = await measure(pitch, 86);
+        const r92 = await measure(pitch, 92);
+        const r93 = await measure(pitch, 93);
+        expect(r86.db - r85.db).toBeGreaterThan(-0.15);
+        expect(r86.db - r85.db).toBeLessThan(1.0);
+        expect(Math.abs(r93.bright - r92.bright)).toBeLessThan(0.5);
+      }
+    },
+  );
 });
 
 describe('splitSingleTrackPianoMidi (smart two-hand separation for raw Type-0 piano MIDI)', () => {
@@ -66,7 +143,6 @@ describe('splitSingleTrackPianoMidi (smart two-hand separation for raw Type-0 pi
     const tr = midi.addTrack();
     tr.addCC({ number: 64, ticks: 0, value: 1 });
     tr.addCC({ number: 64, ticks: ppq * 4, value: 0 });
-    // 4 beats: LH bass chord (C3-G3-C4) + RH melody (E5-G5-F5-E5)
     const bass = [
       [48, 55, 60],
       [43, 50, 55],
@@ -79,8 +155,7 @@ describe('splitSingleTrackPianoMidi (smart two-hand separation for raw Type-0 pi
       tr.addNote({ midi: mel[b], ticks: b * ppq, durationTicks: ppq, velocity: 0.8 });
     }
 
-    const didSplit = splitSingleTrackPianoMidi(midi);
-    expect(didSplit).toBe(true);
+    expect(splitSingleTrackPianoMidi(midi)).toBe(true);
     expect(midi.tracks).toHaveLength(2);
     expect(midi.tracks[0].name).toBe('Right Hand');
     expect(midi.tracks[1].name).toBe('Left Hand');
@@ -110,6 +185,6 @@ describe('SympatheticResonanceEngine damper-felt and pedal-lift micro-details', 
     let energy = 0;
     for (let i = 0; i < 256; i++) energy += L[i] * L[i] + R[i] * R[i];
     expect(energy).toBeGreaterThan(0);
-    expect(energy).toBeLessThan(1e-2); // whisper-subtle, never loud/noisy!
+    expect(energy).toBeLessThan(1e-2);
   });
 });
