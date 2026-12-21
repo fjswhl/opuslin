@@ -1,0 +1,141 @@
+{
+  "origin": "https://opuslin.uk",
+  "verifiedAt": "2026-12-22",
+  "deployRun": "50859871549",
+  "r2Run": "50859932951",
+  "r2": {
+    "verified": 125,
+    "total": 125,
+    "bytes": 377309
+  },
+  "d1": {
+    "matched": 125,
+    "total": 125
+  },
+  "albums": [
+    {
+      "id": "beyer-658d3c1e3a2b",
+      "batch": "exam-beyer-czerny299-open",
+      "h1": "拜厄钢琴基本教程 · Op. 101（全 109 首）",
+      "composerLabel": "拜厄",
+      "tracks": 109,
+      "gaps": 0,
+      "coverSvg": true
+    },
+    {
+      "id": "czerny-05588a2f10ea",
+      "batch": "exam-beyer-czerny299-open",
+      "h1": "速度练习曲 · Op. 299",
+      "composerLabel": "车尔尼",
+      "tracks": 26,
+      "gaps": 0,
+      "coverSvg": true
+    },
+    {
+      "id": "kuhlau-7b77c1382c7b",
+      "batch": "exam-beyer-czerny299-open",
+      "h1": "C 大调小奏鸣曲 · Op. 55 No. 1",
+      "composerLabel": "库劳",
+      "tracks": 2,
+      "gaps": 0,
+      "coverSvg": true
+    }
+  ],
+  "aliases": [],
+  "searches": [
+    {
+      "query": "拜厄 101",
+      "batch": "exam-beyer-czerny299-open",
+      "hits": 1,
+      "sample": [
+        "/albums/beyer-658d3c1e3a2b"
+      ]
+    },
+    {
+      "query": "拜厄 四手联弹",
+      "batch": "exam-beyer-czerny299-open",
+      "hits": 1,
+      "sample": [
+        "/albums/beyer-658d3c1e3a2b"
+      ]
+    },
+    {
+      "query": "车尔尼 299",
+      "batch": "exam-beyer-czerny299-open",
+      "hits": 1,
+      "sample": [
+        "/albums/czerny-05588a2f10ea"
+      ]
+    },
+    {
+      "query": "库劳 Op.55",
+      "batch": "exam-beyer-czerny299-open",
+      "hits": 1,
+      "sample": [
+        "/albums/kuhlau-7b77c1382c7b"
+      ]
+    }
+  ],
+  "playback": [
+    {
+      "score": "beyer_op101_064",
+      "album": "beyer-658d3c1e3a2b",
+      "batch": "exam-beyer-czerny299-open",
+      "systems": 2,
+      "slider": 1.1
+    },
+    {
+      "score": "czerny_op299_012",
+      "album": "czerny-05588a2f10ea",
+      "batch": "exam-beyer-czerny299-open",
+      "systems": 2,
+      "slider": 1.1
+    },
+    {
+      "score": "kuhlau_op55_1_1",
+      "album": "kuhlau-7b77c1382c7b",
+      "batch": "exam-beyer-czerny299-open",
+      "systems": 2,
+      "slider": 1.1
+    }
+  ],
+  "mobile": [
+    {
+      "viewport": "390x844",
+      "route": "/albums/beethoven-475a69cf9402",
+      "sw": 380,
+      "cw": 390
+    },
+    {
+      "viewport": "390x844",
+      "route": "/albums/hanon-7cb1218339d9",
+      "sw": 380,
+      "cw": 390
+    },
+    {
+      "viewport": "390x844",
+      "route": "/albums/beyer-658d3c1e3a2b",
+      "sw": 380,
+      "cw": 390
+    },
+    {
+      "viewport": "320x568",
+      "route": "/albums/beethoven-475a69cf9402",
+      "sw": 310,
+      "cw": 320
+    },
+    {
+      "viewport": "320x568",
+      "route": "/albums/hanon-7cb1218339d9",
+      "sw": 310,
+      "cw": 320
+    },
+    {
+      "viewport": "320x568",
+      "route": "/albums/beyer-658d3c1e3a2b",
+      "sw": 310,
+      "cw": 320
+    }
+  ],
+  "errors": []
+}

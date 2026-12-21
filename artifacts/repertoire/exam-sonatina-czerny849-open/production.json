@@ -1,0 +1,116 @@
+{
+  "origin": "https://opuslin.uk",
+  "verifiedAt": "2026-12-22",
+  "deployRun": "50859871549",
+  "r2Run": "50859912131",
+  "r2": {
+    "verified": 34,
+    "total": 34,
+    "bytes": 204556
+  },
+  "d1": {
+    "matched": 34,
+    "total": 34
+  },
+  "albums": [
+    {
+      "id": "beethoven-475a69cf9402",
+      "batch": "exam-sonatina-czerny849-open",
+      "h1": "两首小奏鸣曲 · Anh. 5（G 大调与 F 大调）",
+      "composerLabel": "贝多芬",
+      "tracks": 4,
+      "gaps": 0,
+      "coverSvg": true
+    },
+    {
+      "id": "czerny-5ac11e411ff3",
+      "batch": "exam-sonatina-czerny849-open",
+      "h1": "30 首流畅练习曲 · Op. 849",
+      "composerLabel": "车尔尼",
+      "tracks": 30,
+      "gaps": 0,
+      "coverSvg": true
+    }
+  ],
+  "aliases": [
+    {
+      "alias": "czerny-f8f8ff0897e7",
+      "batch": "exam-sonatina-czerny849-open",
+      "tracks": 30
+    }
+  ],
+  "searches": [
+    {
+      "query": "贝多芬 小奏鸣曲",
+      "batch": "exam-sonatina-czerny849-open",
+      "hits": 2,
+      "sample": [
+        "/albums/beethoven-475a69cf9402",
+        "/albums/beethoven-moonlight"
+      ]
+    },
+    {
+      "query": "车尔尼 849",
+      "batch": "exam-sonatina-czerny849-open",
+      "hits": 1,
+      "sample": [
+        "/albums/czerny-5ac11e411ff3"
+      ]
+    }
+  ],
+  "playback": [
+    {
+      "score": "beethoven_anh5_1_1",
+      "album": "beethoven-475a69cf9402",
+      "batch": "exam-sonatina-czerny849-open",
+      "systems": 2,
+      "slider": 1.1
+    },
+    {
+      "score": "czerny_op849_17",
+      "album": "czerny-5ac11e411ff3",
+      "batch": "exam-sonatina-czerny849-open",
+      "systems": 2,
+      "slider": 1.1
+    }
+  ],
+  "mobile": [
+    {
+      "viewport": "390x844",
+      "route": "/albums/beethoven-475a69cf9402",
+      "sw": 380,
+      "cw": 390
+    },
+    {
+      "viewport": "390x844",
+      "route": "/albums/hanon-7cb1218339d9",
+      "sw": 380,
+      "cw": 390
+    },
+    {
+      "viewport": "390x844",
+      "route": "/albums/beyer-658d3c1e3a2b",
+      "sw": 380,
+      "cw": 390
+    },
+    {
+      "viewport": "320x568",
+      "route": "/albums/beethoven-475a69cf9402",
+      "sw": 310,
+      "cw": 320
+    },
+    {
+      "viewport": "320x568",
+      "route": "/albums/hanon-7cb1218339d9",
+      "sw": 310,
+      "cw": 320
+    },
+    {
+      "viewport": "320x568",
+      "route": "/albums/beyer-658d3c1e3a2b",
+      "sw": 310,
+      "cw": 320
+    }
+  ],
+  "errors": []
+}
