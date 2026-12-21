@@ -56,6 +56,8 @@ export interface InputNote extends SimpleNote, Expression {
   bpm: number;
   tempoStart: number;
   estimatedTempo?: boolean;
+  arpeggio?: boolean;
+  ornamentKind?: number;
 }
 export interface Pedal {
   time: number;
@@ -74,6 +76,8 @@ export interface Performance {
   notes: SimpleNote[];
   pedals: Pedal[];
   tempo?: TempoAnchor[];
+  nativeArpeggios?: boolean;
+  styleId?: number;
 }
 export interface RenderRequest {
   model: LocalModel;

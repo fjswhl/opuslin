@@ -1,6 +1,6 @@
 import { generator, type Run } from './runtime';
 import { dexter } from './dexter';
-import { opuslinPerformerV4 } from './opuslinPerformerV4';
+import { opuslinPerformerV5 } from './opuslinPerformerV5';
 import { pianist } from './pianist';
 import { applyWrittenPedals, planPedals } from './pedaling';
 import { virtuoso } from './virtuoso';
@@ -14,7 +14,7 @@ export async function predict(
   const rng = generator(seed);
   const output =
     model === 'rubato'
-      ? await opuslinPerformerV4(score, run, rng.normal, progress, { styleId, cfgScale })
+      ? await opuslinPerformerV5(score, run, rng.normal, progress, { styleId, cfgScale })
       : model === 'pianist'
         ? await pianist(score, run, rng.uniform, progress)
         : model === 'dexter'

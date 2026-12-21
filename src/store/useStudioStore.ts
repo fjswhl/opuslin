@@ -20,6 +20,7 @@ import {
 import { timeChange, naturalStyle, type Interpretation, type VirtuosoSource } from '../engine/performance/interpretation';
 import { modelScore, renderLocal } from '../engine/performance/client';
 import { listeningSeed } from '../engine/performance/listening';
+import { hasNeuralOrnamentRealizer } from '../engine/ornaments';
 import { performanceToScoreTime, scoreToPerformanceTime } from '../engine/performanceClock';
 import { setPianoFlowPreload } from '../engine/assetPacks';
 import { trackPerformanceGenerated, trackScoreExported } from '../lib/analytics';
@@ -418,6 +419,7 @@ export const useStudioStore = create<StudioState>((set, get) => {
       const perfModel = piece?.performanceModel ?? defaultModel;
       const perfStyleId = perfModel === 'rubato' ? (piece?.rubatoStyleId ?? DEFAULT_RUBATO_STYLE_ID) : undefined;
       const perfStyle = perfStyleId ? getRubatoStyle(perfStyleId) : undefined;
+      const needLazyOrnNet = Boolean(piece?.performance && perfModel === 'rubato' && ornaments.length > 0 && !hasNeuralOrnamentRealizer());
       const take: TakeRecord = piece?.performance ? {
         id: crypto.randomUUID(),
         model: perfModel,
@@ -494,6 +496,24 @@ export const useStudioStore = create<StudioState>((set, get) => {
         void st.switchTimbre(DEFAULT_TIMBRE_ID, false);
       } else if (!st.pianoReady && !st.pianoLoading) {
         void st.switchTimbre(st.activeTimbreId, false);
+      }
+      if (needLazyOrnNet) {
+        const takeId = take.id;
+        void import('../engine/performance/ornamentNetV5')
+          .then((m) => m.ensureOrnamentNetV5())
+          .then((eng) => {
+          const cur = get();
+          const curTake = cur.takes.find((item) => item.id === takeId);
+          if (!eng || !cur.scoreMidi || !curTake?.virtuoso || curTake.finalMidi) return;
+          const rendered = renderTake(
+            curTake.virtuoso.original, curTake.seed, cur.scoreMidi,
+            cur.rawAnnotations, cur.arpMs, cur.ornaments, curTake.virtuoso.style,
+          );
+          set({ takes: cur.takes.map((item) => (item.id === takeId ? { ...item, ...rendered } : item)) });
+          if (cur.activeTakeId === takeId && cur.activeTrack === 'final_restored' && !cur.liveActive) {
+            pianoPlayer.hotReplaceNotes(rendered.restoredNotes, rendered.restoredDuration);
+          }
+        });
       }
     },
     openGeneration: async id => {
@@ -915,6 +935,8 @@ export const useStudioStore = create<StudioState>((set, get) => {
           compiled.scoreMidi,
           imported?.composer ?? lyCode.match(/composer\s*=\s*"([^"]+)"/)?.[1],
           'performanceMarks' in compiled ? compiled.performanceMarks : imported?.performanceMarks,
+          compiled.ornaments,
+          compiled.rawAnnotations,
         );
         const generated = [];
         const backends = new Set<string>();

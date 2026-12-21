@@ -76,9 +76,12 @@ async function takes() {
   const { loadGraphs } = await engine('performance/runtime');
   const { listeningSeed } = await engine('performance/listening');
   const { lilyExpression } = await engine('performance/lilyExpression');
+  const { readLilyOrnaments } = await engine('ornaments');
   const { modelScore } = await engine('performance/client');
   const { defaultModel } = await engine('performance/types');
   const { predict } = await engine('performance/predict');
+  const signs = JSON.parse(await readFile(playback + '/ornaments.json'));
+  const rolls = JSON.parse(await readFile(playback + '/arpeggios.json'));
   const run = await loadGraphs(defaultModel, 'WASM', progress,
     (asset, report) => unpackAsset(asset, report, undefined, localPart));
   for await (const { id, source, save } of editions()) {
@@ -86,7 +89,8 @@ async function takes() {
     const midi = new tone.Midi(await readFile(playback + '/' + id + '.mid'));
     const expression = JSON.parse(await readFile(playback + '/' + id + '.expression.json'));
     const composer = source.match(/composer\s*=\s*"([^"]+)"/)?.[1];
-    const score = modelScore(midi, composer, lilyExpression(midi, source, expression));
+    const ornaments = readLilyOrnaments(midi, signs[id] ?? '', composer ?? '');
+    const score = modelScore(midi, composer, lilyExpression(midi, source, expression), ornaments, rolls[id] ?? []);
     const take = await predict({ model: defaultModel, score, seed: listeningSeed, dexSteps: 32, styleId: 0 }, run, progress);
     if (!take.notes.length || take.notes.length !== score.notes.length) throw Error('Incomplete take for ' + id);
     const size = await save('take', take, { model: defaultModel });

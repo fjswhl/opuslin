@@ -1,10 +1,32 @@
 import type { Midi } from '@tonejs/midi';
+import type { RawArpeggioAnnotation } from '../arpeggio';
+import type { ScoreOrnament } from '../ornaments';
 import { velocityFeature } from './expression';
 import { metronomeMidi } from './holds';
 import type { Backend, InputNote, ModelScore, Performance, Progress, RenderRequest, PerformanceMarks, Update } from './types';
 
-export function modelScore(midi: Midi, composer = '', marks?: PerformanceMarks): ModelScore {
+const ORNAMENT_KIND_ID: Record<string, number> = {
+  trill: 1,
+  prall: 1,
+  upprall: 1,
+  downprall: 1,
+  turn: 2,
+  reverseturn: 3,
+  mordent: 4,
+  prallmordent: 5,
+};
+
+export function modelScore(
+  midi: Midi,
+  composer = '',
+  marks?: PerformanceMarks,
+  ornaments?: ScoreOrnament[],
+  arpeggios?: RawArpeggioAnnotation[],
+): ModelScore {
   const ppq = midi.header.ppq;
+  const arpQuarterKeys = arpeggios?.length
+    ? new Set(arpeggios.map((a) => Math.round(((4 * a.num) / a.den) * 12)))
+    : null;
   const notes = midi.tracks
     .flatMap((tr, track) =>
       tr.notes.map((n): InputNote => {
@@ -15,6 +37,11 @@ export function modelScore(midi: Midi, composer = '', marks?: PerformanceMarks):
         const quarter = n.ticks / ppq;
         const barLength = (numerator * 4) / denominator;
         const relative = Math.floor((quarter - (meter?.ticks ?? 0) / ppq) / barLength);
+        const qKey = Math.round(quarter * 12);
+        const isArp = Boolean(
+          (mark?.notation?.[5] ?? 0) > 0 ||
+            (arpQuarterKeys && (arpQuarterKeys.has(qKey) || arpQuarterKeys.has(qKey - 1) || arpQuarterKeys.has(qKey + 1))),
+        );
         return {
           p: n.midi,
           s: n.time,
@@ -42,10 +69,20 @@ export function modelScore(midi: Midi, composer = '', marks?: PerformanceMarks):
           fermataRest: mark?.fermataRest,
           slurBeam: mark?.slurBeam ?? [],
           notation: mark?.notation ?? [],
+          arpeggio: isArp || undefined,
+          ornamentKind: (mark?.notation?.[0] ?? 0) > 0 ? 1 : undefined,
         };
       }),
     )
     .sort((a, b) => a.quarter - b.quarter || a.p - b.p);
+  if (ornaments?.length) {
+    for (const o of ornaments) {
+      if (o.index >= 0 && o.index < notes.length) {
+        const kid = ORNAMENT_KIND_ID[o.kind];
+        if (kid) notes[o.index].ornamentKind = kid;
+      }
+    }
+  }
   if (!notes.length) throw new Error('Empty piano score');
   return {
     notes,
@@ -232,9 +269,12 @@ export async function renderLocal(
   signal: AbortSignal,
   preferGPU = true,
 ): Promise<Performance & { backend: Backend }> {
+  const ornReady =
+    request.model === 'rubato' ? import('./ornamentNetV5').then((m) => m.ensureOrnamentNetV5()).catch(() => null) : null;
   if (preferGPU && (request.model === 'rubato' || request.model === 'dexter') && 'gpu' in navigator && navigator.gpu) {
     try {
       const output = await runWorker(request, 'WebGPU', progress, signal);
+      if (ornReady) await ornReady;
       return { ...output, backend: 'WebGPU' };
     } catch (error) {
       signal.throwIfAborted();
@@ -243,5 +283,6 @@ export async function renderLocal(
     }
   }
   const output = await runWorker(request, 'WASM', progress, signal);
+  if (ornReady) await ornReady;
   return { ...output, backend: 'WASM' };
 }

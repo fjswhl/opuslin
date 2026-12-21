@@ -667,7 +667,7 @@ export async function parseMusicXmlFile(file: File): Promise<ImportedScoreData> 
     let barNum = 0;
     let fifths = 0;
     const staffKeys = new Map<string, number>();
-    const trillLines = new Set<string>();
+    const trillLines = new Map<string, { pitch: number; endedByGrace: boolean }>();
 
     // Tie identity follows the logical voice even across staves.
     const openTies = new Map<string, PendingNote>();
@@ -833,7 +833,11 @@ export async function parseMusicXmlFile(file: File): Promise<ImportedScoreData> 
           const isRest = Boolean(child.querySelector('rest'));
           const durDiv = parseFloat(child.querySelector('duration')?.textContent || '0');
           const short = child.querySelector('type')?.textContent?.trim();
-          const durTicks = isGrace ? Math.round(PPQ * (short === '16th' ? 0.06 : short === '32nd' ? 0.03 : 0.12))
+          const isSlashedGrace = grace?.getAttribute('slash') === 'yes';
+          const graceBeats = isSlashedGrace
+            ? (short === '32nd' ? 0.065 : short === '16th' ? 0.09 : 0.12)
+            : (short === '32nd' ? 0.12 : short === '16th' ? 0.15 : 0.16);
+          const durTicks = isGrace ? Math.round(PPQ * graceBeats)
             : Math.max(1, Math.round((durDiv / divisions) * PPQ));
 
           const onsetTick = isGrace
@@ -865,16 +869,6 @@ export async function parseMusicXmlFile(file: File): Promise<ImportedScoreData> 
               if (midiPitch >= 21 && midiPitch <= 108) {
                 const accidentalKey = (s: string, o: number) => [staff, s, o].join('/');
                 accidentals.set(accidentalKey(step, octave), alter);
-                const lineKey = id + '/';
-                const lines = Array.from(child.querySelectorAll('ornaments > wavy-line'));
-                for (const line of lines) if (paired.has(line))
-                  trillLines.add(lineKey + (line.getAttribute('number') || '1'));
-                const ornament = readXmlOrnament(child, step, octave, midiPitch, staffKeys.get(staff) ?? fifths,
-                  !isGrace && (lines.some(line => line.getAttribute('type') === 'start') ||
-                    (!isChord && Array.from(trillLines).some(key => key.startsWith(lineKey)))),
-                  (s, o) => accidentals.get(accidentalKey(s, o)), composer);
-                for (const line of lines) if (line.getAttribute('type') === 'stop')
-                  trillLines.delete(lineKey + (line.getAttribute('number') || '1'));
                 const tieKey = id + '/' + midiPitch;
                 // Prefer the sounding tie. Some editions supply only the
                 // printed mark. A slur or a let-ring is not a tie.
@@ -883,6 +877,41 @@ export async function parseMusicXmlFile(file: File): Promise<ImportedScoreData> 
                   t => t.getAttribute('type'));
                 const hasTieStart = ties.includes('start') || ties.includes('continue');
                 const hasTieStop = ties.includes('stop') || ties.includes('continue');
+
+                const lineKey = id + '/';
+                const lines = Array.from(child.querySelectorAll('ornaments > wavy-line'));
+                if (isGrace) {
+                  // Grace notes inside an open trill span are its written Nachschlag (closing turn);
+                  // the trill line never restarts on the resolution note after them.
+                  for (const [k, entry] of trillLines) {
+                    if (k.startsWith(lineKey)) entry.endedByGrace = true;
+                  }
+                }
+                for (const line of lines) if (paired.has(line))
+                  trillLines.set(lineKey + (line.getAttribute('number') || '1'), { pitch: midiPitch, endedByGrace: false });
+                const hasStartLine = lines.some(line => line.getAttribute('type') === 'start');
+                // MusicXML exporters (e.g. music21 / converter21) attach <wavy-line type="stop"/> to
+                // the resolution note where the trill visually ends. Close the line before reading
+                // the ornament unless this note is a same-pitch / tied continuation (e.g. Waldstein).
+                if (!isGrace && !hasStartLine) {
+                  for (const line of lines) {
+                    if (line.getAttribute('type') === 'stop') {
+                      const k = lineKey + (line.getAttribute('number') || '1');
+                      const entry = trillLines.get(k);
+                      if (entry && (entry.endedByGrace || (!hasTieStop && midiPitch !== entry.pitch))) {
+                        trillLines.delete(k);
+                      }
+                    }
+                  }
+                }
+                const activeTrill = !isChord && Array.from(trillLines.entries()).some(
+                  ([key, entry]) => key.startsWith(lineKey) && !entry.endedByGrace
+                );
+                const ornament = readXmlOrnament(child, step, octave, midiPitch, staffKeys.get(staff) ?? fifths,
+                  !isGrace && (hasStartLine || activeTrill),
+                  (s, o) => accidentals.get(accidentalKey(s, o)), composer);
+                for (const line of lines) if (line.getAttribute('type') === 'stop')
+                  trillLines.delete(lineKey + (line.getAttribute('number') || '1'));
 
                 // Extract symbolic <arpeggiate/> moment for Stage 4 restoration!
                 if (child.querySelector('notations > arpeggiate')) {

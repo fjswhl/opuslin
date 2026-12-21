@@ -148,6 +148,13 @@ export function gatherWindowNoteMacroV4(
 /**
  * Decode 10-channel OpuslinRubato v4 predictions into expressive MIDI notes + continuous CC64 + CC67 Una Corda.
  */
+export interface DecodeV5Options {
+  featureDim?: number;
+  barFeatureDim?: number;
+  nativeArpeggios?: boolean;
+  styleId?: number;
+}
+
 export function decodeOpuslinV4Performance(
   score: ModelScore,
   pred: Float32Array,
@@ -156,11 +163,23 @@ export function decodeOpuslinV4Performance(
   globalTempoBias = 0.0,
   barFeatures?: Float32Array,
   nBars = 0,
+  v5Options?: DecodeV5Options,
 ): Performance {
   const notes = score.notes;
   const n = notes.length;
   const gCount = spans.length;
-  const cal = barFeatures && nBars > 0 ? calibrateConcertTempo(score, features, barFeatures, nBars) : null;
+  const fDim = v5Options?.featureDim ?? OPUSLIN_V4_FEATURE_DIM;
+  const bfDim = v5Options?.barFeatureDim ?? OPUSLIN_V4_BAR_FEATURE_DIM;
+  const nativeArp = Boolean(v5Options?.nativeArpeggios);
+  let calFeat = features;
+  let calBar = barFeatures;
+  if (barFeatures && nBars > 0 && (fDim !== OPUSLIN_V4_FEATURE_DIM || bfDim !== OPUSLIN_V4_BAR_FEATURE_DIM)) {
+    calFeat = new Float32Array(n * OPUSLIN_V4_FEATURE_DIM);
+    for (let i = 0; i < n; i++) calFeat.set(features.subarray(i * fDim, i * fDim + OPUSLIN_V4_FEATURE_DIM), i * OPUSLIN_V4_FEATURE_DIM);
+    calBar = new Float32Array(nBars * OPUSLIN_V4_BAR_FEATURE_DIM);
+    for (let b = 0; b < nBars; b++) calBar.set(barFeatures.subarray(b * bfDim, b * bfDim + OPUSLIN_V4_BAR_FEATURE_DIM), b * OPUSLIN_V4_BAR_FEATURE_DIM);
+  }
+  const cal = calBar && nBars > 0 ? calibrateConcertTempo(score, calFeat, calBar, nBars) : null;
   const calScale = cal?.applied ? cal.scale : 1.0;
 
   const gQ = new Float64Array(gCount);
@@ -332,7 +351,7 @@ export function decodeOpuslinV4Performance(
     const [s, e] = spans[g];
     let best = 0;
     for (let i = s; i < e; i++) {
-      const fOff = i * OPUSLIN_V4_FEATURE_DIM;
+      const fOff = i * fDim;
       if (features[fOff + 76] > 0 && (features[fOff + 78] >= 0.44 || (features[fOff + 35] >= 0.85 && notes[i].p >= 62))) {
         const v = pred[i * OPUSLIN_V4_TARGET_DIM + 0] * 32 + 64 + gVelShift[g];
         if (v > best) best = v;
@@ -366,16 +385,24 @@ export function decodeOpuslinV4Performance(
     const baseT = gTimeNat[g];
     const nextGap = g + 1 < gCount ? Math.max(0.02, gTimeNat[g + 1] - baseT) : 1.0;
     const prevGap = g > 0 ? Math.max(0.02, baseT - gTimeNat[g - 1]) : 1.0;
-    const isArpChord = Math.abs(features[s * OPUSLIN_V4_FEATURE_DIM + 68]) > 0.5 && e - s >= 2;
+    const isArpChord =
+      e - s >= 2 &&
+      (nativeArp && fDim >= 96
+        ? features[s * fDim + 80] > 0.5 || Math.abs(features[s * fDim + 68]) > 0.5
+        : Math.abs(features[s * fDim + 68]) > 0.5);
     const maxMelRub = Math.min(0.115, Math.min(nextGap, prevGap) * 0.42);
     const maxAsync = Math.min(0.075, nextGap * 0.35);
-    const maxRoll = isArpChord ? Math.min(0.22, Math.max(0.08, nextGap * 0.65)) : Math.min(0.048, nextGap * 0.32);
+    const maxRoll = isArpChord
+      ? nativeArp
+        ? Math.min(0.40, Math.max(0.14, nextGap * 0.85))
+        : Math.min(0.22, Math.max(0.08, nextGap * 0.65))
+      : Math.min(0.048, nextGap * 0.32);
 
     let hasUp = false;
     let hasLo = false;
     let lhCount = 0;
     for (let i = s; i < e; i++) {
-      const h = features[i * OPUSLIN_V4_FEATURE_DIM + 76];
+      const h = features[i * fDim + 76];
       if (h > 0) hasUp = true;
       else if (h < 0) {
         hasLo = true;
@@ -388,12 +415,12 @@ export function decodeOpuslinV4Performance(
     for (let i = s; i < e; i++) {
       const nt = notes[i];
       const off = i * OPUSLIN_V4_TARGET_DIM;
-      const fOff = i * OPUSLIN_V4_FEATURE_DIM;
+      const fOff = i * fDim;
       const h = features[fOff + 76];
       const sky = features[fOff + 35];
       const melSal = features[fOff + 78];
-      const melRubSec = h > 0 ? clamp(pred[off + 8] * 0.072, -maxMelRub, maxMelRub) : 0.0;
-      const asyncSec = twoHands ? clamp(pred[off + 2] * 0.030, -maxAsync, maxAsync) : 0.0;
+      const melRubSec = h > 0 && !(nativeArp && isArpChord) ? clamp(pred[off + 8] * 0.072, -maxMelRub, maxMelRub) : 0.0;
+      const asyncSec = twoHands && !(nativeArp && isArpChord) ? clamp(pred[off + 2] * 0.030, -maxAsync, maxAsync) : 0.0;
       const rollSec = e - s >= 2 ? clamp(pred[off + 3] * 0.050, -maxRoll, maxRoll) : 0.0;
       const start = Math.max(0, baseT + melRubSec + asyncSec + rollSec);
 
@@ -420,6 +447,17 @@ export function decodeOpuslinV4Performance(
       }
       const vel = clamp(Math.round(rawVel), 12, 125);
       outNotes[i] = { p: nt.p, scoreTime: nt.s, s: start, d: dur, v: vel };
+    }
+    // Preserve clean monotonic low-to-high sweep order on native upward arpeggio chords
+    if (nativeArp && isArpChord && e - s >= 2) {
+      const order = Array.from({ length: e - s }, (_, k) => s + k).sort((a, b) => notes[a].p - notes[b].p);
+      for (let k = 1; k < order.length; k++) {
+        const prevNote = outNotes[order[k - 1]];
+        const curNote = outNotes[order[k]];
+        if (curNote.s < prevNote.s + 0.008) {
+          curNote.s = prevNote.s + 0.008;
+        }
+      }
     }
   }
 
@@ -540,7 +578,7 @@ export function decodeOpuslinV4Performance(
       lastRefreshT = t;
     } else if (liftProb >= liftThreshold || heldTooLong) {
       const trough = gPedTrough[g];
-      const harmClash = features[s * OPUSLIN_V4_FEATURE_DIM + 77];
+      const harmClash = features[s * fDim + 77];
       const useFlutter = !heldTooLong && trough >= 0.09 && harmClash < 0.78 && targetCC >= 90;
       const liftT = earliestStrike + 0.006;
       if (useFlutter) {
@@ -562,7 +600,9 @@ export function decodeOpuslinV4Performance(
   if (curUc > 0) emitUnaCorda(pieceEnd + 0.08, 0);
   pedals.sort((a, b) => a.time - b.time);
 
-  return { notes: outNotes, pedals, tempo };
+  return nativeArp
+    ? { notes: outNotes, pedals, tempo, nativeArpeggios: true, styleId: v5Options?.styleId }
+    : { notes: outNotes, pedals, tempo };
 }
 
 interface ScoreV4Cache {

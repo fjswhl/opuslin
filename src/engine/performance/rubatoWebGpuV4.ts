@@ -18,8 +18,6 @@
 import {
   decodeOpuslinV4Performance,
   extractOpuslinV4Features,
-  OPUSLIN_V4_BAR_FEATURE_DIM,
-  OPUSLIN_V4_FEATURE_DIM,
   OPUSLIN_V4_MACRO_COND_DIM,
   OPUSLIN_V4_MACRO_RAW_DIM,
   OPUSLIN_V4_MAX_BARS,
@@ -28,9 +26,17 @@ import {
   OPUSLIN_V4_WINDOW_LEN,
   OPUSLIN_V4_WINDOW_STRIDE,
 } from './opuslinPerformerV4';
+import {
+  decodeOpuslinV5Performance,
+  extractOpuslinV5Features,
+  OPUSLIN_V5_BAR_FEATURE_DIM,
+  OPUSLIN_V5_CRITIC_IN_DIM,
+  OPUSLIN_V5_FEATURE_DIM,
+} from './opuslinPerformerV5';
 import type { ModelScore, Performance, Progress } from './types';
 
 const MAGIC_ORV4 = 0x3456524f; // "ORV4"
+const MAGIC_ORV5 = 0x3556524f; // "ORV5"
 const WINDOW_LEN = OPUSLIN_V4_WINDOW_LEN; // 1024
 const WINDOW_STRIDE = OPUSLIN_V4_WINDOW_STRIDE; // 768
 const DEFAULT_TEMP = 0.78;
@@ -619,26 +625,30 @@ fn main(@builtin(global_invocation_id) gid: vec3<u32>) {
     if (c == 0u) { val = clamp(val, -1.95, 1.95); }
     else if (c == 1u) { val = clamp(val, -1.45, 1.45); }
     else if (c == 2u) { val = clamp(val, -4.0, 4.0); }
-    else if (c == 3u) { val = clamp(val, -5.0, 5.0); }
+    else if (c == 3u) {
+      let rollLim = select(5.0, U.f1, U.f1 > 0.0);
+      val = clamp(val, -rollLim, rollLim);
+    }
     else if (c == 4u) { val = clamp(val, -2.2, 1.4); }
     else if (c == 5u || c == 6u || c == 9u) { val = clamp(val, 0.0, 1.0); }
     else if (c == 7u) { val = clamp(val, 0.0, 0.85); }
     else if (c == 8u) { val = clamp(val, -3.0, 3.0); }
     A[U.p5 + idx] = val;
   } else if (op == 5u) {
-    // Build Critic 96-dim input [L, 96] (p4) from score_80 (p2) and y_10 (p3)
-    // Mirrors model_v4.py:build_critic_input_v4 1-to-1!
+    // Build Critic input [L, F + 16] (p4) from score_F (p2) and y_10 (p3), F = U.p5 (80 for v4, 96 for v5)
     let L = U.p1;
-    if (idx >= L * 96u) { return; }
-    let l = idx / 96u;
-    let c = idx % 96u;
-    let f_base = U.p2 + l * 80u;
+    let F = select(80u, U.p5, U.p5 > 0u);
+    let C_IN = F + 16u;
+    if (idx >= L * C_IN) { return; }
+    let l = idx / C_IN;
+    let c = idx % C_IN;
+    let f_base = U.p2 + l * F;
     let y_base = U.p3 + l * 10u;
     var outv = 0.0;
-    if (c < 80u) {
+    if (c < F) {
       outv = A[f_base + c];
-    } else if (c < 90u) {
-      let ch = c - 80u;
+    } else if (c < F + 10u) {
+      let ch = c - F;
       if (ch == 6u) {
         outv = 1.0 / (1.0 + exp(-((A[y_base + 6u] - 0.45) * 6.0)));
       } else if (ch == 7u || ch == 9u) {
@@ -646,18 +656,18 @@ fn main(@builtin(global_invocation_id) gid: vec3<u32>) {
       } else {
         outv = A[y_base + ch];
       }
-    } else if (c == 90u) {
+    } else if (c == F + 10u) {
       outv = select(0.0, A[y_base + 0u] - A[y_base - 10u + 0u], l > 0u);
-    } else if (c == 91u) {
+    } else if (c == F + 11u) {
       outv = select(0.0, A[y_base + 1u] - A[y_base - 10u + 1u], l > 0u);
-    } else if (c == 92u) {
+    } else if (c == F + 12u) {
       outv = select(0.0, A[y_base + 8u] - A[y_base - 10u + 8u], l > 0u);
-    } else if (c == 93u) {
+    } else if (c == F + 13u) {
       let prev_ped = select(0.0, clamp(A[y_base - 10u + 5u], 0.0, 1.0), l > 0u);
       let harm_chg = A[f_base + 77u];
       let lift_s = 1.0 / (1.0 + exp(-((A[y_base + 6u] - 0.45) * 6.0)));
       outv = harm_chg * prev_ped * (1.0 - lift_s);
-    } else if (c == 94u) {
+    } else if (c == F + 14u) {
       outv = A[f_base + 78u] * A[y_base + 0u];
     } else {
       let in_slur = max(A[f_base + 52u], A[f_base + 53u]);
@@ -741,7 +751,7 @@ const D_CRITIC = 128;
 const FLOW_COND_STRIDE = alignF32(4 * (9 * D_MODEL) + 2 * D_MODEL); // 4*2880 + 640 = 12160 -> 12160
 
 const OFF_BAR_IN = 0;
-const OFF_BAR_X = OFF_BAR_IN + alignF32(OPUSLIN_V4_MAX_BARS * OPUSLIN_V4_BAR_FEATURE_DIM);
+const OFF_BAR_X = OFF_BAR_IN + alignF32(OPUSLIN_V4_MAX_BARS * OPUSLIN_V5_BAR_FEATURE_DIM);
 const OFF_BAR_H = OFF_BAR_X + alignF32(OPUSLIN_V4_MAX_BARS * D_MACRO);
 const OFF_BAR_T1 = OFF_BAR_H + alignF32(OPUSLIN_V4_MAX_BARS * D_MACRO);
 const OFF_BAR_T2 = OFF_BAR_T1 + alignF32(OPUSLIN_V4_MAX_BARS * 3 * D_MACRO);
@@ -751,7 +761,7 @@ const OFF_BAR_MACRO_S0 = OFF_BAR_POOL + alignF32(D_MACRO);
 const OFF_BAR_MACRO_SK = OFF_BAR_MACRO_S0 + alignF32(OPUSLIN_V4_MAX_BARS * OPUSLIN_V4_MACRO_RAW_DIM);
 
 const OFF_NOTE_IN = OFF_BAR_MACRO_SK + alignF32(OPUSLIN_V4_MAX_BARS * OPUSLIN_V4_MACRO_RAW_DIM);
-const OFF_NOTE_BIDX = OFF_NOTE_IN + alignF32(WINDOW_LEN * OPUSLIN_V4_FEATURE_DIM);
+const OFF_NOTE_BIDX = OFF_NOTE_IN + alignF32(WINDOW_LEN * OPUSLIN_V5_FEATURE_DIM);
 const OFF_NOTE_MACRO = OFF_NOTE_BIDX + alignF32(WINDOW_LEN);
 const OFF_X = OFF_NOTE_MACRO + alignF32(WINDOW_LEN * OPUSLIN_V4_MACRO_COND_DIM);
 const OFF_H = OFF_X + alignF32(WINDOW_LEN * D_MODEL);
@@ -769,7 +779,7 @@ const OFF_CAND_XT = OFF_FLOW_COND + 4 * FLOW_COND_STRIDE;
 const CAND_STRIDE = alignF32(WINDOW_LEN * OPUSLIN_V4_TARGET_DIM);
 const OFF_CAND_Y = OFF_CAND_XT + MAX_BEST_OF * CAND_STRIDE;
 const OFF_CRIT_IN = OFF_CAND_Y + MAX_BEST_OF * CAND_STRIDE;
-const OFF_CRIT_TOK = OFF_CRIT_IN + alignF32(WINDOW_LEN * 96);
+const OFF_CRIT_TOK = OFF_CRIT_IN + alignF32(WINDOW_LEN * OPUSLIN_V5_CRITIC_IN_DIM);
 const OFF_CRIT_SCORES = OFF_CRIT_TOK + alignF32(WINDOW_LEN);
 const ACT_TOTAL_F32 = OFF_CRIT_SCORES + alignF32(16);
 
@@ -957,7 +967,8 @@ export class RubatoWebGpuEngineV4 {
     if (onDeviceLost) void device.lost.then(() => onDeviceLost());
 
     const dv = new DataView(blob.buffer, blob.byteOffset, 16);
-    if (dv.getUint32(0, true) !== MAGIC_ORV4) throw new Error('Invalid ORV4 weight header');
+    const magic = dv.getUint32(0, true);
+    if (magic !== MAGIC_ORV4 && magic !== MAGIC_ORV5) throw new Error('Invalid ORV4/ORV5 weight header');
     const headerLen = dv.getUint32(8, true);
     const dataOffset = dv.getUint32(12, true);
     const headerJson = new TextDecoder().decode(blob.subarray(16, 16 + headerLen));
@@ -1076,9 +1087,9 @@ export class RubatoWebGpuEngineV4 {
 
   private dispUtil(
     pass: GPUComputePassEncoder, count: number,
-    p0: number, p1: number, p2 = 0, p3 = 0, p4 = 0, p5 = 0, p6 = 0, f0 = 0,
+    p0: number, p1: number, p2 = 0, p3 = 0, p4 = 0, p5 = 0, p6 = 0, f0 = 0, f1 = 0,
   ) {
-    const uOff = this.pushUniform(p0, p1, p2, p3, p4, p5, p6, 0, 0, 0, 0, 0, f0);
+    const uOff = this.pushUniform(p0, p1, p2, p3, p4, p5, p6, 0, 0, 0, 0, 0, f0, f1);
     pass.setPipeline(this.pUtil);
     pass.setBindGroup(0, this.bindGroup, [uOff]);
     pass.dispatchWorkgroups(Math.ceil(count / 64), 1, 1);
@@ -1249,8 +1260,9 @@ export class RubatoWebGpuEngineV4 {
     const H = 4;
     const kernels = this.cfg.critic_kernels;
 
-    // Build 96-dim interaction input on GPU (zero CPU round-trip!)
-    this.dispUtil(pass, L * 96, 5, L, OFF_NOTE_IN, yOff, OFF_CRIT_IN);
+    // Build Critic interaction input [L, F+16] on GPU (96 dims for v4, 112 dims for v5!)
+    const fDim = this.cfg.feature_dim;
+    this.dispUtil(pass, L * (fDim + 16), 5, L, OFF_NOTE_IN, yOff, OFF_CRIT_IN, fDim);
 
     this.dispW8(pass, 'c.in0', L, OFF_CRIT_IN, OFF_H, 0);
     this.dispLN(pass, L, D, 1, OFF_H, OFF_T1, 'c.in_ln');
@@ -1329,8 +1341,11 @@ export class RubatoWebGpuEngineV4 {
     const bidxF = new Float32Array(L);
     for (let i = 0; i < L; i++) bidxF[i] = noteBarIdx[i];
 
-    this.device.queue.writeBuffer(this.actBuf, OFF_BAR_IN * 4, barFeatures.buffer, barFeatures.byteOffset, M * 36 * 4);
-    this.device.queue.writeBuffer(this.actBuf, OFF_NOTE_IN * 4, features80.buffer, features80.byteOffset, L * 80 * 4);
+    const bfDim = this.cfg.bar_feature_dim;
+    const fDim = this.cfg.feature_dim;
+    const rollLim = this.cfg.version >= 5 ? 8.0 : 5.0;
+    this.device.queue.writeBuffer(this.actBuf, OFF_BAR_IN * 4, barFeatures.buffer, barFeatures.byteOffset, M * bfDim * 4);
+    this.device.queue.writeBuffer(this.actBuf, OFF_NOTE_IN * 4, features80.buffer, features80.byteOffset, L * fDim * 4);
     this.device.queue.writeBuffer(this.actBuf, OFF_NOTE_BIDX * 4, bidxF);
     this.device.queue.writeBuffer(this.actBuf, OFF_XT * 4, x0.buffer, x0.byteOffset, L * 10 * 4);
 
@@ -1351,7 +1366,7 @@ export class RubatoWebGpuEngineV4 {
       this.encodeFlowStepPass(pass, L, ts4[s + 1] - ts4[s], OFF_FLOW_COND + s * FLOW_COND_STRIDE, OFF_XT);
     }
     const priorCfg = Math.min(1.0 + 0.50 * (cfgScale - 1.0), 1.45);
-    this.dispUtil(pass, L * 10, 4, L, OFF_MU_SK, OFF_MU_S0, OFF_XT, OFF_Y_OUT, styleId !== 0 ? 1 : 0, priorCfg);
+    this.dispUtil(pass, L * 10, 4, L, OFF_MU_SK, OFF_MU_S0, OFF_XT, OFF_Y_OUT, styleId !== 0 ? 1 : 0, priorCfg, rollLim);
     if (this.cfg.has_critic) {
       this.encodeCriticPass(pass, L, OFF_Y_OUT, 0);
     }
@@ -1377,9 +1392,9 @@ export class RubatoWebGpuEngineV4 {
     const step = Math.max(1, Math.floor(n / 64));
     for (let i = 0; i < n; i += step) {
       const nt = score.notes[i];
-      h = (Math.imul(h ^ nt.p, 16777619) ^ Math.round(nt.quarter * 16) ^ Math.round((nt.dynamic || 0) * 100)) | 0;
+      h = (Math.imul(h ^ nt.p, 16777619) ^ Math.round(nt.quarter * 16) ^ Math.round((nt.dynamic || 0) * 100) ^ (nt.arpeggio ? 1 : 0) ^ ((nt.ornamentKind ?? 0) << 1)) | 0;
     }
-    const key = `${score.composer}|${n}|${score.notes[0].p}|${score.notes[n - 1].p}|${h >>> 0}`;
+    const key = `v${this.cfg.version}|${score.composer}|${n}|${score.notes[0].p}|${score.notes[n - 1].p}|${h >>> 0}`;
 
     if (this.scoreCache && this.scoreCache.key === key) {
       if (styleId !== 0 && this.scoreCache.styledId !== styleId) {
@@ -1394,7 +1409,10 @@ export class RubatoWebGpuEngineV4 {
       return this.scoreCache;
     }
 
-    const { features, barFeatures, noteBarIdx, nBars, spans } = extractOpuslinV4Features(score);
+    const isV5 = this.cfg.version >= 5;
+    const { features, barFeatures, noteBarIdx, nBars, spans } = isV5
+      ? extractOpuslinV5Features(score)
+      : extractOpuslinV4Features(score);
     const noteBarIdxF32 = new Float32Array(n);
     for (let i = 0; i < n; i++) noteBarIdxF32[i] = noteBarIdx[i];
 
@@ -1411,7 +1429,7 @@ export class RubatoWebGpuEngineV4 {
 
     this.device.queue.writeBuffer(
       this.actBuf, OFF_BAR_IN * 4,
-      barFeatures.buffer, barFeatures.byteOffset, nBars * OPUSLIN_V4_BAR_FEATURE_DIM * 4,
+      barFeatures.buffer, barFeatures.byteOffset, nBars * this.cfg.bar_feature_dim * 4,
     );
 
     this.scoreCache = {
@@ -1520,10 +1538,12 @@ export class RubatoWebGpuEngineV4 {
       const needSk = styleId !== 0 && (!wc.muStyled || !wc.flowCtxStyled);
       const runEncoder = needS0 || needSk;
 
+      const fDim = this.cfg.feature_dim;
+      const rollLim = this.cfg.version >= 5 ? 8.0 : 5.0;
       if (runEncoder || bestOf > 1) {
         this.device.queue.writeBuffer(
           this.actBuf, OFF_NOTE_IN * 4,
-          features.buffer, features.byteOffset + start * OPUSLIN_V4_FEATURE_DIM * 4, L * OPUSLIN_V4_FEATURE_DIM * 4,
+          features.buffer, features.byteOffset + start * fDim * 4, L * fDim * 4,
         );
       }
       if (runEncoder) {
@@ -1575,7 +1595,7 @@ export class RubatoWebGpuEngineV4 {
         for (let s = 0; s < flowSteps; s++) {
           this.encodeFlowStepPass(pass, L, ts[s + 1] - ts[s], OFF_FLOW_COND + s * FLOW_COND_STRIDE, OFF_XT);
         }
-        this.dispUtil(pass, xtLen, 4, L, activeMuOff, OFF_MU_S0, OFF_XT, OFF_Y_OUT, useCfg ? 1 : 0, priorCfg);
+        this.dispUtil(pass, xtLen, 4, L, activeMuOff, OFF_MU_S0, OFF_XT, OFF_Y_OUT, useCfg ? 1 : 0, priorCfg, rollLim);
       } else {
         // GPU-native Best-of-N: run K Flow candidates + K Critic passes + GPU argmax select in ONE pass!
         for (let k = 0; k < bestOf; k++) {
@@ -1584,7 +1604,7 @@ export class RubatoWebGpuEngineV4 {
           for (let s = 0; s < flowSteps; s++) {
             this.encodeFlowStepPass(pass, L, ts[s + 1] - ts[s], OFF_FLOW_COND + s * FLOW_COND_STRIDE, candXtOff);
           }
-          this.dispUtil(pass, xtLen, 4, L, activeMuOff, OFF_MU_S0, candXtOff, candYOff, useCfg ? 1 : 0, priorCfg);
+          this.dispUtil(pass, xtLen, 4, L, activeMuOff, OFF_MU_S0, candXtOff, candYOff, useCfg ? 1 : 0, priorCfg, rollLim);
           this.encodeCriticPass(pass, L, candYOff, k);
         }
         this.dispUtil(pass, xtLen, 7, xtLen, OFF_CAND_Y, OFF_CRIT_SCORES, OFF_Y_OUT, bestOf, CAND_STRIDE);
@@ -1647,6 +1667,8 @@ export class RubatoWebGpuEngineV4 {
       for (let c = 0; c < OPUSLIN_V4_TARGET_DIM; c++) accum[off + c] *= inv;
     }
 
-    return decodeOpuslinV4Performance(score, accum, spans, features, globalTempoBias, cache.barFeatures, nBars);
+    return this.cfg.version >= 5
+      ? decodeOpuslinV5Performance(score, accum, spans, features, globalTempoBias, cache.barFeatures, nBars, styleId)
+      : decodeOpuslinV4Performance(score, accum, spans, features, globalTempoBias, cache.barFeatures, nBars);
   }
 }
