@@ -86,6 +86,7 @@ def build_albums(works, rows):
     groups = defaultdict(list)
     # Preserve URLs of former one-edition albums after grouping the editions.
     merged = {
+        ("Grieg", "键盘作品选"): ("Grieg", "抒情小品 · Op. 65"),
         ("Mendelssohn", "无词歌"): ("Mendelssohn", "无词歌 · Op. 19"),
         ("Beethoven", "钢琴奏鸣曲 · Op. 78"): ("Beethoven", "Sonata No. 24 · Op. 78"),
         ("Beethoven", "钢琴奏鸣曲 · Op. 111"): ("Beethoven", "Sonata No. 32 · Op. 111"),

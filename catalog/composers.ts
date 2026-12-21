@@ -29,6 +29,7 @@ export const chineseComposerNames: Record<string, string> = {
   Dussek: '扬·拉迪斯拉夫·杜塞克', Reicha: '安东·赖歇', Bruckner: '安东·布鲁克纳',
   'Arnold Mendelssohn': '阿诺德·门德尔松', Hiller: '费迪南德·希勒', 'Josephine Lang': '约瑟芬·朗',
   Mascagni: '马斯卡尼', Mussorgsky: '穆索尔斯基', Offenbach: '奥芬巴赫', Puccini: '普契尼',
+  Balakirev: '巴拉基列夫', Prokofiev: '普罗科菲耶夫',
   Rossini: '罗西尼', Smetana: '斯美塔那', Vivaldi: '维瓦尔第', Wagner: '瓦格纳',
   'C. P. E. Bach': '卡尔·菲利普·埃马努埃尔·巴赫', Pachelbel: '帕赫贝尔',
   Clementi: '克莱门蒂', Lemoine: '勒穆瓦纳', Moszkowski: '莫什科夫斯基',

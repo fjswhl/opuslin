@@ -79,6 +79,12 @@ Select `concert-repertoire` in the publishing workflow to restore the archive. R
 
 ## Additional piano collections
 
+[grieg-nc](collections/grieg-nc.json) adds 49 DCML MusicXML editions under [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/) to complete Books II and IV–X of Grieg’s *Lyric Pieces* (66/66 positions across all ten books, reusing 17 open editions including Op. 47 No. 2, Op. 54 No. 3 and Op. 65 No. 6). See [sources and attributions](editions/grieg-nc/README.md).
+
+[classic-cycles-nc](collections/classic-cycles-nc.json) adds 20 DCML and ASAP MusicXML editions under [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/): Dvořák’s *Silhouettes*, Op. 8 (12/12), Haydn’s Sonatas Hob. XVI:39 (3/3) and Hob. XVI:48 (2/2), Schubert’s *Wanderer Fantasy*, D. 760, Balakirev’s *Islamey*, Op. 18 and Prokofiev’s *Toccata*, Op. 11. See [sources and attributions](editions/classic-cycles-nc/README.md).
+
+[liszt-nc](collections/liszt-nc.json) adds 20 DCML and ASAP MusicXML editions under [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/): *Années de pèlerinage* I (S. 160, 9/9) and II (S. 161, 7/7), *Venezia e Napoli* (S. 162 Nos. 2–3, reusing CC0 No. 1), the B minor Sonata (S. 178) and *Mephisto Waltz No. 1* (S. 514). See [sources and attributions](editions/liszt-nc/README.md).
+
 [Songs Without Words](collections/songs-without-words.json) brings together all eight books of Mendelssohn’s 48 piano solos. The 33 new transcriptions and 15 revised editions include 43 MusicXML files and five LilyPond files. The revisions keep the earlier score IDs and paths. See [printed sources, credits and readings](editions/songs-without-words/README.md).
 
 [Ravel’s complete scores](collections/ravel-volumes.json) retain all twelve movements in three files for Gaspard de la nuit, Le tombeau de Couperin and Sonatine. See the [movement boundaries and edition notes](editions/ravel-volumes/README.md).

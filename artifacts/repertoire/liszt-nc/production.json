@@ -1,0 +1,99 @@
+{
+  "origin": "https://opuslin.uk",
+  "manifest": "catalog/collections/liszt-nc.json",
+  "expectedScores": 20,
+  "r2Verified": 20,
+  "albums": [
+    {
+      "albumId": "liszt-d88bc5e44670",
+      "tracks": 9,
+      "sampleId": "liszt_s160_01",
+      "licenseNoticeVisible": true
+    },
+    {
+      "albumId": "liszt-5866456c3a48",
+      "tracks": 7,
+      "sampleId": "liszt_s161_01",
+      "licenseNoticeVisible": true
+    },
+    {
+      "albumId": "liszt-f492b86a4410",
+      "tracks": 3,
+      "sampleId": "liszt_s162_02",
+      "licenseNoticeVisible": true
+    },
+    {
+      "albumId": "liszt-977148c87b48",
+      "tracks": 1,
+      "sampleId": "liszt_s178",
+      "licenseNoticeVisible": true
+    },
+    {
+      "albumId": "liszt-c9d8e83eaca2",
+      "tracks": 1,
+      "sampleId": "liszt_s514_01",
+      "licenseNoticeVisible": true
+    }
+  ],
+  "searches": [
+    {
+      "query": "旅行岁月第一册",
+      "hit": true
+    },
+    {
+      "query": "旅行岁月第二册",
+      "hit": true
+    },
+    {
+      "query": "威尼斯与那不勒斯",
+      "hit": true
+    },
+    {
+      "query": "B 小调钢琴奏鸣曲",
+      "hit": true
+    },
+    {
+      "query": "梅菲斯特圆舞曲",
+      "hit": true
+    }
+  ],
+  "played": [
+    {
+      "id": "liszt_s160_01",
+      "heading": "旅行岁月第一册",
+      "seekAfterPlay": "0.4",
+      "followSystems": 2,
+      "url": "https://opuslin.uk/editor/liszt_s160_01"
+    },
+    {
+      "id": "liszt_s161_01",
+      "heading": "旅行岁月第二册",
+      "seekAfterPlay": "0.4",
+      "followSystems": 2,
+      "url": "https://opuslin.uk/editor/liszt_s161_01"
+    },
+    {
+      "id": "liszt_s162_02",
+      "heading": "威尼斯与那不勒斯",
+      "seekAfterPlay": "0.4",
+      "followSystems": 2,
+      "url": "https://opuslin.uk/editor/pdmx_5688119"
+    },
+    {
+      "id": "liszt_s178",
+      "heading": "B 小调钢琴奏鸣曲",
+      "seekAfterPlay": "0.4",
+      "followSystems": 2,
+      "url": "https://opuslin.uk/editor/liszt_s178"
+    },
+    {
+      "id": "liszt_s514_01",
+      "heading": "梅菲斯特圆舞曲第一号",
+      "seekAfterPlay": "0.4",
+      "followSystems": 2,
+      "url": "https://opuslin.uk/editor/liszt_s514_01"
+    }
+  ],
+  "errors": [],
+  "mobile390NoOverflow": true
+}

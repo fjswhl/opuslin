@@ -1,0 +1,105 @@
+{
+  "origin": "http://127.0.0.1:5173",
+  "albums": [
+    {
+      "albumId": "dvorak-a22fee36510e",
+      "tracks": 12,
+      "sample": "dvorak_op8_01",
+      "ok": true
+    },
+    {
+      "albumId": "haydn-03df720dfe91",
+      "tracks": 3,
+      "sample": "haydn_hob16_39_1",
+      "ok": true
+    },
+    {
+      "albumId": "haydn-e771ffd18265",
+      "tracks": 2,
+      "sample": "haydn_hob16_48_1",
+      "ok": true
+    },
+    {
+      "albumId": "schubert-6e660ea0368d",
+      "tracks": 1,
+      "sample": "schubert_d760",
+      "ok": true
+    },
+    {
+      "albumId": "balakirev-91783d877f82",
+      "tracks": 1,
+      "sample": "balakirev_op18",
+      "ok": true
+    },
+    {
+      "albumId": "prokofiev-ff8dddd02321",
+      "tracks": 1,
+      "sample": "prokofiev_op11",
+      "ok": true
+    }
+  ],
+  "searches": [
+    {
+      "query": "德沃夏克 剪影",
+      "hit": true
+    },
+    {
+      "query": "流浪者幻想曲",
+      "hit": true
+    },
+    {
+      "query": "伊斯拉美",
+      "hit": true
+    },
+    {
+      "query": "普罗科菲耶夫 托卡塔",
+      "hit": true
+    },
+    {
+      "query": "海顿 Hob. XVI:39",
+      "hit": true
+    },
+    {
+      "query": "海顿 Hob. XVI:48",
+      "hit": true
+    }
+  ],
+  "engraved": [
+    {
+      "id": "dvorak_op8_01",
+      "followSystems": 2,
+      "seekAfterPlay": null
+    },
+    {
+      "id": "haydn_hob16_39_1",
+      "followSystems": 2,
+      "seekAfterPlay": null
+    },
+    {
+      "id": "schubert_d760",
+      "followSystems": 2,
+      "seekAfterPlay": "0.5"
+    },
+    {
+      "id": "balakirev_op18",
+      "followSystems": 2,
+      "seekAfterPlay": null
+    },
+    {
+      "id": "prokofiev_op11",
+      "followSystems": 2,
+      "seekAfterPlay": "0.5"
+    }
+  ],
+  "viewports": {
+    "390": {
+      "noHorizontalOverflow": true,
+      "keyboardFocusTag": "A"
+    },
+    "320": {
+      "noHorizontalOverflow": true,
+      "keyboardFocusTag": "A"
+    }
+  },
+  "errors": []
+}

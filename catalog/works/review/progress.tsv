@@ -1389,3 +1389,85 @@ date	key	state	evidence	next
 2026-12-19	series:liszt-s162	待发布	李斯特《威尼斯与那不勒斯》S.162，3/3 首。第一首复用既有 CC0 版本，新增第 2–3 首 DCML 非商业研究版，CC BY-NC-SA 4.0，本地专辑序列通过。	提交并推送后上传 liszt-nc 对象，核对正式站专辑、检索、下载、起播、跟谱和连续播放。
 2026-12-19	14018:1	待发布	李斯特 B 小调钢琴奏鸣曲 S.178，整曲 1/1。新增 ASAP 非商业研究版，CC BY-NC-SA 4.0，本地导入和播放通过，源谱保留装饰音复核提示。	提交并推送后上传 liszt-nc 对象，核对正式站检索、下载、起播、跟谱和曲尾。
 2026-12-19	2602:1	待发布	李斯特《梅菲斯特圆舞曲》第一号 S.514，整曲 1/1。新增 ASAP 非商业研究版，CC BY-NC-SA 4.0，本地导入和播放通过。	提交并推送后上传 liszt-nc 对象，核对正式站检索、下载、起播、跟谱和曲尾。
+2026-12-21	series:mendelssohn-op19b	已验收	门德尔松《无词歌》Op. 19b 6/6 已随 9e3f588/a8daa6f/78bda3f 发布，全册 48 份 R2/D1 文件哈希回读 48/48 一致（含三首踏板修订版）。	https://opuslin.uk/albums/mendelssohn-ce8f9a2c55af · artifacts/repertoire/songs-without-words/initial-release/production.json
+2026-12-21	2671:1	已验收	《无词歌》Op. 19b 第 1 首，线上 D1 元数据与 R2 文件 SHA-256 回读一致，专辑曲序、旧链接与跟谱验收通过。	https://opuslin.uk/albums/mendelssohn-ce8f9a2c55af · artifacts/repertoire/songs-without-words/README.md
+2026-12-21	2671:2	已验收	《无词歌》Op. 19b 第 2 首，线上 D1 元数据与 R2 文件 SHA-256 回读一致，专辑曲序、旧链接与跟谱验收通过。	https://opuslin.uk/albums/mendelssohn-ce8f9a2c55af · artifacts/repertoire/songs-without-words/README.md
+2026-12-21	2671:3	已验收	《无词歌》Op. 19b 第 3 首，线上 D1 元数据与 R2 文件 SHA-256 回读一致，专辑曲序、旧链接与跟谱验收通过。	https://opuslin.uk/albums/mendelssohn-ce8f9a2c55af · artifacts/repertoire/songs-without-words/README.md
+2026-12-21	2671:4	已验收	《无词歌》Op. 19b 第 4 首，线上 D1 元数据与 R2 文件 SHA-256 回读一致，专辑曲序、旧链接与跟谱验收通过。	https://opuslin.uk/albums/mendelssohn-ce8f9a2c55af · artifacts/repertoire/songs-without-words/README.md
+2026-12-21	2671:5	已验收	《无词歌》Op. 19b 第 5 首，线上 D1 元数据与 R2 文件 SHA-256 回读一致，专辑曲序、旧链接与跟谱验收通过。	https://opuslin.uk/albums/mendelssohn-ce8f9a2c55af · artifacts/repertoire/songs-without-words/README.md
+2026-12-21	2671:6	已验收	《无词歌》Op. 19b 第 6 首，线上 D1 元数据与 R2 文件 SHA-256 回读一致，专辑曲序、旧链接与跟谱验收通过。	https://opuslin.uk/albums/mendelssohn-ce8f9a2c55af · artifacts/repertoire/songs-without-words/README.md
+2026-12-21	series:mendelssohn-op30	已验收	门德尔松《无词歌》Op. 30 6/6 已随 9e3f588/a8daa6f/78bda3f 发布，全册 48 份 R2/D1 文件哈希回读 48/48 一致（含三首踏板修订版）。	https://opuslin.uk/albums/mendelssohn-f8482b5ac5a4 · artifacts/repertoire/songs-without-words/initial-release/production.json
+2026-12-21	2672:1	已验收	《无词歌》Op. 30 第 1 首，线上 D1 元数据与 R2 文件 SHA-256 回读一致，专辑曲序、旧链接与跟谱验收通过。	https://opuslin.uk/albums/mendelssohn-f8482b5ac5a4 · artifacts/repertoire/songs-without-words/README.md
+2026-12-21	2672:2	已验收	《无词歌》Op. 30 第 2 首，线上 D1 元数据与 R2 文件 SHA-256 回读一致，专辑曲序、旧链接与跟谱验收通过。	https://opuslin.uk/albums/mendelssohn-f8482b5ac5a4 · artifacts/repertoire/songs-without-words/README.md
+2026-12-21	2672:3	已验收	《无词歌》Op. 30 第 3 首，线上 D1 元数据与 R2 文件 SHA-256 回读一致，专辑曲序、旧链接与跟谱验收通过。	https://opuslin.uk/albums/mendelssohn-f8482b5ac5a4 · artifacts/repertoire/songs-without-words/README.md
+2026-12-21	2672:4	已验收	《无词歌》Op. 30 第 4 首，线上 D1 元数据与 R2 文件 SHA-256 回读一致，专辑曲序、旧链接与跟谱验收通过。	https://opuslin.uk/albums/mendelssohn-f8482b5ac5a4 · artifacts/repertoire/songs-without-words/README.md
+2026-12-21	2672:5	已验收	《无词歌》Op. 30 第 5 首，线上 D1 元数据与 R2 文件 SHA-256 回读一致，专辑曲序、旧链接与跟谱验收通过。	https://opuslin.uk/albums/mendelssohn-f8482b5ac5a4 · artifacts/repertoire/songs-without-words/README.md
+2026-12-21	2672:6	已验收	《无词歌》Op. 30 第 6 首，线上 D1 元数据与 R2 文件 SHA-256 回读一致，专辑曲序、旧链接与跟谱验收通过。	https://opuslin.uk/albums/mendelssohn-f8482b5ac5a4 · artifacts/repertoire/songs-without-words/README.md
+2026-12-21	series:mendelssohn-op38	已验收	门德尔松《无词歌》Op. 38 6/6 已随 9e3f588/a8daa6f/78bda3f 发布，全册 48 份 R2/D1 文件哈希回读 48/48 一致（含三首踏板修订版）。	https://opuslin.uk/albums/mendelssohn-2970618247c4 · artifacts/repertoire/songs-without-words/initial-release/production.json
+2026-12-21	2673:1	已验收	《无词歌》Op. 38 第 1 首，线上 D1 元数据与 R2 文件 SHA-256 回读一致，专辑曲序、旧链接与跟谱验收通过。	https://opuslin.uk/albums/mendelssohn-2970618247c4 · artifacts/repertoire/songs-without-words/README.md
+2026-12-21	2673:2	已验收	《无词歌》Op. 38 第 2 首，线上 D1 元数据与 R2 文件 SHA-256 回读一致，专辑曲序、旧链接与跟谱验收通过。	https://opuslin.uk/albums/mendelssohn-2970618247c4 · artifacts/repertoire/songs-without-words/README.md
+2026-12-21	2673:3	已验收	《无词歌》Op. 38 第 3 首，线上 D1 元数据与 R2 文件 SHA-256 回读一致，专辑曲序、旧链接与跟谱验收通过。	https://opuslin.uk/albums/mendelssohn-2970618247c4 · artifacts/repertoire/songs-without-words/README.md
+2026-12-21	2673:4	已验收	《无词歌》Op. 38 第 4 首，线上 D1 元数据与 R2 文件 SHA-256 回读一致，专辑曲序、旧链接与跟谱验收通过。	https://opuslin.uk/albums/mendelssohn-2970618247c4 · artifacts/repertoire/songs-without-words/README.md
+2026-12-21	2673:5	已验收	《无词歌》Op. 38 第 5 首，线上 D1 元数据与 R2 文件 SHA-256 回读一致，专辑曲序、旧链接与跟谱验收通过。	https://opuslin.uk/albums/mendelssohn-2970618247c4 · artifacts/repertoire/songs-without-words/README.md
+2026-12-21	2673:6	已验收	《无词歌》Op. 38 第 6 首，线上 D1 元数据与 R2 文件 SHA-256 回读一致，专辑曲序、旧链接与跟谱验收通过。	https://opuslin.uk/albums/mendelssohn-2970618247c4 · artifacts/repertoire/songs-without-words/README.md
+2026-12-21	series:mendelssohn-op53	已验收	门德尔松《无词歌》Op. 53 6/6 已随 9e3f588/a8daa6f/78bda3f 发布，全册 48 份 R2/D1 文件哈希回读 48/48 一致（含三首踏板修订版）。	https://opuslin.uk/albums/mendelssohn-b4b91bc9af93 · artifacts/repertoire/songs-without-words/initial-release/production.json
+2026-12-21	2674:1	已验收	《无词歌》Op. 53 第 1 首，线上 D1 元数据与 R2 文件 SHA-256 回读一致，专辑曲序、旧链接与跟谱验收通过。	https://opuslin.uk/albums/mendelssohn-b4b91bc9af93 · artifacts/repertoire/songs-without-words/README.md
+2026-12-21	2674:2	已验收	《无词歌》Op. 53 第 2 首，线上 D1 元数据与 R2 文件 SHA-256 回读一致，专辑曲序、旧链接与跟谱验收通过。	https://opuslin.uk/albums/mendelssohn-b4b91bc9af93 · artifacts/repertoire/songs-without-words/README.md
+2026-12-21	2674:3	已验收	《无词歌》Op. 53 第 3 首，线上 D1 元数据与 R2 文件 SHA-256 回读一致，专辑曲序、旧链接与跟谱验收通过。	https://opuslin.uk/albums/mendelssohn-b4b91bc9af93 · artifacts/repertoire/songs-without-words/README.md
+2026-12-21	2674:4	已验收	《无词歌》Op. 53 第 4 首，线上 D1 元数据与 R2 文件 SHA-256 回读一致，专辑曲序、旧链接与跟谱验收通过。	https://opuslin.uk/albums/mendelssohn-b4b91bc9af93 · artifacts/repertoire/songs-without-words/README.md
+2026-12-21	2674:5	已验收	《无词歌》Op. 53 第 5 首，线上 D1 元数据与 R2 文件 SHA-256 回读一致，专辑曲序、旧链接与跟谱验收通过。	https://opuslin.uk/albums/mendelssohn-b4b91bc9af93 · artifacts/repertoire/songs-without-words/README.md
+2026-12-21	2674:6	已验收	《无词歌》Op. 53 第 6 首，线上 D1 元数据与 R2 文件 SHA-256 回读一致，专辑曲序、旧链接与跟谱验收通过。	https://opuslin.uk/albums/mendelssohn-b4b91bc9af93 · artifacts/repertoire/songs-without-words/README.md
+2026-12-21	series:mendelssohn-op67	已验收	门德尔松《无词歌》Op. 67 6/6 已随 9e3f588/a8daa6f/78bda3f 发布，全册 48 份 R2/D1 文件哈希回读 48/48 一致（含三首踏板修订版）。	https://opuslin.uk/albums/mendelssohn-7c01841cd7c0 · artifacts/repertoire/songs-without-words/initial-release/production.json
+2026-12-21	2676:1	已验收	《无词歌》Op. 67 第 1 首，线上 D1 元数据与 R2 文件 SHA-256 回读一致，专辑曲序、旧链接与跟谱验收通过。	https://opuslin.uk/albums/mendelssohn-7c01841cd7c0 · artifacts/repertoire/songs-without-words/README.md
+2026-12-21	2676:2	已验收	《无词歌》Op. 67 第 2 首，线上 D1 元数据与 R2 文件 SHA-256 回读一致，专辑曲序、旧链接与跟谱验收通过。	https://opuslin.uk/albums/mendelssohn-7c01841cd7c0 · artifacts/repertoire/songs-without-words/README.md
+2026-12-21	2676:3	已验收	《无词歌》Op. 67 第 3 首，线上 D1 元数据与 R2 文件 SHA-256 回读一致，专辑曲序、旧链接与跟谱验收通过。	https://opuslin.uk/albums/mendelssohn-7c01841cd7c0 · artifacts/repertoire/songs-without-words/README.md
+2026-12-21	2676:4	已验收	《无词歌》Op. 67 第 4 首，线上 D1 元数据与 R2 文件 SHA-256 回读一致，专辑曲序、旧链接与跟谱验收通过。	https://opuslin.uk/albums/mendelssohn-7c01841cd7c0 · artifacts/repertoire/songs-without-words/README.md
+2026-12-21	2676:5	已验收	《无词歌》Op. 67 第 5 首，线上 D1 元数据与 R2 文件 SHA-256 回读一致，专辑曲序、旧链接与跟谱验收通过。	https://opuslin.uk/albums/mendelssohn-7c01841cd7c0 · artifacts/repertoire/songs-without-words/README.md
+2026-12-21	2676:6	已验收	《无词歌》Op. 67 第 6 首，线上 D1 元数据与 R2 文件 SHA-256 回读一致，专辑曲序、旧链接与跟谱验收通过。	https://opuslin.uk/albums/mendelssohn-7c01841cd7c0 · artifacts/repertoire/songs-without-words/README.md
+2026-12-21	series:mendelssohn-op85	已验收	门德尔松《无词歌》Op. 85 6/6 已随 9e3f588/a8daa6f/78bda3f 发布，全册 48 份 R2/D1 文件哈希回读 48/48 一致（含三首踏板修订版）。	https://opuslin.uk/albums/mendelssohn-57c06588fc31 · artifacts/repertoire/songs-without-words/initial-release/production.json
+2026-12-21	2677:1	已验收	《无词歌》Op. 85 第 1 首，线上 D1 元数据与 R2 文件 SHA-256 回读一致，专辑曲序、旧链接与跟谱验收通过。	https://opuslin.uk/albums/mendelssohn-57c06588fc31 · artifacts/repertoire/songs-without-words/README.md
+2026-12-21	2677:2	已验收	《无词歌》Op. 85 第 2 首，线上 D1 元数据与 R2 文件 SHA-256 回读一致，专辑曲序、旧链接与跟谱验收通过。	https://opuslin.uk/albums/mendelssohn-57c06588fc31 · artifacts/repertoire/songs-without-words/README.md
+2026-12-21	2677:3	已验收	《无词歌》Op. 85 第 3 首，线上 D1 元数据与 R2 文件 SHA-256 回读一致，专辑曲序、旧链接与跟谱验收通过。	https://opuslin.uk/albums/mendelssohn-57c06588fc31 · artifacts/repertoire/songs-without-words/README.md
+2026-12-21	2677:4	已验收	《无词歌》Op. 85 第 4 首，线上 D1 元数据与 R2 文件 SHA-256 回读一致，专辑曲序、旧链接与跟谱验收通过。	https://opuslin.uk/albums/mendelssohn-57c06588fc31 · artifacts/repertoire/songs-without-words/README.md
+2026-12-21	2677:5	已验收	《无词歌》Op. 85 第 5 首，线上 D1 元数据与 R2 文件 SHA-256 回读一致，专辑曲序、旧链接与跟谱验收通过。	https://opuslin.uk/albums/mendelssohn-57c06588fc31 · artifacts/repertoire/songs-without-words/README.md
+2026-12-21	2677:6	已验收	《无词歌》Op. 85 第 6 首，线上 D1 元数据与 R2 文件 SHA-256 回读一致，专辑曲序、旧链接与跟谱验收通过。	https://opuslin.uk/albums/mendelssohn-57c06588fc31 · artifacts/repertoire/songs-without-words/README.md
+2026-12-21	series:mendelssohn-op102	已验收	门德尔松《无词歌》Op. 102 6/6 已随 9e3f588/a8daa6f/78bda3f 发布，全册 48 份 R2/D1 文件哈希回读 48/48 一致（含三首踏板修订版）。	https://opuslin.uk/albums/mendelssohn-a6b6f3246755 · artifacts/repertoire/songs-without-words/initial-release/production.json
+2026-12-21	2678:1	已验收	《无词歌》Op. 102 第 1 首，线上 D1 元数据与 R2 文件 SHA-256 回读一致，专辑曲序、旧链接与跟谱验收通过。	https://opuslin.uk/albums/mendelssohn-a6b6f3246755 · artifacts/repertoire/songs-without-words/README.md
+2026-12-21	2678:2	已验收	《无词歌》Op. 102 第 2 首，线上 D1 元数据与 R2 文件 SHA-256 回读一致，专辑曲序、旧链接与跟谱验收通过。	https://opuslin.uk/albums/mendelssohn-a6b6f3246755 · artifacts/repertoire/songs-without-words/README.md
+2026-12-21	2678:3	已验收	《无词歌》Op. 102 第 3 首，线上 D1 元数据与 R2 文件 SHA-256 回读一致，专辑曲序、旧链接与跟谱验收通过。	https://opuslin.uk/albums/mendelssohn-a6b6f3246755 · artifacts/repertoire/songs-without-words/README.md
+2026-12-21	2678:4	已验收	《无词歌》Op. 102 第 4 首，线上 D1 元数据与 R2 文件 SHA-256 回读一致，专辑曲序、旧链接与跟谱验收通过。	https://opuslin.uk/albums/mendelssohn-a6b6f3246755 · artifacts/repertoire/songs-without-words/README.md
+2026-12-21	2678:5	已验收	《无词歌》Op. 102 第 5 首，线上 D1 元数据与 R2 文件 SHA-256 回读一致，专辑曲序、旧链接与跟谱验收通过。	https://opuslin.uk/albums/mendelssohn-a6b6f3246755 · artifacts/repertoire/songs-without-words/README.md
+2026-12-21	2678:6	已验收	《无词歌》Op. 102 第 6 首，线上 D1 元数据与 R2 文件 SHA-256 回读一致，专辑曲序、旧链接与跟谱验收通过。	https://opuslin.uk/albums/mendelssohn-a6b6f3246755 · artifacts/repertoire/songs-without-words/README.md
+2026-12-21	series:liszt-s160	已验收	李斯特《旅行岁月》第一册 S.160，9/9 首。主站 20/20 R2 文件 SHA-256 与 D1 核对通过，Chrome 实测专辑曲序、非商业许可标注、中文检索、390px 布局与跟谱播放通过。	https://opuslin.uk/albums/liszt-d88bc5e44670 · artifacts/repertoire/liszt-nc/production.json
+2026-12-21	series:liszt-s161	已验收	李斯特《旅行岁月》第二册 S.161，7/7 首。主站 20/20 R2 文件 SHA-256 与 D1 核对通过，Chrome 实测专辑曲序、非商业许可标注、中文检索、390px 布局与跟谱播放通过。	https://opuslin.uk/albums/liszt-5866456c3a48 · artifacts/repertoire/liszt-nc/production.json
+2026-12-21	series:liszt-s162	已验收	李斯特《威尼斯与那不勒斯》S.162，3/3 首（含复用 CC0 第一首）。主站 20/20 R2 文件 SHA-256 与 D1 核对通过，Chrome 实测专辑曲序、非商业许可标注、中文检索、390px 布局与跟谱播放通过。	https://opuslin.uk/albums/liszt-f492b86a4410 · artifacts/repertoire/liszt-nc/production.json
+2026-12-21	14018:1	已验收	李斯特 B 小调钢琴奏鸣曲 S.178，整曲 1/1。主站 20/20 R2 文件 SHA-256 与 D1 核对通过，Chrome 实测专辑曲序、非商业许可标注、中文检索、390px 布局与跟谱播放通过。	https://opuslin.uk/albums/liszt-977148c87b48 · artifacts/repertoire/liszt-nc/production.json
+2026-12-21	2602:1	已验收	李斯特《梅菲斯特圆舞曲》第一号 S.514，整曲 1/1。主站 20/20 R2 文件 SHA-256 与 D1 核对通过，Chrome 实测专辑曲序、非商业许可标注、中文检索、390px 布局与跟谱播放通过。	https://opuslin.uk/albums/liszt-c9d8e83eaca2 · artifacts/repertoire/liszt-nc/production.json
+2026-12-21	series:grieg-op38	进行中	格里格《抒情小品第二册 Op.38》，0/8。来源 DCML 固定提交 aa732b635bc7（CC BY-NC-SA 4.0）。	打包 MXL、运行严格校谱并重建索引。
+2026-12-21	series:grieg-op47	进行中	格里格《抒情小品第四册 Op.47》，1/7（复用第 2 首 CC0 pdmx_3490086）。余 6 首来源 DCML aa732b635bc7。	打包 MXL、补齐分曲映射并验收。
+2026-12-21	series:grieg-op54	进行中	格里格《抒情小品第五册 Op.54》，1/6（复用第 3 首 CC0 pdmx_5864574）。余 5 首来源 DCML aa732b635bc7。	打包 MXL、补齐分曲映射并验收。
+2026-12-21	series:grieg-op57	进行中	格里格《抒情小品第六册 Op.57》，0/6。来源 DCML aa732b635bc7（CC BY-NC-SA 4.0）。	打包 MXL、运行严格校谱并重建索引。
+2026-12-21	series:grieg-op62	进行中	格里格《抒情小品第七册 Op.62》，0/6。来源 DCML aa732b635bc7（CC BY-NC-SA 4.0）。	打包 MXL、核查第 5 首跨连线颤音提示并重建索引。
+2026-12-21	series:grieg-op65	进行中	格里格《抒情小品第八册 Op.65》，1/6（复用第 6 首公版 lib_e2701a8ee4c4dd）。补齐第 1–5 首缺口，来源 DCML aa732b635bc7。	合并旧专辑别名、打包 MXL 并补满 6/6。
+2026-12-21	series:grieg-op68	进行中	格里格《抒情小品第九册 Op.68》，0/6。来源 DCML aa732b635bc7（CC BY-NC-SA 4.0）。	打包 MXL、运行严格校谱并重建索引。
+2026-12-21	series:grieg-op71	进行中	格里格《抒情小品第十册 Op.71》，0/7。来源 DCML aa732b635bc7（CC BY-NC-SA 4.0）。	打包 MXL、运行严格校谱并重建索引。
+2026-12-21	series:dvorak-op8	进行中	德沃夏克《剪影 Op.8》，0/12。来源 DCML aa732b635bc7（CC BY-NC-SA 4.0）。	打包 MXL、运行严格校谱并重建索引。
+2026-12-21	series:haydn-hob16-39	进行中	海顿《G 大调钢琴奏鸣曲 Hob.XVI:39》，0/3。来源 ASAP afc815c75c42（CC BY-NC-SA 4.0）。	打包 MXL、运行严格校谱并重建索引。
+2026-12-21	series:haydn-hob16-48	进行中	海顿《C 大调钢琴奏鸣曲 Hob.XVI:48》，0/2。来源 ASAP afc815c75c42（CC BY-NC-SA 4.0）。	打包 MXL、运行严格校谱并重建索引。
+2026-12-21	86693:1	进行中	舒伯特《流浪者幻想曲 D.760》，整曲 718 小节。来源 ASAP afc815c75c42（CC BY-NC-SA 4.0）。	打包 MXL、核查震音提示并验收。
+2026-12-21	3367:1	进行中	巴拉基列夫《伊斯拉美 Op.18》，整曲 344 小节。来源 ASAP afc815c75c42（CC BY-NC-SA 4.0）。	打包 MXL、运行严格校谱并验收。
+2026-12-21	3208:1	进行中	普罗科菲耶夫《D 小调托卡塔 Op.11》，整曲 226 小节（1913 年初版，全球公版）。来源 ASAP afc815c75c42（CC BY-NC-SA 4.0）。	打包 MXL、运行严格校谱并验收。
+2026-12-21	series:grieg-op38	待发布	格里格《抒情小品第二册 Op.38》，8/8 首。新增 8 份 DCML MXL（CC BY-NC-SA 4.0），严格装饰音、本地 Chrome 专辑/检索/排版、封面及构建通过。	推送并运行 catalog-objects 上传 grieg-nc 至 R2/D1，核对正式站专辑、检索、下载与播放。
+2026-12-21	series:grieg-op47	待发布	格里格《抒情小品第四册 Op.47》，7/7 首。复用第 2 首 CC0 pdmx_3490086，新增 6 份 DCML MXL，本地严格检查、专辑与构建通过。	推送并运行 catalog-objects 上传 grieg-nc 至 R2/D1，核对正式站专辑、检索、下载与播放。
+2026-12-21	series:grieg-op54	待发布	格里格《抒情小品第五册 Op.54》，6/6 首。复用第 3 首 CC0 pdmx_5864574，新增 5 份 DCML MXL，本地严格检查、专辑与构建通过。	推送并运行 catalog-objects 上传 grieg-nc 至 R2/D1，核对正式站专辑、检索、下载与播放。
+2026-12-21	series:grieg-op57	待发布	格里格《抒情小品第六册 Op.57》，6/6 首。新增 6 份 DCML MXL（CC BY-NC-SA 4.0），本地严格检查、专辑与构建通过。	推送并运行 catalog-objects 上传 grieg-nc 至 R2/D1，核对正式站专辑、检索、下载与播放。
+2026-12-21	series:grieg-op62	待发布	格里格《抒情小品第七册 Op.62》，6/6 首。新增 6 份 DCML MXL（第 5 首保留 1 条源谱跨连线颤音提示），本地 Chrome 排版与构建通过。	推送并运行 catalog-objects 上传 grieg-nc 至 R2/D1，核对正式站专辑、检索、下载与播放。
+2026-12-21	series:grieg-op65	待发布	格里格《抒情小品第八册 Op.65》，6/6 首。复用第 6 首公版 lib_e2701a8ee4c4dd 并保留旧专辑别名 grieg-51dc1754a9d4，补齐第 1–5 首缺口，本地播放与 66 首总辑通过。	推送并运行 catalog-objects 上传 grieg-nc 至 R2/D1，核对正式站旧链接、专辑与播放。
+2026-12-21	series:grieg-op68	待发布	格里格《抒情小品第九册 Op.68》，6/6 首。新增 6 份 DCML MXL（CC BY-NC-SA 4.0），本地严格检查、专辑与构建通过。	推送并运行 catalog-objects 上传 grieg-nc 至 R2/D1，核对正式站专辑、检索、下载与播放。
+2026-12-21	series:grieg-op71	待发布	格里格《抒情小品第十册 Op.71》，7/7 首。新增 7 份 DCML MXL（CC BY-NC-SA 4.0），格里格十册 66/66 总辑本地验收通过。	推送并运行 catalog-objects 上传 grieg-nc 至 R2/D1，核对正式站 66 首总辑与播放。
+2026-12-21	series:dvorak-op8	待发布	德沃夏克《剪影 Op.8》，12/12 首。新增 12 份 DCML MXL（CC BY-NC-SA 4.0），严格装饰音、本地 Chrome 专辑/检索/排版及构建通过。	推送并运行 catalog-objects 上传 classic-cycles-nc 至 R2/D1，核对正式站专辑与播放。
+2026-12-21	series:haydn-hob16-39	待发布	海顿《G 大调钢琴奏鸣曲 Hob.XVI:39》，3/3 乐章。新增 3 份 ASAP MXL（CC BY-NC-SA 4.0），严格装饰音、本地 Chrome 排版与构建通过。	推送并运行 catalog-objects 上传 classic-cycles-nc 至 R2/D1，核对正式站专辑与播放。
+2026-12-21	series:haydn-hob16-48	待发布	海顿《C 大调钢琴奏鸣曲 Hob.XVI:48》，2/2 乐章。新增 2 份 ASAP MXL（CC BY-NC-SA 4.0），严格装饰音、本地 Chrome 专辑与构建通过。	推送并运行 catalog-objects 上传 classic-cycles-nc 至 R2/D1，核对正式站专辑与播放。
+2026-12-21	86693:1	待发布	舒伯特《流浪者幻想曲 D.760》，整曲 718 小节（15,323 次起音）。新增 ASAP MXL（保留源谱震音提示），本地 Chrome 排版与实播通过。	推送并运行 catalog-objects 上传 classic-cycles-nc 至 R2/D1，核对正式站检索与播放。
+2026-12-21	3367:1	待发布	巴拉基列夫《伊斯拉美 Op.18》，整曲 344 小节（8,252 次起音）。新增 ASAP MXL，严格装饰音、本地 Chrome 排版与检索通过。	推送并运行 catalog-objects 上传 classic-cycles-nc 至 R2/D1，核对正式站检索与播放。
+2026-12-21	3208:1	待发布	普罗科菲耶夫《D 小调托卡塔 Op.11》，整曲 226 小节（4,660 次起音）。新增 ASAP MXL，严格装饰音、本地 Chrome 排版与实播通过。	推送并运行 catalog-objects 上传 classic-cycles-nc 至 R2/D1，核对正式站检索与播放。

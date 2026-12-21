@@ -20,6 +20,7 @@ MOZART = {
 # them by the first edition. Only the first piece in Op. 72 is a nocturne.
 SUBSETS = {5664: (2,), "mutopia_509": (1,)}
 CYCLES = (
+    ("grieg-lyric-pieces", "66 首抒情小品", "66 Lyric Pieces", (1776, 1777, 1778, 1779, 1780, 1781, 1782, 1783, 1784, 1785), 66),
     ("mendelssohn-songs-without-words", "48 首无词歌", "48 Songs Without Words", tuple(range(2671, 2679)), 48),
     ("chopin-nocturnes", "21 首夜曲", "21 Nocturnes",
      (2312, 2311, 2305, 2306, 2307, 2308, 2309, 2310, "mutopia_509", "chopin_nocturne_b49"), 21),
@@ -59,8 +60,21 @@ ALBUM_TITLES = {
     192896: ("音乐风俗画 · Op. 14", "Musikalische Genrebilder, Op. 14"),
     505972: ("童年情景 · Op. 202", "Kinderscenen, Op. 202"),
     6766: ("两首旋律 · Op. 3", "Two Melodies, Op. 3"),
+    1777: ("抒情小品第二册 · Op. 38", "Lyric Pieces · Book II, Op. 38"),
     1778: ("抒情小品第三册 · Op. 43", "Lyric Pieces · Book III, Op. 43"),
+    1779: ("抒情小品第四册 · Op. 47", "Lyric Pieces · Book IV, Op. 47"),
+    1780: ("抒情小品第五册 · Op. 54", "Lyric Pieces · Book V, Op. 54"),
+    1781: ("抒情小品第六册 · Op. 57", "Lyric Pieces · Book VI, Op. 57"),
+    1782: ("抒情小品第七册 · Op. 62", "Lyric Pieces · Book VII, Op. 62"),
     1783: ("抒情小品第八册 · Op. 65", "Lyric Pieces · Book VIII, Op. 65"),
+    1784: ("抒情小品第九册 · Op. 68", "Lyric Pieces · Book IX, Op. 68"),
+    1785: ("抒情小品第十册 · Op. 71", "Lyric Pieces · Book X, Op. 71"),
+    22823: ("剪影 · Op. 8", "Silhouettes, Op. 8"),
+    1719: ("G 大调钢琴奏鸣曲 · Hob. XVI:39", "Keyboard Sonata in G major, Hob. XVI:39"),
+    1728: ("C 大调钢琴奏鸣曲 · Hob. XVI:48", "Keyboard Sonata in C major, Hob. XVI:48"),
+    86693: ("流浪者幻想曲 · D. 760", "Wanderer Fantasy in C major, D. 760"),
+    3367: ("伊斯拉美 · Op. 18", "Islamey · Oriental Fantasy, Op. 18"),
+    3208: ("D 小调托卡塔 · Op. 11", "Toccata in D minor, Op. 11"),
     8342: ("林地素描 · Op. 51", "Woodland Sketches, Op. 51"),
     22848: ("八首幽默曲 · Op. 101", "Eight Humoresques, Op. 101"),
     165508: ("六首简易奏鸣曲 · Op. 46", "Six Easy Sonatas, Op. 46"),
@@ -79,6 +93,7 @@ ALBUM_TITLES = {
 # Use the movement boundaries of the playable solo editions. In particular,
 # the returning Aria is a performance instruction, not a 31st variation.
 SECTIONS = {
+    86693: ["Fantasie in C major, D. 760 (Wanderer Fantasy)"],
     1283540: ["Allegro di molto", "Allegretto", "Presto di molto"],
     # Richault, plate 663.R. Each sonata has two movements. Variations stay with their theme.
     165508: [

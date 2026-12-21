@@ -1,0 +1,18 @@
+# Edvard Grieg · Lyric Pieces (noncommercial DCML editions)
+
+The 49 MusicXML editions in this directory and Pianora’s packaging changes are distributed for noncommercial use under [CC BY-NC-SA 4.0 International](https://creativecommons.org/licenses/by-nc-sa/4.0/). Retain the source attribution, source links, licence link and change description. Share adaptations under the same licence. This notice applies to the files listed in [the collection manifest](../../collections/grieg-nc.json). Other Grieg editions in the public catalogue retain their own terms.
+
+Edvard Grieg composed the music. All 49 movements come from the pinned [Piano Corpora DCML](https://github.com/fosfrancesco/piano_corpora_dcml/tree/aa732b635bc75c6583d86c6ac488e77b08b1b37e) dataset, which converts the DCML *Lyric Pieces* corpus to MusicXML. Credit Francesco Foscarin and the DCML corpus authors listed by the source repository.
+
+Pianora kept the score content unchanged, added catalogue metadata and packaged each MusicXML file as MXL. The manifest records the original and final SHA-256 hashes. Existing open editions are reused without duplication: Book I Op. 12 (8/8, CC0/PD), Book III Op. 43 (6/6, CC0), Op. 47 No. 2 (`pdmx_3490086`, CC0 1.0), Op. 54 No. 3 (`pdmx_5864574`, CC0 1.0) and Op. 65 No. 6 (`lib_e2701a8ee4c4dd`, Public Domain), bringing all ten books of *Lyric Pieces* to 66/66 positions.
+
+| Book | Positions added | Reused open editions | Source | Licence |
+| --- | ---: | --- | --- | --- |
+| Book II, Op. 38 | 8 (Nos. 1–8) | — | [DCML](https://github.com/fosfrancesco/piano_corpora_dcml/tree/aa732b635bc75c6583d86c6ac488e77b08b1b37e/scores/grieg_lyric_pieces) · [IMSLP #1777](https://imslp.org/wiki/Lyric_Pieces,_Op.38_(Grieg,_Edvard)) | CC BY-NC-SA 4.0 |
+| Book IV, Op. 47 | 6 (Nos. 1, 3–7) | No. 2 (`pdmx_3490086`) | [DCML](https://github.com/fosfrancesco/piano_corpora_dcml/tree/aa732b635bc75c6583d86c6ac488e77b08b1b37e/scores/grieg_lyric_pieces) · [IMSLP #1779](https://imslp.org/wiki/Lyric_Pieces,_Op.47_(Grieg,_Edvard)) | CC BY-NC-SA 4.0 |
+| Book V, Op. 54 | 5 (Nos. 1–2, 4–6) | No. 3 (`pdmx_5864574`) | [DCML](https://github.com/fosfrancesco/piano_corpora_dcml/tree/aa732b635bc75c6583d86c6ac488e77b08b1b37e/scores/grieg_lyric_pieces) · [IMSLP #1780](https://imslp.org/wiki/Lyric_Pieces,_Op.54_(Grieg,_Edvard)) | CC BY-NC-SA 4.0 |
+| Book VI, Op. 57 | 6 (Nos. 1–6) | — | [DCML](https://github.com/fosfrancesco/piano_corpora_dcml/tree/aa732b635bc75c6583d86c6ac488e77b08b1b37e/scores/grieg_lyric_pieces) · [IMSLP #1781](https://imslp.org/wiki/Lyric_Pieces,_Op.57_(Grieg,_Edvard)) | CC BY-NC-SA 4.0 |
+| Book VII, Op. 62 | 6 (Nos. 1–6) | — | [DCML](https://github.com/fosfrancesco/piano_corpora_dcml/tree/aa732b635bc75c6583d86c6ac488e77b08b1b37e/scores/grieg_lyric_pieces) · [IMSLP #1782](https://imslp.org/wiki/Lyric_Pieces,_Op.62_(Grieg,_Edvard)) | CC BY-NC-SA 4.0 |
+| Book VIII, Op. 65 | 5 (Nos. 1–5) | No. 6 (`lib_e2701a8ee4c4dd`) | [DCML](https://github.com/fosfrancesco/piano_corpora_dcml/tree/aa732b635bc75c6583d86c6ac488e77b08b1b37e/scores/grieg_lyric_pieces) · [IMSLP #1783](https://imslp.org/wiki/Lyric_Pieces,_Op.65_(Grieg,_Edvard)) | CC BY-NC-SA 4.0 |
+| Book IX, Op. 68 | 6 (Nos. 1–6) | — | [DCML](https://github.com/fosfrancesco/piano_corpora_dcml/tree/aa732b635bc75c6583d86c6ac488e77b08b1b37e/scores/grieg_lyric_pieces) · [IMSLP #1784](https://imslp.org/wiki/Lyric_Pieces,_Op.68_(Grieg,_Edvard)) | CC BY-NC-SA 4.0 |
+| Book X, Op. 71 | 7 (Nos. 1–7) | — | [DCML](https://github.com/fosfrancesco/piano_corpora_dcml/tree/aa732b635bc75c6583d86c6ac488e77b08b1b37e/scores/grieg_lyric_pieces) · [IMSLP #1785](https://imslp.org/wiki/Lyric_Pieces,_Op.71_(Grieg,_Edvard)) | CC BY-NC-SA 4.0 |

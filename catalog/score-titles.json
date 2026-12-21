@@ -883,5 +883,40 @@
     "name": "梅菲斯特圆舞曲第一号 · S. 514",
     "nameEn": "Mephisto Waltz No. 1, S. 514",
     "aliases": "梅菲斯特圆舞曲 · 梅菲斯特华尔兹 · 梅菲斯特圆舞曲第一首 · Mephisto Waltz No. 1 · Dance in the Village Inn · S. 514 · S514"
+  },
+  "pdmx_3490086": {
+    "name": "纪念册的一页 · Op. 47 No. 2",
+    "nameEn": "Album Leaf · Op. 47 No. 2",
+    "aliases": "Albumblad · Albumblatt · 抒情小品第四册"
+  },
+  "pdmx_5864574": {
+    "name": "侏儒进行曲 · Op. 54 No. 3",
+    "nameEn": "March of the Dwarfs · Op. 54 No. 3",
+    "aliases": "Trolltog · Zug der Zwerge · 小精灵进行曲 · 抒情小品第五册"
+  },
+  "grieg_op54_04": {
+    "name": "夜曲 · Op. 54 No. 4",
+    "nameEn": "Notturno · Op. 54 No. 4",
+    "aliases": "Nocturne · 格里格夜曲 · 抒情小品第五册"
+  },
+  "grieg_op71_03": {
+    "name": "小妖精帕克 · Op. 71 No. 3",
+    "nameEn": "Puck · Op. 71 No. 3",
+    "aliases": "Småtroll · Kobold · 帕克 · 抒情小品第十册"
+  },
+  "schubert_d760": {
+    "name": "C 大调流浪者幻想曲 · D. 760",
+    "nameEn": "Wanderer Fantasy in C major, D. 760",
+    "aliases": "Wandererfantasie · 流浪者幻想曲 · Op. 15 · D.760"
+  },
+  "balakirev_op18": {
+    "name": "伊斯拉美 · 东方幻想曲 · Op. 18",
+    "nameEn": "Islamey · Oriental Fantasy, Op. 18",
+    "aliases": "伊斯拉梅 · 东方幻想曲 · Islamey"
+  },
+  "prokofiev_op11": {
+    "name": "D 小调托卡塔 · Op. 11",
+    "nameEn": "Toccata in D minor, Op. 11",
+    "aliases": "普罗科菲耶夫托卡塔 · 普罗高菲夫触技曲 · Toccata Op.11"
   }
 }

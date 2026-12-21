@@ -1,0 +1,109 @@
+{
+  "origin": "http://127.0.0.1:5173",
+  "albums": [
+    {
+      "albumId": "grieg-45aca38dbf9d",
+      "tracks": 8,
+      "sample": "grieg_op38_01",
+      "ok": true
+    },
+    {
+      "albumId": "grieg-8daa5da53e0f",
+      "tracks": 7,
+      "sample": "grieg_op47_01",
+      "ok": true
+    },
+    {
+      "albumId": "grieg-145173236068",
+      "tracks": 6,
+      "sample": "grieg_op54_01",
+      "ok": true
+    },
+    {
+      "albumId": "grieg-30fc7764519a",
+      "tracks": 6,
+      "sample": "grieg_op57_01",
+      "ok": true
+    },
+    {
+      "albumId": "grieg-ab738e1020a2",
+      "tracks": 6,
+      "sample": "grieg_op62_01",
+      "ok": true
+    },
+    {
+      "albumId": "grieg-ff656b36af6b",
+      "tracks": 6,
+      "sample": "grieg_op65_01",
+      "ok": true
+    },
+    {
+      "albumId": "grieg-163ce0391fec",
+      "tracks": 6,
+      "sample": "grieg_op68_01",
+      "ok": true
+    },
+    {
+      "albumId": "grieg-0e0657bcab95",
+      "tracks": 7,
+      "sample": "grieg_op71_01",
+      "ok": true
+    }
+  ],
+  "cycle66": {
+    "albumId": "grieg-lyric-pieces",
+    "tracks": 66,
+    "ok": true
+  },
+  "legacyAlias": {
+    "alias": "grieg-51dc1754a9d4",
+    "resolvedTracks": 6,
+    "reusedNo6Visible": true
+  },
+  "searches": [
+    {
+      "query": "抒情小品",
+      "hit": true
+    },
+    {
+      "query": "特罗尔豪根的婚礼日",
+      "hit": true
+    },
+    {
+      "query": "侏儒进行曲",
+      "hit": true
+    },
+    {
+      "query": "小妖精帕克",
+      "hit": true
+    }
+  ],
+  "engraved": [
+    {
+      "id": "grieg_op38_01",
+      "followSystems": 2,
+      "seekAfterPlay": null
+    },
+    {
+      "id": "grieg_op62_05",
+      "followSystems": 2,
+      "seekAfterPlay": null
+    },
+    {
+      "id": "grieg_op65_01",
+      "followSystems": 2,
+      "seekAfterPlay": "0.5"
+    }
+  ],
+  "viewports": {
+    "390": {
+      "noHorizontalOverflow": true,
+      "keyboardFocusTag": "A"
+    },
+    "320": {
+      "noHorizontalOverflow": true,
+      "keyboardFocusTag": "A"
+    }
+  },
+  "errors": []
+}
