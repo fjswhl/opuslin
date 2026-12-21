@@ -565,12 +565,6 @@ export function ScoreSidebar({
                   error={styleError}
                   onRetry={() => void handleListeningStyleChange(rubatoStyleId)}
                   suggestPop={suggestPopRubatoStyle(title, typeof artist === 'string' ? artist : '')}
-                  expression={listeningTake.virtuoso?.style}
-                  onExpressionChange={
-                    listeningTake.virtuoso
-                      ? (nextExpr) => useStudioStore.getState().setVirtuosoStyle(nextExpr, true)
-                      : undefined
-                  }
                 />
               ) : undefined
             }

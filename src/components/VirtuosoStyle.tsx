@@ -58,8 +58,8 @@ export function VirtuosoStyle({ live = false, compact = false }: { live?: boolea
       <div key={key} className="vn-dial">
         <div className="vn-line">
           <label htmlFor={id}>{t(label)}</label>
-          <output htmlFor={id}>
-            {rate ? `${v}%` : `${v > 0 ? '+' : ''}${v}`}
+          <output htmlFor={id} className="whitespace-nowrap">
+            {rate ? `${v}%` : v === 0 ? t('自然') : `${v > 0 ? '+' : ''}${v}`}
           </output>
         </div>
         <Slider
