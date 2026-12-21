@@ -15,6 +15,7 @@ export interface Recording {
   duration: number;
   loadPages: SheetLoader;
   time: () => number;
+  originMs?: () => number | null;
   seek: (time: number) => void;
 }
 

@@ -1,5 +1,6 @@
 import { repeatOrder } from './repeats';
 import { scoreToPerformanceTime } from './performanceClock';
+import { measureTicksByMidi } from './scoreStructure';
 import { rowXml, svgXml } from './scoreSvg';
 import type { Midi } from '@tonejs/midi';
 import type { SimpleNote } from './arpeggio';
@@ -241,6 +242,16 @@ export function barOccurrence(timeline: { pass: number }[], occurrences: number[
     ?? occurrences[occurrences.length - 1];
 }
 
+function nearestTick<T>(map: Map<number, T>, tick: number): T | undefined {
+  return (
+    map.get(tick) ??
+    map.get(tick - 1) ??
+    map.get(tick + 1) ??
+    map.get(tick - 2) ??
+    map.get(tick + 2)
+  );
+}
+
 export function followTimeline(score: FollowScore, midi: Midi, notes: (Pick<SimpleNote, 'scoreTime' | 's'> & Partial<Pick<SimpleNote, 'd'>>)[], duration: number, withNotes = true) {
   const playbackTime = scoreToPerformanceTime(notes);
   const ticksPerWhole = midi.header.ppq * 4;
@@ -257,32 +268,53 @@ export function followTimeline(score: FollowScore, midi: Midi, notes: (Pick<Simp
       noteEnds.set(note.ticks, Math.max(noteEnds.get(note.ticks) ?? 0, note.ticks + note.durationTicks));
     }
   }
+  const order = performanceOrder(score, midi);
+  const exactSpans = measureTicksByMidi.get(midi);
+  const useExactSpans = Boolean(exactSpans && exactSpans.length === order.length);
+  const signatures = midi.header.timeSignatures;
+  let sigIdx = 0;
   let ticks = 0;
   let previous = 0;
   const timeAt = (tick: number) => playbackTime(midi.header.ticksToSeconds(Math.round(tick)));
   let pass = 0;
-  const bars = performanceOrder(score, midi).map((bar, i, order) => {
+  const bars = order.map((bar, i) => {
     if (i > 0 && bar.moment <= order[i-1].moment) pass++;
-    const scoreStart = midi.header.ticksToSeconds(Math.round(ticks));
+    const barStartTick = useExactSpans ? exactSpans![i].startTick : ticks;
+    const barMomentSpan = Math.max(1e-7, bar.end - bar.moment);
+    const barEndTick = useExactSpans ? exactSpans![i].endTick : ticks + barMomentSpan * ticksPerWhole;
+    const barTickSpan = Math.max(0, barEndTick - barStartTick);
+
+    while (sigIdx + 1 < signatures.length && signatures[sigIdx + 1].ticks <= barStartTick + 1) sigIdx++;
+    const [tsNum, tsDen] = signatures[sigIdx]?.timeSignature ?? [4, 4];
+    const den = tsDen || 4;
+    const num = tsNum || 4;
+    const beatWhole = den === 8 && num >= 6 && num % 3 === 0 ? 3 / 8 : 1 / den;
+    const isPickup = barMomentSpan < num / den - 1e-4;
+
+    const scoreStart = midi.header.ticksToSeconds(Math.round(barStartTick));
     const start = Math.max(previous, playbackTime(scoreStart));
     let lastAttack = start;
     const points = withNotes ? bar.anchors ?? [] : [];
-    const cues = points.map((point, i) => {
-      const tick = Math.round(ticks + (point.moment - bar.moment) * ticksPerWhole);
-      const attack = performed.get(tick);
+    const cues = points.map((point, idx) => {
+      const frac = Math.max(0, Math.min(1, (point.moment - bar.moment) / barMomentSpan));
+      const tick = Math.round(barStartTick + frac * barTickSpan);
+      const attack = nearestTick(performed, tick);
       const onset = Math.max(lastAttack, attack?.first ?? timeAt(tick));
       lastAttack = onset;
-      const nextMoment = points[i + 1]?.moment ?? bar.end;
-      const nextTick = ticks + (nextMoment - bar.moment) * ticksPerWhole;
-      const release = point.rest ? onset : attack?.last ?? timeAt(Math.min(noteEnds.get(tick) ?? nextTick, nextTick));
+      const nextMoment = points[idx + 1]?.moment ?? bar.end;
+      const nextFrac = Math.max(0, Math.min(1, (nextMoment - bar.moment) / barMomentSpan));
+      const nextTick = barStartTick + nextFrac * barTickSpan;
+      const release = point.rest ? onset : attack?.last ?? timeAt(Math.min(nearestTick(noteEnds, tick) ?? nextTick, nextTick));
       // Isolate the printed note column; chord seconds can overhang the main stem.
-      const left = Math.max(bar.left, (points[i - 1] ? (point.x + points[i - 1].x) / 2 : bar.left), point.x - 2);
-      const right = Math.min(bar.right, (points[i + 1] ? (point.x + points[i + 1].x) / 2 : bar.right), point.x + 2.8);
-      return { start: onset, end: Math.max(onset, release), left, right, x: point.x, moment: point.moment };
+      const left = Math.max(bar.left, (points[idx - 1] ? (point.x + points[idx - 1].x) / 2 : bar.left), point.x - 2);
+      const right = Math.min(bar.right, (points[idx + 1] ? (point.x + points[idx + 1].x) / 2 : bar.right), point.x + 2.8);
+      const beatPos = (isPickup ? (bar.end - point.moment) : (point.moment - bar.moment)) / beatWhole;
+      const beat = Math.abs(beatPos - Math.round(beatPos)) < 0.02;
+      return { start: onset, end: Math.max(onset, release), left, right, x: point.x, moment: point.moment, beat };
     });
-    ticks += (bar.end - bar.moment) * ticksPerWhole;
+    ticks = barEndTick;
     previous = start;
-    const scoreEnd = midi.header.ticksToSeconds(Math.round(ticks));
+    const scoreEnd = midi.header.ticksToSeconds(Math.round(barEndTick));
     return { bar, scoreStart, scoreEnd, start, cues, pass, nextRowIndex: -1, end: duration };
   });
   // Preview the next system in performance order, including jumps to repeat signs and alternate endings.

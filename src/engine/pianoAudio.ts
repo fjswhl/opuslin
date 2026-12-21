@@ -388,17 +388,24 @@ export class StudioGrandPianoPlayer {
       const speakerPerfMs = ts.performanceTime! + (audioTime - ts.contextTime!) * 1000;
       return { originMs: speakerPerfMs - songSec * 1000, calibrated: true };
     }
+    const baseLat = Math.min(0.25, Math.max(0, ctx.baseLatency || 0));
     const outLat = Math.min(0.4, Math.max(0, ctx.outputLatency || 0));
-    const speakerPerfMs = perfNow + (audioTime - ctx.currentTime + outLat) * 1000;
+    const speakerPerfMs = perfNow + (audioTime - ctx.currentTime + baseLat + outLat) * 1000;
     return { originMs: speakerPerfMs - songSec * 1000, calibrated: false };
   }
 
-  private updateOriginFromClock(ctx: AudioContext | null, audioTime: number, songSec: number) {
+  private updateOriginFromClock(
+    ctx: AudioContext | null,
+    audioTime: number,
+    songSec: number,
+    force = false,
+  ) {
     const { originMs, calibrated } = this.estimateSpeakerOriginMs(ctx, audioTime, songSec);
     if (
+      force ||
       this.cachedOriginMs === null ||
       (calibrated && !this.originSpeakerCalibrated) ||
-      Math.abs(originMs - this.cachedOriginMs) > 30
+      Math.abs(originMs - this.cachedOriginMs) > 10
     ) {
       this.cachedOriginMs = originMs;
       if (calibrated) this.originSpeakerCalibrated = true;
@@ -704,6 +711,7 @@ export class StudioGrandPianoPlayer {
     audioBuf.copyToChannel(new Float32Array(msg.right.buffer as ArrayBuffer, msg.right.byteOffset, frames), 1);
 
     let startAt: number;
+    let hadUnderrun = false;
     if (this.genScheduledFrames === 0) {
       // Schedule segment 0 ~24 ms ahead so CoreAudio/AudioFlinger never clips sample 0.
       this.genAnchorAudioTime = ctx.currentTime + 0.024;
@@ -717,6 +725,7 @@ export class StudioGrandPianoPlayer {
         this.genAnchorAudioTime += shift;
         startAt += shift;
         this.underrunCount++;
+        hadUnderrun = true;
       }
     }
 
@@ -735,7 +744,7 @@ export class StudioGrandPianoPlayer {
       this.streamClockReady = true;
       finishStart('score');
     }
-    this.updateOriginFromClock(ctx, this.genAnchorAudioTime, this.genAnchorSongSec);
+    this.updateOriginFromClock(ctx, this.genAnchorAudioTime, this.genAnchorSongSec, hadUnderrun);
 
     this.scheduledSources.push(src);
     const myGen = this.streamGeneration;

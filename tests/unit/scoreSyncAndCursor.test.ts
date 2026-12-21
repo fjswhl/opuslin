@@ -1,0 +1,179 @@
+import { Midi } from '@tonejs/midi';
+import { describe, expect, it, vi } from 'vitest';
+import { followTimeline, type FollowScore } from '@/engine/followScore';
+import { animateCursor, cursorPaths } from '@/engine/scoreCursor';
+import { parseMusicXmlFile } from '@/engine/scoreImport';
+import { measureTicksByMidi } from '@/engine/scoreStructure';
+
+function makeUnSospiroTupletXml(measureCount: number): string {
+  // Mirrors Liszt "Un sospiro" (S.144 No. 3): divisions=10080, 4/4, 7-tuplet 16ths (1440 each),
+  // 28 notes per measure in voice 1 + <backup>40320</backup> + 28 notes in voice 2.
+  const septNote = (step: string, octave: number, voice: number, staff: number) =>
+    `<note><pitch><step>${step}</step><octave>${octave}</octave></pitch><duration>1440</duration><voice>${voice}</voice><type>16th</type><time-modification><actual-notes>7</actual-notes><normal-notes>4</normal-notes></time-modification><staff>${staff}</staff></note>`;
+  const measures: string[] = [];
+  for (let m = 1; m <= measureCount; m++) {
+    const attrs = m === 1
+      ? '<attributes><divisions>10080</divisions><key><fifths>-5</fifths></key><time><beats>4</beats><beat-type>4</beat-type></time><staves>2</staves></attributes><direction><sound tempo="72"/></direction>'
+      : '';
+    const v1 = Array.from({ length: 28 }, (_, i) => septNote('CDEFGAB'[i % 7], 5, 1, 1)).join('');
+    const v2 = Array.from({ length: 28 }, (_, i) => septNote('CDEFGAB'[i % 7], 3, 2, 2)).join('');
+    measures.push(`<measure number="${m}">${attrs}${v1}<backup><duration>40320</duration></backup>${v2}</measure>`);
+  }
+  return `<?xml version="1.0" encoding="UTF-8"?>
+<score-partwise version="4.0">
+  <part-list><score-part id="P1"><part-name>Piano</part-name></score-part></part-list>
+  <part id="P1">${measures.join('')}</part>
+</score-partwise>`;
+}
+
+describe('MusicXML exact timing & score cursor alignment', () => {
+  it('eliminates cumulative tuplet tick drift and backup voice offset (Un Sospiro 7-tuplets)', async () => {
+    const bars = 24;
+    const file = new File([makeUnSospiroTupletXml(bars)], 'un_sospiro_test.musicxml', { type: 'application/xml' });
+    const parsed = await parseMusicXmlFile(file);
+    const ppq = parsed.midi.header.ppq; // 480
+    const barTicks = ppq * 4; // 1920
+
+    const spans = measureTicksByMidi.get(parsed.midi);
+    expect(spans).toHaveLength(bars);
+    for (let i = 0; i < bars; i++) {
+      expect(spans![i].startTick).toBe(i * barTicks);
+      expect(spans![i].endTick).toBe((i + 1) * barTicks);
+    }
+
+    const notes = parsed.midi.tracks.flatMap((t) => t.notes);
+    // Voice 1 (RH, octave 5 -> MIDI >= 72) and Voice 2 (LH, octave 3 -> MIDI <= 60)
+    // must BOTH start at exact tick 0 on bar 1 and exact tick 1920 * i on bar i + 1!
+    for (let i = 0; i < bars; i++) {
+      const barStart = i * barTicks;
+      const atDownbeat = notes.filter((n) => n.ticks === barStart);
+      expect(atDownbeat.some((n) => n.midi >= 72)).toBe(true);
+      expect(atDownbeat.some((n) => n.midi <= 60)).toBe(true);
+    }
+    const lastEndTick = Math.max(...notes.map((n) => n.ticks + n.durationTicks));
+    expect(lastEndTick).toBe(bars * barTicks);
+  });
+
+  it('matches +/-2 tick rounded attacks in followTimeline and keeps beat anchors locked during smoothRuns', () => {
+    const midi = new Midi();
+    midi.header.setTempo(120); // 1 quarter = 0.5s, 1 whole = 2.0s, ppq = 480
+    midi.header.timeSignatures.push({ ticks: 0, timeSignature: [4, 4] });
+    midi.header.update();
+    const tr = midi.addTrack();
+
+    // 1 bar of 4/4 with 16 fast 16th-note attacks (0.125s each <= 0.15s so smoothRuns activates).
+    // Deliberately jitter one non-beat note by +1 tick in scoreTime and put an accidental spacing jump
+    // right before beat 2 (anchor index 4) to verify smoothRuns does NOT shift beat 2's X coordinate.
+    const anchors: Array<{ moment: number; x: number }> = [];
+    const perfNotes: Array<{ p: number; s: number; d: number; v: number; scoreTime: number }> = [];
+    let x = 10;
+    for (let k = 0; k < 16; k++) {
+      const moment = k / 16;
+      const exactTick = k * 120;
+      const storedTick = k === 3 ? exactTick + 1 : exactTick; // +1 tick rounding mismatch
+      tr.addNote({ midi: 60 + (k % 12), ticks: storedTick, durationTicks: 120, velocity: 0.8 });
+      const scoreTime = midi.header.ticksToSeconds(storedTick);
+      const playedSec = k * 0.11 + (k >= 4 ? 0.03 : 0); // subtle expressive rubato
+      perfNotes.push({ p: 60 + (k % 12), s: playedSec, d: 0.1, v: 80, scoreTime });
+      anchors.push({ moment, x });
+      // Wide accidental gap right before beat 2 (k = 3 -> 4), narrow gap after (k = 4 -> 5)
+      x += k === 3 ? 6.0 : 2.0;
+    }
+
+    const score: FollowScore = {
+      rows: [{ page: 0, moment: 0, end: 1, left: 8, right: x + 2, top: 0, bottom: 10 }],
+      measures: [{ row: 0, number: 1, moment: 0, end: 1, left: 8, right: x + 2, anchors }],
+      repeats: '',
+      pages: [{ box: [0, 0, 100, 100] }],
+    };
+
+    const timeline = followTimeline(score, midi, perfNotes, 2.2, true);
+    expect(timeline).toHaveLength(1);
+    const cues = timeline[0].cues;
+    // Note k = 3 (+1 tick offset) MUST hit performed onset directly (0.33s), not fallback interpolation
+    expect(cues[3].start).toBeCloseTo(0.33, 5);
+    // Beat boundaries k = 0, 4, 8, 12 must be tagged beat = true; others false
+    expect(cues.map((c) => c.beat)).toEqual([
+      true, false, false, false,
+      true, false, false, false,
+      true, false, false, false,
+      true, false, false, false,
+    ]);
+
+    const paths = cursorPaths(timeline);
+    const path = paths[0];
+    // Beat 2 (k = 4) must keep its exact printed X + halfHead (0.45), untouched by smoothRuns
+    const beat2Point = path.find((p) => Math.abs(p.start - cues[4].start) < 1e-6);
+    expect(beat2Point).toBeDefined();
+    expect(beat2Point!.x).toBeCloseTo(anchors[4].x + 0.45, 6);
+    // Non-beat point k = 3 right before the wide accidental jump IS smoothed slightly rightward
+    const note3Point = path.find((p) => Math.abs(p.start - cues[3].start) < 1e-6);
+    expect(note3Point).toBeDefined();
+    expect(note3Point!.x).toBeGreaterThan(anchors[3].x + 0.45);
+  });
+
+  it('avoids baking main-thread frame-stall delay into Web Animation startTime on row switches', () => {
+    const fakeAnimation = {
+      startTime: null as number | null,
+      cancel: vi.fn(),
+    };
+    const line = {
+      viewBox: { baseVal: { x: -0.6, y: 0, width: 1.2, height: 10 } },
+      style: {} as CSSStyleDeclaration,
+      animate: vi.fn(() => fakeAnimation),
+    } as unknown as SVGSVGElement;
+    const system = {
+      getCTM: () => ({ a: 2, d: 2, e: 0, f: 0 }),
+    } as unknown as SVGSVGElement;
+
+    const prevRO = globalThis.ResizeObserver;
+    const prevDoc = globalThis.document;
+    const perfSpy = vi.spyOn(performance, 'now');
+
+    class MockRO {
+      observe() {}
+      disconnect() {}
+    }
+    (globalThis as unknown as { ResizeObserver: typeof MockRO }).ResizeObserver = MockRO;
+
+    try {
+      // Simulate Chrome/Firefox where document.timeline.currentTime == rAF frameTime (10000 ms),
+      // while main thread stalled 28 ms in layout/React commit so performance.now() is 10028 ms.
+      (globalThis as unknown as { document: { timeline: { currentTime: number } } }).document = {
+        timeline: { currentTime: 10000 },
+      };
+      perfSpy.mockReturnValue(10028);
+
+      const path = [
+        { start: 4.0, x: 10, speed: 5, anchor: true },
+        { start: 6.0, x: 20, speed: 5, anchor: true },
+      ];
+      const ctrl = animateCursor(system, line, path);
+
+      // Sync with rAF frameTime = 10000 (origin = 5000 ms -> song t=4.0s should start at 9000 ms)
+      ctrl.sync(4.5, 5000, 10000);
+      expect(fakeAnimation.startTime).toBeCloseTo(9000, 3);
+
+      // Next row mounts synchronously inside useLayoutEffect (no frameTime arg) during a 35 ms stall
+      (globalThis as unknown as { document: { timeline: { currentTime: number } } }).document = {
+        timeline: { currentTime: 12000 },
+      };
+      perfSpy.mockReturnValue(12035);
+      const nextPath = [
+        { start: 6.0, x: 10, speed: 5, anchor: true },
+        { start: 8.0, x: 20, speed: 5, anchor: true },
+      ];
+      const ctrl2 = animateCursor(system, line, nextPath);
+      ctrl2.sync(6.0, 5000);
+      // Must be 5000 + 6000 = 11000 ms, NOT 10965 ms (-35 ms ahead)!
+      expect(fakeAnimation.startTime).toBeCloseTo(11000, 3);
+
+      ctrl.dispose();
+      ctrl2.dispose();
+    } finally {
+      perfSpy.mockRestore();
+      (globalThis as unknown as { ResizeObserver: typeof prevRO }).ResizeObserver = prevRO;
+      (globalThis as unknown as { document: typeof prevDoc }).document = prevDoc;
+    }
+  });
+});

@@ -28,9 +28,56 @@ export async function loadRecording(id: number, signal: AbortSignal): Promise<Re
   const { digest, notes } = await new Response(stream).json();
   if (digest !== digests[score] || !notes?.length) throw Error('Mismatched recording');
   const { loadPages } = listeningEdition(score, digest, async () => { throw Error('Missing edition'); });
+  // Smooth wall-clock anchor over HTMLAudioElement.currentTime so fast MP3
+  // passages can glide on the Web Animations compositor without stepping.
+  let anchorOriginMs: number | null = null;
+  let lastRawTime = -1;
+  let lastRawPerf = 0;
+  function sampleAudio() {
+    const audio = recordAudio();
+    const state = useRecords.getState();
+    if (!audio || audio.dataset.score !== score) {
+      anchorOriginMs = null;
+      lastRawTime = -1;
+      return { now: 0, origin: null as number | null };
+    }
+    const raw = audio.currentTime || 0;
+    const rate = audio.playbackRate || 1;
+    const active = !audio.paused && !audio.ended && !state.waiting && audio.readyState >= 2 && rate === 1;
+    if (!active) {
+      anchorOriginMs = null;
+      lastRawTime = raw;
+      lastRawPerf = performance.now();
+      return { now: raw, origin: null as number | null };
+    }
+    const perfNow = performance.now();
+    if (lastRawTime < 0) {
+      lastRawTime = raw;
+      lastRawPerf = perfNow;
+      return { now: raw, origin: null as number | null };
+    }
+    if (raw !== lastRawTime) {
+      const est = perfNow - raw * 1000;
+      if (anchorOriginMs === null || Math.abs(est - anchorOriginMs) > 35) {
+        anchorOriginMs = est;
+      } else if (Math.abs(est - anchorOriginMs) > 6) {
+        anchorOriginMs += (est - anchorOriginMs) * 0.35;
+      }
+      lastRawTime = raw;
+      lastRawPerf = perfNow;
+    } else if (anchorOriginMs !== null && perfNow - lastRawPerf > 300) {
+      anchorOriginMs = null;
+    }
+    if (anchorOriginMs !== null) {
+      const smooth = Math.max(0, (perfNow - anchorOriginMs) / 1000);
+      return { now: Math.max(raw - 0.08, Math.min(raw + 0.08, smooth)), origin: anchorOriginMs };
+    }
+    return { now: raw, origin: null as number | null };
+  }
   return {
     midi: new Midi(await midi.arrayBuffer()), notes, loadPages, duration: seconds(id),
-    time: () => recordAudio()?.currentTime ?? 0,
+    time: () => sampleAudio().now,
+    originMs: () => sampleAudio().origin,
     seek: useRecords.getState().seek,
   };
 }

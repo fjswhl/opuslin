@@ -7,7 +7,6 @@ import { memo, useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, 
 import { compactScore, singleSystemScore, watchScoreHeight, watchScoreWidth } from '../engine/sheetLayout';
 import { animateCursor, cursorPaths } from '../engine/scoreCursor';
 import { atTime, followTimeline, readFollowScore, rowDrawings, type FollowScore } from '../engine/followScore';
-import { isCompactAudioDevice } from '../engine/playbackContext';
 import { pianoPlayer } from '../engine/instances';
 import { useStudioStore } from '../store/useStudioStore';
 
@@ -23,9 +22,14 @@ type SystemRow = FollowScore['rows'][number];
 type Cue = ReturnType<typeof followTimeline>[number]['cues'][number];
 
 // A keyed system stays mounted when the preview becomes the current line.
-// Keep both layers for that line only, even during rests between its notes.
-export const SystemImages = memo(function SystemImages({ row, page, pageBox, book, cue, active, instant, fail }: {
-  row: SystemRow; page: string; pageBox: number[]; book: boolean; cue?: Cue; active?: boolean; instant?: boolean; fail: () => void;
+// Keep both layers for that line only, even during rests between its notes,
+// and drive the active highlight clip rect directly via DOM refs to avoid
+// per-note React re-renders and image remounts on fast passages.
+export const SystemImages = memo(function SystemImages({ row, page, pageBox, book, cue, active, highlightRectRef, highlightGroupRef, fail }: {
+  row: SystemRow; page: string; pageBox: number[]; book: boolean; cue?: Cue; active?: boolean;
+  highlightRectRef?: (el: SVGRectElement | null) => void;
+  highlightGroupRef?: (el: SVGGElement | null) => void;
+  fail: () => void;
 }) {
   const clipId = useId();
   const [image, setImage] = useState<RowImage>();
@@ -70,30 +74,34 @@ export const SystemImages = memo(function SystemImages({ row, page, pageBox, boo
   const width = row.right - row.left + 4, height = row.bottom - row.top;
   const [x, y, w, h] = image.box;
   const hasCue = Boolean(cue && cue.right > cue.left);
-  const compact = isCompactAudioDevice();
   return <>
     <svg x={row.left-3} y={row.top-0.7} width={width} height={height+1.4}
       viewBox={`${row.left-3} ${row.top-0.7} ${width} ${height+1.4}`} overflow="hidden">
       <image href={image.original} onError={image.onError} x={x} y={y} width={w} height={h} />
     </svg>
-    {compact && (active || hasCue) ? (
-      <g className={hasCue ? 'follow-note' : undefined} data-onset={hasCue ? cue!.moment : undefined}
-        aria-hidden="true" pointerEvents="none">
+    {(active || hasCue) && (
+      <g
+        ref={active ? highlightGroupRef : undefined}
+        className="follow-note"
+        data-onset={hasCue ? cue!.moment : undefined}
+        aria-hidden="true"
+        pointerEvents="none"
+      >
         <defs>
           <clipPath id={clipId}>
-            <rect x={hasCue ? cue!.left : row.left} y={row.top} width={hasCue ? cue!.right - cue!.left : 0} height={height} />
+            <rect
+              ref={active ? highlightRectRef : undefined}
+              x={hasCue ? cue!.left : row.left}
+              y={row.top}
+              width={hasCue ? cue!.right - cue!.left : 0}
+              height={height}
+            />
           </clipPath>
         </defs>
         <image href={image.highlighted} onError={image.onError} x={x} y={y} width={w} height={h}
           clipPath={`url(#${clipId})`} />
       </g>
-    ) : hasCue && <g key={instant ? 'live' : cue!.moment} className="follow-note"
-      data-onset={cue!.moment} aria-hidden="true" pointerEvents="none">
-      <svg x={cue!.left} y={row.top} width={cue!.right - cue!.left} height={height}
-        viewBox={`${cue!.left} ${row.top} ${cue!.right - cue!.left} ${height}`} overflow="hidden">
-        <image href={image.highlighted} onError={image.onError} x={x} y={y} width={w} height={h} />
-      </svg>
-    </g>}
+    )}
   </>;
 });
 
@@ -139,45 +147,87 @@ function ScoreWindow({ score, sources, fail, harmony, degrees, onTimeline, recor
       Math.max(max, (row.bottom - row.top + 1.4) / (row.right - row.left + 4)), 0);
     return `min(${ratio * 100}cqw, var(--row-limit))`;
   }, [score, book]);
-  const [position, setPosition] = useState({ index: 0, cueIndex: -1 });
+  const [barPos, setBarPos] = useState(0);
   const shortLandscape = useSyncExternalStore(watchScoreHeight, singleSystemScore);
   const canRegenerate = useStudioStore(s => !recording && !s.liveActive && s.activeTrack !== 'score' &&
     !!s.takes.find(take => take.id === s.activeTakeId && take.model === 'pianoflow')?.perfState);
   const singleRow = book && !canRegenerate && shortLandscape;
   const busy = useStudioStore(s => s.busy);
-  const index = timeline[position.index] ? position.index : 0;
+  const index = timeline[barPos] ? barPos : 0;
   const selection = useScoreRangeSelection(canRegenerate && !busy, index);
   const system = useRef<SVGSVGElement>(null);
   const cursor = useRef<SVGSVGElement>(null);
+  const highlightRect = useRef<SVGRectElement | null>(null);
+  const highlightGroup = useRef<SVGGElement | null>(null);
+  const activeCueRef = useRef<{ row: number; pass: number; cue?: Cue }>({ row: -1, pass: -1 });
+  const mountedRowRef = useRef<{ row: number; pass: number }>({ row: -1, pass: -1 });
+  const lastHighlightKey = useRef('');
   const paths = useMemo(() => cursorPaths(timeline), [timeline]);
   const path = paths[index];
+  const mountedEntry = timeline[index];
+  mountedRowRef.current = mountedEntry ? { row: mountedEntry.bar.row, pass: mountedEntry.pass } : { row: -1, pass: -1 };
+
+  const paintHighlight = useCallback((force = false) => {
+    const rect = highlightRect.current;
+    const group = highlightGroup.current;
+    if (!rect || !group) return;
+    const target = activeCueRef.current;
+    const mounted = mountedRowRef.current;
+    const matchesRow = target.row === mounted.row && target.pass === mounted.pass;
+    const cue = matchesRow ? target.cue : undefined;
+    const has = Boolean(cue && cue.right > cue.left);
+    const key = has ? `${cue!.moment}:${cue!.left}:${cue!.right}` : '';
+    if (!force && key === lastHighlightKey.current) return;
+    lastHighlightKey.current = key;
+    if (has) {
+      rect.setAttribute('x', String(cue!.left));
+      rect.setAttribute('width', String(cue!.right - cue!.left));
+      group.setAttribute('data-onset', String(cue!.moment));
+    } else {
+      rect.setAttribute('width', '0');
+      group.removeAttribute('data-onset');
+    }
+  }, []);
+
+  const bindHighlightRect = useCallback((el: SVGRectElement | null) => {
+    highlightRect.current = el;
+    if (el) paintHighlight(true);
+  }, [paintHighlight]);
+
+  const bindHighlightGroup = useCallback((el: SVGGElement | null) => {
+    highlightGroup.current = el;
+    if (el) paintHighlight(true);
+  }, [paintHighlight]);
+
   useLayoutEffect(() => {
     const motion = system.current && cursor.current && path?.length
       ? animateCursor(system.current, cursor.current, path) : null;
-    let frame = 0, lastTime = -1, lastBar = -1, lastCue = -1;
-    function syncNow() {
+    let frame = 0, lastTime = -1, lastBar = -1;
+    function syncNow(frameTime?: number) {
       const now = recording?.time() ?? pianoPlayer.getCurrentTime();
+      const origin = recording ? (recording.originMs?.() ?? null) : pianoPlayer.playbackOriginMs;
       // Follow the media clock through buffering, pauses and seeks.
-      motion?.sync(now, recording ? null : pianoPlayer.playbackOriginMs);
+      motion?.sync(now, origin, frameTime);
       if (now === lastTime) return;
       lastTime = now;
       const barIndex = Math.max(0, atTime(timeline, now));
-      const cues = timeline[barIndex]?.cues ?? [];
+      const barEntry = timeline[barIndex];
+      const cues = barEntry?.cues ?? [];
       const candidate = atTime(cues, now);
-      const cueIndex = candidate >= 0 && now < cues[candidate].end ? candidate : -1;
-      if (barIndex !== lastBar || cueIndex !== lastCue) {
+      const cue = candidate >= 0 && now < cues[candidate].end ? cues[candidate] : undefined;
+      activeCueRef.current = barEntry ? { row: barEntry.bar.row, pass: barEntry.pass, cue } : { row: -1, pass: -1 };
+      paintHighlight();
+      if (barIndex !== lastBar) {
         lastBar = barIndex;
-        lastCue = cueIndex;
-        setPosition(current => current.index === barIndex && current.cueIndex === cueIndex
-          ? current : { index: barIndex, cueIndex });
+        setBarPos(current => current === barIndex ? current : barIndex);
       }
     }
-    function tick() {
-      syncNow();
+    function tick(frameTime: number) {
+      syncNow(frameTime);
       frame = requestAnimationFrame(tick);
     }
     syncNow();
-    const unsub = recording ? null : pianoPlayer.subscribeClock(syncNow);
+    const unsub = recording ? null : pianoPlayer.subscribeClock(() => syncNow());
     const shouldAnimate = isPlaying || liveStatus !== null || Boolean(recording);
     if (shouldAnimate) {
       frame = requestAnimationFrame(tick);
@@ -187,7 +237,7 @@ function ScoreWindow({ score, sources, fail, harmony, degrees, onTimeline, recor
       if (frame) cancelAnimationFrame(frame);
       motion?.dispose();
     };
-  }, [timeline, path, selection.pinned, labels, degrees, recording, isPlaying, liveStatus]);
+  }, [timeline, path, selection.pinned, labels, degrees, recording, isPlaying, liveStatus, paintHighlight]);
   const panel = useRef<HTMLDivElement>(null);
   const selectButton = useRef<HTMLButtonElement>(null);
   function clearSelection() {
@@ -212,7 +262,6 @@ function ScoreWindow({ score, sources, fail, harmony, degrees, onTimeline, recor
   }, [canRegenerate, timeline]);
   if (!entry || !view) return <p>{t("这份乐谱没有可跟随的小节。")}</p>;
   const active = entry.bar;
-  const cue = entry.cues[position.cueIndex];
   const visible = singleRow || view.nextRowIndex < 0 ? [viewIndex] : [viewIndex, view.nextRowIndex];
   const layouts = visible.map(barIndex => {
     const rowIndex = timeline[barIndex].bar.row;
@@ -260,7 +309,10 @@ function ScoreWindow({ score, sources, fail, harmony, degrees, onTimeline, recor
             aria-label={t("第 {0} 行钢琴谱", rowIndex + 1)} data-row={rowIndex + 1} data-current={here}
             viewBox={`${row.left - 3} ${row.top - 0.7 - band} ${width} ${height + 1.4 + band}`}>
             <SystemImages row={row} page={sources[row.page]} pageBox={score.pages[row.page].box}
-              book={book} cue={here ? cue : undefined} active={here} fail={fail} />
+              book={book} active={here}
+              highlightRectRef={here ? bindHighlightRect : undefined}
+              highlightGroupRef={here ? bindHighlightGroup : undefined}
+              fail={fail} />
             {band > 0 && <rect x={row.left-3} y={row.top-band-0.7} width={width} height={band} fill="white" />}
             {harmonyBand > 0 && <HarmonyLabels labels={labels[rowIndex]} y={row.top-1.1} current={here ? harmony.current : undefined} degrees={degrees} />}
             {rowMarks.length > 0 && <g className="pencil" aria-hidden="true">

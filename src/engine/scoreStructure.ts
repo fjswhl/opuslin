@@ -4,9 +4,13 @@ import { scoreToPerformanceTime } from './performanceClock';
 
 type Hand = 'left' | 'right';
 export type MeasureTime = { start: number; end: number; scoreStart: number; scoreEnd: number };
+export type MeasureTickSpan = { startTick: number; endTick: number };
 // MusicXML can encode two staves in one track. Preserve that information
 // separately, without changing a track's exported notes or instrument.
 export const staffByMidi = new WeakMap<Midi, Map<string, number>>();
+// Preserve exact played-measure MIDI tick spans so followTimeline stays locked
+// to every barline even on dense tuplets, cadenzas or irregular measures.
+export const measureTicksByMidi = new WeakMap<Midi, MeasureTickSpan[]>();
 export function handsFor(midi: Midi, notes: SimpleNote[]) {
   const tracks = midi.tracks.filter((track) => track.notes.length && track.channel !== 9);
   const staves = staffByMidi.get(midi);

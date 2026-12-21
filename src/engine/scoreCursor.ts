@@ -1,14 +1,35 @@
 import { atTime, type followTimeline } from './followScore';
 
-type Point = { start: number; x: number; speed: number };
+type Point = { start: number; x: number; speed: number; anchor?: boolean };
 const halfHead = 0.45;
+const MIN_SEGMENT_SEC = 0.002;
+
+// Shared skew between document.timeline.currentTime and rAF frameTime (both
+// sampled at vsync start), avoiding main-thread frame-stall bias on row switches.
+let measuredTimelineSkewMs: number | null = null;
+
+function resolveTimelineSkew(tlNow: number, frameTime?: number): number {
+  if (frameTime !== undefined && Number.isFinite(frameTime) && frameTime > 0) {
+    const sample = tlNow - frameTime;
+    if (measuredTimelineSkewMs === null || Math.abs(sample - measuredTimelineSkewMs) > 20) {
+      measuredTimelineSkewMs = sample;
+    } else {
+      measuredTimelineSkewMs += (sample - measuredTimelineSkewMs) * 0.25;
+    }
+    return measuredTimelineSkewMs;
+  }
+  if (measuredTimelineSkewMs !== null) return measuredTimelineSkewMs;
+  const raw = tlNow - performance.now();
+  return Math.abs(raw) > 40 ? raw : 0;
+}
 
 // In fast runs, an accidental or a barline can double the space between two
-// attacks. Ease that isolated jump within the width of each notehead. Keep
-// every attack time, the row ends and the order of even the closest notes.
+// attacks. Ease that isolated jump within the width of each notehead while
+// keeping every beat boundary, barline, attack time and row end locked.
 function smoothRuns(points: Point[]) {
   const x = points.map(point => point.x);
   for (let i = 1; i + 1 < points.length; i++) {
+    if (points[i].anchor) continue;
     const before = points[i].start - points[i - 1].start;
     const after = points[i + 1].start - points[i].start;
     if (Math.max(before, after) > 0.15) continue;
@@ -24,32 +45,47 @@ function smoothRuns(points: Point[]) {
 export function cursorPaths(timeline: ReturnType<typeof followTimeline>) {
   const paths: Point[][] = [];
   let points: Point[] = [];
-  function add(start: number, x: number) {
+  function add(start: number, x: number, anchor = false) {
     const last = points.at(-1);
-    if (last && (start < last.start || x <= last.x)) return;
-    // Spread chords and displaced attacks can share a timestamp.
-    if (last && start === last.start) last.x = x;
-    else points.push({ start, x, speed: 0 });
+    if (last && (start < last.start || x <= last.x)) {
+      if (anchor && start >= last.start && start - last.start < MIN_SEGMENT_SEC) {
+        last.anchor = true;
+      }
+      return;
+    }
+    // Spread chords and displaced attacks can share (or nearly share) a timestamp.
+    if (last && start - last.start < MIN_SEGMENT_SEC) {
+      if (anchor || !last.anchor) {
+        last.x = x;
+        if (anchor) {
+          last.start = start;
+          last.anchor = true;
+        }
+      }
+    } else {
+      points.push({ start, x, speed: 0, anchor });
+    }
   }
 
   timeline.forEach(({ bar, start, end, cues, pass }, index) => {
     paths.push(points);
     // A leading or whole-bar rest may have no engraved noteheads.
-    if (!cues.length || cues[0].moment > bar.moment) add(start, bar.left);
+    if (!cues.length || cues[0].moment > bar.moment) add(start, bar.left, true);
     for (const cue of cues) {
-      if (cue.right > cue.left && cue.start < end) add(cue.start, cue.x + halfHead);
+      if (cue.right > cue.left && cue.start < end) add(cue.start, cue.x + halfHead, cue.beat);
     }
     const next = timeline[index + 1];
     if (next && next.bar.row === bar.row && next.pass === pass && Math.abs(next.bar.moment - bar.end) < 1e-7)
       return;
-    add(end, bar.right);
+    add(end, bar.right, true);
     smoothRuns(points);
 
     // Harmonic mean of neighboring slopes keeps the cubic monotone and
     // preserves velocity at noteheads even where spacing or tempo changes.
     for (let i = 1; i < points.length; i++) {
       const a = points[i - 1], b = points[i];
-      const speed = (b.x - a.x) / (b.start - a.start);
+      const dt = Math.max(MIN_SEGMENT_SEC, b.start - a.start);
+      const speed = (b.x - a.x) / dt;
       a.speed = i === 1 ? speed : 2 * a.speed * speed / (a.speed + speed);
       b.speed = speed;
     }
@@ -64,6 +100,7 @@ function cursorX(path: Point[], time: number) {
   const a = path[index], b = path[index + 1];
   if (!b) return a.x;
   const duration = b.start - a.start;
+  if (!(duration > 0)) return b.x;
   const t = (time - a.start) / duration;
   // Cubic Hermite interpolation passes through each attack at its exact time.
   return a.x + (b.x - a.x) * t * t * (3 - 2 * t)
@@ -73,16 +110,18 @@ function cursorX(path: Point[], time: number) {
 // Convert each Hermite segment to a Bézier with linear time. The line still
 // crosses each note at its attack, but the compositor can run the entire row.
 function keyframes(path: Point[], scale: number): Keyframe[] {
-  const duration = path.at(-1)!.start - path[0].start;
+  const duration = Math.max(MIN_SEGMENT_SEC, path.at(-1)!.start - path[0].start);
   return path.map((point, i) => {
     const frame: Keyframe = {
       transform: `translateX(${point.x * scale}px)`,
-      offset: (point.start - path[0].start) / duration,
+      offset: Math.max(0, Math.min(1, (point.start - path[0].start) / duration)),
     };
     const next = path[i + 1];
-    if (next) {
+    if (next && next.x > point.x && next.start > point.start) {
       const handle = (next.start - point.start) / (3 * (next.x - point.x));
-      frame.easing = `cubic-bezier(${1 / 3}, ${point.speed * handle}, ${2 / 3}, ${1 - next.speed * handle})`;
+      const y1 = Math.max(0, Math.min(1, point.speed * handle));
+      const y2 = Math.max(0, Math.min(1, 1 - next.speed * handle));
+      frame.easing = `cubic-bezier(${1 / 3}, ${y1}, ${2 / 3}, ${y2})`;
     }
     return frame;
   });
@@ -90,27 +129,31 @@ function keyframes(path: Point[], scale: number): Keyframe[] {
 
 export function animateCursor(system: SVGSVGElement, line: SVGSVGElement, path: Point[]) {
   const startMs = path[0].start * 1000;
+  const durationMs = path.at(-1)!.start * 1000 - startMs;
   let animation: Animation | undefined;
   let scale = 0;
   let origin: number | null = null;
   let seconds = 0;
 
-  function align() {
+  function align(frameTime?: number) {
     if (!scale) return;
     // A paused score (or inactive document timeline) has no pending animation.
     // A seek paints its exact position immediately, even if the browser finishes all animations.
     const tlNow = Number(document.timeline?.currentTime ?? 0);
-    if (origin === null || path.length === 1 || !(tlNow > 0)) {
+    if (origin === null || path.length === 1 || !(durationMs > 0) || !(tlNow > 0)) {
       animation?.cancel();
       animation = undefined;
       line.style.transform = `translateX(${cursorX(path, seconds) * scale}px)`;
       return;
     }
     animation ??= line.animate(keyframes(path, scale), {
-      duration: path.at(-1)!.start * 1000 - startMs, fill: 'both',
+      duration: durationMs, fill: 'both',
     });
-    // Compensate any skew between document.timeline.currentTime and performance.now().
-    animation.startTime = origin + (tlNow - performance.now()) + startMs;
+    const targetStart = origin + resolveTimelineSkew(tlNow, frameTime) + startMs;
+    const currentStart = typeof animation.startTime === 'number' ? animation.startTime : NaN;
+    if (!Number.isFinite(currentStart) || Math.abs(targetStart - currentStart) > 2) {
+      animation.startTime = targetStart;
+    }
   }
 
   // A small, independent SVG keeps the engraved page out of the moving layer.
@@ -134,11 +177,21 @@ export function animateCursor(system: SVGSVGElement, line: SVGSVGElement, path: 
   observer.observe(system);
   resize();
   return {
-    sync(time: number, playbackOrigin: number | null) {
-      if (origin === playbackOrigin && (origin !== null ? (animation !== undefined || path.length === 1) : seconds === time)) return;
+    sync(time: number, playbackOrigin: number | null, frameTime?: number) {
+      if (origin === playbackOrigin) {
+        if (origin !== null) {
+          if (animation !== undefined) {
+            if (frameTime !== undefined) align(frameTime);
+            return;
+          }
+          if (path.length === 1) return;
+        } else if (seconds === time) {
+          return;
+        }
+      }
       origin = playbackOrigin;
       seconds = time;
-      align();
+      align(frameTime);
     },
     dispose() {
       observer.disconnect();
