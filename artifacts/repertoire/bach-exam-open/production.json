@@ -1,0 +1,213 @@
+{
+  "origin": "https://opuslin.uk",
+  "verifiedAt": "2026-12-21",
+  "deployRun": "50838992285",
+  "r2Run": "50839005457",
+  "r2": {
+    "verified": 38,
+    "total": 38,
+    "bytes": 312330
+  },
+  "d1": {
+    "matched": 38,
+    "total": 38
+  },
+  "albums": [
+    {
+      "id": "bach-91e0456c79e1",
+      "page": 667897,
+      "h1": "帕蒂塔第 1 号 · BWV 825",
+      "tracks": 6,
+      "gaps": 0,
+      "coverSvg": true
+    },
+    {
+      "id": "bach-4794fdf20af1",
+      "page": 667915,
+      "h1": "帕蒂塔第 4 号 · BWV 828",
+      "tracks": 7,
+      "gaps": 0,
+      "coverSvg": true
+    },
+    {
+      "id": "bach-1b66cee2577c",
+      "page": 667918,
+      "h1": "帕蒂塔第 5 号 · BWV 829",
+      "tracks": 7,
+      "gaps": 0,
+      "coverSvg": true
+    },
+    {
+      "id": "bach-5ab157aa1e57",
+      "page": 2954,
+      "h1": "意大利协奏曲 · BWV 971",
+      "tracks": 3,
+      "gaps": 0,
+      "coverSvg": true
+    },
+    {
+      "id": "bach-ac2e25d68c1f",
+      "page": 180601,
+      "h1": "五首小前奏曲 · BWV 939–943",
+      "tracks": 5,
+      "gaps": 0,
+      "coverSvg": true
+    },
+    {
+      "id": "bach-b59e2ac4b406",
+      "page": 6107,
+      "h1": "安娜·玛格达莱娜的音乐笔记",
+      "tracks": 13,
+      "gaps": 0,
+      "coverSvg": true
+    },
+    {
+      "id": "hanon-09f17a5ac86f",
+      "page": 3129,
+      "h1": "哈农钢琴练指法 · 第一册（第 1–20 首）",
+      "tracks": 20,
+      "gaps": 0,
+      "coverSvg": true,
+      "composerLabel": "哈农"
+    },
+    {
+      "id": "kuhlau-4f695f44b6ea",
+      "page": 780817,
+      "h1": "C 大调小奏鸣曲 · Op. 20 No. 1",
+      "tracks": 3,
+      "gaps": 0,
+      "coverSvg": true
+    },
+    {
+      "id": "diabelli-7cc89013c737",
+      "page": 149059,
+      "h1": "28 首旋律练习曲 · Op. 149（四手联弹）",
+      "tracks": 28,
+      "gaps": 0,
+      "coverSvg": true
+    },
+    {
+      "id": "bach-092255893fde (legacy alias)",
+      "tracks": 3,
+      "gaps": 0
+    },
+    {
+      "id": "hanon-465b39850ab9 (legacy alias)",
+      "tracks": 20,
+      "gaps": 0
+    }
+  ],
+  "searches": [
+    {
+      "query": "安娜 笔记",
+      "hits": 2,
+      "sample": [
+        "/albums/bach-b59e2ac4b406",
+        "/albums/c-p-e-bach-7296e4a324d7"
+      ]
+    },
+    {
+      "query": "佩措尔德",
+      "hits": 1,
+      "sample": [
+        "/albums/bach-b59e2ac4b406"
+      ]
+    },
+    {
+      "query": "小前奏曲",
+      "hits": 17,
+      "sample": [
+        "/albums/bach-ac2e25d68c1f",
+        "/albums/bach-001ebc77cb9d",
+        "/albums/bach-c41849d2dc57"
+      ]
+    },
+    {
+      "query": "意大利协奏曲",
+      "hits": 1,
+      "sample": [
+        "/albums/bach-5ab157aa1e57"
+      ]
+    },
+    {
+      "query": "哈农 练指法",
+      "hits": 1,
+      "sample": [
+        "/albums/hanon-09f17a5ac86f"
+      ]
+    },
+    {
+      "query": "库劳 小奏鸣曲",
+      "hits": 1,
+      "sample": [
+        "/albums/kuhlau-4f695f44b6ea"
+      ]
+    },
+    {
+      "query": "迪亚贝利 旋律练习曲",
+      "hits": 1,
+      "sample": [
+        "/albums/diabelli-7cc89013c737"
+      ]
+    }
+  ],
+  "playback": [
+    {
+      "score": "bach_anh114",
+      "album": "bach-b59e2ac4b406",
+      "systems": 2,
+      "slider": 1.3
+    },
+    {
+      "score": "bach_bwv939",
+      "album": "bach-ac2e25d68c1f",
+      "systems": 2,
+      "slider": 1.3
+    },
+    {
+      "score": "bach_bwv828_01",
+      "album": "bach-4794fdf20af1",
+      "systems": 2,
+      "slider": 1.3
+    }
+  ],
+  "mobile": [
+    {
+      "viewport": "390x844",
+      "route": "/albums/bach-b59e2ac4b406",
+      "sw": 380,
+      "cw": 390
+    },
+    {
+      "viewport": "390x844",
+      "route": "/albums/hanon-09f17a5ac86f",
+      "sw": 380,
+      "cw": 390
+    },
+    {
+      "viewport": "390x844",
+      "route": "/albums/bach-5ab157aa1e57",
+      "sw": 380,
+      "cw": 390
+    },
+    {
+      "viewport": "320x568",
+      "route": "/albums/bach-b59e2ac4b406",
+      "sw": 310,
+      "cw": 320
+    },
+    {
+      "viewport": "320x568",
+      "route": "/albums/hanon-09f17a5ac86f",
+      "sw": 310,
+      "cw": 320
+    },
+    {
+      "viewport": "320x568",
+      "route": "/albums/bach-5ab157aa1e57",
+      "sw": 310,
+      "cw": 320
+    }
+  ],
+  "errors": []
+}
