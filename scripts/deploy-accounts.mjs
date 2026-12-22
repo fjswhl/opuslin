@@ -23,3 +23,4 @@ if (process.env.PIANORA_D1_ID) {
   }
 }
 wrangler('deploy', ...config);
+wrangler('deploy', '-c', 'wrangler.www.jsonc');

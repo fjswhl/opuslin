@@ -4,8 +4,9 @@
   "main": "worker/index.ts",
   "compatibility_date": "2025-09-01",
   "compatibility_flags": ["nodejs_compat"],
-  // The flattened apex CNAME shares m's IPv4. Keep both routes separate
+  // The flattened apex CNAME shares m's IPv4. Keep apex, m and www separate
   // from Custom Domains to preserve the DNS records and EdgeOne fallback.
+  // www.opuslin.uk/* is redirected by the dedicated wrangler.www.jsonc Worker.
   "routes": [
     { "pattern": "origin.opuslin.uk", "custom_domain": true },
     { "pattern": "opuslin.uk/*", "zone_name": "opuslin.uk" },

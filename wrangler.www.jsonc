@@ -1,0 +1,12 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "pianora-www-redirect",
+  "main": "worker/wwwRedirect.ts",
+  "compatibility_date": "2025-09-01",
+  // Keep www outside Workers Custom Domains so it shares m's tested IPv4
+  // via a DNS-only CNAME and redirects every path (including static files)
+  // to https://opuslin.uk without adding Worker invocations to the apex route.
+  "routes": [
+    { "pattern": "www.opuslin.uk/*", "zone_name": "opuslin.uk" }
+  ]
+}

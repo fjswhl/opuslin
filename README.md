@@ -240,15 +240,18 @@ On macOS, run `swift scripts/verify-webkit-score.swift http://127.0.0.1:4173 art
 **https://opuslin.uk** uses the same tested Cloudflare IPv4 address for ordinary DNS lookups and the preferred HTTPS endpoint. Cloudflare flattens the DNS-only apex CNAME, so clients that only look up A records also receive this address. The DNS-only records below are managed outside Wrangler.
 
 ```dns
-opuslin.uk.   60 IN CNAME m.opuslin.uk.
-m.opuslin.uk. 60 IN A     104.21.43.146
-opuslin.uk.   60 IN HTTPS 1 m.opuslin.uk. alpn="h2,http/1.1" ipv4hint="104.21.43.146"
-opuslin.uk.   60 IN HTTPS 2 opuslin.uk.eo.dnse4.com. alpn="h2,http/1.1"
+opuslin.uk.     300 IN CNAME m.opuslin.uk.
+www.opuslin.uk. 300 IN CNAME m.opuslin.uk.
+m.opuslin.uk.   300 IN A     104.21.43.146
+opuslin.uk.     300 IN HTTPS 1 m.opuslin.uk. alpn="h2,http/1.1" ipv4hint="104.21.43.146"
+opuslin.uk.     300 IN HTTPS 2 opuslin.uk.eo.dnse4.com. alpn="h2,http/1.1"
 ```
+
+Keep the DNS-only TTL at `300` s (or `600` s once steady) so Chinese ISP recursive resolvers do not re-query overseas authoritative nameservers every minute; lower it temporarily to `60` s only before an IP rotation or rollback. `www.opuslin.uk` shares `m.opuslin.uk`'s tested IPv4 (and Cloudflare's wildcard Universal SSL certificate for `*.opuslin.uk`) and is permanently redirected (`301`/`308`) to `https://opuslin.uk` by the dedicated `pianora-www-redirect` Worker (`wrangler.www.jsonc`, deployed automatically by `scripts/deploy-accounts.mjs`). Keeping `www` on its own lightweight Worker—or an equivalent Cloudflare Redirect Rule—ensures static paths such as `/` and `/help/en/` redirect without adding Worker invocations to apex static asset traffic.
 
 Clients that honor HTTPS service priorities can try EdgeOne via `opuslin.uk.eo.dnse4.com` as a second choice. EdgeOne proxies to the Worker custom domain `origin.opuslin.uk`. Clients using only ordinary DNS have one address and no automatic EdgeOne fallback. Verify EdgeOne's certificate and renewal method while the apex CNAME points elsewhere. File-based validation may require directing traffic back to EdgeOne or configuring [delegated DNS validation](https://cloud.tencent.com/document/product/1552/90437).
 
-Both paths keep `opuslin.uk` as the TLS and HTTP hostname. Preserve the `opuslin.uk/*` and `m.opuslin.uk/*` Worker routes and keep both hosts outside Workers Custom Domains. Visiting **https://m.opuslin.uk** directly opens a separate public entry for listening and local work. Browser storage is separate. Clerk and the private library stay on the main site.
+Both paths keep `opuslin.uk` as the TLS and HTTP hostname. Preserve the `opuslin.uk/*`, `m.opuslin.uk/*`, and `www.opuslin.uk/*` Worker routes and keep all three hosts outside Workers Custom Domains (do not re-introduce `origin.opuslin.uk`'s secondary IP `172.67.180.77` unless verified on China Mobile, where it has repeatedly hit TCP resets). Visiting **https://m.opuslin.uk** directly opens a separate public entry for listening and local work. Browser storage is separate. Clerk and the private library stay on the main site.
 
 The address from `origin.opuslin.uk` can change. When rotating it, test the candidate with `curl --resolve opuslin.uk:443:IP https://opuslin.uk/` and repeat with `m.opuslin.uk` in both places. Verify TLS, the catalog and playback on affected networks, then update the A record and the HTTPS `ipv4hint` together. Recheck ordinary DNS and both HTTPS paths after caches expire.
 
