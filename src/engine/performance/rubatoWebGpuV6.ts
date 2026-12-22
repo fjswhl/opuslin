@@ -20,6 +20,7 @@
 
 import {
   buildDualBand2DRoPE,
+  buildOpuslinV6Windows,
   buildStreamingPartialPred12,
   buildWindowPhraseInputsV6,
   decodeOpuslinV6Performance,
@@ -42,14 +43,12 @@ import {
   OPUSLIN_V6_STYLE_DIM,
   OPUSLIN_V6_TARGET_DIM,
   OPUSLIN_V6_WINDOW_LEN,
-  OPUSLIN_V6_WINDOW_STRIDE,
   type OpuslinV6RawResult,
 } from './opuslinPerformerV6';
 import type { ModelScore, Performance, Progress } from './types';
 
 export const MAGIC_ORV6 = 0x3656524f; // "ORV6"
 const WINDOW_LEN = OPUSLIN_V6_WINDOW_LEN; // 1024
-const WINDOW_STRIDE = OPUSLIN_V6_WINDOW_STRIDE; // 512
 const DEFAULT_TEMP = 0.78;
 const DEFAULT_CFG_SCALE = 1.55;
 const UNIFORM_STRIDE = 256;
@@ -176,19 +175,30 @@ fn silu4(x: vec4<f32>) -> vec4<f32> {
 // Shader 1: Bank-Conflict-Free 64x64 W8 GEMM
 // Uses 128-bit vec4<f32> global loads/stores, cooperative 1x unpack4x8snorm into f16 LDS,
 // and outer-product fma (2x packed f16 throughput) with per-tile FP32 accumulation!
-function buildWgslW8Linear(useF16: boolean): string {
+// Automatically shrinks K-tile from 8->4 vec4s on non-f16 GPUs with 16 KiB LDS floor
+// (`10,240 B < 16,384 B`) so every baseline mobile Adreno/Mali/Apple GPU compiles cleanly!
+function buildWgslW8Linear(useF16: boolean, maxWorkgroupStorageBytes = 16384): string {
   const f16Enable = useF16 ? 'enable f16;\n' : '';
   const vT = useF16 ? 'vec4<f16>' : 'vec4<f32>';
   const zeroV = useF16 ? 'vec4<f16>(0.0h)' : 'vec4<f32>(0.0)';
   const castX = useF16 ? 'vec4<f16>' : '';
   const unpackW = useF16 ? 'vec4<f16>(unpack4x8snorm(wv))' : 'unpack4x8snorm(wv)';
   const accAdd = (i: number) => (useF16 ? `acc${i} += vec4<f32>(t${i});` : `acc${i} += t${i};`);
+  // f16: 2 * 576 * 8 = 9,216 B <= 16 KiB; f32: 2 * 576 * 16 = 18,432 B (> 16 KiB!),
+  // so use compact K_TILE4 = 4 (stride 5, 2 * 320 * 16 = 10,240 B <= 16 KiB) when LDS < 18,432 B.
+  const kTile4 = !useF16 && maxWorkgroupStorageBytes < 18432 ? 4 : 8;
+  const tileStride = kTile4 + 1;
+  const tileLen = 64 * tileStride;
+  const kMask = kTile4 - 1;
+  const rShift = kTile4 === 4 ? 2 : 3;
+  const loadSteps = kTile4 === 4 ? 2 : 4;
+  const rowStep = kTile4 === 4 ? 32 : 16;
 
   return /* wgsl */ `
 ${f16Enable}${WGSL_COMMON_V4}
 
-var<workgroup> tileX: array<${vT}, 576>;
-var<workgroup> tileW: array<${vT}, 576>;
+var<workgroup> tileX: array<${vT}, ${tileLen}>;
+var<workgroup> tileW: array<${vT}, ${tileLen}>;
 
 @compute @workgroup_size(16, 8, 1)
 fn main(
@@ -223,23 +233,23 @@ fn main(
   var acc6 = vec4<f32>(0.0);
   var acc7 = vec4<f32>(0.0);
 
-  let k_sub = tid & 7u;
-  let r_base = tid >> 3u;
+  let k_sub = tid & ${kMask}u;
+  let r_base = tid >> ${rShift}u;
   let mr = ly * 8u;
   let nr = lx * 4u;
 
-  for (var kt = 0u; kt < K4; kt += 8u) {
+  for (var kt = 0u; kt < K4; kt += ${kTile4}u) {
     let kg = kt + k_sub;
     let k_valid = kg < K4;
 
-    for (var s = 0u; s < 4u; s++) {
-      let row = r_base + s * 16u;
+    for (var s = 0u; s < ${loadSteps}u; s++) {
+      let row = r_base + s * ${rowStep}u;
       let mg = m_base + row;
       var xv = ${zeroV};
       if (k_valid && mg < M) {
         xv = ${castX}(A4[x_off4 + mg * K4 + kg]);
       }
-      tileX[row * 9u + k_sub] = xv;
+      tileX[row * ${tileStride}u + k_sub] = xv;
 
       let ng = n_base + row;
       var wv_f = ${zeroV};
@@ -247,7 +257,7 @@ fn main(
         let wv = W[w_off + ng * K4 + kg];
         wv_f = ${unpackW};
       }
-      tileW[row * 9u + k_sub] = wv_f;
+      tileW[row * ${tileStride}u + k_sub] = wv_f;
     }
 
     workgroupBarrier();
@@ -261,32 +271,32 @@ fn main(
     var t6 = ${zeroV};
     var t7 = ${zeroV};
 
-    for (var kk = 0u; kk < 8u; kk++) {
-      let w0 = tileW[(nr + 0u) * 9u + kk];
-      let w1 = tileW[(nr + 1u) * 9u + kk];
-      let w2 = tileW[(nr + 2u) * 9u + kk];
-      let w3 = tileW[(nr + 3u) * 9u + kk];
+    for (var kk = 0u; kk < ${kTile4}u; kk++) {
+      let w0 = tileW[(nr + 0u) * ${tileStride}u + kk];
+      let w1 = tileW[(nr + 1u) * ${tileStride}u + kk];
+      let w2 = tileW[(nr + 2u) * ${tileStride}u + kk];
+      let w3 = tileW[(nr + 3u) * ${tileStride}u + kk];
 
       let wk0 = ${vT}(w0.x, w1.x, w2.x, w3.x);
       let wk1 = ${vT}(w0.y, w1.y, w2.y, w3.y);
       let wk2 = ${vT}(w0.z, w1.z, w2.z, w3.z);
       let wk3 = ${vT}(w0.w, w1.w, w2.w, w3.w);
 
-      let x0 = tileX[(mr + 0u) * 9u + kk];
+      let x0 = tileX[(mr + 0u) * ${tileStride}u + kk];
       t0 = fma(${vT}(x0.x), wk0, fma(${vT}(x0.y), wk1, fma(${vT}(x0.z), wk2, fma(${vT}(x0.w), wk3, t0))));
-      let x1 = tileX[(mr + 1u) * 9u + kk];
+      let x1 = tileX[(mr + 1u) * ${tileStride}u + kk];
       t1 = fma(${vT}(x1.x), wk0, fma(${vT}(x1.y), wk1, fma(${vT}(x1.z), wk2, fma(${vT}(x1.w), wk3, t1))));
-      let x2 = tileX[(mr + 2u) * 9u + kk];
+      let x2 = tileX[(mr + 2u) * ${tileStride}u + kk];
       t2 = fma(${vT}(x2.x), wk0, fma(${vT}(x2.y), wk1, fma(${vT}(x2.z), wk2, fma(${vT}(x2.w), wk3, t2))));
-      let x3 = tileX[(mr + 3u) * 9u + kk];
+      let x3 = tileX[(mr + 3u) * ${tileStride}u + kk];
       t3 = fma(${vT}(x3.x), wk0, fma(${vT}(x3.y), wk1, fma(${vT}(x3.z), wk2, fma(${vT}(x3.w), wk3, t3))));
-      let x4 = tileX[(mr + 4u) * 9u + kk];
+      let x4 = tileX[(mr + 4u) * ${tileStride}u + kk];
       t4 = fma(${vT}(x4.x), wk0, fma(${vT}(x4.y), wk1, fma(${vT}(x4.z), wk2, fma(${vT}(x4.w), wk3, t4))));
-      let x5 = tileX[(mr + 5u) * 9u + kk];
+      let x5 = tileX[(mr + 5u) * ${tileStride}u + kk];
       t5 = fma(${vT}(x5.x), wk0, fma(${vT}(x5.y), wk1, fma(${vT}(x5.z), wk2, fma(${vT}(x5.w), wk3, t5))));
-      let x6 = tileX[(mr + 6u) * 9u + kk];
+      let x6 = tileX[(mr + 6u) * ${tileStride}u + kk];
       t6 = fma(${vT}(x6.x), wk0, fma(${vT}(x6.y), wk1, fma(${vT}(x6.z), wk2, fma(${vT}(x6.w), wk3, t6))));
-      let x7 = tileX[(mr + 7u) * 9u + kk];
+      let x7 = tileX[(mr + 7u) * ${tileStride}u + kk];
       t7 = fma(${vT}(x7.x), wk0, fma(${vT}(x7.y), wk1, fma(${vT}(x7.z), wk2, fma(${vT}(x7.w), wk3, t7))));
     }
 
@@ -1122,8 +1132,6 @@ const OFF_ROPE_COS = OFF_NOTE_PHRASE + alignF32(WINDOW_LEN * OPUSLIN_V6_PHRASE_C
 const OFF_ROPE_SIN = OFF_ROPE_COS + alignF32(WINDOW_LEN * 16);
 const OFF_GRAPH_ATTR = OFF_ROPE_SIN + alignF32(WINDOW_LEN * 16);
 
-const MAX_BATCH_M = MAX_BEST_OF * WINDOW_LEN; // 4096 rows for batched Best-of-4 Flow + Critic!
-
 // Phrase scratch
 const OFF_PHR_X = OFF_GRAPH_ATTR + alignF32(WINDOW_LEN * 4);
 const OFF_PHR_H = OFF_PHR_X + alignF32(OPUSLIN_V6_MAX_WIN_PHRASES * D_PHRASE);
@@ -1131,37 +1139,75 @@ const OFF_PHR_T1 = OFF_PHR_H + alignF32(OPUSLIN_V6_MAX_WIN_PHRASES * D_PHRASE);
 const OFF_PHR_T2 = OFF_PHR_T1 + alignF32(OPUSLIN_V6_MAX_WIN_PHRASES * 4 * D_PHRASE);
 const OFF_PHR_PLAN = OFF_PHR_T2 + alignF32(OPUSLIN_V6_MAX_WIN_PHRASES * 2 * D_PHRASE);
 
-// Main 384-dim Batched Encoder / Flow / Critic working arena (~56 MB -> total arena ~67 MB < 128 MB WebGPU floor!)
-const OFF_X = OFF_PHR_PLAN + alignF32(OPUSLIN_V6_MAX_WIN_PHRASES * OPUSLIN_V6_PHRASE_TARGET_DIM);
-const OFF_H = OFF_X + alignF32(MAX_BATCH_M * D_MODEL);
-const OFF_T1 = OFF_H + alignF32(MAX_BATCH_M * D_MODEL);
-// T1 holds up to 1536 cols for Batched Flow SwiGLU (4096*1536 = 25.2 MB) or 2048 cols for Encoder (1024*2048 = 8.4 MB)
-const OFF_T2 = OFF_T1 + alignF32(MAX_BATCH_M * 1536);
-// T2 holds up to 768 cols for Batched Flow SwiGLU act / conv pw1 (4096*768 = 12.6 MB)
-const OFF_ENC_CTX = OFF_T2 + alignF32(MAX_BATCH_M * 768);
-const OFF_FLOW_CTX = OFF_ENC_CTX + alignF32(WINDOW_LEN * D_MODEL);
-const OFF_MU_S0 = OFF_FLOW_CTX + alignF32(WINDOW_LEN * D_MODEL);
-const OFF_MU_SK = OFF_MU_S0 + alignF32(WINDOW_LEN * OPUSLIN_V6_TARGET_DIM);
-const OFF_V = OFF_MU_SK + alignF32(WINDOW_LEN * OPUSLIN_V6_TARGET_DIM);
-
-// Precomputed StyleFiLM & Flow AdaLN conditioning tables
-const OFF_FILM_M_S0 = OFF_V + alignF32(MAX_BATCH_M * OPUSLIN_V6_TARGET_DIM);
-const OFF_FILM_M_SK = OFF_FILM_M_S0 + MACRO_FILM_STRIDE;
-const OFF_FILM_P_S0 = OFF_FILM_M_SK + MACRO_FILM_STRIDE;
-const OFF_FILM_P_SK = OFF_FILM_P_S0 + PHRASE_FILM_STRIDE;
-const OFF_FILM_E_S0 = OFF_FILM_P_SK + PHRASE_FILM_STRIDE;
-const OFF_FILM_E_SK = OFF_FILM_E_S0 + ENC_FILM_STRIDE;
-const OFF_FILM_CRIT = OFF_FILM_E_SK + ENC_FILM_STRIDE;
-const OFF_FLOW_COND = OFF_FILM_CRIT + CRIT_FILM_STRIDE; // 4 steps
-
-// Best-of-K trajectories + Batched Critic workspace
+// Main 384-dim Batched Encoder / Flow / Critic working arena:
+// Desktop (`maxBatch=4`): ~67 MiB; Mobile/tight GPU (`maxBatch=2`): ~35 MiB (runs Best-of-4 as 2x2 micro-batches!).
 const CAND_STRIDE = alignF32(WINDOW_LEN * OPUSLIN_V6_TARGET_DIM);
-const OFF_CAND_XT = OFF_FLOW_COND + 4 * FLOW_COND_STRIDE;
-const OFF_CAND_Y = OFF_CAND_XT + MAX_BEST_OF * CAND_STRIDE;
-const OFF_CRIT_IN = OFF_CAND_Y + MAX_BEST_OF * CAND_STRIDE;
-const OFF_CRIT_TOK = OFF_CRIT_IN + alignF32(MAX_BATCH_M * OPUSLIN_V6_CRITIC_IN_DIM);
-const OFF_CRIT_SCORES = OFF_CRIT_TOK + alignF32(MAX_BATCH_M);
-const ACT_TOTAL_F32 = OFF_CRIT_SCORES + alignF32(16);
+
+export interface ArenaLayoutV6 {
+  maxBatch: 2 | 4;
+  OFF_X: number;
+  OFF_H: number;
+  OFF_T1: number;
+  OFF_T2: number;
+  OFF_ENC_CTX: number;
+  OFF_FLOW_CTX: number;
+  OFF_MU_S0: number;
+  OFF_MU_SK: number;
+  OFF_V: number;
+  OFF_FILM_M_S0: number;
+  OFF_FILM_M_SK: number;
+  OFF_FILM_P_S0: number;
+  OFF_FILM_P_SK: number;
+  OFF_FILM_E_S0: number;
+  OFF_FILM_E_SK: number;
+  OFF_FILM_CRIT: number;
+  OFF_FLOW_COND: number;
+  OFF_CAND_XT: number;
+  OFF_CAND_Y: number;
+  OFF_CRIT_IN: number;
+  OFF_CRIT_TOK: number;
+  OFF_CRIT_SCORES: number;
+  ACT_TOTAL_F32: number;
+}
+
+export function createArenaLayoutV6(maxBatch: 2 | 4): ArenaLayoutV6 {
+  const maxBatchM = maxBatch * WINDOW_LEN;
+  const OFF_X = OFF_PHR_PLAN + alignF32(OPUSLIN_V6_MAX_WIN_PHRASES * OPUSLIN_V6_PHRASE_TARGET_DIM);
+  const OFF_H = OFF_X + alignF32(maxBatchM * D_MODEL);
+  const OFF_T1 = OFF_H + alignF32(maxBatchM * D_MODEL);
+  // T1 must hold at least Encoder SwiGLU (1024*2048) AND Batched Flow SwiGLU (maxBatchM*1536)
+  const OFF_T2 = OFF_T1 + alignF32(Math.max(maxBatchM * 1536, WINDOW_LEN * 2048));
+  // T2 must hold at least Encoder SwiGLU act (1024*1024) AND Batched Flow pw1 (maxBatchM*768)
+  const OFF_ENC_CTX = OFF_T2 + alignF32(Math.max(maxBatchM * 768, WINDOW_LEN * 1024));
+  const OFF_FLOW_CTX = OFF_ENC_CTX + alignF32(WINDOW_LEN * D_MODEL);
+  const OFF_MU_S0 = OFF_FLOW_CTX + alignF32(WINDOW_LEN * D_MODEL);
+  const OFF_MU_SK = OFF_MU_S0 + alignF32(WINDOW_LEN * OPUSLIN_V6_TARGET_DIM);
+  const OFF_V = OFF_MU_SK + alignF32(WINDOW_LEN * OPUSLIN_V6_TARGET_DIM);
+
+  const OFF_FILM_M_S0 = OFF_V + alignF32(maxBatchM * OPUSLIN_V6_TARGET_DIM);
+  const OFF_FILM_M_SK = OFF_FILM_M_S0 + MACRO_FILM_STRIDE;
+  const OFF_FILM_P_S0 = OFF_FILM_M_SK + MACRO_FILM_STRIDE;
+  const OFF_FILM_P_SK = OFF_FILM_P_S0 + PHRASE_FILM_STRIDE;
+  const OFF_FILM_E_S0 = OFF_FILM_P_SK + PHRASE_FILM_STRIDE;
+  const OFF_FILM_E_SK = OFF_FILM_E_S0 + ENC_FILM_STRIDE;
+  const OFF_FILM_CRIT = OFF_FILM_E_SK + ENC_FILM_STRIDE;
+  const OFF_FLOW_COND = OFF_FILM_CRIT + CRIT_FILM_STRIDE;
+
+  const OFF_CAND_XT = OFF_FLOW_COND + 4 * FLOW_COND_STRIDE;
+  const OFF_CAND_Y = OFF_CAND_XT + MAX_BEST_OF * CAND_STRIDE;
+  const OFF_CRIT_IN = OFF_CAND_Y + MAX_BEST_OF * CAND_STRIDE;
+  const OFF_CRIT_TOK = OFF_CRIT_IN + alignF32(maxBatchM * OPUSLIN_V6_CRITIC_IN_DIM);
+  const OFF_CRIT_SCORES = OFF_CRIT_TOK + alignF32(maxBatchM);
+  const ACT_TOTAL_F32 = OFF_CRIT_SCORES + alignF32(16);
+
+  return {
+    maxBatch,
+    OFF_X, OFF_H, OFF_T1, OFF_T2, OFF_ENC_CTX, OFF_FLOW_CTX, OFF_MU_S0, OFF_MU_SK, OFF_V,
+    OFF_FILM_M_S0, OFF_FILM_M_SK, OFF_FILM_P_S0, OFF_FILM_P_SK, OFF_FILM_E_S0, OFF_FILM_E_SK,
+    OFF_FILM_CRIT, OFF_FLOW_COND, OFF_CAND_XT, OFF_CAND_Y, OFF_CRIT_IN, OFF_CRIT_TOK,
+    OFF_CRIT_SCORES, ACT_TOTAL_F32,
+  };
+}
 
 interface CachedWindowGpuV6 {
   muUncond: Float32Array | null;
@@ -1188,6 +1234,7 @@ export class RubatoWebGpuEngineV6 {
   private device: GPUDevice;
   private cfg: Orv6Header['config'];
   private tensors: Record<string, TensorDesc>;
+  private arena: ArenaLayoutV6;
   private weightsBuf: GPUBuffer;
   private actBuf: GPUBuffer;
   private uniBuf: GPUBuffer;
@@ -1243,10 +1290,13 @@ export class RubatoWebGpuEngineV6 {
     blob: Uint8Array,
     dataOffset: number,
     useF16: boolean,
+    arena: ArenaLayoutV6,
+    maxWorkgroupStorageBytes: number,
   ) {
     this.device = device;
     this.cfg = header.config;
     this.tensors = header.tensors;
+    this.arena = arena;
 
     const rawWeights = blob.subarray(dataOffset);
     const alignedWBytes = (rawWeights.byteLength + 15) & ~15;
@@ -1263,7 +1313,7 @@ export class RubatoWebGpuEngineV6 {
     }
 
     this.actBuf = device.createBuffer({
-      size: ACT_TOTAL_F32 * 4,
+      size: arena.ACT_TOTAL_F32 * 4,
       usage: GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_DST | GPUBufferUsage.COPY_SRC,
     });
 
@@ -1296,7 +1346,7 @@ export class RubatoWebGpuEngineV6 {
         compute: { module: device.createShaderModule({ code }), entryPoint: 'main' },
       });
 
-    this.pW8 = makePipe(buildWgslW8Linear(useF16));
+    this.pW8 = makePipe(buildWgslW8Linear(useF16, maxWorkgroupStorageBytes));
     this.pF32 = makePipe(WGSL_F32_LINEAR);
     this.pLN = makePipe(WGSL_LAYERNORM_MOD);
     this.pAttnPlain = makePipe(buildWgslFlashAttn(useF16, false));
@@ -1371,27 +1421,28 @@ export class RubatoWebGpuEngineV6 {
       for (let i = 0; i < this.cfg.critic_layers; i++) {
         cpuMatvecF32(this.cFilms[i], this.cCond, cFilmBuf.subarray(i * 2 * D_CRITIC, (i + 1) * 2 * D_CRITIC), false);
       }
-      device.queue.writeBuffer(this.actBuf, OFF_FILM_CRIT * 4, cFilmBuf);
+      device.queue.writeBuffer(this.actBuf, arena.OFF_FILM_CRIT * 4, cFilmBuf);
     } else {
       this.cCond = null;
       this.cFilms = [];
     }
 
     // Upload unconditional (z = 0) StyleFiLM tables ONCE forever!
-    this.uploadStyleFilms(new Float32Array(OPUSLIN_V6_STYLE_DIM), OFF_FILM_M_S0, OFF_FILM_P_S0, OFF_FILM_E_S0);
+    this.uploadStyleFilms(new Float32Array(OPUSLIN_V6_STYLE_DIM), arena.OFF_FILM_M_S0, arena.OFF_FILM_P_S0, arena.OFF_FILM_E_S0);
   }
 
-  static async create(blob: Uint8Array, onDeviceLost?: () => void): Promise<RubatoWebGpuEngineV6> {
+  static async create(
+    blob: Uint8Array,
+    onDeviceLost?: () => void,
+    options?: { forceF32?: boolean; maxBatch?: 2 | 4; maxWorkgroupStorageBytes?: number },
+  ): Promise<RubatoWebGpuEngineV6> {
     if (typeof navigator === 'undefined' || !('gpu' in navigator) || !navigator.gpu) {
       throw new Error('WebGPU unavailable');
     }
-    const adapter = await navigator.gpu.requestAdapter({ powerPreference: 'high-performance' });
+    const adapter =
+      (await navigator.gpu.requestAdapter({ powerPreference: 'high-performance' }).catch(() => null)) ??
+      (await navigator.gpu.requestAdapter().catch(() => null));
     if (!adapter) throw new Error('No WebGPU adapter available');
-    const useF16 = adapter.features.has('shader-f16');
-    const device = await adapter.requestDevice({
-      requiredFeatures: useF16 ? ['shader-f16'] : [],
-    });
-    if (onDeviceLost) void device.lost.then(() => onDeviceLost());
 
     const dv = new DataView(blob.buffer, blob.byteOffset, 16);
     const magic = dv.getUint32(0, true);
@@ -1401,7 +1452,52 @@ export class RubatoWebGpuEngineV6 {
     const headerJson = new TextDecoder().decode(blob.subarray(16, 16 + headerLen));
     const header = JSON.parse(headerJson) as Orv6Header;
 
-    return new RubatoWebGpuEngineV6(device, header, blob, dataOffset, useF16);
+    const limits = adapter.limits;
+    const useF16 = !options?.forceF32 && adapter.features.has('shader-f16');
+    const isMobile = typeof navigator !== 'undefined' && /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent);
+    const devMem = typeof navigator !== 'undefined' ? ((navigator as { deviceMemory?: number }).deviceMemory ?? 8) : 8;
+    const tightGpu =
+      isMobile ||
+      devMem <= 4 ||
+      limits.maxStorageBufferBindingSize < 96 * 1024 * 1024 ||
+      limits.maxBufferSize < 160 * 1024 * 1024;
+    const maxBatch: 2 | 4 = options?.maxBatch ?? (tightGpu ? 2 : 4);
+    const arena = createArenaLayoutV6(maxBatch);
+
+    const weightsBytes = ((blob.byteLength - dataOffset) + 15) & ~15;
+    const actBytes = arena.ACT_TOTAL_F32 * 4;
+    const minStorageNeed = Math.max(weightsBytes, actBytes);
+    if (limits.maxStorageBufferBindingSize < minStorageNeed || limits.maxBufferSize < minStorageNeed) {
+      throw new Error(`WebGPU buffer limit too small (${limits.maxStorageBufferBindingSize} < ${minStorageNeed})`);
+    }
+    if (limits.maxComputeInvocationsPerWorkgroup < 128 || limits.maxComputeWorkgroupStorageSize < 10240) {
+      throw new Error('WebGPU compute workgroup limit below v6 baseline');
+    }
+
+    const reqStorage = Math.min(limits.maxStorageBufferBindingSize, Math.max(minStorageNeed, 128 * 1024 * 1024));
+    const reqBuf = Math.min(limits.maxBufferSize, Math.max(minStorageNeed, 256 * 1024 * 1024));
+    const device = await adapter.requestDevice({
+      requiredFeatures: useF16 ? ['shader-f16'] : [],
+      requiredLimits: {
+        maxStorageBufferBindingSize: reqStorage,
+        maxBufferSize: reqBuf,
+      },
+    });
+    if (onDeviceLost) void device.lost.then(() => onDeviceLost());
+
+    const maxLds = Math.min(
+      device.limits.maxComputeWorkgroupStorageSize || 16384,
+      options?.maxWorkgroupStorageBytes ?? Number.MAX_SAFE_INTEGER,
+    );
+    device.pushErrorScope('validation');
+    device.pushErrorScope('out-of-memory');
+    const engine = new RubatoWebGpuEngineV6(device, header, blob, dataOffset, useF16, arena, maxLds);
+    const [oomErr, valErr] = await Promise.all([device.popErrorScope(), device.popErrorScope()]);
+    if (oomErr || valErr) {
+      engine.dispose();
+      throw new Error(`WebGPU init failed: ${(valErr ?? oomErr)?.message ?? 'unknown error'}`);
+    }
+    return engine;
   }
 
   dispose() {
@@ -1622,6 +1718,7 @@ export class RubatoWebGpuEngineV6 {
     outMuOff: number,
     computeFlowCtx: boolean,
   ) {
+    const { OFF_X, OFF_H, OFF_T1, OFF_T2, OFF_ENC_CTX, OFF_FLOW_CTX } = this.arena;
     // 1. Gather repeat-aware 288-dim note_macro directly on GPU
     this.dispUtil(pass, L * OPUSLIN_V6_MACRO_COND_DIM, 3, L, barMacroOff, OFF_NOTE_BIDX, OFF_NOTE_MACRO, M, OFF_BAR_FO);
 
@@ -1740,6 +1837,7 @@ export class RubatoWebGpuEngineV6 {
   }
 
   private encodeFlowStepPass(pass: GPUComputePassEncoder, L: number, B: number, dt: number, condOff: number, xtOff: number) {
+    const { OFF_X, OFF_H, OFF_T1, OFF_T2, OFF_FLOW_CTX, OFF_V } = this.arena;
     const D = D_MODEL;
     const H = this.cfg.flow_heads;
     const kernels = this.cfg.flow_kernels;
@@ -1775,6 +1873,7 @@ export class RubatoWebGpuEngineV6 {
   }
 
   private encodeCriticPass(pass: GPUComputePassEncoder, L: number, B: number, yOff: number, scoreSlot: number) {
+    const { OFF_X, OFF_H, OFF_T1, OFF_T2, OFF_FILM_CRIT, OFF_CRIT_IN, OFF_CRIT_TOK, OFF_CRIT_SCORES } = this.arena;
     const D = D_CRITIC; // 192
     const H = 6;
     const kernels = this.cfg.critic_kernels;
@@ -1869,16 +1968,7 @@ export class RubatoWebGpuEngineV6 {
     const barFoF32 = new Float32Array(nBars);
     for (let m = 0; m < nBars; m++) barFoF32[m] = barFirstOcc[m];
 
-    const windows: Array<[number, number]> = [];
-    if (n <= WINDOW_LEN) {
-      windows.push([0, n]);
-    } else {
-      for (let s = 0; s < n; s += WINDOW_STRIDE) {
-        const e = Math.min(n, s + WINDOW_LEN);
-        windows.push([s, e]);
-        if (e >= n) break;
-      }
-    }
+    const windows = buildOpuslinV6Windows(n);
 
     this.device.queue.writeBuffer(
       this.actBuf, OFF_BAR_IN * 4,
@@ -1932,6 +2022,11 @@ export class RubatoWebGpuEngineV6 {
     yOut: Float32Array;
     criticScore: number;
   }> {
+    const {
+      OFF_ENC_CTX, OFF_MU_S0, OFF_MU_SK,
+      OFF_FILM_M_S0, OFF_FILM_M_SK, OFF_FILM_P_S0, OFF_FILM_P_SK, OFF_FILM_E_S0, OFF_FILM_E_SK,
+      OFF_FLOW_COND, OFF_CAND_XT, OFF_CAND_Y, OFF_CRIT_SCORES,
+    } = this.arena;
     const zStyle = this.lookupProto(styleId);
     const isStyled = styleId !== 0;
     const effCfg = isStyled ? cfgScale : 1.0;
@@ -2035,6 +2130,12 @@ export class RubatoWebGpuEngineV6 {
   ): Promise<OpuslinV6RawResult> {
     const n = score.notes.length;
     if (!n) return { notes: [], pedals: [] };
+
+    const {
+      OFF_FLOW_CTX, OFF_MU_S0, OFF_MU_SK,
+      OFF_FILM_M_S0, OFF_FILM_M_SK, OFF_FILM_P_S0, OFF_FILM_P_SK, OFF_FILM_E_S0, OFF_FILM_E_SK,
+      OFF_FLOW_COND, OFF_CAND_XT, OFF_CAND_Y, OFF_CRIT_SCORES, maxBatch,
+    } = this.arena;
 
     const styleId = Math.max(0, Math.min(OPUSLIN_V6_NUM_STYLES - 1, Math.round(options?.styleId ?? 0)));
     const zStyle = this.lookupProto(styleId, options?.zStyle ?? getStyleLatentV6(styleId));
@@ -2214,13 +2315,19 @@ export class RubatoWebGpuEngineV6 {
         );
       }
 
-      // Batched Best-of-K Flow + Batched CriticV6 (reads weights ONCE across all K trajectories!)
-      for (let s = 0; s < flowSteps; s++) {
-        this.encodeFlowStepPass(pass, L, bestOf, ts[s + 1] - ts[s], OFF_FLOW_COND + s * FLOW_COND_STRIDE, OFF_CAND_XT);
-      }
-      this.dispUtil(pass, bestOf * xtLen, 8, L, activeMuOff, OFF_MU_S0, OFF_CAND_XT, OFF_CAND_Y, useCfg ? 1 : 0, priorCfg, bestOf);
-      if (bestOf > 1 && this.cfg.has_critic) {
-        this.encodeCriticPass(pass, L, bestOf, OFF_CAND_Y, 0);
+      // Batched Best-of-K Flow + Batched CriticV6 (chunks by `maxBatch` on compact mobile arenas:
+      // 4-way on desktop, 2x2 on 35 MiB mobile GPUs — 100% identical Best-of-4 quality!)
+      for (let bOff = 0; bOff < bestOf; bOff += maxBatch) {
+        const chunkB = Math.min(maxBatch, bestOf - bOff);
+        const xtBase = OFF_CAND_XT + bOff * xtLen;
+        const yBase = OFF_CAND_Y + bOff * xtLen;
+        for (let s = 0; s < flowSteps; s++) {
+          this.encodeFlowStepPass(pass, L, chunkB, ts[s + 1] - ts[s], OFF_FLOW_COND + s * FLOW_COND_STRIDE, xtBase);
+        }
+        this.dispUtil(pass, chunkB * xtLen, 8, L, activeMuOff, OFF_MU_S0, xtBase, yBase, useCfg ? 1 : 0, priorCfg, chunkB);
+        if (bestOf > 1 && this.cfg.has_critic) {
+          this.encodeCriticPass(pass, L, chunkB, yBase, bOff);
+        }
       }
 
       pass.end();
@@ -2322,7 +2429,8 @@ export class RubatoWebGpuEngineV6 {
           const { performance: pPerf, writtenDurArr: pDur } = decodeOpuslinV6Performance(
             score, partialPred, spans, features, globalTempoBias, barFeatures, nBars, styleId,
           );
-          options.onPartial(Object.assign(pPerf, { _pred12: partialPred, _writtenDurArr: pDur }), wIdx + 1, windows.length, end);
+          const safePrefixNotes = wIdx === 0 ? end : start;
+          options.onPartial(Object.assign(pPerf, { _pred12: partialPred, _writtenDurArr: pDur }), wIdx + 1, windows.length, safePrefixNotes);
         }
         continue;
       }

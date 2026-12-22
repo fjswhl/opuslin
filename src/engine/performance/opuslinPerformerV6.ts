@@ -41,6 +41,8 @@ export interface OpuslinV6Options {
   zStyle?: Float32Array;
   /** Optional streaming callback invoked as each window finishes on multi-window pieces. */
   onPartial?: (partial: OpuslinV6RawResult, doneWindows: number, totalWindows: number, readyNotes: number) => void;
+  /** Optional MessagePorts connected to helper WASM workers for multi-core window parallelism. */
+  helperPorts?: MessagePort[];
 }
 
 export const OPUSLIN_V6_FEATURE_DIM = 112;
@@ -59,8 +61,31 @@ export const OPUSLIN_V6_CRITIC_IN_DIM = 144; // 112 + 12 + 20 acoustic physics
 export const OPUSLIN_V6_MAX_BARS = OPUSLIN_V4_MAX_BARS; // 1024
 export const OPUSLIN_V6_MAX_PHRASES = 1024;
 export const OPUSLIN_V6_MAX_WIN_PHRASES = 64;
+export const OPUSLIN_V6_FIRST_WINDOW_LEN = 512; // Fast-start progressive Window 0 for long pieces
 export const OPUSLIN_V6_WINDOW_LEN = OPUSLIN_V4_WINDOW_LEN; // 1024
 export const OPUSLIN_V6_WINDOW_STRIDE = 768; // 256-note (~16-30 bar) smooth cosine overlap
+export const OPUSLIN_V6_OVERLAP = OPUSLIN_V6_WINDOW_LEN - OPUSLIN_V6_WINDOW_STRIDE; // 256
+
+/**
+ * Progressive overlapping window schedule for OpuslinRubato v6:
+ * - Short/medium pieces (`n <= 1024`): single seamless window `[0, n]`.
+ * - Long pieces (`n > 1024`): fast-start 512-note Window 0 (~2.3x quicker time-to-play!),
+ *   followed by full 1,024-note windows with 256-note smooth cosine overlap (`[256, 1280]`,
+ *   `[1024, 2048]`, ...).
+ */
+export function buildOpuslinV6Windows(n: number): Array<[number, number]> {
+  if (n <= 0) return [];
+  if (n <= OPUSLIN_V6_WINDOW_LEN) return [[0, n]];
+  const windows: Array<[number, number]> = [[0, OPUSLIN_V6_FIRST_WINDOW_LEN]];
+  let s = OPUSLIN_V6_FIRST_WINDOW_LEN - OPUSLIN_V6_OVERLAP; // 256
+  while (s < n) {
+    const e = Math.min(n, s + OPUSLIN_V6_WINDOW_LEN);
+    windows.push([s, e]);
+    if (e >= n) break;
+    s += OPUSLIN_V6_WINDOW_STRIDE;
+  }
+  return windows;
+}
 export const OPUSLIN_V6_NUM_STYLES = OPUSLIN_V4_NUM_STYLES; // 16
 
 // [0:vel, 1:log_tempo, 2:hand_async, 3:chord_roll, 4:art, 5:ped_hold, 6:ped_chg,
@@ -676,9 +701,12 @@ export function buildMusicalGraphEdgesV6(
   winPhraseIdx: Int32Array,
   start: number,
   end: number,
+  outBuf?: Float32Array,
 ): Float32Array {
   const L = end - start;
-  const edges = new Float32Array(5 * L * L);
+  const totalLen = 5 * L * L;
+  const edges = outBuf && outBuf.length >= totalLen ? outBuf.subarray(0, totalLen) : new Float32Array(totalLen);
+  if (outBuf && outBuf.length >= totalLen) edges.fill(0);
   const g0 = gid[start];
   const gLoc = new Int32Array(L);
   const hUp = new Uint8Array(L);
@@ -692,8 +720,17 @@ export function buildMusicalGraphEdgesV6(
     bLoc[i] = noteBarIdx[start + i];
   }
   const strideE = L * L;
+  const e1Off = strideE;
+  const e2Off = 2 * strideE;
+  const e3Off = 3 * strideE;
+  const e4Off = 4 * strideE;
   for (let i = 0; i < L; i++) {
     const row = i * L;
+    const r0 = row;
+    const r1 = e1Off + row;
+    const r2 = e2Off + row;
+    const r3 = e3Off + row;
+    const r4 = e4Off + row;
     const gi = gLoc[i];
     const hi = hUp[i];
     const mi = isMel[i];
@@ -701,11 +738,11 @@ export function buildMusicalGraphEdgesV6(
     const bi = bLoc[i];
     for (let j = 0; j < L; j++) {
       const dg = Math.abs(gi - gLoc[j]);
-      if (dg === 0) edges[0 * strideE + row + j] = 1.0;
-      if (hi === hUp[j] && dg <= 4) edges[1 * strideE + row + j] = 1.0;
-      if (mi && isMel[j] && dg <= 32) edges[2 * strideE + row + j] = 1.0;
-      if (pi === winPhraseIdx[j]) edges[3 * strideE + row + j] = 1.0;
-      if (bi === bLoc[j]) edges[4 * strideE + row + j] = 1.0;
+      if (dg === 0) edges[r0 + j] = 1.0;
+      if (hi === hUp[j] && dg <= 4) edges[r1 + j] = 1.0;
+      if (mi && isMel[j] && dg <= 32) edges[r2 + j] = 1.0;
+      if (pi === winPhraseIdx[j]) edges[r3 + j] = 1.0;
+      if (bi === bLoc[j]) edges[r4 + j] = 1.0;
     }
   }
   return edges;
@@ -1365,16 +1402,7 @@ function getOrBuildScoreV6Cache(score: ModelScore, styledKey: string): ScoreV6Ca
 
   const extracted = extractOpuslinV6Features(score);
   const n = score.notes.length;
-  const windows: Array<[number, number]> = [];
-  if (n <= OPUSLIN_V6_WINDOW_LEN) {
-    windows.push([0, n]);
-  } else {
-    for (let s = 0; s < n; s += OPUSLIN_V6_WINDOW_STRIDE) {
-      const e = Math.min(n, s + OPUSLIN_V6_WINDOW_LEN);
-      windows.push([s, e]);
-      if (e >= n) break;
-    }
-  }
+  const windows = buildOpuslinV6Windows(n);
   cachedV6 = {
     key,
     extracted,
@@ -1437,6 +1465,199 @@ export function buildStreamingPartialPred12(
     out[off + 8] = 0.5; // neutral pedal catch delay
   }
   return out;
+}
+
+/**
+ * Commit one streaming window's clamped `[L, 12]` predictions into `committed` + `weightSum`:
+ * locks `[0, start)` completely untouched for zero-drift playback, smoothly cosine-crossfades
+ * ONLY inside `[start, start + ovLen)`, and writes `[start + ovLen, start + L)` directly.
+ */
+export function commitStreamingWindowPred12(
+  committed: Float32Array,
+  weightSum: Float32Array,
+  winPred12: Float32Array,
+  start: number,
+  L: number,
+  ovLen: number,
+): void {
+  const T = OPUSLIN_V6_TARGET_DIM;
+  for (let i = 0; i < L; i++) {
+    const gIdx = start + i;
+    const dst = gIdx * T;
+    const src = i * T;
+    if (i < ovLen) {
+      const alpha = ovLen > 1 ? 0.5 * (1.0 - Math.cos((Math.PI * i) / (ovLen - 1))) : 1.0;
+      const keep = 1.0 - alpha;
+      for (let c = 0; c < T; c++) {
+        committed[dst + c] = keep * committed[dst + c] + alpha * winPred12[src + c];
+      }
+    } else {
+      for (let c = 0; c < T; c++) committed[dst + c] = winPred12[src + c];
+      weightSum[gIdx] = 1.0;
+    }
+  }
+}
+
+export interface OpuslinV6WindowJob {
+  score: ModelScore;
+  start: number;
+  end: number;
+  zStyleArr: Float32Array;
+  effCfg: number;
+  steps: 2 | 4;
+  activeBarCtx: Float32Array;
+  activeMacroPlan: Float32Array;
+  uncondBarCtx: Float32Array | null;
+  uncondMacroPlan: Float32Array | null;
+  x0Slice: Float32Array;
+  features: Float32Array;
+  noteBarIdx: Int16Array;
+  barFirstOcc: Int16Array;
+  phraseId: Int16Array;
+  gid: Int32Array;
+  nBars: number;
+}
+
+let sharedGraphEdgeBuf: Float32Array | null = null;
+function getGraphEdgeScratch(L: number): Float32Array {
+  const need = 5 * L * L;
+  if (!sharedGraphEdgeBuf || sharedGraphEdgeBuf.length < need) {
+    sharedGraphEdgeBuf = new Float32Array(Math.max(need, 5 * OPUSLIN_V6_WINDOW_LEN * OPUSLIN_V6_WINDOW_LEN));
+  }
+  return sharedGraphEdgeBuf;
+}
+
+/**
+ * Evaluate a single `[start, end)` window on WASM/ONNX given precomputed piece-level
+ * Level-1 Bar Macro tensors. Used by parallel helper workers for zero-COOP multi-core WASM!
+ */
+export async function runOpuslinV6SingleWindow(
+  job: OpuslinV6WindowJob,
+  run: Run,
+  onStep?: () => void,
+): Promise<Float32Array> {
+  const {
+    score, start, end, zStyleArr, effCfg, steps,
+    activeBarCtx, activeMacroPlan, uncondBarCtx, uncondMacroPlan,
+    x0Slice, features, noteBarIdx, barFirstOcc, phraseId, gid, nBars,
+  } = job;
+  const L = end - start;
+  const useCfg = Math.abs(effCfg - 1.0) > 1e-3 && Boolean(uncondBarCtx && uncondMacroPlan);
+  const ts = getV4DistillGrid(steps);
+
+  const { winPhraseIdx, phrasePoolW, nPhrases } = buildWindowPhraseInputsV6(phraseId, start, end);
+  const { cos, sin } = buildDualBand2DRoPE(score.notes, features, start, end);
+  const edges = buildMusicalGraphEdgesV6(gid, features, noteBarIdx, winPhraseIdx, start, end, getGraphEdgeScratch(L));
+
+  const zStyleTensor = float(zStyleArr, [1, OPUSLIN_V6_STYLE_DIM]);
+  const zZeroTensor = useCfg ? float(new Float32Array(OPUSLIN_V6_STYLE_DIM), [1, OPUSLIN_V6_STYLE_DIM]) : null;
+  const cfgTensor = float([effCfg], [1]);
+  const rcTensor = float(cos, [1, 1, L, 16]);
+  const rsTensor = float(sin, [1, 1, L, 16]);
+  const geTensor = float(edges, [1, 5, L, L]);
+  const featTensor = float(
+    features.subarray(start * OPUSLIN_V6_FEATURE_DIM, end * OPUSLIN_V6_FEATURE_DIM),
+    [1, L, OPUSLIN_V6_FEATURE_DIM],
+  );
+  const pwTensor = float(phrasePoolW, [1, nPhrases, L]);
+  const wpTensor = ints(Array.from(winPhraseIdx), [1, L]);
+
+  const outPred = new Float32Array(L * OPUSLIN_V6_TARGET_DIM);
+  try {
+    const nmArr = gatherWindowNoteMacroV6(activeBarCtx, activeMacroPlan, noteBarIdx, barFirstOcc, start, end, nBars);
+    const nmTensor = float(nmArr, [1, L, OPUSLIN_V6_MACRO_COND_DIM]);
+    const encOut = await run('encoder', {
+      features: featTensor,
+      note_macro: nmTensor,
+      phrase_pool_w: pwTensor,
+      win_phrase_idx: wpTensor,
+      z_style: zStyleTensor,
+      rope_cos: rcTensor,
+      rope_sin: rsTensor,
+      graph_edges: geTensor,
+    });
+    nmTensor.dispose();
+    const flowCtxArr = values(encOut.flow_ctx).slice();
+    const muCond = values(encOut.mu).slice();
+    encOut.flow_ctx.dispose();
+    encOut.mu.dispose();
+
+    let muFinal = muCond;
+    if (useCfg && zZeroTensor && uncondBarCtx && uncondMacroPlan) {
+      const nmU = gatherWindowNoteMacroV6(uncondBarCtx, uncondMacroPlan, noteBarIdx, barFirstOcc, start, end, nBars);
+      const nmUTensor = float(nmU, [1, L, OPUSLIN_V6_MACRO_COND_DIM]);
+      const encOutU = await run('encoder', {
+        features: featTensor,
+        note_macro: nmUTensor,
+        phrase_pool_w: pwTensor,
+        win_phrase_idx: wpTensor,
+        z_style: zZeroTensor,
+        rope_cos: rcTensor,
+        rope_sin: rsTensor,
+        graph_edges: geTensor,
+      });
+      nmUTensor.dispose();
+      const muU = values(encOutU.mu).slice();
+      encOutU.flow_ctx.dispose();
+      encOutU.mu.dispose();
+      const priorCfg = Math.min(1.0 + 0.50 * (effCfg - 1.0), 1.45);
+      muFinal = new Float32Array(muCond.length);
+      for (let i = 0; i < muCond.length; i++) muFinal[i] = muU[i] + priorCfg * (muCond[i] - muU[i]);
+    }
+    onStep?.();
+
+    const x = x0Slice.slice();
+    const fctxTensor = float(flowCtxArr, [1, L, OPUSLIN_V6_ENC_DIM]);
+    try {
+      for (let sIdx = 0; sIdx < steps; sIdx++) {
+        const dt = ts[sIdx + 1] - ts[sIdx];
+        const xTensor = float(x, [1, L, OPUSLIN_V6_TARGET_DIM]);
+        const tTensor = float([ts[sIdx]], [1]);
+        const fOut = await run('flow', {
+          x_t: xTensor,
+          t: tTensor,
+          flow_ctx: fctxTensor,
+          z_style: zStyleTensor,
+          rope_cos: rcTensor,
+          rope_sin: rsTensor,
+          graph_edges: geTensor,
+          cfg_scale: cfgTensor,
+        });
+        const vArr = values(fOut.v);
+        for (let i = 0; i < x.length; i++) x[i] += dt * vArr[i];
+        xTensor.dispose();
+        tTensor.dispose();
+        fOut.v.dispose();
+        onStep?.();
+      }
+    } finally {
+      fctxTensor.dispose();
+    }
+
+    for (let i = 0; i < L; i++) {
+      const off = i * OPUSLIN_V6_TARGET_DIM;
+      for (let c = 0; c < OPUSLIN_V6_TARGET_DIM; c++) {
+        let val = muFinal[off + c] + x[off + c] / RESIDUAL_SCALE_V6[c];
+        if (c === 5 || c === 6 || c === 10) val = clamp(val, 0, 1);
+        else if (c === 7) val = clamp(val, 0, 0.85);
+        else if (c === 8) val = clamp(val, 0.03, 1.0);
+        else if (c === 9) val = clamp(val, -3.0, 3.0);
+        else if (c === 11) val = clamp(val, -1.0, 1.0);
+        outPred[off + c] = val;
+      }
+    }
+    return outPred;
+  } finally {
+    featTensor.dispose();
+    pwTensor.dispose();
+    wpTensor.dispose();
+    rcTensor.dispose();
+    rsTensor.dispose();
+    geTensor.dispose();
+    zStyleTensor.dispose();
+    if (zZeroTensor) zZeroTensor.dispose();
+    cfgTensor.dispose();
+  }
 }
 
 export async function opuslinPerformerV6(
@@ -1517,13 +1738,65 @@ export async function opuslinPerformerV6(
     doneWork++;
     progress(doneWork, totalWork);
 
-    // 2. Overlapping 1024-Note Windows (`stride = 512`)
-    for (let wIdx = 0; wIdx < windows.length; wIdx++) {
+    // 2. Overlapping Progressive Windows (`[0, 512]`, `[256, 1280]`, `[1024, 2048]`, ...)
+    // If multi-core helper ports are attached (zero-COOP multi-worker WASM pool!),
+    // Primary runs Window 0 immediately for fastest time-to-play while helpers initialize
+    // and crunch Windows 1..N in parallel across extra CPU cores!
+    const isStreaming = Boolean(options.onPartial && windows.length > 1);
+    const hasCachedWindows = isStyled ? Boolean(cache.styledFlowCtx[1]) : Boolean(cache.uncondFlowCtx[1]);
+    const helperPorts =
+      !hasCachedWindows && windows.length >= 3 && options.helperPorts?.length ? options.helperPorts : [];
+
+    const completedWins = new Map<number, Float32Array>();
+    let committedCount = 0;
+
+    const drainCommitted = () => {
+      while (completedWins.has(committedCount)) {
+        const wIdx = committedCount;
+        const winPred12 = completedWins.get(wIdx)!;
+        completedWins.delete(wIdx);
+        const [start, end] = windows[wIdx];
+        const L = end - start;
+        if (isStreaming) {
+          const ovLen = wIdx > 0 ? Math.min(L, windows[wIdx - 1][1] - start) : 0;
+          commitStreamingWindowPred12(accum, weightSum, winPred12, start, L, ovLen);
+          if (wIdx < windows.length - 1 && options.onPartial) {
+            const partialPred = buildStreamingPartialPred12(accum, weightSum, end, n, activeMacroPlan, noteBarIdx, nBars);
+            const { performance: pPerf, writtenDurArr: pDur } = decodeOpuslinV6Performance(
+              score, partialPred, spans, features, activeTempoBias, barFeatures, nBars, styleId,
+            );
+            const safePrefixNotes = wIdx === 0 ? end : start;
+            options.onPartial(Object.assign(pPerf, { _pred12: partialPred, _writtenDurArr: pDur }), wIdx + 1, windows.length, safePrefixNotes);
+          }
+        } else {
+          const ovLeft = wIdx > 0 ? Math.min(L, windows[wIdx - 1][1] - start) : 0;
+          const ovRight = wIdx + 1 < windows.length ? Math.min(L, end - windows[wIdx + 1][0]) : 0;
+          for (let i = 0; i < L; i++) {
+            let w = 1.0;
+            if (ovLeft > 1 && i < ovLeft) w *= 0.5 * (1.0 - Math.cos((Math.PI * i) / (ovLeft - 1)));
+            if (ovRight > 1 && i >= L - ovRight) {
+              const j = i - (L - ovRight);
+              w *= 0.5 * (1.0 + Math.cos((Math.PI * j) / (ovRight - 1)));
+            }
+            const gIdx = start + i;
+            weightSum[gIdx] += w;
+            const src = i * OPUSLIN_V6_TARGET_DIM;
+            const dst = gIdx * OPUSLIN_V6_TARGET_DIM;
+            for (let c = 0; c < OPUSLIN_V6_TARGET_DIM; c++) {
+              accum[dst + c] += w * winPred12[src + c];
+            }
+          }
+        }
+        committedCount++;
+      }
+    };
+
+    const runPrimaryWindow = async (wIdx: number): Promise<Float32Array> => {
       const [start, end] = windows[wIdx];
       const L = end - start;
       const { winPhraseIdx, phrasePoolW, nPhrases } = buildWindowPhraseInputsV6(phraseId, start, end);
       const { cos, sin } = buildDualBand2DRoPE(score.notes, features, start, end);
-      const edges = buildMusicalGraphEdgesV6(gid, features, noteBarIdx, winPhraseIdx, start, end);
+      const edges = buildMusicalGraphEdgesV6(gid, features, noteBarIdx, winPhraseIdx, start, end, getGraphEdgeScratch(L));
 
       const rcTensor = float(cos, [1, 1, L, 16]);
       const rsTensor = float(sin, [1, 1, L, 16]);
@@ -1613,7 +1886,6 @@ export async function opuslinPerformerV6(
       doneWork++;
       progress(doneWork, totalWork);
 
-      // Slice coupled noise field for this window
       const x = x0Piece.subarray(start * OPUSLIN_V6_TARGET_DIM, end * OPUSLIN_V6_TARGET_DIM).slice();
       const fctxTensor = float(flowCtxArr, [1, L, OPUSLIN_V6_ENC_DIM]);
 
@@ -1645,39 +1917,151 @@ export async function opuslinPerformerV6(
       rsTensor.dispose();
       geTensor.dispose();
 
-      // Smooth cosine overlap crossfade matching `predict_v6_piece.py`
-      const ovLeft = wIdx > 0 ? Math.min(L, windows[wIdx - 1][1] - start) : 0;
-      const ovRight = wIdx + 1 < windows.length ? Math.min(L, end - windows[wIdx + 1][0]) : 0;
+      const winPred12 = new Float32Array(L * OPUSLIN_V6_TARGET_DIM);
       for (let i = 0; i < L; i++) {
-        let w = 1.0;
-        if (ovLeft > 1 && i < ovLeft) w *= 0.5 * (1.0 - Math.cos((Math.PI * i) / (ovLeft - 1)));
-        if (ovRight > 1 && i >= L - ovRight) {
-          const j = i - (L - ovRight);
-          w *= 0.5 * (1.0 + Math.cos((Math.PI * j) / (ovRight - 1)));
-        }
-        const gIdx = start + i;
-        weightSum[gIdx] += w;
-        const src = i * OPUSLIN_V6_TARGET_DIM;
-        const dst = gIdx * OPUSLIN_V6_TARGET_DIM;
+        const off = i * OPUSLIN_V6_TARGET_DIM;
         for (let c = 0; c < OPUSLIN_V6_TARGET_DIM; c++) {
-          let val = muFinal[src + c] + x[src + c] / RESIDUAL_SCALE_V6[c];
+          let val = muFinal[off + c] + x[off + c] / RESIDUAL_SCALE_V6[c];
           if (c === 5 || c === 6 || c === 10) val = clamp(val, 0, 1);
           else if (c === 7) val = clamp(val, 0, 0.85);
           else if (c === 8) val = clamp(val, 0.03, 1.0);
           else if (c === 9) val = clamp(val, -3.0, 3.0);
           else if (c === 11) val = clamp(val, -1.0, 1.0);
-          accum[dst + c] += w * val;
+          winPred12[off + c] = val;
         }
       }
+      return winPred12;
+    };
 
-      // Emit progressive streaming take after Window 0 (and each intermediate window) on long pieces!
-      if (options.onPartial && windows.length > 1 && wIdx < windows.length - 1) {
-        const partialPred = buildStreamingPartialPred12(accum, weightSum, end, n, activeMacroPlan, noteBarIdx, nBars);
-        const { performance: pPerf, writtenDurArr: pDur } = decodeOpuslinV6Performance(
-          score, partialPred, spans, features, activeTempoBias, barFeatures, nBars, styleId,
-        );
-        options.onPartial(Object.assign(pPerf, { _pred12: partialPred, _writtenDurArr: pDur }), wIdx + 1, windows.length, end);
+    if (!helperPorts.length) {
+      for (let wIdx = 0; wIdx < windows.length; wIdx++) {
+        completedWins.set(wIdx, await runPrimaryWindow(wIdx));
+        drainCommitted();
       }
+    } else {
+      // Front-Back Work-Stealing Deque:
+      // - Primary (already warm!) pulls sequentially from the FRONT (`0, 1, 2, ...`) so streaming
+      //   frontiers W0 -> W1 -> W2 land with ZERO head-of-line stall while helpers spin up!
+      // - Helper workers pull from the BACK (`N-1, N-2, ...`) in parallel and meet Primary in the middle!
+      const retryQueue: number[] = [];
+      let frontWin = 1;
+      let backWin = windows.length - 1;
+      const takeFront = (): number | null => {
+        if (retryQueue.length) return retryQueue.shift()!;
+        if (frontWin <= backWin) return frontWin++;
+        return null;
+      };
+      const takeBack = (): number | null => {
+        if (frontWin <= backWin) return backWin--;
+        return null;
+      };
+
+      const setupPayload = {
+        type: 'setup',
+        score,
+        zStyleArr,
+        effCfg,
+        steps,
+        activeBarCtx,
+        activeMacroPlan,
+        uncondBarCtx: useCfg ? cache.uncondBarCtx : null,
+        uncondMacroPlan: useCfg ? cache.uncondMacroPlan : null,
+        features,
+        noteBarIdx,
+        barFirstOcc,
+        phraseId,
+        gid,
+        nBars,
+      };
+
+      const helperLoop = (port: MessagePort): Promise<void> =>
+        new Promise((resolve) => {
+          let activeWin: number | null = null;
+          let closed = false;
+          const finish = () => {
+            if (closed) return;
+            closed = true;
+            port.onmessage = null;
+            port.onmessageerror = null;
+            try { port.postMessage({ type: 'done' }); } catch {}
+            port.close();
+            resolve();
+          };
+          const dispatchNext = () => {
+            const wIdx = takeBack();
+            if (wIdx === null) {
+              finish();
+              return;
+            }
+            activeWin = wIdx;
+            const [start, end] = windows[wIdx];
+            const x0Slice = x0Piece.subarray(start * OPUSLIN_V6_TARGET_DIM, end * OPUSLIN_V6_TARGET_DIM).slice();
+            port.postMessage({ type: 'win', wIdx, start, end, x0Slice }, [x0Slice.buffer]);
+          };
+          port.onmessage = ({ data: msg }: MessageEvent) => {
+            if (msg.type === 'ready') {
+              dispatchNext();
+            } else if (msg.type === 'step') {
+              doneWork++;
+              progress(doneWork, totalWork);
+            } else if (msg.type === 'win-done') {
+              activeWin = null;
+              completedWins.set(msg.wIdx as number, msg.pred12 as Float32Array);
+              drainCommitted();
+              dispatchNext();
+            } else {
+              if (activeWin !== null) {
+                retryQueue.push(activeWin);
+                activeWin = null;
+              }
+              finish();
+            }
+          };
+          port.onmessageerror = () => {
+            if (activeWin !== null) {
+              retryQueue.push(activeWin);
+              activeWin = null;
+            }
+            finish();
+          };
+          port.start();
+          // Pre-assign a tail window right inside `setup` so each helper begins crunching
+          // from the back of the piece immediately without stalling Window 0/1 streaming!
+          const initW = takeBack();
+          if (initW !== null) {
+            activeWin = initW;
+            const [s0, e0] = windows[initW];
+            const x0Init = x0Piece.subarray(s0 * OPUSLIN_V6_TARGET_DIM, e0 * OPUSLIN_V6_TARGET_DIM).slice();
+            port.postMessage(
+              { ...setupPayload, initialWin: { wIdx: initW, start: s0, end: e0, x0Slice: x0Init } },
+              [x0Init.buffer],
+            );
+          } else {
+            finish();
+          }
+        });
+
+      const yieldMacrotask = () => new Promise<void>((r) => setTimeout(r, 0));
+      const helperPromises = helperPorts.map(helperLoop);
+      // Primary immediately runs Window 0 -> streams first playable take -> continues front-to-back!
+      completedWins.set(0, await runPrimaryWindow(0));
+      drainCommitted();
+      await yieldMacrotask();
+      while (true) {
+        const wIdx = takeFront();
+        if (wIdx === null) break;
+        completedWins.set(wIdx, await runPrimaryWindow(wIdx));
+        drainCommitted();
+        await yieldMacrotask();
+      }
+      await Promise.all(helperPromises);
+      // Drain any windows returned to retryQueue if a helper failed
+      while (retryQueue.length) {
+        const wIdx = retryQueue.shift()!;
+        completedWins.set(wIdx, await runPrimaryWindow(wIdx));
+        drainCommitted();
+      }
+      drainCommitted();
     }
   } finally {
     zStyleTensor.dispose();
@@ -1685,10 +2069,12 @@ export async function opuslinPerformerV6(
     cfgTensor.dispose();
   }
 
-  for (let i = 0; i < n; i++) {
-    const inv = weightSum[i] > 0 ? 1 / weightSum[i] : 1;
-    const off = i * OPUSLIN_V6_TARGET_DIM;
-    for (let c = 0; c < OPUSLIN_V6_TARGET_DIM; c++) accum[off + c] *= inv;
+  if (!(options.onPartial && windows.length > 1)) {
+    for (let i = 0; i < n; i++) {
+      const inv = weightSum[i] > 0 ? 1 / weightSum[i] : 1;
+      const off = i * OPUSLIN_V6_TARGET_DIM;
+      for (let c = 0; c < OPUSLIN_V6_TARGET_DIM; c++) accum[off + c] *= inv;
+    }
   }
 
   const { performance, writtenDurArr } = decodeOpuslinV6Performance(

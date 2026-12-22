@@ -405,7 +405,7 @@ export class StudioGrandPianoPlayer {
       force ||
       this.cachedOriginMs === null ||
       (calibrated && !this.originSpeakerCalibrated) ||
-      Math.abs(originMs - this.cachedOriginMs) > 10
+      Math.abs(originMs - this.cachedOriginMs) > 32
     ) {
       this.cachedOriginMs = originMs;
       if (calibrated) this.originSpeakerCalibrated = true;

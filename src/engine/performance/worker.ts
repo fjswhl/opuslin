@@ -1,6 +1,11 @@
 import { unpackAsset } from '../assetPacks';
 import graphs from './graphs.json';
-import { finalizeOpuslinV6Pedals, type OpuslinV6RawResult } from './opuslinPerformerV6';
+import {
+  finalizeOpuslinV6Pedals,
+  runOpuslinV6SingleWindow,
+  type OpuslinV6RawResult,
+  type OpuslinV6WindowJob,
+} from './opuslinPerformerV6';
 import { applyWrittenPedals } from './pedaling';
 import { generator, loadGraphs, ModelPackError, watchGpuDevice, type Run } from './runtime';
 import { predict } from './predict';
@@ -60,7 +65,67 @@ function getRubatoWebGpu(progress: Progress): Promise<ActiveRubatoGpu> {
 
 const send = (data: Update) => self.postMessage(data);
 
+function attachRubatoWindowHelper(port: MessagePort) {
+  let pieceSetup: Omit<OpuslinV6WindowJob, 'start' | 'end' | 'x0Slice'> | null = null;
+  let helperRun: Promise<Run> | null = null;
+  const getHelperRun = () =>
+    (helperRun ??= loadGraphs('rubato', 'WASM', () => {}, undefined, ['rubato-encoder', 'rubato-flow']));
+
+  port.onmessage = async ({ data: msg }: MessageEvent) => {
+    try {
+      if (msg.type === 'setup') {
+        pieceSetup = {
+          score: msg.score,
+          zStyleArr: msg.zStyleArr,
+          effCfg: msg.effCfg,
+          steps: msg.steps,
+          activeBarCtx: msg.activeBarCtx,
+          activeMacroPlan: msg.activeMacroPlan,
+          uncondBarCtx: msg.uncondBarCtx,
+          uncondMacroPlan: msg.uncondMacroPlan,
+          features: msg.features,
+          noteBarIdx: msg.noteBarIdx,
+          barFirstOcc: msg.barFirstOcc,
+          phraseId: msg.phraseId,
+          gid: msg.gid,
+          nBars: msg.nBars,
+        };
+        await getHelperRun();
+        if (msg.initialWin) {
+          const run = await getHelperRun();
+          const iw = msg.initialWin;
+          const pred12 = await runOpuslinV6SingleWindow(
+            { ...pieceSetup, start: iw.start, end: iw.end, x0Slice: iw.x0Slice },
+            run,
+            () => port.postMessage({ type: 'step' }),
+          );
+          port.postMessage({ type: 'win-done', wIdx: iw.wIdx, pred12 }, [pred12.buffer]);
+        } else {
+          port.postMessage({ type: 'ready' });
+        }
+      } else if (msg.type === 'win' && pieceSetup) {
+        const run = await getHelperRun();
+        const pred12 = await runOpuslinV6SingleWindow(
+          { ...pieceSetup, start: msg.start, end: msg.end, x0Slice: msg.x0Slice },
+          run,
+          () => port.postMessage({ type: 'step' }),
+        );
+        port.postMessage({ type: 'win-done', wIdx: msg.wIdx, pred12 }, [pred12.buffer]);
+      } else if (msg.type === 'done') {
+        port.close();
+      }
+    } catch (error) {
+      port.postMessage({ type: 'win-error', message: String(error instanceof Error ? error.message : error) });
+    }
+  };
+  port.start();
+}
+
 self.onmessage = async ({ data }: MessageEvent<WorkerMessage>) => {
+  if ('helperPort' in data) {
+    attachRubatoWindowHelper(data.helperPort);
+    return;
+  }
   const id = data.id;
   if ('prewarmModel' in data) {
     try {
@@ -121,6 +186,7 @@ self.onmessage = async ({ data }: MessageEvent<WorkerMessage>) => {
             send({ id, status: 'partial', output: partial, doneWindows, totalWindows, readyNotes });
           }
         : undefined,
+      data.helperPorts,
     );
     send({ id, status: 'result', output });
   } catch (error) {

@@ -608,7 +608,7 @@ export const useStudioStore = create<StudioState>((set, get) => {
         pianoPlayer.hotReplaceNotes(notes, duration, warp);
       }
     },
-    patchActivePerformance: (performance, readyNotes) => {
+    patchActivePerformance: (performance, safePrefixNotes) => {
       const st = get();
       const tk = st.takes.find((t) => t.id === st.activeTakeId);
       if (!tk?.virtuoso || !st.scoreMidi || tk.finalMidi) return;
@@ -618,8 +618,8 @@ export const useStudioStore = create<StudioState>((set, get) => {
       set({ takes: st.takes.map((t) => (t.id === tk.id ? { ...t, ...rendered } : t)) });
       if (st.activeTrack === 'final_restored' && !st.liveActive) {
         const safeSec =
-          readyNotes !== undefined && readyNotes > 256
-            ? performance.notes[Math.min(performance.notes.length - 1, readyNotes - 256)]?.s
+          safePrefixNotes !== undefined && safePrefixNotes > 0
+            ? performance.notes[Math.min(performance.notes.length - 1, safePrefixNotes)]?.s
             : undefined;
         pianoPlayer.hotReplaceNotes(rendered.restoredNotes, rendered.restoredDuration, undefined, safeSec);
       }
@@ -1128,7 +1128,9 @@ export const useStudioStore = create<StudioState>((set, get) => {
         }));
 
         if (preserveStreamPos) {
-          pianoPlayer.hotReplaceNotes(takes[0].restoredNotes, takes[0].restoredDuration, undefined, takes[0].restoredDuration);
+          const finalSafeIdx = Math.max(0, takes[0].restoredNotes.length - 1024);
+          const finalSafeSec = takes[0].restoredNotes[finalSafeIdx]?.s;
+          pianoPlayer.hotReplaceNotes(takes[0].restoredNotes, takes[0].restoredDuration, undefined, finalSafeSec);
         } else {
           pianoPlayer.setTrack(takes[0].restoredNotes, takes[0].restoredDuration);
           pianoPlayer.seek(0);

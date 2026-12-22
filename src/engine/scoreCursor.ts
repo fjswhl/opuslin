@@ -6,15 +6,18 @@ const MIN_SEGMENT_SEC = 0.002;
 
 // Shared skew between document.timeline.currentTime and rAF frameTime (both
 // sampled at vsync start), avoiding main-thread frame-stall bias on row switches.
+// WebKit/iOS Safari (especially 120Hz ProMotion) quantizes rAF vs timeline clocks
+// by 4–16 ms, so snap near-zero jitter (< 25 ms) straight to 0 to keep WAAPI
+// permanently off the main thread on the GPU compositor!
+const SKEW_DEADBAND_MS = 25;
 let measuredTimelineSkewMs: number | null = null;
 
 function resolveTimelineSkew(tlNow: number, frameTime?: number): number {
   if (frameTime !== undefined && Number.isFinite(frameTime) && frameTime > 0) {
-    const sample = tlNow - frameTime;
-    if (measuredTimelineSkewMs === null || Math.abs(sample - measuredTimelineSkewMs) > 20) {
+    const raw = tlNow - frameTime;
+    const sample = Math.abs(raw) < SKEW_DEADBAND_MS ? 0 : raw;
+    if (measuredTimelineSkewMs === null || Math.abs(sample - measuredTimelineSkewMs) >= SKEW_DEADBAND_MS) {
       measuredTimelineSkewMs = sample;
-    } else {
-      measuredTimelineSkewMs += (sample - measuredTimelineSkewMs) * 0.25;
     }
     return measuredTimelineSkewMs;
   }
@@ -113,7 +116,7 @@ function keyframes(path: Point[], scale: number): Keyframe[] {
   const duration = Math.max(MIN_SEGMENT_SEC, path.at(-1)!.start - path[0].start);
   return path.map((point, i) => {
     const frame: Keyframe = {
-      transform: `translateX(${point.x * scale}px)`,
+      transform: `translate3d(${point.x * scale}px, 0, 0)`,
       offset: Math.max(0, Math.min(1, (point.start - path[0].start) / duration)),
     };
     const next = path[i + 1];
@@ -135,7 +138,7 @@ export function animateCursor(system: SVGSVGElement, line: SVGSVGElement, path: 
   let origin: number | null = null;
   let seconds = 0;
 
-  function align(frameTime?: number) {
+  function align(frameTime?: number, forceOriginChange = false) {
     if (!scale) return;
     // A paused score (or inactive document timeline) has no pending animation.
     // A seek paints its exact position immediately, even if the browser finishes all animations.
@@ -143,15 +146,19 @@ export function animateCursor(system: SVGSVGElement, line: SVGSVGElement, path: 
     if (origin === null || path.length === 1 || !(durationMs > 0) || !(tlNow > 0)) {
       animation?.cancel();
       animation = undefined;
-      line.style.transform = `translateX(${cursorX(path, seconds) * scale}px)`;
+      line.style.transform = `translate3d(${cursorX(path, seconds) * scale}px, 0, 0)`;
       return;
     }
+    const created = !animation;
     animation ??= line.animate(keyframes(path, scale), {
       duration: durationMs, fill: 'both',
     });
     const targetStart = origin + resolveTimelineSkew(tlNow, frameTime) + startMs;
     const currentStart = typeof animation.startTime === 'number' ? animation.startTime : NaN;
-    if (!Number.isFinite(currentStart) || Math.abs(targetStart - currentStart) > 2) {
+    // Never poke `animation.startTime` for tiny timer jitter once running; writing
+    // `startTime` in WebKit (iPhone/iPad Safari) forces a main-thread compositor resync!
+    const threshold = created || forceOriginChange ? 2 : SKEW_DEADBAND_MS;
+    if (!Number.isFinite(currentStart) || Math.abs(targetStart - currentStart) > threshold) {
       animation.startTime = targetStart;
     }
   }
@@ -181,7 +188,14 @@ export function animateCursor(system: SVGSVGElement, line: SVGSVGElement, path: 
       if (origin === playbackOrigin) {
         if (origin !== null) {
           if (animation !== undefined) {
-            if (frameTime !== undefined) align(frameTime);
+            // Only re-anchor if document.timeline genuinely jumped (e.g. tab resume > 25 ms).
+            if (frameTime !== undefined) {
+              const tlNow = Number(document.timeline?.currentTime ?? 0);
+              const prevSkew = measuredTimelineSkewMs ?? 0;
+              if (tlNow > 0 && Math.abs(resolveTimelineSkew(tlNow, frameTime) - prevSkew) >= SKEW_DEADBAND_MS) {
+                align(frameTime, false);
+              }
+            }
             return;
           }
           if (path.length === 1) return;
@@ -191,7 +205,7 @@ export function animateCursor(system: SVGSVGElement, line: SVGSVGElement, path: 
       }
       origin = playbackOrigin;
       seconds = time;
-      align(frameTime);
+      align(frameTime, true);
     },
     dispose() {
       observer.disconnect();

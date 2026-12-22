@@ -11,6 +11,7 @@ export async function predict(
   run: Run,
   progress: Progress,
   onPartial?: (output: Performance, doneWindows: number, totalWindows: number, readyNotes: number) => void,
+  helperPorts?: MessagePort[],
 ) {
   const rng = generator(seed);
   const output =
@@ -18,6 +19,7 @@ export async function predict(
       ? await opuslinPerformerV6(score, run, rng.normal, progress, {
           styleId,
           cfgScale,
+          helperPorts,
           onPartial: onPartial
             ? (raw, doneW, totalW, readyNotes) => {
                 finalizeOpuslinV6Pedals(score, raw, applyWrittenPedals);

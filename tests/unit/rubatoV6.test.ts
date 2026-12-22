@@ -2,8 +2,10 @@ import { describe, expect, it } from 'vitest';
 import {
   buildDualBand2DRoPE,
   buildMusicalGraphEdgesV6,
+  buildOpuslinV6Windows,
   buildStreamingPartialPred12,
   buildWindowPhraseInputsV6,
+  commitStreamingWindowPred12,
   decodeOpuslinV6Performance,
   extractOpuslinV6Features,
   finalizeOpuslinV6Pedals,
@@ -11,10 +13,13 @@ import {
   OPUSLIN_V6_BAR_FEATURE_DIM,
   OPUSLIN_V6_BAR_TARGET_DIM,
   OPUSLIN_V6_FEATURE_DIM,
+  OPUSLIN_V6_FIRST_WINDOW_LEN,
+  OPUSLIN_V6_OVERLAP,
   OPUSLIN_V6_STYLE_DIM,
   OPUSLIN_V6_TARGET_DIM,
   OPUSLIN_V6_WINDOW_STRIDE,
 } from '../../src/engine/performance/opuslinPerformerV6';
+import { createArenaLayoutV6 } from '../../src/engine/performance/rubatoWebGpuV6';
 import { applyWrittenPedals } from '../../src/engine/performance/pedaling';
 import type { InputNote, ModelScore } from '../../src/engine/performance/types';
 
@@ -203,5 +208,50 @@ describe('OpuslinRubato v6 feature extraction, graph/RoPE & true-physics decoder
     expect(fallback[10 * T + 0]).toBeCloseTo(partial[(ready - 1) * T + 0], 5);
     expect(fallback[10 * T + 1]).toBeCloseTo(partial[(ready - 1) * T + 1], 5);
     expect(fallback[10 * T + 8]).toBeCloseTo(0.5, 5);
+  });
+
+  it('builds progressive 512->1024 windows, locks committed prefixes, and halves mobile WebGPU arena VRAM', () => {
+    expect(OPUSLIN_V6_FIRST_WINDOW_LEN).toBe(512);
+    expect(OPUSLIN_V6_OVERLAP).toBe(256);
+
+    // Short/medium pieces stay a single window
+    expect(buildOpuslinV6Windows(640)).toEqual([[0, 640]]);
+    expect(buildOpuslinV6Windows(1024)).toEqual([[0, 1024]]);
+
+    // Long pieces start with fast 512-note Window 0, then 1,024-note windows with >= 256-note overlap
+    expect(buildOpuslinV6Windows(1025)).toEqual([[0, 512], [256, 1025]]);
+    const m3 = buildOpuslinV6Windows(6352);
+    expect(m3[0]).toEqual([0, 512]);
+    expect(m3[1]).toEqual([256, 1280]);
+    expect(m3[2]).toEqual([1024, 2048]);
+    expect(m3[m3.length - 1][1]).toBe(6352);
+    for (let i = 1; i < m3.length; i++) {
+      expect(m3[i - 1][1] - m3[i][0]).toBe(256);
+    }
+
+    // Streaming window commit locks [0, start) untouched and smoothly blends [start, start + ovLen)
+    const T = OPUSLIN_V6_TARGET_DIM;
+    const committed = new Float32Array(12 * T);
+    const weightSum = new Float32Array(12);
+    const w0 = new Float32Array(6 * T).fill(1.0);
+    const w1 = new Float32Array(8 * T).fill(3.0);
+    commitStreamingWindowPred12(committed, weightSum, w0, 0, 6, 0);
+    commitStreamingWindowPred12(committed, weightSum, w1, 4, 8, 2);
+    // [0, 4) strictly untouched
+    expect(committed[0 * T]).toBe(1.0);
+    expect(committed[3 * T]).toBe(1.0);
+    // Overlap [4, 6): start=1.0 (alpha=0), end=3.0 (alpha=1)
+    expect(committed[4 * T]).toBeCloseTo(1.0, 5);
+    expect(committed[5 * T]).toBeCloseTo(3.0, 5);
+    // Tail [6, 12) = 3.0
+    expect(committed[11 * T]).toBeCloseTo(3.0, 5);
+    expect(weightSum[11]).toBe(1.0);
+
+    // Mobile WebGPU compact arena (maxBatch=2) cuts ~26 MiB of activation VRAM vs desktop (maxBatch=4)
+    const desktop = createArenaLayoutV6(4);
+    const mobile = createArenaLayoutV6(2);
+    expect(desktop.ACT_TOTAL_F32 * 4).toBeLessThan(72 * 1024 * 1024);
+    expect(mobile.ACT_TOTAL_F32 * 4).toBeLessThan(44 * 1024 * 1024);
+    expect(mobile.ACT_TOTAL_F32).toBeLessThan(desktop.ACT_TOTAL_F32 * 0.68);
   });
 });

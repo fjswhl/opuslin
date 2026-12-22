@@ -58,10 +58,10 @@ export async function loadRecording(id: number, signal: AbortSignal): Promise<Re
     }
     if (raw !== lastRawTime) {
       const est = perfNow - raw * 1000;
-      if (anchorOriginMs === null || Math.abs(est - anchorOriginMs) > 35) {
+      // Keep the wall-clock anchor rock-steady across Safari's 20-40 ms HTMLAudioElement
+      // stepping so the score cursor stays off the main thread on the GPU compositor.
+      if (anchorOriginMs === null || Math.abs(est - anchorOriginMs) > 45) {
         anchorOriginMs = est;
-      } else if (Math.abs(est - anchorOriginMs) > 6) {
-        anchorOriginMs += (est - anchorOriginMs) * 0.35;
       }
       lastRawTime = raw;
       lastRawPerf = perfNow;

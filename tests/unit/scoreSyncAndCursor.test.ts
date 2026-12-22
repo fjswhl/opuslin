@@ -168,6 +168,28 @@ describe('MusicXML exact timing & score cursor alignment', () => {
       // Must be 5000 + 6000 = 11000 ms, NOT 10965 ms (-35 ms ahead)!
       expect(fakeAnimation.startTime).toBeCloseTo(11000, 3);
 
+      // Simulate iOS/iPadOS Safari +/-16 ms timeline/rAF quantization jitter over 60 frames:
+      // `animation.startTime` must NOT be rewritten once anchored so CoreAnimation stays GPU-composited!
+      let startWrites = 0;
+      let storedStart: number | null = fakeAnimation.startTime;
+      Object.defineProperty(fakeAnimation, 'startTime', {
+        get: () => storedStart,
+        set: (v: number | null) => {
+          startWrites++;
+          storedStart = v;
+        },
+        configurable: true,
+      });
+      for (let f = 1; f <= 60; f++) {
+        const frameT = 12000 + f * 16.67;
+        const jitter = (f % 2 === 0 ? 1 : -1) * 14; // +/-14 ms Safari ProMotion / coarsened clock jitter
+        (globalThis as unknown as { document: { timeline: { currentTime: number } } }).document = {
+          timeline: { currentTime: frameT + jitter },
+        };
+        ctrl2.sync(6.0 + f * 0.016, 5000, frameT);
+      }
+      expect(startWrites).toBe(0);
+
       ctrl.dispose();
       ctrl2.dispose();
     } finally {

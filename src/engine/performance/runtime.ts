@@ -31,18 +31,33 @@ export function generator(seed: number) {
   };
 }
 
-export async function loadGraphs(model: LocalModel, backend: Backend, progress: Progress, read = unpackAsset) {
+export async function loadGraphs(
+  model: LocalModel,
+  backend: Backend,
+  progress: Progress,
+  read = unpackAsset,
+  graphNames?: string[],
+) {
   ort = backend === 'WebGPU' ? await import('onnxruntime-web') : await import('onnxruntime-web/wasm');
   ort.env.wasm.numThreads =
     typeof crossOriginIsolated !== 'undefined' && crossOriginIsolated
-      ? Math.min(4, Math.max(1, (navigator.hardwareConcurrency || 2) >> 1))
+      ? Math.min(4, Math.max(1, Math.ceil((navigator.hardwareConcurrency || 2) / 2)))
       : 1;
   const binaryPath = backend === 'WebGPU' ? ortWasmPath : wasmUrl;
-  if (!import.meta.env.SSR) ort.env.wasm.wasmPaths = { wasm: new URL(binaryPath, location.origin).href };
+  if (!import.meta.env.SSR) {
+    const wasmHref = new URL(binaryPath, location.origin).href;
+    ort.env.wasm.wasmPaths =
+      backend === 'WASM' && ort.env.wasm.numThreads > 1
+        ? { mjs: new URL('/ort/ort-wasm-simd-threaded.mjs', location.origin).href, wasm: wasmHref }
+        : { wasm: wasmHref };
+  }
   const runtimePack = backend === 'WebGPU' && await packedAsset(ortWasmPath);
   if (runtimePack) ort.env.wasm.wasmBinary = await unpackAsset(runtimePack);
   const sessions = new Map<string, Ort.InferenceSession>();
-  const selected = Object.entries(graphs).filter(([name]) => name.startsWith(model + '-'));
+  const allow = graphNames ? new Set(graphNames) : null;
+  const selected = Object.entries(graphs).filter(
+    ([name]) => name.startsWith(model + '-') && (!allow || allow.has(name)),
+  );
   const total = selected.reduce((s, [, g]) => s + g.size, 0);
   let loaded = 0;
   let next = 0;

@@ -237,7 +237,7 @@ function ScoreWindow({ score, sources, fail, harmony, degrees, onTimeline, recor
       if (frame) cancelAnimationFrame(frame);
       motion?.dispose();
     };
-  }, [timeline, path, selection.pinned, labels, degrees, recording, isPlaying, liveStatus, paintHighlight]);
+  }, [timeline, path, selection.pinned, recording, isPlaying, liveStatus, paintHighlight]);
   const panel = useRef<HTMLDivElement>(null);
   const selectButton = useRef<HTMLButtonElement>(null);
   function clearSelection() {

@@ -220,11 +220,44 @@ function runWorker(
       }
     }
 
+    // For long multi-window OpuslinRubato pieces on non-isolated WASM (e.g. mobile/CPU),
+    // spawn 1-2 lightweight helper workers orchestrated via MessageChannel so Windows 1..N
+    // execute across multiple CPU cores in parallel without COOP/COEP or nested workers!
+    const helpers: Worker[] = [];
+    const helperPorts: MessagePort[] = [];
+    const canMultiWorker =
+      request.model === 'rubato' &&
+      backend === 'WASM' &&
+      request.score.notes.length > 1024 &&
+      typeof MessageChannel !== 'undefined' &&
+      !(typeof crossOriginIsolated !== 'undefined' && crossOriginIsolated) &&
+      (navigator.hardwareConcurrency || 1) >= 4 &&
+      ((navigator as { deviceMemory?: number }).deviceMemory ?? 4) >= 4;
+    if (canMultiWorker) {
+      const helperCount = (navigator.hardwareConcurrency || 4) >= 8 ? 2 : 1;
+      for (let h = 0; h < helperCount; h++) {
+        const hw = new Worker(new URL('./worker.ts', import.meta.url), { type: 'module' });
+        const ch = new MessageChannel();
+        hw.postMessage({ helperPort: ch.port2 }, [ch.port2]);
+        helpers.push(hw);
+        helperPorts.push(ch.port1);
+      }
+    }
+
     const id = nextRequestId++;
+    const stopHelpers = () => {
+      for (const p of helperPorts) {
+        try { p.close(); } catch {}
+      }
+      for (const hw of helpers) hw.terminate();
+      helpers.length = 0;
+      helperPorts.length = 0;
+    };
     const detach = () => {
       worker.removeEventListener('message', onMessage);
       worker.removeEventListener('error', onError);
       signal.removeEventListener('abort', onAbort);
+      stopHelpers();
     };
     const kill = () => {
       detach();
@@ -271,7 +304,11 @@ function runWorker(
     signal.addEventListener('abort', onAbort, { once: true });
     worker.addEventListener('message', onMessage);
     worker.addEventListener('error', onError);
-    worker.postMessage({ ...request, stream: Boolean(onPartial) || request.stream, id, backend });
+    if (helperPorts.length) {
+      worker.postMessage({ ...request, stream: Boolean(onPartial) || request.stream, id, backend, helperPorts }, helperPorts);
+    } else {
+      worker.postMessage({ ...request, stream: Boolean(onPartial) || request.stream, id, backend });
+    }
   });
 }
 

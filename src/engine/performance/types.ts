@@ -96,9 +96,10 @@ export interface RenderRequest {
   stream?: boolean;
 }
 export type Backend = 'WASM' | 'WebGPU';
-export type WorkerRequest = RenderRequest & { id?: number; backend: Backend };
+export type WorkerRequest = RenderRequest & { id?: number; backend: Backend; helperPorts?: MessagePort[] };
 export type WorkerPrewarmRequest = { id?: number; prewarmModel: LocalModel; backend: Backend };
-export type WorkerMessage = WorkerRequest | WorkerPrewarmRequest;
+export type WorkerHelperRequest = { helperPort: MessagePort };
+export type WorkerMessage = WorkerRequest | WorkerPrewarmRequest | WorkerHelperRequest;
 export type Update =
   | { id?: number; status: 'ready' }
   | { id?: number; status: 'progress'; done: number; total: number; loading?: boolean }

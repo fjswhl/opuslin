@@ -407,7 +407,7 @@ export function ScoreSidebar({
         if (streamOpened) {
           if (performance && store().takes[0]?.id === id) {
             original.performance = performance;
-            store().patchActivePerformance(performance, performance.notes.length);
+            store().patchActivePerformance(performance, Math.max(0, performance.notes.length - 1024));
             toScore = performanceToScoreTime(store().takes[0].restoredNotes);
           }
           return;
