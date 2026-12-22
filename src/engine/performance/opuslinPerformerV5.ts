@@ -50,6 +50,7 @@ export interface ExtractedOpuslinV5 {
   features: Float32Array;
   barFeatures: Float32Array;
   noteBarIdx: Int16Array;
+  barFirstOcc: Int16Array;
   nBars: number;
   gid: Int32Array;
   spans: Array<[number, number]>;
@@ -331,7 +332,7 @@ export function extractOpuslinV5Features(score: ModelScore): ExtractedOpuslinV5 
     f96[no + 86] = bf48[mo + 39];
   }
 
-  return { features: f96, barFeatures: bf48, noteBarIdx, nBars, gid, spans };
+  return { features: f96, barFeatures: bf48, noteBarIdx, barFirstOcc: firstOcc, nBars, gid, spans };
 }
 
 export function decodeOpuslinV5Performance(

@@ -1,16 +1,20 @@
 import { unpackAsset } from '../assetPacks';
 import graphs from './graphs.json';
+import { finalizeOpuslinV6Pedals, type OpuslinV6RawResult } from './opuslinPerformerV6';
 import { applyWrittenPedals } from './pedaling';
 import { generator, loadGraphs, ModelPackError, watchGpuDevice, type Run } from './runtime';
 import { predict } from './predict';
+import { MAGIC_ORV6, RubatoWebGpuEngineV6 } from './rubatoWebGpuV6';
 import { RubatoWebGpuEngineV4 } from './rubatoWebGpuV4';
 import type { Backend, LocalModel, Progress, Update, WorkerMessage } from './types';
+
+type ActiveRubatoGpu = RubatoWebGpuEngineV6 | RubatoWebGpuEngineV4;
 
 // Keep loaded sessions warm inside the worker so consecutive pieces and style
 // switches skip WASM initialization, cache decompression and ONNX compilation.
 let loadedKey = '';
 let loadedRun: Promise<Run> | null = null;
-let loadedRubatoGpu: Promise<RubatoWebGpuEngineV4> | null = null;
+let loadedRubatoGpu: Promise<ActiveRubatoGpu> | null = null;
 let gpuWatched = false;
 
 function getGraphs(model: LocalModel, backend: Backend, progress: Progress): Promise<Run> {
@@ -28,7 +32,7 @@ function getGraphs(model: LocalModel, backend: Backend, progress: Progress): Pro
   return pending;
 }
 
-function getRubatoWebGpu(progress: Progress): Promise<RubatoWebGpuEngineV4> {
+function getRubatoWebGpu(progress: Progress): Promise<ActiveRubatoGpu> {
   if (loadedRubatoGpu) return loadedRubatoGpu;
   const pack = graphs.rubato_wg;
   const pending = (async () => {
@@ -38,10 +42,14 @@ function getRubatoWebGpu(progress: Progress): Promise<RubatoWebGpuEngineV4> {
     ).catch((error) => {
       throw new ModelPackError(error instanceof Error ? error.message : String(error));
     });
-    return RubatoWebGpuEngineV4.create(bytes, () => {
+    const magic = new DataView(bytes.buffer, bytes.byteOffset, 4).getUint32(0, true);
+    const onLost = () => {
       if (loadedRubatoGpu === pending) loadedRubatoGpu = null;
       send({ status: 'backend-error', message: 'WebGPU device lost' });
-    });
+    };
+    return magic === MAGIC_ORV6
+      ? RubatoWebGpuEngineV6.create(bytes, onLost)
+      : RubatoWebGpuEngineV4.create(bytes, onLost);
   })().catch((error) => {
     if (loadedRubatoGpu === pending) loadedRubatoGpu = null;
     throw error;
@@ -80,8 +88,7 @@ self.onmessage = async ({ data }: MessageEvent<WorkerMessage>) => {
       if (output.notes.some((n) => ![n.s, n.d, n.v].every(Number.isFinite))) {
         throw new Error('Non-finite WebGPU model prediction');
       }
-      output.pedals.sort((a, b) => a.time - b.time);
-      output.pedals = applyWrittenPedals(data.score, output);
+      finalizeOpuslinV6Pedals(data.score, output as OpuslinV6RawResult, applyWrittenPedals);
       send({ id, status: 'result', output });
       return;
     }

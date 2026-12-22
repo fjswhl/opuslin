@@ -1,6 +1,5 @@
 import { AudioLines, LibraryBig, Music2 } from 'lucide-react';
 import { DEFAULT_TIMBRE_ID, PREVIEW_TIMBRE_ID } from '../engine/pianoAudio';
-import { unpackNotation } from '../engine/savedNotation';
 import { t, display, errorText, type DisplayText } from '../i18n';
 import { currentPage, editorHref, editorPageId, isPublicScoreId, navigate, replaceUrl, standRoute } from '../navigation';
 import { Suspense, useEffect, useState } from 'react';
@@ -31,7 +30,9 @@ export default function Workspace({
           fetch('/p/'+shareId+'/'+name, {signal:controller.signal})));
         if (!response.ok) throw new Error(t("这场演奏暂不可用。"));
         const bytes = new Uint8Array(await response.arrayBuffer());
-        const notation = sheet.status === 404 ? undefined : await unpackNotation(sheet);
+        const notation = sheet.status === 404
+          ? undefined
+          : await import('../engine/savedNotation').then(({ unpackNotation }) => unpackNotation(sheet));
         if (controller.signal.aborted) return;
         useStudioStore.getState().openPerformanceMidi(bytes,
           decodeURIComponent(response.headers.get('X-Pianora-Title') ?? ''),

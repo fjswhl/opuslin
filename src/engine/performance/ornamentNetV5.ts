@@ -9,6 +9,7 @@
 import { unpackAsset } from '../assetPacks';
 import type { SimpleNote } from '../arpeggio';
 import { registerNeuralOrnamentRealizer, type ScoreOrnament } from '../ornaments';
+import type { OrnamentNetV6Json } from './ornamentNetV6';
 
 interface QuantizedTensorJson {
   shape: number[];
@@ -227,8 +228,14 @@ export function ensureOrnamentNetV5(read = unpackAsset): Promise<NeuralOrnamentE
     .then(({ default: graphs }) => {
       const pack = (graphs as Record<string, (typeof graphs)['rubato_wg']>)[`rubato_ornaments`];
       if (!pack) return null;
-      return read({ path: '/performance-packs/rubato_ornaments', pack }).then((bytes) => {
-        const json = JSON.parse(new TextDecoder().decode(bytes)) as OrnamentNetV5Json;
+      return read({ path: '/performance-packs/rubato_ornaments', pack }).then(async (bytes) => {
+        const json = JSON.parse(new TextDecoder().decode(bytes)) as OrnamentNetV5Json & { weights?: unknown };
+        if (json.version === 6 && json.weights) {
+          const { NeuralOrnamentEngineV6, setOrnamentNetV6 } = await import('./ornamentNetV6');
+          const v6 = new NeuralOrnamentEngineV6(json as unknown as OrnamentNetV6Json);
+          setOrnamentNetV6(v6);
+          return v6 as unknown as NeuralOrnamentEngineV5;
+        }
         const engine = new NeuralOrnamentEngineV5(json);
         setOrnamentNetV5(engine);
         return engine;

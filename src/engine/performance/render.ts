@@ -9,9 +9,10 @@ import type { Performance } from './types';
 export const defaultArpeggioMs = 240;
 
 export function restorePerformance(score: Midi, principals: SimpleNote[], annotations: RawArpeggioAnnotation[],
-  sweep: number, ornaments: ScoreOrnament[], seed: number, flourish = 0, nativeArpeggios = false, styleId = 0) {
+  sweep: number, ornaments: ScoreOrnament[], seed: number, flourish = 0, nativeArpeggios = false, styleId = 0,
+  ornamentContext?: Performance['ornamentContext']) {
   const indexed = ornaments.length ? principals.map((n,scoreIndex) => ({...n,scoreIndex})) : principals;
-  // OpuslinRubato v5 synthesizes cross-hand neural arpeggio rolls natively inside the Flow model;
+  // OpuslinRubato v5/v6 synthesizes cross-hand neural arpeggio rolls natively inside the Flow model;
   // keep its organic rolls unless the user explicitly overrides the arpeggio sweep slider.
   const fixed = nativeArpeggios && sweep === defaultArpeggioMs
     ? {
@@ -21,7 +22,7 @@ export function restorePerformance(score: Midi, principals: SimpleNote[], annota
       }
     : restoreArpeggios(score, indexed, annotations, sweep);
   if (!ornaments.length) return fixed;
-  const notes = playOrnaments(fixed.notes, ornaments, seed, flourish, undefined, styleId);
+  const notes = playOrnaments(fixed.notes, ornaments, seed, flourish, undefined, styleId, ornamentContext);
   return {notes, arpeggios:fixed.arpeggios, duration:notes.reduce((end,n) => Math.max(end,n.s+n.d),0)};
 }
 
@@ -34,10 +35,11 @@ export function renderPerformance(original: Performance, seed: number, score: Mi
   const principals = holdWrittenNotes(score, predicted);
   const flourish = (style?.ornaments ?? 0)/100;
   const styleId = original.styleId ?? 0;
+  const ornamentContext = original.ornamentContext;
   const warp = timeChange(original.tempo, style);
-  const notes = retimeNotes(playOrnaments(principals, ornaments, seed, flourish, undefined, styleId), warp);
+  const notes = retimeNotes(playOrnaments(principals, ornaments, seed, flourish, undefined, styleId, ornamentContext), warp);
   const fixed = restorePerformance(
-    score, principals, annotations, sweep, ornaments, seed, flourish, Boolean(original.nativeArpeggios), styleId,
+    score, principals, annotations, sweep, ornaments, seed, flourish, Boolean(original.nativeArpeggios), styleId, ornamentContext,
   );
   const restored = retimeNotes(fixed.notes, warp);
   const pedals = warp ? strokes.map(cc => ({ ...cc, time: warp(cc.time) })) : strokes;

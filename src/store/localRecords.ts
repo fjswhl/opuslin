@@ -1,4 +1,3 @@
-import { captureNotation, packNotation, unpackNotation } from '../engine/savedNotation';
 import type { StudioState } from './useStudioStore';
 
 type LocalAudio = { bytes: Uint8Array<ArrayBuffer>; sheet?: Blob };
@@ -6,6 +5,7 @@ export async function recordSheet(studio: StudioState) {
   const { scoreMidi, loadSheetPages, writtenChords, totalBars, midiNotation, savedNotation } = studio;
   if (!scoreMidi || !loadSheetPages || (!studio.performanceSource && !savedNotation)) return;
   const take = studio.takes.find((t) => t.id === studio.activeTakeId);
+  const { captureNotation, packNotation } = await import('../engine/savedNotation');
   if (savedNotation && take?.scoreClock === savedNotation.clock) return packNotation(savedNotation);
   const notes = studio.getActiveTrackData().notes;
   const notation = await captureNotation(
@@ -75,7 +75,9 @@ export async function readRecord(id: string) {
   if (!data) return;
   // Original local records stored just the MIDI byte array.
   const { bytes, sheet } = data instanceof Uint8Array ? { bytes: data, sheet: undefined } : data;
-  const notation = sheet ? await unpackNotation(new Response(sheet)).catch(() => undefined) : undefined;
+  const notation = sheet
+    ? await import('../engine/savedNotation').then(({ unpackNotation }) => unpackNotation(new Response(sheet))).catch(() => undefined)
+    : undefined;
   return { bytes, notation };
 }
 export const removeRecord = (id: string) =>

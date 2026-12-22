@@ -12,7 +12,7 @@ export const modelNames = {
 export const takeModelNames = { ...modelNames, midi: 'MIDI' };
 export type LocalModel = Exclude<keyof typeof modelNames, 'pianoflow'>;
 export const modelDownloadMiB: Record<LocalModel, number> = {
-  rubato: 25,
+  rubato: 42,
   virtuosonet: 45,
   pianist: 97,
   dexter: 204,
@@ -72,12 +72,19 @@ export interface ModelScore {
 }
 // Seconds at the same beat in each rendition. All three share endpoints.
 export type TempoAnchor = [natural: number, even: number, expressive: number];
+export type OrnamentContextTuple = readonly [
+  phraseTension: number,
+  posInPhrase: number,
+  isCadence: number,
+  logTempoLocal: number,
+];
 export interface Performance {
   notes: SimpleNote[];
   pedals: Pedal[];
   tempo?: TempoAnchor[];
   nativeArpeggios?: boolean;
   styleId?: number;
+  ornamentContext?: Record<number, OrnamentContextTuple>;
 }
 export interface RenderRequest {
   model: LocalModel;

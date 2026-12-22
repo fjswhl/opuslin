@@ -2,6 +2,13 @@ import type { Midi } from '@tonejs/midi';
 import type { Note } from '@tonejs/midi/dist/Note';
 import type { SimpleNote } from './arpeggio';
 
+export type OrnamentJointContext = readonly [
+  phraseTension: number,
+  posInPhrase: number,
+  isCadence: number,
+  logTempoLocal: number,
+];
+
 export type NeuralOrnamentRealizer = (
   host: SimpleNote,
   mark: ScoreOrnament,
@@ -9,6 +16,7 @@ export type NeuralOrnamentRealizer = (
   next: SimpleNote | undefined,
   styleId: number,
   flourish: number,
+  jointCtx?: OrnamentJointContext,
 ) => SimpleNote[] | null;
 
 let activeNeuralRealizer: NeuralOrnamentRealizer | null = null;
@@ -163,10 +171,11 @@ function performMark(
   next: SimpleNote | undefined,
   character: number,
   flourish: number,
-  styleId = 0
+  styleId = 0,
+  jointCtx?: OrnamentJointContext
 ): SimpleNote[] {
   if (activeNeuralRealizer && mark.kind !== 'tremolo' && !mark.chordTremolo) {
-    const realized = activeNeuralRealizer(n, mark, previous, next, styleId, flourish);
+    const realized = activeNeuralRealizer(n, mark, previous, next, styleId, flourish, jointCtx);
     if (realized) return realized;
   }
   const gap = next ? next.s - n.s : n.d;
@@ -260,16 +269,18 @@ function performMark(
 
 // Principal notes may already have been reordered by arpeggio restoration.
 export function playOrnaments(notes: SimpleNote[], plan: ScoreOrnament[], seed = 0, flourish = 0,
-  inspect?: (mark: ScoreOrnament, attacks: SimpleNote[]) => void, styleId = 0): SimpleNote[] {
+  inspect?: (mark: ScoreOrnament, attacks: SimpleNote[]) => void, styleId = 0,
+  ornamentContext?: Record<number, OrnamentJointContext>): SimpleNote[] {
   if (!plan.length) return notes;
-  const expanded = ornamentAttacks(notes, plan, seed, flourish, inspect, styleId);
+  const expanded = ornamentAttacks(notes, plan, seed, flourish, inspect, styleId, ornamentContext);
   return notes.flatMap((n) => expanded.get(n) ?? [n]).sort((a, b) => a.s - b.s || a.p - b.p);
 }
 
 // Keep the per-note mapping when the caller must retain individual MIDI
 // tracks, programs, channels and their pedal events.
 export function ornamentAttacks(notes: SimpleNote[], plan: ScoreOrnament[], seed = 0, flourish = 0,
-  inspect?: (mark: ScoreOrnament, attacks: SimpleNote[]) => void, styleId = 0) {
+  inspect?: (mark: ScoreOrnament, attacks: SimpleNote[]) => void, styleId = 0,
+  ornamentContext?: Record<number, OrnamentJointContext>) {
   const byIndex = new Map(notes.map((n, i) => [n.scoreIndex ?? i, n]));
   const expanded = new Map<SimpleNote, SimpleNote[]>();
   // Use one clock per pair. Independent model offsets must not split a
@@ -287,7 +298,7 @@ export function ornamentAttacks(notes: SimpleNote[], plan: ScoreOrnament[], seed
       continue;
     }
     const attacks = n ? performMark(n, mark, byIndex.get(mark.previous ?? -1),
-      byIndex.get(mark.next ?? -1), character, flourish, styleId) : [];
+      byIndex.get(mark.next ?? -1), character, flourish, styleId, ornamentContext?.[mark.index]) : [];
     inspect?.(mark, attacks);
     if (n) expanded.set(n, attacks);
   }
