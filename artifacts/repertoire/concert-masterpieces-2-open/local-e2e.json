@@ -1,0 +1,136 @@
+{
+  "coversUpdated": [
+    "albeniz-9fc73077dfeb",
+    "brahms-dd1ae5fd939f",
+    "brahms-f7ab7ac8b6c2"
+  ],
+  "searches": {
+    "阿尔贝尼兹 西班牙组曲": {
+      "expectHref": "/albums/albeniz-9fc73077dfeb",
+      "found": true
+    },
+    "勃拉姆斯 117": {
+      "expectHref": "/albums/brahms-dd1ae5fd939f",
+      "found": true
+    },
+    "勃拉姆斯 76": {
+      "expectHref": "/albums/brahms-f7ab7ac8b6c2",
+      "found": true
+    },
+    "格拉纳达": {
+      "expectHref": "/albums/albeniz-9fc73077dfeb",
+      "found": true
+    }
+  },
+  "albums": {
+    "albeniz-9fc73077dfeb": {
+      "h1": "西班牙组曲 · Op. 47",
+      "composer": "阿尔贝尼兹",
+      "tracks": 8,
+      "gaps": 0,
+      "hasLateCycle": false,
+      "expected": 8,
+      "ok": true
+    },
+    "brahms-dd1ae5fd939f": {
+      "h1": "三首间奏曲 · Op. 117",
+      "composer": "勃拉姆斯",
+      "tracks": 3,
+      "gaps": 0,
+      "hasLateCycle": true,
+      "expected": 3,
+      "ok": true
+    },
+    "brahms-f7ab7ac8b6c2": {
+      "h1": "八首钢琴小品 · Op. 76",
+      "composer": "勃拉姆斯",
+      "tracks": 8,
+      "gaps": 0,
+      "hasLateCycle": false,
+      "expected": 8,
+      "ok": true
+    }
+  },
+  "viewports": {
+    "mobile-390:albeniz47": {
+      "sw": 390,
+      "iw": 390,
+      "noOverflow": true
+    },
+    "mobile-390:brahms117": {
+      "sw": 390,
+      "iw": 390,
+      "noOverflow": true
+    },
+    "mobile-320:albeniz47": {
+      "sw": 320,
+      "iw": 320,
+      "noOverflow": true
+    },
+    "mobile-320:brahms117": {
+      "sw": 320,
+      "iw": 320,
+      "noOverflow": true
+    }
+  },
+  "livePlayer": {
+    "albeniz_op47_1.ly": {
+      "ok": true,
+      "screenshot": "player-albeniz-47-1.png",
+      "scoreSvgs": 5,
+      "primitives": 109,
+      "times": [
+        "04:22",
+        "00:00",
+        "04:22"
+      ]
+    },
+    "albeniz_op47_3.ly": {
+      "ok": true,
+      "screenshot": "player-albeniz-47-3.png",
+      "scoreSvgs": 5,
+      "primitives": 105,
+      "times": [
+        "04:17",
+        "00:00",
+        "04:17"
+      ]
+    },
+    "brahms_op117_1.ly": {
+      "ok": true,
+      "screenshot": "player-brahms-117-1.png",
+      "scoreSvgs": 5,
+      "primitives": 102,
+      "times": [
+        "03:14",
+        "00:00",
+        "03:14"
+      ]
+    },
+    "brahms_op117_3.ly": {
+      "ok": true,
+      "screenshot": "player-brahms-117-3.png",
+      "scoreSvgs": 5,
+      "primitives": 119,
+      "times": [
+        "04:14",
+        "00:00",
+        "04:14"
+      ]
+    },
+    "brahms_op76_1.ly": {
+      "ok": true,
+      "screenshot": "player-brahms-76-1.png",
+      "scoreSvgs": 5,
+      "primitives": 124,
+      "times": [
+        "02:57",
+        "00:00",
+        "02:57"
+      ]
+    }
+  },
+  "consoleErrors": [],
+  "pageErrors": [],
+  "ok": true
+}
