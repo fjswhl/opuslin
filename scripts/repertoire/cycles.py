@@ -155,6 +155,8 @@ ALBUM_TITLES = {
     4666: ("四首钢琴小品 · Op. 119", "Four Piano Pieces (Klavierstücke), Op. 119"),
     6512: ("八首钢琴小品 · Op. 76", "Eight Piano Pieces (Klavierstücke), Op. 76"),
     3793: ("西班牙组曲 · Op. 47", "Suite española No. 1, Op. 47"),
+    23569: ("十八首练习曲 · Op. 109", "18 Études de genre, Op. 109"),
+    2930: ("森林情景 · Op. 82", "Forest Scenes (Waldszenen), Op. 82"),
     14563: ("三首钢琴前奏曲", "Three Preludes for Piano"),
     22724: ("六首儿童小品 · Op. 72", "Six Pieces for Children (Sechs Kinderstücke), Op. 72"),
     2766: ("C 大调阿拉伯风格曲 · Op. 18", "Arabeske in C major, Op. 18"),

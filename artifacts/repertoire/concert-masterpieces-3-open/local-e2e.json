@@ -1,0 +1,124 @@
+{
+  "coversUpdated": [
+    "burgmuller-a7a1f46bd002",
+    "schumann-df8cdd3a47c3"
+  ],
+  "searches": {
+    "布格缪勒 109": {
+      "expectHref": "/albums/burgmuller-a7a1f46bd002",
+      "found": true
+    },
+    "舒曼 森林情景": {
+      "expectHref": "/albums/schumann-df8cdd3a47c3",
+      "found": true
+    },
+    "先知鸟": {
+      "expectHref": "/albums/schumann-df8cdd3a47c3",
+      "found": true
+    },
+    "纺车歌": {
+      "expectHref": "/albums/burgmuller-a7a1f46bd002",
+      "found": true
+    }
+  },
+  "albums": {
+    "burgmuller-a7a1f46bd002": {
+      "h1": "十八首练习曲 · Op. 109",
+      "composer": "布格缪勒",
+      "tracks": 18,
+      "gaps": 0,
+      "expected": 18,
+      "ok": true
+    },
+    "schumann-df8cdd3a47c3": {
+      "h1": "森林情景 · Op. 82",
+      "composer": "舒曼",
+      "tracks": 9,
+      "gaps": 0,
+      "expected": 9,
+      "ok": true
+    }
+  },
+  "viewports": {
+    "mobile-390:burgmuller109": {
+      "sw": 390,
+      "iw": 390,
+      "noOverflow": true
+    },
+    "mobile-390:schumann82": {
+      "sw": 390,
+      "iw": 390,
+      "noOverflow": true
+    },
+    "mobile-320:burgmuller109": {
+      "sw": 320,
+      "iw": 320,
+      "noOverflow": true
+    },
+    "mobile-320:schumann82": {
+      "sw": 320,
+      "iw": 320,
+      "noOverflow": true
+    }
+  },
+  "livePlayer": {
+    "burgmuller_op109_01.ly": {
+      "ok": true,
+      "screenshot": "player-burgmuller-109-01.png",
+      "scoreSvgs": 5,
+      "primitives": 126,
+      "times": [
+        "01:22",
+        "00:00",
+        "01:22"
+      ]
+    },
+    "burgmuller_op109_13.ly": {
+      "ok": true,
+      "screenshot": "player-burgmuller-109-13.png",
+      "scoreSvgs": 5,
+      "primitives": 128,
+      "times": [
+        "01:11",
+        "00:00",
+        "01:11"
+      ]
+    },
+    "burgmuller_op109_18.ly": {
+      "ok": true,
+      "screenshot": "player-burgmuller-109-18.png",
+      "scoreSvgs": 5,
+      "primitives": 146,
+      "times": [
+        "01:24",
+        "00:00",
+        "01:24"
+      ]
+    },
+    "schumann_op82_1.ly": {
+      "ok": true,
+      "screenshot": "player-schumann-82-1.png",
+      "scoreSvgs": 5,
+      "primitives": 112,
+      "times": [
+        "01:33",
+        "00:00",
+        "01:33"
+      ]
+    },
+    "schumann_op82_7.ly": {
+      "ok": true,
+      "screenshot": "player-schumann-82-7.png",
+      "scoreSvgs": 5,
+      "primitives": 97,
+      "times": [
+        "02:39",
+        "00:00",
+        "02:39"
+      ]
+    }
+  },
+  "consoleErrors": [],
+  "pageErrors": [],
+  "ok": true
+}
