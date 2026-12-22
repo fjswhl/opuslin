@@ -1,0 +1,142 @@
+{
+  "mxlEngrave": {
+    "beethoven_op34": {
+      "pages": 18,
+      "notes": 6004,
+      "seconds": 532.1,
+      "firstSvgLen": 446873,
+      "sha256": "c0dd962337d5b6b99df9edb146711650d7b6fd0f5b7b49c484c25b62bb1441f0"
+    },
+    "beethoven_woo63": {
+      "pages": 10,
+      "notes": 7184,
+      "seconds": 867.84,
+      "firstSvgLen": 577300,
+      "sha256": "690c5f8856db2be9d59b06d0be53e12d4e3b3bcdb3fda099687f8faac284ae58"
+    },
+    "beethoven_woo65": {
+      "pages": 21,
+      "notes": 10371,
+      "seconds": 1271.18,
+      "firstSvgLen": 542515,
+      "sha256": "8d8eebe7e042b6fd9775fd452ffe24f0424036aca11a098ce9f9b033d2be7608"
+    },
+    "beethoven_woo71": {
+      "pages": 16,
+      "notes": 5741,
+      "seconds": 639.97,
+      "firstSvgLen": 473114,
+      "sha256": "a57c07d2d375f4c16e65e4714617981f8ce6e8a6060ff40f0d5093015e838bd9"
+    },
+    "clara_schumann_woo28": {
+      "pages": 4,
+      "notes": 1196,
+      "seconds": 200.13,
+      "firstSvgLen": 585000,
+      "sha256": "8d7fad6310dc9c4bf6b59f51b15b46b35508c83eed5e825c2f03089e8d07606c"
+    },
+    "czerny_op740_006": {
+      "pages": 6,
+      "notes": 1258,
+      "seconds": 145.5,
+      "firstSvgLen": 305774,
+      "sha256": "aec5026a402591e6655814a2cda3dd5dfdfc652e501678f0eb4306a77c37abef"
+    },
+    "czerny_op740_007": {
+      "pages": 6,
+      "notes": 1731,
+      "seconds": 150.82,
+      "firstSvgLen": 391985,
+      "sha256": "03030181d335392d0e9ea82b54bb9ccac85dee658a0905e7fe20952562797d9d"
+    }
+  },
+  "livePlayer": {
+    "exam-baroque-classical-open/bach_bwv830_01.ly": {
+      "screenshot": "player-bach830-01.png",
+      "clickedOriginal": true,
+      "ok": true,
+      "scoreSvgs": 5,
+      "primitives": 102,
+      "times": [
+        "03:30",
+        "00:00",
+        "03:30"
+      ],
+      "url": "http://127.0.0.1:5173/editor",
+      "title": "作品 | Opuslin"
+    },
+    "exam-baroque-classical-open/beethoven_woo63.mxl": {
+      "screenshot": "player-beethoven-woo63.png",
+      "clickedOriginal": true,
+      "ok": true,
+      "scoreSvgs": 5,
+      "primitives": 109,
+      "times": [
+        "14:27",
+        "00:00",
+        "14:27"
+      ],
+      "url": "http://127.0.0.1:5173/editor",
+      "title": "作品 | Opuslin"
+    },
+    "exam-czerny299-complete-open/czerny_op299_040.ly": {
+      "screenshot": "player-czerny299-40.png",
+      "clickedOriginal": true,
+      "ok": true,
+      "scoreSvgs": 5,
+      "primitives": 124,
+      "times": [
+        "03:24",
+        "00:00",
+        "03:24"
+      ],
+      "url": "http://127.0.0.1:5173/editor",
+      "title": "作品 | Opuslin"
+    },
+    "exam-czerny740-complete-open/czerny_op740_048.ly": {
+      "screenshot": "player-czerny740-48.png",
+      "clickedOriginal": true,
+      "ok": true,
+      "scoreSvgs": 5,
+      "primitives": 88,
+      "times": [
+        "03:13",
+        "00:00",
+        "03:13"
+      ],
+      "url": "http://127.0.0.1:5173/editor",
+      "title": "作品 | Opuslin"
+    },
+    "exam-sonatina-kuhlau-open/kuhlau_op55_6_1.ly": {
+      "screenshot": "player-kuhlau-op55-6-1.png",
+      "clickedOriginal": true,
+      "ok": true,
+      "scoreSvgs": 5,
+      "primitives": 105,
+      "times": [
+        "07:29",
+        "00:00",
+        "07:29"
+      ],
+      "url": "http://127.0.0.1:5173/editor",
+      "title": "作品 | Opuslin"
+    },
+    "exam-sonatina-kuhlau-open/mendelssohn_op16_1.ly": {
+      "screenshot": "player-mendelssohn-op16-1.png",
+      "clickedOriginal": true,
+      "ok": true,
+      "scoreSvgs": 5,
+      "primitives": 107,
+      "times": [
+        "04:49",
+        "00:00",
+        "04:49"
+      ],
+      "url": "http://127.0.0.1:5173/editor",
+      "title": "作品 | Opuslin"
+    }
+  },
+  "consoleErrors": [],
+  "pageErrors": [],
+  "ok": true
+}

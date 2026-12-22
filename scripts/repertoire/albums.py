@@ -197,7 +197,7 @@ def build_albums(works, rows):
             prefix = MOZART[page][1] if page in MOZART else album["name"].split(" · ")[-1]
             members = []
             for pos in SUBSETS.get(page, range(1, len(album["tracks"]) + 1)):
-                if page in MOZART or page in SONATAS:
+                if page in MOZART or page in SONATAS or slug in ("kuhlau-op20", "kuhlau-op55"):
                     label = prefix + " · " + ("I", "II", "III", "IV")[pos-1] + "."
                 elif page == "chopin_nocturne_b49":
                     label = ("B. 49", "B. 108")[pos-1]
