@@ -138,6 +138,8 @@ ALBUM_TITLES = {
     3452: ("速度练习曲 · Op. 299（全 40 首）", "The School of Velocity, Op. 299 (Complete)"),
     9953: ("手指灵巧练习曲 · Op. 740（全 50 首）", "The Art of Finger Dexterity, Op. 740 (Complete)"),
     31149: ("拜厄钢琴基本教程 · Op. 101（全 109 首）", "Elementary Method for the Piano, Op. 101 (Complete)"),
+    40483: ("莱蒙儿童钢琴练习曲 · Op. 37（全 50 首）", "50 Études enfantines, Op. 37 (Complete)"),
+    227024: ("杜维诺伊钢琴初级练习曲 · Op. 176（全 25 首）", "25 Elementary Studies (École primaire), Op. 176"),
     8342: ("林地素描 · Op. 51", "Woodland Sketches, Op. 51"),
     22848: ("八首幽默曲 · Op. 101", "Eight Humoresques, Op. 101"),
     165508: ("六首简易奏鸣曲 · Op. 46", "Six Easy Sonatas, Op. 46"),
@@ -305,6 +307,8 @@ SECTIONS = {
         "Polonaise in D major, Op. 1 No. 3",
         "Polonaise in C major, Op. 1 No. 4",
     ],
+    40483: [f"Étude No. {i}" for i in range(1, 51)],
+    227024: [f"Study No. {i}" for i in range(1, 26)],
     1283540: ["Allegro di molto", "Allegretto", "Presto di molto"],
     # Richault, plate 663.R. Each sonata has two movements. Variations stay with their theme.
     165508: [

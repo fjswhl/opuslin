@@ -1,0 +1,67 @@
+{
+  "searches": {
+    "莱蒙 37": {
+      "expect": "Op. 37",
+      "found": true
+    },
+    "杜维诺伊 176": {
+      "expect": "Op. 176",
+      "found": true
+    }
+  },
+  "albums": {
+    "lemoine-8d3ea85ec06a": {
+      "expect": "Op. 37",
+      "found": true,
+      "hasCount": true,
+      "hasLastTrack": true,
+      "minTracks": 50
+    },
+    "duvernoy-5ddff0070ec5": {
+      "expect": "Op. 176",
+      "found": true,
+      "hasCount": true,
+      "hasLastTrack": true,
+      "minTracks": 25
+    }
+  },
+  "viewports": {
+    "mobile-390:lemoine": {
+      "sw": 380,
+      "iw": 390,
+      "noOverflow": true
+    },
+    "mobile-320:lemoine": {
+      "sw": 310,
+      "iw": 320,
+      "noOverflow": true
+    }
+  },
+  "livePlayer": {
+    "lemoine_op37_048.ly": {
+      "ok": true,
+      "screenshot": "player-lemoine-48.png",
+      "scoreSvgs": 5,
+      "primitives": 124,
+      "times": [
+        "01:38",
+        "00:00",
+        "01:38"
+      ]
+    },
+    "duvernoy_op176_025.ly": {
+      "ok": true,
+      "screenshot": "player-duvernoy-25.png",
+      "scoreSvgs": 5,
+      "primitives": 103,
+      "times": [
+        "00:56",
+        "00:00",
+        "00:56"
+      ]
+    }
+  },
+  "consoleErrors": [],
+  "pageErrors": [],
+  "ok": true
+}
