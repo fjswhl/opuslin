@@ -96,6 +96,7 @@ def build_albums(works, rows):
         ("Mendelssohn", "无词歌"): ("Mendelssohn", "无词歌 · Op. 19"),
         ("Beethoven", "钢琴奏鸣曲 · Op. 78"): ("Beethoven", "Sonata No. 24 · Op. 78"),
         ("Beethoven", "钢琴奏鸣曲 · Op. 111"): ("Beethoven", "Sonata No. 32 · Op. 111"),
+        ("Schumann", "钢琴独奏作品"): ("Schumann", "阿拉伯风格曲 · Op. 18"),
     }
     moved = {
         "lib_ec553d7fd8cbd7": ("Bach", "帕蒂塔第 1 号 · BWV 825"),
