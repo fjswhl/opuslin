@@ -1,0 +1,152 @@
+{
+  "coversUpdated": [
+    "burgmuller-2a46072f0f3f",
+    "schumann-0f34341941d4"
+  ],
+  "searches": {
+    "布格缪勒 105": {
+      "expectHref": "/albums/burgmuller-2a46072f0f3f",
+      "found": true
+    },
+    "舒曼 蝴蝶": {
+      "expectHref": "/albums/schumann-0f34341941d4",
+      "found": true
+    },
+    "春之歌": {
+      "expectHref": "/albums/burgmuller-2a46072f0f3f",
+      "found": true
+    },
+    "鬼火": {
+      "expectHref": "/albums/burgmuller-2a46072f0f3f",
+      "found": true
+    },
+    "祖父舞": {
+      "expectHref": "/albums/schumann-0f34341941d4",
+      "found": false,
+      "note": "indexed in /works aliases (ALIASES[2829]), not /albums track titles"
+    }
+  },
+  "albums": {
+    "burgmuller-2a46072f0f3f": {
+      "h1": "十二首辉煌旋律练习曲 · Op. 105",
+      "composer": "布格缪勒",
+      "tracks": 12,
+      "gaps": 0,
+      "hasTrilogy": true,
+      "cycleLinks": [
+        "/albums/burgmuller-etudes"
+      ],
+      "expected": 12,
+      "ok": true
+    },
+    "schumann-0f34341941d4": {
+      "h1": "蝴蝶 · Op. 2",
+      "composer": "舒曼",
+      "tracks": 12,
+      "gaps": 0,
+      "hasTrilogy": false,
+      "cycleLinks": [],
+      "expected": 12,
+      "ok": true
+    },
+    "burgmuller-etudes": {
+      "h1": "55 首经典练习曲（三套全集）",
+      "tracks": 55,
+      "gaps": 0,
+      "hasOp100": true,
+      "hasOp109": true,
+      "hasOp105": true,
+      "hasSpringSong": true,
+      "hasHeroique": true,
+      "expected": 55,
+      "ok": true
+    }
+  },
+  "viewports": {
+    "mobile-390:burgmuller105": {
+      "sw": 390,
+      "iw": 390,
+      "noOverflow": true
+    },
+    "mobile-390:schumann2": {
+      "sw": 390,
+      "iw": 390,
+      "noOverflow": true
+    },
+    "mobile-320:burgmuller105": {
+      "sw": 320,
+      "iw": 320,
+      "noOverflow": true
+    },
+    "mobile-320:schumann2": {
+      "sw": 320,
+      "iw": 320,
+      "noOverflow": true
+    }
+  },
+  "livePlayer": {
+    "burgmuller_op105_01.ly": {
+      "ok": true,
+      "screenshot": "player-burgmuller-105-01.png",
+      "scoreSvgs": 5,
+      "primitives": 115,
+      "times": [
+        "02:03",
+        "00:00",
+        "02:03"
+      ]
+    },
+    "burgmuller_op105_12.ly": {
+      "ok": true,
+      "screenshot": "player-burgmuller-105-12.png",
+      "scoreSvgs": 5,
+      "primitives": 85,
+      "times": [
+        "01:49",
+        "00:00",
+        "01:49"
+      ]
+    },
+    "schumann_op2_01.ly": {
+      "ok": true,
+      "screenshot": "player-schumann-2-01.png",
+      "scoreSvgs": 5,
+      "primitives": 94,
+      "times": [
+        "01:03",
+        "00:00",
+        "01:03"
+      ]
+    },
+    "schumann_op2_11.ly": {
+      "ok": true,
+      "screenshot": "player-schumann-2-11.png",
+      "scoreSvgs": 5,
+      "primitives": 105,
+      "times": [
+        "02:10",
+        "00:00",
+        "02:10"
+      ]
+    },
+    "schumann_op2_12.ly": {
+      "ok": true,
+      "screenshot": "player-schumann-2-12.png",
+      "scoreSvgs": 5,
+      "primitives": 105,
+      "times": [
+        "03:03",
+        "00:00",
+        "03:03"
+      ]
+    }
+  },
+  "coversTotal": 921,
+  "untouchedChecked": 919,
+  "consoleErrors": [],
+  "pageErrors": [],
+  "ok": true,
+  "worksSearch": {
+    "祖父舞": true
+  }
+}

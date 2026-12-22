@@ -22,6 +22,7 @@ SUBSETS = {5664: (2,), "mutopia_509": (1,)}
 CYCLES = (
     ("medtner-skazki", "17 首童话（五套全集）", "17 Tales (Skazki · 5 Complete Sets)", (17052, 21270, 21477, 22005, 50842), 17),
     ("brahms-late-pieces", "晚期钢琴小品全集 · Op. 116–119", "Late Piano Pieces · Opp. 116–119", (4654, 4642, 4652, 4666), 20),
+    ("burgmuller-etudes", "55 首经典练习曲（三套全集）", "55 Études · Complete Opp. 100, 109 & 105", (7983, 23569, 23567), 55),
     ("kuhlau-op20", "三首小奏鸣曲 · Op. 20", "3 Sonatinas · Op. 20", (780817, 780819, 780821), 9),
     ("kuhlau-op55", "六首小奏鸣曲 · Op. 55", "6 Sonatinas · Op. 55", (780827, 780830, 780832, 780834, 780842, 780849), 14),
     ("jc-bach-sonatas", "十二首键盘奏鸣曲 · Op. 5 与 Op. 17", "12 Keyboard Sonatas · Op. 5 & Op. 17", (9626, 9606), 29),
@@ -156,7 +157,9 @@ ALBUM_TITLES = {
     6512: ("八首钢琴小品 · Op. 76", "Eight Piano Pieces (Klavierstücke), Op. 76"),
     3793: ("西班牙组曲 · Op. 47", "Suite española No. 1, Op. 47"),
     23569: ("十八首练习曲 · Op. 109", "18 Études de genre, Op. 109"),
+    23567: ("十二首辉煌旋律练习曲 · Op. 105", "12 Études brillantes et mélodiques, Op. 105"),
     2930: ("森林情景 · Op. 82", "Forest Scenes (Waldszenen), Op. 82"),
+    2829: ("蝴蝶 · Op. 2", "Papillons, Op. 2"),
     14563: ("三首钢琴前奏曲", "Three Preludes for Piano"),
     22724: ("六首儿童小品 · Op. 72", "Six Pieces for Children (Sechs Kinderstücke), Op. 72"),
     2766: ("C 大调阿拉伯风格曲 · Op. 18", "Arabeske in C major, Op. 18"),
