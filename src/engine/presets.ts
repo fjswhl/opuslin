@@ -59,7 +59,7 @@ function remember(item: ScorePreset) {
   // The offline cache may hold metadata from before a title was translated.
   const score = localizeScore(item);
   known.delete(score.id);
-  known.set(score.id, { score, expires: Date.now() + 60_000 });
+  known.set(score.id, { score, expires: Date.now() + 600_000 });
   if (known.size > 160) known.delete(known.keys().next().value!);
   return score;
 }

@@ -114,10 +114,15 @@ interface WarmSlot {
   busy: boolean;
   prewarming: boolean;
   idleTimer: number | null;
+  draining?: Promise<void> | null;
 }
 
 let warmRubato: WarmSlot | null = null;
 let nextRequestId = 1;
+
+export function isRubatoWorkerBusy(): boolean {
+  return Boolean(warmRubato && (warmRubato.busy || warmRubato.draining));
+}
 
 function disposeWarmRubato(slot: WarmSlot | null = warmRubato) {
   if (!slot) return;
@@ -203,112 +208,132 @@ function runWorker(
     let slot: WarmSlot | null = null;
     let worker: Worker;
 
-    if (reusable && warmRubato && warmRubato.backend === backend && !warmRubato.busy) {
-      slot = warmRubato;
-      if (slot.idleTimer !== null) {
-        clearTimeout(slot.idleTimer);
-        slot.idleTimer = null;
+    const run = async () => {
+      if (reusable && warmRubato?.backend === backend && warmRubato.draining) {
+        await warmRubato.draining.catch(() => {});
+        if (signal.aborted) return reject(signal.reason);
       }
-      slot.busy = true;
-      worker = slot.worker;
-    } else {
-      if (reusable && warmRubato && !warmRubato.busy) disposeWarmRubato(warmRubato);
-      worker = new Worker(new URL('./worker.ts', import.meta.url), { type: 'module' });
-      if (reusable && !warmRubato) {
-        slot = { worker, backend, busy: true, prewarming: false, idleTimer: null };
-        warmRubato = slot;
-      }
-    }
-
-    // For long multi-window OpuslinRubato pieces on non-isolated WASM (e.g. mobile/CPU),
-    // spawn 1-2 lightweight helper workers orchestrated via MessageChannel so Windows 1..N
-    // execute across multiple CPU cores in parallel without COOP/COEP or nested workers!
-    const helpers: Worker[] = [];
-    const helperPorts: MessagePort[] = [];
-    const canMultiWorker =
-      request.model === 'rubato' &&
-      backend === 'WASM' &&
-      request.score.notes.length > 1024 &&
-      typeof MessageChannel !== 'undefined' &&
-      !(typeof crossOriginIsolated !== 'undefined' && crossOriginIsolated) &&
-      (navigator.hardwareConcurrency || 1) >= 4 &&
-      ((navigator as { deviceMemory?: number }).deviceMemory ?? 4) >= 4;
-    if (canMultiWorker) {
-      const helperCount = (navigator.hardwareConcurrency || 4) >= 8 ? 2 : 1;
-      for (let h = 0; h < helperCount; h++) {
-        const hw = new Worker(new URL('./worker.ts', import.meta.url), { type: 'module' });
-        const ch = new MessageChannel();
-        hw.postMessage({ helperPort: ch.port2 }, [ch.port2]);
-        helpers.push(hw);
-        helperPorts.push(ch.port1);
-      }
-    }
-
-    const id = nextRequestId++;
-    const stopHelpers = () => {
-      for (const p of helperPorts) {
-        try { p.close(); } catch {}
-      }
-      for (const hw of helpers) hw.terminate();
-      helpers.length = 0;
-      helperPorts.length = 0;
-    };
-    const detach = () => {
-      worker.removeEventListener('message', onMessage);
-      worker.removeEventListener('error', onError);
-      signal.removeEventListener('abort', onAbort);
-      stopHelpers();
-    };
-    const kill = () => {
-      detach();
-      if (slot) disposeWarmRubato(slot);
-      else worker.terminate();
-    };
-    const finish = () => {
-      detach();
-      if (slot) {
-        slot.busy = false;
-        scheduleWarmReclaim(slot);
+      if (reusable && warmRubato?.backend === backend && !warmRubato.busy) {
+        slot = warmRubato;
+        if (slot.idleTimer !== null) {
+          clearTimeout(slot.idleTimer);
+          slot.idleTimer = null;
+        }
+        slot.busy = true;
+        worker = slot.worker;
       } else {
-        worker.terminate();
+        if (reusable && warmRubato && !warmRubato.busy) disposeWarmRubato(warmRubato);
+        worker = new Worker(new URL('./worker.ts', import.meta.url), { type: 'module' });
+        if (reusable && !warmRubato) {
+          slot = { worker, backend, busy: true, prewarming: false, idleTimer: null };
+          warmRubato = slot;
+        }
       }
-    };
-    const onAbort = () => {
-      kill();
-      reject(signal.reason);
-    };
-    const onError = (e: ErrorEvent) => {
-      kill();
-      reject(new BackendError(e.message));
-    };
-    const onMessage = ({ data }: MessageEvent<Update>) => {
-      if (data.id !== undefined && data.id !== id) return;
-      if (data.status === 'progress') {
-        progress(data.done, data.total, data.loading);
-        return;
-      }
-      if (data.status === 'partial') {
-        onPartial?.(data.output, data.doneWindows, data.totalWindows, data.readyNotes);
-        return;
-      }
-      if (data.status === 'result') {
-        finish();
-        resolve(data.output);
-        return;
-      }
-      if (data.status === 'ready') return;
-      kill();
-      reject(data.status === 'backend-error' ? new BackendError(data.message) : new Error(data.message));
-    };
 
-    signal.addEventListener('abort', onAbort, { once: true });
-    worker.addEventListener('message', onMessage);
-    worker.addEventListener('error', onError);
-    if (helperPorts.length) {
-      worker.postMessage({ ...request, stream: Boolean(onPartial) || request.stream, id, backend, helperPorts }, helperPorts);
-    } else {
-      worker.postMessage({ ...request, stream: Boolean(onPartial) || request.stream, id, backend });
-    }
+      const helpers: Worker[] = [];
+      const helperPorts: MessagePort[] = [];
+      if (
+        request.model === 'rubato' &&
+        backend === 'WASM' &&
+        request.score.notes.length > 1024 &&
+        typeof MessageChannel !== 'undefined' &&
+        !(typeof crossOriginIsolated !== 'undefined' && crossOriginIsolated) &&
+        (navigator.hardwareConcurrency || 1) >= 4 &&
+        ((navigator as { deviceMemory?: number }).deviceMemory ?? 4) >= 4
+      ) {
+        const helperCount = (navigator.hardwareConcurrency || 4) >= 8 ? 2 : 1;
+        for (let h = 0; h < helperCount; h++) {
+          const hw = new Worker(new URL('./worker.ts', import.meta.url), { type: 'module' });
+          const ch = new MessageChannel();
+          hw.postMessage({ helperPort: ch.port2 }, [ch.port2]);
+          helpers.push(hw);
+          helperPorts.push(ch.port1);
+        }
+      }
+
+      const id = nextRequestId++;
+      let settled = false;
+      const detach = () => {
+        worker.removeEventListener('message', onMessage);
+        worker.removeEventListener('error', onError);
+        signal.removeEventListener('abort', onAbort);
+        for (const p of helperPorts) try { p.close(); } catch {}
+        for (const hw of helpers) hw.terminate();
+        helpers.length = helperPorts.length = 0;
+      };
+      const kill = () => {
+        detach();
+        if (slot) disposeWarmRubato(slot);
+        else worker.terminate();
+      };
+      const finish = () => {
+        detach();
+        if (slot) {
+          slot.busy = false;
+          scheduleWarmReclaim(slot);
+        } else {
+          worker.terminate();
+        }
+      };
+      const onAbort = () => {
+        if (settled) return;
+        settled = true;
+        if (slot && backend === 'WebGPU') {
+          detach();
+          const s = slot;
+          s.draining = new Promise<void>((done) => {
+            const end = (drop: boolean) => {
+              clearTimeout(t);
+              worker.removeEventListener('message', onMsg);
+              worker.removeEventListener('error', onErr);
+              s.draining = null;
+              if (drop) disposeWarmRubato(s);
+              else { s.busy = false; scheduleWarmReclaim(s); }
+              done();
+            };
+            const onMsg = ({ data }: MessageEvent<Update>) => {
+              if ((data.id === undefined || data.id === id) &&
+                  (data.status === 'cancelled' || data.status === 'result' || data.status === 'error' || data.status === 'backend-error')) {
+                end(data.status === 'backend-error');
+              }
+            };
+            const onErr = () => end(true);
+            const t = window.setTimeout(() => end(true), 800);
+            worker.addEventListener('message', onMsg);
+            worker.addEventListener('error', onErr);
+            worker.postMessage({ cancelId: id });
+          });
+          return reject(signal.reason);
+        }
+        kill();
+        reject(signal.reason);
+      };
+      const onError = (e: ErrorEvent) => {
+        if (settled) return;
+        settled = true;
+        kill();
+        reject(new BackendError(e.message));
+      };
+      const onMessage = ({ data }: MessageEvent<Update>) => {
+        if (settled || (data.id !== undefined && data.id !== id)) return;
+        if (data.status === 'progress') return progress(data.done, data.total, data.loading);
+        if (data.status === 'partial') return onPartial?.(data.output, data.doneWindows, data.totalWindows, data.readyNotes);
+        if (data.status === 'ready') return;
+        settled = true;
+        if (data.status === 'result') { finish(); return resolve(data.output); }
+        if (data.status === 'cancelled') { finish(); return reject(new DOMException('Aborted', 'AbortError')); }
+        kill();
+        reject(data.status === 'backend-error' ? new BackendError(data.message) : new Error(data.message));
+      };
+
+      signal.addEventListener('abort', onAbort, { once: true });
+      worker.addEventListener('message', onMessage);
+      worker.addEventListener('error', onError);
+      const msg = { ...request, stream: Boolean(onPartial) || request.stream, id, backend };
+      if (helperPorts.length) worker.postMessage({ ...msg, helperPorts }, helperPorts);
+      else worker.postMessage(msg);
+    };
+    void run();
   });
 }
 

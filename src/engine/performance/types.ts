@@ -94,14 +94,18 @@ export interface RenderRequest {
   styleId?: number;
   cfgScale?: number;
   stream?: boolean;
+  /** Low-priority background prefetch: yield GPU slices so active playback never drops frames. */
+  background?: boolean;
 }
 export type Backend = 'WASM' | 'WebGPU';
 export type WorkerRequest = RenderRequest & { id?: number; backend: Backend; helperPorts?: MessagePort[] };
 export type WorkerPrewarmRequest = { id?: number; prewarmModel: LocalModel; backend: Backend };
+export type WorkerCancelRequest = { cancelId: number };
 export type WorkerHelperRequest = { helperPort: MessagePort };
-export type WorkerMessage = WorkerRequest | WorkerPrewarmRequest | WorkerHelperRequest;
+export type WorkerMessage = WorkerRequest | WorkerPrewarmRequest | WorkerCancelRequest | WorkerHelperRequest;
 export type Update =
   | { id?: number; status: 'ready' }
+  | { id?: number; status: 'cancelled' }
   | { id?: number; status: 'progress'; done: number; total: number; loading?: boolean }
   | { id?: number; status: 'partial'; output: Performance; doneWindows: number; totalWindows: number; readyNotes: number }
   | { id?: number; status: 'result'; output: Performance }

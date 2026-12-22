@@ -19,32 +19,51 @@ export interface QueueTrack {
 }
 
 let revision = 0;
-const sources = new Map<string, string>();
+type CachedPreset = string | { originalFile: File; parsed: ImportedScoreData };
+const sources = new Map<string, CachedPreset>();
+const inflightSources = new Map<string, Promise<CachedPreset>>();
+
+function materializePreset(preset: ScorePreset, entry: CachedPreset) {
+  if (typeof entry === 'string') return { lyCode: entry, importedScore: null, originalFile: null };
+  return {
+    originalFile: entry.originalFile,
+    importedScore: {
+      ...entry.parsed,
+      get title() { return label(preset, 'name'); },
+      get composer() { return composerName(preset.composer); },
+    },
+    lyCode: '',
+  };
+}
 
 // Reading a catalogue score must not replace the editor's current take or queue.
 export async function loadPresetSource(preset: ScorePreset, signal?: AbortSignal) {
-  let source = sources.get(preset.url);
-  if (source === undefined) {
-    const response = await fetch(preset.url, { signal });
-    if (!response.ok || response.headers.get('content-type')?.includes('text/html')) throw new Error();
-    if (isDirectScoreFile(preset.url)) {
-      const file = new File([await response.blob()], preset.file.split('/').pop()!);
-      const parsed = await parseDirectScoreFile(file);
-      return {
-        originalFile: file,
-        importedScore: {
-          ...parsed,
-          get title() { return label(preset, 'name'); },
-          get composer() { return composerName(preset.composer); },
-        },
-        lyCode: '',
-      };
-    }
-    source = await response.text();
-    sources.set(preset.url, source);
-    if (sources.size > 8) sources.delete(sources.keys().next().value!);
+  const cached = sources.get(preset.url);
+  if (cached !== undefined) {
+    sources.delete(preset.url);
+    sources.set(preset.url, cached);
+    return materializePreset(preset, cached);
   }
-  return { lyCode: source, importedScore: null, originalFile: null };
+  let job = inflightSources.get(preset.url);
+  if (!job) {
+    job = (async (): Promise<CachedPreset> => {
+      const response = await fetch(preset.url);
+      if (!response.ok || response.headers.get('content-type')?.includes('text/html')) throw new Error();
+      const entry: CachedPreset = isDirectScoreFile(preset.url)
+        ? await (async () => {
+            const originalFile = new File([await response.blob()], preset.file.split('/').pop()!);
+            return { originalFile, parsed: await parseDirectScoreFile(originalFile) };
+          })()
+        : await response.text();
+      sources.set(preset.url, entry);
+      if (sources.size > 6) sources.delete(sources.keys().next().value!);
+      return entry;
+    })().finally(() => inflightSources.delete(preset.url));
+    inflightSources.set(preset.url, job);
+  }
+  const entry = await job;
+  signal?.throwIfAborted();
+  return materializePreset(preset, entry);
 }
 
 // Keep the whole order, including the chosen edition of each track. Skipping

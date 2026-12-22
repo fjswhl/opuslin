@@ -3,10 +3,10 @@ import { useScoreRangeSelection } from './scoreRangeSelection';
 import { useScoreTimeline, ScoreNoteTargets, type Recording } from './ScoreNoteSeek';
 import { HarmonyLabels, useHarmonyLayout, type Harmony } from './HarmonyAnalysis';
 import { t } from '../i18n';
-import { memo, useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
+import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type CSSProperties } from 'react';
 import { compactScore, singleSystemScore, watchScoreHeight, watchScoreWidth } from '../engine/sheetLayout';
 import { animateCursor, cursorPaths } from '../engine/scoreCursor';
-import { atTime, followTimeline, readFollowScore, rowDrawings, type FollowScore } from '../engine/followScore';
+import { atTime, ensureRowDrawing, followTimeline, readFollowScore, type FollowScore } from '../engine/followScore';
 import { pianoPlayer } from '../engine/instances';
 import { useStudioStore } from '../store/useStudioStore';
 
@@ -16,93 +16,107 @@ type HarmonyProps = { harmony: Harmony; degrees: boolean;
   onTimeline?: (timeline:ReturnType<typeof followTimeline>)=>void;
 };
 type Bar = ReturnType<typeof followTimeline>[number]['bar'];
-type RowImage = { original: string; highlighted: string; box: number[]; onError: () => void };
-
 type SystemRow = FollowScore['rows'][number];
 type Cue = ReturnType<typeof followTimeline>[number]['cues'][number];
+type CursorPath = ReturnType<typeof cursorPaths>[number];
+
+interface RowImage {
+  original: string;
+  highlighted: string;
+  box: number[];
+  fallback: boolean;
+  imgStyle: CSSProperties;
+}
+
+const ROW_IMAGE_CACHE_MAX = 24;
+const rowImageCache = new Map<string, RowImage>();
+const rowIdMap = new WeakMap<SystemRow, number>();
+let nextRowCacheId = 1;
+
+function predecode(url: string) {
+  if (typeof Image === 'undefined') return;
+  const img = new Image();
+  img.decoding = 'async';
+  img.src = url;
+  void img.decode?.().catch(() => {});
+}
+
+function getRowImage(row: SystemRow, page: string, pageBox: number[], book: boolean, forceFallback = false): RowImage {
+  let id = rowIdMap.get(row);
+  if (!id) rowIdMap.set(row, (id = nextRowCacheId++));
+  const key = `${id}:${book ? 1 : 0}:${forceFallback ? 1 : 0}`;
+  const hit = rowImageCache.get(key);
+  if (hit) {
+    rowImageCache.delete(key);
+    rowImageCache.set(key, hit);
+    return hit;
+  }
+  const treble = book ? '#bf4923' : '#874bb5';
+  const bass = book ? '#a5681d' : '#176cc0';
+  const ink = '<style>path,line,rect,text,polygon,polyline,ellipse,circle,use{visibility:hidden}' +
+    `[data-onset] path,.vf-notehead,.vf-notehead path{visibility:visible;fill:${treble}!important;color:${treble}!important}` +
+    `[data-onset][data-bass] path,[data-bass] .vf-notehead,[data-bass] .vf-notehead path{fill:${bass}!important;color:${bass}!important}</style>`;
+  const rx = row.left - 3, ry = row.top - 0.7, rw = row.right - row.left + 4, rh = row.bottom - row.top + 1.4;
+  const drawing = forceFallback ? undefined : ensureRowDrawing(row, page);
+  const fallback = !drawing;
+  const box = drawing ? [rx, ry, rw, rh] : pageBox;
+  const source = drawing
+    ? `<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="${box.join(' ')}"><style>tspan{white-space:pre}</style>${drawing}</svg>`
+    : page.replace(/<\/svg>\s*$/, '<style>.osmd-title,.osmd-subtitle,.osmd-composer,.osmd-lyricist,.osmd-copyright{display:none}</style></svg>');
+  const end = source.lastIndexOf('</svg>');
+  const original = URL.createObjectURL(new Blob([source], { type: 'image/svg+xml' }));
+  const highlighted = URL.createObjectURL(new Blob([source.slice(0, end), ink, source.slice(end)], { type: 'image/svg+xml' }));
+  const [bx, by, bw, bh] = box;
+  const imgStyle: CSSProperties = fallback
+    ? { left: `${((bx - rx) / rw) * 100}%`, top: `${((by - ry) / rh) * 100}%`, width: `${(bw / rw) * 100}%`, height: `${(bh / rh) * 100}%` }
+    : { left: '0%', top: '0%', width: '100%', height: '100%' };
+  const entry: RowImage = { original, highlighted, box, fallback, imgStyle };
+  rowImageCache.set(key, entry);
+  if (rowImageCache.size > ROW_IMAGE_CACHE_MAX) {
+    const k = rowImageCache.keys().next().value!;
+    const old = rowImageCache.get(k)!;
+    rowImageCache.delete(k);
+    URL.revokeObjectURL(old.original);
+    URL.revokeObjectURL(old.highlighted);
+  }
+  predecode(original);
+  predecode(highlighted);
+  return entry;
+}
+
+function sameCursorPath(a: CursorPath | undefined, b: CursorPath | undefined): boolean {
+  return a === b || Boolean(a && b && a.length === b.length && a.every((p, i) =>
+    Math.abs(p.start - b[i].start) <= 1e-4 && Math.abs(p.x - b[i].x) <= 1e-4 && Math.abs(p.speed - b[i].speed) <= 1e-3,
+  ));
+}
 
 // A keyed system stays mounted when the preview becomes the current line.
-// Keep both layers for that line only, even during rests between its notes,
-// and drive the active highlight clip rect directly via DOM refs to avoid
-// per-note React re-renders and image remounts on fast passages.
-export const SystemImages = memo(function SystemImages({ row, page, pageBox, book, cue, active, highlightRectRef, highlightGroupRef, fail }: {
-  row: SystemRow; page: string; pageBox: number[]; book: boolean; cue?: Cue; active?: boolean;
-  highlightRectRef?: (el: SVGRectElement | null) => void;
-  highlightGroupRef?: (el: SVGGElement | null) => void;
+// In FollowScorePanel, the active notehead highlight renders in a GPU-isolated
+// sibling overlay so `<svg class="follow-system">` never mutates or repaints.
+export const SystemImages = memo(function SystemImages({ row, page, pageBox, book, fail }: {
+  row: SystemRow; page: string; pageBox: number[]; book: boolean;
   fail: () => void;
 }) {
-  const clipId = useId();
-  const [image, setImage] = useState<RowImage>();
-  useLayoutEffect(() => {
-    let mounted = true;
-    const urls: string[] = [];
-    const imageUrl = (parts: string[]) => {
-      const url = URL.createObjectURL(new Blob(parts, { type: 'image/svg+xml' }));
-      urls.push(url);
-      return url;
-    };
-    // Isolate imported SVGs as images, repainting only the original noteheads.
-    const treble = book ? '#bf4923' : '#874bb5';
-    const bass = book ? '#a5681d' : '#176cc0';
-    const ink = '<style>path,line,rect,text,polygon,polyline,ellipse,circle,use{visibility:hidden}' +
-      `[data-onset] path,.vf-notehead,.vf-notehead path{visibility:visible;fill:${treble}!important;color:${treble}!important}` +
-      `[data-onset][data-bass] path,[data-bass] .vf-notehead,[data-bass] .vf-notehead path{fill:${bass}!important;color:${bass}!important}</style>`;
-    function show(source: string, box: number[], onError: () => void) {
-      const end = source.lastIndexOf('</svg>');
-      setImage({ box, onError, original: imageUrl([source]), highlighted: imageUrl([source.slice(0,end), ink, source.slice(end)]) });
-    }
-    // If decoding a fragment fails, clip the original page to the same viewport.
-    let fallback = false;
-    function fullPage() {
-      if (!mounted || fallback) return;
-      fallback = true;
-      show(page.replace(/<\/svg>\s*$/,
-        '<style>.osmd-title,.osmd-subtitle,.osmd-composer,.osmd-lyricist,.osmd-copyright{display:none}</style></svg>'),
-        pageBox, () => { if (mounted) fail(); });
-    }
-    const drawing = rowDrawings.get(row);
-    if (drawing) {
-      const box = [row.left - 3, row.top - .7, row.right - row.left + 4, row.bottom - row.top + 1.4];
-      show(`<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="${box.join(' ')}"><style>tspan{white-space:pre}</style>${drawing}</svg>`, box, fullPage);
-    } else fullPage();
-    return () => {
-      mounted = false;
-      for (const url of urls) URL.revokeObjectURL(url);
-    };
-  }, [row, page, pageBox, book, fail]);
-  if (!image) return null;
+  const [forceFallback, setForceFallback] = useState(false);
+  useEffect(() => { setForceFallback(false); }, [row, page]);
+
+  const image = useMemo(
+    () => getRowImage(row, page, pageBox, book, forceFallback),
+    [row, page, pageBox, book, forceFallback],
+  );
+  const handleError = useCallback(() => {
+    if (!image.fallback) setForceFallback(true);
+    else fail();
+  }, [image.fallback, fail]);
+
   const width = row.right - row.left + 4, height = row.bottom - row.top;
   const [x, y, w, h] = image.box;
-  const hasCue = Boolean(cue && cue.right > cue.left);
-  return <>
+  return (
     <svg x={row.left-3} y={row.top-0.7} width={width} height={height+1.4}
       viewBox={`${row.left-3} ${row.top-0.7} ${width} ${height+1.4}`} overflow="hidden">
-      <image href={image.original} onError={image.onError} x={x} y={y} width={w} height={h} />
+      <image href={image.original} onError={handleError} x={x} y={y} width={w} height={h} />
     </svg>
-    {(active || hasCue) && (
-      <g
-        ref={active ? highlightGroupRef : undefined}
-        className="follow-note"
-        data-onset={hasCue ? cue!.moment : undefined}
-        aria-hidden="true"
-        pointerEvents="none"
-      >
-        <defs>
-          <clipPath id={clipId}>
-            <rect
-              ref={active ? highlightRectRef : undefined}
-              x={hasCue ? cue!.left : row.left}
-              y={row.top}
-              width={hasCue ? cue!.right - cue!.left : 0}
-              height={height}
-            />
-          </clipPath>
-        </defs>
-        <image href={image.highlighted} onError={image.onError} x={x} y={y} width={w} height={h}
-          clipPath={`url(#${clipId})`} />
-      </g>
-    )}
-  </>;
+  );
 });
 
 function ScoreWindow({ score, sources, fail, harmony, degrees, onTimeline, recording, playing }: { score: FollowScore; sources: string[]; fail: () => void } & HarmonyProps) {
@@ -148,6 +162,7 @@ function ScoreWindow({ score, sources, fail, harmony, degrees, onTimeline, recor
     return `min(${ratio * 100}cqw, var(--row-limit))`;
   }, [score, book]);
   const [barPos, setBarPos] = useState(0);
+  const [highlightFallback, setHighlightFallback] = useState(false);
   const shortLandscape = useSyncExternalStore(watchScoreHeight, singleSystemScore);
   const canRegenerate = useStudioStore(s => !recording && !s.liveActive && s.activeTrack !== 'score' &&
     !!s.takes.find(take => take.id === s.activeTakeId && take.model === 'pianoflow')?.perfState);
@@ -156,70 +171,160 @@ function ScoreWindow({ score, sources, fail, harmony, degrees, onTimeline, recor
   const index = timeline[barPos] ? barPos : 0;
   const selection = useScoreRangeSelection(canRegenerate && !busy, index);
   const system = useRef<SVGSVGElement>(null);
-  const cursor = useRef<SVGSVGElement>(null);
-  const highlightRect = useRef<SVGRectElement | null>(null);
-  const highlightGroup = useRef<SVGGElement | null>(null);
+  const cursor = useRef<HTMLDivElement>(null);
+  const highlightLayer = useRef<HTMLDivElement | null>(null);
+  const activeRowEl = useRef<HTMLDivElement | null>(null);
+  const measureNumEl = useRef<HTMLSpanElement | null>(null);
+  const lastMatrixRef = useRef<DOMMatrix | null>(null);
   const activeCueRef = useRef<{ row: number; pass: number; cue?: Cue }>({ row: -1, pass: -1 });
-  const mountedRowRef = useRef<{ row: number; pass: number }>({ row: -1, pass: -1 });
+  const mountedRowRef = useRef<{ row: number; pass: number; rx: number; ry: number; rw: number; rh: number }>({
+    row: -1, pass: -1, rx: 0, ry: 0, rw: 1, rh: 1,
+  });
   const lastHighlightKey = useRef('');
+  const timelineRef = useRef(timeline);
+  timelineRef.current = timeline;
+
   const paths = useMemo(() => cursorPaths(timeline), [timeline]);
-  const path = paths[index];
+  const rawPath = paths[index];
+  const stablePathRef = useRef<CursorPath | undefined>(undefined);
+  if (!sameCursorPath(stablePathRef.current, rawPath)) {
+    stablePathRef.current = rawPath;
+  }
+  const stablePath = stablePathRef.current;
+
   const mountedEntry = timeline[index];
-  mountedRowRef.current = mountedEntry ? { row: mountedEntry.bar.row, pass: mountedEntry.pass } : { row: -1, pass: -1 };
+  const mountedRowObj = mountedEntry ? score.rows[mountedEntry.bar.row] : undefined;
+  mountedRowRef.current = mountedEntry && mountedRowObj
+    ? {
+        row: mountedEntry.bar.row,
+        pass: mountedEntry.pass,
+        rx: mountedRowObj.left - 3,
+        ry: mountedRowObj.top - 0.7,
+        rw: mountedRowObj.right - mountedRowObj.left + 4,
+        rh: mountedRowObj.bottom - mountedRowObj.top + 1.4,
+      }
+    : { row: -1, pass: -1, rx: 0, ry: 0, rw: 1, rh: 1 };
+
+  useEffect(() => {
+    setHighlightFallback(false);
+  }, [mountedRowObj]);
+
+  const activeHighlightImage = useMemo(() => {
+    if (!mountedRowObj) return undefined;
+    return getRowImage(mountedRowObj, sources[mountedRowObj.page], score.pages[mountedRowObj.page].box, book, highlightFallback);
+  }, [mountedRowObj, sources, score, book, highlightFallback]);
+
+  const positionHighlightLayer = useCallback((matrix: DOMMatrix | null) => {
+    const layer = highlightLayer.current;
+    if (!layer || !matrix || !matrix.a) return;
+    const { rx, ry, rw, rh } = mountedRowRef.current;
+    layer.style.left = `${matrix.e + rx * matrix.a}px`;
+    layer.style.top = `${matrix.f + ry * matrix.d}px`;
+    layer.style.width = `${rw * matrix.a}px`;
+    layer.style.height = `${rh * matrix.d}px`;
+  }, []);
 
   const paintHighlight = useCallback((force = false) => {
-    const rect = highlightRect.current;
-    const group = highlightGroup.current;
-    if (!rect || !group) return;
+    const layer = highlightLayer.current;
+    if (!layer) return;
     const target = activeCueRef.current;
     const mounted = mountedRowRef.current;
     const matchesRow = target.row === mounted.row && target.pass === mounted.pass;
     const cue = matchesRow ? target.cue : undefined;
     const has = Boolean(cue && cue.right > cue.left);
-    const key = has ? `${cue!.moment}:${cue!.left}:${cue!.right}` : '';
+    const key = has ? `${mounted.row}:${cue!.moment}:${cue!.left}:${cue!.right}` : '';
     if (!force && key === lastHighlightKey.current) return;
     lastHighlightKey.current = key;
     if (has) {
-      rect.setAttribute('x', String(cue!.left));
-      rect.setAttribute('width', String(cue!.right - cue!.left));
-      group.setAttribute('data-onset', String(cue!.moment));
+      const leftPct = Math.max(0, Math.min(100, ((cue!.left - mounted.rx) / mounted.rw) * 100));
+      const rightPct = Math.max(0, Math.min(100, ((mounted.rx + mounted.rw - cue!.right) / mounted.rw) * 100));
+      layer.style.clipPath = `inset(0 ${rightPct.toFixed(3)}% 0 ${leftPct.toFixed(3)}%)`;
+      layer.style.visibility = 'visible';
+      layer.setAttribute('data-onset', String(cue!.moment));
     } else {
-      rect.setAttribute('width', '0');
-      group.removeAttribute('data-onset');
+      layer.style.visibility = 'hidden';
+      layer.removeAttribute('data-onset');
     }
   }, []);
 
-  const bindHighlightRect = useCallback((el: SVGRectElement | null) => {
-    highlightRect.current = el;
-    if (el) paintHighlight(true);
-  }, [paintHighlight]);
+  const bindHighlightLayer = useCallback((el: HTMLDivElement | null) => {
+    highlightLayer.current = el;
+    if (el) {
+      positionHighlightLayer(lastMatrixRef.current);
+      paintHighlight(true);
+    }
+  }, [positionHighlightLayer, paintHighlight]);
 
-  const bindHighlightGroup = useCallback((el: SVGGElement | null) => {
-    highlightGroup.current = el;
-    if (el) paintHighlight(true);
-  }, [paintHighlight]);
+  // Pre-create and decode the next 2 upcoming rows during idle time so row turns never hitch.
+  useEffect(() => {
+    if (!mountedEntry) return;
+    const upcoming: number[] = [];
+    let cursorIdx = mountedEntry.nextRowIndex;
+    for (let step = 0; step < 2 && cursorIdx >= 0 && cursorIdx < timeline.length; step++) {
+      const nextEntry = timeline[cursorIdx];
+      upcoming.push(nextEntry.bar.row);
+      cursorIdx = nextEntry.nextRowIndex;
+    }
+    if (!upcoming.length) return;
+    let idleId = 0;
+    const run = () => {
+      for (const rIdx of upcoming) {
+        const r = score.rows[rIdx];
+        if (r) getRowImage(r, sources[r.page], score.pages[r.page].box, book);
+      }
+    };
+    const timer = window.setTimeout(() => {
+      if (typeof window.requestIdleCallback === 'function') {
+        idleId = window.requestIdleCallback(run, { timeout: 600 });
+      } else {
+        run();
+      }
+    }, 32);
+    return () => {
+      clearTimeout(timer);
+      if (idleId && typeof window.cancelIdleCallback === 'function') window.cancelIdleCallback(idleId);
+    };
+  }, [mountedEntry?.bar.row, mountedEntry?.pass, score, sources, book, timeline]);
 
   useLayoutEffect(() => {
-    const motion = system.current && cursor.current && path?.length
-      ? animateCursor(system.current, cursor.current, path) : null;
-    let frame = 0, lastTime = -1, lastBar = -1;
+    const motion = system.current && cursor.current && stablePath?.length
+      ? animateCursor(system.current, cursor.current, stablePath, (matrix) => {
+          lastMatrixRef.current = matrix;
+          positionHighlightLayer(matrix);
+        })
+      : null;
+    let frame = 0, lastTime = -1, lastBarNum = -1;
+    let lastRow = mountedRowRef.current.row;
+    let lastPass = mountedRowRef.current.pass;
     function syncNow(frameTime?: number) {
+      const tl = timelineRef.current;
       const now = recording?.time() ?? pianoPlayer.getCurrentTime();
       const origin = recording ? (recording.originMs?.() ?? null) : pianoPlayer.playbackOriginMs;
       // Follow the media clock through buffering, pauses and seeks.
       motion?.sync(now, origin, frameTime);
       if (now === lastTime) return;
       lastTime = now;
-      const barIndex = Math.max(0, atTime(timeline, now));
-      const barEntry = timeline[barIndex];
+      const barIndex = Math.max(0, atTime(tl, now));
+      const barEntry = tl[barIndex];
       const cues = barEntry?.cues ?? [];
       const candidate = atTime(cues, now);
       const cue = candidate >= 0 && now < cues[candidate].end ? cues[candidate] : undefined;
       activeCueRef.current = barEntry ? { row: barEntry.bar.row, pass: barEntry.pass, cue } : { row: -1, pass: -1 };
       paintHighlight();
-      if (barIndex !== lastBar) {
-        lastBar = barIndex;
-        setBarPos(current => current === barIndex ? current : barIndex);
+      if (barEntry) {
+        if (barEntry.bar.number !== lastBarNum) {
+          lastBarNum = barEntry.bar.number;
+          activeRowEl.current?.setAttribute('data-bar', String(barEntry.bar.number));
+          if (measureNumEl.current) {
+            measureNumEl.current.textContent = t('第 {0} 小节', barEntry.bar.number);
+          }
+        }
+        // Only trigger a React state update when crossing into a new system row/pass!
+        if (barEntry.bar.row !== lastRow || barEntry.pass !== lastPass) {
+          lastRow = barEntry.bar.row;
+          lastPass = barEntry.pass;
+          setBarPos(current => current === barIndex ? current : barIndex);
+        }
       }
     }
     function tick(frameTime: number) {
@@ -227,8 +332,10 @@ function ScoreWindow({ score, sources, fail, harmony, degrees, onTimeline, recor
       frame = requestAnimationFrame(tick);
     }
     syncNow();
-    const unsub = recording ? null : pianoPlayer.subscribeClock(() => syncNow());
-    const shouldAnimate = isPlaying || liveStatus !== null || Boolean(recording);
+    const unsub = recording
+      ? (recording.subscribe?.(() => syncNow()) ?? null)
+      : pianoPlayer.subscribeClock(() => syncNow());
+    const shouldAnimate = isPlaying || liveStatus !== null || (Boolean(recording) && playing === undefined);
     if (shouldAnimate) {
       frame = requestAnimationFrame(tick);
     }
@@ -237,7 +344,7 @@ function ScoreWindow({ score, sources, fail, harmony, degrees, onTimeline, recor
       if (frame) cancelAnimationFrame(frame);
       motion?.dispose();
     };
-  }, [timeline, path, selection.pinned, recording, isPlaying, liveStatus, paintHighlight]);
+  }, [stablePath, selection.pinned, recording, isPlaying, playing, liveStatus, paintHighlight, positionHighlightLayer]);
   const panel = useRef<HTMLDivElement>(null);
   const selectButton = useRef<HTMLButtonElement>(null);
   function clearSelection() {
@@ -294,7 +401,7 @@ function ScoreWindow({ score, sources, fail, harmony, degrees, onTimeline, recor
   }}>
     {(!book || canRegenerate) && <p className="follow-measure">{canRegenerate
       ? <small>{selection.tapMode ? t('点选起止小节，也可跨行拖选') : t('点击音符定位，拖选小节可重新生成')}</small>
-      : playback.rows.has(active.row) && <small>{t('点击音符可定位播放')}</small>}{t("第 {0} 小节", active.number)}</p>}
+      : playback.rows.has(active.row) && <small>{t('点击音符可定位播放')}</small>}<span ref={measureNumEl}>{t("第 {0} 小节", active.number)}</span></p>}
     <div className="follow-systems" data-playing={isPlaying} data-editable={canRegenerate} data-picking={selection.tapMode}
       data-rows={singleRow ? 1 : 2}
       style={slotHeight ? { minHeight: singleRow ? slotHeight : `calc(2 * ${slotHeight} + var(--system-gap))` } : undefined}
@@ -302,17 +409,15 @@ function ScoreWindow({ score, sources, fail, harmony, degrees, onTimeline, recor
       {layouts.map(({ barIndex, rowIndex, row, height, width, harmonyBand, rowMarks, band, ratio }) => {
         const pass = timeline[barIndex].pass;
         const here = active.row === rowIndex && entry.pass === pass;
-        return <div key={`${rowIndex}/${pass}`} className={here ? 'follow-row follow-highlight' : 'follow-row'}
+        return <div key={`${rowIndex}/${pass}`} ref={here ? activeRowEl : undefined}
+          className={here ? 'follow-row follow-highlight' : 'follow-row'}
           data-bar={here ? active.number : undefined}>
           <svg ref={here ? system : undefined} className="follow-system" role="group"
             style={slotHeight ? { height: `calc(${slotHeight} * ${ratio / averageRatio})` } : undefined}
             aria-label={t("第 {0} 行钢琴谱", rowIndex + 1)} data-row={rowIndex + 1} data-current={here}
             viewBox={`${row.left - 3} ${row.top - 0.7 - band} ${width} ${height + 1.4 + band}`}>
             <SystemImages row={row} page={sources[row.page]} pageBox={score.pages[row.page].box}
-              book={book} active={here}
-              highlightRectRef={here ? bindHighlightRect : undefined}
-              highlightGroupRef={here ? bindHighlightGroup : undefined}
-              fail={fail} />
+              book={book} fail={fail} />
             {band > 0 && <rect x={row.left-3} y={row.top-band-0.7} width={width} height={band} fill="white" />}
             {harmonyBand > 0 && <HarmonyLabels labels={labels[rowIndex]} y={row.top-1.1} current={here ? harmony.current : undefined} degrees={degrees} />}
             {rowMarks.length > 0 && <g className="pencil" aria-hidden="true">
@@ -339,16 +444,34 @@ function ScoreWindow({ score, sources, fail, harmony, degrees, onTimeline, recor
             })}
             {!selection.tapMode && <ScoreNoteTargets score={score} rowIndex={rowIndex} playback={playback} index={barIndex}/>}
           </svg>
-          {here && <svg ref={cursor} className="follow-cue" aria-hidden="true" pointerEvents="none"
-            viewBox={`-.6 ${row.top-.7} 1.2 ${height+1.4}`}>
-            {book ? <>
-              <rect x="-.095" y={row.top-.45} width=".19" height={height+.9} fill="var(--needle)" />
-              <path transform={`translate(0 ${row.top-.6})`} d="M-.48 0H.48V.38L0 .89L-.48 .38Z" fill="var(--needle)" />
-            </> : <>
-              <rect x="-.52" y={row.top-.45} width="1.04" height={height+.9} fill="#f2b345" fillOpacity=".25" />
-              <rect x="-.085" y={row.top-.45} width=".17" height={height+.9} fill="#ce8c20" />
-            </>}
-          </svg>}
+          {here && activeHighlightImage && (
+            <div ref={bindHighlightLayer} className="follow-note" aria-hidden="true">
+              <img
+                src={activeHighlightImage.highlighted}
+                alt=""
+                decoding="async"
+                draggable={false}
+                style={activeHighlightImage.imgStyle}
+                onError={() => {
+                  if (!activeHighlightImage.fallback) setHighlightFallback(true);
+                  else fail();
+                }}
+              />
+            </div>
+          )}
+          {here && (
+            <div ref={cursor} className="follow-cue" aria-hidden="true">
+              <svg viewBox={`-.6 ${row.top - 0.7} 1.2 ${height + 1.4}`} preserveAspectRatio="none">
+                {book ? <>
+                  <rect x="-.095" y={row.top - 0.45} width=".19" height={height + 0.9} fill="var(--needle)" />
+                  <path transform={`translate(0 ${row.top - 0.6})`} d="M-.48 0H.48V.38L0 .89L-.48 .38Z" fill="var(--needle)" />
+                </> : <>
+                  <rect x="-.52" y={row.top - 0.45} width="1.04" height={height + 0.9} fill="#f2b345" fillOpacity=".25" />
+                  <rect x="-.085" y={row.top - 0.45} width=".17" height={height + 0.9} fill="#ce8c20" />
+                </>}
+              </svg>
+            </div>
+          )}
         </div>;
       })}
     </div>

@@ -130,7 +130,18 @@ function keyframes(path: Point[], scale: number): Keyframe[] {
   });
 }
 
-export function animateCursor(system: SVGSVGElement, line: SVGSVGElement, path: Point[]) {
+function cursorViewBox(line: HTMLElement | SVGSVGElement) {
+  if ('viewBox' in line && line.viewBox?.baseVal) return line.viewBox.baseVal;
+  const svg = line.querySelector?.('svg');
+  return svg?.viewBox?.baseVal ?? null;
+}
+
+export function animateCursor(
+  system: SVGSVGElement,
+  line: HTMLElement | SVGSVGElement,
+  path: Point[],
+  onResize?: (matrix: DOMMatrix) => void,
+) {
   const startMs = path[0].start * 1000;
   const durationMs = path.at(-1)!.start * 1000 - startMs;
   let animation: Animation | undefined;
@@ -163,12 +174,15 @@ export function animateCursor(system: SVGSVGElement, line: SVGSVGElement, path: 
     }
   }
 
-  // A small, independent SVG keeps the engraved page out of the moving layer.
-  // Use the staff's actual viewBox transform, including any centered margins.
+  // An HTML wrapper around a tiny playhead SVG lets Chromium Blink composite WAAPI
+  // transforms 100% on the GPU (Blink refuses to accelerate WAAPI transforms on <svg>
+  // targets directly with compositeFailed=1024), while keeping WebKit Safari smooth too.
   function resize() {
     const matrix = system.getCTM();
     if (!matrix || !matrix.a) return;
-    const box = line.viewBox.baseVal;
+    onResize?.(matrix);
+    const box = cursorViewBox(line);
+    if (!box) return;
     line.style.left = `${matrix.e + box.x * matrix.a}px`;
     line.style.top = `${matrix.f + box.y * matrix.d}px`;
     if (scale === matrix.a) return;

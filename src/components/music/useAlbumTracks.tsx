@@ -183,6 +183,12 @@ export function useAlbumTracks(id: string | undefined, ready: boolean, busy: boo
     )
   ) : undefined;
 
+  const nextStep = resolveAdjacentTrack(ids, id, 1, mode, {
+    shuffleOrder: playback?.shuffleOrder,
+    daCapo: !isPlaylist && Boolean(playback?.daCapo ?? album?.daCapo),
+  });
+  const nextTrackId = nextStep.nextId && nextStep.nextId !== id ? nextStep.nextId : undefined;
+
   return {
     previous: skip(-1),
     next: skip(1),
@@ -190,5 +196,6 @@ export function useAlbumTracks(id: string | undefined, ready: boolean, busy: boo
     playlistLink,
     isPlaylist,
     advance,
+    nextTrackId,
   };
 }

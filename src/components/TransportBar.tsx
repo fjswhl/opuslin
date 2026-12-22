@@ -79,6 +79,7 @@ export function PlayerBar({
     let lastMax = '';
     let lastVal = '';
     let lastPct = '';
+    let lastTickMs = 0;
     const syncOnce = () => {
       const state = useStudioStore.getState();
       const cur = pianoPlayer.getCurrentTime();
@@ -111,8 +112,13 @@ export function PlayerBar({
         if (endRef.current.textContent !== endText) endRef.current.textContent = endText;
       }
     };
-    const tick = () => {
-      syncOnce();
+    // Slider step is 0.1 s and clock readout is 1 s; polling at ~5 Hz keeps
+    // shadow-DOM range layouts minimal on mobile while clock events stay instant.
+    const tick = (nowMs: number) => {
+      if (nowMs - lastTickMs >= 195) {
+        lastTickMs = nowMs;
+        syncOnce();
+      }
       raf = requestAnimationFrame(tick);
     };
     syncOnce();

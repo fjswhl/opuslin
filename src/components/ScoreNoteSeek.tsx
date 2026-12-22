@@ -17,6 +17,7 @@ export interface Recording {
   time: () => number;
   originMs?: () => number | null;
   seek: (time: number) => void;
+  subscribe?: (listener: () => void) => () => void;
 }
 
 export function useScoreTimeline(score: FollowScore | undefined, recording?: Recording) {

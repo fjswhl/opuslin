@@ -1,6 +1,6 @@
 import { Midi } from '@tonejs/midi';
 import { describe, expect, it, vi } from 'vitest';
-import { followTimeline, type FollowScore } from '@/engine/followScore';
+import { ensureRowDrawing, followTimeline, registerFollowScore, rowDrawings, type FollowScore } from '@/engine/followScore';
 import { animateCursor, cursorPaths } from '@/engine/scoreCursor';
 import { parseMusicXmlFile } from '@/engine/scoreImport';
 import { measureTicksByMidi } from '@/engine/scoreStructure';
@@ -196,6 +196,152 @@ describe('MusicXML exact timing & score cursor alignment', () => {
       perfSpy.mockRestore();
       (globalThis as unknown as { ResizeObserver: typeof prevRO }).ResizeObserver = prevRO;
       (globalThis as unknown as { document: typeof prevDoc }).document = prevDoc;
+    }
+  });
+
+  it('animates an HTML wrapper playhead (GPU-compositable) and reports layout matrix via onResize', () => {
+    const fakeAnimation = {
+      startTime: null as number | null,
+      cancel: vi.fn(),
+    };
+    const innerSvg = {
+      viewBox: { baseVal: { x: -0.6, y: 0, width: 1.2, height: 10 } },
+    };
+    const animateSpy = vi.fn((_frames: Keyframe[], _opts?: KeyframeAnimationOptions) => fakeAnimation);
+    const lineDiv = {
+      style: {} as CSSStyleDeclaration,
+      querySelector: vi.fn((sel: string) => (sel === 'svg' ? innerSvg : null)),
+      animate: animateSpy,
+    } as unknown as HTMLElement;
+    const matrix = { a: 2.5, d: 2.5, e: 4, f: 8 };
+    const system = {
+      getCTM: () => matrix,
+    } as unknown as SVGSVGElement;
+
+    const prevRO = globalThis.ResizeObserver;
+    const prevDoc = globalThis.document;
+    const observers: Array<() => void> = [];
+    class MockRO {
+      constructor(cb: () => void) {
+        observers.push(cb);
+      }
+      observe() {}
+      disconnect() {}
+    }
+    (globalThis as unknown as { ResizeObserver: typeof MockRO }).ResizeObserver = MockRO;
+    (globalThis as unknown as { document: { timeline: { currentTime: number } } }).document = {
+      timeline: { currentTime: 1000 },
+    };
+
+    try {
+      const onResize = vi.fn();
+      const path = [
+        { start: 0, x: 10, speed: 5, anchor: true },
+        { start: 2, x: 20, speed: 5, anchor: true },
+      ];
+      const ctrl = animateCursor(system, lineDiv, path, onResize);
+
+      expect(onResize).toHaveBeenCalledTimes(1);
+      expect(onResize).toHaveBeenCalledWith(matrix);
+      expect(lineDiv.style.width).toBe(`${1.2 * 2.5}px`);
+
+      // Trigger active playback sync so WAAPI animation is created with translate3d keyframes
+      ctrl.sync(0.5, 500, 1000);
+      expect(animateSpy).toHaveBeenCalledTimes(1);
+      const frames = animateSpy.mock.calls[0][0];
+      expect(frames[0].transform).toContain('translate3d(');
+
+      observers.forEach((cb) => cb());
+      expect(onResize).toHaveBeenCalledTimes(2);
+      ctrl.dispose();
+    } finally {
+      (globalThis as unknown as { ResizeObserver: typeof prevRO }).ResizeObserver = prevRO;
+      (globalThis as unknown as { document: typeof prevDoc }).document = prevDoc;
+    }
+  });
+
+  it('lazily extracts row drawings per page via registerFollowScore + ensureRowDrawing', () => {
+    const makePage = (label: string) =>
+      `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><g class="wrap"><g data-row-ink="1"><text>${label}</text></g></g></svg>`;
+    const pages = [makePage('page-0'), makePage('page-1')];
+    const score: FollowScore = {
+      rows: [
+        { page: 0, moment: 0, end: 1, left: 0, right: 100, top: 0, bottom: 50 },
+        { page: 1, moment: 1, end: 2, left: 0, right: 100, top: 0, bottom: 50 },
+      ],
+      measures: [],
+      repeats: '',
+      pages: [{ box: [0, 0, 100, 100] }, { box: [0, 0, 100, 100] }],
+    };
+
+    const prevParser = globalThis.DOMParser;
+    const prevSerializer = globalThis.XMLSerializer;
+    let parseCount = 0;
+
+    class MockParser {
+      parseFromString(src: string) {
+        parseCount++;
+        const label = /<text>([^<]+)<\/text>/.exec(src)?.[1] ?? '';
+        const group = {
+          xml: `<g data-row-ink="1"><text>${label}</text></g>`,
+          parentElement: {
+            cloneNode: () => {
+              let childXml = '';
+              return {
+                append: (c: { xml: string }) => { childXml += c.xml; },
+                querySelector: () => null,
+                get xml() { return `<g class="wrap">${childXml}</g>`; },
+              };
+            },
+          },
+        };
+        return {
+          documentElement: {
+            cloneNode: () => {
+              let childXml = '';
+              return {
+                append: (c: { xml: string }) => { childXml += c.xml; },
+                get xml() { return `<svg viewBox="0 0 100 100">${childXml}</svg>`; },
+              };
+            },
+          },
+          querySelectorAll: () => [group],
+        };
+      }
+    }
+    class MockSerializer {
+      serializeToString(el: { xml?: string }) {
+        return el.xml ?? '';
+      }
+    }
+
+    (globalThis as unknown as { DOMParser: typeof MockParser }).DOMParser = MockParser;
+    (globalThis as unknown as { XMLSerializer: typeof MockSerializer }).XMLSerializer = MockSerializer;
+
+    try {
+      registerFollowScore(pages, score);
+      // Registration must be O(1): zero DOMParser calls and zero eager row extractions
+      expect(parseCount).toBe(0);
+      expect(rowDrawings.get(score.rows[0])).toBeUndefined();
+      expect(rowDrawings.get(score.rows[1])).toBeUndefined();
+
+      // Requesting row 0 parses page 0 only, leaving page 1 untouched
+      const row0 = ensureRowDrawing(score.rows[0]);
+      expect(row0).toContain('page-0');
+      expect(parseCount).toBe(1);
+      expect(rowDrawings.get(score.rows[1])).toBeUndefined();
+
+      // Repeated lookup hits WeakMap cache with zero extra DOMParser calls
+      expect(ensureRowDrawing(score.rows[0])).toBe(row0);
+      expect(parseCount).toBe(1);
+
+      // Requesting row 1 parses page 1 on demand
+      const row1 = ensureRowDrawing(score.rows[1]);
+      expect(row1).toContain('page-1');
+      expect(parseCount).toBe(2);
+    } finally {
+      (globalThis as unknown as { DOMParser: typeof prevParser }).DOMParser = prevParser;
+      (globalThis as unknown as { XMLSerializer: typeof prevSerializer }).XMLSerializer = prevSerializer;
     }
   });
 });

@@ -14,12 +14,14 @@ const recentFiles = new WeakMap<File, Map<string, Performance>>();
 export interface ListeningTakes {
   loadTake?: (signal: AbortSignal, variant?: string) => Promise<Performance | undefined>;
   saveTake?: (result: Performance, variant?: string) => void;
+  hasCachedPages?: (compact?: boolean) => Promise<boolean>;
 }
 
 export interface ListeningOptions {
   model?: LocalModel;
   styleId?: number;
   cfgScale?: number;
+  background?: boolean;
   onPartial?: (performance: Performance, doneWindows: number, totalWindows: number, readyNotes: number) => void;
 }
 
@@ -69,7 +71,7 @@ export async function performForListening(
     && take.notes.every((n, i) => n?.p === score.notes[i].p && n.scoreTime === score.notes[i].s
       && [n.s, n.d, n.v].every(Number.isFinite));
   const result = valid ? take : await renderLocal({
-    model, score, seed: listeningSeed, dexSteps: 32, styleId, cfgScale,
+    model, score, seed: listeningSeed, dexSteps: 32, styleId, cfgScale, background: options?.background,
   }, progress, signal, true, options?.onPartial
     ? (partial, doneW, totalW, readyNotes) => {
         if (partial.notes.length === score.notes.length) options.onPartial?.(partial, doneW, totalW, readyNotes);

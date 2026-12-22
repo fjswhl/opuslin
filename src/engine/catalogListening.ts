@@ -8,6 +8,14 @@ const maxEntries = 40;
 const maxBytes = 2 * 1024 * 1024;
 const maxChars = 8 * 1024 * 1024;
 
+function scheduleIdle(task: () => void) {
+  if (typeof window !== 'undefined' && typeof window.requestIdleCallback === 'function') {
+    window.requestIdleCallback(() => task(), { timeout: 4000 });
+  } else {
+    setTimeout(task, 1200);
+  }
+}
+
 export function catalogListening(prefix: string, original: SheetLoader, xml: boolean) {
   const cache = caches.open('pianora-listening-v1').catch(() => undefined);
   async function read<T>(kind: string): Promise<T | undefined> {
@@ -21,7 +29,7 @@ export function catalogListening(prefix: string, original: SheetLoader, xml: boo
       // Recompute from the original edition if storage is incomplete.
     }
   }
-  async function save(kind: string, value: unknown) {
+  async function saveNow(kind: string, value: unknown) {
     try {
       const storage = await cache;
       if (!storage) return;
@@ -37,28 +45,39 @@ export function catalogListening(prefix: string, original: SheetLoader, xml: boo
       // A storage quota or private browsing restriction must never block playback.
     }
   }
+  function saveDeferred(kind: string, getValue: () => unknown) {
+    // Defer JSON serialization + gzip compression off the playback-startup critical path.
+    scheduleIdle(() => {
+      void saveNow(kind, getValue());
+    });
+  }
   return {
+    hasCachedPages: async (compact = false) => {
+      try {
+        return Boolean(await (await cache)?.match(prefix + (compact ? 'compact' : 'wide')));
+      } catch {
+        return false;
+      }
+    },
     loadPages: sheetLayouts(async compact => {
       const kind = compact ? 'compact' : 'wide';
       const saved = await read<{ pages: string[]; layout?: FollowScore }>(kind);
       if (Array.isArray(saved?.pages) && saved.pages.length &&
           saved.pages.every(p => typeof p === 'string' && p.includes('</svg>'))) {
-        if (!xml) return saved.pages;
-        // OSMD stores the bar coordinates separately from the SVG. LilyPond
-        // embeds them in each page and needs no separate numeric layout.
         const { pages, layout } = saved;
         if (layout?.pages?.length === pages.length && layout.rows?.length && layout.measures?.length) {
           registerFollowScore(pages, layout);
           return pages;
         }
+        if (!xml) return pages;
       }
       const pages = await original(compact);
       if (pages.length && pages.reduce((n, page) => n + page.length, 0) <= maxChars) {
-        void save(kind, { pages, layout: xml ? readFollowScore(pages) : undefined });
+        saveDeferred(kind, () => ({ pages, layout: readFollowScore(pages) }));
       }
       return pages;
     }),
     loadTake: (_signal: AbortSignal, variant = 'take') => read<Performance>('take:' + variant),
-    saveTake: (result: Performance, variant = 'take') => void save('take:' + variant, result),
+    saveTake: (result: Performance, variant = 'take') => saveDeferred('take:' + variant, () => result),
   };
 }

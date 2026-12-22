@@ -40,44 +40,44 @@ function translation(element: Element) {
   return match && [Number(match[1]), Number(match[2])];
 }
 
-// Derived SVG fragments must not double the size of saved scores. Only the
-// original pages and the numeric layout are stored with the performance.
 export const rowDrawings = new WeakMap<System, string>();
-
 const engravedScores = new WeakMap<string[], FollowScore>();
+const rowMeta = new WeakMap<System, { score: FollowScore; sources: string[]; done: Set<number> }>();
 
-export function registerFollowScore(sources: string[], score: FollowScore): void {
-  // A saved score has no in-memory drawings. Recover the same layers from
-  // its pages, retaining the saved playback layout and all repeat positions.
-  if (score.rows.length && !rowDrawings.has(score.rows[0])) {
-    const byPage = new Map<number, System[]>();
-    for (const row of score.rows) {
-      if (!byPage.has(row.page)) byPage.set(row.page, []);
-      byPage.get(row.page)!.push(row);
+export function ensureRowDrawing(row: System, pageSource?: string): string | undefined {
+  const existing = rowDrawings.get(row);
+  if (existing !== undefined) return existing;
+  const meta = rowMeta.get(row);
+  if (!meta || meta.done.has(row.page)) return undefined;
+  meta.done.add(row.page);
+  const source = pageSource ?? meta.sources[row.page];
+  if (!source?.includes('data-row-ink')) return undefined;
+  const rows = meta.score.rows.filter(r => r.page === row.page);
+  if (source.includes('data-system=')) {
+    const parsed = readFollowScore([source]);
+    for (const r of rows) {
+      const m = parsed.rows.find(p => p.moment === r.moment);
+      const d = m && rowDrawings.get(m);
+      if (d) rowDrawings.set(r, d);
     }
-    for (const [page, rows] of byPage) {
-      const source = sources[page];
-      if (!source?.includes('data-row-ink')) continue;
-      if (source.includes('data-system=')) {
-        const parsed = readFollowScore([source]);
-        for (const row of rows) {
-          const match = parsed.rows.find(r => r.moment === row.moment);
-          const drawing = match && rowDrawings.get(match);
-          if (drawing) rowDrawings.set(row, drawing);
-        }
-      } else {
-        const svg = new DOMParser().parseFromString(source, 'image/svg+xml');
-        const groups = svg.querySelectorAll('[data-row-ink]');
-        if (groups.length !== rows.length) continue;
-        groups.forEach((group, i) => {
-          const wrapper = group.parentElement!.cloneNode(false) as Element;
-          wrapper.append(group);
-          rowDrawings.set(rows[i], rowXml(wrapper, svg.documentElement));
-        });
-      }
+  } else {
+    const svg = new DOMParser().parseFromString(source, 'image/svg+xml');
+    const groups = svg.querySelectorAll('[data-row-ink]');
+    if (groups.length === rows.length) {
+      groups.forEach((group, i) => {
+        const wrapper = group.parentElement!.cloneNode(false) as Element;
+        wrapper.append(group);
+        rowDrawings.set(rows[i], rowXml(wrapper, svg.documentElement));
+      });
     }
   }
+  return rowDrawings.get(row);
+}
+
+export function registerFollowScore(sources: string[], score: FollowScore): void {
   engravedScores.set(sources, score);
+  const meta = { score, sources, done: new Set<number>() };
+  for (const row of score.rows) rowMeta.set(row, meta);
 }
 
 export function readFollowScore(sources: string[]): FollowScore {
@@ -206,7 +206,7 @@ export function readFollowScore(sources: string[]): FollowScore {
     return { box };
   });
   const score = { rows, measures, pages, repeats };
-  engravedScores.set(sources, score);
+  registerFollowScore(sources, score);
   return score;
 }
 

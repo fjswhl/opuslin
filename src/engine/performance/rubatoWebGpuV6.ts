@@ -218,7 +218,7 @@ fn main(
 
   let K4 = K >> 2u;
   let N4 = N >> 2u;
-  let m_base = wgid.y * 64u;
+  let m_base = (wgid.y + U.p10) * 64u;
   let n_base = wgid.x * 64u;
   let lx = lid.x;
   let ly = lid.y;
@@ -587,7 +587,7 @@ fn main(
   let L = U.p0;
   let D = U.p1;
   let D4 = D >> 2u;
-  let h = wgid.y;
+  let h = wgid.y + U.p11;
   let batch = wgid.z;
   let tid = lid.x;
   let q_idx = wgid.x * 128u + tid;
@@ -1282,6 +1282,7 @@ export class RubatoWebGpuEngineV6 {
 
   private condScratch = new Float32Array(FLOW_COND_STRIDE);
   private scoreCache: ScoreWebGpuCacheV6 | null = null;
+  private readonly tightGpu: boolean;
   private disposed = false;
 
   private constructor(
@@ -1292,11 +1293,13 @@ export class RubatoWebGpuEngineV6 {
     useF16: boolean,
     arena: ArenaLayoutV6,
     maxWorkgroupStorageBytes: number,
+    tightGpu: boolean,
   ) {
     this.device = device;
     this.cfg = header.config;
     this.tensors = header.tensors;
     this.arena = arena;
+    this.tightGpu = tightGpu;
 
     const rawWeights = blob.subarray(dataOffset);
     const alignedWBytes = (rawWeights.byteLength + 15) & ~15;
@@ -1491,7 +1494,7 @@ export class RubatoWebGpuEngineV6 {
     );
     device.pushErrorScope('validation');
     device.pushErrorScope('out-of-memory');
-    const engine = new RubatoWebGpuEngineV6(device, header, blob, dataOffset, useF16, arena, maxLds);
+    const engine = new RubatoWebGpuEngineV6(device, header, blob, dataOffset, useF16, arena, maxLds, tightGpu);
     const [oomErr, valErr] = await Promise.all([device.popErrorScope(), device.popErrorScope()]);
     if (oomErr || valErr) {
       engine.dispose();
@@ -1583,6 +1586,7 @@ export class RubatoWebGpuEngineV6 {
   private dispW8(
     pass: GPUComputePassEncoder,
     prefix: string, M: number, xOff: number, outOff: number, mode = 0, auxOff = 0,
+    mTileStart = 0, mTileCount = Math.ceil(M / 64),
   ) {
     const tw = this.tensors[`${prefix}.w`];
     const N = tw.shape[0];
@@ -1590,11 +1594,11 @@ export class RubatoWebGpuEngineV6 {
     const uOff = this.pushUniform(
       M, N, Kpad, mode,
       xOff, outOff, this.u32Off(`${prefix}.w`), this.u32Off(`${prefix}.s`),
-      this.u32Off(`${prefix}.b`), auxOff,
+      this.u32Off(`${prefix}.b`), auxOff, mTileStart,
     );
     pass.setPipeline(this.pW8);
     pass.setBindGroup(0, this.bindGroup, [uOff]);
-    pass.dispatchWorkgroups(Math.ceil(N / 64), Math.ceil(M / 64), 1);
+    pass.dispatchWorkgroups(Math.ceil(N / 64), mTileCount, 1);
   }
 
   private dispF32(
@@ -1630,15 +1634,16 @@ export class RubatoWebGpuEngineV6 {
     pass: GPUComputePassEncoder,
     L: number, D: number, heads: number, qkvOff: number, outOff: number,
     cosOff: number, sinOff: number, ropeInAct: boolean, ebiasPrefix: string | null = null, batchSize = 1,
+    headStart = 0, headCount = heads,
   ) {
     const useGraph = ebiasPrefix ? 1 : 0;
     const ebOff = ebiasPrefix ? this.u32Off(ebiasPrefix) : 0;
     const uOff = this.pushUniform(
-      L, D, heads, qkvOff, outOff, cosOff, sinOff, ropeInAct ? 1 : 0, useGraph, ebOff, OFF_GRAPH_ATTR,
+      L, D, heads, qkvOff, outOff, cosOff, sinOff, ropeInAct ? 1 : 0, useGraph, ebOff, OFF_GRAPH_ATTR, headStart,
     );
     pass.setPipeline(useGraph ? this.pAttnGraph : this.pAttnPlain);
     pass.setBindGroup(0, this.bindGroup, [uOff]);
-    pass.dispatchWorkgroups(Math.ceil(L / 128), heads, batchSize);
+    pass.dispatchWorkgroups(Math.ceil(L / 128), headCount, batchSize);
   }
 
   private dispDw(
@@ -1707,18 +1712,15 @@ export class RubatoWebGpuEngineV6 {
     this.dispUtil(pass, D, 2, M, OFF_BAR_H, OFF_BAR_POOL);
   }
 
-  private encodePhraseAndEncoderPass(
+  private encodePhraseAndEncoderStem(
     pass: GPUComputePassEncoder,
     L: number,
     M: number,
     P: number,
     barMacroOff: number,
     pFilmBaseOff: number,
-    eFilmBaseOff: number,
-    outMuOff: number,
-    computeFlowCtx: boolean,
   ) {
-    const { OFF_X, OFF_H, OFF_T1, OFF_T2, OFF_ENC_CTX, OFF_FLOW_CTX } = this.arena;
+    const { OFF_X, OFF_H, OFF_T1, OFF_T2 } = this.arena;
     // 1. Gather repeat-aware 288-dim note_macro directly on GPU
     this.dispUtil(pass, L * OPUSLIN_V6_MACRO_COND_DIM, 3, L, barMacroOff, OFF_NOTE_BIDX, OFF_NOTE_MACRO, M, OFF_BAR_FO);
 
@@ -1747,49 +1749,94 @@ export class RubatoWebGpuEngineV6 {
     this.dispF32(pass, 'p.h1', P, OFF_PHR_T1, OFF_PHR_PLAN, 4);
     this.dispUtil(pass, L * OPUSLIN_V6_PHRASE_COND_DIM, 6, L, OFF_PHR_H, OFF_PHR_PLAN, OFF_NOTE_WPID, OFF_NOTE_PHRASE, P);
 
-    // 3. Level-3 12-Layer 2D-RoPE Musical-Graph ScoreEncoderV6 (`d=384, 12 heads`)
+    // 3. Level-3 ScoreEncoderV6 input stem (`d=384, 12 heads`)
     const D = D_MODEL;
-    const H = this.cfg.enc_heads;
-    const kernels = this.cfg.enc_kernels;
-
     this.dispW8(pass, 'e.in0', L, OFF_NOTE_IN, OFF_H, 0);
     this.dispLN(pass, L, D, 1, OFF_H, OFF_T1, 'e.in_ln');
     this.dispW8(pass, 'e.in1', L, OFF_T1, OFF_X, 0);
     this.dispW8(pass, 'e.min', L, OFF_NOTE_MACRO, OFF_X, 3);
     this.dispW8(pass, 'e.pin', L, OFF_NOTE_PHRASE, OFF_X, 3);
+  }
 
-    for (let i = 0; i < this.cfg.enc_layers; i++) {
-      if (i === 4) {
-        this.dispW8(pass, 'e.mm1', L, OFF_NOTE_MACRO, OFF_X, 3);
-        this.dispW8(pass, 'e.pm1', L, OFF_NOTE_PHRASE, OFF_X, 3);
-      } else if (i === 8) {
-        this.dispW8(pass, 'e.mm2', L, OFF_NOTE_MACRO, OFF_X, 3);
-      }
-      const p = `e.b${i}`;
-      this.dispLN(pass, L, D, 4, OFF_X, OFF_H, `${p}.ln1`, eFilmBaseOff + i * 2 * D);
-      this.dispW8(pass, `${p}.qkv`, L, OFF_H, OFF_T1, 0);
-      this.dispAttn(pass, L, D, H, OFF_T1, OFF_T2, OFF_ROPE_COS, OFF_ROPE_SIN, true, `${p}.ebias`);
-      this.dispW8(pass, `${p}.out`, L, OFF_T2, OFF_X, 3);
+  private encodeEncoderLayer(pass: GPUComputePassEncoder, L: number, eFilmBaseOff: number, i: number) {
+    this.encodeEncoderLayerAttn(pass, L, eFilmBaseOff, i);
+    this.encodeEncoderLayerConv(pass, L, i);
+    this.encodeEncoderLayerFfn(pass, L, i);
+  }
 
-      this.dispLN(pass, L, D, 0, OFF_X, OFF_H, `${p}.ln2`);
-      this.dispW8(pass, `${p}.pw1`, L, OFF_H, OFF_T1, 0);
-      this.dispDw(pass, `${p}.dw`, L, D, kernels[i], OFF_T1, OFF_T2, 1);
-      this.dispLN(pass, L, D, 1, OFF_T2, OFF_H, `${p}.cln`);
-      this.dispW8(pass, `${p}.pw2`, L, OFF_H, OFF_X, 3);
-
-      this.dispLN(pass, L, D, 0, OFF_X, OFF_H, `${p}.ln3`);
-      this.encodeSwiGluFfn(pass, p, L, OFF_X, OFF_H, OFF_T1, OFF_T2, 3);
+  private encodeEncoderLayerQkv(pass: GPUComputePassEncoder, L: number, eFilmBaseOff: number, i: number) {
+    const { OFF_X, OFF_H, OFF_T1 } = this.arena;
+    if (i === 4) {
+      this.dispW8(pass, 'e.mm1', L, OFF_NOTE_MACRO, OFF_X, 3);
+      this.dispW8(pass, 'e.pm1', L, OFF_NOTE_PHRASE, OFF_X, 3);
+    } else if (i === 8) {
+      this.dispW8(pass, 'e.mm2', L, OFF_NOTE_MACRO, OFF_X, 3);
     }
+    const p = `e.b${i}`;
+    this.dispLN(pass, L, D_MODEL, 4, OFF_X, OFF_H, `${p}.ln1`, eFilmBaseOff + i * 2 * D_MODEL);
+    this.dispW8(pass, `${p}.qkv`, L, OFF_H, OFF_T1, 0);
+  }
 
+  private encodeEncoderLayerAttnOnly(
+    pass: GPUComputePassEncoder, L: number, i: number, headStart = 0, headCount = this.cfg.enc_heads,
+  ) {
+    const { OFF_T1, OFF_T2 } = this.arena;
+    this.dispAttn(pass, L, D_MODEL, this.cfg.enc_heads, OFF_T1, OFF_T2, OFF_ROPE_COS, OFF_ROPE_SIN, true, `e.b${i}.ebias`, 1, headStart, headCount);
+  }
+
+  private encodeEncoderLayerAttn(pass: GPUComputePassEncoder, L: number, eFilmBaseOff: number, i: number) {
+    this.encodeEncoderLayerQkv(pass, L, eFilmBaseOff, i);
+    this.encodeEncoderLayerAttnOnly(pass, L, i);
+    this.dispW8(pass, `e.b${i}.out`, L, this.arena.OFF_T2, this.arena.OFF_X, 3);
+  }
+
+  private encodeEncoderLayerConv(pass: GPUComputePassEncoder, L: number, i: number, includeOut = false) {
+    const { OFF_X, OFF_H, OFF_T1, OFF_T2 } = this.arena;
+    const p = `e.b${i}`;
+    if (includeOut) this.dispW8(pass, `${p}.out`, L, OFF_T2, OFF_X, 3);
+    this.dispLN(pass, L, D_MODEL, 0, OFF_X, OFF_H, `${p}.ln2`);
+    this.dispW8(pass, `${p}.pw1`, L, OFF_H, OFF_T1, 0);
+    this.dispDw(pass, `${p}.dw`, L, D_MODEL, this.cfg.enc_kernels[i], OFF_T1, OFF_T2, 1);
+    this.dispLN(pass, L, D_MODEL, 1, OFF_T2, OFF_H, `${p}.cln`);
+    this.dispW8(pass, `${p}.pw2`, L, OFF_H, OFF_X, 3);
+  }
+
+  private encodeEncoderLayerFfn(pass: GPUComputePassEncoder, L: number, i: number) {
+    const { OFF_X, OFF_H, OFF_T1, OFF_T2 } = this.arena;
+    const p = `e.b${i}`;
+    this.dispLN(pass, L, D_MODEL, 0, OFF_X, OFF_H, `${p}.ln3`);
+    this.encodeSwiGluFfn(pass, p, L, OFF_X, OFF_H, OFF_T1, OFF_T2, 3);
+  }
+
+  private encodeEncoderHead(pass: GPUComputePassEncoder, L: number, outMuOff: number, computeFlowCtx: boolean) {
+    const { OFF_X, OFF_T1, OFF_ENC_CTX, OFF_FLOW_CTX } = this.arena;
+    const D = D_MODEL;
     this.dispW8(pass, 'e.mout', L, OFF_NOTE_MACRO, OFF_X, 3);
     this.dispW8(pass, 'e.pout', L, OFF_NOTE_PHRASE, OFF_X, 3);
     this.dispLN(pass, L, D, 0, OFF_X, OFF_ENC_CTX, 'e.fln');
     this.dispW8(pass, 'e.p0', L, OFF_ENC_CTX, OFF_T1, 1);
     this.dispF32(pass, 'e.p1', L, OFF_T1, outMuOff, 2);
-
     if (computeFlowCtx) {
       this.dispW8(pass, 'f.cproj', L, OFF_ENC_CTX, OFF_FLOW_CTX, 0);
     }
+  }
+
+  private encodePhraseAndEncoderPass(
+    pass: GPUComputePassEncoder,
+    L: number,
+    M: number,
+    P: number,
+    barMacroOff: number,
+    pFilmBaseOff: number,
+    eFilmBaseOff: number,
+    outMuOff: number,
+    computeFlowCtx: boolean,
+  ) {
+    this.encodePhraseAndEncoderStem(pass, L, M, P, barMacroOff, pFilmBaseOff);
+    for (let i = 0; i < this.cfg.enc_layers; i++) {
+      this.encodeEncoderLayer(pass, L, eFilmBaseOff, i);
+    }
+    this.encodeEncoderHead(pass, L, outMuOff, computeFlowCtx);
   }
 
   private computeFlowCondCpu(tVal: number, zStyle: Float32Array, cfgScale: number): Float32Array {
@@ -1836,32 +1883,60 @@ export class RubatoWebGpuEngineV6 {
     return this.condScratch.subarray(0, fOff + 2 * D);
   }
 
+  private encodeFlowLayerQkv(pass: GPUComputePassEncoder, L: number, B: number, condOff: number, i: number) {
+    const { OFF_X, OFF_H, OFF_T1 } = this.arena;
+    const M = B * L;
+    const p = `f.b${i}`;
+    const cBase = condOff + i * 9 * D_MODEL;
+    this.dispLN(pass, M, D_MODEL, 3, OFF_X, OFF_H, null, cBase + 0);
+    this.dispW8(pass, `${p}.qkv`, M, OFF_H, OFF_T1, 0);
+  }
+
+  private encodeFlowLayerAttnOnly(
+    pass: GPUComputePassEncoder, L: number, B: number, i: number, headStart = 0, headCount = this.cfg.flow_heads,
+  ) {
+    const { OFF_T1, OFF_T2 } = this.arena;
+    this.dispAttn(pass, L, D_MODEL, this.cfg.flow_heads, OFF_T1, OFF_T2, OFF_ROPE_COS, OFF_ROPE_SIN, true, `f.b${i}.ebias`, B, headStart, headCount);
+  }
+
+  private encodeFlowLayerConv(pass: GPUComputePassEncoder, L: number, B: number, condOff: number, i: number, includeOut = false) {
+    const { OFF_X, OFF_H, OFF_T1, OFF_T2 } = this.arena;
+    const M = B * L;
+    const p = `f.b${i}`;
+    const cBase = condOff + i * 9 * D_MODEL;
+    if (includeOut) this.dispW8(pass, `${p}.out`, M, OFF_T2, OFF_X, 4, cBase + 2 * D_MODEL);
+    this.dispLN(pass, M, D_MODEL, 3, OFF_X, OFF_H, null, cBase + 3 * D_MODEL);
+    this.dispW8(pass, `${p}.pw1`, M, OFF_H, OFF_T1, 0);
+    this.dispDw(pass, `${p}.dw`, L, D_MODEL, this.cfg.flow_kernels[i], OFF_T1, OFF_T2, B);
+    this.dispLN(pass, M, D_MODEL, 1, OFF_T2, OFF_H, `${p}.cln`);
+    this.dispW8(pass, `${p}.pw2`, M, OFF_H, OFF_X, 4, cBase + 5 * D_MODEL);
+  }
+
+  private encodeFlowLayerFfn(pass: GPUComputePassEncoder, L: number, B: number, condOff: number, i: number) {
+    const { OFF_X, OFF_H, OFF_T1, OFF_T2 } = this.arena;
+    const M = B * L;
+    const p = `f.b${i}`;
+    const cBase = condOff + i * 9 * D_MODEL;
+    this.dispLN(pass, M, D_MODEL, 3, OFF_X, OFF_H, null, cBase + 6 * D_MODEL);
+    this.encodeSwiGluFfn(pass, p, M, OFF_X, OFF_H, OFF_T1, OFF_T2, 4, cBase + 8 * D_MODEL);
+  }
+
+  private encodeFlowLayer(pass: GPUComputePassEncoder, L: number, B: number, condOff: number, i: number) {
+    this.encodeFlowLayerQkv(pass, L, B, condOff, i);
+    this.encodeFlowLayerAttnOnly(pass, L, B, i);
+    this.encodeFlowLayerConv(pass, L, B, condOff, i, true);
+    this.encodeFlowLayerFfn(pass, L, B, condOff, i);
+  }
+
   private encodeFlowStepPass(pass: GPUComputePassEncoder, L: number, B: number, dt: number, condOff: number, xtOff: number) {
-    const { OFF_X, OFF_H, OFF_T1, OFF_T2, OFF_FLOW_CTX, OFF_V } = this.arena;
+    const { OFF_X, OFF_H, OFF_FLOW_CTX, OFF_V } = this.arena;
     const D = D_MODEL;
-    const H = this.cfg.flow_heads;
-    const kernels = this.cfg.flow_kernels;
     const blkStride = 9 * D;
     const M = B * L;
 
     this.dispF32(pass, 'f.xproj', M, xtOff, OFF_X, 3, OFF_FLOW_CTX, L);
-
     for (let i = 0; i < this.cfg.flow_layers; i++) {
-      const p = `f.b${i}`;
-      const cBase = condOff + i * blkStride;
-      this.dispLN(pass, M, D, 3, OFF_X, OFF_H, null, cBase + 0);
-      this.dispW8(pass, `${p}.qkv`, M, OFF_H, OFF_T1, 0);
-      this.dispAttn(pass, L, D, H, OFF_T1, OFF_T2, OFF_ROPE_COS, OFF_ROPE_SIN, true, `${p}.ebias`, B);
-      this.dispW8(pass, `${p}.out`, M, OFF_T2, OFF_X, 4, cBase + 2 * D);
-
-      this.dispLN(pass, M, D, 3, OFF_X, OFF_H, null, cBase + 3 * D);
-      this.dispW8(pass, `${p}.pw1`, M, OFF_H, OFF_T1, 0);
-      this.dispDw(pass, `${p}.dw`, L, D, kernels[i], OFF_T1, OFF_T2, B);
-      this.dispLN(pass, M, D, 1, OFF_T2, OFF_H, `${p}.cln`);
-      this.dispW8(pass, `${p}.pw2`, M, OFF_H, OFF_X, 4, cBase + 5 * D);
-
-      this.dispLN(pass, M, D, 3, OFF_X, OFF_H, null, cBase + 6 * D);
-      this.encodeSwiGluFfn(pass, p, M, OFF_X, OFF_H, OFF_T1, OFF_T2, 4, cBase + 8 * D);
+      this.encodeFlowLayer(pass, L, B, condOff, i);
     }
 
     const fAdaOff = condOff + this.cfg.flow_layers * blkStride;
@@ -1869,6 +1944,27 @@ export class RubatoWebGpuEngineV6 {
     this.dispF32(pass, 'f.out', M, OFF_H, OFF_V, 0);
     if (dt > 0) {
       this.dispUtil(pass, M * OPUSLIN_V6_TARGET_DIM, 7, M * OPUSLIN_V6_TARGET_DIM, xtOff, OFF_V, 0, 0, 0, dt);
+    }
+  }
+
+  private async submitGpuSlice(
+    encode: (pass: GPUComputePassEncoder) => void,
+    breatherMs: number,
+    shouldAbort?: () => boolean,
+  ): Promise<void> {
+    if (shouldAbort?.()) throw new DOMException('Aborted', 'AbortError');
+    this.uniSlot = 0;
+    const cmd = this.device.createCommandEncoder();
+    const pass = cmd.beginComputePass();
+    encode(pass);
+    pass.end();
+    this.device.queue.writeBuffer(this.uniBuf, 0, this.uniCpu.subarray(0, (this.uniSlot * UNIFORM_STRIDE) / 4));
+    this.device.queue.submit([cmd.finish()]);
+    await this.device.queue.onSubmittedWorkDone();
+    if (shouldAbort?.()) throw new DOMException('Aborted', 'AbortError');
+    if (breatherMs > 0) {
+      await new Promise<void>((resolve) => setTimeout(resolve, breatherMs));
+      if (shouldAbort?.()) throw new DOMException('Aborted', 'AbortError');
     }
   }
 
@@ -2125,6 +2221,8 @@ export class RubatoWebGpuEngineV6 {
       flowSteps?: 2 | 4;
       bestOf?: number;
       zStyle?: Float32Array;
+      background?: boolean;
+      shouldAbort?: () => boolean;
       onPartial?: (partial: OpuslinV6RawResult, doneWindows: number, totalWindows: number, readyNotes: number) => void;
     },
   ): Promise<OpuslinV6RawResult> {
@@ -2143,9 +2241,11 @@ export class RubatoWebGpuEngineV6 {
     const effCfg = isStyled ? Math.max(1.0, Math.min(2.0, options?.cfgScale ?? DEFAULT_CFG_SCALE)) : 1.0;
     const useCfg = isStyled && Math.abs(effCfg - 1.0) > 1e-3;
     const temp = options?.temperature ?? DEFAULT_TEMP;
-    // 2-step distilled Flow + Batched Best-of-4 achieves +0.523 vs +0.591 (1.37 MIDI delta) at 2x speed!
+    // 2-step distilled Flow + Best-of-K Critic selection:
+    // Use Best-of-2 on mobile/tight GPUs (same as long pieces > 3072 notes) for 2x faster
+    // track switches and half the background GPU load while keeping CriticV6 selection quality.
     const flowSteps: 2 | 4 = options?.flowSteps ?? 2;
-    const defaultBestOf = n > 3072 ? 2 : 4;
+    const defaultBestOf = this.tightGpu || n > 3072 ? 2 : 4;
     const bestOf = this.cfg.has_critic
       ? Math.max(1, Math.min(MAX_BEST_OF, Math.round(options?.bestOf ?? defaultBestOf)))
       : 1;
@@ -2300,72 +2400,300 @@ export class RubatoWebGpuEngineV6 {
         );
       }
 
-      this.uniSlot = 0;
-      const cmd = this.device.createCommandEncoder();
-      const pass = cmd.beginComputePass();
+      // Split large mobile/background GPU work into short slices with queue drains +
+      // compositor breathers so ARM Mali / mobile GPUs never freeze Chromium's Viz
+      // compositor for 550–700 ms while music & playhead animation are running!
+      const isBg = Boolean(options?.background);
+      const isStreamingAfterStart = streamMode && wIdx >= 1;
+      const shouldChunkGpu = this.tightGpu || isBg || isStreamingAfterStart;
+      const shouldAbort = options?.shouldAbort;
 
-      if (needS0) {
-        this.encodePhraseAndEncoderPass(
-          pass, L, nBars, nPhrases, OFF_BAR_MACRO_S0, OFF_FILM_P_S0, OFF_FILM_E_S0, OFF_MU_S0, !isStyled,
-        );
-      }
-      if (needSk) {
-        this.encodePhraseAndEncoderPass(
-          pass, L, nBars, nPhrases, OFF_BAR_MACRO_SK, OFF_FILM_P_SK, OFF_FILM_E_SK, OFF_MU_SK, true,
-        );
-      }
-
-      // Batched Best-of-K Flow + Batched CriticV6 (chunks by `maxBatch` on compact mobile arenas:
-      // 4-way on desktop, 2x2 on 35 MiB mobile GPUs — 100% identical Best-of-4 quality!)
-      for (let bOff = 0; bOff < bestOf; bOff += maxBatch) {
-        const chunkB = Math.min(maxBatch, bestOf - bOff);
-        const xtBase = OFF_CAND_XT + bOff * xtLen;
-        const yBase = OFF_CAND_Y + bOff * xtLen;
-        for (let s = 0; s < flowSteps; s++) {
-          this.encodeFlowStepPass(pass, L, chunkB, ts[s + 1] - ts[s], OFF_FLOW_COND + s * FLOW_COND_STRIDE, xtBase);
-        }
-        this.dispUtil(pass, chunkB * xtLen, 8, L, activeMuOff, OFF_MU_S0, xtBase, yBase, useCfg ? 1 : 0, priorCfg, chunkB);
-        if (bestOf > 1 && this.cfg.has_critic) {
-          this.encodeCriticPass(pass, L, chunkB, yBase, bOff);
-        }
-      }
-
-      pass.end();
-      this.device.queue.writeBuffer(this.uniBuf, 0, this.uniCpu.subarray(0, (this.uniSlot * UNIFORM_STRIDE) / 4));
-
-      // Copy back all K candidates (+ K critic scores) + any newly computed encoder cache in ONE submission!
       const yBytes = bestOf * xtLen * 4;
       const scoreBytes = bestOf > 1 ? 16 * 4 : 0;
       const muBytes = L * OPUSLIN_V6_TARGET_DIM * 4;
       const ctxBytes = L * D_MODEL * 4;
-      let readOff = 0;
-      const offYRead = readOff;
-      cmd.copyBufferToBuffer(this.actBuf, OFF_CAND_Y * 4, this.readBuf, offYRead, yBytes);
-      readOff += yBytes;
-      const offScoreRead = readOff;
-      if (scoreBytes) {
-        cmd.copyBufferToBuffer(this.actBuf, OFF_CRIT_SCORES * 4, this.readBuf, offScoreRead, scoreBytes);
-        readOff += scoreBytes;
-      }
-      const offMu0Read = readOff;
-      if (needS0) {
-        cmd.copyBufferToBuffer(this.actBuf, OFF_MU_S0 * 4, this.readBuf, offMu0Read, muBytes);
-        readOff += muBytes;
-      }
-      const offMuKRead = readOff;
-      if (needSk) {
-        cmd.copyBufferToBuffer(this.actBuf, OFF_MU_SK * 4, this.readBuf, offMuKRead, muBytes);
-        readOff += muBytes;
-      }
-      const offCtxRead = readOff;
-      if (runEncoder) {
-        cmd.copyBufferToBuffer(this.actBuf, OFF_FLOW_CTX * 4, this.readBuf, offCtxRead, ctxBytes);
-        readOff += ctxBytes;
-      }
 
-      this.device.queue.submit([cmd.finish()]);
-      await this.readBuf.mapAsync(GPUMapMode.READ, 0, readOff);
-      const mapped = new Float32Array(this.readBuf.getMappedRange(0, readOff));
+      let mapped: Float32Array;
+      let offYRead = 0;
+      let offScoreRead = 0;
+      let offMu0Read = 0;
+      let offMuKRead = 0;
+      let offCtxRead = 0;
+
+      if (shouldChunkGpu) {
+        // Tuned on ARM Mali Gen-5:
+        // Mali shares ONE hardware GPU queue between WebGPU and Chromium Viz compositor.
+        // Splitting each L=1024 layer into sub-layer micro-slices (~15–25 ms each) when
+        // music is actively playing (`gentle`) keeps Viz frames rock-solid while Window 1..N
+        // or next-track prefetch run in the background!
+        const gentle = isBg || isStreamingAfterStart;
+        const subLayer = this.tightGpu && gentle;
+        const runBatch = this.tightGpu ? 1 : maxBatch;
+        const encStep = this.tightGpu ? 1 : 4;
+        const flowStep = this.tightGpu ? 1 : 4;
+        const breatherMs = isBg ? (this.tightGpu ? 5 : 4) : isStreamingAfterStart ? (this.tightGpu ? 4 : 3) : (this.tightGpu ? 1 : 0);
+        // Split heavy L=1024 FlashAttention by head groups & FFN GEMMs by row tiles on Mali
+        // so NO single GPU submission exceeds ~18–25 ms while music/playhead are running!
+        const attnHeadChunk = L > 512 ? 3 : 6;
+        const mTilesTotal = Math.ceil(L / 64);
+        const mTileChunk = L > 512 ? Math.ceil(mTilesTotal / 2) : mTilesTotal;
+
+        const runW8RowChunked = async (
+          prefix: string, M: number, xOff: number, outOff: number, mode: number, auxOff = 0,
+        ) => {
+          const total = Math.ceil(M / 64);
+          const step = M > 512 ? Math.ceil(total / 2) : total;
+          for (let mt = 0; mt < total; mt += step) {
+            const cnt = Math.min(step, total - mt);
+            await this.submitGpuSlice((pass) => {
+              this.dispW8(pass, prefix, M, xOff, outOff, mode, auxOff, mt, cnt);
+            }, breatherMs, shouldAbort);
+          }
+        };
+
+        const runEncoderChunked = async (
+          barMacroOff: number,
+          pFilmBaseOff: number,
+          eFilmBaseOff: number,
+          outMuOff: number,
+          computeFlowCtx: boolean,
+        ) => {
+          await this.submitGpuSlice((pass) => {
+            this.encodePhraseAndEncoderStem(pass, L, nBars, nPhrases, barMacroOff, pFilmBaseOff);
+          }, breatherMs, shouldAbort);
+          if (subLayer) {
+            const { OFF_X, OFF_H, OFF_T1, OFF_T2 } = this.arena;
+            for (let l = 0; l < this.cfg.enc_layers; l++) {
+              const isLast = l === this.cfg.enc_layers - 1;
+              const p = `e.b${l}`;
+              await this.submitGpuSlice((pass) => {
+                this.encodeEncoderLayerQkv(pass, L, eFilmBaseOff, l);
+              }, breatherMs, shouldAbort);
+              for (let hs = 0; hs < this.cfg.enc_heads; hs += attnHeadChunk) {
+                const hc = Math.min(attnHeadChunk, this.cfg.enc_heads - hs);
+                await this.submitGpuSlice((pass) => {
+                  this.encodeEncoderLayerAttnOnly(pass, L, l, hs, hc);
+                }, breatherMs, shouldAbort);
+              }
+              await this.submitGpuSlice((pass) => {
+                this.dispW8(pass, `${p}.out`, L, OFF_T2, OFF_X, 3);
+                this.dispLN(pass, L, D_MODEL, 0, OFF_X, OFF_H, `${p}.ln2`);
+                this.dispW8(pass, `${p}.pw1`, L, OFF_H, OFF_T1, 0);
+              }, breatherMs, shouldAbort);
+              await this.submitGpuSlice((pass) => {
+                this.dispDw(pass, `${p}.dw`, L, D_MODEL, this.cfg.enc_kernels[l], OFF_T1, OFF_T2, 1);
+                this.dispLN(pass, L, D_MODEL, 1, OFF_T2, OFF_H, `${p}.cln`);
+                this.dispW8(pass, `${p}.pw2`, L, OFF_H, OFF_X, 3);
+                this.dispLN(pass, L, D_MODEL, 0, OFF_X, OFF_H, `${p}.ln3`);
+              }, breatherMs, shouldAbort);
+              const fDim = this.tensors[`${p}.ff12.w`].shape[0] >> 1;
+              for (let mt = 0; mt < mTilesTotal; mt += mTileChunk) {
+                const cnt = Math.min(mTileChunk, mTilesTotal - mt);
+                await this.submitGpuSlice((pass) => {
+                  this.dispW8(pass, `${p}.ff12`, L, OFF_H, OFF_T1, 0, 0, mt, cnt);
+                }, breatherMs, shouldAbort);
+              }
+              await this.submitGpuSlice((pass) => {
+                this.dispUtil(pass, L * fDim, 0, L, fDim, OFF_T1, OFF_T2);
+                this.dispW8(pass, `${p}.ff3`, L, OFF_T2, OFF_X, 3, 0);
+                if (isLast) this.encodeEncoderHead(pass, L, outMuOff, computeFlowCtx);
+              }, breatherMs, shouldAbort);
+            }
+          } else {
+            for (let i = 0; i < this.cfg.enc_layers; i += encStep) {
+              const endLayer = Math.min(this.cfg.enc_layers, i + encStep);
+              const isLast = endLayer === this.cfg.enc_layers;
+              await this.submitGpuSlice((pass) => {
+                for (let l = i; l < endLayer; l++) this.encodeEncoderLayer(pass, L, eFilmBaseOff, l);
+                if (isLast) this.encodeEncoderHead(pass, L, outMuOff, computeFlowCtx);
+              }, breatherMs, shouldAbort);
+            }
+          }
+        };
+
+        if (needS0) {
+          await runEncoderChunked(OFF_BAR_MACRO_S0, OFF_FILM_P_S0, OFF_FILM_E_S0, OFF_MU_S0, !isStyled);
+        }
+        if (needSk) {
+          await runEncoderChunked(OFF_BAR_MACRO_SK, OFF_FILM_P_SK, OFF_FILM_E_SK, OFF_MU_SK, true);
+        }
+
+        const { OFF_X, OFF_H, OFF_T1, OFF_T2, OFF_FLOW_CTX: flowCtxOff, OFF_V } = this.arena;
+        const blkStride = 9 * D_MODEL;
+        for (let bOff = 0; bOff < bestOf; bOff += runBatch) {
+          const chunkB = Math.min(runBatch, bestOf - bOff);
+          const xtBase = OFF_CAND_XT + bOff * xtLen;
+          const yBase = OFF_CAND_Y + bOff * xtLen;
+          const M = chunkB * L;
+          for (let s = 0; s < flowSteps; s++) {
+            const dt = ts[s + 1] - ts[s];
+            const condOff = OFF_FLOW_COND + s * FLOW_COND_STRIDE;
+            if (subLayer) {
+              for (let l = 0; l < this.cfg.flow_layers; l++) {
+                const isFirst = l === 0;
+                const isLast = l === this.cfg.flow_layers - 1;
+                const p = `f.b${l}`;
+                const cBase = condOff + l * blkStride;
+                await this.submitGpuSlice((pass) => {
+                  if (isFirst) this.dispF32(pass, 'f.xproj', M, xtBase, OFF_X, 3, flowCtxOff, L);
+                  this.encodeFlowLayerQkv(pass, L, chunkB, condOff, l);
+                }, breatherMs, shouldAbort);
+                for (let hs = 0; hs < this.cfg.flow_heads; hs += attnHeadChunk) {
+                  const hc = Math.min(attnHeadChunk, this.cfg.flow_heads - hs);
+                  await this.submitGpuSlice((pass) => {
+                    this.encodeFlowLayerAttnOnly(pass, L, chunkB, l, hs, hc);
+                  }, breatherMs, shouldAbort);
+                }
+                await this.submitGpuSlice((pass) => {
+                  this.dispW8(pass, `${p}.out`, M, OFF_T2, OFF_X, 4, cBase + 2 * D_MODEL);
+                  this.dispLN(pass, M, D_MODEL, 3, OFF_X, OFF_H, null, cBase + 3 * D_MODEL);
+                  this.dispW8(pass, `${p}.pw1`, M, OFF_H, OFF_T1, 0);
+                }, breatherMs, shouldAbort);
+                await this.submitGpuSlice((pass) => {
+                  this.dispDw(pass, `${p}.dw`, L, D_MODEL, this.cfg.flow_kernels[l], OFF_T1, OFF_T2, chunkB);
+                  this.dispLN(pass, M, D_MODEL, 1, OFF_T2, OFF_H, `${p}.cln`);
+                  this.dispW8(pass, `${p}.pw2`, M, OFF_H, OFF_X, 4, cBase + 5 * D_MODEL);
+                  this.dispLN(pass, M, D_MODEL, 3, OFF_X, OFF_H, null, cBase + 6 * D_MODEL);
+                }, breatherMs, shouldAbort);
+                const fDim = this.tensors[`${p}.ff12.w`].shape[0] >> 1;
+                await runW8RowChunked(`${p}.ff12`, M, OFF_H, OFF_T1, 0, 0);
+                await this.submitGpuSlice((pass) => {
+                  this.dispUtil(pass, M * fDim, 0, M, fDim, OFF_T1, OFF_T2);
+                  this.dispW8(pass, `${p}.ff3`, M, OFF_T2, OFF_X, 4, cBase + 8 * D_MODEL);
+                  if (isLast) {
+                    const fAdaOff = condOff + this.cfg.flow_layers * blkStride;
+                    this.dispLN(pass, M, D_MODEL, 3, OFF_X, OFF_H, null, fAdaOff);
+                    this.dispF32(pass, 'f.out', M, OFF_H, OFF_V, 0);
+                    if (dt > 0) {
+                      this.dispUtil(pass, M * OPUSLIN_V6_TARGET_DIM, 7, M * OPUSLIN_V6_TARGET_DIM, xtBase, OFF_V, 0, 0, 0, dt);
+                    }
+                  }
+                }, breatherMs, shouldAbort);
+              }
+            } else {
+              for (let i = 0; i < this.cfg.flow_layers; i += flowStep) {
+                const endLayer = Math.min(this.cfg.flow_layers, i + flowStep);
+                const isFirst = i === 0;
+                const isLast = endLayer === this.cfg.flow_layers;
+                await this.submitGpuSlice((pass) => {
+                  if (isFirst) this.dispF32(pass, 'f.xproj', M, xtBase, OFF_X, 3, flowCtxOff, L);
+                  for (let l = i; l < endLayer; l++) this.encodeFlowLayer(pass, L, chunkB, condOff, l);
+                  if (isLast) {
+                    const fAdaOff = condOff + this.cfg.flow_layers * blkStride;
+                    this.dispLN(pass, M, D_MODEL, 3, OFF_X, OFF_H, null, fAdaOff);
+                    this.dispF32(pass, 'f.out', M, OFF_H, OFF_V, 0);
+                    if (dt > 0) {
+                      this.dispUtil(pass, M * OPUSLIN_V6_TARGET_DIM, 7, M * OPUSLIN_V6_TARGET_DIM, xtBase, OFF_V, 0, 0, 0, dt);
+                    }
+                  }
+                }, breatherMs, shouldAbort);
+              }
+            }
+          }
+          await this.submitGpuSlice((pass) => {
+            this.dispUtil(pass, chunkB * xtLen, 8, L, activeMuOff, OFF_MU_S0, xtBase, yBase, useCfg ? 1 : 0, priorCfg, chunkB);
+            if (bestOf > 1 && this.cfg.has_critic) {
+              this.encodeCriticPass(pass, L, chunkB, yBase, bOff);
+            }
+          }, breatherMs, shouldAbort);
+        }
+
+        if (shouldAbort?.()) throw new DOMException('Aborted', 'AbortError');
+        const cmd = this.device.createCommandEncoder();
+        let readOff = 0;
+        offYRead = readOff;
+        cmd.copyBufferToBuffer(this.actBuf, OFF_CAND_Y * 4, this.readBuf, offYRead, yBytes);
+        readOff += yBytes;
+        offScoreRead = readOff;
+        if (scoreBytes) {
+          cmd.copyBufferToBuffer(this.actBuf, OFF_CRIT_SCORES * 4, this.readBuf, offScoreRead, scoreBytes);
+          readOff += scoreBytes;
+        }
+        offMu0Read = readOff;
+        if (needS0) {
+          cmd.copyBufferToBuffer(this.actBuf, OFF_MU_S0 * 4, this.readBuf, offMu0Read, muBytes);
+          readOff += muBytes;
+        }
+        offMuKRead = readOff;
+        if (needSk) {
+          cmd.copyBufferToBuffer(this.actBuf, OFF_MU_SK * 4, this.readBuf, offMuKRead, muBytes);
+          readOff += muBytes;
+        }
+        offCtxRead = readOff;
+        if (runEncoder) {
+          cmd.copyBufferToBuffer(this.actBuf, OFF_FLOW_CTX * 4, this.readBuf, offCtxRead, ctxBytes);
+          readOff += ctxBytes;
+        }
+        this.device.queue.submit([cmd.finish()]);
+        await this.readBuf.mapAsync(GPUMapMode.READ, 0, readOff);
+        if (shouldAbort?.()) {
+          this.readBuf.unmap();
+          throw new DOMException('Aborted', 'AbortError');
+        }
+        mapped = new Float32Array(this.readBuf.getMappedRange(0, readOff));
+      } else {
+        this.uniSlot = 0;
+        const cmd = this.device.createCommandEncoder();
+        const pass = cmd.beginComputePass();
+
+        if (needS0) {
+          this.encodePhraseAndEncoderPass(
+            pass, L, nBars, nPhrases, OFF_BAR_MACRO_S0, OFF_FILM_P_S0, OFF_FILM_E_S0, OFF_MU_S0, !isStyled,
+          );
+        }
+        if (needSk) {
+          this.encodePhraseAndEncoderPass(
+            pass, L, nBars, nPhrases, OFF_BAR_MACRO_SK, OFF_FILM_P_SK, OFF_FILM_E_SK, OFF_MU_SK, true,
+          );
+        }
+
+        // Batched Best-of-K Flow + Batched CriticV6 (4-way on desktop)
+        for (let bOff = 0; bOff < bestOf; bOff += maxBatch) {
+          const chunkB = Math.min(maxBatch, bestOf - bOff);
+          const xtBase = OFF_CAND_XT + bOff * xtLen;
+          const yBase = OFF_CAND_Y + bOff * xtLen;
+          for (let s = 0; s < flowSteps; s++) {
+            this.encodeFlowStepPass(pass, L, chunkB, ts[s + 1] - ts[s], OFF_FLOW_COND + s * FLOW_COND_STRIDE, xtBase);
+          }
+          this.dispUtil(pass, chunkB * xtLen, 8, L, activeMuOff, OFF_MU_S0, xtBase, yBase, useCfg ? 1 : 0, priorCfg, chunkB);
+          if (bestOf > 1 && this.cfg.has_critic) {
+            this.encodeCriticPass(pass, L, chunkB, yBase, bOff);
+          }
+        }
+
+        pass.end();
+        this.device.queue.writeBuffer(this.uniBuf, 0, this.uniCpu.subarray(0, (this.uniSlot * UNIFORM_STRIDE) / 4));
+
+        // Copy back all K candidates (+ K critic scores) + any newly computed encoder cache in ONE submission!
+        let readOff = 0;
+        offYRead = readOff;
+        cmd.copyBufferToBuffer(this.actBuf, OFF_CAND_Y * 4, this.readBuf, offYRead, yBytes);
+        readOff += yBytes;
+        offScoreRead = readOff;
+        if (scoreBytes) {
+          cmd.copyBufferToBuffer(this.actBuf, OFF_CRIT_SCORES * 4, this.readBuf, offScoreRead, scoreBytes);
+          readOff += scoreBytes;
+        }
+        offMu0Read = readOff;
+        if (needS0) {
+          cmd.copyBufferToBuffer(this.actBuf, OFF_MU_S0 * 4, this.readBuf, offMu0Read, muBytes);
+          readOff += muBytes;
+        }
+        offMuKRead = readOff;
+        if (needSk) {
+          cmd.copyBufferToBuffer(this.actBuf, OFF_MU_SK * 4, this.readBuf, offMuKRead, muBytes);
+          readOff += muBytes;
+        }
+        offCtxRead = readOff;
+        if (runEncoder) {
+          cmd.copyBufferToBuffer(this.actBuf, OFF_FLOW_CTX * 4, this.readBuf, offCtxRead, ctxBytes);
+          readOff += ctxBytes;
+        }
+
+        this.device.queue.submit([cmd.finish()]);
+        await this.readBuf.mapAsync(GPUMapMode.READ, 0, readOff);
+        mapped = new Float32Array(this.readBuf.getMappedRange(0, readOff));
+      }
 
       if (needS0) wc.muUncond = mapped.subarray(offMu0Read / 4, (offMu0Read + muBytes) / 4).slice();
       if (needSk) wc.muStyled = mapped.subarray(offMuKRead / 4, (offMuKRead + muBytes) / 4).slice();

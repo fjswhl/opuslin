@@ -96,13 +96,13 @@ export class BrowserLilyPondEngine {
       }
       throw error;
     } finally {
-      // Keep the worker across adjacent MIDI, layout and rotation requests,
-      // then release its WASM heap. Never terminate a queued compilation.
+      // Keep the worker across adjacent MIDI, layout, rotation, and album-track switches,
+      // then release its WASM heap after 2 minutes idle. Never terminate a queued compilation.
       if (--this.jobs === 0 && this.ready && typeof window !== 'undefined') {
         this.idle = setTimeout(() => {
           void this.ready?.then(compiler => compiler.dispose(), () => {});
           this.ready = undefined;
-        }, 15_000);
+        }, 120_000);
       }
     }
   }

@@ -94,6 +94,7 @@
   border-radius: 0 0 12px 12px;
   overflow: hidden;
   user-select: none;
+  contain: strict;
 }
 .playback-keyboard::after {
   content: ""; position: absolute; inset: 0; z-index: 2; pointer-events: none;
@@ -109,6 +110,7 @@
   height: 100%;
   padding: 0 0 5px;
   white-space: normal;
+  contain: strict;
   touch-action: none;
   -webkit-touch-callout: none;
   -webkit-tap-highlight-color: transparent;

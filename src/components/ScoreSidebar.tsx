@@ -94,6 +94,7 @@ export function ScoreSidebar({
   const [attempt, retry] = useState(0);
   const [preparing, setPreparing] = useState<{ controller: AbortController; loadingPct?: number }>();
   const [fallback, setFallback] = useState(false);
+  const [streamDone, setStreamDone] = useState(false);
   const score = current?.id === selectedPresetId ? current : null;
   const cover = albums.findIndex((a) => a.score === selectedPresetId);
   const title =
@@ -214,6 +215,7 @@ export function ScoreSidebar({
     setCompileMsg('');
     setPreparing(undefined);
     setFallback(false);
+    setStreamDone(false);
     styleSwitchRef.current?.abort();
     styleSwitchRef.current = null;
     setSwitchingStyle(null);
@@ -358,7 +360,13 @@ export function ScoreSidebar({
         let streamOpened = false;
         if (!previous && isKeyboardScore(piece.scoreMidi)) {
           setPreparing({ controller, loadingPct: 0 });
-          if (navigator.hardwareConcurrency >= 4) void piece.loadPages(compactScore()).catch(() => {});
+          // Delay eager sheet rendering slightly so cached/prefetched performances
+          // open & start audio immediately without waiting behind main-thread OSMD.
+          const sheetTimer = navigator.hardwareConcurrency >= 4
+            ? window.setTimeout(() => {
+                if (!canceled && !streamOpened) void piece.loadPages(compactScore()).catch(() => {});
+              }, 120)
+            : 0;
           // Give slow downloads and long pieces time as long as they advance.
           const stalled = () => controller.abort();
           let timeout = window.setTimeout(stalled, 45000);
@@ -385,6 +393,7 @@ export function ScoreSidebar({
                       original.performance = partialPerf;
                       if (!streamOpened) {
                         streamOpened = true;
+                        clearTimeout(sheetTimer);
                         setPreparing(undefined);
                         openInstalled(original, shift);
                       } else if (store().takes[0]?.id === id) {
@@ -399,6 +408,7 @@ export function ScoreSidebar({
           } catch {
             if (!canceled && !streamOpened && controller.signal.reason !== 'original') setFallback(true);
           } finally {
+            clearTimeout(sheetTimer);
             clearTimeout(timeout);
             if (!canceled) setPreparing(undefined);
           }
@@ -410,6 +420,7 @@ export function ScoreSidebar({
             store().patchActivePerformance(performance, Math.max(0, performance.notes.length - 1024));
             toScore = performanceToScoreTime(store().takes[0].restoredNotes);
           }
+          if (!canceled) setStreamDone(true);
           return;
         }
         let initial = previous?.current ?? original;
@@ -426,6 +437,7 @@ export function ScoreSidebar({
         }
         if (stale()) return;
         openInstalled(initial, shift);
+        if (!canceled) setStreamDone(true);
       })
       .catch((err) => {
         console.error('[pianora] failed to prepare score:', err);
@@ -484,6 +496,21 @@ export function ScoreSidebar({
       if (idle) window.cancelIdleCallback(idle);
     };
   }, [ready, listeningTake?.id]);
+
+  const nextTrackId = tracks?.nextTrackId;
+  // Once the current track has finished streaming and settled into playback,
+  // gently prefetch the next track (network + score + Rubato + cached/LilyPond sheet).
+  useEffect(() => {
+    if (!ready || !streamDone || busy || switchingStyle || !nextTrackId || nextTrackId === selectedPresetId) return;
+    const controller = new AbortController();
+    const timer = window.setTimeout(() => {
+      void import('../engine/prefetchTrack').then(m => m.prefetchNextTrack(nextTrackId, controller.signal));
+    }, 1500);
+    return () => {
+      clearTimeout(timer);
+      controller.abort();
+    };
+  }, [ready, streamDone, busy, switchingStyle, nextTrackId, selectedPresetId, rubatoStyleId]);
 
   const handleDrop = async (e: React.DragEvent<HTMLDivElement>) => {
     e.preventDefault();

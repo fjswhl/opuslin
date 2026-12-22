@@ -35,12 +35,15 @@ const WARMUP_CHANNEL = 15;
 const SF3_PREDECODE_MAX_BYTES = 8 * 1024 * 1024;
 
 // Segment lengths (all exact multiples of CONV_BLOCK = 1024 frames):
-// - Seg 0: 12 * 1024 = 12,288 frames (~0.256 s @ 48 kHz -> ~15-25 ms render, instant start!)
-// - Seg 1: 24 * 1024 = 24,576 frames (~0.512 s @ 48 kHz)
-// - Seg 2+: 72 * 1024 = 73,728 frames (~1.536 s @ 48 kHz -> ~2-3 segments = 3.5-4.5 s ahead!)
+// - Seg 0: 6 * 1024 on mobile (~0.128 s -> ~25 ms render, instant start!) / 8 * 1024 on desktop
+// - Seg 1: 12 * 1024 = 12,288 frames (~0.256 s @ 48 kHz)
+// - Seg 2: 24 * 1024 = 24,576 frames (~0.512 s @ 48 kHz)
+// - Seg 3+: 72 * 1024 = 73,728 frames (~1.536 s @ 48 kHz -> ~2-3 segments = 3.5-4.5 s ahead!)
 // - Live Conductor: 12 * 1024 = 12,288 frames (~0.256 s) for fast tempo/note responsiveness.
-const STARTUP_SEG_CONV_BLOCKS = 12;
-const RAMP_SEG_CONV_BLOCKS = 24;
+const STARTUP_SEG_CONV_BLOCKS_COMPACT = 6;
+const STARTUP_SEG_CONV_BLOCKS_DESKTOP = 8;
+const RAMP1_SEG_CONV_BLOCKS = 12;
+const RAMP2_SEG_CONV_BLOCKS = 24;
 const STEADY_SEG_CONV_BLOCKS = 72;
 const LIVE_SEG_CONV_BLOCKS = 12;
 
@@ -274,8 +277,9 @@ function triggerNote(n: SimpleNote, resumed: boolean, blockTime: number) {
 
 function nextSegmentConvBlocks(): number {
   if (liveStream) return LIVE_SEG_CONV_BLOCKS;
-  if (segSeq === 0) return STARTUP_SEG_CONV_BLOCKS;
-  if (segSeq === 1) return RAMP_SEG_CONV_BLOCKS;
+  if (segSeq === 0) return compactDevice ? STARTUP_SEG_CONV_BLOCKS_COMPACT : STARTUP_SEG_CONV_BLOCKS_DESKTOP;
+  if (segSeq === 1) return RAMP1_SEG_CONV_BLOCKS;
+  if (segSeq === 2) return RAMP2_SEG_CONV_BLOCKS;
   return STEADY_SEG_CONV_BLOCKS;
 }
 

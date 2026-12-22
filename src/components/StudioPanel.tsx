@@ -1,11 +1,10 @@
-import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Popover } from 'radix-ui';
 import {
   ArrowLeft,
   AudioWaveform,
   Bookmark,
   ChevronDown,
-  ChevronLeft,
   ChevronRight,
   Disc3,
   Download,
@@ -15,7 +14,6 @@ import {
   Shrink,
   Sparkles,
 } from 'lucide-react';
-import { atTime } from '../engine/followScore';
 import { pianoPlayer } from '../engine/instances';
 import { measureGrid, type MeasureTime } from '../engine/scoreStructure';
 import {
@@ -37,7 +35,7 @@ import { GenerationRecord, TakeRail, TrackSwitch } from './PipelineHeader';
 import { RubatoStylePicker } from './RubatoStylePicker';
 import { SaveControl } from './SaveControl';
 import { SoundPanel } from './TransportBar';
-import { VirtuosoStyle } from './VirtuosoStyle';
+import { BarTurnControl } from './music/BarTurnControl';
 import { PlaybackKeyboard } from './music/PlaybackKeyboard';
 import { StandLink } from './music/StandLink';
 import { useReaderFullscreen } from './music/useReaderFullscreen';
@@ -76,6 +74,12 @@ const PianoRollCanvas = lazy(() =>
 const LiveConductorControls = lazy(() =>
   import('./LiveConductorControls').then(
     (module) => ({ default: module.LiveConductorControls }),
+    () => ({ default: Unavailable }),
+  ),
+);
+const VirtuosoStyle = lazy(() =>
+  import('./VirtuosoStyle').then(
+    (module) => ({ default: module.VirtuosoStyle }),
     () => ({ default: Unavailable }),
   ),
 );
@@ -179,26 +183,11 @@ export function StudioPanel({ publishableKey }: { publishableKey: string | null 
     () => (score ? measureGrid(score, clock, duration, layout?.clock === clock ? layout.bars : undefined) : []),
     [score, clock, duration, layout],
   );
-  const [position, setPosition] = useState(0);
   const { expanded, toggle: toggleFullscreen, trigger: fullscreenTrigger } = useReaderFullscreen();
   const count = bars.length;
-  const idx = count ? Math.min(count - 1, Math.max(0, position)) : 0;
-
-  useEffect(() => {
-    if (!count || stageView !== 'follow' || live) return;
-    const update = () => setPosition(Math.max(0, atTime(bars, pianoPlayer.getCurrentTime())));
-    update();
-    const timer = window.setInterval(update, 130);
-    return () => clearInterval(timer);
-  }, [bars, count, stageView, live]);
-
-  function stepBar(by: number) {
-    const current = Math.max(0, atTime(bars, pianoPlayer.getCurrentTime()));
-    const bar = bars[current + by];
-    if (!bar) return;
-    useStudioStore.getState().seekTo(bar.start);
-    setPosition(current + by);
-  }
+  const getPianoTime = useCallback(() => pianoPlayer.getCurrentTime(), []);
+  const seekPiano = useCallback((time: number) => useStudioStore.getState().seekTo(time), []);
+  const subscribePiano = useCallback((listener: () => void) => pianoPlayer.subscribeClock(listener), []);
 
   function openLab() {
     setLabOpen(true);
@@ -457,29 +446,14 @@ export function StudioPanel({ publishableKey }: { publishableKey: string | null 
                   )}
 
                   {showFollowBook && count > 0 && (
-                    <div className="page-turn studio-page-turn">
-                      <Button
-                        size="icon"
-                        variant="ghost"
-                        disabled={idx <= 0}
-                        aria-label={t('上一小节')}
-                        onClick={() => stepBar(-1)}
-                      >
-                        <ChevronLeft />
-                      </Button>
-                      <span>
-                        <b>{idx + 1}</b> / {count}
-                      </span>
-                      <Button
-                        size="icon"
-                        variant="ghost"
-                        disabled={idx >= count - 1}
-                        aria-label={t('下一小节')}
-                        onClick={() => stepBar(1)}
-                      >
-                        <ChevronRight />
-                      </Button>
-                    </div>
+                    <BarTurnControl
+                      className="studio-page-turn"
+                      bars={bars}
+                      getTime={getPianoTime}
+                      onSeek={seekPiano}
+                      playing={playing}
+                      subscribe={subscribePiano}
+                    />
                   )}
                 </div>
               </div>
@@ -496,15 +470,13 @@ export function StudioPanel({ publishableKey }: { publishableKey: string | null 
                   <div className="desk-header">
                     <h2>{display(title)}</h2>
                     {count > 0 && (
-                      <div className="page-turn">
-                        <Button size="icon" variant="ghost" disabled={idx <= 0} aria-label={t('上一小节')} onClick={() => stepBar(-1)}>
-                          <ChevronLeft />
-                        </Button>
-                        <span><b>{idx + 1}</b> / {count}</span>
-                        <Button size="icon" variant="ghost" disabled={idx >= count - 1} aria-label={t('下一小节')} onClick={() => stepBar(1)}>
-                          <ChevronRight />
-                        </Button>
-                      </div>
+                      <BarTurnControl
+                        bars={bars}
+                        getTime={getPianoTime}
+                        onSeek={seekPiano}
+                        playing={playing}
+                        subscribe={subscribePiano}
+                      />
                     )}
                     <div className="desk-tools">
                       <Button size="icon" variant="ghost" aria-label={t('退出全屏')} onClick={toggleFullscreen}>
@@ -581,7 +553,9 @@ export function StudioPanel({ publishableKey }: { publishableKey: string | null 
             <div className="studio-console">
               <SoundPanel pianoStatus={display(pianoStatus)} compact showExport={false} />
               {hasVirtuosoTake ? (
-                <VirtuosoStyle key={activeTakeId} live compact />
+                <Suspense fallback={null}>
+                  <VirtuosoStyle key={activeTakeId} live compact />
+                </Suspense>
               ) : hasFlowTake ? (
                 <Card asChild className="studio-expr-card">
                   <section>

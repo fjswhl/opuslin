@@ -121,9 +121,15 @@ function attachRubatoWindowHelper(port: MessagePort) {
   port.start();
 }
 
+const cancelledIds = new Set<number>();
+
 self.onmessage = async ({ data }: MessageEvent<WorkerMessage>) => {
   if ('helperPort' in data) {
     attachRubatoWindowHelper(data.helperPort);
+    return;
+  }
+  if ('cancelId' in data) {
+    cancelledIds.add(data.cancelId);
     return;
   }
   const id = data.id;
@@ -141,10 +147,18 @@ self.onmessage = async ({ data }: MessageEvent<WorkerMessage>) => {
     return;
   }
 
+  const isCancelled = () => id !== undefined && cancelledIds.has(id);
   try {
-    const progress: Progress = (done, total, loading) => send({ id, status: 'progress', done, total, loading });
+    if (isCancelled()) {
+      send({ id, status: 'cancelled' });
+      return;
+    }
+    const progress: Progress = (done, total, loading) => {
+      if (!isCancelled()) send({ id, status: 'progress', done, total, loading });
+    };
     const onPartial = data.stream
       ? (partial: OpuslinV6RawResult, doneWindows: number, totalWindows: number, readyNotes: number) => {
+          if (isCancelled()) return;
           if (partial.notes.some((n) => ![n.s, n.d, n.v].every(Number.isFinite))) return;
           finalizeOpuslinV6Pedals(data.score, partial, applyWrittenPedals);
           send({ id, status: 'partial', output: partial, doneWindows, totalWindows, readyNotes });
@@ -152,18 +166,28 @@ self.onmessage = async ({ data }: MessageEvent<WorkerMessage>) => {
       : undefined;
     if (data.model === 'rubato' && data.backend === 'WebGPU') {
       const engine = await getRubatoWebGpu(progress);
+      if (isCancelled()) {
+        send({ id, status: 'cancelled' });
+        return;
+      }
       const rng = generator(data.seed);
       const output =
         engine instanceof RubatoWebGpuEngineV6
           ? await engine.predict(data.score, rng.normal, progress, {
               styleId: data.styleId,
               cfgScale: data.cfgScale,
+              background: data.background,
+              shouldAbort: isCancelled,
               onPartial,
             })
           : await engine.predict(data.score, rng.normal, progress, {
               styleId: data.styleId,
               cfgScale: data.cfgScale,
             });
+      if (isCancelled()) {
+        send({ id, status: 'cancelled' });
+        return;
+      }
       if (output.notes.some((n) => ![n.s, n.d, n.v].every(Number.isFinite))) {
         throw new Error('Non-finite WebGPU model prediction');
       }
@@ -183,14 +207,24 @@ self.onmessage = async ({ data }: MessageEvent<WorkerMessage>) => {
       progress,
       data.stream
         ? (partial, doneWindows, totalWindows, readyNotes) => {
-            send({ id, status: 'partial', output: partial, doneWindows, totalWindows, readyNotes });
+            if (!isCancelled()) send({ id, status: 'partial', output: partial, doneWindows, totalWindows, readyNotes });
           }
         : undefined,
       data.helperPorts,
     );
+    if (isCancelled()) {
+      send({ id, status: 'cancelled' });
+      return;
+    }
     send({ id, status: 'result', output });
   } catch (error) {
+    if (isCancelled() || (error instanceof DOMException && error.name === 'AbortError')) {
+      send({ id, status: 'cancelled' });
+      return;
+    }
     const status = data.backend === 'WebGPU' && !(error instanceof ModelPackError) ? 'backend-error' : 'error';
     send({ id, status, message: String(error instanceof Error ? error.message : error) });
+  } finally {
+    if (id !== undefined) cancelledIds.delete(id);
   }
 };

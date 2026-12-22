@@ -1,15 +1,16 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { ChevronLeft, ChevronRight, Expand, Shrink } from 'lucide-react';
+import { Expand, Shrink } from 'lucide-react';
 import { Midi } from '@tonejs/midi';
 import digests from '../../assets/score-playback/index.json';
-import { atTime } from '../../engine/followScore';
 import { listeningEdition } from '../../engine/listeningEdition';
+import { compactScore } from '../../engine/sheetLayout';
 import { albums, recordAudio, seconds, useRecords } from '../../store/recordPlayer';
 import { t } from '../../i18n';
 import { Button } from '../ui/button';
 import { FollowScorePanel } from '../FollowScorePanel';
 import { useHarmony } from '../HarmonyAnalysis';
 import type { Recording } from '../ScoreNoteSeek';
+import { BarTurnControl } from '../music/BarTurnControl';
 import { PlaybackKeyboard } from '../music/PlaybackKeyboard';
 import { useReaderFullscreen } from '../music/useReaderFullscreen';
 
@@ -17,69 +18,101 @@ const assets = import.meta.glob<string>(['../../assets/records/full/*.sync.bin',
   eager: true, query: '?url&no-inline', import: 'default',
 });
 
-export async function loadRecording(id: number, signal: AbortSignal): Promise<Recording> {
-  const score = albums[id].score;
-  const [midi, sync] = await Promise.all([
-    fetch(assets['../../assets/score-playback/' + score + '.mid'], { signal }),
-    fetch(assets['../../assets/records/full/' + score + '.sync.bin'], { signal }),
-  ]);
-  if (!midi.ok || !sync.ok || !sync.body) throw Error('Missing score clock');
-  const stream = sync.body.pipeThrough(new DecompressionStream('gzip'));
-  const { digest, notes } = await new Response(stream).json();
-  if (digest !== digests[score] || !notes?.length) throw Error('Mismatched recording');
-  const { loadPages } = listeningEdition(score, digest, async () => { throw Error('Missing edition'); });
-  // Smooth wall-clock anchor over HTMLAudioElement.currentTime so fast MP3
-  // passages can glide on the Web Animations compositor without stepping.
-  let anchorOriginMs: number | null = null;
-  let lastRawTime = -1;
-  let lastRawPerf = 0;
-  function sampleAudio() {
-    const audio = recordAudio();
-    const state = useRecords.getState();
-    if (!audio || audio.dataset.score !== score) {
-      anchorOriginMs = null;
-      lastRawTime = -1;
-      return { now: 0, origin: null as number | null };
-    }
-    const raw = audio.currentTime || 0;
-    const rate = audio.playbackRate || 1;
-    const active = !audio.paused && !audio.ended && !state.waiting && audio.readyState >= 2 && rate === 1;
-    if (!active) {
-      anchorOriginMs = null;
-      lastRawTime = raw;
-      lastRawPerf = performance.now();
-      return { now: raw, origin: null as number | null };
-    }
-    const perfNow = performance.now();
-    if (lastRawTime < 0) {
-      lastRawTime = raw;
-      lastRawPerf = perfNow;
-      return { now: raw, origin: null as number | null };
-    }
-    if (raw !== lastRawTime) {
-      const est = perfNow - raw * 1000;
-      // Keep the wall-clock anchor rock-steady across Safari's 20-40 ms HTMLAudioElement
-      // stepping so the score cursor stays off the main thread on the GPU compositor.
-      if (anchorOriginMs === null || Math.abs(est - anchorOriginMs) > 45) {
-        anchorOriginMs = est;
+const recordingCache = new Map<number, Promise<Recording>>();
+
+function fetchRecording(id: number, signal?: AbortSignal): Promise<Recording> {
+  const existing = recordingCache.get(id);
+  if (existing) return existing;
+  const job = (async (): Promise<Recording> => {
+    const score = albums[id].score;
+    const [midi, sync] = await Promise.all([
+      fetch(assets['../../assets/score-playback/' + score + '.mid'], { signal }),
+      fetch(assets['../../assets/records/full/' + score + '.sync.bin'], { signal }),
+    ]);
+    if (!midi.ok || !sync.ok || !sync.body) throw Error('Missing score clock');
+    const stream = sync.body.pipeThrough(new DecompressionStream('gzip'));
+    const { digest, notes } = await new Response(stream).json();
+    if (digest !== digests[score] || !notes?.length) throw Error('Mismatched recording');
+    const { loadPages } = listeningEdition(score, digest, async () => { throw Error('Missing edition'); });
+    // Smooth wall-clock anchor over HTMLAudioElement.currentTime so fast MP3
+    // passages can glide on the Web Animations compositor without stepping.
+    let anchorOriginMs: number | null = null;
+    let lastRawTime = -1;
+    let lastRawPerf = 0;
+    function sampleAudio() {
+      const audio = recordAudio();
+      const state = useRecords.getState();
+      if (!audio || audio.dataset.score !== score) {
+        anchorOriginMs = null;
+        lastRawTime = -1;
+        return { now: 0, origin: null as number | null };
       }
-      lastRawTime = raw;
-      lastRawPerf = perfNow;
-    } else if (anchorOriginMs !== null && perfNow - lastRawPerf > 300) {
-      anchorOriginMs = null;
+      const raw = audio.currentTime || 0;
+      const rate = audio.playbackRate || 1;
+      const active = !audio.paused && !audio.ended && !state.waiting && audio.readyState >= 2 && rate === 1;
+      if (!active) {
+        anchorOriginMs = null;
+        lastRawTime = raw;
+        lastRawPerf = performance.now();
+        return { now: raw, origin: null as number | null };
+      }
+      const perfNow = performance.now();
+      if (lastRawTime < 0) {
+        lastRawTime = raw;
+        lastRawPerf = perfNow;
+        return { now: raw, origin: null as number | null };
+      }
+      if (raw !== lastRawTime) {
+        const est = perfNow - raw * 1000;
+        // Keep the wall-clock anchor rock-steady across Safari's 20-40 ms HTMLAudioElement
+        // stepping so the score cursor stays off the main thread on the GPU compositor.
+        if (anchorOriginMs === null || Math.abs(est - anchorOriginMs) > 45) {
+          anchorOriginMs = est;
+        }
+        lastRawTime = raw;
+        lastRawPerf = perfNow;
+      } else if (anchorOriginMs !== null && perfNow - lastRawPerf > 300) {
+        anchorOriginMs = null;
+      }
+      if (anchorOriginMs !== null) {
+        const smooth = Math.max(0, (perfNow - anchorOriginMs) / 1000);
+        return { now: Math.max(raw - 0.08, Math.min(raw + 0.08, smooth)), origin: anchorOriginMs };
+      }
+      return { now: raw, origin: null as number | null };
     }
-    if (anchorOriginMs !== null) {
-      const smooth = Math.max(0, (perfNow - anchorOriginMs) / 1000);
-      return { now: Math.max(raw - 0.08, Math.min(raw + 0.08, smooth)), origin: anchorOriginMs };
-    }
-    return { now: raw, origin: null as number | null };
+    const subscribe = (listener: () => void) => {
+      const audio = recordAudio();
+      if (!audio) return () => {};
+      const events = ['seeked', 'timeupdate', 'loadedmetadata', 'play', 'pause'];
+      for (const name of events) audio.addEventListener(name, listener);
+      return () => {
+        for (const name of events) audio.removeEventListener(name, listener);
+      };
+    };
+    return {
+      midi: new Midi(await midi.arrayBuffer()), notes, loadPages, duration: seconds(id),
+      time: () => sampleAudio().now,
+      originMs: () => sampleAudio().origin,
+      seek: useRecords.getState().seek,
+      subscribe,
+    };
+  })().catch((err) => {
+    recordingCache.delete(id);
+    throw err;
+  });
+  recordingCache.set(id, job);
+  while (recordingCache.size > 6) {
+    const oldest = recordingCache.keys().next().value;
+    if (oldest === undefined || oldest === id) break;
+    recordingCache.delete(oldest);
   }
-  return {
-    midi: new Midi(await midi.arrayBuffer()), notes, loadPages, duration: seconds(id),
-    time: () => sampleAudio().now,
-    originMs: () => sampleAudio().origin,
-    seek: useRecords.getState().seek,
-  };
+  return job;
+}
+
+export async function loadRecording(id: number, signal: AbortSignal): Promise<Recording> {
+  const data = await fetchRecording(id, signal);
+  signal.throwIfAborted();
+  return data;
 }
 
 export default function RecordSheet({
@@ -95,7 +128,6 @@ export default function RecordSheet({
   const [failed, fail] = useState(false);
   const [attempt, retry] = useState(0);
   const [bars, setBars] = useState<{ start: number; end: number }[]>([]);
-  const [position, setPosition] = useState(0);
   const playing = useRecords((s) => s.playing);
   const harmony = useHarmony(false);
   const { expanded, toggle, trigger } = useReaderFullscreen();
@@ -107,7 +139,6 @@ export default function RecordSheet({
     fail(false);
     setRecording(undefined);
     setBars([]);
-    setPosition(0);
     onBars?.(0);
     loadRecording(id, controller.signal).then((data) => {
       if (!controller.signal.aborted) setRecording(data);
@@ -117,18 +148,28 @@ export default function RecordSheet({
     return () => controller.abort();
   }, [id, attempt, onBars]);
 
+  // Silently prefetch the next featured recording's score & sync clock once playing stably.
+  useEffect(() => {
+    if (!recording || !playing || albums.length < 2) return;
+    const nextId = (id + 1) % albums.length;
+    const controller = new AbortController();
+    const timer = window.setTimeout(() => {
+      void fetchRecording(nextId, controller.signal)
+        .then((nextRec) => {
+          if (!controller.signal.aborted) void nextRec.loadPages(compactScore()).catch(() => {});
+        })
+        .catch(() => {});
+    }, 2200);
+    return () => {
+      clearTimeout(timer);
+      controller.abort();
+    };
+  }, [id, recording, playing]);
+
   const receive = useCallback((timeline: { start: number; end: number }[]) => {
     setBars(timeline);
     onBars?.(timeline.length);
   }, [onBars]);
-
-  useEffect(() => {
-    if (!recording || !bars.length) return;
-    const update = () => setPosition(Math.max(0, atTime(bars, recording.time())));
-    update();
-    const timer = window.setInterval(update, 130);
-    return () => clearInterval(timer);
-  }, [recording, bars]);
 
   useLayoutEffect(() => {
     const element = reader.current;
@@ -150,17 +191,8 @@ export default function RecordSheet({
     };
   }, [expanded, bars.length]);
 
-  const count = bars.length;
-  const idx = count ? Math.min(count - 1, Math.max(0, position)) : 0;
-
-  function navigate(by: number) {
-    if (!recording || !count) return;
-    const current = Math.max(0, atTime(bars, recording.time()));
-    const bar = bars[current + by];
-    if (!bar) return;
-    recording.seek(bar.start);
-    setPosition(current + by);
-  }
+  const getRecordTime = useCallback(() => recording?.time() ?? 0, [recording]);
+  const seekRecord = useCallback((time: number) => recording?.seek(time), [recording]);
 
   return (
     <div className="desk-reader" ref={reader} data-expanded={expanded} data-keys="true" data-playing={playing}>
@@ -175,29 +207,13 @@ export default function RecordSheet({
         >
           <span>{t('精选演奏')}</span>
         </Button>
-        <div className="page-turn">
-          <Button
-            size="icon"
-            variant="ghost"
-            disabled={!count || idx <= 0}
-            aria-label={t('上一小节')}
-            onClick={() => navigate(-1)}
-          >
-            <ChevronLeft />
-          </Button>
-          <span>
-            <b>{count ? idx + 1 : '—'}</b> / {count || '—'}
-          </span>
-          <Button
-            size="icon"
-            variant="ghost"
-            disabled={!count || idx >= count - 1}
-            aria-label={t('下一小节')}
-            onClick={() => navigate(1)}
-          >
-            <ChevronRight />
-          </Button>
-        </div>
+        <BarTurnControl
+          bars={bars}
+          getTime={getRecordTime}
+          onSeek={seekRecord}
+          playing={playing}
+          subscribe={recording?.subscribe}
+        />
         <div className="desk-tools">
           <Button
             className="desk-expand"
@@ -232,7 +248,15 @@ export default function RecordSheet({
             )}
           </div>
         </div>
-        {recording && <PlaybackKeyboard midi={recording.midi} notes={recording.notes} clock={recording.time} />}
+        {recording && (
+          <PlaybackKeyboard
+            midi={recording.midi}
+            notes={recording.notes}
+            clock={recording.time}
+            playing={playing}
+            subscribe={recording.subscribe}
+          />
+        )}
       </div>
     </div>
   );

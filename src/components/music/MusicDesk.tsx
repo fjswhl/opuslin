@@ -5,8 +5,8 @@ import { SharePopover } from './SharePopover';
 import { SoundPopover } from './SoundPopover';
 import { StandLink } from './StandLink';
 import { useScoreArtwork } from '../repertoire/albumIndex';
-import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { ChevronDown, ChevronLeft, ChevronRight, Download, Expand, Shrink } from 'lucide-react';
+import { useCallback, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { ChevronDown, Download, Expand, Shrink } from 'lucide-react';
 import { pianoPlayer } from '../../engine/instances';
 import { changedKey } from '../../engine/modes';
 import { measureGrid, type MeasureTime } from '../../engine/scoreStructure';
@@ -16,11 +16,10 @@ import { shareKey } from '../../store/scoreKeys';
 import { fmtTime, useStudioStore } from '../../store/useStudioStore';
 import { Button } from '../ui/button';
 import { Select, SelectOption } from '../ui/select';
-import { Vinyl } from '../records/Artwork';
 import { FollowScorePanel } from '../FollowScorePanel';
 import { useHarmony } from '../HarmonyAnalysis';
-import { atTime } from '../../engine/followScore';
 import { formatTakeModelLabel, getRubatoStyle } from '../../engine/performance/rubatoStyles';
+import { BarTurnControl } from './BarTurnControl';
 import { PlaybackKeyboard } from './PlaybackKeyboard';
 import { PieceHeading } from './PieceHeading';
 import { useReaderFullscreen } from './useReaderFullscreen';
@@ -85,11 +84,9 @@ export function MusicDesk({
     () => measureGrid(midi, clock, duration, layout?.clock === clock ? layout.bars : undefined),
     [midi, clock, duration, layout],
   );
-  const [position, move] = useState(0);
   const { expanded, toggle, trigger } = useReaderFullscreen();
   const reader = useRef<HTMLDivElement>(null);
   const count = bars.length;
-  const idx = Math.min(count - 1, Math.max(0, position));
   // Measure score reader offset on narrow viewports so the score fits cleanly.
   useLayoutEffect(() => {
     const element = reader.current;
@@ -110,23 +107,9 @@ export function MusicDesk({
       window.removeEventListener('resize', measure);
     };
   }, [studio, expanded, !!count, !!queue, ready]);
-  useEffect(() => {
-    function update() {
-      const now = pianoPlayer.getCurrentTime();
-      move(Math.max(0, atTime(bars, now)));
-    }
-    update();
-    const timer = window.setInterval(update, 130);
-    return () => clearInterval(timer);
-  }, [bars]);
-  function navigate(by: number) {
-    // Another tap or a note seek can precede the next display refresh.
-    const current = Math.max(0, atTime(bars, pianoPlayer.getCurrentTime()));
-    const bar = bars[current + by];
-    if (!bar) return;
-    useStudioStore.getState().seekTo(bar.start);
-    move(current + by);
-  }
+  const getPianoTime = useCallback(() => pianoPlayer.getCurrentTime(), []);
+  const seekPiano = useCallback((time: number) => useStudioStore.getState().seekTo(time), []);
+  const subscribePiano = useCallback((listener: () => void) => pianoPlayer.subscribeClock(listener), []);
   if (!count) return <p role="alert">{t('这份乐谱没有可跟随的小节。')}</p>;
   return (
     <section className={'music-desk' + (transpose ? ' has-key-tools' : '') + (studio ? ' desk-studio' : '')}>
@@ -216,29 +199,13 @@ export function MusicDesk({
               <SelectOption value="score">{t('原谱演奏')}</SelectOption>
             </Select>
           ) : <h2>{t('跟着谱子听')}</h2>}
-          <div className="page-turn">
-            <Button
-              size="icon"
-              variant="ghost"
-              disabled={idx <= 0}
-              aria-label={t('上一小节')}
-              onClick={() => navigate(-1)}
-            >
-              <ChevronLeft />
-            </Button>
-            <span>
-              <b>{idx + 1}</b> / {count}
-            </span>
-            <Button
-              size="icon"
-              variant="ghost"
-              disabled={idx >= count - 1}
-              aria-label={t('下一小节')}
-              onClick={() => navigate(1)}
-            >
-              <ChevronRight />
-            </Button>
-          </div>
+          <BarTurnControl
+            bars={bars}
+            getTime={getPianoTime}
+            onSeek={seekPiano}
+            playing={playing}
+            subscribe={subscribePiano}
+          />
           <div className="desk-tools">
             <Button className="desk-expand" ref={trigger} size="icon" variant="ghost"
               aria-label={expanded ? t('退出全屏') : t('全屏看谱')}

@@ -42,12 +42,15 @@ function engravingSource(xml: string) {
 function fitPageLabels(svg: SVGSVGElement) {
   const center = readSvgDimension(svg).width / 2;
   const margin = 2 * OSMD_UNIT_IN_PIXELS;
+  const sideBoxes = [...svg.querySelectorAll<SVGTextElement>('.osmd-composer text, .osmd-lyricist text')]
+    .map(label => label.getBBox());
+  // Batch all getBBox() reads before mutating attributes to avoid forced synchronous reflows.
+  const titleWrites: Array<{ text: SVGTextElement; fontSize: string }> = [];
   for (const text of svg.querySelectorAll<SVGTextElement>('.osmd-title text, .osmd-copyright text')) {
     const box = text.getBBox();
     let halfWidth = center - margin;
     if (text.closest('.osmd-title')) {
-      for (const label of svg.querySelectorAll<SVGTextElement>('.osmd-composer text, .osmd-lyricist text')) {
-        const other = label.getBBox();
+      for (const other of sideBoxes) {
         if (other.y < box.y + box.height && other.y + other.height > box.y) {
           const gap = Math.max(other.x - center, center - other.x - other.width);
           if (gap > margin) halfWidth = Math.min(halfWidth, gap - margin);
@@ -57,7 +60,10 @@ function fitPageLabels(svg: SVGSVGElement) {
     if (box.width <= 2 * halfWidth || halfWidth <= 0) continue;
     const size = parseFloat(text.getAttribute('font-size') || '');
     if (!Number.isFinite(size)) continue;
-    text.setAttribute('font-size', `${size * 2 * halfWidth / box.width}px`);
+    titleWrites.push({ text, fontSize: `${size * 2 * halfWidth / box.width}px` });
+  }
+  for (const { text, fontSize } of titleWrites) {
+    text.setAttribute('font-size', fontSize);
     text.setAttribute('text-anchor', 'middle');
     text.setAttribute('x', String(center));
   }
@@ -143,24 +149,32 @@ function fitBar(svg: SVGSVGElement, index: number, unit: number) {
   if (scale < 0.85) return;
   const offset = left * (1 - scale);
   const shift = (x: number) => x > left && x <= right ? x * scale + offset : x;
+  // Read all sibling mark bounding boxes BEFORE mutating any transforms so Chromium
+  // doesn't trigger a forced synchronous SVG layout on every single mark in the bar.
+  const markUpdates: Array<{ mark: SVGGraphicsElement; transform: string }> = [];
+  const seenMarks = new Set<SVGGraphicsElement>();
+  for (const bar of bars) {
+    for (const mark of bar.parentElement?.querySelectorAll<SVGGraphicsElement>(
+      ':scope > :is(.vf-curve, .vf-line, .vf-textbracket, .vf-vibratobracket, .vf-text, .vf-pedalmarking)') ?? []) {
+      if (seenMarks.has(mark) || mark.hasAttribute('transform')) continue;
+      seenMarks.add(mark);
+      const { x, width } = mark.getBBox();
+      const dx = shift(x) - x;
+      const end = x + width;
+      const dw = mark.matches('.vf-text') ? 0 : shift(end) - end - dx;
+      if ((!dx && !dw) || width + dw <= 0) continue;
+      markUpdates.push({ mark, transform: `translate(${x + dx},0) scale(${1 + dw / width},1) translate(${-x},0)` });
+    }
+  }
   for (const bar of bars) {
     for (const ink of bar.querySelectorAll(':scope > :is(.vf-stavenote, .vf-ledgers, .vf-stem, .vf-beam, .vf-tuplet, .vf-stavetie)')) {
       // Beamed grace stems may already carry a mid-bar clef adjustment.
       const prior = ink.getAttribute('transform') || '';
       ink.setAttribute('transform', `translate(${offset},0) scale(${scale},1) ${prior}`.trim());
     }
-    // Phrasing and dynamics are siblings of the measures. A mark can
-    // start in one measure and end in the next one.
-    for (const mark of bar.parentElement?.querySelectorAll<SVGGraphicsElement>(
-      ':scope > :is(.vf-curve, .vf-line, .vf-textbracket, .vf-vibratobracket, .vf-text, .vf-pedalmarking)') ?? []) {
-      if (mark.hasAttribute('transform')) continue;
-      const { x, width } = mark.getBBox();
-      const dx = shift(x) - x;
-      const end = x + width;
-      const dw = mark.matches('.vf-text') ? 0 : shift(end) - end - dx;
-      if ((!dx && !dw) || width + dw <= 0) continue;
-      mark.setAttribute('transform', `translate(${x + dx},0) scale(${1 + dw / width},1) translate(${-x},0)`);
-    }
+  }
+  for (const { mark, transform } of markUpdates) {
+    mark.setAttribute('transform', transform);
   }
   // Invisible playback heads may lie past the last printed note. Keep
   // those anchors inside this bar too, in the same order as its ink.
@@ -327,7 +341,9 @@ export async function renderMusicXmlToSvgPages(xmlText: string, measureOrder?: n
     osmd.EngravingRules.PageTopMarginNarrow = 0.5;
     osmd.EngravingRules.PageBottomMargin = 0.5;
     await osmd.load(engravingSource(xmlText));
+    await new Promise<void>(resolve => setTimeout(resolve, 0));
     const ranges = pianoPassages(xmlText);
+    if (ranges) await new Promise<void>(resolve => setTimeout(resolve, 0));
     const { svgStrings, rows, measures, pages } = await drawPages(osmd, host, renderWidth, ranges?.[0]);
     for (const range of ranges?.slice(1) ?? []) {
       const rest = await drawPages(osmd, host, renderWidth, range);
@@ -397,9 +413,15 @@ async function drawPages(
   const measures: FollowScore['measures'] = [];
 
   const musicPages = osmd.GraphicSheet?.MusicPages ?? [];
+  const yieldFrame = () => new Promise<void>(resolve => setTimeout(resolve, 0));
+  await yieldFrame();
   await embedMusicText(svgElements);
   const fitted = new Map<number, (x: number) => number>();
-  const drawings = svgElements.map((svg, page) => {
+  const drawings: Array<ReturnType<typeof systemInks>> = [];
+  for (let page = 0; page < svgElements.length; page++) {
+    // Yield between pages so multi-page engraving never freezes touch input or animations.
+    if (page > 0) await yieldFrame();
+    const svg = svgElements[page];
     fitPageLabels(svg);
     separateGraceClefs(svg);
     for (const system of musicPages[page]?.MusicSystems ?? []) {
@@ -421,8 +443,8 @@ async function drawPages(
     const { source, box } = serializeNormalizedSvg(svg, unitPx);
     svgStrings.push(source);
     pages.push({ box });
-    return inks;
-  });
+    drawings.push(inks);
+  }
   // The engraved title block sits above the first system. Its text anchors
   // are baselines, so include the descender below each one.
   const headerBottom = Math.max(0, ...[...svgElements[0].querySelectorAll<SVGTextElement>(

@@ -68,7 +68,7 @@
   .stand-leaf[data-side=left] { --sign:-1; --hinge:100%; --edge:0%; --light:270deg; }
   .stand-leaf:is([data-phase=land],[data-phase=cover]) { --way:reverse; }
   .stand-leaf:is([data-phase=lift],[data-phase=land],[data-phase=cover]) {
-    background:url('../../assets/score-paper.svg'),linear-gradient(var(--light),#ebdcc5,#fffaf1 5%,#fffcf6 50%,#fdf8ef 92%,#fffdf9);
+    background:url('../../assets/score-paper.png') top left / 128px 128px repeat,linear-gradient(var(--light),#ebdcc5,#fffaf1 5%,#fffcf6 50%,#fdf8ef 92%,#fffdf9);
     border-radius:inherit;
   }
   .stand-leaf:is([data-phase=lift],[data-phase=land]) {

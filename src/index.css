@@ -434,11 +434,14 @@ details.disclosure[open] > summary::after { transform: rotate(225deg); }
 @media (pointer: coarse) { .range-tools button { min-height: 44px; } }
 .follow-measure small { margin-inline-end: auto; font-size: 12px; color: var(--ink-3); }
 .follow-systems { display: grid; gap: 10px; }
-.follow-row { position: relative; min-width: 0; }
+.follow-row { position: relative; min-width: 0; contain: layout style; }
 .follow-system { display: block; width: 100%; max-height: 160px; overflow: visible; }
 .follow-system { transition: opacity 180ms ease; }
 .follow-system[data-current='false'] { opacity: .56; }
-.follow-cue { position: absolute; will-change: transform; backface-visibility: hidden; contain: layout style; transition: none; }
+.follow-row > .follow-note { position: absolute; overflow: hidden; pointer-events: none; visibility: hidden; contain: strict; will-change: clip-path; transform: translateZ(0); }
+.follow-row > .follow-note > img { position: absolute; max-width: none; display: block; pointer-events: none; }
+.follow-cue { position: absolute; pointer-events: none; will-change: transform; backface-visibility: hidden; contain: strict; transition: none; }
+.follow-cue > svg { display: block; width: 100%; height: 100%; overflow: visible; }
 .follow-highlight { animation: follow-promote 180ms ease-out; }
 @keyframes follow-promote { from { opacity: .65; transform: translateY(3px); } to { opacity: 1; transform: none; } }
 .pencil text { font: italic 600 2.1px var(--font); fill: var(--red); }

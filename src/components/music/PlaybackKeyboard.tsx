@@ -41,16 +41,23 @@ export function PlaybackKeyboard({
   midi,
   notes,
   clock = performanceTime,
+  playing,
+  subscribe,
 }: {
   midi: Midi;
   notes: SimpleNote[];
   clock?: () => number;
+  playing?: boolean;
+  subscribe?: (listener: () => void) => () => void;
 }) {
   const { keys, events, left, width } = useMemo(() => keyboardLayout(midi, notes), [midi, notes]);
   const piano = useRef<HTMLDivElement>(null);
-  const isPlaying = useStudioStore((s) => s.isPlaying);
+  const eventsRef = useRef(events);
+  eventsRef.current = events;
+  const studioPlaying = useStudioStore((s) => s.isPlaying);
   const liveActive = useStudioStore((s) => s.liveActive);
   const usesPianoClock = clock === performanceTime;
+  const isActive = playing !== undefined ? playing : (!usesPianoClock || studioPlaying || liveActive);
 
   useEffect(() => bindKeyboard(piano.current!), [keys]);
 
@@ -67,12 +74,13 @@ export function PlaybackKeyboard({
       const time = clock();
       if (time === previous) return;
       previous = time;
+      const list = eventsRef.current;
       active.clear();
       // A seek may land in the middle of a chord. The running maximum release
       // lets us stop scanning as soon as all earlier voices have ended.
       if (time > 0) {
-        for (let i = atTime(events, time); i >= 0 && events[i].latest > time; i--) {
-          const event = events[i];
+        for (let i = atTime(list, time); i >= 0 && list[i].latest > time; i--) {
+          const event = list[i];
           if (event.end > time && !active.has(event.pitch)) active.set(event.pitch, event.hand);
         }
       }
@@ -88,15 +96,17 @@ export function PlaybackKeyboard({
       frame = requestAnimationFrame(draw);
     }
     syncOnce();
-    const unsub = usesPianoClock ? pianoPlayer.subscribeClock(syncOnce) : null;
-    if (!usesPianoClock || isPlaying || liveActive) {
+    const unsub = usesPianoClock
+      ? pianoPlayer.subscribeClock(syncOnce)
+      : (subscribe?.(syncOnce) ?? null);
+    if (isActive) {
       frame = requestAnimationFrame(draw);
     }
     return () => {
       unsub?.();
       if (frame) cancelAnimationFrame(frame);
     };
-  }, [events, clock, usesPianoClock, isPlaying, liveActive]);
+  }, [keys, clock, usesPianoClock, isActive, subscribe]);
 
   return (
     <div
@@ -114,7 +124,11 @@ export function PlaybackKeyboard({
           tabIndex={pitch === 60 ? 0 : -1}
           data-pitch={pitch}
           aria-label={pitchName(pitch)}
-          className={black ? 'black' : 'white'}
+          className={
+            black
+              ? 'black transition-transform duration-75 ease-out'
+              : 'white transition-transform duration-75 ease-out'
+          }
           style={{
             left: (center - left - (black ? sharpWidth * (0.5 - sharpOffset[pitch % 12]) : 0.5)) * width + '%',
             width: (black ? sharpWidth : 1) * width + '%',
