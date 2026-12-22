@@ -183,11 +183,19 @@ export async function prewarmRubatoWorker() {
 // Keep a lightweight persistent worker for OpuslinRubato so style switches and
 // consecutive pieces skip WASM/ONNX cold starts; reclaim automatically after 60 s idle.
 // Heavy models still terminate immediately after completion to release memory.
+export type PartialPerformanceCallback = (
+  output: Performance & { backend: Backend },
+  doneWindows: number,
+  totalWindows: number,
+  readyNotes: number,
+) => void;
+
 function runWorker(
   request: RenderRequest,
   backend: Backend,
   progress: Progress,
   signal: AbortSignal,
+  onPartial?: (output: Performance, doneWindows: number, totalWindows: number, readyNotes: number) => void,
 ): Promise<Performance> {
   return new Promise((resolve, reject) => {
     signal.throwIfAborted();
@@ -246,6 +254,10 @@ function runWorker(
         progress(data.done, data.total, data.loading);
         return;
       }
+      if (data.status === 'partial') {
+        onPartial?.(data.output, data.doneWindows, data.totalWindows, data.readyNotes);
+        return;
+      }
       if (data.status === 'result') {
         finish();
         resolve(data.output);
@@ -259,7 +271,7 @@ function runWorker(
     signal.addEventListener('abort', onAbort, { once: true });
     worker.addEventListener('message', onMessage);
     worker.addEventListener('error', onError);
-    worker.postMessage({ ...request, id, backend });
+    worker.postMessage({ ...request, stream: Boolean(onPartial) || request.stream, id, backend });
   });
 }
 
@@ -268,12 +280,23 @@ export async function renderLocal(
   progress: Progress,
   signal: AbortSignal,
   preferGPU = true,
+  onPartial?: PartialPerformanceCallback,
 ): Promise<Performance & { backend: Backend }> {
   const ornReady =
     request.model === 'rubato' ? import('./ornamentNetV5').then((m) => m.ensureOrnamentNetV5()).catch(() => null) : null;
+  const forwardPartial = (backend: Backend) =>
+    onPartial
+      ? (out: Performance, doneW: number, totalW: number, readyNotes: number) => {
+          const emit = () => {
+            if (!signal.aborted) onPartial({ ...out, backend }, doneW, totalW, readyNotes);
+          };
+          if (ornReady) void ornReady.then(emit);
+          else emit();
+        }
+      : undefined;
   if (preferGPU && (request.model === 'rubato' || request.model === 'dexter') && 'gpu' in navigator && navigator.gpu) {
     try {
-      const output = await runWorker(request, 'WebGPU', progress, signal);
+      const output = await runWorker(request, 'WebGPU', progress, signal, forwardPartial('WebGPU'));
       if (ornReady) await ornReady;
       return { ...output, backend: 'WebGPU' };
     } catch (error) {
@@ -282,7 +305,7 @@ export async function renderLocal(
       console.warn(`${request.model} WebGPU unavailable; retrying the same take on WASM:`, error);
     }
   }
-  const output = await runWorker(request, 'WASM', progress, signal);
+  const output = await runWorker(request, 'WASM', progress, signal, forwardPartial('WASM'));
   if (ornReady) await ornReady;
   return { ...output, backend: 'WASM' };
 }

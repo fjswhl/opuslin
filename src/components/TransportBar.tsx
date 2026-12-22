@@ -57,6 +57,7 @@ export function PlayerBar({
   const hasScore = useStudioStore((s) => Boolean(s.scoreMidi));
   const pianoReady = useStudioStore(s => s.pianoReady);
   const busy = useStudioStore((s) => s.busy);
+  const streamingReady = useStudioStore((s) => s.streamingReady);
   const isPlaying = useStudioStore((s) => s.isPlaying);
   const liveActive = useStudioStore((s) => s.liveActive);
   const togglePlay = useStudioStore((s) => s.togglePlay);
@@ -129,7 +130,7 @@ export function PlayerBar({
     : listening && activeTake
       ? (activeTake.model === 'rubato' ? t(getRubatoStyle(activeTake.rubatoStyleId).shortKey) : formatTakeModelLabel(activeTake.model, activeTake.rubatoStyleId, t))
     : track === 'pianoflow_raw' ? t("AI 演绎") : t("版本 {0}", takeLetter(Math.max(0, takeIndex)));
-  const playDisabled = loading || busy || !hasScore || !pianoReady || liveActive;
+  const playDisabled = loading || (busy && !streamingReady) || !hasScore || !pianoReady || liveActive;
   const playLabel = loading || !pianoReady ? t('准备音色…') : isPlaying ? t('暂停') : t('播放');
   return (
     <div

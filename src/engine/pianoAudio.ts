@@ -1021,7 +1021,7 @@ export class StudioGrandPianoPlayer {
    * Mode 6 Live Streaming Hot-Update:
    * Replace future notes beyond the current playhead cleanly WITHOUT stopping playback!
    */
-  hotReplaceNotes(notes: SimpleNote[], duration: number, warp?: (seconds: number) => number) {
+  hotReplaceNotes(notes: SimpleNote[], duration: number, warp?: (seconds: number) => number, silentBeforeSec?: number) {
     const sameLength = notes.length === this.notes.length;
     const curSec = this.getCurrentTime();
     const warpedSec = warp ? Math.min(duration, warp(curSec)) : undefined;
@@ -1038,6 +1038,8 @@ export class StudioGrandPianoPlayer {
       if (this.ctx) this.clockAudioSec = this.ctx.currentTime;
       this.cachedOriginMs = performance.now() - warpedSec * 1000;
       this.notifyClock();
+    } else if (silentBeforeSec !== undefined) {
+      this.notifyClock();
     }
 
     if (this.synthWorker && this.activeEngine === 'sf2') {
@@ -1052,8 +1054,10 @@ export class StudioGrandPianoPlayer {
         // Tempo warped mid-playback: seamlessly crossfade into freshly rendered segments!
         void this.play(warpedSec, this.onEnd, undefined, this.isLiveStreaming);
       } else if (this.isPlaying && !this.isLiveStreaming) {
-        // Live expression adjustment (e.g. LH softness / pedal): debounced click-free resync
-        this.scheduleParamResync();
+        // Skip resync when streaming appends only future windows safely ahead of playhead!
+        if (silentBeforeSec === undefined || curSec >= silentBeforeSec - 4.0) {
+          this.scheduleParamResync();
+        }
       }
       return;
     }

@@ -20,6 +20,7 @@ export interface ListeningOptions {
   model?: LocalModel;
   styleId?: number;
   cfgScale?: number;
+  onPartial?: (performance: Performance, doneWindows: number, totalWindows: number, readyNotes: number) => void;
 }
 
 export function listeningVariant(
@@ -69,7 +70,11 @@ export async function performForListening(
       && [n.s, n.d, n.v].every(Number.isFinite));
   const result = valid ? take : await renderLocal({
     model, score, seed: listeningSeed, dexSteps: 32, styleId, cfgScale,
-  }, progress, signal);
+  }, progress, signal, true, options?.onPartial
+    ? (partial, doneW, totalW, readyNotes) => {
+        if (partial.notes.length === score.notes.length) options.onPartial?.(partial, doneW, totalW, readyNotes);
+      }
+    : undefined);
   signal.throwIfAborted();
   if (result.notes.length !== score.notes.length) throw new Error(`Incomplete ${modelNames[model]} performance`);
   if (result.notes.length <= 10000) {

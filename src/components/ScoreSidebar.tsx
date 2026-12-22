@@ -251,59 +251,19 @@ export function ScoreSidebar({
         let performance: Performance | undefined = previous?.current.performance;
         const initialStyleId: RubatoStyleId = previous?.current.rubatoStyleId ?? store().rubatoStyleId;
         const initialCfgScale = store().rubatoCfgScale;
-        if (!previous && isKeyboardScore(piece.scoreMidi)) {
-          // Publish a single version. Neither a late model nor a previous
-          // selection may replace the track under a listener mid-phrase.
-          setPreparing({ controller, loadingPct: 0 });
-          if (navigator.hardwareConcurrency >= 4) void piece.loadPages(compactScore()).catch(() => {});
-          // Give slow downloads and long pieces time as long as they advance.
-          const stalled = () => controller.abort();
-          let timeout = window.setTimeout(stalled, 20000);
-          try {
-            performance = await performForListening(
-              piece.scoreMidi, importedScore ? source : lyCode.trim(), importedScore,
-              (done, total, loading) => {
-                clearTimeout(timeout);
-                timeout = window.setTimeout(stalled, 20000);
-                if (canceled) return;
-                const loadingPct = loading ? Math.round(100 * done / total) : undefined;
-                setPreparing(prev => prev?.loadingPct === loadingPct ? prev : { controller, loadingPct });
-              }, controller.signal, piece.performanceMarks, piece,
-              { model: defaultModel, styleId: initialStyleId, cfgScale: initialCfgScale },
-            );
-          } catch {
-            if (!canceled && controller.signal.reason !== 'original') setFallback(true);
-          } finally {
-            clearTimeout(timeout);
-            if (!canceled) setPreparing(undefined);
-          }
-        }
-        const original = previous?.original ?? {
+        const original: Edition = previous?.original ?? {
           piece, source, importedScore, lyCode: lyCode.trim(), performance, rubatoStyleId: initialStyleId,
         };
         const identity = previous?.identity ?? await scoreIdentity(source, score?.id).catch(() => '');
-        const selected = useScoreStore.getState();
+        const selected0 = useScoreStore.getState();
         function stale() {
           const latest = useScoreStore.getState();
           return canceled || latest.loading || latest.selectedPresetId !== selectedPresetId ||
             latest.originalFile !== originalFile || currentPage() !== 'editor';
         }
         if (stale()) return;
-        let shift: KeyChoice = previous ?? selected.requestedShift ?? rememberedShift(identity);
-        let initial = previous?.current ?? original;
+        let shift: KeyChoice = previous ?? selected0.requestedShift ?? rememberedShift(identity);
         if (!isKeyboardScore(piece.scoreMidi)) shift = { semitones: 0 };
-        if (!previous && changedKey(shift)) {
-          setCompileMsg(message('正在移调…'));
-          try {
-            const { transposeEdition } = await import('../engine/transpose');
-            initial = await transposeEdition(original, shift, engraving.signal);
-          } catch {
-            if (stale()) return;
-            shift = { semitones: 0 };
-            setKeyError(true);
-          }
-        }
-        if (stale()) return;
         function install(
           current: Edition,
           { semitones, arrangement }: KeyChoice,
@@ -337,8 +297,6 @@ export function ScoreSidebar({
           const before = store();
           if (stale() || before.takes[0]?.id !== id || before.busy || before.liveActive || before.exportingWav)
             throw Error('Score changed');
-          // The interpretation and tempo map have not changed. Retain the exact
-          // transport time, including repeats, even if playback advanced while engraving.
           const time = pianoPlayer.getCurrentTime();
           install(current, choice, false, before.takes[0]?.virtuoso?.style);
           setKeyError(false);
@@ -372,27 +330,102 @@ export function ScoreSidebar({
           store().selectTrack('final_restored', clamped);
           if (wasPlaying) store().playFrom(clamped);
         }
-        const take = install(initial, shift, !!selected.openTranspose);
-        if (positionKey) {
-          try {
-            const activeDuration = performance ? take.restoredDuration : store().scoreDuration;
-            if (selected.startAtPlaybackTime !== undefined) {
-              const at = selected.startAtPlaybackTime;
-              if (at > 0 && at < activeDuration - 0.2) store().seekTo(at);
-              useScoreStore.setState({ startAtPlaybackTime: undefined });
-            } else {
-              const at = selected.startAtScoreTime ?? Number(localStorage.getItem(positionKey));
-              if (at > 0 && at < store().scoreDuration - 0.2)
-                store().seekTo(performance ? scoreToPerformanceTime(take.restoredNotes)(at) : at);
-            }
-            localStorage.setItem('pianora.lastPiece', JSON.stringify({ id: score?.id, title }));
-          } catch {}
-          timer = window.setInterval(savePosition, 2500);
-          window.addEventListener('pagehide', savePosition);
+        function openInstalled(initialEd: Edition, choice: KeyChoice) {
+          const latestSel = useScoreStore.getState();
+          const take = install(initialEd, choice, !!latestSel.openTranspose);
+          if (positionKey) {
+            try {
+              const activeDuration = initialEd.performance ? take.restoredDuration : store().scoreDuration;
+              if (latestSel.startAtPlaybackTime !== undefined) {
+                const at = latestSel.startAtPlaybackTime;
+                if (at > 0 && at < activeDuration - 0.2) store().seekTo(at);
+                useScoreStore.setState({ startAtPlaybackTime: undefined });
+              } else {
+                const at = latestSel.startAtScoreTime ?? Number(localStorage.getItem(positionKey));
+                if (at > 0 && at < store().scoreDuration - 0.2)
+                  store().seekTo(initialEd.performance ? scoreToPerformanceTime(take.restoredNotes)(at) : at);
+              }
+              localStorage.setItem('pianora.lastPiece', JSON.stringify({ id: score?.id, title }));
+            } catch {}
+            timer = window.setInterval(savePosition, 2500);
+            window.addEventListener('pagehide', savePosition);
+          }
+          useRecords.getState().showStudio(() => {
+            if (store().isPlaying) store().togglePlay();
+          });
         }
-        useRecords.getState().showStudio(() => {
-          if (store().isPlaying) store().togglePlay();
-        });
+
+        let streamOpened = false;
+        if (!previous && isKeyboardScore(piece.scoreMidi)) {
+          setPreparing({ controller, loadingPct: 0 });
+          if (navigator.hardwareConcurrency >= 4) void piece.loadPages(compactScore()).catch(() => {});
+          // Give slow downloads and long pieces time as long as they advance.
+          const stalled = () => controller.abort();
+          let timeout = window.setTimeout(stalled, 45000);
+          const canStream = !changedKey(shift);
+          try {
+            performance = await performForListening(
+              piece.scoreMidi, importedScore ? source : lyCode.trim(), importedScore,
+              (done, total, loading) => {
+                clearTimeout(timeout);
+                timeout = window.setTimeout(stalled, 45000);
+                if (canceled) return;
+                const loadingPct = loading ? Math.round(100 * done / total) : undefined;
+                if (!streamOpened) setPreparing(prev => prev?.loadingPct === loadingPct ? prev : { controller, loadingPct });
+              }, controller.signal, piece.performanceMarks, piece,
+              {
+                model: defaultModel,
+                styleId: initialStyleId,
+                cfgScale: initialCfgScale,
+                onPartial: canStream
+                  ? (partialPerf, _doneW, _totalW, readyNotes) => {
+                      clearTimeout(timeout);
+                      timeout = window.setTimeout(stalled, 45000);
+                      if (stale()) return;
+                      original.performance = partialPerf;
+                      if (!streamOpened) {
+                        streamOpened = true;
+                        setPreparing(undefined);
+                        openInstalled(original, shift);
+                      } else if (store().takes[0]?.id === id) {
+                        store().patchActivePerformance(partialPerf, readyNotes);
+                        toScore = performanceToScoreTime(store().takes[0].restoredNotes);
+                      }
+                    }
+                  : undefined,
+              },
+            );
+            original.performance = performance;
+          } catch {
+            if (!canceled && !streamOpened && controller.signal.reason !== 'original') setFallback(true);
+          } finally {
+            clearTimeout(timeout);
+            if (!canceled) setPreparing(undefined);
+          }
+        }
+        if (stale()) return;
+        if (streamOpened) {
+          if (performance && store().takes[0]?.id === id) {
+            original.performance = performance;
+            store().patchActivePerformance(performance, performance.notes.length);
+            toScore = performanceToScoreTime(store().takes[0].restoredNotes);
+          }
+          return;
+        }
+        let initial = previous?.current ?? original;
+        if (!previous && changedKey(shift)) {
+          setCompileMsg(message('正在移调…'));
+          try {
+            const { transposeEdition } = await import('../engine/transpose');
+            initial = await transposeEdition(original, shift, engraving.signal);
+          } catch {
+            if (stale()) return;
+            shift = { semitones: 0 };
+            setKeyError(true);
+          }
+        }
+        if (stale()) return;
+        openInstalled(initial, shift);
       })
       .catch((err) => {
         console.error('[pianora] failed to prepare score:', err);

@@ -2,15 +2,18 @@ import { describe, expect, it } from 'vitest';
 import {
   buildDualBand2DRoPE,
   buildMusicalGraphEdgesV6,
+  buildStreamingPartialPred12,
   buildWindowPhraseInputsV6,
   decodeOpuslinV6Performance,
   extractOpuslinV6Features,
   finalizeOpuslinV6Pedals,
   getStyleLatentV6,
   OPUSLIN_V6_BAR_FEATURE_DIM,
+  OPUSLIN_V6_BAR_TARGET_DIM,
   OPUSLIN_V6_FEATURE_DIM,
   OPUSLIN_V6_STYLE_DIM,
   OPUSLIN_V6_TARGET_DIM,
+  OPUSLIN_V6_WINDOW_STRIDE,
 } from '../../src/engine/performance/opuslinPerformerV6';
 import { applyWrittenPedals } from '../../src/engine/performance/pedaling';
 import type { InputNote, ModelScore } from '../../src/engine/performance/types';
@@ -154,5 +157,51 @@ describe('OpuslinRubato v6 feature extraction, graph/RoPE & true-physics decoder
     expect(z0.every((v) => v === 0)).toBe(true);
     const dist16 = Math.hypot(...Array.from(z1, (v, i) => v - z6[i]));
     expect(dist16).toBeGreaterThan(1.0);
+  });
+
+  it('uses 768-note stride with 256-note overlap and builds finite streaming partial predictions', () => {
+    expect(OPUSLIN_V6_WINDOW_STRIDE).toBe(768);
+
+    const n = 16;
+    const ready = 8;
+    const nBars = 4;
+    const T = OPUSLIN_V6_TARGET_DIM;
+    const accum = new Float32Array(n * T);
+    const weightSum = new Float32Array(n);
+    for (let i = 0; i < ready; i++) {
+      weightSum[i] = 2;
+      for (let c = 0; c < T; c++) accum[i * T + c] = (i * 0.1 + c * 0.01) * 2;
+    }
+    const noteBarIdx = new Int16Array(n);
+    for (let i = 0; i < n; i++) noteBarIdx[i] = Math.floor(i / 4);
+    const macroPlan = new Float32Array(nBars * OPUSLIN_V6_BAR_TARGET_DIM);
+    for (let b = 0; b < nBars; b++) {
+      const mOff = b * OPUSLIN_V6_BAR_TARGET_DIM;
+      macroPlan[mOff + 0] = -0.25 + b * 0.15; // bar velocity
+      macroPlan[mOff + 1] = 0.05 * b; // bar log-tempo
+      macroPlan[mOff + 2] = 0.65; // bar pedal hold
+    }
+
+    const partial = buildStreamingPartialPred12(accum, weightSum, ready, n, macroPlan, noteBarIdx, nBars);
+    expect(partial.length).toBe(n * T);
+    expect(partial.every(Number.isFinite)).toBe(true);
+    // Finalized prefix [0, ready) is preserved verbatim (accum / weightSum)
+    for (let i = 0; i < ready; i++) {
+      for (let c = 0; c < T; c++) {
+        expect(partial[i * T + c]).toBeCloseTo(i * 0.1 + c * 0.01, 5);
+      }
+    }
+    // Tail [ready, n) uses Level-1 Bar Macro velocity/tempo/pedal + neutral catch delay 0.5
+    expect(partial[12 * T + 0]).toBeCloseTo(-0.25 + 3 * 0.15, 5);
+    expect(partial[12 * T + 1]).toBeCloseTo(0.15, 5);
+    expect(partial[12 * T + 5]).toBeCloseTo(0.65, 5);
+    expect(partial[12 * T + 8]).toBeCloseTo(0.5, 5);
+
+    // Without macroPlan, falls back cleanly to last finalized note's velocity & tempo
+    const fallback = buildStreamingPartialPred12(accum, weightSum, ready, n, null, noteBarIdx, 0);
+    expect(fallback.every(Number.isFinite)).toBe(true);
+    expect(fallback[10 * T + 0]).toBeCloseTo(partial[(ready - 1) * T + 0], 5);
+    expect(fallback[10 * T + 1]).toBeCloseTo(partial[(ready - 1) * T + 1], 5);
+    expect(fallback[10 * T + 8]).toBeCloseTo(0.5, 5);
   });
 });

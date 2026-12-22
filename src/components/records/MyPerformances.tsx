@@ -9,7 +9,7 @@ import { navigate } from '../../navigation';
 import { composerName } from '../../engine/presets';
 import { listRecords, readRecord, removeRecord, type LocalRecord } from '../../store/localRecords';
 import { useStudioStore } from '../../store/useStudioStore';
-import { listGenerations, type HistoryEntry } from '../../store/generationHistory';
+import type { HistoryEntry } from '../../store/generationHistory';
 import { albums, clock, openRecording, seconds, useRecords } from '../../store/recordPlayer';
 import { FavoriteButton } from './Collection';
 import { Button } from '../ui/button';
@@ -34,7 +34,8 @@ export default function MyPerformances({
   useEffect(() => {
     let canceled = false;
     const refresh = () => {
-      void listGenerations()
+      void import('../../store/generationHistory')
+        .then(({ listGenerations }) => listGenerations())
         .then((items) => {
           if (!canceled) remember(items);
         })

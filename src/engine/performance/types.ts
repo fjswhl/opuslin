@@ -93,6 +93,7 @@ export interface RenderRequest {
   dexSteps: number;
   styleId?: number;
   cfgScale?: number;
+  stream?: boolean;
 }
 export type Backend = 'WASM' | 'WebGPU';
 export type WorkerRequest = RenderRequest & { id?: number; backend: Backend };
@@ -101,6 +102,7 @@ export type WorkerMessage = WorkerRequest | WorkerPrewarmRequest;
 export type Update =
   | { id?: number; status: 'ready' }
   | { id?: number; status: 'progress'; done: number; total: number; loading?: boolean }
+  | { id?: number; status: 'partial'; output: Performance; doneWindows: number; totalWindows: number; readyNotes: number }
   | { id?: number; status: 'result'; output: Performance }
   | { id?: number; status: 'error' | 'backend-error'; message: string };
 export type Progress = (done: number, total: number, loading?: boolean) => void;

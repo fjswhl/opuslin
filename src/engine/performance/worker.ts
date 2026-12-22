@@ -78,13 +78,27 @@ self.onmessage = async ({ data }: MessageEvent<WorkerMessage>) => {
 
   try {
     const progress: Progress = (done, total, loading) => send({ id, status: 'progress', done, total, loading });
+    const onPartial = data.stream
+      ? (partial: OpuslinV6RawResult, doneWindows: number, totalWindows: number, readyNotes: number) => {
+          if (partial.notes.some((n) => ![n.s, n.d, n.v].every(Number.isFinite))) return;
+          finalizeOpuslinV6Pedals(data.score, partial, applyWrittenPedals);
+          send({ id, status: 'partial', output: partial, doneWindows, totalWindows, readyNotes });
+        }
+      : undefined;
     if (data.model === 'rubato' && data.backend === 'WebGPU') {
       const engine = await getRubatoWebGpu(progress);
       const rng = generator(data.seed);
-      const output = await engine.predict(data.score, rng.normal, progress, {
-        styleId: data.styleId,
-        cfgScale: data.cfgScale,
-      });
+      const output =
+        engine instanceof RubatoWebGpuEngineV6
+          ? await engine.predict(data.score, rng.normal, progress, {
+              styleId: data.styleId,
+              cfgScale: data.cfgScale,
+              onPartial,
+            })
+          : await engine.predict(data.score, rng.normal, progress, {
+              styleId: data.styleId,
+              cfgScale: data.cfgScale,
+            });
       if (output.notes.some((n) => ![n.s, n.d, n.v].every(Number.isFinite))) {
         throw new Error('Non-finite WebGPU model prediction');
       }
@@ -98,7 +112,16 @@ self.onmessage = async ({ data }: MessageEvent<WorkerMessage>) => {
       gpuWatched = true;
       await watchGpuDevice(() => send({ id, status: 'backend-error', message: 'WebGPU device lost' }));
     }
-    const output = await predict(data, run, progress);
+    const output = await predict(
+      data,
+      run,
+      progress,
+      data.stream
+        ? (partial, doneWindows, totalWindows, readyNotes) => {
+            send({ id, status: 'partial', output: partial, doneWindows, totalWindows, readyNotes });
+          }
+        : undefined,
+    );
     send({ id, status: 'result', output });
   } catch (error) {
     const status = data.backend === 'WebGPU' && !(error instanceof ModelPackError) ? 'backend-error' : 'error';

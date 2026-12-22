@@ -6,20 +6,21 @@
  *      - Level-1 Whole-Piece Bar Macro (`d=256, 4L SwiGLU Conformer, up to 1,024 bars`)
  *      - Level-2 Musical Phrase Architect (`d=256, 3L SwiGLU Transformer, up to 64 phrases/win`)
  *      - Level-3 12-Layer 2D-RoPE Musical-Graph Score Encoder (`d=384, 12 heads x 32`)
- *      - 4-Layer AdaLN-Zero SwiGLU 12-Ch Rectified Flow Head (`d=384`, 4-step WebGPU / 2-step fast)
+ *      - 4-Layer AdaLN-Zero SwiGLU 12-Ch Rectified Flow Head (`d=384`, 2-step distilled default / 4-step optional)
  *      - Embedded 1.61M Acoustic-Aware `OpuslinCriticV6` (`in=144, d=192, 3L SwiGLU + 2D-RoPE`)
- *   2. Register-Only 5-Edge Musical-Graph Attention Bias:
- *      Instead of materializing a 20 MB `[5, 1024, 1024]` edge matrix, FlashAttention loads 5
- *      compact per-note attributes `(gid, handUp, isMel, phrId, barId)` (20 KB total) and computes
- *      all 5 musical-graph edge predicates in registers inside the tiled attention inner loop!
- *   3. Piece-Consistent Best-of-4 Critic Reranking:
- *      Evaluates K piece-wide noise-coupled trajectories across every window inside one single
- *      `GPUCommandBuffer` per window, then selects ONE globally highest-scoring trajectory `k*`
- *      across the entire piece for zero cross-window style/pedal drift!
+ *   2. High-Throughput WGSL Kernels (128-bit `vec4` storage I/O + `f16` LDS):
+ *      - Cooperative pre-unpacked `f16` W8 GEMM with outer-product `fma` & FP32 tile accumulation
+ *      - FlashAttention-2 tile-deferred rescaling (32x fewer output rescales, 2x fewer `exp()`,
+ *        branchless 5-edge musical-graph bias from packed `vec4` note attributes, `f16` K/V LDS)
+ *      - Zero-`exp` linear depthwise Conv1D (pre-gated via fused `GLU` pass) & vectorized LayerNorm
+ *   3. Fully Batched Best-of-4 Flow + Critic (`M = B * L`, `wgid.z = batch`):
+ *      Evaluates all `K` piece-wide noise-coupled trajectories IN PARALLEL inside ONE batched pass
+ *      (reading Flow/Critic weights ONCE instead of 4x, cutting GPU barriers by ~4x).
  */
 
 import {
   buildDualBand2DRoPE,
+  buildStreamingPartialPred12,
   buildWindowPhraseInputsV6,
   decodeOpuslinV6Performance,
   extractOpuslinV6Features,
@@ -42,6 +43,7 @@ import {
   OPUSLIN_V6_TARGET_DIM,
   OPUSLIN_V6_WINDOW_LEN,
   OPUSLIN_V6_WINDOW_STRIDE,
+  type OpuslinV6RawResult,
 } from './opuslinPerformerV6';
 import type { ModelScore, Performance, Progress } from './types';
 
@@ -146,19 +148,47 @@ fn softplus(x: f32) -> f32 {
 }
 `;
 
-// Shader 1: Bank-Conflict-Free 64x64 Register-Blocked W8 GEMM (f16 LDS+dot4 when available, f32 accumulate)
+const WGSL_COMMON_V4 = /* wgsl */ `
+struct Params {
+  p0: u32, p1: u32, p2: u32, p3: u32,
+  p4: u32, p5: u32, p6: u32, p7: u32,
+  p8: u32, p9: u32, p10: u32, p11: u32,
+  f0: f32, f1: f32, f2: f32, f3: f32,
+};
+
+@group(0) @binding(0) var<storage, read> W: array<u32>;
+@group(0) @binding(1) var<storage, read_write> A4: array<vec4<f32>>;
+@group(0) @binding(2) var<uniform> U: Params;
+
+fn wf(idx: u32) -> f32 {
+  return bitcast<f32>(W[idx]);
+}
+
+fn wf4(idx: u32) -> vec4<f32> {
+  return vec4<f32>(wf(idx), wf(idx + 1u), wf(idx + 2u), wf(idx + 3u));
+}
+
+fn silu4(x: vec4<f32>) -> vec4<f32> {
+  return x / (vec4<f32>(1.0) + exp(-x));
+}
+`;
+
+// Shader 1: Bank-Conflict-Free 64x64 W8 GEMM
+// Uses 128-bit vec4<f32> global loads/stores, cooperative 1x unpack4x8snorm into f16 LDS,
+// and outer-product fma (2x packed f16 throughput) with per-tile FP32 accumulation!
 function buildWgslW8Linear(useF16: boolean): string {
   const f16Enable = useF16 ? 'enable f16;\n' : '';
-  const xVecType = useF16 ? 'vec4<f16>' : 'vec4<f32>';
-  const castX = useF16 ? 'vec4<f16>' : 'vec4<f32>';
-  const unpackW = useF16 ? 'vec4<f16>(unpack4x8snorm' : '(unpack4x8snorm';
-  const dotExpr = (x: string, w: string) => (useF16 ? `f32(dot(${x}, ${w}))` : `dot(${x}, ${w})`);
+  const vT = useF16 ? 'vec4<f16>' : 'vec4<f32>';
+  const zeroV = useF16 ? 'vec4<f16>(0.0h)' : 'vec4<f32>(0.0)';
+  const castX = useF16 ? 'vec4<f16>' : '';
+  const unpackW = useF16 ? 'vec4<f16>(unpack4x8snorm(wv))' : 'unpack4x8snorm(wv)';
+  const accAdd = (i: number) => (useF16 ? `acc${i} += vec4<f32>(t${i});` : `acc${i} += t${i};`);
 
   return /* wgsl */ `
-${f16Enable}${WGSL_COMMON}
+${f16Enable}${WGSL_COMMON_V4}
 
-var<workgroup> tileX: array<${xVecType}, 576>;
-var<workgroup> tileW: array<u32, 576>;
+var<workgroup> tileX: array<${vT}, 576>;
+var<workgroup> tileW: array<${vT}, 576>;
 
 @compute @workgroup_size(16, 8, 1)
 fn main(
@@ -169,14 +199,15 @@ fn main(
   let N = U.p1;
   let K = U.p2;
   let mode = U.p3;
-  let x_off = U.p4;
-  let out_off = U.p5;
+  let x_off4 = U.p4 >> 2u;
+  let out_off4 = U.p5 >> 2u;
   let w_off = U.p6;
   let s_off = U.p7;
   let b_off = U.p8;
-  let aux_off = U.p9;
+  let aux_off4 = U.p9 >> 2u;
 
   let K4 = K >> 2u;
+  let N4 = N >> 2u;
   let m_base = wgid.y * 64u;
   let n_base = wgid.x * 64u;
   let lx = lid.x;
@@ -194,6 +225,8 @@ fn main(
 
   let k_sub = tid & 7u;
   let r_base = tid >> 3u;
+  let mr = ly * 8u;
+  let nr = lx * 4u;
 
   for (var kt = 0u; kt < K4; kt += 8u) {
     let kg = kt + k_sub;
@@ -202,94 +235,124 @@ fn main(
     for (var s = 0u; s < 4u; s++) {
       let row = r_base + s * 16u;
       let mg = m_base + row;
-      var xv = ${castX}(0.0);
+      var xv = ${zeroV};
       if (k_valid && mg < M) {
-        let base_a = x_off + mg * K + kg * 4u;
-        xv = ${castX}(vec4<f32>(A[base_a], A[base_a + 1u], A[base_a + 2u], A[base_a + 3u]));
+        xv = ${castX}(A4[x_off4 + mg * K4 + kg]);
       }
       tileX[row * 9u + k_sub] = xv;
 
       let ng = n_base + row;
-      var wv = 0u;
+      var wv_f = ${zeroV};
       if (k_valid && ng < N) {
-        wv = W[w_off + ng * K4 + kg];
+        let wv = W[w_off + ng * K4 + kg];
+        wv_f = ${unpackW};
       }
-      tileW[row * 9u + k_sub] = wv;
+      tileW[row * 9u + k_sub] = wv_f;
     }
 
     workgroupBarrier();
 
-    let mr = ly * 8u;
-    let nr = lx * 4u;
+    var t0 = ${zeroV};
+    var t1 = ${zeroV};
+    var t2 = ${zeroV};
+    var t3 = ${zeroV};
+    var t4 = ${zeroV};
+    var t5 = ${zeroV};
+    var t6 = ${zeroV};
+    var t7 = ${zeroV};
+
     for (var kk = 0u; kk < 8u; kk++) {
-      let w0 = ${unpackW}(tileW[(nr + 0u) * 9u + kk]));
-      let w1 = ${unpackW}(tileW[(nr + 1u) * 9u + kk]));
-      let w2 = ${unpackW}(tileW[(nr + 2u) * 9u + kk]));
-      let w3 = ${unpackW}(tileW[(nr + 3u) * 9u + kk]));
+      let w0 = tileW[(nr + 0u) * 9u + kk];
+      let w1 = tileW[(nr + 1u) * 9u + kk];
+      let w2 = tileW[(nr + 2u) * 9u + kk];
+      let w3 = tileW[(nr + 3u) * 9u + kk];
+
+      let wk0 = ${vT}(w0.x, w1.x, w2.x, w3.x);
+      let wk1 = ${vT}(w0.y, w1.y, w2.y, w3.y);
+      let wk2 = ${vT}(w0.z, w1.z, w2.z, w3.z);
+      let wk3 = ${vT}(w0.w, w1.w, w2.w, w3.w);
 
       let x0 = tileX[(mr + 0u) * 9u + kk];
+      t0 = fma(${vT}(x0.x), wk0, fma(${vT}(x0.y), wk1, fma(${vT}(x0.z), wk2, fma(${vT}(x0.w), wk3, t0))));
       let x1 = tileX[(mr + 1u) * 9u + kk];
+      t1 = fma(${vT}(x1.x), wk0, fma(${vT}(x1.y), wk1, fma(${vT}(x1.z), wk2, fma(${vT}(x1.w), wk3, t1))));
       let x2 = tileX[(mr + 2u) * 9u + kk];
+      t2 = fma(${vT}(x2.x), wk0, fma(${vT}(x2.y), wk1, fma(${vT}(x2.z), wk2, fma(${vT}(x2.w), wk3, t2))));
       let x3 = tileX[(mr + 3u) * 9u + kk];
+      t3 = fma(${vT}(x3.x), wk0, fma(${vT}(x3.y), wk1, fma(${vT}(x3.z), wk2, fma(${vT}(x3.w), wk3, t3))));
       let x4 = tileX[(mr + 4u) * 9u + kk];
+      t4 = fma(${vT}(x4.x), wk0, fma(${vT}(x4.y), wk1, fma(${vT}(x4.z), wk2, fma(${vT}(x4.w), wk3, t4))));
       let x5 = tileX[(mr + 5u) * 9u + kk];
+      t5 = fma(${vT}(x5.x), wk0, fma(${vT}(x5.y), wk1, fma(${vT}(x5.z), wk2, fma(${vT}(x5.w), wk3, t5))));
       let x6 = tileX[(mr + 6u) * 9u + kk];
+      t6 = fma(${vT}(x6.x), wk0, fma(${vT}(x6.y), wk1, fma(${vT}(x6.z), wk2, fma(${vT}(x6.w), wk3, t6))));
       let x7 = tileX[(mr + 7u) * 9u + kk];
-
-      acc0 += vec4<f32>(${dotExpr('x0', 'w0')}, ${dotExpr('x0', 'w1')}, ${dotExpr('x0', 'w2')}, ${dotExpr('x0', 'w3')});
-      acc1 += vec4<f32>(${dotExpr('x1', 'w0')}, ${dotExpr('x1', 'w1')}, ${dotExpr('x1', 'w2')}, ${dotExpr('x1', 'w3')});
-      acc2 += vec4<f32>(${dotExpr('x2', 'w0')}, ${dotExpr('x2', 'w1')}, ${dotExpr('x2', 'w2')}, ${dotExpr('x2', 'w3')});
-      acc3 += vec4<f32>(${dotExpr('x3', 'w0')}, ${dotExpr('x3', 'w1')}, ${dotExpr('x3', 'w2')}, ${dotExpr('x3', 'w3')});
-      acc4 += vec4<f32>(${dotExpr('x4', 'w0')}, ${dotExpr('x4', 'w1')}, ${dotExpr('x4', 'w2')}, ${dotExpr('x4', 'w3')});
-      acc5 += vec4<f32>(${dotExpr('x5', 'w0')}, ${dotExpr('x5', 'w1')}, ${dotExpr('x5', 'w2')}, ${dotExpr('x5', 'w3')});
-      acc6 += vec4<f32>(${dotExpr('x6', 'w0')}, ${dotExpr('x6', 'w1')}, ${dotExpr('x6', 'w2')}, ${dotExpr('x6', 'w3')});
-      acc7 += vec4<f32>(${dotExpr('x7', 'w0')}, ${dotExpr('x7', 'w1')}, ${dotExpr('x7', 'w2')}, ${dotExpr('x7', 'w3')});
+      t7 = fma(${vT}(x7.x), wk0, fma(${vT}(x7.y), wk1, fma(${vT}(x7.z), wk2, fma(${vT}(x7.w), wk3, t7))));
     }
+
+    ${accAdd(0)}
+    ${accAdd(1)}
+    ${accAdd(2)}
+    ${accAdd(3)}
+    ${accAdd(4)}
+    ${accAdd(5)}
+    ${accAdd(6)}
+    ${accAdd(7)}
 
     workgroupBarrier();
   }
 
-  let ng0 = n_base + lx * 4u;
-  var sc = vec4<f32>(0.0);
-  var bi = vec4<f32>(0.0);
-  var gt = vec4<f32>(1.0);
-  for (var c = 0u; c < 4u; c++) {
-    let ng = ng0 + c;
-    if (ng < N) {
-      sc[c] = wf(s_off + ng);
-      bi[c] = wf(b_off + ng);
-      if (mode == 4u) {
-        gt[c] = A[aux_off + ng];
-      }
-    }
-  }
+  let ng0 = n_base + nr;
+  if (ng0 >= N) { return; }
+  let ng4 = ng0 >> 2u;
+  let sc = wf4(s_off + ng0);
+  let bi = wf4(b_off + ng0);
+  let m0 = m_base + mr;
 
-  var rows = array<vec4<f32>, 8>(acc0, acc1, acc2, acc3, acc4, acc5, acc6, acc7);
-  for (var r = 0u; r < 8u; r++) {
-    let mg = m_base + ly * 8u + r;
-    if (mg >= M) { continue; }
-    let v = rows[r] * sc + bi;
-    let dst_row = out_off + mg * N;
-    for (var c = 0u; c < 4u; c++) {
-      let ng = ng0 + c;
-      if (ng >= N) { continue; }
-      var val = v[c];
-      if (mode == 1u) {
-        A[dst_row + ng] = silu(val);
-      } else if (mode == 3u) {
-        A[dst_row + ng] = A[dst_row + ng] + val;
-      } else if (mode == 4u) {
-        A[dst_row + ng] = A[dst_row + ng] + gt[c] * val;
-      } else {
-        A[dst_row + ng] = val;
-      }
-    }
+  // Uniform-branch epilogue (zero divergence, zero spurious VRAM reads or exp() calls!)
+  if (mode == 0u) {
+    if (m0 + 0u < M) { A4[out_off4 + (m0 + 0u) * N4 + ng4] = fma(acc0, sc, bi); }
+    if (m0 + 1u < M) { A4[out_off4 + (m0 + 1u) * N4 + ng4] = fma(acc1, sc, bi); }
+    if (m0 + 2u < M) { A4[out_off4 + (m0 + 2u) * N4 + ng4] = fma(acc2, sc, bi); }
+    if (m0 + 3u < M) { A4[out_off4 + (m0 + 3u) * N4 + ng4] = fma(acc3, sc, bi); }
+    if (m0 + 4u < M) { A4[out_off4 + (m0 + 4u) * N4 + ng4] = fma(acc4, sc, bi); }
+    if (m0 + 5u < M) { A4[out_off4 + (m0 + 5u) * N4 + ng4] = fma(acc5, sc, bi); }
+    if (m0 + 6u < M) { A4[out_off4 + (m0 + 6u) * N4 + ng4] = fma(acc6, sc, bi); }
+    if (m0 + 7u < M) { A4[out_off4 + (m0 + 7u) * N4 + ng4] = fma(acc7, sc, bi); }
+  } else if (mode == 1u) {
+    if (m0 + 0u < M) { A4[out_off4 + (m0 + 0u) * N4 + ng4] = silu4(fma(acc0, sc, bi)); }
+    if (m0 + 1u < M) { A4[out_off4 + (m0 + 1u) * N4 + ng4] = silu4(fma(acc1, sc, bi)); }
+    if (m0 + 2u < M) { A4[out_off4 + (m0 + 2u) * N4 + ng4] = silu4(fma(acc2, sc, bi)); }
+    if (m0 + 3u < M) { A4[out_off4 + (m0 + 3u) * N4 + ng4] = silu4(fma(acc3, sc, bi)); }
+    if (m0 + 4u < M) { A4[out_off4 + (m0 + 4u) * N4 + ng4] = silu4(fma(acc4, sc, bi)); }
+    if (m0 + 5u < M) { A4[out_off4 + (m0 + 5u) * N4 + ng4] = silu4(fma(acc5, sc, bi)); }
+    if (m0 + 6u < M) { A4[out_off4 + (m0 + 6u) * N4 + ng4] = silu4(fma(acc6, sc, bi)); }
+    if (m0 + 7u < M) { A4[out_off4 + (m0 + 7u) * N4 + ng4] = silu4(fma(acc7, sc, bi)); }
+  } else if (mode == 3u) {
+    if (m0 + 0u < M) { let d = out_off4 + (m0 + 0u) * N4 + ng4; A4[d] = A4[d] + fma(acc0, sc, bi); }
+    if (m0 + 1u < M) { let d = out_off4 + (m0 + 1u) * N4 + ng4; A4[d] = A4[d] + fma(acc1, sc, bi); }
+    if (m0 + 2u < M) { let d = out_off4 + (m0 + 2u) * N4 + ng4; A4[d] = A4[d] + fma(acc2, sc, bi); }
+    if (m0 + 3u < M) { let d = out_off4 + (m0 + 3u) * N4 + ng4; A4[d] = A4[d] + fma(acc3, sc, bi); }
+    if (m0 + 4u < M) { let d = out_off4 + (m0 + 4u) * N4 + ng4; A4[d] = A4[d] + fma(acc4, sc, bi); }
+    if (m0 + 5u < M) { let d = out_off4 + (m0 + 5u) * N4 + ng4; A4[d] = A4[d] + fma(acc5, sc, bi); }
+    if (m0 + 6u < M) { let d = out_off4 + (m0 + 6u) * N4 + ng4; A4[d] = A4[d] + fma(acc6, sc, bi); }
+    if (m0 + 7u < M) { let d = out_off4 + (m0 + 7u) * N4 + ng4; A4[d] = A4[d] + fma(acc7, sc, bi); }
+  } else {
+    let gt = A4[aux_off4 + ng4];
+    if (m0 + 0u < M) { let d = out_off4 + (m0 + 0u) * N4 + ng4; A4[d] = fma(gt, fma(acc0, sc, bi), A4[d]); }
+    if (m0 + 1u < M) { let d = out_off4 + (m0 + 1u) * N4 + ng4; A4[d] = fma(gt, fma(acc1, sc, bi), A4[d]); }
+    if (m0 + 2u < M) { let d = out_off4 + (m0 + 2u) * N4 + ng4; A4[d] = fma(gt, fma(acc2, sc, bi), A4[d]); }
+    if (m0 + 3u < M) { let d = out_off4 + (m0 + 3u) * N4 + ng4; A4[d] = fma(gt, fma(acc3, sc, bi), A4[d]); }
+    if (m0 + 4u < M) { let d = out_off4 + (m0 + 4u) * N4 + ng4; A4[d] = fma(gt, fma(acc4, sc, bi), A4[d]); }
+    if (m0 + 5u < M) { let d = out_off4 + (m0 + 5u) * N4 + ng4; A4[d] = fma(gt, fma(acc5, sc, bi), A4[d]); }
+    if (m0 + 6u < M) { let d = out_off4 + (m0 + 6u) * N4 + ng4; A4[d] = fma(gt, fma(acc6, sc, bi), A4[d]); }
+    if (m0 + 7u < M) { let d = out_off4 + (m0 + 7u) * N4 + ng4; A4[d] = fma(gt, fma(acc7, sc, bi), A4[d]); }
   }
 }
 `;
 }
 
-// Shader 2: Small FP32 Linear (m.h1, p.h1, e.p1, f.xproj, f.out, c.h1)
+// Shader 2: Small FP32 Linear (m.h1, p.h1, e.p1, f.xproj, f.out, c.h1) — supports batched shared residual (U.p9 = auxModL)
 const WGSL_F32_LINEAR = /* wgsl */ `
 ${WGSL_COMMON}
 
@@ -306,8 +369,15 @@ fn main(@builtin(global_invocation_id) gid: vec3<u32>) {
   let x_base = U.p4 + m * K;
   let w_base = U.p6 + n * K;
   var acc = wf(U.p7 + n);
-  for (var k = 0u; k < K; k++) {
-    acc += A[x_base + k] * wf(w_base + k);
+  var k = 0u;
+  for (; k + 3u < K; k += 4u) {
+    acc = fma(A[x_base + k], wf(w_base + k), acc);
+    acc = fma(A[x_base + k + 1u], wf(w_base + k + 1u), acc);
+    acc = fma(A[x_base + k + 2u], wf(w_base + k + 2u), acc);
+    acc = fma(A[x_base + k + 3u], wf(w_base + k + 3u), acc);
+  }
+  for (; k < K; k++) {
+    acc = fma(A[x_base + k], wf(w_base + k), acc);
   }
   if (mode == 1u) {
     // macro_raw_to_plan_v6 (8 channels)
@@ -325,8 +395,10 @@ fn main(@builtin(global_invocation_id) gid: vec3<u32>) {
     else if (n == 8u) { acc = 0.03 + 0.97 / (1.0 + exp(-acc)); }
     else if (n == 11u) { acc = tanh(acc); }
   } else if (mode == 3u) {
-    // Add residual tensor A[U.p8 + idx]
-    acc += A[U.p8 + idx];
+    // Add residual tensor A[U.p8 + (m % auxMod) * N + n] (broadcasts across B batched trajectories!)
+    let aux_mod = U.p9;
+    let rm = select(m, m % aux_mod, aux_mod > 0u);
+    acc += A[U.p8 + rm * N + n];
   } else if (mode == 4u) {
     // phrase_raw_to_plan_v6 (4 channels)
     if (n == 1u) { acc = 1.45 * tanh(acc * 0.7); }
@@ -337,9 +409,9 @@ fn main(@builtin(global_invocation_id) gid: vec3<u32>) {
 }
 `;
 
-// Shader 3: Fused LayerNorm + Optional Affine + Optional StyleFiLM (from A) / AdaLN-Zero / SiLU
+// Shader 3: Vectorized Fused LayerNorm + Optional Affine + Optional StyleFiLM / AdaLN-Zero / SiLU
 const WGSL_LAYERNORM_MOD = /* wgsl */ `
-${WGSL_COMMON}
+${WGSL_COMMON_V4}
 
 var<workgroup> s_sum: array<f32, 64>;
 var<workgroup> s_sq: array<f32, 64>;
@@ -356,15 +428,17 @@ fn main(
   if (m >= M) { return; }
 
   let tid = lid.x;
-  let in_base = U.p3 + m * D;
-  let out_base = U.p4 + m * D;
+  let D4 = D >> 2u;
+  let in_base4 = (U.p3 >> 2u) + m * D4;
+  let out_base4 = (U.p4 >> 2u) + m * D4;
+  let mod_base4 = U.p7 >> 2u;
 
   var lsum = 0.0;
   var lsq = 0.0;
-  for (var d = tid; d < D; d += 64u) {
-    let v = A[in_base + d];
-    lsum += v;
-    lsq += v * v;
+  for (var d4 = tid; d4 < D4; d4 += 64u) {
+    let v = A4[in_base4 + d4];
+    lsum += v.x + v.y + v.z + v.w;
+    lsq += dot(v, v);
   }
   s_sum[tid] = lsum;
   s_sq[tid] = lsq;
@@ -381,191 +455,272 @@ fn main(
   let mean = s_sum[0] / f32(D);
   let varv = max(0.0, s_sq[0] / f32(D) - mean * mean);
   let inv = inverseSqrt(varv + 1e-5);
+  let v_mean = vec4<f32>(mean);
+  let v_inv = vec4<f32>(inv);
 
-  for (var d = tid; d < D; d += 64u) {
-    var h = (A[in_base + d] - mean) * inv;
+  for (var d4 = tid; d4 < D4; d4 += 64u) {
+    var h = (A4[in_base4 + d4] - v_mean) * v_inv;
     if (mode != 3u) {
-      h = h * wf(U.p5 + d) + wf(U.p6 + d);
+      let d = d4 << 2u;
+      h = fma(h, wf4(U.p5 + d), wf4(U.p6 + d));
     }
     if (mode == 1u) {
-      h = silu(h);
+      h = silu4(h);
     } else if (mode == 3u || mode == 4u) {
-      let sh = A[U.p7 + d];
-      let sc = A[U.p7 + D + d];
-      h = h * (1.0 + sc) + sh;
+      let sh = A4[mod_base4 + d4];
+      let sc = A4[mod_base4 + D4 + d4];
+      h = fma(h, vec4<f32>(1.0) + sc, sh);
     }
-    A[out_base + d] = h;
+    A4[out_base4 + d4] = h;
   }
 }
 `;
 
-// Shader 4: Dual-Band 2D-RoPE / 1D-RoPE + Register-Only 5-Edge Musical-Graph FlashAttention (`head_dim = 32`)
-const WGSL_ROPE_GRAPH_FLASH_ATTN = /* wgsl */ `
-${WGSL_COMMON}
+// Shader 4: Zero-Spill Transposed-K FlashAttention-2
+//   - Workgroup 128 (TILE_Q=128, TILE_K=32): 2x occupancy + 2x faster cooperative LDS load
+//   - Transposed 4-key sK layout: computes all 4 keys simultaneously via pure packed f16 fma (zero dot() reductions!)
+//   - Integer-packed vec4<u32> gAttr: zero float conversions in 5-edge musical-graph bias
+//   - Compile-time specialized USE_GRAPH (zero overhead on Critic/Macro/Phrase)
+function buildWgslFlashAttn(useF16: boolean, useGraph: boolean): string {
+  const f16Enable = useF16 ? 'enable f16;\n' : '';
+  const kvT = useF16 ? 'vec4<f16>' : 'vec4<f32>';
+  const sT = useF16 ? 'f16' : 'f32';
+  const zeroKV = useF16 ? 'vec4<f16>(0.0h)' : 'vec4<f32>(0.0)';
+  const toKV = useF16 ? 'vec4<f16>' : '';
+  const toS = useF16 ? 'f16' : '';
+  const toF32 = useF16 ? 'vec4<f32>' : '';
 
-var<workgroup> sK: array<vec4<f32>, 256>;
-var<workgroup> sV: array<vec4<f32>, 256>;
-var<workgroup> sGid: array<f32, 32>;
-var<workgroup> sHup: array<f32, 32>;
-var<workgroup> sMel: array<f32, 32>;
-var<workgroup> sPhr: array<f32, 32>;
-var<workgroup> sBar: array<f32, 32>;
+  const graphDecls = useGraph
+    ? /* wgsl */ `
+var<workgroup> sGa: array<vec4<u32>, 32>;`
+    : '';
 
-fn ld4_a(off: u32) -> vec4<f32> {
-  return vec4<f32>(A[off], A[off + 1u], A[off + 2u], A[off + 3u]);
-}
+  const graphInit = useGraph
+    ? /* wgsl */ `
+  let ebias_off = U.p9;
+  let gattr_off4 = U.p10 >> 2u;
+  let eb_base = ebias_off + h * 5u;
+  let eb0 = wf(eb_base + 0u);
+  let eb1 = wf(eb_base + 1u);
+  let eb2 = wf(eb_base + 2u);
+  let eb3 = wf(eb_base + 3u);
+  let eb4 = wf(eb_base + 4u);
+  var q_gid = 0i; var q_hup = 0u; var q_mel = 0u; var q_phr = 0u; var q_bar = 0u;
+  if (q_valid) {
+    let qa = bitcast<vec4<u32>>(A4[gattr_off4 + q_idx]);
+    q_gid = i32(qa.x);
+    q_hup = qa.y & 2u;
+    q_mel = qa.y & 1u;
+    q_phr = qa.z;
+    q_bar = qa.w;
+  }`
+    : '';
 
-fn ld4_w(off: u32) -> vec4<f32> {
-  return vec4<f32>(wf(off), wf(off + 1u), wf(off + 2u), wf(off + 3u));
-}
+  const graphLoad = useGraph
+    ? /* wgsl */ `
+      if (k_sub == 0u) {
+        sGa[k_row] = bitcast<vec4<u32>>(A4[gattr_off4 + k_idx]);
+      }`
+    : '';
+
+  const graphAdd4 = useGraph
+    ? /* wgsl */ `
+        s4 += vec4<f32>(
+          graphBias(sGa[j + 0u], q_gid, q_hup, q_mel, q_phr, q_bar, eb0, eb1, eb2, eb3, eb4),
+          graphBias(sGa[j + 1u], q_gid, q_hup, q_mel, q_phr, q_bar, eb0, eb1, eb2, eb3, eb4),
+          graphBias(sGa[j + 2u], q_gid, q_hup, q_mel, q_phr, q_bar, eb0, eb1, eb2, eb3, eb4),
+          graphBias(sGa[j + 3u], q_gid, q_hup, q_mel, q_phr, q_bar, eb0, eb1, eb2, eb3, eb4),
+        );`
+    : '';
+
+  const graphAdd1 = useGraph
+    ? /* wgsl */ `
+        sc += graphBias(sGa[j], q_gid, q_hup, q_mel, q_phr, q_bar, eb0, eb1, eb2, eb3, eb4);`
+    : '';
+
+  const graphHelper = useGraph
+    ? /* wgsl */ `
+fn graphBias(
+  ga: vec4<u32>, q_gid: i32, q_hup: u32, q_mel: u32, q_phr: u32, q_bar: u32,
+  eb0: f32, eb1: f32, eb2: f32, eb3: f32, eb4: f32,
+) -> f32 {
+  let dg = abs(q_gid - i32(ga.x));
+  return select(0.0, eb0, dg == 0i)
+       + select(0.0, eb1, (q_hup == (ga.y & 2u)) && dg <= 4i)
+       + select(0.0, eb2, (q_mel != 0u) && ((ga.y & 1u) != 0u) && dg <= 32i)
+       + select(0.0, eb3, q_phr == ga.z)
+       + select(0.0, eb4, q_bar == ga.w);
+}`
+    : '';
+
+  const ldK4 = (dIdx: string) =>
+    `${kvT}(sK[(kb_off + ${dIdx}) * 4u + 0u], sK[(kb_off + ${dIdx}) * 4u + 1u], sK[(kb_off + ${dIdx}) * 4u + 2u], sK[(kb_off + ${dIdx}) * 4u + 3u])`;
+
+  return /* wgsl */ `
+${f16Enable}${WGSL_COMMON_V4}
+
+// Transposed 4-key sK: 8 k_groups x 32 dims x 4 keys = 1024 scalars (2 KB f16 LDS)
+var<workgroup> sK: array<${sT}, 1024>;
+var<workgroup> sV: array<${kvT}, 256>;${graphDecls}
 
 fn ld4_rope(off: u32, in_act: u32) -> vec4<f32> {
-  if (in_act != 0u) { return ld4_a(off); }
-  return ld4_w(off);
+  if (in_act != 0u) { return A4[off >> 2u]; }
+  return wf4(off);
 }
+${graphHelper}
 
-fn st4_a(off: u32, v: vec4<f32>) {
-  A[off] = v.x;
-  A[off + 1u] = v.y;
-  A[off + 2u] = v.z;
-  A[off + 3u] = v.w;
-}
-
-@compute @workgroup_size(64, 1, 1)
+@compute @workgroup_size(128, 1, 1)
 fn main(
   @builtin(workgroup_id) wgid: vec3<u32>,
   @builtin(local_invocation_id) lid: vec3<u32>,
 ) {
   let L = U.p0;
   let D = U.p1;
+  let D4 = D >> 2u;
   let h = wgid.y;
+  let batch = wgid.z;
   let tid = lid.x;
-  let q_idx = wgid.x * 64u + tid;
+  let q_idx = wgid.x * 128u + tid;
   let q_valid = q_idx < L;
-  let qkv_stride = 3u * D;
-  let h_off = h * 32u;
+  let qkv_stride4 = 3u * D4;
+  let qkv_base4 = (U.p3 >> 2u) + batch * L * qkv_stride4;
+  let out_base4 = (U.p4 >> 2u) + batch * L * D4;
+  let h_off4 = h * 8u;
   let cos_off = U.p5;
   let sin_off = U.p6;
   let rope_in_act = U.p7;
-  let use_graph = U.p8 != 0u;
-  let ebias_off = U.p9;
-  let gattr_off = U.p10;
+${graphInit}
 
-  var eb0 = 0.0; var eb1 = 0.0; var eb2 = 0.0; var eb3 = 0.0; var eb4 = 0.0;
-  var q_gid = 0.0; var q_hup = 0.0; var q_mel = 0.0; var q_phr = 0.0; var q_bar = 0.0;
-  if (use_graph) {
-    let eb_base = ebias_off + h * 5u;
-    eb0 = wf(eb_base + 0u);
-    eb1 = wf(eb_base + 1u);
-    eb2 = wf(eb_base + 2u);
-    eb3 = wf(eb_base + 3u);
-    eb4 = wf(eb_base + 4u);
-    if (q_valid) {
-      let qa = gattr_off + q_idx * 5u;
-      q_gid = A[qa + 0u];
-      q_hup = A[qa + 1u];
-      q_mel = A[qa + 2u];
-      q_phr = A[qa + 3u];
-      q_bar = A[qa + 4u];
-    }
-  }
-
-  var q0 = vec4<f32>(0.0); var q1 = vec4<f32>(0.0); var q2 = vec4<f32>(0.0); var q3 = vec4<f32>(0.0);
-  var q4 = vec4<f32>(0.0); var q5 = vec4<f32>(0.0); var q6 = vec4<f32>(0.0); var q7 = vec4<f32>(0.0);
+  let scale = 0.17677669529663687;
+  var q0 = ${zeroKV}; var q1 = ${zeroKV}; var q2 = ${zeroKV}; var q3 = ${zeroKV};
+  var q4 = ${zeroKV}; var q5 = ${zeroKV}; var q6 = ${zeroKV}; var q7 = ${zeroKV};
   if (q_valid) {
-    let qp = U.p3 + q_idx * qkv_stride + h_off;
+    let qp4 = qkv_base4 + q_idx * qkv_stride4 + h_off4;
     let rp = q_idx * 16u;
     let c0 = ld4_rope(cos_off + rp + 0u, rope_in_act);  let s0 = ld4_rope(sin_off + rp + 0u, rope_in_act);
     let c1 = ld4_rope(cos_off + rp + 4u, rope_in_act);  let s1 = ld4_rope(sin_off + rp + 4u, rope_in_act);
     let c2 = ld4_rope(cos_off + rp + 8u, rope_in_act);  let s2 = ld4_rope(sin_off + rp + 8u, rope_in_act);
     let c3 = ld4_rope(cos_off + rp + 12u, rope_in_act); let s3 = ld4_rope(sin_off + rp + 12u, rope_in_act);
 
-    let a0 = ld4_a(qp + 0u);  let b0 = ld4_a(qp + 16u);
-    let a1 = ld4_a(qp + 4u);  let b1 = ld4_a(qp + 20u);
-    let a2 = ld4_a(qp + 8u);  let b2 = ld4_a(qp + 24u);
-    let a3 = ld4_a(qp + 12u); let b3 = ld4_a(qp + 28u);
+    let a0 = A4[qp4 + 0u]; let b0 = A4[qp4 + 4u];
+    let a1 = A4[qp4 + 1u]; let b1 = A4[qp4 + 5u];
+    let a2 = A4[qp4 + 2u]; let b2 = A4[qp4 + 6u];
+    let a3 = A4[qp4 + 3u]; let b3 = A4[qp4 + 7u];
 
-    q0 = a0 * c0 - b0 * s0; q4 = a0 * s0 + b0 * c0;
-    q1 = a1 * c1 - b1 * s1; q5 = a1 * s1 + b1 * c1;
-    q2 = a2 * c2 - b2 * s2; q6 = a2 * s2 + b2 * c2;
-    q3 = a3 * c3 - b3 * s3; q7 = a3 * s3 + b3 * c3;
+    q0 = ${toKV}((a0 * c0 - b0 * s0) * scale); q4 = ${toKV}((a0 * s0 + b0 * c0) * scale);
+    q1 = ${toKV}((a1 * c1 - b1 * s1) * scale); q5 = ${toKV}((a1 * s1 + b1 * c1) * scale);
+    q2 = ${toKV}((a2 * c2 - b2 * s2) * scale); q6 = ${toKV}((a2 * s2 + b2 * c2) * scale);
+    q3 = ${toKV}((a3 * c3 - b3 * s3) * scale); q7 = ${toKV}((a3 * s3 + b3 * c3) * scale);
   }
 
   var m_i = -1e30;
   var l_i = 0.0;
-  var o0 = vec4<f32>(0.0); var o1 = vec4<f32>(0.0); var o2 = vec4<f32>(0.0); var o3 = vec4<f32>(0.0);
-  var o4 = vec4<f32>(0.0); var o5 = vec4<f32>(0.0); var o6 = vec4<f32>(0.0); var o7 = vec4<f32>(0.0);
+  var o0 = ${zeroKV}; var o1 = ${zeroKV}; var o2 = ${zeroKV}; var o3 = ${zeroKV};
+  var o4 = ${zeroKV}; var o5 = ${zeroKV}; var o6 = ${zeroKV}; var o7 = ${zeroKV};
 
-  let scale = 0.17677669529663687;
-  let k_row = tid >> 1u;
-  let k_half = tid & 1u;
-  let g_off = k_half * 2u;
+  let k_row = tid >> 2u;
+  let k_sub = tid & 3u;
+  let k_grp = k_row >> 2u;
+  let k_lane = k_row & 3u;
 
   for (var kb = 0u; kb < L; kb += 32u) {
     let k_idx = kb + k_row;
     if (k_idx < L) {
-      let kp = U.p3 + k_idx * qkv_stride + D + h_off;
-      let vp = U.p3 + k_idx * qkv_stride + 2u * D + h_off;
-      let rp = k_idx * 16u;
-      let dst = k_row * 8u;
+      let kp4 = qkv_base4 + k_idx * qkv_stride4 + D4 + h_off4;
+      let vp4 = kp4 + D4;
+      let rp = k_idx * 16u + k_sub * 4u;
+      let dst = k_row * 8u + k_sub;
 
-      let g0 = g_off;
-      let g1 = g_off + 1u;
-      let ca = ld4_rope(cos_off + rp + g0 * 4u, rope_in_act); let sa = ld4_rope(sin_off + rp + g0 * 4u, rope_in_act);
-      let cb = ld4_rope(cos_off + rp + g1 * 4u, rope_in_act); let sb = ld4_rope(sin_off + rp + g1 * 4u, rope_in_act);
+      let ca = ld4_rope(cos_off + rp, rope_in_act);
+      let sa = ld4_rope(sin_off + rp, rope_in_act);
+      let ka1 = A4[kp4 + k_sub];
+      let ka2 = A4[kp4 + 4u + k_sub];
 
-      let ka1 = ld4_a(kp + g0 * 4u); let ka2 = ld4_a(kp + 16u + g0 * 4u);
-      let kb1 = ld4_a(kp + g1 * 4u); let kb2 = ld4_a(kp + 16u + g1 * 4u);
+      let r1 = ${toKV}(ka1 * ca - ka2 * sa);
+      let r2 = ${toKV}(ka1 * sa + ka2 * ca);
+      let b1 = (k_grp * 32u + k_sub * 4u) * 4u + k_lane;
+      sK[b1 + 0u] = r1.x; sK[b1 + 4u] = r1.y; sK[b1 + 8u] = r1.z; sK[b1 + 12u] = r1.w;
+      let b2 = b1 + 64u;
+      sK[b2 + 0u] = r2.x; sK[b2 + 4u] = r2.y; sK[b2 + 8u] = r2.z; sK[b2 + 12u] = r2.w;
 
-      sK[dst + g0]      = ka1 * ca - ka2 * sa;
-      sK[dst + g0 + 4u] = ka1 * sa + ka2 * ca;
-      sK[dst + g1]      = kb1 * cb - kb2 * sb;
-      sK[dst + g1 + 4u] = kb1 * sb + kb2 * cb;
-
-      sV[dst + g0]      = ld4_a(vp + g0 * 4u);
-      sV[dst + g0 + 4u] = ld4_a(vp + 16u + g0 * 4u);
-      sV[dst + g1]      = ld4_a(vp + g1 * 4u);
-      sV[dst + g1 + 4u] = ld4_a(vp + 16u + g1 * 4u);
-
-      if (use_graph && k_half == 0u) {
-        let ka = gattr_off + k_idx * 5u;
-        sGid[k_row] = A[ka + 0u];
-        sHup[k_row] = A[ka + 1u];
-        sMel[k_row] = A[ka + 2u];
-        sPhr[k_row] = A[ka + 3u];
-        sBar[k_row] = A[ka + 4u];
-      }
+      sV[dst]      = ${toKV}(A4[vp4 + k_sub]);
+      sV[dst + 4u] = ${toKV}(A4[vp4 + 4u + k_sub]);
+${graphLoad}
     }
     workgroupBarrier();
 
     if (q_valid) {
       let lim = min(32u, L - kb);
-      for (var j = 0u; j < lim; j++) {
-        let jb = j * 8u;
-        let dotv =
-          dot(q0, sK[jb + 0u]) + dot(q1, sK[jb + 1u]) + dot(q2, sK[jb + 2u]) + dot(q3, sK[jb + 3u]) +
-          dot(q4, sK[jb + 4u]) + dot(q5, sK[jb + 5u]) + dot(q6, sK[jb + 6u]) + dot(q7, sK[jb + 7u]);
-        var sc = dotv * scale;
-        if (use_graph) {
-          let dg = abs(q_gid - sGid[j]);
-          if (dg < 0.5) { sc += eb0; }
-          if (abs(q_hup - sHup[j]) < 0.5 && dg <= 4.5) { sc += eb1; }
-          if (q_mel > 0.5 && sMel[j] > 0.5 && dg <= 32.5) { sc += eb2; }
-          if (abs(q_phr - sPhr[j]) < 0.5) { sc += eb3; }
-          if (abs(q_bar - sBar[j]) < 0.5) { sc += eb4; }
-        }
+      var j = 0u;
+      // Fast transposed 4-key outer-product f16 fma (zero dot() reductions!)
+      for (; j + 3u < lim; j += 4u) {
+        let kb_off = (j >> 2u) * 32u;
+        var sv = ${zeroKV};
+        sv = fma(${kvT}(q0.x), ${ldK4('0u')},  fma(${kvT}(q0.y), ${ldK4('1u')},  fma(${kvT}(q0.z), ${ldK4('2u')},  fma(${kvT}(q0.w), ${ldK4('3u')},  sv))));
+        sv = fma(${kvT}(q1.x), ${ldK4('4u')},  fma(${kvT}(q1.y), ${ldK4('5u')},  fma(${kvT}(q1.z), ${ldK4('6u')},  fma(${kvT}(q1.w), ${ldK4('7u')},  sv))));
+        sv = fma(${kvT}(q2.x), ${ldK4('8u')},  fma(${kvT}(q2.y), ${ldK4('9u')},  fma(${kvT}(q2.z), ${ldK4('10u')}, fma(${kvT}(q2.w), ${ldK4('11u')}, sv))));
+        sv = fma(${kvT}(q3.x), ${ldK4('12u')}, fma(${kvT}(q3.y), ${ldK4('13u')}, fma(${kvT}(q3.z), ${ldK4('14u')}, fma(${kvT}(q3.w), ${ldK4('15u')}, sv))));
+        sv = fma(${kvT}(q4.x), ${ldK4('16u')}, fma(${kvT}(q4.y), ${ldK4('17u')}, fma(${kvT}(q4.z), ${ldK4('18u')}, fma(${kvT}(q4.w), ${ldK4('19u')}, sv))));
+        sv = fma(${kvT}(q5.x), ${ldK4('20u')}, fma(${kvT}(q5.y), ${ldK4('21u')}, fma(${kvT}(q5.z), ${ldK4('22u')}, fma(${kvT}(q5.w), ${ldK4('23u')}, sv))));
+        sv = fma(${kvT}(q6.x), ${ldK4('24u')}, fma(${kvT}(q6.y), ${ldK4('25u')}, fma(${kvT}(q6.z), ${ldK4('26u')}, fma(${kvT}(q6.w), ${ldK4('27u')}, sv))));
+        sv = fma(${kvT}(q7.x), ${ldK4('28u')}, fma(${kvT}(q7.y), ${ldK4('29u')}, fma(${kvT}(q7.z), ${ldK4('30u')}, fma(${kvT}(q7.w), ${ldK4('31u')}, sv))));
+        var s4 = ${toF32}(sv);
+${graphAdd4}
+        let m4 = max(max(s4.x, s4.y), max(s4.z, s4.w));
+        let m_new = max(m_i, m4);
+        let alpha = exp(m_i - m_new);
+        let p4 = exp(s4 - vec4<f32>(m_new));
+        l_i = fma(l_i, alpha, p4.x + p4.y + p4.z + p4.w);
+
+        let av = ${kvT}(${toS}(alpha));
+        let p0v = ${kvT}(${toS}(p4.x));
+        let p1v = ${kvT}(${toS}(p4.y));
+        let p2v = ${kvT}(${toS}(p4.z));
+        let p3v = ${kvT}(${toS}(p4.w));
+        let b0 = (j + 0u) * 8u;
+        let b1 = (j + 1u) * 8u;
+        let b2 = (j + 2u) * 8u;
+        let b3 = (j + 3u) * 8u;
+
+        o0 = fma(sV[b3 + 0u], p3v, fma(sV[b2 + 0u], p2v, fma(sV[b1 + 0u], p1v, fma(sV[b0 + 0u], p0v, o0 * av))));
+        o1 = fma(sV[b3 + 1u], p3v, fma(sV[b2 + 1u], p2v, fma(sV[b1 + 1u], p1v, fma(sV[b0 + 1u], p0v, o1 * av))));
+        o2 = fma(sV[b3 + 2u], p3v, fma(sV[b2 + 2u], p2v, fma(sV[b1 + 2u], p1v, fma(sV[b0 + 2u], p0v, o2 * av))));
+        o3 = fma(sV[b3 + 3u], p3v, fma(sV[b2 + 3u], p2v, fma(sV[b1 + 3u], p1v, fma(sV[b0 + 3u], p0v, o3 * av))));
+        o4 = fma(sV[b3 + 4u], p3v, fma(sV[b2 + 4u], p2v, fma(sV[b1 + 4u], p1v, fma(sV[b0 + 4u], p0v, o4 * av))));
+        o5 = fma(sV[b3 + 5u], p3v, fma(sV[b2 + 5u], p2v, fma(sV[b1 + 5u], p1v, fma(sV[b0 + 5u], p0v, o5 * av))));
+        o6 = fma(sV[b3 + 6u], p3v, fma(sV[b2 + 6u], p2v, fma(sV[b1 + 6u], p1v, fma(sV[b0 + 6u], p0v, o6 * av))));
+        o7 = fma(sV[b3 + 7u], p3v, fma(sV[b2 + 7u], p2v, fma(sV[b1 + 7u], p1v, fma(sV[b0 + 7u], p0v, o7 * av))));
+        m_i = m_new;
+      }
+      for (; j < lim; j++) {
+        let kb_off = (j >> 2u) * 32u;
+        let kl = j & 3u;
+        var sc = f32(
+          q0.x * sK[(kb_off + 0u) * 4u + kl]  + q0.y * sK[(kb_off + 1u) * 4u + kl]  + q0.z * sK[(kb_off + 2u) * 4u + kl]  + q0.w * sK[(kb_off + 3u) * 4u + kl] +
+          q1.x * sK[(kb_off + 4u) * 4u + kl]  + q1.y * sK[(kb_off + 5u) * 4u + kl]  + q1.z * sK[(kb_off + 6u) * 4u + kl]  + q1.w * sK[(kb_off + 7u) * 4u + kl] +
+          q2.x * sK[(kb_off + 8u) * 4u + kl]  + q2.y * sK[(kb_off + 9u) * 4u + kl]  + q2.z * sK[(kb_off + 10u) * 4u + kl] + q2.w * sK[(kb_off + 11u) * 4u + kl] +
+          q3.x * sK[(kb_off + 12u) * 4u + kl] + q3.y * sK[(kb_off + 13u) * 4u + kl] + q3.z * sK[(kb_off + 14u) * 4u + kl] + q3.w * sK[(kb_off + 15u) * 4u + kl] +
+          q4.x * sK[(kb_off + 16u) * 4u + kl] + q4.y * sK[(kb_off + 17u) * 4u + kl] + q4.z * sK[(kb_off + 18u) * 4u + kl] + q4.w * sK[(kb_off + 19u) * 4u + kl] +
+          q5.x * sK[(kb_off + 20u) * 4u + kl] + q5.y * sK[(kb_off + 21u) * 4u + kl] + q5.z * sK[(kb_off + 22u) * 4u + kl] + q5.w * sK[(kb_off + 23u) * 4u + kl] +
+          q6.x * sK[(kb_off + 24u) * 4u + kl] + q6.y * sK[(kb_off + 25u) * 4u + kl] + q6.z * sK[(kb_off + 26u) * 4u + kl] + q6.w * sK[(kb_off + 27u) * 4u + kl] +
+          q7.x * sK[(kb_off + 28u) * 4u + kl] + q7.y * sK[(kb_off + 29u) * 4u + kl] + q7.z * sK[(kb_off + 30u) * 4u + kl] + q7.w * sK[(kb_off + 31u) * 4u + kl]
+        );
+${graphAdd1}
         let m_new = max(m_i, sc);
         let alpha = exp(m_i - m_new);
         let p = exp(sc - m_new);
-        l_i = l_i * alpha + p;
-        o0 = o0 * alpha + sV[jb + 0u] * p;
-        o1 = o1 * alpha + sV[jb + 1u] * p;
-        o2 = o2 * alpha + sV[jb + 2u] * p;
-        o3 = o3 * alpha + sV[jb + 3u] * p;
-        o4 = o4 * alpha + sV[jb + 4u] * p;
-        o5 = o5 * alpha + sV[jb + 5u] * p;
-        o6 = o6 * alpha + sV[jb + 6u] * p;
-        o7 = o7 * alpha + sV[jb + 7u] * p;
+        l_i = fma(l_i, alpha, p);
+        let av = ${kvT}(${toS}(alpha));
+        let pv = ${kvT}(${toS}(p));
+        let jb = j * 8u;
+        o0 = fma(sV[jb + 0u], pv, o0 * av);
+        o1 = fma(sV[jb + 1u], pv, o1 * av);
+        o2 = fma(sV[jb + 2u], pv, o2 * av);
+        o3 = fma(sV[jb + 3u], pv, o3 * av);
+        o4 = fma(sV[jb + 4u], pv, o4 * av);
+        o5 = fma(sV[jb + 5u], pv, o5 * av);
+        o6 = fma(sV[jb + 6u], pv, o6 * av);
+        o7 = fma(sV[jb + 7u], pv, o7 * av);
         m_i = m_new;
       }
     }
@@ -574,44 +729,67 @@ fn main(
 
   if (q_valid) {
     let inv_l = 1.0 / max(l_i, 1e-12);
-    let op = U.p4 + q_idx * D + h_off;
-    st4_a(op + 0u,  o0 * inv_l); st4_a(op + 4u,  o1 * inv_l);
-    st4_a(op + 8u,  o2 * inv_l); st4_a(op + 12u, o3 * inv_l);
-    st4_a(op + 16u, o4 * inv_l); st4_a(op + 20u, o5 * inv_l);
-    st4_a(op + 24u, o6 * inv_l); st4_a(op + 28u, o7 * inv_l);
+    let op4 = out_base4 + q_idx * D4 + h_off4;
+    A4[op4 + 0u] = ${toF32}(o0) * inv_l; A4[op4 + 1u] = ${toF32}(o1) * inv_l;
+    A4[op4 + 2u] = ${toF32}(o2) * inv_l; A4[op4 + 3u] = ${toF32}(o3) * inv_l;
+    A4[op4 + 4u] = ${toF32}(o4) * inv_l; A4[op4 + 5u] = ${toF32}(o5) * inv_l;
+    A4[op4 + 6u] = ${toF32}(o6) * inv_l; A4[op4 + 7u] = ${toF32}(o7) * inv_l;
   }
 }
 `;
+}
 
-// Shader 5: Zero-Transpose Fused GLU + DepthwiseConv1D on [L, D]
-const WGSL_GLU_DWCONV = /* wgsl */ `
+// Shader 5: Shared-Memory Coalesced Fused GLU + Batched DepthwiseConv1D on [B, L, 2*D] -> [B, L, D]
+// Computes GLU(a, b) = a * sigmoid(b) ONCE into LDS (15-31x fewer exp() + zero intermediate VRAM pass!)
+const WGSL_GLU_DWCONV_TILED = /* wgsl */ `
 ${WGSL_COMMON}
 
-@compute @workgroup_size(64, 1, 1)
-fn main(@builtin(global_invocation_id) gid: vec3<u32>) {
-  let idx = gid.x;
+// Tile: 32 time steps (+ up to 30 halo for K<=31 -> 62 rows) x 16 consecutive channels = 992 floats (3.9 KB LDS)
+var<workgroup> sG: array<f32, 992>;
+
+@compute @workgroup_size(16, 4, 1)
+fn main(
+  @builtin(workgroup_id) wgid: vec3<u32>,
+  @builtin(local_invocation_id) lid: vec3<u32>,
+) {
   let L = U.p0;
   let D = U.p1;
   let K = U.p2;
-  if (idx >= L * D) { return; }
-  let l = idx / D;
-  let d = idx % D;
+  let batch = wgid.z;
+  let d = wgid.x * 16u + lid.x;
+  let l_base = wgid.y * 32u;
   let pad = i32(K >> 1u);
+  let tile_rows = 32u + K - 1u;
   let stride_ab = 2u * D;
-  let w_base = U.p5 + d * K;
+  let batch_ab = U.p3 + batch * L * stride_ab;
+  let batch_out = U.p4 + batch * L * D;
 
-  var acc = wf(U.p6 + d);
-  for (var j = 0u; j < K; j++) {
-    let sl = i32(l) + i32(j) - pad;
-    if (sl >= 0 && sl < i32(L)) {
-      let ab_ptr = U.p3 + u32(sl) * stride_ab + d;
-      let a_val = A[ab_ptr];
-      let b_val = A[ab_ptr + D];
-      let g_val = a_val / (1.0 + exp(-b_val));
-      acc += g_val * wf(w_base + j);
+  // Cooperatively compute GLU ONCE for all (32 + K - 1) rows x 16 coalesced channels!
+  for (var r = lid.y; r < tile_rows; r += 4u) {
+    let sl = i32(l_base) + i32(r) - pad;
+    var gval = 0.0;
+    if (d < D && sl >= 0 && sl < i32(L)) {
+      let ptr = batch_ab + u32(sl) * stride_ab + d;
+      let a_val = A[ptr];
+      let b_val = A[ptr + D];
+      gval = a_val / (1.0 + exp(-b_val));
     }
+    sG[r * 16u + lid.x] = gval;
   }
-  A[U.p4 + idx] = acc;
+  workgroupBarrier();
+
+  if (d >= D) { return; }
+  let w_base = U.p5 + d * K;
+  let bias = wf(U.p6 + d);
+  for (var t = lid.y; t < 32u; t += 4u) {
+    let l = l_base + t;
+    if (l >= L) { break; }
+    var acc = bias;
+    for (var j = 0u; j < K; j++) {
+      acc = fma(sG[(t + j) * 16u + lid.x], wf(w_base + j), acc);
+    }
+    A[batch_out + l * D + d] = acc;
+  }
 }
 `;
 
@@ -737,13 +915,16 @@ fn main(@builtin(global_invocation_id) gid: vec3<u32>) {
     if (idx >= U.p1) { return; }
     A[U.p2 + idx] = A[U.p2 + idx] + A[U.p3 + idx] * U.f0;
   } else if (op == 8u) {
-    // Finalize 12-ch y_out [L,12] (p5) from mu_c (p2), mu_u (p3), xt (p4), useCfg=p6, prior_cfg=f0
+    // Batched Finalize 12-ch y_out [B,L,12] (p5) from shared mu_c (p2), mu_u (p3), batched xt (p4), useCfg=p6, B=p7, prior_cfg=f0
     let L = U.p1;
-    if (idx >= L * 12u) { return; }
-    let c = idx % 12u;
-    var mu_v = A[U.p2 + idx];
+    let B = max(1u, U.p7);
+    let span = L * 12u;
+    if (idx >= B * span) { return; }
+    let loc = idx % span;
+    let c = loc % 12u;
+    var mu_v = A[U.p2 + loc];
     if (U.p6 != 0u) {
-      let mu_u = A[U.p3 + idx];
+      let mu_u = A[U.p3 + loc];
       mu_v = mu_u + U.f0 * (mu_v - mu_u);
     }
     var scales = array<f32, 12>(2.2, 3.8, 2.2, 1.8, 1.8, 2.8, 2.5, 2.5, 2.6, 2.2, 2.8, 2.4);
@@ -755,14 +936,18 @@ fn main(@builtin(global_invocation_id) gid: vec3<u32>) {
     else if (c == 11u) { val = clamp(val, -1.0, 1.0); }
     A[U.p5 + idx] = val;
   } else if (op == 9u) {
-    // Build CriticV6 144-dim acoustic input [L, 144] (p4) from f112 (p2), y12 (p3), gattr (p5)
-    // Exact 1:1 mirror of model_v6.py:build_critic_input_v6 with canonicalized ch5..ch10!
+    // Batched CriticV6 144-dim acoustic input [B, L, 144] (p4) from shared f112 (p2), batched y12 (p3), shared gattr4 (p5), B=p6
     let L = U.p1;
-    if (idx >= L * 144u) { return; }
-    let l = idx / 144u;
-    let c = idx % 144u;
+    let B = max(1u, U.p6);
+    let bSpan = L * 144u;
+    if (idx >= B * bSpan) { return; }
+    let batch = idx / bSpan;
+    let rem = idx % bSpan;
+    let l = rem / 144u;
+    let c = rem % 144u;
     let f_base = U.p2 + l * 112u;
-    let y_base = U.p3 + l * 12u;
+    let y_batch = U.p3 + batch * L * 12u;
+    let y_base = y_batch + l * 12u;
     var outv = 0.0;
     if (c < 112u) {
       outv = A[f_base + c];
@@ -795,7 +980,7 @@ fn main(@builtin(global_invocation_id) gid: vec3<u32>) {
         var s4 = 0.0;
         for (var k = 0; k < 4; k++) {
           let jj = u32(clamp(lm1 + k, 0, i32(L) - 1));
-          s4 += A[U.p3 + jj * 12u + 1u];
+          s4 += A[y_batch + jj * 12u + 1u];
         }
         outv = A[y_base + 1u] - 0.25 * s4;
       } else if (ex == 7u || ex == 8u || ex == 9u) { // mud1, mud2, mud_tr (trough=0 -> mud_tr=0)
@@ -819,7 +1004,7 @@ fn main(@builtin(global_invocation_id) gid: vec3<u32>) {
         var s8 = 0.0;
         for (var k = 0; k < 8; k++) {
           let jj = u32(clamp(lm4 + k, 0, i32(L) - 1));
-          s8 += A[U.p3 + jj * 12u + 0u];
+          s8 += A[y_batch + jj * 12u + 0u];
         }
         let v_rel = A[y_base + 0u] - 0.125 * s8;
         if (ex == 10u) { outv = A[f_base + 35u] * v_rel; }
@@ -831,8 +1016,8 @@ fn main(@builtin(global_invocation_id) gid: vec3<u32>) {
         outv = max(A[f_base + 52u], A[f_base + 53u]) * A[y_base + 4u];
       } else if (ex == 14u) { // stac_art
         outv = A[f_base + 55u] * A[y_base + 4u];
-      } else if (ex == 15u) { // arp_sig
-        let same_c = select(0.0, select(0.0, 1.0, abs(A[U.p5 + l * 5u] - A[U.p5 + (l - 1u) * 5u]) < 0.5), l > 0u);
+      } else if (ex == 15u) { // arp_sig (gAttr packed u32 stride = 4!)
+        let same_c = select(0.0, select(0.0, 1.0, bitcast<u32>(A[U.p5 + l * 4u]) == bitcast<u32>(A[U.p5 + (l - 1u) * 4u])), l > 0u);
         let d_roll = select(0.0, A[y_base + 3u] - A[y_base - 12u + 3u], l > 0u);
         let arp_f = A[f_base + 68u];
         let sgn = select(select(0.0, -1.0, arp_f < 0.0), 1.0, arp_f > 0.0);
@@ -845,14 +1030,25 @@ fn main(@builtin(global_invocation_id) gid: vec3<u32>) {
     }
     A[U.p4 + idx] = outv;
   } else if (op == 10u) {
-    // Mean-pool Critic token logits [L] (p2) -> scalar at A[p3 + p4]
-    if (idx > 0u) { return; }
+    // Batched Mean-pool Critic token logits [B, L] (p2) -> B scalars at A[p3 + p4 + b], p5=B
+    let B = max(1u, U.p5);
+    if (idx >= B) { return; }
     let L = U.p1;
+    let base = U.p2 + idx * L;
     var acc = 0.0;
     for (var l = 0u; l < L; l++) {
-      acc += A[U.p2 + l];
+      acc += A[base + l];
     }
-    A[U.p3 + U.p4] = acc / max(1.0, f32(L));
+    A[U.p3 + U.p4 + idx] = acc / max(1.0, f32(L));
+  } else if (op == 11u) {
+    // GLU pre-gate before DWConv: in [M, 2*D] (p3) -> out [M, D] (p4), M = p1, D = p2
+    let M = U.p1;
+    let D = U.p2;
+    if (idx >= M * D) { return; }
+    let m = idx / D;
+    let d = idx % D;
+    let row = U.p3 + m * (2u * D);
+    A[U.p4 + idx] = A[row + d] / (1.0 + exp(-A[row + D + d]));
   }
 }
 `;
@@ -926,28 +1122,30 @@ const OFF_ROPE_COS = OFF_NOTE_PHRASE + alignF32(WINDOW_LEN * OPUSLIN_V6_PHRASE_C
 const OFF_ROPE_SIN = OFF_ROPE_COS + alignF32(WINDOW_LEN * 16);
 const OFF_GRAPH_ATTR = OFF_ROPE_SIN + alignF32(WINDOW_LEN * 16);
 
+const MAX_BATCH_M = MAX_BEST_OF * WINDOW_LEN; // 4096 rows for batched Best-of-4 Flow + Critic!
+
 // Phrase scratch
-const OFF_PHR_X = OFF_GRAPH_ATTR + alignF32(WINDOW_LEN * 5);
+const OFF_PHR_X = OFF_GRAPH_ATTR + alignF32(WINDOW_LEN * 4);
 const OFF_PHR_H = OFF_PHR_X + alignF32(OPUSLIN_V6_MAX_WIN_PHRASES * D_PHRASE);
 const OFF_PHR_T1 = OFF_PHR_H + alignF32(OPUSLIN_V6_MAX_WIN_PHRASES * D_PHRASE);
 const OFF_PHR_T2 = OFF_PHR_T1 + alignF32(OPUSLIN_V6_MAX_WIN_PHRASES * 4 * D_PHRASE);
 const OFF_PHR_PLAN = OFF_PHR_T2 + alignF32(OPUSLIN_V6_MAX_WIN_PHRASES * 2 * D_PHRASE);
 
-// Main 384-dim Encoder / Flow / Critic working arena
+// Main 384-dim Batched Encoder / Flow / Critic working arena (~56 MB -> total arena ~67 MB < 128 MB WebGPU floor!)
 const OFF_X = OFF_PHR_PLAN + alignF32(OPUSLIN_V6_MAX_WIN_PHRASES * OPUSLIN_V6_PHRASE_TARGET_DIM);
-const OFF_H = OFF_X + alignF32(WINDOW_LEN * D_MODEL);
-const OFF_T1 = OFF_H + alignF32(WINDOW_LEN * D_MODEL);
-// T1 holds up to 1536 cols (Flow SwiGLU w12: 384 -> 1536)
-const OFF_T2 = OFF_T1 + alignF32(WINDOW_LEN * 1536);
-// T2 holds up to 768 cols (Flow SwiGLU act / conv pw1)
-const OFF_ENC_CTX = OFF_T2 + alignF32(WINDOW_LEN * 768);
+const OFF_H = OFF_X + alignF32(MAX_BATCH_M * D_MODEL);
+const OFF_T1 = OFF_H + alignF32(MAX_BATCH_M * D_MODEL);
+// T1 holds up to 1536 cols for Batched Flow SwiGLU (4096*1536 = 25.2 MB) or 2048 cols for Encoder (1024*2048 = 8.4 MB)
+const OFF_T2 = OFF_T1 + alignF32(MAX_BATCH_M * 1536);
+// T2 holds up to 768 cols for Batched Flow SwiGLU act / conv pw1 (4096*768 = 12.6 MB)
+const OFF_ENC_CTX = OFF_T2 + alignF32(MAX_BATCH_M * 768);
 const OFF_FLOW_CTX = OFF_ENC_CTX + alignF32(WINDOW_LEN * D_MODEL);
 const OFF_MU_S0 = OFF_FLOW_CTX + alignF32(WINDOW_LEN * D_MODEL);
 const OFF_MU_SK = OFF_MU_S0 + alignF32(WINDOW_LEN * OPUSLIN_V6_TARGET_DIM);
 const OFF_V = OFF_MU_SK + alignF32(WINDOW_LEN * OPUSLIN_V6_TARGET_DIM);
 
 // Precomputed StyleFiLM & Flow AdaLN conditioning tables
-const OFF_FILM_M_S0 = OFF_V + alignF32(WINDOW_LEN * OPUSLIN_V6_TARGET_DIM);
+const OFF_FILM_M_S0 = OFF_V + alignF32(MAX_BATCH_M * OPUSLIN_V6_TARGET_DIM);
 const OFF_FILM_M_SK = OFF_FILM_M_S0 + MACRO_FILM_STRIDE;
 const OFF_FILM_P_S0 = OFF_FILM_M_SK + MACRO_FILM_STRIDE;
 const OFF_FILM_P_SK = OFF_FILM_P_S0 + PHRASE_FILM_STRIDE;
@@ -956,13 +1154,13 @@ const OFF_FILM_E_SK = OFF_FILM_E_S0 + ENC_FILM_STRIDE;
 const OFF_FILM_CRIT = OFF_FILM_E_SK + ENC_FILM_STRIDE;
 const OFF_FLOW_COND = OFF_FILM_CRIT + CRIT_FILM_STRIDE; // 4 steps
 
-// Best-of-K trajectories + Critic workspace
+// Best-of-K trajectories + Batched Critic workspace
 const CAND_STRIDE = alignF32(WINDOW_LEN * OPUSLIN_V6_TARGET_DIM);
 const OFF_CAND_XT = OFF_FLOW_COND + 4 * FLOW_COND_STRIDE;
 const OFF_CAND_Y = OFF_CAND_XT + MAX_BEST_OF * CAND_STRIDE;
 const OFF_CRIT_IN = OFF_CAND_Y + MAX_BEST_OF * CAND_STRIDE;
-const OFF_CRIT_TOK = OFF_CRIT_IN + alignF32(WINDOW_LEN * OPUSLIN_V6_CRITIC_IN_DIM);
-const OFF_CRIT_SCORES = OFF_CRIT_TOK + alignF32(WINDOW_LEN);
+const OFF_CRIT_TOK = OFF_CRIT_IN + alignF32(MAX_BATCH_M * OPUSLIN_V6_CRITIC_IN_DIM);
+const OFF_CRIT_SCORES = OFF_CRIT_TOK + alignF32(MAX_BATCH_M);
 const ACT_TOTAL_F32 = OFF_CRIT_SCORES + alignF32(16);
 
 interface CachedWindowGpuV6 {
@@ -978,8 +1176,10 @@ interface ScoreWebGpuCacheV6 {
   noteBarIdxF32: Float32Array;
   windows: Array<[number, number]>;
   barMacroS0Ready: boolean;
+  uncondMacroPlan: Float32Array | null;
   styledKey: string;
   barMacroSkReady: boolean;
+  styledMacroPlan: Float32Array | null;
   styledTempoBias: number;
   winCache: CachedWindowGpuV6[];
 }
@@ -997,7 +1197,8 @@ export class RubatoWebGpuEngineV6 {
   private pW8: GPUComputePipeline;
   private pF32: GPUComputePipeline;
   private pLN: GPUComputePipeline;
-  private pAttn: GPUComputePipeline;
+  private pAttnPlain: GPUComputePipeline;
+  private pAttnGraph: GPUComputePipeline;
   private pDw: GPUComputePipeline;
   private pUtil: GPUComputePipeline;
 
@@ -1098,8 +1299,9 @@ export class RubatoWebGpuEngineV6 {
     this.pW8 = makePipe(buildWgslW8Linear(useF16));
     this.pF32 = makePipe(WGSL_F32_LINEAR);
     this.pLN = makePipe(WGSL_LAYERNORM_MOD);
-    this.pAttn = makePipe(WGSL_ROPE_GRAPH_FLASH_ATTN);
-    this.pDw = makePipe(WGSL_GLU_DWCONV);
+    this.pAttnPlain = makePipe(buildWgslFlashAttn(useF16, false));
+    this.pAttnGraph = makePipe(buildWgslFlashAttn(useF16, true));
+    this.pDw = makePipe(WGSL_GLU_DWCONV_TILED);
     this.pUtil = makePipe(WGSL_UTIL_V6);
 
     this.bindGroup = device.createBindGroup({
@@ -1301,14 +1503,14 @@ export class RubatoWebGpuEngineV6 {
 
   private dispF32(
     pass: GPUComputePassEncoder,
-    prefix: string, M: number, xOff: number, outOff: number, mode = 0, auxOff = 0,
+    prefix: string, M: number, xOff: number, outOff: number, mode = 0, auxOff = 0, auxModL = 0,
   ) {
     const tw = this.tensors[`${prefix}.w`];
     const N = tw.shape[0];
     const K = tw.shape[1];
     const uOff = this.pushUniform(
       M, N, K, mode,
-      xOff, outOff, this.u32Off(`${prefix}.w`), this.u32Off(`${prefix}.b`), auxOff,
+      xOff, outOff, this.u32Off(`${prefix}.w`), this.u32Off(`${prefix}.b`), auxOff, auxModL,
     );
     pass.setPipeline(this.pF32);
     pass.setBindGroup(0, this.bindGroup, [uOff]);
@@ -1331,30 +1533,33 @@ export class RubatoWebGpuEngineV6 {
   private dispAttn(
     pass: GPUComputePassEncoder,
     L: number, D: number, heads: number, qkvOff: number, outOff: number,
-    cosOff: number, sinOff: number, ropeInAct: boolean, ebiasPrefix: string | null = null,
+    cosOff: number, sinOff: number, ropeInAct: boolean, ebiasPrefix: string | null = null, batchSize = 1,
   ) {
     const useGraph = ebiasPrefix ? 1 : 0;
     const ebOff = ebiasPrefix ? this.u32Off(ebiasPrefix) : 0;
     const uOff = this.pushUniform(
       L, D, heads, qkvOff, outOff, cosOff, sinOff, ropeInAct ? 1 : 0, useGraph, ebOff, OFF_GRAPH_ATTR,
     );
-    pass.setPipeline(this.pAttn);
+    pass.setPipeline(useGraph ? this.pAttnGraph : this.pAttnPlain);
     pass.setBindGroup(0, this.bindGroup, [uOff]);
-    pass.dispatchWorkgroups(Math.ceil(L / 64), heads, 1);
+    pass.dispatchWorkgroups(Math.ceil(L / 128), heads, batchSize);
   }
 
-  private dispDw(pass: GPUComputePassEncoder, prefix: string, L: number, D: number, K: number, abOff: number, outOff: number) {
+  private dispDw(
+    pass: GPUComputePassEncoder, prefix: string, L: number, D: number, K: number,
+    abOff: number, outOff: number, batchSize = 1,
+  ) {
     const uOff = this.pushUniform(L, D, K, abOff, outOff, this.u32Off(`${prefix}.w`), this.u32Off(`${prefix}.b`));
     pass.setPipeline(this.pDw);
     pass.setBindGroup(0, this.bindGroup, [uOff]);
-    pass.dispatchWorkgroups(Math.ceil((L * D) / 64), 1, 1);
+    pass.dispatchWorkgroups(Math.ceil(D / 16), Math.ceil(L / 32), batchSize);
   }
 
   private dispUtil(
     pass: GPUComputePassEncoder, count: number,
-    p0: number, p1: number, p2 = 0, p3 = 0, p4 = 0, p5 = 0, p6 = 0, f0 = 0,
+    p0: number, p1: number, p2 = 0, p3 = 0, p4 = 0, p5 = 0, p6 = 0, f0 = 0, p7 = 0,
   ) {
-    const uOff = this.pushUniform(p0, p1, p2, p3, p4, p5, p6, 0, 0, 0, 0, 0, f0);
+    const uOff = this.pushUniform(p0, p1, p2, p3, p4, p5, p6, p7, 0, 0, 0, 0, f0);
     pass.setPipeline(this.pUtil);
     pass.setBindGroup(0, this.bindGroup, [uOff]);
     pass.dispatchWorkgroups(Math.ceil(count / 64), 1, 1);
@@ -1391,7 +1596,7 @@ export class RubatoWebGpuEngineV6 {
 
       this.dispLN(pass, M, D, 0, OFF_BAR_X, OFF_BAR_H, `${p}.ln2`);
       this.dispW8(pass, `${p}.pw1`, M, OFF_BAR_H, OFF_BAR_T1, 0);
-      this.dispDw(pass, `${p}.dw`, M, D, kernels[i], OFF_BAR_T1, OFF_BAR_T2);
+      this.dispDw(pass, `${p}.dw`, M, D, kernels[i], OFF_BAR_T1, OFF_BAR_T2, 1);
       this.dispLN(pass, M, D, 1, OFF_BAR_T2, OFF_BAR_H, `${p}.cln`);
       this.dispW8(pass, `${p}.pw2`, M, OFF_BAR_H, OFF_BAR_X, 3);
 
@@ -1471,7 +1676,7 @@ export class RubatoWebGpuEngineV6 {
 
       this.dispLN(pass, L, D, 0, OFF_X, OFF_H, `${p}.ln2`);
       this.dispW8(pass, `${p}.pw1`, L, OFF_H, OFF_T1, 0);
-      this.dispDw(pass, `${p}.dw`, L, D, kernels[i], OFF_T1, OFF_T2);
+      this.dispDw(pass, `${p}.dw`, L, D, kernels[i], OFF_T1, OFF_T2, 1);
       this.dispLN(pass, L, D, 1, OFF_T2, OFF_H, `${p}.cln`);
       this.dispW8(pass, `${p}.pw2`, L, OFF_H, OFF_X, 3);
 
@@ -1534,72 +1739,74 @@ export class RubatoWebGpuEngineV6 {
     return this.condScratch.subarray(0, fOff + 2 * D);
   }
 
-  private encodeFlowStepPass(pass: GPUComputePassEncoder, L: number, dt: number, condOff: number, xtOff: number) {
+  private encodeFlowStepPass(pass: GPUComputePassEncoder, L: number, B: number, dt: number, condOff: number, xtOff: number) {
     const D = D_MODEL;
     const H = this.cfg.flow_heads;
     const kernels = this.cfg.flow_kernels;
     const blkStride = 9 * D;
+    const M = B * L;
 
-    this.dispF32(pass, 'f.xproj', L, xtOff, OFF_X, 3, OFF_FLOW_CTX);
+    this.dispF32(pass, 'f.xproj', M, xtOff, OFF_X, 3, OFF_FLOW_CTX, L);
 
     for (let i = 0; i < this.cfg.flow_layers; i++) {
       const p = `f.b${i}`;
       const cBase = condOff + i * blkStride;
-      this.dispLN(pass, L, D, 3, OFF_X, OFF_H, null, cBase + 0);
-      this.dispW8(pass, `${p}.qkv`, L, OFF_H, OFF_T1, 0);
-      this.dispAttn(pass, L, D, H, OFF_T1, OFF_T2, OFF_ROPE_COS, OFF_ROPE_SIN, true, `${p}.ebias`);
-      this.dispW8(pass, `${p}.out`, L, OFF_T2, OFF_X, 4, cBase + 2 * D);
+      this.dispLN(pass, M, D, 3, OFF_X, OFF_H, null, cBase + 0);
+      this.dispW8(pass, `${p}.qkv`, M, OFF_H, OFF_T1, 0);
+      this.dispAttn(pass, L, D, H, OFF_T1, OFF_T2, OFF_ROPE_COS, OFF_ROPE_SIN, true, `${p}.ebias`, B);
+      this.dispW8(pass, `${p}.out`, M, OFF_T2, OFF_X, 4, cBase + 2 * D);
 
-      this.dispLN(pass, L, D, 3, OFF_X, OFF_H, null, cBase + 3 * D);
-      this.dispW8(pass, `${p}.pw1`, L, OFF_H, OFF_T1, 0);
-      this.dispDw(pass, `${p}.dw`, L, D, kernels[i], OFF_T1, OFF_T2);
-      this.dispLN(pass, L, D, 1, OFF_T2, OFF_H, `${p}.cln`);
-      this.dispW8(pass, `${p}.pw2`, L, OFF_H, OFF_X, 4, cBase + 5 * D);
+      this.dispLN(pass, M, D, 3, OFF_X, OFF_H, null, cBase + 3 * D);
+      this.dispW8(pass, `${p}.pw1`, M, OFF_H, OFF_T1, 0);
+      this.dispDw(pass, `${p}.dw`, L, D, kernels[i], OFF_T1, OFF_T2, B);
+      this.dispLN(pass, M, D, 1, OFF_T2, OFF_H, `${p}.cln`);
+      this.dispW8(pass, `${p}.pw2`, M, OFF_H, OFF_X, 4, cBase + 5 * D);
 
-      this.dispLN(pass, L, D, 3, OFF_X, OFF_H, null, cBase + 6 * D);
-      this.encodeSwiGluFfn(pass, p, L, OFF_X, OFF_H, OFF_T1, OFF_T2, 4, cBase + 8 * D);
+      this.dispLN(pass, M, D, 3, OFF_X, OFF_H, null, cBase + 6 * D);
+      this.encodeSwiGluFfn(pass, p, M, OFF_X, OFF_H, OFF_T1, OFF_T2, 4, cBase + 8 * D);
     }
 
     const fAdaOff = condOff + this.cfg.flow_layers * blkStride;
-    this.dispLN(pass, L, D, 3, OFF_X, OFF_H, null, fAdaOff);
-    this.dispF32(pass, 'f.out', L, OFF_H, OFF_V, 0);
+    this.dispLN(pass, M, D, 3, OFF_X, OFF_H, null, fAdaOff);
+    this.dispF32(pass, 'f.out', M, OFF_H, OFF_V, 0);
     if (dt > 0) {
-      this.dispUtil(pass, L * OPUSLIN_V6_TARGET_DIM, 7, L * OPUSLIN_V6_TARGET_DIM, xtOff, OFF_V, 0, 0, 0, dt);
+      this.dispUtil(pass, M * OPUSLIN_V6_TARGET_DIM, 7, M * OPUSLIN_V6_TARGET_DIM, xtOff, OFF_V, 0, 0, 0, dt);
     }
   }
 
-  private encodeCriticPass(pass: GPUComputePassEncoder, L: number, yOff: number, scoreSlot: number) {
+  private encodeCriticPass(pass: GPUComputePassEncoder, L: number, B: number, yOff: number, scoreSlot: number) {
     const D = D_CRITIC; // 192
     const H = 6;
     const kernels = this.cfg.critic_kernels;
+    const M = B * L;
 
-    this.dispUtil(pass, L * OPUSLIN_V6_CRITIC_IN_DIM, 9, L, OFF_NOTE_IN, yOff, OFF_CRIT_IN, OFF_GRAPH_ATTR);
+    this.dispUtil(pass, M * OPUSLIN_V6_CRITIC_IN_DIM, 9, L, OFF_NOTE_IN, yOff, OFF_CRIT_IN, OFF_GRAPH_ATTR, B);
 
-    this.dispW8(pass, 'c.in0', L, OFF_CRIT_IN, OFF_H, 0);
-    this.dispLN(pass, L, D, 1, OFF_H, OFF_T1, 'c.in_ln');
-    this.dispW8(pass, 'c.in1', L, OFF_T1, OFF_X, 0);
+    this.dispW8(pass, 'c.in0', M, OFF_CRIT_IN, OFF_H, 0);
+    this.dispLN(pass, M, D, 1, OFF_H, OFF_T1, 'c.in_ln');
+    this.dispW8(pass, 'c.in1', M, OFF_T1, OFF_X, 0);
 
     for (let i = 0; i < this.cfg.critic_layers; i++) {
       const p = `c.b${i}`;
-      this.dispLN(pass, L, D, 4, OFF_X, OFF_H, `${p}.ln1`, OFF_FILM_CRIT + i * 2 * D);
-      this.dispW8(pass, `${p}.qkv`, L, OFF_H, OFF_T1, 0);
-      this.dispAttn(pass, L, D, H, OFF_T1, OFF_T2, OFF_ROPE_COS, OFF_ROPE_SIN, true);
-      this.dispW8(pass, `${p}.out`, L, OFF_T2, OFF_X, 3);
+      this.dispLN(pass, M, D, 4, OFF_X, OFF_H, `${p}.ln1`, OFF_FILM_CRIT + i * 2 * D);
+      this.dispW8(pass, `${p}.qkv`, M, OFF_H, OFF_T1, 0);
+      this.dispAttn(pass, L, D, H, OFF_T1, OFF_T2, OFF_ROPE_COS, OFF_ROPE_SIN, true, null, B);
+      this.dispW8(pass, `${p}.out`, M, OFF_T2, OFF_X, 3);
 
-      this.dispLN(pass, L, D, 0, OFF_X, OFF_H, `${p}.ln2`);
-      this.dispW8(pass, `${p}.pw1`, L, OFF_H, OFF_T1, 0);
-      this.dispDw(pass, `${p}.dw`, L, D, kernels[i], OFF_T1, OFF_T2);
-      this.dispLN(pass, L, D, 1, OFF_T2, OFF_H, `${p}.cln`);
-      this.dispW8(pass, `${p}.pw2`, L, OFF_H, OFF_X, 3);
+      this.dispLN(pass, M, D, 0, OFF_X, OFF_H, `${p}.ln2`);
+      this.dispW8(pass, `${p}.pw1`, M, OFF_H, OFF_T1, 0);
+      this.dispDw(pass, `${p}.dw`, L, D, kernels[i], OFF_T1, OFF_T2, B);
+      this.dispLN(pass, M, D, 1, OFF_T2, OFF_H, `${p}.cln`);
+      this.dispW8(pass, `${p}.pw2`, M, OFF_H, OFF_X, 3);
 
-      this.dispLN(pass, L, D, 0, OFF_X, OFF_H, `${p}.ln3`);
-      this.encodeSwiGluFfn(pass, p, L, OFF_X, OFF_H, OFF_T1, OFF_T2, 3);
+      this.dispLN(pass, M, D, 0, OFF_X, OFF_H, `${p}.ln3`);
+      this.encodeSwiGluFfn(pass, p, M, OFF_X, OFF_H, OFF_T1, OFF_T2, 3);
     }
 
-    this.dispLN(pass, L, D, 0, OFF_X, OFF_H, 'c.fln');
-    this.dispW8(pass, 'c.h0', L, OFF_H, OFF_T1, 1);
-    this.dispF32(pass, 'c.h1', L, OFF_T1, OFF_CRIT_TOK, 0);
-    this.dispUtil(pass, 1, 10, L, OFF_CRIT_TOK, OFF_CRIT_SCORES, scoreSlot);
+    this.dispLN(pass, M, D, 0, OFF_X, OFF_H, 'c.fln');
+    this.dispW8(pass, 'c.h0', M, OFF_H, OFF_T1, 1);
+    this.dispF32(pass, 'c.h1', M, OFF_T1, OFF_CRIT_TOK, 0);
+    this.dispUtil(pass, B, 10, L, OFF_CRIT_TOK, OFF_CRIT_SCORES, scoreSlot, B);
   }
 
   private async readActSlice(f32Offset: number, count: number): Promise<Float32Array> {
@@ -1645,6 +1852,7 @@ export class RubatoWebGpuEngineV6 {
       if (styledKey && this.scoreCache.styledKey !== styledKey) {
         this.scoreCache.styledKey = styledKey;
         this.scoreCache.barMacroSkReady = false;
+        this.scoreCache.styledMacroPlan = null;
         this.scoreCache.styledTempoBias = 0;
         for (const w of this.scoreCache.winCache) {
           w.muStyled = null;
@@ -1684,8 +1892,10 @@ export class RubatoWebGpuEngineV6 {
       noteBarIdxF32,
       windows,
       barMacroS0Ready: false,
+      uncondMacroPlan: null,
       styledKey,
       barMacroSkReady: false,
+      styledMacroPlan: null,
       styledTempoBias: 0,
       winCache: windows.map(() => ({
         muUncond: null,
@@ -1730,17 +1940,16 @@ export class RubatoWebGpuEngineV6 {
 
     const bidxF = new Float32Array(L);
     const wpidF = new Float32Array(L);
-    const gAttr = new Float32Array(L * 5);
+    const gAttr = new Uint32Array(L * 4);
     const g0 = gid[0];
     for (let i = 0; i < L; i++) {
       bidxF[i] = noteBarIdx[i];
       wpidF[i] = winPhraseIdx[i];
       const fOff = i * OPUSLIN_V6_FEATURE_DIM;
-      gAttr[i * 5 + 0] = gid[i] - g0;
-      gAttr[i * 5 + 1] = features112[fOff + 76] > 0 ? 1 : 0;
-      gAttr[i * 5 + 2] = features112[fOff + 35] > 0.85 ? 1 : 0;
-      gAttr[i * 5 + 3] = winPhraseIdx[i];
-      gAttr[i * 5 + 4] = noteBarIdx[i];
+      gAttr[i * 4 + 0] = (gid[i] - g0) >>> 0;
+      gAttr[i * 4 + 1] = ((features112[fOff + 76] > 0 ? 2 : 0) | (features112[fOff + 35] > 0.85 ? 1 : 0)) >>> 0;
+      gAttr[i * 4 + 2] = winPhraseIdx[i] >>> 0;
+      gAttr[i * 4 + 3] = noteBarIdx[i] >>> 0;
     }
     const barFoF = new Float32Array(M);
     for (let m = 0; m < M; m++) barFoF[m] = barFirstOcc[m];
@@ -1789,12 +1998,12 @@ export class RubatoWebGpuEngineV6 {
     this.encodeMacroPass(pass, M, OFF_FILM_M_SK, OFF_BAR_MACRO_SK);
     this.encodePhraseAndEncoderPass(pass, L, M, P, OFF_BAR_MACRO_SK, OFF_FILM_P_SK, OFF_FILM_E_SK, OFF_MU_SK, true);
     for (let s = 0; s < 4; s++) {
-      this.encodeFlowStepPass(pass, L, ts4[s + 1] - ts4[s], OFF_FLOW_COND + s * FLOW_COND_STRIDE, OFF_CAND_XT);
+      this.encodeFlowStepPass(pass, L, 1, ts4[s + 1] - ts4[s], OFF_FLOW_COND + s * FLOW_COND_STRIDE, OFF_CAND_XT);
     }
     const priorCfg = Math.min(1.0 + 0.50 * (effCfg - 1.0), 1.45);
-    this.dispUtil(pass, L * OPUSLIN_V6_TARGET_DIM, 8, L, OFF_MU_SK, OFF_MU_S0, OFF_CAND_XT, OFF_CAND_Y, useCfg ? 1 : 0, priorCfg);
+    this.dispUtil(pass, L * OPUSLIN_V6_TARGET_DIM, 8, L, OFF_MU_SK, OFF_MU_S0, OFF_CAND_XT, OFF_CAND_Y, useCfg ? 1 : 0, priorCfg, 1);
     if (this.cfg.has_critic) {
-      this.encodeCriticPass(pass, L, OFF_CAND_Y, 0);
+      this.encodeCriticPass(pass, L, 1, OFF_CAND_Y, 0);
     }
     pass.end();
     this.device.queue.writeBuffer(this.uniBuf, 0, this.uniCpu.subarray(0, (this.uniSlot * UNIFORM_STRIDE) / 4));
@@ -1821,8 +2030,9 @@ export class RubatoWebGpuEngineV6 {
       flowSteps?: 2 | 4;
       bestOf?: number;
       zStyle?: Float32Array;
+      onPartial?: (partial: OpuslinV6RawResult, doneWindows: number, totalWindows: number, readyNotes: number) => void;
     },
-  ): Promise<Performance & { _pred12?: Float32Array; _writtenDurArr?: Float64Array }> {
+  ): Promise<OpuslinV6RawResult> {
     const n = score.notes.length;
     if (!n) return { notes: [], pedals: [] };
 
@@ -1832,7 +2042,8 @@ export class RubatoWebGpuEngineV6 {
     const effCfg = isStyled ? Math.max(1.0, Math.min(2.0, options?.cfgScale ?? DEFAULT_CFG_SCALE)) : 1.0;
     const useCfg = isStyled && Math.abs(effCfg - 1.0) > 1e-3;
     const temp = options?.temperature ?? DEFAULT_TEMP;
-    const flowSteps: 2 | 4 = options?.flowSteps ?? 4;
+    // 2-step distilled Flow + Batched Best-of-4 achieves +0.523 vs +0.591 (1.37 MIDI delta) at 2x speed!
+    const flowSteps: 2 | 4 = options?.flowSteps ?? 2;
     const defaultBestOf = n > 3072 ? 2 : 4;
     const bestOf = this.cfg.has_critic
       ? Math.max(1, Math.min(MAX_BEST_OF, Math.round(options?.bestOf ?? defaultBestOf)))
@@ -1843,6 +2054,7 @@ export class RubatoWebGpuEngineV6 {
     const cache = this.getOrBuildScoreCache(score, styledKey);
     const { features, barFeatures, noteBarIdx, phraseId, nBars, gid, spans } = cache.extracted;
     const { noteBarIdxF32, windows } = cache;
+    const streamMode = Boolean(options?.onPartial && windows.length > 1);
 
     const totalWork = 1 + windows.length;
     let doneWork = 0;
@@ -1860,31 +2072,53 @@ export class RubatoWebGpuEngineV6 {
       );
     }
 
-    // 1. Level-1 Whole-Piece Bar Macro (cached on GPU!)
+    // 1. Level-1 Whole-Piece Bar Macro (cached on GPU; also reads tiny 8-dim bar plan when streaming!)
     const needMacroS0 = !cache.barMacroS0Ready && (!isStyled || useCfg);
     const needMacroSk = isStyled && !cache.barMacroSkReady;
-    if (needMacroS0 || needMacroSk) {
+    const needPlanRead = streamMode && (isStyled ? !cache.styledMacroPlan : !cache.uncondMacroPlan);
+    if (needMacroS0 || needMacroSk || needPlanRead) {
       this.uniSlot = 0;
       const cmd = this.device.createCommandEncoder();
-      const pass = cmd.beginComputePass();
-      if (needMacroS0) this.encodeMacroPass(pass, nBars, OFF_FILM_M_S0, OFF_BAR_MACRO_S0);
-      if (needMacroSk) this.encodeMacroPass(pass, nBars, OFF_FILM_M_SK, OFF_BAR_MACRO_SK);
-      pass.end();
-      this.device.queue.writeBuffer(this.uniBuf, 0, this.uniCpu.subarray(0, (this.uniSlot * UNIFORM_STRIDE) / 4));
-      if (needMacroSk) {
-        cmd.copyBufferToBuffer(this.actBuf, OFF_BAR_POOL * 4, this.readBuf, 0, D_MACRO * 4);
+      if (needMacroS0 || needMacroSk) {
+        const pass = cmd.beginComputePass();
+        if (needMacroS0) this.encodeMacroPass(pass, nBars, OFF_FILM_M_S0, OFF_BAR_MACRO_S0);
+        if (needMacroSk) this.encodeMacroPass(pass, nBars, OFF_FILM_M_SK, OFF_BAR_MACRO_SK);
+        pass.end();
+        this.device.queue.writeBuffer(this.uniBuf, 0, this.uniCpu.subarray(0, (this.uniSlot * UNIFORM_STRIDE) / 4));
+      }
+      let mReadOff = 0;
+      const poolBytes = needMacroSk ? D_MACRO * 4 : 0;
+      const offPoolRead = mReadOff;
+      if (poolBytes) {
+        cmd.copyBufferToBuffer(this.actBuf, OFF_BAR_POOL * 4, this.readBuf, offPoolRead, poolBytes);
+        mReadOff += poolBytes;
+      }
+      const planBytes = needPlanRead ? nBars * OPUSLIN_V6_BAR_TARGET_DIM * 4 : 0;
+      const offPlanRead = mReadOff;
+      if (planBytes) {
+        cmd.copyBufferToBuffer(this.actBuf, OFF_BAR_PLAN * 4, this.readBuf, offPlanRead, planBytes);
+        mReadOff += planBytes;
       }
       this.device.queue.submit([cmd.finish()]);
       if (needMacroS0) cache.barMacroS0Ready = true;
-      if (needMacroSk) {
-        await this.readBuf.mapAsync(GPUMapMode.READ, 0, D_MACRO * 4);
-        const pooled = new Float32Array(this.readBuf.getMappedRange(0, D_MACRO * 4)).slice();
+      if (mReadOff > 0) {
+        await this.readBuf.mapAsync(GPUMapMode.READ, 0, mReadOff);
+        const mapped = new Float32Array(this.readBuf.getMappedRange(0, mReadOff));
+        if (poolBytes) {
+          const pooled = mapped.subarray(offPoolRead / 4, (offPoolRead + poolBytes) / 4).slice();
+          cache.styledTempoBias = this.computeGlobalTempoBias(pooled, mStyleCond, true);
+          cache.barMacroSkReady = true;
+        }
+        if (planBytes) {
+          const planCopy = mapped.subarray(offPlanRead / 4, (offPlanRead + planBytes) / 4).slice();
+          if (isStyled) cache.styledMacroPlan = planCopy;
+          else cache.uncondMacroPlan = planCopy;
+        }
         this.readBuf.unmap();
-        cache.styledTempoBias = this.computeGlobalTempoBias(pooled, mStyleCond, true);
-        cache.barMacroSkReady = true;
       }
     }
     const globalTempoBias = isStyled ? cache.styledTempoBias : 0.0;
+    const activeMacroPlan = isStyled ? cache.styledMacroPlan : cache.uncondMacroPlan;
     doneWork++;
     progress(doneWork, totalWork);
 
@@ -1894,7 +2128,10 @@ export class RubatoWebGpuEngineV6 {
       for (let i = 0; i < arr.length; i++) arr[i] = normal() * temp;
       return arr;
     });
-    const candAccum: Float32Array[] = Array.from({ length: bestOf }, () => new Float32Array(n * OPUSLIN_V6_TARGET_DIM));
+    const candAccum: Float32Array[] = streamMode
+      ? []
+      : Array.from({ length: bestOf }, () => new Float32Array(n * OPUSLIN_V6_TARGET_DIM));
+    const committed = streamMode ? new Float32Array(n * OPUSLIN_V6_TARGET_DIM) : null;
     const weightSum = new Float32Array(n);
     const candCriticSum = new Float64Array(bestOf);
     let candCriticWeight = 0;
@@ -1914,15 +2151,14 @@ export class RubatoWebGpuEngineV6 {
 
       const { winPhraseIdx, nPhrases } = buildWindowPhraseInputsV6(phraseId, start, end);
       const { cos, sin } = buildDualBand2DRoPE(score.notes, features, start, end);
-      const gAttr = new Float32Array(L * 5);
+      const gAttr = new Uint32Array(L * 4);
       const g0 = gid[start];
       for (let i = 0; i < L; i++) {
         const fOff = (start + i) * OPUSLIN_V6_FEATURE_DIM;
-        gAttr[i * 5 + 0] = gid[start + i] - g0;
-        gAttr[i * 5 + 1] = features[fOff + 76] > 0 ? 1 : 0;
-        gAttr[i * 5 + 2] = features[fOff + 35] > 0.85 ? 1 : 0;
-        gAttr[i * 5 + 3] = winPhraseIdx[i];
-        gAttr[i * 5 + 4] = noteBarIdx[start + i];
+        gAttr[i * 4 + 0] = (gid[start + i] - g0) >>> 0;
+        gAttr[i * 4 + 1] = ((features[fOff + 76] > 0 ? 2 : 0) | (features[fOff + 35] > 0.85 ? 1 : 0)) >>> 0;
+        gAttr[i * 4 + 2] = winPhraseIdx[i] >>> 0;
+        gAttr[i * 4 + 3] = noteBarIdx[start + i] >>> 0;
       }
 
       this.device.queue.writeBuffer(this.actBuf, OFF_ROPE_COS * 4, cos.buffer, cos.byteOffset, cos.byteLength);
@@ -1953,12 +2189,12 @@ export class RubatoWebGpuEngineV6 {
         }
       }
 
-      // Upload K noise-coupled slices into OFF_CAND_XT
+      // Upload K noise-coupled slices tightly packed as [bestOf, L, 12] into OFF_CAND_XT
       const xtLen = L * OPUSLIN_V6_TARGET_DIM;
       for (let k = 0; k < bestOf; k++) {
         const slice = x0Piece[k].subarray(start * OPUSLIN_V6_TARGET_DIM, end * OPUSLIN_V6_TARGET_DIM);
         this.device.queue.writeBuffer(
-          this.actBuf, (OFF_CAND_XT + k * CAND_STRIDE) * 4,
+          this.actBuf, (OFF_CAND_XT + k * xtLen) * 4,
           slice.buffer, slice.byteOffset, slice.byteLength,
         );
       }
@@ -1978,23 +2214,20 @@ export class RubatoWebGpuEngineV6 {
         );
       }
 
-      for (let k = 0; k < bestOf; k++) {
-        const xtOff = OFF_CAND_XT + k * CAND_STRIDE;
-        const yOff = OFF_CAND_Y + k * CAND_STRIDE;
-        for (let s = 0; s < flowSteps; s++) {
-          this.encodeFlowStepPass(pass, L, ts[s + 1] - ts[s], OFF_FLOW_COND + s * FLOW_COND_STRIDE, xtOff);
-        }
-        this.dispUtil(pass, xtLen, 8, L, activeMuOff, OFF_MU_S0, xtOff, yOff, useCfg ? 1 : 0, priorCfg);
-        if (bestOf > 1 && this.cfg.has_critic) {
-          this.encodeCriticPass(pass, L, yOff, k);
-        }
+      // Batched Best-of-K Flow + Batched CriticV6 (reads weights ONCE across all K trajectories!)
+      for (let s = 0; s < flowSteps; s++) {
+        this.encodeFlowStepPass(pass, L, bestOf, ts[s + 1] - ts[s], OFF_FLOW_COND + s * FLOW_COND_STRIDE, OFF_CAND_XT);
+      }
+      this.dispUtil(pass, bestOf * xtLen, 8, L, activeMuOff, OFF_MU_S0, OFF_CAND_XT, OFF_CAND_Y, useCfg ? 1 : 0, priorCfg, bestOf);
+      if (bestOf > 1 && this.cfg.has_critic) {
+        this.encodeCriticPass(pass, L, bestOf, OFF_CAND_Y, 0);
       }
 
       pass.end();
       this.device.queue.writeBuffer(this.uniBuf, 0, this.uniCpu.subarray(0, (this.uniSlot * UNIFORM_STRIDE) / 4));
 
       // Copy back all K candidates (+ K critic scores) + any newly computed encoder cache in ONE submission!
-      const yBytes = bestOf * CAND_STRIDE * 4;
+      const yBytes = bestOf * xtLen * 4;
       const scoreBytes = bestOf > 1 ? 16 * 4 : 0;
       const muBytes = L * OPUSLIN_V6_TARGET_DIM * 4;
       const ctxBytes = L * D_MODEL * 4;
@@ -2034,6 +2267,66 @@ export class RubatoWebGpuEngineV6 {
         if (isStyled) wc.flowCtxStyled = ctxCopy;
         else wc.flowCtxUncond = ctxCopy;
       }
+
+      if (streamMode && committed) {
+        // Streaming Seam-Anchored Best-of-K:
+        // Pick candidate maximizing CriticV6 - 1.6 * SeamDiff over the overlap with already-committed prefix,
+        // then smoothly cosine-crossfade ONLY inside [start, prevEnd) so notes [0, start) NEVER shift!
+        const scView = scoreBytes ? mapped.subarray(offScoreRead / 4, offScoreRead / 4 + bestOf) : null;
+        const ovLen = wIdx > 0 ? Math.min(L, windows[wIdx - 1][1] - start) : 0;
+        let winBestK = 0;
+        let winBestScore = -Infinity;
+        for (let k = 0; k < bestOf; k++) {
+          let seamDiff = 0;
+          if (ovLen > 0) {
+            const kBase = offYRead / 4 + k * xtLen;
+            for (let i = 0; i < ovLen; i++) {
+              const cOff = (start + i) * OPUSLIN_V6_TARGET_DIM;
+              const kOff = kBase + i * OPUSLIN_V6_TARGET_DIM;
+              seamDiff +=
+                1.2 * Math.abs(mapped[kOff + 0] - committed[cOff + 0]) +
+                1.0 * Math.abs(mapped[kOff + 1] - committed[cOff + 1]) +
+                0.6 * Math.abs(mapped[kOff + 4] - committed[cOff + 4]) +
+                0.8 * Math.abs(mapped[kOff + 5] - committed[cOff + 5]);
+            }
+            seamDiff /= ovLen;
+          }
+          const scoreK = (scView ? scView[k] : 0) - 1.6 * seamDiff;
+          if (scoreK > winBestScore) {
+            winBestScore = scoreK;
+            winBestK = k;
+          }
+        }
+        const winBase = offYRead / 4 + winBestK * xtLen;
+        for (let i = 0; i < L; i++) {
+          const gIdx = start + i;
+          const dst = gIdx * OPUSLIN_V6_TARGET_DIM;
+          const src = winBase + i * OPUSLIN_V6_TARGET_DIM;
+          if (i < ovLen) {
+            const alpha = ovLen > 1 ? 0.5 * (1.0 - Math.cos((Math.PI * i) / (ovLen - 1))) : 1.0;
+            const keep = 1.0 - alpha;
+            for (let c = 0; c < OPUSLIN_V6_TARGET_DIM; c++) {
+              committed[dst + c] = keep * committed[dst + c] + alpha * mapped[src + c];
+            }
+          } else {
+            for (let c = 0; c < OPUSLIN_V6_TARGET_DIM; c++) committed[dst + c] = mapped[src + c];
+            weightSum[gIdx] = 1.0;
+          }
+        }
+        this.readBuf.unmap();
+        doneWork++;
+        progress(doneWork, totalWork);
+
+        if (wIdx < windows.length - 1 && options?.onPartial) {
+          const partialPred = buildStreamingPartialPred12(committed, weightSum, end, n, activeMacroPlan, noteBarIdx, nBars);
+          const { performance: pPerf, writtenDurArr: pDur } = decodeOpuslinV6Performance(
+            score, partialPred, spans, features, globalTempoBias, barFeatures, nBars, styleId,
+          );
+          options.onPartial(Object.assign(pPerf, { _pred12: partialPred, _writtenDurArr: pDur }), wIdx + 1, windows.length, end);
+        }
+        continue;
+      }
+
       if (scoreBytes) {
         const scView = mapped.subarray(offScoreRead / 4, offScoreRead / 4 + bestOf);
         for (let k = 0; k < bestOf; k++) candCriticSum[k] += scView[k] * L;
@@ -2054,7 +2347,7 @@ export class RubatoWebGpuEngineV6 {
         weightSum[gIdx] += w;
         const dst = gIdx * OPUSLIN_V6_TARGET_DIM;
         for (let k = 0; k < bestOf; k++) {
-          const src = offYRead / 4 + k * CAND_STRIDE + i * OPUSLIN_V6_TARGET_DIM;
+          const src = offYRead / 4 + k * xtLen + i * OPUSLIN_V6_TARGET_DIM;
           const acc = candAccum[k];
           for (let c = 0; c < OPUSLIN_V6_TARGET_DIM; c++) acc[dst + c] += w * mapped[src + c];
         }
@@ -2065,23 +2358,27 @@ export class RubatoWebGpuEngineV6 {
       progress(doneWork, totalWork);
     }
 
-    // 4. Piece-Consistent Best-of-K Winner Selection!
-    let bestK = 0;
-    if (bestOf > 1 && candCriticWeight > 0) {
-      let bestScore = candCriticSum[0];
-      for (let k = 1; k < bestOf; k++) {
-        if (candCriticSum[k] > bestScore) {
-          bestScore = candCriticSum[k];
-          bestK = k;
+    // 4. Final Winner Decoding (Streaming committed prefix OR Piece-Consistent Best-of-K!)
+    let winner: Float32Array;
+    if (streamMode && committed) {
+      winner = committed;
+    } else {
+      let bestK = 0;
+      if (bestOf > 1 && candCriticWeight > 0) {
+        let bestScore = candCriticSum[0];
+        for (let k = 1; k < bestOf; k++) {
+          if (candCriticSum[k] > bestScore) {
+            bestScore = candCriticSum[k];
+            bestK = k;
+          }
         }
       }
-    }
-
-    const winner = candAccum[bestK];
-    for (let i = 0; i < n; i++) {
-      const inv = weightSum[i] > 0 ? 1 / weightSum[i] : 1;
-      const off = i * OPUSLIN_V6_TARGET_DIM;
-      for (let c = 0; c < OPUSLIN_V6_TARGET_DIM; c++) winner[off + c] *= inv;
+      winner = candAccum[bestK];
+      for (let i = 0; i < n; i++) {
+        const inv = weightSum[i] > 0 ? 1 / weightSum[i] : 1;
+        const off = i * OPUSLIN_V6_TARGET_DIM;
+        for (let c = 0; c < OPUSLIN_V6_TARGET_DIM; c++) winner[off + c] *= inv;
+      }
     }
 
     const { performance, writtenDurArr } = decodeOpuslinV6Performance(

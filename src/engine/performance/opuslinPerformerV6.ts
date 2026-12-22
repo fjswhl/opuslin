@@ -39,6 +39,8 @@ export interface OpuslinV6Options {
   temperature?: number;
   /** Optional continuous 32-D style latent override (e.g. interpolated master blend). */
   zStyle?: Float32Array;
+  /** Optional streaming callback invoked as each window finishes on multi-window pieces. */
+  onPartial?: (partial: OpuslinV6RawResult, doneWindows: number, totalWindows: number, readyNotes: number) => void;
 }
 
 export const OPUSLIN_V6_FEATURE_DIM = 112;
@@ -58,7 +60,7 @@ export const OPUSLIN_V6_MAX_BARS = OPUSLIN_V4_MAX_BARS; // 1024
 export const OPUSLIN_V6_MAX_PHRASES = 1024;
 export const OPUSLIN_V6_MAX_WIN_PHRASES = 64;
 export const OPUSLIN_V6_WINDOW_LEN = OPUSLIN_V4_WINDOW_LEN; // 1024
-export const OPUSLIN_V6_WINDOW_STRIDE = 512;
+export const OPUSLIN_V6_WINDOW_STRIDE = 768; // 256-note (~16-30 bar) smooth cosine overlap
 export const OPUSLIN_V6_NUM_STYLES = OPUSLIN_V4_NUM_STYLES; // 16
 
 // [0:vel, 1:log_tempo, 2:hand_async, 3:chord_roll, 4:art, 5:ped_hold, 6:ped_chg,
@@ -1395,6 +1397,48 @@ function getOrBuildScoreV6Cache(score: ModelScore, styledKey: string): ScoreV6Ca
  * Run OpuslinRubato v6 (WASM / ONNX Runtime) with fused Level-2+3 Phrase+Encoder,
  * 2-step dual-speed CFG-distilled Flow Head, and piece-wide noise-coupled window stitching!
  */
+/**
+ * Build a complete N-note `pred12` array for streaming playback after `readyNotes`
+ * have been predicted: uses the finalized neural predictions for `[0, readyNotes)` and
+ * Level-1 Whole-Piece Bar Macro's predicted velocity/tempo/pedal contour for the tail
+ * `[readyNotes, N)` so total duration and score-following geometry are accurate from ms 1!
+ */
+export function buildStreamingPartialPred12(
+  accum: Float32Array,
+  weightSum: Float32Array,
+  readyNotes: number,
+  n: number,
+  macroPlan: Float32Array | null,
+  noteBarIdx: ArrayLike<number>,
+  nBars: number,
+): Float32Array {
+  const out = new Float32Array(n * OPUSLIN_V6_TARGET_DIM);
+  const lim = Math.min(n, readyNotes);
+  for (let i = 0; i < lim; i++) {
+    const inv = weightSum[i] > 0 ? 1 / weightSum[i] : 1;
+    const off = i * OPUSLIN_V6_TARGET_DIM;
+    for (let c = 0; c < OPUSLIN_V6_TARGET_DIM; c++) out[off + c] = accum[off + c] * inv;
+  }
+  const lastOff = Math.max(0, lim - 1) * OPUSLIN_V6_TARGET_DIM;
+  const fallbackVel = lim > 0 ? out[lastOff] : 0;
+  const fallbackTmp = lim > 0 ? out[lastOff + 1] : 0;
+  for (let i = lim; i < n; i++) {
+    const off = i * OPUSLIN_V6_TARGET_DIM;
+    if (macroPlan && nBars > 0) {
+      const b = Math.max(0, Math.min(nBars - 1, noteBarIdx[i]));
+      const mOff = b * OPUSLIN_V6_BAR_TARGET_DIM;
+      out[off + 0] = macroPlan[mOff + 0]; // bar velocity
+      out[off + 1] = macroPlan[mOff + 1]; // bar log-tempo
+      out[off + 5] = clamp(macroPlan[mOff + 2], 0, 1); // bar pedal hold
+    } else {
+      out[off + 0] = fallbackVel;
+      out[off + 1] = fallbackTmp;
+    }
+    out[off + 8] = 0.5; // neutral pedal catch delay
+  }
+  return out;
+}
+
 export async function opuslinPerformerV6(
   score: ModelScore,
   run: Run,
@@ -1624,6 +1668,15 @@ export async function opuslinPerformerV6(
           else if (c === 11) val = clamp(val, -1.0, 1.0);
           accum[dst + c] += w * val;
         }
+      }
+
+      // Emit progressive streaming take after Window 0 (and each intermediate window) on long pieces!
+      if (options.onPartial && windows.length > 1 && wIdx < windows.length - 1) {
+        const partialPred = buildStreamingPartialPred12(accum, weightSum, end, n, activeMacroPlan, noteBarIdx, nBars);
+        const { performance: pPerf, writtenDurArr: pDur } = decodeOpuslinV6Performance(
+          score, partialPred, spans, features, activeTempoBias, barFeatures, nBars, styleId,
+        );
+        options.onPartial(Object.assign(pPerf, { _pred12: partialPred, _writtenDurArr: pDur }), wIdx + 1, windows.length, end);
       }
     }
   } finally {

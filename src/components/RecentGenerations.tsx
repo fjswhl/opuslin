@@ -4,7 +4,7 @@ import { ArrowUpRight, History } from 'lucide-react';
 import { display, t, useLocale } from '../i18n';
 import { navigate } from '../navigation';
 import { formatTakeModelLabel } from '../engine/performance/rubatoStyles';
-import { listGenerations, type HistoryEntry } from '../store/generationHistory';
+import type { HistoryEntry } from '../store/generationHistory';
 import { fmtTime, useStudioStore } from '../store/useStudioStore';
 
 export function RecentGenerations({ hasSession, search = '' }: { hasSession: boolean; search?: string }) {
@@ -20,6 +20,7 @@ export function RecentGenerations({ hasSession, search = '' }: { hasSession: boo
     async function refresh() {
       const request = ++revision;
       try {
+        const { listGenerations } = await import('../store/generationHistory');
         const rows = await listGenerations();
         if (request === revision) {
           setEntries(rows);
@@ -75,7 +76,10 @@ export function RecentGenerations({ hasSession, search = '' }: { hasSession: boo
                         setOpen(false);
                         navigate('/studio');
                         window.scrollTo(0, 0);
-                      } else setEntries(await listGenerations().catch(() => entries));
+                      } else {
+                        const { listGenerations } = await import('../store/generationHistory');
+                        setEntries(await listGenerations().catch(() => entries));
+                      }
                     }}
                   >
                     <span>

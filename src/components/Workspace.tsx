@@ -90,7 +90,7 @@ export default function Workspace({
       )
         return;
       const st = useStudioStore.getState();
-      if (st.scoreMidi && !st.busy) {
+      if (st.scoreMidi && (!st.busy || st.streamingReady)) {
         e.preventDefault();
         st.togglePlay();
       }

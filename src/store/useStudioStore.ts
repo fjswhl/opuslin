@@ -48,7 +48,6 @@ import { useScoreStore } from './useScoreStore';
 import { lilypondEngine, pianoPlayer } from '../engine/instances';
 import { importedSheetLoader } from '../engine/importedSheet';
 import { parseDirectScoreFile, isDirectScoreFile } from '../engine/scoreFormat';
-import { rememberGeneration, getGeneration, getGenerationPages, storeGenerationPages } from './generationHistory';
 
 import type { SavedNotation } from '../engine/savedNotation';
 import { readFollowScore } from '../engine/followScore';
@@ -203,6 +202,7 @@ export interface StudioState {
 
   // Pipeline execution
   busy: boolean;
+  streamingReady: boolean;
   progressMsg: DisplayText;
   progressPct: number;
   errorMsg: DisplayText;
@@ -253,6 +253,7 @@ export interface StudioState {
   setResonanceAmount: (v: number) => void;
 
   runFullPipeline: () => Promise<void>;
+  patchActivePerformance: (performance: Performance, readyNotes?: number) => void;
   selectTake: (id: string, fromSec?: number) => void;
   selectTrack: (track: TrackKey, fromSec?: number) => void;
   getActiveTrackData: () => { notes: SimpleNote[]; duration: number };
@@ -314,6 +315,7 @@ export const useStudioStore = create<StudioState>((set, get) => {
 
   const remember = async (takes: TakeRecord[]) => {
     try {
+      const { rememberGeneration } = await import('./generationHistory');
       await rememberGeneration(get(), takes);
       set({ historyWarning: '' });
       window.dispatchEvent(new Event('pianora:history'));
@@ -521,6 +523,7 @@ export const useStudioStore = create<StudioState>((set, get) => {
       if (previous.busy || previous.liveActive || previous.exportingWav) return false;
       set({ busy: true, errorMsg: '', progressMsg: message("正在打开演奏…") });
       try {
+        const { getGeneration, getGenerationPages, storeGenerationPages } = await import('./generationHistory');
         const saved = await getGeneration(id);
         if (!saved) throw new LocalizedError("这条生成记录已不可用。");
         const { score, mixer, staves, holds, ...session } = saved;
@@ -605,6 +608,22 @@ export const useStudioStore = create<StudioState>((set, get) => {
         pianoPlayer.hotReplaceNotes(notes, duration, warp);
       }
     },
+    patchActivePerformance: (performance, readyNotes) => {
+      const st = get();
+      const tk = st.takes.find((t) => t.id === st.activeTakeId);
+      if (!tk?.virtuoso || !st.scoreMidi || tk.finalMidi) return;
+      const rendered = renderTake(
+        performance, tk.seed, st.scoreMidi, st.rawAnnotations, st.arpMs, st.ornaments, tk.virtuoso.style,
+      );
+      set({ takes: st.takes.map((t) => (t.id === tk.id ? { ...t, ...rendered } : t)) });
+      if (st.activeTrack === 'final_restored' && !st.liveActive) {
+        const safeSec =
+          readyNotes !== undefined && readyNotes > 256
+            ? performance.notes[Math.min(performance.notes.length - 1, readyNotes - 256)]?.s
+            : undefined;
+        pianoPlayer.hotReplaceNotes(rendered.restoredNotes, rendered.restoredDuration, undefined, safeSec);
+      }
+    },
     saveInterpretation: async () => {
       const st=get();
       const tk=st.takes.find(t=>t.id===st.activeTakeId);
@@ -625,6 +644,7 @@ export const useStudioStore = create<StudioState>((set, get) => {
     arpMs: defaultArpeggioMs,
 
     busy: false,
+    streamingReady: false,
     progressMsg: '',
     progressPct: 0,
     errorMsg: '',
@@ -850,6 +870,7 @@ export const useStudioStore = create<StudioState>((set, get) => {
       pianoPlayer.stop(true);
       set({
         busy: true,
+        streamingReady: false,
         isPlaying: false,
         errorMsg: '',
         progressMsg: imported ? message("准备解析 {0} 乐谱并加载 AI 引擎...", imported.kind.toUpperCase()) : message("准备编译乐谱..."),
@@ -940,10 +961,35 @@ export const useStudioStore = create<StudioState>((set, get) => {
         );
         const generated = [];
         const backends = new Set<string>();
+        let streamedTakeId = '';
+        const makeRubatoTake = (id: string, idx: number, sd: number, perf: Performance): TakeRecord => {
+          const styleId = modelId === 'rubato' ? st.rubatoStyleId : undefined;
+          const styleProfile = styleId ? getRubatoStyle(styleId) : undefined;
+          return {
+            id,
+            model: modelId,
+            rubatoStyleId: styleId,
+            rubatoCfgScale: modelId === 'rubato' ? st.rubatoCfgScale : undefined,
+            label: styleProfile
+              ? message('{0} · {1} #{2} (Seed {3})', modelNames[modelId], () => t(styleProfile.shortKey), idx + 1, sd)
+              : `${modelNames[modelId]} #${idx + 1} (Seed ${sd})`,
+            seed: sd,
+            ...renderTake(
+              perf,
+              sd,
+              compiled.scoreMidi,
+              compiled.rawAnnotations,
+              st.arpMs,
+              compiled.ornaments,
+              supportsLiveInterpretation(modelId) ? st.virtuosoStyle : undefined,
+            ),
+          };
+        };
         for (let b = 0; b < batchCount; b++) {
           const sd = seed + b;
           if (input && modelId !== 'pianoflow') {
             controller.signal.throwIfAborted();
+            const canStreamTake = batchCount === 1 && modelId === 'rubato';
             const performance = await renderLocal({
               model: modelId,
               score: input,
@@ -961,7 +1007,49 @@ export const useStudioStore = create<StudioState>((set, get) => {
                 progressPct: 20 + 75 * (b + takeFraction) / batchCount,
                 stages: { ...s.stages, st3: { status: 'active', stat: status } },
               }));
-            }, controller.signal, !backends.has('WASM'));
+            }, controller.signal, !backends.has('WASM'), canStreamTake
+              ? (partialPerf, _doneW, _totalW, readyNotes) => {
+                  if (controller.signal.aborted) return;
+                  if (!streamedTakeId) {
+                    const totalBarsP = input.notes.reduce((max, n) => Math.max(max, n.bar + 1), 1);
+                    const scoreNotesP = playOrnaments(input.notes, compiled.ornaments);
+                    const scoreDurP = scoreNotesP.reduce((end, n) => Math.max(end, n.s + n.d), 0);
+                    const take0 = makeRubatoTake(`take_${Date.now()}_0`, 0, sd, partialPerf);
+                    streamedTakeId = take0.id;
+                    set({
+                      savedNotation: null,
+                      pieceId: score.selectedPreset?.id === score.selectedPresetId ? score.selectedPresetId : undefined,
+                      performanceSource: edition?.source ?? score.originalFile ?? new File([lyCode], score.selectedPresetId + '.ly'),
+                      performanceTitle: st.pieceId && score.selectedPresetId === st.pieceId ? st.performanceTitle
+                        : imported ? () => imported.title
+                        : lyCode.match(/^\s*title\s*=\s*"([^"\n]+)"/m)?.[1] || message('自定义乐谱'),
+                      scoreMidi: compiled.scoreMidi,
+                      ornaments: compiled.ornaments,
+                      writtenChords: compiled.writtenChords,
+                      scoreNotes: scoreNotesP,
+                      scoreDuration: scoreDurP,
+                      ortReady: true,
+                      ortStatus: modelNames[modelId] + ' · ' + partialPerf.backend,
+                      rawAnnotations: compiled.rawAnnotations,
+                      midiNotation: imported?.kind === 'midi',
+                      autoShowSheet: false,
+                      suppressMissingOriginal: false,
+                      isMultiInstrument: false,
+                      loadSheetPages: compiled.loadPages,
+                      totalBars: totalBarsP,
+                      cues: defaultCuesForBars(totalBarsP),
+                      takes: [take0],
+                      activeTakeId: take0.id,
+                      activeTrack: 'final_restored',
+                      streamingReady: true,
+                    });
+                    pianoPlayer.setTrack(take0.restoredNotes, take0.restoredDuration);
+                    pianoPlayer.seek(0);
+                  } else if (get().activeTakeId === streamedTakeId) {
+                    get().patchActivePerformance(partialPerf, readyNotes);
+                  }
+                }
+              : undefined);
             backends.add(performance.backend);
             generated.push({ seed: sd, performance });
             continue;
@@ -1017,32 +1105,15 @@ export const useStudioStore = create<StudioState>((set, get) => {
         });
 
         const takes: TakeRecord[] = generated.map((item, idx) => {
-          const id = `take_${Date.now()}_${idx}`;
+          const id = idx === 0 && streamedTakeId ? streamedTakeId : `take_${Date.now()}_${idx}`;
           if (item.out) return buildTake(id, message("#{0} 演奏 (Seed {1})", idx + 1, item.seed), item.seed, item.out.perfState);
-          const styleId = modelId === 'rubato' ? st.rubatoStyleId : undefined;
-          const styleProfile = styleId ? getRubatoStyle(styleId) : undefined;
-          return {
-            id,
-            model: modelId,
-            rubatoStyleId: styleId,
-            rubatoCfgScale: modelId === 'rubato' ? st.rubatoCfgScale : undefined,
-            label: styleProfile
-              ? message('{0} · {1} #{2} (Seed {3})', modelNames[modelId], () => t(styleProfile.shortKey), idx + 1, item.seed)
-              : `${modelNames[modelId]} #${idx+1} (Seed ${item.seed})`,
-            seed: item.seed,
-            ...renderTake(
-              item.performance,
-              item.seed,
-              compiled.scoreMidi,
-              compiled.rawAnnotations,
-              st.arpMs,
-              compiled.ornaments,
-              supportsLiveInterpretation(modelId) ? st.virtuosoStyle : undefined,
-            ),
-          };
+          return makeRubatoTake(id, idx, item.seed, item.performance);
         });
         const dt4 = (performance.now() - t4).toFixed(1);
 
+        const preserveStreamPos = Boolean(
+          streamedTakeId && get().activeTakeId === streamedTakeId && (get().isPlaying || pianoPlayer.getCurrentTime() > 0.05),
+        );
         set((s) => ({
           takes,
           activeTakeId: takes[0].id,
@@ -1056,8 +1127,12 @@ export const useStudioStore = create<StudioState>((set, get) => {
           progressPct: 100,
         }));
 
-        pianoPlayer.setTrack(takes[0].restoredNotes, takes[0].restoredDuration);
-        pianoPlayer.seek(0);
+        if (preserveStreamPos) {
+          pianoPlayer.hotReplaceNotes(takes[0].restoredNotes, takes[0].restoredDuration, undefined, takes[0].restoredDuration);
+        } else {
+          pianoPlayer.setTrack(takes[0].restoredNotes, takes[0].restoredDuration);
+          pianoPlayer.seek(0);
+        }
         trackPerformanceGenerated({
           model: modelId,
           trigger: 'manual',
@@ -1087,7 +1162,7 @@ export const useStudioStore = create<StudioState>((set, get) => {
         }));
       } finally {
         generationController = null;
-        set({ busy: false });
+        set({ busy: false, streamingReady: false });
       }
     },
 
