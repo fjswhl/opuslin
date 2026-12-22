@@ -1,0 +1,320 @@
+{
+  "origin": "https://opuslin.uk",
+  "verifiedAt": "2026-12-23",
+  "batch": "6a",
+  "r2UploadRun": "51130189322",
+  "deployRun": "51131705350",
+  "commit": "0421d37",
+  "apiAndR2": {
+    "expected": 15,
+    "verified": 15,
+    "failed": [],
+    "totalBytes": 269630,
+    "scores": [
+      {
+        "id": "gershwin_prelude_1",
+        "bytes": 9897,
+        "sha256": "52f3db9bff12ebb2099203858246088ffc0444037d9dc5400e4ef82d3ac5bd30",
+        "url": "/api/catalog/files/52f3db9bff12ebb2099203858246088ffc0444037d9dc5400e4ef82d3ac5bd30.ly"
+      },
+      {
+        "id": "gershwin_prelude_2",
+        "bytes": 10447,
+        "sha256": "752a28351111a60b34f60d23261428d32cc79ec85304a2f5ab5766d7e6c68579",
+        "url": "/api/catalog/files/752a28351111a60b34f60d23261428d32cc79ec85304a2f5ab5766d7e6c68579.ly"
+      },
+      {
+        "id": "gershwin_prelude_3",
+        "bytes": 14694,
+        "sha256": "942138ecf0dc35ca26604f56ef48928c8e403b893b9b0a46f8b778b7aab41cd3",
+        "url": "/api/catalog/files/942138ecf0dc35ca26604f56ef48928c8e403b893b9b0a46f8b778b7aab41cd3.ly"
+      },
+      {
+        "id": "mendelssohn_op72_1",
+        "bytes": 5326,
+        "sha256": "d77c6912e192c68b9e3cbf284257a121b5ea9dc3d60537edae15687b9d0abfa7",
+        "url": "/api/catalog/files/d77c6912e192c68b9e3cbf284257a121b5ea9dc3d60537edae15687b9d0abfa7.ly"
+      },
+      {
+        "id": "mendelssohn_op72_2",
+        "bytes": 6882,
+        "sha256": "6db71709093543a077ff5a7530b7b74826eb4d167105688f8eb890ab1248062a",
+        "url": "/api/catalog/files/6db71709093543a077ff5a7530b7b74826eb4d167105688f8eb890ab1248062a.ly"
+      },
+      {
+        "id": "mendelssohn_op72_3",
+        "bytes": 5682,
+        "sha256": "58dc90999630960a84a7aeae4b70eef5ca6f40e860bd34518df189d3fa613730",
+        "url": "/api/catalog/files/58dc90999630960a84a7aeae4b70eef5ca6f40e860bd34518df189d3fa613730.ly"
+      },
+      {
+        "id": "mendelssohn_op72_4",
+        "bytes": 7521,
+        "sha256": "bbfd3fb9edefad6a3507f5dfb8f2dd07fa65e61b4a20d915a86c12fd159db1d2",
+        "url": "/api/catalog/files/bbfd3fb9edefad6a3507f5dfb8f2dd07fa65e61b4a20d915a86c12fd159db1d2.ly"
+      },
+      {
+        "id": "mendelssohn_op72_5",
+        "bytes": 9340,
+        "sha256": "de2b6dbea30391cb21648fa71bb53ae85289450ef7523c3a810020422399ec7a",
+        "url": "/api/catalog/files/de2b6dbea30391cb21648fa71bb53ae85289450ef7523c3a810020422399ec7a.ly"
+      },
+      {
+        "id": "mendelssohn_op72_6",
+        "bytes": 10027,
+        "sha256": "f2a588c09b279ab50ce8fc0fc3d2e7d383914d348916cd6989fd90ea374f4ce4",
+        "url": "/api/catalog/files/f2a588c09b279ab50ce8fc0fc3d2e7d383914d348916cd6989fd90ea374f4ce4.ly"
+      },
+      {
+        "id": "brahms_op119_1",
+        "bytes": 20811,
+        "sha256": "3a5b716e452112f989efd613ce1f97240b5348bf670d85188f6de91d85332b18",
+        "url": "/api/catalog/files/3a5b716e452112f989efd613ce1f97240b5348bf670d85188f6de91d85332b18.ly"
+      },
+      {
+        "id": "brahms_op119_2",
+        "bytes": 26510,
+        "sha256": "a460d34d55b97fd6b9422b31d11f014c948035d7cab64d67d39ac11bb7159a11",
+        "url": "/api/catalog/files/a460d34d55b97fd6b9422b31d11f014c948035d7cab64d67d39ac11bb7159a11.ly"
+      },
+      {
+        "id": "brahms_op119_3",
+        "bytes": 16324,
+        "sha256": "8535032c75db614f3d747b1a69f310155294415cb58421c553ce7b06f897e7f8",
+        "url": "/api/catalog/files/8535032c75db614f3d747b1a69f310155294415cb58421c553ce7b06f897e7f8.ly"
+      },
+      {
+        "id": "brahms_op119_4",
+        "bytes": 40366,
+        "sha256": "51681c815efb5cf06602362c0eccc659536d8b2dc68f0ddfab9dbd943720f6ae",
+        "url": "/api/catalog/files/51681c815efb5cf06602362c0eccc659536d8b2dc68f0ddfab9dbd943720f6ae.ly"
+      },
+      {
+        "id": "schumann_op18_arabeske",
+        "bytes": 30673,
+        "sha256": "1280269b989c1f95949df6f898fce71970b3cab64b08a07a0bef482ce29e8f8f",
+        "url": "/api/catalog/files/1280269b989c1f95949df6f898fce71970b3cab64b08a07a0bef482ce29e8f8f.ly"
+      },
+      {
+        "id": "rachmaninoff_op39_1",
+        "bytes": 55130,
+        "sha256": "0df00b70712cc7f91fe081913f276060595662b135eec550eaeb64a52c6512db",
+        "url": "/api/catalog/files/0df00b70712cc7f91fe081913f276060595662b135eec550eaeb64a52c6512db.mxl"
+      }
+    ]
+  },
+  "liveSite": {
+    "searches": {
+      "格什温": {
+        "expectHref": "/albums/gershwin-a04cfa7be4fb",
+        "found": true
+      },
+      "勃拉姆斯 119": {
+        "expectHref": "/albums/brahms-f6adabfb5a9a",
+        "found": true
+      },
+      "门德尔松 儿童小品": {
+        "expectHref": "/albums/mendelssohn-9c2dd7f9d0a2",
+        "found": true
+      },
+      "舒曼 阿拉伯风格曲": {
+        "expectHref": "/albums/schumann-a938f33ad0e7",
+        "found": true
+      },
+      "阿尔贝尼兹 西班牙组曲": {
+        "expectHref": "/albums/albeniz-9fc73077dfeb",
+        "found": true
+      },
+      "勃拉姆斯 117": {
+        "expectHref": "/albums/brahms-dd1ae5fd939f",
+        "found": true
+      },
+      "勃拉姆斯 76": {
+        "expectHref": "/albums/brahms-f7ab7ac8b6c2",
+        "found": true
+      }
+    },
+    "albums": {
+      "gershwin-a04cfa7be4fb": {
+        "h1": "三首钢琴前奏曲",
+        "composer": "格什温",
+        "tracks": 3,
+        "gaps": 0,
+        "hasLateCycle": false,
+        "expected": 3,
+        "ok": true
+      },
+      "brahms-f6adabfb5a9a": {
+        "h1": "四首钢琴小品 · Op. 119",
+        "composer": "勃拉姆斯",
+        "tracks": 4,
+        "gaps": 0,
+        "hasLateCycle": true,
+        "expected": 4,
+        "ok": true
+      },
+      "mendelssohn-9c2dd7f9d0a2": {
+        "h1": "六首儿童小品 · Op. 72",
+        "composer": "门德尔松",
+        "tracks": 6,
+        "gaps": 0,
+        "hasLateCycle": false,
+        "expected": 6,
+        "ok": true
+      },
+      "schumann-a938f33ad0e7": {
+        "h1": "C 大调阿拉伯风格曲 · Op. 18",
+        "composer": "舒曼",
+        "tracks": 1,
+        "gaps": 0,
+        "hasLateCycle": false,
+        "expected": 1,
+        "ok": true
+      },
+      "rachmaninoff-4c2c17b91fe2": {
+        "h1": "音画练习曲 · Op. 39",
+        "composer": "拉赫玛尼诺夫",
+        "tracks": 2,
+        "gaps": 0,
+        "hasLateCycle": false,
+        "expected": 2,
+        "ok": true
+      },
+      "albeniz-9fc73077dfeb": {
+        "h1": "西班牙组曲 · Op. 47",
+        "composer": "阿尔贝尼兹",
+        "tracks": 8,
+        "gaps": 0,
+        "hasLateCycle": false,
+        "expected": 8,
+        "ok": true
+      },
+      "brahms-dd1ae5fd939f": {
+        "h1": "三首间奏曲 · Op. 117",
+        "composer": "勃拉姆斯",
+        "tracks": 3,
+        "gaps": 0,
+        "hasLateCycle": true,
+        "expected": 3,
+        "ok": true
+      },
+      "brahms-f7ab7ac8b6c2": {
+        "h1": "八首钢琴小品 · Op. 76",
+        "composer": "勃拉姆斯",
+        "tracks": 8,
+        "gaps": 0,
+        "hasLateCycle": false,
+        "expected": 8,
+        "ok": true
+      }
+    },
+    "aliases": {
+      "schumann-2fd939ec415a": {
+        "ok": true
+      }
+    },
+    "viewports": {
+      "mobile-390:gershwin": {
+        "sw": 390,
+        "iw": 390,
+        "noOverflow": true
+      },
+      "mobile-390:albeniz47": {
+        "sw": 390,
+        "iw": 390,
+        "noOverflow": true
+      },
+      "mobile-390:brahms117": {
+        "sw": 390,
+        "iw": 390,
+        "noOverflow": true
+      },
+      "mobile-320:gershwin": {
+        "sw": 320,
+        "iw": 320,
+        "noOverflow": true
+      },
+      "mobile-320:albeniz47": {
+        "sw": 320,
+        "iw": 320,
+        "noOverflow": true
+      },
+      "mobile-320:brahms117": {
+        "sw": 320,
+        "iw": 320,
+        "noOverflow": true
+      }
+    },
+    "livePlayback": {
+      "gershwin_prelude_1": {
+        "ok": true,
+        "url": "/editor/gershwin_prelude_1",
+        "scoreSvgs": 5,
+        "primitives": 82,
+        "times": [
+          "01:16",
+          "00:00",
+          "01:16"
+        ]
+      },
+      "brahms_op119_1": {
+        "ok": true,
+        "url": "/editor/brahms_op119_1",
+        "scoreSvgs": 5,
+        "primitives": 146,
+        "times": [
+          "03:47",
+          "00:00",
+          "03:47"
+        ]
+      },
+      "rachmaninoff_op39_1": {
+        "ok": true,
+        "url": "/editor/rachmaninoff_op39_1",
+        "scoreSvgs": 15,
+        "primitives": 11547,
+        "times": [
+          "02:25",
+          "00:00",
+          "02:25"
+        ]
+      },
+      "albeniz_op47_1": {
+        "ok": true,
+        "url": "/editor/albeniz_op47_1",
+        "scoreSvgs": 1,
+        "primitives": 53,
+        "times": [
+          "04:22",
+          "00:00",
+          "04:22"
+        ]
+      },
+      "brahms_op117_1": {
+        "ok": true,
+        "url": "/editor/brahms_op117_1",
+        "scoreSvgs": 1,
+        "primitives": 64,
+        "times": [
+          "03:14",
+          "00:00",
+          "03:14"
+        ]
+      },
+      "brahms_op76_1": {
+        "ok": true,
+        "url": "/editor/brahms_op76_1",
+        "scoreSvgs": 5,
+        "primitives": 122,
+        "times": [
+          "02:57",
+          "00:01",
+          "02:57"
+        ]
+      }
+    }
+  },
+  "consoleErrors": [],
+  "pageErrors": [],
+  "ok": true
+}
