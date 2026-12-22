@@ -1,0 +1,263 @@
+{
+  "origin": "https://opuslin.uk",
+  "verifiedAt": "2026-12-22",
+  "deployRun": "50945516406",
+  "batches": {
+    "exam-baroque-classical-open": {
+      "r2Run": "50945517165",
+      "r2": {
+        "verified": 13,
+        "total": 13,
+        "bytes": 468456
+      },
+      "d1": {
+        "matched": 13,
+        "total": 13
+      }
+    },
+    "exam-czerny299-complete-open": {
+      "r2Run": "50945524015",
+      "r2": {
+        "verified": 14,
+        "total": 14,
+        "bytes": 146226
+      },
+      "d1": {
+        "matched": 14,
+        "total": 14
+      }
+    },
+    "exam-czerny740-complete-open": {
+      "r2Run": "50945530800",
+      "r2": {
+        "verified": 43,
+        "total": 43,
+        "bytes": 629117
+      },
+      "d1": {
+        "matched": 43,
+        "total": 43
+      }
+    },
+    "exam-sonatina-kuhlau-open": {
+      "r2Run": "50945537544",
+      "r2": {
+        "verified": 21,
+        "total": 21,
+        "bytes": 216441
+      },
+      "d1": {
+        "matched": 21,
+        "total": 21
+      }
+    }
+  },
+  "totals": {
+    "r2Verified": 91,
+    "r2Bytes": 1460240,
+    "d1Matched": 91
+  },
+  "albums": [
+    {
+      "id": "bach-f3e3e6011a94",
+      "batch": "exam-baroque-classical-open",
+      "h1": "帕蒂塔第 6 号 · BWV 830（1725 六乐章版）",
+      "composerLabel": "巴赫",
+      "tracks": 6,
+      "gaps": 0,
+      "coverSvg": true
+    },
+    {
+      "id": "handel-6b0959e3090d",
+      "batch": "exam-baroque-classical-open",
+      "h1": "艾尔斯福德键盘曲集（全 20 首）",
+      "composerLabel": "亨德尔",
+      "tracks": 20,
+      "gaps": 0,
+      "coverSvg": true
+    },
+    {
+      "id": "clara-schumann-829969f3db1c",
+      "batch": "exam-baroque-classical-open",
+      "h1": "A 小调浪漫曲 · WoO 28",
+      "composerLabel": "克拉拉·舒曼",
+      "tracks": 1,
+      "gaps": 0,
+      "coverSvg": true
+    },
+    {
+      "id": "czerny-05588a2f10ea",
+      "batch": "exam-czerny299-complete-open",
+      "h1": "速度练习曲 · Op. 299（全 40 首）",
+      "composerLabel": "车尔尼",
+      "tracks": 40,
+      "gaps": 0,
+      "coverSvg": true
+    },
+    {
+      "id": "czerny-28cb46299288",
+      "batch": "exam-czerny740-complete-open",
+      "h1": "手指灵巧练习曲 · Op. 740（全 50 首）",
+      "composerLabel": "车尔尼",
+      "tracks": 50,
+      "gaps": 0,
+      "coverSvg": true
+    },
+    {
+      "id": "kuhlau-e9ddf7167197",
+      "batch": "exam-sonatina-kuhlau-open",
+      "h1": "G 大调小奏鸣曲 · Op. 20 No. 2",
+      "composerLabel": "库劳",
+      "tracks": 3,
+      "gaps": 0,
+      "coverSvg": true
+    },
+    {
+      "id": "kuhlau-132622db5e0a",
+      "batch": "exam-sonatina-kuhlau-open",
+      "h1": "C 大调小奏鸣曲 · Op. 55 No. 6",
+      "composerLabel": "库劳",
+      "tracks": 2,
+      "gaps": 0,
+      "coverSvg": true
+    },
+    {
+      "id": "dussek-eb974d22a89d",
+      "batch": "exam-sonatina-kuhlau-open",
+      "h1": "G 大调小奏鸣曲 · Op. 20 No. 1",
+      "composerLabel": "扬·拉迪斯拉夫·杜塞克",
+      "tracks": 2,
+      "gaps": 0,
+      "coverSvg": true
+    },
+    {
+      "id": "mendelssohn-4321643ed568",
+      "batch": "exam-sonatina-kuhlau-open",
+      "h1": "三首幻想曲或随想曲 · Op. 16",
+      "composerLabel": "门德尔松",
+      "tracks": 1,
+      "gaps": 0,
+      "coverSvg": true
+    }
+  ],
+  "searches": [
+    {
+      "query": "巴赫 帕蒂塔 830",
+      "batch": "exam-baroque-classical-open",
+      "hits": 1,
+      "sample": [
+        "/albums/bach-f3e3e6011a94"
+      ]
+    },
+    {
+      "query": "艾尔斯福德",
+      "batch": "exam-baroque-classical-open",
+      "hits": 1,
+      "sample": [
+        "/albums/handel-6b0959e3090d"
+      ]
+    },
+    {
+      "query": "车尔尼 299",
+      "batch": "exam-czerny299-complete-open",
+      "hits": 1,
+      "sample": [
+        "/albums/czerny-05588a2f10ea"
+      ]
+    },
+    {
+      "query": "车尔尼 740",
+      "batch": "exam-czerny740-complete-open",
+      "hits": 1,
+      "sample": [
+        "/albums/czerny-28cb46299288"
+      ]
+    },
+    {
+      "query": "库劳 Op.55",
+      "batch": "exam-sonatina-kuhlau-open",
+      "hits": 7,
+      "sample": [
+        "/albums/kuhlau-op55",
+        "/albums/kuhlau-7b77c1382c7b",
+        "/albums/kuhlau-888fb38ae9bf"
+      ]
+    }
+  ],
+  "playback": [
+    {
+      "score": "bach_bwv830_01",
+      "album": "bach-f3e3e6011a94",
+      "batch": "exam-baroque-classical-open",
+      "systems": 2,
+      "slider": 1.1
+    },
+    {
+      "score": "clara_schumann_woo28",
+      "album": "clara-schumann-829969f3db1c",
+      "batch": "exam-baroque-classical-open",
+      "systems": 2,
+      "slider": 1.1
+    },
+    {
+      "score": "czerny_op299_040",
+      "album": "czerny-05588a2f10ea",
+      "batch": "exam-czerny299-complete-open",
+      "systems": 2,
+      "slider": 1.1
+    },
+    {
+      "score": "czerny_op740_048",
+      "album": "czerny-28cb46299288",
+      "batch": "exam-czerny740-complete-open",
+      "systems": 2,
+      "slider": 1.1
+    },
+    {
+      "score": "kuhlau_op55_6_1",
+      "album": "kuhlau-132622db5e0a",
+      "batch": "exam-sonatina-kuhlau-open",
+      "systems": 2,
+      "slider": 1.1
+    }
+  ],
+  "mobile": [
+    {
+      "viewport": "390x844",
+      "route": "/albums/czerny-05588a2f10ea",
+      "sw": 380,
+      "cw": 390
+    },
+    {
+      "viewport": "390x844",
+      "route": "/albums/czerny-28cb46299288",
+      "sw": 380,
+      "cw": 390
+    },
+    {
+      "viewport": "390x844",
+      "route": "/albums/lemoine-8d3ea85ec06a",
+      "sw": 380,
+      "cw": 390
+    },
+    {
+      "viewport": "320x568",
+      "route": "/albums/czerny-05588a2f10ea",
+      "sw": 310,
+      "cw": 320
+    },
+    {
+      "viewport": "320x568",
+      "route": "/albums/czerny-28cb46299288",
+      "sw": 310,
+      "cw": 320
+    },
+    {
+      "viewport": "320x568",
+      "route": "/albums/lemoine-8d3ea85ec06a",
+      "sw": 310,
+      "cw": 320
+    }
+  ],
+  "errors": []
+}
