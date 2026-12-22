@@ -8,6 +8,7 @@ import { opuslinPwa } from './scripts/pwa-build.mjs';
 import { offlineDictionaries } from './scripts/offline-dictionaries.mjs';
 import { lilypondWasm } from './scripts/lilypond-wasm.mjs';
 import { licenses } from './scripts/licenses.mjs';
+import { earlyHints } from './scripts/early-hints.ts';
 import { isAppRoute } from './src/appRoutes.ts';
 
 // Support History API routes containing dots (e.g. /composers/C.%20P.%20E.%20Bach)
@@ -39,7 +40,7 @@ function spaRoutes() {
 }
 
 export default defineConfig({
-  plugins: [spaRoutes(), react(), tailwindcss(), lilypondWasm(), licenses(), listeningPages(), offlineDictionaries(), opuslinPwa()],
+  plugins: [spaRoutes(), react(), tailwindcss(), lilypondWasm(), licenses(), listeningPages(), offlineDictionaries(), opuslinPwa(), earlyHints()],
   resolve: {
     alias: { '@': fileURLToPath(new URL('./src', import.meta.url)) },
   },
