@@ -86,9 +86,17 @@ export function lilyExpression(midi: Midi, source: string, text: string): Perfor
       const { staff, voice, signs } = item ?? { staff: preferred, voice: preferred, signs: [] };
       const has = (...names: string[]) => Number(names.some((s) => signs.includes(s)));
       const at = note.ticks / ppq;
-      const mark: ScoreMark = {
-        tied: item?.nextTick != null && item.nextTick > note.ticks &&
+      const tied = Boolean(
+        item?.nextTick != null && item.nextTick > note.ticks &&
           item.nextTick < note.ticks + note.durationTicks - 1,
+      );
+      const isGrace = has('grace');
+      // LilyPond writes MIDI grace durations at 9/40 written length (e.g. 8th grace = 0.1125 q).
+      // Mark short untied grace attacks in notation[8] so OpuslinRubato v6's grace-slur cleaner
+      // and legato guard match MusicXML; exclude tied/held bass graces (e.g. Träumerei) and long appoggiaturas.
+      const shortGrace = isGrace && !tied && note.durationTicks <= Math.round(ppq * 0.25) ? 1 : 0;
+      const mark: ScoreMark = {
+        tied,
         voice: Number(voice),
         divisions: ppq,
         dynamic: 0,
@@ -103,11 +111,11 @@ export function lilyExpression(midi: Midi, source: string, text: string): Perfor
           has('arpeggio'),
           has('marcato'),
           0,
-          0,
+          shortGrace,
         ],
       };
       marks.set(note, mark);
-      attacks.push({ at, staff, voice, mark, grace: !!has('grace') });
+      attacks.push({ at, staff, voice, mark, grace: !!isGrace });
     }
   });
   attacks.sort((a, b) => a.at - b.at);

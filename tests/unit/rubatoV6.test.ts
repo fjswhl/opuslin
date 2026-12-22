@@ -1,4 +1,7 @@
+import { Midi } from '@tonejs/midi';
 import { describe, expect, it } from 'vitest';
+import { modelScore } from '../../src/engine/performance/client';
+import { lilyExpression } from '../../src/engine/performance/lilyExpression';
 import {
   buildDualBand2DRoPE,
   buildMusicalGraphEdgesV6,
@@ -253,5 +256,57 @@ describe('OpuslinRubato v6 feature extraction, graph/RoPE & true-physics decoder
     expect(desktop.ACT_TOTAL_F32 * 4).toBeLessThan(72 * 1024 * 1024);
     expect(mobile.ACT_TOTAL_F32 * 4).toBeLessThan(44 * 1024 * 1024);
     expect(mobile.ACT_TOTAL_F32).toBeLessThan(desktop.ACT_TOTAL_F32 * 0.68);
+  });
+
+  it('aligns LilyPond short grace notes and interior slurs/beams with OpuslinRubato v6 features', () => {
+    const midi = new Midi();
+    midi.header.setTempo(100);
+    midi.header.timeSignatures.push({ ticks: 0, timeSignature: [4, 4] });
+    midi.header.update();
+    const ppq = midi.header.ppq; // 480
+    const tr = midi.addTrack();
+
+    // 1) Eighth-note LilyPond acciaccatura (9/40 * 0.5 = 0.1125 quarter) slurred into principal C5,
+    //    followed by a 3-note slurred & beamed run, and a tied/held bass grace note (3.05 quarters).
+    const graceTick = Math.round(0.8875 * ppq);
+    const graceDur = Math.round(0.1125 * ppq);
+    tr.addNote({ midi: 74, ticks: graceTick, durationTicks: graceDur, velocity: 0.7 }); // idx 0: short grace
+    tr.addNote({ midi: 72, ticks: 1 * ppq, durationTicks: ppq, velocity: 0.75 });       // idx 1: principal
+    tr.addNote({ midi: 74, ticks: 2 * ppq, durationTicks: ppq / 2, velocity: 0.75 });   // idx 2: slur+beam start
+    tr.addNote({ midi: 76, ticks: 2.5 * ppq, durationTicks: ppq / 2, velocity: 0.75 }); // idx 3: slur+beam interior
+    tr.addNote({ midi: 77, ticks: 3 * ppq, durationTicks: ppq, velocity: 0.75 });       // idx 4: slur+beam end
+    const heldGraceTick = Math.round(3.945 * ppq);
+    tr.addNote({ midi: 48, ticks: heldGraceTick, durationTicks: Math.round(3.055 * ppq), velocity: 0.7 }); // idx 5: tied bass grace
+
+    const mom = (ticks: number) => ticks / (ppq * 4);
+    const exprText = [
+      `${mom(graceTick)}\t1\t1\tn\t74\tgrace,s`,
+      `${mom(1 * ppq)}\t1\t1\tn\t72\tS`,
+      `${mom(2 * ppq)}\t1\t1\tn\t74\ts,b`,
+      `${mom(2.5 * ppq)}\t1\t1\tn\t76\t`,
+      `${mom(3 * ppq)}\t1\t1\tn\t77\tS,B`,
+      `${mom(heldGraceTick)}\t1\t2\tn\t48\tgrace`,
+      `${mom(4 * ppq)}\t1\t2\tn\t48\t`,
+    ].join('\n');
+
+    const marks = lilyExpression(midi, '\\tempo 4 = 100', exprText);
+    const score = modelScore(midi, 'Frédéric Chopin', marks);
+
+    // Short LilyPond grace gets notation[8] = 1; tied/held bass grace does NOT
+    expect(score.notes[0].notation[8]).toBe(1);
+    expect(score.notes[0].graceOrder).toBe(-1);
+    expect(score.notes[1].afterGrace).toBe(true);
+    expect(score.notes[5].notation[8]).toBe(0);
+
+    // Interior slur & beam flags are populated by completePhrases
+    expect(score.notes[3].slurBeam[1]).toBe(1);
+    expect(score.notes[3].slurBeam[4]).toBe(1);
+
+    // OpuslinRubato v6 recognizes the 0.1125-quarter acciaccatura and strips the false grace slur_end on note 1
+    const ext = extractOpuslinV6Features(score);
+    expect(ext.features[0 * OPUSLIN_V6_FEATURE_DIM + 104]).toBe(1);
+    expect(ext.features[1 * OPUSLIN_V6_FEATURE_DIM + 105]).toBe(1);
+    expect(ext.features[1 * OPUSLIN_V6_FEATURE_DIM + 54]).toBe(0);
+    expect(ext.features[5 * OPUSLIN_V6_FEATURE_DIM + 104]).toBe(0);
   });
 });
