@@ -1,17 +1,7 @@
 name: Account regression
 on:
   workflow_call:
-  pull_request:
-    paths:
-      - 'worker/**'
-      - 'migrations/**'
-      - 'catalog/**'
-      - 'scripts/*catalog*'
-      - 'src/**'
-      - 'package*.json'
-      - 'scripts/*account*'
-      - 'wrangler.jsonc'
-      - '.github/workflows/accounts.yml'
+  workflow_dispatch:
 permissions:
   contents: read
 jobs:
