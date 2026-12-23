@@ -53,6 +53,7 @@ export default defineConfig({
   },
   build: {
     target: 'es2024',
+    reportCompressedSize: false,
     // Give the module graph fresh URLs after an upstream cache stored the
     // old app shell under several eight-character chunk hashes.
     rollupOptions: {

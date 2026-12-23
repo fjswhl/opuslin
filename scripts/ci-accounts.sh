@@ -5,9 +5,40 @@ umask 077
 test_dir=$(mktemp -d)
 config="./wrangler.accounts-test.$$.json"
 export PIANORA_TEST_CONFIG="$config"
-trap 'if [ -n "${server:-}" ]; then kill "$server" 2>/dev/null || true; wait "$server" 2>/dev/null || true; fi; rm -rf "$test_dir"; rm -f "$config"' EXIT
+bg_pids=()
+cleanup() {
+  for pid in "${bg_pids[@]:-}"; do
+    [ -n "$pid" ] || continue
+    kill "$pid" 2>/dev/null || true
+    wait "$pid" 2>/dev/null || true
+  done
+  if [ -n "${server:-}" ]; then
+    kill "$server" 2>/dev/null || true
+    wait "$server" 2>/dev/null || true
+  fi
+  rm -rf "$test_dir"
+  rm -f "$config"
+}
+trap cleanup EXIT
 export PIANORA_TEST_DIR="$test_dir"
 export CLERK_PUBLISHABLE_KEY=pk_test_Y2xlcmsucGlhbm9yYS50ZXN0JA
+
+# Compile the throwaway Clerk-stubbed frontend in parallel with D1 setup and early API tests. Never deploy this directory.
+node --input-type=module <<'JS' &
+import { build } from 'vite';
+import { join } from 'node:path';
+import { writeFileSync } from 'node:fs';
+const dir = process.env.PIANORA_TEST_DIR;
+const stub = join(dir,'account-test.mjs');
+writeFileSync(stub,`export const ClerkProvider = props=>props.children;
+  export const ClerkFailed = ()=>null, SignIn=()=>'Sign-in fixture';
+  const auth={isLoaded:true,userId:window.fixtureToken?'user_owner':null,getToken:async()=>window.fixtureToken};
+  export const useAuth = ()=>auth, useClerk=()=>({}), useUser=()=>({user:{fullName:'Test listener'}});`);
+await build({logLevel:'error',resolve:{alias:{'@clerk/react':stub}},build:{outDir:join(dir,'frontend'),copyPublicDir:false,reportCompressedSize:false}});
+JS
+stub_pid=$!
+bg_pids+=("$stub_pid")
+
 node scripts/account-config.mjs --local
 node --input-type=module <<'JS'
 import { writeFileSync, readFileSync } from 'node:fs';
@@ -33,35 +64,36 @@ node scripts/import-catalog.mjs --local --persist-to "$test_dir/state" --sql-out
 "$tool" d1 execute CATALOG --local --persist-to "$test_dir/state" --file "$test_dir/catalog.sql" -c "$config" > "$test_dir/catalog-import.log"
 "$tool" dev --local -c "$config" --port 8791 --persist-to "$test_dir/state" >"$test_dir/worker.log" 2>&1 &
 server=$!
-for attempt in {1..60}; do
+for attempt in $(seq 1 300); do
   curl -fsS http://127.0.0.1:8791/api/account/options 2>/dev/null | grep -q "$CLERK_PUBLISHABLE_KEY" && break
-  sleep 1
+  sleep 0.2
 done
-mkdir -p artifacts
-node scripts/verify-static-delivery.mjs http://127.0.0.1:8791 artifacts/static-delivery.json
+mkdir -p artifacts/release
+
+# Run independent read-only verifications concurrently with the DB account & recovery chain.
+node scripts/verify-static-delivery.mjs http://127.0.0.1:8791 artifacts/static-delivery.json &
+pid_static=$!
+python3 scripts/verify-release.py http://127.0.0.1:8791 artifacts/release &
+pid_release=$!
+PIANORA_BROWSER="${PIANORA_BROWSER:-chromium}" python3 scripts/verify-catalog.py http://127.0.0.1:8791 --output artifacts/catalog.json &
+pid_catalog=$!
+PIANORA_BROWSER="${PIANORA_BROWSER:-chromium}" python3 scripts/verify-collections.py http://127.0.0.1:8791 --minimum 35 --output artifacts/catalog-collections.json &
+pid_collections=$!
+bg_pids+=("$pid_static" "$pid_release" "$pid_catalog" "$pid_collections")
+
 python3 scripts/verify-accounts.py
 python3 scripts/drill-library.py
-python3 scripts/verify-release.py http://127.0.0.1:8791 artifacts/release
 # Only this throwaway database receives quota fixtures. No personal files are used.
 "$tool" d1 execute DB --local -c "$config" --persist-to "$test_dir/state" --command "
 INSERT INTO saved_scores(id,user_id,title,filename,has_performance,created_at,ready,stored_bytes)
 VALUES(printf('%064x',1),'user_quota','Placeholder','',1,unixepoch()*1000,1,536870903);
 UPDATE library_saves SET saves=49 WHERE owner='user_quota';" >/dev/null
-# Compile a separate local app with a signed session fixture. Never deploy this directory.
-node --input-type=module <<'JS'
-import { build } from 'vite';
-import { join } from 'node:path';
-import { writeFileSync } from 'node:fs';
-const dir = process.env.PIANORA_TEST_DIR;
-const stub = join(dir,'account-test.mjs');
-writeFileSync(stub,`export const ClerkProvider = props=>props.children;
-  export const ClerkFailed = ()=>null, SignIn=()=>'Sign-in fixture';
-  const auth={isLoaded:true,userId:window.fixtureToken?'user_owner':null,getToken:async()=>window.fixtureToken};
-  export const useAuth = ()=>auth, useClerk=()=>({}), useUser=()=>({user:{fullName:'Test listener'}});`);
-await build({logLevel:'error',resolve:{alias:{'@clerk/react':stub}},build:{outDir:join(dir,'frontend'),copyPublicDir:false}});
-JS
+
+wait "$stub_pid"
 python3 scripts/verify-library-controls.py
 if [ -n "${PIANORA_NOTATION_DEV_URL:-}" ]; then python3 scripts/verify-saved-notation.py; fi
 
-PIANORA_BROWSER="${PIANORA_BROWSER:-chromium}" python3 scripts/verify-catalog.py http://127.0.0.1:8791 --output artifacts/catalog.json
-PIANORA_BROWSER="${PIANORA_BROWSER:-chromium}" python3 scripts/verify-collections.py http://127.0.0.1:8791 --minimum 35 --output artifacts/catalog-collections.json
+wait "$pid_static"
+wait "$pid_release"
+wait "$pid_catalog"
+wait "$pid_collections"

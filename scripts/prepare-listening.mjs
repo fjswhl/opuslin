@@ -15,7 +15,7 @@ const playback = 'src/assets/score-playback';
 const hash = data => createHash('sha256').update(data).digest('hex');
 const digests = JSON.parse(await readFile(playback + '/index.json'));
 const { values: options } = parseArgs({
-  options: { 'sheets-only': { type: 'boolean' }, score: { type: 'string' } },
+  options: { 'sheets-only': { type: 'boolean' }, 'verify-sheets': { type: 'boolean' }, score: { type: 'string' } },
 });
 if (options.score !== undefined && !Object.hasOwn(digests, options.score))
   throw Error('Unknown playback score: ' + options.score);
@@ -121,8 +121,18 @@ async function sheets() {
   }
 }
 
+async function verifyAllSheets() {
+  let count = 0;
+  for await (const { id, source } of editions()) {
+    await verifySheets(id, source);
+    count++;
+  }
+  console.log(`Verified ${count} public sheet layouts.`);
+}
+
 try {
-  if (options['sheets-only']) await sheets();
+  if (options['verify-sheets']) await verifyAllSheets();
+  else if (options['sheets-only']) await sheets();
   else await takes();
 } finally {
   await server.close();

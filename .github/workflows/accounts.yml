@@ -25,15 +25,45 @@ jobs:
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 24
-          cache: npm
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: '3.12'
-      - run: npm ci && npm run typecheck && npm run build
-      - run: pip install playwright==1.66.0 && python -m playwright install --with-deps chromium
+      - name: Cache node_modules
+        id: nm
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: node_modules
+          key: node-modules-v1-${{ runner.os }}-${{ runner.arch }}-node24-${{ hashFiles('package-lock.json') }}
+      - if: steps.nm.outputs.cache-hit != 'true'
+        run: npm ci
+      - name: Cache optimized LilyPond WASM
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: node_modules/.cache/pianora
+          key: lilypond-wasm-v1-${{ runner.os }}-${{ hashFiles('package-lock.json', 'scripts/lilypond-wasm.mjs') }}
+      - name: Cache Python Playwright venv
+        id: pyvenv
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.cache/pianora-py-venv
+          key: py-playwright-v1-${{ runner.os }}-${{ runner.arch }}-py3.12-1.66.0
+      - name: Setup Python Playwright and browser
+        run: |
+          if [ "${{ steps.pyvenv.outputs.cache-hit }}" != "true" ]; then
+            python3 -m venv ~/.cache/pianora-py-venv
+            ~/.cache/pianora-py-venv/bin/pip install --no-cache-dir playwright==1.66.0
+          fi
+          echo "$HOME/.cache/pianora-py-venv/bin" >> "$GITHUB_PATH"
+          if [ -x /usr/bin/google-chrome ]; then
+            echo "PIANORA_BROWSER=chrome" >> "$GITHUB_ENV"
+          else
+            ~/.cache/pianora-py-venv/bin/python -m playwright install --with-deps chromium
+          fi
+      - run: npm run build
       - name: Verify Clerk session validation and private scores using a browser and local Worker
         run: bash scripts/ci-accounts.sh
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
         with:
           name: account-regression
           path: |

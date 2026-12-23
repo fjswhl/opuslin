@@ -1,6 +1,7 @@
 """Check public help, privacy and contact links. This never submits a login or sends mail."""
 import argparse
 import json
+import os
 from pathlib import Path
 from playwright.sync_api import sync_playwright, expect
 
@@ -12,7 +13,7 @@ base = args.origin.rstrip("/")
 args.output.mkdir(parents=True, exist_ok=True)
 report = []
 with sync_playwright() as playwright:
-    browser = playwright.chromium.launch()
+    browser = playwright.chromium.launch(channel=os.environ.get("PIANORA_BROWSER") or None)
     for lang, width in [("zh-CN", 320), ("en", 1280)]:
         mobile = width < 500
         page = browser.new_page(viewport={"width": width, "height": 820}, locale=lang,

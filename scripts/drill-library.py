@@ -1,4 +1,5 @@
 """Rebuild one synthetic saved item in a second, fresh local D1 and R2 store."""
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 import os
 import json
@@ -21,15 +22,17 @@ sql = "SELECT * FROM saved_scores WHERE user_id='user_owner' AND ready=1 AND fil
 row = query(source,sql)[0]
 assert row['share_id'] is None and row['title']=='Clerk E2E'
 local(restore,'d1','migrations','apply','DB')
-objects={}
-for part in ('source','performance'):
+def restore_part(part):
     key = 'pianora-private-scores/user_owner/'+row['id']+'/'+part
     backup,checked = temp/(part+'.backup'),temp/(part+'.restored')
     local(source,'r2','object','get',key,'--file',backup)
     local(restore,'r2','object','put',key,'--file',backup)
     local(restore,'r2','object','get',key,'--file',checked)
     assert backup.read_bytes()==checked.read_bytes() and checked.stat().st_size
-    objects[part]=hashlib.sha256(backup.read_bytes()).hexdigest()
+    return part, hashlib.sha256(backup.read_bytes()).hexdigest()
+
+with ThreadPoolExecutor(max_workers=2) as pool:
+    objects = dict(pool.map(restore_part, ('source', 'performance')))
 # Only use fixture values, and publish metadata after restoring the objects.
 import sqlite3
 with sqlite3.connect(':memory:') as conn:

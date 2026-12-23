@@ -24,7 +24,7 @@ def frontend(route):
     return route.continue_()
 
 with sync_playwright() as pw:
-    browser = pw.chromium.launch()
+    browser = pw.chromium.launch(channel=os.environ.get('PIANORA_BROWSER') or None)
     for mobile, lang in [(False, 'en'), (True, 'zh-CN')]:
         page = browser.new_page(viewport={'width': 320 if mobile else 1260, 'height': 810},
                                 is_mobile=mobile, has_touch=mobile, locale=lang,
