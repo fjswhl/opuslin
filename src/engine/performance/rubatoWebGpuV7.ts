@@ -1,0 +1,2947 @@
+/**
+ * Dedicated zero-ONNX WebGPU (WGSL) inference engine for OpuslinRubato v7 (43.5M + Multi-Scale CriticV7).
+ *
+ * Upgrades over `rubatoWebGpuV6.ts`:
+ *   1. Compact `ORV7` flat W8 binary (`45.97 MiB`, 966 tensors, single `GPUBuffer`) covering:
+ *      - Level-1 Whole-Piece Interpretation Planner (`in=80, d=256, 5L SwiGLU Conformer, 10-ch plan`)
+ *      - Level-2 Phrase Conductor (`d=256, 3L SwiGLU Transformer, 6-ch plan w/ ±2 lookahead`)
+ *      - Level-3 12-Layer 2D-RoPE 6-Edge Musical-Graph Conformer (`in=128, d=384, 12 heads x 32`)
+ *      - 4-Layer AdaLN-Zero SwiGLU 12-Ch Rectified Flow (`d=384`, 4-step desktop / 2-step mobile)
+ *      - Embedded 2.1M Multi-Scale Hard-Negative `OpuslinCriticV7` (`in=160, d=192, 4L`,
+ *        fusing Touch mean + Phrase attention pool + Structure head).
+ *   2. Zero-overhead 6-Edge Musical Graph Bias: packs discrete `voice_role_stream` (Edge 5) into
+ *      unused bits 2..3 of `gAttr.y` (`vec4<u32>` stays 16 bytes with zero extra LDS/bandwidth!).
+ *   3. Dual-Point StyleFiLM (Attention + FFN) + direct style residual heads (`m.sbias`, `p.sbias`, `e.sbias`).
+ *   4. Retains every fast WGSL kernel & Mali/mobile compositor-friendly micro-slicing from v6!
+ */
+
+import {
+  buildDualBand2DRoPEV7,
+  buildOpuslinV7Windows,
+  buildStreamingPartialPred12V7,
+  buildWindowPhraseInputsV7,
+  decodeOpuslinV7Performance,
+  extractOpuslinV7Features,
+  getStyleLatentV7,
+  OPUSLIN_V7_BAR_FEATURE_DIM,
+  OPUSLIN_V7_BAR_TARGET_DIM,
+  OPUSLIN_V7_CRITIC_IN_DIM,
+  OPUSLIN_V7_ENC_DIM,
+  OPUSLIN_V7_FEATURE_DIM,
+  OPUSLIN_V7_MACRO_COND_DIM,
+  OPUSLIN_V7_MACRO_DIM,
+  OPUSLIN_V7_MACRO_RAW_DIM,
+  OPUSLIN_V7_MAX_BARS,
+  OPUSLIN_V7_MAX_WIN_PHRASES,
+  OPUSLIN_V7_NUM_STYLES,
+  OPUSLIN_V7_PHRASE_COND_DIM,
+  OPUSLIN_V7_PHRASE_DIM,
+  OPUSLIN_V7_PHRASE_TARGET_DIM,
+  OPUSLIN_V7_STYLE_DIM,
+  OPUSLIN_V7_TARGET_DIM,
+  OPUSLIN_V7_WINDOW_LEN,
+  type OpuslinV7RawResult,
+} from './opuslinPerformerV7';
+import type { ModelScore, Progress } from './types';
+
+export const MAGIC_ORV7 = 0x3756524f; // "ORV7"
+const WINDOW_LEN = OPUSLIN_V7_WINDOW_LEN; // 1024
+const DEFAULT_TEMP_4S = 0.55;
+const DEFAULT_TEMP_2S = 0.58;
+const DEFAULT_CFG_SCALE = 1.35;
+const UNIFORM_STRIDE = 256;
+const MAX_DISPATCH_SLOTS = 4096;
+const MAX_BEST_OF = 4;
+
+interface TensorDesc {
+  off: number;
+  len: number;
+  dtype: 'f32' | 'i8';
+  shape: number[];
+  k_pad?: number;
+}
+
+interface Orv7Header {
+  config: {
+    version: number;
+    feature_dim: number;
+    bar_feature_dim: number;
+    target_dim: number;
+    bar_target_dim: number;
+    phrase_target_dim: number;
+    style_dim: number;
+    num_graph_edges: number;
+    d_macro: number;
+    macro_cond_dim: number;
+    macro_layers: number;
+    macro_heads: number;
+    macro_kernels: number[];
+    d_phrase: number;
+    phrase_cond_dim: number;
+    phrase_layers: number;
+    phrase_heads: number;
+    d_model: number;
+    enc_layers: number;
+    enc_heads: number;
+    enc_kernels: number[];
+    flow_dim: number;
+    flow_layers: number;
+    flow_heads: number;
+    flow_kernels: number[];
+    window_len: number;
+    has_critic: boolean;
+    critic_in_dim: number;
+    critic_d: number;
+    critic_layers: number;
+    critic_kernels: number[];
+    residual_scale: number[];
+    flow_ts4: number[];
+    flow_ts2: number[];
+  };
+  tensors: Record<string, TensorDesc>;
+}
+
+interface CpuLinearW8 {
+  w: Int8Array;
+  s: Float32Array;
+  b: Float32Array;
+  n: number;
+  k: number;
+  kPad: number;
+}
+
+interface CpuLinearF32 {
+  w: Float32Array;
+  b: Float32Array;
+  n: number;
+  k: number;
+}
+
+// ============================================================================
+// WGSL Compute Shaders (6 fused kernels covering Macro, Phrase, Encoder, Flow, Multi-Scale CriticV7)
+// ============================================================================
+
+const WGSL_COMMON = /* wgsl */ `
+struct Params {
+  p0: u32, p1: u32, p2: u32, p3: u32,
+  p4: u32, p5: u32, p6: u32, p7: u32,
+  p8: u32, p9: u32, p10: u32, p11: u32,
+  f0: f32, f1: f32, f2: f32, f3: f32,
+};
+
+@group(0) @binding(0) var<storage, read> W: array<u32>;
+@group(0) @binding(1) var<storage, read_write> A: array<f32>;
+@group(0) @binding(2) var<uniform> U: Params;
+
+fn wf(idx: u32) -> f32 {
+  return bitcast<f32>(W[idx]);
+}
+
+fn silu(x: f32) -> f32 {
+  return x / (1.0 + exp(-x));
+}
+
+fn softplus(x: f32) -> f32 {
+  return select(log(1.0 + exp(x)), x, x > 20.0);
+}
+`;
+
+const WGSL_COMMON_V4 = /* wgsl */ `
+struct Params {
+  p0: u32, p1: u32, p2: u32, p3: u32,
+  p4: u32, p5: u32, p6: u32, p7: u32,
+  p8: u32, p9: u32, p10: u32, p11: u32,
+  f0: f32, f1: f32, f2: f32, f3: f32,
+};
+
+@group(0) @binding(0) var<storage, read> W: array<u32>;
+@group(0) @binding(1) var<storage, read_write> A4: array<vec4<f32>>;
+@group(0) @binding(2) var<uniform> U: Params;
+
+fn wf(idx: u32) -> f32 {
+  return bitcast<f32>(W[idx]);
+}
+
+fn wf4(idx: u32) -> vec4<f32> {
+  return vec4<f32>(wf(idx), wf(idx + 1u), wf(idx + 2u), wf(idx + 3u));
+}
+
+fn silu4(x: vec4<f32>) -> vec4<f32> {
+  return x / (vec4<f32>(1.0) + exp(-x));
+}
+`;
+
+// Shader 1: Bank-Conflict-Free 64x64 W8 GEMM (identical battle-tested v6 kernel)
+function buildWgslW8Linear(useF16: boolean, maxWorkgroupStorageBytes = 16384): string {
+  const f16Enable = useF16 ? 'enable f16;\n' : '';
+  const vT = useF16 ? 'vec4<f16>' : 'vec4<f32>';
+  const zeroV = useF16 ? 'vec4<f16>(0.0h)' : 'vec4<f32>(0.0)';
+  const castX = useF16 ? 'vec4<f16>' : '';
+  const unpackW = useF16 ? 'vec4<f16>(unpack4x8snorm(wv))' : 'unpack4x8snorm(wv)';
+  const accAdd = (i: number) => (useF16 ? `acc${i} += vec4<f32>(t${i});` : `acc${i} += t${i};`);
+  const kTile4 = !useF16 && maxWorkgroupStorageBytes < 18432 ? 4 : 8;
+  const tileStride = kTile4 + 1;
+  const tileLen = 64 * tileStride;
+  const kMask = kTile4 - 1;
+  const rShift = kTile4 === 4 ? 2 : 3;
+  const loadSteps = kTile4 === 4 ? 2 : 4;
+  const rowStep = kTile4 === 4 ? 32 : 16;
+
+  return /* wgsl */ `
+${f16Enable}${WGSL_COMMON_V4}
+
+var<workgroup> tileX: array<${vT}, ${tileLen}>;
+var<workgroup> tileW: array<${vT}, ${tileLen}>;
+
+@compute @workgroup_size(16, 8, 1)
+fn main(
+  @builtin(workgroup_id) wgid: vec3<u32>,
+  @builtin(local_invocation_id) lid: vec3<u32>,
+) {
+  let M = U.p0;
+  let N = U.p1;
+  let K = U.p2;
+  let mode = U.p3;
+  let x_off4 = U.p4 >> 2u;
+  let out_off4 = U.p5 >> 2u;
+  let w_off = U.p6;
+  let s_off = U.p7;
+  let b_off = U.p8;
+  let aux_off4 = U.p9 >> 2u;
+
+  let K4 = K >> 2u;
+  let N4 = N >> 2u;
+  let m_base = (wgid.y + U.p10) * 64u;
+  let n_base = wgid.x * 64u;
+  let lx = lid.x;
+  let ly = lid.y;
+  let tid = ly * 16u + lx;
+
+  var acc0 = vec4<f32>(0.0);
+  var acc1 = vec4<f32>(0.0);
+  var acc2 = vec4<f32>(0.0);
+  var acc3 = vec4<f32>(0.0);
+  var acc4 = vec4<f32>(0.0);
+  var acc5 = vec4<f32>(0.0);
+  var acc6 = vec4<f32>(0.0);
+  var acc7 = vec4<f32>(0.0);
+
+  let k_sub = tid & ${kMask}u;
+  let r_base = tid >> ${rShift}u;
+  let mr = ly * 8u;
+  let nr = lx * 4u;
+
+  for (var kt = 0u; kt < K4; kt += ${kTile4}u) {
+    let kg = kt + k_sub;
+    let k_valid = kg < K4;
+
+    for (var s = 0u; s < ${loadSteps}u; s++) {
+      let row = r_base + s * ${rowStep}u;
+      let mg = m_base + row;
+      var xv = ${zeroV};
+      if (k_valid && mg < M) {
+        xv = ${castX}(A4[x_off4 + mg * K4 + kg]);
+      }
+      tileX[row * ${tileStride}u + k_sub] = xv;
+
+      let ng = n_base + row;
+      var wv_f = ${zeroV};
+      if (k_valid && ng < N) {
+        let wv = W[w_off + ng * K4 + kg];
+        wv_f = ${unpackW};
+      }
+      tileW[row * ${tileStride}u + k_sub] = wv_f;
+    }
+
+    workgroupBarrier();
+
+    var t0 = ${zeroV};
+    var t1 = ${zeroV};
+    var t2 = ${zeroV};
+    var t3 = ${zeroV};
+    var t4 = ${zeroV};
+    var t5 = ${zeroV};
+    var t6 = ${zeroV};
+    var t7 = ${zeroV};
+
+    for (var kk = 0u; kk < ${kTile4}u; kk++) {
+      let w0 = tileW[(nr + 0u) * ${tileStride}u + kk];
+      let w1 = tileW[(nr + 1u) * ${tileStride}u + kk];
+      let w2 = tileW[(nr + 2u) * ${tileStride}u + kk];
+      let w3 = tileW[(nr + 3u) * ${tileStride}u + kk];
+
+      let wk0 = ${vT}(w0.x, w1.x, w2.x, w3.x);
+      let wk1 = ${vT}(w0.y, w1.y, w2.y, w3.y);
+      let wk2 = ${vT}(w0.z, w1.z, w2.z, w3.z);
+      let wk3 = ${vT}(w0.w, w1.w, w2.w, w3.w);
+
+      let x0 = tileX[(mr + 0u) * ${tileStride}u + kk];
+      t0 = fma(${vT}(x0.x), wk0, fma(${vT}(x0.y), wk1, fma(${vT}(x0.z), wk2, fma(${vT}(x0.w), wk3, t0))));
+      let x1 = tileX[(mr + 1u) * ${tileStride}u + kk];
+      t1 = fma(${vT}(x1.x), wk0, fma(${vT}(x1.y), wk1, fma(${vT}(x1.z), wk2, fma(${vT}(x1.w), wk3, t1))));
+      let x2 = tileX[(mr + 2u) * ${tileStride}u + kk];
+      t2 = fma(${vT}(x2.x), wk0, fma(${vT}(x2.y), wk1, fma(${vT}(x2.z), wk2, fma(${vT}(x2.w), wk3, t2))));
+      let x3 = tileX[(mr + 3u) * ${tileStride}u + kk];
+      t3 = fma(${vT}(x3.x), wk0, fma(${vT}(x3.y), wk1, fma(${vT}(x3.z), wk2, fma(${vT}(x3.w), wk3, t3))));
+      let x4 = tileX[(mr + 4u) * ${tileStride}u + kk];
+      t4 = fma(${vT}(x4.x), wk0, fma(${vT}(x4.y), wk1, fma(${vT}(x4.z), wk2, fma(${vT}(x4.w), wk3, t4))));
+      let x5 = tileX[(mr + 5u) * ${tileStride}u + kk];
+      t5 = fma(${vT}(x5.x), wk0, fma(${vT}(x5.y), wk1, fma(${vT}(x5.z), wk2, fma(${vT}(x5.w), wk3, t5))));
+      let x6 = tileX[(mr + 6u) * ${tileStride}u + kk];
+      t6 = fma(${vT}(x6.x), wk0, fma(${vT}(x6.y), wk1, fma(${vT}(x6.z), wk2, fma(${vT}(x6.w), wk3, t6))));
+      let x7 = tileX[(mr + 7u) * ${tileStride}u + kk];
+      t7 = fma(${vT}(x7.x), wk0, fma(${vT}(x7.y), wk1, fma(${vT}(x7.z), wk2, fma(${vT}(x7.w), wk3, t7))));
+    }
+
+    ${accAdd(0)}
+    ${accAdd(1)}
+    ${accAdd(2)}
+    ${accAdd(3)}
+    ${accAdd(4)}
+    ${accAdd(5)}
+    ${accAdd(6)}
+    ${accAdd(7)}
+
+    workgroupBarrier();
+  }
+
+  let ng0 = n_base + nr;
+  if (ng0 >= N) { return; }
+  let ng4 = ng0 >> 2u;
+  let sc = wf4(s_off + ng0);
+  let bi = wf4(b_off + ng0);
+  let m0 = m_base + mr;
+
+  if (mode == 0u) {
+    if (m0 + 0u < M) { A4[out_off4 + (m0 + 0u) * N4 + ng4] = fma(acc0, sc, bi); }
+    if (m0 + 1u < M) { A4[out_off4 + (m0 + 1u) * N4 + ng4] = fma(acc1, sc, bi); }
+    if (m0 + 2u < M) { A4[out_off4 + (m0 + 2u) * N4 + ng4] = fma(acc2, sc, bi); }
+    if (m0 + 3u < M) { A4[out_off4 + (m0 + 3u) * N4 + ng4] = fma(acc3, sc, bi); }
+    if (m0 + 4u < M) { A4[out_off4 + (m0 + 4u) * N4 + ng4] = fma(acc4, sc, bi); }
+    if (m0 + 5u < M) { A4[out_off4 + (m0 + 5u) * N4 + ng4] = fma(acc5, sc, bi); }
+    if (m0 + 6u < M) { A4[out_off4 + (m0 + 6u) * N4 + ng4] = fma(acc6, sc, bi); }
+    if (m0 + 7u < M) { A4[out_off4 + (m0 + 7u) * N4 + ng4] = fma(acc7, sc, bi); }
+  } else if (mode == 1u) {
+    if (m0 + 0u < M) { A4[out_off4 + (m0 + 0u) * N4 + ng4] = silu4(fma(acc0, sc, bi)); }
+    if (m0 + 1u < M) { A4[out_off4 + (m0 + 1u) * N4 + ng4] = silu4(fma(acc1, sc, bi)); }
+    if (m0 + 2u < M) { A4[out_off4 + (m0 + 2u) * N4 + ng4] = silu4(fma(acc2, sc, bi)); }
+    if (m0 + 3u < M) { A4[out_off4 + (m0 + 3u) * N4 + ng4] = silu4(fma(acc3, sc, bi)); }
+    if (m0 + 4u < M) { A4[out_off4 + (m0 + 4u) * N4 + ng4] = silu4(fma(acc4, sc, bi)); }
+    if (m0 + 5u < M) { A4[out_off4 + (m0 + 5u) * N4 + ng4] = silu4(fma(acc5, sc, bi)); }
+    if (m0 + 6u < M) { A4[out_off4 + (m0 + 6u) * N4 + ng4] = silu4(fma(acc6, sc, bi)); }
+    if (m0 + 7u < M) { A4[out_off4 + (m0 + 7u) * N4 + ng4] = silu4(fma(acc7, sc, bi)); }
+  } else if (mode == 3u) {
+    if (m0 + 0u < M) { let d = out_off4 + (m0 + 0u) * N4 + ng4; A4[d] = A4[d] + fma(acc0, sc, bi); }
+    if (m0 + 1u < M) { let d = out_off4 + (m0 + 1u) * N4 + ng4; A4[d] = A4[d] + fma(acc1, sc, bi); }
+    if (m0 + 2u < M) { let d = out_off4 + (m0 + 2u) * N4 + ng4; A4[d] = A4[d] + fma(acc2, sc, bi); }
+    if (m0 + 3u < M) { let d = out_off4 + (m0 + 3u) * N4 + ng4; A4[d] = A4[d] + fma(acc3, sc, bi); }
+    if (m0 + 4u < M) { let d = out_off4 + (m0 + 4u) * N4 + ng4; A4[d] = A4[d] + fma(acc4, sc, bi); }
+    if (m0 + 5u < M) { let d = out_off4 + (m0 + 5u) * N4 + ng4; A4[d] = A4[d] + fma(acc5, sc, bi); }
+    if (m0 + 6u < M) { let d = out_off4 + (m0 + 6u) * N4 + ng4; A4[d] = A4[d] + fma(acc6, sc, bi); }
+    if (m0 + 7u < M) { let d = out_off4 + (m0 + 7u) * N4 + ng4; A4[d] = A4[d] + fma(acc7, sc, bi); }
+  } else {
+    let gt = A4[aux_off4 + ng4];
+    if (m0 + 0u < M) { let d = out_off4 + (m0 + 0u) * N4 + ng4; A4[d] = fma(gt, fma(acc0, sc, bi), A4[d]); }
+    if (m0 + 1u < M) { let d = out_off4 + (m0 + 1u) * N4 + ng4; A4[d] = fma(gt, fma(acc1, sc, bi), A4[d]); }
+    if (m0 + 2u < M) { let d = out_off4 + (m0 + 2u) * N4 + ng4; A4[d] = fma(gt, fma(acc2, sc, bi), A4[d]); }
+    if (m0 + 3u < M) { let d = out_off4 + (m0 + 3u) * N4 + ng4; A4[d] = fma(gt, fma(acc3, sc, bi), A4[d]); }
+    if (m0 + 4u < M) { let d = out_off4 + (m0 + 4u) * N4 + ng4; A4[d] = fma(gt, fma(acc4, sc, bi), A4[d]); }
+    if (m0 + 5u < M) { let d = out_off4 + (m0 + 5u) * N4 + ng4; A4[d] = fma(gt, fma(acc5, sc, bi), A4[d]); }
+    if (m0 + 6u < M) { let d = out_off4 + (m0 + 6u) * N4 + ng4; A4[d] = fma(gt, fma(acc6, sc, bi), A4[d]); }
+    if (m0 + 7u < M) { let d = out_off4 + (m0 + 7u) * N4 + ng4; A4[d] = fma(gt, fma(acc7, sc, bi), A4[d]); }
+  }
+}
+`;
+}
+
+// Shader 2: Small FP32 Linear with v7 direct style residual biases (`A[U.p8 + n]`) & activations
+const WGSL_F32_LINEAR_V7 = /* wgsl */ `
+${WGSL_COMMON}
+
+@compute @workgroup_size(64, 1, 1)
+fn main(@builtin(global_invocation_id) gid: vec3<u32>) {
+  let idx = gid.x;
+  let M = U.p0;
+  let N = U.p1;
+  let K = U.p2;
+  let mode = U.p3;
+  if (idx >= M * N) { return; }
+  let m = idx / N;
+  let n = idx % N;
+  let x_base = U.p4 + m * K;
+  let w_base = U.p6 + n * K;
+  var acc = wf(U.p7 + n);
+  var k = 0u;
+  for (; k + 3u < K; k += 4u) {
+    acc = fma(A[x_base + k], wf(w_base + k), acc);
+    acc = fma(A[x_base + k + 1u], wf(w_base + k + 1u), acc);
+    acc = fma(A[x_base + k + 2u], wf(w_base + k + 2u), acc);
+    acc = fma(A[x_base + k + 3u], wf(w_base + k + 3u), acc);
+  }
+  for (; k < K; k++) {
+    acc = fma(A[x_base + k], wf(w_base + k), acc);
+  }
+  if (mode == 1u) {
+    // v7 Macro 10-ch: add style_macro_bias A[U.p8 + n] -> macro_raw_to_plan_v7
+    acc += A[U.p8 + n];
+    if (n == 1u) { acc = 1.45 * tanh(acc * 0.7); }
+    else if (n == 2u) { acc = 1.0 / (1.0 + exp(-acc)); }
+    else if (n == 3u) { acc = min(2.0, softplus(acc)); }
+    else if (n == 4u) { acc = 2.0 * tanh(acc * 0.6); }
+    else if (n == 5u) { acc = min(1.0, softplus(acc)); }
+    else if (n == 6u) { acc = clamp(acc, -2.2, 1.4); }
+    else if (n == 7u) { acc = tanh(acc); }
+    else if (n == 8u) { acc = 1.20 * tanh(acc * 0.7); }
+    else if (n == 9u) { acc = min(2.5, softplus(acc)); }
+  } else if (mode == 2u) {
+    // v7 Prior 12-ch: add style_prior_bias A[U.p8 + n] -> prior_to_mu_v6
+    acc += A[U.p8 + n];
+    if (n == 5u || n == 6u || n == 10u) { acc = 1.0 / (1.0 + exp(-acc)); }
+    else if (n == 7u) { acc = 0.85 / (1.0 + exp(-acc)); }
+    else if (n == 8u) { acc = 0.03 + 0.97 / (1.0 + exp(-acc)); }
+    else if (n == 11u) { acc = tanh(acc); }
+  } else if (mode == 3u) {
+    // Add broadcastable residual tensor A[U.p8 + (m % auxMod) * N + n]
+    let aux_mod = U.p9;
+    let rm = select(m, m % aux_mod, aux_mod > 0u);
+    acc += A[U.p8 + rm * N + n];
+  } else if (mode == 4u) {
+    // v7 Phrase 6-ch: add style_phrase_bias A[U.p8 + n] -> phrase_raw_to_plan_v7
+    acc += A[U.p8 + n];
+    if (n == 1u || n == 5u) { acc = 1.45 * tanh(acc * 0.7); }
+    else if (n == 2u) { acc = tanh(acc); }
+    else if (n == 3u) { acc = 2.0 * tanh(acc * 0.6); }
+    else if (n == 4u) { acc = min(2.5, softplus(acc)); }
+  } else if (mode == 5u) {
+    // SiLU activation (for CriticV7 struct_head[0])
+    acc = silu(acc);
+  }
+  A[U.p5 + idx] = acc;
+}
+`;
+
+// Shader 3: Vectorized Fused LayerNorm + Optional Affine + Optional StyleFiLM / AdaLN-Zero / SiLU
+const WGSL_LAYERNORM_MOD = /* wgsl */ `
+${WGSL_COMMON_V4}
+
+var<workgroup> s_sum: array<f32, 64>;
+var<workgroup> s_sq: array<f32, 64>;
+
+@compute @workgroup_size(64, 1, 1)
+fn main(
+  @builtin(workgroup_id) wgid: vec3<u32>,
+  @builtin(local_invocation_id) lid: vec3<u32>,
+) {
+  let m = wgid.x;
+  let M = U.p0;
+  let D = U.p1;
+  let mode = U.p2;
+  if (m >= M) { return; }
+
+  let tid = lid.x;
+  let D4 = D >> 2u;
+  let in_base4 = (U.p3 >> 2u) + m * D4;
+  let out_base4 = (U.p4 >> 2u) + m * D4;
+  let mod_base4 = U.p7 >> 2u;
+
+  var lsum = 0.0;
+  var lsq = 0.0;
+  for (var d4 = tid; d4 < D4; d4 += 64u) {
+    let v = A4[in_base4 + d4];
+    lsum += v.x + v.y + v.z + v.w;
+    lsq += dot(v, v);
+  }
+  s_sum[tid] = lsum;
+  s_sq[tid] = lsq;
+  workgroupBarrier();
+
+  for (var stride = 32u; stride > 0u; stride >>= 1u) {
+    if (tid < stride) {
+      s_sum[tid] += s_sum[tid + stride];
+      s_sq[tid] += s_sq[tid + stride];
+    }
+    workgroupBarrier();
+  }
+
+  let mean = s_sum[0] / f32(D);
+  let varv = max(0.0, s_sq[0] / f32(D) - mean * mean);
+  let inv = inverseSqrt(varv + 1e-5);
+  let v_mean = vec4<f32>(mean);
+  let v_inv = vec4<f32>(inv);
+
+  for (var d4 = tid; d4 < D4; d4 += 64u) {
+    var h = (A4[in_base4 + d4] - v_mean) * v_inv;
+    if (mode != 3u) {
+      let d = d4 << 2u;
+      h = fma(h, wf4(U.p5 + d), wf4(U.p6 + d));
+    }
+    if (mode == 1u) {
+      h = silu4(h);
+    } else if (mode == 3u || mode == 4u) {
+      let sh = A4[mod_base4 + d4];
+      let sc = A4[mod_base4 + D4 + d4];
+      h = fma(h, vec4<f32>(1.0) + sc, sh);
+    }
+    A4[out_base4 + d4] = h;
+  }
+}
+`;
+
+// Shader 4: Zero-Spill Transposed-K FlashAttention-2 with 6-Edge Musical Graph Bias (Edge 5 packed in gAttr.y bits 2..3!)
+function buildWgslFlashAttnV7(useF16: boolean, useGraph: boolean): string {
+  const f16Enable = useF16 ? 'enable f16;\n' : '';
+  const kvT = useF16 ? 'vec4<f16>' : 'vec4<f32>';
+  const sT = useF16 ? 'f16' : 'f32';
+  const zeroKV = useF16 ? 'vec4<f16>(0.0h)' : 'vec4<f32>(0.0)';
+  const toKV = useF16 ? 'vec4<f16>' : '';
+  const toS = useF16 ? 'f16' : '';
+  const toF32 = useF16 ? 'vec4<f32>' : '';
+
+  const graphDecls = useGraph ? '\nvar<workgroup> sGa: array<vec4<u32>, 32>;' : '';
+
+  const graphInit = useGraph
+    ? /* wgsl */ `
+  let ebias_off = U.p9;
+  let gattr_off4 = U.p10 >> 2u;
+  let eb_base = ebias_off + h * 6u;
+  let eb0 = wf(eb_base + 0u);
+  let eb1 = wf(eb_base + 1u);
+  let eb2 = wf(eb_base + 2u);
+  let eb3 = wf(eb_base + 3u);
+  let eb4 = wf(eb_base + 4u);
+  let eb5 = wf(eb_base + 5u);
+  var q_gid = 0i; var q_hup = 0u; var q_mel = 0u; var q_vr = 0u; var q_phr = 0u; var q_bar = 0u;
+  if (q_valid) {
+    let qa = bitcast<vec4<u32>>(A4[gattr_off4 + q_idx]);
+    q_gid = i32(qa.x);
+    q_hup = qa.y & 2u;
+    q_mel = qa.y & 1u;
+    q_vr = (qa.y >> 2u) & 3u;
+    q_phr = qa.z;
+    q_bar = qa.w;
+  }`
+    : '';
+
+  const graphLoad = useGraph
+    ? /* wgsl */ `
+      if (k_sub == 0u) {
+        sGa[k_row] = bitcast<vec4<u32>>(A4[gattr_off4 + k_idx]);
+      }`
+    : '';
+
+  const graphAdd4 = useGraph
+    ? /* wgsl */ `
+        s4 += vec4<f32>(
+          graphBias(sGa[j + 0u], q_gid, q_hup, q_mel, q_vr, q_phr, q_bar, eb0, eb1, eb2, eb3, eb4, eb5),
+          graphBias(sGa[j + 1u], q_gid, q_hup, q_mel, q_vr, q_phr, q_bar, eb0, eb1, eb2, eb3, eb4, eb5),
+          graphBias(sGa[j + 2u], q_gid, q_hup, q_mel, q_vr, q_phr, q_bar, eb0, eb1, eb2, eb3, eb4, eb5),
+          graphBias(sGa[j + 3u], q_gid, q_hup, q_mel, q_vr, q_phr, q_bar, eb0, eb1, eb2, eb3, eb4, eb5),
+        );`
+    : '';
+
+  const graphAdd1 = useGraph
+    ? /* wgsl */ `
+        sc += graphBias(sGa[j], q_gid, q_hup, q_mel, q_vr, q_phr, q_bar, eb0, eb1, eb2, eb3, eb4, eb5);`
+    : '';
+
+  const graphHelper = useGraph
+    ? /* wgsl */ `
+fn graphBias(
+  ga: vec4<u32>, q_gid: i32, q_hup: u32, q_mel: u32, q_vr: u32, q_phr: u32, q_bar: u32,
+  eb0: f32, eb1: f32, eb2: f32, eb3: f32, eb4: f32, eb5: f32,
+) -> f32 {
+  let dg = abs(q_gid - i32(ga.x));
+  let k_vr = (ga.y >> 2u) & 3u;
+  return select(0.0, eb0, dg == 0i)
+       + select(0.0, eb1, (q_hup == (ga.y & 2u)) && dg <= 4i)
+       + select(0.0, eb2, (q_mel != 0u) && ((ga.y & 1u) != 0u) && dg <= 32i)
+       + select(0.0, eb3, q_phr == ga.z)
+       + select(0.0, eb4, q_bar == ga.w)
+       + select(0.0, eb5, (q_vr != 0u) && (q_vr == k_vr) && dg <= 24i);
+}`
+    : '';
+
+  const ldK4 = (dIdx: string) =>
+    `${kvT}(sK[(kb_off + ${dIdx}) * 4u + 0u], sK[(kb_off + ${dIdx}) * 4u + 1u], sK[(kb_off + ${dIdx}) * 4u + 2u], sK[(kb_off + ${dIdx}) * 4u + 3u])`;
+
+  return /* wgsl */ `
+${f16Enable}${WGSL_COMMON_V4}
+
+var<workgroup> sK: array<${sT}, 1024>;
+var<workgroup> sV: array<${kvT}, 256>;${graphDecls}
+
+fn ld4_rope(off: u32, in_act: u32) -> vec4<f32> {
+  if (in_act != 0u) { return A4[off >> 2u]; }
+  return wf4(off);
+}
+${graphHelper}
+
+@compute @workgroup_size(128, 1, 1)
+fn main(
+  @builtin(workgroup_id) wgid: vec3<u32>,
+  @builtin(local_invocation_id) lid: vec3<u32>,
+) {
+  let L = U.p0;
+  let D = U.p1;
+  let D4 = D >> 2u;
+  let h = wgid.y + U.p11;
+  let batch = wgid.z;
+  let tid = lid.x;
+  let q_idx = wgid.x * 128u + tid;
+  let q_valid = q_idx < L;
+  let qkv_stride4 = 3u * D4;
+  let qkv_base4 = (U.p3 >> 2u) + batch * L * qkv_stride4;
+  let out_base4 = (U.p4 >> 2u) + batch * L * D4;
+  let h_off4 = h * 8u;
+  let cos_off = U.p5;
+  let sin_off = U.p6;
+  let rope_in_act = U.p7;
+${graphInit}
+
+  let scale = 0.17677669529663687;
+  var q0 = ${zeroKV}; var q1 = ${zeroKV}; var q2 = ${zeroKV}; var q3 = ${zeroKV};
+  var q4 = ${zeroKV}; var q5 = ${zeroKV}; var q6 = ${zeroKV}; var q7 = ${zeroKV};
+  if (q_valid) {
+    let qp4 = qkv_base4 + q_idx * qkv_stride4 + h_off4;
+    let rp = q_idx * 16u;
+    let c0 = ld4_rope(cos_off + rp + 0u, rope_in_act);  let s0 = ld4_rope(sin_off + rp + 0u, rope_in_act);
+    let c1 = ld4_rope(cos_off + rp + 4u, rope_in_act);  let s1 = ld4_rope(sin_off + rp + 4u, rope_in_act);
+    let c2 = ld4_rope(cos_off + rp + 8u, rope_in_act);  let s2 = ld4_rope(sin_off + rp + 8u, rope_in_act);
+    let c3 = ld4_rope(cos_off + rp + 12u, rope_in_act); let s3 = ld4_rope(sin_off + rp + 12u, rope_in_act);
+
+    let a0 = A4[qp4 + 0u]; let b0 = A4[qp4 + 4u];
+    let a1 = A4[qp4 + 1u]; let b1 = A4[qp4 + 5u];
+    let a2 = A4[qp4 + 2u]; let b2 = A4[qp4 + 6u];
+    let a3 = A4[qp4 + 3u]; let b3 = A4[qp4 + 7u];
+
+    q0 = ${toKV}((a0 * c0 - b0 * s0) * scale); q4 = ${toKV}((a0 * s0 + b0 * c0) * scale);
+    q1 = ${toKV}((a1 * c1 - b1 * s1) * scale); q5 = ${toKV}((a1 * s1 + b1 * c1) * scale);
+    q2 = ${toKV}((a2 * c2 - b2 * s2) * scale); q6 = ${toKV}((a2 * s2 + b2 * c2) * scale);
+    q3 = ${toKV}((a3 * c3 - b3 * s3) * scale); q7 = ${toKV}((a3 * s3 + b3 * c3) * scale);
+  }
+
+  var m_i = -1e30;
+  var l_i = 0.0;
+  var o0 = ${zeroKV}; var o1 = ${zeroKV}; var o2 = ${zeroKV}; var o3 = ${zeroKV};
+  var o4 = ${zeroKV}; var o5 = ${zeroKV}; var o6 = ${zeroKV}; var o7 = ${zeroKV};
+
+  let k_row = tid >> 2u;
+  let k_sub = tid & 3u;
+  let k_grp = k_row >> 2u;
+  let k_lane = k_row & 3u;
+
+  for (var kb = 0u; kb < L; kb += 32u) {
+    let k_idx = kb + k_row;
+    if (k_idx < L) {
+      let kp4 = qkv_base4 + k_idx * qkv_stride4 + D4 + h_off4;
+      let vp4 = kp4 + D4;
+      let rp = k_idx * 16u + k_sub * 4u;
+      let dst = k_row * 8u + k_sub;
+
+      let ca = ld4_rope(cos_off + rp, rope_in_act);
+      let sa = ld4_rope(sin_off + rp, rope_in_act);
+      let ka1 = A4[kp4 + k_sub];
+      let ka2 = A4[kp4 + 4u + k_sub];
+
+      let r1 = ${toKV}(ka1 * ca - ka2 * sa);
+      let r2 = ${toKV}(ka1 * sa + ka2 * ca);
+      let b1 = (k_grp * 32u + k_sub * 4u) * 4u + k_lane;
+      sK[b1 + 0u] = r1.x; sK[b1 + 4u] = r1.y; sK[b1 + 8u] = r1.z; sK[b1 + 12u] = r1.w;
+      let b2 = b1 + 64u;
+      sK[b2 + 0u] = r2.x; sK[b2 + 4u] = r2.y; sK[b2 + 8u] = r2.z; sK[b2 + 12u] = r2.w;
+
+      sV[dst]      = ${toKV}(A4[vp4 + k_sub]);
+      sV[dst + 4u] = ${toKV}(A4[vp4 + 4u + k_sub]);
+${graphLoad}
+    }
+    workgroupBarrier();
+
+    if (q_valid) {
+      let lim = min(32u, L - kb);
+      var j = 0u;
+      for (; j + 3u < lim; j += 4u) {
+        let kb_off = (j >> 2u) * 32u;
+        var sv = ${zeroKV};
+        sv = fma(${kvT}(q0.x), ${ldK4('0u')},  fma(${kvT}(q0.y), ${ldK4('1u')},  fma(${kvT}(q0.z), ${ldK4('2u')},  fma(${kvT}(q0.w), ${ldK4('3u')},  sv))));
+        sv = fma(${kvT}(q1.x), ${ldK4('4u')},  fma(${kvT}(q1.y), ${ldK4('5u')},  fma(${kvT}(q1.z), ${ldK4('6u')},  fma(${kvT}(q1.w), ${ldK4('7u')},  sv))));
+        sv = fma(${kvT}(q2.x), ${ldK4('8u')},  fma(${kvT}(q2.y), ${ldK4('9u')},  fma(${kvT}(q2.z), ${ldK4('10u')}, fma(${kvT}(q2.w), ${ldK4('11u')}, sv))));
+        sv = fma(${kvT}(q3.x), ${ldK4('12u')}, fma(${kvT}(q3.y), ${ldK4('13u')}, fma(${kvT}(q3.z), ${ldK4('14u')}, fma(${kvT}(q3.w), ${ldK4('15u')}, sv))));
+        sv = fma(${kvT}(q4.x), ${ldK4('16u')}, fma(${kvT}(q4.y), ${ldK4('17u')}, fma(${kvT}(q4.z), ${ldK4('18u')}, fma(${kvT}(q4.w), ${ldK4('19u')}, sv))));
+        sv = fma(${kvT}(q5.x), ${ldK4('20u')}, fma(${kvT}(q5.y), ${ldK4('21u')}, fma(${kvT}(q5.z), ${ldK4('22u')}, fma(${kvT}(q5.w), ${ldK4('23u')}, sv))));
+        sv = fma(${kvT}(q6.x), ${ldK4('24u')}, fma(${kvT}(q6.y), ${ldK4('25u')}, fma(${kvT}(q6.z), ${ldK4('26u')}, fma(${kvT}(q6.w), ${ldK4('27u')}, sv))));
+        sv = fma(${kvT}(q7.x), ${ldK4('28u')}, fma(${kvT}(q7.y), ${ldK4('29u')}, fma(${kvT}(q7.z), ${ldK4('30u')}, fma(${kvT}(q7.w), ${ldK4('31u')}, sv))));
+        var s4 = ${toF32}(sv);
+${graphAdd4}
+        let m4 = max(max(s4.x, s4.y), max(s4.z, s4.w));
+        let m_new = max(m_i, m4);
+        let alpha = exp(m_i - m_new);
+        let p4 = exp(s4 - vec4<f32>(m_new));
+        l_i = fma(l_i, alpha, p4.x + p4.y + p4.z + p4.w);
+
+        let av = ${kvT}(${toS}(alpha));
+        let p0v = ${kvT}(${toS}(p4.x));
+        let p1v = ${kvT}(${toS}(p4.y));
+        let p2v = ${kvT}(${toS}(p4.z));
+        let p3v = ${kvT}(${toS}(p4.w));
+        let b0 = (j + 0u) * 8u;
+        let b1 = (j + 1u) * 8u;
+        let b2 = (j + 2u) * 8u;
+        let b3 = (j + 3u) * 8u;
+
+        o0 = fma(sV[b3 + 0u], p3v, fma(sV[b2 + 0u], p2v, fma(sV[b1 + 0u], p1v, fma(sV[b0 + 0u], p0v, o0 * av))));
+        o1 = fma(sV[b3 + 1u], p3v, fma(sV[b2 + 1u], p2v, fma(sV[b1 + 1u], p1v, fma(sV[b0 + 1u], p0v, o1 * av))));
+        o2 = fma(sV[b3 + 2u], p3v, fma(sV[b2 + 2u], p2v, fma(sV[b1 + 2u], p1v, fma(sV[b0 + 2u], p0v, o2 * av))));
+        o3 = fma(sV[b3 + 3u], p3v, fma(sV[b2 + 3u], p2v, fma(sV[b1 + 3u], p1v, fma(sV[b0 + 3u], p0v, o3 * av))));
+        o4 = fma(sV[b3 + 4u], p3v, fma(sV[b2 + 4u], p2v, fma(sV[b1 + 4u], p1v, fma(sV[b0 + 4u], p0v, o4 * av))));
+        o5 = fma(sV[b3 + 5u], p3v, fma(sV[b2 + 5u], p2v, fma(sV[b1 + 5u], p1v, fma(sV[b0 + 5u], p0v, o5 * av))));
+        o6 = fma(sV[b3 + 6u], p3v, fma(sV[b2 + 6u], p2v, fma(sV[b1 + 6u], p1v, fma(sV[b0 + 6u], p0v, o6 * av))));
+        o7 = fma(sV[b3 + 7u], p3v, fma(sV[b2 + 7u], p2v, fma(sV[b1 + 7u], p1v, fma(sV[b0 + 7u], p0v, o7 * av))));
+        m_i = m_new;
+      }
+      for (; j < lim; j++) {
+        let kb_off = (j >> 2u) * 32u;
+        let kl = j & 3u;
+        var sc = f32(
+          q0.x * sK[(kb_off + 0u) * 4u + kl]  + q0.y * sK[(kb_off + 1u) * 4u + kl]  + q0.z * sK[(kb_off + 2u) * 4u + kl]  + q0.w * sK[(kb_off + 3u) * 4u + kl] +
+          q1.x * sK[(kb_off + 4u) * 4u + kl]  + q1.y * sK[(kb_off + 5u) * 4u + kl]  + q1.z * sK[(kb_off + 6u) * 4u + kl]  + q1.w * sK[(kb_off + 7u) * 4u + kl] +
+          q2.x * sK[(kb_off + 8u) * 4u + kl]  + q2.y * sK[(kb_off + 9u) * 4u + kl]  + q2.z * sK[(kb_off + 10u) * 4u + kl] + q2.w * sK[(kb_off + 11u) * 4u + kl] +
+          q3.x * sK[(kb_off + 12u) * 4u + kl] + q3.y * sK[(kb_off + 13u) * 4u + kl] + q3.z * sK[(kb_off + 14u) * 4u + kl] + q3.w * sK[(kb_off + 15u) * 4u + kl] +
+          q4.x * sK[(kb_off + 16u) * 4u + kl] + q4.y * sK[(kb_off + 17u) * 4u + kl] + q4.z * sK[(kb_off + 18u) * 4u + kl] + q4.w * sK[(kb_off + 19u) * 4u + kl] +
+          q5.x * sK[(kb_off + 20u) * 4u + kl] + q5.y * sK[(kb_off + 21u) * 4u + kl] + q5.z * sK[(kb_off + 22u) * 4u + kl] + q5.w * sK[(kb_off + 23u) * 4u + kl] +
+          q6.x * sK[(kb_off + 24u) * 4u + kl] + q6.y * sK[(kb_off + 25u) * 4u + kl] + q6.z * sK[(kb_off + 26u) * 4u + kl] + q6.w * sK[(kb_off + 27u) * 4u + kl] +
+          q7.x * sK[(kb_off + 28u) * 4u + kl] + q7.y * sK[(kb_off + 29u) * 4u + kl] + q7.z * sK[(kb_off + 30u) * 4u + kl] + q7.w * sK[(kb_off + 31u) * 4u + kl]
+        );
+${graphAdd1}
+        let m_new = max(m_i, sc);
+        let alpha = exp(m_i - m_new);
+        let p = exp(sc - m_new);
+        l_i = fma(l_i, alpha, p);
+        let av = ${kvT}(${toS}(alpha));
+        let pv = ${kvT}(${toS}(p));
+        let jb = j * 8u;
+        o0 = fma(sV[jb + 0u], pv, o0 * av);
+        o1 = fma(sV[jb + 1u], pv, o1 * av);
+        o2 = fma(sV[jb + 2u], pv, o2 * av);
+        o3 = fma(sV[jb + 3u], pv, o3 * av);
+        o4 = fma(sV[jb + 4u], pv, o4 * av);
+        o5 = fma(sV[jb + 5u], pv, o5 * av);
+        o6 = fma(sV[jb + 6u], pv, o6 * av);
+        o7 = fma(sV[jb + 7u], pv, o7 * av);
+        m_i = m_new;
+      }
+    }
+    workgroupBarrier();
+  }
+
+  if (q_valid) {
+    let inv_l = 1.0 / max(l_i, 1e-12);
+    let op4 = out_base4 + q_idx * D4 + h_off4;
+    A4[op4 + 0u] = ${toF32}(o0) * inv_l; A4[op4 + 1u] = ${toF32}(o1) * inv_l;
+    A4[op4 + 2u] = ${toF32}(o2) * inv_l; A4[op4 + 3u] = ${toF32}(o3) * inv_l;
+    A4[op4 + 4u] = ${toF32}(o4) * inv_l; A4[op4 + 5u] = ${toF32}(o5) * inv_l;
+    A4[op4 + 6u] = ${toF32}(o6) * inv_l; A4[op4 + 7u] = ${toF32}(o7) * inv_l;
+  }
+}
+`;
+}
+
+// Shader 5: Shared-Memory Coalesced Fused GLU + Batched DepthwiseConv1D
+const WGSL_GLU_DWCONV_TILED = /* wgsl */ `
+${WGSL_COMMON}
+
+var<workgroup> sG: array<f32, 992>;
+
+@compute @workgroup_size(16, 4, 1)
+fn main(
+  @builtin(workgroup_id) wgid: vec3<u32>,
+  @builtin(local_invocation_id) lid: vec3<u32>,
+) {
+  let L = U.p0;
+  let D = U.p1;
+  let K = U.p2;
+  let batch = wgid.z;
+  let d = wgid.x * 16u + lid.x;
+  let l_base = wgid.y * 32u;
+  let pad = i32(K >> 1u);
+  let tile_rows = 32u + K - 1u;
+  let stride_ab = 2u * D;
+  let batch_ab = U.p3 + batch * L * stride_ab;
+  let batch_out = U.p4 + batch * L * D;
+
+  for (var r = lid.y; r < tile_rows; r += 4u) {
+    let sl = i32(l_base) + i32(r) - pad;
+    var gval = 0.0;
+    if (d < D && sl >= 0 && sl < i32(L)) {
+      let ptr = batch_ab + u32(sl) * stride_ab + d;
+      let a_val = A[ptr];
+      let b_val = A[ptr + D];
+      gval = a_val / (1.0 + exp(-b_val));
+    }
+    sG[r * 16u + lid.x] = gval;
+  }
+  workgroupBarrier();
+
+  if (d >= D) { return; }
+  let w_base = U.p5 + d * K;
+  let bias = wf(U.p6 + d);
+  for (var t = lid.y; t < 32u; t += 4u) {
+    let l = l_base + t;
+    if (l >= L) { break; }
+    var acc = bias;
+    for (var j = 0u; j < K; j++) {
+      acc = fma(sG[(t + j) * 16u + lid.x], wf(w_base + j), acc);
+    }
+    A[batch_out + l * D + d] = acc;
+  }
+}
+`;
+
+// Shader 6: v7 Utility Ops (SwiGLU, Macro Pack266/Pool/Gather304, Phrase Concat/Pool/Gather288,
+//           Euler, 12-ch v7 Finalize, CriticV7 160-dim input, CriticV7 Multi-Scale Pool & Fuse)
+const WGSL_UTIL_V7 = /* wgsl */ `
+${WGSL_COMMON}
+
+@compute @workgroup_size(64, 1, 1)
+fn main(@builtin(global_invocation_id) gid: vec3<u32>) {
+  let idx = gid.x;
+  let op = U.p0;
+
+  if (op == 0u) {
+    // SwiGLU: in [M, 2*F] (p3) -> out [M, F] (p4), M = p1, F = p2
+    let M = U.p1;
+    let F = U.p2;
+    if (idx >= M * F) { return; }
+    let m = idx / F;
+    let f = idx % F;
+    let row = U.p3 + m * (2u * F);
+    A[U.p4 + idx] = silu(A[row + f]) * A[row + F + f];
+  } else if (op == 1u) {
+    // Pack bar_ctx [M,256] (p2) + macro_plan [M,10] (p3) -> bar_macro [M,266] (p4)
+    let M = U.p1;
+    if (idx >= M * 266u) { return; }
+    let m = idx / 266u;
+    let c = idx % 266u;
+    if (c < 256u) {
+      A[U.p4 + idx] = A[U.p2 + m * 256u + c];
+    } else {
+      A[U.p4 + idx] = A[U.p3 + m * 10u + (c - 256u)];
+    }
+  } else if (op == 2u) {
+    // Mean-pool bar_ctx [M,256] (p2) -> pooled [256] (p3)
+    let M = U.p1;
+    if (idx >= 256u) { return; }
+    var acc = 0.0;
+    for (var m = 0u; m < M; m++) {
+      acc += A[U.p2 + m * 256u + idx];
+    }
+    A[U.p3 + idx] = acc / max(1.0, f32(M));
+  } else if (op == 3u) {
+    // v7 ±2-bar repeat-aware gather -> [L, 304]:
+    // [bar_ctx(256), plan(b)(10), plan(b-1)(10), plan(b+1)(10), rep_delta(10), plan(b+2)[0,1,7,8](4), plan(b-2)[0,1,7,8](4)]
+    let L = U.p1;
+    let M = U.p5;
+    if (idx >= L * 304u) { return; }
+    let l = idx / 304u;
+    let c = idx % 304u;
+    let b = min(M - 1u, u32(max(0.0, A[U.p3 + l])));
+    if (c < 266u) {
+      A[U.p4 + idx] = A[U.p2 + b * 266u + c];
+    } else if (c < 276u) {
+      let bp = select(b - 1u, 0u, b == 0u);
+      A[U.p4 + idx] = A[U.p2 + bp * 266u + 256u + (c - 266u)];
+    } else if (c < 286u) {
+      let bn = min(M - 1u, b + 1u);
+      A[U.p4 + idx] = A[U.p2 + bn * 266u + 256u + (c - 276u)];
+    } else if (c < 296u) {
+      let fo_f = A[U.p6 + b];
+      if (fo_f >= 0.0) {
+        let fo = min(M - 1u, u32(fo_f));
+        let k = c - 286u;
+        A[U.p4 + idx] = A[U.p2 + b * 266u + 256u + k] - A[U.p2 + fo * 266u + 256u + k];
+      } else {
+        A[U.p4 + idx] = 0.0;
+      }
+    } else {
+      var ch_map = array<u32, 4>(0u, 1u, 7u, 8u);
+      if (c < 300u) {
+        let bn2 = min(M - 1u, b + 2u);
+        A[U.p4 + idx] = A[U.p2 + bn2 * 266u + 256u + ch_map[c - 296u]];
+      } else {
+        let bp2 = select(b - 2u, 0u, b < 2u);
+        A[U.p4 + idx] = A[U.p2 + bp2 * 266u + 256u + ch_map[c - 300u]];
+      }
+    }
+  } else if (op == 4u) {
+    // Concat [h_note(L,128) (p2), h_macro(L,128) (p3)] -> out [L,256] (p4)
+    let L = U.p1;
+    if (idx >= L * 256u) { return; }
+    let l = idx / 256u;
+    let c = idx % 256u;
+    if (c < 128u) {
+      A[U.p4 + idx] = A[U.p2 + l * 128u + c];
+    } else {
+      A[U.p4 + idx] = A[U.p3 + l * 128u + (c - 128u)];
+    }
+  } else if (op == 5u) {
+    // Phrase mean-pool: h_note [L,256] (p3), win_pid [L] (p4) -> phr_in [P,256] (p5), p1=P, p2=L
+    let P = U.p1;
+    let L = U.p2;
+    if (idx >= P * 256u) { return; }
+    let p = idx / 256u;
+    let d = idx % 256u;
+    var acc = 0.0;
+    var cnt = 0.0;
+    let pf = f32(p);
+    for (var l = 0u; l < L; l++) {
+      if (abs(A[U.p4 + l] - pf) < 0.5) {
+        acc += A[U.p3 + l * 256u + d];
+        cnt += 1.0;
+      }
+    }
+    A[U.p5 + idx] = acc / max(1.0, cnt);
+  } else if (op == 6u) {
+    // v7 ±2-phrase gather -> [L, 288]:
+    // [p_ctx(256), p_plan(p)(6), p_plan(p-1)(6), p_plan(p+1)(6), delta(6), p_plan(p+2)[:4](4), p_plan(p-2)[:4](4)]
+    let L = U.p1;
+    let P = U.p6;
+    if (idx >= L * 288u) { return; }
+    let l = idx / 288u;
+    let c = idx % 288u;
+    let p = min(P - 1u, u32(max(0.0, A[U.p4 + l])));
+    if (c < 256u) {
+      A[U.p5 + idx] = A[U.p2 + p * 256u + c];
+    } else if (c < 262u) {
+      A[U.p5 + idx] = A[U.p3 + p * 6u + (c - 256u)];
+    } else if (c < 268u) {
+      let pp = select(p - 1u, 0u, p == 0u);
+      A[U.p5 + idx] = A[U.p3 + pp * 6u + (c - 262u)];
+    } else if (c < 274u) {
+      let pn = min(P - 1u, p + 1u);
+      A[U.p5 + idx] = A[U.p3 + pn * 6u + (c - 268u)];
+    } else if (c < 280u) {
+      let pp = select(p - 1u, 0u, p == 0u);
+      let k = c - 274u;
+      A[U.p5 + idx] = A[U.p3 + p * 6u + k] - A[U.p3 + pp * 6u + k];
+    } else if (c < 284u) {
+      let pn2 = min(P - 1u, p + 2u);
+      A[U.p5 + idx] = A[U.p3 + pn2 * 6u + (c - 280u)];
+    } else {
+      let pp2 = select(p - 2u, 0u, p < 2u);
+      A[U.p5 + idx] = A[U.p3 + pp2 * 6u + (c - 284u)];
+    }
+  } else if (op == 7u) {
+    // Euler step: A[p2 + idx] += A[p3 + idx] * U.f0
+    if (idx >= U.p1) { return; }
+    A[U.p2 + idx] = A[U.p2 + idx] + A[U.p3 + idx] * U.f0;
+  } else if (op == 8u) {
+    // Batched Finalize 12-ch y_out [B,L,12] (p5) using RESIDUAL_SCALE_V7 + clamp_perf_v7
+    let L = U.p1;
+    let B = max(1u, U.p7);
+    let span = L * 12u;
+    if (idx >= B * span) { return; }
+    let loc = idx % span;
+    let c = loc % 12u;
+    var mu_v = A[U.p2 + loc];
+    if (U.p6 != 0u) {
+      let mu_u = A[U.p3 + loc];
+      mu_v = mu_u + U.f0 * (mu_v - mu_u);
+    }
+    var scales = array<f32, 12>(2.2, 3.6, 2.0, 1.8, 1.8, 2.8, 2.5, 2.5, 2.6, 2.0, 2.8, 2.4);
+    var val = mu_v + A[U.p4 + idx] / scales[c];
+    if (c == 2u) { val = clamp(val, -4.5, 4.5); }
+    else if (c == 3u) { val = clamp(val, -8.0, 8.0); }
+    else if (c == 4u) { val = clamp(val, -2.2, 1.4); }
+    else if (c == 5u || c == 6u || c == 10u) { val = clamp(val, 0.0, 1.0); }
+    else if (c == 7u) { val = clamp(val, 0.0, 0.85); }
+    else if (c == 8u) { val = clamp(val, 0.03, 1.0); }
+    else if (c == 9u) { val = clamp(val, -3.5, 3.5); }
+    else if (c == 11u) { val = clamp(val, -1.0, 1.0); }
+    A[U.p5 + idx] = val;
+  } else if (op == 9u) {
+    // Batched CriticV7 160-dim input [B, L, 160] (p4) matching build_critic_input_v7() 1-to-1!
+    let L = U.p1;
+    let B = max(1u, U.p6);
+    let bSpan = L * 160u;
+    if (idx >= B * bSpan) { return; }
+    let batch = idx / bSpan;
+    let rem = idx % bSpan;
+    let l = rem / 160u;
+    let c = rem % 160u;
+    let f_base = U.p2 + l * 128u;
+    let y_batch = U.p3 + batch * L * 12u;
+    let y_base = y_batch + l * 12u;
+    var outv = 0.0;
+    if (c < 128u) {
+      outv = A[f_base + c];
+    } else if (c < 140u) {
+      let ch = c - 128u;
+      if (ch == 5u) { outv = clamp(A[y_base + 5u], 0.0, 1.0); }
+      else if (ch == 6u) { outv = 1.0 / (1.0 + exp(-((A[y_base + 6u] - 0.45) * 6.0))); }
+      else if (ch == 7u || ch == 8u || ch == 10u) { outv = 0.0; }
+      else { outv = A[y_base + ch]; }
+    } else {
+      let ex = c - 140u; // 0..19
+      if (ex == 0u) { // dv
+        outv = select(0.0, A[y_base + 0u] - A[y_base - 12u + 0u], l > 0u);
+      } else if (ex == 1u) { // dv2
+        let dv_cur = select(0.0, A[y_base + 0u] - A[y_base - 12u + 0u], l > 0u);
+        let dv_prv = select(0.0, A[y_base - 12u + 0u] - A[y_base - 24u + 0u], l > 1u);
+        outv = select(0.0, dv_cur - dv_prv, l > 0u);
+      } else if (ex == 2u) { // dt
+        outv = select(0.0, A[y_base + 1u] - A[y_base - 12u + 1u], l > 0u);
+      } else if (ex == 3u) { // dt2
+        let dt_cur = select(0.0, A[y_base + 1u] - A[y_base - 12u + 1u], l > 0u);
+        let dt_prv = select(0.0, A[y_base - 12u + 1u] - A[y_base - 24u + 1u], l > 1u);
+        outv = select(0.0, dt_cur - dt_prv, l > 0u);
+      } else if (ex == 4u) { // dmr
+        outv = select(0.0, A[y_base + 9u] - A[y_base - 12u + 9u], l > 0u);
+      } else if (ex == 5u) { // dtn
+        outv = select(0.0, A[y_base + 11u] - A[y_base - 12u + 11u], l > 0u);
+      } else if (ex == 6u) { // phase4
+        let lm1 = i32(l) - 2;
+        var s4 = 0.0;
+        for (var k = 0; k < 4; k++) {
+          let jj = u32(clamp(lm1 + k, 0, i32(L) - 1));
+          s4 += A[y_batch + jj * 12u + 1u];
+        }
+        outv = A[y_base + 1u] - 0.25 * s4;
+      } else if (ex == 7u || ex == 8u) { // mud1, mud2 with max(f[77], f[123])
+        let harm = max(A[f_base + 77u], A[f_base + 123u]);
+        let lift_s = 1.0 / (1.0 + exp(-((A[y_base + 6u] - 0.45) * 6.0)));
+        if (ex == 7u) {
+          let p1 = select(0.0, clamp(A[y_base - 12u + 5u], 0.0, 1.0), l > 0u);
+          outv = harm * p1 * (1.0 - lift_s);
+        } else {
+          let p2 = select(0.0, clamp(A[y_base - 24u + 5u], 0.0, 1.0), l > 1u);
+          let lp1 = select(0.0, 1.0 / (1.0 + exp(-((A[y_base - 12u + 6u] - 0.45) * 6.0))), l > 0u);
+          outv = harm * p2 * (1.0 - lift_s) * (1.0 - lp1);
+        }
+      } else if (ex == 9u || ex == 10u || ex == 11u || ex == 19u) {
+        // v_rel = vel - avg8(pad=(4,3) replicate)
+        let lm4 = i32(l) - 4;
+        var s8 = 0.0;
+        for (var k = 0; k < 8; k++) {
+          let jj = u32(clamp(lm4 + k, 0, i32(L) - 1));
+          s8 += A[y_batch + jj * 12u + 0u];
+        }
+        let v_rel = A[y_base + 0u] - 0.125 * s8;
+        if (ex == 9u) { outv = A[f_base + 35u] * v_rel; }
+        else if (ex == 10u) { outv = A[f_base + 106u] * v_rel; }
+        else if (ex == 11u) { outv = A[f_base + 76u] * v_rel; }
+        else { outv = A[f_base + 113u] * v_rel; } // peak_sw
+      } else if (ex == 12u) { // slur_art
+        outv = max(A[f_base + 52u], A[f_base + 53u]) * A[y_base + 4u];
+      } else if (ex == 13u) { // dry_art
+        outv = (1.0 - clamp(A[y_base + 5u], 0.0, 1.0)) * A[y_base + 4u];
+      } else if (ex == 14u) { // arp_sig
+        let same_c = select(0.0, select(0.0, 1.0, bitcast<u32>(A[U.p5 + l * 4u]) == bitcast<u32>(A[U.p5 + (l - 1u) * 4u])), l > 0u);
+        let d_roll = select(0.0, A[y_base + 3u] - A[y_base - 12u + 3u], l > 0u);
+        let arp_f = A[f_base + 68u];
+        let sgn = select(select(0.0, -1.0, arp_f < 0.0), 1.0, arp_f > 0.0);
+        outv = sgn * d_roll * same_c;
+      } else if (ex == 15u) { // voice_async_sig
+        outv = A[f_base + 118u] * (A[y_base + 9u] * 1.2 + A[y_base + 2u] * 0.6);
+      } else if (ex == 16u) { // climax_tempo_align
+        outv = A[f_base + 115u] * (-A[y_base + 1u]);
+      } else if (ex == 17u) { // apex_async_align
+        outv = A[f_base + 114u] * (A[y_base + 9u] * 1.2 + A[y_base + 2u] * 0.6);
+      } else { // ex == 18u: cad_br
+        outv = A[f_base + 125u] * (-A[y_base + 1u]);
+      }
+    }
+    A[U.p4 + idx] = outv;
+  } else if (op == 10u) {
+    // CriticV7 Step 1: per-batch touch_score mean + phrase_attn softmax stats (max_l, inv_sum_exp)
+    // p1=L, p2=tokOff, p3=pattnOff, p4=touchOutOff, p5=pstatsOutOff, p6=B
+    let B = max(1u, U.p6);
+    if (idx >= B) { return; }
+    let L = U.p1;
+    let tok_base = U.p2 + idx * L;
+    let pa_base = U.p3 + idx * L;
+    var t_acc = 0.0;
+    var max_l = -1e30;
+    for (var l = 0u; l < L; l++) {
+      t_acc += A[tok_base + l];
+      max_l = max(max_l, A[pa_base + l]);
+    }
+    A[U.p4 + idx] = t_acc / max(1.0, f32(L));
+    var sum_e = 0.0;
+    for (var l = 0u; l < L; l++) {
+      sum_e += exp(A[pa_base + l] - max_l);
+    }
+    A[U.p5 + idx * 2u + 0u] = max_l;
+    A[U.p5 + idx * 2u + 1u] = 1.0 / max(sum_e, 1e-12);
+  } else if (op == 11u) {
+    // CriticV7 Step 2: parallel [B, 192] -> [B, 384] concat(h_attn, h_mean)
+    // p1=L, p2=hOff, p3=pattnOff, p4=pstatsOff, p5=poolOutOff, p6=B
+    let B = max(1u, U.p6);
+    if (idx >= B * 192u) { return; }
+    let b = idx / 192u;
+    let d = idx % 192u;
+    let L = U.p1;
+    let h_base = U.p2 + b * L * 192u;
+    let pa_base = U.p3 + b * L;
+    let max_l = A[U.p4 + b * 2u + 0u];
+    let inv_se = A[U.p4 + b * 2u + 1u];
+    var a_acc = 0.0;
+    var m_acc = 0.0;
+    for (var l = 0u; l < L; l++) {
+      let hv = A[h_base + l * 192u + d];
+      let w = exp(A[pa_base + l] - max_l) * inv_se;
+      a_acc = fma(w, hv, a_acc);
+      m_acc += hv;
+    }
+    A[U.p5 + b * 384u + d] = a_acc;
+    A[U.p5 + b * 384u + 192u + d] = m_acc / max(1.0, f32(L));
+  } else if (op == 12u) {
+    // CriticV7 Step 3: score = 0.55 * touch + 0.45 * struct -> OFF_CRIT_SCORES[scoreSlot + b]
+    // p1=touchOff, p2=structOff, p3=scoresOff, p4=scoreSlot, p5=B
+    let B = max(1u, U.p5);
+    if (idx >= B) { return; }
+    A[U.p3 + U.p4 + idx] = 0.55 * A[U.p1 + idx] + 0.45 * A[U.p2 + idx];
+  }
+}
+`;
+
+// ============================================================================
+// Tiny CPU Linear Helpers (for per-pass StyleFiLM, direct style biases & Flow AdaLN)
+// ============================================================================
+
+function cpuSilu(x: number): number {
+  return x / (1.0 + Math.exp(-x));
+}
+
+function cpuMatvecF32(lin: CpuLinearF32, x: Float32Array, out: Float32Array, siluOut = false) {
+  const { w, b, n, k } = lin;
+  for (let o = 0; o < n; o++) {
+    let acc = b[o];
+    const row = o * k;
+    for (let i = 0; i < k; i++) acc += w[row + i] * x[i];
+    out[o] = siluOut ? cpuSilu(acc) : acc;
+  }
+}
+
+function cpuMatvecW8(lin: CpuLinearW8, x: Float32Array, out: Float32Array) {
+  const { w, s, b, n, k, kPad } = lin;
+  const inv127 = 1.0 / 127.0;
+  for (let o = 0; o < n; o++) {
+    let acc = 0;
+    const row = o * kPad;
+    for (let i = 0; i < k; i++) acc += w[row + i] * x[i];
+    out[o] = acc * inv127 * s[o] + b[o];
+  }
+}
+
+// ============================================================================
+// Activation Arena Layout (v7: Dual-Point 4*D StyleFiLM + 304/288 gather + Multi-Scale CriticV7)
+// ============================================================================
+
+function alignF32(n: number): number {
+  return (n + 63) & ~63;
+}
+
+const D_MACRO = OPUSLIN_V7_MACRO_DIM;   // 256
+const D_PHRASE = OPUSLIN_V7_PHRASE_DIM; // 256
+const D_MODEL = OPUSLIN_V7_ENC_DIM;     // 384
+const D_CRITIC = 192;
+
+// v7 Dual-Point StyleFiLM: 4 * D per block (sh1, sc1, sh3, sc3)
+const MACRO_FILM_STRIDE = alignF32(5 * 4 * D_MACRO);    // 5120
+const PHRASE_FILM_STRIDE = alignF32(3 * 4 * D_PHRASE);  // 3072
+const ENC_FILM_STRIDE = alignF32(12 * 4 * D_MODEL);     // 18432
+const CRIT_FILM_STRIDE = alignF32(4 * 4 * D_CRITIC);    // 3072
+const FLOW_COND_STRIDE = alignF32(4 * 9 * D_MODEL + 2 * D_MODEL); // 14592
+const SBIAS_STRIDE = 64;
+
+const OFF_BAR_IN = 0;
+const OFF_BAR_X = OFF_BAR_IN + alignF32(OPUSLIN_V7_MAX_BARS * OPUSLIN_V7_BAR_FEATURE_DIM);
+const OFF_BAR_H = OFF_BAR_X + alignF32(OPUSLIN_V7_MAX_BARS * D_MACRO);
+const OFF_BAR_T1 = OFF_BAR_H + alignF32(OPUSLIN_V7_MAX_BARS * D_MACRO);
+const OFF_BAR_T2 = OFF_BAR_T1 + alignF32(OPUSLIN_V7_MAX_BARS * 4 * D_MACRO);
+const OFF_BAR_PLAN = OFF_BAR_T2 + alignF32(OPUSLIN_V7_MAX_BARS * 2 * D_MACRO);
+const OFF_BAR_POOL = OFF_BAR_PLAN + alignF32(OPUSLIN_V7_MAX_BARS * OPUSLIN_V7_BAR_TARGET_DIM);
+const OFF_BAR_FO = OFF_BAR_POOL + alignF32(D_MACRO);
+const OFF_BAR_MACRO_S0 = OFF_BAR_FO + alignF32(OPUSLIN_V7_MAX_BARS);
+const OFF_BAR_MACRO_SK = OFF_BAR_MACRO_S0 + alignF32(OPUSLIN_V7_MAX_BARS * OPUSLIN_V7_MACRO_RAW_DIM);
+
+// Per-window inputs & structural buffers
+const OFF_NOTE_IN = OFF_BAR_MACRO_SK + alignF32(OPUSLIN_V7_MAX_BARS * OPUSLIN_V7_MACRO_RAW_DIM);
+const OFF_NOTE_BIDX = OFF_NOTE_IN + alignF32(WINDOW_LEN * OPUSLIN_V7_FEATURE_DIM);
+const OFF_NOTE_WPID = OFF_NOTE_BIDX + alignF32(WINDOW_LEN);
+const OFF_NOTE_MACRO = OFF_NOTE_WPID + alignF32(WINDOW_LEN);
+const OFF_NOTE_PHRASE = OFF_NOTE_MACRO + alignF32(WINDOW_LEN * OPUSLIN_V7_MACRO_COND_DIM);
+const OFF_ROPE_COS = OFF_NOTE_PHRASE + alignF32(WINDOW_LEN * OPUSLIN_V7_PHRASE_COND_DIM);
+const OFF_ROPE_SIN = OFF_ROPE_COS + alignF32(WINDOW_LEN * 16);
+const OFF_GRAPH_ATTR = OFF_ROPE_SIN + alignF32(WINDOW_LEN * 16);
+
+// Phrase scratch
+const OFF_PHR_X = OFF_GRAPH_ATTR + alignF32(WINDOW_LEN * 4);
+const OFF_PHR_H = OFF_PHR_X + alignF32(OPUSLIN_V7_MAX_WIN_PHRASES * D_PHRASE);
+const OFF_PHR_T1 = OFF_PHR_H + alignF32(OPUSLIN_V7_MAX_WIN_PHRASES * D_PHRASE);
+const OFF_PHR_T2 = OFF_PHR_T1 + alignF32(OPUSLIN_V7_MAX_WIN_PHRASES * 4 * D_PHRASE);
+const OFF_PHR_PLAN = OFF_PHR_T2 + alignF32(OPUSLIN_V7_MAX_WIN_PHRASES * 2 * D_PHRASE);
+
+const CAND_STRIDE = alignF32(WINDOW_LEN * OPUSLIN_V7_TARGET_DIM);
+
+export interface ArenaLayoutV7 {
+  maxBatch: 2 | 4;
+  OFF_X: number;
+  OFF_H: number;
+  OFF_T1: number;
+  OFF_T2: number;
+  OFF_ENC_CTX: number;
+  OFF_FLOW_CTX: number;
+  OFF_MU_S0: number;
+  OFF_MU_SK: number;
+  OFF_V: number;
+  OFF_FILM_M_S0: number;
+  OFF_FILM_M_SK: number;
+  OFF_FILM_P_S0: number;
+  OFF_FILM_P_SK: number;
+  OFF_FILM_E_S0: number;
+  OFF_FILM_E_SK: number;
+  OFF_FILM_CRIT: number;
+  OFF_SBIAS_M_S0: number;
+  OFF_SBIAS_M_SK: number;
+  OFF_SBIAS_P_S0: number;
+  OFF_SBIAS_P_SK: number;
+  OFF_SBIAS_E_S0: number;
+  OFF_SBIAS_E_SK: number;
+  OFF_FLOW_COND: number;
+  OFF_CAND_XT: number;
+  OFF_CAND_Y: number;
+  OFF_CRIT_IN: number;
+  OFF_CRIT_TOK: number;
+  OFF_CRIT_PATTN: number;
+  OFF_CRIT_TOUCH: number;
+  OFF_CRIT_PSTATS: number;
+  OFF_CRIT_POOL: number;
+  OFF_CRIT_SH0: number;
+  OFF_CRIT_STRUCT: number;
+  OFF_CRIT_SCORES: number;
+  ACT_TOTAL_F32: number;
+}
+
+export function createArenaLayoutV7(maxBatch: 2 | 4): ArenaLayoutV7 {
+  const maxBatchM = maxBatch * WINDOW_LEN;
+  const OFF_X = OFF_PHR_PLAN + alignF32(OPUSLIN_V7_MAX_WIN_PHRASES * OPUSLIN_V7_PHRASE_TARGET_DIM);
+  const OFF_H = OFF_X + alignF32(maxBatchM * D_MODEL);
+  const OFF_T1 = OFF_H + alignF32(maxBatchM * D_MODEL);
+  const OFF_T2 = OFF_T1 + alignF32(Math.max(maxBatchM * 1536, WINDOW_LEN * 2048));
+  const OFF_ENC_CTX = OFF_T2 + alignF32(Math.max(maxBatchM * 768, WINDOW_LEN * 1024));
+  const OFF_FLOW_CTX = OFF_ENC_CTX + alignF32(WINDOW_LEN * D_MODEL);
+  const OFF_MU_S0 = OFF_FLOW_CTX + alignF32(WINDOW_LEN * D_MODEL);
+  const OFF_MU_SK = OFF_MU_S0 + alignF32(WINDOW_LEN * OPUSLIN_V7_TARGET_DIM);
+  const OFF_V = OFF_MU_SK + alignF32(WINDOW_LEN * OPUSLIN_V7_TARGET_DIM);
+
+  const OFF_FILM_M_S0 = OFF_V + alignF32(maxBatchM * OPUSLIN_V7_TARGET_DIM);
+  const OFF_FILM_M_SK = OFF_FILM_M_S0 + MACRO_FILM_STRIDE;
+  const OFF_FILM_P_S0 = OFF_FILM_M_SK + MACRO_FILM_STRIDE;
+  const OFF_FILM_P_SK = OFF_FILM_P_S0 + PHRASE_FILM_STRIDE;
+  const OFF_FILM_E_S0 = OFF_FILM_P_SK + PHRASE_FILM_STRIDE;
+  const OFF_FILM_E_SK = OFF_FILM_E_S0 + ENC_FILM_STRIDE;
+  const OFF_FILM_CRIT = OFF_FILM_E_SK + ENC_FILM_STRIDE;
+
+  const OFF_SBIAS_M_S0 = OFF_FILM_CRIT + CRIT_FILM_STRIDE;
+  const OFF_SBIAS_M_SK = OFF_SBIAS_M_S0 + SBIAS_STRIDE;
+  const OFF_SBIAS_P_S0 = OFF_SBIAS_M_SK + SBIAS_STRIDE;
+  const OFF_SBIAS_P_SK = OFF_SBIAS_P_S0 + SBIAS_STRIDE;
+  const OFF_SBIAS_E_S0 = OFF_SBIAS_P_SK + SBIAS_STRIDE;
+  const OFF_SBIAS_E_SK = OFF_SBIAS_E_S0 + SBIAS_STRIDE;
+
+  const OFF_FLOW_COND = OFF_SBIAS_E_SK + SBIAS_STRIDE;
+  const OFF_CAND_XT = OFF_FLOW_COND + 4 * FLOW_COND_STRIDE;
+  const OFF_CAND_Y = OFF_CAND_XT + MAX_BEST_OF * CAND_STRIDE;
+  const OFF_CRIT_IN = OFF_CAND_Y + MAX_BEST_OF * CAND_STRIDE;
+  const OFF_CRIT_TOK = OFF_CRIT_IN + alignF32(maxBatchM * OPUSLIN_V7_CRITIC_IN_DIM);
+  const OFF_CRIT_PATTN = OFF_CRIT_TOK + alignF32(maxBatchM);
+  const OFF_CRIT_TOUCH = OFF_CRIT_PATTN + alignF32(maxBatchM);
+  const OFF_CRIT_PSTATS = OFF_CRIT_TOUCH + alignF32(16);
+  const OFF_CRIT_POOL = OFF_CRIT_PSTATS + alignF32(32);
+  const OFF_CRIT_SH0 = OFF_CRIT_POOL + alignF32(MAX_BEST_OF * 2 * D_CRITIC);
+  const OFF_CRIT_STRUCT = OFF_CRIT_SH0 + alignF32(MAX_BEST_OF * 64);
+  const OFF_CRIT_SCORES = OFF_CRIT_STRUCT + alignF32(16);
+  const ACT_TOTAL_F32 = OFF_CRIT_SCORES + alignF32(16);
+
+  return {
+    maxBatch,
+    OFF_X, OFF_H, OFF_T1, OFF_T2, OFF_ENC_CTX, OFF_FLOW_CTX, OFF_MU_S0, OFF_MU_SK, OFF_V,
+    OFF_FILM_M_S0, OFF_FILM_M_SK, OFF_FILM_P_S0, OFF_FILM_P_SK, OFF_FILM_E_S0, OFF_FILM_E_SK,
+    OFF_FILM_CRIT,
+    OFF_SBIAS_M_S0, OFF_SBIAS_M_SK, OFF_SBIAS_P_S0, OFF_SBIAS_P_SK, OFF_SBIAS_E_S0, OFF_SBIAS_E_SK,
+    OFF_FLOW_COND, OFF_CAND_XT, OFF_CAND_Y,
+    OFF_CRIT_IN, OFF_CRIT_TOK, OFF_CRIT_PATTN, OFF_CRIT_TOUCH, OFF_CRIT_PSTATS,
+    OFF_CRIT_POOL, OFF_CRIT_SH0, OFF_CRIT_STRUCT, OFF_CRIT_SCORES,
+    ACT_TOTAL_F32,
+  };
+}
+
+interface CachedWindowGpuV7 {
+  muUncond: Float32Array | null;
+  muStyled: Float32Array | null;
+  flowCtxUncond: Float32Array | null;
+  flowCtxStyled: Float32Array | null;
+}
+
+interface ScoreWebGpuCacheV7 {
+  key: string;
+  extracted: ReturnType<typeof extractOpuslinV7Features>;
+  noteBarIdxF32: Float32Array;
+  windows: Array<[number, number]>;
+  barMacroS0Ready: boolean;
+  uncondMacroPlan: Float32Array | null;
+  styledKey: string;
+  barMacroSkReady: boolean;
+  styledMacroPlan: Float32Array | null;
+  styledTempoBias: number;
+  winCache: CachedWindowGpuV7[];
+}
+
+function packGraphAttrV7(
+  gid: ArrayLike<number>,
+  features128: Float32Array,
+  noteBarIdx: ArrayLike<number>,
+  winPhraseIdx: ArrayLike<number>,
+  start: number,
+  L: number,
+): Uint32Array {
+  const gAttr = new Uint32Array(L * 4);
+  const g0 = gid[start];
+  for (let i = 0; i < L; i++) {
+    const fOff = (start + i) * OPUSLIN_V7_FEATURE_DIM;
+    const hBit = features128[fOff + 76] > 0 ? 2 : 0;
+    const mBit = features128[fOff + 35] > 0.85 ? 1 : 0;
+    const vr = features128[fOff + 118];
+    const vrCode = vr >= 0.75 ? 3 : vr >= 0.25 ? 2 : vr <= -0.5 ? 1 : 0;
+    gAttr[i * 4 + 0] = (gid[start + i] - g0) >>> 0;
+    gAttr[i * 4 + 1] = (hBit | mBit | (vrCode << 2)) >>> 0;
+    gAttr[i * 4 + 2] = winPhraseIdx[i] >>> 0;
+    gAttr[i * 4 + 3] = noteBarIdx[start + i] >>> 0;
+  }
+  return gAttr;
+}
+
+export class RubatoWebGpuEngineV7 {
+  private device: GPUDevice;
+  private cfg: Orv7Header['config'];
+  private tensors: Record<string, TensorDesc>;
+  private arena: ArenaLayoutV7;
+  private weightsBuf: GPUBuffer;
+  private actBuf: GPUBuffer;
+  private uniBuf: GPUBuffer;
+  private readBuf: GPUBuffer;
+  private bindGroup: GPUBindGroup;
+
+  private pW8: GPUComputePipeline;
+  private pF32: GPUComputePipeline;
+  private pLN: GPUComputePipeline;
+  private pAttnPlain: GPUComputePipeline;
+  private pAttnGraph: GPUComputePipeline;
+  private pDw: GPUComputePipeline;
+  private pUtil: GPUComputePipeline;
+
+  private uniCpu = new Uint32Array((MAX_DISPATCH_SLOTS * UNIFORM_STRIDE) / 4);
+  private uniCpuF32 = new Float32Array(this.uniCpu.buffer);
+  private uniSlot = 0;
+
+  // Tiny CPU weights for Dual-Point StyleFiLM (W8), direct style biases (F32) & Flow AdaLN
+  private styleProtos: Float32Array;
+  private mS0: CpuLinearF32;
+  private mS1: CpuLinearF32;
+  private mFilms: CpuLinearW8[];
+  private mSbias: CpuLinearF32;
+  private mTb0: CpuLinearF32;
+  private mTb1: CpuLinearF32;
+  private pS0: CpuLinearF32;
+  private pS1: CpuLinearF32;
+  private pFilms: CpuLinearW8[];
+  private pSbias: CpuLinearF32;
+  private eS0: CpuLinearF32;
+  private eS1: CpuLinearF32;
+  private eFilms: CpuLinearW8[];
+  private eSbias: CpuLinearF32;
+  private fTfreqs: Float32Array;
+  private fTemlp0: CpuLinearF32;
+  private fTemlp1: CpuLinearF32;
+  private fTmlp0: CpuLinearF32;
+  private fTmlp1: CpuLinearF32;
+  private fSmlp0: CpuLinearF32;
+  private fSmlp1: CpuLinearF32;
+  private fCmlp0: CpuLinearF32;
+  private fCmlp1: CpuLinearF32;
+  private fBada: CpuLinearW8[];
+  private fFada: CpuLinearW8;
+  private cCond: Float32Array | null;
+  private cFilms: CpuLinearW8[];
+
+  private condScratch = new Float32Array(FLOW_COND_STRIDE);
+  private scoreCache: ScoreWebGpuCacheV7 | null = null;
+  private readonly tightGpu: boolean;
+  private disposed = false;
+
+  private constructor(
+    device: GPUDevice,
+    header: Orv7Header,
+    blob: Uint8Array,
+    dataOffset: number,
+    useF16: boolean,
+    arena: ArenaLayoutV7,
+    maxWorkgroupStorageBytes: number,
+    tightGpu: boolean,
+  ) {
+    this.device = device;
+    this.cfg = header.config;
+    this.tensors = header.tensors;
+    this.arena = arena;
+    this.tightGpu = tightGpu;
+
+    const rawWeights = blob.subarray(dataOffset);
+    const alignedWBytes = (rawWeights.byteLength + 15) & ~15;
+    this.weightsBuf = device.createBuffer({
+      size: alignedWBytes,
+      usage: GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_DST,
+    });
+    if (alignedWBytes === rawWeights.byteLength) {
+      device.queue.writeBuffer(this.weightsBuf, 0, rawWeights.buffer, rawWeights.byteOffset, rawWeights.byteLength);
+    } else {
+      const padded = new Uint8Array(alignedWBytes);
+      padded.set(rawWeights);
+      device.queue.writeBuffer(this.weightsBuf, 0, padded);
+    }
+
+    this.actBuf = device.createBuffer({
+      size: arena.ACT_TOTAL_F32 * 4,
+      usage: GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_DST | GPUBufferUsage.COPY_SRC,
+    });
+
+    this.uniBuf = device.createBuffer({
+      size: MAX_DISPATCH_SLOTS * UNIFORM_STRIDE,
+      usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST,
+    });
+
+    const maxReadBytes = Math.max(
+      (MAX_BEST_OF * CAND_STRIDE + 16 + 2 * WINDOW_LEN * OPUSLIN_V7_TARGET_DIM + WINDOW_LEN * D_MODEL) * 4,
+      OPUSLIN_V7_MAX_BARS * OPUSLIN_V7_MACRO_RAW_DIM * 4,
+    );
+    this.readBuf = device.createBuffer({
+      size: maxReadBytes,
+      usage: GPUBufferUsage.MAP_READ | GPUBufferUsage.COPY_DST,
+    });
+
+    const bgl = device.createBindGroupLayout({
+      entries: [
+        { binding: 0, visibility: GPUShaderStage.COMPUTE, buffer: { type: 'read-only-storage' } },
+        { binding: 1, visibility: GPUShaderStage.COMPUTE, buffer: { type: 'storage' } },
+        { binding: 2, visibility: GPUShaderStage.COMPUTE, buffer: { type: 'uniform', hasDynamicOffset: true } },
+      ],
+    });
+    const layout = device.createPipelineLayout({ bindGroupLayouts: [bgl] });
+    const makePipe = (code: string) =>
+      device.createComputePipeline({
+        layout,
+        compute: { module: device.createShaderModule({ code }), entryPoint: 'main' },
+      });
+
+    this.pW8 = makePipe(buildWgslW8Linear(useF16, maxWorkgroupStorageBytes));
+    this.pF32 = makePipe(WGSL_F32_LINEAR_V7);
+    this.pLN = makePipe(WGSL_LAYERNORM_MOD);
+    this.pAttnPlain = makePipe(buildWgslFlashAttnV7(useF16, false));
+    this.pAttnGraph = makePipe(buildWgslFlashAttnV7(useF16, true));
+    this.pDw = makePipe(WGSL_GLU_DWCONV_TILED);
+    this.pUtil = makePipe(WGSL_UTIL_V7);
+
+    this.bindGroup = device.createBindGroup({
+      layout: bgl,
+      entries: [
+        { binding: 0, resource: { buffer: this.weightsBuf } },
+        { binding: 1, resource: { buffer: this.actBuf } },
+        { binding: 2, resource: { buffer: this.uniBuf, size: UNIFORM_STRIDE } },
+      ],
+    });
+
+    const viewF32 = (name: string): Float32Array => {
+      const t = this.tensors[name];
+      return new Float32Array(
+        rawWeights.buffer.slice(rawWeights.byteOffset + t.off, rawWeights.byteOffset + t.off + t.len),
+      );
+    };
+    const viewLinF32 = (prefix: string): CpuLinearF32 => {
+      const tw = this.tensors[`${prefix}.w`];
+      return { w: viewF32(`${prefix}.w`), b: viewF32(`${prefix}.b`), n: tw.shape[0], k: tw.shape[1] };
+    };
+    const viewLinW8 = (prefix: string): CpuLinearW8 => {
+      const tw = this.tensors[`${prefix}.w`];
+      const wBytes = rawWeights.buffer.slice(rawWeights.byteOffset + tw.off, rawWeights.byteOffset + tw.off + tw.len);
+      return {
+        w: new Int8Array(wBytes),
+        s: viewF32(`${prefix}.s`),
+        b: viewF32(`${prefix}.b`),
+        n: tw.shape[0],
+        k: tw.shape[1],
+        kPad: tw.k_pad ?? tw.shape[1],
+      };
+    };
+
+    this.styleProtos = viewF32('style.protos');
+    this.mS0 = viewLinF32('m.s0');
+    this.mS1 = viewLinF32('m.s1');
+    this.mFilms = Array.from({ length: this.cfg.macro_layers }, (_, i) => viewLinW8(`m.b${i}.film`));
+    this.mSbias = viewLinF32('m.sbias');
+    this.mTb0 = viewLinF32('m.tb0');
+    this.mTb1 = viewLinF32('m.tb1');
+
+    this.pS0 = viewLinF32('p.s0');
+    this.pS1 = viewLinF32('p.s1');
+    this.pFilms = Array.from({ length: this.cfg.phrase_layers }, (_, i) => viewLinW8(`p.b${i}.film`));
+    this.pSbias = viewLinF32('p.sbias');
+
+    this.eS0 = viewLinF32('e.s0');
+    this.eS1 = viewLinF32('e.s1');
+    this.eFilms = Array.from({ length: this.cfg.enc_layers }, (_, i) => viewLinW8(`e.b${i}.film`));
+    this.eSbias = viewLinF32('e.sbias');
+
+    this.fTfreqs = viewF32('f.tfreqs');
+    this.fTemlp0 = viewLinF32('f.temlp0');
+    this.fTemlp1 = viewLinF32('f.temlp1');
+    this.fTmlp0 = viewLinF32('f.tmlp0');
+    this.fTmlp1 = viewLinF32('f.tmlp1');
+    this.fSmlp0 = viewLinF32('f.smlp0');
+    this.fSmlp1 = viewLinF32('f.smlp1');
+    this.fCmlp0 = viewLinF32('f.cmlp0');
+    this.fCmlp1 = viewLinF32('f.cmlp1');
+    this.fBada = Array.from({ length: this.cfg.flow_layers }, (_, i) => viewLinW8(`f.b${i}.ada`));
+    this.fFada = viewLinW8('f.fada');
+
+    if (this.cfg.has_critic) {
+      this.cCond = viewF32('c.cond');
+      this.cFilms = Array.from({ length: this.cfg.critic_layers }, (_, i) => viewLinW8(`c.b${i}.film`));
+      const cFilmBuf = new Float32Array(this.cfg.critic_layers * 4 * D_CRITIC);
+      for (let i = 0; i < this.cfg.critic_layers; i++) {
+        cpuMatvecW8(this.cFilms[i], this.cCond, cFilmBuf.subarray(i * 4 * D_CRITIC, (i + 1) * 4 * D_CRITIC));
+      }
+      device.queue.writeBuffer(this.actBuf, arena.OFF_FILM_CRIT * 4, cFilmBuf);
+    } else {
+      this.cCond = null;
+      this.cFilms = [];
+    }
+
+    // Upload unconditional (z = 0) Dual-Point StyleFiLM + direct style biases ONCE forever!
+    this.uploadStyleCondTables(
+      new Float32Array(OPUSLIN_V7_STYLE_DIM),
+      arena.OFF_FILM_M_S0, arena.OFF_FILM_P_S0, arena.OFF_FILM_E_S0,
+      arena.OFF_SBIAS_M_S0, arena.OFF_SBIAS_P_S0, arena.OFF_SBIAS_E_S0,
+    );
+  }
+
+  static async create(
+    blob: Uint8Array,
+    onDeviceLost?: () => void,
+    options?: { forceF32?: boolean; maxBatch?: 2 | 4; maxWorkgroupStorageBytes?: number },
+  ): Promise<RubatoWebGpuEngineV7> {
+    if (typeof navigator === 'undefined' || !('gpu' in navigator) || !navigator.gpu) {
+      throw new Error('WebGPU unavailable');
+    }
+    const adapter =
+      (await navigator.gpu.requestAdapter({ powerPreference: 'high-performance' }).catch(() => null)) ??
+      (await navigator.gpu.requestAdapter().catch(() => null));
+    if (!adapter) throw new Error('No WebGPU adapter available');
+
+    const dv = new DataView(blob.buffer, blob.byteOffset, 16);
+    const magic = dv.getUint32(0, true);
+    if (magic !== MAGIC_ORV7) throw new Error('Invalid ORV7 weight header');
+    const headerLen = dv.getUint32(8, true);
+    const dataOffset = dv.getUint32(12, true);
+    const headerJson = new TextDecoder().decode(blob.subarray(16, 16 + headerLen));
+    const header = JSON.parse(headerJson) as Orv7Header;
+
+    const limits = adapter.limits;
+    const useF16 = !options?.forceF32 && adapter.features.has('shader-f16');
+    const isMobile = typeof navigator !== 'undefined' && /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent);
+    const devMem = typeof navigator !== 'undefined' ? ((navigator as { deviceMemory?: number }).deviceMemory ?? 8) : 8;
+    const tightGpu =
+      isMobile ||
+      devMem <= 4 ||
+      limits.maxStorageBufferBindingSize < 96 * 1024 * 1024 ||
+      limits.maxBufferSize < 160 * 1024 * 1024;
+    const maxBatch: 2 | 4 = options?.maxBatch ?? (tightGpu ? 2 : 4);
+    const arena = createArenaLayoutV7(maxBatch);
+
+    const weightsBytes = ((blob.byteLength - dataOffset) + 15) & ~15;
+    const actBytes = arena.ACT_TOTAL_F32 * 4;
+    const minStorageNeed = Math.max(weightsBytes, actBytes);
+    if (limits.maxStorageBufferBindingSize < minStorageNeed || limits.maxBufferSize < minStorageNeed) {
+      throw new Error(`WebGPU buffer limit too small (${limits.maxStorageBufferBindingSize} < ${minStorageNeed})`);
+    }
+    if (limits.maxComputeInvocationsPerWorkgroup < 128 || limits.maxComputeWorkgroupStorageSize < 10240) {
+      throw new Error('WebGPU compute workgroup limit below v7 baseline');
+    }
+
+    const reqStorage = Math.min(limits.maxStorageBufferBindingSize, Math.max(minStorageNeed, 128 * 1024 * 1024));
+    const reqBuf = Math.min(limits.maxBufferSize, Math.max(minStorageNeed, 256 * 1024 * 1024));
+    const device = await adapter.requestDevice({
+      requiredFeatures: useF16 ? ['shader-f16'] : [],
+      requiredLimits: {
+        maxStorageBufferBindingSize: reqStorage,
+        maxBufferSize: reqBuf,
+      },
+    });
+    if (onDeviceLost) void device.lost.then(() => onDeviceLost());
+
+    const maxLds = Math.min(
+      device.limits.maxComputeWorkgroupStorageSize || 16384,
+      options?.maxWorkgroupStorageBytes ?? Number.MAX_SAFE_INTEGER,
+    );
+    device.pushErrorScope('validation');
+    device.pushErrorScope('out-of-memory');
+    const engine = new RubatoWebGpuEngineV7(device, header, blob, dataOffset, useF16, arena, maxLds, tightGpu);
+    const [oomErr, valErr] = await Promise.all([device.popErrorScope(), device.popErrorScope()]);
+    if (oomErr || valErr) {
+      engine.dispose();
+      throw new Error(`WebGPU init failed: ${(valErr ?? oomErr)?.message ?? 'unknown error'}`);
+    }
+    return engine;
+  }
+
+  dispose() {
+    if (this.disposed) return;
+    this.disposed = true;
+    this.weightsBuf.destroy();
+    this.actBuf.destroy();
+    this.uniBuf.destroy();
+    this.readBuf.destroy();
+    this.device.destroy();
+  }
+
+  private lookupProto(styleId: number, customZ?: Float32Array): Float32Array {
+    if (customZ && customZ.length === OPUSLIN_V7_STYLE_DIM) return customZ;
+    const sid = Math.max(0, Math.min(OPUSLIN_V7_NUM_STYLES - 1, Math.round(styleId)));
+    return this.styleProtos.subarray(sid * OPUSLIN_V7_STYLE_DIM, (sid + 1) * OPUSLIN_V7_STYLE_DIM);
+  }
+
+  private computeStyleCond(s0: CpuLinearF32, s1: CpuLinearF32, z: Float32Array): Float32Array {
+    const h = new Float32Array(s0.n);
+    const out = new Float32Array(s1.n);
+    cpuMatvecF32(s0, z, h, true);
+    cpuMatvecF32(s1, h, out, false);
+    return out;
+  }
+
+  private uploadStyleCondTables(
+    z: Float32Array,
+    mOff: number, pOff: number, eOff: number,
+    mBiasOff: number, pBiasOff: number, eBiasOff: number,
+  ): Float32Array {
+    const mCond = this.computeStyleCond(this.mS0, this.mS1, z);
+    const mBuf = new Float32Array(this.cfg.macro_layers * 4 * D_MACRO);
+    for (let i = 0; i < this.cfg.macro_layers; i++) {
+      cpuMatvecW8(this.mFilms[i], mCond, mBuf.subarray(i * 4 * D_MACRO, (i + 1) * 4 * D_MACRO));
+    }
+    this.device.queue.writeBuffer(this.actBuf, mOff * 4, mBuf);
+    const mBias = new Float32Array(OPUSLIN_V7_BAR_TARGET_DIM);
+    cpuMatvecF32(this.mSbias, mCond, mBias, false);
+    this.device.queue.writeBuffer(this.actBuf, mBiasOff * 4, mBias);
+
+    const pCond = this.computeStyleCond(this.pS0, this.pS1, z);
+    const pBuf = new Float32Array(this.cfg.phrase_layers * 4 * D_PHRASE);
+    for (let i = 0; i < this.cfg.phrase_layers; i++) {
+      cpuMatvecW8(this.pFilms[i], pCond, pBuf.subarray(i * 4 * D_PHRASE, (i + 1) * 4 * D_PHRASE));
+    }
+    this.device.queue.writeBuffer(this.actBuf, pOff * 4, pBuf);
+    const pBias = new Float32Array(OPUSLIN_V7_PHRASE_TARGET_DIM);
+    cpuMatvecF32(this.pSbias, pCond, pBias, false);
+    this.device.queue.writeBuffer(this.actBuf, pBiasOff * 4, pBias);
+
+    const eCond = this.computeStyleCond(this.eS0, this.eS1, z);
+    const eBuf = new Float32Array(this.cfg.enc_layers * 4 * D_MODEL);
+    for (let i = 0; i < this.cfg.enc_layers; i++) {
+      cpuMatvecW8(this.eFilms[i], eCond, eBuf.subarray(i * 4 * D_MODEL, (i + 1) * 4 * D_MODEL));
+    }
+    this.device.queue.writeBuffer(this.actBuf, eOff * 4, eBuf);
+    const eBias = new Float32Array(OPUSLIN_V7_TARGET_DIM);
+    cpuMatvecF32(this.eSbias, eCond, eBias, false);
+    this.device.queue.writeBuffer(this.actBuf, eBiasOff * 4, eBias);
+
+    return mCond;
+  }
+
+  private u32Off(name: string): number {
+    return this.tensors[name].off >>> 2;
+  }
+
+  private pushUniform(
+    p0: number, p1: number, p2: number, p3: number,
+    p4 = 0, p5 = 0, p6 = 0, p7 = 0,
+    p8 = 0, p9 = 0, p10 = 0, p11 = 0,
+    f0 = 0, f1 = 0, f2 = 0, f3 = 0,
+  ): number {
+    const slot = this.uniSlot++;
+    if (slot >= MAX_DISPATCH_SLOTS) throw new Error('Uniform ring overflow');
+    const base = slot * (UNIFORM_STRIDE / 4);
+    this.uniCpu[base + 0] = p0 >>> 0;
+    this.uniCpu[base + 1] = p1 >>> 0;
+    this.uniCpu[base + 2] = p2 >>> 0;
+    this.uniCpu[base + 3] = p3 >>> 0;
+    this.uniCpu[base + 4] = p4 >>> 0;
+    this.uniCpu[base + 5] = p5 >>> 0;
+    this.uniCpu[base + 6] = p6 >>> 0;
+    this.uniCpu[base + 7] = p7 >>> 0;
+    this.uniCpu[base + 8] = p8 >>> 0;
+    this.uniCpu[base + 9] = p9 >>> 0;
+    this.uniCpu[base + 10] = p10 >>> 0;
+    this.uniCpu[base + 11] = p11 >>> 0;
+    this.uniCpuF32[base + 12] = f0;
+    this.uniCpuF32[base + 13] = f1;
+    this.uniCpuF32[base + 14] = f2;
+    this.uniCpuF32[base + 15] = f3;
+    return slot * UNIFORM_STRIDE;
+  }
+
+  private dispW8(
+    pass: GPUComputePassEncoder,
+    prefix: string, M: number, xOff: number, outOff: number, mode = 0, auxOff = 0,
+    mTileStart = 0, mTileCount = Math.ceil(M / 64),
+  ) {
+    const tw = this.tensors[`${prefix}.w`];
+    const N = tw.shape[0];
+    const Kpad = tw.k_pad ?? tw.shape[1];
+    const uOff = this.pushUniform(
+      M, N, Kpad, mode,
+      xOff, outOff, this.u32Off(`${prefix}.w`), this.u32Off(`${prefix}.s`),
+      this.u32Off(`${prefix}.b`), auxOff, mTileStart,
+    );
+    pass.setPipeline(this.pW8);
+    pass.setBindGroup(0, this.bindGroup, [uOff]);
+    pass.dispatchWorkgroups(Math.ceil(N / 64), mTileCount, 1);
+  }
+
+  private dispF32(
+    pass: GPUComputePassEncoder,
+    prefix: string, M: number, xOff: number, outOff: number, mode = 0, auxOff = 0, auxModL = 0,
+  ) {
+    const tw = this.tensors[`${prefix}.w`];
+    const N = tw.shape[0];
+    const K = tw.shape[1];
+    const uOff = this.pushUniform(
+      M, N, K, mode,
+      xOff, outOff, this.u32Off(`${prefix}.w`), this.u32Off(`${prefix}.b`), auxOff, auxModL,
+    );
+    pass.setPipeline(this.pF32);
+    pass.setBindGroup(0, this.bindGroup, [uOff]);
+    pass.dispatchWorkgroups(Math.ceil((M * N) / 64), 1, 1);
+  }
+
+  private dispLN(
+    pass: GPUComputePassEncoder,
+    M: number, D: number, mode: number, inOff: number, outOff: number,
+    lnPrefix: string | null, modOff = 0,
+  ) {
+    const gOff = lnPrefix ? this.u32Off(`${lnPrefix}.g`) : 0;
+    const bOff = lnPrefix ? this.u32Off(`${lnPrefix}.b`) : 0;
+    const uOff = this.pushUniform(M, D, mode, inOff, outOff, gOff, bOff, modOff);
+    pass.setPipeline(this.pLN);
+    pass.setBindGroup(0, this.bindGroup, [uOff]);
+    pass.dispatchWorkgroups(M, 1, 1);
+  }
+
+  private dispAttn(
+    pass: GPUComputePassEncoder,
+    L: number, D: number, heads: number, qkvOff: number, outOff: number,
+    cosOff: number, sinOff: number, ropeInAct: boolean, ebiasPrefix: string | null = null, batchSize = 1,
+    headStart = 0, headCount = heads,
+  ) {
+    const useGraph = ebiasPrefix ? 1 : 0;
+    const ebOff = ebiasPrefix ? this.u32Off(ebiasPrefix) : 0;
+    const uOff = this.pushUniform(
+      L, D, heads, qkvOff, outOff, cosOff, sinOff, ropeInAct ? 1 : 0, useGraph, ebOff, OFF_GRAPH_ATTR, headStart,
+    );
+    pass.setPipeline(useGraph ? this.pAttnGraph : this.pAttnPlain);
+    pass.setBindGroup(0, this.bindGroup, [uOff]);
+    pass.dispatchWorkgroups(Math.ceil(L / 128), headCount, batchSize);
+  }
+
+  private dispDw(
+    pass: GPUComputePassEncoder, prefix: string, L: number, D: number, K: number,
+    abOff: number, outOff: number, batchSize = 1,
+  ) {
+    const uOff = this.pushUniform(L, D, K, abOff, outOff, this.u32Off(`${prefix}.w`), this.u32Off(`${prefix}.b`));
+    pass.setPipeline(this.pDw);
+    pass.setBindGroup(0, this.bindGroup, [uOff]);
+    pass.dispatchWorkgroups(Math.ceil(D / 16), Math.ceil(L / 32), batchSize);
+  }
+
+  private dispUtil(
+    pass: GPUComputePassEncoder, count: number,
+    p0: number, p1: number, p2 = 0, p3 = 0, p4 = 0, p5 = 0, p6 = 0, f0 = 0, p7 = 0,
+  ) {
+    const uOff = this.pushUniform(p0, p1, p2, p3, p4, p5, p6, p7, 0, 0, 0, 0, f0);
+    pass.setPipeline(this.pUtil);
+    pass.setBindGroup(0, this.bindGroup, [uOff]);
+    pass.dispatchWorkgroups(Math.ceil(count / 64), 1, 1);
+  }
+
+  private encodeSwiGluFfn(
+    pass: GPUComputePassEncoder,
+    prefix: string, M: number, xOff: number, hOff: number, t1Off: number, t2Off: number,
+    outMode = 3, gateOff = 0,
+  ) {
+    const fDim = this.tensors[`${prefix}.ff12.w`].shape[0] >> 1;
+    this.dispW8(pass, `${prefix}.ff12`, M, hOff, t1Off, 0);
+    this.dispUtil(pass, M * fDim, 0, M, fDim, t1Off, t2Off);
+    this.dispW8(pass, `${prefix}.ff3`, M, t2Off, xOff, outMode, gateOff);
+  }
+
+  private encodeMacroPass(
+    pass: GPUComputePassEncoder, M: number, filmBaseOff: number, sbiasOff: number, outBarMacroOff: number,
+  ) {
+    const D = D_MACRO;
+    const H = this.cfg.macro_heads;
+    const kernels = this.cfg.macro_kernels;
+    const cosOff = this.u32Off('rope.bar_cos');
+    const sinOff = this.u32Off('rope.bar_sin');
+
+    this.dispW8(pass, 'm.in0', M, OFF_BAR_IN, OFF_BAR_H, 0);
+    this.dispLN(pass, M, D, 1, OFF_BAR_H, OFF_BAR_T1, 'm.in_ln');
+    this.dispW8(pass, 'm.in1', M, OFF_BAR_T1, OFF_BAR_X, 0);
+
+    for (let i = 0; i < this.cfg.macro_layers; i++) {
+      const p = `m.b${i}`;
+      const fBase = filmBaseOff + i * 4 * D;
+      this.dispLN(pass, M, D, 4, OFF_BAR_X, OFF_BAR_H, `${p}.ln1`, fBase);
+      this.dispW8(pass, `${p}.qkv`, M, OFF_BAR_H, OFF_BAR_T1, 0);
+      this.dispAttn(pass, M, D, H, OFF_BAR_T1, OFF_BAR_T2, cosOff, sinOff, false);
+      this.dispW8(pass, `${p}.out`, M, OFF_BAR_T2, OFF_BAR_X, 3);
+
+      this.dispLN(pass, M, D, 0, OFF_BAR_X, OFF_BAR_H, `${p}.ln2`);
+      this.dispW8(pass, `${p}.pw1`, M, OFF_BAR_H, OFF_BAR_T1, 0);
+      this.dispDw(pass, `${p}.dw`, M, D, kernels[i], OFF_BAR_T1, OFF_BAR_T2, 1);
+      this.dispLN(pass, M, D, 1, OFF_BAR_T2, OFF_BAR_H, `${p}.cln`);
+      this.dispW8(pass, `${p}.pw2`, M, OFF_BAR_H, OFF_BAR_X, 3);
+
+      // v7 Dual-Point StyleFiLM on FFN norm3!
+      this.dispLN(pass, M, D, 4, OFF_BAR_X, OFF_BAR_H, `${p}.ln3`, fBase + 2 * D);
+      this.encodeSwiGluFfn(pass, p, M, OFF_BAR_X, OFF_BAR_H, OFF_BAR_T1, OFF_BAR_T2, 3);
+    }
+
+    this.dispLN(pass, M, D, 0, OFF_BAR_X, OFF_BAR_H, 'm.fln');
+    this.dispW8(pass, 'm.h0', M, OFF_BAR_H, OFF_BAR_T1, 1);
+    this.dispF32(pass, 'm.h1', M, OFF_BAR_T1, OFF_BAR_PLAN, 1, sbiasOff);
+    this.dispUtil(pass, M * OPUSLIN_V7_MACRO_RAW_DIM, 1, M, OFF_BAR_H, OFF_BAR_PLAN, outBarMacroOff);
+    this.dispUtil(pass, D, 2, M, OFF_BAR_H, OFF_BAR_POOL);
+  }
+
+  private encodePhraseAndEncoderStem(
+    pass: GPUComputePassEncoder,
+    L: number,
+    M: number,
+    P: number,
+    barMacroOff: number,
+    pFilmBaseOff: number,
+    pSbiasOff: number,
+  ) {
+    const { OFF_X, OFF_H, OFF_T1, OFF_T2 } = this.arena;
+    // 1. Gather ±2-bar repeat-aware 304-dim note_macro directly on GPU
+    this.dispUtil(pass, L * OPUSLIN_V7_MACRO_COND_DIM, 3, L, barMacroOff, OFF_NOTE_BIDX, OFF_NOTE_MACRO, M, OFF_BAR_FO);
+
+    // 2. Level-2 PhraseArchitectV7 (`d=256, 3L SwiGLU Transformer, 6-ch plan`)
+    this.dispW8(pass, 'p.nproj', L, OFF_NOTE_IN, OFF_T1, 0);
+    this.dispW8(pass, 'p.mproj', L, OFF_NOTE_MACRO, OFF_T2, 0);
+    this.dispUtil(pass, L * D_PHRASE, 4, L, OFF_T1, OFF_T2, OFF_X);
+    this.dispLN(pass, L, D_PHRASE, 1, OFF_X, OFF_H, 'p.in_ln');
+    this.dispUtil(pass, P * D_PHRASE, 5, P, L, OFF_H, OFF_NOTE_WPID, OFF_PHR_X);
+
+    const pCosOff = this.u32Off('rope.phr_cos');
+    const pSinOff = this.u32Off('rope.phr_sin');
+    for (let i = 0; i < this.cfg.phrase_layers; i++) {
+      const p = `p.b${i}`;
+      const fBase = pFilmBaseOff + i * 4 * D_PHRASE;
+      this.dispLN(pass, P, D_PHRASE, 4, OFF_PHR_X, OFF_PHR_H, `${p}.ln1`, fBase);
+      this.dispW8(pass, `${p}.qkv`, P, OFF_PHR_H, OFF_PHR_T1, 0);
+      this.dispAttn(pass, P, D_PHRASE, this.cfg.phrase_heads, OFF_PHR_T1, OFF_PHR_T2, pCosOff, pSinOff, false);
+      this.dispW8(pass, `${p}.out`, P, OFF_PHR_T2, OFF_PHR_X, 3);
+
+      this.dispLN(pass, P, D_PHRASE, 4, OFF_PHR_X, OFF_PHR_H, `${p}.ln3`, fBase + 2 * D_PHRASE);
+      this.encodeSwiGluFfn(pass, p, P, OFF_PHR_X, OFF_PHR_H, OFF_PHR_T1, OFF_PHR_T2, 3);
+    }
+
+    this.dispLN(pass, P, D_PHRASE, 0, OFF_PHR_X, OFF_PHR_H, 'p.fln');
+    this.dispW8(pass, 'p.h0', P, OFF_PHR_H, OFF_PHR_T1, 1);
+    this.dispF32(pass, 'p.h1', P, OFF_PHR_T1, OFF_PHR_PLAN, 4, pSbiasOff);
+    this.dispUtil(pass, L * OPUSLIN_V7_PHRASE_COND_DIM, 6, L, OFF_PHR_H, OFF_PHR_PLAN, OFF_NOTE_WPID, OFF_NOTE_PHRASE, P);
+
+    // 3. Level-3 ScoreEncoderV7 input stem (`in=128, d=384, 12 heads`)
+    const D = D_MODEL;
+    this.dispW8(pass, 'e.in0', L, OFF_NOTE_IN, OFF_H, 0);
+    this.dispLN(pass, L, D, 1, OFF_H, OFF_T1, 'e.in_ln');
+    this.dispW8(pass, 'e.in1', L, OFF_T1, OFF_X, 0);
+    this.dispW8(pass, 'e.min', L, OFF_NOTE_MACRO, OFF_X, 3);
+    this.dispW8(pass, 'e.pin', L, OFF_NOTE_PHRASE, OFF_X, 3);
+  }
+
+  private encodeEncoderLayer(pass: GPUComputePassEncoder, L: number, eFilmBaseOff: number, i: number) {
+    this.encodeEncoderLayerAttn(pass, L, eFilmBaseOff, i);
+    this.encodeEncoderLayerConv(pass, L, i);
+    this.encodeEncoderLayerFfn(pass, L, eFilmBaseOff, i);
+  }
+
+  private encodeEncoderLayerQkv(pass: GPUComputePassEncoder, L: number, eFilmBaseOff: number, i: number) {
+    const { OFF_X, OFF_H, OFF_T1 } = this.arena;
+    if (i === 4) {
+      this.dispW8(pass, 'e.mm1', L, OFF_NOTE_MACRO, OFF_X, 3);
+      this.dispW8(pass, 'e.pm1', L, OFF_NOTE_PHRASE, OFF_X, 3);
+    } else if (i === 8) {
+      this.dispW8(pass, 'e.mm2', L, OFF_NOTE_MACRO, OFF_X, 3);
+    }
+    const p = `e.b${i}`;
+    this.dispLN(pass, L, D_MODEL, 4, OFF_X, OFF_H, `${p}.ln1`, eFilmBaseOff + i * 4 * D_MODEL);
+    this.dispW8(pass, `${p}.qkv`, L, OFF_H, OFF_T1, 0);
+  }
+
+  private encodeEncoderLayerAttnOnly(
+    pass: GPUComputePassEncoder, L: number, i: number, headStart = 0, headCount = this.cfg.enc_heads,
+  ) {
+    const { OFF_T1, OFF_T2 } = this.arena;
+    this.dispAttn(pass, L, D_MODEL, this.cfg.enc_heads, OFF_T1, OFF_T2, OFF_ROPE_COS, OFF_ROPE_SIN, true, `e.b${i}.ebias`, 1, headStart, headCount);
+  }
+
+  private encodeEncoderLayerAttn(pass: GPUComputePassEncoder, L: number, eFilmBaseOff: number, i: number) {
+    this.encodeEncoderLayerQkv(pass, L, eFilmBaseOff, i);
+    this.encodeEncoderLayerAttnOnly(pass, L, i);
+    this.dispW8(pass, `e.b${i}.out`, L, this.arena.OFF_T2, this.arena.OFF_X, 3);
+  }
+
+  private encodeEncoderLayerConv(pass: GPUComputePassEncoder, L: number, i: number, includeOut = false) {
+    const { OFF_X, OFF_H, OFF_T1, OFF_T2 } = this.arena;
+    const p = `e.b${i}`;
+    if (includeOut) this.dispW8(pass, `${p}.out`, L, OFF_T2, OFF_X, 3);
+    this.dispLN(pass, L, D_MODEL, 0, OFF_X, OFF_H, `${p}.ln2`);
+    this.dispW8(pass, `${p}.pw1`, L, OFF_H, OFF_T1, 0);
+    this.dispDw(pass, `${p}.dw`, L, D_MODEL, this.cfg.enc_kernels[i], OFF_T1, OFF_T2, 1);
+    this.dispLN(pass, L, D_MODEL, 1, OFF_T2, OFF_H, `${p}.cln`);
+    this.dispW8(pass, `${p}.pw2`, L, OFF_H, OFF_X, 3);
+  }
+
+  private encodeEncoderLayerFfn(pass: GPUComputePassEncoder, L: number, eFilmBaseOff: number, i: number) {
+    const { OFF_X, OFF_H, OFF_T1, OFF_T2 } = this.arena;
+    const p = `e.b${i}`;
+    this.dispLN(pass, L, D_MODEL, 4, OFF_X, OFF_H, `${p}.ln3`, eFilmBaseOff + i * 4 * D_MODEL + 2 * D_MODEL);
+    this.encodeSwiGluFfn(pass, p, L, OFF_X, OFF_H, OFF_T1, OFF_T2, 3);
+  }
+
+  private encodeEncoderHead(
+    pass: GPUComputePassEncoder, L: number, eSbiasOff: number, outMuOff: number, computeFlowCtx: boolean,
+  ) {
+    const { OFF_X, OFF_T1, OFF_ENC_CTX, OFF_FLOW_CTX } = this.arena;
+    const D = D_MODEL;
+    this.dispW8(pass, 'e.mout', L, OFF_NOTE_MACRO, OFF_X, 3);
+    this.dispW8(pass, 'e.pout', L, OFF_NOTE_PHRASE, OFF_X, 3);
+    this.dispLN(pass, L, D, 0, OFF_X, OFF_ENC_CTX, 'e.fln');
+    this.dispW8(pass, 'e.p0', L, OFF_ENC_CTX, OFF_T1, 1);
+    this.dispF32(pass, 'e.p1', L, OFF_T1, outMuOff, 2, eSbiasOff);
+    if (computeFlowCtx) {
+      this.dispW8(pass, 'f.cproj', L, OFF_ENC_CTX, OFF_FLOW_CTX, 0);
+    }
+  }
+
+  private encodePhraseAndEncoderPass(
+    pass: GPUComputePassEncoder,
+    L: number,
+    M: number,
+    P: number,
+    barMacroOff: number,
+    pFilmBaseOff: number,
+    pSbiasOff: number,
+    eFilmBaseOff: number,
+    eSbiasOff: number,
+    outMuOff: number,
+    computeFlowCtx: boolean,
+  ) {
+    this.encodePhraseAndEncoderStem(pass, L, M, P, barMacroOff, pFilmBaseOff, pSbiasOff);
+    for (let i = 0; i < this.cfg.enc_layers; i++) {
+      this.encodeEncoderLayer(pass, L, eFilmBaseOff, i);
+    }
+    this.encodeEncoderHead(pass, L, eSbiasOff, outMuOff, computeFlowCtx);
+  }
+
+  private computeFlowCondCpu(tVal: number, zStyle: Float32Array, cfgScale: number): Float32Array {
+    const D = D_MODEL;
+    const condDim = this.fTmlp1.n;
+    const sinIn = new Float32Array(64);
+    const twoPi = 2.0 * Math.PI;
+    for (let i = 0; i < 32; i++) {
+      const a = tVal * this.fTfreqs[i] * twoPi;
+      sinIn[i] = Math.sin(a);
+      sinIn[32 + i] = Math.cos(a);
+    }
+    const teHid = new Float32Array(64);
+    const teOut = new Float32Array(64);
+    cpuMatvecF32(this.fTemlp0, sinIn, teHid, true);
+    cpuMatvecF32(this.fTemlp1, teHid, teOut, false);
+    const tHid = new Float32Array(condDim);
+    const tEmb = new Float32Array(condDim);
+    cpuMatvecF32(this.fTmlp0, teOut, tHid, true);
+    cpuMatvecF32(this.fTmlp1, tHid, tEmb, false);
+
+    const sHid = new Float32Array(condDim);
+    const sEmb = new Float32Array(condDim);
+    cpuMatvecF32(this.fSmlp0, zStyle, sHid, true);
+    cpuMatvecF32(this.fSmlp1, sHid, sEmb, false);
+
+    const cfgIn = new Float32Array([cfgScale - 1.0]);
+    const cfgHid = new Float32Array(this.fCmlp0.n);
+    const cfgEmb = new Float32Array(condDim);
+    cpuMatvecF32(this.fCmlp0, cfgIn, cfgHid, true);
+    cpuMatvecF32(this.fCmlp1, cfgHid, cfgEmb, false);
+
+    const condSilu = new Float32Array(condDim);
+    for (let i = 0; i < condDim; i++) {
+      condSilu[i] = cpuSilu(tEmb[i] + sEmb[i] + cfgEmb[i]);
+    }
+
+    const blkStride = 9 * D;
+    for (let b = 0; b < this.cfg.flow_layers; b++) {
+      cpuMatvecW8(this.fBada[b], condSilu, this.condScratch.subarray(b * blkStride, (b + 1) * blkStride));
+    }
+    const fOff = this.cfg.flow_layers * blkStride;
+    cpuMatvecW8(this.fFada, condSilu, this.condScratch.subarray(fOff, fOff + 2 * D));
+    return this.condScratch.subarray(0, fOff + 2 * D);
+  }
+
+  private encodeFlowLayerQkv(pass: GPUComputePassEncoder, L: number, B: number, condOff: number, i: number) {
+    const { OFF_X, OFF_H, OFF_T1 } = this.arena;
+    const M = B * L;
+    const p = `f.b${i}`;
+    const cBase = condOff + i * 9 * D_MODEL;
+    this.dispLN(pass, M, D_MODEL, 3, OFF_X, OFF_H, null, cBase + 0);
+    this.dispW8(pass, `${p}.qkv`, M, OFF_H, OFF_T1, 0);
+  }
+
+  private encodeFlowLayerAttnOnly(
+    pass: GPUComputePassEncoder, L: number, B: number, i: number, headStart = 0, headCount = this.cfg.flow_heads,
+  ) {
+    const { OFF_T1, OFF_T2 } = this.arena;
+    this.dispAttn(pass, L, D_MODEL, this.cfg.flow_heads, OFF_T1, OFF_T2, OFF_ROPE_COS, OFF_ROPE_SIN, true, `f.b${i}.ebias`, B, headStart, headCount);
+  }
+
+  private encodeFlowLayerConv(pass: GPUComputePassEncoder, L: number, B: number, condOff: number, i: number, includeOut = false) {
+    const { OFF_X, OFF_H, OFF_T1, OFF_T2 } = this.arena;
+    const M = B * L;
+    const p = `f.b${i}`;
+    const cBase = condOff + i * 9 * D_MODEL;
+    if (includeOut) this.dispW8(pass, `${p}.out`, M, OFF_T2, OFF_X, 4, cBase + 2 * D_MODEL);
+    this.dispLN(pass, M, D_MODEL, 3, OFF_X, OFF_H, null, cBase + 3 * D_MODEL);
+    this.dispW8(pass, `${p}.pw1`, M, OFF_H, OFF_T1, 0);
+    this.dispDw(pass, `${p}.dw`, L, D_MODEL, this.cfg.flow_kernels[i], OFF_T1, OFF_T2, B);
+    this.dispLN(pass, M, D_MODEL, 1, OFF_T2, OFF_H, `${p}.cln`);
+    this.dispW8(pass, `${p}.pw2`, M, OFF_H, OFF_X, 4, cBase + 5 * D_MODEL);
+  }
+
+  private encodeFlowLayerFfn(pass: GPUComputePassEncoder, L: number, B: number, condOff: number, i: number) {
+    const { OFF_X, OFF_H, OFF_T1, OFF_T2 } = this.arena;
+    const M = B * L;
+    const p = `f.b${i}`;
+    const cBase = condOff + i * 9 * D_MODEL;
+    this.dispLN(pass, M, D_MODEL, 3, OFF_X, OFF_H, null, cBase + 6 * D_MODEL);
+    this.encodeSwiGluFfn(pass, p, M, OFF_X, OFF_H, OFF_T1, OFF_T2, 4, cBase + 8 * D_MODEL);
+  }
+
+  private encodeFlowLayer(pass: GPUComputePassEncoder, L: number, B: number, condOff: number, i: number) {
+    this.encodeFlowLayerQkv(pass, L, B, condOff, i);
+    this.encodeFlowLayerAttnOnly(pass, L, B, i);
+    this.encodeFlowLayerConv(pass, L, B, condOff, i, true);
+    this.encodeFlowLayerFfn(pass, L, B, condOff, i);
+  }
+
+  private encodeFlowStepPass(pass: GPUComputePassEncoder, L: number, B: number, dt: number, condOff: number, xtOff: number) {
+    const { OFF_X, OFF_H, OFF_FLOW_CTX, OFF_V } = this.arena;
+    const D = D_MODEL;
+    const blkStride = 9 * D;
+    const M = B * L;
+
+    this.dispF32(pass, 'f.xproj', M, xtOff, OFF_X, 3, OFF_FLOW_CTX, L);
+    for (let i = 0; i < this.cfg.flow_layers; i++) {
+      this.encodeFlowLayer(pass, L, B, condOff, i);
+    }
+
+    const fAdaOff = condOff + this.cfg.flow_layers * blkStride;
+    this.dispLN(pass, M, D, 3, OFF_X, OFF_H, null, fAdaOff);
+    this.dispF32(pass, 'f.out', M, OFF_H, OFF_V, 0);
+    if (dt > 0) {
+      this.dispUtil(pass, M * OPUSLIN_V7_TARGET_DIM, 7, M * OPUSLIN_V7_TARGET_DIM, xtOff, OFF_V, 0, 0, 0, dt);
+    }
+  }
+
+  private async submitGpuSlice(
+    encode: (pass: GPUComputePassEncoder) => void,
+    breatherMs: number,
+    shouldAbort?: () => boolean,
+  ): Promise<void> {
+    if (shouldAbort?.()) throw new DOMException('Aborted', 'AbortError');
+    this.uniSlot = 0;
+    const cmd = this.device.createCommandEncoder();
+    const pass = cmd.beginComputePass();
+    encode(pass);
+    pass.end();
+    this.device.queue.writeBuffer(this.uniBuf, 0, this.uniCpu.subarray(0, (this.uniSlot * UNIFORM_STRIDE) / 4));
+    this.device.queue.submit([cmd.finish()]);
+    await this.device.queue.onSubmittedWorkDone();
+    if (shouldAbort?.()) throw new DOMException('Aborted', 'AbortError');
+    if (breatherMs > 0) {
+      await new Promise<void>((resolve) => setTimeout(resolve, breatherMs));
+      if (shouldAbort?.()) throw new DOMException('Aborted', 'AbortError');
+    }
+  }
+
+  private encodeCriticPass(pass: GPUComputePassEncoder, L: number, B: number, yOff: number, scoreSlot: number) {
+    const {
+      OFF_X, OFF_H, OFF_T1, OFF_T2, OFF_FILM_CRIT,
+      OFF_CRIT_IN, OFF_CRIT_TOK, OFF_CRIT_PATTN, OFF_CRIT_TOUCH, OFF_CRIT_PSTATS,
+      OFF_CRIT_POOL, OFF_CRIT_SH0, OFF_CRIT_STRUCT, OFF_CRIT_SCORES,
+    } = this.arena;
+    const D = D_CRITIC; // 192
+    const H = 6;
+    const kernels = this.cfg.critic_kernels;
+    const M = B * L;
+
+    this.dispUtil(pass, M * OPUSLIN_V7_CRITIC_IN_DIM, 9, L, OFF_NOTE_IN, yOff, OFF_CRIT_IN, OFF_GRAPH_ATTR, B);
+
+    this.dispW8(pass, 'c.in0', M, OFF_CRIT_IN, OFF_H, 0);
+    this.dispLN(pass, M, D, 1, OFF_H, OFF_T1, 'c.in_ln');
+    this.dispW8(pass, 'c.in1', M, OFF_T1, OFF_X, 0);
+
+    for (let i = 0; i < this.cfg.critic_layers; i++) {
+      const p = `c.b${i}`;
+      const fBase = OFF_FILM_CRIT + i * 4 * D;
+      this.dispLN(pass, M, D, 4, OFF_X, OFF_H, `${p}.ln1`, fBase);
+      this.dispW8(pass, `${p}.qkv`, M, OFF_H, OFF_T1, 0);
+      this.dispAttn(pass, L, D, H, OFF_T1, OFF_T2, OFF_ROPE_COS, OFF_ROPE_SIN, true, null, B);
+      this.dispW8(pass, `${p}.out`, M, OFF_T2, OFF_X, 3);
+
+      this.dispLN(pass, M, D, 0, OFF_X, OFF_H, `${p}.ln2`);
+      this.dispW8(pass, `${p}.pw1`, M, OFF_H, OFF_T1, 0);
+      this.dispDw(pass, `${p}.dw`, L, D, kernels[i], OFF_T1, OFF_T2, B);
+      this.dispLN(pass, M, D, 1, OFF_T2, OFF_H, `${p}.cln`);
+      this.dispW8(pass, `${p}.pw2`, M, OFF_H, OFF_X, 3);
+
+      this.dispLN(pass, M, D, 4, OFF_X, OFF_H, `${p}.ln3`, fBase + 2 * D);
+      this.encodeSwiGluFfn(pass, p, M, OFF_X, OFF_H, OFF_T1, OFF_T2, 3);
+    }
+
+    // Multi-Scale CriticV7: Touch mean (0.55) + Phrase-Attn & Mean Structure head (0.45)!
+    this.dispLN(pass, M, D, 0, OFF_X, OFF_H, 'c.fln');
+    this.dispW8(pass, 'c.th0', M, OFF_H, OFF_T1, 1);
+    this.dispF32(pass, 'c.th1', M, OFF_T1, OFF_CRIT_TOK, 0);
+    this.dispF32(pass, 'c.pattn', M, OFF_H, OFF_CRIT_PATTN, 0);
+    this.dispUtil(pass, B, 10, L, OFF_CRIT_TOK, OFF_CRIT_PATTN, OFF_CRIT_TOUCH, OFF_CRIT_PSTATS, B);
+    this.dispUtil(pass, B * D, 11, L, OFF_H, OFF_CRIT_PATTN, OFF_CRIT_PSTATS, OFF_CRIT_POOL, B);
+    this.dispF32(pass, 'c.sh0', B, OFF_CRIT_POOL, OFF_CRIT_SH0, 5);
+    this.dispF32(pass, 'c.sh1', B, OFF_CRIT_SH0, OFF_CRIT_STRUCT, 0);
+    this.dispUtil(pass, B, 12, OFF_CRIT_TOUCH, OFF_CRIT_STRUCT, OFF_CRIT_SCORES, scoreSlot, B);
+  }
+
+  private async readActSlice(f32Offset: number, count: number): Promise<Float32Array> {
+    const byteLen = count * 4;
+    const enc = this.device.createCommandEncoder();
+    enc.copyBufferToBuffer(this.actBuf, f32Offset * 4, this.readBuf, 0, byteLen);
+    this.device.queue.submit([enc.finish()]);
+    await this.readBuf.mapAsync(GPUMapMode.READ, 0, byteLen);
+    const out = new Float32Array(this.readBuf.getMappedRange(0, byteLen)).slice();
+    this.readBuf.unmap();
+    return out;
+  }
+
+  private computeGlobalTempoBias(pooledBarCtx: Float32Array, mStyleCond: Float32Array, isStyled: boolean): number {
+    if (!isStyled) return 0.0;
+    const tbIn = new Float32Array(D_MACRO + mStyleCond.length);
+    tbIn.set(pooledBarCtx, 0);
+    tbIn.set(mStyleCond, D_MACRO);
+    const hid = new Float32Array(this.mTb0.n);
+    const out = new Float32Array(1);
+    cpuMatvecF32(this.mTb0, tbIn, hid, true);
+    cpuMatvecF32(this.mTb1, hid, out, false);
+    return 0.18 * Math.tanh(out[0]);
+  }
+
+  private getOrBuildScoreCache(score: ModelScore, styledKey: string): ScoreWebGpuCacheV7 {
+    const n = score.notes.length;
+    let h = n * 2654435761;
+    const step = Math.max(1, Math.floor(n / 64));
+    for (let i = 0; i < n; i += step) {
+      const nt = score.notes[i];
+      h =
+        (Math.imul(h ^ nt.p, 16777619) ^
+          Math.round(nt.quarter * 16) ^
+          Math.round((nt.dynamic || 0) * 100) ^
+          (nt.arpeggio ? 1 : 0) ^
+          ((nt.ornamentKind ?? 0) << 1)) |
+        0;
+    }
+    const key = `v7|${score.composer}|${n}|${score.notes[0].p}|${score.notes[n - 1].p}|${h >>> 0}`;
+
+    if (this.scoreCache && this.scoreCache.key === key) {
+      if (styledKey && this.scoreCache.styledKey !== styledKey) {
+        this.scoreCache.styledKey = styledKey;
+        this.scoreCache.barMacroSkReady = false;
+        this.scoreCache.styledMacroPlan = null;
+        this.scoreCache.styledTempoBias = 0;
+        for (const w of this.scoreCache.winCache) {
+          w.muStyled = null;
+          w.flowCtxStyled = null;
+        }
+      }
+      return this.scoreCache;
+    }
+
+    const extracted = extractOpuslinV7Features(score);
+    const { barFeatures, noteBarIdx, barFirstOcc, nBars } = extracted;
+    const noteBarIdxF32 = new Float32Array(n);
+    for (let i = 0; i < n; i++) noteBarIdxF32[i] = noteBarIdx[i];
+    const barFoF32 = new Float32Array(nBars);
+    for (let m = 0; m < nBars; m++) barFoF32[m] = barFirstOcc[m];
+
+    const windows = buildOpuslinV7Windows(n);
+
+    this.device.queue.writeBuffer(
+      this.actBuf, OFF_BAR_IN * 4,
+      barFeatures.buffer, barFeatures.byteOffset, nBars * OPUSLIN_V7_BAR_FEATURE_DIM * 4,
+    );
+    this.device.queue.writeBuffer(this.actBuf, OFF_BAR_FO * 4, barFoF32);
+
+    this.scoreCache = {
+      key,
+      extracted,
+      noteBarIdxF32,
+      windows,
+      barMacroS0Ready: false,
+      uncondMacroPlan: null,
+      styledKey,
+      barMacroSkReady: false,
+      styledMacroPlan: null,
+      styledTempoBias: 0,
+      winCache: windows.map(() => ({
+        muUncond: null,
+        muStyled: null,
+        flowCtxUncond: null,
+        flowCtxStyled: null,
+      })),
+    };
+    return this.scoreCache;
+  }
+
+  /**
+   * Diagnostic raw tensor runner for exact layer-by-layer PyTorch W8 parity verification.
+   */
+  async runRawParity(
+    barFeatures: Float32Array,
+    barFirstOcc: Int16Array | number[],
+    M: number,
+    features128: Float32Array,
+    quarter: Float32Array,
+    gid: Int32Array | number[],
+    noteBarIdx: Int16Array | number[],
+    winPhraseIdx: Int32Array | number[],
+    L: number,
+    P: number,
+    x0: Float32Array,
+    styleId: number,
+    cfgScale: number,
+  ): Promise<{
+    barMacro: Float32Array;
+    tempoBias: number;
+    scoreCtx: Float32Array;
+    muStyled: Float32Array;
+    yOut: Float32Array;
+    criticScore: number;
+  }> {
+    const {
+      OFF_ENC_CTX, OFF_MU_S0, OFF_MU_SK,
+      OFF_FILM_M_S0, OFF_FILM_M_SK, OFF_FILM_P_S0, OFF_FILM_P_SK, OFF_FILM_E_S0, OFF_FILM_E_SK,
+      OFF_SBIAS_M_S0, OFF_SBIAS_M_SK, OFF_SBIAS_P_S0, OFF_SBIAS_P_SK, OFF_SBIAS_E_S0, OFF_SBIAS_E_SK,
+      OFF_FLOW_COND, OFF_CAND_XT, OFF_CAND_Y, OFF_CRIT_SCORES,
+    } = this.arena;
+    const zStyle = this.lookupProto(styleId);
+    const isStyled = styleId !== 0;
+    const effCfg = isStyled ? cfgScale : 1.0;
+    const useCfg = isStyled && Math.abs(effCfg - 1.0) > 1e-3;
+    const mStyleCond = this.uploadStyleCondTables(
+      zStyle, OFF_FILM_M_SK, OFF_FILM_P_SK, OFF_FILM_E_SK, OFF_SBIAS_M_SK, OFF_SBIAS_P_SK, OFF_SBIAS_E_SK,
+    );
+
+    const bidxF = new Float32Array(L);
+    const wpidF = new Float32Array(L);
+    for (let i = 0; i < L; i++) {
+      bidxF[i] = noteBarIdx[i];
+      wpidF[i] = winPhraseIdx[i];
+    }
+    const gAttr = packGraphAttrV7(gid, features128, noteBarIdx, winPhraseIdx, 0, L);
+    const barFoF = new Float32Array(M);
+    for (let m = 0; m < M; m++) barFoF[m] = barFirstOcc[m];
+
+    const invT = new Float32Array(8);
+    for (let i = 0; i < 8; i++) invT[i] = 1.0 / Math.pow(500.0, (i * 2) / 16.0);
+    const invP = new Float32Array(6);
+    for (let i = 0; i < 6; i++) invP[i] = 1.0 / Math.pow(32.0, (i * 2) / 12.0);
+    const invI = new Float32Array(2);
+    for (let i = 0; i < 2; i++) invI[i] = 1.0 / Math.pow(256.0, (i * 2) / 4.0);
+    const cos = new Float32Array(L * 16);
+    const sin = new Float32Array(L * 16);
+    const q0 = quarter[0];
+    for (let i = 0; i < L; i++) {
+      const qRel = Math.max(0, Math.min(4096, quarter[i] - q0)) * 4.0;
+      const pRel = features128[i * OPUSLIN_V7_FEATURE_DIM] * 12.0;
+      for (let k = 0; k < 8; k++) { cos[i * 16 + k] = Math.cos(qRel * invT[k]); sin[i * 16 + k] = Math.sin(qRel * invT[k]); }
+      for (let k = 0; k < 6; k++) { cos[i * 16 + 8 + k] = Math.cos(pRel * invP[k]); sin[i * 16 + 8 + k] = Math.sin(pRel * invP[k]); }
+      for (let k = 0; k < 2; k++) { cos[i * 16 + 14 + k] = Math.cos(i * invI[k]); sin[i * 16 + 14 + k] = Math.sin(i * invI[k]); }
+    }
+
+    this.device.queue.writeBuffer(this.actBuf, OFF_BAR_IN * 4, barFeatures.buffer, barFeatures.byteOffset, M * OPUSLIN_V7_BAR_FEATURE_DIM * 4);
+    this.device.queue.writeBuffer(this.actBuf, OFF_BAR_FO * 4, barFoF);
+    this.device.queue.writeBuffer(this.actBuf, OFF_NOTE_IN * 4, features128.buffer, features128.byteOffset, L * OPUSLIN_V7_FEATURE_DIM * 4);
+    this.device.queue.writeBuffer(this.actBuf, OFF_NOTE_BIDX * 4, bidxF);
+    this.device.queue.writeBuffer(this.actBuf, OFF_NOTE_WPID * 4, wpidF);
+    this.device.queue.writeBuffer(this.actBuf, OFF_ROPE_COS * 4, cos);
+    this.device.queue.writeBuffer(this.actBuf, OFF_ROPE_SIN * 4, sin);
+    this.device.queue.writeBuffer(this.actBuf, OFF_GRAPH_ATTR * 4, gAttr.buffer, gAttr.byteOffset, gAttr.byteLength);
+    this.device.queue.writeBuffer(this.actBuf, OFF_CAND_XT * 4, x0.buffer, x0.byteOffset, L * OPUSLIN_V7_TARGET_DIM * 4);
+
+    const ts4 = this.cfg.flow_ts4;
+    for (let s = 0; s < 4; s++) {
+      const c = this.computeFlowCondCpu(ts4[s], zStyle, effCfg);
+      this.device.queue.writeBuffer(this.actBuf, (OFF_FLOW_COND + s * FLOW_COND_STRIDE) * 4, c.buffer, c.byteOffset, c.byteLength);
+    }
+
+    this.uniSlot = 0;
+    const cmd = this.device.createCommandEncoder();
+    const pass = cmd.beginComputePass();
+    if (useCfg) {
+      this.encodeMacroPass(pass, M, OFF_FILM_M_S0, OFF_SBIAS_M_S0, OFF_BAR_MACRO_S0);
+      this.encodePhraseAndEncoderPass(
+        pass, L, M, P, OFF_BAR_MACRO_S0,
+        OFF_FILM_P_S0, OFF_SBIAS_P_S0, OFF_FILM_E_S0, OFF_SBIAS_E_S0, OFF_MU_S0, false,
+      );
+    }
+    this.encodeMacroPass(pass, M, OFF_FILM_M_SK, OFF_SBIAS_M_SK, OFF_BAR_MACRO_SK);
+    this.encodePhraseAndEncoderPass(
+      pass, L, M, P, OFF_BAR_MACRO_SK,
+      OFF_FILM_P_SK, OFF_SBIAS_P_SK, OFF_FILM_E_SK, OFF_SBIAS_E_SK, OFF_MU_SK, true,
+    );
+    for (let s = 0; s < 4; s++) {
+      this.encodeFlowStepPass(pass, L, 1, ts4[s + 1] - ts4[s], OFF_FLOW_COND + s * FLOW_COND_STRIDE, OFF_CAND_XT);
+    }
+    const priorCfg = Math.min(1.0 + 0.55 * (effCfg - 1.0), 1.45);
+    this.dispUtil(pass, L * OPUSLIN_V7_TARGET_DIM, 8, L, OFF_MU_SK, OFF_MU_S0, OFF_CAND_XT, OFF_CAND_Y, useCfg ? 1 : 0, priorCfg, 1);
+    if (this.cfg.has_critic) {
+      this.encodeCriticPass(pass, L, 1, OFF_CAND_Y, 0);
+    }
+    pass.end();
+    this.device.queue.writeBuffer(this.uniBuf, 0, this.uniCpu.subarray(0, (this.uniSlot * UNIFORM_STRIDE) / 4));
+    this.device.queue.submit([cmd.finish()]);
+
+    const barMacro = await this.readActSlice(OFF_BAR_MACRO_SK, M * OPUSLIN_V7_MACRO_RAW_DIM);
+    const pooled = await this.readActSlice(OFF_BAR_POOL, D_MACRO);
+    const tempoBias = this.computeGlobalTempoBias(pooled, mStyleCond, isStyled);
+    const scoreCtx = await this.readActSlice(OFF_ENC_CTX, L * D_MODEL);
+    const muStyled = await this.readActSlice(OFF_MU_SK, L * OPUSLIN_V7_TARGET_DIM);
+    const yOut = await this.readActSlice(OFF_CAND_Y, L * OPUSLIN_V7_TARGET_DIM);
+    const critArr = this.cfg.has_critic ? await this.readActSlice(OFF_CRIT_SCORES, 1) : new Float32Array(1);
+    return { barMacro, tempoBias, scoreCtx, muStyled, yOut, criticScore: critArr[0] };
+  }
+
+  async predict(
+    score: ModelScore,
+    normal: () => number,
+    progress: Progress,
+    options?: {
+      styleId?: number;
+      cfgScale?: number;
+      temperature?: number;
+      flowSteps?: 2 | 4;
+      bestOf?: number;
+      zStyle?: Float32Array;
+      background?: boolean;
+      shouldAbort?: () => boolean;
+      onPartial?: (partial: OpuslinV7RawResult, doneWindows: number, totalWindows: number, readyNotes: number) => void;
+    },
+  ): Promise<OpuslinV7RawResult> {
+    const n = score.notes.length;
+    if (!n) return { notes: [], pedals: [] };
+
+    const {
+      OFF_FLOW_CTX, OFF_MU_S0, OFF_MU_SK,
+      OFF_FILM_M_S0, OFF_FILM_M_SK, OFF_FILM_P_S0, OFF_FILM_P_SK, OFF_FILM_E_S0, OFF_FILM_E_SK,
+      OFF_SBIAS_M_S0, OFF_SBIAS_M_SK, OFF_SBIAS_P_S0, OFF_SBIAS_P_SK, OFF_SBIAS_E_S0, OFF_SBIAS_E_SK,
+      OFF_FLOW_COND, OFF_CAND_XT, OFF_CAND_Y, OFF_CRIT_SCORES, maxBatch,
+    } = this.arena;
+
+    const styleId = Math.max(0, Math.min(OPUSLIN_V7_NUM_STYLES - 1, Math.round(options?.styleId ?? 0)));
+    const zStyle = this.lookupProto(styleId, options?.zStyle ?? getStyleLatentV7(styleId));
+    const isStyled = styleId !== 0 || Boolean(options?.zStyle);
+    const effCfg = isStyled ? Math.max(1.0, Math.min(2.0, options?.cfgScale ?? DEFAULT_CFG_SCALE)) : 1.0;
+    const useCfg = isStyled && Math.abs(effCfg - 1.0) > 1e-3;
+    // Desktop WebGPU runs full 4-step studio Flow (`T=0.55`); mobile/tight GPUs run ultra-fast 2-step (`T=0.58`)!
+    const flowSteps: 2 | 4 = options?.flowSteps ?? (this.tightGpu ? 2 : 4);
+    const temp = options?.temperature ?? (flowSteps === 4 ? DEFAULT_TEMP_4S : DEFAULT_TEMP_2S);
+    const defaultBestOf = this.tightGpu || n > 3072 ? 2 : 4;
+    const bestOf = this.cfg.has_critic
+      ? Math.max(1, Math.min(MAX_BEST_OF, Math.round(options?.bestOf ?? defaultBestOf)))
+      : 1;
+    const ts = flowSteps === 4 ? this.cfg.flow_ts4 : this.cfg.flow_ts2;
+
+    const styledKey = isStyled ? (options?.zStyle ? Array.from(options.zStyle.slice(0, 6)).join(',') : String(styleId)) : '';
+    const cache = this.getOrBuildScoreCache(score, styledKey);
+    const { features, barFeatures, noteBarIdx, phraseId, nBars, gid, spans } = cache.extracted;
+    const { noteBarIdxF32, windows } = cache;
+    const streamMode = Boolean(options?.onPartial && windows.length > 1);
+
+    const totalWork = 1 + windows.length;
+    let doneWork = 0;
+
+    // 0. Upload Dual-Point StyleFiLM + direct style biases + Flow AdaLN conditioning ONCE per piece!
+    const mStyleCond = isStyled
+      ? this.uploadStyleCondTables(
+          zStyle,
+          OFF_FILM_M_SK, OFF_FILM_P_SK, OFF_FILM_E_SK,
+          OFF_SBIAS_M_SK, OFF_SBIAS_P_SK, OFF_SBIAS_E_SK,
+        )
+      : new Float32Array(this.mS1.n);
+
+    for (let s = 0; s < flowSteps; s++) {
+      const c = this.computeFlowCondCpu(ts[s], zStyle, effCfg);
+      this.device.queue.writeBuffer(
+        this.actBuf, (OFF_FLOW_COND + s * FLOW_COND_STRIDE) * 4,
+        c.buffer, c.byteOffset, c.byteLength,
+      );
+    }
+
+    // 1. Level-1 Whole-Piece Interpretation Planner (cached on GPU)
+    const needMacroS0 = !cache.barMacroS0Ready && (!isStyled || useCfg);
+    const needMacroSk = isStyled && !cache.barMacroSkReady;
+    const needPlanRead = streamMode && (isStyled ? !cache.styledMacroPlan : !cache.uncondMacroPlan);
+    if (needMacroS0 || needMacroSk || needPlanRead) {
+      this.uniSlot = 0;
+      const cmd = this.device.createCommandEncoder();
+      if (needMacroS0 || needMacroSk) {
+        const pass = cmd.beginComputePass();
+        if (needMacroS0) this.encodeMacroPass(pass, nBars, OFF_FILM_M_S0, OFF_SBIAS_M_S0, OFF_BAR_MACRO_S0);
+        if (needMacroSk) this.encodeMacroPass(pass, nBars, OFF_FILM_M_SK, OFF_SBIAS_M_SK, OFF_BAR_MACRO_SK);
+        pass.end();
+        this.device.queue.writeBuffer(this.uniBuf, 0, this.uniCpu.subarray(0, (this.uniSlot * UNIFORM_STRIDE) / 4));
+      }
+      let mReadOff = 0;
+      const poolBytes = needMacroSk ? D_MACRO * 4 : 0;
+      const offPoolRead = mReadOff;
+      if (poolBytes) {
+        cmd.copyBufferToBuffer(this.actBuf, OFF_BAR_POOL * 4, this.readBuf, offPoolRead, poolBytes);
+        mReadOff += poolBytes;
+      }
+      const planBytes = needPlanRead ? nBars * OPUSLIN_V7_BAR_TARGET_DIM * 4 : 0;
+      const offPlanRead = mReadOff;
+      if (planBytes) {
+        cmd.copyBufferToBuffer(this.actBuf, OFF_BAR_PLAN * 4, this.readBuf, offPlanRead, planBytes);
+        mReadOff += planBytes;
+      }
+      this.device.queue.submit([cmd.finish()]);
+      if (needMacroS0) cache.barMacroS0Ready = true;
+      if (mReadOff > 0) {
+        await this.readBuf.mapAsync(GPUMapMode.READ, 0, mReadOff);
+        const mapped = new Float32Array(this.readBuf.getMappedRange(0, mReadOff));
+        if (poolBytes) {
+          const pooled = mapped.subarray(offPoolRead / 4, (offPoolRead + poolBytes) / 4).slice();
+          cache.styledTempoBias = this.computeGlobalTempoBias(pooled, mStyleCond, true);
+          cache.barMacroSkReady = true;
+        }
+        if (planBytes) {
+          const planCopy = mapped.subarray(offPlanRead / 4, (offPlanRead + planBytes) / 4).slice();
+          if (isStyled) cache.styledMacroPlan = planCopy;
+          else cache.uncondMacroPlan = planCopy;
+        }
+        this.readBuf.unmap();
+      }
+    }
+    const globalTempoBias = isStyled ? cache.styledTempoBias : 0.0;
+    const activeMacroPlan = isStyled ? cache.styledMacroPlan : cache.uncondMacroPlan;
+    doneWork++;
+    progress(doneWork, totalWork);
+
+    // 2. Piece-wide coupled Gaussian noise fields `[K, N, 12]`
+    const x0Piece: Float32Array[] = Array.from({ length: bestOf }, () => {
+      const arr = new Float32Array(n * OPUSLIN_V7_TARGET_DIM);
+      for (let i = 0; i < arr.length; i++) arr[i] = normal() * temp;
+      return arr;
+    });
+    const candAccum: Float32Array[] = streamMode
+      ? []
+      : Array.from({ length: bestOf }, () => new Float32Array(n * OPUSLIN_V7_TARGET_DIM));
+    const committed = streamMode ? new Float32Array(n * OPUSLIN_V7_TARGET_DIM) : null;
+    const weightSum = new Float32Array(n);
+    const candCriticSum = new Float64Array(bestOf);
+    let candCriticWeight = 0;
+
+    const priorCfg = Math.min(1.0 + 0.55 * (effCfg - 1.0), 1.45);
+    const activeMuOff = isStyled ? OFF_MU_SK : OFF_MU_S0;
+
+    // 3. Process every 512->1024 progressive window
+    for (let wIdx = 0; wIdx < windows.length; wIdx++) {
+      const [start, end] = windows[wIdx];
+      const L = end - start;
+      const wc = cache.winCache[wIdx];
+
+      const needS0 = (!isStyled || useCfg) && (!wc.muUncond || (!isStyled && !wc.flowCtxUncond));
+      const needSk = isStyled && (!wc.muStyled || !wc.flowCtxStyled);
+      const runEncoder = needS0 || needSk;
+
+      const { winPhraseIdx, nPhrases } = buildWindowPhraseInputsV7(phraseId, start, end);
+      const { cos, sin } = buildDualBand2DRoPEV7(score.notes, features, start, end);
+      const gAttr = packGraphAttrV7(gid, features, noteBarIdx, winPhraseIdx, start, L);
+
+      this.device.queue.writeBuffer(this.actBuf, OFF_ROPE_COS * 4, cos.buffer, cos.byteOffset, cos.byteLength);
+      this.device.queue.writeBuffer(this.actBuf, OFF_ROPE_SIN * 4, sin.buffer, sin.byteOffset, sin.byteLength);
+      this.device.queue.writeBuffer(this.actBuf, OFF_GRAPH_ATTR * 4, gAttr.buffer, gAttr.byteOffset, gAttr.byteLength);
+
+      if (runEncoder || bestOf > 1) {
+        this.device.queue.writeBuffer(
+          this.actBuf, OFF_NOTE_IN * 4,
+          features.buffer, features.byteOffset + start * OPUSLIN_V7_FEATURE_DIM * 4, L * OPUSLIN_V7_FEATURE_DIM * 4,
+        );
+      }
+      if (runEncoder) {
+        const wpidF = new Float32Array(L);
+        for (let i = 0; i < L; i++) wpidF[i] = winPhraseIdx[i];
+        this.device.queue.writeBuffer(
+          this.actBuf, OFF_NOTE_BIDX * 4,
+          noteBarIdxF32.buffer, noteBarIdxF32.byteOffset + start * 4, L * 4,
+        );
+        this.device.queue.writeBuffer(this.actBuf, OFF_NOTE_WPID * 4, wpidF);
+      } else {
+        const ctxSrc = isStyled ? wc.flowCtxStyled! : wc.flowCtxUncond!;
+        const muSrc = isStyled ? wc.muStyled! : wc.muUncond!;
+        this.device.queue.writeBuffer(this.actBuf, OFF_FLOW_CTX * 4, ctxSrc.buffer, ctxSrc.byteOffset, ctxSrc.byteLength);
+        this.device.queue.writeBuffer(this.actBuf, activeMuOff * 4, muSrc.buffer, muSrc.byteOffset, muSrc.byteLength);
+        if (useCfg && wc.muUncond) {
+          this.device.queue.writeBuffer(this.actBuf, OFF_MU_S0 * 4, wc.muUncond.buffer, wc.muUncond.byteOffset, wc.muUncond.byteLength);
+        }
+      }
+
+      const xtLen = L * OPUSLIN_V7_TARGET_DIM;
+      for (let k = 0; k < bestOf; k++) {
+        const slice = x0Piece[k].subarray(start * OPUSLIN_V7_TARGET_DIM, end * OPUSLIN_V7_TARGET_DIM);
+        this.device.queue.writeBuffer(
+          this.actBuf, (OFF_CAND_XT + k * xtLen) * 4,
+          slice.buffer, slice.byteOffset, slice.byteLength,
+        );
+      }
+
+      const isBg = Boolean(options?.background);
+      const isStreamingAfterStart = streamMode && wIdx >= 1;
+      const shouldChunkGpu = this.tightGpu || isBg || isStreamingAfterStart;
+      const shouldAbort = options?.shouldAbort;
+
+      const yBytes = bestOf * xtLen * 4;
+      const scoreBytes = bestOf > 1 ? 16 * 4 : 0;
+      const muBytes = L * OPUSLIN_V7_TARGET_DIM * 4;
+      const ctxBytes = L * D_MODEL * 4;
+
+      let mapped: Float32Array;
+      let offYRead = 0;
+      let offScoreRead = 0;
+      let offMu0Read = 0;
+      let offMuKRead = 0;
+      let offCtxRead = 0;
+
+      if (shouldChunkGpu) {
+        const gentle = isBg || isStreamingAfterStart;
+        const subLayer = this.tightGpu && gentle;
+        const runBatch = this.tightGpu ? 1 : maxBatch;
+        const encStep = this.tightGpu ? 1 : 4;
+        const flowStep = this.tightGpu ? 1 : 4;
+        const breatherMs = isBg ? (this.tightGpu ? 5 : 4) : isStreamingAfterStart ? (this.tightGpu ? 4 : 3) : (this.tightGpu ? 1 : 0);
+        const attnHeadChunk = L > 512 ? 3 : 6;
+        const mTilesTotal = Math.ceil(L / 64);
+        const mTileChunk = L > 512 ? Math.ceil(mTilesTotal / 2) : mTilesTotal;
+
+        const runW8RowChunked = async (
+          prefix: string, M: number, xOff: number, outOff: number, mode: number, auxOff = 0,
+        ) => {
+          const total = Math.ceil(M / 64);
+          const step = M > 512 ? Math.ceil(total / 2) : total;
+          for (let mt = 0; mt < total; mt += step) {
+            const cnt = Math.min(step, total - mt);
+            await this.submitGpuSlice((pass) => {
+              this.dispW8(pass, prefix, M, xOff, outOff, mode, auxOff, mt, cnt);
+            }, breatherMs, shouldAbort);
+          }
+        };
+
+        const runEncoderChunked = async (
+          barMacroOff: number,
+          pFilmBaseOff: number,
+          pSbiasOff: number,
+          eFilmBaseOff: number,
+          eSbiasOff: number,
+          outMuOff: number,
+          computeFlowCtx: boolean,
+        ) => {
+          await this.submitGpuSlice((pass) => {
+            this.encodePhraseAndEncoderStem(pass, L, nBars, nPhrases, barMacroOff, pFilmBaseOff, pSbiasOff);
+          }, breatherMs, shouldAbort);
+          if (subLayer) {
+            const { OFF_X, OFF_H, OFF_T1, OFF_T2 } = this.arena;
+            for (let l = 0; l < this.cfg.enc_layers; l++) {
+              const isLast = l === this.cfg.enc_layers - 1;
+              const p = `e.b${l}`;
+              await this.submitGpuSlice((pass) => {
+                this.encodeEncoderLayerQkv(pass, L, eFilmBaseOff, l);
+              }, breatherMs, shouldAbort);
+              for (let hs = 0; hs < this.cfg.enc_heads; hs += attnHeadChunk) {
+                const hc = Math.min(attnHeadChunk, this.cfg.enc_heads - hs);
+                await this.submitGpuSlice((pass) => {
+                  this.encodeEncoderLayerAttnOnly(pass, L, l, hs, hc);
+                }, breatherMs, shouldAbort);
+              }
+              await this.submitGpuSlice((pass) => {
+                this.dispW8(pass, `${p}.out`, L, OFF_T2, OFF_X, 3);
+                this.dispLN(pass, L, D_MODEL, 0, OFF_X, OFF_H, `${p}.ln2`);
+                this.dispW8(pass, `${p}.pw1`, L, OFF_H, OFF_T1, 0);
+              }, breatherMs, shouldAbort);
+              await this.submitGpuSlice((pass) => {
+                this.dispDw(pass, `${p}.dw`, L, D_MODEL, this.cfg.enc_kernels[l], OFF_T1, OFF_T2, 1);
+                this.dispLN(pass, L, D_MODEL, 1, OFF_T2, OFF_H, `${p}.cln`);
+                this.dispW8(pass, `${p}.pw2`, L, OFF_H, OFF_X, 3);
+                this.dispLN(pass, L, D_MODEL, 4, OFF_X, OFF_H, `${p}.ln3`, eFilmBaseOff + l * 4 * D_MODEL + 2 * D_MODEL);
+              }, breatherMs, shouldAbort);
+              const fDim = this.tensors[`${p}.ff12.w`].shape[0] >> 1;
+              for (let mt = 0; mt < mTilesTotal; mt += mTileChunk) {
+                const cnt = Math.min(mTileChunk, mTilesTotal - mt);
+                await this.submitGpuSlice((pass) => {
+                  this.dispW8(pass, `${p}.ff12`, L, OFF_H, OFF_T1, 0, 0, mt, cnt);
+                }, breatherMs, shouldAbort);
+              }
+              await this.submitGpuSlice((pass) => {
+                this.dispUtil(pass, L * fDim, 0, L, fDim, OFF_T1, OFF_T2);
+                this.dispW8(pass, `${p}.ff3`, L, OFF_T2, OFF_X, 3, 0);
+                if (isLast) this.encodeEncoderHead(pass, L, eSbiasOff, outMuOff, computeFlowCtx);
+              }, breatherMs, shouldAbort);
+            }
+          } else {
+            for (let i = 0; i < this.cfg.enc_layers; i += encStep) {
+              const endLayer = Math.min(this.cfg.enc_layers, i + encStep);
+              const isLast = endLayer === this.cfg.enc_layers;
+              await this.submitGpuSlice((pass) => {
+                for (let l = i; l < endLayer; l++) this.encodeEncoderLayer(pass, L, eFilmBaseOff, l);
+                if (isLast) this.encodeEncoderHead(pass, L, eSbiasOff, outMuOff, computeFlowCtx);
+              }, breatherMs, shouldAbort);
+            }
+          }
+        };
+
+        if (needS0) {
+          await runEncoderChunked(
+            OFF_BAR_MACRO_S0, OFF_FILM_P_S0, OFF_SBIAS_P_S0, OFF_FILM_E_S0, OFF_SBIAS_E_S0, OFF_MU_S0, !isStyled,
+          );
+        }
+        if (needSk) {
+          await runEncoderChunked(
+            OFF_BAR_MACRO_SK, OFF_FILM_P_SK, OFF_SBIAS_P_SK, OFF_FILM_E_SK, OFF_SBIAS_E_SK, OFF_MU_SK, true,
+          );
+        }
+
+        const { OFF_X, OFF_H, OFF_T1, OFF_T2, OFF_FLOW_CTX: flowCtxOff, OFF_V } = this.arena;
+        const blkStride = 9 * D_MODEL;
+        for (let bOff = 0; bOff < bestOf; bOff += runBatch) {
+          const chunkB = Math.min(runBatch, bestOf - bOff);
+          const xtBase = OFF_CAND_XT + bOff * xtLen;
+          const yBase = OFF_CAND_Y + bOff * xtLen;
+          const M = chunkB * L;
+          for (let s = 0; s < flowSteps; s++) {
+            const dt = ts[s + 1] - ts[s];
+            const condOff = OFF_FLOW_COND + s * FLOW_COND_STRIDE;
+            if (subLayer) {
+              for (let l = 0; l < this.cfg.flow_layers; l++) {
+                const isFirst = l === 0;
+                const isLast = l === this.cfg.flow_layers - 1;
+                const p = `f.b${l}`;
+                const cBase = condOff + l * blkStride;
+                await this.submitGpuSlice((pass) => {
+                  if (isFirst) this.dispF32(pass, 'f.xproj', M, xtBase, OFF_X, 3, flowCtxOff, L);
+                  this.encodeFlowLayerQkv(pass, L, chunkB, condOff, l);
+                }, breatherMs, shouldAbort);
+                for (let hs = 0; hs < this.cfg.flow_heads; hs += attnHeadChunk) {
+                  const hc = Math.min(attnHeadChunk, this.cfg.flow_heads - hs);
+                  await this.submitGpuSlice((pass) => {
+                    this.encodeFlowLayerAttnOnly(pass, L, chunkB, l, hs, hc);
+                  }, breatherMs, shouldAbort);
+                }
+                await this.submitGpuSlice((pass) => {
+                  this.dispW8(pass, `${p}.out`, M, OFF_T2, OFF_X, 4, cBase + 2 * D_MODEL);
+                  this.dispLN(pass, M, D_MODEL, 3, OFF_X, OFF_H, null, cBase + 3 * D_MODEL);
+                  this.dispW8(pass, `${p}.pw1`, M, OFF_H, OFF_T1, 0);
+                }, breatherMs, shouldAbort);
+                await this.submitGpuSlice((pass) => {
+                  this.dispDw(pass, `${p}.dw`, L, D_MODEL, this.cfg.flow_kernels[l], OFF_T1, OFF_T2, chunkB);
+                  this.dispLN(pass, M, D_MODEL, 1, OFF_T2, OFF_H, `${p}.cln`);
+                  this.dispW8(pass, `${p}.pw2`, M, OFF_H, OFF_X, 4, cBase + 5 * D_MODEL);
+                  this.dispLN(pass, M, D_MODEL, 3, OFF_X, OFF_H, null, cBase + 6 * D_MODEL);
+                }, breatherMs, shouldAbort);
+                const fDim = this.tensors[`${p}.ff12.w`].shape[0] >> 1;
+                await runW8RowChunked(`${p}.ff12`, M, OFF_H, OFF_T1, 0, 0);
+                await this.submitGpuSlice((pass) => {
+                  this.dispUtil(pass, M * fDim, 0, M, fDim, OFF_T1, OFF_T2);
+                  this.dispW8(pass, `${p}.ff3`, M, OFF_T2, OFF_X, 4, cBase + 8 * D_MODEL);
+                  if (isLast) {
+                    const fAdaOff = condOff + this.cfg.flow_layers * blkStride;
+                    this.dispLN(pass, M, D_MODEL, 3, OFF_X, OFF_H, null, fAdaOff);
+                    this.dispF32(pass, 'f.out', M, OFF_H, OFF_V, 0);
+                    if (dt > 0) {
+                      this.dispUtil(pass, M * OPUSLIN_V7_TARGET_DIM, 7, M * OPUSLIN_V7_TARGET_DIM, xtBase, OFF_V, 0, 0, 0, dt);
+                    }
+                  }
+                }, breatherMs, shouldAbort);
+              }
+            } else {
+              for (let i = 0; i < this.cfg.flow_layers; i += flowStep) {
+                const endLayer = Math.min(this.cfg.flow_layers, i + flowStep);
+                const isFirst = i === 0;
+                const isLast = endLayer === this.cfg.flow_layers;
+                await this.submitGpuSlice((pass) => {
+                  if (isFirst) this.dispF32(pass, 'f.xproj', M, xtBase, OFF_X, 3, flowCtxOff, L);
+                  for (let l = i; l < endLayer; l++) this.encodeFlowLayer(pass, L, chunkB, condOff, l);
+                  if (isLast) {
+                    const fAdaOff = condOff + this.cfg.flow_layers * blkStride;
+                    this.dispLN(pass, M, D_MODEL, 3, OFF_X, OFF_H, null, fAdaOff);
+                    this.dispF32(pass, 'f.out', M, OFF_H, OFF_V, 0);
+                    if (dt > 0) {
+                      this.dispUtil(pass, M * OPUSLIN_V7_TARGET_DIM, 7, M * OPUSLIN_V7_TARGET_DIM, xtBase, OFF_V, 0, 0, 0, dt);
+                    }
+                  }
+                }, breatherMs, shouldAbort);
+              }
+            }
+          }
+          await this.submitGpuSlice((pass) => {
+            this.dispUtil(pass, chunkB * xtLen, 8, L, activeMuOff, OFF_MU_S0, xtBase, yBase, useCfg ? 1 : 0, priorCfg, chunkB);
+            if (bestOf > 1 && this.cfg.has_critic) {
+              this.encodeCriticPass(pass, L, chunkB, yBase, bOff);
+            }
+          }, breatherMs, shouldAbort);
+        }
+
+        if (shouldAbort?.()) throw new DOMException('Aborted', 'AbortError');
+        const cmd = this.device.createCommandEncoder();
+        let readOff = 0;
+        offYRead = readOff;
+        cmd.copyBufferToBuffer(this.actBuf, OFF_CAND_Y * 4, this.readBuf, offYRead, yBytes);
+        readOff += yBytes;
+        offScoreRead = readOff;
+        if (scoreBytes) {
+          cmd.copyBufferToBuffer(this.actBuf, OFF_CRIT_SCORES * 4, this.readBuf, offScoreRead, scoreBytes);
+          readOff += scoreBytes;
+        }
+        offMu0Read = readOff;
+        if (needS0) {
+          cmd.copyBufferToBuffer(this.actBuf, OFF_MU_S0 * 4, this.readBuf, offMu0Read, muBytes);
+          readOff += muBytes;
+        }
+        offMuKRead = readOff;
+        if (needSk) {
+          cmd.copyBufferToBuffer(this.actBuf, OFF_MU_SK * 4, this.readBuf, offMuKRead, muBytes);
+          readOff += muBytes;
+        }
+        offCtxRead = readOff;
+        if (runEncoder) {
+          cmd.copyBufferToBuffer(this.actBuf, OFF_FLOW_CTX * 4, this.readBuf, offCtxRead, ctxBytes);
+          readOff += ctxBytes;
+        }
+        this.device.queue.submit([cmd.finish()]);
+        await this.readBuf.mapAsync(GPUMapMode.READ, 0, readOff);
+        if (shouldAbort?.()) {
+          this.readBuf.unmap();
+          throw new DOMException('Aborted', 'AbortError');
+        }
+        mapped = new Float32Array(this.readBuf.getMappedRange(0, readOff));
+      } else {
+        this.uniSlot = 0;
+        const cmd = this.device.createCommandEncoder();
+        const pass = cmd.beginComputePass();
+
+        if (needS0) {
+          this.encodePhraseAndEncoderPass(
+            pass, L, nBars, nPhrases, OFF_BAR_MACRO_S0,
+            OFF_FILM_P_S0, OFF_SBIAS_P_S0, OFF_FILM_E_S0, OFF_SBIAS_E_S0, OFF_MU_S0, !isStyled,
+          );
+        }
+        if (needSk) {
+          this.encodePhraseAndEncoderPass(
+            pass, L, nBars, nPhrases, OFF_BAR_MACRO_SK,
+            OFF_FILM_P_SK, OFF_SBIAS_P_SK, OFF_FILM_E_SK, OFF_SBIAS_E_SK, OFF_MU_SK, true,
+          );
+        }
+
+        for (let bOff = 0; bOff < bestOf; bOff += maxBatch) {
+          const chunkB = Math.min(maxBatch, bestOf - bOff);
+          const xtBase = OFF_CAND_XT + bOff * xtLen;
+          const yBase = OFF_CAND_Y + bOff * xtLen;
+          for (let s = 0; s < flowSteps; s++) {
+            this.encodeFlowStepPass(pass, L, chunkB, ts[s + 1] - ts[s], OFF_FLOW_COND + s * FLOW_COND_STRIDE, xtBase);
+          }
+          this.dispUtil(pass, chunkB * xtLen, 8, L, activeMuOff, OFF_MU_S0, xtBase, yBase, useCfg ? 1 : 0, priorCfg, chunkB);
+          if (bestOf > 1 && this.cfg.has_critic) {
+            this.encodeCriticPass(pass, L, chunkB, yBase, bOff);
+          }
+        }
+
+        pass.end();
+        this.device.queue.writeBuffer(this.uniBuf, 0, this.uniCpu.subarray(0, (this.uniSlot * UNIFORM_STRIDE) / 4));
+
+        let readOff = 0;
+        offYRead = readOff;
+        cmd.copyBufferToBuffer(this.actBuf, OFF_CAND_Y * 4, this.readBuf, offYRead, yBytes);
+        readOff += yBytes;
+        offScoreRead = readOff;
+        if (scoreBytes) {
+          cmd.copyBufferToBuffer(this.actBuf, OFF_CRIT_SCORES * 4, this.readBuf, offScoreRead, scoreBytes);
+          readOff += scoreBytes;
+        }
+        offMu0Read = readOff;
+        if (needS0) {
+          cmd.copyBufferToBuffer(this.actBuf, OFF_MU_S0 * 4, this.readBuf, offMu0Read, muBytes);
+          readOff += muBytes;
+        }
+        offMuKRead = readOff;
+        if (needSk) {
+          cmd.copyBufferToBuffer(this.actBuf, OFF_MU_SK * 4, this.readBuf, offMuKRead, muBytes);
+          readOff += muBytes;
+        }
+        offCtxRead = readOff;
+        if (runEncoder) {
+          cmd.copyBufferToBuffer(this.actBuf, OFF_FLOW_CTX * 4, this.readBuf, offCtxRead, ctxBytes);
+          readOff += ctxBytes;
+        }
+
+        this.device.queue.submit([cmd.finish()]);
+        await this.readBuf.mapAsync(GPUMapMode.READ, 0, readOff);
+        mapped = new Float32Array(this.readBuf.getMappedRange(0, readOff));
+      }
+
+      if (needS0) wc.muUncond = mapped.subarray(offMu0Read / 4, (offMu0Read + muBytes) / 4).slice();
+      if (needSk) wc.muStyled = mapped.subarray(offMuKRead / 4, (offMuKRead + muBytes) / 4).slice();
+      if (runEncoder) {
+        const ctxCopy = mapped.subarray(offCtxRead / 4, (offCtxRead + ctxBytes) / 4).slice();
+        if (isStyled) wc.flowCtxStyled = ctxCopy;
+        else wc.flowCtxUncond = ctxCopy;
+      }
+
+      if (streamMode && committed) {
+        const scView = scoreBytes ? mapped.subarray(offScoreRead / 4, offScoreRead / 4 + bestOf) : null;
+        const ovLen = wIdx > 0 ? Math.min(L, windows[wIdx - 1][1] - start) : 0;
+        let winBestK = 0;
+        let winBestScore = -Infinity;
+        for (let k = 0; k < bestOf; k++) {
+          let seamDiff = 0;
+          if (ovLen > 0) {
+            const kBase = offYRead / 4 + k * xtLen;
+            for (let i = 0; i < ovLen; i++) {
+              const cOff = (start + i) * OPUSLIN_V7_TARGET_DIM;
+              const kOff = kBase + i * OPUSLIN_V7_TARGET_DIM;
+              seamDiff +=
+                1.2 * Math.abs(mapped[kOff + 0] - committed[cOff + 0]) +
+                1.0 * Math.abs(mapped[kOff + 1] - committed[cOff + 1]) +
+                0.6 * Math.abs(mapped[kOff + 4] - committed[cOff + 4]) +
+                0.8 * Math.abs(mapped[kOff + 5] - committed[cOff + 5]);
+            }
+            seamDiff /= ovLen;
+          }
+          const scoreK = (scView ? scView[k] : 0) - 1.6 * seamDiff;
+          if (scoreK > winBestScore) {
+            winBestScore = scoreK;
+            winBestK = k;
+          }
+        }
+        const winBase = offYRead / 4 + winBestK * xtLen;
+        for (let i = 0; i < L; i++) {
+          const gIdx = start + i;
+          const dst = gIdx * OPUSLIN_V7_TARGET_DIM;
+          const src = winBase + i * OPUSLIN_V7_TARGET_DIM;
+          if (i < ovLen) {
+            const alpha = ovLen > 1 ? 0.5 * (1.0 - Math.cos((Math.PI * i) / (ovLen - 1))) : 1.0;
+            const keep = 1.0 - alpha;
+            for (let c = 0; c < OPUSLIN_V7_TARGET_DIM; c++) {
+              committed[dst + c] = keep * committed[dst + c] + alpha * mapped[src + c];
+            }
+          } else {
+            for (let c = 0; c < OPUSLIN_V7_TARGET_DIM; c++) committed[dst + c] = mapped[src + c];
+            weightSum[gIdx] = 1.0;
+          }
+        }
+        this.readBuf.unmap();
+        doneWork++;
+        progress(doneWork, totalWork);
+
+        if (wIdx < windows.length - 1 && options?.onPartial) {
+          const partialPred = buildStreamingPartialPred12V7(committed, weightSum, end, n, activeMacroPlan, noteBarIdx, nBars);
+          const { performance: pPerf, writtenDurArr: pDur } = decodeOpuslinV7Performance(
+            score, partialPred, spans, features, globalTempoBias, barFeatures, nBars, styleId,
+          );
+          const safePrefixNotes = wIdx === 0 ? end : start;
+          options.onPartial(Object.assign(pPerf, { _pred12: partialPred, _writtenDurArr: pDur }), wIdx + 1, windows.length, safePrefixNotes);
+        }
+        continue;
+      }
+
+      if (scoreBytes) {
+        const scView = mapped.subarray(offScoreRead / 4, offScoreRead / 4 + bestOf);
+        for (let k = 0; k < bestOf; k++) candCriticSum[k] += scView[k] * L;
+        candCriticWeight += L;
+      }
+
+      const ovLeft = wIdx > 0 ? Math.min(L, windows[wIdx - 1][1] - start) : 0;
+      const ovRight = wIdx + 1 < windows.length ? Math.min(L, end - windows[wIdx + 1][0]) : 0;
+      for (let i = 0; i < L; i++) {
+        let w = 1.0;
+        if (ovLeft > 1 && i < ovLeft) w *= 0.5 * (1.0 - Math.cos((Math.PI * i) / (ovLeft - 1)));
+        if (ovRight > 1 && i >= L - ovRight) {
+          const j = i - (L - ovRight);
+          w *= 0.5 * (1.0 + Math.cos((Math.PI * j) / (ovRight - 1)));
+        }
+        const gIdx = start + i;
+        weightSum[gIdx] += w;
+        const dst = gIdx * OPUSLIN_V7_TARGET_DIM;
+        for (let k = 0; k < bestOf; k++) {
+          const src = offYRead / 4 + k * xtLen + i * OPUSLIN_V7_TARGET_DIM;
+          const acc = candAccum[k];
+          for (let c = 0; c < OPUSLIN_V7_TARGET_DIM; c++) acc[dst + c] += w * mapped[src + c];
+        }
+      }
+
+      this.readBuf.unmap();
+      doneWork++;
+      progress(doneWork, totalWork);
+    }
+
+    // 4. Final Winner Decoding
+    let winner: Float32Array;
+    if (streamMode && committed) {
+      winner = committed;
+    } else {
+      let bestK = 0;
+      if (bestOf > 1 && candCriticWeight > 0) {
+        let bestScore = candCriticSum[0];
+        for (let k = 1; k < bestOf; k++) {
+          if (candCriticSum[k] > bestScore) {
+            bestScore = candCriticSum[k];
+            bestK = k;
+          }
+        }
+      }
+      winner = candAccum[bestK];
+      for (let i = 0; i < n; i++) {
+        const inv = weightSum[i] > 0 ? 1 / weightSum[i] : 1;
+        const off = i * OPUSLIN_V7_TARGET_DIM;
+        for (let c = 0; c < OPUSLIN_V7_TARGET_DIM; c++) winner[off + c] *= inv;
+      }
+    }
+
+    const { performance, writtenDurArr } = decodeOpuslinV7Performance(
+      score, winner, spans, features, globalTempoBias, barFeatures, nBars, styleId,
+    );
+    return Object.assign(performance, { _pred12: winner, _writtenDurArr: writtenDurArr });
+  }
+}
