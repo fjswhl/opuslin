@@ -60,7 +60,7 @@ export function PianoRollCanvas({
 
   useEffect(() => {
     const canvas = canvasRef.current;
-    const ctx = canvas?.getContext('2d');
+    const ctx = canvas?.getContext('2d', { alpha: false });
     if (!canvas || !ctx) return;
 
     const motion =
@@ -77,6 +77,9 @@ export function PianoRollCanvas({
     let prevReduced = motion.matches;
     let scene: RollScene | undefined;
     let fxActive = false;
+    // Cache layout box outside rAF so reading dimensions never triggers per-frame layout reflow.
+    let boxW = canvas.clientWidth;
+    let boxH = canvas.clientHeight;
 
     const resolveSource = () => {
       const ref = sourceRef.current;
@@ -105,8 +108,8 @@ export function PianoRollCanvas({
       }
 
       const now = sourceRef.current.clock();
-      const w = canvas.clientWidth;
-      const h = canvas.clientHeight;
+      const w = boxW;
+      const h = boxH;
       const ratio = Math.min(typeof devicePixelRatio === 'number' ? devicePixelRatio : 1, 2);
       const cw = Math.round(w * ratio);
       const ch = Math.round(h * ratio);
@@ -149,7 +152,17 @@ export function PianoRollCanvas({
 
     const observer =
       typeof ResizeObserver !== 'undefined'
-        ? new ResizeObserver(() => paint(true))
+        ? new ResizeObserver((entries) => {
+            const entry = entries[0];
+            if (entry) {
+              boxW = entry.contentRect.width;
+              boxH = entry.contentRect.height;
+            } else {
+              boxW = canvas.clientWidth;
+              boxH = canvas.clientHeight;
+            }
+            paint(true);
+          })
         : null;
     observer?.observe(canvas);
 

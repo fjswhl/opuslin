@@ -7,13 +7,12 @@ import { handsFor } from '../engine/scoreStructure';
 export type RollHand = 'left' | 'right';
 
 interface HandPalette {
-  base: readonly [number, number, number];
-  mid: readonly [number, number, number];
-  vein: readonly [number, number, number];
+  edge: readonly [number, number, number];
+  core: readonly [number, number, number];
+  hi: readonly [number, number, number];
   rim: string;
-  glow: string;
-  spark: readonly string[];
   keyTop: string;
+  keyMid: string;
   keyBot: string;
 }
 
@@ -25,7 +24,7 @@ interface EmberParticle {
   life: number;
   maxLife: number;
   size: number;
-  color: string;
+  hand: RollHand;
   twinkle: number;
   wobble: number;
 }
@@ -33,9 +32,19 @@ interface EmberParticle {
 interface AmbientDust {
   x: number;
   y: number;
-  r: number;
+  size: number;
   phase: number;
   speed: number;
+}
+
+interface BaseLayerCache {
+  canvas: HTMLCanvasElement;
+  w: number;
+  h: number;
+  dpr: number;
+  left: number;
+  whiteCount: number;
+  compact: boolean;
 }
 
 interface RollFxState {
@@ -44,11 +53,12 @@ interface RollFxState {
   lastNow: number;
   lastFrameMs: number;
   lastScene: RollScene | undefined;
+  baseLayer: BaseLayerCache | null;
 }
 
 interface ActiveKey {
   strength: number;
-  pal: HandPalette;
+  hand: RollHand;
 }
 
 export interface RollBar {
@@ -74,43 +84,41 @@ export interface RollScene {
 const SHARP_WIDTH = 0.6;
 const SHARP_OFFSET = [0, -1 / 6, 0, 1 / 6, 0, 0, -1 / 4, 0, 0, 0, 1 / 4, 0];
 
-// Scheme A · Ebony Lacquer & Ember (黑檀漆韵):
-// Warm concert-piano lacquer with Opuslin vermilion (right hand) & burnished amber (left hand).
+// Scheme A · Ebony Lacquer & Sheer Glass (黑檀漆韵 · 轻盈透光版):
+// Airy, backlit vermilion-coral glass (RH) & warm honey-amber glass (LH) over dark walnut lacquer.
 const RH_PALETTE: HandPalette = {
-  base: [168, 42, 20],
-  mid: [236, 94, 54],
-  vein: [255, 238, 218],
-  rim: 'rgba(255, 218, 188, 0.84)',
-  glow: 'rgba(235, 88, 48, 0.92)',
-  spark: ['#fff4e8', '#ffb385', '#e85938'],
-  keyTop: 'rgba(244, 102, 58, 0.95)',
-  keyBot: 'rgba(168, 38, 18, 0.56)',
+  edge: [198, 56, 30],
+  core: [252, 128, 82],
+  hi: [255, 244, 232],
+  rim: 'rgba(255, 228, 204, 0.86)',
+  keyTop: 'rgba(248, 114, 68, 0.92)',
+  keyMid: 'rgba(212, 68, 36, 0.58)',
+  keyBot: 'rgba(180, 48, 22, 0.76)',
 };
 
 const LH_PALETTE: HandPalette = {
-  base: [148, 84, 20],
-  mid: [228, 154, 62],
-  vein: [255, 246, 218],
-  rim: 'rgba(255, 236, 190, 0.82)',
-  glow: 'rgba(234, 162, 68, 0.88)',
-  spark: ['#fff8e0', '#ffd07d', '#d98829'],
-  keyTop: 'rgba(236, 158, 62, 0.94)',
-  keyBot: 'rgba(148, 78, 18, 0.54)',
+  edge: [176, 102, 26],
+  core: [248, 186, 88],
+  hi: [255, 249, 228],
+  rim: 'rgba(255, 242, 204, 0.84)',
+  keyTop: 'rgba(246, 178, 76, 0.90)',
+  keyMid: 'rgba(202, 128, 40, 0.54)',
+  keyBot: 'rgba(160, 88, 20, 0.72)',
 };
 
-const VISIBLE_BEATS = 7.2;
-const RELEASE_SEC = 0.24;
-const MAX_PARTICLES = 320;
+const VISIBLE_BEATS = 7.4;
+const RELEASE_SEC = 0.22;
+const MAX_PARTICLES = 180;
 const DEFAULT_LEFT = 9; // C2
 const DEFAULT_RIGHT = 44; // C7
 const DEFAULT_KEYS = allKeys.filter((k) => k.center > DEFAULT_LEFT && k.center < DEFAULT_RIGHT);
 
-const AMBIENT_DUST: readonly AmbientDust[] = Array.from({ length: 56 }, (_, i) => ({
+const AMBIENT_DUST: readonly AmbientDust[] = Array.from({ length: 34 }, (_, i) => ({
   x: ((i * 73.13) % 100) / 100,
   y: ((i * 41.77) % 100) / 100,
-  r: 0.5 + (i % 4) * 0.32,
-  phase: i * 1.13,
-  speed: 0.35 + (i % 5) * 0.18,
+  size: 4 + (i % 3) * 2.2,
+  phase: i * 1.37,
+  speed: 0.3 + (i % 5) * 0.16,
 }));
 
 // Interpolate the performed beat from the score tempo map and this take's onsets.
@@ -152,8 +160,7 @@ export function prepareRoll(midi: Midi, notes: SimpleNote[]): RollScene {
     .sort((a, b) => a.s - b.s);
   const { hand } = handsFor(midi, sorted);
 
-  // Mirror PlaybackKeyboard's ergonomic framing: keep a stable core window and
-  // extend once for the whole piece so notes stay rich and readable.
+  // Keep a stable four-octave core and extend once for the whole piece.
   let left = 11;
   let right = 41;
   let latest = -Infinity;
@@ -190,125 +197,40 @@ export function prepareRoll(midi: Midi, notes: SimpleNote[]): RollScene {
 }
 
 // =========================================================================
-// Offscreen Procedural Marble Glass & Lacquer Grain Cache (Baked Once)
+// Pre-Baked Offscreen Optical Sprites (Baked ONCE -> Zero shadowBlur / clip)
 // =========================================================================
-interface BakedAssets {
-  rh: HTMLCanvasElement;
-  lh: HTMLCanvasElement;
+interface HandSprites {
+  /** 3-slice translucent backlit glass capsule (w=48, h=96, cap=18) */
+  capsule: HTMLCanvasElement;
+  /** Soft feathered outer halo (w=64, h=64) replacing expensive shadowBlur */
+  halo: HTMLCanvasElement;
+  /** Gossamer upward comet wake (w=24, h=64) */
+  wake: HTMLCanvasElement;
+  /** Rising strike-line volumetric plume + hotspot (w=96, h=112) */
+  plume: HTMLCanvasElement;
+  /** Optical point-spread star-dust ember sprite (w=24, h=24) */
+  spark: HTMLCanvasElement;
+  /** Whisper-light misty refraction shimmer (w=64, h=128) */
+  shimmer: HTMLCanvasElement;
+}
+
+interface SpriteBank {
+  rh: HandSprites;
+  lh: HandSprites;
+  dust: HTMLCanvasElement;
   grain: HTMLCanvasElement;
 }
 
-let cachedAssets: BakedAssets | null | undefined;
+let cachedBank: SpriteBank | null | undefined;
 
-function bakeMarbleTile(pal: HandPalette): HTMLCanvasElement | null {
+function makeCanvas(w: number, h: number): [HTMLCanvasElement, CanvasRenderingContext2D] | null {
   if (typeof document === 'undefined') return null;
-  const size = 160;
   const c = document.createElement('canvas');
-  c.width = size;
-  c.height = size;
+  c.width = w;
+  c.height = h;
   const ctx = c.getContext('2d');
-  if (!ctx || typeof ctx.createImageData !== 'function') return null;
-  const img = ctx.createImageData(size, size);
-  const d = img.data;
-  const [br, bg, bb] = pal.base;
-  const [mr, mg, mb] = pal.mid;
-  const [vr, vg, vb] = pal.vein;
-  const tau = Math.PI * 2;
-
-  for (let y = 0; y < size; y++) {
-    const ny = (y / size) * tau;
-    for (let x = 0; x < size; x++) {
-      const nx = (x / size) * tau;
-      const w1 = Math.sin(nx * 3 + Math.cos(ny * 3)) * 1.45 + Math.cos(ny * 4 - nx * 2) * 0.85;
-      const w2 = Math.cos(nx * 5 + ny * 3 + w1) * 0.95 + Math.sin(ny * 6 - nx * 3) * 0.6;
-      const field = Math.sin(nx * 4 + ny * 4 + w1 * 1.2 + w2 * 0.9);
-      const ridge = 1 - Math.abs(field);
-      const filament = Math.pow(Math.max(0, ridge), 1.7);
-      const cloud = 0.5 + 0.5 * Math.sin(nx * 2 - ny * 3 + w2);
-
-      let r = br + (mr - br) * cloud;
-      let g = bg + (mg - bg) * cloud;
-      let b = bb + (mb - bb) * cloud;
-
-      const vMix = Math.min(1, filament * 0.96);
-      r = r + (vr - r) * vMix;
-      g = g + (vg - g) * vMix;
-      b = b + (vb - b) * vMix;
-
-      const knot = Math.pow(Math.max(0, Math.sin(nx * 6 + w2) * Math.cos(ny * 6 - w1)), 4);
-      const idx = (y * size + x) * 4;
-      d[idx] = Math.min(255, r + knot * 78);
-      d[idx + 1] = Math.min(255, g + knot * 74);
-      d[idx + 2] = Math.min(255, b + knot * 82);
-      d[idx + 3] = 255;
-    }
-  }
-  ctx.putImageData(img, 0, 0);
-  return c;
-}
-
-function bakeLacquerGrain(): HTMLCanvasElement | null {
-  if (typeof document === 'undefined') return null;
-  const size = 128;
-  const c = document.createElement('canvas');
-  c.width = size;
-  c.height = size;
-  const ctx = c.getContext('2d');
-  if (!ctx || typeof ctx.createImageData !== 'function') return null;
-  const img = ctx.createImageData(size, size);
-  let seed = 1337;
-  for (let i = 0; i < img.data.length; i += 4) {
-    seed = (seed * 16807) % 2147483647;
-    const v = 110 + (seed % 36);
-    img.data[i] = v;
-    img.data[i + 1] = v - 4;
-    img.data[i + 2] = v - 10;
-    img.data[i + 3] = 16;
-  }
-  ctx.putImageData(img, 0, 0);
-  return c;
-}
-
-function getAssets(): BakedAssets | null {
-  if (cachedAssets !== undefined) return cachedAssets;
-  const rh = bakeMarbleTile(RH_PALETTE);
-  const lh = bakeMarbleTile(LH_PALETTE);
-  const grain = bakeLacquerGrain();
-  cachedAssets = rh && lh && grain ? { rh, lh, grain } : null;
-  return cachedAssets;
-}
-
-// =========================================================================
-// Per-Context Particle & Transition State (Auto-GC via WeakMap)
-// =========================================================================
-const fxByCtx = new WeakMap<CanvasRenderingContext2D, RollFxState>();
-
-function getFxState(ctx: CanvasRenderingContext2D): RollFxState {
-  let fx = fxByCtx.get(ctx);
-  if (!fx) {
-    fx = {
-      particles: [],
-      triggered: new Set<number>(),
-      lastNow: -1,
-      lastFrameMs: 0,
-      lastScene: undefined,
-    };
-    fxByCtx.set(ctx, fx);
-  }
-  return fx;
-}
-
-export function resetRollFx(ctx: CanvasRenderingContext2D) {
-  const fx = fxByCtx.get(ctx);
-  if (!fx) return;
-  fx.particles.length = 0;
-  fx.triggered.clear();
-  fx.lastNow = -1;
-}
-
-export function hasActiveRollFx(ctx: CanvasRenderingContext2D): boolean {
-  const fx = fxByCtx.get(ctx);
-  return Boolean(fx && fx.particles.length > 0);
+  if (!ctx) return null;
+  return [c, ctx];
 }
 
 function roundedRect(
@@ -333,37 +255,228 @@ function roundedRect(
   ctx.closePath();
 }
 
-function spawnEmbers(
-  fx: RollFxState,
-  x: number,
-  railY: number,
-  force: number,
-  pal: HandPalette,
-  compact: boolean,
-) {
-  const count = Math.round((compact ? 6 : 12) * (0.45 + force * 0.85));
-  for (let i = 0; i < count; i++) {
-    const angle = -Math.PI / 2 + (Math.random() - 0.5) * 1.5;
-    const speed = (20 + Math.random() * 64) * (0.62 + force * 0.72);
-    fx.particles.push({
-      x: x + (Math.random() - 0.5) * (compact ? 9 : 13),
-      y: railY - Math.random() * 5,
-      vx: Math.cos(angle) * speed * 0.6,
-      vy: Math.sin(angle) * speed,
-      life: 0,
-      maxLife: 0.6 + Math.random() * 0.95,
-      size: 0.75 + Math.random() * 1.75,
-      color: pal.spark[Math.floor(Math.random() * pal.spark.length)],
-      twinkle: Math.random() * Math.PI * 2,
-      wobble: (Math.random() - 0.5) * 26,
-    });
-  }
-  if (fx.particles.length > MAX_PARTICLES) {
-    fx.particles.splice(0, fx.particles.length - MAX_PARTICLES);
-  }
+function bakeCapsuleSprite(pal: HandPalette): HTMLCanvasElement | null {
+  // 3-slice sheer backlit crystal pill (48x96, rounded cap radius 14px, slice cap height 18px)
+  const pair = makeCanvas(48, 96);
+  if (!pair) return null;
+  const [c, ctx] = pair;
+  const [er, eg, eb] = pal.edge;
+  const [cr, cg, cb] = pal.core;
+  const [hr, hg, hb] = pal.hi;
+
+  ctx.save();
+  roundedRect(ctx, 2, 2, 44, 92, 14);
+  ctx.clip();
+
+  // Translucent jewel shell -> radiant backlit core -> sheer rim
+  const body = ctx.createLinearGradient(2, 0, 46, 0);
+  body.addColorStop(0, `rgba(${er},${eg},${eb},0.84)`);
+  body.addColorStop(0.22, `rgba(${cr},${cg},${cb},0.68)`);
+  body.addColorStop(0.46, `rgba(${hr},${hg},${hb},0.62)`);
+  body.addColorStop(0.7, `rgba(${cr},${cg},${cb},0.64)`);
+  body.addColorStop(1, `rgba(${er},${eg},${eb},0.80)`);
+  ctx.fillStyle = body;
+  ctx.fillRect(2, 2, 44, 92);
+
+  // Soft vertical warmth intensifying toward the leading bottom edge
+  const vert = ctx.createLinearGradient(0, 2, 0, 94);
+  vert.addColorStop(0, `rgba(${er},${eg},${eb},0.20)`);
+  vert.addColorStop(0.66, 'rgba(0,0,0,0)');
+  vert.addColorStop(0.92, `rgba(${hr},${hg},${hb},0.46)`);
+  vert.addColorStop(1, `rgba(${hr},${hg},${hb},0.72)`);
+  ctx.fillStyle = vert;
+  ctx.fillRect(2, 2, 44, 92);
+
+  // Delicate thin left glass specular filament
+  const spec = ctx.createLinearGradient(5, 0, 14, 0);
+  spec.addColorStop(0, 'rgba(255,252,246,0.0)');
+  spec.addColorStop(0.45, 'rgba(255,252,246,0.44)');
+  spec.addColorStop(1, 'rgba(255,252,246,0.0)');
+  ctx.fillStyle = spec;
+  ctx.fillRect(5, 6, 9, 84);
+
+  ctx.restore();
+
+  // Crisp hairline crystal rim stroke
+  roundedRect(ctx, 2.5, 2.5, 43, 91, 13.5);
+  ctx.strokeStyle = pal.rim;
+  ctx.lineWidth = 1.6;
+  ctx.stroke();
+
+  return c;
 }
 
-function drawWalnutKeyboard(
+function bakeHaloSprite(pal: HandPalette): HTMLCanvasElement | null {
+  const pair = makeCanvas(64, 64);
+  if (!pair) return null;
+  const [c, ctx] = pair;
+  const [cr, cg, cb] = pal.core;
+  const g = ctx.createRadialGradient(32, 32, 4, 32, 32, 31);
+  g.addColorStop(0, `rgba(${cr},${cg},${cb},0.46)`);
+  g.addColorStop(0.45, `rgba(${cr},${cg},${cb},0.16)`);
+  g.addColorStop(1, `rgba(${cr},${cg},${cb},0)`);
+  ctx.fillStyle = g;
+  ctx.fillRect(0, 0, 64, 64);
+  return c;
+}
+
+function bakeWakeSprite(pal: HandPalette): HTMLCanvasElement | null {
+  const pair = makeCanvas(24, 64);
+  if (!pair) return null;
+  const [c, ctx] = pair;
+  const [cr, cg, cb] = pal.core;
+  const g = ctx.createLinearGradient(0, 0, 0, 64);
+  g.addColorStop(0, `rgba(${cr},${cg},${cb},0)`);
+  g.addColorStop(0.6, `rgba(${cr},${cg},${cb},0.09)`);
+  g.addColorStop(1, `rgba(${cr},${cg},${cb},0.26)`);
+  ctx.fillStyle = g;
+  ctx.fillRect(2, 0, 20, 64);
+  return c;
+}
+
+function bakePlumeSprite(pal: HandPalette): HTMLCanvasElement | null {
+  // Centered horizontally at x=48, grounded at y=112 (strike horizon)
+  const pair = makeCanvas(96, 112);
+  if (!pair) return null;
+  const [c, ctx] = pair;
+  const [cr, cg, cb] = pal.core;
+  const [hr, hg, hb] = pal.hi;
+
+  // Wide soft radial glow hugging the felt horizon
+  const rad = ctx.createRadialGradient(48, 112, 2, 48, 112, 46);
+  rad.addColorStop(0, `rgba(${hr},${hg},${hb},0.78)`);
+  rad.addColorStop(0.28, `rgba(${cr},${cg},${cb},0.38)`);
+  rad.addColorStop(0.65, `rgba(${cr},${cg},${cb},0.10)`);
+  rad.addColorStop(1, `rgba(${cr},${cg},${cb},0)`);
+  ctx.fillStyle = rad;
+  ctx.fillRect(0, 60, 96, 52);
+
+  // Delicate rising vertical light column
+  const col = ctx.createLinearGradient(48, 4, 48, 112);
+  col.addColorStop(0, `rgba(${cr},${cg},${cb},0)`);
+  col.addColorStop(0.65, `rgba(${cr},${cg},${cb},0.12)`);
+  col.addColorStop(1, `rgba(${hr},${hg},${hb},0.46)`);
+  const horizMask = ctx.createRadialGradient(48, 86, 4, 48, 86, 28);
+  horizMask.addColorStop(0, 'rgba(255,255,255,1)');
+  horizMask.addColorStop(1, 'rgba(255,255,255,0)');
+  ctx.save();
+  ctx.fillStyle = col;
+  ctx.fillRect(26, 4, 44, 108);
+  ctx.globalCompositeOperation = 'destination-in';
+  ctx.fillStyle = horizMask;
+  ctx.fillRect(18, 4, 60, 108);
+  ctx.restore();
+
+  return c;
+}
+
+function bakeSparkSprite(pal: HandPalette): HTMLCanvasElement | null {
+  // Optical star-dust point-spread glow (soft, ethereal, never chunky circles!)
+  const pair = makeCanvas(24, 24);
+  if (!pair) return null;
+  const [c, ctx] = pair;
+  const [cr, cg, cb] = pal.core;
+  const [hr, hg, hb] = pal.hi;
+  const g = ctx.createRadialGradient(12, 12, 0.5, 12, 12, 11);
+  g.addColorStop(0, `rgba(${hr},${hg},${hb},0.98)`);
+  g.addColorStop(0.24, `rgba(${hr},${hg},${hb},0.52)`);
+  g.addColorStop(0.55, `rgba(${cr},${cg},${cb},0.18)`);
+  g.addColorStop(1, `rgba(${cr},${cg},${cb},0)`);
+  ctx.fillStyle = g;
+  ctx.fillRect(0, 0, 24, 24);
+  return c;
+}
+
+function bakeShimmerSprite(pal: HandPalette): HTMLCanvasElement | null {
+  // Whisper-soft airy silk/caustic mist (gentle low-frequency light, NOT chunky zebra marble!)
+  const pair = makeCanvas(64, 128);
+  if (!pair) return null;
+  const [c, ctx] = pair;
+  if (typeof ctx.createImageData !== 'function') return c;
+  const [hr, hg, hb] = pal.hi;
+  const img = ctx.createImageData(64, 128);
+  const d = img.data;
+  const tau = Math.PI * 2;
+
+  for (let y = 0; y < 128; y++) {
+    const ny = (y / 128) * tau;
+    for (let x = 0; x < 64; x++) {
+      const nx = (x / 64) * tau;
+      // Soft radial fade near left/right edges so no clip() is ever needed!
+      const edgeFade = Math.sin((x / 63) * Math.PI);
+      const drift = Math.sin(ny * 2 + Math.cos(nx) * 1.1) * 0.5 + 0.5;
+      const silk = Math.sin(nx + ny * 3 + drift * 1.4) * 0.5 + 0.5;
+      const mist = Math.pow(drift * silk, 1.8) * edgeFade;
+      const idx = (y * 64 + x) * 4;
+      d[idx] = hr;
+      d[idx + 1] = hg;
+      d[idx + 2] = hb;
+      d[idx + 3] = Math.round(mist * 120);
+    }
+  }
+  ctx.putImageData(img, 0, 0);
+  return c;
+}
+
+function bakeDustSprite(): HTMLCanvasElement | null {
+  const pair = makeCanvas(16, 16);
+  if (!pair) return null;
+  const [c, ctx] = pair;
+  const g = ctx.createRadialGradient(8, 8, 0.4, 8, 8, 7.5);
+  g.addColorStop(0, 'rgba(255, 236, 204, 0.72)');
+  g.addColorStop(0.45, 'rgba(255, 220, 174, 0.18)');
+  g.addColorStop(1, 'rgba(255, 220, 174, 0)');
+  ctx.fillStyle = g;
+  ctx.fillRect(0, 0, 16, 16);
+  return c;
+}
+
+function bakeLacquerGrain(): HTMLCanvasElement | null {
+  const pair = makeCanvas(128, 128);
+  if (!pair) return null;
+  const [c, ctx] = pair;
+  if (typeof ctx.createImageData !== 'function') return c;
+  const img = ctx.createImageData(128, 128);
+  let seed = 1337;
+  for (let i = 0; i < img.data.length; i += 4) {
+    seed = (seed * 16807) % 2147483647;
+    const v = 110 + (seed % 32);
+    img.data[i] = v;
+    img.data[i + 1] = v - 4;
+    img.data[i + 2] = v - 10;
+    img.data[i + 3] = 14;
+  }
+  ctx.putImageData(img, 0, 0);
+  return c;
+}
+
+function bakeHandSprites(pal: HandPalette): HandSprites | null {
+  const capsule = bakeCapsuleSprite(pal);
+  const halo = bakeHaloSprite(pal);
+  const wake = bakeWakeSprite(pal);
+  const plume = bakePlumeSprite(pal);
+  const spark = bakeSparkSprite(pal);
+  const shimmer = bakeShimmerSprite(pal);
+  return capsule && halo && wake && plume && spark && shimmer
+    ? { capsule, halo, wake, plume, spark, shimmer }
+    : null;
+}
+
+function getSpriteBank(): SpriteBank | null {
+  if (cachedBank !== undefined) return cachedBank;
+  const rh = bakeHandSprites(RH_PALETTE);
+  const lh = bakeHandSprites(LH_PALETTE);
+  const dust = bakeDustSprite();
+  const grain = bakeLacquerGrain();
+  cachedBank = rh && lh && dust && grain ? { rh, lh, dust, grain } : null;
+  return cachedBank;
+}
+
+// =========================================================================
+// Cached Static Layer (Backdrop + Octave Grid + Walnut Frame + Unpressed Keys)
+// Baked ONLY on resize / range change -> 1 single drawImage per frame!
+// =========================================================================
+function paintStaticLayer(
   ctx: CanvasRenderingContext2D,
   w: number,
   h: number,
@@ -376,10 +489,77 @@ function drawWalnutKeyboard(
   keyW: number,
   left: number,
   keys: readonly (typeof allKeys)[number][],
-  pressed: Map<number, ActiveKey>,
   compact: boolean,
+  bank: SpriteBank | null,
 ) {
-  // Walnut wood case (side cheeks + bottom sill)
+  // 1. Ebony piano lacquer stage backdrop
+  const bgGrad = ctx.createLinearGradient(0, 0, 0, railY);
+  bgGrad.addColorStop(0, '#0d0907');
+  bgGrad.addColorStop(0.65, '#150f0c');
+  bgGrad.addColorStop(1, '#201510');
+  ctx.fillStyle = bgGrad;
+  ctx.fillRect(0, 0, w, railY);
+
+  if (bank && typeof ctx.createPattern === 'function') {
+    ctx.save();
+    ctx.globalAlpha = 0.22;
+    const pat = ctx.createPattern(bank.grain, 'repeat');
+    if (pat) {
+      ctx.fillStyle = pat;
+      ctx.fillRect(0, 0, w, railY);
+    }
+    ctx.restore();
+  }
+
+  // Soft warm candlelight radial spotlight above strike horizon
+  const spot = ctx.createRadialGradient(w * 0.52, railY * 0.92, 12, w * 0.52, railY * 0.72, Math.max(40, w * 0.62));
+  spot.addColorStop(0, 'rgba(232, 118, 56, 0.12)');
+  spot.addColorStop(0.6, 'rgba(94, 44, 22, 0.035)');
+  spot.addColorStop(1, 'rgba(0, 0, 0, 0.26)');
+  ctx.fillStyle = spot;
+  ctx.fillRect(0, 0, w, railY);
+
+  // Subtle ambient warm rim above the felt line
+  const baseGlowH = compact ? 14 : 24;
+  const horizonGrad = ctx.createLinearGradient(0, railY - baseGlowH, 0, railY);
+  horizonGrad.addColorStop(0, 'rgba(218, 72, 42, 0)');
+  horizonGrad.addColorStop(1, 'rgba(218, 72, 42, 0.24)');
+  ctx.fillStyle = horizonGrad;
+  ctx.fillRect(cheekW, railY - baseGlowH, keyAreaW, baseGlowH);
+
+  // Octave vertical hairlines + quiet top octave markers
+  for (const k of keys) {
+    if (k.pitch % 12 !== 0) continue;
+    const x = cheekW + (k.center - left - 0.5) * keyW;
+    ctx.fillStyle = 'rgba(255, 224, 182, 0.075)';
+    ctx.fillRect(x, 0, 1, railY);
+    if (!compact && k.pitch >= 36 && k.pitch <= 96 && keyW >= 11) {
+      ctx.fillStyle = 'rgba(255, 235, 210, 0.22)';
+      ctx.font = '500 10px ui-monospace, SFMono-Regular, monospace';
+      ctx.fillText('C' + (k.pitch / 12 - 1), x + 4, 16);
+    }
+  }
+
+  // Walnut side cheeks framing the lacquer stage
+  const leftWood = ctx.createLinearGradient(0, 0, cheekW, 0);
+  leftWood.addColorStop(0, '#2a120a');
+  leftWood.addColorStop(0.45, '#59301b');
+  leftWood.addColorStop(1, '#1d0d07');
+  ctx.fillStyle = leftWood;
+  ctx.fillRect(0, 0, cheekW, railY);
+
+  const rightWood = ctx.createLinearGradient(w - cheekW, 0, w, 0);
+  rightWood.addColorStop(0, '#1d0d07');
+  rightWood.addColorStop(0.55, '#59301b');
+  rightWood.addColorStop(1, '#2a120a');
+  ctx.fillStyle = rightWood;
+  ctx.fillRect(w - cheekW, 0, cheekW, railY);
+
+  // Subtle top bevel highlight
+  ctx.fillStyle = 'rgba(255, 224, 182, 0.08)';
+  ctx.fillRect(cheekW, 0, keyAreaW, 1);
+
+  // 2. Walnut wood keyboard case & unpressed 3D ivory/ebony keybed
   const walnut = ctx.createLinearGradient(0, railY, w, h);
   walnut.addColorStop(0, '#432015');
   walnut.addColorStop(0.18, '#6e4026');
@@ -389,7 +569,6 @@ function drawWalnutKeyboard(
   ctx.fillStyle = walnut;
   ctx.fillRect(0, railY, w, h - railY);
 
-  // Dark keybed well
   ctx.fillStyle = '#150e0a';
   ctx.fillRect(cheekW, railY, keyAreaW, kbH);
 
@@ -397,82 +576,63 @@ function drawWalnutKeyboard(
   const ebonyFront = compact ? 5 : 8;
   const keyTopY = railY + feltH;
   const whiteH = Math.max(12, kbH - feltH);
+  const faceH = Math.max(6, whiteH - ivoryFront);
 
-  // 1. Aged Ivory White Keys
+  // Shared vertical gradients for all unpressed ivory keys (created ONCE during bake!)
+  const lipGrad = ctx.createLinearGradient(0, keyTopY + faceH, 0, keyTopY + whiteH);
+  lipGrad.addColorStop(0, '#bdb29d');
+  lipGrad.addColorStop(1, '#9b8d77');
+
+  const ivGrad = ctx.createLinearGradient(0, keyTopY, 0, keyTopY + faceH);
+  ivGrad.addColorStop(0, '#dbd0be');
+  ivGrad.addColorStop(0.22, '#faf6ec');
+  ivGrad.addColorStop(0.85, '#fffdf5');
+  ivGrad.addColorStop(1, '#f0e7d6');
+
   for (const k of keys) {
     if (k.black) continue;
-    const st = pressed.get(k.pitch);
     const x = cheekW + (k.center - left - 0.5) * keyW;
     const kw = Math.max(1.5, keyW - 0.85);
-    const pressDip = st ? (compact ? 1.8 : 2.8) * st.strength : 0;
 
-    // Darker ivory front lip
-    const lipGrad = ctx.createLinearGradient(0, keyTopY + whiteH - ivoryFront, 0, keyTopY + whiteH);
-    lipGrad.addColorStop(0, '#bdb29d');
-    lipGrad.addColorStop(1, '#9b8d77');
     ctx.fillStyle = lipGrad;
     roundedRect(ctx, x, keyTopY, kw, whiteH, [0, 0, 2.5, 2.5]);
     ctx.fill();
 
-    // Playing surface
-    const faceH = Math.max(6, whiteH - ivoryFront + pressDip * 0.55);
-    const ivGrad = ctx.createLinearGradient(0, keyTopY, 0, keyTopY + faceH);
-    ivGrad.addColorStop(0, '#dbd0be');
-    ivGrad.addColorStop(0.22, '#faf6ec');
-    ivGrad.addColorStop(0.85, '#fffdf5');
-    ivGrad.addColorStop(1, '#f0e7d6');
     ctx.fillStyle = ivGrad;
     roundedRect(ctx, x, keyTopY, kw, faceH, [0, 0, 2, 2]);
     ctx.fill();
 
-    // Translucent luminous wash streaming down from the strike horizon
-    if (st) {
-      const wash = ctx.createLinearGradient(0, keyTopY, 0, keyTopY + whiteH);
-      wash.addColorStop(0, st.pal.keyTop);
-      wash.addColorStop(0.62, st.pal.keyBot);
-      wash.addColorStop(1, st.pal.keyTop);
-      ctx.save();
-      ctx.globalAlpha = Math.min(0.95, 0.48 + st.strength * 0.52);
-      ctx.fillStyle = wash;
-      roundedRect(ctx, x, keyTopY, kw, whiteH, [0, 0, 2.5, 2.5]);
-      ctx.fill();
-
-      const cap = ctx.createLinearGradient(0, keyTopY, 0, keyTopY + 18);
-      cap.addColorStop(0, `rgba(255,252,245,${(0.72 * st.strength).toFixed(2)})`);
-      cap.addColorStop(1, 'transparent');
-      ctx.fillStyle = cap;
-      ctx.fillRect(x, keyTopY, kw, Math.min(18, whiteH));
-      ctx.restore();
-    }
-
-    // Subtle side bevel shadow
     ctx.fillStyle = 'rgba(72, 48, 28, 0.14)';
     ctx.fillRect(x, keyTopY, 1, faceH);
 
-    // Centered octave labels on comfortable desktop widths
     if (!compact && k.pitch % 12 === 0 && k.pitch < 108 && keyW >= 11) {
-      ctx.fillStyle = st ? 'rgba(255,253,245,0.94)' : '#695c4e';
+      ctx.fillStyle = '#695c4e';
       ctx.font = '600 8.5px system-ui, -apple-system, sans-serif';
       ctx.textAlign = 'center';
       ctx.fillText('C' + (k.pitch / 12 - 1), x + kw / 2, keyTopY + faceH - 4);
     }
   }
 
-  // 2. Sculpted Ebony Black Keys
+  // Unpressed sculpted ebony keys
   const blackH = whiteH * 0.63;
   const blackW = Math.max(1.5, keyW * SHARP_WIDTH);
+  const topW = Math.max(1.5, blackW * 0.78);
+  const topH = Math.max(4, blackH - ebonyFront);
+
+  const ebTop = ctx.createLinearGradient(0, keyTopY, 0, keyTopY + topH);
+  ebTop.addColorStop(0, '#2e2c2a');
+  ebTop.addColorStop(0.75, '#191818');
+  ebTop.addColorStop(1, '#36332f');
+
   for (const k of keys) {
     if (!k.black) continue;
-    const st = pressed.get(k.pitch);
     const shift = SHARP_OFFSET[k.pitch % 12];
     const x = cheekW + (k.center - left - SHARP_WIDTH * (0.5 - shift)) * keyW;
-    const pressDip = st ? (compact ? 1.5 : 2.2) * st.strength : 0;
+    const topX = x + (blackW - topW) / 2;
 
-    // Cast shadow onto white keys
     ctx.fillStyle = 'rgba(24, 14, 8, 0.34)';
     ctx.fillRect(x + 1.5, keyTopY + 1, blackW + 1.5, blackH + 2);
 
-    // Ebony base body
     const ebBody = ctx.createLinearGradient(x, keyTopY, x + blackW, keyTopY);
     ebBody.addColorStop(0, '#120f0d');
     ebBody.addColorStop(0.2, '#3a3632');
@@ -482,36 +642,31 @@ function drawWalnutKeyboard(
     roundedRect(ctx, x, keyTopY, blackW, blackH, [0, 0, 2.2, 2.2]);
     ctx.fill();
 
-    // Raised beveled top face
-    const topW = Math.max(1.5, blackW * 0.78);
-    const topX = x + (blackW - topW) / 2;
-    const topH = Math.max(4, blackH - ebonyFront + pressDip * 0.65);
-    const ebTop = ctx.createLinearGradient(0, keyTopY, 0, keyTopY + topH);
-    ebTop.addColorStop(0, '#2e2c2a');
-    ebTop.addColorStop(0.75, '#191818');
-    ebTop.addColorStop(1, '#36332f');
     ctx.fillStyle = ebTop;
     roundedRect(ctx, topX, keyTopY, topW, topH, [0, 0, 1.5, 1.5]);
     ctx.fill();
-
-    if (st) {
-      ctx.save();
-      const bGlow = ctx.createLinearGradient(0, keyTopY, 0, keyTopY + blackH);
-      bGlow.addColorStop(0, st.pal.keyTop);
-      bGlow.addColorStop(0.7, st.pal.keyBot);
-      bGlow.addColorStop(1, st.pal.keyTop);
-      ctx.globalAlpha = Math.min(0.96, 0.58 + st.strength * 0.42);
-      ctx.fillStyle = bGlow;
-      roundedRect(ctx, x + 0.5, keyTopY, Math.max(1, blackW - 1), Math.max(1, blackH - 0.5), [0, 0, 2, 2]);
-      ctx.fill();
-
-      ctx.fillStyle = `rgba(255,252,245,${(0.75 * st.strength).toFixed(2)})`;
-      ctx.fillRect(topX, keyTopY, topW, Math.min(4, topH));
-      ctx.restore();
-    }
   }
 
-  // 3. Opuslin Crimson Felt Strip & Fallboard Cast Shadow
+  // Crimson felt strip & fallboard cast shadow
+  drawFeltStrip(ctx, cheekW, railY, keyAreaW, feltH, whiteH);
+
+  // Brass pinstripe gleam along front walnut sill
+  if (sillH > 0) {
+    ctx.fillStyle = 'rgba(245, 195, 140, 0.24)';
+    ctx.fillRect(cheekW, h - sillH + 1, keyAreaW, 1);
+  }
+  ctx.textAlign = 'start';
+}
+
+function drawFeltStrip(
+  ctx: CanvasRenderingContext2D,
+  cheekW: number,
+  railY: number,
+  keyAreaW: number,
+  feltH: number,
+  whiteH: number,
+) {
+  const keyTopY = railY + feltH;
   const feltG = ctx.createLinearGradient(cheekW, railY, cheekW + keyAreaW, railY);
   feltG.addColorStop(0, '#8c1d17');
   feltG.addColorStop(0.35, '#cc382a');
@@ -520,17 +675,243 @@ function drawWalnutKeyboard(
   ctx.fillStyle = feltG;
   ctx.fillRect(cheekW, railY, keyAreaW, feltH);
 
-  const topShadow = ctx.createLinearGradient(0, keyTopY, 0, keyTopY + 14);
-  topShadow.addColorStop(0, 'rgba(20, 9, 4, 0.42)');
+  const topShadow = ctx.createLinearGradient(0, keyTopY, 0, keyTopY + 13);
+  topShadow.addColorStop(0, 'rgba(20, 9, 4, 0.38)');
   topShadow.addColorStop(1, 'transparent');
   ctx.fillStyle = topShadow;
-  ctx.fillRect(cheekW, keyTopY, keyAreaW, Math.min(14, whiteH));
+  ctx.fillRect(cheekW, keyTopY, keyAreaW, Math.min(13, whiteH));
+}
 
-  // Brass pinstripe gleam along front walnut sill
-  if (sillH > 0) {
-    ctx.fillStyle = 'rgba(245, 195, 140, 0.25)';
-    ctx.fillRect(cheekW, h - sillH + 1, keyAreaW, 1);
+function getBaseLayer(
+  fx: RollFxState,
+  w: number,
+  h: number,
+  railY: number,
+  kbH: number,
+  cheekW: number,
+  sillH: number,
+  feltH: number,
+  keyAreaW: number,
+  keyW: number,
+  left: number,
+  whiteCount: number,
+  keys: readonly (typeof allKeys)[number][],
+  compact: boolean,
+  bank: SpriteBank | null,
+): HTMLCanvasElement | null {
+  const dpr = Math.min(typeof devicePixelRatio === 'number' ? devicePixelRatio : 1, 2);
+  const cur = fx.baseLayer;
+  if (
+    cur &&
+    cur.w === w &&
+    cur.h === h &&
+    cur.dpr === dpr &&
+    cur.left === left &&
+    cur.whiteCount === whiteCount &&
+    cur.compact === compact
+  ) {
+    return cur.canvas;
   }
+  const pair = makeCanvas(Math.max(1, Math.round(w * dpr)), Math.max(1, Math.round(h * dpr)));
+  if (!pair) return null;
+  const [canvas, bctx] = pair;
+  bctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  paintStaticLayer(bctx, w, h, railY, kbH, cheekW, sillH, feltH, keyAreaW, keyW, left, keys, compact, bank);
+  fx.baseLayer = { canvas, w, h, dpr, left, whiteCount, compact };
+  return canvas;
+}
+
+// =========================================================================
+// Per-Context Particle & Cache State (Auto-GC via WeakMap)
+// =========================================================================
+const fxByCtx = new WeakMap<CanvasRenderingContext2D, RollFxState>();
+
+function getFxState(ctx: CanvasRenderingContext2D): RollFxState {
+  let fx = fxByCtx.get(ctx);
+  if (!fx) {
+    fx = {
+      particles: [],
+      triggered: new Set<number>(),
+      lastNow: -1,
+      lastFrameMs: 0,
+      lastScene: undefined,
+      baseLayer: null,
+    };
+    fxByCtx.set(ctx, fx);
+  }
+  return fx;
+}
+
+export function resetRollFx(ctx: CanvasRenderingContext2D) {
+  const fx = fxByCtx.get(ctx);
+  if (!fx) return;
+  fx.particles.length = 0;
+  fx.triggered.clear();
+  fx.lastNow = -1;
+}
+
+export function hasActiveRollFx(ctx: CanvasRenderingContext2D): boolean {
+  const fx = fxByCtx.get(ctx);
+  return Boolean(fx && fx.particles.length > 0);
+}
+
+function spawnEmbers(
+  fx: RollFxState,
+  x: number,
+  railY: number,
+  force: number,
+  hand: RollHand,
+  compact: boolean,
+) {
+  const count = Math.round((compact ? 5 : 9) * (0.48 + force * 0.85));
+  for (let i = 0; i < count; i++) {
+    const angle = -Math.PI / 2 + (Math.random() - 0.5) * 1.45;
+    const speed = (28 + Math.random() * 76) * (0.65 + force * 0.72);
+    fx.particles.push({
+      x: x + (Math.random() - 0.5) * (compact ? 9 : 13),
+      y: railY - Math.random() * 4,
+      vx: Math.cos(angle) * speed * 0.56,
+      vy: Math.sin(angle) * speed,
+      life: 0,
+      maxLife: 0.7 + Math.random() * 1.1,
+      size: 5 + Math.random() * 7.5,
+      hand,
+      twinkle: Math.random() * Math.PI * 2,
+      wobble: (Math.random() - 0.5) * 26,
+    });
+  }
+  if (fx.particles.length > MAX_PARTICLES) {
+    fx.particles.splice(0, fx.particles.length - MAX_PARTICLES);
+  }
+}
+
+// Draw the 3-slice sheer crystal glass capsule via pure drawImage (0 clip, 0 shadowBlur!)
+function drawSheerCapsule(
+  ctx: CanvasRenderingContext2D,
+  sprite: HTMLCanvasElement,
+  x: number,
+  y: number,
+  w: number,
+  h: number,
+) {
+  const capSrc = 18;
+  const capDst = Math.min(h * 0.48, w * 0.42, 7.5);
+  const midDst = h - capDst * 2;
+  if (midDst <= 0.5) {
+    // Short droplet: two caps seamlessly meeting
+    const half = h * 0.5;
+    ctx.drawImage(sprite, 0, 0, 48, capSrc, x, y, w, half + 0.5);
+    ctx.drawImage(sprite, 0, 96 - capSrc, 48, capSrc, x, y + half - 0.5, w, half + 0.5);
+    return;
+  }
+  ctx.drawImage(sprite, 0, 0, 48, capSrc, x, y, w, capDst);
+  ctx.drawImage(sprite, 0, capSrc, 48, 96 - capSrc * 2, x, y + capDst - 0.4, w, midDst + 0.8);
+  ctx.drawImage(sprite, 0, 96 - capSrc, 48, capSrc, x, y + h - capDst, w, capDst);
+}
+
+// Overdraw ONLY currently pressed keys on top of the cached walnut keyboard (typically 1-8 keys!)
+function drawPressedKeys(
+  ctx: CanvasRenderingContext2D,
+  railY: number,
+  kbH: number,
+  cheekW: number,
+  feltH: number,
+  keyAreaW: number,
+  keyW: number,
+  left: number,
+  keys: readonly (typeof allKeys)[number][],
+  pressed: Map<number, ActiveKey>,
+  compact: boolean,
+) {
+  if (pressed.size === 0) return;
+
+  const ivoryFront = compact ? 4 : 7;
+  const ebonyFront = compact ? 5 : 8;
+  const keyTopY = railY + feltH;
+  const whiteH = Math.max(12, kbH - feltH);
+  const faceH = Math.max(6, whiteH - ivoryFront);
+  const blackH = whiteH * 0.63;
+  const blackW = Math.max(1.5, keyW * SHARP_WIDTH);
+  const topW = Math.max(1.5, blackW * 0.78);
+
+  // Track pressed white pitches so we re-stamp adjacent unpressed black keys cleanly on top
+  let touchedWhite = false;
+
+  for (const [pitch, st] of pressed.entries()) {
+    const k = allKeys[pitch - 21];
+    if (!k || k.black || k.center <= left) continue;
+    touchedWhite = true;
+    const pal = st.hand === 'right' ? RH_PALETTE : LH_PALETTE;
+    const x = cheekW + (k.center - left - 0.5) * keyW;
+    const kw = Math.max(1.5, keyW - 0.85);
+
+    const wash = ctx.createLinearGradient(0, keyTopY, 0, keyTopY + whiteH);
+    wash.addColorStop(0, pal.keyTop);
+    wash.addColorStop(0.58, pal.keyMid);
+    wash.addColorStop(1, pal.keyBot);
+    ctx.save();
+    ctx.globalAlpha = Math.min(0.92, 0.42 + st.strength * 0.5);
+    ctx.fillStyle = wash;
+    roundedRect(ctx, x, keyTopY, kw, whiteH, [0, 0, 2.5, 2.5]);
+    ctx.fill();
+
+    // Soft top glare right where note strikes the ivory key
+    ctx.fillStyle = `rgba(255,250,240,${(0.55 * st.strength).toFixed(2)})`;
+    ctx.fillRect(x, keyTopY, kw, Math.min(6, whiteH));
+    ctx.restore();
+
+    if (!compact && k.pitch % 12 === 0 && k.pitch < 108 && keyW >= 11) {
+      ctx.fillStyle = 'rgba(255,253,245,0.94)';
+      ctx.font = '600 8.5px system-ui, -apple-system, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText('C' + (k.pitch / 12 - 1), x + kw / 2, keyTopY + faceH - 4);
+    }
+  }
+
+  // Re-draw pressed black keys (plus any unpressed black key overlapping a pressed white neighbor)
+  for (const k of keys) {
+    if (!k.black) continue;
+    const st = pressed.get(k.pitch);
+    const neighborLit = touchedWhite && (pressed.has(k.pitch - 1) || pressed.has(k.pitch + 1));
+    if (!st && !neighborLit) continue;
+
+    const shift = SHARP_OFFSET[k.pitch % 12];
+    const x = cheekW + (k.center - left - SHARP_WIDTH * (0.5 - shift)) * keyW;
+    const topX = x + (blackW - topW) / 2;
+    const pressDip = st ? (compact ? 1.4 : 2.0) * st.strength : 0;
+    const topH = Math.max(4, blackH - ebonyFront + pressDip * 0.65);
+
+    ctx.fillStyle = 'rgba(24, 14, 8, 0.34)';
+    ctx.fillRect(x + 1.5, keyTopY + 1, blackW + 1.5, blackH + 2);
+
+    ctx.fillStyle = '#181513';
+    roundedRect(ctx, x, keyTopY, blackW, blackH, [0, 0, 2.2, 2.2]);
+    ctx.fill();
+
+    ctx.fillStyle = '#252321';
+    roundedRect(ctx, topX, keyTopY, topW, topH, [0, 0, 1.5, 1.5]);
+    ctx.fill();
+
+    if (st) {
+      const pal = st.hand === 'right' ? RH_PALETTE : LH_PALETTE;
+      const bGlow = ctx.createLinearGradient(0, keyTopY, 0, keyTopY + blackH);
+      bGlow.addColorStop(0, pal.keyTop);
+      bGlow.addColorStop(0.68, pal.keyMid);
+      bGlow.addColorStop(1, pal.keyBot);
+      ctx.save();
+      ctx.globalAlpha = Math.min(0.94, 0.52 + st.strength * 0.42);
+      ctx.fillStyle = bGlow;
+      roundedRect(ctx, x + 0.5, keyTopY, Math.max(1, blackW - 1), Math.max(1, blackH - 0.5), [0, 0, 2, 2]);
+      ctx.fill();
+      ctx.fillStyle = `rgba(255,250,240,${(0.62 * st.strength).toFixed(2)})`;
+      ctx.fillRect(topX, keyTopY, topW, Math.min(4, topH));
+      ctx.restore();
+    }
+  }
+
+  // Re-stamp crisp crimson felt strip over pressed key backs
+  ctx.fillStyle = '#b42c20';
+  ctx.fillRect(cheekW, railY, keyAreaW, feltH);
   ctx.textAlign = 'start';
 }
 
@@ -548,7 +929,6 @@ export function drawRoll(
   const dt = Math.max(0.001, Math.min(0.05, rawDt));
   fx.lastFrameMs = perfNow;
 
-  // Clear particle/trigger state on scene swap, seek jump, or loop restart.
   if (fx.lastScene !== scene) {
     fx.lastScene = scene;
     fx.particles.length = 0;
@@ -576,103 +956,50 @@ export function drawRoll(
   const pos = scene?.beat(now) ?? 0;
   const pxPerBeat = railY / VISIBLE_BEATS;
   const beatsPerBar = scene?.beatsPerBar ?? 4;
+  const bank = getSpriteBank();
 
   // =========================================================================
-  // 1. Ebony Piano Lacquer Backdrop, Grain, Candlelight Spotlight & Dust
+  // 1. Single-Blit Cached Static Lacquer Backdrop & 3D Walnut Keyboard
   // =========================================================================
-  const bgGrad = ctx.createLinearGradient(0, 0, 0, railY);
-  bgGrad.addColorStop(0, '#0d0907');
-  bgGrad.addColorStop(0.65, '#150f0c');
-  bgGrad.addColorStop(1, '#21150f');
-  ctx.fillStyle = bgGrad;
-  ctx.fillRect(0, 0, w, railY);
-
-  const assets = getAssets();
-  if (assets && typeof ctx.createPattern === 'function') {
-    ctx.save();
-    ctx.globalAlpha = 0.24;
-    const pat = ctx.createPattern(assets.grain, 'repeat');
-    if (pat) {
-      ctx.fillStyle = pat;
-      ctx.fillRect(0, 0, w, railY);
-    }
-    ctx.restore();
-  }
-
-  // Subtle warm candlelight ambient glow rising from the strike horizon
-  const spot = ctx.createRadialGradient(w * 0.52, railY * 0.9, 12, w * 0.52, railY * 0.72, Math.max(40, w * 0.62));
-  spot.addColorStop(0, 'rgba(235, 122, 58, 0.14)');
-  spot.addColorStop(0.6, 'rgba(94, 44, 22, 0.04)');
-  spot.addColorStop(1, 'rgba(0, 0, 0, 0.28)');
-  ctx.fillStyle = spot;
-  ctx.fillRect(0, 0, w, railY);
-
-  // Subtle drifting ambient rosin dust motes (omitted under reduced motion)
-  if (!reduced) {
-    ctx.save();
-    for (const s of AMBIENT_DUST) {
-      const tw = 0.3 + 0.7 * (0.5 + 0.5 * Math.sin(now * s.speed * 2.2 + s.phase));
-      const sx = cheekW + s.x * keyAreaW;
-      const sy = (s.y * railY + now * 6.5 * s.speed) % railY;
-      ctx.fillStyle = 'rgba(255, 226, 180, 0.34)';
-      ctx.globalAlpha = tw * 0.75;
-      ctx.beginPath();
-      ctx.arc(sx, sy, s.r, 0, Math.PI * 2);
-      ctx.fill();
-    }
-    ctx.restore();
+  const baseLayer = getBaseLayer(
+    fx, w, h, railY, kbH, cheekW, sillH, feltH, keyAreaW, keyW, left, whiteCount, keys, compact, bank,
+  );
+  if (baseLayer) {
+    ctx.drawImage(baseLayer, 0, 0, w, h);
+  } else {
+    paintStaticLayer(ctx, w, h, railY, kbH, cheekW, sillH, feltH, keyAreaW, keyW, left, keys, compact, bank);
   }
 
   // =========================================================================
-  // 2. Refined Octave Vertical Hairlines & Flowing Beat/Measure Lines
+  // 2. Flowing Beat / Measure Hairlines & Soft Drifting Ambient Dust
   // =========================================================================
-  for (const k of keys) {
-    if (k.pitch % 12 !== 0) continue;
-    const x = cheekW + (k.center - left - 0.5) * keyW;
-    ctx.fillStyle = 'rgba(255, 224, 182, 0.085)';
-    ctx.fillRect(x, 0, 1, railY);
-    if (!compact && k.pitch >= 36 && k.pitch <= 96 && keyW >= 11) {
-      ctx.fillStyle = 'rgba(255, 235, 210, 0.24)';
-      ctx.font = '500 10px ui-monospace, SFMono-Regular, monospace';
-      ctx.fillText('C' + (k.pitch / 12 - 1), x + 4, 16);
-    }
-  }
-  for (let b = Math.ceil(pos); b < pos + VISIBLE_BEATS; b++) {
-    const y = railY - (b - pos) * pxPerBeat;
-    const isDownbeat = b % beatsPerBar === 0;
-    ctx.fillStyle = isDownbeat ? 'rgba(255, 224, 182, 0.09)' : 'rgba(255, 218, 174, 0.042)';
-    ctx.fillRect(cheekW, y, keyAreaW, 1);
-  }
-
-  // Walnut side rails framing the lacquer stage
-  const leftWood = ctx.createLinearGradient(0, 0, cheekW, 0);
-  leftWood.addColorStop(0, '#2a120a');
-  leftWood.addColorStop(0.45, '#59301b');
-  leftWood.addColorStop(1, '#1d0d07');
-  ctx.fillStyle = leftWood;
-  ctx.fillRect(0, 0, cheekW, railY);
-
-  const rightWood = ctx.createLinearGradient(w - cheekW, 0, w, 0);
-  rightWood.addColorStop(0, '#1d0d07');
-  rightWood.addColorStop(0.55, '#59301b');
-  rightWood.addColorStop(1, '#2a120a');
-  ctx.fillStyle = rightWood;
-  ctx.fillRect(w - cheekW, 0, cheekW, railY);
-
-  // Subtle upper fallboard bevel highlight
-  ctx.fillStyle = 'rgba(255, 224, 182, 0.09)';
-  ctx.fillRect(cheekW, 0, keyAreaW, 1);
-
-  // =========================================================================
-  // 3. Falling Marbled Glass Capsules (Vermilion RH / Burnished Amber LH)
-  // =========================================================================
-  const pressed = new Map<number, ActiveKey>();
-  let hasReleasingKey = false;
-
   ctx.save();
   ctx.beginPath();
   ctx.rect(cheekW, 0, keyAreaW, railY);
   ctx.clip();
+
+  for (let b = Math.ceil(pos); b < pos + VISIBLE_BEATS; b++) {
+    const y = railY - (b - pos) * pxPerBeat;
+    ctx.fillStyle = b % beatsPerBar === 0 ? 'rgba(255, 224, 182, 0.08)' : 'rgba(255, 218, 174, 0.036)';
+    ctx.fillRect(cheekW, y, keyAreaW, 1);
+  }
+
+  if (!reduced && bank) {
+    for (const s of AMBIENT_DUST) {
+      const tw = 0.25 + 0.75 * (0.5 + 0.5 * Math.sin(now * s.speed * 2 + s.phase));
+      const sx = cheekW + s.x * keyAreaW;
+      const sy = (s.y * railY + now * 6 * s.speed) % railY;
+      ctx.globalAlpha = tw * 0.45;
+      ctx.drawImage(bank.dust, sx - s.size * 0.5, sy - s.size * 0.5, s.size, s.size);
+    }
+    ctx.globalAlpha = 1;
+  }
+
+  // =========================================================================
+  // 3. Sheer Backlit Glass Capsules (Zero shadowBlur, Zero per-note clip!)
+  // =========================================================================
+  const pressed = new Map<number, ActiveKey>();
+  let hasReleasingKey = false;
 
   if (scene) {
     const { bars } = scene;
@@ -684,6 +1011,49 @@ export function drawRoll(
       else hi = mid;
     }
 
+    // Pass A (additive 'lighter'): Gossamer upward wakes & soft optical outer halos
+    if (!reduced && bank) {
+      ctx.globalCompositeOperation = 'lighter';
+      for (let i = lo; i < bars.length; i++) {
+        const bar = bars[i];
+        if (bar.start > pos + VISIBLE_BEATS + 0.25) break;
+        const { n, start, end, hold, hand } = bar;
+        const age = now - n.s;
+        if (age > hold) continue;
+
+        const key = allKeys[n.p - 21];
+        if (!key || key.center <= left || key.center >= left + whiteCount) continue;
+
+        const sprites = hand === 'right' ? bank.rh : bank.lh;
+        const force = Math.max(0.22, Math.min(1, n.v / 127));
+        const isStriking = age >= 0;
+        const sharpShift = key.black ? SHARP_OFFSET[key.pitch % 12] * SHARP_WIDTH : 0;
+        const cx = cheekW + (key.center - left + sharpShift) * keyW;
+        const nw = Math.max(compact ? 3.5 : 5.5, keyW * (key.black ? 0.54 : 0.72));
+        const rawBottom = railY - (start - pos) * pxPerBeat;
+        const bottom = Math.min(railY + 1, rawBottom);
+        const minH = compact ? 6 : 9;
+        const top = Math.min(bottom - minH, railY - (end - pos) * pxPerBeat);
+        const nh = Math.max(minH, bottom - top);
+
+        // Upward comet wake
+        const trailH = Math.min(railY * 0.28, (compact ? 16 : 32) * (0.45 + force * 0.65));
+        if (top > -trailH) {
+          ctx.globalAlpha = 0.42 + force * 0.45;
+          ctx.drawImage(sprites.wake, cx - nw * 0.46, top - trailH, nw * 0.92, trailH + 5);
+        }
+
+        // Feathered outer ambient halo (replaces costly shadowBlur!)
+        const padX = nw * (isStriking ? 0.95 : 0.55);
+        const padY = isStriking ? 12 : 7;
+        ctx.globalAlpha = (isStriking ? 0.68 : 0.34) * (0.5 + force * 0.5);
+        ctx.drawImage(sprites.halo, cx - nw * 0.5 - padX, top - padY, nw + padX * 2, nh + padY * 2);
+      }
+      ctx.globalCompositeOperation = 'source-over';
+      ctx.globalAlpha = 1;
+    }
+
+    // Pass B: Sheer backlit crystal glass bodies + whisper-light silk shimmer + strike tracking
     for (let i = lo; i < bars.length; i++) {
       const bar = bars[i];
       if (bar.start > pos + VISIBLE_BEATS + 0.25) break;
@@ -694,90 +1064,42 @@ export function drawRoll(
       const key = allKeys[n.p - 21];
       if (!key || key.center <= left || key.center >= left + whiteCount) continue;
 
-      const pal = hand === 'right' ? RH_PALETTE : LH_PALETTE;
-      const tex = assets ? (hand === 'right' ? assets.rh : assets.lh) : null;
       const force = Math.max(0.22, Math.min(1, n.v / 127));
       const isStriking = age >= 0 && age <= hold;
-
       const sharpShift = key.black ? SHARP_OFFSET[key.pitch % 12] * SHARP_WIDTH : 0;
       const cx = cheekW + (key.center - left + sharpShift) * keyW;
-      const nw = Math.max(compact ? 3.5 : 6, keyW * (key.black ? 0.62 : 0.84));
+      const nw = Math.max(compact ? 3.5 : 5.5, keyW * (key.black ? 0.54 : 0.72));
       const rawBottom = railY - (start - pos) * pxPerBeat;
-      const bottom = Math.min(railY + 2, rawBottom);
+      const bottom = Math.min(railY + 1, rawBottom);
       const minH = compact ? 6 : 9;
       const top = Math.min(bottom - minH, railY - (end - pos) * pxPerBeat);
       const nh = Math.max(minH, bottom - top);
-      const rx = cx - nw / 2;
-      const radius = Math.min(nw * 0.44, nh * 0.42, compact ? 4 : 6.5);
+      const rx = cx - nw * 0.5;
 
       if (age <= hold) {
-        // 3a. Soft upward luminous motion wake
-        if (!reduced) {
-          const trailH = Math.min(railY * 0.34, (compact ? 18 : 36) * (0.55 + force * 0.72));
-          if (top > -trailH) {
-            ctx.save();
+        if (bank) {
+          const sprites = hand === 'right' ? bank.rh : bank.lh;
+          // Sheer velocity-responsive glass translucency (airy pp -> radiant ff)
+          ctx.globalAlpha = isStriking ? 1 : 0.78 + force * 0.22;
+          drawSheerCapsule(ctx, sprites.capsule, rx, top, nw, nh);
+
+          // Whisper-subtle soft silk light shimmer inside the glass
+          if (nh > 14) {
+            const sy = ((i * 23 + (reduced ? 0 : Math.floor(now * 18))) % 64);
+            const sh = Math.min(64, Math.max(16, nh * 0.75));
             ctx.globalCompositeOperation = 'lighter';
-            const trailGrad = ctx.createLinearGradient(cx, top - trailH, cx, top + 6);
-            const [mr, mg, mb] = pal.mid;
-            trailGrad.addColorStop(0, `rgba(${mr},${mg},${mb},0)`);
-            trailGrad.addColorStop(1, `rgba(${mr},${mg},${mb},0.25)`);
-            ctx.fillStyle = trailGrad;
-            ctx.fillRect(rx + nw * 0.12, top - trailH, nw * 0.76, trailH + 6);
-            ctx.restore();
+            ctx.globalAlpha = isStriking ? 0.36 : 0.18 + force * 0.14;
+            ctx.drawImage(sprites.shimmer, 0, sy, 64, sh, rx + 1.2, top + 2, Math.max(1, nw - 2.4), Math.max(1, nh - 4));
+            ctx.globalCompositeOperation = 'source-over';
           }
+        } else {
+          // Node/jsdom fallback without offscreen sprites
+          const pal = hand === 'right' ? RH_PALETTE : LH_PALETTE;
+          ctx.globalAlpha = isStriking ? 0.92 : 0.65 + force * 0.25;
+          ctx.fillStyle = `rgb(${pal.core[0]},${pal.core[1]},${pal.core[2]})`;
+          roundedRect(ctx, rx, top, nw, nh, Math.min(nw * 0.42, 4.5));
+          ctx.fill();
         }
-
-        // 3b. Outer warm ambient glow
-        ctx.save();
-        ctx.shadowColor = pal.glow;
-        ctx.shadowBlur = (isStriking ? 19 : 10) * (0.65 + force * 0.5);
-        roundedRect(ctx, rx, top, nw, nh, radius);
-        ctx.fillStyle = `rgb(${pal.base[0]},${pal.base[1]},${pal.base[2]})`;
-        ctx.fill();
-        ctx.restore();
-
-        // 3c. Clipped procedural marbled glass texture + 3D bevel sheen
-        ctx.save();
-        roundedRect(ctx, rx, top, nw, nh, radius);
-        ctx.clip();
-
-        if (tex) {
-          const uOff = (i * 29 + n.p * 17) % 80;
-          const vOff = (i * 43 + (reduced ? 0 : Math.floor(now * 14))) % 80;
-          const drawTileSize = compact ? 74 : 96;
-          ctx.globalAlpha = 0.84 + force * 0.16;
-          for (let ty = top - vOff; ty < bottom; ty += drawTileSize) {
-            ctx.drawImage(tex, rx - uOff * 0.55, ty, drawTileSize, drawTileSize);
-          }
-          ctx.globalAlpha = 1;
-        }
-
-        // Cylindrical glass bevel shading
-        const gloss = ctx.createLinearGradient(rx, top, rx + nw, top);
-        gloss.addColorStop(0, 'rgba(255,255,255,0.34)');
-        gloss.addColorStop(0.24, 'rgba(255,255,255,0.08)');
-        gloss.addColorStop(0.76, 'rgba(0,0,0,0.05)');
-        gloss.addColorStop(1, 'rgba(0,0,0,0.24)');
-        ctx.fillStyle = gloss;
-        ctx.fillRect(rx, top, nw, nh);
-
-        // Incandescent leading tip at strike edge
-        const tipH = Math.min(nh, compact ? 14 : 24);
-        const tipGrad = ctx.createLinearGradient(0, bottom - tipH, 0, bottom);
-        tipGrad.addColorStop(0, 'rgba(255,255,255,0)');
-        tipGrad.addColorStop(1, isStriking ? 'rgba(255,252,244,0.62)' : 'rgba(255,248,236,0.3)');
-        ctx.fillStyle = tipGrad;
-        ctx.fillRect(rx, bottom - tipH, nw, tipH);
-        ctx.restore();
-
-        // 3d. Crisp luminous capsule rim
-        ctx.save();
-        roundedRect(ctx, rx + 0.5, top + 0.5, Math.max(1, nw - 1), Math.max(1, nh - 1), Math.max(1, radius - 0.5));
-        ctx.strokeStyle = pal.rim;
-        ctx.lineWidth = isStriking ? 1.35 : 0.9;
-        ctx.globalAlpha = isStriking ? 0.96 : 0.58 + force * 0.36;
-        ctx.stroke();
-        ctx.restore();
       }
 
       if (age < 0) continue;
@@ -787,73 +1109,45 @@ export function drawRoll(
       const strength = (0.22 + force * 0.78) * fade;
       const prev = pressed.get(n.p);
       if (!prev || strength >= prev.strength) {
-        pressed.set(n.p, { strength, pal });
+        pressed.set(n.p, { strength, hand });
       }
 
       if (!reduced && advancing && age < 0.12 && !fx.triggered.has(i)) {
         fx.triggered.add(i);
-        spawnEmbers(fx, cx, railY, force, pal, compact);
+        spawnEmbers(fx, cx, railY, force, hand, compact);
       }
     }
+    ctx.globalAlpha = 1;
   }
 
   // =========================================================================
-  // 4. Luminous Candlelight Strike Horizon & Volumetric Plumes
+  // 4. Luminous Strike Horizon Plumes & Optical Star-Dust Embers
   // =========================================================================
-  ctx.save();
   ctx.globalCompositeOperation = 'lighter';
 
-  const baseGlowH = compact ? 16 : 26;
-  const horizonGrad = ctx.createLinearGradient(0, railY - baseGlowH, 0, railY);
-  horizonGrad.addColorStop(0, 'transparent');
-  horizonGrad.addColorStop(1, 'rgba(218, 72, 42, 0.58)');
-  ctx.globalAlpha = 0.44;
-  ctx.fillStyle = horizonGrad;
-  ctx.fillRect(cheekW, railY - baseGlowH, keyAreaW, baseGlowH);
-
-  for (const [pitch, st] of pressed.entries()) {
-    const k = allKeys[pitch - 21];
-    if (!k) continue;
-    const sharpShift = k.black ? SHARP_OFFSET[k.pitch % 12] * SHARP_WIDTH : 0;
-    const x = cheekW + (k.center - left + sharpShift) * keyW;
-    const plumeR = Math.max(12, keyW * (compact ? 2.6 : 3.6) * (0.78 + st.strength * 0.55));
-    const [vr, vg, vb] = st.pal.vein;
-    const [mr, mg, mb] = st.pal.mid;
-
-    const rad = ctx.createRadialGradient(x, railY, 1, x, railY, plumeR);
-    rad.addColorStop(0, `rgba(${vr},${vg},${vb},${Math.min(0.96, 0.75 * st.strength).toFixed(3)})`);
-    rad.addColorStop(0.32, `rgba(${mr},${mg},${mb},${Math.min(0.78, 0.44 * st.strength).toFixed(3)})`);
-    rad.addColorStop(1, 'transparent');
-    ctx.globalAlpha = reduced ? 0.55 : 0.94;
-    ctx.fillStyle = rad;
-    ctx.fillRect(x - plumeR, railY - plumeR, plumeR * 2, plumeR);
-
-    if (!reduced) {
-      const plumeH = (compact ? 44 : 84) * (0.68 + st.strength * 0.62);
-      const col = ctx.createLinearGradient(x, railY - plumeH, x, railY);
-      col.addColorStop(0, 'transparent');
-      col.addColorStop(0.68, `rgba(${mr},${mg},${mb},${(0.15 * st.strength).toFixed(3)})`);
-      col.addColorStop(1, `rgba(${vr},${vg},${vb},${(0.48 * st.strength).toFixed(3)})`);
-      ctx.globalAlpha = 0.84;
-      ctx.fillStyle = col;
-      ctx.fillRect(x - keyW * 0.7, railY - plumeH, keyW * 1.4, plumeH);
+  if (bank) {
+    for (const [pitch, st] of pressed.entries()) {
+      const k = allKeys[pitch - 21];
+      if (!k) continue;
+      const sharpShift = k.black ? SHARP_OFFSET[k.pitch % 12] * SHARP_WIDTH : 0;
+      const x = cheekW + (k.center - left + sharpShift) * keyW;
+      const sprites = st.hand === 'right' ? bank.rh : bank.lh;
+      const pw = Math.max(44, keyW * (compact ? 4.4 : 5.6) * (0.8 + st.strength * 0.35));
+      const ph = (reduced ? 34 : compact ? 52 : 92) * (0.72 + st.strength * 0.48);
+      ctx.globalAlpha = (reduced ? 0.45 : 0.85) * st.strength;
+      ctx.drawImage(sprites.plume, x - pw * 0.5, railY - ph, pw, ph);
     }
   }
 
-  // Crisp incandescent horizon thread along the crimson felt lip
-  ctx.globalAlpha = 0.76;
-  ctx.fillStyle = 'rgba(255, 234, 202, 0.95)';
-  ctx.fillRect(cheekW, railY - 1.5, keyAreaW, 1.5);
-  ctx.restore();
+  // Razor-crisp warm ivory horizon glint along the crimson felt seam
+  ctx.globalAlpha = 0.62;
+  ctx.fillStyle = 'rgba(255, 236, 206, 0.92)';
+  ctx.fillRect(cheekW, railY - 1.2, keyAreaW, 1.2);
 
-  // =========================================================================
-  // 5. Physics-Driven Rising Ember Sparks
-  // =========================================================================
+  // Rising optical star-dust ember particles
   if (reduced) {
     fx.particles.length = 0;
   } else if (fx.particles.length > 0) {
-    ctx.save();
-    ctx.globalCompositeOperation = 'lighter';
     for (let i = fx.particles.length - 1; i >= 0; i--) {
       const pt = fx.particles[i];
       pt.life += dt;
@@ -865,25 +1159,30 @@ export function drawRoll(
       pt.vx *= Math.pow(0.24, dt);
       pt.vy *= Math.pow(0.5, dt);
       pt.vy -= 18 * dt;
-      pt.x += (pt.vx + Math.sin(pt.life * 6.5 + pt.twinkle) * pt.wobble * 0.38) * dt;
+      pt.x += (pt.vx + Math.sin(pt.life * 6.5 + pt.twinkle) * pt.wobble * 0.36) * dt;
       pt.y += pt.vy * dt;
 
-      const alpha = (1 - progress) * (1 - progress) * (0.6 + 0.4 * Math.sin(pt.life * 20 + pt.twinkle));
+      const alpha = (1 - progress) * (1 - progress) * (0.58 + 0.42 * Math.sin(pt.life * 18 + pt.twinkle));
+      const sz = pt.size * (1 - progress * 0.35);
       ctx.globalAlpha = Math.min(1, alpha);
-      ctx.fillStyle = pt.color;
-      ctx.beginPath();
-      ctx.arc(pt.x, pt.y, pt.size * (1 - progress * 0.35), 0, Math.PI * 2);
-      ctx.fill();
+      if (bank) {
+        const spark = pt.hand === 'right' ? bank.rh.spark : bank.lh.spark;
+        ctx.drawImage(spark, pt.x - sz * 0.5, pt.y - sz * 0.5, sz, sz);
+      } else {
+        ctx.fillStyle = '#fff4e8';
+        ctx.fillRect(pt.x, pt.y, 1.5, 1.5);
+      }
     }
-    ctx.restore();
   }
 
+  ctx.globalCompositeOperation = 'source-over';
+  ctx.globalAlpha = 1;
   ctx.restore(); // end stage clip
 
   // =========================================================================
-  // 6. Seamless Integrated Opuslin Walnut-Cased 3D Keyboard
+  // 5. Incremental Pressed-Key Illumination Over Cached Walnut Keyboard
   // =========================================================================
-  drawWalnutKeyboard(ctx, w, h, railY, kbH, cheekW, sillH, feltH, keyAreaW, keyW, left, keys, pressed, compact);
+  drawPressedKeys(ctx, railY, kbH, cheekW, feltH, keyAreaW, keyW, left, keys, pressed, compact);
 
   return fx.particles.length > 0 || hasReleasingKey;
 }
