@@ -39,7 +39,7 @@ export default defineConfig({
     channel,
     trace: 'on-first-retry',
     screenshot: 'only-on-failure',
-    video: process.env.CI ? 'retain-on-failure' : 'off',
+    video: process.env.PLAYWRIGHT_VIDEO ? 'retain-on-failure' : 'off',
     locale: 'zh-CN',
   },
   projects: [
