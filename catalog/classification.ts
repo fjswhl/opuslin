@@ -7,7 +7,7 @@ const baroque = new Set([
   'Rameau',
   'J. C. F. Fischer',
 ]);
-const classical = new Set(['Mozart', 'Haydn', 'Clementi', 'Hoffmeister', 'Pleyel']);
+const classical = new Set(['Mozart', 'Haydn', 'Clementi', 'Hoffmeister', 'Pleyel', 'Koželuch']);
 const romantic = new Set([
   'Chopin',
   'Liszt',
