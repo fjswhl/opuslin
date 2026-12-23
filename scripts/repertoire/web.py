@@ -863,8 +863,8 @@ for volume, pages in VOLUME_PAGES.items():
 
 # Individual identifications outside the audited series. Preserve missing positions.
 MORE_PARTS = {
-    192896: [None, None, None, "ellmenreich_op14_4", None, None],
-    505972: [None, None, None, "oesten_op202_4", None, None],
+    192896: ["ellmenreich_op14_1", "ellmenreich_op14_2", None, "ellmenreich_op14_4", None, None],
+    505972: ["oesten_op202_1", "oesten_op202_2", "oesten_op202_3", "oesten_op202_4", "oesten_op202_5", "oesten_op202_6"],
     6766: ["rubinstein_op3_1", "rubinstein_op3_2"],
     14377: ["beethoven_fur_elise"],
 }
