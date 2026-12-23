@@ -84,6 +84,7 @@ export interface Performance {
   tempo?: TempoAnchor[];
   nativeArpeggios?: boolean;
   styleId?: number;
+  seed?: number;
   ornamentContext?: Record<number, OrnamentContextTuple>;
 }
 export interface RenderRequest {

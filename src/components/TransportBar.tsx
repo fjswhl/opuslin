@@ -132,7 +132,7 @@ export function PlayerBar({
     };
   }, [isPlaying, liveActive, pieceId, track, activeTake?.id]);
 
-  const trackName = base ? t('原谱演奏') : liveActive ? t("实时指挥") : track === 'score' && !finalTake ? t("原谱演奏")
+  const trackName = loading ? t('正在准备乐谱…') : base ? t('原谱演奏') : liveActive ? t("实时指挥") : track === 'score' && !finalTake ? t("原谱演奏")
     : listening && activeTake
       ? (activeTake.model === 'rubato' ? t(getRubatoStyle(activeTake.rubatoStyleId).shortKey) : formatTakeModelLabel(activeTake.model, activeTake.rubatoStyleId, t))
     : track === 'pianoflow_raw' ? t("AI 演绎") : t("版本 {0}", takeLetter(Math.max(0, takeIndex)));

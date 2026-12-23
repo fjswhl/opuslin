@@ -422,6 +422,7 @@ export const useStudioStore = create<StudioState>((set, get) => {
       const perfStyleId = perfModel === 'rubato' ? (piece?.rubatoStyleId ?? DEFAULT_RUBATO_STYLE_ID) : undefined;
       const perfStyle = perfStyleId ? getRubatoStyle(perfStyleId) : undefined;
       const needLazyOrnNet = Boolean(piece?.performance && perfModel === 'rubato' && ornaments.length > 0 && !hasNeuralOrnamentRealizer());
+      const takeSeed = piece?.performance?.seed ?? listeningSeed;
       const take: TakeRecord = piece?.performance ? {
         id: crypto.randomUUID(),
         model: perfModel,
@@ -430,11 +431,11 @@ export const useStudioStore = create<StudioState>((set, get) => {
         label: perfStyle
           ? message('{0} · {1}', modelNames[perfModel], () => t(perfStyle.shortKey))
           : modelNames[perfModel],
-        seed: listeningSeed,
+        seed: takeSeed,
         scoreBytes: bytes,
         ...renderTake(
           piece.performance,
-          listeningSeed,
+          takeSeed,
           scoreMidi,
           piece.rawAnnotations,
           st.arpMs,

@@ -21,6 +21,7 @@ const editions = import.meta.glob<string>('../assets/score-playback/*.mid', {
   eager: true,
 });
 const inflight = new Map<string, Promise<Piece>>();
+const bundledPieces = new WeakSet<object>();
 async function prepare(
   id: string,
   source: string,
@@ -79,8 +80,10 @@ async function prepare(
         const performanceMarks = lilyExpression(scoreMidi, source, expressionText);
         const loadPages = lilypondEngine.sheetLoader(source);
         const edition = prepared?.listeningEdition(id, hash, loadPages);
-        return { scoreMidi, performanceMarks, ornaments, rawAnnotations, writtenChords,
-          loadPages: edition?.loadPages ?? loadPages, loadTake: edition?.loadTake };
+        const result = { scoreMidi, performanceMarks, ornaments, rawAnnotations, writtenChords,
+          loadPages: edition?.loadPages ?? loadPages };
+        if (edition) bundledPieces.add(result);
+        return result;
       }
     }
   } catch {
@@ -103,7 +106,7 @@ async function prepare(
 
 // Keep recently opened public editions with their parsed timeline. Limit the
 // total SVG text across both layouts and skip large or private imports.
-type Piece = Omit<Awaited<ReturnType<typeof prepare>>, 'loadTake'> & ListeningTakes;
+type Piece = Awaited<ReturnType<typeof prepare>> & ListeningTakes;
 const recent = new Map<string, { piece: Piece; chars: number }>();
 
 function trimEditions() {
@@ -137,7 +140,7 @@ export function preparePiece(
   if (prior) return prior;
   const job = prepare(id, source, imported, onProgress).then(async (piece: Piece) => {
     if (!url || id === 'custom' || piece.scoreMidi.tracks.reduce((n, t) => n + t.notes.length, 0) > 10000) return piece;
-    if (file && !piece.loadTake && 'caches' in window && typeof CompressionStream !== 'undefined' &&
+    if (file && !bundledPieces.has(piece) && 'caches' in window && typeof CompressionStream !== 'undefined' &&
         typeof DecompressionStream !== 'undefined') {
       // Vite's hashed module URL changes with the renderer or model code.
       const prefix = new URL(import.meta.url).pathname + '/listening/' + file + '/' +

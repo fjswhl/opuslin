@@ -225,7 +225,7 @@ self.onmessage = async ({ data }: MessageEvent<WorkerMessage>) => {
       send({ id, status: 'cancelled' });
       return;
     }
-    const status = data.backend === 'WebGPU' && !(error instanceof ModelPackError) ? 'backend-error' : 'error';
+    const status = data.backend === 'WebGPU' ? 'backend-error' : 'error';
     send({ id, status, message: String(error instanceof Error ? error.message : error) });
   } finally {
     if (id !== undefined) cancelledIds.delete(id);

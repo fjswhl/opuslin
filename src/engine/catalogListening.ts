@@ -1,6 +1,5 @@
 import { readFollowScore, registerFollowScore, type FollowScore } from './followScore';
 import { sheetLayouts, type SheetLoader } from './sheetLayout';
-import type { Performance } from './performance/types';
 
 // A bounded disk cache for public, content-addressed catalog files only.
 // Keep the two layouts separate. A phone never has to load the desktop SVG.
@@ -77,7 +76,5 @@ export function catalogListening(prefix: string, original: SheetLoader, xml: boo
       }
       return pages;
     }),
-    loadTake: (_signal: AbortSignal, variant = 'take') => read<Performance>('take:' + variant),
-    saveTake: (result: Performance, variant = 'take') => saveDeferred('take:' + variant, () => result),
   };
 }

@@ -244,18 +244,22 @@ export function ScoreSidebar({
       } catch {}
     }
     const previous = useScoreStore.getState().transposition;
-    const prepared = previous ? Promise.resolve(previous.current.piece) : preparePiece(selectedPresetId, lyCode.trim(), importedScore, score?.url, (msg) => {
-      if (!canceled) setCompileMsg(msg);
-    });
+    const prepared = previous
+      ? Promise.resolve(previous.original.piece)
+      : preparePiece(selectedPresetId, lyCode.trim(), importedScore, score?.url, (msg) => {
+          if (!canceled) setCompileMsg(msg);
+        });
     void prepared
       .then(async (piece) => {
         if (canceled) return;
-        let performance: Performance | undefined = previous?.current.performance;
+        let performance: Performance | undefined;
         const initialStyleId: RubatoStyleId = previous?.current.rubatoStyleId ?? store().rubatoStyleId;
         const initialCfgScale = store().rubatoCfgScale;
-        const original: Edition = previous?.original ?? {
-          piece, source, importedScore, lyCode: lyCode.trim(), performance, rubatoStyleId: initialStyleId,
-        };
+        const original: Edition = previous
+          ? { ...previous.original, performance: undefined, rubatoStyleId: initialStyleId }
+          : {
+              piece, source, importedScore, lyCode: lyCode.trim(), performance: undefined, rubatoStyleId: initialStyleId,
+            };
         const identity = previous?.identity ?? await scoreIdentity(source, score?.id).catch(() => '');
         const selected0 = useScoreStore.getState();
         function stale() {
@@ -264,7 +268,9 @@ export function ScoreSidebar({
             latest.originalFile !== originalFile || currentPage() !== 'editor';
         }
         if (stale()) return;
-        let shift: KeyChoice = previous ?? selected0.requestedShift ?? rememberedShift(identity);
+        let shift: KeyChoice = previous
+          ? { semitones: previous.semitones, arrangement: previous.arrangement }
+          : selected0.requestedShift ?? rememberedShift(identity);
         if (!isKeyboardScore(piece.scoreMidi)) shift = { semitones: 0 };
         function install(
           current: Edition,
@@ -358,10 +364,10 @@ export function ScoreSidebar({
         }
 
         let streamOpened = false;
-        if (!previous && isKeyboardScore(piece.scoreMidi)) {
+        if (isKeyboardScore(piece.scoreMidi)) {
           setPreparing({ controller, loadingPct: 0 });
-          // Delay eager sheet rendering slightly so cached/prefetched performances
-          // open & start audio immediately without waiting behind main-thread OSMD.
+          // Delay eager sheet rendering slightly so first-window streaming audio
+          // can start promptly without waiting behind main-thread OSMD.
           const sheetTimer = navigator.hardwareConcurrency >= 4
             ? window.setTimeout(() => {
                 if (!canceled && !streamOpened) void piece.loadPages(compactScore()).catch(() => {});
@@ -405,8 +411,11 @@ export function ScoreSidebar({
               },
             );
             original.performance = performance;
-          } catch {
-            if (!canceled && !streamOpened && controller.signal.reason !== 'original') setFallback(true);
+          } catch (err) {
+            if (!canceled && controller.signal.reason !== 'original') {
+              console.error('[pianora] AI performance failed, falling back to score:', err);
+              if (!streamOpened) setFallback(true);
+            }
           } finally {
             clearTimeout(sheetTimer);
             clearTimeout(timeout);
@@ -423,8 +432,8 @@ export function ScoreSidebar({
           if (!canceled) setStreamDone(true);
           return;
         }
-        let initial = previous?.current ?? original;
-        if (!previous && changedKey(shift)) {
+        let initial = original;
+        if (changedKey(shift)) {
           setCompileMsg(message('正在移调…'));
           try {
             const { transposeEdition } = await import('../engine/transpose');
@@ -499,7 +508,7 @@ export function ScoreSidebar({
 
   const nextTrackId = tracks?.nextTrackId;
   // Once the current track has finished streaming and settled into playback,
-  // gently prefetch the next track (network + score + Rubato + cached/LilyPond sheet).
+  // gently prefetch only the next track's score & sheet layout (never AI performance).
   useEffect(() => {
     if (!ready || !streamDone || busy || switchingStyle || !nextTrackId || nextTrackId === selectedPresetId) return;
     const controller = new AbortController();
@@ -510,7 +519,7 @@ export function ScoreSidebar({
       clearTimeout(timer);
       controller.abort();
     };
-  }, [ready, streamDone, busy, switchingStyle, nextTrackId, selectedPresetId, rubatoStyleId]);
+  }, [ready, streamDone, busy, switchingStyle, nextTrackId, selectedPresetId]);
 
   const handleDrop = async (e: React.DragEvent<HTMLDivElement>) => {
     e.preventDefault();

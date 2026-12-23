@@ -1,5 +1,4 @@
 import { AudioLines, LibraryBig, Music2 } from 'lucide-react';
-import { DEFAULT_TIMBRE_ID, PREVIEW_TIMBRE_ID } from '../engine/pianoAudio';
 import { t, display, errorText, type DisplayText } from '../i18n';
 import { currentPage, editorHref, editorPageId, isPublicScoreId, navigate, replaceUrl, standRoute } from '../navigation';
 import { Suspense, useEffect, useState } from 'react';
@@ -69,14 +68,10 @@ export default function Workspace({
       }
     }
     const studio = useStudioStore.getState();
-    // Cold catalogue listening uses the local sample bank. Do not override
-    // an instrument the musician already loaded or a multichannel score.
-    if (!studio.pianoLoading) {
-      if (page === 'editor' && !studio.pianoReady)
-        void studio.switchTimbre(source.playOnReady && studio.activeTimbreId === DEFAULT_TIMBRE_ID
-          ? PREVIEW_TIMBRE_ID : studio.activeTimbreId, false);
-      else if (!shareId && page === 'studio' && studio.activeTimbreId === PREVIEW_TIMBRE_ID)
-        void studio.switchTimbre(DEFAULT_TIMBRE_ID, false);
+    // Default to the selected piano timbre (Abbey Road Steinway D) on cold editor entry.
+    // Do not override an instrument the musician already loaded or a multichannel score.
+    if (!studio.pianoLoading && page === 'editor' && !studio.pianoReady) {
+      void studio.switchTimbre(studio.activeTimbreId, false);
     }
     const play = (e: KeyboardEvent) => {
       if (
