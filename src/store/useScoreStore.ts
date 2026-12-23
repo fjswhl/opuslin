@@ -11,6 +11,7 @@ import type { KeyChoice } from '../engine/modes';
 import type { Transposition } from '../engine/transpose';
 
 export type PlaybackMode = 'sequential' | 'shuffle' | 'repeat-one';
+export type StageView = 'score' | 'waterfall';
 
 export interface QueueTrack {
   id: string;
@@ -103,6 +104,8 @@ interface ScoreState {
   startAtPlaybackTime?: number;
   albumPlayback?: AlbumPlayback;
   playbackMode: PlaybackMode;
+  stageView: StageView;
+  setStageView: (view: StageView) => void;
   setPlaybackMode: (mode: PlaybackMode) => void;
   cyclePlaybackMode: () => PlaybackMode;
   selectPreset: (
@@ -127,6 +130,11 @@ export const useScoreStore = create<ScoreState>((set, get) => ({
   pipelineBusy: false,
   playOnReady: false,
   playbackMode: readPlaybackMode(),
+  stageView: 'score',
+
+  setStageView(view) {
+    set({ stageView: view });
+  },
 
   setPlaybackMode(mode) {
     savePlaybackMode(mode);

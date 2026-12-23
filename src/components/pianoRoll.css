@@ -1,0 +1,94 @@
+@layer components {
+  .roll-surface {
+    display: grid;
+    gap: 8px;
+    min-width: 0;
+    container-type: inline-size;
+  }
+  .roll-stage {
+    position: relative;
+    width: 100%;
+    min-width: 0;
+    border-radius: 10px;
+    overflow: hidden;
+    background: #140e0a;
+    box-shadow:
+      0 0 0 1px #21120de0,
+      0 3px 0 #1c100b,
+      0 6px 8px -3px #24100785,
+      0 14px 24px -10px #3b190852;
+  }
+  .roll-canvas {
+    display: block;
+    width: 100%;
+    height: clamp(270px, 46cqw, 440px);
+  }
+  .roll-label {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 4px 12px;
+    padding-inline: 2px;
+    font-size: 12px;
+    color: var(--ink-3);
+  }
+  .roll-hands {
+    display: inline-flex;
+    align-items: center;
+    gap: 12px;
+  }
+  .roll-hand {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    color: var(--ink-2);
+    font-weight: 500;
+    white-space: nowrap;
+  }
+  .roll-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    flex: none;
+    box-shadow: inset 0 1px 1px rgba(255, 245, 232, 0.65), 0 0 0 1px rgba(33, 18, 13, 0.16);
+  }
+  .roll-dot-rh {
+    background: linear-gradient(135deg, #ff9d72, #d94626);
+  }
+  .roll-dot-lh {
+    background: linear-gradient(135deg, #ffd388, #cf8324);
+  }
+  .roll-hint {
+    white-space: nowrap;
+  }
+  .cues {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+    margin-top: 10px;
+    font-size: 12.5px;
+    color: var(--ink-3);
+  }
+  .cue-chip {
+    min-height: 28px;
+    font-size: 12px;
+  }
+  .desk-roll .roll-canvas {
+    height: clamp(290px, 52cqw, 460px);
+  }
+  .desk-reader[data-expanded='true'] .desk-roll .roll-canvas {
+    height: clamp(300px, calc(100dvh - var(--player-h) - 144px), 760px);
+  }
+  @media (max-width: 760px) {
+    .roll-canvas { height: clamp(248px, 64cqw, 340px); }
+    .desk-roll .roll-canvas { height: clamp(260px, 72cqw, 370px); }
+  }
+  @media (max-height: 500px) and (orientation: landscape) {
+    .roll-canvas { height: clamp(190px, 56dvh, 280px); }
+    .desk-reader[data-expanded='true'] .desk-roll .roll-canvas {
+      height: clamp(190px, calc(100dvh - var(--player-h) - 86px), 320px);
+    }
+  }
+}

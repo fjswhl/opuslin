@@ -721,8 +721,6 @@
     white-space: normal; padding: 6px 10px; gap: 5px;
   }
   .record-session { margin-bottom: 12px; }
-  .studio-grid { gap: 12px; }
-  .stage-head { margin-bottom: 6px; }
   .record-info { width: 100%; }
 }
 

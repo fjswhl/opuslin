@@ -5,7 +5,7 @@ import { SharePopover } from './SharePopover';
 import { SoundPopover } from './SoundPopover';
 import { StandLink } from './StandLink';
 import { useScoreArtwork } from '../repertoire/albumIndex';
-import { useCallback, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { Suspense, useCallback, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { ChevronDown, Download, Expand, Shrink } from 'lucide-react';
 import { pianoPlayer } from '../../engine/instances';
 import { changedKey } from '../../engine/modes';
@@ -14,12 +14,14 @@ import { display, t } from '../../i18n';
 import { publicEditorUrl } from '../../navigation';
 import { shareKey } from '../../store/scoreKeys';
 import { fmtTime, useStudioStore } from '../../store/useStudioStore';
+import { useScoreStore } from '../../store/useScoreStore';
 import { Button } from '../ui/button';
 import { Select, SelectOption } from '../ui/select';
 import { FollowScorePanel } from '../FollowScorePanel';
 import { useHarmony } from '../HarmonyAnalysis';
 import { formatTakeModelLabel, getRubatoStyle } from '../../engine/performance/rubatoStyles';
 import { BarTurnControl } from './BarTurnControl';
+import { PianoRoll } from '../../routes';
 import { PlaybackKeyboard } from './PlaybackKeyboard';
 import { PieceHeading } from './PieceHeading';
 import { useReaderFullscreen } from './useReaderFullscreen';
@@ -85,6 +87,8 @@ export function MusicDesk({
     [midi, clock, duration, layout],
   );
   const { expanded, toggle, trigger } = useReaderFullscreen();
+  const stageView = useScoreStore((s) => s.stageView);
+  const setStageView = useScoreStore((s) => s.setStageView);
   const reader = useRef<HTMLDivElement>(null);
   const count = bars.length;
   // Measure score reader offset on narrow viewports so the score fits cleanly.
@@ -177,7 +181,14 @@ export function MusicDesk({
           {below && <div className="piece-below">{below}</div>}
         </div>
       )}
-      <div className="desk-reader" ref={reader} data-expanded={expanded} data-keys="true" data-playing={playing}>
+      <div
+        className="desk-reader"
+        ref={reader}
+        data-expanded={expanded}
+        data-keys="true"
+        data-playing={playing}
+        data-view={stageView}
+      >
         <div className="desk-header">
           {!studio && take.scoreBytes ? (
             <Select
@@ -207,6 +218,19 @@ export function MusicDesk({
             subscribe={subscribePiano}
           />
           <div className="desk-tools">
+            <div className="seg seg-sm desk-view-switch" role="group" aria-label={t('视图切换')}>
+              <button type="button" aria-pressed={stageView === 'score'} onClick={() => setStageView('score')}>
+                {t('曲谱')}
+              </button>
+              <button
+                type="button"
+                aria-pressed={stageView === 'waterfall'}
+                onPointerEnter={() => void PianoRoll.preload()}
+                onClick={() => setStageView('waterfall')}
+              >
+                {t('瀑布')}
+              </button>
+            </div>
             <Button className="desk-expand" ref={trigger} size="icon" variant="ghost"
               aria-label={expanded ? t('退出全屏') : t('全屏看谱')}
               title={expanded ? t('退出全屏') : t('全屏看谱')} onClick={toggle}>
@@ -215,24 +239,40 @@ export function MusicDesk({
           </div>
         </div>
         <div className="score-stage">
-          <div className="score-book">
-            <div className="score-binding" aria-hidden="true" />
-            <div className="score-ribbon" aria-hidden="true" />
-            <div className="score-book-heading" aria-hidden="true">
-              <span className="score-book-caption">
-                <span className="score-book-title">{scoreTitle || title}</span>
-                {name && (
-                  <span className="score-book-key">
-                    <KeyName text={name} />
+          {stageView === 'waterfall' ? (
+            <Suspense fallback={<div className="desk-roll-wait" role="status">{t('正在准备钢琴瀑布…')}</div>}>
+              <PianoRoll
+                midi={midi}
+                notes={strikes}
+                clock={getPianoTime}
+                playing={playing}
+                subscribe={subscribePiano}
+                showCues={false}
+                className="desk-roll"
+              />
+            </Suspense>
+          ) : (
+            <>
+              <div className="score-book">
+                <div className="score-binding" aria-hidden="true" />
+                <div className="score-ribbon" aria-hidden="true" />
+                <div className="score-book-heading" aria-hidden="true">
+                  <span className="score-book-caption">
+                    <span className="score-book-title">{scoreTitle || title}</span>
+                    {name && (
+                      <span className="score-book-key">
+                        <KeyName text={name} />
+                      </span>
+                    )}
                   </span>
-                )}
-              </span>
-            </div>
-            <div>
-              <FollowScorePanel harmony={harmony} degrees={false} onTimeline={receive} />
-            </div>
-          </div>
-          <PlaybackKeyboard midi={midi} notes={strikes} />
+                </div>
+                <div>
+                  <FollowScorePanel harmony={harmony} degrees={false} onTimeline={receive} />
+                </div>
+              </div>
+              <PlaybackKeyboard midi={midi} notes={strikes} />
+            </>
+          )}
         </div>
       </div>
     </section>

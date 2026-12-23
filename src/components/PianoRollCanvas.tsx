@@ -1,3 +1,4 @@
+import './pianoRoll.css';
 import { t } from '../i18n';
 import { useEffect, useRef } from 'react';
 import { Button } from './ui/button';
@@ -5,23 +6,68 @@ import { pianoPlayer } from '../engine/instances';
 import { useStudioStore, fmtTime } from '../store/useStudioStore';
 import type { SimpleNote } from '../engine/arpeggio';
 import type { Midi } from '@tonejs/midi';
-import { drawRoll, prepareRoll } from './pianoRollScene';
+import { drawRoll, prepareRoll, resetRollFx, type RollScene } from './pianoRollScene';
 
-export function PianoRollCanvas() {
+export interface PianoRollCanvasProps {
+  /** Optional external MIDI source (defaults to active Studio score). */
+  midi?: Midi | null;
+  /** Optional external performed note stream (defaults to active Studio track). */
+  notes?: SimpleNote[];
+  /** Optional playback clock in seconds (defaults to pianoPlayer). */
+  clock?: () => number;
+  /** Optional playing flag for external audio sources (e.g. Listening recordings). */
+  playing?: boolean;
+  /** Optional clock subscription for immediate redraws on seek/pause. */
+  subscribe?: (listener: () => void) => () => void;
+  /** Show arpeggio audition cue chips beneath the waterfall (Studio only). */
+  showCues?: boolean;
+  className?: string;
+}
+
+const performanceTime = () => pianoPlayer.getCurrentTime();
+
+export function PianoRollCanvas({
+  midi: externalMidi,
+  notes: externalNotes,
+  clock = performanceTime,
+  playing: externalPlaying,
+  subscribe: externalSubscribe,
+  showCues = true,
+  className,
+}: PianoRollCanvasProps = {}) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const takes = useStudioStore((s) => s.takes);
   const activeTakeId = useStudioStore((s) => s.activeTakeId);
   const playFrom = useStudioStore((s) => s.playFrom);
+  const studioPlaying = useStudioStore((s) => s.isPlaying);
+  const liveActive = useStudioStore((s) => s.liveActive);
 
-  const activeTake =
-    takes.find((t) => t.id === activeTakeId) ?? takes[0] ?? null;
-  const arpeggios = activeTake?.arpeggios ?? [];
+  const usesExternalSource = externalMidi !== undefined || externalNotes !== undefined;
+  const usesPianoClock = clock === performanceTime;
+  const isPlaying = externalPlaying !== undefined ? externalPlaying : studioPlaying || liveActive;
+
+  const activeTake = takes.find((item) => item.id === activeTakeId) ?? takes[0] ?? null;
+  const arpeggios = showCues && !usesExternalSource ? (activeTake?.arpeggios ?? []) : [];
+
+  const sourceRef = useRef({
+    externalMidi,
+    externalNotes,
+    usesExternalSource,
+    clock,
+    isPlaying,
+  });
+  sourceRef.current = { externalMidi, externalNotes, usesExternalSource, clock, isPlaying };
 
   useEffect(() => {
     const canvas = canvasRef.current;
     const ctx = canvas?.getContext('2d');
     if (!canvas || !ctx) return;
-    const motion = matchMedia('(prefers-reduced-motion: reduce)');
+
+    const motion =
+      typeof matchMedia === 'function'
+        ? matchMedia('(prefers-reduced-motion: reduce)')
+        : ({ matches: false } as MediaQueryList);
+
     let raf = 0;
     let prevNotes: SimpleNote[] | undefined;
     let prevMidi: Midi | null = null;
@@ -29,58 +75,128 @@ export function PianoRollCanvas() {
     let prevLast: SimpleNote | undefined;
     let prevTime = NaN;
     let prevReduced = motion.matches;
-    let scene: ReturnType<typeof prepareRoll> | undefined;
+    let scene: RollScene | undefined;
+    let fxActive = false;
 
-    function frame() {
-      if (!canvas || !ctx) return;
+    const resolveSource = () => {
+      const ref = sourceRef.current;
+      if (ref.usesExternalSource) {
+        return { midi: ref.externalMidi ?? null, notes: ref.externalNotes ?? [] };
+      }
       const state = useStudioStore.getState();
-      const notes = state.getActiveTrackData().notes;
-      const changed = prevNotes !== notes || prevMidi !== state.scoreMidi ||
-        prevCount !== notes.length || prevLast !== notes.at(-1);
+      return { midi: state.scoreMidi, notes: state.getActiveTrackData().notes };
+    };
+
+    function paint(force = false) {
+      if (!canvas || !ctx) return;
+      const { midi, notes } = resolveSource();
+      const changed =
+        prevNotes !== notes ||
+        prevMidi !== midi ||
+        prevCount !== notes.length ||
+        prevLast !== notes.at(-1);
       if (changed) {
-        scene = state.scoreMidi ? prepareRoll(state.scoreMidi, notes) : undefined;
-        prevMidi = state.scoreMidi;
+        scene = midi ? prepareRoll(midi, notes) : undefined;
+        prevMidi = midi;
         prevNotes = notes;
         prevCount = notes.length;
         prevLast = notes.at(-1);
+        resetRollFx(ctx);
       }
-      const now = pianoPlayer.getCurrentTime();
-      const w = canvas.clientWidth, h = canvas.clientHeight;
-      const ratio = Math.min(devicePixelRatio, 2);
-      const resized = canvas.width !== Math.round(w * ratio) || canvas.height !== Math.round(h * ratio);
-      if (resized) {
-        canvas.width = Math.round(w * ratio);
-        canvas.height = Math.round(h * ratio);
+
+      const now = sourceRef.current.clock();
+      const w = canvas.clientWidth;
+      const h = canvas.clientHeight;
+      const ratio = Math.min(typeof devicePixelRatio === 'number' ? devicePixelRatio : 1, 2);
+      const cw = Math.round(w * ratio);
+      const ch = Math.round(h * ratio);
+      const resized = canvas.width !== cw || canvas.height !== ch;
+      if (resized && cw > 0 && ch > 0) {
+        canvas.width = cw;
+        canvas.height = ch;
       }
-      if (w && h && (resized || changed || now !== prevTime || prevReduced !== motion.matches)) {
+
+      if (w && h && (force || resized || changed || now !== prevTime || prevReduced !== motion.matches || fxActive)) {
         ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
-        drawRoll(ctx, w, h, scene, now, motion.matches);
+        fxActive = drawRoll(ctx, w, h, scene, now, motion.matches);
         prevTime = now;
         prevReduced = motion.matches;
       }
-      raf = requestAnimationFrame(frame);
     }
-    raf = requestAnimationFrame(frame);
-    return () => cancelAnimationFrame(raf);
-  }, []);
+
+    function schedule() {
+      if (raf) return;
+      raf = requestAnimationFrame(tick);
+    }
+
+    function tick() {
+      raf = 0;
+      paint(false);
+      if (sourceRef.current.isPlaying || fxActive) {
+        schedule();
+      }
+    }
+
+    const triggerPaint = () => {
+      paint(true);
+      if (sourceRef.current.isPlaying || fxActive) schedule();
+    };
+
+    const unsubClock = usesPianoClock
+      ? pianoPlayer.subscribeClock(triggerPaint)
+      : (externalSubscribe?.(triggerPaint) ?? null);
+    const unsubStore = usesExternalSource ? null : useStudioStore.subscribe(triggerPaint);
+
+    const observer =
+      typeof ResizeObserver !== 'undefined'
+        ? new ResizeObserver(() => paint(true))
+        : null;
+    observer?.observe(canvas);
+
+    const onMotionChange = () => paint(true);
+    motion.addEventListener?.('change', onMotionChange);
+
+    paint(true);
+    if (sourceRef.current.isPlaying || fxActive) schedule();
+
+    return () => {
+      if (raf) cancelAnimationFrame(raf);
+      unsubClock?.();
+      unsubStore?.();
+      observer?.disconnect();
+      motion.removeEventListener?.('change', onMotionChange);
+    };
+  }, [usesExternalSource, usesPianoClock, externalSubscribe, externalMidi, externalNotes, isPlaying]);
 
   return (
-    <div className="roll-surface">
-      <canvas
-        ref={canvasRef}
-        id="pianoCanvas"
-        width={1060}
-        height={220}
-        role="img"
-        aria-label={t("实时钢琴卷帘与琴键：音符越宽、色调越暖，力度越强；下落速度随演奏节拍变化。")}
-        className="roll-canvas"
-      />
+    <div className={className ? `roll-surface ${className}` : 'roll-surface'}>
+      <div className="roll-stage">
+        <canvas
+          ref={canvasRef}
+          id="pianoCanvas"
+          width={1060}
+          height={420}
+          role="img"
+          aria-label={t('实时钢琴卷帘与琴键：音符越宽、色调越暖，力度越强；下落速度随演奏节拍变化。')}
+          className="roll-canvas"
+        />
+      </div>
       <div className="roll-label">
-        <span>{t("演奏卷帘 · 颜色越深力度越强")}</span>
+        <span className="roll-hands">
+          <span className="roll-hand">
+            <i className="roll-dot roll-dot-rh" aria-hidden="true" />
+            {t('右手')}
+          </span>
+          <span className="roll-hand">
+            <i className="roll-dot roll-dot-lh" aria-hidden="true" />
+            {t('左手')}
+          </span>
+        </span>
+        <span className="roll-hint">{t('光泽越亮力度越强')}</span>
       </div>
       {arpeggios.length > 0 && (
         <div className="cues">
-          <span>{t("试听琶音片段")}</span>
+          <span>{t('试听琶音片段')}</span>
           {arpeggios.map((a, idx) => (
             <Button
               key={`${a.bar}-${idx}`}
@@ -88,9 +204,9 @@ export function PianoRollCanvas() {
               size="xs"
               onClick={() => playFrom(Math.max(0, a.time_sec - 1.5))}
               className="cue-chip"
-              title={t("琶音跨度 {0} → {1} ms", a.before_ms, a.after_ms)}
+              title={t('琶音跨度 {0} → {1} ms', a.before_ms, a.after_ms)}
             >
-              {t("第 {0} 小节", a.bar)} · {fmtTime(a.time_sec)}
+              {t('第 {0} 小节', a.bar)} · {fmtTime(a.time_sec)}
             </Button>
           ))}
         </div>

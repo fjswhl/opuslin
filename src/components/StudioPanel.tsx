@@ -23,7 +23,7 @@ import {
 } from '../engine/performance/types';
 import { display, t } from '../i18n';
 import { editorHref, isPublicScoreId } from '../navigation';
-import { Unavailable } from '../routes';
+import { PianoRoll, Unavailable } from '../routes';
 import { recordSheet } from '../store/localRecords';
 import { albums, useRecords } from '../store/recordPlayer';
 import { useScoreStore } from '../store/useScoreStore';
@@ -62,12 +62,6 @@ const WorkbenchPanel = lazy(() =>
 const SheetMusicPanel = lazy(() =>
   import('./SheetMusicPanel').then(
     (module) => ({ default: module.SheetMusicPanel }),
-    () => ({ default: Unavailable }),
-  ),
-);
-const PianoRollCanvas = lazy(() =>
-  import('./PianoRollCanvas').then(
-    (module) => ({ default: module.PianoRollCanvas }),
     () => ({ default: Unavailable }),
   ),
 );
@@ -540,7 +534,7 @@ export function StudioPanel({ publishableKey }: { publishableKey: string | null 
               <Card asChild className="roll-card">
                 <section>
                   <Suspense fallback={<p role="status" className="muted">{t('正在加载…')}</p>}>
-                    <PianoRollCanvas />
+                    <PianoRoll />
                     {hasFlowTake && <LiveConductorControls playback />}
                   </Suspense>
                   <GenerationRecord />
