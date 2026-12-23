@@ -129,4 +129,61 @@ test.describe('Navigation, layout frame & performance invariants', () => {
     await page.keyboard.press('Escape');
     await expect(menu).toBeHidden();
   });
+
+  test('SEO endpoints (sitemaps, robots, help hreflang) and dynamic head metadata stay valid across routes', async ({
+    page,
+    request,
+    pageErrors,
+  }) => {
+    void pageErrors;
+
+    const robotsRes = await request.get('/robots.txt');
+    expect(robotsRes.status()).toBe(200);
+    expect(await robotsRes.text()).toContain('Sitemap: https://opuslin.uk/sitemap.xml');
+
+    const sitemapRes = await request.get('/sitemap.xml');
+    expect(sitemapRes.status()).toBe(200);
+    const sitemapXml = await sitemapRes.text();
+    expect(sitemapXml).toContain('https://opuslin.uk/sitemaps/core.xml');
+    expect(sitemapXml).toContain('https://opuslin.uk/sitemaps/works.xml');
+
+    const coreRes = await request.get('/sitemaps/core.xml');
+    expect(coreRes.status()).toBe(200);
+    expect(await coreRes.text()).toContain('https://opuslin.uk/listen/chopin_op9_2/v1/');
+
+    const helpRes = await request.get('/help/en/');
+    expect(helpRes.status()).toBe(200);
+    const helpHtml = await helpRes.text();
+    expect(helpHtml).toContain('<link rel="canonical" href="https://opuslin.uk/help/en/">');
+    expect(helpHtml).toContain('<link rel="alternate" hreflang="zh-CN" href="https://opuslin.uk/help/">');
+    expect(helpHtml).toContain('<link rel="alternate" hreflang="x-default" href="https://opuslin.uk/help/en/">');
+
+    // Static listening page carries pre-rendered canonical, OG, and MusicRecording JSON-LD
+    await page.goto('/listen/chopin_op9_2/v1/');
+    await expect(page.locator('link[rel="canonical"]')).toHaveAttribute(
+      'href',
+      'https://opuslin.uk/listen/chopin_op9_2/v1/',
+    );
+    const listenLd = await page.locator('script#opuslin-ld-json').textContent();
+    expect(listenLd).toBeTruthy();
+    expect(JSON.parse(listenLd!)['@graph'].some((n: { '@type': string }) => n['@type'] === 'MusicRecording')).toBe(
+      true,
+    );
+
+    // Dynamic detail route updates title, canonical, og:type, and JSON-LD
+    await page.goto('/playlists/midnight-sleep');
+    await expect(page.getByRole('heading', { name: '深夜助眠 · 静谧夜曲' })).toBeVisible();
+    await expect(page).toHaveTitle(/深夜助眠 · 静谧夜曲/);
+    await expect(page.locator('link[rel="canonical"]')).toHaveAttribute(
+      'href',
+      'https://opuslin.uk/playlists/midnight-sleep',
+    );
+    await expect(page.locator('meta[property="og:type"]')).toHaveAttribute('content', 'music.playlist');
+    await expect(page.locator('meta[name="robots"]')).toHaveAttribute('content', 'index, follow');
+
+    // Personal route switches robots meta to noindex
+    await page.goto('/records');
+    await expect(page.locator('meta[name="robots"]')).toHaveAttribute('content', 'noindex');
+    await expect(page.locator('link[rel="canonical"]')).toHaveAttribute('href', 'https://opuslin.uk/records');
+  });
 });

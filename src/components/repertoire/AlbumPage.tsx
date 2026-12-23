@@ -3,6 +3,7 @@ import { ArrowRight, BookOpen, ChevronDown, ChevronRight, Disc3, Play, Shuffle }
 import { shuffleArray } from '../../engine/playlist';
 import { composerName } from '../../engine/presets';
 import { composerHref } from '../../navigation';
+import { buildBreadcrumbLd, CANONICAL_ORIGIN, usePageSeo } from '../../lib/seo';
 import type { AlbumPlayback } from '../../store/useScoreStore';
 import { isChineseLocale, t, useLocale, type MessageKey } from '../../i18n';
 import { Button } from '../ui/button';
@@ -46,6 +47,40 @@ export function AlbumPage({album, openScore, work, part = 0}: Props) {
   const pages = new Set(tracks.map(track => track.page));
   const common = pages.size === 1 && tracks[0].page;
   const title = albumTitle(album, locale);
+  const artistName = composerName(album.composer);
+  const albumCanonical = albumHref(album);
+  const composerPath = composerHref(album.composer);
+  usePageSeo(
+    work ? `/works/${work.id}` : location.pathname,
+    {
+      title: `${title} · ${artistName} | Opuslin`,
+      description: chinese
+        ? `在 Opuslin 谱林免费聆听${artistName}作品集《${title}》，包含 ${playable.length} 首可听钢琴乐谱，支持顺序播放、实时跟谱与和声显示。`
+        : `Listen to ${album.en || album.name} by ${artistName} on Opuslin — ${playable.length} playable piano scores with synchronized sheet music and harmony.`,
+      canonicalPath: work ? `/works/${work.id}` : albumCanonical,
+      ogType: 'music.album',
+      ldJson: {
+        '@context': 'https://schema.org',
+        '@graph': [
+          {
+            '@type': 'MusicAlbum',
+            url: CANONICAL_ORIGIN + (work ? `/works/${work.id}` : albumCanonical),
+            name: album.en || album.name,
+            ...(album.name && album.name !== album.en ? { alternateName: album.name } : {}),
+            numTracks: playable.length,
+            byArtist: { '@type': 'Person', name: artistName, url: CANONICAL_ORIGIN + composerPath },
+          },
+          buildBreadcrumbLd([
+            ['Opuslin', '/'],
+            [t('作品集'), '/albums'],
+            [artistName, composerPath],
+            [title, work ? `/works/${work.id}` : albumCanonical],
+          ]),
+        ],
+      },
+    },
+    `${work?.id ?? album.id}:${locale}:${playable.length}`,
+  );
   const {remember} = useBrowseReturn(null, title, true, '');
   const groups = tracks.flatMap(({source},i) => source && tracks[i-1]?.source !== source ?
     [{source, start:i+1}] : []);

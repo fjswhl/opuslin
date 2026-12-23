@@ -6,6 +6,7 @@ import { accountApi } from './accounts';
 import type { AccountEnv } from './auth';
 import { publicLimit } from './limits';
 import { maintainLibrary } from './library';
+import { applySeoToHtml, resolveRouteSeo } from './seo';
 import { isAppRoute, isSharedStudioRoute } from '../src/appRoutes';
 
 interface Env extends AccountEnv, PulseEnv {
@@ -191,7 +192,10 @@ export default {
       }
       const isPicks = path === '/picks' || path === '/picks/';
       const shellPath = isPicks ? '/listen/' : '/';
-      const assetResponse = await env.ASSETS.fetch(new Request(new URL(shellPath, request.url), { method: request.method }));
+      const [assetResponse, seoMeta] = await Promise.all([
+        env.ASSETS.fetch(new Request(new URL(shellPath, request.url), { method: request.method })),
+        resolveRouteSeo(path, request.headers.get('accept-language'), env.CATALOG),
+      ]);
       if (assetResponse.status !== 200) return assetResponse;
       const headers = new Headers(assetResponse.headers);
       const clerkOrigin = clerkScriptOrigin(env.CLERK_PUBLISHABLE_KEY);
@@ -222,17 +226,18 @@ export default {
       } else {
         headers.set('Referrer-Policy', 'strict-origin-when-cross-origin');
         headers.set('Cache-Control', 'no-cache');
+        headers.set('Vary', 'Accept-Language');
+        if (seoMeta.robots) {
+          headers.set('X-Robots-Tag', seoMeta.robots);
+        }
       }
       if (request.method === 'HEAD') {
         void assetResponse.body?.cancel();
         return new Response(null, { status: 200, headers });
       }
-      if (isPicks) {
-        const html = (await assetResponse.text()).replaceAll('https://opuslin.uk/listen/', 'https://opuslin.uk/picks');
-        headers.delete('content-length');
-        return new Response(html, { status: 200, headers });
-      }
-      return new Response(assetResponse.body, { status: 200, headers });
+      const html = applySeoToHtml(await assetResponse.text(), seoMeta);
+      headers.delete('content-length');
+      return new Response(html, { status: 200, headers });
     }
     // Reject unknown paths (e.g. scanner probes for /.env or *.php) before
     // rate limiting or R2 lookups so they return 404 without consuming quota.

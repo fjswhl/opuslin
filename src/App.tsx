@@ -25,7 +25,7 @@ import {
   trackStandOpened,
   type PieceSource,
 } from './lib/analytics';
-import { recordHref } from './store/listeningHistory';
+import { syncRouteSeo, useSeoOverride } from './lib/seo';
 import { albums, followRecordLink, openRecording, pauseForStand, useRecords, watchFavorites } from './store/recordPlayer';
 import { Button } from './components/ui/button';
 import { Card } from './components/ui/card';
@@ -59,26 +59,21 @@ export function App() {
   useEffect(() => {
     setAnalyticsLocale(language);
   }, [language]);
+  const seoOverride = useSeoOverride();
   useEffect(() => {
-    document.documentElement.lang = language;
-    document.title = page === 'library' ? t('Opuslin 谱林 · 看见音乐')
-      : page === 'about' ? t(pageTitles.about)
-      : page === 'listen' ? t(albums[record].title) + ' · ' + albums[record].artist + ' | Opuslin'
-      : page === 'editor' && editorTitle ? (editorArtist ? `${editorTitle} · ${editorArtist} | Opuslin` : `${editorTitle} | Opuslin`)
-      : page === 'picks' ? t('六首钢琴曲，六种听法') + ' | Opuslin'
-      : t(pageTitles[page]) + ' | Opuslin';
-    const canonical = document.querySelector('link[rel="canonical"]');
-    if (canonical) {
-      const canonicalPath = page === 'notFound'
-        ? '/'
-        : page === 'listen'
-          ? recordHref(record)
-          : page === 'editor'
-            ? editorHref(selectedPresetId)
-            : canonicalPathname(pathname);
-      canonical.setAttribute('href', 'https://opuslin.uk' + canonicalPath);
-    }
-  }, [language, page, pathname, record, editorTitle, editorArtist, selectedPresetId]);
+    syncRouteSeo(
+      {
+        locale: language,
+        page,
+        pathname,
+        record,
+        editorTitle,
+        editorArtist,
+        selectedPresetId,
+      },
+      seoOverride,
+    );
+  }, [language, page, pathname, record, editorTitle, editorArtist, selectedPresetId, seoOverride]);
   const [online, setOnline] = useState(navigator.onLine);
   useEffect(() => {
     const sync = () => setOnline(navigator.onLine);

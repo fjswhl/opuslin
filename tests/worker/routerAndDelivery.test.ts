@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import worker from '../../worker/index';
 import {
@@ -15,8 +16,9 @@ describe('worker/index (routing, security headers, range streaming & R2 caching)
     const clerk = await createClerkTokenFactory('clerk.opuslin.test', 'https://opuslin.uk');
     const bigFiles = createMemoryR2();
     const mp3Payload = new Uint8Array(Array.from({ length: 20 }, (_, i) => i + 10));
+    const indexHtml = readFileSync('index.html', 'utf8');
     const assets = createAssetsFetcher({
-      '/': { body: '<!doctype html><html><body>Opuslin Shell</body></html>', contentType: 'text/html' },
+      '/': { body: indexHtml, contentType: 'text/html' },
       '/listen/': {
         body: '<!doctype html><link rel="canonical" href="https://opuslin.uk/listen/"><body>Picks</body>',
         contentType: 'text/html',
@@ -82,6 +84,88 @@ describe('worker/index (routing, security headers, range streaming & R2 caching)
     // Non-GET/HEAD on app routes -> 405
     const postApp = await worker.fetch(new Request('https://opuslin.uk/editor', { method: 'POST' }), env, ctx);
     expect(postApp.status).toBe(405);
+  });
+
+  it('injects route-specific SEO meta tags, canonicals, JSON-LD, localization, and X-Robots-Tag at the edge', async () => {
+    const { env } = await makeEnv();
+    const ctx = createExecutionContext();
+
+    // Playable work (/works/1458 -> Moonlight Sonata)
+    const workEn = await worker.fetch(new Request('https://opuslin.uk/works/1458'), env, ctx);
+    expect(workEn.status).toBe(200);
+    expect(workEn.headers.get('Vary')).toBe('Accept-Language');
+    expect(workEn.headers.get('X-Robots-Tag')).toBeNull();
+    const workEnHtml = await workEn.text();
+    expect(workEnHtml).toContain('<link rel="canonical" href="https://opuslin.uk/works/1458" />');
+    expect(workEnHtml).toContain('Piano Sonata No.14');
+    expect(workEnHtml).toContain('Beethoven');
+    const workLd = workEnHtml.match(/<script type="application\/ld\+json" id="opuslin-ld-json">([\s\S]*?)<\/script>/);
+    expect(workLd).toBeTruthy();
+    const workGraph = JSON.parse(workLd![1])['@graph'];
+    expect(workGraph.some((n: { '@type': string }) => n['@type'] === 'MusicComposition')).toBe(true);
+
+    // Localized Chinese crawler / WeChat unfurler gets Chinese title + canonical preserved
+    const workZh = await worker.fetch(
+      new Request('https://opuslin.uk/works/1458', { headers: { 'Accept-Language': 'zh-CN,zh;q=0.9' } }),
+      env,
+      ctx,
+    );
+    const workZhHtml = await workZh.text();
+    expect(workZhHtml).toContain('<html lang="zh-CN"');
+    expect(workZhHtml).toContain('月光奏鸣曲');
+    expect(workZhHtml).toContain('贝多芬');
+    expect(workZhHtml).toContain('<link rel="canonical" href="https://opuslin.uk/works/1458" />');
+
+    // Unplayable stub work gets self-canonical + noindex, follow
+    const stubWork = await worker.fetch(new Request('https://opuslin.uk/works/99999999'), env, ctx);
+    expect(stubWork.status).toBe(200);
+    expect(stubWork.headers.get('X-Robots-Tag')).toBe('noindex, follow');
+    const stubHtml = await stubWork.text();
+    expect(stubHtml).toContain('<link rel="canonical" href="https://opuslin.uk/works/99999999" />');
+    expect(stubHtml).toContain('<meta name="robots" content="noindex, follow" />');
+
+    // Album cycle (/albums/chopin-nocturnes)
+    const cycleRes = await worker.fetch(new Request('https://opuslin.uk/albums/chopin-nocturnes'), env, ctx);
+    const cycleHtml = await cycleRes.text();
+    expect(cycleHtml).toContain('<link rel="canonical" href="https://opuslin.uk/albums/chopin-nocturnes" />');
+    expect(cycleHtml).toContain('21 Nocturnes');
+    expect(cycleHtml).toContain('<meta property="og:type" content="music.album" />');
+    expect(cycleHtml).toContain('"MusicAlbum"');
+
+    // Composer (/composers/C.%20P.%20E.%20Bach)
+    const compRes = await worker.fetch(new Request('https://opuslin.uk/composers/C.%20P.%20E.%20Bach'), env, ctx);
+    const compHtml = await compRes.text();
+    expect(compHtml).toContain('<link rel="canonical" href="https://opuslin.uk/composers/C.%20P.%20E.%20Bach" />');
+    expect(compHtml).toContain('Carl Philipp Emanuel Bach');
+    expect(compHtml).toContain('"ProfilePage"');
+
+    // Playlist (/playlists/classical-essentials)
+    const plRes = await worker.fetch(new Request('https://opuslin.uk/playlists/classical-essentials'), env, ctx);
+    const plHtml = await plRes.text();
+    expect(plHtml).toContain('<link rel="canonical" href="https://opuslin.uk/playlists/classical-essentials" />');
+    expect(plHtml).toContain('<meta property="og:type" content="music.playlist" />');
+    expect(plHtml).toContain('"MusicPlaylist"');
+
+    // Featured editor route (/editor/bach_wtc1_prelude1)
+    const edRes = await worker.fetch(new Request('https://opuslin.uk/editor/bach_wtc1_prelude1'), env, ctx);
+    const edHtml = await edRes.text();
+    expect(edHtml).toContain('<link rel="canonical" href="https://opuslin.uk/editor/bach_wtc1_prelude1" />');
+    expect(edHtml).toContain('Prelude in C Major');
+    expect(edHtml).toContain('/social/bach_wtc1_prelude1.jpg');
+
+    // Utility / personal routes emit noindex
+    for (const noindexPath of ['/records', '/profile', '/studio', '/stand/score/bach_wtc1_prelude1', '/key/chopin_op9_2/-2']) {
+      const res = await worker.fetch(new Request(`https://opuslin.uk${noindexPath}`), env, ctx);
+      expect(res.status, noindexPath).toBe(200);
+      expect(res.headers.get('X-Robots-Tag'), noindexPath).toBe('noindex');
+      const html = await res.text();
+      expect(html, noindexPath).toContain('<meta name="robots" content="noindex" />');
+    }
+
+    // Internal curation era /browse/period/unknown gets noindex, follow
+    const unknownEra = await worker.fetch(new Request('https://opuslin.uk/browse/period/unknown'), env, ctx);
+    expect(unknownEra.headers.get('X-Robots-Tag')).toBe('noindex, follow');
+    expect(await unknownEra.text()).toContain('<meta name="robots" content="noindex, follow" />');
   });
 
   it('returns 404 without caching for missing /assets/* and rejects scanner probes before consuming rate-limit quota', async () => {

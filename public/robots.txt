@@ -3,6 +3,7 @@ User-agent: *
 Disallow: /api/
 Disallow: /p/
 Disallow: /studio/
+Disallow: /stand/
 Disallow: /key/
 Disallow: /profile
 Disallow: /records
@@ -12,3 +13,5 @@ Disallow: /packs/
 Disallow: /performance-packs/
 Disallow: /presets/
 Disallow: /recordings/
+
+Sitemap: https://opuslin.uk/sitemap.xml

@@ -7,7 +7,8 @@
   "type": "module",
   "scripts": {
     "catalog:works": "python3 scripts/repertoire/web.py && python3 scripts/repertoire/triage.py",
-    "catalog:playlists-sql": "node --experimental-strip-types scripts/update-discover-showcase.mjs && node scripts/sync-playlists-d1.mjs --generate-migration",
+    "catalog:playlists-sql": "node --experimental-strip-types scripts/update-discover-showcase.mjs && node --experimental-strip-types scripts/update-seo-index.mjs && node scripts/sync-playlists-d1.mjs --generate-migration",
+    "catalog:seo": "node --experimental-strip-types scripts/update-seo-index.mjs",
     "dev": "vite --host 127.0.0.1 --port 5173",
     "setup:performance-models": "node scripts/performance-models/restore.mjs",
     "setup:listening": "node scripts/prepare-listening.mjs",

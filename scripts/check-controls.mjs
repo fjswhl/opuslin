@@ -139,3 +139,25 @@ try {
   console.error('catalog/works/discover-showcase.json failed validation:', error.message);
   process.exitCode = 1;
 }
+
+// 5. Verify compact SEO catalog index integrity.
+try {
+  const seoIndex = JSON.parse(readFileSync('catalog/works/seo-index.json', 'utf8'));
+  const ok =
+    seoIndex?.stats?.composers > 0 &&
+    seoIndex?.stats?.albums > 0 &&
+    seoIndex?.stats?.playableWorks > 0 &&
+    seoIndex?.composers &&
+    Object.keys(seoIndex.composers).length === seoIndex.stats.composers &&
+    seoIndex?.albums &&
+    Object.keys(seoIndex.albums).length >= seoIndex.stats.albums &&
+    seoIndex?.works &&
+    Object.keys(seoIndex.works).length === seoIndex.stats.playableWorks;
+  if (!ok) {
+    console.error('catalog/works/seo-index.json is incomplete. Run npm run catalog:seo.');
+    process.exitCode = 1;
+  }
+} catch (error) {
+  console.error('catalog/works/seo-index.json failed validation:', error.message);
+  process.exitCode = 1;
+}

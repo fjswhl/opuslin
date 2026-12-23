@@ -9,6 +9,7 @@ import { buildOrderedPlaylist, buildShuffledPlaylist } from '../../engine/playli
 import type { OpenScore } from './types';
 import { isChineseLocale, t, useLocale, type MessageKey } from '../../i18n';
 import { composerHref } from '../../navigation';
+import { buildBreadcrumbLd, CANONICAL_ORIGIN, usePageSeo } from '../../lib/seo';
 import { Jacket } from '../records/Artwork';
 import { Button } from '../ui/button';
 import { Input } from '../ui/input';
@@ -183,6 +184,46 @@ function ComposerPage({
   const matches = inCycleOrder(tracks.filter((track) =>
     (!genre || track.genres?.includes(genre)) && (song?.(track.id) ?? terms.every((word) => track.searchable.includes(word)))), genre);
   const name = localized || full;
+  const canonicalPath = composerHref(id);
+  usePageSeo(
+    location.pathname,
+    {
+      title: chinese
+        ? `${name}${name !== full ? ` (${full})` : ''} · 钢琴作品与免费乐谱 | Opuslin`
+        : `${name} · Piano Scores & Recordings | Opuslin`,
+      description: chinese
+        ? `在 Opuslin 谱林免费聆听${name}的 ${tracks.length} 首钢琴作品${albums.length ? `（${albums.length} 套作品集）` : ''}，支持实时跟谱与和声显示。`
+        : `Listen to ${tracks.length} playable piano pieces${albums.length ? ` across ${albums.length} albums` : ''} by ${full} free on Opuslin with synchronized scores.`,
+      canonicalPath,
+      ogType: 'profile',
+      ...(tracks.length === 0 ? { robots: 'noindex, follow' } : {}),
+      ldJson: tracks.length
+        ? {
+            '@context': 'https://schema.org',
+            '@graph': [
+              {
+                '@type': 'ProfilePage',
+                url: CANONICAL_ORIGIN + canonicalPath,
+                name,
+                mainEntity: {
+                  '@type': 'Person',
+                  name: full,
+                  ...(name !== full ? { alternateName: name } : {}),
+                  jobTitle: 'Composer',
+                  url: CANONICAL_ORIGIN + canonicalPath,
+                },
+              },
+              buildBreadcrumbLd([
+                ['Opuslin', '/'],
+                [t('作曲家'), '/composers'],
+                [name, canonicalPath],
+              ]),
+            ],
+          }
+        : null,
+    },
+    `${id}:${locale}:${tracks.length}:${albums.length}`,
+  );
   const showWorks = !!author && (catalogue || !tracks.length);
   const activePool = matches.length ? matches : tracks;
   const playlistLabel = genre && Object.hasOwn(genres, genre)

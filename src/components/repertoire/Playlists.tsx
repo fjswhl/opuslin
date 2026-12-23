@@ -2,6 +2,7 @@ import { useEffect, useState, type CSSProperties } from 'react';
 import { ArrowUpRight, ChevronRight, ListMusic, LoaderCircle, Play, Shuffle } from 'lucide-react';
 import { t, useLocale } from '../../i18n';
 import { composerHref, playlistHref } from '../../navigation';
+import { buildBreadcrumbLd, CANONICAL_ORIGIN, usePageSeo } from '../../lib/seo';
 import { Button } from '../ui/button';
 import { Card } from '../ui/card';
 import { Jacket } from '../records/Artwork';
@@ -149,10 +150,46 @@ function PlaylistDetailView({
 
   const title = playlist ? localizePlaylistText(playlist, 'title', locale) : t('播放列表');
   const { remember } = useBrowseReturn(null, title, Boolean(playlist), '');
+  const playlistTagline = playlist ? localizePlaylistText(playlist, 'tagline', locale) : '';
+  const playlistDesc = playlist ? localizePlaylistText(playlist, 'description', locale) : '';
+  const detailPath = playlistHref(id);
 
-  useEffect(() => {
-    if (playlist) document.title = `${title} · ${t('播放列表')} | Opuslin`;
-  }, [playlist, title]);
+  usePageSeo(
+    playlist === undefined ? null : detailPath,
+    playlist
+      ? {
+          title: `${title} · ${t('播放列表')} | Opuslin`,
+          description: playlistDesc || playlistTagline,
+          canonicalPath: detailPath,
+          ogType: 'music.playlist',
+          ldJson: {
+            '@context': 'https://schema.org',
+            '@graph': [
+              {
+                '@type': 'MusicPlaylist',
+                url: CANONICAL_ORIGIN + detailPath,
+                name: title,
+                description: playlistDesc || playlistTagline,
+                numTracks: playlist.trackCount,
+                isAccessibleForFree: true,
+              },
+              buildBreadcrumbLd([
+                ['Opuslin', '/'],
+                [t('播放列表'), '/playlists'],
+                [title, detailPath],
+              ]),
+            ],
+          },
+        }
+      : {
+          title: `${t('找不到此播放列表')} | Opuslin`,
+          description: t('该播放列表链接可能已调整，欢迎浏览全部精选歌单。'),
+          canonicalPath: detailPath,
+          robots: 'noindex, follow',
+          ldJson: null,
+        },
+    `${id}:${locale}:${playlist ? playlist.trackCount : String(playlist)}`,
+  );
 
   if (failed) {
     return (

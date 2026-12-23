@@ -1,17 +1,18 @@
 // Support addresses are public build settings. Never expose the private forward target.
 const HELP_LOCALES = [
-  ['zh-CN', '/help/', '简体中文'],
-  ['zh-TW', '/help/zh-tw/', '繁體中文'],
-  ['en', '/help/en/', 'English'],
-  ['ja', '/help/ja/', '日本語'],
-  ['ko', '/help/ko/', '한국어'],
-  ['de', '/help/de/', 'Deutsch'],
-  ['fr', '/help/fr/', 'Français'],
+  ['zh-CN', '/help/', '简体中文', 'zh_CN'],
+  ['zh-TW', '/help/zh-tw/', '繁體中文', 'zh_TW'],
+  ['en', '/help/en/', 'English', 'en_US'],
+  ['ja', '/help/ja/', '日本語', 'ja_JP'],
+  ['ko', '/help/ko/', '한국어', 'ko_KR'],
+  ['de', '/help/de/', 'Deutsch', 'de_DE'],
+  ['fr', '/help/fr/', 'Français', 'fr_FR'],
 ];
 
 const COPY = {
   en: {
     title: 'Help &amp; contact',
+    description: 'Contact Opuslin maintainers, read the privacy policy and terms of use, and find account, score credit, and source license information.',
     privacy: 'Privacy policy',
     terms: 'Terms of use',
     emailNote: 'For feedback, rights concerns and private data requests.',
@@ -44,6 +45,7 @@ const COPY = {
   },
   'zh-CN': {
     title: '联系与帮助',
+    description: '联系 Opuslin 谱林维护者，查阅隐私政策、使用条款、账号注销说明与开源许可证信息。',
     privacy: '隐私政策',
     terms: '使用条款',
     emailNote: '可发送使用反馈、权利投诉或私人数据请求。',
@@ -76,6 +78,7 @@ const COPY = {
   },
   'zh-TW': {
     title: '聯絡與說明',
+    description: '聯絡 Opuslin 譜林維護團隊，查閱隱私權政策、使用條款、帳號註銷與開源授權條款。',
     privacy: '隱私權政策',
     terms: '使用條款',
     emailNote: '可寄送使用回饋、版權申訴或個人資料請求。',
@@ -108,6 +111,7 @@ const COPY = {
   },
   ja: {
     title: 'ヘルプとお問い合わせ',
+    description: 'Opuslin へのお問い合わせ、プライバシーポリシー、利用規約、アカウント管理およびライセンス情報をご案内します。',
     privacy: 'プライバシーポリシー',
     terms: '利用規約',
     emailNote: 'ご意見・不具合報告・権利に関するご相談・個人情報のご請求はこちらへ。',
@@ -140,6 +144,7 @@ const COPY = {
   },
   ko: {
     title: '도움말 및 문의',
+    description: 'Opuslin 관리자에게 문의하고 개인정보 처리방침, 이용약관, 계정 관리 및 오픈소스 라이선스를 확인하세요.',
     privacy: '개인정보 처리방침',
     terms: '이용약관',
     emailNote: '피드백, 저작권 문의 및 개인정보 관련 요청을 보낼 수 있습니다.',
@@ -172,6 +177,7 @@ const COPY = {
   },
   de: {
     title: 'Hilfe &amp; Kontakt',
+    description: 'Kontakt zu den Opuslin-Betreibern, Datenschutzerklärung, Nutzungsbedingungen, Kontoverwaltung und Lizenzhinweise.',
     privacy: 'Datenschutz',
     terms: 'Nutzungsbedingungen',
     emailNote: 'Für Feedback, Urheberrechtsanfragen und Datenschutzanliegen.',
@@ -204,6 +210,7 @@ const COPY = {
   },
   fr: {
     title: 'Aide et contact',
+    description: 'Contacter l’équipe Opuslin, consulter la politique de confidentialité, les conditions d’utilisation et les licences open source.',
     privacy: 'Politique de confidentialité',
     terms: 'Conditions d’utilisation',
     emailNote: 'Pour vos retours, questions de droits ou demandes relatives aux données personnelles.',
@@ -247,9 +254,30 @@ export function helpPage(language, style) {
   const langLinks = HELP_LOCALES.map(([code, href, label]) =>
     `<a href="${href}" lang="${code}"${code === language ? ' aria-current="page"' : ''}>${label}</a>`
   ).join('');
+  const currentEntry = HELP_LOCALES.find(([code]) => code === language) ?? HELP_LOCALES[2];
+  const canonicalUrl = 'https://opuslin.uk' + currentEntry[1];
+  const ogLocale = currentEntry[3];
+  const hreflangTags = [
+    ...HELP_LOCALES.map(([code, href]) => `<link rel="alternate" hreflang="${code}" href="https://opuslin.uk${href}">`),
+    '<link rel="alternate" hreflang="x-default" href="https://opuslin.uk/help/en/">',
+  ].join('\n');
   return `<!doctype html>
 <html lang="${language}"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="${c.description}">
+<link rel="canonical" href="${canonicalUrl}">
+${hreflangTags}
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Opuslin">
+<meta property="og:locale" content="${ogLocale}">
+<meta property="og:url" content="${canonicalUrl}">
+<meta property="og:title" content="${c.title} · Opuslin">
+<meta property="og:description" content="${c.description}">
+<meta property="og:image" content="https://opuslin.uk/social/opuslin.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="${c.title} · Opuslin">
+<meta name="twitter:description" content="${c.description}">
+<meta name="twitter:image" content="https://opuslin.uk/social/opuslin.jpg">
 <title>${c.title} · Opuslin</title><link rel="icon" href="/icons/opuslin.svg"><style>${style}</style>
 </head><body><main>
 <div class="top-bar"><a class="brand" href="/"><img src="/icons/opuslin-signature.svg" alt="Opuslin" width="150"></a><div class="language">${langLinks}</div></div>

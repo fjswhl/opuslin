@@ -14,6 +14,7 @@ import { Jacket } from '../records/Artwork';
 import { albumArt, useAlbumIndex } from './albumIndex';
 import { composerId } from './composerNames';
 import { composerHref, workPart } from '../../navigation';
+import { buildBreadcrumbLd, CANONICAL_ORIGIN, usePageSeo } from '../../lib/seo';
 import { AlbumLinks } from './AlbumLinks';
 import { useWorks } from './useWorks';
 import { availability, type Result, type Work } from './types';
@@ -78,6 +79,49 @@ function Details({ work: w, part, openScore, suggestions }: {
   const album = index?.byScore.get(w.scores[0]?.[0]);
   const artwork = album && albumArt(album);
   const author = authorOf(w, locale);
+  const workPath = `/works/${w.id}`;
+  const collapsesToAlbum =
+    !w.cues &&
+    Boolean(album) &&
+    Boolean(album?.tracks.every((track) => track.page === w.id)) &&
+    (!w.links.length || w.links.length === album!.tracks.length) &&
+    w.scores.every(([id]) => index?.byScore.get(id) === album);
+  const workFacts = [w.opus, w.key, w.year, w.style].filter(Boolean).join(' · ');
+  usePageSeo(
+    collapsesToAlbum ? null : workPath,
+    {
+      title: `${title} · ${author} | Opuslin`,
+      description: chinese
+        ? `在 Opuslin 谱林查看${author}《${title}》${workFacts ? `（${workFacts}）` : ''}，${w.scores.length ? `已收录 ${w.scores.length} 份可听钢琴乐谱，支持实时跟谱与和声显示。` : '古典钢琴作品目录资料。'}`
+        : `${w.title}${workFacts ? ` (${workFacts})` : ''} by ${w.author} on Opuslin.${w.scores.length ? ` ${w.scores.length} playable piano editions with synchronized sheet music.` : ''}`,
+      canonicalPath: workPath,
+      ogType: w.scores.length ? 'music.song' : 'website',
+      ...(w.scores.length === 0 ? { robots: 'noindex, follow' } : {}),
+      ldJson: w.scores.length
+        ? {
+            '@context': 'https://schema.org',
+            '@graph': [
+              {
+                '@type': 'MusicComposition',
+                url: CANONICAL_ORIGIN + workPath,
+                name: w.title,
+                ...(w.cn ? { alternateName: w.cn } : {}),
+                ...(w.opus ? { identifier: w.opus } : {}),
+                ...(w.key ? { musicalKey: w.key } : {}),
+                ...(w.year ? { dateCreated: w.year } : {}),
+                composer: { '@type': 'Person', name: w.author, ...(author !== w.author ? { alternateName: author } : {}) },
+              },
+              buildBreadcrumbLd([
+                ['Opuslin', '/'],
+                [t('作品目录'), '/works'],
+                [title, workPath],
+              ]),
+            ],
+          }
+        : null,
+    },
+    `${w.id}:${locale}:${w.scores.length}:${collapsesToAlbum}`,
+  );
   const scores = new Map(w.scores.map(s => [s[0], s]));
   const extras = [...(w.whole ?? []), ...(w.excerpt ?? [])];
   const editions = w.links.length ? extras.map(id => scores.get(id)!) : w.scores;

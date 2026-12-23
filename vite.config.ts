@@ -4,6 +4,7 @@ import react from '@vitejs/plugin-react';
 import tailwindcss from '@tailwindcss/vite';
 
 import { listeningPages } from './scripts/listening-pages.mjs';
+import { seoSitemaps } from './scripts/seo-sitemap.mjs';
 import { opuslinPwa } from './scripts/pwa-build.mjs';
 import { offlineDictionaries } from './scripts/offline-dictionaries.mjs';
 import { lilypondWasm } from './scripts/lilypond-wasm.mjs';
@@ -137,7 +138,7 @@ function previewPlaylistsApi() {
 }
 
 export default defineConfig({
-  plugins: [spaRoutes(), previewPlaylistsApi(), react(), tailwindcss(), lilypondWasm(), licenses(), listeningPages(), offlineDictionaries(), opuslinPwa(), earlyHints()],
+  plugins: [spaRoutes(), previewPlaylistsApi(), react(), tailwindcss(), lilypondWasm(), licenses(), listeningPages(), seoSitemaps(), offlineDictionaries(), opuslinPwa(), earlyHints()],
   resolve: {
     alias: { '@': fileURLToPath(new URL('./src', import.meta.url)) },
   },
