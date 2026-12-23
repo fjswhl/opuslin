@@ -67,3 +67,83 @@ Use `node scripts/playback-report.mjs` with `CLOUDFLARE_ACCOUNT_ID` and an accou
 ## Product analytics (PostHog)
 
 To enable anonymous product analytics and scrubbed frontend error tracking on the hosted site, set the public GitHub repository variable `VITE_POSTHOG_KEY` to your PostHog US Cloud project key (`phc_...`) and redeploy. The browser lazy-loads `posthog-js/no-external` outside the PWA core precache budget and posts batched events to `/api/pulse/*`, where `worker/pulse.ts` strips cookies, authorization and referrer headers before forwarding to `us.i.posthog.com`. Keep the PostHog project on the Free plan (or configure a $0 billing cap) and leave autocapture, feature flags, surveys and session recording disabled to stay well within free allowances. Do Not Track, Global Privacy Control, `webdriver` automation and local development hosts skip reporting automatically.
+
+## Deployment, DNS and R2 delivery
+
+**https://opuslin.uk** uses a tested Cloudflare IPv4 address for ordinary DNS lookups and the primary HTTPS endpoint. Cloudflare flattens the DNS-only apex CNAME so A-only clients resolve the same address. The DNS-only records below are managed outside Wrangler:
+
+```dns
+opuslin.uk.     300 IN CNAME m.opuslin.uk.
+www.opuslin.uk. 300 IN CNAME m.opuslin.uk.
+m.opuslin.uk.   300 IN A     104.21.43.146
+opuslin.uk.     300 IN HTTPS 1 m.opuslin.uk. alpn="h2,http/1.1" ipv4hint="104.21.43.146"
+opuslin.uk.     300 IN HTTPS 2 opuslin.uk.eo.dnse4.com. alpn="h2,http/1.1"
+```
+
+Keep the DNS-only TTL at `300` s (or `600` s once steady) so Chinese ISP recursive resolvers do not re-query overseas authoritative nameservers every minute; lower it temporarily to `60` s only before an IP rotation or rollback. `www.opuslin.uk` shares `m.opuslin.uk`’s IPv4 (and Cloudflare’s wildcard Universal SSL certificate for `*.opuslin.uk`) and redirects permanently (`301`/`308`) to `https://opuslin.uk` via the dedicated `pianora-www-redirect` Worker (`wrangler.www.jsonc`, deployed automatically by `scripts/deploy-accounts.mjs`).
+
+Clients that honor HTTPS service priorities can try EdgeOne via `opuslin.uk.eo.dnse4.com` as a second choice (proxying to `origin.opuslin.uk`). Preserve the `opuslin.uk/*`, `m.opuslin.uk/*`, and `www.opuslin.uk/*` Worker routes and keep all three hosts outside Workers Custom Domains (avoid `origin.opuslin.uk`’s secondary IP `172.67.180.77` unless verified on China Mobile). Verify EdgeOne’s certificate renewal (for example via [delegated DNS validation](https://cloud.tencent.com/document/product/1552/90437)) while the apex CNAME points elsewhere. Visiting **https://m.opuslin.uk** directly opens a separate public entry with isolated browser storage; Clerk and the private library stay on the main site.
+
+- **Rotating the IPv4 address:** test candidates with `curl --resolve opuslin.uk:443:<IP> https://opuslin.uk/` (and repeat for `m.opuslin.uk`), verify TLS, catalogue reads, and playback on affected networks, then update the `A` record and HTTPS `ipv4hint` together.
+- **Rolling back to EdgeOne:** verify current EdgeOne addresses with the apex hostname and TLS verification enabled, point the apex CNAME back to `opuslin.uk.eo.dnse4.com` before changing HTTPS records, then restore priority 2 to `.` (or remove both HTTPS records once ordinary DNS converges).
+
+### Asset delivery and caching
+
+| Payload | Served from |
+| --- | --- |
+| UI bundle, IRs, small runtime files (≤ 25 MiB each) | Workers Static Assets (`dist/`) |
+| Compressed model, ORT WASM, and SoundFont chunks | Workers Static Assets under content-addressed `/packs/` and `/performance-packs/` URLs |
+| Full ONNX models, ORT WASM, SoundFonts | R2 bucket `pianora-assets`, streamed by `worker/index.ts` with `Range` and edge cache support |
+
+`public/.assetsignore` excludes oversized binaries from the static asset manifest, and `run_worker_first` routes `/soundfonts/*`, `/models/*`, and `/ort/*` through the Worker to keep R2 same-origin. For asset updates, upload to a **new R2 key**, record its R2 ETag in `src/engine/assetSources.json`, and keep previous keys for active sessions. To serve binaries via an R2 custom domain instead, configure a Cache Rule preserving the revision query parameter, set CORS for the app origin, and set `VITE_R2_PUBLIC_ORIGIN` at build time.
+
+```sh
+# Deploy Worker + static assets (R2 objects are preserved across redeploys)
+npm run deploy
+
+# One-time R2 binary upload (--remote is required in Wrangler 4; limit 300 MiB per file)
+npx wrangler r2 object put pianora-assets/models/pianoflow_score_context_fp32.onnx \
+  --file public/models/pianoflow_score_context_fp32.onnx \
+  --content-type application/octet-stream --remote
+```
+
+### Continuous deployment secrets
+
+`.github/workflows/deploy.yml` runs on pushes to `main` (gated on `ci.yml` and `accounts.yml`) and via `workflow_dispatch`. Configure under **Settings → Secrets and variables → Actions**:
+
+| Secret / Variable | Purpose |
+| --- | --- |
+| `CLOUDFLARE_API_TOKEN` *(secret)* | **Edit Cloudflare Workers** token scoped to zone `opuslin.uk` |
+| `CLOUDFLARE_ACCOUNT_ID` *(secret)* | Cloudflare account ID owning the Worker, D1, and R2 resources |
+| `CLOUDFLARE_ANALYTICS_TOKEN` *(secret)* | Read-only Account Analytics token for hourly usage checks |
+| `CLOUDFLARE_ZONE_ANALYTICS_TOKEN` *(secret)* | Read-only Zone + Analytics token for `opuslin.uk` HTTP checks |
+| `PIANORA_D1_ID` *(variable)* | Private library D1 database UUID |
+| `PIANORA_APPLIED_SCHEMA` *(variable)* | Applied D1 schema ID + digest from `deploy-accounts.mjs --apply-schema` |
+| `CLERK_PUBLISHABLE_KEY` *(variable)* | Production Clerk publishable key (enables account controls) |
+| `VITE_R2_PUBLIC_ORIGIN` *(variable, optional)* | Dedicated R2 CDN origin for large binary assets |
+| `OPUSLIN_SUPPORT_EMAIL` *(variable, optional)* | Verified public support alias |
+| `VITE_POSTHOG_KEY` *(variable, optional)* | PostHog US Cloud project key |
+
+## Accounts and private library setup
+
+The Worker verifies Clerk session JWTs (signature, issuer, expiry, authorized origin) before accessing a user’s records in D1 and `pianora-private-scores` R2. Initial per-account quotas are 512 MiB storage, 50 new saves per UTC day, and 20 active public share links. Guest browsers on the main site receive 3 manual performance starts and 3 transcription starts per UTC day locally.
+
+- **Production Clerk setup:** create a Clerk production instance for `opuslin.uk`, enable email codes, verify Clerk’s DNS records, and set `CLERK_PUBLISHABLE_KEY` and `PIANORA_D1_ID`. With a restricted deploy token, apply D1 schema changes via `PIANORA_D1_ID=<uuid> node scripts/deploy-accounts.mjs --apply-schema` and store the printed digest in `PIANORA_APPLIED_SCHEMA`.
+- **Local accounts development:**
+
+```sh
+CLERK_PUBLISHABLE_KEY=<dev-publishable-key> node scripts/account-config.mjs --local
+npx wrangler d1 migrations apply DB --local -c wrangler.accounts.generated.json
+npm run build
+npx wrangler dev --local --port 8791 -c wrangler.accounts.generated.json
+bash scripts/ci-accounts.sh
+```
+
+## Bundled scores, recordings and asset maintenance
+
+Opuslin retains its original `PIANORA_*` environment variables, Cloudflare resource names, browser storage keys, and internal score IDs for backward compatibility with earlier Pianora installations. To update an older git remote, run `git remote set-url origin https://github.com/fjswhl/opuslin.git`.
+
+- **Bundled LilyPond edits:** after modifying a bundled `.ly` score, run `node scripts/prepare-score-playback.mjs`. Run `npm run setup:sheets` when score sources, engraving hooks, layouts, or LilyPond versions change (and commit the resulting `.wide.bin` and `.compact.bin` files under `src/assets/listening/`). Run `npm run setup:listening` to regenerate ignored `.take.bin` defaults before building.
+- **Playable keyboard banks:** requires FFmpeg with `libmp3lame`. Run `npm run setup:soundfonts abbey && npm run setup:keyboard` and commit `src/assets/abbey-attacks.bin` and `src/assets/abbey-keys.bin` together.
+- **Featured Discover recordings & social sleeves:** run `npm run setup:soundfonts abbey`, `npm run setup:listening`, and `npm run setup:records`, then commit `src/assets/records/full/` and keep `catalog/works/sample-openings.json` in sync with `src/store/featured.ts`. Regenerate Open Graph artwork with `python3 scripts/render-social.py http://127.0.0.1:5173 public/social` against Vite.
+- **Source & license links:** the build uses `GITHUB_REPOSITORY` and `GITHUB_SHA` for AGPLv3 corresponding-source links in `/licenses/`. For non-GitHub deployments, set both variables or adapt `scripts/licenses.mjs`.
