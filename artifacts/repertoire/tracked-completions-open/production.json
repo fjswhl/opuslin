@@ -1,0 +1,547 @@
+{
+  "origin": "https://opuslin.uk",
+  "verifiedAt": "2026-12-23",
+  "batch": "7a",
+  "r2UploadRun": "51278751961",
+  "deployRun": "51278680093",
+  "commit": "7c3a110",
+  "d1Database": "pianora-catalog",
+  "d1WriteCount": 16,
+  "apiAndR2": {
+    "expected": 8,
+    "verified": 8,
+    "failed": [],
+    "totalBytes": 82913,
+    "scores": [
+      {
+        "id": "rubinstein_op3_2",
+        "bytes": 9960,
+        "sha256": "e37920441aa05aa3918e62e2c4fce7f3f74a9c90b45f84d6d62a32b88eb234dc",
+        "url": "/api/catalog/files/e37920441aa05aa3918e62e2c4fce7f3f74a9c90b45f84d6d62a32b88eb234dc.ly",
+        "d1MetaOk": true,
+        "name": "行板 · Op. 3 No. 2",
+        "nameEn": "Andante non troppo · Op. 3 No. 2",
+        "collection": "两首旋律 · Op. 3",
+        "license": "CC0 1.0",
+        "scoreUrl": ""
+      },
+      {
+        "id": "oesten_op202_1",
+        "bytes": 11560,
+        "sha256": "98c94b4aea95fc8de4d2686a5db69b0e35dbadcfa566df4178fef8cc1fd4ede1",
+        "url": "/api/catalog/files/98c94b4aea95fc8de4d2686a5db69b0e35dbadcfa566df4178fef8cc1fd4ede1.ly",
+        "d1MetaOk": true,
+        "name": "山羊邮车 · Op. 202 No. 1",
+        "nameEn": "Die Ziegenpost (La Poste aux Chèvres) · Op. 202 No. 1",
+        "collection": "童年情景 · Op. 202",
+        "license": "CC0 1.0",
+        "scoreUrl": ""
+      },
+      {
+        "id": "oesten_op202_2",
+        "bytes": 12085,
+        "sha256": "883815afeb355a9adce06cd307c0483eda89bf05207855d7e65e2e8345be3f91",
+        "url": "/api/catalog/files/883815afeb355a9adce06cd307c0483eda89bf05207855d7e65e2e8345be3f91.ly",
+        "d1MetaOk": true,
+        "name": "荡秋千 · Op. 202 No. 2",
+        "nameEn": "Auf der Schaukel · Op. 202 No. 2",
+        "collection": "童年情景 · Op. 202",
+        "license": "CC0 1.0",
+        "scoreUrl": ""
+      },
+      {
+        "id": "oesten_op202_3",
+        "bytes": 9764,
+        "sha256": "9c3e5242a088c4e259ff14509c06b702b9dbcf8da818a6b60f5e54f87423a0c7",
+        "url": "/api/catalog/files/9c3e5242a088c4e259ff14509c06b702b9dbcf8da818a6b60f5e54f87423a0c7.ly",
+        "d1MetaOk": true,
+        "name": "受惊的守夜人 · Op. 202 No. 3",
+        "nameEn": "Der gestörte Nachtwächter · Op. 202 No. 3",
+        "collection": "童年情景 · Op. 202",
+        "license": "CC0 1.0",
+        "scoreUrl": ""
+      },
+      {
+        "id": "oesten_op202_5",
+        "bytes": 10934,
+        "sha256": "3ae9e4d9c4f9aa17ae41b3acb2665c39b989a96f61a47948b09137e19e1d6a57",
+        "url": "/api/catalog/files/3ae9e4d9c4f9aa17ae41b3acb2665c39b989a96f61a47948b09137e19e1d6a57.ly",
+        "d1MetaOk": true,
+        "name": "森林的悄悄话 · Op. 202 No. 5",
+        "nameEn": "Was sich der Wald erzählt · Op. 202 No. 5",
+        "collection": "童年情景 · Op. 202",
+        "license": "CC0 1.0",
+        "scoreUrl": ""
+      },
+      {
+        "id": "oesten_op202_6",
+        "bytes": 11668,
+        "sha256": "5cc002c9fb2d70db0294e28a2ec7984253aa189745dd2f671ebc8bdaa587f43f",
+        "url": "/api/catalog/files/5cc002c9fb2d70db0294e28a2ec7984253aa189745dd2f671ebc8bdaa587f43f.ly",
+        "d1MetaOk": true,
+        "name": "蒂罗尔小姑娘 · Op. 202 No. 6",
+        "nameEn": "Die kleine Tyrolerin · Op. 202 No. 6",
+        "collection": "童年情景 · Op. 202",
+        "license": "CC0 1.0",
+        "scoreUrl": ""
+      },
+      {
+        "id": "ellmenreich_op14_1",
+        "bytes": 5490,
+        "sha256": "044efebdfe39d575cc7083627f17f50c234f7c39fe32722a6c7b47cdfc947561",
+        "url": "/api/catalog/files/044efebdfe39d575cc7083627f17f50c234f7c39fe32722a6c7b47cdfc947561.ly",
+        "d1MetaOk": true,
+        "name": "狩猎行列 · Op. 14 No. 1",
+        "nameEn": "Jagdzug (Hunter’s Start) · Op. 14 No. 1",
+        "collection": "音乐风俗画 · Op. 14",
+        "license": "CC0 1.0",
+        "scoreUrl": ""
+      },
+      {
+        "id": "ellmenreich_op14_2",
+        "bytes": 11452,
+        "sha256": "81c3c39a6b1aedf560c2b1267da19cf010435608fdcafa7a22616f6ccd1f0d1e",
+        "url": "/api/catalog/files/81c3c39a6b1aedf560c2b1267da19cf010435608fdcafa7a22616f6ccd1f0d1e.ly",
+        "d1MetaOk": true,
+        "name": "悲痛与慰藉 · Op. 14 No. 2",
+        "nameEn": "Tiefes Leid und Trost (Sorrow and Consolation) · Op. 14 No. 2",
+        "collection": "音乐风俗画 · Op. 14",
+        "license": "CC0 1.0",
+        "scoreUrl": ""
+      }
+    ],
+    "batch7b": {
+      "expected": 4,
+      "verified": 4,
+      "failed": [],
+      "scores": [
+        {
+          "key": "803886",
+          "id": "imslp_nielsen-nocturne-op55-1",
+          "http": 200,
+          "name": "Nocturne in B-flat minor, Op. 55 No. 1",
+          "collection": "钢琴独奏作品"
+        },
+        {
+          "key": "74734:1",
+          "id": "imslp_wolff-morceau-de-salon-op95",
+          "http": 200,
+          "name": "Morceau de salon in A-flat major, Op. 95",
+          "collection": "钢琴独奏作品"
+        },
+        {
+          "key": "74734:2",
+          "id": "imslp_wolff-lespoir-op96",
+          "http": 200,
+          "name": "L'espoir in A major, Op. 96",
+          "collection": "钢琴独奏作品"
+        },
+        {
+          "key": "1569592",
+          "id": "imslp_wolff-scherzo-2-op133",
+          "http": 200,
+          "name": "Scherzo No. 2 in B minor, Op. 133 \"Pathétique\"",
+          "collection": "钢琴独奏作品"
+        }
+      ]
+    }
+  },
+  "liveSite": {
+    "locale": "zh-CN",
+    "albums": {
+      "oesten-d3adf49b06d8": {
+        "h1": "童年情景 · Op. 202",
+        "standCount": 6,
+        "standLinks": [
+          "/stand/score/oesten_op202_1",
+          "/stand/score/oesten_op202_2",
+          "/stand/score/oesten_op202_3",
+          "/stand/score/oesten_op202_4",
+          "/stand/score/oesten_op202_5",
+          "/stand/score/oesten_op202_6"
+        ],
+        "expectedPlayable": 6,
+        "expectedGaps": 0,
+        "idsInOrder": true,
+        "ok": true,
+        "textHead": "跳至主内容 | 发现 | 曲库 | 我的音乐 | 工具 | 返回作品集 | Oesten | Kinderscenen, Op. 202 | OP · L0357 | 奥斯滕 | 童年情景 · Op. 202 |  | Kinderscenen, Op. 202 |  | 6 首可听 | 顺序播放 | 随机播放 | 跟谱听 | 曲目列表 | 01 | 山羊邮车 | Die Ziegenpost | Opuslin · CC0 1.0 | 播放 | 02 | 荡秋千 | Auf der Schaukel | Opus"
+      },
+      "ellmenreich-64f1a657186e": {
+        "h1": "音乐风俗画 · Op. 14",
+        "standCount": 3,
+        "standLinks": [
+          "/stand/score/ellmenreich_op14_1",
+          "/stand/score/ellmenreich_op14_2",
+          "/stand/score/ellmenreich_op14_4"
+        ],
+        "expectedPlayable": 3,
+        "expectedGaps": 3,
+        "idsInOrder": true,
+        "ok": true,
+        "textHead": "跳至主内容 | 发现 | 曲库 | 我的音乐 | 工具 | 返回作品集 | Ellmenreich | Musikalische Genrebilder, Op. 14 | OP · MY8WQ | 埃尔门赖希 | 音乐风俗画 · Op. 14 |  | Musikalische Genrebilder, Op. 14 |  | 已收录 3 / 6 首 | 顺序播放 | 随机播放 | 跟谱听 | 曲目列表 | 01 | 狩猎行列 | Jagdzug | Opuslin · CC0 1.0 | 播放 | 02 | 悲"
+      },
+      "rubinstein-40af80d38b2e": {
+        "h1": "两首旋律 · Op. 3",
+        "standCount": 2,
+        "standLinks": [
+          "/stand/score/rubinstein_op3_1",
+          "/stand/score/rubinstein_op3_2"
+        ],
+        "expectedPlayable": 2,
+        "expectedGaps": 0,
+        "idsInOrder": true,
+        "ok": true,
+        "textHead": "跳至主内容 | 发现 | 曲库 | 我的音乐 | 工具 | 返回作品集 | Rubinstein | Two Melodies, Op. 3 | OP · 0W67O | 安东·鲁宾斯坦 | 两首旋律 · Op. 3 |  | Two Melodies, Op. 3 |  | 2 首可听 | 顺序播放 | 随机播放 | 跟谱听 | 曲目列表 | 01 | F 大调旋律 | Moderato assai (also known as ' Melody in F ' ) | Opuslin · CC0 1.0 | 播放"
+      }
+    },
+    "searches": {
+      "奥斯滕 童年情景": {
+        "expectHref": "/albums/oesten-d3adf49b06d8",
+        "found": true,
+        "url": "https://opuslin.uk/"
+      },
+      "埃尔门赖希": {
+        "expectHref": "/albums/ellmenreich-64f1a657186e",
+        "found": true,
+        "url": "https://opuslin.uk/"
+      },
+      "鲁宾斯坦 两首旋律": {
+        "expectHref": "/albums/rubinstein-40af80d38b2e",
+        "found": true,
+        "url": "https://opuslin.uk/"
+      }
+    },
+    "batch7bLinks": {
+      "803886": {
+        "id": "imslp_nielsen-nocturne-op55-1",
+        "ok": true,
+        "h1": "Nocturne in B-flat minor, Op. 55 No. 1",
+        "title": "谱架 | Opuslin",
+        "textHead": "跳至主内容 | 发现 | 曲库 | 我的音乐 | 工具 | Nocturne in B-flat minor, Op. 55 No. 1 | Ludolf Nielsen | 双页 | 单页 | 1–14 | 15–25 | 往前 | 1 / 6 | 点两侧翻谱，点中间全屏 | 自动翻谱 | 选小节试听 | 先翻左页",
+        "notFound": false
+      },
+      "74734:1": {
+        "id": "imslp_wolff-morceau-de-salon-op95",
+        "ok": true,
+        "h1": "Morceau de salon in A-flat major, Op. 95",
+        "title": "谱架 | Opuslin",
+        "textHead": "跳至主内容 | 发现 | 曲库 | 我的音乐 | 工具 | Morceau de salon in A-flat major, Op. 95 | Wolff | 双页 | 单页 | 1–10 | 11–20 | 往前 | 1 / 5 | 点两侧翻谱，点中间全屏 | 自动翻谱 | 选小节试听 | 先翻左页",
+        "notFound": false
+      },
+      "74734:2": {
+        "id": "imslp_wolff-lespoir-op96",
+        "ok": true,
+        "h1": "L'espoir in A major, Op. 96",
+        "title": "谱架 | Opuslin",
+        "textHead": "跳至主内容 | 发现 | 曲库 | 我的音乐 | 工具 | L'espoir in A major, Op. 96 | Wolff | 双页 | 单页 | 1–8 | 9–14 | 往前 | 1 / 3 | 点两侧翻谱，点中间全屏 | 自动翻谱 | 选小节试听 | 先翻左页",
+        "notFound": false
+      },
+      "1569592": {
+        "id": "imslp_wolff-scherzo-2-op133",
+        "ok": true,
+        "h1": "Scherzo No. 2 in B minor, Op. 133 \"Pathétique\"",
+        "title": "谱架 | Opuslin",
+        "textHead": "跳至主内容 | 发现 | 曲库 | 我的音乐 | 工具 | Scherzo No. 2 in B minor, Op. 133 \"Pathétique\" | Wolff | 双页 | 单页 | 1–21 | 22–49 | 往前 | 1 / 14 | 点两侧翻谱，点中间全屏 | 自动翻谱 | 选小节试听 | 先翻左页",
+        "notFound": false
+      }
+    },
+    "viewports": {
+      "mobile-390:oesten-d3adf49b06d8": {
+        "sw": 379,
+        "iw": 390,
+        "noOverflow": true
+      },
+      "mobile-390:ellmenreich-64f1a657186e": {
+        "sw": 379,
+        "iw": 390,
+        "noOverflow": true
+      },
+      "mobile-390:rubinstein-40af80d38b2e": {
+        "sw": 379,
+        "iw": 390,
+        "noOverflow": true
+      },
+      "mobile-320:oesten-d3adf49b06d8": {
+        "sw": 309,
+        "iw": 320,
+        "noOverflow": true
+      },
+      "mobile-320:ellmenreich-64f1a657186e": {
+        "sw": 309,
+        "iw": 320,
+        "noOverflow": true
+      },
+      "mobile-320:rubinstein-40af80d38b2e": {
+        "sw": 309,
+        "iw": 320,
+        "noOverflow": true
+      }
+    },
+    "livePlayback": {
+      "rubinstein_op3_2": {
+        "ok": true,
+        "url": "/editor/rubinstein_op3_2",
+        "ready": true,
+        "duration": "02:07",
+        "expectedDurations": [
+          "02:06",
+          "2:06",
+          "02:07",
+          "2:07"
+        ],
+        "durationOk": true,
+        "playClicked": true,
+        "timeAdvanced": true,
+        "timesBefore": [
+          "00:00",
+          "02:07"
+        ],
+        "timesAfter": [
+          "00:01",
+          "02:07"
+        ],
+        "rawScoreDuration": "02:06",
+        "rubatoDeltaSeconds": 1
+      },
+      "oesten_op202_1": {
+        "ok": true,
+        "url": "/editor/oesten_op202_1",
+        "ready": true,
+        "duration": "02:30",
+        "expectedDurations": [
+          "02:27",
+          "2:27",
+          "02:28",
+          "2:28"
+        ],
+        "durationOk": true,
+        "playClicked": true,
+        "timeAdvanced": true,
+        "timesBefore": [
+          "00:00",
+          "02:30"
+        ],
+        "timesAfter": [
+          "00:01",
+          "02:30"
+        ],
+        "rawScoreDuration": "02:27",
+        "rubatoDeltaSeconds": 3
+      },
+      "oesten_op202_2": {
+        "ok": true,
+        "url": "/editor/oesten_op202_2",
+        "ready": true,
+        "duration": "04:56",
+        "expectedDurations": [
+          "04:55",
+          "4:55",
+          "04:56",
+          "4:56"
+        ],
+        "durationOk": true,
+        "playClicked": true,
+        "timeAdvanced": true,
+        "timesBefore": [
+          "00:00",
+          "04:56"
+        ],
+        "timesAfter": [
+          "00:01",
+          "04:56"
+        ],
+        "rawScoreDuration": "04:56",
+        "rubatoDeltaSeconds": 0
+      },
+      "oesten_op202_3": {
+        "ok": true,
+        "url": "/editor/oesten_op202_3",
+        "ready": true,
+        "duration": "04:30",
+        "expectedDurations": [
+          "04:15",
+          "4:15"
+        ],
+        "durationOk": true,
+        "playClicked": true,
+        "timeAdvanced": true,
+        "timesBefore": [
+          "00:00",
+          "04:30"
+        ],
+        "timesAfter": [
+          "00:01",
+          "04:30"
+        ],
+        "rawScoreDuration": "04:15",
+        "rubatoDeltaSeconds": 15
+      },
+      "oesten_op202_5": {
+        "ok": true,
+        "url": "/editor/oesten_op202_5",
+        "ready": true,
+        "duration": "03:33",
+        "expectedDurations": [
+          "03:27",
+          "3:27",
+          "03:28",
+          "3:28"
+        ],
+        "durationOk": true,
+        "playClicked": true,
+        "timeAdvanced": true,
+        "timesBefore": [
+          "00:00",
+          "03:33"
+        ],
+        "timesAfter": [
+          "00:01",
+          "03:33"
+        ],
+        "rawScoreDuration": "03:27",
+        "rubatoDeltaSeconds": 6
+      },
+      "oesten_op202_6": {
+        "ok": true,
+        "url": "/editor/oesten_op202_6",
+        "ready": true,
+        "duration": "03:58",
+        "expectedDurations": [
+          "03:57",
+          "3:57",
+          "03:58",
+          "3:58"
+        ],
+        "durationOk": true,
+        "playClicked": true,
+        "timeAdvanced": true,
+        "timesBefore": [
+          "00:00",
+          "03:58"
+        ],
+        "timesAfter": [
+          "00:01",
+          "03:58"
+        ],
+        "rawScoreDuration": "03:58",
+        "rubatoDeltaSeconds": 0
+      },
+      "ellmenreich_op14_1": {
+        "ok": true,
+        "url": "/editor/ellmenreich_op14_1",
+        "ready": true,
+        "duration": "00:51",
+        "expectedDurations": [
+          "00:50",
+          "0:50",
+          "00:51",
+          "0:51"
+        ],
+        "durationOk": true,
+        "playClicked": true,
+        "timeAdvanced": true,
+        "timesBefore": [
+          "00:00",
+          "00:51"
+        ],
+        "timesAfter": [
+          "00:01",
+          "00:51"
+        ],
+        "rawScoreDuration": "00:51",
+        "rubatoDeltaSeconds": 0
+      },
+      "ellmenreich_op14_2": {
+        "ok": true,
+        "url": "/editor/ellmenreich_op14_2",
+        "ready": true,
+        "duration": "02:27",
+        "expectedDurations": [
+          "02:26",
+          "2:26",
+          "02:27",
+          "2:27"
+        ],
+        "durationOk": true,
+        "playClicked": true,
+        "timeAdvanced": true,
+        "timesBefore": [
+          "00:00",
+          "02:27"
+        ],
+        "timesAfter": [
+          "00:01",
+          "02:27"
+        ],
+        "rawScoreDuration": "02:27",
+        "rubatoDeltaSeconds": 0
+      }
+    },
+    "engravingPages": {
+      "rubinstein_op3_2": {
+        "ok": true,
+        "url": "/stand/score/rubinstein_op3_2",
+        "systems": 6,
+        "maxW": 572,
+        "pager": "1/2"
+      },
+      "oesten_op202_1": {
+        "ok": true,
+        "url": "/stand/score/oesten_op202_1",
+        "systems": 6,
+        "maxW": 572,
+        "pager": "1/3"
+      },
+      "oesten_op202_2": {
+        "ok": true,
+        "url": "/stand/score/oesten_op202_2",
+        "systems": 6,
+        "maxW": 554,
+        "pager": "1/3"
+      },
+      "oesten_op202_3": {
+        "ok": true,
+        "url": "/stand/score/oesten_op202_3",
+        "systems": 6,
+        "maxW": 572,
+        "pager": "1/3"
+      },
+      "oesten_op202_5": {
+        "ok": true,
+        "url": "/stand/score/oesten_op202_5",
+        "systems": 6,
+        "maxW": 572,
+        "pager": "1/3"
+      },
+      "oesten_op202_6": {
+        "ok": true,
+        "url": "/stand/score/oesten_op202_6",
+        "systems": 6,
+        "maxW": 572,
+        "pager": "1/4"
+      },
+      "ellmenreich_op14_1": {
+        "ok": true,
+        "url": "/stand/score/ellmenreich_op14_1",
+        "systems": 6,
+        "maxW": 572,
+        "pager": "1/2"
+      },
+      "ellmenreich_op14_2": {
+        "ok": true,
+        "url": "/stand/score/ellmenreich_op14_2",
+        "systems": 6,
+        "maxW": 572,
+        "pager": "1/3"
+      }
+    }
+  },
+  "consoleErrors": [],
+  "pageErrors": [],
+  "failedRequests": [],
+  "notes": [
+    "rubinstein_op3_2 (/stand/score/rubinstein_op3_2, page 1/2 right side): mm. 20–37 (the 32nd-note cadenza run) are compressed onto one wide system strip by LilyPond/stand layout; musically playable, logged as an engraving layout follow-up so published SHA-256 e37920441aa05aa3918e62e2c4fce7f3f74a9c90b45f84d6d62a32b88eb234dc remains unchanged in this verification pass.",
+    "Live /editor/ durations under default OpuslinRubato preset (均衡音乐厅) include fermata/ritardando lengthening (e.g., oesten_op202_1 visibly displays rit. -26% / -17% above fermatas: 02:30 vs 02:27 raw; oesten_op202_3: 04:30 vs 04:15 raw; oesten_op202_5: 03:33 vs 03:27 raw)."
+  ],
+  "ok": true
+}

@@ -1,0 +1,282 @@
+{
+  "origin": "https://opuslin.uk",
+  "verifiedAt": "2026-12-23",
+  "batch": "8a",
+  "collection": "ravel-kozeluh-scarlatti-nc",
+  "commit": "0435f6a",
+  "r2UploadRun": "51317405382",
+  "deployRun": "51317403793",
+  "ciRun": "51317403790",
+  "d1Database": "pianora-catalog",
+  "d1FilesWritten": 55,
+  "d1ScoresWritten": 55,
+  "apiAndR2": {
+    "expected": 55,
+    "verified": 55,
+    "failed": [],
+    "totalBytes": 1952698
+  },
+  "liveSite": {
+    "locale": "zh-CN",
+    "albums": {
+      "ravel-943caae4e052": {
+        "h1": "镜 · M. 43",
+        "count": 4,
+        "links": [
+          "/stand/score/ravel_miroirs_1",
+          "/stand/score/ravel_miroirs_2",
+          "/stand/score/ravel_miroirs_3",
+          "/stand/score/ravel_miroirs_4"
+        ],
+        "bodyHasNC": true,
+        "ok": true,
+        "orderOk": true,
+        "expectedCount": 4
+      },
+      "kozeluch-94404073759f": {
+        "h1": "键盘奏鸣曲 · Op. 17 No. 1（F 小调）",
+        "count": 3,
+        "links": [
+          "/stand/score/kozeluh_19op17no1a",
+          "/stand/score/kozeluh_19op17no1b",
+          "/stand/score/kozeluh_19op17no1c"
+        ],
+        "bodyHasNC": true,
+        "ok": true,
+        "orderOk": true,
+        "expectedCount": 3
+      },
+      "kozeluch-36450ccc341c": {
+        "h1": "键盘奏鸣曲 · Op. 26 No. 3（降 E 大调）",
+        "count": 3,
+        "links": [
+          "/stand/score/kozeluh_27op26no3a",
+          "/stand/score/kozeluh_27op26no3b",
+          "/stand/score/kozeluh_27op26no3c"
+        ],
+        "bodyHasNC": true,
+        "ok": true,
+        "orderOk": true,
+        "expectedCount": 3
+      },
+      "scarlatti-f3ffecdad125": {
+        "h1": "键盘奏鸣曲 · K. 031–040",
+        "count": 10,
+        "links": [
+          "/stand/score/scarlatti_k31",
+          "/stand/score/pdmx_5918309",
+          "/stand/score/scarlatti_k33",
+          "/stand/score/scarlatti_k34",
+          "/stand/score/scarlatti_k35",
+          "/stand/score/scarlatti_k36",
+          "/stand/score/scarlatti_k37",
+          "/stand/score/scarlatti_k38",
+          "/stand/score/scarlatti_k39",
+          "/stand/score/scarlatti_k40"
+        ],
+        "bodyHasNC": true,
+        "ok": true,
+        "orderOk": true,
+        "expectedCount": 10
+      },
+      "scarlatti-c6b82d361b4f": {
+        "h1": "键盘奏鸣曲 · K. 091–100",
+        "count": 9,
+        "links": [
+          "/stand/score/scarlatti_k91",
+          "/stand/score/scarlatti_k92",
+          "/stand/score/scarlatti_k94",
+          "/stand/score/scarlatti_k95",
+          "/stand/score/scarlatti_k96",
+          "/stand/score/scarlatti_k97",
+          "/stand/score/scarlatti_k98",
+          "/stand/score/scarlatti_k99",
+          "/stand/score/scarlatti_k100"
+        ],
+        "bodyHasNC": true,
+        "ok": true,
+        "orderOk": true,
+        "expectedCount": 9
+      }
+    },
+    "searches": {
+      "拉威尔 镜": {
+        "expectHref": "/albums/ravel-943caae4e052",
+        "found": true
+      },
+      "科泽卢赫": {
+        "expectHref": "/albums/kozeluch-",
+        "found": true
+      },
+      "斯卡拉蒂 K. 40": {
+        "expectHref": "/albums/scarlatti-f3ffecdad125",
+        "found": true
+      }
+    },
+    "viewports": {
+      "mobile-390:ravel-943caae4e052": {
+        "sw": 379,
+        "iw": 390,
+        "noOverflow": true
+      },
+      "mobile-390:kozeluch-94404073759f": {
+        "sw": 379,
+        "iw": 390,
+        "noOverflow": true
+      },
+      "mobile-390:scarlatti-f3ffecdad125": {
+        "sw": 379,
+        "iw": 390,
+        "noOverflow": true
+      },
+      "mobile-320:ravel-943caae4e052": {
+        "sw": 309,
+        "iw": 320,
+        "noOverflow": true
+      },
+      "mobile-320:kozeluch-94404073759f": {
+        "sw": 309,
+        "iw": 320,
+        "noOverflow": true
+      },
+      "mobile-320:scarlatti-f3ffecdad125": {
+        "sw": 309,
+        "iw": 320,
+        "noOverflow": true
+      }
+    },
+    "engravingPages": {
+      "ravel_miroirs_2": {
+        "ok": true,
+        "url": "/stand/score/ravel_miroirs_2",
+        "osmdSvgs": 4,
+        "blobs": 0,
+        "prims": 5349,
+        "maxW": 1242,
+        "pager": ""
+      },
+      "kozeluh_09op08no1b": {
+        "ok": true,
+        "url": "/stand/score/kozeluh_09op08no1b",
+        "osmdSvgs": 12,
+        "blobs": 6,
+        "prims": 0,
+        "maxW": 572,
+        "pager": "1/3"
+      },
+      "kozeluh_19op17no1b": {
+        "ok": true,
+        "url": "/stand/score/kozeluh_19op17no1b",
+        "osmdSvgs": 9,
+        "blobs": 0,
+        "prims": 14301,
+        "maxW": 1080,
+        "pager": ""
+      },
+      "scarlatti_k40": {
+        "ok": true,
+        "url": "/stand/score/scarlatti_k40",
+        "osmdSvgs": 8,
+        "blobs": 4,
+        "prims": 0,
+        "maxW": 572,
+        "pager": "1/1"
+      },
+      "scarlatti_k94": {
+        "ok": true,
+        "url": "/stand/score/scarlatti_k94",
+        "osmdSvgs": 8,
+        "blobs": 4,
+        "prims": 0,
+        "maxW": 572,
+        "pager": "1/1"
+      }
+    },
+    "livePlayback": {
+      "ravel_miroirs_2": {
+        "ok": true,
+        "url": "/editor/ravel_miroirs_2",
+        "ready": true,
+        "duration": "03:51",
+        "playClicked": true,
+        "timeAdvanced": true,
+        "timesBefore": [
+          "00:00",
+          "03:51"
+        ],
+        "timesAfter": [
+          "00:01",
+          "03:51"
+        ]
+      },
+      "kozeluh_09op08no1b": {
+        "ok": true,
+        "url": "/editor/kozeluh_09op08no1b",
+        "ready": true,
+        "duration": "01:40",
+        "playClicked": true,
+        "timeAdvanced": true,
+        "timesBefore": [
+          "00:00",
+          "01:40"
+        ],
+        "timesAfter": [
+          "00:01",
+          "01:40"
+        ]
+      },
+      "kozeluh_19op17no1b": {
+        "ok": true,
+        "url": "/editor/kozeluh_19op17no1b",
+        "ready": true,
+        "duration": "07:18",
+        "playClicked": true,
+        "timeAdvanced": true,
+        "timesBefore": [
+          "00:00",
+          "07:18"
+        ],
+        "timesAfter": [
+          "00:01",
+          "07:18"
+        ]
+      },
+      "scarlatti_k40": {
+        "ok": true,
+        "url": "/editor/scarlatti_k40",
+        "ready": true,
+        "duration": "01:34",
+        "playClicked": true,
+        "timeAdvanced": true,
+        "timesBefore": [
+          "00:00",
+          "01:34"
+        ],
+        "timesAfter": [
+          "00:01",
+          "01:34"
+        ]
+      },
+      "scarlatti_k94": {
+        "ok": true,
+        "url": "/editor/scarlatti_k94",
+        "ready": true,
+        "duration": "01:14",
+        "playClicked": true,
+        "timeAdvanced": true,
+        "timesBefore": [
+          "00:00",
+          "01:14"
+        ],
+        "timesAfter": [
+          "00:01",
+          "01:14"
+        ]
+      }
+    }
+  },
+  "consoleErrors": [],
+  "pageErrors": [],
+  "failedRequests": [],
+  "ok": true
+}
