@@ -1646,3 +1646,23 @@ date	key	state	evidence	next
 2026-12-23	series:albeniz-op47	已验收	阿尔贝尼兹《西班牙组曲 Op.47》8/8 全套正式站已上线（R2 51130200812 与 D1 17/17 哈希一致，部署 51131705350；albeniz-9fc73077dfeb 8 轨零缺口、albeniz_op47_1 线上 R2 真机跟谱听起播、中文检索及 390/320px 适配通过，0 报错，见 artifacts/repertoire/concert-masterpieces-2-open/production.json）。	无
 2026-12-23	series:brahms-op117	已验收	勃拉姆斯《三首间奏曲 Op.117》3/3 全套正式站已上线（R2 51130200812 与 D1 17/17 哈希一致，部署 51131705350；brahms-dd1ae5fd939f 3 轨零缺口并联动 brahms-late-pieces 20/20 全集、brahms_op117_1 线上 R2 真机跟谱听起播及 390/320px 适配通过，0 报错，见 artifacts/repertoire/concert-masterpieces-2-open/production.json）。	无
 2026-12-23	series:brahms-op76	已验收	勃拉姆斯《八首钢琴小品 Op.76》8/8 全套正式站已上线（R2 51130200812 与 D1 17/17 哈希一致，部署 51131705350；brahms-f7ab7ac8b6c2 8 轨零缺口、brahms_op76_1 线上 R2 真机跟谱听起播与中文检索通过，0 报错，见 artifacts/repertoire/concert-masterpieces-2-open/production.json）。	无
+2026-12-23	6766:2	进行中	安东·鲁宾斯坦《两首旋律 Op.3》第 2 首 Andante · IMSLP #629185（P. Jurgenson，PDF 第 6–8 页，SHA-256 bd7cdd1965ed700f9c5aaec70396ca445789ede4b29a1cd1fd6168f37f348ac1）。	逐系统视觉校译并严格校谱，并入 rubinstein-40af80d38b2e。
+2026-12-23	505972:1	进行中	奥斯滕《童年情景 Op.202》第 1 首 Die Ziegenpost · IMSLP #722626（Public Domain Normal Scan，PL-Wu）。	待获取公版原谱 PDF 后逐系统视觉校译。
+2026-12-23	505972:2	进行中	奥斯滕《童年情景 Op.202》第 2 首 Auf der Schaukel · IMSLP #781302（Public Domain dedicated Typeset，Henry Hsieh 2021）。	待获取公版原谱 PDF 后逐系统视觉校译。
+2026-12-23	505972:3	进行中	奥斯滕《童年情景 Op.202》第 3 首 Der gestörte Nachtwächter · IMSLP #780721（Public Domain dedicated Typeset，Henry Hsieh 2021）。	待获取公版原谱 PDF 后逐系统视觉校译。
+2026-12-23	505972:5	进行中	奥斯滕《童年情景 Op.202》第 5 首 Was sich der Wald erzählt · IMSLP #780722（Public Domain dedicated Typeset，Henry Hsieh 2021）。	待获取公版原谱 PDF 后逐系统视觉校译。
+2026-12-23	505972:6	进行中	奥斯滕《童年情景 Op.202》第 6 首 Die kleine Tyrolerin · IMSLP #780723（Public Domain dedicated Typeset，Henry Hsieh 2021）。	待获取公版原谱 PDF 后逐系统视觉校译。
+2026-12-23	192896:1	进行中	埃尔门赖希《音乐风俗画 Op.14》第 1 首 Jagdzug · IMSLP #872256（New York: Schirmer, n.d.，Public Domain）。	待获取公版原谱 PDF 后逐系统视觉校译。
+2026-12-23	192896:2	进行中	埃尔门赖希《音乐风俗画 Op.14》第 2 首 Tiefes Leid und Trost · IMSLP #872257（New York: Schirmer, c1929，Louis Oesterle，Plate 15567，Public Domain）。	待获取公版原谱 PDF 后逐系统视觉校译。
+2026-12-23	192896:3	暂缓	埃尔门赖希《音乐风俗画 Op.14》第 3 首 Schmetterlings-Schwärmen · IMSLP 192896、19esieclepfte 及 archive.org 均未检索到公版扫谱。	等待后续公开公版原谱（如 1863 Hofmeister 或 Schirmer 版）出现后补齐。
+2026-12-23	192896:5	暂缓	埃尔门赖希《音乐风俗画 Op.14》第 5 首 Savoyardentanz · IMSLP 192896、19esieclepfte 及 archive.org 均未检索到公版扫谱。	等待后续公开公版原谱（如 1863 Hofmeister 或 Schirmer 版）出现后补齐。
+2026-12-23	192896:6	暂缓	埃尔门赖希《音乐风俗画 Op.14》第 6 首 Trauermarsch · IMSLP 192896、19esieclepfte 及 archive.org 均未检索到公版扫谱。	等待后续公开公版原谱（如 1863 Hofmeister 或 Schirmer 版）出现后补齐。
+2026-12-23	6766:2	待发布	rubinstein_op3_2 · e37920441aa0 · 46 小节（B 大调 3/4），1,147 音符，126.36s；严格校谱 0 问题，单声部拍值 0 误差，CC0 1.0，据 IMSLP #629185 PDF 第 6–8 页（SHA-256 bd7cdd1965ed700f9c5aaec70396ca445789ede4b29a1cd1fd6168f37f348ac1）。	复核目录重建并入 rubinstein-40af80d38b2e（2/2 零缺口）；待后续与其余 Batch 7A 曲目一并核验及发布。
+2026-12-23	page:803886	待发布	已确认 imslp_nielsen-nocturne-op55-1（CC0 1.0，降 B 小调）与 IMSLP 803886 originalSource 一致，从待查升级为逐条对照（identifications.tsv）。	复核目录索引已绑定；#1037469 与现有版本第 55 小节差异留待后续取得原谱 PDF 时抽检。
+2026-12-23	page:74734	待发布	已消歧两首：imslp_wolff-morceau-de-salon-op95（降 A 大调）→ 74734:1（La mélancolie，排除 A 小调 Mazurka 1521508）；imslp_wolff-lespoir-op96（A 大调）→ 74734:2（L'espoir）。均已写入 identifications.tsv 与 positions.tsv。	复核目录重建并确认 74734 两乐章映射无误。
+2026-12-23	page:1569592	待发布	已消歧 imslp_wolff-scherzo-2-op133（B 小调 Scherzo No.2 Op.133，CC0 1.0）→ 1569592，排除 B 大调 Grand caprice poétique（1451562），从多页待核升级为逐条对照。	复核目录重建；mm. 325/333/359/367/505 五处细节差异待后续取得原印本核对。
+2026-12-23	page:1504333	暂缓	核实 1504333 为 B 大调 La Prière, Op.111，与现有 imslp_wolff-nocturne-op111-2（降 D 大调，已正确关联 1451557）并非同一作品，避免错误合并。	待取得 #960347（B 大调）开放谱源后单独补入。
+2026-12-23	page:652509	暂缓	Reicha Practische Beispiele 含 25 例，#402955 仅覆盖其中 1 例，仓库尚无对应本地谱文件。	待核清全套 25 例分曲编号与编制后再行补入。
+2026-12-23	page:791050	暂缓	Wolff 3 Nocturnes, Op.134（E 小调 / E 大调 / 升 C 小调）仓库暂无本地谱文件（#959341 为 CC BY 4.0 线索，354 小节）。	待取得开放谱源并保留 CC BY 4.0 署名后逐曲拆分录入。
+2026-12-23	page:74722	暂缓	Wolff Nocturne, Op.46 仓库暂无本地谱文件（#961012 线索，2,490 起音，14 处潜在重叠）。	待取得开放谱源并复核声部重叠后录入。
+2026-12-23	page:1493162	暂缓	Wolff Sérénade, Nocturne, Op.194（降 A 大调）仓库暂无本地谱文件（#959528 线索，2,437 起音，12 处潜在重叠）。	待取得开放谱源并复核 CC BY 4.0 署名后录入。

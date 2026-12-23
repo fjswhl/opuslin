@@ -865,7 +865,7 @@ for volume, pages in VOLUME_PAGES.items():
 MORE_PARTS = {
     192896: [None, None, None, "ellmenreich_op14_4", None, None],
     505972: [None, None, None, "oesten_op202_4", None, None],
-    6766: ["rubinstein_op3_1", None],
+    6766: ["rubinstein_op3_1", "rubinstein_op3_2"],
     14377: ["beethoven_fur_elise"],
 }
 FEATURED = [1458, 2397, 2312, 786915, 2799, 14377, 2394, 7983, 2344, 533917, 1480, 2383]

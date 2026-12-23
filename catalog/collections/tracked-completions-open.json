@@ -1,0 +1,30 @@
+{
+  "scores": [
+    {
+      "id": "rubinstein_op3_2",
+      "composer": "Rubinstein",
+      "name": "行板 · Op. 3 No. 2",
+      "nameEn": "Andante non troppo · Op. 3 No. 2",
+      "collection": "两首旋律 · Op. 3",
+      "file": "tracked-completions-open/rubinstein_op3_2.ly",
+      "scoreType": "LilyPond",
+      "subtitle": "钢琴独奏 · 开放公版校译",
+      "subtitleEn": "Solo piano · Visual transcription from public-domain print",
+      "sourceUrl": "https://imslp.org/wiki/2_M%C3%A9lodies,_Op.3_(Rubinstein,_Anton)#IMSLP629185",
+      "originalFile": "https://s9.imslp.org/files/imglnks/usimg/e/ec/IMSLP629185-PMLP6766-Rubinstein_3_%281%29.pdf",
+      "edition": "Moscow: P. Jurgenson, n.d., IMSLP #629185, PDF pp. 6–8 (printed pp. 7–9, Public Domain)",
+      "transcriber": "Opuslin visual transcription (LilyPond 2.26.0)",
+      "license": "CC0 1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "sourceSha256": "bd7cdd1965ed700f9c5aaec70396ca445789ede4b29a1cd1fd6168f37f348ac1",
+      "changes": "Transcribed visually from P. Jurgenson complete score (PDF pp. 6–8, 46 bars, 3/4, B major) into absolute-pitch LilyPond 2.26.0 with explicit barchecks; joins rubinstein_op3_1 to complete Two Melodies, Op. 3 (2/2).",
+      "packaged": true,
+      "sourceName": "Opuslin",
+      "sourceUrls": [
+        "https://imslp.org/wiki/2_M%C3%A9lodies,_Op.3_(Rubinstein,_Anton)#IMSLP629185",
+        "https://s9.imslp.org/files/imglnks/usimg/e/ec/IMSLP629185-PMLP6766-Rubinstein_3_%281%29.pdf"
+      ],
+      "sha256": "e37920441aa05aa3918e62e2c4fce7f3f74a9c90b45f84d6d62a32b88eb234dc"
+    }
+  ]
+}
