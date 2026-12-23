@@ -109,9 +109,8 @@ const LH_PALETTE: HandPalette = {
 const VISIBLE_BEATS = 7.4;
 const RELEASE_SEC = 0.22;
 const MAX_PARTICLES = 180;
-const DEFAULT_LEFT = 9; // C2
-const DEFAULT_RIGHT = 44; // C7
-const DEFAULT_KEYS = allKeys.filter((k) => k.center > DEFAULT_LEFT && k.center < DEFAULT_RIGHT);
+const FULL_LEFT = 0; // A0 (MIDI 21)
+const FULL_RIGHT = totalWhites; // C8 (MIDI 108, 52 white keys / 88 total)
 
 const AMBIENT_DUST: readonly AmbientDust[] = Array.from({ length: 34 }, (_, i) => ({
   x: ((i * 73.13) % 100) / 100,
@@ -160,15 +159,10 @@ export function prepareRoll(midi: Midi, notes: SimpleNote[]): RollScene {
     .sort((a, b) => a.s - b.s);
   const { hand } = handsFor(midi, sorted);
 
-  // Keep a stable four-octave core and extend once for the whole piece.
-  let left = 11;
-  let right = 41;
+  // Always span the full 88-key concert keyboard (A0–C8).
   let latest = -Infinity;
 
   const bars: RollBar[] = sorted.map((n) => {
-    const { center } = allKeys[n.p - 21];
-    left = Math.max(0, Math.min(left, Math.floor(center - 1)));
-    right = Math.min(totalWhites, Math.max(right, Math.ceil(center + 1)));
     const hold = Math.max(0.05, Math.min(n.keyDuration ?? n.d, n.d));
     latest = Math.max(latest, n.s + hold);
     return {
@@ -181,17 +175,16 @@ export function prepareRoll(midi: Midi, notes: SimpleNote[]): RollScene {
     };
   });
 
-  const keys = allKeys.filter((k) => k.center > left && k.center < right);
   const firstSig = midi.header.timeSignatures[0]?.timeSignature;
   const beatsPerBar = firstSig ? Math.max(2, Math.round((firstSig[0] * 4) / (firstSig[1] || 4))) : 4;
 
   return {
     beat,
     bars,
-    left,
-    right,
-    whiteCount: Math.max(1, right - left),
-    keys,
+    left: FULL_LEFT,
+    right: FULL_RIGHT,
+    whiteCount: totalWhites,
+    keys: allKeys,
     beatsPerBar,
   };
 }
@@ -533,7 +526,7 @@ function paintStaticLayer(
     const x = cheekW + (k.center - left - 0.5) * keyW;
     ctx.fillStyle = 'rgba(255, 224, 182, 0.075)';
     ctx.fillRect(x, 0, 1, railY);
-    if (!compact && k.pitch >= 36 && k.pitch <= 96 && keyW >= 11) {
+    if (!compact && k.pitch >= 24 && k.pitch <= 96 && keyW >= 11) {
       ctx.fillStyle = 'rgba(255, 235, 210, 0.22)';
       ctx.font = '500 10px ui-monospace, SFMono-Regular, monospace';
       ctx.fillText('C' + (k.pitch / 12 - 1), x + 4, 16);
@@ -624,6 +617,7 @@ function paintStaticLayer(
   ebTop.addColorStop(0.75, '#191818');
   ebTop.addColorStop(1, '#36332f');
 
+  const shadowShift = keyW >= 10 ? 1.4 : 0.7;
   for (const k of keys) {
     if (!k.black) continue;
     const shift = SHARP_OFFSET[k.pitch % 12];
@@ -631,7 +625,7 @@ function paintStaticLayer(
     const topX = x + (blackW - topW) / 2;
 
     ctx.fillStyle = 'rgba(24, 14, 8, 0.34)';
-    ctx.fillRect(x + 1.5, keyTopY + 1, blackW + 1.5, blackH + 2);
+    ctx.fillRect(x + shadowShift, keyTopY + 1, blackW + shadowShift, blackH + 1.5);
 
     const ebBody = ctx.createLinearGradient(x, keyTopY, x + blackW, keyTopY);
     ebBody.addColorStop(0, '#120f0d');
@@ -881,8 +875,9 @@ function drawPressedKeys(
     const pressDip = st ? (compact ? 1.4 : 2.0) * st.strength : 0;
     const topH = Math.max(4, blackH - ebonyFront + pressDip * 0.65);
 
+    const shadowShift = keyW >= 10 ? 1.4 : 0.7;
     ctx.fillStyle = 'rgba(24, 14, 8, 0.34)';
-    ctx.fillRect(x + 1.5, keyTopY + 1, blackW + 1.5, blackH + 2);
+    ctx.fillRect(x + shadowShift, keyTopY + 1, blackW + shadowShift, blackH + 1.5);
 
     ctx.fillStyle = '#181513';
     roundedRect(ctx, x, keyTopY, blackW, blackH, [0, 0, 2.2, 2.2]);
@@ -949,9 +944,9 @@ export function drawRoll(
   const kbH = Math.max(compact ? 48 : 66, Math.min(compact ? 64 : 96, Math.round(h * 0.22)));
   const railY = Math.max(32, h - kbH - sillH);
 
-  const left = scene?.left ?? DEFAULT_LEFT;
-  const whiteCount = scene?.whiteCount ?? DEFAULT_RIGHT - DEFAULT_LEFT;
-  const keys = scene?.keys ?? DEFAULT_KEYS;
+  const left = scene?.left ?? FULL_LEFT;
+  const whiteCount = scene?.whiteCount ?? totalWhites;
+  const keys = scene?.keys ?? allKeys;
   const keyW = keyAreaW / whiteCount;
   const pos = scene?.beat(now) ?? 0;
   const pxPerBeat = railY / VISIBLE_BEATS;
@@ -1029,7 +1024,7 @@ export function drawRoll(
         const isStriking = age >= 0;
         const sharpShift = key.black ? SHARP_OFFSET[key.pitch % 12] * SHARP_WIDTH : 0;
         const cx = cheekW + (key.center - left + sharpShift) * keyW;
-        const nw = Math.max(compact ? 3.5 : 5.5, keyW * (key.black ? 0.54 : 0.72));
+        const nw = Math.max(compact ? 3 : 5, keyW * (key.black ? 0.58 : 0.78));
         const rawBottom = railY - (start - pos) * pxPerBeat;
         const bottom = Math.min(railY + 1, rawBottom);
         const minH = compact ? 6 : 9;

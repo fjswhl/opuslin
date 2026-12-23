@@ -39,7 +39,7 @@ function createMockCtx() {
 }
 
 describe('pianoRollScene (Concert Lacquer & Ember)', () => {
-  it('assigns left/right hands, filters percussion, clamps keyDuration, and frames keyboard range ergonomically', () => {
+  it('assigns left/right hands, filters percussion, clamps keyDuration, and always frames the full 88-key keyboard', () => {
     const midi = new Midi();
     midi.header.setTempo(120);
     midi.header.timeSignatures.push({ ticks: 0, timeSignature: [3, 4] });
@@ -61,9 +61,12 @@ describe('pianoRollScene (Concert Lacquer & Ember)', () => {
     expect(scene.bars[0].hand).toBe('right');
     expect(scene.bars[0].hold).toBe(0.5);
     expect(scene.bars[1].hand).toBe('left');
-    expect(scene.left).toBe(11); // Core window preserved on left
-    expect(scene.right).toBe(52); // Extended to frame high C8
-    expect(scene.keys.some((k) => k.pitch === 108)).toBe(true);
+    expect(scene.left).toBe(0);
+    expect(scene.right).toBe(52);
+    expect(scene.whiteCount).toBe(52);
+    expect(scene.keys).toHaveLength(88);
+    expect(scene.keys[0].pitch).toBe(21);
+    expect(scene.keys[87].pitch).toBe(108);
     expect(scene.beat(0.5)).toBeGreaterThan(scene.beat(0));
   });
 
