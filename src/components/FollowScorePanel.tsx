@@ -53,6 +53,14 @@ function getRowImage(row: SystemRow, page: string, pageBox: number[], book: bool
   }
   const treble = book ? '#bf4923' : '#874bb5';
   const bass = book ? '#a5681d' : '#176cc0';
+  const printInk = book
+    ? '<style>' +
+      'svg{color:#251e18;fill:#251e18}' +
+      '[fill="#000000"],[fill="#000"],[fill="black"],[fill="rgb(0,0,0)"]{fill:#251e18}' +
+      '[stroke="#000000"],[stroke="#000"],[stroke="black"],[stroke="rgb(0,0,0)"]{stroke:#251e18}' +
+      '[data-system] line,.vf-stave path{opacity:.82}' +
+      '</style>'
+    : '';
   const ink = '<style>path,line,rect,text,polygon,polyline,ellipse,circle,use{visibility:hidden}' +
     `[data-onset] path,.vf-notehead,.vf-notehead path{visibility:visible;fill:${treble}!important;color:${treble}!important}` +
     `[data-onset][data-bass] path,[data-bass] .vf-notehead,[data-bass] .vf-notehead path{fill:${bass}!important;color:${bass}!important}</style>`;
@@ -64,7 +72,9 @@ function getRowImage(row: SystemRow, page: string, pageBox: number[], book: bool
     ? `<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="${box.join(' ')}"><style>tspan{white-space:pre}</style>${drawing}</svg>`
     : page.replace(/<\/svg>\s*$/, '<style>.osmd-title,.osmd-subtitle,.osmd-composer,.osmd-lyricist,.osmd-copyright{display:none}</style></svg>');
   const end = source.lastIndexOf('</svg>');
-  const original = URL.createObjectURL(new Blob([source], { type: 'image/svg+xml' }));
+  const original = URL.createObjectURL(
+    new Blob(printInk ? [source.slice(0, end), printInk, source.slice(end)] : [source], { type: 'image/svg+xml' }),
+  );
   const highlighted = URL.createObjectURL(new Blob([source.slice(0, end), ink, source.slice(end)], { type: 'image/svg+xml' }));
   const [bx, by, bw, bh] = box;
   const imgStyle: CSSProperties = fallback
@@ -463,6 +473,7 @@ function ScoreWindow({ score, sources, fail, harmony, degrees, onTimeline, recor
             <div ref={cursor} className="follow-cue" aria-hidden="true">
               <svg viewBox={`-.6 ${row.top - 0.7} 1.2 ${height + 1.4}`} preserveAspectRatio="none">
                 {book ? <>
+                  <rect x=".03" y={row.top - 0.45} width=".21" height={height + 0.9} fill="#4a220e" fillOpacity=".13" />
                   <rect x="-.095" y={row.top - 0.45} width=".19" height={height + 0.9} fill="var(--needle)" />
                   <path transform={`translate(0 ${row.top - 0.6})`} d="M-.48 0H.48V.38L0 .89L-.48 .38Z" fill="var(--needle)" />
                 </> : <>

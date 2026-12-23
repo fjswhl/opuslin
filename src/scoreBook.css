@@ -33,7 +33,7 @@
   padding: 0 12px 14px 30px;
   border-radius: 4px 9px 10px 5px;
   background:
-    url('./assets/score-paper.png') top left / 128px 128px repeat,
+    url('./assets/score-paper.png') top left / 256px 256px repeat,
     linear-gradient(90deg,#eaddc7,#fff8ea 1.5%,#f4eadb 2.3%,#fffaf1 4.5%,#fffcf6 36%,#fdf8ef 83%,#fffdf9 99%,#f8edda);
   box-shadow:
     inset 0 1px 2px white, 0 0 0 1px #beac90,
@@ -41,7 +41,21 @@
     4px 5px 0 #916b4e, 1px 6px 0 3px #7b3922, 2px 9px 0 1px #4d2014,
     1px 14px 10px -5px #552d146b, 0 18px 22px -12px #5b2c1438;
 }
-.score-binding, .score-ribbon { position: absolute; pointer-events: none; }
+/* Shared page lighting and spine curvature shadow across both bare paper
+   and printed ink, sitting below the live playhead (z-index: 3). */
+.score-book::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  border-radius: inherit;
+  pointer-events: none;
+  background:
+    linear-gradient(90deg, rgba(64, 42, 20, .14), rgba(255, 250, 238, .12) 1.5%, rgba(74, 48, 22, .055) 2.5%, transparent 5.5%, transparent 94.5%, rgba(64, 42, 20, .045)),
+    linear-gradient(180deg, rgba(74, 52, 28, .03), transparent 6%, transparent 93%, rgba(64, 42, 20, .055)),
+    radial-gradient(ellipse 84% 72% at 48% 22%, rgba(255, 252, 244, .085), transparent 66%, rgba(76, 52, 26, .035));
+}
+.score-binding, .score-ribbon { position: absolute; pointer-events: none; z-index: 5; }
 .score-binding {
   inset: 8px auto 8px -13px;
   width: 28px;
@@ -71,9 +85,18 @@
   gap: 14px;
   height: 47px;
   padding-inline: 10%;
-  color: #584433;
+  color: #4f3d2d;
   font: italic 18px/1.35 var(--book);
   letter-spacing: .025em;
+  mix-blend-mode: multiply;
+  -webkit-mask-image: url('./assets/score-ink-grain.png');
+  mask-image: url('./assets/score-ink-grain.png');
+  -webkit-mask-size: 180px 180px;
+  mask-size: 180px 180px;
+  -webkit-mask-repeat: repeat;
+  mask-repeat: repeat;
+  -webkit-mask-clip: no-clip;
+  mask-clip: no-clip;
 }
 .score-book-caption {
   display: inline-flex;
@@ -108,8 +131,37 @@
 .score-book .follow-score { margin: 0; }
 .score-book .follow-score > p { display: grid; place-content: center; min-height: 25cqw; }
 .score-book .follow-systems { gap: var(--system-gap); align-content: center; }
-.score-book .follow-system { max-height: none; mix-blend-mode: multiply; }
-.score-book .follow-system[data-current=false] { opacity: .71; }
+/* Layout containment creates a stacking context that blocks mix-blend-mode: multiply
+   from blending into .score-book's paper. Live overlays (.follow-note / .follow-cue)
+   keep their own strict containment and GPU compositing above the paper surface. */
+.score-book .follow-row { contain: style; }
+.score-book .follow-system {
+  max-height: none;
+  mix-blend-mode: multiply;
+}
+/* Mask only the inner engraved system <svg> (in staff-space units) so overflowing
+   stacked harmony labels on the outer .follow-system are never clipped. */
+.score-book .follow-system > svg {
+  -webkit-mask-image: url('./assets/score-ink-grain.png');
+  mask-image: url('./assets/score-ink-grain.png');
+  -webkit-mask-size: 24px 24px;
+  mask-size: 24px 24px;
+  -webkit-mask-repeat: repeat;
+  mask-repeat: repeat;
+}
+.score-book .follow-system[data-current=false] { opacity: .75; }
+.score-book .follow-row > .follow-note { z-index: 3; }
+.score-book .follow-row > .follow-note > img {
+  -webkit-mask-image: url('./assets/score-ink-grain.png');
+  mask-image: url('./assets/score-ink-grain.png');
+  -webkit-mask-size: 180px 180px;
+  mask-size: 180px 180px;
+  -webkit-mask-repeat: repeat;
+  mask-repeat: repeat;
+  -webkit-mask-clip: no-clip;
+  mask-clip: no-clip;
+}
+.score-book .follow-cue { z-index: 3; }
 
 /* Walnut case, polished rails and the felt at the back of the key bed. */
 .desk-reader .playback-keyboard {

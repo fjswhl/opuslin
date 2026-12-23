@@ -9,11 +9,21 @@ import { Button } from './ui/button';
 import { Card } from './ui/card';
 import { Tooltip, TooltipContent, TooltipTrigger } from './ui/tooltip';
 
+const PRINT_INK_STYLE =
+  '<style>' +
+  'svg{color:#251e18;fill:#251e18}' +
+  '[fill="#000000"],[fill="#000"],[fill="black"],[fill="rgb(0,0,0)"]{fill:#251e18}' +
+  '[stroke="#000000"],[stroke="#000"],[stroke="black"],[stroke="rgb(0,0,0)"]{stroke:#251e18}' +
+  '[data-system] line,.vf-stave path{opacity:.82}' +
+  '</style>';
+
 // Treat shared pages as images, including when the full score is open.
 const Engraving = memo(function Engraving({ svg, box }: { svg: string; box: number[] }) {
   const [url, setUrl] = useState('');
   useEffect(() => {
-    const object = URL.createObjectURL(new Blob([svg], { type: 'image/svg+xml' }));
+    const end = svg.lastIndexOf('</svg>');
+    const parts = end >= 0 ? [svg.slice(0, end), PRINT_INK_STYLE, svg.slice(end)] : [svg];
+    const object = URL.createObjectURL(new Blob(parts, { type: 'image/svg+xml' }));
     setUrl(object);
     return () => URL.revokeObjectURL(object);
   }, [svg]);
