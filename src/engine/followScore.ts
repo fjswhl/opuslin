@@ -258,14 +258,26 @@ export function followTimeline(score: FollowScore, midi: Midi, notes: (Pick<Simp
   const noteEnds = new Map<number, number>();
   const performed = new Map<number, { first: number; last: number }>();
   if (withNotes) {
+    let prevScoreTime = Number.NaN;
+    let prevTick = 0;
     for (const n of notes) {
       if (n.scoreTime === undefined || n.d === undefined) continue;
-      const tick = midi.header.secondsToTicks(n.scoreTime);
+      const tick = n.scoreTime === prevScoreTime
+        ? prevTick
+        : (prevTick = midi.header.secondsToTicks((prevScoreTime = n.scoreTime)));
       const sameAttack = performed.get(tick);
-      performed.set(tick, { first: Math.min(n.s, sameAttack?.first ?? Infinity), last: Math.max(n.s+n.d, sameAttack?.last ?? 0) });
+      if (sameAttack) {
+        if (n.s < sameAttack.first) sameAttack.first = n.s;
+        const endT = n.s + n.d;
+        if (endT > sameAttack.last) sameAttack.last = endT;
+      } else {
+        performed.set(tick, { first: n.s, last: n.s + n.d });
+      }
     }
     for (const track of midi.tracks) for (const note of track.notes) {
-      noteEnds.set(note.ticks, Math.max(noteEnds.get(note.ticks) ?? 0, note.ticks + note.durationTicks));
+      const endTick = note.ticks + note.durationTicks;
+      const prevEnd = noteEnds.get(note.ticks);
+      if (prevEnd === undefined || endTick > prevEnd) noteEnds.set(note.ticks, endTick);
     }
   }
   const order = performanceOrder(score, midi);

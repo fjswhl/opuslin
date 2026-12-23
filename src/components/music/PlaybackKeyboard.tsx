@@ -16,7 +16,18 @@ const sharpWidth = 0.6;
 const sharpOffset = [0, -1 / 6, 0, 1 / 6, 0, 0, -1 / 4, 0, 0, 0, 1 / 4, 0];
 
 function keyboardLayout(midi: Midi, notes: SimpleNote[]) {
-  const pitched = notes.filter((n) => n.p >= 21 && n.p <= 108 && n.ch !== 9).sort((a, b) => a.s - b.s);
+  const pitched: SimpleNote[] = [];
+  let sorted = true;
+  let prevS = -Infinity;
+  for (let i = 0; i < notes.length; i++) {
+    const n = notes[i];
+    if (n.p >= 21 && n.p <= 108 && n.ch !== 9) {
+      if (n.s < prevS) sorted = false;
+      prevS = n.s;
+      pitched.push(n);
+    }
+  }
+  if (!sorted) pitched.sort((a, b) => a.s - b.s);
   const { hand } = handsFor(midi, pitched);
   // Keep a stable four-octave core. Extend it once for the whole piece, so a
   // leap never moves middle C and a black key always has both its neighbours.
@@ -31,8 +42,7 @@ function keyboardLayout(midi: Midi, notes: SimpleNote[]) {
     latest = Math.max(latest, end);
     return { start: n.s, end, latest, pitch: n.p, hand: hand.get(n)! };
   });
-  const keys = pianoKeys.filter((k) => k.center > left && k.center < right);
-  return { keys, events, left, width: 100 / (right - left) };
+  return { events, left, right, width: 100 / (right - left) };
 }
 
 const performanceTime = () => pianoPlayer.getCurrentTime();
@@ -50,7 +60,11 @@ export function PlaybackKeyboard({
   playing?: boolean;
   subscribe?: (listener: () => void) => () => void;
 }) {
-  const { keys, events, left, width } = useMemo(() => keyboardLayout(midi, notes), [midi, notes]);
+  const { events, left, right, width } = useMemo(() => keyboardLayout(midi, notes), [midi, notes]);
+  const keys = useMemo(
+    () => pianoKeys.filter((k) => k.center > left && k.center < right),
+    [left, right],
+  );
   const piano = useRef<HTMLDivElement>(null);
   const eventsRef = useRef(events);
   eventsRef.current = events;

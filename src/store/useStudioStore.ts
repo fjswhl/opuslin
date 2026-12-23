@@ -1,3 +1,4 @@
+import { startTransition } from 'react';
 import { defaultArpeggioMs, renderPerformance, restorePerformance } from '../engine/performance/render';
 import type { SheetLoader } from '../engine/sheetLayout';
 import { staffByMidi } from '../engine/scoreStructure';
@@ -616,13 +617,29 @@ export const useStudioStore = create<StudioState>((set, get) => {
       const rendered = renderTake(
         performance, tk.seed, st.scoreMidi, st.rawAnnotations, st.arpMs, st.ornaments, tk.virtuoso.style,
       );
-      set({ takes: st.takes.map((t) => (t.id === tk.id ? { ...t, ...rendered } : t)) });
       if (st.activeTrack === 'final_restored' && !st.liveActive) {
         const safeSec =
           safePrefixNotes !== undefined && safePrefixNotes > 0
             ? performance.notes[Math.min(performance.notes.length - 1, safePrefixNotes)]?.s
             : undefined;
         pianoPlayer.hotReplaceNotes(rendered.restoredNotes, rendered.restoredDuration, undefined, safeSec);
+      }
+      const commitTake = () => {
+        startTransition(() => {
+          set((cur) => {
+            if (cur.activeTakeId !== tk.id) return cur;
+            return {
+              takes: cur.takes.map((t) => (t.id === tk.id ? { ...t, ...rendered } : t)),
+            };
+          });
+        });
+      };
+      // Yield one frame between audio render/hotReplace and React score-timeline recomputation
+      // during active playback so large 6,000+ note patches never cause a >50 ms Long Task!
+      if (st.isPlaying && typeof window !== 'undefined') {
+        window.setTimeout(commitTake, 0);
+      } else {
+        commitTake();
       }
     },
     saveInterpretation: async () => {

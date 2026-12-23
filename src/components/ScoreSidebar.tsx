@@ -364,6 +364,46 @@ export function ScoreSidebar({
         }
 
         let streamOpened = false;
+        let installedPerf: Performance | undefined;
+        let installedSafeSec = 0;
+        let pendingPartial: { perf: Performance; readyNotes: number } | null = null;
+        let unsubStreamClock: (() => void) | null = null;
+        let streamFlushTimer = 0;
+        const clearStreamWatch = () => {
+          if (unsubStreamClock) {
+            unsubStreamClock();
+            unsubStreamClock = null;
+          }
+          if (streamFlushTimer) {
+            clearInterval(streamFlushTimer);
+            streamFlushTimer = 0;
+          }
+        };
+        const firstChangedNoteIndex = (prev: Performance | undefined, next: Performance, fallback: number) => {
+          if (!prev || prev.notes.length !== next.notes.length) return fallback;
+          const a = prev.notes, b = next.notes;
+          for (let i = 0; i < a.length; i++) {
+            if (Math.abs(a[i].s - b[i].s) > 0.015 || Math.abs(a[i].v - b[i].v) > 2) return i;
+          }
+          return a.length - 1;
+        };
+        const flushPendingPartial = () => {
+          if (!pendingPartial || stale() || store().takes[0]?.id !== id) return;
+          const { perf, readyNotes } = pendingPartial;
+          pendingPartial = null;
+          const safeIdx = firstChangedNoteIndex(installedPerf, perf, readyNotes);
+          original.performance = perf;
+          installedPerf = perf;
+          installedSafeSec = perf.notes[Math.min(perf.notes.length - 1, Math.max(0, readyNotes - 1))]?.s ?? installedSafeSec;
+          store().patchActivePerformance(perf, safeIdx);
+          toScore = performanceToScoreTime(perf.notes);
+        };
+        const maybeFlushForPlayhead = () => {
+          if (!pendingPartial) return;
+          if (pianoPlayer.getCurrentTime() >= installedSafeSec - 12) {
+            flushPendingPartial();
+          }
+        };
         if (isKeyboardScore(piece.scoreMidi)) {
           setPreparing({ controller, loadingPct: 0 });
           // Delay eager sheet rendering slightly so first-window streaming audio
@@ -399,12 +439,19 @@ export function ScoreSidebar({
                       original.performance = partialPerf;
                       if (!streamOpened) {
                         streamOpened = true;
+                        installedPerf = partialPerf;
+                        installedSafeSec =
+                          partialPerf.notes[Math.min(partialPerf.notes.length - 1, Math.max(0, readyNotes - 1))]?.s ?? 0;
                         clearTimeout(sheetTimer);
                         setPreparing(undefined);
                         openInstalled(original, shift);
+                        unsubStreamClock = pianoPlayer.subscribeClock(maybeFlushForPlayhead);
+                        streamFlushTimer = window.setInterval(maybeFlushForPlayhead, 1500);
                       } else if (store().takes[0]?.id === id) {
-                        store().patchActivePerformance(partialPerf, readyNotes);
-                        toScore = performanceToScoreTime(store().takes[0].restoredNotes);
+                        // Buffer intermediate streaming windows at 0 ms main-thread cost; only flush
+                        // mid-stream if playback (or a user seek) approaches the installed frontier!
+                        pendingPartial = { perf: partialPerf, readyNotes };
+                        maybeFlushForPlayhead();
                       }
                     }
                   : undefined,
@@ -419,6 +466,7 @@ export function ScoreSidebar({
           } finally {
             clearTimeout(sheetTimer);
             clearTimeout(timeout);
+            clearStreamWatch();
             if (!canceled) setPreparing(undefined);
           }
         }
@@ -426,8 +474,9 @@ export function ScoreSidebar({
         if (streamOpened) {
           if (performance && store().takes[0]?.id === id) {
             original.performance = performance;
-            store().patchActivePerformance(performance, Math.max(0, performance.notes.length - 1024));
-            toScore = performanceToScoreTime(store().takes[0].restoredNotes);
+            const safeIdx = firstChangedNoteIndex(installedPerf, performance, Math.max(0, performance.notes.length - 1024));
+            store().patchActivePerformance(performance, safeIdx);
+            toScore = performanceToScoreTime(performance.notes);
           }
           if (!canceled) setStreamDone(true);
           return;

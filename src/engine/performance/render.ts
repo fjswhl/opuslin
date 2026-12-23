@@ -37,22 +37,37 @@ export function renderPerformance(original: Performance, seed: number, score: Mi
   const styleId = original.styleId ?? 0;
   const ornamentContext = original.ornamentContext;
   const warp = timeChange(original.tempo, style);
-  const notes = retimeNotes(playOrnaments(principals, ornaments, seed, flourish, undefined, styleId, ornamentContext), warp);
-  const fixed = restorePerformance(
-    score, principals, annotations, sweep, ornaments, seed, flourish, Boolean(original.nativeArpeggios), styleId, ornamentContext,
-  );
-  const restored = retimeNotes(fixed.notes, warp);
+  const nativeOnly = Boolean(original.nativeArpeggios) && sweep === defaultArpeggioMs;
+  let notes: SimpleNote[];
+  let fixed: ReturnType<typeof restorePerformance>;
+  let restored: SimpleNote[];
+  if (nativeOnly) {
+    fixed = restorePerformance(
+      score, principals, annotations, sweep, ornaments, seed, flourish, true, styleId, ornamentContext,
+    );
+    restored = retimeNotes(fixed.notes, warp);
+    notes = restored;
+  } else {
+    notes = retimeNotes(playOrnaments(principals, ornaments, seed, flourish, undefined, styleId, ornamentContext), warp);
+    fixed = restorePerformance(
+      score, principals, annotations, sweep, ornaments, seed, flourish, false, styleId, ornamentContext,
+    );
+    restored = retimeNotes(fixed.notes, warp);
+  }
   const pedals = warp ? strokes.map(cc => ({ ...cc, time: warp(cc.time) })) : strokes;
   const arpeggios = !warp ? fixed.arpeggios : fixed.arpeggios.map(roll => {
     const time = warp(roll.time_sec);
     const span = (ms: number) => (warp(roll.time_sec + ms / 1000) - time) * 1000;
     return { ...roll, time_sec: time, before_ms: span(roll.before_ms), after_ms: span(roll.after_ms) };
   });
-  const rawNotes = withSustain(notes, pedals, !!virtuoso).sort((a,b) => a.s-b.s || a.p-b.p);
   const restoredNotes = withSustain(restored, pedals, !!virtuoso);
+  const rawNotes = nativeOnly
+    ? restoredNotes
+    : withSustain(notes, pedals, !!virtuoso).sort((a,b) => a.s-b.s || a.p-b.p);
   const duration = (list: SimpleNote[]) => list.reduce((t,n) => Math.max(t,n.s+n.d),0);
+  const restoredDuration = duration(restoredNotes);
   return {virtuoso, rawNotes, restoredNotes,
-    arpeggios, rawDuration:duration(rawNotes), restoredDuration:duration(restoredNotes),
+    arpeggios, rawDuration: nativeOnly ? restoredDuration : duration(rawNotes), restoredDuration,
     principalNotes: ornaments.length ? principals : undefined,
     midi: {raw:notes, restored, pedals}};
 }

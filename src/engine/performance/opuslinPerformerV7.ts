@@ -782,6 +782,15 @@ export function commitStreamingWindowPred12V7(
   }
 }
 
+export interface StreamingTempoAnchor {
+  medLt: number;
+  natScale: number;
+  evenScale: number;
+  exprScale: number;
+  /** Exclusive note index whose prefix timing stays bit-exact across streaming patches. */
+  lockEndNote: number;
+}
+
 /**
  * OpuslinRubato v7 True-Physics 12-Channel Performance Decoder:
  *   - Piece-centered macro-preserving rubato (preserves 4–16 bar climax arcs & Chopin Op.25/1 stretches)
@@ -798,7 +807,8 @@ export function decodeOpuslinV7Performance(
   barFeatures80?: Float32Array,
   nBars = 0,
   styleId = 0,
-): { performance: Performance; writtenDurArr: Float64Array } {
+  streamTempoAnchor?: StreamingTempoAnchor,
+): { performance: Performance; writtenDurArr: Float64Array; tempoAnchor: StreamingTempoAnchor } {
   const notes = score.notes;
   const n = notes.length;
   const gCount = spans.length;
@@ -872,8 +882,13 @@ export function decodeOpuslinV7Performance(
   }
 
   // Piece-centered macro-preserving rubato (preserves full 4–16 bar arcs & climax stretches!)
-  const ltSorted = Float64Array.from(gLogTempo).sort();
-  const medLt = gCount > 0 ? ltSorted[gCount >> 1] : 0;
+  // During progressive streaming, lock Window 0's `medLt` and prefix `natScale` so already-playing
+  // opening bars never drift by even 0.1 ms when later windows complete (zero cursor jump / WAAPI reset!).
+  const medLt = streamTempoAnchor
+    ? streamTempoAnchor.medLt
+    : gCount > 0
+      ? Float64Array.from(gLogTempo).sort()[gCount >> 1]
+      : 0;
   const gStretch = new Float64Array(gCount);
   const gExpressiveStretch = new Float64Array(gCount);
   for (let g = 0; g < gCount; g++) {
@@ -926,12 +941,66 @@ export function decodeOpuslinV7Performance(
   const exprScale = expr > 0 ? targetTotal / expr : 1;
   const leadIn = 0.5;
   const tempo: TempoAnchor[] = [];
-  for (let g = 0; g < gCount; g++) {
-    gTimeNat[g] = leadIn + gTimeNat[g] * natScale;
-    gTimeEven[g] = leadIn + gTimeEven[g] * evenScale;
-    gTimeExpr[g] = leadIn + gTimeExpr[g] * exprScale;
-    tempo.push([gTimeNat[g], gTimeEven[g], gTimeExpr[g]]);
+  let lockGroup = -1;
+  let prefixNatScale = natScale;
+  let tailNatScale = natScale;
+  if (streamTempoAnchor && gCount > 0) {
+    const lockNoteLim = Math.max(0, Math.min(n, streamTempoAnchor.lockEndNote));
+    for (let g = 0; g < gCount; g++) {
+      if (spans[g][1] <= lockNoteLim) lockGroup = g;
+      else break;
+    }
+    prefixNatScale = streamTempoAnchor.natScale;
+    const prefixEvenScale = streamTempoAnchor.evenScale;
+    const prefixExprScale = streamTempoAnchor.exprScale;
+    const rawLockNat = lockGroup >= 0 ? gTimeNat[lockGroup] : 0;
+    const rawLockEven = lockGroup >= 0 ? gTimeEven[lockGroup] : 0;
+    const rawLockExpr = lockGroup >= 0 ? gTimeExpr[lockGroup] : 0;
+    const scaledLockNat = rawLockNat * prefixNatScale;
+    const scaledLockEven = rawLockEven * prefixEvenScale;
+    const scaledLockExpr = rawLockExpr * prefixExprScale;
+    const tailRawNat = nat - rawLockNat;
+    const tailRawEven = even - rawLockEven;
+    const tailRawExpr = expr - rawLockExpr;
+    tailNatScale =
+      tailRawNat > 1e-4
+        ? clamp((targetTotal - scaledLockNat) / tailRawNat, prefixNatScale * 0.88, prefixNatScale * 1.12)
+        : prefixNatScale;
+    const tailEvenScale =
+      tailRawEven > 1e-4
+        ? clamp((targetTotal - scaledLockEven) / tailRawEven, prefixEvenScale * 0.88, prefixEvenScale * 1.12)
+        : prefixEvenScale;
+    const tailExprScale =
+      tailRawExpr > 1e-4
+        ? clamp((targetTotal - scaledLockExpr) / tailRawExpr, prefixExprScale * 0.88, prefixExprScale * 1.12)
+        : prefixExprScale;
+    for (let g = 0; g < gCount; g++) {
+      if (g <= lockGroup) {
+        gTimeNat[g] = leadIn + gTimeNat[g] * prefixNatScale;
+        gTimeEven[g] = leadIn + gTimeEven[g] * prefixEvenScale;
+        gTimeExpr[g] = leadIn + gTimeExpr[g] * prefixExprScale;
+      } else {
+        gTimeNat[g] = leadIn + scaledLockNat + (gTimeNat[g] - rawLockNat) * tailNatScale;
+        gTimeEven[g] = leadIn + scaledLockEven + (gTimeEven[g] - rawLockEven) * tailEvenScale;
+        gTimeExpr[g] = leadIn + scaledLockExpr + (gTimeExpr[g] - rawLockExpr) * tailExprScale;
+      }
+      tempo.push([gTimeNat[g], gTimeEven[g], gTimeExpr[g]]);
+    }
+  } else {
+    for (let g = 0; g < gCount; g++) {
+      gTimeNat[g] = leadIn + gTimeNat[g] * natScale;
+      gTimeEven[g] = leadIn + gTimeEven[g] * evenScale;
+      gTimeExpr[g] = leadIn + gTimeExpr[g] * exprScale;
+      tempo.push([gTimeNat[g], gTimeEven[g], gTimeExpr[g]]);
+    }
   }
+  const tempoAnchor: StreamingTempoAnchor = streamTempoAnchor ?? {
+    medLt,
+    natScale,
+    evenScale,
+    exprScale,
+    lockEndNote: 0,
+  };
 
   // Same-voice & per-hand onset gaps for independent singing voice timing under busy arpeggios!
   const prevLead = new Float64Array(gCount);
@@ -995,7 +1064,8 @@ export function decodeOpuslinV7Performance(
 
   for (let g = 0; g < gCount; g++) {
     const [s, e] = spans[g];
-    const localSpq = gRefSpq[g] * gStretch[g] * natScale;
+    const groupNatScale = lockGroup >= 0 ? (g <= lockGroup ? prefixNatScale : tailNatScale) : natScale;
+    const localSpq = gRefSpq[g] * gStretch[g] * groupNatScale;
     const baseT = gTimeNat[g];
     const nextGap = g + 1 < gCount ? Math.max(0.02, gTimeNat[g + 1] - baseT) : 1.0;
     const isArpChord = e - s >= 2 && (features128[s * F + 80] > 0.5 || Math.abs(features128[s * F + 68]) > 0.5);
@@ -1258,6 +1328,7 @@ export function decodeOpuslinV7Performance(
       ...(ornamentContext ? { ornamentContext } : {}),
     },
     writtenDurArr,
+    tempoAnchor,
   };
 }
 
@@ -1540,6 +1611,7 @@ export async function opuslinPerformerV7(
   const accum = new Float32Array(n * OPUSLIN_V7_TARGET_DIM);
   const weightSum = new Float32Array(n);
   let activeTempoBias = 0.0;
+  let streamTempoAnchor: StreamingTempoAnchor | undefined;
 
   try {
     // 1. Level-1 Whole-Piece Bar Macro
@@ -1588,8 +1660,12 @@ export async function opuslinPerformerV7(
 
     const completedWins = new Map<number, Float32Array>();
     let committedCount = 0;
+    let lastEmittedWIdx = -1;
 
     const drainCommitted = () => {
+      let lastWIdx = -1;
+      let lastStart = 0;
+      let lastEnd = 0;
       while (completedWins.has(committedCount)) {
         const wIdx = committedCount;
         const winPred12 = completedWins.get(wIdx)!;
@@ -1599,14 +1675,9 @@ export async function opuslinPerformerV7(
         if (isStreaming) {
           const ovLen = wIdx > 0 ? Math.min(L, windows[wIdx - 1][1] - start) : 0;
           commitStreamingWindowPred12V7(accum, weightSum, winPred12, start, L, ovLen);
-          if (wIdx < windows.length - 1 && options.onPartial) {
-            const partialPred = buildStreamingPartialPred12V7(accum, weightSum, end, n, activeMacroPlan, noteBarIdx, nBars);
-            const { performance: pPerf, writtenDurArr: pDur } = decodeOpuslinV7Performance(
-              score, partialPred, spans, features, activeTempoBias, barFeatures, nBars, styleId,
-            );
-            const safePrefixNotes = wIdx === 0 ? end : start;
-            options.onPartial(Object.assign(pPerf, { _pred12: partialPred, _writtenDurArr: pDur }), wIdx + 1, windows.length, safePrefixNotes);
-          }
+          lastWIdx = wIdx;
+          lastStart = start;
+          lastEnd = end;
         } else {
           const ovLeft = wIdx > 0 ? Math.min(L, windows[wIdx - 1][1] - start) : 0;
           const ovRight = wIdx + 1 < windows.length ? Math.min(L, end - windows[wIdx + 1][0]) : 0;
@@ -1625,6 +1696,23 @@ export async function opuslinPerformerV7(
           }
         }
         committedCount++;
+      }
+      // Emit AT MOST ONE partial update per drain burst (and pace intermediate updates to every 2 windows
+      // after Window 1) so parallel WASM helper completions never flood the main thread!
+      if (isStreaming && lastWIdx >= 0 && lastWIdx < windows.length - 1 && options.onPartial) {
+        const shouldEmit = lastWIdx === 0 || lastWIdx === 1 || lastWIdx - lastEmittedWIdx >= 2;
+        if (shouldEmit) {
+          lastEmittedWIdx = lastWIdx;
+          const partialPred = buildStreamingPartialPred12V7(accum, weightSum, lastEnd, n, activeMacroPlan, noteBarIdx, nBars);
+          const { performance: pPerf, writtenDurArr: pDur, tempoAnchor } = decodeOpuslinV7Performance(
+            score, partialPred, spans, features, activeTempoBias, barFeatures, nBars, styleId, streamTempoAnchor,
+          );
+          if (!streamTempoAnchor && lastWIdx === 0) {
+            streamTempoAnchor = { ...tempoAnchor, lockEndNote: lastEnd };
+          }
+          const safePrefixNotes = lastWIdx === 0 ? lastEnd : lastStart;
+          options.onPartial(Object.assign(pPerf, { _pred12: partialPred, _writtenDurArr: pDur }), lastWIdx + 1, windows.length, safePrefixNotes);
+        }
       }
     };
 
@@ -1894,7 +1982,7 @@ export async function opuslinPerformerV7(
   }
 
   const { performance, writtenDurArr } = decodeOpuslinV7Performance(
-    score, accum, spans, features, activeTempoBias, barFeatures, nBars, styleId,
+    score, accum, spans, features, activeTempoBias, barFeatures, nBars, styleId, streamTempoAnchor,
   );
   return Object.assign(performance, { _pred12: accum, _writtenDurArr: writtenDurArr });
 }

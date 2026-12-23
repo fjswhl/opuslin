@@ -159,4 +159,38 @@ describe('OpuslinRubato v7 feature extraction, 6-edge graph, decoder guards & We
     const partial = buildStreamingPartialPred12V7(committed, wSum, 6, 12, null, new Int16Array(12), 0);
     expect(partial.every(Number.isFinite)).toBe(true);
   });
+
+  it('locks opening prefix timestamps bit-exact across streaming partial updates via StreamingTempoAnchor', () => {
+    const score = makeScoreV7();
+    const ext = extractOpuslinV7Features(score);
+    const predPartial = new Float32Array(32 * OPUSLIN_V7_TARGET_DIM);
+    const predFinal = new Float32Array(32 * OPUSLIN_V7_TARGET_DIM);
+    for (let i = 0; i < 32; i++) {
+      const off = i * OPUSLIN_V7_TARGET_DIM;
+      // Prefix [0..16) identical in partial & final; tail [16..32) dramatically slower in final!
+      const isTail = i >= 16;
+      predPartial[off + 0] = 0.1;
+      predPartial[off + 1] = isTail ? 0.0 : (i % 4) * 0.05;
+      predFinal[off + 0] = 0.1;
+      predFinal[off + 1] = isTail ? -0.45 : (i % 4) * 0.05;
+    }
+
+    const r0 = decodeOpuslinV7Performance(
+      score, predPartial, ext.spans, ext.features, 0, ext.barFeatures, ext.nBars, 0,
+    );
+    const anchor = { ...r0.tempoAnchor, lockEndNote: 16 };
+    const rFinal = decodeOpuslinV7Performance(
+      score, predFinal, ext.spans, ext.features, 0, ext.barFeatures, ext.nBars, 0, anchor,
+    );
+
+    // Every note in the immutable prefix [0..14] must have 0.000 ms timestamp drift!
+    for (let i = 0; i < 14; i++) {
+      expect(rFinal.performance.notes[i].s).toBeCloseTo(r0.performance.notes[i].s, 6);
+      expect(rFinal.performance.notes[i].d).toBeCloseTo(r0.performance.notes[i].d, 6);
+    }
+    // Tail timestamps must stay strictly monotonic and finite
+    for (let i = 1; i < 32; i++) {
+      expect(rFinal.performance.notes[i].s).toBeGreaterThanOrEqual(rFinal.performance.notes[i - 1].s);
+    }
+  });
 });
