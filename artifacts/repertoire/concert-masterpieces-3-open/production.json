@@ -1,0 +1,361 @@
+{
+  "origin": "https://opuslin.uk",
+  "verifiedAt": "2026-12-23",
+  "batch": "6c",
+  "r2UploadRun": "51330548540",
+  "deployRun": "51330510314",
+  "commit": "5425eba",
+  "mergeCommit": "9b4d3e5",
+  "apiAndR2": {
+    "expected": 26,
+    "verified": 26,
+    "failed": [],
+    "totalBytes": 262173,
+    "scores": [
+      {
+        "id": "burgmuller_op109_01",
+        "bytes": null,
+        "sha256": "5b9100136a785679b1c48e170da51779582b96b9620802ab03d647a11d52f638",
+        "url": "/api/catalog/files/5b9100136a785679b1c48e170da51779582b96b9620802ab03d647a11d52f638.ly"
+      },
+      {
+        "id": "burgmuller_op109_02",
+        "bytes": null,
+        "sha256": "52c2cc31cb486fc8af76e0ca99bff8a0f0b7c5d34ebab489b40a959ff8c83970",
+        "url": "/api/catalog/files/52c2cc31cb486fc8af76e0ca99bff8a0f0b7c5d34ebab489b40a959ff8c83970.ly"
+      },
+      {
+        "id": "burgmuller_op109_03",
+        "bytes": null,
+        "sha256": "458879bd68d35e91e0d617bf69fcd17441081d8ed3ce30a4ad1fd7d43ee48dab",
+        "url": "/api/catalog/files/458879bd68d35e91e0d617bf69fcd17441081d8ed3ce30a4ad1fd7d43ee48dab.ly"
+      },
+      {
+        "id": "burgmuller_op109_04",
+        "bytes": null,
+        "sha256": "889a62f0b32d89d7cecb4619a84cb600b566a5e2ddced1ccd420f5e19f30e4e2",
+        "url": "/api/catalog/files/889a62f0b32d89d7cecb4619a84cb600b566a5e2ddced1ccd420f5e19f30e4e2.ly"
+      },
+      {
+        "id": "burgmuller_op109_05",
+        "bytes": null,
+        "sha256": "5ed3f1dcc91d5a14aab9db53a254c7a88e155ee584cf1dbe8b19e62136bcfe3c",
+        "url": "/api/catalog/files/5ed3f1dcc91d5a14aab9db53a254c7a88e155ee584cf1dbe8b19e62136bcfe3c.ly"
+      },
+      {
+        "id": "burgmuller_op109_06",
+        "bytes": null,
+        "sha256": "8c5e87d00523f14e6383aa2b6fd106cf09d8fe4a4ed1e44b0f0bcc3c58c28543",
+        "url": "/api/catalog/files/8c5e87d00523f14e6383aa2b6fd106cf09d8fe4a4ed1e44b0f0bcc3c58c28543.ly"
+      },
+      {
+        "id": "burgmuller_op109_07",
+        "bytes": null,
+        "sha256": "badb582792b2f10a0ff708336c751ed02d2e527f1f782a4b152f07eb2ad42b8c",
+        "url": "/api/catalog/files/badb582792b2f10a0ff708336c751ed02d2e527f1f782a4b152f07eb2ad42b8c.ly"
+      },
+      {
+        "id": "burgmuller_op109_09",
+        "bytes": null,
+        "sha256": "634fb6e6f5e38018903ed624199acc04aeefc676ded59e9f2a9a9af2e9b4e44c",
+        "url": "/api/catalog/files/634fb6e6f5e38018903ed624199acc04aeefc676ded59e9f2a9a9af2e9b4e44c.ly"
+      },
+      {
+        "id": "burgmuller_op109_10",
+        "bytes": null,
+        "sha256": "dbde1e1de2e98c0c417f40bb893c24b0e2129a59e2df8bc6f69d73d032789625",
+        "url": "/api/catalog/files/dbde1e1de2e98c0c417f40bb893c24b0e2129a59e2df8bc6f69d73d032789625.ly"
+      },
+      {
+        "id": "burgmuller_op109_11",
+        "bytes": null,
+        "sha256": "d9bfee732188f1662aa7022021df701d31eaf2dd196adb7c53331b6430df1b92",
+        "url": "/api/catalog/files/d9bfee732188f1662aa7022021df701d31eaf2dd196adb7c53331b6430df1b92.ly"
+      },
+      {
+        "id": "burgmuller_op109_12",
+        "bytes": null,
+        "sha256": "50ea8ac7b60a27230920f098116ba4e5ef8400099ef50c360295c6ae2af997fd",
+        "url": "/api/catalog/files/50ea8ac7b60a27230920f098116ba4e5ef8400099ef50c360295c6ae2af997fd.ly"
+      },
+      {
+        "id": "burgmuller_op109_13",
+        "bytes": null,
+        "sha256": "e75adfc0e13c8affc9c9c1882015271485f92fed9a117fa1b33cf090d594d157",
+        "url": "/api/catalog/files/e75adfc0e13c8affc9c9c1882015271485f92fed9a117fa1b33cf090d594d157.ly"
+      },
+      {
+        "id": "burgmuller_op109_14",
+        "bytes": null,
+        "sha256": "60daa87414383f2016ba84147617311d10522675ba939cab0c332847d5ad2b10",
+        "url": "/api/catalog/files/60daa87414383f2016ba84147617311d10522675ba939cab0c332847d5ad2b10.ly"
+      },
+      {
+        "id": "burgmuller_op109_15",
+        "bytes": null,
+        "sha256": "57087dd363863cc2c8d032786231e0e9c9853dadb17b942ce5bca7e98873466d",
+        "url": "/api/catalog/files/57087dd363863cc2c8d032786231e0e9c9853dadb17b942ce5bca7e98873466d.ly"
+      },
+      {
+        "id": "burgmuller_op109_16",
+        "bytes": null,
+        "sha256": "08e84682b3e9e5523a02045c6c3ce55e6ec1bc148b865335476494bae2603166",
+        "url": "/api/catalog/files/08e84682b3e9e5523a02045c6c3ce55e6ec1bc148b865335476494bae2603166.ly"
+      },
+      {
+        "id": "burgmuller_op109_17",
+        "bytes": null,
+        "sha256": "efbd09b2f650410abacd3b40be151af34eb348d693390827a98597063ef92b5b",
+        "url": "/api/catalog/files/efbd09b2f650410abacd3b40be151af34eb348d693390827a98597063ef92b5b.ly"
+      },
+      {
+        "id": "burgmuller_op109_18",
+        "bytes": null,
+        "sha256": "cbd6d00f7913eb833b9074eecb6729d0b875bed822c8eb12a0de74b67ad99c64",
+        "url": "/api/catalog/files/cbd6d00f7913eb833b9074eecb6729d0b875bed822c8eb12a0de74b67ad99c64.ly"
+      },
+      {
+        "id": "schumann_op82_1",
+        "bytes": null,
+        "sha256": "b0a5d780bec4404c5def07c7fde8c4181cfad2ed9cd09a7663b4aa6aefbb1698",
+        "url": "/api/catalog/files/b0a5d780bec4404c5def07c7fde8c4181cfad2ed9cd09a7663b4aa6aefbb1698.ly"
+      },
+      {
+        "id": "schumann_op82_2",
+        "bytes": null,
+        "sha256": "5419e930ba160e00137aeb918db0a7fd54494c6aa8ce5991a7764107aed91360",
+        "url": "/api/catalog/files/5419e930ba160e00137aeb918db0a7fd54494c6aa8ce5991a7764107aed91360.ly"
+      },
+      {
+        "id": "schumann_op82_3",
+        "bytes": null,
+        "sha256": "3464ffc2c974c989476ce2cbc65c83051a76f51c9d5333dd441fbdc6bb59eac1",
+        "url": "/api/catalog/files/3464ffc2c974c989476ce2cbc65c83051a76f51c9d5333dd441fbdc6bb59eac1.ly"
+      },
+      {
+        "id": "schumann_op82_4",
+        "bytes": null,
+        "sha256": "017d478073ab5397148d3fa4b56d15f7757ca46a4cfc4b459cffeda65bbb3a62",
+        "url": "/api/catalog/files/017d478073ab5397148d3fa4b56d15f7757ca46a4cfc4b459cffeda65bbb3a62.ly"
+      },
+      {
+        "id": "schumann_op82_5",
+        "bytes": null,
+        "sha256": "2417b83e998ee1d79d91cee3d2e707cf7539ee1c8f654bb16fab7580bef23721",
+        "url": "/api/catalog/files/2417b83e998ee1d79d91cee3d2e707cf7539ee1c8f654bb16fab7580bef23721.ly"
+      },
+      {
+        "id": "schumann_op82_6",
+        "bytes": null,
+        "sha256": "f3b9b8efc4c25f97d116d50021de5ae1839666092d65f09eaf7fbd953605e61d",
+        "url": "/api/catalog/files/f3b9b8efc4c25f97d116d50021de5ae1839666092d65f09eaf7fbd953605e61d.ly"
+      },
+      {
+        "id": "schumann_op82_7",
+        "bytes": null,
+        "sha256": "58816179f81f89b66da519f7fbec0289009512599ef245b68d53687ef19dcda4",
+        "url": "/api/catalog/files/58816179f81f89b66da519f7fbec0289009512599ef245b68d53687ef19dcda4.ly"
+      },
+      {
+        "id": "schumann_op82_8",
+        "bytes": null,
+        "sha256": "a3841bb9b75caf9afe97e89be9cbc8d3b4c5cac5e6605a09504177b90122ba8c",
+        "url": "/api/catalog/files/a3841bb9b75caf9afe97e89be9cbc8d3b4c5cac5e6605a09504177b90122ba8c.ly"
+      },
+      {
+        "id": "schumann_op82_9",
+        "bytes": null,
+        "sha256": "2fa66f25d47e454137f9ba52bd8d14eb4527b927654b74939e04266a48f68d1c",
+        "url": "/api/catalog/files/2fa66f25d47e454137f9ba52bd8d14eb4527b927654b74939e04266a48f68d1c.ly"
+      }
+    ]
+  },
+  "liveSite": {
+    "searches": {
+      "布格缪勒 109": {
+        "expectHref": "/albums/burgmuller-a7a1f46bd002",
+        "found": true
+      },
+      "舒曼 森林情景": {
+        "expectHref": "/albums/schumann-df8cdd3a47c3",
+        "found": true
+      },
+      "先知鸟": {
+        "expectHref": "/albums/schumann-df8cdd3a47c3",
+        "found": true
+      },
+      "纺车歌": {
+        "expectHref": "/albums/burgmuller-a7a1f46bd002",
+        "found": true
+      },
+      "布格缪勒 105": {
+        "expectHref": "/albums/burgmuller-2a46072f0f3f",
+        "found": true
+      },
+      "舒曼 蝴蝶": {
+        "expectHref": "/albums/schumann-0f34341941d4",
+        "found": true
+      },
+      "春之歌": {
+        "expectHref": "/albums/burgmuller-2a46072f0f3f",
+        "found": true
+      },
+      "鬼火": {
+        "expectHref": "/albums/burgmuller-2a46072f0f3f",
+        "found": true
+      }
+    },
+    "worksSearches": {
+      "祖父舞": {
+        "found": true
+      }
+    },
+    "albums": {
+      "burgmuller-a7a1f46bd002": {
+        "h1": "十八首练习曲 · Op. 109",
+        "composer": "布格缪勒",
+        "tracks": 18,
+        "gaps": 0,
+        "expected": 18,
+        "ok": true
+      },
+      "schumann-df8cdd3a47c3": {
+        "h1": "森林情景 · Op. 82",
+        "composer": "舒曼",
+        "tracks": 9,
+        "gaps": 0,
+        "expected": 9,
+        "ok": true
+      },
+      "burgmuller-2a46072f0f3f": {
+        "h1": "十二首辉煌旋律练习曲 · Op. 105",
+        "composer": "布格缪勒",
+        "tracks": 12,
+        "gaps": 0,
+        "expected": 12,
+        "ok": true
+      },
+      "schumann-0f34341941d4": {
+        "h1": "蝴蝶 · Op. 2",
+        "composer": "舒曼",
+        "tracks": 12,
+        "gaps": 0,
+        "expected": 12,
+        "ok": true
+      },
+      "burgmuller-etudes": {
+        "h1": "55 首经典练习曲（三套全集）",
+        "composer": "布格缪勒",
+        "tracks": 55,
+        "gaps": 0,
+        "expected": 55,
+        "ok": true
+      }
+    },
+    "viewports": {
+      "mobile-390:burgmuller109": {
+        "sw": 390,
+        "iw": 390,
+        "noOverflow": true
+      },
+      "mobile-390:schumann82": {
+        "sw": 390,
+        "iw": 390,
+        "noOverflow": true
+      },
+      "mobile-390:burgmuller105": {
+        "sw": 390,
+        "iw": 390,
+        "noOverflow": true
+      },
+      "mobile-390:schumann2": {
+        "sw": 390,
+        "iw": 390,
+        "noOverflow": true
+      },
+      "mobile-390:trilogy55": {
+        "sw": 390,
+        "iw": 390,
+        "noOverflow": true
+      },
+      "mobile-320:burgmuller109": {
+        "sw": 320,
+        "iw": 320,
+        "noOverflow": true
+      },
+      "mobile-320:schumann82": {
+        "sw": 320,
+        "iw": 320,
+        "noOverflow": true
+      },
+      "mobile-320:burgmuller105": {
+        "sw": 320,
+        "iw": 320,
+        "noOverflow": true
+      },
+      "mobile-320:schumann2": {
+        "sw": 320,
+        "iw": 320,
+        "noOverflow": true
+      },
+      "mobile-320:trilogy55": {
+        "sw": 320,
+        "iw": 320,
+        "noOverflow": true
+      }
+    },
+    "livePlayback": {
+      "burgmuller_op109_01": {
+        "ok": true,
+        "scoreSvgs": 5,
+        "primitives": 128,
+        "times": [
+          "01:22",
+          "00:00",
+          "01:22"
+        ],
+        "path": "/editor/burgmuller_op109_01",
+        "loading": ""
+      },
+      "schumann_op82_7": {
+        "ok": true,
+        "scoreSvgs": 5,
+        "primitives": 110,
+        "times": [
+          "02:39",
+          "00:00",
+          "02:39"
+        ],
+        "path": "/editor/schumann_op82_7",
+        "loading": ""
+      },
+      "burgmuller_op105_01": {
+        "ok": true,
+        "scoreSvgs": 5,
+        "primitives": 109,
+        "times": [
+          "02:03",
+          "00:00",
+          "02:03"
+        ],
+        "path": "/editor/burgmuller_op105_01",
+        "loading": ""
+      },
+      "schumann_op2_12": {
+        "ok": true,
+        "scoreSvgs": 5,
+        "primitives": 109,
+        "times": [
+          "03:03",
+          "00:00",
+          "03:03"
+        ],
+        "path": "/editor/schumann_op2_12",
+        "loading": ""
+      }
+    }
+  },
+  "consoleErrors": [],
+  "pageErrors": [],
+  "ok": true
+}
