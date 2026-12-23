@@ -10,6 +10,12 @@ import { lilypondWasm } from './scripts/lilypond-wasm.mjs';
 import { licenses } from './scripts/licenses.mjs';
 import { earlyHints } from './scripts/early-hints.ts';
 import { isAppRoute } from './src/appRoutes.ts';
+import {
+  isValidPlaylistCategory,
+  PLAYLIST_ID_PATTERN,
+  querySeedPlaylistDetail,
+  querySeedPlaylistsList,
+} from './worker/playlists.ts';
 
 // Support History API routes containing dots (e.g. /composers/C.%20P.%20E.%20Bach)
 // in Vite dev and preview servers without intercepting static pages or missing assets.
@@ -39,8 +45,99 @@ function spaRoutes() {
   };
 }
 
+// Local preview/dev middleware mirroring worker/catalog.ts /api/catalog/playlists*
+// so `vite preview` and Playwright E2E exercise the real HTTP contract without bundling
+// playlists.json into the browser build. Production traffic is served from Cloudflare D1.
+function previewPlaylistsApi() {
+  type Req = { method?: string; url?: string };
+  type Res = {
+    statusCode: number;
+    setHeader(name: string, value: string): void;
+    end(body?: string): void;
+  };
+  const handler = (req: Req, res: Res, next: () => void) => {
+    if (!req.url) return next();
+    const parsed = new URL(req.url, 'http://localhost');
+    if (
+      parsed.pathname !== '/api/catalog/playlists' &&
+      !parsed.pathname.startsWith('/api/catalog/playlists/')
+    ) {
+      return next();
+    }
+    const method = (req.method || 'GET').toUpperCase();
+    if (method !== 'GET' && method !== 'HEAD') {
+      res.statusCode = 405;
+      res.setHeader('Allow', 'GET, HEAD');
+      res.end();
+      return;
+    }
+    const sendJson = (status: number, body?: unknown) => {
+      res.statusCode = status;
+      res.setHeader('Content-Type', 'application/json; charset=utf-8');
+      res.setHeader('Cache-Control', 'public, max-age=60, s-maxage=300, stale-while-revalidate=3600');
+      res.setHeader('X-Content-Type-Options', 'nosniff');
+      res.end(method === 'HEAD' || body === undefined ? undefined : JSON.stringify(body));
+    };
+
+    if (parsed.pathname === '/api/catalog/playlists') {
+      const featuredParam = parsed.searchParams.get('featured');
+      if (featuredParam !== null && featuredParam !== '1' && featuredParam !== '0') {
+        res.statusCode = 400;
+        res.end('Invalid catalog query');
+        return;
+      }
+      const category = parsed.searchParams.get('category');
+      if (category !== null && !isValidPlaylistCategory(category)) {
+        res.statusCode = 400;
+        res.end('Invalid catalog query');
+        return;
+      }
+      const q = parsed.searchParams.get('q')?.trim() ?? '';
+      if (q.length > 100) {
+        res.statusCode = 400;
+        res.end('Invalid catalog query');
+        return;
+      }
+      sendJson(
+        200,
+        querySeedPlaylistsList({
+          featured: featuredParam === '1',
+          category: category ?? undefined,
+          q: q || undefined,
+        }),
+      );
+      return;
+    }
+
+    const id = parsed.pathname.slice('/api/catalog/playlists/'.length);
+    if (!PLAYLIST_ID_PATTERN.test(id)) {
+      res.statusCode = 404;
+      res.end('Not found');
+      return;
+    }
+    const detail = querySeedPlaylistDetail(id);
+    if (!detail) {
+      res.statusCode = 404;
+      res.end('Not found');
+      return;
+    }
+    sendJson(200, detail);
+  };
+  return {
+    name: 'opuslin-preview-playlists-api',
+    configureServer(server: { middlewares: { use: (fn: typeof handler) => void } }) {
+      if (!process.env.PIANORA_CATALOG_ORIGIN) {
+        server.middlewares.use(handler);
+      }
+    },
+    configurePreviewServer(server: { middlewares: { use: (fn: typeof handler) => void } }) {
+      server.middlewares.use(handler);
+    },
+  };
+}
+
 export default defineConfig({
-  plugins: [spaRoutes(), react(), tailwindcss(), lilypondWasm(), licenses(), listeningPages(), offlineDictionaries(), opuslinPwa(), earlyHints()],
+  plugins: [spaRoutes(), previewPlaylistsApi(), react(), tailwindcss(), lilypondWasm(), licenses(), listeningPages(), offlineDictionaries(), opuslinPwa(), earlyHints()],
   resolve: {
     alias: { '@': fileURLToPath(new URL('./src', import.meta.url)) },
   },

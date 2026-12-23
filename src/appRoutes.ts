@@ -16,11 +16,12 @@ const ERA_GROUP = BROWSE_ERA_IDS.join('|');
 
 export const APP_ROUTE_PATTERNS: readonly RegExp[] = [
   /^\/(?:index\.html|library\/?)?$/,
-  /^\/(?:picks|works|albums|composers|records|profile|about|transcribe|identify|editor|studio|stand|listen)\/?$/,
+  /^\/(?:picks|works|albums|composers|playlists|records|profile|about|transcribe|identify|editor|studio|stand|listen)\/?$/,
   new RegExp(`^\\/browse(?:\\/(?:scores|all|sets|themes|genres|periods|genre\\/(?:${GENRE_GROUP})|period\\/(?:${ERA_GROUP})))?\\/?$`),
   /^\/listen\/[a-z0-9_]{1,64}\/v1\/?$/,
   /^\/works\/\d{1,10}\/?$/,
   /^\/albums\/[A-Za-z0-9_-]{1,128}\/?$/,
+  /^\/playlists\/[a-z0-9-]{1,64}\/?$/,
   /^\/composers\/[^/]+$/,
   /^\/editor\/[A-Za-z0-9_-]{1,128}\/?$/,
   /^\/studio\/[0-9a-f]{32}\/?$/,
@@ -66,7 +67,7 @@ export function canonicalPathname(pathname: string): string {
 }
 
 const LEGACY_HASH_ROOTS = new Set([
-  'library', 'browse', 'picks', 'works', 'composers', 'albums', 'records',
+  'library', 'browse', 'picks', 'works', 'composers', 'albums', 'playlists', 'records',
   'listen', 'profile', 'about', 'transcribe', 'identify', 'editor', 'studio',
   'stand', 'key',
 ]);

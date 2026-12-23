@@ -23,7 +23,7 @@ test.describe('Navigation, layout frame & performance invariants', () => {
     await expectDesignSystemControlsOnly(page);
 
     // Performance budget rule: Discover initial load must not fetch heavy secondary catalog indexes
-    const forbidden = requestedUrls.filter((u) => /(?:^|\/)(?:albums|openings)\.json(?:$|\?)/.test(u));
+    const forbidden = requestedUrls.filter((u) => /(?:^|\/)(?:albums|openings|playlists)\.json(?:$|\?)/.test(u));
     expect(forbidden, 'Discover initial load fetched forbidden heavy catalog JSON').toEqual([]);
   });
 
@@ -32,7 +32,7 @@ test.describe('Navigation, layout frame & performance invariants', () => {
     pageErrors,
   }) => {
     void pageErrors;
-    const routes = ['/browse', '/composers', '/albums', '/works', '/records', '/picks', '/about'];
+    const routes = ['/browse', '/playlists', '/composers', '/albums', '/works', '/records', '/picks', '/about'];
 
     for (const route of routes) {
       await page.goto(route);
@@ -56,6 +56,58 @@ test.describe('Navigation, layout frame & performance invariants', () => {
 
     await page.goto('/#records');
     await expect(page).toHaveURL(/\/records$/);
+  });
+
+  test('Curated preset playlists load from server API, filter by category, search, and open detail tracklists', async ({
+    page,
+    pageErrors,
+  }) => {
+    void pageErrors;
+    const playlistRequests: string[] = [];
+    page.on('request', (req) => {
+      if (req.url().includes('/api/catalog/playlists')) playlistRequests.push(req.url());
+    });
+
+    await page.goto('/');
+    await expect(page.getByRole('heading', { name: '精选播放列表' })).toBeVisible();
+    await expect(page.locator('.discover-playlist-card')).toHaveCount(6);
+    await expect
+      .poll(() => playlistRequests.some((u) => u.includes('/api/catalog/playlists?featured=1')))
+      .toBe(true);
+
+    await page.goto('/playlists');
+    await expect(page.getByRole('heading', { name: '精选播放列表' })).toBeVisible();
+    await expect(page.locator('.playlist-card')).toHaveCount(16);
+    await expectNoHorizontalOverflow(page);
+    await expectDesignSystemControlsOnly(page);
+
+    // Filter by category via server query
+    await page.getByRole('button', { name: /场景心境/ }).click();
+    await expect(page.locator('.playlist-card')).toHaveCount(6);
+
+    // Return to all and test server search + empty state reset
+    await page.getByRole('button', { name: /全部/ }).click();
+    await expect(page.locator('.playlist-card')).toHaveCount(16);
+
+    const search = page.locator('.record-search input').first();
+    if (await search.isVisible()) {
+      await search.fill('周杰伦');
+      await expect(page.locator('.playlist-card')).toHaveCount(1);
+      await search.fill('不存在的冷门关键词xyz');
+      await expect(page.getByText('暂无匹配的播放列表')).toBeVisible();
+      await page.getByRole('button', { name: '查看全部播放列表' }).click();
+      await expect(page.locator('.playlist-card')).toHaveCount(16);
+    }
+
+    await page.locator('#playlist-midnight-sleep').click();
+    await expect(page).toHaveURL(/\/playlists\/midnight-sleep$/);
+    await expect(page.getByRole('heading', { name: '深夜助眠 · 静谧夜曲' })).toBeVisible();
+    await expect(page.locator('.playlist-tracks li')).toHaveCount(16);
+    await expect
+      .poll(() => playlistRequests.some((u) => u.endsWith('/api/catalog/playlists/midnight-sleep')))
+      .toBe(true);
+    await expectNoHorizontalOverflow(page);
+    await expectDesignSystemControlsOnly(page);
   });
 
   test('Desktop overflow menu hides mobile-only duplicates already visible in wide header', async ({

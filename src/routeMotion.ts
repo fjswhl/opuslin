@@ -12,6 +12,7 @@ import {
   isAppRoute,
   legacyHashToUrl,
   navigate,
+  playlistPageId,
   sharedTake,
   standRoute,
   workPageId,
@@ -30,6 +31,7 @@ export function readRoute() {
     stand: standRoute(pathname),
     page: currentPage(pathname),
     albumId: albumPageId(pathname),
+    playlistId: playlistPageId(pathname),
     composerId: composerPageId(pathname),
     workId: workPageId(pathname),
     editorId: editorPageId(pathname),
@@ -38,12 +40,12 @@ export function readRoute() {
 }
 export type Route = ReturnType<typeof readRoute>;
 
-const order: Page[] = ['library', 'browse', 'works', 'albums', 'composers', 'records', 'transcribe'];
+const order: Page[] = ['library', 'browse', 'playlists', 'works', 'albums', 'composers', 'records', 'transcribe'];
 function depth(r: Route) {
   if (r.page === 'studio') return 3;
   if (r.page === 'editor' || r.page === 'listen') return 2;
   if (r.pathname.startsWith('/browse/')) return 1;
-  return r.albumId || r.workId || r.composerId || r.page === 'profile' || r.page === 'about' ? 1 : 0;
+  return r.albumId || r.playlistId || r.workId || r.composerId || r.page === 'profile' || r.page === 'about' ? 1 : 0;
 }
 function direction(from: Route, to: Route) {
   // The two detail pages are nested when browsing a composer's albums.

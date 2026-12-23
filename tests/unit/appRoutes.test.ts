@@ -22,6 +22,9 @@ describe('appRoutes', () => {
         '/works',
         '/albums',
         '/composers',
+        '/playlists',
+        '/playlists/classical-essentials',
+        '/playlists/midnight-sleep/',
         '/records',
         '/profile',
         '/about',
@@ -83,6 +86,8 @@ describe('appRoutes', () => {
         '/studio/0123456789ABCDEF0123456789ABCDEF', // uppercase hex disallowed
         '/listen/UPPERCASE/v1/',
         '/key/chopin_op9_2/5/dorian/invalid',
+        '/playlists/INVALID_SLUG',
+        '/playlists/a/b',
         '/composers/', // empty composer segment
       ];
       for (const path of invalidPaths) {
@@ -160,6 +165,7 @@ describe('appRoutes', () => {
       expect(legacyHashToUrl('#listen?t=42')).toBe('/listen?t=42');
       expect(legacyHashToUrl('#listen/clair_de_lune/v1?t=15')).toBe('/listen/clair_de_lune/v1/?t=15');
       expect(legacyHashToUrl('#browse/genre/nocturne?q=chopin')).toBe('/browse/genre/nocturne?q=chopin');
+      expect(legacyHashToUrl('#playlists/midnight-sleep')).toBe('/playlists/midnight-sleep');
       expect(legacyHashToUrl('#key/chopin_op9_2/-2/minor/smart?t=8')).toBe('/key/chopin_op9_2/-2/minor/smart?t=8');
     });
 

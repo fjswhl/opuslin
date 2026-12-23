@@ -1,5 +1,12 @@
+import { readFileSync } from 'node:fs';
 import * as fc from 'fast-check';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { CURATED_PLAYLISTS } from '../../catalog/curatedPlaylists';
+import {
+  buildCuratedPlaylistQueue,
+  localizePlaylistText,
+  type CuratedPlaylist,
+} from '@/components/repertoire/playlistCatalog';
 import { modes, type KeyChoice, type Mode } from '@/engine/modes';
 import {
   buildOrderedPlaylist,
@@ -228,5 +235,92 @@ describe('playlist', () => {
       expect(wrapped.nextId).not.toBe('c');
       expect(wrapped.shuffleOrder).toHaveLength(4);
     }
+  });
+});
+
+describe('curated preset playlists integrity', () => {
+  const albums = JSON.parse(readFileSync('catalog/works/albums.json', 'utf8')) as {
+    id: string;
+    tracks: { scores: [string, ...string[]][] }[];
+  }[];
+  const seed = JSON.parse(readFileSync('catalog/seed/manifest.json', 'utf8')) as {
+    scores: { id: string }[];
+  };
+  const playlists = JSON.parse(readFileSync('catalog/works/playlists.json', 'utf8')) as CuratedPlaylist[];
+  const showcase = JSON.parse(readFileSync('catalog/works/discover-showcase.json', 'utf8')) as {
+    stats: { playlists: number };
+    playlists: { id: string; trackCount: number; covers: unknown[] }[];
+  };
+
+  const validScoreIds = new Set<string>(seed.scores.map((s) => s.id));
+  for (const album of albums) {
+    for (const track of album.tracks) {
+      for (const [id] of track.scores) validScoreIds.add(id);
+    }
+  }
+
+  it('keeps playlists.json synchronized with curatedPlaylists.ts and valid catalog score IDs', () => {
+    expect(playlists.length).toBe(CURATED_PLAYLISTS.length);
+    expect(playlists.length).toBeGreaterThanOrEqual(16);
+    expect(showcase.stats.playlists).toBe(playlists.length);
+    expect(showcase.playlists.length).toBe(6);
+
+    const seenIds = new Set<string>();
+    for (const pl of playlists) {
+      expect(seenIds.has(pl.id), `duplicate playlist id ${pl.id}`).toBe(false);
+      seenIds.add(pl.id);
+      expect(pl.tracks.length).toBe(pl.trackCount);
+      expect(pl.tracks.length).toBeGreaterThanOrEqual(9);
+      expect(pl.covers).toHaveLength(3);
+      expect(pl.estimatedMinutes).toBeGreaterThanOrEqual(5);
+
+      const seenTracks = new Set<string>();
+      for (const tr of pl.tracks) {
+        expect(validScoreIds.has(tr.id), `unknown score ${tr.id} in ${pl.id}`).toBe(true);
+        expect(seenTracks.has(tr.id), `duplicate score ${tr.id} in ${pl.id}`).toBe(false);
+        seenTracks.add(tr.id);
+        expect(tr.titleZh.trim().length).toBeGreaterThan(0);
+        expect(tr.titleEn.trim().length).toBeGreaterThan(0);
+      }
+    }
+  });
+
+  it('builds valid sequential and composer-diversified shuffled queues from curated playlists', () => {
+    const essentials = playlists.find((p) => p.id === 'classical-essentials')!;
+    const ordered = buildCuratedPlaylistQueue(essentials, 'zh-CN', {
+      shuffle: false,
+      startId: essentials.tracks[2].id,
+    })!;
+    expect(ordered).not.toBeNull();
+    expect(ordered.startId).toBe(essentials.tracks[2].id);
+    expect(ordered.playback.ids).toHaveLength(essentials.tracks.length);
+    expect(ordered.playback.playlistHref).toBe('/playlists/classical-essentials');
+    expect(ordered.playback.continuous).toBe(true);
+    expect(ordered.playback.mode).toBe('sequential');
+
+    const shuffled = buildCuratedPlaylistQueue(essentials, 'en', { shuffle: true })!;
+    expect(shuffled).not.toBeNull();
+    expect(shuffled.playback.ids).toHaveLength(essentials.tracks.length);
+    expect(shuffled.playback.mode).toBe('shuffle');
+    expect(shuffled.playback.shuffleOrder).toHaveLength(essentials.tracks.length);
+  });
+
+  it('prefers server-delivered i18n copy for admin-created playlists without static frontend keys', () => {
+    const dynamicPlaylist = {
+      title: '冬夜壁炉钢琴',
+      tagline: '只存在于服务端的动态歌单',
+      description: '无需重新发布前端即可多语种展示',
+      i18n: {
+        en: { title: 'Winter Hearth Piano', tagline: 'Server-driven playlist' },
+        ja: { title: '冬の暖炉ピアノ' },
+      },
+    };
+    expect(localizePlaylistText(dynamicPlaylist, 'title', 'zh-CN')).toBe('冬夜壁炉钢琴');
+    expect(localizePlaylistText(dynamicPlaylist, 'title', 'en')).toBe('Winter Hearth Piano');
+    expect(localizePlaylistText(dynamicPlaylist, 'title', 'ja')).toBe('冬の暖炉ピアノ');
+    // Falls back to English server translation when a locale is not explicitly provided
+    expect(localizePlaylistText(dynamicPlaylist, 'title', 'de')).toBe('Winter Hearth Piano');
+    // Converts Simplified Chinese cleanly when zh-TW is not explicitly provided
+    expect(localizePlaylistText(dynamicPlaylist, 'title', 'zh-TW')).toBe('冬夜壁爐鋼琴');
   });
 });

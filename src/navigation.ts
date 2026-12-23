@@ -34,6 +34,7 @@ export const pageTitles = {
   works: '作品目录',
   composers: '作曲家',
   albums: '作品集',
+  playlists: '播放列表',
   records: '我的音乐',
   listen: '唱片播放器',
   profile: '个人中心',
@@ -46,7 +47,7 @@ export const pageTitles = {
   notFound: '找不到此页面',
 } as const;
 export type Page = keyof typeof pageTitles;
-export type ReturnPage = 'browse' | 'picks' | 'records' | 'library' | 'editor' | 'works' | 'albums' | 'composers' | 'about';
+export type ReturnPage = 'browse' | 'picks' | 'records' | 'library' | 'editor' | 'works' | 'albums' | 'composers' | 'playlists' | 'about';
 export type StandMode = 'score' | 'track' | 'record';
 
 const BROWSE_STATIC = new Set(['', 'scores', 'all', 'sets', 'themes', 'genres', 'periods']);
@@ -85,6 +86,10 @@ export function composerHref(name: string) {
   return '/composers/' + encodeURIComponent(publicComposer(name));
 }
 
+export function playlistHref(id: string) {
+  return '/playlists/' + id;
+}
+
 export function workHref(id: number, part?: number) {
   return '/works/' + id + (part ? '?part=' + part : '');
 }
@@ -119,6 +124,11 @@ export function composerPageId(pathname = location.pathname) {
 
 export function albumPageId(pathname = location.pathname) {
   const match = /^\/albums\/([A-Za-z0-9_-]{1,128})\/?$/.exec(pathname);
+  return match ? match[1] : '';
+}
+
+export function playlistPageId(pathname = location.pathname) {
+  const match = /^\/playlists\/([a-z0-9-]{1,64})\/?$/.exec(pathname);
   return match ? match[1] : '';
 }
 
@@ -172,6 +182,7 @@ export function currentPage(pathname = location.pathname): Page {
   if (browseSubpath(clean) !== null) return 'browse';
   if (workPageId(clean)) return 'works';
   if (albumPageId(clean)) return 'albums';
+  if (playlistPageId(clean)) return 'playlists';
   if (composerPageId(clean)) return 'composers';
   const segment = clean.slice(1);
   if (segment !== 'notFound' && segment !== 'listen' && Object.hasOwn(pageTitles, segment)) {

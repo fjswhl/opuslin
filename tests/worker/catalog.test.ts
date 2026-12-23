@@ -188,4 +188,175 @@ describe('worker/catalog & discovery (SQLite D1 + R2 integration)', () => {
       (await catalogApi(new Request(`https://opuslin.uk/api/catalog/files/${hashLy}.html`), env, ctx)).status,
     ).toBe(404);
   });
+
+  it('serves curated playlists from D1 with filtering, search, related items, and admin draft/trigger support', async () => {
+    const env = { CATALOG: catalogDb, BIG_FILES: bigFiles };
+    const ctx = createExecutionContext();
+
+    // 1. Seeded D1 list returns all 16 published playlists with live category counts and 5m edge cache
+    const listResp = await catalogApi(new Request('https://opuslin.uk/api/catalog/playlists'), env, ctx);
+    expect(listResp.status).toBe(200);
+    expect(listResp.headers.get('cache-control')).toContain('s-maxage=300');
+    const listBody = (await listResp.json()) as {
+      items: { id: string; category: string; featured: boolean; i18n: Record<string, { title?: string }> }[];
+      total: number;
+      filteredTotal: number;
+      categories: { id: string; count: number }[];
+      uniqueTracks: number;
+      source: 'd1' | 'seed';
+    };
+    expect(listBody.source).toBe('d1');
+    expect(listBody.total).toBe(16);
+    expect(listBody.filteredTotal).toBe(16);
+    expect(listBody.items).toHaveLength(16);
+    expect(listBody.uniqueTracks).toBeGreaterThanOrEqual(200);
+    expect(listBody.categories).toEqual([
+      { id: 'essentials', count: 4 },
+      { id: 'mood', count: 6 },
+      { id: 'style', count: 4 },
+      { id: 'learning', count: 2 },
+    ]);
+
+    // 2. Featured filter returns 6 featured items while preserving total=16
+    const featuredResp = await catalogApi(
+      new Request('https://opuslin.uk/api/catalog/playlists?featured=1'),
+      env,
+      ctx,
+    );
+    expect(featuredResp.status).toBe(200);
+    const featuredBody = (await featuredResp.json()) as typeof listBody;
+    expect(featuredBody.items).toHaveLength(6);
+    expect(featuredBody.items.every((p) => p.featured)).toBe(true);
+    expect(featuredBody.total).toBe(16);
+
+    // 3. Category filter and multilingual/track search (e.g., 周杰伦 -> mandopop-piano)
+    const moodResp = await catalogApi(
+      new Request('https://opuslin.uk/api/catalog/playlists?category=mood'),
+      env,
+      ctx,
+    );
+    expect(((await moodResp.json()) as typeof listBody).items).toHaveLength(6);
+
+    const searchResp = await catalogApi(
+      new Request('https://opuslin.uk/api/catalog/playlists?q=' + encodeURIComponent('周杰伦')),
+      env,
+      ctx,
+    );
+    const searchBody = (await searchResp.json()) as typeof listBody;
+    expect(searchBody.items.map((p) => p.id)).toEqual(['mandopop-piano']);
+
+    // 4. Single playlist detail includes ordered tracks, i18n, and 3 related playlists
+    const detailResp = await catalogApi(
+      new Request('https://opuslin.uk/api/catalog/playlists/midnight-sleep'),
+      env,
+      ctx,
+    );
+    expect(detailResp.status).toBe(200);
+    const detail = (await detailResp.json()) as {
+      id: string;
+      description: string;
+      i18n: Record<string, { title?: string; description?: string }>;
+      tracks: { id: string; composer: string }[];
+      related: { id: string }[];
+    };
+    expect(detail.id).toBe('midnight-sleep');
+    expect(detail.tracks).toHaveLength(16);
+    expect(detail.related).toHaveLength(3);
+    expect(detail.related.every((r) => r.id !== 'midnight-sleep')).toBe(true);
+    expect(detail.i18n.en?.title).toBe('Midnight Sleep & Nocturnes');
+
+    // 5. Invalid params -> 400, missing slug -> 404, POST -> 405
+    expect(
+      (await catalogApi(new Request('https://opuslin.uk/api/catalog/playlists?featured=9'), env, ctx)).status,
+    ).toBe(400);
+    expect(
+      (await catalogApi(new Request('https://opuslin.uk/api/catalog/playlists?category=BAD_CAT'), env, ctx)).status,
+    ).toBe(400);
+    expect(
+      (await catalogApi(new Request('https://opuslin.uk/api/catalog/playlists/does-not-exist'), env, ctx)).status,
+    ).toBe(404);
+    expect(
+      (await catalogApi(new Request('https://opuslin.uk/api/catalog/playlists', { method: 'POST' }), env, ctx)).status,
+    ).toBe(405);
+
+    // 6. Future admin backend mutations: draft (published=0) stays hidden, triggers update counts automatically
+    const adminDb = createCatalogD1();
+    adminDb.rawDb
+      .prepare(
+        `INSERT INTO catalog_playlists (id, category, featured, published, sort_order, accent, title, tagline, description, i18n, covers, estimated_minutes)
+         VALUES ('winter-fireplace', 'mood', 1, 0, 1, '#ab3018', '冬夜壁炉', '温暖炉火旁的冬日钢琴', '专为冬夜挑选的温暖旋律', '{"en":{"title":"Winter Fireplace"}}', '[]', 25)`,
+      )
+      .run();
+    adminDb.rawDb
+      .prepare(
+        `INSERT INTO catalog_playlist_tracks (playlist_id, position, score_id, composer, title_zh, title_en)
+         VALUES ('winter-fireplace', 1, 'bach_wtc1_prelude1', 'Bach', 'C 大调前奏曲', 'Prelude in C Major'),
+                ('winter-fireplace', 2, 'chopin_op9_2', 'Chopin', '降 E 大调夜曲', 'Nocturne Op. 9 No. 2')`,
+      )
+      .run();
+
+    // Triggers maintained track_count=2, composer_count=2 automatically
+    const metaRow = adminDb.rawDb
+      .prepare("SELECT track_count, composer_count FROM catalog_playlists WHERE id='winter-fireplace'")
+      .get() as { track_count: number; composer_count: number };
+    expect(metaRow).toEqual({ track_count: 2, composer_count: 2 });
+
+    // Unpublished draft returns 404 on detail
+    const draftResp = await catalogApi(
+      new Request('https://opuslin.uk/api/catalog/playlists/winter-fireplace'),
+      { CATALOG: adminDb, BIG_FILES: bigFiles },
+      ctx,
+    );
+    expect(draftResp.status).toBe(404);
+
+    // Publishing makes it immediately available on a fresh read (with custom admin i18n)
+    adminDb.rawDb.prepare("UPDATE catalog_playlists SET published=1 WHERE id='winter-fireplace'").run();
+    const publishedResp = await catalogApi(
+      new Request('https://opuslin.uk/api/catalog/playlists/winter-fireplace'),
+      { CATALOG: adminDb, BIG_FILES: bigFiles },
+      ctx,
+    );
+    expect(publishedResp.status).toBe(200);
+    const publishedDetail = (await publishedResp.json()) as {
+      title: string;
+      trackCount: number;
+      composerCount: number;
+      i18n: Record<string, { title?: string }>;
+    };
+    expect(publishedDetail.title).toBe('冬夜壁炉');
+    expect(publishedDetail.trackCount).toBe(2);
+    expect(publishedDetail.composerCount).toBe(2);
+    expect(publishedDetail.i18n.en?.title).toBe('Winter Fireplace');
+
+    await ctx.flush();
+  });
+
+  it('falls back gracefully to bundled seed playlists when D1 playlist tables are unseeded or absent', async () => {
+    const emptyDb = createCatalogD1();
+    emptyDb.rawDb.exec('DROP TABLE catalog_playlist_tracks; DROP TABLE catalog_playlists;');
+    const ctx = createExecutionContext();
+
+    const fallbackResp = await catalogApi(
+      new Request('https://opuslin.uk/api/catalog/playlists'),
+      { CATALOG: emptyDb, BIG_FILES: bigFiles },
+      ctx,
+    );
+    expect(fallbackResp.status).toBe(200);
+    const fallbackBody = (await fallbackResp.json()) as { source: 'd1' | 'seed'; total: number; items: unknown[] };
+    expect(fallbackBody.source).toBe('seed');
+    expect(fallbackBody.total).toBe(16);
+    expect(fallbackBody.items).toHaveLength(16);
+
+    const detailResp = await catalogApi(
+      new Request('https://opuslin.uk/api/catalog/playlists/classical-essentials'),
+      { CATALOG: emptyDb, BIG_FILES: bigFiles },
+      ctx,
+    );
+    expect(detailResp.status).toBe(200);
+    const detail = (await detailResp.json()) as { id: string; tracks: unknown[] };
+    expect(detail.id).toBe('classical-essentials');
+    expect(detail.tracks).toHaveLength(20);
+
+    await ctx.flush();
+  });
 });

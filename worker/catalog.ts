@@ -2,6 +2,12 @@ import { dimensions, matchesFacet, type Selections } from '../catalog/discovery'
 import { catalogComposer, editionCredit } from '../catalog/composers';
 import { localizeScore, scoreTitleRevision } from '../catalog/search';
 import { discover } from './discovery';
+import {
+  getPlaylistDetailFromD1,
+  isValidPlaylistCategory,
+  listPlaylistsFromD1,
+  PLAYLIST_ID_PATTERN,
+} from './playlists';
 import formats from '../catalog/formats.json';
 import { storageKey } from '../catalog/objects.mjs';
 
@@ -22,7 +28,9 @@ const selectScore = `SELECT s.number,s.id,s.composer,s.collection,s.file,s.metad
   FROM catalog_scores s JOIN catalog_files f ON f.path=s.file`;
 const filesRoute = '/api/catalog/files/';
 const catalogCache = 'public, max-age=300, s-maxage=3600, stale-while-revalidate=86400';
+const playlistCache = 'public, max-age=60, s-maxage=300, stale-while-revalidate=3600';
 const ISOLATE_CACHE_TTL_MS = 10 * 60 * 1000;
+const PLAYLIST_CACHE_TTL_MS = 60 * 1000;
 const ISOLATE_CACHE_MAX_ENTRIES = 128;
 
 interface CachedJsonEntry {
@@ -43,7 +51,12 @@ function readIsolateCache(db: D1Database, key: string): string | null {
   return entry.body;
 }
 
-function writeIsolateCache(db: D1Database, key: string, body: string) {
+function writeIsolateCache(
+  db: D1Database,
+  key: string,
+  body: string,
+  ttlMs = ISOLATE_CACHE_TTL_MS,
+) {
   let store = isolateCatalogCache.get(db);
   if (!store) {
     store = new Map();
@@ -53,7 +66,7 @@ function writeIsolateCache(db: D1Database, key: string, body: string) {
     const oldest = store.keys().next().value;
     if (oldest !== undefined) store.delete(oldest);
   }
-  store.set(key, { expires: Date.now() + ISOLATE_CACHE_TTL_MS, body });
+  store.set(key, { expires: Date.now() + ttlMs, body });
 }
 
 const missing = () => new Response('Not found', { status: 404 });
@@ -64,10 +77,16 @@ const jsonHeaders = {
   'x-content-type-options': 'nosniff',
   'cross-origin-resource-policy': 'same-origin',
 };
-const json = (body: unknown) =>
+const playlistJsonHeaders = {
+  'content-type': 'application/json; charset=utf-8',
+  'cache-control': playlistCache,
+  'x-content-type-options': 'nosniff',
+  'cross-origin-resource-policy': 'same-origin',
+};
+const json = (body: unknown, cacheControl = catalogCache) =>
   Response.json(body, {
     headers: {
-      'cache-control': catalogCache,
+      'cache-control': cacheControl,
       'x-content-type-options': 'nosniff',
       'cross-origin-resource-policy': 'same-origin',
     },
@@ -176,6 +195,30 @@ async function readCatalog(url: URL, env: CatalogEnv) {
       next: results.length > 100 ? results[99].collection : null,
     });
   }
+  if (path === '/api/catalog/playlists') {
+    const featuredParam = url.searchParams.get('featured');
+    if (featuredParam !== null && featuredParam !== '1' && featuredParam !== '0') {
+      return invalid();
+    }
+    const category = url.searchParams.get('category');
+    if (category !== null && !isValidPlaylistCategory(category)) {
+      return invalid();
+    }
+    const q = url.searchParams.get('q')?.trim() ?? '';
+    if (q.length > 100) return invalid();
+    const payload = await listPlaylistsFromD1(env.CATALOG, {
+      featured: featuredParam === '1',
+      category: category ?? undefined,
+      q: q || undefined,
+    });
+    return json(payload, playlistCache);
+  }
+  if (path.startsWith('/api/catalog/playlists/')) {
+    const id = path.slice('/api/catalog/playlists/'.length);
+    if (!PLAYLIST_ID_PATTERN.test(id)) return missing();
+    const detail = await getPlaylistDetailFromD1(env.CATALOG, id);
+    return detail ? json(detail, playlistCache) : missing();
+  }
   if (path === '/api/catalog/scores') {
     const after = pageNumber(
       url.searchParams.get('after'),
@@ -252,14 +295,18 @@ export async function catalogApi(
   if (!['HEAD', 'GET'].includes(request.method))
     return new Response(null, { status: 405, headers: { allow: 'GET, HEAD' } });
   const url = new URL(request.url);
+  const isPlaylistEndpoint =
+    url.pathname === '/api/catalog/playlists' || url.pathname.startsWith('/api/catalog/playlists/');
   const allowed =
     url.pathname === '/api/catalog/scores'
       ? ['composer', 'collection', 'after', 'limit', 'view', 'q', ...dimensions]
-      : url.pathname === '/api/catalog/collections'
-        ? ['composer', 'after']
-        : url.pathname === '/api/catalog/composers'
-          ? ['after']
-          : [];
+      : url.pathname === '/api/catalog/playlists'
+        ? ['featured', 'category', 'q']
+        : url.pathname === '/api/catalog/collections'
+          ? ['composer', 'after']
+          : url.pathname === '/api/catalog/composers'
+            ? ['after']
+            : [];
   for (const key of [...url.searchParams.keys()])
     if (!allowed.includes(key)) url.searchParams.delete(key);
   // Pin our own revision after stripping caller parameters. Old clients and
@@ -274,7 +321,10 @@ export async function catalogApi(
   if (isJsonEndpoint) {
     const memHit = readIsolateCache(env.CATALOG, cacheUrl);
     if (memHit !== null) {
-      return new Response(request.method === 'HEAD' ? null : memHit, { status: 200, headers: jsonHeaders });
+      return new Response(request.method === 'HEAD' ? null : memHit, {
+        status: 200,
+        headers: isPlaylistEndpoint ? playlistJsonHeaders : jsonHeaders,
+      });
     }
   }
   const key = new Request(cacheUrl);
@@ -294,13 +344,23 @@ export async function catalogApi(
     if (cacheable && (response.ok || response.status === 302)) {
       if (isJsonEndpoint && response.status === 200) {
         const text = await response.clone().text();
-        writeIsolateCache(env.CATALOG, cacheUrl, text);
+        writeIsolateCache(
+          env.CATALOG,
+          cacheUrl,
+          text,
+          isPlaylistEndpoint ? PLAYLIST_CACHE_TTL_MS : ISOLATE_CACHE_TTL_MS,
+        );
       }
       ctx.waitUntil(caches.default.put(key, response.clone()).catch(() => {}));
     }
   } else if (isJsonEndpoint && response.status === 200) {
     const text = await response.clone().text();
-    writeIsolateCache(env.CATALOG, cacheUrl, text);
+    writeIsolateCache(
+      env.CATALOG,
+      cacheUrl,
+      text,
+      isPlaylistEndpoint ? PLAYLIST_CACHE_TTL_MS : ISOLATE_CACHE_TTL_MS,
+    );
   }
   const etag = response.headers.get('etag');
   if (

@@ -1,22 +1,32 @@
-import { useEffect, useMemo, type ReactNode } from 'react';
+import { useEffect, useMemo, useState, type CSSProperties, type ReactNode } from 'react';
 import { trackCatalogFilter, trackCatalogSearched } from '../../lib/analytics';
-import { ArrowUpRight, BookOpen, ChevronRight, Headphones, Pause, Play, Shuffle } from 'lucide-react';
+import { ArrowUpRight, BookOpen, ChevronRight, Headphones, LoaderCircle, Pause, Play, Shuffle } from 'lucide-react';
+import showcase from '../../../catalog/works/discover-showcase.json';
 import { isChineseLocale, t, useLocale, type MessageKey } from '../../i18n';
 import { localizeCatalogText } from '../../../catalog/composerLocales';
 import { buildOrderedPlaylist, buildShuffledPlaylist } from '../../engine/playlist';
 import { composerName } from '../../engine/presets';
-import { browseSubpath, composerHref } from '../../navigation';
+import { browseSubpath, composerHref, playlistHref } from '../../navigation';
 import { albums, toggleRecord, useRecords } from '../../store/recordPlayer';
 import type { OpenScore } from './types';
 import { Button } from '../ui/button';
 import { Select, SelectOption } from '../ui/select';
 import { Jacket } from '../records/Artwork';
+import type { EditionArt } from '../records/coverDesign';
 import { AlbumCover } from './AlbumCover';
 import { StandLink } from '../music/StandLink';
 import { albumArt, albumHref, albumSize, albumTitle, useAlbumIndex, type Album } from './albumIndex';
 import { cycles, eras, genres, inCycleOrder, leads, pieceHref, piecesFor, searchCatalogue, themes, type Catalogue, type Piece } from './browseIndex';
 import { canonicalComposer } from './composerNames';
 import { BrowseBack, useBrowseReturn } from './browseReturn';
+import {
+  buildCuratedPlaylistQueue,
+  fetchCuratedPlaylist,
+  fetchCuratedPlaylists,
+  localizePlaylistText,
+  playlistCategoryLabel,
+  type CuratedPlaylistSummary,
+} from './playlistCatalog';
 import { useWorks } from './useWorks';
 import './albums.css';
 import './browse.css';
@@ -195,6 +205,7 @@ function Eras({data, compact}: {data: Catalogue; compact?: boolean}) {
 function Tools() {
   return <div className="browse-tools">
     <Button variant="outline" asChild><a href="/browse/scores">{t('筛选曲谱')}<ArrowUpRight aria-hidden/></a></Button>
+    <Button variant="ghost" asChild><a href="/playlists">{t('精选播放列表')}<ArrowUpRight aria-hidden/></a></Button>
     <Button variant="ghost" asChild><a href="/works">{t('完整目录')}<ArrowUpRight aria-hidden/></a></Button>
     <Button variant="ghost" asChild><a href="/albums">{t('全部作品集')}<ArrowUpRight aria-hidden/></a></Button>
   </div>;
@@ -202,6 +213,26 @@ function Tools() {
 
 function Home({data, openScore}: {data: Catalogue; openScore: OpenScore}) {
   const locale = useLocale();
+  const [startingPlaylist, setStartingPlaylist] = useState('');
+  const [featuredPlaylists, setFeaturedPlaylists] = useState<readonly CuratedPlaylistSummary[]>(
+    showcase.playlists as unknown as readonly CuratedPlaylistSummary[],
+  );
+  const [totalPlaylists, setTotalPlaylists] = useState<number>(showcase.stats.playlists);
+
+  useEffect(() => {
+    const abort = new AbortController();
+    fetchCuratedPlaylists({ featured: true }, abort.signal)
+      .then((res) => {
+        if (abort.signal.aborted) return;
+        setFeaturedPlaylists(res.items);
+        setTotalPlaylists(res.total);
+      })
+      .catch(() => {
+        /* Keep offline showcase snapshot if server is unreachable. */
+      });
+    return () => abort.abort();
+  }, []);
+
   const composerCount = useMemo(
     () => new Set([...data.index.composers.keys(), ...data.pieces.map(p => p.composer)].map(canonicalComposer)).size,
     [data],
@@ -214,6 +245,18 @@ function Home({data, openScore}: {data: Catalogue; openScore: OpenScore}) {
       diversifyComposers: true,
     });
     if (built) openScore(built.startId, true, built);
+  }
+  async function playPresetPlaylist(playlistId: string) {
+    if (startingPlaylist) return;
+    setStartingPlaylist(playlistId);
+    try {
+      const found = await fetchCuratedPlaylist(playlistId);
+      if (!found) return;
+      const built = buildCuratedPlaylistQueue(found, locale);
+      if (built) openScore(built.startId, true, built.playback);
+    } finally {
+      setStartingPlaylist((current) => (current === playlistId ? '' : current));
+    }
   }
   return <div className="browse-home">
     <header className="browse-hero">
@@ -235,11 +278,62 @@ function Home({data, openScore}: {data: Catalogue; openScore: OpenScore}) {
         <Tools/>
       </div>
     </header>
+    <section className="browse-playlists-section">
+      <Heading href="/playlists" label={t('全部 {0} 个播放列表', totalPlaylists)}>{t('精选播放列表')}</Heading>
+      <div className="browse-playlist-grid">
+        {featuredPlaylists.map((playlist) => {
+          const title = localizePlaylistText(playlist, 'title', locale);
+          const category = playlistCategoryLabel(playlist.category);
+          const style = { '--playlist-accent': playlist.accent } as CSSProperties;
+          return (
+            <article className="browse-playlist-card" style={style} key={playlist.id}>
+              <a className="browse-playlist-link" href={playlistHref(playlist.id)} id={'browse-playlist-' + playlist.id}>
+                <span className="browse-playlist-stack" aria-hidden="true">
+                  {playlist.covers.map((cover, i) => (
+                    <Jacket
+                      key={cover.albumId + '-' + i}
+                      albumId={cover.albumId}
+                      art={cover.art as EditionArt}
+                      title={cover.title}
+                      subtitle={cover.subtitle}
+                    />
+                  ))}
+                </span>
+                <span className="browse-playlist-info">
+                  <small className="browse-playlist-cat">{category}</small>
+                  <strong>{title}</strong>
+                  <small className="browse-playlist-meta">
+                    <span className="whitespace-nowrap">{t('{0} 首可听', playlist.trackCount)}</span>
+                    {' · '}
+                    <span className="whitespace-nowrap">{t('约 {0} 分钟', playlist.estimatedMinutes)}</span>
+                  </small>
+                </span>
+              </a>
+              <Button
+                className="browse-playlist-play"
+                variant="secondary"
+                size="icon"
+                disabled={startingPlaylist === playlist.id}
+                aria-label={t('播放《{0}》', title)}
+                onClick={() => void playPresetPlaylist(playlist.id)}
+              >
+                {startingPlaylist === playlist.id ? (
+                  <LoaderCircle className="spin" aria-hidden />
+                ) : (
+                  <Play fill="currentColor" aria-hidden />
+                )}
+              </Button>
+            </article>
+          );
+        })}
+      </div>
+    </section>
     <section>
       <Heading href="/browse/all" label={t('全部曲目')}>{t('按体裁')}</Heading>
       <Genres data={data} preview/>
       <Eras data={data} compact/>
       <div className="browse-ways">
+        <Button asChild variant="secondary"><a href="/playlists">{t('精选播放列表')}<ChevronRight aria-hidden/></a></Button>
         <Button asChild variant="secondary"><a href="/composers">{t('按作曲家')}<ChevronRight aria-hidden/></a></Button>
         <Button asChild variant="secondary"><a href="/browse/periods">{t('按时期')}<ChevronRight aria-hidden/></a></Button>
       </div>

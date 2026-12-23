@@ -42,7 +42,7 @@ export function useBrowseReturn<T>(initial: T, title: string, ready: boolean, se
     const browseView = { view, y: window.scrollY, search, focus: !event.detail ? control.id : undefined };
     history.replaceState({ ...history.state, browseView }, '');
     if (!(control instanceof HTMLAnchorElement) || control.origin !== location.origin ||
-      !/^\/(browse|works|albums|composers)(\/|$)/.test(control.pathname)) return;
+      !/^\/(browse|works|albums|composers|playlists)(\/|$)/.test(control.pathname)) return;
     const from = currentUrl();
     const to = linkUrl(control);
     if (to === from) return;

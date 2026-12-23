@@ -44,6 +44,7 @@ export const Picks = routePage(() => import('./components/records/Picks'));
 export const Browse = routePage(() => import('./components/repertoire/Browse'));
 export const Repertoire = routePage(() => import('./components/repertoire/Repertoire'));
 export const AlbumBrowser = routePage(() => import('./components/repertoire/AlbumBrowser'));
+export const Playlists = routePage(() => import('./components/repertoire/Playlists'));
 export const Composers = routePage(() => import('./components/repertoire/Composers'));
 export const TranscribePanel = routePage(() => import('./components/TranscribePanel'));
 export const IdentifyPanel = routePage(() => import('./components/IdentifyPanel'));
@@ -62,6 +63,7 @@ export function prepareRoute(page: Page) {
         (page === 'albums' ? AlbumBrowser : Composers).preload(),
         import('./components/repertoire/albumIndex').then(m => m.loadAlbumIndex()),
       ]);
+    case 'playlists': return Playlists.preload();
     case 'works': return Repertoire.preload();
     case 'records': return MyPerformances.preload();
     case 'transcribe': return TranscribePanel.preload();

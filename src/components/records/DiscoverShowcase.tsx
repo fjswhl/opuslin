@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState, type CSSProperties } from 'react';
 import {
   ArrowUpRight,
   AudioLines,
@@ -16,8 +16,16 @@ import { buildShuffledPlaylist } from '../../engine/playlist';
 import { composerName } from '../../engine/presets';
 import { t, useLocale } from '../../i18n';
 import type { MessageKey } from '../../i18n/catalog';
-import { composerHref } from '../../navigation';
+import { composerHref, playlistHref } from '../../navigation';
 import type { AlbumPlayback } from '../../store/useScoreStore';
+import {
+  buildCuratedPlaylistQueue,
+  fetchCuratedPlaylist,
+  fetchCuratedPlaylists,
+  localizePlaylistText,
+  playlistCategoryLabel,
+  type CuratedPlaylistSummary,
+} from '../repertoire/playlistCatalog';
 import { Button } from '../ui/button';
 import { Jacket } from './Artwork';
 import type { EditionArt } from './coverDesign';
@@ -72,7 +80,39 @@ const quickGenres: readonly [string, MessageKey][] = [
 export default function DiscoverShowcase({ openScore, importScore, pipelineBusy }: Props) {
   const locale = useLocale();
   const [startingCycle, setStartingCycle] = useState('');
+  const [startingPlaylist, setStartingPlaylist] = useState('');
   const [roaming, setRoaming] = useState(false);
+  const [playlists, setPlaylists] = useState<readonly CuratedPlaylistSummary[]>(
+    showcase.playlists as unknown as readonly CuratedPlaylistSummary[],
+  );
+  const [totalPlaylists, setTotalPlaylists] = useState<number>(showcase.stats.playlists);
+
+  useEffect(() => {
+    const abort = new AbortController();
+    fetchCuratedPlaylists({ featured: true }, abort.signal)
+      .then((res) => {
+        if (abort.signal.aborted) return;
+        setPlaylists(res.items);
+        setTotalPlaylists(res.total);
+      })
+      .catch(() => {
+        /* Keep offline showcase snapshot if server is unreachable. */
+      });
+    return () => abort.abort();
+  }, []);
+
+  async function playCuratedPlaylist(playlistId: string) {
+    if (startingPlaylist) return;
+    setStartingPlaylist(playlistId);
+    try {
+      const found = await fetchCuratedPlaylist(playlistId);
+      if (!found) return;
+      const built = buildCuratedPlaylistQueue(found, locale);
+      if (built) openScore(built.startId, true, built.playback);
+    } finally {
+      setStartingPlaylist((current) => (current === playlistId ? '' : current));
+    }
+  }
 
   async function startRandomAll() {
     if (roaming) return;
@@ -127,6 +167,90 @@ export default function DiscoverShowcase({ openScore, importScore, pipelineBusy 
 
   return (
     <div className="discover-magazine">
+      <section
+        className="discover-section discover-playlists"
+        aria-labelledby="discover-playlists-heading"
+      >
+        <div className="discover-section-head">
+          <div>
+            <div className="kicker">
+              <i className="press-dot" />
+              CURATED PLAYLISTS
+            </div>
+            <h2 id="discover-playlists-heading">
+              <a className="picks-link" href="/playlists">
+                {t('精选播放列表')} <ArrowUpRight aria-hidden />
+              </a>
+            </h2>
+            <p className="discover-section-lead">
+              {t('按心情、场景与风格编排的钢琴歌单，一键连播、随时跟谱')}
+            </p>
+          </div>
+          <Button asChild variant="ghost" size="sm">
+            <a href="/playlists">
+              {t('全部 {0} 个播放列表', totalPlaylists)}
+              <ChevronRight aria-hidden />
+            </a>
+          </Button>
+        </div>
+        <div className="discover-playlist-grid">
+          {playlists.map((playlist) => {
+            const title = localizePlaylistText(playlist, 'title', locale);
+            const tagline = localizePlaylistText(playlist, 'tagline', locale);
+            const category = playlistCategoryLabel(playlist.category);
+            const cardStyle = { '--playlist-accent': playlist.accent } as CSSProperties;
+            return (
+              <article className="discover-playlist-card" style={cardStyle} key={playlist.id}>
+                <a className="discover-playlist-link" href={playlistHref(playlist.id)}>
+                  <div className="discover-playlist-top">
+                    <span className="discover-playlist-stack" aria-hidden="true">
+                      {playlist.covers.map((cover, i) => (
+                        <Jacket
+                          key={cover.albumId + '-' + i}
+                          albumId={cover.albumId}
+                          art={cover.art as EditionArt}
+                          title={cover.title}
+                          subtitle={cover.subtitle}
+                        />
+                      ))}
+                    </span>
+                    <div className="discover-playlist-head">
+                      <span className="discover-playlist-cat">
+                        <span className="discover-playlist-dot" aria-hidden="true" />
+                        <span>{category}</span>
+                      </span>
+                      <strong>{title}</strong>
+                    </div>
+                  </div>
+                  <p className="discover-playlist-tagline">{tagline}</p>
+                  <div className="discover-playlist-meta">
+                    <span className="whitespace-nowrap">{t('{0} 首可听', playlist.trackCount)}</span>
+                    <span aria-hidden="true">·</span>
+                    <span className="whitespace-nowrap">
+                      {t('约 {0} 分钟', playlist.estimatedMinutes)}
+                    </span>
+                  </div>
+                </a>
+                <Button
+                  className="discover-playlist-play"
+                  variant="secondary"
+                  size="icon"
+                  disabled={startingPlaylist === playlist.id}
+                  aria-label={t('播放《{0}》', title)}
+                  onClick={() => void playCuratedPlaylist(playlist.id)}
+                >
+                  {startingPlaylist === playlist.id ? (
+                    <LoaderCircle className="spin" aria-hidden />
+                  ) : (
+                    <Play fill="currentColor" aria-hidden />
+                  )}
+                </Button>
+              </article>
+            );
+          })}
+        </div>
+      </section>
+
       <section className="discover-section discover-guides" aria-labelledby="discover-guides-heading">
         <div className="discover-section-head">
           <div>

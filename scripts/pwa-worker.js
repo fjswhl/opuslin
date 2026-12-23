@@ -3,7 +3,7 @@ const STATIC = 'pianora-pwa-static-v1';
 const CATALOG = 'pianora-pwa-catalog-v1';
 const SCORES = 'pianora-pwa-scores-v1';
 const bundled = new Set(BUILD.assets);
-const catalogList = /^\/api\/catalog\/(?:scores(?:\/[a-z0-9_-]+)?|composers|collections)$/;
+const catalogList = /^\/api\/catalog\/(?:scores(?:\/[a-z0-9_-]+)?|playlists(?:\/[a-z0-9-]+)?|composers|collections)$/;
 const scoreFile = /^\/api\/catalog\/files\/[a-f0-9]{64}\.(?:ly|mid|midi|musicxml|xml|mxl)$/;
 
 function staticKey(path) {

@@ -1,5 +1,6 @@
 /* Editorial magazine sections for the lazy DiscoverShowcase module. */
 
+.discover-playlist-link:focus-visible,
 .guide-main:focus-visible,
 .cycle-link:focus-visible,
 .era-card:focus-visible,
@@ -67,6 +68,136 @@
 }
 .discover-head-actions [data-slot='button'] {
   border-radius: 999px;
+}
+
+/* ---------- Curated Preset Playlists (3x2 Editorial Grid) ---------- */
+.discover-playlist-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: clamp(14px, 1.8vw, 20px);
+}
+.discover-playlist-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  padding: 16px 16px 14px;
+  border-radius: 16px;
+  background: var(--card-bg);
+  border: 1px solid var(--line);
+  border-top: 3px solid var(--playlist-accent, var(--line-2));
+  box-shadow: var(--shadow-card);
+  min-width: 0;
+  transition: border-color 0.18s ease, transform 0.18s ease;
+}
+.discover-playlist-link {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  gap: 12px;
+  min-width: 0;
+  color: inherit;
+  text-decoration: none;
+  border-radius: 8px;
+}
+.discover-playlist-top {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-width: 0;
+}
+.discover-playlist-stack {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  place-items: center;
+  isolation: isolate;
+  width: 92px;
+  height: 74px;
+  padding: 4px 18px 4px 4px;
+  flex: none;
+}
+.discover-playlist-stack .jacket {
+  grid-area: 1 / 1;
+  width: 100%;
+  border-radius: 5px;
+  box-shadow: 0 4px 10px rgba(45, 30, 16, 0.2);
+  transition: transform 0.22s ease;
+}
+.discover-playlist-stack .jacket:nth-child(1) {
+  z-index: 3;
+  transform: rotate(-4deg);
+}
+.discover-playlist-stack .jacket:nth-child(2) {
+  z-index: 2;
+  transform: translateX(12%) translateY(2%) rotate(2.5deg);
+}
+.discover-playlist-stack .jacket:nth-child(3) {
+  z-index: 1;
+  transform: translateX(22%) translateY(4%) rotate(8.5deg);
+}
+.discover-playlist-head {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+  flex: 1;
+}
+.discover-playlist-cat {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  font-weight: 620;
+  color: var(--ink-3);
+}
+.discover-playlist-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--playlist-accent, var(--red));
+  flex: none;
+}
+.discover-playlist-head strong {
+  font: 700 17.5px / 1.3 var(--book);
+  letter-spacing: -0.02em;
+  color: var(--ink);
+  text-wrap: pretty;
+  transition: color 0.15s ease;
+}
+.discover-playlist-link:focus-visible strong {
+  color: var(--red);
+}
+@media (hover: hover) and (pointer: fine) {
+  .discover-playlist-link:hover strong {
+    color: var(--red);
+  }
+}
+.discover-playlist-tagline {
+  margin: 0;
+  font-size: 13.5px;
+  line-height: 1.5;
+  color: var(--ink-2);
+  padding-right: 48px;
+}
+.discover-playlist-meta {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px 8px;
+  margin-top: auto;
+  padding-top: 10px;
+  padding-right: 52px;
+  border-top: 1px solid var(--line);
+  font-size: 12.5px;
+  color: var(--ink-3);
+  font-variant-numeric: tabular-nums;
+}
+.discover-playlist-card [data-slot='button'].discover-playlist-play {
+  position: absolute;
+  right: 12px;
+  bottom: 10px;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
 }
 
 /* ---------- Layer 3: Listening Guides (2x2 Editorial Cards) ---------- */
@@ -520,12 +651,25 @@
 
 /* ---------- Hover & Motion Guards ---------- */
 @media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .discover-playlist-card:hover,
   .guide-card:hover,
   .cycle-card:hover,
   .era-card:hover,
   .cabinet-card:hover {
     border-color: var(--line-2);
     transform: translateY(-2px);
+  }
+  .discover-playlist-card:hover {
+    border-top-color: var(--playlist-accent, var(--red));
+  }
+  .discover-playlist-card:hover .discover-playlist-stack .jacket:nth-child(1) {
+    transform: rotate(-5.5deg) translateY(-3px);
+  }
+  .discover-playlist-card:hover .discover-playlist-stack .jacket:nth-child(2) {
+    transform: translateX(14%) translateY(1%) rotate(3.5deg);
+  }
+  .discover-playlist-card:hover .discover-playlist-stack .jacket:nth-child(3) {
+    transform: translateX(25%) translateY(3%) rotate(10deg);
   }
   .cycle-card:hover .cycle-stack .jacket:nth-child(1) {
     transform: rotate(-5.5deg) translateY(-3px);
@@ -545,6 +689,8 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .discover-playlist-card,
+  .discover-playlist-stack .jacket,
   .guide-card,
   .cycle-card,
   .cycle-stack .jacket,
@@ -581,6 +727,9 @@
 }
 
 @media (max-width: 960px) {
+  .discover-playlist-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
   .era-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
@@ -624,6 +773,21 @@
 }
 
 @media (max-width: 600px) {
+  .discover-playlist-grid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 12px;
+  }
+  .discover-playlist-card {
+    padding: 14px;
+  }
+  .discover-playlist-stack {
+    width: 80px;
+    height: 64px;
+    padding: 4px 16px 4px 4px;
+  }
+  .discover-playlist-head strong {
+    font-size: 16.5px;
+  }
   .cabinet-grid {
     grid-template-columns: minmax(0, 1fr);
     gap: 10px;

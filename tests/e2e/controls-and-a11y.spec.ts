@@ -67,7 +67,7 @@ test.describe('Design system controls, localization & WCAG 2.2 accessibility', (
     // Disable CSS fade-in transitions so axe measures settled ink/surface contrast deterministically
     await page.emulateMedia({ reducedMotion: 'reduce' });
 
-    for (const route of ['/', '/browse', '/picks', '/about']) {
+    for (const route of ['/', '/browse', '/playlists', '/playlists/classical-essentials', '/picks', '/about']) {
       await page.goto(route);
       await expect(page.locator('main')).toBeVisible();
       await expect(page.locator('main [aria-busy="true"]')).toHaveCount(0);

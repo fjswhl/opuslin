@@ -4,6 +4,7 @@ export type PieceSource =
   | 'discover'
   | 'browse'
   | 'album'
+  | 'playlist'
   | 'work'
   | 'composer'
   | 'search'

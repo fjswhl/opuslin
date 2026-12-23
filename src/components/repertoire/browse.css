@@ -23,10 +23,39 @@
   justify-content:space-between; padding:12px 16px; border-radius:12px; text-align:left;
 }
 .genre-links small { font-size:12px; color:var(--ink-3); font-weight:500; font-variant-numeric:tabular-nums; }
-.browse-ways { margin-top:15px; grid-template-columns:repeat(2,minmax(0,1fr)); }
+.browse-ways { margin-top:15px; grid-template-columns:repeat(3,minmax(0,1fr)); }
 .browse-ways [data-slot=button], .browse-periods [data-slot=button] {
   justify-content:space-between; height:auto; min-height:58px; border-radius:12px; font-size:16px; white-space:normal;
 }
+.browse-playlists-section { margin-bottom:28px; }
+.browse-playlist-grid { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:14px; }
+.browse-playlist-card {
+  position:relative; display:flex; align-items:center; gap:8px; padding:13px 12px 13px 14px; border-radius:14px;
+  background:var(--card-bg); border:1px solid var(--line); border-top:3px solid var(--playlist-accent,var(--line-2));
+  box-shadow:var(--shadow-card); min-width:0; transition:border-color .16s, transform .16s;
+}
+.browse-playlist-link {
+  display:flex; align-items:center; gap:13px; flex:1; min-width:0; border-radius:8px;
+}
+.browse-playlist-link:focus-visible { outline:2px solid var(--red); outline-offset:3px; }
+.browse-playlist-stack {
+  position:relative; display:grid; grid-template-columns:minmax(0,1fr); place-items:center; isolation:isolate;
+  width:72px; height:58px; padding:3px 14px 3px 3px; flex:none;
+}
+.browse-playlist-stack .jacket { grid-area:1/1; width:100%; border-radius:4px; box-shadow:0 3px 8px rgba(45,30,16,.2); }
+.browse-playlist-stack .jacket:nth-child(1) { z-index:3; transform:rotate(-4deg); }
+.browse-playlist-stack .jacket:nth-child(2) { z-index:2; transform:translateX(12%) translateY(2%) rotate(2.5deg); }
+.browse-playlist-stack .jacket:nth-child(3) { z-index:1; transform:translateX(22%) translateY(4%) rotate(8.5deg); }
+.browse-playlist-info { display:grid; gap:2px; min-width:0; flex:1; }
+.browse-playlist-cat { font-size:11.5px; font-weight:620; color:var(--ink-3); }
+.browse-playlist-info strong { font:700 15.5px/1.3 var(--book); color:var(--ink); text-wrap:pretty; transition:color .15s; }
+.browse-playlist-meta { font-size:12px; color:var(--ink-3); font-variant-numeric:tabular-nums; }
+.browse-playlist-link:focus-visible strong { color:var(--red); }
+@media (hover: hover) and (pointer: fine) { .browse-playlist-link:hover strong { color:var(--red); } }
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .browse-playlist-card:hover { border-color:var(--line-2); border-top-color:var(--playlist-accent,var(--red)); transform:translateY(-2px); }
+}
+.browse-playlist-play { width:44px; height:44px; border-radius:50%; flex:none; }
 .browse-era-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:14px; }
 .browse-home .browse-era-grid { grid-template-columns:repeat(4,minmax(0,1fr)); margin-top:16px; }
 .browse-era-card {
@@ -89,6 +118,9 @@
   .browse-home .genre-links [data-slot=button] { padding-inline:8px; }
   .browse-home .browse-ways [data-slot=button] { padding-inline:24px; }
 }
+@media (max-width:960px) {
+  .browse-playlist-grid { grid-template-columns:repeat(2,minmax(0,1fr)); }
+}
 @media (max-width:820px) {
   .browse-columns, .browse-grid, .browse-periods, .browse-lead, .browse-era-grid { grid-template-columns:minmax(0,1fr); }
   .browse-home .browse-era-grid { grid-template-columns:repeat(2,minmax(0,1fr)); }
@@ -118,7 +150,8 @@
   .browse-ways, .genre-links { gap:8px; }
   .genre-links [data-slot=button] { min-height:44px; padding:5px 3px; font-size:14px; gap:2px; }
   .genre-links:lang(en) { grid-template-columns:repeat(2,minmax(0,1fr)); }
-  .browse-ways { margin-top:12px; }
+  .browse-ways { margin-top:12px; grid-template-columns:minmax(0,1fr); }
+  .browse-playlist-grid { grid-template-columns:minmax(0,1fr); gap:10px; }
   .browse-ways [data-slot=button] { font-size:14px; min-height:50px; padding-inline:12px; }
   .browse-tools { gap:4px; margin-top:20px; }
   .browse-tools [data-slot=button] { font-size:13px; padding-inline:9px; gap:4px; }

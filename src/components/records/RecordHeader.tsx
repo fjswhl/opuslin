@@ -46,9 +46,10 @@ export function RecordHeader({
   hasAccount,
 }: Props) {
   const language = useLocale();
-  const catalogue = page === 'browse' || page === 'works' || page === 'albums' || page === 'composers';
+  const catalogue = page === 'browse' || page === 'works' || page === 'albums' || page === 'composers' || page === 'playlists';
   const canSearch = page === 'library' || page === 'records' || catalogue;
   const searchLabel = page === 'composers' ? t('搜索作曲家') :
+    page === 'playlists' ? t('搜索播放列表、曲名或作曲家') :
     page === 'browse' || page === 'library' ? t('搜索曲名、作曲家或作品编号') :
     page === 'albums' ? t('搜索作品集、作曲家或曲名') : t('搜索曲名、作曲家');
   const [searching, setSearching] = useState(false);
@@ -95,6 +96,7 @@ export function RecordHeader({
             (page === 'browse' && location.pathname !== '/browse/scores') ||
             page === 'works' ||
             page === 'albums' ||
+            page === 'playlists' ||
             page === 'composers'
               ? 'page'
               : undefined

@@ -1,13 +1,16 @@
-// Generate catalog/works/discover-showcase.json for the Discover homepage so it
-// renders rich editorial shelves offline without fetching albums.json or openings.json.
+// Generate catalog/works/discover-showcase.json and catalog/works/playlists.json
+// so Discover and /playlists render rich curated shelves without fetching albums.json or openings.json.
 import { readFileSync, writeFileSync } from 'node:fs';
 import { periods } from '../catalog/classification.ts';
 import { chineseComposerNames, publicComposer } from '../catalog/composers.ts';
+import { CURATED_PLAYLISTS } from '../catalog/curatedPlaylists.ts';
 import { albums as recordings } from '../src/store/featured.ts';
 
 const albums = JSON.parse(readFileSync('catalog/works/albums.json', 'utf8'));
 const openings = JSON.parse(readFileSync('catalog/works/openings.json', 'utf8'));
 const seed = JSON.parse(readFileSync('catalog/seed/manifest.json', 'utf8'));
+const scoreFacts = JSON.parse(readFileSync('catalog/score-facts.json', 'utf8'));
+const recordDurations = JSON.parse(readFileSync('src/assets/records/full/durations.json', 'utf8'));
 const composerRows = readFileSync('catalog/works/composers.tsv', 'utf8')
   .trim()
   .split(/\r?\n/)
@@ -185,13 +188,136 @@ for (const score of seed.scores) {
   }
 }
 
+const seedById = new Map(seed.scores.map((s) => [s.id, s]));
+const localeDicts = {
+  en: JSON.parse(readFileSync('src/i18n/en.json', 'utf8')),
+  'zh-TW': JSON.parse(readFileSync('src/i18n/locales/zh-TW.json', 'utf8')),
+  ja: JSON.parse(readFileSync('src/i18n/locales/ja.json', 'utf8')),
+  ko: JSON.parse(readFileSync('src/i18n/locales/ko.json', 'utf8')),
+  de: JSON.parse(readFileSync('src/i18n/locales/de.json', 'utf8')),
+  fr: JSON.parse(readFileSync('src/i18n/locales/fr.json', 'utf8')),
+};
+
+function playlistI18n(spec) {
+  const out = {};
+  for (const [locale, dict] of Object.entries(localeDicts)) {
+    const title = dict[spec.title];
+    const tagline = dict[spec.tagline];
+    const description = dict[spec.description];
+    if (title || tagline || description) {
+      out[locale] = {
+        ...(title ? { title } : {}),
+        ...(tagline ? { tagline } : {}),
+        ...(description ? { description } : {}),
+      };
+    }
+  }
+  return out;
+}
+
+// 5. Curated preset playlists (validated against albums.json and seed/manifest.json)
+const seenPlaylistIds = new Set();
+const resolvedPlaylists = CURATED_PLAYLISTS.map((spec, playlistIndex) => {
+  if (seenPlaylistIds.has(spec.id)) {
+    throw new Error('Duplicate playlist id: ' + spec.id);
+  }
+  seenPlaylistIds.add(spec.id);
+
+  const seenTrackIds = new Set();
+  const composersSet = new Set();
+  let knownSeconds = 0;
+  let knownCount = 0;
+
+  const tracks = spec.tracks.map((item) => {
+    if (seenTrackIds.has(item.id)) {
+      throw new Error(`Duplicate track ${item.id} in playlist ${spec.id}`);
+    }
+    seenTrackIds.add(item.id);
+
+    const hit = byScore.get(item.id);
+    const seedEntry = seedById.get(item.id);
+    if (!hit && !seedEntry) {
+      throw new Error(`Missing score ${item.id} in playlist ${spec.id}`);
+    }
+
+    const composer = hit ? hit.album.composer : seedEntry.composer;
+    composersSet.add(canonical(composer));
+
+    const fallbackZh = hit
+      ? hit.track.name || hit.track.scores[0]?.[1] || hit.album.name
+      : seedEntry.displayName || seedEntry.name;
+    const fallbackEn = hit
+      ? hit.track.en || hit.track.scores[0]?.[2] || hit.album.en || fallbackZh
+      : seedEntry.displayNameEn || seedEntry.nameEn || fallbackZh;
+
+    const titleZh = item.titleZh || fallbackZh;
+    const titleEn = item.titleEn || fallbackEn;
+    const subtitleZh =
+      item.subtitleZh ?? (hit && titleZh !== hit.album.name ? hit.album.name : '');
+    const subtitleEn =
+      item.subtitleEn ?? (hit && titleEn !== (hit.album.en || hit.album.name) ? (hit.album.en || hit.album.name) : '');
+
+    const secs = recordDurations[item.id] ?? scoreFacts[item.id]?.seconds;
+    const seconds = typeof secs === 'number' && Number.isFinite(secs) && secs > 0 ? Math.round(secs) : undefined;
+    if (seconds) {
+      knownSeconds += seconds;
+      knownCount++;
+    }
+
+    return {
+      id: item.id,
+      composer,
+      titleZh,
+      titleEn,
+      ...(subtitleZh ? { subtitleZh } : {}),
+      ...(subtitleEn ? { subtitleEn } : {}),
+      ...(hit ? { albumId: hit.album.id, position: hit.position } : {}),
+      ...(seconds ? { seconds } : {}),
+    };
+  });
+
+  const covers = spec.customCovers
+    ? spec.customCovers
+    : spec.coverAlbumIds.map((albumId) => coverFor(albumId));
+
+  const averageSeconds = knownCount >= 3 ? knownSeconds / knownCount : 195;
+  const totalEstimatedSeconds = knownSeconds + (tracks.length - knownCount) * averageSeconds;
+  const estimatedMinutes = Math.max(5, Math.round(totalEstimatedSeconds / 60));
+
+  return {
+    id: spec.id,
+    category: spec.category,
+    featured: Boolean(spec.featured),
+    sortOrder: (playlistIndex + 1) * 10,
+    title: spec.title,
+    tagline: spec.tagline,
+    description: spec.description,
+    i18n: playlistI18n(spec),
+    accent: spec.accent,
+    trackCount: tracks.length,
+    composerCount: composersSet.size,
+    estimatedMinutes,
+    covers,
+    tracks,
+  };
+});
+
+const playlistsOutput = JSON.stringify(resolvedPlaylists) + '\n';
+writeFileSync('catalog/works/playlists.json', playlistsOutput);
+
+const featuredPlaylists = resolvedPlaylists
+  .filter((p) => p.featured)
+  .map(({ tracks: _tracks, description: _description, i18n: _i18n, ...summary }) => summary);
+
 const showcase = {
   stats: {
     playablePieces,
     albums: albums.length,
     composers: seenComposers.size,
+    playlists: resolvedPlaylists.length,
   },
   eras: eraCounts,
+  playlists: featuredPlaylists,
   cycles,
   guides,
   composers,
@@ -199,6 +325,9 @@ const showcase = {
 
 const output = JSON.stringify(showcase) + '\n';
 writeFileSync('catalog/works/discover-showcase.json', output);
+console.log(
+  `Wrote catalog/works/playlists.json (${Buffer.byteLength(playlistsOutput)} bytes, ${resolvedPlaylists.length} playlists)`,
+);
 console.log(
   `Wrote catalog/works/discover-showcase.json (${Buffer.byteLength(output)} bytes)`,
   showcase.stats,

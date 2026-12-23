@@ -33,7 +33,7 @@ import { BrowseBack } from './components/repertoire/browseReturn';
 import { composerName, label, useComposers } from './engine/presets';
 import { followEditorLink, useScoreStore, type AlbumPlayback } from './store/useScoreStore';
 import {
-  About, AccountLibrary, AlbumBrowser, Browse, Composers, DiscoverShowcase, IdentifyPanel, Library, Listening, MyPerformances, Picks, Repertoire, Stand, StudioBar,
+  About, AccountLibrary, AlbumBrowser, Browse, Composers, DiscoverShowcase, IdentifyPanel, Library, Listening, MyPerformances, Picks, Playlists, Repertoire, Stand, StudioBar,
   TranscribePanel, Workspace, prepareRoute,
 } from './routes';
 
@@ -45,7 +45,7 @@ export function App() {
   const editorScore = selectedPreset?.id === selectedPresetId ? selectedPreset : null;
   const editorTitle = editorScore ? (label(editorScore, 'displayName') || editorScore.title || label(editorScore, 'name')) : '';
   const editorArtist = editorScore ? (label(editorScore, 'credit') || composerName(editorScore.composer)) : '';
-  const [{url, pathname, page, workId, albumId, composerId, shareId}, setRoute] = useState(readRoute);
+  const [{url, pathname, page, workId, albumId, playlistId, composerId, shareId}, setRoute] = useState(readRoute);
   useEffect(watchFavorites, []);
   useEffect(followRecordLink, []);
   useEffect(() => {
@@ -108,7 +108,7 @@ export function App() {
   const [composerQuery, setComposerQuery] = useState('');
   const scores = pathname === '/browse/scores';
   const composers = useComposers(scores || (page === 'composers' && !composerId));
-  const canSearch = page === 'browse' || page === 'library' || page === 'records' || page === 'works' || page === 'albums' || page === 'composers';
+  const canSearch = page === 'browse' || page === 'library' || page === 'records' || page === 'works' || page === 'albums' || page === 'playlists' || page === 'composers';
   const [returnTo, setReturnTo] = useState<ReturnPage>('library');
   const [returnHref, setReturnHref] = useState(HOME_PATH);
   useEffect(() => {
@@ -178,7 +178,7 @@ export function App() {
     if (next === 'listen') followRecordLink();
     if (next === 'editor') followEditorLink(route.editorId, route.search);
     // Legacy archive links keep their own list query and matched movement.
-    if (from.page !== next || (next !== 'works' && next !== 'albums'))
+    if (from.page !== next || (next !== 'works' && next !== 'albums' && next !== 'playlists'))
       changeQuery(history.state?.catalogSearch ?? '');
     setRoute(route);
     trackPageview(route.pathname);
@@ -196,6 +196,7 @@ export function App() {
       page === 'library' ? 'discover'
         : page === 'browse' ? (search ? 'search' : 'browse')
         : page === 'albums' ? 'album'
+        : page === 'playlists' ? 'playlist'
         : page === 'works' ? 'work'
         : page === 'composers' ? 'composer'
         : 'direct_url';
@@ -247,7 +248,7 @@ export function App() {
       <RecordAudio stand={!!stand} />
       <RecordHeader
         page={page}
-        detail={!!(albumId || workId || composerId)}
+        detail={!!(albumId || playlistId || workId || composerId)}
         query={page === 'composers' ? composerQuery : query}
         resetSearch={() => {
           setQuery('');
@@ -258,6 +259,11 @@ export function App() {
             setComposerQuery(value);
             if (!value) setQuery('');
             if (composerId) navigate('/composers');
+            return;
+          }
+          if (playlistId && currentUrl() === url) {
+            changeQuery(value);
+            navigate('/playlists', { state: { catalogSearch: value } });
             return;
           }
           if ((workId || albumId) && currentUrl() === url) {
@@ -301,6 +307,11 @@ export function App() {
         {page === 'albums' && (
           <Suspense fallback={<p role="progressbar" aria-busy="true">{t('正在打开曲库…')}</p>}>
             <AlbumBrowser search={search} id={albumId} preview={false} changeSearch={setQuery} openScore={openScore} />
+          </Suspense>
+        )}
+        {page === 'playlists' && (
+          <Suspense fallback={<p role="progressbar" aria-busy="true">{t('正在打开播放列表…')}</p>}>
+            <Playlists id={playlistId} search={search} clearSearch={() => setQuery('')} openScore={openScore} />
           </Suspense>
         )}
         {((page === 'browse' && !scores) || (page === 'library' && search)) && (

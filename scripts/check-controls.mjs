@@ -123,6 +123,8 @@ try {
     showcase?.stats?.playablePieces > 0 &&
     showcase?.stats?.composers > 0 &&
     ['baroque', 'classical', 'romantic', 'modern'].every((e) => showcase?.eras?.[e] > 0) &&
+    Array.isArray(showcase?.playlists) &&
+    showcase.playlists.length >= 6 &&
     Array.isArray(showcase?.cycles) &&
     showcase.cycles.length >= 5 &&
     Array.isArray(showcase?.guides) &&
