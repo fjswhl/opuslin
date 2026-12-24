@@ -7,6 +7,7 @@ import type { ReactNode } from 'react';
 import { captureNotation, packNotation, unpackNotation, notationFromSource } from '../engine/savedNotation';
 import { Button } from './ui/button';
 import { Card } from './ui/card';
+import { LiveStatus } from './ui/live-status';
 import { keyVersion } from '../store/scoreKeys';
 import { navigate as navigateRoute } from '../navigation';
 import { useScoreStore } from '../store/useScoreStore';
@@ -347,8 +348,14 @@ function PrivateLibrary({search,embedded}:{search:string;embedded:boolean}) {
     {key:'takes',label:t("演奏"),rows:items.filter(item=>item.has_performance)},
     {key:'shared',label:t("已分享"),rows:items.filter(item=>item.share_id)},
   ] as const;
-  const filtered = filters.find(f=>f.key===filter)!.rows;
+  const activeFilter = filters.find(f=>f.key===filter)!;
+  const filtered = activeFilter.rows;
   const visible=filtered.filter(item=>[item.title,item.filename,item.take_label].join(' ').toLowerCase().includes(search.toLowerCase()));
+  const collectionAnnouncement = busy || error
+    ? ''
+    : !visible.length
+      ? (items.length ? t("暂无此类作品") : t("曲库里还没有作品"))
+      : `${activeFilter.label} · ${visible.length === 1 ? t('1 部作品') : t('{0} 部作品', visible.length)}`;
   const date = new Intl.DateTimeFormat(getLocale(),{year:'numeric',month:'short',day:'numeric'});
   const name = user?.fullName || user?.username || t("个人中心");
   const initial = Array.from(user?.fullName || user?.username || user?.primaryEmailAddress?.emailAddress || 'P')[0];
@@ -366,7 +373,8 @@ function PrivateLibrary({search,embedded}:{search:string;embedded:boolean}) {
       {status && <p className="profile-message" role="status">{display(status)}</p>}
       {error && <p className="profile-message" role="alert">{display(error)} <button onClick={()=>void run(refresh)}>{t("重试")}</button></p>}
       {busy && !items.length && <p role="progressbar" aria-busy="true">{t("正在打开曲库…")}</p>}
-      {!busy && !error && !visible.length && <div className="collection-empty"><LibraryBig size={30}/>
+      <LiveStatus srOnly>{collectionAnnouncement}</LiveStatus>
+      {!busy && !error && !visible.length && <div className="collection-empty" role="status"><LibraryBig size={30}/>
         <h3>{items.length ? t("暂无此类作品") : t("曲库里还没有作品")}</h3>
         {!items.length && <a href="/editor">{t("打开作品")} <ArrowUpRight size={16}/></a>}</div>}
       <ul className="collection-list">{visible.map(item=>{

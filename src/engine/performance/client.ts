@@ -232,7 +232,11 @@ function runWorker(
 
       const helpers: Worker[] = [];
       const helperPorts: MessagePort[] = [];
+      // When streaming alongside live playback, keep WASM to a single worker so
+      // background inference never saturates multiple CPU cores or starves audio!
+      const isStreaming = Boolean(onPartial) || Boolean(request.stream);
       if (
+        !isStreaming &&
         request.model === 'rubato' &&
         backend === 'WASM' &&
         request.score.notes.length > 1024 &&

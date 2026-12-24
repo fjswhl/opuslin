@@ -13,6 +13,7 @@ export class Radix2FftPlan {
   readonly bitRev: Uint16Array;
   readonly cos: Float32Array;
   readonly sin: Float32Array;
+  private readonly invSin: Float32Array;
 
   constructor(n: number) {
     if (!Number.isInteger(n) || n < MIN_FFT_SIZE || n > MAX_FFT_SIZE || (n & (n - 1)) !== 0) {
@@ -38,13 +39,17 @@ export class Radix2FftPlan {
     const half = n >> 1;
     const cos = new Float32Array(half);
     const sin = new Float32Array(half);
+    const invSin = new Float32Array(half);
     for (let k = 0; k < half; k++) {
       const angle = (-2 * Math.PI * k) / n;
       cos[k] = Math.cos(angle);
-      sin[k] = Math.sin(angle);
+      const s = Math.sin(angle);
+      sin[k] = s;
+      invSin[k] = -s;
     }
     this.cos = cos;
     this.sin = sin;
+    this.invSin = invSin;
   }
 
   /** In-place bit-reversal permutation followed by forward radix-2 DIT butterflies. */
@@ -87,8 +92,43 @@ export class Radix2FftPlan {
    * When `inverse` is true, conjugates sine twiddles and scales outputs by `1 / n`.
    */
   transformBitReversed(re: Float32Array, im: Float32Array, inverse = false): void {
-    const { n, cos, sin } = this;
-    for (let size = 2; size <= n; size <<= 1) {
+    const { n, cos } = this;
+    const sinTab = inverse ? this.invSin : this.sin;
+
+    // Stage 1 (size = 2): twiddle is always (1, 0) -> zero multiplications
+    for (let i = 0; i < n; i += 2) {
+      const r0 = re[i], r1 = re[i + 1];
+      const i0 = im[i], i1 = im[i + 1];
+      re[i] = r0 + r1;
+      re[i + 1] = r0 - r1;
+      im[i] = i0 + i1;
+      im[i + 1] = i0 - i1;
+    }
+
+    // Stage 2 (size = 4): twiddles are (1, 0) and (0, +/-1) -> zero multiplications
+    if (n >= 4) {
+      const sign = inverse ? 1 : -1;
+      for (let i = 0; i < n; i += 4) {
+        const r0 = re[i], r2 = re[i + 2];
+        const i0 = im[i], i2 = im[i + 2];
+        re[i] = r0 + r2;
+        re[i + 2] = r0 - r2;
+        im[i] = i0 + i2;
+        im[i + 2] = i0 - i2;
+
+        const r1 = re[i + 1], r3 = re[i + 3];
+        const i1 = im[i + 1], i3 = im[i + 3];
+        const tr = -sign * i3;
+        const ti = sign * r3;
+        re[i + 1] = r1 + tr;
+        re[i + 3] = r1 - tr;
+        im[i + 1] = i1 + ti;
+        im[i + 3] = i1 - ti;
+      }
+    }
+
+    // Remaining stages (size >= 8): branchless twiddle lookup
+    for (let size = 8; size <= n; size <<= 1) {
       const half = size >> 1;
       const step = n / size;
       for (let i = 0; i < n; i += size) {
@@ -97,7 +137,7 @@ export class Radix2FftPlan {
           const u = i + j;
           const v = u + half;
           const wr = cos[tw];
-          const wi = inverse ? -sin[tw] : sin[tw];
+          const wi = sinTab[tw];
           tw += step;
           const vr = re[v];
           const vi = im[v];

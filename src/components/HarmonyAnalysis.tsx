@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { analyzeHarmony, type HarmonyEvent } from '../engine/harmony';
+import type { analyzeHarmony, HarmonyEvent } from '../engine/harmony';
 import { performanceOrder, type FollowScore } from '../engine/followScore';
 import { pianoPlayer } from '../engine/instances';
 import { scoreToPerformanceTime } from '../engine/performanceClock';
@@ -28,9 +28,20 @@ export function useHarmony(enabled: boolean) {
   const track = useStudioStore((s) => s.activeTrack);
   const take = useStudioStore((s) => s.takes.find((item) => item.id === s.activeTakeId));
   const live = useStudioStore((s) => (s.liveActive ? s.liveStatus : null));
+  const [analyzer, setAnalyzer] = useState<typeof analyzeHarmony | null>(null);
+  useEffect(() => {
+    if (!enabled || analyzer) return;
+    let active = true;
+    void import('../engine/harmony').then((mod) => {
+      if (active) setAnalyzer(() => mod.analyzeHarmony);
+    });
+    return () => {
+      active = false;
+    };
+  }, [enabled, analyzer]);
   const events = useMemo(
-    () => (enabled && midi ? analyzeHarmony(midi, written) : []),
-    [enabled, midi, written],
+    () => (enabled && midi && analyzer ? analyzer(midi, written) : []),
+    [enabled, midi, written, analyzer],
   );
   const times = useMemo(() => {
     if (!midi || !events.length) return [];
@@ -58,9 +69,17 @@ export function useHarmony(enabled: boolean) {
       setIndex(-1);
       return;
     }
-    let frame = 0,
-      last = -2;
+    let timer = 0;
+    let last = -2;
+    const clearScheduled = () => {
+      if (timer) {
+        window.clearTimeout(timer);
+        timer = 0;
+      }
+    };
     function syncOnce() {
+      clearScheduled();
+      if (typeof document !== 'undefined' && document.hidden) return;
       const now = pianoPlayer.getCurrentTime();
       let lo = 0,
         hi = times.length;
@@ -74,19 +93,26 @@ export function useHarmony(enabled: boolean) {
         setIndex(current);
         last = current;
       }
+      if (!isPlaying && !live) return;
+      let nextBoundary = Infinity;
+      if (current >= 0 && times[current].end > now) nextBoundary = Math.min(nextBoundary, times[current].end);
+      if (lo < times.length && times[lo].start > now) nextBoundary = Math.min(nextBoundary, times[lo].start);
+      const delayMs = Number.isFinite(nextBoundary)
+        ? Math.max(25, Math.min(1000, Math.ceil((nextBoundary - now) * 1000) + 5))
+        : 1000;
+      timer = window.setTimeout(syncOnce, delayMs);
     }
-    function update() {
-      syncOnce();
-      frame = requestAnimationFrame(update);
-    }
+    const onVisibility = () => {
+      if (!document.hidden) syncOnce();
+      else clearScheduled();
+    };
     syncOnce();
     const unsub = pianoPlayer.subscribeClock(syncOnce);
-    if (isPlaying || live) {
-      frame = requestAnimationFrame(update);
-    }
+    document.addEventListener('visibilitychange', onVisibility);
     return () => {
+      document.removeEventListener('visibilitychange', onVisibility);
       unsub();
-      if (frame) cancelAnimationFrame(frame);
+      clearScheduled();
     };
   }, [times, isPlaying, live]);
   return { midi, events, current: events[index], next: index >= 0 ? events[index + 1] : undefined };

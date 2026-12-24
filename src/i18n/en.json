@@ -1715,5 +1715,15 @@
   "曲谱": "Score",
   "瀑布": "Waterfall",
   "视图切换": "Switch view",
-  "正在准备钢琴瀑布…": "Preparing piano waterfall…"
+  "正在准备钢琴瀑布…": "Preparing piano waterfall…",
+  "起始小节": "Start bar",
+  "结束小节": "End bar",
+  "第 {0} 段小节范围": "Section {0} bar range",
+  "第 {0} 段起始小节": "Section {0} start bar",
+  "第 {0} 段结束小节": "Section {0} end bar",
+  "第 {0} 段速度倍率": "Section {0} tempo multiplier",
+  "第 {0} 段力度偏移": "Section {0} dynamics offset",
+  "第 {0} 段引导强度": "Section {0} guidance strength",
+  "删除第 {0} 段": "Delete section {0}",
+  "演奏生成完成": "Performance generated"
 }

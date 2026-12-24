@@ -719,7 +719,6 @@ function Reader({ request, book, direct, close, listenFrom, fail, large, zoom }:
         className="stand-follow-quiet"
         data-active={followEst?.listeningActive ? 'true' : 'false'}
         data-interrupted={followPhase === 'interrupted' ? 'true' : 'false'}
-        aria-label={followPhase === 'interrupted' ? tf('恢复听音翻谱') : tf('停止自动翻谱')}
         onClick={(e) => {
           e.stopPropagation();
           void toggleFollow();
@@ -731,12 +730,16 @@ function Reader({ request, book, direct, close, listenFrom, fail, large, zoom }:
             ? tf('轻点恢复听音')
             : tf('跟谱中')}
         </span>
+        <span className="sr-only">
+          {' '}
+          {followPhase === 'interrupted' ? tf('恢复听音翻谱') : tf('停止自动翻谱')}
+        </span>
       </Button>
     )}
 
     <footer>
-      <Button variant="ghost" className="stand-back" aria-label={t('往前翻')} disabled={atStart} onClick={() => turn(-1)}>
-        <ChevronLeft aria-hidden/><span>{t('往前')}</span>
+      <Button variant="ghost" className="stand-back" disabled={atStart} onClick={() => turn(-1)}>
+        <ChevronLeft aria-hidden/><span>{t('往前')}</span><span className="sr-only"> {t('往前翻')}</span>
       </Button>
       <div className="stand-progress" role="status" aria-live="polite" data-error={followPhase === 'error' ? 'true' : undefined}>
         <b>{page} / {total}</b>
@@ -750,11 +753,14 @@ function Reader({ request, book, direct, close, listenFrom, fail, large, zoom }:
           data-live={followPhase === 'active' && followEst?.listeningActive ? 'true' : undefined}
           data-backend={followOn ? followBackend : undefined}
           title={followOn ? tf('停止自动翻谱') : tf('听音自动翻谱')}
-          aria-label={followOn ? tf('停止自动翻谱') : tf('听音自动翻谱')}
           onClick={() => void toggleFollow()}
         >
           {followPhase === 'interrupted' ? <MicOff aria-hidden/> : <Mic aria-hidden/>}
           <span>{followPhase === 'interrupted' ? tf('恢复听音') : followOn ? tf('跟谱中') : tf('自动翻谱')}</span>
+          <span className="sr-only">
+            {' '}
+            {followPhase === 'interrupted' ? tf('恢复听音翻谱') : followOn ? tf('停止自动翻谱') : tf('听音自动翻谱')}
+          </span>
         </Button>
         {(followOn || followPhase === 'error' || systemAudioSupported) && (
           <Button
@@ -772,7 +778,6 @@ function Reader({ request, book, direct, close, listenFrom, fail, large, zoom }:
         <Button variant="ghost" className="stand-listen" aria-pressed={picking || reanchoring}
           title={reanchoring ? tf('取消定位') : ready ? t('选小节试听') : t('准备音色…')}
           disabled={!reanchoring && (!ready || !book.times.size)}
-          aria-label={reanchoring ? tf('取消定位') : picking ? t('取消试听选择') : t('选小节试听')}
           onClick={() => {
             if (reanchoring) {
               setReanchoring(false);
@@ -783,10 +788,13 @@ function Reader({ request, book, direct, close, listenFrom, fail, large, zoom }:
           }}>
           {barPickingActive ? <X aria-hidden/> : <Headphones aria-hidden/>}
           <span>{barPickingActive ? t('取消') : t('选小节试听')}</span>
+          {barPickingActive && (
+            <span className="sr-only"> {reanchoring ? tf('取消定位') : t('取消试听选择')}</span>
+          )}
         </Button>
       </div>
-      <Button variant="ghost" className="stand-next" aria-label={t('往后翻')} disabled={atEnd} onClick={() => turn(1)}>
-        <span>{nextLabel}</span><ChevronRight aria-hidden/>
+      <Button variant="ghost" className="stand-next" disabled={atEnd} onClick={() => turn(1)}>
+        <span>{nextLabel}</span><span className="sr-only"> {t('往后翻')}</span><ChevronRight aria-hidden/>
       </Button>
     </footer>
   </div>;

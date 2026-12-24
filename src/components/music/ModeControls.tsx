@@ -156,7 +156,6 @@ export function ModeControls({
         disabled={disabled}
         data-clip={which}
         data-modified={!source && isModified}
-        aria-label={labelText + ' · ' + keyText}
         aria-pressed={active}
         onClick={() => listen(which)}
       >

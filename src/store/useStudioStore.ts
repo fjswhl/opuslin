@@ -19,7 +19,6 @@ import {
   type RubatoStyleId,
 } from '../engine/performance/rubatoStyles';
 import { timeChange, naturalStyle, type Interpretation, type VirtuosoSource } from '../engine/performance/interpretation';
-import { modelScore, renderLocal } from '../engine/performance/client';
 import { listeningSeed } from '../engine/performance/listening';
 import { hasNeuralOrnamentRealizer } from '../engine/ornaments';
 import { performanceToScoreTime, scoreToPerformanceTime } from '../engine/performanceClock';
@@ -970,7 +969,8 @@ export const useStudioStore = create<StudioState>((set, get) => {
           compiled = { ...compiled, ornaments: edition.piece.ornaments };
         const { cfmSteps, stepFactor, seed, batchCount } = get();
         const t3 = performance.now();
-        const input = modelId === 'pianoflow' ? null : modelScore(
+        const perfClient = modelId === 'pianoflow' ? null : await import('../engine/performance/client');
+        const input = !perfClient ? null : perfClient.modelScore(
           compiled.scoreMidi,
           imported?.composer ?? lyCode.match(/composer\s*=\s*"([^"]+)"/)?.[1],
           'performanceMarks' in compiled ? compiled.performanceMarks : imported?.performanceMarks,
@@ -1005,10 +1005,10 @@ export const useStudioStore = create<StudioState>((set, get) => {
         };
         for (let b = 0; b < batchCount; b++) {
           const sd = seed + b;
-          if (input && modelId !== 'pianoflow') {
+          if (input && perfClient && modelId !== 'pianoflow') {
             controller.signal.throwIfAborted();
             const canStreamTake = batchCount === 1 && modelId === 'rubato';
-            const performance = await renderLocal({
+            const performance = await perfClient.renderLocal({
               model: modelId,
               score: input,
               seed: sd,

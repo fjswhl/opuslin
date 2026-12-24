@@ -61,9 +61,8 @@ function ScoreButton({ score, openScore }: { score: Work['scores'][number]; open
   const displayName = chinese ? localizeCatalogText(name, locale) : english || name;
   return <div className="work-actions">
     <StandLink id={id} name={displayName} />
-    <Button variant="secondary" className="work-play" onClick={() => openScore(id, true)}
-    aria-label={t('播放《{0}》', displayName)}>
-    <Play fill="currentColor" aria-hidden /><span>{t('播放')}</span>
+    <Button variant="secondary" className="work-play" onClick={() => openScore(id, true)}>
+    <Play fill="currentColor" aria-hidden /><span>{t('播放')}</span><span className="sr-only"> {displayName}</span>
     </Button>
   </div>;
 }
@@ -183,9 +182,9 @@ function Details({ work: w, part, openScore, suggestions }: {
               </div>)}
             </div>
             {ids.length === 1 && <ScoreButton openScore={openScore} score={scores.get(ids[0])!}/>}
-            {cue && <Button variant="secondary" className="work-play" aria-label={t('播放《{0}》', name)}
+            {cue && <Button variant="secondary" className="work-play"
               onClick={() => openScore(w.scores[0][0], true, undefined, cue.at)}>
-              <Play fill="currentColor" aria-hidden /><span>{t('播放')}</span>
+              <Play fill="currentColor" aria-hidden /><span>{t('播放')}</span><span className="sr-only"> {name}</span>
             </Button>}
             {w.links.length > 0 && !ids.length && <span className="work-badge missing">{t('待补谱')}</span>}
           </div>;
