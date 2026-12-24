@@ -86,10 +86,10 @@ describe('smoothPianoSoundBank (velocity-layer timbre & loudness continuity)', (
     expect(modHi!.transformAmount).toBeLessThan(-1000);
   });
 
-  it.skipIf(!existsSync('public/soundfonts/abbey_steinway_d.sf3'))(
+  it.skipIf(!existsSync('public/soundfonts/abbey_steinway_d_v2.sf3'))(
     'attaches soft-felt hammer attack modulators and maintains strictly monotonic loudness across all 4 boundaries on the real 5-layer Abbey Steinway D SF3',
     async () => {
-      const sfBuf = await readFile('public/soundfonts/abbey_steinway_d.sf3');
+      const sfBuf = await readFile('public/soundfonts/abbey_steinway_d_v2.sf3');
       const bank = SoundBankLoader.fromArrayBuffer(sfBuf.buffer.slice(sfBuf.byteOffset, sfBuf.byteOffset + sfBuf.byteLength));
       // 5-layer Abbey uses 5 distinct stereo samples per register (zero duplicate staircases to merge)
       expect(smoothPianoSoundBank(bank)).toBe(0);

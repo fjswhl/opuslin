@@ -522,7 +522,7 @@ export class StudioGrandPianoPlayer {
       hallWetGain.gain.value = this.reverbWet;
 
       const monitor = ctx.createGain();
-      monitor.gain.value = 10 ** (2.5 / 20);
+      monitor.gain.value = 10 ** (6.0 / 20);
       const limiter = ctx.createDynamicsCompressor();
       limiter.threshold.value = -6.5;
       limiter.knee.value = 11;

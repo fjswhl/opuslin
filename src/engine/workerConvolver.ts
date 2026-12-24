@@ -566,14 +566,16 @@ export class WorkerHallConvolver {
 
 /**
  * Worker-side studio mastering stage tuned for concert-grand piano loudness & zero-distortion peak control:
- *  1. +2.5 dB monitor gain
+ *  1. +9.0 dB monitor gain (lifts quiet lyrical works out of -31 LUFS into full -24..-16 LUFS concert loudness)
  *  2. Gentle linked-stereo musical soft-knee bus compressor (-7.0 dB, 11 dB knee, 2.2:1, 5 ms / 180 ms)
  *  3. True 3.0 ms lookahead brickwall peak limiter (ceiling -1.1 dBFS = 0.88, O(1) monotonic sliding max)
  *     so dense fortissimo chords & rapid arpeggios NEVER hit nonlinear distortion or DAC inter-sample clipping!
  *  4. Untouched C1 safety ceiling at 0.95 as a mathematical belt-and-suspenders guard.
  */
+export const MASTER_MONITOR_GAIN_DB = 9.0;
+
 export class WorkerMasterLimiter {
-  private readonly monitorGain = Math.pow(10, 2.5 / 20);
+  private readonly monitorGain = Math.pow(10, MASTER_MONITOR_GAIN_DB / 20);
   private readonly atkCoeff: number;
   private readonly relCoeff: number;
   private readonly lookahead: number;
