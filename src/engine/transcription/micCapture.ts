@@ -3,7 +3,7 @@
  *
  * - Disables echoCancellation, noiseSuppression, and autoGainControl so
  *   WebRTC voice DSP never strips piano harmonics or sustain tails.
- * - Uses AudioWorklet (`/audio/pcm_recorder_worklet.js`) with ScriptProcessor fallback.
+ * - Uses AudioWorklet (`/audio/pcm_recorder_worklet.js`).
  * - Resamples device sample rate (44.1 / 48 kHz) to 16 kHz mono in real time.
  * - Emits exact 5.0-second (80,000-sample) chunks for MuScriptor live streaming,
  *   plus a final zero-padded tail chunk on stop().
@@ -42,7 +42,7 @@ export class LiveMicCapture {
   private ctx: AudioContext | null = null;
   private workletNode: AudioWorkletNode | null = null;
   private sourceNode: MediaStreamAudioSourceNode | null = null;
-  private wakeLock: { release(): Promise<void> } | null = null;
+  private wakeLock: WakeLockSentinel | null = null;
   private metroTimer = 0;
   private metroBeat = 0;
 
@@ -105,10 +105,7 @@ export class LiveMicCapture {
       });
     }
 
-    const AudioCtx =
-      window.AudioContext ||
-      (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
-    this.ctx = new AudioCtx();
+    this.ctx = new AudioContext();
     if (this.ctx.state === 'suspended') {
       await this.ctx.resume();
     }
@@ -137,11 +134,8 @@ export class LiveMicCapture {
 
     // Optional screen wake lock for mobile recording
     try {
-      const nav = navigator as Navigator & {
-        wakeLock?: { request(type: 'screen'): Promise<{ release(): Promise<void> }> };
-      };
-      if (nav.wakeLock) {
-        this.wakeLock = await nav.wakeLock.request('screen');
+      if (navigator.wakeLock) {
+        this.wakeLock = await navigator.wakeLock.request('screen');
       }
     } catch {
       /* ignore wake lock denial */
