@@ -9,18 +9,14 @@ import {
 import { applyWrittenPedals } from './pedaling';
 import { generator, loadGraphs, ModelPackError, watchGpuDevice, type Run } from './runtime';
 import { predict } from './predict';
-import { MAGIC_ORV7, RubatoWebGpuEngineV7 } from './rubatoWebGpuV7';
-import { MAGIC_ORV6, RubatoWebGpuEngineV6 } from './rubatoWebGpuV6';
-import { RubatoWebGpuEngineV4 } from './rubatoWebGpuV4';
+import { RubatoWebGpuEngineV7 } from './rubatoWebGpuV7';
 import type { Backend, LocalModel, Progress, Update, WorkerMessage } from './types';
-
-type ActiveRubatoGpu = RubatoWebGpuEngineV7 | RubatoWebGpuEngineV6 | RubatoWebGpuEngineV4;
 
 // Keep loaded sessions warm inside the worker so consecutive pieces and style
 // switches skip WASM initialization, cache decompression and ONNX compilation.
 let loadedKey = '';
 let loadedRun: Promise<Run> | null = null;
-let loadedRubatoGpu: Promise<ActiveRubatoGpu> | null = null;
+let loadedRubatoGpu: Promise<RubatoWebGpuEngineV7> | null = null;
 let gpuWatched = false;
 
 function getGraphs(model: LocalModel, backend: Backend, progress: Progress): Promise<Run> {
@@ -38,7 +34,7 @@ function getGraphs(model: LocalModel, backend: Backend, progress: Progress): Pro
   return pending;
 }
 
-function getRubatoWebGpu(progress: Progress): Promise<ActiveRubatoGpu> {
+function getRubatoWebGpu(progress: Progress): Promise<RubatoWebGpuEngineV7> {
   if (loadedRubatoGpu) return loadedRubatoGpu;
   const pack = graphs.rubato_wg;
   const pending = (async () => {
@@ -48,16 +44,11 @@ function getRubatoWebGpu(progress: Progress): Promise<ActiveRubatoGpu> {
     ).catch((error) => {
       throw new ModelPackError(error instanceof Error ? error.message : String(error));
     });
-    const magic = new DataView(bytes.buffer, bytes.byteOffset, 4).getUint32(0, true);
     const onLost = () => {
       if (loadedRubatoGpu === pending) loadedRubatoGpu = null;
       send({ status: 'backend-error', message: 'WebGPU device lost' });
     };
-    return magic === MAGIC_ORV7
-      ? RubatoWebGpuEngineV7.create(bytes, onLost)
-      : magic === MAGIC_ORV6
-        ? RubatoWebGpuEngineV6.create(bytes, onLost)
-        : RubatoWebGpuEngineV4.create(bytes, onLost);
+    return RubatoWebGpuEngineV7.create(bytes, onLost);
   })().catch((error) => {
     if (loadedRubatoGpu === pending) loadedRubatoGpu = null;
     throw error;
@@ -174,19 +165,13 @@ self.onmessage = async ({ data }: MessageEvent<WorkerMessage>) => {
         return;
       }
       const rng = generator(data.seed);
-      const output =
-        engine instanceof RubatoWebGpuEngineV7 || engine instanceof RubatoWebGpuEngineV6
-          ? await engine.predict(data.score, rng.normal, progress, {
-              styleId: data.styleId,
-              cfgScale: data.cfgScale,
-              background: data.background,
-              shouldAbort: isCancelled,
-              onPartial,
-            })
-          : await engine.predict(data.score, rng.normal, progress, {
-              styleId: data.styleId,
-              cfgScale: data.cfgScale,
-            });
+      const output = await engine.predict(data.score, rng.normal, progress, {
+        styleId: data.styleId,
+        cfgScale: data.cfgScale,
+        background: data.background,
+        shouldAbort: isCancelled,
+        onPartial,
+      });
       if (isCancelled()) {
         send({ id, status: 'cancelled' });
         return;
@@ -194,7 +179,7 @@ self.onmessage = async ({ data }: MessageEvent<WorkerMessage>) => {
       if (output.notes.some((n) => ![n.s, n.d, n.v].every(Number.isFinite))) {
         throw new Error('Non-finite WebGPU model prediction');
       }
-      finalizeOpuslinV7Pedals(data.score, output as OpuslinV7RawResult, applyWrittenPedals);
+      finalizeOpuslinV7Pedals(data.score, output, applyWrittenPedals);
       send({ id, status: 'result', output });
       return;
     }

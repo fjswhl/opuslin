@@ -1,4 +1,4 @@
-// Run verify-ornaments.py on each revision, then pass the two output directories here.
+// Pass baseline and current MIDI output directories to render side-by-side ornament comparison excerpts.
 import { execFileSync } from 'node:child_process';
 import { readFile, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';

@@ -12,13 +12,7 @@ The classical excerpt is the first eight measures of Beethoven’s Op. 22, secon
 
 For this run, Pianist Transformer used the MIDI inputs. DExter and VirtuosoNet used MusicXML. The seed was 42. The browser E2E checks the exported note-on pitch counts against the input MIDI and checks for varying velocity and read-only network traffic. Timings include rendering and exporting on the test computer, with model chunks served locally. Download times on a visitor’s connection will vary.
 
-To reproduce against a running preview with the model packs installed, use Python with Playwright, mido and Chrome installed. From the repository root run:
-
-```sh
-PIANORA_BROWSER=chrome python scripts/verify-performance-models.py \
-  artifacts/browser-models/inputs artifacts/browser-models/inputs \
-  --output /tmp/pianora-browser-verification
-```
+The legacy hash-route browser verification script originally used to generate these historical model renders has been retired.
 
 ## Pianist Transformer tempo regression
 
@@ -29,8 +23,3 @@ The browser check downloads the original, performed and arpeggio-restored MIDI. 
 Listen to measures 9–16 excerpted from two independent full renders with the same Abbey Steinway D soundfont: [seed 42](pianist-red-dust-bars-9-16-seed-42.mp3) and [seed 73](pianist-red-dust-bars-9-16-seed-73.mp3). Each clip plays at its generated speed.
 
 [Timing measurements](pianist-timing.json) · [Full restored performance, seed 42](pianist-red-dust-inn.mid)
-
-```sh
-python scripts/verify-pianist-timing.py --output /tmp/pianora-timing-42
-python scripts/verify-pianist-timing.py --cases full --seed 73 --output /tmp/pianora-timing-73
-```

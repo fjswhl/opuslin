@@ -56,9 +56,9 @@ Opuslin uses a four-layer automated testing pyramid designed for fast local feed
 - **`.github/workflows/accounts.yml`** continues to run real local `wrangler dev` + D1/R2 regression checks via `scripts/ci-accounts.sh`.
 - **`.github/workflows/deploy.yml`** gates production Cloudflare deployment on both `ci` and `accounts`.
 
-## Legacy `scripts/verify-*.py` Audit
+## Verification Scripts (`scripts/verify-*`)
 
-An inventory of the 73 legacy `scripts/verify-*` scripts shows:
+Eleven `scripts/verify-*` scripts remain in the repository alongside Vitest and Playwright:
 - **7 active in CI** (`scripts/ci-accounts.sh`): `verify-static-delivery.mjs`, `verify-accounts.py`, `verify-release.py`, `verify-library-controls.py`, `verify-catalog.py`, `verify-collections.py`, and optional `verify-saved-notation.py`.
-- **43 scripts reference deprecated hash routes** (`/#editor`, `/#studio`, `/#listen`, etc., e.g. `verify-controls.py`, `verify-player.py`, `verify-transpose.py`, `verify-follow-score.py`). Treat these as historical reference scripts rather than active regressions; migrate high-value scenarios incrementally into `tests/e2e/` or `tests/unit/` when touching those subsystems.
+- **4 manual runbook scripts** (see `OPERATIONS.md`): `verify-clerk-login.py`, `verify-licenses.py`, `verify-opuslin.py`, and `verify-pwa.py`.
 - **Standalone offline benchmarks/preflights** (`scripts/repertoire/check.mjs`, `scripts/score-follow/benchmark.mjs`, `scripts/score-identify/benchmark_id.mjs`, `scripts/benchmark-listening.py`) remain useful for ML/audio quality evaluation outside unit CI.

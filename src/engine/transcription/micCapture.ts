@@ -30,7 +30,7 @@ export interface MicCaptureOptions {
 export class LiveMicCapture {
   private readonly capture: LiveAudioCapture;
   private readonly resampler: LinearResampler;
-  private wakeLock: { release(): Promise<void> } | null = null;
+  private wakeLock: WakeLockSentinel | null = null;
   private metroTimer = 0;
   private metroBeat = 0;
   private readonly targetSr: number;
@@ -68,10 +68,9 @@ export class LiveMicCapture {
     await this.capture.start();
 
     try {
-      const nav = navigator as Navigator & {
-        wakeLock?: { request(type: 'screen'): Promise<{ release(): Promise<void> }> };
-      };
-      if (nav.wakeLock) this.wakeLock = await nav.wakeLock.request('screen');
+      if (navigator.wakeLock) {
+        this.wakeLock = await navigator.wakeLock.request('screen');
+      }
     } catch { /* ignore wake lock denial */ }
 
     if (source === 'mic' && this.opts.metronomeEnabled && this.opts.bpm) {

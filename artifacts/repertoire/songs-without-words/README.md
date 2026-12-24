@@ -42,6 +42,4 @@ find "$work/release" -type f -print0 | xargs -0 node scripts/repertoire/check.mj
 npm run typecheck
 npm run build
 PIANORA_BROWSER=chrome python3 scripts/verify-pwa.py --output "$work/pwa" --playback
-PIANORA_BROWSER=chrome python3 scripts/verify-offline-favorites.py --output "$work/favorites"
-python3 scripts/verify-song-links.py https://opuslin.uk "$work/legacy" --playback
 ```

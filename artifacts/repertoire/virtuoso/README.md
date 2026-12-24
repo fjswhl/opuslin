@@ -15,9 +15,6 @@ Chrome ran against a local production preview at a desktop width of 1,280 pixels
 Prepare the runtime assets and Chrome. From the repository root, run `npm run typecheck && npm run build`, then start `npm run preview -- --port 4898 --strictPort` in another terminal. Works requires access to the catalogue API.
 
 ```sh
-out="$(mktemp -d)"
-uv run --no-project --with playwright --with mido python scripts/verify-virtuoso-style.py http://127.0.0.1:4898 "$out"
-uv run --no-project --with playwright --with mido python scripts/verify-ornaments.py --url http://127.0.0.1:4898 --output "$out/regression" --model virtuosonet
 npm run --silent scores:check -- --expect-ornaments 11 catalog/works/editions/chopin_op9_2.ly
 ```
 

@@ -126,6 +126,7 @@ function installBrowserAudioMocks(initialState = 'running', sampleRate = 48000):
     setInterval: vi.fn(() => 42),
     clearInterval: vi.fn(),
   });
+  vi.stubGlobal('AudioContext', FakeAudioContext);
   vi.stubGlobal('AudioWorkletNode', FakeAudioWorkletNode);
   vi.stubGlobal('MediaStream', FakeMediaStream);
   vi.stubGlobal('document', fakeDocument);

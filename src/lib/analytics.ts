@@ -66,8 +66,7 @@ export function initAnalytics(locale: string) {
   if (booted || !enabled()) return;
   booted = true;
   const schedule = () => {
-    const win = window as Window & { requestIdleCallback?: (cb: () => void, opts?: { timeout: number }) => number };
-    if (typeof win.requestIdleCallback === 'function') win.requestIdleCallback(loadRuntime, { timeout: 2500 });
+    if (typeof window.requestIdleCallback === 'function') window.requestIdleCallback(loadRuntime, { timeout: 2500 });
     else window.setTimeout(loadRuntime, 1500);
   };
   if (navigator.onLine === false) window.addEventListener('online', schedule, { once: true });

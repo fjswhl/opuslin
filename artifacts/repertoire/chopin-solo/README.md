@@ -41,8 +41,6 @@ python3 scripts/restore-collection.py catalog/collections/chopin-solo.json "$wor
 npm run --silent scores:check -- "$work"/files/chopin-solo/*.mxl
 # With the development server running
 uv run --with playwright python scripts/audit-catalog-files.py catalog/collections/chopin-solo.json "$work/files" --dev-origin http://localhost:5173 --engrave --output "$work/engraved.json"
-# After deployment
-uv run --with playwright python scripts/verify-chopin-solo.py https://opuslin.uk "$work/browser"
 ```
 
 The [gap list at the time](https://github.com/fjswhl/opuslin/blob/ac25ee858579f008dbdcff67feb16bce5a32683b/catalog/works/review/chopin-solo.tsv) records each piece’s key, work page, sources for comparison and next review steps. The two polonaises, Op. 71 Nos. 2 and 3, were processed separately from Breitkopf, vol. XIII, #136262, pp. 8–13 and 14–19 respectively. Both recognition passes misassigned cross-staff notes and produced overfull bars. After rendering each page at 1,880 pixels wide, the first three pages alone produced more than 100 warnings about overfull bars. The drafts were unsuitable for publication. The logs include repeated attempts by the recognition engine, so the warning count cannot establish a note error rate.

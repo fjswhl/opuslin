@@ -106,12 +106,9 @@ export class LiveAudioCapture {
       this.ownsStream = true;
     }
 
-    const AudioCtx =
-      window.AudioContext ||
-      (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
     this.ctx = this.opts.latencyHint !== undefined
-      ? new AudioCtx({ latencyHint: this.opts.latencyHint })
-      : new AudioCtx();
+      ? new AudioContext({ latencyHint: this.opts.latencyHint })
+      : new AudioContext();
     const needsResume = this.opts.resumeOnNonRunning
       ? this.ctx.state !== 'running'
       : this.ctx.state === 'suspended';

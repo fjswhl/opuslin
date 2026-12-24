@@ -143,7 +143,7 @@ function Reader({ request, book, direct, close, listenFrom, fail, large, zoom }:
   followSettingsOpenRef.current = followSettingsOpen;
   const [followSource, setFollowSource] = useState<FollowInputSource>('mic');
   const [midiSupported] = useState(() =>
-    typeof navigator !== 'undefined' && typeof (navigator as Navigator & { requestMIDIAccess?: unknown }).requestMIDIAccess === 'function',
+    typeof navigator !== 'undefined' && typeof navigator.requestMIDIAccess === 'function',
   );
   const [systemAudioSupported] = useState(() =>
     typeof navigator !== 'undefined' &&
