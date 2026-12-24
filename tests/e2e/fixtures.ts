@@ -61,9 +61,6 @@ export async function expectDesignSystemControlsOnly(page: Page): Promise<void> 
 export async function expectNoSeriousA11yViolations(page: Page): Promise<void> {
   const report = await new AxeBuilder({ page })
     .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'])
-    // Procedural SVG album sleeves (<Jacket aria-hidden="true">) render decorative
-    // <text> inside icon buttons, which triggers false positives on label-content-name-mismatch.
-    .disableRules(['label-content-name-mismatch'])
     .analyze();
 
   const serious = report.violations.filter((v) => v.impact === 'critical' || v.impact === 'serious');

@@ -3,7 +3,7 @@
   display: block; position: relative; border-radius: 4px; width: 44px; aspect-ratio: 1; flex: none;
   box-shadow: inset 0 0 1px #2624204d, 0 2px 4px #29231a14; overflow: hidden;
 }
-.jacket svg, .single-sleeve img { display: block; width: 100%; height: 100%; }
+.jacket svg, .jacket img { display: block; width: 100%; height: 100%; }
 .jacket.single-sleeve:after { opacity: .02; }
 .jacket:after, .featured-record:after {
   content: ''; position: absolute; inset: 0; pointer-events: none; opacity: 0.16; mix-blend-mode: multiply;

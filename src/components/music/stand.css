@@ -270,7 +270,7 @@ main#stand-main:focus { outline:none; }
   .stand-switch button { padding-inline:11px; }
 }
 @media(max-width:800px){
-  .stand-signature,.stand-back span,.stand-next span { display:none; }
+  .stand-signature,.stand-back span:not(.sr-only),.stand-next span:not(.sr-only) { display:none; }
   .stand-page header { gap:6px; }
   .stand-page header .stand-title { text-align:left; position:static; transform:none; min-width:0; width:auto; }
   .stand-page[data-quiet=true] .stand-title { position:absolute; left:0; width:calc(100% - 56px); }
@@ -304,7 +304,7 @@ main#stand-main:focus { outline:none; }
 @media(max-height:545px) and (orientation:landscape){
   .stand-page { grid-template-rows:54px minmax(0,1fr) 50px; }
   .stand-title h1 { font-size:19px; }
-  .stand-signature,.stand-title p,.stand-progress span,.stand-back span,.stand-next span { display:none; }
+  .stand-signature,.stand-title p,.stand-progress span,.stand-back span:not(.sr-only),.stand-next span:not(.sr-only) { display:none; }
   .stand-switch { padding-block:1px; }
   .stand .stand-rack { --paper-top:5px; --paper-bottom:5px; margin-bottom:10px; }
   .stand-index { font-size:12px; }
