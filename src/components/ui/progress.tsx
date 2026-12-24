@@ -2,14 +2,25 @@ import * as React from "react"
 import { cn } from "@/lib/utils"
 import { Progress as ProgressPrimitive } from "radix-ui"
 
+type AccessibleProgressLabel =
+  | { "aria-label": string; "aria-labelledby"?: string }
+  | { "aria-label"?: string; "aria-labelledby": string }
+
+type ProgressProps = Omit<
+  React.ComponentProps<typeof ProgressPrimitive.Root>,
+  "aria-label" | "aria-labelledby"
+> &
+  AccessibleProgressLabel
+
 function Progress({
   className,
   value,
   ...props
-}: React.ComponentProps<typeof ProgressPrimitive.Root>) {
+}: ProgressProps) {
   return (
     <ProgressPrimitive.Root
       data-slot="progress"
+      value={value}
       className={cn(
         "relative h-1 w-full overflow-hidden rounded-full bg-secondary",
         className

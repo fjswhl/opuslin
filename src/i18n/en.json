@@ -1714,5 +1714,8 @@
   "曲谱": "Score",
   "瀑布": "Waterfall",
   "视图切换": "Switch view",
-  "正在准备钢琴瀑布…": "Preparing piano waterfall…"
+  "正在准备钢琴瀑布…": "Preparing piano waterfall…",
+  "生成演奏进度": "Performance generation progress",
+  "音频扒谱进度": "Audio transcription progress",
+  "听音识曲加载进度": "Piece identification loading progress"
 }

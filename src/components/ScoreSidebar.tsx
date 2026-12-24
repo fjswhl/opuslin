@@ -756,7 +756,10 @@ export function ScoreSidebar({
           <div id="progressMsg">
             {t('正在生成演奏…')} {Math.round(progressPct)}%
           </div>
-          <Progress value={Math.max(0, Math.min(100, progressPct))} />
+          <Progress
+            value={Math.max(0, Math.min(100, progressPct))}
+            aria-labelledby="progressMsg"
+          />
           {model !== 'pianoflow' && (
             <Button variant="outline" onClick={() => useStudioStore.getState().cancelGeneration()}>
               {t('取消生成')}

@@ -11,6 +11,7 @@ import {
 import { readRoute, watchNavigation } from './routeMotion';
 import { SiteFooter } from './components/SiteFooter';
 import { RecordHeader } from './components/records/RecordHeader';
+import { LoadingStatus } from './components/ui/loading-status';
 import { Suspense, useEffect, useRef, useState } from 'react';
 import { Plus } from 'lucide-react';
 import { Collection, Discover } from './components/records/Collection';
@@ -290,27 +291,27 @@ export function App() {
         />
         {page !== 'editor' && fileError && <p role="alert">{display(fileError)}</p>}
         {page === 'composers' && (
-          <Suspense fallback={<p role="progressbar" aria-busy="true">{t('正在打开曲库…')}</p>}>
+          <Suspense fallback={<LoadingStatus>{t('正在打开曲库…')}</LoadingStatus>}>
             <Composers id={composerId} catalogue={composers} search={composerQuery.trim()} preview={false} openScore={openScore} />
           </Suspense>
         )}
         {page === 'works' && (
-          <Suspense fallback={<p role="progressbar" aria-busy="true">{t('正在打开曲库…')}</p>}>
+          <Suspense fallback={<LoadingStatus>{t('正在打开曲库…')}</LoadingStatus>}>
             <Repertoire search={search} preview={false} id={workId} changeSearch={setQuery} openScore={openScore} />
           </Suspense>
         )}
         {page === 'albums' && (
-          <Suspense fallback={<p role="progressbar" aria-busy="true">{t('正在打开曲库…')}</p>}>
+          <Suspense fallback={<LoadingStatus>{t('正在打开曲库…')}</LoadingStatus>}>
             <AlbumBrowser search={search} id={albumId} preview={false} changeSearch={setQuery} openScore={openScore} />
           </Suspense>
         )}
         {page === 'playlists' && (
-          <Suspense fallback={<p role="progressbar" aria-busy="true">{t('正在打开播放列表…')}</p>}>
+          <Suspense fallback={<LoadingStatus>{t('正在打开播放列表…')}</LoadingStatus>}>
             <Playlists id={playlistId} search={search} clearSearch={() => setQuery('')} openScore={openScore} />
           </Suspense>
         )}
         {((page === 'browse' && !scores) || (page === 'library' && search)) && (
-          <Suspense fallback={<p role="progressbar" aria-busy="true">{t('正在打开曲库…')}</p>}>
+          <Suspense fallback={<LoadingStatus>{t('正在打开曲库…')}</LoadingStatus>}>
             <Browse key={pathname} pathname={pathname} search={search} openScore={openScore} />
           </Suspense>
         )}
@@ -338,7 +339,7 @@ export function App() {
                 <span className="import-short">{t('导入')}</span>
               </Button>
             </div>
-            <Suspense fallback={<p role="progressbar" aria-busy="true">{t('正在打开曲库…')}</p>}>
+            <Suspense fallback={<LoadingStatus>{t('正在打开曲库…')}</LoadingStatus>}>
               <Library search={search} clearSearch={() => setQuery('')} openScore={openScore} composers={composers} />
             </Suspense>
           </>
@@ -349,7 +350,7 @@ export function App() {
           </Suspense>
         )}
         {page === 'about' && (
-          <Suspense fallback={<p role="progressbar" aria-busy="true">{t('正在打开关于谱林…')}</p>}>
+          <Suspense fallback={<LoadingStatus>{t('正在打开关于谱林…')}</LoadingStatus>}>
             <About />
           </Suspense>
         )}
@@ -360,7 +361,7 @@ export function App() {
         )}
         {page === 'records' && (
           <>
-            <Collection cloud={online&&publishableKey?<Suspense fallback={<p role="progressbar" aria-busy="true">{t('正在打开曲库…')}</p>}><AccountLibrary publishableKey={publishableKey} search={search} embedded/></Suspense>:null}>
+            <Collection cloud={online&&publishableKey?<Suspense fallback={<LoadingStatus>{t('正在打开曲库…')}</LoadingStatus>}><AccountLibrary publishableKey={publishableKey} search={search} embedded/></Suspense>:null}>
               <Suspense fallback={null}>
                 <MyPerformances search={search} openScore={openScore} />
               </Suspense>
@@ -368,7 +369,7 @@ export function App() {
           </>
         )}
         {page === 'transcribe' && (
-          <Suspense fallback={<p role="progressbar" aria-busy="true">{t('正在打开听音扒谱…')}</p>}>
+          <Suspense fallback={<LoadingStatus>{t('正在打开听音扒谱…')}</LoadingStatus>}>
             <TranscribePanel
               publishableKey={online ? publishableKey : null}
               onOpenStudio={() => {
@@ -381,7 +382,7 @@ export function App() {
           </Suspense>
         )}
         {page === 'identify' && (
-          <Suspense fallback={<p role="progressbar" aria-busy="true">{t('正在打开听音识曲…')}</p>}>
+          <Suspense fallback={<LoadingStatus>{t('正在打开听音识曲…')}</LoadingStatus>}>
             <IdentifyPanel openScore={openScore} />
           </Suspense>
         )}
@@ -396,7 +397,7 @@ export function App() {
               </div>
             </div>
           ) : publishableKey ? (
-            <Suspense fallback={<p role="progressbar" aria-busy="true">{t('正在打开曲库…')}</p>}>
+            <Suspense fallback={<LoadingStatus>{t('正在打开曲库…')}</LoadingStatus>}>
               <AccountLibrary publishableKey={publishableKey} />
             </Suspense>
           ) : accountChecked ? (
@@ -409,7 +410,7 @@ export function App() {
               </div>
             </div>
           ) : (
-            <p role="progressbar" aria-busy="true">{t('正在打开曲库…')}</p>
+            <LoadingStatus>{t('正在打开曲库…')}</LoadingStatus>
           ))}
         {page === 'notFound' && (
           <Card className="studio-empty grid items-center text-center" role="status">
@@ -422,7 +423,7 @@ export function App() {
           </Card>
         )}
         {(page === 'editor' || page === 'studio') && (
-          <Suspense fallback={<p role="progressbar" aria-busy="true">{t('正在打开工作区…')}</p>}>
+          <Suspense fallback={<LoadingStatus>{t('正在打开工作区…')}</LoadingStatus>}>
             <Workspace
               page={page}
               shareId={shareId}
@@ -445,7 +446,7 @@ export function App() {
   return <>
     {shell}
     {stand && <div className="stand-layer">
-      <Suspense fallback={<p role="progressbar" aria-busy="true">{t('正在打开谱架…')}</p>}>
+      <Suspense fallback={<LoadingStatus>{t('正在打开谱架…')}</LoadingStatus>}>
         <Stand key={stand.mode + '/' + stand.id} request={stand} direct={page === 'stand'}
           close={closeStand} listenFrom={listenFrom} />
       </Suspense>

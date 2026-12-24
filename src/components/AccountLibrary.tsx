@@ -7,6 +7,7 @@ import type { ReactNode } from 'react';
 import { captureNotation, packNotation, unpackNotation, notationFromSource } from '../engine/savedNotation';
 import { Button } from './ui/button';
 import { Card } from './ui/card';
+import { LoadingStatus } from './ui/loading-status';
 import { keyVersion } from '../store/scoreKeys';
 import { navigate as navigateRoute } from '../navigation';
 import { useScoreStore } from '../store/useScoreStore';
@@ -162,7 +163,7 @@ function TrialCheck({finish}:TrialProps) {
       finish(true);
     }
   },[isLoaded,userId,finish]);
-  if (!isLoaded) return <p role="progressbar" aria-busy="true">{t('检查登录状态…')}</p>;
+  if (!isLoaded) return <LoadingStatus>{t('检查登录状态…')}</LoadingStatus>;
   return userId ? null : <LoginDialog title={t('今日的游客体验已用完。登录后可继续，或在 UTC 零时后重试。')} close={()=>finish(false)}/>;
 }
 
@@ -241,7 +242,7 @@ function Profile({search,embedded}:{search:string;embedded:boolean}) {
       }
     }
   }, [isLoaded, userId]);
-  if (!isLoaded) return <p role="progressbar" aria-busy="true">{t("正在打开曲库…")}</p>;
+  if (!isLoaded) return <LoadingStatus>{t("正在打开曲库…")}</LoadingStatus>;
   if (userId) return <PrivateLibrary key={userId} search={search} embedded={embedded}/>;
   const Heading = embedded ? 'h2' : 'h1';
   return <section className="profile-page profile-guest">
@@ -365,7 +366,7 @@ function PrivateLibrary({search,embedded}:{search:string;embedded:boolean}) {
         aria-label={f.key==='takes'?t("仅看演奏"):f.label} onClick={()=>setFilter(f.key)}>{f.label}<span>{f.rows.length}</span></button>)}</div>
       {status && <p className="profile-message" role="status">{display(status)}</p>}
       {error && <p className="profile-message" role="alert">{display(error)} <button onClick={()=>void run(refresh)}>{t("重试")}</button></p>}
-      {busy && !items.length && <p role="progressbar" aria-busy="true">{t("正在打开曲库…")}</p>}
+      {busy && !items.length && <LoadingStatus>{t("正在打开曲库…")}</LoadingStatus>}
       {!busy && !error && !visible.length && <div className="collection-empty"><LibraryBig size={30}/>
         <h3>{items.length ? t("暂无此类作品") : t("曲库里还没有作品")}</h3>
         {!items.length && <a href="/editor">{t("打开作品")} <ArrowUpRight size={16}/></a>}</div>}

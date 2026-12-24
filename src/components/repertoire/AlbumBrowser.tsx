@@ -9,6 +9,7 @@ import { composerName } from '../../engine/presets';
 import type { AlbumPlayback } from '../../store/useScoreStore';
 import { t, useLocale } from '../../i18n';
 import { Button } from '../ui/button';
+import { LoadingStatus } from '../ui/loading-status';
 import { Select, SelectOption } from '../ui/select';
 import { Jacket } from '../records/Artwork';
 import {
@@ -44,7 +45,7 @@ export default function AlbumBrowser({id, search, changeSearch, preview, openSco
   }
   if (failed) return <div className="set-notice" role="alert">{t('作品集加载失败。')}
     <Button variant="outline" onClick={retry}>{t('重试')}</Button></div>;
-  if (!index) return preview ? null : <p className="set-notice" role="progressbar" aria-busy="true">{t('正在打开曲库…')}</p>;
+  if (!index) return preview ? null : <LoadingStatus className="set-notice">{t('正在打开曲库…')}</LoadingStatus>;
   if (id) {
     const album = index.byId.get(id);
     const origin = albumOrigin(id);

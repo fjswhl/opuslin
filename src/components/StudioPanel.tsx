@@ -352,7 +352,10 @@ export function StudioPanel({ publishableKey }: { publishableKey: string | null 
         {busy && (
           <div role="status" className="studio-busy-banner">
             <span>{display(progress)}</span>
-            <Progress value={Math.max(0, Math.min(100, progressPct))} />
+            <Progress
+              value={Math.max(0, Math.min(100, progressPct))}
+              aria-label={t('生成演奏进度')}
+            />
           </div>
         )}
         {error && (
@@ -734,7 +737,12 @@ export function StudioPanel({ publishableKey }: { publishableKey: string | null 
                       </Button>
                     )}
                   </div>
-                  {busy && <Progress value={Math.max(0, Math.min(100, progressPct))} />}
+                  {busy && (
+                    <Progress
+                      value={Math.max(0, Math.min(100, progressPct))}
+                      aria-label={t('生成演奏进度')}
+                    />
+                  )}
                 </>
               )}
               {(hasFlowTake || model === 'pianoflow') && (

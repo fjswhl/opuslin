@@ -1714,5 +1714,8 @@
   "曲谱": "Partition",
   "瀑布": "Cascade",
   "视图切换": "Changer de vue",
-  "正在准备钢琴瀑布…": "Préparation de la cascade de piano…"
+  "正在准备钢琴瀑布…": "Préparation de la cascade de piano…",
+  "生成演奏进度": "Progression de la génération de l’interprétation",
+  "音频扒谱进度": "Progression de la transcription audio",
+  "听音识曲加载进度": "Progression du chargement de la reconnaissance"
 }
