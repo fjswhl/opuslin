@@ -96,14 +96,16 @@ export default function Stand(props: Props) {
     onKeyDown={event => {
       if (event.key === 'Escape' && !event.defaultPrevented && !root.current?.querySelector('[data-quiet=true]')) close();
     }}>
+    <a className="skip-link" href="#stand-main">{t('跳至主内容')}</a>
     {book && !failed ? <Reader {...props} book={book} fail={fail} large={large} zoom={zoom}/> :
-      <div className="stand-status">
+      <main id="stand-main" tabIndex={-1} className="stand-status">
+        <h1>{t('谱架')}</h1>
         <p role={failed ? 'alert' : 'progressbar'} aria-busy={!failed || undefined}>{!failed ? t('正在打开谱架…') :
           !request.id && direct ? t('请从原来的演奏重新打开谱架。') :
           navigator.onLine ? t('这份谱暂时无法打开。') : t('本机尚未缓存这份乐谱，请联网打开一次。')}</p>
         <Button variant="outline" onClick={close}><ArrowLeft aria-hidden/>{t('返回')}</Button>
         {failed && (request.id || !direct) && <Button onClick={() => retry(n => n + 1)}>{t('重试')}</Button>}
-      </div>}
+      </main>}
   </div>;
 }
 
@@ -128,7 +130,7 @@ function Reader({ request, book, direct, close, listenFrom, fail, large, zoom }:
   const [reanchoring, setReanchoring] = useState(false);
   const [marker, mark] = useState({ bar: book.anchor, preview: false });
   const { expanded, toggle, trigger } = useReaderFullscreen();
-  const rack = useRef<HTMLDivElement>(null);
+  const rack = useRef<HTMLElement>(null);
   const [size, resize] = useState({ width: 0, height: 0 });
   const ready = useStudioStore(s => request.mode !== 'track' || direct || s.pianoReady);
   const spread = !large && size.width > size.height * 1.42 && size.height >= 395;
@@ -430,7 +432,14 @@ function Reader({ request, book, direct, close, listenFrom, fail, large, zoom }:
 
   useEffect(() => {
     function key(e: KeyboardEvent) {
-      if (e.metaKey || e.ctrlKey || e.altKey || e.defaultPrevented) return;
+      if (e.defaultPrevented) return;
+      if (e.altKey && e.shiftKey && !e.ctrlKey && !e.metaKey && e.code === 'KeyF') {
+        if (followSettingsOpen || picking || reanchoring) return;
+        e.preventDefault();
+        if (!e.repeat) toggle();
+        return;
+      }
+      if (e.metaKey || e.ctrlKey || e.altKey) return;
       if (e.key === 'Escape') {
         if (document.querySelector('[role="listbox"]')) return;
         if (followSettingsOpen) {
@@ -453,12 +462,11 @@ function Reader({ request, book, direct, close, listenFrom, fail, large, zoom }:
       if (e.code === 'Space' && (e.target as Element)?.closest('button')) return;
       const next = ['PageDown', 'ArrowRight', 'ArrowDown', ' '].includes(e.key);
       const prev = ['PageUp', 'ArrowLeft', 'ArrowUp'].includes(e.key);
-      if (!next && !prev && !['Home','End','f','F'].includes(e.key)) return;
+      if (!next && !prev && !['Home', 'End'].includes(e.key)) return;
       e.preventDefault();
       if (e.repeat) return;
       if (next || prev) turn(next ? 1 : -1);
-      else if (e.key === 'Home' || e.key === 'End') jump(e.key === 'End');
-      else if (!picking && !reanchoring) toggle();
+      else jump(e.key === 'End');
     }
     window.addEventListener('keydown', key, true);
     return () => window.removeEventListener('keydown', key, true);
@@ -607,7 +615,7 @@ function Reader({ request, book, direct, close, listenFrom, fail, large, zoom }:
         </Button>
       </div>
     </header>
-    <div ref={rack} className="stand-rack score-book" data-spread={spread} data-paired={spread && !half}
+    <main id="stand-main" tabIndex={-1} ref={rack} className="stand-rack score-book" data-spread={spread} data-paired={spread && !half}
       onPointerDown={e => {
         if (e.isPrimary) activePointers.current.clear();
         activePointers.current.add(e.pointerId);
@@ -681,7 +689,7 @@ function Reader({ request, book, direct, close, listenFrom, fail, large, zoom }:
           {spread ? <ArrowLeft/> : <ArrowUp/>}
         </div>
       )}
-    </div>
+    </main>
 
     {followSettingsOpen && !expanded && (
       <Suspense fallback={null}>

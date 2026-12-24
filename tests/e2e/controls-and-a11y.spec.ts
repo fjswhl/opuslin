@@ -74,4 +74,90 @@ test.describe('Design system controls, localization & WCAG 2.2 accessibility', (
       await expectNoSeriousA11yViolations(page);
     }
   });
+
+  test('Stand enforces modified fullscreen shortcut, skip link, main landmark, and h1 across states', async ({
+    page,
+    pageErrors,
+    viewport,
+  }) => {
+    void pageErrors;
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+
+    // 1. Error state (/stand without a score id)
+    await page.goto('/stand');
+    const standLayer = page.locator('.stand-layer');
+    await expect(standLayer.locator('main#stand-main.stand-status')).toBeVisible();
+    await expect(standLayer.locator('[role="alert"]')).toBeVisible();
+    await expect(page.locator('.shell')).toHaveAttribute('inert', '');
+    await expect(page.locator('.shell')).toHaveAttribute('aria-hidden', 'true');
+    await expect(standLayer.locator('h1')).toHaveCount(1);
+    await expect(standLayer.locator('h1')).toBeVisible();
+    await expect(standLayer.locator('main#stand-main')).toHaveCount(1);
+
+    // First Tab stop focuses the stand skip link and Enter moves focus to #stand-main
+    await page.keyboard.press('Tab');
+    const errorSkipLink = standLayer.locator('a.skip-link');
+    await expect(errorSkipLink).toBeFocused();
+    await expect(errorSkipLink).toHaveAttribute('href', '#stand-main');
+    await page.keyboard.press('Enter');
+    await expect(standLayer.locator('main#stand-main')).toBeFocused();
+
+    if (!viewport || viewport.width >= 360) {
+      await expectNoSeriousA11yViolations(page);
+    }
+
+    // 2. Loading state (hold Stand chunk to observe Suspense fallback with h1 and #stand-main)
+    let releaseStandChunk!: () => void;
+    const standChunkHeld = new Promise<void>((resolve) => {
+      releaseStandChunk = resolve;
+    });
+    await page.route('**/assets/Stand-*.js', async (route) => {
+      await standChunkHeld;
+      await route.continue();
+    });
+
+    const gotoPromise = page.goto('/stand/score/clair_de_lune', { waitUntil: 'domcontentloaded' });
+    await expect(standLayer.locator('main#stand-main.stand-status')).toBeVisible();
+    await expect(standLayer.locator('[role="progressbar"]')).toBeVisible();
+    await expect(standLayer.locator('h1')).toHaveCount(1);
+    await expect(standLayer.locator('h1')).toBeVisible();
+    releaseStandChunk();
+    await page.unroute('**/assets/Stand-*.js');
+    await gotoPromise;
+
+    // 3. Loaded state (/stand/score/clair_de_lune)
+    const standPage = standLayer.locator('.stand-page');
+    await expect(standPage).toBeVisible({ timeout: 30_000 });
+    await expect(standLayer.locator('main#stand-main.stand-rack')).toBeVisible();
+    await expect(standLayer.locator('main#stand-main')).toHaveCount(1);
+    await expect(standLayer.locator('h1')).toHaveCount(1);
+    await expect(standLayer.locator('h1')).toBeVisible();
+    await expect(page.locator('.shell')).toHaveAttribute('inert', '');
+    await expect(page.locator('.shell')).toHaveAttribute('aria-hidden', 'true');
+
+    // First Tab stop focuses the stand skip link and Enter moves focus to #stand-main
+    await page.keyboard.press('Tab');
+    const loadedSkipLink = standLayer.locator('a.skip-link');
+    await expect(loadedSkipLink).toBeFocused();
+    await expect(loadedSkipLink).toHaveAttribute('href', '#stand-main');
+    await page.keyboard.press('Enter');
+    await expect(standLayer.locator('main#stand-main')).toBeFocused();
+
+    // Bare 'f' and 'F' must not toggle fullscreen (WCAG 2.2 SC 2.1.4)
+    await expect(standPage).toHaveAttribute('data-quiet', 'false');
+    await page.keyboard.press('f');
+    await expect(standPage).toHaveAttribute('data-quiet', 'false');
+    await page.keyboard.press('Shift+F');
+    await expect(standPage).toHaveAttribute('data-quiet', 'false');
+
+    // Alt+Shift+F toggles fullscreen on and off
+    await page.keyboard.press('Alt+Shift+KeyF');
+    await expect(standPage).toHaveAttribute('data-quiet', 'true');
+    await page.keyboard.press('Alt+Shift+KeyF');
+    await expect(standPage).toHaveAttribute('data-quiet', 'false');
+
+    if (!viewport || viewport.width >= 360) {
+      await expectNoSeriousA11yViolations(page);
+    }
+  });
 });
