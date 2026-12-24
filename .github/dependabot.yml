@@ -1,10 +1,39 @@
 version: 2
 updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    groups:
+      github-actions:
+        patterns:
+          - "*"
+    open-pull-requests-limit: 3
+
   - package-ecosystem: npm
     directory: /
     schedule:
       interval: weekly
-    allow:
-      - dependency-name: "@clerk/*"
-      - dependency-name: jose
-    open-pull-requests-limit: 3
+    groups:
+      auth:
+        patterns:
+          - "@clerk/*"
+          - jose
+      runtime:
+        dependency-type: production
+        update-types:
+          - minor
+          - patch
+        patterns:
+          - "*"
+        exclude-patterns:
+          - "@clerk/*"
+          - jose
+      dev-tooling:
+        dependency-type: development
+        update-types:
+          - minor
+          - patch
+        patterns:
+          - "*"
+    open-pull-requests-limit: 5

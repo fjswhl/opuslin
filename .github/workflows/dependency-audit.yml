@@ -1,0 +1,69 @@
+name: Dependency audit
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '23 7 * * 1'
+
+concurrency:
+  group: dependency-audit-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  audit:
+    name: Scheduled dependency audit
+    if: github.event_name != 'schedule' || (github.repository == 'fjswhl/opuslin' && github.ref == 'refs/heads/main')
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      NPM_CONFIG_UPDATE_NOTIFIER: "false"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+      - name: Audit production dependencies (blocking)
+        id: prod_audit
+        run: npm run audit:prod
+      - name: Report dev and transitive advisories
+        if: ${{ !cancelled() }}
+        env:
+          PROD_AUDIT_OUTCOME: ${{ steps.prod_audit.outcome }}
+        run: |
+          set +e
+          output="$(npm run --silent audit:all 2>&1)"
+          status=$?
+          set -e
+
+          printf '%s\n' "$output"
+
+          if [ -n "${GITHUB_STEP_SUMMARY:-}" ]; then
+            {
+              echo "## Dependency audit summary"
+              echo ""
+              if [ "$PROD_AUDIT_OUTCOME" != "success" ]; then
+                echo "Production audit failed (\`npm run audit:prod\`). Full advisory report (\`npm run audit:all\`):"
+                echo ""
+                echo '```text'
+                printf '%s\n' "$output"
+                echo '```'
+              elif [ "$status" -eq 0 ]; then
+                echo "No high or critical vulnerabilities found across production or development dependencies."
+              else
+                echo "Production audit passed (\`npm run audit:prod\`), but full audit (\`npm run audit:all\`) reported advisories in development dependencies:"
+                echo ""
+                echo '```text'
+                printf '%s\n' "$output"
+                echo '```'
+              fi
+            } >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+          if [ "$PROD_AUDIT_OUTCOME" = "success" ] && [ "$status" -ne 0 ]; then
+            echo "::warning title=Dev dependency vulnerabilities detected::npm audit --audit-level=high reported high or critical advisories in development dependencies. See the job summary and step log for details."
+          fi
