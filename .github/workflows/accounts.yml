@@ -6,6 +6,9 @@ permissions:
   contents: read
 jobs:
   accounts:
+    concurrency:
+      group: accounts-${{ github.workflow }}-${{ github.ref }}
+      cancel-in-progress: true
     runs-on: ubuntu-latest
     timeout-minutes: 12
     steps:
