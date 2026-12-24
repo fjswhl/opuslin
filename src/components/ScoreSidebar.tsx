@@ -8,7 +8,6 @@ import { t, display, getLocale } from '../i18n';
 import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { composerHref, currentPage, isPublicScoreId } from '../navigation';
 import { preparePiece } from '../engine/piece';
-import { prewarmRubatoWorker } from '../engine/performance/client';
 import { isKeyboardScore, performForListening } from '../engine/performance/listening';
 import { performanceToScoreTime, scoreToPerformanceTime } from '../engine/performanceClock';
 import { albums, useRecords } from '../store/recordPlayer';
@@ -163,11 +162,15 @@ export function ScoreSidebar({
     milestone30.current = null;
   }, [session?.id]);
   useEffect(() => {
-    if (!ready || !session || !isPlayingScore) return;
+    if (!ready || !session || !isPlayingScore || milestone30.current === session.id) return;
     const timer = window.setInterval(() => {
-      if (milestone30.current === session.id) return;
+      if (milestone30.current === session.id) {
+        window.clearInterval(timer);
+        return;
+      }
       if (pianoPlayer.getCurrentTime() >= 30) {
         milestone30.current = session.id;
+        window.clearInterval(timer);
         const studio = useStudioStore.getState();
         const activeModel = studio.activeTrack === 'score' ? 'original' : (studio.takes[0]?.model ?? 'rubato');
         const mode: PlaybackMode = activeModel === 'midi' ? 'original' : activeModel;
@@ -178,7 +181,7 @@ export function ScoreSidebar({
           scoreId: isPublicScoreId(selectedPresetId) ? selectedPresetId : undefined,
         });
       }
-    }, 2000);
+    }, 3000);
     return () => clearInterval(timer);
   }, [ready, session, isPlayingScore, selectedPresetId]);
   useEffect(() => {
@@ -370,7 +373,7 @@ export function ScoreSidebar({
               }
               localStorage.setItem('pianora.lastPiece', JSON.stringify({ id: score?.id, title }));
             } catch {}
-            timer = window.setInterval(savePosition, 2500);
+            timer = window.setInterval(savePosition, 15000);
             window.addEventListener('pagehide', savePosition);
           }
           useRecords.getState().showStudio(() => {
@@ -561,8 +564,9 @@ export function ScoreSidebar({
     if (!ready || !listeningTake?.scoreBytes || listeningTake.model !== 'rubato') return;
     let idle = 0;
     const timer = window.setTimeout(() => {
-      if ('requestIdleCallback' in window) idle = window.requestIdleCallback(() => void prewarmRubatoWorker());
-      else void prewarmRubatoWorker();
+      const prewarm = () => void import('../engine/performance/client').then((m) => m.prewarmRubatoWorker());
+      if ('requestIdleCallback' in window) idle = window.requestIdleCallback(prewarm);
+      else prewarm();
     }, 900);
     return () => {
       clearTimeout(timer);

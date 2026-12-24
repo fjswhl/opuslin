@@ -105,13 +105,15 @@ export function savePosition(force = false) {
   if (audio.dataset.score !== albums[index].score) return;
   const time = audio.currentTime;
   const now = performance.now();
-  if (!force && now - lastSave < 2000) return;
+  if (!force && now - lastSave < 15000) return;
   lastSave = now;
   const rest = recent.filter(row => row.index !== index);
   if (!audio.ended && time >= 1 && time < seconds(index) - .5) rest.unshift({ index, time });
   else if (time === 0 && !audio.played.length) return;
   saveRecent(rest);
-  useRecords.setState({ recent: rest });
+  if (force || recent[0]?.index !== index) {
+    useRecords.setState({ recent: rest });
+  }
 }
 export function clearRecent() {
   historyCleared = true;

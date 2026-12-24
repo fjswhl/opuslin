@@ -31,11 +31,13 @@
 .desk-header [data-slot=button] svg { width: 18px; height: 18px; }
 .score-book {
   position: relative;
-  isolation: isolate;
   margin: 0 7px 9px 12px;
   padding: 0 12px 14px 30px;
   border-radius: 4px 9px 10px 5px;
   background:
+    linear-gradient(90deg, rgba(64, 42, 20, .14), rgba(255, 250, 238, .12) 1.5%, rgba(74, 48, 22, .055) 2.5%, transparent 5.5%, transparent 94.5%, rgba(64, 42, 20, .045)),
+    linear-gradient(180deg, rgba(74, 52, 28, .03), transparent 6%, transparent 93%, rgba(64, 42, 20, .055)),
+    radial-gradient(ellipse 84% 72% at 48% 22%, rgba(255, 252, 244, .085), transparent 66%, rgba(76, 52, 26, .035)),
     url('./assets/score-paper.png') top left / 256px 256px repeat,
     linear-gradient(90deg,#eaddc7,#fff8ea 1.5%,#f4eadb 2.3%,#fffaf1 4.5%,#fffcf6 36%,#fdf8ef 83%,#fffdf9 99%,#f8edda);
   box-shadow:
@@ -43,20 +45,6 @@
     1px 2px 0 #f7edd6, 2px 3px 0 #ab9171, 3px 4px 0 #f9efd7,
     4px 5px 0 #916b4e, 1px 6px 0 3px #7b3922, 2px 9px 0 1px #4d2014,
     1px 14px 10px -5px #552d146b, 0 18px 22px -12px #5b2c1438;
-}
-/* Shared page lighting and spine curvature shadow across both bare paper
-   and printed ink, sitting below the live playhead (z-index: 3). */
-.score-book::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  z-index: 2;
-  border-radius: inherit;
-  pointer-events: none;
-  background:
-    linear-gradient(90deg, rgba(64, 42, 20, .14), rgba(255, 250, 238, .12) 1.5%, rgba(74, 48, 22, .055) 2.5%, transparent 5.5%, transparent 94.5%, rgba(64, 42, 20, .045)),
-    linear-gradient(180deg, rgba(74, 52, 28, .03), transparent 6%, transparent 93%, rgba(64, 42, 20, .055)),
-    radial-gradient(ellipse 84% 72% at 48% 22%, rgba(255, 252, 244, .085), transparent 66%, rgba(76, 52, 26, .035));
 }
 .score-binding, .score-ribbon { position: absolute; pointer-events: none; z-index: 5; }
 .score-binding {
@@ -69,7 +57,14 @@
   right: 4.5%;
   width: 21px;
   height: 40px;
-  filter: drop-shadow(1px 2px 1px #61301045);
+}
+.score-ribbon::after {
+  content: "";
+  position: absolute;
+  inset: 2px -1px -2px 1px;
+  z-index: -1;
+  clip-path: polygon(0 0,100% 0,100% 100%,51% 78%,0 100%);
+  background: #6130103a;
 }
 .score-ribbon::before {
   content: "";
@@ -91,15 +86,6 @@
   color: #4f3d2d;
   font: italic 18px/1.35 var(--book);
   letter-spacing: .025em;
-  mix-blend-mode: multiply;
-  -webkit-mask-image: url('./assets/score-ink-grain.png');
-  mask-image: url('./assets/score-ink-grain.png');
-  -webkit-mask-size: 180px 180px;
-  mask-size: 180px 180px;
-  -webkit-mask-repeat: repeat;
-  mask-repeat: repeat;
-  -webkit-mask-clip: no-clip;
-  mask-clip: no-clip;
 }
 .score-book-caption {
   display: inline-flex;
@@ -134,53 +120,30 @@
 .score-book .follow-score { margin: 0; }
 .score-book .follow-score > p { display: grid; place-content: center; min-height: 25cqw; }
 .score-book .follow-systems { gap: var(--system-gap); align-content: center; }
-/* Layout containment creates a stacking context that blocks mix-blend-mode: multiply
-   from blending into .score-book's paper. Live overlays (.follow-note / .follow-cue)
-   keep their own strict containment and GPU compositing above the paper surface. */
-.score-book .follow-row { contain: style; }
+/* Keep live overlays (.follow-note / .follow-cue) free of blend-mode and mask
+   render-pass readbacks so the GPU compositor can promote the gliding playhead
+   directly to a hardware overlay with zero per-frame Skia re-rasterization. */
+.score-book .follow-row { contain: layout style; }
 .score-book .follow-system {
   max-height: none;
-  mix-blend-mode: multiply;
-}
-/* Mask only the inner engraved system <svg> (in staff-space units) so overflowing
-   stacked harmony labels on the outer .follow-system are never clipped. */
-.score-book .follow-system > svg {
-  -webkit-mask-image: url('./assets/score-ink-grain.png');
-  mask-image: url('./assets/score-ink-grain.png');
-  -webkit-mask-size: 24px 24px;
-  mask-size: 24px 24px;
-  -webkit-mask-repeat: repeat;
-  mask-repeat: repeat;
 }
 .score-book .follow-system[data-current=false] { opacity: .75; }
 .score-book .follow-row > .follow-note { z-index: 3; }
-.score-book .follow-row > .follow-note > img {
-  -webkit-mask-image: url('./assets/score-ink-grain.png');
-  mask-image: url('./assets/score-ink-grain.png');
-  -webkit-mask-size: 180px 180px;
-  mask-size: 180px 180px;
-  -webkit-mask-repeat: repeat;
-  mask-repeat: repeat;
-  -webkit-mask-clip: no-clip;
-  mask-clip: no-clip;
-}
 .score-book .follow-cue { z-index: 3; }
 
-/* Walnut case, polished rails and the felt at the back of the key bed. */
+/* Walnut case & polished rails around the pre-baked canvas keybed.
+   Interactive buttons remain transparent hit targets so fast passages trigger
+   zero DOM repaints, zero CSS transitions, and zero GPU layer thrashing. */
 .desk-reader .playback-keyboard {
   --rail: 10px;
   --cheek: 11px;
   --sill: 7px;
-  --felt: 3px;
-  --ivory-front: clamp(4px, .82cqw, 8px);
-  --ebony-front: clamp(5px, 1cqw, 10px);
-  --dot: 4px;
   height: clamp(62px,11.45cqw,106px);
   margin-top: 20px;
   border: solid transparent;
   border-width: var(--rail) var(--cheek) var(--sill);
   border-radius: 8px;
-  isolation: isolate;
+  overflow: visible;
   background:
     linear-gradient(#140e0a,#2e211a) padding-box,
     linear-gradient(#ffe7cd80,transparent 19%,#250e0544 53%,#140803c7 63%,#ffe29a 67%,#a66934 78%,#170b08 84%) top / 100% var(--rail) no-repeat,
@@ -194,121 +157,18 @@
     0 0 0 1px #21120de0, 0 3px 0 #1c100b, 0 5px 4px -2px #24100791,
     0 10px 13px -7px #3b190859, 0 17px 26px -12px #50250538;
 }
-/* Share one stationary grain layer over the ivory, below the black keys.
-   Using a pre-baked static PNG avoids live SVG feTurbulence rasterization. */
-.desk-reader .playback-keyboard::before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  z-index: 1;
-  pointer-events: none;
-  background: url('./assets/score-paper.png') center / 128px 256px;
-  transform: translateZ(0);
-  opacity: .87;
-}
-.desk-reader .playback-keyboard::after {
-  border: 0;
-  background:
-    linear-gradient(#3a09078c,transparent 46%,#ffaaa144 75%,#55100777) top / 100% var(--felt) no-repeat,
-    repeating-linear-gradient(82deg,#24040222 0 .5px,#fae6cc11 .6px 1px,transparent 1px 2px) top / 100% var(--felt) no-repeat,
-    linear-gradient(90deg,#8c1d17,#cc382a 20%,#b0291e 60%,#9b2519) top / 100% var(--felt) no-repeat,
-    linear-gradient(#180b06c9,#240e0552 9%,#38180812 19%,transparent 36%),
-    linear-gradient(110deg,transparent 8%,#fff7e311 21%,transparent 29% 62%,#fff8ec09 68%,transparent 75%);
-  box-shadow: inset 1px 0 4px #20130b88, inset -1px 0 3px #0c070575;
-}
-
-/* Each key has a play surface over a separate, darker front face. */
 .desk-reader .playback-keyboard button {
   min-height: 0; /* The desk toolbar has a 44px minimum. The black keys must stay shorter. */
   border: 0;
   border-radius: 0 0 2px 2px;
-  transform-origin: top;
-  transition: transform 75ms ease-out;
-  text-shadow: 0 1px #ffffffb8;
-}
-.desk-reader .playback-keyboard button::before {
-  content: "";
-  position: absolute;
-  z-index: -1;
-  inset: 0 0 var(--ivory-front);
-  border-radius: inherit;
-  transform-origin: top;
-}
-.desk-reader .playback-keyboard .white {
-  z-index: 0;
-  padding-bottom: calc(var(--ivory-front) + 2px);
-  /* Stack the octave digit only when a full-range key is too narrow. */
-  text-align: center;
-  word-break: break-all;
-  line-height: .9;
-  letter-spacing: -.025em;
-  color: #584c40;
-  border-right: 1px solid #524539;
-  background: linear-gradient(#958670 90%,#cec5b4 94%,#d6ccbd 98%,#b7a88f);
-  box-shadow: inset 1px 0 1px #f6edda8a, inset -1px -1px 1px #644d374a;
-}
-.desk-reader .playback-keyboard .white::before {
-  background:
-    linear-gradient(90deg,#795c4133,transparent 11%,#fff3 25%,transparent 67%,#97683d0d 91%,#4b301f38),
-    linear-gradient(#d7cbba,#faf7ed 37%,#fffdf4 77%,#fffcf0 90%,#fffefb 97%,#efe7d8);
-  box-shadow: inset 0 -1px #ffffffe0, 0 1px 1px #69533c7a;
+  background: transparent;
+  box-shadow: none;
+  color: transparent;
+  text-shadow: none;
+  transition: none;
 }
 .desk-reader .playback-keyboard .black {
   height: 64%;
-  padding-bottom: var(--ebony-front);
-  background:
-    linear-gradient(#120e0d1a 82%,#0009 84%,transparent 89%,#e8dfd20f 97%,#0007),
-    linear-gradient(90deg,#171410,#655f57 7%,#1c1916 17%,#0e0d0c 71%,#080605 91%,#231b14);
-  box-shadow: 0 1px 1px #130e0bd4, 1px 3px 2px #29180e66, 2px 5px 6px #331d0d3d, inset 0 -1px #100d0a;
-}
-.desk-reader .playback-keyboard .black::before {
-  inset: 0 7% var(--ebony-front);
-  background:
-    linear-gradient(113deg,transparent 12%,#ffffff07 31%,#ffffff1c 32%,#ffffff05 46%,transparent 48%),
-    linear-gradient(90deg,#54524d,#262526 12%,#191a1b 53%,#202020 88%,#100f0e);
-  box-shadow: inset 0 -1px 1px #e5dece85, inset 0 -3px 3px #eef5ff08, 0 1px 1px #080503bf;
-  transition: transform 75ms ease-out;
-}
-
-/* The fallboard hides the pivot. The white lip sinks behind the front rail
-   and the raised ebony bevel recedes into its own shadow. */
-.desk-reader .playback-keyboard [data-hand=left] { --key-color: #ab5d14; }
-.desk-reader .playback-keyboard [data-hand=right] { --key-color: #b83b1b; }
-.desk-reader .playback-keyboard [data-pressed] { --key-color: #176e69; }
-.desk-reader .playback-keyboard button:is([data-hand], [data-pressed]) {
-  color: #fffdf5;
-  text-shadow: 0 1px 1px #3d100e99;
-  background: linear-gradient(#0001 86%,#0007),var(--key-color);
-  box-shadow: inset 1px 0 2px #33100377, inset -1px 0 2px #1b07057a;
-  transition-duration: 35ms;
-}
-.desk-reader .playback-keyboard button:is([data-hand], [data-pressed])::before {
-  background:
-    linear-gradient(90deg,#39170655,transparent 14%,#ffd68624 35%,transparent 72%,#3a100555),
-    linear-gradient(#1b080680,transparent 37%,#ffce771f 61%,#40090033 88%,#ffe9b74a 98%,#fbe7ce8a),
-    var(--key-color);
-  box-shadow: inset 0 -1px #fce6bd66, 0 1px 2px #49220e88;
-}
-.desk-reader .playback-keyboard .white:is([data-hand], [data-pressed]) { transform: scaleY(1.05); }
-.desk-reader .playback-keyboard .black:is([data-hand], [data-pressed])::before {
-  transform: scaleY(1.1);
-  transition-duration: 35ms;
-}
-/* Keep the indicator dot permanently in layout and toggle opacity only so
-   fast passages never insert/destroy pseudo-element layout boxes per note. */
-.desk-reader .playback-keyboard button:empty::after {
-  content: "";
-  width: var(--dot);
-  height: var(--dot);
-  margin-bottom: 2px;
-  border-radius: 50%;
-  background: #fff8e5;
-  box-shadow: 0 1px 2px #37130770;
-  opacity: 0;
-  pointer-events: none;
-}
-.desk-reader .playback-keyboard :is([data-hand], [data-pressed]):empty::after {
-  opacity: 1;
 }
 
 /* The transport remains visible and operable even on phones without the
@@ -355,13 +215,10 @@ html:has(.desk-reader[data-expanded=true]) { overflow: hidden; }
     --rail: 6px;
     --cheek: 5px;
     --sill: 4px;
-    --felt: 2px;
-    --dot: 3px;
     margin-top: 17px;
   }
   .desk-reader .playback-keyboard button { border-radius: 0 0 1px 1px; }
-  .desk-reader .playback-keyboard .white { padding-bottom: calc(var(--ivory-front) + 1px); }
-  .desk-reader .playback-keyboard .black { height: 59%; }
+  .desk-reader .playback-keyboard .black { height: 60%; }
 }
 @media (max-width: 880px) {
   .desk-reader[data-expanded=false] {
@@ -411,13 +268,9 @@ html:has(.desk-reader[data-expanded=true]) { overflow: hidden; }
     --rail: 4px;
     --cheek: 4px;
     --sill: 3px;
-    --felt: 2px;
-    --ivory-front: 2.5px;
-    --ebony-front: 4px;
     height: 38px;
     margin-top: 7px;
   }
-  .desk-reader .playback-keyboard .white { font-size: 6px; }
   .preparing-score, .score-book .follow-score > p[role=status] { min-height: var(--row-limit); }
   .preparing-score::after { display: none; }
 }

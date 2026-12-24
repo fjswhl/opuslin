@@ -40,7 +40,9 @@ import { PlaybackKeyboard } from './music/PlaybackKeyboard';
 import { StandLink } from './music/StandLink';
 import { useReaderFullscreen } from './music/useReaderFullscreen';
 import { Jacket } from './records/Artwork';
-import { SaveRecord } from './records/SaveRecord';
+const SaveRecord = lazy(() =>
+  import('./records/SaveRecord').then((m) => ({ default: m.SaveRecord })),
+);
 import { useScoreArtwork } from './repertoire/albumIndex';
 import { Alert, AlertDescription } from './ui/alert';
 import { Button } from './ui/button';
@@ -270,14 +272,16 @@ export function StudioPanel({ publishableKey }: { publishableKey: string | null 
                 </Popover.Portal>
               </Popover.Root>
             ) : (
-              <SaveRecord
-                notation={() => recordSheet(useStudioStore.getState())}
-                pieceId={pieceId}
-                key={activeTakeId + track}
-                title={display(title)}
-                midi={() => useStudioStore.getState().activeMidi()}
-                disabled={!canSaveLocal}
-              />
+              <Suspense fallback={null}>
+                <SaveRecord
+                  notation={() => recordSheet(useStudioStore.getState())}
+                  pieceId={pieceId}
+                  key={activeTakeId + track}
+                  title={display(title)}
+                  midi={() => useStudioStore.getState().activeMidi()}
+                  disabled={!canSaveLocal}
+                />
+              </Suspense>
             )}
 
             <Popover.Root open={exportMenuOpen} onOpenChange={setExportMenuOpen}>
@@ -330,18 +334,20 @@ export function StudioPanel({ publishableKey }: { publishableKey: string | null 
           </div>
         </header>
 
-        {publishableKey && (
-          <SaveRecord
-            hideTrigger
-            open={localSaveOpen}
-            onOpenChange={setLocalSaveOpen}
-            notation={() => recordSheet(useStudioStore.getState())}
-            pieceId={pieceId}
-            key={activeTakeId + track}
-            title={display(title)}
-            midi={() => useStudioStore.getState().activeMidi()}
-            disabled={!canSaveLocal}
-          />
+        {publishableKey && localSaveOpen && (
+          <Suspense fallback={null}>
+            <SaveRecord
+              hideTrigger
+              open={localSaveOpen}
+              onOpenChange={setLocalSaveOpen}
+              notation={() => recordSheet(useStudioStore.getState())}
+              pieceId={pieceId}
+              key={activeTakeId + track}
+              title={display(title)}
+              midi={() => useStudioStore.getState().activeMidi()}
+              disabled={!canSaveLocal}
+            />
+          </Suspense>
         )}
 
         {takeCount > 1 && <TakeRail compact onMore={openLab} />}
