@@ -41,7 +41,7 @@ export async function loadGraphs(
   ort = backend === 'WebGPU' ? await import('onnxruntime-web') : await import('onnxruntime-web/wasm');
   ort.env.wasm.numThreads =
     typeof crossOriginIsolated !== 'undefined' && crossOriginIsolated
-      ? Math.min(4, Math.max(1, Math.ceil((navigator.hardwareConcurrency || 2) / 2)))
+      ? Math.min(2, Math.max(1, Math.floor((navigator.hardwareConcurrency || 2) / 2)))
       : 1;
   const binaryPath = backend === 'WebGPU' ? ortWasmPath : wasmUrl;
   if (!import.meta.env.SSR) {

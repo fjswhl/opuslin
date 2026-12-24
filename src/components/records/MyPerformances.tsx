@@ -13,6 +13,7 @@ import type { HistoryEntry } from '../../store/generationHistory';
 import { albums, clock, openRecording, seconds, useRecords } from '../../store/recordPlayer';
 import { FavoriteButton } from './Collection';
 import { Button } from '../ui/button';
+import { LiveStatus } from '../ui/live-status';
 import { Jacket, Vinyl } from './Artwork';
 
 export default function MyPerformances({
@@ -117,6 +118,7 @@ export default function MyPerformances({
     );
     return terms.every((term) => haystack.includes(term));
   });
+  const emptyMsg = search ? t('没有符合这些条件的曲谱。') : t('点曲目旁的爱心，把喜欢的作品收进这台设备。');
   return (
     <section className="my-performances">
       {!search && recent.length > 0 && (
@@ -143,7 +145,11 @@ export default function MyPerformances({
         </div>
       )}
       <div className="shelf-heading">
-        <h2>{filtered.length === 1 ? t('1 部作品') : t('{0} 部作品', filtered.length)}</h2>
+        <h2>
+          <LiveStatus as="span">
+            {filtered.length === 1 ? t('1 部作品') : t('{0} 部作品', filtered.length)}
+          </LiveStatus>
+        </h2>
         {filtered.length > 0 && (
           <Button asChild variant="outline">
             <a href="/studio">
@@ -154,9 +160,10 @@ export default function MyPerformances({
         )}
       </div>
       {error && <p role="alert">{t('无法读写本机唱片，请检查浏览器存储设置。')}</p>}
+      <LiveStatus srOnly>{!filtered.length ? emptyMsg : ''}</LiveStatus>
       {!filtered.length && (
         <div className="empty-records">
-          <p>{search ? t('没有符合这些条件的曲谱。') : t('点曲目旁的爱心，把喜欢的作品收进这台设备。')}</p>
+          <p>{emptyMsg}</p>
           {!search && (
             <div className="empty-actions">
               <Button asChild>

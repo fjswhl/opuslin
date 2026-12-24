@@ -3,7 +3,7 @@
   display: block; position: relative; border-radius: 4px; width: 44px; aspect-ratio: 1; flex: none;
   box-shadow: inset 0 0 1px #2624204d, 0 2px 4px #29231a14; overflow: hidden;
 }
-.jacket svg, .single-sleeve img { display: block; width: 100%; height: 100%; }
+.jacket svg, .jacket img { display: block; width: 100%; height: 100%; }
 .jacket.single-sleeve:after { opacity: .02; }
 .jacket:after, .featured-record:after {
   content: ''; position: absolute; inset: 0; pointer-events: none; opacity: 0.16; mix-blend-mode: multiply;
@@ -663,19 +663,19 @@
 .catalog-title { margin: 14px 0 2px; }
 .catalog-title button { overflow-wrap: anywhere; white-space: normal; max-width: 58%; }
 .mini-sleeve { flex: none; display: block; position: relative; padding-right: 20px; }
+.mini-sleeve .jacket:after { mix-blend-mode: normal; opacity: 0.06; }
 .vinyl-disc {
   position: absolute; right: 0; top: 1%; height: 98%; aspect-ratio: 1; border-radius: 50%;
   background: radial-gradient(circle, #e6ba9d 2%, #c94c26 3% 24%, #141313 25% 30%, transparent 31%), conic-gradient(#151413, #504f4a 15%, #151413 26%, #292724 54%, #494642 63%, #151413 85%);
-  animation: vinyl-spin 5s linear infinite paused;
+  transform: translate3d(-4px, 0, 0) rotate(0deg);
+  transition: transform 320ms cubic-bezier(.22, 1, .36, 1);
 }
-:is(.player, .record-bar)[data-playing='true'] .vinyl-disc { animation-play-state: running; }
-
-@keyframes vinyl-spin {
-  to { transform: rotate(1turn); }
+:is(.player, .record-bar)[data-playing='true'] .vinyl-disc {
+  transform: translate3d(2px, 0, 0) rotate(28deg);
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .vinyl-disc { animation: none; }
+  .vinyl-disc { transition: none; }
 }
 
 @media (max-width: 760px) {

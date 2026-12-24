@@ -3,7 +3,10 @@ import { createKeyboardSound } from '../../engine/keyboardSound';
 type Key = HTMLButtonElement;
 type Owner = number | string;
 
-export function bindKeyboard(root: HTMLElement) {
+export function bindKeyboard(
+  root: HTMLElement,
+  onPressChange?: (pitch: number, pressed: boolean) => void,
+) {
   const keys = [...root.querySelectorAll<Key>('[data-pitch]')];
   const controller = new AbortController();
   const options = { signal: controller.signal };
@@ -21,11 +24,13 @@ export function bindKeyboard(root: HTMLElement) {
       voices.get(old)?.();
       voices.delete(old);
       delete old.dataset.pressed;
+      onPressChange?.(Number(old.dataset.pitch), false);
     }
     if (!key) return;
     owners.set(owner, key);
     if (voices.has(key)) return;
     key.dataset.pressed = 'true';
+    onPressChange?.(Number(key.dataset.pitch), true);
     voices.set(key, strike(Number(key.dataset.pitch), delay));
   }
 

@@ -17,6 +17,13 @@ const SYMP_INTERVALS = new Map<number, number>([
   [4, 0.28],
 ]);
 
+function fastTanh(x: number): number {
+  if (x > 3) return 1;
+  if (x < -3) return -1;
+  const x2 = x * x;
+  return (x * (27 + x2)) / (27 + 9 * x2);
+}
+
 /**
  * Computes realistic grand-piano partial frequency including string inharmonicity B(midi).
  */
@@ -483,8 +490,18 @@ export class SympatheticResonanceEngine {
     const b1 = this.bodyLines[1];
     const b2 = this.bodyLines[2];
     const b3 = this.bodyLines[3];
+    const b0Buf = b0.buf, b0Len = b0.len;
+    const b1Buf = b1.buf, b1Len = b1.len;
+    const b2Buf = b2.buf, b2Len = b2.len;
+    const b3Buf = b3.buf, b3Len = b3.len;
+    let b0Idx = b0.idx, b0Lp = b0.lp;
+    let b1Idx = b1.idx, b1Lp = b1.lp;
+    let b2Idx = b2.idx, b2Lp = b2.lp;
+    let b3Idx = b3.idx, b3Lp = b3.lp;
+
     const inLpA = this.inputLpAlpha;
     const inHpA = this.inputHpAlpha;
+    const bHpA = inHpA * 1.2;
     const bLpBass = this.bodyLpAlphaBass;
     const bLpTreb = this.bodyLpAlphaTreble;
     const sDec = this.stealDecay;
@@ -492,6 +509,7 @@ export class SympatheticResonanceEngine {
     const ucA = this.ucLpAlpha;
     const ucTarget = this.unaCordaActive > 0 ? 1.0 : 0.0;
 
+    let bloomEnv = this.bloomEnv;
     let stL = this.stealTailL;
     let stR = this.stealTailR;
     let fEnv = this.feltEnv;
@@ -547,24 +565,23 @@ export class SympatheticResonanceEngine {
       // 3. Band-limited bridge excitation (95 Hz HP .. 4.4 kHz LP) for tuned modal strings
       inHpL += inHpA * (xL - inHpL);
       inHpR += inHpA * (xR - inHpR);
-      const hpL = xL - inHpL;
-      const hpR = xR - inHpR;
-      inLpL += inLpA * (hpL - inLpL);
-      inLpR += inLpA * (hpR - inLpR);
+      inLpL += inLpA * (xL - inHpL - inLpL);
+      inLpR += inLpA * (xR - inHpR - inLpR);
       const exc = 0.5 * (inLpL + inLpR);
 
       let resL = 0;
       let resR = 0;
       for (let k = 0; k < activeCount; k++) {
         const s = activeSlots[k];
-        const y = s.g * exc + s.a1 * s.y1 + s.a2 * s.y2;
-        s.y2 = s.y1;
+        const y1 = s.y1;
+        const y = s.g * exc + s.a1 * y1 + s.a2 * s.y2;
+        s.y2 = y1;
         s.y1 = y;
         resL += y * s.panL;
         resR += y * s.panR;
       }
 
-      if (Math.abs(stL) > 1e-7 || Math.abs(stR) > 1e-7) {
+      if (stL > 1e-7 || stL < -1e-7 || stR > 1e-7 || stR < -1e-7) {
         stL *= sDec;
         stR *= sDec;
         resL += stL;
@@ -575,47 +592,46 @@ export class SympatheticResonanceEngine {
       }
 
       // 4. Low-coloration spruce soundboard diffuser (115 Hz HP, warm wooden LP, gentle Householder FDN)
-      this.bloomEnv += bloomCoeff * (targetBloom - this.bloomEnv);
-      bHpL += inHpA * 1.2 * (xL - bHpL);
-      bHpR += inHpA * 1.2 * (xR - bHpR);
+      bloomEnv += bloomCoeff * (targetBloom - bloomEnv);
+      bHpL += bHpA * (xL - bHpL);
+      bHpR += bHpA * (xR - bHpR);
       const sbL = xL - bHpL;
       const sbR = xR - bHpR;
       const sbMono = 0.5 * (sbL + sbR);
 
-      const fb = 0.30 + 0.24 * Math.min(1.0, this.bloomEnv);
-      const d0 = b0.buf[b0.idx];
-      const d1 = b1.buf[b1.idx];
-      const d2 = b2.buf[b2.idx];
-      const d3 = b3.buf[b3.idx];
+      const fb = 0.30 + 0.24 * (bloomEnv > 1.0 ? 1.0 : bloomEnv);
+      b0Lp += bLpBass * (b0Buf[b0Idx] - b0Lp);
+      b1Lp += bLpBass * (b1Buf[b1Idx] - b1Lp);
+      b2Lp += bLpTreb * (b2Buf[b2Idx] - b2Lp);
+      b3Lp += bLpTreb * (b3Buf[b3Idx] - b3Lp);
 
-      // Bass-bridge side slightly warmer (1.55 kHz), treble-soundboard side slightly airier (2.15 kHz)
-      b0.lp += bLpBass * (d0 - b0.lp);
-      b1.lp += bLpBass * (d1 - b1.lp);
-      b2.lp += bLpTreb * (d2 - b2.lp);
-      b3.lp += bLpTreb * (d3 - b3.lp);
+      const avg = 0.5 * (b0Lp + b1Lp + b2Lp + b3Lp);
+      b0Buf[b0Idx] = sbMono * 0.11 + fb * (avg - b0Lp);
+      b1Buf[b1Idx] = sbL * 0.11 + fb * (avg - b1Lp);
+      b2Buf[b2Idx] = sbMono * 0.11 + fb * (avg - b2Lp);
+      b3Buf[b3Idx] = sbR * 0.11 + fb * (avg - b3Lp);
 
-      const avg = 0.5 * (b0.lp + b1.lp + b2.lp + b3.lp);
-      b0.buf[b0.idx] = sbMono * 0.11 + fb * (avg - b0.lp);
-      b1.buf[b1.idx] = sbL * 0.11 + fb * (avg - b1.lp);
-      b2.buf[b2.idx] = sbMono * 0.11 + fb * (avg - b2.lp);
-      b3.buf[b3.idx] = sbR * 0.11 + fb * (avg - b3.lp);
+      if (++b0Idx >= b0Len) b0Idx = 0;
+      if (++b1Idx >= b1Len) b1Idx = 0;
+      if (++b2Idx >= b2Len) b2Idx = 0;
+      if (++b3Idx >= b3Len) b3Idx = 0;
 
-      if (++b0.idx >= b0.len) b0.idx = 0;
-      if (++b1.idx >= b1.len) b1.idx = 0;
-      if (++b2.idx >= b2.len) b2.idx = 0;
-      if (++b3.idx >= b3.len) b3.idx = 0;
-
-      const bodyGain = 0.16 * this.bloomEnv;
-      const bodyL = (b0.lp + b1.lp - 0.72 * b3.lp) * bodyGain;
-      const bodyR = (b2.lp + b3.lp - 0.72 * b1.lp) * bodyGain;
+      const bodyGain = 0.16 * bloomEnv;
+      const bodyL = (b0Lp + b1Lp - 0.72 * b3Lp) * bodyGain;
+      const bodyR = (b2Lp + b3Lp - 0.72 * b1Lp) * bodyGain;
 
       // Balanced stereo blend: true modal string resonance carries the front, spruce soundboard glows softly behind
-      const wetL = Math.tanh(resL * 1.45 + bodyL) * amount;
-      const wetR = Math.tanh(resR * 1.45 + bodyR) * amount;
+      const wetL = fastTanh(resL * 1.45 + bodyL) * amount;
+      const wetR = fastTanh(resR * 1.45 + bodyR) * amount;
       bufL[i] = xL + wetL + feltSig;
       bufR[i] = xR + wetR + feltSig;
     }
 
+    b0.idx = b0Idx; b0.lp = b0Lp;
+    b1.idx = b1Idx; b1.lp = b1Lp;
+    b2.idx = b2Idx; b2.lp = b2Lp;
+    b3.idx = b3Idx; b3.lp = b3Lp;
+    this.bloomEnv = bloomEnv;
     this.stealTailL = stL;
     this.stealTailR = stR;
     this.feltEnv = fEnv;

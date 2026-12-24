@@ -6,6 +6,7 @@ import { buildBreadcrumbLd, CANONICAL_ORIGIN, usePageSeo } from '../../lib/seo';
 import { Button } from '../ui/button';
 import { Card } from '../ui/card';
 import { LoadingStatus } from '../ui/loading-status';
+import { LiveStatus } from '../ui/live-status';
 import { Jacket } from '../records/Artwork';
 import { StandLink } from '../music/StandLink';
 import { BrowseBack, useBrowseReturn } from './browseReturn';
@@ -561,11 +562,19 @@ function PlaylistHubView({
           </p>
         )}
 
-        {search && !loading && !failed && (
-          <p className="playlist-search-status" role="status">
-            {t('找到 {0} 个相关播放列表', items.length)}
-          </p>
-        )}
+        <LiveStatus
+          as="p"
+          srOnly={!search || loading || failed}
+          className={search && !loading && !failed ? 'playlist-search-status' : undefined}
+        >
+          {!loading && !failed && data
+            ? search
+              ? t('找到 {0} 个相关播放列表', items.length)
+              : category === 'all'
+                ? t('全部 {0} 个播放列表', items.length)
+                : `${playlistCategoryLabel(category)} · ${t('找到 {0} 个相关播放列表', items.length)}`
+            : ''}
+        </LiveStatus>
 
         {failed && !data ? (
           <Card className="playlist-empty grid items-center text-center" role="alert">

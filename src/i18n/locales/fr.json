@@ -1718,5 +1718,15 @@
   "正在准备钢琴瀑布…": "Préparation de la cascade de piano…",
   "生成演奏进度": "Progression de la génération de l’interprétation",
   "音频扒谱进度": "Progression de la transcription audio",
-  "听音识曲加载进度": "Progression du chargement de la reconnaissance"
+  "听音识曲加载进度": "Progression du chargement de la reconnaissance",
+  "起始小节": "Mesure de début",
+  "结束小节": "Mesure de fin",
+  "第 {0} 段小节范围": "Plage de mesures de la section {0}",
+  "第 {0} 段起始小节": "Mesure de début de la section {0}",
+  "第 {0} 段结束小节": "Mesure de fin de la section {0}",
+  "第 {0} 段速度倍率": "Multiplicateur de tempo de la section {0}",
+  "第 {0} 段力度偏移": "Décalage de nuances de la section {0}",
+  "第 {0} 段引导强度": "Intensité de guidage de la section {0}",
+  "删除第 {0} 段": "Supprimer la section {0}",
+  "演奏生成完成": "Interprétation générée"
 }

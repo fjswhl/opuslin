@@ -1718,5 +1718,15 @@
   "正在准备钢琴瀑布…": "Klavier-Wasserfall wird vorbereitet…",
   "生成演奏进度": "Fortschritt der Aufführungserzeugung",
   "音频扒谱进度": "Fortschritt der Audiotranskription",
-  "听音识曲加载进度": "Ladefortschritt der Stückerkennung"
+  "听音识曲加载进度": "Ladefortschritt der Stückerkennung",
+  "起始小节": "Starttakt",
+  "结束小节": "Endtakt",
+  "第 {0} 段小节范围": "Abschnitt {0} Taktbereich",
+  "第 {0} 段起始小节": "Abschnitt {0} Starttakt",
+  "第 {0} 段结束小节": "Abschnitt {0} Endtakt",
+  "第 {0} 段速度倍率": "Abschnitt {0} Tempo-Faktor",
+  "第 {0} 段力度偏移": "Abschnitt {0} Dynamik-Versatz",
+  "第 {0} 段引导强度": "Abschnitt {0} Führung",
+  "删除第 {0} 段": "Abschnitt {0} löschen",
+  "演奏生成完成": "Aufführung erstellt"
 }

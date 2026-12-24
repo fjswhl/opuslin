@@ -69,18 +69,17 @@ export function PlayerBar({
   const finalTake = Boolean(activeTake?.finalMidi);
 
   // Update seek bar & clock via direct DOM refs -> zero React re-renders during playback.
-  // Only run rAF while playing or live-streaming, and diff quantized slider values so
-  // mobile 120 Hz displays don't force continuous style/GPU repaints when paused or unchanged.
+  // Use a coarse 250 ms timer (instead of 60/120 Hz rAF) and pause while tab is hidden.
   const seekRef = useRef<HTMLInputElement>(null);
   const nowRef = useRef<HTMLSpanElement>(null);
   const endRef = useRef<HTMLSpanElement>(null);
   useEffect(() => {
-    let raf = 0;
+    let timer = 0;
     let lastMax = '';
     let lastVal = '';
     let lastPct = '';
-    let lastTickMs = 0;
     const syncOnce = () => {
+      if (typeof document !== 'undefined' && document.hidden) return;
       const state = useStudioStore.getState();
       const cur = pianoPlayer.getCurrentTime();
       const dur = state.liveActive ? 0 : state.getActiveTrackData().duration;
@@ -91,13 +90,15 @@ export function PlayerBar({
           seekRef.current.max = nextMax;
         }
         const clamped = Math.min(cur, dur);
-        const nextVal = (Math.round(clamped * 10) / 10).toFixed(1);
+        const stepSec = Math.max(0.5, Math.min(1, dur / 240));
+        const quantized = isPlaying ? Math.round(clamped / stepSec) * stepSec : clamped;
+        const nextVal = quantized.toFixed(2);
         if (nextVal !== lastVal) {
           lastVal = nextVal;
           seekRef.current.value = nextVal;
         }
-        const pctNum = dur ? Math.min(100, (clamped / dur) * 100) : 0;
-        const nextPct = `${(Math.round(pctNum * 5) / 5).toFixed(1)}%`;
+        const pctNum = dur ? Math.min(100, (quantized / dur) * 100) : 0;
+        const nextPct = `${(Math.round(pctNum * 2) / 2).toFixed(1)}%`;
         if (nextPct !== lastPct) {
           lastPct = nextPct;
           seekRef.current.style.setProperty('--played', nextPct);
@@ -112,23 +113,19 @@ export function PlayerBar({
         if (endRef.current.textContent !== endText) endRef.current.textContent = endText;
       }
     };
-    // Slider step is 0.1 s and clock readout is 1 s; polling at ~5 Hz keeps
-    // shadow-DOM range layouts minimal on mobile while clock events stay instant.
-    const tick = (nowMs: number) => {
-      if (nowMs - lastTickMs >= 195) {
-        lastTickMs = nowMs;
-        syncOnce();
-      }
-      raf = requestAnimationFrame(tick);
+    const onVisibility = () => {
+      if (!document.hidden) syncOnce();
     };
     syncOnce();
     const unsub = pianoPlayer.subscribeClock(syncOnce);
+    document.addEventListener('visibilitychange', onVisibility);
     if (isPlaying || liveActive) {
-      raf = requestAnimationFrame(tick);
+      timer = window.setInterval(syncOnce, 500);
     }
     return () => {
+      document.removeEventListener('visibilitychange', onVisibility);
       unsub();
-      if (raf) cancelAnimationFrame(raf);
+      if (timer) window.clearInterval(timer);
     };
   }, [isPlaying, liveActive, pieceId, track, activeTake?.id]);
 

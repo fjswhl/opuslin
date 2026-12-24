@@ -33,14 +33,16 @@ import { useGuestAllowance } from './GuestAllowance';
 import { HarmonyReadout, useHarmony } from './HarmonyAnalysis';
 import { GenerationRecord, TakeRail, TrackSwitch } from './PipelineHeader';
 import { RubatoStylePicker } from './RubatoStylePicker';
-import { SaveControl } from './SaveControl';
+const SaveControl = lazy(() => import('./SaveControl').then((m) => ({ default: m.SaveControl })));
 import { SoundPanel } from './TransportBar';
 import { BarTurnControl } from './music/BarTurnControl';
 import { PlaybackKeyboard } from './music/PlaybackKeyboard';
 import { StandLink } from './music/StandLink';
 import { useReaderFullscreen } from './music/useReaderFullscreen';
 import { Jacket } from './records/Artwork';
-import { SaveRecord } from './records/SaveRecord';
+const SaveRecord = lazy(() =>
+  import('./records/SaveRecord').then((m) => ({ default: m.SaveRecord })),
+);
 import { useScoreArtwork } from './repertoire/albumIndex';
 import { Alert, AlertDescription } from './ui/alert';
 import { Button } from './ui/button';
@@ -257,25 +259,29 @@ export function StudioPanel({ publishableKey }: { publishableKey: string | null 
                     </button>
                     <div className="studio-menu-divider" />
                     <div className="studio-menu-cloud">
-                      <SaveControl
-                        publishableKey={publishableKey}
-                        intent="studio"
-                        source={activeTakeId}
-                        disabled={!canSaveLocal}
-                      />
+                      <Suspense fallback={null}>
+                        <SaveControl
+                          publishableKey={publishableKey}
+                          intent="studio"
+                          source={activeTakeId}
+                          disabled={!canSaveLocal}
+                        />
+                      </Suspense>
                     </div>
                   </Popover.Content>
                 </Popover.Portal>
               </Popover.Root>
             ) : (
-              <SaveRecord
-                notation={() => recordSheet(useStudioStore.getState())}
-                pieceId={pieceId}
-                key={activeTakeId + track}
-                title={display(title)}
-                midi={() => useStudioStore.getState().activeMidi()}
-                disabled={!canSaveLocal}
-              />
+              <Suspense fallback={null}>
+                <SaveRecord
+                  notation={() => recordSheet(useStudioStore.getState())}
+                  pieceId={pieceId}
+                  key={activeTakeId + track}
+                  title={display(title)}
+                  midi={() => useStudioStore.getState().activeMidi()}
+                  disabled={!canSaveLocal}
+                />
+              </Suspense>
             )}
 
             <Popover.Root open={exportMenuOpen} onOpenChange={setExportMenuOpen}>
@@ -328,18 +334,20 @@ export function StudioPanel({ publishableKey }: { publishableKey: string | null 
           </div>
         </header>
 
-        {publishableKey && (
-          <SaveRecord
-            hideTrigger
-            open={localSaveOpen}
-            onOpenChange={setLocalSaveOpen}
-            notation={() => recordSheet(useStudioStore.getState())}
-            pieceId={pieceId}
-            key={activeTakeId + track}
-            title={display(title)}
-            midi={() => useStudioStore.getState().activeMidi()}
-            disabled={!canSaveLocal}
-          />
+        {publishableKey && localSaveOpen && (
+          <Suspense fallback={null}>
+            <SaveRecord
+              hideTrigger
+              open={localSaveOpen}
+              onOpenChange={setLocalSaveOpen}
+              notation={() => recordSheet(useStudioStore.getState())}
+              pieceId={pieceId}
+              key={activeTakeId + track}
+              title={display(title)}
+              midi={() => useStudioStore.getState().activeMidi()}
+              disabled={!canSaveLocal}
+            />
+          </Suspense>
         )}
 
         {takeCount > 1 && <TakeRail compact onMore={openLab} />}

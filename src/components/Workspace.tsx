@@ -1,17 +1,20 @@
 import { AudioLines, LibraryBig, Music2 } from 'lucide-react';
 import { t, display, errorText, type DisplayText } from '../i18n';
 import { currentPage, editorHref, editorPageId, isPublicScoreId, navigate, replaceUrl, standRoute } from '../navigation';
-import { Suspense, useEffect, useState } from 'react';
+import { lazy, Suspense, useEffect, useState } from 'react';
 import { Alert, AlertDescription } from './ui/alert';
 import { Button } from './ui/button';
 import { Card } from './ui/card';
 import { LoadingStatus } from './ui/loading-status';
 import { followEditorLink, useScoreStore } from '../store/useScoreStore';
 import { useStudioStore } from '../store/useStudioStore';
-import { RecentGenerations } from './RecentGenerations';
 import { ScoreSidebar } from './ScoreSidebar';
 import { StudioPanel } from '../routes';
 import { StudioBar } from './TransportBar';
+
+const RecentGenerations = lazy(() =>
+  import('./RecentGenerations').then((m) => ({ default: m.RecentGenerations })),
+);
 
 export default function Workspace({
   page, shareId, publishableKey,
