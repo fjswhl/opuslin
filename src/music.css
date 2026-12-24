@@ -91,24 +91,29 @@
   background: #172b2b;
   border: 4px solid #172b2b;
   border-top-width: 6px;
-  border-radius: 0 0 12px 12px;
-  overflow: hidden;
+  border-radius: 0 0 6px 6px;
+  overflow: visible;
   user-select: none;
-  contain: strict;
+  contain: layout style;
 }
-.playback-keyboard::after {
-  content: ""; position: absolute; inset: 0; z-index: 2; pointer-events: none;
-  border-top: 2px solid #995535;
-  background: linear-gradient(#17201f33, transparent 26%);
+.playback-keyboard-canvas {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+  pointer-events: none;
 }
 .playback-keyboard button {
   position: absolute;
   top: 0;
+  z-index: 1;
   display: flex;
   justify-content: center;
   align-items: flex-end;
   height: 100%;
-  padding: 0 0 5px;
+  padding: 0;
   white-space: normal;
   contain: strict;
   touch-action: none;
@@ -116,40 +121,28 @@
   -webkit-tap-highlight-color: transparent;
   -webkit-user-select: none;
   font: 500 clamp(6px, 1.15cqw, 10px)/1 var(--font-sans);
-  color: #67695f;
-  border-right: 1px solid #383e38;
+  color: transparent;
+  border: 0;
   border-radius: 0 0 3px 3px;
-  background: linear-gradient(#eeeade, #fffef8 70%);
-  box-shadow: inset 0 -2px 0 #c0bbac, inset 0 -3px 1px #dad5c6;
+  background: transparent;
+  box-shadow: none;
 }
 .playback-keyboard .black {
-  z-index: 1;
-  height: 62%;
-  border: 1px solid #101618;
-  border-top: 0;
+  z-index: 2;
+  height: 64%;
   border-radius: 0 0 2px 2px;
-  background: linear-gradient(90deg, #101516, #2a3031 16%, #1b2122 86%, #101718);
-  box-shadow: inset 0 -3px 0 #0c1011, inset 0 -4px 0 #444b4c, 1px 2px 2px #17201f44;
 }
 .playback-keyboard button:focus-visible {
   outline: 2px solid #d05731;
   outline-offset: -3px;
 }
 @media (hover: hover) and (pointer: fine) {
-  .playback-keyboard button.white:hover:not([data-hand], [data-pressed]) { filter: brightness(.94); }
-  .playback-keyboard button.black:hover:not([data-hand], [data-pressed]) { filter: brightness(1.45); }
-}
-.playback-keyboard [data-hand=left] { --key-color: #277cca; }
-.playback-keyboard [data-hand=right] { --key-color: #955fc2; }
-.playback-keyboard :is([data-hand], [data-pressed]) {
-  color: white;
-  background: linear-gradient(#0002, transparent 70%), var(--key-color);
-  box-shadow: inset 0 -2px #0003, inset 0 1px 5px #0002;
+  .playback-keyboard button.white:hover:not([data-pressed]) { background: rgba(33, 24, 16, 0.06); }
+  .playback-keyboard button.black:hover:not([data-pressed]) { background: rgba(255, 250, 240, 0.14); }
 }
 @container (max-width: 480px) {
   .playback-keyboard { border-width: 4px 2px 3px; }
-  .playback-keyboard button { padding-bottom: 4px; border-radius: 0 0 2px 2px; }
-  .playback-keyboard .black { border-width: 0; }
+  .playback-keyboard button { border-radius: 0 0 2px 2px; }
 }
 .music-desk .range-tools { flex-wrap: wrap; margin-top: 10px; }
 .themes,.proof-toolbar { flex-wrap: wrap; }

@@ -1,6 +1,5 @@
 import type { Midi } from '@tonejs/midi';
 import type { ImportedScoreData } from '../scoreImport';
-import { modelScore, renderLocal } from './client';
 import { DEFAULT_RUBATO_CFG, DEFAULT_RUBATO_STYLE_ID } from './rubatoStyles';
 import { defaultModel, modelNames, type LocalModel, type Performance, type Progress, type PerformanceMarks } from './types';
 
@@ -46,6 +45,7 @@ export async function performForListening(
   const composer = typeof source === 'string'
     ? source.match(/composer\s*=\s*"([^"]+)"/)?.[1]
     : imported?.composer;
+  const { modelScore, renderLocal } = await import('./client');
   const score = modelScore(midi, composer, marks ?? imported?.performanceMarks);
   const result = await renderLocal({
     model, score, seed, dexSteps: 32, styleId, cfgScale, background: options?.background,

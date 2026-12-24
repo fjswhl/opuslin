@@ -1,5 +1,5 @@
 import { Dialog } from 'radix-ui';
-import { lazy, Suspense, useCallback, useState } from 'react';
+import { lazy, Suspense, useCallback, useId, useState } from 'react';
 import {
   ArrowUpDown,
   ArrowUpRight,
@@ -34,6 +34,7 @@ export default function Listening({
   const id = useRecords((s) => s.index);
   const album = albums[id];
   const [barCount, setBarCount] = useState(0);
+  const listeningNoteHeadingId = useId();
   const composer = useAlbumIndex().index?.byScore.get(album.score)?.composer;
   const handleBars = useCallback((count: number) => setBarCount(count), []);
 
@@ -169,11 +170,11 @@ export default function Listening({
             <ShareRecord key={id} index={id} />
           </div>
           {album.note && (
-            <section className="piece-below piece-listening-note" aria-label={t('聆听导赏')}>
-              <h3 className="piece-listening-note-title">
+            <section className="piece-below piece-listening-note" aria-labelledby={listeningNoteHeadingId}>
+              <h2 id={listeningNoteHeadingId} className="piece-listening-note-title">
                 <Feather size={14} aria-hidden="true" />
                 <span>{t('聆听导赏')}</span>
-              </h3>
+              </h2>
               <p>{t(album.note)}</p>
             </section>
           )}

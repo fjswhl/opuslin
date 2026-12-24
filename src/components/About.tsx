@@ -13,12 +13,18 @@ function Prelude() {
   if (prelude < 0) return null;
   const record = albums[prelude];
   return (
-    <Button variant="ghost" className="about-prelude" onClick={() => toggleRecord(prelude)}
-      aria-label={t(playing ? '暂停《{0}》' : '播放《{0}》', t(record.title))}>
+    <Button
+      variant="ghost"
+      className="about-prelude"
+      aria-pressed={playing}
+      aria-describedby="about-prelude-meta"
+      onClick={() => toggleRecord(prelude)}
+    >
       <span className="prelude-play" aria-hidden>{playing ? <Pause /> : <Play />}</span>
       <span>
         <strong>{t(record.title)}</strong>
-        <span>{record.artist} · {record.opus} · {clock(seconds(prelude))}</span>
+        <span className="sr-only"> {playing ? t('暂停') : t('播放')}</span>
+        <span id="about-prelude-meta" aria-hidden="true">{record.artist} · {record.opus} · {clock(seconds(prelude))}</span>
       </span>
     </Button>
   );

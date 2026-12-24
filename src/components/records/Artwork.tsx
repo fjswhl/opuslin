@@ -1,4 +1,4 @@
-import { memo, useState } from 'react';
+import { memo, useState, type ReactNode } from 'react';
 import previews from '../../../catalog/works/sample-openings.json';
 import { albums } from '../../store/recordPlayer';
 import { coverDesign, type EditionArt } from './coverDesign';
@@ -18,6 +18,22 @@ interface JacketProps {
 
 const samples = previews as Record<string, Required<Omit<JacketProps, 'id' | 'scoreId' | 'priority'>>>;
 const local = { albumId: 'short_etude', title: 'Opuslin', subtitle: 'Lune Miniature', art: undefined };
+const xml = (v: string) => v.replace(/[&<>"]/g, (c) => `&#${c.charCodeAt(0)};`);
+
+function svgStr(node: ReactNode): string {
+  if (!node || typeof node !== 'object') return '';
+  if (Array.isArray(node)) return node.map(svgStr).join('');
+  const { type, props } = node as { type?: unknown; props?: Record<string, unknown> };
+  if (!type || !props) return '';
+  if (typeof type !== 'string') return svgStr(typeof type === 'function' ? type(props) : (props.children as ReactNode));
+  let a = '';
+  for (const k in props) {
+    const v = props[k];
+    if (k !== 'children' && v != null && v !== false) a += ` ${k.replace(/[A-Z]/g, (c) => '-' + c.toLowerCase())}="${v}"`;
+  }
+  const c = svgStr(props.children as ReactNode);
+  return c ? `<${type}${a}>${c}</${type}>` : `<${type}${a}/>`;
+}
 
 function caption(text: string) {
   let width = 0;
@@ -56,32 +72,14 @@ export const Jacket = memo(function Jacket({ id = 0, albumId, scoreId, art, titl
   const d = coverDesign(key, work, art ?? (key === sample.albumId ? sample.art : undefined));
   const length = Array.from(name).length;
   const size = Math.min(47, Math.floor(430 / length));
+  const src =
+    'data:image/svg+xml;charset=utf-8,' +
+    encodeURIComponent(
+      `<svg viewBox="0 0 300 300" xmlns="http://www.w3.org/2000/svg"><rect width="300" height="300" fill="${d.ground}"/>${svgStr(Print({ design: d }))}<rect width="300" height="84" fill="${d.ground}"/><g fill="${d.type}" font-family="Baskerville, Times New Roman, Songti SC, serif"><text x="16" y="50" font-size="${size}" letter-spacing="${length > 12 ? '-.015em' : '-.052em'}">${xml(name)}</text><text x="18" y="77" font-size="14" font-style="italic">${xml(caption(work))}</text><text x="283" y="21" font-size="8.5" text-anchor="end" font-family="ui-monospace, monospace" font-weight="600" letter-spacing=".8">OP · ${d.serial}</text></g></svg>`,
+    );
   return (
     <span className="jacket" data-sleeve={key} data-scene={d.scene} data-frame={d.frame} aria-hidden="true">
-      <svg viewBox="0 0 300 300" xmlns="http://www.w3.org/2000/svg">
-        <rect width="300" height="300" fill={d.ground} />
-        <Print design={d} />
-        <rect width="300" height="84" fill={d.ground} />
-        <g fill={d.type} fontFamily="Baskerville, Times New Roman, Songti SC, serif">
-          <text x="16" y="50" fontSize={size} letterSpacing={length > 12 ? '-.015em' : '-.052em'}>
-            {name}
-          </text>
-          <text x="18" y="77" fontSize="14" fontStyle="italic">
-            {caption(work)}
-          </text>
-          <text
-            x="283"
-            y="21"
-            fontSize="8.5"
-            textAnchor="end"
-            fontFamily="ui-monospace, monospace"
-            fontWeight="600"
-            letterSpacing=".8"
-          >
-            OP · {d.serial}
-          </text>
-        </g>
-      </svg>
+      <img src={src} width={300} height={300} alt="" decoding="async" fetchPriority={priority ? 'high' : undefined} />
     </span>
   );
 });

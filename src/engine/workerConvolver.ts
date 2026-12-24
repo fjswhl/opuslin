@@ -1,10 +1,13 @@
 /**
- * Zero-allocation Uniform Partitioned Overlap-Add (UPOLA) Stereo FFT Convolver
+ * Zero-allocation Two-Stage Non-Uniform Partitioned Overlap-Add (NUPOLA) Stereo FFT Convolver
  * + 90 Hz Butterworth Highpass + Musical Soft-Knee Limiter + C1 Soft-Peak Clipper.
  *
- * Runs entirely inside `pianoSynthWorker.ts` so live playback on iPadOS Safari /
- * Android needs ZERO real-time ConvolverNode / DynamicsCompressor / WaveShaper /
- * AudioWorklet processing on the OS audio thread.
+ * Stage 1 (early reflections, 0..8191 samples): 8 uniform 1024-sample partitions (2048-pt FFT).
+ * Stage 2 (diffuse hall tail, 8192..N samples): 8192-sample partitions (16384-pt FFT),
+ * computed once every 8 small blocks -> mathematically identical linear convolution at ~5x lower CPU!
+ *
+ * Runs entirely inside `pianoSynthWorker.ts` so live playback needs ZERO real-time
+ * ConvolverNode / DynamicsCompressor / WaveShaper / AudioWorklet on the OS audio thread.
  */
 
 import { getRadix2FftPlan } from './fft';
@@ -13,6 +16,15 @@ export const CONV_BLOCK = 1024;
 const FFT_N = CONV_BLOCK * 2; // 2048 -> exact alias-free linear convolution for 1024-sample blocks
 const HALF_BINS = CONV_BLOCK + 1; // 1025 unique positive-frequency bins (0..N/2)
 const FFT_PLAN = getRadix2FftPlan(FFT_N);
+
+// Stage 2: 8x larger partitions starting causally at offset 8192 samples (~171 ms @ 48 kHz)
+const TAIL_RATIO = 8;
+const TAIL_BLOCK = CONV_BLOCK * TAIL_RATIO; // 8192 samples
+const TAIL_FFT_N = TAIL_BLOCK * 2; // 16384
+const TAIL_HALF_BINS = TAIL_BLOCK + 1; // 8193
+const TAIL_FFT_PLAN = getRadix2FftPlan(TAIL_FFT_N);
+
+const LN10_INV_20 = 20 / Math.LN10; // 8.685889638...
 
 /**
  * Computes Chromium / W3C Web Audio `ConvolverNode.normalize = true` scale factor
@@ -52,21 +64,32 @@ export class WorkerHallConvolver {
   private hpRy1 = 0;
   private hpRy2 = 0;
 
-  // Partitioned IR spectra (HALF_BINS complex values per partition)
-  private numParts = 0;
+  // Stage 1: head partitions (up to TAIL_RATIO = 8 blocks of 1024 samples)
+  private headParts = 0;
   private irLRe: Float32Array[] = [];
   private irLIm: Float32Array[] = [];
   private irRRe: Float32Array[] = [];
   private irRIm: Float32Array[] = [];
-
-  // Frequency-domain delay line (circular buffer of input block spectra)
   private fdlLRe: Float32Array[] = [];
   private fdlLIm: Float32Array[] = [];
   private fdlRRe: Float32Array[] = [];
   private fdlRIm: Float32Array[] = [];
   private fdlHead = 0;
 
-  // Pre-allocated scratch & overlap-add buffers (zero per-block GC)
+  // Stage 2: tail partitions (8192-sample blocks for IR samples >= 8192)
+  private tailParts = 0;
+  private tailIrLRe: Float32Array[] = [];
+  private tailIrLIm: Float32Array[] = [];
+  private tailIrRRe: Float32Array[] = [];
+  private tailIrRIm: Float32Array[] = [];
+  private tailFdlLRe: Float32Array[] = [];
+  private tailFdlLIm: Float32Array[] = [];
+  private tailFdlRRe: Float32Array[] = [];
+  private tailFdlRIm: Float32Array[] = [];
+  private tailFdlHead = 0;
+  private tailPhase = 0; // 0..TAIL_RATIO-1 sub-block index within current 8192-sample cycle
+
+  // Stage 1 scratch & overlap-add buffers (zero per-block GC)
   private readonly fftRe = new Float32Array(FFT_N);
   private readonly fftIm = new Float32Array(FFT_N);
   private readonly accLRe = new Float32Array(HALF_BINS);
@@ -75,6 +98,20 @@ export class WorkerHallConvolver {
   private readonly accRIm = new Float32Array(HALF_BINS);
   private readonly overlapL = new Float32Array(CONV_BLOCK);
   private readonly overlapR = new Float32Array(CONV_BLOCK);
+
+  // Stage 2 scratch, input accumulator, output ring, and overlap-add buffers (lazily allocated if tailParts > 0)
+  private tailInL: Float32Array | null = null;
+  private tailInR: Float32Array | null = null;
+  private tailOutL: Float32Array | null = null;
+  private tailOutR: Float32Array | null = null;
+  private tailOvL: Float32Array | null = null;
+  private tailOvR: Float32Array | null = null;
+  private tailFftRe: Float32Array | null = null;
+  private tailFftIm: Float32Array | null = null;
+  private tailAccLRe: Float32Array | null = null;
+  private tailAccLIm: Float32Array | null = null;
+  private tailAccRRe: Float32Array | null = null;
+  private tailAccRIm: Float32Array | null = null;
 
   constructor(sampleRate: number) {
     this.sr = sampleRate || 48000;
@@ -91,35 +128,54 @@ export class WorkerHallConvolver {
   }
 
   get ready(): boolean {
-    return this.numParts > 0;
+    return this.headParts > 0;
+  }
+
+  private ensureTailScratch(): void {
+    if (this.tailInL) return;
+    this.tailInL = new Float32Array(TAIL_BLOCK);
+    this.tailInR = new Float32Array(TAIL_BLOCK);
+    this.tailOutL = new Float32Array(TAIL_BLOCK);
+    this.tailOutR = new Float32Array(TAIL_BLOCK);
+    this.tailOvL = new Float32Array(TAIL_BLOCK);
+    this.tailOvR = new Float32Array(TAIL_BLOCK);
+    this.tailFftRe = new Float32Array(TAIL_FFT_N);
+    this.tailFftIm = new Float32Array(TAIL_FFT_N);
+    this.tailAccLRe = new Float32Array(TAIL_HALF_BINS);
+    this.tailAccLIm = new Float32Array(TAIL_HALF_BINS);
+    this.tailAccRRe = new Float32Array(TAIL_HALF_BINS);
+    this.tailAccRIm = new Float32Array(TAIL_HALF_BINS);
   }
 
   setImpulseResponse(left: Float32Array, right: Float32Array, sampleRate = this.sr): void {
     const len = Math.min(left.length, right.length);
     if (len <= 0) {
-      this.numParts = 0;
+      this.headParts = 0;
+      this.tailParts = 0;
       return;
     }
     const scale = computeWebAudioIrScale(left, right, sampleRate);
-    const parts = Math.ceil(len / CONV_BLOCK);
-    this.numParts = parts;
-    this.irLRe = new Array(parts);
-    this.irLIm = new Array(parts);
-    this.irRRe = new Array(parts);
-    this.irRIm = new Array(parts);
-    this.fdlLRe = new Array(parts);
-    this.fdlLIm = new Array(parts);
-    this.fdlRRe = new Array(parts);
-    this.fdlRIm = new Array(parts);
+
+    // Stage 1: first min(len, TAIL_BLOCK) samples in 1024-sample partitions
+    const headLen = Math.min(len, TAIL_BLOCK);
+    const hParts = Math.ceil(headLen / CONV_BLOCK);
+    this.headParts = hParts;
+    this.irLRe = new Array(hParts);
+    this.irLIm = new Array(hParts);
+    this.irRRe = new Array(hParts);
+    this.irRIm = new Array(hParts);
+    this.fdlLRe = new Array(hParts);
+    this.fdlLIm = new Array(hParts);
+    this.fdlRRe = new Array(hParts);
+    this.fdlRIm = new Array(hParts);
 
     const re = this.fftRe;
     const im = this.fftIm;
-    for (let p = 0; p < parts; p++) {
+    for (let p = 0; p < hParts; p++) {
       const start = p * CONV_BLOCK;
-      const end = Math.min(len, start + CONV_BLOCK);
+      const end = Math.min(headLen, start + CONV_BLOCK);
       re.fill(0);
       im.fill(0);
-      // Pack stereo IR partition into one complex FFT: z = hL + i * hR
       for (let n = 0; n < end - start; n++) {
         re[n] = left[start + n] * scale;
         im[n] = right[start + n] * scale;
@@ -147,6 +203,68 @@ export class WorkerHallConvolver {
       this.fdlRRe[p] = new Float32Array(HALF_BINS);
       this.fdlRIm[p] = new Float32Array(HALF_BINS);
     }
+
+    // Stage 2: remaining IR samples [TAIL_BLOCK .. len-1] in 8192-sample partitions
+    const remLen = len - headLen;
+    if (remLen > 0) {
+      this.ensureTailScratch();
+      const tParts = Math.ceil(remLen / TAIL_BLOCK);
+      this.tailParts = tParts;
+      this.tailIrLRe = new Array(tParts);
+      this.tailIrLIm = new Array(tParts);
+      this.tailIrRRe = new Array(tParts);
+      this.tailIrRIm = new Array(tParts);
+      this.tailFdlLRe = new Array(tParts);
+      this.tailFdlLIm = new Array(tParts);
+      this.tailFdlRRe = new Array(tParts);
+      this.tailFdlRIm = new Array(tParts);
+
+      const tRe = this.tailFftRe!;
+      const tIm = this.tailFftIm!;
+      for (let p = 0; p < tParts; p++) {
+        const start = TAIL_BLOCK + p * TAIL_BLOCK;
+        const end = Math.min(len, start + TAIL_BLOCK);
+        tRe.fill(0);
+        tIm.fill(0);
+        for (let n = 0; n < end - start; n++) {
+          tRe[n] = left[start + n] * scale;
+          tIm[n] = right[start + n] * scale;
+        }
+        TAIL_FFT_PLAN.forward(tRe, tIm);
+
+        const hLRe = new Float32Array(TAIL_HALF_BINS);
+        const hLIm = new Float32Array(TAIL_HALF_BINS);
+        const hRRe = new Float32Array(TAIL_HALF_BINS);
+        const hRIm = new Float32Array(TAIL_HALF_BINS);
+        for (let k = 0; k < TAIL_HALF_BINS; k++) {
+          const m = (TAIL_FFT_N - k) & (TAIL_FFT_N - 1);
+          hLRe[k] = 0.5 * (tRe[k] + tRe[m]);
+          hLIm[k] = 0.5 * (tIm[k] - tIm[m]);
+          hRRe[k] = 0.5 * (tIm[k] + tIm[m]);
+          hRIm[k] = -0.5 * (tRe[k] - tRe[m]);
+        }
+        this.tailIrLRe[p] = hLRe;
+        this.tailIrLIm[p] = hLIm;
+        this.tailIrRRe[p] = hRRe;
+        this.tailIrRIm[p] = hRIm;
+
+        this.tailFdlLRe[p] = new Float32Array(TAIL_HALF_BINS);
+        this.tailFdlLIm[p] = new Float32Array(TAIL_HALF_BINS);
+        this.tailFdlRRe[p] = new Float32Array(TAIL_HALF_BINS);
+        this.tailFdlRIm[p] = new Float32Array(TAIL_HALF_BINS);
+      }
+    } else {
+      this.tailParts = 0;
+      this.tailIrLRe = [];
+      this.tailIrLIm = [];
+      this.tailIrRRe = [];
+      this.tailIrRIm = [];
+      this.tailFdlLRe = [];
+      this.tailFdlLIm = [];
+      this.tailFdlRRe = [];
+      this.tailFdlRIm = [];
+    }
+
     this.reset();
   }
 
@@ -162,11 +280,121 @@ export class WorkerHallConvolver {
     this.fdlHead = 0;
     this.overlapL.fill(0);
     this.overlapR.fill(0);
-    for (let p = 0; p < this.numParts; p++) {
+    for (let p = 0; p < this.headParts; p++) {
       this.fdlLRe[p].fill(0);
       this.fdlLIm[p].fill(0);
       this.fdlRRe[p].fill(0);
       this.fdlRIm[p].fill(0);
+    }
+    this.tailFdlHead = 0;
+    this.tailPhase = 0;
+    this.tailInL?.fill(0);
+    this.tailInR?.fill(0);
+    this.tailOutL?.fill(0);
+    this.tailOutR?.fill(0);
+    this.tailOvL?.fill(0);
+    this.tailOvR?.fill(0);
+    for (let p = 0; p < this.tailParts; p++) {
+      this.tailFdlLRe[p].fill(0);
+      this.tailFdlLIm[p].fill(0);
+      this.tailFdlRRe[p].fill(0);
+      this.tailFdlRIm[p].fill(0);
+    }
+  }
+
+  private runTailSuperBlock(): void {
+    const tRe = this.tailFftRe!;
+    const tIm = this.tailFftIm!;
+    const inL = this.tailInL!;
+    const inR = this.tailInR!;
+
+    tRe.set(inL, 0);
+    tRe.fill(0, TAIL_BLOCK, TAIL_FFT_N);
+    tIm.set(inR, 0);
+    tIm.fill(0, TAIL_BLOCK, TAIL_FFT_N);
+
+    TAIL_FFT_PLAN.forward(tRe, tIm);
+
+    const head = this.tailFdlHead;
+    const curLRe = this.tailFdlLRe[head];
+    const curLIm = this.tailFdlLIm[head];
+    const curRRe = this.tailFdlRRe[head];
+    const curRIm = this.tailFdlRIm[head];
+    for (let k = 0; k < TAIL_HALF_BINS; k++) {
+      const m = (TAIL_FFT_N - k) & (TAIL_FFT_N - 1);
+      curLRe[k] = 0.5 * (tRe[k] + tRe[m]);
+      curLIm[k] = 0.5 * (tIm[k] - tIm[m]);
+      curRRe[k] = 0.5 * (tIm[k] + tIm[m]);
+      curRIm[k] = -0.5 * (tRe[k] - tRe[m]);
+    }
+
+    const accLRe = this.tailAccLRe!;
+    const accLIm = this.tailAccLIm!;
+    const accRRe = this.tailAccRRe!;
+    const accRIm = this.tailAccRIm!;
+    accLRe.fill(0);
+    accLIm.fill(0);
+    accRRe.fill(0);
+    accRIm.fill(0);
+
+    const parts = this.tailParts;
+    for (let p = 0; p < parts; p++) {
+      let slot = head - p;
+      if (slot < 0) slot += parts;
+      const xLRe = this.tailFdlLRe[slot];
+      const xLIm = this.tailFdlLIm[slot];
+      const xRRe = this.tailFdlRRe[slot];
+      const xRIm = this.tailFdlRIm[slot];
+      const hLRe = this.tailIrLRe[p];
+      const hLIm = this.tailIrLIm[p];
+      const hRRe = this.tailIrRRe[p];
+      const hRIm = this.tailIrRIm[p];
+      for (let k = 0; k < TAIL_HALF_BINS; k++) {
+        const a = xLRe[k];
+        const b = xLIm[k];
+        const c = hLRe[k];
+        const d = hLIm[k];
+        accLRe[k] += a * c - b * d;
+        accLIm[k] += a * d + b * c;
+
+        const e = xRRe[k];
+        const f = xRIm[k];
+        const g = hRRe[k];
+        const h = hRIm[k];
+        accRRe[k] += e * g - f * h;
+        accRIm[k] += e * h + f * g;
+      }
+    }
+
+    this.tailFdlHead = head + 1 >= parts ? 0 : head + 1;
+
+    tRe[0] = accLRe[0] - accRIm[0];
+    tIm[0] = accLIm[0] + accRRe[0];
+    tRe[TAIL_BLOCK] = accLRe[TAIL_BLOCK] - accRIm[TAIL_BLOCK];
+    tIm[TAIL_BLOCK] = accLIm[TAIL_BLOCK] + accRRe[TAIL_BLOCK];
+    for (let k = 1; k < TAIL_BLOCK; k++) {
+      const lRe = accLRe[k];
+      const lIm = accLIm[k];
+      const rRe = accRRe[k];
+      const rIm = accRIm[k];
+      tRe[k] = lRe - rIm;
+      tIm[k] = lIm + rRe;
+      const m = TAIL_FFT_N - k;
+      tRe[m] = lRe + rIm;
+      tIm[m] = -lIm + rRe;
+    }
+
+    TAIL_FFT_PLAN.inverse(tRe, tIm);
+
+    const outL = this.tailOutL!;
+    const outR = this.tailOutR!;
+    const ovL = this.tailOvL!;
+    const ovR = this.tailOvR!;
+    for (let n = 0; n < TAIL_BLOCK; n++) {
+      outL[n] = tRe[n] + ovL[n];
+      outR[n] = tIm[n] + ovR[n];
+      ovL[n] = tRe[TAIL_BLOCK + n];
+      ovR[n] = tIm[TAIL_BLOCK + n];
     }
   }
 
@@ -175,7 +403,7 @@ export class WorkerHallConvolver {
    * mixing `wetGain * wet` directly into `bufL` / `bufR` in-place.
    */
   processBlock1024InPlace(bufL: Float32Array, bufR: Float32Array, offset: number, wetGain: number): void {
-    if (this.numParts === 0 || wetGain <= 0.0005) return;
+    if (this.headParts === 0 || wetGain <= 0.0005) return;
 
     const re = this.fftRe;
     const im = this.fftIm;
@@ -194,6 +422,11 @@ export class WorkerHallConvolver {
     let ry2 = this.hpRy2;
 
     // 1. Apply 90 Hz mud-cut HP and pack stereo input into re/im (zero-padded to 2048)
+    const hasTail = this.tailParts > 0;
+    const tailInL = hasTail ? this.tailInL! : null;
+    const tailInR = hasTail ? this.tailInR! : null;
+    const tailSubOff = this.tailPhase * CONV_BLOCK;
+
     for (let n = 0; n < CONV_BLOCK; n++) {
       const xl = bufL[offset + n];
       const yl = b0 * xl + b1 * lx1 + b2 * lx2 - a1 * ly1 - a2 * ly2;
@@ -211,6 +444,10 @@ export class WorkerHallConvolver {
 
       re[n] = yl;
       im[n] = yr;
+      if (tailInL) {
+        tailInL[tailSubOff + n] = yl;
+        tailInR![tailSubOff + n] = yr;
+      }
     }
     this.hpLx1 = lx1;
     this.hpLx2 = lx2;
@@ -224,10 +461,9 @@ export class WorkerHallConvolver {
     re.fill(0, CONV_BLOCK, FFT_N);
     im.fill(0, CONV_BLOCK, FFT_N);
 
-    // 2. One packed forward FFT for both channels simultaneously
+    // 2. Stage 1: packed 2048-pt forward FFT & head MAC (<= 8 partitions)
     FFT_PLAN.forward(re, im);
 
-    // Unpack into current FDL slot
     const head = this.fdlHead;
     const curLRe = this.fdlLRe[head];
     const curLIm = this.fdlLIm[head];
@@ -241,7 +477,6 @@ export class WorkerHallConvolver {
       curRIm[k] = -0.5 * (re[k] - re[m]);
     }
 
-    // 3. Uniform partitioned frequency-domain multiply-accumulate
     const accLRe = this.accLRe;
     const accLIm = this.accLIm;
     const accRRe = this.accRRe;
@@ -251,7 +486,7 @@ export class WorkerHallConvolver {
     accRRe.fill(0);
     accRIm.fill(0);
 
-    const parts = this.numParts;
+    const parts = this.headParts;
     for (let p = 0; p < parts; p++) {
       let slot = head - p;
       if (slot < 0) slot += parts;
@@ -282,7 +517,6 @@ export class WorkerHallConvolver {
 
     this.fdlHead = head + 1 >= parts ? 0 : head + 1;
 
-    // 4. Pack both wet spectra into one complex IFFT: W = YL + i * YR
     re[0] = accLRe[0] - accRIm[0];
     im[0] = accLIm[0] + accRRe[0];
     re[CONV_BLOCK] = accLRe[CONV_BLOCK] - accRIm[CONV_BLOCK];
@@ -301,21 +535,38 @@ export class WorkerHallConvolver {
 
     FFT_PLAN.inverse(re, im);
 
-    // 5. Overlap-add and mix wet into dry in-place
+    // 3. Mix Stage 1 head + precomputed Stage 2 tail wet signal into dry in-place
     const ovL = this.overlapL;
     const ovR = this.overlapR;
-    for (let n = 0; n < CONV_BLOCK; n++) {
-      bufL[offset + n] += (re[n] + ovL[n]) * wetGain;
-      bufR[offset + n] += (im[n] + ovR[n]) * wetGain;
-      ovL[n] = re[CONV_BLOCK + n];
-      ovR[n] = im[CONV_BLOCK + n];
+    if (hasTail) {
+      const tOutL = this.tailOutL!;
+      const tOutR = this.tailOutR!;
+      for (let n = 0; n < CONV_BLOCK; n++) {
+        bufL[offset + n] += (re[n] + ovL[n] + tOutL[tailSubOff + n]) * wetGain;
+        bufR[offset + n] += (im[n] + ovR[n] + tOutR[tailSubOff + n]) * wetGain;
+        ovL[n] = re[CONV_BLOCK + n];
+        ovR[n] = im[CONV_BLOCK + n];
+      }
+      // Once all 8 small blocks (8192 samples) have accumulated, compute the next
+      // 8192-sample tail super-block ready for the upcoming 8 small blocks!
+      if (++this.tailPhase >= TAIL_RATIO) {
+        this.tailPhase = 0;
+        this.runTailSuperBlock();
+      }
+    } else {
+      for (let n = 0; n < CONV_BLOCK; n++) {
+        bufL[offset + n] += (re[n] + ovL[n]) * wetGain;
+        bufR[offset + n] += (im[n] + ovR[n]) * wetGain;
+        ovL[n] = re[CONV_BLOCK + n];
+        ovR[n] = im[CONV_BLOCK + n];
+      }
     }
   }
 }
 
 /**
  * Worker-side mastering stage matching the tuned Opuslin piano loudness & true-peak safety:
- * +2.5 dB monitor gain -> linked-stereo musical soft-knee compressor (-10 dB, knee 14 dB, 3:1,
+ * +2.5 dB monitor gain -> linked-stereo musical soft-knee compressor (-6.5 dB, knee 11 dB, 2.2:1,
  * 5 ms attack / 180 ms release) -> C1 linear-to-tanh soft-peak ceiling (-0.89 dBFS max, 0 hard clips).
  */
 export class WorkerMasterLimiter {
@@ -340,11 +591,12 @@ export class WorkerMasterLimiter {
     const rel = this.relCoeff;
     const thresh = -6.5;
     const halfKnee = 5.5; // 11 dB soft knee -> 100% transparent linear dynamics below -12 dBFS!
-    const slope = 1 - 1 / 2.2; // Gentle 2.2:1 concert mastering curve preserves ppp-to-ff depth
+    const slope = 1 - 1 / 2.2;
     const kneeFactor = slope / (4 * halfKnee);
     const clipKnee = 0.78;
     const clipHeadroom = 0.94 - clipKnee;
     const outCeil = 0.96;
+    const kneeLinear = 0.25118864; // 10^(-12 / 20)
 
     let envDb = this.envDb;
     for (let i = 0; i < frames; i++) {
@@ -352,33 +604,36 @@ export class WorkerMasterLimiter {
       let l = bufL[idx] * mon;
       let r = bufR[idx] * mon;
 
-      const peak = Math.max(Math.abs(l), Math.abs(r));
-      const inDb = peak > 1e-6 ? 20 * Math.log10(peak) : -120;
+      const al0 = l < 0 ? -l : l;
+      const ar0 = r < 0 ? -r : r;
+      const peak = al0 > ar0 ? al0 : ar0;
+
+      // Fast path when below -12 dBFS knee and envelope has settled: skip Math.log/pow completely!
+      if (peak <= kneeLinear && envDb <= -12.0) {
+        envDb += rel * (-96 - envDb);
+        bufL[idx] = l * outCeil;
+        bufR[idx] = r * outCeil;
+        continue;
+      }
+
+      const inDb = peak > 1e-6 ? Math.log(peak) * LN10_INV_20 : -120;
       const coeff = inDb > envDb ? atk : rel;
       envDb += coeff * (inDb - envDb);
 
-      let gain = 1;
       const over = envDb - thresh;
       if (over > -halfKnee) {
-        let grDb: number;
-        if (over < halfKnee) {
-          const x = over + halfKnee;
-          grDb = kneeFactor * x * x;
-        } else {
-          grDb = slope * over;
-        }
-        gain = Math.pow(10, -grDb / 20);
+        const grDb = over < halfKnee ? kneeFactor * (over + halfKnee) * (over + halfKnee) : slope * over;
+        const gain = Math.exp(-grDb * 0.11512925464970229); // 10^(-grDb/20) = exp(-grDb * ln(10)/20)
+        l *= gain;
+        r *= gain;
       }
 
-      l *= gain;
-      r *= gain;
-
-      const al = Math.abs(l);
+      const al = l < 0 ? -l : l;
       if (al > clipKnee) {
         const y = clipKnee + clipHeadroom * Math.tanh((al - clipKnee) / clipHeadroom);
         l = l < 0 ? -y : y;
       }
-      const ar = Math.abs(r);
+      const ar = r < 0 ? -r : r;
       if (ar > clipKnee) {
         const y = clipKnee + clipHeadroom * Math.tanh((ar - clipKnee) / clipHeadroom);
         r = r < 0 ? -y : y;

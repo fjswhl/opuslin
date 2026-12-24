@@ -152,19 +152,60 @@ function Progress() {
   useEffect(() => {
     const audio = recordAudio();
     if (!audio) return;
-    const update = () => {
+    let lastMax = '';
+    let lastVal = '';
+    let lastPct = '';
+    let lastNow = '';
+    let lastEnd = '';
+    const update = (immediate = false) => {
+      if (typeof document !== 'undefined' && document.hidden) return;
       const length = Number.isFinite(audio.duration) ? audio.duration : initial;
       if (!slider.current || !now.current || !end.current) return;
-      slider.current.max = String(length);
-      slider.current.value = String(currentTime());
-      slider.current.style.setProperty('--played', (currentTime() / length) * 100 + '%');
-      now.current.textContent = clock(currentTime());
-      end.current.textContent = clock(length);
+      const cur = currentTime();
+      const nextMax = String(length);
+      if (nextMax !== lastMax) {
+        lastMax = nextMax;
+        slider.current.max = nextMax;
+      }
+      const stepSec = immediate ? 0.01 : Math.max(0.5, Math.min(1, length / 240));
+      const quantized = immediate ? cur : Math.round(cur / stepSec) * stepSec;
+      const nextVal = quantized.toFixed(2);
+      if (nextVal !== lastVal) {
+        lastVal = nextVal;
+        slider.current.value = nextVal;
+      }
+      const pctNum = length > 0 ? Math.min(100, (quantized / length) * 100) : 0;
+      const nextPct = `${(Math.round(pctNum * 2) / 2).toFixed(1)}%`;
+      if (nextPct !== lastPct) {
+        lastPct = nextPct;
+        slider.current.style.setProperty('--played', nextPct);
+      }
+      const nowText = clock(cur);
+      if (nowText !== lastNow) {
+        lastNow = nowText;
+        now.current.textContent = nowText;
+      }
+      const endText = clock(length);
+      if (endText !== lastEnd) {
+        lastEnd = endText;
+        end.current.textContent = endText;
+      }
     };
-    const events = ['loadedmetadata', 'timeupdate', 'seeked', 'emptied'];
-    events.forEach((name) => audio.addEventListener(name, update));
-    update();
-    return () => events.forEach((name) => audio.removeEventListener(name, update));
+    const onTick = () => update(false);
+    const onSnap = () => update(true);
+    const onVisibility = () => {
+      if (!document.hidden) update(true);
+    };
+    audio.addEventListener('timeupdate', onTick);
+    const snapEvents = ['loadedmetadata', 'seeked', 'emptied'];
+    snapEvents.forEach((name) => audio.addEventListener(name, onSnap));
+    document.addEventListener('visibilitychange', onVisibility);
+    update(true);
+    return () => {
+      audio.removeEventListener('timeupdate', onTick);
+      snapEvents.forEach((name) => audio.removeEventListener(name, onSnap));
+      document.removeEventListener('visibilitychange', onVisibility);
+    };
   }, [initial, id]);
   return (
     <div className="sample-progress">
@@ -216,12 +257,13 @@ export function RecordBar({ expanded, returnHref }: { expanded: boolean; returnH
         </p>
       )}
       <div className="sample-title">
-        <a href={link} onClick={expanded ? returnToResults : undefined} aria-label={expanded ? t('收起播放器') : t('展开播放器')}>
+        <a href={link} onClick={expanded ? returnToResults : undefined}>
           <span className="mini-sleeve" aria-hidden="true">
             <i className="vinyl-disc" />
             <Jacket id={id} />
           </span>
           <Caption index={id} />
+          <span className="sr-only"> {expanded ? t('收起播放器') : t('展开播放器')}</span>
         </a>
         <FavoriteButton score={albumInfo(id)} />
       </div>

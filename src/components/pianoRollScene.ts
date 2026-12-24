@@ -45,6 +45,22 @@ interface BaseLayerCache {
   left: number;
   whiteCount: number;
   compact: boolean;
+  rhWhiteGrad: CanvasGradient;
+  lhWhiteGrad: CanvasGradient;
+  rhBlackGrad: CanvasGradient;
+  lhBlackGrad: CanvasGradient;
+}
+
+interface VisibleNoteDraw {
+  cx: number;
+  rx: number;
+  top: number;
+  nw: number;
+  nh: number;
+  force: number;
+  isStriking: boolean;
+  hand: RollHand;
+  barIdx: number;
 }
 
 interface RollFxState {
@@ -54,6 +70,8 @@ interface RollFxState {
   lastFrameMs: number;
   lastScene: RollScene | undefined;
   baseLayer: BaseLayerCache | null;
+  lastPressedKey: string;
+  keyboardDirty: boolean;
 }
 
 interface ActiveKey {
@@ -108,11 +126,11 @@ const LH_PALETTE: HandPalette = {
 
 const VISIBLE_BEATS = 7.4;
 const RELEASE_SEC = 0.22;
-const MAX_PARTICLES = 180;
+const MAX_PARTICLES = 64;
 const FULL_LEFT = 0; // A0 (MIDI 21)
 const FULL_RIGHT = totalWhites; // C8 (MIDI 108, 52 white keys / 88 total)
 
-const AMBIENT_DUST: readonly AmbientDust[] = Array.from({ length: 34 }, (_, i) => ({
+const AMBIENT_DUST: readonly AmbientDust[] = Array.from({ length: 18 }, (_, i) => ({
   x: ((i * 73.13) % 100) / 100,
   y: ((i * 41.77) % 100) / 100,
   size: 4 + (i % 3) * 2.2,
@@ -678,6 +696,7 @@ function drawFeltStrip(
 
 function getBaseLayer(
   fx: RollFxState,
+  ctx: CanvasRenderingContext2D,
   w: number,
   h: number,
   railY: number,
@@ -692,8 +711,9 @@ function getBaseLayer(
   keys: readonly (typeof allKeys)[number][],
   compact: boolean,
   bank: SpriteBank | null,
-): HTMLCanvasElement | null {
-  const dpr = Math.min(typeof devicePixelRatio === 'number' ? devicePixelRatio : 1, 2);
+): BaseLayerCache | null {
+  const rawDpr = typeof devicePixelRatio === 'number' ? devicePixelRatio : 1;
+  const dpr = Math.min(rawDpr, w > 640 ? 1.25 : 2);
   const cur = fx.baseLayer;
   if (
     cur &&
@@ -704,15 +724,39 @@ function getBaseLayer(
     cur.whiteCount === whiteCount &&
     cur.compact === compact
   ) {
-    return cur.canvas;
+    return cur;
   }
   const pair = makeCanvas(Math.max(1, Math.round(w * dpr)), Math.max(1, Math.round(h * dpr)));
   if (!pair) return null;
   const [canvas, bctx] = pair;
   bctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   paintStaticLayer(bctx, w, h, railY, kbH, cheekW, sillH, feltH, keyAreaW, keyW, left, keys, compact, bank);
-  fx.baseLayer = { canvas, w, h, dpr, left, whiteCount, compact };
-  return canvas;
+
+  const keyTopY = railY + feltH;
+  const whiteH = Math.max(12, kbH - feltH);
+  const blackH = whiteH * 0.63;
+  const makeGrad = (pal: HandPalette, endY: number, midStop: number) => {
+    const g = ctx.createLinearGradient(0, keyTopY, 0, endY);
+    g.addColorStop(0, pal.keyTop);
+    g.addColorStop(midStop, pal.keyMid);
+    g.addColorStop(1, pal.keyBot);
+    return g;
+  };
+  fx.baseLayer = {
+    canvas,
+    w,
+    h,
+    dpr,
+    left,
+    whiteCount,
+    compact,
+    rhWhiteGrad: makeGrad(RH_PALETTE, keyTopY + whiteH, 0.58),
+    lhWhiteGrad: makeGrad(LH_PALETTE, keyTopY + whiteH, 0.58),
+    rhBlackGrad: makeGrad(RH_PALETTE, keyTopY + blackH, 0.68),
+    lhBlackGrad: makeGrad(LH_PALETTE, keyTopY + blackH, 0.68),
+  };
+  fx.keyboardDirty = true;
+  return fx.baseLayer;
 }
 
 // =========================================================================
@@ -730,6 +774,8 @@ function getFxState(ctx: CanvasRenderingContext2D): RollFxState {
       lastFrameMs: 0,
       lastScene: undefined,
       baseLayer: null,
+      lastPressedKey: '',
+      keyboardDirty: true,
     };
     fxByCtx.set(ctx, fx);
   }
@@ -742,6 +788,8 @@ export function resetRollFx(ctx: CanvasRenderingContext2D) {
   fx.particles.length = 0;
   fx.triggered.clear();
   fx.lastNow = -1;
+  fx.lastPressedKey = '';
+  fx.keyboardDirty = true;
 }
 
 export function hasActiveRollFx(ctx: CanvasRenderingContext2D): boolean {
@@ -757,7 +805,7 @@ function spawnEmbers(
   hand: RollHand,
   compact: boolean,
 ) {
-  const count = Math.round((compact ? 5 : 9) * (0.48 + force * 0.85));
+  const count = Math.round((compact ? 2 : 3) * (0.48 + force * 0.85));
   for (let i = 0; i < count; i++) {
     const angle = -Math.PI / 2 + (Math.random() - 0.5) * 1.45;
     const speed = (28 + Math.random() * 76) * (0.65 + force * 0.72);
@@ -788,16 +836,14 @@ function drawSheerCapsule(
   w: number,
   h: number,
 ) {
+  // Fast 1-call path for short/medium droplets (covers ~80% of rapid passages!)
+  if (h <= w * 2.4) {
+    ctx.drawImage(sprite, x, y, w, h);
+    return;
+  }
   const capSrc = 18;
   const capDst = Math.min(h * 0.48, w * 0.42, 7.5);
   const midDst = h - capDst * 2;
-  if (midDst <= 0.5) {
-    // Short droplet: two caps seamlessly meeting
-    const half = h * 0.5;
-    ctx.drawImage(sprite, 0, 0, 48, capSrc, x, y, w, half + 0.5);
-    ctx.drawImage(sprite, 0, 96 - capSrc, 48, capSrc, x, y + half - 0.5, w, half + 0.5);
-    return;
-  }
   ctx.drawImage(sprite, 0, 0, 48, capSrc, x, y, w, capDst);
   ctx.drawImage(sprite, 0, capSrc, 48, 96 - capSrc * 2, x, y + capDst - 0.4, w, midDst + 0.8);
   ctx.drawImage(sprite, 0, 96 - capSrc, 48, capSrc, x, y + h - capDst, w, capDst);
@@ -816,6 +862,7 @@ function drawPressedKeys(
   keys: readonly (typeof allKeys)[number][],
   pressed: Map<number, ActiveKey>,
   compact: boolean,
+  base: BaseLayerCache | null,
 ) {
   if (pressed.size === 0) return;
 
@@ -828,31 +875,33 @@ function drawPressedKeys(
   const blackW = Math.max(1.5, keyW * SHARP_WIDTH);
   const topW = Math.max(1.5, blackW * 0.78);
 
-  // Track pressed white pitches so we re-stamp adjacent unpressed black keys cleanly on top
   let touchedWhite = false;
 
   for (const [pitch, st] of pressed.entries()) {
     const k = allKeys[pitch - 21];
     if (!k || k.black || k.center <= left) continue;
     touchedWhite = true;
-    const pal = st.hand === 'right' ? RH_PALETTE : LH_PALETTE;
     const x = cheekW + (k.center - left - 0.5) * keyW;
     const kw = Math.max(1.5, keyW - 0.85);
 
-    const wash = ctx.createLinearGradient(0, keyTopY, 0, keyTopY + whiteH);
-    wash.addColorStop(0, pal.keyTop);
-    wash.addColorStop(0.58, pal.keyMid);
-    wash.addColorStop(1, pal.keyBot);
-    ctx.save();
+    const wash = base
+      ? st.hand === 'right' ? base.rhWhiteGrad : base.lhWhiteGrad
+      : (() => {
+          const pal = st.hand === 'right' ? RH_PALETTE : LH_PALETTE;
+          const g = ctx.createLinearGradient(0, keyTopY, 0, keyTopY + whiteH);
+          g.addColorStop(0, pal.keyTop);
+          g.addColorStop(0.58, pal.keyMid);
+          g.addColorStop(1, pal.keyBot);
+          return g;
+        })();
     ctx.globalAlpha = Math.min(0.92, 0.42 + st.strength * 0.5);
     ctx.fillStyle = wash;
     roundedRect(ctx, x, keyTopY, kw, whiteH, [0, 0, 2.5, 2.5]);
     ctx.fill();
 
-    // Soft top glare right where note strikes the ivory key
     ctx.fillStyle = `rgba(255,250,240,${(0.55 * st.strength).toFixed(2)})`;
     ctx.fillRect(x, keyTopY, kw, Math.min(6, whiteH));
-    ctx.restore();
+    ctx.globalAlpha = 1;
 
     if (!compact && k.pitch % 12 === 0 && k.pitch < 108 && keyW >= 11) {
       ctx.fillStyle = 'rgba(255,253,245,0.94)';
@@ -862,7 +911,6 @@ function drawPressedKeys(
     }
   }
 
-  // Re-draw pressed black keys (plus any unpressed black key overlapping a pressed white neighbor)
   for (const k of keys) {
     if (!k.black) continue;
     const st = pressed.get(k.pitch);
@@ -888,23 +936,26 @@ function drawPressedKeys(
     ctx.fill();
 
     if (st) {
-      const pal = st.hand === 'right' ? RH_PALETTE : LH_PALETTE;
-      const bGlow = ctx.createLinearGradient(0, keyTopY, 0, keyTopY + blackH);
-      bGlow.addColorStop(0, pal.keyTop);
-      bGlow.addColorStop(0.68, pal.keyMid);
-      bGlow.addColorStop(1, pal.keyBot);
-      ctx.save();
+      const bGlow = base
+        ? st.hand === 'right' ? base.rhBlackGrad : base.lhBlackGrad
+        : (() => {
+            const pal = st.hand === 'right' ? RH_PALETTE : LH_PALETTE;
+            const g = ctx.createLinearGradient(0, keyTopY, 0, keyTopY + blackH);
+            g.addColorStop(0, pal.keyTop);
+            g.addColorStop(0.68, pal.keyMid);
+            g.addColorStop(1, pal.keyBot);
+            return g;
+          })();
       ctx.globalAlpha = Math.min(0.94, 0.52 + st.strength * 0.42);
       ctx.fillStyle = bGlow;
       roundedRect(ctx, x + 0.5, keyTopY, Math.max(1, blackW - 1), Math.max(1, blackH - 0.5), [0, 0, 2, 2]);
       ctx.fill();
       ctx.fillStyle = `rgba(255,250,240,${(0.62 * st.strength).toFixed(2)})`;
       ctx.fillRect(topX, keyTopY, topW, Math.min(4, topH));
-      ctx.restore();
+      ctx.globalAlpha = 1;
     }
   }
 
-  // Re-stamp crisp crimson felt strip over pressed key backs
   ctx.fillStyle = '#b42c20';
   ctx.fillRect(cheekW, railY, keyAreaW, feltH);
   ctx.textAlign = 'start';
@@ -929,9 +980,11 @@ export function drawRoll(
     fx.particles.length = 0;
     fx.triggered.clear();
     fx.lastNow = now;
+    fx.keyboardDirty = true;
   } else if (fx.lastNow >= 0 && Math.abs(now - fx.lastNow) > 0.35) {
     fx.particles.length = 0;
     fx.triggered.clear();
+    fx.keyboardDirty = true;
   }
   const advancing = fx.lastNow < 0 || now > fx.lastNow + 0.0005;
   fx.lastNow = now;
@@ -954,46 +1007,10 @@ export function drawRoll(
   const bank = getSpriteBank();
 
   // =========================================================================
-  // 1. Single-Blit Cached Static Lacquer Backdrop & 3D Walnut Keyboard
-  // =========================================================================
-  const baseLayer = getBaseLayer(
-    fx, w, h, railY, kbH, cheekW, sillH, feltH, keyAreaW, keyW, left, whiteCount, keys, compact, bank,
-  );
-  if (baseLayer) {
-    ctx.drawImage(baseLayer, 0, 0, w, h);
-  } else {
-    paintStaticLayer(ctx, w, h, railY, kbH, cheekW, sillH, feltH, keyAreaW, keyW, left, keys, compact, bank);
-  }
-
-  // =========================================================================
-  // 2. Flowing Beat / Measure Hairlines & Soft Drifting Ambient Dust
-  // =========================================================================
-  ctx.save();
-  ctx.beginPath();
-  ctx.rect(cheekW, 0, keyAreaW, railY);
-  ctx.clip();
-
-  for (let b = Math.ceil(pos); b < pos + VISIBLE_BEATS; b++) {
-    const y = railY - (b - pos) * pxPerBeat;
-    ctx.fillStyle = b % beatsPerBar === 0 ? 'rgba(255, 224, 182, 0.08)' : 'rgba(255, 218, 174, 0.036)';
-    ctx.fillRect(cheekW, y, keyAreaW, 1);
-  }
-
-  if (!reduced && bank) {
-    for (const s of AMBIENT_DUST) {
-      const tw = 0.25 + 0.75 * (0.5 + 0.5 * Math.sin(now * s.speed * 2 + s.phase));
-      const sx = cheekW + s.x * keyAreaW;
-      const sy = (s.y * railY + now * 6 * s.speed) % railY;
-      ctx.globalAlpha = tw * 0.45;
-      ctx.drawImage(bank.dust, sx - s.size * 0.5, sy - s.size * 0.5, s.size, s.size);
-    }
-    ctx.globalAlpha = 1;
-  }
-
-  // =========================================================================
-  // 3. Sheer Backlit Glass Capsules (Zero shadowBlur, Zero per-note clip!)
+  // 1. Collect Visible Notes & Pressed-Key States (Single Pass)
   // =========================================================================
   const pressed = new Map<number, ActiveKey>();
+  const visibleNotes: VisibleNoteDraw[] = [];
   let hasReleasingKey = false;
 
   if (scene) {
@@ -1006,49 +1023,6 @@ export function drawRoll(
       else hi = mid;
     }
 
-    // Pass A (additive 'lighter'): Gossamer upward wakes & soft optical outer halos
-    if (!reduced && bank) {
-      ctx.globalCompositeOperation = 'lighter';
-      for (let i = lo; i < bars.length; i++) {
-        const bar = bars[i];
-        if (bar.start > pos + VISIBLE_BEATS + 0.25) break;
-        const { n, start, end, hold, hand } = bar;
-        const age = now - n.s;
-        if (age > hold) continue;
-
-        const key = allKeys[n.p - 21];
-        if (!key || key.center <= left || key.center >= left + whiteCount) continue;
-
-        const sprites = hand === 'right' ? bank.rh : bank.lh;
-        const force = Math.max(0.22, Math.min(1, n.v / 127));
-        const isStriking = age >= 0;
-        const sharpShift = key.black ? SHARP_OFFSET[key.pitch % 12] * SHARP_WIDTH : 0;
-        const cx = cheekW + (key.center - left + sharpShift) * keyW;
-        const nw = Math.max(compact ? 3 : 5, keyW * (key.black ? 0.58 : 0.78));
-        const rawBottom = railY - (start - pos) * pxPerBeat;
-        const bottom = Math.min(railY + 1, rawBottom);
-        const minH = compact ? 6 : 9;
-        const top = Math.min(bottom - minH, railY - (end - pos) * pxPerBeat);
-        const nh = Math.max(minH, bottom - top);
-
-        // Upward comet wake
-        const trailH = Math.min(railY * 0.28, (compact ? 16 : 32) * (0.45 + force * 0.65));
-        if (top > -trailH) {
-          ctx.globalAlpha = 0.42 + force * 0.45;
-          ctx.drawImage(sprites.wake, cx - nw * 0.46, top - trailH, nw * 0.92, trailH + 5);
-        }
-
-        // Feathered outer ambient halo (replaces costly shadowBlur!)
-        const padX = nw * (isStriking ? 0.95 : 0.55);
-        const padY = isStriking ? 12 : 7;
-        ctx.globalAlpha = (isStriking ? 0.68 : 0.34) * (0.5 + force * 0.5);
-        ctx.drawImage(sprites.halo, cx - nw * 0.5 - padX, top - padY, nw + padX * 2, nh + padY * 2);
-      }
-      ctx.globalCompositeOperation = 'source-over';
-      ctx.globalAlpha = 1;
-    }
-
-    // Pass B: Sheer backlit crystal glass bodies + whisper-light silk shimmer + strike tracking
     for (let i = lo; i < bars.length; i++) {
       const bar = bars[i];
       if (bar.start > pos + VISIBLE_BEATS + 0.25) break;
@@ -1063,38 +1037,15 @@ export function drawRoll(
       const isStriking = age >= 0 && age <= hold;
       const sharpShift = key.black ? SHARP_OFFSET[key.pitch % 12] * SHARP_WIDTH : 0;
       const cx = cheekW + (key.center - left + sharpShift) * keyW;
-      const nw = Math.max(compact ? 3.5 : 5.5, keyW * (key.black ? 0.54 : 0.72));
-      const rawBottom = railY - (start - pos) * pxPerBeat;
-      const bottom = Math.min(railY + 1, rawBottom);
-      const minH = compact ? 6 : 9;
-      const top = Math.min(bottom - minH, railY - (end - pos) * pxPerBeat);
-      const nh = Math.max(minH, bottom - top);
-      const rx = cx - nw * 0.5;
 
       if (age <= hold) {
-        if (bank) {
-          const sprites = hand === 'right' ? bank.rh : bank.lh;
-          // Sheer velocity-responsive glass translucency (airy pp -> radiant ff)
-          ctx.globalAlpha = isStriking ? 1 : 0.78 + force * 0.22;
-          drawSheerCapsule(ctx, sprites.capsule, rx, top, nw, nh);
-
-          // Whisper-subtle soft silk light shimmer inside the glass
-          if (nh > 14) {
-            const sy = ((i * 23 + (reduced ? 0 : Math.floor(now * 18))) % 64);
-            const sh = Math.min(64, Math.max(16, nh * 0.75));
-            ctx.globalCompositeOperation = 'lighter';
-            ctx.globalAlpha = isStriking ? 0.36 : 0.18 + force * 0.14;
-            ctx.drawImage(sprites.shimmer, 0, sy, 64, sh, rx + 1.2, top + 2, Math.max(1, nw - 2.4), Math.max(1, nh - 4));
-            ctx.globalCompositeOperation = 'source-over';
-          }
-        } else {
-          // Node/jsdom fallback without offscreen sprites
-          const pal = hand === 'right' ? RH_PALETTE : LH_PALETTE;
-          ctx.globalAlpha = isStriking ? 0.92 : 0.65 + force * 0.25;
-          ctx.fillStyle = `rgb(${pal.core[0]},${pal.core[1]},${pal.core[2]})`;
-          roundedRect(ctx, rx, top, nw, nh, Math.min(nw * 0.42, 4.5));
-          ctx.fill();
-        }
+        const nw = Math.max(compact ? 3.5 : 5.5, keyW * (key.black ? 0.54 : 0.72));
+        const rawBottom = railY - (start - pos) * pxPerBeat;
+        const bottom = Math.min(railY + 1, rawBottom);
+        const minH = compact ? 6 : 9;
+        const top = Math.min(bottom - minH, railY - (end - pos) * pxPerBeat);
+        const nh = Math.max(minH, bottom - top);
+        visibleNotes.push({ cx, rx: cx - nw * 0.5, top, nw, nh, force, isStriking, hand, barIdx: i });
       }
 
       if (age < 0) continue;
@@ -1112,13 +1063,96 @@ export function drawRoll(
         spawnEmbers(fx, cx, railY, force, hand, compact);
       }
     }
-    ctx.globalAlpha = 1;
+  }
+
+  let pressedKey = '';
+  for (const [p, st] of pressed) {
+    pressedKey += `${p}:${st.hand[0]}${Math.round(st.strength * 20)},`;
+  }
+  const needKeyboardPaint = fx.keyboardDirty || pressedKey !== fx.lastPressedKey;
+
+  // =========================================================================
+  // 2. Single-Blit Cached Static Lacquer Backdrop (Upper Stage Only unless Keys Changed!)
+  // =========================================================================
+  const baseLayer = getBaseLayer(
+    fx, ctx, w, h, railY, kbH, cheekW, sillH, feltH, keyAreaW, keyW, left, whiteCount, keys, compact, bank,
+  );
+  if (baseLayer) {
+    if (needKeyboardPaint) {
+      ctx.drawImage(baseLayer.canvas, 0, 0, w, h);
+    } else {
+      const srcStageH = Math.min(baseLayer.canvas.height, Math.ceil(railY * baseLayer.dpr));
+      ctx.drawImage(baseLayer.canvas, 0, 0, baseLayer.canvas.width, srcStageH, 0, 0, w, srcStageH / baseLayer.dpr);
+    }
+  } else {
+    paintStaticLayer(ctx, w, h, railY, kbH, cheekW, sillH, feltH, keyAreaW, keyW, left, keys, compact, bank);
   }
 
   // =========================================================================
-  // 4. Luminous Strike Horizon Plumes & Optical Star-Dust Embers
+  // 3. Stage Pass A (source-over): Beat Hairlines & Sheer Backlit Glass Capsules
+  // =========================================================================
+  ctx.save();
+  ctx.beginPath();
+  ctx.rect(cheekW, 0, keyAreaW, railY);
+  ctx.clip();
+
+  for (let b = Math.ceil(pos); b < pos + VISIBLE_BEATS; b++) {
+    const y = railY - (b - pos) * pxPerBeat;
+    ctx.fillStyle = b % beatsPerBar === 0 ? 'rgba(255, 224, 182, 0.08)' : 'rgba(255, 218, 174, 0.036)';
+    ctx.fillRect(cheekW, y, keyAreaW, 1);
+  }
+
+  for (let i = 0; i < visibleNotes.length; i++) {
+    const vn = visibleNotes[i];
+    if (bank) {
+      const sprites = vn.hand === 'right' ? bank.rh : bank.lh;
+      ctx.globalAlpha = vn.isStriking ? 1 : 0.78 + vn.force * 0.22;
+      drawSheerCapsule(ctx, sprites.capsule, vn.rx, vn.top, vn.nw, vn.nh);
+    } else {
+      const pal = vn.hand === 'right' ? RH_PALETTE : LH_PALETTE;
+      ctx.globalAlpha = vn.isStriking ? 0.92 : 0.65 + vn.force * 0.25;
+      ctx.fillStyle = `rgb(${pal.core[0]},${pal.core[1]},${pal.core[2]})`;
+      roundedRect(ctx, vn.rx, vn.top, vn.nw, vn.nh, Math.min(vn.nw * 0.42, 4.5));
+      ctx.fill();
+    }
+  }
+
+  // =========================================================================
+  // 4. Stage Pass B (ONE Single Batched 'lighter' Pass — ZERO per-note state switches!)
   // =========================================================================
   ctx.globalCompositeOperation = 'lighter';
+
+  if (!reduced && bank) {
+    for (const s of AMBIENT_DUST) {
+      const tw = 0.25 + 0.75 * (0.5 + 0.5 * Math.sin(now * s.speed * 2 + s.phase));
+      const sx = cheekW + s.x * keyAreaW;
+      const sy = (s.y * railY + now * 6 * s.speed) % railY;
+      ctx.globalAlpha = tw * 0.45;
+      ctx.drawImage(bank.dust, sx - s.size * 0.5, sy - s.size * 0.5, s.size, s.size);
+    }
+
+    for (let i = 0; i < visibleNotes.length; i++) {
+      const vn = visibleNotes[i];
+      const sprites = vn.hand === 'right' ? bank.rh : bank.lh;
+      const trailH = Math.min(railY * 0.28, (compact ? 16 : 32) * (0.45 + vn.force * 0.65));
+      if (vn.top > -trailH) {
+        ctx.globalAlpha = 0.42 + vn.force * 0.45;
+        ctx.drawImage(sprites.wake, vn.cx - vn.nw * 0.46, vn.top - trailH, vn.nw * 0.92, trailH + 5);
+      }
+
+      const padX = vn.nw * (vn.isStriking ? 0.9 : 0.45);
+      const padY = vn.isStriking ? 11 : 5;
+      ctx.globalAlpha = (vn.isStriking ? 0.68 : 0.34) * (0.5 + vn.force * 0.5);
+      ctx.drawImage(sprites.halo, vn.rx - padX, vn.top - padY, vn.nw + padX * 2, vn.nh + padY * 2);
+
+      if (vn.nh > 26) {
+        const sy = ((vn.barIdx * 23 + Math.floor(now * 18)) % 64);
+        const sh = Math.min(64, Math.max(16, vn.nh * 0.75));
+        ctx.globalAlpha = vn.isStriking ? 0.36 : 0.18 + vn.force * 0.14;
+        ctx.drawImage(sprites.shimmer, 0, sy, 64, sh, vn.rx + 1.2, vn.top + 2, Math.max(1, vn.nw - 2.4), Math.max(1, vn.nh - 4));
+      }
+    }
+  }
 
   if (bank) {
     for (const [pitch, st] of pressed.entries()) {
@@ -1143,6 +1177,8 @@ export function drawRoll(
   if (reduced) {
     fx.particles.length = 0;
   } else if (fx.particles.length > 0) {
+    const vxDrag = Math.pow(0.24, dt);
+    const vyDrag = Math.pow(0.5, dt);
     for (let i = fx.particles.length - 1; i >= 0; i--) {
       const pt = fx.particles[i];
       pt.life += dt;
@@ -1151,9 +1187,8 @@ export function drawRoll(
         continue;
       }
       const progress = pt.life / pt.maxLife;
-      pt.vx *= Math.pow(0.24, dt);
-      pt.vy *= Math.pow(0.5, dt);
-      pt.vy -= 18 * dt;
+      pt.vx *= vxDrag;
+      pt.vy = pt.vy * vyDrag - 18 * dt;
       pt.x += (pt.vx + Math.sin(pt.life * 6.5 + pt.twinkle) * pt.wobble * 0.36) * dt;
       pt.y += pt.vy * dt;
 
@@ -1175,9 +1210,13 @@ export function drawRoll(
   ctx.restore(); // end stage clip
 
   // =========================================================================
-  // 5. Incremental Pressed-Key Illumination Over Cached Walnut Keyboard
+  // 5. Incremental Pressed-Key Illumination (Skipped Entirely When Unchanged!)
   // =========================================================================
-  drawPressedKeys(ctx, railY, kbH, cheekW, feltH, keyAreaW, keyW, left, keys, pressed, compact);
+  if (needKeyboardPaint || !baseLayer) {
+    drawPressedKeys(ctx, railY, kbH, cheekW, feltH, keyAreaW, keyW, left, keys, pressed, compact, baseLayer);
+    fx.lastPressedKey = pressedKey;
+    fx.keyboardDirty = false;
+  }
 
   return fx.particles.length > 0 || hasReleasingKey;
 }

@@ -164,7 +164,7 @@ export function RecordHeader({
               sideOffset={8}
               aria-label={t('音乐工具')}
             >
-              <nav onClick={() => setToolsOpen(false)}>
+              <nav aria-label={t('音乐工具')} onClick={() => setToolsOpen(false)}>
                 {renderTools()}
               </nav>
             </Popover.Content>
@@ -176,7 +176,7 @@ export function RecordHeader({
           <Button
             className="search-toggle"
             aria-expanded={searchOpen}
-            aria-label={searchOpen ? t('收起搜索') : searchLabel}
+            aria-label={searchOpen ? undefined : searchLabel}
             size="icon"
             variant="ghost"
             onClick={() => {
@@ -211,7 +211,7 @@ export function RecordHeader({
               sideOffset={8}
               aria-label={t('更多操作')}
             >
-              <nav onClick={() => setMenuOpen(false)}>
+              <nav aria-label={t('更多操作')} onClick={() => setMenuOpen(false)}>
                 {renderTools(true)}
                 <hr className="menu-divider menu-mobile-only" />
                 {hasAccount && (

@@ -42,8 +42,8 @@ const SF3_PREDECODE_MAX_BYTES = 8 * 1024 * 1024;
 // - Live Conductor: 12 * 1024 = 12,288 frames (~0.256 s) for fast tempo/note responsiveness.
 const STARTUP_SEG_CONV_BLOCKS_COMPACT = 6;
 const STARTUP_SEG_CONV_BLOCKS_DESKTOP = 8;
-const RAMP1_SEG_CONV_BLOCKS = 12;
-const RAMP2_SEG_CONV_BLOCKS = 24;
+const RAMP1_SEG_CONV_BLOCKS = 16;
+const RAMP2_SEG_CONV_BLOCKS = 32;
 const STEADY_SEG_CONV_BLOCKS = 72;
 const LIVE_SEG_CONV_BLOCKS = 12;
 
@@ -518,7 +518,9 @@ self.onmessage = async (event: MessageEvent<MainInMsg>) => {
       if (sameLength) return;
     }
     if (!playing) return;
-    const cutoff = Math.max(lastScheduledSec + 0.001, songSec + 0.03);
+    // Align strictly to the worker's exact rendered sample cursor (never add +30 ms
+    // which would silently skip notes falling right after the rendered boundary!).
+    const cutoff = Math.max(lastScheduledSec + 1e-4, songSec);
     let lo = 0;
     let hi = notes.length;
     while (lo < hi) {

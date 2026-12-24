@@ -69,6 +69,7 @@ export function PianoRollCanvas({
         : ({ matches: false } as MediaQueryList);
 
     let raf = 0;
+    let visible = true;
     let prevNotes: SimpleNote[] | undefined;
     let prevMidi: Midi | null = null;
     let prevCount = -1;
@@ -80,6 +81,11 @@ export function PianoRollCanvas({
     // Cache layout box outside rAF so reading dimensions never triggers per-frame layout reflow.
     let boxW = canvas.clientWidth;
     let boxH = canvas.clientHeight;
+
+    const canAnimate = () =>
+      visible &&
+      !(typeof document !== 'undefined' && document.hidden) &&
+      (sourceRef.current.isPlaying || fxActive);
 
     const resolveSource = () => {
       const ref = sourceRef.current;
@@ -110,7 +116,10 @@ export function PianoRollCanvas({
       const now = sourceRef.current.clock();
       const w = boxW;
       const h = boxH;
-      const ratio = Math.min(typeof devicePixelRatio === 'number' ? devicePixelRatio : 1, 2);
+      const rawDpr = typeof devicePixelRatio === 'number' ? devicePixelRatio : 1;
+      // Cap wide desktop waterfall backing store at 1.25x DPR (~61% less GPU fill/bandwidth than 2x)
+      // while keeping crisp vector edges on keys and capsules.
+      const ratio = Math.min(rawDpr, w > 640 ? 1.25 : 2);
       const cw = Math.round(w * ratio);
       const ch = Math.round(h * ratio);
       const resized = canvas.width !== cw || canvas.height !== ch;
@@ -128,21 +137,23 @@ export function PianoRollCanvas({
     }
 
     function schedule() {
-      if (raf) return;
+      if (raf || !canAnimate()) return;
       raf = requestAnimationFrame(tick);
     }
 
     function tick() {
       raf = 0;
+      if (!visible || (typeof document !== 'undefined' && document.hidden)) return;
       paint(false);
-      if (sourceRef.current.isPlaying || fxActive) {
+      if (canAnimate()) {
         schedule();
       }
     }
 
     const triggerPaint = () => {
+      if (!visible || (typeof document !== 'undefined' && document.hidden)) return;
       paint(true);
-      if (sourceRef.current.isPlaying || fxActive) schedule();
+      if (canAnimate()) schedule();
     };
 
     const unsubClock = usesPianoClock
@@ -166,14 +177,44 @@ export function PianoRollCanvas({
         : null;
     observer?.observe(canvas);
 
+    const io =
+      typeof IntersectionObserver !== 'undefined'
+        ? new IntersectionObserver((entries) => {
+            visible = entries[0]?.isIntersecting ?? true;
+            if (visible) {
+              paint(true);
+              if (canAnimate()) schedule();
+            } else if (raf) {
+              cancelAnimationFrame(raf);
+              raf = 0;
+            }
+          })
+        : null;
+    io?.observe(canvas);
+
+    const onVisibility = () => {
+      if (document.hidden) {
+        if (raf) {
+          cancelAnimationFrame(raf);
+          raf = 0;
+        }
+      } else if (visible) {
+        paint(true);
+        if (canAnimate()) schedule();
+      }
+    };
+    document.addEventListener('visibilitychange', onVisibility);
+
     const onMotionChange = () => paint(true);
     motion.addEventListener?.('change', onMotionChange);
 
     paint(true);
-    if (sourceRef.current.isPlaying || fxActive) schedule();
+    if (canAnimate()) schedule();
 
     return () => {
       if (raf) cancelAnimationFrame(raf);
+      document.removeEventListener('visibilitychange', onVisibility);
+      io?.disconnect();
       unsubClock?.();
       unsubStore?.();
       observer?.disconnect();

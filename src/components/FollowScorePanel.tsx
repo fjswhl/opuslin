@@ -3,7 +3,7 @@ import { useScoreRangeSelection } from './scoreRangeSelection';
 import { useScoreTimeline, ScoreNoteTargets, type Recording } from './ScoreNoteSeek';
 import { HarmonyLabels, useHarmonyLayout, type Harmony } from './HarmonyAnalysis';
 import { t } from '../i18n';
-import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type CSSProperties } from 'react';
+import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { compactScore, singleSystemScore, watchScoreHeight, watchScoreWidth } from '../engine/sheetLayout';
 import { animateCursor, cursorPaths } from '../engine/scoreCursor';
 import { atTime, ensureRowDrawing, followTimeline, readFollowScore, type FollowScore } from '../engine/followScore';
@@ -25,7 +25,6 @@ interface RowImage {
   highlighted: string;
   box: number[];
   fallback: boolean;
-  imgStyle: CSSProperties;
 }
 
 const ROW_IMAGE_CACHE_MAX = 24;
@@ -76,11 +75,7 @@ function getRowImage(row: SystemRow, page: string, pageBox: number[], book: bool
     new Blob(printInk ? [source.slice(0, end), printInk, source.slice(end)] : [source], { type: 'image/svg+xml' }),
   );
   const highlighted = URL.createObjectURL(new Blob([source.slice(0, end), ink, source.slice(end)], { type: 'image/svg+xml' }));
-  const [bx, by, bw, bh] = box;
-  const imgStyle: CSSProperties = fallback
-    ? { left: `${((bx - rx) / rw) * 100}%`, top: `${((by - ry) / rh) * 100}%`, width: `${(bw / rw) * 100}%`, height: `${(bh / rh) * 100}%` }
-    : { left: '0%', top: '0%', width: '100%', height: '100%' };
-  const entry: RowImage = { original, highlighted, box, fallback, imgStyle };
+  const entry: RowImage = { original, highlighted, box, fallback };
   rowImageCache.set(key, entry);
   if (rowImageCache.size > ROW_IMAGE_CACHE_MAX) {
     const k = rowImageCache.keys().next().value!;
@@ -182,7 +177,16 @@ function ScoreWindow({ score, sources, fail, harmony, degrees, onTimeline, recor
   const selection = useScoreRangeSelection(canRegenerate && !busy, index);
   const system = useRef<SVGSVGElement>(null);
   const cursor = useRef<HTMLDivElement>(null);
-  const highlightLayer = useRef<HTMLDivElement | null>(null);
+  const highlightCanvas = useRef<HTMLCanvasElement | null>(null);
+  const highlightBitmapRef = useRef<{
+    url: string;
+    w: number;
+    h: number;
+    canvas: HTMLCanvasElement;
+  } | null>(null);
+  const highlightLoadedImgRef = useRef<{ url: string; img: HTMLImageElement; image: RowImage } | null>(null);
+  const highlightExpectedUrlRef = useRef<string>('');
+  const highlightDirtySliceRef = useRef<{ x0: number; x1: number } | null>(null);
   const activeRowEl = useRef<HTMLDivElement | null>(null);
   const measureNumEl = useRef<HTMLSpanElement | null>(null);
   const lastMatrixRef = useRef<DOMMatrix | null>(null);
@@ -223,20 +227,39 @@ function ScoreWindow({ score, sources, fail, harmony, degrees, onTimeline, recor
     if (!mountedRowObj) return undefined;
     return getRowImage(mountedRowObj, sources[mountedRowObj.page], score.pages[mountedRowObj.page].box, book, highlightFallback);
   }, [mountedRowObj, sources, score, book, highlightFallback]);
+  highlightExpectedUrlRef.current = activeHighlightImage?.highlighted ?? '';
 
-  const positionHighlightLayer = useCallback((matrix: DOMMatrix | null) => {
-    const layer = highlightLayer.current;
-    if (!layer || !matrix || !matrix.a) return;
-    const { rx, ry, rw, rh } = mountedRowRef.current;
-    layer.style.left = `${matrix.e + rx * matrix.a}px`;
-    layer.style.top = `${matrix.f + ry * matrix.d}px`;
-    layer.style.width = `${rw * matrix.a}px`;
-    layer.style.height = `${rh * matrix.d}px`;
+  const bakeHighlightBitmap = useCallback((w: number, h: number) => {
+    const loaded = highlightLoadedImgRef.current;
+    if (!loaded || loaded.url !== highlightExpectedUrlRef.current || w <= 0 || h <= 0 || typeof document === 'undefined') return null;
+    const cur = highlightBitmapRef.current;
+    if (cur && cur.url === loaded.url && cur.w === w && cur.h === h) return cur.canvas;
+    const off = document.createElement('canvas');
+    off.width = w;
+    off.height = h;
+    const octx = off.getContext('2d');
+    if (!octx) return null;
+    const { image, img } = loaded;
+    if (image.fallback) {
+      const { rx, ry, rw, rh } = mountedRowRef.current;
+      const [bx, by, bw, bh] = image.box;
+      octx.drawImage(
+        img,
+        ((bx - rx) / rw) * w,
+        ((by - ry) / rh) * h,
+        (bw / rw) * w,
+        (bh / rh) * h,
+      );
+    } else {
+      octx.drawImage(img, 0, 0, w, h);
+    }
+    highlightBitmapRef.current = { url: loaded.url, w, h, canvas: off };
+    return off;
   }, []);
 
   const paintHighlight = useCallback((force = false) => {
-    const layer = highlightLayer.current;
-    if (!layer) return;
+    const canvas = highlightCanvas.current;
+    if (!canvas) return;
     const target = activeCueRef.current;
     const mounted = mountedRowRef.current;
     const matchesRow = target.row === mounted.row && target.pass === mounted.pass;
@@ -245,20 +268,82 @@ function ScoreWindow({ score, sources, fail, harmony, degrees, onTimeline, recor
     const key = has ? `${mounted.row}:${cue!.moment}:${cue!.left}:${cue!.right}` : '';
     if (!force && key === lastHighlightKey.current) return;
     lastHighlightKey.current = key;
-    if (has) {
-      const leftPct = Math.max(0, Math.min(100, ((cue!.left - mounted.rx) / mounted.rw) * 100));
-      const rightPct = Math.max(0, Math.min(100, ((mounted.rx + mounted.rw - cue!.right) / mounted.rw) * 100));
-      layer.style.clipPath = `inset(0 ${rightPct.toFixed(3)}% 0 ${leftPct.toFixed(3)}%)`;
-      layer.style.visibility = 'visible';
-      layer.setAttribute('data-onset', String(cue!.moment));
-    } else {
-      layer.style.visibility = 'hidden';
-      layer.removeAttribute('data-onset');
-    }
-  }, []);
 
-  const bindHighlightLayer = useCallback((el: HTMLDivElement | null) => {
-    highlightLayer.current = el;
+    const ctx = canvas.getContext('2d');
+    if (!ctx || canvas.width <= 0 || canvas.height <= 0) return;
+
+    const prev = highlightDirtySliceRef.current;
+    if (force) {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+    } else if (prev) {
+      ctx.clearRect(prev.x0, 0, prev.x1 - prev.x0, canvas.height);
+    }
+    highlightDirtySliceRef.current = null;
+
+    if (!has) return;
+    const bitmap = bakeHighlightBitmap(canvas.width, canvas.height);
+    if (!bitmap) return;
+    const x0 = Math.max(0, Math.floor(((cue!.left - mounted.rx) / mounted.rw) * canvas.width));
+    const x1 = Math.min(canvas.width, Math.ceil(((cue!.right - mounted.rx) / mounted.rw) * canvas.width));
+    if (x1 > x0) {
+      ctx.drawImage(bitmap, x0, 0, x1 - x0, canvas.height, x0, 0, x1 - x0, canvas.height);
+      highlightDirtySliceRef.current = { x0, x1 };
+    }
+  }, [bakeHighlightBitmap]);
+
+  const positionHighlightLayer = useCallback((matrix: DOMMatrix | null) => {
+    const canvas = highlightCanvas.current;
+    if (!canvas || !matrix || !matrix.a) return;
+    const { rx, ry, rw, rh } = mountedRowRef.current;
+    const cssW = rw * matrix.a;
+    const cssH = rh * matrix.d;
+    canvas.style.left = `${matrix.e + rx * matrix.a}px`;
+    canvas.style.top = `${matrix.f + ry * matrix.d}px`;
+    canvas.style.width = `${cssW}px`;
+    canvas.style.height = `${cssH}px`;
+    const dpr = Math.min(typeof window !== 'undefined' && window.devicePixelRatio ? window.devicePixelRatio : 1, 2);
+    const pxW = Math.max(1, Math.round(cssW * dpr));
+    const pxH = Math.max(1, Math.round(cssH * dpr));
+    if (canvas.width !== pxW || canvas.height !== pxH) {
+      canvas.width = pxW;
+      canvas.height = pxH;
+      highlightDirtySliceRef.current = null;
+      paintHighlight(true);
+    }
+  }, [paintHighlight]);
+
+  // Pre-rasterize each row's highlighted noteheads SVG ONCE into an offscreen bitmap so
+  // per-note highlight updates only blit a tiny ~30px strip with zero SVG re-rasterization!
+  useEffect(() => {
+    if (!activeHighlightImage || typeof Image === 'undefined') return;
+    const url = activeHighlightImage.highlighted;
+    if (highlightLoadedImgRef.current?.url === url) {
+      paintHighlight(true);
+      return;
+    }
+    let cancelled = false;
+    const img = new Image();
+    img.decoding = 'async';
+    img.onload = () => {
+      if (cancelled) return;
+      highlightLoadedImgRef.current = { url, img, image: activeHighlightImage };
+      highlightBitmapRef.current = null;
+      paintHighlight(true);
+    };
+    img.onerror = () => {
+      if (cancelled) return;
+      if (!activeHighlightImage.fallback) setHighlightFallback(true);
+      else fail();
+    };
+    img.src = url;
+    return () => {
+      cancelled = true;
+    };
+  }, [activeHighlightImage, fail, paintHighlight]);
+
+  const bindHighlightLayer = useCallback((el: HTMLCanvasElement | null) => {
+    highlightCanvas.current = el;
+    highlightDirtySliceRef.current = null;
     if (el) {
       positionHighlightLayer(lastMatrixRef.current);
       paintHighlight(true);
@@ -303,55 +388,82 @@ function ScoreWindow({ score, sources, fail, harmony, degrees, onTimeline, recor
           positionHighlightLayer(matrix);
         })
       : null;
-    let frame = 0, lastTime = -1, lastBarNum = -1;
+    const shouldAnimate = isPlaying || liveStatus !== null || (Boolean(recording) && playing === undefined);
+    let timer = 0;
+    let lastTime = -1;
+    let lastBarNum = -1;
     let lastRow = mountedRowRef.current.row;
     let lastPass = mountedRowRef.current.pass;
-    function syncNow(frameTime?: number) {
+
+    function clearScheduled() {
+      if (timer) {
+        window.clearTimeout(timer);
+        timer = 0;
+      }
+    }
+
+    function syncNow() {
+      clearScheduled();
+      const hidden = typeof document !== 'undefined' && document.hidden;
       const tl = timelineRef.current;
       const now = recording?.time() ?? pianoPlayer.getCurrentTime();
-      const origin = recording ? (recording.originMs?.() ?? null) : pianoPlayer.playbackOriginMs;
-      // Follow the media clock through buffering, pauses and seeks.
-      motion?.sync(now, origin, frameTime);
-      if (now === lastTime) return;
-      lastTime = now;
+      const origin = hidden ? null : (recording ? (recording.originMs?.() ?? null) : pianoPlayer.playbackOriginMs);
+      motion?.sync(now, origin);
+      if (hidden) return;
+
+      let nextBoundary = Infinity;
       const barIndex = Math.max(0, atTime(tl, now));
       const barEntry = tl[barIndex];
       const cues = barEntry?.cues ?? [];
       const candidate = atTime(cues, now);
       const cue = candidate >= 0 && now < cues[candidate].end ? cues[candidate] : undefined;
-      activeCueRef.current = barEntry ? { row: barEntry.bar.row, pass: barEntry.pass, cue } : { row: -1, pass: -1 };
-      paintHighlight();
-      if (barEntry) {
-        if (barEntry.bar.number !== lastBarNum) {
-          lastBarNum = barEntry.bar.number;
-          activeRowEl.current?.setAttribute('data-bar', String(barEntry.bar.number));
-          if (measureNumEl.current) {
-            measureNumEl.current.textContent = t('第 {0} 小节', barEntry.bar.number);
+      if (now !== lastTime) {
+        lastTime = now;
+        activeCueRef.current = barEntry ? { row: barEntry.bar.row, pass: barEntry.pass, cue } : { row: -1, pass: -1 };
+        paintHighlight();
+        if (barEntry) {
+          if (barEntry.bar.number !== lastBarNum) {
+            lastBarNum = barEntry.bar.number;
+            activeRowEl.current?.setAttribute('data-bar', String(barEntry.bar.number));
+            if (measureNumEl.current) measureNumEl.current.textContent = t('第 {0} 小节', barEntry.bar.number);
+          }
+          if (barEntry.bar.row !== lastRow || barEntry.pass !== lastPass) {
+            lastRow = barEntry.bar.row;
+            lastPass = barEntry.pass;
+            setBarPos(current => current === barIndex ? current : barIndex);
+            return;
           }
         }
-        // Only trigger a React state update when crossing into a new system row/pass!
-        if (barEntry.bar.row !== lastRow || barEntry.pass !== lastPass) {
-          lastRow = barEntry.bar.row;
-          lastPass = barEntry.pass;
-          setBarPos(current => current === barIndex ? current : barIndex);
-        }
       }
+      if (barEntry) {
+        if (cue) nextBoundary = Math.min(nextBoundary, cue.end);
+        const nextCue = cues[candidate + 1];
+        if (nextCue && nextCue.start > now) nextBoundary = Math.min(nextBoundary, nextCue.start);
+        if (barEntry.end > now) nextBoundary = Math.min(nextBoundary, barEntry.end);
+      }
+
+      if (!shouldAnimate) return;
+      const delayMs = origin === null
+        ? 45
+        : Number.isFinite(nextBoundary)
+          ? Math.max(12, Math.min(500, Math.ceil((nextBoundary - now) * 1000) + 2))
+          : 400;
+      timer = window.setTimeout(syncNow, delayMs);
     }
-    function tick(frameTime: number) {
-      syncNow(frameTime);
-      frame = requestAnimationFrame(tick);
-    }
+
+    const onVisibility = () => {
+      lastTime = -1;
+      syncNow();
+    };
     syncNow();
     const unsub = recording
-      ? (recording.subscribe?.(() => syncNow()) ?? null)
-      : pianoPlayer.subscribeClock(() => syncNow());
-    const shouldAnimate = isPlaying || liveStatus !== null || (Boolean(recording) && playing === undefined);
-    if (shouldAnimate) {
-      frame = requestAnimationFrame(tick);
-    }
+      ? (recording.subscribe?.(syncNow) ?? null)
+      : pianoPlayer.subscribeClock(syncNow);
+    document.addEventListener('visibilitychange', onVisibility);
     return () => {
+      document.removeEventListener('visibilitychange', onVisibility);
       unsub?.();
-      if (frame) cancelAnimationFrame(frame);
+      clearScheduled();
       motion?.dispose();
     };
   }, [stablePath, selection.pinned, recording, isPlaying, playing, liveStatus, paintHighlight, positionHighlightLayer]);
@@ -428,7 +540,7 @@ function ScoreWindow({ score, sources, fail, harmony, degrees, onTimeline, recor
             viewBox={`${row.left - 3} ${row.top - 0.7 - band} ${width} ${height + 1.4 + band}`}>
             <SystemImages row={row} page={sources[row.page]} pageBox={score.pages[row.page].box}
               book={book} fail={fail} />
-            {band > 0 && <rect x={row.left-3} y={row.top-band-0.7} width={width} height={band} fill="white" />}
+            {!book && band > 0 && <rect x={row.left-3} y={row.top-band-0.7} width={width} height={band} fill="white" />}
             {harmonyBand > 0 && <HarmonyLabels labels={labels[rowIndex]} y={row.top-1.1} current={here ? harmony.current : undefined} degrees={degrees} />}
             {rowMarks.length > 0 && <g className="pencil" aria-hidden="true">
               {rowMarks.map(([bar, text]) => <g key={bar.left}>
@@ -455,19 +567,7 @@ function ScoreWindow({ score, sources, fail, harmony, degrees, onTimeline, recor
             {!selection.tapMode && <ScoreNoteTargets score={score} rowIndex={rowIndex} playback={playback} index={barIndex}/>}
           </svg>
           {here && activeHighlightImage && (
-            <div ref={bindHighlightLayer} className="follow-note" aria-hidden="true">
-              <img
-                src={activeHighlightImage.highlighted}
-                alt=""
-                decoding="async"
-                draggable={false}
-                style={activeHighlightImage.imgStyle}
-                onError={() => {
-                  if (!activeHighlightImage.fallback) setHighlightFallback(true);
-                  else fail();
-                }}
-              />
-            </div>
+            <canvas ref={bindHighlightLayer} className="follow-note" aria-hidden="true" />
           )}
           {here && (
             <div ref={cursor} className="follow-cue" aria-hidden="true">

@@ -252,31 +252,33 @@ function Albums({ ids }: { ids: number[] }) {
       {ids.map((index) => {
         const album = albums[index];
         const playing = active === index;
+        const cueId = `album-cue-${album.score}`;
         return (
           <div className="album-item" key={album.score}>
             <Button
               variant="ghost"
               className="album"
               data-recording={album.score}
-              aria-label={t(playing ? '暂停《{0}》' : '播放《{0}》', t(album.title))}
+              aria-describedby={cueId}
               aria-pressed={playing}
               onClick={() => toggleRecord(index)}
             >
               <span className="cover">
                 <Jacket id={index} />
-                <span className="record-length">{clock(seconds(index))}</span>
-                <span className="cover-action">{playing ? <Pause /> : <Play />}</span>
+                <span className="record-length" aria-hidden>{clock(seconds(index))}</span>
+                <span className="cover-action" aria-hidden>{playing ? <Pause /> : <Play />}</span>
               </span>
               <Caption index={index} />
-              <span className="album-cue">{t(album.note)}</span>
+              <span className="sr-only"> {playing ? t('暂停') : t('播放')}</span>
+              <span className="album-cue" id={cueId} aria-hidden>{t(album.note)}</span>
             </Button>
             <a
               className="album-follow-link"
               href={recordHref(index)}
-              aria-label={t('跟谱听《{0}》', t(album.title))}
             >
               <BookOpen aria-hidden />
               <span>{t('跟谱听')}</span>
+              <span className="sr-only"> {t(album.title)}</span>
             </a>
           </div>
         );
