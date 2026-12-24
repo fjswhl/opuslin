@@ -33,7 +33,7 @@ import { useGuestAllowance } from './GuestAllowance';
 import { HarmonyReadout, useHarmony } from './HarmonyAnalysis';
 import { GenerationRecord, TakeRail, TrackSwitch } from './PipelineHeader';
 import { RubatoStylePicker } from './RubatoStylePicker';
-import { SaveControl } from './SaveControl';
+const SaveControl = lazy(() => import('./SaveControl').then((m) => ({ default: m.SaveControl })));
 import { SoundPanel } from './TransportBar';
 import { BarTurnControl } from './music/BarTurnControl';
 import { PlaybackKeyboard } from './music/PlaybackKeyboard';
@@ -257,12 +257,14 @@ export function StudioPanel({ publishableKey }: { publishableKey: string | null 
                     </button>
                     <div className="studio-menu-divider" />
                     <div className="studio-menu-cloud">
-                      <SaveControl
-                        publishableKey={publishableKey}
-                        intent="studio"
-                        source={activeTakeId}
-                        disabled={!canSaveLocal}
-                      />
+                      <Suspense fallback={null}>
+                        <SaveControl
+                          publishableKey={publishableKey}
+                          intent="studio"
+                          source={activeTakeId}
+                          disabled={!canSaveLocal}
+                        />
+                      </Suspense>
                     </div>
                   </Popover.Content>
                 </Popover.Portal>

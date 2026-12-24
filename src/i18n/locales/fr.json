@@ -1724,5 +1724,6 @@
   "第 {0} 段速度倍率": "Multiplicateur de tempo de la section {0}",
   "第 {0} 段力度偏移": "Décalage de nuances de la section {0}",
   "第 {0} 段引导强度": "Intensité de guidage de la section {0}",
-  "删除第 {0} 段": "Supprimer la section {0}"
+  "删除第 {0} 段": "Supprimer la section {0}",
+  "演奏生成完成": "Interprétation générée"
 }

@@ -1724,5 +1724,6 @@
   "第 {0} 段速度倍率": "Abschnitt {0} Tempo-Faktor",
   "第 {0} 段力度偏移": "Abschnitt {0} Dynamik-Versatz",
   "第 {0} 段引导强度": "Abschnitt {0} Führung",
-  "删除第 {0} 段": "Abschnitt {0} löschen"
+  "删除第 {0} 段": "Abschnitt {0} löschen",
+  "演奏生成完成": "Aufführung erstellt"
 }

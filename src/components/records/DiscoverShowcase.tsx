@@ -1,5 +1,6 @@
 import { useState, type CSSProperties } from 'react';
 import {
+  AlertCircle,
   ArrowUpRight,
   AudioLines,
   BookOpen,
@@ -26,6 +27,7 @@ import {
   useFeaturedPlaylists,
   useRandomLibraryStarter,
 } from '../repertoire/usePlaylistDiscovery';
+import { Alert, AlertDescription } from '../ui/alert';
 import { Button } from '../ui/button';
 import { Jacket } from './Artwork';
 import type { EditionArt } from './coverDesign';
@@ -80,12 +82,14 @@ const quickGenres: readonly [string, MessageKey][] = [
 export default function DiscoverShowcase({ openScore, importScore, pipelineBusy }: Props) {
   const locale = useLocale();
   const [startingCycle, setStartingCycle] = useState('');
+  const [cycleError, setCycleError] = useState(false);
   const { playlists, totalPlaylists } = useFeaturedPlaylists();
-  const { startingPlaylist, startPlaylist: playCuratedPlaylist } = useCuratedPlaylistStarter(openScore);
+  const { startingPlaylist, startPlaylist: playCuratedPlaylist, playlistError } = useCuratedPlaylistStarter(openScore);
   const { roaming, startRandomLibrary: startRandomAll } = useRandomLibraryStarter(openScore);
 
   async function playCycle(cycleId: string) {
     setStartingCycle(cycleId);
+    setCycleError(false);
     try {
       const { loadAlbumIndex } = await import('../repertoire/albumIndex');
       const index = await loadAlbumIndex();
@@ -100,6 +104,8 @@ export default function DiscoverShowcase({ openScore, importScore, pipelineBusy 
           daCapo: album.daCapo,
         });
       }
+    } catch {
+      setCycleError(true);
     } finally {
       setStartingCycle((current) => (current === cycleId ? '' : current));
     }
@@ -133,6 +139,12 @@ export default function DiscoverShowcase({ openScore, importScore, pipelineBusy 
             </a>
           </Button>
         </div>
+        {Boolean(playlistError) && (
+          <Alert variant="destructive" className="mb-4">
+            <AlertCircle aria-hidden />
+            <AlertDescription>{t('播放列表加载失败。')}</AlertDescription>
+          </Alert>
+        )}
         <div className="discover-playlist-grid">
           {playlists.map((playlist) => {
             const title = localizePlaylistText(playlist, 'title', locale);
@@ -275,6 +287,12 @@ export default function DiscoverShowcase({ openScore, importScore, pipelineBusy 
             </a>
           </Button>
         </div>
+        {cycleError && (
+          <Alert variant="destructive" className="mb-4">
+            <AlertCircle aria-hidden />
+            <AlertDescription>{t('作品集加载失败。')}</AlertDescription>
+          </Alert>
+        )}
         <div className="cycle-shelf">
           {showcase.cycles.map((cycle) => {
             const composer = composerName(cycle.composer);
