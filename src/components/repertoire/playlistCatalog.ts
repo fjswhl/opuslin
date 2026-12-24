@@ -1,69 +1,28 @@
 import { localizeCatalogText } from '../../../catalog/composerLocales';
 import type { PlaylistCategoryId } from '../../../catalog/curatedPlaylists';
+import type {
+  PlaylistCover,
+  PlaylistDetail as CuratedPlaylist,
+  PlaylistI18nEntry,
+  PlaylistListResponse as CuratedPlaylistListResponse,
+  PlaylistSummary as CuratedPlaylistSummary,
+  PlaylistTrack as CuratedPlaylistTrack,
+} from '../../../catalog/playlistTypes';
 import { buildOrderedPlaylist, buildShuffledPlaylist, type PlaylistCandidate } from '../../engine/playlist';
 import { composerName } from '../../engine/presets';
 import { isChineseLocale, t, type Locale, type MessageKey } from '../../i18n';
 import { playlistHref } from '../../navigation';
 import type { AlbumPlayback } from '../../store/useScoreStore';
-import type { EditionArt } from '../records/coverDesign';
 
-export type { PlaylistCategoryId };
-
-export interface PlaylistI18nEntry {
-  title?: string;
-  tagline?: string;
-  description?: string;
-}
-
-export interface PlaylistCover {
-  albumId: string;
-  title: string;
-  subtitle: string;
-  art?: EditionArt;
-}
-
-export interface CuratedPlaylistTrack {
-  id: string;
-  composer: string;
-  titleZh: string;
-  titleEn: string;
-  subtitleZh?: string;
-  subtitleEn?: string;
-  albumId?: string;
-  position?: number;
-  seconds?: number;
-}
-
-export interface CuratedPlaylistSummary {
-  id: string;
-  category: string;
-  featured: boolean;
-  sortOrder?: number;
-  title: string;
-  tagline: string;
-  i18n?: Record<string, PlaylistI18nEntry>;
-  accent: string;
-  trackCount: number;
-  composerCount: number;
-  estimatedMinutes: number;
-  updatedAt?: number;
-  covers: readonly PlaylistCover[];
-}
-
-export interface CuratedPlaylist extends CuratedPlaylistSummary {
-  description: string;
-  tracks: readonly CuratedPlaylistTrack[];
-  related?: readonly CuratedPlaylistSummary[];
-}
-
-export interface CuratedPlaylistListResponse {
-  items: readonly CuratedPlaylistSummary[];
-  total: number;
-  filteredTotal: number;
-  categories: readonly { id: string; count: number }[];
-  uniqueTracks: number;
-  source?: 'd1' | 'seed';
-}
+export type {
+  PlaylistCategoryId,
+  PlaylistI18nEntry,
+  PlaylistCover,
+  CuratedPlaylistTrack,
+  CuratedPlaylistSummary,
+  CuratedPlaylist,
+  CuratedPlaylistListResponse,
+};
 
 export const PLAYLIST_CATEGORY_KEYS: Record<PlaylistCategoryId, MessageKey> = {
   essentials: '经典必听',

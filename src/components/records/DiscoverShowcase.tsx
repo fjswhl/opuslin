@@ -1,4 +1,4 @@
-import { useEffect, useState, type CSSProperties } from 'react';
+import { useState, type CSSProperties } from 'react';
 import {
   ArrowUpRight,
   AudioLines,
@@ -12,20 +12,20 @@ import {
   SlidersHorizontal,
 } from 'lucide-react';
 import showcase from '../../../catalog/works/discover-showcase.json';
-import { buildShuffledPlaylist } from '../../engine/playlist';
 import { composerName } from '../../engine/presets';
 import { t, useLocale } from '../../i18n';
 import type { MessageKey } from '../../i18n/catalog';
 import { composerHref, playlistHref } from '../../navigation';
 import type { AlbumPlayback } from '../../store/useScoreStore';
 import {
-  buildCuratedPlaylistQueue,
-  fetchCuratedPlaylist,
-  fetchCuratedPlaylists,
   localizePlaylistText,
   playlistCategoryLabel,
-  type CuratedPlaylistSummary,
 } from '../repertoire/playlistCatalog';
+import {
+  useCuratedPlaylistStarter,
+  useFeaturedPlaylists,
+  useRandomLibraryStarter,
+} from '../repertoire/usePlaylistDiscovery';
 import { Button } from '../ui/button';
 import { Jacket } from './Artwork';
 import type { EditionArt } from './coverDesign';
@@ -80,69 +80,9 @@ const quickGenres: readonly [string, MessageKey][] = [
 export default function DiscoverShowcase({ openScore, importScore, pipelineBusy }: Props) {
   const locale = useLocale();
   const [startingCycle, setStartingCycle] = useState('');
-  const [startingPlaylist, setStartingPlaylist] = useState('');
-  const [roaming, setRoaming] = useState(false);
-  const [playlists, setPlaylists] = useState<readonly CuratedPlaylistSummary[]>(
-    showcase.playlists as unknown as readonly CuratedPlaylistSummary[],
-  );
-  const [totalPlaylists, setTotalPlaylists] = useState<number>(showcase.stats.playlists);
-
-  useEffect(() => {
-    const abort = new AbortController();
-    fetchCuratedPlaylists({ featured: true }, abort.signal)
-      .then((res) => {
-        if (abort.signal.aborted) return;
-        setPlaylists(res.items);
-        setTotalPlaylists(res.total);
-      })
-      .catch(() => {
-        /* Keep offline showcase snapshot if server is unreachable. */
-      });
-    return () => abort.abort();
-  }, []);
-
-  async function playCuratedPlaylist(playlistId: string) {
-    if (startingPlaylist) return;
-    setStartingPlaylist(playlistId);
-    try {
-      const found = await fetchCuratedPlaylist(playlistId);
-      if (!found) return;
-      const built = buildCuratedPlaylistQueue(found, locale);
-      if (built) openScore(built.startId, true, built.playback);
-    } finally {
-      setStartingPlaylist((current) => (current === playlistId ? '' : current));
-    }
-  }
-
-  async function startRandomAll() {
-    if (roaming) return;
-    setRoaming(true);
-    try {
-      const [{ loadAlbumIndex }, { piecesFor }] = await Promise.all([
-        import('../repertoire/albumIndex'),
-        import('../repertoire/browseIndex'),
-      ]);
-      const index = await loadAlbumIndex();
-      const { pieces } = piecesFor(index, locale);
-      const playlist = buildShuffledPlaylist(
-        pieces.map((p) => ({
-          id: p.id,
-          title: p.name,
-          subtitle: composerName(p.composer),
-          composer: p.composer,
-        })),
-        {
-          title: t('全库随心听'),
-          href: '/browse/all',
-          maxSize: 60,
-          diversifyComposers: true,
-        },
-      );
-      if (playlist) openScore(playlist.startId, true, playlist);
-    } finally {
-      setRoaming(false);
-    }
-  }
+  const { playlists, totalPlaylists } = useFeaturedPlaylists();
+  const { startingPlaylist, startPlaylist: playCuratedPlaylist } = useCuratedPlaylistStarter(openScore);
+  const { roaming, startRandomLibrary: startRandomAll } = useRandomLibraryStarter(openScore);
 
   async function playCycle(cycleId: string) {
     setStartingCycle(cycleId);

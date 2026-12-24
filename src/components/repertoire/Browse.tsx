@@ -1,7 +1,6 @@
 import { useEffect, useMemo, useState, type CSSProperties, type ReactNode } from 'react';
 import { trackCatalogFilter, trackCatalogSearched } from '../../lib/analytics';
 import { ArrowUpRight, BookOpen, ChevronRight, Headphones, LoaderCircle, Pause, Play, Shuffle } from 'lucide-react';
-import showcase from '../../../catalog/works/discover-showcase.json';
 import { isChineseLocale, t, useLocale, type MessageKey } from '../../i18n';
 import { localizeCatalogText } from '../../../catalog/composerLocales';
 import { buildOrderedPlaylist, buildShuffledPlaylist } from '../../engine/playlist';
@@ -20,13 +19,13 @@ import { cycles, eras, genres, inCycleOrder, leads, pieceHref, piecesFor, search
 import { canonicalComposer } from './composerNames';
 import { BrowseBack, useBrowseReturn } from './browseReturn';
 import {
-  buildCuratedPlaylistQueue,
-  fetchCuratedPlaylist,
-  fetchCuratedPlaylists,
   localizePlaylistText,
   playlistCategoryLabel,
-  type CuratedPlaylistSummary,
 } from './playlistCatalog';
+import {
+  useCuratedPlaylistStarter,
+  useFeaturedPlaylists,
+} from './usePlaylistDiscovery';
 import { useWorks } from './useWorks';
 import './albums.css';
 import './browse.css';
@@ -213,25 +212,8 @@ function Tools() {
 
 function Home({data, openScore}: {data: Catalogue; openScore: OpenScore}) {
   const locale = useLocale();
-  const [startingPlaylist, setStartingPlaylist] = useState('');
-  const [featuredPlaylists, setFeaturedPlaylists] = useState<readonly CuratedPlaylistSummary[]>(
-    showcase.playlists as unknown as readonly CuratedPlaylistSummary[],
-  );
-  const [totalPlaylists, setTotalPlaylists] = useState<number>(showcase.stats.playlists);
-
-  useEffect(() => {
-    const abort = new AbortController();
-    fetchCuratedPlaylists({ featured: true }, abort.signal)
-      .then((res) => {
-        if (abort.signal.aborted) return;
-        setFeaturedPlaylists(res.items);
-        setTotalPlaylists(res.total);
-      })
-      .catch(() => {
-        /* Keep offline showcase snapshot if server is unreachable. */
-      });
-    return () => abort.abort();
-  }, []);
+  const { playlists: featuredPlaylists, totalPlaylists } = useFeaturedPlaylists();
+  const { startingPlaylist, startPlaylist: playPresetPlaylist } = useCuratedPlaylistStarter(openScore);
 
   const composerCount = useMemo(
     () => new Set([...data.index.composers.keys(), ...data.pieces.map(p => p.composer)].map(canonicalComposer)).size,
@@ -245,18 +227,6 @@ function Home({data, openScore}: {data: Catalogue; openScore: OpenScore}) {
       diversifyComposers: true,
     });
     if (built) openScore(built.startId, true, built);
-  }
-  async function playPresetPlaylist(playlistId: string) {
-    if (startingPlaylist) return;
-    setStartingPlaylist(playlistId);
-    try {
-      const found = await fetchCuratedPlaylist(playlistId);
-      if (!found) return;
-      const built = buildCuratedPlaylistQueue(found, locale);
-      if (built) openScore(built.startId, true, built.playback);
-    } finally {
-      setStartingPlaylist((current) => (current === playlistId ? '' : current));
-    }
   }
   return <div className="browse-home">
     <header className="browse-hero">
