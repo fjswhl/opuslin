@@ -1,11 +1,9 @@
 import { display, t, useLocale } from './i18n';
 import {
   HOME_PATH,
-  canonicalPathname,
   currentUrl,
   editorHref,
   navigate,
-  pageTitles,
   type ReturnPage,
 } from './navigation';
 import { readRoute, watchNavigation } from './routeMotion';
