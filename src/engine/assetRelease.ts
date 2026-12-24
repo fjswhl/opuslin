@@ -35,6 +35,7 @@ export const scoreIdentifyRelease = {
 } as const;
 export const soundfonts = {
   abbey: assets.abbey,
+  g275: assets.g275,
   nice: assets.nice,
   chateau: assets.chateau,
   fazioli: assets.fazioli,

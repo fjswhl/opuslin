@@ -178,6 +178,15 @@ export const PIANO_PRESETS: PianoPresetSpec[] = [
     sizeLabel: '3.8 MB',
   },
   {
+    id: 'finalencore_g275',
+    get name() { return t("FinalEncore G275 音乐会大三角（18 MB）"); },
+    shortName: 'FinalEncore G275',
+    get desc() { return t("物理建模 30 音区 8 力度层 275 cm 音乐会大三角（SF3），木质共鸣丰满、强弱层次丝滑"); },
+    engine: 'sf2',
+    sf2Url: releaseUrl(soundfonts.g275),
+    sizeLabel: '18 MB',
+  },
+  {
     id: 'ny_steinway_b_mellow',
     get name() { return t("纽约施坦威 Model B 温润版（20 MB）"); },
     shortName: 'NY Steinway B',

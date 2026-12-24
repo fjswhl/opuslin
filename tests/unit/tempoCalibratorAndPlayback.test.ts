@@ -3,6 +3,7 @@ import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { SoundBankLoader, SpessaSynthProcessor } from 'spessasynth_core';
 import { DEFAULT_TIMBRE_ID, PIANO_PRESETS } from '@/engine/pianoAudio';
+import { smoothPianoSoundBank } from '@/engine/soundBankSmoothing';
 import {
   pianoChannel,
   UNDAMPED_TREBLE_MIDI,
@@ -274,5 +275,51 @@ describe('NY Steinway Model B Mellow SF3 soundbank', () => {
     const peaks = await Promise.all([74, 75, 76, 77, 79].map((p) => measurePeakDb(p)));
     const spread = Math.max(...peaks) - Math.min(...peaks);
     expect(spread).toBeLessThan(0.6);
+  });
+});
+
+describe('FinalEncore G275 30x8 SF3 soundbank', () => {
+  const sfPath = resolve(process.cwd(), 'public/soundfonts/finalencore_g275.sf3');
+
+  it('registers FinalEncore G275 concert grand without replacing default Abbey Steinway D', () => {
+    expect(DEFAULT_TIMBRE_ID).toBe('abbey_steinway_d');
+    const g275 = PIANO_PRESETS.find((p) => p.id === 'finalencore_g275');
+    expect(g275).toBeDefined();
+    expect(g275?.sf2Url).toContain('/soundfonts/finalencore_g275.sf3');
+    expect(g275?.sizeLabel).toBe('18 MB');
+  });
+
+  it.skipIf(!existsSync(sfPath))('ships 30-zone x 8-velocity stereo SF3 with zero runtime smoothing merges and monotonic velocity seams', async () => {
+    const raw = readFileSync(sfPath);
+    const bank = SoundBankLoader.fromArrayBuffer(Uint8Array.from(raw).buffer);
+    const p0 = bank.presets.find((p) => p.program === 0);
+    expect(p0?.name).toContain('G275');
+    expect(bank.samples.length).toBe(480);
+    expect(smoothPianoSoundBank(bank)).toBe(0);
+
+    const measureRmsDb = async (pitch: number, vel: number) => {
+      const rate = 44100;
+      const len = Math.round(rate * 0.2);
+      const synth = new SpessaSynthProcessor(rate, { eventsEnabled: false });
+      synth.soundBankManager.addSoundBank(bank, 'grand');
+      await synth.ready;
+      synth.controllerChange(0, 91, 0);
+      synth.noteOn(0, pitch, vel);
+      const L = new Float32Array(len);
+      const R = new Float32Array(len);
+      for (let i = 0; i < len; i += 128) synth.process(L, R, i, Math.min(128, len - i));
+      let e = 0;
+      for (let i = 0; i < len; i++) e += L[i] * L[i] + R[i] * R[i];
+      return 10 * Math.log10(e / (2 * len) + 1e-12);
+    };
+
+    const contour = await Promise.all([74, 75, 76, 77, 79].map((p) => measureRmsDb(p, 72)));
+    expect(Math.max(...contour) - Math.min(...contour)).toBeLessThan(2.0);
+
+    const vels = [16, 30, 46, 62, 78, 94, 109, 124];
+    const ladder = await Promise.all(vels.map((v) => measureRmsDb(60, v)));
+    for (let i = 1; i < ladder.length; i++) {
+      expect(ladder[i]).toBeGreaterThan(ladder[i - 1] + 0.5);
+    }
   });
 });
