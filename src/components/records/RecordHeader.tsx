@@ -134,7 +134,7 @@ export function RecordHeader({
               sideOffset={8}
               aria-label={t('音乐工具')}
             >
-              <nav onClick={() => setToolsOpen(false)}>
+              <nav aria-label={t('音乐工具')} onClick={() => setToolsOpen(false)}>
                 <a href="/identify" aria-current={page === 'identify' ? 'page' : undefined}>
                   <Mic />
                   {t('听音识曲')}
@@ -201,7 +201,7 @@ export function RecordHeader({
               sideOffset={8}
               aria-label={t('更多操作')}
             >
-              <nav onClick={() => setMenuOpen(false)}>
+              <nav aria-label={t('更多操作')} onClick={() => setMenuOpen(false)}>
                 <a className="menu-mobile-only" href="/identify">
                   <Mic />
                   {t(pageTitles.identify)}
