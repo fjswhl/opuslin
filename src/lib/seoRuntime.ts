@@ -3,51 +3,21 @@ import { localizeCatalogText } from '../../catalog/composerLocales';
 import { browseSubpath, canonicalPathname, editorHref, pageTitles } from '../navigation';
 import { albums as featuredAlbums } from '../store/featured';
 import { recordHref } from '../store/listeningHistory';
+import { type RouteSeoContext, type SeoMetaInput } from './seo';
 import {
+  absoluteUrl,
   buildBreadcrumbLd,
+  buildCollectionPageLd,
+  buildMusicCompositionLd,
+  buildSiteGraph,
+  buildWebApplicationLd,
   CANONICAL_ORIGIN,
   DEFAULT_SOCIAL_IMAGE,
-  type RouteSeoContext,
-  type SeoMetaInput,
-} from './seo';
+  ERA_LABELS,
+  GENRE_LABELS,
+  OG_LOCALES,
+} from './seoShared';
 import type { Locale } from '../i18n';
-
-const OG_LOCALES: Record<Locale, string> = {
-  en: 'en_US',
-  'zh-CN': 'zh_CN',
-  'zh-TW': 'zh_TW',
-  ja: 'ja_JP',
-  ko: 'ko_KR',
-  de: 'de_DE',
-  fr: 'fr_FR',
-};
-
-const GENRE_TITLES: Record<string, { zh: string; en: string }> = {
-  nocturne: { zh: '钢琴夜曲', en: 'Piano Nocturnes' },
-  sonata: { zh: '钢琴奏鸣曲', en: 'Piano Sonatas' },
-  study: { zh: '钢琴练习曲', en: 'Piano Études & Studies' },
-  prelude: { zh: '钢琴前奏曲', en: 'Piano Preludes' },
-  waltz: { zh: '钢琴圆舞曲', en: 'Piano Waltzes' },
-  variation: { zh: '钢琴变奏曲', en: 'Piano Variations' },
-  suite: { zh: '钢琴组曲', en: 'Piano Suites' },
-  impromptu: { zh: '钢琴即兴曲', en: 'Piano Impromptus' },
-  mazurka: { zh: '钢琴玛祖卡', en: 'Piano Mazurkas' },
-  polonaise: { zh: '钢琴波兰舞曲', en: 'Piano Polonaises' },
-  ballade: { zh: '钢琴叙事曲', en: 'Piano Ballades' },
-  fugue: { zh: '钢琴赋格与创意曲', en: 'Piano Fugues & Inventions' },
-  fantasy: { zh: '钢琴幻想曲与即兴曲', en: 'Piano Fantasies & Impromptus' },
-  dance: { zh: '钢琴舞曲', en: 'Piano Dances' },
-  song: { zh: '流行钢琴改编', en: 'Pop Piano Arrangements' },
-  other: { zh: '其他钢琴体裁', en: 'More Piano Genres' },
-};
-
-const ERA_TITLES: Record<string, { zh: string; en: string }> = {
-  baroque: { zh: '巴洛克时期钢琴与键盘作品', en: 'Baroque Piano & Keyboard Music' },
-  classical: { zh: '古典时期钢琴作品', en: 'Classical Period Piano Music' },
-  romantic: { zh: '浪漫时期钢琴作品', en: 'Romantic Period Piano Music' },
-  modern: { zh: '1900 年以来现代钢琴作品', en: '20th-Century & Modern Piano Music' },
-  unknown: { zh: '时期待考订作品', en: 'Piano Works (Period Pending Review)' },
-};
 
 function upsertMeta(attr: 'name' | 'property', key: string, content: string) {
   let el = document.head.querySelector<HTMLMetaElement>(`meta[${attr}="${key}"]`);
@@ -89,8 +59,7 @@ function syncJsonLd(ldJson: Record<string, unknown> | null | undefined) {
 }
 
 export function applyDocumentSeo(meta: SeoMetaInput) {
-  const canonicalUrl =
-    CANONICAL_ORIGIN + (meta.canonicalPath.startsWith('/') ? meta.canonicalPath : '/' + meta.canonicalPath);
+  const canonicalUrl = absoluteUrl(meta.canonicalPath);
   const image = meta.image ?? DEFAULT_SOCIAL_IMAGE;
   const imageAlt = meta.imageAlt ?? meta.title;
 
@@ -112,6 +81,52 @@ export function applyDocumentSeo(meta: SeoMetaInput) {
   upsertMeta('name', 'twitter:image', image);
   upsertMeta('name', 'twitter:image:alt', imageAlt);
   syncJsonLd(meta.ldJson);
+}
+
+function buildToolRouteSeo(
+  locale: Locale,
+  title: string,
+  description: string,
+  canonicalPath: string,
+  breadcrumbLabel: string,
+): SeoMetaInput {
+  return {
+    locale,
+    title,
+    description,
+    canonicalPath,
+    ldJson: {
+      '@context': 'https://schema.org',
+      '@graph': [
+        buildWebApplicationLd({ canonicalPath, name: title, description }),
+        buildBreadcrumbLd([['Opuslin', '/'], [breadcrumbLabel, canonicalPath]]),
+      ],
+    },
+  };
+}
+
+function buildBrowseCollectionSeo(
+  locale: Locale,
+  title: string,
+  description: string,
+  canonicalPath: string,
+  name: string,
+  robots?: string,
+): SeoMetaInput {
+  return {
+    locale,
+    title,
+    description,
+    canonicalPath,
+    ...(robots ? { robots } : {}),
+    ldJson: {
+      '@context': 'https://schema.org',
+      '@graph': [
+        buildCollectionPageLd({ canonicalPath, name: title, description }),
+        buildBreadcrumbLd([['Opuslin', '/'], [t('曲库'), '/browse'], [name, canonicalPath]]),
+      ],
+    },
+  };
 }
 
 export function buildBaseRouteSeo({
@@ -164,29 +179,7 @@ export function buildBaseRouteSeo({
       description,
       canonicalPath: '/',
       ogType: 'website',
-      ldJson: {
-        '@context': 'https://schema.org',
-        '@graph': [
-          {
-            '@type': 'WebSite',
-            '@id': `${CANONICAL_ORIGIN}/#website`,
-            name: 'Opuslin',
-            alternateName: '谱林',
-            url: `${CANONICAL_ORIGIN}/`,
-            description,
-            inLanguage: ['en', 'zh-CN', 'zh-TW', 'ja', 'ko', 'de', 'fr'],
-          },
-          {
-            '@type': 'Organization',
-            '@id': `${CANONICAL_ORIGIN}/#organization`,
-            name: 'Opuslin',
-            alternateName: '谱林',
-            url: `${CANONICAL_ORIGIN}/`,
-            logo: `${CANONICAL_ORIGIN}/icons/opuslin-512.png`,
-            sameAs: ['https://github.com/fjswhl/opuslin'],
-          },
-        ],
-      },
+      ldJson: buildSiteGraph(description),
     };
   }
 
@@ -211,7 +204,7 @@ export function buildBaseRouteSeo({
         '@graph': [
           {
             '@type': 'MusicRecording',
-            url: CANONICAL_ORIGIN + path,
+            url: absoluteUrl(path),
             name: `${item.titleEn} (${item.opus})`,
             alternateName: item.title,
             byArtist: { '@type': 'Person', name: item.artist, alternateName: item.composer },
@@ -238,7 +231,7 @@ export function buildBaseRouteSeo({
       ldJson: {
         '@context': 'https://schema.org',
         '@graph': [
-          { '@type': 'CollectionPage', url: `${CANONICAL_ORIGIN}/picks`, name: title, description },
+          buildCollectionPageLd({ canonicalPath: '/picks', name: title, description }),
           buildBreadcrumbLd([['Opuslin', '/'], [t('精选演奏'), '/picks']]),
         ],
       },
@@ -272,27 +265,7 @@ export function buildBaseRouteSeo({
     const description = chinese
       ? zh('直接在浏览器本地将钢琴录音或音频转为五线谱、MusicXML 与 MIDI，无需上传音频到云端。')
       : 'Transcribe piano recordings into sheet music, MusicXML, and MIDI directly on your device in the browser on Opuslin.';
-    return {
-      locale,
-      title,
-      description,
-      canonicalPath: '/transcribe',
-      ldJson: {
-        '@context': 'https://schema.org',
-        '@graph': [
-          {
-            '@type': 'WebApplication',
-            url: `${CANONICAL_ORIGIN}/transcribe`,
-            name: title,
-            description,
-            applicationCategory: 'MultimediaApplication',
-            operatingSystem: 'Any',
-            isAccessibleForFree: true,
-          },
-          buildBreadcrumbLd([['Opuslin', '/'], [t(pageTitles.transcribe), '/transcribe']]),
-        ],
-      },
-    };
+    return buildToolRouteSeo(locale, title, description, '/transcribe', t(pageTitles.transcribe));
   }
 
   if (page === 'identify') {
@@ -302,27 +275,7 @@ export function buildBaseRouteSeo({
     const description = chinese
       ? zh('通过麦克风或浏览器音频识别古典钢琴曲目，直接定位到乐谱中的具体小节并立即跟谱聆听。')
       : 'Identify classical piano pieces from microphone or browser audio on your device and jump straight to the exact printed measure on Opuslin.';
-    return {
-      locale,
-      title,
-      description,
-      canonicalPath: '/identify',
-      ldJson: {
-        '@context': 'https://schema.org',
-        '@graph': [
-          {
-            '@type': 'WebApplication',
-            url: `${CANONICAL_ORIGIN}/identify`,
-            name: title,
-            description,
-            applicationCategory: 'MultimediaApplication',
-            operatingSystem: 'Any',
-            isAccessibleForFree: true,
-          },
-          buildBreadcrumbLd([['Opuslin', '/'], [t(pageTitles.identify), '/identify']]),
-        ],
-      },
-    };
+    return buildToolRouteSeo(locale, title, description, '/identify', t(pageTitles.identify));
   }
 
   if (page === 'editor') {
@@ -349,13 +302,12 @@ export function buildBaseRouteSeo({
         ? {
             '@context': 'https://schema.org',
             '@graph': [
-              {
-                '@type': 'MusicComposition',
-                url: CANONICAL_ORIGIN + canonicalPath,
+              buildMusicCompositionLd({
+                canonicalPath,
                 name: editorTitle,
-                ...(editorArtist ? { composer: { '@type': 'Person', name: editorArtist } } : {}),
+                ...(editorArtist ? { composer: { name: editorArtist } } : {}),
                 description,
-              },
+              }),
               buildBreadcrumbLd([['Opuslin', '/'], [t('曲库'), '/browse'], [editorTitle, canonicalPath]]),
             ],
           }
@@ -367,48 +319,30 @@ export function buildBaseRouteSeo({
     const sub = browseSubpath(cleanPath);
     if (sub?.startsWith('genre/')) {
       const gid = sub.slice(6);
-      const label = GENRE_TITLES[gid];
+      const label = GENRE_LABELS[gid];
       const name = label ? (chinese ? zh(label.zh) : label.en) : t('曲库');
       const title = chinese ? zh(`${name} — 免费乐谱与完整演奏 | Opuslin`) : `${name} — Free Scores & Performances | Opuslin`;
       const description = chinese
         ? zh(`在 Opuslin 谱林浏览并免费聆听${name}，支持实时乐谱同步跟随与和声显示。`)
         : `Explore and listen to ${name.toLowerCase()} on Opuslin with synchronized sheet music and harmony.`;
-      return {
-        locale,
-        title,
-        description,
-        canonicalPath: cleanPath,
-        ldJson: {
-          '@context': 'https://schema.org',
-          '@graph': [
-            { '@type': 'CollectionPage', url: CANONICAL_ORIGIN + cleanPath, name: title, description },
-            buildBreadcrumbLd([['Opuslin', '/'], [t('曲库'), '/browse'], [name, cleanPath]]),
-          ],
-        },
-      };
+      return buildBrowseCollectionSeo(locale, title, description, cleanPath, name);
     }
     if (sub?.startsWith('period/')) {
       const pid = sub.slice(7);
-      const label = ERA_TITLES[pid];
+      const label = ERA_LABELS[pid];
       const name = label ? (chinese ? zh(label.zh) : label.en) : t('曲库');
       const title = `${name} | Opuslin`;
       const description = chinese
         ? zh(`按历史时期浏览${name}，在 Opuslin 谱林免费听全曲并实时跟谱。`)
         : `Browse ${name} on Opuslin — listen to complete piano performances and follow synchronized scores.`;
-      return {
+      return buildBrowseCollectionSeo(
         locale,
         title,
         description,
-        canonicalPath: cleanPath,
-        ...(pid === 'unknown' ? { robots: 'noindex, follow' } : {}),
-        ldJson: {
-          '@context': 'https://schema.org',
-          '@graph': [
-            { '@type': 'CollectionPage', url: CANONICAL_ORIGIN + cleanPath, name: title, description },
-            buildBreadcrumbLd([['Opuslin', '/'], [t('曲库'), '/browse'], [name, cleanPath]]),
-          ],
-        },
-      };
+        cleanPath,
+        name,
+        pid === 'unknown' ? 'noindex, follow' : undefined,
+      );
     }
   }
 

@@ -1,6 +1,7 @@
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import type { HtmlTagDescriptor, Plugin, ResolvedConfig } from 'vite';
+import { CANONICAL_ORIGIN } from '../src/lib/seoShared';
 
 interface EntryBundleItem {
   type: string;
@@ -11,7 +12,6 @@ interface EntryBundleItem {
   };
 }
 
-const CANONICAL_ORIGIN = 'https://opuslin.uk';
 const EARLY_HINT_ROUTES = new Set(['/', '/listen/*']);
 
 export function normalizeDnsPrefetchOrigin(rawOrigin?: string): string | null {

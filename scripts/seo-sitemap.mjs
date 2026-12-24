@@ -1,9 +1,8 @@
 // Generate XML sitemap index and section sitemaps into dist/ (and serve in Vite dev/preview).
 import { readFileSync } from 'node:fs';
 import { BROWSE_GENRE_IDS } from '../src/appRoutes.ts';
+import { absoluteUrl } from '../src/lib/seoShared.ts';
 import { albums as featuredAlbums } from '../src/store/featured.ts';
-
-export const CANONICAL_ORIGIN = 'https://opuslin.uk';
 
 export const HELP_HREFLANG_LINKS = [
   ['zh-CN', '/help/'],
@@ -24,10 +23,6 @@ export function xmlEscape(value) {
     .replaceAll('>', '&gt;')
     .replaceAll('"', '&quot;')
     .replaceAll("'", '&apos;');
-}
-
-function absoluteUrl(path) {
-  return CANONICAL_ORIGIN + (path.startsWith('/') ? path : '/' + path);
 }
 
 function renderUrlEntry({ loc, lastmod, changefreq, priority, alternates }) {

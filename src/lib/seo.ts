@@ -3,8 +3,7 @@ import { create } from 'zustand';
 import { canonicalPathname, type Page } from '../navigation';
 import type { Locale } from '../i18n';
 
-export const CANONICAL_ORIGIN = 'https://opuslin.uk';
-export const DEFAULT_SOCIAL_IMAGE = `${CANONICAL_ORIGIN}/social/opuslin.jpg`;
+export { buildBreadcrumbLd, CANONICAL_ORIGIN, DEFAULT_SOCIAL_IMAGE } from './seoShared';
 
 export type OgType = 'website' | 'music.song' | 'music.album' | 'music.playlist' | 'profile';
 
@@ -54,18 +53,6 @@ export function usePageSeo(path: string | null, meta: SeoMetaOverride | null, de
       }
     };
   }, [path, depsKey]);
-}
-
-export function buildBreadcrumbLd(items: readonly [name: string, path: string][]) {
-  return {
-    '@type': 'BreadcrumbList',
-    itemListElement: items.map(([name, path], idx) => ({
-      '@type': 'ListItem',
-      position: idx + 1,
-      name,
-      item: CANONICAL_ORIGIN + (path.startsWith('/') ? path : '/' + path),
-    })),
-  };
 }
 
 let syncSeq = 0;
