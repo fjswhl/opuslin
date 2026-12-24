@@ -65,6 +65,7 @@ import { Label } from './ui/label';
 import { Progress } from './ui/progress';
 import { Select, SelectOption } from './ui/select';
 import { Slider } from './ui/slider';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from './ui/tabs';
 
 type Mode = 'upload' | 'mic';
 type PreviewTab = 'sheet' | 'roll';
@@ -958,6 +959,38 @@ export default function TranscribePanel({
     }
   };
 
+  const handleCanvasKeyDown = (e: React.KeyboardEvent<HTMLCanvasElement>) => {
+    if (!activeSession || phase === 'running' || phase === 'finishing' || activeSession.durationSec <= 0) return;
+    const step = e.shiftKey ? 5 : 1;
+    let nextSec: number | null = null;
+    switch (e.key) {
+      case 'ArrowLeft':
+      case 'ArrowDown':
+        nextSec = playheadRef.current - step;
+        break;
+      case 'ArrowRight':
+      case 'ArrowUp':
+        nextSec = playheadRef.current + step;
+        break;
+      case 'PageDown':
+        nextSec = playheadRef.current - 10;
+        break;
+      case 'PageUp':
+        nextSec = playheadRef.current + 10;
+        break;
+      case 'Home':
+        nextSec = 0;
+        break;
+      case 'End':
+        nextSec = activeSession.durationSec;
+        break;
+      default:
+        return;
+    }
+    e.preventDefault();
+    handleSeek(Math.max(0, Math.min(activeSession.durationSec, nextSec)));
+  };
+
   const auditionBar=useCallback((start:number,end:number,source:'synth'|'original')=>{
     setListenSource(source);
     void startPlaybackAt(start,source,end);
@@ -1202,189 +1235,183 @@ export default function TranscribePanel({
         <div className="tx-main">
           {/* 1. Source Capture Deck */}
           <Card className="tx-card flex flex-col gap-4">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <div className="seg seg-sm" role="tablist" aria-label={t('扒谱方式')}>
-                <button
-                  type="button"
-                  role="tab"
-                  aria-selected={mode === 'upload'}
-                  aria-pressed={mode === 'upload'}
-                  disabled={busy}
-                  onClick={() => setMode('upload')}
-                >
-                  <Upload size={13} />
-                  {t('音频 / 录屏文件')}
-                </button>
-                <button
-                  type="button"
-                  role="tab"
-                  aria-selected={mode === 'mic'}
-                  aria-pressed={mode === 'mic'}
-                  disabled={busy}
-                  onClick={() => setMode('mic')}
-                >
-                  <Mic size={13} />
-                  {t('现场录音 / 内录')}
-                </button>
-              </div>
-              {selectedFile && mode === 'upload' && (
-                <span className="tn whitespace-nowrap text-xs text-muted-foreground">
-                  {fileDurationSec !== null ? `${fmtSec(fileDurationSec)} · ` : ''}
-                  {(selectedFile.size / (1024 * 1024)).toFixed(2)} MB
-                </span>
-              )}
-            </div>
-
-            {mode === 'upload' ? (
-              <div
-                className="tx-dropzone"
-                data-dragging={dragging}
-                onDragOver={(e) => {
-                  e.preventDefault();
-                  setDragging(true);
-                }}
-                onDragLeave={() => setDragging(false)}
-                onDrop={(e) => {
-                  e.preventDefault();
-                  setDragging(false);
-                  const f = e.dataTransfer.files?.[0];
-                  if (f) selectUploadFile(f);
-                }}
-              >
-                {selectedFile ? (
-                  <div className="flex w-full max-w-xl flex-col items-center gap-3">
-                    <div className="flex items-center gap-2 text-sm font-semibold text-foreground">
-                      <FileAudio size={16} className="shrink-0 text-ink-2" />
-                      <span className="truncate">{selectedFile.name}</span>
-                    </div>
-                    {wavePeaks && (
-                      <canvas
-                        ref={waveCanvasRef}
-                        aria-hidden="true"
-                        className="tx-wave-canvas"
-                      />
-                    )}
-                  </div>
-                ) : (
-                  <>
-                    <div className="tx-drop-icon" aria-hidden="true">
-                      <FileAudio size={20} />
-                    </div>
-                    <div className="flex flex-col gap-1">
-                      <p className="m-0 text-sm font-semibold text-foreground">
-                        {t('拖入音乐文件或手机录屏视频')}
-                      </p>
-                      <p className="m-0 text-xs text-muted-foreground">
-                        {t('支持 MP3、WAV、OGG、M4A、FLAC 与 MP4 / MOV 录屏（自动提取音轨，零上传）')}
-                      </p>
-                    </div>
-                  </>
-                )}
-
-                <div className="flex flex-wrap items-center justify-center gap-2.5">
-                  <label className={buttonVariants({ variant: selectedFile ? 'outline' : 'default' })}>
-                    <Upload size={15} />
-                    {selectedFile ? t('更换文件') : t('选择文件')}
-                    <input
-                      type="file"
-                      accept="audio/*,video/*,.mp3,.wav,.ogg,.oga,.m4a,.aac,.flac,.opus,.mp4,.mov,.webm,.mkv"
-                      className="sr-only"
-                      disabled={busy}
-                      onChange={(e) => {
-                        const f = e.currentTarget.files?.[0];
-                        e.currentTarget.value = '';
-                        if (f) selectUploadFile(f);
-                      }}
-                    />
-                  </label>
-
-                  {selectedFile && !busy && (
-                    <Button type="button" onClick={handleStartUploadTranscribe}>
-                      <AudioLines size={15} />
-                      {t('开始扒谱')}
-                    </Button>
-                  )}
-
-                  {busy && (
-                    <Button type="button" variant="outline" onClick={handleCancel}>
-                      <X size={15} />
-                      {t('取消')}
-                    </Button>
-                  )}
-                </div>
-              </div>
-            ) : (
-              <div className="tx-dropzone">
-                <div className="flex items-center gap-2.5">
-                  {phase === 'running' && (
-                    <span
-                      className="inline-block h-2.5 w-2.5 animate-pulse rounded-full"
-                      style={{ backgroundColor: '#c8361f' }}
-                    />
-                  )}
-                  <span className="tn font-mono text-2xl font-bold tracking-tight text-foreground">
-                    {fmtSec(micElapsed)}
+            <Tabs
+              value={mode}
+              onValueChange={(next) => setMode(next as Mode)}
+              className="flex flex-col gap-4"
+            >
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <TabsList className="seg seg-sm" aria-label={t('扒谱方式')}>
+                  <TabsTrigger value="upload" disabled={busy}>
+                    <Upload size={13} />
+                    {t('音频 / 录屏文件')}
+                  </TabsTrigger>
+                  <TabsTrigger value="mic" disabled={busy}>
+                    <Mic size={13} />
+                    {t('现场录音 / 内录')}
+                  </TabsTrigger>
+                </TabsList>
+                {selectedFile && mode === 'upload' && (
+                  <span className="tn whitespace-nowrap text-xs text-muted-foreground">
+                    {fileDurationSec !== null ? `${fmtSec(fileDurationSec)} · ` : ''}
+                    {(selectedFile.size / (1024 * 1024)).toFixed(2)} MB
                   </span>
-                </div>
+                )}
+              </div>
 
-                {/* 24-segment Studio VU Meter */}
-                <div className="tx-vu" aria-hidden="true">
-                  {Array.from({ length: 24 }, (_, idx) => (
-                    <i
-                      key={idx}
-                      data-lit={
-                        idx < litSegments ? (idx >= 19 ? 'red' : 'ink') : undefined
-                      }
-                    />
-                  ))}
-                </div>
-
-                <p className="m-0 max-w-md text-xs text-muted-foreground">
-                  {phase === 'running'
-                    ? activeSource === 'system'
-                      ? t('正在无损内录桌面音频 · 已完成 {0} 段 / 队列 {1} 段', liveStats.processed, liveStats.queued)
-                      : t('正在采集现场声音（已关闭人声降噪）· 已完成 {0} 段 / 队列 {1} 段', liveStats.processed, liveStats.queued)
-                    : phase === 'finishing'
-                      ? t('正在完成尾音识别并排版五线谱…')
-                      : canSystemAudio
-                        ? t('麦克风直录真钢/电钢，或直接内录电脑标签页与系统播放的音乐')
-                        : t('点击开始现场录音；如需无损内录手机播放的音乐，可先用系统录屏再从「音频 / 录屏文件」导入。')}
-                </p>
-
-                <div className="flex flex-wrap items-center justify-center gap-2.5">
-                  {phase !== 'running' && phase !== 'finishing' ? (
-                    <>
-                      <Button type="button" onClick={() => handleStartCapture('mic')}>
-                        <Mic size={15} />
-                        {t('开始麦克风录音')}
-                      </Button>
-                      {canSystemAudio && (
-                        <Button type="button" variant="outline" onClick={() => handleStartCapture('system')}>
-                          <MonitorSpeaker size={15} />
-                          {t('内录桌面 / 标签页声音')}
-                        </Button>
+              <TabsContent value="upload">
+                <div
+                  className="tx-dropzone"
+                  data-dragging={dragging}
+                  onDragOver={(e) => {
+                    e.preventDefault();
+                    setDragging(true);
+                  }}
+                  onDragLeave={() => setDragging(false)}
+                  onDrop={(e) => {
+                    e.preventDefault();
+                    setDragging(false);
+                    const f = e.dataTransfer.files?.[0];
+                    if (f) selectUploadFile(f);
+                  }}
+                >
+                  {selectedFile ? (
+                    <div className="flex w-full max-w-xl flex-col items-center gap-3">
+                      <div className="flex items-center gap-2 text-sm font-semibold text-foreground">
+                        <FileAudio size={16} className="shrink-0 text-ink-2" />
+                        <span className="truncate">{selectedFile.name}</span>
+                      </div>
+                      {wavePeaks && (
+                        <canvas
+                          ref={waveCanvasRef}
+                          aria-hidden="true"
+                          className="tx-wave-canvas"
+                        />
                       )}
-                    </>
+                    </div>
                   ) : (
                     <>
-                      <Button
-                        type="button"
-                        disabled={phase === 'finishing'}
-                        onClick={handleStopMic}
-                        style={{ backgroundColor: '#c8361f', color: '#ffffff' }}
-                      >
-                        {phase === 'finishing' ? <Loader2 size={15} className="animate-spin" /> : <Square size={14} />}
-                        {phase === 'finishing' ? t('正在收尾…') : t('停止并完成扒谱')}
-                      </Button>
-                      <Button type="button" variant="outline" onClick={handleCancel}>
-                        <X size={15} />
-                        {t('放弃')}
-                      </Button>
+                      <div className="tx-drop-icon" aria-hidden="true">
+                        <FileAudio size={20} />
+                      </div>
+                      <div className="flex flex-col gap-1">
+                        <p className="m-0 text-sm font-semibold text-foreground">
+                          {t('拖入音乐文件或手机录屏视频')}
+                        </p>
+                        <p className="m-0 text-xs text-muted-foreground">
+                          {t('支持 MP3、WAV、OGG、M4A、FLAC 与 MP4 / MOV 录屏（自动提取音轨，零上传）')}
+                        </p>
+                      </div>
                     </>
                   )}
+
+                  <div className="flex flex-wrap items-center justify-center gap-2.5">
+                    <label className={buttonVariants({ variant: selectedFile ? 'outline' : 'default' })}>
+                      <Upload size={15} />
+                      {selectedFile ? t('更换文件') : t('选择文件')}
+                      <input
+                        type="file"
+                        accept="audio/*,video/*,.mp3,.wav,.ogg,.oga,.m4a,.aac,.flac,.opus,.mp4,.mov,.webm,.mkv"
+                        className="sr-only"
+                        disabled={busy}
+                        onChange={(e) => {
+                          const f = e.currentTarget.files?.[0];
+                          e.currentTarget.value = '';
+                          if (f) selectUploadFile(f);
+                        }}
+                      />
+                    </label>
+
+                    {selectedFile && !busy && (
+                      <Button type="button" onClick={handleStartUploadTranscribe}>
+                        <AudioLines size={15} />
+                        {t('开始扒谱')}
+                      </Button>
+                    )}
+
+                    {busy && (
+                      <Button type="button" variant="outline" onClick={handleCancel}>
+                        <X size={15} />
+                        {t('取消')}
+                      </Button>
+                    )}
+                  </div>
                 </div>
-              </div>
-            )}
+              </TabsContent>
+
+              <TabsContent value="mic">
+                <div className="tx-dropzone">
+                  <div className="flex items-center gap-2.5">
+                    {phase === 'running' && (
+                      <span
+                        className="inline-block h-2.5 w-2.5 animate-pulse rounded-full"
+                        style={{ backgroundColor: '#c8361f' }}
+                      />
+                    )}
+                    <span className="tn font-mono text-2xl font-bold tracking-tight text-foreground">
+                      {fmtSec(micElapsed)}
+                    </span>
+                  </div>
+
+                  {/* 24-segment Studio VU Meter */}
+                  <div className="tx-vu" aria-hidden="true">
+                    {Array.from({ length: 24 }, (_, idx) => (
+                      <i
+                        key={idx}
+                        data-lit={
+                          idx < litSegments ? (idx >= 19 ? 'red' : 'ink') : undefined
+                        }
+                      />
+                    ))}
+                  </div>
+
+                  <p className="m-0 max-w-md text-xs text-muted-foreground">
+                    {phase === 'running'
+                      ? activeSource === 'system'
+                        ? t('正在无损内录桌面音频 · 已完成 {0} 段 / 队列 {1} 段', liveStats.processed, liveStats.queued)
+                        : t('正在采集现场声音（已关闭人声降噪）· 已完成 {0} 段 / 队列 {1} 段', liveStats.processed, liveStats.queued)
+                      : phase === 'finishing'
+                        ? t('正在完成尾音识别并排版五线谱…')
+                        : canSystemAudio
+                          ? t('麦克风直录真钢/电钢，或直接内录电脑标签页与系统播放的音乐')
+                          : t('点击开始现场录音；如需无损内录手机播放的音乐，可先用系统录屏再从「音频 / 录屏文件」导入。')}
+                  </p>
+
+                  <div className="flex flex-wrap items-center justify-center gap-2.5">
+                    {phase !== 'running' && phase !== 'finishing' ? (
+                      <>
+                        <Button type="button" onClick={() => handleStartCapture('mic')}>
+                          <Mic size={15} />
+                          {t('开始麦克风录音')}
+                        </Button>
+                        {canSystemAudio && (
+                          <Button type="button" variant="outline" onClick={() => handleStartCapture('system')}>
+                            <MonitorSpeaker size={15} />
+                            {t('内录桌面 / 标签页声音')}
+                          </Button>
+                        )}
+                      </>
+                    ) : (
+                      <>
+                        <Button
+                          type="button"
+                          disabled={phase === 'finishing'}
+                          onClick={handleStopMic}
+                          style={{ backgroundColor: '#c8361f', color: '#ffffff' }}
+                        >
+                          {phase === 'finishing' ? <Loader2 size={15} className="animate-spin" /> : <Square size={14} />}
+                          {phase === 'finishing' ? t('正在收尾…') : t('停止并完成扒谱')}
+                        </Button>
+                        <Button type="button" variant="outline" onClick={handleCancel}>
+                          <X size={15} />
+                          {t('放弃')}
+                        </Button>
+                      </>
+                    )}
+                  </div>
+                </div>
+              </TabsContent>
+            </Tabs>
 
             {/* Progress bar during file transcription */}
             {mode === 'upload' && busy && (
@@ -1524,112 +1551,125 @@ export default function TranscribePanel({
             apply={applyCorrection}/>}
           {/* 3. Live Engraved Score & Piano Roll Stage */}
           <Card className="tx-card flex flex-col gap-3">
-            <div className="tx-stage-head">
-              <div className="flex items-center gap-3">
-                <div className="seg seg-sm" role="tablist" aria-label={t('实时预览视图')}>
-                  <button
-                    type="button"
-                    role="tab"
-                    aria-selected={previewTab === 'sheet'}
-                    aria-pressed={previewTab === 'sheet'}
-                    onClick={() => setPreviewTab('sheet')}
-                  >
-                    <FileMusic size={13} />
-                    {t('五线谱')}
-                  </button>
-                  <button
-                    type="button"
-                    role="tab"
-                    aria-selected={previewTab === 'roll'}
-                    aria-pressed={previewTab === 'roll'}
-                    onClick={() => setPreviewTab('roll')}
-                  >
-                    <AudioLines size={13} />
-                    {t('钢琴卷帘')}
-                  </button>
+            <Tabs
+              value={previewTab}
+              onValueChange={(next) => setPreviewTab(next as PreviewTab)}
+              className="flex flex-col gap-3"
+            >
+              <div className="tx-stage-head">
+                <div className="flex items-center gap-3">
+                  <TabsList className="seg seg-sm" aria-label={t('实时预览视图')}>
+                    <TabsTrigger value="sheet">
+                      <FileMusic size={13} />
+                      {t('五线谱')}
+                    </TabsTrigger>
+                    <TabsTrigger value="roll">
+                      <AudioLines size={13} />
+                      {t('钢琴卷帘')}
+                    </TabsTrigger>
+                  </TabsList>
+                  <span className="tn whitespace-nowrap text-xs text-muted-foreground">
+                    {sheetRendering && previewTab === 'sheet' ? `${t('排谱中…')} · ` : ''}
+                    {t('{0} 个音符', noteCountLive)}
+                  </span>
                 </div>
-                <span className="tn whitespace-nowrap text-xs text-muted-foreground">
-                  {sheetRendering && previewTab === 'sheet' ? `${t('排谱中…')} · ` : ''}
-                  {t('{0} 个音符', noteCountLive)}
-                </span>
-              </div>
 
-              {activeSession && phase === 'done' && (
-                <div className="flex flex-wrap items-center gap-1.5">
-                  <Button type="button" size="sm" disabled={sheetRendering} variant="outline" onClick={handleDownloadMidi}>
-                    <Download size={13} />
-                    MIDI
-                  </Button>
-                  <Button type="button" size="sm" variant="outline" disabled={sheetRendering} onClick={() => void handleDownloadMusicXml()}>
-                    <FileCode2 size={13} />
-                    MusicXML
-                  </Button>
-                  <Button
-                    type="button"
-                    size="sm"
-                    variant="outline"
-                    disabled={sheetRendering||exportingWav}
-                    onClick={() => void handleExportWav()}
-                  >
-                    {exportingWav ? <Loader2 size={13} className="animate-spin" /> : <Download size={13} />}
-                    WAV
-                  </Button>
-                  {liveSheetPages.length > 0 && (
-                    <Button type="button" size="sm" variant="outline" disabled={sheetRendering} onClick={handlePrintSheet}>
-                      <Printer size={13} />
-                      {t('打印')}
+                {activeSession && phase === 'done' && (
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    <Button type="button" size="sm" disabled={sheetRendering} variant="outline" onClick={handleDownloadMidi}>
+                      <Download size={13} />
+                      MIDI
                     </Button>
-                  )}
-                </div>
-              )}
-            </div>
-
-            {previewTab === 'sheet' ? (
-              <div
-                ref={sheetScrollRef}
-                aria-label={t('实时扒谱五线谱预览')}
-                data-empty={!activeSession && !busy && liveSheetPages.length === 0 ? 'true' : undefined}
-                className="tx-sheet-viewport"
-              >
-                {liveSheetPages.length > 0 ? (
-                  <div className="flex flex-col gap-4">
-                    {liveSheetPages.map((svg, idx) => (
-                      <div key={idx} className="overflow-hidden rounded bg-white">
-                        <LiveSvgPage svg={svg} />
-                      </div>
-                    ))}
-                  </div>
-                ) : (
-                  <div className="tx-sheet-empty flex flex-col items-center justify-center gap-2 text-center text-xs text-muted-foreground">
-                    {sheetRendering || busy ? (
-                      <>
-                        <Loader2 size={18} className="animate-spin text-ink-3" />
-                        <span>{t('正在识别音符并实时排印五线谱…')}</span>
-                      </>
-                    ) : (
-                      <>
-                        <FileMusic size={24} className="text-ink-3" />
-                        <span>{t('上传音频或开始录音后，五线谱将在这里实时呈现')}</span>
-                      </>
+                    <Button type="button" size="sm" variant="outline" disabled={sheetRendering} onClick={() => void handleDownloadMusicXml()}>
+                      <FileCode2 size={13} />
+                      MusicXML
+                    </Button>
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="outline"
+                      disabled={sheetRendering||exportingWav}
+                      onClick={() => void handleExportWav()}
+                    >
+                      {exportingWav ? <Loader2 size={13} className="animate-spin" /> : <Download size={13} />}
+                      WAV
+                    </Button>
+                    {liveSheetPages.length > 0 && (
+                      <Button type="button" size="sm" variant="outline" disabled={sheetRendering} onClick={handlePrintSheet}>
+                        <Printer size={13} />
+                        {t('打印')}
+                      </Button>
                     )}
                   </div>
                 )}
               </div>
-            ) : (
-              <div className="overflow-hidden rounded-lg border border-border">
-                <canvas
-                  ref={canvasRef}
-                  aria-label={t('实时扒谱钢琴卷帘预览')}
-                  className="block h-[280px] w-full cursor-pointer"
-                  onClick={(e) => {
-                    if (!activeSession || busy) return;
-                    const rect = e.currentTarget.getBoundingClientRect();
-                    const ratio = Math.max(0, Math.min(1, (e.clientX - rect.left) / Math.max(1, rect.width)));
-                    handleSeek(ratio * activeSession.durationSec);
-                  }}
-                />
-              </div>
-            )}
+
+              <TabsContent value="sheet">
+                <div
+                  ref={sheetScrollRef}
+                  aria-label={t('实时扒谱五线谱预览')}
+                  data-empty={!activeSession && !busy && liveSheetPages.length === 0 ? 'true' : undefined}
+                  className="tx-sheet-viewport"
+                >
+                  {liveSheetPages.length > 0 ? (
+                    <div className="flex flex-col gap-4">
+                      {liveSheetPages.map((svg, idx) => (
+                        <div key={idx} className="overflow-hidden rounded bg-white">
+                          <LiveSvgPage svg={svg} />
+                        </div>
+                      ))}
+                    </div>
+                  ) : (
+                    <div className="tx-sheet-empty flex flex-col items-center justify-center gap-2 text-center text-xs text-muted-foreground">
+                      {sheetRendering || busy ? (
+                        <>
+                          <Loader2 size={18} className="animate-spin text-ink-3" />
+                          <span>{t('正在识别音符并实时排印五线谱…')}</span>
+                        </>
+                      ) : (
+                        <>
+                          <FileMusic size={24} className="text-ink-3" />
+                          <span>{t('上传音频或开始录音后，五线谱将在这里实时呈现')}</span>
+                        </>
+                      )}
+                    </div>
+                  )}
+                </div>
+              </TabsContent>
+
+              <TabsContent value="roll">
+                <div className="overflow-hidden rounded-lg border border-border">
+                  <canvas
+                    ref={canvasRef}
+                    role={activeSession && !busy ? 'slider' : 'img'}
+                    tabIndex={activeSession && !busy ? 0 : undefined}
+                    aria-label={t('实时扒谱钢琴卷帘预览')}
+                    aria-valuemin={activeSession && !busy ? 0 : undefined}
+                    aria-valuemax={activeSession && !busy ? Math.max(0.1, activeSession.durationSec) : undefined}
+                    aria-valuenow={
+                      activeSession && !busy
+                        ? Math.max(0, Math.min(playheadSec, activeSession.durationSec))
+                        : undefined
+                    }
+                    aria-valuetext={
+                      activeSession && !busy
+                        ? `${fmtSec(Math.max(0, Math.min(playheadSec, activeSession.durationSec)))} / ${fmtSec(activeSession.durationSec)}`
+                        : undefined
+                    }
+                    className={`block h-[280px] w-full focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring ${
+                      activeSession && !busy ? 'cursor-pointer' : 'cursor-default'
+                    }`}
+                    onKeyDown={handleCanvasKeyDown}
+                    onClick={(e) => {
+                      if (!activeSession || busy) return;
+                      const rect = e.currentTarget.getBoundingClientRect();
+                      const ratio = Math.max(0, Math.min(1, (e.clientX - rect.left) / Math.max(1, rect.width)));
+                      handleSeek(ratio * activeSession.durationSec);
+                    }}
+                  />
+                </div>
+              </TabsContent>
+            </Tabs>
           </Card>
         </div>
 
