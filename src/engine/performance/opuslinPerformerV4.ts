@@ -1,120 +1,41 @@
 import { float, ints, values, type Run } from './runtime';
 import {
-  extractOpuslinV3Features,
-  OPUSLIN_V3_BAR_FEATURE_DIM,
-  OPUSLIN_V3_FEATURE_DIM,
-  OPUSLIN_V3_MAX_BARS,
-  OPUSLIN_V3_NUM_STYLES,
-} from './opuslinPerformerV3';
+  extractOpuslinV4Features,
+  OPUSLIN_V4_BAR_FEATURE_DIM,
+  OPUSLIN_V4_FEATURE_DIM,
+  OPUSLIN_V4_MAX_BARS,
+  OPUSLIN_V4_NUM_STYLES,
+  OPUSLIN_V4_WINDOW_LEN,
+  OPUSLIN_V4_WINDOW_STRIDE,
+} from './rubatoScoreFeatures';
+import { buildV4TimeGrid, getV4DistillGrid } from './rubatoWindowing';
 import { calibrateConcertTempo } from './tempoCalibrator';
 import type { ModelScore, Pedal, Performance, Progress, TempoAnchor } from './types';
 
-export const OPUSLIN_V4_FEATURE_DIM = 80;
-export const OPUSLIN_V4_BAR_FEATURE_DIM = OPUSLIN_V3_BAR_FEATURE_DIM; // 36
+export {
+  buildV4TimeGrid,
+  extractOpuslinV4Features,
+  getV4DistillGrid,
+  OPUSLIN_V4_BAR_FEATURE_DIM,
+  OPUSLIN_V4_FEATURE_DIM,
+  OPUSLIN_V4_MAX_BARS,
+  OPUSLIN_V4_NUM_STYLES,
+  OPUSLIN_V4_WINDOW_LEN,
+  OPUSLIN_V4_WINDOW_STRIDE,
+};
 export const OPUSLIN_V4_MACRO_RAW_DIM = 196;  // 192 bar_ctx + 4 bar_plan
 export const OPUSLIN_V4_MACRO_COND_DIM = 204; // 192 bar_ctx + 4 plan(b) + 4 plan(b-1) + 4 plan(b+1)
 export const OPUSLIN_V4_TARGET_DIM = 10;
-export const OPUSLIN_V4_MAX_BARS = OPUSLIN_V3_MAX_BARS; // 1024
-export const OPUSLIN_V4_WINDOW_LEN = 1024;
-export const OPUSLIN_V4_WINDOW_STRIDE = 768;
-export const OPUSLIN_V4_NUM_STYLES = OPUSLIN_V3_NUM_STYLES; // 16
 
 // [vel, log_tempo, hand_async, chord_roll, articulation, pedal_depth, pedal_change, pedal_trough, melody_rubato, una_corda]
 export const RESIDUAL_SCALE_V4 = [2.2, 3.8, 2.2, 1.8, 1.8, 2.8, 2.5, 2.5, 2.2, 2.8] as const;
 
 const DEFAULT_WASM_STEPS = 2;
-const TEACHER_STEPS = 8;
-const STEP_FACTOR = 1.6;
 const DEFAULT_TEMP = 0.78;
 const DEFAULT_CFG_SCALE = 1.55;
 
 function clamp(v: number, lo: number, hi: number): number {
   return v < lo ? lo : v > hi ? hi : v;
-}
-
-export function buildV4TimeGrid(steps: number, factor = STEP_FACTOR): number[] {
-  if (steps <= 1) return [0, 1];
-  if (Math.abs(factor - 1) < 1e-4) return Array.from({ length: steps + 1 }, (_, i) => i / steps);
-  const raw = Array.from({ length: steps + 1 }, (_, i) => Math.pow(factor, i));
-  const diffs: number[] = [];
-  let sum = 0;
-  for (let i = 0; i < steps; i++) {
-    const d = Math.abs(raw[i + 1] - raw[i]);
-    diffs.push(d);
-    sum += d;
-  }
-  const ts = [0];
-  let acc = 0;
-  for (let i = 0; i < steps; i++) {
-    acc += diffs[i] / sum;
-    ts.push(Math.min(1, acc));
-  }
-  ts[steps] = 1;
-  return ts;
-}
-
-export function getV4DistillGrid(steps: 2 | 4): number[] {
-  const ts8 = buildV4TimeGrid(TEACHER_STEPS, STEP_FACTOR);
-  return steps === 4
-    ? [ts8[0], ts8[2], ts8[4], ts8[6], ts8[8]]
-    : [ts8[0], ts8[4], ts8[8]];
-}
-
-/**
- * Exact 1:1 TypeScript mirror of `features_v4.py:extract_score_features_v4`.
- */
-export function extractOpuslinV4Features(score: ModelScore): {
-  features: Float32Array;
-  barFeatures: Float32Array;
-  noteBarIdx: Int16Array;
-  nBars: number;
-  gid: Int32Array;
-  spans: Array<[number, number]>;
-} {
-  const v3 = extractOpuslinV3Features(score);
-  const { features: f78, barFeatures, noteBarIdx, nBars, gid, spans } = v3;
-  const notes = score.notes;
-  const n = notes.length;
-
-  // Check explicit CC67 soft-pedal marks on the score if present
-  const ucEvents = score.pedals
-    .filter((cc) => cc.number === 67)
-    .sort((a, b) => a.time - b.time);
-
-  const f80 = new Float32Array(n * OPUSLIN_V4_FEATURE_DIM);
-  let ucIdx = 0;
-  let curUcMark = 0;
-
-  for (let i = 0; i < n; i++) {
-    const sOff = i * OPUSLIN_V3_FEATURE_DIM;
-    const dOff = i * OPUSLIN_V4_FEATURE_DIM;
-    for (let c = 0; c < OPUSLIN_V3_FEATURE_DIM; c++) f80[dOff + c] = f78[sOff + c];
-
-    // Col 78: `is_singing_melody` (exact mirror of features_v4.py)
-    const sky = clamp(f78[sOff + 35], 0, 1);
-    const isUp = f78[sOff + 76] > 0 ? 1 : 0;
-    const durQ = Math.max(0.02, notes[i].length);
-    const durW = clamp((Math.log2(durQ) + 1.5) / 2.5, 0.2, 1.0);
-    const inSlur = Math.max(f78[sOff + 52], f78[sOff + 53]);
-    const isStacc = f78[sOff + 55];
-    const melSal = sky * (0.35 + 0.65 * isUp) * durW + 0.18 * sky * isUp * inSlur * (1 - isStacc);
-    f80[dOff + 78] = clamp(melSal, 0, 1);
-
-    // Col 79: `una_corda_mark` in [-1, +1]
-    while (ucIdx < ucEvents.length && ucEvents[ucIdx].time <= notes[i].s + 0.02) {
-      curUcMark = ucEvents[ucIdx].value >= 64 ? 1.0 : -1.0;
-      ucIdx++;
-    }
-    let uc = curUcMark;
-    if (Math.abs(uc) < 0.05 && f78[sOff + 44] > 0.5) {
-      const dyn = f78[sOff + 45];
-      if (dyn <= -0.70) uc = 0.50;
-      else if (dyn >= 0.45) uc = -0.50;
-    }
-    f80[dOff + 79] = uc;
-  }
-
-  return { features: f80, barFeatures, noteBarIdx, nBars, gid, spans };
 }
 
 /**
