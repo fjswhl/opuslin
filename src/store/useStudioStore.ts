@@ -514,7 +514,13 @@ export const useStudioStore = create<StudioState>((set, get) => {
           );
           set({ takes: cur.takes.map((item) => (item.id === takeId ? { ...item, ...rendered } : item)) });
           if (cur.activeTakeId === takeId && cur.activeTrack === 'final_restored' && !cur.liveActive) {
-            pianoPlayer.hotReplaceNotes(rendered.restoredNotes, rendered.restoredDuration);
+            // Update upcoming notes cleanly without triggering a mid-playback audio restart
+            pianoPlayer.hotReplaceNotes(
+              rendered.restoredNotes,
+              rendered.restoredDuration,
+              undefined,
+              pianoPlayer.getCurrentTime() + 0.5,
+            );
           }
         });
       }

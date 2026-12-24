@@ -119,6 +119,8 @@ export class SympatheticResonanceEngine {
   private feltLp1 = 0;
   private feltLp2 = 0;
   private feltSeed = 0x13579bdf;
+  private sampleClock = 0;
+  private lastKeyOffFeltSample = -100000;
   private unaCordaActive = 0;
   private ucEnv = 0;
   private ucLpL = 0;
@@ -191,6 +193,8 @@ export class SympatheticResonanceEngine {
     this.feltEnv = 0;
     this.feltLp1 = 0;
     this.feltLp2 = 0;
+    this.sampleClock = 0;
+    this.lastKeyOffFeltSample = -100000;
     this.unaCordaActive = 0;
     this.ucEnv = 0;
     this.ucLpL = 0;
@@ -217,33 +221,41 @@ export class SympatheticResonanceEngine {
     this.undampedCount = count;
   }
 
-  private allocateSlot(ownerMidi: number, targetFreq: number, strength: number, decayScale = 1.0) {
+  private allocateSlot(ownerMidi: number, targetFreq: number, strength: number, decayScale = 1.0, secondary = false) {
     if (targetFreq < 36 || targetFreq > Math.min(5400, this.sr * 0.36)) return;
     let slot: SympSlot | null = null;
     for (let i = 0; i < this.maxSlots; i++) {
       const s = this.slots[i];
-      if (s.active && s.midi === ownerMidi && Math.abs(s.freq - targetFreq) < 1.8) {
+      if (s.active && s.midi === ownerMidi && Math.abs(s.freq - targetFreq) < 0.25) {
         slot = s;
         break;
       }
     }
+    let bestEnergy = 0;
     if (!slot) {
       let bestScore = Infinity;
       for (let i = 0; i < this.maxSlots; i++) {
         const s = this.slots[i];
         if (!s.active) {
           slot = s;
+          bestEnergy = 0;
           break;
         }
         const energy = Math.abs(s.y1) + Math.abs(s.y2);
         const score = (s.damped ? 0.04 : 1.0) * (energy + 1e-4) - (this.tickCounter - s.age) * 1e-6;
         if (score < bestScore) {
           bestScore = score;
+          bestEnergy = energy;
           slot = s;
         }
       }
     }
     if (!slot) return;
+    // On dense fast passages, never steal a loudly ringing string just to add a secondary overtone
+    const isReuse = slot.active && slot.midi === ownerMidi && Math.abs(slot.freq - targetFreq) < 0.25;
+    if (!isReuse && slot.active && secondary && !slot.damped && bestEnergy > 0.012) {
+      return;
+    }
 
     const w = (2.0 * Math.PI * targetFreq) / this.sr;
     const pitchNorm = Math.max(0, Math.min(1, (ownerMidi - 21) / 87));
@@ -255,7 +267,6 @@ export class SympatheticResonanceEngine {
     const tauDamp = 0.145 - 0.118 * pitchNorm;
     const rDamp = Math.exp(-1.0 / (Math.max(0.022, tauDamp) * this.sr));
 
-    const isReuse = slot.active && slot.midi === ownerMidi && Math.abs(slot.freq - targetFreq) < 1.8;
     if (!isReuse && slot.active) {
       this.stealTailL += slot.y1 * slot.panL;
       this.stealTailR += slot.y1 * slot.panR;
@@ -263,22 +274,22 @@ export class SympatheticResonanceEngine {
 
     slot.active = true;
     slot.midi = ownerMidi;
-    slot.freq = targetFreq;
-    slot.cosW = Math.cos(w);
-    slot.sinW = Math.sin(w);
     slot.rOpen = rOpen;
     slot.rDamp = rDamp;
     slot.damped = false;
     slot.amp = Math.min(1.0, isReuse ? Math.max(slot.amp, strength) : strength);
     slot.age = ++this.tickCounter;
+    if (!isReuse) {
+      slot.freq = targetFreq;
+      slot.cosW = Math.cos(w);
+      slot.sinW = Math.sin(w);
+      slot.y1 = 0;
+      slot.y2 = 0;
+    }
     slot.a1 = 2.0 * rOpen * slot.cosW;
     slot.a2 = -(rOpen * rOpen);
     // Normalized passive resonator gain: peak |H(w)| ~= 0.62 * amp (strictly stable, zero howl)
     slot.g = (1.0 - rOpen) * slot.sinW * (1.24 * slot.amp);
-    if (!isReuse) {
-      slot.y1 = 0;
-      slot.y2 = 0;
-    }
 
     // Natural pianist-perspective stereo placement (bass left -> treble right)
     const pan = Math.max(-0.88, Math.min(0.88, (ownerMidi - 60) / 38));
@@ -330,26 +341,26 @@ export class SympatheticResonanceEngine {
       // When a bass string is open and a higher consonant note strikes, also wake the bass string's
       // 2nd/3rd partial if matched so the low bridge blooms warmly!
       if (u < midi && midi - u === 12) {
-        this.allocateSlot(u, pianoPartialFreq(u, 2), 0.72 * velFactor * receiverBoost);
+        this.allocateSlot(u, pianoPartialFreq(u, 2), 0.72 * velFactor * receiverBoost, 1.0, true);
       }
-      if (++coupledCount >= 8) break;
+      if (++coupledCount >= 5) break;
     }
 
     // 2. Sustain-pedal open-harp overtones & Steinway Duplex Scale aliquot shimmer
     if (this.pedalDown || this.undampedCount >= 2) {
       const pedBoost = this.pedalDown ? 1.0 : 0.58;
       if (midi + 12 <= 104) {
-        this.allocateSlot(midi, pianoPartialFreq(midi, 2), 0.54 * velFactor * pedBoost);
+        this.allocateSlot(midi, pianoPartialFreq(midi, 2), 0.54 * velFactor * pedBoost, 1.0, true);
       }
       if (midi + 19 <= 106 && midi >= 31) {
-        this.allocateSlot(midi, pianoPartialFreq(midi, 3), 0.34 * velFactor * pedBoost, 0.92);
+        this.allocateSlot(midi, pianoPartialFreq(midi, 3), 0.34 * velFactor * pedBoost, 0.92, true);
       }
       if (midi - 12 >= 24 && midi <= 78) {
-        this.allocateSlot(midi - 12, pianoPartialFreq(midi, 1), 0.42 * velFactor * pedBoost);
+        this.allocateSlot(midi - 12, pianoPartialFreq(midi, 1), 0.42 * velFactor * pedBoost, 1.0, true);
       }
       // Subtle duplex-scale upper-treble aliquot halo (Steinway front/rear duplex strings)
       if (this.pedalDown && midi >= 60 && midi <= 92) {
-        this.allocateSlot(midi, pianoPartialFreq(midi, 2), 0.30 * velFactor, 0.72);
+        this.allocateSlot(midi, pianoPartialFreq(midi, 2), 0.30 * velFactor, 0.72, true);
       }
     }
   }
@@ -376,11 +387,13 @@ export class SympatheticResonanceEngine {
       this.pedaledKeys[midi] = 0;
     }
     const energy = this.stringEnergy[midi];
-    if (energy >= 0.32) {
+    const minFeltGap = Math.round(0.08 * this.sr); // rate-limit damper-air on fast runs so staccato never hisses
+    if (energy >= 0.32 && this.sampleClock - this.lastKeyOffFeltSample >= minFeltGap) {
+      this.lastKeyOffFeltSample = this.sampleClock;
       // Whisper-subtle physical felt damper settling onto a vibrating string on key release
       const pitchNorm = Math.max(0, Math.min(1, (midi - 21) / 68));
-      const keyOffFelt = 0.00075 * (1.2 - 0.65 * pitchNorm) * energy;
-      this.feltEnv = Math.min(0.0065, this.feltEnv + keyOffFelt);
+      const keyOffFelt = 0.0006 * (1.2 - 0.65 * pitchNorm) * energy;
+      this.feltEnv = Math.min(0.0045, this.feltEnv + keyOffFelt);
     }
     this.stringEnergy[midi] *= 0.2;
     this.dampKeySlots(midi);
@@ -452,6 +465,7 @@ export class SympatheticResonanceEngine {
    * into dry stereo block [bufL, bufR] without disturbing dry phase or attack transients.
    */
   mixInto(bufL: Float32Array, bufR: Float32Array, n: number, amount: number) {
+    this.sampleClock += n;
     const resEnabled = amount > 0.001;
     if (!resEnabled && !this.hasActiveProcessing) return;
 
@@ -620,9 +634,11 @@ export class SympatheticResonanceEngine {
       const bodyL = (b0Lp + b1Lp - 0.72 * b3Lp) * bodyGain;
       const bodyR = (b2Lp + b3Lp - 0.72 * b1Lp) * bodyGain;
 
-      // Balanced stereo blend: true modal string resonance carries the front, spruce soundboard glows softly behind
-      const wetL = fastTanh(resL * 1.45 + bodyL) * amount;
-      const wetR = fastTanh(resR * 1.45 + bodyR) * amount;
+      // Balanced stereo blend with smooth polyphony normalization so dense fortissimo
+      // pedaled passages remain warm and linear instead of saturating into fuzz.
+      const resScale = 1.45 / Math.sqrt(1 + activeCount * 0.09);
+      const wetL = fastTanh(resL * resScale + bodyL) * amount;
+      const wetR = fastTanh(resR * resScale + bodyR) * amount;
       bufL[i] = xL + wetL + feltSig;
       bufR[i] = xR + wetR + feltSig;
     }

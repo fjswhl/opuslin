@@ -293,6 +293,7 @@ export class StudioGrandPianoPlayer {
   private activeSegBus: GainNode | null = null;
   private scheduledSources: AudioBufferSourceNode[] = [];
   private genAnchorAudioTime = 0;
+  private genAnchorSample = 0;
   private genAnchorSongSec = 0;
   private genScheduledFrames = 0;
   private genScheduledSongEnd = 0;
@@ -678,7 +679,11 @@ export class StudioGrandPianoPlayer {
     if (elapsed) {
       env.gain.setValueAtTime(0, startTime);
       env.gain.linearRampToValueAtTime(gain, startTime + Math.min(.012, durSec));
-    } else env.gain.setValueAtTime(gain, startTime);
+    } else {
+      // 2.5 ms micro-attack eliminates any sample-0 step click on rapid repeated preview strikes
+      env.gain.setValueAtTime(0, startTime);
+      env.gain.linearRampToValueAtTime(gain, startTime + 0.0025);
+    }
 
     // Realistic pitch-dependent felt damper release time (longer in bass, crisp in treble)
     const pitchNorm = Math.max(0, Math.min(1, (midi - 21) / 87));
@@ -697,6 +702,16 @@ export class StudioGrandPianoPlayer {
     src.stop(stopAt + 0.01);
 
     if (trackLive) {
+      // Cap live preview voices gracefully at 96 so dense pedaled passages never overload Web Audio
+      if (this.activeVoices.length >= 96) {
+        const oldest = this.activeVoices.shift()!;
+        try {
+          oldest.gain.gain.cancelScheduledValues(startTime);
+          oldest.gain.gain.setValueAtTime(oldest.gain.gain.value, startTime);
+          oldest.gain.gain.linearRampToValueAtTime(0, startTime + 0.015);
+          oldest.src.stop(startTime + 0.02);
+        } catch {}
+      }
       const vObj: ActivePreviewVoice = { src, gain: env, midi, stopAt };
       this.activeVoices.push(vObj);
       src.onended = () => {
@@ -733,28 +748,45 @@ export class StudioGrandPianoPlayer {
     const ctx = this.ctx;
     const sr = ctx.sampleRate;
     const frames = msg.frames;
-    const audioBuf = ctx.createBuffer(2, frames, sr);
-    audioBuf.copyToChannel(new Float32Array(msg.left.buffer as ArrayBuffer, msg.left.byteOffset, frames), 0);
-    audioBuf.copyToChannel(new Float32Array(msg.right.buffer as ArrayBuffer, msg.right.byteOffset, frames), 1);
+    const leftData = new Float32Array(msg.left.buffer as ArrayBuffer, msg.left.byteOffset, frames);
+    const rightData = new Float32Array(msg.right.buffer as ArrayBuffer, msg.right.byteOffset, frames);
 
     let startAt: number;
     let hadUnderrun = false;
     if (this.genScheduledFrames === 0) {
-      // Schedule segment 0 ~24 ms ahead so CoreAudio/AudioFlinger never clips sample 0.
-      this.genAnchorAudioTime = ctx.currentTime + 0.024;
+      // Snap segment 0 anchor to an EXACT integer sample frame (~32 ms ahead) so every
+      // subsequent segment starts at an exact integer sample boundary even at 44.1 kHz!
+      // (Avoids Chromium's fractional-sample 0.4-frame interpolation click at every seam.)
+      this.genAnchorSample = Math.ceil((ctx.currentTime + 0.032) * sr);
+      this.genAnchorAudioTime = this.genAnchorSample / sr;
       this.genAnchorSongSec = msg.startSongSec ?? this.offsetSec;
       startAt = this.genAnchorAudioTime;
     } else {
-      startAt = this.genAnchorAudioTime + this.genScheduledFrames / sr;
-      // Only fires if the OS completely froze the browser for > 3.5 seconds!
+      let targetSample = this.genAnchorSample + this.genScheduledFrames;
+      startAt = targetSample / sr;
+      // Only fires if the OS completely froze the browser for > 5 seconds!
       if (startAt < ctx.currentTime + 0.004) {
-        const shift = ctx.currentTime + 0.024 - startAt;
-        this.genAnchorAudioTime += shift;
-        startAt += shift;
+        const newTargetSample = Math.ceil((ctx.currentTime + 0.032) * sr);
+        const shiftSamples = newTargetSample - targetSample;
+        this.genAnchorSample += shiftSamples;
+        this.genAnchorAudioTime = this.genAnchorSample / sr;
+        targetSample = newTargetSample;
+        startAt = targetSample / sr;
         this.underrunCount++;
         hadUnderrun = true;
+        // Apply a smooth 4 ms micro-fade-in so OS-freeze recovery NEVER clicks at a non-zero sample
+        const fade = Math.min(Math.round(0.004 * sr), frames);
+        for (let i = 0; i < fade; i++) {
+          const g = 0.5 * (1 - Math.cos((Math.PI * i) / fade));
+          leftData[i] *= g;
+          rightData[i] *= g;
+        }
       }
     }
+
+    const audioBuf = ctx.createBuffer(2, frames, sr);
+    audioBuf.copyToChannel(leftData, 0);
+    audioBuf.copyToChannel(rightData, 1);
 
     const src = ctx.createBufferSource();
     src.buffer = audioBuf;
@@ -1083,14 +1115,11 @@ export class StudioGrandPianoPlayer {
       if (warpedSec !== undefined && this.isPlaying) {
         // Tempo warped mid-playback: seamlessly crossfade into freshly rendered segments!
         void this.play(warpedSec, this.onEnd, undefined, this.isLiveStreaming);
-      } else if (this.isPlaying && !this.isLiveStreaming) {
-        // Only resync if the worker ALREADY rendered into the changed frontier;
-        // otherwise hotReplace seamlessly updates future notes with zero audible restart!
-        if (silentBeforeSec === undefined || this.genScheduledSongEnd > silentBeforeSec - 0.05) {
-          if (silentBeforeSec === undefined || curSec >= silentBeforeSec - 1.5) {
-            this.scheduleParamResync();
-          }
-        }
+      } else if (this.isPlaying && !this.isLiveStreaming && silentBeforeSec === undefined) {
+        // Only trigger an explicit full resync for non-streaming track edits (e.g. user
+        // style/settings change); Rubato streaming patches already splice seamlessly inside
+        // the worker without cutting off reverb tails or restarting mid-phrase!
+        this.scheduleParamResync();
       }
       return;
     }
