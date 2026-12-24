@@ -16,7 +16,7 @@ import {
   X,
 } from 'lucide-react';
 import { Popover } from 'radix-ui';
-import { LOCALE_LABELS, setLocale, SUPPORTED_LOCALES, t, useLocale, type Locale } from '../../i18n';
+import { LOCALE_LABELS, setLocale, SUPPORTED_LOCALES, t, useLocale } from '../../i18n';
 import { currentUrl, helpPath, linkUrl, pageTitles, type Page } from '../../navigation';
 import { AppAvailability } from '../AppAvailability';
 import { Button } from '../ui/button';

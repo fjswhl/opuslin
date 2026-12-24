@@ -304,8 +304,6 @@ export class StudioGrandPianoPlayer {
   public underrunCount = 0;
   public scheduledSegmentCount = 0;
 
-  private clockSongSec = 0;
-  private clockAudioSec = 0;
   private cachedOriginMs: number | null = null;
   private originSpeakerCalibrated = false;
   private calibratedLatencySec: number | null = null;
@@ -765,8 +763,6 @@ export class StudioGrandPianoPlayer {
 
     this.genScheduledFrames += frames;
     this.genScheduledSongEnd = msg.endSongSec ?? this.genScheduledSongEnd + frames / sr;
-    this.clockSongSec = this.genScheduledSongEnd;
-    this.clockAudioSec = startAt + frames / sr;
     this.scheduledSegmentCount++;
 
     const justStarted = !this.streamClockReady;
@@ -1070,8 +1066,6 @@ export class StudioGrandPianoPlayer {
       this.offsetSec = warpedSec;
       this.lastScheduledSec = warp!(this.lastScheduledSec);
       if (this.ctx) this.startAudioSec = this.ctx.currentTime;
-      this.clockSongSec = warpedSec;
-      if (this.ctx) this.clockAudioSec = this.ctx.currentTime;
       this.cachedOriginMs = performance.now() - warpedSec * 1000;
       this.notifyClock();
     } else if (silentBeforeSec !== undefined) {
@@ -1281,8 +1275,6 @@ export class StudioGrandPianoPlayer {
       this.genAnchorSongSec = this.offsetSec;
       this.genAnchorAudioTime = ctx.currentTime;
       this.streamClockReady = false;
-      this.clockSongSec = this.offsetSec;
-      this.clockAudioSec = ctx.currentTime;
       this.cachedOriginMs = null;
       this.originSpeakerCalibrated = false;
       this.underrunCount = 0;
