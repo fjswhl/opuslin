@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import showcase from '../../../catalog/works/discover-showcase.json';
 import { useLocale } from '../../i18n';
 import type { AlbumPlayback } from '../../store/useScoreStore';
@@ -47,10 +47,16 @@ export function useCuratedPlaylistStarter(
 ) {
   const locale = useLocale();
   const [startingPlaylist, setStartingPlaylist] = useState('');
+  const [playlistError, setPlaylistError] = useState<unknown>(null);
+
+  const clearPlaylistError = useCallback(() => {
+    setPlaylistError(null);
+  }, []);
 
   async function startPlaylist(playlistId: string, playOptions?: { shuffle?: boolean }) {
     if (startingPlaylist) return;
     setStartingPlaylist(playlistId);
+    setPlaylistError(null);
     options?.onStart?.();
     try {
       const found = await fetchCuratedPlaylist(playlistId);
@@ -62,15 +68,12 @@ export function useCuratedPlaylistStarter(
       );
       if (built) openScore(built.startId, true, built.playback);
     } catch (error) {
-      if (options?.onError) {
-        options.onError(error);
-      } else {
-        throw error;
-      }
+      setPlaylistError(error);
+      options?.onError?.(error);
     } finally {
       setStartingPlaylist((current) => (current === playlistId ? '' : current));
     }
   }
 
-  return { startingPlaylist, startPlaylist };
+  return { startingPlaylist, startPlaylist, playlistError, clearPlaylistError };
 }

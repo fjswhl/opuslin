@@ -5,7 +5,7 @@ import { changedKey, type KeyChoice } from '../engine/modes';
 import type { Edition, Transposition } from '../engine/transpose';
 import { compactScore } from '../engine/sheetLayout';
 import { t, display, getLocale } from '../i18n';
-import { useEffect, useRef, useState } from 'react';
+import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { composerHref, currentPage, isPublicScoreId } from '../navigation';
 import { preparePiece } from '../engine/piece';
 import { prewarmRubatoWorker } from '../engine/performance/client';
@@ -24,7 +24,7 @@ import { message, type DisplayText } from '../i18n';
 import { useScoreStore } from '../store/useScoreStore';
 import { useScores, label, composerName } from '../engine/presets';
 import { FileUp, AlertCircle, SlidersHorizontal, ArrowUpRight } from 'lucide-react';
-import { SaveControl } from './SaveControl';
+const SaveControl = lazy(() => import('./SaveControl').then((m) => ({ default: m.SaveControl })));
 import { useStudioStore } from '../store/useStudioStore';
 
 import {
@@ -36,6 +36,7 @@ import {
 import { suggestPopRubatoStyle, type RubatoStyleId } from '../engine/performance/rubatoStyles';
 import { Alert, AlertDescription } from './ui/alert';
 import { Button, buttonVariants } from './ui/button';
+import { LiveStatus } from './ui/live-status';
 import { Progress } from './ui/progress';
 import { Select, SelectOption } from './ui/select';
 
@@ -60,6 +61,20 @@ export function ScoreSidebar({
   const busy = useStudioStore((s) => s.busy);
   const progressPct = useStudioStore((s) => s.progressPct);
   const errorMsg = useStudioStore((s) => s.errorMsg);
+  const [genDone, setGenDone] = useState(false);
+  const wasBusyRef = useRef(false);
+  useEffect(() => {
+    if (busy) {
+      wasBusyRef.current = true;
+      setGenDone(false);
+    } else if (wasBusyRef.current) {
+      wasBusyRef.current = false;
+      setGenDone(!errorMsg);
+    }
+  }, [busy, errorMsg]);
+  const pctBucket = Math.floor(Math.max(0, Math.min(100, Math.round(progressPct))) / 25) * 25;
+  const genMilestone = busy ? `b${pctBucket}` : genDone && !errorMsg ? 'd' : 'i';
+  const genAnnouncement = busy ? `${t('正在生成演奏…')} ${pctBucket}%` : genDone && !errorMsg ? t('演奏生成完成') : '';
 
   const selectPreset = useScoreStore((s) => s.selectPreset);
   const importFile = useScoreStore((s) => s.importFile);
@@ -751,6 +766,9 @@ export function ScoreSidebar({
           </div>
         </div>
       )}
+      <LiveStatus srOnly milestone={genMilestone}>
+        {genAnnouncement}
+      </LiveStatus>
       {busy && (
         <div className="generate-status">
           <div id="progressMsg">
@@ -869,12 +887,14 @@ export function ScoreSidebar({
             </p>
           )}
           {publishableKey && (
-            <SaveControl
-              publishableKey={publishableKey}
-              intent="editor"
-              source={originalFile ?? lyCode}
-              disabled={!canSave}
-            />
+            <Suspense fallback={null}>
+              <SaveControl
+                publishableKey={publishableKey}
+                intent="editor"
+                source={originalFile ?? lyCode}
+                disabled={!canSave}
+              />
+            </Suspense>
           )}
         </details>
       </div>

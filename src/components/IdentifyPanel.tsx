@@ -23,6 +23,7 @@ import { navigate, standHref } from '../navigation';
 import { positionKey } from './music/standBook';
 import { Jacket } from './records/Artwork';
 import { Button } from './ui/button';
+import { LiveStatus } from './ui/live-status';
 import { trackTranscription } from '../lib/analytics';
 import './identify.css';
 
@@ -452,6 +453,10 @@ export default function IdentifyPanel({ openScore }: Props) {
       : `${catalogTotal} SCORES · ON-DEVICE`;
 
   const catCode = primary ? extractCatalogLabel(primary) : 'OPUSLIN';
+  const matchMilestone = primary && snapshot.locked ? primary.id : '';
+  const matchAnnouncement = primary && snapshot.locked
+    ? `${ti('已识别')}：${primaryTitle(primary)}${composerName(primary.composer) ? ` — ${composerName(primary.composer)}` : ''}`
+    : '';
 
   return (
     <section className="id-page" aria-label={ti('听音识曲')}>
@@ -631,12 +636,16 @@ export default function IdentifyPanel({ openScore }: Props) {
         <PianoEarStrip pitches={activePitches} listening={running && snapshot.phase !== 'loading'} />
       </div>
 
+      {/* Dedicated match-transition live region: announces only initial lock & piece switches, silent on bar ticks */}
+      <LiveStatus srOnly milestone={matchMilestone}>
+        {matchAnnouncement}
+      </LiveStatus>
+
       {/* LOWER 3-COLUMN ARCHIVAL MUSEUM LEDGER — Fixed min-height on desktop (0px height jump across all states!) */}
       <section
         className="id-ledger id-hero-card"
         data-locked={snapshot.locked ? 'true' : 'false'}
         data-has-match={primary ? 'true' : 'false'}
-        aria-live="polite"
         aria-label={ti('已识别曲目')}
       >
         {/* Column 1: Framed Museum Edition Print */}

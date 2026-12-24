@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState, type CSSProperties, type ReactNode } from 'react';
 import { trackCatalogFilter, trackCatalogSearched } from '../../lib/analytics';
-import { ArrowUpRight, BookOpen, ChevronRight, Headphones, LoaderCircle, Pause, Play, Shuffle } from 'lucide-react';
+import { AlertCircle, ArrowUpRight, BookOpen, ChevronRight, Headphones, LoaderCircle, Pause, Play, Shuffle } from 'lucide-react';
 import { isChineseLocale, t, useLocale, type MessageKey } from '../../i18n';
 import { localizeCatalogText } from '../../../catalog/composerLocales';
 import { buildOrderedPlaylist, buildShuffledPlaylist } from '../../engine/playlist';
@@ -8,7 +8,9 @@ import { composerName } from '../../engine/presets';
 import { browseSubpath, composerHref, playlistHref } from '../../navigation';
 import { albums, toggleRecord, useRecords } from '../../store/recordPlayer';
 import type { OpenScore } from './types';
+import { Alert, AlertDescription } from '../ui/alert';
 import { Button } from '../ui/button';
+import { LiveStatus } from '../ui/live-status';
 import { Select, SelectOption } from '../ui/select';
 import { Jacket } from '../records/Artwork';
 import type { EditionArt } from '../records/coverDesign';
@@ -213,7 +215,7 @@ function Tools() {
 function Home({data, openScore}: {data: Catalogue; openScore: OpenScore}) {
   const locale = useLocale();
   const { playlists: featuredPlaylists, totalPlaylists } = useFeaturedPlaylists();
-  const { startingPlaylist, startPlaylist: playPresetPlaylist } = useCuratedPlaylistStarter(openScore);
+  const { startingPlaylist, startPlaylist: playPresetPlaylist, playlistError } = useCuratedPlaylistStarter(openScore);
 
   const composerCount = useMemo(
     () => new Set([...data.index.composers.keys(), ...data.pieces.map(p => p.composer)].map(canonicalComposer)).size,
@@ -250,6 +252,12 @@ function Home({data, openScore}: {data: Catalogue; openScore: OpenScore}) {
     </header>
     <section className="browse-playlists-section">
       <Heading href="/playlists" label={t('全部 {0} 个播放列表', totalPlaylists)}>{t('精选播放列表')}</Heading>
+      {Boolean(playlistError) && (
+        <Alert variant="destructive" className="mb-3">
+          <AlertCircle aria-hidden />
+          <AlertDescription>{t('播放列表加载失败。')}</AlertDescription>
+        </Alert>
+      )}
       <div className="browse-playlist-grid">
         {featuredPlaylists.map((playlist) => {
           const title = localizePlaylistText(playlist, 'title', locale);
@@ -461,17 +469,19 @@ function Browser({data, pathname, openScore}: {data: Catalogue; pathname: string
       path === 'themes' ? <Themes data={data} openScore={openScore}/> :
       sets ? <>
         {series(cycles.flatMap(([key]) => index.cycles.get(key) ?? []))}
-        <Heading href="/albums" label={t('全部作品集')}>{t('完整收录')} <small>{complete.length}</small></Heading>
+        <Heading href="/albums" label={t('全部作品集')}>{t('完整收录')} <small role="status" aria-live="polite" aria-atomic="true">{complete.length}</small></Heading>
         {filters}
         {series(complete.slice(0,count))}{more}
-        {!complete.length && <p role="status" className="set-notice">{t('暂无匹配作品集')}</p>}
+        <LiveStatus as="p" srOnly={complete.length > 0} className={!complete.length ? 'set-notice' : undefined}>
+          {!complete.length ? t('暂无匹配作品集') : ''}
+        </LiveStatus>
       </> :
       <>
         {first && lead && <Lead piece={first} note={t(lead[1])} openScore={openScore}/>}
         {!!related.length && <section><Heading href="/browse/sets">{t('整套听')}</Heading>{series(related)}</section>}
         <section>
           <div className="browse-heading">
-            <h2>{first ? t('更多{0}', title) : t('曲目列表')} <small>{others.length}</small></h2>
+            <h2>{first ? t('更多{0}', title) : t('曲目列表')} <small role="status" aria-live="polite" aria-atomic="true">{others.length}</small></h2>
             <div className="browse-list-actions">
               {playlistPieces.length > 1 && (
                 <>
@@ -499,7 +509,9 @@ function Browser({data, pathname, openScore}: {data: Catalogue; pathname: string
               openScore={openScore}
               playlist={{ list: playlistPieces, title: playlistLabel, href: playlistHref }}
             />)}</div>
-          {!others.length && <p role="status" className="set-notice">{t('暂无匹配的可听曲目')}</p>}
+          <LiveStatus as="p" srOnly={others.length > 0} className={!others.length ? 'set-notice' : undefined}>
+            {!others.length ? t('暂无匹配的可听曲目') : ''}
+          </LiveStatus>
           {more}
         </section>
         <Tools/>

@@ -128,6 +128,22 @@ describe('usePlaylistDiscovery hooks', () => {
     expect(onStart).toHaveBeenCalledTimes(1);
     expect(onError).toHaveBeenCalledTimes(1);
     expect(errResult.current.startingPlaylist).toBe('');
+    expect(errResult.current.playlistError).toBeInstanceOf(Error);
+
+    act(() => {
+      errResult.current.clearPlaylistError();
+    });
+    expect(errResult.current.playlistError).toBeNull();
+
+    // Verify omitting onError does not throw an unhandled rejection and still sets playlistError
+    clearPlaylistClientCache();
+    globalThis.fetch = vi.fn().mockRejectedValue(new Error('offline')) as typeof fetch;
+    const { result: defaultErrResult } = renderHook(() => useCuratedPlaylistStarter(openScore));
+    await act(async () => {
+      await defaultErrResult.current.startPlaylist('offline-playlist');
+    });
+    expect(defaultErrResult.current.playlistError).toBeInstanceOf(Error);
+    expect(defaultErrResult.current.startingPlaylist).toBe('');
   });
 
   it('useRandomLibraryStarter lazily loads indices, builds shuffled queue, and resets roaming state', async () => {

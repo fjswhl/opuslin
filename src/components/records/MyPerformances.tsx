@@ -13,6 +13,7 @@ import type { HistoryEntry } from '../../store/generationHistory';
 import { albums, clock, openRecording, seconds, useRecords } from '../../store/recordPlayer';
 import { FavoriteButton } from './Collection';
 import { Button } from '../ui/button';
+import { LiveStatus } from '../ui/live-status';
 import { Jacket, Vinyl } from './Artwork';
 
 export default function MyPerformances({
@@ -143,7 +144,11 @@ export default function MyPerformances({
         </div>
       )}
       <div className="shelf-heading">
-        <h2>{filtered.length === 1 ? t('1 部作品') : t('{0} 部作品', filtered.length)}</h2>
+        <h2>
+          <LiveStatus as="span">
+            {filtered.length === 1 ? t('1 部作品') : t('{0} 部作品', filtered.length)}
+          </LiveStatus>
+        </h2>
         {filtered.length > 0 && (
           <Button asChild variant="outline">
             <a href="/studio">
@@ -154,24 +159,32 @@ export default function MyPerformances({
         )}
       </div>
       {error && <p role="alert">{t('无法读写本机唱片，请检查浏览器存储设置。')}</p>}
-      {!filtered.length && (
-        <div className="empty-records">
-          <p>{search ? t('没有符合这些条件的曲谱。') : t('点曲目旁的爱心，把喜欢的作品收进这台设备。')}</p>
-          {!search && (
-            <div className="empty-actions">
-              <Button asChild>
-                <a href="/browse">{t('浏览曲库')}<ArrowUpRight /></a>
-              </Button>
-              <Button asChild variant="outline">
-                <a href="/transcribe"><AudioLines />{t('听音扒谱')}</a>
-              </Button>
-              <Button asChild variant="outline">
-                <a href="/studio"><Disc3 />{t('演奏室')}</a>
-              </Button>
-            </div>
-          )}
-        </div>
-      )}
+      {(() => {
+        const emptyMsg = search ? t('没有符合这些条件的曲谱。') : t('点曲目旁的爱心，把喜欢的作品收进这台设备。');
+        return (
+          <>
+            <LiveStatus srOnly>{!filtered.length ? emptyMsg : ''}</LiveStatus>
+            {!filtered.length && (
+              <div className="empty-records">
+                <p>{emptyMsg}</p>
+                {!search && (
+                  <div className="empty-actions">
+                    <Button asChild>
+                      <a href="/browse">{t('浏览曲库')}<ArrowUpRight /></a>
+                    </Button>
+                    <Button asChild variant="outline">
+                      <a href="/transcribe"><AudioLines />{t('听音扒谱')}</a>
+                    </Button>
+                    <Button asChild variant="outline">
+                      <a href="/studio"><Disc3 />{t('演奏室')}</a>
+                    </Button>
+                  </div>
+                )}
+              </div>
+            )}
+          </>
+        );
+      })()}
       <div className="music-shelf">
         {filtered.map((g) => {
           const album = g.id ? index?.byScore.get(g.id) : undefined;
