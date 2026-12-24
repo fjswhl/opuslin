@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState, type CSSProperties, type ReactNode } from 'react';
+import { useEffect, useMemo, type CSSProperties, type ReactNode } from 'react';
 import { trackCatalogFilter, trackCatalogSearched } from '../../lib/analytics';
 import { ArrowUpRight, BookOpen, ChevronRight, Headphones, LoaderCircle, Pause, Play, Shuffle } from 'lucide-react';
 import { isChineseLocale, t, useLocale, type MessageKey } from '../../i18n';

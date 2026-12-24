@@ -45,7 +45,7 @@ import {
   OPUSLIN_V6_WINDOW_LEN,
   type OpuslinV6RawResult,
 } from './opuslinPerformerV6';
-import type { ModelScore, Performance, Progress } from './types';
+import type { ModelScore, Progress } from './types';
 
 export const MAGIC_ORV6 = 0x3656524f; // "ORV6"
 const WINDOW_LEN = OPUSLIN_V6_WINDOW_LEN; // 1024
