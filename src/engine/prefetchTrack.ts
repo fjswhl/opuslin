@@ -6,7 +6,7 @@ import { useStudioStore } from '../store/useStudioStore';
 
 export async function prefetchNextTrack(nextTrackId: string, signal: AbortSignal): Promise<void> {
   try {
-    if (signal.aborted || useStudioStore.getState().busy || useStudioStore.getState().liveActive) return;
+    if (signal.aborted || useStudioStore.getState().busy) return;
     const preset = await getPreset(nextTrackId);
     if (signal.aborted) return;
     const input = await loadPresetSource(preset, signal);

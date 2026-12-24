@@ -13,6 +13,7 @@ import { Label } from '@/components/ui/label';
 import { Progress } from '@/components/ui/progress';
 import { Select, SelectOption } from '@/components/ui/select';
 import { Slider } from '@/components/ui/slider';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Textarea } from '@/components/ui/textarea';
 import { expectNoA11yViolations } from '../helpers/a11y';
 
@@ -307,5 +308,65 @@ describe('Pianora design system components & WCAG 2.2 accessibility', () => {
     clickSpy.mockClear();
     await user.click(button);
     expect(clickSpy).not.toHaveBeenCalled();
+  });
+
+  it('supports keyboard navigation, disabled skipping, and WCAG tab semantics on shared Tabs', async () => {
+    const user = userEvent.setup();
+
+    function ControlledTabs() {
+      const [tab, setTab] = useState('sheet');
+      return (
+        <Tabs value={tab} onValueChange={setTab}>
+          <TabsList className="seg seg-sm" aria-label="Preview views">
+            <TabsTrigger value="sheet">Sheet</TabsTrigger>
+            <TabsTrigger value="midi" disabled>
+              MIDI
+            </TabsTrigger>
+            <TabsTrigger value="roll">Piano Roll</TabsTrigger>
+          </TabsList>
+          <TabsContent value="sheet">Sheet preview content</TabsContent>
+          <TabsContent value="midi">MIDI preview content</TabsContent>
+          <TabsContent value="roll">Piano roll preview content</TabsContent>
+        </Tabs>
+      );
+    }
+
+    const { container } = render(<ControlledTabs />);
+    const tablist = screen.getByRole('tablist', { name: 'Preview views' });
+    expect(tablist).toHaveAttribute('data-slot', 'tabs-list');
+
+    const sheetTab = screen.getByRole('tab', { name: 'Sheet' });
+    const midiTab = screen.getByRole('tab', { name: 'MIDI' });
+    const rollTab = screen.getByRole('tab', { name: 'Piano Roll' });
+
+    expect(sheetTab).toHaveAttribute('aria-selected', 'true');
+    expect(sheetTab).not.toHaveAttribute('aria-pressed');
+    expect(sheetTab).toHaveAttribute('aria-controls');
+    expect(midiTab).toBeDisabled();
+    expect(rollTab).toHaveAttribute('aria-selected', 'false');
+    expect(screen.getByRole('tabpanel')).toHaveTextContent('Sheet preview content');
+
+    // ArrowRight skips disabled MIDI tab and activates Piano Roll
+    sheetTab.focus();
+    await user.keyboard('{ArrowRight}');
+    expect(rollTab).toHaveAttribute('aria-selected', 'true');
+    expect(rollTab).toHaveFocus();
+    expect(screen.getByRole('tabpanel')).toHaveTextContent('Piano roll preview content');
+
+    // Home returns to first tab; End moves to last tab
+    await user.keyboard('{Home}');
+    expect(sheetTab).toHaveAttribute('aria-selected', 'true');
+    expect(sheetTab).toHaveFocus();
+
+    await user.keyboard('{End}');
+    expect(rollTab).toHaveAttribute('aria-selected', 'true');
+    expect(rollTab).toHaveFocus();
+
+    // ArrowLeft returns to Sheet
+    await user.keyboard('{ArrowLeft}');
+    expect(sheetTab).toHaveAttribute('aria-selected', 'true');
+    expect(sheetTab).toHaveFocus();
+
+    await expectNoA11yViolations(container);
   });
 });

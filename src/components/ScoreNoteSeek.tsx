@@ -4,7 +4,7 @@ import type { SheetLoader } from '../engine/sheetLayout';
 import { memo, useId, useMemo, type KeyboardEvent } from 'react';
 import { atTime, barOccurrence, followTimeline, type FollowScore } from '../engine/followScore';
 import { pianoPlayer } from '../engine/instances';
-import { getLiveSession, useStudioStore } from '../store/useStudioStore';
+import { useStudioStore } from '../store/useStudioStore';
 import { t, useLocale } from '../i18n';
 
 // A mastered recording supplies the same score clock as the editor, but
@@ -25,37 +25,29 @@ export function useScoreTimeline(score: FollowScore | undefined, recording?: Rec
   const track = useStudioStore((s) => s.activeTrack);
   const take = useStudioStore((s) => s.takes.find((item) => item.id === s.activeTakeId));
   const duration = useStudioStore((s) => s.scoreDuration);
-  const liveActive = useStudioStore(s => s.liveActive);
-  const liveStatus = useStudioStore(s => s.liveStatus);
   const timeline = useMemo(() => {
     if (!score) return [];
     if (recording) return followTimeline(score, recording.midi, recording.notes, recording.duration);
     if (!midi) return [];
-    const live = liveActive && getLiveSession();
-    if (live) return followTimeline(score, midi, live.committedNotes, live.getBufferHeadTime());
     if (!take || track === 'score') return followTimeline(score, midi, [], duration);
-    return track === 'pianoflow_raw'
-      ? followTimeline(score, midi, take.rawNotes, take.rawDuration)
-      : followTimeline(score, midi, take.scoreClock ?? take.restoredNotes, take.restoredDuration);
-  }, [score, midi, take, track, duration, liveActive, liveStatus, recording]);
+    return followTimeline(score, midi, take.scoreClock ?? take.restoredNotes, take.restoredDuration);
+  }, [score, midi, take, track, duration, recording]);
   return useMemo(() => {
     // Each printed bar has one set of hit areas, but can have several performed occurrences.
     const rows = new Map<number, Map<FollowScore['measures'][number], number[]>>();
-    if (recording || !liveActive) {
-      timeline.forEach(({ bar, cues }, index) => {
-        if (!cues.some((cue, i) => cue.right > cue.left && !bar.anchors?.[i]?.rest)) return;
-        let row = rows.get(bar.row);
-        if (!row) {
-          row = new Map();
-          rows.set(bar.row, row);
-        }
-        const occurrences = row.get(bar);
-        if (occurrences) occurrences.push(index);
-        else row.set(bar, [index]);
-      });
-    }
+    timeline.forEach(({ bar, cues }, index) => {
+      if (!cues.some((cue, i) => cue.right > cue.left && !bar.anchors?.[i]?.rest)) return;
+      let row = rows.get(bar.row);
+      if (!row) {
+        row = new Map();
+        rows.set(bar.row, row);
+      }
+      const occurrences = row.get(bar);
+      if (occurrences) occurrences.push(index);
+      else row.set(bar, [index]);
+    });
     return { timeline, rows, recording };
-  }, [timeline, liveActive, recording]);
+  }, [timeline, recording]);
 }
 
 function noteKey(event: KeyboardEvent<SVGRectElement>, seek: () => void) {

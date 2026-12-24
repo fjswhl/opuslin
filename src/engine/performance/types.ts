@@ -1,24 +1,17 @@
 import type { Note } from '@tonejs/midi/dist/Note';
 import type { SimpleNote } from '../arpeggio';
 
-export const defaultModel = 'rubato';
+export const defaultModel = 'rubato' as const;
 export const modelNames = {
   rubato: 'OpuslinRubato',
-  virtuosonet: 'VirtuosoNet',
-  pianoflow: 'PianoFlow',
-  pianist: 'Pianist Transformer',
-  dexter: 'DExter',
-};
-export const takeModelNames = { ...modelNames, midi: 'MIDI' };
-export type LocalModel = Exclude<keyof typeof modelNames, 'pianoflow'>;
+} as const;
+export const takeModelNames = { ...modelNames, midi: 'MIDI' } as const;
+export type LocalModel = keyof typeof modelNames;
 export const modelDownloadMiB: Record<LocalModel, number> = {
   rubato: 42,
-  virtuosonet: 45,
-  pianist: 97,
-  dexter: 204,
 };
 export const supportsLiveInterpretation = (model?: keyof typeof takeModelNames) =>
-  model === 'rubato' || model === 'virtuosonet';
+  model === 'rubato';
 // Keyed by the actual attack. Two voices can play the same pitch at the
 // same tick with different marks. Quarter positions are on the unfolded score.
 export type PerformanceMarks = Map<Note, ScoreMark>;
@@ -91,7 +84,6 @@ export interface RenderRequest {
   model: LocalModel;
   score: ModelScore;
   seed: number;
-  dexSteps: number;
   styleId?: number;
   cfgScale?: number;
   stream?: boolean;

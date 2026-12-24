@@ -39,13 +39,11 @@ const SF3_PREDECODE_MAX_BYTES = 8 * 1024 * 1024;
 // - Seg 1: 12 * 1024 = 12,288 frames (~0.256 s @ 48 kHz)
 // - Seg 2: 24 * 1024 = 24,576 frames (~0.512 s @ 48 kHz)
 // - Seg 3+: 72 * 1024 = 73,728 frames (~1.536 s @ 48 kHz -> ~2-3 segments = 3.5-4.5 s ahead!)
-// - Live Conductor: 12 * 1024 = 12,288 frames (~0.256 s) for fast tempo/note responsiveness.
 const STARTUP_SEG_CONV_BLOCKS_COMPACT = 6;
 const STARTUP_SEG_CONV_BLOCKS_DESKTOP = 8;
 const RAMP1_SEG_CONV_BLOCKS = 16;
 const RAMP2_SEG_CONV_BLOCKS = 32;
 const STEADY_SEG_CONV_BLOCKS = 72;
-const LIVE_SEG_CONV_BLOCKS = 12;
 
 interface PedalEvent {
   time: number;
@@ -56,7 +54,7 @@ interface PendingNoteOff {
   offSec: number;
   ch: number;
   pitch: number;
-  token: number;
+  released: boolean;
   symp: boolean;
   unaCorda: boolean;
 }
@@ -108,7 +106,6 @@ type PlayMsg = {
   type: 'play';
   generation: number;
   offsetSec: number;
-  liveStream: boolean;
   targetSongSec: number;
 };
 
@@ -116,11 +113,6 @@ type RenderUntilMsg = {
   type: 'renderUntil';
   generation: number;
   targetSongSec: number;
-};
-
-type FinishLiveMsg = {
-  type: 'finishLiveStream';
-  finalDuration: number;
 };
 
 type StopMsg = { type: 'stop'; generation: number };
@@ -135,7 +127,6 @@ type MainInMsg =
   | HotReplaceMsg
   | PlayMsg
   | RenderUntilMsg
-  | FinishLiveMsg
   | StopMsg
   | ResonanceMsg;
 
@@ -162,7 +153,6 @@ let pedalEvents: PedalEvent[] = [];
 let duration = 0;
 
 let playing = false;
-let liveStream = false;
 let generation = 0;
 let segSeq = 0;
 let songSec = 0;
@@ -171,10 +161,9 @@ let lastScheduledSec = -1;
 let nextIdx = 0;
 let nextPedalIdx = 0;
 let pendingOffs: PendingNoteOff[] = [];
-const activeNoteToken = new Int32Array(16 * 128);
+const activePianoOff: Array<PendingNoteOff | null> = new Array(128).fill(null);
 const lastKeyStrikeSec = new Float64Array(128).fill(-10);
 const keyRepeatRun = new Uint8Array(128);
-let noteTokenSeq = 1;
 let pumpScheduled = false;
 
 const blkL = new Float32Array(BLOCK_SIZE);
@@ -257,26 +246,37 @@ function triggerNote(n: SimpleNote, resumed: boolean, blockTime: number) {
     channelPrograms[ch] = prog;
   }
 
-  const slotIdx = (ch & 15) * 128 + pitch;
-  const token = ++noteTokenSeq;
-  activeNoteToken[slotIdx] = token;
+  // For solo piano, re-striking a still-active key cleanly releases its prior strike first
+  // (physical string re-damping + strict 1:1 FIFO noteOn/noteOff pairing in SpessaSynth,
+  // completely preventing zombie voice leaks, comb-filter buildup, and hard voice-steal pops!).
+  if (!activeMultiChannel) {
+    const prev = activePianoOff[pitch];
+    if (prev && !prev.released) {
+      prev.released = true;
+      synth.noteOff(prev.ch, pitch);
+      if (prev.symp) symp?.noteOff(pitch, prev.unaCorda);
+      activePianoOff[pitch] = null;
+    }
+  }
+
   synth.noteOn(ch, pitch, vel);
 
   const useSymp = !isDrum && (!activeMultiChannel || prog < 8);
   if (useSymp) symp?.noteOn(pitch, vel, isUnaCorda);
 
-  insertNoteOff({
+  const offEv: PendingNoteOff = {
     offSec: blockTime + dur,
     ch,
     pitch,
-    token,
+    released: false,
     symp: useSymp,
     unaCorda: isUnaCorda,
-  });
+  };
+  if (!activeMultiChannel) activePianoOff[pitch] = offEv;
+  insertNoteOff(offEv);
 }
 
 function nextSegmentConvBlocks(): number {
-  if (liveStream) return LIVE_SEG_CONV_BLOCKS;
   if (segSeq === 0) return compactDevice ? STARTUP_SEG_CONV_BLOCKS_COMPACT : STARTUP_SEG_CONV_BLOCKS_DESKTOP;
   if (segSeq === 1) return RAMP1_SEG_CONV_BLOCKS;
   if (segSeq === 2) return RAMP2_SEG_CONV_BLOCKS;
@@ -299,14 +299,17 @@ function renderOneSegment(): void {
     for (let b = 0; b < BLOCKS_PER_CONV; b++) {
       const blockEnd = songSec + blockDur;
 
-      // 1. Sample-accurate note-offs (token-guarded)
+      // 1. Sample-accurate note-offs (strict 1:1 paired with noteOn — zero leaked voices)
       let offCount = 0;
       while (offCount < pendingOffs.length && pendingOffs[offCount].offSec <= blockEnd) {
         const ev = pendingOffs[offCount++];
-        const slotIdx = (ev.ch & 15) * 128 + ev.pitch;
-        if (activeNoteToken[slotIdx] === ev.token) {
+        if (!ev.released) {
+          ev.released = true;
           synth.noteOff(ev.ch, ev.pitch);
           if (ev.symp) symp?.noteOff(ev.pitch, ev.unaCorda);
+          if (!activeMultiChannel && activePianoOff[ev.pitch] === ev) {
+            activePianoOff[ev.pitch] = null;
+          }
         }
       }
       if (offCount > 0) pendingOffs.splice(0, offCount);
@@ -357,7 +360,7 @@ function renderOneSegment(): void {
   }
 
   let ended = false;
-  if (!liveStream && songSec >= endHorizon) {
+  if (songSec >= endHorizon) {
     ended = true;
     playing = false;
     // Gentle 10 ms cosine fade-out on final segment so piece end is strictly click-free
@@ -417,8 +420,9 @@ self.onmessage = async (event: MessageEvent<MainInMsg>) => {
     });
     await synth.ready;
     synth.setSystemParameter('effectsEnabled', false);
-    // 128 voices = 64 stereo piano notes on mobile/iPad (prevents voice-steal clicks on pedaled passages!)
-    synth.setSystemParameter('voiceCap', compactDevice ? 128 : 200);
+    // Generous voice headroom (224 mobile / 384 desktop) prevents zero-fade hard voice-stealing
+    // pops on dense, pedaled virtuoso passages (idle voice slots cost zero CPU).
+    synth.setSystemParameter('voiceCap', compactDevice ? 224 : 384);
     symp = new SympatheticResonanceEngine(sr, compactDevice ? 24 : 36);
     hallConv = new WorkerHallConvolver(sr);
     limiter = new WorkerMasterLimiter(sr);
@@ -445,7 +449,13 @@ self.onmessage = async (event: MessageEvent<MainInMsg>) => {
       const isCompactPcm = !msg.multiChannel && msg.buffer.byteLength <= SF3_PREDECODE_MAX_BYTES;
       if (isCompactPcm) {
         for (const s of bank.samples) {
-          if (s.isCompressed) s.getAudioData();
+          const pcm = s.getAudioData();
+          // De-click SF3 Ogg-Vorbis priming DC/step offsets at sample 0 (0.67 ms half-cosine)
+          if (pcm.length >= 32 && Math.abs(pcm[0]) > 0.0003) {
+            for (let i = 0; i < 32; i++) {
+              pcm[i] *= 0.5 * (1 - Math.cos((Math.PI * i) / 32));
+            }
+          }
         }
       }
       synth.soundBankManager.addSoundBank(bank, 'main', 0);
@@ -540,12 +550,6 @@ self.onmessage = async (event: MessageEvent<MainInMsg>) => {
     return;
   }
 
-  if (msg.type === 'finishLiveStream') {
-    liveStream = false;
-    duration = Math.max(songSec + 0.2, msg.finalDuration);
-    return;
-  }
-
   if (msg.type === 'setResonance') {
     resonanceAmount = Math.max(0, Math.min(1.2, msg.amount));
     return;
@@ -555,9 +559,8 @@ self.onmessage = async (event: MessageEvent<MainInMsg>) => {
     if (msg.generation >= generation) {
       generation = msg.generation;
       playing = false;
-      liveStream = false;
       pendingOffs = [];
-      activeNoteToken.fill(0);
+      activePianoOff.fill(null);
       synth?.stopAll(true);
       symp?.reset();
       hallConv?.reset();
@@ -581,9 +584,8 @@ self.onmessage = async (event: MessageEvent<MainInMsg>) => {
     generation = msg.generation;
     segSeq = 0;
     playing = true;
-    liveStream = Boolean(msg.liveStream);
     pendingOffs = [];
-    activeNoteToken.fill(0);
+    activePianoOff.fill(null);
     lastKeyStrikeSec.fill(-10);
     keyRepeatRun.fill(0);
     synth.stopAll(true);

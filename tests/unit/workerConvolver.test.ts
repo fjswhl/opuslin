@@ -122,25 +122,41 @@ describe('WorkerHallConvolver (NUPOLA)', () => {
 });
 
 describe('WorkerMasterLimiter', () => {
-  it('passes quiet blocks linearly via fast-path and limits loud peaks safely', () => {
+  it('passes quiet blocks linearly after 3 ms lookahead and brickwall-limits loud bursts smoothly', () => {
     const limiter = new WorkerMasterLimiter(48000);
     const mon = Math.pow(10, 2.5 / 20);
-    const outCeil = 0.96;
+    const delay = limiter.latencySamples;
+    expect(delay).toBe(144);
 
-    const quietL = new Float32Array(256).fill(0.05);
-    const quietR = new Float32Array(256).fill(-0.05);
-    limiter.processInPlace(quietL, quietR, 0, 256);
-    for (let i = 0; i < 256; i++) {
-      expect(quietL[i]).toBeCloseTo(0.05 * mon * outCeil, 5);
-      expect(quietR[i]).toBeCloseTo(-0.05 * mon * outCeil, 5);
+    // Quiet constant block: after 144-sample lookahead warm-up, signal passes bit-linearly!
+    const quietL = new Float32Array(512).fill(0.05);
+    const quietR = new Float32Array(512).fill(-0.05);
+    limiter.processInPlace(quietL, quietR, 0, 512);
+    for (let i = delay; i < 512; i++) {
+      expect(quietL[i]).toBeCloseTo(0.05 * mon, 5);
+      expect(quietR[i]).toBeCloseTo(-0.05 * mon, 5);
     }
 
-    const loudL = new Float32Array(512).fill(2.5);
-    const loudR = new Float32Array(512).fill(-2.5);
-    limiter.processInPlace(loudL, loudR, 0, 512);
-    for (let i = 0; i < 512; i++) {
-      expect(Math.abs(loudL[i])).toBeLessThanOrEqual(0.97);
-      expect(Math.abs(loudR[i])).toBeLessThanOrEqual(0.97);
+    // Sudden fortissimo burst from silence -> 2.5 (+8 dBFS): lookahead catches peak BEFORE exit
+    // with strictly bounded output <= 0.95 and zero step-click discontinuities!
+    limiter.reset();
+    const n = 1024;
+    const loudL = new Float32Array(n);
+    const loudR = new Float32Array(n);
+    for (let i = 200; i < n; i++) {
+      const s = 2.5 * Math.sin((2 * Math.PI * 440 * (i - 200)) / 48000);
+      loudL[i] = s;
+      loudR[i] = -s;
     }
+    limiter.processInPlace(loudL, loudR, 0, n);
+    let maxPeak = 0;
+    let maxJump = 0;
+    for (let i = 1; i < n; i++) {
+      maxPeak = Math.max(maxPeak, Math.abs(loudL[i]), Math.abs(loudR[i]));
+      maxJump = Math.max(maxJump, Math.abs(loudL[i] - loudL[i - 1]));
+    }
+    expect(maxPeak).toBeLessThanOrEqual(0.95);
+    // Smooth 440 Hz sinusoid at amplitude 0.88 has max sample step ~0.051 -> no click spike!
+    expect(maxJump).toBeLessThan(0.12);
   });
 });

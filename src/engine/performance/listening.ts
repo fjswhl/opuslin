@@ -38,8 +38,8 @@ export async function performForListening(
   _edition?: ListeningTakes, options?: ListeningOptions,
 ) {
   const model = options?.model ?? defaultModel;
-  const styleId = model === 'rubato' ? (options?.styleId ?? DEFAULT_RUBATO_STYLE_ID) : undefined;
-  const cfgScale = model === 'rubato' ? (options?.cfgScale ?? DEFAULT_RUBATO_CFG) : undefined;
+  const styleId = options?.styleId ?? DEFAULT_RUBATO_STYLE_ID;
+  const cfgScale = options?.cfgScale ?? DEFAULT_RUBATO_CFG;
   const seed = options?.seed ?? randomListeningSeed();
   signal.throwIfAborted();
   const composer = typeof source === 'string'
@@ -48,7 +48,7 @@ export async function performForListening(
   const { modelScore, renderLocal } = await import('./client');
   const score = modelScore(midi, composer, marks ?? imported?.performanceMarks);
   const result = await renderLocal({
-    model, score, seed, dexSteps: 32, styleId, cfgScale, background: options?.background,
+    model, score, seed, styleId, cfgScale, background: options?.background,
   }, progress, signal, true, options?.onPartial
     ? (partial, doneW, totalW, readyNotes) => {
         if (partial.notes.length === score.notes.length) {

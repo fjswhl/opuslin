@@ -457,7 +457,7 @@
   .featured-record { height: clamp(256px, 36dvh, 304px); }
   .shelf-heading { margin: 13px 0 12px; }
   .shelf-heading :is(h1, h2) { font-size: 1.3125rem; }
-  .shell { --player-h: 78px; }
+  :root { --player-h: 78px; }
   .featured-intro h1 { font-size: clamp(2.25rem, 1.15rem + 2.3vw, 3.25rem); margin: 14px 0 7px; }
   .featured-intro > .album-actions { margin-top: 25px; }
 }
@@ -497,7 +497,8 @@
 }
 
 @media (max-width: 760px) {
-  .shell { --edge: 18px; --player-h: 98px; }
+  :root { --player-h: 98px; }
+  .shell { --edge: 18px; }
   .record-header { min-height: 66px; gap: 0; }
   .record-header nav { margin-left: 15px; gap: 1px; }
   .record-header nav a { font-size: 13px; padding: 0 8px; }
@@ -686,7 +687,6 @@
 
 /* Keep the score within reach when a session has many takes. */
 .studio-session + .recent-generations, .my-performances .recent-generations { margin: 20px 0 0; }
-.listening-desk .playback-conductor { margin: 16px 0 0; }
 .record-shelves {
   display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(335px, 1fr); align-items: start;
   gap: clamp(20px, 4vw, 64px);

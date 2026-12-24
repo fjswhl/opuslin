@@ -11,7 +11,6 @@ const chunkSize = 2 * 1024 * 1024;
 const hash = (algorithm, data) => createHash(algorithm).update(data).digest('hex');
 const runtime = '/ort/ort-wasm-simd-threaded.jsep.wasm';
 const assets = [
-  releases.model,
   releases.transcriber,
   releases.transcriberMedium,
   releases.transkunBackbone,

@@ -31,6 +31,19 @@ function getAbbeyCal(name: string) {
   return idx >= 0 && idx < ABBEY_CAL.length ? ABBEY_CAL[idx] : undefined;
 }
 
+const MIN_CLICK_FREE_ATTACK_TC = -10400; // ~2.46 ms: guarantees startsAtPeak=false (zero sample-0 click) while preserving crisp hammer transient
+
+function ensureClickFreeAttack(generators: Generator[], globalAttack: number | undefined) {
+  const existing = generators.find((g) => g.type === GeneratorTypes.attackVolEnv);
+  if (existing) {
+    if (existing.value < MIN_CLICK_FREE_ATTACK_TC) existing.value = MIN_CLICK_FREE_ATTACK_TC;
+    return;
+  }
+  if (globalAttack === undefined || globalAttack < MIN_CLICK_FREE_ATTACK_TC) {
+    generators.push(new Generator(GeneratorTypes.attackVolEnv, MIN_CLICK_FREE_ATTACK_TC));
+  }
+}
+
 function addAttenuation(generators: Generator[], globalAtten: number, db: number) {
   const add = Math.round(db * 10);
   if (add <= 0) return;
@@ -63,6 +76,15 @@ export function smoothPianoSoundBank(bank: BasicSoundBank): number {
       const inst = pz.instrument;
       if (!inst || visitedInsts.has(inst)) continue;
       visitedInsts.add(inst);
+
+      // Guarantee click-free volume-envelope onset across every piano zone (including
+      // lazily-decoded SF3 Ogg-Vorbis samples that can have non-zero priming at sample 0).
+      const globalAttack = inst.globalZone.generators.find(
+        (g) => g.type === GeneratorTypes.attackVolEnv,
+      )?.value;
+      for (const iz of inst.zones) {
+        if (iz.sample) ensureClickFreeAttack(iz.generators, globalAttack);
+      }
 
       // Group instrument zones sharing the exact same sample & keyRange
       const groups = new Map<string, typeof inst.zones>();

@@ -21,7 +21,7 @@ export interface HistoryEntry {
 }
 
 type Session = Pick<StudioState, 'writtenChords' | 'scoreNotes' | 'scoreDuration' |
-  'rawAnnotations' | 'midiNotation' | 'totalBars' | 'arpMs' | 'cues' | 'cfmSteps' | 'stepFactor' | 'dexSteps'> & {
+  'rawAnnotations' | 'midiNotation' | 'totalBars' | 'arpMs'> & {
   staves?: [string,number][];
   holds?: WrittenHold[];
   ornaments?: StudioState['ornaments'];
@@ -97,7 +97,7 @@ export async function rememberGeneration(state: StudioState, takes: TakeRecord[]
     pieceId:state.pieceId, performanceTitle: title, performanceSource: state.performanceSource, score: state.scoreMidi.toJSON(),
     ornaments: state.ornaments, writtenChords: state.writtenChords, scoreNotes: state.scoreNotes, scoreDuration: state.scoreDuration,
     rawAnnotations: state.rawAnnotations, midiNotation: state.midiNotation, totalBars: state.totalBars,
-    arpMs: state.arpMs, cues: state.cues, cfmSteps: state.cfmSteps, stepFactor: state.stepFactor, dexSteps: state.dexSteps,
+    arpMs: state.arpMs,
     takes: takes.map(item => ({ ...item, label: display(item.label), subtitle: display(item.subtitle) })),
     activeTakeId: take.id,
     stages: Object.fromEntries(Object.entries(state.stages).map(([key, stage]) =>
@@ -147,7 +147,7 @@ export async function recoverNotation(bytes: Uint8Array, title: string) {
     const midi = new Midi();
     midi.fromJSON(session.score);
     const take = session.takes.find(take => {
-      const candidate = finalTakeMidi(take, midi.header);
+      const candidate = finalTakeMidi(take);
       return candidate.length === bytes.length && candidate.every((v, i) => v === bytes[i]);
     });
     if (!take) continue;

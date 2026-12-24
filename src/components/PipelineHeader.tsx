@@ -10,7 +10,7 @@ import { fmtTime, useStudioStore, type TakeRecord, type TrackKey } from '../stor
 const STAGE_META = [
   { key: 'st1' as const, get name() { return t("准备乐谱"); } },
   { key: 'st2' as const, get name() { return t("装饰音提取"); } },
-  { key: 'st3' as const, name: 'PianoFlow AI' },
+  { key: 'st3' as const, name: 'OpuslinRubato' },
   { key: 'st4' as const, get name() { return t("符号精准还原"); } },
   { key: 'st5' as const, get name() { return t("音乐厅三角钢琴"); } },
 ];
@@ -38,10 +38,9 @@ export function GenerationRecord() {
 export const takeLetter = (index: number) => String.fromCharCode(65 + (index % 26));
 
 function TakeCard({ take, index, checked, select }: { take: TakeRecord; index: number; checked: boolean; select: () => void }) {
-  const live = useStudioStore(s => s.liveActive);
   const character = useMemo(() => takeCharacter(take.restoredNotes), [take.restoredNotes]);
   return (
-    <button disabled={live} aria-pressed={checked} className="take-card" onClick={select}
+    <button aria-pressed={checked} className="take-card" onClick={select}
       title={`${display(take.label)} · ${display(take.subtitle)}`}>
       <span className="take-letter" aria-hidden="true">{takeLetter(index)}</span>
       <b>{t("版本 {0}", takeLetter(index))}</b>
@@ -79,7 +78,6 @@ export function TakeRail({ onMore, compact = false }: { onMore: () => void; comp
 export function TrackSwitch() {
   const take = useStudioStore((s) => s.takes.find(item => item.id === s.activeTakeId));
   const track = useStudioStore((s) => s.activeTrack);
-  const live = useStudioStore(s => s.liveActive);
   const selectTrack = useStudioStore((s) => s.selectTrack);
   if (take?.finalMidi) return null;
   const tracks: { key: TrackKey; name: string }[] = [
@@ -91,7 +89,6 @@ export function TrackSwitch() {
       {tracks.map((item) => (
         <button
           key={item.key}
-          disabled={live}
           aria-pressed={item.key === 'final_restored' ? track !== 'score' : track === 'score'}
           onClick={() => selectTrack(item.key)}
         >

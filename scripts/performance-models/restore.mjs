@@ -13,7 +13,7 @@ const temp = await mkdtemp(join(tmpdir(), 'pianora-performance-'));
 const release = 'performance-models-v1';
 await mkdir(target, { recursive: true });
 try {
-  for (const model of ['rubato', 'pianist', 'dexter', 'virtuosonet']) {
+  for (const model of ['rubato']) {
     const files = Object.entries(graphs)
       .filter(([name]) => name.startsWith(model + '-') || name === model + '_wg' || name === model + '_ornaments')
       .flatMap(([name, graph]) => graph.parts.map((hash) => ({ name: name + '-' + hash + '.pack', hash })));

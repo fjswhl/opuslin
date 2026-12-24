@@ -187,7 +187,6 @@ export async function prewarmRubatoWorker() {
 
 // Keep a lightweight persistent worker for OpuslinRubato so style switches and
 // consecutive pieces skip WASM/ONNX cold starts; reclaim automatically after 60 s idle.
-// Heavy models still terminate immediately after completion to release memory.
 export type PartialPerformanceCallback = (
   output: Performance & { backend: Backend },
   doneWindows: number,
@@ -204,16 +203,15 @@ function runWorker(
 ): Promise<Performance> {
   return new Promise((resolve, reject) => {
     signal.throwIfAborted();
-    const reusable = request.model === 'rubato';
     let slot: WarmSlot | null = null;
     let worker: Worker;
 
     const run = async () => {
-      if (reusable && warmRubato?.backend === backend && warmRubato.draining) {
+      if (warmRubato?.backend === backend && warmRubato.draining) {
         await warmRubato.draining.catch(() => {});
         if (signal.aborted) return reject(signal.reason);
       }
-      if (reusable && warmRubato?.backend === backend && !warmRubato.busy) {
+      if (warmRubato?.backend === backend && !warmRubato.busy) {
         slot = warmRubato;
         if (slot.idleTimer !== null) {
           clearTimeout(slot.idleTimer);
@@ -222,9 +220,9 @@ function runWorker(
         slot.busy = true;
         worker = slot.worker;
       } else {
-        if (reusable && warmRubato && !warmRubato.busy) disposeWarmRubato(warmRubato);
+        if (warmRubato && !warmRubato.busy) disposeWarmRubato(warmRubato);
         worker = new Worker(new URL('./worker.ts', import.meta.url), { type: 'module' });
-        if (reusable && !warmRubato) {
+        if (!warmRubato) {
           slot = { worker, backend, busy: true, prewarming: false, idleTimer: null };
           warmRubato = slot;
         }
@@ -237,7 +235,6 @@ function runWorker(
       const isStreaming = Boolean(onPartial) || Boolean(request.stream);
       if (
         !isStreaming &&
-        request.model === 'rubato' &&
         backend === 'WASM' &&
         request.score.notes.length > 1024 &&
         typeof MessageChannel !== 'undefined' &&
@@ -348,22 +345,20 @@ export async function renderLocal(
   preferGPU = true,
   onPartial?: PartialPerformanceCallback,
 ): Promise<Performance & { backend: Backend }> {
-  const ornReady =
-    request.model === 'rubato' ? import('./ornamentNetV5').then((m) => m.ensureOrnamentNetV5()).catch(() => null) : null;
+  const ornReady = import('./ornamentNetV5').then((m) => m.ensureOrnamentNetV5()).catch(() => null);
   const forwardPartial = (backend: Backend) =>
     onPartial
       ? (out: Performance, doneW: number, totalW: number, readyNotes: number) => {
           const emit = () => {
             if (!signal.aborted) onPartial({ ...out, backend }, doneW, totalW, readyNotes);
           };
-          if (ornReady) void ornReady.then(emit);
-          else emit();
+          void ornReady.then(emit);
         }
       : undefined;
-  if (preferGPU && (request.model === 'rubato' || request.model === 'dexter') && 'gpu' in navigator && navigator.gpu) {
+  if (preferGPU && 'gpu' in navigator && navigator.gpu) {
     try {
       const output = await runWorker(request, 'WebGPU', progress, signal, forwardPartial('WebGPU'));
-      if (ornReady) await ornReady;
+      await ornReady;
       return { ...output, backend: 'WebGPU' };
     } catch (error) {
       signal.throwIfAborted();
@@ -372,6 +367,6 @@ export async function renderLocal(
     }
   }
   const output = await runWorker(request, 'WASM', progress, signal, forwardPartial('WASM'));
-  if (ornReady) await ornReady;
+  await ornReady;
   return { ...output, backend: 'WASM' };
 }

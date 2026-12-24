@@ -12,7 +12,7 @@ export function RecentGenerations({ hasSession, search = '' }: { hasSession: boo
   const [failed, setFailed] = useState(false);
   const [open, setOpen] = useState(!hasSession);
   const locale = useLocale();
-  const disabled = useStudioStore((s) => s.busy || s.exportingWav || s.liveActive);
+  const disabled = useStudioStore((s) => s.busy || s.exportingWav);
   const warning = useStudioStore((s) => s.historyWarning);
   const openGeneration = useStudioStore((s) => s.openGeneration);
   useEffect(() => {

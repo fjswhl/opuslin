@@ -1,10 +1,6 @@
 import assets from './assetSources.json';
 
 // Keep existing object keys immutable. Future releases get new keys and ETags.
-export const pianoFlowRelease = {
-  model: assets.model,
-  tokenizer: () => import('../../public/models/pianoflow_tokenizer_meta.json'),
-};
 export type TranscriberVariant = 'piano' | 'small' | 'medium';
 
 export const transcriberRelease = {

@@ -12,7 +12,7 @@ import threading
 import time
 from urllib.parse import urlsplit
 
-from control_actions import choose_option, download_score, reveal
+from control_actions import download_score, reveal
 from playwright.sync_api import expect, sync_playwright
 
 parser = argparse.ArgumentParser()
@@ -166,7 +166,6 @@ with TemporaryDirectory() as profile, sync_playwright() as pw:
       .map(async k=>(await (await caches.open(k)).keys()).map(r=>new URL(r.url).pathname)))).flat()"""
     assert not set(private).intersection(page.evaluate(all_keys))
     if args.playback:
-        choose_option(page.locator("#performanceModel"), "virtuosonet")
         page.locator("#renderBtn").click()
         page.wait_for_url("**/studio",timeout=200000)
         page.get_by_role("button", name="音色与导出", exact=True).click()
@@ -209,7 +208,6 @@ with TemporaryDirectory() as profile, sync_playwright() as pw:
         page.locator("#stopBtn").click()
         page.screenshot(path=args.output/"offline-studio.png")
         page.goto(origin + "/editor")
-        choose_option(page.locator("#performanceModel"), "virtuosonet")
         page.locator("#renderBtn").click()
         page.wait_for_url("**/studio",timeout=200000)
         page.get_by_role("button", name="音色与导出", exact=True).click()

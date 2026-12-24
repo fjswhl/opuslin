@@ -59,7 +59,6 @@ export function PlayerBar({
   const busy = useStudioStore((s) => s.busy);
   const streamingReady = useStudioStore((s) => s.streamingReady);
   const isPlaying = useStudioStore((s) => s.isPlaying);
-  const liveActive = useStudioStore((s) => s.liveActive);
   const togglePlay = useStudioStore((s) => s.togglePlay);
   const stopPlayback = useStudioStore((s) => s.stopPlayback);
   const seekTo = useStudioStore((s) => s.seekTo);
@@ -82,8 +81,8 @@ export function PlayerBar({
       if (typeof document !== 'undefined' && document.hidden) return;
       const state = useStudioStore.getState();
       const cur = pianoPlayer.getCurrentTime();
-      const dur = state.liveActive ? 0 : state.getActiveTrackData().duration;
-      if (seekRef.current && !state.liveActive) {
+      const dur = state.getActiveTrackData().duration;
+      if (seekRef.current) {
         const nextMax = String(dur || 100);
         if (nextMax !== lastMax) {
           lastMax = nextMax;
@@ -109,7 +108,7 @@ export function PlayerBar({
         if (nowRef.current.textContent !== curText) nowRef.current.textContent = curText;
       }
       if (endRef.current) {
-        const endText = state.liveActive ? '—' : fmtTime(dur);
+        const endText = fmtTime(dur);
         if (endRef.current.textContent !== endText) endRef.current.textContent = endText;
       }
     };
@@ -119,7 +118,7 @@ export function PlayerBar({
     syncOnce();
     const unsub = pianoPlayer.subscribeClock(syncOnce);
     document.addEventListener('visibilitychange', onVisibility);
-    if (isPlaying || liveActive) {
+    if (isPlaying) {
       timer = window.setInterval(syncOnce, 500);
     }
     return () => {
@@ -127,13 +126,13 @@ export function PlayerBar({
       unsub();
       if (timer) window.clearInterval(timer);
     };
-  }, [isPlaying, liveActive, pieceId, track, activeTake?.id]);
+  }, [isPlaying, pieceId, track, activeTake?.id]);
 
-  const trackName = loading ? t('正在准备乐谱…') : base ? t('原谱演奏') : liveActive ? t("实时指挥") : track === 'score' && !finalTake ? t("原谱演奏")
+  const trackName = loading ? t('正在准备乐谱…') : base ? t('原谱演奏') : track === 'score' && !finalTake ? t("原谱演奏")
     : listening && activeTake
       ? (activeTake.model === 'rubato' ? t(getRubatoStyle(activeTake.rubatoStyleId).shortKey) : formatTakeModelLabel(activeTake.model, activeTake.rubatoStyleId, t))
-    : track === 'pianoflow_raw' ? t("AI 演绎") : t("版本 {0}", takeLetter(Math.max(0, takeIndex)));
-  const playDisabled = loading || (busy && !streamingReady) || !hasScore || !pianoReady || liveActive;
+    : t("版本 {0}", takeLetter(Math.max(0, takeIndex)));
+  const playDisabled = loading || (busy && !streamingReady) || !hasScore || !pianoReady;
   const playLabel = loading || !pianoReady ? t('准备音色…') : isPlaying ? t('暂停') : t('播放');
   return (
     <div
@@ -177,11 +176,11 @@ export function PlayerBar({
         {(!activeView || !tracks) && (
           <Tooltip>
             <TooltipTrigger asChild>
-              <button id="stopBtn" disabled={loading || !hasScore || (liveActive && !isPlaying)} onClick={stopPlayback} aria-label={liveActive ? t("停止并保存为版本") : t("停止")}>
+              <button id="stopBtn" disabled={loading || !hasScore} onClick={stopPlayback} aria-label={t("停止")}>
                 <Square />
               </button>
             </TooltipTrigger>
-            <TooltipContent>{liveActive ? t("停止并保存为版本") : t("停止")}</TooltipContent>
+            <TooltipContent>{t("停止")}</TooltipContent>
           </Tooltip>
         )}
       </div>
@@ -195,7 +194,7 @@ export function PlayerBar({
           max={100}
           step={0.1}
           defaultValue={0}
-          disabled={loading || !hasScore || liveActive}
+          disabled={loading || !hasScore}
           onChange={(e) => seekTo(Number(e.target.value))}
         />
         <span ref={endRef}>00:00</span>

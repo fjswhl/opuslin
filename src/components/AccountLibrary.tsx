@@ -71,7 +71,7 @@ async function currentDraft(intent: Intent): Promise<Draft> {
   const { useStudioStore } = await import('../store/useStudioStore');
   const s = useStudioStore.getState();
   const take = s.takes.find(item => item.id === s.activeTakeId);
-  if (!take || s.liveActive || s.busy) throw new LocalizedError("请先完成演奏生成。");
+  if (!take || s.busy) throw new LocalizedError("请先完成演奏生成。");
   const original = take.scoreBytes && s.activeTrack === 'score';
   const performance = new Uint8Array(s.activeMidi(original ? 'score' : 'final_restored'));
   const notation = s.savedNotation ?? (s.performanceSource && s.loadSheetPages && s.scoreMidi

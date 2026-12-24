@@ -3,7 +3,7 @@ import type { analyzeHarmony, HarmonyEvent } from '../engine/harmony';
 import { performanceOrder, type FollowScore } from '../engine/followScore';
 import { pianoPlayer } from '../engine/instances';
 import { scoreToPerformanceTime } from '../engine/performanceClock';
-import { getLiveSession, useStudioStore } from '../store/useStudioStore';
+import { useStudioStore } from '../store/useStudioStore';
 import { t } from '../i18n';
 import type { MessageKey } from '../i18n/catalog';
 import type { Midi } from '@tonejs/midi';
@@ -27,7 +27,6 @@ export function useHarmony(enabled: boolean) {
   const written = useStudioStore((s) => s.writtenChords);
   const track = useStudioStore((s) => s.activeTrack);
   const take = useStudioStore((s) => s.takes.find((item) => item.id === s.activeTakeId));
-  const live = useStudioStore((s) => (s.liveActive ? s.liveStatus : null));
   const [analyzer, setAnalyzer] = useState<typeof analyzeHarmony | null>(null);
   useEffect(() => {
     if (!enabled || analyzer) return;
@@ -45,14 +44,10 @@ export function useHarmony(enabled: boolean) {
   );
   const times = useMemo(() => {
     if (!midi || !events.length) return [];
-    const session = live !== null && getLiveSession();
-    const notes = session
-      ? session.committedNotes
-      : track === 'score' || !take
+    const notes =
+      track === 'score' || !take
         ? []
-        : track === 'pianoflow_raw'
-          ? take.rawNotes
-          : take.scoreClock ?? take.restoredNotes;
+        : take.scoreClock ?? take.restoredNotes;
     const map = scoreToPerformanceTime(notes);
     let previous = 0;
     return events.map((event) => {
@@ -61,7 +56,7 @@ export function useHarmony(enabled: boolean) {
       previous = end;
       return { start, end };
     });
-  }, [midi, events, track, take, live]);
+  }, [midi, events, track, take]);
   const isPlaying = useStudioStore((s) => s.isPlaying);
   const [index, setIndex] = useState(-1);
   useEffect(() => {
@@ -93,7 +88,7 @@ export function useHarmony(enabled: boolean) {
         setIndex(current);
         last = current;
       }
-      if (!isPlaying && !live) return;
+      if (!isPlaying) return;
       let nextBoundary = Infinity;
       if (current >= 0 && times[current].end > now) nextBoundary = Math.min(nextBoundary, times[current].end);
       if (lo < times.length && times[lo].start > now) nextBoundary = Math.min(nextBoundary, times[lo].start);
@@ -114,7 +109,7 @@ export function useHarmony(enabled: boolean) {
       unsub();
       clearScheduled();
     };
-  }, [times, isPlaying, live]);
+  }, [times, isPlaying]);
   return { midi, events, current: events[index], next: index >= 0 ? events[index + 1] : undefined };
 }
 
