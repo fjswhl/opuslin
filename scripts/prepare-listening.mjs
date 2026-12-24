@@ -91,7 +91,7 @@ async function takes() {
     const composer = source.match(/composer\s*=\s*"([^"]+)"/)?.[1];
     const ornaments = readLilyOrnaments(midi, signs[id] ?? '', composer ?? '');
     const score = modelScore(midi, composer, lilyExpression(midi, source, expression), ornaments, rolls[id] ?? []);
-    const take = await predict({ model: defaultModel, score, seed: listeningSeed, dexSteps: 32, styleId: 0 }, run, progress);
+    const take = await predict({ model: defaultModel, score, seed: listeningSeed, styleId: 0 }, run, progress);
     if (!take.notes.length || take.notes.length !== score.notes.length) throw Error('Incomplete take for ' + id);
     const size = await save('take', take, { model: defaultModel });
     console.log(id, size);

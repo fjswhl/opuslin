@@ -31,7 +31,7 @@ export default function MyPerformances({
   const [error, setError] = useState(false);
   const [busy, setBusy] = useState(false);
   const locale = useLocale();
-  const blocked = useStudioStore((s) => s.busy || s.liveActive || s.exportingWav);
+  const blocked = useStudioStore((s) => s.busy || s.exportingWav);
   useEffect(() => {
     let canceled = false;
     const refresh = () => {

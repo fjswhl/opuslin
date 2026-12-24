@@ -37,7 +37,7 @@ function easeCurve(u: number): number {
 
 /**
  * Generic Stage 4: restores every \arpeggio moment extracted by the LilyPond Scheme Engraver
- * into a smooth bottom-to-top rolled chord while preserving 100% of PianoFlow's dynamics & rubato.
+ * into a smooth bottom-to-top rolled chord while preserving 100% of the model's dynamics & rubato.
  */
 export function restoreArpeggios(
   scoreMidi: Midi,
@@ -56,7 +56,7 @@ export function restoreArpeggios(
   }
   scNotes.sort((a, b) => a.ticks - b.ticks || a.pitch - b.pitch);
 
-  // Clone perfNotes so original PianoFlow track stays untouched for A/B comparison
+  // Clone perfNotes so original performance track stays untouched for A/B comparison
   const perfNotes: SimpleNote[] = perfNotesIn.map((n) => ({ ...n }));
   const aligned = scNotes.length === perfNotes.length;
 

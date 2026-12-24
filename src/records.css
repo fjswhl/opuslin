@@ -687,7 +687,6 @@
 
 /* Keep the score within reach when a session has many takes. */
 .studio-session + .recent-generations, .my-performances .recent-generations { margin: 20px 0 0; }
-.listening-desk .playback-conductor { margin: 16px 0 0; }
 .record-shelves {
   display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(335px, 1fr); align-items: start;
   gap: clamp(20px, 4vw, 64px);

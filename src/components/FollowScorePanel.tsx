@@ -1,5 +1,4 @@
 import { Button } from './ui/button';
-import { useScoreRangeSelection } from './scoreRangeSelection';
 import { useScoreTimeline, ScoreNoteTargets, type Recording } from './ScoreNoteSeek';
 import { HarmonyLabels, useHarmonyLayout, type Harmony } from './HarmonyAnalysis';
 import { t } from '../i18n';
@@ -129,14 +128,13 @@ function ScoreWindow({ score, sources, fail, harmony, degrees, onTimeline, recor
   const labels = useHarmonyLayout(score, harmony);
   const isPlaying = useStudioStore(s => playing ?? s.isPlaying);
   const track = useStudioStore(s => recording ? 'final_restored' : s.activeTrack);
-  const liveStatus = useStudioStore(s => !recording && s.liveActive ? s.liveStatus : null);
   const playback = useScoreTimeline(score, recording);
   const { timeline } = playback;
   useEffect(()=>{ if (timeline.length) onTimeline?.(timeline) },[timeline,onTimeline]);
   // Red pencil: bars where the AI pianist noticeably slows down or presses on against the score.
   const pencil = useMemo(() => {
     const marks = new Map<string, [Bar, string][]>();
-    if (track === 'score' || liveStatus !== null || timeline.length < 2) return marks;
+    if (track === 'score' || timeline.length < 2) return marks;
     // Compare complete downbeat intervals only. Neither the player's lead-in
     // nor the final decay is part of the tempo. Don't trim a written pickup rest.
     const opening = timeline[0], last = timeline[timeline.length - 1];
@@ -157,7 +155,7 @@ function ScoreWindow({ score, sources, fail, harmony, degrees, onTimeline, recor
       marks.get(key)!.push([bar, change < 0 ? `rit. ${change}%` : `accel. +${change}%`]);
     }
     return marks;
-  }, [timeline, track, liveStatus]);
+  }, [timeline, track]);
   // Keep the keyboard still on page turns. Share this height between the two
   // systems in proportion to their drawings so both staves have the same scale.
   const slotHeight = useMemo(() => {
@@ -169,12 +167,8 @@ function ScoreWindow({ score, sources, fail, harmony, degrees, onTimeline, recor
   const [barPos, setBarPos] = useState(0);
   const [highlightFallback, setHighlightFallback] = useState(false);
   const shortLandscape = useSyncExternalStore(watchScoreHeight, singleSystemScore);
-  const canRegenerate = useStudioStore(s => !recording && !s.liveActive && s.activeTrack !== 'score' &&
-    !!s.takes.find(take => take.id === s.activeTakeId && take.model === 'pianoflow')?.perfState);
-  const singleRow = book && !canRegenerate && shortLandscape;
-  const busy = useStudioStore(s => s.busy);
+  const singleRow = book && shortLandscape;
   const index = timeline[barPos] ? barPos : 0;
-  const selection = useScoreRangeSelection(canRegenerate && !busy, index);
   const system = useRef<SVGSVGElement>(null);
   const cursor = useRef<HTMLDivElement>(null);
   const highlightCanvas = useRef<HTMLCanvasElement | null>(null);
@@ -388,7 +382,7 @@ function ScoreWindow({ score, sources, fail, harmony, degrees, onTimeline, recor
           positionHighlightLayer(matrix);
         })
       : null;
-    const shouldAnimate = isPlaying || liveStatus !== null || (Boolean(recording) && playing === undefined);
+    const shouldAnimate = isPlaying || (Boolean(recording) && playing === undefined);
     let timer = 0;
     let lastTime = -1;
     let lastBarNum = -1;
@@ -466,32 +460,11 @@ function ScoreWindow({ score, sources, fail, harmony, degrees, onTimeline, recor
       clearScheduled();
       motion?.dispose();
     };
-  }, [stablePath, selection.pinned, recording, isPlaying, playing, liveStatus, paintHighlight, positionHighlightLayer]);
-  const panel = useRef<HTMLDivElement>(null);
-  const selectButton = useRef<HTMLButtonElement>(null);
-  function clearSelection() {
-    selection.clear();
-    requestAnimationFrame(() => selectButton.current?.focus({ preventScroll: true }));
-  }
-  useEffect(() => {
-    if (selection.tapMode) panel.current?.querySelector<SVGElement>('[data-occurrence]')?.focus({ preventScroll: true });
-  }, [selection.tapMode]);
-  const viewIndex = selection.pinned ?? index;
-  const view = timeline[viewIndex];
+  }, [stablePath, recording, isPlaying, playing, paintHighlight, positionHighlightLayer]);
   const entry = timeline[index];
-  // A repeated printed bar can name several different model spans.
-  const rowOccurrences = useMemo(() => {
-    const rows = new Map<string, number[]>();
-    if (canRegenerate) timeline.forEach(({bar, pass}, offset) => {
-      const key = `${bar.row}/${pass}`;
-      if (!rows.has(key)) rows.set(key, []);
-      rows.get(key)!.push(offset);
-    });
-    return rows;
-  }, [canRegenerate, timeline]);
-  if (!entry || !view) return <p>{t("这份乐谱没有可跟随的小节。")}</p>;
+  if (!entry) return <p>{t("这份乐谱没有可跟随的小节。")}</p>;
   const active = entry.bar;
-  const visible = singleRow || view.nextRowIndex < 0 ? [viewIndex] : [viewIndex, view.nextRowIndex];
+  const visible = singleRow || entry.nextRowIndex < 0 ? [index] : [index, entry.nextRowIndex];
   const layouts = visible.map(barIndex => {
     const rowIndex = timeline[barIndex].bar.row;
     const row = score.rows[rowIndex];
@@ -504,30 +477,11 @@ function ScoreWindow({ score, sources, fail, harmony, degrees, onTimeline, recor
       ratio: (height + 1.4 + band) / width };
   });
   const averageRatio = layouts.reduce((sum, r) => sum + r.ratio, 0) / layouts.length;
-  const range = selection.range;
-  const first = range ? Math.min(range.anchor, range.end) : -1;
-  const last = range ? Math.max(range.anchor, range.end) : -1;
-  function regenerate() {
-    if (!range || busy || !canRegenerate) return;
-    const start = timeline[first], end = timeline[last];
-    const seed = crypto.getRandomValues(new Uint32Array(1))[0];
-    void useStudioStore.getState().runMode3Inpainting(start.bar.number, end.bar.number, seed, {
-      start: Number(start.scoreStart.toFixed(4)), end: Number(end.scoreEnd.toFixed(4)),
-    });
-  }
-  return <div ref={panel} onKeyDown={event => {
-    if (event.key === 'Escape' && selection.pinned !== null && !busy) {
-      event.preventDefault();
-      clearSelection();
-    }
-  }}>
-    {(!book || canRegenerate) && <p className="follow-measure">{canRegenerate
-      ? <small>{selection.tapMode ? t('点选起止小节，也可跨行拖选') : t('点击音符定位，拖选小节可重新生成')}</small>
-      : playback.rows.has(active.row) && <small>{t('点击音符可定位播放')}</small>}<span ref={measureNumEl}>{t("第 {0} 小节", active.number)}</span></p>}
-    <div className="follow-systems" data-playing={isPlaying} data-editable={canRegenerate} data-picking={selection.tapMode}
+  return <div>
+    {!book && <p className="follow-measure">{playback.rows.has(active.row) && <small>{t('点击音符可定位播放')}</small>}<span ref={measureNumEl}>{t("第 {0} 小节", active.number)}</span></p>}
+    <div className="follow-systems" data-playing={isPlaying}
       data-rows={singleRow ? 1 : 2}
-      style={slotHeight ? { minHeight: singleRow ? slotHeight : `calc(2 * ${slotHeight} + var(--system-gap))` } : undefined}
-      {...selection.handlers}>
+      style={slotHeight ? { minHeight: singleRow ? slotHeight : `calc(2 * ${slotHeight} + var(--system-gap))` } : undefined}>
       {layouts.map(({ barIndex, rowIndex, row, height, width, harmonyBand, rowMarks, band, ratio }) => {
         const pass = timeline[barIndex].pass;
         const here = active.row === rowIndex && entry.pass === pass;
@@ -548,23 +502,7 @@ function ScoreWindow({ score, sources, fail, harmony, degrees, onTimeline, recor
                 <text x={bar.left + 0.4} y={row.top - harmonyBand - 1.4}>{text}</text>
               </g>)}
             </g>}
-            {rowOccurrences.get(`${rowIndex}/${pass}`)?.map(n => {
-              const bar = timeline[n].bar;
-              return <rect key={n} className="score-range-hit" data-occurrence={n}
-                data-selected={n >= first && n <= last} x={bar.left} y={row.top}
-                width={bar.right - bar.left} height={height}
-                role={selection.tapMode ? 'button' : undefined} tabIndex={selection.tapMode ? 0 : undefined}
-                aria-pressed={selection.tapMode ? n >= first && n <= last : undefined}
-                aria-label={selection.tapMode ? t('第 {0} 小节', bar.number) : undefined}
-                onClick={selection.tapMode && !busy ? () => selection.pick(n) : undefined}
-                onKeyDown={event => {
-                  if (!selection.tapMode || busy || !['Enter', ' '].includes(event.key)) return;
-                  event.preventDefault();
-                  event.stopPropagation();
-                  if (!event.repeat) selection.pick(n);
-                }} />;
-            })}
-            {!selection.tapMode && <ScoreNoteTargets score={score} rowIndex={rowIndex} playback={playback} index={barIndex}/>}
+            <ScoreNoteTargets score={score} rowIndex={rowIndex} playback={playback} index={barIndex}/>
           </svg>
           {here && activeHighlightImage && (
             <canvas ref={bindHighlightLayer} className="follow-note" aria-hidden="true" />
@@ -586,22 +524,12 @@ function ScoreWindow({ score, sources, fail, harmony, degrees, onTimeline, recor
         </div>;
       })}
     </div>
-    {canRegenerate && <div className="range-tools">
-      {range && <span className="range-summary" role="status">{t('已选第 {0}–{1} 小节（共 {2} 小节）',
-        timeline[first].bar.number, timeline[last].bar.number, last-first+1)}</span>}
-      {!range && !selection.tapMode && <Button ref={selectButton} size="sm" variant="secondary" disabled={busy}
-        onClick={selection.begin}>{t('选择小节')}</Button>}
-      {range && <Button size="sm" disabled={busy} onClick={regenerate}>{t('重新生成选区')}</Button>}
-      {(range || selection.tapMode) && <Button size="sm" variant="ghost" disabled={busy}
-        onClick={clearSelection}>{t('取消选择')}</Button>}
-    </div>}
   </div>;
 }
 
 export function FollowScorePanel(props: HarmonyProps) {
   const takeId = useStudioStore(s => s.activeTakeId);
   const track = useStudioStore(s => s.activeTrack);
-  const live = useStudioStore(s => s.liveActive);
   const load = useStudioStore(s => props.recording?.loadPages ?? s.loadSheetPages);
   const narrow = useSyncExternalStore(watchScoreWidth, compactScore);
   const book = !!(props.recording || props.onTimeline);
@@ -625,7 +553,7 @@ export function FollowScorePanel(props: HarmonyProps) {
   }, [load, attempt, compact, fail]);
   if (!load) return null;
   return <div className="follow-score" role="group" data-compact={loaded?.compact} aria-label={t("随奏谱")}>
-    {loaded?.load === load ? <ScoreWindow key={`${takeId}/${track}/${live}`} fail={fail} {...loaded} {...props} /> : failed
+    {loaded?.load === load ? <ScoreWindow key={`${takeId}/${track}`} fail={fail} {...loaded} {...props} /> : failed
       ? <p role="alert">{t("随奏谱加载失败。")} <Button variant="outline" size="sm" onClick={() => retry(n => n + 1)}>{t("重试")}</Button></p>
       : <p role="status">{t("正在准备随奏谱…")}</p>}
   </div>;

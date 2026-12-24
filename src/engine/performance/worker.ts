@@ -7,7 +7,7 @@ import {
   type OpuslinV7WindowJob,
 } from './opuslinPerformerV7';
 import { applyWrittenPedals } from './pedaling';
-import { generator, loadGraphs, ModelPackError, watchGpuDevice, type Run } from './runtime';
+import { generator, loadGraphs, ModelPackError, type Run } from './runtime';
 import { predict } from './predict';
 import { RubatoWebGpuEngineV7 } from './rubatoWebGpuV7';
 import type { Backend, LocalModel, Progress, Update, WorkerMessage } from './types';
@@ -17,7 +17,6 @@ import type { Backend, LocalModel, Progress, Update, WorkerMessage } from './typ
 let loadedKey = '';
 let loadedRun: Promise<Run> | null = null;
 let loadedRubatoGpu: Promise<RubatoWebGpuEngineV7> | null = null;
-let gpuWatched = false;
 
 function getGraphs(model: LocalModel, backend: Backend, progress: Progress): Promise<Run> {
   const key = model + ':' + backend;
@@ -129,7 +128,7 @@ self.onmessage = async ({ data }: MessageEvent<WorkerMessage>) => {
   const id = data.id;
   if ('prewarmModel' in data) {
     try {
-      if (data.prewarmModel === 'rubato' && data.backend === 'WebGPU') {
+      if (data.backend === 'WebGPU') {
         await getRubatoWebGpu(() => {});
       } else {
         await getGraphs(data.prewarmModel, data.backend, () => {});
@@ -158,7 +157,7 @@ self.onmessage = async ({ data }: MessageEvent<WorkerMessage>) => {
           send({ id, status: 'partial', output: partial, doneWindows, totalWindows, readyNotes });
         }
       : undefined;
-    if (data.model === 'rubato' && data.backend === 'WebGPU') {
+    if (data.backend === 'WebGPU') {
       const engine = await getRubatoWebGpu(progress);
       if (isCancelled()) {
         send({ id, status: 'cancelled' });
@@ -185,10 +184,6 @@ self.onmessage = async ({ data }: MessageEvent<WorkerMessage>) => {
     }
 
     const run = await getGraphs(data.model, data.backend, progress);
-    if (data.backend === 'WebGPU' && !gpuWatched) {
-      gpuWatched = true;
-      await watchGpuDevice(() => send({ id, status: 'backend-error', message: 'WebGPU device lost' }));
-    }
     const output = await predict(
       data,
       run,

@@ -97,7 +97,7 @@ URL.revokeObjectURL=u=>{urls.delete(u);revoke(u)};
 window.blobs=()=>({svgCount:urls.size,svgKiB:Math.round([...urls.values()].reduce((s,v)=>s+v,0)/1024)});
 window.observe=function observe(){
   const result=window.checkpoints;
-  if(document.querySelector('#listeningVersion[data-value="virtuosonet"]')){
+  if(document.querySelector('#listeningVersion[data-value="rubato"]')){
     result.versionMs??=Math.round(performance.now()-start);
     if(document.querySelector('#playBtn:enabled')) result.readyMs??=Math.round(performance.now()-start);
     const images=[...document.querySelectorAll('.follow-system image')];
@@ -244,7 +244,7 @@ def verify_editions(pw):
     for piece in ids:
         page.set_viewport_size({"width": 1400, "height": 920})
         page.goto(origin+"/?id="+piece+"#editor", wait_until="domcontentloaded")
-        page.locator('#listeningVersion[data-value="virtuosonet"]').wait_for()
+        page.locator('#listeningVersion[data-value="rubato"]').wait_for()
         for compact in (False, True):
             if compact:
                 page.set_viewport_size({"width": 390, "height": 844})

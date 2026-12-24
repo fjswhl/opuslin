@@ -5,7 +5,7 @@ import os
 from pathlib import Path
 from urllib.parse import urlsplit
 
-from control_actions import choose_option, download_score
+from control_actions import download_score
 from playwright.sync_api import expect, sync_playwright
 
 dev = os.environ["PIANORA_NOTATION_DEV_URL"]
@@ -72,7 +72,6 @@ with sync_playwright() as pw:
     page.goto(dev + "/#editor")
     page.locator("#fileInput").set_input_files(score)
     assert "Kinderscenen" in download_score(page)
-    choose_option(page.locator("#performanceModel"), "virtuosonet")
     page.locator("#renderBtn").click()
     page.wait_for_function("location.hash === '#studio' || document.querySelector('#errBox')", timeout=240000)
     assert page.url.endswith("#studio"), page.locator("#errBox").inner_text()

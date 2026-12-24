@@ -39,8 +39,7 @@ async function openSource({ id, mode }: StandRequest, direct: boolean, signal: A
       title: display(studio.performanceTitle),
       credit: album ? album.artist + ' · ' + album.opus : t('演奏室'),
       midi: studio.scoreMidi,
-      notes: studio.activeTrack === 'score' ? [] :
-        studio.activeTrack === 'pianoflow_raw' ? track.notes : take.scoreClock ?? track.notes,
+      notes: studio.activeTrack === 'score' ? [] : take.scoreClock ?? track.notes,
       duration: track.duration, loadPages: studio.loadSheetPages,
       at: pianoPlayer.getCurrentTime(), play: studio.playFrom,
     };

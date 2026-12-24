@@ -251,7 +251,7 @@ try {
     const composer = source.match(/composer\s*=\s*"([^"]+)"/)?.[1] ?? '';
     const ornaments = readLilyOrnaments(midi, signs[item.id] ?? '', composer);
     const score = modelScore(midi, composer, lilyExpression(midi, source, expression), ornaments, rolls[item.id] ?? []);
-    const perf = await predict({ model: defaultModel, score, seed: listeningSeed, dexSteps: 32, styleId: 0 }, run, () => {});
+    const perf = await predict({ model: defaultModel, score, seed: listeningSeed, styleId: 0 }, run, () => {});
     perf.pedals = applyWrittenPedals(score, perf);
     const held = holdWrittenNotes(midi, perf.notes).map((n, scoreIndex) => ({ ...n, scoreIndex }));
     const ornamented = playOrnaments(held, ornaments, listeningSeed, 0, undefined, 0);

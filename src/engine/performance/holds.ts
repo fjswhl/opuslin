@@ -53,7 +53,7 @@ export function holdWrittenNotes(score: Midi, notes: SimpleNote[]): SimpleNote[]
     const floor = Math.min(span * (hold.tied ? 1 : 0.8), (repeat ?? Infinity) - n.s - 0.015);
     if (floor <= (n.keyDuration ?? n.d)) continue;
     if (result === notes) result = notes.slice();
-    // PianoFlow stores a separate sustained duration in d.
+    // Preserve a separate sustained duration in d when keyDuration is tracked.
     result[i] = { ...n, d: Math.max(n.d, floor) };
     if (n.keyDuration != null) result[i].keyDuration = floor;
   }

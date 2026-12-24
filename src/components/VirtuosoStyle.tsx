@@ -31,7 +31,7 @@ const primaryKeys = new Set<string>(['speed', 'rubato', 'lhSoftness', 'pedal', '
 export function VirtuosoStyle({ live = false, compact = false }: { live?: boolean; compact?: boolean }) {
   const take = useStudioStore((s) => (live ? s.takes.find((t) => t.id === s.activeTakeId) : undefined));
   const initial = useStudioStore((s) => s.virtuosoStyle);
-  const disabled = useStudioStore((s) => s.busy || s.exportingWav || s.liveActive);
+  const disabled = useStudioStore((s) => s.busy || s.exportingWav);
   const [saved, setSaved] = useState<Interpretation>();
   const [saving, setSaving] = useState(false);
   const style = take?.virtuoso?.style ?? initial;

@@ -29,7 +29,6 @@ const SOFT_CLIP_DRIVE = 4.0;
 const MOBILE_IR_MAX_SEC = 1.4;
 const DESKTOP_IR_MAX_SEC = 2.6;
 const NORMAL_LOOKAHEAD_SEC = 6.0;
-const LIVE_LOOKAHEAD_SEC = 0.65;
 
 let softClipCurveCache: Float32Array<ArrayBuffer> | undefined;
 
@@ -293,13 +292,13 @@ export class StudioGrandPianoPlayer {
   private activeSegBus: GainNode | null = null;
   private scheduledSources: AudioBufferSourceNode[] = [];
   private genAnchorAudioTime = 0;
+  private genAnchorSample = 0;
   private genAnchorSongSec = 0;
   private genScheduledFrames = 0;
   private genScheduledSongEnd = 0;
   private genEndedScheduled = false;
   private genEndAudioTime = 0;
   private segPumpTimer: number | null = null;
-  private isLiveStreaming = false;
   private paramResyncTimer: number | null = null;
   public underrunCount = 0;
   public scheduledSegmentCount = 0;
@@ -604,11 +603,11 @@ export class StudioGrandPianoPlayer {
   }
 
   private scheduleParamResync() {
-    if (!this.isPlaying || this.activeEngine !== 'sf2' || this.isLiveStreaming) return;
+    if (!this.isPlaying || this.activeEngine !== 'sf2') return;
     if (this.paramResyncTimer !== null) window.clearTimeout(this.paramResyncTimer);
     this.paramResyncTimer = window.setTimeout(() => {
       this.paramResyncTimer = null;
-      if (this.isPlaying && this.activeEngine === 'sf2' && !this.isLiveStreaming) {
+      if (this.isPlaying && this.activeEngine === 'sf2') {
         void this.play(this.getCurrentTime(), this.onEnd);
       }
     }, 120);
@@ -678,7 +677,11 @@ export class StudioGrandPianoPlayer {
     if (elapsed) {
       env.gain.setValueAtTime(0, startTime);
       env.gain.linearRampToValueAtTime(gain, startTime + Math.min(.012, durSec));
-    } else env.gain.setValueAtTime(gain, startTime);
+    } else {
+      // 2.5 ms micro-attack eliminates any sample-0 step click on rapid repeated preview strikes
+      env.gain.setValueAtTime(0, startTime);
+      env.gain.linearRampToValueAtTime(gain, startTime + 0.0025);
+    }
 
     // Realistic pitch-dependent felt damper release time (longer in bass, crisp in treble)
     const pitchNorm = Math.max(0, Math.min(1, (midi - 21) / 87));
@@ -697,6 +700,16 @@ export class StudioGrandPianoPlayer {
     src.stop(stopAt + 0.01);
 
     if (trackLive) {
+      // Cap live preview voices gracefully at 96 so dense pedaled passages never overload Web Audio
+      if (this.activeVoices.length >= 96) {
+        const oldest = this.activeVoices.shift()!;
+        try {
+          oldest.gain.gain.cancelScheduledValues(startTime);
+          oldest.gain.gain.setValueAtTime(oldest.gain.gain.value, startTime);
+          oldest.gain.gain.linearRampToValueAtTime(0, startTime + 0.015);
+          oldest.src.stop(startTime + 0.02);
+        } catch {}
+      }
       const vObj: ActivePreviewVoice = { src, gain: env, midi, stopAt };
       this.activeVoices.push(vObj);
       src.onended = () => {
@@ -733,28 +746,45 @@ export class StudioGrandPianoPlayer {
     const ctx = this.ctx;
     const sr = ctx.sampleRate;
     const frames = msg.frames;
-    const audioBuf = ctx.createBuffer(2, frames, sr);
-    audioBuf.copyToChannel(new Float32Array(msg.left.buffer as ArrayBuffer, msg.left.byteOffset, frames), 0);
-    audioBuf.copyToChannel(new Float32Array(msg.right.buffer as ArrayBuffer, msg.right.byteOffset, frames), 1);
+    const leftData = new Float32Array(msg.left.buffer as ArrayBuffer, msg.left.byteOffset, frames);
+    const rightData = new Float32Array(msg.right.buffer as ArrayBuffer, msg.right.byteOffset, frames);
 
     let startAt: number;
     let hadUnderrun = false;
     if (this.genScheduledFrames === 0) {
-      // Schedule segment 0 ~24 ms ahead so CoreAudio/AudioFlinger never clips sample 0.
-      this.genAnchorAudioTime = ctx.currentTime + 0.024;
+      // Snap segment 0 anchor to an EXACT integer sample frame (~32 ms ahead) so every
+      // subsequent segment starts at an exact integer sample boundary even at 44.1 kHz!
+      // (Avoids Chromium's fractional-sample 0.4-frame interpolation click at every seam.)
+      this.genAnchorSample = Math.ceil((ctx.currentTime + 0.032) * sr);
+      this.genAnchorAudioTime = this.genAnchorSample / sr;
       this.genAnchorSongSec = msg.startSongSec ?? this.offsetSec;
       startAt = this.genAnchorAudioTime;
     } else {
-      startAt = this.genAnchorAudioTime + this.genScheduledFrames / sr;
-      // Only fires if the OS completely froze the browser for > 3.5 seconds!
+      let targetSample = this.genAnchorSample + this.genScheduledFrames;
+      startAt = targetSample / sr;
+      // Only fires if the OS completely froze the browser for > 5 seconds!
       if (startAt < ctx.currentTime + 0.004) {
-        const shift = ctx.currentTime + 0.024 - startAt;
-        this.genAnchorAudioTime += shift;
-        startAt += shift;
+        const newTargetSample = Math.ceil((ctx.currentTime + 0.032) * sr);
+        const shiftSamples = newTargetSample - targetSample;
+        this.genAnchorSample += shiftSamples;
+        this.genAnchorAudioTime = this.genAnchorSample / sr;
+        targetSample = newTargetSample;
+        startAt = targetSample / sr;
         this.underrunCount++;
         hadUnderrun = true;
+        // Apply a smooth 4 ms micro-fade-in so OS-freeze recovery NEVER clicks at a non-zero sample
+        const fade = Math.min(Math.round(0.004 * sr), frames);
+        for (let i = 0; i < fade; i++) {
+          const g = 0.5 * (1 - Math.cos((Math.PI * i) / fade));
+          leftData[i] *= g;
+          rightData[i] *= g;
+        }
       }
     }
+
+    const audioBuf = ctx.createBuffer(2, frames, sr);
+    audioBuf.copyToChannel(leftData, 0);
+    audioBuf.copyToChannel(rightData, 1);
 
     const src = ctx.createBufferSource();
     src.buffer = audioBuf;
@@ -815,8 +845,7 @@ export class StudioGrandPianoPlayer {
       return;
     }
     const curSong = this.getCurrentTime();
-    const lookahead = this.isLiveStreaming ? LIVE_LOOKAHEAD_SEC : NORMAL_LOOKAHEAD_SEC;
-    const target = curSong + lookahead;
+    const target = curSong + NORMAL_LOOKAHEAD_SEC;
     if (this.genScheduledSongEnd < target) {
       this.synthWorker.postMessage({
         type: 'renderUntil',
@@ -1082,15 +1111,12 @@ export class StudioGrandPianoPlayer {
       });
       if (warpedSec !== undefined && this.isPlaying) {
         // Tempo warped mid-playback: seamlessly crossfade into freshly rendered segments!
-        void this.play(warpedSec, this.onEnd, undefined, this.isLiveStreaming);
-      } else if (this.isPlaying && !this.isLiveStreaming) {
-        // Only resync if the worker ALREADY rendered into the changed frontier;
-        // otherwise hotReplace seamlessly updates future notes with zero audible restart!
-        if (silentBeforeSec === undefined || this.genScheduledSongEnd > silentBeforeSec - 0.05) {
-          if (silentBeforeSec === undefined || curSec >= silentBeforeSec - 1.5) {
-            this.scheduleParamResync();
-          }
-        }
+        void this.play(warpedSec, this.onEnd);
+      } else if (this.isPlaying && silentBeforeSec === undefined) {
+        // Only trigger an explicit full resync for non-streaming track edits (e.g. user
+        // style/settings change); Rubato streaming patches already splice seamlessly inside
+        // the worker without cutting off reverb tails or restarting mid-phrase!
+        this.scheduleParamResync();
       }
       return;
     }
@@ -1106,19 +1132,6 @@ export class StudioGrandPianoPlayer {
       else hi = mid;
     }
     this.nextIdx = lo;
-  }
-
-  async startLiveStream(initialNotes: SimpleNote[], fromSec: number, onEnd: () => void, isCurrent: () => boolean) {
-    this.notes = initialNotes;
-    this.pedalEvents = derivePedalEvents(initialNotes);
-    this.duration = 9999; // Open-ended until live session marks finished
-    this.syncedTrackRef = null;
-    await this.play(fromSec, onEnd, isCurrent, true);
-  }
-
-  finishLiveStream(finalDuration: number) {
-    this.duration = Math.max(this.getCurrentTime() + 0.2, finalDuration);
-    this.synthWorker?.postMessage({ type: 'finishLiveStream', finalDuration: this.duration });
   }
 
   getCurrentTime(): number {
@@ -1222,7 +1235,6 @@ export class StudioGrandPianoPlayer {
   stop(resetZero = false) {
     this.playRequest++;
     this.isPlaying = false;
-    this.isLiveStreaming = false;
     if (this.timer !== null) {
       window.clearInterval(this.timer);
       this.timer = null;
@@ -1239,7 +1251,7 @@ export class StudioGrandPianoPlayer {
     this.stop(false);
   }
 
-  async play(fromSec?: number, onEnd?: () => void, isCurrent?: () => boolean, liveStream = false) {
+  async play(fromSec?: number, onEnd?: () => void, isCurrent?: () => boolean) {
     if (!this.notes.length || !this.ready) return;
     this.clearIdleSuspend();
     const request = ++this.playRequest;
@@ -1282,16 +1294,13 @@ export class StudioGrandPianoPlayer {
       this.originSpeakerCalibrated = false;
       this.underrunCount = 0;
       this.scheduledSegmentCount = 0;
-      this.isLiveStreaming = Boolean(liveStream);
       this.isPlaying = true;
 
-      const lookahead = liveStream ? LIVE_LOOKAHEAD_SEC : NORMAL_LOOKAHEAD_SEC;
       worker.postMessage({
         type: 'play',
         generation: gen,
         offsetSec: this.offsetSec,
-        liveStream,
-        targetSongSec: this.offsetSec + lookahead,
+        targetSongSec: this.offsetSec + NORMAL_LOOKAHEAD_SEC,
       });
 
       this.segPumpTimer = window.setInterval(() => this.pumpMoreSegments(), 500);
@@ -1524,7 +1533,7 @@ export class StudioGrandPianoPlayer {
         const shiftedNotes = notes
           .filter((n) => n.ch !== 9)
           .map((n) => ({ ...n, s: n.s + leadIn }));
-        midiBytes = notesToMidiBytes(shiftedNotes, 'PianoFlow');
+        midiBytes = notesToMidiBytes(shiftedNotes, 'OpuslinRubato');
       }
       const { BasicMIDI } = await import('spessasynth_core');
       const basicMidi = BasicMIDI.fromArrayBuffer(midiBytes.slice().buffer);

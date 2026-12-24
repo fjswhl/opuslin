@@ -3,8 +3,7 @@ import { handsFor } from '../scoreStructure';
 import type { SimpleNote } from '../arpeggio';
 import type { Performance, TempoAnchor } from './types';
 
-// Each value is a signed percentage relative to the original VirtuosoNet take.
-// The latent style dimensions are learned, not seven labelled musical axes.
+// Each value is a signed percentage relative to the original OpuslinRubato take.
 export const naturalStyle = {
   speed: 0,
   freedom: 0,

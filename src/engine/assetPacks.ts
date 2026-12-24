@@ -16,7 +16,7 @@ interface Pack {
 const manifests = import.meta.glob<Record<string, Pack>>('/public/packs/manifest.json', { import: 'default' });
 const loadManifest = Object.values(manifests)[0];
 export const ortWasmPath = '/ort/ort-wasm-simd-threaded.jsep.wasm';
-const defaultPaths = [sources.abbey.path, sources.model.path, ortWasmPath];
+const defaultPaths = [sources.abbey.path];
 interface PartRead {
   bytes: Uint8Array<ArrayBuffer>;
   fromCache: boolean;
@@ -98,14 +98,10 @@ export async function packedAsset(url: string) {
   return { path: request.pathname, pack };
 }
 
-function assetGroupForPath(path: string): 'rubato' | 'virtuosonet' | 'pianoflow' | 'pianist' | 'dexter' | 'soundfont' | 'lilypond' | null {
+function assetGroupForPath(path: string): 'rubato' | 'soundfont' | 'lilypond' | null {
   const lower = path.toLowerCase();
   if (lower.includes('soundfont') || lower.endsWith('.sf2') || lower.endsWith('.sf3')) return 'soundfont';
   if (lower.includes('rubato')) return 'rubato';
-  if (lower.includes('virtuosonet')) return 'virtuosonet';
-  if (lower.includes('pianoflow')) return 'pianoflow';
-  if (lower.includes('pianist')) return 'pianist';
-  if (lower.includes('dexter')) return 'dexter';
   if (lower.includes('lilypond')) return 'lilypond';
   return null;
 }
@@ -183,12 +179,6 @@ interface Connection extends EventTarget {
   type?: string;
 }
 
-let warmPianoFlow = false;
-export function setPianoFlowPreload(enabled: boolean) {
-  warmPianoFlow = enabled;
-  window.dispatchEvent(new Event('pianora:preload-model'));
-}
-
 export async function warmPerformanceAssets() {
   if (!loadManifest) return;
   const packs = await loadManifest();
@@ -211,7 +201,6 @@ export async function warmPerformanceAssets() {
     clearTimeout(timer);
     if (idle) window.cancelIdleCallback(idle);
     if (running || !eligible() || index >= queue.length) return;
-    if (!warmPianoFlow && queue[index].path !== sources.abbey.path) return;
     timer = window.setTimeout(() => {
       if ('requestIdleCallback' in window) idle = window.requestIdleCallback(() => { idle = 0; void warm(); });
       else void warm();
@@ -259,7 +248,6 @@ export async function warmPerformanceAssets() {
   }
   const resume = () => schedule(1000);
   document.addEventListener('visibilitychange', resume);
-  window.addEventListener('pianora:preload-model', resume);
   window.addEventListener('online', resume);
   window.addEventListener(NAVIGATE_EVENT, resume);
   window.addEventListener('popstate', resume);
@@ -270,7 +258,6 @@ export async function warmPerformanceAssets() {
     clearTimeout(timer);
     if (idle) window.cancelIdleCallback(idle);
     document.removeEventListener('visibilitychange', resume);
-    window.removeEventListener('pianora:preload-model', resume);
     window.removeEventListener('online', resume);
     window.removeEventListener(NAVIGATE_EVENT, resume);
     window.removeEventListener('popstate', resume);
