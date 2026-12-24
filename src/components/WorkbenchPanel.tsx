@@ -16,7 +16,8 @@ import {
 } from 'lucide-react';
 import { useStudioStore } from '../store/useStudioStore';
 import { Badge } from './ui/badge';
-import { Button, buttonVariants } from './ui/button';
+import { Button } from './ui/button';
+import { FileUploadButton } from './ui/file-upload-button';
 import { Card } from './ui/card';
 import { Input } from './ui/input';
 import { Select, SelectOption } from './ui/select';
@@ -494,20 +495,16 @@ export function WorkbenchPanel() {
               {t("导入演奏 MIDI 或选用内置引子。浏览器会逐音对齐开头的小节，保留触键与呼吸，让 PianoFlow 按相同风格续弹。")}
             </p>
             <div className="form-row">
-              <label className={buttonVariants({ variant: "outline", size: "sm" })}>
+              <FileUploadButton
+                variant="outline"
+                size="sm"
+                accept=".mid,.midi"
+                disabled={disabled}
+                onFileSelect={(files) => void loadRefMasterFile(files[0])}
+              >
                 <Upload />
                 {t("导入真人演奏 .mid")}
-                <input
-                  type="file"
-                  accept=".mid,.midi"
-                  className="hidden"
-                  onChange={(e) => {
-                    const f = e.target.files?.[0];
-                    if (f) void loadRefMasterFile(f);
-                    e.target.value = '';
-                  }}
-                />
-              </label>
+              </FileUploadButton>
               <Button variant="outline" size="sm"
                 id="m7DemoPoeticBtn"
                 disabled={disabled}
