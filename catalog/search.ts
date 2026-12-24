@@ -1,10 +1,14 @@
 import translations from './score-titles.json';
 import { chineseComposerNames } from './composers';
 
+// Bump when an existing published score file hash is replaced so edge and
+// browser metadata caches pick up the updated file URL immediately.
+const CATALOG_METADATA_VERSION = 2;
+
 // Title and composer corrections invalidate both browser and edge search results,
 // including cached empty lists. Keep score-file URLs stable for offline readers.
 function titleRevision() {
-  const data = JSON.stringify([translations, chineseComposerNames]);
+  const data = JSON.stringify([CATALOG_METADATA_VERSION, translations, chineseComposerNames]);
   let hash = 2166136261;
   for (let i = 0; i < data.length; i++) hash = Math.imul(hash ^ data.charCodeAt(i), 16777619);
   return (hash >>> 0).toString(36);
