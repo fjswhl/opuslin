@@ -105,7 +105,12 @@
    (and therefore shadcn variants and className overrides) always win. */
 @layer components {
 /* ---------- Base ---------- */
-html { background: var(--bg); -webkit-tap-highlight-color: transparent; }
+html {
+  background: var(--bg);
+  -webkit-tap-highlight-color: transparent;
+  scroll-padding-block: 12px calc(var(--player-h) + env(safe-area-inset-bottom) + 16px);
+}
+html:has(.shell:not(.has-player)) { scroll-padding-bottom: 12px; }
 @media (hover: hover) and (pointer: fine) {
   html { scrollbar-gutter: stable; }
   /* react-remove-scroll adds margin-right equal to the gutter html already reserves. */
