@@ -235,6 +235,7 @@ input[type='range']:disabled { opacity: 0.4; }
   background: var(--card-bg); color: white;
 }
 .choice-checkbox[data-state='checked'] { background: var(--ink); border-color: var(--ink); }
+.choice-checkbox:disabled { opacity: 0.5; cursor: not-allowed; }
 @media (pointer: coarse) { .choice-option, .choice-trigger { min-height: 44px; } }
 @media (forced-colors: active) { .choice-option[data-highlighted] { outline: 1px solid Highlight; outline-offset: -2px; } }
 
