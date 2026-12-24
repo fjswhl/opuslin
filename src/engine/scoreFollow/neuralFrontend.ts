@@ -10,6 +10,7 @@
  *     calibrated 88-key `onset88`, `frame88`, and `pianoActivity` probabilities in < 1-2 ms on WASM CPU!
  */
 
+import { createAsymmetricHannWindow, getRadix2FftPlan } from '../fft';
 import type { AcousticObservation } from './types';
 
 export const NEURAL_SAMPLE_RATE = 22050;
@@ -46,49 +47,11 @@ export interface NeuralStepRunner {
   dispose?(): void;
 }
 
-interface Radix2Plan {
-  bitRev: Uint16Array;
-  cos: Float32Array;
-  sin: Float32Array;
-}
+const FFT_PLAN = getRadix2FftPlan(N_FFT);
 
-const FFT_PLAN: Radix2Plan = (() => {
-  const bits = 11; // log2(2048)
-  const bitRev = new Uint16Array(N_FFT);
-  for (let i = 0; i < N_FFT; i++) {
-    let x = i;
-    let r = 0;
-    for (let b = 0; b < bits; b++) {
-      r = (r << 1) | (x & 1);
-      x >>= 1;
-    }
-    bitRev[i] = r;
-  }
-  const cos = new Float32Array(N_FFT >> 1);
-  const sin = new Float32Array(N_FFT >> 1);
-  for (let i = 0; i < (N_FFT >> 1); i++) {
-    const a = (-2 * Math.PI * i) / N_FFT;
-    cos[i] = Math.cos(a);
-    sin[i] = Math.sin(a);
-  }
-  return { bitRev, cos, sin };
-})();
-
-function makeAsymmetricHann(length: number, peakFrac: number): Float32Array {
-  const win = new Float32Array(length);
-  const peakIdx = Math.max(1, Math.min(length - 2, Math.round((length - 1) * peakFrac)));
-  for (let i = 0; i <= peakIdx; i++) {
-    win[i] = 0.5 * (1 - Math.cos((Math.PI * i) / peakIdx));
-  }
-  for (let i = peakIdx + 1; i < length; i++) {
-    win[i] = 0.5 * (1 + Math.cos((Math.PI * (i - peakIdx)) / (length - 1 - peakIdx)));
-  }
-  return win;
-}
-
-const WIN_LONG = makeAsymmetricHann(LONG_SAMPLES, 0.72);
+const WIN_LONG = createAsymmetricHannWindow(LONG_SAMPLES, 0.72);
 const WIN_SHORT = (() => {
-  const active = makeAsymmetricHann(SHORT_SAMPLES, 0.5);
+  const active = createAsymmetricHannWindow(SHORT_SAMPLES, 0.5);
   const full = new Float32Array(N_FFT);
   full.set(active, N_FFT - SHORT_SAMPLES);
   return full;
@@ -163,7 +126,7 @@ function computeFftMag2048(
   im: Float32Array,
   magOut: Float32Array,
 ): void {
-  const { bitRev, cos, sin } = FFT_PLAN;
+  const { bitRev } = FFT_PLAN;
   re.fill(0);
   im.fill(0);
   for (let i = 0; i < N_FFT; i++) {
@@ -171,26 +134,7 @@ function computeFftMag2048(
     re[bitRev[i]] = sample;
   }
 
-  for (let size = 2; size <= N_FFT; size <<= 1) {
-    const half = size >> 1;
-    const step = N_FFT / size;
-    for (let i = 0; i < N_FFT; i += size) {
-      let tw = 0;
-      for (let j = 0; j < half; j++) {
-        const u = i + j;
-        const v = u + half;
-        const wr = cos[tw];
-        const wi = sin[tw];
-        tw += step;
-        const tr = wr * re[v] - wi * im[v];
-        const ti = wr * im[v] + wi * re[v];
-        re[v] = re[u] - tr;
-        im[v] = im[u] - ti;
-        re[u] += tr;
-        im[u] += ti;
-      }
-    }
-  }
+  FFT_PLAN.transformBitReversed(re, im);
 
   for (let k = 0; k < HALF_BINS; k++) {
     magOut[k] = Math.hypot(re[k], im[k]) * normFactor;

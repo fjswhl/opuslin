@@ -5,6 +5,8 @@
  * - Per-chunk frame gain normalization + log-mel scaling matching `transkun.Util.MelSpectrum`.
  */
 
+import { getRadix2FftPlan } from '../fft';
+
 export interface TranskunDspJson {
   fs: number;
   hopSize: number;
@@ -44,29 +46,7 @@ export interface TranskunDspTables {
 
 const FFT_N = 4096;
 const FFT_HALF = FFT_N / 2 + 1; // 2049
-
-// Precomputed radix-2 Cooley-Tukey tables for N=4096
-const bitRev = new Uint16Array(FFT_N);
-const twCos = new Float32Array(FFT_N / 2);
-const twSin = new Float32Array(FFT_N / 2);
-
-(function initFftTables() {
-  const bits = 12; // log2(4096)
-  for (let i = 0; i < FFT_N; i++) {
-    let x = i;
-    let r = 0;
-    for (let b = 0; b < bits; b++) {
-      r = (r << 1) | (x & 1);
-      x >>= 1;
-    }
-    bitRev[i] = r;
-  }
-  for (let i = 0; i < FFT_N / 2; i++) {
-    const angle = (-2 * Math.PI * i) / FFT_N;
-    twCos[i] = Math.cos(angle);
-    twSin[i] = Math.sin(angle);
-  }
-})();
+const FFT_PLAN = getRadix2FftPlan(FFT_N);
 
 function decodeBase64Float32(b64: string): Float32Array {
   const bin = atob(b64);
@@ -124,32 +104,13 @@ function realFft4096Power(
   im: Float32Array,
   powerOut: Float32Array,
 ): void {
+  const { bitRev } = FFT_PLAN;
   for (let i = 0; i < FFT_N; i++) {
     re[bitRev[i]] = input[i];
     im[i] = 0;
   }
 
-  for (let size = 2; size <= FFT_N; size <<= 1) {
-    const half = size >> 1;
-    const step = FFT_N / size;
-    for (let i = 0; i < FFT_N; i += size) {
-      let twIdx = 0;
-      for (let j = 0; j < half; j++) {
-        const u = i + j;
-        const v = u + half;
-        const wr = twCos[twIdx];
-        const wi = twSin[twIdx];
-        twIdx += step;
-
-        const tr = wr * re[v] - wi * im[v];
-        const ti = wr * im[v] + wi * re[v];
-        re[v] = re[u] - tr;
-        im[v] = im[u] - ti;
-        re[u] += tr;
-        im[u] += ti;
-      }
-    }
-  }
+  FFT_PLAN.transformBitReversed(re, im);
 
   const invN = 1.0 / FFT_N;
   for (let k = 0; k < FFT_HALF; k++) {
