@@ -52,11 +52,7 @@ Install the runtime assets, Chrome and uv. Both servers need catalogue API acces
 ```sh
 out="$(mktemp -d)"
 dev=http://127.0.0.1:5187
-uv run --no-project --with playwright python scripts/verify-repertoire.py "$dev" "$out/browser"
-uv run --no-project --with playwright python scripts/verify-repertoire.py http://127.0.0.1:4188 "$out/preview"
-uv run --no-project --with playwright python scripts/verify-discovery.py "$dev" "$out/discovery"
 uv run --no-project --with playwright python scripts/audit-lilypond.py catalog/works/editions catalog/works/editions/manifest.json --dev-origin "$dev" --output "$out/compilation.jsonl" --workers 1
-uv run --no-project --with playwright python scripts/verify-edition-midi.py "$dev" "$out/publisher-midi.json"
 uv run --no-project --with playwright python scripts/audit-catalog-files.py artifacts/repertoire/omr/draft.json artifacts/repertoire/omr --dev-origin "$dev" --engrave --output "$out/omr-browser.json"
 ```
 

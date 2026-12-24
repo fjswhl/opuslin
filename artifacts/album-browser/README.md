@@ -15,12 +15,7 @@ npm run build
 node_modules/.bin/vite preview --port 4188 --strictPort
 ```
 
-In a second terminal at the repository root, run these commands to refresh the screenshots and both reports.
-
-```sh
-uv run --no-project --with playwright python scripts/verify-albums.py http://127.0.0.1:4188 artifacts/album-browser
-uv run --no-project --with playwright python scripts/verify-mobile-listening.py http://127.0.0.1:4188 artifacts/mobile-listening
-```
+The legacy hash-route browser verification scripts originally used to capture these historical screenshots and reports have been retired; use `npm run test:e2e` for current cross-viewport browser checks.
 
 ## Scope
 

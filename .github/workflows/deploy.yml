@@ -11,14 +11,7 @@ permissions:
 jobs:
   # CI and account regression test gates are temporarily skipped to keep deploys fast.
   # Re-enable by adding back `ci` / `accounts` workflow_call jobs and `needs: [ci, accounts]`.
-  deploy:
-    if: github.ref == 'refs/heads/main'
-    environment: production
-    # Queue newer production deploys behind an active deploy so R2 uploads, D1 migrations,
-    # and Worker deploys are never cancelled mid-flight.
-    concurrency:
-      group: deploy-production
-      cancel-in-progress: false
+  build:
     runs-on: ubuntu-latest
     timeout-minutes: 20
 
@@ -61,12 +54,10 @@ jobs:
           path: public/packs
           key: asset-packs-v1-${{ hashFiles('src/engine/assetSources.json', 'scripts/prepare-asset-packs.mjs', 'package-lock.json') }}
 
-      - name: Publish released models to R2
+      - name: Download and verify missing released models
         if: steps.packs.outputs.cache-hit != 'true'
         env:
           GH_TOKEN: ${{ github.token }}
-          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           PIANORA_PACK_ORIGIN: ${{ vars.VITE_R2_PUBLIC_ORIGIN || 'https://opuslin.uk' }}
         run: |
           node -e '
@@ -83,7 +74,6 @@ jobs:
             mkdir -p "$dir"
             gh release download "$release" --pattern "${path##*/}" --dir "$dir"
             printf '%s  %s\n' "$revision" "public$path" | md5sum --check --strict
-            npx wrangler r2 object put "pianora-assets$path" --file "public$path" --content-type application/octet-stream --remote
           done
 
       - name: Compress released binaries
@@ -114,7 +104,74 @@ jobs:
           VITE_APP_RELEASE: ${{ github.sha }}
         run: npm run build
 
-      # Needs repo secrets: CLOUDFLARE_API_TOKEN + CLOUDFLARE_ACCOUNT_ID
+      - name: Upload build artifact
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: production-dist
+          path: dist
+          include-hidden-files: true
+          if-no-files-found: error
+          retention-days: 1
+
+  deploy:
+    needs: build
+    if: github.ref == 'refs/heads/main'
+    environment:
+      name: production
+      url: https://opuslin.uk
+    # Queue newer production deploys behind an active deploy so R2 uploads, D1 migrations,
+    # and Worker deploys are never cancelled mid-flight.
+    concurrency:
+      group: deploy-production
+      cancel-in-progress: false
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Setup Node
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+
+      - name: Install deploy dependencies
+        run: npm ci --ignore-scripts
+
+      - name: Download build artifact
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: production-dist
+          path: dist
+
+      - name: Publish released models to R2
+        env:
+          GH_TOKEN: ${{ github.token }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          PIANORA_PACK_ORIGIN: ${{ vars.VITE_R2_PUBLIC_ORIGIN || 'https://opuslin.uk' }}
+        run: |
+          node -e '
+            const src = require("./src/engine/assetSources.json");
+            for (const key of ["model", "transcriber", "transcriberMedium", "transkunBackbone", "transkunScorer", "transkunAttrs", "m2stEncoder", "m2stStep", "scoreFollowStream", "scoreIdIndex", "abbey", "nice", "chateau", "fazioli", "salamander", "gm"]) {
+              const item = src[key];
+              if (item && item.release) console.log(item.path, item.revision, item.release);
+            }
+          ' | while read -r path revision release; do
+            if [[ -z "$release" ]] || curl -fsSI "$PIANORA_PACK_ORIGIN$path?rev=$revision" >/dev/null; then
+              continue
+            fi
+            dir="public${path%/*}"
+            mkdir -p "$dir"
+            gh release download "$release" --pattern "${path##*/}" --dir "$dir"
+            printf '%s  %s\n' "$revision" "public$path" | md5sum --check --strict
+            node_modules/.bin/wrangler r2 object put "pianora-assets$path" --file "public$path" --content-type application/octet-stream --remote
+          done
+
+      # Needs production environment (or repo) secrets: CLOUDFLARE_API_TOKEN + CLOUDFLARE_ACCOUNT_ID
       - name: Deploy Worker + static assets
         run: node scripts/deploy-accounts.mjs
         env:

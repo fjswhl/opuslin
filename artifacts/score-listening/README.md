@@ -19,16 +19,4 @@ The [original extreme-register example](before.png) showed fragments of the cred
 - [Playback and saving](listening.json) covers keyboard seeking, MIDI download, local saves and re-export. [Mobile layout](mobile/walkthrough.json) records page width, the keyboard’s bottom edge, the player bar’s top edge and overflowing elements for each viewport.
 - The [Studio screenshot](performance/keyboard-1366.png) shows two systems and the full keyboard at 1366 × 768. [VirtuosoNet results](performance/results.json) compare key presses and releases with exported MIDI during turns, trills and sustain pedal use.
 
-From the repository root, start a preview with catalogue access and piano assets. Adjust `PIANORA_URL` to test a different server.
-
-~~~sh
-export PIANORA_URL=http://127.0.0.1:4899
-export PIANORA_BROWSER=chrome
-export PIANORA_ARTIFACTS=artifacts/score-listening
-uv run --no-project --with playwright python scripts/verify-score-listening.py
-uv run --no-project --with playwright python scripts/verify-score-cursor.py "$PIANORA_URL" "$PIANORA_ARTIFACTS/cursor"
-uv run --no-project --with playwright --with mido python scripts/verify-auto-performance.py "$PIANORA_URL" "$PIANORA_ARTIFACTS/automatic"
-uv run --no-project --with playwright python scripts/verify-keyboard.py "$PIANORA_URL" "$PIANORA_ARTIFACTS/keyboard"
-uv run --no-project --with playwright python scripts/verify-mobile-listening.py "$PIANORA_URL" "$PIANORA_ARTIFACTS/mobile"
-uv run --no-project --with playwright --with mido python scripts/verify-virtuoso-style.py "$PIANORA_URL" "$PIANORA_ARTIFACTS/performance"
-~~~
+The legacy hash-route verification scripts originally used to capture these historical measurements and screenshots have been retired; use `npm run test:e2e` for current browser checks.
