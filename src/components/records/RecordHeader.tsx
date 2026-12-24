@@ -166,7 +166,7 @@ export function RecordHeader({
           <Button
             className="search-toggle"
             aria-expanded={searchOpen}
-            aria-label={searchOpen ? t('收起搜索') : searchLabel}
+            aria-label={searchOpen ? undefined : searchLabel}
             size="icon"
             variant="ghost"
             onClick={() => {
