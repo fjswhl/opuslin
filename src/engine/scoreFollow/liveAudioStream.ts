@@ -93,10 +93,7 @@ export class LiveFollowAudioStream {
       this.ownsStream = true;
     }
 
-    const AudioCtx =
-      window.AudioContext ||
-      (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
-    this.ctx = new AudioCtx({ latencyHint: 'interactive' });
+    this.ctx = new AudioContext({ latencyHint: 'interactive' });
     if (this.ctx.state !== 'running') {
       await this.ctx.resume();
     }
