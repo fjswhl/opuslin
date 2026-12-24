@@ -7,74 +7,12 @@
  * AudioWorklet processing on the OS audio thread.
  */
 
+import { getRadix2FftPlan } from './fft';
+
 export const CONV_BLOCK = 1024;
 const FFT_N = CONV_BLOCK * 2; // 2048 -> exact alias-free linear convolution for 1024-sample blocks
 const HALF_BINS = CONV_BLOCK + 1; // 1025 unique positive-frequency bins (0..N/2)
-
-// Precomputed radix-2 Cooley-Tukey tables (N = 2048)
-const bitRev = new Uint16Array(FFT_N);
-const twCos = new Float32Array(FFT_N >> 1);
-const twSin = new Float32Array(FFT_N >> 1);
-{
-  const bits = Math.round(Math.log2(FFT_N));
-  for (let i = 0; i < FFT_N; i++) {
-    let r = 0;
-    for (let b = 0; b < bits; b++) {
-      r = (r << 1) | ((i >> b) & 1);
-    }
-    bitRev[i] = r;
-  }
-  for (let k = 0; k < (FFT_N >> 1); k++) {
-    const angle = (-2 * Math.PI * k) / FFT_N;
-    twCos[k] = Math.cos(angle);
-    twSin[k] = Math.sin(angle);
-  }
-}
-
-/** In-place radix-2 DIT complex FFT (length = 2048). */
-function fft2048(re: Float32Array, im: Float32Array, inverse: boolean): void {
-  for (let i = 0; i < FFT_N; i++) {
-    const j = bitRev[i];
-    if (j > i) {
-      let tmp = re[i];
-      re[i] = re[j];
-      re[j] = tmp;
-      tmp = im[i];
-      im[i] = im[j];
-      im[j] = tmp;
-    }
-  }
-
-  for (let len = 2; len <= FFT_N; len <<= 1) {
-    const half = len >> 1;
-    const step = FFT_N / len;
-    for (let i = 0; i < FFT_N; i += len) {
-      for (let j = 0; j < half; j++) {
-        const twIdx = j * step;
-        const wr = twCos[twIdx];
-        const wi = inverse ? -twSin[twIdx] : twSin[twIdx];
-        const uIdx = i + j;
-        const vIdx = uIdx + half;
-        const vr = re[vIdx];
-        const vi = im[vIdx];
-        const tr = vr * wr - vi * wi;
-        const ti = vr * wi + vi * wr;
-        re[vIdx] = re[uIdx] - tr;
-        im[vIdx] = im[uIdx] - ti;
-        re[uIdx] += tr;
-        im[uIdx] += ti;
-      }
-    }
-  }
-
-  if (inverse) {
-    const invN = 1 / FFT_N;
-    for (let i = 0; i < FFT_N; i++) {
-      re[i] *= invN;
-      im[i] *= invN;
-    }
-  }
-}
+const FFT_PLAN = getRadix2FftPlan(FFT_N);
 
 /**
  * Computes Chromium / W3C Web Audio `ConvolverNode.normalize = true` scale factor
@@ -186,7 +124,7 @@ export class WorkerHallConvolver {
         re[n] = left[start + n] * scale;
         im[n] = right[start + n] * scale;
       }
-      fft2048(re, im, false);
+      FFT_PLAN.forward(re, im);
 
       const hLRe = new Float32Array(HALF_BINS);
       const hLIm = new Float32Array(HALF_BINS);
@@ -287,7 +225,7 @@ export class WorkerHallConvolver {
     im.fill(0, CONV_BLOCK, FFT_N);
 
     // 2. One packed forward FFT for both channels simultaneously
-    fft2048(re, im, false);
+    FFT_PLAN.forward(re, im);
 
     // Unpack into current FDL slot
     const head = this.fdlHead;
@@ -361,7 +299,7 @@ export class WorkerHallConvolver {
       im[m] = -lIm + rRe;
     }
 
-    fft2048(re, im, true);
+    FFT_PLAN.inverse(re, im);
 
     // 5. Overlap-add and mix wet into dry in-place
     const ovL = this.overlapL;

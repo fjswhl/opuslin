@@ -13,6 +13,7 @@
  * Total CPU cost: < 0.5 ms per 23.2 ms frame in pure TypeScript (zero GC churn per frame).
  */
 
+import { createAsymmetricHannWindow, getRadix2FftPlan, type Radix2FftPlan } from '../fft';
 import type { AcousticFrontend, AcousticObservation } from './types';
 
 export const FOLLOW_SAMPLE_RATE = 22050;
@@ -25,12 +26,9 @@ const HALF_SHORT = (FFT_SHORT >> 1) + 1; // 1025
 const NUM_KEYS = 88; // MIDI 21 (A0) .. 108 (C8)
 const MIN_MIDI = 21;
 
-interface FftPlan {
-  n: number;
+interface WindowedFftPlan {
+  fft: Radix2FftPlan;
   activeSamples: number;
-  bitRev: Uint16Array;
-  cos: Float32Array;
-  sin: Float32Array;
   win: Float32Array;
 }
 
@@ -39,49 +37,27 @@ interface FftPlan {
  * whose energy peaks near `peakFrac` (e.g. 0.80 = latest 20% of audio!), cutting
  * acoustic group delay by 2.5x–3.5x while preserving full zero-padded FFT bin spacing.
  */
-function makeFftPlan(n: number, activeSamples = n, peakFrac = 0.80): FftPlan {
-  const bits = Math.round(Math.log2(n));
-  const bitRev = new Uint16Array(n);
-  for (let i = 0; i < n; i++) {
-    let x = i;
-    let r = 0;
-    for (let b = 0; b < bits; b++) {
-      r = (r << 1) | (x & 1);
-      x >>= 1;
-    }
-    bitRev[i] = r;
-  }
-  const cos = new Float32Array(n >> 1);
-  const sin = new Float32Array(n >> 1);
-  for (let i = 0; i < (n >> 1); i++) {
-    const a = (-2 * Math.PI * i) / n;
-    cos[i] = Math.cos(a);
-    sin[i] = Math.sin(a);
-  }
-  const win = new Float32Array(activeSamples);
-  const peakIdx = Math.max(1, Math.min(activeSamples - 2, Math.round((activeSamples - 1) * peakFrac)));
-  for (let i = 0; i < activeSamples; i++) {
-    if (i <= peakIdx) {
-      win[i] = 0.5 * (1 - Math.cos((Math.PI * i) / peakIdx));
-    } else {
-      win[i] = 0.5 * (1 + Math.cos((Math.PI * (i - peakIdx)) / (activeSamples - 1 - peakIdx)));
-    }
-  }
-  return { n, activeSamples, bitRev, cos, sin, win };
+function makeFftPlan(n: number, activeSamples = n, peakFrac = 0.80): WindowedFftPlan {
+  return {
+    fft: getRadix2FftPlan(n),
+    activeSamples,
+    win: createAsymmetricHannWindow(activeSamples, peakFrac),
+  };
 }
 
 const PLAN_LONG = makeFftPlan(FFT_LONG, FFT_LONG, 0.65);
 const PLAN_SHORT = makeFftPlan(FFT_SHORT, SHORT_ACTIVE_SAMPLES, 0.72);
 
 function computeFftMag(
-  plan: FftPlan,
+  plan: WindowedFftPlan,
   ring: Float32Array,
   ringWrite: number,
   re: Float32Array,
   im: Float32Array,
   magOut: Float32Array,
 ): void {
-  const { n, activeSamples, bitRev, cos, sin, win } = plan;
+  const { fft, activeSamples, win } = plan;
+  const { n, bitRev } = fft;
   const ringLen = ring.length;
   const start = (ringWrite - activeSamples + ringLen) % ringLen;
 
@@ -92,26 +68,7 @@ function computeFftMag(
     re[bitRev[i]] = sample;
   }
 
-  for (let size = 2; size <= n; size <<= 1) {
-    const half = size >> 1;
-    const step = n / size;
-    for (let i = 0; i < n; i += size) {
-      let tw = 0;
-      for (let j = 0; j < half; j++) {
-        const u = i + j;
-        const v = u + half;
-        const wr = cos[tw];
-        const wi = sin[tw];
-        tw += step;
-        const tr = wr * re[v] - wi * im[v];
-        const ti = wr * im[v] + wi * re[v];
-        re[v] = re[u] - tr;
-        im[v] = im[u] - ti;
-        re[u] += tr;
-        im[u] += ti;
-      }
-    }
-  }
+  fft.transformBitReversed(re, im);
 
   const invN = 2.0 / activeSamples;
   const halfBins = (n >> 1) + 1;

@@ -11,6 +11,8 @@
  * - 8-step GPU chaining per submit -> up to 64 tokens per single queue.submit + readback!
  */
 
+import { getRadix2FftPlan } from '../fft';
+
 const f32ScratchBuf = new ArrayBuffer(4);
 const f32Scratch = new Float32Array(f32ScratchBuf);
 const f32ScratchU32 = new Uint32Array(f32ScratchBuf);
@@ -71,56 +73,7 @@ export interface WgpuQ4Meta {
   tensors: Record<string, { offset: number; bytes: number; shape: number[]; dtype: string }>;
 }
 
-// ---------------------------------------------------------------------------
-// Fast 2048-point Radix-2 FFT
-// ---------------------------------------------------------------------------
-
-const BIT_REV = new Uint16Array(N_FFT);
-{
-  let j = 0;
-  for (let i = 0; i < N_FFT; i++) {
-    BIT_REV[i] = j;
-    let bit = N_FFT >> 1;
-    while (j & bit) { j ^= bit; bit >>= 1; }
-    j |= bit;
-  }
-}
-const COS_TABLE = new Float32Array(HALF_FFT);
-const SIN_TABLE = new Float32Array(HALF_FFT);
-for (let i = 0; i < HALF_FFT; i++) {
-  const angle = (-2 * Math.PI * i) / N_FFT;
-  COS_TABLE[i] = Math.cos(angle);
-  SIN_TABLE[i] = Math.sin(angle);
-}
-
-function fft2048(re: Float32Array, im: Float32Array): void {
-  for (let i = 0; i < N_FFT; i++) {
-    const j = BIT_REV[i];
-    if (i < j) {
-      const tr = re[i]; re[i] = re[j]; re[j] = tr;
-      const ti = im[i]; im[i] = im[j]; im[j] = ti;
-    }
-  }
-  for (let len = 2; len <= N_FFT; len <<= 1) {
-    const half = len >> 1;
-    const step = N_FFT / len;
-    for (let i = 0; i < N_FFT; i += len) {
-      for (let k = 0; k < half; k++) {
-        const twIdx = k * step;
-        const wr = COS_TABLE[twIdx];
-        const wi = SIN_TABLE[twIdx];
-        const uIdx = i + k;
-        const vIdx = uIdx + half;
-        const vr = re[vIdx] * wr - im[vIdx] * wi;
-        const vi = re[vIdx] * wi + im[vIdx] * wr;
-        re[vIdx] = re[uIdx] - vr;
-        im[vIdx] = im[uIdx] - vi;
-        re[uIdx] += vr;
-        im[uIdx] += vi;
-      }
-    }
-  }
-}
+const FFT_PLAN = getRadix2FftPlan(N_FFT);
 
 // ---------------------------------------------------------------------------
 // WGSL Shaders (100% core WGSL 1.0)
@@ -2324,7 +2277,7 @@ export class MuScriptorWebGPU {
     for (let t = 0; t < 500; t++) {
       const start = t * HOP_LENGTH;
       for (let n = 0; n < N_FFT; n++) { re[n] = padded[start + n] * hann[n]; im[n] = 0; }
-      fft2048(re, im);
+      FFT_PLAN.forward(re, im);
       for (let f = 0; f < N_FREQS; f++) mag[f] = Math.hypot(re[f], im[f]);
       const row = t * N_MELS;
       for (let m = 0; m < N_MELS; m++) {
