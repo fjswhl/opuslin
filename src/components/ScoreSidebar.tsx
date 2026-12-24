@@ -53,7 +53,6 @@ export function ScoreSidebar({
   const presets = useScores();
   const current = useScoreStore((s) => s.selectedPreset);
   const lyCode = useScoreStore((s) => s.lyCode);
-  const model = useStudioStore((s) => s.model);
   const rubatoStyleId = useStudioStore((s) => s.rubatoStyleId);
   const setRubatoStyleId = useStudioStore((s) => s.setRubatoStyleId);
   const listeningTake = useStudioStore((s) => s.takes[0]);
@@ -192,7 +191,6 @@ export function ScoreSidebar({
       if (
         source.loading ||
         studio.busy ||
-        studio.liveActive ||
         currentPage() !== 'editor' ||
         source.selectedPresetId !== selectedPresetId ||
         studio.takes[0]?.id !== session.id
@@ -240,7 +238,7 @@ export function ScoreSidebar({
     setSwitchingPct(undefined);
     setStyleError(false);
     const store = useStudioStore.getState;
-    if (store().isPlaying && !store().busy && !store().liveActive) store().togglePlay();
+    if (store().isPlaying && !store().busy) store().togglePlay();
     if (loading || error) return;
     if (!importedScore && !lyCode.trim()) {
       if (originalFile) failed(message('无法读取这份乐谱，请检查文件或更换版本。'));
@@ -321,7 +319,7 @@ export function ScoreSidebar({
         }
         function apply(current: Edition, choice: KeyChoice) {
           const before = store();
-          if (stale() || before.takes[0]?.id !== id || before.busy || before.liveActive || before.exportingWav)
+          if (stale() || before.takes[0]?.id !== id || before.busy || before.exportingWav)
             throw Error('Score changed');
           const time = pianoPlayer.getCurrentTime();
           install(current, choice, false, before.takes[0]?.virtuoso?.style);
@@ -331,7 +329,7 @@ export function ScoreSidebar({
         }
         function applyStyle(nextEdition: Edition, nextStyleId: RubatoStyleId) {
           const before = store();
-          if (stale() || before.takes[0]?.id !== id || before.busy || before.liveActive || before.exportingWav)
+          if (stale() || before.takes[0]?.id !== id || before.busy || before.exportingWav)
             return;
           const wasPlaying = before.isPlaying;
           const curTime = pianoPlayer.getCurrentTime();
@@ -527,7 +525,7 @@ export function ScoreSidebar({
             isStaleChunk || /Failed to fetch|NetworkError|Load failed/i.test(text);
           setReloadOnRetry(isStaleChunk);
           failed(
-            store().busy || store().liveActive
+            store().busy
               ? message('请在当前演奏生成结束后试听。')
               : isNetwork
                 ? message('乐谱编译器加载失败（站点刚更新或网络波动），请刷新页面后重试。')
@@ -608,7 +606,7 @@ export function ScoreSidebar({
     setStyleError(false);
     if (!ready || !session) return;
     const st = useStudioStore.getState();
-    if (st.busy || st.liveActive || st.exportingWav) return;
+    if (st.busy || st.exportingWav) return;
     const activeTake = st.takes[0];
     if (!activeTake?.scoreBytes || activeTake.model !== 'rubato') return;
     if ((activeTake.rubatoStyleId ?? 0) === nextStyleId) {
@@ -779,11 +777,9 @@ export function ScoreSidebar({
             {t('正在生成演奏…')} {Math.round(progressPct)}%
           </div>
           <Progress value={Math.max(0, Math.min(100, progressPct))} />
-          {model !== 'pianoflow' && (
-            <Button variant="outline" onClick={() => useStudioStore.getState().cancelGeneration()}>
-              {t('取消生成')}
-            </Button>
-          )}
+          <Button variant="outline" onClick={() => useStudioStore.getState().cancelGeneration()}>
+            {t('取消生成')}
+          </Button>
         </div>
       )}
       {errorMsg && (

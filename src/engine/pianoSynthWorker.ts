@@ -39,13 +39,11 @@ const SF3_PREDECODE_MAX_BYTES = 8 * 1024 * 1024;
 // - Seg 1: 12 * 1024 = 12,288 frames (~0.256 s @ 48 kHz)
 // - Seg 2: 24 * 1024 = 24,576 frames (~0.512 s @ 48 kHz)
 // - Seg 3+: 72 * 1024 = 73,728 frames (~1.536 s @ 48 kHz -> ~2-3 segments = 3.5-4.5 s ahead!)
-// - Live Conductor: 12 * 1024 = 12,288 frames (~0.256 s) for fast tempo/note responsiveness.
 const STARTUP_SEG_CONV_BLOCKS_COMPACT = 6;
 const STARTUP_SEG_CONV_BLOCKS_DESKTOP = 8;
 const RAMP1_SEG_CONV_BLOCKS = 16;
 const RAMP2_SEG_CONV_BLOCKS = 32;
 const STEADY_SEG_CONV_BLOCKS = 72;
-const LIVE_SEG_CONV_BLOCKS = 12;
 
 interface PedalEvent {
   time: number;
@@ -108,7 +106,6 @@ type PlayMsg = {
   type: 'play';
   generation: number;
   offsetSec: number;
-  liveStream: boolean;
   targetSongSec: number;
 };
 
@@ -116,11 +113,6 @@ type RenderUntilMsg = {
   type: 'renderUntil';
   generation: number;
   targetSongSec: number;
-};
-
-type FinishLiveMsg = {
-  type: 'finishLiveStream';
-  finalDuration: number;
 };
 
 type StopMsg = { type: 'stop'; generation: number };
@@ -135,7 +127,6 @@ type MainInMsg =
   | HotReplaceMsg
   | PlayMsg
   | RenderUntilMsg
-  | FinishLiveMsg
   | StopMsg
   | ResonanceMsg;
 
@@ -162,7 +153,6 @@ let pedalEvents: PedalEvent[] = [];
 let duration = 0;
 
 let playing = false;
-let liveStream = false;
 let generation = 0;
 let segSeq = 0;
 let songSec = 0;
@@ -287,7 +277,6 @@ function triggerNote(n: SimpleNote, resumed: boolean, blockTime: number) {
 }
 
 function nextSegmentConvBlocks(): number {
-  if (liveStream) return LIVE_SEG_CONV_BLOCKS;
   if (segSeq === 0) return compactDevice ? STARTUP_SEG_CONV_BLOCKS_COMPACT : STARTUP_SEG_CONV_BLOCKS_DESKTOP;
   if (segSeq === 1) return RAMP1_SEG_CONV_BLOCKS;
   if (segSeq === 2) return RAMP2_SEG_CONV_BLOCKS;
@@ -371,7 +360,7 @@ function renderOneSegment(): void {
   }
 
   let ended = false;
-  if (!liveStream && songSec >= endHorizon) {
+  if (songSec >= endHorizon) {
     ended = true;
     playing = false;
     // Gentle 10 ms cosine fade-out on final segment so piece end is strictly click-free
@@ -561,12 +550,6 @@ self.onmessage = async (event: MessageEvent<MainInMsg>) => {
     return;
   }
 
-  if (msg.type === 'finishLiveStream') {
-    liveStream = false;
-    duration = Math.max(songSec + 0.2, msg.finalDuration);
-    return;
-  }
-
   if (msg.type === 'setResonance') {
     resonanceAmount = Math.max(0, Math.min(1.2, msg.amount));
     return;
@@ -576,7 +559,6 @@ self.onmessage = async (event: MessageEvent<MainInMsg>) => {
     if (msg.generation >= generation) {
       generation = msg.generation;
       playing = false;
-      liveStream = false;
       pendingOffs = [];
       activePianoOff.fill(null);
       synth?.stopAll(true);
@@ -602,7 +584,6 @@ self.onmessage = async (event: MessageEvent<MainInMsg>) => {
     generation = msg.generation;
     segSeq = 0;
     playing = true;
-    liveStream = Boolean(msg.liveStream);
     pendingOffs = [];
     activePianoOff.fill(null);
     lastKeyStrikeSec.fill(-10);

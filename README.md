@@ -30,7 +30,7 @@ Opuslin turns the classical piano repertoire into a living library in the browse
 ## Features
 
 - **Public Classical Piano Library** — Browse **3,900+ playable editions** across **940 albums** and **230+ composers** (including complete Beethoven and Mozart sonatas, Bach's *Well-Tempered Clavier* and suites, Chopin's solo works, Debussy, Schumann, Mendelssohn, Rachmaninoff, and core pedagogical sets). Search across 7 languages (`zh-CN`, `zh-TW`, `en`, `ja`, `ko`, `de`, `fr`) by title, nickname, opus, or catalogue number.
-- **On-Device Expressive Performance** — Generate musical performances locally via WebGPU/WASM. Defaults to **OpuslinRubato** (16 musical styles with live tempo, rubato, touch, and pedal shaping), alongside **VirtuosoNet**, **PianoFlow** (passage regeneration & live conducting), **Pianist Transformer**, and **DExter**.
+- **On-Device Expressive Performance** — Generate musical performances locally via WebGPU/WASM using **OpuslinRubato** (16 musical styles with live tempo, rubato, touch, and pedal shaping).
 - **In-Browser Engraving & Interactive Study** — Native browser rendering for LilyPond (`.ly` via `@sightread/lilypond-wasm`), MusicXML (`.musicxml` / `.mxl`), and MIDI (`.mid`). Follow synchronized note highlights, play along on a multi-touch keyboard, inspect real-time chords and Roman-numeral scale degrees, transpose (±1 octave) or convert modes with A/B audio preview, and export to MIDI, WAV, MusicXML, or printable PDF.
 - **Concert Piano Synthesis** — Compact SF3 grand pianos (Abbey Steinway D, NY Steinway B, Château Grand, Fazioli F308, Salamander C5) rendered via SpessaSynth AudioWorklet with sympathetic string resonance and concert hall convolution IRs.
 - **Music Stand & On-Device Audio Tools** — Full-screen practice stand with half-page alternating turns, Wake Lock, and acoustic/MIDI neural score following (`OpuslinStreamCRNN`), plus continuous classical piece identification to the exact printed bar (`/identify`) and on-device audio-to-score transcription (`/transcribe`).
@@ -59,7 +59,7 @@ The bundled Discover recordings play out of the box without extra downloads. To 
 # Build compact SF3 piano banks (~98 MB total; pass `abbey` for the ~3.8 MB default alone)
 npm run setup:soundfonts
 
-# Download and verify neural performance models (OpuslinRubato, VirtuosoNet, Pianist, DExter)
+# Download and verify the OpuslinRubato neural performance model
 npm run setup:performance-models
 
 # Verify bundled sheet layouts and prepare baseline performances
@@ -94,13 +94,12 @@ Built with **React 19**, **TypeScript**, **Vite**, **Tailwind CSS v4**, **Radix 
 .
 ├── src/
 │   ├── engine/               # Framework-agnostic audio, engraving & ML engines
-│   │   ├── performance/      # OpuslinRubato, VirtuosoNet, Pianist Transformer, DExter
+│   │   ├── performance/      # OpuslinRubato expressive performance engine
 │   │   ├── scoreFollow/      # Real-time acoustic & MIDI neural score following
 │   │   ├── scoreIdentify/    # Continuous classical piece & bar identification
 │   │   ├── transcription/    # On-device audio-to-score transcription (Transkun / MuScriptor)
 │   │   ├── lilypond.ts       # Browser LilyPond WASM compiler & Scheme ornament hook
-│   │   ├── pianoAudio.ts     # SpessaSynth SF3, sympathetic resonance & hall IRs
-│   │   └── pianoflow.ts      # PianoFlow interactive flow-matching editing
+│   │   └── pianoAudio.ts     # SpessaSynth SF3, sympathetic resonance & hall IRs
 │   ├── components/           # Discovery, repertoire, player, stand, studio & UI primitives
 │   ├── store/                # Zustand playback, score, history & recording stores
 │   └── i18n/                 # 7-locale interface translations
@@ -139,4 +138,4 @@ Opuslin's original software is licensed under the **[GNU Affero General Public L
 
 Third-party scores, neural checkpoints, fonts, and audio samples carry their own licenses (some restricted to noncommercial use)—see [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) and the live [Source & Licenses](https://opuslin.uk/licenses/) page before redistributing assets.
 
-Built on open work from [@sightread/lilypond-wasm](https://www.npmjs.com/package/@sightread/lilypond-wasm), [OpenSheetMusicDisplay](https://opensheetmusicdisplay.org/), [SpessaSynth](https://github.com/spessasus/spessasynth_lib), [Bravura Text](https://github.com/steinbergmedia/bravura), [Salamander Grand Piano](https://github.com/sfzinstruments/SalamanderGrandPiano), [SyMuPe / PianoFlow](https://huggingface.co/SyMuPe/PianoFlow-base), and open score archives including IMSLP, Mutopia, PDMX, DCML, and NIFC.
+Built on open work from [@sightread/lilypond-wasm](https://www.npmjs.com/package/@sightread/lilypond-wasm), [OpenSheetMusicDisplay](https://opensheetmusicdisplay.org/), [SpessaSynth](https://github.com/spessasus/spessasynth_lib), [Bravura Text](https://github.com/steinbergmedia/bravura), [Salamander Grand Piano](https://github.com/sfzinstruments/SalamanderGrandPiano), and open score archives including IMSLP, Mutopia, PDMX, DCML, and NIFC.

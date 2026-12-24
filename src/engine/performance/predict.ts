@@ -1,46 +1,29 @@
 import { generator, type Run } from './runtime';
-import { dexter } from './dexter';
-import { finalizeOpuslinV7Pedals, opuslinPerformerV7, type OpuslinV7RawResult } from './opuslinPerformerV7';
-import { pianist } from './pianist';
-import { applyWrittenPedals, planPedals } from './pedaling';
-import { virtuoso } from './virtuoso';
+import { finalizeOpuslinV7Pedals, opuslinPerformerV7 } from './opuslinPerformerV7';
+import { applyWrittenPedals } from './pedaling';
 import type { Performance, Progress, RenderRequest } from './types';
 
 export async function predict(
-  { model, score, seed, dexSteps, styleId, cfgScale }: RenderRequest,
+  { score, seed, styleId, cfgScale }: RenderRequest,
   run: Run,
   progress: Progress,
   onPartial?: (output: Performance, doneWindows: number, totalWindows: number, readyNotes: number) => void,
   helperPorts?: MessagePort[],
 ) {
   const rng = generator(seed);
-  const output =
-    model === 'rubato'
-      ? await opuslinPerformerV7(score, run, rng.normal, progress, {
-          styleId,
-          cfgScale,
-          helperPorts,
-          onPartial: onPartial
-            ? (raw, doneW, totalW, readyNotes) => {
-                finalizeOpuslinV7Pedals(score, raw, applyWrittenPedals);
-                onPartial(raw, doneW, totalW, readyNotes);
-              }
-            : undefined,
-        })
-      : model === 'pianist'
-        ? await pianist(score, run, rng.uniform, progress)
-        : model === 'dexter'
-          ? await dexter(score, run, rng.normal, dexSteps, progress)
-          : await virtuoso(score, run, rng.normal, progress);
+  const output = await opuslinPerformerV7(score, run, rng.normal, progress, {
+    styleId,
+    cfgScale,
+    helperPorts,
+    onPartial: onPartial
+      ? (raw, doneW, totalW, readyNotes) => {
+          finalizeOpuslinV7Pedals(score, raw, applyWrittenPedals);
+          onPartial(raw, doneW, totalW, readyNotes);
+        }
+      : undefined,
+  });
   if (output.notes.some((n) => ![n.s, n.d, n.v].every(Number.isFinite)))
     throw new Error('Non-finite model prediction');
-  if (model === 'virtuosonet') {
-    output.pedals.sort((a, b) => a.time - b.time);
-    output.pedals = planPedals(score, output);
-  } else if (model === 'rubato') {
-    finalizeOpuslinV7Pedals(score, output as OpuslinV7RawResult, applyWrittenPedals);
-  } else {
-    output.pedals.sort((a, b) => a.time - b.time);
-  }
+  finalizeOpuslinV7Pedals(score, output, applyWrittenPedals);
   return output;
 }

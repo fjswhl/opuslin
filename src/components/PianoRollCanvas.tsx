@@ -40,11 +40,10 @@ export function PianoRollCanvas({
   const activeTakeId = useStudioStore((s) => s.activeTakeId);
   const playFrom = useStudioStore((s) => s.playFrom);
   const studioPlaying = useStudioStore((s) => s.isPlaying);
-  const liveActive = useStudioStore((s) => s.liveActive);
 
   const usesExternalSource = externalMidi !== undefined || externalNotes !== undefined;
   const usesPianoClock = clock === performanceTime;
-  const isPlaying = externalPlaying !== undefined ? externalPlaying : studioPlaying || liveActive;
+  const isPlaying = externalPlaying !== undefined ? externalPlaying : studioPlaying;
 
   const activeTake = takes.find((item) => item.id === activeTakeId) ?? takes[0] ?? null;
   const arpeggios = showCues && !usesExternalSource ? (activeTake?.arpeggios ?? []) : [];

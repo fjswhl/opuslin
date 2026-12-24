@@ -181,7 +181,7 @@ export function formatTakeModelLabel(
   rubatoStyleId: RubatoStyleId | undefined,
   translate: (key: MessageKey) => string,
 ): string {
-  const base = takeModelNames[model];
+  const base = model in takeModelNames ? takeModelNames[model] : takeModelNames.rubato;
   if (model === 'rubato' && rubatoStyleId) {
     return `${base} · ${translate(getRubatoStyle(rubatoStyleId).shortKey)}`;
   }

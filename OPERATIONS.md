@@ -102,8 +102,8 @@ Clients that honor HTTPS service priorities can try EdgeOne via `opuslin.uk.eo.d
 npm run deploy
 
 # One-time R2 binary upload (--remote is required in Wrangler 4; limit 300 MiB per file)
-npx wrangler r2 object put pianora-assets/models/pianoflow_score_context_fp32.onnx \
-  --file public/models/pianoflow_score_context_fp32.onnx \
+npx wrangler r2 object put pianora-assets/soundfonts/abbey_steinway_d.sf3 \
+  --file public/soundfonts/abbey_steinway_d.sf3 \
   --content-type application/octet-stream --remote
 ```
 

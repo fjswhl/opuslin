@@ -8,7 +8,7 @@ import { LocalizedError, t } from '../i18n';
  *  - Compressed MusicXML (.mxl — standard ZIP archive, decompressed natively via DecompressionStream)
  *
  * Extracts a clean @tonejs/midi `Midi` object + symbolic arpeggio annotations (`RawArpeggioAnnotation[]`)
- * ready to feed directly into PianoFlow WebGPU inference & Stage 4 arpeggio restoration.
+ * ready to feed directly into OpuslinRubato inference & Stage 4 arpeggio restoration.
  */
 import { keyNames, readWrittenChord, type WrittenChord } from './harmony';
 import { Midi } from '@tonejs/midi';

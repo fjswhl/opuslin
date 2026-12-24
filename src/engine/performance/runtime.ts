@@ -62,8 +62,7 @@ export async function loadGraphs(
   let loaded = 0;
   let next = 0;
   let ready = Promise.resolve();
-  // Overlap the small VirtuosoNet downloads with WASM startup. Keep ORT
-  // initialization serial and never buffer several large-model graphs.
+  // Overlap graph downloads with WASM startup while keeping ORT initialization serial.
   async function load() {
     while (next < selected.length) {
       const [name, pack] = selected[next++];
@@ -87,14 +86,8 @@ export async function loadGraphs(
       await ready;
     }
   }
-  await Promise.all(Array.from({ length: model === 'virtuosonet' || model === 'rubato' ? 3 : 1 }, load));
+  await Promise.all(Array.from({ length: 3 }, load));
   ort.env.wasm.wasmBinary = undefined;
   return (name: string, feeds: Feeds) => sessions.get(name)!.run(feeds);
 }
 export type Run = Awaited<ReturnType<typeof loadGraphs>>;
-
-export async function watchGpuDevice(onLoss: () => void) {
-  const device = await ort.env.webgpu.device as { lost: Promise<unknown> } | undefined;
-  if (!device) throw new Error('WebGPU device unavailable');
-  void device.lost.then(onLoss);
-}

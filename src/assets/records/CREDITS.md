@@ -1,6 +1,6 @@
 # Discover recordings
 
-Opuslin rendered the complete performances in `full/` with VirtuosoNet and the Abbey Steinway D
+Opuslin rendered the complete performances in `full/` with OpuslinRubato and the Abbey Steinway D
 soundfont. Each performance uses the same ornaments, repeats and sustain settings as the default
 score player. The editions come from the Mutopia Project and Knute Snortum's edition of Op. 25.
 

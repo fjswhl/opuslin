@@ -16,11 +16,6 @@ import {
 } from 'lucide-react';
 import { pianoPlayer } from '../engine/instances';
 import { measureGrid, type MeasureTime } from '../engine/scoreStructure';
-import {
-  modelDownloadMiB,
-  modelNames,
-  supportsLiveInterpretation,
-} from '../engine/performance/types';
 import { display, t } from '../i18n';
 import { editorHref, isPublicScoreId } from '../navigation';
 import { PianoRoll, Unavailable } from '../routes';
@@ -55,21 +50,9 @@ import { Select, SelectOption } from './ui/select';
 import { Slider } from './ui/slider';
 import { TooltipProvider } from './ui/tooltip';
 
-const WorkbenchPanel = lazy(() =>
-  import('./WorkbenchPanel').then(
-    (module) => ({ default: module.WorkbenchPanel }),
-    () => ({ default: Unavailable }),
-  ),
-);
 const SheetMusicPanel = lazy(() =>
   import('./SheetMusicPanel').then(
     (module) => ({ default: module.SheetMusicPanel }),
-    () => ({ default: Unavailable }),
-  ),
-);
-const LiveConductorControls = lazy(() =>
-  import('./LiveConductorControls').then(
-    (module) => ({ default: module.LiveConductorControls }),
     () => ({ default: Unavailable }),
   ),
 );
@@ -86,8 +69,7 @@ export function StudioPanel({ publishableKey }: { publishableKey: string | null 
   useEffect(() => {
     useRecords.getState().showStudio(() => {
       const player = useStudioStore.getState();
-      if (player.liveActive) player.stopPlayback();
-      else if (player.isPlaying) player.togglePlay();
+      if (player.isPlaying) player.togglePlay();
     });
   }, []);
 
@@ -97,7 +79,6 @@ export function StudioPanel({ publishableKey }: { publishableKey: string | null 
   const takes = useStudioStore((s) => s.takes);
   const activeTakeId = useStudioStore((s) => s.activeTakeId);
   const activeTake = takes.find((item) => item.id === activeTakeId) ?? takes[0];
-  const live = useStudioStore((s) => s.liveActive);
   const playing = useStudioStore((s) => s.isPlaying);
   const [stageView, setStageView] = useState<StageView>('follow');
   const [focusScore, setFocusScore] = useState(false);
@@ -109,8 +90,7 @@ export function StudioPanel({ publishableKey }: { publishableKey: string | null 
   const [localSaveOpen, setLocalSaveOpen] = useState(false);
   const labRef = useRef<HTMLDetailsElement>(null);
 
-  const harmony = useHarmony(showHarmony && !live);
-  const hasFlowTake = activeTake?.model === 'pianoflow';
+  const harmony = useHarmony(showHarmony);
   const hasVirtuosoTake = Boolean(activeTake?.virtuoso);
   const title = useStudioStore((s) => s.performanceTitle);
   const savedMidi = takes[0]?.model === 'midi';
@@ -129,19 +109,13 @@ export function StudioPanel({ publishableKey }: { publishableKey: string | null 
   const progressPct = useStudioStore((s) => s.progressPct);
   const error = useStudioStore((s) => s.errorMsg);
   const pianoStatus = useStudioStore((s) => s.pianoStatus);
-  const model = useStudioStore((s) => s.model);
   const rubatoStyleId = useStudioStore((s) => s.rubatoStyleId);
   const rubatoCfgScale = useStudioStore((s) => s.rubatoCfgScale);
   const setRubatoStyleId = useStudioStore((s) => s.setRubatoStyleId);
   const setRubatoCfgScale = useStudioStore((s) => s.setRubatoCfgScale);
-  const dexSteps = useStudioStore((s) => s.dexSteps);
-  const cfmSteps = useStudioStore((s) => s.cfmSteps);
-  const stepFactor = useStudioStore((s) => s.stepFactor);
   const seed = useStudioStore((s) => s.seed);
   const batchCount = useStudioStore((s) => s.batchCount);
   const arpMs = useStudioStore((s) => s.arpMs);
-  const setCfmSteps = useStudioStore((s) => s.setCfmSteps);
-  const setStepFactor = useStudioStore((s) => s.setStepFactor);
   const setSeed = useStudioStore((s) => s.setSeed);
   const setBatchCount = useStudioStore((s) => s.setBatchCount);
   const setArpMs = useStudioStore((s) => s.setArpMs);
@@ -168,9 +142,7 @@ export function StudioPanel({ publishableKey }: { publishableKey: string | null 
   const strikes =
     track === 'score' || !activeTake?.midi
       ? notes
-      : track === 'pianoflow_raw'
-        ? activeTake.midi.raw
-        : activeTake.midi.restored;
+      : activeTake.midi.restored;
   const clock = track === 'final_restored' && activeTake?.scoreClock ? activeTake.scoreClock : notes;
 
   const [layout, setLayout] = useState<{ clock: typeof clock; bars: MeasureTime[] }>();
@@ -200,9 +172,8 @@ export function StudioPanel({ publishableKey }: { publishableKey: string | null 
   const backHref = isPublicScoreId(pieceId) ? editorHref(pieceId) : hasSource ? '/editor' : '/browse';
   const backLabel = hasSource || isPublicScoreId(pieceId) ? t('返回播放页') : t('浏览曲库');
   const displayBars = writtenBars ?? performanceBars;
-  const effectiveView: StageView = live ? 'roll' : stageView;
-  const showFollowBook = effectiveView === 'follow' && Boolean(score);
-  const canSaveLocal = !busy && !live;
+  const showFollowBook = stageView === 'follow' && Boolean(score);
+  const canSaveLocal = !busy;
 
   return (
     <TooltipProvider delayDuration={300}>
@@ -373,25 +344,23 @@ export function StudioPanel({ publishableKey }: { publishableKey: string | null 
           <div className="studio-stage">
             <div className="studio-stage-bar">
               <div className="seg seg-sm studio-stage-tabs" role="group" aria-label={t('演奏工具')}>
-                {!live && (
-                  <button
-                    type="button"
-                    aria-pressed={effectiveView === 'follow'}
-                    onClick={() => showStageView('follow')}
-                  >
-                    {t('随奏谱')}
-                  </button>
-                )}
                 <button
                   type="button"
-                  aria-pressed={effectiveView === 'sheet'}
+                  aria-pressed={stageView === 'follow'}
+                  onClick={() => showStageView('follow')}
+                >
+                  {t('随奏谱')}
+                </button>
+                <button
+                  type="button"
+                  aria-pressed={stageView === 'sheet'}
                   onClick={() => showStageView('sheet')}
                 >
                   {t('查看谱面')}
                 </button>
                 <button
                   type="button"
-                  aria-pressed={effectiveView === 'roll'}
+                  aria-pressed={stageView === 'roll'}
                   onClick={() => showStageView('roll')}
                 >
                   {t('钢琴卷帘')}
@@ -410,7 +379,7 @@ export function StudioPanel({ publishableKey }: { publishableKey: string | null 
                   <span>{focusScore ? t('退出专注') : t('专注研谱')}</span>
                 </Button>
 
-                {!busy && !live && <StandLink id={pieceId} mode="track" />}
+                {!busy && <StandLink id={pieceId} mode="track" />}
 
                 {showFollowBook && (
                   <Button
@@ -428,11 +397,11 @@ export function StudioPanel({ publishableKey }: { publishableKey: string | null 
               </div>
             </div>
 
-            {(!savedMidi || (effectiveView !== 'roll' && !live) || (showFollowBook && count > 0)) && (
+            {(!savedMidi || stageView !== 'roll' || (showFollowBook && count > 0)) && (
               <div className="studio-stage-subbar">
                 {!savedMidi && <TrackSwitch />}
                 <div className="studio-stage-tools">
-                  {effectiveView !== 'roll' && !live && (
+                  {stageView !== 'roll' && (
                     <div className="studio-harmony-checks">
                       <label>
                         <Checkbox checked={showHarmony} onChange={setShowHarmony} />
@@ -525,17 +494,12 @@ export function StudioPanel({ publishableKey }: { publishableKey: string | null 
                   <PlaybackKeyboard midi={score} notes={strikes} />
                 </div>
               </div>
-            ) : effectiveView === 'sheet' ? (
+            ) : stageView === 'sheet' ? (
               <Suspense fallback={<p role="status" className="muted">{t('正在准备五线谱…')}</p>}>
                 <SheetMusicPanel
                   harmony={harmony}
                   degrees={degrees}
-                  tools={
-                    <>
-                      {showHarmony && <HarmonyReadout harmony={harmony} degrees={degrees} />}
-                      {hasFlowTake && <LiveConductorControls playback />}
-                    </>
-                  }
+                  tools={showHarmony ? <HarmonyReadout harmony={harmony} degrees={degrees} /> : undefined}
                 />
               </Suspense>
             ) : (
@@ -543,7 +507,6 @@ export function StudioPanel({ publishableKey }: { publishableKey: string | null 
                 <section>
                   <Suspense fallback={<p role="status" className="muted">{t('正在加载…')}</p>}>
                     <PianoRoll />
-                    {hasFlowTake && <LiveConductorControls playback />}
                   </Suspense>
                   <GenerationRecord />
                 </section>
@@ -558,27 +521,15 @@ export function StudioPanel({ publishableKey }: { publishableKey: string | null 
                 <Suspense fallback={null}>
                   <VirtuosoStyle key={activeTakeId} live compact />
                 </Suspense>
-              ) : hasFlowTake ? (
-                <Card asChild className="studio-expr-card">
-                  <section>
-                    <Suspense fallback={<p role="status" className="muted">{t('正在加载…')}</p>}>
-                      <LiveConductorControls playback />
-                    </Suspense>
-                    <Button variant="outline" size="sm" onClick={openLab}>
-                      <Sparkles aria-hidden />
-                      {t('高级编辑与局部重演')}
-                    </Button>
-                  </section>
-                </Card>
               ) : (
                 <Card asChild className="studio-expr-card">
                   <section>
                     <h2>{t('演绎微调')}</h2>
                     <p>{t('当前为已录制的 MIDI 演奏，可调整上方音色与声场实时试听。')}</p>
-                    {hasSource && !live && (
+                    {hasSource && (
                       <Button variant="outline" size="sm" onClick={openLab}>
                         <Sparkles aria-hidden />
-                        {t('使用 AI 模型重新演绎')}
+                        {t('使用 OpuslinRubato 重新演绎')}
                       </Button>
                     )}
                   </section>
@@ -588,170 +539,90 @@ export function StudioPanel({ publishableKey }: { publishableKey: string | null 
           )}
         </div>
 
-        {(hasSource || hasFlowTake) && !live && (
+        {hasSource && (
           <details
             ref={labRef}
             className="disclosure studio-advanced"
             open={labOpen}
             onToggle={(e) => setLabOpen(e.currentTarget.open)}
           >
-            <summary>{t('模型与重新生成')}</summary>
+            <summary>{t('重新生成演奏')}</summary>
             {trial.gate}
             <div className="advanced-settings">
-              {hasSource && (
-                <>
-                  <div className="field">
-                    <Label htmlFor="performanceModel">{t('演奏模型')}</Label>
-                    <Select
-                      id="performanceModel"
-                      wrapperClassName="w-full"
-                      disabled={busy}
-                      value={model}
-                      onValueChange={(value) =>
-                        useStudioStore.getState().setModel(value as keyof typeof modelNames)
-                      }
-                    >
-                      {Object.entries(modelNames).map(([id, name]) => (
-                        <SelectOption key={id} value={id}>
-                          {name}
-                        </SelectOption>
-                      ))}
-                    </Select>
-                    {model !== 'pianoflow' && (
-                      <small className="muted">
-                        {t('首次下载约 {0} MiB', modelDownloadMiB[model])}
-                      </small>
-                    )}
-                  </div>
-
-                  <div className="param-grid">
-                    {model === 'dexter' && (
-                      <label className="field wide">
-                        {t('扩散采样步数')}
-                        <Select
-                          wrapperClassName="w-full"
-                          value={dexSteps}
-                          onValueChange={(value) => useStudioStore.getState().setDexSteps(Number(value))}
-                        >
-                          <SelectOption value={32}>32 · DDIM</SelectOption>
-                          <SelectOption value={999}>999 · DDPM</SelectOption>
-                        </Select>
-                      </label>
-                    )}
-                    {model === 'pianoflow' && (
-                      <>
-                        <div className="field wide">
-                          <label htmlFor="cfmSteps" className="field-row">
-                            <span>{t('Flow Matching 步数')}</span>
-                            <output>{cfmSteps}</output>
-                          </label>
-                          <Slider
-                            min={4}
-                            max={20}
-                            step={1}
-                            id="cfmSteps"
-                            value={cfmSteps}
-                            onChange={(e) => setCfmSteps(Number(e.target.value))}
-                          />
-                        </div>
-                        <div className="field wide">
-                          <label htmlFor="stepFactor" className="field-row">
-                            <span>{t('演绎自由度')}</span>
-                            <output>{stepFactor.toFixed(2)}</output>
-                          </label>
-                          <Slider
-                            min={0.5}
-                            max={1.0}
-                            step={0.05}
-                            id="stepFactor"
-                            value={stepFactor}
-                            onChange={(e) => setStepFactor(Number(e.target.value))}
-                          />
-                        </div>
-                      </>
-                    )}
-                    <div className="field">
-                      <Label htmlFor="seed">{t('随机种子')}</Label>
-                      <Input
-                        type="number"
-                        id="seed"
-                        value={seed}
-                        onChange={(e) => setSeed(Number(e.target.value) || 42)}
-                      />
-                    </div>
-                    <div className="field">
-                      <Label htmlFor="batchCount">{t('生成版本数')}</Label>
-                      <Select
-                        id="batchCount"
-                        wrapperClassName="w-full"
-                        value={batchCount}
-                        onValueChange={(value) => setBatchCount(Number(value))}
-                      >
-                        <SelectOption value={1}>{t('1 版')}</SelectOption>
-                        <SelectOption value={2}>{t('2 版')}</SelectOption>
-                        <SelectOption value={4}>{t('4 版')}</SelectOption>
-                        <SelectOption value={6}>{t('6 版')}</SelectOption>
-                        <SelectOption value={8}>{t('8 版')}</SelectOption>
-                      </Select>
-                    </div>
-                    <div className="field wide">
-                      <label htmlFor="arpMs" className="field-row">
-                        <span>{t('琶音滚奏时长')}</span>
-                        <output>{arpMs} ms</output>
-                      </label>
-                      <Slider
-                        min={100}
-                        max={400}
-                        step={10}
-                        id="arpMs"
-                        value={arpMs}
-                        onChange={(e) => setArpMs(Number(e.target.value))}
-                      />
-                    </div>
-                  </div>
-
-                  {model === 'rubato' && (
-                    <RubatoStylePicker
-                      idPrefix="studio-advanced-rubato"
-                      variant="panel"
-                      value={rubatoStyleId}
-                      onChange={setRubatoStyleId}
-                      disabled={busy}
-                      showIntensity
-                      cfgScale={rubatoCfgScale}
-                      onCfgScaleChange={setRubatoCfgScale}
-                    />
-                  )}
-                  {supportsLiveInterpretation(model) && <VirtuosoStyle />}
-                  <div className="studio-generate-row">
-                    <Button
-                      id="renderBtn"
-                      title={trial.hint}
-                      disabled={!canGenerate}
-                      onClick={async () => {
-                        if (!trial.allow()) return;
-                        await runFullPipeline();
-                      }}
-                    >
-                      <Sparkles aria-hidden className={busy ? 'spin' : ''} />
-                      <span>{busy ? `${t('正在生成演奏…')} ${Math.round(progressPct)}%` : t('生成演奏')}</span>
-                    </Button>
-                    {busy && model !== 'pianoflow' && (
-                      <Button variant="outline" onClick={() => useStudioStore.getState().cancelGeneration()}>
-                        {t('取消生成')}
-                      </Button>
-                    )}
-                  </div>
-                  {busy && <Progress value={Math.max(0, Math.min(100, progressPct))} />}
-                </>
-              )}
-              {(hasFlowTake || model === 'pianoflow') && (
-                <div className="studio-lab-workbench">
-                  <Suspense fallback={<p role="status">{t('正在打开工作区…')}</p>}>
-                    <WorkbenchPanel />
-                  </Suspense>
+              <div className="param-grid">
+                <div className="field">
+                  <Label htmlFor="seed">{t('随机种子')}</Label>
+                  <Input
+                    type="number"
+                    id="seed"
+                    value={seed}
+                    onChange={(e) => setSeed(Number(e.target.value) || 42)}
+                  />
                 </div>
-              )}
+                <div className="field">
+                  <Label htmlFor="batchCount">{t('生成版本数')}</Label>
+                  <Select
+                    id="batchCount"
+                    wrapperClassName="w-full"
+                    value={batchCount}
+                    onValueChange={(value) => setBatchCount(Number(value))}
+                  >
+                    <SelectOption value={1}>{t('1 版')}</SelectOption>
+                    <SelectOption value={2}>{t('2 版')}</SelectOption>
+                    <SelectOption value={4}>{t('4 版')}</SelectOption>
+                    <SelectOption value={6}>{t('6 版')}</SelectOption>
+                    <SelectOption value={8}>{t('8 版')}</SelectOption>
+                  </Select>
+                </div>
+                <div className="field wide">
+                  <label htmlFor="arpMs" className="field-row">
+                    <span>{t('琶音滚奏时长')}</span>
+                    <output>{arpMs} ms</output>
+                  </label>
+                  <Slider
+                    min={100}
+                    max={400}
+                    step={10}
+                    id="arpMs"
+                    value={arpMs}
+                    onChange={(e) => setArpMs(Number(e.target.value))}
+                  />
+                </div>
+              </div>
+
+              <RubatoStylePicker
+                idPrefix="studio-advanced-rubato"
+                variant="panel"
+                value={rubatoStyleId}
+                onChange={setRubatoStyleId}
+                disabled={busy}
+                showIntensity
+                cfgScale={rubatoCfgScale}
+                onCfgScaleChange={setRubatoCfgScale}
+              />
+              <Suspense fallback={null}>
+                <VirtuosoStyle />
+              </Suspense>
+              <div className="studio-generate-row">
+                <Button
+                  id="renderBtn"
+                  title={trial.hint}
+                  disabled={!canGenerate}
+                  onClick={async () => {
+                    if (!trial.allow()) return;
+                    await runFullPipeline();
+                  }}
+                >
+                  <Sparkles aria-hidden className={busy ? 'spin' : ''} />
+                  <span>{busy ? `${t('正在生成演奏…')} ${Math.round(progressPct)}%` : t('生成演奏')}</span>
+                </Button>
+                {busy && (
+                  <Button variant="outline" onClick={() => useStudioStore.getState().cancelGeneration()}>
+                    {t('取消生成')}
+                  </Button>
+                )}
+              </div>
+              {busy && <Progress value={Math.max(0, Math.min(100, progressPct))} />}
             </div>
           </details>
         )}

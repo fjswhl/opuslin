@@ -78,9 +78,8 @@ export function PlaybackKeyboard({
   const playbackRef = useRef(new Map<number, 'left' | 'right'>());
   const surfaceRef = useRef<KeyboardSurface | null>(null);
   const studioPlaying = useStudioStore((s) => s.isPlaying);
-  const liveActive = useStudioStore((s) => s.liveActive);
   const usesPianoClock = clock === performanceTime;
-  const isActive = playing !== undefined ? playing : (!usesPianoClock || studioPlaying || liveActive);
+  const isActive = playing !== undefined ? playing : (!usesPianoClock || studioPlaying);
 
   // Merge automated playback keys + manual user presses and repaint ONLY changed strips.
   const flushPaint = (forceFull = false) => {

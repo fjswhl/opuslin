@@ -75,9 +75,7 @@ export function MusicDesk({
   const data = useStudioStore.getState().getActiveTrackData();
   const { notes, duration } = data;
   // Archived takes also retain the original key releases in their MIDI events.
-  const strikes = track === 'score' || !take?.midi
-    ? notes
-    : track === 'pianoflow_raw' ? take.midi.raw : take.midi.restored;
+  const strikes = track === 'score' || !take?.midi ? notes : take.midi.restored;
   const clock = track === 'final_restored' && take.scoreClock ? take.scoreClock : notes;
   const harmony = useHarmony(false);
   const [layout, printed] = useState<{ clock: typeof clock; bars: MeasureTime[] }>();

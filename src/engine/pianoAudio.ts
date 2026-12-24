@@ -29,7 +29,6 @@ const SOFT_CLIP_DRIVE = 4.0;
 const MOBILE_IR_MAX_SEC = 1.4;
 const DESKTOP_IR_MAX_SEC = 2.6;
 const NORMAL_LOOKAHEAD_SEC = 6.0;
-const LIVE_LOOKAHEAD_SEC = 0.65;
 
 let softClipCurveCache: Float32Array<ArrayBuffer> | undefined;
 
@@ -300,7 +299,6 @@ export class StudioGrandPianoPlayer {
   private genEndedScheduled = false;
   private genEndAudioTime = 0;
   private segPumpTimer: number | null = null;
-  private isLiveStreaming = false;
   private paramResyncTimer: number | null = null;
   public underrunCount = 0;
   public scheduledSegmentCount = 0;
@@ -605,11 +603,11 @@ export class StudioGrandPianoPlayer {
   }
 
   private scheduleParamResync() {
-    if (!this.isPlaying || this.activeEngine !== 'sf2' || this.isLiveStreaming) return;
+    if (!this.isPlaying || this.activeEngine !== 'sf2') return;
     if (this.paramResyncTimer !== null) window.clearTimeout(this.paramResyncTimer);
     this.paramResyncTimer = window.setTimeout(() => {
       this.paramResyncTimer = null;
-      if (this.isPlaying && this.activeEngine === 'sf2' && !this.isLiveStreaming) {
+      if (this.isPlaying && this.activeEngine === 'sf2') {
         void this.play(this.getCurrentTime(), this.onEnd);
       }
     }, 120);
@@ -847,8 +845,7 @@ export class StudioGrandPianoPlayer {
       return;
     }
     const curSong = this.getCurrentTime();
-    const lookahead = this.isLiveStreaming ? LIVE_LOOKAHEAD_SEC : NORMAL_LOOKAHEAD_SEC;
-    const target = curSong + lookahead;
+    const target = curSong + NORMAL_LOOKAHEAD_SEC;
     if (this.genScheduledSongEnd < target) {
       this.synthWorker.postMessage({
         type: 'renderUntil',
@@ -1114,8 +1111,8 @@ export class StudioGrandPianoPlayer {
       });
       if (warpedSec !== undefined && this.isPlaying) {
         // Tempo warped mid-playback: seamlessly crossfade into freshly rendered segments!
-        void this.play(warpedSec, this.onEnd, undefined, this.isLiveStreaming);
-      } else if (this.isPlaying && !this.isLiveStreaming && silentBeforeSec === undefined) {
+        void this.play(warpedSec, this.onEnd);
+      } else if (this.isPlaying && silentBeforeSec === undefined) {
         // Only trigger an explicit full resync for non-streaming track edits (e.g. user
         // style/settings change); Rubato streaming patches already splice seamlessly inside
         // the worker without cutting off reverb tails or restarting mid-phrase!
@@ -1135,19 +1132,6 @@ export class StudioGrandPianoPlayer {
       else hi = mid;
     }
     this.nextIdx = lo;
-  }
-
-  async startLiveStream(initialNotes: SimpleNote[], fromSec: number, onEnd: () => void, isCurrent: () => boolean) {
-    this.notes = initialNotes;
-    this.pedalEvents = derivePedalEvents(initialNotes);
-    this.duration = 9999; // Open-ended until live session marks finished
-    this.syncedTrackRef = null;
-    await this.play(fromSec, onEnd, isCurrent, true);
-  }
-
-  finishLiveStream(finalDuration: number) {
-    this.duration = Math.max(this.getCurrentTime() + 0.2, finalDuration);
-    this.synthWorker?.postMessage({ type: 'finishLiveStream', finalDuration: this.duration });
   }
 
   getCurrentTime(): number {
@@ -1251,7 +1235,6 @@ export class StudioGrandPianoPlayer {
   stop(resetZero = false) {
     this.playRequest++;
     this.isPlaying = false;
-    this.isLiveStreaming = false;
     if (this.timer !== null) {
       window.clearInterval(this.timer);
       this.timer = null;
@@ -1268,7 +1251,7 @@ export class StudioGrandPianoPlayer {
     this.stop(false);
   }
 
-  async play(fromSec?: number, onEnd?: () => void, isCurrent?: () => boolean, liveStream = false) {
+  async play(fromSec?: number, onEnd?: () => void, isCurrent?: () => boolean) {
     if (!this.notes.length || !this.ready) return;
     this.clearIdleSuspend();
     const request = ++this.playRequest;
@@ -1311,16 +1294,13 @@ export class StudioGrandPianoPlayer {
       this.originSpeakerCalibrated = false;
       this.underrunCount = 0;
       this.scheduledSegmentCount = 0;
-      this.isLiveStreaming = Boolean(liveStream);
       this.isPlaying = true;
 
-      const lookahead = liveStream ? LIVE_LOOKAHEAD_SEC : NORMAL_LOOKAHEAD_SEC;
       worker.postMessage({
         type: 'play',
         generation: gen,
         offsetSec: this.offsetSec,
-        liveStream,
-        targetSongSec: this.offsetSec + lookahead,
+        targetSongSec: this.offsetSec + NORMAL_LOOKAHEAD_SEC,
       });
 
       this.segPumpTimer = window.setInterval(() => this.pumpMoreSegments(), 500);
@@ -1553,7 +1533,7 @@ export class StudioGrandPianoPlayer {
         const shiftedNotes = notes
           .filter((n) => n.ch !== 9)
           .map((n) => ({ ...n, s: n.s + leadIn }));
-        midiBytes = notesToMidiBytes(shiftedNotes, 'PianoFlow');
+        midiBytes = notesToMidiBytes(shiftedNotes, 'OpuslinRubato');
       }
       const { BasicMIDI } = await import('spessasynth_core');
       const basicMidi = BasicMIDI.fromArrayBuffer(midiBytes.slice().buffer);

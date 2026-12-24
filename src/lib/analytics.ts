@@ -16,11 +16,7 @@ export type PieceSource =
 export type PlaybackMode =
   | 'recording'
   | 'rubato'
-  | 'virtuosonet'
-  | 'original'
-  | 'pianoflow'
-  | 'pianist'
-  | 'dexter';
+  | 'original';
 
 export type StartupBucket = 'fast' | 'normal' | 'delayed' | 'slow';
 
@@ -175,7 +171,7 @@ export const trackKeyTransformed = (p: {
   });
 
 export const trackPerformanceGenerated = (p: {
-  model: 'rubato' | 'virtuosonet' | 'pianoflow' | 'pianist' | 'dexter';
+  model: 'rubato';
   trigger: 'auto' | 'manual';
   editMode?: string;
   outcome: 'success' | 'fallback' | 'error';
@@ -232,7 +228,7 @@ export const trackAccountClosure = (action: 'requested' | 'withdrawn') =>
   send({ type: 'capture', event: 'account_closure_requested', properties: { action } });
 
 export const trackAssetDownload = (p: {
-  assetGroup: 'rubato' | 'virtuosonet' | 'pianoflow' | 'pianist' | 'dexter' | 'soundfont' | 'lilypond';
+  assetGroup: 'rubato' | 'soundfont' | 'lilypond';
   fromCache: boolean;
   outcome: 'success' | 'timeout' | 'error';
   durationMs?: number;
