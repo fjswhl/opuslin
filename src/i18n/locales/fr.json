@@ -1714,5 +1714,14 @@
   "曲谱": "Partition",
   "瀑布": "Cascade",
   "视图切换": "Changer de vue",
-  "正在准备钢琴瀑布…": "Préparation de la cascade de piano…"
+  "正在准备钢琴瀑布…": "Préparation de la cascade de piano…",
+  "起始小节": "Mesure de début",
+  "结束小节": "Mesure de fin",
+  "第 {0} 段小节范围": "Plage de mesures de la section {0}",
+  "第 {0} 段起始小节": "Mesure de début de la section {0}",
+  "第 {0} 段结束小节": "Mesure de fin de la section {0}",
+  "第 {0} 段速度倍率": "Multiplicateur de tempo de la section {0}",
+  "第 {0} 段力度偏移": "Décalage de nuances de la section {0}",
+  "第 {0} 段引导强度": "Intensité de guidage de la section {0}",
+  "删除第 {0} 段": "Supprimer la section {0}"
 }

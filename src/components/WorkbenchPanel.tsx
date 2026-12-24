@@ -19,6 +19,7 @@ import { Badge } from './ui/badge';
 import { Button, buttonVariants } from './ui/button';
 import { Card } from './ui/card';
 import { Input } from './ui/input';
+import { Label } from './ui/label';
 import { Select, SelectOption } from './ui/select';
 
 type ModeId = 'm1' | 'm2' | 'm3' | 'm4' | 'm5' | 'm6' | 'm7';
@@ -217,27 +218,31 @@ export function WorkbenchPanel() {
               {t("重演选定的小节。双向 Flow Matching 会与前后保留的段落自然衔接。")}
             </p>
             <div className="form-row">
-              <label>
-                {t("挖空重弹：第")}
+              <div role="group" aria-labelledby="m3RangeLabel" className="inline-flex flex-wrap items-center gap-2 text-ink-2">
+                <span id="m3RangeLabel">{t("挖空重弹：第")}</span>
                 <Input
+                  id="m3StartBar"
                   type="number"
                   min={1}
                   max={Math.max(1, totalBars)}
                   value={m3Start}
+                  aria-label={t("起始小节")}
                   onChange={(e) => setM3Start(Number(e.target.value) || 1)}
                   className="w-16 h-8 bg-card px-2"
                 />
-                {t("至第")}
+                <span aria-hidden="true">{t("至第")}</span>
                 <Input
+                  id="m3EndBar"
                   type="number"
                   min={1}
                   max={Math.max(1, totalBars)}
                   value={m3End}
+                  aria-label={t("结束小节")}
                   onChange={(e) => setM3End(Number(e.target.value) || 1)}
                   className="w-16 h-8 bg-card px-2"
                 />
-                {t("小节")}
-              </label>
+                <span aria-hidden="true">{t("小节")}</span>
+              </div>
               <label>
                 {t("新 Seed")}
                 <Input
@@ -303,27 +308,31 @@ export function WorkbenchPanel() {
               )}
             </div>
             <div className="form-row">
-              <label>
-                {t("作用小节：第")}
+              <div role="group" aria-labelledby="m4RangeLabel" className="inline-flex flex-wrap items-center gap-2 text-ink-2">
+                <span id="m4RangeLabel">{t("作用小节：第")}</span>
                 <Input
+                  id="m4StartBar"
                   type="number"
                   min={1}
                   max={Math.max(1, totalBars)}
                   value={m4Start}
+                  aria-label={t("起始小节")}
                   onChange={(e) => setM4Start(Number(e.target.value) || 1)}
                   className="w-16 h-8 bg-card px-2"
                 />
-                ~
+                <span aria-hidden="true">~</span>
                 <Input
+                  id="m4EndBar"
                   type="number"
                   min={1}
                   max={Math.max(1, totalBars)}
                   value={m4End}
+                  aria-label={t("结束小节")}
                   onChange={(e) => setM4End(Number(e.target.value) || 1)}
                   className="w-16 h-8 bg-card px-2"
                 />
-                {t("小节")}
-              </label>
+                <span aria-hidden="true">{t("小节")}</span>
+              </div>
               <label>
                 {t("新 Seed")}
                 <Input
@@ -353,17 +362,22 @@ export function WorkbenchPanel() {
               {t("像指挥家一样分段设定速度倍率与强弱方向，在 Flow Matching ODE 每一步施加端点引导，让 AI 自动补齐细腻呼吸与声部平衡。")}
             </p>
             <div className="cue-list">
-              {cues.map((cue, idx) => (
+              {cues.map((cue, idx) => {
+                const cueNum = idx + 1;
+                const idPrefix = `cue-${cue.id}-${idx}`;
+                return (
                 <div
                   key={cue.id}
                   className="cue-row"
                 >
-                  <span>
-                    {t("第")}
+                  <span role="group" aria-label={t("第 {0} 段小节范围", cueNum)}>
+                    <span aria-hidden="true">{t("第")}</span>
                     <Input
+                      id={`${idPrefix}-start`}
                       type="number"
                       min={1}
                       value={cue.startBar}
+                      aria-label={t("第 {0} 段起始小节", cueNum)}
                       onChange={(e) => {
                         const next = [...cues];
                         next[idx] = { ...cue, startBar: Number(e.target.value) || 1 };
@@ -371,11 +385,13 @@ export function WorkbenchPanel() {
                       }}
                       className="w-14 h-8 bg-card px-2"
                     />
-                    ~
+                    <span aria-hidden="true">~</span>
                     <Input
+                      id={`${idPrefix}-end`}
                       type="number"
                       min={1}
                       value={cue.endBar}
+                      aria-label={t("第 {0} 段结束小节", cueNum)}
                       onChange={(e) => {
                         const next = [...cues];
                         next[idx] = { ...cue, endBar: Number(e.target.value) || 1 };
@@ -383,16 +399,20 @@ export function WorkbenchPanel() {
                       }}
                       className="w-14 h-8 bg-card px-2"
                     />
-                    {t("小节")}
+                    <span aria-hidden="true">{t("小节")}</span>
                   </span>
                   <span>
-                    {t("速度")}
+                    <Label htmlFor={`${idPrefix}-tempo`} className="font-normal text-inherit">
+                      {t("速度")}
+                    </Label>
                     <Input
+                      id={`${idPrefix}-tempo`}
                       type="number"
                       min={0.6}
                       max={1.5}
                       step={0.05}
                       value={cue.tempoScale}
+                      aria-label={t("第 {0} 段速度倍率", cueNum)}
                       onChange={(e) => {
                         const next = [...cues];
                         next[idx] = { ...cue, tempoScale: Number(e.target.value) || 1 };
@@ -400,16 +420,20 @@ export function WorkbenchPanel() {
                       }}
                       className="w-16 h-8 bg-card px-2"
                     />
-                    x
+                    <span aria-hidden="true">x</span>
                   </span>
                   <span>
-                    {t("力度")}
+                    <Label htmlFor={`${idPrefix}-vel`} className="font-normal text-inherit">
+                      {t("力度")}
+                    </Label>
                     <Input
+                      id={`${idPrefix}-vel`}
                       type="number"
                       min={-40}
                       max={40}
                       step={2}
                       value={cue.velOffset}
+                      aria-label={t("第 {0} 段力度偏移", cueNum)}
                       onChange={(e) => {
                         const next = [...cues];
                         next[idx] = { ...cue, velOffset: Number(e.target.value) || 0 };
@@ -419,13 +443,17 @@ export function WorkbenchPanel() {
                     />
                   </span>
                   <span>
-                    {t("引导")}
+                    <Label htmlFor={`${idPrefix}-strength`} className="font-normal text-inherit">
+                      {t("引导")}
+                    </Label>
                     <Input
+                      id={`${idPrefix}-strength`}
                       type="number"
                       min={0.2}
                       max={1.0}
                       step={0.1}
                       value={cue.strength}
+                      aria-label={t("第 {0} 段引导强度", cueNum)}
                       onChange={(e) => {
                         const next = [...cues];
                         next[idx] = { ...cue, strength: Number(e.target.value) || 0.8 };
@@ -438,11 +466,13 @@ export function WorkbenchPanel() {
                     onClick={() => setCues(cues.filter((_, i) => i !== idx))}
                     className="ml-auto"
                     title={t("删除段落")}
+                    aria-label={t("删除第 {0} 段", cueNum)}
                   >
-                    <Trash2 />
+                    <Trash2 aria-hidden="true" />
                   </Button>
                 </div>
-              ))}
+                );
+              })}
             </div>
             <div className="form-row">
               <Button variant="outline" size="sm"

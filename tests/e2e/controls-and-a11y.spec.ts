@@ -1,3 +1,4 @@
+import AxeBuilder from '@axe-core/playwright';
 import {
   expect,
   expectDesignSystemControlsOnly,
@@ -73,5 +74,43 @@ test.describe('Design system controls, localization & WCAG 2.2 accessibility', (
       await expect(page.locator('main [aria-busy="true"]')).toHaveCount(0);
       await expectNoSeriousA11yViolations(page);
     }
+  });
+
+  test('Toggles TranscribePanel checkboxes via visible labels and passes axe-core in upload and mic modes', async ({
+    page,
+    pageErrors,
+    viewport,
+  }) => {
+    void pageErrors;
+    test.skip(Boolean(viewport && viewport.width < 360), 'Covered on desktop and 390px viewports');
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+
+    await page.goto('/transcribe');
+    await expect(page.locator('main')).toBeVisible();
+
+    const autoOpen = page.getByRole('checkbox', { name: '完成后自动进入演奏室' });
+    await expect(autoOpen).toBeVisible();
+    const initialAuto = await autoOpen.getAttribute('aria-checked');
+    await page.locator('label[for="transcribeAutoOpenStudio"]').click();
+    await expect(autoOpen).toHaveAttribute('aria-checked', initialAuto === 'true' ? 'false' : 'true');
+
+    const uploadLabelAudit = await new AxeBuilder({ page })
+      .withRules(['button-name', 'label', 'aria-toggle-field-name', 'aria-input-field-name'])
+      .analyze();
+    expect(uploadLabelAudit.violations).toEqual([]);
+
+    // Switch to microphone mode so the metronome checkbox is also audited
+    await page.getByRole('tab', { name: /现场录音/ }).click();
+    const metronome = page.getByRole('checkbox', { name: '录音节拍器' });
+    await expect(metronome).toBeVisible();
+    const initialMetro = await metronome.getAttribute('aria-checked');
+    await page.locator('label[for="transcribeMetronome"]').click();
+    await expect(metronome).toHaveAttribute('aria-checked', initialMetro === 'true' ? 'false' : 'true');
+
+    const micLabelAudit = await new AxeBuilder({ page })
+      .withRules(['button-name', 'label', 'aria-toggle-field-name', 'aria-input-field-name'])
+      .analyze();
+    expect(micLabelAudit.violations).toEqual([]);
+    await expectNoHorizontalOverflow(page);
   });
 });

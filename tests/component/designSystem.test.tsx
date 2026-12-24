@@ -130,6 +130,52 @@ describe('Pianora design system components & WCAG 2.2 accessibility', () => {
     await expectNoA11yViolations(container);
   });
 
+  it('forwards id, ARIA naming/description, disabled, and className on shared Checkbox', async () => {
+    const user = userEvent.setup();
+    const onDisabledChange = vi.fn();
+
+    function ExtendedCheckboxDemo() {
+      const [metronome, setMetronome] = useState(false);
+      return (
+        <div>
+          <Label htmlFor="demo-metronome">Recording metronome</Label>
+          <span id="demo-metronome-desc">Clicks at the BPM above</span>
+          <Checkbox
+            id="demo-metronome"
+            aria-describedby="demo-metronome-desc"
+            className="custom-checkbox"
+            checked={metronome}
+            onChange={setMetronome}
+          />
+          <Checkbox
+            aria-label="Locked option"
+            disabled
+            checked={true}
+            onChange={onDisabledChange}
+          />
+        </div>
+      );
+    }
+
+    const { container } = render(<ExtendedCheckboxDemo />);
+    const checkbox = screen.getByRole('checkbox', { name: 'Recording metronome' });
+    expect(checkbox).toHaveAttribute('id', 'demo-metronome');
+    expect(checkbox).toHaveAccessibleDescription('Clicks at the BPM above');
+    expect(checkbox).toHaveClass('choice-checkbox', 'custom-checkbox');
+    expect(checkbox).not.toBeChecked();
+
+    // Clicking sibling Label toggles the Checkbox via htmlFor/id
+    await user.click(screen.getByText('Recording metronome'));
+    expect(checkbox).toBeChecked();
+
+    const disabledBox = screen.getByRole('checkbox', { name: 'Locked option' });
+    expect(disabledBox).toBeDisabled();
+    await user.click(disabledBox);
+    expect(onDisabledChange).not.toHaveBeenCalled();
+
+    await expectNoA11yViolations(container);
+  });
+
   it('exposes accessible Slider, Input, Textarea, Card, Badge, Progress, and Alert surfaces', async () => {
     const user = userEvent.setup();
     const onSliderChange = vi.fn();
