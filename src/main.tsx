@@ -7,6 +7,7 @@ import './mobile.css';
 import './scoreBook.css';
 import { App } from './App';
 import { startPwa } from './components/AppAvailability';
+import { installReleaseRecovery } from './lib/releaseRecovery';
 import { initLocale } from './i18n';
 import { NAVIGATE_EVENT, currentPage, editorHref, editorStartTime, navigate, normalizeInitialUrl } from './navigation';
 import { recordHref } from './store/listeningHistory';
@@ -32,6 +33,7 @@ window.addEventListener('popstate', handleKeyLink);
 window.addEventListener('hashchange', handleKeyLink);
 window.addEventListener(NAVIGATE_EVENT, handleKeyLink);
 
+installReleaseRecovery();
 startPwa();
 void initLocale().finally(() => {
   createRoot(document.getElementById('root')!).render(

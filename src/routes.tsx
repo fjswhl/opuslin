@@ -1,28 +1,96 @@
-import { createElement, type ComponentType } from 'react';
+import { createElement, lazy, useReducer, type ComponentType } from 'react';
 import type { PianoRollCanvasProps } from './components/PianoRollCanvas';
 import type { Page } from './navigation';
 import { Button } from './components/ui/button';
 import { t } from './i18n';
+import {
+  isChunkLoadError,
+  isReleaseStale,
+  markReleaseStale,
+  recoverFromStaleRelease,
+} from './lib/releaseRecovery';
 
-export function Unavailable() {
+export function Unavailable({ onRetry }: { onRetry?: () => void }) {
   return <div className="route-unavailable" role="alert">
-    {t('此页面暂时无法打开。')}
-    <Button variant="outline" onClick={() => location.reload()}>{t('重新加载页面')}</Button>
+    <span>{t('此页面暂时无法打开。')}</span>
+    <div className="route-unavailable-actions">
+      {onRetry && <Button variant="secondary" onClick={onRetry}>{t('重试')}</Button>}
+      <Button variant="outline" onClick={() => location.reload()}>{t('重新加载页面')}</Button>
+    </div>
   </div>;
+}
+
+function shouldRecover(error: unknown): boolean {
+  return isChunkLoadError(error) || isReleaseStale();
 }
 
 // Navigation can warm a route while the current screen is still interactive.
 // A resolved component must render immediately, including on its first visit.
-function routePage<P extends object>(load: () => Promise<{ default: ComponentType<P> }>) {
+// Failed loads never latch permanently, and stale-release chunk 404s reload
+// seamlessly into the target URL instead of flashing Unavailable.
+export function routePage<P extends object>(load: () => Promise<{ default: ComponentType<P> }>) {
   let loaded: ComponentType<P> | undefined;
-  let promise: Promise<ComponentType<P>> | undefined;
-  const preload = () => promise ??= load().then(m => m.default, () => Unavailable)
-    .then(component => loaded = component);
+  let promise: Promise<ComponentType<P> | null> | undefined;
+  let failed = false;
+
+  const preload = () => {
+    if (loaded) return Promise.resolve(loaded);
+    if (!promise) {
+      failed = false;
+      promise = load().then(
+        (m) => {
+          loaded = m.default;
+          return loaded;
+        },
+        (error) => {
+          promise = undefined;
+          if (shouldRecover(error)) {
+            markReleaseStale();
+            if (recoverFromStaleRelease()) {
+              return new Promise<ComponentType<P> | null>(() => {});
+            }
+          }
+          failed = true;
+          return null;
+        },
+      );
+    }
+    return promise;
+  };
+
   function Screen(props: P) {
+    const [, bump] = useReducer((n: number) => n + 1, 0);
     if (loaded) return createElement(loaded, props);
+    if (failed) {
+      return createElement(Unavailable, {
+        onRetry: () => {
+          failed = false;
+          promise = undefined;
+          bump();
+        },
+      });
+    }
     throw preload();
   }
-  return Object.assign(Screen, { preload });
+  const isLoaded = () => Boolean(loaded);
+  return Object.assign(Screen, { preload, isLoaded });
+}
+
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+export function lazyWithRecovery<T extends ComponentType<any>>(
+  load: () => Promise<{ default: T }>,
+) {
+  return lazy<T>(() =>
+    load().catch((error) => {
+      if (shouldRecover(error)) {
+        markReleaseStale();
+        if (recoverFromStaleRelease()) {
+          return new Promise<{ default: T }>(() => {});
+        }
+      }
+      return { default: (() => createElement(Unavailable)) as unknown as T };
+    }),
+  );
 }
 
 export const Stand = routePage(() => import('./components/music/Stand'));
@@ -50,6 +118,31 @@ export const Playlists = routePage(() => import('./components/repertoire/Playlis
 export const Composers = routePage(() => import('./components/repertoire/Composers'));
 export const TranscribePanel = routePage(() => import('./components/TranscribePanel'));
 export const IdentifyPanel = routePage(() => import('./components/IdentifyPanel'));
+
+export function isRouteLoaded(page: Page, pathname = typeof location !== 'undefined' ? location.pathname : '/'): boolean {
+  switch (page) {
+    case 'library': return DiscoverShowcase.isLoaded();
+    case 'about': return About.isLoaded();
+    case 'listen': return Listening.isLoaded();
+    case 'picks': return Picks.isLoaded();
+    case 'browse':
+      return pathname === '/browse/scores' || pathname === '/browse/scores/'
+        ? Library.isLoaded()
+        : Browse.isLoaded();
+    case 'composers': return Composers.isLoaded();
+    case 'albums': return AlbumBrowser.isLoaded();
+    case 'playlists': return Playlists.isLoaded();
+    case 'works': return Repertoire.isLoaded();
+    case 'records': return MyPerformances.isLoaded();
+    case 'transcribe': return TranscribePanel.isLoaded();
+    case 'identify': return IdentifyPanel.isLoaded();
+    case 'editor': return Workspace.isLoaded();
+    case 'studio': return Workspace.isLoaded() && StudioPanel.isLoaded();
+    case 'stand': return Stand.isLoaded();
+    case 'profile': return AccountLibrary.isLoaded();
+    case 'notFound': return true;
+  }
+}
 
 export function prepareRoute(page: Page) {
   switch (page) {

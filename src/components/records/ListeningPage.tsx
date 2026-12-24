@@ -1,5 +1,5 @@
 import { Dialog } from 'radix-ui';
-import { lazy, Suspense, useCallback, useId, useState } from 'react';
+import { Suspense, useCallback, useId, useState } from 'react';
 import {
   ArrowUpDown,
   ArrowUpRight,
@@ -20,9 +20,10 @@ import { useAlbumIndex } from '../repertoire/albumIndex';
 import { Button } from '../ui/button';
 import { Card } from '../ui/card';
 import { Select, SelectOption } from '../ui/select';
+import { lazyWithRecovery } from '../../routes';
 import { ShareRecord } from './ShareRecord';
 
-const RecordSheet = lazy(() => import('./RecordSheet'));
+const RecordSheet = lazyWithRecovery(() => import('./RecordSheet'));
 
 export default function Listening({
   openScore,

@@ -19,6 +19,7 @@ import { formatTakeModelLabel, getRubatoStyle } from '../engine/performance/ruba
 import { PIANO_PRESETS, HALL_IR_PRESETS } from '../engine/pianoAudio';
 import { pianoPlayer } from '../engine/instances';
 import { useStudioStore, fmtTime } from '../store/useStudioStore';
+import { useScoreStore } from '../store/useScoreStore';
 import { takeLetter } from './PipelineHeader';
 import { Card } from './ui/card';
 import { Select, SelectOption } from './ui/select';
@@ -51,7 +52,8 @@ export function PlayerBar({
 }) {
   const base=useStudioStore(s=>Boolean(s.performanceSource&&s.takes[0]?.id===s.activeTakeId&&s.takes[0].model==='midi'));
   const listening=useStudioStore(s=>Boolean(s.takes[0]?.id===s.activeTakeId&&s.takes[0].scoreBytes));
-  const pieceId = useStudioStore(s => s.pieceId);
+  const selectedPresetId = useScoreStore((s) => s.selectedPresetId);
+  const pieceId = useStudioStore(s => s.pieceId) || (loading ? selectedPresetId : undefined);
   const artwork = useScoreArtwork(pieceId);
   const cover = albums.findIndex(a => a.score === pieceId);
   const hasScore = useStudioStore((s) => Boolean(s.scoreMidi));

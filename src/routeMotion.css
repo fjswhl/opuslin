@@ -66,6 +66,13 @@
   gap:18px;
   color:var(--ink-2);
 }
+.route-unavailable-actions {
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  flex-wrap:wrap;
+  gap:10px;
+}
 .shell:not(.page-library) main.content > p[aria-busy=true]::before {
   content:"";
   height:22px;

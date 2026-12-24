@@ -1,5 +1,6 @@
 import { cancelStart, finishStart } from '../store/playbackMetrics';
 import { trackPlaybackMilestone, type PlaybackMode } from '../lib/analytics';
+import { isChunkLoadError, markReleaseStale, recoverFromStaleRelease } from '../lib/releaseRecovery';
 import { scoreIdentity, rememberedShift } from '../store/scoreKeys';
 import { changedKey, type KeyChoice } from '../engine/modes';
 import type { Edition, Transposition } from '../engine/transpose';
@@ -12,7 +13,7 @@ import { isKeyboardScore, performForListening } from '../engine/performance/list
 import { performanceToScoreTime, scoreToPerformanceTime } from '../engine/performanceClock';
 import { albums, useRecords } from '../store/recordPlayer';
 import { FavoriteButton } from './records/Collection';
-import { albumArt, scoreTitle, useAlbumIndex } from './repertoire/albumIndex';
+import { albumArt, scoreTitle, useAlbumIndex, useScoreArtwork } from './repertoire/albumIndex';
 import { MusicDesk, PieceHeading } from './music/MusicDesk';
 import { useAlbumTracks } from './music/useAlbumTracks';
 const AlbumLinks = lazy(() => import('./repertoire/AlbumLinks').then((m) => ({ default: m.AlbumLinks })));
@@ -518,9 +519,11 @@ export function ScoreSidebar({
         if (!canceled) {
           const text = err instanceof Error ? err.message : String(err ?? '');
           const isStaleChunk =
-            /dynamically imported module|Importing a module script failed|Loading chunk|download failed:\s*404|\b404\b/i.test(
-              text,
-            );
+            isChunkLoadError(err) || /download failed:\s*404|\b404\b/i.test(text);
+          if (isStaleChunk) {
+            markReleaseStale();
+            if (recoverFromStaleRelease()) return;
+          }
           const isNetwork =
             isStaleChunk || /Failed to fetch|NetworkError|Load failed/i.test(text);
           setReloadOnRetry(isStaleChunk);
@@ -647,6 +650,7 @@ export function ScoreSidebar({
     }
   };
 
+  const scoreArtwork = useScoreArtwork(selectedPresetId);
   const canSave = !busy && !loading && !error && (Boolean(importedScore) || Boolean(lyCode.trim()));
 
   return (
@@ -735,7 +739,7 @@ export function ScoreSidebar({
       ) : (
         <div className="music-desk piece-pending" data-album={!!album}>
           <div className="piece-identity">
-            <PieceHeading artwork={album && albumArt(album, selectedPresetId)} cover={cover >= 0 ? cover : 4}
+            <PieceHeading artwork={scoreArtwork ?? (album && albumArt(album, selectedPresetId))} cover={cover >= 0 ? cover : 4}
               artist={byline} title={pieceTitle}>
               <span role="status">
                 {!preparing
