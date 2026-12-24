@@ -239,4 +239,113 @@ test.describe('Design system controls, localization & WCAG 2.2 accessibility', (
     expect(micLabelAudit.violations).toEqual([]);
     await expectNoHorizontalOverflow(page);
   });
+
+  test('Guards Spacebar on interactive controls on / and /identify and persists global disable toggle', async ({
+    page,
+    pageErrors,
+  }) => {
+    void pageErrors;
+
+    // 1. Verify interactive HTML elements and ARIA widget roles are not hijacked on / and /identify
+    for (const route of ['/', '/identify']) {
+      await page.goto(route);
+      await expect(page.locator('main')).toBeVisible();
+
+      const results = await page.evaluate(() => {
+        const host = document.createElement('div');
+        host.id = 'space-guard-probe';
+        host.innerHTML = `
+          <select id="probe-select"><option value="1">One</option></select>
+          <details><summary id="probe-summary">More</summary></details>
+          <div id="probe-ce" contenteditable="true">Editable</div>
+          <div id="probe-role-button" role="button" tabindex="0">Btn</div>
+          <div id="probe-role-checkbox" role="checkbox" aria-checked="false" tabindex="0">Chk</div>
+          <div id="probe-role-switch" role="switch" aria-checked="false" tabindex="0">Sw</div>
+          <div id="probe-role-slider" role="slider" aria-valuenow="50" tabindex="0">Sl</div>
+          <div id="probe-role-tab" role="tab" aria-selected="false" tabindex="0">Tab</div>
+          <div id="probe-role-menuitem" role="menuitem" tabindex="0">Item</div>
+          <div id="probe-role-listbox" role="listbox" tabindex="0"><div id="probe-role-option" role="option" tabindex="0">Opt</div></div>
+        `;
+        document.body.appendChild(host);
+
+        const ids = [
+          'probe-select',
+          'probe-summary',
+          'probe-ce',
+          'probe-role-button',
+          'probe-role-checkbox',
+          'probe-role-switch',
+          'probe-role-slider',
+          'probe-role-tab',
+          'probe-role-menuitem',
+          'probe-role-listbox',
+          'probe-role-option',
+        ];
+        const prevented: string[] = [];
+        for (const id of ids) {
+          const el = document.getElementById(id)!;
+          el.focus();
+          const ev = new KeyboardEvent('keydown', {
+            code: 'Space',
+            key: ' ',
+            bubbles: true,
+            cancelable: true,
+          });
+          el.dispatchEvent(ev);
+          if (ev.defaultPrevented) prevented.push(id);
+        }
+        host.remove();
+        return prevented;
+      });
+
+      expect(results, `Space should not be prevented on interactive targets at ${route}`).toEqual([]);
+    }
+
+    // 2. Verify global header menu toggle disables Spacebar shortcut immediately and persists across reload
+    await page.goto('/');
+    await expect(page.locator('main')).toBeVisible();
+
+    await page.getByRole('button', { name: '更多操作' }).click();
+    const toggle = page.locator('[data-shortcut-toggle="single-key"]');
+    await expect(toggle).toBeVisible();
+    await expect(toggle).toHaveAttribute('aria-pressed', 'true');
+
+    // Turn off single-key shortcuts
+    await toggle.click();
+    await expect(toggle).toHaveAttribute('aria-pressed', 'false');
+    await page.keyboard.press('Escape');
+
+    // Bare Space on document.body is no longer prevented when disabled
+    const preventedWhenOff = await page.evaluate(() => {
+      const ev = new KeyboardEvent('keydown', {
+        code: 'Space',
+        key: ' ',
+        bubbles: true,
+        cancelable: true,
+      });
+      document.body.dispatchEvent(ev);
+      return ev.defaultPrevented;
+    });
+    expect(preventedWhenOff).toBe(false);
+
+    // Reload and verify preference persists on both / and /identify
+    await page.reload();
+    await expect(page.locator('main')).toBeVisible();
+    await page.getByRole('button', { name: '更多操作' }).click();
+    await expect(page.locator('[data-shortcut-toggle="single-key"]')).toHaveAttribute('aria-pressed', 'false');
+
+    await page.goto('/identify');
+    await expect(page.locator('main')).toBeVisible();
+    const preventedOnIdentifyWhenOff = await page.evaluate(() => {
+      const ev = new KeyboardEvent('keydown', {
+        code: 'Space',
+        key: ' ',
+        bubbles: true,
+        cancelable: true,
+      });
+      document.body.dispatchEvent(ev);
+      return ev.defaultPrevented;
+    });
+    expect(preventedOnIdentifyWhenOff).toBe(false);
+  });
 });

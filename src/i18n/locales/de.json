@@ -1725,5 +1725,8 @@
   "第 {0} 段力度偏移": "Abschnitt {0} Dynamik-Versatz",
   "第 {0} 段引导强度": "Abschnitt {0} Führung",
   "删除第 {0} 段": "Abschnitt {0} löschen",
-  "演奏生成完成": "Aufführung erstellt"
+  "演奏生成完成": "Aufführung erstellt",
+  "单键快捷键（空格）": "Einzeltasten-Kürzel (Leertaste)",
+  "已开启": "Ein",
+  "已关闭": "Aus"
 }
