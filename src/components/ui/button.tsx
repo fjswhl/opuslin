@@ -12,9 +12,9 @@ const buttonVariants = cva(
         destructive:
           "bg-destructive text-white hover:bg-destructive/90 focus-visible:outline-destructive dark:bg-destructive/60",
         outline:
-          "bg-transparent shadow-[inset_0_0_0_1.5px_var(--color-input)] hover:shadow-[inset_0_0_0_1.5px_var(--color-foreground)]",
+          "bg-transparent shadow-[inset_0_0_0_1.5px_var(--color-control-border)] hover:shadow-[inset_0_0_0_1.5px_var(--color-foreground)]",
         surface:
-          "bg-card text-ink-2 shadow-[inset_0_0_0_1.5px_var(--color-border)] hover:text-foreground hover:shadow-[inset_0_0_0_1.5px_var(--color-foreground)]",
+          "bg-card text-ink-2 shadow-[inset_0_0_0_1.5px_var(--color-control-border)] hover:text-foreground hover:shadow-[inset_0_0_0_1.5px_var(--color-foreground)]",
         toggle:
           "bg-secondary font-medium text-ink-2 hover:text-foreground hover:bg-input aria-pressed:bg-primary aria-pressed:text-primary-foreground aria-selected:bg-primary aria-selected:text-primary-foreground",
         secondary:

@@ -290,6 +290,7 @@
   "第": "Takt",
   "小节": "Takte",
   "第 {0} 行钢琴谱": "Klaviernoten, Akkolade {0}",
+  "第 {0} 页钢琴谱，共 {1} 页": "Klaviernoten, Seite {0} von {1}",
   "随奏谱": "Mitlese-Partitur",
   "随奏谱加载失败。": "Die Mitlese-Partitur konnte nicht geladen werden.",
   "更多曲谱": "Weitere Noten",

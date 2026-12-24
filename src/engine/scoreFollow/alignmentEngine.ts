@@ -31,7 +31,6 @@ import type {
   FollowJumpKind,
   HandPracticeMode,
   MidiNoteInput,
-  ScoreEvent,
   StandLayoutSnapshot,
 } from './types';
 
@@ -157,8 +156,6 @@ export class ScoreAlignmentEngine {
   private hasViewport = false;
   private inViewportScope: Uint8Array;
   private inVisiblePage: Uint8Array;
-  private viewportMinTl = 0;
-  private viewportMaxTl = 0;
 
   // Background Shadow Phrase Retriever (hands-free cross-page phrase relocalization)
   private shadowRetriever: ShadowPhraseRetriever;
@@ -198,7 +195,6 @@ export class ScoreAlignmentEngine {
       if (b.timelineIndex > maxTl) maxTl = b.timelineIndex;
     }
     this.maxTimelineIndex = maxTl;
-    this.viewportMaxTl = maxTl;
     this.handMode = handMode;
 
     this.trackBoth = this.createTrack('both');
@@ -336,8 +332,6 @@ export class ScoreAlignmentEngine {
       this.hasViewport = false;
       this.inViewportScope.fill(1);
       this.inVisiblePage.fill(1);
-      this.viewportMinTl = 0;
-      this.viewportMaxTl = this.maxTimelineIndex;
       this.shadowRetriever.reset();
       return;
     }
@@ -356,16 +350,12 @@ export class ScoreAlignmentEngine {
 
     const allowedTl = new Uint8Array(this.maxTimelineIndex + 1);
     const visibleTl = new Uint8Array(this.maxTimelineIndex + 1);
-    let minVisTl = this.maxTimelineIndex;
-    let maxVisTl = 0;
 
     // 1. All bars physically on the currently displayed Stand spread (any repeat pass)
     for (const bar of this.score.bars) {
       if (bar.rowIndex >= 0 && bar.rowIndex < rowVisible.length && rowVisible[bar.rowIndex] === 1) {
         visibleTl[bar.timelineIndex] = 1;
         allowedTl[bar.timelineIndex] = 1;
-        if (bar.timelineIndex < minVisTl) minVisTl = bar.timelineIndex;
-        if (bar.timelineIndex > maxVisTl) maxVisTl = bar.timelineIndex;
       }
     }
 
@@ -412,8 +402,6 @@ export class ScoreAlignmentEngine {
       if (visibleTl[tl] === 1) this.inVisiblePage[e] = 1;
     }
     this.hasViewport = true;
-    this.viewportMinTl = minVisTl;
-    this.viewportMaxTl = maxVisTl;
   }
 
   setHandMode(mode: HandPracticeMode): void {
