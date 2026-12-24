@@ -11,6 +11,7 @@ import { useStudioStore } from '../store/useStudioStore';
 import { ScoreSidebar } from './ScoreSidebar';
 import { StudioPanel } from '../routes';
 import { StudioBar } from './TransportBar';
+import { useSpaceShortcut } from '../lib/spaceShortcut';
 
 const RecentGenerations = lazy(() =>
   import('./RecentGenerations').then((m) => ({ default: m.RecentGenerations })),
@@ -77,26 +78,14 @@ export default function Workspace({
     if (!studio.pianoLoading && page === 'editor' && !studio.pianoReady) {
       void studio.switchTimbre(studio.activeTimbreId, false);
     }
-    const play = (e: KeyboardEvent) => {
-      if (
-        (page !== 'studio' && page !== 'editor') ||
-        (page === 'editor' && !document.getElementById('playBtn')) ||
-        e.defaultPrevented || standRoute() ||
-        e.code !== 'Space' ||
-        (e.target as HTMLElement).closest(
-          'button,input,textarea,a,summary,[role=listbox],[role=option],[contenteditable]',
-        )
-      )
-        return;
-      const st = useStudioStore.getState();
-      if (st.scoreMidi && (!st.busy || st.streamingReady)) {
-        e.preventDefault();
-        st.togglePlay();
-      }
-    };
-    window.addEventListener('keydown', play);
-    return () => window.removeEventListener('keydown', play);
   }, [page]);
+  useSpaceShortcut(() => useStudioStore.getState().togglePlay(), {
+    enabled: () => {
+      if ((page === 'editor' && !document.getElementById('playBtn')) || standRoute()) return false;
+      const { scoreMidi, busy, streamingReady } = useStudioStore.getState();
+      return Boolean(scoreMidi && (!busy || streamingReady));
+    },
+  });
   if (page === 'studio' && shareId) {
     if (shared?.id !== shareId) return <LoadingStatus>{t("正在打开演奏…")}</LoadingStatus>;
     if (shared.error) return <p role="alert">{display(shared.error)}</p>;

@@ -1728,5 +1728,8 @@
   "第 {0} 段力度偏移": "Section {0} dynamics offset",
   "第 {0} 段引导强度": "Section {0} guidance strength",
   "删除第 {0} 段": "Delete section {0}",
-  "演奏生成完成": "Performance generated"
+  "演奏生成完成": "Performance generated",
+  "单键快捷键（空格）": "Single-key shortcuts (Space)",
+  "已开启": "On",
+  "已关闭": "Off"
 }

@@ -1,0 +1,210 @@
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { Midi } from '@tonejs/midi';
+import TranscribePanel from '@/components/TranscribePanel';
+import { expectNoA11yViolations } from '../helpers/a11y';
+
+vi.mock('@/components/GuestAllowance', () => ({
+  useGuestAllowance: () => ({
+    allow: () => true,
+    modal: null,
+    notice: null,
+  }),
+}));
+
+vi.mock('@/lib/analytics', () => ({
+  trackTranscription: vi.fn(),
+}));
+
+vi.mock('@/engine/instances', () => ({
+  pianoPlayer: {
+    stop: vi.fn(),
+    play: vi.fn(async () => undefined),
+    loadPreset: vi.fn(async () => undefined),
+    setTrack: vi.fn(),
+    getCurrentTime: vi.fn(() => 0),
+    isPlaying: false,
+  },
+}));
+
+vi.mock('@/engine/musicXmlSheet', () => ({
+  renderMusicXmlToSvgPages: vi.fn(async () => ['<svg xmlns="http://www.w3.org/2000/svg"></svg>']),
+}));
+
+vi.mock('@/engine/midiToMusicXml', () => ({
+  convertMidiToMusicXml: vi.fn(() => '<score-partwise version="3.1"></score-partwise>'),
+}));
+
+vi.mock('@/engine/transcription/client', () => ({
+  TRANSCRIBER_MODELS: {
+    piano: { label: 'Transkun', sizeMb: 20 },
+    small: { label: 'Small', sizeMb: 12 },
+  },
+  abortTranscription: vi.fn(),
+  decodeAudioFileTo16k: vi.fn(async () => ({
+    pcm16k: new Float32Array(16000),
+    durationSec: 25,
+  })),
+  getTranscriberModelStatus: vi.fn(() => ({
+    variant: 'piano',
+    phase: 'ready',
+    message: 'Ready',
+    progress: 1,
+  })),
+  preloadTranscriberModel: vi.fn(async () => undefined),
+  startLiveRecordingTranscription: vi.fn(),
+  subscribeTranscriberStatus: vi.fn(() => () => {}),
+  supportsSystemAudioCapture: vi.fn(() => false),
+  transcribeAudioFile: vi.fn(async (_file: File, opts?: { onProgress?: (done: number, total: number) => void }) => {
+    opts?.onProgress?.(1, 1);
+    const midi = new Midi();
+    const track = midi.addTrack();
+    track.addNote({ midi: 60, time: 0, duration: 2, velocity: 0.8 });
+    track.addNote({ midi: 64, time: 23, duration: 2, velocity: 0.8 });
+    const raw = midi.toArray();
+    const buf = new ArrayBuffer(raw.byteLength);
+    const midiBytes = new Uint8Array(buf);
+    midiBytes.set(raw);
+    return {
+      midiBytes,
+      midiFile: new File([midiBytes], 'sample.mid', { type: 'audio/midi' }),
+      noteCount: 2,
+      bpm: 120,
+      durationSec: 25,
+    };
+  }),
+}));
+
+describe('TranscribePanel Radix Tabs & piano-roll keyboard slider seek', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    if (!URL.createObjectURL) {
+      Object.defineProperty(URL, 'createObjectURL', {
+        writable: true,
+        value: vi.fn(() => 'blob:mock-url'),
+      });
+    } else {
+      vi.spyOn(URL, 'createObjectURL').mockReturnValue('blob:mock-url');
+    }
+    if (!URL.revokeObjectURL) {
+      Object.defineProperty(URL, 'revokeObjectURL', {
+        writable: true,
+        value: vi.fn(),
+      });
+    } else {
+      vi.spyOn(URL, 'revokeObjectURL').mockImplementation(() => {});
+    }
+  });
+
+  it('uses valid Radix Tabs without aria-pressed and supports keyboard slider seeking on piano-roll canvas', async () => {
+    const user = userEvent.setup();
+    const { container } = render(
+      <TranscribePanel publishableKey={null} onOpenStudio={vi.fn()} onImported={vi.fn()} />,
+    );
+
+    // Both tablists expose valid role="tab" without prohibited aria-pressed
+    const allTabs = screen.getAllByRole('tab');
+    expect(allTabs.length).toBe(4);
+    for (const tab of allTabs) {
+      expect(tab).not.toHaveAttribute('aria-pressed');
+      expect(tab).toHaveAttribute('aria-controls');
+    }
+
+    // Switch preview tab with ArrowRight keyboard navigation
+    const sheetTab = screen.getByRole('tab', { name: /五线谱/ });
+    const rollTab = screen.getByRole('tab', { name: /钢琴卷帘/ });
+    expect(sheetTab).toHaveAttribute('aria-selected', 'true');
+    sheetTab.focus();
+    await user.keyboard('{ArrowRight}');
+    expect(rollTab).toHaveAttribute('aria-selected', 'true');
+    expect(rollTab).toHaveFocus();
+
+    // Idle piano-roll canvas falls back to non-focusable role="img"
+    const idleCanvas = screen.getByRole('img', { name: '实时扒谱钢琴卷帘预览' });
+    expect(idleCanvas.tagName).toBe('CANVAS');
+    expect(idleCanvas).not.toHaveAttribute('tabindex');
+    expect(idleCanvas).not.toHaveAttribute('aria-valuenow');
+
+    await expectNoA11yViolations(container);
+
+    // Upload a file and run transcription so activeSession becomes available
+    const fileInput = container.querySelector('input[type="file"]') as HTMLInputElement;
+    expect(fileInput).toBeTruthy();
+    const audioFile = new File([new Uint8Array([1, 2, 3, 4])], 'etude.wav', { type: 'audio/wav' });
+    await user.upload(fileInput, audioFile);
+
+    const startBtn = await screen.findByRole('button', { name: /开始扒谱/ });
+    await user.click(startBtn);
+
+    // Wait for session completion and playback dock to appear
+    await waitFor(() => {
+      expect(screen.getByRole('region', { name: '扒谱试听与对照' })).toBeInTheDocument();
+    });
+
+    // Switch to piano-roll tab and verify slider semantics
+    await user.click(screen.getByRole('tab', { name: /钢琴卷帘/ }));
+    const canvasSlider = screen.getByRole('slider', { name: '实时扒谱钢琴卷帘预览' });
+    expect(canvasSlider.tagName).toBe('CANVAS');
+    expect(canvasSlider).toHaveAttribute('tabindex', '0');
+    expect(canvasSlider).toHaveAttribute('aria-valuemin', '0');
+    expect(canvasSlider).toHaveAttribute('aria-valuemax', '25');
+    expect(canvasSlider).toHaveAttribute('aria-valuenow', '0');
+    expect(canvasSlider).toHaveAttribute('aria-valuetext', '00:00 / 00:25');
+
+    canvasSlider.focus();
+    expect(canvasSlider).toHaveFocus();
+
+    // ArrowRight (+1s)
+    fireEvent.keyDown(canvasSlider, { key: 'ArrowRight' });
+    expect(canvasSlider).toHaveAttribute('aria-valuenow', '1');
+    expect(canvasSlider).toHaveAttribute('aria-valuetext', '00:01 / 00:25');
+
+    // ArrowUp (+1s)
+    fireEvent.keyDown(canvasSlider, { key: 'ArrowUp' });
+    expect(canvasSlider).toHaveAttribute('aria-valuenow', '2');
+
+    // Shift+ArrowRight (+5s)
+    fireEvent.keyDown(canvasSlider, { key: 'ArrowRight', shiftKey: true });
+    expect(canvasSlider).toHaveAttribute('aria-valuenow', '7');
+
+    // PageUp (+10s)
+    fireEvent.keyDown(canvasSlider, { key: 'PageUp' });
+    expect(canvasSlider).toHaveAttribute('aria-valuenow', '17');
+
+    // PageUp clamps at durationSec (25)
+    fireEvent.keyDown(canvasSlider, { key: 'PageUp' });
+    expect(canvasSlider).toHaveAttribute('aria-valuenow', '25');
+    expect(canvasSlider).toHaveAttribute('aria-valuetext', '00:25 / 00:25');
+
+    // ArrowLeft (-1s)
+    fireEvent.keyDown(canvasSlider, { key: 'ArrowLeft' });
+    expect(canvasSlider).toHaveAttribute('aria-valuenow', '24');
+
+    // ArrowDown (-1s)
+    fireEvent.keyDown(canvasSlider, { key: 'ArrowDown' });
+    expect(canvasSlider).toHaveAttribute('aria-valuenow', '23');
+
+    // Shift+ArrowLeft (-5s)
+    fireEvent.keyDown(canvasSlider, { key: 'ArrowLeft', shiftKey: true });
+    expect(canvasSlider).toHaveAttribute('aria-valuenow', '18');
+
+    // PageDown (-10s)
+    fireEvent.keyDown(canvasSlider, { key: 'PageDown' });
+    expect(canvasSlider).toHaveAttribute('aria-valuenow', '8');
+
+    // Home (0s)
+    fireEvent.keyDown(canvasSlider, { key: 'Home' });
+    expect(canvasSlider).toHaveAttribute('aria-valuenow', '0');
+
+    // ArrowLeft clamps at 0
+    fireEvent.keyDown(canvasSlider, { key: 'ArrowLeft' });
+    expect(canvasSlider).toHaveAttribute('aria-valuenow', '0');
+
+    // End (durationSec = 25s)
+    fireEvent.keyDown(canvasSlider, { key: 'End' });
+    expect(canvasSlider).toHaveAttribute('aria-valuenow', '25');
+
+    await expectNoA11yViolations(container);
+  });
+});
