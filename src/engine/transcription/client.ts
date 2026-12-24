@@ -238,10 +238,7 @@ async function decodeAudioFileToSampleRate(
   targetSampleRate: number,
 ): Promise<{ pcm: Float32Array; durationSec: number }> {
   const ab = await file.arrayBuffer();
-  const AudioCtx =
-    window.AudioContext ||
-    (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
-  const ctx = new AudioCtx();
+  const ctx = new AudioContext();
   try {
     let decoded: AudioBuffer;
     try {

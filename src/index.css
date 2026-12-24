@@ -182,6 +182,7 @@ input[type='range']::-moz-range-track { height: 4px; border-radius: 2px; backgro
 input[type='range']::-moz-range-progress { height: 4px; border-radius: 2px; background: var(--ink); }
 input[type='range']::-webkit-slider-thumb {
   -webkit-appearance: none;
+  appearance: none;
   width: 16px; height: 16px; margin-top: -6px;
   border-radius: 50%; background: #fff;
   box-shadow: 0 0 0 1.5px var(--ink), 0 1px 3px rgba(0, 0, 0, 0.15);

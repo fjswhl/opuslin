@@ -246,7 +246,7 @@ export default function IdentifyPanel({ openScore }: Props) {
   );
   const [midiSupported] = useState(() =>
     typeof navigator !== 'undefined' &&
-    typeof (navigator as Navigator & { requestMIDIAccess?: unknown }).requestMIDIAccess === 'function',
+    typeof navigator.requestMIDIAccess === 'function',
   );
 
   const recordHistory = useCallback((cand: Pick<IdentifyCandidate, 'id' | 'titleZh' | 'titleEn' | 'composer' | 'bars' | 'measureNumber' | 'confidence'>) => {
