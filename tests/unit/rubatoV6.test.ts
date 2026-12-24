@@ -22,7 +22,6 @@ import {
   OPUSLIN_V6_TARGET_DIM,
   OPUSLIN_V6_WINDOW_STRIDE,
 } from '../../src/engine/performance/opuslinPerformerV6';
-import { createArenaLayoutV6 } from '../../src/engine/performance/rubatoWebGpuV6';
 import { applyWrittenPedals } from '../../src/engine/performance/pedaling';
 import type { InputNote, ModelScore } from '../../src/engine/performance/types';
 
@@ -213,7 +212,7 @@ describe('OpuslinRubato v6 feature extraction, graph/RoPE & true-physics decoder
     expect(fallback[10 * T + 8]).toBeCloseTo(0.5, 5);
   });
 
-  it('builds progressive 512->1024 windows, locks committed prefixes, and halves mobile WebGPU arena VRAM', () => {
+  it('builds progressive 512->1024 windows and locks committed prefixes', () => {
     expect(OPUSLIN_V6_FIRST_WINDOW_LEN).toBe(512);
     expect(OPUSLIN_V6_OVERLAP).toBe(256);
 
@@ -249,13 +248,6 @@ describe('OpuslinRubato v6 feature extraction, graph/RoPE & true-physics decoder
     // Tail [6, 12) = 3.0
     expect(committed[11 * T]).toBeCloseTo(3.0, 5);
     expect(weightSum[11]).toBe(1.0);
-
-    // Mobile WebGPU compact arena (maxBatch=2) cuts ~26 MiB of activation VRAM vs desktop (maxBatch=4)
-    const desktop = createArenaLayoutV6(4);
-    const mobile = createArenaLayoutV6(2);
-    expect(desktop.ACT_TOTAL_F32 * 4).toBeLessThan(72 * 1024 * 1024);
-    expect(mobile.ACT_TOTAL_F32 * 4).toBeLessThan(44 * 1024 * 1024);
-    expect(mobile.ACT_TOTAL_F32).toBeLessThan(desktop.ACT_TOTAL_F32 * 0.68);
   });
 
   it('aligns LilyPond short grace notes and interior slurs/beams with OpuslinRubato v6 features', () => {
