@@ -10,17 +10,4 @@ We checked text bounds, title contrast, on-demand loading on Discover, keyboard 
 
 ## Reproduce the checks
 
-Run `npm run typecheck` and `npm run build` from the repository root, then start the preview.
-
-```sh
-node_modules/.bin/vite preview --port 4188 --strictPort
-```
-
-Run the following commands in a second terminal. The last two checks also cover edition selection, automatic track changes, score following and mobile portrait and landscape layouts.
-
-```sh
-uv run --no-project --with playwright python scripts/verify-album-art.py http://127.0.0.1:4188 artifacts/album-art
-uv run --no-project --with playwright python scripts/verify-albums.py http://127.0.0.1:4188 artifacts/album-art/listening
-uv run --no-project --with playwright python scripts/verify-mobile-listening.py http://127.0.0.1:4188 artifacts/album-art/mobile
-cp artifacts/album-art/mobile/follow.png artifacts/album-art/follow.png
-```
+Run `npm run typecheck` and `npm run build` from the repository root, then run the Playwright E2E suite (`npm run test:e2e`) or start the preview (`node_modules/.bin/vite preview --port 4188 --strictPort`). The legacy hash-route verification scripts originally used to capture these historical artifacts have been retired.

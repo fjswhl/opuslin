@@ -49,14 +49,12 @@ Workflows that use production credentials run those jobs only on `main`. Pull re
 Keep browser reports outside the public site. Use a built preview with its public catalogue proxy or the live site. The browser checks intercept playback reports or opt out, so repeated measurements do not count as listener traffic.
 
 ```sh
-python3 scripts/verify-listening.py https://opuslin.uk artifacts/listening --timing --full
-python3 scripts/verify-listening.py https://opuslin.uk artifacts/listening-webkit --webkit
 python3 scripts/verify-pwa.py --output artifacts/pwa --playback
 ```
 
-The timing check opens three fresh Chromium contexts. It limits download to 10 Mbps and upload to 2 Mbps with 80 ms of emulated latency. It measures the catalogue tap to the recording’s browser playing event. The median target is under three seconds. A full run checks a complete track at normal speed. The build fails if the files precached by the service worker total 1 MiB or more before HTTP compression. The PWA test uses a local server and requires the runtime and packs for playback. It compares the installed cache entries with the build files and records the byte counts in `pwa.json`. It also checks a delayed first install from the editor shortcut, failed installs, an upgrade while another tab is open, offline playback and retained asset chunks.
+The build fails if the files precached by the service worker total 1 MiB or more before HTTP compression. The PWA test uses a local server and requires the runtime and packs for playback. It compares the installed cache entries with the build files and records the byte counts in `pwa.json`. It also checks a delayed first install from the editor shortcut, failed installs, an upgrade while another tab is open, offline playback and retained asset chunks.
 
-To repeat the shared-network check, run a local Worker against a throwaway database and built assets. From the same checkout run `python3 scripts/verify-shared-network.py http://127.0.0.1:8791 artifacts/shared-network`. The script requires loopback. It plays six independent browser sessions, seeks, changes tracks, checks byte ranges, and fetches a real pack when packs are installed. Use `bash scripts/ci-accounts.sh` for the independent guest gates, local account saves, quotas and restoration. The fixture sends no sign-in messages.
+Use `bash scripts/ci-accounts.sh` for the independent guest gates, local account saves, quotas and restoration. The fixture sends no sign-in messages.
 
 For device sign-off use iPhone Safari, Android Chrome, WeChat and a HarmonyOS browser on actual hardware. Record the OS, browser, carrier, region, timestamp and outcome. Open the programme from the intended channel, confirm the preview and destination, search for Chopin, play, rotate the sheet, lock and unlock, try a Bluetooth headset, interrupt the connection and retry. Listen through one track. Verify a test account can save and reopen a synthetic score on a second device. Check one installed app across an update. Keep authentication codes, personal work, session identifiers and private links out of the evidence.
 

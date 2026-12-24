@@ -62,7 +62,6 @@ origin=https://opuslin.uk
 uv run --no-project --with playwright python "$a/browse.py" "$origin" "$q/views"
 uv run --no-project --with playwright python "$a/verify.py" "$origin" "$q/player"
 python3 "$a/check.py" playback "$q/player" "$q/views" "$q/report.json"
-uv run --no-project --with playwright python scripts/verify-albums.py "$origin" "$q/walkthrough"
 ```
 
 Chrome checks both search indexes against the local files, opens all 26 work pages, tests composer membership, the K. and KV searches, keyboard navigation across the two Schubert books, the English mobile interface and the separate excerpt. Playback follows 26 source albums, three extended queues and one excerpt. The resulting 196 starts include the same pieces in their source album and extended queue. The browser samples sound at the Web Audio output, checks the score highlight after seeking to 78%, then seeks to the last second and waits for the next track or the stopped state. The 108 main tracks contain 322,433 attacks before ornament realization. Score time totals about 9 h 44 min. The default performance adjusts the tempo and takes about 9 h 32 min. Both figures exclude the separate K. 331 theme and Op. 3 No. 1. These checks sample all the tracks and their endings. They skip the intervening audio.

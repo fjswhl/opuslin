@@ -25,7 +25,6 @@ python3 scripts/restore-collection.py "$manifest" "$work"
 npm run --silent scores:check -- "$work"/noctave/*.mxl > "$work/events.jsonl"
 diff artifacts/repertoire/chopin/events.jsonl "$work/events.jsonl"
 uv run --no-project --with playwright python scripts/audit-catalog-files.py "$manifest" "$work" --engrave --output "$work/engraved.json"
-uv run --no-project --with playwright python scripts/verify-chopin.py https://opuslin.uk "$work/browser"
 ```
 
 ## Production verification and score following
