@@ -1,26 +1,16 @@
 /**
  * Live microphone capture for Opuslin real-time piano transcription.
- *
- * - Disables echoCancellation, noiseSuppression, and autoGainControl so
- *   WebRTC voice DSP never strips piano harmonics or sustain tails.
- * - Uses AudioWorklet (`/audio/pcm_recorder_worklet.js`) with ScriptProcessor fallback.
- * - Resamples device sample rate (44.1 / 48 kHz) to 16 kHz mono in real time.
- * - Emits exact 5.0-second (80,000-sample) chunks for MuScriptor live streaming,
- *   plus a final zero-padded tail chunk on stop().
- * - Optional WebAudio woodblock metronome + Screen WakeLock for mobile stability.
+ * Resamples to target sample rate, emits fixed-duration chunks plus a tail chunk on stop,
+ * and supports optional WebAudio metronome clicks and Screen WakeLock.
  */
+
+import { LinearResampler, LiveAudioCapture, supportsSystemAudio, type LiveAudioSource } from '../liveAudioCapture';
 
 const DEFAULT_TARGET_SR = 16000;
 const DEFAULT_CHUNK_SECONDS = 5;
 
-export type CaptureSource = 'mic' | 'system';
-
-/** Desktop Chrome/Edge support tab/system audio capture via getDisplayMedia; mobile browsers do not. */
-export function supportsSystemAudioCapture(): boolean {
-  if (typeof navigator === 'undefined') return false;
-  if (/Mobi|Android|iPhone|iPad/i.test(navigator.userAgent)) return false;
-  return typeof navigator.mediaDevices?.getDisplayMedia === 'function';
-}
+export type CaptureSource = LiveAudioSource;
+export const supportsSystemAudioCapture = supportsSystemAudio;
 
 export interface MicCaptureOptions {
   source?: CaptureSource;
@@ -38,114 +28,51 @@ export interface MicCaptureOptions {
 }
 
 export class LiveMicCapture {
-  private stream: MediaStream | null = null;
-  private ctx: AudioContext | null = null;
-  private workletNode: AudioWorkletNode | null = null;
-  private sourceNode: MediaStreamAudioSourceNode | null = null;
+  private readonly capture: LiveAudioCapture;
+  private readonly resampler: LinearResampler;
   private wakeLock: { release(): Promise<void> } | null = null;
   private metroTimer = 0;
   private metroBeat = 0;
-
   private readonly targetSr: number;
   private readonly chunkSamples: number;
   private pending: Float32Array;
   private pendingOffset = 0;
   private chunkIndex = 0;
   private totalSamplesOut = 0;
-  private resampleFrac = 0;
-  private lastSample = 0;
-  private active = false;
-  private opts: MicCaptureOptions;
 
-  constructor(opts: MicCaptureOptions) {
-    this.opts = opts;
+  constructor(private readonly opts: MicCaptureOptions) {
     this.targetSr = opts.sampleRate ?? DEFAULT_TARGET_SR;
-    const secs = opts.chunkSeconds ?? DEFAULT_CHUNK_SECONDS;
-    this.chunkSamples = Math.max(1, Math.round(this.targetSr * secs));
+    this.chunkSamples = Math.max(1, Math.round(this.targetSr * (opts.chunkSeconds ?? DEFAULT_CHUNK_SECONDS)));
     this.pending = new Float32Array(this.chunkSamples);
+    this.resampler = new LinearResampler(this.targetSr);
+    this.capture = new LiveAudioCapture({
+      source: opts.source,
+      resumeOnNonRunning: false,
+      trackInterruptionState: false,
+      errors: {
+        systemUnsupported: '当前浏览器不支持录制标签页或系统声音。',
+        systemNoAudio: '未获取到系统/标签页声音，请在浏览器弹窗中勾选「共享音频」后重试。',
+        micUnsupported: '当前浏览器不支持麦克风录音（需要 HTTPS 或 localhost 环境）。',
+      },
+      onBlock: (block, srcRate) => this.ingestBlock(block, srcRate),
+      onExternalStop: opts.onExternalStop,
+    });
   }
 
   async start(): Promise<void> {
     const source: CaptureSource = this.opts.source ?? 'mic';
-
-    if (source === 'system') {
-      if (!navigator.mediaDevices?.getDisplayMedia) {
-        throw new Error('当前浏览器不支持录制标签页或系统声音。');
-      }
-      const displayStream = await navigator.mediaDevices.getDisplayMedia({
-        video: true,
-        audio: {
-          echoCancellation: false,
-          noiseSuppression: false,
-          autoGainControl: false,
-        } as MediaTrackConstraints,
-      });
-      if (displayStream.getAudioTracks().length === 0) {
-        for (const tr of displayStream.getTracks()) tr.stop();
-        throw new Error('未获取到系统/标签页声音，请在浏览器弹窗中勾选「共享音频」后重试。');
-      }
-      this.stream = displayStream;
-      const handleEnded = () => {
-        if (this.active) this.opts.onExternalStop?.();
-      };
-      for (const tr of displayStream.getTracks()) {
-        tr.addEventListener('ended', handleEnded, { once: true });
-      }
-    } else {
-      if (!navigator.mediaDevices?.getUserMedia) {
-        throw new Error('当前浏览器不支持麦克风录音（需要 HTTPS 或 localhost 环境）。');
-      }
-      this.stream = await navigator.mediaDevices.getUserMedia({
-        audio: {
-          channelCount: 1,
-          echoCancellation: false,
-          noiseSuppression: false,
-          autoGainControl: false,
-        },
-      });
-    }
-
-    const AudioCtx =
-      window.AudioContext ||
-      (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
-    this.ctx = new AudioCtx();
-    if (this.ctx.state === 'suspended') {
-      await this.ctx.resume();
-    }
-
-    await this.ctx.audioWorklet.addModule('/audio/pcm_recorder_worklet.js');
-    // Feed only audio tracks into MediaStreamAudioSourceNode
-    const audioOnlyStream = new MediaStream(this.stream.getAudioTracks());
-    this.sourceNode = this.ctx.createMediaStreamSource(audioOnlyStream);
-    this.workletNode = new AudioWorkletNode(this.ctx, 'pianora-pcm-recorder');
-
-    const srcRate = this.ctx.sampleRate;
-    this.active = true;
     this.pendingOffset = 0;
     this.chunkIndex = 0;
     this.totalSamplesOut = 0;
-    this.resampleFrac = 0;
-    this.lastSample = 0;
+    this.resampler.reset();
+    await this.capture.start();
 
-    this.workletNode.port.onmessage = (e: MessageEvent<Float32Array>) => {
-      if (!this.active) return;
-      this.ingestBlock(e.data, srcRate);
-    };
-
-    // Connect source -> worklet (do not connect to destination to avoid feedback!)
-    this.sourceNode.connect(this.workletNode);
-
-    // Optional screen wake lock for mobile recording
     try {
       const nav = navigator as Navigator & {
         wakeLock?: { request(type: 'screen'): Promise<{ release(): Promise<void> }> };
       };
-      if (nav.wakeLock) {
-        this.wakeLock = await nav.wakeLock.request('screen');
-      }
-    } catch {
-      /* ignore wake lock denial */
-    }
+      if (nav.wakeLock) this.wakeLock = await nav.wakeLock.request('screen');
+    } catch { /* ignore wake lock denial */ }
 
     if (source === 'mic' && this.opts.metronomeEnabled && this.opts.bpm) {
       this.startMetronome(this.opts.bpm, this.opts.beatsPerBar ?? 4);
@@ -156,10 +83,11 @@ export class LiveMicCapture {
     this.metroBeat = 0;
     const intervalMs = Math.max(150, Math.round(60000 / Math.max(30, Math.min(240, bpm))));
     const click = () => {
-      if (!this.ctx || !this.active) return;
-      const now = this.ctx.currentTime;
-      const osc = this.ctx.createOscillator();
-      const gain = this.ctx.createGain();
+      const ctx = this.capture.audioContext;
+      if (!ctx || !this.capture.isActive) return;
+      const now = ctx.currentTime;
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
       const isDownbeat = this.metroBeat % beatsPerBar === 0;
       this.metroBeat++;
       osc.type = 'triangle';
@@ -167,7 +95,7 @@ export class LiveMicCapture {
       gain.gain.setValueAtTime(isDownbeat ? 0.14 : 0.08, now);
       gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.045);
       osc.connect(gain);
-      gain.connect(this.ctx.destination);
+      gain.connect(ctx.destination);
       osc.start(now);
       osc.stop(now + 0.05);
     };
@@ -176,39 +104,21 @@ export class LiveMicCapture {
   }
 
   private ingestBlock(block: Float32Array, srcRate: number) {
-    // Live RMS level for UI meter
     let sq = 0;
     for (let i = 0; i < block.length; i++) sq += block[i] * block[i];
-    const rms = Math.sqrt(sq / Math.max(1, block.length));
-    this.opts.onLevel?.(Math.min(1, rms * 4.5));
+    this.opts.onLevel?.(Math.min(1, Math.sqrt(sq / Math.max(1, block.length)) * 4.5));
 
-    // Linear-interpolated resampling srcRate -> targetSr
-    const step = srcRate / this.targetSr;
-    let pos = this.resampleFrac;
-    while (pos < block.length) {
-      const idx = Math.floor(pos);
-      const frac = pos - idx;
-      const s0 = idx === 0 ? this.lastSample : block[idx - 1];
-      const s1 = block[idx];
-      const sample = s0 + (s1 - s0) * frac;
-
+    this.resampler.process(block, srcRate, (sample) => {
       this.pending[this.pendingOffset++] = sample;
       this.totalSamplesOut++;
-      if (this.pendingOffset >= this.chunkSamples) {
-        this.flushChunk(false);
-      }
-      pos += step;
-    }
-    this.resampleFrac = pos - block.length;
-    if (block.length > 0) this.lastSample = block[block.length - 1];
-
+      if (this.pendingOffset >= this.chunkSamples) this.flushChunk(false);
+    });
     this.opts.onElapsed?.(this.totalSamplesOut / this.targetSr);
   }
 
   private flushChunk(isTail: boolean) {
     if (this.pendingOffset === 0) return;
     if (isTail && this.pendingOffset < this.targetSr * 0.25) {
-      // Ignore tiny <0.25s tail after user hits Stop
       this.pendingOffset = 0;
       return;
     }
@@ -224,33 +134,16 @@ export class LiveMicCapture {
 
   /** Stop recording, flush any remaining audio tail, and release the microphone. */
   async stop(): Promise<{ totalSeconds: number; chunksEmitted: number }> {
-    this.active = false;
     if (this.metroTimer) {
       clearInterval(this.metroTimer);
       this.metroTimer = 0;
     }
     this.flushChunk(true);
-
-    try { this.sourceNode?.disconnect(); } catch { /* ignore */ }
-    try { this.workletNode?.disconnect(); } catch { /* ignore */ }
-    if (this.stream) {
-      for (const track of this.stream.getTracks()) track.stop();
-    }
-    if (this.ctx) {
-      await this.ctx.close().catch(() => {});
-    }
+    await this.capture.stop();
     if (this.wakeLock) {
       await this.wakeLock.release().catch(() => {});
+      this.wakeLock = null;
     }
-    this.stream = null;
-    this.ctx = null;
-    this.workletNode = null;
-    this.sourceNode = null;
-    this.wakeLock = null;
-
-    return {
-      totalSeconds: this.totalSamplesOut / this.targetSr,
-      chunksEmitted: this.chunkIndex,
-    };
+    return { totalSeconds: this.totalSamplesOut / this.targetSr, chunksEmitted: this.chunkIndex };
   }
 }
