@@ -1759,10 +1759,14 @@ export default function TranscribePanel({
               <div className="flex items-center justify-between gap-3 border-t border-border pt-3">
                 <div className="flex flex-col gap-0.5">
                   <Label htmlFor="transcribeMetronome">{t('录音节拍器')}</Label>
-                  <span className="text-xs text-muted-foreground">{t('按上方 BPM 打拍')}</span>
+                  <span id="transcribeMetronomeDesc" className="text-xs text-muted-foreground">
+                    {t('按上方 BPM 打拍')}
+                  </span>
                 </div>
                 <Checkbox
                   id="transcribeMetronome"
+                  aria-describedby="transcribeMetronomeDesc"
+                  disabled={busy}
                   checked={metronome}
                   onChange={(next) => !busy && setMetronome(next)}
                 />
@@ -1772,12 +1776,14 @@ export default function TranscribePanel({
             <div className="flex items-center justify-between gap-3 border-t border-border pt-3">
               <div className="flex flex-col gap-0.5">
                 <Label htmlFor="transcribeAutoOpenStudio">{t('完成后自动进入演奏室')}</Label>
-                <span className="text-xs text-muted-foreground">
+                <span id="transcribeAutoOpenStudioDesc" className="text-xs text-muted-foreground">
                   {t('关闭时留在当前页对比试听与导出')}
                 </span>
               </div>
               <Checkbox
                 id="transcribeAutoOpenStudio"
+                aria-describedby="transcribeAutoOpenStudioDesc"
+                disabled={busy}
                 checked={autoOpenStudio}
                 onChange={(next) => !busy && setAutoOpenStudio(next)}
               />

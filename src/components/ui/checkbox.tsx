@@ -1,21 +1,24 @@
-import * as React from 'react';
+import type * as React from 'react';
 import { Checkbox as Toggle } from 'radix-ui';
 import { Check } from 'lucide-react';
+import { cn } from '@/lib/utils';
 
-export function Checkbox({
-  checked,
-  onChange,
-  ...props
-}: {
+export interface CheckboxProps
+  extends Omit<
+    React.ComponentProps<typeof Toggle.Root>,
+    'checked' | 'onChange' | 'onCheckedChange'
+  > {
   checked: boolean;
   onChange: (checked: boolean) => void;
-} & Omit<React.ComponentProps<typeof Toggle.Root>, 'checked' | 'onCheckedChange' | 'onChange'>) {
+}
+
+export function Checkbox({ checked, onChange, className, ...props }: CheckboxProps) {
   return (
     <Toggle.Root
-      checked={checked}
-      className="choice-checkbox"
-      onCheckedChange={next => onChange(next === true)}
       {...props}
+      checked={checked}
+      className={cn('choice-checkbox', className)}
+      onCheckedChange={(next) => onChange(next === true)}
     >
       <Toggle.Indicator><Check size={13} strokeWidth={3} aria-hidden="true" /></Toggle.Indicator>
     </Toggle.Root>
