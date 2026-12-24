@@ -32,6 +32,7 @@ function getAbbeyCal(name: string) {
 }
 
 const MIN_CLICK_FREE_ATTACK_TC = -10400; // ~2.46 ms: guarantees startsAtPeak=false (zero sample-0 click) while preserving crisp hammer transient
+const ABBEY5_SOFT_FELT_ATTACK_MOD_TC = 1950; // Expands click-free 2.46 ms ff attack smoothly to ~7.4 ms soft-felt cushion at pp
 
 function ensureClickFreeAttack(generators: Generator[], globalAttack: number | undefined) {
   const existing = generators.find((g) => g.type === GeneratorTypes.attackVolEnv);
@@ -41,6 +42,32 @@ function ensureClickFreeAttack(generators: Generator[], globalAttack: number | u
   }
   if (globalAttack === undefined || globalAttack < MIN_CLICK_FREE_ATTACK_TC) {
     generators.push(new Generator(GeneratorTypes.attackVolEnv, MIN_CLICK_FREE_ATTACK_TC));
+  }
+}
+
+function applyAbbey5SoftFeltAttack(inst: { name: string; zones: Array<{ sample?: object | null; generators: Generator[]; modulators: readonly Modulator[]; setModulators(m: readonly Modulator[]): void; addModulators(...m: Modulator[]): void }> }) {
+  if (!inst.name.startsWith('AB5range')) return;
+  for (const iz of inst.zones) {
+    if (!iz.sample) continue;
+    iz.generators = iz.generators.filter((g) => g.type !== GeneratorTypes.attackVolEnv);
+    iz.generators.push(new Generator(GeneratorTypes.attackVolEnv, MIN_CLICK_FREE_ATTACK_TC));
+    iz.setModulators(iz.modulators.filter((m) => m.destination !== GeneratorTypes.attackVolEnv));
+    const atkSrc = new ModulatorSource(
+      ModulatorControllerSources.noteOnVelocity,
+      ModulatorCurveTypes.linear,
+      false,
+      false,
+      true, // inverted: 1 at vel=0 (+1950 tc -> ~7.4ms velvet cushion), 0 at vel=127 (2.46ms crisp ff)
+    );
+    iz.addModulators(
+      new Modulator(
+        atkSrc,
+        new ModulatorSource(),
+        GeneratorTypes.attackVolEnv,
+        ABBEY5_SOFT_FELT_ATTACK_MOD_TC,
+        ModulatorTransformTypes.linear,
+      ),
+    );
   }
 }
 
@@ -85,6 +112,8 @@ export function smoothPianoSoundBank(bank: BasicSoundBank): number {
       for (const iz of inst.zones) {
         if (iz.sample) ensureClickFreeAttack(iz.generators, globalAttack);
       }
+      // Physical soft-felt hammer velocity-to-attack response for 5-layer Abbey Steinway D
+      applyAbbey5SoftFeltAttack(inst);
 
       // Group instrument zones sharing the exact same sample & keyRange
       const groups = new Map<string, typeof inst.zones>();

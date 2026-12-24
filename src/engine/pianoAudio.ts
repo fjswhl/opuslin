@@ -170,12 +170,12 @@ export const PREVIEW_TIMBRE_ID = 'piano_preview';
 export const PIANO_PRESETS: PianoPresetSpec[] = [
   {
     id: 'abbey_steinway_d',
-    get name() { return t("Abbey Road 施坦威 Model D（3.8 MB）"); },
+    get name() { return t("Abbey Road 施坦威 Model D（8.8 MB）"); },
     shortName: 'Abbey Steinway D',
-    get desc() { return t("Abbey Road 录音棚施坦威 Model D 音乐会大三角（SF3 轻量快开）"); },
+    get desc() { return t("Abbey Road 录音棚施坦威 Model D 音乐会大三角（5 力度层绒毡扩展 SF3）"); },
     engine: 'sf2',
     sf2Url: releaseUrl(soundfonts.abbey),
-    sizeLabel: '3.8 MB',
+    sizeLabel: '8.8 MB',
   },
   {
     id: 'finalencore_g275',
@@ -244,7 +244,7 @@ export const PIANO_PRESETS: PianoPresetSpec[] = [
 /** Multi-instrument General MIDI preset (128 instruments + drums). */
 export const GM_TIMBRE_ID = 'musescore_general_gm';
 
-/** Timbre preselected on load: Abbey Road Steinway D (~3.8 MB SF3). */
+/** Timbre preselected on load: Abbey Road Steinway D 5-Layer Expanded (~8.8 MB SF3). */
 export const DEFAULT_TIMBRE_ID = 'abbey_steinway_d';
 
 export const DEFAULT_TIMBRE =
