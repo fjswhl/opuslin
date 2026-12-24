@@ -79,7 +79,6 @@ const TRIPLE_TO_ID = new Uint8Array(12 * 12 * 12).fill(255);
   }
   for (let m = 0; m < 4096; m++) {
     let pop = 0;
-    let x = m;
     const pcs: number[] = [];
     for (let pc = 0; pc < 12; pc++) {
       if ((m >> pc) & 1) {
@@ -954,7 +953,6 @@ export class ClassicalScoreIdentifier {
   private prepareQueryTables(qSlice: QueryAttackEvent[]): void {
     const nQ = qSlice.length;
     const need88 = nQ * NUM_KEYS;
-    const need64 = nQ * 64;
     if (this.qTopBuf.length < need88) {
       const cap = nQ + 32;
       this.qTopBuf = new Float32Array(cap * NUM_KEYS);

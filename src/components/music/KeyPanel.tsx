@@ -6,11 +6,8 @@ import {
   pitchRange,
   suggestions,
   transposeEdition,
-  type Edition,
-  type Transposition,
 } from '../../engine/transpose';
 import { changedKey, sameChoice, type KeyChoice, type Mode } from '../../engine/modes';
-import type { ScorePreset } from '../../engine/presets';
 import { rememberShift, rememberedShift } from '../../store/scoreKeys';
 import { t } from '../../i18n';
 import { Button } from '../ui/button';

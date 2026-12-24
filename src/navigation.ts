@@ -90,10 +90,6 @@ export function playlistHref(id: string) {
   return '/playlists/' + id;
 }
 
-export function workHref(id: number, part?: number) {
-  return '/works/' + id + (part ? '?part=' + part : '');
-}
-
 export function standHref(id: string, mode: StandMode = 'score') {
   return '/stand/' + mode + '/' + encodeURIComponent(id);
 }

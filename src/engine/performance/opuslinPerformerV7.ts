@@ -22,25 +22,25 @@
 
 import { float, ints, values, type Run } from './runtime';
 import {
-  getV4DistillGrid,
+  extractOpuslinV6Features,
+  inferEraV6,
   OPUSLIN_V4_MAX_BARS,
   OPUSLIN_V4_NUM_STYLES,
   OPUSLIN_V4_WINDOW_LEN,
-} from './opuslinPerformerV4';
-import {
-  buildOpuslinV6Windows,
-  buildWindowPhraseInputsV6,
-  extractOpuslinV6Features,
-  finalizeOpuslinV6Pedals,
-  inferEraV6,
   OPUSLIN_V6_BAR_FEATURE_DIM,
   OPUSLIN_V6_FEATURE_DIM,
   OPUSLIN_V6_FIRST_WINDOW_LEN,
   OPUSLIN_V6_MAX_WIN_PHRASES,
   OPUSLIN_V6_OVERLAP,
   OPUSLIN_V6_WINDOW_STRIDE,
+} from './rubatoScoreFeatures';
+import {
+  buildOpuslinV6Windows,
+  buildWindowPhraseInputsV6,
+  finalizeOpuslinV6Pedals,
+  getV4DistillGrid,
   type OpuslinV6RawResult,
-} from './opuslinPerformerV6';
+} from './rubatoWindowing';
 import { calibrateConcertTempo } from './tempoCalibrator';
 import type { ModelScore, OrnamentContextTuple, Pedal, Performance, Progress, TempoAnchor } from './types';
 
