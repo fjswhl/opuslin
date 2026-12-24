@@ -16,7 +16,7 @@ import { FavoriteButton } from './records/Collection';
 import { albumArt, scoreTitle, useAlbumIndex } from './repertoire/albumIndex';
 import { MusicDesk, PieceHeading } from './music/MusicDesk';
 import { useAlbumTracks } from './music/useAlbumTracks';
-import { AlbumLinks } from './repertoire/AlbumLinks';
+const AlbumLinks = lazy(() => import('./repertoire/AlbumLinks').then((m) => ({ default: m.AlbumLinks })));
 import { PlayerBar } from './TransportBar';
 import { TooltipProvider } from './ui/tooltip';
 import { pianoPlayer } from '../engine/instances';
@@ -674,7 +674,7 @@ export function ScoreSidebar({
             scoreTitle={score?.title}
             artist={byline}
             tracks={tracks}
-            album={score && <AlbumLinks scores={[score.id]} albumId={playback?.albumId}/>}
+            album={score && <Suspense fallback={null}><AlbumLinks scores={[score.id]} albumId={playback?.albumId}/></Suspense>}
             cover={cover >= 0 ? cover : 4}
             share={score && isPublicScoreId(score.id) ? { id: score.id, subtitle: artist } : undefined}
             footer={
@@ -745,7 +745,7 @@ export function ScoreSidebar({
                     : t('正在加载 {0} · {1}%', modelNames[defaultModel], preparing.loadingPct)}
               </span>
             </PieceHeading>
-            {album && <div className="piece-album"><AlbumLinks scores={[selectedPresetId]} albumId={playback?.albumId}/></div>}
+            {album && <div className="piece-album"><Suspense fallback={null}><AlbumLinks scores={[selectedPresetId]} albumId={playback?.albumId}/></Suspense></div>}
             <div className="preparing-actions">
               {cancel}
               {preparing && <>

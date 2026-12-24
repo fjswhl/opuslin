@@ -96,14 +96,16 @@ export default function Stand(props: Props) {
     onKeyDown={event => {
       if (event.key === 'Escape' && !event.defaultPrevented && !root.current?.querySelector('[data-quiet=true]')) close();
     }}>
+    <a className="skip-link" href="#stand-main">{t('跳至主内容')}</a>
     {book && !failed ? <Reader {...props} book={book} fail={fail} large={large} zoom={zoom}/> :
-      <div className="stand-status">
+      <main id="stand-main" tabIndex={-1} className="stand-status">
+        <h1>{t('谱架')}</h1>
         <p role={failed ? 'alert' : 'progressbar'} aria-busy={!failed || undefined}>{!failed ? t('正在打开谱架…') :
           !request.id && direct ? t('请从原来的演奏重新打开谱架。') :
           navigator.onLine ? t('这份谱暂时无法打开。') : t('本机尚未缓存这份乐谱，请联网打开一次。')}</p>
         <Button variant="outline" onClick={close}><ArrowLeft aria-hidden/>{t('返回')}</Button>
         {failed && (request.id || !direct) && <Button onClick={() => retry(n => n + 1)}>{t('重试')}</Button>}
-      </div>}
+      </main>}
   </div>;
 }
 
@@ -128,7 +130,7 @@ function Reader({ request, book, direct, close, listenFrom, fail, large, zoom }:
   const [reanchoring, setReanchoring] = useState(false);
   const [marker, mark] = useState({ bar: book.anchor, preview: false });
   const { expanded, toggle, trigger } = useReaderFullscreen();
-  const rack = useRef<HTMLDivElement>(null);
+  const rack = useRef<HTMLElement>(null);
   const [size, resize] = useState({ width: 0, height: 0 });
   const ready = useStudioStore(s => request.mode !== 'track' || direct || s.pianoReady);
   const spread = !large && size.width > size.height * 1.42 && size.height >= 395;
@@ -430,7 +432,14 @@ function Reader({ request, book, direct, close, listenFrom, fail, large, zoom }:
 
   useEffect(() => {
     function key(e: KeyboardEvent) {
-      if (e.metaKey || e.ctrlKey || e.altKey || e.defaultPrevented) return;
+      if (e.defaultPrevented) return;
+      if (e.altKey && e.shiftKey && !e.ctrlKey && !e.metaKey && e.code === 'KeyF') {
+        if (followSettingsOpen || picking || reanchoring) return;
+        e.preventDefault();
+        if (!e.repeat) toggle();
+        return;
+      }
+      if (e.metaKey || e.ctrlKey || e.altKey) return;
       if (e.key === 'Escape') {
         if (document.querySelector('[role="listbox"]')) return;
         if (followSettingsOpen) {
@@ -453,12 +462,11 @@ function Reader({ request, book, direct, close, listenFrom, fail, large, zoom }:
       if (e.code === 'Space' && (e.target as Element)?.closest('button')) return;
       const next = ['PageDown', 'ArrowRight', 'ArrowDown', ' '].includes(e.key);
       const prev = ['PageUp', 'ArrowLeft', 'ArrowUp'].includes(e.key);
-      if (!next && !prev && !['Home','End','f','F'].includes(e.key)) return;
+      if (!next && !prev && !['Home', 'End'].includes(e.key)) return;
       e.preventDefault();
       if (e.repeat) return;
       if (next || prev) turn(next ? 1 : -1);
-      else if (e.key === 'Home' || e.key === 'End') jump(e.key === 'End');
-      else if (!picking && !reanchoring) toggle();
+      else jump(e.key === 'End');
     }
     window.addEventListener('keydown', key, true);
     return () => window.removeEventListener('keydown', key, true);
@@ -607,7 +615,7 @@ function Reader({ request, book, direct, close, listenFrom, fail, large, zoom }:
         </Button>
       </div>
     </header>
-    <div ref={rack} className="stand-rack score-book" data-spread={spread} data-paired={spread && !half}
+    <main id="stand-main" tabIndex={-1} ref={rack} className="stand-rack score-book" data-spread={spread} data-paired={spread && !half}
       onPointerDown={e => {
         if (e.isPrimary) activePointers.current.clear();
         activePointers.current.add(e.pointerId);
@@ -681,7 +689,7 @@ function Reader({ request, book, direct, close, listenFrom, fail, large, zoom }:
           {spread ? <ArrowLeft/> : <ArrowUp/>}
         </div>
       )}
-    </div>
+    </main>
 
     {followSettingsOpen && !expanded && (
       <Suspense fallback={null}>
@@ -711,7 +719,6 @@ function Reader({ request, book, direct, close, listenFrom, fail, large, zoom }:
         className="stand-follow-quiet"
         data-active={followEst?.listeningActive ? 'true' : 'false'}
         data-interrupted={followPhase === 'interrupted' ? 'true' : 'false'}
-        aria-label={followPhase === 'interrupted' ? tf('恢复听音翻谱') : tf('停止自动翻谱')}
         onClick={(e) => {
           e.stopPropagation();
           void toggleFollow();
@@ -723,12 +730,16 @@ function Reader({ request, book, direct, close, listenFrom, fail, large, zoom }:
             ? tf('轻点恢复听音')
             : tf('跟谱中')}
         </span>
+        <span className="sr-only">
+          {' '}
+          {followPhase === 'interrupted' ? tf('恢复听音翻谱') : tf('停止自动翻谱')}
+        </span>
       </Button>
     )}
 
     <footer>
-      <Button variant="ghost" className="stand-back" aria-label={t('往前翻')} disabled={atStart} onClick={() => turn(-1)}>
-        <ChevronLeft aria-hidden/><span>{t('往前')}</span>
+      <Button variant="ghost" className="stand-back" disabled={atStart} onClick={() => turn(-1)}>
+        <ChevronLeft aria-hidden/><span>{t('往前')}</span><span className="sr-only"> {t('往前翻')}</span>
       </Button>
       <div className="stand-progress" role="status" aria-live="polite" data-error={followPhase === 'error' ? 'true' : undefined}>
         <b>{page} / {total}</b>
@@ -742,11 +753,14 @@ function Reader({ request, book, direct, close, listenFrom, fail, large, zoom }:
           data-live={followPhase === 'active' && followEst?.listeningActive ? 'true' : undefined}
           data-backend={followOn ? followBackend : undefined}
           title={followOn ? tf('停止自动翻谱') : tf('听音自动翻谱')}
-          aria-label={followOn ? tf('停止自动翻谱') : tf('听音自动翻谱')}
           onClick={() => void toggleFollow()}
         >
           {followPhase === 'interrupted' ? <MicOff aria-hidden/> : <Mic aria-hidden/>}
           <span>{followPhase === 'interrupted' ? tf('恢复听音') : followOn ? tf('跟谱中') : tf('自动翻谱')}</span>
+          <span className="sr-only">
+            {' '}
+            {followPhase === 'interrupted' ? tf('恢复听音翻谱') : followOn ? tf('停止自动翻谱') : tf('听音自动翻谱')}
+          </span>
         </Button>
         {(followOn || followPhase === 'error' || systemAudioSupported) && (
           <Button
@@ -764,7 +778,6 @@ function Reader({ request, book, direct, close, listenFrom, fail, large, zoom }:
         <Button variant="ghost" className="stand-listen" aria-pressed={picking || reanchoring}
           title={reanchoring ? tf('取消定位') : ready ? t('选小节试听') : t('准备音色…')}
           disabled={!reanchoring && (!ready || !book.times.size)}
-          aria-label={reanchoring ? tf('取消定位') : picking ? t('取消试听选择') : t('选小节试听')}
           onClick={() => {
             if (reanchoring) {
               setReanchoring(false);
@@ -775,10 +788,13 @@ function Reader({ request, book, direct, close, listenFrom, fail, large, zoom }:
           }}>
           {barPickingActive ? <X aria-hidden/> : <Headphones aria-hidden/>}
           <span>{barPickingActive ? t('取消') : t('选小节试听')}</span>
+          {barPickingActive && (
+            <span className="sr-only"> {reanchoring ? tf('取消定位') : t('取消试听选择')}</span>
+          )}
         </Button>
       </div>
-      <Button variant="ghost" className="stand-next" aria-label={t('往后翻')} disabled={atEnd} onClick={() => turn(1)}>
-        <span>{nextLabel}</span><ChevronRight aria-hidden/>
+      <Button variant="ghost" className="stand-next" disabled={atEnd} onClick={() => turn(1)}>
+        <span>{nextLabel}</span><span className="sr-only"> {t('往后翻')}</span><ChevronRight aria-hidden/>
       </Button>
     </footer>
   </div>;

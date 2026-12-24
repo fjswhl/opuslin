@@ -253,13 +253,13 @@ export default function DiscoverShowcase({ openScore, importScore, pipelineBusy 
                     className="guide-play"
                     variant="secondary"
                     size="sm"
-                    aria-label={t('跟谱听《{0}》', pieceName)}
                     onClick={() =>
                       openScore(guide.scoreId, true, { ids: [guide.scoreId], continuous: false })
                     }
                   >
                     <BookOpen aria-hidden />
                     {t('跟谱听')}
+                    <span className="sr-only"> {pieceName}</span>
                   </Button>
                 </div>
               </article>
@@ -402,7 +402,6 @@ export default function DiscoverShowcase({ openScore, importScore, pipelineBusy 
                   className="era-card"
                   data-era={era.id}
                   href={'/browse/period/' + era.id}
-                  aria-label={t('浏览{0}，{1}', t(era.label), countText)}
                 >
                   <span className="era-top">
                     <span className="era-years">{era.years}</span>

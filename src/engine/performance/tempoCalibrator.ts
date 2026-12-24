@@ -11,7 +11,7 @@
  * metronome markings, multi-tempo movements, and slow/fast tempo directions.
  */
 import { base64ToBytes, layerNormSiluInPlace } from './mlpPrimitives';
-import { OPUSLIN_V4_BAR_FEATURE_DIM, OPUSLIN_V4_FEATURE_DIM } from './opuslinPerformerV4';
+import { OPUSLIN_V4_BAR_FEATURE_DIM, OPUSLIN_V4_FEATURE_DIM } from './rubatoScoreFeatures';
 import { TEMPO_CALIBRATOR_B64, TEMPO_CALIBRATOR_MANIFEST } from './tempoCalibratorWeights';
 import type { ModelScore } from './types';
 

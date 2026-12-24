@@ -226,12 +226,13 @@ export function RecordBar({ expanded, returnHref }: { expanded: boolean; returnH
         </p>
       )}
       <div className="sample-title">
-        <a href={link} onClick={expanded ? returnToResults : undefined} aria-label={expanded ? t('收起播放器') : t('展开播放器')}>
+        <a href={link} onClick={expanded ? returnToResults : undefined}>
           <span className="mini-sleeve" aria-hidden="true">
             <i className="vinyl-disc" />
             <Jacket id={id} />
           </span>
           <Caption index={id} />
+          <span className="sr-only"> {expanded ? t('收起播放器') : t('展开播放器')}</span>
         </a>
         <FavoriteButton score={albumInfo(id)} />
       </div>

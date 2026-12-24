@@ -198,8 +198,8 @@ export default function Library({ openScore, search, clearSearch, composers }: {
                     onClick={() => openScore(p.id)}>
                     <span className="catalogue-no whitespace-nowrap">{bundledScores.includes(p) ? t('内置') : String(p.number).padStart(3, '0')}</span>
                     <span className="min-w-0">
-                      <h3>{headingText}</h3>
-                      <p>{subText}</p>
+                      <span className="score-card-title">{headingText}</span>
+                      <span className="score-card-subtitle">{subText}</span>
                     </span>
                     <span className="type">{p.scoreType ? label(p, 'subtitle') : t('钢琴独奏')}</span>
                     <span className="bars">{(p.bars ?? 0) > 0 ? `${p.bars} ${t('小节')}` : ''}</span>

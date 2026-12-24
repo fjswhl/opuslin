@@ -202,10 +202,6 @@ export class SympatheticResonanceEngine {
     }
   }
 
-  private isUndamped(midi: number): boolean {
-    return this.heldKeys[midi] === 1 || this.pedaledKeys[midi] === 1 || midi >= UNDAMPED_TREBLE_MIDI;
-  }
-
   private recomputeUndampedCount() {
     let count = 0;
     for (let m = 21; m <= 108; m++) {

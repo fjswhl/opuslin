@@ -14,7 +14,7 @@ export interface LiveStatusProps extends Omit<ComponentPropsWithoutRef<'div'>, '
   as?: 'div' | 'p' | 'span';
 }
 
-const isEmpty = (v: ReactNode) => v === null || v === undefined || v === false || v === '';
+const isEmpty = (v: ReactNode) => v == null || v === false || v === '';
 
 export function LiveStatus({
   children,
@@ -30,25 +30,19 @@ export function LiveStatus({
 }: LiveStatusProps) {
   const raw = message !== undefined ? message : children;
   const hasMilestone = milestone !== undefined;
-  const hasThrottle = typeof throttleMs === 'number' && throttleMs > 0;
-  const [announced, setAnnounced] = useState<ReactNode>(() => raw);
+  const hasThrottle = (throttleMs ?? 0) > 0;
+  const [announced, setAnnounced] = useState<ReactNode>(raw);
   const lastKey = useRef(milestone);
   const lastAt = useRef(isEmpty(raw) ? 0 : Date.now());
-  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
 
-  const clearTimer = () => {
-    if (timer.current !== null) {
-      clearTimeout(timer.current);
-      timer.current = null;
-    }
-  };
-
-  useEffect(() => clearTimer, []);
+  useEffect(() => () => clearTimeout(timer.current), []);
 
   useEffect(() => {
     if (!hasMilestone && !hasThrottle) return;
     if (isEmpty(raw)) {
-      clearTimer();
+      clearTimeout(timer.current);
+      timer.current = undefined;
       lastKey.current = milestone;
       lastAt.current = 0;
       setAnnounced('');
@@ -61,20 +55,20 @@ export function LiveStatus({
       }
       return;
     }
-    if (hasThrottle && throttleMs) {
-      const now = Date.now();
-      const elapsed = lastAt.current ? now - lastAt.current : throttleMs;
-      clearTimer();
-      if (elapsed >= throttleMs) {
-        lastAt.current = now;
+    const ms = throttleMs!;
+    const now = Date.now();
+    const elapsed = lastAt.current ? now - lastAt.current : ms;
+    clearTimeout(timer.current);
+    timer.current = undefined;
+    if (elapsed >= ms) {
+      lastAt.current = now;
+      setAnnounced(raw);
+    } else {
+      timer.current = setTimeout(() => {
+        timer.current = undefined;
+        lastAt.current = Date.now();
         setAnnounced(raw);
-      } else {
-        timer.current = setTimeout(() => {
-          timer.current = null;
-          lastAt.current = Date.now();
-          setAnnounced(raw);
-        }, throttleMs - elapsed);
-      }
+      }, ms - elapsed);
     }
   }, [raw, milestone, throttleMs, hasMilestone, hasThrottle]);
 

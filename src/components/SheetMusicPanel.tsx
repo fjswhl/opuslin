@@ -18,7 +18,7 @@ const PRINT_INK_STYLE =
   '</style>';
 
 // Treat shared pages as images, including when the full score is open.
-const Engraving = memo(function Engraving({ svg, box }: { svg: string; box: number[] }) {
+const Engraving = memo(function Engraving({ svg, box, label }: { svg: string; box: number[]; label: string }) {
   const [url, setUrl] = useState('');
   useEffect(() => {
     const end = svg.lastIndexOf('</svg>');
@@ -27,7 +27,7 @@ const Engraving = memo(function Engraving({ svg, box }: { svg: string; box: numb
     setUrl(object);
     return () => URL.revokeObjectURL(object);
   }, [svg]);
-  return <svg viewBox={box.join(' ')}>{url && <image href={url} x={box[0]} y={box[1]}
+  return <svg viewBox={box.join(' ')} role="img" aria-label={label}>{url && <image href={url} x={box[0]} y={box[1]}
     width={box[2]} height={box[3]} />}</svg>;
 });
 
@@ -104,7 +104,7 @@ export function SheetMusicPanel({ harmony, degrees, tools }: { harmony: Harmony;
             svgPages.map((svgHtml, i) => (
               <div key={i} className="svg-sheet-page" style={{ width: `${zoom}%` }}>
                 <div className="harmony-page">
-                  {score && <Engraving svg={svgHtml} box={score.pages[i].box} />}
+                  {score && <Engraving svg={svgHtml} box={score.pages[i].box} label={t('第 {0} 页钢琴谱，共 {1} 页', i + 1, svgPages.length)} />}
                   {score && playback.rows.size > 0 && <svg className="sheet-note-targets" viewBox={score.pages[i].box.join(' ')}>
                     {score.rows.map((row,j) => row.page === i && <ScoreNoteTargets key={j} score={score} rowIndex={j} playback={playback}/>)}
                   </svg>}

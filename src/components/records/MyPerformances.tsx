@@ -118,6 +118,7 @@ export default function MyPerformances({
     );
     return terms.every((term) => haystack.includes(term));
   });
+  const emptyMsg = search ? t('没有符合这些条件的曲谱。') : t('点曲目旁的爱心，把喜欢的作品收进这台设备。');
   return (
     <section className="my-performances">
       {!search && recent.length > 0 && (
@@ -159,32 +160,25 @@ export default function MyPerformances({
         )}
       </div>
       {error && <p role="alert">{t('无法读写本机唱片，请检查浏览器存储设置。')}</p>}
-      {(() => {
-        const emptyMsg = search ? t('没有符合这些条件的曲谱。') : t('点曲目旁的爱心，把喜欢的作品收进这台设备。');
-        return (
-          <>
-            <LiveStatus srOnly>{!filtered.length ? emptyMsg : ''}</LiveStatus>
-            {!filtered.length && (
-              <div className="empty-records">
-                <p>{emptyMsg}</p>
-                {!search && (
-                  <div className="empty-actions">
-                    <Button asChild>
-                      <a href="/browse">{t('浏览曲库')}<ArrowUpRight /></a>
-                    </Button>
-                    <Button asChild variant="outline">
-                      <a href="/transcribe"><AudioLines />{t('听音扒谱')}</a>
-                    </Button>
-                    <Button asChild variant="outline">
-                      <a href="/studio"><Disc3 />{t('演奏室')}</a>
-                    </Button>
-                  </div>
-                )}
-              </div>
-            )}
-          </>
-        );
-      })()}
+      <LiveStatus srOnly>{!filtered.length ? emptyMsg : ''}</LiveStatus>
+      {!filtered.length && (
+        <div className="empty-records">
+          <p>{emptyMsg}</p>
+          {!search && (
+            <div className="empty-actions">
+              <Button asChild>
+                <a href="/browse">{t('浏览曲库')}<ArrowUpRight /></a>
+              </Button>
+              <Button asChild variant="outline">
+                <a href="/transcribe"><AudioLines />{t('听音扒谱')}</a>
+              </Button>
+              <Button asChild variant="outline">
+                <a href="/studio"><Disc3 />{t('演奏室')}</a>
+              </Button>
+            </div>
+          )}
+        </div>
+      )}
       <div className="music-shelf">
         {filtered.map((g) => {
           const album = g.id ? index?.byScore.get(g.id) : undefined;
