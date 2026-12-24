@@ -1,11 +1,9 @@
 import { display, t, useLocale } from './i18n';
 import {
   HOME_PATH,
-  canonicalPathname,
   currentUrl,
   editorHref,
   navigate,
-  pageTitles,
   type ReturnPage,
 } from './navigation';
 import { readRoute, watchNavigation } from './routeMotion';
@@ -229,7 +227,7 @@ export function App() {
     navigate(editorHref(id), { replace: true });
   }
   const shell = (
-    <div inert={!!stand}
+    <div inert={!!stand} aria-hidden={!!stand || undefined}
       className={
         'shell page-' +
         page +
@@ -446,7 +444,7 @@ export function App() {
   return <>
     {shell}
     {stand && <div className="stand-layer">
-      <Suspense fallback={<LoadingStatus>{t('正在打开谱架…')}</LoadingStatus>}>
+      <Suspense fallback={<main id="stand-main" tabIndex={-1} className="stand-status"><h1>{t('谱架')}</h1><LoadingStatus>{t('正在打开谱架…')}</LoadingStatus></main>}>
         <Stand key={stand.mode + '/' + stand.id} request={stand} direct={page === 'stand'}
           close={closeStand} listenFrom={listenFrom} />
       </Suspense>

@@ -9,7 +9,7 @@ import {
   withSustain,
 } from '@/engine/performance/playback';
 import { wordTempo } from '@/engine/performance/expression';
-import { extractOpuslinV4Features } from '@/engine/performance/opuslinPerformerV4';
+import { extractOpuslinV4Features } from '@/engine/performance/rubatoScoreFeatures';
 import {
   calibrateConcertTempo,
   extractTempoFingerprint,

@@ -290,6 +290,7 @@
   "第": "Mesure",
   "小节": "mesures",
   "第 {0} 行钢琴谱": "Partition de piano, système {0}",
+  "第 {0} 页钢琴谱，共 {1} 页": "Partition de piano, page {0} sur {1}",
   "随奏谱": "Suivi de partition",
   "随奏谱加载失败。": "Impossible de charger le suivi de partition.",
   "更多曲谱": "Plus de partitions",
