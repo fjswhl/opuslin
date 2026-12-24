@@ -5,10 +5,9 @@ import { changedKey, type KeyChoice } from '../engine/modes';
 import type { Edition, Transposition } from '../engine/transpose';
 import { compactScore } from '../engine/sheetLayout';
 import { t, display, getLocale } from '../i18n';
-import { useEffect, useRef, useState } from 'react';
+import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { composerHref, currentPage, isPublicScoreId } from '../navigation';
 import { preparePiece } from '../engine/piece';
-import { prewarmRubatoWorker } from '../engine/performance/client';
 import { isKeyboardScore, performForListening } from '../engine/performance/listening';
 import { performanceToScoreTime, scoreToPerformanceTime } from '../engine/performanceClock';
 import { albums, useRecords } from '../store/recordPlayer';
@@ -16,7 +15,7 @@ import { FavoriteButton } from './records/Collection';
 import { albumArt, scoreTitle, useAlbumIndex } from './repertoire/albumIndex';
 import { MusicDesk, PieceHeading } from './music/MusicDesk';
 import { useAlbumTracks } from './music/useAlbumTracks';
-import { AlbumLinks } from './repertoire/AlbumLinks';
+const AlbumLinks = lazy(() => import('./repertoire/AlbumLinks').then((m) => ({ default: m.AlbumLinks })));
 import { PlayerBar } from './TransportBar';
 import { TooltipProvider } from './ui/tooltip';
 import { pianoPlayer } from '../engine/instances';
@@ -24,7 +23,7 @@ import { message, type DisplayText } from '../i18n';
 import { useScoreStore } from '../store/useScoreStore';
 import { useScores, label, composerName } from '../engine/presets';
 import { FileUp, AlertCircle, SlidersHorizontal, ArrowUpRight } from 'lucide-react';
-import { SaveControl } from './SaveControl';
+const SaveControl = lazy(() => import('./SaveControl').then((m) => ({ default: m.SaveControl })));
 import { useStudioStore } from '../store/useStudioStore';
 
 import {
@@ -37,6 +36,7 @@ import { suggestPopRubatoStyle, type RubatoStyleId } from '../engine/performance
 import { Alert, AlertDescription } from './ui/alert';
 import { Button } from './ui/button';
 import { FileUploadButton } from './ui/file-upload-button';
+import { LiveStatus } from './ui/live-status';
 import { Progress } from './ui/progress';
 import { Select, SelectOption } from './ui/select';
 
@@ -61,6 +61,20 @@ export function ScoreSidebar({
   const busy = useStudioStore((s) => s.busy);
   const progressPct = useStudioStore((s) => s.progressPct);
   const errorMsg = useStudioStore((s) => s.errorMsg);
+  const [genDone, setGenDone] = useState(false);
+  const wasBusyRef = useRef(false);
+  useEffect(() => {
+    if (busy) {
+      wasBusyRef.current = true;
+      setGenDone(false);
+    } else if (wasBusyRef.current) {
+      wasBusyRef.current = false;
+      setGenDone(!errorMsg);
+    }
+  }, [busy, errorMsg]);
+  const pctBucket = Math.floor(Math.max(0, Math.min(100, Math.round(progressPct))) / 25) * 25;
+  const genMilestone = busy ? `b${pctBucket}` : genDone && !errorMsg ? 'd' : 'i';
+  const genAnnouncement = busy ? `${t('正在生成演奏…')} ${pctBucket}%` : genDone && !errorMsg ? t('演奏生成完成') : '';
 
   const selectPreset = useScoreStore((s) => s.selectPreset);
   const importFile = useScoreStore((s) => s.importFile);
@@ -149,11 +163,15 @@ export function ScoreSidebar({
     milestone30.current = null;
   }, [session?.id]);
   useEffect(() => {
-    if (!ready || !session || !isPlayingScore) return;
+    if (!ready || !session || !isPlayingScore || milestone30.current === session.id) return;
     const timer = window.setInterval(() => {
-      if (milestone30.current === session.id) return;
+      if (milestone30.current === session.id) {
+        window.clearInterval(timer);
+        return;
+      }
       if (pianoPlayer.getCurrentTime() >= 30) {
         milestone30.current = session.id;
+        window.clearInterval(timer);
         const studio = useStudioStore.getState();
         const activeModel = studio.activeTrack === 'score' ? 'original' : (studio.takes[0]?.model ?? 'rubato');
         const mode: PlaybackMode = activeModel === 'midi' ? 'original' : activeModel;
@@ -164,7 +182,7 @@ export function ScoreSidebar({
           scoreId: isPublicScoreId(selectedPresetId) ? selectedPresetId : undefined,
         });
       }
-    }, 2000);
+    }, 3000);
     return () => clearInterval(timer);
   }, [ready, session, isPlayingScore, selectedPresetId]);
   useEffect(() => {
@@ -356,7 +374,7 @@ export function ScoreSidebar({
               }
               localStorage.setItem('pianora.lastPiece', JSON.stringify({ id: score?.id, title }));
             } catch {}
-            timer = window.setInterval(savePosition, 2500);
+            timer = window.setInterval(savePosition, 15000);
             window.addEventListener('pagehide', savePosition);
           }
           useRecords.getState().showStudio(() => {
@@ -547,8 +565,9 @@ export function ScoreSidebar({
     if (!ready || !listeningTake?.scoreBytes || listeningTake.model !== 'rubato') return;
     let idle = 0;
     const timer = window.setTimeout(() => {
-      if ('requestIdleCallback' in window) idle = window.requestIdleCallback(() => void prewarmRubatoWorker());
-      else void prewarmRubatoWorker();
+      const prewarm = () => void import('../engine/performance/client').then((m) => m.prewarmRubatoWorker());
+      if ('requestIdleCallback' in window) idle = window.requestIdleCallback(prewarm);
+      else prewarm();
     }, 900);
     return () => {
       clearTimeout(timer);
@@ -653,7 +672,7 @@ export function ScoreSidebar({
             scoreTitle={score?.title}
             artist={byline}
             tracks={tracks}
-            album={score && <AlbumLinks scores={[score.id]} albumId={playback?.albumId}/>}
+            album={score && <Suspense fallback={null}><AlbumLinks scores={[score.id]} albumId={playback?.albumId}/></Suspense>}
             cover={cover >= 0 ? cover : 4}
             share={score && isPublicScoreId(score.id) ? { id: score.id, subtitle: artist } : undefined}
             footer={
@@ -724,7 +743,7 @@ export function ScoreSidebar({
                     : t('正在加载 {0} · {1}%', modelNames[defaultModel], preparing.loadingPct)}
               </span>
             </PieceHeading>
-            {album && <div className="piece-album"><AlbumLinks scores={[selectedPresetId]} albumId={playback?.albumId}/></div>}
+            {album && <div className="piece-album"><Suspense fallback={null}><AlbumLinks scores={[selectedPresetId]} albumId={playback?.albumId}/></Suspense></div>}
             <div className="preparing-actions">
               {cancel}
               {preparing && <>
@@ -745,6 +764,9 @@ export function ScoreSidebar({
           </div>
         </div>
       )}
+      <LiveStatus srOnly milestone={genMilestone}>
+        {genAnnouncement}
+      </LiveStatus>
       {busy && (
         <div className="generate-status">
           <div id="progressMsg">
@@ -861,12 +883,14 @@ export function ScoreSidebar({
             </p>
           )}
           {publishableKey && (
-            <SaveControl
-              publishableKey={publishableKey}
-              intent="editor"
-              source={originalFile ?? lyCode}
-              disabled={!canSave}
-            />
+            <Suspense fallback={null}>
+              <SaveControl
+                publishableKey={publishableKey}
+                intent="editor"
+                source={originalFile ?? lyCode}
+                disabled={!canSave}
+              />
+            </Suspense>
           )}
         </details>
       </div>

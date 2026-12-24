@@ -2595,7 +2595,7 @@ export class RubatoWebGpuEngineV7 {
         const curBreatherMs = () => {
           if (isBg) return 10;
           if (!isStreamingAfterStart) return this.tightGpu ? 2 : 0;
-          return this.gpuPaceTier === 0 ? 0 : 4;
+          return this.gpuPaceTier === 0 ? 6 : 8;
         };
 
         const runSlice = async (encode: (pass: GPUComputePassEncoder) => void): Promise<number> => {

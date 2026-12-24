@@ -1,0 +1,146 @@
+import { describe, expect, it } from 'vitest';
+import {
+  CONV_BLOCK,
+  computeWebAudioIrScale,
+  WorkerHallConvolver,
+  WorkerMasterLimiter,
+} from '@/engine/workerConvolver';
+
+function apply90HzHighpass(input: Float32Array, sr: number): Float32Array {
+  const w0 = (2 * Math.PI * 90) / sr;
+  const cosW0 = Math.cos(w0);
+  const alpha = Math.sin(w0) / (2 * Math.SQRT1_2);
+  const a0 = 1 + alpha;
+  const b0 = ((1 + cosW0) * 0.5) / a0;
+  const b1 = -(1 + cosW0) / a0;
+  const b2 = ((1 + cosW0) * 0.5) / a0;
+  const a1 = (-2 * cosW0) / a0;
+  const a2 = (1 - alpha) / a0;
+  const out = new Float32Array(input.length);
+  let x1 = 0, x2 = 0, y1 = 0, y2 = 0;
+  for (let i = 0; i < input.length; i++) {
+    const x = input[i];
+    const y = b0 * x + b1 * x1 + b2 * x2 - a1 * y1 - a2 * y2;
+    x2 = x1;
+    x1 = x;
+    y2 = y1;
+    y1 = y;
+    out[i] = y;
+  }
+  return out;
+}
+
+describe('WorkerHallConvolver (NUPOLA)', () => {
+  it('matches exact stereo time-domain linear convolution across head and tail stages', () => {
+    const sr = 48000;
+    // IR spanning both Stage 1 (8 * 1024 = 8192) and Stage 2 (tail partitions of 8192)
+    const irLen = 20000;
+    const irL = new Float32Array(irLen);
+    const irR = new Float32Array(irLen);
+    let s = 42;
+    const rand = () => {
+      s = (s * 1664525 + 1013904223) >>> 0;
+      return (s / 0x100000000) * 2 - 1;
+    };
+    for (let i = 0; i < irLen; i++) {
+      const env = Math.exp(-i / 6000) * 0.05;
+      irL[i] = rand() * env;
+      irR[i] = rand() * env;
+    }
+
+    const totalSamples = CONV_BLOCK * 24; // 24576 samples (crosses 3 tail blocks)
+    const dryL = new Float32Array(totalSamples);
+    const dryR = new Float32Array(totalSamples);
+    for (let i = 0; i < totalSamples; i++) {
+      dryL[i] = i < 16384 ? rand() * 0.4 : 0;
+      dryR[i] = i < 16384 ? rand() * 0.4 : 0;
+    }
+
+    const bufL = new Float32Array(dryL);
+    const bufR = new Float32Array(dryR);
+    const wetGain = 0.65;
+    const conv = new WorkerHallConvolver(sr);
+    conv.setImpulseResponse(irL, irR, sr);
+    for (let off = 0; off < totalSamples; off += CONV_BLOCK) {
+      conv.processBlock1024InPlace(bufL, bufR, off, wetGain);
+    }
+
+    // Direct reference: dry + wetGain * (HP90(dry) * (ir * scale))
+    const scale = computeWebAudioIrScale(irL, irR, sr);
+    const hpL = apply90HzHighpass(dryL, sr);
+    const hpR = apply90HzHighpass(dryR, sr);
+    const checkpoints = [0, 511, 1024, 4096, 8191, 8192, 9500, 16384, 18432, 23500];
+    let maxErr = 0;
+    for (const n of checkpoints) {
+      let wetL = 0;
+      let wetR = 0;
+      const limit = Math.min(n, irLen - 1);
+      for (let k = 0; k <= limit; k++) {
+        wetL += hpL[n - k] * irL[k] * scale;
+        wetR += hpR[n - k] * irR[k] * scale;
+      }
+      const refL = dryL[n] + wetL * wetGain;
+      const refR = dryR[n] + wetR * wetGain;
+      maxErr = Math.max(maxErr, Math.abs(bufL[n] - refL), Math.abs(bufR[n] - refR));
+    }
+    expect(maxErr).toBeLessThan(1e-5);
+  });
+
+  it('clears all head and tail reverberation state on reset()', () => {
+    const sr = 48000;
+    const irLen = 12000;
+    const irL = new Float32Array(irLen);
+    const irR = new Float32Array(irLen);
+    irL[0] = 0.5;
+    irL[9000] = 0.5;
+    irR[0] = 0.5;
+    irR[9000] = 0.5;
+
+    const conv = new WorkerHallConvolver(sr);
+    conv.setImpulseResponse(irL, irR, sr);
+
+    const impL = new Float32Array(CONV_BLOCK);
+    const impR = new Float32Array(CONV_BLOCK);
+    impL[0] = 1;
+    impR[0] = 1;
+    conv.processBlock1024InPlace(impL, impR, 0, 1);
+    expect(impL[0]).toBeGreaterThan(1.0);
+
+    conv.reset();
+    const zerosL = new Float32Array(CONV_BLOCK);
+    const zerosR = new Float32Array(CONV_BLOCK);
+    for (let b = 0; b < 12; b++) {
+      zerosL.fill(0);
+      zerosR.fill(0);
+      conv.processBlock1024InPlace(zerosL, zerosR, 0, 1);
+      for (let i = 0; i < CONV_BLOCK; i++) {
+        expect(Math.abs(zerosL[i])).toBeLessThan(1e-6);
+        expect(Math.abs(zerosR[i])).toBeLessThan(1e-6);
+      }
+    }
+  });
+});
+
+describe('WorkerMasterLimiter', () => {
+  it('passes quiet blocks linearly via fast-path and limits loud peaks safely', () => {
+    const limiter = new WorkerMasterLimiter(48000);
+    const mon = Math.pow(10, 2.5 / 20);
+    const outCeil = 0.96;
+
+    const quietL = new Float32Array(256).fill(0.05);
+    const quietR = new Float32Array(256).fill(-0.05);
+    limiter.processInPlace(quietL, quietR, 0, 256);
+    for (let i = 0; i < 256; i++) {
+      expect(quietL[i]).toBeCloseTo(0.05 * mon * outCeil, 5);
+      expect(quietR[i]).toBeCloseTo(-0.05 * mon * outCeil, 5);
+    }
+
+    const loudL = new Float32Array(512).fill(2.5);
+    const loudR = new Float32Array(512).fill(-2.5);
+    limiter.processInPlace(loudL, loudR, 0, 512);
+    for (let i = 0; i < 512; i++) {
+      expect(Math.abs(loudL[i])).toBeLessThanOrEqual(0.97);
+      expect(Math.abs(loudR[i])).toBeLessThanOrEqual(0.97);
+    }
+  });
+});

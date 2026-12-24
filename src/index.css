@@ -439,8 +439,7 @@ details.disclosure[open] > summary::after { transform: rotate(225deg); }
 .follow-system { display: block; width: 100%; max-height: 160px; overflow: visible; }
 .follow-system { transition: opacity 180ms ease; }
 .follow-system[data-current='false'] { opacity: .56; }
-.follow-row > .follow-note { position: absolute; overflow: hidden; pointer-events: none; visibility: hidden; contain: strict; will-change: clip-path; transform: translateZ(0); }
-.follow-row > .follow-note > img { position: absolute; max-width: none; display: block; pointer-events: none; }
+.follow-row > .follow-note { position: absolute; pointer-events: none; contain: strict; display: block; }
 .follow-cue { position: absolute; pointer-events: none; will-change: transform; backface-visibility: hidden; contain: strict; transition: none; }
 .follow-cue > svg { display: block; width: 100%; height: 100%; overflow: visible; }
 .follow-highlight { animation: follow-promote 180ms ease-out; }

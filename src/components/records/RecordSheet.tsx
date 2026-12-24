@@ -86,7 +86,7 @@ function fetchRecording(id: number, signal?: AbortSignal): Promise<Recording> {
     const subscribe = (listener: () => void) => {
       const audio = recordAudio();
       if (!audio) return () => {};
-      const events = ['seeked', 'timeupdate', 'loadedmetadata', 'play', 'pause'];
+      const events = ['seeked', 'timeupdate', 'loadedmetadata', 'play', 'playing', 'pause'];
       for (const name of events) audio.addEventListener(name, listener);
       return () => {
         for (const name of events) audio.removeEventListener(name, listener);

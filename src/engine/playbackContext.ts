@@ -29,13 +29,12 @@ function configureAudioSession() {
 export function playbackContext() {
   configureAudioSession();
   if (context) return context;
-  // Let the OS / Bluetooth / CoreAudio run at its native hardware sample rate
-  // (usually 48 kHz on phones, iPads and headphones). Always use 'balanced'
-  // rather than 'playback': on Android, 'playback' routes to AUDIO_OUTPUT_FLAG_DEEP_BUFFER
-  // (~300+ ms latency) which wakes the AudioWorklet in giant 150–540 ms bursts
-  // that starve MessagePort-fed worklets and lag score cursor sync.
+  // Use 'playback' on desktop/iOS so CoreAudio & OS mixers allocate a power-efficient,
+  // glitch-proof hardware buffer (~20–40 ms) with 4–8x fewer audio-thread wakeups.
+  // Keep 'balanced' on Android to avoid AUDIO_OUTPUT_FLAG_DEEP_BUFFER burst stalls.
+  const isAndroid = typeof navigator !== 'undefined' && /Android/i.test(navigator.userAgent);
   try {
-    context = new AudioContext({ latencyHint: 'balanced' });
+    context = new AudioContext({ latencyHint: isAndroid ? 'balanced' : 'playback' });
   } catch {
     context = new AudioContext();
   }

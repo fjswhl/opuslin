@@ -28,7 +28,7 @@ function addWorklet(ctx: BaseAudioContext, path: string) {
 const SOFT_CLIP_DRIVE = 4.0;
 const MOBILE_IR_MAX_SEC = 1.4;
 const DESKTOP_IR_MAX_SEC = 2.6;
-const NORMAL_LOOKAHEAD_SEC = 3.6;
+const NORMAL_LOOKAHEAD_SEC = 6.0;
 const LIVE_LOOKAHEAD_SEC = 0.65;
 
 let softClipCurveCache: Float32Array<ArrayBuffer> | undefined;
@@ -1084,9 +1084,12 @@ export class StudioGrandPianoPlayer {
         // Tempo warped mid-playback: seamlessly crossfade into freshly rendered segments!
         void this.play(warpedSec, this.onEnd, undefined, this.isLiveStreaming);
       } else if (this.isPlaying && !this.isLiveStreaming) {
-        // Skip resync when streaming appends only future windows safely ahead of playhead!
-        if (silentBeforeSec === undefined || curSec >= silentBeforeSec - 4.0) {
-          this.scheduleParamResync();
+        // Only resync if the worker ALREADY rendered into the changed frontier;
+        // otherwise hotReplace seamlessly updates future notes with zero audible restart!
+        if (silentBeforeSec === undefined || this.genScheduledSongEnd > silentBeforeSec - 0.05) {
+          if (silentBeforeSec === undefined || curSec >= silentBeforeSec - 1.5) {
+            this.scheduleParamResync();
+          }
         }
       }
       return;
@@ -1291,7 +1294,7 @@ export class StudioGrandPianoPlayer {
         targetSongSec: this.offsetSec + lookahead,
       });
 
-      this.segPumpTimer = window.setInterval(() => this.pumpMoreSegments(), 250);
+      this.segPumpTimer = window.setInterval(() => this.pumpMoreSegments(), 500);
       this.notifyClock();
       return;
     }
@@ -1324,8 +1327,8 @@ export class StudioGrandPianoPlayer {
     this.isPlaying = true;
     this.notifyClock();
 
-    const LOOKAHEAD = 0.28;
-    const INTERVAL_MS = 40;
+    const LOOKAHEAD = 0.65;
+    const INTERVAL_MS = 120;
     let signaledStart = false;
 
     const schedule = () => {
