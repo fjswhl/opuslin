@@ -1,6 +1,5 @@
 import type { Plugin } from 'vite';
 
-export const CANONICAL_ORIGIN: string;
 export const HELP_HREFLANG_LINKS: readonly (readonly [lang: string, href: string])[];
 export function xmlEscape(value: string): string;
 export function buildSitemaps(options: {
