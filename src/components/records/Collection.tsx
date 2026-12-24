@@ -2,11 +2,10 @@ import { useState, useEffect } from 'react';
 import { ArrowUpRight, BookOpen, Heart, LoaderCircle, Pause, Play, Shuffle, X } from 'lucide-react';
 import { getLocale, isChineseLocale, showsLocalizedComposer, t } from '../../i18n';
 import { localizeCatalogText } from '../../../catalog/composerLocales';
-import { composerName } from '../../engine/presets';
-import { buildShuffledPlaylist } from '../../engine/playlist';
 import { albums, clearRecent, clock, daily, matchingAlbums, openRecording, seconds, toggleRecord, useRecords } from '../../store/recordPlayer';
 import { recordHref } from '../../store/listeningHistory';
 import type { AlbumPlayback } from '../../store/useScoreStore';
+import { useRandomLibraryStarter } from '../repertoire/usePlaylistDiscovery';
 import { Button } from '../ui/button';
 import { Jacket, Vinyl } from './Artwork';
 
@@ -62,7 +61,7 @@ export function Discover({
 }) {
   const [index, choose] = useState(daily);
   const [resume, setResume] = useState(lastPiece);
-  const [roaming, setRoaming] = useState(false);
+  const { roaming, startRandomLibrary } = useRandomLibraryStarter(openScore);
   useEffect(() => {
     const timer = window.setInterval(() => choose(daily()), 60000);
     return () => clearInterval(timer);
@@ -79,35 +78,6 @@ export function Discover({
       localStorage.removeItem('pianora.lastPiece');
     } catch {}
     setResume(undefined);
-  }
-  async function startRandomLibrary() {
-    if (roaming) return;
-    setRoaming(true);
-    try {
-      const [{ loadAlbumIndex }, { piecesFor }] = await Promise.all([
-        import('../repertoire/albumIndex'),
-        import('../repertoire/browseIndex'),
-      ]);
-      const albumIdx = await loadAlbumIndex();
-      const { pieces } = piecesFor(albumIdx, locale);
-      const playlist = buildShuffledPlaylist(
-        pieces.map((p) => ({
-          id: p.id,
-          title: p.name,
-          subtitle: composerName(p.composer),
-          composer: p.composer,
-        })),
-        {
-          title: t('全库随心听'),
-          href: '/browse/all',
-          maxSize: 60,
-          diversifyComposers: true,
-        },
-      );
-      if (playlist) openScore(playlist.startId, true, playlist);
-    } finally {
-      setRoaming(false);
-    }
   }
   function showFeatured() { openRecording(index); }
   const order = matchingAlbums(search).filter(id => search || id !== index);

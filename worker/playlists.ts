@@ -1,62 +1,14 @@
 import { allComposerSearchAliases } from '../catalog/composerLocales';
 import { PLAYLIST_CATEGORIES, type PlaylistCategoryId } from '../catalog/curatedPlaylists';
+import type {
+  PlaylistCover,
+  PlaylistDetail,
+  PlaylistI18nEntry,
+  PlaylistListResponse,
+  PlaylistSummary,
+  PlaylistTrack,
+} from '../catalog/playlistTypes';
 import seedPlaylistsJson from '../catalog/works/playlists.json';
-
-export interface PlaylistI18nEntry {
-  title?: string;
-  tagline?: string;
-  description?: string;
-}
-
-export interface ServerPlaylistCover {
-  albumId: string;
-  title: string;
-  subtitle: string;
-  art?: Record<string, unknown>;
-}
-
-export interface ServerPlaylistTrack {
-  id: string;
-  composer: string;
-  titleZh: string;
-  titleEn: string;
-  subtitleZh?: string;
-  subtitleEn?: string;
-  albumId?: string;
-  position?: number;
-  seconds?: number;
-}
-
-export interface ServerPlaylistSummary {
-  id: string;
-  category: string;
-  featured: boolean;
-  sortOrder: number;
-  accent: string;
-  title: string;
-  tagline: string;
-  i18n: Record<string, PlaylistI18nEntry>;
-  covers: ServerPlaylistCover[];
-  trackCount: number;
-  composerCount: number;
-  estimatedMinutes: number;
-  updatedAt: number;
-}
-
-export interface ServerPlaylistDetail extends ServerPlaylistSummary {
-  description: string;
-  tracks: ServerPlaylistTrack[];
-  related: ServerPlaylistSummary[];
-}
-
-export interface ServerPlaylistListResponse {
-  items: ServerPlaylistSummary[];
-  total: number;
-  filteredTotal: number;
-  categories: { id: string; count: number }[];
-  uniqueTracks: number;
-  source: 'd1' | 'seed';
-}
 
 interface PlaylistRow {
   id: string;
@@ -100,11 +52,11 @@ interface SeedPlaylistRaw {
   tagline: string;
   description: string;
   i18n?: Record<string, PlaylistI18nEntry>;
-  covers: ServerPlaylistCover[];
+  covers: PlaylistCover[];
   trackCount: number;
   composerCount: number;
   estimatedMinutes: number;
-  tracks: ServerPlaylistTrack[];
+  tracks: PlaylistTrack[];
 }
 
 export const PLAYLIST_ID_PATTERN = /^[a-z0-9][a-z0-9-]{0,63}$/;
@@ -124,7 +76,7 @@ function parseJson<T>(raw: string, fallback: T): T {
   }
 }
 
-function rowToSummary(row: PlaylistRow): ServerPlaylistSummary {
+function rowToSummary(row: PlaylistRow): PlaylistSummary {
   return {
     id: row.id,
     category: row.category,
@@ -134,7 +86,7 @@ function rowToSummary(row: PlaylistRow): ServerPlaylistSummary {
     title: row.title,
     tagline: row.tagline,
     i18n: parseJson<Record<string, PlaylistI18nEntry>>(row.i18n, {}),
-    covers: parseJson<ServerPlaylistCover[]>(row.covers, []),
+    covers: parseJson<PlaylistCover[]>(row.covers, []),
     trackCount: row.track_count,
     composerCount: row.composer_count,
     estimatedMinutes: row.estimated_minutes,
@@ -142,7 +94,7 @@ function rowToSummary(row: PlaylistRow): ServerPlaylistSummary {
   };
 }
 
-function rowToTrack(row: PlaylistTrackRow): ServerPlaylistTrack {
+function rowToTrack(row: PlaylistTrackRow): PlaylistTrack {
   return {
     id: row.score_id,
     composer: row.composer,
@@ -172,9 +124,9 @@ function tokenizeSearch(text: string): string[] {
 }
 
 function matchesPlaylistQuery(
-  summary: ServerPlaylistSummary,
+  summary: PlaylistSummary,
   description: string,
-  tracks: readonly ServerPlaylistTrack[],
+  tracks: readonly PlaylistTrack[],
   words: string[],
 ): boolean {
   if (!words.length) return true;
@@ -186,7 +138,7 @@ function matchesPlaylistQuery(
     summary.tagline,
     description,
   ];
-  for (const entry of Object.values(summary.i18n)) {
+  for (const entry of Object.values(summary.i18n ?? {})) {
     if (entry.title) parts.push(entry.title);
     if (entry.tagline) parts.push(entry.tagline);
     if (entry.description) parts.push(entry.description);
@@ -225,8 +177,8 @@ function buildCategoryCounts(items: readonly { category: string }[]): { id: stri
 
 function selectRelated(
   target: { id: string; category: string },
-  allPublished: readonly ServerPlaylistSummary[],
-): ServerPlaylistSummary[] {
+  allPublished: readonly PlaylistSummary[],
+): PlaylistSummary[] {
   const same = allPublished.filter((p) => p.id !== target.id && p.category === target.category);
   const featuredOthers = allPublished.filter(
     (p) => p.id !== target.id && p.category !== target.category && p.featured,
@@ -252,7 +204,7 @@ const seedRecords = (seedPlaylistsJson as unknown as SeedPlaylistRaw[]).map((ite
     composerCount: item.composerCount,
     estimatedMinutes: item.estimatedMinutes,
     updatedAt: 0,
-  } satisfies ServerPlaylistSummary,
+  } satisfies PlaylistSummary,
   description: item.description,
   tracks: item.tracks,
 }));
@@ -267,7 +219,7 @@ export function isValidPlaylistCategory(value: string): value is PlaylistCategor
   return /^[a-z0-9-]{1,32}$/.test(value);
 }
 
-export function querySeedPlaylistsList(query: PlaylistListQuery): ServerPlaylistListResponse {
+export function querySeedPlaylistsList(query: PlaylistListQuery): PlaylistListResponse {
   const words = query.q ? tokenizeSearch(query.q) : [];
   const uniqueTracks = new Set(seedRecords.flatMap((r) => r.tracks.map((tr) => tr.id))).size;
   const filtered = seedRecords.filter((rec) => {
@@ -285,7 +237,7 @@ export function querySeedPlaylistsList(query: PlaylistListQuery): ServerPlaylist
   };
 }
 
-export function querySeedPlaylistDetail(id: string): ServerPlaylistDetail | null {
+export function querySeedPlaylistDetail(id: string): PlaylistDetail | null {
   const found = seedRecords.find((r) => r.summary.id === id);
   if (!found) return null;
   return {
@@ -311,7 +263,7 @@ async function hasSeededPlaylistsTable(db: D1Database): Promise<boolean> {
 export async function listPlaylistsFromD1(
   db: D1Database,
   query: PlaylistListQuery,
-): Promise<ServerPlaylistListResponse> {
+): Promise<PlaylistListResponse> {
   if (!(await hasSeededPlaylistsTable(db))) {
     return querySeedPlaylistsList(query);
   }
@@ -338,7 +290,7 @@ export async function listPlaylistsFromD1(
   const summaries = publishedRows.map(rowToSummary);
   const words = query.q ? tokenizeSearch(query.q) : [];
 
-  let tracksByPlaylist: Map<string, ServerPlaylistTrack[]> | null = null;
+  let tracksByPlaylist: Map<string, PlaylistTrack[]> | null = null;
   if (words.length > 0 && publishedRows.length > 0) {
     const { results: trackRows } = await db
       .prepare(
@@ -358,7 +310,7 @@ export async function listPlaylistsFromD1(
     }
   }
 
-  const filtered: ServerPlaylistSummary[] = [];
+  const filtered: PlaylistSummary[] = [];
   for (let i = 0; i < publishedRows.length; i++) {
     const row = publishedRows[i];
     const summary = summaries[i];
@@ -384,7 +336,7 @@ export async function listPlaylistsFromD1(
 export async function getPlaylistDetailFromD1(
   db: D1Database,
   id: string,
-): Promise<ServerPlaylistDetail | null> {
+): Promise<PlaylistDetail | null> {
   if (!PLAYLIST_ID_PATTERN.test(id)) return null;
   if (!(await hasSeededPlaylistsTable(db))) {
     return querySeedPlaylistDetail(id);

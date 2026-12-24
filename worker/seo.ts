@@ -1,5 +1,6 @@
 import { catalogComposer, editionCredit, publicComposer } from '../catalog/composers';
 import { displayComposerName, localizeCatalogText } from '../catalog/composerLocales';
+import type { PlaylistDetail } from '../catalog/playlistTypes';
 import { localizeScore } from '../catalog/search';
 import seoIndexJson from '../catalog/works/seo-index.json';
 import { canonicalPathname, isSharedStudioRoute } from '../src/appRoutes';
@@ -10,7 +11,6 @@ import {
   getPlaylistDetailFromD1,
   PLAYLIST_ID_PATTERN,
   querySeedPlaylistDetail,
-  type ServerPlaylistDetail,
 } from './playlists';
 
 export const CANONICAL_ORIGIN = 'https://opuslin.uk';
@@ -254,7 +254,7 @@ function commonNavLinks(chinese: boolean, locale: Locale): [string, string][] {
 }
 
 function localizePlaylistField(
-  playlist: ServerPlaylistDetail,
+  playlist: PlaylistDetail,
   field: 'title' | 'tagline' | 'description',
   locale: Locale,
 ): string {
@@ -265,7 +265,7 @@ function localizePlaylistField(
   return playlist.i18n?.en?.[field] || playlist[field];
 }
 
-function playlistMeta(playlist: ServerPlaylistDetail, locale: Locale): RouteSeoMeta {
+function playlistMeta(playlist: PlaylistDetail, locale: Locale): RouteSeoMeta {
   const chinese = isChineseLocale(locale);
   const name = localizePlaylistField(playlist, 'title', locale);
   const tagline = localizePlaylistField(playlist, 'tagline', locale);
