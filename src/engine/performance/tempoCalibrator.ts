@@ -10,6 +10,7 @@
  * 110 BPM instead of concert ~165-180 BPM) while strictly preserving printed
  * metronome markings, multi-tempo movements, and slow/fast tempo directions.
  */
+import { base64ToBytes, layerNormSiluInPlace } from './mlpPrimitives';
 import { OPUSLIN_V4_BAR_FEATURE_DIM, OPUSLIN_V4_FEATURE_DIM } from './opuslinPerformerV4';
 import { TEMPO_CALIBRATOR_B64, TEMPO_CALIBRATOR_MANIFEST } from './tempoCalibratorWeights';
 import type { ModelScore } from './types';
@@ -52,20 +53,9 @@ interface DecodedEnsemble {
 
 let cachedEnsemble: DecodedEnsemble | null = null;
 
-function decodeBase64(b64: string): Uint8Array {
-  if (typeof atob === 'function') {
-    const bin = atob(b64);
-    const out = new Uint8Array(bin.length);
-    for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
-    return out;
-  }
-  const buf = (globalThis as { Buffer?: { from(s: string, enc: string): Uint8Array } }).Buffer!.from(b64, 'base64');
-  return new Uint8Array(buf.buffer, buf.byteOffset, buf.byteLength);
-}
-
 function getEnsemble(): DecodedEnsemble {
   if (cachedEnsemble) return cachedEnsemble;
-  const raw = decodeBase64(TEMPO_CALIBRATOR_B64);
+  const raw = base64ToBytes(TEMPO_CALIBRATOR_B64);
   const ab = raw.buffer.slice(raw.byteOffset, raw.byteOffset + raw.byteLength);
 
   const f32 = (off: number, len: number) => new Float32Array(ab, off, len);
@@ -108,23 +98,6 @@ function matvecW8(l: W8Linear, x: Float32Array, out: Float32Array): void {
     const row = o * k;
     for (let i = 0; i < k; i++) acc += w[row + i] * x[i];
     out[o] = acc * inv127 * s[o] + b[o];
-  }
-}
-
-function layerNormSilu(x: Float32Array, p: LayerNormParams): void {
-  const n = x.length;
-  let mean = 0;
-  for (let i = 0; i < n; i++) mean += x[i];
-  mean /= n;
-  let v = 0;
-  for (let i = 0; i < n; i++) {
-    const d = x[i] - mean;
-    v += d * d;
-  }
-  const inv = 1 / Math.sqrt(v / n + 1e-5);
-  for (let i = 0; i < n; i++) {
-    const h = (x[i] - mean) * inv * p.g[i] + p.b[i];
-    x[i] = h / (1 + Math.exp(-h));
   }
 }
 
@@ -232,14 +205,14 @@ export function predictConcertTempoFromFingerprint(fp: Float32Array): {
   for (let m = 0; m < K; m++) {
     const net = ens.members[m];
     matvecW8(net.inProj, xn, h1);
-    layerNormSilu(h1, net.ln1);
+    layerNormSiluInPlace(h1, net.ln1.g, net.ln1.b);
 
     matvecW8(net.fc1, h1, hRes);
-    layerNormSilu(hRes, net.ln2);
+    layerNormSiluInPlace(hRes, net.ln2.g, net.ln2.b);
     for (let i = 0; i < 64; i++) hRes[i] += h1[i];
 
     matvecW8(net.fc2, hRes, h2);
-    layerNormSilu(h2, net.ln3);
+    layerNormSiluInPlace(h2, net.ln3.g, net.ln3.b);
 
     matvecW8(net.head, h2, headOut);
     const mu = headOut[0];
