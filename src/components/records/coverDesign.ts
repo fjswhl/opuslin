@@ -67,6 +67,7 @@ const commissions: Record<string, [Scene, Paper]> = {
   'joplin-ragtime': ['collage', 'saffron'],
   'mozart-730674284269': ['fan', 'lemon'],
   'satie-87e7d12023ed': ['hills', 'cypress'],
+  'christmas-2026': ['night', 'forest'],
   short_etude: ['night', 'dusk'],
 };
 

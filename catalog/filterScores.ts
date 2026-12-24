@@ -28,7 +28,6 @@ for (const study of studyData) {
 const keyboardOriginals = new Set([
   'short_etude',
   'clair_de_lune',
-  'rosee_dargent',
   'bach_goldberg_aria',
   'bach_invention_01',
   'bach_wtc1_prelude1',
