@@ -342,7 +342,6 @@ export const CURATED_PLAYLISTS: readonly CuratedPlaylistSpec[] = [
       { id: 'ravel_miroirs_2', titleZh: '悲伤的鸟', titleEn: 'Oiseaux tristes', subtitleZh: '镜 · M. 43 No. 2', subtitleEn: 'Miroirs · M. 43 No. 2' },
       { id: 'pdmx_6279104', titleZh: 'D 大调前奏曲 · Op. 23 No. 4', titleEn: 'Prelude in D Major, Op. 23 No. 4' },
       { id: 'chopin_op28_4', titleZh: 'E 小调前奏曲 · Op. 28 No. 4', titleEn: 'Prelude in E Minor, Op. 28 No. 4' },
-      { id: 'rosee_dargent', titleZh: '银露 · 印象派夜曲', titleEn: 'Rosée d’argent · Impressionist Nocturne', subtitleZh: 'Opuslin 原创小品', subtitleEn: 'Opuslin Original' },
     ],
   },
   {

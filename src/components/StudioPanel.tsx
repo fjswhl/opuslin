@@ -18,7 +18,7 @@ import { pianoPlayer } from '../engine/instances';
 import { measureGrid, type MeasureTime } from '../engine/scoreStructure';
 import { display, t } from '../i18n';
 import { editorHref, isPublicScoreId } from '../navigation';
-import { PianoRoll, Unavailable } from '../routes';
+import { lazyWithRecovery, PianoRoll } from '../routes';
 import { recordSheet } from '../store/localRecords';
 import { albums, useRecords } from '../store/recordPlayer';
 import { useScoreStore } from '../store/useScoreStore';
@@ -50,17 +50,11 @@ import { Select, SelectOption } from './ui/select';
 import { Slider } from './ui/slider';
 import { TooltipProvider } from './ui/tooltip';
 
-const SheetMusicPanel = lazy(() =>
-  import('./SheetMusicPanel').then(
-    (module) => ({ default: module.SheetMusicPanel }),
-    () => ({ default: Unavailable }),
-  ),
+const SheetMusicPanel = lazyWithRecovery(() =>
+  import('./SheetMusicPanel').then((module) => ({ default: module.SheetMusicPanel })),
 );
-const VirtuosoStyle = lazy(() =>
-  import('./VirtuosoStyle').then(
-    (module) => ({ default: module.VirtuosoStyle }),
-    () => ({ default: Unavailable }),
-  ),
+const VirtuosoStyle = lazyWithRecovery(() =>
+  import('./VirtuosoStyle').then((module) => ({ default: module.VirtuosoStyle })),
 );
 
 type StageView = 'follow' | 'sheet' | 'roll';

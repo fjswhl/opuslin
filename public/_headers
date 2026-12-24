@@ -1,4 +1,5 @@
 /
+  Cache-Control: no-cache
   Content-Security-Policy: frame-ancestors 'self'; base-uri 'self'; object-src 'none'
   Content-Security-Policy-Report-Only: script-src 'self' 'wasm-unsafe-eval' blob: https://*.clerk.accounts.dev https://clerk.opuslin.uk https://challenges.cloudflare.com; object-src 'none'; base-uri 'self'; frame-ancestors 'self'
   Strict-Transport-Security: max-age=31536000; includeSubDomains
@@ -9,6 +10,7 @@
   Cross-Origin-Resource-Policy: same-origin
   Permissions-Policy: camera=(), geolocation=(), payment=(), usb=(), microphone=(self), display-capture=(self)
 /listen/*
+  Cache-Control: no-cache
   Content-Security-Policy: frame-ancestors 'self'; base-uri 'self'; object-src 'none'
   Content-Security-Policy-Report-Only: script-src 'self' 'wasm-unsafe-eval' blob: https://*.clerk.accounts.dev https://clerk.opuslin.uk https://challenges.cloudflare.com; object-src 'none'; base-uri 'self'; frame-ancestors 'self'
   Strict-Transport-Security: max-age=31536000; includeSubDomains

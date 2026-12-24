@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Download, WifiOff } from 'lucide-react';
 import { t } from '../i18n';
+import { markReleaseStale } from '../lib/releaseRecovery';
 
 interface InstallEvent extends Event {
   prompt(): Promise<void>;
@@ -32,9 +33,12 @@ export function startPwa() {
       (navigator as Navigator & {standalone?:boolean}).standalone) {
     window.addEventListener('click', requestDurableStorage, {once:true});
   }
-  // On first install or upgrade the visible sleeve may have loaded before
-  // the new worker knew its hashed URL. Reuse the HTTP copy for offline play.
+  // Detect live deployments replacing an active worker so the next transition
+  // to an unloaded route reloads cleanly into the new release's chunks.
+  let hadController = Boolean(navigator.serviceWorker.controller);
   navigator.serviceWorker.addEventListener('controllerchange', () => {
+    if (hadController) markReleaseStale();
+    else hadController = true;
     const cover = document.querySelector<HTMLImageElement>('.single-sleeve img');
     if (cover) void fetch(cover.src, {priority:'low'}).catch(() => {});
   });

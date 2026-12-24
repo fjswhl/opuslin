@@ -118,6 +118,7 @@ export function Discover({
           </Button>
         </section>
       )}
+      {!search && <div id="discover-holiday-slot" />}
       {!search && (
         <section className="resume-dock" data-count={dockCount} aria-label={t('继续听')}>
           <div className="resume-card roam-card">

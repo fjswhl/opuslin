@@ -238,8 +238,16 @@ export function useAlbumIndex(enabled = true) {
 }
 
 export function useScoreArtwork(pieceId?: string) {
-  const { index } = useAlbumIndex(!!pieceId);
+  const { index } = useAlbumIndex(!!pieceId && pieceId !== 'jingle_bells_romantic');
   const queue = useScoreStore(s => s.selectedPresetId === pieceId ? s.albumPlayback?.albumId : undefined);
+  if (pieceId === 'jingle_bells_romantic' && !queue) {
+    return {
+      scoreId: 'jingle_bells_romantic',
+      albumId: 'christmas-2026',
+      title: 'Noël',
+      subtitle: 'Jingle Bells · D♭',
+    };
+  }
   const album = queue ? index?.byId.get(queue) : pieceId && index?.byScore.get(pieceId);
   return album ? albumArt(album, pieceId) : undefined;
 }

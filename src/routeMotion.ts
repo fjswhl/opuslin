@@ -20,6 +20,8 @@ import {
 } from './navigation';
 import { recordHref } from './store/listeningHistory';
 import { useRecords } from './store/recordPlayer';
+import { isReleaseStale, markUserNavigation, recoverFromStaleRelease } from './lib/releaseRecovery';
+import { isRouteLoaded } from './routes';
 
 export function readRoute() {
   const pathname = canonicalPathname(location.pathname);
@@ -101,6 +103,10 @@ export function watchNavigation(
     const to = readRoute();
     const from = shown;
     if (to.url === from.url && to.page === from.page) return;
+    markUserNavigation();
+    if (isReleaseStale() && !isRouteLoaded(to.page, to.pathname) && recoverFromStaleRelease()) {
+      return;
+    }
     stop();
     // The stand covers a mounted player. Returning must not remount it,
     // reset its queue or move the catalogue underneath the reader.
@@ -180,12 +186,20 @@ export function watchNavigation(
     let url: URL;
     try { url = new URL(link.href); } catch { return; }
     if (url.origin !== location.origin || !isAppRoute(url.pathname)) return;
-    event.preventDefault();
+    markUserNavigation();
     const target = canonicalPathname(url.pathname) + url.search;
     if (target === currentUrl()) {
+      event.preventDefault();
       if (window.scrollY > 0) window.scrollTo(0, 0);
       return;
     }
+    // When a newer release has already activated in the background and the
+    // destination route chunk is not in memory, let the browser perform a clean
+    // document navigation instead of fetching a deleted hashed chunk.
+    if (isReleaseStale() && navigator.onLine !== false && !isRouteLoaded(currentPage(url.pathname), url.pathname)) {
+      return;
+    }
+    event.preventDefault();
     navigate(target);
   }
 

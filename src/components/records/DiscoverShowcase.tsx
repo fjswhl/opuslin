@@ -1,4 +1,5 @@
-import { useState, type CSSProperties } from 'react';
+import { useEffect, useState, type CSSProperties } from 'react';
+import { createPortal } from 'react-dom';
 import {
   AlertCircle,
   ArrowUpRight,
@@ -30,6 +31,7 @@ import {
 import { Alert, AlertDescription } from '../ui/alert';
 import { Button } from '../ui/button';
 import { Jacket } from './Artwork';
+import HolidayEgg, { isChristmasEggActive } from './HolidayEgg';
 import type { EditionArt } from './coverDesign';
 import './discover.css';
 
@@ -86,6 +88,15 @@ export default function DiscoverShowcase({ openScore, importScore, pipelineBusy 
   const { playlists, totalPlaylists } = useFeaturedPlaylists();
   const { startingPlaylist, startPlaylist: playCuratedPlaylist, playlistError } = useCuratedPlaylistStarter(openScore);
   const { roaming, startRandomLibrary: startRandomAll } = useRandomLibraryStarter(openScore);
+  const [christmas, setChristmas] = useState(() => isChristmasEggActive());
+  const [holidaySlot, setHolidaySlot] = useState<HTMLElement | null>(() =>
+    typeof document !== 'undefined' ? document.getElementById('discover-holiday-slot') : null,
+  );
+  useEffect(() => {
+    if (!holidaySlot) setHolidaySlot(document.getElementById('discover-holiday-slot'));
+    const timer = window.setInterval(() => setChristmas(isChristmasEggActive()), 60000);
+    return () => clearInterval(timer);
+  }, [holidaySlot]);
 
   async function playCycle(cycleId: string) {
     setStartingCycle(cycleId);
@@ -111,8 +122,11 @@ export default function DiscoverShowcase({ openScore, importScore, pipelineBusy 
     }
   }
 
+  const holidayCard = christmas ? <HolidayEgg openScore={openScore} /> : null;
+
   return (
     <div className="discover-magazine">
+      {holidayCard && (holidaySlot ? createPortal(holidayCard, holidaySlot) : holidayCard)}
       <section
         className="discover-section discover-playlists"
         aria-labelledby="discover-playlists-heading"

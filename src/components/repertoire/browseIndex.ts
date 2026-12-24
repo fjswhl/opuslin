@@ -125,7 +125,7 @@ export function piecesFor(index: AlbumIndex, locale: Locale) {
   // Public originals and arrangements are playable without an IMSLP work or an album.
   for (const score of seed.scores) {
     const {id, composer, collection} = score;
-    if (index.byScore.has(id) || !['原创钢琴小品', '流行钢琴改编'].includes(collection)) continue;
+    if (index.byScore.has(id) || !['原创钢琴小品', '流行钢琴改编', '圣诞特别改编'].includes(collection)) continue;
     const rawName = (!chinese && (score.displayNameEn || score.nameEn)) || score.displayName || score.name;
     const name = chinese ? localizeCatalogText(rawName, locale) : rawName;
     const piece = {id, composer, name, subtitle: '', position: 1,
@@ -238,7 +238,17 @@ export function searchCatalogue(data: Catalogue, term: string, rows: Work[], loc
   for (const score of seed.scores) {
     const single = byScore.get(score.id);
     if (!single || single.album) continue;
-    const text = searchable([score.composer, composerName(score.composer), score.name, score.nameEn, score.displayName, score.displayNameEn]);
+    const text = searchable([
+      score.composer,
+      composerName(score.composer),
+      score.name,
+      score.nameEn,
+      score.displayName,
+      score.displayNameEn,
+      score.collection,
+      score.credit,
+      score.creditEn,
+    ]);
     if (words.length && words.every(w => text.includes(w))) results.set(single.id, single);
   }
   const composers = [...new Set(data.pieces.map(p => p.composer))].filter(c => {

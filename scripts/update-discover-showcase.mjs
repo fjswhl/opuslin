@@ -179,7 +179,7 @@ for (const album of albums) {
 }
 
 for (const score of seed.scores) {
-  if (byScore.has(score.id) || !['原创钢琴小品', '流行钢琴改编'].includes(score.collection)) continue;
+  if (byScore.has(score.id) || !['原创钢琴小品', '流行钢琴改编', '圣诞特别改编'].includes(score.collection)) continue;
   seenComposers.add(canonical(score.composer));
   playablePieces++;
   const matched = periods(score.composer, score.displayName || score.name);
