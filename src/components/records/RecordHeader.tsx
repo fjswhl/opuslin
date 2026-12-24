@@ -17,6 +17,7 @@ import {
 } from 'lucide-react';
 import { Popover } from 'radix-ui';
 import { LOCALE_LABELS, setLocale, SUPPORTED_LOCALES, t, useLocale, type Locale } from '../../i18n';
+import { setSingleKeyShortcutsEnabled, useSingleKeyShortcutsEnabled } from '../../lib/spaceShortcut';
 import { currentUrl, helpPath, linkUrl, pageTitles, type Page } from '../../navigation';
 import { AppAvailability } from '../AppAvailability';
 import { Button } from '../ui/button';
@@ -46,6 +47,7 @@ export function RecordHeader({
   hasAccount,
 }: Props) {
   const language = useLocale();
+  const singleKeyShortcutsEnabled = useSingleKeyShortcutsEnabled();
   const catalogue = page === 'browse' || page === 'works' || page === 'albums' || page === 'composers' || page === 'playlists';
   const canSearch = page === 'library' || page === 'records' || catalogue;
   const searchLabel = page === 'composers' ? t('搜索作曲家') :
@@ -66,6 +68,34 @@ export function RecordHeader({
     resetSearch();
     setSearching(false);
     if (linkUrl(event.currentTarget) === currentUrl()) window.scrollTo(0, 0);
+  };
+  const renderTools = (mobile?: boolean) => {
+    const cls = mobile ? 'menu-mobile-only' : undefined;
+    return (
+      <>
+        <a className={cls} href="/identify" aria-current={!mobile && page === 'identify' ? 'page' : undefined}>
+          <Mic />
+          {t(pageTitles.identify)}
+        </a>
+        <a className={cls} href="/transcribe" aria-current={!mobile && page === 'transcribe' ? 'page' : undefined}>
+          <AudioLines />
+          {t(pageTitles.transcribe)}
+        </a>
+        <Button className={cls} variant="ghost" onClick={importScore} disabled={pipelineBusy}>
+          <Plus />
+          {t('导入乐谱 (.ly / .mid / MusicXML)')}
+        </Button>
+        {!mobile && <hr className="menu-divider" />}
+        <a className={cls} href="/browse/scores" onClick={goHome}>
+          <SlidersHorizontal />
+          {t('筛选曲谱')}
+        </a>
+        <a className={cls} href="/composers" onClick={goHome}>
+          <Users />
+          {t('作曲家目录')}
+        </a>
+      </>
+    );
   };
   useEffect(() => {
     setMenuOpen(false);
@@ -135,27 +165,7 @@ export function RecordHeader({
               aria-label={t('音乐工具')}
             >
               <nav onClick={() => setToolsOpen(false)}>
-                <a href="/identify" aria-current={page === 'identify' ? 'page' : undefined}>
-                  <Mic />
-                  {t('听音识曲')}
-                </a>
-                <a href="/transcribe" aria-current={page === 'transcribe' ? 'page' : undefined}>
-                  <AudioLines />
-                  {t('听音扒谱')}
-                </a>
-                <Button variant="ghost" onClick={importScore} disabled={pipelineBusy}>
-                  <Plus />
-                  {t('导入乐谱 (.ly / .mid / MusicXML)')}
-                </Button>
-                <hr className="menu-divider" />
-                <a href="/browse/scores" onClick={goHome}>
-                  <SlidersHorizontal />
-                  {t('筛选曲谱')}
-                </a>
-                <a href="/composers" onClick={goHome}>
-                  <Users />
-                  {t('作曲家目录')}
-                </a>
+                {renderTools()}
               </nav>
             </Popover.Content>
           </Popover.Portal>
@@ -202,26 +212,7 @@ export function RecordHeader({
               aria-label={t('更多操作')}
             >
               <nav onClick={() => setMenuOpen(false)}>
-                <a className="menu-mobile-only" href="/identify">
-                  <Mic />
-                  {t(pageTitles.identify)}
-                </a>
-                <a className="menu-mobile-only" href="/transcribe">
-                  <AudioLines />
-                  {t(pageTitles.transcribe)}
-                </a>
-                <Button className="menu-mobile-only" variant="ghost" onClick={importScore} disabled={pipelineBusy}>
-                  <Plus />
-                  {t('导入乐谱 (.ly / .mid / MusicXML)')}
-                </Button>
-                <a className="menu-mobile-only" href="/browse/scores" onClick={goHome}>
-                  <SlidersHorizontal />
-                  {t('筛选曲谱')}
-                </a>
-                <a className="menu-mobile-only" href="/composers" onClick={goHome}>
-                  <Users />
-                  {t('作曲家目录')}
-                </a>
+                {renderTools(true)}
                 <hr className="menu-divider menu-mobile-only" />
                 {hasAccount && (
                   <a className="menu-account" href="/profile">
@@ -242,6 +233,20 @@ export function RecordHeader({
                   {t('源代码与许可证')}
                 </a>
               </nav>
+              <div className="menu-language">
+                <Button
+                  type="button"
+                  variant={singleKeyShortcutsEnabled ? 'secondary' : 'outline'}
+                  size="sm"
+                  className="w-full justify-between"
+                  data-shortcut-toggle="single-key"
+                  aria-pressed={singleKeyShortcutsEnabled}
+                  onClick={() => setSingleKeyShortcutsEnabled(!singleKeyShortcutsEnabled)}
+                >
+                  {t('单键快捷键（空格）')}
+                  <span>{singleKeyShortcutsEnabled ? t('已开启') : t('已关闭')}</span>
+                </Button>
+              </div>
               <div className="menu-language" role="group" aria-label={t('界面语言')}>
                 <span className="menu-language-head">
                   <Globe2 size={14} aria-hidden="true" />

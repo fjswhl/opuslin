@@ -4,6 +4,7 @@ import { t } from '../../i18n';
 import { linkUrl, standRoute } from '../../navigation';
 import { finishStart } from '../../store/playbackMetrics';
 import { trackPlaybackMilestone } from '../../lib/analytics';
+import { useSpaceShortcut } from '../../lib/spaceShortcut';
 import { recordHref } from '../../store/listeningHistory';
 import { useScoreStore, type PlaybackMode } from '../../store/useScoreStore';
 import {
@@ -197,20 +198,9 @@ export function RecordBar({ expanded, returnHref }: { expanded: boolean; returnH
     }
     useRecords.getState().play((id + direction + albums.length) % albums.length);
   }
-  useEffect(() => {
-    const key = (e: KeyboardEvent) => {
-      if (
-        e.code !== 'Space' ||
-        standRoute() ||
-        e.defaultPrevented ||
-        (e.target as HTMLElement)?.closest('button,input,textarea,a,summary,[role=listbox],[role=option],[contenteditable]')
-      ) return;
-      e.preventDefault();
-      toggleRecord();
-    };
-    window.addEventListener('keydown', key);
-    return () => window.removeEventListener('keydown', key);
-  }, []);
+  useSpaceShortcut(() => toggleRecord(), {
+    enabled: () => !standRoute(),
+  });
   return (
     <div
       className="record-bar"

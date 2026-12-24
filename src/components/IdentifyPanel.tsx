@@ -24,6 +24,7 @@ import { positionKey } from './music/standBook';
 import { Jacket } from './records/Artwork';
 import { Button } from './ui/button';
 import { trackTranscription } from '../lib/analytics';
+import { useSpaceShortcut } from '../lib/spaceShortcut';
 import './identify.css';
 
 const HISTORY_KEY = 'opuslin_identify_history_v1';
@@ -371,18 +372,10 @@ export default function IdentifyPanel({ openScore }: Props) {
   }, [recordHistory, source, stopListening]);
 
   // Ergonomic Spacebar shortcut at the piano bench
-  useEffect(() => {
-    const onKeyDown = (e: KeyboardEvent) => {
-      if (e.code !== 'Space' || e.repeat || e.metaKey || e.ctrlKey || e.altKey) return;
-      const tag = (e.target as HTMLElement | null)?.tagName;
-      if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'BUTTON' || tag === 'A') return;
-      e.preventDefault();
-      if (running) void stopListening();
-      else void startListening();
-    };
-    window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
-  }, [running, startListening, stopListening]);
+  useSpaceShortcut(() => {
+    if (running) void stopListening();
+    else void startListening();
+  });
 
   useEffect(() => {
     return () => {

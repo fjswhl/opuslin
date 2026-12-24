@@ -1714,5 +1714,8 @@
   "曲谱": "Score",
   "瀑布": "Waterfall",
   "视图切换": "Switch view",
-  "正在准备钢琴瀑布…": "Preparing piano waterfall…"
+  "正在准备钢琴瀑布…": "Preparing piano waterfall…",
+  "单键快捷键（空格）": "Single-key shortcuts (Space)",
+  "已开启": "On",
+  "已关闭": "Off"
 }
