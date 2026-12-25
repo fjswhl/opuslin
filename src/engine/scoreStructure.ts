@@ -14,7 +14,7 @@ export const measureTicksByMidi = new WeakMap<Midi, MeasureTickSpan[]>();
 export function handsFor(midi: Midi, notes: SimpleNote[]) {
   const tracks = midi.tracks.filter((track) => track.notes.length && track.channel !== 9);
   const staves = staffByMidi.get(midi);
-  const useStaff = staves && Array.from(staves.values()).includes(2);
+  const useStaff = staves && Array.from(staves.values()).some((staff) => staff >= 2);
   const split = new Map<string, Hand>();
   const average = (i: number) =>
     tracks[i].notes.reduce((total, n) => total + n.midi, 0) / tracks[i].notes.length;
@@ -24,7 +24,7 @@ export function handsFor(midi: Midi, notes: SimpleNote[]) {
     for (const n of track.notes) {
       const key = n.ticks + '/' + n.midi;
       const staff = useStaff && staves.get(key);
-      if (staff) split.set(key, staff === 2 ? 'left' : 'right');
+      if (staff) split.set(key, staff >= 2 ? 'left' : 'right');
       else if (separate) split.set(key, i === upper ? 'right' : 'left');
     }
   const hand = new Map<SimpleNote, Hand>();
