@@ -137,4 +137,37 @@ describe('album search alias and ordinal recall', () => {
       'pdmx_5960244', 'pdmx_5948737', 'pdmx_5949997', 'pdmx_5951126', 'pdmx_5951987', 'pdmx_5953288', 'pdmx_5954695',
     ]);
   });
+
+  it('finds Batch 8F Gottschalk debut and preserves ordered tracks for Haydn Hob. XVI:34, Kosenko, Blumenfeld, and Liszt', () => {
+    const index = buildCatalogIndex();
+
+    expect(localizedComposerName('Gottschalk', 'zh-CN')).toBe('路易·莫罗·戈特沙尔克');
+    expect(matchAlbums(index, '戈特沙尔克 Op. 69', '').map((a) => a.id)).toEqual(['gottschalk-72eff7e5e832']);
+
+    const haydn = index.byId.get('haydn-4fc48c11506f')!;
+    expect(haydn.tracked).toBe(true);
+    expect(haydn.tracks.map((t) => t.scores[0][0])).toEqual([
+      'pdmx_6112463', 'pdmx_5310389_02', 'pdmx_5310389_03',
+    ]);
+
+    const kosenko = index.byId.get('kosenko-2320fd465045')!;
+    expect(kosenko.tracks.map((t) => t.scores[0][0])).toEqual([
+      'pdmx_6114103', 'pdmx_6114129', 'pdmx_6119664', 'pdmx_6119666', 'pdmx_6119786',
+    ]);
+
+    const blumenfeld = index.byId.get('blumenfeld-b25d42be6786')!;
+    expect(blumenfeld.tracks.map((t) => t.scores[0][0])).toEqual([
+      'pdmx_6253463', 'pdmx_6210150', 'pdmx_6258536',
+    ]);
+
+    const hr = index.byId.get('liszt-4a2d15f2ce3b')!;
+    expect(hr.tracks.map((t) => t.scores[0][0])).toEqual([
+      'pdmx_6401484', 'pdmx_6095381', 'pdmx_5859408', 'pdmx_5965664',
+    ]);
+
+    const s140 = index.byId.get('liszt-c2add0502766')!;
+    expect(s140.tracks.map((t) => t.scores[0][0])).toEqual([
+      'pdmx_5985882', 'pdmx_5976041',
+    ]);
+  });
 });

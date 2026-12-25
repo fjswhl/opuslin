@@ -51,6 +51,7 @@ const romantic = new Set([
   'Blumenfeld',
   'Farrenc',
   'Godowsky',
+  'Gottschalk',
   'Rheinberger',
 ]);
 const contemporary = new Set(['Pianora', '周杰伦', '林俊杰', 'Szymanowski', 'Gershwin', 'Busoni', 'Carl Nielsen', 'Kosenko', 'Respighi']);

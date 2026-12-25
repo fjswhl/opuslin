@@ -53,6 +53,7 @@ const composerSearchVariants: Record<string, readonly string[]> = {
   Frescobaldi: ['弗雷斯科巴尔迪'],
   Froberger: ['弗罗伯格', '弗羅伯格'],
   Godowsky: ['戈多夫斯基'],
+  Gottschalk: ['戈特沙尔克', '戈特沙爾克'],
   'Jacquet de La Guerre': ['雅凯·德·拉·盖尔', '雅凯'],
   Kosenko: ['科森科'],
   Respighi: ['雷斯皮基'],
