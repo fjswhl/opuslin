@@ -1,0 +1,52 @@
+{
+  "ok": true,
+  "date": "2026-12-25",
+  "commit": "2ddda92",
+  "collections": [
+    "scarlatti-k400-open"
+  ],
+  "workflows": {
+    "r2_scarlatti_k400_open": "51753487795",
+    "deploy": "51753487492"
+  },
+  "d1": {
+    "database": "pianora-catalog",
+    "statements": 50,
+    "verifiedRows": 25
+  },
+  "apiAndR2Verification": {
+    "r2Sha256Matches": "25/25",
+    "apiFtsMetadataMatches": "25/25"
+  },
+  "browserVerification": {
+    "origin": "https://opuslin.uk",
+    "albums": {
+      "scarlatti-40f4d29f8282": "10 tracks w/ K. 30 at pos 10 (HTTP 200)",
+      "scarlatti-f782e8fffbef": "10/10 tracks (HTTP 200)",
+      "scarlatti-662c59dc0f99": "10/10 tracks (HTTP 200)",
+      "scarlatti-c6b82d361b4f": "10/10 tracks (HTTP 200)",
+      "scarlatti-26507c06e1b4": "11 tracks incl. K. 204a/204b (HTTP 200)",
+      "scarlatti-df603e895514": "10/10 tracks w/ K. 387 at pos 7 (HTTP 200)",
+      "scarlatti-df60864004fe": "10/10 tracks (HTTP 200)"
+    },
+    "albumsSearch": {
+      "totalAlbums": 986,
+      "斯卡拉蒂 K. 391–400": "1",
+      "K. 391": "1",
+      "斯卡拉蒂 K. 400": "1"
+    },
+    "mobileOverflow": {
+      "scarlatti-df60864004fe": "390x844 and 320x740 zero overflow",
+      "scarlatti-df603e895514": "390x844 and 320x740 zero overflow"
+    },
+    "engravingAndPlayback": [
+      { "id": "scarlatti_k384", "editorDuration": "03:15", "measures": 82, "clock": "00:00 -> 00:16" },
+      { "id": "scarlatti_k204a", "editorDuration": "06:30", "measures": 404, "clock": "00:00 -> 00:04" },
+      { "id": "scarlatti_k391", "editorDuration": "02:41", "measures": 120, "clock": "00:00 -> 00:03" },
+      { "id": "scarlatti_k400", "editorDuration": "02:38", "measures": 216, "clock": "00:00 -> 00:03" }
+    ],
+    "httpFailures": 0,
+    "siteConsoleErrors": 0,
+    "screenshot": "/Users/huangling/.gemini/antigravity/brain/183844cb-d73d-4cfb-9884-27913627ae9a/browser_evidence/4ba8ec66-8bf3-4ed8-9db9-15bbace86d19/final_step_32.png"
+  }
+}
