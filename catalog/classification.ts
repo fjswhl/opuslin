@@ -6,6 +6,10 @@ const baroque = new Set([
   'Pachelbel',
   'Rameau',
   'J. C. F. Fischer',
+  'Buxtehude',
+  'Sweelinck',
+  'Galuppi',
+  'Paradies',
 ]);
 const classical = new Set(['Mozart', 'Haydn', 'Clementi', 'Hoffmeister', 'Pleyel', 'Koželuch']);
 const romantic = new Set([
@@ -40,7 +44,7 @@ const romantic = new Set([
   'Nowakowski',
   'Ogiński',
 ]);
-const contemporary = new Set(['Pianora', '周杰伦', '林俊杰', 'Szymanowski', 'Gershwin']);
+const contemporary = new Set(['Pianora', '周杰伦', '林俊杰', 'Szymanowski', 'Gershwin', 'Busoni']);
 export function periods(composer: string, title: string, style?: string): string[] {
   if (composer === 'Beethoven') {
     // Late Beethoven is accessible from both sides of the Classical–Romantic transition.

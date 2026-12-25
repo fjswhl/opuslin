@@ -40,12 +40,22 @@ export function displayComposerName(id: string, locale: Locale): string {
   return localizedComposerName(id, locale) || publicComposer(id);
 }
 
+const composerSearchVariants: Record<string, readonly string[]> = {
+  Szymanowski: ['希曼诺夫斯基', '希曼諾夫斯基'],
+  Busoni: ['布索尼'],
+  Buxtehude: ['布克斯特胡德'],
+  Galuppi: ['加卢皮', '加盧皮'],
+  Paradies: ['帕拉迪西', 'Paradisi', 'Pietro Domenico Paradisi'],
+  Sweelinck: ['斯韦林克', '斯韋林克'],
+};
+
 export function allComposerSearchAliases(id: string): string[] {
   const names = [
     chineseComposerNames[id],
     composerNamesByLocale['zh-TW'][id],
     composerNamesByLocale.ja[id],
     composerNamesByLocale.ko[id],
+    ...(composerSearchVariants[id] ?? []),
   ];
   return names.filter((v, i, arr): v is string => Boolean(v) && arr.indexOf(v) === i);
 }

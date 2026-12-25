@@ -39,4 +39,7 @@ export const chineseComposerNames: Record<string, string> = {
   Szymanowski: '卡罗尔·席曼诺夫斯基', 'Józef Wieniawski': '约瑟夫·维尼亚夫斯基',
   'Henryk Wieniawski': '亨里克·维尼亚夫斯基', 'Xaver Scharwenka': '克萨韦尔·沙尔文卡',
   'Józef Stefani': '约瑟夫·斯特法尼', 'Jan Stefani': '扬·斯特法尼', Łodwigowski: '沃德维戈夫斯基',
+  Busoni: '费鲁乔·布索尼', Buxtehude: '迪特里希·布克斯特胡德',
+  Galuppi: '巴尔达萨雷·加卢皮', Paradies: '彼得罗·多梅尼科·帕拉迪西',
+  Sweelinck: '扬·彼得松·斯韦林克',
 };

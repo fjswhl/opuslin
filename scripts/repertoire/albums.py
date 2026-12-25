@@ -188,6 +188,10 @@ def build_albums(works, rows):
         aliases = [album_id(old) for old, new in merged.items() if new == key]
         if aliases:
             album["aliases"] = aliases
+        if tracked and len(ordered) == 1 and ordered[0].get("aliases"):
+            search_aliases = [s.strip() for s in ordered[0]["aliases"].split(" · ") if s.strip()]
+            if search_aliases:
+                album["searchAliases"] = search_aliases
         albums.append(album)
 
     # Compile ordered links, not a second copy of the tracks. A score still

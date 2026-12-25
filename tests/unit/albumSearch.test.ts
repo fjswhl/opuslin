@@ -1,0 +1,109 @@
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { describe, expect, it } from 'vitest';
+import { allComposerSearchAliases, localizedComposerName } from '../../catalog/composerLocales';
+import { indexAlbums, matchAlbums, type Album } from '@/components/repertoire/albumIndex';
+
+const rawAlbums = JSON.parse(
+  readFileSync(join(process.cwd(), 'catalog/works/albums.json'), 'utf8'),
+) as Album[];
+
+function buildCatalogIndex() {
+  return indexAlbums(structuredClone(rawAlbums), {});
+}
+
+describe('album search alias and ordinal recall', () => {
+  it('matches Chinese alternate composer spellings without changing displayed labels', () => {
+    expect(localizedComposerName('Szymanowski', 'zh-CN')).toBe('卡罗尔·席曼诺夫斯基');
+    expect(allComposerSearchAliases('Szymanowski')).toContain('希曼诺夫斯基');
+    expect(allComposerSearchAliases('Szymanowski')).toContain('希曼諾夫斯基');
+
+    const index = buildCatalogIndex();
+    const variantHits = matchAlbums(index, '希曼诺夫斯基 Op. 1', '').map((a) => a.id);
+    const traditionalHits = matchAlbums(index, '希曼諾夫斯基 Op. 1', '').map((a) => a.id);
+    const canonicalHits = matchAlbums(index, '席曼诺夫斯基 Op. 1', '').map((a) => a.id);
+
+    expect(variantHits).toEqual(['szymanowski-1ca5c490dc41']);
+    expect(traditionalHits).toEqual(['szymanowski-1ca5c490dc41']);
+    expect(canonicalHits).toEqual(['szymanowski-1ca5c490dc41']);
+  });
+
+  it('matches Chinese ordinal queries against Arabic-numbered album titles without cycle expansion', () => {
+    const index = buildCatalogIndex();
+
+    const partita2 = matchAlbums(index, '巴赫 第二帕蒂塔', '').map((a) => a.id);
+    expect(partita2).toEqual(['bach-0d619b1b0aca']);
+
+    const partita1 = matchAlbums(index, '巴赫 第一帕蒂塔', '').map((a) => a.id);
+    expect(partita1).toEqual(['bach-91e0456c79e1']);
+
+    const french5 = matchAlbums(index, '巴赫 第五法国组曲', '').map((a) => a.id);
+    expect(french5).toContain('bach-2353de1d7f28');
+
+    const sonata14 = matchAlbums(index, '贝多芬 第十四钢琴奏鸣曲', '').map((a) => a.id);
+    expect(sonata14).toContain('beethoven-moonlight');
+
+    const wtc2 = matchAlbums(index, '平均律 第二册', '').map((a) => a.id);
+    expect(wtc2[0]).toBe('bach-wtc-2');
+  });
+
+  it('indexes searchAliases and non-ID aliases while keeping legacy redirect IDs out of numeric search', () => {
+    const index = indexAlbums(
+      [
+        {
+          id: 'bach-0d619b1b0aca',
+          composer: 'Bach',
+          name: '帕蒂塔第 2 号 · BWV 826',
+          en: 'Partita No. 2 in C minor, BWV 826',
+          tracked: true,
+          aliases: ['bach-1af892317972', '古组曲第二号'],
+          searchAliases: ['巴赫第二帕蒂塔 · Clavier-Übung'],
+          tracks: [{ name: '交响曲', en: 'Sinfonia', scores: [['score_826_1', '交响曲', 'Sinfonia']] }],
+        },
+      ],
+      {},
+    );
+
+    expect(index.byId.get('bach-1af892317972')?.id).toBe('bach-0d619b1b0aca');
+    expect(matchAlbums(index, 'clavier ubung', '').map((a) => a.id)).toEqual(['bach-0d619b1b0aca']);
+    expect(matchAlbums(index, '古组曲', '').map((a) => a.id)).toEqual(['bach-0d619b1b0aca']);
+    // Legacy redirect ID "bach-1af892317972" must not leak token "1" into search.
+    expect(matchAlbums(index, '巴赫 1', '')).toEqual([]);
+  });
+
+  it('does not regress existing opus boundary, WTC, and cycle searches', () => {
+    const index = buildCatalogIndex();
+
+    const op9 = matchAlbums(index, '肖邦 Op. 9', '').map((a) => a.id);
+    expect(op9).toContain('chopin-nocturnes-op-9');
+    expect(op9).not.toContain('chopin-etudes-10');
+
+    const partitasCycle = matchAlbums(index, '巴赫 六首帕蒂塔', '').map((a) => a.id);
+    expect(partitasCycle[0]).toBe('bach-partitas');
+
+    const partitasLegacy = index.byId.get('bach-1af892317972');
+    expect(partitasLegacy?.id).toBe('bach-0d619b1b0aca');
+  });
+
+  it('finds Batch 8D composers, Paradies/Paradisi unification, and single-work searchAliases', () => {
+    const index = buildCatalogIndex();
+
+    expect(localizedComposerName('Paradies', 'zh-CN')).toBe('彼得罗·多梅尼科·帕拉迪西');
+    expect(matchAlbums(index, 'Paradisi Toccata', '').map((a) => a.id)).toEqual(['paradies-69a0098e98ca']);
+    expect(matchAlbums(index, '帕拉迪西 托卡塔', '').map((a) => a.id)).toEqual(['paradies-69a0098e98ca']);
+    expect(matchAlbums(index, 'Paradies', '').map((a) => a.id)).toEqual([
+      'paradies-69a0098e98ca',
+      'paradies-eb19e7a441b8',
+    ]);
+    expect(matchAlbums(index, '布索尼 BV 289', '').map((a) => a.id)).toEqual(['busoni-3fb12c684714']);
+    expect(matchAlbums(index, '加卢皮 T. 27', '').map((a) => a.id)).toEqual(['galuppi-76085fecad76']);
+    expect(matchAlbums(index, '斯韦林克 半音幻想曲', '').map((a) => a.id)).toEqual(['sweelinck-dfa7a5ae7c3c']);
+    expect(matchAlbums(index, '布克斯特胡德 BuxWV 225', '').map((a) => a.id)).toEqual(['buxtehude-0c9d1eb7f9ba']);
+    expect(matchAlbums(index, '巴赫 BWV 998', '').map((a) => a.id)).toEqual(['bach-c21387768e8c']);
+    expect(matchAlbums(index, '基特尔 BWV 898', '').map((a) => a.id)).toEqual(['bach-e13c92546ff7']);
+    expect(matchAlbums(index, 'Solfeggietto', '').map((a) => a.id)).toEqual(['c-p-e-bach-b53e2cc151e0']);
+    expect(matchAlbums(index, '格林卡 1828 夜曲', '').map((a) => a.id)).toEqual(['glinka-368fbe131ad7']);
+    expect(matchAlbums(index, '克拉拉·舒曼 音乐晚会', '').map((a) => a.id)).toEqual(['clara-schumann-57dda7e3a319']);
+    expect(matchAlbums(index, '赋格的艺术', '').map((a) => a.id)).toContain('bach-e3506914453d');
+  });
+});

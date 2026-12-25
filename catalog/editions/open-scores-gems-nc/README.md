@@ -1,0 +1,25 @@
+# Open Scores Gems (`madrisan/open-scores`, CC BY-NC-SA 4.0)
+
+The 29 standalone LilyPond 2.26.0 editions in this directory come from the pinned [madrisan/open-scores](https://github.com/madrisan/open-scores/tree/ae12fa76bb26014b91df036662feea458eb4e6b7) repository (commit `ae12fa76bb26014b91df036662feea458eb4e6b7`, typeset by Davide Madrisan) and are distributed separately for confirmed noncommercial display use under **CC BY-NC-SA 4.0** (`https://creativecommons.org/licenses/by-nc-sa/4.0/`). All included compositions are by public-domain composers (J. P. Sweelinck d. 1621, D. Buxtehude d. 1707, J. S. Bach d. 1750, B. Galuppi d. 1785, C. P. E. Bach d. 1788, P. D. Paradisi/Paradies d. 1791, M. Glinka d. 1857, C. Schumann d. 1896, F. Busoni d. 1924).
+
+## Included Works
+
+- **J. S. Bach — *Prelude, Fugue and Allegro in E-flat major*, BWV 998 (`3/3`, IMSLP `181067`):** source cover/comments contained typo `"BWV 988"`, corrected to `"BWV 998"` in standalone header metadata. *Fugue* m.77 retains text markup `"Dal Segno al Fine"` verbatim. Source cites *Montréal: Les Éditions Outremontaises, 2005*.
+- **J. S. Bach — *Prelude and Fugue on B-A-C-H*, BWV 898 (`2/2`, IMSLP `197560`):** doubtful attribution preserved in headers and metadata (*"Bach's authorship uncertain; possibly composed by Johann Christian Kittel"*).
+- **J. S. Bach — *9 Keyboard Fugues*, BWV 946–951, 953–955 (`9` pieces; skipped existing `BWV 952` `mutopia_254`):** *BGA Leipzig: Breitkopf und Härtel, 1890*. `BWV 946/950/951` follow Albinoni themes, `BWV 954` follows Reincken (source comment mentions an OMR pass), and `BWV 955` notes that the former Erselius attribution has been questioned.
+- **J. S. Bach — *3 Little Preludes*, BWV 925, 927, 930 (`3` pieces; skipped existing `BWV 924/924a/926/928`):** `BWV 930` retains its Baroque 1-flat signature for G minor verbatim; `BWV 925` preserves its doubtful authorship note (possibly W. F. Bach; IMSLP `340070` / collected `180599`). *BWV 1087* (3-bar puzzle canon fragment) was excluded.
+- **Ferruccio Busoni — *3 Albumblätter*, BV 289 (`3/3`, IMSLP `48787`):** *Leipzig: Breitkopf & Härtel, 1921*. Retains monochrome grey `VoiceFollower` in *Drittes Blatt*.
+- **Baldassare Galuppi — *Harpsichord Sonata No. 5 in C major*, T. 27 (`3/3`, IMSLP `27304`):** *Giacomo Benvenuti* edition.
+- **Pietro Domenico Paradisi (IMSLP: `Paradies`) — *II. Allegro ("Toccata")*, Sonata No. 6 in A major, P 893.06 (`1` mvt, IMSLP `27576`):** *Paris: Alphonse Leduc*. Unified under composer key `Paradies` to match existing `clementi_op42_lesson44` (`paradies-eb19e7a441b8`) and IMSLP canonical spelling; searchable by `Paradies`, `Paradisi`, and `帕拉迪西`.
+- **Jan Pieterszoon Sweelinck — *Fantasia cromatica*, SwWV 258 (`1/1`, IMSLP `56314`):** 2-staff *manualiter*; retains *musica ficta* `\shouldbesharp` markup and monochrome grey `VoiceFollower`.
+- **Dietrich Buxtehude — *Canzonetta in A minor*, BuxWV 225 (`1` piece):** 2-staff *manualiter* (*Montréal: Les Éditions Outremontaises, 2007*). No corresponding IMSLP page exists in the current local snapshot.
+- **Clara Schumann — *2. Notturno*, *Soirées musicales*, Op. 6 (`1` mvt, IMSLP `21063`):** *Leipzig: Friedrich Hofmeister [1836]*.
+- **C. P. E. Bach — *Solfeggio in C minor ("Solfeggietto")*, H. 220 / Wq. 117/2 (`1/1`, IMSLP `6627`):** *Montréal: Les Éditions Outremontaises, 2006*.
+- **Mikhail Glinka — *Nocturne in E-flat major* (1828, `1/1`, IMSLP `26616`):** piano or harp original (distinct from *La Séparation* in F minor and existing `pdmx_2781271`/`pdmx_5412208`). Omitted upstream `header.ily` birth/death typo `1885–1935`.
+
+## Changes, Provenance Notes & Verification
+
+- Extracted each movement/piece as a standalone LilyPond 2.26.0 file without cover `\bookpart` pages, `\include` directives, or PDF `\label` markers; inlined `global.ly` (and `\rit` in `galuppi_son5_02`/`03`); replaced analytical `x11-color` macros with monochrome pass-throughs (`'black` / `"dimgray"`).
+- `galuppi_son5_01` bar 9: changed `\grace { <g b>4( }` → `\grace { \scaleDurations 1/2 <g b>4( }` to preserve the printed quarter-grace glyph while eliminating a LilyPond MIDI RH/LH +39-tick desync that previously broke volta unfolding and dropped 29/41 ornaments (now 2,172 notes, 82/82 linked ornaments, 0 issues).
+- Transparency notes (all compositions are globally public domain; zero editorial fingerings/commentary in the NBA/Opera Omnia/Benvenuti/Muzgiz files noted below): `bach_bwv925/927/930` cite *NBA Serie V, Band 5 (Wolfgang Plath, 1962)*; `sweelinck_swwv258` cites *Opera Omnia (Amsterdam, 1968)*; `galuppi_son5_01..03` cite *Giacomo Benvenuti (d. 1943)*; `glinka_nocturne` cites *Muzgiz Vol. 6 (1958)*; `bach_bwv998`, `buxtehude_buxwv225`, and `cpe_bach_h220` cite *Les Éditions Outremontaises*. Upstream fingerings remain in `cpe_bach_h220` and `busoni_bv289_01`.
+- Strict check report: `artifacts/repertoire/open-scores-gems-nc/checks-strict.jsonl` (`29/29` parsed, `0` errors, `0` ornament issues, `40,500` total notes, `271` ornaments, `29` unique `pitchHash` / `eventHash`, `0` collisions against existing catalog hashes).
