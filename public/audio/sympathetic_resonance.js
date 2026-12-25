@@ -34,6 +34,16 @@ function pianoPartialFreq(midi, harmonic = 1) {
   return f0 * harmonic * Math.sqrt(1.0 + B * harmonic * harmonic);
 }
 
+function registerDamperTau(midi) {
+  const u = Math.max(0, Math.min(1, (midi - 21) / (UNDAMPED_TREBLE_MIDI - 1 - 21)));
+  return 0.165 * Math.pow(0.164, Math.pow(u, 1.15));
+}
+
+function openStringDecayTau(midi) {
+  const u = Math.max(0, Math.min(1, (midi - 21) / 87));
+  return 6.8 * Math.pow(0.22, u);
+}
+
 class SympatheticResonanceProcessor extends AudioWorkletProcessor {
   constructor(options) {
     super();
@@ -54,13 +64,21 @@ class SympatheticResonanceProcessor extends AudioWorkletProcessor {
     this.bloomUpCoeff = 0.0028 * srScale;
     this.bloomDownCoeff = 0.00075 * srScale;
     this.stealDecay = Math.exp(-1.0 / (0.0022 * sr));
+    this.keyOpenTau = new Float32Array(128);
+    this.keyDampTau = new Float32Array(128);
+    for (let m = 0; m < 128; m++) {
+      this.keyOpenTau[m] = openStringDecayTau(m);
+      this.keyDampTau[m] = registerDamperTau(m);
+    }
 
     this.heldKeys = new Uint8Array(128);
     this.pedaledKeys = new Uint8Array(128);
     this.stringEnergy = new Float32Array(128);
+    this.noteOnSample = new Float64Array(128).fill(-1e9);
     this.heldCount = 0;
     this.undampedCount = 0;
     this.pedalDown = false;
+    this.pedalDepth = 0;
     this.samplePos = 0;
 
     this.scheduled = [];
@@ -79,6 +97,8 @@ class SympatheticResonanceProcessor extends AudioWorkletProcessor {
         a1: 0,
         a2: 0,
         g: 0,
+        tauOpen: 1.2,
+        tauDamp: 0.065,
         rOpen: 0.9995,
         rDamp: defaultDamp,
         cosW: 0,
@@ -115,7 +135,7 @@ class SympatheticResonanceProcessor extends AudioWorkletProcessor {
       } else if (msg.type === 'noteOff') {
         this.handleNoteOff(msg.midi | 0);
       } else if (msg.type === 'pedal') {
-        this.handlePedal(Boolean(msg.down));
+        this.handlePedalDepth(typeof msg.depth === 'number' ? msg.depth : msg.down ? 1 : 0);
       } else if (msg.type === 'reset') {
         this.resetState();
       } else if (msg.type === 'scheduleEvents' && Array.isArray(msg.events)) {
@@ -130,9 +150,11 @@ class SympatheticResonanceProcessor extends AudioWorkletProcessor {
     this.heldKeys.fill(0);
     this.pedaledKeys.fill(0);
     this.stringEnergy.fill(0);
+    this.noteOnSample.fill(-1e9);
     this.heldCount = 0;
     this.undampedCount = 0;
     this.pedalDown = false;
+    this.pedalDepth = 0;
     this.samplePos = 0;
     this.scheduled = [];
     this.schedIdx = 0;
@@ -159,10 +181,45 @@ class SympatheticResonanceProcessor extends AudioWorkletProcessor {
     }
   }
 
+  registerOpenness(midi, depth = this.pedalDepth) {
+    if (midi >= UNDAMPED_TREBLE_MIDI || this.heldKeys[midi]) return 1.0;
+    if (depth <= 0.02) return 0.0;
+    if (depth >= 0.94) return 1.0;
+    const u = Math.max(0, Math.min(1, (midi - 21) / (UNDAMPED_TREBLE_MIDI - 1 - 21)));
+    const floor = 0.10 + 0.28 * u;
+    if (depth <= floor) return 0.0;
+    return Math.max(0, Math.min(1, (depth - floor) / (0.94 - floor)));
+  }
+
+  applySlotOpenness(s, open) {
+    if (open >= 0.99) {
+      s.damped = false;
+      const r = s.rOpen;
+      s.a1 = 2.0 * r * s.cosW;
+      s.a2 = -(r * r);
+      s.g = (1.0 - r) * s.sinW * (1.24 * s.amp);
+      return;
+    }
+    if (open <= 0.04) {
+      s.damped = true;
+      const r = s.rDamp;
+      s.a1 = 2.0 * r * s.cosW;
+      s.a2 = -(r * r);
+      s.g = 0;
+      return;
+    }
+    s.damped = false;
+    const tauEff = s.tauDamp * Math.pow(Math.max(1.01, s.tauOpen / s.tauDamp), open);
+    const r = Math.min(0.99988, Math.exp(-1.0 / (tauEff * this.sr)));
+    s.a1 = 2.0 * r * s.cosW;
+    s.a2 = -(r * r);
+    s.g = (1.0 - r) * s.sinW * (1.24 * s.amp * open);
+  }
+
   recomputeUndampedCount() {
     let count = 0;
     for (let m = 21; m <= 108; m++) {
-      if (this.heldKeys[m] || this.pedaledKeys[m]) count++;
+      if (this.heldKeys[m] || (this.pedaledKeys[m] && this.registerOpenness(m) > 0.15)) count++;
     }
     this.undampedCount = count;
   }
@@ -198,10 +255,10 @@ class SympatheticResonanceProcessor extends AudioWorkletProcessor {
 
     const w = (2.0 * Math.PI * targetFreq) / this.sr;
     const pitchNorm = Math.max(0, Math.min(1, (ownerMidi - 21) / 87));
-    const tauOpen = (1.85 - 1.23 * pitchNorm) * decayScale;
-    const rOpen = Math.min(0.99988, Math.exp(-1.0 / (Math.max(0.28, tauOpen) * this.sr)));
-    const tauDamp = 0.145 - 0.118 * pitchNorm;
-    const rDamp = Math.exp(-1.0 / (Math.max(0.022, tauDamp) * this.sr));
+    const tauOpen = Math.max(0.28, (1.85 - 1.23 * pitchNorm) * decayScale);
+    const rOpen = Math.min(0.99988, Math.exp(-1.0 / (tauOpen * this.sr)));
+    const tauDamp = Math.max(0.022, this.keyDampTau[ownerMidi] ?? 0.065);
+    const rDamp = Math.exp(-1.0 / (tauDamp * this.sr));
 
     const isReuse = slot.active && slot.midi === ownerMidi && Math.abs(slot.freq - targetFreq) < 1.8;
     if (!isReuse && slot.active) {
@@ -214,14 +271,12 @@ class SympatheticResonanceProcessor extends AudioWorkletProcessor {
     slot.freq = targetFreq;
     slot.cosW = Math.cos(w);
     slot.sinW = Math.sin(w);
+    slot.tauOpen = tauOpen;
+    slot.tauDamp = tauDamp;
     slot.rOpen = rOpen;
     slot.rDamp = rDamp;
-    slot.damped = false;
     slot.amp = Math.min(1.0, isReuse ? Math.max(slot.amp, strength) : strength);
     slot.age = ++this.tickCounter;
-    slot.a1 = 2.0 * rOpen * slot.cosW;
-    slot.a2 = -(rOpen * rOpen);
-    slot.g = (1.0 - rOpen) * slot.sinW * (1.24 * slot.amp);
 
     if (!isReuse) {
       slot.y1 = 0;
@@ -232,40 +287,55 @@ class SympatheticResonanceProcessor extends AudioWorkletProcessor {
     const angle = (pan + 1.0) * 0.25 * Math.PI;
     slot.panL = Math.cos(angle);
     slot.panR = Math.sin(angle);
+    this.applySlotOpenness(slot, this.registerOpenness(ownerMidi));
   }
 
   dampKeySlots(midi) {
+    const open = this.registerOpenness(midi);
     for (let i = 0; i < this.maxSlots; i++) {
       const s = this.slots[i];
-      if (s.active && s.midi === midi && !s.damped) {
-        s.damped = true;
-        const r = s.rDamp;
-        s.a1 = 2.0 * r * s.cosW;
-        s.a2 = -(r * r);
-        s.g = 0;
+      if (s.active && s.midi === midi) {
+        this.applySlotOpenness(s, open);
       }
     }
   }
 
   handleNoteOn(midi, vel) {
     if (midi < 21 || midi > 108) return;
-    const wasUndamped = this.heldKeys[midi] === 1 || this.pedaledKeys[midi] === 1;
+    const dt = (this.samplePos - this.noteOnSample[midi]) / this.sr;
+    const isReStrike = dt > 0.005 && dt < 0.45 && this.stringEnergy[midi] > 0.14;
+    if (isReStrike) {
+      for (let i = 0; i < this.maxSlots; i++) {
+        const s = this.slots[i];
+        if (s.active && s.midi === midi) {
+          this.stealTailL += s.y1 * 0.55 * s.panL;
+          this.stealTailR += s.y1 * 0.55 * s.panR;
+          s.y1 *= 0.45;
+          s.y2 *= 0.45;
+        }
+      }
+    }
+
+    const wasUndamped = this.heldKeys[midi] === 1 || (this.pedaledKeys[midi] === 1 && this.registerOpenness(midi) > 0.15);
     if (!this.heldKeys[midi]) {
       this.heldKeys[midi] = 1;
       this.heldCount++;
     }
-    if (this.pedalDown || midi >= UNDAMPED_TREBLE_MIDI) {
+    if (this.pedalDepth >= 0.16 || midi >= UNDAMPED_TREBLE_MIDI) {
       this.pedaledKeys[midi] = 1;
     }
     if (!wasUndamped) this.undampedCount++;
 
     const velFactor = Math.max(0.16, Math.min(1.0, vel / 108));
-    this.stringEnergy[midi] = Math.max(this.stringEnergy[midi], velFactor);
+    this.stringEnergy[midi] = Math.max(this.stringEnergy[midi] * (isReStrike ? 0.5 : 1.0), velFactor);
+    this.noteOnSample[midi] = this.samplePos;
+    this.dampKeySlots(midi);
 
     let coupledCount = 0;
     for (let u = 21; u <= 108; u++) {
       if (u === midi) continue;
-      if (!this.heldKeys[u] && !this.pedaledKeys[u]) continue;
+      const openU = this.heldKeys[u] ? 1.0 : this.pedaledKeys[u] ? this.registerOpenness(u) : 0.0;
+      if (openU < 0.18) continue;
       const weight = SYMPATHETIC_INTERVALS.get(Math.abs(u - midi));
       if (!weight) continue;
       const sharedFreq = u > midi ? pianoPartialFreq(u, 1) : pianoPartialFreq(midi, 1);
@@ -277,19 +347,19 @@ class SympatheticResonanceProcessor extends AudioWorkletProcessor {
       if (++coupledCount >= 8) break;
     }
 
-    if (this.pedalDown || this.undampedCount >= 2) {
-      const pedBoost = this.pedalDown ? 1.0 : 0.58;
+    const harpOpen = Math.max(this.pedalDepth, this.undampedCount >= 2 ? 0.58 : 0);
+    if (harpOpen >= 0.22) {
       if (midi + 12 <= 104) {
-        this.allocateSlot(midi, pianoPartialFreq(midi, 2), 0.54 * velFactor * pedBoost);
+        this.allocateSlot(midi, pianoPartialFreq(midi, 2), 0.54 * velFactor * harpOpen);
       }
       if (midi + 19 <= 106 && midi >= 31) {
-        this.allocateSlot(midi, pianoPartialFreq(midi, 3), 0.34 * velFactor * pedBoost, 0.92);
+        this.allocateSlot(midi, pianoPartialFreq(midi, 3), 0.34 * velFactor * harpOpen, 0.92);
       }
       if (midi - 12 >= 24 && midi <= 78) {
-        this.allocateSlot(midi - 12, pianoPartialFreq(midi, 1), 0.42 * velFactor * pedBoost);
+        this.allocateSlot(midi - 12, pianoPartialFreq(midi, 1), 0.42 * velFactor * harpOpen);
       }
-      if (this.pedalDown && midi >= 60 && midi <= 92) {
-        this.allocateSlot(midi, pianoPartialFreq(midi, 2), 0.30 * velFactor, 0.72);
+      if (this.pedalDepth >= 0.35 && midi >= 60 && midi <= 92) {
+        this.allocateSlot(midi, pianoPartialFreq(midi, 2), 0.30 * velFactor * this.pedalDepth, 0.72);
       }
     }
   }
@@ -304,49 +374,50 @@ class SympatheticResonanceProcessor extends AudioWorkletProcessor {
       this.pedaledKeys[midi] = 1;
       return;
     }
-    if (this.pedalDown) {
-      this.pedaledKeys[midi] = 1;
-      return;
-    }
-    if (this.pedaledKeys[midi]) this.pedaledKeys[midi] = 0;
-    this.stringEnergy[midi] *= 0.2;
+    this.pedaledKeys[midi] = 1;
     this.dampKeySlots(midi);
     this.recomputeUndampedCount();
   }
 
-  handlePedal(down) {
-    const wasDown = this.pedalDown;
-    this.pedalDown = down;
-    if (down && !wasDown) {
+  handlePedalDepth(depthIn) {
+    const depth = Math.max(0, Math.min(1, depthIn));
+    const prevDepth = this.pedalDepth;
+    this.pedalDepth = depth;
+    this.pedalDown = depth >= 0.42;
+
+    if (depth > prevDepth + 0.04) {
       let bloomed = 0;
       for (let m = 21; m <= 108; m++) {
+        const open = this.registerOpenness(m, depth);
+        if (open < 0.20) continue;
         if (this.heldKeys[m]) {
           this.pedaledKeys[m] = 1;
           const e = Math.max(0.25, this.stringEnergy[m]);
-          if (m + 12 <= 104 && bloomed < 5) {
-            this.allocateSlot(m, pianoPartialFreq(m, 2), 0.38 * e);
+          if (m + 12 <= 104 && bloomed < 5 && prevDepth < 0.35 && depth >= 0.42) {
+            this.allocateSlot(m, pianoPartialFreq(m, 2), 0.36 * e * depth);
             bloomed++;
+          }
+        } else if (this.stringEnergy[m] >= 0.16) {
+          this.pedaledKeys[m] = 1;
+        }
+      }
+      for (let i = 0; i < this.maxSlots; i++) {
+        const s = this.slots[i];
+        if (s.active && s.midi >= 21 && s.midi < UNDAMPED_TREBLE_MIDI && !this.heldKeys[s.midi]) {
+          if (this.pedaledKeys[s.midi] || this.stringEnergy[s.midi] >= 0.16) {
+            this.applySlotOpenness(s, this.registerOpenness(s.midi, depth));
           }
         }
       }
       this.recomputeUndampedCount();
       return;
     }
-    if (!down) {
-      for (let m = 21; m < UNDAMPED_TREBLE_MIDI; m++) {
-        if (this.pedaledKeys[m] && !this.heldKeys[m]) {
-          this.pedaledKeys[m] = 0;
-          this.stringEnergy[m] = 0;
-        }
-      }
+
+    if (depth < prevDepth - 0.02) {
       for (let i = 0; i < this.maxSlots; i++) {
         const s = this.slots[i];
-        if (s.active && !s.damped && s.midi >= 21 && s.midi < UNDAMPED_TREBLE_MIDI && !this.heldKeys[s.midi]) {
-          s.damped = true;
-          const r = s.rDamp;
-          s.a1 = 2.0 * r * s.cosW;
-          s.a2 = -(r * r);
-          s.g = 0;
+        if (s.active && s.midi >= 21 && s.midi < UNDAMPED_TREBLE_MIDI && !this.heldKeys[s.midi]) {
+          this.applySlotOpenness(s, this.registerOpenness(s.midi, depth));
         }
       }
       this.recomputeUndampedCount();
@@ -367,22 +438,46 @@ class SympatheticResonanceProcessor extends AudioWorkletProcessor {
       const ev = this.scheduled[this.schedIdx++];
       if (ev.type === 'noteOn') this.handleNoteOn(ev.midi, ev.vel);
       else if (ev.type === 'noteOff') this.handleNoteOff(ev.midi);
-      else if (ev.type === 'pedal') this.handlePedal(ev.down);
+      else if (ev.type === 'pedal') this.handlePedalDepth(typeof ev.depth === 'number' ? ev.depth : ev.down ? 1 : 0);
     }
     this.samplePos = blockEnd;
 
-    const blockDecay = Math.exp(-n / (3.2 * this.sr));
+    const dtBlock = n / this.sr;
+    let clearedAny = false;
     for (let m = 21; m <= 108; m++) {
-      if (this.stringEnergy[m] > 1e-3) this.stringEnergy[m] *= blockDecay;
-      else this.stringEnergy[m] = 0;
+      const e = this.stringEnergy[m];
+      if (e <= 1e-3) {
+        if (e !== 0) this.stringEnergy[m] = 0;
+        if (!this.heldKeys[m] && m < UNDAMPED_TREBLE_MIDI && this.pedaledKeys[m]) {
+          this.pedaledKeys[m] = 0;
+          clearedAny = true;
+        }
+        continue;
+      }
+      const open = this.registerOpenness(m);
+      const tauOpen = this.keyOpenTau[m];
+      const tauDamp = this.keyDampTau[m];
+      const tau = open >= 0.99 ? tauOpen : open <= 0.04 ? tauDamp : tauDamp * Math.pow(tauOpen / tauDamp, open);
+      const nextE = e * Math.exp(-dtBlock / tau);
+      if (nextE < 0.04 && !this.heldKeys[m] && m < UNDAMPED_TREBLE_MIDI && open < 0.12) {
+        this.stringEnergy[m] = 0;
+        if (this.pedaledKeys[m]) {
+          this.pedaledKeys[m] = 0;
+          clearedAny = true;
+        }
+      } else {
+        this.stringEnergy[m] = nextE;
+      }
     }
+    if (clearedAny) this.recomputeUndampedCount();
 
     const inL = input && input[0] ? input[0] : null;
     const inR = input && input[1] ? input[1] : inL;
 
-    const targetBloom = this.pedalDown
-      ? 0.92 + Math.min(0.18, this.undampedCount * 0.025)
-      : Math.min(0.55, this.heldCount * 0.11);
+    const targetBloom =
+      0.92 * this.pedalDepth +
+      Math.min(0.18, this.undampedCount * 0.025) * this.pedalDepth +
+      (1.0 - this.pedalDepth) * Math.min(0.55, this.heldCount * 0.11);
     const bloomCoeff = targetBloom > this.bloomEnv ? this.bloomUpCoeff : this.bloomDownCoeff;
 
     let activeCount = 0;

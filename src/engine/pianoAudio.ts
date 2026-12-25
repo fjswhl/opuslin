@@ -2,10 +2,13 @@ import { isCompactAudioDevice, playbackContext } from './playbackContext';
 import { loadKeyBank, type KeyBank } from './keyBank';
 import { finishStart } from '../store/playbackMetrics';
 import {
+  extractPedalDepthEvents,
   pianoChannel,
   releaseCC,
   SOFT_REPEAT_CHANNELS,
+  type PedalDepthEvent,
 } from './performance/playback';
+import type { Pedal } from './performance/types';
 import { LocalizedError, t, message, type DisplayText } from '../i18n';
 import { Midi } from '@tonejs/midi';
 import { releaseUrl, soundfonts } from './assetRelease';
@@ -93,18 +96,15 @@ export interface PianoPresetSpec {
   multiChannel?: boolean;
 }
 
-interface PedalEvent {
-  time: number;
-  down: boolean;
-}
+type PedalEvent = PedalDepthEvent;
 
 /**
- * Derives damper-pedal down/up transitions from pedal-extended notes so
- * SympatheticResonanceProcessor opens its undamped string halo accurately
- * during both live playback and offline WAV rendering.
+ * Derives damper-pedal depth transitions from pedal-extended notes as a fallback when
+ * raw CC64 events are not provided. When raw CC64 events exist, `resolvePedalEvents`
+ * forwards their exact continuous depth (`0..1`) directly.
  */
 function derivePedalEvents(notes: SimpleNote[]): PedalEvent[] {
-  const spans: Array<[number, number]> = [];
+  const spans: Array<[number, number, number]> = [];
   for (const n of notes) {
     if (n.ch === 9) continue;
     const extended = n.keyDuration !== undefined && n.d > n.keyDuration + 0.03;
@@ -112,24 +112,31 @@ function derivePedalEvents(notes: SimpleNote[]): PedalEvent[] {
     if (!extended && !partial) continue;
     const start = Math.max(0, n.s + (n.keyDuration ?? 0.03));
     const end = n.s + Math.max(0.06, n.d);
-    if (end > start + 0.02) spans.push([start, end]);
+    const depth = partial ? Math.max(0.45, Math.min(1, n.pedalRelease!)) : 1.0;
+    if (end > start + 0.02) spans.push([start, end, depth]);
   }
   if (!spans.length) return [];
   spans.sort((a, b) => a[0] - b[0]);
-  const merged: Array<[number, number]> = [spans[0]];
+  const merged: Array<[number, number, number]> = [spans[0]];
   for (let i = 1; i < spans.length; i++) {
     const prev = merged[merged.length - 1];
     if (spans[i][0] <= prev[1] + 0.06) {
       if (spans[i][1] > prev[1]) prev[1] = spans[i][1];
+      if (spans[i][2] > prev[2]) prev[2] = spans[i][2];
     } else {
       merged.push(spans[i]);
     }
   }
   const events: PedalEvent[] = [];
-  for (const [start, end] of merged) {
-    events.push({ time: start, down: true }, { time: end, down: false });
+  for (const [start, end, depth] of merged) {
+    events.push({ time: start, down: depth >= 0.42, depth }, { time: end, down: false, depth: 0 });
   }
   return events;
+}
+
+function resolvePedalEvents(notes: SimpleNote[], pedals?: readonly Pedal[]): PedalEvent[] {
+  const continuous = extractPedalDepthEvents(pedals);
+  return continuous.length ? continuous : derivePedalEvents(notes);
 }
 
 export interface HallIrSpec {
@@ -1077,9 +1084,9 @@ export class StudioGrandPianoPlayer {
   // =========================================================================
   // Transport & Live Playback
   // =========================================================================
-  setTrack(notes: SimpleNote[], duration: number) {
+  setTrack(notes: SimpleNote[], duration: number, pedals?: readonly Pedal[]) {
     this.notes = notes;
-    this.pedalEvents = derivePedalEvents(notes);
+    this.pedalEvents = resolvePedalEvents(notes, pedals);
     this.duration = duration;
     if (this.offsetSec > duration) this.offsetSec = 0;
     this.syncedTrackRef = null;
@@ -1091,12 +1098,18 @@ export class StudioGrandPianoPlayer {
    * Mode 6 Live Streaming Hot-Update:
    * Replace future notes beyond the current playhead cleanly WITHOUT stopping playback!
    */
-  hotReplaceNotes(notes: SimpleNote[], duration: number, warp?: (seconds: number) => number, silentBeforeSec?: number) {
+  hotReplaceNotes(
+    notes: SimpleNote[],
+    duration: number,
+    warp?: (seconds: number) => number,
+    silentBeforeSec?: number,
+    pedals?: readonly Pedal[],
+  ) {
     const sameLength = notes.length === this.notes.length;
     const curSec = this.getCurrentTime();
     const warpedSec = warp ? Math.min(duration, warp(curSec)) : undefined;
     this.notes = notes;
-    this.pedalEvents = derivePedalEvents(notes);
+    this.pedalEvents = resolvePedalEvents(notes, pedals);
     this.duration = duration;
     this.syncedTrackRef = this.synthWorker ? notes : null;
 
@@ -1434,7 +1447,7 @@ export class StudioGrandPianoPlayer {
         numberOfOutputs: 1,
         outputChannelCount: [2],
       });
-      const events: Array<{ frame: number; type: 'noteOn' | 'noteOff' | 'pedal'; midi?: number; vel?: number; down?: boolean }> = [];
+      const events: Array<{ frame: number; type: 'noteOn' | 'noteOff' | 'pedal'; midi?: number; vel?: number; down?: boolean; depth?: number }> = [];
       for (const n of notes) {
         if (n.ch === 9) continue;
         const tOn = n.s + leadIn;
@@ -1442,8 +1455,9 @@ export class StudioGrandPianoPlayer {
         events.push({ frame: Math.round(tOn * sr), type: 'noteOn', midi: n.p, vel: n.v });
         events.push({ frame: Math.round(tOff * sr), type: 'noteOff', midi: n.p, vel: 0 });
       }
-      for (const pev of derivePedalEvents(notes)) {
-        events.push({ frame: Math.round((pev.time + leadIn) * sr), type: 'pedal', down: pev.down });
+      const offPedals = notes === this.notes && this.pedalEvents.length ? this.pedalEvents : derivePedalEvents(notes);
+      for (const pev of offPedals) {
+        events.push({ frame: Math.round((pev.time + leadIn) * sr), type: 'pedal', down: pev.down, depth: pev.depth });
       }
       events.sort((a, b) => a.frame - b.frame);
       offSymp.port.postMessage({ type: 'scheduleEvents', events });

@@ -202,7 +202,7 @@ export interface StudioState {
   patchActivePerformance: (performance: Performance, readyNotes?: number) => void;
   selectTake: (id: string, fromSec?: number) => void;
   selectTrack: (track: TrackKey, fromSec?: number) => void;
-  getActiveTrackData: () => { notes: SimpleNote[]; duration: number };
+  getActiveTrackData: () => { notes: SimpleNote[]; duration: number; pedals?: Pedal[] };
 
   togglePlay: () => void;
   playFrom: (sec: number) => void;
@@ -254,6 +254,7 @@ export const useStudioStore = create<StudioState>((set, get) => {
       const attacks = rendered
         ? ornamentAttacks(tracks.flat().sort((a,b) => a.s-b.s || a.p-b.p), ornaments)
         : undefined;
+      const midiPedals: Pedal[] = [];
       const notes = midi.tracks
         .flatMap((track, index) => {
           const ch = track.channel;
@@ -282,12 +283,14 @@ export const useStudioStore = create<StudioState>((set, get) => {
                     value: Math.round(cc.value * 127),
                   })),
                 ];
+          if (!isMultiInstrument && pedal.length) midiPedals.push(...pedal);
           const continuous =
             track.name === takeModelNames.rubato ||
             (piece && !piece.midiNotation);
           return withSustain(strikes, pedal, continuous);
         })
         .sort((a, b) => a.s - b.s);
+      midiPedals.sort((a, b) => a.time - b.time);
       const bytes = !rendered && input instanceof Uint8Array ? input : scoreMidiBytes(rendered ?? midi);
       if (!notes.length) throw new LocalizedError("无法打开这份演奏 MIDI。");
       const duration = notes.reduce((end, n) => Math.max(end, n.s + n.d), 0);
@@ -339,6 +342,7 @@ export const useStudioStore = create<StudioState>((set, get) => {
         seed: 0,
         scoreClock: notation?.clock,
         finalMidi: bytes,
+        midi: midiPedals.length ? { raw: notes, restored: notes, pedals: midiPedals } : undefined,
         rawNotes: notes,
         rawDuration: duration,
         restoredNotes: notes,
@@ -346,7 +350,7 @@ export const useStudioStore = create<StudioState>((set, get) => {
         arpeggios: [],
       };
       pianoPlayer.stop(true);
-      pianoPlayer.setTrack(take.restoredNotes, take.restoredDuration);
+      pianoPlayer.setTrack(take.restoredNotes, take.restoredDuration, take.midi?.pedals);
       pianoPlayer.seek(0);
       const lastTick = midi.tracks.reduce((last, track) => Math.max(last, track.notes.at(-1)?.ticks ?? 0), 0);
       set({
@@ -409,6 +413,7 @@ export const useStudioStore = create<StudioState>((set, get) => {
               rendered.restoredDuration,
               undefined,
               pianoPlayer.getCurrentTime() + 0.5,
+              rendered.midi?.pedals,
             );
           }
         });
@@ -442,7 +447,7 @@ export const useStudioStore = create<StudioState>((set, get) => {
         };
         const take = saved.takes.find(item => item.id === saved.activeTakeId)!;
         pianoPlayer.stop(true);
-        pianoPlayer.setTrack(take.restoredNotes, take.restoredDuration);
+        pianoPlayer.setTrack(take.restoredNotes, take.restoredDuration, take.midi?.pedals);
         pianoPlayer.seek(0);
         set({
           pieceId: saved.pieceId,
@@ -516,9 +521,9 @@ export const useStudioStore = create<StudioState>((set, get) => {
       set({ takes: st.takes.map(t=>t===tk ? {...tk,...rendered} : t) });
       if (st.activeTrack === 'score') get().selectTrack('final_restored');
       else {
-        const {notes,duration}=get().getActiveTrackData();
+        const {notes,duration,pedals}=get().getActiveTrackData();
         const warp = timeChange(tk.virtuoso.original.tempo, style, tk.virtuoso.style);
-        pianoPlayer.hotReplaceNotes(notes, duration, warp);
+        pianoPlayer.hotReplaceNotes(notes, duration, warp, undefined, pedals);
       }
     },
     patchActivePerformance: (performance, safePrefixNotes) => {
@@ -533,7 +538,13 @@ export const useStudioStore = create<StudioState>((set, get) => {
           safePrefixNotes !== undefined && safePrefixNotes > 0
             ? performance.notes[Math.min(performance.notes.length - 1, safePrefixNotes)]?.s
             : undefined;
-        pianoPlayer.hotReplaceNotes(rendered.restoredNotes, rendered.restoredDuration, undefined, safeSec);
+        pianoPlayer.hotReplaceNotes(
+          rendered.restoredNotes,
+          rendered.restoredDuration,
+          undefined,
+          safeSec,
+          rendered.midi?.pedals,
+        );
       }
       const commitTake = () => {
         startTransition(() => {
@@ -606,7 +617,7 @@ export const useStudioStore = create<StudioState>((set, get) => {
           v, st.ornaments, tk.virtuoso.style);
         set({ takes: st.takes.map(t => t === tk ? { ...tk, ...rendered } : t) });
         if (st.activeTrack === 'final_restored')
-          pianoPlayer.hotReplaceNotes(rendered.restoredNotes, rendered.restoredDuration);
+          pianoPlayer.hotReplaceNotes(rendered.restoredNotes, rendered.restoredDuration, undefined, undefined, rendered.midi?.pedals);
         return;
       }
       const t0 = performance.now();
@@ -633,7 +644,7 @@ export const useStudioStore = create<StudioState>((set, get) => {
       if (st.activeTrack === 'final_restored') {
         const cur = pianoPlayer.getCurrentTime();
         const wasPlaying = pianoPlayer.isPlaying;
-        pianoPlayer.setTrack(restored, length);
+        pianoPlayer.setTrack(restored, length, tk.midi?.pedals);
         if (wasPlaying) void pianoPlayer.play(cur, () => set({ isPlaying: false }));
       }
     },
@@ -725,9 +736,9 @@ export const useStudioStore = create<StudioState>((set, get) => {
       const st = get();
       const tk = st.takes.find((t) => t.id === st.activeTakeId) ?? st.takes[0];
       if (st.activeTrack === 'score' || !tk) {
-        return { notes: st.scoreNotes, duration: st.scoreDuration };
+        return { notes: st.scoreNotes, duration: st.scoreDuration, pedals: undefined as Pedal[] | undefined };
       }
-      return { notes: tk.restoredNotes, duration: tk.restoredDuration };
+      return { notes: tk.restoredNotes, duration: tk.restoredDuration, pedals: tk.midi?.pedals };
     },
 
     selectTake: (id, fromSec) => {
@@ -750,7 +761,7 @@ export const useStudioStore = create<StudioState>((set, get) => {
       if (wasPlaying) pianoPlayer.pause();
       set({ activeTrack: track });
       const tr = get().getActiveTrackData();
-      pianoPlayer.setTrack(tr.notes, tr.duration);
+      pianoPlayer.setTrack(tr.notes, tr.duration, tr.pedals);
       const clamped = Math.min(curT, tr.duration);
       pianoPlayer.seek(clamped);
       if (wasPlaying) {
@@ -921,7 +932,7 @@ export const useStudioStore = create<StudioState>((set, get) => {
                     activeTrack: 'final_restored',
                     streamingReady: true,
                   });
-                  pianoPlayer.setTrack(take0.restoredNotes, take0.restoredDuration);
+                  pianoPlayer.setTrack(take0.restoredNotes, take0.restoredDuration, take0.midi?.pedals);
                   pianoPlayer.seek(0);
                 } else if (get().activeTakeId === streamedTakeId) {
                   get().patchActivePerformance(partialPerf, readyNotes);
@@ -986,9 +997,15 @@ export const useStudioStore = create<StudioState>((set, get) => {
         if (preserveStreamPos) {
           const finalSafeIdx = Math.max(0, takes[0].restoredNotes.length - 1024);
           const finalSafeSec = takes[0].restoredNotes[finalSafeIdx]?.s;
-          pianoPlayer.hotReplaceNotes(takes[0].restoredNotes, takes[0].restoredDuration, undefined, finalSafeSec);
+          pianoPlayer.hotReplaceNotes(
+            takes[0].restoredNotes,
+            takes[0].restoredDuration,
+            undefined,
+            finalSafeSec,
+            takes[0].midi?.pedals,
+          );
         } else {
-          pianoPlayer.setTrack(takes[0].restoredNotes, takes[0].restoredDuration);
+          pianoPlayer.setTrack(takes[0].restoredNotes, takes[0].restoredDuration, takes[0].midi?.pedals);
           pianoPlayer.seek(0);
         }
         trackPerformanceGenerated({

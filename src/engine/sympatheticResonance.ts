@@ -1,4 +1,4 @@
-import { UNDAMPED_TREBLE_MIDI } from './performance/playback';
+import { registerDamperTau, UNDAMPED_TREBLE_MIDI } from './performance/playback';
 
 const MAX_SYMP_SLOTS = 36;
 
@@ -33,6 +33,15 @@ export function pianoPartialFreq(midi: number, harmonic = 1): number {
   return f0 * harmonic * Math.sqrt(1.0 + B * harmonic * harmonic);
 }
 
+/**
+ * Natural open-string vibrational decay time constant (seconds) used for duration-adaptive
+ * damper-felt release energy and re-pedal catch energy tracking.
+ */
+function openStringDecayTau(midi: number): number {
+  const u = Math.max(0, Math.min(1, (midi - 21) / 87));
+  return 6.8 * Math.pow(0.22, u); // bass ~6.8 s -> mid ~3.2 s -> treble ~1.5 s
+}
+
 interface SympSlot {
   active: boolean;
   midi: number;
@@ -42,6 +51,8 @@ interface SympSlot {
   a1: number;
   a2: number;
   g: number;
+  tauOpen: number;
+  tauDamp: number;
   rOpen: number;
   rDamp: number;
   cosW: number;
@@ -63,16 +74,21 @@ interface SoundboardLine {
 /**
  * Click-free Concert-Grand Sympathetic String, Duplex Scale & Spruce Soundboard Engine.
  *
- * Models four physical acoustic phenomena directly in stereo Float32 blocks without
+ * Models six physical acoustic phenomena directly in stereo Float32 blocks without
  * altering dry note phase or attack transients:
  *  1. True cross-string sympathetic resonance across BOTH finger-held AND pedal-sustained
  *     undamped strings (plus naturally undamped top treble F6-C8).
- *  2. Pitch-calibrated felt damper decay (thick copper bass ~145 ms -> crisp treble ~27 ms)
- *     and open-harp bloom when the sustain damper rail lifts.
- *  3. Subtle Steinway duplex-scale upper-treble overtone glow.
- *  4. Low-coloration spruce soundboard diffusion (115 Hz HP + warm wood LP + prime Householder
- *     lines) with gentle pianist-perspective bass-left / treble-right dispersion, plus linear
- *     Una Corda (CC67) velvet warmth and whisper-quiet damper-felt return micro-air.
+ *  2. Register-aware continuous half-pedaling & re-pedaling (catch-pedaling): bass strings
+ *     open earlier and survive rapid flutter-pedal clears (~60-110 ms) while treble strings
+ *     damp crisply (~27-45 ms).
+ *  3. Physical felt-hammer re-strike damping: re-striking an already-vibrating string smoothly
+ *     absorbs excess standing-wave energy over ~2.2 ms hammer contact time with zero clicks.
+ *  4. Duration-adaptive damper-felt release realism: releasing a freshly struck high-energy
+ *     string produces subtle warm low-mid damper-felt settle, while long-decayed notes release
+ *     silently.
+ *  5. Subtle Steinway duplex-scale upper-treble overtone glow.
+ *  6. Low-coloration spruce soundboard diffusion (115 Hz HP + warm wood LP + prime Householder
+ *     lines) with pianist-perspective stereo dispersion & linear Una Corda (CC67) velvet warmth.
  */
 export class SympatheticResonanceEngine {
   private readonly sr: number;
@@ -86,17 +102,20 @@ export class SympatheticResonanceEngine {
   private readonly stealDecay: number;
   private readonly feltDecay: number;
   private readonly ucLpAlpha: number;
+  private readonly keyOpenTau = new Float32Array(128);
+  private readonly keyDampTau = new Float32Array(128);
 
   private readonly heldKeys = new Uint8Array(128);
   private readonly pedaledKeys = new Uint8Array(128);
   private readonly stringEnergy = new Float32Array(128);
+  private readonly noteOnSample = new Float64Array(128).fill(-1e9);
   private readonly slots: SympSlot[] = [];
   private readonly activeSlots: SympSlot[];
   private readonly bodyLines: SoundboardLine[];
 
   private heldCount = 0;
   private undampedCount = 0;
-  private pedalDown = false;
+  private pedalDepth = 0;
   private tickCounter = 0;
   private bloomEnv = 0;
 
@@ -110,15 +129,21 @@ export class SympatheticResonanceEngine {
   private bodyHpL = 0;
   private bodyHpR = 0;
 
-  // Smooth continuity tail when stealing a ringing slot (zero 1-sample clicks)
+  // Smooth continuity tail when stealing or re-strike-damping a ringing slot (zero 1-sample clicks)
   private stealTailL = 0;
   private stealTailR = 0;
 
-  // Damper-felt return micro-air (~-42 dB) & Una Corda velvet warmth filter
+  // Duration-adaptive damper-felt return micro-air (~-38..-44 dB) & woody thump body + Una Corda velvet
   private feltEnv = 0;
   private feltLp1 = 0;
   private feltLp2 = 0;
   private feltSeed = 0x13579bdf;
+  private thumpEnv = 0;
+  private thumpY1 = 0;
+  private thumpY2 = 0;
+  private thumpA1 = 0;
+  private thumpA2 = 0;
+  private thumpG = 0;
   private sampleClock = 0;
   private lastKeyOffFeltSample = -100000;
   private unaCordaActive = 0;
@@ -139,9 +164,21 @@ export class SympatheticResonanceEngine {
     const srScale = Math.min(1, 44100 / this.sr);
     this.bloomUpCoeff = 0.0028 * srScale;
     this.bloomDownCoeff = 0.00075 * srScale;
-    this.stealDecay = Math.exp(-1.0 / (0.0022 * this.sr)); // ~2.2 ms click-free tail
+    this.stealDecay = Math.exp(-1.0 / (0.0022 * this.sr)); // ~2.2 ms click-free hammer/steal tail
     this.feltDecay = Math.exp(-1.0 / (0.028 * this.sr)); // ~28 ms wooden felt air
     this.ucLpAlpha = Math.min(0.65, (twoPi * 2100) / (this.sr + twoPi * 2100));
+
+    // Warm ~175 Hz wooden damper-felt settle resonator (unity-normalized peak gain, ~18 ms)
+    const wThump = (twoPi * 175) / this.sr;
+    const rThump = Math.exp(-1.0 / (0.018 * this.sr));
+    this.thumpA1 = 2.0 * rThump * Math.cos(wThump);
+    this.thumpA2 = -(rThump * rThump);
+    this.thumpG = (1.0 - rThump) * Math.sin(wThump) * 2.2;
+
+    for (let m = 0; m < 128; m++) {
+      this.keyOpenTau[m] = openStringDecayTau(m);
+      this.keyDampTau[m] = registerDamperTau(m);
+    }
 
     this.activeSlots = new Array<SympSlot>(this.maxSlots);
     const defaultDamp = Math.exp(-1.0 / (0.065 * this.sr));
@@ -155,6 +192,8 @@ export class SympatheticResonanceEngine {
         a1: 0,
         a2: 0,
         g: 0,
+        tauOpen: 1.2,
+        tauDamp: 0.065,
         rOpen: 0.9995,
         rDamp: defaultDamp,
         cosW: 0,
@@ -178,9 +217,10 @@ export class SympatheticResonanceEngine {
     this.heldKeys.fill(0);
     this.pedaledKeys.fill(0);
     this.stringEnergy.fill(0);
+    this.noteOnSample.fill(-1e9);
     this.heldCount = 0;
     this.undampedCount = 0;
-    this.pedalDown = false;
+    this.pedalDepth = 0;
     this.bloomEnv = 0;
     this.inputLpL = 0;
     this.inputLpR = 0;
@@ -193,6 +233,9 @@ export class SympatheticResonanceEngine {
     this.feltEnv = 0;
     this.feltLp1 = 0;
     this.feltLp2 = 0;
+    this.thumpEnv = 0;
+    this.thumpY1 = 0;
+    this.thumpY2 = 0;
     this.sampleClock = 0;
     this.lastKeyOffFeltSample = -100000;
     this.unaCordaActive = 0;
@@ -213,10 +256,51 @@ export class SympatheticResonanceEngine {
     }
   }
 
+  /**
+   * Returns continuous damper openness ∈ [0, 1] for `midi` at current `pedalDepth`:
+   * bass strings open earlier under partial pedal (floor ~0.12) while upper treble strings
+   * require deeper pedal travel (floor ~0.38) before lifting completely clear of the felt.
+   */
+  private registerOpenness(midi: number, depth = this.pedalDepth): number {
+    if (midi >= UNDAMPED_TREBLE_MIDI || this.heldKeys[midi]) return 1.0;
+    if (depth <= 0.02) return 0.0;
+    if (depth >= 0.94) return 1.0;
+    const u = Math.max(0, Math.min(1, (midi - 21) / (UNDAMPED_TREBLE_MIDI - 1 - 21)));
+    const floor = 0.10 + 0.28 * u;
+    if (depth <= floor) return 0.0;
+    return Math.max(0, Math.min(1, (depth - floor) / (0.94 - floor)));
+  }
+
+  private applySlotOpenness(s: SympSlot, open: number) {
+    if (open >= 0.99) {
+      s.damped = false;
+      const r = s.rOpen;
+      s.a1 = 2.0 * r * s.cosW;
+      s.a2 = -(r * r);
+      s.g = (1.0 - r) * s.sinW * (1.24 * s.amp);
+      return;
+    }
+    if (open <= 0.04) {
+      s.damped = true;
+      const r = s.rDamp;
+      s.a1 = 2.0 * r * s.cosW;
+      s.a2 = -(r * r);
+      s.g = 0;
+      return;
+    }
+    // Smooth continuous half-pedal pole interpolation in log-tau domain (zero clicks!)
+    s.damped = false;
+    const tauEff = s.tauDamp * Math.pow(Math.max(1.01, s.tauOpen / s.tauDamp), open);
+    const r = Math.min(0.99988, Math.exp(-1.0 / (tauEff * this.sr)));
+    s.a1 = 2.0 * r * s.cosW;
+    s.a2 = -(r * r);
+    s.g = (1.0 - r) * s.sinW * (1.24 * s.amp * open);
+  }
+
   private recomputeUndampedCount() {
     let count = 0;
     for (let m = 21; m <= 108; m++) {
-      if (this.heldKeys[m] || this.pedaledKeys[m]) count++;
+      if (this.heldKeys[m] || (this.pedaledKeys[m] && this.registerOpenness(m) > 0.15)) count++;
     }
     this.undampedCount = count;
   }
@@ -261,11 +345,11 @@ export class SympatheticResonanceEngine {
     const pitchNorm = Math.max(0, Math.min(1, (ownerMidi - 21) / 87));
     // Realistic modal pickup bandwidth & decay: bass ~1.85 s -> treble ~0.62 s
     // Wide enough (~0.2-0.5 Hz) to lock naturally onto real stretched piano trichord harmonics!
-    const tauOpen = (1.85 - 1.23 * pitchNorm) * decayScale;
-    const rOpen = Math.min(0.99988, Math.exp(-1.0 / (Math.max(0.28, tauOpen) * this.sr)));
-    // Pitch-calibrated physical felt damping: copper bass ~145 ms -> treble ~27 ms
-    const tauDamp = 0.145 - 0.118 * pitchNorm;
-    const rDamp = Math.exp(-1.0 / (Math.max(0.022, tauDamp) * this.sr));
+    const tauOpen = Math.max(0.28, (1.85 - 1.23 * pitchNorm) * decayScale);
+    const rOpen = Math.min(0.99988, Math.exp(-1.0 / (tauOpen * this.sr)));
+    // Pitch-calibrated physical felt damping: copper bass ~165 ms -> treble ~27 ms
+    const tauDamp = Math.max(0.022, this.keyDampTau[ownerMidi] ?? 0.065);
+    const rDamp = Math.exp(-1.0 / (tauDamp * this.sr));
 
     if (!isReuse && slot.active) {
       this.stealTailL += slot.y1 * slot.panL;
@@ -274,9 +358,10 @@ export class SympatheticResonanceEngine {
 
     slot.active = true;
     slot.midi = ownerMidi;
+    slot.tauOpen = tauOpen;
+    slot.tauDamp = tauDamp;
     slot.rOpen = rOpen;
     slot.rDamp = rDamp;
-    slot.damped = false;
     slot.amp = Math.min(1.0, isReuse ? Math.max(slot.amp, strength) : strength);
     slot.age = ++this.tickCounter;
     if (!isReuse) {
@@ -286,60 +371,76 @@ export class SympatheticResonanceEngine {
       slot.y1 = 0;
       slot.y2 = 0;
     }
-    slot.a1 = 2.0 * rOpen * slot.cosW;
-    slot.a2 = -(rOpen * rOpen);
-    // Normalized passive resonator gain: peak |H(w)| ~= 0.62 * amp (strictly stable, zero howl)
-    slot.g = (1.0 - rOpen) * slot.sinW * (1.24 * slot.amp);
 
     // Natural pianist-perspective stereo placement (bass left -> treble right)
     const pan = Math.max(-0.88, Math.min(0.88, (ownerMidi - 60) / 38));
     const angle = (pan + 1.0) * 0.25 * Math.PI;
     slot.panL = Math.cos(angle);
     slot.panR = Math.sin(angle);
+
+    this.applySlotOpenness(slot, this.registerOpenness(ownerMidi));
   }
 
   private dampKeySlots(midi: number) {
+    const open = this.registerOpenness(midi);
     for (let i = 0; i < this.maxSlots; i++) {
       const s = this.slots[i];
-      if (s.active && s.midi === midi && !s.damped) {
-        s.damped = true;
-        const r = s.rDamp;
-        s.a1 = 2.0 * r * s.cosW;
-        s.a2 = -(r * r);
-        s.g = 0;
+      if (s.active && s.midi === midi) {
+        this.applySlotOpenness(s, open);
       }
     }
   }
 
   noteOn(midi: number, vel: number, isUnaCorda = false) {
     if (midi < 21 || midi > 108) return;
-    const wasUndamped = this.heldKeys[midi] === 1 || this.pedaledKeys[midi] === 1;
+    const dtSinceStrike = (this.sampleClock - this.noteOnSample[midi]) / this.sr;
+    const isReStrike = dtSinceStrike > 0.005 && dtSinceStrike < 0.45 && this.stringEnergy[midi] > 0.14;
+
+    // Physical felt-hammer re-strike damping: when a hammer hits an already-vibrating string,
+    // its ~2.2 ms felt contact absorbs excess prior standing-wave energy cleanly without clicks!
+    if (isReStrike) {
+      for (let i = 0; i < this.maxSlots; i++) {
+        const s = this.slots[i];
+        if (s.active && s.midi === midi) {
+          const absorbed = s.y1 * 0.55;
+          this.stealTailL += absorbed * s.panL;
+          this.stealTailR += absorbed * s.panR;
+          s.y1 *= 0.45;
+          s.y2 *= 0.45;
+        }
+      }
+    }
+
+    const wasUndamped = this.heldKeys[midi] === 1 || (this.pedaledKeys[midi] === 1 && this.registerOpenness(midi) > 0.15);
     if (!this.heldKeys[midi]) {
       this.heldKeys[midi] = 1;
       this.heldCount++;
     }
-    if (this.pedalDown || midi >= UNDAMPED_TREBLE_MIDI) {
+    if (this.pedalDepth >= 0.16 || midi >= UNDAMPED_TREBLE_MIDI) {
       this.pedaledKeys[midi] = 1;
     }
     if (!wasUndamped) this.undampedCount++;
 
     const velFactor = Math.max(0.16, Math.min(1.0, vel / 108));
-    this.stringEnergy[midi] = Math.max(this.stringEnergy[midi], velFactor);
+    this.stringEnergy[midi] = Math.max(this.stringEnergy[midi] * (isReStrike ? 0.5 : 1.0), velFactor);
+    this.noteOnSample[midi] = this.sampleClock;
     if (isUnaCorda) this.unaCordaActive++;
 
-    // 1. Cross-string sympathetic coupling across ALL currently undamped strings
-    //    (both finger-held AND pedal-sustained strings — crucial for Chopin/Debussy!)
+    // Ensure any existing slots owned by this key immediately open as the finger holds the damper up
+    this.dampKeySlots(midi);
+
+    // 1. Cross-string sympathetic coupling across ALL currently open strings
+    //    (both finger-held AND register-open pedal-sustained strings — crucial for Chopin/Debussy!)
     let coupledCount = 0;
     for (let u = 21; u <= 108; u++) {
       if (u === midi) continue;
-      if (!this.heldKeys[u] && !this.pedaledKeys[u]) continue;
+      const openU = this.heldKeys[u] ? 1.0 : this.pedaledKeys[u] ? this.registerOpenness(u) : 0.0;
+      if (openU < 0.18) continue;
       const weight = SYMP_INTERVALS.get(Math.abs(u - midi));
       if (!weight) continue;
       const sharedFreq = u > midi ? pianoPartialFreq(u, 1) : pianoPartialFreq(midi, 1);
       const receiverBoost = this.heldKeys[u] ? 1.0 : 0.85;
       this.allocateSlot(u, sharedFreq, weight * velFactor * receiverBoost);
-      // When a bass string is open and a higher consonant note strikes, also wake the bass string's
-      // 2nd/3rd partial if matched so the low bridge blooms warmly!
       if (u < midi && midi - u === 12) {
         this.allocateSlot(u, pianoPartialFreq(u, 2), 0.72 * velFactor * receiverBoost, 1.0, true);
       }
@@ -347,20 +448,20 @@ export class SympatheticResonanceEngine {
     }
 
     // 2. Sustain-pedal open-harp overtones & Steinway Duplex Scale aliquot shimmer
-    if (this.pedalDown || this.undampedCount >= 2) {
-      const pedBoost = this.pedalDown ? 1.0 : 0.58;
+    const harpOpen = Math.max(this.pedalDepth, this.undampedCount >= 2 ? 0.58 : 0);
+    if (harpOpen >= 0.22) {
       if (midi + 12 <= 104) {
-        this.allocateSlot(midi, pianoPartialFreq(midi, 2), 0.54 * velFactor * pedBoost, 1.0, true);
+        this.allocateSlot(midi, pianoPartialFreq(midi, 2), 0.54 * velFactor * harpOpen, 1.0, true);
       }
       if (midi + 19 <= 106 && midi >= 31) {
-        this.allocateSlot(midi, pianoPartialFreq(midi, 3), 0.34 * velFactor * pedBoost, 0.92, true);
+        this.allocateSlot(midi, pianoPartialFreq(midi, 3), 0.34 * velFactor * harpOpen, 0.92, true);
       }
       if (midi - 12 >= 24 && midi <= 78) {
-        this.allocateSlot(midi - 12, pianoPartialFreq(midi, 1), 0.42 * velFactor * pedBoost, 1.0, true);
+        this.allocateSlot(midi - 12, pianoPartialFreq(midi, 1), 0.42 * velFactor * harpOpen, 1.0, true);
       }
       // Subtle duplex-scale upper-treble aliquot halo (Steinway front/rear duplex strings)
-      if (this.pedalDown && midi >= 60 && midi <= 92) {
-        this.allocateSlot(midi, pianoPartialFreq(midi, 2), 0.30 * velFactor, 0.72, true);
+      if (this.pedalDepth >= 0.35 && midi >= 60 && midi <= 92) {
+        this.allocateSlot(midi, pianoPartialFreq(midi, 2), 0.30 * velFactor * this.pedalDepth, 0.72, true);
       }
     }
   }
@@ -378,78 +479,123 @@ export class SympatheticResonanceEngine {
       this.pedaledKeys[midi] = 1;
       return;
     }
-    // Under sustain pedal, string stays open and sympathetically coupled until pedal lifts!
-    if (this.pedalDown) {
+
+    const open = this.registerOpenness(midi);
+    // Under full or deep half-pedal for this register, string stays open/partially coupled!
+    if (open >= 0.20) {
       this.pedaledKeys[midi] = 1;
+      this.dampKeySlots(midi);
+      this.recomputeUndampedCount();
       return;
     }
-    if (this.pedaledKeys[midi]) {
-      this.pedaledKeys[midi] = 0;
-    }
+
+    // Dry (or light-pedal-damped) key release: keep stringEnergy decaying along physical tauDamp
+    // rather than zeroing instantly so a syncopated pedal press within ~40-100 ms can catch bass!
+    this.pedaledKeys[midi] = 1;
     const energy = this.stringEnergy[midi];
-    const minFeltGap = Math.round(0.08 * this.sr); // rate-limit damper-air on fast runs so staccato never hisses
-    if (energy >= 0.32 && this.sampleClock - this.lastKeyOffFeltSample >= minFeltGap) {
+    const holdSec = Math.max(0.01, (this.sampleClock - this.noteOnSample[midi]) / this.sr);
+    const minFeltGap = Math.round(0.065 * this.sr); // rate-limit damper-air on fast runs so staccato never hisses
+    if (energy >= 0.24 && this.sampleClock - this.lastKeyOffFeltSample >= minFeltGap) {
       this.lastKeyOffFeltSample = this.sampleClock;
-      // Whisper-subtle physical felt damper settling onto a vibrating string on key release
       const pitchNorm = Math.max(0, Math.min(1, (midi - 21) / 68));
-      const keyOffFelt = 0.0006 * (1.2 - 0.65 * pitchNorm) * energy;
-      this.feltEnv = Math.min(0.0045, this.feltEnv + keyOffFelt);
+      // Duration-adaptive freshness: short energetic notes have higher remaining string swing
+      // (warmer felt contact), whereas long-decayed notes release silently.
+      const freshness = Math.exp(-holdSec / Math.max(0.6, this.keyOpenTau[midi] * 0.75));
+      const contactStrength = energy * (0.45 + 0.55 * freshness) * (1.0 - open);
+      const keyOffFelt = 0.00065 * (1.25 - 0.65 * pitchNorm) * contactStrength;
+      this.feltEnv = Math.min(0.0048, this.feltEnv + keyOffFelt);
+      // Warm woody damper-stop body (~175 Hz) strongest on short energetic bass/mid releases
+      if (midi <= 72 && contactStrength >= 0.35) {
+        this.thumpEnv = Math.min(0.0036, this.thumpEnv + 0.00075 * (1.15 - 0.8 * pitchNorm) * contactStrength);
+      }
     }
-    this.stringEnergy[midi] *= 0.2;
     this.dampKeySlots(midi);
     this.recomputeUndampedCount();
   }
 
+  /**
+   * Binary sustain-pedal convenience wrapper (delegates to continuous `setPedalDepth`).
+   */
   setPedal(down: boolean) {
-    const wasDown = this.pedalDown;
-    this.pedalDown = down;
+    this.setPedalDepth(down ? 1.0 : 0.0);
+  }
 
-    if (down && !wasDown) {
-      // Damper rail lifts: all currently finger-held strings become pedal-sustained and bloom softly
+  /**
+   * Continuous register-aware half-pedal & re-pedaling (catch-pedaling) controller (`depth ∈ [0, 1]`).
+   */
+  setPedalDepth(depthIn: number) {
+    const depth = Math.max(0, Math.min(1, depthIn));
+    const prevDepth = this.pedalDepth;
+    this.pedalDepth = depth;
+
+    // 1. Rising pedal: lift damper rail -> finger-held strings bloom AND still-vibrating recently
+    //    released bass/tenor strings are seamlessly RE-CAUGHT (true physical catch-pedaling)!
+    if (depth > prevDepth + 0.04) {
       let bloomed = 0;
+      let caughtCount = 0;
       for (let m = 21; m <= 108; m++) {
+        const open = this.registerOpenness(m, depth);
+        if (open < 0.20) continue;
         if (this.heldKeys[m]) {
           this.pedaledKeys[m] = 1;
           const e = Math.max(0.25, this.stringEnergy[m]);
-          if (m + 12 <= 104 && bloomed < 5) {
-            this.allocateSlot(m, pianoPartialFreq(m, 2), 0.38 * e);
+          if (m + 12 <= 104 && bloomed < 5 && prevDepth < 0.35 && depth >= 0.42) {
+            this.allocateSlot(m, pianoPartialFreq(m, 2), 0.36 * e * depth);
             bloomed++;
+          }
+        } else if (this.stringEnergy[m] >= 0.16) {
+          // Physical catch-pedal / flutter-pedal survival!
+          this.pedaledKeys[m] = 1;
+          caughtCount++;
+        }
+      }
+      // Smoothly re-open all active slots according to each register's new openness (zero clicks!)
+      for (let i = 0; i < this.maxSlots; i++) {
+        const s = this.slots[i];
+        if (s.active && s.midi >= 21 && s.midi < UNDAMPED_TREBLE_MIDI && !this.heldKeys[s.midi]) {
+          if (this.pedaledKeys[s.midi] || this.stringEnergy[s.midi] >= 0.16) {
+            this.applySlotOpenness(s, this.registerOpenness(s.midi, depth));
           }
         }
       }
       this.recomputeUndampedCount();
-      // Feather-soft damper-rail lift inhale bloom (~-48 dB) when lifting dampers off active strings
-      if (this.undampedCount > 0) {
-        this.feltEnv = Math.min(0.0055, this.feltEnv + 0.0014);
+      if (prevDepth < 0.25 && depth >= 0.45 && (this.undampedCount > 0 || caughtCount > 0)) {
+        this.feltEnv = Math.min(0.0055, this.feltEnv + 0.0012 * depth);
       }
       return;
     }
 
-    if (!down) {
+    // 2. Lowering pedal (half-pedal transition or lift): register-aware continuous damping!
+    if (depth < prevDepth - 0.02) {
+      let dampedEnergySum = 0;
       let dampedNow = 0;
-      for (let m = 21; m < UNDAMPED_TREBLE_MIDI; m++) {
-        if (this.pedaledKeys[m] && !this.heldKeys[m]) {
-          this.pedaledKeys[m] = 0;
-          this.stringEnergy[m] = 0;
-        }
-      }
       for (let i = 0; i < this.maxSlots; i++) {
         const s = this.slots[i];
-        if (s.active && !s.damped && s.midi >= 21 && s.midi < UNDAMPED_TREBLE_MIDI && !this.heldKeys[s.midi]) {
-          s.damped = true;
-          const r = s.rDamp;
-          s.a1 = 2.0 * r * s.cosW;
-          s.a2 = -(r * r);
-          s.g = 0;
+        if (!s.active || s.midi < 21 || s.midi >= UNDAMPED_TREBLE_MIDI || this.heldKeys[s.midi]) continue;
+        const wasOpen = !s.damped;
+        const nextOpen = this.registerOpenness(s.midi, depth);
+        this.applySlotOpenness(s, nextOpen);
+        if (wasOpen && nextOpen < 0.12) {
           dampedNow++;
+          dampedEnergySum += this.stringEnergy[s.midi];
         }
       }
+      // Note: Do NOT instantly zero `pedaledKeys[m]` or `stringEnergy[m]` when lowering pedal!
+      // Letting `mixInto()` decay `stringEnergy[m]` along real physical `tauDamp[m]` (bass 145 ms,
+      // treble 27 ms) is what makes true flutter-pedal bass retention vs treble clearing work!
       this.recomputeUndampedCount();
-      // Subtle acoustic damper-felt return micro-air (~-42 dB) when releasing a resonant sustain chord
-      if (wasDown && dampedNow >= 2) {
-        this.feltEnv = Math.min(0.0075, this.feltEnv + 0.0022 + 0.0005 * Math.min(8, dampedNow));
+
+      // Energy-adaptive damper-felt return micro-air (~-40 dB) when releasing a resonant chord
+      if (prevDepth >= 0.42 && depth < 0.18 && dampedNow >= 2 && dampedEnergySum > 0.4) {
+        const eNorm = Math.min(1.5, dampedEnergySum * 0.35);
+        this.feltEnv = Math.min(0.0075, this.feltEnv + (0.0016 + 0.0018 * eNorm));
+        this.thumpEnv = Math.min(0.0042, this.thumpEnv + 0.0012 * eNorm);
       }
     }
+  }
+
+  get currentPedalDepth(): number {
+    return this.pedalDepth;
   }
 
   get hasUnaCordaActive(): boolean {
@@ -457,7 +603,7 @@ export class SympatheticResonanceEngine {
   }
 
   get hasActiveProcessing(): boolean {
-    return this.hasUnaCordaActive || this.feltEnv > 1e-6;
+    return this.hasUnaCordaActive || this.feltEnv > 1e-6 || this.thumpEnv > 1e-6;
   }
 
   /**
@@ -469,19 +615,44 @@ export class SympatheticResonanceEngine {
     const resEnabled = amount > 0.001;
     if (!resEnabled && !this.hasActiveProcessing) return;
 
-    // Gentle per-block decay of tracked open-string energy
-    const blockDecay = Math.exp(-n / (3.2 * this.sr));
+    // Physical per-register string energy decay:
+    // - Open/held strings decay slowly (~6.8 s bass -> ~1.5 s treble)
+    // - Half-pedaled strings decay continuously between tauDamp and tauOpen
+    // - Damped unheld strings decay at exact register felt-stop rate (bass ~145 ms -> treble ~27 ms),
+    //   naturally enabling flutter-pedal bass catch while clearing treble strings!
+    const dtBlock = n / this.sr;
+    let clearedAny = false;
     for (let m = 21; m <= 108; m++) {
-      if (this.stringEnergy[m] > 1e-3) {
-        this.stringEnergy[m] *= blockDecay;
-      } else {
+      const e = this.stringEnergy[m];
+      if (e <= 1e-3) {
+        if (e !== 0) this.stringEnergy[m] = 0;
+        if (!this.heldKeys[m] && m < UNDAMPED_TREBLE_MIDI && this.pedaledKeys[m]) {
+          this.pedaledKeys[m] = 0;
+          clearedAny = true;
+        }
+        continue;
+      }
+      const open = this.registerOpenness(m);
+      const tauOpen = this.keyOpenTau[m];
+      const tauDamp = this.keyDampTau[m];
+      const tau = open >= 0.99 ? tauOpen : open <= 0.04 ? tauDamp : tauDamp * Math.pow(tauOpen / tauDamp, open);
+      const nextE = e * Math.exp(-dtBlock / tau);
+      if (nextE < 0.04 && !this.heldKeys[m] && m < UNDAMPED_TREBLE_MIDI && open < 0.12) {
         this.stringEnergy[m] = 0;
+        if (this.pedaledKeys[m]) {
+          this.pedaledKeys[m] = 0;
+          clearedAny = true;
+        }
+      } else {
+        this.stringEnergy[m] = nextE;
       }
     }
+    if (clearedAny) this.recomputeUndampedCount();
 
-    const targetBloom = this.pedalDown
-      ? 0.92 + Math.min(0.18, this.undampedCount * 0.025)
-      : Math.min(0.55, this.heldCount * 0.11);
+    const targetBloom =
+      0.92 * this.pedalDepth +
+      Math.min(0.18, this.undampedCount * 0.025) * this.pedalDepth +
+      (1.0 - this.pedalDepth) * Math.min(0.55, this.heldCount * 0.11);
     const bloomCoeff = targetBloom > this.bloomEnv ? this.bloomUpCoeff : this.bloomDownCoeff;
 
     let activeCount = 0;
@@ -520,6 +691,9 @@ export class SympatheticResonanceEngine {
     const bLpTreb = this.bodyLpAlphaTreble;
     const sDec = this.stealDecay;
     const fDec = this.feltDecay;
+    const tA1 = this.thumpA1;
+    const tA2 = this.thumpA2;
+    const tG = this.thumpG;
     const ucA = this.ucLpAlpha;
     const ucTarget = this.unaCordaActive > 0 ? 1.0 : 0.0;
 
@@ -530,6 +704,9 @@ export class SympatheticResonanceEngine {
     let fLp1 = this.feltLp1;
     let fLp2 = this.feltLp2;
     let fSeed = this.feltSeed;
+    let tEnv = this.thumpEnv;
+    let tY1 = this.thumpY1;
+    let tY2 = this.thumpY2;
     let ucE = this.ucEnv;
     let ucL = this.ucLpL;
     let ucR = this.ucLpR;
@@ -558,17 +735,28 @@ export class SympatheticResonanceEngine {
         ucR = xR;
       }
 
-      // 2. Whisper-quiet damper-felt return micro-air (physical, independent of resonance amount)
+      // 2. Duration-adaptive damper-felt return micro-air + warm woody damper-stop body (~-38..-44 dB)
       let feltSig = 0;
-      if (fEnv > 1e-6) {
+      if (fEnv > 1e-6 || tEnv > 1e-6 || Math.abs(tY1) > 1e-7) {
         fSeed = (Math.imul(fSeed, 1664525) + 1013904223) | 0;
         const white = (fSeed >>> 16) * (1 / 32768) - 1.0;
-        fLp1 += 0.055 * (white - fLp1);
-        fLp2 += 0.014 * (fLp1 - fLp2);
-        feltSig = (fLp1 - fLp2) * fEnv;
-        fEnv *= fDec;
-      } else {
-        fEnv = 0;
+        if (fEnv > 1e-6) {
+          fLp1 += 0.055 * (white - fLp1);
+          fLp2 += 0.014 * (fLp1 - fLp2);
+          feltSig += (fLp1 - fLp2) * fEnv;
+          fEnv *= fDec;
+        } else {
+          fEnv = 0;
+        }
+        if (tEnv > 1e-6 || Math.abs(tY1) > 1e-7) {
+          const tExc = tEnv > 1e-6 ? white * tEnv * tG : 0;
+          const tY = tExc + tA1 * tY1 + tA2 * tY2;
+          tY2 = tY1;
+          tY1 = tY;
+          feltSig += tY;
+          tEnv *= sDec;
+          if (tEnv <= 1e-6) tEnv = 0;
+        }
       }
 
       if (!resEnabled) {
@@ -655,6 +843,9 @@ export class SympatheticResonanceEngine {
     this.feltLp1 = fLp1;
     this.feltLp2 = fLp2;
     this.feltSeed = fSeed;
+    this.thumpEnv = tEnv;
+    this.thumpY1 = tY1;
+    this.thumpY2 = tY2;
     this.ucEnv = ucE;
     this.ucLpL = ucL;
     this.ucLpR = ucR;

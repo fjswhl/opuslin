@@ -23,6 +23,7 @@ import {
   SOFT_REPEAT_CHANNELS,
   SOFT_REPEAT_HIGH_CHANNEL,
   SOFT_REPEAT_MID_CHANNEL,
+  UNDAMPED_TREBLE_MIDI,
 } from './performance/playback';
 import { smoothPianoSoundBank } from './soundBankSmoothing';
 import { SympatheticResonanceEngine } from './sympatheticResonance';
@@ -45,10 +46,11 @@ const RAMP1_SEG_CONV_BLOCKS = 16;
 const RAMP2_SEG_CONV_BLOCKS = 32;
 const STEADY_SEG_CONV_BLOCKS = 72;
 
-interface PedalEvent {
+type PedalEvent = {
   time: number;
   down: boolean;
-}
+  depth?: number;
+};
 
 interface PendingNoteOff {
   offSec: number;
@@ -57,6 +59,22 @@ interface PendingNoteOff {
   released: boolean;
   symp: boolean;
   unaCorda: boolean;
+  pedalRelease: number;
+}
+
+interface SynthVoiceInternal {
+  isActive?: boolean;
+  isInRelease?: boolean;
+  midiNote?: number;
+  channel?: { channel?: number };
+  overrideReleaseVolEnv?: number;
+  volEnv?: {
+    attenuationCb: number;
+    releaseStartCb: number;
+    releaseStartTimeSamples: number;
+    releaseDuration: number;
+    sampleTime: number;
+  };
 }
 
 type InitMsg = {
@@ -208,6 +226,58 @@ function insertNoteOff(ev: PendingNoteOff) {
   pendingOffs[i] = ev;
 }
 
+function getSynthVoices(): SynthVoiceInternal[] | null {
+  const list = (synth as unknown as { voices?: SynthVoiceInternal[] } | null)?.voices;
+  return Array.isArray(list) ? list : null;
+}
+
+/**
+ * Physical felt-hammer re-strike damping for solo piano:
+ * When the same key is re-struck rapidly (trills, repeated octaves, double-escapement),
+ * smoothly damps any prior active or still-releasing voice of the exact same pitch over
+ * 48-95 ms (register-calibrated) from its current attenuationCb with zero clicks.
+ * Leaves all other pitches AND final trill landing notes completely untouched!
+ */
+function dampSupersededVoices(pitch: number) {
+  const voices = getSynthVoices();
+  if (!voices) return;
+  const u = Math.max(0, Math.min(1, (pitch - 36) / 48));
+  const dampSec = 0.095 - 0.047 * u; // bass ~95 ms -> mid ~71 ms -> treble ~48 ms
+  const dampTc = Math.round(1200 * Math.log2(dampSec));
+  const dampSamples = Math.max(256, Math.round(dampSec * sr));
+  for (let i = 0; i < voices.length; i++) {
+    const v = voices[i];
+    if (!v.isActive || v.midiNote !== pitch) continue;
+    if (!v.isInRelease) {
+      v.overrideReleaseVolEnv = dampTc;
+    } else if (v.volEnv && v.volEnv.releaseDuration > dampSamples) {
+      v.volEnv.releaseStartCb = v.volEnv.attenuationCb;
+      v.volEnv.releaseStartTimeSamples = v.volEnv.sampleTime;
+      v.volEnv.releaseDuration = dampSamples;
+    }
+  }
+}
+
+/**
+ * Continuous per-voice half-pedal release shaping on damped registers (`pitch < 89`):
+ * smoothly scales Abbey's release envelope across `pedalRelease ∈ (0, 1]` without 5-step quantization.
+ */
+function applyHalfPedalReleaseOverride(pitch: number, ch: number, pedalRelease: number) {
+  if (pedalRelease <= 0.02 || pitch >= UNDAMPED_TREBLE_MIDI) return;
+  const voices = getSynthVoices();
+  if (!voices) return;
+  const u = Math.max(0, Math.min(1, (pitch - 24) / 64));
+  const baseSec = 1.85 - 0.55 * u;
+  const extSec = baseSec * (1.0 + 1.45 * Math.min(1, pedalRelease));
+  const tc = Math.round(1200 * Math.log2(extSec));
+  for (let i = 0; i < voices.length; i++) {
+    const v = voices[i];
+    if (!v.isActive || v.isInRelease || v.midiNote !== pitch) continue;
+    if (v.channel?.channel !== undefined && v.channel.channel !== ch) continue;
+    v.overrideReleaseVolEnv = tc;
+  }
+}
+
 function triggerNote(n: SimpleNote, resumed: boolean, blockTime: number) {
   if (!synth) return;
   const isDrum = n.ch === 9;
@@ -220,10 +290,12 @@ function triggerNote(n: SimpleNote, resumed: boolean, blockTime: number) {
   const soften = resumed && !activeMultiChannel;
   let vel = Math.max(1, Math.min(127, soften ? Math.round(n.v / (1 + elapsed * 0.38)) : Math.round(n.v)));
   let ch = activeMultiChannel ? (n.ch ?? 0) : pianoChannel(n, soften);
+  let dtSinceSameKey = 10;
   // Subtle physical piano-action repetition variation on rapid same-key re-strikes:
   // breaks identical static-sample repetition without affecting phrasing or chord balance.
   if (!activeMultiChannel && !soften && !isDrum) {
     const dt = blockTime - lastKeyStrikeSec[pitch];
+    dtSinceSameKey = dt;
     if (dt > 0.005 && dt < 0.28) {
       const run = Math.min(255, keyRepeatRun[pitch] + 1);
       keyRepeatRun[pitch] = run;
@@ -246,11 +318,15 @@ function triggerNote(n: SimpleNote, resumed: boolean, blockTime: number) {
     channelPrograms[ch] = prog;
   }
 
-  // For solo piano, re-striking a still-active key cleanly releases its prior strike first
-  // (physical string re-damping + strict 1:1 FIFO noteOn/noteOff pairing in SpessaSynth,
-  // completely preventing zombie voice leaks, comb-filter buildup, and hard voice-steal pops!).
+  // For solo piano, re-striking an active or recently-released same key applies click-free
+  // per-voice hammer-contact damping to superseded copies of that exact pitch, preventing
+  // identical-sample comb-filter phasing, zombie voice leaks, and trill volume bloat.
   if (!activeMultiChannel) {
     const prev = activePianoOff[pitch];
+    const hasRecentSameKey = Boolean((prev && !prev.released) || (dtSinceSameKey > 0.005 && dtSinceSameKey < 0.42));
+    if (hasRecentSameKey) {
+      dampSupersededVoices(pitch);
+    }
     if (prev && !prev.released) {
       prev.released = true;
       synth.noteOff(prev.ch, pitch);
@@ -271,6 +347,7 @@ function triggerNote(n: SimpleNote, resumed: boolean, blockTime: number) {
     released: false,
     symp: useSymp,
     unaCorda: isUnaCorda,
+    pedalRelease: activeMultiChannel ? 0 : (n.pedalRelease ?? 0),
   };
   if (!activeMultiChannel) activePianoOff[pitch] = offEv;
   insertNoteOff(offEv);
@@ -305,6 +382,9 @@ function renderOneSegment(): void {
         const ev = pendingOffs[offCount++];
         if (!ev.released) {
           ev.released = true;
+          if (!activeMultiChannel && ev.pedalRelease > 0.02) {
+            applyHalfPedalReleaseOverride(ev.pitch, ev.ch, ev.pedalRelease);
+          }
           synth.noteOff(ev.ch, ev.pitch);
           if (ev.symp) symp?.noteOff(ev.pitch, ev.unaCorda);
           if (!activeMultiChannel && activePianoOff[ev.pitch] === ev) {
@@ -314,9 +394,10 @@ function renderOneSegment(): void {
       }
       if (offCount > 0) pendingOffs.splice(0, offCount);
 
-      // 2. Pedal events
+      // 2. Continuous sustain-pedal depth events (supports true half-pedaling & re-pedaling)
       while (nextPedalIdx < pedalEvents.length && pedalEvents[nextPedalIdx].time <= blockEnd) {
-        symp?.setPedal(pedalEvents[nextPedalIdx++].down);
+        const pev = pedalEvents[nextPedalIdx++];
+        symp?.setPedalDepth(pev.depth ?? (pev.down ? 1 : 0));
       }
 
       // 3. Sample-accurate note-ons
@@ -617,8 +698,10 @@ self.onmessage = async (event: MessageEvent<MainInMsg>) => {
       else phi = mid;
     }
     nextPedalIdx = plo;
-    if (plo > 0 && pedalEvents[plo - 1].down) {
-      symp?.setPedal(true);
+    if (plo > 0) {
+      const prevPed = pedalEvents[plo - 1];
+      const depth = prevPed.depth ?? (prevPed.down ? 1 : 0);
+      if (depth > 0.02) symp?.setPedalDepth(depth);
     }
 
     if (!activeBankPredecoded && !activeMultiChannel) {

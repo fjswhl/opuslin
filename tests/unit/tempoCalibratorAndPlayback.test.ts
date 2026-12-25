@@ -174,6 +174,50 @@ describe('Concert-grand playback physics', () => {
     const out = withSustain(notes, pedals, true);
     expect(out[0].d).toBeGreaterThan(out[1].d + 0.15);
   });
+
+  it('retains bass through rapid flutter-pedal re-pedaling while clearing treble harmonies', () => {
+    const notes = [
+      { p: 36, s: 0.0, d: 0.25, v: 76 }, // C2 bass (heavy copper string)
+      { p: 81, s: 0.0, d: 0.25, v: 72 }, // A5 treble (fast felt damping)
+      { p: 60, s: 2.5, d: 0.2, v: 64 }, // anchor tail at 2.7 s
+    ];
+    // Rapid 75 ms flutter clear (1.00 -> 1.075), then re-catch pedal through 2.40
+    const pedals = [
+      { time: 0.0, value: 127, number: 64 as const },
+      { time: 1.0, value: 0, number: 64 as const },
+      { time: 1.075, value: 127, number: 64 as const },
+      { time: 2.4, value: 0, number: 64 as const },
+    ];
+    const out = withSustain(notes, pedals, true);
+    expect(out[0].d).toBeGreaterThan(2.2); // Bass survives flutter clear!
+    expect(out[1].d).toBeLessThan(1.1); // Treble clears cleanly on flutter!
+
+    // Clean 200 ms harmony change clears BOTH bass and treble right at t=1.00 (zero smear)
+    const cleanLift = [
+      { time: 0.0, value: 127, number: 64 as const },
+      { time: 1.0, value: 0, number: 64 as const },
+      { time: 1.2, value: 127, number: 64 as const },
+      { time: 2.4, value: 0, number: 64 as const },
+    ];
+    const cleared = withSustain(notes, cleanLift, true);
+    expect(cleared[0].d).toBeCloseTo(1.0, 2);
+    expect(cleared[1].d).toBeCloseTo(1.0, 2);
+  });
+
+  it('catches recently released bass on syncopated pedal press without smearing treble', () => {
+    const notes = [
+      { p: 36, s: 0.0, d: 0.4, v: 78 }, // C2 bass finger lifts at 0.40
+      { p: 76, s: 0.0, d: 0.4, v: 72 }, // E5 treble finger lifts at 0.40
+      { p: 60, s: 1.8, d: 0.2, v: 64 },
+    ];
+    const pedals = [
+      { time: 0.45, value: 120, number: 64 as const }, // 50 ms syncopated catch
+      { time: 1.6, value: 0, number: 64 as const },
+    ];
+    const out = withSustain(notes, pedals, true);
+    expect(out[0].d).toBeGreaterThan(1.4); // Bass caught by syncopated pedal!
+    expect(out[1].d).toBeCloseTo(0.4, 2); // Treble already damped -> not smeared!
+  });
 });
 
 describe('Expression relative tempo grammar', () => {

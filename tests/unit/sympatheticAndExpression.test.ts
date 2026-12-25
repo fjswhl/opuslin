@@ -88,6 +88,111 @@ describe('SympatheticResonanceEngine v2', () => {
     }
     expect(diff).toBeGreaterThan(0.1);
   });
+
+  it('scales sympathetic resonance smoothly with continuous half-pedal depth and catches bass across brief flutter lifts', () => {
+    const sr = 48000;
+    const measureDepth = (depth: number) => {
+      const eng = new SympatheticResonanceEngine(sr, 36);
+      eng.setPedalDepth(depth);
+      eng.noteOn(36, 94); // C2 bass
+      eng.noteOff(36);
+      eng.noteOn(60, 88); // C4 (2 octaves above C2)
+      const f = pianoPartialFreq(60, 1);
+      const L = new Float32Array(128);
+      const R = new Float32Array(128);
+      let wetSq = 0;
+      for (let blk = 0; blk < 60; blk++) {
+        for (let i = 0; i < 128; i++) {
+          const t = (blk * 128 + i) / sr;
+          const s = 0.25 * Math.exp(-t * 2.5) * Math.sin(2 * Math.PI * f * t);
+          L[i] = s;
+          R[i] = s;
+        }
+        const dryL = L.slice();
+        eng.mixInto(L, R, 128, 0.55);
+        for (let i = 0; i < 128; i++) {
+          const w = L[i] - dryL[i];
+          wetSq += w * w;
+        }
+      }
+      return Math.sqrt(wetSq / (60 * 128));
+    };
+
+    const dry = measureDepth(0.0);
+    const half = measureDepth(0.5);
+    const full = measureDepth(1.0);
+    expect(half).toBeGreaterThan(dry * 1.15);
+    expect(full).toBeGreaterThan(half * 1.15);
+
+    // Flutter-pedal catch: 55 ms lift catches bass C2 resonance while 400 ms lift clears it
+    const runFlutter = (gapMs: number) => {
+      const eng = new SympatheticResonanceEngine(sr, 36);
+      const L = new Float32Array(128);
+      const R = new Float32Array(128);
+      eng.setPedalDepth(1.0);
+      eng.noteOn(36, 98);
+      eng.noteOff(36);
+      eng.setPedalDepth(0.0);
+      const gapBlocks = Math.round(((gapMs / 1000) * sr) / 128);
+      for (let b = 0; b < gapBlocks; b++) {
+        L.fill(0);
+        R.fill(0);
+        eng.mixInto(L, R, 128, 0.55);
+      }
+      eng.setPedalDepth(1.0); // Catch!
+      eng.noteOn(60, 88); // Should couple to C2 if C2 survived the flutter!
+      const f = pianoPartialFreq(60, 1);
+      let wetSq = 0;
+      for (let blk = 0; blk < 40; blk++) {
+        for (let i = 0; i < 128; i++) {
+          const t = (blk * 128 + i) / sr;
+          const s = 0.25 * Math.exp(-t * 2.5) * Math.sin(2 * Math.PI * f * t);
+          L[i] = s;
+          R[i] = s;
+        }
+        const dryL = L.slice();
+        eng.mixInto(L, R, 128, 0.55);
+        for (let i = 0; i < 128; i++) {
+          const w = L[i] - dryL[i];
+          wetSq += w * w;
+        }
+      }
+      return Math.sqrt(wetSq / (40 * 128));
+    };
+
+    expect(runFlutter(55)).toBeGreaterThan(runFlutter(400) * 1.12);
+  });
+
+  it('produces stronger damper-felt settle on short energetic key releases than long-decayed holds', () => {
+    const sr = 48000;
+    const measureReleaseFelt = (holdSec: number) => {
+      const eng = new SympatheticResonanceEngine(sr, 24);
+      const L = new Float32Array(128);
+      const R = new Float32Array(128);
+      eng.noteOn(48, 100, false);
+      const holdBlocks = Math.round((holdSec * sr) / 128);
+      for (let b = 0; b < holdBlocks; b++) {
+        L.fill(0);
+        R.fill(0);
+        eng.mixInto(L, R, 128, 0); // resonanceAmount=0 isolates pure physical damper-felt settle!
+      }
+      eng.noteOff(48, false);
+      let e = 0;
+      for (let b = 0; b < 12; b++) {
+        L.fill(0);
+        R.fill(0);
+        eng.mixInto(L, R, 128, 0);
+        for (let i = 0; i < 128; i++) e += L[i] * L[i] + R[i] * R[i];
+      }
+      return e;
+    };
+
+    const shortFelt = measureReleaseFelt(0.12);
+    const longFelt = measureReleaseFelt(4.0);
+    expect(shortFelt).toBeGreaterThan(0);
+    expect(shortFelt).toBeGreaterThan(longFelt * 2.0);
+    expect(shortFelt).toBeLessThan(1e-2);
+  });
 });
 
 describe('Expression micro-sliders (lhSoftness, rubato, pedal)', () => {
