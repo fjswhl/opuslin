@@ -7,6 +7,7 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Checkbox } from '@/components/ui/checkbox';
+import { FileUploadButton } from '@/components/ui/file-upload-button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Progress } from '@/components/ui/progress';
@@ -36,6 +37,10 @@ describe('Pianora design system components & WCAG 2.2 accessibility', () => {
     );
 
     const primary = screen.getByRole('button', { name: 'Render Take' });
+    expect(primary.className).toContain('focus-visible:outline-2');
+    expect(primary.className).toContain('focus-visible:outline-offset-2');
+    expect(primary.className).toContain('focus-visible:outline-ring');
+    expect(primary.className).not.toContain('outline-none');
     await user.click(primary);
     expect(onClick).toHaveBeenCalledTimes(1);
 
@@ -230,6 +235,79 @@ describe('Pianora design system components & WCAG 2.2 accessibility', () => {
 
     expect(screen.getByRole('alert')).toHaveTextContent('Offline ready');
     await expectNoA11yViolations(container);
+  });
+
+  it('exposes FileUploadButton as a single native button with hidden file input, keyboard activation, re-upload reset, and disabled forwarding', async () => {
+    const user = userEvent.setup();
+    const onFileSelect = vi.fn();
+
+    const { container, rerender } = render(
+      <FileUploadButton
+        id="midiUpload"
+        variant="outline"
+        size="sm"
+        accept=".mid,.midi"
+        onFileSelect={onFileSelect}
+      >
+        Import MIDI
+      </FileUploadButton>,
+    );
+
+    const button = screen.getByRole('button', { name: 'Import MIDI' });
+    expect(button).toHaveAttribute('type', 'button');
+    expect(button).toHaveAttribute('data-variant', 'outline');
+    expect(button).toHaveAttribute('data-size', 'sm');
+
+    const input = container.querySelector('#midiUpload') as HTMLInputElement;
+    expect(input).not.toBeNull();
+    expect(input.type).toBe('file');
+    expect(input).toHaveAttribute('accept', '.mid,.midi');
+    expect(input).toHaveAttribute('tabindex', '-1');
+    expect(input).toHaveAttribute('aria-hidden', 'true');
+    expect(input.className).toContain('sr-only');
+
+    // Clicking or pressing Enter/Space on the button synchronously triggers input.click()
+    const clickSpy = vi.spyOn(input, 'click');
+    await user.click(button);
+    expect(clickSpy).toHaveBeenCalledTimes(1);
+
+    button.focus();
+    await user.keyboard('{Enter}');
+    expect(clickSpy).toHaveBeenCalledTimes(2);
+
+    // Selecting a file invokes onFileSelect and resets input.value so the same file can be re-uploaded
+    const file = new File([new Uint8Array([0x4d, 0x54, 0x68, 0x64])], 'nocturne.mid', {
+      type: 'audio/midi',
+    });
+    fireEvent.change(input, { target: { files: [file] } });
+    expect(onFileSelect).toHaveBeenCalledTimes(1);
+    expect(onFileSelect).toHaveBeenCalledWith([file]);
+    expect(input.value).toBe('');
+
+    // Re-selecting the same file works cleanly
+    fireEvent.change(input, { target: { files: [file] } });
+    expect(onFileSelect).toHaveBeenCalledTimes(2);
+
+    await expectNoA11yViolations(container);
+
+    // Disabled state forwards to both button and file input
+    rerender(
+      <FileUploadButton
+        id="midiUpload"
+        variant="outline"
+        size="sm"
+        accept=".mid,.midi"
+        disabled
+        onFileSelect={onFileSelect}
+      >
+        Import MIDI
+      </FileUploadButton>,
+    );
+    expect(button).toBeDisabled();
+    expect(input).toBeDisabled();
+    clickSpy.mockClear();
+    await user.click(button);
+    expect(clickSpy).not.toHaveBeenCalled();
   });
 
   it('supports keyboard navigation, disabled skipping, and WCAG tab semantics on shared Tabs', async () => {

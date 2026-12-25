@@ -57,7 +57,8 @@ import {
 } from '../engine/transcription/client';
 import { Alert, AlertDescription } from './ui/alert';
 import { Badge } from './ui/badge';
-import { Button, buttonVariants } from './ui/button';
+import { Button } from './ui/button';
+import { FileUploadButton } from './ui/file-upload-button';
 import { Card } from './ui/card';
 import { Checkbox } from './ui/checkbox';
 import { Input } from './ui/input';
@@ -1306,21 +1307,15 @@ export default function TranscribePanel({
                   )}
 
                   <div className="flex flex-wrap items-center justify-center gap-2.5">
-                    <label className={buttonVariants({ variant: selectedFile ? 'outline' : 'default' })}>
+                    <FileUploadButton
+                      variant={selectedFile ? 'outline' : 'default'}
+                      accept="audio/*,video/*,.mp3,.wav,.ogg,.oga,.m4a,.aac,.flac,.opus,.mp4,.mov,.webm,.mkv"
+                      disabled={busy}
+                      onFileSelect={(files) => selectUploadFile(files[0])}
+                    >
                       <Upload size={15} />
                       {selectedFile ? t('更换文件') : t('选择文件')}
-                      <input
-                        type="file"
-                        accept="audio/*,video/*,.mp3,.wav,.ogg,.oga,.m4a,.aac,.flac,.opus,.mp4,.mov,.webm,.mkv"
-                        className="sr-only"
-                        disabled={busy}
-                        onChange={(e) => {
-                          const f = e.currentTarget.files?.[0];
-                          e.currentTarget.value = '';
-                          if (f) selectUploadFile(f);
-                        }}
-                      />
-                    </label>
+                    </FileUploadButton>
 
                     {selectedFile && !busy && (
                       <Button type="button" onClick={handleStartUploadTranscribe}>

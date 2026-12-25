@@ -35,7 +35,8 @@ import {
 } from '../engine/performance/types';
 import { suggestPopRubatoStyle, type RubatoStyleId } from '../engine/performance/rubatoStyles';
 import { Alert, AlertDescription } from './ui/alert';
-import { Button, buttonVariants } from './ui/button';
+import { Button } from './ui/button';
+import { FileUploadButton } from './ui/file-upload-button';
 import { LiveStatus } from './ui/live-status';
 import { Progress } from './ui/progress';
 import { Select, SelectOption } from './ui/select';
@@ -599,13 +600,6 @@ export function ScoreSidebar({
     if (file && !busy) await importFile(file);
   };
 
-  const handleFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
-    await importFile(file);
-    e.target.value = '';
-  };
-
   const handleListeningStyleChange = async (nextStyleId: RubatoStyleId) => {
     setRubatoStyleId(nextStyleId);
     setStyleError(false);
@@ -828,18 +822,16 @@ export function ScoreSidebar({
                 {presets.error ? t('重试') : t('更多曲谱')}
               </Button>
             )}
-            <label className={buttonVariants({ variant: 'outline' })}>
+            <FileUploadButton
+              variant="outline"
+              disabled={busy}
+              id="fileInput"
+              accept=".ly,.txt,.mid,.midi,.musicxml,.xml,.mxl"
+              onFileSelect={(files) => void importFile(files[0])}
+            >
               <FileUp />
               {t('导入乐谱')}
-              <input
-                disabled={busy}
-                id="fileInput"
-                type="file"
-                accept=".ly,.txt,.mid,.midi,.musicxml,.xml,.mxl"
-                className="sr-only"
-                onChange={handleFileUpload}
-              />
-            </label>
+            </FileUploadButton>
           </div>
           {!loading &&
             current?.id === selectedPresetId &&

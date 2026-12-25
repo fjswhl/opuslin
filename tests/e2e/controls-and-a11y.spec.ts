@@ -457,6 +457,91 @@ test.describe('Design system controls, localization & WCAG 2.2 accessibility', (
     await expectNoHorizontalOverflow(page);
   });
 
+  test('Maintains visible 2px CSS outline focus indicators on Follow score, outline buttons, and FileUploadButton controls', async ({
+    page,
+    pageErrors,
+    viewport,
+  }) => {
+    void pageErrors;
+    test.skip(Boolean(viewport && viewport.width < 360), 'Covered on desktop and 390px viewports');
+
+    async function tabToElementAndReadOutline(target: ReturnType<typeof page.locator>, maxTabs = 40) {
+      for (let i = 0; i < maxTabs; i++) {
+        await page.keyboard.press('Tab');
+        const isTarget = await target.evaluate((el) => document.activeElement === el);
+        if (isTarget) {
+          return target.evaluate((el) => {
+            const s = getComputedStyle(el);
+            return {
+              tagName: el.tagName,
+              outlineStyle: s.outlineStyle,
+              outlineWidth: s.outlineWidth,
+              outlineOffset: s.outlineOffset,
+              outlineColor: s.outlineColor,
+            };
+          });
+        }
+      }
+      return null;
+    }
+
+    // 1. Homepage Follow score outline button (.featured-intro [data-variant='outline'])
+    await page.goto('/');
+    const followBtn = page.locator('.featured-intro button[data-variant="outline"]').first();
+    await expect(followBtn).toBeVisible();
+    const followFocus = await tabToElementAndReadOutline(followBtn);
+    expect(followFocus).not.toBeNull();
+    expect(followFocus?.tagName).toBe('BUTTON');
+    expect(followFocus?.outlineStyle).toBe('solid');
+    expect(followFocus?.outlineWidth).toBe('2px');
+    expect(followFocus?.outlineOffset).toBe('2px');
+
+    // 2. Transcribe page FileUploadButton lands directly on native <button>, never on 1x1px hidden <input>
+    await page.goto('/transcribe');
+    const transcribeUploadBtn = page.getByRole('button', { name: '选择文件' });
+    await expect(transcribeUploadBtn).toBeVisible();
+    const transcribeFocus = await tabToElementAndReadOutline(transcribeUploadBtn, 50);
+    expect(transcribeFocus).not.toBeNull();
+    expect(transcribeFocus?.tagName).toBe('BUTTON');
+    expect(transcribeFocus?.outlineStyle).toBe('solid');
+    expect(transcribeFocus?.outlineWidth).toBe('2px');
+    expect(transcribeFocus?.outlineOffset).toBe('2px');
+    const transcribeHiddenInput = page.locator('.tx-dropzone input[type="file"]');
+    await expect(transcribeHiddenInput).toHaveAttribute('tabindex', '-1');
+    await expect(transcribeHiddenInput).toHaveAttribute('aria-hidden', 'true');
+
+    // 3. Editor ScoreSidebar FileUploadButton (#fileInput)
+    await page.goto('/editor');
+    const disclosure = page.locator('details.disclosure.edition');
+    await expect(disclosure).toBeVisible();
+    if (!(await disclosure.evaluate((el) => (el as HTMLDetailsElement).open))) {
+      await disclosure.locator('summary').click();
+    }
+    const importScoreBtn = page.getByRole('button', { name: '导入乐谱' });
+    await expect(importScoreBtn).toBeVisible();
+    // Focus the preceding summary and Tab into the FileUploadButton so :focus-visible activates via keyboard
+    await disclosure.locator('summary').focus();
+    const importFocus = await tabToElementAndReadOutline(importScoreBtn, 20);
+    expect(importFocus).not.toBeNull();
+    expect(importFocus?.tagName).toBe('BUTTON');
+    expect(importFocus?.outlineStyle).toBe('solid');
+    expect(importFocus?.outlineWidth).toBe('2px');
+    expect(importFocus?.outlineOffset).toBe('2px');
+    await expect(page.locator('#fileInput')).toHaveAttribute('tabindex', '-1');
+    await expect(page.locator('#fileInput')).toHaveAttribute('aria-hidden', 'true');
+
+    // 4. Listening page .music-desk / .themes outline buttons
+    await page.goto('/listen/clair_de_lune/v1/');
+    const deskOutlineBtn = page.locator('.music-desk button[data-variant="outline"], .themes button[data-variant="outline"]').first();
+    if (await deskOutlineBtn.isVisible()) {
+      const deskFocus = await tabToElementAndReadOutline(deskOutlineBtn, 60);
+      expect(deskFocus).not.toBeNull();
+      expect(deskFocus?.outlineStyle).toBe('solid');
+      expect(deskFocus?.outlineWidth).toBe('2px');
+      expect(deskFocus?.outlineOffset).toBe('2px');
+    }
+  });
+
   test('Guards Spacebar on interactive controls on / and /identify and persists global disable toggle', async ({
     page,
     pageErrors,
