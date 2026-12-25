@@ -39,6 +39,8 @@ export interface OrnamentPredictionV5 {
   timing16: Float32Array;
   vel16: Float32Array;
   legato: number;
+  hostStretch?: number;
+  turnLinger?: number;
 }
 
 function decodeQ8Linear(obj: QuantizedTensorJson): DenseMatrix {
@@ -105,7 +107,7 @@ export function ensureOrnamentNetV5(read = unpackAsset): Promise<NeuralOrnamentE
       if (!pack) return null;
       return read({ path: '/performance-packs/rubato_ornaments', pack }).then(async (bytes) => {
         const json = JSON.parse(new TextDecoder().decode(bytes)) as OrnamentNetV5Json & { weights?: unknown };
-        if (json.version === 6 && json.weights) {
+        if ((json.version === 6 || json.version === 9) && json.weights) {
           const { NeuralOrnamentEngineV6, setOrnamentNetV6 } = await import('./ornamentNetV6');
           const v6 = new NeuralOrnamentEngineV6(json as unknown as OrnamentNetV6Json);
           setOrnamentNetV6(v6);
@@ -340,7 +342,8 @@ export function realizeOrnamentNeuralV5(
       const midBloom = isVeryLongTrill
         ? -0.06 * Math.sin(Math.pow(clamp((u - 0.12) / 0.62, 0, 1), 0.9) * Math.PI)
         : 0;
-      const tailRit = isRomantic && u > 0.66 ? Math.pow((u - 0.66) / 0.34, 1.65) * 0.42 : 0;
+      const lingerScale = pred.turnLinger !== undefined ? 0.65 + 0.70 * clamp(pred.turnLinger, 0, 1) : 1.0;
+      const tailRit = isRomantic && u > 0.66 ? Math.pow((u - 0.66) / 0.34, 1.65) * 0.42 * lingerScale : 0;
       const organicWave = 0.026 * Math.sin(u * Math.PI * (isVeryLongTrill ? 4.2 : 2.8) + (p % 7));
       const breathW = 0.89 + openBreath + midBloom + tailRit + organicWave;
       const w = 0.84 * breathW + 0.16 * clamp(neuralW, 0.72, 1.35);

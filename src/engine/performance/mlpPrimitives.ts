@@ -36,6 +36,8 @@ export interface OrnamentHeadPrediction {
   timing16: Float32Array;
   vel16: Float32Array;
   legato: number;
+  hostStretch?: number;
+  turnLinger?: number;
 }
 
 export const clamp = (v: number, lo: number, hi: number): number => (v < lo ? lo : v > hi ? hi : v);
@@ -185,5 +187,7 @@ export function decodeOrnamentHead(raw: Float32Array): OrnamentHeadPrediction {
   const vel16 = new Float32Array(16);
   for (let i = 0; i < 16; i++) vel16[i] = 1.5 * Math.tanh(raw[17 + i] * 0.7);
   const legato = 0.35 + 1.65 / (1 + Math.exp(-raw[33]));
-  return { kPred, landing, timing16, vel16, legato };
+  const hostStretch = raw.length >= 35 ? 0.25 * Math.tanh(raw[34]) : undefined;
+  const turnLinger = raw.length >= 36 ? 1 / (1 + Math.exp(-raw[35])) : undefined;
+  return { kPred, landing, timing16, vel16, legato, hostStretch, turnLinger };
 }

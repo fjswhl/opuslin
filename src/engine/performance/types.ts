@@ -65,12 +65,31 @@ export interface ModelScore {
 }
 // Seconds at the same beat in each rendition. All three share endpoints.
 export type TempoAnchor = [natural: number, even: number, expressive: number];
-export type OrnamentContextTuple = readonly [
-  phraseTension: number,
-  posInPhrase: number,
-  isCadence: number,
-  logTempoLocal: number,
-];
+export type OrnamentContextTuple =
+  | readonly [
+      phraseTension: number,
+      posInPhrase: number,
+      isCadence: number,
+      logTempoLocal: number,
+    ]
+  | readonly [
+      phraseTension: number,
+      posInPhrase: number,
+      isCadence: number,
+      logTempoLocal: number,
+      pVel: number,
+      pTempo: number,
+      pTension: number,
+      pSep: number,
+      pAsync: number,
+      pBreath: number,
+      barClimaxPrior: number,
+      themeOccIdx: number,
+      voiceCantabile: number,
+      voiceOverlap: number,
+      sameStreamNextIoi: number,
+      barOrnDensity: number,
+    ];
 export interface Performance {
   notes: SimpleNote[];
   pedals: Pedal[];

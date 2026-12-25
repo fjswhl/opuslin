@@ -2,12 +2,31 @@ import type { Midi } from '@tonejs/midi';
 import type { Note } from '@tonejs/midi/dist/Note';
 import type { SimpleNote } from './arpeggio';
 
-export type OrnamentJointContext = readonly [
-  phraseTension: number,
-  posInPhrase: number,
-  isCadence: number,
-  logTempoLocal: number,
-];
+export type OrnamentJointContext =
+  | readonly [
+      phraseTension: number,
+      posInPhrase: number,
+      isCadence: number,
+      logTempoLocal: number,
+    ]
+  | readonly [
+      phraseTension: number,
+      posInPhrase: number,
+      isCadence: number,
+      logTempoLocal: number,
+      pVel: number,
+      pTempo: number,
+      pTension: number,
+      pSep: number,
+      pAsync: number,
+      pBreath: number,
+      barClimaxPrior: number,
+      themeOccIdx: number,
+      voiceCantabile: number,
+      voiceOverlap: number,
+      sameStreamNextIoi: number,
+      barOrnDensity: number,
+    ];
 
 export type NeuralOrnamentRealizer = (
   host: SimpleNote,
