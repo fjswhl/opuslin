@@ -118,7 +118,7 @@ describe('album search alias and ordinal recall', () => {
     expect(matchAlbums(index, '布卢门费尔德 Op. 23', '').map((a) => a.id)).toEqual(['blumenfeld-b25d42be6786']);
     expect(matchAlbums(index, '法朗克 Op. 50', '').map((a) => a.id)).toEqual(['farrenc-9b02b1dd0640']);
     expect(matchAlbums(index, '赖因贝格尔 Op. 14', '').map((a) => a.id)).toEqual(['rheinberger-ec4acee3dac0']);
-    expect(matchAlbums(index, '弗雷斯科巴尔迪', '').map((a) => a.id)).toEqual(['frescobaldi-a3c069bf9258']);
+    expect(matchAlbums(index, '弗雷斯科巴尔迪', '').map((a) => a.id)).toContain('frescobaldi-a3c069bf9258');
     expect(matchAlbums(index, '弗罗伯格', '').map((a) => a.id)).toEqual(['froberger-906c90465541']);
     expect(matchAlbums(index, '塞萨斯 托卡塔', '').map((a) => a.id)).toEqual(['seixas-2651b1fd6b9e']);
     expect(matchAlbums(index, '戈多夫斯基 左手', '').map((a) => a.id)).toEqual(['godowsky-d316854d594f']);
@@ -220,6 +220,21 @@ describe('album search alias and ordinal recall', () => {
     expect(index.byId.get('c-p-e-bach-2ef39cb21518')!.tracks.map((t) => t.scores[0][0])).toEqual([
       'cpe_bach_wq112n02', 'cpe_bach_wq112n08', 'cpe_bach_wq112n15', 'cpe_bach_wq114n07',
       'cpe_bach_wq117n11', 'cpe_bach_wq117n12', 'cpe_bach_wq117n13', 'cpe_bach_wq117n14', 'cpe_bach_wq119n07',
+    ]);
+  });
+
+  it('finds Wave 9D Frescobaldi Fiori Musicali (30 cleared scores across 3 ordered albums)', () => {
+    const index = buildCatalogIndex();
+
+    expect(matchAlbums(index, '弗雷斯科巴尔迪 音乐之花', '').map((a) => a.id).sort()).toEqual([
+      'frescobaldi-4662814c44f2',
+      'frescobaldi-7a4fcac56186',
+      'frescobaldi-a7d008d07850',
+    ]);
+    expect(index.byId.get('frescobaldi-4662814c44f2')!.tracks).toHaveLength(16);
+    expect(index.byId.get('frescobaldi-7a4fcac56186')!.tracks).toHaveLength(12);
+    expect(index.byId.get('frescobaldi-a7d008d07850')!.tracks.map((t) => t.scores[0][0])).toEqual([
+      'frescobaldi_f12_46', 'frescobaldi_f12_47',
     ]);
   });
 });
