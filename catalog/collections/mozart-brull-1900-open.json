@@ -86,6 +86,35 @@
       "packaged": true,
       "bars": 73,
       "sha256": "ed1e1e0245378bd6d40e2b01c05f147a5c8b5a9b9bccda0f650a00b9f674bb57"
+    },
+    {
+      "id": "mozart_k394",
+      "composer": "Mozart",
+      "name": "C 大调幻想曲与赋格 · K. 394",
+      "nameEn": "Fantasia and Fugue in C major, K. 394",
+      "collection": "C 大调幻想曲与赋格 · K. 394",
+      "file": "mozart-brull-1900-open/mozart_k394.ly",
+      "scoreType": "LilyPond",
+      "subtitle": "钢琴独奏 · Universal Edition 1900 公版谱视觉录入",
+      "subtitleEn": "Piano solo · Visually transcribed from Universal Edition 1900 PD scan",
+      "art": "classical",
+      "sourceUrl": "https://commons.wikimedia.org/wiki/File:Fantasien_und_Rondos_-_fur_Pianoforte(1900)_--_BY-NLB-br0000219474_--_6344826.pdf",
+      "originalFile": "https://upload.wikimedia.org/wikipedia/commons/f/f7/Fantasien_und_Rondos_-_fur_Pianoforte%281900%29_--_BY-NLB-br0000219474_--_6344826.pdf",
+      "edition": "Fantasien und Rondos für Pianoforte, Universal Edition U.E. 238 (plate U.E. 238. 339), Wien–Leipzig, 1900, ed. Ignaz Brüll (1846–1907), PDF pp. 26–33 (printed pp. 22–29)",
+      "transcriber": "Opuslin (visual transcription)",
+      "license": "Public Domain",
+      "licenseUrl": "https://creativecommons.org/publicdomain/mark/1.0/",
+      "sourceName": "Opuslin",
+      "sourceUrls": [
+        "https://commons.wikimedia.org/wiki/File:Fantasien_und_Rondos_-_fur_Pianoforte(1900)_--_BY-NLB-br0000219474_--_6344826.pdf",
+        "https://upload.wikimedia.org/wikipedia/commons/f/f7/Fantasien_und_Rondos_-_fur_Pianoforte%281900%29_--_BY-NLB-br0000219474_--_6344826.pdf",
+        "https://creativecommons.org/publicdomain/mark/1.0/"
+      ],
+      "sourceSha256": "bd4c37dec8304ffaf99bee77a98f41aab35934bbafc7a051b55dfd3b3f3dc459",
+      "changes": "Visually transcribed all 54 systems (132 bar entries; Fantasia and Fugue, K. 394/383a) from Universal Edition U.E. 238 (1900, ed. Ignaz Brüll, PDF pp. 26–33 / printed pp. 22–29) into self-contained absolute-pitch LilyPond 2.26.0 with tagline = ##f and editorial fingerings omitted. Preserves printed dynamics, hairpins, slurs, ties, articulations, pedal markings, grace notes, 3 ornaments, attacca transition, Fuge heading, and clef/meter changes. v3 independent sign-off verifies all 17 final patches with 0 warnings, 0 errors, and 0 issues.",
+      "packaged": true,
+      "bars": 132,
+      "sha256": "6a7265f7bf4ae5eb0ec2e10766b849e5225de1dce070d36f0cfdabf45401d984"
     }
   ]
 }

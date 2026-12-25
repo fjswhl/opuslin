@@ -437,4 +437,14 @@ describe('album search alias and ordinal recall', () => {
     expect(matchAlbums(index, 'K. 396', '').map((a) => a.id)).toContain('mozart-ae52a49f808f');
     expect(matchAlbums(index, 'Finale', '').map((a) => a.id)).toContain('schumann-72050c12eee1');
   });
+
+  it('indexes Wave 11F Mozart K. 394 standalone album (completes U.E. 238 7/7)', () => {
+    const index = buildCatalogIndex();
+    const k394 = index.byId.get('mozart-1f06ca761568')!;
+    expect(k394.name).toBe('C 大调幻想曲与赋格 · K. 394');
+    expect(k394.en).toBe('Fantasia and Fugue in C major, K. 394');
+    expect(k394.tracks.map((t) => t.scores[0][0])).toEqual(['mozart_k394']);
+    expect(k394.tracks[0].notices?.mozart_k394).toEqual(['Opuslin', 'Public Domain']);
+    expect(matchAlbums(index, 'K. 394', '').map((a) => a.id)).toContain('mozart-1f06ca761568');
+  });
 });
