@@ -1,0 +1,64 @@
+{
+  "ok": true,
+  "date": "2026-12-25",
+  "commit": "a5fd448",
+  "collections": [
+    "pdmx-w10a-open"
+  ],
+  "workflows": {
+    "r2_pdmx_w10a_open": "51767131957",
+    "deploy": "51767114614"
+  },
+  "d1": {
+    "database": "pianora-catalog",
+    "databaseId": "bbc25515-238e-47af-af76-17a529a9aacc",
+    "statements": 18,
+    "verifiedRows": 9,
+    "note": "Applied via Cloudflare MCP (count: 19, total_in_d1: 9, errors: [], 0 backticks/backslashes)"
+  },
+  "apiAndR2Verification": {
+    "r2Sha256Matches": "9/9",
+    "apiFtsMetadataMatches": "9/9",
+    "mismatches": 0,
+    "notes": "Verified id, sha256, license (incl. Public Domain Mark 1.0), sourceName, composer, collection, bars, file"
+  },
+  "held": [
+    {
+      "id": "pdmx_4712961",
+      "work": "Frescobaldi Messa della Domenica XIV. Canzon dopo l'Epistola, F 12.14",
+      "reason": "License cleared (CC0 1.0, XML <rights>1635</rights>), held due to 3-staff organ pedal notes misclassified as right hand by src/engine/scoreStructure.ts:27"
+    }
+  ],
+  "browserVerification": {
+    "origin": "https://opuslin.uk",
+    "albumsTotal": 1036,
+    "albums": {
+      "schumann-405c5e22017b": "2 tracks: pdmx_1116201 -> pdmx_5461563 (狂欢节 · Op. 9)",
+      "schumann-52f1878a32ec": "1 track: pdmx_6371395 (幻想曲集 · Fantasiestücke, Op. 12)",
+      "granados-8d54eb269ea3": "9/9 ordered: 5402615 -> 5402631 -> 5402632 -> 5402634 -> 5402637 -> 5367167 -> 5402641 -> 5368220 -> 5379928 (引子 -> 1..7 -> 尾声)",
+      "frescobaldi-a3c069bf9258": "2 tracks: pdmx_5702951 (CC0 1.0) -> pdmx_4803757 (Public Domain Mark 1.0)"
+    },
+    "mobileOverflow": {
+      "pages": [
+        "/albums",
+        "granados-8d54eb269ea3",
+        "pdmx_4803757"
+      ],
+      "widths": [390, 320],
+      "overflowCount": 0
+    },
+    "engravingAndPlayback": [
+      { "id": "pdmx_1116201", "license": "CC0 1.0", "progression": "2/27" },
+      { "id": "pdmx_6371395", "license": "CC0 1.0", "progression": "3/105", "note": "5 flats D-flat major" },
+      { "id": "pdmx_5402615", "license": "CC0 1.0", "progression": "5/62", "note": "0 stray musescore.org/en/node/280969 text" },
+      { "id": "pdmx_4803757", "license": "Public Domain Mark 1.0", "progression": "1/32 -> 3/32", "note": "crisp 2-part OSMD brace rendering, 1 flat" }
+    ],
+    "httpFailures": 0,
+    "siteConsoleErrors": 0,
+    "note": "Only benign aborted /api/account/options during navigation",
+    "screenshot": "/Users/huangling/.gemini/antigravity/brain/183844cb-d73d-4cfb-9884-27913627ae9a/browser_evidence/e4f2981f-93a2-483f-9e51-16a84dcaa34b/final_step_30.png"
+  },
+  "followUps": [
+    "Older Wave 8 rows pdmx_5461563, pdmx_5367167, and pdmx_5368220 lack PDMX · CC0 1.0 album-row badges, and pdmx_5461563 displays English title 'Schumann Carnival op.9 Pause'."
+  ]
+}
