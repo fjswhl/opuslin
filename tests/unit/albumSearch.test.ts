@@ -119,7 +119,7 @@ describe('album search alias and ordinal recall', () => {
     expect(matchAlbums(index, '法朗克 Op. 50', '').map((a) => a.id)).toEqual(['farrenc-9b02b1dd0640']);
     expect(matchAlbums(index, '赖因贝格尔 Op. 14', '').map((a) => a.id)).toEqual(['rheinberger-ec4acee3dac0']);
     expect(matchAlbums(index, '弗雷斯科巴尔迪', '').map((a) => a.id)).toContain('frescobaldi-a3c069bf9258');
-    expect(matchAlbums(index, '弗罗伯格', '').map((a) => a.id)).toEqual(['froberger-906c90465541']);
+    expect(matchAlbums(index, '弗罗伯格', '').map((a) => a.id)).toContain('froberger-906c90465541');
     expect(matchAlbums(index, '塞萨斯 托卡塔', '').map((a) => a.id)).toEqual(['seixas-2651b1fd6b9e']);
     expect(matchAlbums(index, '戈多夫斯基 左手', '').map((a) => a.id)).toEqual(['godowsky-d316854d594f']);
     expect(matchAlbums(index, '雅凯 1687', '').map((a) => a.id)).toEqual(['jacquet-de-la-guerre-ee844255d742']);
@@ -268,6 +268,26 @@ describe('album search alias and ordinal recall', () => {
     ]);
     expect(index.byId.get('scarlatti-6fdd375e58b0')!.tracks.map((t) => t.scores[0][0])).toEqual([
       'pdmx_2149496', 'pdmx_3779901', 'scarlatti_k534',
+    ]);
+  });
+
+  it('orders Wave 9F Alkan Op. 31, Froberger FbWV 607, Bach BWV 974, and Rameau/Godowsky Renaissance No. 3', () => {
+    const index = buildCatalogIndex();
+
+    expect(index.byId.get('alkan-c4b49f44cec1')!.tracks.map((t) => t.scores[0][0])).toEqual([
+      'mutopia_1731', 'mutopia_1742', 'mutopia_2232', 'pdmx_5980004', 'pdmx_2558661',
+    ]);
+    expect(index.byId.get('froberger-d07996566fef')!.tracks.map((t) => t.scores[0][0])).toEqual([
+      'froberger_fbwv607_1_allemande',
+      'froberger_fbwv607_2_gigue',
+      'froberger_fbwv607_3_courante',
+      'froberger_fbwv607_4_sarabande',
+    ]);
+    expect(index.byId.get('bach-dc4e09b28252')!.tracks.map((t) => t.scores[0][0])).toEqual([
+      'pdmx_5361595_01', 'pdmx_5361595_02', 'pdmx_5361595_03',
+    ]);
+    expect(index.byId.get('rameau-35921e2f1529')!.tracks.map((t) => t.scores[0][0])).toEqual([
+      'pdmx_6387080',
     ]);
   });
 });

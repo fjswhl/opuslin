@@ -96,6 +96,11 @@ def score_order(score):
         if match:
             return int(match[1]) * 100 + int(match[2] or 0), natural(name)
         match = None
+    elif score["composer"] == "Alkan" and "Op. 31" in score["collection"]:
+        match = re.search(r"op\.?\s*31\s*[,\s]*(?:No\.?\s*|Nr\.?\s*)?(\d+)", name, re.I)
+        if match:
+            return int(match[1]), natural(name)
+        match = None
     else:
         match = re.search(r"(?:\bN(?:o|r)?[.°º]?\s*|\bBWV\s+|第\s*)(\d+)", name, re.I)
     return (int(match[1]) if match else 10000), natural(name)
