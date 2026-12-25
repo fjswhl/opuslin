@@ -170,4 +170,32 @@ describe('album search alias and ordinal recall', () => {
       'pdmx_5985882', 'pdmx_5976041',
     ]);
   });
+
+  it('orders Scarlatti K. 1–400 albums strictly by numeric K. number (completing K. 381–400 and K. 204a/b)', () => {
+    const index = buildCatalogIndex();
+
+    expect(index.byId.get('scarlatti-40f4d29f8282')!.tracks.map((t) => t.scores[0][0])).toEqual([
+      'scarlatti_k21', 'scarlatti_k22', 'pdmx_1887836', 'scarlatti_k24', 'scarlatti_k25',
+      'scarlatti_k26', 'pdmx_2180221', 'scarlatti_k28', 'scarlatti_k29', 'lib_9329a5325ada36',
+    ]);
+    expect(index.byId.get('scarlatti-f782e8fffbef')!.tracks.map((t) => t.scores[0][0])).toEqual(
+      Array.from({ length: 10 }, (_, i) => `scarlatti_k${41 + i}`),
+    );
+    expect(index.byId.get('scarlatti-662c59dc0f99')!.tracks.map((t) => t.scores[0][0])).toEqual(
+      Array.from({ length: 10 }, (_, i) => `scarlatti_k${71 + i}`),
+    );
+    expect(index.byId.get('scarlatti-c6b82d361b4f')!.tracks.map((t) => t.scores[0][0])).toEqual(
+      Array.from({ length: 10 }, (_, i) => `scarlatti_k${91 + i}`),
+    );
+    expect(index.byId.get('scarlatti-26507c06e1b4')!.tracks.map((t) => t.scores[0][0])).toEqual([
+      'scarlatti_k201', 'scarlatti_k202', 'scarlatti_k203', 'scarlatti_k204a', 'scarlatti_k204b',
+      'scarlatti_k205', 'scarlatti_k206', 'scarlatti_k207', 'scarlatti_k208', 'scarlatti_k209', 'scarlatti_k210',
+    ]);
+    expect(index.byId.get('scarlatti-df603e895514')!.tracks.map((t) => t.scores[0][0])).toEqual(
+      Array.from({ length: 10 }, (_, i) => `scarlatti_k${381 + i}`),
+    );
+    expect(index.byId.get('scarlatti-df60864004fe')!.tracks.map((t) => t.scores[0][0])).toEqual(
+      Array.from({ length: 10 }, (_, i) => `scarlatti_k${391 + i}`),
+    );
+  });
 });

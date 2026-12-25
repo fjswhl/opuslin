@@ -81,6 +81,11 @@ def score_order(score):
         if "咏叹调" in name or "Aria" in name:
             return 0, []
         match = re.search(r"变奏\s*(\d+)", name)
+    elif score["composer"] == "Scarlatti":
+        match = re.search(r"\bK\.\s*(\d+)([a-z]?)", name, re.I)
+        if match:
+            return int(match[1]), [match[2].casefold(), *natural(name)]
+        match = None
     else:
         match = re.search(r"(?:\bN(?:o|r)?[.°º]?\s*|\bBWV\s+|第\s*)(\d+)", name, re.I)
     return (int(match[1]) if match else 10000), natural(name)
