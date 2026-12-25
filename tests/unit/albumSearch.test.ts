@@ -389,18 +389,21 @@ describe('album search alias and ordinal recall', () => {
     expect(schumann.name).toBe('维也纳狂欢节 · Op. 26');
     expect(schumann.en).toBe('Faschingsschwank aus Wien, Op. 26');
     expect(schumann.tracks.map((t) => t.scores[0][0])).toEqual([
+      'schumann_op26_1_allegro',
       'schumann_op26_2_romanze',
       'schumann_op26_3_scherzino',
       'lib_cc3cb88051e620',
       'schumann_op26_5_finale',
     ]);
-    expect(schumann.tracks[0].scores[0][1]).toContain('第 2 首 · 浪漫曲');
-    expect(schumann.tracks[1].scores[0][1]).toContain('第 3 首 · 谐谑小曲');
-    expect(schumann.tracks[2].scores[0][1]).toContain('第 4 首 · 间奏曲');
-    expect(schumann.tracks[3].scores[0][1]).toContain('第 5 首 · 终曲');
-    expect(schumann.tracks[0].notices?.schumann_op26_2_romanze).toEqual(['Opuslin', 'Public Domain']);
-    expect(schumann.tracks[1].notices?.schumann_op26_3_scherzino).toEqual(['Opuslin', 'Public Domain']);
-    expect(schumann.tracks[3].notices?.schumann_op26_5_finale).toEqual(['Opuslin', 'Public Domain']);
+    expect(schumann.tracks[0].scores[0][1]).toContain('第 1 首 · 快板');
+    expect(schumann.tracks[1].scores[0][1]).toContain('第 2 首 · 浪漫曲');
+    expect(schumann.tracks[2].scores[0][1]).toContain('第 3 首 · 谐谑小曲');
+    expect(schumann.tracks[3].scores[0][1]).toContain('第 4 首 · 间奏曲');
+    expect(schumann.tracks[4].scores[0][1]).toContain('第 5 首 · 终曲');
+    expect(schumann.tracks[0].notices?.schumann_op26_1_allegro).toEqual(['Opuslin', 'Public Domain']);
+    expect(schumann.tracks[1].notices?.schumann_op26_2_romanze).toEqual(['Opuslin', 'Public Domain']);
+    expect(schumann.tracks[2].notices?.schumann_op26_3_scherzino).toEqual(['Opuslin', 'Public Domain']);
+    expect(schumann.tracks[4].notices?.schumann_op26_5_finale).toEqual(['Opuslin', 'Public Domain']);
     expect(matchAlbums(index, '维也纳狂欢节', '').map((a) => a.id)).toContain('schumann-72050c12eee1');
     expect(matchAlbums(index, 'Faschingsschwank', '').map((a) => a.id)).toContain('schumann-72050c12eee1');
   });

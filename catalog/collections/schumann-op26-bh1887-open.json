@@ -86,6 +86,35 @@
       "packaged": true,
       "bars": 321,
       "sha256": "17e9104b890d669a03ef08e7e195deb6cd6f684cfd82a3703009ebc9872a3256"
+    },
+    {
+      "id": "schumann_op26_1_allegro",
+      "composer": "Schumann",
+      "name": "第 1 首 · 快板 · 降 B 大调 · Op. 26 No. 1",
+      "nameEn": "I. Allegro in B-flat major · Faschingsschwank aus Wien, Op. 26",
+      "collection": "Carnival Scenes from Vienna, Op. 26",
+      "file": "schumann-op26-bh1887-open/op26_01_allegro.ly",
+      "scoreType": "LilyPond",
+      "subtitle": "钢琴独奏 · Breitkopf & Härtel 1887 公版谱视觉录入",
+      "subtitleEn": "Piano solo · Visually transcribed from Breitkopf & Härtel 1887 PD scan (ed. Clara Schumann)",
+      "art": "romantic",
+      "sourceUrl": "https://commons.wikimedia.org/wiki/File:Faschingsschwank_aus_Wien,_Op.26_(IA_imslp-aus-wien-op26-schumann-robert).pdf",
+      "originalFile": "https://upload.wikimedia.org/wikipedia/commons/7/76/Faschingsschwank_aus_Wien%2C_Op.26_%28IA_imslp-aus-wien-op26-schumann-robert%29.pdf",
+      "edition": "Robert Schumann's Werke, ed. Clara Schumann (1819–1896), Serie VII No. 62, Breitkopf & Härtel, Leipzig, 1887 (plate R. S. 62.), PDF pp. 2–11 (printed pp. 2–11)",
+      "transcriber": "Opuslin (visual transcription)",
+      "license": "Public Domain",
+      "licenseUrl": "https://creativecommons.org/publicdomain/mark/1.0/",
+      "sourceName": "Opuslin",
+      "sourceUrls": [
+        "https://commons.wikimedia.org/wiki/File:Faschingsschwank_aus_Wien,_Op.26_(IA_imslp-aus-wien-op26-schumann-robert).pdf",
+        "https://upload.wikimedia.org/wikipedia/commons/7/76/Faschingsschwank_aus_Wien%2C_Op.26_%28IA_imslp-aus-wien-op26-schumann-robert%29.pdf",
+        "https://creativecommons.org/publicdomain/mark/1.0/"
+      ],
+      "sourceSha256": "accb13f22187091a565a8e42feee2488492524e49812f7c678dca9aad5ef39d1",
+      "changes": "Visually transcribed strictly from Robert Schumann's Werke Serie VII No. 62 (Breitkopf & Härtel, 1887, ed. Clara Schumann, plate R. S. 62., PDF pp. 2–11 / printed pp. 2–11; 69 grand-staff systems, 555 bars, 3 volta repeats) into self-contained absolute-pitch LilyPond 2.26.0 with tagline = ##f and no editorial fingerings. Preserves printed dynamics, hairpins, accents, slurs, ties, articulations, pedal markings, tempo/expression marks, grace notes, 3 ornaments, fermatas, key/clef changes, and Breitkopf plate readings (wide sharps spanning E4..G4, omitted cautionary naturals on p07 LH E, p08 cross-relation G4 vs Gb4). Independent dual-half sign-off across all 10 pages passed with 0 issues.",
+      "packaged": true,
+      "bars": 555,
+      "sha256": "1d1b7e30c703ea440f9fe22e73d44362c5ea3a3ee037d217e7da10c685229b0d"
     }
   ]
 }

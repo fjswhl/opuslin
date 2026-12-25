@@ -1,6 +1,6 @@
 # Schumann *Faschingsschwank aus Wien, Op. 26* (`schumann-op26-bh1887-open`, Public Domain)
 
-Standalone absolute-pitch **LilyPond 2.26.0** visual transcriptions from the globally public-domain **Breitkopf & Härtel *Robert Schumann's Werke* (1887, ed. Clara Schumann)** edition (Serie VII No. 62, plate `R. S. 62.`) of **Robert Schumann** (d. 1856), *Faschingsschwank aus Wien, Op. 26*. Merges into existing album **`schumann-72050c12eee1`** (`维也纳狂欢节 · Op. 26` / *Faschingsschwank aus Wien, Op. 26*), ordering **`II. Romanze → III. Scherzino → IV. Intermezzo → V. Finale`** (`lib_cc3cb88051e620`, CC0 1.0).
+Standalone absolute-pitch **LilyPond 2.26.0** visual transcriptions from the globally public-domain **Breitkopf & Härtel *Robert Schumann's Werke* (1887, ed. Clara Schumann)** edition (Serie VII No. 62, plate `R. S. 62.`) of **Robert Schumann** (d. 1856), *Faschingsschwank aus Wien, Op. 26*. Merges into existing album **`schumann-72050c12eee1`** (`维也纳狂欢节 · Op. 26` / *Faschingsschwank aus Wien, Op. 26*), ordering **`I. Allegro → II. Romanze → III. Scherzino → IV. Intermezzo → V. Finale`** (**5/5 complete**, joining `lib_cc3cb88051e620`, CC0 1.0).
 
 ## Source & License
 
@@ -9,7 +9,11 @@ Standalone absolute-pitch **LilyPond 2.26.0** visual transcriptions from the glo
 - **Source PDF URL:** `https://upload.wikimedia.org/wikipedia/commons/7/76/Faschingsschwank_aus_Wien%2C_Op.26_%28IA_imslp-aus-wien-op26-schumann-robert%29.pdf`
 - **Source PDF SHA-256:** `accb13f22187091a565a8e42feee2488492524e49812f7c678dca9aad5ef39d1`
 
-## Included Movements (`3` Editions, `6,247` Notes, `0` Ornaments)
+## Included Movements (`4` Editions, `12,339` Notes, `3` Ornaments)
+
+0. **`schumann_op26_1_allegro` — *I. Allegro*** (work `2778`, album **`schumann-72050c12eee1`**; PDF pp. 2–11 / printed pp. 2–11, `69` grand-staff systems; `555` bars / `564` entries incl. `3` `\repeat volta 2` blocks, `6,092` notes, `461.99s`, `3` ornaments, `0` issues).
+   - **`.ly` SHA-256:** `1d1b7e30c703ea440f9fe22e73d44362c5ea3a3ee037d217e7da10c685229b0d` (frozen `draft1.ly`: `5843b4e05e421c628d4e71a6ea42a9eeb6c1b1e493911b1c54fe5f4507c14766`).
+   - **Editorial/plate notes:** Preserves Breitkopf 1887 wide sharps spanning `E4..G4` (`fis'`) at `p02/p04/p06/p10`, omitted cautionary naturals on `p07_s5_b7..b8` LH `E`, and `p08_s5_b7` cross-relation `G4`/`G♭4`. Dual-half independent sign-off (`#359` pp. 7–11 + `#366` pp. 2–6) passed across all 10 pages.
 
 1. **`schumann_op26_2_romanze` — *II. Romanze*** (work `2778`, album **`schumann-72050c12eee1`**; PDF p. 12 / printed p. 12, `6` systems; `\partial 8` + `25` bars [final Adagio bar `3/8` completes pickup], `354` notes, `74.35s`, `0` ornaments, `0` issues).
    - **`.ly` SHA-256:** `3ca40c5158aaad5b6ecc4452a537ea7b8fee037b7bfea1e5bc1fa2db7bbf217e` (frozen `draft1.ly`: `5935c96bfa8077db7fdb5273fb598a453e87e5ceefef2efe95b9c31cdc558afa`).
@@ -25,5 +29,5 @@ Standalone absolute-pitch **LilyPond 2.26.0** visual transcriptions from the glo
 
 ## Verification
 
-- **Strict check report:** `artifacts/repertoire/schumann-op26-bh1887-open/checks-strict.jsonl` (`3/3` exit `0`, `0` ornaments, `0` issues).
-- **Independent visual sign-offs:** II. *Romanze* v2 `PASS` (`#262`), III. *Scherzino* v2 `PASS` (`#306`), and V. *Finale* v3 `PASS` (`#347`), `0` remaining pitch/accidental/octave/clef/rhythm/engraving blockers.
+- **Strict check report:** `artifacts/repertoire/schumann-op26-bh1887-open/checks-strict.jsonl` (`4/4` exit `0`, `3` ornaments, `0` issues).
+- **Independent visual sign-offs:** I. *Allegro* (`#359` + `#366`), II. *Romanze* v2 (`#262`), III. *Scherzino* v2 (`#306`), and V. *Finale* v3 (`#347`), all `PASS` with `0` remaining pitch/accidental/octave/clef/rhythm/engraving blockers.
