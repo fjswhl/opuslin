@@ -15,6 +15,7 @@ import {
   ZoomOut,
 } from 'lucide-react';
 import { followTimeline } from '../../engine/followScore';
+import { LoadingStatus } from '../ui/loading-status';
 import { compactScore, watchScoreWidth } from '../../engine/sheetLayout';
 import type { AudioStreamState, MidiInputStatus, ScoreFollowSession } from '../../engine/scoreFollow/client';
 import type {
@@ -100,9 +101,14 @@ export default function Stand(props: Props) {
     {book && !failed ? <Reader {...props} book={book} fail={fail} large={large} zoom={zoom}/> :
       <main id="stand-main" tabIndex={-1} className="stand-status">
         <h1>{t('谱架')}</h1>
-        <p role={failed ? 'alert' : 'progressbar'} aria-busy={!failed || undefined}>{!failed ? t('正在打开谱架…') :
-          !request.id && direct ? t('请从原来的演奏重新打开谱架。') :
-          navigator.onLine ? t('这份谱暂时无法打开。') : t('本机尚未缓存这份乐谱，请联网打开一次。')}</p>
+        {failed ? (
+          <p role="alert">
+            {!request.id && direct ? t('请从原来的演奏重新打开谱架。') :
+              navigator.onLine ? t('这份谱暂时无法打开。') : t('本机尚未缓存这份乐谱，请联网打开一次。')}
+          </p>
+        ) : (
+          <LoadingStatus>{t('正在打开谱架…')}</LoadingStatus>
+        )}
         <Button variant="outline" onClick={close}><ArrowLeft aria-hidden/>{t('返回')}</Button>
         {failed && (request.id || !direct) && <Button onClick={() => retry(n => n + 1)}>{t('重试')}</Button>}
       </main>}

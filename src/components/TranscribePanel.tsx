@@ -1421,7 +1421,7 @@ export default function TranscribePanel({
                   </span>
                   <span className="tn font-mono">{progressPct}%</span>
                 </div>
-                <Progress value={progressPct} />
+                <Progress value={progressPct} aria-label={t('音频扒谱进度')} />
               </div>
             )}
           </Card>

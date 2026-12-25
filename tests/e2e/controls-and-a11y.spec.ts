@@ -211,7 +211,8 @@ test.describe('Design system controls, localization & WCAG 2.2 accessibility', (
 
     const gotoPromise = page.goto('/stand/score/clair_de_lune', { waitUntil: 'domcontentloaded' });
     await expect(standLayer.locator('main#stand-main.stand-status')).toBeVisible();
-    await expect(standLayer.locator('[role="progressbar"]')).toBeVisible();
+    await expect(standLayer.locator('[role="status"][data-slot="loading-status"]')).toBeVisible();
+    await expect(standLayer.locator('[role="progressbar"]')).toHaveCount(0);
     await expect(standLayer.locator('h1')).toHaveCount(1);
     await expect(standLayer.locator('h1')).toBeVisible();
     releaseStandChunk();
@@ -252,6 +253,47 @@ test.describe('Design system controls, localization & WCAG 2.2 accessibility', (
     if (!viewport || viewport.width >= 360) {
       await expectNoSeriousA11yViolations(page);
     }
+  });
+
+  test('Passes WCAG 2.2 accessibility audit on Music Stand loading, settled, and error states without unnamed progressbars', async ({
+    page,
+    pageErrors,
+    viewport,
+  }) => {
+    void pageErrors;
+    test.skip(Boolean(viewport && viewport.width < 360), 'Covered on desktop and 390px viewports');
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+
+    // Hold score data briefly so the loading status state is audited deterministically
+    let releaseScore!: () => void;
+    const scoreGate = new Promise<void>((resolve) => {
+      releaseScore = resolve;
+    });
+    await page.route('**/sheets/**', async (route) => {
+      await scoreGate;
+      await route.continue();
+    });
+
+    await page.goto('/stand/score/clair_de_lune');
+    const standDialog = page.getByRole('dialog', { name: '谱架' });
+    await expect(standDialog).toBeVisible();
+    const loadingStatus = standDialog.locator('[data-slot="loading-status"]');
+    if (await loadingStatus.isVisible()) {
+      await expect(loadingStatus).toHaveAttribute('role', 'status');
+      await expect(loadingStatus).not.toHaveAttribute('aria-busy');
+      await expect(standDialog.locator('[role="progressbar"]')).toHaveCount(0);
+      await expectNoSeriousA11yViolations(page);
+    }
+    releaseScore();
+    await page.unroute('**/sheets/**');
+
+    // Verify failed state still announces via role="alert"
+    await page.goto('/stand/score/nonexistent_score_id_for_a11y_test');
+    const failedDialog = page.getByRole('dialog', { name: '谱架' });
+    await expect(failedDialog).toBeVisible();
+    await expect(failedDialog.getByRole('alert')).toBeVisible();
+    await expect(failedDialog.locator('[role="progressbar"]')).toHaveCount(0);
+    await expectNoSeriousA11yViolations(page);
   });
 
   test('Tracks --player-h on :root and html scroll-padding-bottom across breakpoints and non-player routes', async ({

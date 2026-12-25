@@ -57,7 +57,7 @@
 @keyframes ink-in { from { opacity:0 } }
 @keyframes page-out { to { opacity:0; transform:var(--leave) } }
 
-.route-unavailable, .shell:not(.page-library) main.content > p[aria-busy=true] {
+.route-unavailable, .shell:not(.page-library) main.content > p:is([aria-busy=true], [data-slot=loading-status]) {
   min-height:42vh;
   min-height:42dvh;
   display:grid;
@@ -73,13 +73,13 @@
   flex-wrap:wrap;
   gap:10px;
 }
-.shell:not(.page-library) main.content > p[aria-busy=true]::before {
+.shell:not(.page-library) main.content > p:is([aria-busy=true], [data-slot=loading-status])::before {
   content:"";
   height:22px;
   background:repeating-linear-gradient(90deg, var(--needle) 0 2px, transparent 2px 6px) center / 32px 100% no-repeat;
 }
 @media (prefers-reduced-motion:no-preference) {
-  .shell:not(.page-library) main.content > p[aria-busy=true]::before {
+  .shell:not(.page-library) main.content > p:is([aria-busy=true], [data-slot=loading-status])::before {
     animation:pulse-staves .85s ease-in-out infinite alternate;
   }
   .set-browser, .repertoire, .work-rows, .work-feature, .piece-page, .tx-studio {

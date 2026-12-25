@@ -9,6 +9,7 @@ import { AlbumPage } from './AlbumPage';
 import { BrowseBack } from './browseReturn';
 import type { OpenScore } from './types';
 import { Button } from '../ui/button';
+import { LoadingStatus } from '../ui/loading-status';
 import { Select, SelectOption } from '../ui/select';
 import { Jacket } from '../records/Artwork';
 import { albumArt, useAlbumIndex } from './albumIndex';
@@ -130,7 +131,7 @@ function Details({ work: w, part, openScore, suggestions }: {
   useEffect(() => {
     if (part > 3) chosen.current?.scrollIntoView({block:'center'});
   }, [part]);
-  if (w.scores.length && !index && !failed) return <p role="progressbar" aria-busy="true">{t('正在打开曲库…')}</p>;
+  if (w.scores.length && !index && !failed) return <LoadingStatus>{t('正在打开曲库…')}</LoadingStatus>;
   // Only collapse equivalent works. Multi-work volumes and individual
   // references to an excerpt keep their own catalogue pages.
   if (!w.cues && album && album.tracks.every(track => track.page === w.id) &&
@@ -252,8 +253,8 @@ export default function Repertoire({ search, preview, id, changeSearch, openScor
       {(group || state || search) && <Button size="sm" variant="link" onClick={clear}>{t('清除筛选')}</Button>}
     </div>}
     {!result ? (
-      <div className="work-loading" role="progressbar" aria-busy="true">
-        <p className="work-quiet">{t('正在查找作品…')}</p>
+      <div className="work-loading" aria-busy="true">
+        <LoadingStatus className="work-quiet">{t('正在查找作品…')}</LoadingStatus>
         <div className="work-rows work-skeletons" aria-hidden="true">
           {Array.from({ length: 6 }, (_, i) => (
             <div key={i} className="work-row work-skeleton">

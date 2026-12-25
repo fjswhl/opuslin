@@ -10,6 +10,7 @@ import { Checkbox } from '@/components/ui/checkbox';
 import { FileUploadButton } from '@/components/ui/file-upload-button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { LoadingStatus } from '@/components/ui/loading-status';
 import { Progress } from '@/components/ui/progress';
 import { Select, SelectOption } from '@/components/ui/select';
 import { Slider } from '@/components/ui/slider';
@@ -234,6 +235,42 @@ describe('Pianora design system components & WCAG 2.2 accessibility', () => {
     expect(notesArea).toHaveValue('Soft pedal');
 
     expect(screen.getByRole('alert')).toHaveTextContent('Offline ready');
+    await expectNoA11yViolations(container);
+  });
+
+  it('enforces accessible names and exposes aria-valuenow on Progress, and renders polite LoadingStatus without aria-busy', async () => {
+    // Compile-time guard: omitting both aria-label and aria-labelledby must be rejected by TypeScript.
+    const invalidProgress = () => (
+      // @ts-expect-error Progress requires aria-label or aria-labelledby
+      <Progress value={50} />
+    );
+    expect(typeof invalidProgress).toBe('function');
+
+    const { container } = render(
+      <div>
+        <Progress value={64} aria-label="Performance generation progress" />
+        <div id="sidebar-progress-label">Generating performance… 42%</div>
+        <Progress value={42} aria-labelledby="sidebar-progress-label" />
+        <LoadingStatus className="set-notice">Opening library…</LoadingStatus>
+      </div>,
+    );
+
+    const labeledBar = screen.getByRole('progressbar', { name: 'Performance generation progress' });
+    expect(labeledBar).toHaveAttribute('aria-valuenow', '64');
+    expect(labeledBar).toHaveAttribute('aria-valuemin', '0');
+    expect(labeledBar).toHaveAttribute('aria-valuemax', '100');
+
+    const labelledByBar = screen.getByRole('progressbar', { name: 'Generating performance… 42%' });
+    expect(labelledByBar).toHaveAttribute('aria-valuenow', '42');
+    expect(labelledByBar).toHaveAttribute('aria-valuemin', '0');
+    expect(labelledByBar).toHaveAttribute('aria-valuemax', '100');
+
+    const status = screen.getByRole('status');
+    expect(status).toHaveTextContent('Opening library…');
+    expect(status).toHaveAttribute('data-slot', 'loading-status');
+    expect(status).not.toHaveAttribute('aria-busy');
+    expect(status).toHaveClass('set-notice');
+
     await expectNoA11yViolations(container);
   });
 

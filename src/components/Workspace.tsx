@@ -5,6 +5,7 @@ import { lazy, Suspense, useEffect, useState } from 'react';
 import { Alert, AlertDescription } from './ui/alert';
 import { Button } from './ui/button';
 import { Card } from './ui/card';
+import { LoadingStatus } from './ui/loading-status';
 import { followEditorLink, useScoreStore } from '../store/useScoreStore';
 import { useStudioStore } from '../store/useStudioStore';
 import { ScoreSidebar } from './ScoreSidebar';
@@ -86,11 +87,11 @@ export default function Workspace({
     },
   });
   if (page === 'studio' && shareId) {
-    if (shared?.id !== shareId) return <p role="progressbar" aria-busy="true">{t("正在打开演奏…")}</p>;
+    if (shared?.id !== shareId) return <LoadingStatus>{t("正在打开演奏…")}</LoadingStatus>;
     if (shared.error) return <p role="alert">{display(shared.error)}</p>;
   }
   const content = (
-    <Suspense fallback={<p role="progressbar" aria-busy="true">{t("正在打开演奏室…")}</p>}>
+    <Suspense fallback={<LoadingStatus>{t("正在打开演奏室…")}</LoadingStatus>}>
       {page === 'editor' && (
         <ScoreSidebar publishableKey={publishableKey}
           onGenerated={() => {

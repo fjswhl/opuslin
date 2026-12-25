@@ -521,6 +521,7 @@ export default function IdentifyPanel({ openScore }: Props) {
           <div
             className="id-top-progress"
             role="progressbar"
+            aria-label={ti('听音识曲加载进度')}
             aria-valuenow={Math.round((snapshot.loadProgress ?? 0.1) * 100)}
             aria-valuemin={0}
             aria-valuemax={100}

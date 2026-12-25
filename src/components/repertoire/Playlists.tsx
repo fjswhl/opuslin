@@ -5,6 +5,7 @@ import { composerHref, playlistHref } from '../../navigation';
 import { buildBreadcrumbLd, CANONICAL_ORIGIN, usePageSeo } from '../../lib/seo';
 import { Button } from '../ui/button';
 import { Card } from '../ui/card';
+import { LoadingStatus } from '../ui/loading-status';
 import { LiveStatus } from '../ui/live-status';
 import { Jacket } from '../records/Artwork';
 import { StandLink } from '../music/StandLink';
@@ -219,8 +220,8 @@ function PlaylistDetailView({
     return (
       <section className="playlists-page" aria-label={t('精选播放列表')}>
         <BrowseBack fallback="/playlists" label="播放列表" />
-        <div className="work-loading" role="progressbar" aria-busy="true">
-          <p className="work-quiet">{t('正在打开播放列表…')}</p>
+        <div className="work-loading" aria-busy="true">
+          <LoadingStatus className="work-quiet">{t('正在打开播放列表…')}</LoadingStatus>
           <PlaylistSkeletonGrid count={3} />
         </div>
       </section>
@@ -592,8 +593,8 @@ function PlaylistHubView({
             </div>
           </Card>
         ) : loading && !data ? (
-          <div className="work-loading" role="progressbar" aria-busy="true">
-            <p className="work-quiet">{t('正在打开播放列表…')}</p>
+          <div className="work-loading" aria-busy="true">
+            <LoadingStatus className="work-quiet">{t('正在打开播放列表…')}</LoadingStatus>
             <PlaylistSkeletonGrid count={6} />
           </div>
         ) : items.length > 0 ? (
