@@ -57,6 +57,35 @@
       "packaged": true,
       "bars": 128,
       "sha256": "31cd380d46577a758c4d788cedf7c9c1e6a4fe018d38be6f91b33b1179059a58"
+    },
+    {
+      "id": "schumann_op26_5_finale",
+      "composer": "Schumann",
+      "name": "第 5 首 · 终曲 · 降 B 大调 · Op. 26 No. 5",
+      "nameEn": "V. Finale in B-flat major · Faschingsschwank aus Wien, Op. 26",
+      "collection": "Carnival Scenes from Vienna, Op. 26",
+      "file": "schumann-op26-bh1887-open/op26_05_finale.ly",
+      "scoreType": "LilyPond",
+      "subtitle": "钢琴独奏 · Breitkopf & Härtel 1887 公版谱视觉录入",
+      "subtitleEn": "Piano solo · Visually transcribed from Breitkopf & Härtel 1887 PD scan (ed. Clara Schumann)",
+      "art": "romantic",
+      "sourceUrl": "https://commons.wikimedia.org/wiki/File:Faschingsschwank_aus_Wien,_Op.26_(IA_imslp-aus-wien-op26-schumann-robert).pdf",
+      "originalFile": "https://upload.wikimedia.org/wikipedia/commons/7/76/Faschingsschwank_aus_Wien%2C_Op.26_%28IA_imslp-aus-wien-op26-schumann-robert%29.pdf",
+      "edition": "Robert Schumann's Werke, ed. Clara Schumann (1819–1896), Serie VII No. 62, Breitkopf & Härtel, Leipzig, 1887 (plate R. S. 62.), PDF pp. 18–23 (printed pp. 18–23)",
+      "transcriber": "Opuslin (visual transcription)",
+      "license": "Public Domain",
+      "licenseUrl": "https://creativecommons.org/publicdomain/mark/1.0/",
+      "sourceName": "Opuslin",
+      "sourceUrls": [
+        "https://commons.wikimedia.org/wiki/File:Faschingsschwank_aus_Wien,_Op.26_(IA_imslp-aus-wien-op26-schumann-robert).pdf",
+        "https://upload.wikimedia.org/wikipedia/commons/7/76/Faschingsschwank_aus_Wien%2C_Op.26_%28IA_imslp-aus-wien-op26-schumann-robert%29.pdf",
+        "https://creativecommons.org/publicdomain/mark/1.0/"
+      ],
+      "sourceSha256": "accb13f22187091a565a8e42feee2488492524e49812f7c678dca9aad5ef39d1",
+      "changes": "Visually transcribed strictly from Robert Schumann's Werke Serie VII No. 62 (Breitkopf & Härtel, 1887, ed. Clara Schumann, plate R. S. 62., PDF pp. 18–23 / printed pp. 18–23; 42 systems, 321 written / 431 unfolded bars, B-flat major 2/4) into self-contained absolute-pitch LilyPond 2.26.0 with tagline = ##f and no editorial fingerings. Preserves printed dynamics, hairpins, slurs, ties, articulations, pedal markings, fermatas, clefs, repeats, and tempo markings (incl. p18_s1_b1 Pedal without asterisk until p19_s2_b7 and p23_s1_b5 LH a8 plate reading). v3 verifies mm. 24, 25, 85, and 121 LH patches with 0 issues.",
+      "packaged": true,
+      "bars": 321,
+      "sha256": "17e9104b890d669a03ef08e7e195deb6cd6f684cfd82a3703009ebc9872a3256"
     }
   ]
 }
