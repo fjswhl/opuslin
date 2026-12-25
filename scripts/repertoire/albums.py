@@ -202,7 +202,7 @@ def build_albums(works, rows):
             name = sonata + " · " + w["opus"].replace("Op.", "Op. ").replace("No.", "No. ")
         if tracked and len(ordered) == 1 and ordered[0]["id"] in MOZART:
             name = ordered[0]["cn"]
-        if tracked and len(ordered) == 1 and ordered[0]["id"] in ALBUM_TITLES:
+        if len(ordered) == 1 and ordered[0]["id"] in ALBUM_TITLES:
             name, english = ALBUM_TITLES[ordered[0]["id"]]
         album = dict(id=slug, composer=author, name=name, en=english, tracked=tracked, tracks=tracks)
         if tracked and set(pages) == {2982}:

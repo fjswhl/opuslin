@@ -365,4 +365,28 @@ describe('album search alias and ordinal recall', () => {
     expect(matchAlbums(index, 'K. 475', '').map((a) => a.id)).toContain('mozart-d15196fa1201');
     expect(matchAlbums(index, 'K. 511', '').map((a) => a.id)).toContain('mozart-2f897aa6109c');
   });
+
+  it('indexes Wave 11A Brahms Op. 5 IV and merges Schumann Op. 26 II before IV in schumann-72050c12eee1', () => {
+    const index = buildCatalogIndex();
+    const brahms = index.byId.get('brahms-47527a31bf97')!;
+    expect(brahms.name).toBe('F 小调第三钢琴奏鸣曲 · Op. 5');
+    expect(brahms.en).toBe('Piano Sonata No. 3 in F minor, Op. 5');
+    expect(brahms.tracks.map((t) => t.scores[0][0])).toEqual(['brahms_op5_4_intermezzo']);
+    expect(brahms.tracks[0].notices?.brahms_op5_4_intermezzo).toEqual(['Opuslin', 'Public Domain']);
+    expect(matchAlbums(index, 'Op. 5', '').map((a) => a.id)).toContain('brahms-47527a31bf97');
+    expect(matchAlbums(index, 'Rückblick', '').map((a) => a.id)).toContain('brahms-47527a31bf97');
+
+    const schumann = index.byId.get('schumann-72050c12eee1')!;
+    expect(schumann.name).toBe('维也纳狂欢节 · Op. 26');
+    expect(schumann.en).toBe('Faschingsschwank aus Wien, Op. 26');
+    expect(schumann.tracks.map((t) => t.scores[0][0])).toEqual([
+      'schumann_op26_2_romanze',
+      'lib_cc3cb88051e620',
+    ]);
+    expect(schumann.tracks[0].scores[0][1]).toContain('第 2 首 · 浪漫曲');
+    expect(schumann.tracks[1].scores[0][1]).toContain('第 4 首 · 间奏曲');
+    expect(schumann.tracks[0].notices?.schumann_op26_2_romanze).toEqual(['Opuslin', 'Public Domain']);
+    expect(matchAlbums(index, '维也纳狂欢节', '').map((a) => a.id)).toContain('schumann-72050c12eee1');
+    expect(matchAlbums(index, 'Faschingsschwank', '').map((a) => a.id)).toContain('schumann-72050c12eee1');
+  });
 });

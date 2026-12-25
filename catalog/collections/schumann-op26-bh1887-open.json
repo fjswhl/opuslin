@@ -1,0 +1,33 @@
+{
+  "scores": [
+    {
+      "id": "schumann_op26_2_romanze",
+      "composer": "Schumann",
+      "name": "第 2 首 · 浪漫曲 · G 小调 · Op. 26 No. 2",
+      "nameEn": "II. Romanze in G minor · Faschingsschwank aus Wien, Op. 26",
+      "collection": "Carnival Scenes from Vienna, Op. 26",
+      "file": "schumann-op26-bh1887-open/op26_02_romanze.ly",
+      "scoreType": "LilyPond",
+      "subtitle": "钢琴独奏 · Breitkopf & Härtel 1887 公版谱视觉录入",
+      "subtitleEn": "Piano solo · Visually transcribed from Breitkopf & Härtel 1887 PD scan (ed. Clara Schumann)",
+      "art": "romantic",
+      "sourceUrl": "https://commons.wikimedia.org/wiki/File:Faschingsschwank_aus_Wien,_Op.26_(IA_imslp-aus-wien-op26-schumann-robert).pdf",
+      "originalFile": "https://upload.wikimedia.org/wikipedia/commons/7/76/Faschingsschwank_aus_Wien%2C_Op.26_%28IA_imslp-aus-wien-op26-schumann-robert%29.pdf",
+      "edition": "Robert Schumann's Werke, ed. Clara Schumann (1819–1896), Serie VII No. 62, Breitkopf & Härtel, Leipzig, 1887 (plate R. S. 62.), PDF p. 12 (printed p. 12)",
+      "transcriber": "Opuslin (visual transcription)",
+      "license": "Public Domain",
+      "licenseUrl": "https://creativecommons.org/publicdomain/mark/1.0/",
+      "sourceName": "Opuslin",
+      "sourceUrls": [
+        "https://commons.wikimedia.org/wiki/File:Faschingsschwank_aus_Wien,_Op.26_(IA_imslp-aus-wien-op26-schumann-robert).pdf",
+        "https://upload.wikimedia.org/wikipedia/commons/7/76/Faschingsschwank_aus_Wien%2C_Op.26_%28IA_imslp-aus-wien-op26-schumann-robert%29.pdf",
+        "https://creativecommons.org/publicdomain/mark/1.0/"
+      ],
+      "sourceSha256": "accb13f22187091a565a8e42feee2488492524e49812f7c678dca9aad5ef39d1",
+      "changes": "Visually transcribed strictly from Robert Schumann's Werke Serie VII No. 62 (Breitkopf & Härtel, 1887, ed. Clara Schumann, plate R. S. 62., PDF p. 12 / printed p. 12; 6 systems, eighth-note pickup + 25 bars, final Adagio bar 3/8 completes the pickup) into self-contained absolute-pitch LilyPond 2.26.0 with tagline = ##f and no editorial fingerings. Preserves printed dynamics, hairpins, slurs, ties, articulations, pedal markings, clefs, and key/time changes. v2 verifies mm. 3/5/22 LH c2(, mm. 14/16/17–18 grace chords, and mm. 16–19 LH octaves at 4x–6x zoom with 0 issues.",
+      "packaged": true,
+      "bars": 25,
+      "sha256": "3ca40c5158aaad5b6ecc4452a537ea7b8fee037b7bfea1e5bc1fa2db7bbf217e"
+    }
+  ]
+}
