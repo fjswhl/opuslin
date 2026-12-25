@@ -1,0 +1,62 @@
+{
+  "scores": [
+    {
+      "id": "schumann_op12_3_warum",
+      "composer": "Schumann",
+      "name": "第 3 首 · 为什么？ · 幻想曲集 · Op. 12",
+      "nameEn": "No. 3 · Warum? · Fantasiestücke, Op. 12",
+      "collection": "幻想曲集 · Fantasiestücke, Op. 12",
+      "file": "schumann-op12-peters-1887-open/op12_03_warum.ly",
+      "scoreType": "LilyPond",
+      "subtitle": "钢琴独奏 · C. F. Peters 1887 公版谱视觉录入",
+      "subtitleEn": "Piano solo · Visually transcribed from C. F. Peters 1887 PD scan (ed. Alfred Dörffel)",
+      "art": "romantic",
+      "sourceUrl": "https://commons.wikimedia.org/wiki/File:Rob._Schumann%27s_Werke_f%C3%BCr_Pianoforte_solo_(IA_31761040751125).pdf",
+      "originalFile": "https://upload.wikimedia.org/wikipedia/commons/7/71/Rob._Schumann%27s_Werke_f%C3%BCr_Pianoforte_solo_%28IA_31761040751125%29.pdf",
+      "edition": "Rob. Schumann's Werke für Pianoforte solo, Band II, Edition Peters No. 7003 (plate 7005), C. F. Peters, Leipzig, 1887, rev. Alfred Dörffel (1821–1905), PDF p. 156 (printed p. 334)",
+      "transcriber": "Opuslin (visual transcription)",
+      "license": "Public Domain",
+      "licenseUrl": "https://creativecommons.org/publicdomain/mark/1.0/",
+      "sourceName": "Opuslin",
+      "sourceUrls": [
+        "https://commons.wikimedia.org/wiki/File:Rob._Schumann%27s_Werke_f%C3%BCr_Pianoforte_solo_(IA_31761040751125).pdf",
+        "https://upload.wikimedia.org/wikipedia/commons/7/71/Rob._Schumann%27s_Werke_f%C3%BCr_Pianoforte_solo_%28IA_31761040751125%29.pdf",
+        "https://creativecommons.org/publicdomain/mark/1.0/"
+      ],
+      "sourceSha256": "afd3b0c982f05313484fdd93b7d554b233ef5890a1a6fef904becaa4a7a920ca",
+      "changes": "Visually transcribed from Edition Peters No. 7003 (plate 7005, Leipzig, 1887, rev. Alfred Dörffel; PDF p. 156 / printed p. 334, systems 1–5; 42 written bars, 84 unfolded with repeats) into self-contained absolute-pitch LilyPond 2.26.0 with Richard Schmidt editorial fingerings omitted. Preserves printed dynamics, hairpins, slurs, ties, articulations, pedal markings, grace notes, tempo indications, and repeats. m. 1 adds sustainOff at bar end; m. 31 LH restores the parallel reading matching m. 13 (Peters 7005 misprints one staff line too low). Final independent sign-off passed with 0 issues.",
+      "packaged": true,
+      "bars": 42,
+      "sha256": "524acc03daf5902b1362c5d30f759ad5b554d6bc9803a6bc43b4fe498a32beed"
+    },
+    {
+      "id": "schumann_op12_4_grillen",
+      "composer": "Schumann",
+      "name": "第 4 首 · 异想天开 · 幻想曲集 · Op. 12",
+      "nameEn": "No. 4 · Grillen · Fantasiestücke, Op. 12",
+      "collection": "幻想曲集 · Fantasiestücke, Op. 12",
+      "file": "schumann-op12-peters-1887-open/op12_04_grillen.ly",
+      "scoreType": "LilyPond",
+      "subtitle": "钢琴独奏 · C. F. Peters 1887 公版谱视觉录入",
+      "subtitleEn": "Piano solo · Visually transcribed from C. F. Peters 1887 PD scan (ed. Alfred Dörffel)",
+      "art": "romantic",
+      "sourceUrl": "https://commons.wikimedia.org/wiki/File:Rob._Schumann%27s_Werke_f%C3%BCr_Pianoforte_solo_(IA_31761040751125).pdf",
+      "originalFile": "https://upload.wikimedia.org/wikipedia/commons/7/71/Rob._Schumann%27s_Werke_f%C3%BCr_Pianoforte_solo_%28IA_31761040751125%29.pdf",
+      "edition": "Rob. Schumann's Werke für Pianoforte solo, Band II, Edition Peters No. 7003 (plate 7005), C. F. Peters, Leipzig, 1887, rev. Alfred Dörffel (1821–1905), PDF p. 156 s6 + pp. 157–159 (printed pp. 334–337)",
+      "transcriber": "Opuslin (visual transcription)",
+      "license": "Public Domain",
+      "licenseUrl": "https://creativecommons.org/publicdomain/mark/1.0/",
+      "sourceName": "Opuslin",
+      "sourceUrls": [
+        "https://commons.wikimedia.org/wiki/File:Rob._Schumann%27s_Werke_f%C3%BCr_Pianoforte_solo_(IA_31761040751125).pdf",
+        "https://upload.wikimedia.org/wikipedia/commons/7/71/Rob._Schumann%27s_Werke_f%C3%BCr_Pianoforte_solo_%28IA_31761040751125%29.pdf",
+        "https://creativecommons.org/publicdomain/mark/1.0/"
+      ],
+      "sourceSha256": "afd3b0c982f05313484fdd93b7d554b233ef5890a1a6fef904becaa4a7a920ca",
+      "changes": "Visually transcribed from Edition Peters No. 7003 (plate 7005, Leipzig, 1887, rev. Alfred Dörffel; PDF p. 156 s6 + pp. 157–159 / printed pp. 334–337, 19 systems; 151 numbered bars incl. voltas 1 and 2) into self-contained absolute-pitch LilyPond 2.26.0 with Richard Schmidt editorial fingerings omitted. Preserves printed dynamics, hairpins, slurs, ties, articulations, pedal markings, grace notes, tempo indications, meter/key changes, repeats, and voltas. Final independent sign-off passed with 0 issues.",
+      "packaged": true,
+      "bars": 151,
+      "sha256": "e185406044707ac10d81324f964c28d1074b594ee71ce55dc7ecc584f2c9e7f5"
+    }
+  ]
+}

@@ -28,6 +28,35 @@
       "packaged": true,
       "bars": 25,
       "sha256": "3ca40c5158aaad5b6ecc4452a537ea7b8fee037b7bfea1e5bc1fa2db7bbf217e"
+    },
+    {
+      "id": "schumann_op26_3_scherzino",
+      "composer": "Schumann",
+      "name": "第 3 首 · 谐谑小曲 · 降 B 大调 · Op. 26 No. 3",
+      "nameEn": "III. Scherzino in B-flat major · Faschingsschwank aus Wien, Op. 26",
+      "collection": "Carnival Scenes from Vienna, Op. 26",
+      "file": "schumann-op26-bh1887-open/op26_03_scherzino.ly",
+      "scoreType": "LilyPond",
+      "subtitle": "钢琴独奏 · Breitkopf & Härtel 1887 公版谱视觉录入",
+      "subtitleEn": "Piano solo · Visually transcribed from Breitkopf & Härtel 1887 PD scan (ed. Clara Schumann)",
+      "art": "romantic",
+      "sourceUrl": "https://commons.wikimedia.org/wiki/File:Faschingsschwank_aus_Wien,_Op.26_(IA_imslp-aus-wien-op26-schumann-robert).pdf",
+      "originalFile": "https://upload.wikimedia.org/wikipedia/commons/7/76/Faschingsschwank_aus_Wien%2C_Op.26_%28IA_imslp-aus-wien-op26-schumann-robert%29.pdf",
+      "edition": "Robert Schumann's Werke, ed. Clara Schumann (1819–1896), Serie VII No. 62, Breitkopf & Härtel, Leipzig, 1887 (plate R. S. 62.), PDF pp. 13–14 (printed pp. 13–14)",
+      "transcriber": "Opuslin (visual transcription)",
+      "license": "Public Domain",
+      "licenseUrl": "https://creativecommons.org/publicdomain/mark/1.0/",
+      "sourceName": "Opuslin",
+      "sourceUrls": [
+        "https://commons.wikimedia.org/wiki/File:Faschingsschwank_aus_Wien,_Op.26_(IA_imslp-aus-wien-op26-schumann-robert).pdf",
+        "https://upload.wikimedia.org/wikipedia/commons/7/76/Faschingsschwank_aus_Wien%2C_Op.26_%28IA_imslp-aus-wien-op26-schumann-robert%29.pdf",
+        "https://creativecommons.org/publicdomain/mark/1.0/"
+      ],
+      "sourceSha256": "accb13f22187091a565a8e42feee2488492524e49812f7c678dca9aad5ef39d1",
+      "changes": "Visually transcribed strictly from Robert Schumann's Werke Serie VII No. 62 (Breitkopf & Härtel, 1887, ed. Clara Schumann, plate R. S. 62., PDF pp. 13–14 / printed pp. 13–14; 127 full 2/4 bars + 1 closing 1/4 bar = 128 bars) into self-contained absolute-pitch LilyPond 2.26.0 with tagline = ##f and no editorial fingerings. Preserves mm. 49–56 printed 4-sharp key signature with natural d/d'/d'', hidden 5/4 tuplets for mm. 33/35/37/39 LH figures, and cross-staff Span_stem_engraver beams. v2 verifies LH octaves at mm. 47, 116, 122, and 123 with 0 issues.",
+      "packaged": true,
+      "bars": 128,
+      "sha256": "31cd380d46577a758c4d788cedf7c9c1e6a4fe018d38be6f91b33b1179059a58"
     }
   ]
 }

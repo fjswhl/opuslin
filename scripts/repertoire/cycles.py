@@ -120,6 +120,7 @@ ALBUM_TITLES = {
     180464: ("D 小调前奏曲与小赋格 · BWV 899", "Prelude and Fughetta in D minor, BWV 899"),
     1657: ("F 小调第三钢琴奏鸣曲 · Op. 5", "Piano Sonata No. 3 in F minor, Op. 5"),
     2778: ("维也纳狂欢节 · Op. 26", "Faschingsschwank aus Wien, Op. 26"),
+    2924: ("幻想曲集 · Fantasiestücke, Op. 12", "Fantasiestücke, Op. 12"),
     180465: ("E 小调前奏曲与小赋格 · BWV 900", "Prelude and Fughetta in E minor, BWV 900"),
     180467: ("F 大调前奏曲与小赋格 · BWV 901", "Prelude and Fughetta in F major, BWV 901"),
     180470: ("G 大调前奏曲与小赋格 · BWV 902", "Prelude and Fughetta in G major, BWV 902"),
