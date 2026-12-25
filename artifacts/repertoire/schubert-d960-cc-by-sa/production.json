@@ -1,0 +1,69 @@
+{
+  "ok": true,
+  "date": "2026-12-25",
+  "wave": "10B",
+  "commit": "b9d0521",
+  "engineFixCommit": "f33beb0",
+  "collections": [
+    "schubert-d960-cc-by-sa",
+    "pdmx-w10a-open (pdmx_4712961)"
+  ],
+  "workflows": {
+    "r2_schubert_d960_cc_by_sa": "51774897585",
+    "r2_pdmx_w10a_open": "51774903473",
+    "deploy": "51774883632"
+  },
+  "d1": {
+    "database": "pianora-catalog",
+    "databaseId": "bbc25515-238e-47af-af76-17a529a9aacc",
+    "statements": 8,
+    "verifiedRows": 6,
+    "note": "Applied via Cloudflare MCP (exec_ok: true, exec_count: 8, errors: [], 6/6 rows verified via SELECT)"
+  },
+  "apiAndR2Verification": {
+    "r2Sha256Matches": {
+      "schubert_d960_cc_by_sa": "1/1",
+      "pdmx_w10a_open": "10/10"
+    },
+    "apiFtsMetadataMatches": "5/5",
+    "mismatches": 0,
+    "notes": "Verified schubert_d960_3_scherzo, pdmx_4712961, pdmx_5461563, pdmx_5367167, pdmx_5368220; lib_e2701a8ee4c4dd raw D1 name='Wedding-day at Troldhaugen, Op. 65' (API returns Chinese display override '特罗尔豪根的婚礼日 · Op. 65 No. 6')"
+  },
+  "browserVerification": {
+    "origin": "https://opuslin.uk",
+    "albumsTotal": 1038,
+    "albums": {
+      "schubert-06a20e26c1af": "1 track: schubert_d960_3_scherzo (Opuslin · CC BY-SA 3.0)",
+      "frescobaldi-86cff8a09683": "1 track: pdmx_4712961 (PDMX · CC0 1.0)",
+      "schumann-405c5e22017b": "pdmx_5461563 displays '第 20 首 · 休止 · 狂欢节 · Op. 9' + PDMX · CC0 1.0",
+      "granados-8d54eb269ea3": "9/9 rows display PDMX · CC0 1.0 (incl. pdmx_5367167 & pdmx_5368220)"
+    },
+    "mobileOverflow": {
+      "pages": [
+        "pdmx_4712961",
+        "schubert_d960_3_scherzo"
+      ],
+      "widths": [390, 320],
+      "overflowCount": 0
+    },
+    "engravingAndPlayback": [
+      {
+        "id": "schubert_d960_3_scherzo",
+        "license": "CC BY-SA 3.0",
+        "progression": "1/314 -> 6/314",
+        "clock": "00:00 -> 00:04",
+        "note": "2 flats 3/4, clean engraving"
+      },
+      {
+        "id": "pdmx_4712961",
+        "license": "CC0 1.0",
+        "progression": "1/59 -> 2/59",
+        "note": "3-staff organ score renders & plays; waterfall bass register (C2-C3) colored amber (左手), confirming f33beb0 live"
+      }
+    ],
+    "httpFailures": 0,
+    "siteConsoleErrors": 0,
+    "note": "Only benign aborted /api/account/options on /albums",
+    "screenshot": "/Users/huangling/.gemini/antigravity/brain/183844cb-d73d-4cfb-9884-27913627ae9a/browser_evidence/23b4b2b2-3446-4fe3-8ed7-cc36af44bd2b/final_step_31.png"
+  }
+}
