@@ -1,0 +1,65 @@
+{
+  "ok": true,
+  "date": "2026-12-25",
+  "commit": "189abd8",
+  "collections": [
+    "frescobaldi-fiori-musicali-nc"
+  ],
+  "held": {
+    "ids": "frescobaldi_f12_01..frescobaldi_f12_17",
+    "count": 17,
+    "upstreamMuseScore": "5563581",
+    "reason": "Listed as license: None in DCML source table and absent from PDMX.csv; confirmed 0 leak on live site (主日弥撒 -> 0)."
+  },
+  "workflows": {
+    "r2_frescobaldi_fiori_musicali_nc": "51756311852",
+    "deploy": "51756309906"
+  },
+  "d1": {
+    "database": "pianora-catalog",
+    "statements": 60,
+    "verifiedRows": 30,
+    "catalogFilesChanges": 30,
+    "catalogScoresTotalInD1": 30,
+    "note": "Executed via Cloudflare MCP"
+  },
+  "apiAndR2Verification": {
+    "r2Sha256Matches": "30/30",
+    "apiFtsMetadataMatches": "30/30",
+    "mismatches": 0,
+    "ftsQueries": {
+      "音乐之花": 30,
+      "弗雷斯科巴尔迪": 31
+    },
+    "notes": "f12_44 clef-octave-change=\"-1\" JSON verified intact"
+  },
+  "browserVerification": {
+    "origin": "https://opuslin.uk",
+    "albumsTotal": 1012,
+    "albumsSearch": {
+      "弗雷斯科巴尔迪": "4 (3 new + existing F 2.16)",
+      "音乐之花": "3",
+      "主日弥撒": "0 (confirmed 0 leak of held f12_01–17 / 5563581)"
+    },
+    "albums": {
+      "frescobaldi-4662814c44f2": "16 tracks (F 12.18–12.33, HTTP 200)",
+      "frescobaldi-7a4fcac56186": "12 tracks (F 12.34–12.45, HTTP 200)",
+      "frescobaldi-a7d008d07850": "2 tracks (F 12.46–12.47, HTTP 200)"
+    },
+    "mobileOverflow": {
+      "frescobaldi-4662814c44f2": "390px and 320px scrollDelta=0",
+      "frescobaldi-a7d008d07850": "390px and 320px scrollDelta=0"
+    },
+    "engravingAndPlayback": [
+      { "id": "frescobaldi_f12_18", "bars": 21, "clock": "00:00->00:03" },
+      { "id": "frescobaldi_f12_29", "bars": 70, "note": "--force export", "clock": "00:00->00:03" },
+      { "id": "frescobaldi_f12_43", "bars": 14, "note": "clean final m. 14 w/ fermatas & double barline, no stray bass clef", "clock": "00:00->00:03" },
+      { "id": "frescobaldi_f12_44", "bars": 59, "note": "2-bar opening motto incipit renders cleanly", "clock": "00:00->00:03" },
+      { "id": "frescobaldi_f12_46", "bars": 124, "duration": "06:00", "clock": "00:00->00:03" }
+    ],
+    "httpFailures": 0,
+    "networkErrors": 0,
+    "siteConsoleErrors": 0,
+    "screenshot": "/Users/huangling/.gemini/antigravity/brain/183844cb-d73d-4cfb-9884-27913627ae9a/browser_evidence/f511d207-b8bc-4fef-8c5d-6b9ae8f0facb/final_step_26.png"
+  }
+}

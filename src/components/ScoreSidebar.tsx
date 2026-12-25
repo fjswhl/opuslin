@@ -35,7 +35,8 @@ import {
 } from '../engine/performance/types';
 import { suggestPopRubatoStyle, type RubatoStyleId } from '../engine/performance/rubatoStyles';
 import { Alert, AlertDescription } from './ui/alert';
-import { Button, buttonVariants } from './ui/button';
+import { Button } from './ui/button';
+import { FileUploadButton } from './ui/file-upload-button';
 import { LiveStatus } from './ui/live-status';
 import { Progress } from './ui/progress';
 import { Select, SelectOption } from './ui/select';
@@ -139,9 +140,11 @@ export function ScoreSidebar({
   const byline = score?.sourceName && score.sourceUrl && score.license && score.licenseUrl ? (
     <span className="piece-credits">
       {composer}
-      <a href={score.sourceUrl} title={label(score, 'transcriber') || undefined} target="_blank" rel="noreferrer">{score.sourceName}</a>
-      <a href={score.licenseUrl} target="_blank" rel="noreferrer"
-        title={score.license.startsWith('CC BY-NC') ? t('仅限非商业用途') : undefined}>{score.license}</a>
+      <span className="piece-credit-badges">
+        <a href={score.sourceUrl} title={label(score, 'transcriber') || undefined} target="_blank" rel="noreferrer">{score.sourceName}</a>
+        <a href={score.licenseUrl} target="_blank" rel="noreferrer"
+          title={score.license.startsWith('CC BY-NC') ? t('仅限非商业用途') : undefined}>{score.license}</a>
+      </span>
     </span>
   ) : composer;
   const pianoReady = useStudioStore(s => s.pianoReady);
@@ -597,13 +600,6 @@ export function ScoreSidebar({
     if (file && !busy) await importFile(file);
   };
 
-  const handleFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
-    await importFile(file);
-    e.target.value = '';
-  };
-
   const handleListeningStyleChange = async (nextStyleId: RubatoStyleId) => {
     setRubatoStyleId(nextStyleId);
     setStyleError(false);
@@ -829,18 +825,16 @@ export function ScoreSidebar({
                 {presets.error ? t('重试') : t('更多曲谱')}
               </Button>
             )}
-            <label className={buttonVariants({ variant: 'outline' })}>
+            <FileUploadButton
+              variant="outline"
+              disabled={busy}
+              id="fileInput"
+              accept=".ly,.txt,.mid,.midi,.musicxml,.xml,.mxl"
+              onFileSelect={(files) => void importFile(files[0])}
+            >
               <FileUp />
               {t('导入乐谱')}
-              <input
-                disabled={busy}
-                id="fileInput"
-                type="file"
-                accept=".ly,.txt,.mid,.midi,.musicxml,.xml,.mxl"
-                className="sr-only"
-                onChange={handleFileUpload}
-              />
-            </label>
+            </FileUploadButton>
           </div>
           {!loading &&
             current?.id === selectedPresetId &&

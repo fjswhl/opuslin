@@ -152,7 +152,7 @@ function analyzePerformance(score, perf, ornamented, sustained) {
 }
 
 async function measureSoundBankCliffs(smoothFn) {
-  const buf = await readFile('public/soundfonts/abbey_steinway_d.sf3');
+  const buf = await readFile('public/soundfonts/abbey_steinway_d_v2.sf3');
   const bank = SoundBankLoader.fromArrayBuffer(buf.buffer.slice(buf.byteOffset, buf.byteOffset + buf.byteLength));
   if (smoothFn) smoothFn(bank);
   const rate = 44100;

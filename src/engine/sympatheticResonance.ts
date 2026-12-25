@@ -141,7 +141,7 @@ export class SympatheticResonanceEngine {
     this.bloomDownCoeff = 0.00075 * srScale;
     this.stealDecay = Math.exp(-1.0 / (0.0022 * this.sr)); // ~2.2 ms click-free tail
     this.feltDecay = Math.exp(-1.0 / (0.028 * this.sr)); // ~28 ms wooden felt air
-    this.ucLpAlpha = Math.min(0.65, (twoPi * 3000) / (this.sr + twoPi * 3000));
+    this.ucLpAlpha = Math.min(0.65, (twoPi * 2100) / (this.sr + twoPi * 2100));
 
     this.activeSlots = new Array<SympSlot>(this.maxSlots);
     const defaultDamp = Math.exp(-1.0 / (0.065 * this.sr));
@@ -544,14 +544,15 @@ export class SympatheticResonanceEngine {
       let xL = bufL[i];
       let xR = bufR[i];
 
-      // 1. Linear audio-domain Una Corda velvet warmth (~3.0 kHz stereo shelf)
+      // 1. Linear audio-domain Una Corda velvet warmth (~2.1 kHz felt shelf + ~-1.2 dB 2-string intimacy)
       ucE += 0.0018 * (ucTarget - ucE);
       if (ucE > 0.002) {
         ucL += ucA * (xL - ucL);
         ucR += ucA * (xR - ucR);
-        const blend = 0.24 * ucE;
-        xL = xL + blend * (ucL - xL);
-        xR = xR + blend * (ucR - xR);
+        const blend = 0.40 * ucE;
+        const trim = 1.0 - 0.13 * ucE;
+        xL = (xL + blend * (ucL - xL)) * trim;
+        xR = (xR + blend * (ucR - xR)) * trim;
       } else {
         ucL = xL;
         ucR = xR;

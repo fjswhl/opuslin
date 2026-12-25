@@ -21,6 +21,7 @@ const assets = [
   releases.scoreFollowStream,
   releases.scoreIdIndex,
   releases.abbey,
+  releases.g275,
   releases.nice,
   releases.chateau,
   releases.fazioli,

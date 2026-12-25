@@ -1,0 +1,57 @@
+{
+  "ok": true,
+  "date": "2026-12-25",
+  "wave": "10C",
+  "commit": "96f871f",
+  "collections": [
+    "ravel-miroirs5-open"
+  ],
+  "workflows": {
+    "r2_ravel_miroirs5_open": "51778394466",
+    "deploy": "51778379995"
+  },
+  "d1": {
+    "database": "pianora-catalog",
+    "databaseId": "bbc25515-238e-47af-af76-17a529a9aacc",
+    "statements": 2,
+    "verifiedRows": 1,
+    "note": "Applied via Cloudflare MCP (exec_ok: true, exec_count: 2, errors: [])"
+  },
+  "apiAndR2Verification": {
+    "r2Sha256Matches": "1/1",
+    "apiFtsAliases": "3/3",
+    "mismatches": 0,
+    "notes": "Verified search aliases: 钟谷, La vallée des cloches, M. 43"
+  },
+  "browserVerification": {
+    "origin": "https://opuslin.uk",
+    "albumsTotal": 1038,
+    "album": {
+      "id": "ravel-943caae4e052",
+      "title": "镜 · M. 43",
+      "count": "5 首可听",
+      "order": "01..04 (DCML · CC BY-NC-SA 4.0) + 05 ravel_miroirs_5 (第 5 首 · 钟谷 · M. 43 No. 5, Opuslin · Public Domain)"
+    },
+    "mobileOverflow": {
+      "pages": [
+        "ravel-943caae4e052",
+        "ravel_miroirs_5"
+      ],
+      "widths": [390, 320],
+      "overflowCount": 0
+    },
+    "engravingAndPlayback": [
+      {
+        "id": "ravel_miroirs_5",
+        "license": "Public Domain",
+        "header": "Opuslin + Public Domain unclipped, 05 / 05, 04:46 · 54 小节",
+        "opening": "4-sharp C meter Très lent (♩ = 50), played 00:00 -> 00:06 (1/54 -> 2/54)",
+        "seek": "04:06 -> 04:40 (47/54 -> 53/54)"
+      }
+    ],
+    "httpFailures": 0,
+    "siteConsoleErrors": 0,
+    "note": "Benign initial aborted .ly fetch succeeded 200 on retry + normal worker loads",
+    "screenshot": "/Users/huangling/.gemini/antigravity/brain/183844cb-d73d-4cfb-9884-27913627ae9a/browser_evidence/c103d4ac-3dc9-4cc3-9241-f3c8687d77db/final_step_19.png"
+  }
+}

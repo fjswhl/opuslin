@@ -1,0 +1,68 @@
+{
+  "ok": true,
+  "date": "2026-12-25",
+  "commit": "9d37b0a",
+  "collections": [
+    "haydn-scarlatti-humdrum-nc"
+  ],
+  "workflows": {
+    "r2_haydn_scarlatti_humdrum_nc": "51757864603",
+    "deploy": "51757862261"
+  },
+  "d1": {
+    "database": "pianora-catalog",
+    "statements": 78,
+    "verifiedRows": 39,
+    "catalogFilesChanges": 39,
+    "catalogScoresTotalInD1": 39,
+    "note": "Executed via Cloudflare MCP; 8 backticks in haydn_hob16_33_1 restored verbatim"
+  },
+  "apiAndR2Verification": {
+    "r2Sha256Matches": "39/39",
+    "apiFtsMetadataMatches": "39/39",
+    "mismatches": 0,
+    "ftsQueries": {
+      "Hob. XVI:52": 3,
+      "Hob. XVI:12": 3,
+      "K. 514": 1
+    },
+    "notes": "h33 backticks intact: 8"
+  },
+  "browserVerification": {
+    "origin": "https://opuslin.uk",
+    "albumsTotal": 1032,
+    "albumsSearch": {
+      "Hob. XVI:52": "2 (incl. 降 E 大调钢琴奏鸣曲 · Hob. XVI:52)",
+      "海顿 XVI:12": "1",
+      "K. 511–520": "1",
+      "斯卡拉蒂 514": "1"
+    },
+    "albums": {
+      "haydn-4cef39d9a72b": "3/3 tracks (HTTP 200)",
+      "haydn-032d9d03cdca": "2/2 tracks (HTTP 200)",
+      "haydn-952b35bff8fe": "3/3 tracks (HTTP 200)",
+      "haydn-e3397a218c4b": "3/3 tracks (HTTP 200)",
+      "haydn-35d95745e11f": "2 tracks I->III (HTTP 200)",
+      "scarlatti-633e5d65ca1b": "461->466->470 (HTTP 200)",
+      "scarlatti-a96ff58397b2": "491->492->498 (HTTP 200)",
+      "scarlatti-5d82a146b246": "512->513->514 (HTTP 200)"
+    },
+    "mobileOverflow": {
+      "haydn-4cef39d9a72b": "390px and 320px scrollDelta=0",
+      "scarlatti-5d82a146b246": "390px and 320px scrollDelta=0"
+    },
+    "engravingAndPlayback": [
+      { "id": "haydn_hob16_52_1", "clock": "00:00->00:03 / 07:02" },
+      { "id": "haydn_hob16_52_3", "clock": "00:00->00:03 / 05:55" },
+      { "id": "haydn_hob16_12_1", "clock": "00:00->00:04 / 03:54" },
+      { "id": "scarlatti_k425", "clock": "00:00->00:03–00:04 / 03:19", "note": "clean ornaments / no Longo clutter" },
+      { "id": "scarlatti_k514", "clock": "00:00->00:03 / 04:16", "note": "clean grace notes & trills / no Longo clutter" }
+    ],
+    "httpFailures": 0,
+    "siteConsoleErrors": 0,
+    "benignNotes": [
+      "1 benign net::ERR_ABORTED on /api/account/options"
+    ],
+    "screenshot": "/Users/huangling/.gemini/antigravity/brain/183844cb-d73d-4cfb-9884-27913627ae9a/browser_evidence/15db6be5-b437-4c78-96e4-910b38330c6d/final_step_26.png"
+  }
+}

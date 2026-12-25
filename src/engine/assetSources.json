@@ -45,10 +45,15 @@
                          "release":  "score-id-index-v1"
                      },
     "abbey":  {
-                  "path":  "/soundfonts/abbey_steinway_d.sf3",
-                  "revision":  "3e18800659df6bdc664d041fa1d4ed56",
+                  "path":  "/soundfonts/abbey_steinway_d_v2.sf3",
+                  "revision":  "4fbda26bc0441df0aea0461e07ac9dcc",
                   "release":  "piano-sf3-v1"
               },
+    "g275":  {
+                 "path":  "/soundfonts/finalencore_g275.sf3",
+                 "revision":  "0492ec79b5e9ad42a134d90d8f7ada38",
+                 "release":  "piano-sf3-v1"
+             },
     "nice":  {
                  "path":  "/soundfonts/ny_steinway_b_mellow.sf3",
                  "revision":  "a174325b2793ef766841f48feed241db",

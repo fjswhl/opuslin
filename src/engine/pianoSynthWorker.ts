@@ -32,7 +32,7 @@ const BLOCK_SIZE = 128;
 const BLOCKS_PER_CONV = CONV_BLOCK / BLOCK_SIZE; // 8 x 128 = 1024 frames
 const RESUME_CHANNEL = 10;
 const WARMUP_CHANNEL = 15;
-const SF3_PREDECODE_MAX_BYTES = 8 * 1024 * 1024;
+const SF3_PREDECODE_MAX_BYTES = 10 * 1024 * 1024;
 
 // Segment lengths (all exact multiples of CONV_BLOCK = 1024 frames):
 // - Seg 0: 6 * 1024 on mobile (~0.128 s -> ~25 ms render, instant start!) / 8 * 1024 on desktop

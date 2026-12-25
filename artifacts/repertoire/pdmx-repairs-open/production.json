@@ -1,0 +1,51 @@
+{
+  "ok": true,
+  "date": "2026-12-25",
+  "commit": "f2bd07f",
+  "collections": [
+    "pdmx-repairs-open"
+  ],
+  "workflows": {
+    "r2_pdmx_repairs_open": "51752189656",
+    "deploy": "51752187445"
+  },
+  "d1": {
+    "database": "pianora-catalog",
+    "statements": 16,
+    "verifiedRows": 8
+  },
+  "apiAndR2Verification": {
+    "r2Sha256Matches": "8/8",
+    "apiFtsMetadataMatches": "8/8"
+  },
+  "browserVerification": {
+    "origin": "https://opuslin.uk",
+    "albums": {
+      "gottschalk-72eff7e5e832": "1/1 tracked (HTTP 200)",
+      "haydn-4fc48c11506f": "3/3 exact order I -> II -> III (HTTP 200)",
+      "kosenko-2320fd465045": "5 tracks (HTTP 200)",
+      "blumenfeld-b25d42be6786": "3 tracks (HTTP 200)",
+      "liszt-4a2d15f2ce3b": "4 tracks incl. HR 15 (HTTP 200)",
+      "liszt-c2add0502766": "2 tracks incl. S. 140/6 (HTTP 200)"
+    },
+    "albumsSearch": {
+      "totalAlbums": 985,
+      "戈特沙尔克": "1",
+      "海顿 XVI:34": "1",
+      "Hob. XVI:34": "1"
+    },
+    "mobileOverflow": {
+      "gottschalk-72eff7e5e832": "390x844 and 320x740 zero overflow",
+      "haydn-4fc48c11506f": "390x844 and 320x740 zero overflow"
+    },
+    "engravingAndPlayback": [
+      { "id": "pdmx_5220385", "editorDuration": "08:59", "measures": 244, "clock": "00:00 -> 00:17" },
+      { "id": "pdmx_5965664", "editorDuration": "05:56", "measures": 256, "note": "title confirmed HR 15 NOT Consolations", "clock": "00:00 -> 00:03" },
+      { "id": "pdmx_5310389_02", "editorDuration": "04:12", "measures": 69, "clock": "00:00 -> 00:03" },
+      { "id": "pdmx_5310389_03", "editorDuration": "03:27", "measures": 251, "clock": "00:00 -> 00:03" }
+    ],
+    "httpFailures": 0,
+    "siteConsoleErrors": 0,
+    "screenshot": "/Users/huangling/.gemini/antigravity/brain/183844cb-d73d-4cfb-9884-27913627ae9a/browser_evidence/57ce99a4-0df7-497a-a3e3-05dec321999e/final_step_28.png"
+  }
+}

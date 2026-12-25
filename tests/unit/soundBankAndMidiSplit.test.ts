@@ -86,50 +86,60 @@ describe('smoothPianoSoundBank (velocity-layer timbre & loudness continuity)', (
     expect(modHi!.transformAmount).toBeLessThan(-1000);
   });
 
-  it.skipIf(!existsSync('public/soundfonts/abbey_steinway_d.sf3'))(
-    'eliminates 85->86 loudness dips and 92->93 brightness cliffs on the real Abbey Steinway D SoundFont',
+  it.skipIf(!existsSync('public/soundfonts/abbey_steinway_d_v2.sf3'))(
+    'attaches soft-felt hammer attack modulators and maintains strictly monotonic loudness across all 4 boundaries on the real 5-layer Abbey Steinway D SF3',
     async () => {
-      const sfBuf = await readFile('public/soundfonts/abbey_steinway_d.sf3');
+      const sfBuf = await readFile('public/soundfonts/abbey_steinway_d_v2.sf3');
       const bank = SoundBankLoader.fromArrayBuffer(sfBuf.buffer.slice(sfBuf.byteOffset, sfBuf.byteOffset + sfBuf.byteLength));
-      expect(smoothPianoSoundBank(bank)).toBe(44);
+      // 5-layer Abbey uses 5 distinct stereo samples per register (zero duplicate staircases to merge)
+      expect(smoothPianoSoundBank(bank)).toBe(0);
       expect(smoothPianoSoundBank(bank)).toBe(0);
 
+      // Every zone on AB5range1..AB5range11 gets the inverted linear velocity->attackVolEnv soft-felt modulator
+      const insts = bank.presets[0].zones.map((pz) => pz.instrument);
+      expect(insts).toHaveLength(11);
+      for (const inst of insts) {
+        expect(inst.zones).toHaveLength(10); // 5 layers x L/R
+        for (const z of inst.zones) {
+          const atkMod = z.modulators.find((m) => m.destination === GeneratorTypes.attackVolEnv);
+          expect(atkMod).toBeDefined();
+          expect(atkMod!.primarySource.index).toBe(ModulatorControllerSources.noteOnVelocity);
+          expect(atkMod!.primarySource.isNegative).toBe(true);
+          expect(atkMod!.transformAmount).toBeGreaterThan(1500);
+        }
+      }
+
       const rate = 44100;
-      const measure = async (pitch: number, vel: number) => {
-        const synth = new SpessaSynthProcessor(rate, { effectsEnabled: false, eventsEnabled: false });
-        synth.soundBankManager.addSoundBank(bank, 'main', 0);
-        await synth.ready;
-        synth.setSystemParameter('effectsEnabled', false);
-        synth.controllerChange(0, 91, 0);
+      const synth = new SpessaSynthProcessor(rate, { effectsEnabled: false, eventsEnabled: false });
+      synth.soundBankManager.addSoundBank(bank, 'main', 0);
+      await synth.ready;
+      synth.setSystemParameter('effectsEnabled', false);
+      synth.controllerChange(0, 91, 0);
+      synth.controllerChange(0, 93, 0);
+      const flushL = new Float32Array(512);
+      const flushR = new Float32Array(512);
+      const measure = (pitch: number, vel: number) => {
+        synth.stopAll(true);
+        for (let i = 0; i < 512; i += 128) synth.process(flushL, flushR, i, 128);
         synth.noteOn(0, pitch, vel);
         const N = 16384;
         const L = new Float32Array(N);
         const R = new Float32Array(N);
         for (let i = 0; i < N; i += 128) synth.process(L, R, i, Math.min(128, N - i));
         let rms = 0;
-        let hp = 0;
-        let prev = 0;
-        for (let i = 0; i < N; i++) {
-          const m = 0.5 * (L[i] + R[i]);
-          rms += m * m;
-          const d = m - prev;
-          prev = m;
-          hp += d * d;
+        for (let i = 660; i < N; i++) {
+          rms += 0.5 * (L[i] * L[i] + R[i] * R[i]);
         }
-        return {
-          db: 10 * Math.log10(Math.max(1e-12, rms / N)),
-          bright: 10 * Math.log10(Math.max(1e-12, hp / Math.max(1e-12, rms))),
-        };
+        return 10 * Math.log10(Math.max(1e-12, rms / (N - 660)));
       };
 
-      for (const pitch of [48, 74, 93]) {
-        const r85 = await measure(pitch, 85);
-        const r86 = await measure(pitch, 86);
-        const r92 = await measure(pitch, 92);
-        const r93 = await measure(pitch, 93);
-        expect(r86.db - r85.db).toBeGreaterThan(-0.15);
-        expect(r86.db - r85.db).toBeLessThan(1.0);
-        expect(Math.abs(r93.bright - r92.bright)).toBeLessThan(0.5);
+      // Verify all 4 layer boundaries (pp->p, p->mp, mp->mf, mf->ff) are smoothly monotonic across bass/mid/treble
+      for (const pitch of [45, 73, 94]) {
+        for (const [vLo, vHi] of [[33, 36], [57, 60], [75, 78], [94, 98]] as const) {
+          const d = measure(pitch, vHi) - measure(pitch, vLo);
+          expect(d).toBeGreaterThan(0.4);
+          expect(d).toBeLessThan(1.8);
+        }
       }
     },
   );

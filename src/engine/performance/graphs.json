@@ -1,48 +1,46 @@
 {
   "rubato-encoder": {
-    "size": 30092147,
+    "size": 23674432,
     "chunkSize": 8388608,
     "stride": 4,
     "parts": [
-      "b0cfca117af73e85a5e9427abebdd2bce22344afa28a8d719bec9d73b14add25",
-      "8932a5b5eb9f8e8a9e8debd6c97dd1af1a9cb0af692a6a3ad6b38e08abb268e5",
-      "4e081969fb37f01f01001888854d9b2b60b34c309694c09e5aba184abd5b31bd",
-      "35b4749705198c2c59a9ba1cb0421048b35d890c1c8de51392909ab334e0ac10"
+      "26d73a84ae65cc6ed275e1a166bc6af8448ffe5ace48a6df85e7c3873daf6213",
+      "1f21f966d2eba27ca03853effcec09ad6fc793a273277fe7c012e4c7bf91618a",
+      "872bf94393dd48979ecf69253f30956ff4ea7d6290c98d164ba43279b6919814"
     ],
-    "revision": "ff4f9c9cc3e92f65d2bb6edc490c4f67"
+    "revision": "f16140b10ddc6c4e32ec0dc2154f3fe5"
   },
   "rubato-flow": {
-    "size": 10121596,
+    "size": 10184734,
     "chunkSize": 8388608,
     "stride": 4,
     "parts": [
-      "af8504e014c299ce9100b85924ddfe483d7b8a6e1f302c8f6743c53b75aa9fdc",
-      "6247653f34ed679761a3bb3f663a07deba9fbe22074d61e32d8608c51534d3f1"
+      "6d4e0389d1c862abfda05b68463098c404930ad7c9e69a45236a063c6541bbe4",
+      "caf2583c58eef1b3045321fcfe4007dfe5e1621eb09852cfd2b3b8ce323c6d52"
     ],
-    "revision": "ff98f2e3ff0498aa12faa0ac22892a74"
+    "revision": "e7ccf21fa2c7592d9affd1a5033dd65c"
   },
   "rubato-macro": {
-    "size": 5719481,
+    "size": 5232241,
     "chunkSize": 8388608,
     "stride": 4,
     "parts": [
-      "d039faa5792b08ee791a6f56cdf80858de732e5c5b6a4a9f68902245848f429c"
+      "ed1cc889820866e10b16e8f40e1a2289a3df550888d227d463275f97a404032b"
     ],
-    "revision": "80dcde3284c80465dff682c32be231e5"
+    "revision": "0a6af5e4b4909723e74091c2bd3dcab1"
   },
   "rubato_wg": {
-    "size": 48198452,
+    "size": 40906452,
     "chunkSize": 8388608,
     "stride": 4,
     "parts": [
-      "1700a58cc769e2587b6657fd4068c4acf087f12d531ce7eb6e533d0d9695f37c",
-      "8e328667ab8ace4a068914fc1e21573b3444152c073cf58271d39d39f19af42c",
-      "f4bb19dac99f1196a096efbedefb2c5cabc31f56f9441a212dc606b80053eadc",
-      "9b00481eb0b1c58e6edca4163e065053fb034497d39c8bed63ef9831ffd49d51",
-      "32095c7a304d32f1584102ecb4d64c2e477eda3e2db4300866c61105ff41299d",
-      "e064fd9e193ff251e052cea0acfa1525d238701eb4ad0d79d52cbfe95533a80c"
+      "06f50c938572babf1736f8bfe5c18ba27138c2ca51b47ac77890b904b31cdde6",
+      "f6ffff98d54232059d77825690b436441bd34ef584c02ac57aa63599b4db72d0",
+      "103e8ba64eab1ed31164292546545bd79b2923949d44c177076791d01b8f1298",
+      "2483cfc2a80a7a868c0e1a2513ef7e1a5f7b63f5c027aa87b3289f6474137fc5",
+      "7fcc224808a8bed52e3514ab0431cbbaa19860d12a80dc6b4ac0e53dafee103a"
     ],
-    "revision": "0ec7059d4633eba98342772455be3cf6"
+    "revision": "32cf3b474dbf67bb2837f041255b2ec1"
   },
   "rubato_ornaments": {
     "size": 1249030,

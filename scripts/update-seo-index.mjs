@@ -80,7 +80,7 @@ for (const key of [...composerStats.keys()].sort((a, b) => a.localeCompare(b))) 
   }
 }
 
-// 2. Albums (940 curated albums + 15 cycles + alias redirects)
+// 2. Albums (curated albums + cycles + alias redirects)
 const albumEntries = {};
 const albumAliases = {};
 const cycleMap = new Map();

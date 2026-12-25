@@ -1,0 +1,31 @@
+{
+  "scores": [
+    {
+      "id": "ravel_miroirs_5",
+      "composer": "Ravel",
+      "name": "第 5 首 · 钟谷 · M. 43 No. 5",
+      "nameEn": "V. La vallée des cloches · M. 43",
+      "collection": "镜 · M. 43",
+      "file": "ravel-miroirs5-open/ravel_miroirs_5.ly",
+      "scoreType": "LilyPond",
+      "subtitle": "钢琴独奏 · Demets 1906 初版视觉校译",
+      "subtitleEn": "Piano solo · visual transcription of Demets 1906 first edition",
+      "sourceUrl": "https://commons.wikimedia.org/wiki/File:IMSLP02693-Ravel-Miroirs_DemetsEd.pdf",
+      "edition": "E. Demets, Paris, 1906 first edition (pp. 44–48, 54 bars, 19 systems)",
+      "transcriber": "Opuslin visual transcription (LilyPond 2.26.0)",
+      "license": "Public Domain",
+      "licenseUrl": "https://creativecommons.org/publicdomain/mark/1.0/",
+      "sourceSha256": "b35f4ab3b8137440b14959b415dbb4870f08523aef62fda8c2c5b4c7d9b00fd7",
+      "changes": "Visually transcribed from E. Demets (1906) pp. 44–48 (54 measures, 19 systems) into self-contained absolute-pitch LilyPond 2.26.0, mapping the original 3 staves faithfully onto a 2-staff PianoStaff without dropping or altering pitches. Preserves all key changes (4# -> 0 -> 5b -> 5# -> 4#), time signature changes, double-sharps, cautionary naturals, laissez-vibrer ties, rolled grace bell chords, dynamics, French expressions and m.d./m.g. cues. Secondary reprint IMSLP01274 was checked strictly after saving draft1.ly only to confirm cautionary accidental marks. v3 completes the independent bar-by-bar audit across all 54 measures (incl. mm. 28–31 and mm. 44–47 final surgical fixes) with 0 LilyPond errors/warnings.",
+      "packaged": true,
+      "sourceName": "Opuslin",
+      "sourceUrls": [
+        "https://commons.wikimedia.org/wiki/File:IMSLP02693-Ravel-Miroirs_DemetsEd.pdf",
+        "https://imslp.org/wiki/Miroirs_(Ravel,_Maurice)",
+        "https://creativecommons.org/publicdomain/mark/1.0/"
+      ],
+      "bars": 54,
+      "sha256": "651ce3b45ea03bbc5c7a012e8817a857ee8aa84b999e19e76b50c6a80a081323"
+    }
+  ]
+}

@@ -62,7 +62,7 @@ jobs:
         run: |
           node -e '
             const src = require("./src/engine/assetSources.json");
-            for (const key of ["transcriber", "transcriberMedium", "transkunBackbone", "transkunScorer", "transkunAttrs", "m2stEncoder", "m2stStep", "scoreFollowStream", "scoreIdIndex", "abbey", "nice", "chateau", "fazioli", "salamander", "gm"]) {
+            for (const key of ["transcriber", "transcriberMedium", "transkunBackbone", "transkunScorer", "transkunAttrs", "m2stEncoder", "m2stStep", "scoreFollowStream", "scoreIdIndex", "abbey", "g275", "nice", "chateau", "fazioli", "salamander", "gm"]) {
               const item = src[key];
               if (item && item.release) console.log(item.path, item.revision, item.release);
             }
@@ -156,7 +156,7 @@ jobs:
         run: |
           node -e '
             const src = require("./src/engine/assetSources.json");
-            for (const key of ["transcriber", "transcriberMedium", "transkunBackbone", "transkunScorer", "transkunAttrs", "m2stEncoder", "m2stStep", "scoreFollowStream", "scoreIdIndex", "abbey", "nice", "chateau", "fazioli", "salamander", "gm"]) {
+            for (const key of ["transcriber", "transcriberMedium", "transkunBackbone", "transkunScorer", "transkunAttrs", "m2stEncoder", "m2stStep", "scoreFollowStream", "scoreIdIndex", "abbey", "g275", "nice", "chateau", "fazioli", "salamander", "gm"]) {
               const item = src[key];
               if (item && item.release) console.log(item.path, item.revision, item.release);
             }

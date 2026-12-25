@@ -77,6 +77,36 @@ def score_order(score):
         if score["id"] == "bach_goldberg_aria":
             return 0, []
         match = re.search(r"(?:Variations?\s*[-·]?|第)\s*(\d+)", name, re.I)
+    elif score["composer"] == "Buxtehude" and "250" in score["collection"]:
+        if "咏叹调" in name or "Aria" in name:
+            return 0, []
+        match = re.search(r"变奏\s*(\d+)", name)
+    elif score["composer"] == "Scarlatti":
+        match = re.search(r"\bK\.\s*(\d+)([a-z]?)", name, re.I)
+        if match:
+            return int(match[1]), [match[2].casefold(), *natural(name)]
+        match = None
+    elif score["composer"] == "Handel" and score["id"].startswith("handel_hwv430d_"):
+        if score["id"].endswith("_aria"):
+            return 0, []
+        match = re.search(r"_var(\d+)$", score["id"])
+        return (int(match[1]) if match else 10000), natural(name)
+    elif score["composer"] == "C. P. E. Bach":
+        match = re.search(r"\bWq\.\s*(\d+)(?:/(\d+))?", name, re.I)
+        if match:
+            return int(match[1]) * 100 + int(match[2] or 0), natural(name)
+        match = None
+    elif score["composer"] == "Alkan" and "Op. 31" in score["collection"]:
+        match = re.search(r"op\.?\s*31\s*[,\s]*(?:No\.?\s*|Nr\.?\s*)?(\d+)", name, re.I)
+        if match:
+            return int(match[1]), natural(name)
+        match = None
+    elif score["composer"] == "Granados" and score["collection"] == "诗意圆舞曲":
+        if "引子" in name or "Introducci" in name:
+            return 0, []
+        if "尾声" in name or "Coda" in name:
+            return 9999, []
+        match = re.search(r"第\s*(\d+)\s*首", name)
     else:
         match = re.search(r"(?:\bN(?:o|r)?[.°º]?\s*|\bBWV\s+|第\s*)(\d+)", name, re.I)
     return (int(match[1]) if match else 10000), natural(name)
@@ -97,9 +127,11 @@ def build_albums(works, rows):
         ("Beethoven", "钢琴奏鸣曲 · Op. 78"): ("Beethoven", "Sonata No. 24 · Op. 78"),
         ("Beethoven", "钢琴奏鸣曲 · Op. 111"): ("Beethoven", "Sonata No. 32 · Op. 111"),
         ("Schumann", "钢琴独奏作品"): ("Schumann", "阿拉伯风格曲 · Op. 18"),
+        ("Bach", "键盘帕蒂塔"): ("Bach", "帕蒂塔第 2 号 · BWV 826"),
     }
     moved = {
         "lib_ec553d7fd8cbd7": ("Bach", "帕蒂塔第 1 号 · BWV 825"),
+        "lib_fdf68815526b31": ("Bach", "帕蒂塔第 2 号 · BWV 826"),
         "lib_1dfe4eb8acc410": ("Bach", "帕蒂塔第 5 号 · BWV 829"),
     }
     for score in rows.values():
@@ -186,6 +218,10 @@ def build_albums(works, rows):
         aliases = [album_id(old) for old, new in merged.items() if new == key]
         if aliases:
             album["aliases"] = aliases
+        if tracked and len(ordered) == 1 and ordered[0].get("aliases"):
+            search_aliases = [s.strip() for s in ordered[0]["aliases"].split(" · ") if s.strip()]
+            if search_aliases:
+                album["searchAliases"] = search_aliases
         albums.append(album)
 
     # Compile ordered links, not a second copy of the tracks. A score still
@@ -202,7 +238,7 @@ def build_albums(works, rows):
                     label = prefix + " · " + ("I", "II", "III", "IV")[pos-1] + "."
                 elif page == "chopin_nocturne_b49":
                     label = ("B. 49", "B. 108")[pos-1]
-                elif slug in ("jc-bach-sonatas", "bach-english-suites", "bach-french-suites"):
+                elif slug in ("jc-bach-sonatas", "bach-english-suites", "bach-french-suites", "bach-partitas"):
                     label = f"{prefix} ·"
                 else:
                     label = f"{prefix} No. {pos} ·"

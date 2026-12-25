@@ -1,0 +1,58 @@
+{
+  "ok": true,
+  "date": "2026-12-25",
+  "commit": "106e9ed",
+  "collections": [
+    "open-scores-classics-nc"
+  ],
+  "workflows": {
+    "r2_open_scores_classics_nc": "51740337070",
+    "deploy": "51740335325"
+  },
+  "d1": {
+    "database": "pianora-catalog",
+    "statements": 122,
+    "verifiedRows": 61
+  },
+  "apiAndR2Verification": {
+    "r2Sha256Matches": "61/61",
+    "apiFtsMetadataMatches": "61/61",
+    "uniqueApiRowsFetched": 204
+  },
+  "browserVerification": {
+    "origin": "https://opuslin.uk",
+    "albums": {
+      "bach-e3506914453d": "20/20 tracked (alternate Mutopia edition selectors at positions 1, 18, 19, 20)",
+      "bach-906284b5fa3d": "2/2 tracked (Fantasia, Fuga)",
+      "szymanowski-1ca5c490dc41": "9/9 tracked",
+      "liszt-f6ce249a6ae2": "7/7 tracked",
+      "liszt-4175dfd7cc4e": "2/2 tracked",
+      "liszt-65953464d1b5": "10/10 tracks (S. 197–204, 207, 208)",
+      "scarlatti-f2884ee50a28": "10/10 tracked (including K. 141)"
+    },
+    "chineseSearch": {
+      "discover": ["赋格的艺术", "希曼诺夫斯基 Op. 1", "斯卡拉蒂 K. 141", "匈牙利历史肖像"],
+      "works": ["赋格的艺术", "希曼诺夫斯基 Op. 1", "斯卡拉蒂 K. 141", "匈牙利历史肖像"],
+      "albums": {
+        "赋格的艺术": "matched (1)",
+        "斯卡拉蒂 K. 141": "matched (1)",
+        "匈牙利历史肖像": "matched (1)",
+        "希曼诺夫斯基 Op. 1": "0 results on /albums (canonical composer label is 卡罗尔·席曼诺夫斯基; matches on Discover and /works via alias)"
+      }
+    },
+    "mobileOverflow": {
+      "bach-e3506914453d": "390x844 scrollWidth=379, 320x740 scrollWidth=309 (zero overflow)",
+      "szymanowski-1ca5c490dc41": "390x844 scrollWidth=379, 320x740 scrollWidth=309 (zero overflow)"
+    },
+    "engravingAndPlayback": [
+      { "id": "bach_bwv1080_01", "standPages": "1 / 3", "editorDuration": "03:46", "measures": 78, "clock": "00:00 -> 00:04" },
+      { "id": "bach_bwv1080_16", "standPages": "1 / 9", "editorDuration": "07:58", "measures": 239, "clock": "00:00 -> 00:03" },
+      { "id": "szymanowski_op1_01", "standPages": "1 / 2", "editorDuration": "02:00", "measures": 59, "clock": "00:00 -> 00:04" },
+      { "id": "scarlatti_k141", "standPages": "1 / 5", "editorDuration": "04:02", "measures": 322, "clock": "00:00 -> 00:04" },
+      { "id": "liszt_s208", "standPages": "1 / 3", "editorDuration": "06:04", "measures": 146, "clock": "00:00 -> 00:03" }
+    ],
+    "httpFailures": 0,
+    "siteConsoleErrors": 0,
+    "screenshotNote": "webview capturePage timed out; no screenshot artifact saved for this run"
+  }
+}

@@ -1,0 +1,46 @@
+{
+  "ok": true,
+  "date": "2026-12-25",
+  "commit": "8451baa",
+  "collections": [
+    "pdmx-bwv974-renaissance-open"
+  ],
+  "workflows": {
+    "r2_pdmx_bwv974_renaissance_open": "51759222617",
+    "deploy": "51759215676"
+  },
+  "d1": {
+    "database": "pianora-catalog",
+    "statements": 8,
+    "verifiedRows": 4,
+    "note": "Executed via Cloudflare MCP (combined 9/9 Wave 9F verified)"
+  },
+  "apiAndR2Verification": {
+    "r2Sha256Matches": "4/4",
+    "apiFtsMetadataMatches": "4/4",
+    "mismatches": 0,
+    "notes": "pdmx_6387080 arranger: Godowsky (d. 1938)"
+  },
+  "browserVerification": {
+    "origin": "https://opuslin.uk",
+    "albumsTotal": 1035,
+    "albumsSearch": {
+      "BWV 974": "1",
+      "文艺复兴组曲": "1"
+    },
+    "albums": {
+      "bach-dc4e09b28252": "3 tracks: I -> II -> III (HTTP 200)",
+      "rameau-35921e2f1529": "1 track: pdmx_6387080 (HTTP 200)"
+    },
+    "mobileOverflow": {
+      "bach-dc4e09b28252": "390px and 320px overflowingCount=0, scrollDelta=0"
+    },
+    "engravingAndPlayback": [
+      { "id": "pdmx_6387080", "license": "CC0 1.0", "clock": "00:00->00:03 / 03:36", "note": "Godowsky credit in title" },
+      { "id": "pdmx_5361595_02", "license": "CC0 1.0", "clock": "00:00->00:03 / 02:18", "note": "1-flat D minor key signature clearly rendered across systems" }
+    ],
+    "httpFailures": 0,
+    "siteConsoleErrors": 0,
+    "screenshot": "/Users/huangling/.gemini/antigravity/brain/183844cb-d73d-4cfb-9884-27913627ae9a/browser_evidence/d1c825a2-1727-4fec-a228-24f07a568faa/final_step_20.png"
+  }
+}

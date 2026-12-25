@@ -33,6 +33,7 @@ export interface Album {
     members: { position: number; label: string }[];
   };
   aliases?: string[];
+  searchAliases?: string[];
   collections?: string[];
   art?: EditionArt;
 }
@@ -100,6 +101,22 @@ const SEARCH_SYNONYMS: readonly [RegExp, string][] = [
   [/圓舞曲/g, ' waltz '],
 ];
 
+const CHINESE_DIGITS = '零一二三四五六七八九';
+function parseChineseNumber(value: string) {
+  const [tens, units] = value.split('十');
+  if (units === undefined) return CHINESE_DIGITS.indexOf(value);
+  return (tens ? CHINESE_DIGITS.indexOf(tens) : 1) * 10 + (units ? CHINESE_DIGITS.indexOf(units) : 0);
+}
+
+// Legacy redirect IDs (e.g. "bach-1af892317972") contain hex digits that must not match numeric searches.
+const LEGACY_ALBUM_ID = /^[a-z0-9-]+-[0-9a-f]{12}$/;
+function albumSearchAliases(album: Album) {
+  return [
+    ...(album.aliases ?? []).filter(alias => !LEGACY_ALBUM_ID.test(alias)),
+    ...(album.searchAliases ?? []),
+  ];
+}
+
 // Separate words, Han characters, Kana/Hangul words and whole numbers, so CJK
 // and European queries match across title boundaries without Op.90 matching Op.9.
 // Fold diacritics on Latin segments only so Hangul syllables and Kana dakuten stay intact.
@@ -107,6 +124,8 @@ export function searchTerms(text: string) {
   let norm = text.normalize('NFC').toLowerCase();
   for (const [pattern, replacement] of SEARCH_SYNONYMS) norm = norm.replace(pattern, replacement);
   norm = norm
+    .replace(/第\s*([一二三四五六七八九]?十[一二三四五六七八九]?|[一二三四五六七八九])/g,
+      (_, numeral: string) => ` 第 ${parseChineseNumber(numeral)} `)
     .replace(/\p{Script=Latin}+/gu, (word) => word.normalize('NFKD').replace(/\p{M}/gu, ''))
     .replaceAll('ł', 'l')
     .replace(/opus/g, 'op')
@@ -118,7 +137,7 @@ export function searchable(values: (string | undefined)[]) {
   return ' ' + searchTerms(values.join(' ')).join(' ') + ' ';
 }
 
-function indexAlbums(albums: Album[], covers: Record<string, EditionArt>) {
+export function indexAlbums(albums: Album[], covers: Record<string, EditionArt>) {
   const byScore = new Map<string, Album>();
   const byId = new Map<string, Album>();
   const composers = new Map<string, number>();
@@ -130,7 +149,7 @@ function indexAlbums(albums: Album[], covers: Record<string, EditionArt>) {
     for (const [id] of extras) byScore.set(id, album);
     composers.set(album.composer, (composers.get(album.composer) ?? 0) + 1);
     const head = searchable([album.composer, ...allComposerSearchAliases(album.composer), album.name, album.en,
-      ...(album.collections ?? []), ...extras.flatMap(editionSearchNames),
+      ...albumSearchAliases(album), ...(album.collections ?? []), ...extras.flatMap(editionSearchNames),
       album.id.startsWith('bach-wtc-') ? album.id : '']);
     const tracks = album.tracks.map(track => {
       for (const [id] of track.scores) byScore.set(id, album);
@@ -164,8 +183,8 @@ export function albumSearchTerms(term: string) {
   const words: string[] = [];
   for (let i = 0; i < terms.length; i++) {
     const word = terms[i];
-    // Keep identifiers together. A ninth étude in Op. 10 is not an Op. 9 match.
-    if (/^(op|bwv|k|d|s|woo|hwv)$/.test(word) && /^\d+$/.test(terms[i+1])) {
+    // Keep identifiers and Chinese ordinals together (Op. 10 != Op. 9, 第 1 != bare "1").
+    if (/^(op|bwv|k|d|s|woo|hwv|第)$/.test(word) && /^\d+$/.test(terms[i+1])) {
       words.push(` ${word} ${terms[++i]} `);
     } else {
       words.push(/^\d+$|^i{1,2}$/.test(word) ? ' '+word+' ' : word);
@@ -187,7 +206,8 @@ export function matchAlbums(index: AlbumIndex, term: string, composer: string) {
   if (words.length) {
     for (const album of index.cycles.values()) {
       if (composer && album.composer !== composer) continue;
-      const head = searchable([album.composer, ...allComposerSearchAliases(album.composer), album.name, album.en]);
+      const head = searchable([album.composer, ...allComposerSearchAliases(album.composer), album.name, album.en,
+        ...albumSearchAliases(album)]);
       if (words.every(word => head.includes(word))) direct.push(album);
     }
   }

@@ -1,0 +1,46 @@
+{
+  "ok": true,
+  "date": "2026-12-25",
+  "commit": "8451baa",
+  "collections": [
+    "mutopia-alkan-froberger-open"
+  ],
+  "workflows": {
+    "r2_mutopia_alkan_froberger_open": "51759217179",
+    "deploy": "51759215676"
+  },
+  "d1": {
+    "database": "pianora-catalog",
+    "statements": 10,
+    "verifiedRows": 5,
+    "note": "Executed via Cloudflare MCP (combined 9/9 Wave 9F verified)"
+  },
+  "apiAndR2Verification": {
+    "r2Sha256Matches": "5/5",
+    "apiFtsMetadataMatches": "5/5",
+    "mismatches": 0,
+    "notes": "mutopia_2232 \\version verified True"
+  },
+  "browserVerification": {
+    "origin": "https://opuslin.uk",
+    "albumsTotal": 1035,
+    "albumsSearch": {
+      "FbWV 607": "1",
+      "阿尔康 Op. 31": "canonical Chinese name is 阿尔康 (阿尔坎 returned 0)"
+    },
+    "albums": {
+      "alkan-c4b49f44cec1": "5 tracks: 1 -> 2 -> 8 -> 15 -> 24 (HTTP 200)",
+      "froberger-d07996566fef": "4 tracks: Allemande -> Gigue -> Courante -> Sarabande (HTTP 200)"
+    },
+    "mobileOverflow": {
+      "alkan-c4b49f44cec1": "390px and 320px overflowingCount=0, scrollDelta=0"
+    },
+    "engravingAndPlayback": [
+      { "id": "mutopia_2232", "license": "CC BY-SA 4.0", "clock": "00:00->00:03 / 02:41" },
+      { "id": "froberger_fbwv607_1_allemande", "license": "CC0 1.0", "clock": "00:00->00:03 / 02:03" }
+    ],
+    "httpFailures": 0,
+    "siteConsoleErrors": 0,
+    "screenshot": "/Users/huangling/.gemini/antigravity/brain/183844cb-d73d-4cfb-9884-27913627ae9a/browser_evidence/d1c825a2-1727-4fec-a228-24f07a568faa/final_step_20.png"
+  }
+}

@@ -24,7 +24,7 @@ def load_scores():
     scores = [s for path in paths for s in json.loads(path.read_text())["scores"]]
     if len({s["id"] for s in scores}) != len(scores):
         raise ValueError("Duplicate public score ID")
-    return [s for s in scores if s["collection"] not in ("原创钢琴小品", "流行钢琴改编")]
+    return [s for s in scores if s["collection"] not in ("原创钢琴小品", "流行钢琴改编", "圣诞特别改编")]
 
 
 def normalize(text):

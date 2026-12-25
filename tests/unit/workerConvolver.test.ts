@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   CONV_BLOCK,
   computeWebAudioIrScale,
+  MASTER_MONITOR_GAIN_DB,
   WorkerHallConvolver,
   WorkerMasterLimiter,
 } from '@/engine/workerConvolver';
@@ -124,17 +125,17 @@ describe('WorkerHallConvolver (NUPOLA)', () => {
 describe('WorkerMasterLimiter', () => {
   it('passes quiet blocks linearly after 3 ms lookahead and brickwall-limits loud bursts smoothly', () => {
     const limiter = new WorkerMasterLimiter(48000);
-    const mon = Math.pow(10, 2.5 / 20);
+    const mon = Math.pow(10, MASTER_MONITOR_GAIN_DB / 20);
     const delay = limiter.latencySamples;
     expect(delay).toBe(144);
 
     // Quiet constant block: after 144-sample lookahead warm-up, signal passes bit-linearly!
-    const quietL = new Float32Array(512).fill(0.05);
-    const quietR = new Float32Array(512).fill(-0.05);
+    const quietL = new Float32Array(512).fill(0.02);
+    const quietR = new Float32Array(512).fill(-0.02);
     limiter.processInPlace(quietL, quietR, 0, 512);
     for (let i = delay; i < 512; i++) {
-      expect(quietL[i]).toBeCloseTo(0.05 * mon, 5);
-      expect(quietR[i]).toBeCloseTo(-0.05 * mon, 5);
+      expect(quietL[i]).toBeCloseTo(0.02 * mon, 5);
+      expect(quietR[i]).toBeCloseTo(-0.02 * mon, 5);
     }
 
     // Sudden fortissimo burst from silence -> 2.5 (+8 dBFS): lookahead catches peak BEFORE exit

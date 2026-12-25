@@ -19,6 +19,19 @@ const RENDER_WIDTH_PX = 1080;
 const ROW_PADDING = 2;
 const FOLLOW_BLEED = 0.7; // Extra space above and below each FollowScorePanel image.
 
+/**
+ * Keep OSMD pickup bar number 0 distinct from bar 1 instead of falling back to `idx + 1`.
+ */
+export function resolveSourceMeasureNumber(
+  measureNumber: number,
+  isImplicit: boolean,
+  index: number,
+): number {
+  if (measureNumber > 0) return measureNumber;
+  if (measureNumber === 0 && isImplicit && index === 0) return 0;
+  return index + 1;
+}
+
 // converter21 translates Humdrum layout-review comments into crimson
 // warning signs. Omit only those editorial flags before OSMD joins adjacent
 // words, preserving musical instructions, sound data and the original file.
@@ -499,7 +512,11 @@ async function drawPages(
           const moment = sm.AbsoluteTimestamp?.RealValue ?? 0;
           const dur = sm.Duration?.RealValue || sm.ActiveTimeSignature?.RealValue || 1;
           const end = moment + Math.max(0.0625, dur);
-          const num = sm.MeasureNumber > 0 ? sm.MeasureNumber : idx + 1;
+          const num = resolveSourceMeasureNumber(
+            sm.MeasureNumber,
+            Boolean(sm.ImplicitMeasure || sm.ImplicitMeasureFromXml),
+            idx,
+          );
 
           const existing = byMeasure.get(idx);
           if (!existing) {

@@ -5,7 +5,12 @@ import { helpPage } from '../../scripts/help.mjs';
 
 describe('SEO sitemaps, robots, and localized legal pages', () => {
   const seoIndex = JSON.parse(readFileSync('catalog/works/seo-index.json', 'utf8'));
+  const albums = JSON.parse(readFileSync('catalog/works/albums.json', 'utf8')) as unknown[];
   const playlists = JSON.parse(readFileSync('catalog/works/playlists.json', 'utf8'));
+
+  it('keeps seo-index.json album count in sync with catalog/works/albums.json', () => {
+    expect(seoIndex.stats.albums).toBe(albums.length);
+  });
 
   it('generates valid sitemap index and section sitemaps covering only indexable canonical URLs', () => {
     const files = buildSitemaps({ seoIndex, playlists, lastmod: '2026-12-24' });
