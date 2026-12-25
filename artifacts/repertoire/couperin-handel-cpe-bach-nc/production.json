@@ -1,0 +1,71 @@
+{
+  "ok": true,
+  "date": "2026-12-25",
+  "commit": "6b3856b",
+  "collections": [
+    "couperin-handel-cpe-bach-nc"
+  ],
+  "workflows": {
+    "r2_couperin_handel_cpe_bach_nc": "51754689978",
+    "deploy": "51754688095"
+  },
+  "d1": {
+    "database": "pianora-catalog",
+    "statements": 160,
+    "verifiedRows": 80,
+    "catalogFilesChanges": 80,
+    "catalogScoresTotalInD1": 80,
+    "note": "Executed via Cloudflare MCP in 4 batches of 20"
+  },
+  "apiAndR2Verification": {
+    "r2Sha256Matches": "80/80",
+    "apiFtsMetadataMatches": "80/80",
+    "mismatches": 0,
+    "ftsQueries": {
+      "库普兰": 15,
+      "快乐的铁匠": 6,
+      "C. P. E. 巴赫 Wq. 55": 18,
+      "C. P. E. 巴赫": "50 (cap)"
+    }
+  },
+  "browserVerification": {
+    "origin": "https://opuslin.uk",
+    "albumsTotal": 1009,
+    "albumsSearch": {
+      "库普兰": "4 (couperin-0f3d73eeeca0 9 tracks)",
+      "快乐的铁匠": "1 (handel-2aa286d2c0e4 6 tracks)",
+      "C. P. E. 巴赫 Wq. 55": "6 (all 6 sonatas)"
+    },
+    "albums": {
+      "couperin-0f3d73eeeca0": "9 tracks (HTTP 200)",
+      "handel-2aa286d2c0e4": "6 tracks (HTTP 200)",
+      "c-p-e-bach-2ef39cb21518": "9 tracks (HTTP 200)",
+      "c-p-e-bach-c52e50965be4": "3 tracks (HTTP 200)",
+      "c-p-e-bach-f4913a260121": "3 tracks (HTTP 200)",
+      "c-p-e-bach-e45c6bb6ac0e": "3 tracks (HTTP 200)",
+      "c-p-e-bach-cf7c33fb2d29": "1 track (HTTP 200)",
+      "c-p-e-bach-3bfb38940baf": "3 tracks (HTTP 200)"
+    },
+    "mobileOverflow": {
+      "couperin-0f3d73eeeca0": "390px and 320px scrollDelta=0, 0 overflowing elements",
+      "c-p-e-bach-2ef39cb21518": "390px and 320px scrollDelta=0, 0 overflowing elements"
+    },
+    "engravingAndPlayback": [
+      { "id": "couperin_00_allemande", "clock": "00:00->00:02, 00:14->00:18 / 01:06", "svgs": "5 editor / 23 stand" },
+      { "id": "handel_hwv430d_aria", "clock": "00:00->00:04 / 01:01" },
+      { "id": "handel_hwv430d_var5", "clock": "00:00->00:04 / 00:30" },
+      { "id": "cpe_bach_wq119n07", "clock": "00:00->00:04 / 04:24" },
+      { "id": "cpe_bach_wq56n03", "clock": "00:00->00:04 / 05:19", "measures": "3/152" }
+    ],
+    "httpFailures": 0,
+    "siteConsoleErrors": 0,
+    "benignNotes": [
+      "1 benign rapid-nav POST /api/playback -> net::ERR_ABORTED",
+      "1 manual guessed /listen/... 404 before using /editor/<slug>",
+      "cpe_bach_wq56n03 long Chinese composer name truncates DCML/CC BY-NC-SA 4.0 badge at 1280px",
+      "pre-existing couperin-a56ff72dc338 shows 克莱门蒂钢琴教程选曲 · Op. 42 under 库普兰",
+      "/stand/score/couperin_00_allemande labels pickup bar and bar 1 both as 1"
+    ],
+    "screenshot": "/Users/huangling/.gemini/antigravity/brain/183844cb-d73d-4cfb-9884-27913627ae9a/browser_evidence/dee5eb03-fec7-4734-aae4-d18098ff93df/final_step_30.png"
+  }
+}
