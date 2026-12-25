@@ -1,0 +1,65 @@
+{
+  "ok": true,
+  "date": "2026-12-25",
+  "commit": "5149da8",
+  "collections": [
+    "pdmx-classics-open"
+  ],
+  "workflows": {
+    "r2_pdmx_classics_open": "51748967796",
+    "deploy": "51748965779"
+  },
+  "d1": {
+    "database": "pianora-catalog",
+    "statements": 126,
+    "verifiedRows": 63
+  },
+  "apiAndR2Verification": {
+    "r2Sha256Matches": "63/63",
+    "apiFtsMetadataMatches": "63/63",
+    "uniqueApiRowsFetched": 168,
+    "note": "Includes uploader redaction verification on pdmx_5516968, pdmx_5540620, pdmx_5712756, and all 30 BuxWV 250 entries"
+  },
+  "browserVerification": {
+    "origin": "https://opuslin.uk",
+    "albums": {
+      "jacquet-de-la-guerre-ee844255d742": "7/7 exact order (HTTP 200)",
+      "buxtehude-488f4961c82b": "30 strict numerical order Aria, 2..10, 13..32 (HTTP 200)",
+      "lyapunov-73b32eb1861f": "1/1 tracked (HTTP 200)",
+      "respighi-87457c9dd1c5": "1/1 track (HTTP 200)",
+      "kosenko-2320fd465045": "3/3 tracks (HTTP 200)",
+      "daquin-7598371f86ba": "1/1 tracked (HTTP 200)",
+      "granados-8d54eb269ea3": "3/3 tracks incl. Coda (HTTP 200)",
+      "rameau-1216b6a3169c": "15/15 tracks incl. 1. Prélude (HTTP 200)"
+    },
+    "albumsSearch": {
+      "totalAlbums": 984,
+      "雅凯·德·拉·盖尔": "2",
+      "雷斯皮基": "1",
+      "科森科": "1",
+      "弗雷斯科巴尔迪": "1",
+      "戈多夫斯基": "1",
+      "达坎 杜鹃": "1",
+      "卡尔·尼尔森": "1",
+      "法朗克": "1",
+      "布卢门费尔德": "1",
+      "弗罗伯格": "1",
+      "赖因贝格尔": "1",
+      "塞萨斯": "2 (Seixas + character match on Albéniz Op. 47)"
+    },
+    "mobileOverflow": {
+      "jacquet-de-la-guerre-ee844255d742": "390x844 and 320x740 zero overflow",
+      "buxtehude-488f4961c82b": "390x844 and 320x740 zero overflow"
+    },
+    "engravingAndPlayback": [
+      { "id": "pdmx_3667071", "standPages": "1 / 41", "editorDuration": "26:00", "measures": 598, "clock": "00:00 -> 00:17" },
+      { "id": "pdmx_3577301", "standPages": "1 / 15", "editorDuration": "13:24", "measures": 284, "clock": "00:00 -> 00:04" },
+      { "id": "pdmx_6119666", "standPages": "1 / 6", "editorDuration": "06:38", "measures": 147, "clock": "00:00 -> 00:04" },
+      { "id": "pdmx_5909342", "standPages": "1 / 4", "editorDuration": "02:31", "measures": 115, "clock": "00:00 -> 00:04" },
+      { "id": "pdmx_2448231", "standPages": "1 / 4", "editorDuration": "02:23", "measures": 50, "clock": "00:00 -> 00:04" }
+    ],
+    "httpFailures": 0,
+    "siteConsoleErrors": 0,
+    "screenshot": "/Users/huangling/.gemini/antigravity/brain/183844cb-d73d-4cfb-9884-27913627ae9a/browser_evidence/4a42183b-286f-46ba-b5cd-817a70bb1625/final_step_30.png"
+  }
+}
