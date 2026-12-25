@@ -86,26 +86,33 @@ describe('smoothPianoSoundBank (velocity-layer timbre & loudness continuity)', (
     expect(modHi!.transformAmount).toBeLessThan(-1000);
   });
 
-  it.skipIf(!existsSync('public/soundfonts/abbey_steinway_d_v2.sf3'))(
-    'attaches soft-felt hammer attack modulators and maintains strictly monotonic loudness across all 4 boundaries on the real 5-layer Abbey Steinway D SF3',
+  it.skipIf(!existsSync('public/soundfonts/abbey_steinway_d_v3.sf3'))(
+    'attaches soft-felt hammer attack modulators, preserves per-register releaseVolEnv damper tails, and maintains strictly monotonic loudness across all 4 boundaries on the real 5-layer Abbey Steinway D SF3',
     async () => {
-      const sfBuf = await readFile('public/soundfonts/abbey_steinway_d_v2.sf3');
+      const sfBuf = await readFile('public/soundfonts/abbey_steinway_d_v3.sf3');
       const bank = SoundBankLoader.fromArrayBuffer(sfBuf.buffer.slice(sfBuf.byteOffset, sfBuf.byteOffset + sfBuf.byteLength));
       // 5-layer Abbey uses 5 distinct stereo samples per register (zero duplicate staircases to merge)
       expect(smoothPianoSoundBank(bank)).toBe(0);
       expect(smoothPianoSoundBank(bank)).toBe(0);
 
       // Every zone on AB5range1..AB5range11 gets the inverted linear velocity->attackVolEnv soft-felt modulator
+      // AND carries the explicit per-register releaseVolEnv generator (never defaulting to 1 ms hard-gate cut).
       const insts = bank.presets[0].zones.map((pz) => pz.instrument);
       expect(insts).toHaveLength(11);
       for (const inst of insts) {
         expect(inst.zones).toHaveLength(10); // 5 layers x L/R
+        const rangeNum = Number(inst.name.replace(/^AB5range/, ''));
+        const minRel = rangeNum >= 11 ? 3300 : rangeNum >= 10 ? 1900 : 450;
         for (const z of inst.zones) {
           const atkMod = z.modulators.find((m) => m.destination === GeneratorTypes.attackVolEnv);
           expect(atkMod).toBeDefined();
           expect(atkMod!.primarySource.index).toBe(ModulatorControllerSources.noteOnVelocity);
           expect(atkMod!.primarySource.isNegative).toBe(true);
           expect(atkMod!.transformAmount).toBeGreaterThan(1500);
+
+          const relGen = z.generators.find((g) => g.type === GeneratorTypes.releaseVolEnv);
+          expect(relGen, `${inst.name} zone missing releaseVolEnv`).toBeDefined();
+          expect(relGen!.value).toBeGreaterThanOrEqual(minRel);
         }
       }
 
@@ -141,6 +148,44 @@ describe('smoothPianoSoundBank (velocity-layer timbre & loudness continuity)', (
           expect(d).toBeLessThan(1.8);
         }
       }
+
+      // Regression guard: dry non-pedaled notes must decay naturally after noteOff (never 1 ms hard-gate chop)
+      const measureDryReleaseDropDb = (pitch: number, vel: number) => {
+        synth.stopAll(true);
+        synth.controllerChange(0, 64, 0);
+        for (let i = 0; i < 512; i += 128) synth.process(flushL, flushR, i, 128);
+        synth.noteOn(0, pitch, vel);
+        const holdN = 5376; // ~122 ms
+        const holdL = new Float32Array(holdN);
+        const holdR = new Float32Array(holdN);
+        for (let i = 0; i < holdN; i += 128) synth.process(holdL, holdR, i, 128);
+        let susE = 0;
+        const susStart = holdN - 1764; // last 40 ms before noteOff
+        for (let i = susStart; i < holdN; i++) susE += 0.5 * (holdL[i] * holdL[i] + holdR[i] * holdR[i]);
+        const susDb = 10 * Math.log10(Math.max(1e-12, susE / (holdN - susStart)));
+
+        synth.noteOff(0, pitch);
+        const relN = 6144; // ~139 ms after noteOff
+        const relL = new Float32Array(relN);
+        const relR = new Float32Array(relN);
+        for (let i = 0; i < relN; i += 128) synth.process(relL, relR, i, 128);
+        let tailE = 0;
+        const t0 = 2646; // 60 ms post-noteOff
+        const t1 = 4851; // 110 ms post-noteOff
+        for (let i = t0; i < t1; i++) tailE += 0.5 * (relL[i] * relL[i] + relR[i] * relR[i]);
+        const tailDb = 10 * Math.log10(Math.max(1e-12, tailE / (t1 - t0)));
+        return tailDb - susDb;
+      };
+
+      // Damped register (G5, AB5range8 — Beethoven Op.2 No.1 Bar 7 register): audible warm damper tail 60-110ms post-noteOff
+      const dampedDrop = measureDryReleaseDropDb(79, 72);
+      expect(dampedDrop).toBeGreaterThan(-25);
+      expect(dampedDrop).toBeLessThan(-1);
+
+      // Undamped upper treble (C7, AB5range11): long natural ring-out
+      const undampedDrop = measureDryReleaseDropDb(96, 72);
+      expect(undampedDrop).toBeGreaterThan(-15);
+      expect(undampedDrop).toBeLessThan(0);
     },
   );
 });

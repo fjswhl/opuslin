@@ -45,8 +45,8 @@
                          "release":  "score-id-index-v1"
                      },
     "abbey":  {
-                  "path":  "/soundfonts/abbey_steinway_d_v2.sf3",
-                  "revision":  "4fbda26bc0441df0aea0461e07ac9dcc",
+                  "path":  "/soundfonts/abbey_steinway_d_v3.sf3",
+                  "revision":  "465a8bc6fdefd85c72214b2703dfbdfb",
                   "release":  "piano-sf3-v1"
               },
     "g275":  {
