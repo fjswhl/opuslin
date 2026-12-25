@@ -13,7 +13,7 @@ import { FollowScorePanel } from '../FollowScorePanel';
 import { useHarmony } from '../HarmonyAnalysis';
 import type { Recording } from '../ScoreNoteSeek';
 import { BarTurnControl } from '../music/BarTurnControl';
-import { PianoRoll } from '../../routes';
+import { GrandPianoStage, PianoRoll } from '../../routes';
 import { PlaybackKeyboard } from '../music/PlaybackKeyboard';
 import { useReaderFullscreen } from '../music/useReaderFullscreen';
 
@@ -248,6 +248,14 @@ export default function RecordSheet({
             >
               {t('瀑布')}
             </button>
+            <button
+              type="button"
+              aria-pressed={stageView === 'grand'}
+              onPointerEnter={() => void GrandPianoStage.preload()}
+              onClick={() => setStageView('grand')}
+            >
+              {t('钢琴')}
+            </button>
           </div>
           <Button
             className="desk-expand"
@@ -285,6 +293,29 @@ export default function RecordSheet({
             </div>
           ) : (
             <div className="desk-roll-wait" role="status">{t('正在准备钢琴瀑布…')}</div>
+          )
+        ) : stageView === 'grand' ? (
+          recording ? (
+            <Suspense fallback={<div className="desk-roll-wait" role="status">{t('正在准备 3D 施坦威钢琴…')}</div>}>
+              <GrandPianoStage
+                midi={recording.midi}
+                notes={recording.notes}
+                clock={recording.time}
+                playing={playing}
+                subscribe={recording.subscribe}
+                onFallbackView={() => setStageView('score')}
+                className="desk-grand"
+              />
+            </Suspense>
+          ) : failed ? (
+            <div className="desk-roll-wait" role="alert">
+              <span>{t('随奏谱加载失败。')}</span>
+              <Button variant="outline" size="sm" onClick={() => retry((n) => n + 1)}>
+                {t('重试')}
+              </Button>
+            </div>
+          ) : (
+            <div className="desk-roll-wait" role="status">{t('正在准备 3D 施坦威钢琴…')}</div>
           )
         ) : (
           <>

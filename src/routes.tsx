@@ -1,5 +1,6 @@
 import { createElement, lazy, useReducer, type ComponentType } from 'react';
 import type { PianoRollCanvasProps } from './components/PianoRollCanvas';
+import type { GrandPianoStageProps } from './components/GrandPianoStage';
 import type { Page } from './navigation';
 import { Button } from './components/ui/button';
 import { t } from './i18n';
@@ -101,6 +102,7 @@ export const AccountLibrary = routePage(() => import('./components/AccountLibrar
 
 export const StudioPanel = routePage(async () => ({ default: (await import('./components/StudioPanel')).StudioPanel }));
 export const PianoRoll = routePage<PianoRollCanvasProps>(async () => ({ default: (await import('./components/PianoRollCanvas')).PianoRollCanvas }));
+export const GrandPianoStage = routePage<GrandPianoStageProps>(async () => ({ default: (await import('./components/GrandPianoStage')).GrandPianoStage }));
 // TransportBar is already part of Workspace. Resolve its persistent version
 // at the same time so it can move out of the score without a Suspense gap.
 export const Workspace = routePage(async () => {

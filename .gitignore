@@ -26,6 +26,7 @@ Thumbs.db
 # Large local runtime/model/soundfont binaries (auto-restored via npm run setup:*)
 public/ort/
 public/spessa/
+public/draco/
 public/soundfonts/*.sf2
 public/soundfonts/*.sf3
 public/soundfonts/*.sf2.part*

@@ -1587,5 +1587,19 @@
   "铃儿响叮当 · D♭ 大调浪漫抒情版": "Jingle Bells · Ballade Lyrique in Des-Dur",
   "Gemini Neon 改编 · OpuslinRubato 实演": "Bearbeitung: Gemini Neon · Gespielt von OpuslinRubato",
   "立即聆听": "Jetzt anhören",
-  "查看曲谱": "Noten öffnen"
+  "查看曲谱": "Noten öffnen",
+  "三角钢琴": "Konzertflügel",
+  "正在准备 3D 施坦威钢琴…": "3D-Steinway-Flügel wird vorbereitet…",
+  "当前浏览器环境暂不支持 WebGL 3D 演奏视图。": "Die WebGL-3D-Ansicht wird in diesem Browser nicht unterstützt.",
+  "返回曲谱视图": "Zurück zu den Noten",
+  "3D 施坦威三角钢琴演奏视图": "3D-Ansicht des Steinway-Konzertflügels",
+  "视角预设": "Kameraperspektive",
+  "全景": "Übersicht",
+  "琴弦": "Saiten",
+  "琴手": "Pianist",
+  "琴弦共振": "Saitenresonanz",
+  "重置视角": "Ansicht zurücksetzen",
+  "琴槌击弦": "Hammeranschlag",
+  "泛音共振": "Obertonresonanz",
+  "点击或滑过琴弦与琴键发声；拖拽空白处旋转视角，滚轮缩放": "Saiten oder Tasten zum Spielen berühren; Hintergrund ziehen zum Drehen, Scrollen zum Zoomen"
 }

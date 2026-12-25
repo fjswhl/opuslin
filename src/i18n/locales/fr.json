@@ -1587,5 +1587,19 @@
   "铃儿响叮当 · D♭ 大调浪漫抒情版": "Jingle Bells · Ballade Lyrique en ré♭ majeur",
   "Gemini Neon 改编 · OpuslinRubato 实演": "Arr. Gemini Neon · Interprété par OpuslinRubato",
   "立即聆听": "Écouter",
-  "查看曲谱": "Voir la partition"
+  "查看曲谱": "Voir la partition",
+  "三角钢琴": "Piano à queue",
+  "正在准备 3D 施坦威钢琴…": "Préparation du Steinway 3D…",
+  "当前浏览器环境暂不支持 WebGL 3D 演奏视图。": "La vue 3D WebGL n’est pas disponible dans ce navigateur.",
+  "返回曲谱视图": "Retour à la partition",
+  "3D 施坦威三角钢琴演奏视图": "Vue 3D du piano de concert Steinway",
+  "视角预设": "Angle de caméra",
+  "全景": "Vue globale",
+  "琴弦": "Cordes",
+  "琴手": "Pianiste",
+  "琴弦共振": "Résonance",
+  "重置视角": "Réinitialiser la vue",
+  "琴槌击弦": "Frappe du marteau",
+  "泛音共振": "Résonance sympathique",
+  "点击或滑过琴弦与琴键发声；拖拽空白处旋转视角，滚轮缩放": "Cliquez ou glissez sur les cordes et touches pour jouer ; faites glisser le fond pour pivoter, molette pour zoomer"
 }

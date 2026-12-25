@@ -21,7 +21,7 @@ import { FollowScorePanel } from '../FollowScorePanel';
 import { useHarmony } from '../HarmonyAnalysis';
 import { formatTakeModelLabel, getRubatoStyle } from '../../engine/performance/rubatoStyles';
 import { BarTurnControl } from './BarTurnControl';
-import { PianoRoll } from '../../routes';
+import { GrandPianoStage, PianoRoll } from '../../routes';
 import { PlaybackKeyboard } from './PlaybackKeyboard';
 import { PieceHeading } from './PieceHeading';
 import { useReaderFullscreen } from './useReaderFullscreen';
@@ -228,6 +228,14 @@ export function MusicDesk({
               >
                 {t('瀑布')}
               </button>
+              <button
+                type="button"
+                aria-pressed={stageView === 'grand'}
+                onPointerEnter={() => void GrandPianoStage.preload()}
+                onClick={() => setStageView('grand')}
+              >
+                {t('钢琴')}
+              </button>
             </div>
             <Button className="desk-expand" ref={trigger} size="icon" variant="ghost"
               aria-label={expanded ? t('退出全屏') : t('全屏看谱')}
@@ -247,6 +255,18 @@ export function MusicDesk({
                 subscribe={subscribePiano}
                 showCues={false}
                 className="desk-roll"
+              />
+            </Suspense>
+          ) : stageView === 'grand' ? (
+            <Suspense fallback={<div className="desk-roll-wait" role="status">{t('正在准备 3D 施坦威钢琴…')}</div>}>
+              <GrandPianoStage
+                midi={midi}
+                notes={strikes}
+                clock={getPianoTime}
+                playing={playing}
+                subscribe={subscribePiano}
+                onFallbackView={() => setStageView('score')}
+                className="desk-grand"
               />
             </Suspense>
           ) : (

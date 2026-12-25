@@ -18,7 +18,7 @@ import { pianoPlayer } from '../engine/instances';
 import { measureGrid, type MeasureTime } from '../engine/scoreStructure';
 import { display, t } from '../i18n';
 import { editorHref, isPublicScoreId } from '../navigation';
-import { lazyWithRecovery, PianoRoll } from '../routes';
+import { GrandPianoStage, lazyWithRecovery, PianoRoll } from '../routes';
 import { recordSheet } from '../store/localRecords';
 import { albums, useRecords } from '../store/recordPlayer';
 import { useScoreStore } from '../store/useScoreStore';
@@ -57,7 +57,7 @@ const VirtuosoStyle = lazyWithRecovery(() =>
   import('./VirtuosoStyle').then((module) => ({ default: module.VirtuosoStyle })),
 );
 
-type StageView = 'follow' | 'sheet' | 'roll';
+type StageView = 'follow' | 'sheet' | 'roll' | 'grand';
 
 export function StudioPanel({ publishableKey }: { publishableKey: string | null }) {
   useEffect(() => {
@@ -355,9 +355,18 @@ export function StudioPanel({ publishableKey }: { publishableKey: string | null 
                 <button
                   type="button"
                   aria-pressed={stageView === 'roll'}
+                  onPointerEnter={() => void PianoRoll.preload()}
                   onClick={() => showStageView('roll')}
                 >
                   {t('钢琴卷帘')}
+                </button>
+                <button
+                  type="button"
+                  aria-pressed={stageView === 'grand'}
+                  onPointerEnter={() => void GrandPianoStage.preload()}
+                  onClick={() => showStageView('grand')}
+                >
+                  {t('三角钢琴')}
                 </button>
               </div>
 
@@ -391,11 +400,11 @@ export function StudioPanel({ publishableKey }: { publishableKey: string | null 
               </div>
             </div>
 
-            {(!savedMidi || stageView !== 'roll' || (showFollowBook && count > 0)) && (
+            {(!savedMidi || (stageView !== 'roll' && stageView !== 'grand') || (showFollowBook && count > 0)) && (
               <div className="studio-stage-subbar">
                 {!savedMidi && <TrackSwitch />}
                 <div className="studio-stage-tools">
-                  {stageView !== 'roll' && (
+                  {stageView !== 'roll' && stageView !== 'grand' && (
                     <div className="studio-harmony-checks">
                       <label>
                         <Checkbox checked={showHarmony} onChange={setShowHarmony} />
@@ -496,6 +505,15 @@ export function StudioPanel({ publishableKey }: { publishableKey: string | null 
                   tools={showHarmony ? <HarmonyReadout harmony={harmony} degrees={degrees} /> : undefined}
                 />
               </Suspense>
+            ) : stageView === 'grand' ? (
+              <Card asChild className="roll-card">
+                <section>
+                  <Suspense fallback={<div className="desk-roll-wait" role="status">{t('正在准备 3D 施坦威钢琴…')}</div>}>
+                    <GrandPianoStage onFallbackView={() => showStageView('follow')} />
+                  </Suspense>
+                  <GenerationRecord />
+                </section>
+              </Card>
             ) : (
               <Card asChild className="roll-card">
                 <section>

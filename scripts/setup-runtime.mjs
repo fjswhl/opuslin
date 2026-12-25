@@ -34,4 +34,12 @@ if (fs.existsSync(ortDir)) {
   }
 }
 
+// 3. Three.js Draco glTF mesh decoder (for 3D Steinway Model D-274 stage)
+const dracoDir = path.join(root, 'node_modules/three/examples/jsm/libs/draco/gltf');
+if (fs.existsSync(dracoDir)) {
+  for (const name of ['draco_decoder.wasm', 'draco_wasm_wrapper.js', 'draco_decoder.js']) {
+    copyIfExists(path.join(dracoDir, name), path.join(root, 'public/draco', name));
+  }
+}
+
 console.log('[setup] Browser runtime assets ready.');
