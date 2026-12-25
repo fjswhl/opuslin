@@ -47,6 +47,17 @@ const composerSearchVariants: Record<string, readonly string[]> = {
   Galuppi: ['加卢皮', '加盧皮'],
   Paradies: ['帕拉迪西', 'Paradisi', 'Pietro Domenico Paradisi'],
   Sweelinck: ['斯韦林克', '斯韋林克'],
+  Blumenfeld: ['布卢门费尔德', '布盧門費爾德'],
+  Daquin: ['达坎', '達坎'],
+  Farrenc: ['法朗克'],
+  Frescobaldi: ['弗雷斯科巴尔迪'],
+  Froberger: ['弗罗伯格', '弗羅伯格'],
+  Godowsky: ['戈多夫斯基'],
+  'Jacquet de La Guerre': ['雅凯·德·拉·盖尔', '雅凯'],
+  Kosenko: ['科森科'],
+  Respighi: ['雷斯皮基'],
+  Rheinberger: ['赖因贝格尔', '賴因貝格爾'],
+  Seixas: ['塞萨斯', '塞薩斯'],
 };
 
 export function allComposerSearchAliases(id: string): string[] {

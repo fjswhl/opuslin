@@ -42,4 +42,10 @@ export const chineseComposerNames: Record<string, string> = {
   Busoni: '费鲁乔·布索尼', Buxtehude: '迪特里希·布克斯特胡德',
   Galuppi: '巴尔达萨雷·加卢皮', Paradies: '彼得罗·多梅尼科·帕拉迪西',
   Sweelinck: '扬·彼得松·斯韦林克',
+  Blumenfeld: '费利克斯·布卢门费尔德', 'Carl Nielsen': '卡尔·尼尔森',
+  Daquin: '路易-克洛德·达坎', Farrenc: '路易丝·法朗克',
+  Frescobaldi: '吉罗拉莫·弗雷斯科巴尔迪', Froberger: '约翰·雅各布·弗罗伯格',
+  Godowsky: '利奥波德·戈多夫斯基', 'Jacquet de La Guerre': '伊丽莎白·雅凯·德·拉·盖尔',
+  Kosenko: '维克托·科森科', Respighi: '奥托里诺·雷斯皮基',
+  Rheinberger: '约瑟夫·赖因贝格尔', Seixas: '卡洛斯·塞萨斯',
 };

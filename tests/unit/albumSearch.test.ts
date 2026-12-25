@@ -106,4 +106,35 @@ describe('album search alias and ordinal recall', () => {
     expect(matchAlbums(index, '克拉拉·舒曼 音乐晚会', '').map((a) => a.id)).toEqual(['clara-schumann-57dda7e3a319']);
     expect(matchAlbums(index, '赋格的艺术', '').map((a) => a.id)).toContain('bach-e3506914453d');
   });
+
+  it('finds Batch 8E composers, keeps Carl/Ludolf Nielsen distinct, and preserves BuxWV 250 numeric order', () => {
+    const index = buildCatalogIndex();
+
+    expect(localizedComposerName('Carl Nielsen', 'zh-CN')).toBe('卡尔·尼尔森');
+    expect(matchAlbums(index, '卡尔·尼尔森 CNW 85', '').map((a) => a.id)).toEqual(['carl-nielsen-939814907397']);
+    expect(matchAlbums(index, '达坎 杜鹃', '').map((a) => a.id)).toEqual(['daquin-7598371f86ba']);
+    expect(matchAlbums(index, '雷斯皮基', '').map((a) => a.id)).toEqual(['respighi-87457c9dd1c5']);
+    expect(matchAlbums(index, '科森科 Op. 19', '').map((a) => a.id)).toEqual(['kosenko-2320fd465045']);
+    expect(matchAlbums(index, '布卢门费尔德 Op. 23', '').map((a) => a.id)).toEqual(['blumenfeld-b25d42be6786']);
+    expect(matchAlbums(index, '法朗克 Op. 50', '').map((a) => a.id)).toEqual(['farrenc-9b02b1dd0640']);
+    expect(matchAlbums(index, '赖因贝格尔 Op. 14', '').map((a) => a.id)).toEqual(['rheinberger-ec4acee3dac0']);
+    expect(matchAlbums(index, '弗雷斯科巴尔迪', '').map((a) => a.id)).toEqual(['frescobaldi-a3c069bf9258']);
+    expect(matchAlbums(index, '弗罗伯格', '').map((a) => a.id)).toEqual(['froberger-906c90465541']);
+    expect(matchAlbums(index, '塞萨斯 托卡塔', '').map((a) => a.id)).toEqual(['seixas-2651b1fd6b9e']);
+    expect(matchAlbums(index, '戈多夫斯基 左手', '').map((a) => a.id)).toEqual(['godowsky-d316854d594f']);
+    expect(matchAlbums(index, '雅凯 1687', '').map((a) => a.id)).toEqual(['jacquet-de-la-guerre-ee844255d742']);
+
+    const bux = index.byId.get('buxtehude-488f4961c82b')!;
+    expect(bux.tracks).toHaveLength(30);
+    expect(bux.tracks[0].scores[0][0]).toBe('pdmx_5791456');
+    expect(bux.tracks[1].scores[0][1]).toContain('变奏 2');
+    expect(bux.tracks[9].scores[0][1]).toContain('变奏 10');
+    expect(bux.tracks[10].scores[0][1]).toContain('变奏 13');
+    expect(bux.tracks[29].scores[0][1]).toContain('变奏 32');
+
+    const jacquet = index.byId.get('jacquet-de-la-guerre-ee844255d742')!;
+    expect(jacquet.tracks.map((t) => t.scores[0][0])).toEqual([
+      'pdmx_5960244', 'pdmx_5948737', 'pdmx_5949997', 'pdmx_5951126', 'pdmx_5951987', 'pdmx_5953288', 'pdmx_5954695',
+    ]);
+  });
 });

@@ -77,6 +77,10 @@ def score_order(score):
         if score["id"] == "bach_goldberg_aria":
             return 0, []
         match = re.search(r"(?:Variations?\s*[-·]?|第)\s*(\d+)", name, re.I)
+    elif score["composer"] == "Buxtehude" and "250" in score["collection"]:
+        if "咏叹调" in name or "Aria" in name:
+            return 0, []
+        match = re.search(r"变奏\s*(\d+)", name)
     else:
         match = re.search(r"(?:\bN(?:o|r)?[.°º]?\s*|\bBWV\s+|第\s*)(\d+)", name, re.I)
     return (int(match[1]) if match else 10000), natural(name)
