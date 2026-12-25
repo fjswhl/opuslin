@@ -1,0 +1,71 @@
+{
+  "ok": true,
+  "date": "2026-12-25",
+  "wave": "10D",
+  "commit": "48161e6",
+  "collections": [
+    "mozart-brull-1900-open"
+  ],
+  "workflows": {
+    "r2_mozart_brull_1900_open": "51783423535",
+    "deploy": "51783402865"
+  },
+  "d1": {
+    "database": "pianora-catalog",
+    "databaseId": "bbc25515-238e-47af-af76-17a529a9aacc",
+    "statements": 4,
+    "verifiedRows": 2,
+    "note": "Applied via Cloudflare MCP (exec_ok: true, exec_count: 4, errors: [], 2/2 rows verified via SELECT)"
+  },
+  "apiAndR2Verification": {
+    "r2Sha256Matches": "2/2",
+    "apiFtsQueries": "5/5",
+    "mismatches": 0,
+    "notes": "Verified K. 475, C 小调幻想曲, Fantasia, K. 511, A 小调回旋曲 (generic 'Rondo' capped at limit=50)"
+  },
+  "browserVerification": {
+    "origin": "https://opuslin.uk",
+    "albumsTotal": 1040,
+    "albums": {
+      "mozart-d15196fa1201": "C 小调幻想曲 · K. 475 (1 首可听, mozart_k475, Opuslin · Public Domain)",
+      "mozart-2f897aa6109c": "A 小调回旋曲 · K. 511 (1 首可听, mozart_k511, Opuslin · Public Domain)"
+    },
+    "mobileOverflow": {
+      "pages": [
+        "mozart_k475",
+        "mozart_k511"
+      ],
+      "widths": [390, 320],
+      "overflowCount": 0
+    },
+    "engravingAndPlayback": [
+      {
+        "id": "mozart_k475",
+        "license": "Public Domain",
+        "header": "180 小节 · 10:56",
+        "opening": "Adagio C clean, played 00:00 -> 00:04 (1/180 -> 2/180)",
+        "seek": "06:50 (106/180, Andantino 2-flat B-flat major)"
+      },
+      {
+        "id": "mozart_k511",
+        "license": "Public Domain",
+        "header": "195 小节 · 11:53",
+        "opening": "Andante 6/8 pickup e''8 clean, played 00:00 -> 00:06 (1/195 -> 3/195)",
+        "seek": "06:05 -> 06:07 (103/195, A major 3-sharp episode)"
+      }
+    ],
+    "httpFailures": 0,
+    "siteConsoleErrors": 0,
+    "note": "Only benign aborted /api/account/options on /albums",
+    "screenshot": "/Users/huangling/.gemini/antigravity/brain/183844cb-d73d-4cfb-9884-27913627ae9a/browser_evidence/3af27ed8-d21f-4ebf-a17a-3086b67eb167/final_step_24.png"
+  },
+  "wave10Totals": {
+    "newScores": 14,
+    "subWaves": ["10A (9 PDMX)", "10B (Schubert D. 960 III + Frescobaldi F 12.14 + 4 metadata fixes)", "10C (Ravel Miroirs V, 5/5 complete)", "10D (Mozart K. 475 + K. 511)"],
+    "publicEditions": 4297,
+    "bundledEditions": 5,
+    "totalEditions": 4302,
+    "albums": 1040,
+    "composers": 249
+  }
+}
