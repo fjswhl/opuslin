@@ -1,5 +1,6 @@
 const baroque = new Set([
   'Bach',
+  'Couperin',
   'Scarlatti',
   'Handel',
   'Vivaldi',

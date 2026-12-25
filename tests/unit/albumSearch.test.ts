@@ -198,4 +198,28 @@ describe('album search alias and ordinal recall', () => {
       Array.from({ length: 10 }, (_, i) => `scarlatti_k${391 + i}`),
     );
   });
+
+  it('finds Wave 9B/9C Couperin, Handel HWV 430d, and C. P. E. Bach Wq. albums in exact musical order', () => {
+    const index = buildCatalogIndex();
+
+    expect(localizedComposerName('Couperin', 'zh-CN')).toBe('库普兰');
+    expect(matchAlbums(index, '库普兰 触键', '').map((a) => a.id)).toEqual(['couperin-0f3d73eeeca0']);
+    expect(index.byId.get('couperin-0f3d73eeeca0')!.tracks).toHaveLength(9);
+
+    expect(index.byId.get('handel-2aa286d2c0e4')!.tracks.map((t) => t.scores[0][0])).toEqual([
+      'handel_hwv430d_aria', 'handel_hwv430d_var1', 'handel_hwv430d_var2',
+      'handel_hwv430d_var3', 'handel_hwv430d_var4', 'handel_hwv430d_var5',
+    ]);
+
+    expect(index.byId.get('c-p-e-bach-c52e50965be4')!.tracks.map((t) => t.scores[0][0])).toEqual([
+      'cpe_bach_wq56n01', 'cpe_bach_wq56n03', 'cpe_bach_wq56n05',
+    ]);
+    expect(index.byId.get('c-p-e-bach-f4913a260121')!.tracks.map((t) => t.scores[0][0])).toEqual([
+      'cpe_bach_wq57n01', 'cpe_bach_wq57n03', 'cpe_bach_wq57n05',
+    ]);
+    expect(index.byId.get('c-p-e-bach-2ef39cb21518')!.tracks.map((t) => t.scores[0][0])).toEqual([
+      'cpe_bach_wq112n02', 'cpe_bach_wq112n08', 'cpe_bach_wq112n15', 'cpe_bach_wq114n07',
+      'cpe_bach_wq117n11', 'cpe_bach_wq117n12', 'cpe_bach_wq117n13', 'cpe_bach_wq117n14', 'cpe_bach_wq119n07',
+    ]);
+  });
 });

@@ -20,7 +20,7 @@ export const chineseComposerNames: Record<string, string> = {
   Tchaikovsky: '柴可夫斯基', Burgmüller: '布格缪勒', Scriabin: '斯克里亚宾', Czerny: '车尔尼',
   Diabelli: '迪亚贝利', Handel: '亨德尔', Schubert: '舒伯特', Rachmaninoff: '拉赫玛尼诺夫',
   Verdi: '威尔第', Grieg: '格里格', Ravel: '拉威尔', Mendelssohn: '门德尔松', Haydn: '海顿',
-  'Rimsky-Korsakov': '里姆斯基-科萨科夫', Alkan: '阿尔康', Rameau: '拉莫', Kuhlau: '库劳',
+  'Rimsky-Korsakov': '里姆斯基-科萨科夫', Alkan: '阿尔康', Rameau: '拉莫', Couperin: '库普兰', Kuhlau: '库劳',
   Field: '菲尔德', 'J. C. F. Fischer': '约翰·卡斯帕·费迪南德·费舍尔', Albéniz: '阿尔贝尼兹',
   Bizet: '比才', Borodin: '鲍罗丁', Dvořák: '德沃夏克', Elgar: '埃尔加', Fauré: '福雷',
   Glinka: '格林卡', 'Johann Strauss II': '小约翰·施特劳斯', Joplin: '斯科特·乔普林',

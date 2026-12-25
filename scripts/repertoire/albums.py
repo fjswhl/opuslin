@@ -86,6 +86,16 @@ def score_order(score):
         if match:
             return int(match[1]), [match[2].casefold(), *natural(name)]
         match = None
+    elif score["composer"] == "Handel" and score["id"].startswith("handel_hwv430d_"):
+        if score["id"].endswith("_aria"):
+            return 0, []
+        match = re.search(r"_var(\d+)$", score["id"])
+        return (int(match[1]) if match else 10000), natural(name)
+    elif score["composer"] == "C. P. E. Bach":
+        match = re.search(r"\bWq\.\s*(\d+)(?:/(\d+))?", name, re.I)
+        if match:
+            return int(match[1]) * 100 + int(match[2] or 0), natural(name)
+        match = None
     else:
         match = re.search(r"(?:\bN(?:o|r)?[.°º]?\s*|\bBWV\s+|第\s*)(\d+)", name, re.I)
     return (int(match[1]) if match else 10000), natural(name)
