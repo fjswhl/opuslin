@@ -293,4 +293,31 @@ describe('album search alias and ordinal recall', () => {
       'pdmx_6387080',
     ]);
   });
+
+  it('orders Wave 10A Granados Valses poéticos (Intro -> 1..7 -> Coda), Schumann Op. 9/12 & Op. 12/1, and Frescobaldi F 2.03', () => {
+    const index = buildCatalogIndex();
+
+    expect(index.byId.get('granados-8d54eb269ea3')!.tracks.map((t) => t.scores[0][0])).toEqual([
+      'pdmx_5402615',
+      'pdmx_5402631',
+      'pdmx_5402632',
+      'pdmx_5402634',
+      'pdmx_5402637',
+      'pdmx_5367167',
+      'pdmx_5402641',
+      'pdmx_5368220',
+      'pdmx_5379928',
+    ]);
+    expect(index.byId.get('schumann-405c5e22017b')!.tracks.map((t) => t.scores[0][0])).toEqual([
+      'pdmx_1116201',
+      'pdmx_5461563',
+    ]);
+    expect(index.byId.get('schumann-52f1878a32ec')!.tracks.map((t) => t.scores[0][0])).toEqual([
+      'pdmx_6371395',
+    ]);
+    expect(index.byId.get('frescobaldi-a3c069bf9258')!.tracks.map((t) => t.scores[0][0])).toEqual([
+      'pdmx_5702951',
+      'pdmx_4803757',
+    ]);
+  });
 });

@@ -101,6 +101,12 @@ def score_order(score):
         if match:
             return int(match[1]), natural(name)
         match = None
+    elif score["composer"] == "Granados" and score["collection"] == "诗意圆舞曲":
+        if "引子" in name or "Introducci" in name:
+            return 0, []
+        if "尾声" in name or "Coda" in name:
+            return 9999, []
+        match = re.search(r"第\s*(\d+)\s*首", name)
     else:
         match = re.search(r"(?:\bN(?:o|r)?[.°º]?\s*|\bBWV\s+|第\s*)(\d+)", name, re.I)
     return (int(match[1]) if match else 10000), natural(name)
