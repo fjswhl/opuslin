@@ -353,4 +353,16 @@ describe('album search alias and ordinal recall', () => {
     ]);
     expect(miroirs.tracks[4].notices?.ravel_miroirs_5).toEqual(['Opuslin', 'Public Domain']);
   });
+
+  it('indexes Wave 10D Mozart K. 475 and K. 511 standalone albums with Public Domain badges', () => {
+    const index = buildCatalogIndex();
+    const k475 = index.byId.get('mozart-d15196fa1201')!;
+    const k511 = index.byId.get('mozart-2f897aa6109c')!;
+    expect(k475.tracks.map((t) => t.scores[0][0])).toEqual(['mozart_k475']);
+    expect(k475.tracks[0].notices?.mozart_k475).toEqual(['Opuslin', 'Public Domain']);
+    expect(k511.tracks.map((t) => t.scores[0][0])).toEqual(['mozart_k511']);
+    expect(k511.tracks[0].notices?.mozart_k511).toEqual(['Opuslin', 'Public Domain']);
+    expect(matchAlbums(index, 'K. 475', '').map((a) => a.id)).toContain('mozart-d15196fa1201');
+    expect(matchAlbums(index, 'K. 511', '').map((a) => a.id)).toContain('mozart-2f897aa6109c');
+  });
 });

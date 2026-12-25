@@ -1,0 +1,62 @@
+{
+  "scores": [
+    {
+      "id": "mozart_k475",
+      "composer": "Mozart",
+      "name": "C 小调幻想曲 · K. 475",
+      "nameEn": "Fantasia in C minor, K. 475",
+      "collection": "C 小调幻想曲 · K. 475",
+      "file": "mozart-brull-1900-open/mozart_k475.ly",
+      "scoreType": "LilyPond",
+      "subtitle": "钢琴独奏 · Universal Edition 1900 公版谱视觉录入",
+      "subtitleEn": "Piano solo · Visually transcribed from Universal Edition 1900 PD scan",
+      "art": "classical",
+      "sourceUrl": "https://commons.wikimedia.org/wiki/File:Fantasien_und_Rondos_-_fur_Pianoforte(1900)_--_BY-NLB-br0000219474_--_6344826.pdf",
+      "originalFile": "https://upload.wikimedia.org/wikipedia/commons/f/f7/Fantasien_und_Rondos_-_fur_Pianoforte%281900%29_--_BY-NLB-br0000219474_--_6344826.pdf",
+      "edition": "Universal Edition U.E. 238, Wien–Leipzig, 1900 (ed. Ignaz Brüll), PDF pp. 6–15 (printed pp. 2–11)",
+      "transcriber": "Opuslin (visual transcription)",
+      "license": "Public Domain",
+      "licenseUrl": "https://creativecommons.org/publicdomain/mark/1.0/",
+      "sourceName": "Opuslin",
+      "sourceUrls": [
+        "https://commons.wikimedia.org/wiki/File:Fantasien_und_Rondos_-_fur_Pianoforte(1900)_--_BY-NLB-br0000219474_--_6344826.pdf",
+        "https://upload.wikimedia.org/wikipedia/commons/f/f7/Fantasien_und_Rondos_-_fur_Pianoforte%281900%29_--_BY-NLB-br0000219474_--_6344826.pdf",
+        "https://creativecommons.org/publicdomain/mark/1.0/"
+      ],
+      "sourceSha256": "bd4c37dec8304ffaf99bee77a98f41aab35934bbafc7a051b55dfd3b3f3dc459",
+      "changes": "Visually transcribed strictly from the Universal Edition U.E. 238 (1900, ed. Ignaz Brüll) PD scan (PDF pp. 6–15, printed pp. 2–11; 179 bars + 1 cadenza = 180 entries; zero ASAP XML consulted) into self-contained absolute-pitch LilyPond 2.26.0 with tagline = ##f and editorial fingerings omitted. Preserves Mozart's printed dynamics, hairpins, slurs, ties, articulations, pedal markings, grace notes, ornaments, key/time/tempo changes, and clef transitions. p14 m. 167 LH beat 2.5 preserves U.E. 238's literal fes'16 print quirk (flat belly in F4 space); p07 m. 20 RH run 1 matches tight ledger engraving.",
+      "packaged": true,
+      "bars": 180,
+      "sha256": "b1bd22e66b6dd1c4cf37a9b0bb1fc4f0705f1e1e055a3e47ec8abe2bed3070e1"
+    },
+    {
+      "id": "mozart_k511",
+      "composer": "Mozart",
+      "name": "A 小调回旋曲 · K. 511",
+      "nameEn": "Rondo in A minor, K. 511",
+      "collection": "A 小调回旋曲 · K. 511",
+      "file": "mozart-brull-1900-open/mozart_k511.ly",
+      "scoreType": "LilyPond",
+      "subtitle": "钢琴独奏 · Universal Edition 1900 公版谱视觉录入",
+      "subtitleEn": "Piano solo · Visually transcribed from Universal Edition 1900 PD scan",
+      "art": "classical",
+      "sourceUrl": "https://commons.wikimedia.org/wiki/File:Fantasien_und_Rondos_-_fur_Pianoforte(1900)_--_BY-NLB-br0000219474_--_6344826.pdf",
+      "originalFile": "https://upload.wikimedia.org/wikipedia/commons/f/f7/Fantasien_und_Rondos_-_fur_Pianoforte%281900%29_--_BY-NLB-br0000219474_--_6344826.pdf",
+      "edition": "Fantasien und Rondos für Pianoforte, Universal Edition U.E. 238 (plate U.E. 238. 339), Wien–Leipzig, 1900, ed. Ignaz Brüll (1846–1907), PDF pp. 46–53 (printed pp. 42–49)",
+      "transcriber": "Opuslin (visual transcription)",
+      "license": "Public Domain",
+      "licenseUrl": "https://creativecommons.org/publicdomain/mark/1.0/",
+      "sourceName": "Opuslin",
+      "sourceUrls": [
+        "https://commons.wikimedia.org/wiki/File:Fantasien_und_Rondos_-_fur_Pianoforte(1900)_--_BY-NLB-br0000219474_--_6344826.pdf",
+        "https://upload.wikimedia.org/wikipedia/commons/f/f7/Fantasien_und_Rondos_-_fur_Pianoforte%281900%29_--_BY-NLB-br0000219474_--_6344826.pdf",
+        "https://creativecommons.org/publicdomain/mark/1.0/"
+      ],
+      "sourceSha256": "bd4c37dec8304ffaf99bee77a98f41aab35934bbafc7a051b55dfd3b3f3dc459",
+      "changes": "Visually transcribed all 53 systems (182 bars + pickups, including \\repeat volta 2 around mm. 89–97 in the A major episode; :|| dots verified at 4x on page-50.png) from Universal Edition U.E. 238 (1900, ed. Ignaz Brüll) into self-contained LilyPond 2.26.0 with absolute pitches, tagline = ##f, and editorial fingerings omitted. Preserves Mozart's printed dynamics, hairpins, slurs, ties, articulations, pedal markings, grace notes, trills, turns (with sharp below where printed), and key/clef transitions (F major episode written with 0 sharps/flats and explicit accidentals per Brüll 1900).",
+      "packaged": true,
+      "bars": 182,
+      "sha256": "c61c2beaa380933e8c0006912ba53fb90603764dad186e322b395de3dfabd2ae"
+    }
+  ]
+}
