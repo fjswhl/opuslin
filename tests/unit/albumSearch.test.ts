@@ -373,10 +373,17 @@ describe('album search alias and ordinal recall', () => {
     const brahms = index.byId.get('brahms-47527a31bf97')!;
     expect(brahms.name).toBe('F 小调第三钢琴奏鸣曲 · Op. 5');
     expect(brahms.en).toBe('Piano Sonata No. 3 in F minor, Op. 5');
-    expect(brahms.tracks.map((t) => t.scores[0][0])).toEqual(['brahms_op5_4_intermezzo']);
-    expect(brahms.tracks[0].notices?.brahms_op5_4_intermezzo).toEqual(['Opuslin', 'Public Domain']);
+    expect(brahms.tracks.map((t) => t.scores[0][0])).toEqual([
+      'brahms_op5_3_scherzo',
+      'brahms_op5_4_intermezzo',
+    ]);
+    expect(brahms.tracks[0].scores[0][1]).toContain('第三乐章 谐谑曲');
+    expect(brahms.tracks[1].scores[0][1]).toContain('第四乐章 间奏曲');
+    expect(brahms.tracks[0].notices?.brahms_op5_3_scherzo).toEqual(['Opuslin', 'Public Domain']);
+    expect(brahms.tracks[1].notices?.brahms_op5_4_intermezzo).toEqual(['Opuslin', 'Public Domain']);
     expect(matchAlbums(index, 'Op. 5', '').map((a) => a.id)).toContain('brahms-47527a31bf97');
     expect(matchAlbums(index, 'Rückblick', '').map((a) => a.id)).toContain('brahms-47527a31bf97');
+    expect(matchAlbums(index, '谐谑曲', '').map((a) => a.id)).toContain('brahms-47527a31bf97');
 
     const schumann = index.byId.get('schumann-72050c12eee1')!;
     expect(schumann.name).toBe('维也纳狂欢节 · Op. 26');

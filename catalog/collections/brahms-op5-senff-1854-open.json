@@ -28,6 +28,35 @@
       "packaged": true,
       "bars": 53,
       "sha256": "d8e8cb7ce8db4e0c3a378b601150b55a6af9ec6aa6dc85c9a608c42b69d58221"
+    },
+    {
+      "id": "brahms_op5_3_scherzo",
+      "composer": "Brahms",
+      "name": "F 小调第三钢琴奏鸣曲 · Op. 5 · 第三乐章 谐谑曲",
+      "nameEn": "Piano Sonata No. 3 in F minor, Op. 5 · III. Scherzo (+ Trio)",
+      "collection": "F 小调第三钢琴奏鸣曲 · Op. 5",
+      "file": "brahms-op5-senff-1854-open/brahms_op5_3_scherzo.ly",
+      "scoreType": "LilyPond",
+      "subtitle": "钢琴独奏 · Bartholf Senff 1854 初版视觉录入",
+      "subtitleEn": "Piano solo · Visually transcribed from Bartholf Senff 1854 first edition",
+      "art": "romantic",
+      "sourceUrl": "https://commons.wikimedia.org/wiki/File:Piano_Sonata_No.3,_Op.5_(IA_imslp-sonata-no3-op5-brahms-johannes).pdf",
+      "originalFile": "https://upload.wikimedia.org/wikipedia/commons/2/27/Piano_Sonata_No.3%2C_Op.5_%28IA_imslp-sonata-no3-op5-brahms-johannes%29.pdf",
+      "edition": "First edition, Bartholf Senff, Leipzig, 1854 (plate 101; Röder'sche Officin), PDF pp. 22–26 (printed pp. 20–24)",
+      "transcriber": "Opuslin (visual transcription)",
+      "license": "Public Domain",
+      "licenseUrl": "https://creativecommons.org/publicdomain/mark/1.0/",
+      "sourceName": "Opuslin",
+      "sourceUrls": [
+        "https://commons.wikimedia.org/wiki/File:Piano_Sonata_No.3,_Op.5_(IA_imslp-sonata-no3-op5-brahms-johannes).pdf",
+        "https://upload.wikimedia.org/wikipedia/commons/2/27/Piano_Sonata_No.3%2C_Op.5_%28IA_imslp-sonata-no3-op5-brahms-johannes%29.pdf",
+        "https://creativecommons.org/publicdomain/mark/1.0/"
+      ],
+      "sourceSha256": "8ce4c05247d0ba928c2ba0b3305000cd7a43aee8e59837e65b962af2d96ed663",
+      "changes": "Visually transcribed strictly from the Bartholf Senff 1854 first edition (plate 101, PDF pp. 22–26 / printed pp. 20–24; 25 systems, Scherzo in F minor + Trio in D-flat major, native repeat segno 2 unfolding full D.S. al Fine to 343 bars / 2,874 notes) into self-contained absolute-pitch LilyPond 2.26.0 with tagline = ##f and no editorial fingerings. Preserves printed dynamics, hairpins, slurs, ties, articulations, pedal, ottava, clefs, and Senff plate notes (m. 20 RH ees', m. 80 and m. 82 64th grace sweeps in sounding octave under ottava #1, m. 85 LH d, m. 91 RH a). v2 independent sign-off passed with 0 issues.",
+      "packaged": true,
+      "bars": 216,
+      "sha256": "2bace27089f3b76571246306ded5aefa37622c4999507c85f49a7f722f4ade02"
     }
   ]
 }

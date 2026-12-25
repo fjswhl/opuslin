@@ -554,7 +554,7 @@ ALIASES = {
     1868: "莫扎特 C 小调幻想曲 · Mozart Fantasia in C minor · K. 475 · K475 · KV475 · Op.11",
     105980: "莫扎特 C 小调幻想曲 · Mozart Fantasia in C minor · K. 396 · K396 · KV396 · K. 385f",
     116942: "莫扎特 A 小调回旋曲 · Mozart Rondo in A minor · K. 511 · K511 · KV511",
-    1657: "勃拉姆斯 第三钢琴奏鸣曲 · 勃拉姆斯 Op. 5 · 间奏曲 · 回顾 · Brahms Piano Sonata No. 3 in F minor · Op. 5 · Op.5 · Intermezzo · Rückblick",
+    1657: "勃拉姆斯 第三钢琴奏鸣曲 · 勃拉姆斯 Op. 5 · 谐谑曲 · 间奏曲 · 回顾 · Brahms Piano Sonata No. 3 in F minor · Op. 5 · Op.5 · Scherzo · Trio · Intermezzo · Rückblick",
     2778: "舒曼 维也纳狂欢节 · 维也纳狂欢节情景 · 浪漫曲 · 谐谑小曲 · 间奏曲 · 终曲 · Schumann Faschingsschwank aus Wien · Carnival Scenes from Vienna · Op. 26 · Op.26 · Romanze · Scherzino · Intermezzo · Finale",
     2924: "舒曼 幻想曲集 · 幻想小曲集 · 黄昏 · 为什么 · 异想天开 · Schumann Fantasiestücke · Op. 12 · Op.12 · Des Abends · Warum · Grillen",
     6107: "安娜·玛格达莱娜笔记 · 巴赫初级钢琴曲集 · 佩措尔德 · Petzold · G 大调小步舞曲 · G 小调小步舞曲 · BWV Anh. 114 · BWV Anh. 115 · BWV Anh. 127 · BWV Anh. 131 · 考级 · 音协 · 央音 · 上音 · ABRSM · RCM",

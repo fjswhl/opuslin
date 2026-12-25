@@ -111,6 +111,9 @@ def score_order(score):
         if score["id"] == "lib_cc3cb88051e620":
             return 4, []
         match = re.search(r"(?:\bOp\.\s*26\s+No\.?\s*|第\s*)(\d+)", name, re.I)
+    elif score["composer"] == "Brahms" and score["collection"] == "F 小调第三钢琴奏鸣曲 · Op. 5":
+        match = re.search(r"^brahms_op5_(\d+)_", score["id"])
+        return (int(match[1]) if match else 10000), natural(name)
     else:
         match = re.search(r"(?:\bN(?:o|r)?[.°º]?\s*|\bBWV\s+|第\s*)(\d+)", name, re.I)
     return (int(match[1]) if match else 10000), natural(name)
