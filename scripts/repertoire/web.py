@@ -523,7 +523,7 @@ ALIASES = {
     40483: "莱蒙 · 莱蒙练习曲 · 莱蒙37 · 莱蒙 Op.37 · 儿童钢琴练习曲 · Lemoine · Op. 37 · 50 Etudes enfantines · 考级 · 音协 · 央音 · 上音 · ABRSM · RCM",
     4666: "勃拉姆斯 · 四首钢琴小品 · 勃拉姆斯 Op.119 · 降 E 大调狂想曲 · Intermezzo · Rhapsodie · Vier Klavierstücke · Brahms Op. 119 · 考级 · ABRSM · RCM",
     14563: "格什温 · 盖希文 · 格什温前奏曲 · 三首前奏曲 · 爵士古典 · George Gershwin · Three Preludes · Jazz Classical · ABRSM · RCM",
-    4225: "拉威尔 · 拉威尔镜 · 镜 · 夜蛾 · 悲伤的鸟 · 海上孤舟 · 小丑的晨歌 · Miroirs · M.43 · Noctuelles · Oiseaux tristes · Une barque sur l'océan · Alborada del gracioso",
+    4225: "拉威尔 · 拉威尔镜 · 镜 · 夜蛾 · 悲伤的鸟 · 海上孤舟 · 小丑的晨歌 · 钟谷 · Miroirs · M.43 · Noctuelles · Oiseaux tristes · Une barque sur l'océan · Alborada del gracioso · La vallée des cloches",
     24863: "科泽卢赫 · 科泽鲁赫 · Koželuch · Kozeluch · 键盘奏鸣曲 · Op.26 No.3 · P.XII:28",
     332496: "斯卡拉蒂 · 斯卡拉蒂 K.40 · Scarlatti K.40 · L.357 · P.119",
     334686: "斯卡拉蒂 · 斯卡拉蒂 K.94 · Scarlatti K.94",

@@ -340,4 +340,17 @@ describe('album search alias and ordinal recall', () => {
     const granados = index.byId.get('granados-8d54eb269ea3')!;
     expect(granados.tracks.every((t) => t.notices?.[t.scores[0][0]]?.[0] === 'PDMX')).toBe(true);
   });
+
+  it('completes Wave 10C Ravel Miroirs 5/5 in order with Public Domain badge on V', () => {
+    const index = buildCatalogIndex();
+    const miroirs = index.byId.get('ravel-943caae4e052')!;
+    expect(miroirs.tracks.map((t) => t.scores[0][0])).toEqual([
+      'ravel_miroirs_1',
+      'ravel_miroirs_2',
+      'ravel_miroirs_3',
+      'ravel_miroirs_4',
+      'ravel_miroirs_5',
+    ]);
+    expect(miroirs.tracks[4].notices?.ravel_miroirs_5).toEqual(['Opuslin', 'Public Domain']);
+  });
 });
