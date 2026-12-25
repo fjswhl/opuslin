@@ -28,6 +28,7 @@ CYCLES = (
     ("jc-bach-sonatas", "十二首键盘奏鸣曲 · Op. 5 与 Op. 17", "12 Keyboard Sonatas · Op. 5 & Op. 17", (9626, 9606), 29),
     ("bach-english-suites", "六首英国组曲", "6 English Suites", (251292, 411511, 414618, 587952, 414602, 587962), 46),
     ("bach-french-suites", "六首法国组曲", "6 French Suites", (587994, 593317, 772457, 772456, 463781, 587996), 41),
+    ("bach-partitas", "六首帕蒂塔", "6 Partitas", (667897, 667905, 667909, 667915, 667918, 667919), 39),
     ("grieg-lyric-pieces", "66 首抒情小品", "66 Lyric Pieces", (1776, 1777, 1778, 1779, 1780, 1781, 1782, 1783, 1784, 1785), 66),
     ("mendelssohn-songs-without-words", "48 首无词歌", "48 Songs Without Words", tuple(range(2671, 2679)), 48),
     ("chopin-nocturnes", "21 首夜曲", "21 Nocturnes",
@@ -47,6 +48,7 @@ VOLUME_PAGES = {
     3268: (808961, 808963, 808964, 808966, 808967, 808968, 808974, 808988,
            808989, 808990, 808991, 808993, 808995, 808996, 808999),
     180600: (1045415, 1045417, 1045419, 1045421, 1045423, 1045426),
+    3275: (800785, 800787, 800788, 800791),
 }
 VOLUME_MEMBERS = {page: (volume, pos) for volume, pages in VOLUME_PAGES.items()
                 for pos, page in enumerate(pages, 1)}
@@ -106,9 +108,12 @@ ALBUM_TITLES = {
     463781: ("法国组曲第 5 号 · BWV 816", "French Suite No. 5 in G major, BWV 816"),
     587996: ("法国组曲第 6 号 · BWV 817", "French Suite No. 6 in E major, BWV 817"),
     667897: ("帕蒂塔第 1 号 · BWV 825", "Partita No. 1 in B-flat major, BWV 825"),
+    667905: ("帕蒂塔第 2 号 · BWV 826", "Partita No. 2 in C minor, BWV 826"),
     667915: ("帕蒂塔第 4 号 · BWV 828", "Partita No. 4 in D major, BWV 828"),
     667918: ("帕蒂塔第 5 号 · BWV 829", "Partita No. 5 in G major, BWV 829"),
     667919: ("帕蒂塔第 6 号 · BWV 830（1725 六乐章版）", "Partita No. 6 in E minor, BWV 830 (1725 6-mvt Urtext)"),
+    2955: ("法国风格序曲 · BWV 831", "Overture in the French Style, BWV 831"),
+    3275: ("四首二重奏 · BWV 802–805", "Four Duettos, BWV 802–805"),
     2954: ("意大利协奏曲 · BWV 971", "Italian Concerto in F major, BWV 971"),
     180601: ("五首小前奏曲 · BWV 939–943", "Five Little Preludes, BWV 939–943"),
     478949: ("艾尔斯福德键盘曲集（全 20 首）", "Aylesford Pieces (20 Keyboard Pieces)"),
@@ -195,6 +200,8 @@ SECTIONS = {
     ],
     9506: ["I. Allegro", "II. Minuetto", "III. Vivace"],
     667897: ["Praeludium", "Allemande", "Corrente", "Sarabande", "Menuet I & II", "Gigue"],
+    2955: ["Ouverture", "Courante", "Gavotte I", "Gavotte II", "Passepied I", "Passepied II",
+           "Sarabande", "Bourrée I", "Bourrée II", "Gigue", "Echo"],
     3129: [
         *[f"Exercise No. {i} (Part I)" for i in range(1, 21)],
         *[f"Exercise No. {i} (Part II)" for i in range(21, 32)],

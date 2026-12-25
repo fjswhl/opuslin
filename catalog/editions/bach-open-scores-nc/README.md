@@ -1,0 +1,8 @@
+# Bach Partita No. 2 (Movements III–VI) & Overture in the French Style, BWV 831 (`madrisan/open-scores`)
+
+The 15 standalone LilyPond 2.26.0 editions in this directory come from the pinned [madrisan/open-scores](https://github.com/madrisan/open-scores/tree/ae12fa76bb26014b91df036662feea458eb4e6b7) repository (commit `ae12fa76bb26014b91df036662feea458eb4e6b7`, typeset by Davide Madrisan) and are distributed separately for confirmed noncommercial display use under **CC BY-NC-SA 4.0** (`https://creativecommons.org/licenses/by-nc-sa/4.0/`).
+
+- **Partita No. 2 in C minor, BWV 826 (Movements III–VI):** *Courante*, *Sarabande*, *Rondeau*, *Capriccio* (source noted in upstream header: *Moscow: Muzgiz, 1968*). Paired with Public Domain Movements I (`lib_fdf68815526b31`) and II (`bach_bwv826_02`) to complete BWV 826 (`6/6`) and unify all six Bach Partitas (`bach-partitas`, `39/39` movements).
+- **Ouverture nach Französischer Art (Overture in the French Style), BWV 831 (11/11 tracks):** *Ouverture*, *Courante*, *Gavotte I*, *Gavotte II*, *Passepied I*, *Passepied II*, *Sarabande*, *Bourrée I*, *Bourrée II*, *Gigue*, *Echo* (source noted in upstream header: *Moscow: Muzyka, 1990*). Printed *da capo* cues on *Gavotte II*, *Passepied II*, and *Bourrée II* are preserved verbatim.
+- **Changes:** Extracted each movement from `parts/*.ly`, inlined the two-line `global.ly` bar-number box override, removed PDF book `\label` markers, and added standalone `\version "2.26.0"` and `\header` metadata (`tagline = ##f`). Musical content, repeats, `\fine`, and ornaments were preserved verbatim.
+- **Verification:** See `artifacts/repertoire/bach-open-scores-nc/checks-strict.jsonl` (`15/15` parsed cleanly with `0` ornament issues).

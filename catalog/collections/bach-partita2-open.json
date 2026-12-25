@@ -1,0 +1,32 @@
+{
+  "scores": [
+    {
+      "id": "bach_bwv826_02",
+      "composer": "Bach",
+      "name": "阿勒曼德 · BWV 826",
+      "nameEn": "Allemande · BWV 826",
+      "collection": "帕蒂塔第 2 号 · BWV 826",
+      "file": "bach-partita2-open/bach_bwv826_02.ly",
+      "scoreType": "LilyPond",
+      "subtitle": "键盘独奏 · Mutopia 公版谱本",
+      "subtitleEn": "Keyboard solo · Mutopia public domain edition",
+      "sourceUrl": "https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=602",
+      "originalFile": "https://www.mutopiaproject.org/ftp/BachJS/BWV826/2-Partita/2-Partita-lys.zip",
+      "edition": "Bach-Gesellschaft (Mutopia-2006/08/21-602)",
+      "transcriber": "Carl M. Bolstad",
+      "license": "Public Domain",
+      "licenseUrl": "https://creativecommons.org/publicdomain/mark/1.0/",
+      "sourceSha256": "17b45df84a7459f425f624b2030a713740ecb3dc98246904ff1e4848020fc30d",
+      "changes": "Merged 22hub.ly, 22right.ly and 22left.ly into one self-contained file and updated LilyPond 2.8.4 / english.ly / legacy beaming syntax to 2.26.0.",
+      "packaged": true,
+      "sourceName": "Mutopia",
+      "sourceUrls": [
+        "https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=602",
+        "https://www.mutopiaproject.org/ftp/BachJS/BWV826/2-Partita/2-Partita-lys.zip",
+        "https://imslp.org/wiki/Partita_in_C_minor,_BWV_826_(Bach,_Johann_Sebastian)",
+        "https://creativecommons.org/publicdomain/mark/1.0/"
+      ],
+      "sha256": "db12da3e7519ccc9ef7a25cb54fd46c46e92a1a18c71c32b5e015d8898a80b41"
+    }
+  ]
+}

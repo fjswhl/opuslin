@@ -97,9 +97,11 @@ def build_albums(works, rows):
         ("Beethoven", "钢琴奏鸣曲 · Op. 78"): ("Beethoven", "Sonata No. 24 · Op. 78"),
         ("Beethoven", "钢琴奏鸣曲 · Op. 111"): ("Beethoven", "Sonata No. 32 · Op. 111"),
         ("Schumann", "钢琴独奏作品"): ("Schumann", "阿拉伯风格曲 · Op. 18"),
+        ("Bach", "键盘帕蒂塔"): ("Bach", "帕蒂塔第 2 号 · BWV 826"),
     }
     moved = {
         "lib_ec553d7fd8cbd7": ("Bach", "帕蒂塔第 1 号 · BWV 825"),
+        "lib_fdf68815526b31": ("Bach", "帕蒂塔第 2 号 · BWV 826"),
         "lib_1dfe4eb8acc410": ("Bach", "帕蒂塔第 5 号 · BWV 829"),
     }
     for score in rows.values():
@@ -202,7 +204,7 @@ def build_albums(works, rows):
                     label = prefix + " · " + ("I", "II", "III", "IV")[pos-1] + "."
                 elif page == "chopin_nocturne_b49":
                     label = ("B. 49", "B. 108")[pos-1]
-                elif slug in ("jc-bach-sonatas", "bach-english-suites", "bach-french-suites"):
+                elif slug in ("jc-bach-sonatas", "bach-english-suites", "bach-french-suites", "bach-partitas"):
                     label = f"{prefix} ·"
                 else:
                     label = f"{prefix} No. {pos} ·"

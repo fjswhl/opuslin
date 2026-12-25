@@ -1709,3 +1709,163 @@ date	key	state	evidence	next
 2026-12-23	series:schumann-op82	已验收	舒曼《森林情景 Op.82》9/9 全套正式站已上线（R2 51330548540 与 D1 52 查询/208 行写入，26/26 字节级哈希一致，合并 9b4d3e5 / 部署 51330510314 / CI 51330510081；schumann-df8cdd3a47c3 9/9、中文检索「舒曼 森林情景」「先知鸟」、390/320px 零溢出、schumann_op82_7 线上 R2 真机跟谱起播 02:39 通过，0 报错，见 artifacts/repertoire/concert-masterpieces-3-open/production.json）。	无
 2026-12-23	series:burgmuller-op105	已验收	布格缪勒《12 首辉煌旋律练习曲 Op.105》12/12 全套及三套合集 burgmuller-etudes 55/55 正式站已上线（R2 51330561276 与 D1 48 查询/192 行写入，24/24 字节级哈希一致，合并 9b4d3e5 / 部署 51330510314 / CI 51330510081；burgmuller-2a46072f0f3f 12/12、burgmuller-etudes 55/55、中文检索「布格缪勒 105」「春之歌」「鬼火」、390/320px 零溢出、burgmuller_op105_01 线上 R2 真机跟谱起播 02:03 通过，0 报错，见 artifacts/repertoire/concert-masterpieces-4-open/production.json）。	无
 2026-12-23	series:schumann-op2	已验收	舒曼《蝴蝶 Op.2》12/12 全套正式站已上线（R2 51330561276 与 D1 48 查询/192 行写入，24/24 字节级哈希一致，合并 9b4d3e5 / 部署 51330510314 / CI 51330510081；schumann-0f34341941d4 12/12、/albums「舒曼 蝴蝶」与 /works「祖父舞」、390/320px 零溢出、schumann_op2_12 线上 R2 真机跟谱起播 03:03 通过，0 报错，见 artifacts/repertoire/concert-masterpieces-4-open/production.json）。	无
+2026-12-25	series:bach-bwv826	进行中	巴赫《帕蒂塔第 2 号 BWV 826》（6/6，IMSLP 667905）；复用公版第 1 乐章 lib_fdf68815526b31，新增 Mutopia id=602 公版第 2 乐章 bach_bwv826_02 与 madrisan/open-scores（ae12fa76bb26，CC BY-NC-SA 4.0）第 3–6 乐章，并串联 bach-partitas（6 套 / 39 乐章）。	完成严格校谱、目录重建、本地与正式站验收。
+2026-12-25	series:bach-bwv831	进行中	巴赫《法国风格序曲 BWV 831》（11/11，IMSLP 2955），取自固定提交 madrisan/open-scores（ae12fa76bb26，CC BY-NC-SA 4.0，含 Gavotte/Passepied/Bourrée I–II da capo 标记）。	完成严格校谱、目录重建、本地与正式站验收。
+2026-12-25	series:bach-bwv802-805	进行中	巴赫《四首二重奏 BWV 802–805》（4/4，IMSLP 3275），仅补编号追踪与曲序校正（mutopia_1596/360、lib_2ef1f986befc79、mutopia_1598）。	重建目录索引并验收 4/4 曲序。
+2026-12-25	page:1295802	已排除	当代在世作曲家 CC 上传（Beatty, Stephen W. · 7 Etudes for Piano, Op.2974，Creative Commons Attribution 4.0），不在本库古典钢琴独奏核心补全范围内。	无
+2026-12-25	page:1296143	已排除	当代在世作曲家 CC 上传（Beatty, Stephen W. · 8 Etudes for Piano, Op.2975，Creative Commons Attribution 4.0），不在本库古典钢琴独奏核心补全范围内。	无
+2026-12-25	page:1296956	已排除	当代在世作曲家 CC 上传（Beatty, Stephen W. · 8 Etudes for Piano, Op.2976，Creative Commons Attribution 4.0），不在本库古典钢琴独奏核心补全范围内。	无
+2026-12-25	page:1297228	已排除	当代在世作曲家 CC 上传（Beatty, Stephen W. · 8 Etudes for Piano, Op.2977，Creative Commons Attribution 4.0），不在本库古典钢琴独奏核心补全范围内。	无
+2026-12-25	page:1298237	已排除	当代在世作曲家 CC 上传（Beatty, Stephen W. · 8 Etudes for Piano, Op.2980，Creative Commons Attribution-ShareAlike 4.0），不在本库古典钢琴独奏核心补全范围内。	无
+2026-12-25	page:1298328	已排除	当代在世作曲家 CC 上传（Beatty, Stephen W. · 8 Etudes for Piano, Op.2981，Creative Commons Attribution 4.0），不在本库古典钢琴独奏核心补全范围内。	无
+2026-12-25	page:1298672	已排除	当代在世作曲家 CC 上传（Beatty, Stephen W. · 8 Etudes for Piano, Op.2982，Creative Commons Attribution 4.0），不在本库古典钢琴独奏核心补全范围内。	无
+2026-12-25	page:1297515	已排除	当代在世作曲家 CC 上传（Beatty, Stephen W. · 8 Piano Etudes, Op.2978，Creative Commons Attribution 4.0），不在本库古典钢琴独奏核心补全范围内。	无
+2026-12-25	page:1298949	已排除	当代在世作曲家 CC 上传（Beatty, Stephen W. · 8 Piano Etudes, Op.2983，Creative Commons Attribution 4.0），不在本库古典钢琴独奏核心补全范围内。	无
+2026-12-25	page:1032154	已排除	当代在世作曲家 CC 上传（Beatty, Stephen W. · Diversions for Piano, Op.2042，Creative Commons Attribution 4.0），不在本库古典钢琴独奏核心补全范围内。	无
+2026-12-25	page:1032158	已排除	当代在世作曲家 CC 上传（Beatty, Stephen W. · Diversions for Piano, Op.2043，Creative Commons Attribution 4.0），不在本库古典钢琴独奏核心补全范围内。	无
+2026-12-25	page:1032162	已排除	当代在世作曲家 CC 上传（Beatty, Stephen W. · Diversions for Piano, Op.2044，Creative Commons Attribution 4.0），不在本库古典钢琴独奏核心补全范围内。	无
+2026-12-25	page:1032167	已排除	当代在世作曲家 CC 上传（Beatty, Stephen W. · Diversions for Piano, Op.2045，Creative Commons Attribution 4.0），不在本库古典钢琴独奏核心补全范围内。	无
+2026-12-25	page:1032171	已排除	当代在世作曲家 CC 上传（Beatty, Stephen W. · Diversions for Piano, Op.2046，Creative Commons Attribution 4.0），不在本库古典钢琴独奏核心补全范围内。	无
+2026-12-25	page:1033330	已排除	当代在世作曲家 CC 上传（Beatty, Stephen W. · Diversions for Piano, Op.2047，Creative Commons Attribution 4.0），不在本库古典钢琴独奏核心补全范围内。	无
+2026-12-25	page:1033335	已排除	当代在世作曲家 CC 上传（Beatty, Stephen W. · Diversions for Piano, Op.2048，Creative Commons Attribution 4.0），不在本库古典钢琴独奏核心补全范围内。	无
+2026-12-25	page:1033340	已排除	当代在世作曲家 CC 上传（Beatty, Stephen W. · Diversions for Piano, Op.2049，Creative Commons Attribution 4.0），不在本库古典钢琴独奏核心补全范围内。	无
+2026-12-25	page:1033344	已排除	当代在世作曲家 CC 上传（Beatty, Stephen W. · Diversions for Piano, Op.2050，Creative Commons Attribution 4.0），不在本库古典钢琴独奏核心补全范围内。	无
+2026-12-25	page:1039667	已排除	当代在世作曲家 CC 上传（Beatty, Stephen W. · Diversions for Piano, Op.2051，Creative Commons Attribution 4.0），不在本库古典钢琴独奏核心补全范围内。	无
+2026-12-25	page:857506	已排除	当代在世作曲家 CC 上传（Beatty, Stephen W. · Piano Excursions, Op.1155，Creative Commons Attribution 4.0），不在本库古典钢琴独奏核心补全范围内。	无
+2026-12-25	page:857706	已排除	当代在世作曲家 CC 上传（Beatty, Stephen W. · Piano Excursions, Op.1156，Creative Commons Attribution 4.0），不在本库古典钢琴独奏核心补全范围内。	无
+2026-12-25	page:857710	已排除	当代在世作曲家 CC 上传（Beatty, Stephen W. · Piano Excursions, Op.1157，Creative Commons Attribution 4.0），不在本库古典钢琴独奏核心补全范围内。	无
+2026-12-25	page:857820	已排除	当代在世作曲家 CC 上传（Beatty, Stephen W. · Piano Excursions, Op.1158，Creative Commons Attribution 4.0），不在本库古典钢琴独奏核心补全范围内。	无
+2026-12-25	page:858010	已排除	当代在世作曲家 CC 上传（Beatty, Stephen W. · Piano Excursions, Op.1159，Creative Commons Attribution 4.0），不在本库古典钢琴独奏核心补全范围内。	无
+2026-12-25	page:858245	已排除	当代在世作曲家 CC 上传（Beatty, Stephen W. · Piano Excursions, Op.1160，Creative Commons Attribution 4.0），不在本库古典钢琴独奏核心补全范围内。	无
+2026-12-25	page:858513	已排除	当代在世作曲家 CC 上传（Beatty, Stephen W. · Piano Excursions, Op.1161，Creative Commons Attribution 4.0），不在本库古典钢琴独奏核心补全范围内。	无
+2026-12-25	page:858701	已排除	当代在世作曲家 CC 上传（Beatty, Stephen W. · Piano Excursions, Op.1162，Creative Commons Attribution 4.0），不在本库古典钢琴独奏核心补全范围内。	无
+2026-12-25	page:859101	已排除	当代在世作曲家 CC 上传（Beatty, Stephen W. · Piano Excursions, Op.1163，Creative Commons Attribution 4.0），不在本库古典钢琴独奏核心补全范围内。	无
+2026-12-25	page:859280	已排除	当代在世作曲家 CC 上传（Beatty, Stephen W. · Piano Excursions, Op.1164，Creative Commons Attribution 4.0），不在本库古典钢琴独奏核心补全范围内。	无
+2026-12-25	page:1258717	已排除	当代在世作曲家 CC 上传（Beatty, Stephen W. · Piano Freeform, Op.2853，Creative Commons Attribution 4.0），不在本库古典钢琴独奏核心补全范围内。	无
+2026-12-25	page:1258723	已排除	当代在世作曲家 CC 上传（Beatty, Stephen W. · Piano Freeform, Op.2854，Creative Commons Attribution 4.0），不在本库古典钢琴独奏核心补全范围内。	无
+2026-12-25	page:1258733	已排除	当代在世作曲家 CC 上传（Beatty, Stephen W. · Piano Freeform, Op.2855，Creative Commons Attribution 4.0），不在本库古典钢琴独奏核心补全范围内。	无
+2026-12-25	page:1259904	已排除	当代在世作曲家 CC 上传（Beatty, Stephen W. · Piano Freeform, Op.2856，Creative Commons Attribution 4.0），不在本库古典钢琴独奏核心补全范围内。	无
+2026-12-25	page:1259908	已排除	当代在世作曲家 CC 上传（Beatty, Stephen W. · Piano Freeform, Op.2857，Creative Commons Attribution 4.0），不在本库古典钢琴独奏核心补全范围内。	无
+2026-12-25	page:1260154	已排除	当代在世作曲家 CC 上传（Beatty, Stephen W. · Piano Freeform, Op.2858，Creative Commons Attribution 4.0），不在本库古典钢琴独奏核心补全范围内。	无
+2026-12-25	page:1260497	已排除	当代在世作曲家 CC 上传（Beatty, Stephen W. · Piano Freeform, Op.2859，Creative Commons Attribution 4.0），不在本库古典钢琴独奏核心补全范围内。	无
+2026-12-25	page:1261013	已排除	当代在世作曲家 CC 上传（Beatty, Stephen W. · Piano Freeform, Op.2860，Creative Commons Attribution 4.0），不在本库古典钢琴独奏核心补全范围内。	无
+2026-12-25	page:1261017	已排除	当代在世作曲家 CC 上传（Beatty, Stephen W. · Piano Freeform, Op.2861，Creative Commons Attribution 4.0），不在本库古典钢琴独奏核心补全范围内。	无
+2026-12-25	page:1261272	已排除	当代在世作曲家 CC 上传（Beatty, Stephen W. · Piano Freeform, Op.2862，Creative Commons Attribution 4.0），不在本库古典钢琴独奏核心补全范围内。	无
+2026-12-25	page:1261597	已排除	当代在世作曲家 CC 上传（Beatty, Stephen W. · Piano Freeform, Op.2863，Creative Commons Attribution 4.0），不在本库古典钢琴独奏核心补全范围内。	无
+2026-12-25	page:1308139	已排除	当代在世作曲家 CC 上传（Beatty, Stephen W. · Piano Muse in A major, Op.3016，Creative Commons Attribution 4.0），不在本库古典钢琴独奏核心补全范围内。	无
+2026-12-25	page:1308419	已排除	当代在世作曲家 CC 上传（Beatty, Stephen W. · Piano Muse in A minor, Op.3017，Creative Commons Attribution 4.0），不在本库古典钢琴独奏核心补全范围内。	无
+2026-12-25	page:1307117	已排除	当代在世作曲家 CC 上传（Beatty, Stephen W. · Piano Muse in C major, Op.3010，Creative Commons Attribution 4.0），不在本库古典钢琴独奏核心补全范围内。	无
+2026-12-25	page:1307183	已排除	当代在世作曲家 CC 上传（Beatty, Stephen W. · Piano Muse in C minor, Op.3011，Creative Commons Attribution 4.0），不在本库古典钢琴独奏核心补全范围内。	无
+2026-12-25	page:1307609	已排除	当代在世作曲家 CC 上传（Beatty, Stephen W. · Piano Muse in D minor, Op.3013，Creative Commons Attribution 4.0），不在本库古典钢琴独奏核心补全范围内。	无
+2026-12-25	page:1307307	已排除	当代在世作曲家 CC 上传（Beatty, Stephen W. · Piano Muse in F major, Op.3012，Creative Commons Attribution 4.0），不在本库古典钢琴独奏核心补全范围内。	无
+2026-12-25	page:1307814	已排除	当代在世作曲家 CC 上传（Beatty, Stephen W. · Piano Muse in G major, Op.3014，Creative Commons Attribution 4.0），不在本库古典钢琴独奏核心补全范围内。	无
+2026-12-25	page:1307899	已排除	当代在世作曲家 CC 上传（Beatty, Stephen W. · Piano Muse in G minor, Op.3015，Creative Commons Attribution 4.0），不在本库古典钢琴独奏核心补全范围内。	无
+2026-12-25	page:1190603	已排除	当代在世作曲家 CC 上传（Beatty, Stephen W. · Piano Sonata in A-flat major, Op.2673，Creative Commons Attribution 4.0），不在本库古典钢琴独奏核心补全范围内。	无
+2026-12-25	page:1191457	已排除	当代在世作曲家 CC 上传（Beatty, Stephen W. · Piano Sonata in A-flat minor, Op.2677，Creative Commons Attribution 4.0），不在本库古典钢琴独奏核心补全范围内。	无
+2026-12-25	page:1328147	已排除	当代在世作曲家 CC 上传（Beatty, Stephen W. · Piano Sonata in C major, Op.3083，Creative Commons Attribution-ShareAlike 4.0），不在本库古典钢琴独奏核心补全范围内。	无
+2026-12-25	page:1328571	已排除	当代在世作曲家 CC 上传（Beatty, Stephen W. · Piano Sonata in D minor, Op.3086，Creative Commons Attribution 4.0），不在本库古典钢琴独奏核心补全范围内。	无
+2026-12-25	page:1191019	已排除	当代在世作曲家 CC 上传（Beatty, Stephen W. · Piano Sonata in D-flat major, Op.2674，Creative Commons Attribution 4.0），不在本库古典钢琴独奏核心补全范围内。	无
+2026-12-25	page:1191356	已排除	当代在世作曲家 CC 上传（Beatty, Stephen W. · Piano Sonata in E-flat minor, Op.2676，Creative Commons Attribution-ShareAlike 4.0），不在本库古典钢琴独奏核心补全范围内。	无
+2026-12-25	page:1328460	已排除	当代在世作曲家 CC 上传（Beatty, Stephen W. · Piano Sonata in F major, Op.3085，Creative Commons Attribution 4.0），不在本库古典钢琴独奏核心补全范围内。	无
+2026-12-25	page:1329524	已排除	当代在世作曲家 CC 上传（Beatty, Stephen W. · Piano Sonata in G major, Op.3087，Creative Commons Attribution 4.0），不在本库古典钢琴独奏核心补全范围内。	无
+2026-12-25	page:1328319	已排除	当代在世作曲家 CC 上传（Beatty, Stephen W. · Piano Sonata in G minor, Op.3084，Creative Commons Attribution 4.0），不在本库古典钢琴独奏核心补全范围内。	无
+2026-12-25	page:1191284	已排除	当代在世作曲家 CC 上传（Beatty, Stephen W. · Piano Sonata, Op.2675，Creative Commons Attribution 4.0），不在本库古典钢琴独奏核心补全范围内。	无
+2026-12-25	page:1350602	已排除	当代在世作曲家 CC 上传（Beatty, Stephen W. · Piano solo in F major, Op.3157，Creative Commons Attribution 4.0），不在本库古典钢琴独奏核心补全范围内。	无
+2026-12-25	page:1274373	已排除	当代在世作曲家 CC 上传（Beatty, Stephen W. · Solo for Piano in 12 Keys, Op.2897，Creative Commons Attribution 4.0），不在本库古典钢琴独奏核心补全范围内。	无
+2026-12-25	page:1334146	已排除	当代在世作曲家 CC 上传（Beatty, Stephen W. · Solo for Piano in A major, Op.3101，Creative Commons Attribution 4.0），不在本库古典钢琴独奏核心补全范围内。	无
+2026-12-25	page:1350848	已排除	当代在世作曲家 CC 上传（Beatty, Stephen W. · Solo for Piano in A minor, Op.3158，Creative Commons Attribution 4.0），不在本库古典钢琴独奏核心补全范围内。	无
+2026-12-25	page:1223931	已排除	当代在世作曲家 CC 上传（Beatty, Stephen W. · Solo for Piano in D flat minor, Op.2739，Creative Commons Attribution 4.0），不在本库古典钢琴独奏核心补全范围内。	无
+2026-12-25	page:1224283	已排除	当代在世作曲家 CC 上传（Beatty, Stephen W. · Solo for Piano in D minor, Op.2940，Creative Commons Attribution 4.0），不在本库古典钢琴独奏核心补全范围内。	无
+2026-12-25	page:1227082	已排除	当代在世作曲家 CC 上传（Beatty, Stephen W. · Solo for Piano in G major, Op.2749，Creative Commons Attribution 4.0），不在本库古典钢琴独奏核心补全范围内。	无
+2026-12-25	page:1342462	已排除	当代在世作曲家 CC 上传（Beatty, Stephen W. · Sonata for Piano, Op.3122，Creative Commons Attribution 4.0），不在本库古典钢琴独奏核心补全范围内。	无
+2026-12-25	page:1338276	已排除	当代在世作曲家 CC 上传（Beatty, Stephen W. · Sonata in C for Piano, Op.3104，Creative Commons Attribution 4.0），不在本库古典钢琴独奏核心补全范围内。	无
+2026-12-25	page:1035454	已排除	当代在世作曲家 CC 上传（Rondeau, Michel · Aaron's Arrow，Creative Commons Attribution-ShareAlike 4.0），不在本库古典钢琴独奏核心补全范围内。	无
+2026-12-25	page:619664	已排除	当代在世作曲家 CC 上传（Rondeau, Michel · Air and Variations in F major，Creative Commons Attribution 4.0），不在本库古典钢琴独奏核心补全范围内。	无
+2026-12-25	page:615890	已排除	当代在世作曲家 CC 上传（Rondeau, Michel · Air and Variations on 'Au Clair de la Lune'，Creative Commons Attribution 4.0），不在本库古典钢琴独奏核心补全范围内。	无
+2026-12-25	page:615739	已排除	当代在世作曲家 CC 上传（Rondeau, Michel · Air and Variations on 'Dearest Maiden'，Creative Commons Attribution 4.0），不在本库古典钢琴独奏核心补全范围内。	无
+2026-12-25	page:770646	已排除	当代在世作曲家 CC 上传（Rondeau, Michel · Air and Variations on 'Good-Morning to All'，Creative Commons Attribution-ShareAlike 4.0），不在本库古典钢琴独奏核心补全范围内。	无
+2026-12-25	page:617385	已排除	当代在世作曲家 CC 上传（Rondeau, Michel · Air and Variations on 'Muss I Denn'，Creative Commons Attribution 4.0），不在本库古典钢琴独奏核心补全范围内。	无
+2026-12-25	page:437439	已排除	当代在世作曲家 CC 上传（Rondeau, Michel · Air and Variations on 'Pop Goes the Weasel'，Creative Commons Attribution-ShareAlike 4.0），不在本库古典钢琴独奏核心补全范围内。	无
+2026-12-25	page:530659	已排除	当代在世作曲家 CC 上传（Rondeau, Michel · Air and Variations on 'Sur le Pont d'Avignon'，Creative Commons Attribution 4.0），不在本库古典钢琴独奏核心补全范围内。	无
+2026-12-25	page:615495	已排除	当代在世作曲家 CC 上传（Rondeau, Michel · Air and Variations on 'The Binschgauer Wallfahrt'，Creative Commons Attribution 4.0），不在本库古典钢琴独奏核心补全范围内。	无
+2026-12-25	page:615263	已排除	当代在世作曲家 CC 上传（Rondeau, Michel · Air and Variations on 'The Country Garden'，Creative Commons Attribution 4.0），不在本库古典钢琴独奏核心补全范围内。	无
+2026-12-25	page:533492	已排除	当代在世作曲家 CC 上传（Rondeau, Michel · Air and Variations on 'The Moreen'，Creative Commons Attribution 4.0），不在本库古典钢琴独奏核心补全范围内。	无
+2026-12-25	page:615884	已排除	当代在世作曲家 CC 上传（Rondeau, Michel · Air and Variations on 'There's Ne'er a Blossom'，Creative Commons Attribution 4.0），不在本库古典钢琴独奏核心补全范围内。	无
+2026-12-25	page:827055	已排除	当代在世作曲家 CC 上传（Rondeau, Michel · Air and Variations on 'Yankee Doodle'，Creative Commons Attribution-ShareAlike 4.0），不在本库古典钢琴独奏核心补全范围内。	无
+2026-12-25	page:1062614	已排除	当代在世作曲家 CC 上传（Rondeau, Michel · Austentatious Auxiliadora，Creative Commons Attribution-ShareAlike 4.0），不在本库古典钢琴独奏核心补全范围内。	无
+2026-12-25	page:1046844	已排除	当代在世作曲家 CC 上传（Rondeau, Michel · Bamboozling Bertha，Creative Commons Attribution-ShareAlike 4.0），不在本库古典钢琴独奏核心补全范围内。	无
+2026-12-25	page:1037502	已排除	当代在世作曲家 CC 上传（Rondeau, Michel · Beatrice Bellaboomboom，Creative Commons Attribution-ShareAlike 4.0），不在本库古典钢琴独奏核心补全范围内。	无
+2026-12-25	page:1037926	已排除	当代在世作曲家 CC 上传（Rondeau, Michel · Belinda Belly Dancer，Creative Commons Attribution-ShareAlike 4.0），不在本库古典钢琴独奏核心补全范围内。	无
+2026-12-25	page:1074518	已排除	当代在世作曲家 CC 上传（Rondeau, Michel · Black Bourrée，Creative Commons Attribution-ShareAlike 4.0），不在本库古典钢琴独奏核心补全范围内。	无
+2026-12-25	page:1068719	已排除	当代在世作曲家 CC 上传（Rondeau, Michel · Candida's Canoodling，Creative Commons Attribution-ShareAlike 4.0），不在本库古典钢琴独奏核心补全范围内。	无
+2026-12-25	page:1037350	已排除	当代在世作曲家 CC 上传（Rondeau, Michel · Coleen on Caffeine，Creative Commons Attribution-ShareAlike 4.0），不在本库古典钢琴独奏核心补全范围内。	无
+2026-12-25	page:1072553	已排除	当代在世作曲家 CC 上传（Rondeau, Michel · Dilly-Dallying Dillianne，Creative Commons Attribution-ShareAlike 4.0），不在本库古典钢琴独奏核心补全范围内。	无
+2026-12-25	page:1038620	已排除	当代在世作曲家 CC 上传（Rondeau, Michel · Ding Dong Daphne，Creative Commons Attribution-ShareAlike 4.0），不在本库古典钢琴独奏核心补全范围内。	无
+2026-12-25	page:1049485	已排除	当代在世作曲家 CC 上传（Rondeau, Michel · Dozy Rosy，Creative Commons Attribution-ShareAlike 4.0），不在本库古典钢琴独奏核心补全范围内。	无
+2026-12-25	page:1034463	已排除	当代在世作曲家 CC 上传（Rondeau, Michel · Dreamy Danica，Creative Commons Attribution-ShareAlike 4.0），不在本库古典钢琴独奏核心补全范围内。	无
+2026-12-25	page:1038252	已排除	当代在世作曲家 CC 上传（Rondeau, Michel · Easy Edna，Creative Commons Attribution-ShareAlike 4.0），不在本库古典钢琴独奏核心补全范围内。	无
+2026-12-25	page:828682	已排除	当代在世作曲家 CC 上传（Rondeau, Michel · Emergency Vehicle Suite，Creative Commons Attribution-ShareAlike 4.0），不在本库古典钢琴独奏核心补全范围内。	无
+2026-12-25	page:1038650	已排除	当代在世作曲家 CC 上传（Rondeau, Michel · Fat Fiona，Creative Commons Attribution-ShareAlike 4.0），不在本库古典钢琴独奏核心补全范围内。	无
+2026-12-25	page:1056955	已排除	当代在世作曲家 CC 上传（Rondeau, Michel · Flamboyant Fiorella，Creative Commons Attribution-ShareAlike 4.0），不在本库古典钢琴独奏核心补全范围内。	无
+2026-12-25	page:1137397	已排除	当代在世作曲家 CC 上传（Rondeau, Michel · Frazzled Frederine，Creative Commons Attribution-ShareAlike 4.0），不在本库古典钢琴独奏核心补全范围内。	无
+2026-12-25	page:1038784	已排除	当代在世作曲家 CC 上传（Rondeau, Michel · Gangly Gary，Creative Commons Attribution-ShareAlike 4.0），不在本库古典钢琴独奏核心补全范围内。	无
+2026-12-25	page:998479	已排除	当代在世作曲家 CC 上传（Rondeau, Michel · Goldilocks Variations，Creative Commons Attribution-ShareAlike 4.0），不在本库古典钢琴独奏核心补全范围内。	无
+2026-12-25	page:1037114	已排除	当代在世作曲家 CC 上传（Rondeau, Michel · Heather in Leather，Creative Commons Attribution-ShareAlike 4.0），不在本库古典钢琴独奏核心补全范围内。	无
+2026-12-25	page:1042001	已排除	当代在世作曲家 CC 上传（Rondeau, Michel · Invention No.1，Creative Commons Attribution-ShareAlike 4.0），不在本库古典钢琴独奏核心补全范围内。	无
+2026-12-25	page:1047080	已排除	当代在世作曲家 CC 上传（Rondeau, Michel · Invention No.10，Creative Commons Attribution-ShareAlike 4.0），不在本库古典钢琴独奏核心补全范围内。	无
+2026-12-25	page:1042186	已排除	当代在世作曲家 CC 上传（Rondeau, Michel · Invention No.2，Creative Commons Attribution-ShareAlike 4.0），不在本库古典钢琴独奏核心补全范围内。	无
+2026-12-25	page:1042339	已排除	当代在世作曲家 CC 上传（Rondeau, Michel · Invention No.3，Creative Commons Attribution-ShareAlike 4.0），不在本库古典钢琴独奏核心补全范围内。	无
+2026-12-25	page:1042897	已排除	当代在世作曲家 CC 上传（Rondeau, Michel · Invention No.4，Creative Commons Attribution-ShareAlike 4.0），不在本库古典钢琴独奏核心补全范围内。	无
+2026-12-25	page:1043334	已排除	当代在世作曲家 CC 上传（Rondeau, Michel · Invention No.5，Creative Commons Attribution-ShareAlike 4.0），不在本库古典钢琴独奏核心补全范围内。	无
+2026-12-25	page:1043522	已排除	当代在世作曲家 CC 上传（Rondeau, Michel · Invention No.6，Creative Commons Attribution-ShareAlike 4.0），不在本库古典钢琴独奏核心补全范围内。	无
+2026-12-25	page:1044170	已排除	当代在世作曲家 CC 上传（Rondeau, Michel · Invention No.7，Creative Commons Attribution-ShareAlike 4.0），不在本库古典钢琴独奏核心补全范围内。	无
+2026-12-25	page:1044577	已排除	当代在世作曲家 CC 上传（Rondeau, Michel · Invention No.8，Creative Commons Attribution-ShareAlike 4.0），不在本库古典钢琴独奏核心补全范围内。	无
+2026-12-25	page:1046523	已排除	当代在世作曲家 CC 上传（Rondeau, Michel · Invention No.9，Creative Commons Attribution-ShareAlike 4.0），不在本库古典钢琴独奏核心补全范围内。	无
+2026-12-25	page:1038949	已排除	当代在世作曲家 CC 上传（Rondeau, Michel · Irritating Iris，Creative Commons Attribution-ShareAlike 4.0），不在本库古典钢琴独奏核心补全范围内。	无
+2026-12-25	page:1034336	已排除	当代在世作曲家 CC 上传（Rondeau, Michel · Jaunting Joanne，Creative Commons Attribution-ShareAlike 4.0），不在本库古典钢琴独奏核心补全范围内。	无
+2026-12-25	page:1043954	已排除	当代在世作曲家 CC 上传（Rondeau, Michel · Jazzy Jasmine，Creative Commons Attribution-ShareAlike 4.0），不在本库古典钢琴独奏核心补全范围内。	无
+2026-12-25	page:1036611	已排除	当代在世作曲家 CC 上传（Rondeau, Michel · Jittery Jim，Creative Commons Attribution-ShareAlike 4.0），不在本库古典钢琴独奏核心补全范围内。	无
+2026-12-25	page:1036300	已排除	当代在世作曲家 CC 上传（Rondeau, Michel · Jousting Jocelyne，Creative Commons Attribution-ShareAlike 4.0），不在本库古典钢琴独奏核心补全范围内。	无
+2026-12-25	page:1034510	已排除	当代在世作曲家 CC 上传（Rondeau, Michel · Kate's Kite，Creative Commons Attribution-ShareAlike 4.0），不在本库古典钢琴独奏核心补全范围内。	无
+2026-12-25	page:1060069	已排除	当代在世作曲家 CC 上传（Rondeau, Michel · Kerstina Kerfuffle，Creative Commons Attribution-ShareAlike 4.0），不在本库古典钢琴独奏核心补全范围内。	无
+2026-12-25	page:1039126	已排除	当代在世作曲家 CC 上传（Rondeau, Michel · Lonely Lorie，Creative Commons Attribution-ShareAlike 4.0），不在本库古典钢琴独奏核心补全范围内。	无
+2026-12-25	page:1039797	已排除	当代在世作曲家 CC 上传（Rondeau, Michel · Marmalade Martha，Creative Commons Attribution-ShareAlike 4.0），不在本库古典钢琴独奏核心补全范围内。	无
+2026-12-25	page:1060114	已排除	当代在世作曲家 CC 上传（Rondeau, Michel · Nausiating Nausika，Creative Commons Attribution-ShareAlike 4.0），不在本库古典钢琴独奏核心补全范围内。	无
+2026-12-25	page:1054566	已排除	当代在世作曲家 CC 上传（Rondeau, Michel · Nifty Nicole，Creative Commons Attribution-ShareAlike 4.0），不在本库古典钢琴独奏核心补全范围内。	无
+2026-12-25	page:1041146	已排除	当代在世作曲家 CC 上传（Rondeau, Michel · Nutty Nelly，Creative Commons Attribution-ShareAlike 4.0），不在本库古典钢琴独奏核心补全范围内。	无
+2026-12-25	page:1068737	已排除	当代在世作曲家 CC 上传（Rondeau, Michel · Obstreperous Ortygia，Creative Commons Attribution-ShareAlike 4.0），不在本库古典钢琴独奏核心补全范围内。	无
+2026-12-25	page:1040437	已排除	当代在世作曲家 CC 上传（Rondeau, Michel · Opus Opal，Creative Commons Attribution-ShareAlike 4.0），不在本库古典钢琴独奏核心补全范围内。	无
+2026-12-25	page:1056961	已排除	当代在世作曲家 CC 上传（Rondeau, Michel · Peekaboo Peewee，Creative Commons Attribution-ShareAlike 4.0），不在本库古典钢琴独奏核心补全范围内。	无
+2026-12-25	page:1064951	已排除	当代在世作曲家 CC 上传（Rondeau, Michel · Perspicacious Priscilla，Creative Commons Attribution-ShareAlike 4.0），不在本库古典钢琴独奏核心补全范围内。	无
+2026-12-25	page:759785	已排除	当代在世作曲家 CC 上传（Rondeau, Michel · Piano Sonata in C major，Creative Commons Attribution-ShareAlike 4.0），不在本库古典钢琴独奏核心补全范围内。	无
+2026-12-25	page:1072549	已排除	当代在世作曲家 CC 上传（Rondeau, Michel · Plight of the Stumble Bee，Creative Commons Attribution-ShareAlike 4.0），不在本库古典钢琴独奏核心补全范围内。	无
+2026-12-25	page:1038578	已排除	当代在世作曲家 CC 上传（Rondeau, Michel · Prancing Penelope，Creative Commons Attribution-ShareAlike 4.0），不在本库古典钢琴独奏核心补全范围内。	无
+2026-12-25	page:1040948	已排除	当代在世作曲家 CC 上传（Rondeau, Michel · Queen Quenila，Creative Commons Attribution-ShareAlike 4.0），不在本库古典钢琴独奏核心补全范围内。	无
+2026-12-25	page:1064904	已排除	当代在世作曲家 CC 上传（Rondeau, Michel · Rambunctious Ramowna，Creative Commons Attribution-ShareAlike 4.0），不在本库古典钢琴独奏核心补全范围内。	无
+2026-12-25	page:1040591	已排除	当代在世作曲家 CC 上传（Rondeau, Michel · Rounded Roberta，Creative Commons Attribution-ShareAlike 4.0），不在本库古典钢琴独奏核心补全范围内。	无
+2026-12-25	page:1048018	已排除	当代在世作曲家 CC 上传（Rondeau, Michel · Sandpaper Sally，Creative Commons Attribution-ShareAlike 4.0），不在本库古典钢琴独奏核心补全范围内。	无
+2026-12-25	page:1051243	已排除	当代在世作曲家 CC 上传（Rondeau, Michel · Scintillating Samantha，Creative Commons Attribution-ShareAlike 4.0），不在本库古典钢琴独奏核心补全范围内。	无
+2026-12-25	page:1054572	已排除	当代在世作曲家 CC 上传（Rondeau, Michel · Scraggly Hagley，Creative Commons Attribution-ShareAlike 4.0），不在本库古典钢琴独奏核心补全范围内。	无
+2026-12-25	page:1062619	已排除	当代在世作曲家 CC 上传（Rondeau, Michel · Scraggly Scarletta，Creative Commons Attribution-ShareAlike 4.0），不在本库古典钢琴独奏核心补全范围内。	无
+2026-12-25	page:1054601	已排除	当代在世作曲家 CC 上传（Rondeau, Michel · Shannon's Shenanigans，Creative Commons Attribution-ShareAlike 4.0），不在本库古典钢琴独奏核心补全范围内。	无
+2026-12-25	page:1060119	已排除	当代在世作曲家 CC 上传（Rondeau, Michel · Smerking Schnezhana，Creative Commons Attribution-ShareAlike 4.0），不在本库古典钢琴独奏核心补全范围内。	无
+2026-12-25	page:1054605	已排除	当代在世作曲家 CC 上传（Rondeau, Michel · Sparkling Stella，Creative Commons Attribution-ShareAlike 4.0），不在本库古典钢琴独奏核心补全范围内。	无
+2026-12-25	page:1034596	已排除	当代在世作曲家 CC 上传（Rondeau, Michel · Strait Laced Linda，Creative Commons Attribution-ShareAlike 4.0），不在本库古典钢琴独奏核心补全范围内。	无
+2026-12-25	page:1056965	已排除	当代在世作曲家 CC 上传（Rondeau, Michel · Tinkling Tinsley，Creative Commons Attribution-ShareAlike 4.0），不在本库古典钢琴独奏核心补全范围内。	无
+2026-12-25	page:1034786	已排除	当代在世作曲家 CC 上传（Rondeau, Michel · Tiny Tina，Creative Commons Attribution-ShareAlike 4.0），不在本库古典钢琴独奏核心补全范围内。	无
+2026-12-25	page:1048881	已排除	当代在世作曲家 CC 上传（Rondeau, Michel · Typewriting Teresa，Creative Commons Attribution-ShareAlike 4.0），不在本库古典钢琴独奏核心补全范围内。	无
+2026-12-25	page:1041593	已排除	当代在世作曲家 CC 上传（Rondeau, Michel · Ursula's Ukulele，Creative Commons Attribution-ShareAlike 4.0），不在本库古典钢琴独奏核心补全范围内。	无
+2026-12-25	page:1060124	已排除	当代在世作曲家 CC 上传（Rondeau, Michel · Vindictive Vladislava，Creative Commons Attribution-ShareAlike 4.0），不在本库古典钢琴独奏核心补全范围内。	无
+2026-12-25	page:1041306	已排除	当代在世作曲家 CC 上传（Rondeau, Michel · Vivian's Vineyard，Creative Commons Attribution-ShareAlike 4.0），不在本库古典钢琴独奏核心补全范围内。	无
+2026-12-25	page:1036804	已排除	当代在世作曲家 CC 上传（Rondeau, Michel · Wallowing Wally，Creative Commons Attribution-ShareAlike 4.0），不在本库古典钢琴独奏核心补全范围内。	无
+2026-12-25	page:1064908	已排除	当代在世作曲家 CC 上传（Rondeau, Michel · Waltzing Wladyslava，Creative Commons Attribution-ShareAlike 4.0），不在本库古典钢琴独奏核心补全范围内。	无
+2026-12-25	page:1037599	已排除	当代在世作曲家 CC 上传（Rondeau, Michel · Wendy Whoopdedoo，Creative Commons Attribution-ShareAlike 4.0），不在本库古典钢琴独奏核心补全范围内。	无
+2026-12-25	page:1035420	已排除	当代在世作曲家 CC 上传（Rondeau, Michel · Wicked Wanda，Creative Commons Attribution-ShareAlike 4.0），不在本库古典钢琴独奏核心补全范围内。	无
+2026-12-25	page:1036111	已排除	当代在世作曲家 CC 上传（Rondeau, Michel · Xaviera's Dark Side，Creative Commons Attribution-ShareAlike 4.0），不在本库古典钢琴独奏核心补全范围内。	无
+2026-12-25	page:1041588	已排除	当代在世作曲家 CC 上传（Rondeau, Michel · Yodeling Yolanda，Creative Commons Attribution-ShareAlike 4.0），不在本库古典钢琴独奏核心补全范围内。	无
+2026-12-25	page:1033938	已排除	当代在世作曲家 CC 上传（Rondeau, Michel · Zelda Fastfingers，Creative Commons Attribution-ShareAlike 4.0），不在本库古典钢琴独奏核心补全范围内。	无
+2026-12-25	page:1014152	已排除	当代在世作曲家 CC 上传（Beatty, Stephen W. · Solo for Cello, Op.1955，Creative Commons Attribution 4.0），且为大提琴独奏非钢琴独奏，不在本库古典钢琴独奏核心补全范围内。	无
+2026-12-25	page:614727	已排除	当代在世作曲家 CC 上传（Rondeau, Michel · Air and Variations on 'Weel may the Keel Row'，Creative Commons Attribution 4.0），不在本库古典钢琴独奏核心补全范围内。	无
+2026-12-25	series:bach-bwv826	待发布	bach_bwv826_02（Mutopia id=602 公版，846/846 精确匹配官方 MIDI）与 bach_bwv826_03..06（open-scores ae12fa76bb26，CC BY-NC-SA 4.0）合既有第 1 乐章 lib_fdf68815526b31 完成 6/6（bach-0d619b1b0aca，保留旧别名 bach-1af892317972），串联 bach-partitas（6 套 / 39 乐章）。严格校谱 5/5 零告警、指纹唯一、restore-collection 与 typecheck 通过。	推送并上传 bach-partita2-open 与 bach-open-scores-nc 至 R2/D1，核验正式站 6/6 与 39/39 合集。
+2026-12-25	series:bach-bwv831	待发布	bach_bwv831_01..11（open-scores ae12fa76bb26，CC BY-NC-SA 4.0，IMSLP 2955），新建专辑 bach-7584d3676a3b（11/11，含 Gavotte/Passepied/Bourrée I–II da capo 标记）及 openings.json 封面。严格校谱 11/11 零告警、指纹唯一、restore-collection 与 typecheck 通过。	推送并上传 bach-open-scores-nc 至 R2/D1，核验正式站 11/11 与播放。
+2026-12-25	series:bach-bwv802-805	待发布	巴赫《四首二重奏 BWV 802–805》（bach-eeb5a7ed43c3，4/4，IMSLP 3275），仅补编号追踪与曲序校正（BWV 802→803→804→805，未增删谱本），typecheck 通过。	推送部署并核验正式站 4/4 曲序。
