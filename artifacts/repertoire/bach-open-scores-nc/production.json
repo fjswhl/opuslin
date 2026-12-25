@@ -1,0 +1,53 @@
+{
+  "ok": true,
+  "date": "2026-12-25",
+  "commit": "4b96741",
+  "collections": [
+    "bach-partita2-open",
+    "bach-open-scores-nc"
+  ],
+  "workflows": {
+    "r2_bach_partita2_open": "51725054462",
+    "r2_bach_open_scores_nc": "51725060719",
+    "deploy": "51725053019"
+  },
+  "d1": {
+    "database": "pianora-catalog",
+    "statements": 32,
+    "verifiedRows": 16
+  },
+  "apiAndR2Verification": {
+    "r2Sha256Matches": "16/16",
+    "apiFtsMetadataMatches": "16/16"
+  },
+  "browserVerification": {
+    "origin": "https://opuslin.uk",
+    "albums": {
+      "bach-0d619b1b0aca": "6/6 tracked (linked to bach-partitas 39/39; Mutopia PD on No. 2, Open Scores CC BY-NC-SA 4.0 on Nos. 3–6)",
+      "bach-1af892317972": "legacy alias resolves cleanly to Partita No. 2 (6/6)",
+      "bach-7584d3676a3b": "11/11 tracked (Open Scores CC BY-NC-SA 4.0)",
+      "bach-eeb5a7ed43c3": "4/4 tracked in order BWV 802 → 803 → 804 → 805"
+    },
+    "chineseSearch": {
+      "discover": ["巴赫 第二帕蒂塔", "巴赫 法国风格序曲", "巴赫 二重奏"],
+      "works": ["巴赫 第二帕蒂塔", "巴赫 法国风格序曲", "巴赫 二重奏"],
+      "albums": {
+        "巴赫 法国风格序曲": "matched",
+        "巴赫 二重奏": "matched",
+        "巴赫 第二帕蒂塔": "0 results on /albums (matches on Discover and /works via alias)"
+      }
+    },
+    "mobileOverflow": {
+      "bach-0d619b1b0aca": "390x844 and 320x740 zero overflow",
+      "bach-7584d3676a3b": "390x844 and 320x740 zero overflow"
+    },
+    "engravingAndPlayback": [
+      { "id": "bach_bwv826_02", "standPages": "1/3", "editorDuration": "01:37", "measures": 33, "clock": "00:00 -> 00:03" },
+      { "id": "bach_bwv826_06", "standPages": "1/4", "editorDuration": "03:51", "measures": 192, "clock": "00:00 -> 00:03" },
+      { "id": "bach_bwv831_01", "standPages": "1/10", "editorDuration": "10:37", "measures": 326, "clock": "00:00 -> 00:03" },
+      { "id": "bach_bwv831_11", "standPages": "1/3", "editorDuration": "02:53", "measures": 144, "clock": "00:00 -> 00:03" }
+    ],
+    "httpFailures": 0,
+    "siteConsoleErrors": 0
+  }
+}
