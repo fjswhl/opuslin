@@ -274,6 +274,9 @@ describe('album search alias and ordinal recall', () => {
   it('orders Wave 9F Alkan Op. 31, Froberger FbWV 607, Bach BWV 974, and Rameau/Godowsky Renaissance No. 3', () => {
     const index = buildCatalogIndex();
 
+    expect(localizedComposerName('Alkan', 'zh-CN')).toBe('阿尔康');
+    expect(matchAlbums(index, '阿尔坎 Op. 31', '').map((a) => a.id)).toEqual(['alkan-c4b49f44cec1']);
+    expect(matchAlbums(index, '阿爾坎 Op. 31', '').map((a) => a.id)).toEqual(['alkan-c4b49f44cec1']);
     expect(index.byId.get('alkan-c4b49f44cec1')!.tracks.map((t) => t.scores[0][0])).toEqual([
       'mutopia_1731', 'mutopia_1742', 'mutopia_2232', 'pdmx_5980004', 'pdmx_2558661',
     ]);

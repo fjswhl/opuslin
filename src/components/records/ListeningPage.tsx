@@ -67,10 +67,12 @@ export default function Listening({
   const byline = (
     <span className="piece-credits">
       {composerLink}
-      <a href={sourceUrl} target="_blank" rel="noreferrer">{album.credit}</a>
-      {license && (
-        <a href={licenseUrl} target="_blank" rel="noreferrer">{license}</a>
-      )}
+      <span className="piece-credit-badges">
+        <a href={sourceUrl} target="_blank" rel="noreferrer">{album.credit}</a>
+        {license && (
+          <a href={licenseUrl} target="_blank" rel="noreferrer">{license}</a>
+        )}
+      </span>
     </span>
   );
 

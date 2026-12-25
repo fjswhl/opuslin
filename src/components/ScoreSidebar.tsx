@@ -139,9 +139,11 @@ export function ScoreSidebar({
   const byline = score?.sourceName && score.sourceUrl && score.license && score.licenseUrl ? (
     <span className="piece-credits">
       {composer}
-      <a href={score.sourceUrl} title={label(score, 'transcriber') || undefined} target="_blank" rel="noreferrer">{score.sourceName}</a>
-      <a href={score.licenseUrl} target="_blank" rel="noreferrer"
-        title={score.license.startsWith('CC BY-NC') ? t('仅限非商业用途') : undefined}>{score.license}</a>
+      <span className="piece-credit-badges">
+        <a href={score.sourceUrl} title={label(score, 'transcriber') || undefined} target="_blank" rel="noreferrer">{score.sourceName}</a>
+        <a href={score.licenseUrl} target="_blank" rel="noreferrer"
+          title={score.license.startsWith('CC BY-NC') ? t('仅限非商业用途') : undefined}>{score.license}</a>
+      </span>
     </span>
   ) : composer;
   const pianoReady = useStudioStore(s => s.pianoReady);

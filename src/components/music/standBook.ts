@@ -86,7 +86,8 @@ export async function openBook(request: StandRequest, direct: boolean, compact: 
   let anchor = timeline[pivot]?.bar.number ?? score.measures[0].number;
   if (source.at === undefined && request.id) {
     try {
-      const saved = Number(localStorage.getItem(positionKey(request.id)));
+      const raw = localStorage.getItem(positionKey(request.id));
+      const saved = raw === null ? NaN : Number(raw);
       if (score.measures.some(m => m.number === saved)) anchor = saved;
     } catch { /* Private browsing may disable preferences. */ }
   }

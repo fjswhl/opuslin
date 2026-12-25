@@ -41,6 +41,7 @@ export function displayComposerName(id: string, locale: Locale): string {
 }
 
 const composerSearchVariants: Record<string, readonly string[]> = {
+  Alkan: ['阿尔坎', '阿爾坎'],
   Szymanowski: ['希曼诺夫斯基', '希曼諾夫斯基'],
   Busoni: ['布索尼'],
   Buxtehude: ['布克斯特胡德'],
