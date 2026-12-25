@@ -237,4 +237,37 @@ describe('album search alias and ordinal recall', () => {
       'frescobaldi_f12_46', 'frescobaldi_f12_47',
     ]);
   });
+
+  it('orders Wave 9E Haydn Hob. XVI:12/14/20/51/52 and Scarlatti K. > 400 merges cleanly', () => {
+    const index = buildCatalogIndex();
+
+    expect(index.byId.get('haydn-35d95745e11f')!.tracks.map((t) => t.scores[0][0])).toEqual([
+      'pdmx_6135332', 'haydn_hob16_20_3',
+    ]);
+    expect(index.byId.get('haydn-952b35bff8fe')!.tracks.map((t) => t.scores[0][0])).toEqual([
+      'haydn_hob16_12_1', 'haydn_hob16_12_2', 'haydn_hob16_12_3',
+    ]);
+    expect(index.byId.get('haydn-e3397a218c4b')!.tracks.map((t) => t.scores[0][0])).toEqual([
+      'haydn_hob16_14_1', 'haydn_hob16_14_2', 'haydn_hob16_14_3',
+    ]);
+    expect(index.byId.get('haydn-032d9d03cdca')!.tracks.map((t) => t.scores[0][0])).toEqual([
+      'haydn_hob16_51_1', 'haydn_hob16_51_2',
+    ]);
+    expect(index.byId.get('haydn-4cef39d9a72b')!.tracks.map((t) => t.scores[0][0])).toEqual([
+      'haydn_hob16_52_1', 'haydn_hob16_52_2', 'haydn_hob16_52_3',
+    ]);
+
+    expect(index.byId.get('scarlatti-633e5d65ca1b')!.tracks.map((t) => t.scores[0][0])).toEqual([
+      'scarlatti_k461', 'lib_0553ac887a6f3a', 'scarlatti_k470',
+    ]);
+    expect(index.byId.get('scarlatti-a96ff58397b2')!.tracks.map((t) => t.scores[0][0])).toEqual([
+      'lib_7c112e56884c56', 'scarlatti_k492', 'scarlatti_k498',
+    ]);
+    expect(index.byId.get('scarlatti-0ce3c049c96d')!.tracks.map((t) => t.scores[0][0])).toEqual([
+      'scarlatti_k525', 'pdmx_3779791',
+    ]);
+    expect(index.byId.get('scarlatti-6fdd375e58b0')!.tracks.map((t) => t.scores[0][0])).toEqual([
+      'pdmx_2149496', 'pdmx_3779901', 'scarlatti_k534',
+    ]);
+  });
 });
