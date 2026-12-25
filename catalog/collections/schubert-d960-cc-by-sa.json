@@ -1,0 +1,33 @@
+{
+  "scores": [
+    {
+      "id": "schubert_d960_3_scherzo",
+      "composer": "Schubert",
+      "name": "降 B 大调钢琴奏鸣曲 · D. 960 · 第三乐章 谐谑曲",
+      "nameEn": "Piano Sonata No. 21 in B-flat major, D. 960 – III. Scherzo: Allegro vivace con delicatezza",
+      "collection": "钢琴奏鸣曲 · D. 960",
+      "file": "schubert-d960-cc-by-sa/schubert_d960_3_scherzo.ly",
+      "scoreType": "LilyPond",
+      "subtitle": "钢琴独奏 · CC BY-SA 3.0 校译",
+      "subtitleEn": "Solo piano · Visual transcription from CC BY-SA 3.0 typeset",
+      "sourceUrl": "https://commons.wikimedia.org/wiki/File:Piano_Sonata,_D.960_(IA_imslp-sonata-d960-schubert-franz).pdf",
+      "originalFile": "https://upload.wikimedia.org/wikipedia/commons/7/71/Piano_Sonata%2C_D.960_%28IA_imslp-sonata-d960-schubert-franz%29.pdf",
+      "edition": "IMSLP typeset by Karl Paulsson (2011), CC BY-SA 3.0 (mirrored via IA to Wikimedia Commons; mirror mislabels as Public Domain); PDF pp. 31–36 (printed pp. 30–35)",
+      "uploader": "Karl Paulsson (2011)",
+      "transcriber": "Opuslin visual transcription (LilyPond 2.26.0)",
+      "license": "CC BY-SA 3.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0/",
+      "sourceName": "Opuslin",
+      "sourceSha256": "33e565d8f8aa92cd73356bdf26dbab3b4eff33b1d862df5273b566270956a6f1",
+      "sourceUrls": [
+        "https://upload.wikimedia.org/wikipedia/commons/7/71/Piano_Sonata%2C_D.960_%28IA_imslp-sonata-d960-schubert-franz%29.pdf",
+        "https://creativecommons.org/licenses/by-sa/3.0/"
+      ],
+      "changes": "Visually transcribed from PDF pp. 31–36 (printed pp. 30–35; 215 written bars, 315 unfolded bars with repeats, 3/4, B-flat major with Trio in B-flat minor, Coda) into absolute-pitch LilyPond 2.26.0. Preserves Karl Paulsson (2011) source readings including no :|| at m.511, Trio m.3 LH A2 without natural, m.502/DC m.37 stray courtesy (natural) noted in header comments, and Coda mm.121–124 LH in treble clef. Omits courtesy 2/4 and trailing bass clef cues after m.124 for standalone III.",
+      "packaged": true,
+      "bars": 215,
+      "sha256": "f2dc8a9b2ed15da857e7c5dbd5a3fe8c51ae4b56173ead070c1d01e16d6330b2",
+      "art": "romantic"
+    }
+  ]
+}

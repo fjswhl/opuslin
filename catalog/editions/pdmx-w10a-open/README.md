@@ -20,9 +20,12 @@ Nine verified MusicXML (`.mxl`) editions extracted from [PDMX (`Zenodo 15571083`
 
 4. **Girolamo Frescobaldi** — *Toccata terza* (`pdmx_4803757`, uploader `MrHalfstep`, `32` breve-length bars = `64` `4/4` bars, `1,112` notes, `2` ornaments, `213.33s`). Corrected catalogue identification from *Secondo libro* (`F 3.03`, D major) to **`Il primo libro di toccate` (1615, rev. 1637, `F 2.03`)**, G Dorian (1 flat) opening `G-B♭-D` to G-major Picardy cadence. Preserves 2 braced unnamed 1-staff organ parts (`prog 17`, forced to piano with `drawPartNames: false` at render time) and `light-light` final barline. Merges with `pdmx_5702951` (`CC0 1.0`) inside `frescobaldi-a3c069bf9258` (`键盘作品选 · Frescobaldi`, per-track `notices`).
 
+### Added in Wave 10B (`CC0 1.0`, unblocked by `f33beb0`)
+
+5. **Girolamo Frescobaldi** — *Messa della Domenica* XIV. *Canzon dopo l'Epistola*, `F 12.14` (`pdmx_4712961`, uploader `SpaceGuru5`, `59` bars, `761` notes, `1` ornament / `8` extraAttacks, `131.08s`). License conflict audit cleared (`cc-zero`, `copyright_details=[]`, `opened_dispute=False`, XML `<rights>1635</rights>`). Preserves 3-staff pipe-organ layout (`8` optional organ-pedal octave-doubling notes `E1–F2` on staff 3: `m.17 D2, m.36 F2/D2, m.37 E2, m.38 E2/E1, m.39 A1, m.59 D2`). Unblocked by commit `f33beb0` (`src/engine/scoreStructure.ts:17,27`), which now assigns staff-3 organ pedal notes to `'left'` hand. Opens `音乐之花：主日弥撒 · F 12.01–12.17`.
+
 ## Held / Excluded
 
-- **Held (`pdmx_4712961`, Frescobaldi *Messa della Domenica* XIV. *Canzon dopo l'Epistola*, F 12.14):** License (`cc-zero`, `conf=True` cleared via XML `<rights>1635</rights>`) is clean, but the file uses **3 staves** (`8` optional organ-pedal bass notes `E1–F2` on staff 3 across 59 bars). Held because `src/engine/scoreStructure.ts:27` currently assigns `staff === 2 ? 'left' : 'right'`, misclassifying all staff-3 pedal notes as `'right'` hand.
 - **Excluded (5):** `5608925` (exact dup of `lib_cc3cb88051e620`), `5402640` (exact `pitchHash` dup of `pdmx_5367167`), `5402642` (dup of `pdmx_5368220`), `5402644` (dup of `pdmx_5379928`), `5915573` (brass quintet Trumpet 2 arrangement).
 - **Held (`asap-dataset` `Haydn/Keyboard_Sonatas/50-1_no_repeat`):** Omits exposition/closing repeats and lacks verifiable rights/provenance (`Plantin MT Std` Sibelius→MuseScore import signature, no `<rights>` or uploader).
 

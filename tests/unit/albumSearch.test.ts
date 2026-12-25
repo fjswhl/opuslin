@@ -223,12 +223,13 @@ describe('album search alias and ordinal recall', () => {
     ]);
   });
 
-  it('finds Wave 9D Frescobaldi Fiori Musicali (30 cleared scores across 3 ordered albums)', () => {
+  it('finds Wave 9D + 10B Frescobaldi Fiori Musicali (31 scores across 4 ordered albums)', () => {
     const index = buildCatalogIndex();
 
     expect(matchAlbums(index, '弗雷斯科巴尔迪 音乐之花', '').map((a) => a.id).sort()).toEqual([
       'frescobaldi-4662814c44f2',
       'frescobaldi-7a4fcac56186',
+      'frescobaldi-86cff8a09683',
       'frescobaldi-a7d008d07850',
     ]);
     expect(index.byId.get('frescobaldi-4662814c44f2')!.tracks).toHaveLength(16);
@@ -319,5 +320,24 @@ describe('album search alias and ordinal recall', () => {
       'pdmx_5702951',
       'pdmx_4803757',
     ]);
+  });
+
+  it('includes Wave 10B Schubert D. 960 III, Frescobaldi F 12.14, and restored PDMX badges/titles', () => {
+    const index = buildCatalogIndex();
+
+    const d960 = index.byId.get('schubert-06a20e26c1af')!;
+    expect(d960.tracks.map((t) => t.scores[0][0])).toEqual(['schubert_d960_3_scherzo']);
+    expect(d960.tracks[0].notices?.schubert_d960_3_scherzo).toEqual(['Opuslin', 'CC BY-SA 3.0']);
+
+    const f1214 = index.byId.get('frescobaldi-86cff8a09683')!;
+    expect(f1214.tracks.map((t) => t.scores[0][0])).toEqual(['pdmx_4712961']);
+    expect(f1214.tracks[0].notices?.pdmx_4712961).toEqual(['PDMX', 'CC0 1.0']);
+
+    const carnaval = index.byId.get('schumann-405c5e22017b')!;
+    expect(carnaval.tracks[1].scores[0][1]).toBe('第 20 首 · 休止 · 狂欢节 · Op. 9');
+    expect(carnaval.tracks[1].notices?.pdmx_5461563).toEqual(['PDMX', 'CC0 1.0']);
+
+    const granados = index.byId.get('granados-8d54eb269ea3')!;
+    expect(granados.tracks.every((t) => t.notices?.[t.scores[0][0]]?.[0] === 'PDMX')).toBe(true);
   });
 });

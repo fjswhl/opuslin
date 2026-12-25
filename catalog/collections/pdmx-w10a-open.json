@@ -215,6 +215,30 @@
       "packaged": true,
       "bars": 32,
       "sha256": "82df175c49ccb871429b7494f80d2d56dbaf2391c42ca461a560bb9b3e2a01b0"
+    },
+    {
+      "id": "pdmx_4712961",
+      "composer": "Frescobaldi",
+      "name": "第 14 首 · 书信经后坎佐纳（主日弥撒）· F 12.14",
+      "nameEn": "XIV. Canzon dopo l'Epistola (Messa della Domenica) · F 12.14",
+      "collection": "音乐之花：主日弥撒 · F 12.01–12.17",
+      "file": "pdmx-w10a-open/pdmx_4712961.mxl",
+      "scoreType": "MusicXML",
+      "subtitle": "管风琴 / 键盘独奏（含 8 个可选踏板倍低音）· 1635",
+      "subtitleEn": "Pipe organ / keyboard solo (incl. 8 optional pedal-doubling bass notes) · 1635",
+      "art": "baroque",
+      "sourceUrl": "https://musescore.com/user/11977961/scores/4712961",
+      "edition": "PDMX · Zenodo 15571083",
+      "uploader": "SpaceGuru5",
+      "license": "CC0 1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "sourceName": "PDMX",
+      "sourceArchiveMember": "mxl/2/40/QmcrJbJ2jPfcYoqAPDhkzhwb7yrXy1qRiBGXSsSywcVmn7.mxl",
+      "sourceSha256": "595417da536ed85b851dd52bc03faee1c33f7cd53eb198805a39067b5672ba38",
+      "changes": "Repackaged deterministically (zip dt 2026-12-25 00:00:00) from Zenodo 15571083 PDMX archive; zero musical content altered. PDMX license_conflict=True audited and cleared: MuseScore metadata declares cc-zero, copyright_details=[], opened_dispute=False, XML <rights>='1635' (conflict flag arose only from MuseScore auto is_public_domain=False on Frescobaldi d. 1643). Matches held DCML frescobaldi_f12_14 verbatim across all 59 bars except 8 optional organ-pedal octave-doubling notes on staff 3 (m.17 D2, m.36 F2/D2, m.37 E2, m.38 E2/E1, m.39 A1, m.59 D2). Unblocked in Wave 10B by commit f33beb0 (src/engine/scoreStructure.ts:17,27 now assigns staff-3 organ pedal notes to 'left' hand).",
+      "packaged": true,
+      "bars": 59,
+      "sha256": "a2d7589eca626c0c410845409ac5e2e146b269df58496b79ddc5e4491e39c507"
     }
   ]
 }
