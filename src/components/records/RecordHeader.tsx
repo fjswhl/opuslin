@@ -59,10 +59,7 @@ export function RecordHeader({
   const [menuOpen, setMenuOpen] = useState(false);
   const [toolsOpen, setToolsOpen] = useState(false);
   const searchRef = useRef<HTMLInputElement>(null);
-  const isToolPage =
-    page === 'identify' ||
-    page === 'transcribe' ||
-    (page === 'browse' && location.pathname === '/browse/scores');
+  const isToolPage = page === 'identify' || page === 'transcribe';
 
   const goHome = (event: React.MouseEvent<HTMLAnchorElement>) => {
     resetSearch();
@@ -122,15 +119,7 @@ export function RecordHeader({
           href="/browse"
           className="library-nav"
           onClick={goHome}
-          aria-current={
-            (page === 'browse' && location.pathname !== '/browse/scores') ||
-            page === 'works' ||
-            page === 'albums' ||
-            page === 'playlists' ||
-            page === 'composers'
-              ? 'page'
-              : undefined
-          }
+          aria-current={catalogue ? 'page' : undefined}
         >
           {t('曲库')}
           <i aria-hidden="true" />
