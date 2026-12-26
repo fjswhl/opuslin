@@ -3,6 +3,9 @@ import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { Midi } from '@tonejs/midi';
 import TranscribePanel from '@/components/TranscribePanel';
+import { abortTranscription, transcribeAudioFile } from '@/engine/transcription/client';
+import { useStudioStore } from '@/store/useStudioStore';
+import { useTranscribeStore } from '@/store/useTranscribeStore';
 import { expectNoA11yViolations } from '../helpers/a11y';
 
 vi.mock('@/components/GuestAllowance', () => ({
@@ -20,11 +23,15 @@ vi.mock('@/lib/analytics', () => ({
 vi.mock('@/engine/instances', () => ({
   pianoPlayer: {
     stop: vi.fn(),
+    pause: vi.fn(),
+    seek: vi.fn(),
     play: vi.fn(async () => undefined),
-    loadPreset: vi.fn(async () => undefined),
+    loadPreset: vi.fn(async () => ({ desc: 'Grand' })),
     setTrack: vi.fn(),
     getCurrentTime: vi.fn(() => 0),
     isPlaying: false,
+    ready: true,
+    activePresetId: 'default',
   },
 }));
 
@@ -38,8 +45,8 @@ vi.mock('@/engine/midiToMusicXml', () => ({
 
 vi.mock('@/engine/transcription/client', () => ({
   TRANSCRIBER_MODELS: {
-    piano: { label: 'Transkun', sizeMb: 20 },
-    small: { label: 'Small', sizeMb: 12 },
+    piano: { label: 'Transkun', shortLabel: 'Transkun', sizeMb: 20 },
+    small: { label: 'Small', shortLabel: 'Small', sizeMb: 12 },
   },
   abortTranscription: vi.fn(),
   decodeAudioFileTo16k: vi.fn(async () => ({
@@ -72,6 +79,7 @@ vi.mock('@/engine/transcription/client', () => ({
       noteCount: 2,
       bpm: 120,
       durationSec: 25,
+      variant: 'piano',
     };
   }),
 }));
@@ -79,6 +87,8 @@ vi.mock('@/engine/transcription/client', () => ({
 describe('TranscribePanel Radix Tabs & piano-roll keyboard slider seek', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    useTranscribeStore.getState().resetStore();
+    useStudioStore.setState({ returnOrigin: null, pieceId: undefined, busy: false });
     if (!URL.createObjectURL) {
       Object.defineProperty(URL, 'createObjectURL', {
         writable: true,
@@ -206,5 +216,126 @@ describe('TranscribePanel Radix Tabs & piano-roll keyboard slider seek', () => {
     expect(canvasSlider).toHaveAttribute('aria-valuenow', '25');
 
     await expectNoA11yViolations(container);
+  });
+
+  it('preserves completed take, engraved sheets, and original audio URL across Studio handoff unmount/remount', async () => {
+    const user = userEvent.setup();
+    const onOpenStudio = vi.fn();
+    let urlCounter = 0;
+    vi.spyOn(URL, 'createObjectURL').mockImplementation(() => `blob:tx-url-${++urlCounter}`);
+    const revokeSpy = vi.spyOn(URL, 'revokeObjectURL').mockImplementation(() => {});
+
+    const { container, unmount } = render(
+      <TranscribePanel publishableKey={null} onOpenStudio={onOpenStudio} onImported={vi.fn()} />,
+    );
+
+    const fileInput = container.querySelector('input[type="file"]') as HTMLInputElement;
+    const audioFile = new File([new Uint8Array([1, 2, 3, 4])], 'nocturne.wav', { type: 'audio/wav' });
+    await user.upload(fileInput, audioFile);
+
+    await user.click(await screen.findByRole('button', { name: /开始扒谱/ }));
+
+    await waitFor(() => {
+      expect(screen.getByRole('region', { name: '扒谱试听与对照' })).toBeInTheDocument();
+    });
+
+    // Click "在演奏室打开" and unmount to simulate navigating to /studio
+    await user.click(screen.getByRole('button', { name: /在演奏室打开/ }));
+    expect(onOpenStudio).toHaveBeenCalledTimes(1);
+    expect(useStudioStore.getState().returnOrigin).toBe('transcribe');
+
+    const sessionAudioUrl = useTranscribeStore.getState().sessions[0]?.originalUrl;
+    expect(sessionAudioUrl).toBe('blob:tx-url-1');
+
+    unmount();
+
+    // Unmounting must NOT revoke the completed session's original audio URL
+    expect(revokeSpy).not.toHaveBeenCalledWith(sessionAudioUrl);
+
+    // Remounting /transcribe restores the active take, engraved sheets, and A/B audio controls
+    const { container: remountedContainer } = render(
+      <TranscribePanel publishableKey={null} onOpenStudio={onOpenStudio} onImported={vi.fn()} />,
+    );
+
+    expect(screen.getByRole('region', { name: '扒谱试听与对照' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: '原声对照' })).not.toBeDisabled();
+    expect(screen.getByRole('button', { name: '混合试听' })).not.toBeDisabled();
+    const audioEl = remountedContainer.querySelector('audio');
+    expect(audioEl).toHaveAttribute('src', sessionAudioUrl);
+    await waitFor(() => {
+      expect(remountedContainer.querySelector('.tx-sheet-viewport img')).toBeInTheDocument();
+    });
+  });
+
+  it('persists session and completes sheet engraving into store when autoOpenStudio triggers immediate unmount', async () => {
+    const user = userEvent.setup();
+    let unmountPanel: (() => void) | null = null;
+    const onOpenStudio = vi.fn(() => {
+      unmountPanel?.();
+    });
+
+    const rendered = render(
+      <TranscribePanel publishableKey={null} onOpenStudio={onOpenStudio} onImported={vi.fn()} />,
+    );
+    unmountPanel = rendered.unmount;
+
+    // Enable autoOpenStudio
+    await user.click(screen.getByText('完成后自动进入演奏室'));
+    expect(useTranscribeStore.getState().autoOpenStudio).toBe(true);
+
+    const fileInput = rendered.container.querySelector('input[type="file"]') as HTMLInputElement;
+    await user.upload(fileInput, new File([new Uint8Array([9, 8, 7])], 'auto-studio.wav', { type: 'audio/wav' }));
+    await user.click(await screen.findByRole('button', { name: /开始扒谱/ }));
+
+    await waitFor(() => {
+      expect(onOpenStudio).toHaveBeenCalledTimes(1);
+    });
+    expect(useStudioStore.getState().returnOrigin).toBe('transcribe');
+
+    // Background engraving updates sheetPages and musicXml in the store even after unmount
+    await waitFor(() => {
+      const saved = useTranscribeStore.getState().sessions[0];
+      expect(saved).toBeDefined();
+      expect(saved?.sheetPages.length).toBeGreaterThan(0);
+      expect(saved?.musicXml).toContain('<score-partwise');
+    });
+
+    // Returning to /transcribe restores the take with export controls
+    render(<TranscribePanel publishableKey={null} onOpenStudio={vi.fn()} onImported={vi.fn()} />);
+    expect(screen.getByRole('region', { name: '扒谱试听与对照' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /MIDI/ })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /MusicXML/ })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /WAV/ })).toBeInTheDocument();
+  });
+
+  it('aborts an in-flight transcription on unmount while preserving previously completed sessions and their audio URLs', async () => {
+    const user = userEvent.setup();
+    let urlCounter = 0;
+    vi.spyOn(URL, 'createObjectURL').mockImplementation(() => `blob:keep-url-${++urlCounter}`);
+    const revokeSpy = vi.spyOn(URL, 'revokeObjectURL').mockImplementation(() => {});
+
+    const { container, unmount } = render(
+      <TranscribePanel publishableKey={null} onOpenStudio={vi.fn()} onImported={vi.fn()} />,
+    );
+
+    // Complete take 1
+    const fileInput = container.querySelector('input[type="file"]') as HTMLInputElement;
+    await user.upload(fileInput, new File([new Uint8Array([1, 2])], 'first.wav', { type: 'audio/wav' }));
+    await user.click(await screen.findByRole('button', { name: /开始扒谱/ }));
+
+    await waitFor(() => {
+      expect(useTranscribeStore.getState().sessions).toHaveLength(1);
+    });
+    const firstUrl = useTranscribeStore.getState().sessions[0].originalUrl;
+
+    // Start take 2 that stays pending, then unmount mid-run
+    vi.mocked(transcribeAudioFile).mockImplementationOnce(() => new Promise(() => {}));
+    await user.click(screen.getByRole('button', { name: /开始扒谱/ }));
+
+    unmount();
+
+    expect(abortTranscription).toHaveBeenCalled();
+    expect(useTranscribeStore.getState().sessions).toHaveLength(1);
+    expect(revokeSpy).not.toHaveBeenCalledWith(firstUrl);
   });
 });

@@ -68,6 +68,7 @@ export function StudioPanel({ publishableKey }: { publishableKey: string | null 
   }, []);
 
   const pieceId = useStudioStore((s) => s.pieceId);
+  const returnOrigin = useStudioStore((s) => s.returnOrigin);
   const artwork = useScoreArtwork(pieceId);
   const cover = albums.findIndex((a) => a.score === pieceId);
   const takes = useStudioStore((s) => s.takes);
@@ -163,8 +164,20 @@ export function StudioPanel({ publishableKey }: { publishableKey: string | null 
     setStageView(next);
   };
 
-  const backHref = isPublicScoreId(pieceId) ? editorHref(pieceId) : hasSource ? '/editor' : '/browse';
-  const backLabel = hasSource || isPublicScoreId(pieceId) ? t('返回播放页') : t('浏览曲库');
+  const backHref =
+    returnOrigin === 'transcribe'
+      ? '/transcribe'
+      : isPublicScoreId(pieceId)
+        ? editorHref(pieceId)
+        : hasSource
+          ? '/editor'
+          : '/browse';
+  const backLabel =
+    returnOrigin === 'transcribe'
+      ? t('返回听音扒谱')
+      : hasSource || isPublicScoreId(pieceId)
+        ? t('返回播放页')
+        : t('浏览曲库');
   const displayBars = writtenBars ?? performanceBars;
   const showFollowBook = stageView === 'follow' && Boolean(score);
   const canSaveLocal = !busy;

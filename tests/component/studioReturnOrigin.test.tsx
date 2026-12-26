@@ -1,0 +1,101 @@
+import { render, screen } from '@testing-library/react';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { StudioPanel } from '@/components/StudioPanel';
+import enDict from '@/i18n/en.json';
+import { setLocale } from '@/i18n';
+import { registerLocale } from '@/i18n/catalog';
+import { useScoreStore } from '@/store/useScoreStore';
+import { useStudioStore } from '@/store/useStudioStore';
+
+registerLocale('en', enDict);
+
+vi.mock('@/components/GuestAllowance', () => ({
+  useGuestAllowance: () => ({
+    allow: () => true,
+    hint: null,
+    gate: null,
+  }),
+}));
+
+vi.mock('@/components/FollowScorePanel', () => ({
+  FollowScorePanel: () => <div data-testid="follow-score" />,
+}));
+
+vi.mock('@/components/HarmonyAnalysis', () => ({
+  HarmonyReadout: () => null,
+  useHarmony: () => null,
+}));
+
+vi.mock('@/components/TransportBar', () => ({
+  SoundPanel: () => null,
+}));
+
+vi.mock('@/components/music/PlaybackKeyboard', () => ({
+  PlaybackKeyboard: () => null,
+}));
+
+vi.mock('@/components/repertoire/albumIndex', () => ({
+  useScoreArtwork: () => undefined,
+}));
+
+describe('StudioPanel returnOrigin back link', () => {
+  beforeEach(() => {
+    setLocale('zh-CN');
+    useScoreStore.setState({
+      importedScore: null,
+      lyCode: '',
+    });
+    useStudioStore.setState({
+      pieceId: undefined,
+      returnOrigin: null,
+      performanceTitle: 'Test Piece',
+      takes: [],
+      activeTakeId: '',
+      scoreMidi: null,
+      scoreNotes: [],
+      scoreDuration: 0,
+      totalBars: 0,
+      busy: false,
+      isPlaying: false,
+    });
+  });
+
+  afterEach(() => {
+    setLocale('zh-CN');
+    useStudioStore.setState({ returnOrigin: null, pieceId: undefined });
+    useScoreStore.setState({ importedScore: null, lyCode: '' });
+  });
+
+  it('links back to /transcribe with localized Return to Transcribe label when returnOrigin is transcribe, even if Editor has a score loaded', () => {
+    useScoreStore.setState({ lyCode: '\\version "2.24.0" { c\'4 }' });
+    useStudioStore.setState({ returnOrigin: 'transcribe', pieceId: undefined });
+
+    const { rerender } = render(<StudioPanel publishableKey={null} />);
+    const zhBackLink = screen.getByRole('link', { name: '返回听音扒谱' });
+    expect(zhBackLink).toHaveAttribute('href', '/transcribe');
+
+    setLocale('en');
+    rerender(<StudioPanel publishableKey={null} />);
+    const enBackLink = screen.getByRole('link', { name: 'Return to Transcribe' });
+    expect(enBackLink).toHaveAttribute('href', '/transcribe');
+  });
+
+  it('preserves /editor/{pieceId}, /editor, and /browse back links for non-transcribed Studio sessions', () => {
+    // 1. No pieceId, no Editor source -> /browse
+    const { rerender } = render(<StudioPanel publishableKey={null} />);
+    expect(screen.getByRole('link', { name: '浏览曲库' })).toHaveAttribute('href', '/browse');
+
+    // 2. Editor score loaded, no pieceId -> /editor
+    useScoreStore.setState({ lyCode: '\\version "2.24.0" { c\'4 }' });
+    rerender(<StudioPanel publishableKey={null} />);
+    expect(screen.getByRole('link', { name: '返回播放页' })).toHaveAttribute('href', '/editor');
+
+    // 3. Catalog piece -> /editor/{pieceId}
+    useStudioStore.setState({ pieceId: 'chopin-nocturne-op9-2', returnOrigin: null });
+    rerender(<StudioPanel publishableKey={null} />);
+    expect(screen.getByRole('link', { name: '返回播放页' })).toHaveAttribute(
+      'href',
+      '/editor/chopin-nocturne-op9-2',
+    );
+  });
+});
