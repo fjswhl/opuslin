@@ -29,6 +29,42 @@ const GLB_KEY_GLOW_CONFIG: KeyGlowConfig = {
   whiteEmissiveScale: 0.78,
 };
 
+export const STAGE_LAYER_MAIN = 0;
+export const STAGE_LAYER_LID_REFLECTION = 1;
+export const STAGE_LAYER_FALLBOARD_REFLECTION = 2;
+
+const FALLBOARD_REFLECTION_STATIC_NAMES = new Set([
+  'Cheek_Left',
+  'Cheek_Right',
+  'Keybed_Felt',
+]);
+
+const LID_REFLECTION_STATIC_NAMES = new Set([
+  'Steinway_Gold_Harp',
+  'Sitka_Spruce_Soundboard',
+  'Inner_Maple_Rim',
+  'Pinblock_Maple_Bays',
+  'Front_Pinblock_Rail',
+  'Bridge_Bass_Body',
+  'Bridge_Bass_Cap',
+  'Bridge_Treble_Body',
+  'Bridge_Treble_Cap',
+  'Brass_Agraffes',
+  'Brass_Bridge_Pins',
+  'Harp_Lag_Bolts',
+  'Harp_Washers',
+  'Tuning_Pins',
+  'Tuning_Coils',
+  'Felt_Bass_Hitch',
+  'Felt_Front_Duplex',
+  'Felt_Treble_Hitch',
+  'Damper_Guide_Rail',
+  'Cabinet_Rim',
+  'Lid_Prop_Stick',
+  'Lid_Prop_Cups',
+  'Music_Desk_Tracks',
+]);
+
 /**
  * True Physical Schlick-Fresnel Piano Lacquer Reflection Shader (AdditiveBlending).
  * Renders ONLY the real-time reflected geometry (over a black void during the reflection pass)
@@ -203,10 +239,24 @@ export async function loadSteinwayGlbModel(options: {
       });
   });
 
+  return buildSteinwayGlbController(gltf.scene, { mobile });
+}
+
+/**
+ * Configures a loaded Steinway Model D-274 scene graph: tunes PBR materials,
+ * replaces the 448 individual hammer/damper meshes with 6 InstancedMesh batches,
+ * assigns Three.js camera layers for scoped lid/fallboard reflections, mounts
+ * staggered Fresnel reflectors, and binds real-time key/action/string animation.
+ */
+export function buildSteinwayGlbController(
+  modelRoot: THREE.Object3D,
+  options: { mobile?: boolean } = {},
+): SteinwayModelController {
+  const mobile = Boolean(options.mobile);
+
   const root = new THREE.Group();
   const { disposables, track, disposeAll } = createDisposableTracker();
 
-  const modelRoot = gltf.scene;
   root.add(modelRoot);
 
   // Track every GLB geometry/material/texture for deterministic GPU disposal
@@ -318,12 +368,20 @@ export async function loadSteinwayGlbModel(options: {
   const keyHitTargets: THREE.Object3D[] = [];
 
   const DAMPER_COUNT = UNDAMPED_TREBLE_MIDI - MIN_MIDI; // 68 (A0..F6)
-  const damperObjects: Array<THREE.Object3D | null> = new Array(DAMPER_COUNT).fill(null);
-  const damperRestY = new Float32Array(DAMPER_COUNT);
+  const damperSourceMeshes: Array<THREE.Mesh | null> = new Array(DAMPER_COUNT).fill(null);
+  const damperAccentSourceMeshes: Array<THREE.Mesh | null> = new Array(DAMPER_COUNT).fill(null);
+  const damperFeltSourceMeshes: Array<THREE.Mesh | null> = new Array(DAMPER_COUNT).fill(null);
+  const damperWireSourceMeshes: Array<THREE.Mesh | null> = new Array(DAMPER_COUNT).fill(null);
+  const damperRestPos: Array<THREE.Vector3 | null> = new Array(DAMPER_COUNT).fill(null);
+  const damperRestQuat: Array<THREE.Quaternion | null> = new Array(DAMPER_COUNT).fill(null);
+  const damperBaseScale: Array<THREE.Vector3 | null> = new Array(DAMPER_COUNT).fill(null);
+  const damperScaleZ = new Float32Array(DAMPER_COUNT).fill(1);
 
-  const hammerObjects: Array<THREE.Object3D | null> = new Array(NOTE_COUNT).fill(null);
+  const hammerSourceMeshes: Array<THREE.Mesh | null> = new Array(NOTE_COUNT).fill(null);
+  const hammerCoreSourceMeshes: Array<THREE.Mesh | null> = new Array(NOTE_COUNT).fill(null);
   const hammerRestPos: Array<THREE.Vector3 | null> = new Array(NOTE_COUNT).fill(null);
-  const hammerRestRotX = new Float32Array(NOTE_COUNT);
+  const hammerRestEuler: Array<THREE.Euler | null> = new Array(NOTE_COUNT).fill(null);
+  const hammerRestScale: Array<THREE.Vector3 | null> = new Array(NOTE_COUNT).fill(null);
 
   const pedalObjects: Array<THREE.Object3D | null> = [null, null, null];
   let lidPivot: THREE.Object3D | null = null;
@@ -346,6 +404,13 @@ export async function loadSteinwayGlbModel(options: {
     'Pinblock_Maple_Bays',
   ]);
 
+  const parseMidiIndex = (name: string, prefix: string, maxCount: number): number => {
+    if (!name.startsWith(prefix)) return -1;
+    const midi = Number(name.slice(prefix.length));
+    const idx = midi - MIN_MIDI;
+    return Number.isInteger(idx) && idx >= 0 && idx < maxCount ? idx : -1;
+  };
+
   modelRoot.traverse((obj) => {
     if (obj.name === 'Lid_Pivot') {
       lidPivot = obj;
@@ -357,21 +422,6 @@ export async function loadSteinwayGlbModel(options: {
       obj.name === 'Lid_Piano_Hinge'
     ) {
       lidOccluders.push(obj);
-    } else if (obj.name.startsWith('Damper_')) {
-      const midi = Number(obj.name.slice(7));
-      const idx = midi - MIN_MIDI;
-      if (idx >= 0 && idx < DAMPER_COUNT) {
-        damperObjects[idx] = obj;
-        damperRestY[idx] = obj.position.y;
-      }
-    } else if (obj.name.startsWith('Hammer_')) {
-      const midi = Number(obj.name.slice(7));
-      const idx = midi - MIN_MIDI;
-      if (idx >= 0 && idx < NOTE_COUNT) {
-        hammerObjects[idx] = obj;
-        hammerRestPos[idx] = obj.position.clone();
-        hammerRestRotX[idx] = obj.rotation.x;
-      }
     } else if (obj.name === 'Pedal_0') {
       pedalObjects[0] = obj;
     } else if (obj.name === 'Pedal_1') {
@@ -381,18 +431,64 @@ export async function loadSteinwayGlbModel(options: {
     }
 
     if (obj instanceof THREE.Mesh) {
-      disposables.push(obj.geometry);
-      obj.receiveShadow = true;
-      obj.castShadow = !NO_CAST_SHADOW_NAMES.has(obj.name) && !obj.name.startsWith('DamperWire_');
-
       const mats = Array.isArray(obj.material) ? obj.material : [obj.material];
       mats.forEach(tuneMaterial);
+
+      // Collect individual hammer and damper meshes for load-time instancing
+      const damperIdx = parseMidiIndex(obj.name, 'Damper_', DAMPER_COUNT);
+      if (damperIdx >= 0) {
+        damperSourceMeshes[damperIdx] = obj;
+        damperRestPos[damperIdx] = obj.position.clone();
+        damperRestQuat[damperIdx] = obj.quaternion.clone();
+        damperBaseScale[damperIdx] = obj.scale.clone();
+        return;
+      }
+      const damperAccentIdx = parseMidiIndex(obj.name, 'DamperAccent_', DAMPER_COUNT);
+      if (damperAccentIdx >= 0) {
+        damperAccentSourceMeshes[damperAccentIdx] = obj;
+        return;
+      }
+      const damperFeltIdx = parseMidiIndex(obj.name, 'DamperFelt_', DAMPER_COUNT);
+      if (damperFeltIdx >= 0) {
+        damperFeltSourceMeshes[damperFeltIdx] = obj;
+        return;
+      }
+      const damperWireIdx = parseMidiIndex(obj.name, 'DamperWire_', DAMPER_COUNT);
+      if (damperWireIdx >= 0) {
+        damperWireSourceMeshes[damperWireIdx] = obj;
+        return;
+      }
+      const hammerIdx = parseMidiIndex(obj.name, 'Hammer_', NOTE_COUNT);
+      if (hammerIdx >= 0) {
+        hammerSourceMeshes[hammerIdx] = obj;
+        hammerRestPos[hammerIdx] = obj.position.clone();
+        hammerRestEuler[hammerIdx] = obj.rotation.clone();
+        hammerRestScale[hammerIdx] = obj.scale.clone();
+        return;
+      }
+      const hammerCoreIdx = parseMidiIndex(obj.name, 'HammerCore_', NOTE_COUNT);
+      if (hammerCoreIdx >= 0) {
+        hammerCoreSourceMeshes[hammerCoreIdx] = obj;
+        return;
+      }
+
+      disposables.push(obj.geometry);
+      obj.receiveShadow = true;
+      obj.castShadow = !NO_CAST_SHADOW_NAMES.has(obj.name);
+
+      if (LID_REFLECTION_STATIC_NAMES.has(obj.name)) {
+        obj.layers.enable(STAGE_LAYER_LID_REFLECTION);
+      }
+      if (FALLBOARD_REFLECTION_STATIC_NAMES.has(obj.name)) {
+        obj.layers.enable(STAGE_LAYER_FALLBOARD_REFLECTION);
+      }
 
       // Clone per-key material for independent backlit strike illumination & raycast interaction
       if (obj.name.startsWith('Key_')) {
         const midi = Number(obj.name.slice(4));
         const idx = midi - MIN_MIDI;
         if (idx >= 0 && idx < NOTE_COUNT) {
+          obj.layers.enable(STAGE_LAYER_FALLBOARD_REFLECTION);
           const info = pianoKeys[idx];
           const isBlack = info.black;
           keyIsBlack[idx] = isBlack;
@@ -459,6 +555,128 @@ export async function loadSteinwayGlbModel(options: {
   });
 
   // =========================================================================
+  // INSTANCED ACTION MESHES (176 HAMMERS + 272 DAMPERS -> 6 INSTANCED BATCHES)
+  // =========================================================================
+  const instancedMeshes: THREE.InstancedMesh[] = [];
+  const tmpMatrix = new THREE.Matrix4();
+  const tmpPos = new THREE.Vector3();
+  const tmpEuler = new THREE.Euler();
+  const tmpQuat = new THREE.Quaternion();
+  const tmpScale = new THREE.Vector3();
+  const zeroMatrix = new THREE.Matrix4().makeScale(0, 0, 0);
+
+  const createActionInstancedMesh = (
+    name: string,
+    template: THREE.Mesh | null,
+    count: number,
+    castShadow: boolean,
+  ): THREE.InstancedMesh | null => {
+    if (!template) return null;
+    disposables.push(template.geometry);
+    const inst = new THREE.InstancedMesh(template.geometry, template.material, count);
+    inst.name = name;
+    inst.castShadow = castShadow;
+    inst.receiveShadow = true;
+    inst.frustumCulled = false;
+    inst.layers.enable(STAGE_LAYER_LID_REFLECTION);
+    instancedMeshes.push(inst);
+    modelRoot.add(inst);
+    return inst;
+  };
+
+  const disposeNonTemplateGeometries = (
+    meshes: Array<THREE.Mesh | null>,
+    template: THREE.Mesh | null,
+  ) => {
+    for (const m of meshes) {
+      if (m && m !== template && m.geometry !== template?.geometry) {
+        m.geometry.dispose();
+      }
+    }
+  };
+
+  const firstHammerTemplate = hammerSourceMeshes.find((m) => m !== null) ?? null;
+  const firstHammerCoreTemplate = hammerCoreSourceMeshes.find((m) => m !== null) ?? null;
+  const hammerHeadInst = createActionInstancedMesh('Hammer_Instanced', firstHammerTemplate, NOTE_COUNT, true);
+  const hammerCoreInst = createActionInstancedMesh('HammerCore_Instanced', firstHammerCoreTemplate, NOTE_COUNT, true);
+
+  for (let i = 0; i < NOTE_COUNT; i++) {
+    const hMesh = hammerSourceMeshes[i];
+    const hRest = hammerRestPos[i];
+    const hEuler = hammerRestEuler[i];
+    const hScale = hammerRestScale[i];
+    if (hRest && hEuler && hScale) {
+      tmpQuat.setFromEuler(hEuler);
+      tmpMatrix.compose(hRest, tmpQuat, hScale);
+      hammerHeadInst?.setMatrixAt(i, tmpMatrix);
+      hammerCoreInst?.setMatrixAt(i, tmpMatrix);
+    } else {
+      hammerHeadInst?.setMatrixAt(i, zeroMatrix);
+      hammerCoreInst?.setMatrixAt(i, zeroMatrix);
+    }
+    hMesh?.parent?.remove(hMesh);
+    hammerCoreSourceMeshes[i]?.parent?.remove(hammerCoreSourceMeshes[i]!);
+  }
+  disposeNonTemplateGeometries(hammerSourceMeshes, firstHammerTemplate);
+  disposeNonTemplateGeometries(hammerCoreSourceMeshes, firstHammerCoreTemplate);
+  if (hammerHeadInst) hammerHeadInst.instanceMatrix.needsUpdate = true;
+  if (hammerCoreInst) hammerCoreInst.instanceMatrix.needsUpdate = true;
+
+  const firstDamperTemplate = damperSourceMeshes.find((m) => m !== null) ?? null;
+  const firstDamperAccentTemplate = damperAccentSourceMeshes.find((m) => m !== null) ?? null;
+  const firstDamperFeltTemplate = damperFeltSourceMeshes.find((m) => m !== null) ?? null;
+  const firstDamperWireTemplate = damperWireSourceMeshes.find((m) => m !== null) ?? null;
+
+  const getGeometryLengthZ = (geo: THREE.BufferGeometry): number => {
+    if (!geo.boundingBox) geo.computeBoundingBox();
+    const box = geo.boundingBox;
+    if (!box) return 1;
+    return Math.max(1e-6, box.max.z - box.min.z);
+  };
+
+  const refDamperLenZ = firstDamperTemplate ? getGeometryLengthZ(firstDamperTemplate.geometry) : 1;
+  const damperBodyInst = createActionInstancedMesh('Damper_Instanced', firstDamperTemplate, DAMPER_COUNT, true);
+  const damperAccentInst = createActionInstancedMesh('DamperAccent_Instanced', firstDamperAccentTemplate, DAMPER_COUNT, true);
+  const damperFeltInst = createActionInstancedMesh('DamperFelt_Instanced', firstDamperFeltTemplate, DAMPER_COUNT, true);
+  const damperWireInst = createActionInstancedMesh('DamperWire_Instanced', firstDamperWireTemplate, DAMPER_COUNT, false);
+
+  for (let i = 0; i < DAMPER_COUNT; i++) {
+    const dMesh = damperSourceMeshes[i];
+    const dRest = damperRestPos[i];
+    const dQuat = damperRestQuat[i];
+    const dScale = damperBaseScale[i];
+    if (dMesh && dRest && dQuat && dScale) {
+      const lenZ = getGeometryLengthZ(dMesh.geometry);
+      damperScaleZ[i] = lenZ / refDamperLenZ;
+      tmpScale.set(dScale.x, dScale.y, dScale.z * damperScaleZ[i]);
+      tmpMatrix.compose(dRest, dQuat, tmpScale);
+      damperBodyInst?.setMatrixAt(i, tmpMatrix);
+      damperAccentInst?.setMatrixAt(i, tmpMatrix);
+      damperFeltInst?.setMatrixAt(i, tmpMatrix);
+
+      tmpMatrix.compose(dRest, dQuat, dScale);
+      damperWireInst?.setMatrixAt(i, tmpMatrix);
+    } else {
+      damperBodyInst?.setMatrixAt(i, zeroMatrix);
+      damperAccentInst?.setMatrixAt(i, zeroMatrix);
+      damperFeltInst?.setMatrixAt(i, zeroMatrix);
+      damperWireInst?.setMatrixAt(i, zeroMatrix);
+    }
+    dMesh?.parent?.remove(dMesh);
+    damperAccentSourceMeshes[i]?.parent?.remove(damperAccentSourceMeshes[i]!);
+    damperFeltSourceMeshes[i]?.parent?.remove(damperFeltSourceMeshes[i]!);
+    damperWireSourceMeshes[i]?.parent?.remove(damperWireSourceMeshes[i]!);
+  }
+  disposeNonTemplateGeometries(damperSourceMeshes, firstDamperTemplate);
+  disposeNonTemplateGeometries(damperAccentSourceMeshes, firstDamperAccentTemplate);
+  disposeNonTemplateGeometries(damperFeltSourceMeshes, firstDamperFeltTemplate);
+  disposeNonTemplateGeometries(damperWireSourceMeshes, firstDamperWireTemplate);
+  if (damperBodyInst) damperBodyInst.instanceMatrix.needsUpdate = true;
+  if (damperAccentInst) damperAccentInst.instanceMatrix.needsUpdate = true;
+  if (damperFeltInst) damperFeltInst.instanceMatrix.needsUpdate = true;
+  if (damperWireInst) damperWireInst.instanceMatrix.needsUpdate = true;
+
+  // =========================================================================
   // LIVE ADDITIVE FRESNEL MIRROR REFLECTORS (CONCERT LID + CONCAVE FALLBOARD)
   // Temporarily clears scene.background to pure black void during reflection pass
   // and blends additively over the real jet-black 3D lacquer meshes -> ZERO grey
@@ -466,13 +684,27 @@ export async function loadSteinwayGlbModel(options: {
   // =========================================================================
   const reflectors: Reflector[] = [];
   const savedClearColor = new THREE.Color();
+  let camMovingState = true;
+  let frameIndex = 0;
+  let fallboardDirty = true;
 
   const wrapDarkVoidReflectionPass = (
     reflector: Reflector,
+    layer: number,
     occluders: THREE.Object3D[],
+    shouldRender: () => boolean,
+    onRendered?: () => void,
   ) => {
     const baseBefore = reflector.onBeforeRender;
+    let hasRendered = false;
     reflector.onBeforeRender = function (renderer, scene, camera, geometry, material, group) {
+      const reflectionCamera = reflector.getReflectionCamera(camera);
+      reflectionCamera.layers.set(layer);
+
+      if (hasRendered && !camMovingState && !shouldRender()) {
+        return;
+      }
+
       const prevBg = scene.background;
       renderer.getClearColor(savedClearColor);
       const prevClearAlpha = renderer.getClearAlpha();
@@ -485,6 +717,8 @@ export async function loadSteinwayGlbModel(options: {
       for (const r of reflectors) r.visible = true;
       scene.background = prevBg;
       renderer.setClearColor(savedClearColor, prevClearAlpha);
+      hasRendered = true;
+      onRendered?.();
     };
   };
 
@@ -509,7 +743,12 @@ export async function loadSteinwayGlbModel(options: {
       multisample: mobile ? 0 : 4,
       shader: lidShader,
     });
-    wrapDarkVoidReflectionPass(lidReflector, lidOccluders);
+    wrapDarkVoidReflectionPass(
+      lidReflector,
+      STAGE_LAYER_LID_REFLECTION,
+      lidOccluders,
+      () => (frameIndex & 1) === 0,
+    );
 
     // Concert_Lid has bevel_depth=0.005 so its underside sits at y=-0.005 in Lid_Pivot space.
     lidReflector.rotation.x = Math.PI / 2;
@@ -541,7 +780,15 @@ export async function loadSteinwayGlbModel(options: {
   fallMat.transparent = true;
   fallMat.depthWrite = false;
   fallMat.blending = THREE.AdditiveBlending;
-  wrapDarkVoidReflectionPass(fallReflector, fallboardObj ? [fallboardObj] : []);
+  wrapDarkVoidReflectionPass(
+    fallReflector,
+    STAGE_LAYER_FALLBOARD_REFLECTION,
+    fallboardObj ? [fallboardObj] : [],
+    () => (frameIndex & 1) === 1 && fallboardDirty,
+    () => {
+      fallboardDirty = false;
+    },
+  );
   fallReflector.position.set(0, 0.818, 1.0312);
   fallReflector.renderOrder = 1;
   fallReflector.name = 'Fallboard_Key_Mirror';
@@ -552,7 +799,7 @@ export async function loadSteinwayGlbModel(options: {
   // 243 PHYSICAL GLSL VIBRATING & SYMPATHETICALLY RESONATING PIANO STRINGS
   // =========================================================================
   const noteSpecs = buildNoteStringSpecs();
-  const { stringHitTargets, updateStrings } = createStringRig({
+  const { stringCoreMesh, stringHaloMesh, stringHitTargets, updateStrings } = createStringRig({
     root,
     noteSpecs,
     buildGeometries: buildStringGeometries,
@@ -560,6 +807,8 @@ export async function loadSteinwayGlbModel(options: {
     coreRenderOrder: 2,
     haloRenderOrder: 3,
   });
+  stringCoreMesh.layers.enable(STAGE_LAYER_LID_REFLECTION);
+  stringHaloMesh.layers.enable(STAGE_LAYER_LID_REFLECTION);
 
   // =========================================================================
   // GROUNDED STUDIO FLOOR CONTACT SHADOWS & SOFT DIRECTIONAL SHADOW RECEIVER
@@ -577,43 +826,106 @@ export async function loadSteinwayGlbModel(options: {
   // =========================================================================
   // PER-FRAME REAL-TIME MECHANICAL & RESONANCE ANIMATION
   // =========================================================================
+  const prevKeyDepress = new Float32Array(NOTE_COUNT);
+  const prevKeyEmissive = new Float32Array(NOTE_COUNT);
+  const prevKeyHand = new Uint8Array(NOTE_COUNT);
+  const prevHammerPos = new Float32Array(NOTE_COUNT);
+  let prevUnaCordaShiftX = 0;
+  const prevDamperLift = new Float32Array(DAMPER_COUNT);
+
   const keysAndPedalsRig = {
     keyObjects,
     keyMaterials,
     keyBaseColors,
     keyIsBlack,
     pedalObjects,
+    onKeyUpdated: (i: number, dep: number, emissiveIntensity: number, nextHand: number) => {
+      if (
+        Math.abs(dep - prevKeyDepress[i]) > 1e-4 ||
+        Math.abs(emissiveIntensity - prevKeyEmissive[i]) > 1e-4 ||
+        nextHand !== prevKeyHand[i]
+      ) {
+        fallboardDirty = true;
+        prevKeyDepress[i] = dep;
+        prevKeyEmissive[i] = emissiveIntensity;
+        prevKeyHand[i] = nextHand;
+      }
+    },
   };
 
   function update(
     physics: GrandPianoPhysics,
     elapsedSec: number,
-    opts: { reducedMotion: boolean },
+    opts: { reducedMotion: boolean; camMoving?: boolean },
   ) {
+    camMovingState = Boolean(opts.camMoving);
+    frameIndex += 1;
+
     updateStrings(physics, elapsedSec, opts);
     updateKeysAndPedals(physics, keysAndPedalsRig, GLB_KEY_GLOW_CONFIG);
 
     const ucShiftX = physics.unaCordaDepth * 0.003;
+    const ucChanged = Math.abs(ucShiftX - prevUnaCordaShiftX) > 1e-6;
+    let hammersDirty = false;
+
     for (let i = 0; i < NOTE_COUNT; i++) {
-      const hammerObj = hammerObjects[i];
       const hRest = hammerRestPos[i];
-      if (hammerObj && hRest) {
+      const hEuler = hammerRestEuler[i];
+      const hScale = hammerRestScale[i];
+      if (hRest && hEuler && hScale && (hammerHeadInst || hammerCoreInst)) {
         const hp = physics.hammerPos[i];
-        hammerObj.position.set(hRest.x + ucShiftX, hRest.y + hp * 0.022, hRest.z);
-        hammerObj.rotation.x = hammerRestRotX[i] + hp * 0.24;
+        if (ucChanged || Math.abs(hp - prevHammerPos[i]) > 1e-5) {
+          tmpPos.set(hRest.x + ucShiftX, hRest.y + hp * 0.022, hRest.z);
+          tmpEuler.set(hEuler.x + hp * 0.24, hEuler.y, hEuler.z, hEuler.order);
+          tmpQuat.setFromEuler(tmpEuler);
+          tmpMatrix.compose(tmpPos, tmpQuat, hScale);
+          hammerHeadInst?.setMatrixAt(i, tmpMatrix);
+          hammerCoreInst?.setMatrixAt(i, tmpMatrix);
+          prevHammerPos[i] = hp;
+          hammersDirty = true;
+        }
       }
     }
 
+    if (hammersDirty) {
+      if (hammerHeadInst) hammerHeadInst.instanceMatrix.needsUpdate = true;
+      if (hammerCoreInst) hammerCoreInst.instanceMatrix.needsUpdate = true;
+      prevUnaCordaShiftX = ucShiftX;
+    }
+
+    let dampersDirty = false;
     for (let i = 0; i < DAMPER_COUNT; i++) {
-      const dObj = damperObjects[i];
-      if (dObj) {
-        dObj.position.y = damperRestY[i] + physics.damperLift[i] * 0.017;
+      const dRest = damperRestPos[i];
+      const dQuat = damperRestQuat[i];
+      const dScale = damperBaseScale[i];
+      if (dRest && dQuat && dScale && (damperBodyInst || damperAccentInst || damperFeltInst || damperWireInst)) {
+        const dl = physics.damperLift[i];
+        if (Math.abs(dl - prevDamperLift[i]) > 1e-5) {
+          tmpPos.set(dRest.x, dRest.y + dl * 0.017, dRest.z);
+          tmpScale.set(dScale.x, dScale.y, dScale.z * damperScaleZ[i]);
+          tmpMatrix.compose(tmpPos, dQuat, tmpScale);
+          damperBodyInst?.setMatrixAt(i, tmpMatrix);
+          damperAccentInst?.setMatrixAt(i, tmpMatrix);
+          damperFeltInst?.setMatrixAt(i, tmpMatrix);
+
+          tmpMatrix.compose(tmpPos, dQuat, dScale);
+          damperWireInst?.setMatrixAt(i, tmpMatrix);
+          prevDamperLift[i] = dl;
+          dampersDirty = true;
+        }
       }
+    }
+    if (dampersDirty) {
+      if (damperBodyInst) damperBodyInst.instanceMatrix.needsUpdate = true;
+      if (damperAccentInst) damperAccentInst.instanceMatrix.needsUpdate = true;
+      if (damperFeltInst) damperFeltInst.instanceMatrix.needsUpdate = true;
+      if (damperWireInst) damperWireInst.instanceMatrix.needsUpdate = true;
     }
   }
 
   function dispose() {
     for (const r of reflectors) r.dispose();
+    for (const inst of instancedMeshes) inst.dispose();
     disposeAll();
   }
 

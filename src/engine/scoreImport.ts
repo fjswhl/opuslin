@@ -16,7 +16,7 @@ import type { RawArpeggioAnnotation } from './arpeggio';
 
 import { collectOrnaments, readXmlOrnament, type Ornament, type ScoreOrnament } from './ornaments';
 import type { Note } from '@tonejs/midi/dist/Note';
-import { addWords, applyDirections, completePhrases, wordTempo, type Direction, type WrittenRest } from './performance/expression';
+import { addTempoChanges, addWords, applyDirections, completePhrases, wordTempo, type Direction, type WrittenRest } from './performance/expression';
 import type { PerformanceMarks, ScoreMark } from './performance/types';
 import { indexHolds, metronomeMidi } from './performance/holds';
 
@@ -379,6 +379,17 @@ function joinScheduledTies(notes: PendingNote[], starts: Set<PendingNote>, stops
     (prev.continuations ??= []).push({ ticks: n.ticks, staff: n.staff, voice: n.voice }, ...(n.continuations ?? []));
     prev.durationTicks = n.ticks + n.durationTicks - prev.ticks;
     prev.mark.tied = true;
+    if (n.mark.slurBeam[2]) prev.mark.slurBeam[2] = 1;
+    if (n.mark.slurBeam[0]) {
+      let nextInVoice: PendingNote | undefined;
+      for (const cand of notes) {
+        if (cand === n || joined.has(cand) || cand.ticks < n.ticks) continue;
+        if (cand.staff === n.staff && cand.voice === n.voice && (!nextInVoice || cand.ticks < nextInVoice.ticks)) {
+          nextInVoice = cand;
+        }
+      }
+      if (nextInVoice) nextInVoice.mark.slurBeam[0] = 1;
+    }
     joined.add(n);
   }
   return joined.size ? notes.filter(n => !joined.has(n)) : notes;
@@ -680,6 +691,7 @@ export async function parseMusicXmlFile(file: File): Promise<ImportedScoreData> 
 
     // Tie identity follows the logical voice even across staves.
     const openTies = new Map<string, PendingNote>();
+    const pendingSlurStarts = new Map<string, boolean>();
     const unmatchedStarts = new Set<PendingNote>();
     const unmatchedStops: PendingNote[] = [];
     const pendingNotes: PendingNote[] = [];
@@ -940,12 +952,15 @@ export async function parseMusicXmlFile(file: File): Promise<ImportedScoreData> 
                 }
 
                 const from = hasTieStop && tieSource(openTies, tieKey, midiPitch, staff, onsetTick);
+                const slurVoiceKey = staff + '/' + voice;
                 if (from) {
                   const prev = openTies.get(from)!;
                   prev.heads.push(indices.get(pitchEl)!);
                   (prev.continuations ??= []).push({ ticks: onsetTick, staff, voice });
                   prev.durationTicks = onsetTick + durTicks - prev.ticks;
                   prev.mark.tied = true;
+                  if (child.querySelector('slur[type="stop"]')) prev.mark.slurBeam[2] = 1;
+                  if (child.querySelector('slur[type="start"]')) pendingSlurStarts.set(slurVoiceKey, true);
                   if (prev.ornament?.kind === 'trill' && ornament?.kind === 'trill' &&
                       prev.ornament.upper === ornament.upper && child.querySelector('trill-mark')) {
                     prev.ornament.continuations = (prev.ornament.continuations ?? 0) + 1;
@@ -956,11 +971,15 @@ export async function parseMusicXmlFile(file: File): Promise<ImportedScoreData> 
                   else unmatchedStarts.delete(prev);
                 } else {
                   openTies.delete(tieKey);
+                  const carriedSlurStart = pendingSlurStarts.get(slurVoiceKey) ? 1 : 0;
+                  if (carriedSlurStart) pendingSlurStarts.delete(slurVoiceKey);
                   const mark: ScoreMark = {
                     voice: id, divisions, measure: barNum - 1, measureStart: measureStartTick,
                     dynamic: 0, dynamicStart: onsetTick / PPQ,
                     slurBeam: [
-                      ...['start','continue','stop'].map(type => Number(Boolean(child.querySelector('slur[type="'+type+'"]')))),
+                      Number(Boolean(carriedSlurStart || child.querySelector('slur[type="start"]'))),
+                      Number(Boolean(child.querySelector('slur[type="continue"]'))),
+                      Number(Boolean(child.querySelector('slur[type="stop"]'))),
                       ...['begin','continue','end'].map(type => Number(Array.from(child.querySelectorAll('beam')).some(el => el.textContent?.trim()===type))),
                     ],
                     notation: ['trill-mark','tenuto','accent','staccato, staccatissimo','fermata','arpeggiate','strong-accent','cue','slash']
@@ -1044,6 +1063,7 @@ export async function parseMusicXmlFile(file: File): Promise<ImportedScoreData> 
 
     // Backup moves the cursor, not the scope of subsequent markings.
     // Resolve the directions before borrowing any time for grace notes.
+    addTempoChanges(directions, midi.header.tempos, PPQ);
     applyDirections(pendingNotes.toSorted((a,b) => a.at-b.at), directions);
     if (pendingNotes.some(n => n.grace)) scheduleGraces(pendingNotes);
     // A grace may have borrowed time from either side of the proposed tie.

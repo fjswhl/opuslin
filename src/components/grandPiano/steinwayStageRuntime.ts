@@ -224,6 +224,12 @@ export interface KeysAndPedalsRig {
   keyBaseColors: ReadonlyArray<THREE.Color>;
   keyIsBlack: ReadonlyArray<boolean>;
   pedalObjects: ReadonlyArray<THREE.Object3D | null>;
+  onKeyUpdated?: (
+    index: number,
+    depress: number,
+    emissiveIntensity: number,
+    activeHand: number,
+  ) => void;
 }
 
 const STRIKE_RH_COL = new THREE.Color('#ff5e18');
@@ -241,7 +247,7 @@ export function updateKeysAndPedals(
   rig: KeysAndPedalsRig,
   glow: KeyGlowConfig,
 ): void {
-  const { keyObjects, keyMaterials, keyBaseColors, keyIsBlack, pedalObjects } = rig;
+  const { keyObjects, keyMaterials, keyBaseColors, keyIsBlack, pedalObjects, onKeyUpdated } = rig;
 
   for (let i = 0; i < NOTE_COUNT; i++) {
     const keyObj = keyObjects[i];
@@ -257,8 +263,10 @@ export function updateKeysAndPedals(
       dep,
       strike > glow.strikeThreshold ? (strike - glow.strikeThreshold) * 2.2 : 0,
     );
+    let nextHand = 0;
     if (keyLit > 0.02) {
       const h = physics.handTag[i];
+      nextHand = h;
       const emCol = h === 3 ? STRIKE_MANUAL_COL : h === 2 ? STRIKE_LH_COL : STRIKE_RH_COL;
       const surfCol = isBlack
         ? (h === 3 ? KEY_GLOW_BLACK_MANUAL : h === 2 ? KEY_GLOW_BLACK_LH : KEY_GLOW_BLACK_RH)
@@ -275,6 +283,8 @@ export function updateKeysAndPedals(
       mat.color.copy(keyBaseColors[i]);
       mat.emissiveIntensity = 0;
     }
+
+    onKeyUpdated?.(i, dep, mat.emissiveIntensity, nextHand);
   }
 
   if (pedalObjects[0]) pedalObjects[0].rotation.x = physics.unaCordaDepth * 0.22;

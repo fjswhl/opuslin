@@ -334,5 +334,58 @@ describe('steinwayStageRuntime', () => {
       // Clean up test materials
       for (const m of rig.keyMaterials) m?.dispose();
     });
+
+    it('invokes optional onKeyUpdated with depress, emissiveIntensity, and activeHand', () => {
+      const physics = new GrandPianoPhysics();
+      const keyObjects: Array<THREE.Object3D | null> = Array.from(
+        { length: NOTE_COUNT },
+        () => null,
+      );
+      const keyMaterials: Array<THREE.MeshStandardMaterial | null> = Array.from(
+        { length: NOTE_COUNT },
+        () => null,
+      );
+      const keyBaseColors = Array.from({ length: NOTE_COUNT }, () => new THREE.Color('#f7f4ec'));
+      const keyIsBlack = Array.from({ length: NOTE_COUNT }, () => false);
+
+      keyObjects[0] = new THREE.Object3D();
+      keyMaterials[0] = new THREE.MeshStandardMaterial({ color: keyBaseColors[0].clone() });
+      keyObjects[1] = new THREE.Object3D();
+      keyMaterials[1] = new THREE.MeshStandardMaterial({ color: keyBaseColors[1].clone() });
+
+      physics.keyDepress[0] = 0.5;
+      physics.strikeEnergy[0] = 0.4;
+      physics.handTag[0] = 2; // LH
+
+      physics.keyDepress[1] = 0;
+      physics.strikeEnergy[1] = 0;
+      physics.handTag[1] = 1; // Unlit -> activeHand should be 0
+
+      const calls: Array<[number, number, number, number]> = [];
+      updateKeysAndPedals(
+        physics,
+        {
+          keyObjects,
+          keyMaterials,
+          keyBaseColors,
+          keyIsBlack,
+          pedalObjects: [null, null, null],
+          onKeyUpdated: (index, dep, emissiveIntensity, activeHand) => {
+            calls.push([index, dep, emissiveIntensity, activeHand]);
+          },
+        },
+        GLB_GLOW,
+      );
+
+      expect(calls).toHaveLength(2);
+      expect(calls[0][0]).toBe(0);
+      expect(calls[0][1]).toBeCloseTo(0.5, 6);
+      expect(calls[0][2]).toBeCloseTo(0.5 * 0.78 + 0.4 * 0.22, 6);
+      expect(calls[0][3]).toBe(2);
+
+      expect(calls[1]).toEqual([1, 0, 0, 0]);
+
+      for (const m of keyMaterials) m?.dispose();
+    });
   });
 });
