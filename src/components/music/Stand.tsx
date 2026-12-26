@@ -1,5 +1,6 @@
 import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import {
+  AlertCircle,
   ArrowLeft,
   ArrowUp,
   ChevronLeft,
@@ -15,6 +16,7 @@ import {
   ZoomOut,
 } from 'lucide-react';
 import { followTimeline } from '../../engine/followScore';
+import { Alert, AlertDescription } from '../ui/alert';
 import { LoadingStatus } from '../ui/loading-status';
 import { compactScore, watchScoreWidth } from '../../engine/sheetLayout';
 import type { AudioStreamState, MidiInputStatus, ScoreFollowSession } from '../../engine/scoreFollow/client';
@@ -102,10 +104,13 @@ export default function Stand(props: Props) {
       <main id="stand-main" tabIndex={-1} className="stand-status">
         <h1>{t('谱架')}</h1>
         {failed ? (
-          <p role="alert">
-            {!request.id && direct ? t('请从原来的演奏重新打开谱架。') :
-              navigator.onLine ? t('这份谱暂时无法打开。') : t('本机尚未缓存这份乐谱，请联网打开一次。')}
-          </p>
+          <Alert variant="destructive">
+            <AlertCircle aria-hidden />
+            <AlertDescription>
+              {!request.id && direct ? t('请从原来的演奏重新打开谱架。') :
+                navigator.onLine ? t('这份谱暂时无法打开。') : t('本机尚未缓存这份乐谱，请联网打开一次。')}
+            </AlertDescription>
+          </Alert>
         ) : (
           <LoadingStatus>{t('正在打开谱架…')}</LoadingStatus>
         )}

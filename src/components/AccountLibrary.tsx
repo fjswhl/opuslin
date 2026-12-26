@@ -2,9 +2,10 @@ import { ConfirmAction, LibraryUsage, PolicyLinks, type Usage } from './AccountC
 import { Jacket, Vinyl } from './records/Artwork';
 import { message, errorText, display, type DisplayText, LocalizedError, t, getLocale, useLocale, type Locale } from '../i18n';
 import { useEffect, useRef, useState } from 'react';
-import { ArrowUpRight, BookOpen, Download, FileMusic, LibraryBig, Link2, LockKeyhole, LogOut, MoreHorizontal, Unlink, X } from 'lucide-react';
+import { AlertCircle, ArrowUpRight, BookOpen, Download, FileMusic, LibraryBig, Link2, LockKeyhole, LogOut, MoreHorizontal, Unlink, X } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { captureNotation, packNotation, unpackNotation, notationFromSource } from '../engine/savedNotation';
+import { Alert, AlertActions, AlertDescription } from './ui/alert';
 import { Button } from './ui/button';
 import { Card } from './ui/card';
 import { LoadingStatus } from './ui/loading-status';
@@ -111,7 +112,13 @@ export function AccountProvider({publishableKey, children, recovery}: {publishab
   };
   return <ClerkProvider publishableKey={publishableKey} localization={localization}
     routerPush={navigate} routerReplace={navigate} signInForceRedirectUrl={'/' + completed} signUpForceRedirectUrl={'/' + completed}>
-    <ClerkFailed><p role="alert">{t("请求未完成，请重试。")} {recovery}</p></ClerkFailed>
+    <ClerkFailed>
+      <Alert variant="destructive">
+        <AlertCircle aria-hidden />
+        <AlertDescription>{t("请求未完成，请重试。")}</AlertDescription>
+        {recovery && <AlertActions>{recovery}</AlertActions>}
+      </Alert>
+    </ClerkFailed>
     {children}
   </ClerkProvider>;
 }
@@ -170,7 +177,7 @@ function TrialCheck({finish}:TrialProps) {
 
 type SaveProps = {intent:Intent; finish:(saved:boolean, error?:DisplayText)=>void};
 export function SaveRequest({publishableKey,...props}: SaveProps & {publishableKey:string}) {
-  return <AccountProvider publishableKey={publishableKey} recovery={<button onClick={()=>props.finish(false)}>{t("关闭")}</button>}><SaveDraft {...props}/></AccountProvider>;
+  return <AccountProvider publishableKey={publishableKey} recovery={<Button variant="outline" size="sm" onClick={()=>props.finish(false)}>{t("关闭")}</Button>}><SaveDraft {...props}/></AccountProvider>;
 }
 
 function SaveDraft({intent,finish}:SaveProps) {
@@ -375,8 +382,20 @@ function PrivateLibrary({search,embedded}:{search:string;embedded:boolean}) {
       <header><h2 id="collection-title">{t("我的曲库")}</h2></header>
       <div className="seg collection-filters">{filters.map(f=><button key={f.key} aria-pressed={filter===f.key}
         aria-label={f.key==='takes'?t("仅看演奏"):f.label} onClick={()=>setFilter(f.key)}>{f.label}<span>{f.rows.length}</span></button>)}</div>
-      {status && <p className="profile-message" role="status">{display(status)}</p>}
-      {error && <p className="profile-message" role="alert">{display(error)} <button onClick={()=>void run(refresh)}>{t("重试")}</button></p>}
+      {status && (
+        <Alert variant="info" role="status" className="profile-message">
+          <AlertDescription>{display(status)}</AlertDescription>
+        </Alert>
+      )}
+      {error && (
+        <Alert variant="destructive" className="profile-message">
+          <AlertCircle aria-hidden />
+          <AlertDescription>{display(error)}</AlertDescription>
+          <AlertActions>
+            <Button variant="outline" size="sm" onClick={()=>void run(refresh)}>{t("重试")}</Button>
+          </AlertActions>
+        </Alert>
+      )}
       {busy && !items.length && <LoadingStatus>{t("正在打开曲库…")}</LoadingStatus>}
       <LiveStatus srOnly>{collectionAnnouncement}</LiveStatus>
       {!busy && !error && !visible.length && <div className="collection-empty" role="status"><LibraryBig size={30}/>

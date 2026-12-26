@@ -3,10 +3,12 @@ import { HarmonyLabels, useHarmonyLayout, type Harmony } from './HarmonyAnalysis
 import { readFollowScore } from '../engine/followScore';
 import { t, errorText, display, type DisplayText } from '../i18n';
 import { memo, useEffect, useMemo, useState, type ReactNode } from 'react';
-import { FileMusic, Table2, ZoomIn, ZoomOut } from 'lucide-react';
+import { AlertCircle, FileMusic, Table2, ZoomIn, ZoomOut } from 'lucide-react';
 import { useStudioStore, fmtTime } from '../store/useStudioStore';
+import { Alert, AlertActions, AlertDescription } from './ui/alert';
 import { Button } from './ui/button';
 import { Card } from './ui/card';
+import { LoadingStatus } from './ui/loading-status';
 import { Tooltip, TooltipContent, TooltipTrigger } from './ui/tooltip';
 
 const PRINT_INK_STYLE =
@@ -96,8 +98,14 @@ export function SheetMusicPanel({ harmony, degrees, tools }: { harmony?: Harmony
 
       {tab === 'sheet' ? (
         <div id="svgGallery">
-          {loading ? <p role="status" className="muted">{t("正在准备五线谱…")}</p> : sheetError ? (
-            <div role="alert">{display(sheetError)} <button onClick={() => setAttempt(n => n + 1)}>{t("重试排版")}</button></div>
+          {loading ? <LoadingStatus className="muted">{t("正在准备五线谱…")}</LoadingStatus> : sheetError ? (
+            <Alert variant="destructive">
+              <AlertCircle aria-hidden />
+              <AlertDescription>{display(sheetError)}</AlertDescription>
+              <AlertActions>
+                <Button variant="outline" size="sm" onClick={() => setAttempt(n => n + 1)}>{t("重试排版")}</Button>
+              </AlertActions>
+            </Alert>
           ) : svgPages.length === 0 ? (
             <p className="empty-row">{t("当前演奏暂无可显示的谱面。")}</p>
           ) : (
