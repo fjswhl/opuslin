@@ -858,7 +858,7 @@ export function decodeOpuslinV7Performance(
       cSum += clamp(pred12[off + 8], 0.03, 1.0);
       ucSum += clamp(pred12[off + 10], 0, 1);
       const nt = notes[i];
-      if (nt.notation?.[4] || nt.fermataRest || features128[fOff + 58] > 0.5 || features128[fOff + 51] < -0.1) {
+      if (nt.notation?.[4] || nt.fermataRest || features128[fOff + 58] > 0.5) {
         gHold[g] = 1;
       }
       if (
