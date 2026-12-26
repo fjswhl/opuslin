@@ -530,6 +530,8 @@
   "导入乐谱": "Importierte Partitur",
   "该 MIDI 文件中没有找到可用的钢琴音符（可能仅包含打击乐轨道或为空文件）。": "Keine spielbaren Klaviernoten gefunden. Das MIDI ist möglicherweise leer oder enthält nur Schlagzeugspuren.",
   "无效的 .mxl 压缩文件（未找到 ZIP 目录尾）。": "Ungültiges .mxl-Archiv: ZIP-Verzeichnis nicht gefunden.",
+  "无效的 .mxl 压缩文件（ZIP 结构损坏或越界）。": "Ungültiges .mxl-Archiv: beschädigte oder ungültige ZIP-Struktur.",
+  "压缩包 .mxl 超出安全限制（文件数量过多或解压后过大）。": "Dieses .mxl-Archiv überschreitet die Sicherheitsgrenzen (zu viele Einträge oder entpackte Größe zu groß).",
   "压缩包 .mxl 中未找到有效的 MusicXML 乐谱文件。": "In diesem .mxl-Archiv wurde keine gültige MusicXML-Partitur gefunden.",
   "MusicXML 文件解析失败，请检查 XML 格式是否完整。": "MusicXML konnte nicht gelesen werden. Bitte prüfe, ob die XML-Datei vollständig ist.",
   "MusicXML 导入": "MusicXML-Import",
