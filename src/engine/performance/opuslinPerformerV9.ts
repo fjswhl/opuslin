@@ -1601,74 +1601,120 @@ function getGraphEdgeScratchV9(L: number): Float32Array {
   return sharedGraphEdgeBufV9;
 }
 
-export async function runOpuslinV9SingleWindow(
-  job: OpuslinV9WindowJob,
-  run: Run,
-  onStep?: () => void,
+interface OpuslinV9WindowEncoderCache {
+  getActive: () => { flowCtx: Float32Array; mu: Float32Array } | null;
+  setActive: (flowCtx: Float32Array, mu: Float32Array) => void;
+  getUncondMu: () => Float32Array | null;
+  setUncond: (flowCtx: Float32Array, mu: Float32Array) => void;
+}
+
+interface OpuslinV9WindowRuntime {
+  zStyleTensor: Tensor;
+  zZeroTensor: Tensor | null;
+  cfgTensor: Tensor;
+  run: Run;
+  onStep?: () => void;
+  encoderCache?: OpuslinV9WindowEncoderCache;
+}
+
+async function executeOpuslinV9Window(
+  job: Omit<OpuslinV9WindowJob, 'zStyleArr'>,
+  runtime: OpuslinV9WindowRuntime,
 ): Promise<Float32Array> {
   const {
-    score, start, end, zStyleArr, effCfg, steps,
+    score, start, end, effCfg, steps,
     activeBarCtx, activeMacroPlan, uncondBarCtx, uncondMacroPlan,
     x0Slice, features, noteBarIdx, barFirstOcc, phraseId, gid, nBars,
   } = job;
+  const { zStyleTensor, zZeroTensor, cfgTensor, run, onStep, encoderCache } = runtime;
   const L = end - start;
-  const useCfg = Math.abs(effCfg - 1.0) > 1e-3 && Boolean(uncondBarCtx && uncondMacroPlan);
+  const useCfg = Math.abs(effCfg - 1.0) > 1e-3 && Boolean(zZeroTensor && uncondBarCtx && uncondMacroPlan);
   const ts = steps === 4 ? OPUSLIN_V9_TS4 : OPUSLIN_V9_TS2;
 
   const { winPhraseIdx, phrasePoolW, nPhrases } = buildWindowPhraseInputsV7(phraseId, start, end);
   const { cos, sin } = buildDualBand2DRoPEV9(score.notes, features, start, end);
   const edges = buildMusicalGraphEdgesV9(gid, features, noteBarIdx, winPhraseIdx, start, end, getGraphEdgeScratchV9(L));
 
-  const zStyleTensor = float(zStyleArr, [1, OPUSLIN_V9_STYLE_DIM]);
-  const zZeroTensor = useCfg ? float(new Float32Array(OPUSLIN_V9_STYLE_DIM), [1, OPUSLIN_V9_STYLE_DIM]) : null;
-  const cfgTensor = float([effCfg], [1]);
   const rcTensor = float(cos, [1, 1, L, 16]);
   const rsTensor = float(sin, [1, 1, L, 16]);
   const geTensor = float(edges, [1, OPUSLIN_V9_NUM_EDGES, L, L]);
-  const featTensor = float(
-    features.subarray(start * OPUSLIN_V9_FEATURE_DIM, end * OPUSLIN_V9_FEATURE_DIM),
-    [1, L, OPUSLIN_V9_FEATURE_DIM],
-  );
-  const pwTensor = float(phrasePoolW, [1, nPhrases, L]);
-  const wpTensor = ints(Array.from(winPhraseIdx), [1, L]);
 
   try {
-    const nmArr = gatherWindowNoteMacroV7(activeBarCtx, activeMacroPlan, noteBarIdx, barFirstOcc, start, end, nBars);
-    const nmTensor = float(nmArr, [1, L, OPUSLIN_V9_MACRO_COND_DIM]);
-    const encOut = await run('encoder', {
-      features: featTensor,
-      note_macro: nmTensor,
-      phrase_pool_w: pwTensor,
-      win_phrase_idx: wpTensor,
-      z_style: zStyleTensor,
-      rope_cos: rcTensor,
-      rope_sin: rsTensor,
-      graph_edges: geTensor,
-    });
-    nmTensor.dispose();
-    const flowCtxArr = values(encOut.flow_ctx).slice();
-    const muCond = values(encOut.mu).slice();
-    encOut.flow_ctx.dispose();
-    encOut.mu.dispose();
+    const cachedActive = encoderCache?.getActive() ?? null;
+    const cachedUncondMu = useCfg ? (encoderCache?.getUncondMu() ?? null) : null;
+    const needActiveEnc = !cachedActive;
+    const needUncondEnc = useCfg && !cachedUncondMu;
+
+    let flowCtxArr: Float32Array;
+    let muCond: Float32Array;
+    let muU: Float32Array | null = cachedUncondMu;
+
+    if (needActiveEnc || needUncondEnc) {
+      const featTensor = float(
+        features.subarray(start * OPUSLIN_V9_FEATURE_DIM, end * OPUSLIN_V9_FEATURE_DIM),
+        [1, L, OPUSLIN_V9_FEATURE_DIM],
+      );
+      const pwTensor = float(phrasePoolW, [1, nPhrases, L]);
+      const wpTensor = ints(Array.from(winPhraseIdx), [1, L]);
+
+      const runEncoderPass = async (
+        barCtx: Float32Array,
+        macroPlan: Float32Array,
+        zTensor: Tensor,
+      ): Promise<{ flowCtx: Float32Array; mu: Float32Array }> => {
+        const nmArr = gatherWindowNoteMacroV7(barCtx, macroPlan, noteBarIdx, barFirstOcc, start, end, nBars);
+        const nmTensor = float(nmArr, [1, L, OPUSLIN_V9_MACRO_COND_DIM]);
+        let encOut: Awaited<ReturnType<Run>> | null = null;
+        try {
+          encOut = await run('encoder', {
+            features: featTensor,
+            note_macro: nmTensor,
+            phrase_pool_w: pwTensor,
+            win_phrase_idx: wpTensor,
+            z_style: zTensor,
+            rope_cos: rcTensor,
+            rope_sin: rsTensor,
+            graph_edges: geTensor,
+          });
+          return {
+            flowCtx: values(encOut.flow_ctx).slice(),
+            mu: values(encOut.mu).slice(),
+          };
+        } finally {
+          nmTensor.dispose();
+          encOut?.flow_ctx?.dispose();
+          encOut?.mu?.dispose();
+        }
+      };
+
+      try {
+        if (needActiveEnc) {
+          const activeEnc = await runEncoderPass(activeBarCtx, activeMacroPlan, zStyleTensor);
+          flowCtxArr = activeEnc.flowCtx;
+          muCond = activeEnc.mu;
+          encoderCache?.setActive(flowCtxArr, muCond);
+        } else {
+          flowCtxArr = cachedActive.flowCtx;
+          muCond = cachedActive.mu;
+        }
+
+        if (needUncondEnc && zZeroTensor && uncondBarCtx && uncondMacroPlan) {
+          const uncondEnc = await runEncoderPass(uncondBarCtx, uncondMacroPlan, zZeroTensor);
+          muU = uncondEnc.mu;
+          encoderCache?.setUncond(uncondEnc.flowCtx, uncondEnc.mu);
+        }
+      } finally {
+        featTensor.dispose();
+        pwTensor.dispose();
+        wpTensor.dispose();
+      }
+    } else {
+      flowCtxArr = cachedActive.flowCtx;
+      muCond = cachedActive.mu;
+    }
 
     let muFinal = muCond;
-    if (useCfg && zZeroTensor && uncondBarCtx && uncondMacroPlan) {
-      const nmU = gatherWindowNoteMacroV7(uncondBarCtx, uncondMacroPlan, noteBarIdx, barFirstOcc, start, end, nBars);
-      const nmUTensor = float(nmU, [1, L, OPUSLIN_V9_MACRO_COND_DIM]);
-      const encOutU = await run('encoder', {
-        features: featTensor,
-        note_macro: nmUTensor,
-        phrase_pool_w: pwTensor,
-        win_phrase_idx: wpTensor,
-        z_style: zZeroTensor,
-        rope_cos: rcTensor,
-        rope_sin: rsTensor,
-        graph_edges: geTensor,
-      });
-      nmUTensor.dispose();
-      const muU = values(encOutU.mu).slice();
-      encOutU.flow_ctx.dispose();
-      encOutU.mu.dispose();
+    if (useCfg && muU) {
       const priorCfg = Math.min(1.0 + 0.55 * (effCfg - 1.0), 1.45);
       muFinal = new Float32Array(muCond.length);
       for (let i = 0; i < muCond.length; i++) muFinal[i] = muU[i] + priorCfg * (muCond[i] - muU[i]);
@@ -1684,26 +1730,30 @@ export async function runOpuslinV9SingleWindow(
         const xTensor = float(x, [1, L, OPUSLIN_V9_TARGET_DIM]);
         const tTensor = float([ts[sIdx]], [1]);
         const hasPrevTensor = float([sIdx > 0 ? 1.0 : 0.0], [1]);
-        const fOut = await run('flow', {
-          x_t: xTensor,
-          t: tTensor,
-          flow_ctx: fctxTensor,
-          z_style: zStyleTensor,
-          rope_cos: rcTensor,
-          rope_sin: rsTensor,
-          graph_edges: geTensor,
-          cfg_scale: cfgTensor,
-          h_prev: hPrevTensor,
-          has_prev: hasPrevTensor,
-        });
-        const vArr = values(fOut.v);
-        for (let i = 0; i < x.length; i++) x[i] += dt * vArr[i];
-        xTensor.dispose();
-        tTensor.dispose();
-        hasPrevTensor.dispose();
-        fOut.v.dispose();
-        hPrevTensor.dispose();
-        hPrevTensor = fOut.h_next;
+        let fOut: Awaited<ReturnType<Run>> | null = null;
+        try {
+          fOut = await run('flow', {
+            x_t: xTensor,
+            t: tTensor,
+            flow_ctx: fctxTensor,
+            z_style: zStyleTensor,
+            rope_cos: rcTensor,
+            rope_sin: rsTensor,
+            graph_edges: geTensor,
+            cfg_scale: cfgTensor,
+            h_prev: hPrevTensor,
+            has_prev: hasPrevTensor,
+          });
+          const vArr = values(fOut.v);
+          for (let i = 0; i < x.length; i++) x[i] += dt * vArr[i];
+          hPrevTensor.dispose();
+          hPrevTensor = fOut.h_next;
+        } finally {
+          xTensor.dispose();
+          tTensor.dispose();
+          hasPrevTensor.dispose();
+          fOut?.v?.dispose();
+        }
         onStep?.();
       }
     } finally {
@@ -1713,12 +1763,31 @@ export async function runOpuslinV9SingleWindow(
 
     return clampPred12V9(muFinal, x, L);
   } finally {
-    featTensor.dispose();
-    pwTensor.dispose();
-    wpTensor.dispose();
     rcTensor.dispose();
     rsTensor.dispose();
     geTensor.dispose();
+  }
+}
+
+export async function runOpuslinV9SingleWindow(
+  job: OpuslinV9WindowJob,
+  run: Run,
+  onStep?: () => void,
+): Promise<Float32Array> {
+  const useCfg = Math.abs(job.effCfg - 1.0) > 1e-3 && Boolean(job.uncondBarCtx && job.uncondMacroPlan);
+  const zStyleTensor = float(job.zStyleArr, [1, OPUSLIN_V9_STYLE_DIM]);
+  const zZeroTensor = useCfg ? float(new Float32Array(OPUSLIN_V9_STYLE_DIM), [1, OPUSLIN_V9_STYLE_DIM]) : null;
+  const cfgTensor = float([job.effCfg], [1]);
+
+  try {
+    return await executeOpuslinV9Window(job, {
+      zStyleTensor,
+      zZeroTensor,
+      cfgTensor,
+      run,
+      onStep,
+    });
+  } finally {
     zStyleTensor.dispose();
     if (zZeroTensor) zZeroTensor.dispose();
     cfgTensor.dispose();
@@ -1742,7 +1811,6 @@ export async function opuslinPerformerV9(
   const useCfg = isStyled && Math.abs(effCfg - 1.0) > 1e-3;
   const steps: 2 | 4 = (options.steps ?? 2) >= 4 ? 4 : 2;
   const temp = options.temperature ?? OPUSLIN_V9_DEFAULT_TEMP;
-  const ts = steps === 4 ? OPUSLIN_V9_TS4 : OPUSLIN_V9_TS2;
 
   const styledKey = isStyled ? (options.zStyle ? Array.from(options.zStyle.slice(0, 6)).join(',') : String(styleId)) : '';
   const cache = getOrBuildScoreV9Cache(score, styledKey);
@@ -1869,144 +1937,59 @@ export async function opuslinPerformerV9(
       }
     };
 
-    const runPrimaryWindow = async (wIdx: number): Promise<Float32Array> => {
+    const runPrimaryWindow = (wIdx: number): Promise<Float32Array> => {
       const [start, end] = windows[wIdx];
-      const L = end - start;
-      const { winPhraseIdx, phrasePoolW, nPhrases } = buildWindowPhraseInputsV7(phraseId, start, end);
-      const { cos, sin } = buildDualBand2DRoPEV9(score.notes, features, start, end);
-      const edges = buildMusicalGraphEdgesV9(gid, features, noteBarIdx, winPhraseIdx, start, end, getGraphEdgeScratchV9(L));
-
-      const rcTensor = float(cos, [1, 1, L, 16]);
-      const rsTensor = float(sin, [1, 1, L, 16]);
-      const geTensor = float(edges, [1, OPUSLIN_V9_NUM_EDGES, L, L]);
-
-      let flowCtxArr: Float32Array;
-      let muCond: Float32Array;
-
-      const needActiveEnc = isStyled
-        ? !(cache.styledFlowCtx[wIdx] && cache.styledMu[wIdx])
-        : !(cache.uncondFlowCtx[wIdx] && cache.uncondMu[wIdx]);
-      const needUncondEnc = useCfg && !cache.uncondMu[wIdx];
-
-      if (needActiveEnc || needUncondEnc) {
-        const featTensor = float(
-          features.subarray(start * OPUSLIN_V9_FEATURE_DIM, end * OPUSLIN_V9_FEATURE_DIM),
-          [1, L, OPUSLIN_V9_FEATURE_DIM],
-        );
-        const pwTensor = float(phrasePoolW, [1, nPhrases, L]);
-        const wpTensor = ints(Array.from(winPhraseIdx), [1, L]);
-
-        if (needActiveEnc) {
-          const nmArr = gatherWindowNoteMacroV7(activeBarCtx, activeMacroPlan, noteBarIdx, barFirstOcc, start, end, nBars);
-          const nmTensor = float(nmArr, [1, L, OPUSLIN_V9_MACRO_COND_DIM]);
-          const encOut = await run('encoder', {
-            features: featTensor,
-            note_macro: nmTensor,
-            phrase_pool_w: pwTensor,
-            win_phrase_idx: wpTensor,
-            z_style: zStyleTensor,
-            rope_cos: rcTensor,
-            rope_sin: rsTensor,
-            graph_edges: geTensor,
-          });
-          nmTensor.dispose();
-          flowCtxArr = values(encOut.flow_ctx).slice();
-          muCond = values(encOut.mu).slice();
-          encOut.flow_ctx.dispose();
-          encOut.mu.dispose();
-          if (!isStyled) {
-            cache.uncondFlowCtx[wIdx] = flowCtxArr;
-            cache.uncondMu[wIdx] = muCond;
-          } else {
-            cache.styledFlowCtx[wIdx] = flowCtxArr;
-            cache.styledMu[wIdx] = muCond;
-          }
-        } else {
-          flowCtxArr = isStyled ? cache.styledFlowCtx[wIdx]! : cache.uncondFlowCtx[wIdx]!;
-          muCond = isStyled ? cache.styledMu[wIdx]! : cache.uncondMu[wIdx]!;
-        }
-
-        if (needUncondEnc && zZeroTensor) {
-          const nmU = gatherWindowNoteMacroV7(cache.uncondBarCtx!, cache.uncondMacroPlan!, noteBarIdx, barFirstOcc, start, end, nBars);
-          const nmUTensor = float(nmU, [1, L, OPUSLIN_V9_MACRO_COND_DIM]);
-          const encOutU = await run('encoder', {
-            features: featTensor,
-            note_macro: nmUTensor,
-            phrase_pool_w: pwTensor,
-            win_phrase_idx: wpTensor,
-            z_style: zZeroTensor,
-            rope_cos: rcTensor,
-            rope_sin: rsTensor,
-            graph_edges: geTensor,
-          });
-          nmUTensor.dispose();
-          cache.uncondFlowCtx[wIdx] = values(encOutU.flow_ctx).slice();
-          cache.uncondMu[wIdx] = values(encOutU.mu).slice();
-          encOutU.flow_ctx.dispose();
-          encOutU.mu.dispose();
-        }
-        featTensor.dispose();
-        pwTensor.dispose();
-        wpTensor.dispose();
-      } else {
-        flowCtxArr = isStyled ? cache.styledFlowCtx[wIdx]! : cache.uncondFlowCtx[wIdx]!;
-        muCond = isStyled ? cache.styledMu[wIdx]! : cache.uncondMu[wIdx]!;
-      }
-
-      let muFinal = muCond;
-      if (useCfg && cache.uncondMu[wIdx]) {
-        const muU = cache.uncondMu[wIdx]!;
-        const priorCfg = Math.min(1.0 + 0.55 * (effCfg - 1.0), 1.45);
-        muFinal = new Float32Array(muCond.length);
-        for (let i = 0; i < muCond.length; i++) muFinal[i] = muU[i] + priorCfg * (muCond[i] - muU[i]);
-      }
-
-      doneWork++;
-      progress(doneWork, totalWork);
-
-      const x = x0Piece.subarray(start * OPUSLIN_V9_TARGET_DIM, end * OPUSLIN_V9_TARGET_DIM).slice();
-      const fctxTensor = float(flowCtxArr, [1, L, OPUSLIN_V9_ENC_DIM]);
-      let hPrevTensor: Tensor = float(new Float32Array(L * OPUSLIN_V9_ENC_DIM), [1, L, OPUSLIN_V9_ENC_DIM]);
-
-      try {
-        for (let sIdx = 0; sIdx < steps; sIdx++) {
-          const dt = ts[sIdx + 1] - ts[sIdx];
-          const xTensor = float(x, [1, L, OPUSLIN_V9_TARGET_DIM]);
-          const tTensor = float([ts[sIdx]], [1]);
-          const hasPrevTensor = float([sIdx > 0 ? 1.0 : 0.0], [1]);
-          const fOut = await run('flow', {
-            x_t: xTensor,
-            t: tTensor,
-            flow_ctx: fctxTensor,
-            z_style: zStyleTensor,
-            rope_cos: rcTensor,
-            rope_sin: rsTensor,
-            graph_edges: geTensor,
-            cfg_scale: cfgTensor,
-            h_prev: hPrevTensor,
-            has_prev: hasPrevTensor,
-          });
-          const vArr = values(fOut.v);
-          for (let i = 0; i < x.length; i++) x[i] += dt * vArr[i];
-          xTensor.dispose();
-          tTensor.dispose();
-          hasPrevTensor.dispose();
-          fOut.v.dispose();
-          hPrevTensor.dispose();
-          hPrevTensor = fOut.h_next;
-          doneWork++;
-          progress(doneWork, totalWork);
-        }
-      } finally {
-        hPrevTensor.dispose();
-        fctxTensor.dispose();
-      }
-
-      rcTensor.dispose();
-      rsTensor.dispose();
-      geTensor.dispose();
-
-      return clampPred12V9(muFinal, x, L);
+      return executeOpuslinV9Window(
+        {
+          score,
+          start,
+          end,
+          effCfg,
+          steps,
+          activeBarCtx,
+          activeMacroPlan,
+          uncondBarCtx: useCfg ? cache.uncondBarCtx : null,
+          uncondMacroPlan: useCfg ? cache.uncondMacroPlan : null,
+          x0Slice: x0Piece.subarray(start * OPUSLIN_V9_TARGET_DIM, end * OPUSLIN_V9_TARGET_DIM),
+          features,
+          noteBarIdx,
+          barFirstOcc,
+          phraseId,
+          gid,
+          nBars,
+        },
+        {
+          zStyleTensor,
+          zZeroTensor,
+          cfgTensor,
+          run,
+          onStep: () => {
+            doneWork++;
+            progress(doneWork, totalWork);
+          },
+          encoderCache: {
+            getActive: () => {
+              const flowCtx = isStyled ? cache.styledFlowCtx[wIdx] : cache.uncondFlowCtx[wIdx];
+              const mu = isStyled ? cache.styledMu[wIdx] : cache.uncondMu[wIdx];
+              return flowCtx && mu ? { flowCtx, mu } : null;
+            },
+            setActive: (flowCtx, mu) => {
+              if (!isStyled) {
+                cache.uncondFlowCtx[wIdx] = flowCtx;
+                cache.uncondMu[wIdx] = mu;
+              } else {
+                cache.styledFlowCtx[wIdx] = flowCtx;
+                cache.styledMu[wIdx] = mu;
+              }
+            },
+            getUncondMu: () => cache.uncondMu[wIdx],
+            setUncond: (flowCtx, mu) => {
+              cache.uncondFlowCtx[wIdx] = flowCtx;
+              cache.uncondMu[wIdx] = mu;
+            },
+          },
+        },
+      );
     };
 
     if (!helperPorts.length) {

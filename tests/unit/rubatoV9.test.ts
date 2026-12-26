@@ -1,5 +1,5 @@
 import { existsSync, readFileSync } from 'node:fs';
-import { describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   buildBarFormEdgesV9,
   buildMusicalGraphEdgesV9,
@@ -7,14 +7,76 @@ import {
   decodeOpuslinV9Performance,
   extractOpuslinV9Features,
   OPUSLIN_V9_BAR_FEATURE_DIM,
+  OPUSLIN_V9_BAR_TARGET_DIM,
+  OPUSLIN_V9_ENC_DIM,
   OPUSLIN_V9_FEATURE_DIM,
+  OPUSLIN_V9_MACRO_DIM,
   OPUSLIN_V9_NUM_BAR_EDGES,
   OPUSLIN_V9_NUM_EDGES,
+  OPUSLIN_V9_STYLE_DIM,
   OPUSLIN_V9_TARGET_DIM,
+  OPUSLIN_V9_TS2,
+  OPUSLIN_V9_TS4,
+  opuslinPerformerV9,
+  runOpuslinV9SingleWindow,
   trackPolyphonicVoicesV9,
 } from '../../src/engine/performance/opuslinPerformerV9';
+import type { Run, Tensor } from '../../src/engine/performance/runtime';
 import { NeuralOrnamentEngineV6, realizeOrnamentNeuralV6, type OrnamentNetV6Json } from '../../src/engine/performance/ornamentNetV6';
 import type { InputNote, ModelScore } from '../../src/engine/performance/types';
+
+interface TrackedTensor {
+  type: 'float32' | 'int64';
+  data: Float32Array | BigInt64Array;
+  dims: number[];
+  disposed: boolean;
+  disposeCount: number;
+  dispose: () => void;
+}
+
+const tensorTracker = vi.hoisted(() => {
+  const live = new Set<TrackedTensor>();
+  const allocated: TrackedTensor[] = [];
+  const create = (
+    type: 'float32' | 'int64',
+    data: Float32Array | BigInt64Array,
+    dims: number[],
+  ): TrackedTensor => {
+    const t: TrackedTensor = {
+      type,
+      data,
+      dims: [...dims],
+      disposed: false,
+      disposeCount: 0,
+      dispose() {
+        t.disposed = true;
+        t.disposeCount++;
+        live.delete(t);
+      },
+    };
+    live.add(t);
+    allocated.push(t);
+    return t;
+  };
+  return {
+    live,
+    allocated,
+    createFloat: (data: Float32Array | number[], dims: number[]) =>
+      create('float32', data instanceof Float32Array ? data : Float32Array.from(data), dims),
+    createInt64: (data: number[], dims: number[]) =>
+      create('int64', BigInt64Array.from(data, BigInt), dims),
+    reset() {
+      live.clear();
+      allocated.length = 0;
+    },
+  };
+});
+
+vi.mock('../../src/engine/performance/runtime', () => ({
+  float: (data: Float32Array | number[], dims: number[]) => tensorTracker.createFloat(data, dims),
+  ints: (data: number[], dims: number[]) => tensorTracker.createInt64(data, dims),
+  values: (t: Tensor) => t.data as Float32Array,
+}));
 
 function makePolyphonicScore(): ModelScore {
   const notes: InputNote[] = [];
@@ -295,5 +357,413 @@ describe('OpuslinRubato v9 4-voice polyphony, form graph & ornament context', ()
       return s;
     });
     expect(ngeSums).toEqual(ref.nge_sums);
+  });
+});
+
+function makeSmallScoreV9(composer: string, bars = 4): ModelScore {
+  const notes: InputNote[] = [];
+  for (let bar = 0; bar < bars; bar++) {
+    for (let beat = 0; beat < 2; beat++) {
+      const q = bar * 4 + beat * 2;
+      notes.push({
+        p: 60 + ((bar * 2 + beat) % 12),
+        s: q * 0.5,
+        d: 0.9,
+        v: 72,
+        quarter: q,
+        length: 1.8,
+        voice: 0,
+        divisions: 4,
+        bar,
+        barStart: bar * 4,
+        numerator: 4,
+        denominator: 4,
+        bpm: 120,
+        tempoStart: 0,
+        notation: [0, 0, 0, 0, 0, 0, 0, 0, 0],
+        slurBeam: [0, 1, 0, 0, 0, 0],
+        dynamic: 0.5,
+        dynamicStart: 0,
+      });
+    }
+  }
+  return { notes, pedals: [], composer };
+}
+
+interface MockRunStats {
+  macroCalls: number;
+  encoderCalls: number;
+  flowCalls: Array<{
+    t: number;
+    hasPrev: number;
+    hPrevFirst: number;
+    cfgScale: number;
+    encoderInputsDisposedBeforeFlow: boolean;
+  }>;
+}
+
+function createMockV9Run(opts: {
+  failOnEncoderCall?: number;
+  failOnFlowCall?: number;
+  errorMessage?: string;
+} = {}): { run: Run; stats: MockRunStats } {
+  const stats: MockRunStats = { macroCalls: 0, encoderCalls: 0, flowCalls: [] };
+  let lastEncoderInputTensors: TrackedTensor[] = [];
+
+  const run: Run = async (name, feeds) => {
+    if (name === 'macro') {
+      stats.macroCalls++;
+      const nBars = feeds.bar_features.dims[1];
+      const z0 = (feeds.z_style.data as Float32Array)[0] ?? 0;
+      const barCtx = new Float32Array(nBars * OPUSLIN_V9_MACRO_DIM).fill(0.1 + 0.05 * z0);
+      const macroPlan = new Float32Array(nBars * OPUSLIN_V9_BAR_TARGET_DIM).fill(0.02 + 0.01 * z0);
+      return {
+        bar_ctx: tensorTracker.createFloat(barCtx, [1, nBars, OPUSLIN_V9_MACRO_DIM]),
+        macro_plan: tensorTracker.createFloat(macroPlan, [1, nBars, OPUSLIN_V9_BAR_TARGET_DIM]),
+        global_tempo_bias: tensorTracker.createFloat([0.05 * z0], [1]),
+      } as unknown as Awaited<ReturnType<Run>>;
+    }
+
+    if (name === 'encoder') {
+      stats.encoderCalls++;
+      lastEncoderInputTensors = [
+        feeds.features as unknown as TrackedTensor,
+        feeds.phrase_pool_w as unknown as TrackedTensor,
+        feeds.win_phrase_idx as unknown as TrackedTensor,
+      ];
+      if (opts.failOnEncoderCall === stats.encoderCalls) {
+        throw new Error(opts.errorMessage ?? `encoder failed on call ${stats.encoderCalls}`);
+      }
+      const L = feeds.features.dims[1];
+      const z = feeds.z_style.data as Float32Array;
+      const isZeroZ = z.every((v) => v === 0);
+      const nm0 = (feeds.note_macro.data as Float32Array)[0] ?? 0;
+      const flowCtx = new Float32Array(L * OPUSLIN_V9_ENC_DIM);
+      const mu = new Float32Array(L * OPUSLIN_V9_TARGET_DIM);
+      for (let i = 0; i < L * OPUSLIN_V9_ENC_DIM; i++) {
+        flowCtx[i] = (isZeroZ ? 0.1 : 0.35) + nm0 * 0.1;
+      }
+      for (let i = 0; i < L * OPUSLIN_V9_TARGET_DIM; i++) {
+        const ch = i % OPUSLIN_V9_TARGET_DIM;
+        mu[i] = (isZeroZ ? 0.08 : 0.28) + ch * 0.01 + nm0 * 0.05;
+      }
+      return {
+        flow_ctx: tensorTracker.createFloat(flowCtx, [1, L, OPUSLIN_V9_ENC_DIM]),
+        mu: tensorTracker.createFloat(mu, [1, L, OPUSLIN_V9_TARGET_DIM]),
+      } as unknown as Awaited<ReturnType<Run>>;
+    }
+
+    if (name === 'flow') {
+      const flowCallIdx = stats.flowCalls.length + 1;
+      const L = feeds.x_t.dims[1];
+      const tVal = (feeds.t.data as Float32Array)[0];
+      const hasPrev = (feeds.has_prev.data as Float32Array)[0];
+      const hPrevFirst = (feeds.h_prev.data as Float32Array)[0];
+      const cfgScale = (feeds.cfg_scale.data as Float32Array)[0];
+      const encoderInputsDisposedBeforeFlow = lastEncoderInputTensors.every((tensor) => tensor.disposed);
+      stats.flowCalls.push({ t: tVal, hasPrev, hPrevFirst, cfgScale, encoderInputsDisposedBeforeFlow });
+
+      if (opts.failOnFlowCall === flowCallIdx) {
+        throw new Error(opts.errorMessage ?? `flow failed on call ${flowCallIdx}`);
+      }
+
+      const fctx0 = (feeds.flow_ctx.data as Float32Array)[0];
+      const v = new Float32Array(L * OPUSLIN_V9_TARGET_DIM);
+      for (let i = 0; i < v.length; i++) {
+        v[i] = 0.04 + 0.02 * fctx0 + 0.01 * hasPrev + 0.005 * hPrevFirst;
+      }
+      const hNext = new Float32Array(L * OPUSLIN_V9_ENC_DIM).fill(flowCallIdx * 0.25);
+      return {
+        v: tensorTracker.createFloat(v, [1, L, OPUSLIN_V9_TARGET_DIM]),
+        h_next: tensorTracker.createFloat(hNext, [1, L, OPUSLIN_V9_ENC_DIM]),
+      } as unknown as Awaited<ReturnType<Run>>;
+    }
+
+    throw new Error(`Unexpected graph: ${name}`);
+  };
+
+  return { run, stats };
+}
+
+describe('OpuslinRubato v9 shared single-window inference helper', () => {
+  beforeEach(() => {
+    tensorTracker.reset();
+  });
+
+  it('runs 2-step and 4-step single-window inference, chains h_prev, disposes encoder tensors before flow, and leaks zero tensors', async () => {
+    const score = makeSmallScoreV9('Single Window Basic', 4);
+    const ext = extractOpuslinV9Features(score);
+    const L = score.notes.length;
+    const x0Slice = new Float32Array(L * OPUSLIN_V9_TARGET_DIM).fill(0.05);
+    const activeBarCtx = new Float32Array(ext.nBars * OPUSLIN_V9_MACRO_DIM).fill(0.1);
+    const activeMacroPlan = new Float32Array(ext.nBars * OPUSLIN_V9_BAR_TARGET_DIM).fill(0.02);
+
+    for (const steps of [2, 4] as const) {
+      tensorTracker.reset();
+      const { run, stats } = createMockV9Run();
+      let stepCount = 0;
+
+      const pred = await runOpuslinV9SingleWindow(
+        {
+          score,
+          start: 0,
+          end: L,
+          zStyleArr: new Float32Array(OPUSLIN_V9_STYLE_DIM),
+          effCfg: 1.0,
+          steps,
+          activeBarCtx,
+          activeMacroPlan,
+          uncondBarCtx: null,
+          uncondMacroPlan: null,
+          x0Slice,
+          features: ext.features,
+          noteBarIdx: ext.noteBarIdx,
+          barFirstOcc: ext.barFirstOcc,
+          phraseId: ext.phraseId,
+          gid: ext.gid,
+          nBars: ext.nBars,
+        },
+        run,
+        () => { stepCount++; },
+      );
+
+      expect(pred.length).toBe(L * OPUSLIN_V9_TARGET_DIM);
+      expect(pred.every(Number.isFinite)).toBe(true);
+      expect(stats.encoderCalls).toBe(1);
+      expect(stepCount).toBe(1 + steps);
+      const expectedTs = steps === 4 ? OPUSLIN_V9_TS4 : OPUSLIN_V9_TS2;
+      expect(stats.flowCalls.map((c) => c.t)).toEqual(expectedTs.slice(0, steps).map(Math.fround));
+      expect(stats.flowCalls.map((c) => c.hasPrev)).toEqual(
+        Array.from({ length: steps }, (_, i) => (i > 0 ? 1 : 0)),
+      );
+      expect(stats.flowCalls[0].hPrevFirst).toBe(0);
+      expect(stats.flowCalls[1].hPrevFirst).toBeCloseTo(0.25, 6);
+      expect(stats.flowCalls.every((c) => c.encoderInputsDisposedBeforeFlow)).toBe(true);
+      expect(tensorTracker.live.size).toBe(0);
+    }
+  });
+
+  it('produces identical outputs between runOpuslinV9SingleWindow and opuslinPerformerV9 with CFG blending and exact progress counts', async () => {
+    const score = makeSmallScoreV9('Primary vs Helper Parity', 4);
+    const ext = extractOpuslinV9Features(score);
+    const L = score.notes.length;
+    const zStyle = new Float32Array(OPUSLIN_V9_STYLE_DIM);
+    zStyle[0] = 0.8;
+    const effCfg = 1.6;
+    const temp = 0.25;
+    const constNormal = () => 0.4;
+
+    const primaryRun = createMockV9Run();
+    const progressEvents: Array<[number, number]> = [];
+    const primaryResult = await opuslinPerformerV9(
+      score,
+      primaryRun.run,
+      constNormal,
+      (done, total) => progressEvents.push([done, total]),
+      { zStyle, cfgScale: effCfg, temperature: temp, steps: 2 },
+    );
+
+    expect(primaryRun.stats.macroCalls).toBe(2);
+    expect(primaryRun.stats.encoderCalls).toBe(2);
+    expect(primaryRun.stats.flowCalls.length).toBe(2);
+    expect(primaryRun.stats.flowCalls.every((c) => c.encoderInputsDisposedBeforeFlow)).toBe(true);
+    expect(progressEvents).toEqual([
+      [1, 4],
+      [2, 4],
+      [3, 4],
+      [4, 4],
+    ]);
+    expect(tensorTracker.live.size).toBe(0);
+
+    // Run helper single-window path with identical macro/noise inputs and verify bit-exact parity
+    const helperRun = createMockV9Run();
+    const activeBarCtx = new Float32Array(ext.nBars * OPUSLIN_V9_MACRO_DIM).fill(0.1 + 0.05 * zStyle[0]);
+    const activeMacroPlan = new Float32Array(ext.nBars * OPUSLIN_V9_BAR_TARGET_DIM).fill(0.02 + 0.01 * zStyle[0]);
+    const uncondBarCtx = new Float32Array(ext.nBars * OPUSLIN_V9_MACRO_DIM).fill(0.1);
+    const uncondMacroPlan = new Float32Array(ext.nBars * OPUSLIN_V9_BAR_TARGET_DIM).fill(0.02);
+    const x0Slice = new Float32Array(L * OPUSLIN_V9_TARGET_DIM).fill(0.4 * temp);
+
+    const helperPred = await runOpuslinV9SingleWindow(
+      {
+        score,
+        start: 0,
+        end: L,
+        zStyleArr: zStyle,
+        effCfg,
+        steps: 2,
+        activeBarCtx,
+        activeMacroPlan,
+        uncondBarCtx,
+        uncondMacroPlan,
+        x0Slice,
+        features: ext.features,
+        noteBarIdx: ext.noteBarIdx,
+        barFirstOcc: ext.barFirstOcc,
+        phraseId: ext.phraseId,
+        gid: ext.gid,
+        nBars: ext.nBars,
+      },
+      helperRun.run,
+    );
+
+    expect(Array.from(primaryResult._pred12!)).toEqual(Array.from(helperPred));
+    expect(tensorTracker.live.size).toBe(0);
+
+    // Verify priorCfg blending actually shifts output relative to effCfg = 1.0
+    const noCfgRun = createMockV9Run();
+    const noCfgPred = await runOpuslinV9SingleWindow(
+      {
+        score,
+        start: 0,
+        end: L,
+        zStyleArr: zStyle,
+        effCfg: 1.0,
+        steps: 2,
+        activeBarCtx,
+        activeMacroPlan,
+        uncondBarCtx,
+        uncondMacroPlan,
+        x0Slice,
+        features: ext.features,
+        noteBarIdx: ext.noteBarIdx,
+        barFirstOcc: ext.barFirstOcc,
+        phraseId: ext.phraseId,
+        gid: ext.gid,
+        nBars: ext.nBars,
+      },
+      noCfgRun.run,
+    );
+    expect(helperPred[0]).toBeGreaterThan(noCfgPred[0]);
+    expect(tensorTracker.live.size).toBe(0);
+  });
+
+  it('skips encoder execution and encoder tensor allocation on ScoreV9Cache hits and partial hits with identical outputs', async () => {
+    const score = makeSmallScoreV9('Cache Hit Verification', 4);
+    const zStyle = new Float32Array(OPUSLIN_V9_STYLE_DIM);
+    zStyle[0] = 0.6;
+    const constNormal = () => 0.2;
+
+    // 1. Cold styled+CFG run populates both styled and uncond cache slots
+    const cold = createMockV9Run();
+    const coldResult = await opuslinPerformerV9(score, cold.run, constNormal, () => {}, {
+      zStyle,
+      cfgScale: 1.5,
+      steps: 2,
+    });
+    expect(cold.stats.encoderCalls).toBe(2);
+    expect(tensorTracker.live.size).toBe(0);
+
+    // 2. Warm styled+CFG run hits cache: 0 encoder calls and 0 feat/pw/wp allocations
+    tensorTracker.reset();
+    const warm = createMockV9Run();
+    const warmProgress: Array<[number, number]> = [];
+    const warmResult = await opuslinPerformerV9(
+      score,
+      warm.run,
+      constNormal,
+      (done, total) => warmProgress.push([done, total]),
+      { zStyle, cfgScale: 1.5, steps: 2 },
+    );
+    expect(warm.stats.macroCalls).toBe(0);
+    expect(warm.stats.encoderCalls).toBe(0);
+    expect(warm.stats.flowCalls.length).toBe(2);
+    expect(warmProgress).toEqual([
+      [1, 4],
+      [2, 4],
+      [3, 4],
+      [4, 4],
+    ]);
+    // Verify featTensor ([1, L, 144]) and wpTensor (int64) were never allocated on cache hit
+    expect(tensorTracker.allocated.some((t) => t.dims[2] === OPUSLIN_V9_FEATURE_DIM)).toBe(false);
+    expect(tensorTracker.allocated.some((t) => t.type === 'int64')).toBe(false);
+    expect(Array.from(warmResult._pred12!)).toEqual(Array.from(coldResult._pred12!));
+    expect(tensorTracker.live.size).toBe(0);
+
+    // 3. Partial cache hit: unstyled run caches uncond slot, then styled+CFG run only encodes active style
+    const partialScore = makeSmallScoreV9('Partial Cache Hit', 4);
+    const unstyled = createMockV9Run();
+    await opuslinPerformerV9(partialScore, unstyled.run, constNormal, () => {}, { steps: 2 });
+    expect(unstyled.stats.encoderCalls).toBe(1);
+    expect(tensorTracker.live.size).toBe(0);
+
+    const styledAfterUnstyled = createMockV9Run();
+    const partialStyledResult = await opuslinPerformerV9(
+      partialScore,
+      styledAfterUnstyled.run,
+      constNormal,
+      () => {},
+      { zStyle, cfgScale: 1.5, steps: 2 },
+    );
+    expect(styledAfterUnstyled.stats.encoderCalls).toBe(1);
+    expect(Array.from(partialStyledResult._pred12!)).toEqual(Array.from(coldResult._pred12!));
+    expect(tensorTracker.live.size).toBe(0);
+  });
+
+  it('disposes every allocated tensor when run("encoder", ...) or run("flow", ...) throws in both single-window and primary paths', async () => {
+    const zStyle = new Float32Array(OPUSLIN_V9_STYLE_DIM);
+    zStyle[0] = 0.7;
+
+    const failureCases: Array<{
+      label: string;
+      failOnEncoderCall?: number;
+      failOnFlowCall?: number;
+      errorMessage: string;
+    }> = [
+      { label: 'conditional encoder error', failOnEncoderCall: 1, errorMessage: 'cond encoder boom' },
+      { label: 'unconditional encoder error', failOnEncoderCall: 2, errorMessage: 'uncond encoder boom' },
+      { label: 'flow step 0 error', failOnFlowCall: 1, errorMessage: 'flow step 0 boom' },
+      { label: 'flow step 1 error', failOnFlowCall: 2, errorMessage: 'flow step 1 boom' },
+    ];
+
+    for (const fc of failureCases) {
+      // Helper single-window path
+      tensorTracker.reset();
+      const helperScore = makeSmallScoreV9(`Helper Error ${fc.label}`, 4);
+      const ext = extractOpuslinV9Features(helperScore);
+      const L = helperScore.notes.length;
+      const helperMock = createMockV9Run(fc);
+
+      await expect(
+        runOpuslinV9SingleWindow(
+          {
+            score: helperScore,
+            start: 0,
+            end: L,
+            zStyleArr: zStyle,
+            effCfg: 1.5,
+            steps: 2,
+            activeBarCtx: new Float32Array(ext.nBars * OPUSLIN_V9_MACRO_DIM),
+            activeMacroPlan: new Float32Array(ext.nBars * OPUSLIN_V9_BAR_TARGET_DIM),
+            uncondBarCtx: new Float32Array(ext.nBars * OPUSLIN_V9_MACRO_DIM),
+            uncondMacroPlan: new Float32Array(ext.nBars * OPUSLIN_V9_BAR_TARGET_DIM),
+            x0Slice: new Float32Array(L * OPUSLIN_V9_TARGET_DIM),
+            features: ext.features,
+            noteBarIdx: ext.noteBarIdx,
+            barFirstOcc: ext.barFirstOcc,
+            phraseId: ext.phraseId,
+            gid: ext.gid,
+            nBars: ext.nBars,
+          },
+          helperMock.run,
+        ),
+      ).rejects.toThrow(fc.errorMessage);
+      expect(tensorTracker.allocated.length).toBeGreaterThan(0);
+      expect(tensorTracker.live.size).toBe(0);
+
+      // Primary performer path
+      tensorTracker.reset();
+      const primaryScore = makeSmallScoreV9(`Primary Error ${fc.label}`, 4);
+      const primaryMock = createMockV9Run(fc);
+
+      await expect(
+        opuslinPerformerV9(primaryScore, primaryMock.run, () => 0.1, () => {}, {
+          zStyle,
+          cfgScale: 1.5,
+          steps: 2,
+        }),
+      ).rejects.toThrow(fc.errorMessage);
+      expect(tensorTracker.allocated.length).toBeGreaterThan(0);
+      expect(tensorTracker.live.size).toBe(0);
+    }
   });
 });
