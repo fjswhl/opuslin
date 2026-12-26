@@ -65,7 +65,9 @@ export function albumHref(album: Pick<Album, 'id'>) {
   return '/albums/' + album.id;
 }
 export function albumSize(album: Album) {
-  return album.tracks.filter(t => t.scores.length > 0).length;
+  let count = 0;
+  for (const track of album.tracks) if (track.scores.length > 0) count++;
+  return count;
 }
 
 const SEARCH_SYNONYMS: readonly [RegExp, string][] = [
@@ -141,6 +143,7 @@ export function indexAlbums(albums: Album[], covers: Record<string, EditionArt>)
   const byScore = new Map<string, Album>();
   const byId = new Map<string, Album>();
   const composers = new Map<string, number>();
+  const entryByAlbum = new Map<Album, { album: Album; head: string; tracks: string[] }>();
   const entries = albums.map(album => {
     album.art = covers[album.id];
     byId.set(album.id, album);
@@ -156,7 +159,9 @@ export function indexAlbums(albums: Album[], covers: Record<string, EditionArt>)
       return searchable([track.name, track.en, ...track.scores.flatMap(editionSearchNames),
         ...Object.values(track.notices ?? {}).flat()]);
     });
-    return { album, head, tracks };
+    const entry = { album, head, tracks };
+    entryByAlbum.set(album, entry);
+    return entry;
   });
   // A cycle reuses the source editions and notices. Keep its extra play queue
   // out of byScore and the composer shelves so each piece is counted once.
@@ -174,7 +179,12 @@ export function indexAlbums(albums: Album[], covers: Record<string, EditionArt>)
       cycle.tracks.push({ ...track, source: album, label });
     }
   }
-  return { byScore, byId, composers, entries, cycles };
+  const cycleEntries = [...cycles.values()].map(album => ({
+    album,
+    head: searchable([album.composer, ...allComposerSearchAliases(album.composer), album.name, album.en,
+      ...albumSearchAliases(album)]),
+  }));
+  return { byScore, byId, composers, entries, entryByAlbum, cycles, cycleEntries };
 }
 export type AlbumIndex = ReturnType<typeof indexAlbums>;
 
@@ -204,10 +214,8 @@ export function matchAlbums(index: AlbumIndex, term: string, composer: string) {
   const direct: Album[] = [];
   const related: Album[] = [];
   if (words.length) {
-    for (const album of index.cycles.values()) {
+    for (const { album, head } of index.cycleEntries) {
       if (composer && album.composer !== composer) continue;
-      const head = searchable([album.composer, ...allComposerSearchAliases(album.composer), album.name, album.en,
-        ...albumSearchAliases(album)]);
       if (words.every(word => head.includes(word))) direct.push(album);
     }
   }

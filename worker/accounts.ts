@@ -1,4 +1,4 @@
-import { audioLimit, capacity, measureLegacy, removeCloudItem, reserve, shareLimit, usage } from './library';
+import { audioLimit, capacity, legacyQuery, measureLegacy, removeCloudItem, reserve, shareLimit, usage, type LegacyRow } from './library';
 import { writeLimit } from './limits';
 import { resolveLocale, workerMessage } from './i18n';
 import { recordedAudio } from './sharedPerformance';
@@ -77,9 +77,12 @@ export async function accountApi(request: Request, env: AccountEnv): Promise<Res
     if (env.PAUSE_SHARING==='1' && path.endsWith('/share')) return unavailable();
     const stopped = await writeLimit(env,owner);
     if (stopped) return stopped;
-    if (await db.prepare('SELECT 1 FROM account_closures WHERE owner=?').bind(owner).first())
-      return json({code:'closing'},409);
-    if (!await measureLegacy(library)) return unavailable();
+    const [closing, legacy] = await db.batch([
+      db.prepare('SELECT 1 FROM account_closures WHERE owner=?').bind(owner),
+      legacyQuery(db, owner),
+    ]);
+    if (closing.results.length) return json({code:'closing'},409);
+    if (!await measureLegacy(library, legacy.results as LegacyRow[])) return unavailable();
   }
   if (path === '/api/library' && request.method === 'GET') {
     const { results } = await db.prepare(
@@ -108,30 +111,39 @@ export async function accountApi(request: Request, env: AccountEnv): Promise<Res
     // A retry (including two tabs saving the same take) completes the same private entry.
     const digest = async (bytes: BufferSource) =>
       Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256', bytes)), n => n.toString(16).padStart(2, '0')).join('');
-    const midiBytes = midi instanceof File ? await midi.arrayBuffer() : null;
+    const [sourceBytes, midiBytes, notationBytes] = await Promise.all([
+      source instanceof File ? source.arrayBuffer() : null,
+      midi instanceof File ? midi.arrayBuffer() : null,
+      notation instanceof File ? notation.arrayBuffer() : null,
+    ]);
     if (midiOnly && (!midiBytes || midiBytes.byteLength < 14 ||
         new DataView(midiBytes).getUint32(0) !== 0x4d546864)) return json({error:'Invalid MIDI'},400);
     const filename = source instanceof File ? source.name : '';
-    const sourceHash = source instanceof File ? await digest(await source.arrayBuffer()) : '';
-    const takeHash = midiBytes ? await digest(midiBytes) : '';
+    const [sourceHash, takeHash, notationHash] = await Promise.all([
+      sourceBytes ? digest(sourceBytes) : '',
+      midiBytes ? digest(midiBytes) : '',
+      notationBytes ? digest(notationBytes) : '',
+    ]);
     const identity = [owner, title.trim(), filename, sourceHash, takeHash];
     if (midiOnly) identity.push(String(label ?? ''));
-    if (notation instanceof File) identity.push(await digest(await notation.arrayBuffer()));
+    if (notation instanceof File) identity.push(notationHash);
     if (audioHash) identity.push(audioHash, String(label));
     const id = await digest(new TextEncoder().encode(JSON.stringify(identity)));
     const prefix = `${owner}/${id}`;
     const row = await reserve(db,owner,{
       id,filename,title:title.trim(),midi:Boolean(midi),hash:audioHash,label,
-      size:(source instanceof File ? source.size : 0)+(midiBytes?.byteLength ?? 0)+(audioHash ? audioLimit : 0),
-      notation:notation instanceof File ? notation.size : 0,
+      size:(sourceBytes?.byteLength ?? 0)+(midiBytes?.byteLength ?? 0)+(audioHash ? audioLimit : 0),
+      notation:notationBytes?.byteLength ?? 0,
     });
     if (!row) return full();
     if (row.ready === -2) return json({code:'deleting'},409);
     if (row.ready === 1) return json({ id, ready: true });
     if (row?.ready === -1) return json({ id, ready: false });
-    if (source instanceof File) await bucket.put(prefix + '/source', source.stream());
-    if (midi instanceof File) await bucket.put(prefix + '/performance', midi.stream());
-    if (notation instanceof File) await bucket.put(prefix + '/notation', notation.stream());
+    const uploads: Promise<unknown>[] = [];
+    if (sourceBytes) uploads.push(bucket.put(prefix + '/source', sourceBytes));
+    if (midiBytes) uploads.push(bucket.put(prefix + '/performance', midiBytes));
+    if (notationBytes) uploads.push(bucket.put(prefix + '/notation', notationBytes));
+    await Promise.all(uploads);
     await db.prepare('UPDATE saved_scores SET ready=? WHERE id=? AND user_id=? AND ready=0 AND created_at=?')
       .bind(audioHash ? -1 : 1,id,owner,row.created_at).run();
     return json({ id, ready: !audioHash },201);

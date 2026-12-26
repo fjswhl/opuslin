@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { memo, useCallback, useEffect, useMemo, useState, useSyncExternalStore } from 'react';
 import type { analyzeHarmony, HarmonyEvent } from '../engine/harmony';
 import { performanceOrder, type FollowScore } from '../engine/followScore';
 import { pianoPlayer } from '../engine/instances';
@@ -22,7 +22,129 @@ const kinds: Record<string, MessageKey> = {
   'suspended-second': '挂二和弦',
 };
 
-export function useHarmony(enabled: boolean) {
+export interface HarmonyTimeRange {
+  start: number;
+  end: number;
+}
+
+export interface HarmonyLiveStore {
+  subscribe: (listener: () => void) => () => void;
+  getSnapshot: () => number;
+}
+
+export interface Harmony {
+  midi: Midi | null;
+  events: HarmonyEvent[];
+  times: HarmonyTimeRange[];
+  live: HarmonyLiveStore;
+}
+
+const EMPTY_LIVE_STORE: HarmonyLiveStore = {
+  subscribe: () => () => {},
+  getSnapshot: () => -1,
+};
+
+function findHarmonyIndex(times: HarmonyTimeRange[], now: number) {
+  let lo = 0;
+  let hi = times.length;
+  while (lo < hi) {
+    const mid = (lo + hi) >>> 1;
+    if (times[mid].start <= now) lo = mid + 1;
+    else hi = mid;
+  }
+  const current = lo > 0 && now < times[lo - 1].end ? lo - 1 : -1;
+  return { current, lo };
+}
+
+function createHarmonyLiveStore(times: HarmonyTimeRange[]): HarmonyLiveStore {
+  if (!times.length) return EMPTY_LIVE_STORE;
+
+  const listeners = new Set<() => void>();
+  let index = -1;
+  let timer = 0;
+  let listening = false;
+  let unsubClock: (() => void) | null = null;
+  let unsubPlaying: (() => void) | null = null;
+
+  const clearScheduled = () => {
+    if (timer) {
+      window.clearTimeout(timer);
+      timer = 0;
+    }
+  };
+
+  const syncOnce = (notify: boolean) => {
+    clearScheduled();
+    if (!listening) return;
+    if (typeof document !== 'undefined' && document.hidden) return;
+    const now = pianoPlayer.getCurrentTime();
+    const { current, lo } = findHarmonyIndex(times, now);
+    if (current !== index) {
+      index = current;
+      if (notify) {
+        for (const listener of listeners) listener();
+      }
+    }
+    if (!useStudioStore.getState().isPlaying) return;
+    let nextBoundary = Infinity;
+    if (current >= 0 && times[current].end > now) nextBoundary = Math.min(nextBoundary, times[current].end);
+    if (lo < times.length && times[lo].start > now) nextBoundary = Math.min(nextBoundary, times[lo].start);
+    const delayMs = Number.isFinite(nextBoundary)
+      ? Math.max(25, Math.min(1000, Math.ceil((nextBoundary - now) * 1000) + 5))
+      : 1000;
+    timer = window.setTimeout(() => syncOnce(true), delayMs);
+  };
+
+  const onVisibility = () => {
+    if (typeof document !== 'undefined' && !document.hidden) syncOnce(true);
+    else clearScheduled();
+  };
+
+  const start = () => {
+    if (listening) return;
+    listening = true;
+    syncOnce(false);
+    unsubClock = pianoPlayer.subscribeClock(() => syncOnce(true));
+    unsubPlaying = useStudioStore.subscribe((state, prev) => {
+      if (state.isPlaying !== prev.isPlaying) syncOnce(true);
+    });
+    if (typeof document !== 'undefined') {
+      document.addEventListener('visibilitychange', onVisibility);
+    }
+  };
+
+  const stop = () => {
+    if (!listening) return;
+    listening = false;
+    if (typeof document !== 'undefined') {
+      document.removeEventListener('visibilitychange', onVisibility);
+    }
+    unsubClock?.();
+    unsubClock = null;
+    unsubPlaying?.();
+    unsubPlaying = null;
+    clearScheduled();
+  };
+
+  return {
+    subscribe(listener: () => void) {
+      listeners.add(listener);
+      if (listeners.size === 1) start();
+      return () => {
+        listeners.delete(listener);
+        if (listeners.size === 0) stop();
+      };
+    },
+    getSnapshot() {
+      if (!listening) {
+        return findHarmonyIndex(times, pianoPlayer.getCurrentTime()).current;
+      }
+      return index;
+    },
+  };
+}
+
+export function useHarmony(enabled: boolean): Harmony {
   const midi = useStudioStore((s) => s.scoreMidi);
   const written = useStudioStore((s) => s.writtenChords);
   const track = useStudioStore((s) => s.activeTrack);
@@ -57,66 +179,25 @@ export function useHarmony(enabled: boolean) {
       return { start, end };
     });
   }, [midi, events, track, take]);
-  const isPlaying = useStudioStore((s) => s.isPlaying);
-  const [index, setIndex] = useState(-1);
-  useEffect(() => {
-    if (!times.length) {
-      setIndex(-1);
-      return;
-    }
-    let timer = 0;
-    let last = -2;
-    const clearScheduled = () => {
-      if (timer) {
-        window.clearTimeout(timer);
-        timer = 0;
-      }
-    };
-    function syncOnce() {
-      clearScheduled();
-      if (typeof document !== 'undefined' && document.hidden) return;
-      const now = pianoPlayer.getCurrentTime();
-      let lo = 0,
-        hi = times.length;
-      while (lo < hi) {
-        const mid = (lo + hi) >>> 1;
-        if (times[mid].start <= now) lo = mid + 1;
-        else hi = mid;
-      }
-      const current = lo > 0 && now < times[lo - 1].end ? lo - 1 : -1;
-      if (last !== current) {
-        setIndex(current);
-        last = current;
-      }
-      if (!isPlaying) return;
-      let nextBoundary = Infinity;
-      if (current >= 0 && times[current].end > now) nextBoundary = Math.min(nextBoundary, times[current].end);
-      if (lo < times.length && times[lo].start > now) nextBoundary = Math.min(nextBoundary, times[lo].start);
-      const delayMs = Number.isFinite(nextBoundary)
-        ? Math.max(25, Math.min(1000, Math.ceil((nextBoundary - now) * 1000) + 5))
-        : 1000;
-      timer = window.setTimeout(syncOnce, delayMs);
-    }
-    const onVisibility = () => {
-      if (!document.hidden) syncOnce();
-      else clearScheduled();
-    };
-    syncOnce();
-    const unsub = pianoPlayer.subscribeClock(syncOnce);
-    document.addEventListener('visibilitychange', onVisibility);
-    return () => {
-      document.removeEventListener('visibilitychange', onVisibility);
-      unsub();
-      clearScheduled();
-    };
-  }, [times, isPlaying]);
-  return { midi, events, current: events[index], next: index >= 0 ? events[index + 1] : undefined };
+  const live = useMemo(() => createHarmonyLiveStore(times), [times]);
+  return useMemo(() => ({ midi, events, times, live }), [midi, events, times, live]);
 }
 
-export type Harmony = ReturnType<typeof useHarmony>;
+export function useHarmonyIndex(harmony: Harmony | undefined): number {
+  const live = harmony?.live ?? EMPTY_LIVE_STORE;
+  return useSyncExternalStore(live.subscribe, live.getSnapshot, live.getSnapshot);
+}
 
-export function HarmonyReadout({ harmony, degrees }: { harmony: Harmony; degrees: boolean }) {
-  const { current, next } = harmony;
+export const HarmonyReadout = memo(function HarmonyReadout({
+  harmony,
+  degrees,
+}: {
+  harmony: Harmony;
+  degrees: boolean;
+}) {
+  const index = useHarmonyIndex(harmony);
+  const current = index >= 0 ? harmony.events[index] : undefined;
+  const next = index >= 0 ? harmony.events[index + 1] : undefined;
   if (!current)
     return (
       <p className="harmony-readout">
@@ -138,7 +219,7 @@ export function HarmonyReadout({ harmony, degrees }: { harmony: Harmony; degrees
       <small>{current.written ? t('原谱标记') : t('自动分析')}</small>
     </p>
   );
-}
+});
 
 type Bar = FollowScore['measures'][number];
 function position(bar: Bar, moment: number) {
@@ -221,34 +302,62 @@ function layout(score: FollowScore, midi: Midi, events: HarmonyEvent[]) {
   });
 }
 
-export function useHarmonyLayout(score: FollowScore | undefined, harmony: Harmony) {
-  const { midi, events } = harmony;
+export function useHarmonyLayout(score: FollowScore | undefined, harmony?: Harmony) {
+  const midi = harmony?.midi;
+  const events = harmony?.events;
   return useMemo(
-    () => (score && midi && events.length ? layout(score, midi, events) : []),
+    () => (score && midi && events?.length ? layout(score, midi, events) : []),
     [score, midi, events],
   );
 }
 
-export function HarmonyLabels({
+export const HarmonyLabels = memo(function HarmonyLabels({
   labels,
   y,
-  current,
+  harmony,
+  active = true,
   degrees,
 }: {
   labels?: Label[];
   y: number;
-  current?: HarmonyEvent;
+  harmony?: Harmony;
+  active?: boolean;
   degrees: boolean;
 }) {
+  const rowEvents = useMemo(() => {
+    const set = new Set<HarmonyEvent>();
+    if (labels) {
+      for (const label of labels) {
+        for (const occurrence of label.occurrences) set.add(occurrence);
+      }
+    }
+    return set;
+  }, [labels]);
+  const subscribe = useCallback(
+    (listener: () => void) => {
+      if (!active || !harmony || !rowEvents.size) return () => {};
+      return harmony.live.subscribe(listener);
+    },
+    [active, harmony, rowEvents],
+  );
+  const getRowCurrent = useCallback((): HarmonyEvent | undefined => {
+    if (!active || !harmony || !rowEvents.size) return undefined;
+    const index = harmony.live.getSnapshot();
+    if (index < 0) return undefined;
+    const event = harmony.events[index];
+    return event && rowEvents.has(event) ? event : undefined;
+  }, [active, harmony, rowEvents]);
+  const current = useSyncExternalStore(subscribe, getRowCurrent, getRowCurrent);
+
   return (
     <g className="harmony-labels">
       {labels?.map(({ x, line = 0, event, occurrences }, i) => {
-        const active = !!current && occurrences.includes(current);
-        const value = active ? current : event;
+        const isCurrent = !!current && occurrences.includes(current);
+        const value = isCurrent ? current : event;
         const symbol = value.chord.symbol;
         const degree = degrees && value.degree;
         return (
-          <g key={i} className={active ? 'current' : undefined} data-symbol={symbol} data-line={line || undefined}
+          <g key={i} className={isCurrent ? 'current' : undefined} data-symbol={symbol} data-line={line || undefined}
             transform={line ? `translate(0 ${-2.2 * line})` : undefined}>
             <text
               x={x}
@@ -268,4 +377,4 @@ export function HarmonyLabels({
       })}
     </g>
   );
-}
+});
