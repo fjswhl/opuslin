@@ -17,7 +17,6 @@ import { fmtTime, useStudioStore } from '../../store/useStudioStore';
 import { Button } from '../ui/button';
 import { Select, SelectOption } from '../ui/select';
 import { FollowScorePanel } from '../FollowScorePanel';
-import { useHarmony } from '../HarmonyAnalysis';
 import { formatTakeModelLabel, getRubatoStyle } from '../../engine/performance/rubatoStyles';
 import { PieceHeading } from './PieceHeading';
 import { ScoreReaderShell } from './ScoreReaderShell';
@@ -73,7 +72,6 @@ export function MusicDesk({
   // Archived takes also retain the original key releases in their MIDI events.
   const strikes = track === 'score' || !take?.midi ? notes : take.midi.restored;
   const clock = track === 'final_restored' && take.scoreClock ? take.scoreClock : notes;
-  const harmony = useHarmony(false);
   const [layout, printed] = useState<{ clock: typeof clock; bars: MeasureTime[] }>();
   const receive = useMemo(() => (bars: MeasureTime[]) => printed({ clock, bars }), [clock]);
   const bars = useMemo(
@@ -183,7 +181,7 @@ export function MusicDesk({
         notes={strikes}
         bookTitle={scoreTitle || title}
         bookKey={name ? <KeyName text={name} /> : undefined}
-        scorePanel={<FollowScorePanel harmony={harmony} degrees={false} onTimeline={receive} />}
+        scorePanel={<FollowScorePanel onTimeline={receive} />}
         measureOffset={!studio}
         measureDeps={[!!count, !!queue, ready]}
       />

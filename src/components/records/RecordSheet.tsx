@@ -8,7 +8,6 @@ import { albums, recordAudio, seconds, useRecords } from '../../store/recordPlay
 import { t } from '../../i18n';
 import { Button } from '../ui/button';
 import { FollowScorePanel } from '../FollowScorePanel';
-import { useHarmony } from '../HarmonyAnalysis';
 import type { Recording } from '../ScoreNoteSeek';
 import { ScoreReaderShell } from '../music/ScoreReaderShell';
 
@@ -127,7 +126,6 @@ export default function RecordSheet({
   const [attempt, retry] = useState(0);
   const [bars, setBars] = useState<{ start: number; end: number }[]>([]);
   const playing = useRecords((s) => s.playing);
-  const harmony = useHarmony(false);
   const album = albums[id];
   const fallbackBars = useMemo(
     () => (recording ? measureGrid(recording.midi, recording.notes, recording.duration) : []),
@@ -212,7 +210,7 @@ export default function RecordSheet({
       bookKey={album.opus}
       scorePanel={
         recording ? (
-          <FollowScorePanel recording={recording} playing={playing} harmony={harmony} degrees={false} onTimeline={receive} />
+          <FollowScorePanel recording={recording} playing={playing} onTimeline={receive} />
         ) : undefined
       }
       scoreFallback={
