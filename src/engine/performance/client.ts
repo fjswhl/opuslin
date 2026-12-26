@@ -345,7 +345,7 @@ export async function renderLocal(
   preferGPU = true,
   onPartial?: PartialPerformanceCallback,
 ): Promise<Performance & { backend: Backend }> {
-  const ornReady = import('./ornamentNetV5').then((m) => m.ensureOrnamentNetV5()).catch(() => null);
+  const ornReady = import('./ornamentNetV6').then((m) => m.ensureOrnamentNetV6()).catch(() => null);
   const forwardPartial = (backend: Backend) =>
     onPartial
       ? (out: Performance, doneW: number, totalW: number, readyNotes: number) => {

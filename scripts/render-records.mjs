@@ -29,13 +29,13 @@ async function render(record) {
   const { score: id, artist, opus } = record;
   const { defaultModel, modelNames } = await engine('performance/types');
   const { unpackAsset } = await engine('assetPacks');
-  const { ensureOrnamentNetV5 } = await engine('performance/ornamentNetV5');
+  const { ensureOrnamentNetV6 } = await engine('performance/ornamentNetV6');
   const localPart = async (path, digest) => {
     const bytes = await readFile('public' + path + '-' + digest + '.pack');
     if (createHash('sha256').update(bytes).digest('hex') !== digest) throw Error('Invalid pack for ' + path);
     return { bytes, fromCache: true };
   };
-  await ensureOrnamentNetV5((asset, report) => unpackAsset(asset, report, undefined, localPart));
+  await ensureOrnamentNetV6((asset, report) => unpackAsset(asset, report, undefined, localPart));
   const { readLilyOrnaments } = await engine('ornaments');
   const { lilyExpression } = await engine('performance/lilyExpression');
   const { renderPerformance, defaultArpeggioMs } = await engine('performance/render');

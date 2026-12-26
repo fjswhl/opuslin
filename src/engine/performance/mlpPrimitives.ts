@@ -1,6 +1,6 @@
 /**
  * Shared numerical inference primitives for pure-TypeScript performance models
- * (`ornamentNetV5.ts`, `ornamentNetV6.ts`, and `tempoCalibrator.ts`).
+ * (`ornamentNetV6.ts` and `tempoCalibrator.ts`).
  */
 
 export interface DenseMatrix {

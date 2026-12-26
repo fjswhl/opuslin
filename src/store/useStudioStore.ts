@@ -395,8 +395,8 @@ export const useStudioStore = create<StudioState>((set, get) => {
       }
       if (needLazyOrnNet) {
         const takeId = take.id;
-        void import('../engine/performance/ornamentNetV5')
-          .then((m) => m.ensureOrnamentNetV5())
+        void import('../engine/performance/ornamentNetV6')
+          .then((m) => m.ensureOrnamentNetV6())
           .then((eng) => {
           const cur = get();
           const curTake = cur.takes.find((item) => item.id === takeId);
