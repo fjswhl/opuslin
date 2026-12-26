@@ -288,7 +288,7 @@
 .music-group .disc-row button svg { flex-shrink:0; }
 @media (min-width:761px) {
   .music-actions .stand-link { padding:0; }
-  .music-actions .stand-link span { display:none; }
+  .music-actions .stand-link span:not(.sr-only) { display:none; }
 }
 @media (max-width:760px) {
   /* Leave room for the transport and the footer staff on a short shelf. */
@@ -917,7 +917,7 @@
   .studio-topbar-id {
     flex-basis: 100%;
   }
-  .studio-back span {
+  .studio-back span:not(.sr-only) {
     display: none;
   }
   .studio-back {

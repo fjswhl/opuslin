@@ -62,7 +62,7 @@ function ScoreButton({ score, openScore }: { score: Work['scores'][number]; open
   const displayName = chinese ? localizeCatalogText(name, locale) : english || name;
   return <div className="work-actions">
     <StandLink id={id} name={displayName} />
-    <Button variant="secondary" className="work-play" onClick={() => openScore(id, true)}>
+    <Button variant="secondary" className="work-play" aria-label={t('播放《{0}》', displayName)} onClick={() => openScore(id, true)}>
     <Play fill="currentColor" aria-hidden /><span>{t('播放')}</span><span className="sr-only"> {displayName}</span>
     </Button>
   </div>;
