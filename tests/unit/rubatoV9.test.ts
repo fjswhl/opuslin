@@ -13,8 +13,15 @@ import {
   OPUSLIN_V9_TARGET_DIM,
   trackPolyphonicVoicesV9,
 } from '../../src/engine/performance/opuslinPerformerV9';
+import {
+  addTempoChanges,
+  addWords,
+  applyDirections,
+  type Direction,
+  type MarkedAttack,
+} from '../../src/engine/performance/expression';
 import { NeuralOrnamentEngineV6, realizeOrnamentNeuralV6, type OrnamentNetV6Json } from '../../src/engine/performance/ornamentNetV6';
-import type { InputNote, ModelScore } from '../../src/engine/performance/types';
+import type { InputNote, ModelScore, ScoreMark } from '../../src/engine/performance/types';
 
 function makePolyphonicScore(): ModelScore {
   const notes: InputNote[] = [];
@@ -295,5 +302,115 @@ describe('OpuslinRubato v9 4-voice polyphony, form graph & ornament context', ()
       return s;
     });
     expect(ngeSums).toEqual(ref.nge_sums);
+  });
+
+  it('clears transient ritenuto/ritardando without a tempo and never clamps ritenuto to a fermata floor', () => {
+    const mkAttack = (at: number, measure?: number): MarkedAttack => {
+      const mark: ScoreMark = {
+        voice: 1,
+        divisions: 480,
+        dynamic: 0,
+        dynamicStart: at,
+        slurBeam: [],
+        notation: [],
+        ...(measure != null ? { measure } : {}),
+      };
+      return { at, staff: '1', voice: '1', mark };
+    };
+
+    // Case A: Chopin Op. 48 No. 1 pattern (LilyPond: riten. on bar 45 beat 3.5 + MIDI tempo 50 -> 56 at bar 46)
+    const lpEvents: Direction[] = [];
+    addWords(lpEvents, 0, 'Lento');
+    addWords(lpEvents, 96, 'Poco più lento');
+    addWords(lpEvents, 178.5, 'riten.');
+    addWords(lpEvents, 192, 'doppio movimento');
+    addTempoChanges(
+      lpEvents,
+      [
+        { ticks: 0, bpm: 60 },
+        { ticks: 96 * 480, bpm: 56 },
+        { ticks: Math.round(178.5 * 480), bpm: 50 },
+        { ticks: 180 * 480, bpm: 56 },
+        { ticks: 192 * 480, bpm: 80 },
+      ],
+      480,
+    );
+    const lpAttacks = [
+      mkAttack(178.5), // bar 45 beat 3.5 (riten.)
+      mkAttack(179.5), // bar 45 beat 4.5 (still riten.)
+      mkAttack(180.0), // bar 46 beat 1.0 (tempo recovers 50 -> 56)
+      mkAttack(184.0), // bar 47 beat 1.0 (sempre ff)
+      mkAttack(188.0), // bar 48 beat 1.0
+      mkAttack(192.0), // bar 49 doppio movimento
+    ];
+    applyDirections(lpAttacks, lpEvents);
+    expect(lpAttacks[0].mark.tempoWords?.[3]).toBe(-0.5);
+    expect(lpAttacks[1].mark.tempoWords?.[3]).toBe(-0.5);
+    expect(lpAttacks[2].mark.tempoWords?.[3]).toBe(0);
+    expect(lpAttacks[3].mark.tempoWords?.[3]).toBe(0);
+    expect(lpAttacks[4].mark.tempoWords?.[3]).toBe(0);
+    expect(lpAttacks[5].mark.tempoWords?.[1]).toBe(0.6);
+
+    // Case B: Flat-tempo score with NO MIDI tempo recovery — riten. expires at barline / 4q, rit. expires after 8q
+    const flatEvents: Direction[] = [];
+    addWords(flatEvents, 0, 'Lento');
+    addWords(flatEvents, 2.5, 'riten.');
+    addWords(flatEvents, 12.0, 'rit.');
+    const flatAttacks = [
+      mkAttack(2.5, 1),
+      mkAttack(3.5, 1),
+      mkAttack(4.0, 2), // crosses measure after 1.5q -> riten. cleared
+      mkAttack(14.0, 4), // 2q into rit. -> still active
+      mkAttack(20.0, 6), // 8q after rit. -> expired
+    ];
+    applyDirections(flatAttacks, flatEvents);
+    expect(flatAttacks[0].mark.tempoWords?.[3]).toBe(-0.5);
+    expect(flatAttacks[1].mark.tempoWords?.[3]).toBe(-0.5);
+    expect(flatAttacks[2].mark.tempoWords?.[3]).toBe(0);
+    expect(flatAttacks[3].mark.tempoWords?.[2]).toBe(-0.5);
+    expect(flatAttacks[4].mark.tempoWords?.[2]).toBe(0);
+
+    // Case C: Decoder allows fast expressive playing on riten. while keeping fermata >= 1.32x hold
+    const notes: InputNote[] = Array.from({ length: 12 }, (_, i) => ({
+      p: 60 + (i % 4),
+      s: i * 0.5,
+      d: 0.5,
+      v: 80,
+      quarter: i,
+      length: 1,
+      voice: 1,
+      divisions: 480,
+      bar: Math.floor(i / 4) + 1,
+      barStart: Math.floor(i / 4) * 4,
+      numerator: 4,
+      denominator: 4,
+      bpm: 120,
+      tempoStart: 0,
+      dynamic: 0.4,
+      dynamicStart: 0,
+      tempoWords: i === 4 ? [-0.7, 0, 0, -0.5, 0] : [-0.7, 0, 0, 0, 0],
+      slurBeam: [],
+      notation: i === 8 ? [0, 0, 0, 0, 1, 0, 0, 0, 0] : [],
+    }));
+    const score: ModelScore = { notes, composer: 'Chopin', pedals: [] };
+    const ext = extractOpuslinV9Features(score);
+    const pred12 = new Float32Array(notes.length * OPUSLIN_V9_TARGET_DIM);
+    // Ask model to play note 4 (riten.) faster (+0.25) and note 8 (fermata) neutral (0.0)
+    pred12[4 * OPUSLIN_V9_TARGET_DIM + 1] = 0.25;
+    const { performance } = decodeOpuslinV9Performance(
+      score,
+      pred12,
+      ext.spans,
+      ext.features,
+      0,
+      ext.barFeatures,
+      ext.nBars,
+      0,
+    );
+    const normalIoi = performance.notes[3].s - performance.notes[2].s;
+    const ritenIoi = performance.notes[5].s - performance.notes[4].s;
+    const fermataIoi = performance.notes[9].s - performance.notes[8].s;
+    expect(ritenIoi).toBeLessThan(normalIoi); // NOT forced to 1.32x slowdown!
+    expect(fermataIoi).toBeGreaterThan(normalIoi * 1.25); // True fermata still held!
   });
 });
