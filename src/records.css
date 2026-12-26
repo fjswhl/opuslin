@@ -401,14 +401,18 @@
 .sample-play, .preview-controls .sample-play, .player #playBtn {
   height: 50px; width: 50px; border-radius: 50%; background: var(--ink); color: var(--primary-foreground);
 }
+.player #playBtn[data-retry='true'] {
+  background: var(--red); color: var(--primary-foreground);
+}
 .player button:disabled { opacity: 0.4; }
 @media (hover: hover) and (pointer: fine) {
   .sample-play:hover, .player #playBtn:hover { background: var(--ink-2); }
+  .player #playBtn[data-retry='true']:hover { background: var(--danger-ink); }
   .player button:not(#playBtn):hover { background: var(--bg-2); }
 }
 .player-controls svg, .preview-controls svg, .sample-play svg { width: 18px; height: 18px; }
-.player #playBtn svg:not(.spin), .player #stopBtn svg, .player .album-skip svg, .sample-play svg:not(.spin) { fill: currentColor; }
-.player .playback-mode svg, .preview-controls .playback-mode svg, .player #playBtn svg.spin, .sample-play svg.spin { fill: none; }
+.player #playBtn svg:not(.spin):not(.retry-icon), .player #stopBtn svg, .player .album-skip svg, .sample-play svg:not(.spin) { fill: currentColor; }
+.player .playback-mode svg, .preview-controls .playback-mode svg, .player #playBtn svg.spin, .player #playBtn svg.retry-icon, .sample-play svg.spin { fill: none; }
 .player #stopBtn svg { width: 14px; height: 14px; }
 .sample-progress, .player-timeline {
   font-size: 12px; font-variant-numeric: tabular-nums; white-space: nowrap; color: var(--ink-2);

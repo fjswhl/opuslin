@@ -4,23 +4,25 @@ import { useScoreArtwork } from './repertoire/scoreArtwork';
 import { Slider } from './ui/slider';
 import { t, display } from '../i18n';
 import { sharedTake, studioHref } from '../navigation';
-import { useEffect, useRef, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import {
   Play,
   Pause,
   Square,
   LoaderCircle,
+  RotateCw,
   FolderOpen,
   Download,
   AudioWaveform,
   ChevronRight,
 } from 'lucide-react';
 import { formatTakeModelLabel, getRubatoStyle } from '../engine/performance/rubatoStyles';
-import { PIANO_PRESETS, HALL_IR_PRESETS } from '../engine/pianoAudio';
+import { PIANO_PRESETS, HALL_IR_PRESETS, PREVIEW_TIMBRE_ID } from '../engine/pianoAudio';
 import { pianoPlayer } from '../engine/instances';
 import { useStudioStore, fmtTime } from '../store/useStudioStore';
 import { useScoreStore } from '../store/useScoreStore';
 import { takeLetter } from './PipelineHeader';
+import { Button } from './ui/button';
 import { Card } from './ui/card';
 import { Select, SelectOption } from './ui/select';
 import { albums } from '../store/recordPlayer';
@@ -72,10 +74,12 @@ export function PlayerBar({
   const cover = albums.findIndex(a => a.score === pieceId);
   const hasScore = useStudioStore((s) => Boolean(s.scoreMidi));
   const pianoReady = useStudioStore(s => s.pianoReady);
+  const pianoLoading = useStudioStore(s => s.pianoLoading);
   const busy = useStudioStore((s) => s.busy);
   const streamingReady = useStudioStore((s) => s.streamingReady);
   const isPlaying = useStudioStore((s) => s.isPlaying);
   const togglePlay = useStudioStore((s) => s.togglePlay);
+  const retryTimbre = useStudioStore((s) => s.retryTimbre);
   const stopPlayback = useStudioStore((s) => s.stopPlayback);
   const seekTo = useStudioStore((s) => s.seekTo);
   const track = useStudioStore((s) => s.activeTrack);
@@ -194,8 +198,21 @@ export function PlayerBar({
     : listening && activeTake
       ? (activeTake.model === 'rubato' ? t(getRubatoStyle(activeTake.rubatoStyleId).shortKey) : formatTakeModelLabel(activeTake.model, activeTake.rubatoStyleId, t))
     : t("版本 {0}", takeLetter(Math.max(0, takeIndex)));
-  const playDisabled = loading || (busy && !streamingReady) || !hasScore || !pianoReady;
-  const playLabel = loading || !pianoReady ? t('准备音色…') : isPlaying ? t('暂停') : t('播放');
+  const isWaiting = loading || pianoLoading;
+  const needsRetry = !loading && !pianoLoading && !pianoReady;
+  const playDisabled = isWaiting || (!needsRetry && ((busy && !streamingReady) || !hasScore));
+  const playLabel = isWaiting
+    ? t('准备音色…')
+    : needsRetry
+      ? t('重试音色')
+      : isPlaying
+        ? t('暂停')
+        : t('播放');
+  const playTitle = isWaiting
+    ? t('准备音色…')
+    : needsRetry
+      ? t('重试音色')
+      : `${isPlaying ? t("暂停") : t("播放")} (Space)`;
   return (
     <div
       className="player"
@@ -219,20 +236,23 @@ export function PlayerBar({
         {tracks?.previous}
         <button
           id="playBtn"
+          data-retry={needsRetry ? 'true' : undefined}
           disabled={playDisabled}
-          onClick={togglePlay}
-          aria-keyshortcuts="Space"
+          onClick={needsRetry ? () => void retryTimbre() : togglePlay}
+          aria-keyshortcuts={needsRetry ? undefined : 'Space'}
           aria-label={playLabel}
-          title={`${isPlaying ? t("暂停") : t("播放")} (Space)`}
+          title={playTitle}
         >
-          {loading || !pianoReady ? (
+          {isWaiting ? (
             <LoaderCircle aria-hidden="true" className="spin" />
+          ) : needsRetry ? (
+            <RotateCw aria-hidden="true" className="retry-icon" />
           ) : isPlaying ? (
             <Pause aria-hidden="true" />
           ) : (
             <Play aria-hidden="true" style={{ marginLeft: 2 }} />
           )}
-          <span className="sr-only">{isPlaying ? t("暂停") : t("播放")}</span>
+          <span className="sr-only">{playLabel}</span>
         </button>
         {tracks?.next}
         {(!activeView || !tracks) && (
@@ -304,11 +324,32 @@ export function SoundFields({
   const activeHallId = useStudioStore((s) => s.activeHallId);
   const reverbWet = useStudioStore((s) => s.reverbWet);
   const resonanceAmount = useStudioStore((s) => s.resonanceAmount);
+  const pianoReady = useStudioStore((s) => s.pianoReady);
+  const pianoLoading = useStudioStore((s) => s.pianoLoading);
+  const pianoProgress = useStudioStore((s) => s.pianoProgress);
+  const hallError = useStudioStore((s) => s.hallError);
   const switchTimbre = useStudioStore((s) => s.switchTimbre);
+  const retryTimbre = useStudioStore((s) => s.retryTimbre);
   const importCustomSf2 = useStudioStore((s) => s.importCustomSf2);
   const switchHallIr = useStudioStore((s) => s.switchHallIr);
+  const retryHallIr = useStudioStore((s) => s.retryHallIr);
   const setReverbWet = useStudioStore((s) => s.setReverbWet);
   const setResonanceAmount = useStudioStore((s) => s.setResonanceAmount);
+  const [cachedUrls, setCachedUrls] = useState<ReadonlySet<string>>(() => new Set());
+
+  useEffect(() => {
+    let active = true;
+    const urls = PIANO_PRESETS.map((p) => p.sf2Url).filter((u): u is string => Boolean(u));
+    void import('../engine/assetPacks')
+      .then(({ getCachedAssetUrls }) => getCachedAssetUrls(urls))
+      .then((found) => {
+        if (active) setCachedUrls(found);
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, [pianoReady, activeTimbreId]);
 
   const handleSf2 = (e: React.ChangeEvent<HTMLInputElement>) => {
     const f = e.target.files?.[0];
@@ -320,6 +361,12 @@ export function SoundFields({
   const hallId = idPrefix + 'hallSelect';
   const reverbId = idPrefix + 'reverbSlider';
   const resId = idPrefix + 'resSlider';
+  const needsRetry = !pianoLoading && !pianoReady;
+  const progressPct =
+    pianoProgress && pianoProgress.total > 0
+      ? Math.max(0, Math.min(100, Math.round((pianoProgress.loaded / pianoProgress.total) * 100)))
+      : null;
+  const hallErrorText = display(hallError);
 
   return (
     <div className={compact ? 'sound-fields sound-fields-compact' : 'sound-fields'}>
@@ -334,9 +381,17 @@ export function SoundFields({
             value={activeTimbreId}
             onValueChange={value => void switchTimbre(value)}
           >
-            {PIANO_PRESETS.map((p) => (
-              <SelectOption key={p.id} value={p.id}>{p.shortName}</SelectOption>
-            ))}
+            {PIANO_PRESETS.map((p) => {
+              const isCached = Boolean(p.sf2Url && cachedUrls.has(p.sf2Url));
+              const label = p.sizeLabel
+                ? isCached
+                  ? `${p.shortName} · ${p.sizeLabel} · ${t('已缓存')}`
+                  : `${p.shortName} · ${p.sizeLabel}`
+                : p.shortName;
+              return (
+                <SelectOption key={p.id} value={p.id}>{label}</SelectOption>
+              );
+            })}
             {customTimbres.map((c) => (
               <SelectOption key={c.id} value={c.id}>{c.name}</SelectOption>
             ))}
@@ -357,6 +412,15 @@ export function SoundFields({
           </Select>
         </div>
       </div>
+      {hallErrorText && (
+        <div className="sound-inline-alert" role="alert">
+          <span>{hallErrorText}</span>
+          <Button size="xs" variant="outline" onClick={() => void retryHallIr()}>
+            <RotateCw aria-hidden="true" />
+            {t('重试')}
+          </Button>
+        </div>
+      )}
       <div className="sound-slider-grid">
         <label className="level-control">
           {t("厅堂混响")} <output>{Math.round(reverbWet * 100)}%</output>
@@ -369,8 +433,38 @@ export function SoundFields({
             onChange={(e) => setResonanceAmount(Number(e.target.value))} />
         </label>
       </div>
+      {pianoLoading && (
+        <div
+          className="sound-progress"
+          role="progressbar"
+          aria-valuemin={0}
+          aria-valuemax={100}
+          aria-valuenow={progressPct ?? undefined}
+          aria-label={pianoStatus}
+        >
+          <span
+            className={progressPct === null ? 'sound-progress-bar sound-progress-indeterminate' : 'sound-progress-bar'}
+            style={progressPct === null ? undefined : { width: `${progressPct}%` }}
+          />
+        </div>
+      )}
       <div className="sound-meta-row">
-        <small>{pianoStatus}</small>
+        <div className="sound-status-group" role={needsRetry ? 'alert' : 'status'}>
+          <small className={needsRetry ? 'sound-status-error' : undefined}>{pianoStatus}</small>
+          {needsRetry && (
+            <div className="sound-recovery-actions">
+              <Button size="xs" variant="outline" onClick={() => void retryTimbre()}>
+                <RotateCw aria-hidden="true" />
+                {t('重试')}
+              </Button>
+              {activeTimbreId !== PREVIEW_TIMBRE_ID && (
+                <Button size="xs" variant="ghost" onClick={() => void switchTimbre(PREVIEW_TIMBRE_ID)}>
+                  {t('使用轻量钢琴')}
+                </Button>
+              )}
+            </div>
+          )}
+        </div>
         <label className="sf-import">
           <FolderOpen size={14} aria-hidden="true" />
           {t("导入本地音色")}
