@@ -22,7 +22,6 @@
 
 import { calibrateConcertTempo } from './tempoCalibrator';
 import {
-  buildDualBand2DRoPEV7,
   buildOpuslinV7Windows,
   buildStreamingPartialPred12V7,
   buildWindowPhraseInputsV7,
@@ -80,14 +79,13 @@ export {
   buildWindowPhraseInputsV7 as buildWindowPhraseInputsV9,
   commitStreamingWindowPred12V7 as commitStreamingWindowPred12V9,
   finalizeOpuslinV7Pedals as finalizeOpuslinV9Pedals,
-  gatherWindowNoteMacroV7 as gatherWindowNoteMacroV9,
   type StreamingTempoAnchor,
 };
 
 const RESIDUAL_SCALE_V9 = [2.2, 3.6, 2.0, 1.8, 1.8, 2.8, 2.5, 2.5, 2.6, 2.0, 2.8, 2.4] as const;
 
-export const OPUSLIN_V9_TS4 = [0.0, 0.037187417443933266, 0.13238720610040242, 0.3760986650609635, 1.0] as const;
-export const OPUSLIN_V9_TS2 = [0.0, 0.13238720610040242, 1.0] as const;
+const OPUSLIN_V9_TS4 = [0.0, 0.037187417443933266, 0.13238720610040242, 0.3760986650609635, 1.0] as const;
+const OPUSLIN_V9_TS2 = [0.0, 0.13238720610040242, 1.0] as const;
 export const OPUSLIN_V9_DEFAULT_TEMP = 0.38;
 
 // 16 disentangled 32-D style prototypes exported verbatim from `style_protos_v9.json`.
@@ -703,7 +701,7 @@ export function computeWholePieceFormV9(
   return { bfExtra, barFirstOcc, barSectionId };
 }
 
-export interface OpuslinV9Extracted {
+interface OpuslinV9Extracted {
   features: Float32Array;       // [N, 144]
   barFeatures: Float32Array;    // [M, 96]
   noteBarIdx: Int16Array;       // [N]
@@ -835,7 +833,6 @@ export function buildDualBand2DRoPEV9(
     }
   }
   void f128Dummy;
-  void buildDualBand2DRoPEV7;
   return { cos, sin };
 }
 
@@ -1562,7 +1559,7 @@ function getOrBuildScoreV9Cache(score: ModelScore, styledKey: string): ScoreV9Ca
   return cachedV9;
 }
 
-export interface OpuslinV9Options {
+interface OpuslinV9Options {
   styleId?: number;
   cfgScale?: number;
   temperature?: number;

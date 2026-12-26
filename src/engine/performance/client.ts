@@ -120,10 +120,6 @@ interface WarmSlot {
 let warmRubato: WarmSlot | null = null;
 let nextRequestId = 1;
 
-export function isRubatoWorkerBusy(): boolean {
-  return Boolean(warmRubato && (warmRubato.busy || warmRubato.draining));
-}
-
 function disposeWarmRubato(slot: WarmSlot | null = warmRubato) {
   if (!slot) return;
   if (slot.idleTimer !== null) {
