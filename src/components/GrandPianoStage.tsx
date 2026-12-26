@@ -12,8 +12,35 @@ import { Button } from './ui/button';
 import { Card } from './ui/card';
 import { GrandPianoPhysics, prepareGrandTimeline } from './grandPiano/stringPhysics';
 import { createSteinwayModelD, type SteinwayModelController } from './grandPiano/steinwayModelD';
-import { loadSteinwayGlbModel } from './grandPiano/steinwayGlbModel';
+import {
+  loadSteinwayGlbModel,
+  STAGE_LAYER_FALLBOARD_REFLECTION,
+  STAGE_LAYER_LID_REFLECTION,
+} from './grandPiano/steinwayGlbModel';
 import { createConcertSalonEnvironment } from './grandPiano/textures';
+
+export interface StaticShadowMapController {
+  requestShadowRefresh: () => void;
+}
+
+/**
+ * Configures the WebGLRenderer shadow map for static one-shot baking rather than
+ * re-rendering the 2048x2048 directional shadow map on every animation frame.
+ */
+export function configureStaticShadowMap(
+  renderer: Pick<THREE.WebGLRenderer, 'shadowMap'>,
+  onRefresh?: () => void,
+): StaticShadowMapController {
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = THREE.PCFShadowMap;
+  renderer.shadowMap.autoUpdate = false;
+  return {
+    requestShadowRefresh: () => {
+      renderer.shadowMap.needsUpdate = true;
+      onRefresh?.();
+    },
+  };
+}
 
 export interface GrandPianoStageProps {
   /** Optional external MIDI source (defaults to active Studio score). */
@@ -117,6 +144,7 @@ export function GrandPianoStage({
   if (!physicsRef.current) physicsRef.current = new GrandPianoPhysics();
 
   const wakeRef = useRef<(() => void) | null>(null);
+  const refreshShadowMapRef = useRef<(() => void) | null>(null);
 
   const camTargetRef = useRef({
     yaw: CAMERA_PRESETS.pianist.yaw,
@@ -177,8 +205,8 @@ export function GrandPianoStage({
     renderer.outputColorSpace = THREE.SRGBColorSpace;
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
     renderer.toneMappingExposure = 1.02;
-    renderer.shadowMap.enabled = true;
-    renderer.shadowMap.type = THREE.PCFShadowMap;
+    const shadowController = configureStaticShadowMap(renderer, () => wakeRef.current?.());
+    refreshShadowMapRef.current = shadowController.requestShadowRefresh;
 
     const scene = new THREE.Scene();
 
@@ -191,8 +219,14 @@ export function GrandPianoStage({
 
     const camera = new THREE.PerspectiveCamera(36, 16 / 10, 0.08, 25);
 
+    const enableReflectionLayers = (light: THREE.Light) => {
+      light.layers.enable(STAGE_LAYER_LID_REFLECTION);
+      light.layers.enable(STAGE_LAYER_FALLBOARD_REFLECTION);
+    };
+
     // Warm indoor recital-hall lighting rig (soft overhead gallery key + gentle ambient bounce)
     const hemi = new THREE.HemisphereLight('#f8efe0', '#382a1c', 0.24);
+    enableReflectionLayers(hemi);
     scene.add(hemi);
 
     const recitalKey = new THREE.DirectionalLight('#fff2dd', 1.18);
@@ -209,10 +243,12 @@ export function GrandPianoStage({
     recitalKey.shadow.bias = -0.0003;
     recitalKey.shadow.normalBias = 0.015;
     recitalKey.shadow.radius = 4.5;
+    enableReflectionLayers(recitalKey);
     scene.add(recitalKey);
 
     const galleryFill = new THREE.DirectionalLight('#e4edfa', 0.22);
     galleryFill.position.set(2.8, 3.2, -1.6);
+    enableReflectionLayers(galleryFill);
     scene.add(galleryFill);
 
     const initW = Math.max(1, wrap.clientWidth);
@@ -237,6 +273,12 @@ export function GrandPianoStage({
         }
         model = loaded;
         scene.add(model.root);
+        model.root.updateMatrixWorld(true);
+        model.update(physicsRef.current!, elapsedSec, {
+          reducedMotion: motionMq.matches,
+          camMoving: true,
+        });
+        shadowController.requestShadowRefresh();
         hitTargets = [...model.keyHitTargets, ...model.stringHitTargets];
         setModelReady(true);
         wake();
@@ -252,6 +294,8 @@ export function GrandPianoStage({
         ? matchMedia('(prefers-reduced-motion: reduce)')
         : ({ matches: false } as MediaQueryList);
 
+    let cameraResized = false;
+
     const resize = () => {
       const w = wrap.clientWidth;
       const h = wrap.clientHeight;
@@ -264,6 +308,7 @@ export function GrandPianoStage({
       camera.aspect = aspect;
       camera.fov = aspect < 1.15 ? Math.min(54, 36 / Math.max(0.68, aspect / 1.15)) : 36;
       camera.updateProjectionMatrix();
+      cameraResized = true;
       wakeRef.current?.();
     };
     const ro = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(resize) : null;
@@ -489,8 +534,9 @@ export function GrandPianoStage({
       const songTime = clockRef.current();
       physics.step(songTime, dt, playingRef.current, true);
 
-      const camMoving = updateCamera(dt);
-      model?.update(physics, elapsedSec, { reducedMotion: motionMq.matches });
+      const camMoving = updateCamera(dt) || cameraResized;
+      cameraResized = false;
+      model?.update(physics, elapsedSec, { reducedMotion: motionMq.matches, camMoving });
 
       renderer.render(scene, camera);
 
@@ -566,6 +612,7 @@ export function GrandPianoStage({
       wrap.removeEventListener('wheel', onWheel);
       wrap.removeEventListener('dblclick', onDoubleClick);
       wakeRef.current = null;
+      refreshShadowMapRef.current = null;
       model?.dispose();
       envTex.dispose();
       renderer.dispose();

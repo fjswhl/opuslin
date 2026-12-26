@@ -10,18 +10,16 @@
  * ConvolverNode / DynamicsCompressor / WaveShaper / AudioWorklet on the OS audio thread.
  */
 
-import { getRadix2FftPlan } from './fft';
+import { getRadix2FftPlan, type Radix2FftPlan } from './fft';
 
 export const CONV_BLOCK = 1024;
 const FFT_N = CONV_BLOCK * 2; // 2048 -> exact alias-free linear convolution for 1024-sample blocks
-const HALF_BINS = CONV_BLOCK + 1; // 1025 unique positive-frequency bins (0..N/2)
 const FFT_PLAN = getRadix2FftPlan(FFT_N);
 
 // Stage 2: 8x larger partitions starting causally at offset 8192 samples (~171 ms @ 48 kHz)
 const TAIL_RATIO = 8;
 const TAIL_BLOCK = CONV_BLOCK * TAIL_RATIO; // 8192 samples
 const TAIL_FFT_N = TAIL_BLOCK * 2; // 16384
-const TAIL_HALF_BINS = TAIL_BLOCK + 1; // 8193
 const TAIL_FFT_PLAN = getRadix2FftPlan(TAIL_FFT_N);
 
 const LN10_INV_20 = 20 / Math.LN10; // 8.685889638...
@@ -47,6 +45,237 @@ export function computeWebAudioIrScale(left: Float32Array, right: Float32Array, 
   return (1 / rms) * GAIN_CALIBRATION * (GAIN_CALIBRATION_SR / (sampleRate || 48000));
 }
 
+class UniformPartitionStage {
+  readonly blockSize: number;
+  private readonly fftSize: number;
+  private readonly halfBins: number;
+  private readonly fftPlan: Radix2FftPlan;
+
+  parts = 0;
+  private irLRe: Float32Array[] = [];
+  private irLIm: Float32Array[] = [];
+  private irRRe: Float32Array[] = [];
+  private irRIm: Float32Array[] = [];
+  private fdlLRe: Float32Array[] = [];
+  private fdlLIm: Float32Array[] = [];
+  private fdlRRe: Float32Array[] = [];
+  private fdlRIm: Float32Array[] = [];
+  private fdlHead = 0;
+
+  // Scratch & overlap-add buffers (zero per-block GC)
+  readonly fftRe: Float32Array;
+  readonly fftIm: Float32Array;
+  private readonly accLRe: Float32Array;
+  private readonly accLIm: Float32Array;
+  private readonly accRRe: Float32Array;
+  private readonly accRIm: Float32Array;
+  readonly overlapL: Float32Array;
+  readonly overlapR: Float32Array;
+
+  constructor(blockSize: number, fftPlan: Radix2FftPlan) {
+    this.blockSize = blockSize;
+    this.fftSize = blockSize * 2;
+    this.halfBins = blockSize + 1;
+    this.fftPlan = fftPlan;
+
+    this.fftRe = new Float32Array(this.fftSize);
+    this.fftIm = new Float32Array(this.fftSize);
+    this.accLRe = new Float32Array(this.halfBins);
+    this.accLIm = new Float32Array(this.halfBins);
+    this.accRRe = new Float32Array(this.halfBins);
+    this.accRIm = new Float32Array(this.halfBins);
+    this.overlapL = new Float32Array(blockSize);
+    this.overlapR = new Float32Array(blockSize);
+  }
+
+  loadPartitions(left: Float32Array, right: Float32Array, startOffset: number, length: number, scale: number): void {
+    if (length <= 0) {
+      this.clearPartitions();
+      return;
+    }
+
+    const blockSize = this.blockSize;
+    const fftSize = this.fftSize;
+    const fftMask = fftSize - 1;
+    const halfBins = this.halfBins;
+    const numParts = Math.ceil(length / blockSize);
+    this.parts = numParts;
+    this.irLRe = new Array(numParts);
+    this.irLIm = new Array(numParts);
+    this.irRRe = new Array(numParts);
+    this.irRIm = new Array(numParts);
+    this.fdlLRe = new Array(numParts);
+    this.fdlLIm = new Array(numParts);
+    this.fdlRRe = new Array(numParts);
+    this.fdlRIm = new Array(numParts);
+
+    const re = this.fftRe;
+    const im = this.fftIm;
+    const endLimit = startOffset + length;
+    for (let p = 0; p < numParts; p++) {
+      const start = startOffset + p * blockSize;
+      const end = Math.min(endLimit, start + blockSize);
+      re.fill(0);
+      im.fill(0);
+      for (let n = 0; n < end - start; n++) {
+        re[n] = left[start + n] * scale;
+        im[n] = right[start + n] * scale;
+      }
+      this.fftPlan.forward(re, im);
+
+      const hLRe = new Float32Array(halfBins);
+      const hLIm = new Float32Array(halfBins);
+      const hRRe = new Float32Array(halfBins);
+      const hRIm = new Float32Array(halfBins);
+      for (let k = 0; k < halfBins; k++) {
+        const m = (fftSize - k) & fftMask;
+        hLRe[k] = 0.5 * (re[k] + re[m]);
+        hLIm[k] = 0.5 * (im[k] - im[m]);
+        hRRe[k] = 0.5 * (im[k] + im[m]);
+        hRIm[k] = -0.5 * (re[k] - re[m]);
+      }
+      this.irLRe[p] = hLRe;
+      this.irLIm[p] = hLIm;
+      this.irRRe[p] = hRRe;
+      this.irRIm[p] = hRIm;
+
+      this.fdlLRe[p] = new Float32Array(halfBins);
+      this.fdlLIm[p] = new Float32Array(halfBins);
+      this.fdlRRe[p] = new Float32Array(halfBins);
+      this.fdlRIm[p] = new Float32Array(halfBins);
+    }
+  }
+
+  clearPartitions(): void {
+    this.parts = 0;
+    this.irLRe = [];
+    this.irLIm = [];
+    this.irRRe = [];
+    this.irRIm = [];
+    this.fdlLRe = [];
+    this.fdlLIm = [];
+    this.fdlRRe = [];
+    this.fdlRIm = [];
+  }
+
+  reset(): void {
+    this.fdlHead = 0;
+    this.overlapL.fill(0);
+    this.overlapR.fill(0);
+    for (let p = 0; p < this.parts; p++) {
+      this.fdlLRe[p].fill(0);
+      this.fdlLIm[p].fill(0);
+      this.fdlRRe[p].fill(0);
+      this.fdlRIm[p].fill(0);
+    }
+  }
+
+  convolvePreparedFft(): void {
+    const blockSize = this.blockSize;
+    const fftSize = this.fftSize;
+    const fftMask = fftSize - 1;
+    const halfBins = this.halfBins;
+    const re = this.fftRe;
+    const im = this.fftIm;
+
+    re.fill(0, blockSize, fftSize);
+    im.fill(0, blockSize, fftSize);
+
+    this.fftPlan.forward(re, im);
+
+    const head = this.fdlHead;
+    const curLRe = this.fdlLRe[head];
+    const curLIm = this.fdlLIm[head];
+    const curRRe = this.fdlRRe[head];
+    const curRIm = this.fdlRIm[head];
+    for (let k = 0; k < halfBins; k++) {
+      const m = (fftSize - k) & fftMask;
+      curLRe[k] = 0.5 * (re[k] + re[m]);
+      curLIm[k] = 0.5 * (im[k] - im[m]);
+      curRRe[k] = 0.5 * (im[k] + im[m]);
+      curRIm[k] = -0.5 * (re[k] - re[m]);
+    }
+
+    const accLRe = this.accLRe;
+    const accLIm = this.accLIm;
+    const accRRe = this.accRRe;
+    const accRIm = this.accRIm;
+    accLRe.fill(0);
+    accLIm.fill(0);
+    accRRe.fill(0);
+    accRIm.fill(0);
+
+    const parts = this.parts;
+    for (let p = 0; p < parts; p++) {
+      let slot = head - p;
+      if (slot < 0) slot += parts;
+      const xLRe = this.fdlLRe[slot];
+      const xLIm = this.fdlLIm[slot];
+      const xRRe = this.fdlRRe[slot];
+      const xRIm = this.fdlRIm[slot];
+      const hLRe = this.irLRe[p];
+      const hLIm = this.irLIm[p];
+      const hRRe = this.irRRe[p];
+      const hRIm = this.irRIm[p];
+      for (let k = 0; k < halfBins; k++) {
+        const a = xLRe[k];
+        const b = xLIm[k];
+        const c = hLRe[k];
+        const d = hLIm[k];
+        accLRe[k] += a * c - b * d;
+        accLIm[k] += a * d + b * c;
+
+        const e = xRRe[k];
+        const f = xRIm[k];
+        const g = hRRe[k];
+        const h = hRIm[k];
+        accRRe[k] += e * g - f * h;
+        accRIm[k] += e * h + f * g;
+      }
+    }
+
+    this.fdlHead = head + 1 >= parts ? 0 : head + 1;
+
+    re[0] = accLRe[0] - accRIm[0];
+    im[0] = accLIm[0] + accRRe[0];
+    re[blockSize] = accLRe[blockSize] - accRIm[blockSize];
+    im[blockSize] = accLIm[blockSize] + accRRe[blockSize];
+    for (let k = 1; k < blockSize; k++) {
+      const lRe = accLRe[k];
+      const lIm = accLIm[k];
+      const rRe = accRRe[k];
+      const rIm = accRIm[k];
+      re[k] = lRe - rIm;
+      im[k] = lIm + rRe;
+      const m = fftSize - k;
+      re[m] = lRe + rIm;
+      im[m] = -lIm + rRe;
+    }
+
+    this.fftPlan.inverse(re, im);
+  }
+
+  processBlockTo(inL: Float32Array, inR: Float32Array, outL: Float32Array, outR: Float32Array): void {
+    const blockSize = this.blockSize;
+    const re = this.fftRe;
+    const im = this.fftIm;
+
+    re.set(inL, 0);
+    im.set(inR, 0);
+
+    this.convolvePreparedFft();
+
+    const ovL = this.overlapL;
+    const ovR = this.overlapR;
+    for (let n = 0; n < blockSize; n++) {
+      outL[n] = re[n] + ovL[n];
+      outR[n] = im[n] + ovR[n];
+      ovL[n] = re[blockSize + n];
+      ovR[n] = im[blockSize + n];
+    }
+  }
+}
+
 export class WorkerHallConvolver {
   private readonly sr: number;
   // 90 Hz Butterworth highpass biquad coefficients & stereo state
@@ -65,53 +294,15 @@ export class WorkerHallConvolver {
   private hpRy2 = 0;
 
   // Stage 1: head partitions (up to TAIL_RATIO = 8 blocks of 1024 samples)
-  private headParts = 0;
-  private irLRe: Float32Array[] = [];
-  private irLIm: Float32Array[] = [];
-  private irRRe: Float32Array[] = [];
-  private irRIm: Float32Array[] = [];
-  private fdlLRe: Float32Array[] = [];
-  private fdlLIm: Float32Array[] = [];
-  private fdlRRe: Float32Array[] = [];
-  private fdlRIm: Float32Array[] = [];
-  private fdlHead = 0;
+  private readonly headStage = new UniformPartitionStage(CONV_BLOCK, FFT_PLAN);
 
-  // Stage 2: tail partitions (8192-sample blocks for IR samples >= 8192)
-  private tailParts = 0;
-  private tailIrLRe: Float32Array[] = [];
-  private tailIrLIm: Float32Array[] = [];
-  private tailIrRRe: Float32Array[] = [];
-  private tailIrRIm: Float32Array[] = [];
-  private tailFdlLRe: Float32Array[] = [];
-  private tailFdlLIm: Float32Array[] = [];
-  private tailFdlRRe: Float32Array[] = [];
-  private tailFdlRIm: Float32Array[] = [];
-  private tailFdlHead = 0;
+  // Stage 2: tail partitions (8192-sample blocks for IR samples >= 8192, lazily allocated)
+  private tailStage: UniformPartitionStage | null = null;
   private tailPhase = 0; // 0..TAIL_RATIO-1 sub-block index within current 8192-sample cycle
-
-  // Stage 1 scratch & overlap-add buffers (zero per-block GC)
-  private readonly fftRe = new Float32Array(FFT_N);
-  private readonly fftIm = new Float32Array(FFT_N);
-  private readonly accLRe = new Float32Array(HALF_BINS);
-  private readonly accLIm = new Float32Array(HALF_BINS);
-  private readonly accRRe = new Float32Array(HALF_BINS);
-  private readonly accRIm = new Float32Array(HALF_BINS);
-  private readonly overlapL = new Float32Array(CONV_BLOCK);
-  private readonly overlapR = new Float32Array(CONV_BLOCK);
-
-  // Stage 2 scratch, input accumulator, output ring, and overlap-add buffers (lazily allocated if tailParts > 0)
   private tailInL: Float32Array | null = null;
   private tailInR: Float32Array | null = null;
   private tailOutL: Float32Array | null = null;
   private tailOutR: Float32Array | null = null;
-  private tailOvL: Float32Array | null = null;
-  private tailOvR: Float32Array | null = null;
-  private tailFftRe: Float32Array | null = null;
-  private tailFftIm: Float32Array | null = null;
-  private tailAccLRe: Float32Array | null = null;
-  private tailAccLIm: Float32Array | null = null;
-  private tailAccRRe: Float32Array | null = null;
-  private tailAccRIm: Float32Array | null = null;
 
   constructor(sampleRate: number) {
     this.sr = sampleRate || 48000;
@@ -128,141 +319,39 @@ export class WorkerHallConvolver {
   }
 
   get ready(): boolean {
-    return this.headParts > 0;
+    return this.headStage.parts > 0;
   }
 
-  private ensureTailScratch(): void {
-    if (this.tailInL) return;
-    this.tailInL = new Float32Array(TAIL_BLOCK);
-    this.tailInR = new Float32Array(TAIL_BLOCK);
-    this.tailOutL = new Float32Array(TAIL_BLOCK);
-    this.tailOutR = new Float32Array(TAIL_BLOCK);
-    this.tailOvL = new Float32Array(TAIL_BLOCK);
-    this.tailOvR = new Float32Array(TAIL_BLOCK);
-    this.tailFftRe = new Float32Array(TAIL_FFT_N);
-    this.tailFftIm = new Float32Array(TAIL_FFT_N);
-    this.tailAccLRe = new Float32Array(TAIL_HALF_BINS);
-    this.tailAccLIm = new Float32Array(TAIL_HALF_BINS);
-    this.tailAccRRe = new Float32Array(TAIL_HALF_BINS);
-    this.tailAccRIm = new Float32Array(TAIL_HALF_BINS);
+  private ensureTailStage(): UniformPartitionStage {
+    if (!this.tailStage) {
+      this.tailStage = new UniformPartitionStage(TAIL_BLOCK, TAIL_FFT_PLAN);
+      this.tailInL = new Float32Array(TAIL_BLOCK);
+      this.tailInR = new Float32Array(TAIL_BLOCK);
+      this.tailOutL = new Float32Array(TAIL_BLOCK);
+      this.tailOutR = new Float32Array(TAIL_BLOCK);
+    }
+    return this.tailStage;
   }
 
   setImpulseResponse(left: Float32Array, right: Float32Array, sampleRate = this.sr): void {
     const len = Math.min(left.length, right.length);
     if (len <= 0) {
-      this.headParts = 0;
-      this.tailParts = 0;
+      this.headStage.clearPartitions();
+      this.tailStage?.clearPartitions();
       return;
     }
     const scale = computeWebAudioIrScale(left, right, sampleRate);
 
     // Stage 1: first min(len, TAIL_BLOCK) samples in 1024-sample partitions
     const headLen = Math.min(len, TAIL_BLOCK);
-    const hParts = Math.ceil(headLen / CONV_BLOCK);
-    this.headParts = hParts;
-    this.irLRe = new Array(hParts);
-    this.irLIm = new Array(hParts);
-    this.irRRe = new Array(hParts);
-    this.irRIm = new Array(hParts);
-    this.fdlLRe = new Array(hParts);
-    this.fdlLIm = new Array(hParts);
-    this.fdlRRe = new Array(hParts);
-    this.fdlRIm = new Array(hParts);
-
-    const re = this.fftRe;
-    const im = this.fftIm;
-    for (let p = 0; p < hParts; p++) {
-      const start = p * CONV_BLOCK;
-      const end = Math.min(headLen, start + CONV_BLOCK);
-      re.fill(0);
-      im.fill(0);
-      for (let n = 0; n < end - start; n++) {
-        re[n] = left[start + n] * scale;
-        im[n] = right[start + n] * scale;
-      }
-      FFT_PLAN.forward(re, im);
-
-      const hLRe = new Float32Array(HALF_BINS);
-      const hLIm = new Float32Array(HALF_BINS);
-      const hRRe = new Float32Array(HALF_BINS);
-      const hRIm = new Float32Array(HALF_BINS);
-      for (let k = 0; k < HALF_BINS; k++) {
-        const m = (FFT_N - k) & (FFT_N - 1);
-        hLRe[k] = 0.5 * (re[k] + re[m]);
-        hLIm[k] = 0.5 * (im[k] - im[m]);
-        hRRe[k] = 0.5 * (im[k] + im[m]);
-        hRIm[k] = -0.5 * (re[k] - re[m]);
-      }
-      this.irLRe[p] = hLRe;
-      this.irLIm[p] = hLIm;
-      this.irRRe[p] = hRRe;
-      this.irRIm[p] = hRIm;
-
-      this.fdlLRe[p] = new Float32Array(HALF_BINS);
-      this.fdlLIm[p] = new Float32Array(HALF_BINS);
-      this.fdlRRe[p] = new Float32Array(HALF_BINS);
-      this.fdlRIm[p] = new Float32Array(HALF_BINS);
-    }
+    this.headStage.loadPartitions(left, right, 0, headLen, scale);
 
     // Stage 2: remaining IR samples [TAIL_BLOCK .. len-1] in 8192-sample partitions
     const remLen = len - headLen;
     if (remLen > 0) {
-      this.ensureTailScratch();
-      const tParts = Math.ceil(remLen / TAIL_BLOCK);
-      this.tailParts = tParts;
-      this.tailIrLRe = new Array(tParts);
-      this.tailIrLIm = new Array(tParts);
-      this.tailIrRRe = new Array(tParts);
-      this.tailIrRIm = new Array(tParts);
-      this.tailFdlLRe = new Array(tParts);
-      this.tailFdlLIm = new Array(tParts);
-      this.tailFdlRRe = new Array(tParts);
-      this.tailFdlRIm = new Array(tParts);
-
-      const tRe = this.tailFftRe!;
-      const tIm = this.tailFftIm!;
-      for (let p = 0; p < tParts; p++) {
-        const start = TAIL_BLOCK + p * TAIL_BLOCK;
-        const end = Math.min(len, start + TAIL_BLOCK);
-        tRe.fill(0);
-        tIm.fill(0);
-        for (let n = 0; n < end - start; n++) {
-          tRe[n] = left[start + n] * scale;
-          tIm[n] = right[start + n] * scale;
-        }
-        TAIL_FFT_PLAN.forward(tRe, tIm);
-
-        const hLRe = new Float32Array(TAIL_HALF_BINS);
-        const hLIm = new Float32Array(TAIL_HALF_BINS);
-        const hRRe = new Float32Array(TAIL_HALF_BINS);
-        const hRIm = new Float32Array(TAIL_HALF_BINS);
-        for (let k = 0; k < TAIL_HALF_BINS; k++) {
-          const m = (TAIL_FFT_N - k) & (TAIL_FFT_N - 1);
-          hLRe[k] = 0.5 * (tRe[k] + tRe[m]);
-          hLIm[k] = 0.5 * (tIm[k] - tIm[m]);
-          hRRe[k] = 0.5 * (tIm[k] + tIm[m]);
-          hRIm[k] = -0.5 * (tRe[k] - tRe[m]);
-        }
-        this.tailIrLRe[p] = hLRe;
-        this.tailIrLIm[p] = hLIm;
-        this.tailIrRRe[p] = hRRe;
-        this.tailIrRIm[p] = hRIm;
-
-        this.tailFdlLRe[p] = new Float32Array(TAIL_HALF_BINS);
-        this.tailFdlLIm[p] = new Float32Array(TAIL_HALF_BINS);
-        this.tailFdlRRe[p] = new Float32Array(TAIL_HALF_BINS);
-        this.tailFdlRIm[p] = new Float32Array(TAIL_HALF_BINS);
-      }
+      this.ensureTailStage().loadPartitions(left, right, TAIL_BLOCK, remLen, scale);
     } else {
-      this.tailParts = 0;
-      this.tailIrLRe = [];
-      this.tailIrLIm = [];
-      this.tailIrRRe = [];
-      this.tailIrRIm = [];
-      this.tailFdlLRe = [];
-      this.tailFdlLIm = [];
-      this.tailFdlRRe = [];
-      this.tailFdlRIm = [];
+      this.tailStage?.clearPartitions();
     }
 
     this.reset();
@@ -277,125 +366,17 @@ export class WorkerHallConvolver {
     this.hpRx2 = 0;
     this.hpRy1 = 0;
     this.hpRy2 = 0;
-    this.fdlHead = 0;
-    this.overlapL.fill(0);
-    this.overlapR.fill(0);
-    for (let p = 0; p < this.headParts; p++) {
-      this.fdlLRe[p].fill(0);
-      this.fdlLIm[p].fill(0);
-      this.fdlRRe[p].fill(0);
-      this.fdlRIm[p].fill(0);
-    }
-    this.tailFdlHead = 0;
+    this.headStage.reset();
     this.tailPhase = 0;
     this.tailInL?.fill(0);
     this.tailInR?.fill(0);
     this.tailOutL?.fill(0);
     this.tailOutR?.fill(0);
-    this.tailOvL?.fill(0);
-    this.tailOvR?.fill(0);
-    for (let p = 0; p < this.tailParts; p++) {
-      this.tailFdlLRe[p].fill(0);
-      this.tailFdlLIm[p].fill(0);
-      this.tailFdlRRe[p].fill(0);
-      this.tailFdlRIm[p].fill(0);
-    }
+    this.tailStage?.reset();
   }
 
   private runTailSuperBlock(): void {
-    const tRe = this.tailFftRe!;
-    const tIm = this.tailFftIm!;
-    const inL = this.tailInL!;
-    const inR = this.tailInR!;
-
-    tRe.set(inL, 0);
-    tRe.fill(0, TAIL_BLOCK, TAIL_FFT_N);
-    tIm.set(inR, 0);
-    tIm.fill(0, TAIL_BLOCK, TAIL_FFT_N);
-
-    TAIL_FFT_PLAN.forward(tRe, tIm);
-
-    const head = this.tailFdlHead;
-    const curLRe = this.tailFdlLRe[head];
-    const curLIm = this.tailFdlLIm[head];
-    const curRRe = this.tailFdlRRe[head];
-    const curRIm = this.tailFdlRIm[head];
-    for (let k = 0; k < TAIL_HALF_BINS; k++) {
-      const m = (TAIL_FFT_N - k) & (TAIL_FFT_N - 1);
-      curLRe[k] = 0.5 * (tRe[k] + tRe[m]);
-      curLIm[k] = 0.5 * (tIm[k] - tIm[m]);
-      curRRe[k] = 0.5 * (tIm[k] + tIm[m]);
-      curRIm[k] = -0.5 * (tRe[k] - tRe[m]);
-    }
-
-    const accLRe = this.tailAccLRe!;
-    const accLIm = this.tailAccLIm!;
-    const accRRe = this.tailAccRRe!;
-    const accRIm = this.tailAccRIm!;
-    accLRe.fill(0);
-    accLIm.fill(0);
-    accRRe.fill(0);
-    accRIm.fill(0);
-
-    const parts = this.tailParts;
-    for (let p = 0; p < parts; p++) {
-      let slot = head - p;
-      if (slot < 0) slot += parts;
-      const xLRe = this.tailFdlLRe[slot];
-      const xLIm = this.tailFdlLIm[slot];
-      const xRRe = this.tailFdlRRe[slot];
-      const xRIm = this.tailFdlRIm[slot];
-      const hLRe = this.tailIrLRe[p];
-      const hLIm = this.tailIrLIm[p];
-      const hRRe = this.tailIrRRe[p];
-      const hRIm = this.tailIrRIm[p];
-      for (let k = 0; k < TAIL_HALF_BINS; k++) {
-        const a = xLRe[k];
-        const b = xLIm[k];
-        const c = hLRe[k];
-        const d = hLIm[k];
-        accLRe[k] += a * c - b * d;
-        accLIm[k] += a * d + b * c;
-
-        const e = xRRe[k];
-        const f = xRIm[k];
-        const g = hRRe[k];
-        const h = hRIm[k];
-        accRRe[k] += e * g - f * h;
-        accRIm[k] += e * h + f * g;
-      }
-    }
-
-    this.tailFdlHead = head + 1 >= parts ? 0 : head + 1;
-
-    tRe[0] = accLRe[0] - accRIm[0];
-    tIm[0] = accLIm[0] + accRRe[0];
-    tRe[TAIL_BLOCK] = accLRe[TAIL_BLOCK] - accRIm[TAIL_BLOCK];
-    tIm[TAIL_BLOCK] = accLIm[TAIL_BLOCK] + accRRe[TAIL_BLOCK];
-    for (let k = 1; k < TAIL_BLOCK; k++) {
-      const lRe = accLRe[k];
-      const lIm = accLIm[k];
-      const rRe = accRRe[k];
-      const rIm = accRIm[k];
-      tRe[k] = lRe - rIm;
-      tIm[k] = lIm + rRe;
-      const m = TAIL_FFT_N - k;
-      tRe[m] = lRe + rIm;
-      tIm[m] = -lIm + rRe;
-    }
-
-    TAIL_FFT_PLAN.inverse(tRe, tIm);
-
-    const outL = this.tailOutL!;
-    const outR = this.tailOutR!;
-    const ovL = this.tailOvL!;
-    const ovR = this.tailOvR!;
-    for (let n = 0; n < TAIL_BLOCK; n++) {
-      outL[n] = tRe[n] + ovL[n];
-      outR[n] = tIm[n] + ovR[n];
-      ovL[n] = tRe[TAIL_BLOCK + n];
-      ovR[n] = tIm[TAIL_BLOCK + n];
-    }
+    this.tailStage!.processBlockTo(this.tailInL!, this.tailInR!, this.tailOutL!, this.tailOutR!);
   }
 
   /**
@@ -403,10 +384,10 @@ export class WorkerHallConvolver {
    * mixing `wetGain * wet` directly into `bufL` / `bufR` in-place.
    */
   processBlock1024InPlace(bufL: Float32Array, bufR: Float32Array, offset: number, wetGain: number): void {
-    if (this.headParts === 0 || wetGain <= 0.0005) return;
+    if (this.headStage.parts === 0 || wetGain <= 0.0005) return;
 
-    const re = this.fftRe;
-    const im = this.fftIm;
+    const re = this.headStage.fftRe;
+    const im = this.headStage.fftIm;
     const b0 = this.hpB0;
     const b1 = this.hpB1;
     const b2 = this.hpB2;
@@ -422,7 +403,7 @@ export class WorkerHallConvolver {
     let ry2 = this.hpRy2;
 
     // 1. Apply 90 Hz mud-cut HP and pack stereo input into re/im (zero-padded to 2048)
-    const hasTail = this.tailParts > 0;
+    const hasTail = (this.tailStage?.parts ?? 0) > 0;
     const tailInL = hasTail ? this.tailInL! : null;
     const tailInR = hasTail ? this.tailInR! : null;
     const tailSubOff = this.tailPhase * CONV_BLOCK;
@@ -458,86 +439,12 @@ export class WorkerHallConvolver {
     this.hpRy1 = ry1;
     this.hpRy2 = ry2;
 
-    re.fill(0, CONV_BLOCK, FFT_N);
-    im.fill(0, CONV_BLOCK, FFT_N);
-
     // 2. Stage 1: packed 2048-pt forward FFT & head MAC (<= 8 partitions)
-    FFT_PLAN.forward(re, im);
-
-    const head = this.fdlHead;
-    const curLRe = this.fdlLRe[head];
-    const curLIm = this.fdlLIm[head];
-    const curRRe = this.fdlRRe[head];
-    const curRIm = this.fdlRIm[head];
-    for (let k = 0; k < HALF_BINS; k++) {
-      const m = (FFT_N - k) & (FFT_N - 1);
-      curLRe[k] = 0.5 * (re[k] + re[m]);
-      curLIm[k] = 0.5 * (im[k] - im[m]);
-      curRRe[k] = 0.5 * (im[k] + im[m]);
-      curRIm[k] = -0.5 * (re[k] - re[m]);
-    }
-
-    const accLRe = this.accLRe;
-    const accLIm = this.accLIm;
-    const accRRe = this.accRRe;
-    const accRIm = this.accRIm;
-    accLRe.fill(0);
-    accLIm.fill(0);
-    accRRe.fill(0);
-    accRIm.fill(0);
-
-    const parts = this.headParts;
-    for (let p = 0; p < parts; p++) {
-      let slot = head - p;
-      if (slot < 0) slot += parts;
-      const xLRe = this.fdlLRe[slot];
-      const xLIm = this.fdlLIm[slot];
-      const xRRe = this.fdlRRe[slot];
-      const xRIm = this.fdlRIm[slot];
-      const hLRe = this.irLRe[p];
-      const hLIm = this.irLIm[p];
-      const hRRe = this.irRRe[p];
-      const hRIm = this.irRIm[p];
-      for (let k = 0; k < HALF_BINS; k++) {
-        const a = xLRe[k];
-        const b = xLIm[k];
-        const c = hLRe[k];
-        const d = hLIm[k];
-        accLRe[k] += a * c - b * d;
-        accLIm[k] += a * d + b * c;
-
-        const e = xRRe[k];
-        const f = xRIm[k];
-        const g = hRRe[k];
-        const h = hRIm[k];
-        accRRe[k] += e * g - f * h;
-        accRIm[k] += e * h + f * g;
-      }
-    }
-
-    this.fdlHead = head + 1 >= parts ? 0 : head + 1;
-
-    re[0] = accLRe[0] - accRIm[0];
-    im[0] = accLIm[0] + accRRe[0];
-    re[CONV_BLOCK] = accLRe[CONV_BLOCK] - accRIm[CONV_BLOCK];
-    im[CONV_BLOCK] = accLIm[CONV_BLOCK] + accRRe[CONV_BLOCK];
-    for (let k = 1; k < CONV_BLOCK; k++) {
-      const lRe = accLRe[k];
-      const lIm = accLIm[k];
-      const rRe = accRRe[k];
-      const rIm = accRIm[k];
-      re[k] = lRe - rIm;
-      im[k] = lIm + rRe;
-      const m = FFT_N - k;
-      re[m] = lRe + rIm;
-      im[m] = -lIm + rRe;
-    }
-
-    FFT_PLAN.inverse(re, im);
+    this.headStage.convolvePreparedFft();
 
     // 3. Mix Stage 1 head + precomputed Stage 2 tail wet signal into dry in-place
-    const ovL = this.overlapL;
-    const ovR = this.overlapR;
+    const ovL = this.headStage.overlapL;
+    const ovR = this.headStage.overlapR;
     if (hasTail) {
       const tOutL = this.tailOutL!;
       const tOutR = this.tailOutR!;

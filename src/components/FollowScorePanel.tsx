@@ -9,7 +9,7 @@ import { atTime, ensureRowDrawing, followTimeline, readFollowScore, type FollowS
 import { pianoPlayer } from '../engine/instances';
 import { useStudioStore } from '../store/useStudioStore';
 
-type HarmonyProps = { harmony: Harmony; degrees: boolean;
+type HarmonyProps = { harmony?: Harmony; degrees?: boolean;
   recording?: Recording;
   playing?: boolean;
   onTimeline?: (timeline:ReturnType<typeof followTimeline>)=>void;
@@ -123,7 +123,7 @@ export const SystemImages = memo(function SystemImages({ row, page, pageBox, boo
   );
 });
 
-function ScoreWindow({ score, sources, fail, harmony, degrees, onTimeline, recording, playing }: { score: FollowScore; sources: string[]; fail: () => void } & HarmonyProps) {
+function ScoreWindow({ score, sources, fail, harmony, degrees = false, onTimeline, recording, playing }: { score: FollowScore; sources: string[]; fail: () => void } & HarmonyProps) {
   const book = !!(recording || onTimeline);
   const labels = useHarmonyLayout(score, harmony);
   const isPlaying = useStudioStore(s => playing ?? s.isPlaying);
@@ -495,7 +495,7 @@ function ScoreWindow({ score, sources, fail, harmony, degrees, onTimeline, recor
             <SystemImages row={row} page={sources[row.page]} pageBox={score.pages[row.page].box}
               book={book} fail={fail} />
             {!book && band > 0 && <rect x={row.left-3} y={row.top-band-0.7} width={width} height={band} fill="white" />}
-            {harmonyBand > 0 && <HarmonyLabels labels={labels[rowIndex]} y={row.top-1.1} current={here ? harmony.current : undefined} degrees={degrees} />}
+            {harmonyBand > 0 && <HarmonyLabels labels={labels[rowIndex]} y={row.top-1.1} harmony={harmony} active={here} degrees={degrees} />}
             {rowMarks.length > 0 && <g className="pencil" aria-hidden="true">
               {rowMarks.map(([bar, text]) => <g key={bar.left}>
                 <rect x={bar.left + 0.3} y={row.top - harmonyBand - 0.9} width={Math.max(1, bar.right - bar.left - 0.6)} height=".16" fill="var(--red)" />

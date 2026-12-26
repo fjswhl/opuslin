@@ -10,7 +10,6 @@ import { useScoreStore } from '../../store/useScoreStore';
 import { t } from '../../i18n';
 import { Button } from '../ui/button';
 import { FollowScorePanel } from '../FollowScorePanel';
-import { useHarmony } from '../HarmonyAnalysis';
 import type { Recording } from '../ScoreNoteSeek';
 import { BarTurnControl } from '../music/BarTurnControl';
 import { GrandPianoStage, PianoRoll } from '../../routes';
@@ -132,7 +131,6 @@ export default function RecordSheet({
   const [attempt, retry] = useState(0);
   const [bars, setBars] = useState<{ start: number; end: number }[]>([]);
   const playing = useRecords((s) => s.playing);
-  const harmony = useHarmony(false);
   const { expanded, toggle, trigger } = useReaderFullscreen();
   const stageView = useScoreStore((s) => s.stageView);
   const setStageView = useScoreStore((s) => s.setStageView);
@@ -330,7 +328,7 @@ export default function RecordSheet({
               </div>
               <div>
                 {recording ? (
-                  <FollowScorePanel recording={recording} playing={playing} harmony={harmony} degrees={false} onTimeline={receive} />
+                  <FollowScorePanel recording={recording} playing={playing} onTimeline={receive} />
                 ) : failed ? (
                   <p role="alert">{t('随奏谱加载失败。')} <Button variant="outline" size="sm" onClick={() => retry((n) => n + 1)}>{t('重试')}</Button></p>
                 ) : (

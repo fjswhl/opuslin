@@ -1,4 +1,5 @@
 import { existsSync, readFileSync } from 'node:fs';
+import { Midi } from '@tonejs/midi';
 import { describe, expect, it } from 'vitest';
 import {
   buildBarFormEdgesV9,
@@ -6,6 +7,7 @@ import {
   computeWholePieceFormV9,
   decodeOpuslinV9Performance,
   extractOpuslinV9Features,
+  finalizeOpuslinV9Pedals,
   OPUSLIN_V9_BAR_FEATURE_DIM,
   OPUSLIN_V9_FEATURE_DIM,
   OPUSLIN_V9_NUM_BAR_EDGES,
@@ -20,6 +22,8 @@ import {
   type Direction,
   type MarkedAttack,
 } from '../../src/engine/performance/expression';
+import { lilyExpression } from '../../src/engine/performance/lilyExpression';
+import { applyWrittenPedals } from '../../src/engine/performance/pedaling';
 import { NeuralOrnamentEngineV6, realizeOrnamentNeuralV6, type OrnamentNetV6Json } from '../../src/engine/performance/ornamentNetV6';
 import type { InputNote, ModelScore, ScoreMark } from '../../src/engine/performance/types';
 
@@ -412,5 +416,112 @@ describe('OpuslinRubato v9 4-voice polyphony, form graph & ornament context', ()
     const fermataIoi = performance.notes[9].s - performance.notes[8].s;
     expect(ritenIoi).toBeLessThan(normalIoi); // NOT forced to 1.32x slowdown!
     expect(fermataIoi).toBeGreaterThan(normalIoi * 1.25); // True fermata still held!
+  });
+
+  it('parses modified dynamics/classical terms, expires unclosed wedges, preserves tied slurs, and guards unpedaled slurred 16ths & fermata rests', () => {
+    const mkAttack = (at: number): MarkedAttack => ({
+      at,
+      staff: '1',
+      voice: '1',
+      mark: { voice: 1, divisions: 480, dynamic: 0, dynamicStart: at, slurBeam: [], notation: [] },
+    });
+
+    // 1. Modified dynamics (sempre ff, subito pp), classical tempo terms (stretto, smorz.), and wedge expiration
+    const events: Direction[] = [];
+    addWords(events, 0, 'sempre ff');
+    addWords(events, 2, 'cresc.');
+    addWords(events, 4, 'stretto');
+    addWords(events, 24, 'subito pp');
+    addWords(events, 26, 'smorz.');
+    const attacks = [mkAttack(0), mkAttack(4), mkAttack(18), mkAttack(24), mkAttack(26)];
+    applyDirections(attacks, events);
+    expect(attacks[0].mark.dynamic).toBeCloseTo(0.7, 3); // sempre ff
+    expect(attacks[1].mark.dynamicShape?.[0]).toBeCloseTo(0.7, 3); // cresc. active at +2q
+    expect(attacks[1].mark.tempoWords?.[2]).toBe(0.5); // stretto
+    expect(attacks[2].mark.dynamicShape?.[0] ?? 0).toBe(0); // cresc. expired after 16q
+    expect(attacks[3].mark.dynamic).toBeCloseTo(-0.7, 3); // subito pp
+    expect(attacks[4].mark.dynamicShape?.[0]).toBeCloseTo(-0.7, 3); // smorz. diminuendo
+    expect(attacks[4].mark.tempoWords?.[2]).toBe(-0.5); // smorz. slowing
+
+    // 2. Tied-note slur start propagation (Chopin Op. 48 No. 1 bars 75-77: `c1~ | c16( g c d | c4)`)
+    const midi = new Midi();
+    midi.header.setTempo(60);
+    const ppq = midi.header.ppq;
+    const tr = midi.addTrack();
+    // Bar 75 C4 tied through bar 76 beat 1.25 (4.25q), then 16th notes G4, C5, D5, then bar 77 C6
+    tr.addNote({ midi: 60, ticks: 0, durationTicks: Math.round(4.25 * ppq), velocity: 0.7 });
+    tr.addNote({ midi: 67, ticks: Math.round(4.25 * ppq), durationTicks: Math.round(0.25 * ppq), velocity: 0.7 });
+    tr.addNote({ midi: 72, ticks: Math.round(4.5 * ppq), durationTicks: Math.round(0.25 * ppq), velocity: 0.7 });
+    tr.addNote({ midi: 74, ticks: Math.round(4.75 * ppq), durationTicks: Math.round(0.25 * ppq), velocity: 0.7 });
+    tr.addNote({ midi: 84, ticks: Math.round(5.0 * ppq), durationTicks: Math.round(1.0 * ppq), velocity: 0.7 });
+    const exprText = [
+      '0\t1\t1\tn\t60\tS',      // bar 75 C4 ends prior slur, tied into bar 76
+      '1\t1\t1\tn\t60\ts',      // bar 76 beat 1 tied continuation C4 starts NEW slur `(`!
+      '1.0625\t1\t1\tn\t67\t',  // G4
+      '1.125\t1\t1\tn\t72\t',   // C5
+      '1.1875\t1\t1\tn\t74\t',  // D5
+      '1.25\t1\t1\tn\t84\tS',   // bar 77 C6 ends slur `)`
+    ].join('\n');
+    const marks = lilyExpression(midi, '\\tempo 4 = 60', exprText);
+    const mNotes = tr.notes.map((nt) => marks.get(nt)!);
+    expect(mNotes[0].slurBeam[2]).toBe(1); // prior slur ended on bar 75 C4
+    expect(mNotes[1].slurBeam[0]).toBe(1); // G4 inherited slur start from tied C4!
+    expect(mNotes[2].slurBeam[1]).toBe(1); // C5 is slur interior
+    expect(mNotes[3].slurBeam[1]).toBe(1); // D5 is slur interior
+    expect(mNotes[4].slurBeam[2]).toBe(1); // C6 ends slur
+
+    // 3. Unpedaled slurred 16th-note legato floor & fermataRest only extending rest silence
+    const runNotes: InputNote[] = Array.from({ length: 12 }, (_, i) => {
+      const q = i < 8 ? i * 0.25 : 2.0 + (i - 8) * 1.5; // 16th run then quarter notes with 0.5q rest
+      const isRun = i < 8;
+      return {
+        p: 60 + i,
+        s: q * 0.6,
+        d: (isRun ? 0.25 : 0.5) * 0.6,
+        v: 75,
+        quarter: q,
+        length: isRun ? 0.25 : 0.5,
+        voice: 1,
+        divisions: 480,
+        bar: Math.floor(q / 4) + 1,
+        barStart: Math.floor(q / 4) * 4,
+        numerator: 4,
+        denominator: 4,
+        bpm: 100,
+        tempoStart: 0,
+        dynamic: 0,
+        dynamicStart: 0,
+        slurBeam: isRun ? (i === 0 ? [1, 0, 0, 0, 0, 0] : i === 7 ? [0, 0, 1, 0, 0, 0] : [0, 1, 0, 0, 0, 0]) : [],
+        notation: i === 5 ? [0, 0, 0, 1, 0, 0, 0, 0, 0] : [], // note 5 has explicit staccato under slur
+        fermataRest: i === 9 ? true : undefined,
+        followingRest: i >= 8 ? 1.0 : undefined,
+      };
+    });
+    const runScore: ModelScore = { notes: runNotes, composer: 'Chopin', pedals: [] };
+    const ext = extractOpuslinV9Features(runScore);
+    const pred12 = new Float32Array(runNotes.length * OPUSLIN_V9_TARGET_DIM);
+    for (let i = 0; i < 8; i++) pred12[i * OPUSLIN_V9_TARGET_DIM + 4] = -1.2; // crisp style tries staccato
+    const { performance: perf, writtenDurArr } = decodeOpuslinV9Performance(
+      runScore,
+      pred12,
+      ext.spans,
+      ext.features,
+      0,
+      ext.barFeatures,
+      ext.nBars,
+      2,
+    );
+    const raw = Object.assign(perf, { _pred12: pred12, _writtenDurArr: writtenDurArr });
+    finalizeOpuslinV9Pedals(runScore, raw, applyWrittenPedals);
+    // Slurred non-staccato 16ths (e.g. idx 2, 3, 4) stay true finger legato (>= 0.90x written duration)
+    expect(raw.notes[2].d).toBeGreaterThanOrEqual(writtenDurArr[2] * 0.90);
+    expect(raw.notes[4].d).toBeGreaterThanOrEqual(writtenDurArr[4] * 0.90);
+    // Explicit staccato-under-slur (idx 5) stays detached
+    expect(raw.notes[5].d).toBeLessThan(writtenDurArr[5] * 0.70);
+    // fermataRest on idx 9 extends gap to idx 10, without clamping note 9's own sounding duration to >= 1.32x
+    const normalGap = raw.notes[9].s - raw.notes[8].s;
+    const fermataRestGap = raw.notes[10].s - raw.notes[9].s;
+    expect(fermataRestGap).toBeGreaterThan(normalGap * 1.25);
+    expect(raw.notes[9].d).toBeLessThan(raw.notes[8].d * 1.15);
   });
 });

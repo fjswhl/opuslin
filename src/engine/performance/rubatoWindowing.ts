@@ -127,11 +127,15 @@ export function guardUnpedaledLegatoV6(
     const nt = perf.notes[i];
     if (!sc || !nt || sc.notation?.[3] || sc.notation?.[8]) continue;
     const wd = writtenDurArr[i] || sc.d;
-    if (wd < 0.20 || nt.d >= wd * 0.78) continue;
+    const isSlurLegato = Boolean((sc.slurBeam?.[0] || sc.slurBeam?.[1]) && !sc.slurBeam?.[2]);
+    if (wd < 0.08) continue;
     const predPed = pred12[i * OPUSLIN_V6_TARGET_DIM + 5] ?? 0;
-    if (predPed >= 0.35 && pedalAt(nt.s + nt.d + 0.015) < 52) {
+    const needSlurGuard = isSlurLegato && nt.d < wd * 0.94;
+    const needPedalGuard = predPed >= 0.35 && nt.d < wd * 0.78;
+    if ((needSlurGuard || needPedalGuard) && pedalAt(nt.s + nt.d + 0.015) < 52) {
+      const targetRatio = needSlurGuard ? 0.94 : 0.88;
       const maxHold = Math.max(nt.d, nextStrike[i] - nt.s - 0.010);
-      nt.d = Math.min(maxHold, Math.max(nt.d, wd * 0.88));
+      nt.d = Math.min(maxHold, Math.max(nt.d, wd * targetRatio));
     }
   }
 }

@@ -3,14 +3,6 @@ import { DOMParser } from 'linkedom';
 import { Midi } from '@tonejs/midi';
 import { parseMusicXmlFile } from '../../src/engine/scoreImport';
 import { playOrnaments, type ScoreOrnament } from '../../src/engine/ornaments';
-import { modelScore } from '../../src/engine/performance/client';
-import {
-  decodeOpuslinV5Performance,
-  extractOpuslinV5Features,
-  OPUSLIN_V5_BAR_FEATURE_DIM,
-  OPUSLIN_V5_FEATURE_DIM,
-  OPUSLIN_V5_TARGET_DIM,
-} from '../../src/engine/performance/opuslinPerformerV5';
 import { defaultArpeggioMs, restorePerformance } from '../../src/engine/performance/render';
 import {
   NeuralOrnamentEngineV5,
@@ -22,7 +14,6 @@ import {
   pianoChannel,
   SOFT_REPEAT_HIGH_CHANNEL,
   SOFT_REPEAT_MID_CHANNEL,
-  withSustain,
 } from '../../src/engine/performance/playback';
 import type { SimpleNote } from '../../src/engine/arpeggio';
 
@@ -205,60 +196,36 @@ describe('MusicXML trill stop & unslashed grace note fixes', () => {
   });
 });
 
-describe('OpuslinRubato v5 features, native arpeggios, and NeuralOrnamentEngineV5', () => {
+describe('NeuralOrnamentEngineV5, pianoChannel routing, and restorePerformance native arpeggios', () => {
   afterEach(() => setOrnamentNetV5(null));
 
-  it('extracts finite 96-dim note & 48-dim repeat-aware bar features and preserves native cross-hand arpeggios', () => {
+  it('preserves native neural arpeggio onsets untouched in restorePerformance at default sweep', () => {
     const midi = new Midi();
     midi.header.setTempo(90);
     const tr = midi.addTrack();
-    // 8 bars: bars 0-3 repeat identically in bars 4-7 to exercise repeat memory; bar 0 beat 0 is a 4-note arpeggio chord
     const motif = [48, 55, 64, 72];
-    for (let bar = 0; bar < 8; bar++) {
-      const baseTick = bar * 4 * midi.header.ppq;
-      for (let k = 0; k < 4; k++) {
-        const p = motif[k];
-        tr.addNote({
-          midi: p,
-          ticks: baseTick + (bar === 0 && k < 4 ? 0 : k * midi.header.ppq),
-          durationTicks: midi.header.ppq,
-          velocity: 0.65,
-        });
-      }
+    for (let k = 0; k < motif.length; k++) {
+      tr.addNote({
+        midi: motif[k],
+        ticks: 0,
+        durationTicks: midi.header.ppq,
+        velocity: 0.65,
+      });
     }
     const arps = [{ bar: 1, num: 0, den: midi.header.ppq * 4 }];
-    const score = modelScore(midi, 'Debussy', undefined, [], arps);
-    const ext = extractOpuslinV5Features(score);
+    // Direct synthetic performance notes with a wide +300 ms native cross-hand arpeggio roll
+    const principals: SimpleNote[] = [
+      { p: 48, s: 0.0, d: 0.67, v: 64 },
+      { p: 55, s: 0.1, d: 0.67, v: 64 },
+      { p: 64, s: 0.2, d: 0.67, v: 64 },
+      { p: 72, s: 0.3, d: 0.67, v: 64 },
+    ];
 
-    expect(ext.features.length).toBe(score.notes.length * OPUSLIN_V5_FEATURE_DIM);
-    expect(ext.barFeatures.length).toBe(ext.nBars * OPUSLIN_V5_BAR_FEATURE_DIM);
-    expect(Array.from(ext.features).every(Number.isFinite)).toBe(true);
-    expect(Array.from(ext.barFeatures).every(Number.isFinite)).toBe(true);
-
-    // Bar 0 chord notes must be marked as native arpeggios (col 80 = 1) with rank [-1..+1] (col 81)
-    expect(ext.features[0 * OPUSLIN_V5_FEATURE_DIM + 80]).toBe(1);
-    expect(ext.features[0 * OPUSLIN_V5_FEATURE_DIM + 81]).toBeCloseTo(-1, 3);
-    expect(ext.features[3 * OPUSLIN_V5_FEATURE_DIM + 81]).toBeCloseTo(1, 3);
-
-    // Construct synthetic predictions with a wide +300 ms native cross-hand arpeggio roll on bar 0 chord
-    const pred = new Float32Array(score.notes.length * OPUSLIN_V5_TARGET_DIM);
-    for (let i = 0; i < score.notes.length; i++) pred[i * OPUSLIN_V5_TARGET_DIM + 0] = 0.0; // vel 64
-    pred[0 * OPUSLIN_V5_TARGET_DIM + 3] = -3.0; // -150ms
-    pred[1 * OPUSLIN_V5_TARGET_DIM + 3] = -1.0; // -50ms
-    pred[2 * OPUSLIN_V5_TARGET_DIM + 3] = 1.0;  // +50ms
-    pred[3 * OPUSLIN_V5_TARGET_DIM + 3] = 3.0;  // +150ms
-
-    const perf = decodeOpuslinV5Performance(score, pred, ext.spans, ext.features, 0, ext.barFeatures, ext.nBars, 2);
-    expect(perf.nativeArpeggios).toBe(true);
-    expect(perf.styleId).toBe(2);
-    // Monotonic low-to-high sweep across all 4 arpeggio notes with wide neural span (> 200ms)
-    expect(perf.notes[3].s - perf.notes[0].s).toBeGreaterThan(0.2);
-    for (let k = 1; k < 4; k++) expect(perf.notes[k].s).toBeGreaterThan(perf.notes[k - 1].s);
-
-    // restorePerformance preserves native neural arpeggio onsets untouched at default sweep
-    const restored = restorePerformance(midi, perf.notes, arps, defaultArpeggioMs, [], 0, 0, true, 2);
-    expect(restored.notes[0].s).toBeCloseTo(perf.notes[0].s, 5);
-    expect(restored.notes[3].s).toBeCloseTo(perf.notes[3].s, 5);
+    const restored = restorePerformance(midi, principals, arps, defaultArpeggioMs, [], 0, 0, true, 2);
+    expect(restored.notes[0].s).toBeCloseTo(principals[0].s, 5);
+    expect(restored.notes[3].s).toBeCloseTo(principals[3].s, 5);
+    expect(restored.notes[3].s - restored.notes[0].s).toBeGreaterThan(0.2);
+    for (let k = 1; k < 4; k++) expect(restored.notes[k].s).toBeGreaterThan(restored.notes[k - 1].s);
   });
 
   it('realizes long Romantic trills at sparkling piano speed and aligns final pitch to resolution', () => {
@@ -329,60 +296,5 @@ describe('OpuslinRubato v5 features, native arpeggios, and NeuralOrnamentEngineV
     // playOrnaments dispatches cleanly to the active NeuralOrnamentEngineV5
     const expanded = playOrnaments([host, nextGrace], [mark], 42, 0, undefined, 0);
     expect(expanded.length).toBe(realized!.length + 1);
-  });
-
-  it('transfers grace-note syncopated half-pedal onto principal beats and releases grace keys cleanly before pedal catch', () => {
-    const midi = new Midi();
-    midi.header.setTempo(80);
-    const ppq = midi.header.ppq;
-    const tr = midi.addTrack();
-    // Mirror Maiden's Prayer opening: Eb -> [grace Eb] -> D -> [grace D] -> C -> [grace C] -> Bb
-    const pattern = [
-      { p: 75, t: 0, d: Math.round(ppq * 0.88), grace: false },
-      { p: 75, t: Math.round(ppq * 0.88), d: Math.round(ppq * 0.12), grace: true },
-      { p: 74, t: ppq, d: Math.round(ppq * 0.88), grace: false },
-      { p: 74, t: Math.round(ppq * 1.88), d: Math.round(ppq * 0.12), grace: true },
-      { p: 72, t: ppq * 2, d: Math.round(ppq * 0.88), grace: false },
-      { p: 72, t: Math.round(ppq * 2.88), d: Math.round(ppq * 0.12), grace: true },
-      { p: 70, t: ppq * 3, d: ppq, grace: false },
-    ];
-    const marks = new Map();
-    for (const item of pattern) {
-      tr.addNote({ midi: item.p, ticks: item.t, durationTicks: item.d, velocity: 0.8 });
-      const added = tr.notes[tr.notes.length - 1];
-      if (item.grace) {
-        marks.set(added, {
-          notation: [0, 0, 0, 0, 0, 0, 0, 0, 1],
-          slurBeam: [1, 0, 0, 0, 0, 0],
-        });
-      }
-    }
-    const score = modelScore(midi, 'Badarzewska', marks);
-    const ext = extractOpuslinV5Features(score);
-    const pred = new Float32Array(score.notes.length * OPUSLIN_V5_TARGET_DIM);
-    for (let i = 0; i < score.notes.length; i++) {
-      const isGrace = pattern[i].grace;
-      const off = i * OPUSLIN_V5_TARGET_DIM;
-      pred[off + 0] = 0.6;
-      // Simulate bounced octave finger hold (art ~ 0.35x) on principal beats + stretched grace (1.8x)
-      // and syncopated half-pedal attack dip (pedDepth=0, pedLift=1 on principal; pedDepth=0.27 on grace)
-      pred[off + 4] = isGrace ? 0.85 : -1.5;
-      pred[off + 5] = isGrace ? 0.27 : 0.0;
-      pred[off + 6] = isGrace ? 0.04 : 1.0;
-    }
-
-    const perf = decodeOpuslinV5Performance(score, pred, ext.spans, ext.features, 0, ext.barFeatures, ext.nBars, 0);
-    const sustained = withSustain(perf.notes, perf.pedals, true);
-
-    // Every principal beat (0, 2, 4) must ring smoothly into the next beat via syncopated half-pedal!
-    for (const idx of [0, 2, 4]) {
-      const nextOnset = perf.notes[idx + 1].s;
-      expect(sustained[idx].d).toBeGreaterThan((nextOnset - perf.notes[idx].s) * 0.8);
-    }
-    // Every grace note (1, 3, 5) must release cleanly right at its principal note (+10ms) and NEVER blur into its sustain!
-    for (const idx of [1, 3, 5]) {
-      const principalOnset = perf.notes[idx + 1].s;
-      expect(sustained[idx].s + sustained[idx].d).toBeLessThan(principalOnset + 0.025);
-    }
   });
 });

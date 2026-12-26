@@ -79,14 +79,13 @@ export {
   buildWindowPhraseInputsV7 as buildWindowPhraseInputsV9,
   commitStreamingWindowPred12V7 as commitStreamingWindowPred12V9,
   finalizeOpuslinV7Pedals as finalizeOpuslinV9Pedals,
-  gatherWindowNoteMacroV7 as gatherWindowNoteMacroV9,
   type StreamingTempoAnchor,
 };
 
 const RESIDUAL_SCALE_V9 = [2.2, 3.6, 2.0, 1.8, 1.8, 2.8, 2.5, 2.5, 2.6, 2.0, 2.8, 2.4] as const;
 
-export const OPUSLIN_V9_TS4 = [0.0, 0.037187417443933266, 0.13238720610040242, 0.3760986650609635, 1.0] as const;
-export const OPUSLIN_V9_TS2 = [0.0, 0.13238720610040242, 1.0] as const;
+const OPUSLIN_V9_TS4 = [0.0, 0.037187417443933266, 0.13238720610040242, 0.3760986650609635, 1.0] as const;
+const OPUSLIN_V9_TS2 = [0.0, 0.13238720610040242, 1.0] as const;
 export const OPUSLIN_V9_DEFAULT_TEMP = 0.38;
 
 // 16 disentangled 32-D style prototypes exported verbatim from `style_protos_v9.json`.
@@ -702,7 +701,7 @@ export function computeWholePieceFormV9(
   return { bfExtra, barFirstOcc, barSectionId };
 }
 
-export interface OpuslinV9Extracted {
+interface OpuslinV9Extracted {
   features: Float32Array;       // [N, 144]
   barFeatures: Float32Array;    // [M, 96]
   noteBarIdx: Int16Array;       // [N]
@@ -1014,6 +1013,7 @@ export function decodeOpuslinV9Performance(
   const gRefSpq = new Float64Array(gCount);
   const gLogTempo = new Float64Array(gCount);
   const gHold = new Uint8Array(gCount);
+  const gFermataRest = new Uint8Array(gCount);
   const gDirected = new Uint8Array(gCount);
   const gHasStream = [new Uint8Array(gCount), new Uint8Array(gCount), new Uint8Array(gCount), new Uint8Array(gCount)];
   const gPedDepth = new Float64Array(gCount);
@@ -1037,8 +1037,10 @@ export function decodeOpuslinV9Performance(
       cSum += clamp(pred12[off + 8], 0.03, 1.0);
       ucSum += clamp(pred12[off + 10], 0, 1);
       const nt = notes[i];
-      if (nt.notation?.[4] || nt.fermataRest || features144[fOff + 58] > 0.5) {
+      if (nt.notation?.[4] || (features144[fOff + 58] > 0.5 && !nt.fermataRest)) {
         gHold[g] = 1;
+      } else if (nt.fermataRest) {
+        gFermataRest[g] = 1;
       }
       if (
         (nt.tempoWords && (nt.tempoWords[2] !== 0 || nt.tempoWords[3] !== 0)) ||
@@ -1097,11 +1099,17 @@ export function decodeOpuslinV9Performance(
     const restSec = dq > 0 ? (writtenSpan * Math.min(dq, silentQ)) / dq : 0;
     const breathSec = gHold[g] ? restSec : Math.min(restSec, gRefSpq[g]) * 0.72;
     writtenTotal += writtenSpan;
-    const stepDelta = (gStretch[g] - 1) * (writtenSpan - restSec + breathSec);
+    let stepDelta = (gStretch[g] - 1) * (writtenSpan - restSec + breathSec);
+    let fermataRestExtra = 0;
+    if (gFermataRest[g] && !gHold[g] && restSec > 0) {
+      fermataRestExtra = restSec * Math.max(0.55, gStretch[g] - 1);
+      stepDelta += fermataRestExtra;
+      extraHoldSec += fermataRestExtra;
+    }
     if (gHold[g] && stepDelta > 0) extraHoldSec += stepDelta;
     nat += writtenSpan + stepDelta;
-    even += gHold[g] ? writtenSpan * gStretch[g] : writtenSpan;
-    expr += writtenSpan * gExpressiveStretch[g];
+    even += gHold[g] ? writtenSpan * gStretch[g] : writtenSpan + fermataRestExtra;
+    expr += writtenSpan * gExpressiveStretch[g] + fermataRestExtra;
   }
 
   const clampedBias = clamp(globalTempoBias, -0.18, 0.18);
@@ -1260,6 +1268,11 @@ export function decodeOpuslinV9Performance(
       writtenDurArr[i] = writtenDurSec;
       let artFactor = Math.pow(2, clamp(pred12[off + 4], -2.2, 1.4));
       if (isOrnHost) artFactor = Math.max(artFactor, 0.90);
+      const isSlurLegato =
+        Boolean((nt.slurBeam?.[0] || nt.slurBeam?.[1]) && !nt.slurBeam?.[2]) &&
+        !nt.notation?.[3] &&
+        !nt.notation?.[8];
+      if (isSlurLegato) artFactor = Math.max(artFactor, 0.92);
       const dur = clamp(writtenDurSec * artFactor, 0.020, Math.max(0.06, writtenDurSec * 2.4));
 
       const rawVel = pred12[off + 0] * 32 + 64 + gVelShift[g];
@@ -1515,10 +1528,19 @@ function scoreCacheKeyV9(score: ModelScore): string {
   const step = Math.max(1, Math.floor(n / 64));
   for (let i = 0; i < n; i += step) {
     const nt = score.notes[i];
+    const tw = nt.tempoWords;
+    const twHash = tw
+      ? (Math.round((tw[0] ?? 0) * 10) +
+          (Math.round((tw[1] ?? 0) * 10) << 5) +
+          (Math.round((tw[2] ?? 0) * 10) << 10) +
+          (Math.round((tw[3] ?? 0) * 10) << 15))
+      : 0;
     h =
       (Math.imul(h ^ nt.p, 16777619) ^
         Math.round(nt.quarter * 16) ^
+        Math.round((nt.bpm || 0) * 4) ^
         Math.round((nt.dynamic || 0) * 100) ^
+        twHash ^
         (nt.arpeggio ? 1 : 0) ^
         ((nt.ornamentKind ?? 0) << 1)) |
       0;
@@ -1560,7 +1582,7 @@ function getOrBuildScoreV9Cache(score: ModelScore, styledKey: string): ScoreV9Ca
   return cachedV9;
 }
 
-export interface OpuslinV9Options {
+interface OpuslinV9Options {
   styleId?: number;
   cfgScale?: number;
   temperature?: number;

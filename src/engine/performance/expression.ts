@@ -134,6 +134,7 @@ interface State {
 const RITENUTO_MAX_QUARTERS = 4.0;
 const RITENUTO_BAR_CROSS_MIN_QUARTERS = 1.0;
 const TEMPO_RAMP_MAX_QUARTERS = 8.0;
+const WEDGE_MAX_QUARTERS = 16.0;
 
 /** Emit tempo-step recovery markers from score/MIDI tempo maps so transient `riten.`/`rit.`/`accel.` clear when tempo resumes. */
 export function addTempoChanges(
@@ -156,10 +157,12 @@ export function addTempoChanges(
 // written staff or voice, including directions combining the two.
 export function addWords(events: Direction[], at: number, words: string, staff?: string, voice?: string) {
   const text = words.toLowerCase().trim().replaceAll('.', '');
-  const dynamic = text.match(/^(?:p{1,4}|f{1,4}|m[pf]|sfz?|sffz|sfp{1,2}|fp|rfz?|fz)\b/)?.[0];
+  const dynamic =
+    text.match(/^(?:p{1,4}|f{1,4}|m[pf]|sfz?|sffz|sfp{1,2}|fp|rfz?|fz)\b/)?.[0] ??
+    text.match(/\b(?:sempre|subito|sub|molto|poco|pi[uù]|meno|quasi|ma|ben|assai)\s+(p{1,4}|f{1,4}|m[pf]|sfz?|sffz|sfp{1,2}|fp|rfz?|fz)\b/)?.[1];
   const wedge = /\b(cresc|crescendo)\b/.test(text)
     ? 1
-    : /\b(dim|dimin|diminuendo|decresc|decrescendo|morendo)\b/.test(text)
+    : /\b(dim|dimin|diminuendo|decresc|decrescendo|morendo|smorz\w*|calando|mancando|perdend\w*)\b/.test(text)
       ? -1
       : undefined;
   if (dynamic || wedge) events.push({ at, staff, voice, dynamic, wedge });
@@ -216,9 +219,9 @@ function readDirection(s: State, d: Direction) {
         : /\banimato\b/.test(words)
           ? 0.35
           : 0;
-  const ramp = /\b(rit|ritard\w*|rall\w*|allarg\w*|slarg\w*)\b/.test(words)
+  const ramp = /\b(rit|ritard\w*|rall\w*|allarg\w*|slarg\w*|slent\w*|smorz\w*|calando|mancando|perdend\w*|morendo)\b/.test(words)
     ? -0.5
-    : /\b(acc|accel\w*|stringendo|animant)\b|animé/.test(words)
+    : /\b(acc|accel\w*|stringendo|stretto|animant)\b|animé/.test(words)
       ? 0.5
       : 0;
   const hold = /\briten\w*/.test(words) ? -0.5 : 0;
@@ -287,8 +290,13 @@ export function applyDirections(attacks: MarkedAttack[], events: Direction[], op
         }
       }
     }
-    const { level, shape, accent, rubato } = scope.state;
+    const { level, accent, rubato } = scope.state;
     const { mark, at } = n;
+    let shape = scope.state.shape;
+    if (shape && shape.value !== 0 && at - shape.at >= WEDGE_MAX_QUARTERS - 1e-6) {
+      shape = { at, value: 0 };
+      scope.state.shape = shape;
+    }
     let tempo = scope.state.tempo;
     if (tempo) {
       if (tempo.holdAt != null && tempo.holdBar == null && mark.measure != null) {
