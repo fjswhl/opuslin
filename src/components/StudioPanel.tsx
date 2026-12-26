@@ -61,10 +61,22 @@ type StageView = 'follow' | 'sheet' | 'roll' | 'grand';
 
 export function StudioPanel({ publishableKey }: { publishableKey: string | null }) {
   useEffect(() => {
-    useRecords.getState().showStudio(() => {
-      const player = useStudioStore.getState();
-      if (player.isPlaying) player.togglePlay();
-    });
+    useRecords.getState().showStudio(
+      () => {
+        const player = useStudioStore.getState();
+        if (player.isPlaying) player.togglePlay();
+      },
+      () => {
+        const player = useStudioStore.getState();
+        return {
+          playing: player.isPlaying,
+          title: display(player.performanceTitle) || t('演奏室'),
+          time: pianoPlayer.getCurrentTime(),
+          href: location.pathname + location.search,
+          scoreId: player.pieceId,
+        };
+      },
+    );
   }, []);
 
   const pieceId = useStudioStore((s) => s.pieceId);

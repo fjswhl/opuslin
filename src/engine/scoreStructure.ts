@@ -68,5 +68,14 @@ export function measureGrid(
   return bars;
 }
 
+export function resolveMeasureStartTime(
+  measureNumber: number,
+  bars: readonly Pick<MeasureTime, 'scoreStart'>[],
+): number | undefined {
+  if (!Number.isFinite(measureNumber) || measureNumber < 1 || !bars.length) return undefined;
+  const index = Math.min(bars.length - 1, Math.max(0, Math.floor(measureNumber) - 1));
+  return bars[index]?.scoreStart;
+}
+
 export const pitchName = (p: number) =>
   ['C', 'C♯', 'D', 'D♯', 'E', 'F', 'F♯', 'G', 'G♯', 'A', 'A♯', 'B'][p % 12] + (Math.floor(p / 12) - 1);

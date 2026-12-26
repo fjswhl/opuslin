@@ -2,9 +2,10 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Midi } from '@tonejs/midi';
 import digests from '../../assets/score-playback/index.json';
 import { listeningEdition } from '../../engine/listeningEdition';
+import { performanceToScoreTime } from '../../engine/performanceClock';
 import { measureGrid } from '../../engine/scoreStructure';
 import { compactScore } from '../../engine/sheetLayout';
-import { albums, recordAudio, seconds, useRecords } from '../../store/recordPlayer';
+import { albums, currentTime, recordAudio, seconds, useRecords } from '../../store/recordPlayer';
 import { t } from '../../i18n';
 import { Button } from '../ui/button';
 import { FollowScorePanel } from '../FollowScorePanel';
@@ -115,10 +116,12 @@ export async function loadRecording(id: number, signal: AbortSignal): Promise<Re
 export default function RecordSheet({
   id,
   onSwitchStyle,
+  onScoreTimeResolver,
   onBars,
 }: {
   id: number;
-  onSwitchStyle: () => void;
+  onSwitchStyle: (scoreTime?: number) => void;
+  onScoreTimeResolver?: (resolver: (() => number) | null) => void;
   onBars?: (count: number) => void;
 }) {
   const [recording, setRecording] = useState<Recording>();
@@ -175,6 +178,19 @@ export default function RecordSheet({
   }, [onBars]);
 
   const getRecordTime = useCallback(() => recording?.time() ?? 0, [recording]);
+  const toScoreTime = useMemo(
+    () => (recording ? performanceToScoreTime(recording.notes) : undefined),
+    [recording],
+  );
+  const getScoreTime = useCallback(() => {
+    const now = recording ? recording.time() : currentTime();
+    return toScoreTime ? toScoreTime(now) : now;
+  }, [recording, toScoreTime]);
+  useEffect(() => {
+    if (!onScoreTimeResolver) return;
+    onScoreTimeResolver(getScoreTime);
+    return () => onScoreTimeResolver(null);
+  }, [getScoreTime, onScoreTimeResolver]);
   const seekRecord = useCallback((time: number) => recording?.seek(time), [recording]);
   const stageError = failed ? (
     <div className="desk-roll-wait" role="alert">
@@ -194,7 +210,7 @@ export default function RecordSheet({
           variant="ghost"
           className="listening-pick-btn"
           title={t('换风格')}
-          onClick={onSwitchStyle}
+          onClick={() => onSwitchStyle(getScoreTime())}
         >
           <span>{t('精选演奏')}</span>
         </Button>
