@@ -1191,6 +1191,10 @@ export class StudioGrandPianoPlayer {
   seek(sec: number) {
     const wasPlaying = this.isPlaying;
     this.offsetSec = Math.max(0, Math.min(sec, this.duration));
+    if (wasPlaying) {
+      this.streamClockReady = false;
+      this.cachedOriginMs = null;
+    }
     this.notifyClock();
     if (wasPlaying) void this.play(this.offsetSec, this.onEnd);
   }
