@@ -1,5 +1,6 @@
 import type { Midi } from '@tonejs/midi';
 import {
+  addTempoChanges,
   addWords,
   applyDirections,
   completePhrases,
@@ -119,6 +120,7 @@ export function lilyExpression(midi: Midi, source: string, text: string): Perfor
     }
   });
   attacks.sort((a, b) => a.at - b.at);
+  addTempoChanges(events, midi.header.tempos, ppq);
   applyDirections(attacks, events, heading, estimateTempo);
   completePhrases(attacks, rests);
   indexHolds(midi, marks);

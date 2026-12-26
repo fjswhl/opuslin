@@ -16,7 +16,7 @@ import type { RawArpeggioAnnotation } from './arpeggio';
 
 import { collectOrnaments, readXmlOrnament, type Ornament, type ScoreOrnament } from './ornaments';
 import type { Note } from '@tonejs/midi/dist/Note';
-import { addWords, applyDirections, completePhrases, wordTempo, type Direction, type WrittenRest } from './performance/expression';
+import { addTempoChanges, addWords, applyDirections, completePhrases, wordTempo, type Direction, type WrittenRest } from './performance/expression';
 import type { PerformanceMarks, ScoreMark } from './performance/types';
 import { indexHolds, metronomeMidi } from './performance/holds';
 
@@ -1044,6 +1044,7 @@ export async function parseMusicXmlFile(file: File): Promise<ImportedScoreData> 
 
     // Backup moves the cursor, not the scope of subsequent markings.
     // Resolve the directions before borrowing any time for grace notes.
+    addTempoChanges(directions, midi.header.tempos, PPQ);
     applyDirections(pendingNotes.toSorted((a,b) => a.at-b.at), directions);
     if (pendingNotes.some(n => n.grace)) scheduleGraces(pendingNotes);
     // A grace may have borrowed time from either side of the proposed tie.
