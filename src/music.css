@@ -1,8 +1,8 @@
 /* The same paper, stage and transport for catalog scores and performed takes. */
 .page-editor { background: radial-gradient(ellipse 40% 60% at 12% 35%,#f7e6ce8c,transparent), var(--bg); }
-.piece-page { max-width: 1240px; margin: auto; }
+.piece-page { max-width:1240px; margin:auto; padding-bottom:calc(var(--player-h) + 16px + env(safe-area-inset-bottom)); }
 .piece-page.dragging { outline: 2px dashed var(--needle); }
-.listening-fallback { margin-bottom: 12px; color: var(--ink-2); font-size: 14px; }
+.listening-fallback { display:flex; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:12px; color:var(--ink-2); font-size:14px; }
 #listeningVersion { color: var(--ink); background: var(--bg-2); min-height: 44px; font-weight: 600; }
 @media (hover: hover) and (pointer: fine) { #listeningVersion:hover { color: var(--red); } }
 .listening-pick-btn { justify-self: start; padding-inline: 14px; border-radius: var(--pill); }
@@ -275,6 +275,15 @@
   display:flex; align-items:center; justify-content:center; flex-wrap:wrap; gap:10px;
   padding:8px 12px; border-radius:10px; background:var(--bg-2); font-size:13px;
 }
+@media (max-width:760px) {
+  :is(.listening-fallback,.desk-status) {
+    flex-wrap:nowrap; justify-content:space-between; gap:8px; font-size:12px;
+    > span { min-width:0; flex:1; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+    > [data-slot=button] { flex:none; min-height:44px; padding-inline:11px; }
+  }
+  .listening-fallback { margin-bottom:4px; padding-bottom:2px; border-bottom:1px solid var(--line); }
+  .desk-status { padding:2px 4px 2px 12px; border-radius:var(--pill); > [data-slot=button] { border-radius:var(--pill); } }
+}
 .music-shelf { display:grid; grid-template-columns:repeat(auto-fill,minmax(min(100%,425px),1fr)); gap:16px; align-items:start; }
 .music-group { min-width:0; background:var(--card-bg); border-radius:var(--r-lg); padding:16px 18px; box-shadow:var(--shadow-card); }
 .music-group header, .music-actions { display:flex; align-items:center; gap:10px; }
@@ -448,7 +457,7 @@
 .music-desk.has-key-tools .piece-options:has(.sound-trigger),
 .music-desk.has-key-tools .piece-options:has(.share-record) { grid-template-columns: repeat(5, minmax(0, 1fr)); }
 .music-desk.has-key-tools .piece-options:has(.sound-trigger):has(.share-record) { grid-template-columns: repeat(6, minmax(0, 1fr)); }
-@media (min-width: 881px) and (max-width: 1219px), (max-width: 540px) {
+@media (min-width: 881px) and (max-width: 1439px), (max-width: 540px) {
   .music-desk.has-key-tools .piece-options:has(.sound-trigger):has(.share-record) {
     grid-template-columns: repeat(3, minmax(0, 1fr));
     row-gap: 4px;

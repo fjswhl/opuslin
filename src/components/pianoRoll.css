@@ -78,12 +78,18 @@
   .desk-roll .roll-canvas {
     height: clamp(290px, 52cqw, 460px);
   }
+  .desk-reader[data-expanded='false'] .desk-roll .roll-canvas {
+    height: min(clamp(220px, 52cqw, 460px), max(160px, calc(var(--available) - 88px)));
+  }
   .desk-reader[data-expanded='true'] .desk-roll .roll-canvas {
     height: clamp(300px, calc(100dvh - var(--player-h) - 144px), 760px);
   }
   @media (max-width: 760px) {
     .roll-canvas { height: clamp(248px, 64cqw, 340px); }
     .desk-roll .roll-canvas { height: clamp(260px, 72cqw, 370px); }
+    .desk-reader[data-expanded='false'] .desk-roll .roll-canvas {
+      height: min(clamp(160px, 72cqw, 370px), max(120px, calc(var(--available) - 144px)));
+    }
   }
   @media (max-height: 500px) and (orientation: landscape) {
     .roll-canvas { height: clamp(190px, 56dvh, 280px); }

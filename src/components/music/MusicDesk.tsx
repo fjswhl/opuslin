@@ -183,7 +183,7 @@ export function MusicDesk({
         bookKey={name ? <KeyName text={name} /> : undefined}
         scorePanel={<FollowScorePanel onTimeline={receive} />}
         measureOffset={!studio}
-        measureDeps={[!!count, !!queue, ready]}
+        measureDeps={[!!count, !!queue, ready, loading]}
       />
     </section>
   );

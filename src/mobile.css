@@ -179,7 +179,9 @@
   .shell .set-preview h2 { font-size:18px; }
 }
 @media(max-width:355px) {
-  .record-header:not([data-browse=true]) nav a { min-width:30px; padding:0 3px; font-size:11.5px; }
+  .record-header:not([data-browse=true]) { flex-wrap:nowrap; }
+  .record-header:not([data-browse=true]) .wordmark img { width:76px; }
+  .record-header:not([data-browse=true]) nav a { min-width:26px; padding:0 2px; font-size:11px; }
 }
 
 .catalog-title .import-short { display:none; }

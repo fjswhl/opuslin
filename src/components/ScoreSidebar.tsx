@@ -674,7 +674,7 @@ export function ScoreSidebar({
         <TooltipProvider>
           {keyError && <p role="alert">{t('无法应用这次移调，已打开原谱。')}</p>}
           {fallback && <div className="listening-fallback" role="status">
-            {t('{0} 暂不可用，已切换到原谱。', modelNames[defaultModel])}
+            <span>{t('{0} 暂不可用，已切换到原谱。', modelNames[defaultModel])}</span>
             <Button variant="ghost" size="sm" onClick={() => {
               useScoreStore.setState({ transposition: undefined, requestedShift: { semitones: session.state.semitones, arrangement: session.state.arrangement } });
               retry(n => n + 1);

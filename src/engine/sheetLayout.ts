@@ -28,11 +28,11 @@ export function watchScoreWidth(changed: () => void) {
   return () => query.removeEventListener('change', changed);
 }
 
-const shortLandscape = '(orientation: landscape) and (max-height: 500px)';
-export const singleSystemScore = () => window.matchMedia(shortLandscape).matches;
+const singleSystemQuery = '(orientation: landscape) and (max-height: 500px), (orientation: portrait) and (max-width: 560px) and (max-height: 660px)';
+export const singleSystemScore = () => window.matchMedia(singleSystemQuery).matches;
 
 export function watchScoreHeight(changed: () => void) {
-  const query = window.matchMedia(shortLandscape);
+  const query = window.matchMedia(singleSystemQuery);
   query.addEventListener('change', changed);
   return () => query.removeEventListener('change', changed);
 }
