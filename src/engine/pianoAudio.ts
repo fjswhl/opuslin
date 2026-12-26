@@ -16,6 +16,7 @@ import { assetLoadMessage, downloadBytes } from './download';
 import type { AssetProgress } from './assetPacks';
 import type { SimpleNote } from './arpeggio';
 import { notesToMidiBytes } from './takeMidi';
+import { applyOfflineSympatheticResonance } from './sympatheticResonance';
 
 // AudioWorklet requests are absent from Resource Timing. On a direct first
 // visit, also pass the requested module through the worker once it takes over.
@@ -1424,87 +1425,20 @@ export class StudioGrandPianoPlayer {
 
   async renderOfflineAudio(notes: SimpleNote[], duration: number, reverbWet: number, resonanceAmount: number, hall = this.activeHallId): Promise<AudioBuffer> {
     const sfBuf = this.activeEngine === 'sf2' ? this.sf2Bank?.buffer : null;
-    const { WorkletSynthesizer } = await import('spessasynth_lib');
     const sr = 44100;
     const leadIn = 0.05;
     const totalSamples = Math.ceil((duration + 3.8) * sr);
-    const offCtx = new OfflineAudioContext(2, totalSamples, sr);
 
-    // Recreate the acoustic mix. Speaker monitor gain is local to live playback.
-    const offDry = offCtx.createGain();
-    offDry.gain.value = 1.0;
-
-    const offSum = offCtx.createGain();
-    offSum.gain.value = 1.0;
-
-    offDry.connect(offSum);
-
-    // 1. Sample-accurate Sympathetic String Resonance Worklet
-    if (resonanceAmount > 0.001) {
-      await addWorklet(offCtx, '/audio/sympathetic_resonance.js');
-      const offSymp = new AudioWorkletNode(offCtx, 'sympathetic-resonance-processor', {
-        numberOfInputs: 1,
-        numberOfOutputs: 1,
-        outputChannelCount: [2],
-      });
-      const events: Array<{ frame: number; type: 'noteOn' | 'noteOff' | 'pedal'; midi?: number; vel?: number; down?: boolean; depth?: number }> = [];
-      for (const n of notes) {
-        if (n.ch === 9) continue;
-        const tOn = n.s + leadIn;
-        const tOff = tOn + Math.max(0.06, n.d);
-        events.push({ frame: Math.round(tOn * sr), type: 'noteOn', midi: n.p, vel: n.v });
-        events.push({ frame: Math.round(tOff * sr), type: 'noteOff', midi: n.p, vel: 0 });
-      }
-      const offPedals = notes === this.notes && this.pedalEvents.length ? this.pedalEvents : derivePedalEvents(notes);
-      for (const pev of offPedals) {
-        events.push({ frame: Math.round((pev.time + leadIn) * sr), type: 'pedal', down: pev.down, depth: pev.depth });
-      }
-      events.sort((a, b) => a.frame - b.frame);
-      offSymp.port.postMessage({ type: 'scheduleEvents', events });
-
-      const offSympGain = offCtx.createGain();
-      offSympGain.gain.value = resonanceAmount;
-      offDry.connect(offSymp);
-      offSymp.connect(offSympGain);
-      offSympGain.connect(offSum);
-    }
-
-    // 2. Real Concert Hall Convolution Reverb + Safety Limiter
-    const offLimiter = offCtx.createDynamicsCompressor();
-    offLimiter.threshold.value = -4.0;
-    offLimiter.knee.value = 10.0;
-    offLimiter.ratio.value = 3.5;
-    offLimiter.attack.value = 0.004;
-    offLimiter.release.value = 0.14;
-    offLimiter.connect(offCtx.destination);
-
-    offSum.connect(offLimiter);
-
-    if (reverbWet > 0.001) {
-      const irRaw = await this.fetchIrRaw(hall);
-      const irBuf = await offCtx.decodeAudioData(irRaw.slice(0));
-      const hp = offCtx.createBiquadFilter();
-      hp.type = 'highpass';
-      hp.frequency.value = 90;
-      const conv = offCtx.createConvolver();
-      conv.normalize = true;
-      conv.buffer = irBuf;
-      const wet = offCtx.createGain();
-      wet.gain.value = reverbWet;
-      offSum.connect(hp);
-      hp.connect(conv);
-      conv.connect(wet);
-      wet.connect(offLimiter);
-    }
-
-    // 3. Feed active piano or multi-instrument GM source into offDry
+    // 1. Dry render pass: render SoundFont or preview source directly into dry OfflineAudioContext
+    const dryCtx = new OfflineAudioContext(2, totalSamples, sr);
     if (sfBuf) {
-      await addWorklet(offCtx, '/spessa/spessasynth_processor.min.js');
-      const offSynth = new WorkletSynthesizer(offCtx, {
+      const { WorkletSynthesizer } = await import('spessasynth_lib');
+      await addWorklet(dryCtx, '/spessa/spessasynth_processor.min.js');
+      const offSynth = new WorkletSynthesizer(dryCtx, {
         eventsEnabled: false,
         convolverMode: false,
       });
-      offSynth.connect(offDry);
+      offSynth.connect(dryCtx.destination);
       await offSynth.isReady;
       offSynth.setSystemParameter('effectsEnabled', false);
       // Disable built-in reverb across all 16 channels so our real Concert Hall IR handles all reverb
@@ -1565,14 +1499,62 @@ export class StudioGrandPianoPlayer {
         loopCount: 0,
         soundBankList: [{ bankOffset: 0, soundBankBuffer: sfBuf.slice(0) }],
       });
-      return offCtx.startRendering();
-    }
-
-    if (this.preview) {
+    } else if (this.preview) {
       for (const n of notes) {
-        this.triggerPreviewNote(offCtx, offDry, n.p, n.v, n.s + leadIn, Math.max(.06, n.d), false, n.pedalRelease);
+        this.triggerPreviewNote(dryCtx, dryCtx.destination, n.p, n.v, n.s + leadIn, Math.max(.06, n.d), false, n.pedalRelease);
       }
     }
-    return offCtx.startRendering();
+    const dryBuf = await dryCtx.startRendering();
+
+    // 2. Sample-accurate Sympathetic String Resonance pass (canonical TypeScript engine)
+    if (resonanceAmount > 0.001) {
+      const offPedals = notes === this.notes && this.pedalEvents.length ? this.pedalEvents : derivePedalEvents(notes);
+      await applyOfflineSympatheticResonance(
+        dryBuf.getChannelData(0),
+        dryBuf.getChannelData(1),
+        {
+          sampleRate: sr,
+          notes,
+          pedalEvents: offPedals,
+          leadInSec: leadIn,
+          resonanceAmount,
+        },
+      );
+    }
+
+    // 3. Real Concert Hall Convolution Reverb + Safety Limiter pass
+    const mixCtx = new OfflineAudioContext(2, totalSamples, sr);
+    const src = mixCtx.createBufferSource();
+    src.buffer = dryBuf;
+
+    const offLimiter = mixCtx.createDynamicsCompressor();
+    offLimiter.threshold.value = -4.0;
+    offLimiter.knee.value = 10.0;
+    offLimiter.ratio.value = 3.5;
+    offLimiter.attack.value = 0.004;
+    offLimiter.release.value = 0.14;
+    offLimiter.connect(mixCtx.destination);
+
+    src.connect(offLimiter);
+
+    if (reverbWet > 0.001) {
+      const irRaw = await this.fetchIrRaw(hall);
+      const irBuf = await mixCtx.decodeAudioData(irRaw.slice(0));
+      const hp = mixCtx.createBiquadFilter();
+      hp.type = 'highpass';
+      hp.frequency.value = 90;
+      const conv = mixCtx.createConvolver();
+      conv.normalize = true;
+      conv.buffer = irBuf;
+      const wet = mixCtx.createGain();
+      wet.gain.value = reverbWet;
+      src.connect(hp);
+      hp.connect(conv);
+      conv.connect(wet);
+      wet.connect(offLimiter);
+    }
+
+    src.start(0);
+    return mixCtx.startRendering();
   }
 }
