@@ -251,10 +251,54 @@ export function querySeedPlaylistDetail(id: string): PlaylistDetail | null {
   };
 }
 
+const PLAYLIST_CACHE_TTL_MS = 5 * 60 * 1000;
+const PLAYLIST_DETAIL_CACHE_MAX = 128;
+
+interface CachedSeededState {
+  expires: number;
+  seeded: boolean;
+}
+
+interface CachedPlaylistDetail {
+  expires: number;
+  detail: PlaylistDetail;
+}
+
+const seededTableCache = new WeakMap<D1Database, CachedSeededState>();
+const playlistDetailCache = new WeakMap<D1Database, Map<string, CachedPlaylistDetail>>();
+
+function readPlaylistDetailCache(db: D1Database, id: string): PlaylistDetail | undefined {
+  const store = playlistDetailCache.get(db);
+  const entry = store?.get(id);
+  if (!entry) return undefined;
+  if (Date.now() >= entry.expires) {
+    store!.delete(id);
+    return undefined;
+  }
+  return entry.detail;
+}
+
+function writePlaylistDetailCache(db: D1Database, id: string, detail: PlaylistDetail) {
+  let store = playlistDetailCache.get(db);
+  if (!store) {
+    store = new Map();
+    playlistDetailCache.set(db, store);
+  }
+  if (store.size >= PLAYLIST_DETAIL_CACHE_MAX && !store.has(id)) {
+    const oldest = store.keys().next().value;
+    if (oldest !== undefined) store.delete(oldest);
+  }
+  store.set(id, { expires: Date.now() + PLAYLIST_CACHE_TTL_MS, detail });
+}
+
 async function hasSeededPlaylistsTable(db: D1Database): Promise<boolean> {
+  const cached = seededTableCache.get(db);
+  if (cached && Date.now() < cached.expires) return cached.seeded;
   try {
     const count = await db.prepare('SELECT COUNT(*) AS n FROM catalog_playlists').first<number>('n');
-    return typeof count === 'number' && count > 0;
+    const seeded = typeof count === 'number' && count > 0;
+    seededTableCache.set(db, { seeded, expires: Date.now() + PLAYLIST_CACHE_TTL_MS });
+    return seeded;
   } catch {
     return false;
   }
@@ -338,6 +382,8 @@ export async function getPlaylistDetailFromD1(
   id: string,
 ): Promise<PlaylistDetail | null> {
   if (!PLAYLIST_ID_PATTERN.test(id)) return null;
+  const cached = readPlaylistDetailCache(db, id);
+  if (cached) return cached;
   if (!(await hasSeededPlaylistsTable(db))) {
     return querySeedPlaylistDetail(id);
   }
@@ -375,10 +421,12 @@ export async function getPlaylistDetailFromD1(
   ]);
 
   const summary = rowToSummary(row);
-  return {
+  const detail: PlaylistDetail = {
     ...summary,
     description: row.description,
     tracks: trackRows.map(rowToTrack),
     related: siblingRows.map(rowToSummary),
   };
+  writePlaylistDetailCache(db, id, detail);
+  return detail;
 }
