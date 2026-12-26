@@ -176,4 +176,33 @@ describe('Semantic markup fixes across shared components', () => {
     expect(new Set(allLabels).size).toBe(4);
     expect(allLabels.every((label) => Boolean(label && label.trim().length > 0))).toBe(true);
   });
+
+  it('marks Library active and omits data-active on Tools for /browse/scores', () => {
+    const previousPath = window.location.pathname;
+    window.history.replaceState({}, '', '/browse/scores');
+    try {
+      render(
+        <RecordHeader
+          page="browse"
+          detail={false}
+          query=""
+          setQuery={vi.fn()}
+          resetSearch={vi.fn()}
+          importScore={vi.fn()}
+          pipelineBusy={false}
+          online={true}
+          hasAccount={false}
+        />,
+      );
+
+      const nav = screen.getByRole('navigation', { name: '工作空间' });
+      const libraryLink = nav.querySelector('a.library-nav');
+      const toolsButton = screen.getByRole('button', { name: '工具' });
+
+      expect(libraryLink).toHaveAttribute('aria-current', 'page');
+      expect(toolsButton).not.toHaveAttribute('data-active');
+    } finally {
+      window.history.replaceState({}, '', previousPath);
+    }
+  });
 });

@@ -186,4 +186,104 @@ test.describe('Navigation, layout frame & performance invariants', () => {
     await expect(page.locator('meta[name="robots"]')).toHaveAttribute('content', 'noindex');
     await expect(page.locator('link[rel="canonical"]')).toHaveAttribute('href', 'https://opuslin.uk/records');
   });
+
+  test('Unified mobile header grid renders across all routes without menu wrapping in zh-CN and en', async ({
+    page,
+    pageErrors,
+    viewport,
+  }) => {
+    void pageErrors;
+    test.skip(!viewport || viewport.width > 760, 'Mobile header grid check applies to viewports <= 760px');
+
+    const routes = [
+      '/',
+      '/browse',
+      '/browse/scores',
+      '/records',
+      '/editor',
+      '/transcribe',
+      '/identify',
+      '/about',
+      '/composers/Scarlatti',
+      '/albums/chopin-nocturnes-op-9',
+    ];
+
+    const localeConfigs = [
+      { locale: 'zh-CN', labels: ['发现', '曲库', '我的音乐'] },
+      { locale: 'en', labels: ['Discover', 'Library', 'My music'] },
+    ] as const;
+
+    await page.goto('/');
+    for (const { locale, labels } of localeConfigs) {
+      await page.evaluate((loc) => {
+        window.localStorage.setItem('pianora.locale', loc);
+      }, locale);
+
+      for (const route of routes) {
+        await page.goto(route);
+        const header = page.locator('header.record-header');
+        await expect(header).toBeVisible();
+        await expectNoHorizontalOverflow(page);
+
+        const display = await header.evaluate((el) => getComputedStyle(el).display);
+        expect(display, `${route} (${locale}) header should use CSS grid`).toBe('grid');
+
+        const nav = header.locator('nav').first();
+        await expect(nav).toBeVisible();
+        for (const label of labels) {
+          const link = nav.getByRole('link', { name: label });
+          await expect(link, `${route} (${locale}) missing primary link ${label}`).toBeVisible();
+          const linkBox = await link.boundingBox();
+          expect(linkBox, `${route} (${locale}) missing bounding box for ${label}`).not.toBeNull();
+          expect(linkBox!.height, `${route} (${locale}) tap target height for ${label}`).toBeGreaterThanOrEqual(44);
+        }
+
+        const menuTrigger = header.locator('.menu-trigger');
+        await expect(menuTrigger).toBeVisible();
+        const menuBox = await menuTrigger.boundingBox();
+        expect(menuBox, `${route} (${locale}) menu trigger bounding box`).not.toBeNull();
+        expect(menuBox!.y, `${route} (${locale}) menu trigger wrapped below top row`).toBeLessThan(56);
+      }
+    }
+  });
+
+  test('/browse/scores highlights Library without activating Tools across viewports and keeps clean keyboard tab order', async ({
+    page,
+    pageErrors,
+  }) => {
+    void pageErrors;
+
+    await page.goto('/browse/scores');
+    const header = page.locator('header.record-header');
+    await expect(header).toBeVisible();
+
+    const libraryLink = header.locator('nav a.library-nav');
+    await expect(libraryLink).toBeVisible();
+    await expect(libraryLink).toHaveAttribute('aria-current', 'page');
+
+    const toolsTrigger = header.locator('.nav-tools-trigger');
+    await expect(toolsTrigger).not.toHaveAttribute('data-active', /.+/);
+
+    // Verify clean keyboard tab order: skip link -> brand -> primary nav -> header tools -> main content
+    const visited: string[] = [];
+    for (let i = 0; i < 12; i++) {
+      await page.keyboard.press('Tab');
+      const section = await page.evaluate(() => {
+        const el = document.activeElement as HTMLElement | null;
+        if (!el) return 'none';
+        if (el.classList.contains('skip-link')) return 'skip';
+        if (el.classList.contains('wordmark')) return 'brand';
+        if (el.closest('header.record-header nav')) return 'nav';
+        if (el.closest('header.record-header .header-tools')) return 'tools';
+        if (el.closest('header.record-header .record-search')) return 'search';
+        if (el.closest('main, #main-content')) return 'main';
+        return 'other';
+      });
+      if (visited[visited.length - 1] !== section) visited.push(section);
+      if (section === 'main') break;
+    }
+
+    expect(visited.slice(0, 4)).toEqual(['skip', 'brand', 'nav', 'tools']);
+    expect(visited).toContain('main');
+  });
 });

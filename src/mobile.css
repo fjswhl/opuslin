@@ -17,31 +17,28 @@
   .record-header .header-tools { margin-left:auto; gap:5px; }
   .record-header .header-tools [data-size=icon] { min-width:44px; min-height:44px; }
   .record-header .search-toggle[aria-expanded=true] { width:auto; padding-inline:6px; font-size:13px; }
-  .record-header[data-browse=true] {
+  .record-header {
     display:grid; grid-template-columns:auto minmax(0,1fr); grid-template-areas:"brand tools" "tabs tabs" "search search";
     margin-bottom:16px;
   }
-  .record-header[data-browse=true] .wordmark { grid-area:brand; }
-  .record-header[data-browse=true] .header-tools { grid-area:tools; }
-  .record-header[data-browse=true] nav {
+  .record-header .wordmark { grid-area:brand; }
+  .record-header .header-tools { grid-area:tools; }
+  .record-header nav {
     grid-area:tabs; margin:0; width:100%; display:grid; gap:0;
     grid-template-columns:repeat(3,minmax(0,1fr)); border-bottom:1px solid var(--line);
   }
-  .record-header[data-browse=true] nav a.library-nav { display:inline-flex; }
-  .record-header[data-browse=true] nav a { font-size:clamp(12px,3.5vw,14px); padding:0; min-height:44px; }
-  html:not([lang^="zh"]) .record-header[data-browse=true] nav {
+  .record-header nav a.library-nav { display:inline-flex; }
+  .record-header nav a { font-size:clamp(12px,3.5vw,14px); padding:0; min-height:44px; }
+  html:not([lang^="zh"]) .record-header nav {
     grid-template-columns:repeat(3,minmax(0,1fr));
   }
-  html:not([lang^="zh"]) .record-header[data-browse=true] nav a { font-size:clamp(11px,3.2vw,14px); }
-  .record-header[data-browse=true] nav a[aria-current] > i { inset:auto 18% -1px; }
-  .record-header[data-browse=true] .record-search { grid-area:search; margin:14px 0 0; width:100%; }
-  .record-header[data-detail=true] nav { display:none; }
-  .record-header .record-search { margin-bottom:8px; }
+  html:not([lang^="zh"]) .record-header nav a { font-size:clamp(11px,3.2vw,14px); }
+  .record-header nav a[aria-current] > i { inset:auto 18% -1px; }
+  .record-header .record-search { grid-area:search; margin:14px 0 0; width:100%; }
   .record-header .record-search input { padding-inline:40px 45px; }
   .record-header .record-search [data-slot=button] { width:44px; height:44px; right:0; }
   .record-menu { max-width:calc(100% - 28px); max-height:min(80dvh,var(--radix-popover-content-available-height)); overflow:auto; }
   .record-menu nav > a, .record-menu nav [data-slot=button] { min-height:44px; }
-  .record-header:not([data-browse=true]) nav a { min-height:44px; font-size:13px; }
   .record-header .header-tools:has(.pwa-install,.pwa-offline) { flex-wrap:wrap; justify-content:flex-end; }
   .record-header .header-tools .pwa-install, .record-header .header-tools .pwa-offline { font-size:12px; }
 
@@ -159,27 +156,17 @@
   .player .player-timeline,.record-bar .sample-progress { font-size:12px; gap:9px; }
   .player-caption span, .sample-title small { font-size:12px; }
 }
-@media(max-width:400px) {
-  .record-header:not([data-browse=true]) { column-gap:2px; }
-  .record-header:not([data-browse=true]) .wordmark img { width:clamp(84px,27vw,108px); }
-  .record-header:not([data-browse=true]) nav { margin-left:4px; gap:0; }
-  .record-header:not([data-browse=true]) nav a { min-width:36px; padding:0 5px; font-size:12px; }
-}
 @media(max-width:380px) {
   .page-listen .record-header { column-gap:3px; }
   .page-listen .record-header nav { margin-left:0; }
   .page-listen .wordmark img { width:clamp(84px,27vw,108px); }
-  .record-header[data-browse=true] nav a { font-size:13px; }
-  .record-header:not([data-browse=true]) nav a { font-size:12px; }
+  .record-header nav a { font-size:13px; }
   .page-library .featured-record { padding:18px 14px 14px; }
   .page-library .featured-intro p { font-size:12px; }
   .page-library .featured-intro .album-actions button { font-size:12px; gap:4px; padding-inline:5px; }
   .shell .set-top h2 { font-size:24px; }
   .shell .set-filters > div { width:126px; }
   .shell .set-preview h2 { font-size:18px; }
-}
-@media(max-width:355px) {
-  .record-header:not([data-browse=true]) nav a { min-width:30px; padding:0 3px; font-size:11.5px; }
 }
 
 .catalog-title .import-short { display:none; }
@@ -271,7 +258,7 @@
   .shell .record-bar .jacket,.shell .player .jacket { width:34px; }
 }
 @media(max-width:359px) {
-  .record-header[data-browse=true] nav a { font-size:13px; }
+  .record-header nav a { font-size:13px; }
 }
 @media (max-width: 365px) {
   .listening-view[data-sheet=true] .stage-paper { margin-top:10px; }
