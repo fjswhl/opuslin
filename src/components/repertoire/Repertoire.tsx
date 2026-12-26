@@ -14,14 +14,15 @@ import { Select, SelectOption } from '../ui/select';
 import { Jacket } from '../records/Artwork';
 import { albumArt, useAlbumIndex } from './albumIndex';
 import { composerId } from './composerNames';
-import { composerHref, workPart } from '../../navigation';
+import { composerHref, replaceUrl, workPart } from '../../navigation';
+import { formatWorksUrl, parseWorksQuery, WORK_STATES } from './catalogQuery';
 import { buildBreadcrumbLd, CANONICAL_ORIGIN, usePageSeo } from '../../lib/seo';
 import { AlbumLinks } from './AlbumLinks';
 import { useWorks } from './useWorks';
 import { availability, type Result, type Work } from './types';
 import './repertoire.css';
 
-const states = { available: '有谱可听', complete: '分曲已齐', partial: '部分收录', missing: '待补谱' } as const;
+const states = WORK_STATES;
 const pageSize = 24;
 interface Props {
   author?: string;
@@ -213,16 +214,46 @@ function Details({ work: w, part, openScore, suggestions }: {
 
 export default function Repertoire({ search, preview, id, changeSearch, openScore, author }: Props) {
   const locale = useLocale();
-  const remember = useListReturn(!!id);
-  const [group, setGroup] = useState('');
-  const [state, setState] = useState('');
-  const [cursor, setCursor] = useState({key:'', offset:0});
+  const isList = !preview && !id && !author;
+  const initial = useRef<ReturnType<typeof parseWorksQuery> | null>(null);
+  if (!initial.current) initial.current = isList ? parseWorksQuery(location.search) : { group: '', state: '', offset: 0, search: '' };
+  const [group, setGroup] = useState(initial.current.group);
+  const [state, setState] = useState(initial.current.state);
+  const [cursor, setCursor] = useState(() => ({
+    key: JSON.stringify([initial.current!.group, initial.current!.state, search]),
+    offset: initial.current!.offset,
+  }));
+  const syncedSearch = useRef<string | null>(isList ? location.search : null);
+
+  if (!isList) {
+    syncedSearch.current = null;
+  } else if (location.pathname === '/works' && syncedSearch.current !== location.search) {
+    const parsed = parseWorksQuery(location.search);
+    syncedSearch.current = location.search;
+    setGroup(parsed.group);
+    setState(parsed.state);
+    setCursor({ key: JSON.stringify([parsed.group, parsed.state, search]), offset: parsed.offset });
+  }
+
   const key = JSON.stringify([group, state, search]);
   const offset = key === cursor.key ? cursor.offset : 0;
   const {result, restart} = useWorks({term: search, id, author, group: preview ? '' : group,
     state:preview ? '' : state, limit:preview ? 3 : pageSize, offset:preview ? 0 : offset});
+  const remember = useListReturn(!!id, Boolean(result && !result.error && result.rows.length > 0));
   const part = workPart();
   const count = result?.total.toLocaleString(locale);
+  useEffect(() => {
+    if (isList && result && !result.error && offset > 0 && offset >= result.total) {
+      setCursor({ key, offset: 0 });
+    }
+  }, [isList, result, offset, key]);
+  useEffect(() => {
+    if (!isList || location.pathname !== '/works') return;
+    const nextUrl = formatWorksUrl({ group, state, offset, search });
+    const qIndex = nextUrl.indexOf('?');
+    syncedSearch.current = qIndex < 0 ? '' : nextUrl.slice(qIndex);
+    replaceUrl(nextUrl);
+  }, [isList, group, state, offset, search]);
   function clear() { setGroup(''); setState(''); changeSearch(''); setCursor({key:'',offset:0}); }
   function move(delta: number) { setCursor({key, offset:offset+delta}); window.scrollTo(0,0); }
   const Heading = preview || author ? 'h2' : 'h1';

@@ -1,14 +1,15 @@
 import { genres, inCycleOrder, trackGenres } from './browseIndex';
 import { BrowseBack } from './browseReturn';
 import { useComposerAlbums } from './composerReturn';
+import { formatComposersUrl, parseComposersQuery, type ComposerOrder } from './catalogQuery';
 import { useListReturn } from './useListReturn';
-import { lazy, Suspense, useMemo, useState } from 'react';
+import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import { ArrowLeft, ArrowRight, BookOpen, ChevronRight, Disc3, Play, Search, Shuffle } from 'lucide-react';
 import { label, useScores, type ComposerCatalogue } from '../../engine/presets';
 import { buildOrderedPlaylist, buildShuffledPlaylist } from '../../engine/playlist';
 import type { OpenScore } from './types';
 import { isChineseLocale, t, useLocale, type MessageKey } from '../../i18n';
-import { composerHref } from '../../navigation';
+import { composerHref, replaceUrl } from '../../navigation';
 import { buildBreadcrumbLd, CANONICAL_ORIGIN, usePageSeo } from '../../lib/seo';
 import { Jacket } from '../records/Artwork';
 import { Button } from '../ui/button';
@@ -64,11 +65,27 @@ function Directory({
 }) {
   const locale = useLocale();
   const chinese = isChineseLocale(locale);
-  const [order, sort] = useState('size');
-  const [page, show] = useState({ key: '', count: 24 });
+  const isList = !preview && !selected;
+  const initial = useRef<ReturnType<typeof parseComposersQuery> | null>(null);
+  if (!initial.current) initial.current = isList ? parseComposersQuery(location.search) : { order: 'size', count: 24, search: '' };
+  const [order, sort] = useState<ComposerOrder>(initial.current.order);
+  const [page, show] = useState(() => ({
+    key: initial.current!.order + '/' + search,
+    count: initial.current!.count,
+  }));
+  const syncedSearch = useRef<string | null>(isList ? location.search : null);
+
+  if (!isList) {
+    syncedSearch.current = null;
+  } else if (location.pathname === '/composers' && syncedSearch.current !== location.search) {
+    const parsed = parseComposersQuery(location.search);
+    syncedSearch.current = location.search;
+    sort(parsed.order);
+    show({ key: parsed.order + '/' + search, count: parsed.count });
+  }
+
   const key = order + '/' + search;
   const limit = preview ? 3 : page.key === key ? page.count : 24;
-  const remember = useListReturn(!!selected);
   const rows = useMemo(() => {
     if (selected) return [];
     // The live catalogue also includes scores released outside a collection.
@@ -86,6 +103,14 @@ function Directory({
     const collate = new Intl.Collator(locale, { sensitivity: 'base' });
     return data.sort((a, b) => (order === 'size' && b.count - a.count) || collate.compare(a.name, b.name));
   }, [selected, shelves, catalogue.items, search, order, locale]);
+  const remember = useListReturn(!!selected, rows.length > 0);
+  useEffect(() => {
+    if (!isList || location.pathname !== '/composers') return;
+    const nextUrl = formatComposersUrl({ order, count: limit, search });
+    const qIndex = nextUrl.indexOf('?');
+    syncedSearch.current = qIndex < 0 ? '' : nextUrl.slice(qIndex);
+    replaceUrl(nextUrl);
+  }, [isList, order, limit, search]);
   if (selected || (preview && !rows.length)) return null;
   const Heading = preview ? 'h2' : 'h1';
   return (
@@ -112,7 +137,7 @@ function Directory({
             </a>
           </Button>
         ) : (
-          <Select aria-label={t('作曲家排序')} value={order} onValueChange={sort}>
+          <Select aria-label={t('作曲家排序')} value={order} onValueChange={(v) => sort(v === 'name' ? 'name' : 'size')}>
             <SelectOption value="size">{t('按收录曲数')}</SelectOption>
             <SelectOption value="name">{t('按姓名')}</SelectOption>
           </Select>

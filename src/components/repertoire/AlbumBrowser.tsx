@@ -2,10 +2,12 @@ import { albumPart, genres, trackGenres } from './browseIndex';
 import { AlbumPage, Count } from './AlbumPage';
 import { BrowseBack } from './browseReturn';
 import { albumOrigin, returnToComposer } from './composerReturn';
+import { formatAlbumsUrl, parseAlbumsQuery } from './catalogQuery';
 import { useListReturn } from './useListReturn';
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { ArrowLeft, ArrowRight, ChevronRight, X } from 'lucide-react';
 import { composerName } from '../../engine/presets';
+import { replaceUrl } from '../../navigation';
 import type { AlbumPlayback } from '../../store/useScoreStore';
 import { t, useLocale } from '../../i18n';
 import { Button } from '../ui/button';
@@ -29,16 +31,51 @@ const pageSize = 20;
 export default function AlbumBrowser({id, search, changeSearch, preview, openScore}: Props) {
   const locale = useLocale();
   const {index, failed, retry} = useAlbumIndex();
-  const [genre, setGenre] = useState('');
-  const [artist, setArtist] = useState('');
-  const [position, setPosition] = useState({key:'',offset:0});
+  const isList = !preview && !id;
+  const initial = useRef<ReturnType<typeof parseAlbumsQuery> | null>(null);
+  if (!initial.current) initial.current = isList ? parseAlbumsQuery(location.search) : { genre: '', artist: '', offset: 0, search: '' };
+  const [genre, setGenre] = useState(initial.current.genre);
+  const [artist, setArtist] = useState(initial.current.artist);
+  const [position, setPosition] = useState(() => ({
+    key: JSON.stringify([initial.current!.artist, initial.current!.genre, search]),
+    offset: initial.current!.offset,
+  }));
+  const syncedSearch = useRef<string | null>(isList ? location.search : null);
+
+  if (!isList) {
+    syncedSearch.current = null;
+  } else if (location.pathname === '/albums' && syncedSearch.current !== location.search) {
+    const parsed = parseAlbumsQuery(location.search);
+    syncedSearch.current = location.search;
+    setGenre(parsed.genre);
+    setArtist(parsed.artist);
+    setPosition({ key: JSON.stringify([parsed.artist, parsed.genre, search]), offset: parsed.offset });
+  }
+
   const key = JSON.stringify([artist, genre, search]);
-  const offset = position.key === key && !preview ? position.offset : 0;
+  const rawOffset = position.key === key && !preview ? position.offset : 0;
   const matches = useMemo(() => index ? matchAlbums(index,search,artist)
     .filter(a => !genre || a.tracks.some(tr => trackGenres(a,tr).includes(genre))) : [], [index,search,artist,genre]);
+  const offset = index && rawOffset >= matches.length ? 0 : rawOffset;
   const composers = useMemo(() => index ? [...index.composers].sort(([a],[b]) =>
     composerName(a).localeCompare(composerName(b), locale)) : [], [index, locale]);
-  const remember = useListReturn(!!id);
+  const remember = useListReturn(!!id, Boolean(index));
+
+  useEffect(() => {
+    if (!isList || !index) return;
+    if (artist && !index.composers.has(artist)) {
+      setArtist('');
+      setPosition({ key: '', offset: 0 });
+    }
+  }, [isList, index, artist]);
+
+  useEffect(() => {
+    if (!isList || location.pathname !== '/albums') return;
+    const nextUrl = formatAlbumsUrl({ genre, artist, offset, search });
+    const qIndex = nextUrl.indexOf('?');
+    syncedSearch.current = qIndex < 0 ? '' : nextUrl.slice(qIndex);
+    replaceUrl(nextUrl);
+  }, [isList, genre, artist, offset, search]);
   function move(delta: number) {
     setPosition({key, offset:offset+delta});
     window.scrollTo(0,0);

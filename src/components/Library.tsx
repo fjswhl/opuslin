@@ -3,12 +3,14 @@ import { FavoriteButton } from './records/Collection';
 import { useAlbumIndex } from './repertoire/albumIndex';
 import { inCycleOrder } from './repertoire/browseIndex';
 import { AlbumLinks } from './repertoire/AlbumLinks';
-import { composerHref } from '../navigation';
+import { composerHref, replaceUrl } from '../navigation';
 import { CatalogFilters, facetLabel } from './discovery/Discovery';
+import { formatScoresUrl, parseScoresQuery } from './repertoire/catalogQuery';
+import { useListReturn } from './repertoire/useListReturn';
 import { scoreFilter } from '../../catalog/filterScores';
 import type { Dimension, Selections } from '../../catalog/discovery';
 import { getLocale, isChineseLocale, t } from '../i18n';
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { ChevronRight, ArrowUpRight } from 'lucide-react';
 import { Button } from './ui/button';
 import { Card } from './ui/card';
@@ -38,16 +40,41 @@ export default function Library({ openScore, search, clearSearch, composers }: {
   clearSearch?: () => void;
   composers: ComposerCatalogue;
 }) {
-  const [composer, setComposer] = useState('');
-  const [collection, setCollection] = useState('');
-  const [selected, setSelected] = useState<Selections>({});
-  const [term, setTerm] = useState(search);
+  const initial = useRef<ReturnType<typeof parseScoresQuery> | null>(null);
+  if (!initial.current) initial.current = parseScoresQuery(location.search);
+  const [composer, setComposer] = useState(initial.current.composer);
+  const [collection, setCollection] = useState(initial.current.collection);
+  const [selected, setSelected] = useState<Selections>(initial.current.selected);
+  const [pages, setPages] = useState(initial.current.pages);
+  const [term, setTerm] = useState(() => search.trim());
+  const syncedSearch = useRef<string | null>(location.search);
+
+  if (location.pathname === '/browse/scores' && syncedSearch.current !== location.search) {
+    const parsed = parseScoresQuery(location.search);
+    syncedSearch.current = location.search;
+    setComposer(parsed.composer);
+    setCollection(parsed.collection);
+    setSelected(parsed.selected);
+    setPages(parsed.pages);
+  }
+
   useEffect(() => {
-    const timer = window.setTimeout(() => setTerm(search.trim()), 220);
+    const trimmed = search.trim();
+    if (trimmed === term) return;
+    if (!trimmed) {
+      setTerm('');
+      setPages(1);
+      return;
+    }
+    const timer = window.setTimeout(() => {
+      setTerm(trimmed);
+      setPages(1);
+    }, 220);
     return () => clearTimeout(timer);
-  }, [search]);
+  }, [search, term]);
   const filtered = Object.keys(selected).length > 0 || !!composer;
   function select(d: Dimension, value: string) {
+    setPages(1);
     setSelected((previous) => {
       const next = { ...previous };
       if (value) next[d] = value;
@@ -59,13 +86,31 @@ export default function Library({ openScore, search, clearSearch, composers }: {
     setSelected({});
     setComposer('');
     setCollection('');
+    setPages(1);
   }
   const collections = useCollections(composer);
-  const scores = useScores(composer, collection, selected, term);
+  const scores = useScores(composer, collection, selected, term, pages);
   function chooseComposer(value: string) {
     setCollection('');
     setComposer(value);
+    setPages(1);
   }
+  function chooseCollection(value: string) {
+    setCollection(value);
+    setPages(1);
+  }
+  useEffect(() => {
+    if (!scores.loading && !scores.error && scores.pages && scores.pages !== pages) {
+      setPages(scores.pages);
+    }
+  }, [scores.loading, scores.error, scores.pages, pages]);
+  useEffect(() => {
+    if (location.pathname !== '/browse/scores') return;
+    const nextUrl = formatScoresUrl({ composer, collection, selected, term, pages });
+    const qIndex = nextUrl.indexOf('?');
+    syncedSearch.current = qIndex < 0 ? '' : nextUrl.slice(qIndex);
+    replaceUrl(nextUrl);
+  }, [composer, collection, selected, term, pages]);
   // Built-in editions are absent from the online catalogue. Apply the same
   // predicates locally without changing the API cursor or the online IDs.
   const match = scoreFilter(selected, term);
@@ -84,6 +129,20 @@ export default function Library({ openScore, search, clearSearch, composers }: {
     if (p.composer === composer && p.collection)
       volumes.set(p.collection, (volumes.get(p.collection) ?? 0) + 1);
   }
+  useEffect(() => {
+    if (composer && !composers.loading && !composers.error && composers.items.length > 0 && !counts.has(composer)) {
+      setComposer('');
+      setCollection('');
+      setPages(1);
+    }
+  }, [composer, composers.loading, composers.error, composers.items.length]);
+  useEffect(() => {
+    if (composer && collection && !collections.loading && !collections.error && !volumes.has(collection)) {
+      setCollection('');
+      setPages(1);
+    }
+  }, [composer, collection, collections.loading, collections.error, collections.items.length]);
+  const remember = useListReturn(false, !scores.loading && items.length > 0);
   const orderedComposers = [
     ...primaryComposers.filter((id) => counts.has(id)),
     ...[...counts.keys()].filter(id => !primaryComposers.includes(id)),
@@ -117,6 +176,7 @@ export default function Library({ openScore, search, clearSearch, composers }: {
             onClick={() => {
               setCollection('');
               setComposer('');
+              setPages(1);
               setSelected(selected[key] === value ? {} : { [key]: value });
             }}
           >
@@ -147,7 +207,7 @@ export default function Library({ openScore, search, clearSearch, composers }: {
                 ? {
                     label: '作品集',
                     value: collection,
-                    onChange: setCollection,
+                    onChange: chooseCollection,
                     options: [...volumes].map(([value,n]) => ({value, text: value + ' (' + n + ')'})),
                     disabled: collections.loading && !collections.items.length,
                     retry: collections.error ? collections.more : undefined,
@@ -193,9 +253,9 @@ export default function Library({ openScore, search, clearSearch, composers }: {
                     : credit;
               return (
                 <div key={p.id} className="catalog-row">
-                  <Button variant="ghost" className="score-card grid w-full justify-items-stretch h-auto whitespace-normal font-normal"
+                  <Button id={'score-' + p.id} variant="ghost" className="score-card grid w-full justify-items-stretch h-auto whitespace-normal font-normal"
                     data-source={bundledScores.includes(p) ? 'bundled' : 'online'} data-score={p.id}
-                    onClick={() => openScore(p.id)}>
+                    onClick={(e) => { remember(e); openScore(p.id); }}>
                     <span className="catalogue-no whitespace-nowrap">{bundledScores.includes(p) ? t('内置') : String(p.number).padStart(3, '0')}</span>
                     <span className="min-w-0">
                       <span className="score-card-title">{headingText}</span>

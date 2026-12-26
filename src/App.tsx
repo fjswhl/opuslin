@@ -36,6 +36,11 @@ import {
   TranscribePanel, Workspace, prepareRoute,
 } from './routes';
 
+const QUERY_ROUTES = new Set(['/browse/scores', '/albums', '/works', '/composers']);
+function urlQuery(pathname: string, search: string) {
+  return QUERY_ROUTES.has(pathname) ? (new URLSearchParams(search).get('q') ?? '').trim().slice(0, 100) : '';
+}
+
 export function App() {
   const language = useLocale();
   const record = useRecords(s => s.index);
@@ -99,7 +104,9 @@ export function App() {
   }, [online]);
   const [stand, setStand] = useState(() => readRoute().stand);
   const beneath = useRef<{ url: string; focus: Element | null } | undefined>(undefined);
-  const [composerQuery, setComposerQuery] = useState('');
+  const [composerQuery, setComposerQuery] = useState(() =>
+    pathname === '/composers' ? urlQuery(pathname, location.search) : '',
+  );
   const scores = pathname === '/browse/scores';
   const composers = useComposers(scores || (page === 'composers' && !composerId));
   const canSearch = page === 'browse' || page === 'library' || page === 'records' || page === 'works' || page === 'albums' || page === 'playlists' || page === 'composers';
@@ -111,7 +118,9 @@ export function App() {
       setReturnHref(url);
     }
   }, [canSearch, page, url]);
-  const [query, changeQuery] = useState<string>(history.state?.catalogSearch ?? '');
+  const [query, changeQuery] = useState<string>(() =>
+    (pathname !== '/composers' ? urlQuery(pathname, location.search) : '') || (history.state?.catalogSearch ?? ''),
+  );
   function setQuery(value: string) {
     changeQuery(value);
     history.replaceState({ ...history.state, catalogSearch: value }, '');
@@ -171,8 +180,15 @@ export function App() {
     if (from.page === 'editor' && next !== 'editor') cancelStart();
     if (next === 'listen') followRecordLink();
     if (next === 'editor') followEditorLink(route.editorId, route.search);
+    if (next === 'composers') {
+      setComposerQuery(route.composerId ? '' : urlQuery(route.pathname, route.search));
+    } else if (from.page === 'composers') {
+      setComposerQuery('');
+    }
     // Legacy archive links keep their own list query and matched movement.
-    if (from.page !== next || (next !== 'works' && next !== 'albums' && next !== 'playlists'))
+    const urlQ = next !== 'composers' ? urlQuery(route.pathname, route.search) : '';
+    if (urlQ) changeQuery(urlQ);
+    else if (from.page !== next || (next !== 'works' && next !== 'albums' && next !== 'playlists'))
       changeQuery(history.state?.catalogSearch ?? '');
     setRoute(route);
     trackPageview(route.pathname);
@@ -252,7 +268,7 @@ export function App() {
           if (page === 'composers') {
             setComposerQuery(value);
             if (!value) setQuery('');
-            if (composerId) navigate('/composers');
+            if (composerId) navigate(value.trim() ? '/composers?q=' + encodeURIComponent(value.trim()) : '/composers');
             return;
           }
           if (playlistId && currentUrl() === url) {
