@@ -1,6 +1,6 @@
 import { keyLabel } from './music/keyLabels';
 import type { Transposition } from '../engine/transpose';
-import { useScoreArtwork } from './repertoire/albumIndex';
+import { useScoreArtwork } from './repertoire/scoreArtwork';
 import { Slider } from './ui/slider';
 import { t, display } from '../i18n';
 import { sharedTake, studioHref } from '../navigation';

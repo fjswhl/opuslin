@@ -1,4 +1,4 @@
-import { keyNames } from './harmony';
+import { keyNames } from './keyNames';
 import type { Interval } from './transpose';
 
 // Fifth offsets are relative to the major key on the same tonic. Harmonic

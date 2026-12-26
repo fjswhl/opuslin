@@ -13,7 +13,7 @@ import { isKeyboardScore, performForListening } from '../engine/performance/list
 import { performanceToScoreTime, scoreToPerformanceTime } from '../engine/performanceClock';
 import { albums, useRecords } from '../store/recordPlayer';
 import { FavoriteButton } from './records/Collection';
-import { albumArt, scoreTitle, useAlbumIndex, useScoreArtwork } from './repertoire/albumIndex';
+import { albumArt, scoreTitle, useLazyAlbumIndex as useAlbumIndex, useScoreArtwork } from './repertoire/scoreArtwork';
 import { MusicDesk, PieceHeading } from './music/MusicDesk';
 import { useAlbumTracks } from './music/useAlbumTracks';
 const AlbumLinks = lazy(() => import('./repertoire/AlbumLinks').then((m) => ({ default: m.AlbumLinks })));

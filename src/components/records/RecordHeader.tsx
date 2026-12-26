@@ -1,24 +1,15 @@
-import { useEffect, useRef, useState } from 'react';
+import { Suspense, useEffect, useRef, useState } from 'react';
 import {
-  AudioLines,
   ChevronDown,
-  CodeXml,
-  Globe2,
-  Info,
-  Mail,
   Menu,
   Mic,
-  Plus,
   Search,
-  SlidersHorizontal,
   User,
-  Users,
   X,
 } from 'lucide-react';
-import { Popover } from 'radix-ui';
-import { LOCALE_LABELS, setLocale, SUPPORTED_LOCALES, t, useLocale } from '../../i18n';
-import { setSingleKeyShortcutsEnabled, useSingleKeyShortcutsEnabled } from '../../lib/spaceShortcut';
-import { currentUrl, helpPath, linkUrl, pageTitles, type Page } from '../../navigation';
+import { t } from '../../i18n';
+import { currentUrl, linkUrl, type Page } from '../../navigation';
+import { HeaderMenu } from '../../routes';
 import { AppAvailability } from '../AppAvailability';
 import { Button } from '../ui/button';
 import { Input } from '../ui/input';
@@ -46,8 +37,6 @@ export function RecordHeader({
   online,
   hasAccount,
 }: Props) {
-  const language = useLocale();
-  const singleKeyShortcutsEnabled = useSingleKeyShortcutsEnabled();
   const catalogue = page === 'browse' || page === 'works' || page === 'albums' || page === 'composers' || page === 'playlists';
   const canSearch = page === 'library' || page === 'records' || catalogue;
   const searchLabel = page === 'composers' ? t('搜索作曲家') :
@@ -57,7 +46,9 @@ export function RecordHeader({
   const [searching, setSearching] = useState(false);
   const searchOpen = searching || (!detail && (catalogue || !!query));
   const [menuOpen, setMenuOpen] = useState(false);
+  const [menuMounted, setMenuMounted] = useState(false);
   const [toolsOpen, setToolsOpen] = useState(false);
+  const [toolsMounted, setToolsMounted] = useState(false);
   const searchRef = useRef<HTMLInputElement>(null);
   const isToolPage = page === 'identify' || page === 'transcribe';
 
@@ -66,39 +57,57 @@ export function RecordHeader({
     setSearching(false);
     if (linkUrl(event.currentTarget) === currentUrl()) window.scrollTo(0, 0);
   };
-  const renderTools = (mobile?: boolean) => {
-    const cls = mobile ? 'menu-mobile-only' : undefined;
-    return (
-      <>
-        <a className={cls} href="/identify" aria-current={!mobile && page === 'identify' ? 'page' : undefined}>
-          <Mic />
-          {t(pageTitles.identify)}
-        </a>
-        <a className={cls} href="/transcribe" aria-current={!mobile && page === 'transcribe' ? 'page' : undefined}>
-          <AudioLines />
-          {t(pageTitles.transcribe)}
-        </a>
-        <Button className={cls} variant="ghost" onClick={importScore} disabled={pipelineBusy}>
-          <Plus />
-          {t('导入乐谱 (.ly / .mid / MusicXML)')}
-        </Button>
-        {!mobile && <hr className="menu-divider" />}
-        <a className={cls} href="/browse/scores" onClick={goHome}>
-          <SlidersHorizontal />
-          {t('筛选曲谱')}
-        </a>
-        <a className={cls} href="/composers" onClick={goHome}>
-          <Users />
-          {t('作曲家目录')}
-        </a>
-      </>
-    );
-  };
+  useEffect(() => {
+    void HeaderMenu.preload().catch(() => {});
+  }, []);
   useEffect(() => {
     setMenuOpen(false);
     setToolsOpen(false);
     setSearching(false);
   }, [page, detail]);
+
+  const preloadMenu = () => {
+    void HeaderMenu.preload().catch(() => {});
+  };
+
+  const toolsTrigger = (
+    <Button
+      variant="ghost"
+      className="wide-nav nav-tools-trigger"
+      data-active={isToolPage || undefined}
+      aria-haspopup="dialog"
+      aria-expanded={toolsOpen}
+      onPointerEnter={preloadMenu}
+      onFocus={preloadMenu}
+      onClick={toolsMounted ? undefined : () => {
+        setToolsMounted(true);
+        setToolsOpen(true);
+      }}
+    >
+      <span>{t('工具')}</span>
+      <ChevronDown size={14} aria-hidden="true" />
+      {isToolPage && <i aria-hidden="true" />}
+    </Button>
+  );
+
+  const moreTrigger = (
+    <Button
+      className="menu-trigger"
+      variant="ghost"
+      size="icon"
+      aria-label={t('更多操作')}
+      aria-haspopup="dialog"
+      aria-expanded={menuOpen}
+      onPointerEnter={preloadMenu}
+      onFocus={preloadMenu}
+      onClick={menuMounted ? undefined : () => {
+        setMenuMounted(true);
+        setMenuOpen(true);
+      }}
+    >
+      <Menu />
+    </Button>
+  );
 
   return (
     <header className="record-header" data-browse={!detail && canSearch} data-detail={detail}>
@@ -132,33 +141,23 @@ export function RecordHeader({
           {t('我的音乐')}
           <i aria-hidden="true" />
         </a>
-        <Popover.Root open={toolsOpen} onOpenChange={setToolsOpen}>
-          <Popover.Trigger asChild>
-            <Button
-              variant="ghost"
-              className="wide-nav nav-tools-trigger"
-              data-active={isToolPage || undefined}
-              aria-expanded={toolsOpen}
-            >
-              <span>{t('工具')}</span>
-              <ChevronDown size={14} aria-hidden="true" />
-              {isToolPage && <i aria-hidden="true" />}
-            </Button>
-          </Popover.Trigger>
-          <Popover.Portal>
-            <Popover.Content
-              align="start"
-              collisionPadding={10}
-              className="record-menu tools-menu"
-              sideOffset={8}
-              aria-label={t('音乐工具')}
-            >
-              <nav aria-label={t('音乐工具')} onClick={() => setToolsOpen(false)}>
-                {renderTools()}
-              </nav>
-            </Popover.Content>
-          </Popover.Portal>
-        </Popover.Root>
+        {toolsMounted ? (
+          <Suspense fallback={toolsTrigger}>
+            <HeaderMenu
+              kind="tools"
+              open={toolsOpen}
+              onOpenChange={setToolsOpen}
+              page={page}
+              hasAccount={hasAccount}
+              pipelineBusy={pipelineBusy}
+              importScore={importScore}
+              goHome={goHome}
+              trigger={toolsTrigger}
+            />
+          </Suspense>
+        ) : (
+          toolsTrigger
+        )}
       </nav>
       <div className="header-tools">
         {canSearch && (!catalogue || detail) && (
@@ -186,83 +185,23 @@ export function RecordHeader({
             </a>
           </Button>
         )}
-        <Popover.Root open={menuOpen} onOpenChange={setMenuOpen}>
-          <Popover.Trigger asChild>
-            <Button className="menu-trigger" variant="ghost" size="icon" aria-label={t('更多操作')}>
-              <Menu />
-            </Button>
-          </Popover.Trigger>
-          <Popover.Portal>
-            <Popover.Content
-              align="end"
-              collisionPadding={10}
-              className="record-menu"
-              sideOffset={8}
-              aria-label={t('更多操作')}
-            >
-              <nav aria-label={t('更多操作')} onClick={() => setMenuOpen(false)}>
-                {renderTools(true)}
-                <hr className="menu-divider menu-mobile-only" />
-                {hasAccount && (
-                  <a className="menu-account" href="/profile">
-                    <User />
-                    {t(pageTitles.profile)}
-                  </a>
-                )}
-                <a href="/about" aria-current={page === 'about' ? 'page' : undefined}>
-                  <Info aria-hidden />
-                  {t(pageTitles.about)}
-                </a>
-                <a href={helpPath(language)} target="_blank" rel="noopener noreferrer">
-                  <Mail />
-                  {t('联系与帮助')}
-                </a>
-                <a href="/licenses/" target="_blank" rel="noopener noreferrer">
-                  <CodeXml />
-                  {t('源代码与许可证')}
-                </a>
-              </nav>
-              <div className="menu-language">
-                <Button
-                  type="button"
-                  variant={singleKeyShortcutsEnabled ? 'secondary' : 'outline'}
-                  size="sm"
-                  className="w-full justify-between"
-                  data-shortcut-toggle="single-key"
-                  aria-pressed={singleKeyShortcutsEnabled}
-                  onClick={() => setSingleKeyShortcutsEnabled(!singleKeyShortcutsEnabled)}
-                >
-                  {t('单键快捷键（空格）')}
-                  <span>{singleKeyShortcutsEnabled ? t('已开启') : t('已关闭')}</span>
-                </Button>
-              </div>
-              <div className="menu-language" role="group" aria-label={t('界面语言')}>
-                <span className="menu-language-head">
-                  <Globe2 size={14} aria-hidden="true" />
-                  {t('界面语言')}
-                </span>
-                <div className="menu-language-list">
-                  {SUPPORTED_LOCALES.map((loc) => (
-                    <Button
-                      key={loc}
-                      variant={language === loc ? 'secondary' : 'outline'}
-                      size="sm"
-                      lang={loc}
-                      data-locale={loc}
-                      aria-pressed={language === loc}
-                      onClick={() => {
-                        setLocale(loc);
-                        setMenuOpen(false);
-                      }}
-                    >
-                      {LOCALE_LABELS[loc]}
-                    </Button>
-                  ))}
-                </div>
-              </div>
-            </Popover.Content>
-          </Popover.Portal>
-        </Popover.Root>
+        {menuMounted ? (
+          <Suspense fallback={moreTrigger}>
+            <HeaderMenu
+              kind="more"
+              open={menuOpen}
+              onOpenChange={setMenuOpen}
+              page={page}
+              hasAccount={hasAccount}
+              pipelineBusy={pipelineBusy}
+              importScore={importScore}
+              goHome={goHome}
+              trigger={moreTrigger}
+            />
+          </Suspense>
+        ) : (
+          moreTrigger
+        )}
       </div>
       {canSearch && (
         <div className={'record-search' + (searchOpen ? ' is-open' : '')}>

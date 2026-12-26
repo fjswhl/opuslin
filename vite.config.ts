@@ -7,6 +7,7 @@ import { listeningPages } from './scripts/listening-pages.mjs';
 import { seoSitemaps } from './scripts/seo-sitemap.mjs';
 import { opuslinPwa } from './scripts/pwa-build.mjs';
 import { offlineDictionaries } from './scripts/offline-dictionaries.mjs';
+import { scoreTitles } from './scripts/score-titles.mjs';
 import { lilypondWasm } from './scripts/lilypond-wasm.mjs';
 import { licenses } from './scripts/licenses.mjs';
 import { earlyHints } from './scripts/early-hints.ts';
@@ -138,7 +139,7 @@ function previewPlaylistsApi() {
 }
 
 export default defineConfig({
-  plugins: [spaRoutes(), previewPlaylistsApi(), react(), tailwindcss(), lilypondWasm(), licenses(), listeningPages(), seoSitemaps(), offlineDictionaries(), opuslinPwa(), earlyHints()],
+  plugins: [spaRoutes(), previewPlaylistsApi(), react(), tailwindcss(), lilypondWasm(), licenses(), listeningPages(), seoSitemaps(), scoreTitles(), offlineDictionaries(), opuslinPwa(), earlyHints()],
   resolve: {
     alias: { '@': fileURLToPath(new URL('./src', import.meta.url)) },
   },
@@ -147,7 +148,7 @@ export default defineConfig({
   },
   worker: {
     format: 'es',
-    plugins: () => [lilypondWasm()],
+    plugins: () => [lilypondWasm(), scoreTitles()],
   },
   build: {
     target: 'es2024',

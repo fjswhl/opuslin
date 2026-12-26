@@ -1,5 +1,5 @@
 import { parseMidi, writeMidi } from 'midi-file';
-import { keyNames } from './harmony';
+import { keyNames } from './keyNames';
 import { Midi } from '@tonejs/midi';
 import type { TakeRecord } from '../store/useStudioStore';
 import { takeModelNames } from './performance/types';

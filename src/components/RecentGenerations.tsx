@@ -1,4 +1,4 @@
-import { normalizeSearch, searchTerms } from '../../catalog/search';
+import { normalizeSearch, searchTerms } from '../../catalog/searchText';
 import { useEffect, useState } from 'react';
 import { ArrowUpRight, History } from 'lucide-react';
 import { display, t, useLocale } from '../i18n';
