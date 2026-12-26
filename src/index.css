@@ -31,6 +31,9 @@
   --red-soft: rgba(200, 54, 31, 0.08);
   --danger-bg: #fbe9e5;
   --danger-ink: #8f2a18;
+  --warning-bg: #fdf3de;
+  --warning-ink: #6d4512;
+  --warning-border: #e7cfa2;
   --book: Baskerville, 'Times New Roman', 'Songti SC', STSong, serif;
   --needle: #e14821;
   --shadow-card: 0 1px 2px rgba(17, 16, 13, 0.03), 0 10px 28px -18px rgba(17, 16, 13, 0.1);
@@ -99,6 +102,9 @@
   --color-pencil: var(--red);
   --color-danger: var(--danger-bg);
   --color-danger-foreground: var(--danger-ink);
+  --color-warning: var(--warning-bg);
+  --color-warning-foreground: var(--warning-ink);
+  --color-warning-border: var(--warning-border);
   --radius-sm: var(--r-sm);
   --radius-md: var(--r-md);
   --radius-lg: var(--r-lg);
@@ -165,7 +171,7 @@ main#main-content:focus { outline: none; }
   border: 0;
 }
 [role='alert']:not([data-slot]) { background: var(--danger-bg); color: var(--danger-ink); padding: 10px 14px; border-radius: var(--r-md); overflow-wrap: anywhere; }
-[role='alert'] button { text-decoration: underline; text-underline-offset: 3px; }
+[role='alert'] button:not([data-slot='button']) { text-decoration: underline; text-underline-offset: 3px; }
 :is([role='status'], [role='alert']):not([data-slot], .studio-empty):has(> [data-slot='button']) { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
 .tn { font-variant-numeric: tabular-nums; }
 .muted { color: var(--ink-3); }
@@ -545,7 +551,7 @@ details.disclosure[open] > summary::after { transform: rotate(225deg); }
 .work-options small { flex-basis: 100%; font-size: 12px; color: var(--ink-3); }
 .collection-empty { text-align: center; padding: 44px 16px; color: var(--ink-3); border-top: 1px solid var(--line); display: grid; justify-items: center; gap: 8px; }
 .collection-empty h3 { color: var(--ink); font-size: 18px; font-weight: 700; }
-.profile-message { margin: 8px 0; color: var(--ink-2); font-size: 13px; }
+.profile-message { margin: 8px 0; font-size: 13px; }
 .profile-guest { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 20px; align-items: stretch; margin-top: 12px; }
 .guest-cover { padding: clamp(24px, 4vw, 44px); display: grid; align-content: start; gap: 12px; }
 .guest-cover :is(h1, h2) { font-size: clamp(2.25rem, 1.25rem + 2.8vw, 3.5rem); font-weight: 800; letter-spacing: -0.04em; line-height: 1; }
@@ -561,7 +567,7 @@ details.disclosure[open] > summary::after { transform: rotate(225deg); }
 /* PWA */
 .pwa-install { position: relative; }
 .pwa-install button, .pwa-offline { display: inline-flex; align-items: center; gap: 6px; min-height: 36px; padding: 0 12px; border-radius: var(--pill); background: var(--bg-2); font-size: 13px; font-weight: 600; }
-.pwa-install p { position: absolute; z-index: 5; top: calc(100% + 6px); right: 0; width: min(220px, 60vw); padding: 12px; border-radius: var(--r-md); background: var(--card); box-shadow: 0 8px 24px rgba(0, 0, 0, 0.12); font-size: 13px; }
+.pwa-install [data-slot='alert'] { position: absolute; z-index: 5; top: calc(100% + 6px); right: 0; width: min(220px, 60vw); padding: 12px; box-shadow: 0 8px 24px rgba(0, 0, 0, 0.12); font-size: 13px; }
 
 /* Harmony labels inside engraved SVG */
 .harmony-page { position: relative; }

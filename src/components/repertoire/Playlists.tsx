@@ -1,8 +1,9 @@
 import { useEffect, useState, type CSSProperties } from 'react';
-import { ArrowUpRight, ChevronRight, ListMusic, LoaderCircle, Play, Shuffle } from 'lucide-react';
+import { AlertCircle, ArrowUpRight, ChevronRight, ListMusic, LoaderCircle, Play, Shuffle } from 'lucide-react';
 import { t, useLocale } from '../../i18n';
 import { composerHref, playlistHref } from '../../navigation';
 import { buildBreadcrumbLd, CANONICAL_ORIGIN, usePageSeo } from '../../lib/seo';
+import { Alert, AlertDescription } from '../ui/alert';
 import { Button } from '../ui/button';
 import { Card } from '../ui/card';
 import { LoadingStatus } from '../ui/loading-status';
@@ -310,9 +311,10 @@ function PlaylistDetailView({
         </header>
 
         {playError && (
-          <p role="alert" className="playlist-inline-alert">
-            {t('播放列表加载失败。')}
-          </p>
+          <Alert variant="destructive" className="playlist-inline-alert">
+            <AlertCircle aria-hidden />
+            <AlertDescription>{t('播放列表加载失败。')}</AlertDescription>
+          </Alert>
         )}
 
         <section className="playlist-track-section" aria-labelledby="playlist-tracks-heading">
@@ -557,9 +559,10 @@ function PlaylistHubView({
         )}
 
         {playError && (
-          <p role="alert" className="playlist-inline-alert">
-            {t('播放列表加载失败。')}
-          </p>
+          <Alert variant="destructive" className="playlist-inline-alert">
+            <AlertCircle aria-hidden />
+            <AlertDescription>{t('播放列表加载失败。')}</AlertDescription>
+          </Alert>
         )}
 
         <LiveStatus

@@ -1,4 +1,4 @@
-import { AudioLines, LibraryBig, Music2 } from 'lucide-react';
+import { AlertCircle, AudioLines, LibraryBig, Music2 } from 'lucide-react';
 import { t, display, errorText, type DisplayText } from '../i18n';
 import { currentPage, editorHref, editorPageId, isPublicScoreId, navigate, replaceUrl, standRoute } from '../navigation';
 import { lazy, Suspense, useEffect, useState } from 'react';
@@ -88,7 +88,7 @@ export default function Workspace({
   });
   if (page === 'studio' && shareId) {
     if (shared?.id !== shareId) return <LoadingStatus>{t("正在打开演奏…")}</LoadingStatus>;
-    if (shared.error) return <p role="alert">{display(shared.error)}</p>;
+    if (shared.error) return <Alert variant="destructive"><AlertCircle aria-hidden /><AlertDescription>{display(shared.error)}</AlertDescription></Alert>;
   }
   const content = (
     <Suspense fallback={<LoadingStatus>{t("正在打开演奏室…")}</LoadingStatus>}>
@@ -100,7 +100,7 @@ export default function Workspace({
         />
       )}
       {page === 'studio' && !takes.length && error && <Alert variant="destructive" className="mb-4"><AlertDescription>{display(error)}</AlertDescription></Alert>}
-      {page === 'studio' && !takes.length && busy && <p role="status" className="muted mb-4">{display(progress)}</p>}
+      {page === 'studio' && !takes.length && busy && <LoadingStatus className="muted mb-4">{display(progress)}</LoadingStatus>}
       {page === 'studio' && !takes.length && !busy && !error && (
         <Card className="studio-empty grid items-center text-center">
           <div className="tx-drop-icon" aria-hidden="true">

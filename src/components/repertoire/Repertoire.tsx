@@ -1,13 +1,14 @@
 import { StandLink } from '../music/StandLink';
 import { useListReturn } from './useListReturn';
 import { useEffect, useRef, useState } from 'react';
-import { ArrowLeft, ArrowRight, ArrowUpRight, BookOpen, ChevronRight, Disc3, Play, Search } from 'lucide-react';
+import { AlertCircle, ArrowLeft, ArrowRight, ArrowUpRight, BookOpen, ChevronRight, Disc3, Play, Search } from 'lucide-react';
 import { isChineseLocale, t, useLocale, type Locale } from '../../i18n';
 import { localizeCatalogText, localizedComposerName } from '../../../catalog/composerLocales';
 import { groups, groupTitle, WorkInfo } from './WorkInfo';
 import { AlbumPage } from './AlbumPage';
 import { BrowseBack } from './browseReturn';
 import type { OpenScore } from './types';
+import { Alert, AlertActions, AlertDescription } from '../ui/alert';
 import { Button } from '../ui/button';
 import { LoadingStatus } from '../ui/loading-status';
 import { Select, SelectOption } from '../ui/select';
@@ -268,8 +269,20 @@ export default function Repertoire({ search, preview, id, changeSearch, openScor
         </div>
       </div>
     ) :
-      result.error ? <div className="work-quiet" role="alert">{t('作品目录加载失败。')} <Button variant="outline" onClick={restart}>{t('重试')}</Button></div> :
-      !result.rows.length ? <p role="status" className="work-quiet">{t('暂无匹配作品')}</p> :
+      result.error ? (
+        <Alert variant="destructive" className="work-quiet">
+          <AlertCircle aria-hidden />
+          <AlertDescription>{t('作品目录加载失败。')}</AlertDescription>
+          <AlertActions>
+            <Button variant="outline" size="sm" onClick={restart}>{t('重试')}</Button>
+          </AlertActions>
+        </Alert>
+      ) :
+      !result.rows.length ? (
+        <Alert variant="info" role="status" className="work-quiet">
+          <AlertDescription>{t('暂无匹配作品')}</AlertDescription>
+        </Alert>
+      ) :
       id ? <Details key={id} work={result.rows[0]} part={result.rows[0].cues?.[part - 1] ? part : result.part} suggestions={result.suggestions} openScore={openScore}/> :
       <>
         <div className="work-rows" data-query={search}>

@@ -1,7 +1,9 @@
-import { ArrowUpRight } from 'lucide-react';
+import { AlertCircle, ArrowUpRight } from 'lucide-react';
 import { t } from '../../i18n';
 import type { MessageKey } from '../../i18n/catalog';
+import { Alert, AlertActions, AlertDescription } from '../ui/alert';
 import { Button } from '../ui/button';
+import { LoadingStatus } from '../ui/loading-status';
 import type { Work } from './types';
 import { useWorks } from './useWorks';
 import { trackMissingScoreClicked } from '../../lib/analytics';
@@ -42,7 +44,15 @@ export function WorkInfo({work: w, supplement = true}: {work: Work; supplement?:
 
 export function LoadWorkInfo({id}: {id: number}) {
   const {result, restart} = useWorks({id, term:'', author:'', group:'', state:'', limit:1, offset:0});
-  if (!result) return <p role="status">{t('正在查找作品…')}</p>;
-  if (result.error) return <p role="alert">{t('作品目录加载失败。')} <Button variant="outline" onClick={restart}>{t('重试')}</Button></p>;
+  if (!result) return <LoadingStatus>{t('正在查找作品…')}</LoadingStatus>;
+  if (result.error) return (
+    <Alert variant="destructive">
+      <AlertCircle aria-hidden />
+      <AlertDescription>{t('作品目录加载失败。')}</AlertDescription>
+      <AlertActions>
+        <Button variant="outline" size="sm" onClick={restart}>{t('重试')}</Button>
+      </AlertActions>
+    </Alert>
+  );
   return result.rows[0] ? <WorkInfo work={result.rows[0]}/> : <p>{t('暂无匹配作品')}</p>;
 }

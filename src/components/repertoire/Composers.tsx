@@ -3,7 +3,7 @@ import { BrowseBack } from './browseReturn';
 import { useComposerAlbums } from './composerReturn';
 import { useListReturn } from './useListReturn';
 import { lazy, Suspense, useMemo, useState } from 'react';
-import { ArrowLeft, ArrowRight, BookOpen, ChevronRight, Disc3, Play, Search, Shuffle } from 'lucide-react';
+import { AlertCircle, ArrowLeft, ArrowRight, BookOpen, ChevronRight, Disc3, Play, Search, Shuffle } from 'lucide-react';
 import { label, useScores, type ComposerCatalogue } from '../../engine/presets';
 import { buildOrderedPlaylist, buildShuffledPlaylist } from '../../engine/playlist';
 import type { OpenScore } from './types';
@@ -11,8 +11,10 @@ import { isChineseLocale, t, useLocale, type MessageKey } from '../../i18n';
 import { composerHref } from '../../navigation';
 import { buildBreadcrumbLd, CANONICAL_ORIGIN, usePageSeo } from '../../lib/seo';
 import { Jacket } from '../records/Artwork';
+import { Alert, AlertActions, AlertDescription } from '../ui/alert';
 import { Button } from '../ui/button';
 import { Input } from '../ui/input';
+import { LoadingStatus } from '../ui/loading-status';
 import { Select, SelectOption } from '../ui/select';
 import {
   albumArt,
@@ -145,9 +147,9 @@ function Directory({
         </Button>
       )}
       {!preview && !rows.length && !catalogue.loading && !catalogue.error && (
-        <p className="set-notice" role="status">
-          {t('暂无匹配作曲家')}
-        </p>
+        <Alert variant="info" role="status" className="set-notice">
+          <AlertDescription>{t('暂无匹配作曲家')}</AlertDescription>
+        </Alert>
       )}
       {!preview && catalogue.error && (
         <Button variant="ghost" onClick={catalogue.more}>
@@ -317,7 +319,7 @@ function ComposerPage({
         )}
       </header>
       {showWorks ? (
-        <Suspense fallback={<p role="status">{t('正在查找作品…')}</p>}>
+        <Suspense fallback={<LoadingStatus>{t('正在查找作品…')}</LoadingStatus>}>
           <Repertoire
             author={author}
             id={0}
@@ -404,9 +406,9 @@ function ComposerPage({
               </div>
             ))}
             {!matches.length && (
-              <p role="status" className="set-notice">
-                {t('没有符合这些条件的曲谱。')}
-              </p>
+              <Alert variant="info" role="status" className="set-notice">
+                <AlertDescription>{t('没有符合这些条件的曲谱。')}</AlertDescription>
+              </Alert>
             )}
             {(matches.length > trackLimit || more) && (
               <Button
@@ -428,12 +430,20 @@ function Standalone({ id, openScore }: Pick<Props, 'id' | 'openScore'>) {
   const scores = useScores(id);
   if (scores.error)
     return (
-      <p role="alert">
-        {t('作曲家加载失败。')} <Button onClick={scores.more}>{t('重试')}</Button>
-      </p>
+      <Alert variant="destructive">
+        <AlertCircle aria-hidden />
+        <AlertDescription>{t('作曲家加载失败。')}</AlertDescription>
+        <AlertActions>
+          <Button variant="outline" size="sm" onClick={scores.more}>{t('重试')}</Button>
+        </AlertActions>
+      </Alert>
     );
-  if (!scores.items.length && scores.loading) return <p role="status" aria-busy="true">{t('正在打开曲库…')}</p>;
-  if (!scores.items.length && !catalogueAuthor(id)) return <p role="status">{t('找不到这位作曲家。')}</p>;
+  if (!scores.items.length && scores.loading) return <LoadingStatus>{t('正在打开曲库…')}</LoadingStatus>;
+  if (!scores.items.length && !catalogueAuthor(id)) return (
+    <Alert variant="info" role="status" className="set-notice">
+      <AlertDescription>{t('找不到这位作曲家。')}</AlertDescription>
+    </Alert>
+  );
   const tracks = scores.items.map((score) => {
     const name = label(score, 'displayName') || label(score, 'name');
     return { id: score.id, name, searchable: searchable([name, score.name, score.nameEn]) };
@@ -488,12 +498,16 @@ export default function Composers({ id: requested, search, preview, openScore, c
     }
     return rows;
   }, [index]);
-  if (!index && !failed) return preview ? null : <p role="status" aria-busy="true">{t('正在打开曲库…')}</p>;
+  if (!index && !failed) return preview ? null : <LoadingStatus>{t('正在打开曲库…')}</LoadingStatus>;
   if (failed)
     return (
-      <p role="alert">
-        {t('作品集加载失败。')} <Button onClick={retry}>{t('重试')}</Button>
-      </p>
+      <Alert variant="destructive">
+        <AlertCircle aria-hidden />
+        <AlertDescription>{t('作品集加载失败。')}</AlertDescription>
+        <AlertActions>
+          <Button variant="outline" size="sm" onClick={retry}>{t('重试')}</Button>
+        </AlertActions>
+      </Alert>
     );
   return (
     <>

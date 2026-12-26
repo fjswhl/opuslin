@@ -6,6 +6,8 @@ import { navigate } from '../navigation';
 import { formatTakeModelLabel } from '../engine/performance/rubatoStyles';
 import type { HistoryEntry } from '../store/generationHistory';
 import { fmtTime, useStudioStore } from '../store/useStudioStore';
+import { Alert, AlertDescription } from './ui/alert';
+import { LoadingStatus } from './ui/loading-status';
 
 export function RecentGenerations({ hasSession, search = '' }: { hasSession: boolean; search?: string }) {
   const [entries, setEntries] = useState<HistoryEntry[] | null>(null);
@@ -58,9 +60,11 @@ export function RecentGenerations({ hasSession, search = '' }: { hasSession: boo
           {matches && matches.length > 0 && <small>{matches.length} / 10</small>}
         </summary>
         {failed ? (
-          <p role="status">{t('无法读取此浏览器的生成记录。')}</p>
+          <Alert variant="warning" role="status">
+            <AlertDescription>{t('无法读取此浏览器的生成记录。')}</AlertDescription>
+          </Alert>
         ) : !matches ? (
-          <p role="status">{t('正在读取生成记录…')}</p>
+          <LoadingStatus>{t('正在读取生成记录…')}</LoadingStatus>
         ) : !matches.length ? (
           <p>{search ? t('没有符合这些条件的曲谱。') : t('这台设备还没有生成记录。')}</p>
         ) : (
@@ -98,7 +102,11 @@ export function RecentGenerations({ hasSession, search = '' }: { hasSession: boo
           </>
         )}
       </details>
-      {warning && <p role="status">{display(warning)}</p>}
+      {warning && (
+        <Alert variant="warning" role="status">
+          <AlertDescription>{display(warning)}</AlertDescription>
+        </Alert>
+      )}
     </div>
   );
 }

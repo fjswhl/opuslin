@@ -1,8 +1,9 @@
 import { Dialog } from 'radix-ui';
-import { Disc3, X } from 'lucide-react';
+import { AlertCircle, Disc3, X } from 'lucide-react';
 import { useRef, useState } from 'react';
 import { t } from '../../i18n';
 import { saveRecord } from '../../store/localRecords';
+import { Alert, AlertDescription } from '../ui/alert';
 import { Button } from '../ui/button';
 import { Input } from '../ui/input';
 import { Jacket } from './Artwork';
@@ -116,7 +117,12 @@ export function SaveRecord({
                 disabled={saving}
                 onChange={(e) => setName(e.target.value)}
               />
-              {state === 'error' && <p role="alert">{t('本机保存失败，请检查存储空间或下载 MIDI。')}</p>}
+              {state === 'error' && (
+                <Alert variant="destructive">
+                  <AlertCircle aria-hidden />
+                  <AlertDescription>{t('本机保存失败，请检查存储空间或下载 MIDI。')}</AlertDescription>
+                </Alert>
+              )}
               <Button disabled={disabled || saving || !name.trim()} type="submit">
                 {saving ? t('正在保存…') : t('保存到本机')}
               </Button>

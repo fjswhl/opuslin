@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import {
+  AlertCircle,
   Check,
   ChevronRight,
   Copy,
@@ -13,8 +14,10 @@ import {
   Printer,
 } from 'lucide-react';
 import { Midi } from '@tonejs/midi';
+import { Alert, AlertDescription } from '../ui/alert';
 import { Button } from '../ui/button';
 import { Input } from '../ui/input';
+import { LoadingStatus } from '../ui/loading-status';
 import { Select, SelectOption } from '../ui/select';
 import { t } from '../../i18n';
 import { targetInterval, changedKey } from '../../engine/modes';
@@ -227,7 +230,11 @@ export default function ScoreExport({ title, state, score, panel, show }: Props)
             {t('链接只包含公开作品和调性，不会改变对方的默认调性。')}
           </p>
           <Input aria-label={t('调性链接')} ref={input} readOnly value={link} onFocus={(e) => e.target.select()} />
-          {copyState === 'manual' && <p role="status">{t('请手动复制已选中的链接。')}</p>}
+          {copyState === 'manual' && (
+            <Alert variant="info" role="status">
+              <AlertDescription>{t('请手动复制已选中的链接。')}</AlertDescription>
+            </Alert>
+          )}
           <Button className="key-wide" onClick={copy}>
             {copyState === 'yes' ? (
               <>
@@ -294,8 +301,13 @@ export default function ScoreExport({ title, state, score, panel, show }: Props)
           )}
         </>
       )}
-      {busy && <p role="status">{busy}</p>}
-      {error && <p role="alert">{t('导出失败，请重试。')}</p>}
+      {busy && <LoadingStatus>{busy}</LoadingStatus>}
+      {error && (
+        <Alert variant="destructive">
+          <AlertCircle aria-hidden />
+          <AlertDescription>{t('导出失败，请重试。')}</AlertDescription>
+        </Alert>
+      )}
     </>
   );
 }

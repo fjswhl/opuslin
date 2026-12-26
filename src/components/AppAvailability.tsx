@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Download, WifiOff } from 'lucide-react';
 import { t } from '../i18n';
 import { markReleaseStale } from '../lib/releaseRecovery';
+import { Alert, AlertDescription } from './ui/alert';
 
 interface InstallEvent extends Event {
   prompt(): Promise<void>;
@@ -111,7 +112,11 @@ export function AppAvailability({online}: {online:boolean}) {
       <button onClick={install} aria-expanded={ios && !pending ? help : undefined}>
         <Download size={15}/>{t('安装 Opuslin')}
       </button>
-      {help && <p role="status">{t('在浏览器的分享菜单中选择“添加到主屏幕”。')}</p>}
+      {help && (
+        <Alert variant="info" role="status">
+          <AlertDescription>{t('在浏览器的分享菜单中选择“添加到主屏幕”。')}</AlertDescription>
+        </Alert>
+      )}
     </div>}
   </>;
 }

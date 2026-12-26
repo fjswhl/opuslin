@@ -1,6 +1,6 @@
 import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import { Dialog } from 'radix-ui';
-import { ArrowLeft, ChevronRight, LoaderCircle, RotateCcw, X } from 'lucide-react';
+import { AlertCircle, ArrowLeft, ChevronRight, LoaderCircle, RotateCcw, X } from 'lucide-react';
 import {
   interval,
   pitchRange,
@@ -10,8 +10,10 @@ import {
 import { changedKey, sameChoice, type KeyChoice, type Mode } from '../../engine/modes';
 import { rememberShift, rememberedShift } from '../../store/scoreKeys';
 import { t } from '../../i18n';
+import { Alert, AlertDescription } from '../ui/alert';
 import { Button } from '../ui/button';
 import { Checkbox } from '../ui/checkbox';
+import { LoadingStatus } from '../ui/loading-status';
 import { ModeControls } from './ModeControls';
 import { trackKeyTransformed } from '../../lib/analytics';
 import type { KeyProps, Panel } from './TransposeTools';
@@ -218,7 +220,7 @@ export default function KeyPanel({ panel, state, publishableKey, show, score, ti
           </div>
         </>
       ) : (
-        <Suspense fallback={<p role="status">{t('正在加载…')}</p>}>
+        <Suspense fallback={<LoadingStatus>{t('正在加载…')}</LoadingStatus>}>
           {panel === 'save' || panel === 'versions' ? (
             <VersionPanel
               {...{ title, state, show, panel, publishableKey }}
@@ -230,13 +232,16 @@ export default function KeyPanel({ panel, state, publishableKey, show, score, ti
           )}
         </Suspense>
       )}
-      {working && panel !== 'key' && <p role="status">{t('正在移调…')}</p>}
+      {working && panel !== 'key' && <LoadingStatus>{t('正在移调…')}</LoadingStatus>}
       {error && (
-        <p role="alert">
-          {error === 'range'
-            ? t('改编后有音符超出 A0–C8，请调整主音。')
-            : t('未能生成新谱。已保留当前调性和播放位置。')}
-        </p>
+        <Alert variant="destructive">
+          <AlertCircle aria-hidden />
+          <AlertDescription>
+            {error === 'range'
+              ? t('改编后有音符超出 A0–C8，请调整主音。')
+              : t('未能生成新谱。已保留当前调性和播放位置。')}
+          </AlertDescription>
+        </Alert>
       )}
     </>
   );
