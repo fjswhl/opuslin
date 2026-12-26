@@ -43,13 +43,33 @@ import { Select, SelectOption } from './ui/select';
 
 import { RubatoStylePicker } from './RubatoStylePicker';
 
+function CancelAutoPlayButton() {
+  const autoPlay = useScoreStore((s) => s.playOnReady);
+  if (!autoPlay) return null;
+  return (
+    <Button
+      variant="outline"
+      onClick={() => {
+        cancelStart();
+        useScoreStore.setState({ playOnReady: false, albumPlayback: undefined });
+        history.back();
+      }}
+    >
+      {t('取消加载')}
+    </Button>
+  );
+}
+
 export function ScoreSidebar({
   publishableKey,
 }: {
   onGenerated?: () => void;
   publishableKey: string | null;
 }) {
-  const { loading, error, importedScore, originalFile } = useScoreStore();
+  const loading = useScoreStore((s) => s.loading);
+  const error = useScoreStore((s) => s.error);
+  const importedScore = useScoreStore((s) => s.importedScore);
+  const originalFile = useScoreStore((s) => s.originalFile);
   const selectedPresetId = useScoreStore((s) => s.selectedPresetId);
   const startAtPlaybackTime = useScoreStore((s) => s.startAtPlaybackTime);
   const presets = useScores();
@@ -148,16 +168,12 @@ export function ScoreSidebar({
     </span>
   ) : composer;
   const pianoReady = useStudioStore(s => s.pianoReady);
-  const autoPlay = useScoreStore(s => s.playOnReady);
   const pianoLoading = useStudioStore(s => s.pianoLoading);
   useEffect(() => {
-    if (autoPlay && (failure || error || (ready && !pianoLoading && !pianoReady))) finishStart('score', 'error');
-  }, [autoPlay, failure, error, ready, pianoLoading, pianoReady]);
-  const cancel = autoPlay && <Button variant="outline" onClick={() => {
-    cancelStart();
-    useScoreStore.setState({ playOnReady: false, albumPlayback: undefined });
-    history.back();
-  }}>{t('取消加载')}</Button>;
+    if (useScoreStore.getState().playOnReady && (failure || error || (ready && !pianoLoading && !pianoReady))) {
+      finishStart('score', 'error');
+    }
+  }, [failure, error, ready, pianoLoading, pianoReady]);
   const tracks = useAlbumTracks(score?.id ?? selectedPresetId, ready, busy);
   const isPlayingScore = useStudioStore((s) => s.isPlaying);
   const milestone30 = useRef<string | null>(null);
@@ -699,7 +715,7 @@ export function ScoreSidebar({
               ) : undefined
             }
           />
-          {!pianoReady && cancel}
+          {!pianoReady && <CancelAutoPlayButton />}
         </TooltipProvider>
       ) : failure || error ? (
         <Alert role="alert" variant="destructive">
@@ -744,7 +760,7 @@ export function ScoreSidebar({
             </PieceHeading>
             {album && <div className="piece-album"><Suspense fallback={null}><AlbumLinks scores={[selectedPresetId]} albumId={playback?.albumId}/></Suspense></div>}
             <div className="preparing-actions">
-              {cancel}
+              <CancelAutoPlayButton />
               {preparing && <>
                 <Button variant="outline" onClick={() => preparing.controller.abort('original')}>{t('先听原谱')}</Button>
                 {preparing.loadingPct !== undefined && preparing.loadingPct < 100 && <small>{t('首次下载约 {0} MiB', modelDownloadMiB[defaultModel])}</small>}

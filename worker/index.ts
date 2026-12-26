@@ -170,6 +170,13 @@ const WORKER_PREFIXES = [
   '/ort/',
 ];
 
+function isD1BackedSeoRoute(path: string): boolean {
+  return (
+    /^\/playlists\/[a-z0-9-]{1,64}\/?$/.test(path) ||
+    /^\/editor\/[A-Za-z0-9_-]{1,128}\/?$/.test(path)
+  );
+}
+
 export default {
   async scheduled(_event: ScheduledController, env: Env) {
     await maintainLibrary(env);
@@ -190,11 +197,16 @@ export default {
       if (request.method !== 'GET' && request.method !== 'HEAD') {
         return new Response('Method Not Allowed', { status: 405, headers: { Allow: 'GET, HEAD' } });
       }
+      if (isD1BackedSeoRoute(path)) {
+        const blocked = await publicLimit(request, path, env);
+        if (blocked) return blocked;
+      }
       const isPicks = path === '/picks' || path === '/picks/';
       const shellPath = isPicks ? '/listen/' : '/';
+      const seoDb = request.method === 'HEAD' ? undefined : env.CATALOG;
       const [assetResponse, seoMeta] = await Promise.all([
         env.ASSETS.fetch(new Request(new URL(shellPath, request.url), { method: request.method })),
-        resolveRouteSeo(path, request.headers.get('accept-language'), env.CATALOG),
+        resolveRouteSeo(path, request.headers.get('accept-language'), seoDb),
       ]);
       if (assetResponse.status !== 200) return assetResponse;
       const headers = new Headers(assetResponse.headers);
