@@ -1,5 +1,5 @@
 import { StandLink } from '../music/StandLink';
-import { albumArt, useAlbumIndex } from '../repertoire/albumIndex';
+import { albumArt, useScoreAlbums } from '../repertoire/albumIndex';
 import { localizeScore, normalizeSearch, scoreSearchNames, searchTerms } from '../../../catalog/search';
 import { useEffect, useState } from 'react';
 import { ArrowUpRight, AudioLines, BookOpen, Disc3, Play, Trash2, History } from 'lucide-react';
@@ -105,7 +105,8 @@ export default function MyPerformances({
   }
   for (const row of saved) group(row.work || row.title, row.pieceId).records.push(row);
   for (const row of history) group(row.title, row.pieceId).recent.push(row);
-  const { index } = useAlbumIndex([...groups.values()].some((group) => !!group.id));
+  const scoreIds = [...groups.values()].flatMap((g) => (g.id ? [g.id] : []));
+  const scoreAlbums = useScoreAlbums(scoreIds);
   const filtered = [...groups.values()].filter((g) => {
     const haystack = normalizeSearch(
       [
@@ -181,7 +182,7 @@ export default function MyPerformances({
       )}
       <div className="music-shelf">
         {filtered.map((g) => {
-          const album = g.id ? index?.byScore.get(g.id) : undefined;
+          const album = g.id ? scoreAlbums.get(g.id) : undefined;
           const cover = albums.findIndex((a) => a.score === g.id);
           const recording = albums[cover];
           const composer = g.favorite?.composer || album?.composer || recording?.artist;
