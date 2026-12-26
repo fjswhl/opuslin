@@ -108,17 +108,29 @@ export function modelScore(
 class BackendError extends Error {}
 
 const WARM_IDLE_MS = 60_000;
+export const WEBGPU_STARTUP_WATCHDOG_MS = 9_000;
+
 interface WarmSlot {
   worker: Worker;
   backend: Backend;
   busy: boolean;
   prewarming: boolean;
-  idleTimer: number | null;
+  idleTimer: ReturnType<typeof setTimeout> | null;
   draining?: Promise<void> | null;
 }
 
 let warmRubato: WarmSlot | null = null;
 let nextRequestId = 1;
+let webGpuDisabled = false;
+
+export function isWebGpuDisabledForSession(): boolean {
+  return webGpuDisabled;
+}
+
+export function resetRubatoClientStateForTests(): void {
+  disposeWarmRubato();
+  webGpuDisabled = false;
+}
 
 export function isRubatoWorkerBusy(): boolean {
   return Boolean(warmRubato && (warmRubato.busy || warmRubato.draining));
@@ -136,20 +148,20 @@ function disposeWarmRubato(slot: WarmSlot | null = warmRubato) {
 
 function scheduleWarmReclaim(slot: WarmSlot) {
   if (slot.idleTimer !== null) clearTimeout(slot.idleTimer);
-  slot.idleTimer = window.setTimeout(() => {
+  slot.idleTimer = globalThis.setTimeout(() => {
     if (!slot.busy && !slot.prewarming) disposeWarmRubato(slot);
   }, WARM_IDLE_MS);
 }
 
-// Silently initialize the warm OpuslinRubato worker during idle time only if its
-// model packs are already present in the local disk cache (never triggers new downloads).
+// Silently initialize the warm OpuslinRubato worker only if its model packs are
+// already present in the local disk cache (never triggers new downloads).
 export async function prewarmRubatoWorker() {
   if (warmRubato || typeof Worker === 'undefined' || typeof caches === 'undefined') return;
   let targetBackend: Backend | null = null;
   try {
     const cache = await caches.open('pianora-asset-packs-v1');
     const keys = await cache.keys();
-    const hasGpu = typeof navigator !== 'undefined' && 'gpu' in navigator && !!navigator.gpu;
+    const hasGpu = !webGpuDisabled && typeof navigator !== 'undefined' && 'gpu' in navigator && !!navigator.gpu;
     if (hasGpu && keys.some((k) => new URL(k.url).pathname.startsWith('/performance-packs/rubato_wg-'))) {
       targetBackend = 'WebGPU';
     } else if (keys.some((k) => new URL(k.url).pathname.startsWith('/performance-packs/rubato-'))) {
@@ -279,7 +291,7 @@ function runWorker(
       const onAbort = () => {
         if (settled) return;
         settled = true;
-        if (slot && backend === 'WebGPU') {
+        if (slot && backend === 'WebGPU' && !(signal.reason instanceof BackendError)) {
           detach();
           const s = slot;
           s.draining = new Promise<void>((done) => {
@@ -299,7 +311,7 @@ function runWorker(
               }
             };
             const onErr = () => end(true);
-            const t = window.setTimeout(() => end(true), 800);
+            const t = globalThis.setTimeout(() => end(true), 800);
             worker.addEventListener('message', onMsg);
             worker.addEventListener('error', onErr);
             worker.postMessage({ cancelId: id });
@@ -355,15 +367,68 @@ export async function renderLocal(
           void ornReady.then(emit);
         }
       : undefined;
-  if (preferGPU && 'gpu' in navigator && navigator.gpu) {
+  if (preferGPU && !webGpuDisabled && typeof navigator !== 'undefined' && 'gpu' in navigator && navigator.gpu) {
+    const gpuAbort = new AbortController();
+    const onCallerAbort = () => gpuAbort.abort(signal.reason);
+    if (signal.aborted) {
+      gpuAbort.abort(signal.reason);
+    } else {
+      signal.addEventListener('abort', onCallerAbort, { once: true });
+    }
+    let watchdogDisarmed = false;
+    let lastLoadingBytes = -1;
+    let watchdogTimer: ReturnType<typeof setTimeout> | null = null;
+    const clearWatchdog = () => {
+      if (watchdogTimer !== null) {
+        globalThis.clearTimeout(watchdogTimer);
+        watchdogTimer = null;
+      }
+    };
+    const disarmWatchdog = () => {
+      watchdogDisarmed = true;
+      clearWatchdog();
+    };
+    const armWatchdog = () => {
+      clearWatchdog();
+      if (watchdogDisarmed || gpuAbort.signal.aborted) return;
+      watchdogTimer = globalThis.setTimeout(() => {
+        watchdogTimer = null;
+        if (watchdogDisarmed || signal.aborted) return;
+        webGpuDisabled = true;
+        gpuAbort.abort(new BackendError(`WebGPU startup timed out after ${WEBGPU_STARTUP_WATCHDOG_MS}ms`));
+      }, WEBGPU_STARTUP_WATCHDOG_MS);
+    };
+    const gpuProgress: Progress = (done, total, loading) => {
+      if (loading) {
+        if (done > lastLoadingBytes) {
+          lastLoadingBytes = done;
+          armWatchdog();
+        }
+      } else if (done >= 2) {
+        disarmWatchdog();
+      }
+      progress(done, total, loading);
+    };
+    const gpuPartial = onPartial
+      ? (out: Performance, doneW: number, totalW: number, readyNotes: number) => {
+          disarmWatchdog();
+          forwardPartial('WebGPU')?.(out, doneW, totalW, readyNotes);
+        }
+      : undefined;
+    armWatchdog();
     try {
-      const output = await runWorker(request, 'WebGPU', progress, signal, forwardPartial('WebGPU'));
+      const output = await runWorker(request, 'WebGPU', gpuProgress, gpuAbort.signal, gpuPartial);
+      disarmWatchdog();
       await ornReady;
       return { ...output, backend: 'WebGPU' };
     } catch (error) {
+      disarmWatchdog();
       signal.throwIfAborted();
       if (!(error instanceof BackendError)) throw error;
       console.warn(`${request.model} WebGPU unavailable; retrying the same take on WASM:`, error);
+    } finally {
+      disarmWatchdog();
+      signal.removeEventListener('abort', onCallerAbort);
     }
   }
   const output = await runWorker(request, 'WASM', progress, signal, forwardPartial('WASM'));

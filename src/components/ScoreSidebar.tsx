@@ -564,19 +564,14 @@ export function ScoreSidebar({
     }
     useScoreStore.setState({ startAtPlaybackTime: undefined });
   }, [ready, startAtPlaybackTime]);
+  const mayUseRubato =
+    !error &&
+    defaultModel === 'rubato' &&
+    (importedScore ? isKeyboardScore(importedScore.midi) : loading || Boolean(lyCode.trim()) || Boolean(selectedPresetId));
   useEffect(() => {
-    if (!ready || !listeningTake?.scoreBytes || listeningTake.model !== 'rubato') return;
-    let idle = 0;
-    const timer = window.setTimeout(() => {
-      const prewarm = () => void import('../engine/performance/client').then((m) => m.prewarmRubatoWorker());
-      if ('requestIdleCallback' in window) idle = window.requestIdleCallback(prewarm);
-      else prewarm();
-    }, 900);
-    return () => {
-      clearTimeout(timer);
-      if (idle) window.cancelIdleCallback(idle);
-    };
-  }, [ready, listeningTake?.id]);
+    if (!mayUseRubato) return;
+    void import('../engine/performance/client').then((m) => m.prewarmRubatoWorker());
+  }, [mayUseRubato, selectedPresetId, importedScore, attempt]);
 
   const nextTrackId = tracks?.nextTrackId;
   // Once the current track has finished streaming and settled into playback,
