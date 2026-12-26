@@ -7,14 +7,11 @@ import {
   OPUSLIN_V4_WINDOW_LEN,
   OPUSLIN_V4_WINDOW_STRIDE,
 } from './rubatoScoreFeatures';
-import { buildV4TimeGrid, getV4DistillGrid } from './rubatoWindowing';
 import { calibrateConcertTempo } from './tempoCalibrator';
 import type { ModelScore, Pedal, Performance, TempoAnchor } from './types';
 
 export {
-  buildV4TimeGrid,
   extractOpuslinV4Features,
-  getV4DistillGrid,
   OPUSLIN_V4_BAR_FEATURE_DIM,
   OPUSLIN_V4_FEATURE_DIM,
   OPUSLIN_V4_MAX_BARS,
