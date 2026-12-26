@@ -31,7 +31,7 @@ const Engraving = memo(function Engraving({ svg, box, label }: { svg: string; bo
     width={box[2]} height={box[3]} />}</svg>;
 });
 
-export function SheetMusicPanel({ harmony, degrees, tools }: { harmony: Harmony; degrees: boolean; tools?: ReactNode }) {
+export function SheetMusicPanel({ harmony, degrees, tools }: { harmony?: Harmony; degrees: boolean; tools?: ReactNode }) {
   const [tab, setTab] = useState<'sheet' | 'ann'>('sheet');
   const [zoom, setZoom] = useState(100);
 
@@ -110,7 +110,7 @@ export function SheetMusicPanel({ harmony, degrees, tools }: { harmony: Harmony;
                   </svg>}
                   {labels.length > 0 && score && <svg className="harmony-overlay" aria-hidden="true" viewBox={score.pages[i].box.join(' ')}>
                     {score.rows.map((row,j) => row.page === i && <HarmonyLabels key={j} labels={labels[j]}
-                      y={Math.max(2, (row.pageLabelTop ?? row.top) - 0.4)} current={harmony.current} degrees={degrees} />)}
+                      y={Math.max(2, (row.pageLabelTop ?? row.top) - 0.4)} harmony={harmony} degrees={degrees} />)}
                   </svg>}
                 </div>
               </div>
