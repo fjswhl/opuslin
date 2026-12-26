@@ -1,5 +1,5 @@
 // Automated Golden Repertoire & Acoustic Regression Benchmark Suite.
-// Evaluates OpuslinRubato v5 + NeuralOrnamentNetV5 + Acoustic Piano SoundBank across
+// Evaluates OpuslinRubato + OrnamentNet (v6/v9) + Acoustic Piano SoundBank across
 // iconic Classical, Baroque, Romantic, and Impressionist pieces (plus optional external .mxl/.mid).
 //
 // Usage:
@@ -225,7 +225,7 @@ try {
   const { listeningSeed } = await engine('performance/listening');
   const { lilyExpression } = await engine('performance/lilyExpression');
   const { readLilyOrnaments, playOrnaments } = await engine('ornaments');
-  const { ensureOrnamentNetV5 } = await engine('performance/ornamentNetV5');
+  const { ensureOrnamentNetV6 } = await engine('performance/ornamentNetV6');
   const { modelScore } = await engine('performance/client');
   const { defaultModel } = await engine('performance/types');
   const { predict } = await engine('performance/predict');
@@ -234,7 +234,7 @@ try {
   const { withSustain } = await engine('performance/playback');
 
   const readPack = (a, r) => unpackAsset(a, r, undefined, localPart);
-  const [run] = await Promise.all([loadGraphs(defaultModel, 'WASM', () => {}, readPack), ensureOrnamentNetV5(readPack)]);
+  const [run] = await Promise.all([loadGraphs(defaultModel, 'WASM', () => {}, readPack), ensureOrnamentNetV6(readPack)]);
 
   const playback = 'src/assets/score-playback';
   const signs = JSON.parse(await readFile(playback + '/ornaments.json', 'utf8'));
