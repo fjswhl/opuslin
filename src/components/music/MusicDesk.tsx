@@ -112,10 +112,7 @@ export function MusicDesk({
                 <Button
                   size="sm"
                   variant="outline"
-                  onClick={() => {
-                    const st = useStudioStore.getState();
-                    void st.switchTimbre(st.activeTimbreId);
-                  }}
+                  onClick={() => void useStudioStore.getState().retryTimbre()}
                 >
                   {t('重试')}
                 </Button>

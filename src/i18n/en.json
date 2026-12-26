@@ -1606,5 +1606,9 @@
   "重置视角": "Reset view",
   "琴槌击弦": "Hammer strike",
   "泛音共振": "Sympathetic resonance",
-  "点击或滑过琴弦与琴键发声；拖拽空白处旋转视角，滚轮缩放": "Tap or glide across strings and keys to play; drag background to orbit, scroll to zoom"
+  "点击或滑过琴弦与琴键发声；拖拽空白处旋转视角，滚轮缩放": "Tap or glide across strings and keys to play; drag background to orbit, scroll to zoom",
+  "重试音色": "Retry sound",
+  "已缓存": "Cached",
+  "使用轻量钢琴": "Use lightweight piano",
+  "无法加载「{0}」，已恢复先前声场": "Couldn’t load “{0}”; restored previous hall"
 }

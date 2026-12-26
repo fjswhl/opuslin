@@ -12,7 +12,6 @@ import type { Pedal } from './performance/types';
 import { LocalizedError, t, message, type DisplayText } from '../i18n';
 import { Midi } from '@tonejs/midi';
 import { releaseUrl, soundfonts } from './assetRelease';
-import { assetLoadMessage, downloadBytes } from './download';
 import type { AssetProgress } from './assetPacks';
 import type { SimpleNote } from './arpeggio';
 import { notesToMidiBytes } from './takeMidi';
@@ -267,6 +266,7 @@ interface ActivePreviewVoice {
 
 async function downloadSf2(
   spec: PianoPresetSpec,
+  downloadBytes: typeof import('./download').downloadBytes,
   onProgress?: AssetProgress,
 ): Promise<ArrayBuffer> {
   const url = spec.sf2Url;
@@ -632,7 +632,6 @@ export class StudioGrandPianoPlayer {
 
   async loadHallIr(hallId: string): Promise<HallIrSpec> {
     const spec = HALL_IR_PRESETS.find((h) => h.id === hallId) ?? HALL_IR_PRESETS[0];
-    this.activeHallId = spec.id;
     const ab = await this.fetchIrRaw(spec.id);
     if (this.ctx && this.hallConvolver) {
       const decoded = await this.ctx.decodeAudioData(ab.slice(0));
@@ -642,6 +641,7 @@ export class StudioGrandPianoPlayer {
       await this.syncHallIrToWorker(this.ctx, this.synthWorker, spec.id);
       this.scheduleParamResync();
     }
+    this.activeHallId = spec.id;
     return spec;
   }
 
@@ -1021,6 +1021,7 @@ export class StudioGrandPianoPlayer {
   async loadPreset(
     presetId: string,
     onStatus?: (loading: boolean, text: DisplayText) => void,
+    onProgress?: AssetProgress,
   ): Promise<PianoPresetSpec> {
     const resolvedId = presetId === 'nice_steinway_v38' ? 'ny_steinway_b_mellow' : presetId;
     const spec = PIANO_PRESETS.find((p) => p.id === resolvedId) ?? DEFAULT_TIMBRE;
@@ -1051,11 +1052,13 @@ export class StudioGrandPianoPlayer {
     }
 
     onStatus?.(true, message("加载 {0} ({1})...", () => spec.shortName, spec.sizeLabel || 'SF3'));
+    const { assetLoadMessage, downloadBytes } = await import('./download');
     let lastReport = 0;
-    const ab = await downloadSf2(spec, (loaded, total, parts) => {
+    const ab = await downloadSf2(spec, downloadBytes, (loaded, total, parts) => {
       const now = performance.now();
       if (now - lastReport < 120 && loaded < total) return;
       lastReport = now;
+      onProgress?.(loaded, total, parts);
       onStatus?.(true, assetLoadMessage(() => spec.shortName, loaded, total, parts));
     });
 

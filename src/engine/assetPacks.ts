@@ -98,6 +98,44 @@ export async function packedAsset(url: string) {
   return { path: request.pathname, pack };
 }
 
+/**
+ * Read-only check returning the subset of URLs whose packed chunks are all
+ * present in the `pianora-asset-packs-v1` Cache Storage bucket.
+ */
+export async function getCachedAssetUrls(urls: readonly string[]): Promise<Set<string>> {
+  const cached = new Set<string>();
+  if (!urls.length || typeof caches === 'undefined') return cached;
+  try {
+    if (typeof caches.has === 'function' && !(await caches.has('pianora-asset-packs-v1'))) {
+      return cached;
+    }
+    const cache = await caches.open('pianora-asset-packs-v1');
+    const keys = await cache.keys();
+    if (!keys.length) return cached;
+    const cachedPaths = new Set<string>();
+    for (const req of keys) {
+      try {
+        cachedPaths.add(new URL(req.url).pathname);
+      } catch {
+        // Ignore malformed cache keys.
+      }
+    }
+    await Promise.all(
+      urls.map(async (url) => {
+        const packed = await packedAsset(url);
+        if (!packed || !packed.pack.parts.length) return;
+        const allPresent = packed.pack.parts.every((digest) =>
+          cachedPaths.has(partUrl(packed.path, digest)),
+        );
+        if (allPresent) cached.add(url);
+      }),
+    );
+  } catch {
+    // Storage may be unavailable in private browsing or restricted contexts.
+  }
+  return cached;
+}
+
 function assetGroupForPath(path: string): 'rubato' | 'soundfont' | 'lilypond' | null {
   const lower = path.toLowerCase();
   if (lower.includes('soundfont') || lower.endsWith('.sf2') || lower.endsWith('.sf3')) return 'soundfont';
