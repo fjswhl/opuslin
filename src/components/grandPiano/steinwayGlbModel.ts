@@ -11,8 +11,23 @@ import {
   sampleConcertLidXZ,
   type SteinwayModelController,
 } from './steinwayModelD';
-import { createContactShadowTexture } from './textures';
-import { createStringCoreMaterial, createStringHaloMaterial } from './stringShaders';
+import {
+  addFloorShadows,
+  createDisposableTracker,
+  createStringRig,
+  updateKeysAndPedals,
+  type KeyGlowConfig,
+} from './steinwayStageRuntime';
+
+// Rich saturated key glow strictly below bloom threshold (1.45) so keys never turn hazy!
+const GLB_KEY_GLOW_CONFIG: KeyGlowConfig = {
+  strikeThreshold: 0.56,
+  blackLerp: 0.92,
+  whiteLerp: 0.94,
+  maxEmissive: 1.18,
+  blackEmissiveScale: 1.10,
+  whiteEmissiveScale: 0.78,
+};
 
 /**
  * True Physical Schlick-Fresnel Piano Lacquer Reflection Shader (AdditiveBlending).
@@ -189,11 +204,7 @@ export async function loadSteinwayGlbModel(options: {
   });
 
   const root = new THREE.Group();
-  const disposables: Array<{ dispose: () => void }> = [];
-  const track = <T extends { dispose: () => void }>(item: T): T => {
-    disposables.push(item);
-    return item;
-  };
+  const { disposables, track, disposeAll } = createDisposableTracker();
 
   const modelRoot = gltf.scene;
   root.add(modelRoot);
@@ -541,149 +552,49 @@ export async function loadSteinwayGlbModel(options: {
   // 243 PHYSICAL GLSL VIBRATING & SYMPATHETICALLY RESONATING PIANO STRINGS
   // =========================================================================
   const noteSpecs = buildNoteStringSpecs();
-  const stateData = new Uint8Array(NOTE_COUNT * 4);
-  const stateTex = track(
-    new THREE.DataTexture(stateData, NOTE_COUNT, 1, THREE.RGBAFormat, THREE.UnsignedByteType),
-  );
-  stateTex.minFilter = THREE.NearestFilter;
-  stateTex.magFilter = THREE.NearestFilter;
-  stateTex.generateMipmaps = false;
-  stateTex.needsUpdate = true;
-
-  const { coreGeo, haloGeo } = buildStringGeometries(noteSpecs);
-  track(coreGeo);
-  track(haloGeo);
-  const stringCoreMat = track(createStringCoreMaterial(stateTex));
-  const stringHaloMat = track(createStringHaloMaterial(stateTex));
-  const stringCoreMesh = new THREE.Mesh(coreGeo, stringCoreMat);
-  const stringHaloMesh = new THREE.Mesh(haloGeo, stringHaloMat);
-  stringCoreMesh.frustumCulled = false;
-  stringHaloMesh.frustumCulled = false;
-  stringCoreMesh.renderOrder = 2;
-  stringHaloMesh.renderOrder = 3;
-  root.add(stringCoreMesh, stringHaloMesh);
-
-  // Invisible per-note pluck hit strips aligned 1:1 with the sounding strings
-  const stringHitTargets: THREE.Object3D[] = [];
-  const hitPlaneGeo = track(new THREE.PlaneGeometry(1, 1));
-  const hitMat = track(new THREE.MeshBasicMaterial({ visible: false, side: THREE.DoubleSide }));
-  const stringHitGroup = new THREE.Group();
-  for (const s of noteSpecs) {
-    const mid = s.front.clone().lerp(s.bridge, 0.5);
-    const span = s.front.distanceTo(s.bridge);
-    const angle = Math.atan2(s.bridge.x - s.front.x, s.bridge.z - s.front.z);
-    const width = s.isBass ? 0.0155 : 0.0135;
-    const strip = new THREE.Mesh(hitPlaneGeo, hitMat);
-    strip.position.set(mid.x, mid.y + 0.004, mid.z);
-    strip.rotation.order = 'YXZ';
-    strip.rotation.y = angle;
-    strip.rotation.x = -Math.PI / 2;
-    strip.scale.set(width, span, 1);
-    strip.userData = { pitch: s.midi, kind: 'string' };
-    stringHitGroup.add(strip);
-    stringHitTargets.push(strip);
-  }
-  root.add(stringHitGroup);
+  const { stringHitTargets, updateStrings } = createStringRig({
+    root,
+    noteSpecs,
+    buildGeometries: buildStringGeometries,
+    track,
+    coreRenderOrder: 2,
+    haloRenderOrder: 3,
+  });
 
   // =========================================================================
   // GROUNDED STUDIO FLOOR CONTACT SHADOWS & SOFT DIRECTIONAL SHADOW RECEIVER
   // =========================================================================
-  const contactShadowTex = track(createContactShadowTexture());
-  const contactShadowGeo = track(new THREE.PlaneGeometry(1, 1));
-  const contactShadowMat = track(
-    new THREE.MeshBasicMaterial({
-      map: contactShadowTex,
-      transparent: true,
-      depthWrite: false,
-      opacity: 0.72,
-    }),
-  );
-  const addContactShadow = (x: number, z: number, sx: number, sz: number) => {
-    const disc = new THREE.Mesh(contactShadowGeo, contactShadowMat);
-    disc.rotation.x = -Math.PI / 2;
-    disc.position.set(x, 0.002, z);
-    disc.scale.set(sx, sz, 1);
-    root.add(disc);
-  };
-  addContactShadow(-0.64, 0.87, 0.25, 0.25);
-  addContactShadow(0.64, 0.87, 0.25, 0.25);
-  addContactShadow(-0.31, -1.23, 0.25, 0.25);
-  addContactShadow(0.0, 0.89, 0.44, 0.30);
-
-  const floorShadow = new THREE.Mesh(
-    track(new THREE.PlaneGeometry(7.2, 7.2)),
-    track(new THREE.ShadowMaterial({ color: '#2b1e11', opacity: 0.20 })),
-  );
-  floorShadow.rotation.x = -Math.PI / 2;
-  floorShadow.position.set(0, 0.001, -0.20);
-  floorShadow.receiveShadow = true;
-  root.add(floorShadow);
+  addFloorShadows({
+    root,
+    track,
+    contactOpacity: 0.72,
+    legDiscScale: 0.25,
+    planeSize: 7.2,
+    shadowColor: '#2b1e11',
+    shadowOpacity: 0.20,
+  });
 
   // =========================================================================
   // PER-FRAME REAL-TIME MECHANICAL & RESONANCE ANIMATION
   // =========================================================================
-  const strikeRHCol = new THREE.Color('#ff5e18');
-  const strikeLHCol = new THREE.Color('#e88a18');
-  const strikeManualCol = new THREE.Color('#ff6e20');
-  const keyGlowWhiteRH = new THREE.Color('#ff7b2e');
-  const keyGlowWhiteLH = new THREE.Color('#f5a638');
-  const keyGlowWhiteManual = new THREE.Color('#ff8434');
-  const keyGlowBlackRH = new THREE.Color('#ff9d48');
-  const keyGlowBlackLH = new THREE.Color('#ffc458');
-  const keyGlowBlackManual = new THREE.Color('#ffad52');
+  const keysAndPedalsRig = {
+    keyObjects,
+    keyMaterials,
+    keyBaseColors,
+    keyIsBlack,
+    pedalObjects,
+  };
 
   function update(
     physics: GrandPianoPhysics,
     elapsedSec: number,
     opts: { reducedMotion: boolean },
   ) {
-    for (let i = 0; i < NOTE_COUNT; i++) {
-      const o = i * 4;
-      stateData[o] = Math.min(255, Math.round(physics.strikeEnergy[i] * 255));
-      stateData[o + 1] = Math.min(255, Math.round(physics.sympEnergy[i] * 255));
-      const modeBits = Math.max(1, Math.min(15, Math.round(physics.harmonicMode[i])));
-      const handBits = Math.min(3, physics.handTag[i]);
-      stateData[o + 2] = (handBits << 4) | modeBits;
-      stateData[o + 3] = Math.min(255, Math.round(physics.damperLift[i] * 255));
-    }
-    stateTex.needsUpdate = true;
-
-    stringCoreMat.uniforms.uTime.value = elapsedSec;
-    stringCoreMat.uniforms.uResonanceVis.value = 1;
-    stringCoreMat.uniforms.uReducedMotion.value = opts.reducedMotion ? 1 : 0;
-
-    stringHaloMat.uniforms.uTime.value = elapsedSec;
-    stringHaloMat.uniforms.uResonanceVis.value = 1;
-    stringHaloMat.uniforms.uReducedMotion.value = opts.reducedMotion ? 1 : 0;
+    updateStrings(physics, elapsedSec, opts);
+    updateKeysAndPedals(physics, keysAndPedalsRig, GLB_KEY_GLOW_CONFIG);
 
     const ucShiftX = physics.unaCordaDepth * 0.003;
-
     for (let i = 0; i < NOTE_COUNT; i++) {
-      const keyObj = keyObjects[i];
-      const mat = keyMaterials[i];
-      if (keyObj && mat) {
-        const dep = physics.keyDepress[i];
-        const isBlack = keyIsBlack[i];
-        keyObj.rotation.x = dep * (isBlack ? 0.105 : 0.092);
-
-        const strike = physics.strikeEnergy[i];
-        const keyLit = Math.max(dep, strike > 0.56 ? (strike - 0.56) * 2.2 : 0);
-        if (keyLit > 0.02) {
-          const h = physics.handTag[i];
-          const emCol = h === 3 ? strikeManualCol : h === 2 ? strikeLHCol : strikeRHCol;
-          const surfCol = isBlack
-            ? (h === 3 ? keyGlowBlackManual : h === 2 ? keyGlowBlackLH : keyGlowBlackRH)
-            : (h === 3 ? keyGlowWhiteManual : h === 2 ? keyGlowWhiteLH : keyGlowWhiteRH);
-          mat.color.copy(keyBaseColors[i]).lerp(surfCol, Math.min(1, keyLit * (isBlack ? 0.92 : 0.94)));
-          mat.emissive.copy(emCol);
-          // Rich saturated key glow strictly below bloom threshold (1.45) so keys never turn hazy!
-          mat.emissiveIntensity = Math.min(1.18, keyLit * (isBlack ? 1.10 : 0.78) + strike * 0.22);
-        } else if (mat.emissiveIntensity !== 0) {
-          mat.color.copy(keyBaseColors[i]);
-          mat.emissiveIntensity = 0;
-        }
-      }
-
       const hammerObj = hammerObjects[i];
       const hRest = hammerRestPos[i];
       if (hammerObj && hRest) {
@@ -699,15 +610,11 @@ export async function loadSteinwayGlbModel(options: {
         dObj.position.y = damperRestY[i] + physics.damperLift[i] * 0.017;
       }
     }
-
-    if (pedalObjects[0]) pedalObjects[0].rotation.x = physics.unaCordaDepth * 0.22;
-    if (pedalObjects[1]) pedalObjects[1].rotation.x = physics.sostenutoDepth * 0.22;
-    if (pedalObjects[2]) pedalObjects[2].rotation.x = physics.sustainDepth * 0.26;
   }
 
   function dispose() {
     for (const r of reflectors) r.dispose();
-    for (const item of disposables) item.dispose();
+    disposeAll();
   }
 
   return {
