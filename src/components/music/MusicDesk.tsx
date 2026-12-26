@@ -4,7 +4,7 @@ import { KeyName } from './KeySignature';
 import { SharePopover } from './SharePopover';
 import { SoundPopover } from './SoundPopover';
 import { StandLink } from './StandLink';
-import { useScoreArtwork } from '../repertoire/albumIndex';
+import { useScoreArtwork } from '../repertoire/albumLookup';
 import { Suspense, useCallback, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { ChevronDown, Download, Expand, Shrink } from 'lucide-react';
 import { pianoPlayer } from '../../engine/instances';
@@ -18,7 +18,6 @@ import { useScoreStore } from '../../store/useScoreStore';
 import { Button } from '../ui/button';
 import { Select, SelectOption } from '../ui/select';
 import { FollowScorePanel } from '../FollowScorePanel';
-import { useHarmony } from '../HarmonyAnalysis';
 import { formatTakeModelLabel, getRubatoStyle } from '../../engine/performance/rubatoStyles';
 import { BarTurnControl } from './BarTurnControl';
 import { GrandPianoStage, PianoRoll } from '../../routes';
@@ -77,7 +76,6 @@ export function MusicDesk({
   // Archived takes also retain the original key releases in their MIDI events.
   const strikes = track === 'score' || !take?.midi ? notes : take.midi.restored;
   const clock = track === 'final_restored' && take.scoreClock ? take.scoreClock : notes;
-  const harmony = useHarmony(false);
   const [layout, printed] = useState<{ clock: typeof clock; bars: MeasureTime[] }>();
   const receive = useMemo(() => (bars: MeasureTime[]) => printed({ clock, bars }), [clock]);
   const bars = useMemo(
@@ -285,7 +283,7 @@ export function MusicDesk({
                   </span>
                 </div>
                 <div>
-                  <FollowScorePanel harmony={harmony} degrees={false} onTimeline={receive} />
+                  <FollowScorePanel onTimeline={receive} />
                 </div>
               </div>
               <PlaybackKeyboard midi={midi} notes={strikes} />

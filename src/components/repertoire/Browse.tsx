@@ -1,4 +1,4 @@
-import { useEffect, useMemo, type CSSProperties, type ReactNode } from 'react';
+import { useDeferredValue, useEffect, useMemo, type CSSProperties, type ReactNode } from 'react';
 import { trackCatalogFilter, trackCatalogSearched } from '../../lib/analytics';
 import { AlertCircle, ArrowUpRight, BookOpen, ChevronRight, Headphones, LoaderCircle, Pause, Play, Shuffle } from 'lucide-react';
 import { isChineseLocale, t, useLocale, type MessageKey } from '../../i18n';
@@ -166,7 +166,7 @@ function Themes({data, openScore, preview}: {data: Catalogue; openScore: OpenSco
 function Genres({data, preview}: {data: Catalogue; preview?: boolean}) {
   return <div className={'genre-links' + (preview ? '' : ' genre-full')}>
     {Object.entries(genres).slice(0,preview ? 7 : undefined).map(([id, label]) => {
-      const n = data.pieces.filter(p => p.genres.includes(id)).length;
+      const n = data.genreCounts.get(id) ?? 0;
       return <Button key={id} variant="secondary" asChild>
         <a href={'/browse/genre/'+id} id={'genre-'+id}>
           <span>{t(label)}</span>
@@ -180,11 +180,11 @@ function Genres({data, preview}: {data: Catalogue; preview?: boolean}) {
 
 function Eras({data, compact}: {data: Catalogue; compact?: boolean}) {
   const locale = useLocale();
-  const unknownCount = data.pieces.filter(p => p.periods.includes('unknown')).length;
+  const unknownCount = data.periodCounts.get('unknown') ?? 0;
   return <>
     <div className="browse-era-grid">
       {eraMeta.map(era => {
-        const count = data.pieces.filter(p => p.periods.includes(era.id)).length;
+        const count = data.periodCounts.get(era.id) ?? 0;
         return <a key={era.id} id={'period-' + era.id} className="browse-era-card" data-era={era.id}
           href={'/browse/period/' + era.id}>
           <span className="browse-era-top"><span>{era.years}</span><ArrowUpRight size={15} aria-hidden/></span>
@@ -335,9 +335,10 @@ function Home({data, openScore}: {data: Catalogue; openScore: OpenScore}) {
 function SearchResults({data, search, openScore}: {data: Catalogue; search: string; openScore: OpenScore}) {
   const locale = useLocale();
   const chinese = isChineseLocale(locale);
+  const deferredSearch = useDeferredValue(search);
   const {result, restart} = useWorks({term:search, id:0, state:'', group:'', limit:120, offset:0});
-  const {composers, series, results} = useMemo(() => searchCatalogue(data, search, result?.rows ?? [], locale),
-    [data, search, result, locale]);
+  const {composers, series, results} = useMemo(() => searchCatalogue(data, deferredSearch, result?.rows ?? [], locale),
+    [data, deferredSearch, result, locale]);
   useEffect(() => {
     if (!result || result.error || !search.trim()) return;
     const timer = window.setTimeout(() => {
@@ -400,30 +401,48 @@ function Browser({data, pathname, openScore}: {data: Catalogue; pathname: string
     {artist:'', genre, period, count:batch, order:'', filters:!genre}, title, true, '');
   const {artist, order, count} = view;
   const {pieces, index} = data;
-  const update = (changes: Partial<typeof view>) => setView({...view, count:batch, ...changes});
-  const available = pieces.filter(p => (!view.genre || p.genres.includes(view.genre)) &&
-    (!view.period || p.periods.includes(view.period)));
-  const setAlbums = sets ? new Set(data.sets) : undefined;
-  const composers = [...new Set(available.filter(p => !setAlbums || p.album && setAlbums.has(p.album)).map(p => p.composer))].sort((a,b) => composerName(a).localeCompare(composerName(b)));
-  const matches = inCycleOrder(available.filter(p => !artist || p.composer === artist), view.genre);
   const locale = useLocale();
-  const collator = new Intl.Collator(locale, {numeric:true});
-  if (order) matches.sort((a,b) => order === 'name' ? collator.compare(a.name, b.name) :
-    collator.compare(composerName(a.composer), composerName(b.composer)));
+  const update = (changes: Partial<typeof view>) => setView({...view, count:batch, ...changes});
+  const available = useMemo(
+    () => pieces.filter(p => (!view.genre || p.genres.includes(view.genre)) &&
+      (!view.period || p.periods.includes(view.period))),
+    [pieces, view.genre, view.period],
+  );
+  const composers = useMemo(() => {
+    const setAlbums = sets ? new Set(data.sets) : undefined;
+    return [...new Set(available.filter(p => !setAlbums || p.album && setAlbums.has(p.album)).map(p => p.composer))]
+      .sort((a,b) => composerName(a).localeCompare(composerName(b)));
+  }, [available, data.sets, sets, locale]);
+  const collator = useMemo(() => new Intl.Collator(locale, {numeric:true}), [locale]);
+  const matches = useMemo(() => {
+    const list = inCycleOrder(available.filter(p => !artist || p.composer === artist), view.genre);
+    if (order) list.sort((a,b) => order === 'name' ? collator.compare(a.name, b.name) :
+      collator.compare(composerName(a.composer), composerName(b.composer)));
+    return list;
+  }, [available, artist, view.genre, order, collator, locale]);
   const lead = genre && !artist && !view.period && !order ? leads[genre] : undefined;
-  const first = lead && matches.find(p => p.id === lead[0]);
-  const related = cycles.filter(([,g]) => g === genre).map(([key]) => index.cycles.get(key))
-    .filter((a): a is Album => !!a && (!artist || a.composer === artist) && !view.period);
-  const others = matches.filter(p => p !== first);
-  // Introduce other composers before the rest of a long cycle on genre pages.
-  if (first) others.sort((a,b) => Number(a.composer === first.composer) - Number(b.composer === first.composer));
-  const complete = sets ? data.sets.filter(a => (!artist || a.composer === artist) &&
-    a.tracks.some(track => {
-      const p = data.byScore.get(track.scores[0][0]);
-      return p && (!view.genre || p.genres.includes(view.genre)) && (!view.period || p.periods.includes(view.period));
-    })) : [];
+  const first = useMemo(() => lead && matches.find(p => p.id === lead[0]), [lead, matches]);
+  const related = useMemo(
+    () => cycles.filter(([,g]) => g === genre).map(([key]) => index.cycles.get(key))
+      .filter((a): a is Album => !!a && (!artist || a.composer === artist) && !view.period),
+    [genre, index.cycles, artist, view.period],
+  );
+  const others = useMemo(() => {
+    const list = matches.filter(p => p !== first);
+    // Introduce other composers before the rest of a long cycle on genre pages.
+    if (first) list.sort((a,b) => Number(a.composer === first.composer) - Number(b.composer === first.composer));
+    return list;
+  }, [matches, first]);
+  const complete = useMemo(
+    () => sets ? data.sets.filter(a => (!artist || a.composer === artist) &&
+      a.tracks.some(track => {
+        const p = data.byScore.get(track.scores[0][0]);
+        return p && (!view.genre || p.genres.includes(view.genre)) && (!view.period || p.periods.includes(view.period));
+      })) : [],
+    [sets, data.sets, data.byScore, artist, view.genre, view.period],
+  );
   const list = sets ? complete : others;
-  const playlistPieces = first ? [first, ...others] : others;
+  const playlistPieces = useMemo(() => first ? [first, ...others] : others, [first, others]);
   const playlistLabel = [
     artist ? composerName(artist) : '',
     view.genre ? t(genres[view.genre]) : '',

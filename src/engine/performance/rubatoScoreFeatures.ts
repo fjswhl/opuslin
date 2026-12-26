@@ -11,39 +11,30 @@ import type { InputNote, ModelScore } from './types';
 
 // ── Shared Dimension & Configuration Constants ──────────────────────────────────────────────
 
-export const OPUSLIN_V2_FEATURE_DIM = 76;
-export const OPUSLIN_V2_NUM_STYLES = 16;
+const OPUSLIN_V2_FEATURE_DIM = 76;
 
-export const OPUSLIN_V3_FEATURE_DIM = 78;
-export const OPUSLIN_V3_BAR_FEATURE_DIM = 36;
-export const OPUSLIN_V3_MAX_BARS = 1024;
-export const OPUSLIN_V3_NUM_STYLES = OPUSLIN_V2_NUM_STYLES;
+const OPUSLIN_V3_FEATURE_DIM = 78;
+const OPUSLIN_V3_BAR_FEATURE_DIM = 36;
+const OPUSLIN_V3_MAX_BARS = 1024;
 
 export const OPUSLIN_V4_FEATURE_DIM = 80;
 export const OPUSLIN_V4_BAR_FEATURE_DIM = OPUSLIN_V3_BAR_FEATURE_DIM; // 36
 export const OPUSLIN_V4_MAX_BARS = OPUSLIN_V3_MAX_BARS; // 1024
 export const OPUSLIN_V4_WINDOW_LEN = 1024;
-export const OPUSLIN_V4_WINDOW_STRIDE = 768;
-export const OPUSLIN_V4_NUM_STYLES = OPUSLIN_V3_NUM_STYLES; // 16
+export const OPUSLIN_V4_NUM_STYLES = 16;
 
 export const OPUSLIN_V5_FEATURE_DIM = 96;
 export const OPUSLIN_V5_BAR_FEATURE_DIM = 48;
-export const OPUSLIN_V5_WINDOW_LEN = OPUSLIN_V4_WINDOW_LEN;
-export const OPUSLIN_V5_WINDOW_STRIDE = OPUSLIN_V4_WINDOW_STRIDE;
-export const OPUSLIN_V5_MAX_BARS = OPUSLIN_V4_MAX_BARS;
-export const OPUSLIN_V5_NUM_STYLES = OPUSLIN_V4_NUM_STYLES;
 
 export const OPUSLIN_V6_FEATURE_DIM = 112;
 export const OPUSLIN_V6_BAR_FEATURE_DIM = 64;
 export const OPUSLIN_V6_TARGET_DIM = 12;
-export const OPUSLIN_V6_MAX_BARS = OPUSLIN_V4_MAX_BARS; // 1024
-export const OPUSLIN_V6_MAX_PHRASES = 1024;
+const OPUSLIN_V6_MAX_PHRASES = 1024;
 export const OPUSLIN_V6_MAX_WIN_PHRASES = 64;
 export const OPUSLIN_V6_FIRST_WINDOW_LEN = 512; // Fast-start progressive Window 0 for long pieces
 export const OPUSLIN_V6_WINDOW_LEN = OPUSLIN_V4_WINDOW_LEN; // 1024
 export const OPUSLIN_V6_WINDOW_STRIDE = 768; // 256-note (~16-30 bar) smooth cosine overlap
 export const OPUSLIN_V6_OVERLAP = OPUSLIN_V6_WINDOW_LEN - OPUSLIN_V6_WINDOW_STRIDE; // 256
-export const OPUSLIN_V6_NUM_STYLES = OPUSLIN_V4_NUM_STYLES; // 16
 
 // ── Internal Utilities ──────────────────────────────────────────────────────────────────────
 

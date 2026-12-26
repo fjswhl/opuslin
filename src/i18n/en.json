@@ -530,6 +530,8 @@
   "导入乐谱": "Imported score",
   "该 MIDI 文件中没有找到可用的钢琴音符（可能仅包含打击乐轨道或为空文件）。": "No playable piano notes found. The MIDI may be empty or contain only percussion.",
   "无效的 .mxl 压缩文件（未找到 ZIP 目录尾）。": "Invalid .mxl archive: ZIP directory not found.",
+  "无效的 .mxl 压缩文件（ZIP 结构损坏或越界）。": "Invalid .mxl archive: corrupted or out-of-bounds ZIP structure.",
+  "压缩包 .mxl 超出安全限制（文件数量过多或解压后过大）。": "This .mxl archive exceeds safety limits (too many entries or decompressed size too large).",
   "压缩包 .mxl 中未找到有效的 MusicXML 乐谱文件。": "No valid MusicXML score found in this .mxl archive.",
   "MusicXML 文件解析失败，请检查 XML 格式是否完整。": "Couldn’t parse MusicXML. Check that the XML is complete.",
   "MusicXML 导入": "MusicXML import",

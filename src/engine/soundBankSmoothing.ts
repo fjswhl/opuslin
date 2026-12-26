@@ -6,6 +6,7 @@ import {
   ModulatorCurveTypes,
   ModulatorSource,
   ModulatorTransformTypes,
+  type BasicSample,
   type BasicSoundBank,
 } from 'spessasynth_core';
 
@@ -33,6 +34,47 @@ function getAbbeyCal(name: string) {
 
 const MIN_CLICK_FREE_ATTACK_TC = -10400; // ~2.46 ms: guarantees startsAtPeak=false (zero sample-0 click) while preserving crisp hammer transient
 const ABBEY5_SOFT_FELT_ATTACK_MOD_TC = 1950; // Expands click-free 2.46 ms ff attack smoothly to ~7.4 ms soft-felt cushion at pp
+const DECLICK_SAMPLES = 32;
+const DECLICK_ONSET_THRESHOLD = 0.0003;
+const lazyDeclickWrappedSamples = new WeakSet<object>();
+
+/**
+ * De-clicks SF3 Ogg-Vorbis priming DC/step offsets at sample 0 using a 32-sample
+ * (~0.67 ms @ 48 kHz) half-cosine fade-in, applied in place.
+ */
+export function applySampleOnsetDeclick(pcm: Float32Array): void {
+  if (pcm.length >= DECLICK_SAMPLES && Math.abs(pcm[0]) > DECLICK_ONSET_THRESHOLD) {
+    for (let i = 0; i < DECLICK_SAMPLES; i++) {
+      pcm[i] *= 0.5 * (1 - Math.cos((Math.PI * i) / DECLICK_SAMPLES));
+    }
+  }
+}
+
+/**
+ * Attaches an idempotent lazy de-click wrapper to every sample in `bank.samples`.
+ * Runs `applySampleOnsetDeclick` only when `getAudioData()` transitions a sample
+ * from undecoded (`isDecoded === false`) to decoded (`isDecoded === true`), so
+ * cached reads are never double-faded and evicted samples (`releaseDecoded()`)
+ * are automatically de-clicked again on subsequent decode.
+ */
+export function attachLazySampleDeclick(bank: BasicSoundBank): void {
+  if (!Array.isArray(bank.samples)) return;
+  for (const sample of bank.samples) {
+    if (!sample || typeof sample.getAudioData !== 'function' || lazyDeclickWrappedSamples.has(sample)) {
+      continue;
+    }
+    const origGetAudioData = sample.getAudioData;
+    lazyDeclickWrappedSamples.add(sample);
+    sample.getAudioData = function (this: BasicSample): Float32Array {
+      const wasDecoded = this.isDecoded;
+      const pcm = origGetAudioData.call(this);
+      if (!wasDecoded && this.isDecoded) {
+        applySampleOnsetDeclick(pcm);
+      }
+      return pcm;
+    };
+  }
+}
 
 function ensureClickFreeAttack(generators: Generator[], globalAttack: number | undefined) {
   const existing = generators.find((g) => g.type === GeneratorTypes.attackVolEnv);
@@ -92,6 +134,7 @@ function addAttenuation(generators: Generator[], globalAtten: number, db: number
  *    or negative loudness drops across the 85->86 layer boundary.
  */
 export function smoothPianoSoundBank(bank: BasicSoundBank): number {
+  attachLazySampleDeclick(bank);
   let mergedGroups = 0;
 
   for (const preset of bank.presets) {

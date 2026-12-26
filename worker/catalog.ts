@@ -1,7 +1,7 @@
 import { dimensions, matchesFacet, type Selections } from '../catalog/discovery';
 import { catalogComposer, editionCredit } from '../catalog/composers';
 import { localizeScore, scoreTitleRevision } from '../catalog/search';
-import { discover } from './discovery';
+import { discoverPage, type ScoreRow } from './discovery';
 import {
   getPlaylistDetailFromD1,
   isValidPlaylistCategory,
@@ -14,15 +14,6 @@ import { storageKey } from '../catalog/objects.mjs';
 interface CatalogEnv {
   CATALOG: D1Database;
   BIG_FILES: R2Bucket;
-}
-interface ScoreRow {
-  number: number;
-  id: string;
-  composer: string;
-  collection: string;
-  file: string;
-  metadata: string;
-  object_name: string;
 }
 const selectScore = `SELECT s.number,s.id,s.composer,s.collection,s.file,s.metadata,f.object_name
   FROM catalog_scores s JOIN catalog_files f ON f.path=s.file`;
@@ -252,12 +243,16 @@ async function readCatalog(url: URL, env: CatalogEnv) {
     const view = url.searchParams.get('view');
     if (view !== null && view !== 'compare' && view !== 'practice') return invalid();
     if (search || view || Object.keys(selected).length) {
-      const numbers = await discover(env.CATALOG, composer, collection, selected, view, search);
-      const page = numbers.filter(n => n > after).sort((a,b) => a-b).slice(0,limit + 1);
-      const items = page.length ? (await env.CATALOG.prepare(
-        selectScore + ' WHERE s.number IN (SELECT value FROM json_each(?)) ORDER BY s.number',
-      ).bind(JSON.stringify(page.slice(0,limit))).all<ScoreRow>()).results.map(score) : [];
-      return json({items, next: page.length > limit ? page[limit-1] : null, total:numbers.length});
+      const { rows, next, total } = await discoverPage(env.CATALOG, {
+        composer,
+        collection,
+        selected,
+        view,
+        search,
+        after,
+        limit,
+      });
+      return json({ items: rows.map(score), next, total });
     }
     const query = collection
       ? env.CATALOG.prepare(

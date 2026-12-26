@@ -3,7 +3,7 @@ import { ArrowUpRight, ListMusic, SkipBack, SkipForward } from 'lucide-react';
 import { ensureShuffleOrder, resolveAdjacentTrack } from '../../engine/playlist';
 import { t, useLocale } from '../../i18n';
 import { useScoreStore, type AlbumPlayback } from '../../store/useScoreStore';
-import { trackTitle, useScoreAlbum } from '../repertoire/albumIndex';
+import { trackTitle, useScoreAlbum } from '../repertoire/albumLookup';
 import { Button } from '../ui/button';
 import { Select, SelectOption } from '../ui/select';
 
@@ -14,10 +14,61 @@ interface ResolvedTrack {
   number: number;
 }
 
+function AlbumSkipButton({
+  direction,
+  ids,
+  id,
+  tracks,
+  shuffleOrder,
+  daCapo,
+  busy,
+  ready,
+  playTrack,
+}: {
+  direction: -1 | 1;
+  ids: string[];
+  id: string;
+  tracks: ResolvedTrack[];
+  shuffleOrder?: string[];
+  daCapo: boolean;
+  busy: boolean;
+  ready: boolean;
+  playTrack: (nextId: string, origin: string, opts?: { returning?: boolean; shuffleOrder?: string[] }) => void;
+}) {
+  const mode = useScoreStore((s) => s.playbackMode);
+  const step = resolveAdjacentTrack(ids, id, direction, mode, {
+    shuffleOrder,
+    daCapo,
+  });
+  const nextTrack = step.nextId ? tracks.find((item) => item.id === step.nextId) : undefined;
+  const buttonId = direction < 0 ? 'albumPrevious' : 'albumNext';
+  const label = t(direction < 0 ? '上一首' : '下一首');
+  const Icon = direction < 0 ? SkipBack : SkipForward;
+  return (
+    <Button
+      id={buttonId}
+      className="album-skip"
+      size="icon"
+      variant="ghost"
+      disabled={busy || !ready || !nextTrack}
+      aria-label={label}
+      title={nextTrack ? `${label} · ${nextTrack.title}` : label}
+      onClick={(event) => {
+        if (!nextTrack) return;
+        playTrack(nextTrack.id, event.detail ? '' : buttonId, {
+          returning: step.returning,
+          shuffleOrder: step.shuffleOrder,
+        });
+      }}
+    >
+      <Icon aria-hidden fill="currentColor" />
+    </Button>
+  );
+}
+
 export function useAlbumTracks(id: string | undefined, ready: boolean, busy: boolean) {
   const locale = useLocale();
   const playback = useScoreStore((s) => s.albumPlayback);
-  const mode = useScoreStore((s) => s.playbackMode);
   const isPlaylist = Boolean(playback?.playlistTitle && playback.tracks && playback.tracks.length >= 2);
   const album = useScoreAlbum(
     !isPlaylist ? id : undefined,
@@ -66,6 +117,7 @@ export function useAlbumTracks(id: string | undefined, ready: boolean, busy: boo
   const buildNextQueue = useCallback(
     (nextId: string, opts?: { returning?: boolean; shuffleOrder?: string[] }): AlbumPlayback => {
       const returning = !!opts?.returning;
+      const mode = useScoreStore.getState().playbackMode;
       const order =
         opts?.shuffleOrder ??
         (mode === 'shuffle' ? ensureShuffleOrder(ids, nextId, playback?.shuffleOrder) : playback?.shuffleOrder);
@@ -80,7 +132,7 @@ export function useAlbumTracks(id: string | undefined, ready: boolean, busy: boo
         daCapo: !isPlaylist && Boolean(playback?.daCapo ?? album?.daCapo) && !returning,
       };
     },
-    [album?.daCapo, album?.id, ids, isPlaylist, mode, playback?.albumId, playback?.daCapo, playback?.playlistHref, playback?.playlistTitle, playback?.shuffleOrder, playback?.tracks],
+    [album?.daCapo, album?.id, ids, isPlaylist, playback?.albumId, playback?.daCapo, playback?.playlistHref, playback?.playlistTitle, playback?.shuffleOrder, playback?.tracks],
   );
 
   const playTrack = useCallback(
@@ -112,36 +164,20 @@ export function useAlbumTracks(id: string | undefined, ready: boolean, busy: boo
 
   if (!id || position < 0 || tracks.length < 2) return;
 
-  function skip(direction: -1 | 1) {
-    const step = resolveAdjacentTrack(ids, id!, direction, mode, {
-      shuffleOrder: playback?.shuffleOrder,
-      daCapo: !isPlaylist && Boolean(playback?.daCapo ?? album?.daCapo),
-    });
-    const nextTrack = step.nextId ? tracks.find((item) => item.id === step.nextId) : undefined;
-    const buttonId = direction < 0 ? 'albumPrevious' : 'albumNext';
-    const label = t(direction < 0 ? '上一首' : '下一首');
-    const Icon = direction < 0 ? SkipBack : SkipForward;
-    return (
-      <Button
-        id={buttonId}
-        className="album-skip"
-        size="icon"
-        variant="ghost"
-        disabled={busy || !ready || !nextTrack}
-        aria-label={label}
-        title={nextTrack ? `${label} · ${nextTrack.title}` : label}
-        onClick={(event) => {
-          if (!nextTrack) return;
-          playTrack(nextTrack.id, event.detail ? '' : buttonId, {
-            returning: step.returning,
-            shuffleOrder: step.shuffleOrder,
-          });
-        }}
-      >
-        <Icon aria-hidden fill="currentColor" />
-      </Button>
-    );
-  }
+  const daCapo = !isPlaylist && Boolean(playback?.daCapo ?? album?.daCapo);
+  const skip = (direction: -1 | 1) => (
+    <AlbumSkipButton
+      direction={direction}
+      ids={ids}
+      id={id}
+      tracks={tracks}
+      shuffleOrder={playback?.shuffleOrder}
+      daCapo={daCapo}
+      busy={busy}
+      ready={ready}
+      playTrack={playTrack}
+    />
+  );
 
   const totalCount = isPlaylist ? tracks.length : (album?.tracks.length ?? tracks.length);
   const padWidth = totalCount >= 100 ? 3 : 2;
@@ -183,9 +219,9 @@ export function useAlbumTracks(id: string | undefined, ready: boolean, busy: boo
     )
   ) : undefined;
 
-  const nextStep = resolveAdjacentTrack(ids, id, 1, mode, {
+  const nextStep = resolveAdjacentTrack(ids, id, 1, useScoreStore.getState().playbackMode, {
     shuffleOrder: playback?.shuffleOrder,
-    daCapo: !isPlaylist && Boolean(playback?.daCapo ?? album?.daCapo),
+    daCapo,
   });
   const nextTrackId = nextStep.nextId && nextStep.nextId !== id ? nextStep.nextId : undefined;
 

@@ -2,7 +2,7 @@ import { createHash } from 'node:crypto';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { accountApi } from '../../worker/accounts';
 import type { AccountEnv } from '../../worker/auth';
-import { dailyLimit, maintainLibrary, shareLimit } from '../../worker/library';
+import { capacity, dailyLimit, maintainLibrary, shareLimit } from '../../worker/library';
 import { sharedPerformance } from '../../worker/sharedPerformance';
 import {
   createAccountD1,
@@ -468,5 +468,287 @@ describe('worker/accounts, library & sharedPerformance (SQLite D1 + R2 integrati
     expect(
       await db.prepare('SELECT * FROM library_saves WHERE owner=?').bind('user_old').first(),
     ).toBeNull();
+  });
+
+  it('uses at most 3 D1 round-trips and 1 parallel R2 upload wave on a 3-file POST /api/library save', async () => {
+    let d1RoundTrips = 0;
+    const batchSizes: number[] = [];
+    const rawStmtMap = new WeakMap<D1PreparedStatement, D1PreparedStatement>();
+
+    const wrapStmt = (orig: D1PreparedStatement): D1PreparedStatement => {
+      const wrapped: D1PreparedStatement = {
+        bind(...values: unknown[]) {
+          return wrapStmt(orig.bind(...values));
+        },
+        first<T = Record<string, unknown>>(colName?: string) {
+          d1RoundTrips++;
+          return colName !== undefined ? orig.first<T>(colName) : orig.first<T>();
+        },
+        run<T = Record<string, unknown>>() {
+          d1RoundTrips++;
+          return orig.run<T>();
+        },
+        all<T = Record<string, unknown>>() {
+          d1RoundTrips++;
+          return orig.all<T>();
+        },
+        raw<T = unknown[]>(options?: { columnNames?: boolean }) {
+          d1RoundTrips++;
+          return options?.columnNames ? orig.raw<T>({ columnNames: true }) : orig.raw<T>();
+        },
+      } as D1PreparedStatement;
+      rawStmtMap.set(wrapped, orig);
+      return wrapped;
+    };
+
+    const instrumentedDb: D1Database = {
+      prepare(query: string) {
+        return wrapStmt(db.prepare(query));
+      },
+      batch<T = unknown>(statements: D1PreparedStatement[]) {
+        d1RoundTrips++;
+        batchSizes.push(statements.length);
+        return db.batch<T>(statements.map((s) => rawStmtMap.get(s) ?? s));
+      },
+      exec(query: string) {
+        d1RoundTrips++;
+        return db.exec(query);
+      },
+      dump: () => db.dump(),
+      withSession: () => db.withSession(),
+    };
+
+    let activePuts = 0;
+    let maxConcurrentPuts = 0;
+    let putWaves = 0;
+    let totalPuts = 0;
+
+    const instrumentedBucket = {
+      ...bucket,
+      async put(
+        key: string,
+        value: ReadableStream | ArrayBuffer | ArrayBufferView | string | null | Blob,
+        options?: R2PutOptions,
+      ) {
+        if (activePuts === 0) putWaves++;
+        activePuts++;
+        totalPuts++;
+        maxConcurrentPuts = Math.max(maxConcurrentPuts, activePuts);
+        try {
+          await new Promise((r) => setTimeout(r, 15));
+          return await bucket.put(key, value, options);
+        } finally {
+          activePuts--;
+        }
+      },
+    } as unknown as R2Bucket;
+
+    const instrumentedEnv: AccountEnv = {
+      ...env,
+      DB: instrumentedDb,
+      PRIVATE_SCORES: instrumentedBucket,
+    };
+
+    const lySource = '\\version "2.24.0"\n\\score { { c4 d e f } }';
+    const midiBytes = makeMinimalMidi([{ pitch: 60 }, { pitch: 64 }]);
+    const notationGz = new Uint8Array([31, 139, 8, 0, 9, 8, 7, 6]);
+    const form = new FormData();
+    form.set('title', 'Parallel Save Prelude');
+    form.set('source', new File([lySource], 'prelude.ly'));
+    form.set('performance', new File([midiBytes], 'prelude.mid'));
+    form.set('notation', new File([notationGz], 'notation.gz'));
+
+    const res = await accountApi(
+      await buildMultipartRequest(`${APP_ORIGIN}/api/library`, form, {
+        Authorization: `Bearer ${ownerToken}`,
+      }),
+      instrumentedEnv,
+    );
+    expect(res.status).toBe(201);
+    const { id, ready } = (await res.json()) as { id: string; ready: boolean };
+    expect(ready).toBe(true);
+
+    // 1: coalesced write guard batch (account_closures + legacy lookup)
+    // 2: reserve() batch (INSERT OR IGNORE + SELECT ready, created_at)
+    // 3: final UPDATE saved_scores SET ready=1
+    expect(d1RoundTrips).toBeLessThanOrEqual(3);
+    expect(batchSizes).toEqual([2, 2]);
+    expect(totalPuts).toBe(3);
+    expect(putWaves).toBe(1);
+    expect(maxConcurrentPuts).toBe(3);
+
+    // Verify all 3 objects were written and are retrievable
+    expect(await (await bucket.get(`user_owner01/${id}/source`))?.text()).toBe(lySource);
+    expect(new Uint8Array(await (await bucket.get(`user_owner01/${id}/performance`))!.arrayBuffer())).toEqual(midiBytes);
+    expect(new Uint8Array(await (await bucket.get(`user_owner01/${id}/notation`))!.arrayBuffer())).toEqual(notationGz);
+  });
+
+  it('uses the partial index on stored_bytes IS NULL for measureLegacy() query plan', () => {
+    // Seed non-legacy and legacy rows so SQLite evaluates the partial index realistically
+    for (let i = 0; i < 20; i++) {
+      const id = i.toString(16).padStart(64, 'b');
+      db.rawDb
+        .prepare(
+          'INSERT INTO saved_scores(id,user_id,title,filename,has_performance,created_at,ready,stored_bytes) VALUES (?,?,?,?,0,?,1,?)',
+        )
+        .run(id, 'user_owner01', `Row ${i}`, 'row.ly', Date.now() - i * 1000, i === 0 ? null : 512);
+    }
+
+    const plan = db.rawDb
+      .prepare(
+        'EXPLAIN QUERY PLAN SELECT id,ready,audio_sha256 FROM saved_scores WHERE user_id=? AND stored_bytes IS NULL LIMIT 9',
+      )
+      .all('user_owner01') as Array<{ detail: string }>;
+
+    const details = plan.map((row) => row.detail).join('\n');
+    expect(details).toMatch(/USING INDEX library_legacy_bytes/i);
+    expect(details).not.toMatch(/SCAN saved_scores/i);
+  });
+
+  it('parallelizes measureLegacy() R2 head checks, batches UPDATEs, and preserves the 8-row cap', async () => {
+    // Seed 9 legacy rows with stored_bytes IS NULL
+    for (let i = 0; i < 9; i++) {
+      const id = i.toString(16).padStart(64, 'c');
+      await bucket.put(`user_owner01/${id}/source`, new Uint8Array(100 + i));
+      db.rawDb
+        .prepare(
+          'INSERT INTO saved_scores(id,user_id,title,filename,has_performance,created_at,ready,stored_bytes) VALUES (?,?,?,?,0,?,1,NULL)',
+        )
+        .run(id, 'user_owner01', `Legacy ${i}`, 'legacy.ly', Date.now() - i * 1000);
+    }
+
+    let activeHeads = 0;
+    let maxConcurrentHeads = 0;
+    const batchSizes: number[] = [];
+
+    const instrumentedDb: D1Database = {
+      prepare: (q: string) => db.prepare(q),
+      batch<T = unknown>(stmts: D1PreparedStatement[]) {
+        batchSizes.push(stmts.length);
+        return db.batch<T>(stmts);
+      },
+      exec: (q: string) => db.exec(q),
+      dump: () => db.dump(),
+      withSession: () => db.withSession(),
+    };
+
+    const instrumentedBucket = {
+      ...bucket,
+      async head(key: string) {
+        activeHeads++;
+        maxConcurrentHeads = Math.max(maxConcurrentHeads, activeHeads);
+        try {
+          await new Promise((r) => setTimeout(r, 10));
+          return await bucket.head(key);
+        } finally {
+          activeHeads--;
+        }
+      },
+    } as unknown as R2Bucket;
+
+    const instrumentedEnv: AccountEnv = {
+      ...env,
+      DB: instrumentedDb,
+      PRIVATE_SCORES: instrumentedBucket,
+    };
+
+    // First usage call hits 9 legacy rows -> measures 8 in parallel + 1 batched UPDATE, returns 503 unavailable
+    const first = await accountApi(
+      new Request(`${APP_ORIGIN}/api/library/usage`, {
+        headers: { Authorization: `Bearer ${ownerToken}` },
+      }),
+      instrumentedEnv,
+    );
+    expect(first.status).toBe(503);
+    expect(await first.json()).toEqual({ code: 'unavailable' });
+    expect(maxConcurrentHeads).toBe(32); // 8 rows * 4 parts in parallel
+    expect(batchSizes).toEqual([8]);
+
+    // Second usage call measures the remaining 9th row and succeeds with exact total
+    const second = await accountApi(
+      new Request(`${APP_ORIGIN}/api/library/usage`, {
+        headers: { Authorization: `Bearer ${ownerToken}` },
+      }),
+      instrumentedEnv,
+    );
+    expect(second.status).toBe(200);
+    const stats = (await second.json()) as { used: number };
+    const expectedTotal = Array.from({ length: 9 }, (_, i) => 100 + i).reduce((a, b) => a + b, 0);
+    expect(stats.used).toBe(expectedTotal);
+    expect(batchSizes).toEqual([8, 1]);
+  });
+
+  it('keeps row hidden (ready=0) if any parallel R2 upload fails and enforces 512 MiB capacity', async () => {
+    let failNotation = true;
+    const flakyBucket = {
+      ...bucket,
+      async put(
+        key: string,
+        value: ReadableStream | ArrayBuffer | ArrayBufferView | string | null | Blob,
+        options?: R2PutOptions,
+      ) {
+        if (failNotation && key.endsWith('/notation')) {
+          throw new Error('Simulated R2 notation failure');
+        }
+        return bucket.put(key, value, options);
+      },
+    } as unknown as R2Bucket;
+
+    const flakyEnv: AccountEnv = { ...env, PRIVATE_SCORES: flakyBucket };
+    const makeForm = () => {
+      const form = new FormData();
+      form.set('title', 'Flaky Upload');
+      form.set('source', new File(['\\score { { c4 } }'], 'flaky.ly'));
+      form.set('performance', new File([makeMinimalMidi()], 'flaky.mid'));
+      form.set('notation', new File([new Uint8Array([31, 139, 8, 0])], 'flaky.gz'));
+      return form;
+    };
+
+    await expect(
+      accountApi(
+        await buildMultipartRequest(`${APP_ORIGIN}/api/library`, makeForm(), {
+          Authorization: `Bearer ${ownerToken}`,
+        }),
+        flakyEnv,
+      ),
+    ).rejects.toThrow('Simulated R2 notation failure');
+
+    // Incomplete row stays hidden from GET /api/library
+    const hiddenList = await (
+      await accountApi(
+        new Request(`${APP_ORIGIN}/api/library`, { headers: { Authorization: `Bearer ${ownerToken}` } }),
+        flakyEnv,
+      )
+    ).json();
+    expect(hiddenList).toEqual([]);
+
+    // Retry succeeds once R2 recovers
+    failNotation = false;
+    const retryRes = await accountApi(
+      await buildMultipartRequest(`${APP_ORIGIN}/api/library`, makeForm(), {
+        Authorization: `Bearer ${ownerToken}`,
+      }),
+      flakyEnv,
+    );
+    expect(retryRes.status).toBe(201);
+
+    // 512 MiB capacity limit still enforced atomically inside batched reserve()
+    db.rawDb
+      .prepare(
+        'INSERT INTO saved_scores(id,user_id,title,filename,has_performance,created_at,ready,stored_bytes) VALUES (?,?,?,?,0,?,1,?)',
+      )
+      .run('d'.repeat(64), 'user_owner01', 'Huge Existing', 'huge.ly', Date.now(), capacity);
+
+    const overCapForm = new FormData();
+    overCapForm.set('title', 'Over Capacity');
+    overCapForm.set('source', new File(['\\score { { d4 } }'], 'over.ly'));
+    const overCap = await accountApi(
+      await buildMultipartRequest(`${APP_ORIGIN}/api/library`, overCapForm, {
+        Authorization: `Bearer ${ownerToken}`,
+      }),
+      env,
+    );
+    expect(overCap.status).toBe(409);
+    expect(await overCap.json()).toEqual({ code: 'library_limit' });
   });
 });

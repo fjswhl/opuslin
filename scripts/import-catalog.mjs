@@ -5,6 +5,7 @@ import { extname, resolve, sep } from 'node:path';
 import { parseArgs } from 'node:util';
 import { gzipSync, gunzipSync } from 'node:zlib';
 import { storageKey } from '../catalog/objects.mjs';
+import { scoreIndexSql } from '../catalog/discoveryIndex.mjs';
 import formats from '../catalog/formats.json' with { type: 'json' };
 
 const { values: opts } = parseArgs({
@@ -69,6 +70,7 @@ for (const score of scores) {
   ids.add(id);
   statements.push(
     `INSERT INTO catalog_scores(id,composer,file,metadata) VALUES (${[id, composer, file, JSON.stringify(metadata)].map(sqlString)}) ON CONFLICT(id) DO UPDATE SET composer=excluded.composer,file=excluded.file,metadata=excluded.metadata WHERE composer<>excluded.composer OR file<>excluded.file OR metadata<>excluded.metadata;`,
+    ...scoreIndexSql({ id, composer, metadata }),
   );
 }
 for (const { file } of [...scores, ...attachments]) {

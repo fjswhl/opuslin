@@ -1,5 +1,5 @@
 import { StandLink } from '../music/StandLink';
-import { albumArt, useScoreAlbums } from '../repertoire/albumIndex';
+import { albumArt, useScoreAlbums } from '../repertoire/albumLookup';
 import { localizeScore, normalizeSearch, scoreSearchNames, searchTerms } from '../../../catalog/search';
 import { useEffect, useState } from 'react';
 import { ArrowUpRight, AudioLines, BookOpen, Disc3, Play, Trash2, History } from 'lucide-react';

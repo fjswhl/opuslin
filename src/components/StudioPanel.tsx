@@ -38,7 +38,7 @@ import { Jacket } from './records/Artwork';
 const SaveRecord = lazy(() =>
   import('./records/SaveRecord').then((m) => ({ default: m.SaveRecord })),
 );
-import { useScoreArtwork } from './repertoire/albumIndex';
+import { useScoreArtwork } from './repertoire/albumLookup';
 import { Alert, AlertDescription } from './ui/alert';
 import { Button } from './ui/button';
 import { Card } from './ui/card';

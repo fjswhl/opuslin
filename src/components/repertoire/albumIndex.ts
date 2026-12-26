@@ -1,72 +1,29 @@
 import { useEffect, useState } from 'react';
 import source from '../../../catalog/works/albums.json?url&no-inline';
-import { allComposerSearchAliases, localizeCatalogText } from '../../../catalog/composerLocales';
+import { allComposerSearchAliases } from '../../../catalog/composerLocales';
 import { editionSearchNames, matchSong } from '../../../catalog/search';
-import { isChineseLocale, type Locale } from '../../i18n';
-import { useScoreStore } from '../../store/useScoreStore';
 import type { EditionArt } from '../records/coverDesign';
-import type { Work } from './types';
+import {
+  setLoadedAlbumMaps,
+  type Album,
+} from './albumLookup';
 
-export type Edition = Work['scores'][number];
-export interface Track {
-  name?: string;
-  en?: string;
-  page?: number;
-  style?: string;
-  source?: Album;
-  label?: string;
-  scores: Edition[];
-  notices?: Record<string, [source: string, license: string]>;
-}
-export interface Album {
-  id: string;
-  composer: string;
-  name: string;
-  en: string;
-  tracked: boolean;
-  tracks: Track[];
-  daCapo?: boolean;
-  whole?: Edition[];
-  excerpt?: Edition[];
-  cycle?: {
-    id: string; name: string; en: string; order: number;
-    members: { position: number; label: string }[];
-  };
-  aliases?: string[];
-  searchAliases?: string[];
-  collections?: string[];
-  art?: EditionArt;
-}
-
-export function albumArt(album: Album, scoreId?: string) {
-  return { scoreId, albumId: album.id, art: album.art, title: album.composer, subtitle: album.en || album.name };
-}
-
-function isZh(localeOrFlag: Locale | boolean): boolean {
-  return typeof localeOrFlag === 'boolean' ? localeOrFlag : isChineseLocale(localeOrFlag);
-}
-function localizedZh(text: string, localeOrFlag: Locale | boolean): string {
-  return typeof localeOrFlag === 'string' ? localizeCatalogText(text, localeOrFlag) : text;
-}
-
-export function albumTitle(album: Album, locale: Locale | boolean) {
-  return isZh(locale) || !album.en ? localizedZh(album.name, locale) : album.en;
-}
-export function scoreTitle(score: Edition, locale: Locale | boolean) {
-  return isZh(locale) || !score[2] ? localizedZh(score[1], locale) : score[2];
-}
-export function trackTitle(track: Track, locale: Locale | boolean) {
-  if (isZh(locale) && track.scores[0]?.[0] === 'mutopia_509') return localizedZh('E 小调第 19 夜曲', locale);
-  if (isZh(locale) && track.scores[0]?.[0] === 'schumann_traumerei') return localizedZh('梦幻曲', locale);
-  if (track.name) return isZh(locale) ? localizedZh(track.name, locale) : track.en || track.name;
-  return scoreTitle(track.scores[0], locale);
-}
-export function albumHref(album: Pick<Album, 'id'>) {
-  return '/albums/' + album.id;
-}
-export function albumSize(album: Album) {
-  return album.tracks.filter(t => t.scores.length > 0).length;
-}
+export {
+  albumArt,
+  albumHref,
+  albumShardHash,
+  albumSize,
+  albumTitle,
+  loadScoreAlbum,
+  scoreTitle,
+  trackTitle,
+  useScoreAlbum,
+  useScoreAlbums,
+  useScoreArtwork,
+  type Album,
+  type Edition,
+  type Track,
+} from './albumLookup';
 
 const SEARCH_SYNONYMS: readonly [RegExp, string][] = [
   [/平均律钢琴曲集|平均律鋼琴曲集|平均律|평균율|wohltemperierte/g, ' wtc '],
@@ -161,10 +118,18 @@ function buildAlbumTracks(album: Album) {
   );
 }
 
+function buildCycleHead(album: Album) {
+  return searchable([
+    album.composer, ...allComposerSearchAliases(album.composer), album.name, album.en,
+    ...albumSearchAliases(album),
+  ]);
+}
+
 export function indexAlbums(albums: Album[], covers: Record<string, EditionArt>) {
   const byScore = new Map<string, Album>();
   const byId = new Map<string, Album>();
   const composers = new Map<string, number>();
+  const entryByAlbum = new Map<Album, AlbumEntry>();
   const entries: AlbumEntry[] = albums.map(album => {
     album.art = covers[album.id];
     byId.set(album.id, album);
@@ -177,7 +142,7 @@ export function indexAlbums(albums: Album[], covers: Record<string, EditionArt>)
     }
     let cachedHead: string | undefined;
     let cachedTracks: string[] | undefined;
-    return {
+    const entry: AlbumEntry = {
       album,
       get head() {
         return cachedHead ??= buildAlbumHead(album);
@@ -186,6 +151,8 @@ export function indexAlbums(albums: Album[], covers: Record<string, EditionArt>)
         return cachedTracks ??= buildAlbumTracks(album);
       },
     };
+    entryByAlbum.set(album, entry);
+    return entry;
   });
   // A cycle reuses the source editions and notices. Keep its extra play queue
   // out of byScore and the composer shelves so each piece is counted once.
@@ -203,7 +170,16 @@ export function indexAlbums(albums: Album[], covers: Record<string, EditionArt>)
       cycle.tracks.push({ ...track, source: album, label });
     }
   }
-  return { byScore, byId, composers, entries, cycles };
+  const cycleEntries = [...cycles.values()].map(album => {
+    let cachedHead: string | undefined;
+    return {
+      album,
+      get head() {
+        return cachedHead ??= buildCycleHead(album);
+      },
+    };
+  });
+  return { byScore, byId, composers, entries, entryByAlbum, cycles, cycleEntries };
 }
 export type AlbumIndex = ReturnType<typeof indexAlbums>;
 
@@ -228,19 +204,6 @@ export function songTracks(album: Album, term: string) {
   if (song) return album.tracks.filter(track => track.scores.some(([id]) => song(id)));
 }
 
-const cycleHeadCache = new WeakMap<Album, string>();
-function cycleHead(album: Album) {
-  let cached = cycleHeadCache.get(album);
-  if (cached === undefined) {
-    cached = searchable([
-      album.composer, ...allComposerSearchAliases(album.composer), album.name, album.en,
-      ...albumSearchAliases(album),
-    ]);
-    cycleHeadCache.set(album, cached);
-  }
-  return cached;
-}
-
 export function matchAlbums(index: AlbumIndex, term: string, composer: string) {
   const words = albumSearchTerms(term);
   if (!words.length) {
@@ -252,10 +215,10 @@ export function matchAlbums(index: AlbumIndex, term: string, composer: string) {
   }
   const direct: Album[] = [];
   const related: Album[] = [];
-  for (const album of index.cycles.values()) {
+  for (const entry of index.cycleEntries) {
+    const { album } = entry;
     if (composer && album.composer !== composer) continue;
-    const head = cycleHead(album);
-    if (words.every(word => head.includes(word))) direct.push(album);
+    if (words.every(word => entry.head.includes(word))) direct.push(album);
   }
   for (const entry of index.entries) {
     const { album } = entry;
@@ -273,146 +236,6 @@ export function matchAlbums(index: AlbumIndex, term: string, composer: string) {
   return direct.concat(related);
 }
 
-// Static lookup shards for single-score and saved-list consumers so non-browse
-// routes never download the full albums.json + openings.json index.
-const SCORE_SHARD_COUNT = 24;
-const ALBUM_SHARD_COUNT = 39;
-const shardUrlModules = import.meta.glob('../../../catalog/works/album-shards/*.json', {
-  query: '?url&no-inline',
-  import: 'default',
-  eager: true,
-}) as Record<string, string>;
-
-const shardUrls = new Map<string, string>();
-for (const [path, url] of Object.entries(shardUrlModules)) {
-  const name = path.slice(path.lastIndexOf('/') + 1);
-  shardUrls.set(name, url);
-}
-
-const utf8Encoder = new TextEncoder();
-export function albumShardHash(value: string): number {
-  let hash = 0x811c9dc5;
-  const bytes = utf8Encoder.encode(value);
-  for (let i = 0; i < bytes.length; i++) {
-    hash ^= bytes[i];
-    hash = Math.imul(hash, 0x01000193);
-  }
-  return hash >>> 0;
-}
-
-function scoreShardFile(key: string) {
-  return `s${(albumShardHash(key) % SCORE_SHARD_COUNT).toString(16).padStart(2, '0')}.json`;
-}
-function albumShardFile(albumId: string) {
-  return `a${(albumShardHash(albumId) % ALBUM_SHARD_COUNT).toString(16).padStart(2, '0')}.json`;
-}
-
-const scoreShardData = new Map<string, Record<string, string>>();
-const scoreShardInflight = new Map<string, Promise<Record<string, string>>>();
-const albumShardData = new Map<string, Record<string, Album>>();
-const albumShardInflight = new Map<string, Promise<Record<string, Album>>>();
-const albumCache = new Map<string, Album | null>();
-const scoreAlbumCache = new Map<string, Album | null>();
-
-function fetchShardJson<T>(
-  file: string,
-  cache: Map<string, T>,
-  inflight: Map<string, Promise<T>>,
-): Promise<T> {
-  const hit = cache.get(file);
-  if (hit) return Promise.resolve(hit);
-  const existing = inflight.get(file);
-  if (existing) return existing;
-  const url = shardUrls.get(file);
-  if (!url) return Promise.reject(new Error('Missing album shard: ' + file));
-  const pending = fetch(url)
-    .then(response => {
-      if (!response.ok) throw Error('Album shard HTTP ' + response.status);
-      return response.json() as Promise<T>;
-    })
-    .then(data => {
-      cache.set(file, data);
-      return data;
-    })
-    .finally(() => {
-      inflight.delete(file);
-    });
-  inflight.set(file, pending);
-  return pending;
-}
-
-function rememberAlbum(album: Album) {
-  albumCache.set(album.id, album);
-  for (const track of album.tracks) {
-    for (const [id] of track.scores) scoreAlbumCache.set(id, album);
-  }
-  if (album.whole) for (const [id] of album.whole) scoreAlbumCache.set(id, album);
-  if (album.excerpt) for (const [id] of album.excerpt) scoreAlbumCache.set(id, album);
-}
-
-function peekScoreAlbum(scoreId?: string, albumId?: string): Album | null | undefined {
-  if (ready) {
-    if (albumId) return ready.byId.get(albumId) ?? null;
-    if (scoreId) return ready.byScore.get(scoreId) ?? null;
-    return null;
-  }
-  if (albumId) return albumCache.get(albumId);
-  if (scoreId) return scoreAlbumCache.get(scoreId);
-  return null;
-}
-
-export async function loadScoreAlbum(scoreId?: string, albumId?: string): Promise<Album | undefined> {
-  const cached = peekScoreAlbum(scoreId, albumId);
-  if (cached !== undefined) return cached ?? undefined;
-  if (albumId) {
-    const albumShard = await fetchShardJson(albumShardFile(albumId), albumShardData, albumShardInflight);
-    const direct = albumShard[albumId];
-    if (direct) {
-      rememberAlbum(direct);
-      return direct;
-    }
-    const aliasShard = await fetchShardJson(scoreShardFile(albumId), scoreShardData, scoreShardInflight);
-    const canonicalId = aliasShard[albumId];
-    if (canonicalId) {
-      const targetShard = await fetchShardJson(albumShardFile(canonicalId), albumShardData, albumShardInflight);
-      const aliased = targetShard[canonicalId];
-      if (aliased) {
-        rememberAlbum(aliased);
-        albumCache.set(albumId, aliased);
-        return aliased;
-      }
-    }
-    const cyclesShard = await fetchShardJson('cycles.json', albumShardData, albumShardInflight);
-    const cycle = cyclesShard[albumId];
-    if (cycle) {
-      albumCache.set(albumId, cycle);
-      return cycle;
-    }
-    albumCache.set(albumId, null);
-    return undefined;
-  }
-  if (!scoreId) return undefined;
-  const scoreShard = await fetchShardJson(scoreShardFile(scoreId), scoreShardData, scoreShardInflight);
-  const targetId = scoreShard[scoreId];
-  if (!targetId) {
-    scoreAlbumCache.set(scoreId, null);
-    return undefined;
-  }
-  const existing = albumCache.get(targetId);
-  if (existing !== undefined) {
-    scoreAlbumCache.set(scoreId, existing);
-    return existing ?? undefined;
-  }
-  const albumShard = await fetchShardJson(albumShardFile(targetId), albumShardData, albumShardInflight);
-  const album = albumShard[targetId];
-  if (album) {
-    rememberAlbum(album);
-    return album;
-  }
-  scoreAlbumCache.set(scoreId, null);
-  return undefined;
-}
-
 // Load the musical artwork in parallel with the searchable index. A failed
 // illustration download must not prevent opening or playing a score.
 let ready: AlbumIndex | undefined;
@@ -427,7 +250,11 @@ export function loadAlbumIndex() {
     import('../../../catalog/works/openings.json')
       .then(data => data.default as Record<string, EditionArt>)
       .catch(() => ({})),
-  ]).then(([albums, covers]) => ready = indexAlbums(albums, covers))
+  ]).then(([albums, covers]) => {
+    ready = indexAlbums(albums, covers);
+    setLoadedAlbumMaps(ready);
+    return ready;
+  })
     .finally(() => { loading = undefined; });
 }
 
@@ -443,69 +270,4 @@ export function useAlbumIndex(enabled = true) {
     return () => { active = false; };
   }, [enabled, index, attempt]);
   return {index, failed, retry() { setFailed(false); setAttempt(n => n+1); }};
-}
-
-export function useScoreAlbum(scoreId?: string, albumId?: string): Album | undefined {
-  const cached = peekScoreAlbum(scoreId, albumId);
-  const key = `${albumId ?? ''}\0${scoreId ?? ''}`;
-  const [resolved, setResolved] = useState<{ key: string; album?: Album }>();
-  useEffect(() => {
-    if ((!scoreId && !albumId) || cached !== undefined) return;
-    let active = true;
-    void loadScoreAlbum(scoreId, albumId).then(
-      album => { if (active) setResolved({ key, album }); },
-      () => { if (active) setResolved({ key, album: undefined }); },
-    );
-    return () => { active = false; };
-  }, [scoreId, albumId, key, cached]);
-  if (cached !== undefined) return cached ?? undefined;
-  return resolved?.key === key ? resolved.album : undefined;
-}
-
-const EMPTY_ALBUM_MAP: ReadonlyMap<string, Album> = new Map();
-
-export function useScoreAlbums(scoreIds: readonly string[]): ReadonlyMap<string, Album> {
-  const unique = [...new Set(scoreIds.filter(Boolean))].sort();
-  const key = unique.join('\0');
-  const [resolved, setResolved] = useState<{ key: string; map: ReadonlyMap<string, Album> }>();
-  const syncHits = new Map<string, Album>();
-  const missing: string[] = [];
-  for (const id of unique) {
-    const cached = peekScoreAlbum(id);
-    if (cached === undefined) missing.push(id);
-    else if (cached) syncHits.set(id, cached);
-  }
-  const missingKey = missing.join('\0');
-  useEffect(() => {
-    if (!missingKey) return;
-    let active = true;
-    const ids = key.split('\0').filter(Boolean);
-    void Promise.all(ids.map(id => loadScoreAlbum(id).catch(() => undefined))).then(albums => {
-      if (!active) return;
-      const next = new Map<string, Album>();
-      ids.forEach((id, i) => {
-        if (albums[i]) next.set(id, albums[i]!);
-      });
-      setResolved({ key, map: next });
-    });
-    return () => { active = false; };
-  }, [key, missingKey]);
-  if (!unique.length) return EMPTY_ALBUM_MAP;
-  if (!missing.length) return syncHits;
-  return resolved?.key === key ? resolved.map : syncHits;
-}
-
-export function useScoreArtwork(pieceId?: string) {
-  const queue = useScoreStore(s => s.selectedPresetId === pieceId ? s.albumPlayback?.albumId : undefined);
-  const enabled = Boolean(queue || (pieceId && pieceId !== 'jingle_bells_romantic'));
-  const album = useScoreAlbum(enabled ? pieceId : undefined, enabled ? queue : undefined);
-  if (pieceId === 'jingle_bells_romantic' && !queue) {
-    return {
-      scoreId: 'jingle_bells_romantic',
-      albumId: 'christmas-2026',
-      title: 'Noël',
-      subtitle: 'Jingle Bells · D♭',
-    };
-  }
-  return album ? albumArt(album, pieceId) : undefined;
 }
