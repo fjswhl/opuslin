@@ -222,6 +222,69 @@ function listeningStart(state: StudioState) {
 }
 
 export const useStudioStore = create<StudioState>((set, get) => {
+  const neuralOrnamentTakes = new Set<string>();
+  const renderTakeWithTracking = (
+    takeId: string,
+    ...args: Parameters<typeof renderPerformance>
+  ) => {
+    const usedNeural = hasNeuralOrnamentRealizer();
+    const rendered = renderTake(...args);
+    if (usedNeural) neuralOrnamentTakes.add(takeId);
+    else neuralOrnamentTakes.delete(takeId);
+    return rendered;
+  };
+  const scheduleLazyOrnamentUpgrade = (takeIds: readonly string[]) => {
+    const st = get();
+    if (!takeIds.length || st.ornaments.length === 0 || hasNeuralOrnamentRealizer()) return;
+    const targetIds = new Set(takeIds);
+    void import('../engine/performance/ornamentNetV6')
+      .then((m) => m.ensureOrnamentNetV6())
+      .then((eng) => {
+        if (!eng) return;
+        const cur = get();
+        if (!cur.scoreMidi || cur.ornaments.length === 0) return;
+        const upgradedIds = new Set<string>();
+        const nextTakes = cur.takes.map((item) => {
+          if (
+            !targetIds.has(item.id) ||
+            neuralOrnamentTakes.has(item.id) ||
+            !item.virtuoso ||
+            item.finalMidi
+          ) {
+            return item;
+          }
+          const rendered = renderTakeWithTracking(
+            item.id,
+            item.virtuoso.original,
+            item.seed,
+            cur.scoreMidi!,
+            cur.rawAnnotations,
+            cur.arpMs,
+            cur.ornaments,
+            item.virtuoso.style,
+          );
+          neuralOrnamentTakes.add(item.id);
+          upgradedIds.add(item.id);
+          return { ...item, ...rendered };
+        });
+        if (!upgradedIds.size) return;
+        set({ takes: nextTakes });
+        const activeUpgraded = upgradedIds.has(cur.activeTakeId)
+          ? nextTakes.find((item) => item.id === cur.activeTakeId)
+          : undefined;
+        if (activeUpgraded && cur.activeTrack === 'final_restored') {
+          // Update upcoming notes cleanly without triggering a mid-playback audio restart
+          pianoPlayer.hotReplaceNotes(
+            activeUpgraded.restoredNotes,
+            activeUpgraded.restoredDuration,
+            undefined,
+            pianoPlayer.getCurrentTime() + 0.5,
+            activeUpgraded.midi?.pedals,
+          );
+        }
+      })
+      .catch(() => {});
+  };
   const remember = async (takes: TakeRecord[]) => {
     try {
       const { rememberGeneration } = await import('./generationHistory');
@@ -315,8 +378,9 @@ export const useStudioStore = create<StudioState>((set, get) => {
       const perfStyle = getRubatoStyle(perfStyleId);
       const needLazyOrnNet = Boolean(piece?.performance && ornaments.length > 0 && !hasNeuralOrnamentRealizer());
       const takeSeed = piece?.performance?.seed ?? listeningSeed;
+      const takeId = crypto.randomUUID();
       const take: TakeRecord = piece?.performance ? {
-        id: crypto.randomUUID(),
+        id: takeId,
         model: perfModel,
         rubatoStyleId: perfStyleId,
         rubatoCfgScale: piece.rubatoCfgScale ?? DEFAULT_RUBATO_CFG,
@@ -325,7 +389,8 @@ export const useStudioStore = create<StudioState>((set, get) => {
           : modelNames[perfModel],
         seed: takeSeed,
         scoreBytes: bytes,
-        ...renderTake(
+        ...renderTakeWithTracking(
+          takeId,
           piece.performance,
           takeSeed,
           scoreMidi,
@@ -335,7 +400,7 @@ export const useStudioStore = create<StudioState>((set, get) => {
           piece.interpretation ?? naturalStyle,
         ),
       } : {
-        id: crypto.randomUUID(),
+        id: takeId,
         model: 'midi',
         label: label || message("最终演奏"),
         subtitle: fmtTime(duration),
@@ -394,29 +459,7 @@ export const useStudioStore = create<StudioState>((set, get) => {
         void st.switchTimbre(st.activeTimbreId, false);
       }
       if (needLazyOrnNet) {
-        const takeId = take.id;
-        void import('../engine/performance/ornamentNetV6')
-          .then((m) => m.ensureOrnamentNetV6())
-          .then((eng) => {
-          const cur = get();
-          const curTake = cur.takes.find((item) => item.id === takeId);
-          if (!eng || !cur.scoreMidi || !curTake?.virtuoso || curTake.finalMidi) return;
-          const rendered = renderTake(
-            curTake.virtuoso.original, curTake.seed, cur.scoreMidi,
-            cur.rawAnnotations, cur.arpMs, cur.ornaments, curTake.virtuoso.style,
-          );
-          set({ takes: cur.takes.map((item) => (item.id === takeId ? { ...item, ...rendered } : item)) });
-          if (cur.activeTakeId === takeId && cur.activeTrack === 'final_restored') {
-            // Update upcoming notes cleanly without triggering a mid-playback audio restart
-            pianoPlayer.hotReplaceNotes(
-              rendered.restoredNotes,
-              rendered.restoredDuration,
-              undefined,
-              pianoPlayer.getCurrentTime() + 0.5,
-              rendered.midi?.pedals,
-            );
-          }
-        });
+        scheduleLazyOrnamentUpgrade([take.id]);
       }
     },
     openGeneration: async id => {
@@ -517,7 +560,7 @@ export const useStudioStore = create<StudioState>((set, get) => {
       if (!live) { set({ virtuosoStyle:style }); return; }
       const tk=st.takes.find(t=>t.id===st.activeTakeId);
       if (!tk?.virtuoso || !st.scoreMidi) return;
-      const rendered=renderTake(tk.virtuoso.original,tk.seed,st.scoreMidi,st.rawAnnotations,st.arpMs,st.ornaments,style);
+      const rendered=renderTakeWithTracking(tk.id,tk.virtuoso.original,tk.seed,st.scoreMidi,st.rawAnnotations,st.arpMs,st.ornaments,style);
       set({ takes: st.takes.map(t=>t===tk ? {...tk,...rendered} : t) });
       if (st.activeTrack === 'score') get().selectTrack('final_restored');
       else {
@@ -530,7 +573,8 @@ export const useStudioStore = create<StudioState>((set, get) => {
       const st = get();
       const tk = st.takes.find((t) => t.id === st.activeTakeId);
       if (!tk?.virtuoso || !st.scoreMidi || tk.finalMidi) return;
-      const rendered = renderTake(
+      const rendered = renderTakeWithTracking(
+        tk.id,
         performance, tk.seed, st.scoreMidi, st.rawAnnotations, st.arpMs, st.ornaments, tk.virtuoso.style,
       );
       if (st.activeTrack === 'final_restored') {
@@ -613,7 +657,7 @@ export const useStudioStore = create<StudioState>((set, get) => {
       if (!st.scoreMidi || !tk || tk.finalMidi) return;
       if (tk.virtuoso) {
         // Rebuild rolls on the unscaled clock even when the live rate is not 100%.
-        const rendered = renderTake(tk.virtuoso.original, tk.seed, st.scoreMidi, st.rawAnnotations,
+        const rendered = renderTakeWithTracking(tk.id, tk.virtuoso.original, tk.seed, st.scoreMidi, st.rawAnnotations,
           v, st.ornaments, tk.virtuoso.style);
         set({ takes: st.takes.map(t => t === tk ? { ...tk, ...rendered } : t) });
         if (st.activeTrack === 'final_restored')
@@ -868,7 +912,8 @@ export const useStudioStore = create<StudioState>((set, get) => {
               ? message('{0} · {1} #{2} (Seed {3})', modelNames[modelId], () => t(styleProfile.shortKey), idx + 1, sd)
               : `${modelNames[modelId]} #${idx + 1} (Seed ${sd})`,
             seed: sd,
-            ...renderTake(
+            ...renderTakeWithTracking(
+              id,
               perf,
               sd,
               compiled.scoreMidi,
@@ -934,6 +979,9 @@ export const useStudioStore = create<StudioState>((set, get) => {
                   });
                   pianoPlayer.setTrack(take0.restoredNotes, take0.restoredDuration, take0.midi?.pedals);
                   pianoPlayer.seek(0);
+                  if (compiled.ornaments.length > 0 && !hasNeuralOrnamentRealizer()) {
+                    scheduleLazyOrnamentUpgrade([take0.id]);
+                  }
                 } else if (get().activeTakeId === streamedTakeId) {
                   get().patchActivePerformance(partialPerf, readyNotes);
                 }
@@ -1007,6 +1055,9 @@ export const useStudioStore = create<StudioState>((set, get) => {
         } else {
           pianoPlayer.setTrack(takes[0].restoredNotes, takes[0].restoredDuration, takes[0].midi?.pedals);
           pianoPlayer.seek(0);
+        }
+        if (compiled.ornaments.length > 0 && !hasNeuralOrnamentRealizer()) {
+          scheduleLazyOrnamentUpgrade(takes.map((item) => item.id));
         }
         trackPerformanceGenerated({
           model: modelId,

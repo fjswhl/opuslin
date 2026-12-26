@@ -38,7 +38,7 @@ export interface SteinwayModelController {
   update: (
     physics: GrandPianoPhysics,
     elapsedSec: number,
-    options: { reducedMotion: boolean },
+    options: { reducedMotion: boolean; camMoving?: boolean },
   ) => void;
   dispose: () => void;
 }

@@ -345,20 +345,15 @@ export async function renderLocal(
   preferGPU = true,
   onPartial?: PartialPerformanceCallback,
 ): Promise<Performance & { backend: Backend }> {
-  const ornReady = import('./ornamentNetV6').then((m) => m.ensureOrnamentNetV6()).catch(() => null);
   const forwardPartial = (backend: Backend) =>
     onPartial
       ? (out: Performance, doneW: number, totalW: number, readyNotes: number) => {
-          const emit = () => {
-            if (!signal.aborted) onPartial({ ...out, backend }, doneW, totalW, readyNotes);
-          };
-          void ornReady.then(emit);
+          if (!signal.aborted) onPartial({ ...out, backend }, doneW, totalW, readyNotes);
         }
       : undefined;
-  if (preferGPU && 'gpu' in navigator && navigator.gpu) {
+  if (preferGPU && typeof navigator !== 'undefined' && 'gpu' in navigator && navigator.gpu) {
     try {
       const output = await runWorker(request, 'WebGPU', progress, signal, forwardPartial('WebGPU'));
-      await ornReady;
       return { ...output, backend: 'WebGPU' };
     } catch (error) {
       signal.throwIfAborted();
@@ -367,6 +362,5 @@ export async function renderLocal(
     }
   }
   const output = await runWorker(request, 'WASM', progress, signal, forwardPartial('WASM'));
-  await ornReady;
   return { ...output, backend: 'WASM' };
 }

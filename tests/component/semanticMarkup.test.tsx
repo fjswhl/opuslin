@@ -7,7 +7,6 @@ import { SiteFooter } from '@/components/SiteFooter';
 import ListeningPage from '@/components/records/ListeningPage';
 import { RecordHeader } from '@/components/records/RecordHeader';
 import { TooltipProvider } from '@/components/ui/tooltip';
-import type { Harmony } from '@/components/HarmonyAnalysis';
 import enDict from '@/i18n/en.json';
 import { registerLocale } from '@/i18n/catalog';
 import { setLocale } from '@/i18n';
@@ -16,13 +15,6 @@ import { useStudioStore } from '@/store/useStudioStore';
 import { expectNoA11yViolations } from '../helpers/a11y';
 
 registerLocale('en', enDict);
-
-const EMPTY_HARMONY: Harmony = {
-  midi: null,
-  events: [],
-  current: undefined as unknown as Harmony['current'],
-  next: undefined,
-};
 
 const SAMPLE_SVG_PAGE =
   '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 140"><rect width="100" height="140" /></svg>';
@@ -47,7 +39,7 @@ describe('Semantic markup fixes across shared components', () => {
 
     const { container, rerender } = render(
       <TooltipProvider>
-        <SheetMusicPanel harmony={EMPTY_HARMONY} degrees={false} />
+        <SheetMusicPanel degrees={false} />
       </TooltipProvider>,
     );
 
@@ -67,7 +59,7 @@ describe('Semantic markup fixes across shared components', () => {
     setLocale('en');
     rerender(
       <TooltipProvider>
-        <SheetMusicPanel harmony={EMPTY_HARMONY} degrees={false} />
+        <SheetMusicPanel degrees={false} />
       </TooltipProvider>,
     );
 
