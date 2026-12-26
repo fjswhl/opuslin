@@ -3,15 +3,19 @@ import { readFile } from 'node:fs/promises';
 import { describe, expect, it } from 'vitest';
 import { Midi } from '@tonejs/midi';
 import {
+  BasicInstrument,
+  BasicPreset,
+  BasicSample,
+  BasicSoundBank,
   Generator,
   GeneratorTypes,
   ModulatorControllerSources,
+  SampleTypes,
   SoundBankLoader,
   SpessaSynthProcessor,
-  type BasicSoundBank,
   type Modulator,
 } from 'spessasynth_core';
-import { smoothPianoSoundBank } from '../../src/engine/soundBankSmoothing';
+import { attachLazySampleDeclick, smoothPianoSoundBank } from '../../src/engine/soundBankSmoothing';
 import { splitSingleTrackPianoMidi } from '../../src/engine/midiHandSplit';
 import { SympatheticResonanceEngine } from '../../src/engine/sympatheticResonance';
 
@@ -188,6 +192,158 @@ describe('smoothPianoSoundBank (velocity-layer timbre & loudness continuity)', (
       expect(undampedDrop).toBeLessThan(0);
     },
   );
+
+  it('lazily applies 32-sample half-cosine de-click on first decode, skips cached reads, and re-applies after releaseDecoded() eviction', () => {
+    const makeS16LeSample = (name: string, length: number, onsetFloat: number) => {
+      const sample = new BasicSample(name, 48000, 60, 0, SampleTypes.monoSample, 0, 0);
+      const raw = new Int16Array(length);
+      const intVal = Math.max(-32768, Math.min(32767, Math.round(onsetFloat * 32768)));
+      raw.fill(intVal);
+      sample.setStoredData({
+        form: 's16le',
+        data: new Uint8Array(raw.buffer, raw.byteOffset, raw.byteLength),
+      });
+      return sample;
+    };
+
+    const clickSample = makeS16LeSample('ClickyVorbisLike', 128, 0.5);
+    const negClickSample = makeS16LeSample('NegClicky', 128, -0.25);
+    const cleanSample = makeS16LeSample('CleanOnset', 128, 0.0001);
+    const shortSample = makeS16LeSample('TooShort', 16, 0.5);
+
+    const bank = new BasicSoundBank();
+    bank.addSamples(clickSample, negClickSample, cleanSample, shortSample);
+
+    // Calling smoothPianoSoundBank twice must remain lazy (zero upfront decode) and idempotent
+    smoothPianoSoundBank(bank);
+    smoothPianoSoundBank(bank);
+    attachLazySampleDeclick(bank);
+
+    expect(clickSample.isDecoded).toBe(false);
+    expect(negClickSample.isDecoded).toBe(false);
+    expect(cleanSample.isDecoded).toBe(false);
+    expect(shortSample.isDecoded).toBe(false);
+
+    // 1. First decode transitions undecoded -> decoded and applies exact 32-sample half-cosine fade
+    const firstPcm = clickSample.getAudioData();
+    expect(clickSample.isDecoded).toBe(true);
+    expect(firstPcm[0]).toBe(0);
+    for (let i = 0; i < 32; i++) {
+      const expected = 0.5 * 0.5 * (1 - Math.cos((Math.PI * i) / 32));
+      expect(firstPcm[i]).toBeCloseTo(expected, 5);
+    }
+    expect(firstPcm[32]).toBeCloseTo(0.5, 5);
+
+    // Negative onset DC step is also de-clicked
+    const negPcm = negClickSample.getAudioData();
+    expect(Math.abs(negPcm[0])).toBe(0);
+    expect(negPcm[16]).toBeCloseTo(-0.25 * 0.5, 5);
+    expect(negPcm[32]).toBeCloseTo(-0.25, 5);
+
+    // Sub-threshold onset and <32-sample buffers are left untouched
+    const cleanPcm = cleanSample.getAudioData();
+    expect(Math.abs(cleanPcm[0])).toBeGreaterThan(0);
+    expect(cleanPcm[0]).toBeCloseTo(cleanPcm[32], 6);
+
+    const shortPcm = shortSample.getAudioData();
+    expect(shortPcm[0]).toBeCloseTo(0.5, 5);
+
+    // 2. Subsequent cached read must NOT double-apply the fade
+    const snapshotAfterFirst = Float32Array.from(firstPcm);
+    // Even if sample 0 were non-zero while already decoded, cached read must skip re-fading
+    firstPcm[0] = 0.42;
+    const cachedPcm = clickSample.getAudioData();
+    expect(cachedPcm).toBe(firstPcm);
+    expect(cachedPcm[0]).toBeCloseTo(0.42, 6);
+    for (let i = 1; i < 64; i++) {
+      expect(cachedPcm[i]).toBe(snapshotAfterFirst[i]);
+    }
+
+    // 3. Eviction via releaseDecoded() followed by re-decode re-applies the exact 32-sample fade
+    expect(clickSample.releaseDecoded()).toBe(true);
+    expect(clickSample.isDecoded).toBe(false);
+
+    const redecodedPcm = clickSample.getAudioData();
+    expect(clickSample.isDecoded).toBe(true);
+    expect(redecodedPcm).not.toBe(firstPcm);
+    expect(redecodedPcm[0]).toBe(0);
+    for (let i = 0; i < 32; i++) {
+      expect(redecodedPcm[i]).toBeCloseTo(snapshotAfterFirst[i], 6);
+    }
+    expect(redecodedPcm[32]).toBeCloseTo(0.5, 5);
+  });
+
+  it('re-applies lazy de-clicking automatically after SpessaSynthProcessor evicts samples under decodedSampleBudget', async () => {
+    const makeSample = (name: string, key: number) => {
+      const sample = new BasicSample(name, 48000, key, 0, SampleTypes.monoSample, 0, 0);
+      const raw = new Int16Array(4096); // 16 KiB decoded Float32 per sample
+      raw.fill(16384); // +0.5 DC step at sample 0
+      sample.setStoredData({
+        form: 's16le',
+        data: new Uint8Array(raw.buffer, raw.byteOffset, raw.byteLength),
+      });
+      return sample;
+    };
+
+    const sA = makeSample('BudgetA', 60);
+    const sB = makeSample('BudgetB', 64);
+    const bank = new BasicSoundBank();
+    bank.addSamples(sA, sB);
+
+    const inst = new BasicInstrument();
+    inst.name = 'BudgetPiano';
+    const zA = inst.createZone(sA);
+    zA.keyRange = { min: 60, max: 60 };
+    const zB = inst.createZone(sB);
+    zB.keyRange = { min: 64, max: 64 };
+    bank.addInstruments(inst);
+
+    const preset = new BasicPreset(bank);
+    preset.name = 'BudgetGrand';
+    preset.program = 0;
+    preset.bankMSB = 0;
+    preset.createZone(inst);
+    bank.addPresets(preset);
+
+    smoothPianoSoundBank(bank);
+    expect(sA.isDecoded).toBe(false);
+    expect(sB.isDecoded).toBe(false);
+
+    // Budget fits only one 16 KiB decoded sample, forcing eviction when the second sample plays
+    const synth = new SpessaSynthProcessor(48000, {
+      effectsEnabled: false,
+      eventsEnabled: false,
+      decodedSampleBudget: 20 * 1024,
+    });
+    await synth.ready;
+    synth.soundBankManager.addSoundBank(bank, 'main', 0);
+
+    const bufL = new Float32Array(128);
+    const bufR = new Float32Array(128);
+
+    synth.noteOn(0, 60, 100);
+    synth.process(bufL, bufR, 0, 128);
+    expect(sA.isDecoded).toBe(true);
+    expect(sA.getAudioData()[0]).toBe(0);
+
+    synth.stopAll(true);
+    synth.noteOn(0, 64, 100);
+    synth.process(bufL, bufR, 0, 128);
+    expect(sB.isDecoded).toBe(true);
+    expect(sB.getAudioData()[0]).toBe(0);
+    // sA was evicted by decodedSampleBudget
+    expect(sA.isDecoded).toBe(false);
+
+    // Re-triggering note 60 re-decodes sA and automatically re-applies the 32-sample fade
+    synth.stopAll(true);
+    synth.noteOn(0, 60, 100);
+    synth.process(bufL, bufR, 0, 128);
+    expect(sA.isDecoded).toBe(true);
+    const redecoded = sA.getAudioData();
+    expect(redecoded[0]).toBe(0);
+    expect(redecoded[16]).toBeCloseTo(0.25, 5);
+    expect(redecoded[32]).toBeCloseTo(0.5, 5);
+  });
 });
 
 describe('splitSingleTrackPianoMidi (smart two-hand separation for raw Type-0 piano MIDI)', () => {
