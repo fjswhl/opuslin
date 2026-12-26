@@ -34,6 +34,20 @@ export function StudioBar() {
   return <TooltipProvider><PlayerBar title={display(title)} /></TooltipProvider>;
 }
 
+function formatPlayedPct(sec: number, dur: number): string {
+  const pctNum = dur > 0 ? Math.min(100, Math.max(0, (sec / dur) * 100)) : 0;
+  return `${pctNum.toFixed(2)}%`;
+}
+
+function safeDuration(rawDur: number): number {
+  return Number.isFinite(rawDur) && rawDur > 0 ? rawDur : 0;
+}
+
+function clampToDuration(sec: number, dur: number): number {
+  if (!Number.isFinite(sec)) return 0;
+  return Math.max(0, Math.min(sec, dur));
+}
+
 /** Persistent transport, synchronised with the piano audio clock. */
 export function PlayerBar({
   title,
@@ -70,60 +84,106 @@ export function PlayerBar({
   const finalTake = Boolean(activeTake?.finalMidi);
 
   // Update seek bar & clock via direct DOM refs -> zero React re-renders during playback.
-  // Use a coarse 250 ms timer (instead of 60/120 Hz rAF) and pause while tab is hidden.
+  // Use a 100 ms visible-tab timer (instead of 60/120 Hz rAF) and pause while tab is hidden.
   const seekRef = useRef<HTMLInputElement>(null);
   const nowRef = useRef<HTMLSpanElement>(null);
   const endRef = useRef<HTMLSpanElement>(null);
+  const isScrubbingRef = useRef(false);
+  const pendingSeekRef = useRef<number | null>(null);
+  const syncRef = useRef<((force?: boolean) => void) | null>(null);
+
+  const commitScrub = () => {
+    if (!isScrubbingRef.current) return;
+    isScrubbingRef.current = false;
+    const target = pendingSeekRef.current;
+    pendingSeekRef.current = null;
+    if (target !== null) {
+      seekTo(target);
+    } else {
+      syncRef.current?.(true);
+    }
+  };
+
+  const cancelScrub = () => {
+    if (!isScrubbingRef.current) return;
+    isScrubbingRef.current = false;
+    pendingSeekRef.current = null;
+    syncRef.current?.(true);
+  };
+
+  useEffect(() => {
+    return () => {
+      isScrubbingRef.current = false;
+      pendingSeekRef.current = null;
+    };
+  }, [pieceId, track, activeTake?.id]);
+
+  useEffect(() => {
+    const onWindowPointerUp = () => commitScrub();
+    const onWindowPointerCancel = () => cancelScrub();
+    window.addEventListener('pointerup', onWindowPointerUp);
+    window.addEventListener('pointercancel', onWindowPointerCancel);
+    return () => {
+      window.removeEventListener('pointerup', onWindowPointerUp);
+      window.removeEventListener('pointercancel', onWindowPointerCancel);
+    };
+  }, [seekTo]);
+
   useEffect(() => {
     let timer = 0;
     let lastMax = '';
     let lastVal = '';
     let lastPct = '';
-    const syncOnce = () => {
+    const syncOnce = (force = false) => {
       if (typeof document !== 'undefined' && document.hidden) return;
       const state = useStudioStore.getState();
       const cur = pianoPlayer.getCurrentTime();
-      const dur = state.getActiveTrackData().duration;
-      if (seekRef.current) {
-        const nextMax = String(dur || 100);
-        if (nextMax !== lastMax) {
-          lastMax = nextMax;
-          seekRef.current.max = nextMax;
+      const dur = safeDuration(state.getActiveTrackData().duration);
+      if (isScrubbingRef.current) {
+        lastVal = '';
+        lastPct = '';
+      } else {
+        const clamped = clampToDuration(cur, dur);
+        if (seekRef.current) {
+          const nextMax = String(dur || 100);
+          if (force || nextMax !== lastMax) {
+            lastMax = nextMax;
+            seekRef.current.max = nextMax;
+          }
+          const nextVal = clamped.toFixed(2);
+          if (force || nextVal !== lastVal) {
+            lastVal = nextVal;
+            seekRef.current.value = nextVal;
+          }
+          const nextPct = formatPlayedPct(clamped, dur);
+          if (force || nextPct !== lastPct) {
+            lastPct = nextPct;
+            seekRef.current.style.setProperty('--played', nextPct);
+          }
         }
-        const clamped = Math.min(cur, dur);
-        const stepSec = Math.max(0.5, Math.min(1, dur / 240));
-        const quantized = isPlaying ? Math.round(clamped / stepSec) * stepSec : clamped;
-        const nextVal = quantized.toFixed(2);
-        if (nextVal !== lastVal) {
-          lastVal = nextVal;
-          seekRef.current.value = nextVal;
+        if (nowRef.current) {
+          const curText = fmtTime(clamped);
+          if (nowRef.current.textContent !== curText) nowRef.current.textContent = curText;
         }
-        const pctNum = dur ? Math.min(100, (quantized / dur) * 100) : 0;
-        const nextPct = `${(Math.round(pctNum * 2) / 2).toFixed(1)}%`;
-        if (nextPct !== lastPct) {
-          lastPct = nextPct;
-          seekRef.current.style.setProperty('--played', nextPct);
-        }
-      }
-      if (nowRef.current) {
-        const curText = fmtTime(cur);
-        if (nowRef.current.textContent !== curText) nowRef.current.textContent = curText;
       }
       if (endRef.current) {
         const endText = fmtTime(dur);
         if (endRef.current.textContent !== endText) endRef.current.textContent = endText;
       }
     };
+    syncRef.current = syncOnce;
     const onVisibility = () => {
       if (!document.hidden) syncOnce();
     };
+    const onClock = () => syncOnce();
     syncOnce();
-    const unsub = pianoPlayer.subscribeClock(syncOnce);
+    const unsub = pianoPlayer.subscribeClock(onClock);
     document.addEventListener('visibilitychange', onVisibility);
     if (isPlaying) {
-      timer = window.setInterval(syncOnce, 500);
+      timer = window.setInterval(() => syncOnce(), 100);
     }
     return () => {
+      syncRef.current = null;
       document.removeEventListener('visibilitychange', onVisibility);
       unsub();
       if (timer) window.clearInterval(timer);
@@ -197,7 +257,30 @@ export function PlayerBar({
           step={0.1}
           defaultValue={0}
           disabled={loading || !hasScore}
-          onChange={(e) => seekTo(Number(e.target.value))}
+          onPointerDown={(e) => {
+            if (e.currentTarget.disabled) return;
+            if (e.pointerType === 'mouse' && e.button !== 0) return;
+            isScrubbingRef.current = true;
+            pendingSeekRef.current = null;
+          }}
+          onPointerUp={() => commitScrub()}
+          onPointerCancel={() => cancelScrub()}
+          onChange={(e) => {
+            const dur = safeDuration(useStudioStore.getState().getActiveTrackData().duration);
+            const clamped = clampToDuration(Number(e.target.value), dur);
+            if (isScrubbingRef.current) {
+              pendingSeekRef.current = clamped;
+              if (seekRef.current) {
+                seekRef.current.style.setProperty('--played', formatPlayedPct(clamped, dur));
+              }
+              if (nowRef.current) {
+                const previewText = fmtTime(clamped);
+                if (nowRef.current.textContent !== previewText) nowRef.current.textContent = previewText;
+              }
+              return;
+            }
+            seekTo(clamped);
+          }}
         />
         <span ref={endRef}>00:00</span>
       </div>
