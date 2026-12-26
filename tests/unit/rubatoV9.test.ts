@@ -1,5 +1,5 @@
 import { existsSync, readFileSync } from 'node:fs';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import {
   buildBarFormEdgesV9,
   buildMusicalGraphEdgesV9,
@@ -14,6 +14,7 @@ import {
   trackPolyphonicVoicesV9,
 } from '../../src/engine/performance/opuslinPerformerV9';
 import { NeuralOrnamentEngineV6, realizeOrnamentNeuralV6, type OrnamentNetV6Json } from '../../src/engine/performance/ornamentNetV6';
+import { getChunkedGpuPacingV9, MAGIC_ORV9, RubatoWebGpuEngineV9 } from '../../src/engine/performance/rubatoWebGpuV9';
 import type { InputNote, ModelScore } from '../../src/engine/performance/types';
 
 function makePolyphonicScore(): ModelScore {
@@ -295,5 +296,586 @@ describe('OpuslinRubato v9 4-voice polyphony, form graph & ornament context', ()
       return s;
     });
     expect(ngeSums).toEqual(ref.nge_sums);
+  });
+});
+
+function buildSyntheticOrv9Blob(opts?: { hasCritic?: boolean }): Uint8Array {
+  const hasCritic = opts?.hasCritic ?? true;
+  const D_MACRO = 192;
+  const D_PHRASE = 192;
+  const D_MODEL = 384;
+  const D_CRITIC = 192;
+  const STYLE_DIM = 32;
+  const MACRO_COND_DIM = 192;
+  const PHRASE_COND_DIM = 192;
+  const FLOW_DIM = 384;
+
+  const config = {
+    version: 9,
+    feature_dim: 144,
+    bar_feature_dim: 96,
+    target_dim: 12,
+    bar_target_dim: 10,
+    phrase_target_dim: 8,
+    style_dim: STYLE_DIM,
+    num_graph_edges: 8,
+    num_bar_graph_edges: 2,
+    d_macro: D_MACRO,
+    macro_cond_dim: MACRO_COND_DIM,
+    macro_pre_layers: 1,
+    macro_core_layers: 2,
+    macro_coda_layers: 1,
+    macro_max_loops: 4,
+    macro_default_loops: 2,
+    macro_gate_rank: 32,
+    macro_heads: 6,
+    macro_pre_kernels: [5],
+    macro_core_kernels: [5, 5],
+    macro_coda_kernels: [5],
+    d_phrase: D_PHRASE,
+    phrase_cond_dim: PHRASE_COND_DIM,
+    phrase_pre_layers: 1,
+    phrase_core_layers: 2,
+    phrase_coda_layers: 1,
+    phrase_max_loops: 4,
+    phrase_default_loops: 2,
+    phrase_gate_rank: 32,
+    phrase_heads: 6,
+    d_model: D_MODEL,
+    enc_pre_layers: 2,
+    enc_core_layers: 4,
+    enc_coda_layers: 2,
+    enc_max_loops: 4,
+    enc_default_loops: 3,
+    enc_gate_rank: 48,
+    enc_heads: 6,
+    enc_pre_kernels: [5, 5],
+    enc_core_kernels: [5, 5, 5, 5],
+    enc_coda_kernels: [5, 5],
+    flow_dim: FLOW_DIM,
+    flow_layers: 4,
+    flow_heads: 6,
+    flow_gate_rank: 48,
+    flow_kernels: [5, 5, 5, 5],
+    window_len: 1024,
+    has_critic: hasCritic,
+    critic_in_dim: 156,
+    critic_d: D_CRITIC,
+    critic_pre_layers: 1,
+    critic_core_layers: 2,
+    critic_coda_layers: 1,
+    critic_max_loops: 3,
+    critic_default_loops: 2,
+    critic_gate_rank: 32,
+    critic_pre_kernels: [5],
+    critic_core_kernels: [5, 5],
+    critic_coda_kernels: [5],
+    residual_scale: new Array(12).fill(1),
+    flow_ts4: [0, 0.25, 0.5, 0.75, 1.0],
+    flow_ts2: [0, 0.5, 1.0],
+  };
+
+  let maxBytes = 64;
+  const tensors: Record<string, { off: number; len: number; dtype: 'f32' | 'i8'; shape: number[]; k_pad?: number }> = {};
+  const addF32 = (name: string, shape: number[]) => {
+    const count = shape.reduce((a, b) => a * b, 1);
+    const len = count * 4;
+    if (len > maxBytes) maxBytes = len;
+    tensors[name] = { off: 0, len, dtype: 'f32', shape };
+  };
+  const addLinF32 = (prefix: string, n: number, k: number) => {
+    addF32(`${prefix}.w`, [n, k]);
+    addF32(`${prefix}.b`, [n]);
+  };
+  const addLinW8 = (prefix: string, n: number, k: number) => {
+    const kPad = Math.ceil(k / 4) * 4;
+    const len = n * kPad;
+    if (len > maxBytes) maxBytes = len;
+    tensors[`${prefix}.w`] = { off: 0, len, dtype: 'i8', shape: [n, k], k_pad: kPad };
+    addF32(`${prefix}.s`, [n]);
+    addF32(`${prefix}.b`, [n]);
+  };
+  const addLN = (prefix: string, d: number) => {
+    addF32(`${prefix}.g`, [d]);
+    addF32(`${prefix}.b`, [d]);
+  };
+  const addDw = (prefix: string, d: number, k: number) => {
+    addF32(`${prefix}.w`, [d, k]);
+    addF32(`${prefix}.b`, [d]);
+  };
+  const addAg = (prefix: string, d: number, r: number) => {
+    addLN(`${prefix}.n0`, d);
+    addLinW8(`${prefix}.d0`, r, d);
+    addLN(`${prefix}.nh`, d);
+    addLinW8(`${prefix}.dh`, r, d);
+    addLinW8(`${prefix}.up`, d, r);
+    addF32(`${prefix}.lb`, [4, r]);
+  };
+  const addBlock = (prefix: string, d: number, hasConv: boolean, kernel: number, hasEbias: boolean, edges: number, heads: number, loops: number) => {
+    addLN(`${prefix}.ln1`, d);
+    addLinW8(`${prefix}.qkv`, 3 * d, d);
+    if (hasEbias) addF32(`${prefix}.ebias`, [loops, heads, edges]);
+    addLinW8(`${prefix}.out`, d, d);
+    if (hasConv) {
+      addLN(`${prefix}.ln2`, d);
+      addLinW8(`${prefix}.pw1`, 2 * d, d);
+      addDw(`${prefix}.dw`, d, kernel);
+      addLN(`${prefix}.cln`, d);
+      addLinW8(`${prefix}.pw2`, d, d);
+    }
+    addLN(`${prefix}.ln3`, d);
+    addLinW8(`${prefix}.ff12`, 4 * d, d);
+    addLinW8(`${prefix}.ff3`, d, 2 * d);
+  };
+
+  addF32('style.protos', [20, STYLE_DIM]);
+  addF32('rope.bar_cos', [16]);
+  addF32('rope.bar_sin', [16]);
+  addF32('rope.phr_cos', [16]);
+  addF32('rope.phr_sin', [16]);
+
+  // Macro
+  addLinF32('m.s0', MACRO_COND_DIM, STYLE_DIM);
+  addLinF32('m.s1', MACRO_COND_DIM, MACRO_COND_DIM);
+  addF32('m.lemb', [config.macro_max_loops, MACRO_COND_DIM]);
+  addLinF32('m.sbias', config.bar_target_dim, MACRO_COND_DIM);
+  addLinF32('m.tb0', 32, D_MACRO + MACRO_COND_DIM);
+  addLinF32('m.tb1', 1, 32);
+  addLinW8('m.in0', D_MACRO, config.bar_feature_dim);
+  addLN('m.in_ln', D_MACRO);
+  addLinW8('m.in1', D_MACRO, D_MACRO);
+  addAg('m.ag', D_MACRO, config.macro_gate_rank);
+  for (let i = 0; i < config.macro_pre_layers; i++) {
+    addLinW8(`m.pre${i}.film`, 4 * D_MACRO, MACRO_COND_DIM);
+    addBlock(`m.pre${i}`, D_MACRO, true, config.macro_pre_kernels[i], true, config.num_bar_graph_edges, config.macro_heads, 1);
+  }
+  for (let i = 0; i < config.macro_core_layers; i++) {
+    addLinW8(`m.c${i}.film`, 7 * D_MACRO, MACRO_COND_DIM);
+    addBlock(`m.c${i}`, D_MACRO, true, config.macro_core_kernels[i], true, config.num_bar_graph_edges, config.macro_heads, config.macro_max_loops);
+  }
+  for (let i = 0; i < config.macro_coda_layers; i++) {
+    addLinW8(`m.cod${i}.film`, 4 * D_MACRO, MACRO_COND_DIM);
+    addBlock(`m.cod${i}`, D_MACRO, true, config.macro_coda_kernels[i], true, config.num_bar_graph_edges, config.macro_heads, 1);
+  }
+  addLN('m.fln', D_MACRO);
+  addLinW8('m.h0', D_MACRO, D_MACRO);
+  addLinF32('m.h1', config.bar_target_dim, D_MACRO);
+
+  // Phrase
+  addLinF32('p.s0', PHRASE_COND_DIM, STYLE_DIM);
+  addLinF32('p.s1', PHRASE_COND_DIM, PHRASE_COND_DIM);
+  addF32('p.lemb', [config.phrase_max_loops, PHRASE_COND_DIM]);
+  addLinF32('p.sbias', config.phrase_target_dim, PHRASE_COND_DIM);
+  addLinW8('p.nproj', D_PHRASE, config.feature_dim);
+  addLinW8('p.mproj', D_PHRASE, D_MACRO + config.bar_target_dim);
+  addLN('p.in_ln', D_PHRASE);
+  addAg('p.ag', D_PHRASE, config.phrase_gate_rank);
+  for (let i = 0; i < config.phrase_pre_layers; i++) {
+    addLinW8(`p.pre${i}.film`, 4 * D_PHRASE, PHRASE_COND_DIM);
+    addBlock(`p.pre${i}`, D_PHRASE, false, 0, false, 0, config.phrase_heads, 1);
+  }
+  for (let i = 0; i < config.phrase_core_layers; i++) {
+    addLinW8(`p.c${i}.film`, 6 * D_PHRASE, PHRASE_COND_DIM);
+    addBlock(`p.c${i}`, D_PHRASE, false, 0, false, 0, config.phrase_heads, config.phrase_max_loops);
+  }
+  for (let i = 0; i < config.phrase_coda_layers; i++) {
+    addLinW8(`p.cod${i}.film`, 4 * D_PHRASE, PHRASE_COND_DIM);
+    addBlock(`p.cod${i}`, D_PHRASE, false, 0, false, 0, config.phrase_heads, 1);
+  }
+  addLN('p.fln', D_PHRASE);
+  addLinW8('p.h0', D_PHRASE, D_PHRASE);
+  addLinF32('p.h1', config.phrase_target_dim, D_PHRASE);
+
+  // Encoder
+  addLinF32('e.s0', D_MODEL, STYLE_DIM);
+  addLinF32('e.s1', D_MODEL, D_MODEL);
+  addF32('e.lemb', [config.enc_max_loops, D_MODEL]);
+  addLinF32('e.sbias', config.target_dim, D_MODEL);
+  addLinW8('e.in0', D_MODEL, config.feature_dim);
+  addLN('e.in_ln', D_MODEL);
+  addLinW8('e.in1', D_MODEL, D_MODEL);
+  addLinW8('e.min', D_MODEL, D_MACRO + config.bar_target_dim);
+  addLinW8('e.pin', D_MODEL, D_PHRASE + config.phrase_target_dim);
+  addLinW8('e.mloop', D_MODEL, D_MACRO + config.bar_target_dim);
+  addLinW8('e.ploop', D_MODEL, D_PHRASE + config.phrase_target_dim);
+  addLinW8('e.mout', D_MODEL, D_MACRO + config.bar_target_dim);
+  addLinW8('e.pout', D_MODEL, D_PHRASE + config.phrase_target_dim);
+  addAg('e.ag', D_MODEL, config.enc_gate_rank);
+  for (let i = 0; i < config.enc_pre_layers; i++) {
+    addLinW8(`e.pre${i}.film`, 4 * D_MODEL, D_MODEL);
+    addBlock(`e.pre${i}`, D_MODEL, true, config.enc_pre_kernels[i], true, config.num_graph_edges, config.enc_heads, 1);
+  }
+  for (let i = 0; i < config.enc_core_layers; i++) {
+    addLinW8(`e.c${i}.film`, 7 * D_MODEL, D_MODEL);
+    addBlock(`e.c${i}`, D_MODEL, true, config.enc_core_kernels[i], true, config.num_graph_edges, config.enc_heads, config.enc_max_loops);
+  }
+  for (let i = 0; i < config.enc_coda_layers; i++) {
+    addLinW8(`e.cod${i}.film`, 4 * D_MODEL, D_MODEL);
+    addBlock(`e.cod${i}`, D_MODEL, true, config.enc_coda_kernels[i], true, config.num_graph_edges, config.enc_heads, 1);
+  }
+  addLN('e.fln', D_MODEL);
+  addLinW8('e.p0', D_MODEL, D_MODEL);
+  addLinF32('e.p1', config.target_dim, D_MODEL);
+
+  // Flow
+  addLinW8('f.cproj', FLOW_DIM, D_MODEL);
+  addLinF32('f.xproj', FLOW_DIM, config.target_dim);
+  addF32('f.tfreqs', [64]);
+  addLinF32('f.temlp0', FLOW_DIM, 128);
+  addLinF32('f.temlp1', FLOW_DIM, FLOW_DIM);
+  addLinF32('f.tmlp0', FLOW_DIM, FLOW_DIM);
+  addLinF32('f.tmlp1', FLOW_DIM, FLOW_DIM);
+  addLinF32('f.smlp0', FLOW_DIM, STYLE_DIM);
+  addLinF32('f.smlp1', FLOW_DIM, FLOW_DIM);
+  addLinF32('f.cmlp0', FLOW_DIM, 1);
+  addLinF32('f.cmlp1', FLOW_DIM, FLOW_DIM);
+  addLN('f.sg.nc', FLOW_DIM);
+  addLinW8('f.sg.dc', config.flow_gate_rank, FLOW_DIM);
+  addLN('f.sg.np', FLOW_DIM);
+  addLinW8('f.sg.dp', config.flow_gate_rank, FLOW_DIM);
+  addLinW8('f.sg.up', FLOW_DIM, config.flow_gate_rank);
+  for (let i = 0; i < config.flow_layers; i++) {
+    addLinW8(`f.b${i}.ada`, 9 * FLOW_DIM, FLOW_DIM);
+    addLinW8(`f.b${i}.qkv`, 3 * FLOW_DIM, FLOW_DIM);
+    addF32(`f.b${i}.ebias`, [1, config.flow_heads, config.num_graph_edges]);
+    addLinW8(`f.b${i}.out`, FLOW_DIM, FLOW_DIM);
+    addLinW8(`f.b${i}.pw1`, 2 * FLOW_DIM, FLOW_DIM);
+    addDw(`f.b${i}.dw`, FLOW_DIM, config.flow_kernels[i]);
+    addLN(`f.b${i}.cln`, FLOW_DIM);
+    addLinW8(`f.b${i}.pw2`, FLOW_DIM, FLOW_DIM);
+    addLinW8(`f.b${i}.ff12`, 4 * FLOW_DIM, FLOW_DIM);
+    addLinW8(`f.b${i}.ff3`, FLOW_DIM, 2 * FLOW_DIM);
+  }
+  addLinW8('f.fada', 2 * FLOW_DIM, FLOW_DIM);
+  addLinF32('f.out', config.target_dim, FLOW_DIM);
+
+  // Critic
+  if (hasCritic) {
+    addF32('c.cond', [D_CRITIC]);
+    addF32('c.lemb', [config.critic_max_loops, D_CRITIC]);
+    addLinW8('c.in0', D_CRITIC, config.critic_in_dim);
+    addLN('c.in_ln', D_CRITIC);
+    addLinW8('c.in1', D_CRITIC, D_CRITIC);
+    addAg('c.ag', D_CRITIC, config.critic_gate_rank);
+    for (let i = 0; i < config.critic_pre_layers; i++) {
+      addLinW8(`c.pre${i}.film`, 4 * D_CRITIC, D_CRITIC);
+      addBlock(`c.pre${i}`, D_CRITIC, true, config.critic_pre_kernels[i], true, config.num_graph_edges, 6, 1);
+    }
+    for (let i = 0; i < config.critic_core_layers; i++) {
+      addLinW8(`c.c${i}.film`, 7 * D_CRITIC, D_CRITIC);
+      addBlock(`c.c${i}`, D_CRITIC, true, config.critic_core_kernels[i], true, config.num_graph_edges, 6, config.critic_max_loops);
+    }
+    for (let i = 0; i < config.critic_coda_layers; i++) {
+      addLinW8(`c.cod${i}.film`, 4 * D_CRITIC, D_CRITIC);
+      addBlock(`c.cod${i}`, D_CRITIC, true, config.critic_coda_kernels[i], true, config.num_graph_edges, 6, 1);
+    }
+    addLN('c.fln', D_CRITIC);
+    addLinW8('c.th0', D_CRITIC, D_CRITIC);
+    addLinF32('c.th1', 1, D_CRITIC);
+    addLinF32('c.pattn', 1, D_CRITIC);
+    addLinF32('c.sh0', D_CRITIC, D_CRITIC);
+    addLinF32('c.sh1', 1, D_CRITIC);
+  }
+
+  const headerBytes = new TextEncoder().encode(JSON.stringify({ config, tensors }));
+  const dataOffset = (16 + headerBytes.byteLength + 15) & ~15;
+  const blob = new Uint8Array(dataOffset + maxBytes);
+  const dv = new DataView(blob.buffer);
+  dv.setUint32(0, MAGIC_ORV9, true);
+  dv.setUint32(4, 9, true);
+  dv.setUint32(8, headerBytes.byteLength, true);
+  dv.setUint32(12, dataOffset, true);
+  blob.set(headerBytes, 16);
+  return blob;
+}
+
+function installMockWebGpu(opts: { tightGpu: boolean; fillReadback?: (arr: Float32Array) => void }) {
+  const g = globalThis as Record<string, unknown>;
+  const origGpuBufferUsage = g.GPUBufferUsage;
+  const origGpuShaderStage = g.GPUShaderStage;
+  const origGpuMapMode = g.GPUMapMode;
+  const origNavDesc = Object.getOwnPropertyDescriptor(globalThis, 'navigator');
+
+  g.GPUBufferUsage = { STORAGE: 1, COPY_DST: 2, COPY_SRC: 4, UNIFORM: 8, MAP_READ: 16 };
+  g.GPUShaderStage = { COMPUTE: 4 };
+  g.GPUMapMode = { READ: 1 };
+
+  let submittedWorkDoneCalls = 0;
+  let queueSubmits = 0;
+  const dispatches: Array<{ x: number; y: number; z: number }> = [];
+
+  const limits = {
+    maxStorageBufferBindingSize: opts.tightGpu ? 80 * 1024 * 1024 : 256 * 1024 * 1024,
+    maxBufferSize: opts.tightGpu ? 128 * 1024 * 1024 : 512 * 1024 * 1024,
+    maxComputeInvocationsPerWorkgroup: 256,
+    maxComputeWorkgroupStorageSize: 32768,
+  };
+
+  const mockDevice = {
+    limits,
+    lost: new Promise(() => {}),
+    destroy() {},
+    pushErrorScope() {},
+    async popErrorScope() {
+      return null;
+    },
+    createBuffer({ size }: { size: number }) {
+      const buf = new ArrayBuffer(size);
+      return {
+        size,
+        destroy() {},
+        async mapAsync() {},
+        getMappedRange(offset = 0, len = size) {
+          const view = new Float32Array(buf, offset, len / 4);
+          opts.fillReadback?.(view);
+          return buf.slice(offset, offset + len);
+        },
+        unmap() {},
+      };
+    },
+    createBindGroupLayout: () => ({}),
+    createPipelineLayout: () => ({}),
+    createShaderModule: () => ({}),
+    createComputePipeline: () => ({}),
+    createBindGroup: () => ({}),
+    createCommandEncoder: () => ({
+      beginComputePass: () => ({
+        setPipeline() {},
+        setBindGroup() {},
+        dispatchWorkgroups(x: number, y = 1, z = 1) {
+          dispatches.push({ x, y, z });
+        },
+        end() {},
+      }),
+      copyBufferToBuffer() {},
+      finish: () => ({}),
+    }),
+    queue: {
+      writeBuffer() {},
+      submit() {
+        queueSubmits++;
+      },
+      async onSubmittedWorkDone() {
+        submittedWorkDoneCalls++;
+      },
+    },
+  };
+
+  const mockAdapter = {
+    features: new Set<string>(),
+    limits: {
+      maxStorageBufferBindingSize: opts.tightGpu ? 80 * 1024 * 1024 : 256 * 1024 * 1024,
+      maxBufferSize: opts.tightGpu ? 128 * 1024 * 1024 : 512 * 1024 * 1024,
+      maxComputeInvocationsPerWorkgroup: 256,
+      maxComputeWorkgroupStorageSize: 32768,
+    },
+    requestDevice: async () => mockDevice,
+  };
+
+  Object.defineProperty(globalThis, 'navigator', {
+    configurable: true,
+    value: {
+      userAgent: opts.tightGpu ? 'Mozilla/5.0 (Linux; Android 14; Pixel 8) Mobile' : 'Mozilla/5.0 (X11; Linux x86_64)',
+      maxTouchPoints: opts.tightGpu ? 5 : 0,
+      deviceMemory: opts.tightGpu ? 4 : 16,
+      gpu: {
+        requestAdapter: async () => mockAdapter,
+      },
+    },
+  });
+
+  return {
+    getStats: () => ({ submittedWorkDoneCalls, queueSubmits, dispatches: dispatches.slice() }),
+    resetStats: () => {
+      submittedWorkDoneCalls = 0;
+      queueSubmits = 0;
+      dispatches.length = 0;
+    },
+    restore: () => {
+      g.GPUBufferUsage = origGpuBufferUsage;
+      g.GPUShaderStage = origGpuShaderStage;
+      g.GPUMapMode = origGpuMapMode;
+      if (origNavDesc) Object.defineProperty(globalThis, 'navigator', origNavDesc);
+      else delete (globalThis as { navigator?: unknown }).navigator;
+    },
+  };
+}
+
+describe('RubatoWebGpuEngineV9 Window 0 batched coarse GPU slices', () => {
+  it('computes batched coarse pacing with 0ms breather on tightGpu Window 0 and preserves gentle pacing during streaming/background', () => {
+    // tightGpu Window 0 (!gentle): batched maxBatch=2, coarse layer steps (4, 4, 6), 0ms breather, fused combine+critic
+    expect(
+      getChunkedGpuPacingV9({ isBg: false, isStreamingAfterStart: false, maxBatch: 2, gpuPaceTier: 2 }),
+    ).toEqual({
+      gentle: false,
+      runBatch: 2,
+      isSubLayer: false,
+      encStep: 4,
+      flowStep: 4,
+      criticStep: 6,
+      breatherMs: 0,
+      fuseCombineAndCritic: true,
+    });
+
+    // Streaming Windows 1+ on tightGpu (tier 2): unchanged gentle pacing
+    expect(
+      getChunkedGpuPacingV9({ isBg: false, isStreamingAfterStart: true, maxBatch: 2, gpuPaceTier: 2 }),
+    ).toEqual({
+      gentle: true,
+      runBatch: 1,
+      isSubLayer: true,
+      encStep: 1,
+      flowStep: 1,
+      criticStep: 1,
+      breatherMs: 4,
+      fuseCombineAndCritic: false,
+    });
+
+    // Streaming Windows 1+ on desktop tier 0 & tier 1
+    expect(
+      getChunkedGpuPacingV9({ isBg: false, isStreamingAfterStart: true, maxBatch: 4, gpuPaceTier: 0 }),
+    ).toEqual({
+      gentle: true,
+      runBatch: 1,
+      isSubLayer: false,
+      encStep: 2,
+      flowStep: 2,
+      criticStep: 2,
+      breatherMs: 0,
+      fuseCombineAndCritic: false,
+    });
+    expect(
+      getChunkedGpuPacingV9({ isBg: false, isStreamingAfterStart: true, maxBatch: 4, gpuPaceTier: 1 }),
+    ).toEqual({
+      gentle: true,
+      runBatch: 1,
+      isSubLayer: false,
+      encStep: 1,
+      flowStep: 1,
+      criticStep: 1,
+      breatherMs: 4,
+      fuseCombineAndCritic: false,
+    });
+
+    // Background run on tightGpu: unchanged gentle pacing with 10ms breather
+    expect(
+      getChunkedGpuPacingV9({ isBg: true, isStreamingAfterStart: false, maxBatch: 2, gpuPaceTier: 2 }),
+    ).toEqual({
+      gentle: true,
+      runBatch: 1,
+      isSubLayer: true,
+      encStep: 1,
+      flowStep: 1,
+      criticStep: 1,
+      breatherMs: 10,
+      fuseCombineAndCritic: false,
+    });
+  });
+
+  it('reduces tightGpu Window 0 GPU slice drains to 7 (unstyled) and 11 (styled CFG) with zero breathers', async () => {
+    const score = makePolyphonicScore();
+    const blob = buildSyntheticOrv9Blob({ hasCritic: true });
+    const mock = installMockWebGpu({ tightGpu: true });
+    const breatherDelays: number[] = [];
+    const setTimeoutSpy = vi.spyOn(globalThis, 'setTimeout').mockImplementation(((cb: unknown, ms?: number) => {
+      breatherDelays.push(Number(ms ?? 0));
+      if (typeof cb === 'function') queueMicrotask(cb as () => void);
+      return 0 as unknown as ReturnType<typeof setTimeout>;
+    }) as unknown as typeof setTimeout);
+    try {
+      const engine = await RubatoWebGpuEngineV9.create(blob);
+
+      // 1. Unstyled Window 0 (needS0 only): 4 enc + 2 flow + 1 fused combine+critic = 7 slices
+      mock.resetStats();
+      breatherDelays.length = 0;
+      await engine.predict(score, () => 0, () => {}, { styleId: 0 });
+      expect(mock.getStats().submittedWorkDoneCalls).toBe(7);
+      expect(breatherDelays).toEqual([]);
+
+      // 2. Styled Window 0 with CFG (needS0 + needSk on fresh engine): 8 enc + 2 flow + 1 fused combine+critic = 11 slices
+      engine.dispose();
+      const engineStyled = await RubatoWebGpuEngineV9.create(blob);
+      mock.resetStats();
+      breatherDelays.length = 0;
+      await engineStyled.predict(score, () => 0, () => {}, { styleId: 1, cfgScale: 1.35 });
+      expect(mock.getStats().submittedWorkDoneCalls).toBe(11);
+      expect(breatherDelays).toEqual([]);
+
+      // 3. Edge case: custom bestOf = 4 > maxBatch = 2 runs 2 candidate batches safely (4 enc + 2*(2 flow + 1 fused) = 10 slices)
+      engineStyled.dispose();
+      const engineBest4 = await RubatoWebGpuEngineV9.create(blob);
+      mock.resetStats();
+      await engineBest4.predict(score, () => 0, () => {}, { styleId: 0, bestOf: 4 });
+      expect(mock.getStats().submittedWorkDoneCalls).toBe(10);
+
+      // 4. Edge case: background = true keeps gentle pacing (sub-layer slicing + 10ms breather)
+      engineBest4.dispose();
+      const engineBg = await RubatoWebGpuEngineV9.create(blob);
+      mock.resetStats();
+      breatherDelays.length = 0;
+      await engineBg.predict(score, () => 0, () => {}, { styleId: 0, background: true });
+      expect(mock.getStats().submittedWorkDoneCalls).toBeGreaterThan(45);
+      expect(breatherDelays.length).toBeGreaterThan(45);
+      expect(breatherDelays.every((ms) => ms >= 10)).toBe(true);
+      engineBg.dispose();
+    } finally {
+      setTimeoutSpy.mockRestore();
+      mock.restore();
+    }
+  });
+
+  it('handles has_critic = false safely and preserves dispatch & pred12 output parity vs unchunked desktop Window 0', async () => {
+    const score = makePolyphonicScore();
+
+    // has_critic = false on tightGpu Window 0
+    const noCriticBlob = buildSyntheticOrv9Blob({ hasCritic: false });
+    const mockNoCritic = installMockWebGpu({ tightGpu: true });
+    try {
+      const engine = await RubatoWebGpuEngineV9.create(noCriticBlob);
+      mockNoCritic.resetStats();
+      const out = await engine.predict(score, () => 0, () => {}, { styleId: 0 });
+      expect(mockNoCritic.getStats().submittedWorkDoneCalls).toBe(7); // 4 enc + 2 flow + 1 combine (no critic)
+      expect(out.notes.length).toBe(score.notes.length);
+      engine.dispose();
+    } finally {
+      mockNoCritic.restore();
+    }
+
+    // Dispatch & output parity: tightGpu Window 0 vs desktop (!tightGpu) Window 0
+    const blob = buildSyntheticOrv9Blob({ hasCritic: true });
+    const fillDeterministic = (arr: Float32Array) => {
+      for (let i = 0; i < arr.length; i++) arr[i] = ((i % 17) - 8) * 0.02;
+    };
+
+    const mockTight = installMockWebGpu({ tightGpu: true, fillReadback: fillDeterministic });
+    let tightOut: Awaited<ReturnType<RubatoWebGpuEngineV9['predict']>>;
+    let tightDispatches: Array<{ x: number; y: number; z: number }>;
+    try {
+      const engine = await RubatoWebGpuEngineV9.create(blob);
+      mockTight.resetStats();
+      tightOut = await engine.predict(score, () => 0, () => {}, { styleId: 0, encLoops: 2, bestOf: 2 });
+      tightDispatches = mockTight.getStats().dispatches;
+      engine.dispose();
+    } finally {
+      mockTight.restore();
+    }
+
+    const mockDesktop = installMockWebGpu({ tightGpu: false, fillReadback: fillDeterministic });
+    let desktopOut: Awaited<ReturnType<RubatoWebGpuEngineV9['predict']>>;
+    let desktopDispatches: Array<{ x: number; y: number; z: number }>;
+    try {
+      const engine = await RubatoWebGpuEngineV9.create(blob);
+      mockDesktop.resetStats();
+      desktopOut = await engine.predict(score, () => 0, () => {}, { styleId: 0, encLoops: 2, bestOf: 2 });
+      desktopDispatches = mockDesktop.getStats().dispatches;
+      engine.dispose();
+    } finally {
+      mockDesktop.restore();
+    }
+
+    // Exact same GPU compute dispatches encoded in both paths!
+    expect(tightDispatches).toEqual(desktopDispatches);
+    expect(tightOut.notes).toEqual(desktopOut.notes);
+    expect(tightOut.pedals).toEqual(desktopOut.pedals);
   });
 });
