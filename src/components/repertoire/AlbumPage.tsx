@@ -197,7 +197,7 @@ export function AlbumPage({album, openScore, work, part = 0}: Props) {
               aria-label={t('查看《{0}》的作品资料', name)} title={t('查看作品资料')}><BookOpen aria-hidden/></a></Button>}
             {selected && <StandLink id={selected[0]} name={name} />}
             {selected
-              ? <Button className="set-play" variant="secondary" onClick={() => play(selected)}>
+              ? <Button className="set-play" variant="secondary" aria-label={t('播放《{0}》', name)} onClick={() => play(selected)}>
                   <Play fill="currentColor" aria-hidden/><span>{t('播放')}</span><span className="sr-only"> {name}</span>
                 </Button>
               : <span className="set-partial">{t('待补谱')}</span>}

@@ -188,7 +188,7 @@ export function StudioPanel({ publishableKey }: { publishableKey: string | null 
         <header className="studio-topbar">
           <div className="studio-topbar-id">
             <Button asChild variant="outline" size="sm" className="studio-back">
-              <a href={backHref}>
+              <a href={backHref} aria-label={backLabel}>
                 <ArrowLeft aria-hidden />
                 <span>{backLabel}</span>
               </a>
