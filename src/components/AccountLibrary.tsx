@@ -266,8 +266,12 @@ function PrivateLibrary({search,embedded}:{search:string;embedded:boolean}) {
   const [usage,setUsage] = useState<Usage>();
   const updateUsage = async () => setUsage(await (await api(getToken,'library/usage')).json());
   const refresh = async () => {
-    setItems(await (await api(getToken,'library')).json());
-    await updateUsage();
+    const [list, stats] = await Promise.all([
+      api(getToken,'library').then(r => r.json()),
+      api(getToken,'library/usage').then(r => r.json()),
+    ]);
+    setItems(list);
+    setUsage(stats);
   };
   const requestClosure = (close:boolean) => void run(async()=>{
     await api(getToken,'library/closure',undefined,close?'POST':'DELETE');

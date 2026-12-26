@@ -50,6 +50,25 @@ for (const [id, title] of titles) {
   }
 }
 
+const allSongIdList = [...songIds];
+
+export interface SongMatchDetails {
+  allSongIds: readonly string[];
+  matchedSongIds: readonly string[];
+}
+
+export function matchSongDetails(term: string): SongMatchDetails | null {
+  const key = songKey(term);
+  const ids = songNames.get(key) ?? songNames.get(key.replace(/^无词歌/, ''));
+  // A number outside this set must not fall back to a substring (U 19 vs U 190).
+  const numbered = /^(?:mwvu\d+|op\d+[a-z]?(?:\/\d+)?|(?:无词歌|威尼斯船歌)第[一二三四五六七八九十0-9]+[首册])$/;
+  if (!ids && !numbered.test(key)) return null;
+  return {
+    allSongIds: allSongIdList,
+    matchedSongIds: ids ? [...ids] : [],
+  };
+}
+
 // Undefined leaves other composers, editions and partial queries untouched.
 export function matchSong(term: string) {
   const key = songKey(term);

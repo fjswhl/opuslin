@@ -2586,10 +2586,19 @@ export class RubatoWebGpuEngineV9 {
     const step = Math.max(1, Math.floor(n / 64));
     for (let i = 0; i < n; i += step) {
       const nt = score.notes[i];
+      const tw = nt.tempoWords;
+      const twHash = tw
+        ? (Math.round((tw[0] ?? 0) * 10) +
+            (Math.round((tw[1] ?? 0) * 10) << 5) +
+            (Math.round((tw[2] ?? 0) * 10) << 10) +
+            (Math.round((tw[3] ?? 0) * 10) << 15))
+        : 0;
       h =
         (Math.imul(h ^ nt.p, 16777619) ^
           Math.round(nt.quarter * 16) ^
+          Math.round((nt.bpm || 0) * 4) ^
           Math.round((nt.dynamic || 0) * 100) ^
+          twHash ^
           (nt.arpeggio ? 1 : 0) ^
           ((nt.ornamentKind ?? 0) << 1)) |
         0;

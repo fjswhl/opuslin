@@ -12,6 +12,7 @@ import type { PerformanceMarks, ScoreMark } from './types';
 import { indexHolds, metronomeMidi } from './holds';
 
 interface EventNote {
+  tick: number;
   staff: string;
   voice: string;
   signs: string[];
@@ -66,7 +67,7 @@ export function lilyExpression(midi: Midi, source: string, text: string): Perfor
       const line = voice + '/' + pitch;
       const last = previous.get(line);
       if (last) last.nextTick = tick;
-      const head = { staff, voice, signs };
+      const head = { tick, staff, voice, signs };
       previous.set(line, head);
       written.get(id)!.push(head);
     }
@@ -84,7 +85,7 @@ export function lilyExpression(midi: Midi, source: string, text: string): Perfor
         [item] = list.splice(Math.max(i, 0), 1);
         break;
       }
-      const { staff, voice, signs } = item ?? { staff: preferred, voice: preferred, signs: [] };
+      const { staff, voice, signs } = item ?? { tick: note.ticks, staff: preferred, voice: preferred, signs: [] as string[] };
       const has = (...names: string[]) => Number(names.some((s) => signs.includes(s)));
       const at = note.ticks / ppq;
       const tied = Boolean(
@@ -120,6 +121,51 @@ export function lilyExpression(midi: Midi, source: string, text: string): Perfor
     }
   });
   attacks.sort((a, b) => a.at - b.at);
+  // Tied continuation noteheads have no separate MIDI attack, so propagate any
+  // slur start/stop attached to them (e.g. `c1~ | c16(` in Chopin Op. 48 No. 1 bar 76)
+  // onto the adjacent sounding attack in the same voice/staff before completing slurs.
+  const unmatched: EventNote[] = [];
+  for (const list of written.values()) {
+    for (const item of list) {
+      if (item.signs.some((s) => s === 's' || s === 'p' || s === 'S' || s === 'P')) {
+        unmatched.push(item);
+      }
+    }
+  }
+  if (unmatched.length) {
+    unmatched.sort((a, b) => a.tick - b.tick);
+    for (const item of unmatched) {
+      const uAt = item.tick / ppq;
+      const startsSlur = item.signs.includes('s') || item.signs.includes('p');
+      const stopsSlur = item.signs.includes('S') || item.signs.includes('P');
+      if (stopsSlur) {
+        let prev: MarkedAttack | undefined;
+        for (let i = attacks.length - 1; i >= 0; i--) {
+          const a = attacks[i];
+          if (a.at > uAt + 1e-4) continue;
+          if (a.voice === item.voice) {
+            prev = a;
+            break;
+          }
+          if (!prev && a.staff === item.staff) prev = a;
+        }
+        if (prev) prev.mark.slurBeam[2] = 1;
+      }
+      if (startsSlur) {
+        let next: MarkedAttack | undefined;
+        for (let i = 0; i < attacks.length; i++) {
+          const a = attacks[i];
+          if (a.at < uAt - 1e-4) continue;
+          if (a.voice === item.voice) {
+            next = a;
+            break;
+          }
+          if (!next && a.staff === item.staff) next = a;
+        }
+        if (next) next.mark.slurBeam[0] = 1;
+      }
+    }
+  }
   addTempoChanges(events, midi.header.tempos, ppq);
   applyDirections(attacks, events, heading, estimateTempo);
   completePhrases(attacks, rests);
