@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { act, fireEvent, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import {
   getSingleKeyShortcutsEnabled,
@@ -342,8 +342,11 @@ describe('RecordHeader single-key shortcut toggle', () => {
     const menuTrigger = screen.getByRole('button', { name: '更多操作' });
     await user.click(menuTrigger);
 
-    const toggle = document.querySelector<HTMLButtonElement>('[data-shortcut-toggle="single-key"]');
-    expect(toggle).not.toBeNull();
+    const toggle = await waitFor(() => {
+      const el = document.querySelector<HTMLButtonElement>('[data-shortcut-toggle="single-key"]');
+      expect(el).not.toBeNull();
+      return el!;
+    });
     expect(toggle).toHaveAttribute('aria-pressed', 'true');
 
     fireEvent.click(toggle!);

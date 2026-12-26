@@ -306,6 +306,15 @@ details.disclosure[open] > summary::after { transform: rotate(225deg); }
 
 /* ---------- App shell ---------- */
 .shell { min-height: 100vh; min-height: 100dvh; }
+.shell.has-footer { display: flex; flex-direction: column; min-height: 100svh; padding-bottom: calc(var(--player-h) + env(safe-area-inset-bottom)); }
+.shell.has-footer main.content { padding-bottom: 0; }
+.site-footer-placeholder { margin: auto var(--edge) 0; min-height: 224px; }
+.site-footer-placeholder[data-compact=true] { min-height: 112px; }
+@media (max-width: 760px) {
+  .shell.has-footer { padding-bottom: calc(var(--player-h) + 4px + env(safe-area-inset-bottom)); }
+  .site-footer-placeholder { min-height: 248px; }
+  .site-footer-placeholder[data-compact=true] { min-height: 132px; }
+}
 .content { max-width: var(--content); margin: 0 auto; padding: 20px var(--gutter) 56px; }
 .has-player .content { padding-bottom: calc(var(--player-h) + 64px + env(safe-area-inset-bottom)); }
 .is-transcriber .content { max-width: 1240px; }

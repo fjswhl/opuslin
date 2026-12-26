@@ -1,4 +1,4 @@
-import { normalizeSearch, searchTerms } from '../../catalog/search';
+import { normalizeSearch, searchTerms } from '../../catalog/searchText';
 import { create } from 'zustand';
 import { albums } from './featured';
 import { isPlayer, readRecent, recordHref, recordRoute, saveRecent, seconds, type Bookmark } from './listeningHistory';

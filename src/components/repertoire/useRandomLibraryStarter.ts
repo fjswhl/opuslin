@@ -1,5 +1,4 @@
 import { useState } from 'react';
-import { buildShuffledPlaylist } from '../../engine/playlist';
 import { composerName } from '../../engine/presets';
 import { t, useLocale } from '../../i18n';
 import type { AlbumPlayback } from '../../store/useScoreStore';
@@ -14,9 +13,10 @@ export function useRandomLibraryStarter(openScore: OpenScoreCallback) {
     if (roaming) return;
     setRoaming(true);
     try {
-      const [{ loadAlbumIndex }, { piecesFor }] = await Promise.all([
+      const [{ loadAlbumIndex }, { piecesFor }, { buildShuffledPlaylist }] = await Promise.all([
         import('./albumIndex'),
         import('./browseIndex'),
+        import('../../engine/playlist'),
       ]);
       const index = await loadAlbumIndex();
       const { pieces } = piecesFor(index, locale);

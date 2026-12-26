@@ -1,22 +1,41 @@
-import translations from './score-titles.json';
-import { chineseComposerNames } from './composers';
+import { normalizeSearch } from './searchText';
+import { fetchScoreTitles, getInitialScoreTitles, type ScoreTitleEntry, type ScoreTitleMap } from './scoreTitlesData';
 
-// Bump when an existing published score file hash is replaced so edge and
-// browser metadata caches pick up the updated file URL immediately.
-const CATALOG_METADATA_VERSION = 2;
-
-// Title and composer corrections invalidate both browser and edge search results,
-// including cached empty lists. Keep score-file URLs stable for offline readers.
-function titleRevision() {
-  const data = JSON.stringify([CATALOG_METADATA_VERSION, translations, chineseComposerNames]);
-  let hash = 2166136261;
-  for (let i = 0; i < data.length; i++) hash = Math.imul(hash ^ data.charCodeAt(i), 16777619);
-  return (hash >>> 0).toString(36);
-}
-export const scoreTitleRevision = titleRevision();
+export { normalizeSearch, searchTerms } from './searchText';
+export { scoreTitleRevision } from './scoreTitleRevision';
 
 // A published edition keeps its ID, source metadata and original file.
-const titles = new Map(Object.entries(translations));
+let titles = new Map<string, ScoreTitleEntry>();
+let loaded = false;
+let loading: Promise<void> | undefined;
+
+let songIds: Set<string> | null = null;
+let songNames: Map<string, Set<string>> | null = null;
+
+function applyTitles(data: ScoreTitleMap) {
+  titles = new Map(Object.entries(data));
+  loaded = true;
+  songIds = null;
+  songNames = null;
+}
+
+const initial = getInitialScoreTitles();
+if (initial) applyTitles(initial);
+
+export function hasScoreTitles() {
+  return loaded;
+}
+
+export function ensureScoreTitles(): Promise<void> {
+  if (loaded) return Promise.resolve();
+  return (loading ??= fetchScoreTitles()
+    .then((data) => {
+      applyTitles(data);
+    })
+    .finally(() => {
+      loading = undefined;
+    }));
+}
 
 // The eight books reuse local movement numbers. Compare complete catalogue
 // labels before a loose search can borrow a number from a different field.
@@ -32,31 +51,40 @@ function songKey(value: string) {
     .replace(/第([1-9])(?=首|册|威尼斯船歌)/g, (_, n) => '第' + '零一二三四五六七八九'[n]);
 }
 
-const songIds = new Set<string>();
-const songNames = new Map<string, Set<string>>();
-for (const [id, title] of titles) {
-  const aliases = title.aliases.split(' · ');
-  const book = aliases.find(name => /^无词歌第.册/.test(name))?.split('册')[0];
-  if (!book || !aliases.some(name => /^MWV U \d+$/.test(name))) continue;
-  songIds.add(id);
-  const opus = title.name.match(/Op\. \d+b?/)?.[0];
-  for (const name of [...aliases, title.name, title.nameEn, title.name.split(' · Op.')[0],
-    title.nameEn.split(' · Op.')[0], book + '册', opus, '无词歌', 'Songs Without Words']) {
-    const key = songKey(name ?? '');
-    if (!key) continue;
-    const ids = songNames.get(key) ?? new Set<string>();
-    ids.add(id);
-    songNames.set(key, ids);
+function getSongIndex() {
+  if (songIds && songNames) return { songIds, songNames };
+  const idsSet = new Set<string>();
+  const namesMap = new Map<string, Set<string>>();
+  for (const [id, title] of titles) {
+    const aliases = title.aliases.split(' · ');
+    const book = aliases.find(name => /^无词歌第.册/.test(name))?.split('册')[0];
+    if (!book || !aliases.some(name => /^MWV U \d+$/.test(name))) continue;
+    idsSet.add(id);
+    const opus = title.name.match(/Op\. \d+b?/)?.[0];
+    for (const name of [...aliases, title.name, title.nameEn, title.name.split(' · Op.')[0],
+      title.nameEn.split(' · Op.')[0], book + '册', opus, '无词歌', 'Songs Without Words']) {
+      const key = songKey(name ?? '');
+      if (!key) continue;
+      const ids = namesMap.get(key) ?? new Set<string>();
+      ids.add(id);
+      namesMap.set(key, ids);
+    }
   }
+  if (loaded) {
+    songIds = idsSet;
+    songNames = namesMap;
+  }
+  return { songIds: idsSet, songNames: namesMap };
 }
 
 // Undefined leaves other composers, editions and partial queries untouched.
 export function matchSong(term: string) {
+  const { songIds: idsSet, songNames: namesMap } = getSongIndex();
   const key = songKey(term);
-  const ids = songNames.get(key) ?? songNames.get(key.replace(/^无词歌/, ''));
+  const ids = namesMap.get(key) ?? namesMap.get(key.replace(/^无词歌/, ''));
   // A number outside this set must not fall back to a substring (U 19 vs U 190).
   const numbered = /^(?:mwvu\d+|op\d+[a-z]?(?:\/\d+)?|(?:无词歌|威尼斯船歌)第[一二三四五六七八九十0-9]+[首册])$/;
-  if (ids || numbered.test(key)) return (id: string) => songIds.has(id) ? !!ids?.has(id) : undefined;
+  if (ids || numbered.test(key)) return (id: string) => idsSet.has(id) ? !!ids?.has(id) : undefined;
 }
 
 export function localizeScore<T extends { id: string }>(score: T): T {
@@ -73,21 +101,4 @@ export function scoreSearchNames(id: string, composer = '') {
 // Generated work and album entries already carry both display names.
 export function editionSearchNames([id, name, en]: [string, string, string]) {
   return [name, en, titles.get(id)?.aliases];
-}
-
-// Use the same tokenization in the Worker catalog, preview shelf and saved library.
-// Match unaccented names and catalog numbers such as "BWV846" and "BWV 846".
-export function normalizeSearch(value: string) {
-  return value
-    .normalize('NFKD')
-    .replace(/\p{M}/gu, '')
-    .toLowerCase()
-    .replace(/[‘’]/g, "'")
-    .replace(/[.·_–《》-]/g, ' ')
-    .replace(/([a-z])(\d)/g, '$1 $2')
-    .replace(/\s+/g, ' ');
-}
-
-export function searchTerms(query: string) {
-  return normalizeSearch(query).split(' ').filter(Boolean);
 }

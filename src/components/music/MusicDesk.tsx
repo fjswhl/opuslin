@@ -4,7 +4,7 @@ import { KeyName } from './KeySignature';
 import { SharePopover } from './SharePopover';
 import { SoundPopover } from './SoundPopover';
 import { StandLink } from './StandLink';
-import { useScoreArtwork } from '../repertoire/albumIndex';
+import { useScoreArtwork } from '../repertoire/scoreArtwork';
 import { Suspense, useCallback, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { ChevronDown, Download, Expand, Shrink } from 'lucide-react';
 import { pianoPlayer } from '../../engine/instances';

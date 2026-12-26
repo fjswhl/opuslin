@@ -3,7 +3,7 @@ import { ArrowUpRight, ListMusic, SkipBack, SkipForward } from 'lucide-react';
 import { ensureShuffleOrder, resolveAdjacentTrack } from '../../engine/playlist';
 import { t, useLocale } from '../../i18n';
 import { useScoreStore, type AlbumPlayback } from '../../store/useScoreStore';
-import { trackTitle, useAlbumIndex } from '../repertoire/albumIndex';
+import { trackTitle, useLazyAlbumIndex as useAlbumIndex } from '../repertoire/scoreArtwork';
 import { Button } from '../ui/button';
 import { Select, SelectOption } from '../ui/select';
 

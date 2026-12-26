@@ -1,6 +1,6 @@
 import { albums } from '../../store/featured';
 import { allComposerSearchAliases, composerNamesByLocale } from '../../../catalog/composerLocales';
-import { editionSearchNames, matchSong } from '../../../catalog/search';
+import { editionSearchNames, ensureScoreTitles, matchSong } from '../../../catalog/search';
 import indexUrl from '../../../catalog/works/index.json.gz?url&no-inline';
 import { availability, type Work, type WorkQuery, type Result } from './types';
 
@@ -91,7 +91,10 @@ function query(text: string, authors: RegExp, surnames: Set<string>) {
 }
 
 async function load() {
-  const response = await fetch(indexUrl);
+  const [response] = await Promise.all([
+    fetch(indexUrl),
+    ensureScoreTitles().catch(() => undefined),
+  ]);
   if (!response.ok) throw Error('Index unavailable');
   const data = new Uint8Array(await response.arrayBuffer());
   const bytes = new Blob([data]).stream();

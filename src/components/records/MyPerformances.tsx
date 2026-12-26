@@ -1,6 +1,7 @@
 import { StandLink } from '../music/StandLink';
-import { albumArt, useAlbumIndex } from '../repertoire/albumIndex';
-import { localizeScore, normalizeSearch, scoreSearchNames, searchTerms } from '../../../catalog/search';
+import { albumArt, useLazyAlbumIndex } from '../repertoire/scoreArtwork';
+import { normalizeSearch, searchTerms } from '../../../catalog/searchText';
+import { ensureScoreTitles, hasScoreTitles, localizeScore, scoreSearchNames } from '../../../catalog/search';
 import { useEffect, useState } from 'react';
 import { ArrowUpRight, AudioLines, BookOpen, Disc3, Play, Trash2, History } from 'lucide-react';
 import { isChineseLocale, t, useLocale } from '../../i18n';
@@ -30,8 +31,24 @@ export default function MyPerformances({
   const [confirming, setConfirming] = useState('');
   const [error, setError] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [titlesReady, setTitlesReady] = useState(hasScoreTitles);
   const locale = useLocale();
   const blocked = useStudioStore((s) => s.busy || s.exportingWav);
+  const needsTitles =
+    favorites.length > 0 ||
+    (Boolean(search) && (saved.some((row) => row.pieceId) || history.some((row) => row.pieceId)));
+  useEffect(() => {
+    if (titlesReady || !needsTitles) return;
+    let active = true;
+    void ensureScoreTitles()
+      .then(() => {
+        if (active) setTitlesReady(true);
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, [titlesReady, needsTitles]);
   useEffect(() => {
     let canceled = false;
     const refresh = () => {
@@ -105,7 +122,7 @@ export default function MyPerformances({
   }
   for (const row of saved) group(row.work || row.title, row.pieceId).records.push(row);
   for (const row of history) group(row.title, row.pieceId).recent.push(row);
-  const { index } = useAlbumIndex([...groups.values()].some((group) => !!group.id));
+  const { index } = useLazyAlbumIndex([...groups.values()].some((group) => !!group.id));
   const filtered = [...groups.values()].filter((g) => {
     const haystack = normalizeSearch(
       [
