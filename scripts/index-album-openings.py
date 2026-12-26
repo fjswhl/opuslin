@@ -6,6 +6,10 @@ from hashlib import sha256
 import json
 import os
 from pathlib import Path
+import sys
+
+sys.path.insert(0, str(Path(__file__).resolve().parent / 'repertoire'))
+from album_shards import SHARDS_DIRNAME, write_album_shards
 
 from playwright.async_api import async_playwright
 
@@ -165,7 +169,8 @@ async def main():
         data = '{\n' + ',\n'.join(lines) + '\n}\n'
         if not path.exists() or path.read_text() != data:
             path.write_text(data)
-    print(f'Wrote {len(notes)} album openings')
+    shard_count = write_album_shards(albums, covers, directory / SHARDS_DIRNAME)
+    print(f'Wrote {len(notes)} album openings and {shard_count} lookup shards')
 
 
 if __name__ == '__main__':

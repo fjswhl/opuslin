@@ -3,7 +3,7 @@ import { ArrowUpRight, ListMusic, SkipBack, SkipForward } from 'lucide-react';
 import { ensureShuffleOrder, resolveAdjacentTrack } from '../../engine/playlist';
 import { t, useLocale } from '../../i18n';
 import { useScoreStore, type AlbumPlayback } from '../../store/useScoreStore';
-import { trackTitle, useAlbumIndex } from '../repertoire/albumIndex';
+import { trackTitle, useScoreAlbum } from '../repertoire/albumIndex';
 import { Button } from '../ui/button';
 import { Select, SelectOption } from '../ui/select';
 
@@ -19,10 +19,10 @@ export function useAlbumTracks(id: string | undefined, ready: boolean, busy: boo
   const playback = useScoreStore((s) => s.albumPlayback);
   const mode = useScoreStore((s) => s.playbackMode);
   const isPlaylist = Boolean(playback?.playlistTitle && playback.tracks && playback.tracks.length >= 2);
-  const { index } = useAlbumIndex(Boolean(id) && !isPlaylist);
-  const album = !isPlaylist
-    ? (playback?.albumId ? index?.byId.get(playback.albumId) : id ? index?.byScore.get(id) : undefined)
-    : undefined;
+  const album = useScoreAlbum(
+    !isPlaylist ? id : undefined,
+    !isPlaylist ? playback?.albumId : undefined,
+  );
 
   const tracks = useMemo<ResolvedTrack[]>(() => {
     if (isPlaylist && playback?.tracks) {
