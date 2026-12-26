@@ -186,7 +186,7 @@
   width: 100%; background: var(--bg-2); padding: 0 42px; height: 44px; font-size: 13px; text-overflow:ellipsis;
   border: 1px solid var(--control-border); border-radius: 44px; box-shadow: none;
 }
-.record-search input:focus-visible { outline: 2px solid var(--ink); outline-offset: 1px; }
+.record-search input:focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; }
 .record-search > svg { position: absolute; width: 17px; left: 15px; color: var(--ink-3); pointer-events: none; }
 .record-search [data-slot=button] { position: absolute; right: 3px; }
 .record-menu {
@@ -834,7 +834,7 @@ html:has(.stand-layer) { overflow: hidden; overscroll-behavior: none; }
   .record-share-actions { flex: none; }
   .record-share-actions [data-slot=button] { min-height: 38px; }
 }
-.record-share [role=checkbox]:focus-visible { outline:2px solid var(--red); outline-offset:3px; }
+.record-share [role=checkbox]:focus-visible { outline: 2px solid var(--ring); outline-offset: 0px; }
 .sample-error { right:var(--edge); max-width:fit-content; border-radius:12px; }
 @media(max-width:640px) {
   .picks li, .picks li a { gap:12px; }

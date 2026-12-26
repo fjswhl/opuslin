@@ -20,7 +20,9 @@ export function Checkbox({ checked, onChange, className, ...props }: CheckboxPro
       className={cn('choice-checkbox', className)}
       onCheckedChange={(next) => onChange(next === true)}
     >
-      <Toggle.Indicator><Check size={13} strokeWidth={3} aria-hidden="true" /></Toggle.Indicator>
+      <span className="choice-checkbox-box" aria-hidden="true">
+        <Toggle.Indicator><Check size={13} strokeWidth={3} aria-hidden="true" /></Toggle.Indicator>
+      </span>
     </Toggle.Root>
   );
 }

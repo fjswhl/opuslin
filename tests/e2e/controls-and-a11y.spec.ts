@@ -692,4 +692,123 @@ test.describe('Design system controls, localization & WCAG 2.2 accessibility', (
     });
     expect(preventedOnIdentifyWhenOff).toBe(false);
   });
+
+  test('Restores tokenized focus rings and WCAG 2.2 target sizes on Input, Textarea, SelectOption, Checkbox, and Slider', async ({
+    page,
+    pageErrors,
+    isMobile,
+  }) => {
+    void pageErrors;
+    const minTarget = isMobile ? 44 : 24;
+
+    async function tabToElementAndReadOutline(target: ReturnType<typeof page.locator>, maxTabs = 40) {
+      for (let i = 0; i < maxTabs; i++) {
+        await page.keyboard.press('Tab');
+        const isTarget = await target.evaluate((el) => document.activeElement === el);
+        if (isTarget) {
+          return target.evaluate((el) => {
+            const s = getComputedStyle(el);
+            return {
+              outlineStyle: s.outlineStyle,
+              outlineWidth: s.outlineWidth,
+              outlineOffset: s.outlineOffset,
+              outlineColor: s.outlineColor,
+            };
+          });
+        }
+      }
+      return null;
+    }
+
+    // 1. Transcribe page: SelectOption inset focus ring, Input focus ring, Checkbox hit areas
+    await page.goto('/transcribe');
+    await expect(page.locator('main')).toBeVisible();
+    await expectNoHorizontalOverflow(page);
+
+    // SelectOption highlighted inset focus ring
+    const arrangementTrigger = page.locator('#transcribeTrackMode');
+    await expect(arrangementTrigger).toBeVisible();
+    await arrangementTrigger.focus();
+    await page.keyboard.press('Enter');
+    const listbox = page.getByRole('listbox');
+    await expect(listbox).toBeVisible();
+    await page.keyboard.press('ArrowDown');
+    const highlightedOption = page.locator('.choice-option[data-highlighted]').first();
+    await expect(highlightedOption).toBeVisible();
+    await expect(highlightedOption).toHaveCSS('outline-style', 'solid');
+    await expect(highlightedOption).toHaveCSS('outline-width', '2px');
+    await expect(highlightedOption).toHaveCSS('outline-offset', '-2px');
+    await page.keyboard.press('Escape');
+
+    // Input focus-visible ring on #transcribeBpm
+    const bpmInput = page.locator('#transcribeBpm');
+    await expect(bpmInput).toBeVisible();
+    await arrangementTrigger.focus();
+    const bpmFocus = await tabToElementAndReadOutline(bpmInput, 10);
+    expect(bpmFocus).not.toBeNull();
+    expect(bpmFocus?.outlineStyle).toBe('solid');
+    expect(bpmFocus?.outlineWidth).toBe('2px');
+    expect(bpmFocus?.outlineOffset).toBe('2px');
+
+    // Standalone Checkbox hit targets (#transcribeAutoOpenStudio and #transcribeMetronome)
+    const micTab = page.getByRole('tab', { name: /现场录音 \/ 内录/ });
+    await micTab.click();
+    const metronomeBox = page.locator('#transcribeMetronome');
+    const autoOpenBox = page.locator('#transcribeAutoOpenStudio');
+    await expect(metronomeBox).toBeVisible();
+    await expect(autoOpenBox).toBeVisible();
+
+    const metronomeRect = await metronomeBox.boundingBox();
+    const autoOpenRect = await autoOpenBox.boundingBox();
+    expect(metronomeRect).not.toBeNull();
+    expect(autoOpenRect).not.toBeNull();
+    expect(Math.round(metronomeRect!.width)).toBeGreaterThanOrEqual(minTarget);
+    expect(Math.round(metronomeRect!.height)).toBeGreaterThanOrEqual(minTarget);
+    expect(Math.round(autoOpenRect!.width)).toBeGreaterThanOrEqual(minTarget);
+    expect(Math.round(autoOpenRect!.height)).toBeGreaterThanOrEqual(minTarget);
+    // Visual inner box remains 18x18 px and adjacent checkboxes do not overlap
+    const visualBoxRect = await autoOpenBox.locator('.choice-checkbox-box').boundingBox();
+    expect(Math.round(visualBoxRect!.width)).toBe(18);
+    expect(Math.round(visualBoxRect!.height)).toBe(18);
+    expect(metronomeRect!.y + metronomeRect!.height).toBeLessThanOrEqual(autoOpenRect!.y);
+
+    // Keyboard Tab onto Checkbox renders a visible 2px focus ring
+    await metronomeBox.focus();
+    const checkboxFocus = await tabToElementAndReadOutline(autoOpenBox, 5);
+    expect(checkboxFocus).not.toBeNull();
+    expect(checkboxFocus?.outlineStyle).toBe('solid');
+    expect(checkboxFocus?.outlineWidth).toBe('2px');
+
+    // 2. Editor page: SoundPopover non-player Slider height + 2px focus-visible ring
+    await page.goto('/editor');
+    const soundTrigger = page.locator('button.sound-trigger');
+    await expect(soundTrigger).toBeVisible({ timeout: 15_000 });
+    await expectNoHorizontalOverflow(page);
+
+    await soundTrigger.click();
+    const reverbSlider = page.locator('.sound-slider-grid input[type="range"][data-slot="slider"]').first();
+    await expect(reverbSlider).toBeVisible();
+    const sliderRect = await reverbSlider.boundingBox();
+    expect(sliderRect).not.toBeNull();
+    expect(Math.round(sliderRect!.height)).toBeGreaterThanOrEqual(minTarget);
+
+    await reverbSlider.focus();
+    await page.keyboard.press('Shift+Tab');
+    const sliderFocus = await tabToElementAndReadOutline(reverbSlider, 5);
+    expect(sliderFocus).not.toBeNull();
+    expect(sliderFocus?.outlineStyle).toBe('solid');
+    expect(sliderFocus?.outlineWidth).toBe('2px');
+    expect(sliderFocus?.outlineOffset).toBe('2px');
+    await page.keyboard.press('Escape');
+
+    // 3. Listening page: verify timeline slider override remains intact
+    await page.goto('/listen/clair_de_lune/v1/');
+    await expect(page.locator('main')).toBeVisible();
+    const timelineSlider = page.locator('.sample-progress [data-slot="slider"], .player-timeline [data-slot="slider"]').first();
+    if (await timelineSlider.isVisible()) {
+      const timelineRect = await timelineSlider.boundingBox();
+      expect(timelineRect).not.toBeNull();
+      expect(Math.round(timelineRect!.height)).toBe(isMobile ? 32 : 38);
+    }
+  });
 });
