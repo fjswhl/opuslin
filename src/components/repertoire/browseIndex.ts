@@ -105,6 +105,13 @@ export function piecesFor(index: AlbumIndex, locale: Locale) {
   const chinese = isChineseLocale(locale);
   const pieces: Piece[] = [];
   const byScore = new Map<string, Piece>();
+  const genreCounts = new Map<string, number>();
+  const periodCounts = new Map<string, number>();
+  const seedEntries: { piece: Piece; text: string }[] = [];
+  function countPiece(piece: Piece) {
+    for (const g of piece.genres) genreCounts.set(g, (genreCounts.get(g) ?? 0) + 1);
+    for (const p of piece.periods) periodCounts.set(p, (periodCounts.get(p) ?? 0) + 1);
+  }
   for (const {album} of index.entries) {
     const {composer} = album;
     album.tracks.forEach((track, i) => {
@@ -119,6 +126,7 @@ export function piecesFor(index: AlbumIndex, locale: Locale) {
         periods: periods(composer, [album.name, album.en, name].join(' '), styles[track.style ?? '']),
       };
       pieces.push(piece);
+      countPiece(piece);
       for (const [key] of track.scores) byScore.set(key, piece);
     });
   }
@@ -131,11 +139,30 @@ export function piecesFor(index: AlbumIndex, locale: Locale) {
     const piece = {id, composer, name, subtitle: '', position: 1,
       periods: periods(composer, name), genres: genresFor(composer, [score.name, score.nameEn].join(' '), collection)};
     pieces.push(piece);
+    countPiece(piece);
     byScore.set(id, piece);
+    seedEntries.push({
+      piece,
+      text: searchable([
+        score.composer,
+        composerName(score.composer),
+        score.name,
+        score.nameEn,
+        score.displayName,
+        score.displayNameEn,
+        score.collection,
+        score.credit,
+        score.creditEn,
+      ]),
+    });
   }
   const sets = index.entries.map(e => e.album)
     .filter(a => a.tracked && a.tracks.length > 1 && albumSize(a) === a.tracks.length);
-  return { pieces, byScore, sets, index };
+  const composerEntries = [...new Set(pieces.map(p => p.composer))].map(composer => ({
+    composer,
+    text: searchable([publicComposer(composer), ...allComposerSearchAliases(composer), composerName(composer)]),
+  }));
+  return { pieces, byScore, sets, index, genreCounts, periodCounts, seedEntries, composerEntries };
 }
 
 export type Catalogue = ReturnType<typeof piecesFor>;
@@ -189,14 +216,21 @@ export function searchCatalogue(data: Catalogue, term: string, rows: Work[], loc
       if (piece) addRow(album, piece, piece.id);
     }
   }
+  const [sonataPre, sonataPost = ''] = t('共 {0} 个乐章', '\0').split('\0');
+  const [playablePre, playablePost = ''] = t('{0} 首可听', '\0').split('\0');
   function addRow(album: Album, track?: Piece, key = album.id) {
     const first = track ?? byScore.get(album.tracks.find(t => t.scores.length)?.scores[0][0] ?? '');
     if (!first) return;
+    if (!track && album.tracks.length <= 1) {
+      results.set(key, first);
+      return;
+    }
     const title = albumTitle(album, locale);
     const subtitle = track && album.tracks.length > 1
       ? [title, !/乐章|樂章|楽章|악장|movement|\bsatz\b|mouvement/i.test(track.name) && t('第 {0} 首', track.position)].filter(Boolean).join(' · ') : first.subtitle;
-    const result = track ? {...track, subtitle} : album.tracks.length > 1 ?
-      {...first, position: 0, name: title, subtitle: album.cycle?.id.endsWith('-sonatas') ? t('共 {0} 个乐章', albumSize(album)) : t('{0} 首可听', albumSize(album))} : first;
+    const size = !track ? albumSize(album) : 0;
+    const result = track ? {...track, subtitle} :
+      {...first, position: 0, name: title, subtitle: album.cycle?.id.endsWith('-sonatas') ? sonataPre + size + sonataPost : playablePre + size + playablePost};
     results.set(key, result);
   }
   // For an exact cycle search, show its pieces in musical order. Do not repeat
@@ -230,30 +264,19 @@ export function searchCatalogue(data: Catalogue, term: string, rows: Work[], loc
   }
   for (const album of albums) {
     if (index.cycles.has(album.id) || results.has(album.id)) continue;
-    const entry = index.entries.find(e => e.album === album)!;
+    const entry = index.entryByAlbum.get(album);
+    if (!entry) continue;
     const rest = words.filter(word => !entry.head.includes(word));
     const matches = rest.length ? album.tracks.filter((_, i) => rest.every(w => entry.tracks[i].includes(w))) : [];
     addAlbum(album, matches.length === 1 ? byScore.get(matches[0].scores[0]?.[0]) : undefined);
   }
-  for (const score of seed.scores) {
-    const single = byScore.get(score.id);
-    if (!single || single.album) continue;
-    const text = searchable([
-      score.composer,
-      composerName(score.composer),
-      score.name,
-      score.nameEn,
-      score.displayName,
-      score.displayNameEn,
-      score.collection,
-      score.credit,
-      score.creditEn,
-    ]);
-    if (words.length && words.every(w => text.includes(w))) results.set(single.id, single);
+  if (words.length) {
+    for (const { piece, text } of data.seedEntries) {
+      if (words.every(w => text.includes(w))) results.set(piece.id, piece);
+    }
   }
-  const composers = [...new Set(data.pieces.map(p => p.composer))].filter(c => {
-    const text = searchable([publicComposer(c), ...allComposerSearchAliases(c), composerName(c)]);
-    return words.length && words.every(w => text.includes(w));
-  });
+  const composers = words.length
+    ? data.composerEntries.filter(({ text }) => words.every(w => text.includes(w))).map(({ composer }) => composer)
+    : [];
   return { series, composers, results: [...results.values()] };
 }
