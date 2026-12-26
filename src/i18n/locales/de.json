@@ -1607,5 +1607,10 @@
   "重置视角": "Ansicht zurücksetzen",
   "琴槌击弦": "Hammeranschlag",
   "泛音共振": "Obertonresonanz",
-  "点击或滑过琴弦与琴键发声；拖拽空白处旋转视角，滚轮缩放": "Saiten oder Tasten zum Spielen berühren; Hintergrund ziehen zum Drehen, Scrollen zum Zoomen"
+  "点击或滑过琴弦与琴键发声；拖拽空白处旋转视角，滚轮缩放": "Saiten oder Tasten zum Spielen berühren; Hintergrund ziehen zum Drehen, Scrollen zum Zoomen",
+  "从第 {0} 小节播放": "Ab Takt {0} abspielen",
+  "已暂停 {0}（{1}）以便拾音": "{0} bei {1} für die Mikrofonaufnahme pausiert",
+  "已暂停 {0} 以便拾音": "{0} für die Mikrofonaufnahme pausiert",
+  "返回作品": "Zum Stück zurückkehren",
+  "关闭提示": "Hinweis schließen"
 }

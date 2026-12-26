@@ -1607,5 +1607,10 @@
   "重置视角": "Reset view",
   "琴槌击弦": "Hammer strike",
   "泛音共振": "Sympathetic resonance",
-  "点击或滑过琴弦与琴键发声；拖拽空白处旋转视角，滚轮缩放": "Tap or glide across strings and keys to play; drag background to orbit, scroll to zoom"
+  "点击或滑过琴弦与琴键发声；拖拽空白处旋转视角，滚轮缩放": "Tap or glide across strings and keys to play; drag background to orbit, scroll to zoom",
+  "从第 {0} 小节播放": "Play from bar {0}",
+  "已暂停 {0}（{1}）以便拾音": "Paused {0} at {1} for microphone capture",
+  "已暂停 {0} 以便拾音": "Paused {0} for microphone capture",
+  "返回作品": "Return to piece",
+  "关闭提示": "Dismiss notice"
 }

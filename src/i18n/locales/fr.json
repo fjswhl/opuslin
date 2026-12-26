@@ -1607,5 +1607,10 @@
   "重置视角": "Réinitialiser la vue",
   "琴槌击弦": "Frappe du marteau",
   "泛音共振": "Résonance sympathique",
-  "点击或滑过琴弦与琴键发声；拖拽空白处旋转视角，滚轮缩放": "Cliquez ou glissez sur les cordes et touches pour jouer ; faites glisser le fond pour pivoter, molette pour zoomer"
+  "点击或滑过琴弦与琴键发声；拖拽空白处旋转视角，滚轮缩放": "Cliquez ou glissez sur les cordes et touches pour jouer ; faites glisser le fond pour pivoter, molette pour zoomer",
+  "从第 {0} 小节播放": "Lire depuis la mesure {0}",
+  "已暂停 {0}（{1}）以便拾音": "{0} mis en pause à {1} pour la capture audio",
+  "已暂停 {0} 以便拾音": "{0} mis en pause pour la capture audio",
+  "返回作品": "Revenir à l’œuvre",
+  "关闭提示": "Fermer l’avis"
 }

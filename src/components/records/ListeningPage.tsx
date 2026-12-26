@@ -1,5 +1,5 @@
 import { Dialog } from 'radix-ui';
-import { Suspense, useCallback, useId, useState } from 'react';
+import { Suspense, useCallback, useId, useRef, useState } from 'react';
 import {
   ArrowUpDown,
   ArrowUpRight,
@@ -12,8 +12,8 @@ import '../music/transpose.css';
 import { getLocale, showsLocalizedComposer, t } from '../../i18n';
 import { composerHref, type ReturnPage } from '../../navigation';
 import { recordRoute } from '../../store/listeningHistory';
-import { albums, clock, seconds, useRecords } from '../../store/recordPlayer';
-import { useScoreStore } from '../../store/useScoreStore';
+import { albums, clock, currentTime, seconds, useRecords } from '../../store/recordPlayer';
+import type { PlaybackHandoff } from '../../store/useScoreStore';
 import { PieceHeading } from '../music/PieceHeading';
 import { StandLink } from '../music/StandLink';
 import { useAlbumIndex } from '../repertoire/albumIndex';
@@ -28,16 +28,32 @@ const RecordSheet = lazyWithRecovery(() => import('./RecordSheet'));
 export default function Listening({
   openScore,
 }: {
-  openScore: (id: string) => void;
+  openScore: (id: string, handoff?: boolean | PlaybackHandoff) => void;
   returnTo: ReturnPage;
   returnHref: string;
 }) {
   const id = useRecords((s) => s.index);
   const album = albums[id];
   const [barCount, setBarCount] = useState(0);
+  const scoreTimeRef = useRef<(() => number) | null>(null);
   const listeningNoteHeadingId = useId();
   const composer = useAlbumIndex().index?.byScore.get(album.score)?.composer;
   const handleBars = useCallback((count: number) => setBarCount(count), []);
+  const registerScoreTime = useCallback((resolver: (() => number) | null) => {
+    scoreTimeRef.current = resolver;
+  }, []);
+  const openInEditor = useCallback(
+    (options?: { openTranspose?: boolean; scoreTime?: number }) => {
+      const play = useRecords.getState().playing;
+      const startAtScoreTime = options?.scoreTime ?? scoreTimeRef.current?.() ?? currentTime();
+      openScore(album.score, {
+        play,
+        startAtScoreTime,
+        openTranspose: options?.openTranspose,
+      });
+    },
+    [album.score, openScore],
+  );
 
   if (location.pathname.startsWith('/listen/') && recordRoute(location.pathname, location.search).index < 0)
     return (
@@ -148,10 +164,7 @@ export default function Listening({
                       <Button variant="ghost">{t('继续听原版')}</Button>
                     </Dialog.Close>
                     <Button
-                      onClick={() => {
-                        openScore(album.score);
-                        useScoreStore.setState({ openTranspose: true });
-                      }}
+                      onClick={() => openInEditor({ openTranspose: true })}
                     >
                       {t('打开作品并移调')}
                       <ArrowUpRight aria-hidden />
@@ -165,7 +178,7 @@ export default function Listening({
               className="open-edition"
               aria-label={t('换风格')}
               title={t('风格与移调')}
-              onClick={() => openScore(album.score)}
+              onClick={() => openInEditor()}
             >
               <SlidersHorizontal aria-hidden />
               <span>{t('换风格')}</span>
@@ -196,7 +209,13 @@ export default function Listening({
             </div>
           }
         >
-          <RecordSheet key={id} id={id} onSwitchStyle={() => openScore(album.score)} onBars={handleBars} />
+          <RecordSheet
+            key={id}
+            id={id}
+            onSwitchStyle={(scoreTime) => openInEditor({ scoreTime })}
+            onScoreTimeResolver={registerScoreTime}
+            onBars={handleBars}
+          />
         </Suspense>
       </section>
     </div>
