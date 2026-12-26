@@ -252,4 +252,130 @@ describe('worker/index (routing, security headers, range streaming & R2 caching)
     );
     expect(paused.status).toBe(503);
   });
+
+  it('rate-limits D1-backed SPA SEO routes, skips D1 on HEAD, and caches playlist D1 lookups', async () => {
+    const { env } = await makeEnv();
+    const ctx = createExecutionContext();
+
+    function createCountingCatalogD1() {
+      const inner = createCatalogD1();
+      let queries = 0;
+      const db: D1Database = {
+        prepare(query: string) {
+          queries += 1;
+          return inner.prepare(query);
+        },
+        batch: inner.batch.bind(inner),
+        exec: inner.exec.bind(inner),
+        dump: inner.dump.bind(inner),
+        withSession: inner.withSession.bind(inner),
+      };
+      return { db, getCount: () => queries };
+    }
+
+    const LIMIT = 5;
+    const REQUESTS = 10;
+
+    // 1. GET /playlists/<id>: enforces PUBLIC_READS (429 after LIMIT) and caches valid playlist D1 lookups
+    {
+      const counting = createCountingCatalogD1();
+      const testEnv = { ...env, CATALOG: counting.db, PUBLIC_READS: createRateLimiter(LIMIT) };
+      let ok = 0;
+      let blocked429 = 0;
+      for (let i = 0; i < REQUESTS; i++) {
+        const res = await worker.fetch(
+          new Request('https://opuslin.uk/playlists/classical-essentials', {
+            method: 'GET',
+            headers: { 'CF-Connecting-IP': '203.0.113.42', 'Accept-Language': 'en-US' },
+          }),
+          testEnv,
+          ctx,
+        );
+        if (res.status === 200) ok += 1;
+        else if (res.status === 429) blocked429 += 1;
+      }
+      expect(ok).toBe(LIMIT);
+      expect(blocked429).toBe(REQUESTS - LIMIT);
+      // 1 seeded check + 3 detail queries on first miss, then cached for subsequent hits
+      expect(counting.getCount()).toBe(4);
+
+      // Non-D1 SPA routes remain accessible for the same IP
+      const staticSpa = await worker.fetch(
+        new Request('https://opuslin.uk/works/1458', {
+          headers: { 'CF-Connecting-IP': '203.0.113.42', 'Accept-Language': 'en-US' },
+        }),
+        testEnv,
+        ctx,
+      );
+      expect(staticSpa.status).toBe(200);
+    }
+
+    // 2. GET /editor/<synthetic-id>: enforces PUBLIC_READS and bounds D1 queries to LIMIT
+    {
+      const counting = createCountingCatalogD1();
+      const testEnv = { ...env, CATALOG: counting.db, PUBLIC_READS: createRateLimiter(LIMIT) };
+      let ok = 0;
+      let blocked429 = 0;
+      for (let i = 0; i < REQUESTS; i++) {
+        const res = await worker.fetch(
+          new Request(`https://opuslin.uk/editor/probe-${i}`, {
+            method: 'GET',
+            headers: { 'CF-Connecting-IP': '203.0.113.43', 'Accept-Language': 'en-US' },
+          }),
+          testEnv,
+          ctx,
+        );
+        if (res.status === 200) ok += 1;
+        else if (res.status === 429) blocked429 += 1;
+      }
+      expect(ok).toBe(LIMIT);
+      expect(blocked429).toBe(REQUESTS - LIMIT);
+      expect(counting.getCount()).toBeLessThanOrEqual(LIMIT);
+    }
+
+    // 3. HEAD /playlists/<id> and HEAD /editor/<id>: 0 D1 queries, consistent X-Robots-Tag, and rate-limited
+    for (const path of ['/playlists/classical-essentials', '/editor/probe-0']) {
+      const counting = createCountingCatalogD1();
+      const testEnv = { ...env, CATALOG: counting.db, PUBLIC_READS: createRateLimiter(LIMIT) };
+      let ok = 0;
+      let blocked429 = 0;
+      for (let i = 0; i < REQUESTS; i++) {
+        const res = await worker.fetch(
+          new Request(`https://opuslin.uk${path}`, {
+            method: 'HEAD',
+            headers: { 'CF-Connecting-IP': '203.0.113.44', 'Accept-Language': 'en-US' },
+          }),
+          testEnv,
+          ctx,
+        );
+        if (res.status === 200) {
+          ok += 1;
+          expect(res.headers.get('X-Robots-Tag')).toBeNull();
+          expect(res.headers.get('X-Frame-Options')).toBe('SAMEORIGIN');
+        } else if (res.status === 429) {
+          blocked429 += 1;
+        }
+      }
+      expect(ok, path).toBe(LIMIT);
+      expect(blocked429, path).toBe(REQUESTS - LIMIT);
+      expect(counting.getCount(), path).toBe(0);
+    }
+
+    // Unknown playlist on HEAD still emits X-Robots-Tag: noindex, follow without touching D1
+    {
+      const counting = createCountingCatalogD1();
+      const testEnv = { ...env, CATALOG: counting.db, PUBLIC_READS: createRateLimiter(LIMIT) };
+      const missingHead = await worker.fetch(
+        new Request('https://opuslin.uk/playlists/nonexistent-playlist', {
+          method: 'HEAD',
+          headers: { 'CF-Connecting-IP': '203.0.113.45', 'Accept-Language': 'en-US' },
+        }),
+        testEnv,
+        ctx,
+      );
+      expect(missingHead.status).toBe(200);
+      expect(missingHead.headers.get('X-Robots-Tag')).toBe('noindex, follow');
+      expect(counting.getCount()).toBe(0);
+    }
+  });
 });

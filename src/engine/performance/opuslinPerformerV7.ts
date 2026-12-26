@@ -2,7 +2,7 @@
  * OpuslinRubato v7 — 43.5M 3-Level Interpretation-Planned, Voice-Independent,
  * Style-Disentangled Musical-Graph Expressive Piano Performance Model.
  *
- * Key Upgrades over v6 (`opuslinPerformerV6.ts`):
+ * Key Upgrades over v6:
  *   1. 128-dim Structural & Acoustic-Physics Note Features + 80-dim Whole-Piece Bar Macro Features:
  *      whole-piece pitch ceiling (`piece_pitch_pct`), global apex zone, `leap_into_apex`,
  *      `bar_climax_prior`, harmonic surprise, motif novelty, analytic polyphonic string decay &
@@ -858,7 +858,7 @@ export function decodeOpuslinV7Performance(
       cSum += clamp(pred12[off + 8], 0.03, 1.0);
       ucSum += clamp(pred12[off + 10], 0, 1);
       const nt = notes[i];
-      if (nt.notation?.[4] || nt.fermataRest || features128[fOff + 58] > 0.5 || features128[fOff + 51] < -0.1) {
+      if (nt.notation?.[4] || nt.fermataRest || features128[fOff + 58] > 0.5) {
         gHold[g] = 1;
       }
       if (

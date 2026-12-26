@@ -30,7 +30,12 @@ export function createSqliteD1(migrationDirs: string[] = []): D1Database & { raw
     }
   }
 
+  const batchQueryMode = new WeakMap<D1PreparedStatement, boolean>();
+
   function makePrepared(query: string, boundParams: SQLInputValue[] = []): D1PreparedStatement {
+    const returnsRows =
+      /^(?:\s*(?:--[^\n]*\n|\/\*[\s\S]*?\*\/))*\s*(?:SELECT|WITH|PRAGMA|EXPLAIN)\b/i.test(query) ||
+      /\bRETURNING\b/i.test(query);
     const execMeta = (changes: number, lastRowId: number | bigint) => ({
       duration: 0,
       size_after: 0,
@@ -90,6 +95,7 @@ export function createSqliteD1(migrationDirs: string[] = []): D1Database & { raw
       },
     } as D1PreparedStatement;
 
+    batchQueryMode.set(stmtObj, returnsRows);
     return stmtObj;
   }
 
@@ -102,7 +108,7 @@ export function createSqliteD1(migrationDirs: string[] = []): D1Database & { raw
       try {
         const results: D1Result<T>[] = [];
         for (const stmt of statements) {
-          results.push(await stmt.run<T>());
+          results.push(batchQueryMode.get(stmt) ? await stmt.all<T>() : await stmt.run<T>());
         }
         db.exec('COMMIT');
         return results;

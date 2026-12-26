@@ -16,7 +16,7 @@ import type { RawArpeggioAnnotation } from './arpeggio';
 
 import { collectOrnaments, readXmlOrnament, type Ornament, type ScoreOrnament } from './ornaments';
 import type { Note } from '@tonejs/midi/dist/Note';
-import { addWords, applyDirections, completePhrases, wordTempo, type Direction, type WrittenRest } from './performance/expression';
+import { addTempoChanges, addWords, applyDirections, completePhrases, wordTempo, type Direction, type WrittenRest } from './performance/expression';
 import type { PerformanceMarks, ScoreMark } from './performance/types';
 import { indexHolds, metronomeMidi } from './performance/holds';
 
@@ -185,14 +185,22 @@ export async function parseMidiScoreFile(file: File): Promise<ImportedScoreData>
   };
 }
 
+const MAX_MXL_ENTRIES = 256;
+const MAX_MXL_UNCOMPRESSED_BYTES = 16 * 1024 * 1024;
+
+interface ZipEntryMeta {
+  method: 0 | 8;
+  compressed: Uint8Array;
+}
+
 /**
- * Lightweight zero-dependency ZIP reader for compressed MusicXML (.mxl) files
- * using browser-native `DecompressionStream('deflate-raw')`.
+ * Lightweight zero-dependency ZIP central-directory indexer for compressed MusicXML (.mxl) files.
+ * Validates archive structure, entry count, and all header/payload byte bounds before any decompression.
  */
-async function extractZipEntries(ab: ArrayBuffer): Promise<Map<string, Uint8Array>> {
+function indexZipEntries(ab: ArrayBuffer): Map<string, ZipEntryMeta> {
   const view = new DataView(ab);
   const bytes = new Uint8Array(ab);
-  const entries = new Map<string, Uint8Array>();
+  const entries = new Map<string, ZipEntryMeta>();
 
   // Locate End of Central Directory (EOCD signature 0x06054b50)
   let eocdOffset = -1;
@@ -208,39 +216,104 @@ async function extractZipEntries(ab: ArrayBuffer): Promise<Map<string, Uint8Arra
   }
 
   const cdEntries = view.getUint16(eocdOffset + 10, true);
+  if (cdEntries > MAX_MXL_ENTRIES) {
+    throw new LocalizedError("压缩包 .mxl 超出安全限制（文件数量过多或解压后过大）。");
+  }
+
   let cdOffset = view.getUint32(eocdOffset + 16, true);
   const decoder = new TextDecoder('utf-8');
 
   for (let i = 0; i < cdEntries; i++) {
-    if (view.getUint32(cdOffset, true) !== 0x02014b50) break;
+    if (cdOffset + 46 > bytes.length || view.getUint32(cdOffset, true) !== 0x02014b50) {
+      throw new LocalizedError("无效的 .mxl 压缩文件（ZIP 结构损坏或越界）。");
+    }
     const method = view.getUint16(cdOffset + 10, true);
     const compSize = view.getUint32(cdOffset + 20, true);
     const nameLen = view.getUint16(cdOffset + 28, true);
     const extraLen = view.getUint16(cdOffset + 30, true);
     const commentLen = view.getUint16(cdOffset + 32, true);
     const localHeaderOff = view.getUint32(cdOffset + 42, true);
-    const fileName = decoder.decode(bytes.subarray(cdOffset + 46, cdOffset + 46 + nameLen));
-    cdOffset += 46 + nameLen + extraLen + commentLen;
+
+    const nameEnd = cdOffset + 46 + nameLen;
+    const nextCdOffset = nameEnd + extraLen + commentLen;
+    if (nameEnd > bytes.length || nextCdOffset > bytes.length) {
+      throw new LocalizedError("无效的 .mxl 压缩文件（ZIP 结构损坏或越界）。");
+    }
+    const fileName = decoder.decode(bytes.subarray(cdOffset + 46, nameEnd));
+    cdOffset = nextCdOffset;
 
     if (fileName.endsWith('/')) continue;
+
+    if (localHeaderOff + 30 > bytes.length || view.getUint32(localHeaderOff, true) !== 0x04034b50) {
+      throw new LocalizedError("无效的 .mxl 压缩文件（ZIP 结构损坏或越界）。");
+    }
     const lhNameLen = view.getUint16(localHeaderOff + 26, true);
     const lhExtraLen = view.getUint16(localHeaderOff + 28, true);
     const dataStart = localHeaderOff + 30 + lhNameLen + lhExtraLen;
-    const compressed = bytes.subarray(dataStart, dataStart + compSize);
+    if (dataStart > bytes.length || compSize > bytes.length - dataStart) {
+      throw new LocalizedError("无效的 .mxl 压缩文件（ZIP 结构损坏或越界）。");
+    }
 
-    if (method === 0) {
-      entries.set(fileName, compressed);
-    } else if (method === 8) {
-      const ds = new DecompressionStream('deflate-raw');
-      const writer = ds.writable.getWriter();
-      const copy = new Uint8Array(compressed.byteLength);
-      copy.set(compressed);
-      void writer.write(copy).then(() => writer.close());
-      const out = await new Response(ds.readable).arrayBuffer();
-      entries.set(fileName, new Uint8Array(out));
+    if (method === 0 || method === 8) {
+      entries.set(fileName, {
+        method,
+        compressed: bytes.subarray(dataStart, dataStart + compSize),
+      });
     }
   }
   return entries;
+}
+
+async function decompressZipEntry(
+  entry: ZipEntryMeta,
+  budget: { totalBytes: number },
+): Promise<Uint8Array> {
+  if (entry.method === 0) {
+    const size = entry.compressed.byteLength;
+    if (size > MAX_MXL_UNCOMPRESSED_BYTES || budget.totalBytes + size > MAX_MXL_UNCOMPRESSED_BYTES) {
+      throw new LocalizedError("压缩包 .mxl 超出安全限制（文件数量过多或解压后过大）。");
+    }
+    budget.totalBytes += size;
+    return entry.compressed;
+  }
+
+  const copy = new Uint8Array(entry.compressed.byteLength);
+  copy.set(entry.compressed);
+  const reader = new Blob([copy]).stream().pipeThrough(new DecompressionStream('deflate-raw')).getReader();
+  const chunks: Uint8Array[] = [];
+  let entryBytes = 0;
+  let finished = false;
+  try {
+    for (;;) {
+      const { done, value } = await reader.read();
+      if (done) {
+        finished = true;
+        break;
+      }
+      entryBytes += value.byteLength;
+      budget.totalBytes += value.byteLength;
+      if (entryBytes > MAX_MXL_UNCOMPRESSED_BYTES || budget.totalBytes > MAX_MXL_UNCOMPRESSED_BYTES) {
+        throw new LocalizedError("压缩包 .mxl 超出安全限制（文件数量过多或解压后过大）。");
+      }
+      chunks.push(value);
+    }
+  } catch (err) {
+    if (err instanceof LocalizedError) throw err;
+    throw new LocalizedError("无效的 .mxl 压缩文件（ZIP 结构损坏或越界）。");
+  } finally {
+    if (!finished) {
+      await reader.cancel().catch(() => {});
+    }
+    reader.releaseLock();
+  }
+
+  const out = new Uint8Array(entryBytes);
+  let offset = 0;
+  for (const chunk of chunks) {
+    out.set(chunk, offset);
+    offset += chunk.byteLength;
+  }
+  return out;
 }
 
 async function readMusicXmlText(file: File): Promise<string> {
@@ -248,13 +321,15 @@ async function readMusicXmlText(file: File): Promise<string> {
     return await file.text();
   }
   const ab = await file.arrayBuffer();
-  const entries = await extractZipEntries(ab);
+  const entries = indexZipEntries(ab);
+  const budget = { totalBytes: 0 };
   const decoder = new TextDecoder('utf-8');
 
-  // Prefer META-INF/container.xml rootfile path
+  // Prefer META-INF/container.xml rootfile path; decompress only the entries we need.
   let targetPath: string | null = null;
-  const containerBytes = entries.get('META-INF/container.xml');
-  if (containerBytes) {
+  const containerEntry = entries.get('META-INF/container.xml');
+  if (containerEntry) {
+    const containerBytes = await decompressZipEntry(containerEntry, budget);
     const containerXml = decoder.decode(containerBytes);
     const m = containerXml.match(/full-path\s*=\s*"([^"]+)"/i);
     if (m && entries.has(m[1])) targetPath = m[1];
@@ -270,7 +345,8 @@ async function readMusicXmlText(file: File): Promise<string> {
   if (!targetPath) {
     throw new LocalizedError("压缩包 .mxl 中未找到有效的 MusicXML 乐谱文件。");
   }
-  return decoder.decode(entries.get(targetPath)!);
+  const targetBytes = await decompressZipEntry(entries.get(targetPath)!, budget);
+  return decoder.decode(targetBytes);
 }
 
 interface PendingNote {
@@ -379,6 +455,17 @@ function joinScheduledTies(notes: PendingNote[], starts: Set<PendingNote>, stops
     (prev.continuations ??= []).push({ ticks: n.ticks, staff: n.staff, voice: n.voice }, ...(n.continuations ?? []));
     prev.durationTicks = n.ticks + n.durationTicks - prev.ticks;
     prev.mark.tied = true;
+    if (n.mark.slurBeam[2]) prev.mark.slurBeam[2] = 1;
+    if (n.mark.slurBeam[0]) {
+      let nextInVoice: PendingNote | undefined;
+      for (const cand of notes) {
+        if (cand === n || joined.has(cand) || cand.ticks < n.ticks) continue;
+        if (cand.staff === n.staff && cand.voice === n.voice && (!nextInVoice || cand.ticks < nextInVoice.ticks)) {
+          nextInVoice = cand;
+        }
+      }
+      if (nextInVoice) nextInVoice.mark.slurBeam[0] = 1;
+    }
     joined.add(n);
   }
   return joined.size ? notes.filter(n => !joined.has(n)) : notes;
@@ -680,6 +767,7 @@ export async function parseMusicXmlFile(file: File): Promise<ImportedScoreData> 
 
     // Tie identity follows the logical voice even across staves.
     const openTies = new Map<string, PendingNote>();
+    const pendingSlurStarts = new Map<string, boolean>();
     const unmatchedStarts = new Set<PendingNote>();
     const unmatchedStops: PendingNote[] = [];
     const pendingNotes: PendingNote[] = [];
@@ -940,12 +1028,15 @@ export async function parseMusicXmlFile(file: File): Promise<ImportedScoreData> 
                 }
 
                 const from = hasTieStop && tieSource(openTies, tieKey, midiPitch, staff, onsetTick);
+                const slurVoiceKey = staff + '/' + voice;
                 if (from) {
                   const prev = openTies.get(from)!;
                   prev.heads.push(indices.get(pitchEl)!);
                   (prev.continuations ??= []).push({ ticks: onsetTick, staff, voice });
                   prev.durationTicks = onsetTick + durTicks - prev.ticks;
                   prev.mark.tied = true;
+                  if (child.querySelector('slur[type="stop"]')) prev.mark.slurBeam[2] = 1;
+                  if (child.querySelector('slur[type="start"]')) pendingSlurStarts.set(slurVoiceKey, true);
                   if (prev.ornament?.kind === 'trill' && ornament?.kind === 'trill' &&
                       prev.ornament.upper === ornament.upper && child.querySelector('trill-mark')) {
                     prev.ornament.continuations = (prev.ornament.continuations ?? 0) + 1;
@@ -956,11 +1047,15 @@ export async function parseMusicXmlFile(file: File): Promise<ImportedScoreData> 
                   else unmatchedStarts.delete(prev);
                 } else {
                   openTies.delete(tieKey);
+                  const carriedSlurStart = pendingSlurStarts.get(slurVoiceKey) ? 1 : 0;
+                  if (carriedSlurStart) pendingSlurStarts.delete(slurVoiceKey);
                   const mark: ScoreMark = {
                     voice: id, divisions, measure: barNum - 1, measureStart: measureStartTick,
                     dynamic: 0, dynamicStart: onsetTick / PPQ,
                     slurBeam: [
-                      ...['start','continue','stop'].map(type => Number(Boolean(child.querySelector('slur[type="'+type+'"]')))),
+                      Number(Boolean(carriedSlurStart || child.querySelector('slur[type="start"]'))),
+                      Number(Boolean(child.querySelector('slur[type="continue"]'))),
+                      Number(Boolean(child.querySelector('slur[type="stop"]'))),
                       ...['begin','continue','end'].map(type => Number(Array.from(child.querySelectorAll('beam')).some(el => el.textContent?.trim()===type))),
                     ],
                     notation: ['trill-mark','tenuto','accent','staccato, staccatissimo','fermata','arpeggiate','strong-accent','cue','slash']
@@ -1044,6 +1139,7 @@ export async function parseMusicXmlFile(file: File): Promise<ImportedScoreData> 
 
     // Backup moves the cursor, not the scope of subsequent markings.
     // Resolve the directions before borrowing any time for grace notes.
+    addTempoChanges(directions, midi.header.tempos, PPQ);
     applyDirections(pendingNotes.toSorted((a,b) => a.at-b.at), directions);
     if (pendingNotes.some(n => n.grace)) scheduleGraces(pendingNotes);
     // A grace may have borrowed time from either side of the proposed tie.

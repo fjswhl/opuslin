@@ -236,13 +236,37 @@
      (let ((put (hashq-ref pn-dynamic-lines (ly:context-find ctx 'Score))))
        (when put (put (format #f "~a\t0\t0\t~a\t~a\n"
                         (exact->inexact (ly:moment-main (ly:context-current-moment ctx))) kind value)))))
+   (define (clean-text t)
+     (if (or (string? t) (markup? t))
+         (string-trim-both
+           (string-map (lambda (c) (if (char-whitespace? c) #\space c))
+             (if (string? t) t (markup->string t))))
+         ""))
+   (define (record-span-text e)
+     (let ((txt (clean-text (ly:event-property e 'span-text #f))))
+       (when (not (string-null? txt)) (record "t" txt))))
    (make-engraver
      (listeners
        ((absolute-dynamic-event self e)
         (let ((label (ly:event-property e 'text)))
           (when (string? label) (record "d" label))))
-       ((crescendo-event self e) (record "w" (if (= START (ly:event-property e 'span-direction)) 1 0)))
-       ((decrescendo-event self e) (record "w" (if (= START (ly:event-property e 'span-direction)) -1 0))))))
+       ((crescendo-event self e)
+        (let ((dir (ly:event-property e 'span-direction)))
+          (record "w" (if (= START dir) 1 0))
+          (when (= START dir) (record-span-text e))))
+       ((decrescendo-event self e)
+        (let ((dir (ly:event-property e 'span-direction)))
+          (record "w" (if (= START dir) -1 0))
+          (when (= START dir) (record-span-text e))))
+       ((text-script-event self e)
+        (let ((txt (clean-text (ly:event-property e 'text))))
+          (when (not (string-null? txt)) (record "t" txt)))))
+     (acknowledgers
+       ((text-spanner-interface self grob source)
+        (let* ((bd (ly:grob-property grob 'bound-details '()))
+               (left (if (pair? bd) (assoc-get 'left bd '()) '()))
+               (txt (if (pair? left) (clean-text (assoc-get 'text left #f)) "")))
+          (when (not (string-null? txt)) (record "t" txt)))))))
 
 \layout {
   \context { \Score \consists #pn-dynamic-layout }

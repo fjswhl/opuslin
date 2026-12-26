@@ -11,12 +11,14 @@ let loading: Promise<void> | undefined;
 
 let songIds: Set<string> | null = null;
 let songNames: Map<string, Set<string>> | null = null;
+let allSongIdList: readonly string[] | null = null;
 
 function applyTitles(data: ScoreTitleMap) {
   titles = new Map(Object.entries(data));
   loaded = true;
   songIds = null;
   songNames = null;
+  allSongIdList = null;
 }
 
 const initial = getInitialScoreTitles();
@@ -52,7 +54,7 @@ function songKey(value: string) {
 }
 
 function getSongIndex() {
-  if (songIds && songNames) return { songIds, songNames };
+  if (songIds && songNames && allSongIdList) return { songIds, songNames, allSongIdList };
   const idsSet = new Set<string>();
   const namesMap = new Map<string, Set<string>>();
   for (const [id, title] of titles) {
@@ -70,11 +72,31 @@ function getSongIndex() {
       namesMap.set(key, ids);
     }
   }
+  const idList = [...idsSet];
   if (loaded) {
     songIds = idsSet;
     songNames = namesMap;
+    allSongIdList = idList;
   }
-  return { songIds: idsSet, songNames: namesMap };
+  return { songIds: idsSet, songNames: namesMap, allSongIdList: idList };
+}
+
+export interface SongMatchDetails {
+  allSongIds: readonly string[];
+  matchedSongIds: readonly string[];
+}
+
+export function matchSongDetails(term: string): SongMatchDetails | null {
+  const { songNames: namesMap, allSongIdList: idList } = getSongIndex();
+  const key = songKey(term);
+  const ids = namesMap.get(key) ?? namesMap.get(key.replace(/^无词歌/, ''));
+  // A number outside this set must not fall back to a substring (U 19 vs U 190).
+  const numbered = /^(?:mwvu\d+|op\d+[a-z]?(?:\/\d+)?|(?:无词歌|威尼斯船歌)第[一二三四五六七八九十0-9]+[首册])$/;
+  if (!ids && !numbered.test(key)) return null;
+  return {
+    allSongIds: idList,
+    matchedSongIds: ids ? [...ids] : [],
+  };
 }
 
 // Undefined leaves other composers, editions and partial queries untouched.

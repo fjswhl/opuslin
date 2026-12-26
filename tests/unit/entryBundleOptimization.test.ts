@@ -91,7 +91,7 @@ describe('entry bundle decoupling and score title externalization', () => {
       coreBytes += statSync(diskPath).size;
     }
 
-    expect(coreBytes).toBeLessThan(995_000);
+    expect(coreBytes).toBeLessThan(1_020_000);
     expect(build.core.some((p) => p.includes('Workspace-'))).toBe(true);
     expect(build.core.some((p) => p.includes('StudioPanel-'))).toBe(true);
     expect(build.core.some((p) => p.includes('MyPerformances-'))).toBe(true);

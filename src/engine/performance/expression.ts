@@ -10,6 +10,8 @@ export interface Direction {
   wedge?: number;
   words?: string;
   entry?: number;
+  /** +1 when written/MIDI tempo steps upward (>=4%), -1 when it steps downward. */
+  tempoChange?: number;
 }
 export interface MarkedAttack {
   at: number;
@@ -118,18 +120,49 @@ interface State {
   level?: { at: number; value: number; velocity: number };
   shape?: { at: number; value: number };
   accent?: { at: number; value: number };
-  tempo?: { at: number; vector: number[]; estimate?: number };
+  tempo?: {
+    at: number;
+    vector: number[];
+    estimate?: number;
+    rampAt?: number;
+    holdAt?: number;
+    holdBar?: number;
+  };
   rubato?: number;
+}
+
+const RITENUTO_MAX_QUARTERS = 4.0;
+const RITENUTO_BAR_CROSS_MIN_QUARTERS = 1.0;
+const TEMPO_RAMP_MAX_QUARTERS = 8.0;
+const WEDGE_MAX_QUARTERS = 16.0;
+
+/** Emit tempo-step recovery markers from score/MIDI tempo maps so transient `riten.`/`rit.`/`accel.` clear when tempo resumes. */
+export function addTempoChanges(
+  events: Direction[],
+  tempos: ReadonlyArray<{ ticks: number; bpm: number }>,
+  ppq: number,
+) {
+  if (tempos.length < 2 || ppq <= 0) return;
+  for (let i = 1; i < tempos.length; i++) {
+    const prev = tempos[i - 1].bpm;
+    const cur = tempos[i].bpm;
+    if (!(prev > 0 && cur > 0)) continue;
+    const ratio = cur / prev;
+    if (ratio >= 1.04) events.push({ at: tempos[i].ticks / ppq, tempoChange: 1 });
+    else if (ratio <= 1 / 1.04) events.push({ at: tempos[i].ticks / ppq, tempoChange: -1 });
+  }
 }
 
 // Tempo text applies to the ensemble. Text dynamics stay with their
 // written staff or voice, including directions combining the two.
 export function addWords(events: Direction[], at: number, words: string, staff?: string, voice?: string) {
   const text = words.toLowerCase().trim().replaceAll('.', '');
-  const dynamic = text.match(/^(?:p{1,4}|f{1,4}|m[pf]|sfz?|sffz|sfp{1,2}|fp|rfz?|fz)\b/)?.[0];
+  const dynamic =
+    text.match(/^(?:p{1,4}|f{1,4}|m[pf]|sfz?|sffz|sfp{1,2}|fp|rfz?|fz)\b/)?.[0] ??
+    text.match(/\b(?:sempre|subito|sub|molto|poco|pi[uù]|meno|quasi|ma|ben|assai)\s+(p{1,4}|f{1,4}|m[pf]|sfz?|sffz|sfp{1,2}|fp|rfz?|fz)\b/)?.[1];
   const wedge = /\b(cresc|crescendo)\b/.test(text)
     ? 1
-    : /\b(dim|dimin|diminuendo|decresc|decrescendo|morendo)\b/.test(text)
+    : /\b(dim|dimin|diminuendo|decresc|decrescendo|morendo|smorz\w*|calando|mancando|perdend\w*)\b/.test(text)
       ? -1
       : undefined;
   if (dynamic || wedge) events.push({ at, staff, voice, dynamic, wedge });
@@ -154,10 +187,30 @@ function readDirection(s: State, d: Direction) {
   }
   const wedge = d.wedge;
   if (wedge != null) s.shape = { at, value: wedge * 0.7 };
+  if (d.tempoChange && s.tempo) {
+    const v = s.tempo.vector;
+    const clearSlowHold = d.tempoChange > 0 && v[3] < 0 && s.tempo.holdAt != null && at > s.tempo.holdAt + 1e-6;
+    const clearSlowRamp = d.tempoChange > 0 && v[2] < 0 && s.tempo.rampAt != null && at > s.tempo.rampAt + 1e-6;
+    const clearFastRamp = d.tempoChange < 0 && v[2] > 0 && s.tempo.rampAt != null && at > s.tempo.rampAt + 1e-6;
+    if (clearSlowHold || clearSlowRamp || clearFastRamp) {
+      const nextVec = v.slice();
+      if (clearSlowHold) nextVec[3] = 0;
+      if (clearSlowRamp || clearFastRamp) nextVec[2] = 0;
+      s.tempo = {
+        at,
+        estimate: s.tempo.estimate,
+        vector: nextVec,
+        rampAt: clearSlowRamp || clearFastRamp ? undefined : s.tempo.rampAt,
+        holdAt: clearSlowHold ? undefined : s.tempo.holdAt,
+        holdBar: clearSlowHold ? undefined : s.tempo.holdBar,
+      };
+    }
+  }
   if (!words) return;
   const term = tempoTerm(words);
   const absolute = term ? term[0] : (s.tempo?.vector[0] ?? 0);
-  const relative = /pi[uù]\s+(mosso|vivo|vivace|allegro|presto|animato|agitato)|un poco mosso/.test(words)
+  const explicitReset = /\ba tempo\b|tempo (primo|i)\b/.test(words);
+  const relative = /pi[uù]\s+(mosso|vivo|vivace|allegro|presto|animato|agitato)|un poco mosso|\bdoppio\s+movimento\b/.test(words)
     ? 0.6
     : /meno\s+(mosso|vivo|vivace|allegro|presto|animato)|calmato|pi[uù]\s+(lento|adagio|andante|calmo|tranquillo)/.test(words)
       ? -0.6
@@ -166,9 +219,9 @@ function readDirection(s: State, d: Direction) {
         : /\banimato\b/.test(words)
           ? 0.35
           : 0;
-  const ramp = /\b(rit|ritard\w*|rall\w*|allarg\w*|slarg\w*)\b/.test(words)
+  const ramp = /\b(rit|ritard\w*|rall\w*|allarg\w*|slarg\w*|slent\w*|smorz\w*|calando|mancando|perdend\w*|morendo)\b/.test(words)
     ? -0.5
-    : /\b(acc|accel\w*|stringendo|animant)\b|animé/.test(words)
+    : /\b(acc|accel\w*|stringendo|stretto|animant)\b|animé/.test(words)
       ? 0.5
       : 0;
   const hold = /\briten\w*/.test(words) ? -0.5 : 0;
@@ -178,8 +231,16 @@ function readDirection(s: State, d: Direction) {
   if (/\b(a\s+tempo|tempo\s+(primo|i)|senza\s+rubato|rigoroso|strict|in\s+tempo)\b/.test(words)) {
     s.rubato = 0;
   }
-  if (term || relative || ramp || hold || /\ba tempo\b|tempo (primo|i)\b/.test(words)) {
-    s.tempo = { at, estimate: term ? term[1] : s.tempo?.estimate, vector: [absolute, relative, ramp, hold, 0] };
+  if (term || relative || ramp || hold || explicitReset) {
+    const nextRel = explicitReset ? 0 : relative !== 0 ? relative : term ? 0 : (s.tempo?.vector[1] ?? 0);
+    s.tempo = {
+      at,
+      estimate: term ? term[1] : s.tempo?.estimate,
+      vector: [absolute, nextRel, ramp, hold, 0],
+      rampAt: ramp !== 0 ? at : undefined,
+      holdAt: hold !== 0 ? at : undefined,
+      holdBar: undefined,
+    };
   }
 }
 
@@ -216,14 +277,54 @@ export function applyDirections(attacks: MarkedAttack[], events: Direction[], op
           scope.state = {
             level: level && { ...level, at },
             shape: shape && { ...shape, at },
-            tempo: tempo && { ...tempo, at },
+            tempo: tempo && {
+              ...tempo,
+              at,
+              vector: tempo.vector.slice(),
+              rampAt: tempo.rampAt != null ? at : undefined,
+              holdAt: tempo.holdAt != null ? at : undefined,
+              holdBar: undefined,
+            },
             rubato,
           };
         }
       }
     }
-    const { level, shape, tempo, accent, rubato } = scope.state;
+    const { level, accent, rubato } = scope.state;
     const { mark, at } = n;
+    let shape = scope.state.shape;
+    if (shape && shape.value !== 0 && at - shape.at >= WEDGE_MAX_QUARTERS - 1e-6) {
+      shape = { at, value: 0 };
+      scope.state.shape = shape;
+    }
+    let tempo = scope.state.tempo;
+    if (tempo) {
+      if (tempo.holdAt != null && tempo.holdBar == null && mark.measure != null) {
+        tempo.holdBar = mark.measure;
+      }
+      const holdExpired =
+        tempo.holdAt != null &&
+        (at - tempo.holdAt >= RITENUTO_MAX_QUARTERS - 1e-6 ||
+          (tempo.holdBar != null &&
+            mark.measure != null &&
+            mark.measure > tempo.holdBar &&
+            at - tempo.holdAt >= RITENUTO_BAR_CROSS_MIN_QUARTERS - 1e-6));
+      const rampExpired = tempo.rampAt != null && at - tempo.rampAt >= TEMPO_RAMP_MAX_QUARTERS - 1e-6;
+      if (holdExpired || rampExpired) {
+        const nextVec = tempo.vector.slice();
+        if (holdExpired) nextVec[3] = 0;
+        if (rampExpired) nextVec[2] = 0;
+        tempo = {
+          at,
+          estimate: tempo.estimate,
+          vector: nextVec,
+          rampAt: rampExpired ? undefined : tempo.rampAt,
+          holdAt: holdExpired ? undefined : tempo.holdAt,
+          holdBar: holdExpired ? undefined : tempo.holdBar,
+        };
+        scope.state.tempo = tempo;
+      }
+    }
     if (level) {
       mark.dynamic = level.value;
       mark.dynamicStart = Math.min(at, level.at);
