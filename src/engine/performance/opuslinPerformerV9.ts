@@ -805,7 +805,7 @@ export function buildDualBand2DRoPEV9(
 ): { cos: Float32Array; sin: Float32Array } {
   const L = end - start;
   const f128Dummy = new Float32Array(end * OPUSLIN_V7_FEATURE_DIM);
-  // Fast direct path matching `buildDualBand2DRoPEV7` with stride 144:
+  // Fast direct path for Dual-Band 2D-RoPE with stride 144:
   const invT = new Float32Array(8);
   for (let i = 0; i < 8; i++) invT[i] = 1.0 / Math.pow(500.0, (i * 2) / 16.0);
   const invP = new Float32Array(6);
