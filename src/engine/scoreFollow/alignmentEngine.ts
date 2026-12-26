@@ -86,8 +86,21 @@ interface HandTrackState {
   nextLogS: Float32Array;
   emitACache: Float32Array;
   emitSCache: Float32Array;
+  emitStamp: Int32Array;
+  emitFrameStamp: number;
   dwellSec: Float32Array;
   barProb: Float32Array;
+  activeEvents: Int32Array;
+  activeCount: number;
+  nextActiveEvents: Int32Array;
+  nextActiveCount: number;
+  candStamp: Int32Array;
+  candStampVal: number;
+  touchedBars: Int32Array;
+  touchedBarCount: number;
+  barTouchStamp: Int32Array;
+  barTouchStampVal: number;
+  lastStepEmissionEvals: number;
   currentEvent: number;
   displayedTimeline: number;
   barCandTimeline: number;
@@ -134,21 +147,28 @@ export class ScoreAlignmentEngine {
   private trackBoth: HandTrackState;
   private trackRh: HandTrackState | null = null;
   private trackLh: HandTrackState | null = null;
+  private readonly allTracksList: HandTrackState[];
+  private readonly runTracksBuf: HandTrackState[];
   private activeHand: HandPracticeMode = 'both';
   private handLogPost: Record<HandPracticeMode, number> = { both: 0, rh: -1.6, lh: -1.6 };
   private rhSeenEma = 0.55;
   private lhSeenEma = 0.55;
   private dualHandAttacks = 0;
 
-  // Precomputed single-hand skip links, next-active-bar horizons & practice-retry anchors
+  // Precomputed single-hand skip links (backward & forward), repeat forward CSR, next-active-bar horizons & practice-retry anchors
   private prevRhEvent: Int32Array;
   private prevLhEvent: Int32Array;
+  private nextRhEvent: Int32Array;
+  private nextLhEvent: Int32Array;
+  private repeatToOffset: Int32Array;
+  private repeatToTargets: Int32Array;
   private nextRhBar: Int32Array;
   private nextLhBar: Int32Array;
   private rhOnlySilentMask: Uint8Array;
   private lhOnlySilentMask: Uint8Array;
   private retryAnchorMask: Uint8Array;
   private barByTimeline: Map<number, CompiledBarSpan>;
+  private barMeasureNumber: Int32Array;
   private maxTimelineIndex: number;
 
   // Viewport Gravity scope derived from live Stand layout
@@ -156,6 +176,27 @@ export class ScoreAlignmentEngine {
   private hasViewport = false;
   private inViewportScope: Uint8Array;
   private inVisiblePage: Uint8Array;
+  private viewportEvents: Int32Array;
+  private viewportCount = 0;
+
+  // Preallocated zero-allocation frame scratch buffers
+  private readonly stepCtx: StepContext = {
+    dt: FRAME_DT_DEFAULT,
+    dtScale: 1,
+    logDtScale: 0,
+    emitAScale: 1,
+    isNeural: false,
+    hasAttackPeak: false,
+    totalExtraOnset: 0,
+    totalExtraFrame: 0,
+  };
+  private readonly localRhPitchStamp = new Int32Array(128);
+  private readonly localLhPitchStamp = new Int32Array(128);
+  private handPitchStampVal = 0;
+  private readonly tempoSortBuf = new Float64Array(7);
+  private lastStepTotalEmissionEvals = 0;
+  private lastStepMaxTrackEmissionEvals = 0;
+  private lastStepTrackCount = 0;
 
   // Background Shadow Phrase Retriever (hands-free cross-page phrase relocalization)
   private shadowRetriever: ShadowPhraseRetriever;
@@ -180,6 +221,10 @@ export class ScoreAlignmentEngine {
     this.E = score.events.length;
     this.prevRhEvent = new Int32Array(this.E).fill(-1);
     this.prevLhEvent = new Int32Array(this.E).fill(-1);
+    this.nextRhEvent = new Int32Array(this.E).fill(-1);
+    this.nextLhEvent = new Int32Array(this.E).fill(-1);
+    this.repeatToOffset = new Int32Array(this.E + 1);
+    this.repeatToTargets = new Int32Array(0);
     this.nextRhBar = new Int32Array(this.E).fill(-1);
     this.nextLhBar = new Int32Array(this.E).fill(-1);
     this.rhOnlySilentMask = new Uint8Array(this.E);
@@ -187,6 +232,9 @@ export class ScoreAlignmentEngine {
     this.retryAnchorMask = new Uint8Array(this.E);
     this.inViewportScope = new Uint8Array(this.E).fill(1);
     this.inVisiblePage = new Uint8Array(this.E).fill(1);
+    this.viewportEvents = new Int32Array(this.E);
+    for (let e = 0; e < this.E; e++) this.viewportEvents[e] = e;
+    this.viewportCount = this.E;
     this.barByTimeline = new Map<number, CompiledBarSpan>();
 
     let maxTl = 0;
@@ -195,15 +243,23 @@ export class ScoreAlignmentEngine {
       if (b.timelineIndex > maxTl) maxTl = b.timelineIndex;
     }
     this.maxTimelineIndex = maxTl;
+    this.barMeasureNumber = new Int32Array(this.maxTimelineIndex + 1).fill(-999);
+    for (const b of score.bars) {
+      this.barMeasureNumber[b.timelineIndex] = b.measureNumber;
+    }
     this.handMode = handMode;
 
     this.trackBoth = this.createTrack('both');
+    this.allTracksList = [this.trackBoth];
     if (score.hasTwoHands) {
       this.trackRh = this.createTrack('rh');
       this.trackLh = this.createTrack('lh');
+      this.allTracksList.push(this.trackRh, this.trackLh);
     }
+    this.runTracksBuf = [this.trackBoth];
 
     this.buildHandLinks();
+    this.buildRepeatAdjacency();
     this.buildRetryAnchors();
     this.shadowRetriever = new ShadowPhraseRetriever(
       this.score,
@@ -218,16 +274,30 @@ export class ScoreAlignmentEngine {
   }
 
   private createTrack(mode: HandPracticeMode): HandTrackState {
+    const barCount = this.maxTimelineIndex + 1;
     return {
       mode,
-      logA: new Float32Array(this.E),
-      logS: new Float32Array(this.E),
-      nextLogA: new Float32Array(this.E),
-      nextLogS: new Float32Array(this.E),
+      logA: new Float32Array(this.E).fill(NEG_INF),
+      logS: new Float32Array(this.E).fill(NEG_INF),
+      nextLogA: new Float32Array(this.E).fill(NEG_INF),
+      nextLogS: new Float32Array(this.E).fill(NEG_INF),
       emitACache: new Float32Array(this.E),
       emitSCache: new Float32Array(this.E),
+      emitStamp: new Int32Array(this.E),
+      emitFrameStamp: 0,
       dwellSec: new Float32Array(this.E),
-      barProb: new Float32Array(this.maxTimelineIndex + 1),
+      barProb: new Float32Array(barCount),
+      activeEvents: new Int32Array(this.E),
+      activeCount: 0,
+      nextActiveEvents: new Int32Array(this.E),
+      nextActiveCount: 0,
+      candStamp: new Int32Array(this.E),
+      candStampVal: 0,
+      touchedBars: new Int32Array(barCount),
+      touchedBarCount: 0,
+      barTouchStamp: new Int32Array(barCount),
+      barTouchStampVal: 0,
+      lastStepEmissionEvals: 0,
       currentEvent: 0,
       displayedTimeline: 0,
       barCandTimeline: -1,
@@ -252,11 +322,21 @@ export class ScoreAlignmentEngine {
     };
   }
 
+  /** Diagnostic counters for the most recent `stepAudio` call (used by regression tests). */
+  getLastStepEmissionStats(): {
+    totalEmissionEvals: number;
+    maxTrackEmissionEvals: number;
+    trackCount: number;
+  } {
+    return {
+      totalEmissionEvals: this.lastStepTotalEmissionEvals,
+      maxTrackEmissionEvals: this.lastStepMaxTrackEmissionEvals,
+      trackCount: this.lastStepTrackCount,
+    };
+  }
+
   private allTracks(): HandTrackState[] {
-    const out: HandTrackState[] = [this.trackBoth];
-    if (this.trackRh) out.push(this.trackRh);
-    if (this.trackLh) out.push(this.trackLh);
-    return out;
+    return this.allTracksList;
   }
 
   private activeTrack(): HandTrackState {
@@ -298,12 +378,14 @@ export class ScoreAlignmentEngine {
       if (hasRh) {
         if (lastRh >= 0 && e - lastRh >= 2 && e - lastRh <= MAX_HAND_REST_BRIDGE) {
           this.prevRhEvent[e] = lastRh;
+          this.nextRhEvent[lastRh] = e;
         }
         lastRh = e;
       }
       if (hasLh) {
         if (lastLh >= 0 && e - lastLh >= 2 && e - lastLh <= MAX_HAND_REST_BRIDGE) {
           this.prevLhEvent[e] = lastLh;
+          this.nextLhEvent[lastLh] = e;
         }
         lastLh = e;
       }
@@ -322,6 +404,36 @@ export class ScoreAlignmentEngine {
     }
   }
 
+  private buildRepeatAdjacency(): void {
+    const counts = new Int32Array(this.E);
+    let totalEdges = 0;
+    for (let e = 0; e < this.E; e++) {
+      const rf = this.score.events[e].repeatFrom;
+      for (let r = 0; r < rf.length; r++) {
+        const src = rf[r];
+        if (src >= 0 && src < this.E) {
+          counts[src]++;
+          totalEdges++;
+        }
+      }
+    }
+    this.repeatToOffset[0] = 0;
+    for (let s = 0; s < this.E; s++) {
+      this.repeatToOffset[s + 1] = this.repeatToOffset[s] + counts[s];
+    }
+    this.repeatToTargets = new Int32Array(totalEdges);
+    const cursor = new Int32Array(this.E);
+    for (let e = 0; e < this.E; e++) {
+      const rf = this.score.events[e].repeatFrom;
+      for (let r = 0; r < rf.length; r++) {
+        const src = rf[r];
+        if (src >= 0 && src < this.E) {
+          this.repeatToTargets[this.repeatToOffset[src] + cursor[src]++] = e;
+        }
+      }
+    }
+  }
+
   /**
    * Inform the alignment engine of the currently visible Stand spread so retry & relocalization
    * obey Viewport Gravity (visible pages + immediate next-page entry + written repeat targets).
@@ -332,6 +444,8 @@ export class ScoreAlignmentEngine {
       this.hasViewport = false;
       this.inViewportScope.fill(1);
       this.inVisiblePage.fill(1);
+      for (let e = 0; e < this.E; e++) this.viewportEvents[e] = e;
+      this.viewportCount = this.E;
       this.shadowRetriever.reset();
       return;
     }
@@ -396,11 +510,16 @@ export class ScoreAlignmentEngine {
 
     this.inViewportScope.fill(0);
     this.inVisiblePage.fill(0);
+    let vpCount = 0;
     for (let e = 0; e < this.E; e++) {
       const tl = this.score.events[e].timelineIndex;
-      if (allowedTl[tl] === 1) this.inViewportScope[e] = 1;
+      if (allowedTl[tl] === 1) {
+        this.inViewportScope[e] = 1;
+        this.viewportEvents[vpCount++] = e;
+      }
       if (visibleTl[tl] === 1) this.inVisiblePage[e] = 1;
     }
+    this.viewportCount = vpCount;
     this.hasViewport = true;
   }
 
@@ -423,12 +542,31 @@ export class ScoreAlignmentEngine {
     const start = this.findFirstValidEventForHand(startEventIndex, track.mode);
     track.logA.fill(NEG_INF);
     track.logS.fill(NEG_INF);
+    track.nextLogA.fill(NEG_INF);
+    track.nextLogS.fill(NEG_INF);
     track.dwellSec.fill(0);
+    track.barProb.fill(0);
+    track.activeCount = 0;
+    track.nextActiveCount = 0;
+    track.candStamp.fill(0);
+    track.candStampVal = 0;
+    track.emitStamp.fill(0);
+    track.emitFrameStamp = 0;
+    track.touchedBarCount = 0;
+    track.barTouchStamp.fill(0);
+    track.barTouchStampVal = 0;
+    track.lastStepEmissionEvals = 0;
 
     if (this.E > 0) {
       track.logS[start] = 0;
       track.logA[start] = -0.25;
-      if (start + 1 < this.E) track.logA[start + 1] = -2.8;
+      track.activeEvents[0] = start;
+      track.activeCount = 1;
+      if (start + 1 < this.E) {
+        track.logA[start + 1] = -2.8;
+        track.activeEvents[1] = start + 1;
+        track.activeCount = 2;
+      }
       this.normalizeTrack(track);
     }
 
@@ -515,26 +653,49 @@ export class ScoreAlignmentEngine {
   }
 
   private normalizeTrack(track: HandTrackState): number {
-    const { logA, logS } = track;
+    const { logA, logS, activeEvents } = track;
+    const count = track.activeCount;
     let maxVal = NEG_INF;
-    for (let e = 0; e < this.E; e++) {
+    for (let i = 0; i < count; i++) {
+      const e = activeEvents[i];
       if (logA[e] > maxVal) maxVal = logA[e];
       if (logS[e] > maxVal) maxVal = logS[e];
     }
     if (maxVal <= NEG_INF * 0.5) {
+      for (let i = 0; i < count; i++) {
+        const e = activeEvents[i];
+        logA[e] = NEG_INF;
+        logS[e] = NEG_INF;
+        track.dwellSec[e] = 0;
+      }
       logS[track.currentEvent] = 0;
+      activeEvents[0] = track.currentEvent;
+      track.activeCount = 1;
       return 0;
     }
     let sumExp = 0;
-    for (let e = 0; e < this.E; e++) {
-      if (logA[e] > maxVal - 40) sumExp += Math.exp(logA[e] - maxVal);
-      if (logS[e] > maxVal - 40) sumExp += Math.exp(logS[e] - maxVal);
+    const sumCutoff = maxVal - 40;
+    for (let i = 0; i < count; i++) {
+      const e = activeEvents[i];
+      if (logA[e] > sumCutoff) sumExp += Math.exp(logA[e] - maxVal);
+      if (logS[e] > sumCutoff) sumExp += Math.exp(logS[e] - maxVal);
     }
     const logZ = maxVal + Math.log(Math.max(1e-30, sumExp));
-    for (let e = 0; e < this.E; e++) {
-      logA[e] = logA[e] > logZ - 45 ? logA[e] - logZ : NEG_INF;
-      logS[e] = logS[e] > logZ - 45 ? logS[e] - logZ : NEG_INF;
+    const pruneCutoff = logZ - 45;
+    let writeIdx = 0;
+    for (let i = 0; i < count; i++) {
+      const e = activeEvents[i];
+      const a = logA[e] > pruneCutoff ? logA[e] - logZ : NEG_INF;
+      const s = logS[e] > pruneCutoff ? logS[e] - logZ : NEG_INF;
+      logA[e] = a;
+      logS[e] = s;
+      if (a > NEG_INF * 0.5 || s > NEG_INF * 0.5) {
+        activeEvents[writeIdx++] = e;
+      } else {
+        track.dwellSec[e] = 0;
+      }
     }
+    track.activeCount = writeIdx;
     return maxVal - logZ;
   }
 
@@ -547,8 +708,18 @@ export class ScoreAlignmentEngine {
         const inst = Math.max(0.28, Math.min(2.2, dtScore / dtAudio));
         track.tempoWindow.push(inst);
         if (track.tempoWindow.length > 7) track.tempoWindow.shift();
-        const sorted = track.tempoWindow.toSorted((a, b) => a - b);
-        const med = sorted[sorted.length >> 1];
+        const len = track.tempoWindow.length;
+        const buf = this.tempoSortBuf;
+        for (let i = 0; i < len; i++) {
+          const val = track.tempoWindow[i];
+          let j = i - 1;
+          while (j >= 0 && buf[j] > val) {
+            buf[j + 1] = buf[j];
+            j--;
+          }
+          buf[j + 1] = val;
+        }
+        const med = buf[len >> 1];
         // Faster upward adaptation when student speeds up out of a slow bar
         const blend = med > track.tempoRatio * 1.15 ? 0.34 : 0.22;
         track.tempoRatio = track.tempoRatio * (1 - blend) + med * blend;
@@ -561,22 +732,308 @@ export class ScoreAlignmentEngine {
     }
   }
 
-  /** Precompute emissions directly into typed caches (zero per-event allocations). */
-  private scoreTrackEmissions(
+  /** Lazily compute and cache both `emitACache[e]` and `emitSCache[e]` for the current frame. */
+  private ensureEmission(
+    track: HandTrackState,
+    e: number,
+    obs: AcousticObservation,
+    ctx: StepContext,
+  ): void {
+    const stamp = track.emitFrameStamp;
+    if (track.emitStamp[e] === stamp) return;
+
+    const ev = this.score.events[e];
+    const mode = track.mode;
+    const hasTwoHands = this.score.hasTwoHands;
+    const useRh = hasTwoHands && mode === 'rh';
+    const useLh = hasTwoHands && mode === 'lh';
+    const onset = useRh ? ev.rhOnsetPitches : useLh ? ev.lhOnsetPitches : ev.onsetPitches;
+    const active = useRh ? ev.rhActivePitches : useLh ? ev.lhActivePitches : ev.activePitches;
+    const chroma = useRh ? ev.chromaRh : useLh ? ev.chromaLh : ev.chromaBoth;
+    const { onset88, frame88, chroma12 } = obs;
+    const { isNeural, hasAttackPeak, totalExtraOnset, totalExtraFrame } = ctx;
+
+    let emitA: number;
+    let emitS: number;
+
+    if (isNeural) {
+      if (mode !== 'both' && onset.length === 0) {
+        if (active.length === 0) {
+          emitA = hasAttackPeak ? -2.9 : -2.2;
+          emitS = Math.max(-2.6, -0.35 - 1.4 * Math.min(2.0, totalExtraOnset));
+        } else {
+          let frSum = 0;
+          let exOn = 0;
+          let exFr = 0;
+          for (let i = 0; i < active.length; i++) {
+            const k = active[i] - MIN_MIDI;
+            const o = onset88[k];
+            const f = frame88[k];
+            frSum += f;
+            if (o > 0.25) exOn += o - 0.25;
+            if (f > 0.38) exFr += f - 0.38;
+          }
+          const frHit = frSum / active.length;
+          const unOn = Math.min(2.2, Math.max(0, totalExtraOnset - exOn));
+          const unFr = Math.min(2.2, Math.max(0, totalExtraFrame - exFr));
+          emitA = hasAttackPeak ? -2.8 : -2.0;
+          emitS = Math.max(-3.0, Math.min(2.8, 2.1 * frHit - 1.8 * unOn - 0.5 * unFr - 0.85));
+        }
+      } else {
+        let chromaDot = 0;
+        for (let i = 0; i < 12; i++) chromaDot += chroma[i] * chroma12[i];
+
+        const nOn = onset.length;
+        let onHitSum = 0;
+        for (let i = 0; i < nOn; i++) {
+          const k = onset[i] - MIN_MIDI;
+          const ov = onset88[k];
+          const fv = 0.35 * frame88[k];
+          onHitSum += ov >= fv ? ov : fv;
+        }
+        const onHit = onHitSum / (nOn > 1 ? nOn : 1);
+
+        const nAct = active.length;
+        let frHitSum = 0;
+        let explainedOn = 0;
+        let explainedFr = 0;
+        for (let i = 0; i < nAct; i++) {
+          const k = active[i] - MIN_MIDI;
+          const o = onset88[k];
+          const f = frame88[k];
+          frHitSum += f;
+          if (o > 0.25) explainedOn += o - 0.25;
+          if (f > 0.38) explainedFr += f - 0.38;
+        }
+        const frHit = frHitSum / (nAct > 1 ? nAct : 1);
+        const unexplainedOn = Math.min(2.2, Math.max(0, totalExtraOnset - explainedOn));
+        const unexplainedFr = Math.min(2.2, Math.max(0, totalExtraFrame - explainedFr));
+
+        emitA = hasAttackPeak
+          ? Math.max(-3.2, Math.min(5.2, 4.4 * onHit + 1.2 * frHit + 0.45 * chromaDot - 1.55 * unexplainedOn - 1.45))
+          : Math.max(-3.0, Math.min(3.0, 1.4 * onHit + 1.6 * frHit + 0.40 * chromaDot - 0.90 * unexplainedOn - 1.30));
+        emitS = Math.max(
+          -3.0,
+          Math.min(3.2, 2.3 * frHit + 0.45 * chromaDot - 1.95 * unexplainedOn - 0.55 * unexplainedFr - 0.85),
+        );
+      }
+    } else {
+      if (mode !== 'both' && onset.length === 0) {
+        emitA = hasAttackPeak ? -2.4 : -1.8;
+        emitS = -0.6;
+      } else {
+        let chromaDot = 0;
+        for (let i = 0; i < 12; i++) chromaDot += chroma[i] * chroma12[i];
+
+        const nOn = onset.length;
+        let onsetSum = 0;
+        let onsetPresence = 0;
+        let frameOnSum = 0;
+        let frameOnPresence = 0;
+        for (let i = 0; i < nOn; i++) {
+          const k = onset[i] - MIN_MIDI;
+          let oVal = onset88[k];
+          let fVal = frame88[k];
+          if (k < 24) {
+            const o12 = 0.72 * onset88[k + 12];
+            const f12 = 0.72 * frame88[k + 12];
+            if (o12 > oVal) oVal = o12;
+            if (f12 > fVal) fVal = f12;
+          } else if (k < 36) {
+            const o12 = 0.50 * onset88[k + 12];
+            const f12 = 0.50 * frame88[k + 12];
+            if (o12 > oVal) oVal = o12;
+            if (f12 > fVal) fVal = f12;
+          } else if (k >= 60) {
+            const o12 = 0.52 * onset88[k - 12];
+            const f12 = 0.52 * frame88[k - 12];
+            if (o12 > oVal) oVal = o12;
+            if (f12 > fVal) fVal = f12;
+          }
+          onsetSum += oVal;
+          const op = oVal * 3.0;
+          onsetPresence += op < 1.0 ? op : 1.0;
+          frameOnSum += fVal;
+          const fp = fVal * 3.0;
+          frameOnPresence += fp < 1.0 ? fp : 1.0;
+        }
+
+        const nOnDen = nOn > 1 ? nOn : 1;
+        const invNOn = 1 / nOnDen;
+        const invSqrtOn = nOn > 1 ? 1 / Math.sqrt(nOn) : 1;
+        const onsetScore = 0.62 * (onsetPresence * invNOn) + 0.38 * (onsetSum * invSqrtOn);
+        const frameOnScore = 0.62 * (frameOnPresence * invNOn) + 0.38 * (frameOnSum * invSqrtOn);
+
+        const nAct = active.length;
+        let actFrameSum = 0;
+        let actFramePresence = 0;
+        let actOnsetSum = 0;
+        for (let i = 0; i < nAct; i++) {
+          const k = active[i] - MIN_MIDI;
+          let fVal = frame88[k];
+          if (k < 24) {
+            const f12 = 0.70 * frame88[k + 12];
+            if (f12 > fVal) fVal = f12;
+          } else if (k < 36) {
+            const f12 = 0.48 * frame88[k + 12];
+            if (f12 > fVal) fVal = f12;
+          } else if (k >= 60) {
+            const f12 = 0.50 * frame88[k - 12];
+            if (f12 > fVal) fVal = f12;
+          }
+          actFrameSum += fVal;
+          const fp = fVal * 2.8;
+          actFramePresence += fp < 1.0 ? fp : 1.0;
+          actOnsetSum += onset88[k];
+        }
+        const nActDen = nAct > 1 ? nAct : 1;
+        const invNAct = 1 / nActDen;
+        const invSqrtAct = nAct > 1 ? 1 / Math.sqrt(nAct) : 1;
+        const sustainScore = 0.65 * (actFramePresence * invNAct) + 0.35 * (actFrameSum * invSqrtAct);
+        const explainedOnset = Math.min(1.0, actOnsetSum * invSqrtAct * 1.15);
+        const unexpectedOnset = hasAttackPeak && explainedOnset < 1.0 ? 1.0 - explainedOnset : 0;
+
+        const attackEvidence = hasAttackPeak
+          ? (2.95 * onsetScore + 1.35 * frameOnScore + 0.80 * chromaDot)
+          : (0.70 * onsetScore + 1.15 * frameOnScore + 0.75 * chromaDot);
+        emitA = Math.max(-2.6, Math.min(4.5, attackEvidence - 1.25));
+        emitS = Math.max(-2.4, Math.min(3.0, 1.65 * sustainScore + 1.10 * chromaDot - 1.60 * unexpectedOnset - 0.75));
+      }
+    }
+
+    track.emitACache[e] = emitA;
+    track.emitSCache[e] = emitS;
+    track.emitStamp[e] = stamp;
+    track.lastStepEmissionEvals++;
+  }
+
+  /** Lazily compute and cache ONLY `emitACache[e]` (skipping `emitSCache`) for viewport checks & shadow retrieval. */
+  private ensureAttackEmission(
+    track: HandTrackState,
+    e: number,
+    obs: AcousticObservation,
+    ctx: StepContext,
+  ): number {
+    const attackStamp = track.emitFrameStamp - 1;
+    if (track.emitStamp[e] >= attackStamp) return track.emitACache[e];
+
+    const ev = this.score.events[e];
+    const mode = track.mode;
+    const hasTwoHands = this.score.hasTwoHands;
+    const useRh = hasTwoHands && mode === 'rh';
+    const useLh = hasTwoHands && mode === 'lh';
+    const onset = useRh ? ev.rhOnsetPitches : useLh ? ev.lhOnsetPitches : ev.onsetPitches;
+    const active = useRh ? ev.rhActivePitches : useLh ? ev.lhActivePitches : ev.activePitches;
+    const chroma = useRh ? ev.chromaRh : useLh ? ev.chromaLh : ev.chromaBoth;
+    const { onset88, frame88, chroma12 } = obs;
+    const { isNeural, hasAttackPeak, totalExtraOnset } = ctx;
+
+    let emitA: number;
+
+    if (isNeural) {
+      if (mode !== 'both' && onset.length === 0) {
+        emitA = active.length === 0
+          ? (hasAttackPeak ? -2.9 : -2.2)
+          : (hasAttackPeak ? -2.8 : -2.0);
+      } else {
+        let chromaDot = 0;
+        for (let i = 0; i < 12; i++) chromaDot += chroma[i] * chroma12[i];
+
+        const nOn = onset.length;
+        let onHitSum = 0;
+        for (let i = 0; i < nOn; i++) {
+          const k = onset[i] - MIN_MIDI;
+          const ov = onset88[k];
+          const fv = 0.35 * frame88[k];
+          onHitSum += ov >= fv ? ov : fv;
+        }
+        const onHit = onHitSum / (nOn > 1 ? nOn : 1);
+
+        const nAct = active.length;
+        let frHitSum = 0;
+        let explainedOn = 0;
+        for (let i = 0; i < nAct; i++) {
+          const k = active[i] - MIN_MIDI;
+          const o = onset88[k];
+          frHitSum += frame88[k];
+          if (o > 0.25) explainedOn += o - 0.25;
+        }
+        const frHit = frHitSum / (nAct > 1 ? nAct : 1);
+        const unexplainedOn = Math.min(2.2, Math.max(0, totalExtraOnset - explainedOn));
+
+        emitA = hasAttackPeak
+          ? Math.max(-3.2, Math.min(5.2, 4.4 * onHit + 1.2 * frHit + 0.45 * chromaDot - 1.55 * unexplainedOn - 1.45))
+          : Math.max(-3.0, Math.min(3.0, 1.4 * onHit + 1.6 * frHit + 0.40 * chromaDot - 0.90 * unexplainedOn - 1.30));
+      }
+    } else {
+      if (mode !== 'both' && onset.length === 0) {
+        emitA = hasAttackPeak ? -2.4 : -1.8;
+      } else {
+        let chromaDot = 0;
+        for (let i = 0; i < 12; i++) chromaDot += chroma[i] * chroma12[i];
+
+        const nOn = onset.length;
+        let onsetSum = 0;
+        let onsetPresence = 0;
+        let frameOnSum = 0;
+        let frameOnPresence = 0;
+        for (let i = 0; i < nOn; i++) {
+          const k = onset[i] - MIN_MIDI;
+          let oVal = onset88[k];
+          let fVal = frame88[k];
+          if (k < 24) {
+            const o12 = 0.72 * onset88[k + 12];
+            const f12 = 0.72 * frame88[k + 12];
+            if (o12 > oVal) oVal = o12;
+            if (f12 > fVal) fVal = f12;
+          } else if (k < 36) {
+            const o12 = 0.50 * onset88[k + 12];
+            const f12 = 0.50 * frame88[k + 12];
+            if (o12 > oVal) oVal = o12;
+            if (f12 > fVal) fVal = f12;
+          } else if (k >= 60) {
+            const o12 = 0.52 * onset88[k - 12];
+            const f12 = 0.52 * frame88[k - 12];
+            if (o12 > oVal) oVal = o12;
+            if (f12 > fVal) fVal = f12;
+          }
+          onsetSum += oVal;
+          const op = oVal * 3.0;
+          onsetPresence += op < 1.0 ? op : 1.0;
+          frameOnSum += fVal;
+          const fp = fVal * 3.0;
+          frameOnPresence += fp < 1.0 ? fp : 1.0;
+        }
+
+        const nOnDen = nOn > 1 ? nOn : 1;
+        const invNOn = 1 / nOnDen;
+        const invSqrtOn = nOn > 1 ? 1 / Math.sqrt(nOn) : 1;
+        const onsetScore = 0.62 * (onsetPresence * invNOn) + 0.38 * (onsetSum * invSqrtOn);
+        const frameOnScore = 0.62 * (frameOnPresence * invNOn) + 0.38 * (frameOnSum * invSqrtOn);
+
+        const attackEvidence = hasAttackPeak
+          ? (2.95 * onsetScore + 1.35 * frameOnScore + 0.80 * chromaDot)
+          : (0.70 * onsetScore + 1.15 * frameOnScore + 0.75 * chromaDot);
+        emitA = Math.max(-2.6, Math.min(4.5, attackEvidence - 1.25));
+      }
+    }
+
+    track.emitACache[e] = emitA;
+    track.emitStamp[e] = attackStamp;
+    track.lastStepEmissionEvals++;
+    return emitA;
+  }
+
+  /** Score only the local corridor (plus single next active hand event in single-hand mode). */
+  private scoreTrackLocalEmissions(
     track: HandTrackState,
     obs: AcousticObservation,
     ctx: StepContext,
   ): number {
-    const events = this.score.events;
-    const { emitACache, emitSCache, mode } = track;
-    const hasTwoHands = this.score.hasTwoHands;
-    const useRh = hasTwoHands && mode === 'rh';
-    const useLh = hasTwoHands && mode === 'lh';
+    const mode = track.mode;
     const localLo = Math.max(0, track.currentEvent - 1);
     const localHi = Math.min(this.E - 1, track.currentEvent + 5);
     const handSilentMask = mode === 'rh' ? this.rhOnlySilentMask : mode === 'lh' ? this.lhOnlySilentMask : null;
-    const { onset88, frame88, chroma12 } = obs;
-    const { isNeural, hasAttackPeak, totalExtraOnset, totalExtraFrame } = ctx;
     const hasVp = this.hasViewport;
     const inVpScope = this.inViewportScope;
 
@@ -584,169 +1041,15 @@ export class ScoreAlignmentEngine {
     let bestLocalAttack = -3.0;
     let bestViewportAttack = -3.0;
 
-    for (let e = 0; e < this.E; e++) {
-      const ev = events[e];
-      const onset = useRh ? ev.rhOnsetPitches : useLh ? ev.lhOnsetPitches : ev.onsetPitches;
-      const active = useRh ? ev.rhActivePitches : useLh ? ev.lhActivePitches : ev.activePitches;
-      const chroma = useRh ? ev.chromaRh : useLh ? ev.chromaLh : ev.chromaBoth;
-      let emitA: number;
-      let emitS: number;
-
-      if (isNeural) {
-        if (mode !== 'both' && onset.length === 0) {
-          if (active.length === 0) {
-            emitA = hasAttackPeak ? -2.9 : -2.2;
-            emitS = Math.max(-2.6, -0.35 - 1.4 * Math.min(2.0, totalExtraOnset));
-          } else {
-            let frSum = 0;
-            let exOn = 0;
-            let exFr = 0;
-            for (let i = 0; i < active.length; i++) {
-              const k = active[i] - MIN_MIDI;
-              const o = onset88[k];
-              const f = frame88[k];
-              frSum += f;
-              if (o > 0.25) exOn += o - 0.25;
-              if (f > 0.38) exFr += f - 0.38;
-            }
-            const frHit = frSum / active.length;
-            const unOn = Math.min(2.2, Math.max(0, totalExtraOnset - exOn));
-            const unFr = Math.min(2.2, Math.max(0, totalExtraFrame - exFr));
-            emitA = hasAttackPeak ? -2.8 : -2.0;
-            emitS = Math.max(-3.0, Math.min(2.8, 2.1 * frHit - 1.8 * unOn - 0.5 * unFr - 0.85));
-          }
-        } else {
-          let chromaDot = 0;
-          for (let i = 0; i < 12; i++) chromaDot += chroma[i] * chroma12[i];
-
-          const nOn = onset.length;
-          let onHitSum = 0;
-          for (let i = 0; i < nOn; i++) {
-            const k = onset[i] - MIN_MIDI;
-            const ov = onset88[k];
-            const fv = 0.35 * frame88[k];
-            onHitSum += ov >= fv ? ov : fv;
-          }
-          const onHit = onHitSum / (nOn > 1 ? nOn : 1);
-
-          const nAct = active.length;
-          let frHitSum = 0;
-          let explainedOn = 0;
-          let explainedFr = 0;
-          for (let i = 0; i < nAct; i++) {
-            const k = active[i] - MIN_MIDI;
-            const o = onset88[k];
-            const f = frame88[k];
-            frHitSum += f;
-            if (o > 0.25) explainedOn += o - 0.25;
-            if (f > 0.38) explainedFr += f - 0.38;
-          }
-          const frHit = frHitSum / (nAct > 1 ? nAct : 1);
-          const unexplainedOn = Math.min(2.2, Math.max(0, totalExtraOnset - explainedOn));
-          const unexplainedFr = Math.min(2.2, Math.max(0, totalExtraFrame - explainedFr));
-
-          emitA = hasAttackPeak
-            ? Math.max(-3.2, Math.min(5.2, 4.4 * onHit + 1.2 * frHit + 0.45 * chromaDot - 1.55 * unexplainedOn - 1.45))
-            : Math.max(-3.0, Math.min(3.0, 1.4 * onHit + 1.6 * frHit + 0.40 * chromaDot - 0.90 * unexplainedOn - 1.30));
-          emitS = Math.max(
-            -3.0,
-            Math.min(3.2, 2.3 * frHit + 0.45 * chromaDot - 1.95 * unexplainedOn - 0.55 * unexplainedFr - 0.85),
-          );
-        }
-      } else {
-        if (mode !== 'both' && onset.length === 0) {
-          emitA = hasAttackPeak ? -2.4 : -1.8;
-          emitS = -0.6;
-        } else {
-          let chromaDot = 0;
-          for (let i = 0; i < 12; i++) chromaDot += chroma[i] * chroma12[i];
-
-          const nOn = onset.length;
-          let onsetSum = 0;
-          let onsetPresence = 0;
-          let frameOnSum = 0;
-          let frameOnPresence = 0;
-          for (let i = 0; i < nOn; i++) {
-            const k = onset[i] - MIN_MIDI;
-            let oVal = onset88[k];
-            let fVal = frame88[k];
-            if (k < 24) {
-              const o12 = 0.72 * onset88[k + 12];
-              const f12 = 0.72 * frame88[k + 12];
-              if (o12 > oVal) oVal = o12;
-              if (f12 > fVal) fVal = f12;
-            } else if (k < 36) {
-              const o12 = 0.50 * onset88[k + 12];
-              const f12 = 0.50 * frame88[k + 12];
-              if (o12 > oVal) oVal = o12;
-              if (f12 > fVal) fVal = f12;
-            } else if (k >= 60) {
-              const o12 = 0.52 * onset88[k - 12];
-              const f12 = 0.52 * frame88[k - 12];
-              if (o12 > oVal) oVal = o12;
-              if (f12 > fVal) fVal = f12;
-            }
-            onsetSum += oVal;
-            const op = oVal * 3.0;
-            onsetPresence += op < 1.0 ? op : 1.0;
-            frameOnSum += fVal;
-            const fp = fVal * 3.0;
-            frameOnPresence += fp < 1.0 ? fp : 1.0;
-          }
-
-          const nOnDen = nOn > 1 ? nOn : 1;
-          const invNOn = 1 / nOnDen;
-          const invSqrtOn = nOn > 1 ? 1 / Math.sqrt(nOn) : 1;
-          const onsetScore = 0.62 * (onsetPresence * invNOn) + 0.38 * (onsetSum * invSqrtOn);
-          const frameOnScore = 0.62 * (frameOnPresence * invNOn) + 0.38 * (frameOnSum * invSqrtOn);
-
-          const nAct = active.length;
-          let actFrameSum = 0;
-          let actFramePresence = 0;
-          let actOnsetSum = 0;
-          for (let i = 0; i < nAct; i++) {
-            const k = active[i] - MIN_MIDI;
-            let fVal = frame88[k];
-            if (k < 24) {
-              const f12 = 0.70 * frame88[k + 12];
-              if (f12 > fVal) fVal = f12;
-            } else if (k < 36) {
-              const f12 = 0.48 * frame88[k + 12];
-              if (f12 > fVal) fVal = f12;
-            } else if (k >= 60) {
-              const f12 = 0.50 * frame88[k - 12];
-              if (f12 > fVal) fVal = f12;
-            }
-            actFrameSum += fVal;
-            const fp = fVal * 2.8;
-            actFramePresence += fp < 1.0 ? fp : 1.0;
-            actOnsetSum += onset88[k];
-          }
-          const nActDen = nAct > 1 ? nAct : 1;
-          const invNAct = 1 / nActDen;
-          const invSqrtAct = nAct > 1 ? 1 / Math.sqrt(nAct) : 1;
-          const sustainScore = 0.65 * (actFramePresence * invNAct) + 0.35 * (actFrameSum * invSqrtAct);
-          const explainedOnset = Math.min(1.0, actOnsetSum * invSqrtAct * 1.15);
-          const unexpectedOnset = hasAttackPeak && explainedOnset < 1.0 ? 1.0 - explainedOnset : 0;
-
-          const attackEvidence = hasAttackPeak
-            ? (2.95 * onsetScore + 1.35 * frameOnScore + 0.80 * chromaDot)
-            : (0.70 * onsetScore + 1.15 * frameOnScore + 0.75 * chromaDot);
-          emitA = Math.max(-2.6, Math.min(4.5, attackEvidence - 1.25));
-          emitS = Math.max(-2.4, Math.min(3.0, 1.65 * sustainScore + 1.10 * chromaDot - 1.60 * unexpectedOnset - 0.75));
-        }
-      }
-
-      emitACache[e] = emitA;
-      emitSCache[e] = emitS;
-
-      const isHandEvent = !handSilentMask || handSilentMask[e] === 0;
-      if (e >= localLo && e <= localHi && isHandEvent) {
-        const q = emitA >= emitS ? emitA : emitS;
-        if (q > bestLocalEmit) bestLocalEmit = q;
-        if (emitA > bestLocalAttack) bestLocalAttack = emitA;
-      }
-      if (isHandEvent && (!hasVp || inVpScope[e] === 1)) {
+    for (let e = localLo; e <= localHi; e++) {
+      if (handSilentMask && handSilentMask[e] !== 0) continue;
+      this.ensureEmission(track, e, obs, ctx);
+      const emitA = track.emitACache[e];
+      const emitS = track.emitSCache[e];
+      const q = emitA >= emitS ? emitA : emitS;
+      if (q > bestLocalEmit) bestLocalEmit = q;
+      if (emitA > bestLocalAttack) bestLocalAttack = emitA;
+      if (!hasVp || inVpScope[e] === 1) {
         if (emitA > bestViewportAttack) bestViewportAttack = emitA;
       }
     }
@@ -756,11 +1059,15 @@ export class ScoreAlignmentEngine {
       const scanEnd = Math.min(this.E - 1, track.currentEvent + MAX_HAND_REST_BRIDGE);
       for (let e = localHi + 1; e <= scanEnd; e++) {
         if (handSilentMask[e] === 0) {
-          const ea = emitACache[e];
-          const es = emitSCache[e];
+          this.ensureEmission(track, e, obs, ctx);
+          const ea = track.emitACache[e];
+          const es = track.emitSCache[e];
           const q = ea >= es ? ea : es;
           if (q > bestLocalEmit) bestLocalEmit = q;
           if (ea > bestLocalAttack) bestLocalAttack = ea;
+          if (!hasVp || inVpScope[e] === 1) {
+            if (ea > bestViewportAttack) bestViewportAttack = ea;
+          }
           break;
         }
       }
@@ -769,6 +1076,21 @@ export class ScoreAlignmentEngine {
     track.lastLocalAttackEmit = bestLocalAttack;
     track.lastViewportAttackEmit = bestViewportAttack;
     return bestLocalEmit;
+  }
+
+  /** Populate all missing `emitACache` entries (attack-only, skipping `emitSCache`) for shadow retrieval. */
+  private populateTrackAttackEmissions(
+    track: HandTrackState,
+    obs: AcousticObservation,
+    ctx: StepContext,
+  ): void {
+    const attackStamp = track.emitFrameStamp - 1;
+    const emitStamp = track.emitStamp;
+    for (let e = 0; e < this.E; e++) {
+      if (emitStamp[e] < attackStamp) {
+        this.ensureAttackEmission(track, e, obs, ctx);
+      }
+    }
   }
 
   /** Advance one hand track's HSMM posterior and measure-level readout. */
@@ -792,11 +1114,12 @@ export class ScoreAlignmentEngine {
     const nextS = track.nextLogS;
     const emitACache = track.emitACache;
     const emitSCache = track.emitSCache;
-    nextA.fill(NEG_INF);
-    nextS.fill(NEG_INF);
+    const prevActive = track.activeEvents;
+    const prevActiveCount = track.activeCount;
 
     let globalMax = NEG_INF;
-    for (let e = 0; e < this.E; e++) {
+    for (let i = 0; i < prevActiveCount; i++) {
+      const e = prevActive[i];
       if (logA[e] > globalMax) globalMax = logA[e];
       if (logS[e] > globalMax) globalMax = logS[e];
     }
@@ -850,35 +1173,89 @@ export class ScoreAlignmentEngine {
     const activeCutoff = globalMax - 32;
     const allowInject = (localRetryOpen || jumpGateOpen) && hasAttackPeak;
     const useHandLinks = this.score.hasTwoHands && effMode !== 'both';
-    const prevHandArr = effMode === 'rh' ? this.prevRhEvent : this.prevLhEvent;
+    const nextHandArr = effMode === 'rh' ? this.nextRhEvent : this.nextLhEvent;
 
-    for (let e = 0; e < this.E; e++) {
-      const ev = events[e];
-      const inVp = !this.hasViewport || this.inViewportScope[e] === 1;
-      const curLa = logA[e];
-      const curLs = logS[e];
+    // Build exact deduplicated reachable candidate frontier into `track.nextActiveEvents`
+    const candEvents = track.nextActiveEvents;
+    const candStamp = track.candStamp;
+    track.candStampVal++;
+    if (track.candStampVal >= 0x7ffffff0) {
+      candStamp.fill(0);
+      track.candStampVal = 1;
+    }
+    const cStamp = track.candStampVal;
+    let candCount = 0;
+    const E = this.E;
+    const repOff = this.repeatToOffset;
+    const repTgt = this.repeatToTargets;
 
-      // Exact dead-state skip: if this event and all incoming transitions are below
-      // globalMax - 32 (~1e-14 in linear space, zero in Float32) and no retry/jump
-      // can inject mass here, nextA[e] and nextS[e] remain NEG_INF.
-      if (
-        curLa < activeCutoff &&
-        curLs < activeCutoff &&
-        (!allowInject || !inVp || (handSilentMask !== null && handSilentMask[e] === 1)) &&
-        ev.repeatFrom.length === 0 &&
-        (e < 1 || (logA[e - 1] < activeCutoff && logS[e - 1] < activeCutoff)) &&
-        (e < 2 || (logA[e - 2] < activeCutoff && logS[e - 2] < activeCutoff)) &&
-        (e < 3 || (logA[e - 3] < activeCutoff && logS[e - 3] < activeCutoff))
-      ) {
-        if (!useHandLinks) continue;
-        const pH = prevHandArr[e];
-        if (pH < 0) continue;
-        if (logA[pH] < activeCutoff && logS[pH] < activeCutoff) {
-          const ppH = prevHandArr[pH];
-          if (ppH < 0 || (logA[ppH] < activeCutoff && logS[ppH] < activeCutoff)) continue;
+    for (let i = 0; i < prevActiveCount; i++) {
+      const s = prevActive[i];
+      const rStart = repOff[s];
+      const rEnd = repOff[s + 1];
+      for (let r = rStart; r < rEnd; r++) {
+        const t = repTgt[r];
+        if (candStamp[t] !== cStamp) {
+          candStamp[t] = cStamp;
+          candEvents[candCount++] = t;
         }
       }
+      if (logA[s] >= activeCutoff || logS[s] >= activeCutoff) {
+        if (candStamp[s] !== cStamp) {
+          candStamp[s] = cStamp;
+          candEvents[candCount++] = s;
+        }
+        const s1 = s + 1;
+        if (s1 < E && candStamp[s1] !== cStamp) {
+          candStamp[s1] = cStamp;
+          candEvents[candCount++] = s1;
+        }
+        const s2 = s + 2;
+        if (s2 < E && candStamp[s2] !== cStamp) {
+          candStamp[s2] = cStamp;
+          candEvents[candCount++] = s2;
+        }
+        const s3 = s + 3;
+        if (s3 < E && candStamp[s3] !== cStamp) {
+          candStamp[s3] = cStamp;
+          candEvents[candCount++] = s3;
+        }
+        if (useHandLinks) {
+          const n1 = nextHandArr[s];
+          if (n1 >= 0) {
+            if (candStamp[n1] !== cStamp) {
+              candStamp[n1] = cStamp;
+              candEvents[candCount++] = n1;
+            }
+            const n2 = nextHandArr[n1];
+            if (n2 >= 0 && candStamp[n2] !== cStamp) {
+              candStamp[n2] = cStamp;
+              candEvents[candCount++] = n2;
+            }
+          }
+        }
+      }
+    }
 
+    if (allowInject) {
+      const vpEvents = this.viewportEvents;
+      const vpCount = this.viewportCount;
+      for (let i = 0; i < vpCount; i++) {
+        const e = vpEvents[i];
+        if (handSilentMask !== null && handSilentMask[e] === 1) continue;
+        if (candStamp[e] !== cStamp) {
+          candStamp[e] = cStamp;
+          candEvents[candCount++] = e;
+        }
+      }
+    }
+
+    for (let ci = 0; ci < candCount; ci++) {
+      const e = candEvents[ci];
+      const ev = events[e];
+      const inVp = !this.hasViewport || this.inViewportScope[e] === 1;
+
+      this.ensureEmission(track, e, obs, ctx);
       const emitA = emitACache[e];
       const emitS = emitSCache[e];
 
@@ -1027,29 +1404,58 @@ export class ScoreAlignmentEngine {
       else if (bestLocalEmit > 0.45) track.mismatchScore = Math.max(0.0, track.mismatchScore - 0.03 * dtScale);
     }
 
-    // Swap buffers and normalize
+    // Swap buffers & active-event lists, clear stale entries over previous active set only, and normalize
     track.logA = nextA;
     track.logS = nextS;
     track.nextLogA = logA;
     track.nextLogS = logS;
+    track.activeEvents = candEvents;
+    track.activeCount = candCount;
+    track.nextActiveEvents = prevActive;
+    track.nextActiveCount = 0;
+    for (let i = 0; i < prevActiveCount; i++) {
+      const e = prevActive[i];
+      logA[e] = NEG_INF;
+      logS[e] = NEG_INF;
+      if (candStamp[e] !== cStamp) {
+        track.dwellSec[e] = 0;
+      }
+    }
     this.normalizeTrack(track);
 
-    // Extract MAP event & update hop-invariant dwell timers
+    // Extract MAP event & update hop-invariant dwell timers over active states only
+    const activeEvs = track.activeEvents;
+    const activeCnt = track.activeCount;
     let bestEvent = track.currentEvent;
     let bestLogProb = NEG_INF;
-    for (let e = 0; e < this.E; e++) {
-      const pEv = logAddExp(track.logA[e], track.logS[e]);
-      if (pEv > bestLogProb) {
+    for (let i = 0; i < activeCnt; i++) {
+      const e = activeEvs[i];
+      const la = track.logA[e];
+      const ls = track.logS[e];
+      const pEv = logAddExp(la, ls);
+      if (pEv > bestLogProb || (pEv === bestLogProb && e < bestEvent)) {
         bestLogProb = pEv;
         bestEvent = e;
       }
-      if (track.logA[e] > track.logS[e] + 0.5) track.dwellSec[e] = 0;
+      if (la > ls + 0.5) track.dwellSec[e] = 0;
       else if (pEv > -6) track.dwellSec[e] = Math.min(10.0, track.dwellSec[e] + dt);
       else track.dwellSec[e] = 0;
     }
 
-    // Exact Bayesian measure marginalization (`barProb[tl]`)
-    track.barProb.fill(0);
+    // Exact Bayesian measure marginalization (`barProb[tl]`) — clear & scan touched bars only
+    const touchedBars = track.touchedBars;
+    for (let i = 0; i < track.touchedBarCount; i++) {
+      track.barProb[touchedBars[i]] = 0;
+    }
+    track.touchedBarCount = 0;
+    track.barTouchStampVal++;
+    if (track.barTouchStampVal >= 0x7ffffff0) {
+      track.barTouchStamp.fill(0);
+      track.barTouchStampVal = 1;
+    }
+    const barStamp = track.barTouchStampVal;
+    const barTouchStamp = track.barTouchStamp;
+
     let localMass = 0;
     const bestMeasure = events[bestEvent]?.measureNumber ?? -1;
     let sameMeasureMass = 0;
@@ -1058,21 +1464,31 @@ export class ScoreAlignmentEngine {
     const hi = Math.min(this.E - 1, bestEvent + 3);
     const curLo = Math.max(0, track.currentEvent - 3);
     const curHi = Math.min(this.E - 1, track.currentEvent + 3);
-    for (let e = 0; e < this.E; e++) {
-      const m = (track.logA[e] > -20 ? Math.exp(track.logA[e]) : 0) +
-        (track.logS[e] > -20 ? Math.exp(track.logS[e]) : 0);
+    for (let i = 0; i < activeCnt; i++) {
+      const e = activeEvs[i];
+      const la = track.logA[e];
+      const ls = track.logS[e];
+      const m = (la > -20 ? Math.exp(la) : 0) + (ls > -20 ? Math.exp(ls) : 0);
       if (m <= 0) continue;
-      track.barProb[events[e].timelineIndex] += m;
+      const tl = events[e].timelineIndex;
+      if (barTouchStamp[tl] !== barStamp) {
+        barTouchStamp[tl] = barStamp;
+        touchedBars[track.touchedBarCount++] = tl;
+      }
+      track.barProb[tl] += m;
       if (e >= lo && e <= hi) localMass += m;
       if (e >= curLo && e <= curHi) curMass += m;
       if (Math.abs(events[e].measureNumber - bestMeasure) <= 1) sameMeasureMass += m;
     }
 
-    let bestBarTl = track.displayedTimeline;
-    let bestBarProb = -1;
-    for (let tl = 0; tl <= this.maxTimelineIndex; tl++) {
-      if (track.barProb[tl] > bestBarProb) {
-        bestBarProb = track.barProb[tl];
+    const touchedCnt = track.touchedBarCount;
+    let bestBarTl = touchedCnt > 0 ? track.displayedTimeline : 0;
+    let bestBarProb = touchedCnt > 0 ? -1 : 0;
+    for (let i = 0; i < touchedCnt; i++) {
+      const tl = touchedBars[i];
+      const p = track.barProb[tl];
+      if (p > bestBarProb || (p === bestBarProb && tl < bestBarTl)) {
+        bestBarProb = p;
         bestBarTl = tl;
       }
     }
@@ -1083,8 +1499,11 @@ export class ScoreAlignmentEngine {
     let bestBarTwinProb = bestBarProb;
     if (bestBarPrinted >= 0) {
       let twinSum = 0;
-      for (const b of this.score.bars) {
-        if (Math.abs(b.measureNumber - bestBarPrinted) <= 1) twinSum += track.barProb[b.timelineIndex] ?? 0;
+      for (let i = 0; i < touchedCnt; i++) {
+        const tl = touchedBars[i];
+        if (Math.abs(this.barMeasureNumber[tl] - bestBarPrinted) <= 1) {
+          twinSum += track.barProb[tl];
+        }
       }
       bestBarTwinProb = Math.max(bestBarProb, twinSum);
     }
@@ -1106,11 +1525,21 @@ export class ScoreAlignmentEngine {
     const isRepeatFromDisp = isRepeatBackFromDisp || isRepeatSkipFromDisp;
     const prevBar = prevEv ? this.barByTimeline.get(prevEv.timelineIndex) : undefined;
     const bestBar = bestEv ? this.barByTimeline.get(bestEv.timelineIndex) : undefined;
+    let hasNearRepeatFrom = false;
+    if (bestEv) {
+      const rf = bestEv.repeatFrom;
+      for (let r = 0; r < rf.length; r++) {
+        if (Math.abs(rf[r] - prevEvent) <= 4) {
+          hasNearRepeatFrom = true;
+          break;
+        }
+      }
+    }
     const isWrittenRepeatEdge = isRepeatFromDisp || Boolean(
       prevBar && bestBar && (
         prevBar.repeatBackToBarIndex === bestBar.timelineIndex ||
         prevBar.repeatSkipToBarIndex === bestBar.timelineIndex ||
-        bestEv.repeatFrom.some(src => Math.abs(src - prevEvent) <= 4)
+        hasNearRepeatFrom
       ),
     );
     const backBarDist = prevEv && bestEv ? prevEv.timelineIndex - bestEv.timelineIndex : -999;
@@ -1315,6 +1744,45 @@ export class ScoreAlignmentEngine {
     track.lastJumpKind = jumpKind;
   }
 
+  private measureHandPresence(
+    obs: AcousticObservation,
+    winnerEvent: number,
+    hand: 'rh' | 'lh',
+    exclusiveOnly: boolean,
+    isNeural: boolean,
+    gain: number,
+    stamp: number,
+  ): number {
+    const oppStamp = hand === 'rh' ? this.localLhPitchStamp : this.localRhPitchStamp;
+    let best = 0;
+    let sawAny = false;
+    const s0 = Math.max(0, winnerEvent - 2);
+    const s1 = Math.min(this.E - 1, winnerEvent + 5);
+    const events = this.score.events;
+    for (let e = s0; e <= s1; e++) {
+      const ps = hand === 'rh' ? events[e].rhOnsetPitches : events[e].lhOnsetPitches;
+      if (ps.length === 0) continue;
+      let sum = 0;
+      let cnt = 0;
+      for (let i = 0; i < ps.length; i++) {
+        const p = ps[i];
+        if (exclusiveOnly && oppStamp[p] === stamp) continue;
+        const k = p - MIN_MIDI;
+        let v = Math.max(obs.onset88[k], 0.65 * obs.frame88[k]);
+        if (!isNeural && hand === 'lh' && k < 36 && k + 12 < 88) v = Math.max(v, 0.50 * obs.onset88[k + 12]);
+        if (!isNeural && hand === 'rh' && k >= 60 && k - 12 >= 0) v = Math.max(v, 0.50 * obs.onset88[k - 12]);
+        sum += Math.min(1, v * gain);
+        cnt++;
+      }
+      if (cnt > 0) {
+        sawAny = true;
+        const avg = sum / cnt;
+        if (avg > best) best = avg;
+      }
+    }
+    return sawAny ? best : -1;
+  }
+
   /**
    * Update parallel Bayesian hand-mode posterior (`both` / `rh` / `lh`) using BOTH
    * calibrated track likelihoods AND exclusive opposite-hand acoustic presence measured around
@@ -1327,50 +1795,39 @@ export class ScoreAlignmentEngine {
     const winner = this.activeTrack();
     const lo = Math.max(0, winner.currentEvent - 2);
     const hi = Math.min(this.E - 1, winner.currentEvent + 6);
-    const localRhPitches = new Set<number>();
-    const localLhPitches = new Set<number>();
+    this.handPitchStampVal++;
+    if (this.handPitchStampVal >= 0x7ffffff0) {
+      this.localRhPitchStamp.fill(0);
+      this.localLhPitchStamp.fill(0);
+      this.handPitchStampVal = 1;
+    }
+    const stamp = this.handPitchStampVal;
+    const rhStamp = this.localRhPitchStamp;
+    const lhStamp = this.localLhPitchStamp;
+    let hasLocalRh = false;
+    let hasLocalLh = false;
+    const events = this.score.events;
     for (let e = lo; e <= hi; e++) {
-      for (const p of this.score.events[e].rhOnsetPitches) localRhPitches.add(p);
-      for (const p of this.score.events[e].lhOnsetPitches) localLhPitches.add(p);
+      const rhP = events[e].rhOnsetPitches;
+      for (let i = 0; i < rhP.length; i++) {
+        rhStamp[rhP[i]] = stamp;
+        hasLocalRh = true;
+      }
+      const lhP = events[e].lhOnsetPitches;
+      for (let i = 0; i < lhP.length; i++) {
+        lhStamp[lhP[i]] = stamp;
+        hasLocalLh = true;
+      }
     }
 
     // Only discriminate hands when BOTH hands actually have distinct written notes nearby
-    if (localRhPitches.size > 0 && localLhPitches.size > 0) {
+    if (hasLocalRh && hasLocalLh) {
       const gain = isNeural ? 1.35 : 2.8;
       // Measure acoustic presence around the winning track's neighborhood; when `exclusiveOnly`
       // is true, ignore pitches also written in the opposite hand so overlapping clefs/octaves
       // (e.g., K.545 Bars 5-10 & 19-21 treble-clef LH) never fake the silent hand!
-      const measureHandPresence = (hand: 'rh' | 'lh', exclusiveOnly: boolean): number => {
-        const oppSet = hand === 'rh' ? localLhPitches : localRhPitches;
-        let best = 0;
-        let sawAny = false;
-        const s0 = Math.max(0, winner.currentEvent - 2);
-        const s1 = Math.min(this.E - 1, winner.currentEvent + 5);
-        for (let e = s0; e <= s1; e++) {
-          const ps = hand === 'rh' ? this.score.events[e].rhOnsetPitches : this.score.events[e].lhOnsetPitches;
-          if (!ps.length) continue;
-          let sum = 0;
-          let cnt = 0;
-          for (const p of ps) {
-            if (exclusiveOnly && oppSet.has(p)) continue;
-            const k = p - MIN_MIDI;
-            let v = Math.max(obs.onset88[k], 0.65 * obs.frame88[k]);
-            if (!isNeural && hand === 'lh' && k < 36 && k + 12 < 88) v = Math.max(v, 0.50 * obs.onset88[k + 12]);
-            if (!isNeural && hand === 'rh' && k >= 60 && k - 12 >= 0) v = Math.max(v, 0.50 * obs.onset88[k - 12]);
-            sum += Math.min(1, v * gain);
-            cnt++;
-          }
-          if (cnt > 0) {
-            sawAny = true;
-            const avg = sum / cnt;
-            if (avg > best) best = avg;
-          }
-        }
-        return sawAny ? best : -1;
-      };
-
-      const rhSeen = measureHandPresence('rh', this.activeHand === 'lh');
-      const lhSeen = measureHandPresence('lh', this.activeHand === 'rh');
+      const rhSeen = this.measureHandPresence(obs, winner.currentEvent, 'rh', this.activeHand === 'lh', isNeural, gain, stamp);
+      const lhSeen = this.measureHandPresence(obs, winner.currentEvent, 'lh', this.activeHand === 'rh', isNeural, gain, stamp);
       this.dualHandAttacks++;
       const pAlpha = (this.dualHandAttacks <= 10 ? 0.24 : 0.14) * Math.min(1.3, dtScale);
       if (rhSeen >= 0) this.rhSeenEma = this.rhSeenEma * (1 - pAlpha) + rhSeen * pAlpha;
@@ -1427,7 +1884,8 @@ export class ScoreAlignmentEngine {
       const anchorBar = this.barByTimeline.get(active.displayedTimeline);
       if (anchorBar) {
         const activePost = this.handLogPost[active.mode];
-        for (const tr of [this.trackBoth, this.trackRh, this.trackLh]) {
+        for (let i = 0; i < this.allTracksList.length; i++) {
+          const tr = this.allTracksList[i];
           if (tr === active) continue;
           const barGap = Math.abs(tr.displayedTimeline - active.displayedTimeline);
           const trLosingPost = this.handLogPost[tr.mode] < activePost - 1.0;
@@ -1487,7 +1945,10 @@ export class ScoreAlignmentEngine {
       for (let e = 0; e < this.E; e++) {
         const tl = this.score.events[e].timelineIndex;
         if (tl >= loTl && tl <= hiTl) {
-          this.inViewportScope[e] = 1;
+          if (this.inViewportScope[e] === 0) {
+            this.inViewportScope[e] = 1;
+            this.viewportEvents[this.viewportCount++] = e;
+          }
           this.inVisiblePage[e] = 1;
         }
       }
@@ -1499,9 +1960,71 @@ export class ScoreAlignmentEngine {
     this.fgMissAttackStreak = 0;
   }
 
+  /**
+   * Run Background Shadow Phrase Retriever whenever foreground is NOT smoothly locked
+   * on an in-page attack (wakes up on Null-wait, post-pause mismatch, or sustained drift).
+   * Populates off-viewport `emitACache` entries (attack-only, skipping `emitSCache`) strictly
+   * after all guard conditions pass and before `shadowRetriever.stepAttack` runs.
+   */
+  private tryShadowRetrieve(
+    obs: AcousticObservation,
+    ctx: StepContext,
+    fgStrongLocal: boolean,
+  ): FollowEstimate | null {
+    if (!ctx.hasAttackPeak || !this.hasViewport || !this.currentLayout || fgStrongLocal) return null;
+
+    if (this.handMode === 'both') {
+      this.populateTrackAttackEmissions(this.trackBoth, obs, ctx);
+      if (this.trackRh) this.populateTrackAttackEmissions(this.trackRh, obs, ctx);
+      if (this.trackLh) this.populateTrackAttackEmissions(this.trackLh, obs, ctx);
+    } else if (this.handMode === 'rh' && this.trackRh) {
+      this.populateTrackAttackEmissions(this.trackRh, obs, ctx);
+    } else if (this.handMode === 'lh' && this.trackLh) {
+      this.populateTrackAttackEmissions(this.trackLh, obs, ctx);
+    } else {
+      this.populateTrackAttackEmissions(this.trackBoth, obs, ctx);
+    }
+
+    const cur = this.activeTrack();
+    const match = this.shadowRetriever.stepAttack({
+      timeSec: obs.timeSec,
+      isNeural: ctx.isNeural,
+      layout: this.currentLayout,
+      inVisiblePage: this.inVisiblePage,
+      activeTimeline: cur.displayedTimeline,
+      activeMode: cur.mode,
+      handMode: this.handMode,
+      fgMismatchScore: cur.mismatchScore,
+      fgConfidence: cur.confidence,
+      fgMissAttackStreak: this.fgMissAttackStreak,
+      emitBoth: this.trackBoth.emitACache,
+      emitRh: this.trackRh ? this.trackRh.emitACache : null,
+      emitLh: this.trackLh ? this.trackLh.emitACache : null,
+    });
+    if (!match) return null;
+    this.commitShadowRetrieval(match, obs.timeSec);
+    return this.buildEstimate(this.activeTrack(), obs.timeSec, obs.rms, obs.tuningCents, true, true, 'phrase_reloc');
+  }
+
+  private recordStepEmissionStats(runTracks: HandTrackState[], runCount: number): void {
+    let total = 0;
+    let maxPerTrack = 0;
+    for (let i = 0; i < runCount; i++) {
+      const c = runTracks[i].lastStepEmissionEvals;
+      total += c;
+      if (c > maxPerTrack) maxPerTrack = c;
+    }
+    this.lastStepTotalEmissionEvals = total;
+    this.lastStepMaxTrackEmissionEvals = maxPerTrack;
+    this.lastStepTrackCount = runCount;
+  }
+
   /** Process one real-time acoustic frame (23.22 ms neural hop or 11.61 ms DSP hop). */
   stepAudio(obs: AcousticObservation): FollowEstimate {
     if (this.E === 0) {
+      this.lastStepTotalEmissionEvals = 0;
+      this.lastStepMaxTrackEmissionEvals = 0;
+      this.lastStepTrackCount = 0;
       return this.emptyEstimate(obs.timeSec, obs.rms, obs.tuningCents);
     }
 
@@ -1514,7 +2037,8 @@ export class ScoreAlignmentEngine {
       const prevSilent = this.silentSec;
       this.silentSec += dt;
       const pauseThresh = Math.max(0.32, Math.min(0.75, this.score.medianIoi * 1.65));
-      for (const tr of this.allTracks()) {
+      for (let i = 0; i < this.allTracksList.length; i++) {
+        const tr = this.allTracksList[i];
         if (this.silentSec >= pauseThresh) tr.postPauseSec = 2.4;
         if (prevSilent < 1.8 && this.silentSec >= 1.8) {
           tr.mismatchScore = Math.max(tr.mismatchScore, 0.35);
@@ -1526,6 +2050,9 @@ export class ScoreAlignmentEngine {
       if (this.silentSec >= 3.5) {
         this.shadowRetriever.reset(true);
       }
+      this.lastStepTotalEmissionEvals = 0;
+      this.lastStepMaxTrackEmissionEvals = 0;
+      this.lastStepTrackCount = 0;
       return this.buildEstimate(this.activeTrack(), obs.timeSec, obs.rms, obs.tuningCents, false, false, 'none');
     }
 
@@ -1533,7 +2060,9 @@ export class ScoreAlignmentEngine {
     this.activeSec += dt;
     if (!this.started) {
       this.started = true;
-      for (const tr of this.allTracks()) tr.lastAnchorTime = obs.timeSec;
+      for (let i = 0; i < this.allTracksList.length; i++) {
+        this.allTracksList[i].lastAnchorTime = obs.timeSec;
+      }
     }
 
     const dtScale = Math.max(0.35, Math.min(1.5, dt / 0.02322));
@@ -1556,32 +2085,43 @@ export class ScoreAlignmentEngine {
       }
     }
 
-    const ctx: StepContext = {
-      dt,
-      dtScale,
-      logDtScale,
-      emitAScale,
-      isNeural,
-      hasAttackPeak,
-      totalExtraOnset,
-      totalExtraFrame,
-    };
+    const ctx = this.stepCtx;
+    ctx.dt = dt;
+    ctx.dtScale = dtScale;
+    ctx.logDtScale = logDtScale;
+    ctx.emitAScale = emitAScale;
+    ctx.isNeural = isNeural;
+    ctx.hasAttackPeak = hasAttackPeak;
+    ctx.totalExtraOnset = totalExtraOnset;
+    ctx.totalExtraFrame = totalExtraFrame;
 
-    const runTracks: HandTrackState[] =
-      this.score.hasTwoHands && this.handMode === 'both' && this.trackRh && this.trackLh
-        ? [this.trackBoth, this.trackRh, this.trackLh]
-        : [this.activeTrack()];
+    let runTracks: HandTrackState[];
+    let runCount: number;
+    if (this.score.hasTwoHands && this.handMode === 'both' && this.trackRh && this.trackLh) {
+      runTracks = this.allTracksList;
+      runCount = 3;
+    } else {
+      this.runTracksBuf[0] = this.activeTrack();
+      runTracks = this.runTracksBuf;
+      runCount = 1;
+    }
 
-    // Score emissions across active tracks first so Null-state rejection AND Shadow Phrase Retriever
-    // share the exact same precomputed attack emissions with zero duplicate acoustic scoring!
+    // Score only local corridors first; lazily evaluate viewport attack emissions ONLY when
+    // `isNeural && hasAttackPeak` and no local corridor event already exceeds the 0.25 gate.
     let bestLocal0 = -3.0;
     let bestLocal1 = -3.0;
     let bestLocal2 = -3.0;
     let bestOverallVpAttack = -3.0;
-    for (let i = 0; i < runTracks.length; i++) {
+    for (let i = 0; i < runCount; i++) {
       const tr = runTracks[i];
+      tr.lastStepEmissionEvals = 0;
+      tr.emitFrameStamp += 2;
+      if (tr.emitFrameStamp >= 0x7ffffff0) {
+        tr.emitStamp.fill(0);
+        tr.emitFrameStamp = 2;
+      }
       if (tr.postPauseSec > 0) tr.postPauseSec = Math.max(0, tr.postPauseSec - dt);
-      const localEmit = this.scoreTrackEmissions(tr, obs, ctx);
+      const localEmit = this.scoreTrackLocalEmissions(tr, obs, ctx);
       if (i === 0) bestLocal0 = localEmit;
       else if (i === 1) bestLocal1 = localEmit;
       else bestLocal2 = localEmit;
@@ -1590,30 +2130,25 @@ export class ScoreAlignmentEngine {
       }
     }
 
-    // Helper: run Background Shadow Phrase Retriever whenever foreground is NOT smoothly locked
-    // on an in-page attack (wakes up on Null-wait, post-pause mismatch, or sustained drift).
-    const tryShadowRetrieve = (fgStrongLocal: boolean): FollowEstimate | null => {
-      if (!hasAttackPeak || !this.hasViewport || !this.currentLayout || fgStrongLocal) return null;
-      const cur = this.activeTrack();
-      const match = this.shadowRetriever.stepAttack({
-        timeSec: obs.timeSec,
-        isNeural,
-        layout: this.currentLayout,
-        inVisiblePage: this.inVisiblePage,
-        activeTimeline: cur.displayedTimeline,
-        activeMode: cur.mode,
-        handMode: this.handMode,
-        fgMismatchScore: cur.mismatchScore,
-        fgConfidence: cur.confidence,
-        fgMissAttackStreak: this.fgMissAttackStreak,
-        emitBoth: this.trackBoth.emitACache,
-        emitRh: this.trackRh ? this.trackRh.emitACache : null,
-        emitLh: this.trackLh ? this.trackLh.emitACache : null,
-      });
-      if (!match) return null;
-      this.commitShadowRetrieval(match, obs.timeSec);
-      return this.buildEstimate(this.activeTrack(), obs.timeSec, obs.rms, obs.tuningCents, true, true, 'phrase_reloc');
-    };
+    if (isNeural && hasAttackPeak && bestOverallVpAttack < 0.25) {
+      const vpEvents = this.viewportEvents;
+      const vpCount = this.viewportCount;
+      for (let i = 0; i < runCount && bestOverallVpAttack < 0.25; i++) {
+        const tr = runTracks[i];
+        const handSilentMask =
+          tr.mode === 'rh' ? this.rhOnlySilentMask : tr.mode === 'lh' ? this.lhOnlySilentMask : null;
+        for (let vi = 0; vi < vpCount; vi++) {
+          const e = vpEvents[vi];
+          if (handSilentMask !== null && handSilentMask[e] !== 0) continue;
+          const ea = this.ensureAttackEmission(tr, e, obs, ctx);
+          if (ea > tr.lastViewportAttackEmit) tr.lastViewportAttackEmit = ea;
+          if (ea > bestOverallVpAttack) {
+            bestOverallVpAttack = ea;
+            if (bestOverallVpAttack >= 0.25) break;
+          }
+        }
+      }
+    }
 
     const activeBefore = this.activeTrack();
     const prevActiveEvent = activeBefore.currentEvent;
@@ -1632,23 +2167,25 @@ export class ScoreAlignmentEngine {
         this.fgMissAttackStreak++;
         this.fgLastMissClusterTime = obs.timeSec;
       }
-      for (const tr of runTracks) {
+      for (let i = 0; i < runCount; i++) {
+        const tr = runTracks[i];
         tr.mismatchScore = Math.min(1.0, tr.mismatchScore + 0.14 * dtScale);
         tr.confidence = Math.max(0.24, tr.confidence * 0.94);
         tr.lastRelocalized = false;
         tr.lastJumpKind = 'none';
       }
-      const shadowEst = tryShadowRetrieve(false);
+      const shadowEst = this.tryShadowRetrieve(obs, ctx, false);
+      this.recordStepEmissionStats(runTracks, runCount);
       if (shadowEst) return shadowEst;
       return this.buildEstimate(this.activeTrack(), obs.timeSec, obs.rms, obs.tuningCents, true, false, 'none');
     }
 
-    for (let i = 0; i < runTracks.length; i++) {
+    for (let i = 0; i < runCount; i++) {
       const localEmit = i === 0 ? bestLocal0 : i === 1 ? bestLocal1 : bestLocal2;
       this.advanceTrack(runTracks[i], obs, ctx, localEmit);
     }
 
-    if (hasAttackPeak && runTracks.length === 3) {
+    if (hasAttackPeak && runCount === 3) {
       this.updateParallelHandSelection(obs, dtScale, isNeural);
     }
 
@@ -1698,10 +2235,14 @@ export class ScoreAlignmentEngine {
       this.fgMissAttackStreak = 0;
       this.fgLastTrackedEvent = winner.currentEvent;
     } else if (hasAttackPeak && !fgCruising) {
-      const shadowEst = tryShadowRetrieve(false);
-      if (shadowEst) return shadowEst;
+      const shadowEst = this.tryShadowRetrieve(obs, ctx, false);
+      if (shadowEst) {
+        this.recordStepEmissionStats(runTracks, runCount);
+        return shadowEst;
+      }
     }
 
+    this.recordStepEmissionStats(runTracks, runCount);
     return this.buildEstimate(
       winner,
       obs.timeSec,
