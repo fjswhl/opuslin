@@ -1470,6 +1470,37 @@ function buildLoopedFilmTable(
   return out;
 }
 
+export interface ChunkedGpuPacingV9 {
+  gentle: boolean;
+  runBatch: number;
+  isSubLayer: boolean;
+  encStep: number;
+  flowStep: number;
+  criticStep: number;
+  breatherMs: number;
+  fuseCombineAndCritic: boolean;
+}
+
+export function getChunkedGpuPacingV9(opts: {
+  isBg: boolean;
+  isStreamingAfterStart: boolean;
+  maxBatch: number;
+  gpuPaceTier: 0 | 1 | 2;
+}): ChunkedGpuPacingV9 {
+  const { isBg, isStreamingAfterStart, maxBatch, gpuPaceTier } = opts;
+  const gentle = isBg || isStreamingAfterStart;
+  return {
+    gentle,
+    runBatch: gentle ? 1 : maxBatch,
+    isSubLayer: gentle && gpuPaceTier >= 2,
+    encStep: !gentle ? 4 : gpuPaceTier === 0 ? 2 : 1,
+    flowStep: !gentle ? 4 : gpuPaceTier === 0 ? 2 : 1,
+    criticStep: !gentle ? 6 : gpuPaceTier === 0 ? 2 : 1,
+    breatherMs: isBg ? 10 : !isStreamingAfterStart ? 0 : gpuPaceTier === 0 ? 0 : 4,
+    fuseCombineAndCritic: !gentle,
+  };
+}
+
 export class RubatoWebGpuEngineV9 {
   private device: GPUDevice;
   private cfg: Orv9Header['config'];
@@ -2995,23 +3026,25 @@ export class RubatoWebGpuEngineV9 {
 
       if (shouldChunkGpu) {
         // Same proven 3-tier self-calibrating GPU pacing from v7 (zero UI/cursor jank on 165fps desktop & iPad!)
-        const gentle = isBg || isStreamingAfterStart;
-        const runBatch = this.tightGpu || gentle ? 1 : maxBatch;
+        const getPacing = () =>
+          getChunkedGpuPacingV9({
+            isBg,
+            isStreamingAfterStart,
+            maxBatch,
+            gpuPaceTier: this.gpuPaceTier,
+          });
+        const { gentle, runBatch, fuseCombineAndCritic } = getPacing();
         const attnHeadChunk = L > 512 ? 3 : 6;
         const mTilesTotal = Math.ceil(L / 64);
         const mTileChunk = L > 512 ? Math.ceil(mTilesTotal / 2) : mTilesTotal;
         let sliceIdx = 0;
         let slowStreak = 0;
 
-        const isSubLayer = () => gentle && this.gpuPaceTier >= 2;
-        const curEncStep = () => (!gentle && !this.tightGpu ? 4 : this.gpuPaceTier === 0 ? 2 : 1);
-        const curFlowStep = () => (!gentle && !this.tightGpu ? 4 : this.gpuPaceTier === 0 ? 2 : 1);
-        const curCriticStep = () => (!gentle && !this.tightGpu ? 6 : this.gpuPaceTier === 0 ? 2 : 1);
-        const curBreatherMs = () => {
-          if (isBg) return 10;
-          if (!isStreamingAfterStart) return this.tightGpu ? 2 : 0;
-          return this.gpuPaceTier === 0 ? 0 : 4;
-        };
+        const isSubLayer = () => getPacing().isSubLayer;
+        const curEncStep = () => getPacing().encStep;
+        const curFlowStep = () => getPacing().flowStep;
+        const curCriticStep = () => getPacing().criticStep;
+        const curBreatherMs = () => getPacing().breatherMs;
 
         const runSlice = async (encode: (pass: GPUComputePassEncoder) => void): Promise<number> => {
           const gpuMs = await this.submitGpuSlice(encode, curBreatherMs(), shouldAbort, gentle);
@@ -3211,20 +3244,29 @@ export class RubatoWebGpuEngineV9 {
               }
             }
           }
-          await runSlice((pass) => {
-            this.dispUtil(pass, chunkB * xtLen, 8, L, activeMuOff, OFF_MU_S0, xtBase, yBase, useCfg ? 1 : 0, priorCfg, chunkB);
-          });
-          if (winBestOf > 1 && this.cfg.has_critic) {
-            const cPlan = this.buildCriticLayerPlan();
-            await runSlice((pass) => this.encodeCriticStem(pass, L, chunkB, yBase));
-            for (let i = 0; i < cPlan.length; ) {
-              const endLayer = Math.min(cPlan.length, i + curCriticStep());
-              const isLast = endLayer === cPlan.length;
-              await runSlice((pass) => {
-                for (let l = i; l < endLayer; l++) this.encodeCriticPlanStep(pass, L, chunkB, cPlan[l]);
-                if (isLast) this.encodeCriticHead(pass, L, chunkB, bOff);
-              });
-              i = endLayer;
+          if (fuseCombineAndCritic) {
+            await runSlice((pass) => {
+              this.dispUtil(pass, chunkB * xtLen, 8, L, activeMuOff, OFF_MU_S0, xtBase, yBase, useCfg ? 1 : 0, priorCfg, chunkB);
+              if (winBestOf > 1 && this.cfg.has_critic) {
+                this.encodeCriticPass(pass, L, chunkB, yBase, bOff);
+              }
+            });
+          } else {
+            await runSlice((pass) => {
+              this.dispUtil(pass, chunkB * xtLen, 8, L, activeMuOff, OFF_MU_S0, xtBase, yBase, useCfg ? 1 : 0, priorCfg, chunkB);
+            });
+            if (winBestOf > 1 && this.cfg.has_critic) {
+              const cPlan = this.buildCriticLayerPlan();
+              await runSlice((pass) => this.encodeCriticStem(pass, L, chunkB, yBase));
+              for (let i = 0; i < cPlan.length; ) {
+                const endLayer = Math.min(cPlan.length, i + curCriticStep());
+                const isLast = endLayer === cPlan.length;
+                await runSlice((pass) => {
+                  for (let l = i; l < endLayer; l++) this.encodeCriticPlanStep(pass, L, chunkB, cPlan[l]);
+                  if (isLast) this.encodeCriticHead(pass, L, chunkB, bOff);
+                });
+                i = endLayer;
+              }
             }
           }
         }
