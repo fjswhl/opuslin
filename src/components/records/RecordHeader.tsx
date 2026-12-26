@@ -28,6 +28,7 @@ type Props = {
   detail: boolean;
   query: string;
   setQuery: (text: string) => void;
+  submitSearch?: (text: string) => void;
   resetSearch: () => void;
   importScore: () => void;
   pipelineBusy: boolean;
@@ -40,6 +41,7 @@ export function RecordHeader({
   detail,
   query,
   setQuery,
+  submitSearch,
   resetSearch,
   importScore,
   pipelineBusy,
@@ -50,12 +52,16 @@ export function RecordHeader({
   const singleKeyShortcutsEnabled = useSingleKeyShortcutsEnabled();
   const catalogue = page === 'browse' || page === 'works' || page === 'albums' || page === 'composers' || page === 'playlists';
   const canSearch = page === 'library' || page === 'records' || catalogue;
-  const searchLabel = page === 'composers' ? t('搜索作曲家') :
+  const compact = detail || !canSearch;
+  const liveFilter = !compact && page !== 'library';
+  const searchLabel = !detail && page === 'composers' ? t('搜索作曲家') :
     page === 'playlists' ? t('搜索播放列表、曲名或作曲家') :
-    page === 'browse' || page === 'library' ? t('搜索曲名、作曲家或作品编号') :
-    page === 'albums' ? t('搜索作品集、作曲家或曲名') : t('搜索曲名、作曲家');
+    !detail && page === 'albums' ? t('搜索作品集、作曲家或曲名') :
+    !detail && page === 'records' ? t('搜索曲名、作曲家') : t('搜索曲名、作曲家或作品编号');
   const [searching, setSearching] = useState(false);
-  const searchOpen = searching || (!detail && (catalogue || !!query));
+  const [draft, setDraft] = useState(query);
+  const composingRef = useRef(false);
+  const searchOpen = searching || (!compact && (catalogue || !!draft || !!query));
   const [menuOpen, setMenuOpen] = useState(false);
   const [toolsOpen, setToolsOpen] = useState(false);
   const searchRef = useRef<HTMLInputElement>(null);
@@ -102,9 +108,17 @@ export function RecordHeader({
     setToolsOpen(false);
     setSearching(false);
   }, [page, detail]);
+  useEffect(() => {
+    setDraft(query);
+  }, [query, page, detail]);
 
   return (
-    <header className="record-header" data-browse={!detail && canSearch} data-detail={detail}>
+    <header
+      className="record-header"
+      data-browse={!compact}
+      data-detail={detail}
+      data-compact-search={compact || undefined}
+    >
       <a
         className="wordmark"
         href="/"
@@ -172,7 +186,7 @@ export function RecordHeader({
         </Popover.Root>
       </nav>
       <div className="header-tools">
-        {canSearch && (!catalogue || detail) && (
+        {(compact || !catalogue) && (
           <Button
             className="search-toggle"
             aria-expanded={searchOpen}
@@ -180,10 +194,15 @@ export function RecordHeader({
             size="icon"
             variant="ghost"
             onClick={() => {
-              setSearching(!searchOpen);
-              if (searchOpen && !detail) setQuery('');
-              else if (searchOpen) searchRef.current?.blur();
-              else requestAnimationFrame(() => searchRef.current?.focus());
+              const nextOpen = !searchOpen;
+              setSearching(nextOpen);
+              if (!nextOpen) {
+                if (liveFilter) setQuery('');
+                setDraft(liveFilter ? '' : query);
+                searchRef.current?.blur();
+              } else {
+                requestAnimationFrame(() => searchRef.current?.focus());
+              }
             }}
           >
             {searchOpen ? t('取消') : <Search />}
@@ -275,49 +294,86 @@ export function RecordHeader({
           </Popover.Portal>
         </Popover.Root>
       </div>
-      {canSearch && (
-        <div className={'record-search' + (searchOpen ? ' is-open' : '')}>
-          <Search />
-          <Input
-            ref={searchRef}
-            value={query}
-            maxLength={100}
-            placeholder={searchLabel}
-            aria-label={searchLabel}
-            onChange={(e) => setQuery(e.target.value)}
-            onKeyDown={(e) => {
-              if (e.key === 'Escape') {
-                setQuery('');
-                setSearching(false);
-              }
-            }}
-          />
-          {query ? (
+      <form
+        className={'record-search' + (searchOpen ? ' is-open' : '')}
+        role="search"
+        onSubmit={(e) => {
+          e.preventDefault();
+          if (composingRef.current) return;
+          const trimmed = draft.trim();
+          if (submitSearch) submitSearch(trimmed);
+          else setQuery(trimmed);
+          if (compact && trimmed) setSearching(false);
+        }}
+      >
+        <Search aria-hidden="true" />
+        <Input
+          ref={searchRef}
+          name="q"
+          value={draft}
+          maxLength={100}
+          placeholder={searchLabel}
+          aria-label={searchLabel}
+          onCompositionStart={() => {
+            composingRef.current = true;
+          }}
+          onCompositionEnd={(e) => {
+            composingRef.current = false;
+            const next = e.currentTarget.value;
+            setDraft(next);
+            if (liveFilter) setQuery(next);
+          }}
+          onChange={(e) => {
+            const next = e.target.value;
+            setDraft(next);
+            if (liveFilter && !composingRef.current && !(e.nativeEvent as InputEvent | undefined)?.isComposing) {
+              setQuery(next);
+            }
+          }}
+          onKeyDown={(e) => {
+            if (e.key === 'Enter' && (composingRef.current || e.nativeEvent.isComposing || e.keyCode === 229)) {
+              e.preventDefault();
+              return;
+            }
+            if (e.key === 'Escape') {
+              setDraft('');
+              if (liveFilter) setQuery('');
+              setSearching(false);
+            }
+          }}
+        />
+        {draft ? (
+          <div className="record-search-actions">
             <Button
+              type="button"
               variant="ghost"
               size="icon"
               aria-label={t('清除搜索')}
               onClick={() => {
-                setQuery('');
+                setDraft('');
+                if (liveFilter) setQuery('');
                 searchRef.current?.focus();
               }}
             >
               <X />
             </Button>
-          ) : (
-            <Button
-              asChild
-              variant="ghost"
-              size="icon"
-              className="search-identify"
-            >
-              <a href="/identify" aria-label={t('听音识曲')} title={t('听音识曲')}>
-                <Mic />
-              </a>
+            <Button type="submit" size="sm" className="search-submit">
+              {t('搜索')}
             </Button>
-          )}
-        </div>
-      )}
+          </div>
+        ) : (
+          <Button
+            asChild
+            variant="ghost"
+            size="icon"
+            className="search-identify"
+          >
+            <a href="/identify" aria-label={t('听音识曲')} title={t('听音识曲')}>
+              <Mic />
+            </a>
+          </Button>
+        )}
+      </form>
     </header>
   );
 }

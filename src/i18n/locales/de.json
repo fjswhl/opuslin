@@ -1606,5 +1606,7 @@
   "重置视角": "Ansicht zurücksetzen",
   "琴槌击弦": "Hammeranschlag",
   "泛音共振": "Obertonresonanz",
-  "点击或滑过琴弦与琴键发声；拖拽空白处旋转视角，滚轮缩放": "Saiten oder Tasten zum Spielen berühren; Hintergrund ziehen zum Drehen, Scrollen zum Zoomen"
+  "点击或滑过琴弦与琴键发声；拖拽空白处旋转视角，滚轮缩放": "Saiten oder Tasten zum Spielen berühren; Hintergrund ziehen zum Drehen, Scrollen zum Zoomen",
+  "搜索": "Suchen",
+  "“{0}”的搜索结果": "Suchergebnisse für „{0}“"
 }

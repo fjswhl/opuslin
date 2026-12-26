@@ -1,6 +1,6 @@
 import { useDeferredValue, useEffect, useMemo, type CSSProperties, type ReactNode } from 'react';
 import { trackCatalogFilter, trackCatalogSearched } from '../../lib/analytics';
-import { AlertCircle, ArrowUpRight, BookOpen, ChevronRight, Headphones, LoaderCircle, Pause, Play, Shuffle } from 'lucide-react';
+import { AlertCircle, ArrowUpRight, BookOpen, ChevronRight, Headphones, LoaderCircle, Pause, Play, Shuffle, X } from 'lucide-react';
 import { isChineseLocale, t, useLocale, type MessageKey } from '../../i18n';
 import { localizeCatalogText } from '../../../catalog/composerLocales';
 import { buildOrderedPlaylist, buildShuffledPlaylist } from '../../engine/playlist';
@@ -35,6 +35,7 @@ import './browse.css';
 interface Props {
   pathname: string;
   search: string;
+  clearSearch?: () => void;
   openScore: OpenScore;
 }
 
@@ -332,7 +333,7 @@ function Home({data, openScore}: {data: Catalogue; openScore: OpenScore}) {
   </div>;
 }
 
-function SearchResults({data, search, openScore}: {data: Catalogue; search: string; openScore: OpenScore}) {
+function SearchResults({data, search, clearSearch, openScore}: {data: Catalogue; search: string; clearSearch?: () => void; openScore: OpenScore}) {
   const locale = useLocale();
   const chinese = isChineseLocale(locale);
   const deferredSearch = useDeferredValue(search);
@@ -350,14 +351,41 @@ function SearchResults({data, search, openScore}: {data: Catalogue; search: stri
   const missing = !results.length && !series.length ? result?.rows.filter(w => !w.scores.length).slice(0,5) : undefined;
   const limit = view.search === search ? view.count : 24;
   return <section onClickCapture={remember} className="browse-results" data-query={search} aria-busy={!result}>
-    <Heading>{t('搜索结果')}</Heading>
-    {composers.length > 0 && <div className="browse-people">
-      {composers.map(c => <Button key={c} asChild variant="secondary">
-        <a href={composerHref(c)}>{composerName(c)}<ChevronRight aria-hidden/></a>
-      </Button>)}
-    </div>}
-    {!!series.length && <div className="browse-rows browse-grid">{series.map(album =>
-      <AlbumRow key={album.id} album={album} openScore={openScore}/>)}</div>}
+    <header className="browse-hero">
+      <div>
+        <div className="kicker"><i className="press-dot"/>OPUSLIN<span/>SEARCH</div>
+        <h1>{t('“{0}”的搜索结果', search)}</h1>
+        {result && !result.error && (
+          <p>{t(
+            '{0} 首可听 · {1} 个作品集 · {2} 位作曲家',
+            results.length.toLocaleString(locale),
+            series.length.toLocaleString(locale),
+            composers.length.toLocaleString(locale),
+          )}</p>
+        )}
+      </div>
+      {clearSearch && (
+        <div className="browse-hero-actions">
+          <Button variant="outline" className="rounded-full" onClick={clearSearch}>
+            <X aria-hidden/>
+            {t('清除搜索')}
+          </Button>
+        </div>
+      )}
+    </header>
+    {composers.length > 0 && <section>
+      <Heading>{chinese ? t('作曲家') : t('作曲家目录')}</Heading>
+      <div className="browse-people">
+        {composers.map(c => <Button key={c} asChild variant="secondary">
+          <a href={composerHref(c)}>{composerName(c)}<ChevronRight aria-hidden/></a>
+        </Button>)}
+      </div>
+    </section>}
+    {!!series.length && <section>
+      <Heading>{t('作品集')}</Heading>
+      <div className="browse-rows browse-grid">{series.map(album =>
+        <AlbumRow key={album.id} album={album} openScore={openScore}/>)}</div>
+    </section>}
     {!result && <p role="status">{t('正在查找作品…')}</p>}
     {result?.error && <p role="alert">{t('作品目录加载失败。')} <Button variant="outline" onClick={restart}>{t('重试')}</Button></p>}
     {result && !results.length && !series.length && <p className="set-notice" role="status">{t('暂无匹配的可听曲目')}</p>}
@@ -369,10 +397,13 @@ function SearchResults({data, search, openScore}: {data: Catalogue; search: stri
         </span></span><ChevronRight size={18} aria-hidden/>
       </a>)}
     </section>}
-    <div className="browse-rows browse-grid">
-      {results.slice(0,limit).map(p => <PieceRow key={p.id} piece={p} openScore={openScore}/>)}
-    </div>
-    {results.length > limit && <Button variant="outline" onClick={() => setView({search, count:limit+24})}>{t('加载更多')}</Button>}
+    {!!results.length && <section>
+      <Heading>{t('曲目列表')}</Heading>
+      <div className="browse-rows browse-grid">
+        {results.slice(0,limit).map(p => <PieceRow key={p.id} piece={p} openScore={openScore}/>)}
+      </div>
+      {results.length > limit && <Button variant="outline" onClick={() => setView({search, count:limit+24})}>{t('加载更多')}</Button>}
+    </section>}
     <Tools/>
   </section>;
 }
@@ -538,7 +569,7 @@ function Browser({data, pathname, openScore}: {data: Catalogue; pathname: string
   </div>;
 }
 
-export default function Browse({pathname, search, openScore}: Props) {
+export default function Browse({pathname, search, clearSearch, openScore}: Props) {
   const locale = useLocale();
   const {index, failed, retry} = useAlbumIndex();
   const data = useMemo(() => index && piecesFor(index, locale), [index, locale]);
@@ -546,7 +577,7 @@ export default function Browse({pathname, search, openScore}: Props) {
     <Button variant="outline" onClick={retry}>{t('重试')}</Button></div>;
   if (!data) return <p role="status" className="set-notice" aria-busy="true">{t('正在打开曲库…')}</p>;
   return <section className="set-browser browse" aria-label={t('曲库')}>
-    {search ? <SearchResults data={data} search={search} openScore={openScore}/> :
+    {search ? <SearchResults data={data} search={search} clearSearch={clearSearch} openScore={openScore}/> :
       <Browser data={data} pathname={pathname} openScore={openScore}/>}
   </section>;
 }

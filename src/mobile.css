@@ -37,8 +37,6 @@
   .record-header[data-browse=true] .record-search { grid-area:search; margin:14px 0 0; width:100%; }
   .record-header[data-detail=true] nav { display:none; }
   .record-header .record-search { margin-bottom:8px; }
-  .record-header .record-search input { padding-inline:40px 45px; }
-  .record-header .record-search [data-slot=button] { width:44px; height:44px; right:0; }
   .record-menu { max-width:calc(100% - 28px); max-height:min(80dvh,var(--radix-popover-content-available-height)); overflow:auto; }
   .record-menu nav > a, .record-menu nav [data-slot=button] { min-height:44px; }
   .record-header:not([data-browse=true]) nav a { min-height:44px; font-size:13px; }
