@@ -191,6 +191,32 @@
       "packaged": true,
       "bars": 144,
       "sha256": "836060343da5f450be37c321e1f9510e877651fd31eb7ca9c7c6bbc2f1b1553d"
+    },
+    {
+      "id": "pdmx_6401484",
+      "composer": "Liszt",
+      "name": "Hungarian Rhapsody No.2",
+      "collection": "匈牙利狂想曲 · S. 244",
+      "file": "pdmx/6401484.mxl",
+      "scoreType": "MusicXML",
+      "subtitle": "匈牙利狂想曲 · S. 244",
+      "art": "romantic",
+      "sourceUrl": "https://musescore.com/user/35366144/scores/6401484",
+      "edition": "PDMX · Zenodo 15571083",
+      "uploader": "s25130",
+      "transcriber": "Opuslin",
+      "license": "CC0 1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "sourceName": "PDMX",
+      "sourceArchiveMember": "mxl/9/16/QmRDiPbmHpQJNHdgLisEBKmJ3hwmarwMkeDe2bUhajSGtM.mxl",
+      "sourceSha256": "0daa05178063a6c49360bfcd94d68609a8ecc5a3ddb5d9fe9cf865a4e289f060",
+      "sourceLicense": "CC0 1.0",
+      "sourceLicenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "firstPublished": "1851",
+      "changes": "Stripped display-step/display-octave from 78 hidden rests (octaves -1..42), hid 5 off-page dragged rests (mm. 1, X2, 8, 11), and reset m. 379 B0 rest to default staff position; converted 42 machine metronome directions and 69 repeated/dragged playback tempo words to bare <sound tempo> elements (preserving exact 6,861 notes, 512.57s timing, pitchHash, and eventHash); removed 14 stray '.' placeholder words and m. 163 debug text 'HERE@#@#@#'; merged m. 9 'Lassan' into 'Lassan — Andante Mesto' and fixed m. 421 typo 'più rienuto' -> 'più ritenuto'; moved m. 6 cross-voice <wedge type='stop'> to tick 960 after its diminuendo start; consolidated overlapping/unclosed mm. 382–450 octave-shift spanners (#1..#4) into clean single-layer #1 spans and removed 3 orphaned m. 450 stops; clamped extreme MuseScore staff/system/mark layout distances.",
+      "packaged": true,
+      "bars": 463,
+      "sha256": "6f2fe56817d3c482cdea8e8fbb6b07773b1d22b03499e1f4f99f241680708ad7"
     }
   ]
 }
