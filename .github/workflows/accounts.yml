@@ -65,3 +65,5 @@ jobs:
             artifacts/static-delivery.json
             artifacts/catalog.json
             artifacts/catalog-collections.json
+            test-results/worker.log
+            test-results/catalog-import.log
