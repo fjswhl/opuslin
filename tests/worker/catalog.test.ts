@@ -3,6 +3,7 @@ import { join } from 'node:path';
 import { performance } from 'node:perf_hooks';
 import { gzipSync } from 'node:zlib';
 import { beforeEach, describe, expect, it } from 'vitest';
+import { CURATED_PLAYLISTS } from '../../catalog/curatedPlaylists';
 import { computeScoreFacets, computeScoreSearchText } from '../../catalog/discoveryIndex.mjs';
 import { goals, scoreFilter, type Row } from '../../catalog/filterScores';
 import { dimensions, type Selections } from '../../catalog/discovery';
@@ -340,7 +341,14 @@ describe('worker/catalog & discovery (SQLite D1 + R2 integration)', () => {
     const env = { CATALOG: catalogDb, BIG_FILES: bigFiles };
     const ctx = createExecutionContext();
 
-    // 1. Seeded D1 list returns all 16 published playlists with live category counts and 5m edge cache
+    // 1. Seeded D1 list returns all 32 published playlists with live category counts and 5m edge cache
+    const expectedTotal = CURATED_PLAYLISTS.length;
+    const expectedFeatured = CURATED_PLAYLISTS.filter((p) => p.featured).length;
+    const expectedMood = CURATED_PLAYLISTS.filter((p) => p.category === 'mood').length;
+    expect(expectedTotal).toBe(32);
+    expect(expectedFeatured).toBe(6);
+    expect(expectedMood).toBe(8);
+
     const listResp = await catalogApi(
       new Request('https://opuslin.uk/api/catalog/playlists'),
       env,
@@ -362,18 +370,18 @@ describe('worker/catalog & discovery (SQLite D1 + R2 integration)', () => {
       source: 'd1' | 'seed';
     };
     expect(listBody.source).toBe('d1');
-    expect(listBody.total).toBe(16);
-    expect(listBody.filteredTotal).toBe(16);
-    expect(listBody.items).toHaveLength(16);
-    expect(listBody.uniqueTracks).toBeGreaterThanOrEqual(200);
+    expect(listBody.total).toBe(expectedTotal);
+    expect(listBody.filteredTotal).toBe(expectedTotal);
+    expect(listBody.items).toHaveLength(expectedTotal);
+    expect(listBody.uniqueTracks).toBeGreaterThanOrEqual(450);
     expect(listBody.categories).toEqual([
-      { id: 'essentials', count: 4 },
-      { id: 'mood', count: 6 },
-      { id: 'style', count: 4 },
-      { id: 'learning', count: 2 },
+      { id: 'essentials', count: 8 },
+      { id: 'mood', count: 8 },
+      { id: 'style', count: 9 },
+      { id: 'learning', count: 7 },
     ]);
 
-    // 2. Featured filter returns 6 featured items while preserving total=16
+    // 2. Featured filter returns 6 featured items while preserving total=32
     const featuredResp = await catalogApi(
       new Request('https://opuslin.uk/api/catalog/playlists?featured=1'),
       env,
@@ -381,9 +389,9 @@ describe('worker/catalog & discovery (SQLite D1 + R2 integration)', () => {
     );
     expect(featuredResp.status).toBe(200);
     const featuredBody = (await featuredResp.json()) as typeof listBody;
-    expect(featuredBody.items).toHaveLength(6);
+    expect(featuredBody.items).toHaveLength(expectedFeatured);
     expect(featuredBody.items.every((p) => p.featured)).toBe(true);
-    expect(featuredBody.total).toBe(16);
+    expect(featuredBody.total).toBe(expectedTotal);
 
     // 3. Category filter and multilingual/track search (e.g., 周杰伦 -> mandopop-piano)
     const moodResp = await catalogApi(
@@ -391,7 +399,7 @@ describe('worker/catalog & discovery (SQLite D1 + R2 integration)', () => {
       env,
       ctx,
     );
-    expect(((await moodResp.json()) as typeof listBody).items).toHaveLength(6);
+    expect(((await moodResp.json()) as typeof listBody).items).toHaveLength(expectedMood);
 
     const searchResp = await catalogApi(
       new Request('https://opuslin.uk/api/catalog/playlists?q=' + encodeURIComponent('周杰伦')),
@@ -532,8 +540,8 @@ describe('worker/catalog & discovery (SQLite D1 + R2 integration)', () => {
       items: unknown[];
     };
     expect(fallbackBody.source).toBe('seed');
-    expect(fallbackBody.total).toBe(16);
-    expect(fallbackBody.items).toHaveLength(16);
+    expect(fallbackBody.total).toBe(CURATED_PLAYLISTS.length);
+    expect(fallbackBody.items).toHaveLength(CURATED_PLAYLISTS.length);
 
     const detailResp = await catalogApi(
       new Request('https://opuslin.uk/api/catalog/playlists/classical-essentials'),

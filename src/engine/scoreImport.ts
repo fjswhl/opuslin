@@ -492,6 +492,7 @@ function joinScheduledTies(notes: PendingNote[], starts: Set<PendingNote>, stops
   }
   // Join a chain from the end so a middle note carries its whole tail.
   const joined = new Set<PendingNote>();
+  let voiceNotes: Map<string, PendingNote[]> | undefined;
   for (const n of stops.sort((a, b) => b.ticks - a.ticks)) {
     const id = key(n.ticks, n.staff, n.midi);
     const prev = sources.has(id) ? sources.get(id) : graces.get(key(n.at, n.staff, n.midi));
@@ -510,18 +511,37 @@ function joinScheduledTies(notes: PendingNote[], starts: Set<PendingNote>, stops
     prev.mark.tied = true;
     if (n.mark.slurBeam[2]) prev.mark.slurBeam[2] = 1;
     if (n.mark.slurBeam[0]) {
-      let nextInVoice: PendingNote | undefined;
-      for (const cand of notes) {
-        if (cand === n || joined.has(cand) || cand.ticks < n.ticks) continue;
-        if (
-          cand.staff === n.staff &&
-          cand.voice === n.voice &&
-          (!nextInVoice || cand.ticks < nextInVoice.ticks)
-        ) {
-          nextInVoice = cand;
+      if (!voiceNotes) {
+        voiceNotes = new Map();
+        for (const cand of notes) {
+          const vKey = cand.staff + '/' + cand.voice;
+          let list = voiceNotes.get(vKey);
+          if (!list) {
+            list = [];
+            voiceNotes.set(vKey, list);
+          }
+          list.push(cand);
+        }
+        for (const list of voiceNotes.values()) {
+          list.sort((a, b) => a.ticks - b.ticks);
         }
       }
-      if (nextInVoice) nextInVoice.mark.slurBeam[0] = 1;
+      const list = voiceNotes.get(n.staff + '/' + n.voice);
+      if (list) {
+        let lo = 0;
+        let hi = list.length;
+        while (lo < hi) {
+          const mid = (lo + hi) >>> 1;
+          if (list[mid].ticks < n.ticks) lo = mid + 1;
+          else hi = mid;
+        }
+        for (let i = lo; i < list.length; i++) {
+          const cand = list[i];
+          if (cand === n || joined.has(cand)) continue;
+          cand.mark.slurBeam[0] = 1;
+          break;
+        }
+      }
     }
     joined.add(n);
   }
@@ -668,19 +688,283 @@ function pairedTrillStarts(measures: Element[], parallel: Set<string>) {
 function parallelVoices(measures: Element[]) {
   const parallel = new Set<string>();
   for (const measure of measures) {
-    if (!measure.querySelector('backup')) continue;
+    const mChildren = measure.children;
+    let hasBackup = false;
+    for (let i = 0, len = mChildren.length; i < len; i++) {
+      if (mChildren[i].tagName === 'backup') {
+        hasBackup = true;
+        break;
+      }
+    }
+    if (!hasBackup) continue;
     const seen = new Map<string, number>();
     let pass = 0;
-    for (const el of measure.children) {
+    for (let i = 0, len = mChildren.length; i < len; i++) {
+      const el = mChildren[i];
       if (el.tagName === 'backup') pass++;
       if (el.tagName !== 'note') continue;
-      const voice = el.querySelector('voice')?.textContent?.trim();
+      let voice: string | undefined;
+      const nChildren = el.children;
+      for (let j = 0, nLen = nChildren.length; j < nLen; j++) {
+        if (nChildren[j].tagName === 'voice') {
+          voice = nChildren[j].textContent?.trim();
+          break;
+        }
+      }
       if (!voice) continue;
       if (seen.has(voice) && seen.get(voice) !== pass) parallel.add(voice);
       seen.set(voice, pass);
     }
   }
   return parallel;
+}
+
+interface ScannedNote {
+  grace: Element | null;
+  isChord: boolean;
+  isRest: boolean;
+  duration: Element | null;
+  type: Element | null;
+  voice: Element | null;
+  staff: Element | null;
+  pitch: Element | null;
+  hasCue: boolean;
+  hasSoundTie: boolean;
+  soundTieStart: boolean;
+  soundTieStop: boolean;
+  notatedTieStart: boolean;
+  notatedTieStop: boolean;
+  beamBegin: boolean;
+  beamContinue: boolean;
+  beamEnd: boolean;
+  slurStart: boolean;
+  slurContinue: boolean;
+  slurStop: boolean;
+  hasFermata: boolean;
+  hasArpeggiate: boolean;
+  hasTenuto: boolean;
+  hasAccent: boolean;
+  hasStaccato: boolean;
+  hasStrongAccent: boolean;
+  hasSlash: boolean;
+  hasTrillMark: boolean;
+  hasOrnamentSymbol: boolean;
+  dynamicsEl: Element | null;
+  ornamentGroups: Element[];
+  wavyLines: Element[];
+}
+
+function scanNoteElement(note: Element): ScannedNote {
+  let grace: Element | null = null;
+  let isChord = false;
+  let isRest = false;
+  let duration: Element | null = null;
+  let type: Element | null = null;
+  let voice: Element | null = null;
+  let staff: Element | null = null;
+  let pitch: Element | null = null;
+  let hasCue = false;
+  let hasSoundTie = false;
+  let soundTieStart = false;
+  let soundTieStop = false;
+  let notatedTieStart = false;
+  let notatedTieStop = false;
+  let beamBegin = false;
+  let beamContinue = false;
+  let beamEnd = false;
+  let slurStart = false;
+  let slurContinue = false;
+  let slurStop = false;
+  let hasFermata = false;
+  let hasArpeggiate = false;
+  let hasTenuto = false;
+  let hasAccent = false;
+  let hasStaccato = false;
+  let hasStrongAccent = false;
+  let hasSlash = false;
+  let hasTrillMark = false;
+  let hasOrnamentSymbol = false;
+  let dynamicsEl: Element | null = null;
+  const ornamentGroups: Element[] = [];
+  const wavyLines: Element[] = [];
+
+  const children = note.children;
+  for (let i = 0, len = children.length; i < len; i++) {
+    const el = children[i];
+    switch (el.tagName) {
+      case 'grace':
+        if (!grace) grace = el;
+        break;
+      case 'chord':
+        isChord = true;
+        break;
+      case 'rest':
+        isRest = true;
+        break;
+      case 'duration':
+        if (!duration) duration = el;
+        break;
+      case 'type':
+        if (!type) type = el;
+        break;
+      case 'voice':
+        if (!voice) voice = el;
+        break;
+      case 'staff':
+        if (!staff) staff = el;
+        break;
+      case 'pitch':
+        if (!pitch) pitch = el;
+        break;
+      case 'cue':
+        hasCue = true;
+        break;
+      case 'slash':
+        hasSlash = true;
+        break;
+      case 'fermata':
+        hasFermata = true;
+        break;
+      case 'tie': {
+        hasSoundTie = true;
+        const tieType = el.getAttribute('type');
+        if (tieType === 'start') soundTieStart = true;
+        else if (tieType === 'stop') soundTieStop = true;
+        else if (tieType === 'continue') {
+          soundTieStart = true;
+          soundTieStop = true;
+        }
+        break;
+      }
+      case 'beam': {
+        const beamType = el.textContent?.trim();
+        if (beamType === 'begin') beamBegin = true;
+        else if (beamType === 'continue') beamContinue = true;
+        else if (beamType === 'end') beamEnd = true;
+        break;
+      }
+      case 'notations': {
+        const nChildren = el.children;
+        for (let j = 0, nLen = nChildren.length; j < nLen; j++) {
+          const sub = nChildren[j];
+          switch (sub.tagName) {
+            case 'tied': {
+              const tiedType = sub.getAttribute('type');
+              if (tiedType === 'start') notatedTieStart = true;
+              else if (tiedType === 'stop') notatedTieStop = true;
+              else if (tiedType === 'continue') {
+                notatedTieStart = true;
+                notatedTieStop = true;
+              }
+              break;
+            }
+            case 'slur': {
+              const slurType = sub.getAttribute('type');
+              if (slurType === 'start') slurStart = true;
+              else if (slurType === 'continue') slurContinue = true;
+              else if (slurType === 'stop') slurStop = true;
+              break;
+            }
+            case 'fermata':
+              hasFermata = true;
+              break;
+            case 'arpeggiate':
+              hasArpeggiate = true;
+              break;
+            case 'dynamics':
+              if (!dynamicsEl) dynamicsEl = sub;
+              break;
+            case 'slash':
+              hasSlash = true;
+              break;
+            case 'articulations': {
+              const aChildren = sub.children;
+              for (let k = 0, aLen = aChildren.length; k < aLen; k++) {
+                switch (aChildren[k].tagName) {
+                  case 'tenuto':
+                    hasTenuto = true;
+                    break;
+                  case 'accent':
+                    hasAccent = true;
+                    break;
+                  case 'staccato':
+                  case 'staccatissimo':
+                    hasStaccato = true;
+                    break;
+                  case 'strong-accent':
+                    hasStrongAccent = true;
+                    break;
+                  case 'slash':
+                    hasSlash = true;
+                    break;
+                }
+              }
+              break;
+            }
+            case 'ornaments': {
+              ornamentGroups.push(sub);
+              const oChildren = sub.children;
+              for (let k = 0, oLen = oChildren.length; k < oLen; k++) {
+                const orn = oChildren[k];
+                switch (orn.tagName) {
+                  case 'wavy-line':
+                    wavyLines.push(orn);
+                    break;
+                  case 'trill-mark':
+                    hasTrillMark = true;
+                    hasOrnamentSymbol = true;
+                    break;
+                  case 'inverted-mordent':
+                  case 'mordent':
+                  case 'turn':
+                  case 'inverted-turn':
+                    hasOrnamentSymbol = true;
+                    break;
+                }
+              }
+              break;
+            }
+          }
+        }
+        break;
+      }
+    }
+  }
+
+  return {
+    grace,
+    isChord,
+    isRest,
+    duration,
+    type,
+    voice,
+    staff,
+    pitch,
+    hasCue,
+    hasSoundTie,
+    soundTieStart,
+    soundTieStop,
+    notatedTieStart,
+    notatedTieStop,
+    beamBegin,
+    beamContinue,
+    beamEnd,
+    slurStart,
+    slurContinue,
+    slurStop,
+    hasFermata,
+    hasArpeggiate,
+    hasTenuto,
+    hasAccent,
+    hasStaccato,
+    hasStrongAccent,
+    hasSlash,
+    hasTrillMark,
+    hasOrnamentSymbol,
+    dynamicsEl,
+    ornamentGroups,
+    wavyLines,
+  };
 }
 
 // MusicXML grace notes don't advance the measure cursor. Allocate their time
@@ -1078,12 +1362,13 @@ export async function parseMusicXmlFile(file: File): Promise<ImportedScoreData> 
           cursorQuarter += dur / divisions;
           if (cursorQuarter > maxMeasureEndQuarter) maxMeasureEndQuarter = cursorQuarter;
         } else if (tag === 'note') {
-          const grace = child.querySelector('grace');
+          const scanned = scanNoteElement(child);
+          const grace = scanned.grace;
           const isGrace = Boolean(grace);
-          const isChord = Boolean(child.querySelector('chord'));
-          const isRest = Boolean(child.querySelector('rest'));
-          const durDiv = parseFloat(child.querySelector('duration')?.textContent || '0');
-          const short = child.querySelector('type')?.textContent?.trim();
+          const isChord = scanned.isChord;
+          const isRest = scanned.isRest;
+          const durDiv = parseFloat(scanned.duration?.textContent || '0');
+          const short = scanned.type?.textContent?.trim();
           const isSlashedGrace = grace?.getAttribute('slash') === 'yes';
           const graceBeats = isSlashedGrace
             ? short === '32nd'
@@ -1107,29 +1392,38 @@ export async function parseMusicXmlFile(file: File): Promise<ImportedScoreData> 
             ? Math.max(1, Math.round(PPQ * graceBeats))
             : Math.max(1, toTick(onsetQuarter + durQuarter) - onsetTick);
 
-          const name = child.querySelector('voice')?.textContent?.trim();
+          const name = scanned.voice?.textContent?.trim();
           const voice = name || '1';
-          const staff = child.querySelector('staff')?.textContent?.trim() || '1';
+          const staff = scanned.staff?.textContent?.trim() || '1';
           const id = voiceNumber(pIdx, !name || parallel.has(name) ? staff : '', voice);
           if (isRest) {
             rests.push({
               at: onsetTick / PPQ,
               length: durTicks / PPQ,
               voice: id,
-              fermata: !!child.querySelector('fermata'),
+              fermata: scanned.hasFermata,
             });
           } else {
-            const pitchEl = child.querySelector('pitch');
+            const pitchEl = scanned.pitch;
             // A zero-dynamics cue can be a complete visual guide above the piano.
             // Keep its duration in the measure without attacking the key. Some
             // legacy editions also use cue notation for played alternatives.
             const silentCue =
-              parseFloat(child.getAttribute('dynamics') ?? '') === 0 &&
-              child.querySelector('cue') !== null;
+              parseFloat(child.getAttribute('dynamics') ?? '') === 0 && scanned.hasCue;
             if (pitchEl && !silentCue) {
-              const step = (pitchEl.querySelector('step')?.textContent || 'C').trim().toUpperCase();
-              const alter = parseFloat(pitchEl.querySelector('alter')?.textContent || '0') || 0;
-              const octave = parseInt(pitchEl.querySelector('octave')?.textContent || '4', 10);
+              let stepEl: Element | null = null;
+              let alterEl: Element | null = null;
+              let octaveEl: Element | null = null;
+              const pChildren = pitchEl.children;
+              for (let i = 0, len = pChildren.length; i < len; i++) {
+                const pChild = pChildren[i];
+                if (pChild.tagName === 'step' && !stepEl) stepEl = pChild;
+                else if (pChild.tagName === 'alter' && !alterEl) alterEl = pChild;
+                else if (pChild.tagName === 'octave' && !octaveEl) octaveEl = pChild;
+              }
+              const step = (stepEl?.textContent || 'C').trim().toUpperCase();
+              const alter = parseFloat(alterEl?.textContent || '0') || 0;
+              const octave = parseInt(octaveEl?.textContent || '4', 10);
               const semi = STEP_SEMITONES[step] ?? 0;
               const midiPitch = Math.round((octave + 1) * 12 + semi + alter);
 
@@ -1139,34 +1433,35 @@ export async function parseMusicXmlFile(file: File): Promise<ImportedScoreData> 
                 const tieKey = id + '/' + midiPitch;
                 // Prefer the sounding tie. Some editions supply only the
                 // printed mark. A slur or a let-ring is not a tie.
-                const soundTies = child.querySelectorAll('tie');
-                const ties = Array.from(
-                  soundTies.length ? soundTies : child.querySelectorAll('notations > tied'),
-                  (t) => t.getAttribute('type'),
-                );
-                const hasTieStart = ties.includes('start') || ties.includes('continue');
-                const hasTieStop = ties.includes('stop') || ties.includes('continue');
+                const hasTieStart = scanned.hasSoundTie
+                  ? scanned.soundTieStart
+                  : scanned.notatedTieStart;
+                const hasTieStop = scanned.hasSoundTie
+                  ? scanned.soundTieStop
+                  : scanned.notatedTieStop;
 
                 const lineKey = id + '/';
-                const lines = Array.from(child.querySelectorAll('ornaments > wavy-line'));
-                if (isGrace) {
+                const lines = scanned.wavyLines;
+                if (isGrace && trillLines.size) {
                   // Grace notes inside an open trill span are its written Nachschlag (closing turn);
                   // the trill line never restarts on the resolution note after them.
                   for (const [k, entry] of trillLines) {
                     if (k.startsWith(lineKey)) entry.endedByGrace = true;
                   }
                 }
-                for (const line of lines)
+                let hasStartLine = false;
+                for (const line of lines) {
                   if (paired.has(line))
                     trillLines.set(lineKey + (line.getAttribute('number') || '1'), {
                       pitch: midiPitch,
                       endedByGrace: false,
                     });
-                const hasStartLine = lines.some((line) => line.getAttribute('type') === 'start');
+                  if (line.getAttribute('type') === 'start') hasStartLine = true;
+                }
                 // MusicXML exporters (e.g. music21 / converter21) attach <wavy-line type="stop"/> to
                 // the resolution note where the trill visually ends. Close the line before reading
                 // the ornament unless this note is a same-pitch / tied continuation (e.g. Waldstein).
-                if (!isGrace && !hasStartLine) {
+                if (!isGrace && !hasStartLine && lines.length) {
                   for (const line of lines) {
                     if (line.getAttribute('type') === 'stop') {
                       const k = lineKey + (line.getAttribute('number') || '1');
@@ -1180,27 +1475,38 @@ export async function parseMusicXmlFile(file: File): Promise<ImportedScoreData> 
                     }
                   }
                 }
-                const activeTrill =
-                  !isChord &&
-                  Array.from(trillLines.entries()).some(
-                    ([key, entry]) => key.startsWith(lineKey) && !entry.endedByGrace,
-                  );
-                const ornament = readXmlOrnament(
-                  child,
-                  step,
-                  octave,
-                  midiPitch,
-                  staffKeys.get(staff) ?? fifths,
-                  !isGrace && (hasStartLine || activeTrill),
-                  (s, o) => accidentals.get(accidentalKey(s, o)),
-                  composer,
-                );
-                for (const line of lines)
-                  if (line.getAttribute('type') === 'stop')
-                    trillLines.delete(lineKey + (line.getAttribute('number') || '1'));
+                let activeTrill = false;
+                if (!isChord && trillLines.size) {
+                  for (const [key, entry] of trillLines) {
+                    if (key.startsWith(lineKey) && !entry.endedByGrace) {
+                      activeTrill = true;
+                      break;
+                    }
+                  }
+                }
+                const continuedTrill = !isGrace && (hasStartLine || activeTrill);
+                const ornament =
+                  scanned.ornamentGroups.length || continuedTrill
+                    ? readXmlOrnament(
+                        child,
+                        step,
+                        octave,
+                        midiPitch,
+                        staffKeys.get(staff) ?? fifths,
+                        continuedTrill,
+                        (s, o) => accidentals.get(accidentalKey(s, o)),
+                        composer,
+                        scanned.ornamentGroups,
+                      )
+                    : undefined;
+                if (lines.length) {
+                  for (const line of lines)
+                    if (line.getAttribute('type') === 'stop')
+                      trillLines.delete(lineKey + (line.getAttribute('number') || '1'));
+                }
 
                 // Extract symbolic <arpeggiate/> moment for Stage 4 restoration!
-                if (child.querySelector('notations > arpeggiate')) {
+                if (scanned.hasArpeggiate) {
                   const wholeTicks = PPQ * 4;
                   const key = `${barNum}:${onsetTick}`;
                   if (!arpDedup.has(key)) {
@@ -1218,14 +1524,13 @@ export async function parseMusicXmlFile(file: File): Promise<ImportedScoreData> 
                   prev.continuations.push({ ticks: onsetTick, staff, voice });
                   prev.durationTicks = onsetTick + durTicks - prev.ticks;
                   prev.mark.tied = true;
-                  if (child.querySelector('slur[type="stop"]')) prev.mark.slurBeam[2] = 1;
-                  if (child.querySelector('slur[type="start"]'))
-                    pendingSlurStarts.set(slurVoiceKey, true);
+                  if (scanned.slurStop) prev.mark.slurBeam[2] = 1;
+                  if (scanned.slurStart) pendingSlurStarts.set(slurVoiceKey, true);
                   if (
                     prev.ornament?.kind === 'trill' &&
                     ornament?.kind === 'trill' &&
                     prev.ornament.upper === ornament.upper &&
-                    child.querySelector('trill-mark')
+                    scanned.hasTrillMark
                   ) {
                     prev.ornament.continuations = (prev.ornament.continuations ?? 0) + 1;
                     linked.add(child);
@@ -1245,30 +1550,24 @@ export async function parseMusicXmlFile(file: File): Promise<ImportedScoreData> 
                     dynamic: 0,
                     dynamicStart: onsetTick / PPQ,
                     slurBeam: [
-                      Number(
-                        Boolean(carriedSlurStart || child.querySelector('slur[type="start"]')),
-                      ),
-                      Number(Boolean(child.querySelector('slur[type="continue"]'))),
-                      Number(Boolean(child.querySelector('slur[type="stop"]'))),
-                      ...['begin', 'continue', 'end'].map((type) =>
-                        Number(
-                          Array.from(child.querySelectorAll('beam')).some(
-                            (el) => el.textContent?.trim() === type,
-                          ),
-                        ),
-                      ),
+                      Number(Boolean(carriedSlurStart || scanned.slurStart)),
+                      Number(scanned.slurContinue),
+                      Number(scanned.slurStop),
+                      Number(scanned.beamBegin),
+                      Number(scanned.beamContinue),
+                      Number(scanned.beamEnd),
                     ],
                     notation: [
-                      'trill-mark',
-                      'tenuto',
-                      'accent',
-                      'staccato, staccatissimo',
-                      'fermata',
-                      'arpeggiate',
-                      'strong-accent',
-                      'cue',
-                      'slash',
-                    ].map((tag) => Number(Boolean(child.querySelector(tag)))),
+                      Number(scanned.hasTrillMark),
+                      Number(scanned.hasTenuto),
+                      Number(scanned.hasAccent),
+                      Number(scanned.hasStaccato),
+                      Number(scanned.hasFermata),
+                      Number(scanned.hasArpeggiate),
+                      Number(scanned.hasStrongAccent),
+                      Number(scanned.hasCue),
+                      Number(scanned.hasSlash || isSlashedGrace),
+                    ],
                   };
                   const noteObj: PendingNote = {
                     heads: [indices.get(pitchEl)!],
@@ -1290,16 +1589,9 @@ export async function parseMusicXmlFile(file: File): Promise<ImportedScoreData> 
                         }
                       : undefined,
                   };
-                  if (grace?.getAttribute('slash') === 'yes') mark.notation[8] = 1;
-                  if (
-                    ornament &&
-                    child.querySelector(
-                      'trill-mark, inverted-mordent, mordent, turn, inverted-turn',
-                    )
-                  )
-                    linked.add(child);
+                  if (ornament && scanned.hasOrnamentSymbol) linked.add(child);
                   tremolos?.set(child, noteObj);
-                  const local = child.querySelector('notations > dynamics')?.firstElementChild;
+                  const local = scanned.dynamicsEl?.firstElementChild;
                   if (local)
                     directions.push({ at: noteObj.at, staff, voice, dynamic: local.tagName });
                   pendingNotes.push(noteObj);

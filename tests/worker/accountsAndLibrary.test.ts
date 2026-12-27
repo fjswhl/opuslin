@@ -771,4 +771,305 @@ describe('worker/accounts, library & sharedPerformance (SQLite D1 + R2 integrati
     expect(overCap.status).toBe(409);
     expect(await overCap.json()).toEqual({ code: 'library_limit' });
   });
+
+  it('serves recorded audio with one R2 call per request across /p/:shareId/audio and /api/library/:id/audio', async () => {
+    const mp3 = makeMinimalMp3(32);
+    const mp3Sha = sha256Hex(mp3);
+    const id = 'a'.repeat(64);
+    const shareId = 'b'.repeat(32);
+    const audioKey = `user_owner01/${id}/audio`;
+    await bucket.put(audioKey, mp3, { httpMetadata: { contentType: 'audio/mpeg' } });
+    db.rawDb
+      .prepare(
+        'INSERT INTO saved_scores(id,user_id,title,filename,has_performance,created_at,ready,stored_bytes,audio_sha256,share_id) VALUES (?,?,?,?,1,?,1,?,?,?)',
+      )
+      .run(
+        id,
+        'user_owner01',
+        'Single-GET Audio',
+        'audio.ly',
+        Date.now(),
+        mp3.byteLength,
+        mp3Sha,
+        shareId,
+      );
+
+    let headCalls = 0;
+    let getCalls = 0;
+    let bodyCancels = 0;
+
+    const countedBucket = {
+      ...bucket,
+      async head(key: string) {
+        headCalls++;
+        return bucket.head(key);
+      },
+      async get(key: string, options?: R2GetOptions) {
+        getCalls++;
+        const obj = await bucket.get(key, options);
+        if (!obj || !('body' in obj)) return obj;
+        const rawBody = obj.body;
+        const wrappedBody = new Proxy(rawBody, {
+          get(target, prop, receiver) {
+            if (prop === 'cancel') {
+              return (...args: unknown[]) => {
+                bodyCancels++;
+                return target.cancel(...(args as [unknown?]));
+              };
+            }
+            const value = Reflect.get(target, prop, receiver);
+            return typeof value === 'function' ? value.bind(target) : value;
+          },
+        });
+        return {
+          ...obj,
+          writeHttpMetadata: obj.writeHttpMetadata,
+          body: wrappedBody,
+        };
+      },
+    } as unknown as R2Bucket;
+
+    const countedEnv: AccountEnv = { ...env, PRIVATE_SCORES: countedBucket };
+    const resetCounts = () => {
+      headCalls = 0;
+      getCalls = 0;
+      bodyCancels = 0;
+    };
+
+    const routes = [
+      {
+        name: '/p/:shareId/audio',
+        fetch: (init?: RequestInit) =>
+          sharedPerformance(new Request(`${APP_ORIGIN}/p/${shareId}/audio`, init), countedEnv),
+      },
+      {
+        name: '/api/library/:id/audio',
+        fetch: (init?: RequestInit) => {
+          const headers = new Headers(init?.headers);
+          headers.set('Authorization', `Bearer ${ownerToken}`);
+          return accountApi(
+            new Request(`${APP_ORIGIN}/api/library/${id}/audio`, { ...init, headers }),
+            countedEnv,
+          );
+        },
+      },
+    ];
+
+    const expectPrivateAudioHeaders = (res: Response) => {
+      expect(res.headers.get('Cache-Control')).toBe('private, no-store');
+      expect(res.headers.get('X-Content-Type-Options')).toBe('nosniff');
+      expect(res.headers.get('Cross-Origin-Resource-Policy')).toBe('same-origin');
+      expect(res.headers.get('Content-Type')).toBe('audio/mpeg');
+      expect(res.headers.get('Accept-Ranges')).toBe('bytes');
+    };
+
+    for (const route of routes) {
+      // Full GET -> 0 head, 1 get, 200
+      resetCounts();
+      const fullRes = await route.fetch({ headers: { 'If-None-Match': '*' } });
+      expect(fullRes.status).toBe(200);
+      expectPrivateAudioHeaders(fullRes);
+      expect(fullRes.headers.get('Content-Length')).toBe('32');
+      expect(fullRes.headers.get('Content-Range')).toBeNull();
+      expect(new Uint8Array(await fullRes.arrayBuffer())).toEqual(mp3);
+      expect({ route: route.name, headCalls, getCalls }).toEqual({
+        route: route.name,
+        headCalls: 0,
+        getCalls: 1,
+      });
+
+      // Valid 206 range GET -> 0 head, 1 get, 206
+      resetCounts();
+      const partialRes = await route.fetch({
+        headers: { Range: 'bytes=4-9', 'If-None-Match': '*' },
+      });
+      expect(partialRes.status).toBe(206);
+      expectPrivateAudioHeaders(partialRes);
+      expect(partialRes.headers.get('Content-Range')).toBe('bytes 4-9/32');
+      expect(partialRes.headers.get('Content-Length')).toBe('6');
+      expect(new Uint8Array(await partialRes.arrayBuffer())).toEqual(mp3.slice(4, 10));
+      expect({ headCalls, getCalls }).toEqual({ headCalls: 0, getCalls: 1 });
+
+      // Oversized end range GET -> clamped to size - 1, 0 head, 1 get
+      resetCounts();
+      const clampedEndRes = await route.fetch({ headers: { Range: 'bytes=24-999' } });
+      expect(clampedEndRes.status).toBe(206);
+      expectPrivateAudioHeaders(clampedEndRes);
+      expect(clampedEndRes.headers.get('Content-Range')).toBe('bytes 24-31/32');
+      expect(clampedEndRes.headers.get('Content-Length')).toBe('8');
+      expect(new Uint8Array(await clampedEndRes.arrayBuffer())).toEqual(mp3.slice(24, 32));
+      expect({ headCalls, getCalls }).toEqual({ headCalls: 0, getCalls: 1 });
+
+      // Suffix range GET -> 0 head, 1 get, 206
+      resetCounts();
+      const suffixRes = await route.fetch({ headers: { Range: 'bytes=-10' } });
+      expect(suffixRes.status).toBe(206);
+      expectPrivateAudioHeaders(suffixRes);
+      expect(suffixRes.headers.get('Content-Range')).toBe('bytes 22-31/32');
+      expect(suffixRes.headers.get('Content-Length')).toBe('10');
+      expect(new Uint8Array(await suffixRes.arrayBuffer())).toEqual(mp3.slice(22, 32));
+      expect({ headCalls, getCalls }).toEqual({ headCalls: 0, getCalls: 1 });
+
+      // Oversized suffix range GET -> clamped to offset 0, 0 head, 1 get
+      resetCounts();
+      const oversizedSuffixRes = await route.fetch({ headers: { Range: 'bytes=-999' } });
+      expect(oversizedSuffixRes.status).toBe(206);
+      expectPrivateAudioHeaders(oversizedSuffixRes);
+      expect(oversizedSuffixRes.headers.get('Content-Range')).toBe('bytes 0-31/32');
+      expect(oversizedSuffixRes.headers.get('Content-Length')).toBe('32');
+      expect(new Uint8Array(await oversizedSuffixRes.arrayBuffer())).toEqual(mp3);
+      expect({ headCalls, getCalls }).toEqual({ headCalls: 0, getCalls: 1 });
+
+      // Out-of-bounds range GET -> 0 head, 1 get, 416, body cancelled
+      resetCounts();
+      const oobRes = await route.fetch({ headers: { Range: 'bytes=999-1000' } });
+      expect(oobRes.status).toBe(416);
+      expectPrivateAudioHeaders(oobRes);
+      expect(oobRes.headers.get('Content-Range')).toBe('bytes */32');
+      expect(await oobRes.text()).toBe('');
+      expect({ headCalls, getCalls, bodyCancels }).toEqual({
+        headCalls: 0,
+        getCalls: 1,
+        bodyCancels: 1,
+      });
+
+      // Always-unsatisfiable / syntactically invalid range GET -> 1 head, 0 get, 416
+      for (const badHeader of ['bytes=10-5', 'bytes=-0', 'bytes=-', 'items=0-5']) {
+        resetCounts();
+        const invalidRes = await route.fetch({ headers: { Range: badHeader } });
+        expect(invalidRes.status).toBe(416);
+        expectPrivateAudioHeaders(invalidRes);
+        expect(invalidRes.headers.get('Content-Range')).toBe('bytes */32');
+        expect({ badHeader, headCalls, getCalls }).toEqual({
+          badHeader,
+          headCalls: 1,
+          getCalls: 0,
+        });
+      }
+
+      // HEAD full -> 1 head, 0 get, 200
+      resetCounts();
+      const headFull = await route.fetch({ method: 'HEAD' });
+      expect(headFull.status).toBe(200);
+      expectPrivateAudioHeaders(headFull);
+      expect(headFull.headers.get('Content-Length')).toBe('32');
+      expect(headFull.headers.get('Content-Range')).toBeNull();
+      expect(await headFull.text()).toBe('');
+      expect({ headCalls, getCalls }).toEqual({ headCalls: 1, getCalls: 0 });
+
+      // HEAD valid range -> 1 head, 0 get, 206
+      resetCounts();
+      const headRange = await route.fetch({ method: 'HEAD', headers: { Range: 'bytes=4-9' } });
+      expect(headRange.status).toBe(206);
+      expectPrivateAudioHeaders(headRange);
+      expect(headRange.headers.get('Content-Range')).toBe('bytes 4-9/32');
+      expect(headRange.headers.get('Content-Length')).toBe('6');
+      expect(await headRange.text()).toBe('');
+      expect({ headCalls, getCalls }).toEqual({ headCalls: 1, getCalls: 0 });
+
+      // HEAD out-of-bounds range -> 1 head, 0 get, 416
+      resetCounts();
+      const headOob = await route.fetch({ method: 'HEAD', headers: { Range: 'bytes=999-1000' } });
+      expect(headOob.status).toBe(416);
+      expectPrivateAudioHeaders(headOob);
+      expect(headOob.headers.get('Content-Range')).toBe('bytes */32');
+      expect({ headCalls, getCalls }).toEqual({ headCalls: 1, getCalls: 0 });
+    }
+
+    // Empty object (size === 0) ranged GET -> 0 head, 1 get, 416 with body cancelled
+    await bucket.put(audioKey, new Uint8Array(0), { httpMetadata: { contentType: 'audio/mpeg' } });
+    resetCounts();
+    const emptyRangeRes = await sharedPerformance(
+      new Request(`${APP_ORIGIN}/p/${shareId}/audio`, { headers: { Range: 'bytes=0-0' } }),
+      countedEnv,
+    );
+    expect(emptyRangeRes.status).toBe(416);
+    expect(emptyRangeRes.headers.get('Content-Range')).toBe('bytes */0');
+    expect({ headCalls, getCalls, bodyCancels }).toEqual({
+      headCalls: 0,
+      getCalls: 1,
+      bodyCancels: 1,
+    });
+
+    // Missing R2 object -> 404 with private headers (0 head/1 get on GET, 1 head/0 get on HEAD)
+    await bucket.delete(audioKey);
+    resetCounts();
+    const missingGet = await sharedPerformance(
+      new Request(`${APP_ORIGIN}/p/${shareId}/audio`, { headers: { Range: 'bytes=0-3' } }),
+      countedEnv,
+    );
+    expect(missingGet.status).toBe(404);
+    expect(missingGet.headers.get('Cache-Control')).toBe('private, no-store');
+    expect({ headCalls, getCalls }).toEqual({ headCalls: 0, getCalls: 1 });
+
+    resetCounts();
+    const missingHead = await sharedPerformance(
+      new Request(`${APP_ORIGIN}/p/${shareId}/audio`, { method: 'HEAD' }),
+      countedEnv,
+    );
+    expect(missingHead.status).toBe(404);
+    expect(missingHead.headers.get('Cache-Control')).toBe('private, no-store');
+    expect({ headCalls, getCalls }).toEqual({ headCalls: 1, getCalls: 0 });
+  });
+
+  it('saves one R2 round-trip per ranged audio GET under simulated R2 latency', async () => {
+    const mp3 = makeMinimalMp3(64);
+    const mp3Sha = sha256Hex(mp3);
+    const id = 'e'.repeat(64);
+    const shareId = 'f'.repeat(32);
+    const audioKey = `user_owner01/${id}/audio`;
+    await bucket.put(audioKey, mp3, { httpMetadata: { contentType: 'audio/mpeg' } });
+    db.rawDb
+      .prepare(
+        'INSERT INTO saved_scores(id,user_id,title,filename,has_performance,created_at,ready,stored_bytes,audio_sha256,share_id) VALUES (?,?,?,?,1,?,1,?,?,?)',
+      )
+      .run(
+        id,
+        'user_owner01',
+        'Latency Audio',
+        'latency.ly',
+        Date.now(),
+        mp3.byteLength,
+        mp3Sha,
+        shareId,
+      );
+
+    const r2DelayMs = 25;
+    const sleep = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
+    const delayedBucket = {
+      ...bucket,
+      async head(key: string) {
+        await sleep(r2DelayMs);
+        return bucket.head(key);
+      },
+      async get(key: string, options?: R2GetOptions) {
+        await sleep(r2DelayMs);
+        return bucket.get(key, options);
+      },
+    } as unknown as R2Bucket;
+
+    const delayedEnv: AccountEnv = { ...env, PRIVATE_SCORES: delayedBucket };
+
+    // Baseline: two sequential R2 round-trips (head + get)
+    const tBefore = performance.now();
+    const head = await delayedBucket.head(audioKey);
+    expect(head?.size).toBe(64);
+    const rawObj = await delayedBucket.get(audioKey, { range: { offset: 0, length: 16 } });
+    expect(rawObj).not.toBeNull();
+    const beforeMs = performance.now() - tBefore;
+
+    // Optimized: single ranged R2 GET through sharedPerformance -> recordedAudio
+    const tAfter = performance.now();
+    const res = await sharedPerformance(
+      new Request(`${APP_ORIGIN}/p/${shareId}/audio`, { headers: { Range: 'bytes=0-15' } }),
+      delayedEnv,
+    );
+    const afterMs = performance.now() - tAfter;
+
+    expect(res.status).toBe(206);
+    expect(res.headers.get('Content-Range')).toBe('bytes 0-15/64');
+    expect(new Uint8Array(await res.arrayBuffer())).toEqual(mp3.slice(0, 16));
+    expect(beforeMs).toBeGreaterThanOrEqual(r2DelayMs * 1.8);
+    expect(afterMs).toBeLessThan(beforeMs - r2DelayMs * 0.5);
+  });
 });

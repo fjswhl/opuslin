@@ -201,6 +201,217 @@ describe('MusicXML trill stop & unslashed grace note fixes', () => {
   });
 });
 
+describe('MusicXML single-pass note scan & joinScheduledTies equivalence', () => {
+  async function parseXml(xml: string, name = 'fixture.musicxml') {
+    const prevDom = globalThis.DOMParser;
+    (globalThis as unknown as { DOMParser: typeof DOMParser }).DOMParser = DOMParser;
+    try {
+      const file = new File([xml], name, { type: 'application/xml' });
+      return await parseMusicXmlFile(file);
+    } finally {
+      (globalThis as unknown as { DOMParser: typeof prevDom }).DOMParser = prevDom;
+    }
+  }
+
+  it('extracts beams, articulations, fermatas, arpeggios, cue notes, slashed graces, and split notations', async () => {
+    const xml = `<?xml version="1.0" encoding="UTF-8"?>
+<score-partwise version="4.0">
+  <part-list><score-part id="P1"><part-name>Piano</part-name></score-part></part-list>
+  <part id="P1">
+    <measure number="1">
+      <attributes>
+        <divisions>480</divisions>
+        <key><fifths>0</fifths></key>
+        <time><beats>4</beats><beat-type>4</beat-type></time>
+        <staves>2</staves>
+      </attributes>
+      <direction><sound tempo="100"/></direction>
+      <!-- Slashed grace note -->
+      <note>
+        <grace slash="yes"/>
+        <pitch><step>B</step><octave>4</octave></pitch>
+        <voice>1</voice><type>16th</type><staff>1</staff>
+      </note>
+      <!-- Beam begin + slur start + multiple notations blocks (tenuto, accent, arpeggiate, local dynamics) -->
+      <note>
+        <pitch><step>C</step><octave>5</octave></pitch>
+        <duration>240</duration><voice>1</voice><type>eighth</type><staff>1</staff>
+        <beam number="1">begin</beam>
+        <notations>
+          <slur type="start"/>
+          <arpeggiate/>
+          <dynamics><ff/></dynamics>
+        </notations>
+        <notations>
+          <articulations><tenuto/><accent/></articulations>
+        </notations>
+      </note>
+      <!-- Beam continue + slur continue + staccatissimo + strong-accent -->
+      <note>
+        <pitch><step>D</step><octave>5</octave></pitch>
+        <duration>240</duration><voice>1</voice><type>eighth</type><staff>1</staff>
+        <beam number="1">continue</beam>
+        <notations>
+          <slur type="continue"/>
+          <articulations><staccatissimo/><strong-accent/></articulations>
+        </notations>
+      </note>
+      <!-- Beam end + slur stop + fermata + played cue + split ornaments -->
+      <note>
+        <cue/>
+        <pitch><step>E</step><octave>5</octave></pitch>
+        <duration>240</duration><voice>1</voice><type>eighth</type><staff>1</staff>
+        <beam number="1">end</beam>
+        <notations>
+          <slur type="stop"/>
+          <fermata/>
+          <ornaments><wavy-line number="1" type="start"/></ornaments>
+        </notations>
+        <notations>
+          <ornaments><trill-mark/></ornaments>
+        </notations>
+      </note>
+      <!-- Silent zero-dynamics cue note (skipped from sounding notes, preserves cursor) -->
+      <note dynamics="0">
+        <cue/>
+        <pitch><step>F</step><octave>5</octave></pitch>
+        <duration>240</duration><voice>1</voice><type>eighth</type><staff>1</staff>
+      </note>
+      <!-- Rest with fermata -->
+      <note>
+        <rest/><duration>960</duration><voice>1</voice><type>half</type><staff>1</staff>
+        <notations><fermata/></notations>
+      </note>
+      <!-- Backup to staff 2 reusing voice 1 (tests parallelVoices direct child scan) -->
+      <backup><duration>1920</duration></backup>
+      <note>
+        <pitch><step>C</step><octave>3</octave></pitch>
+        <duration>1920</duration><voice>1</voice><type>whole</type><staff>2</staff>
+      </note>
+    </measure>
+  </part>
+</score-partwise>`;
+
+    const parsed = await parseXml(xml, 'scan_features.musicxml');
+    const allNotes = parsed.midi.tracks.flatMap((t) => t.notes);
+    const marks = parsed.performanceMarks!;
+
+    // 5 sounding notes: slashed grace B4, C5, D5, E5 (played cue), C3 (LH); silent cue F5 excluded
+    expect(allNotes).toHaveLength(5);
+    expect(allNotes.find((n) => n.midi === 77)).toBeUndefined(); // F5 silent cue
+
+    // Arpeggiate annotation recorded for C5 at tick 0
+    expect(parsed.rawAnnotations).toHaveLength(1);
+    expect(parsed.rawAnnotations[0].bar).toBe(1);
+    expect(parsed.rawAnnotations[0].num).toBe(0);
+
+    // Split <ornaments> across two <notations> blocks linked as 1 trill on E5
+    expect(parsed.ornaments).toHaveLength(1);
+    expect(parsed.ornaments![0].kind).toBe('trill');
+    expect(parsed.ornaments![0].pitch).toBe(76);
+    expect(parsed.linkedOrnamentNotes).toBe(1);
+
+    const byMidi = new Map(allNotes.map((n) => [n.midi, { note: n, mark: marks.get(n)! }]));
+
+    // Slashed grace B4 (MIDI 71): notation[8] (slash) === 1
+    expect(byMidi.get(71)!.mark.notation[8]).toBe(1);
+
+    // C5 (MIDI 72): slur start, beam begin, tenuto[1], accent[2], arpeggiate[5], local ff dynamic
+    const c5 = byMidi.get(72)!.mark;
+    expect(c5.slurBeam).toEqual([1, 0, 0, 1, 0, 0]);
+    expect(c5.notation).toEqual([0, 1, 1, 0, 0, 1, 0, 0, 0]);
+    expect(c5.dynamic).toBeGreaterThan(0);
+
+    // D5 (MIDI 74): slur continue, beam continue, staccatissimo[3], strong-accent[6]
+    const d5 = byMidi.get(74)!.mark;
+    expect(d5.slurBeam).toEqual([0, 1, 0, 0, 1, 0]);
+    expect(d5.notation).toEqual([0, 0, 0, 1, 0, 0, 1, 0, 0]);
+
+    // E5 (MIDI 76): slur stop, beam end, trill-mark[0], fermata[4], cue[7]
+    const e5 = byMidi.get(76)!.mark;
+    expect(e5.slurBeam).toEqual([0, 0, 1, 0, 0, 1]);
+    expect(e5.notation).toEqual([1, 0, 0, 0, 1, 0, 0, 1, 0]);
+
+    // Parallel voices: staff 1 voice 1 and staff 2 voice 1 must get distinct voice IDs
+    expect(byMidi.get(72)!.mark.voice).not.toBe(byMidi.get(48)!.mark.voice);
+  });
+
+  it('prefers sounding <tie> over <notations><tied> and handles cross-voice tie stops carrying a slur start', async () => {
+    const xml = `<?xml version="1.0" encoding="UTF-8"?>
+<score-partwise version="4.0">
+  <part-list><score-part id="P1"><part-name>Piano</part-name></score-part></part-list>
+  <part id="P1">
+    <measure number="1">
+      <attributes>
+        <divisions>480</divisions>
+        <key><fifths>0</fifths></key>
+        <time><beats>4</beats><beat-type>4</beat-type></time>
+      </attributes>
+      <!-- Voice 1: G4 quarter with tie start (handed off to voice 2 at beat 2) -->
+      <note>
+        <pitch><step>G</step><octave>4</octave></pitch>
+        <duration>480</duration><tie type="start"/><voice>1</voice><type>quarter</type><staff>1</staff>
+        <notations><tied type="start"/></notations>
+      </note>
+      <!-- Voice 1: A4 quarter with <tie type="let-ring"/> overriding <notations><tied type="start"/> -->
+      <note>
+        <pitch><step>A</step><octave>4</octave></pitch>
+        <duration>480</duration><tie type="let-ring"/><voice>1</voice><type>quarter</type><staff>1</staff>
+        <notations><tied type="start"/></notations>
+      </note>
+      <!-- Voice 1: A4 quarter with notated <tied type="stop"/> only (must NOT merge with let-ring A4) -->
+      <note>
+        <pitch><step>A</step><octave>4</octave></pitch>
+        <duration>480</duration><voice>1</voice><type>quarter</type><staff>1</staff>
+        <notations><tied type="stop"/></notations>
+      </note>
+      <note><rest/><duration>480</duration><voice>1</voice><type>quarter</type><staff>1</staff></note>
+      <!-- Voice 2: rest beat 1, then cross-voice G4 tie stop carrying slur start, followed by two equal-tick chord tones -->
+      <backup><duration>1920</duration></backup>
+      <note><rest/><duration>480</duration><voice>2</voice><type>quarter</type><staff>1</staff></note>
+      <note>
+        <pitch><step>G</step><octave>4</octave></pitch>
+        <duration>480</duration><tie type="stop"/><voice>2</voice><type>quarter</type><staff>1</staff>
+        <notations><tied type="stop"/><slur type="start"/></notations>
+      </note>
+      <!-- First chord note in voice 2 at beat 3 (must inherit carried slur start via tie-breaking order) -->
+      <note>
+        <pitch><step>E</step><octave>4</octave></pitch>
+        <duration>480</duration><voice>2</voice><type>quarter</type><staff>1</staff>
+      </note>
+      <!-- Second chord note in voice 2 at beat 3 (same tick, later in array -> must NOT inherit slur start) -->
+      <note>
+        <chord/>
+        <pitch><step>C</step><octave>4</octave></pitch>
+        <duration>480</duration><voice>2</voice><type>quarter</type><staff>1</staff>
+      </note>
+      <note><rest/><duration>480</duration><voice>2</voice><type>quarter</type><staff>1</staff></note>
+    </measure>
+  </part>
+</score-partwise>`;
+
+    const parsed = await parseXml(xml, 'ties_and_slurs.musicxml');
+    const allNotes = parsed.midi.tracks.flatMap((t) => t.notes);
+    const marks = parsed.performanceMarks!;
+
+    // Cross-voice G4 tie (voice 1 -> voice 2) merged into one half note (2 beats = 960 ticks)
+    const g4 = allNotes.find((n) => n.midi === 67)!;
+    expect(g4).toBeDefined();
+    expect(allNotes.filter((n) => n.midi === 67)).toHaveLength(1);
+    expect(g4.durationTicks / parsed.midi.header.ppq).toBeCloseTo(2.0, 2);
+    expect(marks.get(g4)!.tied).toBe(true);
+
+    // Sounding <tie type="let-ring"/> prevented fallback to <notations><tied type="start"/>, so two separate A4 notes remain
+    expect(allNotes.filter((n) => n.midi === 69)).toHaveLength(2);
+
+    // Slur start from the joined voice-2 G4 tie stop transfers to the FIRST equal-tick note in voice 2 (E4, MIDI 64), not C4 (MIDI 60)
+    const e4 = allNotes.find((n) => n.midi === 64)!;
+    const c4 = allNotes.find((n) => n.midi === 60)!;
+    expect(marks.get(e4)!.slurBeam[0]).toBe(1);
+    expect(marks.get(c4)!.slurBeam[0]).toBe(0);
+  });
+});
+
 describe('NeuralOrnamentEngineV6, pianoChannel routing, and restorePerformance native arpeggios', () => {
   afterEach(() => setOrnamentNetV6(null));
 

@@ -534,8 +534,8 @@
   border-radius: 44px;
 }
 .record-search:focus-within {
-  outline: 2px solid var(--ink);
-  outline-offset: 1px;
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
 }
 .record-search > svg {
   width: 17px;
@@ -2328,8 +2328,8 @@ html:has(.stand-layer) {
   }
 }
 .record-share [role="checkbox"]:focus-visible {
-  outline: 2px solid var(--red);
-  outline-offset: 3px;
+  outline: 2px solid var(--ring);
+  outline-offset: 0px;
 }
 .sample-error {
   right: var(--edge);

@@ -98,17 +98,25 @@ interface Page<T> {
   items: T[];
   next: string | number | null;
   total?: number;
+  pages?: number;
 }
-function usePages<T>(path: string | null, mapItem?: (item: T) => T, allPages = false) {
-  const [page, setPage] = useState<Page<T>>({ items: [], next: null });
+function usePages<T>(
+  path: string | null,
+  mapItem?: (item: T) => T,
+  allPages = false,
+  initialPages = 1,
+) {
+  const [page, setPage] = useState<Page<T>>({ items: [], next: null, pages: 0 });
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(false);
   const active = useRef<AbortController | null>(null);
+  const targetPages = useRef(initialPages);
+  targetPages.current = initialPages;
   const load = useCallback(
     async (cursor: Page<T>['next']) => {
       active.current?.abort();
       if (!path) {
-        setPage({ items: [], next: null });
+        setPage({ items: [], next: null, pages: 0 });
         setLoading(false);
         setError(false);
         return;
@@ -117,10 +125,12 @@ function usePages<T>(path: string | null, mapItem?: (item: T) => T, allPages = f
       active.current = controller;
       setLoading(true);
       setError(false);
-      if (cursor === null) setPage({ items: [], next: null });
+      if (cursor === null) setPage({ items: [], next: null, pages: 0 });
       try {
         const url = new URL(path, window.location.origin);
         let next = cursor;
+        let fetched = 0;
+        const limit = cursor === null ? Math.max(1, targetPages.current) : 1;
         do {
           const append = next !== null;
           if (next !== null) url.searchParams.set('after', String(next));
@@ -130,12 +140,14 @@ function usePages<T>(path: string | null, mapItem?: (item: T) => T, allPages = f
           ]);
           if (controller.signal.aborted) return;
           if (mapItem) result.items = result.items.map(mapItem);
+          fetched++;
           setPage((old) => ({
             ...result,
             items: append ? [...old.items, ...result.items] : result.items,
+            pages: append ? (old.pages ?? 0) + 1 : 1,
           }));
           next = result.next;
-        } while (allPages && next !== null);
+        } while ((allPages || fetched < limit) && next !== null);
       } catch {
         if (!controller.signal.aborted) setError(true);
       } finally {
@@ -155,6 +167,7 @@ export const useScores = (
   collection = '',
   selections: Selections = {},
   search = '',
+  initialPages = 1,
 ) => {
   const query = new URLSearchParams();
   if (composer) query.set('composer', composer);
@@ -165,7 +178,12 @@ export const useScores = (
     query.set('q', search);
     query.set('titles', scoreTitleRevision);
   }
-  return usePages<ScorePreset>('/api/catalog/scores' + (query.size ? '?' + query : ''), remember);
+  return usePages<ScorePreset>(
+    '/api/catalog/scores' + (query.size ? '?' + query : ''),
+    remember,
+    false,
+    initialPages,
+  );
 };
 export const useCollections = (composer: string) =>
   usePages<{ collection: string; pieces: number }>(

@@ -9,6 +9,7 @@ import {
   urlSearchQuery,
   type ReturnPage,
 } from './navigation';
+import { resolveRouteAudioPolicy, type PausedAudioNotice } from './routeAudioPolicy';
 import { readRoute, watchNavigation } from './routeMotion';
 import { RecordHeader } from './components/records/RecordHeader';
 import { LoadingStatus } from './components/ui/loading-status';
@@ -28,7 +29,9 @@ import {
 } from './lib/analytics';
 import { syncRouteSeo, useSeoOverride } from './lib/seo';
 import {
+  activeStudioPlayback,
   albums,
+  currentTime as currentRecordTime,
   followRecordLink,
   openRecording,
   pauseForStand,
@@ -39,7 +42,13 @@ import { Button } from './components/ui/button';
 import { Card } from './components/ui/card';
 import { BrowseBack } from './components/repertoire/browseReturn';
 import { composerName, label, useComposers } from './engine/presets';
-import { followEditorLink, useScoreStore, type AlbumPlayback } from './store/useScoreStore';
+import {
+  CLEAR_START,
+  followEditorLink,
+  useScoreStore,
+  type AlbumPlayback,
+  type PlaybackHandoff,
+} from './store/useScoreStore';
 import {
   About,
   AccountLibrary,
@@ -132,6 +141,7 @@ export function App() {
     return () => abort.abort();
   }, [online]);
   const [stand, setStand] = useState(() => readRoute().stand);
+  const [pausedAudio, setPausedAudio] = useState<PausedAudioNotice | null>(null);
   const beneath = useRef<{ url: string; focus: Element | null } | undefined>(undefined);
   const scores = pathname === '/browse/scores';
   const composers = useComposers(scores || (page === 'composers' && !composerId));
@@ -209,7 +219,7 @@ export function App() {
           }
           trackPageview(route.pathname);
           cancelStart();
-          pauseForStand();
+          if (resolveRouteAudioPolicy('stand').pauseRecord) pauseForStand();
           useScoreStore.setState({ playOnReady: false });
           return;
         }
@@ -229,14 +239,24 @@ export function App() {
         if (next === 'listen') followRecordLink();
         if (next === 'editor') followEditorLink(route.editorId, route.search);
         changeQuery(urlSearchQuery(route.search));
+        if (next === 'identify') {
+          const rec = useRecords.getState();
+          const snap = rec.playing ? null : activeStudioPlayback();
+          setPausedAudio(
+            rec.playing
+              ? { source: 'record', recordIndex: rec.index, time: currentRecordTime() }
+              : snap?.playing
+                ? { ...snap, source: 'studio' }
+                : null,
+          );
+        } else setPausedAudio(null);
         setRoute(route);
         trackPageview(route.pathname);
         if (next !== 'editor')
-          useScoreStore.setState({ playOnReady: false, albumPlayback: undefined });
-        if (next === 'transcribe' || next === 'studio' || next === 'editor')
-          useRecords.getState().pause();
-        if (next === 'listen' || next === 'transcribe' || next === 'editor' || route.shareId)
-          useRecords.getState().leaveStudio();
+          useScoreStore.setState({ playOnReady: false, albumPlayback: undefined, ...CLEAR_START });
+        const policy = resolveRouteAudioPolicy(next, Boolean(route.shareId));
+        if (policy.pauseRecord) useRecords.getState().pause();
+        if (policy.leaveStudio) useRecords.getState().leaveStudio();
       }, prepareRoute),
     [],
   );
@@ -248,10 +268,15 @@ export function App() {
     canSearch && (Boolean(search) || (page !== 'library' && page !== 'records'));
   function openScore(
     id: string,
-    play = false,
+    playOrHandoff: boolean | PlaybackHandoff = false,
     playback?: AlbumPlayback,
     startAtScoreTime?: number,
   ) {
+    const handoff: PlaybackHandoff =
+      typeof playOrHandoff === 'object' && playOrHandoff
+        ? playOrHandoff
+        : { play: playOrHandoff, albumPlayback: playback, startAtScoreTime };
+    const play = Boolean(handoff.play);
     const pieceSource: PieceSource =
       page === 'library'
         ? 'discover'
@@ -269,8 +294,10 @@ export function App() {
                   ? 'composer'
                   : 'direct_url';
     // Only a complete, matching edition can use its own MP3 and score clock.
-    // A queued album or a request to edit keeps the original transport.
-    if (play && !playback && startAtScoreTime === undefined) {
+    // A queued album or an explicit Editor handoff keeps the Editor transport.
+    const hasOffset =
+      handoff.startAtScoreTime ?? handoff.startAtMeasure ?? handoff.startAtPlaybackTime;
+    if (play && !handoff.albumPlayback && !handoff.openTranspose && hasOffset === undefined) {
       const index = albums.findIndex((album) => album.score === id);
       if (index >= 0) {
         trackPieceOpened({ source: pieceSource, isPublic: true, scoreId: id, format: 'mp3' });
@@ -290,7 +317,7 @@ export function App() {
       unlockPlayback();
     }
     void Workspace.preload().catch(() => {});
-    void selectPreset(id, play, playback, startAtScoreTime);
+    void selectPreset(id, handoff);
     navigate(editorHref(id));
   }
   const importScore = () => upload.current?.click();
@@ -301,7 +328,7 @@ export function App() {
   function listenFrom(id: string, time: number) {
     unlockPlayback();
     void Workspace.preload().catch(() => {});
-    void selectPreset(id, true, undefined, time);
+    void selectPreset(id, { play: true, startAtScoreTime: time });
     navigate(editorHref(id), { replace: true });
   }
   const shell = (
@@ -487,7 +514,11 @@ export function App() {
         )}
         {page === 'identify' && (
           <Suspense fallback={<LoadingStatus>{t('正在打开听音识曲…')}</LoadingStatus>}>
-            <IdentifyPanel openScore={openScore} />
+            <IdentifyPanel
+              openScore={openScore}
+              pausedAudio={pausedAudio}
+              onDismissPausedAudio={() => setPausedAudio(null)}
+            />
           </Suspense>
         )}
         {page === 'profile' &&

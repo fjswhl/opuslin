@@ -9,10 +9,12 @@ import {
   Mic,
   MonitorSpeaker,
   Music2,
+  Pause,
   Piano,
   RotateCcw,
   Square,
   Trash2,
+  X,
 } from 'lucide-react';
 import { composerName } from '../engine/presets';
 import type { ScoreIdentifySession } from '../engine/scoreIdentify/client';
@@ -21,9 +23,13 @@ import type {
   IdentifyInputSource,
   IdentifySnapshot,
 } from '../engine/scoreIdentify/types';
-import { isChineseLocale, t, useLocale, type MessageKey } from '../i18n';
+import { isChineseLocale, showsLocalizedComposer, t, useLocale, type MessageKey } from '../i18n';
 import { localizeCatalogText } from '../../catalog/composerLocales';
-import { navigate, standHref } from '../navigation';
+import { isPublicScoreId, navigate, standHref } from '../navigation';
+import type { PausedAudioNotice } from '../routeAudioPolicy';
+import { recordHref } from '../store/listeningHistory';
+import { albums, openRecording } from '../store/recordPlayer';
+import type { PlaybackHandoff } from '../store/useScoreStore';
 import { positionKey } from './music/standBook';
 import { Jacket } from './records/Artwork';
 import { Button } from './ui/button';
@@ -238,11 +244,26 @@ const PianoEarStrip = memo(function PianoEarStrip({
   );
 });
 
-interface Props {
-  openScore: (id: string) => void;
+function formatNoticeTime(sec: number): string {
+  const clamped = Math.max(0, Math.floor(sec));
+  const m = Math.floor(clamped / 60);
+  const s = clamped % 60;
+  return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
 }
 
-export default function IdentifyPanel({ openScore }: Props) {
+interface Props {
+  openScore: (id: string, handoff?: boolean | PlaybackHandoff) => void;
+  pausedAudio?: PausedAudioNotice | null;
+  onDismissPausedAudio?: () => void;
+  onReturnToPausedAudio?: () => void;
+}
+
+export default function IdentifyPanel({
+  openScore,
+  pausedAudio,
+  onDismissPausedAudio,
+  onReturnToPausedAudio,
+}: Props) {
   const locale = useLocale();
   const [source, setSource] = useState<IdentifyInputSource>('mic');
   const [snapshot, setSnapshot] = useState<IdentifySnapshot>(EMPTY_SNAPSHOT);
@@ -312,6 +333,7 @@ export default function IdentifyPanel({ openScore }: Props) {
   const startListening = useCallback(
     async (overrideSource?: IdentifyInputSource) => {
       const chosen = overrideSource ?? source;
+      onDismissPausedAudio?.();
       trackTranscription('started', {
         tool: 'identify',
         inputType: chosen === 'mic' ? 'mic' : 'file',
@@ -404,7 +426,7 @@ export default function IdentifyPanel({ openScore }: Props) {
         sessionRef.current = null;
       }
     },
-    [recordHistory, source, stopListening],
+    [onDismissPausedAudio, recordHistory, source, stopListening],
   );
 
   // Ergonomic Spacebar shortcut at the piano bench
@@ -453,7 +475,10 @@ export default function IdentifyPanel({ openScore }: Props) {
     ) => {
       void stopListening();
       recordHistory(cand);
-      openScore(cand.id);
+      openScore(cand.id, {
+        play: true,
+        startAtMeasure: cand.measureNumber > 0 ? cand.measureNumber : 1,
+      });
     },
     [openScore, recordHistory, stopListening],
   );
@@ -507,6 +532,49 @@ export default function IdentifyPanel({ openScore }: Props) {
     primary && snapshot.locked
       ? `${ti('已识别')}：${primaryTitle(primary)}${composerName(primary.composer) ? ` — ${composerName(primary.composer)}` : ''}`
       : '';
+
+  const pausedNotice = useMemo(() => {
+    if (!pausedAudio) return null;
+    if (pausedAudio.source === 'record' && pausedAudio.recordIndex !== undefined) {
+      const album = albums[pausedAudio.recordIndex];
+      if (!album) return null;
+      const artist = showsLocalizedComposer(locale)
+        ? t(album.composer)
+        : (album.artist.split(' ').at(-1) ?? album.artist);
+      return {
+        ...pausedAudio,
+        title: pausedAudio.title || `${artist} · ${t(album.title)}`,
+        href: pausedAudio.href || recordHref(pausedAudio.recordIndex),
+      };
+    }
+    return {
+      ...pausedAudio,
+      title: pausedAudio.title || ti('演奏室'),
+      href: pausedAudio.href || '/studio',
+    };
+  }, [locale, pausedAudio]);
+
+  const handleReturnToPausedAudio = useCallback(() => {
+    onDismissPausedAudio?.();
+    if (onReturnToPausedAudio) {
+      onReturnToPausedAudio();
+      return;
+    }
+    if (!pausedNotice) return;
+    if (pausedNotice.source === 'record' && pausedNotice.recordIndex !== undefined) {
+      openRecording(pausedNotice.recordIndex, pausedNotice.time);
+      return;
+    }
+    if (
+      pausedNotice.scoreId &&
+      pausedNotice.href.startsWith('/editor') &&
+      isPublicScoreId(pausedNotice.scoreId)
+    ) {
+      openScore(pausedNotice.scoreId, { play: true, startAtPlaybackTime: pausedNotice.time });
+      return;
+    }
+    navigate(pausedNotice.href);
+  }, [onDismissPausedAudio, onReturnToPausedAudio, openScore, pausedNotice]);
 
   return (
     <section className="id-page" aria-label={ti('听音识曲')}>
@@ -568,6 +636,45 @@ export default function IdentifyPanel({ openScore }: Props) {
           </fieldset>
         )}
       </header>
+
+      {pausedNotice && (
+        <div className="id-paused-notice" role="status">
+          <div className="id-paused-notice-copy">
+            <Pause className="size-3.5 shrink-0" aria-hidden />
+            <p>
+              {pausedNotice.time !== undefined && pausedNotice.time > 0
+                ? ti(
+                    '已暂停 {0}（{1}）以便拾音',
+                    pausedNotice.title,
+                    formatNoticeTime(pausedNotice.time),
+                  )
+                : ti('已暂停 {0} 以便拾音', pausedNotice.title)}
+            </p>
+          </div>
+          <div className="id-paused-notice-actions">
+            <a
+              className="id-paused-return"
+              href={pausedNotice.href}
+              onClick={(event) => {
+                event.preventDefault();
+                handleReturnToPausedAudio();
+              }}
+            >
+              {ti('返回作品')}
+            </a>
+            <Button
+              type="button"
+              size="xs"
+              variant="ghost"
+              className="id-paused-dismiss"
+              aria-label={ti('关闭提示')}
+              onClick={() => onDismissPausedAudio?.()}
+            >
+              <X className="size-3.5" aria-hidden />
+            </Button>
+          </div>
+        </div>
+      )}
 
       {/* UPPER GALLERY: Full-Width Living Engraved 5-Line Musical Staff + Seal Orb + Live Piano Ear */}
       <div
@@ -886,7 +993,9 @@ export default function IdentifyPanel({ openScore }: Props) {
                   </Button>
                   <Button type="button" variant="outline" onClick={() => openInStudio(primary)}>
                     <Disc3 aria-hidden />
-                    {ti('在演奏室试听')}
+                    {primary.measureNumber > 0
+                      ? ti('从第 {0} 小节播放', primary.measureNumber)
+                      : ti('在演奏室试听')}
                   </Button>
                 </div>
               </div>
@@ -1041,7 +1150,9 @@ export default function IdentifyPanel({ openScore }: Props) {
                       variant="ghost"
                       onClick={() => openInStudio(item)}
                     >
-                      {ti('演奏室')}
+                      {item.measureNumber > 0
+                        ? ti('从第 {0} 小节播放', item.measureNumber)
+                        : ti('演奏室')}
                     </Button>
                   </div>
                 </div>

@@ -11,10 +11,11 @@ import type { Edition, Transposition } from '../engine/transpose';
 import { compactScore } from '../engine/sheetLayout';
 import { t, display, getLocale } from '../i18n';
 import { lazy, Suspense, useEffect, useRef, useState } from 'react';
-import { composerHref, currentPage, isPublicScoreId } from '../navigation';
+import { composerHref, currentPage, editorHref, isPublicScoreId } from '../navigation';
 import { preparePiece } from '../engine/piece';
 import { isKeyboardScore, performForListening } from '../engine/performance/listening';
 import { performanceToScoreTime, scoreToPerformanceTime } from '../engine/performanceClock';
+import { measureGrid, resolveMeasureStartTime } from '../engine/scoreStructure';
 import { albums, useRecords } from '../store/recordPlayer';
 import { FavoriteButton } from './records/Collection';
 import { albumArt, scoreTitle, useScoreAlbum, useScoreArtwork } from './repertoire/albumLookup';
@@ -27,7 +28,7 @@ import { PlayerBar } from './TransportBar';
 import { TooltipProvider } from './ui/tooltip';
 import { pianoPlayer } from '../engine/instances';
 import { message, type DisplayText } from '../i18n';
-import { useScoreStore } from '../store/useScoreStore';
+import { CLEAR_START, useScoreStore } from '../store/useScoreStore';
 import { useScores, label, composerName } from '../engine/presets';
 import { FileUp, AlertCircle, SlidersHorizontal, ArrowUpRight } from 'lucide-react';
 const SaveControl = lazy(() => import('./SaveControl').then((m) => ({ default: m.SaveControl })));
@@ -297,14 +298,12 @@ export function ScoreSidebar({
     )
       return;
     const start =
-      source.startAtScoreTime === undefined && source.startAtPlaybackTime === undefined
+      source.startAtScoreTime === undefined &&
+      source.startAtPlaybackTime === undefined &&
+      source.startAtMeasure === undefined
         ? 0
         : pianoPlayer.getCurrentTime();
-    useScoreStore.setState({
-      playOnReady: false,
-      startAtScoreTime: undefined,
-      startAtPlaybackTime: undefined,
-    });
+    useScoreStore.setState({ playOnReady: false, ...CLEAR_START });
     useStudioStore.getState().playFrom(start);
   }, [ready, pianoReady, selectedPresetId]);
   useEffect(() => {
@@ -467,35 +466,54 @@ export function ScoreSidebar({
           if (wasPlaying) store().playFrom(clamped);
         }
         function openInstalled(initialEd: Edition, choice: KeyChoice) {
-          const latestSel = useScoreStore.getState();
-          const take = install(initialEd, choice, !!latestSel.openTranspose);
-          if (positionKey) {
-            try {
-              const activeDuration = initialEd.performance
-                ? take.restoredDuration
-                : store().scoreDuration;
-              if (latestSel.startAtPlaybackTime !== undefined) {
-                const at = latestSel.startAtPlaybackTime;
-                if (at > 0 && at < activeDuration - 0.2) store().seekTo(at);
-                useScoreStore.setState({ startAtPlaybackTime: undefined });
-              } else {
-                const at = latestSel.startAtScoreTime ?? Number(localStorage.getItem(positionKey));
-                if (at > 0 && at < store().scoreDuration - 0.2)
-                  store().seekTo(
-                    initialEd.performance ? scoreToPerformanceTime(take.restoredNotes)(at) : at,
-                  );
+          const sel = useScoreStore.getState();
+          const take = install(initialEd, choice, !!sel.openTranspose);
+          const activeDuration = initialEd.performance
+            ? take.restoredDuration
+            : store().scoreDuration;
+          try {
+            if (sel.startAtPlaybackTime !== undefined) {
+              if (sel.startAtPlaybackTime > 0 && sel.startAtPlaybackTime < activeDuration - 0.2)
+                store().seekTo(sel.startAtPlaybackTime);
+            } else {
+              const at =
+                sel.startAtMeasure !== undefined
+                  ? resolveMeasureStartTime(
+                      sel.startAtMeasure,
+                      measureGrid(initialEd.piece.scoreMidi, take.restoredNotes, activeDuration),
+                    )
+                  : (sel.startAtScoreTime ??
+                    (positionKey ? Number(localStorage.getItem(positionKey)) : 0));
+              if (at !== undefined && at > 0 && at < store().scoreDuration - 0.2) {
+                store().seekTo(
+                  initialEd.performance ? scoreToPerformanceTime(take.restoredNotes)(at) : at,
+                );
               }
+            }
+            if (!sel.playOnReady) useScoreStore.setState(CLEAR_START);
+            if (positionKey)
               localStorage.setItem(
                 'pianora.lastPiece',
                 JSON.stringify({ id: currentScore?.id, title: scoreMetaRef.current.title }),
               );
-            } catch {}
+          } catch {}
+          if (positionKey) {
             timer = window.setInterval(savePosition, 15000);
             window.addEventListener('pagehide', savePosition);
           }
-          useRecords.getState().showStudio(() => {
-            if (store().isPlaying) store().togglePlay();
-          });
+          const sid = currentScore?.id ?? selectedPresetId;
+          useRecords.getState().showStudio(
+            () => {
+              if (store().isPlaying) store().togglePlay();
+            },
+            () => ({
+              playing: store().isPlaying,
+              title: scoreMetaRef.current.title,
+              time: pianoPlayer.getCurrentTime(),
+              href: editorHref(sid),
+              scoreId: sid,
+            }),
+          );
         }
 
         let streamOpened = false;

@@ -1,9 +1,15 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { Midi } from '@tonejs/midi';
 import TranscribePanel from '@/components/TranscribePanel';
-import { abortTranscription, transcribeAudioFile } from '@/engine/transcription/client';
+import { pianoPlayer } from '@/engine/instances';
+import {
+  abortTranscription,
+  startLiveRecordingTranscription,
+  supportsSystemAudioCapture,
+  transcribeAudioFile,
+} from '@/engine/transcription/client';
 import { useStudioStore } from '@/store/useStudioStore';
 import { useTranscribeStore } from '@/store/useTranscribeStore';
 import { expectNoA11yViolations } from '../helpers/a11y';
@@ -347,5 +353,164 @@ describe('TranscribePanel Radix Tabs & piano-roll keyboard slider seek', () => {
     expect(abortTranscription).toHaveBeenCalled();
     expect(useTranscribeStore.getState().sessions).toHaveLength(1);
     expect(revokeSpy).not.toHaveBeenCalledWith(firstUrl);
+  });
+
+  it('updates playback slider and piano-roll ARIA attributes on animation ticks with 0 root re-renders', async () => {
+    const user = userEvent.setup();
+    const rafQueue: FrameRequestCallback[] = [];
+    const rafSpy = vi.spyOn(window, 'requestAnimationFrame').mockImplementation((cb) => {
+      rafQueue.push(cb);
+      return rafQueue.length;
+    });
+    const cancelRafSpy = vi.spyOn(window, 'cancelAnimationFrame').mockImplementation(() => {});
+
+    let currentPlayTime = 0;
+    const player = pianoPlayer as unknown as {
+      isPlaying: boolean;
+      getCurrentTime: ReturnType<typeof vi.fn>;
+      play: ReturnType<typeof vi.fn>;
+      stop: ReturnType<typeof vi.fn>;
+    };
+    player.isPlaying = false;
+    player.getCurrentTime.mockImplementation(() => currentPlayTime);
+    player.play.mockImplementation(async (sec = 0) => {
+      currentPlayTime = sec;
+      player.isPlaying = true;
+    });
+    player.stop.mockImplementation(() => {
+      player.isPlaying = false;
+    });
+
+    try {
+      const { container } = render(
+        <TranscribePanel publishableKey={null} onOpenStudio={vi.fn()} onImported={vi.fn()} />,
+      );
+
+      const fileInput = container.querySelector('input[type="file"]') as HTMLInputElement;
+      await user.upload(
+        fileInput,
+        new File([new Uint8Array([1, 2, 3])], 'playback.wav', { type: 'audio/wav' }),
+      );
+      await user.click(await screen.findByRole('button', { name: /开始扒谱/ }));
+
+      await waitFor(() => {
+        expect(screen.getByRole('region', { name: '扒谱试听与对照' })).toBeInTheDocument();
+      });
+
+      // Switch to piano-roll tab so both PlaybackTimeline and PianoRollCanvas are mounted
+      await user.click(screen.getByRole('tab', { name: /钢琴卷帘/ }));
+
+      // Start playback and capture only the playback RAF loop callbacks
+      rafQueue.length = 0;
+      await user.click(screen.getByRole('button', { name: '播放' }));
+      await waitFor(() => {
+        expect(screen.getByRole('button', { name: '暂停' })).toBeInTheDocument();
+      });
+
+      const timelineSlider = screen.getByRole('slider', { name: '播放进度' }) as HTMLInputElement;
+      const canvasSlider = screen.getByRole('slider', { name: '实时扒谱钢琴卷帘预览' });
+      const rootRendersBefore = vi.mocked(supportsSystemAudioCapture).mock.calls.length;
+
+      // Advance through multiple 60Hz animation frames
+      for (const nextTime of [2.4, 5.8, 12.0]) {
+        currentPlayTime = nextTime;
+        const nextCb = rafQueue.pop();
+        expect(nextCb).toBeDefined();
+        act(() => {
+          nextCb?.(performance.now());
+        });
+      }
+
+      // Root TranscribePanel must have 0 re-renders during playback ticks
+      expect(vi.mocked(supportsSystemAudioCapture).mock.calls.length).toBe(rootRendersBefore);
+
+      // Leaf components must reflect the latest playhead state
+      expect(timelineSlider.value).toBe('12');
+      expect(screen.getByText('00:12 / 00:25')).toBeInTheDocument();
+      expect(canvasSlider).toHaveAttribute('aria-valuenow', '12');
+      expect(canvasSlider).toHaveAttribute('aria-valuetext', '00:12 / 00:25');
+
+      // Switching away to sheet and back to roll must preserve current playhead snapshot on mount
+      await user.click(screen.getByRole('tab', { name: /五线谱/ }));
+      await user.click(screen.getByRole('tab', { name: /钢琴卷帘/ }));
+      const remountedCanvas = screen.getByRole('slider', { name: '实时扒谱钢琴卷帘预览' });
+      expect(remountedCanvas).toHaveAttribute('aria-valuenow', '12');
+      expect(remountedCanvas).toHaveAttribute('aria-valuetext', '00:12 / 00:25');
+
+      // Stopping resets playhead store so stale values do not remain visible
+      await user.click(screen.getByRole('button', { name: '停止' }));
+      expect(timelineSlider.value).toBe('0');
+      expect(screen.getByText('00:00 / 00:25')).toBeInTheDocument();
+      expect(remountedCanvas).toHaveAttribute('aria-valuenow', '0');
+      expect(remountedCanvas).toHaveAttribute('aria-valuetext', '00:00 / 00:25');
+    } finally {
+      player.isPlaying = false;
+      rafSpy.mockRestore();
+      cancelRafSpy.mockRestore();
+    }
+  });
+
+  it('updates live timer and 24-segment VU meter on capture callbacks with 0 root re-renders', async () => {
+    const user = userEvent.setup();
+    let capturedOnLevel: ((level: number) => void) | undefined;
+    let capturedOnElapsed: ((sec: number) => void) | undefined;
+    const cancelCapture = vi.fn(async () => undefined);
+
+    vi.mocked(startLiveRecordingTranscription).mockImplementationOnce(async (opts) => {
+      capturedOnLevel = opts.onLevel;
+      capturedOnElapsed = opts.onElapsed;
+      return {
+        stopAndFinish: vi.fn(),
+        cancel: cancelCapture,
+      };
+    });
+
+    const { container } = render(
+      <TranscribePanel publishableKey={null} onOpenStudio={vi.fn()} onImported={vi.fn()} />,
+    );
+
+    // Switch to live recording tab and start mic capture
+    await user.click(screen.getByRole('tab', { name: /现场录音/ }));
+    await user.click(screen.getByRole('button', { name: /开始麦克风录音/ }));
+
+    await waitFor(() => {
+      expect(screen.getByRole('button', { name: /停止并完成扒谱/ })).toBeInTheDocument();
+    });
+    expect(capturedOnLevel).toBeDefined();
+    expect(capturedOnElapsed).toBeDefined();
+
+    const rootRendersBefore = vi.mocked(supportsSystemAudioCapture).mock.calls.length;
+
+    // Emit multiple high-frequency callbacks (sub-second elapsed & varying levels)
+    act(() => {
+      capturedOnElapsed?.(1.1);
+      capturedOnElapsed?.(1.4);
+      capturedOnElapsed?.(1.9);
+      capturedOnLevel?.(0.5);
+    });
+
+    expect(vi.mocked(supportsSystemAudioCapture).mock.calls.length).toBe(rootRendersBefore);
+    expect(screen.getByText('00:01')).toBeInTheDocument();
+    expect(container.querySelectorAll('.tx-vu i[data-lit="ink"]')).toHaveLength(12);
+    expect(container.querySelectorAll('.tx-vu i[data-lit="red"]')).toHaveLength(0);
+
+    // Push into red zone (idx >= 19) and next whole second
+    act(() => {
+      capturedOnElapsed?.(2.05);
+      capturedOnLevel?.(0.9);
+    });
+
+    expect(vi.mocked(supportsSystemAudioCapture).mock.calls.length).toBe(rootRendersBefore);
+    expect(screen.getByText('00:02')).toBeInTheDocument();
+    expect(container.querySelectorAll('.tx-vu i[data-lit="ink"]')).toHaveLength(19);
+    expect(container.querySelectorAll('.tx-vu i[data-lit="red"]')).toHaveLength(3);
+
+    // Canceling resets VU meter and timer so stale values do not remain visible
+    await user.click(screen.getByRole('button', { name: /放弃/ }));
+    await waitFor(() => {
+      expect(cancelCapture).toHaveBeenCalledTimes(1);
+    });
+    expect(screen.getByText('00:00')).toBeInTheDocument();
+    expect(container.querySelectorAll('.tx-vu i[data-lit]')).toHaveLength(0);
   });
 });

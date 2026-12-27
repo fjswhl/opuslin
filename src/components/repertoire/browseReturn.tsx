@@ -3,7 +3,7 @@ import { useLayoutEffect, useState, type MouseEvent } from 'react';
 import { Button } from '../ui/button';
 import { t } from '../../i18n';
 import type { MessageKey } from '../../i18n/catalog';
-import { currentUrl, linkUrl, navigate, searchHref } from '../../navigation';
+import { canonicalPathname, currentUrl, linkUrl, navigate, searchHref } from '../../navigation';
 
 function plain(event: MouseEvent) {
   return (
@@ -16,6 +16,11 @@ function plain(event: MouseEvent) {
   );
 }
 
+function originPath(target: string) {
+  const q = target.indexOf('?');
+  return canonicalPathname(q < 0 ? target : target.slice(0, q));
+}
+
 type Origin = { from: string; to: string; title: string };
 export function BrowseBack({
   fallback = '/browse',
@@ -25,7 +30,8 @@ export function BrowseBack({
   label?: MessageKey;
 }) {
   const saved: Origin | undefined = history.state?.browseOrigin;
-  const origin = saved?.to === currentUrl() ? saved : undefined;
+  const origin =
+    saved && originPath(saved.to) === canonicalPathname(location.pathname) ? saved : undefined;
   return (
     <Button asChild variant="ghost" className="set-back">
       <a

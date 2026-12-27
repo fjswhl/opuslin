@@ -275,10 +275,13 @@
   height: 18px;
 }
 .key-panel [data-slot="button"]:focus-visible,
-.key-panel .choice-trigger:focus-visible,
-.key-remember button:focus-visible {
-  outline: 2px solid var(--ink);
+.key-panel .choice-trigger:focus-visible {
+  outline: 2px solid var(--ring);
   outline-offset: 2px;
+}
+.key-remember button:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 0px;
 }
 .key-panel [role="alert"] {
   color: var(--red);

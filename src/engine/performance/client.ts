@@ -25,6 +25,37 @@ const ORNAMENT_KIND_ID: Record<string, number> = {
   prallmordent: 5,
 };
 
+function isTicksSorted(arr: readonly { ticks: number }[]): boolean {
+  for (let i = 1; i < arr.length; i++) {
+    if (!(arr[i].ticks >= arr[i - 1].ticks)) return false;
+  }
+  return true;
+}
+
+function findLastAtOrBefore<T extends { ticks: number }>(
+  arr: readonly T[],
+  sorted: boolean,
+  ticks: number,
+): T | undefined {
+  const len = arr.length;
+  if (len === 0) return undefined;
+  if (!sorted) {
+    for (let i = len - 1; i >= 0; i--) {
+      if (arr[i].ticks <= ticks) return arr[i];
+    }
+    return undefined;
+  }
+  if (arr[0].ticks > ticks) return undefined;
+  let lo = 0;
+  let hi = len - 1;
+  while (lo < hi) {
+    const mid = (lo + hi + 1) >> 1;
+    if (arr[mid].ticks <= ticks) lo = mid;
+    else hi = mid - 1;
+  }
+  return arr[lo].ticks <= ticks ? arr[lo] : undefined;
+}
+
 export function modelScore(
   midi: Midi,
   composer = '',
@@ -33,6 +64,10 @@ export function modelScore(
   arpeggios?: RawArpeggioAnnotation[],
 ): ModelScore {
   const ppq = midi.header.ppq;
+  const timeSignatures = midi.header.timeSignatures;
+  const tempos = midi.header.tempos;
+  const timeSignaturesSorted = isTicksSorted(timeSignatures);
+  const temposSorted = isTicksSorted(tempos);
   const arpQuarterKeys = arpeggios?.length
     ? new Set(arpeggios.map((a) => Math.round(((4 * a.num) / a.den) * 12)))
     : null;
@@ -40,8 +75,8 @@ export function modelScore(
     .flatMap((tr, track) =>
       tr.notes.map((n): InputNote => {
         const mark = marks?.get(n);
-        const meter = midi.header.timeSignatures.filter((s) => s.ticks <= n.ticks).at(-1);
-        const tempo = midi.header.tempos.filter((s) => s.ticks <= n.ticks).at(-1);
+        const meter = findLastAtOrBefore(timeSignatures, timeSignaturesSorted, n.ticks);
+        const tempo = findLastAtOrBefore(tempos, temposSorted, n.ticks);
         const [numerator, denominator] = meter?.timeSignature ?? [4, 4];
         const quarter = n.ticks / ppq;
         const barLength = (numerator * 4) / denominator;

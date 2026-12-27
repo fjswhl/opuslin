@@ -597,16 +597,39 @@ export function computeWholePieceFormV9(
 
   // Symmetric Self-Similarity Matrix S_form [M, M]
   const sForm = new Float32Array(nBars * nBars);
-  for (let i = 0; i < nBars; i++) {
-    sForm[i * nBars + i] = 1.0;
-    const pI = i * 112;
-    for (let j = i + 1; j < nBars; j++) {
-      const pJ = j * 112;
-      let dot = 0;
-      for (let d = 0; d < 112; d++) dot += patches[pI + d] * patches[pJ + d];
-      const clamped = clamp(dot, 0.0, 1.0);
-      sForm[i * nBars + j] = clamped;
-      sForm[j * nBars + i] = clamped;
+  for (let i = 0; i < nBars; i++) sForm[i * nBars + i] = 1.0;
+  const tile = 32;
+  for (let ii = 0; ii < nBars; ii += tile) {
+    const iEnd = ii + tile < nBars ? ii + tile : nBars;
+    for (let jj = ii; jj < nBars; jj += tile) {
+      const jEnd = jj + tile < nBars ? jj + tile : nBars;
+      for (let i = ii; i < iEnd; i++) {
+        const pI = i * 112;
+        const rowI = i * nBars;
+        const jStart = jj > i + 1 ? jj : i + 1;
+        for (let j = jStart; j < jEnd; j++) {
+          const pJ = j * 112;
+          let dot = 0;
+          // Strict left-to-right float64 addition order matching `for (d = 0..111) dot += patches[pI+d]*patches[pJ+d]`
+          for (let d = 0; d < 112; d += 8) {
+            const a = pI + d;
+            const b = pJ + d;
+            dot =
+              dot +
+              patches[a] * patches[b] +
+              patches[a + 1] * patches[b + 1] +
+              patches[a + 2] * patches[b + 2] +
+              patches[a + 3] * patches[b + 3] +
+              patches[a + 4] * patches[b + 4] +
+              patches[a + 5] * patches[b + 5] +
+              patches[a + 6] * patches[b + 6] +
+              patches[a + 7] * patches[b + 7];
+          }
+          const clamped = clamp(dot, 0.0, 1.0);
+          sForm[rowI + j] = clamped;
+          sForm[j * nBars + i] = clamped;
+        }
+      }
     }
   }
 
@@ -679,17 +702,23 @@ export function computeWholePieceFormV9(
   const isLast = new Float32Array(nBars);
   const keyShift = new Float32Array(nBars);
 
-  const c4N = new Float32Array(nBars * 12);
+  // Store each 12-pc chroma vector duplicated to 24 elements so circular shifts run without `% 12`
+  const c4N2 = new Float32Array(nBars * 24);
   for (let m = 0; m < nBars; m++) {
+    const base = m * 24;
     let n2 = 0;
     for (let pc = 0; pc < 12; pc++) {
       let sum = 0;
       for (let k = 0; k < 4; k++) sum += bChroma[Math.min(nBars - 1, m + k) * 12 + pc];
-      c4N[m * 12 + pc] = sum;
+      c4N2[base + pc] = sum;
       n2 += sum * sum;
     }
     const inv = 1.0 / Math.max(1e-5, Math.sqrt(n2));
-    for (let pc = 0; pc < 12; pc++) c4N[m * 12 + pc] *= inv;
+    for (let pc = 0; pc < 12; pc++) {
+      const v = c4N2[base + pc] * inv;
+      c4N2[base + pc] = v;
+      c4N2[base + 12 + pc] = v;
+    }
   }
   const transShifts = [7, 5, 2, 10, 3, 9, 4, 8] as const;
 
@@ -731,18 +760,41 @@ export function computeWholePieceFormV9(
       let bestShiftSim = 0.0;
       let bestShiftJ = -1;
       let bestShiftK = 0;
-      const cmOff = m * 12;
+      const dLogM = densLog[m];
+      const meanPM = meanP[m];
+      const cmOff = m * 24;
+      const m0 = c4N2[cmOff];
+      const m1 = c4N2[cmOff + 1];
+      const m2 = c4N2[cmOff + 2];
+      const m3 = c4N2[cmOff + 3];
+      const m4 = c4N2[cmOff + 4];
+      const m5 = c4N2[cmOff + 5];
+      const m6 = c4N2[cmOff + 6];
+      const m7 = c4N2[cmOff + 7];
+      const m8 = c4N2[cmOff + 8];
+      const m9 = c4N2[cmOff + 9];
+      const m10 = c4N2[cmOff + 10];
+      const m11 = c4N2[cmOff + 11];
       for (let j = 0; j <= m - minGap; j++) {
-        if (Math.abs(densLog[m] - densLog[j]) > 0.22 || Math.abs(meanP[m] - meanP[j]) > 0.45)
-          continue;
-        const cjOff = j * 12;
+        if (Math.abs(dLogM - densLog[j]) > 0.22 || Math.abs(meanPM - meanP[j]) > 0.45) continue;
+        const cjOff = j * 24;
         for (let si = 0; si < transShifts.length; si++) {
           const sh = transShifts[si];
-          let dot = 0;
+          const base = cjOff + (12 - sh);
           // Match `c4_n[m] @ np.roll(c4_n[j], sh)`: rolled[pc] = c4_n[j, (pc - sh + 12) % 12]
-          for (let pc = 0; pc < 12; pc++) {
-            dot += c4N[cmOff + pc] * c4N[cjOff + ((pc - sh + 12) % 12)];
-          }
+          const dot =
+            m0 * c4N2[base] +
+            m1 * c4N2[base + 1] +
+            m2 * c4N2[base + 2] +
+            m3 * c4N2[base + 3] +
+            m4 * c4N2[base + 4] +
+            m5 * c4N2[base + 5] +
+            m6 * c4N2[base + 6] +
+            m7 * c4N2[base + 7] +
+            m8 * c4N2[base + 8] +
+            m9 * c4N2[base + 9] +
+            m10 * c4N2[base + 10] +
+            m11 * c4N2[base + 11];
           if (dot > bestShiftSim) {
             bestShiftSim = dot;
             bestShiftJ = j;
@@ -928,6 +980,13 @@ export function extractOpuslinV9Features(score: ModelScore): OpuslinV9Extracted 
   };
 }
 
+const ROPE_V9_INV_T = new Float32Array(8);
+for (let i = 0; i < 8; i++) ROPE_V9_INV_T[i] = 1.0 / Math.pow(500.0, (i * 2) / 16.0);
+const ROPE_V9_INV_P = new Float32Array(6);
+for (let i = 0; i < 6; i++) ROPE_V9_INV_P[i] = 1.0 / Math.pow(32.0, (i * 2) / 12.0);
+const ROPE_V9_INV_I = new Float32Array(2);
+for (let i = 0; i < 2; i++) ROPE_V9_INV_I[i] = 1.0 / Math.pow(256.0, (i * 2) / 4.0);
+
 export function buildDualBand2DRoPEV9(
   notes: ModelScore['notes'],
   features144: Float32Array,
@@ -935,14 +994,7 @@ export function buildDualBand2DRoPEV9(
   end: number,
 ): { cos: Float32Array; sin: Float32Array } {
   const L = end - start;
-  const f128Dummy = new Float32Array(end * OPUSLIN_V7_FEATURE_DIM);
   // Fast direct path for Dual-Band 2D-RoPE with stride 144:
-  const invT = new Float32Array(8);
-  for (let i = 0; i < 8; i++) invT[i] = 1.0 / Math.pow(500.0, (i * 2) / 16.0);
-  const invP = new Float32Array(6);
-  for (let i = 0; i < 6; i++) invP[i] = 1.0 / Math.pow(32.0, (i * 2) / 12.0);
-  const invI = new Float32Array(2);
-  for (let i = 0; i < 2; i++) invI[i] = 1.0 / Math.pow(256.0, (i * 2) / 4.0);
   const cos = new Float32Array(L * 16);
   const sin = new Float32Array(L * 16);
   const q0 = notes[start]?.quarter ?? 0;
@@ -951,19 +1003,18 @@ export function buildDualBand2DRoPEV9(
     const pRel = features144[(start + i) * OPUSLIN_V9_FEATURE_DIM] * 12.0;
     const base = i * 16;
     for (let k = 0; k < 8; k++) {
-      cos[base + k] = Math.cos(qRel * invT[k]);
-      sin[base + k] = Math.sin(qRel * invT[k]);
+      cos[base + k] = Math.cos(qRel * ROPE_V9_INV_T[k]);
+      sin[base + k] = Math.sin(qRel * ROPE_V9_INV_T[k]);
     }
     for (let k = 0; k < 6; k++) {
-      cos[base + 8 + k] = Math.cos(pRel * invP[k]);
-      sin[base + 8 + k] = Math.sin(pRel * invP[k]);
+      cos[base + 8 + k] = Math.cos(pRel * ROPE_V9_INV_P[k]);
+      sin[base + 8 + k] = Math.sin(pRel * ROPE_V9_INV_P[k]);
     }
     for (let k = 0; k < 2; k++) {
-      cos[base + 14 + k] = Math.cos(i * invI[k]);
-      sin[base + 14 + k] = Math.sin(i * invI[k]);
+      cos[base + 14 + k] = Math.cos(i * ROPE_V9_INV_I[k]);
+      sin[base + 14 + k] = Math.sin(i * ROPE_V9_INV_I[k]);
     }
   }
-  void f128Dummy;
   return { cos, sin };
 }
 

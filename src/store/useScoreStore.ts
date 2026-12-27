@@ -92,6 +92,22 @@ export interface AlbumPlayback {
   daCapo?: boolean;
 }
 
+export interface PlaybackHandoff {
+  play?: boolean;
+  albumPlayback?: AlbumPlayback;
+  startAtScoreTime?: number;
+  startAtMeasure?: number;
+  startAtPlaybackTime?: number;
+  requestedShift?: KeyChoice;
+  openTranspose?: boolean;
+}
+
+export const CLEAR_START = {
+  startAtScoreTime: undefined,
+  startAtMeasure: undefined,
+  startAtPlaybackTime: undefined,
+} as const;
+
 interface ScoreState {
   transposition?: Transposition;
   requestedShift?: KeyChoice;
@@ -106,6 +122,7 @@ interface ScoreState {
   pipelineBusy: boolean;
   playOnReady: boolean;
   startAtScoreTime?: number;
+  startAtMeasure?: number;
   startAtPlaybackTime?: number;
   albumPlayback?: AlbumPlayback;
   playbackMode: PlaybackMode;
@@ -115,7 +132,7 @@ interface ScoreState {
   cyclePlaybackMode: () => PlaybackMode;
   selectPreset: (
     id: string,
-    play?: boolean,
+    playOrHandoff?: boolean | PlaybackHandoff,
     albumPlayback?: AlbumPlayback,
     startAtScoreTime?: number,
     requestedShift?: KeyChoice,
@@ -164,8 +181,7 @@ export const useScoreStore = create<ScoreState>((set, get) => ({
       error: '',
       playOnReady: false,
       albumPlayback: undefined,
-      startAtScoreTime: undefined,
-      startAtPlaybackTime: undefined,
+      ...CLEAR_START,
     });
     try {
       if (isDirectScoreFile(file.name)) {
@@ -217,29 +233,40 @@ export const useScoreStore = create<ScoreState>((set, get) => ({
 
   async selectPreset(
     id,
-    play = false,
+    playOrHandoff = false,
     albumPlayback,
     startAtScoreTime,
     requestedShift,
     startAtPlaybackTime,
   ) {
     const request = ++revision;
-    if (albumPlayback?.mode) savePlaybackMode(albumPlayback.mode);
+    const h: PlaybackHandoff =
+      typeof playOrHandoff === 'object' && playOrHandoff
+        ? playOrHandoff
+        : {
+            play: playOrHandoff,
+            albumPlayback,
+            startAtScoreTime,
+            requestedShift,
+            startAtPlaybackTime,
+          };
+    if (h.albumPlayback?.mode) savePlaybackMode(h.albumPlayback.mode);
     if (currentPage() === 'editor') replaceUrl(editorHref(id));
     set((state) => ({
       transposition: undefined,
-      requestedShift,
-      openTranspose: false,
+      requestedShift: h.requestedShift,
+      openTranspose: Boolean(h.openTranspose),
       selectedPresetId: id,
       originalFile: null,
       importedScore: null,
       loading: true,
       error: '',
-      playOnReady: play,
-      albumPlayback,
-      startAtScoreTime,
-      startAtPlaybackTime,
-      playbackMode: albumPlayback?.mode ?? state.playbackMode,
+      playOnReady: Boolean(h.play),
+      albumPlayback: h.albumPlayback,
+      startAtScoreTime: h.startAtScoreTime,
+      startAtMeasure: h.startAtMeasure,
+      startAtPlaybackTime: h.startAtPlaybackTime,
+      playbackMode: h.albumPlayback?.mode ?? state.playbackMode,
     }));
     try {
       const preset = await getPreset(id);

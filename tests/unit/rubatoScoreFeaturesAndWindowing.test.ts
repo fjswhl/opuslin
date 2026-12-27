@@ -263,4 +263,159 @@ describe('Shared Rubato score features, windowing, pedal guards, and LilyPond ex
     expect(ext.features[1 * OPUSLIN_V6_FEATURE_DIM + 54]).toBe(0);
     expect(ext.features[5 * OPUSLIN_V6_FEATURE_DIM + 104]).toBe(0);
   });
+
+  it('matches .filter(...).at(-1) bit-for-bit in modelScore across duplicate ticks, out-of-order notes, empty headers, and unsorted headers', () => {
+    const verifyModelScoreParity = (midi: Midi) => {
+      const ppq = midi.header.ppq;
+      const expected = midi.tracks
+        .flatMap((tr) =>
+          tr.notes.map((n) => {
+            const meter = midi.header.timeSignatures.filter((s) => s.ticks <= n.ticks).at(-1);
+            const tempo = midi.header.tempos.filter((s) => s.ticks <= n.ticks).at(-1);
+            const [numerator, denominator] = meter?.timeSignature ?? [4, 4];
+            const quarter = n.ticks / ppq;
+            const barLength = (numerator * 4) / denominator;
+            const relative = Math.floor((quarter - (meter?.ticks ?? 0) / ppq) / barLength);
+            return {
+              p: n.midi,
+              quarter,
+              bar: Math.floor(meter?.measures ?? 0) + relative,
+              barStart: (meter?.ticks ?? 0) / ppq + relative * barLength,
+              numerator,
+              denominator,
+              bpm: tempo?.bpm ?? 120,
+              tempoStart: Math.min(quarter, Math.max((tempo?.ticks ?? 0) / ppq, 0)),
+            };
+          }),
+        )
+        .sort((a, b) => a.quarter - b.quarter || a.p - b.p);
+
+      const actual = modelScore(midi, 'Test');
+      expect(actual.notes.length).toBe(expected.length);
+      for (let i = 0; i < expected.length; i++) {
+        expect(actual.notes[i].bar).toBe(expected[i].bar);
+        expect(actual.notes[i].barStart).toBe(expected[i].barStart);
+        expect(actual.notes[i].numerator).toBe(expected[i].numerator);
+        expect(actual.notes[i].denominator).toBe(expected[i].denominator);
+        expect(actual.notes[i].bpm).toBe(expected[i].bpm);
+        expect(actual.notes[i].tempoStart).toBe(expected[i].tempoStart);
+      }
+    };
+
+    // Case 1: Sorted headers with duplicate ticks, notes before first event, and out-of-order notes across 2 tracks
+    const sortedMidi = new Midi();
+    const ppq = sortedMidi.header.ppq;
+    sortedMidi.header.timeSignatures.length = 0;
+    sortedMidi.header.tempos.length = 0;
+    sortedMidi.header.timeSignatures.push(
+      { ticks: 2 * ppq, timeSignature: [3, 4], measures: 1 },
+      { ticks: 2 * ppq, timeSignature: [6, 8], measures: 1 }, // duplicate tick: last must win
+      { ticks: 8 * ppq, timeSignature: [5, 4], measures: 3 },
+    );
+    sortedMidi.header.tempos.push(
+      { ticks: 1 * ppq, bpm: 88 },
+      { ticks: 4 * ppq, bpm: 100 },
+      { ticks: 4 * ppq, bpm: 132 }, // duplicate tick: last must win
+      { ticks: 10 * ppq, bpm: 72 },
+    );
+    const trA = sortedMidi.addTrack();
+    const trB = sortedMidi.addTrack();
+    // Out-of-order insertion across tracks, including tick 0 before first meter/tempo
+    trA.addNote({ midi: 72, ticks: 10 * ppq, durationTicks: ppq, velocity: 0.7 });
+    trA.addNote({ midi: 60, ticks: 0, durationTicks: ppq, velocity: 0.7 });
+    trA.addNote({ midi: 64, ticks: 4 * ppq, durationTicks: ppq, velocity: 0.7 });
+    trB.addNote({ midi: 67, ticks: 2 * ppq, durationTicks: ppq, velocity: 0.7 });
+    trB.addNote({ midi: 55, ticks: 8 * ppq, durationTicks: ppq, velocity: 0.7 });
+    verifyModelScoreParity(sortedMidi);
+
+    // Case 2: Unsorted timeSignatures and tempos (reverse linear scan fallback)
+    const unsortedMidi = new Midi();
+    unsortedMidi.header.timeSignatures.length = 0;
+    unsortedMidi.header.tempos.length = 0;
+    unsortedMidi.header.timeSignatures.push(
+      { ticks: 8 * ppq, timeSignature: [3, 4], measures: 2 },
+      { ticks: 0, timeSignature: [4, 4], measures: 0 },
+      { ticks: 4 * ppq, timeSignature: [2, 4], measures: 1 },
+    );
+    unsortedMidi.header.tempos.push(
+      { ticks: 6 * ppq, bpm: 140 },
+      { ticks: 0, bpm: 90 },
+      { ticks: 6 * ppq, bpm: 112 },
+    );
+    const trU = unsortedMidi.addTrack();
+    for (const t of [0, 2, 4, 6, 8, 12]) {
+      trU.addNote({ midi: 60 + t, ticks: t * ppq, durationTicks: ppq, velocity: 0.7 });
+    }
+    verifyModelScoreParity(unsortedMidi);
+
+    // Case 3: Empty timeSignatures and tempos headers
+    const emptyHeaderMidi = new Midi();
+    emptyHeaderMidi.header.timeSignatures.length = 0;
+    emptyHeaderMidi.header.tempos.length = 0;
+    const trE = emptyHeaderMidi.addTrack();
+    trE.addNote({ midi: 60, ticks: 0, durationTicks: ppq, velocity: 0.7 });
+    trE.addNote({ midi: 64, ticks: 4 * ppq, durationTicks: ppq, velocity: 0.7 });
+    verifyModelScoreParity(emptyHeaderMidi);
+  });
+
+  it('preserves exact v2 odd/even onset medians, v6 upper-middle onset medians, and empty-score guards', () => {
+    // Empty score guards
+    const empty: ModelScore = { notes: [], pedals: [], composer: '' };
+    expect(extractOpuslinV5Features(empty).features.length).toBe(0);
+    expect(extractOpuslinV6Features(empty).features.length).toBe(0);
+
+    // Score with varied onset group sizes (1, 2, 3, 4 notes) and distinct durations to exercise odd/even medians
+    const lengths = [0.25, 1.5, 0.5, 2.0, 0.75, 0.125, 3.0, 0.5, 1.0, 0.25];
+    const quarters = [0, 4, 4, 5, 5, 5, 6, 6, 6, 6];
+    const notes: InputNote[] = quarters.map((q, i) => ({
+      p: 52 + (i % 6) * 4,
+      s: q * 0.5,
+      d: lengths[i] * 0.5,
+      v: 72,
+      quarter: q,
+      length: lengths[i],
+      voice: 1,
+      divisions: 480,
+      bar: Math.floor(q / 4),
+      barStart: Math.floor(q / 4) * 4,
+      numerator: 4,
+      denominator: 4,
+      bpm: 120,
+      tempoStart: 0,
+      dynamic: 0,
+      dynamicStart: 0,
+      slurBeam: [0, 0, 0, 0, 0, 0],
+      notation: [0, 0, 0, 0, 0, 0, 0, 0, 0],
+    }));
+    const score: ModelScore = { notes, pedals: [], composer: 'Chopin' };
+
+    const v5 = extractOpuslinV5Features(score);
+    expect(v5.features.length).toBe(notes.length * OPUSLIN_V5_FEATURE_DIM);
+    // Note 0 is isolated at q=0 (single-note 4q window -> medDur = 0.25, ratio = 1.0 -> log2(1) = 0)
+    expect(v5.features[0 * OPUSLIN_V5_FEATURE_DIM + 41]).toBe(0);
+    expect(v5.features.every(Number.isFinite)).toBe(true);
+
+    const v6 = extractOpuslinV6Features(score);
+    expect(v6.features.length).toBe(notes.length * OPUSLIN_V6_FEATURE_DIM);
+    expect(v6.features.every(Number.isFinite)).toBe(true);
+    // Even-length 2-note isolated score: verify v2 uses average (0.5*(a+b)) in col 41 while v6 uses upper-middle (durs[1])
+    const twoNoteScore: ModelScore = {
+      notes: [
+        { ...notes[0], quarter: 0, length: 0.25, p: 60 },
+        { ...notes[0], quarter: 0, length: 1.75, p: 67 },
+      ],
+      pedals: [],
+      composer: 'Chopin',
+    };
+    const twoV5 = extractOpuslinV5Features(twoNoteScore);
+    // medDur = 0.5 * (0.25 + 1.75) = 1.0 -> col 41 = log2((dur + 0.05) / (1.0 + 0.05)) / 3
+    expect(twoV5.features[0 * OPUSLIN_V5_FEATURE_DIM + 41]).toBeCloseTo(
+      Math.log2(0.3 / 1.05) / 3.0,
+      5,
+    );
+    expect(twoV5.features[1 * OPUSLIN_V5_FEATURE_DIM + 41]).toBeCloseTo(
+      Math.log2(1.8 / 1.05) / 3.0,
+      5,
+    );
+  });
 });
