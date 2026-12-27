@@ -48,7 +48,9 @@ import type {
   PageTurnDecision,
   StandLayoutSnapshot,
 } from '../../engine/scoreFollow/types';
-import { albums, useRecords } from '../../store/recordPlayer';
+import { getCachedIndex } from '../../engine/audioCache';
+import { usePlaybackStore } from '../../store/playbackStore';
+import { albums } from '../../store/recordPlayer';
 import { standHref } from '../../navigation';
 import { isChineseLocale, t, useLocale } from '../../i18n';
 import { tf } from './standFollowCopy';
@@ -114,14 +116,15 @@ export default function Stand(props: Props) {
   const [failed, setFailed] = useState(false);
   const fail = useCallback(() => setFailed(true), []);
   const isEmptyStand = !request.id && direct;
-  const recent = useRecords((s) => s.recent);
+  const recent = usePlaybackStore((s) => s.recent);
   const locale = useLocale();
   const zh = isChineseLocale(locale);
   const suggestions = useMemo(() => {
     const picked: (typeof albums)[number][] = [];
     const seen = new Set<string>();
     for (const item of recent) {
-      const album = albums[item.index];
+      const idx = getCachedIndex(item.scoreId);
+      const album = idx >= 0 ? albums[idx] : undefined;
       if (album && !seen.has(album.score)) {
         seen.add(album.score);
         picked.push(album);
