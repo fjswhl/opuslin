@@ -28,7 +28,8 @@ export const pianoTranscriberRelease = {
   },
 } as const;
 export const scoreFollowRelease = {
-  model: assets.scoreFollowStream,
+  model: { path: '/models/score_follow_stream.bin', revision: '2b64cb4fcdee97c2a8da379bf67cdd0e' },
+  legacyOnnx: assets.scoreFollowStream,
 } as const;
 export const scoreIdentifyRelease = {
   index: assets.scoreIdIndex,
