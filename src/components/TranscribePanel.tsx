@@ -2,7 +2,17 @@ import { useGuestAllowance } from './GuestAllowance';
 import { trackTranscription } from '../lib/analytics';
 import './transcription.css';
 import { Proofread } from './music/Proofread';
-import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import {
+  memo,
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  useSyncExternalStore,
+  type KeyboardEvent,
+  type RefObject,
+} from 'react';
 import { Midi } from '@tonejs/midi';
 import {
   ArrowUpRight,
@@ -140,6 +150,160 @@ function populatePrintDocument(doc: Document, title: string, pages: string[]): v
   }
 }
 
+interface RefChannel<T> {
+  subscribe: (listener: () => void) => () => void;
+  getSnapshot: () => T;
+  set: (next: T) => void;
+}
+
+function createRefChannel<T>(initial: T): RefChannel<T> {
+  let value = initial;
+  const listeners = new Set<() => void>();
+  return {
+    subscribe(listener) {
+      listeners.add(listener);
+      return () => {
+        listeners.delete(listener);
+      };
+    },
+    getSnapshot() {
+      return value;
+    },
+    set(next) {
+      if (Object.is(value, next)) return;
+      value = next;
+      for (const listener of listeners) listener();
+    },
+  };
+}
+
+const LiveMicMeter = memo(function LiveMicMeter({
+  isRecording,
+  elapsedChannel,
+  segmentsChannel,
+}: {
+  isRecording: boolean;
+  elapsedChannel: RefChannel<number>;
+  segmentsChannel: RefChannel<number>;
+}) {
+  const elapsedSec = useSyncExternalStore(
+    elapsedChannel.subscribe,
+    elapsedChannel.getSnapshot,
+    elapsedChannel.getSnapshot,
+  );
+  const litSegments = useSyncExternalStore(
+    segmentsChannel.subscribe,
+    segmentsChannel.getSnapshot,
+    segmentsChannel.getSnapshot,
+  );
+
+  return (
+    <>
+      <div className="flex items-center gap-2.5">
+        {isRecording && (
+          <span
+            className="inline-block h-2.5 w-2.5 animate-pulse rounded-full"
+            style={{ backgroundColor: '#c8361f' }}
+          />
+        )}
+        <span className="tn font-mono text-2xl font-bold tracking-tight text-foreground">
+          {fmtSec(elapsedSec)}
+        </span>
+      </div>
+
+      {/* 24-segment Studio VU Meter */}
+      <div className="tx-vu" aria-hidden="true">
+        {Array.from({ length: 24 }, (_, idx) => (
+          <i
+            key={idx}
+            data-lit={idx < litSegments ? (idx >= 19 ? 'red' : 'ink') : undefined}
+          />
+        ))}
+      </div>
+    </>
+  );
+});
+
+const PlaybackTimeline = memo(function PlaybackTimeline({
+  durationSec,
+  playheadChannel,
+  onSeek,
+}: {
+  durationSec: number;
+  playheadChannel: RefChannel<number>;
+  onSeek: (sec: number) => void;
+}) {
+  const playheadSec = useSyncExternalStore(
+    playheadChannel.subscribe,
+    playheadChannel.getSnapshot,
+    playheadChannel.getSnapshot,
+  );
+
+  return (
+    <div className="tx-playback-timeline">
+      <Slider
+        aria-label={t('播放进度')}
+        min={0}
+        max={Math.max(0.1, durationSec)}
+        step={0.1}
+        value={Math.min(playheadSec, durationSec)}
+        onChange={(e) => onSeek(Number(e.target.value))}
+      />
+      <span className="tn whitespace-nowrap font-mono text-xs text-muted-foreground">
+        {fmtSec(playheadSec)} / {fmtSec(durationSec)}
+      </span>
+    </div>
+  );
+});
+
+const PianoRollCanvas = memo(function PianoRollCanvas({
+  canvasRef,
+  interactive,
+  durationSec,
+  playheadChannel,
+  onKeyDown,
+  onSeek,
+}: {
+  canvasRef: RefObject<HTMLCanvasElement | null>;
+  interactive: boolean;
+  durationSec: number;
+  playheadChannel: RefChannel<number>;
+  onKeyDown: (e: KeyboardEvent<HTMLCanvasElement>) => void;
+  onSeek: (sec: number) => void;
+}) {
+  const playheadSec = useSyncExternalStore(
+    playheadChannel.subscribe,
+    playheadChannel.getSnapshot,
+    playheadChannel.getSnapshot,
+  );
+  const clampedPlayhead = interactive ? Math.max(0, Math.min(playheadSec, durationSec)) : 0;
+
+  return (
+    <canvas
+      ref={canvasRef}
+      role={interactive ? 'slider' : 'img'}
+      tabIndex={interactive ? 0 : undefined}
+      aria-label={t('实时扒谱钢琴卷帘预览')}
+      aria-valuemin={interactive ? 0 : undefined}
+      aria-valuemax={interactive ? Math.max(0.1, durationSec) : undefined}
+      aria-valuenow={interactive ? clampedPlayhead : undefined}
+      aria-valuetext={
+        interactive ? `${fmtSec(clampedPlayhead)} / ${fmtSec(durationSec)}` : undefined
+      }
+      className={`block h-[280px] w-full focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring ${
+        interactive ? 'cursor-pointer' : 'cursor-default'
+      }`}
+      onKeyDown={onKeyDown}
+      onClick={(e) => {
+        if (!interactive) return;
+        const rect = e.currentTarget.getBoundingClientRect();
+        const ratio = Math.max(0, Math.min(1, (e.clientX - rect.left) / Math.max(1, rect.width)));
+        onSeek(ratio * durationSec);
+      }}
+    />
+  );
+});
+
 function parseMidiToPlayable(bytes: Uint8Array<ArrayBuffer>): {
   notes: SimpleNote[];
   durationSec: number;
@@ -252,9 +416,9 @@ export default function TranscribePanel({
   const [dragging, setDragging] = useState(false);
   const [chunkProgress, setChunkProgress] = useState<{ completed: number; total: number } | null>(null);
 
-  // Live mic / system audio state
-  const [micLevel, setMicLevel] = useState(0);
-  const [micElapsed, setMicElapsed] = useState(0);
+  // Live mic / system audio state (high-frequency meter/timer isolated in ref-backed channels)
+  const [micSegmentsChannel] = useState(() => createRefChannel(0));
+  const [micElapsedChannel] = useState(() => createRefChannel(0));
   const [activeSource, setActiveSource] = useState<CaptureSource>('mic');
   const [liveStats, setLiveStats] = useState<{ processed: number; queued: number }>({
     processed: 0,
@@ -272,13 +436,37 @@ export default function TranscribePanel({
 
   // Built-in playback state (Synth / Original / Mix)
   const [isPlaying, setIsPlaying] = useState(false);
-  const [playheadSec, setPlayheadSec] = useState(0);
+  const [playheadChannel] = useState(() => createRefChannel(0));
   const origAudioRef = useRef<HTMLAudioElement | null>(null);
   const playheadRef = useRef(0);
   const reviewRef = useRef<{start:number;end:number} | null>(null);
   const auditionId = useRef(0);
   const isPlayingRef = useRef(false);
   isPlayingRef.current = isPlaying;
+
+  const publishPlayhead = useCallback(
+    (sec: number) => {
+      playheadRef.current = sec;
+      playheadChannel.set(sec);
+    },
+    [playheadChannel],
+  );
+
+  const publishMicLevel = useCallback(
+    (level: number) => {
+      const segments = Math.max(0, Math.min(24, Math.round(level * 24)));
+      micSegmentsChannel.set(segments);
+    },
+    [micSegmentsChannel],
+  );
+
+  const publishMicElapsed = useCallback(
+    (sec: number) => {
+      const wholeSec = Math.max(0, Math.floor(sec || 0));
+      micElapsedChannel.set(wholeSec);
+    },
+    [micElapsedChannel],
+  );
 
   // Canvases & live staff engraving refs
   const waveCanvasRef = useRef<HTMLCanvasElement | null>(null);
@@ -311,10 +499,9 @@ export default function TranscribePanel({
     }
     setIsPlaying(false);
     if (resetZero) {
-      playheadRef.current = 0;
-      setPlayheadSec(0);
+      publishPlayhead(0);
     }
-  }, []);
+  }, [publishPlayhead]);
 
   useEffect(() => {
     setModelStatus(getTranscriberModelStatus(variant));
@@ -518,18 +705,16 @@ export default function TranscribePanel({
       const review=reviewRef.current;
       if(review && cur>=review.end){
         stopLocalPlayback(false);
-        playheadRef.current=review.start;
-        setPlayheadSec(review.start);
+        publishPlayhead(review.start);
         return;
       }
-      playheadRef.current = cur;
-      setPlayheadSec(cur);
+      publishPlayhead(cur);
       if (settingsRef.current.previewTab === 'roll') drawPreview();
       raf = requestAnimationFrame(tick);
     };
     raf = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(raf);
-  }, [isPlaying, listenSource, activeSession, drawPreview, stopLocalPlayback]);
+  }, [isPlaying, listenSource, activeSession, drawPreview, publishPlayhead, stopLocalPlayback]);
 
   const parseSettingsFrom = (bpmStr: string, tsStr: string) => {
     const parsedBpm = bpmStr.trim() ? Number(bpmStr.trim()) : null;
@@ -895,8 +1080,8 @@ export default function TranscribePanel({
     trackTranscription('started', { tool: 'transcribe', inputType: 'mic', model: variant });
     resetPreview();
     setActiveSource(source);
-    setMicLevel(0);
-    setMicElapsed(0);
+    publishMicLevel(0);
+    publishMicElapsed(0);
     setLiveStats({ processed: 0, queued: 0 });
     setPhase('running');
     const { bpm, timeSigNum, timeSigDen } = parseSettings();
@@ -910,8 +1095,8 @@ export default function TranscribePanel({
         timeSigNum,
         timeSigDen,
         metronomeEnabled: source === 'mic' && metronome,
-        onLevel: setMicLevel,
-        onElapsed: setMicElapsed,
+        onLevel: publishMicLevel,
+        onElapsed: publishMicElapsed,
         onExternalStop: () => {
           void handleStopMic();
         },
@@ -939,7 +1124,7 @@ export default function TranscribePanel({
     if (!ctrl) return;
     liveCtrlRef.current = null;
     setPhase('finishing');
-    setMicLevel(0);
+    publishMicLevel(0);
     try {
       const res = await ctrl.stopAndFinish();
       await finishTranscription(res, null);
@@ -948,6 +1133,8 @@ export default function TranscribePanel({
       trackTranscription('completed', { tool: 'transcribe', inputType: 'mic', model: variant, outcome: 'error' });
       setErrorMsg(err instanceof Error ? err.message : t('实时录音扒谱失败。'));
       setPhase('idle');
+    } finally {
+      publishMicElapsed(0);
     }
   };
 
@@ -959,7 +1146,8 @@ export default function TranscribePanel({
       abortTranscription();
     }
     setPhase('idle');
-    setMicLevel(0);
+    publishMicLevel(0);
+    publishMicElapsed(0);
     setChunkProgress(null);
   };
 
@@ -997,8 +1185,7 @@ export default function TranscribePanel({
       origAudioRef.current?.pause();
       setIsPlaying(false);
       const clamped = Math.max(0, Math.min(sec, activeSession.durationSec));
-      playheadRef.current = clamped;
-      setPlayheadSec(clamped);
+      publishPlayhead(clamped);
 
       const useSynth = srcMode === 'synth' || srcMode === 'mix';
       const useOrig = (srcMode === 'original' || srcMode === 'mix') && Boolean(activeSession.originalUrl);
@@ -1026,7 +1213,7 @@ export default function TranscribePanel({
       }
       if(request===auditionId.current)setIsPlaying(true);
     },
-    [activeSession, ensureSynthForSession, stopLocalPlayback],
+    [activeSession, ensureSynthForSession, publishPlayhead, stopLocalPlayback],
   );
 
   const handleTogglePlay = async () => {
@@ -1047,49 +1234,54 @@ export default function TranscribePanel({
     }
   };
 
-  const handleSeek = (sec: number) => {
-    if (!activeSession) return;
-    playheadRef.current = sec;
-    setPlayheadSec(sec);
-    drawPreview();
-    if (isPlaying) {
-      void startPlaybackAt(sec, listenSource);
-    } else if (origAudioRef.current) {
-      origAudioRef.current.currentTime = sec;
-    }
-  };
+  const handleSeek = useCallback(
+    (sec: number) => {
+      if (!activeSession) return;
+      publishPlayhead(sec);
+      drawPreview();
+      if (isPlayingRef.current) {
+        void startPlaybackAt(sec, listenSource);
+      } else if (origAudioRef.current) {
+        origAudioRef.current.currentTime = sec;
+      }
+    },
+    [activeSession, drawPreview, listenSource, publishPlayhead, startPlaybackAt],
+  );
 
-  const handleCanvasKeyDown = (e: React.KeyboardEvent<HTMLCanvasElement>) => {
-    if (!activeSession || phase === 'running' || phase === 'finishing' || activeSession.durationSec <= 0) return;
-    const step = e.shiftKey ? 5 : 1;
-    let nextSec: number | null = null;
-    switch (e.key) {
-      case 'ArrowLeft':
-      case 'ArrowDown':
-        nextSec = playheadRef.current - step;
-        break;
-      case 'ArrowRight':
-      case 'ArrowUp':
-        nextSec = playheadRef.current + step;
-        break;
-      case 'PageDown':
-        nextSec = playheadRef.current - 10;
-        break;
-      case 'PageUp':
-        nextSec = playheadRef.current + 10;
-        break;
-      case 'Home':
-        nextSec = 0;
-        break;
-      case 'End':
-        nextSec = activeSession.durationSec;
-        break;
-      default:
-        return;
-    }
-    e.preventDefault();
-    handleSeek(Math.max(0, Math.min(activeSession.durationSec, nextSec)));
-  };
+  const handleCanvasKeyDown = useCallback(
+    (e: KeyboardEvent<HTMLCanvasElement>) => {
+      if (!activeSession || phase === 'running' || phase === 'finishing' || activeSession.durationSec <= 0) return;
+      const step = e.shiftKey ? 5 : 1;
+      let nextSec: number | null = null;
+      switch (e.key) {
+        case 'ArrowLeft':
+        case 'ArrowDown':
+          nextSec = playheadRef.current - step;
+          break;
+        case 'ArrowRight':
+        case 'ArrowUp':
+          nextSec = playheadRef.current + step;
+          break;
+        case 'PageDown':
+          nextSec = playheadRef.current - 10;
+          break;
+        case 'PageUp':
+          nextSec = playheadRef.current + 10;
+          break;
+        case 'Home':
+          nextSec = 0;
+          break;
+        case 'End':
+          nextSec = activeSession.durationSec;
+          break;
+        default:
+          return;
+      }
+      e.preventDefault();
+      handleSeek(Math.max(0, Math.min(activeSession.durationSec, nextSec)));
+    },
+    [activeSession, handleSeek, phase],
+  );
 
   const auditionBar=useCallback((start:number,end:number,source:'synth'|'original')=>{
     setListenSource(source);
@@ -1116,15 +1308,14 @@ export default function TranscribePanel({
       frontierRef.current=durationSec;
       setNoteCountLive(notes.length);
       setLiveSheetPages(pages);
-      playheadRef.current=Math.min(playheadRef.current,durationSec);
-      setPlayheadSec(playheadRef.current);
+      publishPlayhead(Math.min(playheadRef.current,durationSec));
       drawPreview();
       return true;
     }catch{
       setErrorMsg(t('重新排版失败，请重试。'));
       return false;
     }finally{if(mountedRef.current)setSheetRendering(false)}
-  },[activeSession,sheetRendering,stopLocalPlayback,engraveMidiToPages,drawPreview]);
+  },[activeSession,sheetRendering,stopLocalPlayback,engraveMidiToPages,drawPreview,publishPlayhead]);
 
   // Exports right inside standalone Transcribe Studio
   const handleDownloadMidi = () => {
@@ -1280,7 +1471,6 @@ export default function TranscribePanel({
       : chunkProgress && chunkProgress.total > 0
         ? Math.round((chunkProgress.completed / chunkProgress.total) * 100)
         : 0;
-  const litSegments = Math.round(micLevel * 24);
 
   return (
     <div className="tx-studio">
@@ -1499,29 +1689,11 @@ export default function TranscribePanel({
 
               <TabsContent value="mic">
                 <div className="tx-dropzone">
-                  <div className="flex items-center gap-2.5">
-                    {phase === 'running' && (
-                      <span
-                        className="inline-block h-2.5 w-2.5 animate-pulse rounded-full"
-                        style={{ backgroundColor: '#c8361f' }}
-                      />
-                    )}
-                    <span className="tn font-mono text-2xl font-bold tracking-tight text-foreground">
-                      {fmtSec(micElapsed)}
-                    </span>
-                  </div>
-
-                  {/* 24-segment Studio VU Meter */}
-                  <div className="tx-vu" aria-hidden="true">
-                    {Array.from({ length: 24 }, (_, idx) => (
-                      <i
-                        key={idx}
-                        data-lit={
-                          idx < litSegments ? (idx >= 19 ? 'red' : 'ink') : undefined
-                        }
-                      />
-                    ))}
-                  </div>
+                  <LiveMicMeter
+                    isRecording={phase === 'running'}
+                    elapsedChannel={micElapsedChannel}
+                    segmentsChannel={micSegmentsChannel}
+                  />
 
                   <p className="m-0 max-w-md text-xs text-muted-foreground">
                     {phase === 'running'
@@ -1664,19 +1836,11 @@ export default function TranscribePanel({
                 </div>
               </div>
 
-              <div className="tx-playback-timeline">
-                <Slider
-                  aria-label={t('播放进度')}
-                  min={0}
-                  max={Math.max(0.1, activeSession.durationSec)}
-                  step={0.1}
-                  value={Math.min(playheadSec, activeSession.durationSec)}
-                  onChange={(e) => handleSeek(Number(e.target.value))}
-                />
-                <span className="tn whitespace-nowrap font-mono text-xs text-muted-foreground">
-                  {fmtSec(playheadSec)} / {fmtSec(activeSession.durationSec)}
-                </span>
-              </div>
+              <PlaybackTimeline
+                durationSec={activeSession.durationSec}
+                playheadChannel={playheadChannel}
+                onSeek={handleSeek}
+              />
 
               <div className="tx-playback-meta">
                 <span>
@@ -1826,33 +1990,13 @@ export default function TranscribePanel({
 
               <TabsContent value="roll">
                 <div className="overflow-hidden rounded-lg border border-border">
-                  <canvas
-                    ref={canvasRef}
-                    role={activeSession && !busy ? 'slider' : 'img'}
-                    tabIndex={activeSession && !busy ? 0 : undefined}
-                    aria-label={t('实时扒谱钢琴卷帘预览')}
-                    aria-valuemin={activeSession && !busy ? 0 : undefined}
-                    aria-valuemax={activeSession && !busy ? Math.max(0.1, activeSession.durationSec) : undefined}
-                    aria-valuenow={
-                      activeSession && !busy
-                        ? Math.max(0, Math.min(playheadSec, activeSession.durationSec))
-                        : undefined
-                    }
-                    aria-valuetext={
-                      activeSession && !busy
-                        ? `${fmtSec(Math.max(0, Math.min(playheadSec, activeSession.durationSec)))} / ${fmtSec(activeSession.durationSec)}`
-                        : undefined
-                    }
-                    className={`block h-[280px] w-full focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring ${
-                      activeSession && !busy ? 'cursor-pointer' : 'cursor-default'
-                    }`}
+                  <PianoRollCanvas
+                    canvasRef={canvasRef}
+                    interactive={Boolean(activeSession && !busy)}
+                    durationSec={activeSession?.durationSec ?? 0}
+                    playheadChannel={playheadChannel}
                     onKeyDown={handleCanvasKeyDown}
-                    onClick={(e) => {
-                      if (!activeSession || busy) return;
-                      const rect = e.currentTarget.getBoundingClientRect();
-                      const ratio = Math.max(0, Math.min(1, (e.clientX - rect.left) / Math.max(1, rect.width)));
-                      handleSeek(ratio * activeSession.durationSec);
-                    }}
+                    onSeek={handleSeek}
                   />
                 </div>
               </TabsContent>
