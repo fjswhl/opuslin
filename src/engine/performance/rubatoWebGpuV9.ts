@@ -1248,7 +1248,7 @@ const OFF_PHR_PLAN = OFF_PHR_T2 + alignF32(OPUSLIN_V9_MAX_WIN_PHRASES * 2 * D_PH
 
 const CAND_STRIDE = alignF32(WINDOW_LEN * OPUSLIN_V9_TARGET_DIM);
 
-export interface ArenaLayoutV9 {
+interface ArenaLayoutV9 {
   maxBatch: 2 | 4;
   OFF_X: number;
   OFF_H: number;
@@ -1290,7 +1290,7 @@ export interface ArenaLayoutV9 {
   ACT_TOTAL_F32: number;
 }
 
-export function createArenaLayoutV9(maxBatch: 2 | 4): ArenaLayoutV9 {
+function createArenaLayoutV9(maxBatch: 2 | 4): ArenaLayoutV9 {
   const maxBatchM = maxBatch * WINDOW_LEN;
   const OFF_X = OFF_PHR_PLAN + alignF32(OPUSLIN_V9_MAX_WIN_PHRASES * OPUSLIN_V9_PHRASE_TARGET_DIM);
   const OFF_H = OFF_X + alignF32(maxBatchM * D_MODEL);
@@ -2554,17 +2554,6 @@ export class RubatoWebGpuEngineV9 {
     return gpuMs;
   }
 
-  private async readActSlice(f32Offset: number, count: number): Promise<Float32Array> {
-    const byteLen = count * 4;
-    const enc = this.device.createCommandEncoder();
-    enc.copyBufferToBuffer(this.actBuf, f32Offset * 4, this.readBuf, 0, byteLen);
-    this.device.queue.submit([enc.finish()]);
-    await this.readBuf.mapAsync(GPUMapMode.READ, 0, byteLen);
-    const out = new Float32Array(this.readBuf.getMappedRange(0, byteLen)).slice();
-    this.readBuf.unmap();
-    return out;
-  }
-
   private computeGlobalTempoBias(pooledBarCtx: Float32Array, mStyleCond: Float32Array, isStyled: boolean): number {
     if (!isStyled) return 0.0;
     const tbIn = new Float32Array(D_MACRO + mStyleCond.length);
@@ -2655,131 +2644,6 @@ export class RubatoWebGpuEngineV9 {
       })),
     };
     return this.scoreCache;
-  }
-
-  /**
-   * Diagnostic raw tensor runner for exact layer-by-layer PyTorch W8 parity verification
-   * across elastic encoder depths (`K_enc = 2, 3, 4`) & flow steps (`2` or `4`).
-   */
-  async runRawParity(
-    barFeatures96: Float32Array,
-    barFirstOcc: Int16Array | number[],
-    barSectionId: Int16Array | number[],
-    M: number,
-    features144: Float32Array,
-    quarter: Float32Array,
-    gid: Int32Array | number[],
-    noteBarIdx: Int16Array | number[],
-    winPhraseIdx: Int32Array | number[],
-    L: number,
-    P: number,
-    x0: Float32Array,
-    styleId: number,
-    cfgScale: number,
-    encLoops = 3,
-    flowSteps: 2 | 4 = 4,
-  ): Promise<{
-    barMacro: Float32Array;
-    tempoBias: number;
-    scoreCtx: Float32Array;
-    muStyled: Float32Array;
-    yOut: Float32Array;
-    criticScore: number;
-  }> {
-    const {
-      OFF_ENC_CTX, OFF_MU_S0, OFF_MU_SK,
-      OFF_FILM_M_S0, OFF_FILM_M_SK, OFF_FILM_P_S0, OFF_FILM_P_SK, OFF_FILM_E_S0, OFF_FILM_E_SK,
-      OFF_SBIAS_M_S0, OFF_SBIAS_M_SK, OFF_SBIAS_P_S0, OFF_SBIAS_P_SK, OFF_SBIAS_E_S0, OFF_SBIAS_E_SK,
-      OFF_FLOW_COND, OFF_CAND_XT, OFF_CAND_Y, OFF_CRIT_SCORES,
-    } = this.arena;
-    const zStyle = this.lookupProto(styleId);
-    const isStyled = styleId !== 0;
-    const effCfg = isStyled ? cfgScale : 1.0;
-    const useCfg = isStyled && Math.abs(effCfg - 1.0) > 1e-3;
-    const mStyleCond = this.uploadStyleCondTables(
-      zStyle, OFF_FILM_M_SK, OFF_FILM_P_SK, OFF_FILM_E_SK, OFF_SBIAS_M_SK, OFF_SBIAS_P_SK, OFF_SBIAS_E_SK,
-    );
-
-    const bidxF = new Float32Array(L);
-    const wpidF = new Float32Array(L);
-    for (let i = 0; i < L; i++) {
-      bidxF[i] = noteBarIdx[i];
-      wpidF[i] = winPhraseIdx[i];
-    }
-    const gAttr = packGraphAttrV9(gid, features144, noteBarIdx, winPhraseIdx, 0, L);
-    const barGAttr = packBarGraphAttrV9(barFirstOcc, barSectionId, M);
-    const barFoF = new Float32Array(M);
-    for (let m = 0; m < M; m++) barFoF[m] = barFirstOcc[m];
-
-    const invT = new Float32Array(8);
-    for (let i = 0; i < 8; i++) invT[i] = 1.0 / Math.pow(500.0, (i * 2) / 16.0);
-    const invP = new Float32Array(6);
-    for (let i = 0; i < 6; i++) invP[i] = 1.0 / Math.pow(32.0, (i * 2) / 12.0);
-    const invI = new Float32Array(2);
-    for (let i = 0; i < 2; i++) invI[i] = 1.0 / Math.pow(256.0, (i * 2) / 4.0);
-    const cos = new Float32Array(L * 16);
-    const sin = new Float32Array(L * 16);
-    const q0 = quarter[0];
-    for (let i = 0; i < L; i++) {
-      const qRel = Math.max(0, Math.min(4096, quarter[i] - q0)) * 4.0;
-      const pRel = features144[i * OPUSLIN_V9_FEATURE_DIM] * 12.0;
-      for (let k = 0; k < 8; k++) { cos[i * 16 + k] = Math.cos(qRel * invT[k]); sin[i * 16 + k] = Math.sin(qRel * invT[k]); }
-      for (let k = 0; k < 6; k++) { cos[i * 16 + 8 + k] = Math.cos(pRel * invP[k]); sin[i * 16 + 8 + k] = Math.sin(pRel * invP[k]); }
-      for (let k = 0; k < 2; k++) { cos[i * 16 + 14 + k] = Math.cos(i * invI[k]); sin[i * 16 + 14 + k] = Math.sin(i * invI[k]); }
-    }
-
-    this.device.queue.writeBuffer(this.actBuf, OFF_BAR_IN * 4, barFeatures96.buffer, barFeatures96.byteOffset, M * OPUSLIN_V9_BAR_FEATURE_DIM * 4);
-    this.device.queue.writeBuffer(this.actBuf, OFF_BAR_FO * 4, barFoF);
-    this.device.queue.writeBuffer(this.actBuf, OFF_BAR_GRAPH_ATTR * 4, barGAttr.buffer, barGAttr.byteOffset, barGAttr.byteLength);
-    this.device.queue.writeBuffer(this.actBuf, OFF_NOTE_IN * 4, features144.buffer, features144.byteOffset, L * OPUSLIN_V9_FEATURE_DIM * 4);
-    this.device.queue.writeBuffer(this.actBuf, OFF_NOTE_BIDX * 4, bidxF);
-    this.device.queue.writeBuffer(this.actBuf, OFF_NOTE_WPID * 4, wpidF);
-    this.device.queue.writeBuffer(this.actBuf, OFF_ROPE_COS * 4, cos);
-    this.device.queue.writeBuffer(this.actBuf, OFF_ROPE_SIN * 4, sin);
-    this.device.queue.writeBuffer(this.actBuf, OFF_GRAPH_ATTR * 4, gAttr.buffer, gAttr.byteOffset, gAttr.byteLength);
-    this.device.queue.writeBuffer(this.actBuf, OFF_CAND_XT * 4, x0.buffer, x0.byteOffset, L * OPUSLIN_V9_TARGET_DIM * 4);
-
-    const ts = flowSteps === 4 ? this.cfg.flow_ts4 : this.cfg.flow_ts2;
-    for (let s = 0; s < flowSteps; s++) {
-      const c = this.computeFlowCondCpu(ts[s], zStyle, effCfg);
-      this.device.queue.writeBuffer(this.actBuf, (OFF_FLOW_COND + s * FLOW_COND_STRIDE) * 4, c.buffer, c.byteOffset, c.byteLength);
-    }
-
-    this.uniSlot = 0;
-    const cmd = this.device.createCommandEncoder();
-    const pass = cmd.beginComputePass();
-    if (useCfg) {
-      this.encodeMacroPass(pass, M, OFF_FILM_M_S0, OFF_SBIAS_M_S0, OFF_BAR_MACRO_S0);
-      this.encodePhraseAndEncoderPass(
-        pass, L, M, P, encLoops, OFF_BAR_MACRO_S0,
-        OFF_FILM_P_S0, OFF_SBIAS_P_S0, OFF_FILM_E_S0, OFF_SBIAS_E_S0, OFF_MU_S0, false,
-      );
-    }
-    this.encodeMacroPass(pass, M, OFF_FILM_M_SK, OFF_SBIAS_M_SK, OFF_BAR_MACRO_SK);
-    this.encodePhraseAndEncoderPass(
-      pass, L, M, P, encLoops, OFF_BAR_MACRO_SK,
-      OFF_FILM_P_SK, OFF_SBIAS_P_SK, OFF_FILM_E_SK, OFF_SBIAS_E_SK, OFF_MU_SK, true,
-    );
-    for (let s = 0; s < flowSteps; s++) {
-      this.encodeFlowStepPass(pass, L, 1, ts[s + 1] - ts[s], OFF_FLOW_COND + s * FLOW_COND_STRIDE, OFF_CAND_XT, s > 0);
-    }
-    const priorCfg = Math.min(1.0 + 0.55 * (effCfg - 1.0), 1.45);
-    this.dispUtil(pass, L * OPUSLIN_V9_TARGET_DIM, 8, L, OFF_MU_SK, OFF_MU_S0, OFF_CAND_XT, OFF_CAND_Y, useCfg ? 1 : 0, priorCfg, 1);
-    if (this.cfg.has_critic) {
-      this.encodeCriticPass(pass, L, 1, OFF_CAND_Y, 0);
-    }
-    pass.end();
-    this.device.queue.writeBuffer(this.uniBuf, 0, this.uniCpu.subarray(0, (this.uniSlot * UNIFORM_STRIDE) / 4));
-    this.device.queue.submit([cmd.finish()]);
-
-    const barMacro = await this.readActSlice(OFF_BAR_MACRO_SK, M * OPUSLIN_V9_MACRO_RAW_DIM);
-    const pooled = await this.readActSlice(OFF_BAR_POOL, D_MACRO);
-    const tempoBias = this.computeGlobalTempoBias(pooled, mStyleCond, isStyled);
-    const scoreCtx = await this.readActSlice(OFF_ENC_CTX, L * D_MODEL);
-    const muStyled = await this.readActSlice(OFF_MU_SK, L * OPUSLIN_V9_TARGET_DIM);
-    const yOut = await this.readActSlice(OFF_CAND_Y, L * OPUSLIN_V9_TARGET_DIM);
-    const critArr = this.cfg.has_critic ? await this.readActSlice(OFF_CRIT_SCORES, 1) : new Float32Array(1);
-    return { barMacro, tempoBias, scoreCtx, muStyled, yOut, criticScore: critArr[0] };
   }
 
   async predict(
