@@ -1717,5 +1717,22 @@
   "本地草稿": "Brouillons enregistrés",
   "清空草稿": "Effacer les brouillons",
   "在演奏室试听 · 第 {0} 小节": "Ouvrir au studio · Mesure {0}",
-  "演奏室 · 第 {0} 小节": "Studio · Mesure {0}"
+  "演奏室 · 第 {0} 小节": "Studio · Mesure {0}",
+  "点击音符可定位播放，拖选小节可循环": "Cliquez sur une note pour vous déplacer, ou glissez sur des mesures pour boucler",
+  "小节循环控制": "Commandes de boucle de mesures",
+  "循环": "Boucle",
+  "循环中": "En boucle",
+  "开启循环": "Activer la boucle",
+  "换气：{0}": "Pause : {0}",
+  "换气停顿：{0}": "Pause respiratoire : {0}",
+  "换气停顿": "Pause respiratoire",
+  "关": "Désactivé",
+  "{0}秒": "{0} s",
+  "清除": "Effacer",
+  "清除循环": "Effacer la boucle",
+  "A-B 小节循环": "Boucle de mesures A-B",
+  "设置 A-B 小节循环": "Définir une boucle de mesures A-B",
+  "A-B 小节循环：第 {0} 小节（点击设置）": "Boucle A-B : mesures {0} (cliquer pour modifier)",
+  "起始小节 A": "Mesure de début A",
+  "结束小节 B": "Mesure de fin B"
 }

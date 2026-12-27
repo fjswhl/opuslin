@@ -5,6 +5,7 @@ import { isPlayer, readRecent, recordHref, recordRoute, saveRecent, seconds, typ
 import { navigate, replaceUrl } from '../navigation';
 import { cancelStart, finishStart, measureStart } from './playbackMetrics';
 import { allComposerSearchAliases } from '../../catalog/composerLocales';
+import type { BreathPauseSec, LoopBarEntry, LoopRange } from '../engine/loopRange';
 import type { ScorePreset } from '../engine/presets';
 
 export { albums };
@@ -85,10 +86,17 @@ interface Records {
   favoriteError: boolean;
   favorites: Favorite[];
   studio: boolean;
+  loopRange: LoopRange | null;
+  loopBars: LoopBarEntry[];
   toggleFavorite: (item: Favorite) => void;
   play: (index?: number) => void;
   pause: () => void;
   seek: (time: number) => void;
+  setLoopRange: (range: LoopRange | null) => void;
+  setLoopBars: (bars: LoopBarEntry[]) => void;
+  toggleLoop: () => void;
+  setLoopPause: (sec: BreathPauseSec) => void;
+  clearLoop: () => void;
   showStudio: (stop: () => void, inspect?: () => StudioPlaybackSnapshot | null) => void;
   leaveStudio: () => void;
 }
@@ -97,6 +105,32 @@ let playRequest = 0;
 let pendingTime: number | undefined;
 let lastSave = 0;
 let historyCleared = false;
+let recordBreathPausing = false;
+const breathCancelListeners = new Set<() => void>();
+
+export function isRecordBreathPausing() {
+  return recordBreathPausing;
+}
+
+export function setRecordBreathPausing(active: boolean) {
+  recordBreathPausing = active;
+}
+
+export function onRecordBreathCancel(listener: () => void): () => void {
+  breathCancelListeners.add(listener);
+  return () => {
+    breathCancelListeners.delete(listener);
+  };
+}
+
+export function cancelRecordBreathPause() {
+  recordBreathPausing = false;
+  for (const listener of breathCancelListeners) {
+    try {
+      listener();
+    } catch { /* ignore */ }
+  }
+}
 
 export function currentTime() {
   return pendingTime ?? audio?.currentTime ?? 0;
@@ -130,6 +164,11 @@ export function clearRecent() {
 }
 
 export function openRecording(index: number, time?: number, state?: unknown) {
+  const prevIndex = useRecords.getState().index;
+  if (index !== prevIndex) {
+    cancelRecordBreathPause();
+    useRecords.setState({ loopRange: null, loopBars: [] });
+  }
   if (time !== undefined) {
     select(index);
     useRecords.setState({ index });
@@ -155,7 +194,11 @@ export function followRecordLink() {
     state.pause();
     const time = route.time ?? state.recent.find(row => row.index === index)?.time ?? 0;
     select(index);
-    useRecords.setState({ index, failed: false });
+    useRecords.setState(
+      index !== state.index
+        ? { index, failed: false, loopRange: null, loopBars: [] }
+        : { index, failed: false },
+    );
     if (time || currentTime()) state.seek(time);
   }
   // A timestamp is an instruction for this visit. A reload should use the
@@ -224,6 +267,8 @@ export const useRecords = create<Records>((set, get) => ({
   studio: false,
   favorites: readFavorites(),
   favoriteError: false,
+  loopRange: null,
+  loopBars: [],
   toggleFavorite: ({ id, name, nameEn, credit, creditEn, title, composer, displayName, displayNameEn }) => {
     const old = get().favorites;
     const favorites = old.some((row) => row.id === id)
@@ -251,6 +296,8 @@ export const useRecords = create<Records>((set, get) => ({
   },
   play: (index = get().index) => {
     if (get().studio) get().leaveStudio();
+    cancelRecordBreathPause();
+    const switching = index !== get().index;
     const element = select(index);
     if (!element) return;
     historyCleared = false;
@@ -258,7 +305,18 @@ export const useRecords = create<Records>((set, get) => ({
     if (isPlayer(location.pathname) && location.pathname + location.search !== recordHref(index))
       replaceUrl(recordHref(index));
     if (element.paused) measureStart('record');
-    set({ index, playing: true, waiting: element.paused, failed: false });
+    if (switching) {
+      set({ index, playing: true, waiting: element.paused, failed: false, loopRange: null, loopBars: [] });
+    } else {
+      set({ index, playing: true, waiting: element.paused, failed: false });
+      const loop = get().loopRange;
+      if (loop?.enabled) {
+        const cur = currentTime();
+        if (cur < loop.startTime - 0.02 || cur >= loop.endTime - 0.02) {
+          get().seek(loop.startTime);
+        }
+      }
+    }
     if (element.ended) element.currentTime = 0;
     void element.play().catch(() => {
       if (request === playRequest) playbackFailed();
@@ -266,6 +324,7 @@ export const useRecords = create<Records>((set, get) => ({
   },
   pause: () => {
     playRequest++;
+    cancelRecordBreathPause();
     if (get().playing) cancelStart();
     savePosition(true);
     audio?.pause();
@@ -277,6 +336,7 @@ export const useRecords = create<Records>((set, get) => ({
     set({ playing: false, waiting: false });
   },
   seek: (time) => {
+    cancelRecordBreathPause();
     const element = select(get().index);
     if (element) {
       element.preload = 'auto';
@@ -286,6 +346,42 @@ export const useRecords = create<Records>((set, get) => ({
       applySeek();
       if (element.networkState === element.NETWORK_IDLE && !element.readyState) element.load();
     }
+  },
+  setLoopRange: (range) => {
+    cancelRecordBreathPause();
+    const next = range ? { ...range } : null;
+    set({ loopRange: next });
+    if (next?.enabled && get().playing) {
+      const cur = currentTime();
+      if (cur < next.startTime - 0.05 || cur >= next.endTime - 0.05) {
+        get().seek(next.startTime);
+      }
+    }
+  },
+  setLoopBars: (bars) => {
+    set({ loopBars: bars });
+  },
+  toggleLoop: () => {
+    const cur = get().loopRange;
+    if (!cur) return;
+    cancelRecordBreathPause();
+    const next: LoopRange = { ...cur, enabled: !cur.enabled };
+    set({ loopRange: next });
+    if (next.enabled) {
+      const now = currentTime();
+      if (now < next.startTime - 0.05 || now >= next.endTime - 0.05) {
+        get().seek(next.startTime);
+      }
+    }
+  },
+  setLoopPause: (sec) => {
+    const cur = get().loopRange;
+    if (!cur) return;
+    set({ loopRange: { ...cur, breathPauseSec: sec } });
+  },
+  clearLoop: () => {
+    cancelRecordBreathPause();
+    set({ loopRange: null });
   },
 }));
 

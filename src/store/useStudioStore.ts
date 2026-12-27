@@ -25,6 +25,7 @@ import { trackPerformanceGenerated, trackScoreExported } from '../lib/analytics'
 import { withSustain } from '../engine/performance/playback';
 import { holdsByScore } from '../engine/performance/holds';
 import type { WrittenChord } from '../engine/harmony';
+import type { BreathPauseSec, LoopBarEntry, LoopRange } from '../engine/loopRange';
 import { errorText, LocalizedError, t, message, type DisplayText } from '../i18n';
 import { create } from 'zustand';
 import { Midi } from '@tonejs/midi';
@@ -162,6 +163,8 @@ export interface StudioState {
   resonanceAmount: number;
   isPlaying: boolean;
   exportingWav: boolean;
+  loopRange: LoopRange | null;
+  loopBars: LoopBarEntry[];
 
   // Score & Pipeline params
   performanceTitle: DisplayText;
@@ -228,6 +231,11 @@ export interface StudioState {
   playFrom: (sec: number) => void;
   stopPlayback: () => void;
   seekTo: (sec: number) => void;
+  setLoopRange: (range: LoopRange | null) => void;
+  setLoopBars: (bars: LoopBarEntry[]) => void;
+  toggleLoop: () => void;
+  setLoopPause: (sec: BreathPauseSec) => void;
+  clearLoop: () => void;
   downloadMidi: () => void;
   exportWav: () => Promise<void>;
 }
@@ -443,6 +451,7 @@ export const useStudioStore = create<StudioState>((set, get) => {
         arpeggios: [],
       };
       pianoPlayer.stop(true);
+      pianoPlayer.setLoopRange?.(null);
       pianoPlayer.setTrack(take.restoredNotes, take.restoredDuration, take.midi?.pedals);
       pianoPlayer.seek(0);
       const lastTick = midi.tracks.reduce((last, track) => Math.max(last, track.notes.at(-1)?.ticks ?? 0), 0);
@@ -459,6 +468,8 @@ export const useStudioStore = create<StudioState>((set, get) => {
         takes: [take],
         activeTakeId: take.id,
         activeTrack: 'final_restored',
+        loopRange: null,
+        loopBars: [],
         rawAnnotations: piece?.rawAnnotations ?? [],
         writtenChords: piece?.writtenChords ?? notation?.writtenChords ?? [],
         loadSheetPages:
@@ -519,6 +530,7 @@ export const useStudioStore = create<StudioState>((set, get) => {
         };
         const take = saved.takes.find(item => item.id === saved.activeTakeId)!;
         pianoPlayer.stop(true);
+        pianoPlayer.setLoopRange?.(null);
         pianoPlayer.setTrack(take.restoredNotes, take.restoredDuration, take.midi?.pedals);
         pianoPlayer.seek(0);
         set({
@@ -539,6 +551,8 @@ export const useStudioStore = create<StudioState>((set, get) => {
           scoreMidi,
           isPlaying: false,
           activeTrack: 'final_restored',
+          loopRange: null,
+          loopBars: [],
           autoShowSheet: false,
           suppressMissingOriginal: false,
           returnOrigin: null,
@@ -693,6 +707,14 @@ export const useStudioStore = create<StudioState>((set, get) => {
       else {
         const {notes,duration,pedals}=get().getActiveTrackData();
         const warp = timeChange(tk.virtuoso.original.tempo, style, tk.virtuoso.style);
+        const prevLoop = get().loopRange;
+        if (prevLoop && warp) {
+          const nextStart = Math.max(0, Math.min(duration, warp(prevLoop.startTime)));
+          const nextEnd = Math.max(nextStart, Math.min(duration, warp(prevLoop.endTime)));
+          if (nextEnd > nextStart + 1e-4) {
+            set({ loopRange: { ...prevLoop, startTime: nextStart, endTime: nextEnd } });
+          }
+        }
         pianoPlayer.hotReplaceNotes(notes, duration, warp, undefined, pedals);
       }
     },
@@ -774,6 +796,8 @@ export const useStudioStore = create<StudioState>((set, get) => {
     takes: [],
     activeTakeId: '',
     activeTrack: 'final_restored',
+    loopRange: null,
+    loopBars: [],
 
     setSeed: (v) => set({ seed: v }),
     setBatchCount: (v) => set({ batchCount: v }),
@@ -1027,7 +1051,12 @@ export const useStudioStore = create<StudioState>((set, get) => {
     selectTake: (id, fromSec) => {
       const st = get();
       if (!st.takes.some((t) => t.id === id)) return;
-      set({ activeTakeId: id });
+      if (id !== st.activeTakeId) {
+        pianoPlayer.setLoopRange?.(null);
+        set({ activeTakeId: id, loopRange: null });
+      } else {
+        set({ activeTakeId: id });
+      }
       get().selectTrack(st.activeTrack, fromSec);
     },
 
@@ -1062,10 +1091,13 @@ export const useStudioStore = create<StudioState>((set, get) => {
       if ((!imported && !lyCode) || st.busy || score.loading || score.error) return;
 
       pianoPlayer.stop(true);
+      pianoPlayer.setLoopRange?.(null);
       set({
         busy: true,
         streamingReady: false,
         isPlaying: false,
+        loopRange: null,
+        loopBars: [],
         errorMsg: '',
         progressMsg: imported ? message("准备解析 {0} 乐谱并加载 AI 引擎...", imported.kind.toUpperCase()) : message("准备编译乐谱..."),
         progressPct: 4,
@@ -1339,7 +1371,10 @@ export const useStudioStore = create<StudioState>((set, get) => {
         set({ isPlaying: false });
       } else {
         set({ isPlaying: true });
-        const at = pianoPlayer.getCurrentTime();
+        let at = pianoPlayer.getCurrentTime();
+        if (st.loopRange?.enabled && (at < st.loopRange.startTime - 0.02 || at >= st.loopRange.endTime - 0.02)) {
+          at = st.loopRange.startTime;
+        }
         void pianoPlayer.play(at === 0 ? listeningStart(st) : at, () => set({ isPlaying: false }));
       }
     },
@@ -1357,6 +1392,49 @@ export const useStudioStore = create<StudioState>((set, get) => {
 
     seekTo: (sec) => {
       pianoPlayer.seek(sec);
+    },
+
+    setLoopRange: (range) => {
+      const next = range ? { ...range } : null;
+      set({ loopRange: next });
+      pianoPlayer.setLoopRange?.(next);
+      if (next?.enabled && pianoPlayer.isPlaying) {
+        const cur = pianoPlayer.getCurrentTime();
+        if (cur < next.startTime - 0.05 || cur >= next.endTime - 0.05) {
+          pianoPlayer.seek(next.startTime);
+        }
+      }
+    },
+
+    setLoopBars: (bars) => {
+      set({ loopBars: bars });
+    },
+
+    toggleLoop: () => {
+      const cur = get().loopRange;
+      if (!cur) return;
+      const next: LoopRange = { ...cur, enabled: !cur.enabled };
+      set({ loopRange: next });
+      pianoPlayer.setLoopRange?.(next);
+      if (next.enabled) {
+        const now = pianoPlayer.getCurrentTime();
+        if (now < next.startTime - 0.05 || now >= next.endTime - 0.05) {
+          pianoPlayer.seek(next.startTime);
+        }
+      }
+    },
+
+    setLoopPause: (sec) => {
+      const cur = get().loopRange;
+      if (!cur) return;
+      const next: LoopRange = { ...cur, breathPauseSec: sec };
+      set({ loopRange: next });
+      pianoPlayer.setLoopRange?.(next);
+    },
+
+    clearLoop: () => {
+      set({ loopRange: null });
+      pianoPlayer.setLoopRange?.(null);
     },
 
     activeMidi: (track = get().activeTrack) => {

@@ -1717,5 +1717,22 @@
   "本地草稿": "Gespeicherte Entwürfe",
   "清空草稿": "Entwürfe löschen",
   "在演奏室试听 · 第 {0} 小节": "Im Studio öffnen · Takt {0}",
-  "演奏室 · 第 {0} 小节": "Studio · Takt {0}"
+  "演奏室 · 第 {0} 小节": "Studio · Takt {0}",
+  "点击音符可定位播放，拖选小节可循环": "Note anklicken zum Springen oder über Takte ziehen für Schleife",
+  "小节循环控制": "Taktschleifen-Steuerung",
+  "循环": "Schleife",
+  "循环中": "Schleife aktiv",
+  "开启循环": "Schleife starten",
+  "换气：{0}": "Pause: {0}",
+  "换气停顿：{0}": "Atempause: {0}",
+  "换气停顿": "Atempause",
+  "关": "Aus",
+  "{0}秒": "{0} s",
+  "清除": "Löschen",
+  "清除循环": "Schleife löschen",
+  "A-B 小节循环": "A-B-Taktschleife",
+  "设置 A-B 小节循环": "A-B-Taktschleife festlegen",
+  "A-B 小节循环：第 {0} 小节（点击设置）": "A-B-Schleife: Takt {0} (zum Bearbeiten klicken)",
+  "起始小节 A": "Starttakt A",
+  "结束小节 B": "Endtakt B"
 }

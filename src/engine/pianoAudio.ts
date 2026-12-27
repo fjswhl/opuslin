@@ -14,6 +14,7 @@ import { Midi } from '@tonejs/midi';
 import { releaseUrl, soundfonts } from './assetRelease';
 import type { AssetProgress } from './assetPacks';
 import type { SimpleNote } from './arpeggio';
+import type { LoopRange } from './loopRange';
 import { notesToMidiBytes } from './takeMidi';
 
 // AudioWorklet requests are absent from Resource Timing. On a direct first
@@ -352,6 +353,101 @@ export class StudioGrandPianoPlayer {
   /** Natural end of a whole score. Manual stops never advance an album. */
   onScoreEnd?: () => void;
   private playRequest = 0;
+  private loopRange: LoopRange | null = null;
+  private loopPauseTimer: number | null = null;
+  private inLoopPause = false;
+  private genLoopEndedScheduled = false;
+  private loopPassStartedBeforeEnd = false;
+
+  getLoopRange(): LoopRange | null {
+    return this.loopRange ? { ...this.loopRange } : null;
+  }
+
+  get isInLoopPause(): boolean {
+    return this.inLoopPause;
+  }
+
+  private clearLoopPauseTimer() {
+    if (this.loopPauseTimer !== null) {
+      globalThis.clearTimeout(this.loopPauseTimer);
+      this.loopPauseTimer = null;
+    }
+    this.inLoopPause = false;
+  }
+
+  setLoopRange(range: LoopRange | null) {
+    const next = range ? { ...range } : null;
+    this.loopRange = next;
+    if (!next || !next.enabled) {
+      if (this.inLoopPause) {
+        const resumeAt = this.offsetSec;
+        this.clearLoopPauseTimer();
+        if (this.isPlaying) {
+          void this.play(resumeAt, this.onEnd);
+          return;
+        }
+      }
+      if (this.isPlaying && this.activeEngine === 'sf2' && this.synthWorker) {
+        this.synthWorker.postMessage({
+          type: 'setLoopEnd',
+          generation: this.streamGeneration,
+          loopEndSec: null,
+        });
+      }
+      return;
+    }
+
+    if (this.isPlaying && !this.inLoopPause) {
+      const cur = this.getCurrentTime();
+      this.loopPassStartedBeforeEnd = cur < next.endTime - 0.01;
+      if (this.activeEngine === 'sf2' && this.synthWorker) {
+        if (this.loopPassStartedBeforeEnd && this.genScheduledSongEnd > next.endTime + 0.02) {
+          // Worker already pre-rendered past the new loop boundary; resync cleanly.
+          void this.play(Math.max(0, Math.min(cur, next.endTime - 0.02)), this.onEnd);
+        } else {
+          this.synthWorker.postMessage({
+            type: 'setLoopEnd',
+            generation: this.streamGeneration,
+            loopEndSec: this.loopPassStartedBeforeEnd ? next.endTime : null,
+          });
+        }
+      }
+    }
+  }
+
+  private triggerLoopWrap(loop: LoopRange) {
+    if (!this.isPlaying || !this.loopRange?.enabled) return;
+    const startSec = Math.max(0, Math.min(loop.startTime, this.duration));
+    if (this.timer !== null) {
+      window.clearInterval(this.timer);
+      this.timer = null;
+    }
+    // Click-free fade-out of active segment bus / preview voices
+    this.releaseAll();
+    this.offsetSec = startSec;
+    this.loopPassStartedBeforeEnd = true;
+
+    const pauseSec = loop.breathPauseSec;
+    if (pauseSec > 0) {
+      this.inLoopPause = true;
+      this.streamClockReady = false;
+      this.cachedOriginMs = null;
+      this.notifyClock();
+      const wrapReq = this.playRequest;
+      this.loopPauseTimer = globalThis.setTimeout(() => {
+        this.loopPauseTimer = null;
+        this.inLoopPause = false;
+        if (!this.isPlaying || wrapReq !== this.playRequest) return;
+        const activeLoop = this.loopRange;
+        if (!activeLoop?.enabled) return;
+        void this.play(Math.max(0, Math.min(activeLoop.startTime, this.duration)), this.onEnd);
+      }, pauseSec * 1000) as unknown as number;
+      return;
+    }
+
+    this.notifyClock();
+    void this.play(startSec, this.onEnd);
+  }
 
   // =========================================================================
   // Master Acoustic Chain Initialization (Real Hall IR + True-Peak Limiter)
@@ -745,6 +841,7 @@ export class StudioGrandPianoPlayer {
     endSongSec?: number;
     frames?: number;
     ended?: boolean;
+    loopEnded?: boolean;
     left?: Float32Array;
     right?: Float32Array;
   }) {
@@ -827,8 +924,10 @@ export class StudioGrandPianoPlayer {
     this.scheduledSources.push(src);
     const myGen = this.streamGeneration;
     const isEnded = Boolean(msg.ended);
-    if (isEnded) {
-      this.genEndedScheduled = true;
+    const isLoopEnded = Boolean(msg.loopEnded);
+    if (isEnded || isLoopEnded) {
+      this.genEndedScheduled = isEnded;
+      this.genLoopEndedScheduled = isLoopEnded;
       this.genEndAudioTime = startAt + frames / sr;
     }
 
@@ -837,7 +936,15 @@ export class StudioGrandPianoPlayer {
       if (idx !== -1) this.scheduledSources.splice(idx, 1);
       try { src.disconnect(); } catch {}
       if (myGen !== this.streamGeneration || !this.isPlaying) return;
+      if (isLoopEnded && this.loopRange?.enabled) {
+        this.triggerLoopWrap(this.loopRange);
+        return;
+      }
       if (isEnded) {
+        if (this.loopRange?.enabled && this.loopPassStartedBeforeEnd) {
+          this.triggerLoopWrap(this.loopRange);
+          return;
+        }
         this.stop(true);
         this.onEnd?.();
         this.onScoreEnd?.();
@@ -848,12 +955,24 @@ export class StudioGrandPianoPlayer {
   }
 
   private pumpMoreSegments() {
-    if (!this.isPlaying || this.activeEngine !== 'sf2' || !this.ctx || !this.synthWorker) return;
+    if (!this.isPlaying || this.inLoopPause || this.activeEngine !== 'sf2' || !this.ctx || !this.synthWorker) return;
     if (this.streamClockReady) {
       this.updateOriginFromClock(this.ctx, this.genAnchorAudioTime, this.genAnchorSongSec);
     }
+    if (this.genLoopEndedScheduled) {
+      if (this.ctx.currentTime >= this.genEndAudioTime + 0.03) {
+        if (this.loopRange?.enabled) {
+          this.triggerLoopWrap(this.loopRange);
+        }
+      }
+      return;
+    }
     if (this.genEndedScheduled) {
       if (this.ctx.currentTime >= this.genEndAudioTime + 0.05) {
+        if (this.loopRange?.enabled && this.loopPassStartedBeforeEnd) {
+          this.triggerLoopWrap(this.loopRange);
+          return;
+        }
         this.stop(true);
         this.onEnd?.();
         this.onScoreEnd?.();
@@ -861,12 +980,20 @@ export class StudioGrandPianoPlayer {
       return;
     }
     const curSong = this.getCurrentTime();
-    const target = curSong + NORMAL_LOOKAHEAD_SEC;
+    const activeLoopEnd =
+      this.loopRange?.enabled && this.loopPassStartedBeforeEnd ? this.loopRange.endTime : null;
+    if (activeLoopEnd !== null && curSong >= activeLoopEnd - 0.015) {
+      this.triggerLoopWrap(this.loopRange!);
+      return;
+    }
+    const rawTarget = curSong + NORMAL_LOOKAHEAD_SEC;
+    const target = activeLoopEnd !== null ? Math.min(rawTarget, activeLoopEnd) : rawTarget;
     if (this.genScheduledSongEnd < target) {
       this.synthWorker.postMessage({
         type: 'renderUntil',
         generation: this.streamGeneration,
         targetSongSec: target,
+        loopEndSec: activeLoopEnd,
       });
     }
   }
@@ -900,6 +1027,7 @@ export class StudioGrandPianoPlayer {
             endSongSec?: number;
             frames?: number;
             ended?: boolean;
+            loopEnded?: boolean;
             left?: Float32Array;
             right?: Float32Array;
           }>,
@@ -1131,6 +1259,11 @@ export class StudioGrandPianoPlayer {
     if (warpedSec !== undefined) {
       this.offsetSec = warpedSec;
       this.lastScheduledSec = warp!(this.lastScheduledSec);
+      if (this.loopRange) {
+        const nextStart = Math.max(0, Math.min(duration, warp!(this.loopRange.startTime)));
+        const nextEnd = Math.max(nextStart, Math.min(duration, warp!(this.loopRange.endTime)));
+        this.loopRange = { ...this.loopRange, startTime: nextStart, endTime: nextEnd };
+      }
       if (this.ctx) this.startAudioSec = this.ctx.currentTime;
       this.cachedOriginMs = performance.now() - warpedSec * 1000;
       this.notifyClock();
@@ -1172,30 +1305,34 @@ export class StudioGrandPianoPlayer {
   }
 
   getCurrentTime(): number {
-    if (!this.isPlaying) return this.offsetSec;
+    if (!this.isPlaying || this.inLoopPause) return this.offsetSec;
+    const activeLoopEnd =
+      this.loopRange?.enabled && this.loopPassStartedBeforeEnd ? this.loopRange.endTime : null;
     if (this.activeEngine === 'sf2') {
       if (!this.streamClockReady) return this.offsetSec;
       const rawAudio =
         this.genAnchorSongSec +
         Math.max(0, (this.ctx?.currentTime ?? this.genAnchorAudioTime) - this.genAnchorAudioTime);
+      let time = rawAudio;
       if (this.cachedOriginMs !== null) {
         const heard = (performance.now() - this.cachedOriginMs) / 1000;
-        return Math.max(this.offsetSec, Math.min(rawAudio + 0.08, heard));
+        time = Math.max(this.offsetSec, Math.min(rawAudio + 0.08, heard));
       }
-      return rawAudio;
+      return activeLoopEnd !== null ? Math.min(time, activeLoopEnd) : time;
     }
     const rawPreview = this.offsetSec + Math.max(0, (this.ctx?.currentTime ?? this.startAudioSec) - this.startAudioSec);
+    let time = rawPreview;
     if (this.cachedOriginMs !== null) {
       const heard = (performance.now() - this.cachedOriginMs) / 1000;
-      return Math.max(this.offsetSec, Math.min(rawPreview + 0.15, heard));
+      time = Math.max(this.offsetSec, Math.min(rawPreview + 0.15, heard));
     }
-    return rawPreview;
+    return activeLoopEnd !== null ? Math.min(time, activeLoopEnd) : time;
   }
 
   // The document animation timeline shares performance.now()'s time origin.
   // Seeking, resuming or changing tempo establishes a new playback origin.
   get playbackOriginMs(): number | null {
-    if (!this.isPlaying) return null;
+    if (!this.isPlaying || this.inLoopPause) return null;
     if (this.activeEngine === 'sf2') {
       return this.streamClockReady ? this.cachedOriginMs : null;
     }
@@ -1204,6 +1341,7 @@ export class StudioGrandPianoPlayer {
 
   seek(sec: number) {
     const wasPlaying = this.isPlaying;
+    this.clearLoopPauseTimer();
     this.offsetSec = Math.max(0, Math.min(sec, this.duration));
     if (wasPlaying) {
       this.streamClockReady = false;
@@ -1221,6 +1359,7 @@ export class StudioGrandPianoPlayer {
     this.genScheduledFrames = 0;
     this.genScheduledSongEnd = 0;
     this.genEndedScheduled = false;
+    this.genLoopEndedScheduled = false;
     this.genEndAudioTime = 0;
 
     if (this.segPumpTimer !== null) {
@@ -1276,6 +1415,7 @@ export class StudioGrandPianoPlayer {
   stop(resetZero = false) {
     this.playRequest++;
     this.isPlaying = false;
+    this.clearLoopPauseTimer();
     if (this.timer !== null) {
       window.clearInterval(this.timer);
       this.timer = null;
@@ -1309,6 +1449,9 @@ export class StudioGrandPianoPlayer {
     const activePlayGen = this.playRequest;
     this.offsetSec = fromSec !== undefined ? Math.max(0, Math.min(fromSec, this.duration)) : this.offsetSec;
     if (this.offsetSec >= this.duration || this.offsetSec < 0) this.offsetSec = 0;
+    this.loopPassStartedBeforeEnd = Boolean(
+      this.loopRange?.enabled && this.offsetSec < this.loopRange.endTime - 0.01,
+    );
 
     // Engine B (SF2/SF3): 100% off-thread Worker synthesis + native C++ AudioBufferSourceNode segments!
     if (this.activeEngine === 'sf2') {
@@ -1327,6 +1470,7 @@ export class StudioGrandPianoPlayer {
       this.genScheduledFrames = 0;
       this.genScheduledSongEnd = this.offsetSec;
       this.genEndedScheduled = false;
+      this.genLoopEndedScheduled = false;
       this.genEndAudioTime = 0;
       this.genAnchorSongSec = this.offsetSec;
       this.genAnchorAudioTime = ctx.currentTime;
@@ -1337,14 +1481,22 @@ export class StudioGrandPianoPlayer {
       this.scheduledSegmentCount = 0;
       this.isPlaying = true;
 
+      const activeLoopEnd =
+        this.loopRange?.enabled && this.loopPassStartedBeforeEnd ? this.loopRange.endTime : null;
+      const targetSongSec =
+        activeLoopEnd !== null
+          ? Math.min(this.offsetSec + NORMAL_LOOKAHEAD_SEC, activeLoopEnd)
+          : this.offsetSec + NORMAL_LOOKAHEAD_SEC;
+
       worker.postMessage({
         type: 'play',
         generation: gen,
         offsetSec: this.offsetSec,
-        targetSongSec: this.offsetSec + NORMAL_LOOKAHEAD_SEC,
+        targetSongSec,
+        loopEndSec: activeLoopEnd,
       });
 
-      this.segPumpTimer = window.setInterval(() => this.pumpMoreSegments(), 500);
+      this.segPumpTimer = window.setInterval(() => this.pumpMoreSegments(), 250);
       this.notifyClock();
       return;
     }
@@ -1378,15 +1530,23 @@ export class StudioGrandPianoPlayer {
     this.notifyClock();
 
     const LOOKAHEAD = 0.65;
-    const INTERVAL_MS = 120;
+    const INTERVAL_MS = 40;
     let signaledStart = false;
 
     const schedule = () => {
-      if (!this.isPlaying || !this.ctx || !this.dryBus) return;
+      if (!this.isPlaying || this.inLoopPause || !this.ctx || !this.dryBus) return;
       const nowAudio = this.ctx.currentTime;
       const songSec = this.offsetSec + Math.max(0, nowAudio - this.startAudioSec);
       this.updateOriginFromClock(this.ctx, this.startAudioSec, this.offsetSec);
-      const horizon = songSec + LOOKAHEAD;
+      const activeLoop = this.loopRange?.enabled && this.loopPassStartedBeforeEnd ? this.loopRange : null;
+
+      if (activeLoop && songSec >= activeLoop.endTime - 0.015) {
+        this.triggerLoopWrap(activeLoop);
+        return;
+      }
+
+      const rawHorizon = songSec + LOOKAHEAD;
+      const horizon = activeLoop ? Math.min(rawHorizon, activeLoop.endTime - 1e-4) : rawHorizon;
 
       while (held.length || (this.nextIdx < this.notes.length && this.notes[this.nextIdx].s <= horizon)) {
         const resumed = held.pop();
@@ -1395,7 +1555,12 @@ export class StudioGrandPianoPlayer {
         if (n.ch === 9) continue;
 
         const elapsed = resumed ? Math.max(0, songSec - n.s) : 0;
-        const dur = resumed ? n.d - elapsed : Math.max(0.06, n.d);
+        let dur = resumed ? n.d - elapsed : Math.max(0.06, n.d);
+        if (activeLoop) {
+          const remaining = activeLoop.endTime - (resumed ? songSec : n.s);
+          if (remaining <= 0.01) continue;
+          dur = Math.min(dur, remaining);
+        }
         if (dur <= 0.01) continue;
         const targetAudio = resumed
           ? Math.max(nowAudio + 0.005, this.startAudioSec)
@@ -1419,6 +1584,10 @@ export class StudioGrandPianoPlayer {
       }
 
       if (songSec >= this.duration + 1.5) {
+        if (activeLoop) {
+          this.triggerLoopWrap(activeLoop);
+          return;
+        }
         this.stop(true);
         this.onEnd?.();
         this.onScoreEnd?.();

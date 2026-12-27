@@ -8,9 +8,11 @@ import { useSpaceShortcut } from '../../lib/spaceShortcut';
 import { recordHref } from '../../store/listeningHistory';
 import { useScoreStore, type PlaybackMode } from '../../store/useScoreStore';
 import {
-  albumInfo, albums, applySeek, clock, currentTime, mediaControls, mountAudio, playbackFailed,
-  recordAudio, savePosition, seconds, toggleRecord, useRecords,
+  albumInfo, albums, applySeek, clock, currentTime, isRecordBreathPausing, mediaControls,
+  mountAudio, onRecordBreathCancel, playbackFailed, recordAudio, savePosition, seconds,
+  setRecordBreathPausing, toggleRecord, useRecords,
 } from '../../store/recordPlayer';
+import { LoopTransportControl, SeekLoopMarkers } from '../LoopTransportControl';
 import { Alert, AlertActions, AlertDescription } from '../ui/alert';
 import { Button } from '../ui/button';
 import { Slider } from '../ui/slider';
@@ -52,11 +54,82 @@ export function returnToResults(event: React.MouseEvent<HTMLAnchorElement>) {
 
 export function RecordAudio({ stand = false }: { stand?: boolean }) {
   const id = useRecords((s) => s.index);
+  const playing = useRecords((s) => s.playing);
+  const loopRange = useRecords((s) => s.loopRange);
   const title = t(albums[id].title);
   const milestone30 = useRef<string | null>(null);
+  const breathTimerRef = useRef<number | null>(null);
+  const loopArmedRef = useRef(false);
+
+  const clearBreathTimer = () => {
+    if (breathTimerRef.current !== null) {
+      window.clearTimeout(breathTimerRef.current);
+      breathTimerRef.current = null;
+    }
+    setRecordBreathPausing(false);
+  };
+
+  const wrapAudioLoop = (audio: HTMLAudioElement) => {
+    const loop = useRecords.getState().loopRange;
+    if (!loop?.enabled || isRecordBreathPausing()) return false;
+    const startSec = Math.max(0, Math.min(seconds(useRecords.getState().index), loop.startTime));
+    if (loop.breathPauseSec > 0) {
+      setRecordBreathPausing(true);
+      audio.pause();
+      audio.currentTime = startSec;
+      loopArmedRef.current = true;
+      if (breathTimerRef.current !== null) window.clearTimeout(breathTimerRef.current);
+      breathTimerRef.current = window.setTimeout(() => {
+        breathTimerRef.current = null;
+        setRecordBreathPausing(false);
+        const st = useRecords.getState();
+        const activeLoop = st.loopRange;
+        if (!st.playing || !activeLoop?.enabled) return;
+        const el = recordAudio();
+        if (!el) return;
+        el.currentTime = Math.max(0, Math.min(seconds(st.index), activeLoop.startTime));
+        void el.play().catch(() => {});
+      }, loop.breathPauseSec * 1000);
+      return true;
+    }
+    audio.currentTime = startSec;
+    loopArmedRef.current = true;
+    if (audio.paused || audio.ended) {
+      void audio.play().catch(() => {});
+    }
+    return true;
+  };
+
   useEffect(() => {
     milestone30.current = null;
+    clearBreathTimer();
   }, [id]);
+  useEffect(() => onRecordBreathCancel(clearBreathTimer), []);
+  useEffect(() => () => clearBreathTimer(), []);
+  useEffect(() => {
+    if (!playing || !loopRange?.enabled) {
+      loopArmedRef.current = false;
+      return;
+    }
+    const audio = recordAudio();
+    if (!audio) return;
+    loopArmedRef.current = (audio.currentTime || 0) < loopRange.endTime - 0.01;
+    const timer = window.setInterval(() => {
+      const el = recordAudio();
+      const st = useRecords.getState();
+      const loop = st.loopRange;
+      if (!el || !st.playing || !loop?.enabled || isRecordBreathPausing() || el.paused) return;
+      const cur = el.currentTime || 0;
+      if (cur < loop.endTime - 0.05) {
+        loopArmedRef.current = true;
+        return;
+      }
+      if (loopArmedRef.current && cur >= loop.endTime - 0.025) {
+        wrapAudioLoop(el);
+      }
+    }, 30);
+    return () => window.clearInterval(timer);
+  }, [playing, loopRange, id]);
   useEffect(() => (stand ? undefined : mediaControls(id, title)), [id, title, stand]);
   useEffect(() => {
     const save = () => savePosition(true);
@@ -75,14 +148,34 @@ export function RecordAudio({ stand = false }: { stand?: boolean }) {
       onLoadedMetadata={applySeek}
       onTimeUpdate={(event) => {
         savePosition();
+        const el = event.currentTarget;
+        const loop = useRecords.getState().loopRange;
+        if (loop?.enabled && useRecords.getState().playing && !isRecordBreathPausing()) {
+          if (el.currentTime < loop.endTime - 0.05) {
+            loopArmedRef.current = true;
+          } else if (loopArmedRef.current && el.currentTime >= loop.endTime - 0.025) {
+            wrapAudioLoop(el);
+            return;
+          }
+        }
         const scoreId = albums[useRecords.getState().index]?.score;
-        if (scoreId && milestone30.current !== scoreId && event.currentTarget.currentTime >= 30) {
+        if (scoreId && milestone30.current !== scoreId && el.currentTime >= 30) {
           milestone30.current = scoreId;
           trackPlaybackMilestone({ milestone: '30s', mode: 'recording', isPublic: true, scoreId });
         }
       }}
-      onSeeked={() => savePosition(true)}
-      onEnded={() => {
+      onSeeked={(event) => {
+        const loop = useRecords.getState().loopRange;
+        if (loop?.enabled) {
+          loopArmedRef.current = event.currentTarget.currentTime < loop.endTime - 0.01;
+        }
+        savePosition(true);
+      }}
+      onEnded={(event) => {
+        const loop = useRecords.getState().loopRange;
+        if (loop?.enabled && loopArmedRef.current) {
+          if (wrapAudioLoop(event.currentTarget)) return;
+        }
         const mode = useScoreStore.getState().playbackMode;
         const { index } = useRecords.getState();
         const scoreId = albums[index]?.score;
@@ -120,6 +213,7 @@ export function RecordAudio({ stand = false }: { stand?: boolean }) {
         else useRecords.setState({ playing: true, failed: false });
       }}
       onPause={(e) => {
+        if (isRecordBreathPausing()) return;
         if (e.currentTarget.paused && e.currentTarget.dataset.score === albums[useRecords.getState().index].score)
           useRecords.setState({ playing: false, waiting: false });
         savePosition(true);
@@ -146,6 +240,7 @@ export function RecordButton({ className }: { className?: string }) {
 
 function Progress() {
   const id = useRecords((s) => s.index);
+  const loopRange = useRecords((s) => s.loopRange);
   const initial = seconds(id);
   const slider = useRef<HTMLInputElement>(null);
   const now = useRef<HTMLSpanElement>(null);
@@ -211,15 +306,18 @@ function Progress() {
   return (
     <div className="sample-progress">
       <span ref={now}>0:00</span>
-      <Slider
-        aria-label={t('播放位置')}
-        ref={slider}
-        min={0}
-        max={initial}
-        step={0.01}
-        defaultValue={0}
-        onChange={(e) => useRecords.getState().seek(e.currentTarget.valueAsNumber)}
-      />
+      <div className="seek-slider-wrap">
+        <SeekLoopMarkers loopRange={loopRange} duration={initial} />
+        <Slider
+          aria-label={t('播放位置')}
+          ref={slider}
+          min={0}
+          max={initial}
+          step={0.01}
+          defaultValue={0}
+          onChange={(e) => useRecords.getState().seek(e.currentTarget.valueAsNumber)}
+        />
+      </div>
       <span ref={end}>{clock(initial)}</span>
     </div>
   );
@@ -229,6 +327,12 @@ export function RecordBar({ expanded, returnHref }: { expanded: boolean; returnH
   const id = useRecords((s) => s.index);
   const playing = useRecords((s) => s.playing);
   const failed = useRecords((s) => s.failed);
+  const loopRange = useRecords((s) => s.loopRange);
+  const loopBars = useRecords((s) => s.loopBars);
+  const setLoopRange = useRecords((s) => s.setLoopRange);
+  const toggleLoop = useRecords((s) => s.toggleLoop);
+  const setLoopPause = useRecords((s) => s.setLoopPause);
+  const clearLoop = useRecords((s) => s.clearLoop);
   const link = expanded ? returnHref : recordHref(id);
   const mode = useScoreStore((s) => s.playbackMode);
   function next(direction: number) {
@@ -273,6 +377,15 @@ export function RecordBar({ expanded, returnHref }: { expanded: boolean; returnH
       </div>
       <div className="preview-controls">
         <PlaybackModeButton />
+        <LoopTransportControl
+          loopRange={loopRange}
+          loopBars={loopBars}
+          setLoopRange={setLoopRange}
+          toggleLoop={toggleLoop}
+          setLoopPause={setLoopPause}
+          clearLoop={clearLoop}
+          idPrefix="record-loop"
+        />
         <Button className="skip-back" size="icon" variant="ghost" aria-label={t('上一首')} onClick={() => next(-1)}>
           <SkipBack fill="currentColor" />
         </Button>

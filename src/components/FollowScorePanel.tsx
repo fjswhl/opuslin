@@ -1,9 +1,18 @@
-import { AlertCircle } from 'lucide-react';
+import { AlertCircle, Repeat, X } from 'lucide-react';
 import { Alert, AlertActions, AlertDescription } from './ui/alert';
 import { Button } from './ui/button';
 import { LoadingStatus } from './ui/loading-status';
 import { useScoreTimeline, ScoreNoteTargets, type Recording } from './ScoreNoteSeek';
 import { HarmonyLabels, useHarmonyLayout, type Harmony } from './HarmonyAnalysis';
+import { useScoreLoopSelection } from './scoreLoopSelection';
+import { formatBreathPauseLabel } from './LoopTransportControl';
+import {
+  computeRowLoopSpan,
+  formatLoopBarLabel,
+  nextBreathPause,
+  resolveLoopRangeFromTimeline,
+  toLoopBarEntries,
+} from '../engine/loopRange';
 import { t } from '../i18n';
 import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { compactScore, singleSystemScore, watchScoreHeight, watchScoreWidth } from '../engine/sheetLayout';
@@ -11,6 +20,7 @@ import { animateCursor, cursorPaths } from '../engine/scoreCursor';
 import { atTime, ensureRowDrawing, followTimeline, readFollowScore, type FollowScore } from '../engine/followScore';
 import { pianoPlayer } from '../engine/instances';
 import { useStudioStore } from '../store/useStudioStore';
+import { useRecords } from '../store/recordPlayer';
 
 type HarmonyProps = { harmony?: Harmony; degrees?: boolean;
   recording?: Recording;
@@ -133,7 +143,59 @@ function ScoreWindow({ score, sources, fail, harmony, degrees = false, onTimelin
   const track = useStudioStore(s => recording ? 'final_restored' : s.activeTrack);
   const playback = useScoreTimeline(score, recording);
   const { timeline } = playback;
-  useEffect(()=>{ if (timeline.length) onTimeline?.(timeline) },[timeline,onTimeline]);
+  const studioLoopRange = useStudioStore(s => s.loopRange);
+  const studioSetLoopRange = useStudioStore(s => s.setLoopRange);
+  const studioSetLoopBars = useStudioStore(s => s.setLoopBars);
+  const studioToggleLoop = useStudioStore(s => s.toggleLoop);
+  const studioSetLoopPause = useStudioStore(s => s.setLoopPause);
+  const studioClearLoop = useStudioStore(s => s.clearLoop);
+  const recordLoopRange = useRecords(s => s.loopRange);
+  const recordSetLoopRange = useRecords(s => s.setLoopRange);
+  const recordSetLoopBars = useRecords(s => s.setLoopBars);
+  const recordToggleLoop = useRecords(s => s.toggleLoop);
+  const recordSetLoopPause = useRecords(s => s.setLoopPause);
+  const recordClearLoop = useRecords(s => s.clearLoop);
+
+  const loopRange = recording ? recordLoopRange : studioLoopRange;
+  const setLoopRange = recording ? recordSetLoopRange : studioSetLoopRange;
+  const setLoopBars = recording ? recordSetLoopBars : studioSetLoopBars;
+  const toggleLoop = recording ? recordToggleLoop : studioToggleLoop;
+  const setLoopPause = recording ? recordSetLoopPause : studioSetLoopPause;
+  const clearLoop = recording ? recordClearLoop : studioClearLoop;
+
+  const systemsRef = useRef<HTMLDivElement>(null);
+  const loopSelection = useScoreLoopSelection({
+    score,
+    timeline,
+    loopRange,
+    setLoopRange,
+    containerRef: systemsRef,
+  });
+
+  useEffect(() => {
+    if (!timeline.length) return;
+    onTimeline?.(timeline);
+    setLoopBars(toLoopBarEntries(timeline));
+    // Recompute loop timestamps from the latest timeline when track, style, or tempo changes.
+    const currentLoop = recording ? useRecords.getState().loopRange : useStudioStore.getState().loopRange;
+    if (currentLoop) {
+      const updated = resolveLoopRangeFromTimeline(
+        timeline,
+        currentLoop.startBar,
+        currentLoop.endBar,
+        currentLoop.pass,
+        { enabled: currentLoop.enabled, breathPauseSec: currentLoop.breathPauseSec },
+      );
+      if (
+        updated &&
+        (Math.abs(updated.startTime - currentLoop.startTime) > 1e-4 ||
+          Math.abs(updated.endTime - currentLoop.endTime) > 1e-4 ||
+          updated.pass !== currentLoop.pass)
+      ) {
+        setLoopRange(updated);
+      }
+    }
+  }, [timeline, onTimeline, recording, setLoopBars, setLoopRange]);
   // Red pencil: bars where the AI pianist noticeably slows down or presses on against the score.
   const pencil = useMemo(() => {
     const marks = new Map<string, [Bar, string][]>();
@@ -493,21 +555,41 @@ function ScoreWindow({ score, sources, fail, harmony, degrees = false, onTimelin
       ratio: (height + 1.4 + band) / frameWidth };
   });
   const averageRatio = layouts.reduce((sum, r) => sum + r.ratio, 0) / layouts.length;
+  let toolbarAnchorRow = -1;
+  const rowLoopSpans = layouts.map(({ rowIndex, barIndex }, idx) => {
+    const pass = timeline[barIndex].pass;
+    const span = computeRowLoopSpan(score, rowIndex, pass, loopRange, loopSelection.previewSpan);
+    if (span && toolbarAnchorRow < 0) toolbarAnchorRow = idx;
+    return span;
+  });
   return <div>
-    {!book && <p className="follow-measure">{playback.rows.has(active.row) && <small>{t('点击音符可定位播放')}</small>}<span ref={measureNumEl}>{t("第 {0} 小节", active.number)}</span></p>}
-    <div className="follow-systems" data-playing={isPlaying}
+    {!book && <p className="follow-measure">{playback.rows.has(active.row) && <small>{t('点击音符可定位播放，拖选小节可循环')}</small>}<span ref={measureNumEl}>{t("第 {0} 小节", active.number)}</span></p>}
+    <div
+      ref={systemsRef}
+      className="follow-systems"
+      data-playing={isPlaying}
+      data-dragging-loop={loopSelection.isDragging ? 'true' : undefined}
       data-rows={singleRow ? 1 : 2}
-      style={slotHeight ? { minHeight: singleRow ? slotHeight : `calc(2 * ${slotHeight} + var(--system-gap))` } : undefined}>
-      {layouts.map(({ barIndex, rowIndex, row, height, width, frameWidth, harmonyBand, rowMarks, band, ratio }) => {
+      style={slotHeight ? { minHeight: singleRow ? slotHeight : `calc(2 * ${slotHeight} + var(--system-gap))` } : undefined}
+      {...loopSelection.handlers}
+    >
+      {layouts.map(({ barIndex, rowIndex, row, height, width, frameWidth, harmonyBand, rowMarks, band, ratio }, layoutIdx) => {
         const pass = timeline[barIndex].pass;
         const here = active.row === rowIndex && entry.pass === pass;
+        const viewBox = `${row.left - 3} ${row.top - 0.7 - band} ${frameWidth} ${height + 1.4 + band}`;
+        const rowSvgStyle = slotHeight ? { height: `calc(${slotHeight} * ${ratio / averageRatio})` } : undefined;
+        const loopSpan = rowLoopSpans[layoutIdx];
+        const showFloatingBar = Boolean(loopRange && !loopSelection.isDragging && loopSpan && layoutIdx === toolbarAnchorRow);
+        const spanCenterPct = loopSpan
+          ? Math.max(12, Math.min(88, (((loopSpan.left + loopSpan.right) / 2 - (row.left - 3)) / frameWidth) * 100))
+          : 50;
         return <div key={`${rowIndex}/${pass}`} ref={here ? activeRowEl : undefined}
           className={here ? 'follow-row follow-highlight' : 'follow-row'}
           data-bar={here ? active.number : undefined}>
           <svg ref={here ? system : undefined} className="follow-system" role="group"
-            style={slotHeight ? { height: `calc(${slotHeight} * ${ratio / averageRatio})` } : undefined}
-            aria-label={t("第 {0} 行钢琴谱", rowIndex + 1)} data-row={rowIndex + 1} data-current={here}
-            viewBox={`${row.left - 3} ${row.top - 0.7 - band} ${frameWidth} ${height + 1.4 + band}`}>
+            style={rowSvgStyle}
+            aria-label={t("第 {0} 行钢琴谱", rowIndex + 1)} data-row={rowIndex + 1} data-pass={pass} data-current={here}
+            viewBox={viewBox}>
             <SystemImages row={row} page={sources[row.page]} pageBox={score.pages[row.page].box}
               book={book} fail={fail} />
             {!book && band > 0 && <rect x={row.left-3} y={row.top-band-0.7} width={width} height={band} fill="white" />}
@@ -518,8 +600,95 @@ function ScoreWindow({ score, sources, fail, harmony, degrees = false, onTimelin
                 <text x={bar.left + 0.4} y={row.top - harmonyBand - 1.4}>{text}</text>
               </g>)}
             </g>}
-            <ScoreNoteTargets score={score} rowIndex={rowIndex} playback={playback} index={barIndex}/>
+            <ScoreNoteTargets
+              score={score}
+              rowIndex={rowIndex}
+              playback={playback}
+              index={barIndex}
+              onKeyLoop={loopSelection.selectBarByKeyboard}
+            />
           </svg>
+          {loopSpan && (
+            <svg
+              className="follow-loop-overlay"
+              aria-hidden="true"
+              style={rowSvgStyle}
+              viewBox={viewBox}
+              data-enabled={loopSelection.previewSpan || loopRange?.enabled ? 'true' : 'false'}
+            >
+              <rect
+                className="follow-loop-fill"
+                x={loopSpan.left}
+                y={row.top - 0.45}
+                width={Math.max(0.5, loopSpan.right - loopSpan.left)}
+                height={height + 0.9}
+                rx="0.45"
+              />
+              {loopSpan.isStart && (
+                <g className="follow-loop-bracket" data-edge="start">
+                  <rect x={loopSpan.left - 0.14} y={row.top - 0.65} width="0.28" height={height + 1.3} rx="0.1" />
+                  <rect x={loopSpan.left - 0.14} y={row.top - 0.65} width="1.15" height="0.24" rx="0.08" />
+                  <rect x={loopSpan.left - 0.14} y={row.bottom + 0.41} width="1.15" height="0.24" rx="0.08" />
+                  <rect className="follow-loop-tag" x={loopSpan.left - 0.14} y={row.top - 2.35} width="2.1" height="1.7" rx="0.35" />
+                  <text className="follow-loop-tag-text" x={loopSpan.left + 0.91} y={row.top - 1.05} textAnchor="middle">A</text>
+                </g>
+              )}
+              {loopSpan.isEnd && (
+                <g className="follow-loop-bracket" data-edge="end">
+                  <rect x={loopSpan.right - 0.14} y={row.top - 0.65} width="0.28" height={height + 1.3} rx="0.1" />
+                  <rect x={loopSpan.right - 1.01} y={row.top - 0.65} width="1.15" height="0.24" rx="0.08" />
+                  <rect x={loopSpan.right - 1.01} y={row.bottom + 0.41} width="1.15" height="0.24" rx="0.08" />
+                  <rect className="follow-loop-tag" x={loopSpan.right - 1.96} y={row.top - 2.35} width="2.1" height="1.7" rx="0.35" />
+                  <text className="follow-loop-tag-text" x={loopSpan.right - 0.91} y={row.top - 1.05} textAnchor="middle">B</text>
+                </g>
+              )}
+            </svg>
+          )}
+          {showFloatingBar && loopRange && (
+            <div
+              className="score-loop-bar"
+              role="toolbar"
+              aria-label={t('小节循环控制')}
+              style={{ left: `${spanCenterPct.toFixed(1)}%` }}
+            >
+              <span className="score-loop-range whitespace-nowrap">
+                {t('第 {0} 小节', formatLoopBarLabel(loopRange.startBar, loopRange.endBar))}
+              </span>
+              <Button
+                type="button"
+                size="xs"
+                variant={loopRange.enabled ? 'default' : 'outline'}
+                className="score-loop-toggle"
+                data-active={loopRange.enabled ? 'true' : 'false'}
+                aria-pressed={loopRange.enabled}
+                onClick={toggleLoop}
+              >
+                <Repeat aria-hidden="true" />
+                {t('循环')}
+              </Button>
+              <Button
+                type="button"
+                size="xs"
+                variant="outline"
+                className="score-loop-pause"
+                aria-label={t('换气停顿：{0}', formatBreathPauseLabel(loopRange.breathPauseSec))}
+                onClick={() => setLoopPause(nextBreathPause(loopRange.breathPauseSec))}
+              >
+                {t('换气：{0}', formatBreathPauseLabel(loopRange.breathPauseSec))}
+              </Button>
+              <Button
+                type="button"
+                size="xs"
+                variant="ghost"
+                className="score-loop-clear"
+                aria-label={t('清除循环')}
+                onClick={clearLoop}
+              >
+                <X aria-hidden="true" />
+                <span>{t('清除')}</span>
+              </Button>
+            </div>
+          )}
           {here && activeHighlightImage && (
             <canvas ref={bindHighlightLayer} className="follow-note" aria-hidden="true" />
           )}

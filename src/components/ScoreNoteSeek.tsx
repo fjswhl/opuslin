@@ -50,16 +50,31 @@ export function useScoreTimeline(score: FollowScore | undefined, recording?: Rec
   }, [timeline, recording]);
 }
 
-function noteKey(event: KeyboardEvent<SVGRectElement>, seek: () => void) {
+function noteKey(
+  event: KeyboardEvent<SVGRectElement>,
+  seek: () => void,
+  onKeyLoop?: (delta: -1 | 0 | 1) => void,
+) {
   if (event.key === 'Enter' || event.key === ' ') {
     event.preventDefault();
     event.stopPropagation();
     if (!event.repeat) seek();
     return;
   }
+  if ((event.key === 'l' || event.key === 'L') && onKeyLoop) {
+    event.preventDefault();
+    event.stopPropagation();
+    if (!event.repeat) onKeyLoop(0);
+    return;
+  }
   const step = event.key === 'ArrowLeft' ? -1 : event.key === 'ArrowRight' ? 1 : 0;
   if (!step) return;
   event.preventDefault();
+  if (event.shiftKey && onKeyLoop) {
+    event.stopPropagation();
+    if (!event.repeat) onKeyLoop(step);
+    return;
+  }
   const node =
     step > 0 ? event.currentTarget.nextElementSibling : event.currentTarget.previousElementSibling;
   if (node instanceof SVGElement) node.focus();
@@ -70,11 +85,13 @@ export const ScoreNoteTargets = memo(function ScoreNoteTargets({
   rowIndex,
   playback,
   index,
+  onKeyLoop,
 }: {
   score: FollowScore;
   rowIndex: number;
   playback: ReturnType<typeof useScoreTimeline>;
   index?: number;
+  onKeyLoop?: (barNumber: number, pass: number, delta: -1 | 0 | 1) => void;
 }) {
   useLocale();
   const keyboardMark = useId();
@@ -127,7 +144,19 @@ export const ScoreNoteTargets = memo(function ScoreNoteTargets({
               tabIndex={tabIndex}
               aria-label={t('跳到第 {0} 小节的第 {1} 个音符', bar.number, noteNumber)}
               onClick={seek}
-              onKeyDown={(event) => noteKey(event, seek)}
+              onKeyDown={(event) =>
+                noteKey(
+                  event,
+                  seek,
+                  onKeyLoop
+                    ? (delta) => {
+                        const pivot = index ?? Math.max(0, atTime(timeline, playback.recording?.time() ?? pianoPlayer.getCurrentTime()));
+                        const target = barOccurrence(timeline, occurrences, pivot);
+                        onKeyLoop(bar.number, timeline[target]?.pass ?? 0, delta);
+                      }
+                    : undefined,
+                )
+              }
             />
           );
         });

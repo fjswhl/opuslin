@@ -124,12 +124,20 @@ type PlayMsg = {
   generation: number;
   offsetSec: number;
   targetSongSec: number;
+  loopEndSec?: number | null;
 };
 
 type RenderUntilMsg = {
   type: 'renderUntil';
   generation: number;
   targetSongSec: number;
+  loopEndSec?: number | null;
+};
+
+type SetLoopEndMsg = {
+  type: 'setLoopEnd';
+  generation: number;
+  loopEndSec: number | null;
 };
 
 type StopMsg = { type: 'stop'; generation: number };
@@ -144,6 +152,7 @@ type MainInMsg =
   | HotReplaceMsg
   | PlayMsg
   | RenderUntilMsg
+  | SetLoopEndMsg
   | StopMsg
   | ResonanceMsg;
 
@@ -174,6 +183,7 @@ let generation = 0;
 let segSeq = 0;
 let songSec = 0;
 let targetSongSec = 0;
+let loopEndSec: number | null = null;
 let lastScheduledSec = -1;
 let nextIdx = 0;
 let nextPedalIdx = 0;
@@ -400,8 +410,9 @@ function renderOneSegment(): void {
         symp?.setPedalDepth(pev.depth ?? (pev.down ? 1 : 0));
       }
 
-      // 3. Sample-accurate note-ons
-      while (nextIdx < notes.length && notes[nextIdx].s <= blockEnd) {
+      // 3. Sample-accurate note-ons (never trigger notes at or past an active loop boundary)
+      const noteCutoff = loopEndSec !== null ? Math.min(blockEnd, loopEndSec - 1e-4) : blockEnd;
+      while (nextIdx < notes.length && notes[nextIdx].s <= noteCutoff) {
         const n = notes[nextIdx++];
         if (n.s > lastScheduledSec) lastScheduledSec = n.s;
         triggerNote(n, false, Math.max(songSec, n.s));
@@ -441,7 +452,30 @@ function renderOneSegment(): void {
   }
 
   let ended = false;
-  if (songSec >= endHorizon) {
+  let loopEnded = false;
+  let outFrames = totalFrames;
+  let outLeft = left;
+  let outRight = right;
+  let endSongSec = songSec;
+
+  if (loopEndSec !== null && startSongSec < loopEndSec && songSec >= loopEndSec) {
+    loopEnded = true;
+    playing = false;
+    outFrames = Math.max(1, Math.min(totalFrames, Math.round((loopEndSec - startSongSec) * sr)));
+    endSongSec = loopEndSec;
+    if (outFrames < totalFrames) {
+      outLeft = left.slice(0, outFrames);
+      outRight = right.slice(0, outFrames);
+    }
+    // Gentle 12 ms cosine fade-out at the loop wrap boundary so repeats are strictly click-free
+    const fadeOut = Math.min(Math.round(0.012 * sr), outFrames);
+    const startIdx = outFrames - fadeOut;
+    for (let i = 0; i < fadeOut; i++) {
+      const g = 0.5 * (1 + Math.cos((Math.PI * (i + 1)) / fadeOut));
+      outLeft[startIdx + i] *= g;
+      outRight[startIdx + i] *= g;
+    }
+  } else if (songSec >= endHorizon) {
     ended = true;
     playing = false;
     // Gentle 10 ms cosine fade-out on final segment so piece end is strictly click-free
@@ -449,8 +483,8 @@ function renderOneSegment(): void {
     const startIdx = totalFrames - fadeOut;
     for (let i = 0; i < fadeOut; i++) {
       const g = 0.5 * (1 + Math.cos((Math.PI * (i + 1)) / fadeOut));
-      left[startIdx + i] *= g;
-      right[startIdx + i] *= g;
+      outLeft[startIdx + i] *= g;
+      outRight[startIdx + i] *= g;
     }
   }
 
@@ -461,13 +495,14 @@ function renderOneSegment(): void {
       generation,
       seq,
       startSongSec,
-      endSongSec: songSec,
-      frames: totalFrames,
+      endSongSec,
+      frames: outFrames,
       ended,
-      left,
-      right,
+      loopEnded,
+      left: outLeft,
+      right: outRight,
     },
-    [left.buffer, right.buffer],
+    [outLeft.buffer, outRight.buffer],
   );
 }
 
@@ -641,10 +676,25 @@ self.onmessage = async (event: MessageEvent<MainInMsg>) => {
     return;
   }
 
+  if (msg.type === 'setLoopEnd') {
+    if (((msg.generation ?? 0) | 0) === generation) {
+      loopEndSec = msg.loopEndSec !== null && Number.isFinite(msg.loopEndSec) && msg.loopEndSec > 0
+        ? msg.loopEndSec
+        : null;
+    }
+    return;
+  }
+
   if (msg.type === 'renderUntil') {
     if (playing && ((msg.generation ?? 0) | 0) === generation) {
-      if (msg.targetSongSec > targetSongSec) {
-        targetSongSec = msg.targetSongSec;
+      if (msg.loopEndSec !== undefined) {
+        loopEndSec = msg.loopEndSec !== null && Number.isFinite(msg.loopEndSec) && msg.loopEndSec > 0
+          ? msg.loopEndSec
+          : null;
+      }
+      const cappedTarget = loopEndSec !== null ? Math.min(msg.targetSongSec, loopEndSec) : msg.targetSongSec;
+      if (cappedTarget > targetSongSec) {
+        targetSongSec = cappedTarget;
       }
       schedulePump();
     }
@@ -667,7 +717,12 @@ self.onmessage = async (event: MessageEvent<MainInMsg>) => {
 
     songSec = Math.max(0, Math.min(msg.offsetSec, duration));
     if (songSec >= duration || songSec < 0) songSec = 0;
-    targetSongSec = Math.max(songSec + 0.25, msg.targetSongSec);
+    loopEndSec =
+      msg.loopEndSec !== undefined && msg.loopEndSec !== null && Number.isFinite(msg.loopEndSec) && msg.loopEndSec > songSec + 1e-4
+        ? msg.loopEndSec
+        : null;
+    const rawTarget = Math.max(songSec + 0.25, msg.targetSongSec);
+    targetSongSec = loopEndSec !== null ? Math.min(rawTarget, loopEndSec) : rawTarget;
     lastScheduledSec = songSec - 0.02;
 
     // Locate first future note

@@ -469,6 +469,47 @@ details.disclosure[open] > summary::after { transform: rotate(225deg); }
 @keyframes follow-promote { from { opacity: .65; transform: translateY(3px); } to { opacity: 1; transform: none; } }
 .pencil text { font: italic 600 2.1px var(--font); fill: var(--red); }
 
+.follow-systems[data-dragging-loop='true'] { user-select: none; -webkit-user-select: none; cursor: ew-resize; }
+.follow-loop-overlay {
+  position: absolute; inset: 0; width: 100%; height: 100%; max-height: 160px;
+  pointer-events: none; overflow: visible; z-index: 2;
+}
+.score-book .follow-loop-overlay { max-height: none; }
+.follow-loop-fill { fill: rgba(217, 138, 43, 0.16); transition: fill-opacity 140ms ease; }
+.follow-loop-overlay[data-enabled='false'] .follow-loop-fill { fill: rgba(217, 138, 43, 0.08); }
+.follow-loop-bracket { fill: var(--needle, #bf4923); }
+.follow-loop-overlay[data-enabled='false'] .follow-loop-bracket { opacity: 0.52; }
+.follow-loop-tag { fill: var(--needle, #bf4923); }
+.follow-loop-tag-text {
+  fill: #fffdf8; font: 700 1.25px var(--font); letter-spacing: 0.02em;
+  dominant-baseline: auto;
+}
+.score-loop-bar {
+  position: absolute; top: -12px; transform: translate(-50%, -100%); z-index: 8;
+  display: inline-flex; align-items: center; gap: 4px; max-width: calc(100% - 8px);
+  padding: 4px 6px 4px 10px; border-radius: 999px;
+  background: var(--card, #fffdf8); color: var(--ink);
+  border: 1px solid color-mix(in srgb, var(--needle, #bf4923) 26%, var(--line));
+  box-shadow: 0 8px 22px -12px rgba(64, 42, 20, 0.42), 0 1px 3px rgba(64, 42, 20, 0.08);
+  font-size: 12px; line-height: 1;
+}
+.score-loop-range {
+  font-weight: 600; font-variant-numeric: tabular-nums; color: var(--ink-2);
+  padding-inline-end: 2px;
+}
+.score-loop-bar .score-loop-toggle[data-active='true'] {
+  background: var(--needle, #bf4923); border-color: var(--needle, #bf4923); color: #fffdf8;
+}
+.score-loop-bar .score-loop-toggle svg,
+.score-loop-bar .score-loop-clear svg { width: 13px; height: 13px; }
+@media (max-width: 760px) {
+  .score-loop-bar {
+    left: 50% !important; top: -6px; padding: 3px 5px 3px 8px; gap: 3px; font-size: 11px;
+    flex-wrap: nowrap;
+  }
+  .score-loop-bar .score-loop-clear span { display: none; }
+}
+
 
 .studio-mixer { padding: 18px 20px; display: grid; gap: 16px; }
 .mixer-field { display: grid; gap: 8px; }

@@ -1717,5 +1717,22 @@
   "本地草稿": "Saved drafts",
   "清空草稿": "Clear drafts",
   "在演奏室试听 · 第 {0} 小节": "Open in Studio · Bar {0}",
-  "演奏室 · 第 {0} 小节": "Studio · Bar {0}"
+  "演奏室 · 第 {0} 小节": "Studio · Bar {0}",
+  "点击音符可定位播放，拖选小节可循环": "Click a note to seek, or drag across bars to loop",
+  "小节循环控制": "Bar loop controls",
+  "循环": "Loop",
+  "循环中": "Looping",
+  "开启循环": "Start loop",
+  "换气：{0}": "Pause: {0}",
+  "换气停顿：{0}": "Breath pause: {0}",
+  "换气停顿": "Breath pause",
+  "关": "Off",
+  "{0}秒": "{0}s",
+  "清除": "Clear",
+  "清除循环": "Clear loop",
+  "A-B 小节循环": "A-B Bar Loop",
+  "设置 A-B 小节循环": "Set A-B bar loop",
+  "A-B 小节循环：第 {0} 小节（点击设置）": "A-B loop: Bars {0} (click to edit)",
+  "起始小节 A": "Start bar A",
+  "结束小节 B": "End bar B"
 }
