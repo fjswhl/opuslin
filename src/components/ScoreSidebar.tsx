@@ -706,8 +706,7 @@ export function ScoreSidebar({
                         size="sm"
                         variant="outline"
                         onClick={() => {
-                          const st = useStudioStore.getState();
-                          void st.switchTimbre(st.activeTimbreId);
+                          void useStudioStore.getState().retryTimbre();
                         }}
                       >
                         {t('重试音色')}
