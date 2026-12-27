@@ -127,7 +127,7 @@ export function isRouteLoaded(page: Page, pathname = typeof location !== 'undefi
   switch (page) {
     case 'library': return DiscoverShowcase.isLoaded();
     case 'about': return About.isLoaded();
-    case 'listen': return Listening.isLoaded();
+    case 'listen': return Workspace.isLoaded();
     case 'picks': return Picks.isLoaded();
     case 'browse':
       return pathname === '/browse/scores' || pathname === '/browse/scores/'
@@ -151,7 +151,7 @@ export function isRouteLoaded(page: Page, pathname = typeof location !== 'undefi
 export function prepareRoute(page: Page) {
   switch (page) {
     case 'about': return About.preload();
-    case 'listen': return Listening.preload();
+    case 'listen': return Workspace.preload();
     case 'picks': return Picks.preload();
     case 'browse':
       if (location.pathname === '/browse/scores' || location.pathname === '/browse/scores/') return Library.preload();

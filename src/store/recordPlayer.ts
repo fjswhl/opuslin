@@ -2,7 +2,7 @@ import { normalizeSearch, searchTerms } from '../../catalog/searchText';
 import { create } from 'zustand';
 import { albums } from './featured';
 import { isPlayer, readRecent, recordHref, recordRoute, saveRecent, seconds, type Bookmark } from './listeningHistory';
-import { navigate, replaceUrl } from '../navigation';
+import { editorHref, editorPageId, navigate, replaceUrl } from '../navigation';
 import { cancelStart, finishStart, measureStart } from './playbackMetrics';
 import { allComposerSearchAliases } from '../../catalog/composerLocales';
 import type { ScorePreset } from '../engine/presets';
@@ -128,8 +128,12 @@ export function openRecording(index: number, time?: number, state?: unknown) {
     useRecords.getState().seek(time);
   }
   useRecords.getState().play(index);
-  if (!isPlayer(location.pathname)) {
-    navigate(recordHref(index), state !== undefined ? { state } : undefined);
+  const scoreId = albums[index].score;
+  const onSamePiece =
+    editorPageId(location.pathname) === scoreId ||
+    (isPlayer(location.pathname) && recordRoute(location.pathname, location.search).index === index);
+  if (!onSamePiece) {
+    navigate(editorHref(scoreId), state !== undefined ? { state } : undefined);
   }
 }
 
@@ -241,8 +245,14 @@ export const useRecords = create<Records>((set, get) => ({
     if (!element) return;
     historyCleared = false;
     const request = ++playRequest;
-    if (isPlayer(location.pathname) && location.pathname + location.search !== recordHref(index))
+    if (isPlayer(location.pathname) && location.pathname + location.search !== recordHref(index)) {
       replaceUrl(recordHref(index));
+    } else {
+      const currentEditorId = editorPageId(location.pathname);
+      if (currentEditorId && albums.some((a) => a.score === currentEditorId) && currentEditorId !== albums[index].score) {
+        replaceUrl(editorHref(albums[index].score));
+      }
+    }
     if (element.paused) measureStart('record');
     set({ index, playing: true, waiting: element.paused, failed: false });
     if (element.ended) element.currentTime = 0;

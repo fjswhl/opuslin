@@ -6,7 +6,7 @@ import { SoundPopover } from './SoundPopover';
 import { StandLink } from './StandLink';
 import { useScoreArtwork } from '../repertoire/albumLookup';
 import { useCallback, useMemo, useState, type ReactNode } from 'react';
-import { AlertCircle, ChevronDown, Download } from 'lucide-react';
+import { AlertCircle, ChevronDown, Download, SlidersHorizontal } from 'lucide-react';
 import { pianoPlayer } from '../../engine/instances';
 import { changedKey } from '../../engine/modes';
 import { measureGrid, type MeasureTime } from '../../engine/scoreStructure';
@@ -37,6 +37,10 @@ export function MusicDesk({
   share,
   footer,
   below,
+  sourceSelector,
+  drawer,
+  drawerOpen = false,
+  onToggleDrawer,
   studio = false,
 }: {
   title: string;
@@ -50,6 +54,10 @@ export function MusicDesk({
   share?: { id: string; subtitle?: string };
   footer?: ReactNode;
   below?: ReactNode;
+  sourceSelector?: ReactNode;
+  drawer?: ReactNode;
+  drawerOpen?: boolean;
+  onToggleDrawer?: () => void;
   studio?: boolean;
 }) {
   const [panel, showPanel] = useState<Panel>(transpose?.startOpen ? 'key' : null);
@@ -102,18 +110,28 @@ export function MusicDesk({
               )}
             </div>
           </PieceHeading>
+          {sourceSelector}
           {(tracks?.playlistLink || album || tracks?.picker) && (
             <div className="piece-album">{tracks?.playlistLink ?? album}{tracks?.picker}</div>
           )}
           <div className="piece-options" role="group" aria-label={t('演奏工具')}>
             <StandLink id={pieceId} mode="track" />
             <SoundPopover disabled={busy} />
-            {transpose ? <TransposeTools {...transpose} panel={panel} show={showPanel} disabled={busy} title={title} /> :
-            <Button variant="ghost" onClick={() => useStudioStore.getState().downloadMidi()}>
-              <Download aria-hidden />
-              <span>{t('下载 MIDI')}</span>
-            </Button>}
-            {footer}
+            {transpose ? (
+              <TransposeTools
+                {...transpose}
+                panel={panel}
+                show={showPanel}
+                disabled={busy}
+                title={title}
+                hideExport={Boolean(onToggleDrawer)}
+              />
+            ) : (
+              <Button variant="ghost" onClick={() => useStudioStore.getState().downloadMidi()}>
+                <Download aria-hidden />
+                <span>{t('下载 MIDI')}</span>
+              </Button>
+            )}
             {share && (
               <SharePopover
                 title={title}
@@ -128,13 +146,28 @@ export function MusicDesk({
                 }
               />
             )}
+            {onToggleDrawer ? (
+              <Button
+                variant="ghost"
+                className="studio-settings-trigger"
+                aria-pressed={drawerOpen}
+                onClick={onToggleDrawer}
+              >
+                <SlidersHorizontal aria-hidden />
+                <span>{t('演奏室设置')}</span>
+              </Button>
+            ) : (
+              footer
+            )}
           </div>
           {below && <div className="piece-below">{below}</div>}
         </div>
       )}
       <ScoreReaderShell
         headerLeading={
-          !studio && take.scoreBytes ? (
+          sourceSelector ? (
+            <h2>{t('跟着谱子听')}</h2>
+          ) : !studio && take.scoreBytes ? (
             <Select
               id="listeningVersion"
               aria-label={t('演奏版本')}
@@ -167,6 +200,7 @@ export function MusicDesk({
         scorePanel={<FollowScorePanel onTimeline={receive} />}
         measureOffset={!studio}
         measureDeps={[!!count, !!queue, ready, loading]}
+        overlay={drawer}
       />
     </section>
   );

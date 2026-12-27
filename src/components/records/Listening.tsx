@@ -1,11 +1,10 @@
 import { useEffect, useRef } from 'react';
 import { AlertCircle, ListMusic, LoaderCircle, Pause, Play, Repeat, Repeat1, Shuffle, SkipBack, SkipForward } from 'lucide-react';
 import { t } from '../../i18n';
-import { linkUrl, standRoute } from '../../navigation';
+import { editorHref, linkUrl, standRoute } from '../../navigation';
 import { finishStart } from '../../store/playbackMetrics';
 import { trackPlaybackMilestone } from '../../lib/analytics';
 import { useSpaceShortcut } from '../../lib/spaceShortcut';
-import { recordHref } from '../../store/listeningHistory';
 import { useScoreStore, type PlaybackMode } from '../../store/useScoreStore';
 import {
   albumInfo, albums, applySeek, clock, currentTime, mediaControls, mountAudio, playbackFailed,
@@ -229,7 +228,7 @@ export function RecordBar({ expanded, returnHref }: { expanded: boolean; returnH
   const id = useRecords((s) => s.index);
   const playing = useRecords((s) => s.playing);
   const failed = useRecords((s) => s.failed);
-  const link = expanded ? returnHref : recordHref(id);
+  const link = expanded ? returnHref : editorHref(albums[id].score);
   const mode = useScoreStore((s) => s.playbackMode);
   function next(direction: number) {
     if (mode === 'shuffle' && albums.length > 1) {

@@ -7,7 +7,6 @@ import {
   replaceUrl,
   searchHref,
   urlSearchQuery,
-  type ReturnPage,
 } from './navigation';
 import { readRoute, watchNavigation } from './routeMotion';
 import { RecordHeader } from './components/records/RecordHeader';
@@ -33,8 +32,9 @@ import { Card } from './components/ui/card';
 import { BrowseBack } from './components/repertoire/browseReturn';
 import { composerName, label, useComposers } from './engine/presets';
 import { followEditorLink, useScoreStore, type AlbumPlayback } from './store/useScoreStore';
+import { useUnifiedPlayback } from './store/unifiedPlayback';
 import {
-  About, AccountLibrary, AlbumBrowser, Browse, Composers, DiscoverShowcase, IdentifyPanel, Library, Listening, MyPerformances, Picks, Playlists, Repertoire, SiteFooter, Stand, StudioBar,
+  About, AccountLibrary, AlbumBrowser, Browse, Composers, DiscoverShowcase, IdentifyPanel, Library, MyPerformances, Picks, Playlists, Repertoire, SiteFooter, Stand, StudioBar,
   TranscribePanel, Workspace, prepareRoute,
 } from './routes';
 
@@ -105,11 +105,9 @@ export function App() {
   const composers = useComposers(scores || (page === 'composers' && !composerId));
   const canSearch = page === 'browse' || page === 'library' || page === 'records' || page === 'works' || page === 'albums' || page === 'playlists' || page === 'composers';
   const detail = !!(albumId || playlistId || workId || composerId);
-  const [returnTo, setReturnTo] = useState<ReturnPage>('library');
   const [returnHref, setReturnHref] = useState(HOME_PATH);
   useEffect(() => {
     if (canSearch || page === 'editor' || page === 'about' || page === 'picks') {
-      setReturnTo(page);
       setReturnHref(url);
     }
   }, [canSearch, page, url]);
@@ -129,6 +127,7 @@ export function App() {
     navigate(searchHref(playlistId ? '/playlists' : '/browse', trimmed));
   }
   const studioPlayer = useRecords((s) => s.studio);
+  const studySourceMode = useUnifiedPlayback((s) => s.sourceMode);
   const favoriteError = useRecords((s) => s.favoriteError);
   const search = query.trim();
   // A listener should never download the full studio bank in the background.
@@ -186,14 +185,15 @@ export function App() {
     changeQuery(urlSearchQuery(route.search));
     setRoute(route);
     trackPageview(route.pathname);
-    if (next !== 'editor') useScoreStore.setState({playOnReady: false, albumPlayback: undefined});
-    if (next === 'transcribe' || next === 'studio' || next === 'editor') useRecords.getState().pause();
-    if (next === 'listen' || next === 'transcribe' || next === 'editor' || route.shareId)
+    if (next !== 'editor' && next !== 'listen') useScoreStore.setState({playOnReady: false, albumPlayback: undefined});
+    if (next === 'transcribe' || next === 'studio') useRecords.getState().pause();
+    if (next === 'listen' || next === 'transcribe' || route.shareId)
       useRecords.getState().leaveStudio();
   }, prepareRoute), []);
 
   const showFooter = page === 'picks' || canSearch || page === 'profile' || page === 'about' || page === 'notFound';
-  const showBar = showFooter || page === 'listen';
+  const showBar = showFooter || page === 'listen' || page === 'editor' || page === 'studio';
+  const useStudioBar = studioPlayer || page === 'studio' || ((page === 'editor' || page === 'listen') && studySourceMode !== 'recording');
   const compactFooter = canSearch && (Boolean(search) || (page !== 'library' && page !== 'records'));
   function openScore(id: string, play = false, playback?: AlbumPlayback, startAtScoreTime?: number) {
     const pieceSource: PieceSource =
@@ -241,7 +241,7 @@ export function App() {
       className={
         'shell page-' +
         page +
-        (showBar || page === 'studio' || page === 'editor' ? ' has-player' : '') +
+        (showBar ? ' has-player' : '') +
         (showFooter ? ' has-footer' : '') +
         (page === 'transcribe' ? ' is-transcriber' : '')
       }
@@ -342,11 +342,6 @@ export function App() {
             <About />
           </Suspense>
         )}
-        {page === 'listen' && (
-          <Suspense fallback={null}>
-            <Listening returnTo={returnTo} returnHref={returnHref} openScore={openScore} />
-          </Suspense>
-        )}
         {page === 'records' && (
           <>
             <Collection cloud={online&&publishableKey?<Suspense fallback={<LoadingStatus>{t('正在打开曲库…')}</LoadingStatus>}><AccountLibrary publishableKey={publishableKey} search={search} embedded/></Suspense>:null}>
@@ -410,7 +405,7 @@ export function App() {
             </div>
           </Card>
         )}
-        {(page === 'editor' || page === 'studio') && (
+        {(page === 'editor' || page === 'listen' || page === 'studio') && (
           <Suspense fallback={<LoadingStatus>{t('正在打开工作区…')}</LoadingStatus>}>
             <Workspace
               page={page}
@@ -426,12 +421,12 @@ export function App() {
         </Suspense>
       )}
       {showBar &&
-        (studioPlayer ? (
+        (useStudioBar ? (
           <Suspense fallback={null}>
-            <StudioBar />
+            <StudioBar activeView={page === 'editor' || page === 'listen' || page === 'studio'} />
           </Suspense>
         ) : (
-          <RecordBar returnHref={returnHref} expanded={page === 'listen'} />
+          <RecordBar returnHref={returnHref} expanded={page === 'listen' || page === 'editor'} />
         ))}
     </div>
   );

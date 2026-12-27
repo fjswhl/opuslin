@@ -3,7 +3,7 @@ import type { Transposition } from '../engine/transpose';
 import { useScoreArtwork } from './repertoire/albumLookup';
 import { Slider } from './ui/slider';
 import { t, display } from '../i18n';
-import { sharedTake, studioHref } from '../navigation';
+import { currentPage, sharedTake } from '../navigation';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import {
   Play,
@@ -15,25 +15,83 @@ import {
   Download,
   AudioWaveform,
   ChevronRight,
+  SkipBack,
+  SkipForward,
 } from 'lucide-react';
 import { formatTakeModelLabel, getRubatoStyle } from '../engine/performance/rubatoStyles';
 import { PIANO_PRESETS, HALL_IR_PRESETS, PREVIEW_TIMBRE_ID } from '../engine/pianoAudio';
 import { pianoPlayer } from '../engine/instances';
 import { useStudioStore, fmtTime } from '../store/useStudioStore';
 import { useScoreStore } from '../store/useScoreStore';
+import { resolveNowPlayingHref, useUnifiedPlayback } from '../store/unifiedPlayback';
+import { label as presetLabel } from '../engine/presets';
 import { takeLetter } from './PipelineHeader';
 import { Button } from './ui/button';
 import { Card } from './ui/card';
 import { Select, SelectOption } from './ui/select';
 import { albums } from '../store/recordPlayer';
 import { Jacket } from './records/Artwork';
+import { FavoriteButton } from './records/Collection';
 import { PlaybackModeButton } from './records/Listening';
 import type { useAlbumTracks } from './music/useAlbumTracks';
 import { TooltipProvider, Tooltip, TooltipContent, TooltipTrigger } from './ui/tooltip';
 
-export function StudioBar() {
-  const title = useStudioStore(s=>s.performanceTitle);
-  return <TooltipProvider><PlayerBar title={display(title)} /></TooltipProvider>;
+export function StudioBar({ activeView }: { activeView?: boolean }) {
+  const perfTitle = useStudioStore((s) => s.performanceTitle);
+  const hasScore = useStudioStore((s) => Boolean(s.scoreMidi));
+  const selectedPreset = useScoreStore((s) => s.selectedPreset);
+  const selectedPresetId = useScoreStore((s) => s.selectedPresetId);
+  const scoreLoading = useScoreStore((s) => s.loading);
+  const transposition = useScoreStore((s) => s.transposition);
+  const queue = useUnifiedPlayback((s) => s.queue);
+  const score = selectedPreset?.id === selectedPresetId ? selectedPreset : null;
+  const fallbackTitle = score
+    ? presetLabel(score, 'displayName') || score.title || presetLabel(score, 'name')
+    : '';
+  const title = display(perfTitle) || fallbackTitle;
+  const isStudyView = activeView ?? (currentPage() === 'editor' || currentPage() === 'listen');
+  const queueTracks = queue
+    ? {
+        previous: (
+          <Button
+            id="albumPrevious"
+            className="album-skip"
+            size="icon"
+            variant="ghost"
+            disabled={!queue.hasPrevious}
+            aria-label={t('上一首')}
+            onClick={() => queue.previous?.()}
+          >
+            <SkipBack aria-hidden fill="currentColor" />
+          </Button>
+        ),
+        next: (
+          <Button
+            id="albumNext"
+            className="album-skip"
+            size="icon"
+            variant="ghost"
+            disabled={!queue.hasNext}
+            aria-label={t('下一首')}
+            onClick={() => queue.next?.()}
+          >
+            <SkipForward aria-hidden fill="currentColor" />
+          </Button>
+        ),
+      }
+    : undefined;
+  return (
+    <TooltipProvider>
+      <PlayerBar
+        title={title}
+        transposition={transposition}
+        tracks={queueTracks as ReturnType<typeof useAlbumTracks>}
+        actions={score ? <FavoriteButton score={score} /> : null}
+        activeView={isStudyView}
+        loading={scoreLoading && !hasScore}
+      />
+    </TooltipProvider>
+  );
 }
 
 function formatPlayedPct(sec: number, dur: number): string {
@@ -223,11 +281,18 @@ export function PlayerBar({
       aria-label={t("播放")}
     >
       <div className="player-now-wrap">
-        <a className="player-now" href={studioHref(sharedTake())}>
+        <a className="player-now" href={resolveNowPlayingHref(pieceId)}>
           <span className="mini-sleeve" aria-hidden="true">
             <i className="vinyl-disc"/><Jacket {...(artwork ?? { id: cover < 0 ? 4 : cover })} />
           </span>
-          <div className="player-caption"><b title={title}>{title}</b><span>{trackName}{transposition && (transposition.semitones || transposition.arrangement) ? ' · ' + keyLabel(transposition) : ''}</span></div>
+          <div className="player-caption">
+            <b title={title}>{title}</b>
+            <span>
+              {trackName}
+              {transposition && (transposition.semitones || transposition.arrangement) ? ' · ' + keyLabel(transposition) : ''}
+              {!loading && !sharedTake() ? ` · ${t('聆听与研习')}` : ''}
+            </span>
+          </div>
         </a>
         {actions}
       </div>

@@ -55,6 +55,10 @@ export function HeaderMenu({
           <AudioLines />
           {t(pageTitles.transcribe)}
         </a>
+        <a className={cls} href="/studio" aria-current={!mobile && page === 'studio' ? 'page' : undefined}>
+          <SlidersHorizontal />
+          {t(pageTitles.studio)}
+        </a>
         <Button className={cls} variant="ghost" onClick={importScore} disabled={pipelineBusy}>
           <Plus />
           {t('导入乐谱 (.ly / .mid / MusicXML)')}

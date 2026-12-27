@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { Midi } from '@tonejs/midi';
 import digests from '../../assets/score-playback/index.json';
 import { listeningEdition } from '../../engine/listeningEdition';
@@ -119,10 +119,16 @@ export default function RecordSheet({
   id,
   onSwitchStyle,
   onBars,
+  onRecording,
+  headerLeading,
+  overlay,
 }: {
   id: number;
-  onSwitchStyle: () => void;
+  onSwitchStyle?: () => void;
   onBars?: (count: number) => void;
+  onRecording?: (recording: Recording | undefined) => void;
+  headerLeading?: ReactNode;
+  overlay?: ReactNode;
 }) {
   const [recording, setRecording] = useState<Recording>();
   const [failed, fail] = useState(false);
@@ -140,15 +146,19 @@ export default function RecordSheet({
     const controller = new AbortController();
     fail(false);
     setRecording(undefined);
+    onRecording?.(undefined);
     setBars([]);
     onBars?.(0);
     loadRecording(id, controller.signal).then((data) => {
-      if (!controller.signal.aborted) setRecording(data);
+      if (!controller.signal.aborted) {
+        setRecording(data);
+        onRecording?.(data);
+      }
     }).catch(() => {
       if (!controller.signal.aborted) fail(true);
     });
     return () => controller.abort();
-  }, [id, attempt, onBars]);
+  }, [id, attempt, onBars, onRecording]);
 
   // Silently prefetch the next featured recording's score & sync clock once playing stably.
   useEffect(() => {
@@ -191,16 +201,22 @@ export default function RecordSheet({
   return (
     <ScoreReaderShell
       headerLeading={
-        <Button
-          id="listeningVersion"
-          size="sm"
-          variant="ghost"
-          className="listening-pick-btn"
-          title={t('换风格')}
-          onClick={onSwitchStyle}
-        >
-          <span>{t('精选演奏')}</span>
-        </Button>
+        headerLeading ?? (
+          onSwitchStyle ? (
+            <Button
+              id="listeningVersion"
+              size="sm"
+              variant="ghost"
+              className="listening-pick-btn"
+              title={t('换风格')}
+              onClick={onSwitchStyle}
+            >
+              <span>{t('精选演奏')}</span>
+            </Button>
+          ) : (
+            <h2>{t('跟着谱子听')}</h2>
+          )
+        )
       }
       bars={activeBars}
       getTime={getRecordTime}
@@ -232,6 +248,7 @@ export default function RecordSheet({
       waterfallFallback={stageError}
       grandFallback={stageError}
       measureDeps={[bars.length]}
+      overlay={overlay}
     />
   );
 }

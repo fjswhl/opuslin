@@ -6,11 +6,13 @@ import { Alert, AlertDescription } from './ui/alert';
 import { Button } from './ui/button';
 import { Card } from './ui/card';
 import { LoadingStatus } from './ui/loading-status';
+import { recordRoute } from '../store/listeningHistory';
+import { albums, useRecords } from '../store/recordPlayer';
+import { featuredIndexForScore } from '../store/unifiedPlayback';
 import { followEditorLink, useScoreStore } from '../store/useScoreStore';
 import { useStudioStore } from '../store/useStudioStore';
 import { ScoreSidebar } from './ScoreSidebar';
 import { StudioPanel } from '../routes';
-import { StudioBar } from './TransportBar';
 import { useSpaceShortcut } from '../lib/spaceShortcut';
 
 const RecentGenerations = lazy(() =>
@@ -20,7 +22,7 @@ const RecentGenerations = lazy(() =>
 export default function Workspace({
   page, shareId, publishableKey,
 }: {
-  page: 'editor' | 'studio';
+  page: 'editor' | 'listen' | 'studio';
   shareId: string | null;
   publishableKey: string | null;
 }) {
@@ -50,10 +52,24 @@ export default function Workspace({
   const error = useStudioStore(s => s.errorMsg);
   const progress = useStudioStore(s => s.progressMsg);
   const busy = useStudioStore((s) => s.busy);
+  const listenRoute = page === 'listen' ? recordRoute(location.pathname, location.search) : null;
   useEffect(() => {
     const source = useScoreStore.getState();
+    const rec = useRecords.getState();
     if (page === 'editor') {
       const urlId = editorPageId();
+      const isPlayingFeaturedUrl =
+        Boolean(urlId) &&
+        featuredIndexForScore(urlId) >= 0 &&
+        !rec.studio &&
+        rec.playing &&
+        rec.index === featuredIndexForScore(urlId);
+      if (isPlayingFeaturedUrl) {
+        if (source.selectedPresetId !== urlId) {
+          useScoreStore.setState({ selectedPresetId: urlId });
+        }
+        return;
+      }
       if (urlId) {
         followEditorLink(urlId, location.search);
       } else if (
@@ -71,29 +87,47 @@ export default function Workspace({
       } else if (isPublicScoreId(source.selectedPresetId)) {
         replaceUrl(editorHref(source.selectedPresetId));
       }
-    }
-    const studio = useStudioStore.getState();
-    // Default to the selected piano timbre (Abbey Road Steinway D) on cold editor entry.
-    // Do not override an instrument the musician already loaded or a multichannel score.
-    if (!studio.pianoLoading && page === 'editor' && !studio.pianoReady) {
-      void studio.switchTimbre(studio.activeTimbreId, false);
+      const studio = useStudioStore.getState();
+      // Default to the selected piano timbre on score synthesis entry.
+      // Do not override an instrument the musician already loaded or download during featured MP3 listening.
+      if (!studio.pianoLoading && !studio.pianoReady) {
+        void studio.switchTimbre(studio.activeTimbreId, false);
+      }
     }
   }, [page]);
   useSpaceShortcut(() => useStudioStore.getState().togglePlay(), {
     enabled: () => {
-      if ((page === 'editor' && !document.getElementById('playBtn')) || standRoute()) return false;
+      if (!useRecords.getState().studio || standRoute()) return false;
+      if ((page === 'editor' || page === 'listen') && !document.getElementById('playBtn')) return false;
       const { scoreMidi, busy, streamingReady } = useStudioStore.getState();
       return Boolean(scoreMidi && (!busy || streamingReady));
     },
   });
+  if (page === 'listen' && listenRoute && listenRoute.index < 0) {
+    return (
+      <Card className="studio-empty grid items-center text-center" role="alert">
+        <h1>{t('找不到这版演奏。')}</h1>
+        <div className="studio-empty-actions">
+          <Button asChild><a href="/">{t('返回唱片馆')}</a></Button>
+          <Button asChild variant="outline"><a href="/picks">{t('精选演奏')}</a></Button>
+        </div>
+      </Card>
+    );
+  }
   if (page === 'studio' && shareId) {
     if (shared?.id !== shareId) return <LoadingStatus>{t("正在打开演奏…")}</LoadingStatus>;
     if (shared.error) return <Alert variant="destructive"><AlertCircle aria-hidden /><AlertDescription>{display(shared.error)}</AlertDescription></Alert>;
   }
-  const content = (
+  const featuredRouteIndex =
+    page === 'listen' && listenRoute && listenRoute.index >= 0 && albums[listenRoute.index]
+      ? listenRoute.index
+      : undefined;
+  return (
     <Suspense fallback={<LoadingStatus>{t("正在打开演奏室…")}</LoadingStatus>}>
-      {page === 'editor' && (
-        <ScoreSidebar publishableKey={publishableKey}
+      {(page === 'editor' || page === 'listen') && (
+        <ScoreSidebar
+          publishableKey={publishableKey}
+          featuredRouteIndex={featuredRouteIndex}
           onGenerated={() => {
             if (currentPage() === 'editor') navigate('/studio');
           }}
@@ -128,10 +162,4 @@ export default function Workspace({
       {page === 'studio' && !shareId && <RecentGenerations hasSession={Boolean(takes.length)} />}
     </Suspense>
   );
-  // The audio session can already be playing when the studio chunk is cold.
-  // Keep the transport mounted even if Suspense needs to show its fallback.
-  return <>
-    {content}
-    {page === 'studio' && takes.length > 0 && <StudioBar />}
-  </>;
 }

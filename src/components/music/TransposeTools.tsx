@@ -28,10 +28,11 @@ type Controls = KeyProps & {
   disabled: boolean;
   panel: Panel;
   show: (v: Panel) => void;
+  hideExport?: boolean;
 };
 
 export function TransposeTools(props: Controls) {
-  const { panel, show, disabled } = props;
+  const { panel, show, disabled, hideExport = false } = props;
   const mobile = useSyncExternalStore(watch, () => small.matches);
   const trigger = useRef<HTMLButtonElement>(null);
   const focus = useRef<HTMLElement | null>(null);
@@ -69,17 +70,19 @@ export function TransposeTools(props: Controls) {
         <ArrowUpDown aria-hidden />
         <span>{t('移调')}</span>
       </Button>
-      <Button
-        variant="ghost"
-        className="key-export"
-        aria-haspopup="dialog"
-        aria-expanded={exporting}
-        disabled={disabled}
-        onClick={() => show(exporting ? null : 'export')}
-      >
-        <Download aria-hidden />
-        <span>{t('导出')}</span>
-      </Button>
+      {!hideExport && (
+        <Button
+          variant="ghost"
+          className="key-export"
+          aria-haspopup="dialog"
+          aria-expanded={exporting}
+          disabled={disabled}
+          onClick={() => show(exporting ? null : 'export')}
+        >
+          <Download aria-hidden />
+          <span>{t('导出')}</span>
+        </Button>
+      )}
       <Dialog.Root
         open={!!panel}
         modal={mobile}
