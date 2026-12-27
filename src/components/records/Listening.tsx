@@ -9,11 +9,12 @@ import { recordHref } from '../../store/listeningHistory';
 import { useScoreStore, type PlaybackMode } from '../../store/useScoreStore';
 import {
   albumInfo, albums, applySeek, clock, currentTime, mediaControls, mountAudio, playbackFailed,
-  recordAudio, savePosition, seconds, toggleRecord, useRecords,
+  recordAudio, savePosition, seconds, syncAudioPlaybackRate, toggleRecord, useRecords,
 } from '../../store/recordPlayer';
 import { Alert, AlertActions, AlertDescription } from '../ui/alert';
 import { Button } from '../ui/button';
 import { Slider } from '../ui/slider';
+import { PlaybackSpeedControl } from '../PlaybackSpeedControl';
 import { Jacket } from './Artwork';
 import { Caption, FavoriteButton } from './Collection';
 
@@ -72,7 +73,10 @@ export function RecordAudio({ stand = false }: { stand?: boolean }) {
     <audio
       ref={mountAudio}
       preload="none"
-      onLoadedMetadata={applySeek}
+      onLoadedMetadata={() => {
+        applySeek();
+        syncAudioPlaybackRate();
+      }}
       onTimeUpdate={(event) => {
         savePosition();
         const scoreId = albums[useRecords.getState().index]?.score;
@@ -116,6 +120,7 @@ export function RecordAudio({ stand = false }: { stand?: boolean }) {
       }}
       onPlay={(event) => {
         if (event.currentTarget.paused) return;
+        syncAudioPlaybackRate();
         if (useRecords.getState().studio) event.currentTarget.pause();
         else useRecords.setState({ playing: true, failed: false });
       }}
@@ -229,6 +234,8 @@ export function RecordBar({ expanded, returnHref }: { expanded: boolean; returnH
   const id = useRecords((s) => s.index);
   const playing = useRecords((s) => s.playing);
   const failed = useRecords((s) => s.failed);
+  const playbackRate = useRecords((s) => s.playbackRate);
+  const setPlaybackRate = useRecords((s) => s.setPlaybackRate);
   const link = expanded ? returnHref : recordHref(id);
   const mode = useScoreStore((s) => s.playbackMode);
   function next(direction: number) {
@@ -280,6 +287,7 @@ export function RecordBar({ expanded, returnHref }: { expanded: boolean; returnH
         <Button className="skip-forward" size="icon" variant="ghost" aria-label={t('下一首')} onClick={() => next(1)}>
           <SkipForward fill="currentColor" />
         </Button>
+        <PlaybackSpeedControl rate={playbackRate} onRateChange={setPlaybackRate} />
       </div>
       <Progress />
       {!expanded && (

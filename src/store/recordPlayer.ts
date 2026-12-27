@@ -6,6 +6,12 @@ import { navigate, replaceUrl } from '../navigation';
 import { cancelStart, finishStart, measureStart } from './playbackMetrics';
 import { allComposerSearchAliases } from '../../catalog/composerLocales';
 import type { ScorePreset } from '../engine/presets';
+import {
+  clampPlaybackRate,
+  getSharedPlaybackRate,
+  setSharedPlaybackRate,
+  subscribePlaybackRate,
+} from './playbackRate';
 
 export { albums };
 const files = import.meta.glob<string>('../assets/records/full/*.mp3', {
@@ -80,17 +86,34 @@ interface Records {
   index: number;
   playing: boolean;
   waiting: boolean;
+  playbackRate: number;
   recent: Bookmark[];
   failed: boolean;
   favoriteError: boolean;
   favorites: Favorite[];
   studio: boolean;
+  setPlaybackRate: (rate: number) => void;
   toggleFavorite: (item: Favorite) => void;
   play: (index?: number) => void;
   pause: () => void;
   seek: (time: number) => void;
   showStudio: (stop: () => void, inspect?: () => StudioPlaybackSnapshot | null) => void;
   leaveStudio: () => void;
+}
+type PitchPreservingAudio = HTMLAudioElement & {
+  preservesPitch?: boolean;
+  mozPreservesPitch?: boolean;
+  webkitPreservesPitch?: boolean;
+};
+function applyAudioPlaybackRate(element: HTMLAudioElement | null, rate: number) {
+  if (!element) return;
+  const clamped = clampPlaybackRate(rate);
+  const el = element as PitchPreservingAudio;
+  el.preservesPitch = true;
+  el.webkitPreservesPitch = true;
+  el.mozPreservesPitch = true;
+  el.defaultPlaybackRate = clamped;
+  el.playbackRate = clamped;
 }
 let audio: HTMLAudioElement | null = null;
 let playRequest = 0;
@@ -106,6 +129,9 @@ export function applySeek() {
     audio.currentTime = pendingTime;
     pendingTime = undefined;
   }
+}
+export function syncAudioPlaybackRate() {
+  applyAudioPlaybackRate(audio, useRecords.getState().playbackRate);
 }
 export function savePosition(force = false) {
   if (historyCleared || !audio || pendingTime !== undefined || audio.readyState < 1) return;
@@ -181,6 +207,7 @@ function select(index: number) {
     audio.dataset.score = score;
     audio.preload = 'none';
     audio.src = files['../assets/records/full/' + score + '.mp3'];
+    applyAudioPlaybackRate(audio, useRecords.getState().playbackRate);
   }
   return audio;
 }
@@ -200,6 +227,7 @@ export function mountAudio(element: HTMLAudioElement | null) {
     pendingTime = undefined;
   }
   audio = element;
+  applyAudioPlaybackRate(audio, useRecords.getState().playbackRate);
 }
 export function recordAudio() {
   return audio;
@@ -218,12 +246,19 @@ const initialRecord = recordRoute(
 export const useRecords = create<Records>((set, get) => ({
   index: initialRecord >= 0 ? initialRecord : recent[0]?.index ?? daily(),
   waiting: false,
+  playbackRate: getSharedPlaybackRate(),
   recent,
   playing: false,
   failed: false,
   studio: false,
   favorites: readFavorites(),
   favoriteError: false,
+  setPlaybackRate: (rate) => {
+    const clamped = clampPlaybackRate(rate);
+    set({ playbackRate: clamped });
+    applyAudioPlaybackRate(audio, clamped);
+    setSharedPlaybackRate(clamped);
+  },
   toggleFavorite: ({ id, name, nameEn, credit, creditEn, title, composer, displayName, displayNameEn }) => {
     const old = get().favorites;
     const favorites = old.some((row) => row.id === id)
@@ -258,6 +293,7 @@ export const useRecords = create<Records>((set, get) => ({
     if (isPlayer(location.pathname) && location.pathname + location.search !== recordHref(index))
       replaceUrl(recordHref(index));
     if (element.paused) measureStart('record');
+    applyAudioPlaybackRate(element, get().playbackRate);
     set({ index, playing: true, waiting: element.paused, failed: false });
     if (element.ended) element.currentTime = 0;
     void element.play().catch(() => {
@@ -326,3 +362,10 @@ export function mediaControls(index: number, title: string) {
     session.metadata = null;
   };
 }
+
+subscribePlaybackRate((rate) => {
+  if (useRecords.getState().playbackRate !== rate) {
+    useRecords.setState({ playbackRate: rate });
+  }
+  applyAudioPlaybackRate(audio, rate);
+});

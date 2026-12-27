@@ -42,31 +42,36 @@ function fetchRecording(id: number, signal?: AbortSignal): Promise<Recording> {
     let anchorOriginMs: number | null = null;
     let lastRawTime = -1;
     let lastRawPerf = 0;
+    let lastRate = 1;
     function sampleAudio() {
       const audio = recordAudio();
       const state = useRecords.getState();
       if (!audio || audio.dataset.score !== score) {
         anchorOriginMs = null;
         lastRawTime = -1;
-        return { now: 0, origin: null as number | null };
+        lastRate = state.playbackRate || 1;
+        return { now: 0, origin: null as number | null, rate: lastRate };
       }
       const raw = audio.currentTime || 0;
-      const rate = audio.playbackRate || 1;
-      const active = !audio.paused && !audio.ended && !state.waiting && audio.readyState >= 2 && rate === 1;
+      const rate = audio.playbackRate > 0 ? audio.playbackRate : (state.playbackRate || 1);
+      const active = !audio.paused && !audio.ended && !state.waiting && audio.readyState >= 2 && rate > 0;
       if (!active) {
         anchorOriginMs = null;
         lastRawTime = raw;
         lastRawPerf = performance.now();
-        return { now: raw, origin: null as number | null };
+        lastRate = rate;
+        return { now: raw, origin: null as number | null, rate };
       }
       const perfNow = performance.now();
-      if (lastRawTime < 0) {
+      if (lastRawTime < 0 || rate !== lastRate) {
+        anchorOriginMs = null;
         lastRawTime = raw;
         lastRawPerf = perfNow;
-        return { now: raw, origin: null as number | null };
+        lastRate = rate;
+        return { now: raw, origin: null as number | null, rate };
       }
       if (raw !== lastRawTime) {
-        const est = perfNow - raw * 1000;
+        const est = perfNow - (raw / rate) * 1000;
         // Keep the wall-clock anchor rock-steady across Safari's 20-40 ms HTMLAudioElement
         // stepping so the score cursor stays off the main thread on the GPU compositor.
         if (anchorOriginMs === null || Math.abs(est - anchorOriginMs) > 45) {
@@ -78,15 +83,15 @@ function fetchRecording(id: number, signal?: AbortSignal): Promise<Recording> {
         anchorOriginMs = null;
       }
       if (anchorOriginMs !== null) {
-        const smooth = Math.max(0, (perfNow - anchorOriginMs) / 1000);
-        return { now: Math.max(raw - 0.08, Math.min(raw + 0.08, smooth)), origin: anchorOriginMs };
+        const smooth = Math.max(0, ((perfNow - anchorOriginMs) / 1000) * rate);
+        return { now: Math.max(raw - 0.08 * rate, Math.min(raw + 0.08 * rate, smooth)), origin: anchorOriginMs, rate };
       }
-      return { now: raw, origin: null as number | null };
+      return { now: raw, origin: null as number | null, rate };
     }
     const subscribe = (listener: () => void) => {
       const audio = recordAudio();
       if (!audio) return () => {};
-      const events = ['seeked', 'timeupdate', 'loadedmetadata', 'play', 'playing', 'pause'];
+      const events = ['seeked', 'timeupdate', 'loadedmetadata', 'play', 'playing', 'pause', 'ratechange'];
       for (const name of events) audio.addEventListener(name, listener);
       return () => {
         for (const name of events) audio.removeEventListener(name, listener);
@@ -96,6 +101,7 @@ function fetchRecording(id: number, signal?: AbortSignal): Promise<Recording> {
       midi: new Midi(await midi.arrayBuffer()), notes, loadPages, duration: seconds(id),
       time: () => sampleAudio().now,
       originMs: () => sampleAudio().origin,
+      playbackRate: () => sampleAudio().rate,
       seek: useRecords.getState().seek,
       subscribe,
     };
