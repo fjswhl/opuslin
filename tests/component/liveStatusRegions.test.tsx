@@ -7,6 +7,7 @@ import { clearPlaylistClientCache } from '@/components/repertoire/playlistCatalo
 import { useStudioStore } from '@/store/useStudioStore';
 import { useScoreStore } from '@/store/useScoreStore';
 import { useRecords } from '@/store/recordPlayer';
+import { expectNoA11yViolations } from '../helpers/a11y';
 import showcase from '../../catalog/works/discover-showcase.json';
 
 let capturedIdentifyOnSnapshot: ((snap: IdentifySnapshot) => void) | null = null;
@@ -534,5 +535,64 @@ describe('Scoped live regions and error alerts across all seven views', () => {
       });
     });
     expect(heroCard.querySelector('.id-ledger-state')).toHaveAttribute('role', 'alert');
+  });
+
+  it('IdentifyPanel.tsx renders .id-col-alts as a semantic section region with valid accessible names and zero axe violations', async () => {
+    const user = userEvent.setup();
+    const { container } = render(<IdentifyPanel openScore={vi.fn()} />);
+
+    // Idle state: semantic <section> with region role and accessible name "曲目特点"
+    const idleRegion = screen.getByRole('region', { name: '曲目特点' });
+    expect(idleRegion.tagName).toBe('SECTION');
+    expect(idleRegion).toHaveClass('id-col-alts');
+    await expectNoA11yViolations(container);
+
+    // Start listening and match a piece
+    const orbButton = screen.getByRole('button', { name: '点击开始听音' });
+    await user.click(orbButton);
+    await waitFor(() => {
+      expect(capturedIdentifyOnSnapshot).not.toBeNull();
+    });
+
+    act(() => {
+      capturedIdentifyOnSnapshot!({
+        phase: 'listening',
+        activeSec: 5.0,
+        detectedNotes: 32,
+        level: 0.5,
+        listeningActive: true,
+        locked: true,
+        switching: false,
+        matchSeq: 1,
+        candidates: [
+          {
+            id: 'beethoven_moonlight_1',
+            titleZh: '月光奏鸣曲第一乐章',
+            titleEn: 'Moonlight Sonata, 1st mov.',
+            composer: 'Beethoven',
+            bars: 69,
+            measureNumber: 1,
+            confidence: 0.94,
+            rawScore: 0.94,
+          },
+          {
+            id: 'chopin_nocturne_9_2',
+            titleZh: '降E大调夜曲',
+            titleEn: 'Nocturne in E-flat major, Op. 9 No. 2',
+            composer: 'Chopin',
+            bars: 34,
+            measureNumber: 4,
+            confidence: 0.62,
+            rawScore: 0.62,
+          },
+        ],
+      });
+    });
+
+    // Matched state: semantic <section> with region role and accessible name "其他相近作品"
+    const matchedRegion = screen.getByRole('region', { name: '其他相近作品' });
+    expect(matchedRegion.tagName).toBe('SECTION');
+    expect(matchedRegion).toHaveClass('id-col-alts');
+    await expectNoA11yViolations(container);
   });
 });
