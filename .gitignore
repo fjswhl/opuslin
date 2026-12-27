@@ -49,7 +49,17 @@ public/performance-packs/
 # Generated default performances. Keep verified public sheet layouts in git.
 src/assets/listening/*.take.bin
 
-# Test outputs & reports
+# Test outputs, verification artifacts & reports
 playwright-report/
 test-results/
 blob-report/
+artifacts/
+
+# Public score sources under catalog/editions/ are hosted externally in R2 (keep README.md & provenance .tsv in Git)
+catalog/editions/**/*.mxl
+catalog/editions/**/*.ly
+catalog/editions/**/*.musicxml
+catalog/editions/**/*.mid
+catalog/editions/**/*.midi
+catalog/editions/**/*.mscz
+catalog/editions/**/*.pdf

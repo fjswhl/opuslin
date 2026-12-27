@@ -17,7 +17,7 @@
       "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
       "sourceSha256": "32ceb4104bee58b36ed03ff05625e526b2d5de2dcd4f3505b1e63cda81d777a6",
       "changes": "Opuslin updated the title and credits, relaxed fixed layout breaks and set an editorial tempo of 60 quarter notes per minute. Removed 32 noncontiguous tie pairs.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "ASAP",
       "sourceUrls": [
         "https://imslp.org/wiki/Piano_Sonata_in_A_major,_D.664_%28Schubert,_Franz%29#IMSLP55379",
@@ -43,7 +43,7 @@
       "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
       "sourceSha256": "86c6e23ed488f936e419aad5c586a4c089a43995652bd2e3982ca86cf71d021d",
       "changes": "Opuslin updated the title and credits, relaxed fixed layout breaks and set an editorial tempo of 138 quarter notes per minute. Removed 10 noncontiguous tie pairs. Split measure 85 at the exposition repeat, included the upbeat on the return and placed both ends of the F tie in measure 154 in the same voice.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "ASAP",
       "sourceUrls": [
         "https://imslp.org/wiki/Piano_Sonata_in_A_major,_D.664_%28Schubert,_Franz%29#IMSLP55379",

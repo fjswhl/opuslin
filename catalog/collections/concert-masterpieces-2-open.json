@@ -18,7 +18,7 @@
       "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
       "sourceSha256": "b13904ad2e3aff9f0b9882190039db177eee949f2cb394e5a13e7a007e40960c",
       "changes": "Transcribed visually system-by-system from 1912 Hofmeister solo piano print (pp. 3–6, Pl. H. 8878, 144 printed / 164 unfolded bars, 3/8) into absolute-pitch LilyPond 2.26.0 with re-engraved visual proofreading.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "Opuslin",
       "sourceUrls": [
         "https://archive.org/details/31761058326828",
@@ -44,7 +44,7 @@
       "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
       "sourceSha256": "b13904ad2e3aff9f0b9882190039db177eee949f2cb394e5a13e7a007e40960c",
       "changes": "Transcribed visually system-by-system from 1912 Hofmeister solo piano print (pp. 7–10, Pl. H. 8879, 82 printed / 149 unfolded bars, 6/8) into absolute-pitch LilyPond 2.26.0 with re-engraved visual proofreading.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "Opuslin",
       "sourceUrls": [
         "https://archive.org/details/31761058326828",
@@ -70,7 +70,7 @@
       "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
       "sourceSha256": "b13904ad2e3aff9f0b9882190039db177eee949f2cb394e5a13e7a007e40960c",
       "changes": "Transcribed visually system-by-system from 1912 Hofmeister solo piano print (pp. 11–17, Pl. H. 8880, 140 bars, 3/4) into absolute-pitch LilyPond 2.26.0 with re-engraved visual proofreading.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "Opuslin",
       "sourceUrls": [
         "https://archive.org/details/31761058326828",
@@ -96,7 +96,7 @@
       "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
       "sourceSha256": "b13904ad2e3aff9f0b9882190039db177eee949f2cb394e5a13e7a007e40960c",
       "changes": "Transcribed visually system-by-system from 1912 Hofmeister solo piano print (pp. 18–23, Pl. H. 8881, 116 bars, 3/4) into absolute-pitch LilyPond 2.26.0 with re-engraved visual proofreading.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "Opuslin",
       "sourceUrls": [
         "https://archive.org/details/31761058326828",
@@ -122,7 +122,7 @@
       "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
       "sourceSha256": "b13904ad2e3aff9f0b9882190039db177eee949f2cb394e5a13e7a007e40960c",
       "changes": "Transcribed visually system-by-system from 1912 Hofmeister solo piano print (pp. 30–38, Pl. H. 8883, 252 bars, 3/8) into absolute-pitch LilyPond 2.26.0 with re-engraved visual proofreading.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "Opuslin",
       "sourceUrls": [
         "https://archive.org/details/31761058326828",
@@ -148,7 +148,7 @@
       "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
       "sourceSha256": "b13904ad2e3aff9f0b9882190039db177eee949f2cb394e5a13e7a007e40960c",
       "changes": "Transcribed visually system-by-system from 1912 Hofmeister solo piano print (pp. 39–44, Pl. H. 8884, 138 bars, 3/4) into absolute-pitch LilyPond 2.26.0 with re-engraved visual proofreading.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "Opuslin",
       "sourceUrls": [
         "https://archive.org/details/31761058326828",
@@ -174,7 +174,7 @@
       "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
       "sourceSha256": "b13904ad2e3aff9f0b9882190039db177eee949f2cb394e5a13e7a007e40960c",
       "changes": "Transcribed visually system-by-system from 1912 Hofmeister solo piano print (pp. 45–50, Pl. H. 8885, 155 printed / 181 unfolded bars, 6/8) into absolute-pitch LilyPond 2.26.0 with re-engraved visual proofreading.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "Opuslin",
       "sourceUrls": [
         "https://archive.org/details/31761058326828",
@@ -200,7 +200,7 @@
       "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
       "sourceSha256": "206399cbc7e8bd59f9db5c0307ed3b16a93ba813173b9e43cf9d2b0b212e7e27",
       "changes": "Transcribed visually system-by-system from Edition Peters Nr. 3300b (1910, pp. 72–74, 57 bars + pickup, 6/8) into absolute-pitch LilyPond 2.26.0 with re-engraved visual proofreading.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "Opuslin",
       "sourceUrls": [
         "https://archive.org/details/klavierwerke02brah",
@@ -226,7 +226,7 @@
       "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
       "sourceSha256": "206399cbc7e8bd59f9db5c0307ed3b16a93ba813173b9e43cf9d2b0b212e7e27",
       "changes": "Transcribed visually system-by-system from Edition Peters Nr. 3300b (1910, pp. 75–79, 85 bars + pickup, 3/8) into absolute-pitch LilyPond 2.26.0 with re-engraved visual proofreading.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "Opuslin",
       "sourceUrls": [
         "https://archive.org/details/klavierwerke02brah",
@@ -252,7 +252,7 @@
       "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
       "sourceSha256": "206399cbc7e8bd59f9db5c0307ed3b16a93ba813173b9e43cf9d2b0b212e7e27",
       "changes": "Transcribed visually system-by-system from Edition Peters Nr. 3300b (1910, pp. 80–83, 108 bars + pickup, 2/4) into absolute-pitch LilyPond 2.26.0 with re-engraved visual proofreading.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "Opuslin",
       "sourceUrls": [
         "https://archive.org/details/klavierwerke02brah",
@@ -278,7 +278,7 @@
       "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
       "sourceSha256": "206399cbc7e8bd59f9db5c0307ed3b16a93ba813173b9e43cf9d2b0b212e7e27",
       "changes": "Transcribed visually system-by-system from Edition Peters Nr. 3300b (1910, pp. 4–8, 85 bars, 6/8, main text) into absolute-pitch LilyPond 2.26.0 with re-engraved visual proofreading.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "Opuslin",
       "sourceUrls": [
         "https://archive.org/details/klavierwerke02brah",
@@ -304,7 +304,7 @@
       "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
       "sourceSha256": "206399cbc7e8bd59f9db5c0307ed3b16a93ba813173b9e43cf9d2b0b212e7e27",
       "changes": "Transcribed visually system-by-system from Edition Peters Nr. 3300b (1910, pp. 9–13, 119 bars, 2/4) into absolute-pitch LilyPond 2.26.0 with re-engraved visual proofreading.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "Opuslin",
       "sourceUrls": [
         "https://archive.org/details/klavierwerke02brah",
@@ -330,7 +330,7 @@
       "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
       "sourceSha256": "206399cbc7e8bd59f9db5c0307ed3b16a93ba813173b9e43cf9d2b0b212e7e27",
       "changes": "Transcribed visually system-by-system from Edition Peters Nr. 3300b (1910, pp. 14–15, 30 bars, 4/4) into absolute-pitch LilyPond 2.26.0 with re-engraved visual proofreading.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "Opuslin",
       "sourceUrls": [
         "https://archive.org/details/klavierwerke02brah",
@@ -356,7 +356,7 @@
       "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
       "sourceSha256": "206399cbc7e8bd59f9db5c0307ed3b16a93ba813173b9e43cf9d2b0b212e7e27",
       "changes": "Transcribed visually system-by-system from Edition Peters Nr. 3300b (1910, pp. 18–21, 117 bars, 6/8) into absolute-pitch LilyPond 2.26.0 with re-engraved visual proofreading.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "Opuslin",
       "sourceUrls": [
         "https://archive.org/details/klavierwerke02brah",
@@ -382,7 +382,7 @@
       "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
       "sourceSha256": "206399cbc7e8bd59f9db5c0307ed3b16a93ba813173b9e43cf9d2b0b212e7e27",
       "changes": "Transcribed visually system-by-system from Edition Peters Nr. 3300b (1910, pp. 22–24, 92 bars, 2/4) into absolute-pitch LilyPond 2.26.0 with re-engraved visual proofreading.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "Opuslin",
       "sourceUrls": [
         "https://archive.org/details/klavierwerke02brah",
@@ -408,7 +408,7 @@
       "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
       "sourceSha256": "206399cbc7e8bd59f9db5c0307ed3b16a93ba813173b9e43cf9d2b0b212e7e27",
       "changes": "Transcribed visually system-by-system from Edition Peters Nr. 3300b (1910, pp. 25–26, 46 bars, 2/2) into absolute-pitch LilyPond 2.26.0 with re-engraved visual proofreading.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "Opuslin",
       "sourceUrls": [
         "https://archive.org/details/klavierwerke02brah",
@@ -434,7 +434,7 @@
       "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
       "sourceSha256": "206399cbc7e8bd59f9db5c0307ed3b16a93ba813173b9e43cf9d2b0b212e7e27",
       "changes": "Transcribed visually system-by-system from Edition Peters Nr. 3300b (1910, pp. 27–30, 67 bars, 6/4) into absolute-pitch LilyPond 2.26.0 with re-engraved visual proofreading.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "Opuslin",
       "sourceUrls": [
         "https://archive.org/details/klavierwerke02brah",

@@ -28,5 +28,5 @@ All `42` `--strict-ornaments` notices occur inside `cpe_bach_keyboard` and repre
 
 ## Verification
 
-- **Strict check report:** `artifacts/repertoire/couperin-handel-cpe-bach-nc/checks-strict.jsonl` (`80/80` parsed, `0` errors, `38` clean / `42` documented upstream notices, `80/80` unique `pitchHash`/`eventHash`, `0` collisions against existing catalog hashes).
+- **Strict check report:** `catalog/audit/couperin-handel-cpe-bach-nc/checks-strict.jsonl` (`80/80` parsed, `0` errors, `38` clean / `42` documented upstream notices, `80/80` unique `pitchHash`/`eventHash`, `0` collisions against existing catalog hashes).
 - **Ordering rules:** Updated `scripts/repertoire/albums.py` so `Handel HWV 430d` orders `Aria → Var. I..V` and `C. P. E. Bach` `Wq.` albums order strictly by numeric `Wq. n/m` (fixing `Wq. 56`, `Wq. 57`, and `Wq. 112–119`).

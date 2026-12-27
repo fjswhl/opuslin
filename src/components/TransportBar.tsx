@@ -392,6 +392,7 @@ export function SoundFields({
   const pianoReady = useStudioStore((s) => s.pianoReady);
   const pianoLoading = useStudioStore((s) => s.pianoLoading);
   const pianoProgress = useStudioStore((s) => s.pianoProgress);
+  const failedTimbreId = useStudioStore((s) => s.failedTimbreId);
   const hallError = useStudioStore((s) => s.hallError);
   const switchTimbre = useStudioStore((s) => s.switchTimbre);
   const retryTimbre = useStudioStore((s) => s.retryTimbre);
@@ -427,6 +428,7 @@ export function SoundFields({
   const reverbId = idPrefix + 'reverbSlider';
   const resId = idPrefix + 'resSlider';
   const needsRetry = !pianoLoading && !pianoReady;
+  const showTimbreRecovery = !pianoLoading && (!pianoReady || Boolean(failedTimbreId));
   const progressPct =
     pianoProgress && pianoProgress.total > 0
       ? Math.max(0, Math.min(100, Math.round((pianoProgress.loaded / pianoProgress.total) * 100)))
@@ -448,13 +450,16 @@ export function SoundFields({
           >
             {PIANO_PRESETS.map((p) => {
               const isCached = Boolean(p.sf2Url && cachedUrls.has(p.sf2Url));
-              const label = p.sizeLabel
-                ? isCached
-                  ? `${p.shortName} · ${p.sizeLabel} · ${t('已缓存')}`
-                  : `${p.shortName} · ${p.sizeLabel}`
-                : p.shortName;
+              const meta = p.sizeLabel
+                ? `${p.sizeLabel} · ${isCached ? t('已缓存') : t('需下载')}`
+                : t('即时');
               return (
-                <SelectOption key={p.id} value={p.id}>{label}</SelectOption>
+                <SelectOption key={p.id} value={p.id}>
+                  <span className="sound-option">
+                    <span className="sound-option-name">{p.shortName}</span>
+                    <span className="sound-option-meta">{meta}</span>
+                  </span>
+                </SelectOption>
               );
             })}
             {customTimbres.map((c) => (
@@ -513,23 +518,28 @@ export function SoundFields({
           />
         </div>
       )}
-      <div className="sound-meta-row">
-        <div className="sound-status-group" role={needsRetry ? 'alert' : 'status'}>
-          <small className={needsRetry ? 'sound-status-error' : undefined}>{pianoStatus}</small>
-          {needsRetry && (
-            <div className="sound-recovery-actions">
-              <Button size="xs" variant="outline" onClick={() => void retryTimbre()}>
-                <RotateCw aria-hidden="true" />
-                {t('重试')}
+      {showTimbreRecovery && (
+        <div className="sound-inline-alert" role="alert">
+          <span>{pianoStatus}</span>
+          <div className="sound-recovery-actions">
+            <Button size="xs" variant="outline" onClick={() => void retryTimbre()}>
+              <RotateCw aria-hidden="true" />
+              {t('重试')}
+            </Button>
+            {needsRetry && activeTimbreId !== PREVIEW_TIMBRE_ID && (
+              <Button size="xs" variant="ghost" onClick={() => void switchTimbre(PREVIEW_TIMBRE_ID)}>
+                {t('使用轻量钢琴')}
               </Button>
-              {activeTimbreId !== PREVIEW_TIMBRE_ID && (
-                <Button size="xs" variant="ghost" onClick={() => void switchTimbre(PREVIEW_TIMBRE_ID)}>
-                  {t('使用轻量钢琴')}
-                </Button>
-              )}
-            </div>
-          )}
+            )}
+          </div>
         </div>
+      )}
+      <div className="sound-meta-row">
+        {!showTimbreRecovery && (
+          <div className="sound-status-group" role="status">
+            <small>{pianoStatus}</small>
+          </div>
+        )}
         <label className="sf-import">
           <FolderOpen size={14} aria-hidden="true" />
           {t("导入本地音色")}

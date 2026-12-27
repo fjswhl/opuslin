@@ -17,7 +17,7 @@
       "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
       "sourceSha256": "bbb0218e0c3cd1820c85803cf410b224d581837d5586b7961314fc46dd396071",
       "changes": "Extracted standalone movement without cover bookpart or PDF label markers, inlined global.ly (and ossiasetup.ly where used), converted analytical coloring macros to monochrome pass-throughs and analytical markup commands to empty stencils; musical content, repeats, dynamics, and ornaments preserved verbatim.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "Open Scores",
       "sourceUrls": [
         "https://github.com/madrisan/open-scores/blob/ae12fa76bb26014b91df036662feea458eb4e6b7/src/johann-sebastian-bach/die-kunst-der-fuge-BWV1080/parts/01-contrapunctus-I.ly",
@@ -43,7 +43,7 @@
       "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
       "sourceSha256": "dfe7fccea1cb7c7c1b7d80d31eb452658d01d20b2d9ad28783257def4eeaa951",
       "changes": "Extracted standalone movement without cover bookpart or PDF label markers, inlined global.ly (and ossiasetup.ly where used), converted analytical coloring macros to monochrome pass-throughs and analytical markup commands to empty stencils; musical content, repeats, dynamics, and ornaments preserved verbatim.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "Open Scores",
       "sourceUrls": [
         "https://github.com/madrisan/open-scores/blob/ae12fa76bb26014b91df036662feea458eb4e6b7/src/johann-sebastian-bach/die-kunst-der-fuge-BWV1080/parts/02-contrapunctus-II.ly",
@@ -69,7 +69,7 @@
       "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
       "sourceSha256": "7196cf17dde1cfcc8781ff960434ea9043e1b59c4eb59b585015eb3beca7791e",
       "changes": "Extracted standalone movement without cover bookpart or PDF label markers, inlined global.ly (and ossiasetup.ly where used), converted analytical coloring macros to monochrome pass-throughs and analytical markup commands to empty stencils; musical content, repeats, dynamics, and ornaments preserved verbatim.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "Open Scores",
       "sourceUrls": [
         "https://github.com/madrisan/open-scores/blob/ae12fa76bb26014b91df036662feea458eb4e6b7/src/johann-sebastian-bach/die-kunst-der-fuge-BWV1080/parts/03-contrapunctus-III.ly",
@@ -95,7 +95,7 @@
       "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
       "sourceSha256": "a6c7b8b4260ab7651122ddd5b253b9c312d6097120122bdbb3514ef17759eaf2",
       "changes": "Extracted standalone movement without cover bookpart or PDF label markers, inlined global.ly (and ossiasetup.ly where used), converted analytical coloring macros to monochrome pass-throughs and analytical markup commands to empty stencils; musical content, repeats, dynamics, and ornaments preserved verbatim.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "Open Scores",
       "sourceUrls": [
         "https://github.com/madrisan/open-scores/blob/ae12fa76bb26014b91df036662feea458eb4e6b7/src/johann-sebastian-bach/die-kunst-der-fuge-BWV1080/parts/04-contrapunctus-IV.ly",
@@ -121,7 +121,7 @@
       "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
       "sourceSha256": "f1dadb6d5e1761def34b2d7b79ad8960adac76b96be49b0b78c19889e372bdb4",
       "changes": "Extracted standalone movement without cover bookpart or PDF label markers, inlined global.ly (and ossiasetup.ly where used), converted analytical coloring macros to monochrome pass-throughs and analytical markup commands to empty stencils; musical content, repeats, dynamics, and ornaments preserved verbatim.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "Open Scores",
       "sourceUrls": [
         "https://github.com/madrisan/open-scores/blob/ae12fa76bb26014b91df036662feea458eb4e6b7/src/johann-sebastian-bach/die-kunst-der-fuge-BWV1080/parts/05-contrapunctus-V.ly",
@@ -147,7 +147,7 @@
       "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
       "sourceSha256": "63f5210f899b68fc5fb5c975dc25ef85793adfda0330f7cca0374ad8407e65de",
       "changes": "Extracted standalone movement without cover bookpart or PDF label markers, inlined global.ly (and ossiasetup.ly where used), converted analytical coloring macros to monochrome pass-throughs and analytical markup commands to empty stencils; musical content, repeats, dynamics, and ornaments preserved verbatim.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "Open Scores",
       "sourceUrls": [
         "https://github.com/madrisan/open-scores/blob/ae12fa76bb26014b91df036662feea458eb4e6b7/src/johann-sebastian-bach/die-kunst-der-fuge-BWV1080/parts/06-contrapunctus-VI.ly",
@@ -173,7 +173,7 @@
       "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
       "sourceSha256": "3eb6dd70f18f74cf4a9c3039cb47c975b787a3d8aff46316110ec2244ed9dd8d",
       "changes": "Extracted standalone movement without cover bookpart or PDF label markers, inlined global.ly (and ossiasetup.ly where used), converted analytical coloring macros to monochrome pass-throughs and analytical markup commands to empty stencils; musical content, repeats, dynamics, and ornaments preserved verbatim.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "Open Scores",
       "sourceUrls": [
         "https://github.com/madrisan/open-scores/blob/ae12fa76bb26014b91df036662feea458eb4e6b7/src/johann-sebastian-bach/die-kunst-der-fuge-BWV1080/parts/07-contrapunctus-VII.ly",
@@ -199,7 +199,7 @@
       "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
       "sourceSha256": "a8d719891f57613d65d9591ced8d7bbe806e2583640c76630c8fbe5349c5ccb9",
       "changes": "Extracted standalone movement without cover bookpart or PDF label markers, inlined global.ly (and ossiasetup.ly where used), converted analytical coloring macros to monochrome pass-throughs and analytical markup commands to empty stencils; musical content, repeats, dynamics, and ornaments preserved verbatim.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "Open Scores",
       "sourceUrls": [
         "https://github.com/madrisan/open-scores/blob/ae12fa76bb26014b91df036662feea458eb4e6b7/src/johann-sebastian-bach/die-kunst-der-fuge-BWV1080/parts/08-contrapunctus-VIII.ly",
@@ -225,7 +225,7 @@
       "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
       "sourceSha256": "d6e5f6f1bfc62ad2a1cc9102ec9387dfc32cad150fbc2872cb2c0bd1da2334df",
       "changes": "Extracted standalone movement without cover bookpart or PDF label markers, inlined global.ly (and ossiasetup.ly where used), converted analytical coloring macros to monochrome pass-throughs and analytical markup commands to empty stencils; musical content, repeats, dynamics, and ornaments preserved verbatim.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "Open Scores",
       "sourceUrls": [
         "https://github.com/madrisan/open-scores/blob/ae12fa76bb26014b91df036662feea458eb4e6b7/src/johann-sebastian-bach/die-kunst-der-fuge-BWV1080/parts/09-contrapunctus-IX.ly",
@@ -251,7 +251,7 @@
       "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
       "sourceSha256": "b6fc4f0f1d4bb8204f1669e5ede05d61683dced3c5e1a77f7e1ec6675061aa4b",
       "changes": "Extracted standalone movement without cover bookpart or PDF label markers, inlined global.ly (and ossiasetup.ly where used), converted analytical coloring macros to monochrome pass-throughs and analytical markup commands to empty stencils; musical content, repeats, dynamics, and ornaments preserved verbatim.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "Open Scores",
       "sourceUrls": [
         "https://github.com/madrisan/open-scores/blob/ae12fa76bb26014b91df036662feea458eb4e6b7/src/johann-sebastian-bach/die-kunst-der-fuge-BWV1080/parts/10-contrapunctus-X.ly",
@@ -277,7 +277,7 @@
       "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
       "sourceSha256": "e16e68b89f867f0df3abe86c3cb0a045868da449b10c202a2d6a7ae58d309e75",
       "changes": "Extracted standalone movement without cover bookpart or PDF label markers, inlined global.ly (and ossiasetup.ly where used), converted analytical coloring macros to monochrome pass-throughs and analytical markup commands to empty stencils; musical content, repeats, dynamics, and ornaments preserved verbatim.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "Open Scores",
       "sourceUrls": [
         "https://github.com/madrisan/open-scores/blob/ae12fa76bb26014b91df036662feea458eb4e6b7/src/johann-sebastian-bach/die-kunst-der-fuge-BWV1080/parts/11-contrapunctus-XI.ly",
@@ -303,7 +303,7 @@
       "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
       "sourceSha256": "a50141381c343b38ae7f2292da8b8e9a4c9c34581857f376f065e855ee683aa6",
       "changes": "Extracted standalone movement without cover bookpart or PDF label markers, inlined global.ly (and ossiasetup.ly where used), converted analytical coloring macros to monochrome pass-throughs and analytical markup commands to empty stencils; musical content, repeats, dynamics, and ornaments preserved verbatim.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "Open Scores",
       "sourceUrls": [
         "https://github.com/madrisan/open-scores/blob/ae12fa76bb26014b91df036662feea458eb4e6b7/src/johann-sebastian-bach/die-kunst-der-fuge-BWV1080/parts/12-contrapunctus-XII-I.ly",
@@ -329,7 +329,7 @@
       "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
       "sourceSha256": "471945e2615e17ea22f0568413e496aa2e145073928b21eae4befc5346770732",
       "changes": "Extracted standalone movement without cover bookpart or PDF label markers, inlined global.ly (and ossiasetup.ly where used), converted analytical coloring macros to monochrome pass-throughs and analytical markup commands to empty stencils; musical content, repeats, dynamics, and ornaments preserved verbatim.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "Open Scores",
       "sourceUrls": [
         "https://github.com/madrisan/open-scores/blob/ae12fa76bb26014b91df036662feea458eb4e6b7/src/johann-sebastian-bach/die-kunst-der-fuge-BWV1080/parts/12-contrapunctus-XII-II.ly",
@@ -355,7 +355,7 @@
       "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
       "sourceSha256": "06d1e019c28909dc6be03b5ae3528dc7ec234b1c4a6719af1e2ed98d441fc3eb",
       "changes": "Extracted standalone movement without cover bookpart or PDF label markers, inlined global.ly (and ossiasetup.ly where used), converted analytical coloring macros to monochrome pass-throughs and analytical markup commands to empty stencils; musical content, repeats, dynamics, and ornaments preserved verbatim.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "Open Scores",
       "sourceUrls": [
         "https://github.com/madrisan/open-scores/blob/ae12fa76bb26014b91df036662feea458eb4e6b7/src/johann-sebastian-bach/die-kunst-der-fuge-BWV1080/parts/13-contrapunctus-XIII-I.ly",
@@ -381,7 +381,7 @@
       "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
       "sourceSha256": "a64808915a83598ec7e2bec9bfaf4fc8702fa9858007fb797e48f4542403c12f",
       "changes": "Extracted standalone movement without cover bookpart or PDF label markers, inlined global.ly (and ossiasetup.ly where used), converted analytical coloring macros to monochrome pass-throughs and analytical markup commands to empty stencils; musical content, repeats, dynamics, and ornaments preserved verbatim.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "Open Scores",
       "sourceUrls": [
         "https://github.com/madrisan/open-scores/blob/ae12fa76bb26014b91df036662feea458eb4e6b7/src/johann-sebastian-bach/die-kunst-der-fuge-BWV1080/parts/13-contrapunctus-XIII-II.ly",
@@ -407,7 +407,7 @@
       "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
       "sourceSha256": "56d3742e654a8192ded03744a452aff4d87e875efaf44abf3acf6ad0620a42b8",
       "changes": "Extracted standalone movement without cover bookpart or PDF label markers, inlined global.ly (and ossiasetup.ly where used), converted analytical coloring macros to monochrome pass-throughs and analytical markup commands to empty stencils; musical content, repeats, dynamics, and ornaments preserved verbatim.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "Open Scores",
       "sourceUrls": [
         "https://github.com/madrisan/open-scores/blob/ae12fa76bb26014b91df036662feea458eb4e6b7/src/johann-sebastian-bach/die-kunst-der-fuge-BWV1080/parts/14-contrapunctus-XIV.ly",
@@ -433,7 +433,7 @@
       "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
       "sourceSha256": "6d03fe81d6fafbfe6670121e06439530821c6aab0015d84f2ca376403f226612",
       "changes": "Extracted standalone movement without cover bookpart or PDF label markers, inlined global.ly (and ossiasetup.ly where used), converted analytical coloring macros to monochrome pass-throughs and analytical markup commands to empty stencils; musical content, repeats, dynamics, and ornaments preserved verbatim.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "Open Scores",
       "sourceUrls": [
         "https://github.com/madrisan/open-scores/blob/ae12fa76bb26014b91df036662feea458eb4e6b7/src/johann-sebastian-bach/die-kunst-der-fuge-BWV1080/parts/15-canon-in-hypodiapason.ly",
@@ -459,7 +459,7 @@
       "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
       "sourceSha256": "67e0e5bcedfe93736dd676de9c16bb59ba4909ebaabe50c3eca9ee619ddb1ceb",
       "changes": "Extracted standalone movement without cover bookpart or PDF label markers, inlined global.ly (and ossiasetup.ly where used), converted analytical coloring macros to monochrome pass-throughs and analytical markup commands to empty stencils; musical content, repeats, dynamics, and ornaments preserved verbatim.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "Open Scores",
       "sourceUrls": [
         "https://github.com/madrisan/open-scores/blob/ae12fa76bb26014b91df036662feea458eb4e6b7/src/johann-sebastian-bach/die-kunst-der-fuge-BWV1080/parts/16-canon-alla-decima.ly",
@@ -485,7 +485,7 @@
       "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
       "sourceSha256": "d679181b24001446d26fa50eac18471267ffb4ef2740a39a87a3f601d9cd1ab6",
       "changes": "Extracted standalone movement without cover bookpart or PDF label markers, inlined global.ly (and ossiasetup.ly where used), converted analytical coloring macros to monochrome pass-throughs and analytical markup commands to empty stencils; musical content, repeats, dynamics, and ornaments preserved verbatim.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "Open Scores",
       "sourceUrls": [
         "https://github.com/madrisan/open-scores/blob/ae12fa76bb26014b91df036662feea458eb4e6b7/src/johann-sebastian-bach/die-kunst-der-fuge-BWV1080/parts/17-canon-alla-duodecima.ly",
@@ -511,7 +511,7 @@
       "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
       "sourceSha256": "07f308917f9afc8eaeccf333f86fdb5029405af80880560c0ae7977cb7810bd8",
       "changes": "Extracted standalone movement without cover bookpart or PDF label markers, inlined global.ly (and ossiasetup.ly where used), converted analytical coloring macros to monochrome pass-throughs and analytical markup commands to empty stencils; musical content, repeats, dynamics, and ornaments preserved verbatim.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "Open Scores",
       "sourceUrls": [
         "https://github.com/madrisan/open-scores/blob/ae12fa76bb26014b91df036662feea458eb4e6b7/src/johann-sebastian-bach/die-kunst-der-fuge-BWV1080/parts/18-canon-in-hypodiatessaron.ly",
@@ -537,7 +537,7 @@
       "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
       "sourceSha256": "59b3be80e6685dbc3e30f1dde08e5ebc21fc37307c157ce90d83cb0d25d7a5e2",
       "changes": "Extracted standalone movement/piece without cover bookpart or PDF label markers, inlined global.ly, and added standalone LilyPond 2.26.0 header metadata; musical content, repeats, dynamics, pedaling, and ornaments preserved verbatim.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "Open Scores",
       "sourceUrls": [
         "https://github.com/madrisan/open-scores/blob/ae12fa76bb26014b91df036662feea458eb4e6b7/src/johann-sebastian-bach/praeludium-und-fughetta-BWV899/parts/praeludium-und-fughetta-BWV899-1-praeludium.ly",
@@ -563,7 +563,7 @@
       "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
       "sourceSha256": "3086bae98a32e1845e16f27c692458397ae1816afbcf105c70959b7242621e7b",
       "changes": "Extracted standalone movement/piece without cover bookpart or PDF label markers, inlined global.ly, and added standalone LilyPond 2.26.0 header metadata; musical content, repeats, dynamics, pedaling, and ornaments preserved verbatim.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "Open Scores",
       "sourceUrls": [
         "https://github.com/madrisan/open-scores/blob/ae12fa76bb26014b91df036662feea458eb4e6b7/src/johann-sebastian-bach/praeludium-und-fughetta-BWV899/parts/praeludium-und-fughetta-BWV899-2-fughetta.ly",
@@ -589,7 +589,7 @@
       "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
       "sourceSha256": "131e90a80a15a3c95e1ad7f234d0ebe14f25c9080ec40916913a06fc9910cf02",
       "changes": "Extracted standalone movement/piece without cover bookpart or PDF label markers, inlined global.ly, and added standalone LilyPond 2.26.0 header metadata; musical content, repeats, dynamics, pedaling, and ornaments preserved verbatim.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "Open Scores",
       "sourceUrls": [
         "https://github.com/madrisan/open-scores/blob/ae12fa76bb26014b91df036662feea458eb4e6b7/src/johann-sebastian-bach/praeludium-und-fughetta-BWV900/parts/praeludium-und-fughetta-BWV900-1-praeludium.ly",
@@ -615,7 +615,7 @@
       "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
       "sourceSha256": "e8b3999e1725f061e809df06247e0454e0b00ee496af55bd6917a741a85758da",
       "changes": "Extracted standalone movement/piece without cover bookpart or PDF label markers, inlined global.ly, and added standalone LilyPond 2.26.0 header metadata; musical content, repeats, dynamics, pedaling, and ornaments preserved verbatim.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "Open Scores",
       "sourceUrls": [
         "https://github.com/madrisan/open-scores/blob/ae12fa76bb26014b91df036662feea458eb4e6b7/src/johann-sebastian-bach/praeludium-und-fughetta-BWV900/parts/praeludium-und-fughetta-BWV900-2-fughetta.ly",
@@ -641,7 +641,7 @@
       "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
       "sourceSha256": "129526f0804bdd7605d2df3bedec0720044f137ead5b4d37a624b5d8157032fe",
       "changes": "Extracted standalone movement/piece without cover bookpart or PDF label markers, inlined global.ly, and added standalone LilyPond 2.26.0 header metadata; musical content, repeats, dynamics, pedaling, and ornaments preserved verbatim.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "Open Scores",
       "sourceUrls": [
         "https://github.com/madrisan/open-scores/blob/ae12fa76bb26014b91df036662feea458eb4e6b7/src/johann-sebastian-bach/praeludium-und-fughetta-BWV901/parts/praeludium-und-fughetta-BWV901-1-praeludium.ly",
@@ -667,7 +667,7 @@
       "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
       "sourceSha256": "93411a529efc4cdb7971498b7d181a60069e4e17e2ad8cd3888a6f48a4308b1f",
       "changes": "Extracted standalone movement/piece without cover bookpart or PDF label markers, inlined global.ly, and added standalone LilyPond 2.26.0 header metadata; musical content, repeats, dynamics, pedaling, and ornaments preserved verbatim.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "Open Scores",
       "sourceUrls": [
         "https://github.com/madrisan/open-scores/blob/ae12fa76bb26014b91df036662feea458eb4e6b7/src/johann-sebastian-bach/praeludium-und-fughetta-BWV901/parts/praeludium-und-fughetta-BWV901-2-fughetta.ly",
@@ -693,7 +693,7 @@
       "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
       "sourceSha256": "0084a97ac9e010268903ac4d022299f9814d8bd15e7048710788ee2c02a7ffbe",
       "changes": "Extracted standalone movement/piece without cover bookpart or PDF label markers, inlined global.ly, and added standalone LilyPond 2.26.0 header metadata; musical content, repeats, dynamics, pedaling, and ornaments preserved verbatim.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "Open Scores",
       "sourceUrls": [
         "https://github.com/madrisan/open-scores/blob/ae12fa76bb26014b91df036662feea458eb4e6b7/src/johann-sebastian-bach/praeludium-und-fughetta-BWV902/parts/praeludium-und-fughetta-BWV902-praeludium.ly",
@@ -719,7 +719,7 @@
       "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
       "sourceSha256": "bef663f58d8cc2e46a774699bf30a5605b691e988bfb5cf4dbff210a2d30a137",
       "changes": "Extracted standalone movement/piece without cover bookpart or PDF label markers, inlined global.ly, and added standalone LilyPond 2.26.0 header metadata; musical content, repeats, dynamics, pedaling, and ornaments preserved verbatim.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "Open Scores",
       "sourceUrls": [
         "https://github.com/madrisan/open-scores/blob/ae12fa76bb26014b91df036662feea458eb4e6b7/src/johann-sebastian-bach/praeludium-und-fughetta-BWV902/parts/praeludium-und-fughetta-BWV902-fughetta.ly",
@@ -745,7 +745,7 @@
       "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
       "sourceSha256": "4778b7b16f03cc220f4e112049bdc49558e9c78b561127d672099ba8037cdbd6",
       "changes": "Extracted standalone movement without cover bookpart or PDF label markers, inlined global.ly (and ossiasetup.ly where used), converted analytical coloring macros to monochrome pass-throughs and analytical markup commands to empty stencils; musical content, repeats, dynamics, and ornaments preserved verbatim.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "Open Scores",
       "sourceUrls": [
         "https://github.com/madrisan/open-scores/blob/ae12fa76bb26014b91df036662feea458eb4e6b7/src/johann-sebastian-bach/fantasie-und-fuge-BWV904/parts/fantasie-und-fuge-BWV904-1-fantasie.ly",
@@ -771,7 +771,7 @@
       "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
       "sourceSha256": "8c84466344204826812ac41a0af72aac6c0b9f875496971b0cee454e99f1dffb",
       "changes": "Extracted standalone movement without cover bookpart or PDF label markers, inlined global.ly (and ossiasetup.ly where used), converted analytical coloring macros to monochrome pass-throughs and analytical markup commands to empty stencils; musical content, repeats, dynamics, and ornaments preserved verbatim.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "Open Scores",
       "sourceUrls": [
         "https://github.com/madrisan/open-scores/blob/ae12fa76bb26014b91df036662feea458eb4e6b7/src/johann-sebastian-bach/fantasie-und-fuge-BWV904/parts/fantasie-und-fuge-BWV904-2-fuge.ly",
@@ -797,7 +797,7 @@
       "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
       "sourceSha256": "5a515017dd5cdeccae76be204bb52edf0398b57d5ff4fe04d484512c935af122",
       "changes": "Extracted standalone movement/piece without cover bookpart or PDF label markers, inlined global.ly, and added standalone LilyPond 2.26.0 header metadata; musical content, repeats, dynamics, pedaling, and ornaments preserved verbatim.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "Open Scores",
       "sourceUrls": [
         "https://github.com/madrisan/open-scores/blob/ae12fa76bb26014b91df036662feea458eb4e6b7/src/johann-sebastian-bach/fantasie-und-fuge-BWV944/parts/fantasie-und-fuge-BWV944-1-fantasie.ly",
@@ -823,7 +823,7 @@
       "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
       "sourceSha256": "6150a4cb516287be3bd9389b3505d3ab42c87172e72968702b5c84441f05fd82",
       "changes": "Extracted standalone movement/piece without cover bookpart or PDF label markers, inlined global.ly, and added standalone LilyPond 2.26.0 header metadata; musical content, repeats, dynamics, pedaling, and ornaments preserved verbatim.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "Open Scores",
       "sourceUrls": [
         "https://github.com/madrisan/open-scores/blob/ae12fa76bb26014b91df036662feea458eb4e6b7/src/johann-sebastian-bach/fantasie-und-fuge-BWV944/parts/fantasie-und-fuge-BWV944-2-fuge.ly",
@@ -849,7 +849,7 @@
       "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
       "sourceSha256": "aad83b62cb3ec065ee5f32a6cd6bc6aaac127b0cc33a5bf44a03fba612b2fc0f",
       "changes": "Extracted standalone movement/piece without cover bookpart or PDF label markers, inlined global.ly, and added standalone LilyPond 2.26.0 header metadata; musical content, repeats, dynamics, pedaling, and ornaments preserved verbatim.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "Open Scores",
       "sourceUrls": [
         "https://github.com/madrisan/open-scores/blob/ae12fa76bb26014b91df036662feea458eb4e6b7/src/karol-szymanowski/nine-preludes-op.1/parts/karol-szymanowski-op-1-1.ly",
@@ -875,7 +875,7 @@
       "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
       "sourceSha256": "cdd922a0d5bbb5876dddf33d5ceb7b786d8af1700ebd591b09e5c011deaafdb0",
       "changes": "Extracted standalone movement/piece without cover bookpart or PDF label markers, inlined global.ly, and added standalone LilyPond 2.26.0 header metadata; musical content, repeats, dynamics, pedaling, and ornaments preserved verbatim.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "Open Scores",
       "sourceUrls": [
         "https://github.com/madrisan/open-scores/blob/ae12fa76bb26014b91df036662feea458eb4e6b7/src/karol-szymanowski/nine-preludes-op.1/parts/karol-szymanowski-op-1-2.ly",
@@ -901,7 +901,7 @@
       "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
       "sourceSha256": "f63e32a4b0eba9831dd8cd019f0ad31ddf2828d3dcb85e85b7de405a01ad9303",
       "changes": "Extracted standalone movement/piece without cover bookpart or PDF label markers, inlined global.ly, and added standalone LilyPond 2.26.0 header metadata; musical content, repeats, dynamics, pedaling, and ornaments preserved verbatim.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "Open Scores",
       "sourceUrls": [
         "https://github.com/madrisan/open-scores/blob/ae12fa76bb26014b91df036662feea458eb4e6b7/src/karol-szymanowski/nine-preludes-op.1/parts/karol-szymanowski-op-1-3.ly",
@@ -927,7 +927,7 @@
       "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
       "sourceSha256": "ad129e462f19231903224e2a3e073bab94890dadbdb5e47dc5e099009a508000",
       "changes": "Extracted standalone movement/piece without cover bookpart or PDF label markers, inlined global.ly, and added standalone LilyPond 2.26.0 header metadata; musical content, repeats, dynamics, pedaling, and ornaments preserved verbatim.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "Open Scores",
       "sourceUrls": [
         "https://github.com/madrisan/open-scores/blob/ae12fa76bb26014b91df036662feea458eb4e6b7/src/karol-szymanowski/nine-preludes-op.1/parts/karol-szymanowski-op-1-4.ly",
@@ -953,7 +953,7 @@
       "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
       "sourceSha256": "0a6dc730975ccab0978704f73f3e999706ff80870b48e4ae25c866eda0989ce7",
       "changes": "Extracted standalone movement/piece without cover bookpart or PDF label markers, inlined global.ly, and added standalone LilyPond 2.26.0 header metadata; musical content, repeats, dynamics, pedaling, and ornaments preserved verbatim.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "Open Scores",
       "sourceUrls": [
         "https://github.com/madrisan/open-scores/blob/ae12fa76bb26014b91df036662feea458eb4e6b7/src/karol-szymanowski/nine-preludes-op.1/parts/karol-szymanowski-op-1-5.ly",
@@ -979,7 +979,7 @@
       "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
       "sourceSha256": "90de9eabc6fb03b58a065c8f742c4d4ed576100b41bbf4b631ad1bb2e9b02a94",
       "changes": "Extracted standalone movement/piece without cover bookpart or PDF label markers, inlined global.ly, and added standalone LilyPond 2.26.0 header metadata; musical content, repeats, dynamics, pedaling, and ornaments preserved verbatim.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "Open Scores",
       "sourceUrls": [
         "https://github.com/madrisan/open-scores/blob/ae12fa76bb26014b91df036662feea458eb4e6b7/src/karol-szymanowski/nine-preludes-op.1/parts/karol-szymanowski-op-1-6.ly",
@@ -1005,7 +1005,7 @@
       "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
       "sourceSha256": "a92d9852d3a3583baea3195763bec84c19a62d010ff03768d22749f1baaa66de",
       "changes": "Extracted standalone movement/piece without cover bookpart or PDF label markers, inlined global.ly, and added standalone LilyPond 2.26.0 header metadata; musical content, repeats, dynamics, pedaling, and ornaments preserved verbatim.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "Open Scores",
       "sourceUrls": [
         "https://github.com/madrisan/open-scores/blob/ae12fa76bb26014b91df036662feea458eb4e6b7/src/karol-szymanowski/nine-preludes-op.1/parts/karol-szymanowski-op-1-7.ly",
@@ -1031,7 +1031,7 @@
       "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
       "sourceSha256": "05cc68a8157180ce6fb0ce1b1b571b59ac92d9eb05c9954ecb89cf015cf0a4d3",
       "changes": "Extracted standalone movement/piece without cover bookpart or PDF label markers, inlined global.ly, and added standalone LilyPond 2.26.0 header metadata; musical content, repeats, dynamics, pedaling, and ornaments preserved verbatim.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "Open Scores",
       "sourceUrls": [
         "https://github.com/madrisan/open-scores/blob/ae12fa76bb26014b91df036662feea458eb4e6b7/src/karol-szymanowski/nine-preludes-op.1/parts/karol-szymanowski-op-1-8.ly",
@@ -1057,7 +1057,7 @@
       "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
       "sourceSha256": "9420a51c42b5216b10b409973647e6206c71f0e3647d1aa95c63eaed028814d0",
       "changes": "Extracted standalone movement/piece without cover bookpart or PDF label markers, inlined global.ly, and added standalone LilyPond 2.26.0 header metadata; musical content, repeats, dynamics, pedaling, and ornaments preserved verbatim.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "Open Scores",
       "sourceUrls": [
         "https://github.com/madrisan/open-scores/blob/ae12fa76bb26014b91df036662feea458eb4e6b7/src/karol-szymanowski/nine-preludes-op.1/parts/karol-szymanowski-op-1-9.ly",
@@ -1083,7 +1083,7 @@
       "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
       "sourceSha256": "ea9d7498fa6a3033d8482c300f02fbdc3dfd9f804e909875990090a6175f5bd8",
       "changes": "Extracted standalone movement/piece without cover bookpart or PDF label markers, inlined global.ly, and added standalone LilyPond 2.26.0 header metadata; musical content, repeats, dynamics, pedaling, and ornaments preserved verbatim.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "Open Scores",
       "sourceUrls": [
         "https://github.com/madrisan/open-scores/blob/ae12fa76bb26014b91df036662feea458eb4e6b7/src/domenico-scarlatti/sonata-k141/Domenico-Scarlatti-Sonata-k141.ly",
@@ -1109,7 +1109,7 @@
       "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
       "sourceSha256": "404056d21bc50b66812ea8c59c384406ea4f976d06467455e247849f5021e022",
       "changes": "Extracted standalone movement/piece without cover bookpart or PDF label markers, inlined global.ly, and added standalone LilyPond 2.26.0 header metadata; musical content, repeats, dynamics, pedaling, and ornaments preserved verbatim.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "Open Scores",
       "sourceUrls": [
         "https://github.com/madrisan/open-scores/blob/ae12fa76bb26014b91df036662feea458eb4e6b7/src/domenico-scarlatti/sonata-k387/Domenico-Scarlatti-Sonata-k387.ly",
@@ -1135,7 +1135,7 @@
       "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
       "sourceSha256": "e8de7f9d3ed6a58dd28491c492c0076a4768a77ddc5d5772f15daa1306ed1e50",
       "changes": "Extracted standalone movement/piece without cover bookpart or PDF label markers, inlined global.ly, and added standalone LilyPond 2.26.0 header metadata; musical content, repeats, dynamics, pedaling, and ornaments preserved verbatim.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "Open Scores",
       "sourceUrls": [
         "https://github.com/madrisan/open-scores/blob/ae12fa76bb26014b91df036662feea458eb4e6b7/src/franz-liszt/late-works/zweite-elegie-s.197/Franz-Liszt-Zweite-Elegie-S.197.ly",
@@ -1161,7 +1161,7 @@
       "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
       "sourceSha256": "39c9d26aeac6f97a3b106b2d5486f4763b5a03636f983f1d7ded8a02b2c7df89",
       "changes": "Extracted standalone movement/piece without cover bookpart or PDF label markers, inlined global.ly, and added standalone LilyPond 2.26.0 header metadata; musical content, repeats, dynamics, pedaling, and ornaments preserved verbatim.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "Open Scores",
       "sourceUrls": [
         "https://github.com/madrisan/open-scores/blob/ae12fa76bb26014b91df036662feea458eb4e6b7/src/franz-liszt/late-works/wiegenlied-s.198/Franz-Liszt-Wiegenlied-S.198.ly",
@@ -1187,7 +1187,7 @@
       "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
       "sourceSha256": "f0e81055b96bcc949aa822270444acbc574084baccfa6e888e5d06073ac1f878",
       "changes": "Extracted standalone movement/piece without cover bookpart or PDF label markers, inlined global.ly, and added standalone LilyPond 2.26.0 header metadata; musical content, repeats, dynamics, pedaling, and ornaments preserved verbatim.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "Open Scores",
       "sourceUrls": [
         "https://github.com/madrisan/open-scores/blob/ae12fa76bb26014b91df036662feea458eb4e6b7/src/franz-liszt/late-works/la-lugubre-gondola-s.200/Franz-Liszt-La-lugubre-gondola-S.200.ly",
@@ -1213,7 +1213,7 @@
       "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
       "sourceSha256": "c89779cd8fd213a4c061b120103568b9979f78ab2ae3616342fe0f8a26bf4e00",
       "changes": "Extracted standalone movement/piece without cover bookpart or PDF label markers, inlined global.ly, and added standalone LilyPond 2.26.0 header metadata; musical content, repeats, dynamics, pedaling, and ornaments preserved verbatim.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "Open Scores",
       "sourceUrls": [
         "https://github.com/madrisan/open-scores/blob/ae12fa76bb26014b91df036662feea458eb4e6b7/src/franz-liszt/late-works/richard-wagner-venezia-s.201/Franz-Liszt-Richard-Wagner-Venezia-S.201.ly",
@@ -1239,7 +1239,7 @@
       "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
       "sourceSha256": "5e3a1f16ef93f0bc53c33d50593de8e8774b69c496fded0b456b37e590779c17",
       "changes": "Extracted standalone movement/piece without cover bookpart or PDF label markers, inlined global.ly, and added standalone LilyPond 2.26.0 header metadata; musical content, repeats, dynamics, pedaling, and ornaments preserved verbatim.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "Open Scores",
       "sourceUrls": [
         "https://github.com/madrisan/open-scores/blob/ae12fa76bb26014b91df036662feea458eb4e6b7/src/franz-liszt/late-works/am-grabe-richard-wagners-s.202/Franz-Liszt-Am-Grabe-Richard-Wagners-S.202.ly",
@@ -1265,7 +1265,7 @@
       "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
       "sourceSha256": "fad36c9893108ce87fb0a6ed397fd759e265c02e0e5df8c631c5f2ef82599038",
       "changes": "Extracted standalone movement/piece without cover bookpart or PDF label markers, inlined global.ly, and added standalone LilyPond 2.26.0 header metadata; musical content, repeats, dynamics, pedaling, and ornaments preserved verbatim.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "Open Scores",
       "sourceUrls": [
         "https://github.com/madrisan/open-scores/blob/ae12fa76bb26014b91df036662feea458eb4e6b7/src/franz-liszt/late-works/schlaflos-frage-und-antwort-s.203/Franz-Liszt-Schlaflos-Frage-und-Antwort-S.203.ly",
@@ -1291,7 +1291,7 @@
       "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
       "sourceSha256": "32894d889831e4ce06c2eda27ee555acd65efefbbc814a3c6a8fd79b46cd7511",
       "changes": "Extracted standalone movement/piece without cover bookpart or PDF label markers, inlined global.ly, and added standalone LilyPond 2.26.0 header metadata; musical content, repeats, dynamics, pedaling, and ornaments preserved verbatim.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "Open Scores",
       "sourceUrls": [
         "https://github.com/madrisan/open-scores/blob/ae12fa76bb26014b91df036662feea458eb4e6b7/src/franz-liszt/late-works/recueillement-s.204/Franz-Liszt-Recueillement-S.204.ly",
@@ -1317,7 +1317,7 @@
       "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
       "sourceSha256": "0b7d0e8f371ab9b895c19a1bda673660185e1d82b887bc7ea80e4ad4a9ec71d7",
       "changes": "Extracted standalone movement/piece without cover bookpart or PDF label markers, inlined global.ly, and added standalone LilyPond 2.26.0 header metadata; musical content, repeats, dynamics, pedaling, and ornaments preserved verbatim.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "Open Scores",
       "sourceUrls": [
         "https://github.com/madrisan/open-scores/blob/ae12fa76bb26014b91df036662feea458eb4e6b7/src/franz-liszt/late-works/en-reve-nocturne-s.207/Franz-Liszt-En-reve-Nocturne-S.207.ly",
@@ -1343,7 +1343,7 @@
       "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
       "sourceSha256": "b1654121a891a007522bcb0f65544c578dc7c2903f7e21cef4e9c371651e5790",
       "changes": "Extracted standalone movement/piece without cover bookpart or PDF label markers, inlined global.ly, and added standalone LilyPond 2.26.0 header metadata; musical content, repeats, dynamics, pedaling, and ornaments preserved verbatim.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "Open Scores",
       "sourceUrls": [
         "https://github.com/madrisan/open-scores/blob/ae12fa76bb26014b91df036662feea458eb4e6b7/src/franz-liszt/late-works/unstern-s.208/Franz-Liszt-Unstern-S.208.ly",
@@ -1369,7 +1369,7 @@
       "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
       "sourceSha256": "d721b1929f91d445e45834367b289d4d7532a9238f023e68536f27a867af59a8",
       "changes": "Extracted standalone movement/piece without cover bookpart or PDF label markers, inlined global.ly, and added standalone LilyPond 2.26.0 header metadata; musical content, repeats, dynamics, pedaling, and ornaments preserved verbatim.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "Open Scores",
       "sourceUrls": [
         "https://github.com/madrisan/open-scores/blob/ae12fa76bb26014b91df036662feea458eb4e6b7/src/franz-liszt/late-works/historische-ungarische-bildnisse-s.205/parts/historische-ungarische-bildnisse-s.205-1-szechenyi-istvan.ly",
@@ -1395,7 +1395,7 @@
       "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
       "sourceSha256": "7fb7d445eeef64de0d335f52d6e7541da17d71efaf50c8c153a0268ac9398eb5",
       "changes": "Extracted standalone movement/piece without cover bookpart or PDF label markers, inlined global.ly, and added standalone LilyPond 2.26.0 header metadata; musical content, repeats, dynamics, pedaling, and ornaments preserved verbatim.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "Open Scores",
       "sourceUrls": [
         "https://github.com/madrisan/open-scores/blob/ae12fa76bb26014b91df036662feea458eb4e6b7/src/franz-liszt/late-works/historische-ungarische-bildnisse-s.205/parts/historische-ungarische-bildnisse-s.205-2-eotvos-jozsef.ly",
@@ -1421,7 +1421,7 @@
       "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
       "sourceSha256": "ed02a46afe1ee7f89afb85aa5e426c78a2b6ba331e393a805c2656355dcd6f54",
       "changes": "Extracted standalone movement/piece without cover bookpart or PDF label markers, inlined global.ly, and added standalone LilyPond 2.26.0 header metadata; musical content, repeats, dynamics, pedaling, and ornaments preserved verbatim.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "Open Scores",
       "sourceUrls": [
         "https://github.com/madrisan/open-scores/blob/ae12fa76bb26014b91df036662feea458eb4e6b7/src/franz-liszt/late-works/historische-ungarische-bildnisse-s.205/parts/historische-ungarische-bildnisse-s.205-3-vorosmarty-mihaly.ly",
@@ -1447,7 +1447,7 @@
       "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
       "sourceSha256": "00a79ce6cd6dd134255f1a39ec4aa318513eb479218867b307f71e95da5172d2",
       "changes": "Extracted standalone movement/piece without cover bookpart or PDF label markers, inlined global.ly, and added standalone LilyPond 2.26.0 header metadata; musical content, repeats, dynamics, pedaling, and ornaments preserved verbatim.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "Open Scores",
       "sourceUrls": [
         "https://github.com/madrisan/open-scores/blob/ae12fa76bb26014b91df036662feea458eb4e6b7/src/franz-liszt/late-works/historische-ungarische-bildnisse-s.205/parts/historische-ungarische-bildnisse-s.205-4-teleki-laszlo.ly",
@@ -1473,7 +1473,7 @@
       "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
       "sourceSha256": "e2d3e41e51d2ee39c167e6dc5c9edc49eed4aebd0c5311beac2e26ba5a3c3e68",
       "changes": "Extracted standalone movement/piece without cover bookpart or PDF label markers, inlined global.ly, and added standalone LilyPond 2.26.0 header metadata; musical content, repeats, dynamics, pedaling, and ornaments preserved verbatim.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "Open Scores",
       "sourceUrls": [
         "https://github.com/madrisan/open-scores/blob/ae12fa76bb26014b91df036662feea458eb4e6b7/src/franz-liszt/late-works/historische-ungarische-bildnisse-s.205/parts/historische-ungarische-bildnisse-s.205-5-deak-ferenc.ly",
@@ -1499,7 +1499,7 @@
       "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
       "sourceSha256": "3eb1728f1844951018bb31635112cd2b1101e927fef024a9249bb58ede80c9bf",
       "changes": "Extracted standalone movement/piece without cover bookpart or PDF label markers, inlined global.ly, and added standalone LilyPond 2.26.0 header metadata; musical content, repeats, dynamics, pedaling, and ornaments preserved verbatim.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "Open Scores",
       "sourceUrls": [
         "https://github.com/madrisan/open-scores/blob/ae12fa76bb26014b91df036662feea458eb4e6b7/src/franz-liszt/late-works/historische-ungarische-bildnisse-s.205/parts/historische-ungarische-bildnisse-s.205-6-petofi-sandor.ly",
@@ -1525,7 +1525,7 @@
       "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
       "sourceSha256": "f92ceda1840fe260de8ca645aee5fa9216515c3d858ba2adfb1a9ead63b579aa",
       "changes": "Extracted standalone movement/piece without cover bookpart or PDF label markers, inlined global.ly, and added standalone LilyPond 2.26.0 header metadata; musical content, repeats, dynamics, pedaling, and ornaments preserved verbatim.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "Open Scores",
       "sourceUrls": [
         "https://github.com/madrisan/open-scores/blob/ae12fa76bb26014b91df036662feea458eb4e6b7/src/franz-liszt/late-works/historische-ungarische-bildnisse-s.205/parts/historische-ungarische-bildnisse-s.205-7-mosonyi-mihaly.ly",
@@ -1551,7 +1551,7 @@
       "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
       "sourceSha256": "5d967fbe1ad1098cb39c068d1d1f9cff751d52e0bdfc0a2193e2f35ac7e77946",
       "changes": "Extracted standalone movement/piece without cover bookpart or PDF label markers, inlined global.ly, and added standalone LilyPond 2.26.0 header metadata; musical content, repeats, dynamics, pedaling, and ornaments preserved verbatim.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "Open Scores",
       "sourceUrls": [
         "https://github.com/madrisan/open-scores/blob/ae12fa76bb26014b91df036662feea458eb4e6b7/src/franz-liszt/late-works/trauervorspiel-und-trauermarsch-s.206/parts/franz-liszt-trauervorspiel-und-trauermarsch-1.ly",
@@ -1577,7 +1577,7 @@
       "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
       "sourceSha256": "d3741c9ee7122a562749aff08843e4e214c420626452dab52f0a24f206950c45",
       "changes": "Extracted standalone movement/piece without cover bookpart or PDF label markers, inlined global.ly, and added standalone LilyPond 2.26.0 header metadata; musical content, repeats, dynamics, pedaling, and ornaments preserved verbatim.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "Open Scores",
       "sourceUrls": [
         "https://github.com/madrisan/open-scores/blob/ae12fa76bb26014b91df036662feea458eb4e6b7/src/franz-liszt/late-works/trauervorspiel-und-trauermarsch-s.206/parts/franz-liszt-trauervorspiel-und-trauermarsch-2.ly",

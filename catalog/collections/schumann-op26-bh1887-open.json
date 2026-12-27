@@ -25,7 +25,7 @@
       ],
       "sourceSha256": "accb13f22187091a565a8e42feee2488492524e49812f7c678dca9aad5ef39d1",
       "changes": "Visually transcribed strictly from Robert Schumann's Werke Serie VII No. 62 (Breitkopf & Härtel, 1887, ed. Clara Schumann, plate R. S. 62., PDF p. 12 / printed p. 12; 6 systems, eighth-note pickup + 25 bars, final Adagio bar 3/8 completes the pickup) into self-contained absolute-pitch LilyPond 2.26.0 with tagline = ##f and no editorial fingerings. Preserves printed dynamics, hairpins, slurs, ties, articulations, pedal markings, clefs, and key/time changes. v2 verifies mm. 3/5/22 LH c2(, mm. 14/16/17–18 grace chords, and mm. 16–19 LH octaves at 4x–6x zoom with 0 issues.",
-      "packaged": true,
+      "storage": "r2",
       "bars": 25,
       "sha256": "3ca40c5158aaad5b6ecc4452a537ea7b8fee037b7bfea1e5bc1fa2db7bbf217e"
     },
@@ -54,7 +54,7 @@
       ],
       "sourceSha256": "accb13f22187091a565a8e42feee2488492524e49812f7c678dca9aad5ef39d1",
       "changes": "Visually transcribed strictly from Robert Schumann's Werke Serie VII No. 62 (Breitkopf & Härtel, 1887, ed. Clara Schumann, plate R. S. 62., PDF pp. 13–14 / printed pp. 13–14; 127 full 2/4 bars + 1 closing 1/4 bar = 128 bars) into self-contained absolute-pitch LilyPond 2.26.0 with tagline = ##f and no editorial fingerings. Preserves mm. 49–56 printed 4-sharp key signature with natural d/d'/d'', hidden 5/4 tuplets for mm. 33/35/37/39 LH figures, and cross-staff Span_stem_engraver beams. v2 verifies LH octaves at mm. 47, 116, 122, and 123 with 0 issues.",
-      "packaged": true,
+      "storage": "r2",
       "bars": 128,
       "sha256": "31cd380d46577a758c4d788cedf7c9c1e6a4fe018d38be6f91b33b1179059a58"
     },
@@ -83,7 +83,7 @@
       ],
       "sourceSha256": "accb13f22187091a565a8e42feee2488492524e49812f7c678dca9aad5ef39d1",
       "changes": "Visually transcribed strictly from Robert Schumann's Werke Serie VII No. 62 (Breitkopf & Härtel, 1887, ed. Clara Schumann, plate R. S. 62., PDF pp. 18–23 / printed pp. 18–23; 42 systems, 321 written / 431 unfolded bars, B-flat major 2/4) into self-contained absolute-pitch LilyPond 2.26.0 with tagline = ##f and no editorial fingerings. Preserves printed dynamics, hairpins, slurs, ties, articulations, pedal markings, fermatas, clefs, repeats, and tempo markings (incl. p18_s1_b1 Pedal without asterisk until p19_s2_b7 and p23_s1_b5 LH a8 plate reading). v3 verifies mm. 24, 25, 85, and 121 LH patches with 0 issues.",
-      "packaged": true,
+      "storage": "r2",
       "bars": 321,
       "sha256": "17e9104b890d669a03ef08e7e195deb6cd6f684cfd82a3703009ebc9872a3256"
     },
@@ -112,7 +112,7 @@
       ],
       "sourceSha256": "accb13f22187091a565a8e42feee2488492524e49812f7c678dca9aad5ef39d1",
       "changes": "Visually transcribed strictly from Robert Schumann's Werke Serie VII No. 62 (Breitkopf & Härtel, 1887, ed. Clara Schumann, plate R. S. 62., PDF pp. 2–11 / printed pp. 2–11; 69 grand-staff systems, 555 bars, 3 volta repeats) into self-contained absolute-pitch LilyPond 2.26.0 with tagline = ##f and no editorial fingerings. Preserves printed dynamics, hairpins, accents, slurs, ties, articulations, pedal markings, tempo/expression marks, grace notes, 3 ornaments, fermatas, key/clef changes, and Breitkopf plate readings (wide sharps spanning E4..G4, omitted cautionary naturals on p07 LH E, p08 cross-relation G4 vs Gb4). Independent dual-half sign-off across all 10 pages passed with 0 issues.",
-      "packaged": true,
+      "storage": "r2",
       "bars": 555,
       "sha256": "1d1b7e30c703ea440f9fe22e73d44362c5ea3a3ee037d217e7da10c685229b0d"
     }

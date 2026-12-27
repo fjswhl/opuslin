@@ -17,7 +17,7 @@
       "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
       "sourceSha256": "ef2c47573839e49244d5bee91d2f607dc2cc479941c214e8ef7ad3560004e3cf",
       "changes": "Pianora packaged the pinned DCML MusicXML as MXL and updated the catalogue metadata. The score content was not altered.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "DCML",
       "sourceUrls": [
         "https://github.com/fosfrancesco/piano_corpora_dcml/blob/aa732b635bc75c6583d86c6ac488e77b08b1b37e/scores/medtner_tales/op26n01.musicxml",
@@ -44,7 +44,7 @@
       "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
       "sourceSha256": "154c1bf1c6aaf0976b0d23986199c2095ebd6d98905fe0c66a924621df44336a",
       "changes": "Pianora packaged the pinned DCML MusicXML as MXL and updated the catalogue metadata. The score content was not altered.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "DCML",
       "sourceUrls": [
         "https://github.com/fosfrancesco/piano_corpora_dcml/blob/aa732b635bc75c6583d86c6ac488e77b08b1b37e/scores/medtner_tales/op26n02.musicxml",
@@ -71,7 +71,7 @@
       "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
       "sourceSha256": "37dabb095d7c59723f39893cd0258d4647d93e5b888f47e6908b9ee44db84091",
       "changes": "Pianora packaged the pinned DCML MusicXML as MXL and updated the catalogue metadata. The score content was not altered.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "DCML",
       "sourceUrls": [
         "https://github.com/fosfrancesco/piano_corpora_dcml/blob/aa732b635bc75c6583d86c6ac488e77b08b1b37e/scores/medtner_tales/op26n03.musicxml",
@@ -98,7 +98,7 @@
       "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
       "sourceSha256": "0344407305e43f780f560667df1ef630a42ce7cb17870a2548da1db5dff01398",
       "changes": "Pianora packaged the pinned DCML MusicXML as MXL and updated the catalogue metadata. The score content was not altered.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "DCML",
       "sourceUrls": [
         "https://github.com/fosfrancesco/piano_corpora_dcml/blob/aa732b635bc75c6583d86c6ac488e77b08b1b37e/scores/medtner_tales/op26n04.musicxml",
@@ -125,7 +125,7 @@
       "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
       "sourceSha256": "dc19985d8c787e814d4818b451183359def84171ee0be225cfb9a55c0fd51992",
       "changes": "Pianora packaged the pinned DCML MusicXML as MXL and updated the catalogue metadata. The score content was not altered.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "DCML",
       "sourceUrls": [
         "https://github.com/fosfrancesco/piano_corpora_dcml/blob/aa732b635bc75c6583d86c6ac488e77b08b1b37e/scores/medtner_tales/op34n01.musicxml",
@@ -152,7 +152,7 @@
       "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
       "sourceSha256": "055a1be751ec629bb6e60032fb6480de0c644a02a28729f87edd6c6d2ae62bc4",
       "changes": "Pianora packaged the pinned DCML MusicXML as MXL and updated the catalogue metadata. The score content was not altered.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "DCML",
       "sourceUrls": [
         "https://github.com/fosfrancesco/piano_corpora_dcml/blob/aa732b635bc75c6583d86c6ac488e77b08b1b37e/scores/medtner_tales/op34n02.musicxml",
@@ -179,7 +179,7 @@
       "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
       "sourceSha256": "7ad4bb15d64bd7696a6f4711dffe1a7a65e8e4886793b77f41ccd7bbab0d4686",
       "changes": "Pianora packaged the pinned DCML MusicXML as MXL and updated the catalogue metadata. The score content was not altered.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "DCML",
       "sourceUrls": [
         "https://github.com/fosfrancesco/piano_corpora_dcml/blob/aa732b635bc75c6583d86c6ac488e77b08b1b37e/scores/medtner_tales/op34n03.musicxml",
@@ -206,7 +206,7 @@
       "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
       "sourceSha256": "6b1363f15fdd45224a81432267c7c3ece68dae6ee4333c010a8626e4cfde1995",
       "changes": "Pianora packaged the pinned DCML MusicXML as MXL and updated the catalogue metadata. The score content was not altered.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "DCML",
       "sourceUrls": [
         "https://github.com/fosfrancesco/piano_corpora_dcml/blob/aa732b635bc75c6583d86c6ac488e77b08b1b37e/scores/medtner_tales/op34n04.musicxml",
@@ -233,7 +233,7 @@
       "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
       "sourceSha256": "a7cea738f23308ab283f5dd1e8e38a60af1f40424572b2094d20c069b15d0342",
       "changes": "Pianora packaged the pinned DCML MusicXML as MXL and updated the catalogue metadata. The score content was not altered.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "DCML",
       "sourceUrls": [
         "https://github.com/fosfrancesco/piano_corpora_dcml/blob/aa732b635bc75c6583d86c6ac488e77b08b1b37e/scores/medtner_tales/op35n01.musicxml",
@@ -260,7 +260,7 @@
       "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
       "sourceSha256": "0d2985ef70b22d7a0e3fdda45459e3ce16b5db163dc9816ca35ffe5ddc6ed955",
       "changes": "Pianora packaged the pinned DCML MusicXML as MXL and updated the catalogue metadata. The score content was not altered.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "DCML",
       "sourceUrls": [
         "https://github.com/fosfrancesco/piano_corpora_dcml/blob/aa732b635bc75c6583d86c6ac488e77b08b1b37e/scores/medtner_tales/op35n02.musicxml",
@@ -287,7 +287,7 @@
       "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
       "sourceSha256": "675d27d4ea8de97a8e29f7881090e3587351b435804661732e1bce8b4cda2310",
       "changes": "Pianora packaged the pinned DCML MusicXML as MXL and updated the catalogue metadata. The score content was not altered.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "DCML",
       "sourceUrls": [
         "https://github.com/fosfrancesco/piano_corpora_dcml/blob/aa732b635bc75c6583d86c6ac488e77b08b1b37e/scores/medtner_tales/op35n03.musicxml",
@@ -314,7 +314,7 @@
       "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
       "sourceSha256": "b87c1e6c6d0e1485b91215f97714d22b8ab0660684f276558df00f7b2abbab77",
       "changes": "Pianora packaged the pinned DCML MusicXML as MXL and updated the catalogue metadata. The score content was not altered.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "DCML",
       "sourceUrls": [
         "https://github.com/fosfrancesco/piano_corpora_dcml/blob/aa732b635bc75c6583d86c6ac488e77b08b1b37e/scores/medtner_tales/op35n04.musicxml",
@@ -341,7 +341,7 @@
       "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
       "sourceSha256": "258952aca04c3109c90a9d89cf089574c8686a4c91164f50c7488cad554f69f7",
       "changes": "Pianora packaged the pinned DCML MusicXML as MXL and updated the catalogue metadata. The score content was not altered.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "DCML",
       "sourceUrls": [
         "https://github.com/fosfrancesco/piano_corpora_dcml/blob/aa732b635bc75c6583d86c6ac488e77b08b1b37e/scores/medtner_tales/op42n01.musicxml",
@@ -368,7 +368,7 @@
       "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
       "sourceSha256": "b0213d07458ba84a90ac8747a1ebf4c932e4ee5c9343bdaad9db6ca99e0852bb",
       "changes": "Pianora packaged the pinned DCML MusicXML as MXL and updated the catalogue metadata. The score content was not altered.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "DCML",
       "sourceUrls": [
         "https://github.com/fosfrancesco/piano_corpora_dcml/blob/aa732b635bc75c6583d86c6ac488e77b08b1b37e/scores/medtner_tales/op42n02.musicxml",
@@ -395,7 +395,7 @@
       "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
       "sourceSha256": "b3492b4f6976d8bab77c1e4d5d33adeea5bc3942959f7d66909ee7d463b520c7",
       "changes": "Pianora packaged the pinned DCML MusicXML as MXL and updated the catalogue metadata. The score content was not altered.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "DCML",
       "sourceUrls": [
         "https://github.com/fosfrancesco/piano_corpora_dcml/blob/aa732b635bc75c6583d86c6ac488e77b08b1b37e/scores/medtner_tales/op42n03.musicxml",
@@ -422,7 +422,7 @@
       "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
       "sourceSha256": "4e95f01e72134307b9bf488d9c80ff1713a4535e506ac315a90b76b6527eedb1",
       "changes": "Pianora packaged the pinned DCML MusicXML as MXL and updated the catalogue metadata. The score content was not altered.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "DCML",
       "sourceUrls": [
         "https://github.com/fosfrancesco/piano_corpora_dcml/blob/aa732b635bc75c6583d86c6ac488e77b08b1b37e/scores/medtner_tales/op48n01.musicxml",
@@ -449,7 +449,7 @@
       "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
       "sourceSha256": "9ce365c0ec3bffdc2ce2da7e9cc66196a5965ea0268949a501bbb6dde3933bce",
       "changes": "Pianora packaged the pinned DCML MusicXML as MXL and updated the catalogue metadata. The score content was not altered.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "DCML",
       "sourceUrls": [
         "https://github.com/fosfrancesco/piano_corpora_dcml/blob/aa732b635bc75c6583d86c6ac488e77b08b1b37e/scores/medtner_tales/op48n02.musicxml",
@@ -476,7 +476,7 @@
       "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
       "sourceSha256": "08d56c05f32a3532812f24e690b6e0a66a83d4c19a0735bb8b8d9a0cb8a1e9d8",
       "changes": "Pianora stripped DCML Roman-numeral <Harmony> annotations, converted MSCX to MusicXML 4.0 with MuseScore Studio 4.7.8 and packaged as MXL.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "DCML",
       "sourceUrls": [
         "https://github.com/DCMLab/jc_bach_sonatas/blob/ac9fd07905eb62c3d8cfbd96811491170a216232/MS3/wa01op05no1a_Allegretto.mscx",
@@ -503,7 +503,7 @@
       "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
       "sourceSha256": "1d48b6ec02dfc600806e7e80c0efdd6a79dfb2ba867efef89b52186708c88d12",
       "changes": "Pianora stripped DCML Roman-numeral <Harmony> annotations, converted MSCX to MusicXML 4.0 with MuseScore Studio 4.7.8 and packaged as MXL.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "DCML",
       "sourceUrls": [
         "https://github.com/DCMLab/jc_bach_sonatas/blob/ac9fd07905eb62c3d8cfbd96811491170a216232/MS3/wa01op05no1b_Tempo_di_Minuetto.mscx",
@@ -530,7 +530,7 @@
       "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
       "sourceSha256": "81feb3e6e4efec9b82353da8fe35114b510601224472cfad02d273047e2ce05f",
       "changes": "Pianora stripped DCML Roman-numeral <Harmony> annotations, converted MSCX to MusicXML 4.0 with MuseScore Studio 4.7.8 and packaged as MXL.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "DCML",
       "sourceUrls": [
         "https://github.com/DCMLab/jc_bach_sonatas/blob/ac9fd07905eb62c3d8cfbd96811491170a216232/MS3/wa02op05no2a_Allegro_di_molto.mscx",
@@ -557,7 +557,7 @@
       "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
       "sourceSha256": "23b29c3f28d3e389937ea1bba74a0103db91e073d239f1ff42b0f39b6ae38f43",
       "changes": "Pianora stripped DCML Roman-numeral <Harmony> annotations, converted MSCX to MusicXML 4.0 with MuseScore Studio 4.7.8 and packaged as MXL.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "DCML",
       "sourceUrls": [
         "https://github.com/DCMLab/jc_bach_sonatas/blob/ac9fd07905eb62c3d8cfbd96811491170a216232/MS3/wa02op05no2b_Andante_di_molto.mscx",
@@ -584,7 +584,7 @@
       "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
       "sourceSha256": "9bd04615a37e01add2aca52a405dd80c804b7d0a012f57b0b3f502f665d47767",
       "changes": "Pianora stripped DCML Roman-numeral <Harmony> annotations, converted MSCX to MusicXML 4.0 with MuseScore Studio 4.7.8 and packaged as MXL.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "DCML",
       "sourceUrls": [
         "https://github.com/DCMLab/jc_bach_sonatas/blob/ac9fd07905eb62c3d8cfbd96811491170a216232/MS3/wa02op05no2c_Minuetto.mscx",
@@ -611,7 +611,7 @@
       "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
       "sourceSha256": "30eb649fd0acb4bbb83aff4294736f907ed1034dcb368e6fdd66ee915a9ca8be",
       "changes": "Pianora stripped DCML Roman-numeral <Harmony> annotations, converted MSCX to MusicXML 4.0 with MuseScore Studio 4.7.8 and packaged as MXL.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "DCML",
       "sourceUrls": [
         "https://github.com/DCMLab/jc_bach_sonatas/blob/ac9fd07905eb62c3d8cfbd96811491170a216232/MS3/wa02op05no2d_Minore.mscx",
@@ -638,7 +638,7 @@
       "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
       "sourceSha256": "8b9daa0ad55f100c3b900af1b023643d486fa450d5e7ded29ddf633510ac1d28",
       "changes": "Pianora stripped DCML Roman-numeral <Harmony> annotations, converted MSCX to MusicXML 4.0 with MuseScore Studio 4.7.8 and packaged as MXL.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "DCML",
       "sourceUrls": [
         "https://github.com/DCMLab/jc_bach_sonatas/blob/ac9fd07905eb62c3d8cfbd96811491170a216232/MS3/wa03op05no3a_Allegro.mscx",
@@ -665,7 +665,7 @@
       "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
       "sourceSha256": "d06db01f693cbded3c898183d11c5e1e3508bd1d6f8b67cdc94768e1159409fb",
       "changes": "Pianora stripped DCML Roman-numeral <Harmony> annotations, converted MSCX to MusicXML 4.0 with MuseScore Studio 4.7.8 and packaged as MXL.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "DCML",
       "sourceUrls": [
         "https://github.com/DCMLab/jc_bach_sonatas/blob/ac9fd07905eb62c3d8cfbd96811491170a216232/MS3/wa03op05no3b_Allegretto.mscx",
@@ -692,7 +692,7 @@
       "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
       "sourceSha256": "471e51e73c535d813ba5a8bd498a3d35c2494ea585f6b119efe7235b9f3131ae",
       "changes": "Pianora stripped DCML Roman-numeral <Harmony> annotations, converted MSCX to MusicXML 4.0 with MuseScore Studio 4.7.8 and packaged as MXL.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "DCML",
       "sourceUrls": [
         "https://github.com/DCMLab/jc_bach_sonatas/blob/ac9fd07905eb62c3d8cfbd96811491170a216232/MS3/wa04op05no4a_Allegro.mscx",
@@ -719,7 +719,7 @@
       "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
       "sourceSha256": "249334e5873518b7442151b1493969e29f5a46d30924bb63b4fd1431530e9557",
       "changes": "Pianora stripped DCML Roman-numeral <Harmony> annotations, converted MSCX to MusicXML 4.0 with MuseScore Studio 4.7.8 and packaged as MXL.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "DCML",
       "sourceUrls": [
         "https://github.com/DCMLab/jc_bach_sonatas/blob/ac9fd07905eb62c3d8cfbd96811491170a216232/MS3/wa04op05no4b_Rondeaux.mscx",
@@ -746,7 +746,7 @@
       "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
       "sourceSha256": "4fb56a2afe02578b08bd69a545a12de5a4bdee6c2f62933e0e597466af98c9bc",
       "changes": "Pianora stripped DCML Roman-numeral <Harmony> annotations, converted MSCX to MusicXML 4.0 with MuseScore Studio 4.7.8 and packaged as MXL.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "DCML",
       "sourceUrls": [
         "https://github.com/DCMLab/jc_bach_sonatas/blob/ac9fd07905eb62c3d8cfbd96811491170a216232/MS3/wa05op05no5a_Allegro_Assai.mscx",
@@ -773,7 +773,7 @@
       "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
       "sourceSha256": "0cc5e199008b30b68f472a3cf861de7551e2d06fa40744c0f7c3f038aec828ba",
       "changes": "Pianora stripped DCML Roman-numeral <Harmony> annotations, converted MSCX to MusicXML 4.0 with MuseScore Studio 4.7.8 and packaged as MXL.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "DCML",
       "sourceUrls": [
         "https://github.com/DCMLab/jc_bach_sonatas/blob/ac9fd07905eb62c3d8cfbd96811491170a216232/MS3/wa05op05no5b_Adagio.mscx",
@@ -800,7 +800,7 @@
       "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
       "sourceSha256": "d3c99b965eced625f7a80569695e64e33f0685b73effc7616b3ca1f1e83d24ce",
       "changes": "Pianora stripped DCML Roman-numeral <Harmony> annotations, converted MSCX to MusicXML 4.0 with MuseScore Studio 4.7.8 and packaged as MXL.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "DCML",
       "sourceUrls": [
         "https://github.com/DCMLab/jc_bach_sonatas/blob/ac9fd07905eb62c3d8cfbd96811491170a216232/MS3/wa05op05no5c_Prestissimo.mscx",
@@ -827,7 +827,7 @@
       "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
       "sourceSha256": "4d945998239bd337dfbafc33d4ca9a20e7e781741f2617ea4d2b1b35aee5cf83",
       "changes": "Pianora stripped DCML Roman-numeral <Harmony> annotations, converted MSCX to MusicXML 4.0 with MuseScore Studio 4.7.8 and packaged as MXL.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "DCML",
       "sourceUrls": [
         "https://github.com/DCMLab/jc_bach_sonatas/blob/ac9fd07905eb62c3d8cfbd96811491170a216232/MS3/wa06op05no6a_Grave.mscx",
@@ -854,7 +854,7 @@
       "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
       "sourceSha256": "4b0ca6d8fbdd28e0f0b02c2692a200524f9c05f111048471ff831886cfd6812f",
       "changes": "Pianora stripped DCML Roman-numeral <Harmony> annotations, converted MSCX to MusicXML 4.0 with MuseScore Studio 4.7.8 and packaged as MXL.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "DCML",
       "sourceUrls": [
         "https://github.com/DCMLab/jc_bach_sonatas/blob/ac9fd07905eb62c3d8cfbd96811491170a216232/MS3/wa06op05no6b_Allegro_Moderato.mscx",
@@ -881,7 +881,7 @@
       "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
       "sourceSha256": "2a3dc53eb6b690a2fa95ca4bb2e0b13cd043ba995e6942347e7101d08dec74c6",
       "changes": "Pianora stripped DCML Roman-numeral <Harmony> annotations, converted MSCX to MusicXML 4.0 with MuseScore Studio 4.7.8 and packaged as MXL.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "DCML",
       "sourceUrls": [
         "https://github.com/DCMLab/jc_bach_sonatas/blob/ac9fd07905eb62c3d8cfbd96811491170a216232/MS3/wa06op05no6c_Allegretto.mscx",
@@ -908,7 +908,7 @@
       "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
       "sourceSha256": "d83c3de8de76f357341c86468f54293d4deaa68ea412068c0d668d6f44828c12",
       "changes": "Pianora stripped DCML Roman-numeral <Harmony> annotations, converted MSCX to MusicXML 4.0 with MuseScore Studio 4.7.8 and packaged as MXL.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "DCML",
       "sourceUrls": [
         "https://github.com/DCMLab/jc_bach_sonatas/blob/ac9fd07905eb62c3d8cfbd96811491170a216232/MS3/wa07op17no1a_Minuetto_Con_Variatione.mscx",
@@ -935,7 +935,7 @@
       "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
       "sourceSha256": "f0bc176e5125cdc82e039d93bf495c636cb211f8f780b707507ccda32f7e1d0d",
       "changes": "Pianora stripped DCML Roman-numeral <Harmony> annotations, converted MSCX to MusicXML 4.0 with MuseScore Studio 4.7.8 and packaged as MXL.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "DCML",
       "sourceUrls": [
         "https://github.com/DCMLab/jc_bach_sonatas/blob/ac9fd07905eb62c3d8cfbd96811491170a216232/MS3/wa08op17no2a_Allegro.mscx",
@@ -962,7 +962,7 @@
       "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
       "sourceSha256": "af2beec6e3e398efb853217cd1fc0ac4a4698cc540d8cc6ef275546371dec265",
       "changes": "Pianora stripped DCML Roman-numeral <Harmony> annotations, converted MSCX to MusicXML 4.0 with MuseScore Studio 4.7.8 and packaged as MXL.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "DCML",
       "sourceUrls": [
         "https://github.com/DCMLab/jc_bach_sonatas/blob/ac9fd07905eb62c3d8cfbd96811491170a216232/MS3/wa08op17no2b_Andante.mscx",
@@ -989,7 +989,7 @@
       "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
       "sourceSha256": "8b73e7fdaf4e913db76f839d3d6ac3412d784967e2a1f434f155a0e9ca1d00df",
       "changes": "Pianora stripped DCML Roman-numeral <Harmony> annotations, converted MSCX to MusicXML 4.0 with MuseScore Studio 4.7.8 and packaged as MXL.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "DCML",
       "sourceUrls": [
         "https://github.com/DCMLab/jc_bach_sonatas/blob/ac9fd07905eb62c3d8cfbd96811491170a216232/MS3/wa08op17no2c_Prestissimo.mscx",
@@ -1016,7 +1016,7 @@
       "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
       "sourceSha256": "ab7dbfb5c7adec8ec76ef36546f131314fc15c86ec9b20664e184af0ac90c927",
       "changes": "Pianora stripped DCML Roman-numeral <Harmony> annotations, converted MSCX to MusicXML 4.0 with MuseScore Studio 4.7.8 and packaged as MXL.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "DCML",
       "sourceUrls": [
         "https://github.com/DCMLab/jc_bach_sonatas/blob/ac9fd07905eb62c3d8cfbd96811491170a216232/MS3/wa09op17no3a_Allegro_Assai.mscx",
@@ -1043,7 +1043,7 @@
       "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
       "sourceSha256": "9c3ad684f5ace7d99047c2245d3755d771c2e209a6e4e53373bbd8fe379de5dc",
       "changes": "Pianora stripped DCML Roman-numeral <Harmony> annotations, converted MSCX to MusicXML 4.0 with MuseScore Studio 4.7.8 and packaged as MXL.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "DCML",
       "sourceUrls": [
         "https://github.com/DCMLab/jc_bach_sonatas/blob/ac9fd07905eb62c3d8cfbd96811491170a216232/MS3/wa09op17no3b_Allegro.mscx",
@@ -1070,7 +1070,7 @@
       "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
       "sourceSha256": "040c68482adb24cd7b844e20ac3fced2caa98dc85ab004c1b382de45f1bd8437",
       "changes": "Pianora stripped DCML Roman-numeral <Harmony> annotations, converted MSCX to MusicXML 4.0 with MuseScore Studio 4.7.8 and packaged as MXL.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "DCML",
       "sourceUrls": [
         "https://github.com/DCMLab/jc_bach_sonatas/blob/ac9fd07905eb62c3d8cfbd96811491170a216232/MS3/wa10op17no4a_Allegro.mscx",
@@ -1097,7 +1097,7 @@
       "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
       "sourceSha256": "57227925bd0cf2e5a4b58099515fac15cb184860bda44a19066a28dc3cada52b",
       "changes": "Pianora stripped DCML Roman-numeral <Harmony> annotations, converted MSCX to MusicXML 4.0 with MuseScore Studio 4.7.8 and packaged as MXL.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "DCML",
       "sourceUrls": [
         "https://github.com/DCMLab/jc_bach_sonatas/blob/ac9fd07905eb62c3d8cfbd96811491170a216232/MS3/wa10op17no4b_Presto_Assai.mscx",
@@ -1124,7 +1124,7 @@
       "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
       "sourceSha256": "089563d59f483d39edeb17613a9af0ede85289d6ae4973d3a2b6f0b0e48ab0f0",
       "changes": "Pianora stripped DCML Roman-numeral <Harmony> annotations, converted MSCX to MusicXML 4.0 with MuseScore Studio 4.7.8 and packaged as MXL.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "DCML",
       "sourceUrls": [
         "https://github.com/DCMLab/jc_bach_sonatas/blob/ac9fd07905eb62c3d8cfbd96811491170a216232/MS3/wa11op17no5a_Allegro.mscx",
@@ -1151,7 +1151,7 @@
       "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
       "sourceSha256": "f616b5dea1ea49cc59862dae46ae874b890f7a8fc0181599c5693aa62f1529ec",
       "changes": "Pianora stripped DCML Roman-numeral <Harmony> annotations, converted MSCX to MusicXML 4.0 with MuseScore Studio 4.7.8 and packaged as MXL.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "DCML",
       "sourceUrls": [
         "https://github.com/DCMLab/jc_bach_sonatas/blob/ac9fd07905eb62c3d8cfbd96811491170a216232/MS3/wa11op17no5b_Presto.mscx",
@@ -1178,7 +1178,7 @@
       "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
       "sourceSha256": "c24213bfde006583ad870f471e0e1967b94d9923df26ce0ba9d1c5042df3a022",
       "changes": "Pianora stripped DCML Roman-numeral <Harmony> annotations, converted MSCX to MusicXML 4.0 with MuseScore Studio 4.7.8 and packaged as MXL.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "DCML",
       "sourceUrls": [
         "https://github.com/DCMLab/jc_bach_sonatas/blob/ac9fd07905eb62c3d8cfbd96811491170a216232/MS3/wa12op17no6a_Allegro.mscx",
@@ -1205,7 +1205,7 @@
       "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
       "sourceSha256": "d6cfff46252ead800aee3ea8a9120a9c8dc387fc8e996be2a002c85ab5fe8eb3",
       "changes": "Pianora stripped DCML Roman-numeral <Harmony> annotations, converted MSCX to MusicXML 4.0 with MuseScore Studio 4.7.8 and packaged as MXL.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "DCML",
       "sourceUrls": [
         "https://github.com/DCMLab/jc_bach_sonatas/blob/ac9fd07905eb62c3d8cfbd96811491170a216232/MS3/wa12op17no6b_Andante.mscx",
@@ -1232,7 +1232,7 @@
       "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
       "sourceSha256": "36a828e8a0107994c2712a719f2bf8044d5eb939fdbc9a230719ba2e551c5432",
       "changes": "Pianora stripped DCML Roman-numeral <Harmony> annotations, converted MSCX to MusicXML 4.0 with MuseScore Studio 4.7.8 and packaged as MXL.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "DCML",
       "sourceUrls": [
         "https://github.com/DCMLab/jc_bach_sonatas/blob/ac9fd07905eb62c3d8cfbd96811491170a216232/MS3/wa12op17no6c_Prestissimo.mscx",
@@ -1259,7 +1259,7 @@
       "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
       "sourceSha256": "27fc1f4903624adfba7f21c1eb09cad82a0d67bffbdd12c948f30f5201048abf",
       "changes": "Pianora stripped DCML Roman-numeral <Harmony> annotations, converted MSCX to MusicXML 4.0 with MuseScore Studio 4.7.8 and packaged as MXL. Deduplicated 7 duplicate identical ornament tags.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "DCML",
       "sourceUrls": [
         "https://github.com/DCMLab/wf_bach_sonatas/blob/379e50dd389dbdbcf77f5eb88ecac7841c7ed0e4/MS3/F001_n08a.mscx",
@@ -1286,7 +1286,7 @@
       "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
       "sourceSha256": "17d648d072386edd33e56fa6f4dedea179751546f2568b7798bca976601f6a69",
       "changes": "Pianora stripped DCML Roman-numeral <Harmony> annotations, converted MSCX to MusicXML 4.0 with MuseScore Studio 4.7.8 and packaged as MXL. Deduplicated 3 duplicate identical ornament tags.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "DCML",
       "sourceUrls": [
         "https://github.com/DCMLab/wf_bach_sonatas/blob/379e50dd389dbdbcf77f5eb88ecac7841c7ed0e4/MS3/F001_n08b.mscx",
@@ -1313,7 +1313,7 @@
       "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
       "sourceSha256": "c7f96b96a5be270d99985f970b8e5c7c7c85a0fae23991db428a00f8f8a585cc",
       "changes": "Pianora stripped DCML Roman-numeral <Harmony> annotations, converted MSCX to MusicXML 4.0 with MuseScore Studio 4.7.8 and packaged as MXL. Deduplicated 4 duplicate identical ornament tags.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "DCML",
       "sourceUrls": [
         "https://github.com/DCMLab/wf_bach_sonatas/blob/379e50dd389dbdbcf77f5eb88ecac7841c7ed0e4/MS3/F001_n08c.mscx",
@@ -1340,7 +1340,7 @@
       "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
       "sourceSha256": "c1e696105f3faa0c8c6d9bee8135ddaabc429829d9255a83b03c7d5d83128f22",
       "changes": "Pianora stripped DCML Roman-numeral <Harmony> annotations, converted MSCX to MusicXML 4.0 with MuseScore Studio 4.7.8 and packaged as MXL.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "DCML",
       "sourceUrls": [
         "https://github.com/DCMLab/wf_bach_sonatas/blob/379e50dd389dbdbcf77f5eb88ecac7841c7ed0e4/MS3/F003_n04a.mscx",
@@ -1367,7 +1367,7 @@
       "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
       "sourceSha256": "0fa09e4b93a1b6b161e631f32b5a314bedc6c5513aeede82d94a6e77aa511724",
       "changes": "Pianora stripped DCML Roman-numeral <Harmony> annotations, converted MSCX to MusicXML 4.0 with MuseScore Studio 4.7.8 and packaged as MXL.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "DCML",
       "sourceUrls": [
         "https://github.com/DCMLab/wf_bach_sonatas/blob/379e50dd389dbdbcf77f5eb88ecac7841c7ed0e4/MS3/F003_n04b.mscx",
@@ -1394,7 +1394,7 @@
       "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
       "sourceSha256": "fde73e1b7f6f9ec9905e27a6ef3a1756232384d40b36766f94098dd2f9f23f4c",
       "changes": "Pianora stripped DCML Roman-numeral <Harmony> annotations, converted MSCX to MusicXML 4.0 with MuseScore Studio 4.7.8 and packaged as MXL.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "DCML",
       "sourceUrls": [
         "https://github.com/DCMLab/wf_bach_sonatas/blob/379e50dd389dbdbcf77f5eb88ecac7841c7ed0e4/MS3/F003_n04c.mscx",

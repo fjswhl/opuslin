@@ -22,6 +22,10 @@ Extracted from the complete 3-movement PDMX source `5310389` (`mxl/7/2/QmP3dmeeq
 7. **Joseph Haydn** — *Keyboard Sonata in E minor*, Hob. XVI:34 · II. *Adagio* (`pdmx_5310389_02`, `5310389_02.mxl`, IMSLP `1714`, pub. 1784): G major ending authentically on B major V/vi half-cadence attacca; injected inherited `<key><fifths>1</fifths></key>`, `<clef 1>G2`, `<clef 2>F4`; stripped leading `new-page`; keeps MuseScore split-metronome `.5` words (`47.5..32.5` ritardando in m. 30) and 24 spacer-rest `print-object="no"` elements; `1,147` notes, `3` ornaments, `49` bars (`sha256: eaf7e4951586...`).
 8. **Joseph Haydn** — *Keyboard Sonata in E minor*, Hob. XVI:34 · III. *Molto vivace* (`pdmx_5310389_03`, `5310389_03.mxl`, IMSLP `1714`, pub. 1784): E minor / E major; 144 `<measure>` elements (`m. 0` pickup + `mm. 1–136` + `X1..X7` repeat splits, all `36+12=48` exact 2/4); injected inherited `<key><fifths>1</fifths></key>` and `<clef 2>F4`; stripped leading `new-system`; keeps printed `♯` words above `<turn/>` in mm. 23, 24, 119; `2,565` notes, `32` ornaments, `144` bars (`sha256: 836060343da5...`).
 
+### In-Place Engraving Repair (`1` edition, keeping original ID & path)
+
+9. **Franz Liszt** — *Hungarian Rhapsody No. 2 in C-sharp minor*, S. 244/2 (`pdmx_6401484`, `pdmx/6401484.mxl`, moved in-place from `classical-mxl.json`, pub. 1851): stripped `<display-step>`/`<display-octave>` from 78 hidden rests (octaves `-1..42`), hid 5 off-page dragged rests (`mm. 1, X2, 8, 11`), reset `m. 379` `B0` rest; converted 42 machine metronomes and 69 repeated/dragged playback tempo words to bare `<sound tempo>` (exact note/timing conservation: `6,861` notes, `512.57s`, `18` ornaments, unchanged `pitchHash`/`eventHash`); removed 14 stray `.` placeholders and `m. 163` debug word `HERE@#@#@#`; merged `m. 9` `Lassan` into `Lassan — Andante Mesto` and fixed `m. 421` `più ritenuto`; reordered `m. 6` cross-voice `<wedge type="stop">`; consolidated overlapping/unclosed `mm. 382–450` `8va` spanners into single `#1` spans and dropped 3 orphaned `m. 450` stops; clamped extreme MuseScore layout distances (`sha256: 6f2fe56817d3...`, `0` ornament issues, `0` layout issues).
+
 ## Excluded Items (`7` of `14` held Batch 8E sources)
 
 1. **Gottschalk `5413794`** — *Battle Cry of Freedom*, Op. 55: structurally interleaved, ambiguous two-edition layout (`P1` has 16 empty `print-object="no"` music-bearing bars where `P2` holds the sole `ff/fff` music; alternate versions overlap across 90+ bars; internal `light-heavy` barline at m. 288; empty spacer bars; `dynamics="1.11"` muting hacks).
@@ -34,4 +38,4 @@ Extracted from the complete 3-movement PDMX source `5310389` (`mxl/7/2/QmP3dmeeq
 
 ## Verification
 
-- **Strict check report:** `artifacts/repertoire/pdmx-repairs-open/checks-strict.jsonl` (`8/8` exit 0, `0` errors, `0` ornament issues, `8/8` unique `pitchHash`/`eventHash`, `0` collisions against existing catalog hashes).
+- **Strict check report:** `catalog/audit/pdmx-repairs-open/checks-strict.jsonl` (`8/8` exit 0, `0` errors, `0` ornament issues, `8/8` unique `pitchHash`/`eventHash`, `0` collisions against existing catalog hashes).
