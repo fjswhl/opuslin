@@ -175,5 +175,33 @@ describe('usePlaylistDiscovery hooks', () => {
       }),
     );
     expect(result.current.roaming).toBe(false);
+    expect(result.current.roamError).toBeNull();
+  });
+
+  it('useRandomLibraryStarter catches loadAlbumIndex errors, sets roamError, and clears on retry or clearRoamError', async () => {
+    const err = new Error('catalog offline');
+    mockLoadAlbumIndex.mockRejectedValueOnce(err);
+    const openScore = vi.fn();
+    const onStart = vi.fn();
+    const onError = vi.fn();
+
+    const { result } = renderHook(() =>
+      useRandomLibraryStarter(openScore, { onStart, onError }),
+    );
+
+    await act(async () => {
+      await result.current.startRandomLibrary();
+    });
+
+    expect(onStart).toHaveBeenCalledTimes(1);
+    expect(onError).toHaveBeenCalledWith(err);
+    expect(result.current.roaming).toBe(false);
+    expect(result.current.roamError).toBe(err);
+    expect(openScore).not.toHaveBeenCalled();
+
+    act(() => {
+      result.current.clearRoamError();
+    });
+    expect(result.current.roamError).toBeNull();
   });
 });

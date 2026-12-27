@@ -385,4 +385,68 @@ test.describe('Navigation, layout frame & performance invariants', () => {
     expect(recordsShardBytes).toBeGreaterThan(0);
     expect(recordsShardBytes).toBeLessThan(35 * 1024);
   });
+
+  test('Desktop player bar widens title column and mobile Discover wraps Shuffle banner without orphan hero slashes', async ({
+    page,
+    pageErrors,
+    viewport,
+  }) => {
+    void pageErrors;
+    await page.goto('/');
+    await expect(page.locator('.featured-record')).toBeVisible();
+
+    if (viewport && viewport.width >= 1024) {
+      const recordBar = page.locator('.record-bar').first();
+      await expect(recordBar).toBeVisible();
+      const firstColWidth = await recordBar.evaluate((el) => {
+        const cols = getComputedStyle(el).gridTemplateColumns.split(/\s+/);
+        return parseFloat(cols[0] || '0');
+      });
+      expect(firstColWidth, 'Desktop .record-bar first column should exceed old 260px cap').toBeGreaterThanOrEqual(280);
+    } else if (viewport && viewport.width <= 760) {
+      const roamHeading = page.locator('.roam-card .resume-body strong').first();
+      await expect(roamHeading).toBeVisible();
+      const roamStyles = await roamHeading.evaluate((el) => {
+        const cs = getComputedStyle(el);
+        return {
+          whiteSpace: cs.whiteSpace,
+          lineClamp: cs.webkitLineClamp || cs.getPropertyValue('-webkit-line-clamp'),
+        };
+      });
+      expect(roamStyles.whiteSpace).toBe('normal');
+      expect(roamStyles.lineClamp).toBe('2');
+
+      const heroMeta = page.locator('.featured-intro > p').first();
+      await expect(heroMeta).toBeVisible();
+      const hasStandaloneSlash = await heroMeta.evaluate((el) => {
+        const directSpans = Array.from(el.children).filter((child) => child.tagName === 'SPAN');
+        return directSpans.some((span) => !span.classList.contains('daily-opus') && span.textContent?.trim() === '/');
+      });
+      expect(hasStandaloneSlash, 'Hero metadata must attach / inside .daily-opus tokens').toBe(false);
+
+      const lineEndsWithSlash = await heroMeta.evaluate((el) => {
+        const range = document.createRange();
+        const rectsByLine = new Map<number, string[]>();
+        const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+        let node: Node | null;
+        while ((node = walker.nextNode())) {
+          const text = node.textContent || '';
+          for (let i = 0; i < text.length; i++) {
+            const ch = text[i];
+            if (!ch.trim()) continue;
+            range.setStart(node, i);
+            range.setEnd(node, i + 1);
+            const rect = range.getBoundingClientRect();
+            if (rect.width === 0 && rect.height === 0) continue;
+            const y = Math.round(rect.top / 4) * 4;
+            const bucket = rectsByLine.get(y) ?? [];
+            bucket.push(ch);
+            rectsByLine.set(y, bucket);
+          }
+        }
+        return Array.from(rectsByLine.values()).some((chars) => chars[chars.length - 1] === '/');
+      });
+      expect(lineEndsWithSlash, 'Mobile hero metadata line should never end with an orphan slash').toBe(false);
+    }
+  });
 });

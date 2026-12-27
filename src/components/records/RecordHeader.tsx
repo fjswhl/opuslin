@@ -59,6 +59,8 @@ export function RecordHeader({
   const isToolPage = page === 'identify' || page === 'transcribe';
 
   const goHome = (event: React.MouseEvent<HTMLAnchorElement>) => {
+    composingRef.current = false;
+    setDraft('');
     resetSearch();
     setSearching(false);
     if (linkUrl(event.currentTarget) === currentUrl()) window.scrollTo(0, 0);
@@ -185,6 +187,7 @@ export function RecordHeader({
               const nextOpen = !searchOpen;
               setSearching(nextOpen);
               if (!nextOpen) {
+                composingRef.current = false;
                 if (liveFilter) setQuery('');
                 setDraft(liveFilter ? '' : query);
                 searchRef.current?.blur();
@@ -264,6 +267,7 @@ export function RecordHeader({
               return;
             }
             if (e.key === 'Escape') {
+              composingRef.current = false;
               setDraft('');
               if (liveFilter) setQuery('');
               setSearching(false);
@@ -278,6 +282,7 @@ export function RecordHeader({
               size="icon"
               aria-label={t('清除搜索')}
               onClick={() => {
+                composingRef.current = false;
                 setDraft('');
                 if (liveFilter) setQuery('');
                 searchRef.current?.focus();
