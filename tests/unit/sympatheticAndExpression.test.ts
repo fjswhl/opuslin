@@ -7,7 +7,7 @@ import {
   pianoPartialFreq,
 } from '../../src/engine/sympatheticResonance';
 import type { SimpleNote } from '../../src/engine/arpeggio';
-import type { PedalDepthEvent } from '../../src/engine/performance/playback';
+import { withSustain, type PedalDepthEvent } from '../../src/engine/performance/playback';
 import { interpret, naturalStyle, timeChange } from '../../src/engine/performance/interpretation';
 import type { Performance, TempoAnchor } from '../../src/engine/performance/types';
 
@@ -222,13 +222,13 @@ describe('SympatheticResonanceEngine v2', () => {
       expect(events[i].frame).toBeGreaterThanOrEqual(events[i - 1].frame);
     }
 
-    // At t = 0.1 + 0.05 = 0.15s: noteOff(36) -> pedal(0.65) -> noteOn(60, unaCorda=true)
+    // At t = 0.1 + 0.05 = 0.15s: noteOff(36) -> pedal(0.65) -> noteOn(60, unaCorda=0.8)
     const frame015 = Math.round(0.15 * sr);
     const at015 = events.filter((e) => e.frame === frame015);
     expect(at015).toEqual([
-      { frame: frame015, type: 'noteOff', midi: 36, unaCorda: false },
+      { frame: frame015, type: 'noteOff', midi: 36, unaCorda: 0 },
       { frame: frame015, type: 'pedal', depth: 0.65 },
-      { frame: frame015, type: 'noteOn', midi: 60, vel: 84, unaCorda: true },
+      { frame: frame015, type: 'noteOn', midi: 60, vel: 84, unaCorda: 0.8 },
     ]);
 
     // Short noteOff clamped to 0.06s minimum duration
@@ -237,8 +237,304 @@ describe('SympatheticResonanceEngine v2', () => {
       frame: Math.round((0.1 + leadIn + 0.06) * sr),
       type: 'noteOff',
       midi: 60,
-      unaCorda: true,
+      unaCorda: 0.8,
     });
+  });
+
+  it('shapes continuous Una Corda (CC67) velvet shelf, transient softening, 2-string stereo intimacy, and treble fundamental preservation', () => {
+    const sr = 48000;
+    const measureDepth = (depth: number) => {
+      const eng = new SympatheticResonanceEngine(sr, 24);
+      eng.noteOn(60, 64, depth);
+      expect(eng.currentUnaCordaDepth).toBeCloseTo(depth, 5);
+      const N = 4800;
+      const L = new Float32Array(N);
+      const R = new Float32Array(N);
+      for (let i = 0; i < N; i++) {
+        L[i] = 0.2 * Math.sin((2 * Math.PI * 6500 * i) / sr);
+        R[i] = 0.2 * Math.sin((2 * Math.PI * 6500 * i) / sr + 1.2);
+      }
+      const dryL = L.slice();
+      const dryR = R.slice();
+      for (let pos = 0; pos < N; pos += 128) {
+        const len = Math.min(128, N - pos);
+        eng.mixInto(L.subarray(pos, pos + len), R.subarray(pos, pos + len), len, 0);
+      }
+      const rmsDb = (arr: Float32Array, a: number, b: number) => {
+        let e = 0;
+        for (let i = a; i < b; i++) e += arr[i] * arr[i];
+        return 10 * Math.log10(Math.max(1e-12, e / (b - a)));
+      };
+      const atkAttenDb = rmsDb(L, 0, 864) - rmsDb(dryL, 0, 864);
+      const susAttenDb = rmsDb(L, 2400, 4800) - rmsDb(dryL, 2400, 4800);
+      let midE = 0;
+      let sideE = 0;
+      let dMidE = 0;
+      let dSideE = 0;
+      for (let i = 2400; i < 4800; i++) {
+        const m = 0.5 * (L[i] + R[i]);
+        const s = 0.5 * (L[i] - R[i]);
+        const dm = 0.5 * (dryL[i] + dryR[i]);
+        const ds = 0.5 * (dryL[i] - dryR[i]);
+        midE += m * m;
+        sideE += s * s;
+        dMidE += dm * dm;
+        dSideE += ds * ds;
+      }
+      const widthRatio = Math.sqrt(sideE / midE) / Math.sqrt(dSideE / dMidE);
+      return { atkAttenDb, susAttenDb, widthRatio };
+    };
+
+    const m0 = measureDepth(0.0);
+    const m35 = measureDepth(0.35);
+    const m70 = measureDepth(0.70);
+    const m100 = measureDepth(1.0);
+
+    // Strictly monotonic upper-harmonic velvet attenuation with continuous depth
+    expect(m0.susAttenDb).toBeCloseTo(0, 3);
+    expect(m35.susAttenDb).toBeLessThan(m0.susAttenDb - 0.8);
+    expect(m70.susAttenDb).toBeLessThan(m35.susAttenDb - 0.8);
+    expect(m100.susAttenDb).toBeLessThan(m70.susAttenDb - 0.8);
+
+    // Soft-pedaled hammer transient (0..18 ms) is softer than steady sustain
+    expect(m70.atkAttenDb).toBeLessThan(m70.susAttenDb - 0.4);
+    expect(m100.atkAttenDb).toBeLessThan(m100.susAttenDb - 0.5);
+
+    // Subtle 2-string stereo intimacy narrowing scales monotonically without collapsing stereo image
+    expect(m0.widthRatio).toBeCloseTo(1.0, 3);
+    expect(m35.widthRatio).toBeLessThan(m0.widthRatio - 0.02);
+    expect(m70.widthRatio).toBeLessThan(m35.widthRatio - 0.02);
+    expect(m100.widthRatio).toBeLessThan(m70.widthRatio - 0.02);
+    expect(m100.widthRatio).toBeGreaterThan(0.80);
+
+    // Zero collapse of quiet high-treble fundamentals (C7 = 2093 Hz, C8 = 4186 Hz) at full Una Corda
+    for (const midi of [96, 108]) {
+      const f0 = 440 * Math.pow(2, (midi - 69) / 12);
+      const eng = new SympatheticResonanceEngine(sr, 24);
+      eng.noteOn(midi, 42, 1.0);
+      const N = 4800;
+      const L = new Float32Array(N);
+      const R = new Float32Array(N);
+      for (let i = 0; i < N; i++) {
+        const s = 0.1 * Math.sin((2 * Math.PI * f0 * i) / sr);
+        L[i] = s;
+        R[i] = s;
+      }
+      const dryL = L.slice();
+      for (let pos = 0; pos < N; pos += 128) {
+        const len = Math.min(128, N - pos);
+        eng.mixInto(L.subarray(pos, pos + len), R.subarray(pos, pos + len), len, 0);
+      }
+      let eIn = 0;
+      let eOut = 0;
+      for (let i = 2400; i < 4800; i++) {
+        eIn += dryL[i] * dryL[i];
+        eOut += L[i] * L[i];
+      }
+      const fundDb = 10 * Math.log10(eOut / eIn);
+      expect(fundDb).toBeGreaterThan(-3.0);
+    }
+
+    // withSustain propagates continuous partial CC67 depths (not just hard >= 58 threshold)
+    const continuousOut = withSustain(
+      [
+        { p: 64, s: 0.1, d: 0.4, v: 56 },
+        { p: 67, s: 0.6, d: 0.4, v: 56 },
+        { p: 72, s: 1.1, d: 0.4, v: 56 },
+      ],
+      [
+        { time: 0.0, value: 32, number: 67 },
+        { time: 0.5, value: 76, number: 67 },
+        { time: 1.0, value: 120, number: 67 },
+      ],
+      true,
+    );
+    expect(continuousOut[0].unaCorda).toBeCloseTo(32 / 127, 3);
+    expect(continuousOut[1].unaCorda).toBeCloseTo(76 / 127, 3);
+    expect(continuousOut[2].unaCorda).toBeCloseTo(120 / 127, 3);
+  });
+
+  it('produces click-free 88-damper pedal-lift cavity air bloom and register-calibrated quiet dry key-off settle', () => {
+    const sr = 48000;
+
+    // 1. Pedal lift air bloom from low -> high depth even before striking a chord (zero sample-0 click!)
+    const liftEng = new SympatheticResonanceEngine(sr, 24);
+    liftEng.setPedalDepth(0.0);
+    liftEng.setPedalDepth(0.95);
+    expect(liftEng.hasActiveProcessing).toBe(true);
+    const N = 4800;
+    const L = new Float32Array(N);
+    const R = new Float32Array(N);
+    for (let pos = 0; pos < N; pos += 128) {
+      const len = Math.min(128, N - pos);
+      liftEng.mixInto(L.subarray(pos, pos + len), R.subarray(pos, pos + len), len, 0.55);
+    }
+    // Exact zero at sample 0 (2-pole attack-decay envelope prevents clicks)
+    expect(Math.abs(L[0])).toBe(0);
+    expect(Math.abs(R[0])).toBe(0);
+    let eLift = 0;
+    let maxStep = 0;
+    for (let i = 0; i < N; i++) {
+      eLift += 0.5 * (L[i] * L[i] + R[i] * R[i]);
+      if (i > 0) maxStep = Math.max(maxStep, Math.abs(L[i] - L[i - 1]), Math.abs(R[i] - R[i - 1]));
+    }
+    const liftDryRmsDb = 10 * Math.log10(Math.max(1e-12, eLift / N));
+    // Sub-350 Hz warm cavity bloom: dry RMS around -68..-75 dBFS (~-59..-66 dBFS mastered), zero sample-0 click
+    expect(liftDryRmsDb).toBeGreaterThan(-76);
+    expect(liftDryRmsDb).toBeLessThan(-66);
+    expect(maxStep).toBeLessThan(0.002);
+
+    // Verify 3-pole 260 Hz cavity LP rejects 3.5-9 kHz hiss by > 45 dB relative to 60-400 Hz warmth
+    const M = 4096;
+    const re = new Float64Array(M);
+    const im = new Float64Array(M);
+    for (let i = 0; i < M; i++) {
+      const w = 0.5 * (1 - Math.cos((2 * Math.PI * i) / (M - 1)));
+      re[i] = L[i] * w;
+    }
+    for (let i = 1, j = 0; i < M; i++) {
+      let bit = M >> 1;
+      for (; j & bit; bit >>= 1) j ^= bit;
+      j ^= bit;
+      if (i < j) {
+        const t = re[i];
+        re[i] = re[j];
+        re[j] = t;
+      }
+    }
+    for (let len = 2; len <= M; len <<= 1) {
+      const ang = (-2 * Math.PI) / len;
+      const wRe = Math.cos(ang);
+      const wIm = Math.sin(ang);
+      for (let i = 0; i < M; i += len) {
+        let curRe = 1;
+        let curIm = 0;
+        for (let j = 0; j < len / 2; j++) {
+          const uRe = re[i + j];
+          const uIm = im[i + j];
+          const vRe = re[i + j + len / 2] * curRe - im[i + j + len / 2] * curIm;
+          const vIm = re[i + j + len / 2] * curIm + im[i + j + len / 2] * curRe;
+          re[i + j] = uRe + vRe;
+          im[i + j] = uIm + vIm;
+          re[i + j + len / 2] = uRe - vRe;
+          im[i + j + len / 2] = uIm - vIm;
+          const nextRe = curRe * wRe - curIm * wIm;
+          curIm = curRe * wIm + curIm * wRe;
+          curRe = nextRe;
+        }
+      }
+    }
+    let warmPwr = 0;
+    let hissPwr = 0;
+    for (let k = 1; k < M / 2; k++) {
+      const freq = (k * sr) / M;
+      const pwr = re[k] * re[k] + im[k] * im[k];
+      if (freq >= 60 && freq <= 400) warmPwr += pwr;
+      if (freq >= 3500 && freq <= 9000) hissPwr += pwr;
+    }
+    const hissRejectDb = 10 * Math.log10(Math.max(1e-18, hissPwr) / Math.max(1e-18, warmPwr));
+    expect(hissRejectDb).toBeLessThan(-45);
+
+    // 2. Register-calibrated quiet dry key-off settle (left-biased bass, right-biased treble, silent undamped C7)
+    const measureDryQuiet = (midi: number) => {
+      const eng = new SympatheticResonanceEngine(sr, 24);
+      const bL = new Float32Array(128);
+      const bR = new Float32Array(128);
+      eng.noteOn(midi, 54, 0);
+      for (let b = 0; b < 90; b++) {
+        bL.fill(0);
+        bR.fill(0);
+        eng.mixInto(bL, bR, 128, 0);
+      }
+      eng.noteOff(midi, 0);
+      let eL = 0;
+      let eR = 0;
+      for (let b = 0; b < 24; b++) {
+        bL.fill(0);
+        bR.fill(0);
+        eng.mixInto(bL, bR, 128, 0);
+        for (let i = 0; i < 128; i++) {
+          eL += bL[i] * bL[i];
+          eR += bR[i] * bR[i];
+        }
+      }
+      return { eL, eR, total: eL + eR };
+    };
+
+    const bass = measureDryQuiet(36);
+    const treble = measureDryQuiet(84);
+    const undamped = measureDryQuiet(96);
+    expect(bass.total).toBeGreaterThan(0);
+    expect(bass.eL).toBeGreaterThan(bass.eR * 1.5); // pianist-perspective left bias
+    expect(treble.total).toBeGreaterThan(0);
+    expect(treble.eR).toBeGreaterThan(treble.eL * 1.5); // pianist-perspective right bias
+    expect(bass.total).toBeGreaterThan(treble.total); // heavier bass felt damper
+    expect(undamped.total).toBe(0); // F6..C8 has no physical dampers
+  });
+
+  it('keeps dense fortissimo pedaled climaxes linear with low-end soundboard mud control', () => {
+    const sr = 48000;
+    const measureBand = (freq: number) => {
+      const eng = new SympatheticResonanceEngine(sr, 36);
+      eng.setPedalDepth(1.0);
+      const N = 12288;
+      const L = new Float32Array(N);
+      const R = new Float32Array(N);
+      for (let i = 0; i < N; i++) {
+        const s = 0.25 * Math.sin((2 * Math.PI * freq * i) / sr);
+        L[i] = s;
+        R[i] = s;
+      }
+      const dryL = L.slice();
+      for (let pos = 0; pos < N; pos += 128) {
+        eng.mixInto(L.subarray(pos, pos + 128), R.subarray(pos, pos + 128), 128, 0.55);
+      }
+      let wE = 0;
+      let dE = 0;
+      for (let i = 4096; i < N; i++) {
+        const w = L[i] - dryL[i];
+        wE += w * w;
+        dE += dryL[i] * dryL[i];
+      }
+      return 10 * Math.log10(Math.max(1e-12, wE / dE));
+    };
+
+    // 2-stage 145 Hz HP cuts 80 Hz mud cleanly relative to 440 Hz warm midrange
+    expect(measureBand(80)).toBeLessThan(measureBand(440) - 5.0);
+
+    // Dense 11-note fortissimo pedaled excitation stays clean (< -40 dB 3rd-harmonic distortion, zero fuzz)
+    const eng = new SympatheticResonanceEngine(sr, 36);
+    eng.setPedalDepth(1.0);
+    for (const m of [36, 43, 48, 52, 55, 60, 64, 67, 72, 76, 79]) eng.noteOn(m, 118, 0);
+    const f = pianoPartialFreq(60, 1);
+    const N = 16384;
+    const L = new Float32Array(N);
+    const R = new Float32Array(N);
+    for (let i = 0; i < N; i++) {
+      const s = 0.55 * Math.sin((2 * Math.PI * f * i) / sr);
+      L[i] = s;
+      R[i] = s;
+    }
+    const dryL = L.slice();
+    for (let pos = 0; pos < N; pos += 128) {
+      eng.mixInto(L.subarray(pos, pos + 128), R.subarray(pos, pos + 128), 128, 0.75);
+    }
+    const goertzel = (arr: Float32Array, start: number, len: number, freq: number) => {
+      const w = (2 * Math.PI * freq) / sr;
+      let re = 0;
+      let im = 0;
+      for (let i = 0; i < len; i++) {
+        const win = 0.5 * (1 - Math.cos((2 * Math.PI * i) / (len - 1)));
+        const x = arr[start + i] * win;
+        re += x * Math.cos(w * i);
+        im -= x * Math.sin(w * i);
+      }
+      return Math.hypot(re, im);
+    };
+    const wet = new Float32Array(N);
+    for (let i = 0; i < N; i++) wet[i] = L[i] - dryL[i];
+    const thd3Db = 20 * Math.log10(Math.max(1e-12, goertzel(wet, 8192, 8192, 3 * f) / Math.max(1e-12, goertzel(wet, 8192, 8192, f))));
+    expect(thd3Db).toBeLessThan(-40);
   });
 
   it('matches SympatheticResonanceEngine output bit-for-bit in offline 128-sample block processing', async () => {

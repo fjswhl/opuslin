@@ -42,7 +42,10 @@ import { LiveStatus } from './ui/live-status';
 import { Progress } from './ui/progress';
 import { Select, SelectOption } from './ui/select';
 
-import { RubatoStylePicker } from './RubatoStylePicker';
+import { lazyWithRecovery } from '../routes';
+const RubatoStylePicker = lazyWithRecovery(() =>
+  import('./RubatoStylePicker').then((m) => ({ default: m.RubatoStylePicker })),
+);
 
 function CancelAutoPlayButton() {
   const autoPlay = useScoreStore((s) => s.playOnReady);
@@ -760,18 +763,20 @@ export function ScoreSidebar({
             }
             below={
               listeningTake?.scoreBytes && listeningTake.model === 'rubato' ? (
-                <RubatoStylePicker
-                  idPrefix="listening-rubato"
-                  variant="sidebar"
-                  value={listeningTake.rubatoStyleId ?? rubatoStyleId}
-                  onChange={(styleId) => void handleListeningStyleChange(styleId)}
-                  disabled={busy}
-                  switchingStyleId={switchingStyle}
-                  switchingPct={switchingPct}
-                  error={styleError}
-                  onRetry={() => void handleListeningStyleChange(rubatoStyleId)}
-                  suggestPop={suggestPopRubatoStyle(title, typeof artist === 'string' ? artist : '')}
-                />
+                <Suspense fallback={null}>
+                  <RubatoStylePicker
+                    idPrefix="listening-rubato"
+                    variant="sidebar"
+                    value={listeningTake.rubatoStyleId ?? rubatoStyleId}
+                    onChange={(styleId) => void handleListeningStyleChange(styleId)}
+                    disabled={busy}
+                    switchingStyleId={switchingStyle}
+                    switchingPct={switchingPct}
+                    error={styleError}
+                    onRetry={() => void handleListeningStyleChange(rubatoStyleId)}
+                    suggestPop={suggestPopRubatoStyle(title, typeof artist === 'string' ? artist : '')}
+                  />
+                </Suspense>
               ) : undefined
             }
           />
