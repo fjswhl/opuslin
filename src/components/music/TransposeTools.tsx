@@ -6,6 +6,7 @@ import type { KeyChoice } from '../../engine/modes';
 import type { ScorePreset } from '../../engine/presets';
 import { t } from '../../i18n';
 import { Button } from '../ui/button';
+import { LoadingStatus } from '../ui/loading-status';
 
 const KeyPanel = lazy(() => import('./KeyPanel'));
 const small = window.matchMedia('(max-width: 880px), (max-height: 680px)');
@@ -49,7 +50,7 @@ export function TransposeTools(props: Controls) {
         (el?.isConnected && el.closest('.music-desk') ? el : trigger.current)?.focus({ preventScroll: true });
       }}
     >
-      <Suspense fallback={<p role="status">{t('正在加载…')}</p>}>
+      <Suspense fallback={<LoadingStatus>{t('正在加载…')}</LoadingStatus>}>
         <KeyPanel {...props} />
       </Suspense>
     </Dialog.Content>

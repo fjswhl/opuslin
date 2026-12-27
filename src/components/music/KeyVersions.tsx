@@ -1,9 +1,11 @@
 import { useAuth } from '@clerk/react';
 import { useEffect, useRef, useState } from 'react';
-import { BookOpenText, Check, ChevronRight, CloudCheck, LockKeyhole, Plus } from 'lucide-react';
+import { AlertCircle, BookOpenText, Check, ChevronRight, CloudCheck, LockKeyhole, Plus } from 'lucide-react';
 import { AccountProvider, Login, api } from '../AccountLibrary';
+import { Alert, AlertActions, AlertDescription } from '../ui/alert';
 import { Button } from '../ui/button';
 import { Input } from '../ui/input';
+import { LoadingStatus } from '../ui/loading-status';
 import { display, errorText, message, t, type DisplayText } from '../../i18n';
 import { interval, type Transposition } from '../../engine/transpose';
 import { changedKey, sameChoice, targetInterval, type KeyChoice } from '../../engine/modes';
@@ -39,7 +41,7 @@ function Library(props: Props) {
   useEffect(() => {
     if (isLoaded && userId) void identifySignedInUser(userId);
   }, [isLoaded, userId]);
-  if (!isLoaded) return <p role="status">{t('检查登录状态…')}</p>;
+  if (!isLoaded) return <LoadingStatus>{t('检查登录状态…')}</LoadingStatus>;
   if (userId) return <PrivateVersions key={userId} {...props} />;
   if (login)
     return (
@@ -167,14 +169,14 @@ function PrivateVersions({ state, panel, title, show, choose, disabled }: Props)
             {title} · {t('仅自己可见')}
           </p>
           {version('original', { semitones: 0 }, t('原始乐谱'))}
-          {!list && !error && <p role="status">{t('正在打开曲库…')}</p>}
+          {!list && !error && <LoadingStatus>{t('正在打开曲库…')}</LoadingStatus>}
           {list?.map((v) => version(v.id, v, v.name))}
           {list && !list.length && <p className="key-note">{t('移调后可保存第一个版本。')}</p>}
           {saved && (
-            <p className="key-note" role="status">
-              <CloudCheck />
-              {t('已保存到「我的音乐」，可跨设备使用。')}
-            </p>
+            <Alert variant="info" role="status" className="key-note">
+              <CloudCheck aria-hidden />
+              <AlertDescription>{t('已保存到「我的音乐」，可跨设备使用。')}</AlertDescription>
+            </Alert>
           )}
           {changedKey(state) && (
             <Button className="key-wide" disabled={disabled} onClick={() => show('save')}>
@@ -220,14 +222,17 @@ function PrivateVersions({ state, panel, title, show, choose, disabled }: Props)
         </>
       )}
       {error && (
-        <p role="alert">
-          {display(error)}{' '}
+        <Alert variant="destructive">
+          <AlertCircle aria-hidden />
+          <AlertDescription>{display(error)}</AlertDescription>
           {panel === 'versions' && (
-            <Button variant="outline" onClick={() => retry((i) => i + 1)}>
-              {t('重试')}
-            </Button>
+            <AlertActions>
+              <Button variant="outline" size="sm" onClick={() => retry((i) => i + 1)}>
+                {t('重试')}
+              </Button>
+            </AlertActions>
           )}
-        </p>
+        </Alert>
       )}
     </>
   );
