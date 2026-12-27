@@ -1,5 +1,6 @@
 import { StandLink } from '../music/StandLink';
 import { albumArt, useScoreAlbums } from '../repertoire/albumLookup';
+import type { OpenScore } from '../repertoire/types';
 import { normalizeSearch, searchTerms } from '../../../catalog/searchText';
 import { ensureScoreTitles, hasScoreTitles, localizeScore, scoreSearchNames } from '../../../catalog/search';
 import { useEffect, useState } from 'react';
@@ -12,7 +13,8 @@ import { listRecords, readRecord, removeRecord, type LocalRecord } from '../../s
 import { useStudioStore } from '../../store/useStudioStore';
 import type { HistoryEntry } from '../../store/generationHistory';
 import { albums, clock, openRecording, seconds, useRecords } from '../../store/recordPlayer';
-import { FavoriteButton } from './Collection';
+import { AddToSetlistButton, FavoriteButton } from './Collection';
+import { SetlistWorkspace, type AvailableWorkOption } from './SetlistWorkspace';
 import { Alert, AlertDescription } from '../ui/alert';
 import { Button } from '../ui/button';
 import { LiveStatus } from '../ui/live-status';
@@ -22,7 +24,7 @@ export default function MyPerformances({
   openScore,
   search,
 }: {
-  openScore: (id: string) => void;
+  openScore: OpenScore;
   search: string;
 }) {
   const favorites = useRecords((s) => s.favorites);
@@ -33,6 +35,7 @@ export default function MyPerformances({
   const [error, setError] = useState(false);
   const [busy, setBusy] = useState(false);
   const [titlesReady, setTitlesReady] = useState(hasScoreTitles);
+  const [activeSetlistId, setActiveSetlistId] = useState<string | null>(null);
   const locale = useLocale();
   const blocked = useStudioStore((s) => s.busy || s.exportingWav);
   const needsTitles =
@@ -137,6 +140,43 @@ export default function MyPerformances({
     );
     return terms.every((term) => haystack.includes(term));
   });
+  const availableWorks: AvailableWorkOption[] = [];
+  for (const g of groups.values()) {
+    const album = g.id ? scoreAlbums.get(g.id) : undefined;
+    const coverIdx = g.id ? albums.findIndex((a) => a.score === g.id) : -1;
+    const recording = albums[coverIdx];
+    const composer = g.favorite?.composer || album?.composer || recording?.artist;
+    if (g.id) {
+      availableWorks.push({
+        item: {
+          kind: 'score',
+          id: g.id,
+          title: g.favorite?.displayName || g.favorite?.name || g.title,
+          titleEn: g.favorite?.displayNameEn || g.favorite?.nameEn,
+          composer,
+          seconds: coverIdx >= 0 ? seconds(coverIdx) : undefined,
+        },
+        subtitle: composer ? composerName(composer) : undefined,
+      });
+    }
+    for (const row of g.records) {
+      availableWorks.push({
+        item: {
+          kind: 'local',
+          id: row.id,
+          title: row.title,
+          composer,
+          pieceId: row.pieceId,
+        },
+        subtitle: `${new Date(row.created).toLocaleDateString(locale)} · ${t('本机保存')}`,
+      });
+    }
+  }
+  function openLocalRecordById(recordId: string) {
+    const found = saved.find((row) => row.id === recordId);
+    if (found) void operate(found, false);
+    else setError(true);
+  }
   const emptyMsg = search ? t('没有符合这些条件的曲谱。') : t('点曲目旁的爱心，把喜欢的作品收进这台设备。');
   return (
     <section className="my-performances">
@@ -163,6 +203,18 @@ export default function MyPerformances({
           </div>
         </div>
       )}
+      {!search && (
+        <SetlistWorkspace
+          allWorksCount={groups.size}
+          availableWorks={availableWorks}
+          openScore={openScore}
+          openLocalRecord={openLocalRecordById}
+          activeSetlistId={activeSetlistId}
+          onSelectSetlist={setActiveSetlistId}
+        />
+      )}
+      {(!activeSetlistId || Boolean(search)) && (
+        <>
       <div className="shelf-heading">
         <h2>
           <LiveStatus as="span">
@@ -222,14 +274,26 @@ export default function MyPerformances({
                   <h3>{g.title}</h3>
                   {composer && <p>{composerName(composer)}{recording && <> · {recording.opus}</>}</p>}
                 </div>
-                {g.favorite && <FavoriteButton score={g.favorite} />}
+                {g.favorite ? (
+                  <FavoriteButton score={g.favorite} />
+                ) : g.id ? (
+                  <AddToSetlistButton
+                    item={{
+                      kind: 'score',
+                      id: g.id,
+                      title: g.title,
+                      composer,
+                      seconds: cover >= 0 ? seconds(cover) : undefined,
+                    }}
+                  />
+                ) : null}
                 {g.id && (
                   <div className="music-actions">
                     <Button
                       variant="outline"
                       className="favorite-row"
                       disabled={busy || blocked}
-                      onClick={() => openScore(g.id!)}
+                      onClick={() => openScore(g.id!, false)}
                     >
                       <BookOpen />
                       {t('打开作品')}
@@ -259,14 +323,25 @@ export default function MyPerformances({
                       </Button>
                     </div>
                   ) : (
-                    <Button
-                      variant="ghost"
-                      size="icon"
-                      onClick={() => setConfirming(row.id)}
-                      aria-label={t('删除《{0}》', row.title)}
-                    >
-                      <Trash2 />
-                    </Button>
+                    <div className="flex items-center gap-1">
+                      <AddToSetlistButton
+                        item={{
+                          kind: 'local',
+                          id: row.id,
+                          title: row.title,
+                          composer,
+                          pieceId: row.pieceId,
+                        }}
+                      />
+                      <Button
+                        variant="ghost"
+                        size="icon"
+                        onClick={() => setConfirming(row.id)}
+                        aria-label={t('删除《{0}》', row.title)}
+                      >
+                        <Trash2 />
+                      </Button>
+                    </div>
                   )}
                 </div>
               ))}
@@ -293,6 +368,8 @@ export default function MyPerformances({
         })}
       </div>
       {history.length > 0 && <p className="muted">{t('此浏览器会保留最近 10 份演奏。')}</p>}
+        </>
+      )}
     </section>
   );
 }

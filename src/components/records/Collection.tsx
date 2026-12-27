@@ -1,34 +1,80 @@
-import { useState, useEffect } from 'react';
-import { ArrowUpRight, BookOpen, Heart, LoaderCircle, Pause, Play, Shuffle, X } from 'lucide-react';
+import { lazy, Suspense, useState, useEffect } from 'react';
+import { ArrowUpRight, BookOpen, Heart, LoaderCircle, Pause, Play, Plus, Shuffle, X } from 'lucide-react';
 import { getLocale, isChineseLocale, showsLocalizedComposer, t } from '../../i18n';
 import { localizeCatalogText } from '../../../catalog/composerLocales';
-import { albums, clearRecent, clock, daily, matchingAlbums, openRecording, seconds, toggleRecord, useRecords } from '../../store/recordPlayer';
+import { albums, clearRecent, clock, daily, matchingAlbums, openRecording, seconds, toggleRecord, useRecords, useSetlists, type SetlistItemRef } from '../../store/recordPlayer';
 import { recordHref } from '../../store/listeningHistory';
 import type { AlbumPlayback } from '../../store/useScoreStore';
 import { useRandomLibraryStarter } from '../repertoire/useRandomLibraryStarter';
 import { Button } from '../ui/button';
 import { Jacket, Vinyl } from './Artwork';
 
+const AddToSetlistPopover = lazy(() => import('./AddToSetlistPopover'));
+
+export function AddToSetlistButton({ item }: { item: SetlistItemRef }) {
+  const [open, setOpen] = useState(false);
+  const inSetlist = useSetlists((s) =>
+    s.setlists.some((sl) => sl.items.some((x) => x.kind === item.kind && x.id === item.id)),
+  );
+  const locale = getLocale();
+  const label = t('将《{0}》加入曲单', !isChineseLocale(locale) && item.titleEn ? item.titleEn : localizeCatalogText(item.title, locale));
+  return (
+    <span className="setlist-trigger-wrap">
+      <Button
+        className="setlist-trigger"
+        variant="ghost"
+        size="icon"
+        data-in-setlist={inSetlist ? 'true' : undefined}
+        title={label}
+        aria-label={label}
+        aria-expanded={open}
+        aria-haspopup="dialog"
+        onClick={(e) => {
+          e.stopPropagation();
+          setOpen((v) => !v);
+        }}
+      >
+        <Plus aria-hidden />
+      </Button>
+      {open && (
+        <Suspense fallback={null}>
+          <AddToSetlistPopover item={item} onClose={() => setOpen(false)} />
+        </Suspense>
+      )}
+    </span>
+  );
+}
+
 type SavedScore = ReturnType<typeof useRecords.getState>['favorites'][number];
-export function FavoriteButton({ score }: { score: SavedScore }) {
+export function FavoriteButton({ score, hideSetlist = false }: { score: SavedScore; hideSetlist?: boolean }) {
   const liked = useRecords((s) => s.favorites.some((x) => x.id === score.id));
   const locale = getLocale();
-  const label = t(
-    liked ? '取消收藏《{0}》' : '收藏《{0}》',
-    !isChineseLocale(locale) && score.nameEn ? score.nameEn : localizeCatalogText(score.name, locale),
-  );
+  const displayName = !isChineseLocale(locale) && score.nameEn ? score.nameEn : localizeCatalogText(score.name, locale);
+  const label = t(liked ? '取消收藏《{0}》' : '收藏《{0}》', displayName);
+  const albumIdx = albums.findIndex((a) => a.score === score.id);
+  const setlistItem: SetlistItemRef = {
+    kind: 'score',
+    id: score.id,
+    title: score.displayName || score.name,
+    titleEn: score.displayNameEn || score.nameEn,
+    composer: score.composer,
+    seconds: albumIdx >= 0 ? seconds(albumIdx) : undefined,
+  };
   return (
-    <Button
-      className="favorite"
-      variant="ghost"
-      size="icon"
-      title={label}
-      aria-label={label}
-      aria-pressed={liked}
-      onClick={() => useRecords.getState().toggleFavorite(score)}
-    >
-      <Heart fill={liked ? 'currentColor' : 'none'} />
-    </Button>
+    <span className="favorite-group">
+      <Button
+        className="favorite"
+        variant="ghost"
+        size="icon"
+        title={label}
+        aria-label={label}
+        aria-pressed={liked}
+        onClick={() => useRecords.getState().toggleFavorite(score)}
+      >
+        <Heart fill={liked ? 'currentColor' : 'none'} />
+      </Button>
+      {!hideSetlist && <AddToSetlistButton item={setlistItem} />}
+    </span>
   );
 }
 export function Caption({ index }: { index: number }) {
@@ -314,16 +360,29 @@ export function Collection({ children, cloud }: { children: React.ReactNode; clo
           <div className="eyebrow">{online && cloud ? t('云端曲库') : t('本机收藏')}</div>
           <h1>{t('我的音乐')}</h1>
         </div>
-        {cloud && (
-          <div className="music-tabs" role="group" aria-label={t('我的音乐')}>
-            <Button variant="ghost" aria-pressed={!online} onClick={() => setOnline(false)}>
-              {t('本机保存')}
-            </Button>
-            <Button variant="ghost" aria-pressed={online} onClick={() => setOnline(true)}>
-              {t('云端曲库')}
-            </Button>
-          </div>
-        )}
+        <div className="collection-banner-actions">
+          {(!online || !cloud) && (
+            <>
+              <Button onClick={() => useSetlists.getState().setCreateOpen(true)}>
+                <Plus aria-hidden />
+                <span>{t('新建曲单')}</span>
+              </Button>
+              <Button asChild variant="outline">
+                <a href="/studio">{t('演奏室')}</a>
+              </Button>
+            </>
+          )}
+          {cloud && (
+            <div className="music-tabs" role="group" aria-label={t('我的音乐')}>
+              <Button variant="ghost" aria-pressed={!online} onClick={() => setOnline(false)}>
+                {t('本机保存')}
+              </Button>
+              <Button variant="ghost" aria-pressed={online} onClick={() => setOnline(true)}>
+                {t('云端曲库')}
+              </Button>
+            </div>
+          )}
+        </div>
       </div>
       {online && cloud ? cloud : children}
     </section>

@@ -6,6 +6,18 @@ import { navigate, replaceUrl } from '../navigation';
 import { cancelStart, finishStart, measureStart } from './playbackMetrics';
 import { allComposerSearchAliases } from '../../catalog/composerLocales';
 import type { ScorePreset } from '../engine/presets';
+import { watchSetlists } from './setlists';
+
+export {
+  SETLISTS_STORAGE_KEY,
+  readSetlists,
+  setlistScoreIds,
+  useSetlists,
+  watchSetlists,
+  type Setlist,
+  type SetlistItemKind,
+  type SetlistItemRef,
+} from './setlists';
 
 export { albums };
 const files = import.meta.glob<string>('../assets/records/full/*.mp3', {
@@ -44,8 +56,12 @@ export function watchFavorites() {
       useRecords.setState({ favorites: readFavorites(), favoriteError: false });
     }
   };
+  const stopSetlists = watchSetlists();
   window.addEventListener('storage', sync);
-  return () => window.removeEventListener('storage', sync);
+  return () => {
+    window.removeEventListener('storage', sync);
+    stopSetlists();
+  };
 }
 export function albumInfo(id: number) {
   const record = albums[id];

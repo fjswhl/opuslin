@@ -90,8 +90,9 @@ export function playlistHref(id: string) {
   return '/playlists/' + id;
 }
 
-export function standHref(id: string, mode: StandMode = 'score') {
-  return '/stand/' + mode + '/' + encodeURIComponent(id);
+export function standHref(id: string, mode: StandMode = 'score', setlistId?: string) {
+  const base = '/stand/' + mode + '/' + encodeURIComponent(id);
+  return setlistId ? base + '?setlist=' + encodeURIComponent(setlistId) : base;
 }
 
 export function studioHref(shareId?: string | null) {
@@ -155,14 +156,16 @@ export function sharedTake(pathname = location.pathname) {
   return /^\/studio\/([0-9a-f]{32})\/?$/.exec(pathname)?.[1] ?? null;
 }
 
-export function standRoute(pathname = location.pathname) {
-  if (/^\/stand\/?$/.test(pathname)) return { mode: 'score' as const, id: '' };
+export function standRoute(pathname = location.pathname, search = location.search) {
+  const rawSetlist = new URLSearchParams(search).get('setlist')?.trim() || '';
+  const setlistId = rawSetlist && rawSetlist.length <= 128 && !/[/?#\\]/.test(rawSetlist) ? rawSetlist : undefined;
+  if (/^\/stand\/?$/.test(pathname)) return { mode: 'score' as const, id: '', ...(setlistId ? { setlistId } : {}) };
   const match = /^\/stand\/(score|track|record)\/([^/]*)$/.exec(pathname);
   if (!match) return null;
   try {
     const id = decodeURIComponent(match[2]);
     if (id === '.' || id === '..' || /[/?#\\]/.test(id)) return null;
-    return { mode: match[1] as StandMode, id };
+    return { mode: match[1] as StandMode, id, ...(setlistId ? { setlistId } : {}) };
   } catch {
     return null;
   }

@@ -30,7 +30,7 @@ export function readRoute() {
     url: pathname + search,
     pathname,
     search,
-    stand: standRoute(pathname),
+    stand: standRoute(pathname, search),
     page: currentPage(pathname),
     albumId: albumPageId(pathname),
     playlistId: playlistPageId(pathname),
