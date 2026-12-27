@@ -27,7 +27,9 @@ import { FollowScorePanel } from './FollowScorePanel';
 import { useGuestAllowance } from './GuestAllowance';
 import { HarmonyReadout, useHarmony } from './HarmonyAnalysis';
 import { GenerationRecord, TakeRail, TrackSwitch } from './PipelineHeader';
-import { RubatoStylePicker } from './RubatoStylePicker';
+const RubatoStylePicker = lazyWithRecovery(() =>
+  import('./RubatoStylePicker').then((m) => ({ default: m.RubatoStylePicker })),
+);
 const SaveControl = lazy(() => import('./SaveControl').then((m) => ({ default: m.SaveControl })));
 import { SoundPanel } from './TransportBar';
 import { BarTurnControl } from './music/BarTurnControl';
@@ -62,10 +64,22 @@ type StageView = 'follow' | 'sheet' | 'roll' | 'grand';
 
 export function StudioPanel({ publishableKey }: { publishableKey: string | null }) {
   useEffect(() => {
-    useRecords.getState().showStudio(() => {
-      const player = useStudioStore.getState();
-      if (player.isPlaying) player.togglePlay();
-    });
+    useRecords.getState().showStudio(
+      () => {
+        const player = useStudioStore.getState();
+        if (player.isPlaying) player.togglePlay();
+      },
+      () => {
+        const player = useStudioStore.getState();
+        return {
+          playing: player.isPlaying,
+          title: display(player.performanceTitle) || t('演奏室'),
+          time: pianoPlayer.getCurrentTime(),
+          href: location.pathname + location.search,
+          scoreId: player.pieceId,
+        };
+      },
+    );
   }, []);
 
   const pieceId = useStudioStore((s) => s.pieceId);
@@ -621,17 +635,17 @@ export function StudioPanel({ publishableKey }: { publishableKey: string | null 
                 </div>
               </div>
 
-              <RubatoStylePicker
-                idPrefix="studio-advanced-rubato"
-                variant="panel"
-                value={rubatoStyleId}
-                onChange={setRubatoStyleId}
-                disabled={busy}
-                showIntensity
-                cfgScale={rubatoCfgScale}
-                onCfgScaleChange={setRubatoCfgScale}
-              />
               <Suspense fallback={null}>
+                <RubatoStylePicker
+                  idPrefix="studio-advanced-rubato"
+                  variant="panel"
+                  value={rubatoStyleId}
+                  onChange={setRubatoStyleId}
+                  disabled={busy}
+                  showIntensity
+                  cfgScale={rubatoCfgScale}
+                  onCfgScaleChange={setRubatoCfgScale}
+                />
                 <VirtuosoStyle />
               </Suspense>
               <div className="studio-generate-row">
