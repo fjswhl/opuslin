@@ -35,6 +35,7 @@ import { tf } from './standFollowCopy';
 import { Button } from '../ui/button';
 import { SystemImages } from '../FollowScorePanel';
 import { fitBook, openBook, positionKey, type Book, type StandRequest } from './standBook';
+import { useSpaceShortcut } from '../../lib/spaceShortcut';
 import { useReaderFullscreen } from './useReaderFullscreen';
 import './stand.css';
 
@@ -441,6 +442,8 @@ function Reader({ request, book, direct, close, listenFrom, fail, large, zoom }:
     else close();
   }
 
+  useSpaceShortcut(() => turn(1), { enabled: !followSettingsOpen });
+
   useEffect(() => {
     function key(e: KeyboardEvent) {
       if (e.defaultPrevented) return;
@@ -470,8 +473,7 @@ function Reader({ request, book, direct, close, listenFrom, fail, large, zoom }:
         }
       }
       if (followSettingsOpen) return;
-      if (e.code === 'Space' && (e.target as Element)?.closest('button')) return;
-      const next = ['PageDown', 'ArrowRight', 'ArrowDown', ' '].includes(e.key);
+      const next = ['PageDown', 'ArrowRight', 'ArrowDown'].includes(e.key);
       const prev = ['PageUp', 'ArrowLeft', 'ArrowUp'].includes(e.key);
       if (!next && !prev && !['Home', 'End'].includes(e.key)) return;
       e.preventDefault();
