@@ -952,4 +952,64 @@ test.describe('Design system controls, localization & WCAG 2.2 accessibility', (
       .analyze();
     expect(studioAudit.violations).toEqual([]);
   });
+
+  test('Manages fullscreen enter and exit focus in StudioPanel on /studio', async ({
+    page,
+    pageErrors,
+  }) => {
+    void pageErrors;
+    const shareId = '00000000000000000000000000000001';
+    // Minimal valid Format 0 MIDI file (1 track, 480 PPQ, middle-C quarter note)
+    const midiBytes = Buffer.from([
+      0x4d, 0x54, 0x68, 0x64, 0x00, 0x00, 0x00, 0x06, 0x00, 0x00, 0x00, 0x01, 0x01, 0xe0, 0x4d,
+      0x54, 0x72, 0x6b, 0x00, 0x00, 0x00, 0x0d, 0x00, 0x90, 0x3c, 0x50, 0x83, 0x60, 0x80, 0x3c,
+      0x00, 0x00, 0xff, 0x2f, 0x00,
+    ]);
+
+    await page.route(`**/p/${shareId}/performance`, async (route) => {
+      await route.fulfill({
+        status: 200,
+        contentType: 'audio/midi',
+        headers: {
+          'X-Pianora-Title': encodeURIComponent('Studio Focus Study'),
+          'X-Pianora-Take': encodeURIComponent('Take 1'),
+        },
+        body: midiBytes,
+      });
+    });
+    await page.route(`**/p/${shareId}/notation`, async (route) => {
+      await route.fulfill({ status: 404, body: '' });
+    });
+
+    await page.goto(`/studio/${shareId}`);
+    await expect(page.locator('main')).toBeVisible();
+
+    const reader = page.locator('.desk-reader.studio-reader');
+    const enterTrigger = page.locator('.studio-stage-actions .desk-expand');
+    const exitTrigger = reader.locator('.desk-header .desk-tools button[aria-label="退出全屏"]');
+
+    await expect(enterTrigger).toBeVisible({ timeout: 20_000 });
+    await expect(reader).toHaveAttribute('data-expanded', 'false');
+
+    // 1. Enter fullscreen via keyboard -> focus moves to the in-reader Exit full screen button
+    await enterTrigger.focus();
+    await page.keyboard.press('Enter');
+    await expect(reader).toHaveAttribute('data-expanded', 'true');
+    await expect(exitTrigger).toBeVisible();
+    await expect(exitTrigger).toBeFocused();
+
+    // 2. Activate in-reader Exit full screen button -> focus returns to external trigger
+    await page.keyboard.press('Enter');
+    await expect(reader).toHaveAttribute('data-expanded', 'false');
+    await expect(enterTrigger).toBeFocused();
+
+    // 3. Re-enter fullscreen and press Escape -> focus moves to exit button, then returns to external trigger
+    await enterTrigger.click();
+    await expect(reader).toHaveAttribute('data-expanded', 'true');
+    await expect(exitTrigger).toBeFocused();
+
+    await page.keyboard.press('Escape');
+    await expect(reader).toHaveAttribute('data-expanded', 'false');
+    await expect(enterTrigger).toBeFocused();
+  });
 });

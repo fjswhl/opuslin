@@ -25,7 +25,7 @@
       ],
       "sourceSha256": "8ce4c05247d0ba928c2ba0b3305000cd7a43aee8e59837e65b962af2d96ed663",
       "changes": "Visually transcribed strictly from the Bartholf Senff 1854 first edition (plate 101, PDF pp. 27–28 / printed pp. 25–26; 10 systems, eighth-note pickup + 53 bars, final bar 3/8 completes the pickup) into self-contained absolute-pitch LilyPond 2.26.0 with tagline = ##f and no editorial fingerings. Preserves printed dynamics, hairpins, slurs, ties, articulations, pedal, ottava, and clefs. v2 resolves all 9 review items (incl. m. 17 LH 64th figure, mm. 38–39 RH bass clef continuity, m. 43–44 RH octave/2-head voicing) with 0 issues.",
-      "packaged": true,
+      "storage": "r2",
       "bars": 53,
       "sha256": "d8e8cb7ce8db4e0c3a378b601150b55a6af9ec6aa6dc85c9a608c42b69d58221"
     },
@@ -54,7 +54,7 @@
       ],
       "sourceSha256": "8ce4c05247d0ba928c2ba0b3305000cd7a43aee8e59837e65b962af2d96ed663",
       "changes": "Visually transcribed strictly from the Bartholf Senff 1854 first edition (plate 101, PDF pp. 22–26 / printed pp. 20–24; 25 systems, Scherzo in F minor + Trio in D-flat major, native repeat segno 2 unfolding full D.S. al Fine to 343 bars / 2,874 notes) into self-contained absolute-pitch LilyPond 2.26.0 with tagline = ##f and no editorial fingerings. Preserves printed dynamics, hairpins, slurs, ties, articulations, pedal, ottava, clefs, and Senff plate notes (m. 20 RH ees', m. 80 and m. 82 64th grace sweeps in sounding octave under ottava #1, m. 85 LH d, m. 91 RH a). v2 independent sign-off passed with 0 issues.",
-      "packaged": true,
+      "storage": "r2",
       "bars": 216,
       "sha256": "2bace27089f3b76571246306ded5aefa37622c4999507c85f49a7f722f4ade02"
     }

@@ -10,6 +10,66 @@ import {
   useSpaceShortcut,
 } from '@/lib/spaceShortcut';
 import { RecordHeader } from '@/components/records/RecordHeader';
+import Stand from '@/components/music/Stand';
+import type { Book } from '@/components/music/standBook';
+
+const openBookMock = vi.fn();
+vi.mock('@/components/music/standBook', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('@/components/music/standBook')>();
+  return {
+    ...actual,
+    openBook: (...args: unknown[]) => openBookMock(...args),
+  };
+});
+
+function createSyntheticBook(rowCount = 6): Book {
+  const rows = Array.from({ length: rowCount }, (_, i) => {
+    const row = {
+      page: 0,
+      moment: i,
+      end: i + 1,
+      left: 0,
+      right: 100,
+      top: i * 20,
+      bottom: i * 20 + 18,
+    };
+    const measure = {
+      moment: i,
+      end: i + 1,
+      number: i + 1,
+      left: 0,
+      right: 100,
+      row: i,
+    };
+    return {
+      row,
+      index: i,
+      measures: [measure],
+      ratio: (row.bottom - row.top + 1.4) / (row.right - row.left + 4),
+    };
+  });
+  return {
+    score: {
+      rows: rows.map((r) => r.row),
+      measures: rows.flatMap((r) => r.measures),
+      repeats: '',
+      pages: [{ box: [0, 0, 100, rowCount * 20] }],
+    },
+    rows,
+    pages: ['<svg></svg>'],
+    anchor: 1,
+    times: new Map(),
+    title: 'Test Prelude',
+    credit: 'J. S. Bach',
+    play: undefined,
+    midi: { duration: 60 } as Book['midi'],
+    pausedBar: undefined,
+    ornaments: [],
+    rawAnnotations: [],
+    composer: undefined,
+    notes: [],
+  };
+}
 
 function ShortcutHarness({
   onTrigger,
@@ -399,5 +459,208 @@ describe('RecordHeader single-key shortcut toggle', () => {
     expect(toggle).toHaveAttribute('aria-pressed', 'true');
     expect(getSingleKeyShortcutsEnabled()).toBe(true);
     expect(localStorage.getItem(SINGLE_KEY_SHORTCUTS_STORAGE_KEY)).toBe('true');
+  });
+});
+
+describe('Stand Space page-turn shortcut', () => {
+  const originalMediaDevices = navigator.mediaDevices;
+
+  beforeEach(() => {
+    localStorage.clear();
+    setSingleKeyShortcutsEnabled(true);
+    openBookMock.mockResolvedValue(createSyntheticBook(6));
+    Object.defineProperty(navigator, 'mediaDevices', {
+      configurable: true,
+      value: { getDisplayMedia: vi.fn() },
+    });
+  });
+
+  afterEach(() => {
+    localStorage.clear();
+    setSingleKeyShortcutsEnabled(true);
+    Object.defineProperty(navigator, 'mediaDevices', {
+      configurable: true,
+      value: originalMediaDevices,
+    });
+  });
+
+  async function renderStand() {
+    const view = render(
+      <Stand
+        request={{ mode: 'track', id: 'test_piece' }}
+        direct={true}
+        close={vi.fn()}
+        listenFrom={vi.fn()}
+      />,
+    );
+    await waitFor(() => {
+      expect(view.container.querySelector('.stand-page')).not.toBeNull();
+    });
+    return view;
+  }
+
+  function progressText(container: HTMLElement) {
+    return container.querySelector('.stand-progress b')?.textContent?.trim();
+  }
+
+  function backButton(container: HTMLElement) {
+    return container.querySelector<HTMLButtonElement>('.stand-back')!;
+  }
+
+  function dispatchKey(
+    target: EventTarget,
+    init: KeyboardEventInit & { key: string; code: string },
+  ) {
+    const ev = new KeyboardEvent('keydown', {
+      bubbles: true,
+      cancelable: true,
+      ...init,
+    });
+    target.dispatchEvent(ev);
+    return ev;
+  }
+
+  it('turns pages on bare Space when single-key shortcuts are enabled', async () => {
+    const { container } = await renderStand();
+    const main = container.querySelector('#stand-main')!;
+
+    expect(progressText(container)).toBe('1 / 3');
+    expect(backButton(container)).toBeDisabled();
+
+    // First Space advances half-page preview; second Space lands on page 2 / 3.
+    let ev!: KeyboardEvent;
+    act(() => {
+      ev = dispatchKey(main, { code: 'Space', key: ' ' });
+    });
+    expect(ev.defaultPrevented).toBe(true);
+    expect(backButton(container)).not.toBeDisabled();
+
+    act(() => {
+      ev = dispatchKey(main, { code: 'Space', key: ' ' });
+    });
+    expect(ev.defaultPrevented).toBe(true);
+    expect(progressText(container)).toBe('2 / 3');
+  });
+
+  it('suppresses Space page turns when singleKeyShortcutsEnabled is false', async () => {
+    setSingleKeyShortcutsEnabled(false);
+    const { container } = await renderStand();
+    const main = container.querySelector('#stand-main')!;
+
+    expect(progressText(container)).toBe('1 / 3');
+    expect(backButton(container)).toBeDisabled();
+
+    let ev!: KeyboardEvent;
+    act(() => {
+      ev = dispatchKey(main, { code: 'Space', key: ' ' });
+    });
+    expect(ev.defaultPrevented).toBe(false);
+    expect(progressText(container)).toBe('1 / 3');
+    expect(backButton(container)).toBeDisabled();
+  });
+
+  it('suppresses Shift+Space even when single-key shortcuts are enabled', async () => {
+    const { container } = await renderStand();
+    const main = container.querySelector('#stand-main')!;
+
+    expect(progressText(container)).toBe('1 / 3');
+    expect(backButton(container)).toBeDisabled();
+
+    let ev!: KeyboardEvent;
+    act(() => {
+      ev = dispatchKey(main, { code: 'Space', key: ' ', shiftKey: true });
+    });
+    expect(ev.defaultPrevented).toBe(false);
+    expect(progressText(container)).toBe('1 / 3');
+    expect(backButton(container)).toBeDisabled();
+  });
+
+  it('suppresses Space page turns while follow settings are open', async () => {
+    const { container } = await renderStand();
+    const gear = container.querySelector<HTMLButtonElement>('.stand-follow-gear')!;
+    expect(gear).not.toBeNull();
+
+    fireEvent.click(gear);
+    expect(gear).toHaveAttribute('aria-pressed', 'true');
+
+    const main = container.querySelector('#stand-main')!;
+    let ev!: KeyboardEvent;
+    act(() => {
+      ev = dispatchKey(main, { code: 'Space', key: ' ' });
+    });
+    expect(ev.defaultPrevented).toBe(false);
+    expect(progressText(container)).toBe('1 / 3');
+    expect(backButton(container)).toBeDisabled();
+  });
+
+  it('does not hijack Space on focused a.skip-link or buttons inside Stand', async () => {
+    const { container } = await renderStand();
+    const skipLink = container.querySelector<HTMLAnchorElement>('a.skip-link')!;
+    const zoomBtn = container.querySelector<HTMLButtonElement>('header button')!;
+    expect(skipLink).not.toBeNull();
+    expect(zoomBtn).not.toBeNull();
+
+    skipLink.focus();
+    let skipEv!: KeyboardEvent;
+    act(() => {
+      skipEv = dispatchKey(skipLink, { code: 'Space', key: ' ' });
+    });
+    expect(skipEv.defaultPrevented).toBe(false);
+    expect(progressText(container)).toBe('1 / 3');
+    expect(backButton(container)).toBeDisabled();
+
+    zoomBtn.focus();
+    let btnEv!: KeyboardEvent;
+    act(() => {
+      btnEv = dispatchKey(zoomBtn, { code: 'Space', key: ' ' });
+    });
+    expect(btnEv.defaultPrevented).toBe(false);
+    expect(progressText(container)).toBe('1 / 3');
+    expect(backButton(container)).toBeDisabled();
+  });
+
+  it('keeps PageDown, ArrowRight, PageUp, ArrowLeft, Home, and End working when single-key shortcuts are disabled', async () => {
+    setSingleKeyShortcutsEnabled(false);
+    const { container } = await renderStand();
+    const main = container.querySelector('#stand-main')!;
+
+    expect(progressText(container)).toBe('1 / 3');
+    expect(backButton(container)).toBeDisabled();
+
+    // PageDown -> half-turn preview; ArrowRight -> page 2 / 3
+    act(() => {
+      dispatchKey(main, { code: 'PageDown', key: 'PageDown' });
+    });
+    expect(backButton(container)).not.toBeDisabled();
+
+    act(() => {
+      dispatchKey(main, { code: 'ArrowRight', key: 'ArrowRight' });
+    });
+    expect(progressText(container)).toBe('2 / 3');
+
+    // PageUp -> back to half-turn preview on page 1; ArrowLeft -> start of page 1 / 3
+    act(() => {
+      dispatchKey(main, { code: 'PageUp', key: 'PageUp' });
+    });
+    expect(progressText(container)).toBe('1 / 3');
+    expect(backButton(container)).not.toBeDisabled();
+
+    act(() => {
+      dispatchKey(main, { code: 'ArrowLeft', key: 'ArrowLeft' });
+    });
+    expect(progressText(container)).toBe('1 / 3');
+    expect(backButton(container)).toBeDisabled();
+
+    // End -> last page (3 / 3); Home -> first page (1 / 3)
+    act(() => {
+      dispatchKey(main, { code: 'End', key: 'End' });
+    });
+    expect(progressText(container)).toBe('3 / 3');
+
+    act(() => {
+      dispatchKey(main, { code: 'Home', key: 'Home' });
+    });
+    expect(progressText(container)).toBe('1 / 3');
+    expect(backButton(container)).toBeDisabled();
   });
 });

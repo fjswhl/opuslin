@@ -13,6 +13,7 @@ const { values, positionals: files } = parseArgs({
   options: {
     reference: { type: 'string' },
     'strict-ornaments': { type: 'boolean' },
+    'strict-layout': { type: 'boolean' },
     'expect-ornaments': { type: 'string' },
     help: { type: 'boolean', short: 'h' },
   },
@@ -25,7 +26,7 @@ if (
   (values.reference !== undefined && (files.length !== 1 || !/\.midi?$/i.test(values.reference)))
 ) {
   console.log(
-    'npm run scores:check -- [--strict-ornaments] SCORE [SCORE ...]\nnpm run scores:check -- SCORE [--expect-ornaments N] [--reference EDITION.mid]',
+    'npm run scores:check -- [--strict-ornaments] [--strict-layout] SCORE [SCORE ...]\nnpm run scores:check -- SCORE [--expect-ornaments N] [--reference EDITION.mid]',
   );
   process.exit(values.help ? 0 : 2);
 }
@@ -129,6 +130,179 @@ function auditOrnaments(score, midi) {
   return { printed, extraAttacks: rendered.length - notes.length, issues };
 }
 
+function directChild(el, tag) {
+  for (const child of Array.from(el.children ?? [])) {
+    if (child.tagName === tag) return child;
+  }
+  return null;
+}
+
+// Catch MusicXML engraving/MuseScore export defects that explode OSMD vertical layout,
+// leave cross-voice hairpins or 8va brackets unclosed, or clutter systems with machine playback marks.
+function auditLayout(score) {
+  const issues = [];
+  if (!score.musicXmlText) return { issues };
+  const doc = new DOMParser().parseFromString(score.musicXmlText, 'application/xml');
+  let badHiddenRests = 0,
+    badVisibleRests = 0,
+    crossVoiceWedges = 0,
+    unclosedWedges = 0;
+  let offpageTempos = 0,
+    extremeMetronomes = 0,
+    crowdedMetronomeBars = 0;
+  let stackedOctaveShifts = 0,
+    unclosedOctaveShifts = 0,
+    offpageOctaveShifts = 0;
+  let strayWords = 0,
+    extremeDistances = 0;
+
+  for (const part of Array.from(doc.querySelectorAll('part'))) {
+    const openWedges = new Set();
+    const activeOctaveShifts = new Map(); // staff -> Map<num, type>
+    for (const measure of Array.from(part.querySelectorAll('measure'))) {
+      let tick = 0;
+      const strayStops = [];
+      let barMetronomes = 0;
+      for (const child of Array.from(measure.children ?? [])) {
+        const tag = child.tagName;
+        if (tag === 'print') {
+          for (const sd of Array.from(child.querySelectorAll('staff-distance'))) {
+            if (parseFloat(sd.textContent || '0') > 200) extremeDistances++;
+          }
+          for (const td of Array.from(child.querySelectorAll('top-system-distance'))) {
+            if (parseFloat(td.textContent || '0') > 300) extremeDistances++;
+          }
+          for (const sy of Array.from(child.querySelectorAll('system-distance'))) {
+            if (parseFloat(sy.textContent || '0') > 400) extremeDistances++;
+          }
+        } else if (tag === 'note') {
+          const rest = directChild(child, 'rest');
+          if (rest) {
+            const octEl = directChild(rest, 'display-octave');
+            if (octEl) {
+              const oct = Number.parseInt(octEl.textContent?.trim() ?? '', 10);
+              const hidden = child.getAttribute('print-object') === 'no';
+              if (Number.isFinite(oct) && (oct < 1 || oct > 7)) {
+                if (hidden) badHiddenRests++;
+                else badVisibleRests++;
+              }
+            }
+          }
+          if (!directChild(child, 'chord') && !directChild(child, 'grace')) {
+            tick +=
+              Number.parseInt(directChild(child, 'duration')?.textContent?.trim() ?? '0', 10) || 0;
+          }
+        } else if (tag === 'forward') {
+          tick +=
+            Number.parseInt(directChild(child, 'duration')?.textContent?.trim() ?? '0', 10) || 0;
+        } else if (tag === 'backup') {
+          tick = Math.max(
+            0,
+            tick -
+              (Number.parseInt(directChild(child, 'duration')?.textContent?.trim() ?? '0', 10) ||
+                0),
+          );
+        } else if (tag === 'direction') {
+          const staff = directChild(child, 'staff')?.textContent?.trim() || '1';
+          const dirChildren = Array.from(child.children ?? []);
+          const dirTypes = dirChildren.filter((el) => el.tagName === 'direction-type');
+          const hasSoundTempo = dirChildren.some(
+            (el) => el.tagName === 'sound' && el.hasAttribute('tempo'),
+          );
+          for (const dt of dirTypes) {
+            const items = Array.from(dt.children ?? []);
+            if (items.length && items.every((el) => el.tagName === 'words')) {
+              const combined = items
+                .map((el) => el.textContent ?? '')
+                .join('')
+                .trim();
+              if (combined === '.' || /[@#]{3,}/.test(combined)) strayWords++;
+            }
+            for (const el of items) {
+              if (el.tagName === 'words' || el.tagName === 'metronome') {
+                const ry = Math.abs(parseFloat(el.getAttribute('relative-y') ?? '0'));
+                const dy = Math.abs(parseFloat(el.getAttribute('default-y') ?? '0'));
+                const rx = Math.abs(parseFloat(el.getAttribute('relative-x') ?? '0'));
+                if (
+                  hasSoundTempo &&
+                  dirTypes.length === 1 &&
+                  items.length === 1 &&
+                  (ry >= 260 || dy >= 300 || (rx >= 400 && ry >= 100))
+                ) {
+                  offpageTempos++;
+                } else if (el.tagName === 'words' && dy >= 300) {
+                  extremeDistances++;
+                }
+                if (el.tagName === 'metronome') {
+                  barMetronomes++;
+                  const bpm = parseFloat(directChild(el, 'per-minute')?.textContent ?? '');
+                  if (Number.isFinite(bpm) && (bpm < 15 || bpm > 320)) extremeMetronomes++;
+                }
+              } else if (el.tagName === 'pedal') {
+                if (Math.abs(parseFloat(el.getAttribute('default-y') ?? '0')) >= 300)
+                  extremeDistances++;
+              } else if (el.tagName === 'wedge') {
+                const type = el.getAttribute('type')?.trim().toLowerCase();
+                const num = el.getAttribute('number')?.trim() || '1';
+                const key = `${staff}:${num}`;
+                if (type === 'crescendo' || type === 'diminuendo') {
+                  openWedges.add(key);
+                  const idx = strayStops.findIndex((s) => s.key === key && s.tick > tick);
+                  if (idx >= 0) {
+                    crossVoiceWedges++;
+                    strayStops.splice(idx, 1);
+                    openWedges.delete(key);
+                  }
+                } else if (type === 'stop') {
+                  if (openWedges.has(key)) openWedges.delete(key);
+                  else strayStops.push({ key, tick });
+                }
+              } else if (el.tagName === 'octave-shift') {
+                const type = el.getAttribute('type')?.trim().toLowerCase();
+                const num = el.getAttribute('number')?.trim() || '1';
+                if (!activeOctaveShifts.has(staff)) activeOctaveShifts.set(staff, new Map());
+                const staffMap = activeOctaveShifts.get(staff);
+                if (type === 'up' || type === 'down') {
+                  if (Math.abs(parseFloat(el.getAttribute('default-y') ?? '0')) >= 300)
+                    offpageOctaveShifts++;
+                  if ([...staffMap.values()].includes(type)) stackedOctaveShifts++;
+                  staffMap.set(num, type);
+                } else if (type === 'stop') {
+                  staffMap.delete(num);
+                }
+              }
+            }
+          }
+        }
+      }
+      if (barMetronomes >= 3) crowdedMetronomeBars++;
+    }
+    unclosedWedges += openWedges.size;
+    for (const staffMap of activeOctaveShifts.values()) unclosedOctaveShifts += staffMap.size;
+  }
+
+  if (badHiddenRests)
+    issues.push(`Hidden rests with out-of-range display-octave: ${badHiddenRests}`);
+  if (badVisibleRests)
+    issues.push(`Visible rests with out-of-range display-octave: ${badVisibleRests}`);
+  if (crossVoiceWedges) issues.push(`Cross-voice wedge stop before start: ${crossVoiceWedges}`);
+  if (unclosedWedges) issues.push(`Unclosed wedges at end of part: ${unclosedWedges}`);
+  if (offpageTempos) issues.push(`Off-page dragged tempo directions: ${offpageTempos}`);
+  if (extremeMetronomes)
+    issues.push(`Extreme machine metronome BPM (<15 or >320): ${extremeMetronomes}`);
+  if (crowdedMetronomeBars)
+    issues.push(`Measures with >=3 metronome marks: ${crowdedMetronomeBars}`);
+  if (stackedOctaveShifts)
+    issues.push(`Stacked duplicate octave-shift spanners: ${stackedOctaveShifts}`);
+  if (unclosedOctaveShifts) issues.push(`Unclosed octave-shift spanners: ${unclosedOctaveShifts}`);
+  if (offpageOctaveShifts)
+    issues.push(`Off-page octave-shift default-y (>=300): ${offpageOctaveShifts}`);
+  if (strayWords) issues.push(`Stray placeholder or debug words: ${strayWords}`);
+  if (extremeDistances)
+    issues.push(`Extreme staff/system/mark layout distances: ${extremeDistances}`);
+  return { issues };
+}
+
 async function load(path) {
   const bytes = await readFile(path);
   const score =
@@ -154,6 +328,7 @@ async function load(path) {
       seconds: Number(midi.duration.toFixed(2)),
       ornaments: score.ornaments?.length ?? 0,
       ornamentCheck: auditOrnaments(score, midi),
+      layoutCheck: auditLayout(score),
       pitchHash: sha(Uint8Array.from(events, (row) => row[0])),
       eventHash: sha(JSON.stringify(events)),
     },
@@ -205,6 +380,7 @@ async function check() {
         summary.ornamentCheck.issues.length
       )
         process.exitCode = 1;
+      if (values['strict-layout'] && summary.layoutCheck.issues.length) process.exitCode = 1;
       console.log(JSON.stringify(summary));
     } catch (error) {
       process.exitCode = 1;

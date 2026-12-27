@@ -1,24 +1,11 @@
 /**
- * Practice-Grade Real-Time Piano Score Alignment Engine (V1.1 — Practice-Resilient 3-Track HSMM).
+ * Practice-Grade Real-Time Piano Score Alignment Engine (V2.0 — Practice-Resilient 3-Track HSMM
+ * with Sustain-Pedal Decay Whitelist, Ornament/Rolled-Chord Tolerance, Rubato Musical Priors,
+ * Global Semitone-Shift Auto-Calibration, and Inverted-Index Shadow Retrieval).
  *
- * Unified O(E) causal inference engineered specifically for BOTH concert-speed playing AND
- * real-world home piano practice (slow unfamiliar reading, looping passages, single-hand drills,
- * wrong notes, hesitations, and written repeats):
- *   1. Calibrated Neural Bernoulli Observation Model (`obs.isNeural === true`, or Web MIDI)
- *      with DSP NMF fallback (`obs.isNeural !== true`).
- *   2. Viewport Gravity (`setLayout`):
- *      - Restricts retry & relocalization search to the currently visible Stand spread
- *        (`[first, second]`), immediate next-page entry, and written repeat targets (`:|`),
- *        eliminating off-page teleports while making in-page loop retries faster & cleaner.
- *   3. Explicit Null / Practice-Wait Rejection:
- *      - Wrong notes, hesitant chord tries, and off-score noodling softly hold & dim the
- *        current bar highlight rather than forcing probability mass onto a random bar.
- *   4. Parallel 3-Track Bayesian Hand Inference (`both` / `rh` / `lh`) + Multi-Bar Rest Bridges:
- *      - Tracks Both Hands, RH-only, and LH-only simultaneously from Note #1 with zero UI switches,
- *        switching within 2–4 notes and bridging multi-bar single-hand rests seamlessly.
- *   5. Unified Semi-Markov Duration Hazard with Choppy-Tempo Flexibility + Post-Pause Retry Prior:
- *      - Handles rolled chords and slow/rubato holds while letting unfamiliar choppy speedups
- *        and repeated-bar drills re-lock instantaneously.
+ * Unified sparse active-set O(|active|) causal inference engineered for BOTH concert-speed playing
+ * AND real-world home piano practice (slow unfamiliar reading, looping passages, single-hand drills,
+ * wrong notes, hesitations, ornaments, rolled chords, heavy damper pedal, and written repeats).
  */
 
 import { FOLLOW_HOP_SIZE, FOLLOW_SAMPLE_RATE } from './dspFrontend';
@@ -35,6 +22,7 @@ import type {
 } from './types';
 
 const MIN_MIDI = 21;
+const NUM_KEYS = 88;
 const NEG_INF = -1e30;
 const FRAME_DT_DEFAULT = FOLLOW_HOP_SIZE / FOLLOW_SAMPLE_RATE;
 /** Slight positive lead compensation (~22 ms) offsets causal window + buffer + display latency. */
@@ -43,6 +31,8 @@ const PIPELINE_LEAD_SEC = 0.022;
 const NEURAL_LEAD_SEC = 0.056;
 /** Max event gap bridged directly for single-hand rest spans (~6+ full bars of accompaniment). */
 const MAX_HAND_REST_BRIDGE = 96;
+/** Decay time constant (s) for rolled-chord / romantic hand-asynchrony onset envelope (~95 ms). */
+const ROLL_ONSET_TAU_SEC = 0.095;
 
 function logAddExp(a: number, b: number): number {
   if (a <= NEG_INF * 0.5) return b;
@@ -56,26 +46,46 @@ function logAddExp(a: number, b: number): number {
 }
 
 /**
- * Unified Semi-Markov duration exit log-prior applied across outgoing transitions.
- *   - Brief fast notes (expected <= 0.15s) exit freely on the next attack.
- *   - Long chords / bar-ending cadences (expected >= 0.6s) resist premature exit during rolled attacks.
- *   - Arbitrarily long holds (fermatas, trills, 0.3x slow practice) incur zero penalty.
- *   - When `allowChoppyBreakout` is true (crisp high-confidence neural match on the next event
- *     during non-cadential passage), softens the early-exit floor so students speeding up out of a
- *     slow bar are not trapped by stale slow tempo estimates.
+ * Unified Semi-Markov duration exit log-prior applied across outgoing transitions:
+ *   - Brief fast notes exit freely on the next attack.
+ *   - Long chords / bar-ending cadences / wide rolled chords resist premature exit during staggered attacks.
+ *   - Rubato `durationElasticity` widens the calm hold band at cadences/fermatas (> 1.0) and
+ *     softens early exit during compressed/rushed passages (< 1.0).
+ *   - Ornament clusters (`isOrnament`) allow flexible dwell & exit regardless of trill oscillation count.
  */
 function durationExitLogPrior(
   dwellSec: number,
   expectedSec: number,
   allowChoppyBreakout = false,
+  elasticity = 1.0,
+  isOrnament = false,
+  isArpeggio = false,
 ): number {
   const exp = Math.max(0.035, expectedSec);
+  if (isOrnament) {
+    const ratio = dwellSec / exp;
+    if (ratio >= 0.24) return 0.26;
+    return -Math.min(2.2, (0.24 - ratio) * 9.0);
+  }
+  if (isArpeggio && !allowChoppyBreakout && dwellSec < Math.min(exp * 0.36, 0.075)) {
+    const guard = Math.min(exp * 0.36, 0.075);
+    return -Math.min(5.5, (guard - dwellSec) * 32.0);
+  }
+  const el = elasticity > 0 ? elasticity : 1.0;
+  const earlyThresh = 0.36 * (el < 1.0 ? el : 1.0);
+  const upperBand = 2.4 * (el > 1.0 ? el : 1.0);
   const ratio = dwellSec / exp;
-  if (ratio >= 0.36) return ratio <= 2.4 ? 0.28 : 0.05;
-  const deficit = 0.36 - ratio;
+  if (ratio >= earlyThresh) return ratio <= upperBand ? 0.28 : 0.05;
+  const deficit = earlyThresh - ratio;
   const stiffness = Math.min(26.0, 2.0 + exp * 22.0);
   const cap = allowChoppyBreakout ? 2.4 : 10.0;
   return -Math.min(cap, deficit * stiffness);
+}
+
+interface PedalCsr {
+  offset: Int32Array;
+  keys: Uint8Array;
+  weights: Float32Array;
 }
 
 interface HandTrackState {
@@ -155,11 +165,18 @@ export class ScoreAlignmentEngine {
   private lhSeenEma = 0.55;
   private dualHandAttacks = 0;
 
-  // Precomputed single-hand skip links (backward & forward), repeat forward CSR, next-active-bar horizons & practice-retry anchors
+  // Precomputed single-hand skip links (gap>=2 bridges + immediate hand chains), hand durations,
+  // repeat forward CSR, next-active-bar horizons, practice-retry anchors & sustain-pedal CSR whitelists
   private prevRhEvent: Int32Array;
   private prevLhEvent: Int32Array;
   private nextRhEvent: Int32Array;
   private nextLhEvent: Int32Array;
+  private prevRhImmediate: Int32Array;
+  private prevLhImmediate: Int32Array;
+  private nextRhImmediate: Int32Array;
+  private nextLhImmediate: Int32Array;
+  private handDurRh: Float32Array;
+  private handDurLh: Float32Array;
   private repeatToOffset: Int32Array;
   private repeatToTargets: Int32Array;
   private nextRhBar: Int32Array;
@@ -167,6 +184,9 @@ export class ScoreAlignmentEngine {
   private rhOnlySilentMask: Uint8Array;
   private lhOnlySilentMask: Uint8Array;
   private retryAnchorMask: Uint8Array;
+  private pedalCsrBoth: PedalCsr;
+  private pedalCsrRh: PedalCsr;
+  private pedalCsrLh: PedalCsr;
   private barByTimeline: Map<number, CompiledBarSpan>;
   private barMeasureNumber: Int32Array;
   private maxTimelineIndex: number;
@@ -178,6 +198,34 @@ export class ScoreAlignmentEngine {
   private inVisiblePage: Uint8Array;
   private viewportEvents: Int32Array;
   private viewportCount = 0;
+
+  // Rolled-chord / romantic hand-asynchrony decaying onset envelope (zero-alloc)
+  private readonly recentOnset88 = new Float32Array(NUM_KEYS);
+
+  // Global semitone shift auto-calibration (`semiShift ∈ {-1, 0, +1}`) for -65c/+65c/A4=415Hz pianos
+  private semiShift: -1 | 0 | 1 = 0;
+  private shiftAccumNeg = -6.0;
+  private shiftAccumZero = 0.0;
+  private shiftAccumPos = -6.0;
+  private shiftVotesNeg = 0;
+  private shiftVotesZero = 0;
+  private shiftVotesPos = 0;
+  private lastShiftProbeTime = -10;
+  private readonly shiftedOnset88 = new Float32Array(NUM_KEYS);
+  private readonly shiftedFrame88 = new Float32Array(NUM_KEYS);
+  private readonly shiftedChroma12 = new Float32Array(12);
+  private readonly shiftedObsBuf: AcousticObservation = {
+    timeSec: 0,
+    onset88: new Float32Array(NUM_KEYS),
+    frame88: new Float32Array(NUM_KEYS),
+    chroma12: new Float32Array(12),
+    onsetStrength: 0,
+    rms: 0,
+    pianoActivity: 0,
+    tuningCents: 0,
+    isSilent: false,
+    isNeural: false,
+  };
 
   // Preallocated zero-allocation frame scratch buffers
   private readonly stepCtx: StepContext = {
@@ -206,7 +254,8 @@ export class ScoreAlignmentEngine {
   private fgForwardAdvanceStreak = 0;
   private fgMissAttackStreak = 0;
 
-  // Shared timing & pause state
+  // Shared timing, startup gate & pause state
+  private hasLockedFirstNote = false;
   private lastTimeSec = -1;
   private silentSec = 0;
   private prevOnsetStrength = 0;
@@ -223,6 +272,12 @@ export class ScoreAlignmentEngine {
     this.prevLhEvent = new Int32Array(this.E).fill(-1);
     this.nextRhEvent = new Int32Array(this.E).fill(-1);
     this.nextLhEvent = new Int32Array(this.E).fill(-1);
+    this.prevRhImmediate = new Int32Array(this.E).fill(-1);
+    this.prevLhImmediate = new Int32Array(this.E).fill(-1);
+    this.nextRhImmediate = new Int32Array(this.E).fill(-1);
+    this.nextLhImmediate = new Int32Array(this.E).fill(-1);
+    this.handDurRh = new Float32Array(this.E);
+    this.handDurLh = new Float32Array(this.E);
     this.repeatToOffset = new Int32Array(this.E + 1);
     this.repeatToTargets = new Int32Array(0);
     this.nextRhBar = new Int32Array(this.E).fill(-1);
@@ -236,6 +291,10 @@ export class ScoreAlignmentEngine {
     for (let e = 0; e < this.E; e++) this.viewportEvents[e] = e;
     this.viewportCount = this.E;
     this.barByTimeline = new Map<number, CompiledBarSpan>();
+
+    this.shiftedObsBuf.onset88 = this.shiftedOnset88;
+    this.shiftedObsBuf.frame88 = this.shiftedFrame88;
+    this.shiftedObsBuf.chroma12 = this.shiftedChroma12;
 
     let maxTl = 0;
     for (const b of score.bars) {
@@ -261,6 +320,9 @@ export class ScoreAlignmentEngine {
     this.buildHandLinks();
     this.buildRepeatAdjacency();
     this.buildRetryAnchors();
+    this.pedalCsrBoth = this.buildPedalWhitelist('both');
+    this.pedalCsrRh = this.buildPedalWhitelist('rh');
+    this.pedalCsrLh = this.buildPedalWhitelist('lh');
     this.shadowRetriever = new ShadowPhraseRetriever(
       this.score,
       this.prevRhEvent,
@@ -335,6 +397,16 @@ export class ScoreAlignmentEngine {
     };
   }
 
+  /** Diagnostic accessor for current locked integer semitone shift (`-1`, `0`, or `+1`). */
+  getSemiShift(): -1 | 0 | 1 {
+    return this.semiShift;
+  }
+
+  /** Diagnostic accessor for the latest shadow retriever evaluated cell count. */
+  getLastShadowEvaluatedCells(): number {
+    return this.shadowRetriever.getLastStepEvaluatedCells();
+  }
+
   private allTracks(): HandTrackState[] {
     return this.allTracksList;
   }
@@ -366,26 +438,45 @@ export class ScoreAlignmentEngine {
   }
 
   private buildHandLinks(): void {
+    const events = this.score.events;
     let lastRh = -1;
     let lastLh = -1;
     for (let e = 0; e < this.E; e++) {
-      const ev = this.score.events[e];
+      const ev = events[e];
       const hasRh = ev.rhOnsetPitches.length > 0;
       const hasLh = ev.lhOnsetPitches.length > 0;
       this.rhOnlySilentMask[e] = hasRh ? 0 : 1;
       this.lhOnlySilentMask[e] = hasLh ? 0 : 1;
+      this.handDurRh[e] = ev.duration;
+      this.handDurLh[e] = ev.duration;
 
       if (hasRh) {
-        if (lastRh >= 0 && e - lastRh >= 2 && e - lastRh <= MAX_HAND_REST_BRIDGE) {
-          this.prevRhEvent[e] = lastRh;
-          this.nextRhEvent[lastRh] = e;
+        if (lastRh >= 0) {
+          this.prevRhImmediate[e] = lastRh;
+          this.nextRhImmediate[lastRh] = e;
+          this.handDurRh[lastRh] = Math.max(
+            events[lastRh].duration,
+            Math.min(6.0, ev.scoreTime - events[lastRh].scoreTime),
+          );
+          if (e - lastRh >= 2 && e - lastRh <= MAX_HAND_REST_BRIDGE) {
+            this.prevRhEvent[e] = lastRh;
+            this.nextRhEvent[lastRh] = e;
+          }
         }
         lastRh = e;
       }
       if (hasLh) {
-        if (lastLh >= 0 && e - lastLh >= 2 && e - lastLh <= MAX_HAND_REST_BRIDGE) {
-          this.prevLhEvent[e] = lastLh;
-          this.nextLhEvent[lastLh] = e;
+        if (lastLh >= 0) {
+          this.prevLhImmediate[e] = lastLh;
+          this.nextLhImmediate[lastLh] = e;
+          this.handDurLh[lastLh] = Math.max(
+            events[lastLh].duration,
+            Math.min(6.0, ev.scoreTime - events[lastLh].scoreTime),
+          );
+          if (e - lastLh >= 2 && e - lastLh <= MAX_HAND_REST_BRIDGE) {
+            this.prevLhEvent[e] = lastLh;
+            this.nextLhEvent[lastLh] = e;
+          }
         }
         lastLh = e;
       }
@@ -398,10 +489,96 @@ export class ScoreAlignmentEngine {
     for (let e = this.E - 1; e >= 0; e--) {
       this.nextRhBar[e] = nextRhTl;
       this.nextLhBar[e] = nextLhTl;
-      const ev = this.score.events[e];
+      const ev = events[e];
       if (ev.rhOnsetPitches.length > 0) nextRhTl = ev.timelineIndex;
       if (ev.lhOnsetPitches.length > 0) nextLhTl = ev.timelineIndex;
     }
+  }
+
+  /**
+   * Precompute per-event Sustain-Pedal Decay Whitelist (compact CSR):
+   * Tracks pitches sounded in recently passed score events (within `pedalWindowSec` prior to `e`,
+   * weighted by exponential recency decay) so lingering damper-pedal resonance in Romantic &
+   * Impressionist passages (Debussy, Chopin, Satie) is excluded from `unexplainedFr` sustain
+   * penalties while keeping fresh onset (`unexplainedOn`) penalties razor-sharp!
+   */
+  private buildPedalWhitelist(mode: HandPracticeMode): PedalCsr {
+    const E = this.E;
+    const offset = new Int32Array(E + 1);
+    if (E === 0 || (mode !== 'both' && !this.score.hasTwoHands)) {
+      return { offset, keys: new Uint8Array(0), weights: new Float32Array(0) };
+    }
+    const era = this.score.era;
+    // Scale pedal decay window primarily by musical texture (`medianIoi`) modulated by era,
+    // so slow reverberant pieces (Satie, Nocturnes) forgive 2s resonance while dry fast
+    // toccatas (Ravel Alborada, Bach) keep sustain discrimination razor-sharp!
+    const ioiMult =
+      era === 'baroque'
+        ? 0.9
+        : era === 'classical'
+          ? 1.25
+          : era === 'impressionist' || era === 'romantic'
+            ? 2.05
+            : 1.85;
+    const minWin = era === 'baroque' ? 0.45 : 0.65;
+    const pedalWindowSec = Math.min(2.25, Math.max(minWin, this.score.medianIoi * ioiMult));
+    const pedalTau = pedalWindowSec * 0.72;
+    const events = this.score.events;
+
+    const allKeys: number[] = [];
+    const allWeights: number[] = [];
+    const activeMark = new Uint8Array(NUM_KEYS);
+    const recentW = new Float32Array(NUM_KEYS);
+    const touched: number[] = [];
+
+    for (let e = 0; e < E; e++) {
+      const ev = events[e];
+      const curAct =
+        mode === 'rh' ? ev.rhActivePitches : mode === 'lh' ? ev.lhActivePitches : ev.activePitches;
+      for (let i = 0; i < curAct.length; i++) {
+        const k = curAct[i] - MIN_MIDI;
+        if (k >= 0 && k < NUM_KEYS) activeMark[k] = 1;
+      }
+
+      const tNow = ev.scoreTime;
+      touched.length = 0;
+      for (let p = e - 1; p >= 0 && p >= e - 10; p--) {
+        const prev = events[p];
+        const lag = tNow - prev.scoreTime;
+        if (lag < 0 || lag > pedalWindowSec) break;
+        const decay = Math.min(0.9, Math.max(0.18, Math.exp(-lag / pedalTau)));
+        const prevAct =
+          mode === 'rh'
+            ? prev.rhActivePitches
+            : mode === 'lh'
+              ? prev.lhActivePitches
+              : prev.activePitches;
+        for (let i = 0; i < prevAct.length; i++) {
+          const k = prevAct[i] - MIN_MIDI;
+          if (k < 0 || k >= NUM_KEYS || activeMark[k] === 1) continue;
+          if (recentW[k] === 0) touched.push(k);
+          if (decay > recentW[k]) recentW[k] = decay;
+        }
+      }
+
+      for (let i = 0; i < touched.length; i++) {
+        const k = touched[i];
+        allKeys.push(k);
+        allWeights.push(recentW[k]);
+        recentW[k] = 0;
+      }
+      for (let i = 0; i < curAct.length; i++) {
+        const k = curAct[i] - MIN_MIDI;
+        if (k >= 0 && k < NUM_KEYS) activeMark[k] = 0;
+      }
+      offset[e + 1] = allKeys.length;
+    }
+
+    return {
+      offset,
+      keys: new Uint8Array(allKeys),
+      weights: new Float32Array(allWeights),
+    };
   }
 
   private buildRepeatAdjacency(): void {
@@ -599,6 +776,16 @@ export class ScoreAlignmentEngine {
     this.rhSeenEma = 0.55;
     this.lhSeenEma = 0.55;
     this.dualHandAttacks = 0;
+    this.recentOnset88.fill(0);
+    this.semiShift = 0;
+    this.shiftAccumNeg = -6.0;
+    this.shiftAccumZero = 0.0;
+    this.shiftAccumPos = -6.0;
+    this.shiftVotesNeg = 0;
+    this.shiftVotesZero = 0;
+    this.shiftVotesPos = 0;
+    this.lastShiftProbeTime = -10;
+    this.hasLockedFirstNote = false;
     this.lastTimeSec = -1;
     this.silentSec = 0;
     this.prevOnsetStrength = 0;
@@ -630,12 +817,13 @@ export class ScoreAlignmentEngine {
       tr.displayedTimeline = bar.timelineIndex;
       tr.confidence = 0.5;
     }
-    // Keep hand bias mild on manual reanchor so user can immediately switch hands cleanly
     this.handLogPost = { both: 0, rh: -1.2, lh: -1.2 };
     this.rhSeenEma = 0.55;
     this.lhSeenEma = 0.55;
     this.dualHandAttacks = 0;
     this.activeHand = this.handMode === 'both' ? 'both' : this.handMode;
+    this.recentOnset88.fill(0);
+    this.hasLockedFirstNote = false;
     this.prevOnsetStrength = 0;
     this.lastAttackTimeSec = -10;
     this.started = false;
@@ -717,7 +905,6 @@ export class ScoreAlignmentEngine {
           buf[j + 1] = val;
         }
         const med = buf[len >> 1];
-        // Faster upward adaptation when student speeds up out of a slow bar
         const blend = med > track.tempoRatio * 1.15 ? 0.34 : 0.22;
         track.tempoRatio = track.tempoRatio * (1 - blend) + med * blend;
       }
@@ -727,6 +914,205 @@ export class ScoreAlignmentEngine {
       track.lastAnchorEvent = newEvent;
       track.lastAnchorTime = nowSec;
     }
+  }
+
+  /**
+   * Build a zero-allocation shifted view of `obs` when global `semiShift ∈ {-1, +1}` is active
+   * (e.g., A4=415Hz Baroque piano `-100c` -> `semiShift = -1`, or extreme `-65c`/`+65c` detuning).
+   */
+  private applySemiShift(obs: AcousticObservation): AcousticObservation {
+    const sh = this.semiShift;
+    if (sh === 0) return obs;
+    const dstOn = this.shiftedOnset88;
+    const dstFr = this.shiftedFrame88;
+    const dstCh = this.shiftedChroma12;
+    const srcOn = obs.onset88;
+    const srcFr = obs.frame88;
+    const srcCh = obs.chroma12;
+    dstOn.fill(0);
+    dstFr.fill(0);
+    for (let k = 0; k < NUM_KEYS; k++) {
+      const sk = k + sh;
+      if (sk >= 0 && sk < NUM_KEYS) {
+        dstOn[k] = srcOn[sk];
+        dstFr[k] = srcFr[sk];
+      }
+    }
+    for (let c = 0; c < 12; c++) {
+      dstCh[c] = srcCh[(c + sh + 12) % 12];
+    }
+    const out = this.shiftedObsBuf;
+    out.timeSec = obs.timeSec;
+    out.onsetStrength = obs.onsetStrength;
+    out.rms = obs.rms;
+    out.pianoActivity = obs.pianoActivity;
+    out.tuningCents = obs.tuningCents;
+    out.isSilent = obs.isSilent;
+    out.isNeural = obs.isNeural;
+    return out;
+  }
+
+  /** Fast local attack score probe at candidate semitone shift `sh ∈ {-1, 0, +1}`. */
+  private evalLocalShiftAttack(
+    obs: AcousticObservation,
+    startEv: number,
+    sh: -1 | 0 | 1,
+    isNeural: boolean,
+    distressed: boolean,
+  ): number {
+    const lo = Math.max(0, startEv - 1);
+    const span = distressed ? (isNeural ? 14 : 8) : this.hasLockedFirstNote ? 4 : isNeural ? 8 : 5;
+    const hi = Math.min(this.E - 1, startEv + span);
+    const events = this.score.events;
+    const onset88 = obs.onset88;
+    const frame88 = obs.frame88;
+    const chroma12 = obs.chroma12;
+    let best = -3.0;
+    for (let e = lo; e <= hi; e++) {
+      const ev = events[e];
+      const on = ev.onsetPitches;
+      const nOn = on.length;
+      if (nOn === 0) continue;
+      if (isNeural) {
+        let hitSum = 0;
+        for (let i = 0; i < nOn; i++) {
+          const k = on[i] - MIN_MIDI + sh;
+          if (k < 0 || k >= NUM_KEYS) continue;
+          const ov = onset88[k];
+          const fv = 0.35 * frame88[k];
+          hitSum += ov >= fv ? ov : fv;
+        }
+        const hit = hitSum / nOn;
+        const sc = 4.4 * hit - 1.1;
+        if (sc > best) best = sc;
+      } else {
+        // DSP L2-normalized onset88/frame88 scaling + octave harmonic support + rotated chroma
+        let presSum = 0;
+        let frPresSum = 0;
+        for (let i = 0; i < nOn; i++) {
+          const k = on[i] - MIN_MIDI + sh;
+          if (k < 0 || k >= NUM_KEYS) continue;
+          let ov = onset88[k];
+          let fv = frame88[k];
+          if (k < 24 && k + 12 < NUM_KEYS) {
+            if (0.72 * onset88[k + 12] > ov) ov = 0.72 * onset88[k + 12];
+            if (0.72 * frame88[k + 12] > fv) fv = 0.72 * frame88[k + 12];
+          } else if (k >= 60 && k - 12 >= 0) {
+            if (0.52 * onset88[k - 12] > ov) ov = 0.52 * onset88[k - 12];
+            if (0.52 * frame88[k - 12] > fv) fv = 0.52 * frame88[k - 12];
+          }
+          const op = ov * 3.0;
+          const fp = fv * 3.0;
+          presSum += op < 1.0 ? op : 1.0;
+          frPresSum += fp < 1.0 ? fp : 1.0;
+        }
+        let chromaDot = 0;
+        const ch = ev.chromaBoth;
+        for (let c = 0; c < 12; c++) {
+          chromaDot += ch[c] * chroma12[(c + sh + 12) % 12];
+        }
+        const sc = 2.6 * (presSum / nOn) + 1.1 * (frPresSum / nOn) + 0.75 * chromaDot - 1.25;
+        if (sc > best) best = sc;
+      }
+    }
+    return best;
+  }
+
+  /**
+   * Probe `semiShift ∈ {-1, 0, +1}` conservatively during startup or sustained distress so
+   * extreme detuning (`-65c`, `+65c`, `-100c` A4=415Hz Baroque) locks cleanly on both neural & DSP.
+   */
+  private probeSemiShift(obs: AcousticObservation, isNeural: boolean): boolean {
+    const minProbeGap = isNeural ? 0.065 : 0.032;
+    if (obs.timeSec - this.lastShiftProbeTime < minProbeGap) return false;
+    const cur = this.activeTrack();
+    const shouldProbe =
+      this.semiShift === 0
+        ? !this.hasLockedFirstNote ||
+          (this.activeSec < 7.0 && this.fgForwardAdvanceStreak < 4) ||
+          cur.mismatchScore >= 0.3
+        : cur.mismatchScore >= 0.35;
+    if (!shouldProbe) return false;
+    this.lastShiftProbeTime = obs.timeSec;
+
+    const anchorEv = cur.currentEvent;
+    const distressed = cur.mismatchScore >= 0.3;
+    const sNeg = this.evalLocalShiftAttack(obs, anchorEv, -1, isNeural, distressed);
+    const sZero = this.evalLocalShiftAttack(obs, anchorEv, 0, isNeural, distressed);
+    const sPos = this.evalLocalShiftAttack(obs, anchorEv, 1, isNeural, distressed);
+
+    const strongMin = isNeural ? 0.95 : 1.15;
+    const marginMin = isNeural ? 1.15 : 0.55;
+    const oppMarginMin = isNeural ? 0.45 : 0.4;
+
+    this.shiftAccumNeg = this.shiftAccumNeg * 0.88 + sNeg;
+    this.shiftAccumZero = this.shiftAccumZero * 0.88 + sZero;
+    this.shiftAccumPos = this.shiftAccumPos * 0.88 + sPos;
+
+    if (sNeg >= strongMin && sNeg >= sZero + marginMin && sNeg >= sPos + oppMarginMin) {
+      this.shiftVotesNeg++;
+      this.shiftVotesZero = Math.max(0, this.shiftVotesZero - 1);
+      this.shiftVotesPos = Math.max(0, this.shiftVotesPos - 1);
+    } else if (sPos >= strongMin && sPos >= sZero + marginMin && sPos >= sNeg + oppMarginMin) {
+      this.shiftVotesPos++;
+      this.shiftVotesZero = Math.max(0, this.shiftVotesZero - 1);
+      this.shiftVotesNeg = Math.max(0, this.shiftVotesNeg - 1);
+    } else if (sZero >= strongMin && sZero >= sNeg + 0.5 && sZero >= sPos + 0.5) {
+      this.shiftVotesZero++;
+      this.shiftVotesNeg = Math.max(0, this.shiftVotesNeg - 1);
+      this.shiftVotesPos = Math.max(0, this.shiftVotesPos - 1);
+    }
+
+    let nextShift: -1 | 0 | 1 = this.semiShift;
+    const minVotes = isNeural ? 3 : 5;
+    const accumMargin = isNeural ? 4.0 : 2.8;
+    if (
+      this.semiShift !== -1 &&
+      this.shiftVotesNeg >= minVotes &&
+      this.shiftAccumNeg > this.shiftAccumZero + accumMargin &&
+      this.shiftAccumNeg > this.shiftAccumPos + accumMargin
+    ) {
+      nextShift = -1;
+    } else if (
+      this.semiShift !== 1 &&
+      this.shiftVotesPos >= minVotes &&
+      this.shiftAccumPos > this.shiftAccumZero + accumMargin &&
+      this.shiftAccumPos > this.shiftAccumNeg + accumMargin
+    ) {
+      nextShift = 1;
+    } else if (
+      this.semiShift !== 0 &&
+      this.shiftVotesZero >= 5 &&
+      this.shiftAccumZero >
+        (this.semiShift === -1 ? this.shiftAccumNeg : this.shiftAccumPos) + accumMargin
+    ) {
+      nextShift = 0;
+    }
+
+    if (nextShift !== this.semiShift) {
+      this.semiShift = nextShift;
+      const keepBar = this.barByTimeline.get(cur.displayedTimeline);
+      const restartEv = keepBar ? keepBar.firstEventIndex : cur.currentEvent;
+      for (const tr of this.allTracks()) {
+        this.resetTrackAt(tr, restartEv, true);
+        if (keepBar) tr.displayedTimeline = keepBar.timelineIndex;
+        // Spread startup prior across first few bars so if pianist already progressed 1–2 bars
+        // while probing semitone shift, we lock immediately onto their live bar!
+        const spreadHi = Math.min(this.E - 1, restartEv + 18);
+        for (let se = restartEv + 2; se <= spreadHi; se++) {
+          tr.logA[se] = -3.4;
+          tr.activeEvents[tr.activeCount++] = se;
+        }
+        this.normalizeTrack(tr);
+        tr.postPauseSec = 1.6;
+      }
+      this.recentOnset88.fill(0);
+      this.shadowRetriever.reset();
+      this.fgForwardAdvanceStreak = 0;
+      this.fgMissAttackStreak = 0;
+      return true;
+    }
+    return false;
   }
 
   /** Lazily compute and cache both `emitACache[e]` and `emitSCache[e]` for the current frame. */
@@ -775,6 +1161,8 @@ export class ScoreAlignmentEngine {
     const onset = useRh ? ev.rhOnsetPitches : useLh ? ev.lhOnsetPitches : ev.onsetPitches;
     const active = useRh ? ev.rhActivePitches : useLh ? ev.lhActivePitches : ev.activePitches;
     const chroma = useRh ? ev.chromaRh : useLh ? ev.chromaLh : ev.chromaBoth;
+    const onsetWeights = useRh ? ev.rhPitchWeights : useLh ? ev.lhPitchWeights : ev.pitchWeights;
+    const ornPitches = ev.ornamentPitches;
     const { onset88, frame88, chroma12 } = obs;
     const { isNeural, hasAttackPeak, totalExtraOnset } = ctx;
 
@@ -802,9 +1190,16 @@ export class ScoreAlignmentEngine {
               if (o > 0.25) exOn += o - 0.25;
               if (f > 0.38) exFr += f - 0.38;
             }
+            const pedalCsr = useRh ? this.pedalCsrRh : useLh ? this.pedalCsrLh : this.pedalCsrBoth;
+            const pStart = pedalCsr.offset[e];
+            const pEnd = pedalCsr.offset[e + 1];
+            for (let p = pStart; p < pEnd; p++) {
+              const f = frame88[pedalCsr.keys[p]];
+              if (f > 0.38) exFr += (f - 0.38) * pedalCsr.weights[p];
+            }
             const frHit = frSum / active.length;
             const unOn = Math.min(2.2, Math.max(0, totalExtraOnset - exOn));
-            const unFr = Math.min(2.2, Math.max(0, ctx.totalExtraFrame - exFr));
+            const unFr = Math.min(2.8, Math.max(0, ctx.totalExtraFrame - exFr));
             emitS = Math.max(-3.0, Math.min(2.8, 2.1 * frHit - 1.8 * unOn - 0.5 * unFr - 0.85));
           }
         }
@@ -813,28 +1208,105 @@ export class ScoreAlignmentEngine {
         for (let i = 0; i < 12; i++) chromaDot += chroma[i] * chroma12[i];
 
         const nOn = onset.length;
+        const hasWeights = onsetWeights !== undefined && onsetWeights.length === nOn;
+        const rollSpan = ev.rolledSpanSec ?? 0;
+        let rollGain = 0;
+        if (hasAttackPeak && nOn >= 2 && (ev.isArpeggio || rollSpan >= 0.1)) {
+          // Only blend decaying `recentOnset88` when at least one pitch of THIS chord has a fresh
+          // attack right now — captures 50-160ms rolled/staggered attacks without premature jumps!
+          let hasFreshChordOnset = false;
+          for (let i = 0; i < nOn; i++) {
+            if (onset88[onset[i] - MIN_MIDI] >= 0.28) {
+              hasFreshChordOnset = true;
+              break;
+            }
+          }
+          if (hasFreshChordOnset) {
+            rollGain = ev.isArpeggio ? 0.88 : 0.72;
+          }
+        }
+        const recentOn = this.recentOnset88;
+
+        let bestOrnOn = 0;
+        if (ornPitches && ornPitches.length > 0) {
+          for (let i = 0; i < ornPitches.length; i++) {
+            const k = ornPitches[i] - MIN_MIDI;
+            if (k < 0 || k >= NUM_KEYS) continue;
+            const ov = onset88[k];
+            const fv = 0.45 * frame88[k];
+            const v = ov >= fv ? ov : fv;
+            if (v > bestOrnOn) bestOrnOn = v;
+          }
+        }
+
         let onHitSum = 0;
+        let onWeightSum = 0;
         for (let i = 0; i < nOn; i++) {
           const k = onset[i] - MIN_MIDI;
-          const ov = onset88[k];
+          let ov = onset88[k];
+          if (rollGain > 0) {
+            const rv = rollGain * recentOn[k];
+            if (rv > ov) ov = rv;
+          }
           const fv = 0.35 * frame88[k];
-          onHitSum += ov >= fv ? ov : fv;
+          let hit = ov >= fv ? ov : fv;
+          if (bestOrnOn > 0 && ornPitches!.includes(onset[i])) {
+            const ornLift = 0.85 * bestOrnOn;
+            if (ornLift > hit) hit = ornLift;
+          }
+          if (hasWeights) {
+            const w = onsetWeights![i];
+            onHitSum += hit * w;
+            onWeightSum += w;
+          } else {
+            onHitSum += hit;
+          }
         }
-        const onHit = onHitSum / (nOn > 1 ? nOn : 1);
+        const onHit = hasWeights
+          ? onHitSum / (onWeightSum > 1e-6 ? onWeightSum : 1)
+          : onHitSum / (nOn > 1 ? nOn : 1);
 
         const nAct = active.length;
+        const weightActiveVoices = nAct >= 3 && ev.pitchWeights !== undefined;
         let frHitSum = 0;
+        let frWeightSum = 0;
         let explainedOn = 0;
         let explainedFr = 0;
+        const actTop = nAct > 0 ? active[nAct - 1] : -1;
+        const actBot = nAct > 0 ? active[0] : -1;
         for (let i = 0; i < nAct; i++) {
-          const k = active[i] - MIN_MIDI;
+          const p = active[i];
+          const k = p - MIN_MIDI;
           const o = onset88[k];
           const f = frame88[k];
-          frHitSum += f;
+          if (weightActiveVoices) {
+            const w = p === actTop ? 1.28 : p === actBot && p <= 56 ? 1.22 : 0.78;
+            frHitSum += f * w;
+            frWeightSum += w;
+          } else {
+            frHitSum += f;
+          }
           if (o > 0.25) explainedOn += o - 0.25;
           if (includeSustain && f > 0.38) explainedFr += f - 0.38;
         }
-        const frHit = frHitSum / (nAct > 1 ? nAct : 1);
+
+        // Ornament auxiliary pitches (trill/turn/mordent/tremolo) are exempt from wrong-note penalties
+        if (ornPitches && ornPitches.length > 0) {
+          for (let i = 0; i < ornPitches.length; i++) {
+            const op = ornPitches[i];
+            if (active.includes(op)) continue;
+            const k = op - MIN_MIDI;
+            if (k < 0 || k >= NUM_KEYS) continue;
+            const o = onset88[k];
+            const f = frame88[k];
+            if (o > 0.25) explainedOn += o - 0.25;
+            if (includeSustain && f > 0.38) explainedFr += f - 0.38;
+          }
+        }
+
+        const frHit = weightActiveVoices
+          ? frHitSum / (frWeightSum > 1e-6 ? frWeightSum : 1)
+          : frHitSum / (nAct > 1 ? nAct : 1);
         const unexplainedOn = Math.min(2.2, Math.max(0, totalExtraOnset - explainedOn));
 
         emitA = hasAttackPeak
@@ -854,7 +1326,17 @@ export class ScoreAlignmentEngine {
             );
 
         if (includeSustain) {
-          const unexplainedFr = Math.min(2.2, Math.max(0, ctx.totalExtraFrame - explainedFr));
+          // Sustain-Pedal Decay Whitelist: forgive lingering resonance from recently passed events
+          // in `unexplainedFr` ONLY (never `unexplainedOn`, so wrong attacks stay penalized!).
+          const pedalCsr = useRh ? this.pedalCsrRh : useLh ? this.pedalCsrLh : this.pedalCsrBoth;
+          const pStart = pedalCsr.offset[e];
+          const pEnd = pedalCsr.offset[e + 1];
+          for (let p = pStart; p < pEnd; p++) {
+            const f = frame88[pedalCsr.keys[p]];
+            if (f > 0.38) explainedFr += (f - 0.38) * pedalCsr.weights[p];
+          }
+          const frCap = this.score.medianIoi >= 0.6 ? 3.5 : 2.2;
+          const unexplainedFr = Math.min(frCap, Math.max(0, ctx.totalExtraFrame - explainedFr));
           emitS = Math.max(
             -3.0,
             Math.min(
@@ -879,9 +1361,16 @@ export class ScoreAlignmentEngine {
         let onsetPresence = 0;
         let frameOnSum = 0;
         let frameOnPresence = 0;
+        const rollGainDsp = ev.isArpeggio || (ev.rolledSpanSec ?? 0) >= 0.1 ? 0.72 : 0;
+        const recentOn = this.recentOnset88;
+
         for (let i = 0; i < nOn; i++) {
           const k = onset[i] - MIN_MIDI;
           let oVal = onset88[k];
+          if (rollGainDsp > 0) {
+            const rv = rollGainDsp * recentOn[k];
+            if (rv > oVal) oVal = rv;
+          }
           let fVal = frame88[k];
           if (k < 24) {
             const o12 = 0.72 * onset88[k + 12];
@@ -940,6 +1429,15 @@ export class ScoreAlignmentEngine {
             const fp = fVal * 2.8;
             actFramePresence += fp < 1.0 ? fp : 1.0;
             actOnsetSum += onset88[k];
+          }
+          if (ornPitches && ornPitches.length > 0) {
+            for (let i = 0; i < ornPitches.length; i++) {
+              const op = ornPitches[i];
+              if (!active.includes(op)) {
+                const k = op - MIN_MIDI;
+                if (k >= 0 && k < NUM_KEYS) actOnsetSum += onset88[k];
+              }
+            }
           }
           const nActDen = nAct > 1 ? nAct : 1;
           const invNAct = 1 / nActDen;
@@ -1023,14 +1521,28 @@ export class ScoreAlignmentEngine {
     return bestLocalEmit;
   }
 
-  /** Populate all missing `emitACache` entries (attack-only, skipping `emitSCache`) for shadow retrieval. */
+  /**
+   * Populate missing `emitACache` entries (attack-only, skipping `emitSCache`) for shadow retrieval.
+   * When `candidates` is supplied by the inverted index, ONLY those events are evaluated!
+   */
   private populateTrackAttackEmissions(
     track: HandTrackState,
     obs: AcousticObservation,
     ctx: StepContext,
+    candidates?: Int32Array | null,
+    candCount = 0,
   ): void {
     const attackStamp = track.emitFrameStamp - 1;
     const emitStamp = track.emitStamp;
+    if (candidates) {
+      for (let i = 0; i < candCount; i++) {
+        const e = candidates[i];
+        if (emitStamp[e] < attackStamp) {
+          this.ensureAttackEmission(track, e, obs, ctx);
+        }
+      }
+      return;
+    }
     for (let e = 0; e < this.E; e++) {
       if (emitStamp[e] < attackStamp) {
         this.ensureAttackEmission(track, e, obs, ctx);
@@ -1075,8 +1587,6 @@ export class ScoreAlignmentEngine {
     const curSectionStart = curBarSpan?.sectionStartBarIndex ?? 0;
 
     // Practice-responsive in-viewport retry cone:
-    // After a pause >= 0.40s OR sustained mismatch, make retrying the current bar start or
-    // recent 4–8 bars inside the visible spread competitive against blindly advancing on wrong notes.
     const postPauseMismatch = track.postPauseSec > 0 && bestLocalEmit < 0.72;
     const postPauseSoft = track.postPauseSec > 0 && bestLocalEmit < 1.35;
     const localRetryOpen = this.activeSec >= 0.5 && (postPauseSoft || track.mismatchScore >= 0.24);
@@ -1094,7 +1604,9 @@ export class ScoreAlignmentEngine {
     const globalJumpBarStart = jumpGateOpen ? globalMax - baseJumpPenalty : NEG_INF;
     const globalJumpOther = jumpGateOpen ? globalMax - (baseJumpPenalty + 4.0) : NEG_INF;
 
-    // Corridor pruning: keep visible neighborhood, repeat targets, AND single-hand next-active bar
+    // Corridor pruning: keep visible neighborhood, currentEvent neighborhood (prevents
+    // beam-decaying a freshly relocalized bar while displayedTimeline catches up!), repeat
+    // targets, AND single-hand next-active bar!
     const pruneDistant = !jumpGateOpen && !localRetryOpen && track.mismatchScore < 0.22;
     const dispBarForCorridor = this.barByTimeline.get(track.displayedTimeline);
     const dispRepeatBack = dispBarForCorridor?.repeatBackToBarIndex ?? -1;
@@ -1126,7 +1638,9 @@ export class ScoreAlignmentEngine {
     const activeCutoff = globalMax - 32;
     const allowInject = (localRetryOpen || jumpGateOpen) && hasAttackPeak;
     const useHandLinks = this.score.hasTwoHands && effMode !== 'both';
-    const nextHandArr = effMode === 'rh' ? this.nextRhEvent : this.nextLhEvent;
+    const nextHandImm = effMode === 'rh' ? this.nextRhImmediate : this.nextLhImmediate;
+    const prevHandImm = effMode === 'rh' ? this.prevRhImmediate : this.prevLhImmediate;
+    const handDurArr = effMode === 'rh' ? this.handDurRh : effMode === 'lh' ? this.handDurLh : null;
 
     // Build exact deduplicated reachable candidate frontier into `track.nextActiveEvents`
     const candEvents = track.nextActiveEvents;
@@ -1142,48 +1656,37 @@ export class ScoreAlignmentEngine {
     const repOff = this.repeatToOffset;
     const repTgt = this.repeatToTargets;
 
+    const addCand = (idx: number) => {
+      if (idx >= 0 && idx < E && candStamp[idx] !== cStamp) {
+        candStamp[idx] = cStamp;
+        candEvents[candCount++] = idx;
+      }
+    };
+
     for (let i = 0; i < prevActiveCount; i++) {
       const s = prevActive[i];
       const rStart = repOff[s];
       const rEnd = repOff[s + 1];
       for (let r = rStart; r < rEnd; r++) {
-        const t = repTgt[r];
-        if (candStamp[t] !== cStamp) {
-          candStamp[t] = cStamp;
-          candEvents[candCount++] = t;
-        }
+        addCand(repTgt[r]);
       }
       if (logA[s] >= activeCutoff || logS[s] >= activeCutoff) {
-        if (candStamp[s] !== cStamp) {
-          candStamp[s] = cStamp;
-          candEvents[candCount++] = s;
-        }
-        const s1 = s + 1;
-        if (s1 < E && candStamp[s1] !== cStamp) {
-          candStamp[s1] = cStamp;
-          candEvents[candCount++] = s1;
-        }
-        const s2 = s + 2;
-        if (s2 < E && candStamp[s2] !== cStamp) {
-          candStamp[s2] = cStamp;
-          candEvents[candCount++] = s2;
-        }
-        const s3 = s + 3;
-        if (s3 < E && candStamp[s3] !== cStamp) {
-          candStamp[s3] = cStamp;
-          candEvents[candCount++] = s3;
+        addCand(s);
+        addCand(s + 1);
+        addCand(s + 2);
+        addCand(s + 3);
+        // Allow skipping extra trill oscillations when exiting an ornament cluster
+        if (events[s].ornamentPitches && events[s].ornamentPitches!.length > 0) {
+          addCand(s + 4);
+          addCand(s + 5);
         }
         if (useHandLinks) {
-          const n1 = nextHandArr[s];
-          if (n1 >= 0) {
-            if (candStamp[n1] !== cStamp) {
-              candStamp[n1] = cStamp;
-              candEvents[candCount++] = n1;
-            }
-            const n2 = nextHandArr[n1];
-            if (n2 >= 0 && candStamp[n2] !== cStamp) {
-              candStamp[n2] = cStamp;
-              candEvents[candCount++] = n2;
+          const n1 = nextHandImm[s];
+          if (n1 >= 0 && n1 - s <= MAX_HAND_REST_BRIDGE) {
+            addCand(n1);
+            const n2 = nextHandImm[n1];
+            if (n2 >= 0 && n2 - n1 <= MAX_HAND_REST_BRIDGE) {
+              addCand(n2);
             }
           }
         }
@@ -1196,10 +1699,7 @@ export class ScoreAlignmentEngine {
       for (let i = 0; i < vpCount; i++) {
         const e = vpEvents[i];
         if (handSilentMask !== null && handSilentMask[e] === 1) continue;
-        if (candStamp[e] !== cStamp) {
-          candStamp[e] = cStamp;
-          candEvents[candCount++] = e;
-        }
+        addCand(e);
       }
     }
 
@@ -1207,84 +1707,141 @@ export class ScoreAlignmentEngine {
       const e = candEvents[ci];
       const ev = events[e];
       const inVp = !this.hasViewport || this.inViewportScope[e] === 1;
+      const inVis = !this.hasViewport || this.inVisiblePage[e] === 1;
 
       this.ensureEmission(track, e, obs, ctx);
       const emitA = emitACache[e];
       const emitS = emitSCache[e];
 
-      const expectedSec = ev.duration / tempo;
+      const rawDur = handDurArr ? handDurArr[e] : ev.duration;
+      const expectedSec = rawDur / tempo;
       const curDwell = track.dwellSec[e];
       const timeRatio = curDwell / Math.max(0.04, expectedSec);
+      const evHasOrn = ev.ornamentPitches !== undefined && ev.ornamentPitches.length > 0;
 
       // 1. SUSTAIN[e]
-      const sStayBias = (hasAttackPeak ? (timeRatio > 0.5 ? -1.1 : -0.45) : -0.05) * dtScale;
+      let ornAttackInside = false;
+      if (hasAttackPeak && evHasOrn) {
+        const op = ev.ornamentPitches!;
+        for (let oi = 0; oi < op.length; oi++) {
+          const k = op[oi] - MIN_MIDI;
+          if (k >= 0 && k < NUM_KEYS && obs.onset88[k] >= 0.3) {
+            ornAttackInside = true;
+            break;
+          }
+        }
+      }
+      const sStayBias =
+        (hasAttackPeak ? (ornAttackInside ? -0.22 : timeRatio > 0.5 ? -1.1 : -0.45) : -0.05) *
+        dtScale;
       nextS[e] = logAddExp(logS[e] + sStayBias, logA[e] + logAToS) + emitS * dtScale;
 
       // 2. ATTACK[e]
       let candA = logA[e] + logAStay;
 
-      // 2a. Normal forward step e-1 -> e (with choppy-tempo breakout for crisp neural hits)
+      // 2a. Normal forward step e-1 -> e (with choppy-tempo breakout, Rubato elasticity & ornament/roll awareness)
       if (e >= 1) {
         const prev = events[e - 1];
-        const prevExpected = prev.duration / tempo;
+        const prevDur = handDurArr ? handDurArr[e - 1] : prev.duration;
+        const prevExpected = prevDur / tempo;
+        const prevHasOrn = prev.ornamentPitches !== undefined && prev.ornamentPitches.length > 0;
         const choppyBreakout = isNeural && hasAttackPeak && emitA >= 2.2 && prev.duration < 0.72;
-        const durPrior = durationExitLogPrior(track.dwellSec[e - 1], prevExpected, choppyBreakout);
+        const durPrior = durationExitLogPrior(
+          track.dwellSec[e - 1],
+          prevExpected,
+          choppyBreakout,
+          prev.durationElasticity ?? 1.0,
+          prevHasOrn,
+          Boolean(prev.isArpeggio),
+        );
+        // Guard against creeping forward on non-attack room noise/speech when target `emitA < 0`
         const noAttackStep =
-          obs.onsetStrength < 0.45 && (ev.isBarStart || prevExpected >= 0.9) ? -9.5 : -5.6;
+          isNeural && !hasAttackPeak && emitA < 0.0
+            ? -12.0
+            : obs.onsetStrength < 0.45 && (ev.isBarStart || prevExpected >= 0.9)
+              ? -9.5
+              : -5.6;
         const sToNextA = (hasAttackPeak ? -0.62 : noAttackStep) + durPrior + logDtScale;
         const aToNextA = logAToNextA + durPrior;
         candA = logAddExp(candA, logS[e - 1] + sToNextA);
         candA = logAddExp(candA, logA[e - 1] + aToNextA);
       }
 
-      // 2b. Soft missed-note skip (1..2 quick notes or silent-hand accompaniment events)
+      // 2b. Soft missed-note skip (1..2 quick notes, silent-hand events, or extra ornament trill oscillations)
       let allSkippedSilent = true;
-      for (let sk = 2; sk <= 3 && e >= sk; sk++) {
+      let allSkippedOrnament = true;
+      const maxSk = e >= 4 && events[e - 1].ornamentPitches ? 5 : 3;
+      for (let sk = 2; sk <= maxSk && e >= sk; sk++) {
+        const midEv = events[e - sk + 1];
         if (!handSilentMask || handSilentMask[e - sk + 1] === 0) allSkippedSilent = false;
+        if (!midEv.ornamentPitches || midEv.ornamentPitches.length === 0)
+          allSkippedOrnament = false;
+        if (sk > 3 && !allSkippedOrnament) break;
+
         const srcIdx = e - sk;
         if (logS[srcIdx] < candA - 18 && logA[srcIdx] < candA - 18) continue;
         const src = events[srcIdx];
         const skipSpan = (ev.scoreTime - src.scoreTime) / tempo;
+        if (allSkippedOrnament && (ev.timelineIndex > src.timelineIndex + 1 || skipSpan > 0.55)) {
+          allSkippedOrnament = false;
+        }
         if (
           !allSkippedSilent &&
+          !allSkippedOrnament &&
           (ev.timelineIndex > src.timelineIndex + 1 ||
             skipSpan > 0.85 ||
             events[e - 1].duration >= 0.7)
         ) {
           continue;
         }
-        const durPrior = allSkippedSilent
-          ? 0
-          : durationExitLogPrior(track.dwellSec[srcIdx], skipSpan);
+        const durPrior =
+          allSkippedSilent || allSkippedOrnament
+            ? 0
+            : durationExitLogPrior(
+                track.dwellSec[srcIdx],
+                skipSpan,
+                false,
+                src.durationElasticity ?? 1.0,
+              );
         const basePen = allSkippedSilent
           ? hasAttackPeak
             ? -0.45 - 0.15 * (sk - 2)
             : -3.8 - 0.3 * (sk - 2)
-          : sk === 2
+          : allSkippedOrnament
             ? hasAttackPeak
-              ? -2.7
-              : -8.5
-            : hasAttackPeak
-              ? -5.0
-              : -11.0;
+              ? -1.4 - 0.25 * (sk - 2)
+              : -6.2
+            : sk === 2
+              ? hasAttackPeak
+                ? -2.7
+                : -8.5
+              : hasAttackPeak
+                ? -5.0
+                : -11.0;
         const skipPen = basePen + durPrior + logDtScale;
         candA = logAddExp(candA, logS[srcIdx] + skipPen);
         candA = logAddExp(candA, logA[srcIdx] + skipPen - (skipSpan > 0.3 ? 3.0 : 0.45));
       }
 
-      // 2c. Unlimited single-hand rest-bridging links (bridges 1..96 silent opposite-hand events!)
+      // 2c. Unlimited single-hand rest-bridging links + immediate-chain 1-note skip (handles gap=1 + rests!)
       if (this.score.hasTwoHands && effMode !== 'both') {
         const pHand = effMode === 'rh' ? this.prevRhEvent[e] : this.prevLhEvent[e];
         if (pHand >= 0) {
           const pen = (hasAttackPeak ? -0.68 : -4.8) + logDtScale;
           candA = logAddExp(candA, logS[pHand] + pen);
           candA = logAddExp(candA, logA[pHand] + pen - 0.35);
-          // Also allow 1-note missed-note skip along the same hand chain!
-          const ppHand = effMode === 'rh' ? this.prevRhEvent[pHand] : this.prevLhEvent[pHand];
-          if (ppHand >= 0 && ev.timelineIndex - events[ppHand].timelineIndex <= 2) {
-            const skipHandPen = (hasAttackPeak ? -2.6 : -8.2) + logDtScale;
-            candA = logAddExp(candA, logS[ppHand] + skipHandPen);
-          }
+        }
+        // Always allow 1-note missed-note skip along the immediate hand chain (even across gap=1!)
+        const pImm = prevHandImm[e];
+        const ppHand = pImm >= 0 ? prevHandImm[pImm] : -1;
+        if (
+          ppHand >= 0 &&
+          ppHand !== e - 2 &&
+          e - ppHand <= MAX_HAND_REST_BRIDGE &&
+          ev.timelineIndex - events[ppHand].timelineIndex <= 2
+        ) {
+          const skipHandPen = (hasAttackPeak ? -2.4 : -8.2) + logDtScale;
+          candA = logAddExp(candA, logS[ppHand] + skipHandPen);
         }
       }
 
@@ -1309,23 +1866,28 @@ export class ScoreAlignmentEngine {
           const src = ev.repeatFrom[r];
           const srcEv = events[src];
           const srcExpected = srcEv ? srcEv.duration / tempo : 0.25;
-          const durPrior = durationExitLogPrior(track.dwellSec[src], srcExpected);
+          const durPrior = durationExitLogPrior(
+            track.dwellSec[src],
+            srcExpected,
+            false,
+            srcEv?.durationElasticity ?? 1.0,
+          );
           const repPen = baseRepPen + durPrior + logDtScale;
           candA = logAddExp(candA, logS[src] + repPen);
           candA = logAddExp(candA, logA[src] + repPen - (srcExpected > 0.24 ? 2.0 : 0));
         }
       }
 
-      // 2e. Tier 2: In-viewport local practice-retry cone (current bar start + last 8 bars)
+      // 2e. Tier 2: In-viewport local practice-retry cone (strictly visible spread or immediate 1-bar left edge!)
       if (
         localRetryOpen &&
         hasAttackPeak &&
         inVp &&
+        (inVis || curTimeline - ev.timelineIndex <= 1) &&
         e <= track.currentEvent - 1 &&
         (!handSilentMask || handSilentMask[e] === 0)
       ) {
         const anchorKind = this.retryAnchorMask[e];
-        // Also allow first active event of the hand inside a bar to act as a bar-start retry anchor
         const isHandBarAnchor =
           anchorKind > 0 ||
           (effMode !== 'both' && e > 0 && events[e - 1].timelineIndex !== ev.timelineIndex);
@@ -1342,8 +1904,14 @@ export class ScoreAlignmentEngine {
         }
       }
 
-      // 2f. Tier 3: Viewport-scoped relocalization (strictly respects Viewport Gravity when layout is set!)
-      if (jumpGateOpen && hasAttackPeak && inVp && (!handSilentMask || handSilentMask[e] === 0)) {
+      // 2f. Tier 3: Viewport-scoped relocalization (strictly visible spread or <= 2 bars away!)
+      if (
+        jumpGateOpen &&
+        hasAttackPeak &&
+        inVp &&
+        (inVis || Math.abs(ev.timelineIndex - curTimeline) <= 2) &&
+        (!handSilentMask || handSilentMask[e] === 0)
+      ) {
         const barDist = Math.abs(ev.timelineIndex - curTimeline);
         const nearBonus = ev.isBarStart && barDist <= 12 && barDist >= 1 ? 2.2 : 0;
         const jumpVal =
@@ -1361,6 +1929,7 @@ export class ScoreAlignmentEngine {
         const tl = ev.timelineIndex;
         const inCorridor =
           (tl >= track.displayedTimeline - 1 && tl <= fwdCorridorHi) ||
+          (tl >= curTimeline - 1 && tl <= curTimeline + 1) ||
           tl === dispRepeatBack ||
           tl === dispRepeatSkip;
         if (!inCorridor) {
@@ -1542,8 +2111,12 @@ export class ScoreAlignmentEngine {
     const isHandRestBridgeStep = Boolean(
       effMode !== 'both' &&
         bestEvent > prevEvent &&
-        ((effMode === 'rh' && this.prevRhEvent[bestEvent] === prevEvent) ||
-          (effMode === 'lh' && this.prevLhEvent[bestEvent] === prevEvent)),
+        ((effMode === 'rh' &&
+          (this.prevRhEvent[bestEvent] === prevEvent ||
+            this.prevRhImmediate[bestEvent] === prevEvent)) ||
+          (effMode === 'lh' &&
+            (this.prevLhEvent[bestEvent] === prevEvent ||
+              this.prevLhImmediate[bestEvent] === prevEvent))),
     );
 
     // 1. Update fine-grained internal event tracker (`currentEvent`)
@@ -1587,12 +2160,32 @@ export class ScoreAlignmentEngine {
       if (track.relocStreakSec >= requiredStreak && globalProgressOk) {
         track.currentEvent = bestEvent;
         track.mismatchScore = 0;
-        track.postPauseSec = 0;
         track.relocCandMeasure = -1;
         track.relocStreakSec = 0;
         track.relocGoodEvents = 0;
         track.relocLastGoodEvent = -1;
         relocalized = true;
+        // When a post-pause local practice retry confirms cleanly with overwhelming measure probability,
+        // sync `displayedTimeline` immediately so Drill-Loop re-locks in ~0.4s without double-waiting,
+        // while requiring `postPauseSec > 0` so continuous playing (e.g. cadential trills) never snaps back!
+        if (
+          isLocalPracticeRetry &&
+          track.postPauseSec > 0 &&
+          bestEv &&
+          bestBarTl === bestEv.timelineIndex &&
+          bestBarProb >= 0.72 &&
+          curBarProb < 0.15
+        ) {
+          track.displayedTimeline = bestBarTl;
+          track.barCandTimeline = -1;
+          track.barCandStreakSec = 0;
+          track.barCandGoodEvents = 0;
+          track.barCandLastGoodEvent = -1;
+          track.postPauseSec = 0;
+          jumpKind = 'local_retry';
+        } else if (track.displayedTimeline === bestBarTl) {
+          track.postPauseSec = 0;
+        }
       }
     } else {
       track.relocCandMeasure = -1;
@@ -1803,12 +2396,6 @@ export class ScoreAlignmentEngine {
     return sawAny ? best : -1;
   }
 
-  /**
-   * Update parallel Bayesian hand-mode posterior (`both` / `rh` / `lh`) using BOTH
-   * calibrated track likelihoods AND exclusive opposite-hand acoustic presence measured around
-   * the active winning track's current score neighborhood (so a wandering losing track in another
-   * section or shared RH/LH pitches can never falsely trigger a hand switch).
-   */
   private updateParallelHandSelection(
     obs: AcousticObservation,
     dtScale: number,
@@ -1845,12 +2432,8 @@ export class ScoreAlignmentEngine {
       }
     }
 
-    // Only discriminate hands when BOTH hands actually have distinct written notes nearby
     if (hasLocalRh && hasLocalLh) {
       const gain = isNeural ? 1.35 : 2.8;
-      // Measure acoustic presence around the winning track's neighborhood; when `exclusiveOnly`
-      // is true, ignore pitches also written in the opposite hand so overlapping clefs/octaves
-      // (e.g., K.545 Bars 5-10 & 19-21 treble-clef LH) never fake the silent hand!
       const rhSeen = this.measureHandPresence(
         obs,
         winner.currentEvent,
@@ -1900,8 +2483,6 @@ export class ScoreAlignmentEngine {
         this.rhSeenEma < 0.16 &&
         this.rhSeenEma < this.lhSeenEma * 0.3 &&
         this.handLogPost.lh > this.handLogPost.both + 0.5;
-      // Returning from single-hand to two-hand requires clear acoustic presence of BOTH hands
-      // (exclusive pitches) OR a decisive posterior win for `both` backed by opposite-hand notes.
       const strongBothPresent = this.rhSeenEma > 0.38 && this.lhSeenEma > 0.38;
       const oppSeenForActive = this.activeHand === 'rh' ? this.lhSeenEma : this.rhSeenEma;
       const bothWinsBack =
@@ -1918,8 +2499,6 @@ export class ScoreAlignmentEngine {
       }
     }
 
-    // Gently re-anchor a genuinely struggling/lost companion track to a stably-locked winner,
-    // NEVER clobbering a companion track that is confident or beating the active posterior!
     const active = this.activeTrack();
     if (active.confidence >= 0.65 && !active.lastRelocalized && active.mismatchScore < 0.2) {
       const anchorBar = this.barByTimeline.get(active.displayedTimeline);
@@ -1940,11 +2519,6 @@ export class ScoreAlignmentEngine {
     }
   }
 
-  /**
-   * Commit a verified cross-page phrase match from the background `ShadowPhraseRetriever`:
-   * resets all foreground tracks cleanly onto the matched event, sets hand mode & phrase tempo,
-   * and temporarily grants viewport scope around the destination until Stand pushes the new layout.
-   */
   private commitShadowRetrieval(match: ShadowRetrievalMatch, nowSec: number): void {
     if (this.handMode === 'both') {
       this.activeHand = match.mode;
@@ -1978,8 +2552,6 @@ export class ScoreAlignmentEngine {
       tr.lastJumpKind = 'phrase_reloc';
     }
 
-    // Grant immediate viewport grace around the destination bar so the 1-2 frames before
-    // Stand.tsx replies with the updated `setLayout` never apply viewportDecay to the new page!
     if (this.hasViewport) {
       const loTl = Math.max(0, match.timelineIndex - 2);
       const hiTl = Math.min(this.maxTimelineIndex, match.timelineIndex + 6);
@@ -1994,6 +2566,7 @@ export class ScoreAlignmentEngine {
         }
       }
     }
+    this.hasLockedFirstNote = true;
     this.fgLastGoodAdvanceTime = nowSec;
     this.fgLastMissClusterTime = -10;
     this.fgLastTrackedEvent = match.eventIndex;
@@ -2001,12 +2574,6 @@ export class ScoreAlignmentEngine {
     this.fgMissAttackStreak = 0;
   }
 
-  /**
-   * Run Background Shadow Phrase Retriever whenever foreground is NOT smoothly locked
-   * on an in-page attack (wakes up on Null-wait, post-pause mismatch, or sustained drift).
-   * Populates off-viewport `emitACache` entries (attack-only, skipping `emitSCache`) strictly
-   * after all guard conditions pass and before `shadowRetriever.stepAttack` runs.
-   */
   private tryShadowRetrieve(
     obs: AcousticObservation,
     ctx: StepContext,
@@ -2015,16 +2582,20 @@ export class ScoreAlignmentEngine {
     if (!ctx.hasAttackPeak || !this.hasViewport || !this.currentLayout || fgStrongLocal)
       return null;
 
+    const cands = this.shadowRetriever.collectAttackCandidates(obs, ctx.isNeural, this.handMode);
+    const candArr = cands ? cands.events : null;
+    const candCnt = cands ? cands.count : 0;
+
     if (this.handMode === 'both') {
-      this.populateTrackAttackEmissions(this.trackBoth, obs, ctx);
-      if (this.trackRh) this.populateTrackAttackEmissions(this.trackRh, obs, ctx);
-      if (this.trackLh) this.populateTrackAttackEmissions(this.trackLh, obs, ctx);
+      this.populateTrackAttackEmissions(this.trackBoth, obs, ctx, candArr, candCnt);
+      if (this.trackRh) this.populateTrackAttackEmissions(this.trackRh, obs, ctx, candArr, candCnt);
+      if (this.trackLh) this.populateTrackAttackEmissions(this.trackLh, obs, ctx, candArr, candCnt);
     } else if (this.handMode === 'rh' && this.trackRh) {
-      this.populateTrackAttackEmissions(this.trackRh, obs, ctx);
+      this.populateTrackAttackEmissions(this.trackRh, obs, ctx, candArr, candCnt);
     } else if (this.handMode === 'lh' && this.trackLh) {
-      this.populateTrackAttackEmissions(this.trackLh, obs, ctx);
+      this.populateTrackAttackEmissions(this.trackLh, obs, ctx, candArr, candCnt);
     } else {
-      this.populateTrackAttackEmissions(this.trackBoth, obs, ctx);
+      this.populateTrackAttackEmissions(this.trackBoth, obs, ctx, candArr, candCnt);
     }
 
     const cur = this.activeTrack();
@@ -2042,6 +2613,8 @@ export class ScoreAlignmentEngine {
       emitBoth: this.trackBoth.emitACache,
       emitRh: this.trackRh ? this.trackRh.emitACache : null,
       emitLh: this.trackLh ? this.trackLh.emitACache : null,
+      candidateEvents: candArr,
+      candidateCount: candCnt,
     });
     if (!match) return null;
     this.commitShadowRetrieval(match, obs.timeSec);
@@ -2070,23 +2643,24 @@ export class ScoreAlignmentEngine {
   }
 
   /** Process one real-time acoustic frame (23.22 ms neural hop or 11.61 ms DSP hop). */
-  stepAudio(obs: AcousticObservation): FollowEstimate {
+  stepAudio(rawObs: AcousticObservation): FollowEstimate {
     if (this.E === 0) {
       this.lastStepTotalEmissionEvals = 0;
       this.lastStepMaxTrackEmissionEvals = 0;
       this.lastStepTrackCount = 0;
-      return this.emptyEstimate(obs.timeSec, obs.rms, obs.tuningCents);
+      return this.emptyEstimate(rawObs.timeSec, rawObs.rms, rawObs.tuningCents);
     }
 
     const dt =
       this.lastTimeSec >= 0
-        ? Math.max(0.005, Math.min(0.15, obs.timeSec - this.lastTimeSec))
+        ? Math.max(0.005, Math.min(0.15, rawObs.timeSec - this.lastTimeSec))
         : FRAME_DT_DEFAULT;
-    this.lastTimeSec = obs.timeSec;
+    this.lastTimeSec = rawObs.timeSec;
 
-    if (obs.isSilent) {
+    if (rawObs.isSilent) {
       const prevSilent = this.silentSec;
       this.silentSec += dt;
+      if (this.silentSec >= 0.35) this.recentOnset88.fill(0);
       const pauseThresh = Math.max(0.32, Math.min(0.75, this.score.medianIoi * 1.65));
       for (let i = 0; i < this.allTracksList.length; i++) {
         const tr = this.allTracksList[i];
@@ -2106,9 +2680,9 @@ export class ScoreAlignmentEngine {
       this.lastStepTrackCount = 0;
       return this.buildEstimate(
         this.activeTrack(),
-        obs.timeSec,
-        obs.rms,
-        obs.tuningCents,
+        rawObs.timeSec,
+        rawObs.rms,
+        rawObs.tuningCents,
         false,
         false,
         'none',
@@ -2120,26 +2694,42 @@ export class ScoreAlignmentEngine {
     if (!this.started) {
       this.started = true;
       for (let i = 0; i < this.allTracksList.length; i++) {
-        this.allTracksList[i].lastAnchorTime = obs.timeSec;
+        this.allTracksList[i].lastAnchorTime = rawObs.timeSec;
       }
     }
 
     const dtScale = Math.max(0.35, Math.min(1.5, dt / 0.02322));
     const logDtScale = Math.log(dtScale);
     const emitAScale = Math.sqrt(dtScale);
-    const isNeural = Boolean(obs.isNeural);
+    const isNeural = Boolean(rawObs.isNeural);
     this.lastObsIsNeural = isNeural;
 
     const attackThresh = isNeural ? 0.85 : 1.05;
     const hasAttackPeak =
-      obs.onsetStrength > attackThresh && obs.onsetStrength >= this.prevOnsetStrength * 0.58;
-    this.prevOnsetStrength = obs.onsetStrength;
-    if (hasAttackPeak) this.lastAttackTimeSec = obs.timeSec;
+      rawObs.onsetStrength > attackThresh && rawObs.onsetStrength >= this.prevOnsetStrength * 0.58;
+    this.prevOnsetStrength = rawObs.onsetStrength;
+    if (hasAttackPeak) this.lastAttackTimeSec = rawObs.timeSec;
+
+    // Probe global integer semitone shift (`-1`, `0`, `+1`) on attack peaks during startup/distress
+    if (hasAttackPeak) {
+      this.probeSemiShift(rawObs, isNeural);
+    }
+    const obs = this.applySemiShift(rawObs);
+
+    // Update decaying rolled-chord / hand-asynchrony onset envelope
+    const rollDecay = Math.exp(-dt / ROLL_ONSET_TAU_SEC);
+    const rOn = this.recentOnset88;
+    const curOn = obs.onset88;
+    for (let k = 0; k < NUM_KEYS; k++) {
+      const v = curOn[k];
+      const dec = rOn[k] * rollDecay;
+      rOn[k] = v >= dec ? v : dec;
+    }
 
     let totalExtraOnset = 0;
     let totalExtraFrame = 0;
     if (isNeural) {
-      for (let k = 0; k < 88; k++) {
+      for (let k = 0; k < NUM_KEYS; k++) {
         if (obs.onset88[k] > 0.25) totalExtraOnset += obs.onset88[k] - 0.25;
         if (obs.frame88[k] > 0.38) totalExtraFrame += obs.frame88[k] - 0.38;
       }
@@ -2166,8 +2756,6 @@ export class ScoreAlignmentEngine {
       runCount = 1;
     }
 
-    // Score only local corridors first; lazily evaluate viewport attack emissions ONLY when
-    // `isNeural && hasAttackPeak` and no local corridor event already exceeds the 0.25 gate.
     let bestLocal0 = -3.0;
     let bestLocal1 = -3.0;
     let bestLocal2 = -3.0;
@@ -2214,6 +2802,40 @@ export class ScoreAlignmentEngine {
       }
     }
 
+    // Startup First-Note Distractor Gate:
+    // Require genuine local match near `startEvent` (never unlock on an accidental click matching
+    // a random bar 30 measures away!). Shadow Phrase Retriever still runs on off-page starts!
+    const bestLocalAny = Math.max(bestLocal0, bestLocal1, bestLocal2);
+    if (!this.hasLockedFirstNote) {
+      const firstNoteMatched = isNeural ? bestLocalAny >= 0.45 : bestLocalAny >= 0.22;
+      if (!firstNoteMatched) {
+        if (hasAttackPeak) {
+          if (obs.timeSec - this.fgLastMissClusterTime >= 0.055) {
+            this.fgMissAttackStreak++;
+            this.fgLastMissClusterTime = obs.timeSec;
+          }
+          for (let i = 0; i < runCount; i++) {
+            runTracks[i].mismatchScore = Math.min(1.0, runTracks[i].mismatchScore + 0.14 * dtScale);
+          }
+          const shadowEst = this.tryShadowRetrieve(obs, ctx, false);
+          this.recordStepEmissionStats(runTracks, runCount);
+          if (shadowEst) return shadowEst;
+        } else {
+          this.recordStepEmissionStats(runTracks, runCount);
+        }
+        return this.buildEstimate(
+          this.activeTrack(),
+          obs.timeSec,
+          obs.rms,
+          obs.tuningCents,
+          false,
+          false,
+          'none',
+        );
+      }
+      this.hasLockedFirstNote = true;
+    }
+
     const activeBefore = this.activeTrack();
     const prevActiveEvent = activeBefore.currentEvent;
     const fgCruising =
@@ -2222,9 +2844,6 @@ export class ScoreAlignmentEngine {
       activeBefore.mismatchScore < 0.12;
 
     // Explicit Null / Practice-Wait State:
-    // On an attack frame where NO score event in the visible viewport matches ANY hand mode
-    // (wrong note, hesitant chord fumble, off-score noodling, OR playing an off-page phrase!),
-    // hold foreground calmly — while letting the Background Shadow Retriever listen silently!
     if (isNeural && hasAttackPeak && bestOverallVpAttack < 0.25) {
       this.fgForwardAdvanceStreak = 0;
       if (obs.timeSec - this.fgLastMissClusterTime >= 0.055) {
@@ -2263,8 +2882,6 @@ export class ScoreAlignmentEngine {
 
     const winner = this.activeTrack();
     if (hasAttackPeak) {
-      // Tempo-invariant foreground health: count distinct forward advances vs distinct local misses
-      // (separated by >= 55 ms so multi-frame strike bursts never double-count!).
       const strongLocalThresh = isNeural ? 1.45 : 0.85;
       const weakLocalThresh = isNeural ? 1.0 : 0.6;
       const advancedForward =
@@ -2283,7 +2900,6 @@ export class ScoreAlignmentEngine {
           this.shadowRetriever.reset(true);
         }
       } else if (winner.lastLocalAttackEmit >= strongLocalThresh && winner.mismatchScore < 0.14) {
-        // Strong match on the current sustained/repeated note (e.g. held chord / trill) -> not a miss!
         this.fgMissAttackStreak = Math.max(0, this.fgMissAttackStreak - 1);
       } else if (winner.lastLocalAttackEmit < weakLocalThresh || winner.mismatchScore >= 0.22) {
         this.fgForwardAdvanceStreak = 0;
@@ -2295,15 +2911,12 @@ export class ScoreAlignmentEngine {
     }
 
     if (winner.lastJumpKind === 'repeat') {
-      // Written repeat sign (`:|`) cleanly executed by foreground -> sleep shadow retriever
       this.fgLastGoodAdvanceTime = obs.timeSec;
       this.fgLastTrackedEvent = winner.currentEvent;
       this.fgForwardAdvanceStreak = 4;
       this.fgMissAttackStreak = 0;
       this.shadowRetriever.reset(true);
     } else if (winner.lastJumpKind === 'local_retry') {
-      // In-page local retry: clear miss counter (so genuine in-page loops stay locked on page),
-      // while letting Shadow keep accumulating silently in case the user actually jumped off-page!
       this.fgMissAttackStreak = 0;
       this.fgLastTrackedEvent = winner.currentEvent;
     } else if (hasAttackPeak && !fgCruising) {
@@ -2336,8 +2949,8 @@ export class ScoreAlignmentEngine {
       return null;
     }
 
-    const onset88 = new Float32Array(88);
-    const frame88 = new Float32Array(88);
+    const onset88 = new Float32Array(NUM_KEYS);
+    const frame88 = new Float32Array(NUM_KEYS);
     const chroma12 = new Float32Array(12);
 
     onset88[input.pitch - MIN_MIDI] = 1.0;
@@ -2382,8 +2995,16 @@ export class ScoreAlignmentEngine {
         ? NEURAL_LEAD_SEC
         : PIPELINE_LEAD_SEC
       : 0;
+    const evDur =
+      track.mode === 'rh'
+        ? this.handDurRh[track.currentEvent]
+        : track.mode === 'lh'
+          ? this.handDurLh[track.currentEvent]
+          : ev.duration;
+    const spansSingleHandRest = track.mode !== 'both' && evDur > ev.duration + 0.15;
+    const dwellCap = spansSingleHandRest ? evDur * 0.96 : evDur * 0.95;
     const dwell = Math.min(
-      ev.duration * 0.95,
+      dwellCap,
       (track.dwellSec[track.currentEvent] + leadSec) * track.tempoRatio,
     );
     let scoreTime = ev.scoreTime + dwell;
@@ -2391,7 +3012,15 @@ export class ScoreAlignmentEngine {
       if (ev.timelineIndex < dispBar.timelineIndex) scoreTime = dispBar.scoreStart;
       else if (ev.timelineIndex > dispBar.timelineIndex)
         scoreTime = Math.min(scoreTime, dispBar.scoreEnd);
+      else if (!spansSingleHandRest) scoreTime = Math.min(scoreTime, dispBar.scoreEnd);
     }
+
+    const barLen = dispBar
+      ? Math.max(0.05, dispBar.scoreEnd - dispBar.scoreStart)
+      : Math.max(0.05, ev.duration);
+    const barProgress = dispBar
+      ? Math.max(0, Math.min(1, (scoreTime - dispBar.scoreStart) / barLen))
+      : Math.max(0, Math.min(1, dwell / barLen));
 
     return {
       timeSec,
@@ -2401,10 +3030,11 @@ export class ScoreAlignmentEngine {
       measureNumber: dispBar?.measureNumber ?? ev.measureNumber,
       rowIndex: dispBar?.rowIndex ?? ev.rowIndex,
       cueIndex: ev.cueIndex,
+      barProgress,
       pass: dispBar?.pass ?? ev.pass,
       tempoRatio: track.tempoRatio,
       confidence: track.confidence,
-      tuningCents,
+      tuningCents: tuningCents + this.semiShift * 100,
       level: Math.min(1, rms * 5.0),
       listeningActive,
       relocalized,
@@ -2421,10 +3051,11 @@ export class ScoreAlignmentEngine {
       measureNumber: 1,
       rowIndex: 0,
       cueIndex: -1,
+      barProgress: 0,
       pass: 0,
       tempoRatio: 1.0,
       confidence: 0,
-      tuningCents,
+      tuningCents: tuningCents + this.semiShift * 100,
       level: Math.min(1, rms * 5.0),
       listeningActive: false,
       relocalized: false,

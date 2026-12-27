@@ -17,7 +17,7 @@
       "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
       "sourceSha256": "8fed0d257e4a8f927ba81aed93dcf3b5f180e34abb5b40f5a282145603440ee3",
       "changes": "Pianora converted the pinned Humdrum **kern source to MEI via Verovio 6.5.0, exported MusicXML 4.0 via MuseScore Studio 4.7.8, injected exact <sound tempo> values from source *MM markings, set composer/rights metadata, and packaged deterministic MXL. Restored 14 trailing grace note(s) dropped by MuseScore's MEI importer directly from Verovio MEI. Fixed upstream typo !!!OMD: 'Allgero.' -> 'Allegro.' Universal Edition 1901 notes, dynamics, hairpins, slurs, repeats and ornaments were preserved.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "Humdrum (craigsapp)",
       "sourceUrls": [
         "https://github.com/craigsapp/haydn-piano-sonatas/blob/299abc8f11eed4982f9fcddf2fc519b7b50b6214/kern/sonata13-1.krn",
@@ -44,7 +44,7 @@
       "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
       "sourceSha256": "dfc4593ac773d331c76b8fee2a94786349f731a0877ebcc5c1d0604761c71874",
       "changes": "Pianora converted the pinned Humdrum **kern source to MEI via Verovio 6.5.0, exported MusicXML 4.0 via MuseScore Studio 4.7.8, injected exact <sound tempo> values from source *MM markings, set composer/rights metadata, and packaged deterministic MXL. Restored 9 trailing grace note(s) dropped by MuseScore's MEI importer directly from Verovio MEI. Removed 1 redundant trill-mark on tied continuation note (keeping wavy-line). Universal Edition 1901 notes, dynamics, hairpins, slurs, repeats and ornaments were preserved.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "Humdrum (craigsapp)",
       "sourceUrls": [
         "https://github.com/craigsapp/haydn-piano-sonatas/blob/299abc8f11eed4982f9fcddf2fc519b7b50b6214/kern/sonata12-1.krn",
@@ -71,7 +71,7 @@
       "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
       "sourceSha256": "acd8d3622454234658597e1bbc2f7cddd1de7e019c6f27efc8b700c72a8ba3af",
       "changes": "Pianora converted the pinned Humdrum **kern source to MEI via Verovio 6.5.0, exported MusicXML 4.0 via MuseScore Studio 4.7.8, injected exact <sound tempo> values from source *MM markings, set composer/rights metadata, and packaged deterministic MXL. Restored 2 trailing grace note(s) dropped by MuseScore's MEI importer directly from Verovio MEI. Universal Edition 1901 notes, dynamics, hairpins, slurs, repeats and ornaments were preserved.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "Humdrum (craigsapp)",
       "sourceUrls": [
         "https://github.com/craigsapp/haydn-piano-sonatas/blob/299abc8f11eed4982f9fcddf2fc519b7b50b6214/kern/sonata12-2.krn",
@@ -98,7 +98,7 @@
       "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
       "sourceSha256": "bce046c1e5d6663e09f38aef85b5c720ac64472cf1d7dd872bd1bc184ba734e6",
       "changes": "Pianora converted the pinned Humdrum **kern source to MEI via Verovio 6.5.0, exported MusicXML 4.0 via MuseScore Studio 4.7.8, injected exact <sound tempo> values from source *MM markings, set composer/rights metadata, and packaged deterministic MXL. Restored 6 trailing grace note(s) dropped by MuseScore's MEI importer directly from Verovio MEI. Normalized !!!OMD: 'Finale.: Allegretto.' -> 'Finale: Allegretto.' Universal Edition 1901 notes, dynamics, hairpins, slurs, repeats and ornaments were preserved.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "Humdrum (craigsapp)",
       "sourceUrls": [
         "https://github.com/craigsapp/haydn-piano-sonatas/blob/299abc8f11eed4982f9fcddf2fc519b7b50b6214/kern/sonata12-3.krn",
@@ -125,7 +125,7 @@
       "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
       "sourceSha256": "0f1a1c9c2881cafc7143e026d0fff203e38c79134371a069c853a37503dce661",
       "changes": "Pianora converted the pinned Humdrum **kern source to MEI via Verovio 6.5.0, exported MusicXML 4.0 via MuseScore Studio 4.7.8, injected exact <sound tempo> values from source *MM markings, set composer/rights metadata, and packaged deterministic MXL. Restored 14 trailing grace note(s) dropped by MuseScore's MEI importer directly from Verovio MEI. Universal Edition 1901 notes, dynamics, hairpins, slurs, repeats and ornaments were preserved.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "Humdrum (craigsapp)",
       "sourceUrls": [
         "https://github.com/craigsapp/haydn-piano-sonatas/blob/299abc8f11eed4982f9fcddf2fc519b7b50b6214/kern/sonata15-1.krn",
@@ -152,7 +152,7 @@
       "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
       "sourceSha256": "c35e3856fd26a826b3f1af7311d7d3d82cfbf3be2e789f8cdb88c9297ec037ca",
       "changes": "Pianora converted the pinned Humdrum **kern source to MEI via Verovio 6.5.0, exported MusicXML 4.0 via MuseScore Studio 4.7.8, injected exact <sound tempo> values from source *MM markings, set composer/rights metadata, and packaged deterministic MXL. Restored 20 trailing grace note(s) dropped by MuseScore's MEI importer directly from Verovio MEI. Universal Edition 1901 notes, dynamics, hairpins, slurs, repeats and ornaments were preserved.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "Humdrum (craigsapp)",
       "sourceUrls": [
         "https://github.com/craigsapp/haydn-piano-sonatas/blob/299abc8f11eed4982f9fcddf2fc519b7b50b6214/kern/sonata16-1.krn",
@@ -179,7 +179,7 @@
       "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
       "sourceSha256": "8d053a387fd4c81f158788effdb31a4278ee275bd9b9fb61f7e559ddfcf92a38",
       "changes": "Pianora converted the pinned Humdrum **kern source to MEI via Verovio 6.5.0, exported MusicXML 4.0 via MuseScore Studio 4.7.8, injected exact <sound tempo> values from source *MM markings, set composer/rights metadata, and packaged deterministic MXL. Restored 12 trailing grace note(s) dropped by MuseScore's MEI importer directly from Verovio MEI. Universal Edition 1901 notes, dynamics, hairpins, slurs, repeats and ornaments were preserved.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "Humdrum (craigsapp)",
       "sourceUrls": [
         "https://github.com/craigsapp/haydn-piano-sonatas/blob/299abc8f11eed4982f9fcddf2fc519b7b50b6214/kern/sonata16-2.krn",
@@ -206,7 +206,7 @@
       "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
       "sourceSha256": "758d9e79bbef6b629c8e426f17e5c54898ac51f87a8e1c9e95b3f4c2cc5738b9",
       "changes": "Pianora converted the pinned Humdrum **kern source to MEI via Verovio 6.5.0, exported MusicXML 4.0 via MuseScore Studio 4.7.8, injected exact <sound tempo> values from source *MM markings, set composer/rights metadata, and packaged deterministic MXL. Restored 6 trailing grace note(s) dropped by MuseScore's MEI importer directly from Verovio MEI. Universal Edition 1901 notes, dynamics, hairpins, slurs, repeats and ornaments were preserved.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "Humdrum (craigsapp)",
       "sourceUrls": [
         "https://github.com/craigsapp/haydn-piano-sonatas/blob/299abc8f11eed4982f9fcddf2fc519b7b50b6214/kern/sonata16-3.krn",
@@ -233,7 +233,7 @@
       "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
       "sourceSha256": "51c900580d9f6e3e097b1f10821300eaa2824b510a398fb22c448d70e753cc2e",
       "changes": "Pianora converted the pinned Humdrum **kern source to MEI via Verovio 6.5.0, exported MusicXML 4.0 via MuseScore Studio 4.7.8, injected exact <sound tempo> values from source *MM markings, set composer/rights metadata, and packaged deterministic MXL. Restored 2 trailing grace note(s) dropped by MuseScore's MEI importer directly from Verovio MEI. Universal Edition 1901 notes, dynamics, hairpins, slurs, repeats and ornaments were preserved.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "Humdrum (craigsapp)",
       "sourceUrls": [
         "https://github.com/craigsapp/haydn-piano-sonatas/blob/299abc8f11eed4982f9fcddf2fc519b7b50b6214/kern/sonata33-3.krn",
@@ -260,7 +260,7 @@
       "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
       "sourceSha256": "91aadcd8ab8a9c675135dc765342ddd07a2317fd7b6e4d3d0eb3a2516e7ed316",
       "changes": "Pianora converted the pinned Humdrum **kern source to MEI via Verovio 6.5.0, exported MusicXML 4.0 via MuseScore Studio 4.7.8, injected exact <sound tempo> values from source *MM markings, set composer/rights metadata, and packaged deterministic MXL. Universal Edition 1901 notes, dynamics, hairpins, slurs, repeats and ornaments were preserved.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "Humdrum (craigsapp)",
       "sourceUrls": [
         "https://github.com/craigsapp/haydn-piano-sonatas/blob/299abc8f11eed4982f9fcddf2fc519b7b50b6214/kern/sonata37-1.krn",
@@ -287,7 +287,7 @@
       "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
       "sourceSha256": "2fa9b608d07b1ba0c586c4cb5038d16308dce29b1cf4f4cce2ab9f31663285ef",
       "changes": "Pianora converted the pinned Humdrum **kern source to MEI via Verovio 6.5.0, exported MusicXML 4.0 via MuseScore Studio 4.7.8, injected exact <sound tempo> values from source *MM markings, set composer/rights metadata, and packaged deterministic MXL. Restored 8 trailing grace note(s) dropped by MuseScore's MEI importer directly from Verovio MEI. Note: source .krn m. 61 contains typos `bSSsb`/`eSSse` (cf. parallel m. 65 `bbSSs`/`eeSSs`); Verovio resolved them to B5/E5 matching m. 65. Universal Edition 1901 notes, dynamics, hairpins, slurs, repeats and ornaments were preserved.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "Humdrum (craigsapp)",
       "sourceUrls": [
         "https://github.com/craigsapp/haydn-piano-sonatas/blob/299abc8f11eed4982f9fcddf2fc519b7b50b6214/kern/sonata34-1.krn",
@@ -314,7 +314,7 @@
       "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
       "sourceSha256": "4e133191e0bee2bb6e408e62147e2d588c666ed76a03575fb0489b6083137805",
       "changes": "Pianora converted the pinned Humdrum **kern source to MEI via Verovio 6.5.0, exported MusicXML 4.0 via MuseScore Studio 4.7.8, injected exact <sound tempo> values from source *MM markings, set composer/rights metadata, and packaged deterministic MXL. Universal Edition 1901 notes, dynamics, hairpins, slurs, repeats and ornaments were preserved.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "Humdrum (craigsapp)",
       "sourceUrls": [
         "https://github.com/craigsapp/haydn-piano-sonatas/blob/299abc8f11eed4982f9fcddf2fc519b7b50b6214/kern/sonata49-1.krn",
@@ -341,7 +341,7 @@
       "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
       "sourceSha256": "74c94454609fbf766c85175c18a15dd6663cb7a6a3160df370443484c8500b20",
       "changes": "Pianora converted the pinned Humdrum **kern source to MEI via Verovio 6.5.0, exported MusicXML 4.0 via MuseScore Studio 4.7.8, injected exact <sound tempo> values from source *MM markings, set composer/rights metadata, and packaged deterministic MXL. Restored 2 trailing grace note(s) dropped by MuseScore's MEI importer directly from Verovio MEI. Moved 1 trill ornament(s) mis-attached to a rest onto the following B5 note (m. 34). Universal Edition 1901 notes, dynamics, hairpins, slurs, repeats and ornaments were preserved.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "Humdrum (craigsapp)",
       "sourceUrls": [
         "https://github.com/craigsapp/haydn-piano-sonatas/blob/299abc8f11eed4982f9fcddf2fc519b7b50b6214/kern/sonata50-1.krn",
@@ -368,7 +368,7 @@
       "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
       "sourceSha256": "eaff705b4d3037050a05cf7ab9b8562b43dd50c21fdea6f3c36c6175c5bf5e48",
       "changes": "Pianora converted the pinned Humdrum **kern source to MEI via Verovio 6.5.0, exported MusicXML 4.0 via MuseScore Studio 4.7.8, injected exact <sound tempo> values from source *MM markings, set composer/rights metadata, and packaged deterministic MXL. Restored 2 trailing grace note(s) dropped by MuseScore's MEI importer directly from Verovio MEI. Universal Edition 1901 notes, dynamics, hairpins, slurs, repeats and ornaments were preserved.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "Humdrum (craigsapp)",
       "sourceUrls": [
         "https://github.com/craigsapp/haydn-piano-sonatas/blob/299abc8f11eed4982f9fcddf2fc519b7b50b6214/kern/sonata51-3.krn",
@@ -395,7 +395,7 @@
       "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
       "sourceSha256": "e16a815e394c31a2c137ecbd88b75e6dca56a24fc928622188a2f5a8fdc947ec",
       "changes": "Pianora converted the pinned Humdrum **kern source to MEI via Verovio 6.5.0, exported MusicXML 4.0 via MuseScore Studio 4.7.8, injected exact <sound tempo> values from source *MM markings, set composer/rights metadata, and packaged deterministic MXL. Restored 16 trailing grace note(s) dropped by MuseScore's MEI importer directly from Verovio MEI. Universal Edition 1901 notes, dynamics, hairpins, slurs, repeats and ornaments were preserved.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "Humdrum (craigsapp)",
       "sourceUrls": [
         "https://github.com/craigsapp/haydn-piano-sonatas/blob/299abc8f11eed4982f9fcddf2fc519b7b50b6214/kern/sonata29-3.krn",
@@ -422,7 +422,7 @@
       "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
       "sourceSha256": "987463f7be6688714db2a963926503a992ace1e0096729c7bb612b5329c59395",
       "changes": "Pianora converted the pinned Humdrum **kern source to MEI via Verovio 6.5.0, exported MusicXML 4.0 via MuseScore Studio 4.7.8, injected exact <sound tempo> values from source *MM markings, set composer/rights metadata, and packaged deterministic MXL. Fixed upstream typo !!!OMD: 'Allgero.' -> 'Allegro.' Universal Edition 1901 notes, dynamics, hairpins, slurs, repeats and ornaments were preserved.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "Humdrum (craigsapp)",
       "sourceUrls": [
         "https://github.com/craigsapp/haydn-piano-sonatas/blob/299abc8f11eed4982f9fcddf2fc519b7b50b6214/kern/sonata59-1.krn",
@@ -449,7 +449,7 @@
       "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
       "sourceSha256": "e5308e3270e89dc7a88e9b360367f6fd24581f5a280c6e1d1568229aa529ba24",
       "changes": "Pianora converted the pinned Humdrum **kern source to MEI via Verovio 6.5.0, exported MusicXML 4.0 via MuseScore Studio 4.7.8, injected exact <sound tempo> values from source *MM markings, set composer/rights metadata, and packaged deterministic MXL. Universal Edition 1901 notes, dynamics, hairpins, slurs, repeats and ornaments were preserved.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "Humdrum (craigsapp)",
       "sourceUrls": [
         "https://github.com/craigsapp/haydn-piano-sonatas/blob/299abc8f11eed4982f9fcddf2fc519b7b50b6214/kern/sonata61-1.krn",
@@ -476,7 +476,7 @@
       "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
       "sourceSha256": "981edacde03de090164cbfc9921f8c0c978be23f34cbc77e25aabbcced9873f4",
       "changes": "Pianora converted the pinned Humdrum **kern source to MEI via Verovio 6.5.0, exported MusicXML 4.0 via MuseScore Studio 4.7.8, injected exact <sound tempo> values from source *MM markings, set composer/rights metadata, and packaged deterministic MXL. Universal Edition 1901 notes, dynamics, hairpins, slurs, repeats and ornaments were preserved.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "Humdrum (craigsapp)",
       "sourceUrls": [
         "https://github.com/craigsapp/haydn-piano-sonatas/blob/299abc8f11eed4982f9fcddf2fc519b7b50b6214/kern/sonata61-2.krn",
@@ -503,7 +503,7 @@
       "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
       "sourceSha256": "7596b0b004e63952659a5bb844ac5fa7a680949e078b078ddb324aea31175ca4",
       "changes": "Pianora converted the pinned Humdrum **kern source to MEI via Verovio 6.5.0, exported MusicXML 4.0 via MuseScore Studio 4.7.8, injected exact <sound tempo> values from source *MM markings, set composer/rights metadata, and packaged deterministic MXL. Universal Edition 1901 notes, dynamics, hairpins, slurs, repeats and ornaments were preserved.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "Humdrum (craigsapp)",
       "sourceUrls": [
         "https://github.com/craigsapp/haydn-piano-sonatas/blob/299abc8f11eed4982f9fcddf2fc519b7b50b6214/kern/sonata62-1.krn",
@@ -530,7 +530,7 @@
       "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
       "sourceSha256": "9c535c3a8af89829a30630fa54ff905f3e4d115c74b5ad731ee709c3e01bd99f",
       "changes": "Pianora converted the pinned Humdrum **kern source to MEI via Verovio 6.5.0, exported MusicXML 4.0 via MuseScore Studio 4.7.8, injected exact <sound tempo> values from source *MM markings, set composer/rights metadata, and packaged deterministic MXL. Universal Edition 1901 notes, dynamics, hairpins, slurs, repeats and ornaments were preserved.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "Humdrum (craigsapp)",
       "sourceUrls": [
         "https://github.com/craigsapp/haydn-piano-sonatas/blob/299abc8f11eed4982f9fcddf2fc519b7b50b6214/kern/sonata62-2.krn",
@@ -557,7 +557,7 @@
       "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
       "sourceSha256": "57273146fa486d6f0d25988060cc325d4fdcc46419729dfdabf32b3eacab030a",
       "changes": "Pianora converted the pinned Humdrum **kern source to MEI via Verovio 6.5.0, exported MusicXML 4.0 via MuseScore Studio 4.7.8, injected exact <sound tempo> values from source *MM markings, set composer/rights metadata, and packaged deterministic MXL. Universal Edition 1901 notes, dynamics, hairpins, slurs, repeats and ornaments were preserved.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "Humdrum (craigsapp)",
       "sourceUrls": [
         "https://github.com/craigsapp/haydn-piano-sonatas/blob/299abc8f11eed4982f9fcddf2fc519b7b50b6214/kern/sonata62-3.krn",
@@ -584,7 +584,7 @@
       "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
       "sourceSha256": "f1b82a9999ea097a65cc1c1c604bd1f4d3ff6fc76b7bc4dd7877bf8f2b884250",
       "changes": "Pianora stripped Longo (1906-1913, d. 1945) editorial piano layers from the pinned Humdrum **kern source before Verovio 6.5.0 -> MEI -> MuseScore Studio 4.7.8 -> MusicXML 4.0 conversion (61 **dynam entries, 16 *ped/*Xped tokens, 1 editorial !LO:PED/HP/DY/TX directive(s), 1 parenthetical metronome display string(s), and 1 visible *MM line(s)), replaced with invisible <sound tempo> playback values, set composer/rights metadata, and packaged deterministic MXL. Slurs, articulations, repeats and ornaments from the source encoding were preserved; review jurisdiction flag for Longo (d. 1945) textual choices in life+80/100 countries.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "Humdrum (craigsapp)",
       "sourceUrls": [
         "https://github.com/craigsapp/scarlatti-keyboard-sonatas/blob/567731b13020802a422bd5aa49347ee3dac3ea25/kern/L005K406.krn",
@@ -611,7 +611,7 @@
       "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
       "sourceSha256": "e1b3f809917df81cfcbba0f1f80613227e046522163ba431066a90f182838bc5",
       "changes": "Pianora stripped Longo (1906-1913, d. 1945) editorial piano layers from the pinned Humdrum **kern source before Verovio 6.5.0 -> MEI -> MuseScore Studio 4.7.8 -> MusicXML 4.0 conversion (51 **dynam entries, 1 parenthetical metronome display string(s), and 1 visible *MM line(s)), replaced with invisible <sound tempo> playback values, set composer/rights metadata, and packaged deterministic MXL. Slurs, articulations, repeats and ornaments from the source encoding were preserved; review jurisdiction flag for Longo (d. 1945) textual choices in life+80/100 countries.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "Humdrum (craigsapp)",
       "sourceUrls": [
         "https://github.com/craigsapp/scarlatti-keyboard-sonatas/blob/567731b13020802a422bd5aa49347ee3dac3ea25/kern/L346K408.krn",
@@ -638,7 +638,7 @@
       "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
       "sourceSha256": "906d8d3d5c487927e80edca90796bef9cc5749cb5cfee21d4229d1881ba51d3f",
       "changes": "Pianora stripped Longo (1906-1913, d. 1945) editorial piano layers from the pinned Humdrum **kern source before Verovio 6.5.0 -> MEI -> MuseScore Studio 4.7.8 -> MusicXML 4.0 conversion (57 **dynam entries, 1 parenthetical metronome display string(s), and 1 visible *MM line(s)), replaced with invisible <sound tempo> playback values, set composer/rights metadata, and packaged deterministic MXL. Restored 8 trailing grace note(s) dropped by MuseScore's MEI importer directly from Verovio MEI. Slurs, articulations, repeats and ornaments from the source encoding were preserved; review jurisdiction flag for Longo (d. 1945) textual choices in life+80/100 countries.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "Humdrum (craigsapp)",
       "sourceUrls": [
         "https://github.com/craigsapp/scarlatti-keyboard-sonatas/blob/567731b13020802a422bd5aa49347ee3dac3ea25/kern/L333K425.krn",
@@ -665,7 +665,7 @@
       "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
       "sourceSha256": "76027616fbe316231c6a311d924f4dda843c9e0bf43db48a2795ff1e5424c210",
       "changes": "Pianora stripped Longo (1906-1913, d. 1945) editorial piano layers from the pinned Humdrum **kern source before Verovio 6.5.0 -> MEI -> MuseScore Studio 4.7.8 -> MusicXML 4.0 conversion (77 **dynam entries, 1 editorial !LO:PED/HP/DY/TX directive(s), 1 parenthetical metronome display string(s), and 1 visible *MM line(s)), replaced with invisible <sound tempo> playback values, set composer/rights metadata, and packaged deterministic MXL. Retained 1 line(s) containing optional '+' marked note tokens from source (Ricordi/Longo ossia/bass-octave markings). Slurs, articulations, repeats and ornaments from the source encoding were preserved; review jurisdiction flag for Longo (d. 1945) textual choices in life+80/100 countries.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "Humdrum (craigsapp)",
       "sourceUrls": [
         "https://github.com/craigsapp/scarlatti-keyboard-sonatas/blob/567731b13020802a422bd5aa49347ee3dac3ea25/kern/L343K434.krn",
@@ -692,7 +692,7 @@
       "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
       "sourceSha256": "f097f0ca3cc3f047e7c1deeb2de9ea00da6bbde909bac8685194ebbd57656eee",
       "changes": "Pianora stripped Longo (1906-1913, d. 1945) editorial piano layers from the pinned Humdrum **kern source before Verovio 6.5.0 -> MEI -> MuseScore Studio 4.7.8 -> MusicXML 4.0 conversion (32 **dynam entries, 13 *ped/*Xped tokens, 1 parenthetical metronome display string(s), and 1 visible *MM line(s)), replaced with invisible <sound tempo> playback values, set composer/rights metadata, and packaged deterministic MXL. Slurs, articulations, repeats and ornaments from the source encoding were preserved; review jurisdiction flag for Longo (d. 1945) textual choices in life+80/100 countries.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "Humdrum (craigsapp)",
       "sourceUrls": [
         "https://github.com/craigsapp/scarlatti-keyboard-sonatas/blob/567731b13020802a422bd5aa49347ee3dac3ea25/kern/L319K442.krn",
@@ -719,7 +719,7 @@
       "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
       "sourceSha256": "7041de163fe2f31ecb97bdaefebb1d203e03af980ba45b747f7c2d363b1d9223",
       "changes": "Pianora stripped Longo (1906-1913, d. 1945) editorial piano layers from the pinned Humdrum **kern source before Verovio 6.5.0 -> MEI -> MuseScore Studio 4.7.8 -> MusicXML 4.0 conversion (49 **dynam entries, 1 parenthetical metronome display string(s), and 1 visible *MM line(s)), replaced with invisible <sound tempo> playback values, set composer/rights metadata, and packaged deterministic MXL. Retained 11 line(s) containing optional '+' marked note tokens from source (Ricordi/Longo ossia/bass-octave markings). Slurs, articulations, repeats and ornaments from the source encoding were preserved; review jurisdiction flag for Longo (d. 1945) textual choices in life+80/100 countries.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "Humdrum (craigsapp)",
       "sourceUrls": [
         "https://github.com/craigsapp/scarlatti-keyboard-sonatas/blob/567731b13020802a422bd5aa49347ee3dac3ea25/kern/L338K450.krn",
@@ -746,7 +746,7 @@
       "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
       "sourceSha256": "02fdfd54a03d4ba5cd8ca9c66bdc97939e68368ab701ddfab1b9b7984cbf36e0",
       "changes": "Pianora stripped Longo (1906-1913, d. 1945) editorial piano layers from the pinned Humdrum **kern source before Verovio 6.5.0 -> MEI -> MuseScore Studio 4.7.8 -> MusicXML 4.0 conversion (61 **dynam entries, 72 *ped/*Xped tokens, 1 editorial !LO:PED/HP/DY/TX directive(s), 1 parenthetical metronome display string(s), and 1 visible *MM line(s)), replaced with invisible <sound tempo> playback values, set composer/rights metadata, and packaged deterministic MXL. Slurs, articulations, repeats and ornaments from the source encoding were preserved; review jurisdiction flag for Longo (d. 1945) textual choices in life+80/100 countries.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "Humdrum (craigsapp)",
       "sourceUrls": [
         "https://github.com/craigsapp/scarlatti-keyboard-sonatas/blob/567731b13020802a422bd5aa49347ee3dac3ea25/kern/L008K461.krn",
@@ -773,7 +773,7 @@
       "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
       "sourceSha256": "506af6fe1f520f2b55380c16b4548ed5a192a0046686c221c26c74e29a842187",
       "changes": "Pianora stripped Longo (1906-1913, d. 1945) editorial piano layers from the pinned Humdrum **kern source before Verovio 6.5.0 -> MEI -> MuseScore Studio 4.7.8 -> MusicXML 4.0 conversion (83 **dynam entries, 68 *ped/*Xped tokens, 3 editorial !LO:PED/HP/DY/TX directive(s), 1 parenthetical metronome display string(s), and 1 visible *MM line(s)), replaced with invisible <sound tempo> playback values, set composer/rights metadata, and packaged deterministic MXL. Restored 2 trailing grace note(s) dropped by MuseScore's MEI importer directly from Verovio MEI. Deduplicated 3 repeated identical ornament tag(s) (m. 144). Retained 2 line(s) containing optional '+' marked note tokens from source (Ricordi/Longo ossia/bass-octave markings). Slurs, articulations, repeats and ornaments from the source encoding were preserved; review jurisdiction flag for Longo (d. 1945) textual choices in life+80/100 countries.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "Humdrum (craigsapp)",
       "sourceUrls": [
         "https://github.com/craigsapp/scarlatti-keyboard-sonatas/blob/567731b13020802a422bd5aa49347ee3dac3ea25/kern/L304K470.krn",
@@ -800,7 +800,7 @@
       "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
       "sourceSha256": "47fd7f6ba764a9b58c611c2b7ae3c929f5c9a967594253734b1e0c7349442af4",
       "changes": "Pianora stripped Longo (1906-1913, d. 1945) editorial piano layers from the pinned Humdrum **kern source before Verovio 6.5.0 -> MEI -> MuseScore Studio 4.7.8 -> MusicXML 4.0 conversion (58 **dynam entries, 32 *ped/*Xped tokens, 1 parenthetical metronome display string(s), and 1 visible *MM line(s)), replaced with invisible <sound tempo> playback values, set composer/rights metadata, and packaged deterministic MXL. Retained 2 line(s) containing optional '+' marked note tokens from source (Ricordi/Longo ossia/bass-octave markings). Slurs, articulations, repeats and ornaments from the source encoding were preserved; review jurisdiction flag for Longo (d. 1945) textual choices in life+80/100 countries.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "Humdrum (craigsapp)",
       "sourceUrls": [
         "https://github.com/craigsapp/scarlatti-keyboard-sonatas/blob/567731b13020802a422bd5aa49347ee3dac3ea25/kern/L340K476.krn",
@@ -827,7 +827,7 @@
       "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
       "sourceSha256": "9ac037546310b07b850fa1755ea261786e6d31678e3dd5c20507defe4e885a5b",
       "changes": "Pianora stripped Longo (1906-1913, d. 1945) editorial piano layers from the pinned Humdrum **kern source before Verovio 6.5.0 -> MEI -> MuseScore Studio 4.7.8 -> MusicXML 4.0 conversion (74 **dynam entries, 6 *ped/*Xped tokens, 1 editorial !LO:PED/HP/DY/TX directive(s), 1 parenthetical metronome display string(s), and 1 visible *MM line(s)), replaced with invisible <sound tempo> playback values, set composer/rights metadata, and packaged deterministic MXL. Restored 4 trailing grace note(s) dropped by MuseScore's MEI importer directly from Verovio MEI. Slurs, articulations, repeats and ornaments from the source encoding were preserved; review jurisdiction flag for Longo (d. 1945) textual choices in life+80/100 countries.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "Humdrum (craigsapp)",
       "sourceUrls": [
         "https://github.com/craigsapp/scarlatti-keyboard-sonatas/blob/567731b13020802a422bd5aa49347ee3dac3ea25/kern/L012K478.krn",
@@ -854,7 +854,7 @@
       "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
       "sourceSha256": "b6d93f2571c1de38d63214e5dfec27052023023a9293beef4a864e120c2ed327",
       "changes": "Pianora stripped Longo (1906-1913, d. 1945) editorial piano layers from the pinned Humdrum **kern source before Verovio 6.5.0 -> MEI -> MuseScore Studio 4.7.8 -> MusicXML 4.0 conversion (49 **dynam entries, 1 parenthetical metronome display string(s), and 1 visible *MM line(s)), replaced with invisible <sound tempo> playback values, set composer/rights metadata, and packaged deterministic MXL. Slurs, articulations, repeats and ornaments from the source encoding were preserved; review jurisdiction flag for Longo (d. 1945) textual choices in life+80/100 countries.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "Humdrum (craigsapp)",
       "sourceUrls": [
         "https://github.com/craigsapp/scarlatti-keyboard-sonatas/blob/567731b13020802a422bd5aa49347ee3dac3ea25/kern/L014K492.krn",
@@ -881,7 +881,7 @@
       "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
       "sourceSha256": "66782dfd843b4406dbde54652ba102fa3078bc17968d7296259476c1d616cd0e",
       "changes": "Pianora stripped Longo (1906-1913, d. 1945) editorial piano layers from the pinned Humdrum **kern source before Verovio 6.5.0 -> MEI -> MuseScore Studio 4.7.8 -> MusicXML 4.0 conversion (37 **dynam entries, 1 parenthetical metronome display string(s), and 1 visible *MM line(s)), replaced with invisible <sound tempo> playback values, set composer/rights metadata, and packaged deterministic MXL. Slurs, articulations, repeats and ornaments from the source encoding were preserved; review jurisdiction flag for Longo (d. 1945) textual choices in life+80/100 countries.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "Humdrum (craigsapp)",
       "sourceUrls": [
         "https://github.com/craigsapp/scarlatti-keyboard-sonatas/blob/567731b13020802a422bd5aa49347ee3dac3ea25/kern/L350K498.krn",
@@ -908,7 +908,7 @@
       "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
       "sourceSha256": "1a6c23a3337f260121f913908ed549aa880d200fe90295b6e48cef1d05cbc0f7",
       "changes": "Pianora stripped Longo (1906-1913, d. 1945) editorial piano layers from the pinned Humdrum **kern source before Verovio 6.5.0 -> MEI -> MuseScore Studio 4.7.8 -> MusicXML 4.0 conversion (42 **dynam entries, 1 parenthetical metronome display string(s), and 1 visible *MM line(s)), replaced with invisible <sound tempo> playback values, set composer/rights metadata, and packaged deterministic MXL. Slurs, articulations, repeats and ornaments from the source encoding were preserved; review jurisdiction flag for Longo (d. 1945) textual choices in life+80/100 countries.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "Humdrum (craigsapp)",
       "sourceUrls": [
         "https://github.com/craigsapp/scarlatti-keyboard-sonatas/blob/567731b13020802a422bd5aa49347ee3dac3ea25/kern/L003K502.krn",
@@ -935,7 +935,7 @@
       "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
       "sourceSha256": "4f2bd6b9f3dd54dfdd41524d71c2880618abb4d21fcb3d53e59ddc905dee0ee3",
       "changes": "Pianora stripped Longo (1906-1913, d. 1945) editorial piano layers from the pinned Humdrum **kern source before Verovio 6.5.0 -> MEI -> MuseScore Studio 4.7.8 -> MusicXML 4.0 conversion (37 **dynam entries, 1 parenthetical metronome display string(s), and 1 visible *MM line(s)), replaced with invisible <sound tempo> playback values, set composer/rights metadata, and packaged deterministic MXL. Slurs, articulations, repeats and ornaments from the source encoding were preserved; review jurisdiction flag for Longo (d. 1945) textual choices in life+80/100 countries.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "Humdrum (craigsapp)",
       "sourceUrls": [
         "https://github.com/craigsapp/scarlatti-keyboard-sonatas/blob/567731b13020802a422bd5aa49347ee3dac3ea25/kern/L339K512.krn",
@@ -962,7 +962,7 @@
       "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
       "sourceSha256": "2f5b48eeaa7891dceee71523980775cb09795b1ce5c91ef3e1bfe4e4f9564719",
       "changes": "Pianora stripped Longo (1906-1913, d. 1945) editorial piano layers from the pinned Humdrum **kern source before Verovio 6.5.0 -> MEI -> MuseScore Studio 4.7.8 -> MusicXML 4.0 conversion (61 **dynam entries, 3 parenthetical metronome display string(s), and 3 visible *MM line(s)), replaced with invisible <sound tempo> playback values, set composer/rights metadata, and packaged deterministic MXL. Retained 4 line(s) containing optional '+' marked note tokens from source (Ricordi/Longo ossia/bass-octave markings). Slurs, articulations, repeats and ornaments from the source encoding were preserved; review jurisdiction flag for Longo (d. 1945) textual choices in life+80/100 countries.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "Humdrum (craigsapp)",
       "sourceUrls": [
         "https://github.com/craigsapp/scarlatti-keyboard-sonatas/blob/567731b13020802a422bd5aa49347ee3dac3ea25/kern/L503K513.krn",
@@ -989,7 +989,7 @@
       "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
       "sourceSha256": "7535c3d774de6087f38c5d8631d2d35f897f2d2bc2a5582575bd0bdd2a8c9a61",
       "changes": "Pianora stripped Longo (1906-1913, d. 1945) editorial piano layers from the pinned Humdrum **kern source before Verovio 6.5.0 -> MEI -> MuseScore Studio 4.7.8 -> MusicXML 4.0 conversion (23 **dynam entries, 1 editorial !LO:PED/HP/DY/TX directive(s), 1 parenthetical metronome display string(s), and 1 visible *MM line(s)), replaced with invisible <sound tempo> playback values, set composer/rights metadata, and packaged deterministic MXL. Restored 32 trailing grace note(s) dropped by MuseScore's MEI importer directly from Verovio MEI. Slurs, articulations, repeats and ornaments from the source encoding were preserved; review jurisdiction flag for Longo (d. 1945) textual choices in life+80/100 countries.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "Humdrum (craigsapp)",
       "sourceUrls": [
         "https://github.com/craigsapp/scarlatti-keyboard-sonatas/blob/567731b13020802a422bd5aa49347ee3dac3ea25/kern/L001K514.krn",
@@ -1016,7 +1016,7 @@
       "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
       "sourceSha256": "3cc492c1c092315e4b52accb72b949d9082ab08cab719abe8492a3c2de97bcff",
       "changes": "Pianora stripped Longo (1906-1913, d. 1945) editorial piano layers from the pinned Humdrum **kern source before Verovio 6.5.0 -> MEI -> MuseScore Studio 4.7.8 -> MusicXML 4.0 conversion (44 **dynam entries, 16 *ped/*Xped tokens, 1 parenthetical metronome display string(s), and 1 visible *MM line(s)), replaced with invisible <sound tempo> playback values, set composer/rights metadata, and packaged deterministic MXL. Retained 1 line(s) containing optional '+' marked note tokens from source (Ricordi/Longo ossia/bass-octave markings). Slurs, articulations, repeats and ornaments from the source encoding were preserved; review jurisdiction flag for Longo (d. 1945) textual choices in life+80/100 countries.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "Humdrum (craigsapp)",
       "sourceUrls": [
         "https://github.com/craigsapp/scarlatti-keyboard-sonatas/blob/567731b13020802a422bd5aa49347ee3dac3ea25/kern/L188K525.krn",
@@ -1043,7 +1043,7 @@
       "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
       "sourceSha256": "6763fd3fb0cbae1b12fee153e05fbb0ef0faf2720da025effe22e1a123fb6524",
       "changes": "Pianora stripped Longo (1906-1913, d. 1945) editorial piano layers from the pinned Humdrum **kern source before Verovio 6.5.0 -> MEI -> MuseScore Studio 4.7.8 -> MusicXML 4.0 conversion (39 **dynam entries, 1 parenthetical metronome display string(s), and 1 visible *MM line(s)), replaced with invisible <sound tempo> playback values, set composer/rights metadata, and packaged deterministic MXL. Retained 3 line(s) containing optional '+' marked note tokens from source (Ricordi/Longo ossia/bass-octave markings). Slurs, articulations, repeats and ornaments from the source encoding were preserved; review jurisdiction flag for Longo (d. 1945) textual choices in life+80/100 countries.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "Humdrum (craigsapp)",
       "sourceUrls": [
         "https://github.com/craigsapp/scarlatti-keyboard-sonatas/blob/567731b13020802a422bd5aa49347ee3dac3ea25/kern/L011K534.krn",

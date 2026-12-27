@@ -1,4 +1,4 @@
-import { display, getLocale, t, useLocale } from './i18n';
+import { display, t, useLocale } from './i18n';
 import {
   HOME_PATH,
   currentUrl,
@@ -40,6 +40,7 @@ import {
 } from './store/recordPlayer';
 import { Button } from './components/ui/button';
 import { Card } from './components/ui/card';
+import { ErrorBoundary } from './components/ErrorBoundary';
 import { BrowseBack } from './components/repertoire/browseReturn';
 import { composerName, label, useComposers } from './engine/presets';
 import {
@@ -87,8 +88,9 @@ export function App() {
     useState(readRoute);
   useEffect(watchFavorites, []);
   useEffect(followRecordLink, []);
+  const initialLanguageRef = useRef(language);
   useEffect(() => {
-    initAnalytics(getLocale());
+    initAnalytics(initialLanguageRef.current);
     trackPageview(location.pathname);
     const initial = readRoute();
     if (initial.stand) {
@@ -360,7 +362,33 @@ export function App() {
         hasAccount={Boolean(publishableKey)}
       />
       <main id="main-content" className="content" tabIndex={-1}>
-        {favoriteError && <p role="alert">{t('浏览器无法保存收藏，刷新后更改会丢失。')}</p>}
+        {[
+          favoriteError && [
+            'favorite-error',
+            t('浏览器无法保存收藏，刷新后更改会丢失。'),
+            () => useRecords.setState({ favoriteError: false }),
+          ],
+          page !== 'editor' &&
+            fileError && [
+              'file-error',
+              display(fileError),
+              () => useScoreStore.setState({ error: '' }),
+            ],
+        ].map(
+          (item) =>
+            item && (
+              <div
+                key={item[0] as string}
+                className="bg-danger text-danger-foreground rounded-md px-4 py-3 mb-4 text-sm justify-between"
+                role="alert"
+              >
+                <span>{item[1] as string}</span>
+                <Button size="sm" variant="outline" onClick={item[2] as () => void}>
+                  {t('关闭')}
+                </Button>
+              </div>
+            ),
+        )}
         <input
           type="file"
           hidden
@@ -374,210 +402,217 @@ export function App() {
             if (ok) navigate('/editor');
           }}
         />
-        {page !== 'editor' && fileError && <p role="alert">{display(fileError)}</p>}
-        {page === 'composers' && (
-          <Suspense fallback={<LoadingStatus>{t('正在打开曲库…')}</LoadingStatus>}>
-            <Composers
-              id={composerId}
-              catalogue={composers}
-              search={composerId ? '' : search}
-              preview={false}
-              openScore={openScore}
-            />
-          </Suspense>
-        )}
-        {page === 'works' && (
-          <Suspense fallback={<LoadingStatus>{t('正在打开曲库…')}</LoadingStatus>}>
-            <Repertoire
-              search={search}
-              preview={false}
-              id={workId}
-              changeSearch={setQuery}
-              openScore={openScore}
-            />
-          </Suspense>
-        )}
-        {page === 'albums' && (
-          <Suspense fallback={<LoadingStatus>{t('正在打开曲库…')}</LoadingStatus>}>
-            <AlbumBrowser
-              search={search}
-              id={albumId}
-              preview={false}
-              changeSearch={setQuery}
-              openScore={openScore}
-            />
-          </Suspense>
-        )}
-        {page === 'playlists' && (
-          <Suspense fallback={<LoadingStatus>{t('正在打开播放列表…')}</LoadingStatus>}>
-            <Playlists
-              id={playlistId}
-              search={search}
-              clearSearch={() => setQuery('')}
-              openScore={openScore}
-            />
-          </Suspense>
-        )}
-        {page === 'browse' && !scores && (
-          <Suspense fallback={<LoadingStatus>{t('正在打开曲库…')}</LoadingStatus>}>
-            <Browse
-              key={pathname}
-              pathname={pathname}
-              search={search}
-              clearSearch={() => setQuery('')}
-              openScore={openScore}
-            />
-          </Suspense>
-        )}
-        {page === 'library' && (
-          <>
-            <Discover search="" openScore={openScore} />
-            <Suspense fallback={null}>
-              <DiscoverShowcase
+        <ErrorBoundary level="route" key={pathname}>
+          {page === 'composers' && (
+            <Suspense fallback={<LoadingStatus>{t('正在打开曲库…')}</LoadingStatus>}>
+              <Composers
+                id={composerId}
+                catalogue={composers}
+                search={composerId ? '' : search}
+                preview={false}
                 openScore={openScore}
-                importScore={importScore}
-                pipelineBusy={pipelineBusy}
               />
             </Suspense>
-          </>
-        )}
-        {scores && (
-          <>
-            <BrowseBack />
-            <div className="shelf-heading catalog-title">
-              <h1>{t('筛选曲谱')}</h1>
-              <Button
-                variant="ghost"
-                disabled={pipelineBusy}
-                onClick={importScore}
-                aria-label={t('导入乐谱 (.ly / .mid / MusicXML)')}
-              >
-                <Plus />
-                <span className="import-long">{t('导入乐谱 (.ly / .mid / MusicXML)')}</span>
-                <span className="import-short">{t('导入')}</span>
-              </Button>
-            </div>
+          )}
+          {page === 'works' && (
             <Suspense fallback={<LoadingStatus>{t('正在打开曲库…')}</LoadingStatus>}>
-              <Library
+              <Repertoire
+                search={search}
+                preview={false}
+                id={workId}
+                changeSearch={setQuery}
+                openScore={openScore}
+              />
+            </Suspense>
+          )}
+          {page === 'albums' && (
+            <Suspense fallback={<LoadingStatus>{t('正在打开曲库…')}</LoadingStatus>}>
+              <AlbumBrowser
+                search={search}
+                id={albumId}
+                preview={false}
+                changeSearch={setQuery}
+                openScore={openScore}
+              />
+            </Suspense>
+          )}
+          {page === 'playlists' && (
+            <Suspense fallback={<LoadingStatus>{t('正在打开播放列表…')}</LoadingStatus>}>
+              <Playlists
+                id={playlistId}
                 search={search}
                 clearSearch={() => setQuery('')}
                 openScore={openScore}
-                composers={composers}
               />
             </Suspense>
-          </>
-        )}
-        {page === 'picks' && (
-          <Suspense fallback={null}>
-            <Picks />
-          </Suspense>
-        )}
-        {page === 'about' && (
-          <Suspense fallback={<LoadingStatus>{t('正在打开关于谱林…')}</LoadingStatus>}>
-            <About />
-          </Suspense>
-        )}
-        {page === 'listen' && (
-          <Suspense fallback={null}>
-            <Listening returnTo={returnTo} returnHref={returnHref} openScore={openScore} />
-          </Suspense>
-        )}
-        {page === 'records' && (
-          <>
-            <Collection
-              cloud={
-                online && publishableKey ? (
-                  <Suspense fallback={<LoadingStatus>{t('正在打开曲库…')}</LoadingStatus>}>
-                    <AccountLibrary publishableKey={publishableKey} search={search} embedded />
-                  </Suspense>
-                ) : null
-              }
-            >
+          )}
+          {page === 'browse' && !scores && (
+            <Suspense fallback={<LoadingStatus>{t('正在打开曲库…')}</LoadingStatus>}>
+              <Browse
+                key={pathname}
+                pathname={pathname}
+                search={search}
+                clearSearch={() => setQuery('')}
+                openScore={openScore}
+              />
+            </Suspense>
+          )}
+          {page === 'library' && (
+            <>
+              <Discover search="" openScore={openScore} />
               <Suspense fallback={null}>
-                <MyPerformances search={search} openScore={openScore} />
+                <DiscoverShowcase
+                  openScore={openScore}
+                  importScore={importScore}
+                  pipelineBusy={pipelineBusy}
+                />
               </Suspense>
-            </Collection>
-          </>
-        )}
-        {page === 'transcribe' && (
-          <Suspense fallback={<LoadingStatus>{t('正在打开听音扒谱…')}</LoadingStatus>}>
-            <TranscribePanel
-              publishableKey={online ? publishableKey : null}
-              onOpenStudio={() => {
-                navigate('/studio');
-              }}
-              onImported={() => {
-                navigate('/editor');
-              }}
-            />
-          </Suspense>
-        )}
-        {page === 'identify' && (
-          <Suspense fallback={<LoadingStatus>{t('正在打开听音识曲…')}</LoadingStatus>}>
-            <IdentifyPanel
-              openScore={openScore}
-              pausedAudio={pausedAudio}
-              onDismissPausedAudio={() => setPausedAudio(null)}
-            />
-          </Suspense>
-        )}
-        {page === 'profile' &&
-          (!online ? (
-            <div className="studio-empty items-center text-center rounded-xl bg-card" role="status">
-              <h1>{t('个人中心')}</h1>
-              <p>{t('联网后即可打开个人曲库。')}</p>
-              <div className="studio-empty-actions">
-                <Button asChild>
-                  <a href="/records">{t('我的音乐')}</a>
-                </Button>
-                <Button asChild variant="outline">
-                  <a href="/">{t('发现')}</a>
+            </>
+          )}
+          {scores && (
+            <>
+              <BrowseBack />
+              <div className="shelf-heading catalog-title">
+                <h1>{t('筛选曲谱')}</h1>
+                <Button
+                  variant="ghost"
+                  disabled={pipelineBusy}
+                  onClick={importScore}
+                  aria-label={t('导入乐谱 (.ly / .mid / MusicXML)')}
+                >
+                  <Plus />
+                  <span className="import-long">{t('导入乐谱 (.ly / .mid / MusicXML)')}</span>
+                  <span className="import-short">{t('导入')}</span>
                 </Button>
               </div>
-            </div>
-          ) : publishableKey ? (
-            <Suspense fallback={<LoadingStatus>{t('正在打开曲库…')}</LoadingStatus>}>
-              <AccountLibrary publishableKey={publishableKey} />
+              <Suspense fallback={<LoadingStatus>{t('正在打开曲库…')}</LoadingStatus>}>
+                <Library
+                  search={search}
+                  clearSearch={() => setQuery('')}
+                  openScore={openScore}
+                  composers={composers}
+                />
+              </Suspense>
+            </>
+          )}
+          {page === 'picks' && (
+            <Suspense fallback={null}>
+              <Picks />
             </Suspense>
-          ) : accountChecked ? (
-            <div className="studio-empty items-center text-center rounded-xl bg-card" role="status">
-              <h1>{t('账户服务尚未启用')}</h1>
-              <p>{t('本机移调、记住调性和导出乐谱都无需登录。')}</p>
+          )}
+          {page === 'about' && (
+            <Suspense fallback={<LoadingStatus>{t('正在打开关于谱林…')}</LoadingStatus>}>
+              <About />
+            </Suspense>
+          )}
+          {page === 'listen' && (
+            <Suspense fallback={null}>
+              <Listening returnTo={returnTo} returnHref={returnHref} openScore={openScore} />
+            </Suspense>
+          )}
+          {page === 'records' && (
+            <>
+              <Collection
+                cloud={
+                  online && publishableKey ? (
+                    <Suspense fallback={<LoadingStatus>{t('正在打开曲库…')}</LoadingStatus>}>
+                      <AccountLibrary publishableKey={publishableKey} search={search} embedded />
+                    </Suspense>
+                  ) : null
+                }
+              >
+                <Suspense fallback={null}>
+                  <MyPerformances search={search} openScore={openScore} />
+                </Suspense>
+              </Collection>
+            </>
+          )}
+          {page === 'transcribe' && (
+            <Suspense fallback={<LoadingStatus>{t('正在打开听音扒谱…')}</LoadingStatus>}>
+              <TranscribePanel
+                publishableKey={online ? publishableKey : null}
+                onOpenStudio={() => {
+                  navigate('/studio');
+                }}
+                onImported={() => {
+                  navigate('/editor');
+                }}
+              />
+            </Suspense>
+          )}
+          {page === 'identify' && (
+            <Suspense fallback={<LoadingStatus>{t('正在打开听音识曲…')}</LoadingStatus>}>
+              <IdentifyPanel
+                openScore={openScore}
+                pausedAudio={pausedAudio}
+                onDismissPausedAudio={() => setPausedAudio(null)}
+              />
+            </Suspense>
+          )}
+          {page === 'profile' &&
+            (!online ? (
+              <div
+                className="studio-empty items-center text-center rounded-xl bg-card"
+                role="status"
+              >
+                <h1>{t('个人中心')}</h1>
+                <p>{t('联网后即可打开个人曲库。')}</p>
+                <div className="studio-empty-actions">
+                  <Button asChild>
+                    <a href="/records">{t('我的音乐')}</a>
+                  </Button>
+                  <Button asChild variant="outline">
+                    <a href="/">{t('发现')}</a>
+                  </Button>
+                </div>
+              </div>
+            ) : publishableKey ? (
+              <Suspense fallback={<LoadingStatus>{t('正在打开曲库…')}</LoadingStatus>}>
+                <AccountLibrary publishableKey={publishableKey} />
+              </Suspense>
+            ) : accountChecked ? (
+              <div
+                className="studio-empty items-center text-center rounded-xl bg-card"
+                role="status"
+              >
+                <h1>{t('账户服务尚未启用')}</h1>
+                <p>{t('本机移调、记住调性和导出乐谱都无需登录。')}</p>
+                <div className="studio-empty-actions">
+                  <Button asChild>
+                    <a href="/records">{t('我的音乐')}</a>
+                  </Button>
+                  <Button asChild variant="outline">
+                    <a href="/browse">{t('浏览曲库')}</a>
+                  </Button>
+                </div>
+              </div>
+            ) : (
+              <LoadingStatus>{t('正在打开曲库…')}</LoadingStatus>
+            ))}
+          {page === 'notFound' && (
+            <Card className="studio-empty grid items-center text-center" role="status">
+              <h1>{t('找不到此页面')}</h1>
+              <p>{t('链接可能已失效，或此页面不存在。')}</p>
               <div className="studio-empty-actions">
                 <Button asChild>
-                  <a href="/records">{t('我的音乐')}</a>
+                  <a href="/">{t('返回发现')}</a>
                 </Button>
                 <Button asChild variant="outline">
                   <a href="/browse">{t('浏览曲库')}</a>
                 </Button>
               </div>
-            </div>
-          ) : (
-            <LoadingStatus>{t('正在打开曲库…')}</LoadingStatus>
-          ))}
-        {page === 'notFound' && (
-          <Card className="studio-empty grid items-center text-center" role="status">
-            <h1>{t('找不到此页面')}</h1>
-            <p>{t('链接可能已失效，或此页面不存在。')}</p>
-            <div className="studio-empty-actions">
-              <Button asChild>
-                <a href="/">{t('返回发现')}</a>
-              </Button>
-              <Button asChild variant="outline">
-                <a href="/browse">{t('浏览曲库')}</a>
-              </Button>
-            </div>
-          </Card>
-        )}
-        {(page === 'editor' || page === 'studio') && (
-          <Suspense fallback={<LoadingStatus>{t('正在打开工作区…')}</LoadingStatus>}>
-            <Workspace
-              page={page}
-              shareId={shareId}
-              publishableKey={online ? publishableKey : null}
-            />
-          </Suspense>
-        )}
+            </Card>
+          )}
+          {(page === 'editor' || page === 'studio') && (
+            <Suspense fallback={<LoadingStatus>{t('正在打开工作区…')}</LoadingStatus>}>
+              <Workspace
+                page={page}
+                shareId={shareId}
+                publishableKey={online ? publishableKey : null}
+              />
+            </Suspense>
+          )}
+        </ErrorBoundary>
       </main>
       {showFooter && (
         <Suspense
@@ -607,22 +642,24 @@ export function App() {
       {shell}
       {stand && (
         <div className="stand-layer">
-          <Suspense
-            fallback={
-              <main id="stand-main" tabIndex={-1} className="stand-status">
-                <h1>{t('谱架')}</h1>
-                <LoadingStatus>{t('正在打开谱架…')}</LoadingStatus>
-              </main>
-            }
-          >
-            <Stand
-              key={stand.mode + '/' + stand.id}
-              request={stand}
-              direct={page === 'stand'}
-              close={closeStand}
-              listenFrom={listenFrom}
-            />
-          </Suspense>
+          <ErrorBoundary level="stand" key={stand.mode + '/' + stand.id} onClose={closeStand}>
+            <Suspense
+              fallback={
+                <main id="stand-main" tabIndex={-1} className="stand-status">
+                  <h1>{t('谱架')}</h1>
+                  <LoadingStatus>{t('正在打开谱架…')}</LoadingStatus>
+                </main>
+              }
+            >
+              <Stand
+                key={stand.mode + '/' + stand.id}
+                request={stand}
+                direct={page === 'stand'}
+                close={closeStand}
+                listenFrom={listenFrom}
+              />
+            </Suspense>
+          </ErrorBoundary>
         </div>
       )}
     </>

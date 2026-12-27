@@ -12,4 +12,4 @@ Five verified standalone LilyPond 2.26.0 editions from [`MutopiaProject/MutopiaP
 ## Exclusions & Notes
 
 - **9 optional Couperin `CC BY 2.5` upgrade drafts** (*L'Art de toucher le clavecin*, `Mutopia-2007/01/07-907`) are intentionally omitted because they duplicate Wave 9B/9C's cleaner DCML `couperin_00..08` editions.
-- **Strict check report:** `artifacts/repertoire/mutopia-alkan-froberger-open/checks-strict.jsonl` (`5/5` exit 0, `0` errors, `0` ornament issues, `0` hash collisions).
+- **Strict check report:** `catalog/audit/mutopia-alkan-froberger-open/checks-strict.jsonl` (`5/5` exit 0, `0` errors, `0` ornament issues, `0` hash collisions).

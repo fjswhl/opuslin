@@ -33,6 +33,14 @@ const GRU_HIDDEN = 256;
 const NUM_KEYS = 88;
 const MIN_MIDI = 21;
 
+// Auto-tuning estimator constants (50-bin circular histogram spanning [-50, +50) cents, 2c/bin)
+const TUNING_BINS = 50;
+const TUNING_STEP_CENTS = 100 / TUNING_BINS; // 2.0 cents/bin
+const TUNING_MAX_CENTS = 110;
+const TUNING_REBUILD_THRESH_CENTS = 4.0;
+const TUNING_DEADZONE_CENTS = 4.5;
+const TUNING_MIN_WEIGHT = 22.0;
+
 /** Minimal runtime-agnostic ONNX inference runner (implemented by both onnxruntime-web and onnxruntime-node). */
 export interface NeuralStepRunner {
   runStep(
@@ -64,15 +72,20 @@ interface SparseFilterbank {
   weights: Float32Array;
 }
 
-const LOG_SEMI_FB: SparseFilterbank = (() => {
+/**
+ * Build the 192-bin L2-normalized log-semitone triangular filterbank shifted by `tuningCents`.
+ * At `tuningCents === 0`, bit-for-bit identical to `stream_features.py`.
+ */
+function buildLogSemiFilterbank(tuningCents: number): SparseFilterbank {
   const binHz = NEURAL_SAMPLE_RATE / N_FFT;
   const binStart = new Int32Array(N_FREQ_BINS);
   const binLen = new Int32Array(N_FREQ_BINS);
   const weightOffset = new Int32Array(N_FREQ_BINS);
   const allWeights: number[] = [];
+  const shiftSemi = tuningCents / 100;
 
   for (let m = 0; m < N_FREQ_BINS; m++) {
-    const midiC = MIDI_START + m / BINS_PER_SEMI;
+    const midiC = MIDI_START + m / BINS_PER_SEMI + shiftSemi;
     const fc = 440 * Math.pow(2, (midiC - 69) / 12);
     const fLo = 440 * Math.pow(2, (midiC - 0.75 - 69) / 12);
     const fHi = 440 * Math.pow(2, (midiC + 0.75 - 69) / 12);
@@ -115,7 +128,16 @@ const LOG_SEMI_FB: SparseFilterbank = (() => {
     weightOffset,
     weights: new Float32Array(allWeights),
   };
-})();
+}
+
+const DEFAULT_LOG_SEMI_FB: SparseFilterbank = buildLogSemiFilterbank(0);
+
+/** Wrap a cent offset into `[-50, +50)`. */
+function wrapHalfSemitoneCents(cents: number): number {
+  let r = ((((cents + 50) % 100) + 100) % 100) - 50;
+  if (r < -50) r += 100;
+  return r;
+}
 
 function computeFftMag2048(
   ring: Float32Array,
@@ -143,11 +165,12 @@ function computeFftMag2048(
 
 function projectFilterbank(
   mag: Float32Array,
+  fb: SparseFilterbank,
   logScale: number,
   out: Float32Array,
   outOffset: number,
 ): void {
-  const { binStart, binLen, weightOffset, weights } = LOG_SEMI_FB;
+  const { binStart, binLen, weightOffset, weights } = fb;
   for (let m = 0; m < N_FREQ_BINS; m++) {
     const s0 = binStart[m];
     const len = binLen[m];
@@ -178,6 +201,16 @@ export class NeuralAcousticFrontend {
   private xWin = new Float32Array(2 * CONV_TIME_CTX * N_FREQ_BINS);
   private hState = new Float32Array(GRU_LAYERS * GRU_HIDDEN);
 
+  // Dynamic tonal-peak auto-tuning state (tracks continuous detuning in [-110, +110] cents)
+  private fb: SparseFilterbank = DEFAULT_LOG_SEMI_FB;
+  private builtTuningCents = 0;
+  private tuningHist = new Float32Array(TUNING_BINS);
+  private tuningWeight = 0;
+  private tuningCents = 0;
+  private tuningLocked = false;
+  private frameCount = 0;
+  private lastActivity = 0;
+
   constructor(runner: NeuralStepRunner) {
     this.runner = runner;
   }
@@ -189,14 +222,146 @@ export class NeuralAcousticFrontend {
     this.agcRef = 0.05;
     this.xWin.fill(0);
     this.hState.fill(0);
+    this.fb = DEFAULT_LOG_SEMI_FB;
+    this.builtTuningCents = 0;
+    this.tuningHist.fill(0);
+    this.tuningWeight = 0;
+    this.tuningCents = 0;
+    this.tuningLocked = false;
+    this.frameCount = 0;
+    this.lastActivity = 0;
   }
 
   dispose(): void {
     this.runner.dispose?.();
   }
 
+  /**
+   * Estimate global piano detuning from isolated midrange tonal partials (280..1650 Hz) on
+   * the 2048-pt long FFT magnitude. Guarded by neural `pianoActivity` & peak crispness so
+   * silence, noise, speech, and dense chromatic bursts never cause drift on well-tuned pianos.
+   */
+  private updateTuningEstimate(): void {
+    const binHz = this.sampleRate / N_FFT;
+    const minBin = Math.max(2, Math.ceil(280 / binHz));
+    const maxBin = Math.min(HALF_BINS - 3, Math.floor(1650 / binHz));
+
+    let sum = 0;
+    for (let b = minBin; b <= maxBin; b++) sum += this.mag[b];
+    const mean = sum / Math.max(1, maxBin - minBin + 1);
+    const thresh = mean * 5.2;
+    if (thresh < 1e-5) return;
+
+    // Gentle exponential decay lets tuning adapt smoothly if the pianist switches instruments
+    for (let i = 0; i < TUNING_BINS; i++) this.tuningHist[i] *= 0.994;
+    this.tuningWeight *= 0.994;
+
+    let added = 0;
+    for (let b = minBin; b <= maxBin; b++) {
+      const m = this.mag[b];
+      if (m < thresh || m <= this.mag[b - 1] || m < this.mag[b + 1]) continue;
+      // Require an isolated narrow sinusoidal partial (rejects broadband/formant humps & dense clusters)
+      const shoulder = Math.min(this.mag[b - 2], this.mag[b + 2]);
+      if (m < shoulder * 2.1) continue;
+
+      // Parabolic interpolation on log magnitudes (asymmetric real Hann has symmetric |W(f)|)
+      const l0 = Math.log(this.mag[b - 1] + 1e-9);
+      const l1 = Math.log(m + 1e-9);
+      const l2 = Math.log(this.mag[b + 1] + 1e-9);
+      const denom = l0 - 2 * l1 + l2;
+      if (denom >= -1e-9) continue;
+      const shift = Math.max(-0.5, Math.min(0.5, (0.5 * (l0 - l2)) / denom));
+      const peakFreq = (b + shift) * binHz;
+
+      const midiFloat = 69 + 12 * Math.log2(peakFreq / 440);
+      const centsOff = wrapHalfSemitoneCents((midiFloat - Math.round(midiFloat)) * 100);
+
+      // Weight midrange temperament core (280..1050 Hz) strongest; downweight upper treble Railsback stretch
+      const stretchWeight = peakFreq <= 1050 ? 1.0 : 0.55;
+      const w = Math.min(3.5, m / thresh - 0.5) * stretchWeight;
+      if (w <= 0) continue;
+
+      // Soft linear splat across the two nearest circular 2-cent bins (eliminates bin quantization jitter)
+      const fIdx = (centsOff + 50) / TUNING_STEP_CENTS - 0.5;
+      const i0 = ((Math.floor(fIdx) % TUNING_BINS) + TUNING_BINS) % TUNING_BINS;
+      const i1 = (i0 + 1) % TUNING_BINS;
+      const frac = fIdx - Math.floor(fIdx);
+      this.tuningHist[i0] += w * (1 - frac);
+      this.tuningHist[i1] += w * frac;
+      this.tuningWeight += w;
+      added++;
+    }
+
+    if (added === 0 || this.tuningWeight < TUNING_MIN_WEIGHT) return;
+
+    // 5-bin circularly smoothed peak search (captures ±4c cluster around true piano tuning)
+    let bestBin = TUNING_BINS >> 1;
+    let bestVal = -1;
+    for (let i = 0; i < TUNING_BINS; i++) {
+      const v =
+        this.tuningHist[(i + TUNING_BINS - 2) % TUNING_BINS] * 0.25 +
+        this.tuningHist[(i + TUNING_BINS - 1) % TUNING_BINS] * 0.65 +
+        this.tuningHist[i] +
+        this.tuningHist[(i + 1) % TUNING_BINS] * 0.65 +
+        this.tuningHist[(i + 2) % TUNING_BINS] * 0.25;
+      if (v > bestVal) {
+        bestVal = v;
+        bestBin = i;
+      }
+    }
+
+    // Require a genuinely crisp unimodal cluster (kernel sum = 2.8, so avgSmooth = 2.8 * weight / BINS)
+    const avgSmooth = (this.tuningWeight / TUNING_BINS) * 2.8;
+    if (bestVal < avgSmooth * 3.4) return;
+
+    // Sub-bin circular centroid around `bestBin ± 2`
+    let num = 0;
+    let den = 0;
+    for (let d = -2; d <= 2; d++) {
+      const idx = (bestBin + d + TUNING_BINS) % TUNING_BINS;
+      const w = this.tuningHist[idx];
+      num += d * w;
+      den += w;
+    }
+    const peakPos = bestBin + (den > 1e-9 ? num / den : 0);
+    const estModCents = wrapHalfSemitoneCents((peakPos + 0.5) * TUNING_STEP_CENTS - 50);
+
+    // Deadzone around 0c so well-tuned A4=440Hz pianos remain locked at exact 0c
+    if (!this.tuningLocked && Math.abs(estModCents) < TUNING_DEADZONE_CENTS) {
+      this.tuningCents = 0;
+      this.tuningLocked = true;
+      return;
+    }
+
+    if (!this.tuningLocked) {
+      this.tuningCents = Math.max(-TUNING_MAX_CENTS, Math.min(TUNING_MAX_CENTS, estModCents));
+      this.tuningLocked = true;
+    } else {
+      // Unwrapped shortest-arc circular tracking across ±50c boundaries up to [-110, +110] cents
+      const delta = wrapHalfSemitoneCents(estModCents - wrapHalfSemitoneCents(this.tuningCents));
+      // Hysteresis: ignore tiny jitter (< 2c) once locked
+      if (Math.abs(delta) >= 1.5) {
+        const next = Math.max(
+          -TUNING_MAX_CENTS,
+          Math.min(TUNING_MAX_CENTS, this.tuningCents + delta * 0.22),
+        );
+        this.tuningCents = Math.abs(next) < 3.0 ? next * 0.6 : next;
+      }
+    }
+
+    // Rebuild filterbank only when drift exceeds threshold (>= 4c), snapping back to default near 0c
+    if (Math.abs(this.tuningCents) < 3.5 && this.builtTuningCents !== 0) {
+      this.fb = DEFAULT_LOG_SEMI_FB;
+      this.builtTuningCents = 0;
+    } else if (Math.abs(this.tuningCents - this.builtTuningCents) >= TUNING_REBUILD_THRESH_CENTS) {
+      this.fb = buildLogSemiFilterbank(this.tuningCents);
+      this.builtTuningCents = this.tuningCents;
+    }
+  }
+
   /** Extract the newest causal 2-channel frame into `xWin` (shifting previous 4 frames left by 1). */
   private pushFeatureFrame(hopRms: number): number {
+    this.frameCount++;
     if (hopRms > this.agcRef) {
       this.agcRef = this.agcRef * (1 - AGC_ALPHA_UP) + hopRms * AGC_ALPHA_UP;
     } else {
@@ -226,7 +391,13 @@ export class NeuralAcousticFrontend {
       this.im,
       this.mag,
     );
-    projectFilterbank(this.mag, logScale, this.xWin, (CONV_TIME_CTX - 1) * N_FREQ_BINS);
+
+    // Update tonal-peak auto-tuning every 3 active piano frames (~70 ms) before filterbank projection
+    if (hopRms > 0.0005 && this.lastActivity >= 0.55 && this.frameCount % 3 === 0) {
+      this.updateTuningEstimate();
+    }
+
+    projectFilterbank(this.mag, this.fb, logScale, this.xWin, (CONV_TIME_CTX - 1) * N_FREQ_BINS);
 
     // Channel 1: Short right-aligned transient window
     computeFftMag2048(
@@ -238,7 +409,13 @@ export class NeuralAcousticFrontend {
       this.im,
       this.mag,
     );
-    projectFilterbank(this.mag, logScale, this.xWin, chStride + (CONV_TIME_CTX - 1) * N_FREQ_BINS);
+    projectFilterbank(
+      this.mag,
+      this.fb,
+      logScale,
+      this.xWin,
+      chStride + (CONV_TIME_CTX - 1) * N_FREQ_BINS,
+    );
 
     return scale;
   }
@@ -273,6 +450,7 @@ export class NeuralAcousticFrontend {
         const onset88 = new Float32Array(step.onsetProb);
         const frame88 = new Float32Array(step.frameProb);
         const activity = step.activityProb;
+        this.lastActivity = activity;
 
         let maxOnset = 0;
         let onsetMass = 0;
@@ -307,7 +485,7 @@ export class NeuralAcousticFrontend {
           onsetStrength: isSilent ? 0 : maxOnset * 2.5 + onsetMass * 0.65,
           rms: isSilent ? hopRms : Math.min(1, hopRms * scale),
           pianoActivity: activity,
-          tuningCents: 0,
+          tuningCents: this.tuningCents,
           isSilent,
           isNeural: true,
         });

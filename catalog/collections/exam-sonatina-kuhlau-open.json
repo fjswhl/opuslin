@@ -18,7 +18,7 @@
       "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
       "sourceSha256": "4e771bb4b5add4b43387c2ff3bcab40523164851442a6efe4c2c30cd1acf35f5",
       "changes": "Transcribed visually system-by-system from public-domain print (pp. 8–10 (158 bars)) into absolute-pitch LilyPond 2.26.0 with per-bar barchecks, \\unfoldRepeats MIDI, and system-by-system visual proofreading.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "Opuslin",
       "sourceUrls": [
         "https://archive.org/details/sonatinaalbumcol00kh",
@@ -44,7 +44,7 @@
       "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
       "sourceSha256": "4e771bb4b5add4b43387c2ff3bcab40523164851442a6efe4c2c30cd1acf35f5",
       "changes": "Transcribed visually system-by-system from public-domain print (p. 11 (49 bars)) into absolute-pitch LilyPond 2.26.0 with per-bar barchecks, \\unfoldRepeats MIDI, and system-by-system visual proofreading.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "Opuslin",
       "sourceUrls": [
         "https://archive.org/details/sonatinaalbumcol00kh",
@@ -70,7 +70,7 @@
       "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
       "sourceSha256": "4e771bb4b5add4b43387c2ff3bcab40523164851442a6efe4c2c30cd1acf35f5",
       "changes": "Transcribed visually system-by-system from public-domain print (pp. 12–14 (130 bars)) into absolute-pitch LilyPond 2.26.0 with per-bar barchecks, \\unfoldRepeats MIDI, and system-by-system visual proofreading.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "Opuslin",
       "sourceUrls": [
         "https://archive.org/details/sonatinaalbumcol00kh",
@@ -96,7 +96,7 @@
       "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
       "sourceSha256": "4e771bb4b5add4b43387c2ff3bcab40523164851442a6efe4c2c30cd1acf35f5",
       "changes": "Transcribed visually system-by-system from public-domain print (pp. 15–17 (114 bars)) into absolute-pitch LilyPond 2.26.0 with per-bar barchecks, \\unfoldRepeats MIDI, and system-by-system visual proofreading.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "Opuslin",
       "sourceUrls": [
         "https://archive.org/details/sonatinaalbumcol00kh",
@@ -122,7 +122,7 @@
       "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
       "sourceSha256": "4e771bb4b5add4b43387c2ff3bcab40523164851442a6efe4c2c30cd1acf35f5",
       "changes": "Transcribed visually system-by-system from public-domain print (pp. 18–19 (46 bars)) into absolute-pitch LilyPond 2.26.0 with per-bar barchecks, \\unfoldRepeats MIDI, and system-by-system visual proofreading.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "Opuslin",
       "sourceUrls": [
         "https://archive.org/details/sonatinaalbumcol00kh",
@@ -148,7 +148,7 @@
       "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
       "sourceSha256": "4e771bb4b5add4b43387c2ff3bcab40523164851442a6efe4c2c30cd1acf35f5",
       "changes": "Transcribed visually system-by-system from public-domain print (pp. 19–21 (116 bars)) into absolute-pitch LilyPond 2.26.0 with per-bar barchecks, \\unfoldRepeats MIDI, and system-by-system visual proofreading.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "Opuslin",
       "sourceUrls": [
         "https://archive.org/details/sonatinaalbumcol00kh",
@@ -174,7 +174,7 @@
       "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
       "sourceSha256": "4e771bb4b5add4b43387c2ff3bcab40523164851442a6efe4c2c30cd1acf35f5",
       "changes": "Transcribed visually system-by-system from public-domain print (p. 25 (52 bars)) into absolute-pitch LilyPond 2.26.0 with per-bar barchecks, \\unfoldRepeats MIDI, and system-by-system visual proofreading.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "Opuslin",
       "sourceUrls": [
         "https://archive.org/details/sonatinaalbumcol00kh",
@@ -200,7 +200,7 @@
       "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
       "sourceSha256": "4e771bb4b5add4b43387c2ff3bcab40523164851442a6efe4c2c30cd1acf35f5",
       "changes": "Transcribed visually system-by-system from public-domain print (p. 26 (19 bars)) into absolute-pitch LilyPond 2.26.0 with per-bar barchecks, \\unfoldRepeats MIDI, and system-by-system visual proofreading.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "Opuslin",
       "sourceUrls": [
         "https://archive.org/details/sonatinaalbumcol00kh",
@@ -226,7 +226,7 @@
       "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
       "sourceSha256": "4e771bb4b5add4b43387c2ff3bcab40523164851442a6efe4c2c30cd1acf35f5",
       "changes": "Transcribed visually system-by-system from public-domain print (pp. 26–28 (129 bars)) into absolute-pitch LilyPond 2.26.0 with per-bar barchecks, \\unfoldRepeats MIDI, and system-by-system visual proofreading.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "Opuslin",
       "sourceUrls": [
         "https://archive.org/details/sonatinaalbumcol00kh",
@@ -252,7 +252,7 @@
       "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
       "sourceSha256": "4e771bb4b5add4b43387c2ff3bcab40523164851442a6efe4c2c30cd1acf35f5",
       "changes": "Transcribed visually system-by-system from public-domain print (pp. 29–30 (58 bars)) into absolute-pitch LilyPond 2.26.0 with per-bar barchecks, \\unfoldRepeats MIDI, and system-by-system visual proofreading.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "Opuslin",
       "sourceUrls": [
         "https://archive.org/details/sonatinaalbumcol00kh",
@@ -278,7 +278,7 @@
       "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
       "sourceSha256": "4e771bb4b5add4b43387c2ff3bcab40523164851442a6efe4c2c30cd1acf35f5",
       "changes": "Transcribed visually system-by-system from public-domain print (pp. 31–32 (121 bars)) into absolute-pitch LilyPond 2.26.0 with per-bar barchecks, \\unfoldRepeats MIDI, and system-by-system visual proofreading.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "Opuslin",
       "sourceUrls": [
         "https://archive.org/details/sonatinaalbumcol00kh",
@@ -304,7 +304,7 @@
       "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
       "sourceSha256": "36f8ef5bff0fa7da5dcd17fcbc24bd50da22404fe34077fa270d5088b1b8f406",
       "changes": "Transcribed visually system-by-system from public-domain print (pp. 17–18 (44 bars)) into absolute-pitch LilyPond 2.26.0 with per-bar barchecks, \\unfoldRepeats MIDI, and system-by-system visual proofreading.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "Opuslin",
       "sourceUrls": [
         "https://archive.org/details/imslp-sonatinas-op55-kuhlau-friedrich",
@@ -330,7 +330,7 @@
       "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
       "sourceSha256": "36f8ef5bff0fa7da5dcd17fcbc24bd50da22404fe34077fa270d5088b1b8f406",
       "changes": "Transcribed visually system-by-system from public-domain print (p. 18 (27 bars)) into absolute-pitch LilyPond 2.26.0 with per-bar barchecks, \\unfoldRepeats MIDI, and system-by-system visual proofreading.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "Opuslin",
       "sourceUrls": [
         "https://archive.org/details/imslp-sonatinas-op55-kuhlau-friedrich",
@@ -356,7 +356,7 @@
       "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
       "sourceSha256": "36f8ef5bff0fa7da5dcd17fcbc24bd50da22404fe34077fa270d5088b1b8f406",
       "changes": "Transcribed visually system-by-system from public-domain print (pp. 19–20 (109 bars)) into absolute-pitch LilyPond 2.26.0 with per-bar barchecks, \\unfoldRepeats MIDI, and system-by-system visual proofreading.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "Opuslin",
       "sourceUrls": [
         "https://archive.org/details/imslp-sonatinas-op55-kuhlau-friedrich",
@@ -382,7 +382,7 @@
       "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
       "sourceSha256": "36f8ef5bff0fa7da5dcd17fcbc24bd50da22404fe34077fa270d5088b1b8f406",
       "changes": "Transcribed visually system-by-system from public-domain print (pp. 21–22 (47 bars)) into absolute-pitch LilyPond 2.26.0 with per-bar barchecks, \\unfoldRepeats MIDI, and system-by-system visual proofreading.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "Opuslin",
       "sourceUrls": [
         "https://archive.org/details/imslp-sonatinas-op55-kuhlau-friedrich",
@@ -408,7 +408,7 @@
       "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
       "sourceSha256": "36f8ef5bff0fa7da5dcd17fcbc24bd50da22404fe34077fa270d5088b1b8f406",
       "changes": "Transcribed visually system-by-system from public-domain print (pp. 23–25 (91 bars)) into absolute-pitch LilyPond 2.26.0 with per-bar barchecks, \\unfoldRepeats MIDI, and system-by-system visual proofreading.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "Opuslin",
       "sourceUrls": [
         "https://archive.org/details/imslp-sonatinas-op55-kuhlau-friedrich",
@@ -434,7 +434,7 @@
       "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
       "sourceSha256": "36f8ef5bff0fa7da5dcd17fcbc24bd50da22404fe34077fa270d5088b1b8f406",
       "changes": "Transcribed visually system-by-system from public-domain print (pp. 25–28 (111 bars)) into absolute-pitch LilyPond 2.26.0 with per-bar barchecks, \\unfoldRepeats MIDI, and system-by-system visual proofreading.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "Opuslin",
       "sourceUrls": [
         "https://archive.org/details/imslp-sonatinas-op55-kuhlau-friedrich",
@@ -460,7 +460,7 @@
       "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
       "sourceSha256": "36f8ef5bff0fa7da5dcd17fcbc24bd50da22404fe34077fa270d5088b1b8f406",
       "changes": "Transcribed visually system-by-system from public-domain print (pp. 29–30 (90/145 bars)) into absolute-pitch LilyPond 2.26.0 with per-bar barchecks, \\unfoldRepeats MIDI, and system-by-system visual proofreading.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "Opuslin",
       "sourceUrls": [
         "https://archive.org/details/imslp-sonatinas-op55-kuhlau-friedrich",
@@ -486,7 +486,7 @@
       "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
       "sourceSha256": "4e771bb4b5add4b43387c2ff3bcab40523164851442a6efe4c2c30cd1acf35f5",
       "changes": "Transcribed visually system-by-system from public-domain print (pp. 96–97 (39 bars)) into absolute-pitch LilyPond 2.26.0 with per-bar barchecks, \\unfoldRepeats MIDI, and system-by-system visual proofreading.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "Opuslin",
       "sourceUrls": [
         "https://archive.org/details/sonatinaalbumcol00kh",
@@ -512,7 +512,7 @@
       "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
       "sourceSha256": "4e771bb4b5add4b43387c2ff3bcab40523164851442a6efe4c2c30cd1acf35f5",
       "changes": "Transcribed visually system-by-system from public-domain print (pp. 97–99 (110 bars)) into absolute-pitch LilyPond 2.26.0 with per-bar barchecks, \\unfoldRepeats MIDI, and system-by-system visual proofreading.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "Opuslin",
       "sourceUrls": [
         "https://archive.org/details/sonatinaalbumcol00kh",
@@ -538,7 +538,7 @@
       "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
       "sourceSha256": "4e771bb4b5add4b43387c2ff3bcab40523164851442a6efe4c2c30cd1acf35f5",
       "changes": "Transcribed visually system-by-system from public-domain print (pp. 129–133 (140 bars)) into absolute-pitch LilyPond 2.26.0 with per-bar barchecks, \\unfoldRepeats MIDI, and system-by-system visual proofreading.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "Opuslin",
       "sourceUrls": [
         "https://archive.org/details/sonatinaalbumcol00kh",

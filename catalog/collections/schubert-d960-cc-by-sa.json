@@ -24,7 +24,7 @@
         "https://creativecommons.org/licenses/by-sa/3.0/"
       ],
       "changes": "Visually transcribed from PDF pp. 31–36 (printed pp. 30–35; 215 written bars, 315 unfolded bars with repeats, 3/4, B-flat major with Trio in B-flat minor, Coda) into absolute-pitch LilyPond 2.26.0. Preserves Karl Paulsson (2011) source readings including no :|| at m.511, Trio m.3 LH A2 without natural, m.502/DC m.37 stray courtesy (natural) noted in header comments, and Coda mm.121–124 LH in treble clef. Omits courtesy 2/4 and trailing bass clef cues after m.124 for standalone III.",
-      "packaged": true,
+      "storage": "r2",
       "bars": 215,
       "sha256": "f2dc8a9b2ed15da857e7c5dbd5a3fe8c51ae4b56173ead070c1d01e16d6330b2",
       "art": "romantic"

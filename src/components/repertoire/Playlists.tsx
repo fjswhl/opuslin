@@ -11,7 +11,7 @@ import {
 import { t, useLocale } from '../../i18n';
 import { composerHref, playlistHref } from '../../navigation';
 import { buildBreadcrumbLd, CANONICAL_ORIGIN, usePageSeo } from '../../lib/seo';
-import { Alert, AlertDescription } from '../ui/alert';
+import { Alert, AlertActions, AlertDescription } from '../ui/alert';
 import { Button } from '../ui/button';
 import { Card } from '../ui/card';
 import { LoadingStatus } from '../ui/loading-status';
@@ -583,6 +583,32 @@ function PlaylistHubView({
           <Alert variant="destructive" className="playlist-inline-alert">
             <AlertCircle aria-hidden />
             <AlertDescription>{t('播放列表加载失败。')}</AlertDescription>
+            <AlertActions>
+              <Button size="xs" variant="outline" onClick={() => setPlayError(false)}>
+                {t('关闭')}
+              </Button>
+            </AlertActions>
+          </Alert>
+        )}
+
+        {failed && data && (
+          <Alert variant="destructive" className="playlist-inline-alert">
+            <AlertCircle aria-hidden />
+            <AlertDescription>
+              {t('筛选或搜索播放列表失败，当前显示上次加载的结果。')}
+            </AlertDescription>
+            <AlertActions>
+              <Button
+                size="xs"
+                variant="outline"
+                onClick={() => {
+                  setFailed(false);
+                  setAttempt((n) => n + 1);
+                }}
+              >
+                {t('重试')}
+              </Button>
+            </AlertActions>
           </Alert>
         )}
 

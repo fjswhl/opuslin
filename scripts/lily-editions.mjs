@@ -1,5 +1,6 @@
 import { createHash } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
+import { basename } from 'node:path';
 import { albums } from '../src/store/featured.ts';
 
 // Only distribute the public LilyPond editions checked into this repository.
@@ -25,7 +26,7 @@ export async function* lilyEditions() {
   );
   for (const { id, file, sha256 } of scores) {
     if (!file.endsWith('.ly') || !albums.some((album) => album.score === id)) continue;
-    let bytes = await readFile('catalog/editions/keyboard-editions/' + file);
+    let bytes = await readFile('catalog/seed/featured/' + basename(file));
     if (createHash('sha256').update(bytes).digest('hex') !== sha256) {
       bytes = Buffer.from(bytes.toString('utf8').replace(/\r\n/g, '\n'), 'utf8');
       if (createHash('sha256').update(bytes).digest('hex') !== sha256)

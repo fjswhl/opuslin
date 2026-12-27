@@ -21,7 +21,7 @@
 import fs from 'node:fs';
 import zlib from 'node:zlib';
 import path from 'node:path';
-import { execFileSync } from 'node:child_process';
+import { execFileSync, spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import tone from '@tonejs/midi';
 import { parseHTML } from 'linkedom';
@@ -1259,10 +1259,42 @@ async function runSuite(frontendKind, modelPath, targets, runStress) {
 
 // CLI entry
 const args = process.argv.slice(2);
+if (args.includes('--hard')) {
+  await viteServer.close();
+  const forwarded = args.filter((a) => a !== '--hard');
+  const hardScript = path.join(ROOT, 'scripts/score-follow/benchmark_hard.mjs');
+  const child = spawnSync(process.execPath, [hardScript, ...forwarded], {
+    cwd: ROOT,
+    stdio: 'inherit',
+  });
+  process.exit(child.status ?? 1);
+}
+
+function resolveDefaultModelPath() {
+  const local = path.join(ROOT, 'public/models/score_follow_stream.onnx');
+  if (fs.existsSync(local)) return local;
+  try {
+    const commonDir = execFileSync('git', ['rev-parse', '--git-common-dir'], {
+      cwd: ROOT,
+      encoding: 'utf8',
+      stdio: ['ignore', 'pipe', 'ignore'],
+    }).trim();
+    if (commonDir) {
+      const mainModel = path.join(
+        path.dirname(path.resolve(ROOT, commonDir)),
+        'public/models/score_follow_stream.onnx',
+      );
+      if (fs.existsSync(mainModel)) return mainModel;
+    }
+  } catch {
+    // ignore
+  }
+  return local;
+}
+
 const pieceFilter = args.find((a) => a.startsWith('--piece='))?.split('=')[1];
 const modelPath =
-  args.find((a) => a.startsWith('--model='))?.split('=')[1] ??
-  path.join(ROOT, 'public/models/score_follow_stream.onnx');
+  args.find((a) => a.startsWith('--model='))?.split('=')[1] ?? resolveDefaultModelPath();
 const frontendArg =
   args.find((a) => a.startsWith('--frontend='))?.split('=')[1] ??
   (fs.existsSync(modelPath) ? 'neural' : 'dsp');

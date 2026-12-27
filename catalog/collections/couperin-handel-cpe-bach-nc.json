@@ -17,7 +17,7 @@
       "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
       "sourceSha256": "431724ce820bd09b0d6e95bb2843a32a7be596754a0d8f3e16f1f0de8d7fbd58",
       "changes": "Pianora stripped 66 DCML analytical Harmony tags before exporting MusicXML 4.0 via MuseScore Studio 4.7.8 and packaged the score as deterministic MXL. Notes, rhythms, ornaments, slurs, articulations and dynamics were preserved.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "DCML",
       "sourceUrls": [
         "https://github.com/DCMLab/couperin_clavecin/blob/3bd00fc56d3473b26f1bea5fe50d1a1f2458c462/MS3/00_allemande.mscx",
@@ -46,7 +46,7 @@
       "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
       "sourceSha256": "ca70fd273607510513f910b4210da564a355edf7d5bfe9542aa9f0cb5f5b9b17",
       "changes": "Pianora stripped 40 DCML analytical Harmony tags before exporting MusicXML 4.0 via MuseScore Studio 4.7.8 and packaged the score as deterministic MXL. Notes, rhythms, ornaments, slurs, articulations and dynamics were preserved.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "DCML",
       "sourceUrls": [
         "https://github.com/DCMLab/couperin_clavecin/blob/3bd00fc56d3473b26f1bea5fe50d1a1f2458c462/MS3/01_premier_prelude.mscx",
@@ -75,7 +75,7 @@
       "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
       "sourceSha256": "d6879f4d54cea2e18aa5b3467fff5dbfa86d35c0442d06fba5bc7b360deb9267",
       "changes": "Pianora stripped 48 DCML analytical Harmony tags before exporting MusicXML 4.0 via MuseScore Studio 4.7.8 and packaged the score as deterministic MXL. Notes, rhythms, ornaments, slurs, articulations and dynamics were preserved.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "DCML",
       "sourceUrls": [
         "https://github.com/DCMLab/couperin_clavecin/blob/3bd00fc56d3473b26f1bea5fe50d1a1f2458c462/MS3/02_second_prelude.mscx",
@@ -104,7 +104,7 @@
       "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
       "sourceSha256": "d6cf3ac9ee0b25e54afd575b755a06442d662162e37d21001d1c7b51a3bdb137",
       "changes": "Pianora stripped 80 DCML analytical Harmony tags before exporting MusicXML 4.0 via MuseScore Studio 4.7.8 and packaged the score as deterministic MXL. Notes, rhythms, ornaments, slurs, articulations and dynamics were preserved.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "DCML",
       "sourceUrls": [
         "https://github.com/DCMLab/couperin_clavecin/blob/3bd00fc56d3473b26f1bea5fe50d1a1f2458c462/MS3/03_troisieme_prelude.mscx",
@@ -133,7 +133,7 @@
       "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
       "sourceSha256": "8f2c0673605d1f2dffcb4404060ef6c98202cce11e4ee7287b4e626a3978154d",
       "changes": "Pianora stripped 70 DCML analytical Harmony tags before exporting MusicXML 4.0 via MuseScore Studio 4.7.8 and packaged the score as deterministic MXL. Notes, rhythms, ornaments, slurs, articulations and dynamics were preserved.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "DCML",
       "sourceUrls": [
         "https://github.com/DCMLab/couperin_clavecin/blob/3bd00fc56d3473b26f1bea5fe50d1a1f2458c462/MS3/04_quatrieme_prelude.mscx",
@@ -162,7 +162,7 @@
       "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
       "sourceSha256": "a2a1ccd12c498034074154d9b9fc60ed98bdff092d43801f66bd23befb530510",
       "changes": "Pianora stripped 96 DCML analytical Harmony tags before exporting MusicXML 4.0 via MuseScore Studio 4.7.8 and packaged the score as deterministic MXL. Notes, rhythms, ornaments, slurs, articulations and dynamics were preserved.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "DCML",
       "sourceUrls": [
         "https://github.com/DCMLab/couperin_clavecin/blob/3bd00fc56d3473b26f1bea5fe50d1a1f2458c462/MS3/05_cinquieme_prelude.mscx",
@@ -191,7 +191,7 @@
       "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
       "sourceSha256": "3340372244d1292717882431c8b5fb279186fba87acf9ceabca983531e25d421",
       "changes": "Pianora stripped 108 DCML analytical Harmony tags before exporting MusicXML 4.0 via MuseScore Studio 4.7.8 and packaged the score as deterministic MXL. Notes, rhythms, ornaments, slurs, articulations and dynamics were preserved.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "DCML",
       "sourceUrls": [
         "https://github.com/DCMLab/couperin_clavecin/blob/3bd00fc56d3473b26f1bea5fe50d1a1f2458c462/MS3/06_sixieme_prelude.mscx",
@@ -220,7 +220,7 @@
       "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
       "sourceSha256": "cd4edfd4f25f56dcbdd93e97917a697940a29d7277f4dc710b9d9f5e00367949",
       "changes": "Pianora stripped 87 DCML analytical Harmony tags before exporting MusicXML 4.0 via MuseScore Studio 4.7.8 and packaged the score as deterministic MXL. Notes, rhythms, ornaments, slurs, articulations and dynamics were preserved.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "DCML",
       "sourceUrls": [
         "https://github.com/DCMLab/couperin_clavecin/blob/3bd00fc56d3473b26f1bea5fe50d1a1f2458c462/MS3/07_septieme_prelude.mscx",
@@ -249,7 +249,7 @@
       "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
       "sourceSha256": "e8b9ee1efca114d505ae94f42ce835e479dee10536f702ac8c88b64e38ef0169",
       "changes": "Pianora stripped 122 DCML analytical Harmony tags before exporting MusicXML 4.0 via MuseScore Studio 4.7.8 and packaged the score as deterministic MXL. Notes, rhythms, ornaments, slurs, articulations and dynamics were preserved.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "DCML",
       "sourceUrls": [
         "https://github.com/DCMLab/couperin_clavecin/blob/3bd00fc56d3473b26f1bea5fe50d1a1f2458c462/MS3/08_huitieme_prelude.mscx",
@@ -278,7 +278,7 @@
       "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
       "sourceSha256": "7aa85dba192582eb818d359404a717f2559a815a0a560704496ce9f7e816a6eb",
       "changes": "Pianora stripped 51 DCML analytical Harmony tags before exporting MusicXML 4.0 via MuseScore Studio 4.7.8 and packaged the score as deterministic MXL. Notes, rhythms, ornaments, slurs, articulations and dynamics were preserved.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "DCML",
       "sourceUrls": [
         "https://github.com/DCMLab/handel_keyboard/blob/d3b42765e0d2457b6abb1bdb3e8dd622db61b084/MS3/hwv430d_Grobschmied_Aria.mscx",
@@ -306,7 +306,7 @@
       "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
       "sourceSha256": "a7d59c3faa6c22394e7698e8111e871ab4aeb8d9d1bfca373577268ab725d3b7",
       "changes": "Pianora stripped 56 DCML analytical Harmony tags before exporting MusicXML 4.0 via MuseScore Studio 4.7.8 and packaged the score as deterministic MXL. Notes, rhythms, ornaments, slurs, articulations and dynamics were preserved.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "DCML",
       "sourceUrls": [
         "https://github.com/DCMLab/handel_keyboard/blob/d3b42765e0d2457b6abb1bdb3e8dd622db61b084/MS3/hwv430d_Grobschmied_Var1.mscx",
@@ -334,7 +334,7 @@
       "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
       "sourceSha256": "5ce927cd12937077fa183105bf5cdeb2c494a45eba2e8553b5aae01007975832",
       "changes": "Pianora stripped 58 DCML analytical Harmony tags before exporting MusicXML 4.0 via MuseScore Studio 4.7.8 and packaged the score as deterministic MXL. Notes, rhythms, ornaments, slurs, articulations and dynamics were preserved.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "DCML",
       "sourceUrls": [
         "https://github.com/DCMLab/handel_keyboard/blob/d3b42765e0d2457b6abb1bdb3e8dd622db61b084/MS3/hwv430d_Grobschmied_Var2.mscx",
@@ -362,7 +362,7 @@
       "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
       "sourceSha256": "4eb43a839d364420b370b6d95f98c556aef599c79fee264387299f6310a2bf52",
       "changes": "Pianora stripped 56 DCML analytical Harmony tags before exporting MusicXML 4.0 via MuseScore Studio 4.7.8 and packaged the score as deterministic MXL. Notes, rhythms, ornaments, slurs, articulations and dynamics were preserved.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "DCML",
       "sourceUrls": [
         "https://github.com/DCMLab/handel_keyboard/blob/d3b42765e0d2457b6abb1bdb3e8dd622db61b084/MS3/hwv430d_Grobschmied_Var3.mscx",
@@ -390,7 +390,7 @@
       "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
       "sourceSha256": "6d84102adfb92f3b72282d12b3436d0bc0182742e3b12045a55121262e90628b",
       "changes": "Pianora stripped 68 DCML analytical Harmony tags before exporting MusicXML 4.0 via MuseScore Studio 4.7.8 and packaged the score as deterministic MXL. Notes, rhythms, ornaments, slurs, articulations and dynamics were preserved.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "DCML",
       "sourceUrls": [
         "https://github.com/DCMLab/handel_keyboard/blob/d3b42765e0d2457b6abb1bdb3e8dd622db61b084/MS3/hwv430d_Grobschmied_Var4.mscx",
@@ -418,7 +418,7 @@
       "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
       "sourceSha256": "bebeef8a64d157e25dad4d77b143caf75d26a27191ef5fde3dfe5c9444d329f5",
       "changes": "Pianora stripped 61 DCML analytical Harmony tags before exporting MusicXML 4.0 via MuseScore Studio 4.7.8 and packaged the score as deterministic MXL. Notes, rhythms, ornaments, slurs, articulations and dynamics were preserved.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "DCML",
       "sourceUrls": [
         "https://github.com/DCMLab/handel_keyboard/blob/d3b42765e0d2457b6abb1bdb3e8dd622db61b084/MS3/hwv430d_Grobschmied_Var5.mscx",
@@ -446,7 +446,7 @@
       "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
       "sourceSha256": "70474a7d0ef8698712fe0eebd2f31fe765468cc2f682c4a0773239d1294e1fb3",
       "changes": "Pianora stripped 38 DCML analytical Harmony tags before exporting MusicXML 4.0 via MuseScore Studio 4.7.8 and packaged the score as deterministic MXL. Notes, rhythms, ornaments, slurs, articulations and dynamics were preserved.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "DCML",
       "sourceUrls": [
         "https://github.com/DCMLab/cpe_bach_keyboard/blob/4b3511eab12b5fbfc7aa5c75819ee02225430da8/MS3/wq112n02.mscx",
@@ -474,7 +474,7 @@
       "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
       "sourceSha256": "0e2b5fdbcc614625e4075ab2565522a34fb8590ae559413655a7db8217194c24",
       "changes": "Pianora stripped 56 DCML analytical Harmony tags before exporting MusicXML 4.0 via MuseScore Studio 4.7.8 and packaged the score as deterministic MXL. Notes, rhythms, ornaments, slurs, articulations and dynamics were preserved. Upstream ornament notations (trilled turns, prefix wavy-line ornaments, or tie-continuation delayed ornaments) were preserved verbatim.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "DCML",
       "sourceUrls": [
         "https://github.com/DCMLab/cpe_bach_keyboard/blob/4b3511eab12b5fbfc7aa5c75819ee02225430da8/MS3/wq112n08.mscx",
@@ -502,7 +502,7 @@
       "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
       "sourceSha256": "c6bde9d65e62d10cdcce4354f2a5a2e02a9890219aff97462e07f9774fd79b6e",
       "changes": "Pianora stripped 28 DCML analytical Harmony tags before exporting MusicXML 4.0 via MuseScore Studio 4.7.8 and packaged the score as deterministic MXL. Notes, rhythms, ornaments, slurs, articulations and dynamics were preserved. Upstream ornament notations (trilled turns, prefix wavy-line ornaments, or tie-continuation delayed ornaments) were preserved verbatim.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "DCML",
       "sourceUrls": [
         "https://github.com/DCMLab/cpe_bach_keyboard/blob/4b3511eab12b5fbfc7aa5c75819ee02225430da8/MS3/wq112n15.mscx",
@@ -530,7 +530,7 @@
       "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
       "sourceSha256": "2d4f1eddbbe9012e2699b287330525f952a9712b04d7fd2e7d799ccca1031a54",
       "changes": "Pianora stripped 45 DCML analytical Harmony tags before exporting MusicXML 4.0 via MuseScore Studio 4.7.8 and packaged the score as deterministic MXL. Notes, rhythms, ornaments, slurs, articulations and dynamics were preserved.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "DCML",
       "sourceUrls": [
         "https://github.com/DCMLab/cpe_bach_keyboard/blob/4b3511eab12b5fbfc7aa5c75819ee02225430da8/MS3/wq114n07.mscx",
@@ -558,7 +558,7 @@
       "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
       "sourceSha256": "a9e00d29a0adbb62286009b62928a0053bd61f495c56fd5f6f0f2331c0befdac",
       "changes": "Pianora stripped 35 DCML analytical Harmony tags before exporting MusicXML 4.0 via MuseScore Studio 4.7.8 and packaged the score as deterministic MXL. Notes, rhythms, ornaments, slurs, articulations and dynamics were preserved.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "DCML",
       "sourceUrls": [
         "https://github.com/DCMLab/cpe_bach_keyboard/blob/4b3511eab12b5fbfc7aa5c75819ee02225430da8/MS3/wq117n11.mscx",
@@ -586,7 +586,7 @@
       "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
       "sourceSha256": "8909c0d240ae5c6ddfa23f3ba265bdca3d217af1e1d5c27628250a767a24dbf5",
       "changes": "Pianora stripped 21 DCML analytical Harmony tags before exporting MusicXML 4.0 via MuseScore Studio 4.7.8 and packaged the score as deterministic MXL. Notes, rhythms, ornaments, slurs, articulations and dynamics were preserved.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "DCML",
       "sourceUrls": [
         "https://github.com/DCMLab/cpe_bach_keyboard/blob/4b3511eab12b5fbfc7aa5c75819ee02225430da8/MS3/wq117n12.mscx",
@@ -614,7 +614,7 @@
       "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
       "sourceSha256": "63e0fafd6874003909890c593c852c596b571ba90aed02a65df8af64bace8919",
       "changes": "Pianora stripped 86 DCML analytical Harmony tags before exporting MusicXML 4.0 via MuseScore Studio 4.7.8 and packaged the score as deterministic MXL. Notes, rhythms, ornaments, slurs, articulations and dynamics were preserved. Upstream ornament notations (trilled turns, prefix wavy-line ornaments, or tie-continuation delayed ornaments) were preserved verbatim.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "DCML",
       "sourceUrls": [
         "https://github.com/DCMLab/cpe_bach_keyboard/blob/4b3511eab12b5fbfc7aa5c75819ee02225430da8/MS3/wq117n13.mscx",
@@ -642,7 +642,7 @@
       "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
       "sourceSha256": "f1b4ab92f4967211d742e914b171fb91e89fa32ded5f429943f7c9a4e84c9bea",
       "changes": "Pianora stripped 36 DCML analytical Harmony tags before exporting MusicXML 4.0 via MuseScore Studio 4.7.8 and packaged the score as deterministic MXL. Notes, rhythms, ornaments, slurs, articulations and dynamics were preserved. Upstream ornament notations (trilled turns, prefix wavy-line ornaments, or tie-continuation delayed ornaments) were preserved verbatim.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "DCML",
       "sourceUrls": [
         "https://github.com/DCMLab/cpe_bach_keyboard/blob/4b3511eab12b5fbfc7aa5c75819ee02225430da8/MS3/wq117n14.mscx",
@@ -670,7 +670,7 @@
       "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
       "sourceSha256": "af9cee74565d48d80085ebd40e3272f5f67f5efd1680f48a576e95ddbd8cb04e",
       "changes": "Pianora stripped 340 DCML analytical Harmony tags before exporting MusicXML 4.0 via MuseScore Studio 4.7.8 and packaged the score as deterministic MXL. Notes, rhythms, ornaments, slurs, articulations and dynamics were preserved.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "DCML",
       "sourceUrls": [
         "https://github.com/DCMLab/cpe_bach_keyboard/blob/4b3511eab12b5fbfc7aa5c75819ee02225430da8/MS3/wq119n07.mscx",
@@ -698,7 +698,7 @@
       "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
       "sourceSha256": "42cc60f7552cc634c3c48d73d62f846218e14c5f58785c09fd77587b64fae7b0",
       "changes": "Pianora stripped 216 DCML analytical Harmony tags before exporting MusicXML 4.0 via MuseScore Studio 4.7.8 and packaged the score as deterministic MXL. Notes, rhythms, ornaments, slurs, articulations and dynamics were preserved. Upstream ornament notations (trilled turns, prefix wavy-line ornaments, or tie-continuation delayed ornaments) were preserved verbatim.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "DCML",
       "sourceUrls": [
         "https://github.com/DCMLab/cpe_bach_keyboard/blob/4b3511eab12b5fbfc7aa5c75819ee02225430da8/MS3/wq50n01a.mscx",
@@ -726,7 +726,7 @@
       "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
       "sourceSha256": "20aacab5dc7861daccc63416185ee835a2c182f23a14167e5bad84388f7a9deb",
       "changes": "Pianora stripped 42 DCML analytical Harmony tags before exporting MusicXML 4.0 via MuseScore Studio 4.7.8 and packaged the score as deterministic MXL. Notes, rhythms, ornaments, slurs, articulations and dynamics were preserved. Upstream ornament notations (trilled turns, prefix wavy-line ornaments, or tie-continuation delayed ornaments) were preserved verbatim.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "DCML",
       "sourceUrls": [
         "https://github.com/DCMLab/cpe_bach_keyboard/blob/4b3511eab12b5fbfc7aa5c75819ee02225430da8/MS3/wq50n01b.mscx",
@@ -754,7 +754,7 @@
       "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
       "sourceSha256": "5ccc9d961b1a2adec311417c275005762d468af21f25e31d2823bfc563f43163",
       "changes": "Pianora stripped 244 DCML analytical Harmony tags before exporting MusicXML 4.0 via MuseScore Studio 4.7.8 and packaged the score as deterministic MXL. Notes, rhythms, ornaments, slurs, articulations and dynamics were preserved. Upstream ornament notations (trilled turns, prefix wavy-line ornaments, or tie-continuation delayed ornaments) were preserved verbatim.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "DCML",
       "sourceUrls": [
         "https://github.com/DCMLab/cpe_bach_keyboard/blob/4b3511eab12b5fbfc7aa5c75819ee02225430da8/MS3/wq50n01c.mscx",
@@ -782,7 +782,7 @@
       "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
       "sourceSha256": "8dc7401f9e972602fc3f575b22bfc194c08f3cfcc654d10ec5329f1c3d4257ac",
       "changes": "Pianora stripped 340 DCML analytical Harmony tags before exporting MusicXML 4.0 via MuseScore Studio 4.7.8 and packaged the score as deterministic MXL. Notes, rhythms, ornaments, slurs, articulations and dynamics were preserved. Upstream ornament notations (trilled turns, prefix wavy-line ornaments, or tie-continuation delayed ornaments) were preserved verbatim.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "DCML",
       "sourceUrls": [
         "https://github.com/DCMLab/cpe_bach_keyboard/blob/4b3511eab12b5fbfc7aa5c75819ee02225430da8/MS3/wq50n02a.mscx",
@@ -810,7 +810,7 @@
       "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
       "sourceSha256": "9a5749120af646afaa3f6e38a3761351424e3d8db0d42da0e2dc30e6b1c855d1",
       "changes": "Pianora stripped 91 DCML analytical Harmony tags before exporting MusicXML 4.0 via MuseScore Studio 4.7.8 and packaged the score as deterministic MXL. Notes, rhythms, ornaments, slurs, articulations and dynamics were preserved. Upstream ornament notations (trilled turns, prefix wavy-line ornaments, or tie-continuation delayed ornaments) were preserved verbatim.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "DCML",
       "sourceUrls": [
         "https://github.com/DCMLab/cpe_bach_keyboard/blob/4b3511eab12b5fbfc7aa5c75819ee02225430da8/MS3/wq50n02b.mscx",
@@ -838,7 +838,7 @@
       "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
       "sourceSha256": "e622bff170463db1c17d07966a66fff4ca13ca05de1ffdbf6309b46e2af51032",
       "changes": "Pianora stripped 215 DCML analytical Harmony tags before exporting MusicXML 4.0 via MuseScore Studio 4.7.8 and packaged the score as deterministic MXL. Notes, rhythms, ornaments, slurs, articulations and dynamics were preserved. Upstream ornament notations (trilled turns, prefix wavy-line ornaments, or tie-continuation delayed ornaments) were preserved verbatim.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "DCML",
       "sourceUrls": [
         "https://github.com/DCMLab/cpe_bach_keyboard/blob/4b3511eab12b5fbfc7aa5c75819ee02225430da8/MS3/wq50n02c.mscx",
@@ -866,7 +866,7 @@
       "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
       "sourceSha256": "96f1ae550621ba22c35021d3784943b12bb71c45c17ade107f2434fe475c5d1d",
       "changes": "Pianora stripped 280 DCML analytical Harmony tags before exporting MusicXML 4.0 via MuseScore Studio 4.7.8 and packaged the score as deterministic MXL. Notes, rhythms, ornaments, slurs, articulations and dynamics were preserved. Upstream ornament notations (trilled turns, prefix wavy-line ornaments, or tie-continuation delayed ornaments) were preserved verbatim.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "DCML",
       "sourceUrls": [
         "https://github.com/DCMLab/cpe_bach_keyboard/blob/4b3511eab12b5fbfc7aa5c75819ee02225430da8/MS3/wq50n03a.mscx",
@@ -894,7 +894,7 @@
       "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
       "sourceSha256": "417bb8ca86609f27bef13d0fcd33b2abee8ec2242c9de2655e575246c6b0575b",
       "changes": "Pianora stripped 88 DCML analytical Harmony tags before exporting MusicXML 4.0 via MuseScore Studio 4.7.8 and packaged the score as deterministic MXL. Notes, rhythms, ornaments, slurs, articulations and dynamics were preserved. Upstream ornament notations (trilled turns, prefix wavy-line ornaments, or tie-continuation delayed ornaments) were preserved verbatim.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "DCML",
       "sourceUrls": [
         "https://github.com/DCMLab/cpe_bach_keyboard/blob/4b3511eab12b5fbfc7aa5c75819ee02225430da8/MS3/wq50n03b.mscx",
@@ -922,7 +922,7 @@
       "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
       "sourceSha256": "2abfc6751b6a92fa20a30883feb34d0fdc773c8bd54dbfb3faf9cc366e930a84",
       "changes": "Pianora stripped 165 DCML analytical Harmony tags before exporting MusicXML 4.0 via MuseScore Studio 4.7.8 and packaged the score as deterministic MXL. Notes, rhythms, ornaments, slurs, articulations and dynamics were preserved. Upstream ornament notations (trilled turns, prefix wavy-line ornaments, or tie-continuation delayed ornaments) were preserved verbatim.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "DCML",
       "sourceUrls": [
         "https://github.com/DCMLab/cpe_bach_keyboard/blob/4b3511eab12b5fbfc7aa5c75819ee02225430da8/MS3/wq50n03c.mscx",
@@ -950,7 +950,7 @@
       "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
       "sourceSha256": "50da36804dff6ae6cdf71136e6768681488e6d5254656297d70eea69ea804631",
       "changes": "Pianora stripped 329 DCML analytical Harmony tags before exporting MusicXML 4.0 via MuseScore Studio 4.7.8 and packaged the score as deterministic MXL. Notes, rhythms, ornaments, slurs, articulations and dynamics were preserved. Upstream ornament notations (trilled turns, prefix wavy-line ornaments, or tie-continuation delayed ornaments) were preserved verbatim.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "DCML",
       "sourceUrls": [
         "https://github.com/DCMLab/cpe_bach_keyboard/blob/4b3511eab12b5fbfc7aa5c75819ee02225430da8/MS3/wq50n04a.mscx",
@@ -978,7 +978,7 @@
       "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
       "sourceSha256": "87052b0b7cd32550992235997c03e29edee0929df85ff82c70cae3d9dca57ebe",
       "changes": "Pianora stripped 73 DCML analytical Harmony tags before exporting MusicXML 4.0 via MuseScore Studio 4.7.8 and packaged the score as deterministic MXL. Notes, rhythms, ornaments, slurs, articulations and dynamics were preserved. Upstream ornament notations (trilled turns, prefix wavy-line ornaments, or tie-continuation delayed ornaments) were preserved verbatim.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "DCML",
       "sourceUrls": [
         "https://github.com/DCMLab/cpe_bach_keyboard/blob/4b3511eab12b5fbfc7aa5c75819ee02225430da8/MS3/wq50n04b.mscx",
@@ -1006,7 +1006,7 @@
       "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
       "sourceSha256": "994777c0f0d72c302e4225948e72264d4c35ecd24f2c881b1ace841ab63a2ff5",
       "changes": "Pianora stripped 333 DCML analytical Harmony tags before exporting MusicXML 4.0 via MuseScore Studio 4.7.8 and packaged the score as deterministic MXL. Notes, rhythms, ornaments, slurs, articulations and dynamics were preserved. Upstream ornament notations (trilled turns, prefix wavy-line ornaments, or tie-continuation delayed ornaments) were preserved verbatim.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "DCML",
       "sourceUrls": [
         "https://github.com/DCMLab/cpe_bach_keyboard/blob/4b3511eab12b5fbfc7aa5c75819ee02225430da8/MS3/wq50n04c.mscx",
@@ -1034,7 +1034,7 @@
       "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
       "sourceSha256": "23f0359e23fe2b39aec195ca68ed1444e71206f0fd8058a5b90f7dccb1b58f9b",
       "changes": "Pianora stripped 386 DCML analytical Harmony tags before exporting MusicXML 4.0 via MuseScore Studio 4.7.8 and packaged the score as deterministic MXL. Notes, rhythms, ornaments, slurs, articulations and dynamics were preserved. Upstream ornament notations (trilled turns, prefix wavy-line ornaments, or tie-continuation delayed ornaments) were preserved verbatim.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "DCML",
       "sourceUrls": [
         "https://github.com/DCMLab/cpe_bach_keyboard/blob/4b3511eab12b5fbfc7aa5c75819ee02225430da8/MS3/wq50n05a.mscx",
@@ -1062,7 +1062,7 @@
       "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
       "sourceSha256": "f0e99c4220d257829b6ca94b595116f3d9ed4fcb44058ad00026333ddb2316ec",
       "changes": "Pianora stripped 114 DCML analytical Harmony tags before exporting MusicXML 4.0 via MuseScore Studio 4.7.8 and packaged the score as deterministic MXL. Notes, rhythms, ornaments, slurs, articulations and dynamics were preserved. Upstream ornament notations (trilled turns, prefix wavy-line ornaments, or tie-continuation delayed ornaments) were preserved verbatim.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "DCML",
       "sourceUrls": [
         "https://github.com/DCMLab/cpe_bach_keyboard/blob/4b3511eab12b5fbfc7aa5c75819ee02225430da8/MS3/wq50n05b.mscx",
@@ -1090,7 +1090,7 @@
       "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
       "sourceSha256": "1a6caa4e4903dad59a06628e38596539485f69dbc004c865fd00dc5ee04c72d3",
       "changes": "Pianora stripped 390 DCML analytical Harmony tags before exporting MusicXML 4.0 via MuseScore Studio 4.7.8 and packaged the score as deterministic MXL. Notes, rhythms, ornaments, slurs, articulations and dynamics were preserved. Upstream ornament notations (trilled turns, prefix wavy-line ornaments, or tie-continuation delayed ornaments) were preserved verbatim.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "DCML",
       "sourceUrls": [
         "https://github.com/DCMLab/cpe_bach_keyboard/blob/4b3511eab12b5fbfc7aa5c75819ee02225430da8/MS3/wq50n05c.mscx",
@@ -1118,7 +1118,7 @@
       "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
       "sourceSha256": "880a97b01cdf38c4d2714cb8dabbd84f71b0a269d7867c88d09add098e00f68f",
       "changes": "Pianora stripped 450 DCML analytical Harmony tags before exporting MusicXML 4.0 via MuseScore Studio 4.7.8 and packaged the score as deterministic MXL. Notes, rhythms, ornaments, slurs, articulations and dynamics were preserved. Upstream ornament notations (trilled turns, prefix wavy-line ornaments, or tie-continuation delayed ornaments) were preserved verbatim.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "DCML",
       "sourceUrls": [
         "https://github.com/DCMLab/cpe_bach_keyboard/blob/4b3511eab12b5fbfc7aa5c75819ee02225430da8/MS3/wq50n06.mscx",
@@ -1146,7 +1146,7 @@
       "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
       "sourceSha256": "5682795de28f049c3834640c43c14c82ce3d4af30247977d3283b4cfac9cbf23",
       "changes": "Pianora stripped 95 DCML analytical Harmony tags before exporting MusicXML 4.0 via MuseScore Studio 4.7.8 and packaged the score as deterministic MXL. Notes, rhythms, ornaments, slurs, articulations and dynamics were preserved. Upstream ornament notations (trilled turns, prefix wavy-line ornaments, or tie-continuation delayed ornaments) were preserved verbatim.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "DCML",
       "sourceUrls": [
         "https://github.com/DCMLab/cpe_bach_keyboard/blob/4b3511eab12b5fbfc7aa5c75819ee02225430da8/MS3/wq55n01a.mscx",
@@ -1174,7 +1174,7 @@
       "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
       "sourceSha256": "37600793550e32bac90550d718a9377e7f19dad4b784c4ce2d0db374392e1983",
       "changes": "Pianora stripped 58 DCML analytical Harmony tags before exporting MusicXML 4.0 via MuseScore Studio 4.7.8 and packaged the score as deterministic MXL. Notes, rhythms, ornaments, slurs, articulations and dynamics were preserved. Upstream ornament notations (trilled turns, prefix wavy-line ornaments, or tie-continuation delayed ornaments) were preserved verbatim.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "DCML",
       "sourceUrls": [
         "https://github.com/DCMLab/cpe_bach_keyboard/blob/4b3511eab12b5fbfc7aa5c75819ee02225430da8/MS3/wq55n01b.mscx",
@@ -1202,7 +1202,7 @@
       "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
       "sourceSha256": "9282666e968090e0f4fbc86ba110358e621f1a7e1818c448de11c368770a66c9",
       "changes": "Pianora stripped 78 DCML analytical Harmony tags before exporting MusicXML 4.0 via MuseScore Studio 4.7.8 and packaged the score as deterministic MXL. Notes, rhythms, ornaments, slurs, articulations and dynamics were preserved.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "DCML",
       "sourceUrls": [
         "https://github.com/DCMLab/cpe_bach_keyboard/blob/4b3511eab12b5fbfc7aa5c75819ee02225430da8/MS3/wq55n01c.mscx",
@@ -1230,7 +1230,7 @@
       "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
       "sourceSha256": "0117956201d8a3dfed00bab8676035782fa0347a83959c248fb19eb94dbe5695",
       "changes": "Pianora stripped 167 DCML analytical Harmony tags before exporting MusicXML 4.0 via MuseScore Studio 4.7.8 and packaged the score as deterministic MXL. Notes, rhythms, ornaments, slurs, articulations and dynamics were preserved. Upstream ornament notations (trilled turns, prefix wavy-line ornaments, or tie-continuation delayed ornaments) were preserved verbatim.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "DCML",
       "sourceUrls": [
         "https://github.com/DCMLab/cpe_bach_keyboard/blob/4b3511eab12b5fbfc7aa5c75819ee02225430da8/MS3/wq55n02a.mscx",
@@ -1258,7 +1258,7 @@
       "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
       "sourceSha256": "a369b76482e37da86bed3cf8537a5e7cf7fab057d9497fdea8ed76d4c497869b",
       "changes": "Pianora stripped 116 DCML analytical Harmony tags before exporting MusicXML 4.0 via MuseScore Studio 4.7.8 and packaged the score as deterministic MXL. Notes, rhythms, ornaments, slurs, articulations and dynamics were preserved. Upstream ornament notations (trilled turns, prefix wavy-line ornaments, or tie-continuation delayed ornaments) were preserved verbatim.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "DCML",
       "sourceUrls": [
         "https://github.com/DCMLab/cpe_bach_keyboard/blob/4b3511eab12b5fbfc7aa5c75819ee02225430da8/MS3/wq55n02b.mscx",
@@ -1286,7 +1286,7 @@
       "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
       "sourceSha256": "93a10fb5c49670f6adc8861be56a9ceda1ca1e4f54311e897d3b0db989eb5f7b",
       "changes": "Pianora stripped 163 DCML analytical Harmony tags before exporting MusicXML 4.0 via MuseScore Studio 4.7.8 and packaged the score as deterministic MXL. Notes, rhythms, ornaments, slurs, articulations and dynamics were preserved. Upstream ornament notations (trilled turns, prefix wavy-line ornaments, or tie-continuation delayed ornaments) were preserved verbatim.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "DCML",
       "sourceUrls": [
         "https://github.com/DCMLab/cpe_bach_keyboard/blob/4b3511eab12b5fbfc7aa5c75819ee02225430da8/MS3/wq55n02c.mscx",
@@ -1314,7 +1314,7 @@
       "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
       "sourceSha256": "d31574cb9144d68173b0a45543474f471d9a7ffcf0a31019e3317869b3609e2b",
       "changes": "Pianora stripped 89 DCML analytical Harmony tags before exporting MusicXML 4.0 via MuseScore Studio 4.7.8 and packaged the score as deterministic MXL. Notes, rhythms, ornaments, slurs, articulations and dynamics were preserved.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "DCML",
       "sourceUrls": [
         "https://github.com/DCMLab/cpe_bach_keyboard/blob/4b3511eab12b5fbfc7aa5c75819ee02225430da8/MS3/wq55n03a.mscx",
@@ -1342,7 +1342,7 @@
       "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
       "sourceSha256": "2df2ff8c377505663b3ab151d396dd9943e7340b7ae132c1ec0ef2eff0902cd6",
       "changes": "Pianora stripped 41 DCML analytical Harmony tags before exporting MusicXML 4.0 via MuseScore Studio 4.7.8 and packaged the score as deterministic MXL. Notes, rhythms, ornaments, slurs, articulations and dynamics were preserved. Upstream ornament notations (trilled turns, prefix wavy-line ornaments, or tie-continuation delayed ornaments) were preserved verbatim.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "DCML",
       "sourceUrls": [
         "https://github.com/DCMLab/cpe_bach_keyboard/blob/4b3511eab12b5fbfc7aa5c75819ee02225430da8/MS3/wq55n03b.mscx",
@@ -1370,7 +1370,7 @@
       "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
       "sourceSha256": "781bc399763cedfd92d620d325dae57d300316e814a849763a2557481330a984",
       "changes": "Pianora stripped 147 DCML analytical Harmony tags before exporting MusicXML 4.0 via MuseScore Studio 4.7.8 and packaged the score as deterministic MXL. Notes, rhythms, ornaments, slurs, articulations and dynamics were preserved. Upstream ornament notations (trilled turns, prefix wavy-line ornaments, or tie-continuation delayed ornaments) were preserved verbatim.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "DCML",
       "sourceUrls": [
         "https://github.com/DCMLab/cpe_bach_keyboard/blob/4b3511eab12b5fbfc7aa5c75819ee02225430da8/MS3/wq55n03c.mscx",
@@ -1398,7 +1398,7 @@
       "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
       "sourceSha256": "559e20aba10420ff70b8578368aba44df51f3905cc5a1738bd458981a2601104",
       "changes": "Pianora stripped 314 DCML analytical Harmony tags before exporting MusicXML 4.0 via MuseScore Studio 4.7.8 and packaged the score as deterministic MXL. Notes, rhythms, ornaments, slurs, articulations and dynamics were preserved.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "DCML",
       "sourceUrls": [
         "https://github.com/DCMLab/cpe_bach_keyboard/blob/4b3511eab12b5fbfc7aa5c75819ee02225430da8/MS3/wq55n04a.mscx",
@@ -1427,7 +1427,7 @@
       "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
       "sourceSha256": "fa8794699d9ac0a345fd87b0d6d043563516e29843af820fb59349e76d7bedc0",
       "changes": "Pianora stripped 121 DCML analytical Harmony tags before exporting MusicXML 4.0 via MuseScore Studio 4.7.8 and packaged the score as deterministic MXL. Notes, rhythms, ornaments, slurs, articulations and dynamics were preserved. Upstream ornament notations (trilled turns, prefix wavy-line ornaments, or tie-continuation delayed ornaments) were preserved verbatim.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "DCML",
       "sourceUrls": [
         "https://github.com/DCMLab/cpe_bach_keyboard/blob/4b3511eab12b5fbfc7aa5c75819ee02225430da8/MS3/wq55n04b.mscx",
@@ -1456,7 +1456,7 @@
       "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
       "sourceSha256": "31fe906ab4eaaeebf81214cc4f36bcc822fe1a6e878fb559936b7929fb282146",
       "changes": "Pianora stripped 266 DCML analytical Harmony tags before exporting MusicXML 4.0 via MuseScore Studio 4.7.8 and packaged the score as deterministic MXL. Notes, rhythms, ornaments, slurs, articulations and dynamics were preserved.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "DCML",
       "sourceUrls": [
         "https://github.com/DCMLab/cpe_bach_keyboard/blob/4b3511eab12b5fbfc7aa5c75819ee02225430da8/MS3/wq55n04c.mscx",
@@ -1485,7 +1485,7 @@
       "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
       "sourceSha256": "ff4c70d82f2bd7f86b5071ac6acc6d8816d5e546724a1f9e0f2b468bb4cfc693",
       "changes": "Pianora stripped 102 DCML analytical Harmony tags before exporting MusicXML 4.0 via MuseScore Studio 4.7.8 and packaged the score as deterministic MXL. Notes, rhythms, ornaments, slurs, articulations and dynamics were preserved.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "DCML",
       "sourceUrls": [
         "https://github.com/DCMLab/cpe_bach_keyboard/blob/4b3511eab12b5fbfc7aa5c75819ee02225430da8/MS3/wq55n05a.mscx",
@@ -1513,7 +1513,7 @@
       "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
       "sourceSha256": "db98d119f36932f9caef4b147975aa0e6eee0a9ab88349f5b0b057cce3ecfed8",
       "changes": "Pianora stripped 64 DCML analytical Harmony tags before exporting MusicXML 4.0 via MuseScore Studio 4.7.8 and packaged the score as deterministic MXL. Notes, rhythms, ornaments, slurs, articulations and dynamics were preserved.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "DCML",
       "sourceUrls": [
         "https://github.com/DCMLab/cpe_bach_keyboard/blob/4b3511eab12b5fbfc7aa5c75819ee02225430da8/MS3/wq55n05b.mscx",
@@ -1541,7 +1541,7 @@
       "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
       "sourceSha256": "b75ff5f0d426b257d66ed4fd9bee3f271162e91d5bb9d5d21338d1353e24b421",
       "changes": "Pianora stripped 70 DCML analytical Harmony tags before exporting MusicXML 4.0 via MuseScore Studio 4.7.8 and packaged the score as deterministic MXL. Notes, rhythms, ornaments, slurs, articulations and dynamics were preserved.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "DCML",
       "sourceUrls": [
         "https://github.com/DCMLab/cpe_bach_keyboard/blob/4b3511eab12b5fbfc7aa5c75819ee02225430da8/MS3/wq55n05c.mscx",
@@ -1569,7 +1569,7 @@
       "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
       "sourceSha256": "df687779730be70689381c3756b6e5e1e08b43ff23d2a268f2b05013c020df91",
       "changes": "Pianora stripped 229 DCML analytical Harmony tags before exporting MusicXML 4.0 via MuseScore Studio 4.7.8 and packaged the score as deterministic MXL. Notes, rhythms, ornaments, slurs, articulations and dynamics were preserved. Upstream ornament notations (trilled turns, prefix wavy-line ornaments, or tie-continuation delayed ornaments) were preserved verbatim.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "DCML",
       "sourceUrls": [
         "https://github.com/DCMLab/cpe_bach_keyboard/blob/4b3511eab12b5fbfc7aa5c75819ee02225430da8/MS3/wq55n06a.mscx",
@@ -1597,7 +1597,7 @@
       "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
       "sourceSha256": "5d701ab8c6aa338ccc3f0180973e861ef460439a1ed3eba7ae2d9b58aa9d8763",
       "changes": "Pianora stripped 89 DCML analytical Harmony tags before exporting MusicXML 4.0 via MuseScore Studio 4.7.8 and packaged the score as deterministic MXL. Notes, rhythms, ornaments, slurs, articulations and dynamics were preserved. Upstream ornament notations (trilled turns, prefix wavy-line ornaments, or tie-continuation delayed ornaments) were preserved verbatim.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "DCML",
       "sourceUrls": [
         "https://github.com/DCMLab/cpe_bach_keyboard/blob/4b3511eab12b5fbfc7aa5c75819ee02225430da8/MS3/wq55n06b.mscx",
@@ -1625,7 +1625,7 @@
       "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
       "sourceSha256": "0b4b29a89f8625c3d2863665d5770ffb797216609dade3641b99ea79ee457631",
       "changes": "Pianora stripped 202 DCML analytical Harmony tags before exporting MusicXML 4.0 via MuseScore Studio 4.7.8 and packaged the score as deterministic MXL. Notes, rhythms, ornaments, slurs, articulations and dynamics were preserved.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "DCML",
       "sourceUrls": [
         "https://github.com/DCMLab/cpe_bach_keyboard/blob/4b3511eab12b5fbfc7aa5c75819ee02225430da8/MS3/wq55n06c.mscx",
@@ -1653,7 +1653,7 @@
       "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
       "sourceSha256": "eaf425c58fbe025f99c5e92c16c9e3ca7c56eb1aa42b76f463bc73111004a70f",
       "changes": "Pianora stripped 435 DCML analytical Harmony tags before exporting MusicXML 4.0 via MuseScore Studio 4.7.8 and packaged the score as deterministic MXL. Notes, rhythms, ornaments, slurs, articulations and dynamics were preserved. Upstream ornament notations (trilled turns, prefix wavy-line ornaments, or tie-continuation delayed ornaments) were preserved verbatim.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "DCML",
       "sourceUrls": [
         "https://github.com/DCMLab/cpe_bach_keyboard/blob/4b3511eab12b5fbfc7aa5c75819ee02225430da8/MS3/wq56n01.mscx",
@@ -1681,7 +1681,7 @@
       "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
       "sourceSha256": "d727ea6add02eb89238169ceb31b1bf75a3cdabde2ee7601a9e0ae9e56c40828",
       "changes": "Pianora stripped 164 DCML analytical Harmony tags before exporting MusicXML 4.0 via MuseScore Studio 4.7.8 and packaged the score as deterministic MXL. Notes, rhythms, ornaments, slurs, articulations and dynamics were preserved.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "DCML",
       "sourceUrls": [
         "https://github.com/DCMLab/cpe_bach_keyboard/blob/4b3511eab12b5fbfc7aa5c75819ee02225430da8/MS3/wq56n02a.mscx",
@@ -1709,7 +1709,7 @@
       "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
       "sourceSha256": "850c9b6863957a5d54c5796f4c90db10b46e6f9acb2f4308649bba9058bb30c5",
       "changes": "Pianora stripped 58 DCML analytical Harmony tags before exporting MusicXML 4.0 via MuseScore Studio 4.7.8 and packaged the score as deterministic MXL. Notes, rhythms, ornaments, slurs, articulations and dynamics were preserved. Upstream ornament notations (trilled turns, prefix wavy-line ornaments, or tie-continuation delayed ornaments) were preserved verbatim.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "DCML",
       "sourceUrls": [
         "https://github.com/DCMLab/cpe_bach_keyboard/blob/4b3511eab12b5fbfc7aa5c75819ee02225430da8/MS3/wq56n02b.mscx",
@@ -1737,7 +1737,7 @@
       "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
       "sourceSha256": "c384d0af14a9ba03bedabe4357a8d922a664fe6e85a23d7b5b5ed80a4f379577",
       "changes": "Pianora stripped 115 DCML analytical Harmony tags before exporting MusicXML 4.0 via MuseScore Studio 4.7.8 and packaged the score as deterministic MXL. Notes, rhythms, ornaments, slurs, articulations and dynamics were preserved.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "DCML",
       "sourceUrls": [
         "https://github.com/DCMLab/cpe_bach_keyboard/blob/4b3511eab12b5fbfc7aa5c75819ee02225430da8/MS3/wq56n02c.mscx",
@@ -1765,7 +1765,7 @@
       "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
       "sourceSha256": "5d80ba829a44a89b1e2dd947a93e81eb9a61f77933c75c503cc3921e3565571d",
       "changes": "Pianora stripped 425 DCML analytical Harmony tags before exporting MusicXML 4.0 via MuseScore Studio 4.7.8 and packaged the score as deterministic MXL. Notes, rhythms, ornaments, slurs, articulations and dynamics were preserved. Upstream ornament notations (trilled turns, prefix wavy-line ornaments, or tie-continuation delayed ornaments) were preserved verbatim.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "DCML",
       "sourceUrls": [
         "https://github.com/DCMLab/cpe_bach_keyboard/blob/4b3511eab12b5fbfc7aa5c75819ee02225430da8/MS3/wq56n03.mscx",
@@ -1793,7 +1793,7 @@
       "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
       "sourceSha256": "d7919705d65a19dc5d62cc5c3ad01e38deffef5a72696acf16df8562f1d0b8f4",
       "changes": "Pianora stripped 161 DCML analytical Harmony tags before exporting MusicXML 4.0 via MuseScore Studio 4.7.8 and packaged the score as deterministic MXL. Notes, rhythms, ornaments, slurs, articulations and dynamics were preserved. Upstream ornament notations (trilled turns, prefix wavy-line ornaments, or tie-continuation delayed ornaments) were preserved verbatim.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "DCML",
       "sourceUrls": [
         "https://github.com/DCMLab/cpe_bach_keyboard/blob/4b3511eab12b5fbfc7aa5c75819ee02225430da8/MS3/wq56n04a.mscx",
@@ -1821,7 +1821,7 @@
       "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
       "sourceSha256": "506d3dd2fa71d05ea326a0d9f3c9bf7219eb982efb1f56a1ed8e124255456aa4",
       "changes": "Pianora stripped 101 DCML analytical Harmony tags before exporting MusicXML 4.0 via MuseScore Studio 4.7.8 and packaged the score as deterministic MXL. Notes, rhythms, ornaments, slurs, articulations and dynamics were preserved.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "DCML",
       "sourceUrls": [
         "https://github.com/DCMLab/cpe_bach_keyboard/blob/4b3511eab12b5fbfc7aa5c75819ee02225430da8/MS3/wq56n04b.mscx",
@@ -1849,7 +1849,7 @@
       "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
       "sourceSha256": "ebe95218cd9d9a153086de0b0a6719758e00e319d4cea511013bb3fe87a1aa39",
       "changes": "Pianora stripped 308 DCML analytical Harmony tags before exporting MusicXML 4.0 via MuseScore Studio 4.7.8 and packaged the score as deterministic MXL. Notes, rhythms, ornaments, slurs, articulations and dynamics were preserved.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "DCML",
       "sourceUrls": [
         "https://github.com/DCMLab/cpe_bach_keyboard/blob/4b3511eab12b5fbfc7aa5c75819ee02225430da8/MS3/wq56n05.mscx",
@@ -1877,7 +1877,7 @@
       "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
       "sourceSha256": "3c37d1745506c6ab3a4b8b7f39956342fb5d92630ff58b89590f2f3c60c8fc4d",
       "changes": "Pianora stripped 83 DCML analytical Harmony tags before exporting MusicXML 4.0 via MuseScore Studio 4.7.8 and packaged the score as deterministic MXL. Notes, rhythms, ornaments, slurs, articulations and dynamics were preserved.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "DCML",
       "sourceUrls": [
         "https://github.com/DCMLab/cpe_bach_keyboard/blob/4b3511eab12b5fbfc7aa5c75819ee02225430da8/MS3/wq56n06a.mscx",
@@ -1905,7 +1905,7 @@
       "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
       "sourceSha256": "090397485fc937c2efcda6be9a1c2404cec0edb9401498104cc6ecf10085447f",
       "changes": "Pianora stripped 90 DCML analytical Harmony tags before exporting MusicXML 4.0 via MuseScore Studio 4.7.8 and packaged the score as deterministic MXL. Notes, rhythms, ornaments, slurs, articulations and dynamics were preserved. Upstream ornament notations (trilled turns, prefix wavy-line ornaments, or tie-continuation delayed ornaments) were preserved verbatim.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "DCML",
       "sourceUrls": [
         "https://github.com/DCMLab/cpe_bach_keyboard/blob/4b3511eab12b5fbfc7aa5c75819ee02225430da8/MS3/wq56n06b.mscx",
@@ -1933,7 +1933,7 @@
       "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
       "sourceSha256": "6607cebf161c3c334d52037ad8f2f2352c415f04a3caede82a00c0003462938d",
       "changes": "Pianora stripped 557 DCML analytical Harmony tags before exporting MusicXML 4.0 via MuseScore Studio 4.7.8 and packaged the score as deterministic MXL. Notes, rhythms, ornaments, slurs, articulations and dynamics were preserved. Upstream ornament notations (trilled turns, prefix wavy-line ornaments, or tie-continuation delayed ornaments) were preserved verbatim.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "DCML",
       "sourceUrls": [
         "https://github.com/DCMLab/cpe_bach_keyboard/blob/4b3511eab12b5fbfc7aa5c75819ee02225430da8/MS3/wq57n01.mscx",
@@ -1961,7 +1961,7 @@
       "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
       "sourceSha256": "5714c6ac9b79d03d9b90699bb3e2abe4d0c3493600cfe745998acadea10ae335",
       "changes": "Pianora stripped 116 DCML analytical Harmony tags before exporting MusicXML 4.0 via MuseScore Studio 4.7.8 and packaged the score as deterministic MXL. Notes, rhythms, ornaments, slurs, articulations and dynamics were preserved.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "DCML",
       "sourceUrls": [
         "https://github.com/DCMLab/cpe_bach_keyboard/blob/4b3511eab12b5fbfc7aa5c75819ee02225430da8/MS3/wq57n02a.mscx",
@@ -1989,7 +1989,7 @@
       "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
       "sourceSha256": "113b6cdfe70300bf5397a97eb164011051c8aae05535a87afc21ac369e32704a",
       "changes": "Pianora stripped 68 DCML analytical Harmony tags before exporting MusicXML 4.0 via MuseScore Studio 4.7.8 and packaged the score as deterministic MXL. Notes, rhythms, ornaments, slurs, articulations and dynamics were preserved.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "DCML",
       "sourceUrls": [
         "https://github.com/DCMLab/cpe_bach_keyboard/blob/4b3511eab12b5fbfc7aa5c75819ee02225430da8/MS3/wq57n02b.mscx",
@@ -2017,7 +2017,7 @@
       "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
       "sourceSha256": "2c20c5f870a2ebdae8d7de232af0f3e0ed4e9b8134ed889fff33aaa9b6479466",
       "changes": "Pianora stripped 139 DCML analytical Harmony tags before exporting MusicXML 4.0 via MuseScore Studio 4.7.8 and packaged the score as deterministic MXL. Notes, rhythms, ornaments, slurs, articulations and dynamics were preserved.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "DCML",
       "sourceUrls": [
         "https://github.com/DCMLab/cpe_bach_keyboard/blob/4b3511eab12b5fbfc7aa5c75819ee02225430da8/MS3/wq57n02c.mscx",
@@ -2045,7 +2045,7 @@
       "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
       "sourceSha256": "f5e6ec5c5901ad33a8657e984ca7f9e991b347ab4f46265b4418da66988729fb",
       "changes": "Pianora stripped 283 DCML analytical Harmony tags before exporting MusicXML 4.0 via MuseScore Studio 4.7.8 and packaged the score as deterministic MXL. Notes, rhythms, ornaments, slurs, articulations and dynamics were preserved. Upstream ornament notations (trilled turns, prefix wavy-line ornaments, or tie-continuation delayed ornaments) were preserved verbatim.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "DCML",
       "sourceUrls": [
         "https://github.com/DCMLab/cpe_bach_keyboard/blob/4b3511eab12b5fbfc7aa5c75819ee02225430da8/MS3/wq57n03.mscx",
@@ -2073,7 +2073,7 @@
       "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
       "sourceSha256": "d1669bbed2468eff14ee7095e485b2f234f9c4c5381ec5086142d4778e44b72b",
       "changes": "Pianora stripped 175 DCML analytical Harmony tags before exporting MusicXML 4.0 via MuseScore Studio 4.7.8 and packaged the score as deterministic MXL. Notes, rhythms, ornaments, slurs, articulations and dynamics were preserved. Upstream ornament notations (trilled turns, prefix wavy-line ornaments, or tie-continuation delayed ornaments) were preserved verbatim.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "DCML",
       "sourceUrls": [
         "https://github.com/DCMLab/cpe_bach_keyboard/blob/4b3511eab12b5fbfc7aa5c75819ee02225430da8/MS3/wq57n04a.mscx",
@@ -2101,7 +2101,7 @@
       "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
       "sourceSha256": "533f5a5e06e127609548344dcf191acdeeff3e8fefe92b0506bbf035b6e9eb9c",
       "changes": "Pianora stripped 166 DCML analytical Harmony tags before exporting MusicXML 4.0 via MuseScore Studio 4.7.8 and packaged the score as deterministic MXL. Notes, rhythms, ornaments, slurs, articulations and dynamics were preserved. Upstream ornament notations (trilled turns, prefix wavy-line ornaments, or tie-continuation delayed ornaments) were preserved verbatim.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "DCML",
       "sourceUrls": [
         "https://github.com/DCMLab/cpe_bach_keyboard/blob/4b3511eab12b5fbfc7aa5c75819ee02225430da8/MS3/wq57n04b.mscx",
@@ -2129,7 +2129,7 @@
       "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
       "sourceSha256": "7df1857e4b70b8eb95882c0f06f4775642b087044d19a8a1c3a70fe1f7471efb",
       "changes": "Pianora stripped 98 DCML analytical Harmony tags before exporting MusicXML 4.0 via MuseScore Studio 4.7.8 and packaged the score as deterministic MXL. Notes, rhythms, ornaments, slurs, articulations and dynamics were preserved. Upstream ornament notations (trilled turns, prefix wavy-line ornaments, or tie-continuation delayed ornaments) were preserved verbatim.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "DCML",
       "sourceUrls": [
         "https://github.com/DCMLab/cpe_bach_keyboard/blob/4b3511eab12b5fbfc7aa5c75819ee02225430da8/MS3/wq57n04c.mscx",
@@ -2157,7 +2157,7 @@
       "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
       "sourceSha256": "34392c8e6ad0655e0e96aceff5b88857258321a57cb45055fb7b092e8efde98d",
       "changes": "Pianora stripped 366 DCML analytical Harmony tags before exporting MusicXML 4.0 via MuseScore Studio 4.7.8 and packaged the score as deterministic MXL. Notes, rhythms, ornaments, slurs, articulations and dynamics were preserved.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "DCML",
       "sourceUrls": [
         "https://github.com/DCMLab/cpe_bach_keyboard/blob/4b3511eab12b5fbfc7aa5c75819ee02225430da8/MS3/wq57n05.mscx",
@@ -2185,7 +2185,7 @@
       "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
       "sourceSha256": "ba3b84ad897f9262fec138290299689836eb4e3a9de07fce3c9d88990619dfaf",
       "changes": "Pianora stripped 161 DCML analytical Harmony tags before exporting MusicXML 4.0 via MuseScore Studio 4.7.8 and packaged the score as deterministic MXL. Notes, rhythms, ornaments, slurs, articulations and dynamics were preserved.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "DCML",
       "sourceUrls": [
         "https://github.com/DCMLab/cpe_bach_keyboard/blob/4b3511eab12b5fbfc7aa5c75819ee02225430da8/MS3/wq57n06a.mscx",
@@ -2213,7 +2213,7 @@
       "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
       "sourceSha256": "b15f4281eb054926db6d98929382fe9bd38678306c10d2d0e6a205dd4ec453dd",
       "changes": "Pianora stripped 106 DCML analytical Harmony tags before exporting MusicXML 4.0 via MuseScore Studio 4.7.8 and packaged the score as deterministic MXL. Notes, rhythms, ornaments, slurs, articulations and dynamics were preserved. Upstream ornament notations (trilled turns, prefix wavy-line ornaments, or tie-continuation delayed ornaments) were preserved verbatim.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "DCML",
       "sourceUrls": [
         "https://github.com/DCMLab/cpe_bach_keyboard/blob/4b3511eab12b5fbfc7aa5c75819ee02225430da8/MS3/wq57n06b.mscx",
@@ -2241,7 +2241,7 @@
       "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
       "sourceSha256": "bde311ba67a2c44ff8bd4cfc8f53e36da05e5250e4e46abb562b697cd2c0a585",
       "changes": "Pianora stripped 135 DCML analytical Harmony tags before exporting MusicXML 4.0 via MuseScore Studio 4.7.8 and packaged the score as deterministic MXL. Notes, rhythms, ornaments, slurs, articulations and dynamics were preserved. Upstream ornament notations (trilled turns, prefix wavy-line ornaments, or tie-continuation delayed ornaments) were preserved verbatim.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "DCML",
       "sourceUrls": [
         "https://github.com/DCMLab/cpe_bach_keyboard/blob/4b3511eab12b5fbfc7aa5c75819ee02225430da8/MS3/wq57n06c.mscx",

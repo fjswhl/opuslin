@@ -21,5 +21,5 @@ Standalone absolute-pitch **LilyPond 2.26.0** visual transcriptions from the glo
 
 ## Verification
 
-- **Strict check report:** `artifacts/repertoire/schumann-op12-peters-1887-open/checks-strict.jsonl` (`2/2` exit `0`, `0` ornaments, `0` issues).
+- **Strict check report:** `catalog/audit/schumann-op12-peters-1887-open/checks-strict.jsonl` (`2/2` exit `0`, `0` ornaments, `0` issues).
 - **Independent visual sign-off:** Both `PASS` (`#319`, fresh `out_final/` PNGs verified against Peters 7005 pp. 334–337, `0` hash collisions).

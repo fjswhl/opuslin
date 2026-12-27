@@ -22,4 +22,4 @@ The 30 MusicXML (`.mxl`) editions in this directory were converted deterministic
 
 ## Verification
 
-- **Strict check report:** `artifacts/repertoire/frescobaldi-fiori-musicali-nc/checks-strict.jsonl` (`30/30` exit 0, `0` parse errors, `0` ornament issues, `30/30` unique `pitchHash`/`eventHash`, `0` collisions vs existing catalog hashes).
+- **Strict check report:** `catalog/audit/frescobaldi-fiori-musicali-nc/checks-strict.jsonl` (`30/30` exit 0, `0` parse errors, `0` ornament issues, `30/30` unique `pitchHash`/`eventHash`, `0` collisions vs existing catalog hashes).

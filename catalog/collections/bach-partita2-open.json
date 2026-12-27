@@ -18,7 +18,7 @@
       "licenseUrl": "https://creativecommons.org/publicdomain/mark/1.0/",
       "sourceSha256": "17b45df84a7459f425f624b2030a713740ecb3dc98246904ff1e4848020fc30d",
       "changes": "Merged 22hub.ly, 22right.ly and 22left.ly into one self-contained file and updated LilyPond 2.8.4 / english.ly / legacy beaming syntax to 2.26.0.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "Mutopia",
       "sourceUrls": [
         "https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=602",

@@ -30,5 +30,5 @@ Four standalone absolute-pitch **LilyPond 2.26.0** visual transcriptions of **Wo
 
 ## Verification
 
-- **Strict check report:** `artifacts/repertoire/mozart-brull-1900-open/checks-strict.jsonl` (`4/4` exit `0`, `0` parse errors, `0` ornament issues).
+- **Strict check report:** `catalog/audit/mozart-brull-1900-open/checks-strict.jsonl` (`4/4` exit `0`, `0` parse errors, `0` ornament issues).
 - **Independent visual sign-offs:** K. 475 v2 (`#180`), K. 511 v3 (`#187`), K. 396 v3 (`#344`), and K. 394 v3 (`#371`), all `PASS` with `0` LilyPond errors/warnings.

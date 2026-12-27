@@ -1,5 +1,5 @@
 /**
- * Background Shadow Phrase Retriever (V1.2 — Dual-System Practice Relocalization).
+ * Background Shadow Phrase Retriever (V2.0 — Inverted-Index Accelerated Dual-System Relocalization).
  *
  * Runs silently alongside the low-latency Foreground HSMM Anchor (`ScoreAlignmentEngine`):
  *   - Sleeps with zero CPU cost while the pianist is tracking cleanly inside the visible spread
@@ -7,9 +7,11 @@
  *   - Wakes up when the foreground spread stops matching (e.g., pianist paused and restarted from
  *     Bar 1, jumped back 1–2 pages to rehearse an earlier phrase, or jumped to any section start
  *     hands-free — in both two-hand and single-hand practice!).
- *   - Performs zero-allocation Smith-Waterman local subsequence Viterbi alignment across the
- *     entire score using the already-computed neural/DSP attack emissions (`emitACache`),
- *     enforcing THREE statistical safeguards before requesting a cross-page jump:
+ *   - Uses a compact CSR 88-key & 12-pitch-class onset inverted index + sparse active-frontier
+ *     Smith-Waterman local subsequence Viterbi DP so large 200-bar virtuoso sonatas (3,000+ events)
+ *     only score and update active candidates + onset-matched anchor events while staying
+ *     mathematically equivalent to dense local alignment!
+ *   - Enforces THREE statistical safeguards before requesting a cross-page jump:
  *       1. Multi-note sequential phrase confirmation (4–7 distinct strong notes spanning >= 0.85–1.25s)
  *       2. Top-1 vs Top-2 uniqueness margin (by printed measure number, plus beating every bar on
  *          the currently visible spread — mathematically blocking recapitulation false-returns!)
@@ -18,6 +20,7 @@
  */
 
 import type {
+  AcousticObservation,
   CompiledBarSpan,
   CompiledScore,
   HandPracticeMode,
@@ -48,6 +51,9 @@ export interface ShadowStepInput {
   emitBoth: Float32Array;
   emitRh: Float32Array | null;
   emitLh: Float32Array | null;
+  /** Optional sparse candidate list returned by `collectAttackCandidates` (when accelerated). */
+  candidateEvents?: Int32Array | null;
+  candidateCount?: number;
 }
 
 interface ShadowHandState {
@@ -66,24 +72,48 @@ interface ShadowHandState {
   nextStartTime: Float32Array;
   nextLastEnterTime: Float32Array;
   nextLastPeakEmit: Float32Array;
+  activeEvents: Int32Array;
+  activeCount: number;
+  nextActiveEvents: Int32Array;
+  nextActiveCount: number;
+  candStamp: Int32Array;
+  candStampVal: number;
 }
 
+const MIN_MIDI = 21;
+const NUM_KEYS = 88;
 /** Minimum inter-onset gap (s) to count as a new acoustic strike cluster vs multi-frame peak tail. */
 const STRIKE_CLUSTER_GAP_SEC = 0.055;
 /** Post-commit cooldown (s) so a single cross-page jump never double-fires. */
 const RETRIEVER_COOLDOWN_SEC = 2.0;
+/** Threshold above which inverted-index sparse acceleration activates (keeps tiny scores ultra-simple). */
+const SPARSE_INDEX_MIN_EVENTS = 256;
 
 export class ShadowPhraseRetriever {
   private readonly score: CompiledScore;
   private readonly E: number;
   private readonly prevRhImmediate: Int32Array;
   private readonly prevLhImmediate: Int32Array;
+  private readonly nextRhImmediate: Int32Array;
+  private readonly nextLhImmediate: Int32Array;
   private readonly rhSilentMask: Uint8Array;
   private readonly lhSilentMask: Uint8Array;
   private readonly retryAnchorMask: Uint8Array;
   private readonly rhBarStartMask: Uint8Array;
   private readonly lhBarStartMask: Uint8Array;
   private readonly barByTimeline: Map<number, CompiledBarSpan>;
+
+  // Compact CSR inverted index: 88 MIDI onset keys -> event indices (zero-alloc query)
+  private readonly keyOff = new Int32Array(NUM_KEYS + 1);
+  private readonly keyEvents: Int32Array;
+  // Compact CSR inverted index: 12 pitch classes -> event indices (for DSP octave fallback)
+  private readonly pcOff = new Int32Array(13);
+  private readonly pcEvents: Int32Array;
+
+  // Shared zero-allocation candidate gather scratch buffer
+  private readonly gatherBuf: Int32Array;
+  private readonly gatherStamp: Int32Array;
+  private gatherStampVal = 0;
 
   private readonly stateBoth: ShadowHandState;
   private readonly stateRh: ShadowHandState | null = null;
@@ -93,6 +123,7 @@ export class ShadowPhraseRetriever {
   private clusterCount = 0;
   private lastCommitTime = -10;
   private hasActiveMass = false;
+  private lastStepEvaluatedCells = 0;
 
   constructor(
     score: CompiledScore,
@@ -110,9 +141,11 @@ export class ShadowPhraseRetriever {
     this.retryAnchorMask = retryAnchorMask;
     this.barByTimeline = barByTimeline;
 
-    // Precompute immediate previous active event for RH / LH (handles both gap=1 and multi-bar rests)
+    // Precompute immediate previous & next active event for RH / LH (handles gap=1 and multi-bar rests)
     this.prevRhImmediate = new Int32Array(this.E).fill(-1);
     this.prevLhImmediate = new Int32Array(this.E).fill(-1);
+    this.nextRhImmediate = new Int32Array(this.E).fill(-1);
+    this.nextLhImmediate = new Int32Array(this.E).fill(-1);
     this.rhBarStartMask = new Uint8Array(this.E);
     this.lhBarStartMask = new Uint8Array(this.E);
 
@@ -121,22 +154,103 @@ export class ShadowPhraseRetriever {
     for (let e = 0; e < this.E; e++) {
       const tl = score.events[e].timelineIndex;
       if (rhSilentMask[e] === 0) {
-        if (e >= 1 && rhSilentMask[e - 1] === 0) this.prevRhImmediate[e] = e - 1;
-        else this.prevRhImmediate[e] = prevRhEvent[e];
+        const p = e >= 1 && rhSilentMask[e - 1] === 0 ? e - 1 : prevRhEvent[e];
+        this.prevRhImmediate[e] = p;
+        if (p >= 0) this.nextRhImmediate[p] = e;
         if (tl !== lastRhBar) {
           this.rhBarStartMask[e] = 1;
           lastRhBar = tl;
         }
       }
       if (lhSilentMask[e] === 0) {
-        if (e >= 1 && lhSilentMask[e - 1] === 0) this.prevLhImmediate[e] = e - 1;
-        else this.prevLhImmediate[e] = prevLhEvent[e];
+        const p = e >= 1 && lhSilentMask[e - 1] === 0 ? e - 1 : prevLhEvent[e];
+        this.prevLhImmediate[e] = p;
+        if (p >= 0) this.nextLhImmediate[p] = e;
         if (tl !== lastLhBar) {
           this.lhBarStartMask[e] = 1;
           lastLhBar = tl;
         }
       }
     }
+
+    // Build CSR inverted indices over onset pitches (88 keys + 12 pitch classes)
+    const keyCounts = new Int32Array(NUM_KEYS);
+    const pcCounts = new Int32Array(12);
+    let totalKeyRefs = 0;
+    let totalPcRefs = 0;
+    for (let e = 0; e < this.E; e++) {
+      const ev = score.events[e];
+      const onset = ev.onsetPitches;
+      let pcMask = 0;
+      for (let i = 0; i < onset.length; i++) {
+        const k = onset[i] - MIN_MIDI;
+        if (k >= 0 && k < NUM_KEYS) {
+          keyCounts[k]++;
+          totalKeyRefs++;
+        }
+        pcMask |= 1 << (onset[i] % 12);
+      }
+      const orn = ev.ornamentPitches;
+      if (orn) {
+        for (let i = 0; i < orn.length; i++) {
+          const op: number = orn[i];
+          if (!onset.includes(op)) {
+            const k = op - MIN_MIDI;
+            if (k >= 0 && k < NUM_KEYS) {
+              keyCounts[k]++;
+              totalKeyRefs++;
+            }
+            pcMask |= 1 << (op % 12);
+          }
+        }
+      }
+      for (let pc = 0; pc < 12; pc++) {
+        if ((pcMask & (1 << pc)) !== 0) {
+          pcCounts[pc]++;
+          totalPcRefs++;
+        }
+      }
+    }
+    for (let k = 0; k < NUM_KEYS; k++) this.keyOff[k + 1] = this.keyOff[k] + keyCounts[k];
+    for (let pc = 0; pc < 12; pc++) this.pcOff[pc + 1] = this.pcOff[pc] + pcCounts[pc];
+
+    this.keyEvents = new Int32Array(totalKeyRefs);
+    this.pcEvents = new Int32Array(totalPcRefs);
+    const keyCursor = new Int32Array(NUM_KEYS);
+    const pcCursor = new Int32Array(12);
+    for (let e = 0; e < this.E; e++) {
+      const ev = score.events[e];
+      const onset = ev.onsetPitches;
+      let pcMask = 0;
+      for (let i = 0; i < onset.length; i++) {
+        const k = onset[i] - MIN_MIDI;
+        if (k >= 0 && k < NUM_KEYS) {
+          this.keyEvents[this.keyOff[k] + keyCursor[k]++] = e;
+        }
+        pcMask |= 1 << (onset[i] % 12);
+      }
+      const orn = ev.ornamentPitches;
+      if (orn) {
+        for (let i = 0; i < orn.length; i++) {
+          const op: number = orn[i];
+          if (!onset.includes(op)) {
+            const k = op - MIN_MIDI;
+            if (k >= 0 && k < NUM_KEYS) {
+              this.keyEvents[this.keyOff[k] + keyCursor[k]++] = e;
+            }
+            pcMask |= 1 << (op % 12);
+          }
+        }
+      }
+      for (let pc = 0; pc < 12; pc++) {
+        if ((pcMask & (1 << pc)) !== 0) {
+          this.pcEvents[this.pcOff[pc] + pcCursor[pc]++] = e;
+        }
+      }
+    }
+
+    this.gatherBuf = new Int32Array(this.E);
+    this.gatherStamp = new Int32Array(this.E);
 
     this.stateBoth = this.createState('both');
     if (score.hasTwoHands) {
@@ -162,7 +276,17 @@ export class ShadowPhraseRetriever {
       nextStartTime: new Float32Array(this.E),
       nextLastEnterTime: new Float32Array(this.E).fill(-10),
       nextLastPeakEmit: new Float32Array(this.E).fill(-10),
+      activeEvents: new Int32Array(this.E),
+      activeCount: 0,
+      nextActiveEvents: new Int32Array(this.E),
+      nextActiveCount: 0,
+      candStamp: new Int32Array(this.E),
+      candStampVal: 0,
     };
+  }
+
+  getLastStepEvaluatedCells(): number {
+    return this.lastStepEvaluatedCells;
   }
 
   reset(keepCooldown = false): void {
@@ -171,11 +295,16 @@ export class ShadowPhraseRetriever {
       return;
     }
     for (const st of this.allStates()) {
-      st.score.fill(0);
-      st.hits.fill(0);
-      st.startEvent.fill(-1);
-      st.lastEnterTime.fill(-10);
-      st.lastPeakEmit.fill(-10);
+      for (let i = 0; i < st.activeCount; i++) {
+        const e = st.activeEvents[i];
+        st.score[e] = 0;
+        st.hits[e] = 0;
+        st.startEvent[e] = -1;
+        st.lastEnterTime[e] = -10;
+        st.lastPeakEmit[e] = -10;
+      }
+      st.activeCount = 0;
+      st.nextActiveCount = 0;
     }
     this.hasActiveMass = false;
     this.lastClusterTime = -10;
@@ -190,6 +319,114 @@ export class ShadowPhraseRetriever {
     return out;
   }
 
+  /**
+   * Collect the exact deduplicated set of score events that can either advance an existing
+   * active shadow phrase hypothesis OR open a fresh phrase entry on `obs`.
+   *
+   * Returns `null` for small scores (`E < SPARSE_INDEX_MIN_EVENTS`) or dense fallback, signaling
+   * callers to scan `0..E-1`; otherwise returns `{ events, count }` with strictly `count <= E`
+   * (typically 5–15% of `E` on 2,000–4,000 event sonatas!).
+   */
+  collectAttackCandidates(
+    obs: AcousticObservation,
+    isNeural: boolean,
+    handMode: HandPracticeMode,
+  ): { events: Int32Array; count: number } | null {
+    if (this.E < SPARSE_INDEX_MIN_EVENTS) return null;
+
+    this.gatherStampVal++;
+    if (this.gatherStampVal >= 0x7ffffff0) {
+      this.gatherStamp.fill(0);
+      this.gatherStampVal = 1;
+    }
+    const stamp = this.gatherStampVal;
+    const gStamp = this.gatherStamp;
+    const out = this.gatherBuf;
+    let count = 0;
+    const E = this.E;
+
+    const addEv = (e: number) => {
+      if (e >= 0 && e < E && gStamp[e] !== stamp) {
+        gStamp[e] = stamp;
+        out[count++] = e;
+      }
+    };
+
+    // 1. Existing active DP frontier + immediate 1..2 step successors for all active hand states
+    const states: ShadowHandState[] = [];
+    if (handMode === 'both') {
+      states.push(this.stateBoth);
+      if (this.stateRh) states.push(this.stateRh);
+      if (this.stateLh) states.push(this.stateLh);
+    } else if (handMode === 'rh' && this.stateRh) {
+      states.push(this.stateRh);
+    } else if (handMode === 'lh' && this.stateLh) {
+      states.push(this.stateLh);
+    } else {
+      states.push(this.stateBoth);
+    }
+
+    for (let si = 0; si < states.length; si++) {
+      const st = states[si];
+      const nextHand =
+        st.mode === 'rh' ? this.nextRhImmediate : st.mode === 'lh' ? this.nextLhImmediate : null;
+      const act = st.activeEvents;
+      const actCnt = st.activeCount;
+      for (let i = 0; i < actCnt; i++) {
+        const e = act[i];
+        addEv(e);
+        if (nextHand) {
+          const n1 = nextHand[e];
+          if (n1 >= 0) {
+            addEv(n1);
+            const n2 = nextHand[n1];
+            if (n2 >= 0) addEv(n2);
+          }
+        } else {
+          if (e + 1 < E) addEv(e + 1);
+          if (e + 2 < E) addEv(e + 2);
+        }
+      }
+    }
+
+    // 2. Inverted-index anchor lookup from active acoustic onset keys
+    if (isNeural) {
+      const onset88 = obs.onset88;
+      const frame88 = obs.frame88;
+      for (let k = 0; k < NUM_KEYS; k++) {
+        // Any key with onset >= 0.14 (or strong frame >= 0.45) can contribute positive `delta`
+        if (onset88[k] >= 0.14 || frame88[k] >= 0.45) {
+          const s0 = this.keyOff[k];
+          const s1 = this.keyOff[k + 1];
+          for (let j = s0; j < s1; j++) addEv(this.keyEvents[j]);
+        }
+      }
+    } else {
+      // DSP mode has octave harmonic borrowing (+12/-12), so query top active pitch classes
+      const onset88 = obs.onset88;
+      const frame88 = obs.frame88;
+      const chroma12 = obs.chroma12;
+      for (let pc = 0; pc < 12; pc++) {
+        if (chroma12[pc] >= 0.28) {
+          const s0 = this.pcOff[pc];
+          const s1 = this.pcOff[pc + 1];
+          for (let j = s0; j < s1; j++) addEv(this.pcEvents[j]);
+        }
+      }
+      for (let k = 0; k < NUM_KEYS; k++) {
+        if (onset88[k] >= 0.16 || frame88[k] >= 0.32) {
+          const s0 = this.keyOff[k];
+          const s1 = this.keyOff[k + 1];
+          for (let j = s0; j < s1; j++) addEv(this.keyEvents[j]);
+        }
+      }
+    }
+
+    // If over 65% of the score is triggered (e.g. giant dense cluster), dense scan is simpler
+    if (count > (E * 13) >> 4) return null;
+    return { events: out, count };
+  }
+
   private groupForRow(layout: StandLayoutSnapshot, rowIndex: number): number {
     if (layout.groupCount <= 0) return 0;
     const g = Math.floor(rowIndex / Math.max(1, layout.systemsPerGroup));
@@ -202,7 +439,9 @@ export class ShadowPhraseRetriever {
     t: number,
     isNewCluster: boolean,
     isNeural: boolean,
-  ): void {
+    candidateEvents?: Int32Array | null,
+    candidateCount = 0,
+  ): number {
     const E = this.E;
     const events = this.score.events;
     const mode = st.mode;
@@ -230,7 +469,28 @@ export class ShadowPhraseRetriever {
     const nle = st.nextLastEnterTime;
     const nlp = st.nextLastPeakEmit;
 
-    for (let e = 0; e < E; e++) {
+    const prevAct = st.activeEvents;
+    const prevActCnt = st.activeCount;
+    const nextAct = st.nextActiveEvents;
+    let nextActCnt = 0;
+
+    const useSparse = candidateEvents !== null && candidateEvents !== undefined;
+    const iterLen = useSparse ? candidateCount : E;
+
+    if (useSparse) {
+      st.candStampVal++;
+      if (st.candStampVal >= 0x7ffffff0) {
+        st.candStamp.fill(0);
+        st.candStampVal = 1;
+      }
+    }
+    const cStamp = st.candStampVal;
+    const candStamp = st.candStamp;
+
+    for (let idx = 0; idx < iterLen; idx++) {
+      const e = useSparse ? candidateEvents![idx] : idx;
+      if (useSparse) candStamp[e] = cStamp;
+
       if (silentMask && silentMask[e] === 1) {
         ns[e] = 0;
         nh[e] = 0;
@@ -349,9 +609,30 @@ export class ShadowPhraseRetriever {
       nstT[e] = bestStartTime;
       nle[e] = bestEnterTime;
       nlp[e] = bestPeak;
+
+      if (bestScore > 0) {
+        nextAct[nextActCnt++] = e;
+      }
     }
 
-    // Swap double buffers in-place
+    // Clear stale entries in old buffer `s` (over previous active set only -> O(|active|)!)
+    for (let i = 0; i < prevActCnt; i++) {
+      const e = prevAct[i];
+      s[e] = 0;
+      h[e] = 0;
+      se[e] = -1;
+      le[e] = -10;
+      lp[e] = -10;
+      if (useSparse && candStamp[e] !== cStamp) {
+        ns[e] = 0;
+        nh[e] = 0;
+        nse[e] = -1;
+        nle[e] = -10;
+        nlp[e] = -10;
+      }
+    }
+
+    // Swap double buffers & active-event lists in-place
     st.score = ns;
     st.hits = nh;
     st.startEvent = nse;
@@ -366,6 +647,12 @@ export class ShadowPhraseRetriever {
     st.nextStartTime = stT;
     st.nextLastEnterTime = le;
     st.nextLastPeakEmit = lp;
+    st.activeEvents = nextAct;
+    st.activeCount = nextActCnt;
+    st.nextActiveEvents = prevAct;
+    st.nextActiveCount = 0;
+
+    return iterLen;
   }
 
   /**
@@ -387,6 +674,8 @@ export class ShadowPhraseRetriever {
       emitBoth,
       emitRh,
       emitLh,
+      candidateEvents,
+      candidateCount = 0,
     } = input;
 
     if (this.E === 0 || !layout || layout.groupCount <= 1) return null;
@@ -411,9 +700,19 @@ export class ShadowPhraseRetriever {
       runStates.push({ st: this.stateBoth, emit: emitBoth });
     }
 
+    let cells = 0;
     for (const item of runStates) {
-      this.advanceHandDP(item.st, item.emit, t, isNewCluster, isNeural);
+      cells += this.advanceHandDP(
+        item.st,
+        item.emit,
+        t,
+        isNewCluster,
+        isNeural,
+        candidateEvents,
+        candidateCount,
+      );
     }
+    this.lastStepEvaluatedCells = cells;
     this.hasActiveMass = true;
 
     // Tempo-invariant foreground distress gate: NEVER hijack a calmly-tracking foreground
@@ -425,26 +724,31 @@ export class ShadowPhraseRetriever {
     const minVisGroup = Math.min(layout.first, layout.second);
 
     // 1. Find best visible-page score across active hands AND best `both` score anywhere
-    //    (prevents single-hand shadow tracks from hijacking two-handed passages like Clair de Lune!)
+    //    (scans ONLY active non-zero frontier events -> O(|active|)!)
     let bestVisibleScore = 0;
     let bestBothAnywhere = 0;
     const bothSc = this.stateBoth.score;
     const bothLe = this.stateBoth.lastEnterTime;
-    for (let e = 0; e < this.E; e++) {
+    const bothAct = this.stateBoth.activeEvents;
+    const bothActCnt = this.stateBoth.activeCount;
+    for (let i = 0; i < bothActCnt; i++) {
+      const e = bothAct[i];
       if (t - bothLe[e] <= 0.45 && bothSc[e] > bestBothAnywhere) bestBothAnywhere = bothSc[e];
     }
     for (const { st } of runStates) {
       const sc = st.score;
       const le = st.lastEnterTime;
-      for (let e = 0; e < this.E; e++) {
+      const act = st.activeEvents;
+      const actCnt = st.activeCount;
+      for (let i = 0; i < actCnt; i++) {
+        const e = act[i];
         if (inVisiblePage[e] === 1 && t - le[e] <= 0.65 && sc[e] > bestVisibleScore) {
           bestVisibleScore = sc[e];
         }
       }
     }
 
-    // 2. Find the top off-page phrase candidate across hands (single-hand candidates require
-    //    genuine foreground loss AND clear superiority over `both` everywhere!)
+    // 2. Find the top off-page phrase candidate across hands
     let bestState: ShadowHandState | null = null;
     let bestE = -1;
     let bestRawScore = 0;
@@ -459,9 +763,12 @@ export class ShadowPhraseRetriever {
       const hi = st.hits;
       const se = st.startEvent;
       const le = st.lastEnterTime;
+      const act = st.activeEvents;
+      const actCnt = st.activeCount;
       const modeBonus = st.mode === 'both' ? 1.2 : 0;
 
-      for (let e = 0; e < this.E; e++) {
+      for (let i = 0; i < actCnt; i++) {
+        const e = act[i];
         if (inVisiblePage[e] === 1) continue;
         const val = sc[e];
         if (val <= 5.0 || hi[e] < 4 || se[e] < 0) continue;
@@ -470,7 +777,7 @@ export class ShadowPhraseRetriever {
         // Never let an auto single-hand track steal a two-hand passage where `both` is matching!
         if (isAutoSingle && val < bestBothAnywhere + 2.4) continue;
         const weighted = val + modeBonus;
-        if (weighted > bestWeightedScore) {
+        if (weighted > bestWeightedScore || (weighted === bestWeightedScore && e < bestE)) {
           bestWeightedScore = weighted;
           bestRawScore = val;
           bestState = st;
@@ -503,20 +810,27 @@ export class ShadowPhraseRetriever {
     const impliedTempo = phraseScoreDur / Math.max(0.25, phraseAudioDur);
     if (impliedTempo < 0.22 || impliedTempo > 2.45) return null;
 
-    // 3. Top-1 vs Top-2 uniqueness check (separated by > 4 PRINTED measures so unfolded repeat
-    //    passes of the same printed bars do not cancel each other out!)
+    // 3. Top-1 vs Top-2 uniqueness check (separated by > 4 PRINTED measures)
     let secondBestOtherMeasureScore = 0;
     let secondBestOtherE = -1;
     const bestMeasure = bestEv.measureNumber;
     const sc = bestState.score;
     const le = bestState.lastEnterTime;
-    for (let e = 0; e < this.E; e++) {
+    const bestAct = bestState.activeEvents;
+    const bestActCnt = bestState.activeCount;
+    for (let i = 0; i < bestActCnt; i++) {
+      const e = bestAct[i];
       const val = sc[e];
-      if (val <= secondBestOtherMeasureScore) continue;
+      if (val < secondBestOtherMeasureScore) continue;
       if (t - le[e] > 0.65) continue;
       if (Math.abs(events[e].measureNumber - bestMeasure) <= 4) continue;
-      secondBestOtherMeasureScore = val;
-      secondBestOtherE = e;
+      if (
+        val > secondBestOtherMeasureScore ||
+        (val === secondBestOtherMeasureScore && e < secondBestOtherE)
+      ) {
+        secondBestOtherMeasureScore = val;
+        secondBestOtherE = e;
+      }
     }
 
     // 4. Classify candidate tier (Soft Gravity: Bar 1 / prev 1–2 spreads / section start vs distant arbitrary page)
@@ -566,9 +880,6 @@ export class ShadowPhraseRetriever {
     let chosenE = bestE;
     const top2Margin = bestRawScore - secondBestOtherMeasureScore;
     if (top2Margin < minTop2Margin) {
-      // Truly note-for-note identical long A-section return (e.g., Satie Bar 1–16 vs Bar 40–55):
-      // after >= 8 hits and >= 3.0s with an identical runner-up, break tie in favor of Bar 1 or
-      // the nearest earlier occurrence rather than stalling indefinitely!
       const isLongIdenticalTie =
         bestHits >= 8 &&
         phraseAudioDur >= 3.0 &&
@@ -590,14 +901,13 @@ export class ShadowPhraseRetriever {
       }
     }
 
-    // 5. Disambiguate repeat pass (`pass = 0` vs `pass = 1`) for the chosen printed measure:
-    //    - Restarting from Bar 1..2 -> always pick `pass = 0`
-    //    - Jumping back from Development into Exposition -> prefer the pass closest to `activeTimeline`
+    // 5. Disambiguate repeat pass (`pass = 0` vs `pass = 1`) for the chosen printed measure
     const chosenEv = events[chosenE];
     const chosenStartEv = events[bestState.startEvent[chosenE]] ?? startEv;
     let finalE = chosenE;
     let bestPassRank = Infinity;
-    for (let e = 0; e < this.E; e++) {
+    for (let i = 0; i < bestActCnt; i++) {
+      const e = bestAct[i];
       if (events[e].measureNumber !== chosenEv.measureNumber) continue;
       if (sc[e] < sc[chosenE] - 0.6) continue;
       const dist =

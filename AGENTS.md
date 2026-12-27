@@ -16,6 +16,12 @@
 - In `zh-CN`, always display the Chinese work/composer title as the primary heading and keep original titles secondary. Mark short numeric counters (e.g. `0 个音符`) with `whitespace-nowrap`.
 - Keep mobile top navigation consistent across views (always keep Discover, Library and My music reachable), and avoid repeating links already visible in the wide desktop header inside the overflow `≡` menu.
 
+## Score Hygiene & MusicXML Engraving
+- Every new or revised MusicXML/MXL edition must pass `npm run scores:check -- --strict-ornaments --strict-layout <files...>` with empty `ornamentCheck.issues` and `layoutCheck.issues`.
+- Strip `<display-step>` and `<display-octave>` from hidden rests (`print-object="no"`) and out-of-range rests (`< 1` or `> 7`), reorder same-measure cross-voice `<wedge type="stop">` after its matching start at the exact tick, close/deduplicate stacked identical `<octave-shift>` spanners, and remove stray `.` or debug `<words>` placeholders.
+- Replace MuseScore machine-playback tempo ramps and hidden/off-page metronome clutter with bare `<sound tempo="..."/>` elements so playback timing (`pitchHash`, `eventHash`, `seconds`) stays exact while the printed score remains publication-clean.
+- Before publishing a revised score, inspect rendered opening, dense, and closing systems in OSMD / `FollowScorePanel` (including short ragged final lines) across desktop and mobile (`390px`, `320px`).
+
 ## Performance & Verification
 - Keep the offline PWA core install bundle under `1 MiB` uncompressed (`scripts/pwa-build.mjs`). Split secondary routes and below-the-fold showcases via `routePage`, never fetch `albums.json` or `openings.json` on initial Discover load, and regenerate `catalog/works/discover-showcase.json` (`node --experimental-strip-types scripts/update-discover-showcase.mjs`) when curated repertoire stats change.
 - Prefer end-to-end checks in a real browser for control and layout changes. Cover keyboard interaction, touch-sized viewports (`390px` and `320px`) and the relevant application states. Save artifacts that others can review.

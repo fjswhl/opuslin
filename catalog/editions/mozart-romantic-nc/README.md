@@ -6,7 +6,7 @@
 
 Wolfgang Amadeus Mozart, 36 movements. Credit Johannes Hentschel, Markus Neuwirth and Martin Rohrmeier, [The Annotated Mozart Sonatas](https://doi.org/10.5281/zenodo.7424962), [data report](https://doi.org/10.5334/tismir.63) and [expanded dataset](https://doi.org/10.1038/s41597-025-04976-z). The [DCML snapshot](https://github.com/DCMLab/mozart_piano_sonatas/tree/5337257a5318711e6302cfe85c3f1a6ade3c6271) provides the per-movement editors, typesetters, annotators and reviewers.
 
-Opuslin removed analytical labels and joined split piano staves where necessary. MuseScore Studio 4.7.7 exported MusicXML. Opuslin supplied titles, credits and missing opening directions, matched K. 310 and K. 311 to the music and checked both Neue Mozart-Ausgabe volumes. The [comparison](../../../artifacts/repertoire/mozart-romantic/compare-mozart.py) verifies pitches, bar lengths, note timing and repeat order against the corpus.
+Opuslin removed analytical labels and joined split piano staves where necessary. MuseScore Studio 4.7.7 exported MusicXML. Opuslin supplied titles, credits and missing opening directions, matched K. 310 and K. 311 to the music and checked both Neue Mozart-Ausgabe volumes. The [comparison](../../audit/mozart-romantic/compare-mozart.py) verifies pitches, bar lengths, note timing and repeat order against the corpus.
 
 - **K. 281, I** uses the printed Allegro. **K. 282, II** includes both minuets and a written return to the first without repeats.
 - **K. 283, III** omits two redundant spacers in split measures. **K. 284, II** follows the main text for ten ornaments at bars 17–20 and 53–56. The first-edition trills printed above them are alternative readings.
