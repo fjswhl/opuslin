@@ -190,6 +190,95 @@ describe('smoothPianoSoundBank (velocity-layer timbre & loudness continuity)', (
       const undampedDrop = measureDryReleaseDropDb(96, 72);
       expect(undampedDrop).toBeGreaterThan(-15);
       expect(undampedDrop).toBeLessThan(0);
+
+      // Continuous key-tracked velocity-to-filter brightness smoothing on AB5range1..8:
+      // smooth intra-layer crescendo bloom, bounded mp->mf boundary centroid step,
+      // strictly monotonic loudness across ALL 11 ranges, and ZERO muffling of high treble!
+      const measureCentroid = (pitch: number, vel: number) => {
+        synth.stopAll(true);
+        for (let i = 0; i < 512; i += 128) synth.process(flushL, flushR, i, 128);
+        synth.noteOn(0, pitch, vel);
+        const N = 4608;
+        const L = new Float32Array(N);
+        const R = new Float32Array(N);
+        for (let i = 0; i < N; i += 128) synth.process(L, R, i, Math.min(128, N - i));
+        // DFT centroid over 2048 samples starting at 10 ms (~441 samples)
+        const M = 2048;
+        const re = new Float64Array(M);
+        const im = new Float64Array(M);
+        for (let i = 0; i < M; i++) {
+          const w = 0.5 * (1 - Math.cos((2 * Math.PI * i) / (M - 1)));
+          re[i] = 0.5 * (L[441 + i] + R[441 + i]) * w;
+        }
+        for (let i = 1, j = 0; i < M; i++) {
+          let bit = M >> 1;
+          for (; j & bit; bit >>= 1) j ^= bit;
+          j ^= bit;
+          if (i < j) {
+            const t = re[i];
+            re[i] = re[j];
+            re[j] = t;
+          }
+        }
+        for (let len = 2; len <= M; len <<= 1) {
+          const ang = (-2 * Math.PI) / len;
+          const wRe = Math.cos(ang);
+          const wIm = Math.sin(ang);
+          for (let i = 0; i < M; i += len) {
+            let curRe = 1;
+            let curIm = 0;
+            for (let j = 0; j < len / 2; j++) {
+              const uRe = re[i + j];
+              const uIm = im[i + j];
+              const vRe = re[i + j + len / 2] * curRe - im[i + j + len / 2] * curIm;
+              const vIm = re[i + j + len / 2] * curIm + im[i + j + len / 2] * curRe;
+              re[i + j] = uRe + vRe;
+              im[i + j] = uIm + vIm;
+              re[i + j + len / 2] = uRe - vRe;
+              im[i + j + len / 2] = uIm - vIm;
+              const nextRe = curRe * wRe - curIm * wIm;
+              curIm = curRe * wIm + curIm * wRe;
+              curRe = nextRe;
+            }
+          }
+        }
+        let num = 0;
+        let den = 0;
+        for (let k = 1; k < M / 2; k++) {
+          const freq = (k * rate) / M;
+          const mag = Math.hypot(re[k], im[k]);
+          num += freq * mag;
+          den += mag;
+        }
+        return num / Math.max(1e-12, den);
+      };
+
+      // Strictly monotonic loudness across ALL 11 ranges and ALL 4 layer boundaries
+      for (const root of [31, 38, 45, 52, 59, 66, 73, 80, 87, 94, 101]) {
+        for (const [vLo, vHi] of [[33, 36], [57, 60], [75, 78], [94, 98]] as const) {
+          const d = measure(root, vHi) - measure(root, vLo);
+          expect(d, `AB5 loudness step m=${root} ${vLo}->${vHi}`).toBeGreaterThan(0.4);
+          expect(d, `AB5 loudness step m=${root} ${vLo}->${vHi}`).toBeLessThan(1.8);
+        }
+      }
+
+      // Intra-layer brightness smoothly climbs with velocity AND mp->mf boundary jump stays <= 1.20x
+      for (const pitch of [45, 60, 73]) {
+        expect(measureCentroid(pitch, 57)).toBeGreaterThan(measureCentroid(pitch, 36));
+        expect(measureCentroid(pitch, 75)).toBeGreaterThan(measureCentroid(pitch, 60));
+        expect(measureCentroid(pitch, 94)).toBeGreaterThan(measureCentroid(pitch, 78) * 1.12);
+        const mpMfRatio = measureCentroid(pitch, 78) / measureCentroid(pitch, 75);
+        expect(mpMfRatio).toBeGreaterThan(0.95);
+        expect(mpMfRatio).toBeLessThan(1.20);
+      }
+
+      // High treble (AB5range10..11) remains wide open (no artificial filter muffling on pp..mf)
+      for (const inst of insts.filter((x) => x.name === 'AB5range10' || x.name === 'AB5range11')) {
+        for (const z of inst.zones.filter((zone) => zone.velRange.min < 90)) {
+          const fcGen = z.generators.find((g) => g.type === GeneratorTypes.initialFilterFc)?.value ?? 13500;
+          expect(fcGen).toBeGreaterThanOrEqual(11400);
+        }
+      }
     },
   );
 
