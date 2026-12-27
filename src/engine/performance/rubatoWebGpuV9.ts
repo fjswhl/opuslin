@@ -149,6 +149,114 @@ interface CpuLinearF32 {
   k: number;
 }
 
+interface LoopedLayerStep {
+  prefix: string;
+  kernel: number;
+  gated: boolean;
+  filmOff: number;
+  loopIdx: number;
+  saveH0After: boolean;
+  anchorBeforeLoop: number;
+}
+
+interface LoopedLayerPlanConfig {
+  stackPrefix: string;
+  dim: number;
+  filmBaseOff: number;
+  nPre: number;
+  nCore: number;
+  nCoda: number;
+  maxLoops: number;
+  loops: number;
+  useConv: boolean;
+  preKernels?: readonly number[];
+  coreKernels?: readonly number[];
+  codaKernels?: readonly number[];
+}
+
+interface LoopedLayerStepDispatchConfig {
+  stackPrefix: string;
+  dim: number;
+  heads: number;
+  gateRank: number;
+  useConv: boolean;
+  xOff: number;
+  hOff: number;
+  h0Off: number;
+  d0Off: number;
+  t1Off: number;
+  t2Off: number;
+  cosOff: number;
+  sinOff: number;
+  ropeInAct: boolean;
+  loopInjOff?: number;
+  useEbias: boolean;
+  graphMode: 'none' | 'bar2' | 'note8';
+}
+
+type LoopedStackConfig = LoopedLayerPlanConfig & LoopedLayerStepDispatchConfig;
+
+function buildLoopedLayerPlan(spec: LoopedLayerPlanConfig): LoopedLayerStep[] {
+  const {
+    stackPrefix,
+    dim: D,
+    filmBaseOff,
+    nPre,
+    nCore,
+    nCoda,
+    maxLoops,
+    loops,
+    useConv,
+    preKernels,
+    coreKernels,
+    codaKernels,
+  } = spec;
+  const plan: LoopedLayerStep[] = [];
+  const coreStride = (useConv ? 7 : 6) * D;
+
+  for (let i = 0; i < nPre; i++) {
+    plan.push({
+      prefix: `${stackPrefix}.pre${i}`,
+      kernel: preKernels ? preKernels[i] : 0,
+      gated: false,
+      filmOff: filmBaseOff + i * 4 * D,
+      loopIdx: 0,
+      saveH0After: i === nPre - 1,
+      anchorBeforeLoop: -1,
+    });
+  }
+
+  const coreBase = filmBaseOff + nPre * 4 * D;
+  for (let k = 0; k < loops; k++) {
+    for (let i = 0; i < nCore; i++) {
+      plan.push({
+        prefix: `${stackPrefix}.c${i}`,
+        kernel: coreKernels ? coreKernels[i] : 0,
+        gated: true,
+        filmOff: coreBase + (k * nCore + i) * coreStride,
+        loopIdx: k,
+        saveH0After: false,
+        anchorBeforeLoop: k > 0 && i === 0 ? k : -1,
+      });
+    }
+  }
+
+  const codaBase = coreBase + maxLoops * nCore * coreStride;
+  for (let i = 0; i < nCoda; i++) {
+    plan.push({
+      prefix: `${stackPrefix}.cod${i}`,
+      kernel: codaKernels ? codaKernels[i] : 0,
+      gated: false,
+      filmOff: codaBase + i * 4 * D,
+      loopIdx: 0,
+      saveH0After: false,
+      anchorBeforeLoop: -1,
+    });
+  }
+
+  return plan;
+}
+
 // ============================================================================
 // WGSL Compute Shaders (identical battle-tested v7 kernels + 3 tiny util ops 13/14/15)
 // ============================================================================
@@ -2066,61 +2174,99 @@ export class RubatoWebGpuEngineV9 {
     this.encodeSwiGluFfn(pass, prefix, M, xOff, hOff, t1Off, t2Off, outMode, g3Off);
   }
 
+  private encodeLoopedLayerStep(
+    pass: GPUComputePassEncoder,
+    L: number,
+    B: number,
+    step: LoopedLayerStep,
+    cfg: LoopedLayerStepDispatchConfig,
+  ) {
+    const M = B * L;
+    const agPrefix = `${cfg.stackPrefix}.ag`;
+    if (step.anchorBeforeLoop > 0) {
+      if (cfg.loopInjOff !== undefined) {
+        this.encodeAnchorGate(
+          pass, agPrefix, M, cfg.dim, cfg.gateRank, step.anchorBeforeLoop,
+          cfg.xOff, cfg.h0Off, cfg.d0Off, cfg.hOff, cfg.t1Off, cfg.t2Off,
+          cfg.loopInjOff, true,
+        );
+      } else {
+        this.encodeAnchorGate(
+          pass, agPrefix, M, cfg.dim, cfg.gateRank, step.anchorBeforeLoop,
+          cfg.xOff, cfg.h0Off, cfg.d0Off, cfg.hOff, cfg.t1Off, cfg.t2Off,
+        );
+      }
+    }
+    this.encodeConformerBlock(
+      pass, step.prefix, L, B, cfg.dim, cfg.heads, step.kernel,
+      cfg.useConv, step.gated, step.filmOff,
+      cfg.xOff, cfg.hOff, cfg.t1Off, cfg.t2Off,
+      cfg.cosOff, cfg.sinOff, cfg.ropeInAct,
+      cfg.useEbias ? `${step.prefix}.ebias` : null,
+      step.loopIdx,
+      cfg.graphMode,
+    );
+    if (step.saveH0After) {
+      this.encodeSaveAnchorH0(pass, agPrefix, M, cfg.dim, cfg.xOff, cfg.h0Off, cfg.d0Off, cfg.hOff);
+    }
+  }
+
+  private encodeLoopedStack(
+    pass: GPUComputePassEncoder,
+    L: number,
+    B: number,
+    cfg: LoopedStackConfig,
+  ) {
+    const plan = buildLoopedLayerPlan(cfg);
+    if (cfg.nPre === 0) {
+      this.encodeSaveAnchorH0(
+        pass, `${cfg.stackPrefix}.ag`, B * L, cfg.dim,
+        cfg.xOff, cfg.h0Off, cfg.d0Off, cfg.hOff,
+      );
+    }
+    for (const step of plan) {
+      this.encodeLoopedLayerStep(pass, L, B, step, cfg);
+    }
+  }
+
   private encodeMacroPass(
     pass: GPUComputePassEncoder, M: number, filmBaseOff: number, sbiasOff: number, outBarMacroOff: number,
   ) {
     const D = D_MACRO;
-    const H = this.cfg.macro_heads;
     const cosOff = this.u32Off('rope.bar_cos');
     const sinOff = this.u32Off('rope.bar_sin');
-    const nPre = this.cfg.macro_pre_layers;
-    const nCore = this.cfg.macro_core_layers;
-    const nCoda = this.cfg.macro_coda_layers;
-    const maxL = this.cfg.macro_max_loops;
-    const kLoops = this.cfg.macro_default_loops;
 
     this.dispW8(pass, 'm.in0', M, OFF_BAR_IN, OFF_BAR_H, 0);
     this.dispLN(pass, M, D, 1, OFF_BAR_H, OFF_BAR_T1, 'm.in_ln');
     this.dispW8(pass, 'm.in1', M, OFF_BAR_T1, OFF_BAR_X, 0);
 
-    for (let i = 0; i < nPre; i++) {
-      this.encodeConformerBlock(
-        pass, `m.pre${i}`, M, 1, D, H, this.cfg.macro_pre_kernels[i],
-        true, false, filmBaseOff + i * 4 * D,
-        OFF_BAR_X, OFF_BAR_H, OFF_BAR_T1, OFF_BAR_T2, cosOff, sinOff, false,
-        `m.pre${i}.ebias`, 0, 'bar2',
-      );
-    }
-    this.encodeSaveAnchorH0(pass, 'm.ag', M, D, OFF_BAR_X, OFF_BAR_H0, OFF_BAR_D0, OFF_BAR_H);
-
-    const coreBaseOff = filmBaseOff + nPre * 4 * D;
-    for (let k = 0; k < kLoops; k++) {
-      if (k > 0) {
-        this.encodeAnchorGate(
-          pass, 'm.ag', M, D, this.cfg.macro_gate_rank, k,
-          OFF_BAR_X, OFF_BAR_H0, OFF_BAR_D0, OFF_BAR_H, OFF_BAR_T1, OFF_BAR_T2,
-        );
-      }
-      for (let i = 0; i < nCore; i++) {
-        const fOff = coreBaseOff + (k * nCore + i) * 7 * D;
-        this.encodeConformerBlock(
-          pass, `m.c${i}`, M, 1, D, H, this.cfg.macro_core_kernels[i],
-          true, true, fOff,
-          OFF_BAR_X, OFF_BAR_H, OFF_BAR_T1, OFF_BAR_T2, cosOff, sinOff, false,
-          `m.c${i}.ebias`, k, 'bar2',
-        );
-      }
-    }
-
-    const codaBaseOff = coreBaseOff + maxL * nCore * 7 * D;
-    for (let i = 0; i < nCoda; i++) {
-      this.encodeConformerBlock(
-        pass, `m.cod${i}`, M, 1, D, H, this.cfg.macro_coda_kernels[i],
-        true, false, codaBaseOff + i * 4 * D,
-        OFF_BAR_X, OFF_BAR_H, OFF_BAR_T1, OFF_BAR_T2, cosOff, sinOff, false,
-        `m.cod${i}.ebias`, 0, 'bar2',
-      );
-    }
+    this.encodeLoopedStack(pass, M, 1, {
+      stackPrefix: 'm',
+      dim: D,
+      filmBaseOff,
+      nPre: this.cfg.macro_pre_layers,
+      nCore: this.cfg.macro_core_layers,
+      nCoda: this.cfg.macro_coda_layers,
+      maxLoops: this.cfg.macro_max_loops,
+      loops: this.cfg.macro_default_loops,
+      useConv: true,
+      preKernels: this.cfg.macro_pre_kernels,
+      coreKernels: this.cfg.macro_core_kernels,
+      codaKernels: this.cfg.macro_coda_kernels,
+      heads: this.cfg.macro_heads,
+      gateRank: this.cfg.macro_gate_rank,
+      xOff: OFF_BAR_X,
+      hOff: OFF_BAR_H,
+      h0Off: OFF_BAR_H0,
+      d0Off: OFF_BAR_D0,
+      t1Off: OFF_BAR_T1,
+      t2Off: OFF_BAR_T2,
+      cosOff,
+      sinOff,
+      ropeInAct: false,
+      useEbias: true,
+      graphMode: 'bar2',
+    });
 
     this.dispLN(pass, M, D, 0, OFF_BAR_X, OFF_BAR_H, 'm.fln');
     this.dispW8(pass, 'm.h0', M, OFF_BAR_H, OFF_BAR_T1, 1);
@@ -2148,46 +2294,30 @@ export class RubatoWebGpuEngineV9 {
 
     const pCosOff = this.u32Off('rope.phr_cos');
     const pSinOff = this.u32Off('rope.phr_sin');
-    const nPre = this.cfg.phrase_pre_layers;
-    const nCore = this.cfg.phrase_core_layers;
-    const nCoda = this.cfg.phrase_coda_layers;
-    const maxL = this.cfg.phrase_max_loops;
-    const kLoops = this.cfg.phrase_default_loops;
-
-    for (let i = 0; i < nPre; i++) {
-      this.encodeConformerBlock(
-        pass, `p.pre${i}`, P, 1, D_PHRASE, this.cfg.phrase_heads, 0,
-        false, false, pFilmBaseOff + i * 4 * D_PHRASE,
-        OFF_PHR_X, OFF_PHR_H, OFF_PHR_T1, OFF_PHR_T2, pCosOff, pSinOff, false,
-      );
-    }
-    this.encodeSaveAnchorH0(pass, 'p.ag', P, D_PHRASE, OFF_PHR_X, OFF_PHR_H0, OFF_PHR_D0, OFF_PHR_H);
-
-    const coreBaseOff = pFilmBaseOff + nPre * 4 * D_PHRASE;
-    for (let k = 0; k < kLoops; k++) {
-      if (k > 0) {
-        this.encodeAnchorGate(
-          pass, 'p.ag', P, D_PHRASE, this.cfg.phrase_gate_rank, k,
-          OFF_PHR_X, OFF_PHR_H0, OFF_PHR_D0, OFF_PHR_H, OFF_PHR_T1, OFF_PHR_T2,
-        );
-      }
-      for (let i = 0; i < nCore; i++) {
-        this.encodeConformerBlock(
-          pass, `p.c${i}`, P, 1, D_PHRASE, this.cfg.phrase_heads, 0,
-          false, true, coreBaseOff + (k * nCore + i) * 6 * D_PHRASE,
-          OFF_PHR_X, OFF_PHR_H, OFF_PHR_T1, OFF_PHR_T2, pCosOff, pSinOff, false,
-        );
-      }
-    }
-
-    const codaBaseOff = coreBaseOff + maxL * nCore * 6 * D_PHRASE;
-    for (let i = 0; i < nCoda; i++) {
-      this.encodeConformerBlock(
-        pass, `p.cod${i}`, P, 1, D_PHRASE, this.cfg.phrase_heads, 0,
-        false, false, codaBaseOff + i * 4 * D_PHRASE,
-        OFF_PHR_X, OFF_PHR_H, OFF_PHR_T1, OFF_PHR_T2, pCosOff, pSinOff, false,
-      );
-    }
+    this.encodeLoopedStack(pass, P, 1, {
+      stackPrefix: 'p',
+      dim: D_PHRASE,
+      filmBaseOff: pFilmBaseOff,
+      nPre: this.cfg.phrase_pre_layers,
+      nCore: this.cfg.phrase_core_layers,
+      nCoda: this.cfg.phrase_coda_layers,
+      maxLoops: this.cfg.phrase_max_loops,
+      loops: this.cfg.phrase_default_loops,
+      useConv: false,
+      heads: this.cfg.phrase_heads,
+      gateRank: this.cfg.phrase_gate_rank,
+      xOff: OFF_PHR_X,
+      hOff: OFF_PHR_H,
+      h0Off: OFF_PHR_H0,
+      d0Off: OFF_PHR_D0,
+      t1Off: OFF_PHR_T1,
+      t2Off: OFF_PHR_T2,
+      cosOff: pCosOff,
+      sinOff: pSinOff,
+      ropeInAct: false,
+      useEbias: false,
+      graphMode: 'none',
+    });
 
     this.dispLN(pass, P, D_PHRASE, 0, OFF_PHR_X, OFF_PHR_H, 'p.fln');
     this.dispW8(pass, 'p.h0', P, OFF_PHR_H, OFF_PHR_T1, 1);
@@ -2205,91 +2335,48 @@ export class RubatoWebGpuEngineV9 {
     this.dispW8(pass, 'e.ploop', L, OFF_NOTE_PHRASE, OFF_LOOP_INJ, 3);
   }
 
-  private buildEncLayerPlan(eFilmBaseOff: number, encLoops: number): Array<{
-    prefix: string;
-    kernel: number;
-    gated: boolean;
-    filmOff: number;
-    loopIdx: number;
-    saveH0After: boolean;
-    anchorBeforeLoop: number;
-  }> {
-    const D = D_MODEL;
-    const nPre = this.cfg.enc_pre_layers;
-    const nCore = this.cfg.enc_core_layers;
-    const nCoda = this.cfg.enc_coda_layers;
-    const maxL = this.cfg.enc_max_loops;
-    const plan: Array<{
-      prefix: string;
-      kernel: number;
-      gated: boolean;
-      filmOff: number;
-      loopIdx: number;
-      saveH0After: boolean;
-      anchorBeforeLoop: number;
-    }> = [];
-
-    for (let i = 0; i < nPre; i++) {
-      plan.push({
-        prefix: `e.pre${i}`,
-        kernel: this.cfg.enc_pre_kernels[i],
-        gated: false,
-        filmOff: eFilmBaseOff + i * 4 * D,
-        loopIdx: 0,
-        saveH0After: i === nPre - 1,
-        anchorBeforeLoop: -1,
-      });
-    }
-    const coreBase = eFilmBaseOff + nPre * 4 * D;
-    for (let k = 0; k < encLoops; k++) {
-      for (let i = 0; i < nCore; i++) {
-        plan.push({
-          prefix: `e.c${i}`,
-          kernel: this.cfg.enc_core_kernels[i],
-          gated: true,
-          filmOff: coreBase + (k * nCore + i) * 7 * D,
-          loopIdx: k,
-          saveH0After: false,
-          anchorBeforeLoop: k > 0 && i === 0 ? k : -1,
-        });
-      }
-    }
-    const codaBase = coreBase + maxL * nCore * 7 * D;
-    for (let i = 0; i < nCoda; i++) {
-      plan.push({
-        prefix: `e.cod${i}`,
-        kernel: this.cfg.enc_coda_kernels[i],
-        gated: false,
-        filmOff: codaBase + i * 4 * D,
-        loopIdx: 0,
-        saveH0After: false,
-        anchorBeforeLoop: -1,
-      });
-    }
-    return plan;
+  private buildEncLayerPlan(eFilmBaseOff: number, encLoops: number): LoopedLayerStep[] {
+    return buildLoopedLayerPlan({
+      stackPrefix: 'e',
+      dim: D_MODEL,
+      filmBaseOff: eFilmBaseOff,
+      nPre: this.cfg.enc_pre_layers,
+      nCore: this.cfg.enc_core_layers,
+      nCoda: this.cfg.enc_coda_layers,
+      maxLoops: this.cfg.enc_max_loops,
+      loops: encLoops,
+      useConv: true,
+      preKernels: this.cfg.enc_pre_kernels,
+      coreKernels: this.cfg.enc_core_kernels,
+      codaKernels: this.cfg.enc_coda_kernels,
+    });
   }
 
   private encodeEncoderPlanStep(
     pass: GPUComputePassEncoder,
     L: number,
-    step: ReturnType<RubatoWebGpuEngineV9['buildEncLayerPlan']>[number],
+    step: LoopedLayerStep,
   ) {
     const { OFF_X, OFF_H, OFF_H0, OFF_D0, OFF_LOOP_INJ, OFF_T1, OFF_T2 } = this.arena;
-    if (step.anchorBeforeLoop > 0) {
-      this.encodeAnchorGate(
-        pass, 'e.ag', L, D_MODEL, this.cfg.enc_gate_rank, step.anchorBeforeLoop,
-        OFF_X, OFF_H0, OFF_D0, OFF_H, OFF_T1, OFF_T2, OFF_LOOP_INJ, true,
-      );
-    }
-    this.encodeConformerBlock(
-      pass, step.prefix, L, 1, D_MODEL, this.cfg.enc_heads, step.kernel,
-      true, step.gated, step.filmOff,
-      OFF_X, OFF_H, OFF_T1, OFF_T2, OFF_ROPE_COS, OFF_ROPE_SIN, true,
-      `${step.prefix}.ebias`, step.loopIdx,
-    );
-    if (step.saveH0After) {
-      this.encodeSaveAnchorH0(pass, 'e.ag', L, D_MODEL, OFF_X, OFF_H0, OFF_D0, OFF_H);
-    }
+    this.encodeLoopedLayerStep(pass, L, 1, step, {
+      stackPrefix: 'e',
+      dim: D_MODEL,
+      heads: this.cfg.enc_heads,
+      gateRank: this.cfg.enc_gate_rank,
+      useConv: true,
+      xOff: OFF_X,
+      hOff: OFF_H,
+      h0Off: OFF_H0,
+      d0Off: OFF_D0,
+      t1Off: OFF_T1,
+      t2Off: OFF_T2,
+      cosOff: OFF_ROPE_COS,
+      sinOff: OFF_ROPE_SIN,
+      ropeInAct: true,
+      loopInjOff: OFF_LOOP_INJ,
+      useEbias: true,
+      graphMode: 'note8',
+    });
   }
 
   private encodeEncoderHead(
@@ -2406,65 +2493,21 @@ export class RubatoWebGpuEngineV9 {
     }
   }
 
-  private buildCriticLayerPlan(): Array<{
-    prefix: string;
-    kernel: number;
-    gated: boolean;
-    filmOff: number;
-    saveH0After: boolean;
-    anchorBeforeLoop: number;
-  }> {
-    const D = D_CRITIC;
-    const base = this.arena.OFF_FILM_CRIT;
-    const nPre = this.cfg.critic_pre_layers;
-    const nCore = this.cfg.critic_core_layers;
-    const nCoda = this.cfg.critic_coda_layers;
-    const maxL = this.cfg.critic_max_loops;
-    const kLoops = this.cfg.critic_default_loops;
-    const plan: Array<{
-      prefix: string;
-      kernel: number;
-      gated: boolean;
-      filmOff: number;
-      saveH0After: boolean;
-      anchorBeforeLoop: number;
-    }> = [];
-
-    for (let i = 0; i < nPre; i++) {
-      plan.push({
-        prefix: `c.pre${i}`,
-        kernel: this.cfg.critic_pre_kernels[i],
-        gated: false,
-        filmOff: base + i * 4 * D,
-        saveH0After: i === nPre - 1,
-        anchorBeforeLoop: -1,
-      });
-    }
-    const coreBase = base + nPre * 4 * D;
-    for (let k = 0; k < kLoops; k++) {
-      for (let i = 0; i < nCore; i++) {
-        plan.push({
-          prefix: `c.c${i}`,
-          kernel: this.cfg.critic_core_kernels[i],
-          gated: true,
-          filmOff: coreBase + (k * nCore + i) * 7 * D,
-          saveH0After: false,
-          anchorBeforeLoop: k > 0 && i === 0 ? k : -1,
-        });
-      }
-    }
-    const codaBase = coreBase + maxL * nCore * 7 * D;
-    for (let i = 0; i < nCoda; i++) {
-      plan.push({
-        prefix: `c.cod${i}`,
-        kernel: this.cfg.critic_coda_kernels[i],
-        gated: false,
-        filmOff: codaBase + i * 4 * D,
-        saveH0After: false,
-        anchorBeforeLoop: -1,
-      });
-    }
-    return plan;
+  private buildCriticLayerPlan(): LoopedLayerStep[] {
+    return buildLoopedLayerPlan({
+      stackPrefix: 'c',
+      dim: D_CRITIC,
+      filmBaseOff: this.arena.OFF_FILM_CRIT,
+      nPre: this.cfg.critic_pre_layers,
+      nCore: this.cfg.critic_core_layers,
+      nCoda: this.cfg.critic_coda_layers,
+      maxLoops: this.cfg.critic_max_loops,
+      loops: this.cfg.critic_default_loops,
+      useConv: true,
+      preKernels: this.cfg.critic_pre_kernels,
+      coreKernels: this.cfg.critic_core_kernels,
+      codaKernels: this.cfg.critic_coda_kernels,
+    });
   }
 
   private encodeCriticStem(pass: GPUComputePassEncoder, L: number, B: number, yOff: number) {
@@ -2480,24 +2523,27 @@ export class RubatoWebGpuEngineV9 {
   private encodeCriticPlanStep(
     pass: GPUComputePassEncoder,
     L: number, B: number,
-    step: ReturnType<RubatoWebGpuEngineV9['buildCriticLayerPlan']>[number],
+    step: LoopedLayerStep,
   ) {
     const { OFF_X, OFF_H, OFF_H0, OFF_D0, OFF_T1, OFF_T2 } = this.arena;
-    const M = B * L;
-    if (step.anchorBeforeLoop > 0) {
-      this.encodeAnchorGate(
-        pass, 'c.ag', M, D_CRITIC, this.cfg.critic_gate_rank, step.anchorBeforeLoop,
-        OFF_X, OFF_H0, OFF_D0, OFF_H, OFF_T1, OFF_T2,
-      );
-    }
-    this.encodeConformerBlock(
-      pass, step.prefix, L, B, D_CRITIC, 6, step.kernel,
-      true, step.gated, step.filmOff,
-      OFF_X, OFF_H, OFF_T1, OFF_T2, OFF_ROPE_COS, OFF_ROPE_SIN, true,
-    );
-    if (step.saveH0After) {
-      this.encodeSaveAnchorH0(pass, 'c.ag', M, D_CRITIC, OFF_X, OFF_H0, OFF_D0, OFF_H);
-    }
+    this.encodeLoopedLayerStep(pass, L, B, step, {
+      stackPrefix: 'c',
+      dim: D_CRITIC,
+      heads: 6,
+      gateRank: this.cfg.critic_gate_rank,
+      useConv: true,
+      xOff: OFF_X,
+      hOff: OFF_H,
+      h0Off: OFF_H0,
+      d0Off: OFF_D0,
+      t1Off: OFF_T1,
+      t2Off: OFF_T2,
+      cosOff: OFF_ROPE_COS,
+      sinOff: OFF_ROPE_SIN,
+      ropeInAct: true,
+      useEbias: false,
+      graphMode: 'none',
+    });
   }
 
   private encodeCriticHead(pass: GPUComputePassEncoder, L: number, B: number, scoreSlot: number) {
