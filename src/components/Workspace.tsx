@@ -25,6 +25,7 @@ export default function Workspace({
   publishableKey: string | null;
 }) {
   const [shared, setShared] = useState<{id: string; error?: DisplayText} | null>(null);
+  const [sharedAttempt, setSharedAttempt] = useState(0);
   useEffect(() => {
     if (page !== 'studio' || !shareId) return;
     const controller = new AbortController();
@@ -45,7 +46,7 @@ export default function Workspace({
       } catch (error) { if (!controller.signal.aborted) setShared({id:shareId, error:errorText(error)}); }
     })();
     return () => controller.abort();
-  }, [page, shareId]);
+  }, [page, shareId, sharedAttempt]);
   const takes = useStudioStore((s) => s.takes);
   const error = useStudioStore(s => s.errorMsg);
   const progress = useStudioStore(s => s.progressMsg);
@@ -88,7 +89,20 @@ export default function Workspace({
   });
   if (page === 'studio' && shareId) {
     if (shared?.id !== shareId) return <LoadingStatus>{t("正在打开演奏…")}</LoadingStatus>;
-    if (shared.error) return <Alert variant="destructive"><AlertCircle aria-hidden /><AlertDescription>{display(shared.error)}</AlertDescription></Alert>;
+    if (shared.error) {
+      return (
+        <Card className="studio-empty grid items-center text-center" role="alert">
+          <AlertCircle size={20} aria-hidden />
+          <h1>{t("这场演奏暂不可用。")}</h1>
+          <p>{display(shared.error)}</p>
+          <div className="studio-empty-actions">
+            <Button onClick={() => { setShared(null); setSharedAttempt(n => n + 1); }}>{t('重试')}</Button>
+            <Button asChild variant="outline"><a href="/browse">{t('浏览曲库')}</a></Button>
+            <Button asChild variant="outline"><a href="/">{t('发现')}</a></Button>
+          </div>
+        </Card>
+      );
+    }
   }
   const content = (
     <Suspense fallback={<LoadingStatus>{t("正在打开演奏室…")}</LoadingStatus>}>

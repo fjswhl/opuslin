@@ -31,6 +31,7 @@ vi.mock('@/components/music/PlaybackKeyboard', () => ({
 }));
 
 import { ScoreReaderShell } from '@/components/music/ScoreReaderShell';
+import { useReaderFullscreen } from '@/components/music/useReaderFullscreen';
 import { useReaderTopOffset } from '@/components/music/useReaderTopOffset';
 
 const fakeMidi = {} as Midi;
@@ -310,5 +311,258 @@ describe('ScoreReaderShell', () => {
 
     fireEvent.click(screen.getByRole('button', { name: '钢琴' }));
     expect(screen.getByRole('status')).toHaveTextContent('正在准备 3D 施坦威钢琴…');
+  });
+
+  it('renders Harmony toggle, conditional Degrees pill, and HarmonyReadout footer in score view', () => {
+    const onToggleHarmony = vi.fn();
+    const onToggleDegrees = vi.fn();
+    const harmonyData = {
+      midi: null,
+      events: [
+        {
+          tick: 0,
+          end: 960,
+          chord: { root: 0, kind: 'major', symbol: 'C' },
+          degree: 'I',
+          written: true,
+        },
+        {
+          tick: 960,
+          end: 1920,
+          chord: { root: 7, kind: 'major', symbol: 'G' },
+          degree: 'V',
+          written: false,
+        },
+      ],
+      times: [
+        { start: 0, end: 1 },
+        { start: 1, end: 2 },
+      ],
+      live: {
+        subscribe: () => () => {},
+        getSnapshot: () => 0,
+      },
+    };
+
+    const { container, rerender } = render(
+      <ScoreReaderShell
+        headerLeading={<h2>跟着谱子听</h2>}
+        bars={fakeBars}
+        getTime={() => 0}
+        onSeek={() => {}}
+        playing={false}
+        midi={fakeMidi}
+        notes={fakeNotes}
+        bookTitle="Nocturne"
+        harmony={{
+          enabled: false,
+          degrees: false,
+          onToggleHarmony,
+          onToggleDegrees,
+          data: harmonyData,
+        }}
+        scorePanel={<div data-testid="score-panel">Score</div>}
+      />,
+    );
+
+    const harmonyBtn = screen.getByRole('button', { name: '和声' });
+    expect(harmonyBtn).toHaveAttribute('aria-pressed', 'false');
+    expect(screen.queryByRole('button', { name: '级数' })).not.toBeInTheDocument();
+    expect(container.querySelector('.score-book-harmony-foot')).not.toBeInTheDocument();
+
+    fireEvent.click(harmonyBtn);
+    expect(onToggleHarmony).toHaveBeenCalledTimes(1);
+
+    rerender(
+      <ScoreReaderShell
+        headerLeading={<h2>跟着谱子听</h2>}
+        bars={fakeBars}
+        getTime={() => 0}
+        onSeek={() => {}}
+        playing={false}
+        midi={fakeMidi}
+        notes={fakeNotes}
+        bookTitle="Nocturne"
+        harmony={{
+          enabled: true,
+          degrees: true,
+          onToggleHarmony,
+          onToggleDegrees,
+          data: harmonyData,
+        }}
+        scorePanel={<div data-testid="score-panel">Score</div>}
+      />,
+    );
+
+    expect(screen.getByRole('button', { name: '和声' })).toHaveAttribute('aria-pressed', 'true');
+    const degreesBtn = screen.getByRole('button', { name: '级数' });
+    expect(degreesBtn).toHaveAttribute('aria-pressed', 'true');
+    fireEvent.click(degreesBtn);
+    expect(onToggleDegrees).toHaveBeenCalledTimes(1);
+
+    const footer = container.querySelector('.score-book-harmony-foot');
+    expect(footer).toBeInTheDocument();
+    expect(footer?.querySelector('[data-current-chord="C"]')).toBeInTheDocument();
+    expect(footer?.textContent).toContain('I');
+    expect(footer?.textContent).toContain('G · V');
+
+    // Fullscreen preserves harmony controls and footer
+    fireEvent.click(screen.getByRole('button', { name: '全屏看谱' }));
+    expect(container.querySelector('.desk-reader')).toHaveAttribute('data-expanded', 'true');
+    expect(screen.getByRole('button', { name: '和声' })).toHaveAttribute('aria-pressed', 'true');
+    expect(screen.getByRole('button', { name: '级数' })).toHaveAttribute('aria-pressed', 'true');
+    expect(container.querySelector('.score-book-harmony-foot')).toBeInTheDocument();
+
+    // Switching to waterfall hides harmony controls; returning to score restores them
+    fireEvent.click(screen.getByRole('button', { name: '瀑布' }));
+    expect(screen.queryByRole('button', { name: '和声' })).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: '曲谱' }));
+    expect(screen.getByRole('button', { name: '和声' })).toBeInTheDocument();
+  });
+});
+
+describe('useReaderFullscreen', () => {
+  let originalFullscreenEnabled: PropertyDescriptor | undefined;
+  let originalFullscreenElement: PropertyDescriptor | undefined;
+  let originalRequestFullscreen: typeof document.documentElement.requestFullscreen;
+  let originalExitFullscreen: typeof document.exitFullscreen;
+
+  beforeEach(() => {
+    originalFullscreenEnabled = Object.getOwnPropertyDescriptor(document, 'fullscreenEnabled');
+    originalFullscreenElement = Object.getOwnPropertyDescriptor(document, 'fullscreenElement');
+    originalRequestFullscreen = document.documentElement.requestFullscreen;
+    originalExitFullscreen = document.exitFullscreen;
+  });
+
+  afterEach(() => {
+    if (originalFullscreenEnabled) {
+      Object.defineProperty(document, 'fullscreenEnabled', originalFullscreenEnabled);
+    } else {
+      delete (document as { fullscreenEnabled?: boolean }).fullscreenEnabled;
+    }
+    if (originalFullscreenElement) {
+      Object.defineProperty(document, 'fullscreenElement', originalFullscreenElement);
+    } else {
+      delete (document as { fullscreenElement?: Element | null }).fullscreenElement;
+    }
+    document.documentElement.requestFullscreen = originalRequestFullscreen;
+    document.exitFullscreen = originalExitFullscreen;
+  });
+
+  function SplitTriggerHarness({ hideTrigger = false }: { hideTrigger?: boolean }) {
+    const { expanded, trigger, exitTrigger, toggle } = useReaderFullscreen();
+    return (
+      <div data-testid="reader" data-expanded={String(expanded)}>
+        {!hideTrigger && (
+          <button type="button" ref={trigger} onClick={toggle}>
+            Enter fullscreen
+          </button>
+        )}
+        {expanded && (
+          <button type="button" ref={exitTrigger} onClick={toggle}>
+            Exit fullscreen
+          </button>
+        )}
+      </div>
+    );
+  }
+
+  function SingleTriggerHarness() {
+    const { expanded, trigger, toggle } = useReaderFullscreen();
+    return (
+      <div data-testid="reader" data-expanded={String(expanded)}>
+        <button type="button" ref={trigger} onClick={toggle}>
+          {expanded ? 'Exit fullscreen' : 'Enter fullscreen'}
+        </button>
+        <button type="button">Inner control</button>
+      </div>
+    );
+  }
+
+  it('does not steal focus on initial mount', () => {
+    render(
+      <>
+        <button type="button">Outside control</button>
+        <SplitTriggerHarness />
+      </>,
+    );
+    expect(document.activeElement).toBe(document.body);
+  });
+
+  it('focuses exitTrigger on enter and restores trigger focus on toggle, Escape, and fullscreenchange', () => {
+    let fsEl: Element | null = null;
+    Object.defineProperty(document, 'fullscreenEnabled', { configurable: true, value: true });
+    Object.defineProperty(document, 'fullscreenElement', {
+      configurable: true,
+      get: () => fsEl,
+    });
+    document.documentElement.requestFullscreen = vi.fn(async () => {
+      fsEl = document.documentElement;
+    });
+    document.exitFullscreen = vi.fn(async () => {
+      fsEl = null;
+    });
+
+    render(<SplitTriggerHarness />);
+    const reader = screen.getByTestId('reader');
+    const enterBtn = screen.getByRole('button', { name: 'Enter fullscreen' });
+
+    // 1. Enter via toggle -> focus moves to exitTrigger
+    enterBtn.focus();
+    fireEvent.click(enterBtn);
+    expect(reader).toHaveAttribute('data-expanded', 'true');
+    const exitBtn = screen.getByRole('button', { name: 'Exit fullscreen' });
+    expect(document.activeElement).toBe(exitBtn);
+
+    // 2. Exit via toggle -> focus returns to trigger
+    fireEvent.click(exitBtn);
+    expect(reader).toHaveAttribute('data-expanded', 'false');
+    expect(document.activeElement).toBe(enterBtn);
+
+    // 3. Re-enter and exit via Escape -> focus returns to trigger
+    fireEvent.click(enterBtn);
+    expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Exit fullscreen' }));
+    fireEvent.keyDown(window, { key: 'Escape' });
+    expect(reader).toHaveAttribute('data-expanded', 'false');
+    expect(document.activeElement).toBe(enterBtn);
+
+    // 4. Re-enter and exit via native fullscreenchange -> focus returns to trigger
+    fireEvent.click(enterBtn);
+    expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Exit fullscreen' }));
+    act(() => {
+      fsEl = null;
+      document.dispatchEvent(new Event('fullscreenchange'));
+    });
+    expect(reader).toHaveAttribute('data-expanded', 'false');
+    expect(document.activeElement).toBe(enterBtn);
+  });
+
+  it('keeps single-trigger readers focused on enter and restores trigger focus on exit', () => {
+    render(<SingleTriggerHarness />);
+    const reader = screen.getByTestId('reader');
+    const triggerBtn = screen.getByRole('button', { name: 'Enter fullscreen' });
+
+    triggerBtn.focus();
+    fireEvent.click(triggerBtn);
+    expect(reader).toHaveAttribute('data-expanded', 'true');
+    expect(document.activeElement).toBe(triggerBtn);
+
+    const innerBtn = screen.getByRole('button', { name: 'Inner control' });
+    innerBtn.focus();
+    expect(document.activeElement).toBe(innerBtn);
+
+    fireEvent.keyDown(window, { key: 'Escape' });
+    expect(reader).toHaveAttribute('data-expanded', 'false');
+    expect(document.activeElement).toBe(triggerBtn);
+  });
+
+  it('handles unmounted trigger safely when exiting fullscreen', () => {
+    const { rerender } = render(<SplitTriggerHarness />);
+    fireEvent.click(screen.getByRole('button', { name: 'Enter fullscreen' }));
+    expect(screen.getByTestId('reader')).toHaveAttribute('data-expanded', 'true');
+
+    rerender(<SplitTriggerHarness hideTrigger />);
+    expect(() => fireEvent.keyDown(window, { key: 'Escape' })).not.toThrow();
+    expect(screen.getByTestId('reader')).toHaveAttribute('data-expanded', 'false');
   });
 });

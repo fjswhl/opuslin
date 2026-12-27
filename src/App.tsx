@@ -40,6 +40,7 @@ import {
 } from './store/recordPlayer';
 import { Button } from './components/ui/button';
 import { Card } from './components/ui/card';
+import { ErrorBoundary } from './components/ErrorBoundary';
 import { BrowseBack } from './components/repertoire/browseReturn';
 import { composerName, label, useComposers } from './engine/presets';
 import { CLEAR_START, followEditorLink, useScoreStore, type AlbumPlayback, type PlaybackHandoff } from './store/useScoreStore';
@@ -299,7 +300,15 @@ export function App() {
         hasAccount={Boolean(publishableKey)}
       />
       <main id="main-content" className="content" tabIndex={-1}>
-        {favoriteError && <p role="alert">{t('浏览器无法保存收藏，刷新后更改会丢失。')}</p>}
+        {[
+          favoriteError && [t('浏览器无法保存收藏，刷新后更改会丢失。'), () => useRecords.setState({ favoriteError: false })],
+          page !== 'editor' && fileError && [display(fileError), () => useScoreStore.setState({ error: '' })],
+        ].map((item, i) => item && (
+          <div key={i} className="bg-danger text-danger-foreground rounded-md px-4 py-3 mb-4 text-sm justify-between" role="alert">
+            <span>{item[0] as string}</span>
+            <Button size="sm" variant="outline" onClick={item[1] as () => void}>{t('关闭')}</Button>
+          </div>
+        ))}
         <input
           type="file"
           hidden
@@ -313,7 +322,7 @@ export function App() {
             if (ok) navigate('/editor');
           }}
         />
-        {page !== 'editor' && fileError && <p role="alert">{display(fileError)}</p>}
+        <ErrorBoundary level="route" key={pathname}>
         {page === 'composers' && (
           <Suspense fallback={sk(composerId ? 'detail' : 'catalog')}>
             <Composers id={composerId} catalogue={composers} search={composerId ? '' : search} preview={false} openScore={openScore} />
@@ -459,6 +468,7 @@ export function App() {
             />
           </Suspense>
         )}
+        </ErrorBoundary>
       </main>
       {showFooter && (
         <Suspense fallback={<footer className="site-footer site-footer-placeholder" data-compact={compactFooter} aria-hidden="true" />}>
@@ -478,10 +488,12 @@ export function App() {
   return <>
     {shell}
     {stand && <div className="stand-layer">
-      <Suspense fallback={<main id="stand-main" tabIndex={-1} className="stand-status"><h1>{t('谱架')}</h1>{sk('stand', '正在打开谱架…')}</main>}>
-        <Stand key={stand.mode + '/' + stand.id} request={stand} direct={page === 'stand'}
-          close={closeStand} listenFrom={listenFrom} />
-      </Suspense>
+      <ErrorBoundary level="stand" key={stand.mode + '/' + stand.id} onClose={closeStand}>
+        <Suspense fallback={<main id="stand-main" tabIndex={-1} className="stand-status"><h1>{t('谱架')}</h1>{sk('stand', '正在打开谱架…')}</main>}>
+          <Stand key={stand.mode + '/' + stand.id} request={stand} direct={page === 'stand'}
+            close={closeStand} listenFrom={listenFrom} />
+        </Suspense>
+      </ErrorBoundary>
     </div>}
   </>;
 }
