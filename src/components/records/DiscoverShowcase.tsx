@@ -28,6 +28,7 @@ import {
   useFeaturedPlaylists,
   useRandomLibraryStarter,
 } from '../repertoire/usePlaylistDiscovery';
+import { PlaylistStarterAlert } from '../repertoire/PlaylistStarterAlert';
 import { Alert, AlertActions, AlertDescription } from '../ui/alert';
 import { Button } from '../ui/button';
 import { Jacket } from './Artwork';
@@ -85,11 +86,11 @@ export default function DiscoverShowcase({ openScore, importScore, pipelineBusy 
   const locale = useLocale();
   const [startingCycle, setStartingCycle] = useState('');
   const [failedCycleId, setFailedCycleId] = useState<string | null>(null);
-  const [failedPlaylistId, setFailedPlaylistId] = useState<string | null>(null);
   const { playlists, totalPlaylists } = useFeaturedPlaylists();
   const {
     startingPlaylist,
     startPlaylist: startCuratedPlaylist,
+    retryPlaylist,
     playlistError,
     clearPlaylistError,
   } = useCuratedPlaylistStarter(openScore);
@@ -102,15 +103,19 @@ export default function DiscoverShowcase({ openScore, importScore, pipelineBusy 
 
   function clearPlaybackErrors() {
     clearPlaylistError();
-    setFailedPlaylistId(null);
     setFailedCycleId(null);
     clearRoamError();
   }
 
   async function playCuratedPlaylist(playlistId: string) {
     clearPlaybackErrors();
-    setFailedPlaylistId(playlistId);
     await startCuratedPlaylist(playlistId);
+  }
+
+  async function retryCuratedPlaylist() {
+    setFailedCycleId(null);
+    clearRoamError();
+    await retryPlaylist();
   }
 
   async function startRandomAll() {
@@ -182,34 +187,13 @@ export default function DiscoverShowcase({ openScore, importScore, pipelineBusy 
             </a>
           </Button>
         </div>
-        {Boolean(playlistError) && (
-          <Alert variant="destructive" className="mb-4">
-            <AlertCircle aria-hidden />
-            <AlertDescription>{t('播放列表加载失败。')}</AlertDescription>
-            <AlertActions>
-              {failedPlaylistId && (
-                <Button
-                  variant="outline"
-                  size="sm"
-                  disabled={Boolean(startingPlaylist)}
-                  onClick={() => void playCuratedPlaylist(failedPlaylistId)}
-                >
-                  {t('重试')}
-                </Button>
-              )}
-              <Button
-                variant="ghost"
-                size="sm"
-                onClick={() => {
-                  clearPlaylistError();
-                  setFailedPlaylistId(null);
-                }}
-              >
-                {t('关闭')}
-              </Button>
-            </AlertActions>
-          </Alert>
-        )}
+        <PlaylistStarterAlert
+          error={playlistError}
+          busy={Boolean(startingPlaylist)}
+          onRetry={() => void retryCuratedPlaylist()}
+          onDismiss={clearPlaylistError}
+          className="mb-4"
+        />
         <div className="discover-playlist-grid">
           {playlists.map((playlist) => {
             const title = localizePlaylistText(playlist, 'title', locale);
