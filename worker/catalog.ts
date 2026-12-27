@@ -3,6 +3,14 @@ import { catalogComposer, editionCredit } from '../catalog/composers';
 import { localizeScore, scoreTitleRevision } from '../catalog/search';
 import { discoverPage, type ScoreRow } from './discovery';
 import {
+  EDITORIAL_ID_PATTERN,
+  getSetDetailFromD1,
+  isValidEditorialGenre,
+  isValidEditorialSetKind,
+  listGuidesFromD1,
+  listSetsFromD1,
+} from './editorial';
+import {
   getPlaylistDetailFromD1,
   isValidPlaylistCategory,
   listPlaylistsFromD1,
@@ -210,6 +218,58 @@ async function readCatalog(url: URL, env: CatalogEnv) {
     const detail = await getPlaylistDetailFromD1(env.CATALOG, id);
     return detail ? json(detail, playlistCache) : missing();
   }
+  if (path === '/api/catalog/sets') {
+    const featuredParam = url.searchParams.get('featured');
+    if (featuredParam !== null && featuredParam !== '1' && featuredParam !== '0') {
+      return invalid();
+    }
+    const genre = url.searchParams.get('genre');
+    if (genre !== null && !isValidEditorialGenre(genre)) {
+      return invalid();
+    }
+    const kind = url.searchParams.get('kind');
+    if (kind !== null && !isValidEditorialSetKind(kind)) {
+      return invalid();
+    }
+    const composer = url.searchParams.get('composer')?.trim() ?? null;
+    if (composer !== null && (!composer || composer.length > 160)) {
+      return invalid();
+    }
+    const q = url.searchParams.get('q')?.trim() ?? '';
+    if (q.length > 100) return invalid();
+    const payload = await listSetsFromD1(env.CATALOG, {
+      featured: featuredParam === '1',
+      genre: genre ?? undefined,
+      kind: kind ?? undefined,
+      composer: composer ?? undefined,
+      q: q || undefined,
+    });
+    return json(payload, playlistCache);
+  }
+  if (path.startsWith('/api/catalog/sets/')) {
+    const id = path.slice('/api/catalog/sets/'.length);
+    if (!EDITORIAL_ID_PATTERN.test(id)) return missing();
+    const detail = await getSetDetailFromD1(env.CATALOG, id);
+    return detail ? json(detail, playlistCache) : missing();
+  }
+  if (path === '/api/catalog/guides') {
+    const featuredParam = url.searchParams.get('featured');
+    if (featuredParam !== null && featuredParam !== '1' && featuredParam !== '0') {
+      return invalid();
+    }
+    const composer = url.searchParams.get('composer')?.trim() ?? null;
+    if (composer !== null && (!composer || composer.length > 160)) {
+      return invalid();
+    }
+    const q = url.searchParams.get('q')?.trim() ?? '';
+    if (q.length > 100) return invalid();
+    const payload = await listGuidesFromD1(env.CATALOG, {
+      featured: featuredParam === '1',
+      composer: composer ?? undefined,
+      q: q || undefined,
+    });
+    return json(payload, playlistCache);
+  }
   if (path === '/api/catalog/scores') {
     const after = pageNumber(
       url.searchParams.get('after'),
@@ -291,17 +351,25 @@ export async function catalogApi(
     return new Response(null, { status: 405, headers: { allow: 'GET, HEAD' } });
   const url = new URL(request.url);
   const isPlaylistEndpoint =
-    url.pathname === '/api/catalog/playlists' || url.pathname.startsWith('/api/catalog/playlists/');
+    url.pathname === '/api/catalog/playlists' ||
+    url.pathname.startsWith('/api/catalog/playlists/') ||
+    url.pathname === '/api/catalog/sets' ||
+    url.pathname.startsWith('/api/catalog/sets/') ||
+    url.pathname === '/api/catalog/guides';
   const allowed =
     url.pathname === '/api/catalog/scores'
       ? ['composer', 'collection', 'after', 'limit', 'view', 'q', ...dimensions]
       : url.pathname === '/api/catalog/playlists'
         ? ['featured', 'category', 'q']
-        : url.pathname === '/api/catalog/collections'
-          ? ['composer', 'after']
-          : url.pathname === '/api/catalog/composers'
-            ? ['after']
-            : [];
+        : url.pathname === '/api/catalog/sets'
+          ? ['featured', 'genre', 'composer', 'kind', 'q']
+          : url.pathname === '/api/catalog/guides'
+            ? ['featured', 'composer', 'q']
+            : url.pathname === '/api/catalog/collections'
+              ? ['composer', 'after']
+              : url.pathname === '/api/catalog/composers'
+                ? ['after']
+                : [];
   for (const key of [...url.searchParams.keys()])
     if (!allowed.includes(key)) url.searchParams.delete(key);
   // Pin our own revision after stripping caller parameters. Old clients and
@@ -309,7 +377,8 @@ export async function catalogApi(
   if (url.pathname === '/api/catalog/scores' || url.pathname.startsWith('/api/catalog/scores/'))
     url.searchParams.set('titles', scoreTitleRevision);
   // Genre matching now distinguishes movements inside mixed collections.
-  if (url.searchParams.has('genre')) url.searchParams.set('forms', '2');
+  if (url.pathname === '/api/catalog/scores' && url.searchParams.has('genre'))
+    url.searchParams.set('forms', '2');
   url.searchParams.sort();
   const cacheUrl = url.toString();
   const isJsonEndpoint = url.pathname.startsWith('/api/catalog/') && !url.pathname.startsWith(filesRoute);
