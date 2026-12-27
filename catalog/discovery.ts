@@ -18,7 +18,7 @@ export const facets = {
     polonaise: '波兰舞曲',
     suite: '组曲',
     impromptu: '即兴曲',
-    nocturne: '夜曲',
+    nocturne: '体裁：夜曲',
     variation: '变奏曲',
     ballade: '叙事曲',
     fantasy: '幻想曲与即兴曲',

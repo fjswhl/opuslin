@@ -14,7 +14,7 @@ export default function Picks() {
   const counts = __CATALOGUE_TOTALS__.map(count => count.toLocaleString(getLocale()));
   return <section className="picks">
     <header>
-      <div className="kicker"><i className="press-dot" /> OPUSLIN　/　01—06</div>
+      <div className="kicker"><i className="press-dot" />{t('谱林精选 · 01—06')}</div>
       <h1>{t('六首钢琴曲，六种听法')}</h1>
       <p>{t('精选演奏')}　·　{t('听完约 {0} 分钟', length)}</p>
     </header>
