@@ -2,12 +2,15 @@ import { existsSync, readFileSync } from 'node:fs';
 import { Midi } from '@tonejs/midi';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import {
+  blendWindowPred12V9,
   buildBarFormEdgesV9,
+  buildDualBand2DRoPEV9,
   buildMusicalGraphEdgesV9,
   computeWholePieceFormV9,
   decodeOpuslinV9Performance,
   extractOpuslinV9Features,
   finalizeOpuslinV9Pedals,
+  normalizePred12ByWeightSumV9,
   OPUSLIN_V9_BAR_FEATURE_DIM,
   OPUSLIN_V9_BAR_TARGET_DIM,
   OPUSLIN_V9_ENC_DIM,
@@ -19,6 +22,7 @@ import {
   OPUSLIN_V9_TARGET_DIM,
   opuslinPerformerV9,
   runOpuslinV9SingleWindow,
+  scoreCacheKeyV9,
   trackPolyphonicVoicesV9,
 } from '../../src/engine/performance/opuslinPerformerV9';
 import {
@@ -1576,6 +1580,273 @@ describe('OpuslinRubato v9 shared single-window inference helper', () => {
       ).rejects.toThrow(fc.errorMessage);
       expect(tensorTracker.allocated.length).toBeGreaterThan(0);
       expect(tensorTracker.live.size).toBe(0);
+    }
+  });
+
+  it('produces bit-exact Dual-Band 2D-RoPE outputs with zero dead Float32Array allocations', () => {
+    const score = makePolyphonicScore();
+    const ext = extractOpuslinV9Features(score);
+
+    const referenceRoPE = (start: number, end: number) => {
+      const L = end - start;
+      const invT = new Float32Array(8);
+      for (let i = 0; i < 8; i++) invT[i] = 1.0 / Math.pow(500.0, (i * 2) / 16.0);
+      const invP = new Float32Array(6);
+      for (let i = 0; i < 6; i++) invP[i] = 1.0 / Math.pow(32.0, (i * 2) / 12.0);
+      const invI = new Float32Array(2);
+      for (let i = 0; i < 2; i++) invI[i] = 1.0 / Math.pow(256.0, (i * 2) / 4.0);
+      const cos = new Float32Array(L * 16);
+      const sin = new Float32Array(L * 16);
+      const q0 = score.notes[start]?.quarter ?? 0;
+      for (let i = 0; i < L; i++) {
+        const qRel = Math.max(0, Math.min(4096, (score.notes[start + i]?.quarter ?? q0) - q0)) * 4.0;
+        const pRel = ext.features[(start + i) * OPUSLIN_V9_FEATURE_DIM] * 12.0;
+        const base = i * 16;
+        for (let k = 0; k < 8; k++) {
+          cos[base + k] = Math.cos(qRel * invT[k]);
+          sin[base + k] = Math.sin(qRel * invT[k]);
+        }
+        for (let k = 0; k < 6; k++) {
+          cos[base + 8 + k] = Math.cos(pRel * invP[k]);
+          sin[base + 8 + k] = Math.sin(pRel * invP[k]);
+        }
+        for (let k = 0; k < 2; k++) {
+          cos[base + 14 + k] = Math.cos(i * invI[k]);
+          sin[base + 14 + k] = Math.sin(i * invI[k]);
+        }
+      }
+      return { cos, sin };
+    };
+
+    const windows: Array<[number, number]> = [
+      [0, 64],
+      [32, 128],
+      [64, score.notes.length],
+    ];
+    for (const [start, end] of windows) {
+      const expected = referenceRoPE(start, end);
+      const OrigFloat32Array = globalThis.Float32Array;
+      let allocBytes = 0;
+      let allocCount = 0;
+      globalThis.Float32Array = new Proxy(OrigFloat32Array, {
+        construct(target, args, newTarget) {
+          const inst = Reflect.construct(target, args, newTarget);
+          allocBytes += inst.byteLength;
+          allocCount += 1;
+          return inst;
+        },
+      });
+      let actual: { cos: Float32Array; sin: Float32Array };
+      try {
+        actual = buildDualBand2DRoPEV9(score.notes, ext.features, start, end);
+      } finally {
+        globalThis.Float32Array = OrigFloat32Array;
+      }
+
+      const expectedBytes = (end - start) * 16 * 4 * 2;
+      expect(allocCount).toBe(2);
+      expect(allocBytes).toBe(expectedBytes);
+      expect(Array.from(actual.cos)).toEqual(Array.from(expected.cos));
+      expect(Array.from(actual.sin)).toEqual(Array.from(expected.sin));
+    }
+  });
+
+  it('preserves bit-exact computeWholePieceFormV9 outputs on >=16 bars (repeats + transpositions) and <16 bars fallback', () => {
+    // 1. Multi-section >=24 bars score exercising sForm tiling, checkerboard novelty, repeats, and transposed shifts
+    const score = makePolyphonicScore();
+    const ext = extractOpuslinV9Features(score);
+    const nBars = ext.nBars;
+    expect(nBars).toBeGreaterThanOrEqual(24);
+    const n = score.notes.length;
+    const bf80 = new Float32Array(nBars * 80);
+    for (let m = 0; m < nBars; m++) bf80.set(ext.barFeatures.subarray(m * 96, m * 96 + 80), m * 80);
+    const f128 = new Float32Array(n * 128);
+    const pitch = new Float32Array(n);
+    const durQ = new Float32Array(n);
+    const streamId = new Uint8Array(n);
+    const cantabile = new Float32Array(n);
+    for (let i = 0; i < n; i++) {
+      f128.set(ext.features.subarray(i * 144, i * 144 + 128), i * 128);
+      pitch[i] = Math.round(f128[i * 128 + 0] * 24.0 + 60.0);
+      durQ[i] = Math.max(0.02, Math.expm1(Math.min(2.85, Math.max(0.0, f128[i * 128 + 16] * 2.8))));
+      for (let v = 0; v < 4; v++) {
+        if (ext.features[i * 144 + 128 + v] > 0.5) streamId[i] = v;
+      }
+      cantabile[i] = ext.features[i * 144 + 132];
+    }
+
+    const form = computeWholePieceFormV9(bf80, nBars, ext.noteBarIdx, pitch, durQ, f128, streamId, cantabile);
+    expect(form.bfExtra.length).toBe(nBars * 16);
+    expect(Array.from(form.bfExtra)).toEqual(
+      Array.from({ length: nBars * 16 }, (_, k) => ext.barFeatures[Math.floor(k / 16) * 96 + 80 + (k % 16)]),
+    );
+    expect(Array.from(form.barFirstOcc)).toEqual(Array.from(ext.barFirstOcc));
+    expect(Array.from(form.barSectionId)).toEqual(Array.from(ext.barSectionId));
+
+    // Verify transposed recapitulation shift detection on bars 16..23
+    let hasKeyShift = false;
+    for (let m = 16; m < nBars; m++) {
+      if (form.bfExtra[m * 16 + 6] > 0.05) hasKeyShift = true;
+    }
+    expect(hasKeyShift).toBe(true);
+
+    // 2. Short <16 bars score keeps novelty=0 and single-section fallback behavior
+    const shortScore: ModelScore = {
+      notes: score.notes.filter((note) => note.bar < 8),
+      pedals: [],
+      composer: 'Johann Sebastian Bach',
+    };
+    const shortExt = extractOpuslinV9Features(shortScore);
+    expect(shortExt.nBars).toBe(8);
+    for (let m = 0; m < shortExt.nBars; m++) {
+      expect(shortExt.barFeatures[m * 96 + 87]).toBe(0); // nov[m] === 0 for nBars < 16
+      expect(shortExt.barSectionId[m]).toBe(0);
+    }
+  });
+});
+
+describe('Shared v9 cache key, Hann-window blending, and weightSum normalization helpers', () => {
+  it('computes stable v9 score cache keys, handles empty scores, and reflects note metadata changes', () => {
+    const emptyScore: ModelScore = { notes: [], pedals: [], composer: 'Chopin' };
+    expect(scoreCacheKeyV9(emptyScore)).toBe('empty');
+
+    const baseScore = makeSmallScoreV9('Frédéric Chopin', 4);
+    const baseKey = scoreCacheKeyV9(baseScore);
+    const firstP = baseScore.notes[0].p;
+    const lastP = baseScore.notes[baseScore.notes.length - 1].p;
+    expect(baseKey).toMatch(new RegExp(`^v9\\|Frédéric Chopin\\|${baseScore.notes.length}\\|${firstP}\\|${lastP}\\|\\d+$`));
+    expect(scoreCacheKeyV9(baseScore)).toBe(baseKey);
+
+    // Changing composer, note pitch, bpm, dynamic, tempoWords, arpeggio, or ornamentKind alters the key
+    expect(scoreCacheKeyV9({ ...baseScore, composer: 'Franz Liszt' })).not.toBe(baseKey);
+
+    const mutateFirst = (patch: Partial<InputNote>): ModelScore => ({
+      ...baseScore,
+      notes: [{ ...baseScore.notes[0], ...patch }, ...baseScore.notes.slice(1)],
+    });
+    expect(scoreCacheKeyV9(mutateFirst({ p: 61 }))).not.toBe(baseKey);
+    expect(scoreCacheKeyV9(mutateFirst({ quarter: 0.5 }))).not.toBe(baseKey);
+    expect(scoreCacheKeyV9(mutateFirst({ bpm: 96 }))).not.toBe(baseKey);
+    expect(scoreCacheKeyV9(mutateFirst({ dynamic: 0.9 }))).not.toBe(baseKey);
+    expect(scoreCacheKeyV9(mutateFirst({ tempoWords: [-0.5, 0.2, -0.3, 0.4] }))).not.toBe(baseKey);
+    expect(scoreCacheKeyV9(mutateFirst({ arpeggio: true }))).not.toBe(baseKey);
+    expect(scoreCacheKeyV9(mutateFirst({ ornamentKind: 2 }))).not.toBe(baseKey);
+
+    // Long score (>64 notes) exercises sampled stride Math.floor(n / 64)
+    const longScore = makeSmallScoreV9('Ludwig van Beethoven', 65);
+    const longN = longScore.notes.length;
+    const longKey = scoreCacheKeyV9(longScore);
+    expect(longN).toBe(130);
+    expect(longKey).toMatch(
+      new RegExp(`^v9\\|Ludwig van Beethoven\\|${longN}\\|${longScore.notes[0].p}\\|${longScore.notes[longN - 1].p}\\|\\d+$`),
+    );
+    // Stride is Math.floor(130 / 64) = 2, so index 2 is sampled while index 1 is skipped
+    const mutatedSampled: ModelScore = {
+      ...longScore,
+      notes: longScore.notes.map((nt, idx) => (idx === 2 ? { ...nt, bpm: 88 } : nt)),
+    };
+    const mutatedUnsampled: ModelScore = {
+      ...longScore,
+      notes: longScore.notes.map((nt, idx) => (idx === 1 ? { ...nt, bpm: 88 } : nt)),
+    };
+    expect(scoreCacheKeyV9(mutatedSampled)).not.toBe(longKey);
+    expect(scoreCacheKeyV9(mutatedUnsampled)).toBe(longKey);
+  });
+
+  it('blends single-window and multi-window predictions with exact Hann tapers and single/multi-candidate parity', () => {
+    const T = OPUSLIN_V9_TARGET_DIM;
+
+    // 1. Single window: all weights are 1.0 and normalization preserves exact values
+    const nSingle = 5;
+    const singleWindows: Array<[number, number]> = [[0, nSingle]];
+    const singlePred = new Float32Array(nSingle * T);
+    for (let i = 0; i < singlePred.length; i++) singlePred[i] = (i + 1) * 0.125;
+
+    const singleAcc = new Float32Array(nSingle * T);
+    const singleW = new Float32Array(nSingle);
+    blendWindowPred12V9(singleAcc, singleW, singlePred, singleWindows, 0);
+    expect(Array.from(singleW)).toEqual([1, 1, 1, 1, 1]);
+    normalizePred12ByWeightSumV9(singleAcc, singleW, nSingle);
+    expect(Array.from(singleAcc)).toEqual(Array.from(singlePred));
+
+    // 2. Multi-window (3 windows with left/right/both overlaps): verify exact weights and single vs multi-candidate parity
+    const nMulti = 12;
+    const windows: Array<[number, number]> = [
+      [0, 6],
+      [3, 9],
+      [6, 12],
+    ];
+    const winPreds = windows.map(([start, end], wIdx) => {
+      const L = end - start;
+      const arr = new Float32Array(L * T);
+      for (let i = 0; i < L; i++) {
+        for (let c = 0; c < T; c++) {
+          arr[i * T + c] = (wIdx + 1) * 2 + i * 0.25 + c * 0.05;
+        }
+      }
+      return arr;
+    });
+
+    const singleAccum = new Float32Array(nMulti * T);
+    const singleWeightSum = new Float32Array(nMulti);
+    const candAccum = [
+      new Float32Array(nMulti * T),
+      new Float32Array(nMulti * T),
+      new Float32Array(nMulti * T),
+    ];
+    const multiWeightSum = new Float32Array(nMulti);
+
+    for (let wIdx = 0; wIdx < windows.length; wIdx++) {
+      const [start, end] = windows[wIdx];
+      const L = end - start;
+      const xtLen = L * T;
+      const winPred = winPreds[wIdx];
+      blendWindowPred12V9(singleAccum, singleWeightSum, winPred, windows, wIdx);
+
+      // Candidate 0 matches winPred, candidate 1 is scaled by 2x, candidate 2 is untouched (winBestOf = 2)
+      const yAll = new Float32Array(2 * xtLen);
+      yAll.set(winPred, 0);
+      for (let i = 0; i < xtLen; i++) yAll[xtLen + i] = winPred[i] * 2;
+      blendWindowPred12V9(candAccum, multiWeightSum, yAll, windows, wIdx, 2);
+    }
+
+    // Weight sums must be bit-identical between single and multi-candidate paths
+    expect(Array.from(multiWeightSum)).toEqual(Array.from(singleWeightSum));
+    // Verify Hann taper values at overlap boundaries:
+    // Window 0 [0,6] right overlap len 3 (indices 3,4,5): cos weights 1, 0.5, 0
+    // Window 1 [3,9] left overlap len 3 (indices 3,4,5): cos weights 0, 0.5, 1 -> sums to 1.0 at 3,4,5!
+    // Window 1 [3,9] right overlap len 3 (indices 6,7,8): cos weights 1, 0.5, 0
+    // Window 2 [6,12] left overlap len 3 (indices 6,7,8): cos weights 0, 0.5, 1 -> sums to 1.0 at 6,7,8!
+    for (let i = 0; i < nMulti; i++) {
+      expect(singleWeightSum[i]).toBeCloseTo(1.0, 6);
+    }
+    // Candidate 0 must be bit-identical to singleAccum, candidate 1 must be 2x, candidate 2 must remain zero
+    expect(Array.from(candAccum[0])).toEqual(Array.from(singleAccum));
+    for (let i = 0; i < singleAccum.length; i++) {
+      expect(candAccum[1][i]).toBeCloseTo(singleAccum[i] * 2, 5);
+      expect(candAccum[2][i]).toBe(0);
+    }
+
+    normalizePred12ByWeightSumV9(singleAccum, singleWeightSum, nMulti);
+    normalizePred12ByWeightSumV9(candAccum[0], multiWeightSum, nMulti);
+    expect(Array.from(candAccum[0])).toEqual(Array.from(singleAccum));
+  });
+
+  it('normalizes pred12 by weightSum with exact zero-weight fallback', () => {
+    const T = OPUSLIN_V9_TARGET_DIM;
+    const pred12 = new Float32Array(3 * T);
+    for (let c = 0; c < T; c++) {
+      pred12[0 * T + c] = (c + 1) * 4;
+      pred12[1 * T + c] = (c + 1) * 3;
+      pred12[2 * T + c] = (c + 1) * 5;
+    }
+    const weightSum = new Float32Array([2.0, 0.0, 0.5]);
+    normalizePred12ByWeightSumV9(pred12, weightSum);
+
+    for (let c = 0; c < T; c++) {
+      expect(pred12[0 * T + c]).toBe((c + 1) * 2);
+      expect(pred12[1 * T + c]).toBe((c + 1) * 3); // zero weight falls back to inv = 1
+      expect(pred12[2 * T + c]).toBe((c + 1) * 10);
     }
   });
 });
