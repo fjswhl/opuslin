@@ -32,7 +32,7 @@ export function WorkInfo({work: w, supplement = true}: {work: Work; supplement?:
         <dl>{([['作品编号',w.opus],['调性',w.key],['创作年份',w.year],['时期',w.style],['其他名称', w.aliases],['编制', w.groups.map(groupTitle).join(' / ')]] as const)
           .map(([label,value]) => value && <div key={label}><dt>{t(label)}</dt><dd>{value}</dd></div>)}</dl>
         {supplement && w.supplement?.length ? <div><h3>{t('目录附录')}</h3>
-          <ul>{w.supplement.map((s,i) => <li key={i}>{s}</li>)}</ul></div> : null}
+          <ul>{w.supplement.map((s) => <li key={s}>{s}</li>)}</ul></div> : null}
         <Button variant="outline" asChild><a href={source} target="_blank" rel="noopener noreferrer">
           {t('作品来源')} · IMSLP <ArrowUpRight aria-hidden/></a></Button>
         <Button variant="ghost" asChild><a href={issue.href} target="_blank" rel="noopener noreferrer"

@@ -25,10 +25,13 @@ let decoded: Promise<KeyBank> | undefined;
 // Listening and the on-screen keyboard share the same decoded stereo samples.
 // A network or decoding failure must not poison the next attempt.
 export function loadKeyBank() {
-  return decoded ??= fetch(bankUrl).then(async response => {
-    if (!response.ok) throw new Error('Piano samples unavailable');
-    const bank = await decodeBank(await response.arrayBuffer());
-    if (!bank.length) throw new Error('Empty piano bank');
-    return bank;
-  }).catch(error => { decoded = undefined; throw error; });
+  if (!decoded) {
+    decoded = fetch(bankUrl).then(async response => {
+      if (!response.ok) throw new Error('Piano samples unavailable');
+      const bank = await decodeBank(await response.arrayBuffer());
+      if (!bank.length) throw new Error('Empty piano bank');
+      return bank;
+    }).catch(error => { decoded = undefined; throw error; });
+  }
+  return decoded;
 }

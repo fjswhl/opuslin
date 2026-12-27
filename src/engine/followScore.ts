@@ -262,9 +262,14 @@ export function followTimeline(score: FollowScore, midi: Midi, notes: (Pick<Simp
     let prevTick = 0;
     for (const n of notes) {
       if (n.scoreTime === undefined || n.d === undefined) continue;
-      const tick = n.scoreTime === prevScoreTime
-        ? prevTick
-        : (prevTick = midi.header.secondsToTicks((prevScoreTime = n.scoreTime)));
+      let tick: number;
+      if (n.scoreTime === prevScoreTime) {
+        tick = prevTick;
+      } else {
+        prevScoreTime = n.scoreTime;
+        prevTick = midi.header.secondsToTicks(prevScoreTime);
+        tick = prevTick;
+      }
       const sameAttack = performed.get(tick);
       if (sameAttack) {
         if (n.s < sameAttack.first) sameAttack.first = n.s;

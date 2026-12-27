@@ -37,6 +37,35 @@ const fakeMidi = {} as Midi;
 const fakeNotes: SimpleNote[] = [{ p: 60, s: 0, d: 1, v: 80, ch: 0 }];
 const fakeBars = [{ start: 0 }, { start: 2 }];
 
+function OffsetHarness({
+  enabled,
+  dep = 0,
+  topValue = 120.4,
+}: {
+  enabled: boolean;
+  dep?: number;
+  topValue?: number;
+}) {
+  const reader = useRef<HTMLDivElement>(null);
+  useReaderTopOffset(reader, enabled, [dep]);
+  return (
+    <div data-testid="outer">
+      <div data-testid="desk">
+        <div
+          data-testid="reader"
+          ref={(el) => {
+            reader.current = el;
+            if (el) {
+              el.getBoundingClientRect = () =>
+                ({ top: topValue, left: 0, right: 0, bottom: topValue + 200, width: 360, height: 200, x: 0, y: topValue, toJSON: () => {} }) as DOMRect;
+            }
+          }}
+        />
+      </div>
+    </div>
+  );
+}
+
 describe('useReaderTopOffset', () => {
   let resizeCallbacks: ResizeObserverCallback[] = [];
   let observedTargets: Element[] = [];
@@ -83,35 +112,6 @@ describe('useReaderTopOffset', () => {
     }
   });
 
-  function OffsetHarness({
-    enabled,
-    dep = 0,
-    topValue = 120.4,
-  }: {
-    enabled: boolean;
-    dep?: number;
-    topValue?: number;
-  }) {
-    const reader = useRef<HTMLDivElement>(null);
-    useReaderTopOffset(reader, enabled, [dep]);
-    return (
-      <div data-testid="outer">
-        <div data-testid="desk">
-          <div
-            data-testid="reader"
-            ref={(el) => {
-              reader.current = el;
-              if (el) {
-                el.getBoundingClientRect = () =>
-                  ({ top: topValue, left: 0, right: 0, bottom: topValue + 200, width: 360, height: 200, x: 0, y: topValue, toJSON: () => {} }) as DOMRect;
-              }
-            }}
-          />
-        </div>
-      </div>
-    );
-  }
-
   it('sets --reader-top on narrow viewports, observes desk.parentElement, and cleans up on unmount', () => {
     window.matchMedia = vi.fn().mockReturnValue({ matches: false }) as unknown as typeof window.matchMedia;
     Object.defineProperty(window, 'scrollY', { configurable: true, value: 40 });
@@ -135,7 +135,9 @@ describe('useReaderTopOffset', () => {
     // Re-measure on ResizeObserver callback
     Object.defineProperty(window, 'scrollY', { configurable: true, value: 70 });
     act(() => {
-      resizeCallbacks.forEach((cb) => cb([], {} as ResizeObserver));
+      resizeCallbacks.forEach((cb) => {
+        cb([], {} as ResizeObserver);
+      });
     });
     expect(readerEl.style.getPropertyValue('--reader-top')).toBe('190px');
 

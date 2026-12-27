@@ -151,8 +151,9 @@ function LoginDialog({close, title}: {close:()=>void; title:string}) {
     if (!dialog.open) dialog.showModal();
   }, []);
   return <dialog className="save-login" ref={ref} aria-label={title} onCancel={dismiss} onClose={dismiss}
-    onClick={(e) => { if (e.target === e.currentTarget) ref.current?.close(); }}>
-    <header><strong>{title}</strong><button aria-label={t("关闭")} onClick={() => ref.current?.close()}><X size={18}/></button></header>
+    onClick={(e) => { if (e.target === e.currentTarget) ref.current?.close(); }}
+    onKeyDown={(e) => { if (e.key === 'Escape') ref.current?.close(); }}>
+    <header><strong>{title}</strong><button type="button" aria-label={t("关闭")} onClick={() => ref.current?.close()}><X size={18}/></button></header>
     <Login/>
   </dialog>;
 }
@@ -228,7 +229,7 @@ function SaveDraft({intent,finish}:SaveProps) {
         if (active) callback.current(false,errorText(err));
       });
     return () => { active=false; };
-  }, [draft,isLoaded,userId,getToken]);
+  }, [draft,isLoaded,userId,getToken,intent]);
   return isLoaded && !userId && draft ? <LoginDialog title={t("登录后将保存《{0}》。",draft.title)} close={()=>finish(false)}/> : null;
 }
 
@@ -292,9 +293,15 @@ function PrivateLibrary({search,embedded}:{search:string;embedded:boolean}) {
     setStatus(()=>message('已删除云端作品并撤销关联分享。'));
     await updateUsage();
   });
+  const initLoadRef = useRef(() => {
+    void run(refresh);
+  });
+  initLoadRef.current = () => {
+    void run(refresh);
+  };
   useEffect(() => {
     mounted.current = true;
-    void run(refresh);
+    initLoadRef.current();
     return () => { mounted.current = false; };
   }, []);
   async function run(work: () => Promise<unknown>) {
@@ -380,7 +387,7 @@ function PrivateLibrary({search,embedded}:{search:string;embedded:boolean}) {
     </header></Card>
     <Card asChild className="profile-collection"><section aria-labelledby="collection-title">
       <header><h2 id="collection-title">{t("我的曲库")}</h2></header>
-      <div className="seg collection-filters">{filters.map(f=><button key={f.key} aria-pressed={filter===f.key}
+      <div className="seg collection-filters">{filters.map(f=><button type="button" key={f.key} aria-pressed={filter===f.key}
         aria-label={f.key==='takes'?t("仅看演奏"):f.label} onClick={()=>setFilter(f.key)}>{f.label}<span>{f.rows.length}</span></button>)}</div>
       {status && (
         <Alert variant="info" role="status" className="profile-message">

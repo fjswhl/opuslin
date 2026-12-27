@@ -148,7 +148,9 @@ export async function printScore({ paper, images }: PrintedScore, signal: AbortS
   const urls = images.map((img) => URL.createObjectURL(img));
   function clear() {
     host.remove();
-    urls.forEach((url) => URL.revokeObjectURL(url));
+    urls.forEach((url) => {
+      URL.revokeObjectURL(url);
+    });
     window.removeEventListener('afterprint', clear);
   }
   try {

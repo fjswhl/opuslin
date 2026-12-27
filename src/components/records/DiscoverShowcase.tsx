@@ -170,9 +170,9 @@ export default function DiscoverShowcase({ openScore, importScore, pipelineBusy 
                 <a className="discover-playlist-link" href={playlistHref(playlist.id)}>
                   <div className="discover-playlist-top">
                     <span className="discover-playlist-stack" aria-hidden="true">
-                      {playlist.covers.map((cover, i) => (
+                      {playlist.covers.map((cover) => (
                         <Jacket
-                          key={cover.albumId + '-' + i}
+                          key={`${cover.albumId}-${cover.title}`}
                           albumId={cover.albumId}
                           art={cover.art as EditionArt}
                           title={cover.title}
@@ -325,9 +325,9 @@ export default function DiscoverShowcase({ openScore, importScore, pipelineBusy 
                     data-count={cycle.covers.length}
                     aria-hidden="true"
                   >
-                    {cycle.covers.map((cover, i) => (
+                    {cycle.covers.map((cover) => (
                       <Jacket
-                        key={cover.albumId + '-' + i}
+                        key={`${cover.albumId}-${cover.title}`}
                         albumId={cover.albumId}
                         art={cover.art as EditionArt}
                         title={cover.title}

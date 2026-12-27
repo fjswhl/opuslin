@@ -268,9 +268,9 @@ function Home({data, openScore}: {data: Catalogue; openScore: OpenScore}) {
             <article className="browse-playlist-card" style={style} key={playlist.id}>
               <a className="browse-playlist-link" href={playlistHref(playlist.id)} id={'browse-playlist-' + playlist.id}>
                 <span className="browse-playlist-stack" aria-hidden="true">
-                  {playlist.covers.map((cover, i) => (
+                  {playlist.covers.map((cover) => (
                     <Jacket
-                      key={cover.albumId + '-' + i}
+                      key={`${cover.albumId}-${cover.title}`}
                       albumId={cover.albumId}
                       art={cover.art as EditionArt}
                       title={cover.title}
@@ -422,12 +422,14 @@ function Browser({data, pathname, openScore}: {data: Catalogue; pathname: string
     [pieces, view.genre, view.period],
   );
   const composers = useMemo(() => {
+    void locale;
     const setAlbums = sets ? new Set(data.sets) : undefined;
     return [...new Set(available.filter(p => !setAlbums || p.album && setAlbums.has(p.album)).map(p => p.composer))]
       .sort((a,b) => composerName(a).localeCompare(composerName(b)));
   }, [available, data.sets, sets, locale]);
   const collator = useMemo(() => new Intl.Collator(locale, {numeric:true}), [locale]);
   const matches = useMemo(() => {
+    void locale;
     const list = inCycleOrder(available.filter(p => !artist || p.composer === artist), view.genre);
     if (order) list.sort((a,b) => order === 'name' ? collator.compare(a.name, b.name) :
       collator.compare(composerName(a.composer), composerName(b.composer)));

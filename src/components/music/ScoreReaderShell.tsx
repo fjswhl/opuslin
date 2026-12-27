@@ -74,7 +74,7 @@ export function ScoreReaderShell({
           subscribe={subscribe}
         />
         <div className="desk-tools">
-          <div className="seg seg-sm desk-view-switch" role="group" aria-label={t('视图切换')}>
+          <fieldset className="seg seg-sm desk-view-switch" aria-label={t('视图切换')}>
             <button type="button" aria-pressed={stageView === 'score'} onClick={() => setStageView('score')}>
               {t('曲谱')}
             </button>
@@ -94,7 +94,7 @@ export function ScoreReaderShell({
             >
               {t('钢琴')}
             </button>
-          </div>
+          </fieldset>
           <Button
             className="desk-expand"
             ref={trigger}

@@ -38,9 +38,9 @@ interface Props {
 export function PlaylistCoverStack({ covers }: { covers: readonly PlaylistCover[] }) {
   return (
     <span className="playlist-cover-stack" aria-hidden="true">
-      {covers.map((cover, i) => (
+      {covers.map((cover) => (
         <Jacket
-          key={cover.albumId + '-' + i}
+          key={`${cover.albumId}-${cover.title}`}
           albumId={cover.albumId}
           art={cover.art}
           title={cover.title}
@@ -103,10 +103,11 @@ function PlaylistCard({
 }
 
 function PlaylistSkeletonGrid({ count = 6 }: { count?: number }) {
+  const slots = Array.from({ length: count }, (_, i) => i);
   return (
     <div className="playlist-grid" aria-hidden="true">
-      {Array.from({ length: count }, (_, i) => (
-        <div className="playlist-card playlist-skeleton-card" key={i}>
+      {slots.map((slot) => (
+        <div className="playlist-card playlist-skeleton-card" key={slot}>
           <div className="playlist-card-top">
             <span className="playlist-skeleton-art" />
             <div className="playlist-skeleton-lines">
@@ -137,6 +138,7 @@ function PlaylistDetailView({
   const [playError, setPlayError] = useState(false);
 
   useEffect(() => {
+    void attempt;
     const abort = new AbortController();
     setPlaylist(undefined);
     setFailed(false);
@@ -430,6 +432,7 @@ function PlaylistHubView({
   const { remember } = useBrowseReturn(null, t('播放列表'), Boolean(data), search);
 
   useEffect(() => {
+    void attempt;
     const abort = new AbortController();
     const timer = window.setTimeout(
       () => {
@@ -530,7 +533,7 @@ function PlaylistHubView({
         </header>
 
         {categories.length > 0 && (
-          <div className="playlist-tabs" role="group" aria-label={t('按主题筛选播放列表')}>
+          <fieldset className="playlist-tabs" aria-label={t('按主题筛选播放列表')}>
             <Button
               variant={category === 'all' ? 'default' : 'secondary'}
               size="sm"
@@ -555,7 +558,7 @@ function PlaylistHubView({
                 </Button>
               );
             })}
-          </div>
+          </fieldset>
         )}
 
         {playError && (

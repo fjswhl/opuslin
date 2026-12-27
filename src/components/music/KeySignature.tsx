@@ -20,12 +20,12 @@ const WHOLE_NOTE =
   'M 3.15 1.82 A 3.64 2.48 30 1 0 -3.15 -1.82 A 3.64 2.48 30 1 0 3.15 1.82 Z';
 
 export function KeyName({ text, className }: { text: string; className?: string }) {
-  const parts = text.split(/([♭♯])/);
+  const parts = text.split(/([♭♯])/).map((part, idx) => ({ id: `${part}-${idx}`, part }));
   return (
     <span className={className ? 'key-name ' + className : 'key-name'}>
-      {parts.map((part, i) =>
+      {parts.map(({ id, part }) =>
         part === '♭' || part === '♯' ? (
-          <span key={i} className="key-acc">
+          <span key={id} className="key-acc">
             {part}
           </span>
         ) : (
@@ -68,7 +68,7 @@ export function Signature({
         &#xe050;
       </text>
       {marks.slice(0, count).map((pos, i) => (
-        <text key={i} x={36 + i * step} y={pos + 16}>
+        <text key={pos} x={36 + i * step} y={pos + 16}>
           {flat ? '\ue260' : '\ue262'}
         </text>
       ))}
@@ -84,7 +84,7 @@ export function Signature({
             const y = 56 - d * 4;
             return (
               <path
-                key={i}
+                key={d}
                 d={WHOLE_NOTE}
                 fillRule="evenodd"
                 fill={i === accented ? 'var(--red)' : 'var(--ink)'}

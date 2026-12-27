@@ -78,7 +78,8 @@ for (const { file } of [...scores, ...attachments]) {
   const ext = extname(file).slice(1).toLowerCase();
   if (
     !Object.hasOwn(formats, ext) ||
-    /[\\\x00-\x1f]/.test(file) ||
+    file.includes('\\') ||
+    Array.from(file).some((ch) => ch.charCodeAt(0) <= 0x1f) ||
     file.split('/').some((p) => ['', '.', '..'].includes(p))
   )
     throw Error('Invalid file: ' + file);

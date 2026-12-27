@@ -7,7 +7,7 @@ import './siteFooter.css';
 function Staff() {
   return (
     <div className="footer-staff" aria-hidden="true">
-      <svg viewBox="0 0 210 42" fill="none">
+      <svg viewBox="0 0 210 42" fill="none" aria-hidden="true">
         {[0, 1, 2, 3, 4].map(i => (
           <path key={i} d={`M0 24 C47 24 55 ${-14 + 7 * i} 105 ${19 + i * 3} S165 24 210 24`} />
         ))}

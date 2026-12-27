@@ -72,7 +72,7 @@ export const Jacket = memo(function Jacket({ id = 0, albumId, scoreId, art, titl
   if (piece === 'jingle_bells_romantic' || key === 'christmas-2026') {
     return (
       <span className="jacket" data-sleeve="christmas-2026" data-scene="holiday" aria-hidden="true">
-        <svg viewBox="0 0 300 300" xmlns="http://www.w3.org/2000/svg">
+        <svg viewBox="0 0 300 300" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
           <rect width="300" height="300" fill="#153f35" />
           <g fill="#f6e7c3" fontFamily="Baskerville, Times New Roman, Songti SC, serif">
             <text x="16" y="50" fontSize="46" letterSpacing="-.04em">

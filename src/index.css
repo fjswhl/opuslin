@@ -130,7 +130,6 @@ html:has(.shell:not(.has-player)) { scroll-padding-bottom: 12px; }
   }
 }
 body {
-  min-height: 100vh;
   min-height: 100dvh;
   background: var(--bg);
   color: var(--ink);
@@ -141,6 +140,7 @@ body {
   -webkit-font-smoothing: antialiased;
 }
 button, select, input, textarea { font: inherit; color: inherit; }
+fieldset { min-inline-size: 0; border: 0; margin: 0; padding: 0; }
 button, a, [role='button'] { touch-action: manipulation; }
 button, [role='button'] { user-select: none; -webkit-user-select: none; }
 button:not(:disabled), summary, label:has(> input[type='file']) { cursor: pointer; }
@@ -311,7 +311,7 @@ details.disclosure > summary::after { content: ''; width: 7px; height: 7px; marg
 details.disclosure[open] > summary::after { transform: rotate(225deg); }
 
 /* ---------- App shell ---------- */
-.shell { min-height: 100vh; min-height: 100dvh; }
+.shell { min-height: 100dvh; }
 .shell.has-footer { display: flex; flex-direction: column; min-height: 100svh; padding-bottom: calc(var(--player-h) + env(safe-area-inset-bottom)); }
 .shell.has-footer main.content { padding-bottom: 0; }
 .site-footer-placeholder { margin: auto var(--edge) 0; min-height: 224px; }

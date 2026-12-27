@@ -12,7 +12,7 @@ export function SaveControl({ publishableKey, intent, disabled, source }: {
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState(false);
   const [error, setError] = useState<DisplayText>('');
-  useEffect(() => { setSaved(false); setError(''); setSaving(false); },[source]);
+  useEffect(() => { void source; setSaved(false); setError(''); setSaving(false); },[source]);
   return <div className="save-action">
     <Button type="button" variant={intent === 'studio' ? 'surface' : 'outline'} size={intent === 'studio' ? 'sm' : 'default'} className="workspace-save" disabled={disabled || saving} onClick={() => {
       setError(''); setSaved(false); setSaving(true);

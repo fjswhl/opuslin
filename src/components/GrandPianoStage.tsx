@@ -118,6 +118,10 @@ export function GrandPianoStage({
   const isPlaying = externalPlaying !== undefined ? externalPlaying : studioPlaying;
 
   const resolvedSource = useMemo(() => {
+    void studioMidi;
+    void studioTakes;
+    void studioTakeId;
+    void studioTrack;
     if (usesExternalSource) {
       return { midi: externalMidi ?? null, notes: externalNotes ?? [] };
     }
@@ -176,6 +180,7 @@ export function GrandPianoStage({
   }, [timeline]);
 
   useEffect(() => {
+    void isPlaying;
     wakeRef.current?.();
   }, [isPlaying]);
 
@@ -658,7 +663,7 @@ export function GrandPianoStage({
       </div>
 
       <div className="grand-bar">
-        <div className="seg seg-sm grand-cam-seg" role="group" aria-label={t('视角预设')}>
+        <fieldset className="seg seg-sm grand-cam-seg" aria-label={t('视角预设')}>
           <button
             type="button"
             aria-pressed={cameraPreset === 'pianist'}
@@ -680,7 +685,7 @@ export function GrandPianoStage({
           >
             {t('琴弦')}
           </button>
-        </div>
+        </fieldset>
 
         <div className="grand-bar-actions">
           <button

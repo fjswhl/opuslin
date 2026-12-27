@@ -137,6 +137,7 @@ export default function RecordSheet({
   const activeBars = bars.length ? bars : fallbackBars;
 
   useEffect(() => {
+    void attempt;
     const controller = new AbortController();
     fail(false);
     setRecording(undefined);

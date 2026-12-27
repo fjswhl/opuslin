@@ -1,4 +1,4 @@
-import { display, t, useLocale } from './i18n';
+import { display, getLocale, t, useLocale } from './i18n';
 import {
   HOME_PATH,
   currentUrl,
@@ -47,7 +47,7 @@ export function App() {
   useEffect(watchFavorites, []);
   useEffect(followRecordLink, []);
   useEffect(() => {
-    initAnalytics(language);
+    initAnalytics(getLocale());
     trackPageview(location.pathname);
     const initial = readRoute();
     if (initial.stand) {

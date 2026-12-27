@@ -81,6 +81,7 @@ function PrivateVersions({ state, panel, title, show, choose, disabled }: Props)
     };
   }, [panel]);
   useEffect(() => {
+    void attempt;
     if (panel !== 'versions') return;
     let canceled = false;
     fail('');
@@ -194,7 +195,7 @@ function PrivateVersions({ state, panel, title, show, choose, disabled }: Props)
             </div>
             <Signature by={targetInterval(interval(midi, semitones)!, state.arrangement)} highlight />
           </div>
-          <label>
+          <label htmlFor="versionName">
             {t('版本名称')}
             <Input
               id="versionName"

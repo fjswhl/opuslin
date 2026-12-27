@@ -61,6 +61,8 @@ export function RecordHeader({
     void HeaderMenu.preload().catch(() => {});
   }, []);
   useEffect(() => {
+    void page;
+    void detail;
     setMenuOpen(false);
     setToolsOpen(false);
     setSearching(false);

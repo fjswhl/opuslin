@@ -39,6 +39,8 @@ function keyPoint(step: number, across: number) {
   return Math.round(x + across * half) + ',' + Math.round(201 + distance * 259);
 }
 
+const KEY_STEPS = Array.from({ length: 28 }, (_, n) => n);
+
 function Keyboard() {
   return (
     <g>
@@ -46,7 +48,7 @@ function Keyboard() {
         ...Array.from({ length: 57 }, (_, i) => keyPoint(i / 2, -1)),
         ...Array.from({ length: 57 }, (_, i) => keyPoint(28 - i / 2, 1)),
       ].join(' ')} />
-      {Array.from({ length: 28 }, (_, n) => (
+      {KEY_STEPS.map((n) => (
         <g key={n}>
           <path d={'M' + keyPoint(n, -1) + 'L' + keyPoint(n, 1)} stroke="#543e2d" strokeWidth={.4 + n / 40} />
           {blackKeys[n % 7] && (
@@ -64,7 +66,10 @@ function Hills() {
     <svg className="about-hills" viewBox="0 0 720 440" aria-hidden="true">
       <circle cx="409" cy="160" r="96" fill="#e95329" />
       <g fill="none" stroke="#c27743" strokeWidth=".8" opacity=".54">
-        {Array.from({ length: 8 }, (_, i) => <circle key={i} cx="409" cy="160" r={103 + i * 6.5} />)}
+        {Array.from({ length: 8 }, (_, i) => {
+          const radius = 103 + i * 6.5;
+          return <circle key={radius} cx="409" cy="160" r={radius} />;
+        })}
       </g>
       <g fill="none" stroke="#33372e" strokeWidth="2.2" strokeLinecap="round">
         <path d="M182 132q10 -2 16 6q4 -12 16 -16M227 100q7 0 10 4q4 -7 11 -9M229 151q6 -1 10 3q1 -6 8 -9" />

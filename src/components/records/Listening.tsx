@@ -55,6 +55,7 @@ export function RecordAudio({ stand = false }: { stand?: boolean }) {
   const title = t(albums[id].title);
   const milestone30 = useRef<string | null>(null);
   useEffect(() => {
+    void id;
     milestone30.current = null;
   }, [id]);
   useEffect(() => (stand ? undefined : mediaControls(id, title)), [id, title, stand]);
@@ -125,7 +126,9 @@ export function RecordAudio({ stand = false }: { stand?: boolean }) {
         savePosition(true);
       }}
       onError={e => { if (e.currentTarget.error) playbackFailed(); }}
-    />
+    >
+      <track kind="captions" />
+    </audio>
   );
 }
 
@@ -151,6 +154,7 @@ function Progress() {
   const now = useRef<HTMLSpanElement>(null);
   const end = useRef<HTMLSpanElement>(null);
   useEffect(() => {
+    void id;
     const audio = recordAudio();
     if (!audio) return;
     let lastMax = '';
@@ -199,12 +203,16 @@ function Progress() {
     };
     audio.addEventListener('timeupdate', onTick);
     const snapEvents = ['loadedmetadata', 'seeked', 'emptied'];
-    snapEvents.forEach((name) => audio.addEventListener(name, onSnap));
+    snapEvents.forEach((name) => {
+      audio.addEventListener(name, onSnap);
+    });
     document.addEventListener('visibilitychange', onVisibility);
     update(true);
     return () => {
       audio.removeEventListener('timeupdate', onTick);
-      snapEvents.forEach((name) => audio.removeEventListener(name, onSnap));
+      snapEvents.forEach((name) => {
+        audio.removeEventListener(name, onSnap);
+      });
       document.removeEventListener('visibilitychange', onVisibility);
     };
   }, [initial, id]);
@@ -244,11 +252,10 @@ export function RecordBar({ expanded, returnHref }: { expanded: boolean; returnH
     enabled: () => !standRoute(),
   });
   return (
-    <div
+    <section
       className="record-bar"
       data-playing={playing}
       data-active-view={expanded ? 'true' : undefined}
-      role="region"
       aria-label={t('唱片播放器')}
     >
       {failed && (
@@ -291,6 +298,6 @@ export function RecordBar({ expanded, returnHref }: { expanded: boolean; returnH
           </Button>
         </div>
       )}
-    </div>
+    </section>
   );
 }

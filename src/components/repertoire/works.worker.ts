@@ -234,7 +234,8 @@ self.onmessage = async (event: MessageEvent<WorkQuery & {serial: number}>) => {
   const {serial} = event.data;
   current = serial;
   try {
-    const search = await (index ??= load());
+    if (!index) index = load();
+    const search = await index;
     if (current === serial) self.postMessage({serial, ...search(event.data)});
   } catch {
     index = undefined;

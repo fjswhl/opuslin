@@ -40,7 +40,7 @@ export const takeLetter = (index: number) => String.fromCharCode(65 + (index % 2
 function TakeCard({ take, index, checked, select }: { take: TakeRecord; index: number; checked: boolean; select: () => void }) {
   const character = useMemo(() => takeCharacter(take.restoredNotes), [take.restoredNotes]);
   return (
-    <button aria-pressed={checked} className="take-card" onClick={select}
+    <button type="button" aria-pressed={checked} className="take-card" onClick={select}
       title={`${display(take.label)} · ${display(take.subtitle)}`}>
       <span className="take-letter" aria-hidden="true">{takeLetter(index)}</span>
       <b>{t("版本 {0}", takeLetter(index))}</b>
@@ -63,11 +63,11 @@ export function TakeRail({ onMore, compact = false }: { onMore: () => void; comp
   return (
     <aside className={compact ? 'take-rail take-rail-strip' : 'take-rail'}>
       <div className="eyebrow"><span>{t("同一份谱，几种弹法")}</span><span className="tn">{takes.length}</span></div>
-      <div id="takesBar" role="group" aria-label={t("演奏版本")}>
+      <fieldset id="takesBar" aria-label={t("演奏版本")}>
         {takes.map((take, index) => (
           <TakeCard key={take.id} take={take} index={index} checked={take.id === takeId} select={() => selectTake(take.id)} />
         ))}
-      </div>
+      </fieldset>
       <Button variant="ghost" size={compact ? 'sm' : 'default'} className="take-new" onClick={onMore}>
         <Plus />{t("再来一种弹法")}
       </Button>
@@ -85,9 +85,10 @@ export function TrackSwitch() {
     { key: 'final_restored', name: t("AI 演绎") },
   ];
   return (
-    <div className="seg seg-sm track-switch" role="group" aria-label={t("试听音轨")}>
+    <fieldset className="seg seg-sm track-switch" aria-label={t("试听音轨")}>
       {tracks.map((item) => (
         <button
+          type="button"
           key={item.key}
           aria-pressed={item.key === 'final_restored' ? track !== 'score' : track === 'score'}
           onClick={() => selectTrack(item.key)}
@@ -95,6 +96,6 @@ export function TrackSwitch() {
           {item.name}
         </button>
       ))}
-    </div>
+    </fieldset>
   );
 }

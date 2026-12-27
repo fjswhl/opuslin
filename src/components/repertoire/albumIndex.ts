@@ -239,17 +239,23 @@ let ready: AlbumIndex | undefined;
 let loading: Promise<AlbumIndex> | undefined;
 export function loadAlbumIndex() {
   if (ready) return Promise.resolve(ready);
-  return loading ??= Promise.all([
-    fetch(source).then(response => {
-      if (!response.ok) throw Error('Album index HTTP ' + response.status);
-      return response.json();
-    }),
-    import('../../../catalog/works/openings.json')
-      .then(data => data.default as Record<string, EditionArt>)
-      .catch(() => ({})),
-    ensureScoreTitles().catch(() => undefined),
-  ]).then(([albums, covers]) => ready = indexAlbums(albums, covers))
-    .finally(() => { loading = undefined; });
+  if (!loading) {
+    loading = Promise.all([
+      fetch(source).then(response => {
+        if (!response.ok) throw Error('Album index HTTP ' + response.status);
+        return response.json();
+      }),
+      import('../../../catalog/works/openings.json')
+        .then(data => data.default as Record<string, EditionArt>)
+        .catch(() => ({})),
+      ensureScoreTitles().catch(() => undefined),
+    ]).then(([albums, covers]) => {
+      ready = indexAlbums(albums, covers);
+      return ready;
+    })
+      .finally(() => { loading = undefined; });
+  }
+  return loading;
 }
 
 export function useAlbumIndex(enabled = true) {
@@ -257,6 +263,7 @@ export function useAlbumIndex(enabled = true) {
   const [failed, setFailed] = useState(false);
   const [attempt, setAttempt] = useState(0);
   useEffect(() => {
+    void attempt;
     if (!enabled || index) return;
     if (ready) { setIndex(ready); return; }
     let active = true;

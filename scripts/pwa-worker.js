@@ -45,8 +45,9 @@ self.addEventListener('activate', event => {
     await cache.put('/', offlineDocument());
     await Promise.all((await cache.keys()).map(request => {
       const url = new URL(request.url);
-      if (url.pathname === '/') return;
+      if (url.pathname === '/') return false;
       if (staticKey(url.pathname) !== url.pathname + url.search) return cache.delete(request);
+      return false;
     }));
     for (const client of legacyWindows) {
       const url = new URL(client.url);

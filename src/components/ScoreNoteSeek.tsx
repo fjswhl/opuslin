@@ -50,7 +50,7 @@ export function useScoreTimeline(score: FollowScore | undefined, recording?: Rec
   }, [timeline, recording]);
 }
 
-function noteKey(event: KeyboardEvent<SVGRectElement>, seek: () => void) {
+function noteKey(event: KeyboardEvent<Element>, seek: () => void) {
   if (event.key === 'Enter' || event.key === ' ') {
     event.preventDefault();
     event.stopPropagation();
@@ -84,7 +84,7 @@ export const ScoreNoteTargets = memo(function ScoreNoteTargets({
   const { timeline } = playback;
   let first = true;
   return (
-    <g role="group" aria-label={t('第 {0} 行钢琴谱', rowIndex + 1)}>
+    <g aria-label={t('第 {0} 行钢琴谱', rowIndex + 1)}>
       <defs>
         <linearGradient id={keyboardMark} x2="0%" y2="100%">
           <stop offset="98%" stopOpacity="0" />
@@ -114,21 +114,27 @@ export const ScoreNoteTargets = memo(function ScoreNoteTargets({
             else useStudioStore.getState().seekTo(time);
           }
           return (
-            <rect
+            <a
               key={cue.moment}
+              href={`#seek-${bar.number}-${noteNumber}`}
               className="score-note-hit"
-              fill={`url(#${keyboardMark})`}
               data-seek-bar={bar.number}
-              x={left}
-              y={top}
-              width={right - left}
-              height={bottom - top}
-              role="button"
               tabIndex={tabIndex}
               aria-label={t('跳到第 {0} 小节的第 {1} 个音符', bar.number, noteNumber)}
-              onClick={seek}
+              onClick={(event) => {
+                event.preventDefault();
+                seek();
+              }}
               onKeyDown={(event) => noteKey(event, seek)}
-            />
+            >
+              <rect
+                fill={`url(#${keyboardMark})`}
+                x={left}
+                y={top}
+                width={right - left}
+                height={bottom - top}
+              />
+            </a>
           );
         });
       })}

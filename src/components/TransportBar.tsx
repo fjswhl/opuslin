@@ -4,7 +4,7 @@ import { useScoreArtwork } from './repertoire/scoreArtwork';
 import { Slider } from './ui/slider';
 import { t, display } from '../i18n';
 import { sharedTake, studioHref } from '../navigation';
-import { useEffect, useRef, type ReactNode } from 'react';
+import { useCallback, useEffect, useRef, type ReactNode } from 'react';
 import {
   Play,
   Pause,
@@ -92,7 +92,7 @@ export function PlayerBar({
   const pendingSeekRef = useRef<number | null>(null);
   const syncRef = useRef<((force?: boolean) => void) | null>(null);
 
-  const commitScrub = () => {
+  const commitScrub = useCallback(() => {
     if (!isScrubbingRef.current) return;
     isScrubbingRef.current = false;
     const target = pendingSeekRef.current;
@@ -102,16 +102,19 @@ export function PlayerBar({
     } else {
       syncRef.current?.(true);
     }
-  };
+  }, [seekTo]);
 
-  const cancelScrub = () => {
+  const cancelScrub = useCallback(() => {
     if (!isScrubbingRef.current) return;
     isScrubbingRef.current = false;
     pendingSeekRef.current = null;
     syncRef.current?.(true);
-  };
+  }, []);
 
   useEffect(() => {
+    void pieceId;
+    void track;
+    void activeTake?.id;
     return () => {
       isScrubbingRef.current = false;
       pendingSeekRef.current = null;
@@ -127,9 +130,12 @@ export function PlayerBar({
       window.removeEventListener('pointerup', onWindowPointerUp);
       window.removeEventListener('pointercancel', onWindowPointerCancel);
     };
-  }, [seekTo]);
+  }, [commitScrub, cancelScrub]);
 
   useEffect(() => {
+    void pieceId;
+    void track;
+    void activeTake?.id;
     let timer = 0;
     let lastMax = '';
     let lastVal = '';
@@ -197,12 +203,11 @@ export function PlayerBar({
   const playDisabled = loading || (busy && !streamingReady) || !hasScore || !pianoReady;
   const playLabel = loading || !pianoReady ? t('准备音色…') : isPlaying ? t('暂停') : t('播放');
   return (
-    <div
+    <section
       className="player"
       data-playing={isPlaying}
       data-active-view={activeView ? 'true' : undefined}
       data-tracks={tracks ? 'true' : undefined}
-      role="region"
       aria-label={t("播放")}
     >
       <div className="player-now-wrap">
@@ -218,6 +223,7 @@ export function PlayerBar({
         <PlaybackModeButton />
         {tracks?.previous}
         <button
+          type="button"
           id="playBtn"
           disabled={playDisabled}
           onClick={togglePlay}
@@ -238,7 +244,7 @@ export function PlayerBar({
         {(!activeView || !tracks) && (
           <Tooltip>
             <TooltipTrigger asChild>
-              <button id="stopBtn" disabled={loading || !hasScore} onClick={stopPlayback} aria-label={t("停止")}>
+              <button type="button" id="stopBtn" disabled={loading || !hasScore} onClick={stopPlayback} aria-label={t("停止")}>
                 <Square />
               </button>
             </TooltipTrigger>
@@ -284,7 +290,7 @@ export function PlayerBar({
         />
         <span ref={endRef}>00:00</span>
       </div>
-    </div>
+    </section>
   );
 }
 
@@ -404,12 +410,12 @@ export function SoundPanel({
       {showExport && (
         <footer>
           <h2 className="panel-title" style={{ margin: '4px 0 4px' }}>{t("带走这一版")}</h2>
-          <button id="dlMidiBtn" className="row-link" disabled={!hasScore} onClick={downloadMidi}>
+          <button type="button" id="dlMidiBtn" className="row-link" disabled={!hasScore} onClick={downloadMidi}>
             <i><Download /></i>
             <span><b>{t("下载 MIDI")}</b><small>{t("含踏板控制")}</small></span>
             <ChevronRight />
           </button>
-          <button id="exportWavBtn" className="row-link" disabled={!hasScore || exportingWav} onClick={() => void exportWav()}>
+          <button type="button" id="exportWavBtn" className="row-link" disabled={!hasScore || exportingWav} onClick={() => void exportWav()}>
             <i><AudioWaveform /></i>
             <span><b>{exportingWav ? t("渲染中…") : t("导出 WAV")}</b><small>{t("包含音色与厅堂混响")}</small></span>
             <ChevronRight />

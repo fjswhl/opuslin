@@ -362,7 +362,8 @@ export class StudioGrandPianoPlayer {
   audioContext(): AudioContext {
     this.clearIdleSuspend();
     if (!this.isPlaying) this.scheduleIdleSuspend(25000);
-    return this.ctx ??= playbackContext();
+    if (!this.ctx) this.ctx = playbackContext();
+    return this.ctx;
   }
 
   subscribeClock(listener: () => void): () => void {

@@ -116,7 +116,7 @@ export default function ScoreExport({ title, state, score, panel, show }: Props)
     if (panel === 'print') {
       void current.piece
         .loadPages(false)
-        .then((pages) => renderPaper(pages, paper, info, controller.signal, () => {}, true))
+        .then((pages) => renderPaper(pages, paper, { title, key: description, credit }, controller.signal, () => {}, true))
         .then(({ images }) => {
           if (!controller.signal.aborted) {
             url = URL.createObjectURL(images[0]);

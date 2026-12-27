@@ -452,7 +452,8 @@ function joinScheduledTies(notes: PendingNote[], starts: Set<PendingNote>, stops
       if (prev.at !== n.at || prev.ticks + prev.durationTicks > n.ticks) continue;
     } else if ((prev.continuations?.at(-1) ?? prev).voice === n.voice) continue;
     prev.heads.push(...n.heads);
-    (prev.continuations ??= []).push({ ticks: n.ticks, staff: n.staff, voice: n.voice }, ...(n.continuations ?? []));
+    if (!prev.continuations) prev.continuations = [];
+    prev.continuations.push({ ticks: n.ticks, staff: n.staff, voice: n.voice }, ...(n.continuations ?? []));
     prev.durationTicks = n.ticks + n.durationTicks - prev.ticks;
     prev.mark.tied = true;
     if (n.mark.slurBeam[2]) prev.mark.slurBeam[2] = 1;
@@ -704,7 +705,9 @@ export async function parseMusicXmlFile(file: File): Promise<ImportedScoreData> 
 
   const indices = new Map<Element,number>();
   for (const selector of ['note > pitch', 'harmony'])
-    doc.querySelectorAll(selector).forEach((el, i) => indices.set(el, i));
+    doc.querySelectorAll(selector).forEach((el, i) => {
+      indices.set(el, i);
+    });
   const heads = new Map<Note, number[]>();
   const harmonyTicks: number[] = [];
   const rawWorkTitle = doc.querySelector('work > work-title')?.textContent?.trim() ?? '';
@@ -793,7 +796,9 @@ export async function parseMusicXmlFile(file: File): Promise<ImportedScoreData> 
           restore.set(index, () => {
             ({ divisions, fifths } = entry);
             staffKeys.clear();
-            entry.keys.forEach((key, staff) => staffKeys.set(staff, key));
+            entry.keys.forEach((key, staff) => {
+              staffKeys.set(staff, key);
+            });
             // The last note of a repeat can sustain into its first beat.
             // Keep the actual approach. tieSource requires a touching
             // duration and a matching stop in the replayed measure.
@@ -1032,7 +1037,8 @@ export async function parseMusicXmlFile(file: File): Promise<ImportedScoreData> 
                 if (from) {
                   const prev = openTies.get(from)!;
                   prev.heads.push(indices.get(pitchEl)!);
-                  (prev.continuations ??= []).push({ ticks: onsetTick, staff, voice });
+                  if (!prev.continuations) prev.continuations = [];
+                  prev.continuations.push({ ticks: onsetTick, staff, voice });
                   prev.durationTicks = onsetTick + durTicks - prev.ticks;
                   prev.mark.tied = true;
                   if (child.querySelector('slur[type="stop"]')) prev.mark.slurBeam[2] = 1;

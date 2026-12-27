@@ -74,18 +74,14 @@ function createFakeWorker() {
 }
 
 vi.mock('@/engine/scoreFollow/scoreFollow.worker?worker', () => ({
-  default: class MockScoreFollowWorker {
-    constructor() {
-      return createFakeWorker() as unknown as MockScoreFollowWorker;
-    }
+  default: function MockScoreFollowWorker() {
+    return createFakeWorker();
   },
 }));
 
 vi.mock('@/engine/scoreIdentify/scoreIdentify.worker?worker', () => ({
-  default: class MockScoreIdentifyWorker {
-    constructor() {
-      return createFakeWorker() as unknown as MockScoreIdentifyWorker;
-    }
+  default: function MockScoreIdentifyWorker() {
+    return createFakeWorker();
   },
 }));
 

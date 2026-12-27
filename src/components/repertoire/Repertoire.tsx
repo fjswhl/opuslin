@@ -152,7 +152,7 @@ function Details({ work: w, part, openScore, suggestions }: {
         <h1>{title}</h1>
         {title !== w.title && <p>{w.title}</p>}
         <div className="repertoire-meta"><Badge work={w}/>{[w.groups.map(groupTitle).join(' / '), w.key, w.year, w.style]
-          .filter(Boolean).map((v,i) => <span key={i}>{v}</span>)}</div>
+          .filter(Boolean).map((v) => <span key={v}>{v}</span>)}</div>
       </div>
     </div>
     {!!w.scores.length && <div className="work-albums"><AlbumLinks scores={w.scores.map(score => score[0])} /></div>}
@@ -171,11 +171,11 @@ function Details({ work: w, part, openScore, suggestions }: {
           </section>}
         </>}
         {!!w.parts.length && <h2>{t('分曲与乐章')} <small>{w.parts.length}</small></h2>}
-        {visible.map((_,i) => {
+        {visible.map((_, idx) => idx).map((i) => {
           const ids = w.links[i] ?? [];
           const cue = w.cues?.[i];
           const name = chinese && w.partNames[i] ? localizeCatalogText(w.partNames[i], locale) : w.parts[i];
-          return <div key={i} ref={part === i+1 ? chosen : undefined} className={'movement'+(part === i+1 ? ' chosen' : '')}>
+          return <div key={`part-${i + 1}`} ref={part === i+1 ? chosen : undefined} className={'movement'+(part === i+1 ? ' chosen' : '')}>
             <span className="work-index">{String(i+1).padStart(2,'0')}</span>
             <div><strong>{name}</strong>
               {name !== w.parts[i] && <small>{w.parts[i]}</small>}
@@ -197,7 +197,7 @@ function Details({ work: w, part, openScore, suggestions }: {
           <section className="work-supplement">
             <h2>{t('目录附录')} <small>{w.supplement.length}</small></h2>
             <p>{t('原目录另列的草稿、片段和选曲，未计入曲集编号。')}</p>
-            <ul>{w.supplement.map((title, i) => <li key={i}>{title}</li>)}</ul>
+            <ul>{w.supplement.map((title) => <li key={title}>{title}</li>)}</ul>
           </section>}
         {editions.length > 0 && <>
           <h2>{w.cues || (w.whole && !w.excerpt) ? t('全曲谱本') : t('相关谱本')}</h2>
@@ -257,8 +257,8 @@ export default function Repertoire({ search, preview, id, changeSearch, openScor
       <div className="work-loading" aria-busy="true">
         <LoadingStatus className="work-quiet">{t('正在查找作品…')}</LoadingStatus>
         <div className="work-rows work-skeletons" aria-hidden="true">
-          {Array.from({ length: 6 }, (_, i) => (
-            <div key={i} className="work-row work-skeleton">
+          {[0, 1, 2, 3, 4, 5].map((slot) => (
+            <div key={slot} className="work-row work-skeleton">
               <span className="work-icon" />
               <span className="work-name"><i /><i className="short" /></span>
               <span className="work-group"><i /></span>

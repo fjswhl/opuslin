@@ -45,7 +45,9 @@ class InMemoryCache {
     const cloned = response.clone();
     const bytes = new Uint8Array(await cloned.arrayBuffer());
     const headers: [string, string][] = [];
-    cloned.headers.forEach((value, name) => headers.push([name, value]));
+    cloned.headers.forEach((value, name) => {
+      headers.push([name, value]);
+    });
     this.entries.set(key, { status: cloned.status, headers, body: bytes });
   }
 

@@ -266,7 +266,7 @@ function systemInks(svg: SVGSVGElement, count: number, unitPx: number) {
   }
   return groups.map(group => {
     const box = group.getBBox();
-    if (!(box.height > 0)) return;
+    if (!(box.height > 0)) return undefined;
     return {
       top: box.y / unitPx,
       bottom: (box.y + box.height) / unitPx,

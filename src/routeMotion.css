@@ -58,7 +58,6 @@
 @keyframes page-out { to { opacity:0; transform:var(--leave) } }
 
 .route-unavailable, .shell:not(.page-library) main.content > p:is([aria-busy=true], [data-slot=loading-status]) {
-  min-height:42vh;
   min-height:42dvh;
   display:grid;
   place-content:center;

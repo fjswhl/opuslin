@@ -251,7 +251,9 @@ describe('MusicXML exact timing & score cursor alignment', () => {
       const frames = animateSpy.mock.calls[0][0];
       expect(frames[0].transform).toContain('translate3d(');
 
-      observers.forEach((cb) => cb());
+      observers.forEach((cb) => {
+        cb();
+      });
       expect(onResize).toHaveBeenCalledTimes(2);
       ctrl.dispose();
     } finally {

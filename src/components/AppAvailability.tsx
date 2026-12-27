@@ -109,7 +109,7 @@ export function AppAvailability({online}: {online:boolean}) {
   return <>
     {!online && <a className="pwa-offline" href="/studio"><WifiOff size={15}/>{t('离线 · 最近演奏')}</a>}
     {import.meta.env.PROD && !standalone && (pending || ios) && <div className="pwa-install">
-      <button onClick={install} aria-expanded={ios && !pending ? help : undefined}>
+      <button type="button" onClick={install} aria-expanded={ios && !pending ? help : undefined}>
         <Download size={15}/>{t('安装 Opuslin')}
       </button>
       {help && (

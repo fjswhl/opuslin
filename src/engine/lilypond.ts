@@ -39,10 +39,13 @@ export class BrowserLilyPondEngine {
 
   // Share initialization between editing and generation, including the first download.
   private prepare(): Promise<Compiler> {
-    return (this.ready ??= this.initialize().catch((error) => {
-      this.ready = undefined;
-      throw error;
-    }));
+    if (!this.ready) {
+      this.ready = this.initialize().catch((error) => {
+        this.ready = undefined;
+        throw error;
+      });
+    }
+    return this.ready;
   }
 
   private async initialize() {

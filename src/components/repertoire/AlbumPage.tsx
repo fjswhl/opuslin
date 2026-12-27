@@ -93,7 +93,11 @@ export function AlbumPage({album, openScore, work, part = 0}: Props) {
     row.focus({preventScroll:true});
   };
   useLayoutEffect(() => {
-    if (part > 0) jump(part);
+    if (part <= 0) return;
+    const row = document.getElementById('set-track-' + part);
+    if (!row) return;
+    row.scrollIntoView({block:'center'});
+    row.focus({preventScroll:true});
   }, [part]);
   function play(score: Edition) {
     openScore(score[0], true, {

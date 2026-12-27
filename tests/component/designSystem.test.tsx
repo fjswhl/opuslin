@@ -18,6 +18,79 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Textarea } from '@/components/ui/textarea';
 import { expectNoA11yViolations } from '../helpers/a11y';
 
+function ControlledSelect({ onChange }: { onChange: (next: string) => void }) {
+  const [val, setVal] = useState('');
+  return (
+    <div>
+      <Label htmlFor="composer-select">Composer</Label>
+      <Select
+        id="composer-select"
+        aria-label="Composer"
+        value={val}
+        onValueChange={(next) => {
+          setVal(next);
+          onChange(next);
+        }}
+      >
+        <SelectOption value="">All composers</SelectOption>
+        <SelectOption value="Bach">Bach</SelectOption>
+        <SelectOption value="Chopin">Chopin</SelectOption>
+      </Select>
+    </div>
+  );
+}
+
+function ControlledCheckbox() {
+  const [checked, setChecked] = useState(false);
+  return (
+    <label htmlFor="roman-degrees-checkbox" className="flex items-center gap-2">
+      <Checkbox id="roman-degrees-checkbox" checked={checked} onChange={setChecked} />
+      <span>Show Roman numeral degrees</span>
+    </label>
+  );
+}
+
+function ExtendedCheckboxDemo({ onDisabledChange }: { onDisabledChange: (checked: boolean) => void }) {
+  const [metronome, setMetronome] = useState(false);
+  return (
+    <div>
+      <Label htmlFor="demo-metronome">Recording metronome</Label>
+      <span id="demo-metronome-desc">Clicks at the BPM above</span>
+      <Checkbox
+        id="demo-metronome"
+        aria-describedby="demo-metronome-desc"
+        className="custom-checkbox"
+        checked={metronome}
+        onChange={setMetronome}
+      />
+      <Checkbox
+        aria-label="Locked option"
+        disabled
+        checked={true}
+        onChange={onDisabledChange}
+      />
+    </div>
+  );
+}
+
+function ControlledTabs() {
+  const [tab, setTab] = useState('sheet');
+  return (
+    <Tabs value={tab} onValueChange={setTab}>
+      <TabsList className="seg seg-sm" aria-label="Preview views">
+        <TabsTrigger value="sheet">Sheet</TabsTrigger>
+        <TabsTrigger value="midi" disabled>
+          MIDI
+        </TabsTrigger>
+        <TabsTrigger value="roll">Piano Roll</TabsTrigger>
+      </TabsList>
+      <TabsContent value="sheet">Sheet preview content</TabsContent>
+      <TabsContent value="midi">MIDI preview content</TabsContent>
+      <TabsContent value="roll">Piano roll preview content</TabsContent>
+    </Tabs>
+  );
+}
+
 describe('Pianora design system components & WCAG 2.2 accessibility', () => {
   it('renders Button with variants, disabled guard, and asChild slot forwarding without nested interactive elements', async () => {
     const user = userEvent.setup();
@@ -62,29 +135,7 @@ describe('Pianora design system components & WCAG 2.2 accessibility', () => {
     const user = userEvent.setup();
     const onChange = vi.fn();
 
-    function ControlledSelect() {
-      const [val, setVal] = useState('');
-      return (
-        <div>
-          <Label htmlFor="composer-select">Composer</Label>
-          <Select
-            id="composer-select"
-            aria-label="Composer"
-            value={val}
-            onValueChange={(next) => {
-              setVal(next);
-              onChange(next);
-            }}
-          >
-            <SelectOption value="">All composers</SelectOption>
-            <SelectOption value="Bach">Bach</SelectOption>
-            <SelectOption value="Chopin">Chopin</SelectOption>
-          </Select>
-        </div>
-      );
-    }
-
-    const { container } = render(<ControlledSelect />);
+    const { container } = render(<ControlledSelect onChange={onChange} />);
     const trigger = screen.getByRole('combobox', { name: 'Composer' });
     expect(trigger).toHaveAttribute('data-value', '');
 
@@ -113,16 +164,6 @@ describe('Pianora design system components & WCAG 2.2 accessibility', () => {
   it('toggles shared Checkbox with click and keyboard Space and keeps accessible semantics', async () => {
     const user = userEvent.setup();
 
-    function ControlledCheckbox() {
-      const [checked, setChecked] = useState(false);
-      return (
-        <label className="flex items-center gap-2">
-          <Checkbox checked={checked} onChange={setChecked} />
-          <span>Show Roman numeral degrees</span>
-        </label>
-      );
-    }
-
     const { container } = render(<ControlledCheckbox />);
     const box = screen.getByRole('checkbox', { name: 'Show Roman numeral degrees' });
     expect(box).not.toBeChecked();
@@ -141,30 +182,7 @@ describe('Pianora design system components & WCAG 2.2 accessibility', () => {
     const user = userEvent.setup();
     const onDisabledChange = vi.fn();
 
-    function ExtendedCheckboxDemo() {
-      const [metronome, setMetronome] = useState(false);
-      return (
-        <div>
-          <Label htmlFor="demo-metronome">Recording metronome</Label>
-          <span id="demo-metronome-desc">Clicks at the BPM above</span>
-          <Checkbox
-            id="demo-metronome"
-            aria-describedby="demo-metronome-desc"
-            className="custom-checkbox"
-            checked={metronome}
-            onChange={setMetronome}
-          />
-          <Checkbox
-            aria-label="Locked option"
-            disabled
-            checked={true}
-            onChange={onDisabledChange}
-          />
-        </div>
-      );
-    }
-
-    const { container } = render(<ExtendedCheckboxDemo />);
+    const { container } = render(<ExtendedCheckboxDemo onDisabledChange={onDisabledChange} />);
     const checkbox = screen.getByRole('checkbox', { name: 'Recording metronome' });
     expect(checkbox).toHaveAttribute('id', 'demo-metronome');
     expect(checkbox).toHaveAccessibleDescription('Clicks at the BPM above');
@@ -349,24 +367,6 @@ describe('Pianora design system components & WCAG 2.2 accessibility', () => {
 
   it('supports keyboard navigation, disabled skipping, and WCAG tab semantics on shared Tabs', async () => {
     const user = userEvent.setup();
-
-    function ControlledTabs() {
-      const [tab, setTab] = useState('sheet');
-      return (
-        <Tabs value={tab} onValueChange={setTab}>
-          <TabsList className="seg seg-sm" aria-label="Preview views">
-            <TabsTrigger value="sheet">Sheet</TabsTrigger>
-            <TabsTrigger value="midi" disabled>
-              MIDI
-            </TabsTrigger>
-            <TabsTrigger value="roll">Piano Roll</TabsTrigger>
-          </TabsList>
-          <TabsContent value="sheet">Sheet preview content</TabsContent>
-          <TabsContent value="midi">MIDI preview content</TabsContent>
-          <TabsContent value="roll">Piano roll preview content</TabsContent>
-        </Tabs>
-      );
-    }
 
     const { container } = render(<ControlledTabs />);
     const tablist = screen.getByRole('tablist', { name: 'Preview views' });

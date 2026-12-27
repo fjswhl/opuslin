@@ -128,8 +128,9 @@ export default function KeyPanel({ panel, state, publishableKey, show, score, ti
   const heading = panel === 'key' && !from.known ? t('乐谱移调') : t(section[panel]);
 
   const preference = identity && (
-    <label className="key-remember">
+    <label htmlFor="keyRemember" className="key-remember">
       <Checkbox
+        id="keyRemember"
         checked={remember}
         onChange={(checked) => {
           if (saving) return;

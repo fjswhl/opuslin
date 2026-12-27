@@ -18,6 +18,7 @@ export function RecentGenerations({ hasSession, search = '' }: { hasSession: boo
   const warning = useStudioStore((s) => s.historyWarning);
   const openGeneration = useStudioStore((s) => s.openGeneration);
   useEffect(() => {
+    void open;
     let revision = 0;
     async function refresh() {
       const request = ++revision;
@@ -74,6 +75,7 @@ export function RecentGenerations({ hasSession, search = '' }: { hasSession: boo
               {matches.map((entry) => (
                 <li key={entry.id}>
                   <button
+                    type="button"
                     disabled={disabled}
                     onClick={async () => {
                       if (await openGeneration(entry.id)) {

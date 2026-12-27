@@ -54,7 +54,7 @@ describe('worker/seo route builders', () => {
 
   it('builds WebApplication metadata for /editor, /transcribe, and /identify', async () => {
     const editor = await resolveRouteSeo('/editor', 'en');
-    const editorNode = (editor.ldJson?.['@graph'] as Record<string, unknown>[])[0];
+    const editorNode = (editor.ldJson?.['@graph'] as Record<string, unknown>[] | undefined)?.[0];
     expect(editorNode).toMatchObject({
       '@type': 'WebApplication',
       url: 'https://opuslin.uk/editor',
@@ -64,7 +64,7 @@ describe('worker/seo route builders', () => {
 
     for (const toolPath of ['/transcribe', '/identify']) {
       const meta = await resolveRouteSeo(toolPath, 'en');
-      const node = (meta.ldJson?.['@graph'] as Record<string, unknown>[])[0];
+      const node = (meta.ldJson?.['@graph'] as Record<string, unknown>[] | undefined)?.[0];
       expect(node, toolPath).toMatchObject({
         '@type': 'WebApplication',
         url: `https://opuslin.uk${toolPath}`,
@@ -79,7 +79,7 @@ describe('worker/seo route builders', () => {
     const featured = await resolveRouteSeo('/editor/bach_wtc1_prelude1', 'en');
     expect(featured.ogType).toBe('music.song');
     expect(featured.image).toBe('https://opuslin.uk/social/bach_wtc1_prelude1.jpg');
-    const featuredNode = (featured.ldJson?.['@graph'] as Record<string, unknown>[])[0];
+    const featuredNode = (featured.ldJson?.['@graph'] as Record<string, unknown>[] | undefined)?.[0];
     expect(featuredNode).toMatchObject({
       '@type': 'MusicComposition',
       url: 'https://opuslin.uk/editor/bach_wtc1_prelude1',
@@ -107,7 +107,7 @@ describe('worker/seo route builders', () => {
     const d1Score = await resolveRouteSeo('/editor/custom_chopin_etude', 'en', db);
     expect(d1Score.ogType).toBe('music.song');
     expect(d1Score.image).toBe('https://opuslin.uk/social/opuslin.jpg');
-    const d1Node = (d1Score.ldJson?.['@graph'] as Record<string, unknown>[])[0];
+    const d1Node = (d1Score.ldJson?.['@graph'] as Record<string, unknown>[] | undefined)?.[0];
     expect(d1Node).toMatchObject({
       '@type': 'MusicComposition',
       url: 'https://opuslin.uk/editor/custom_chopin_etude',

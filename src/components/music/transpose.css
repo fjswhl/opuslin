@@ -298,7 +298,7 @@
   overflow: visible;
   fill: var(--ink);
 }
-.key-staff text { font: 40px OpuslinKey; }
+.key-staff text { font: 40px OpuslinKey, serif; }
 .plate-key {
   font: 600 clamp(15.5px, 1.35vw, 18.5px)/1.28 var(--book);
   color: var(--ink);

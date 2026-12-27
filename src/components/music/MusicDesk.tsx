@@ -104,7 +104,7 @@ export function MusicDesk({
           {(tracks?.playlistLink || album || tracks?.picker) && (
             <div className="piece-album">{tracks?.playlistLink ?? album}{tracks?.picker}</div>
           )}
-          <div className="piece-options" role="group" aria-label={t('演奏工具')}>
+          <fieldset className="piece-options" aria-label={t('演奏工具')}>
             <StandLink id={pieceId} mode="track" />
             <SoundPopover disabled={busy} />
             {transpose ? <TransposeTools {...transpose} panel={panel} show={showPanel} disabled={busy} title={title} /> :
@@ -127,7 +127,7 @@ export function MusicDesk({
                 }
               />
             )}
-          </div>
+          </fieldset>
           {below && <div className="piece-below">{below}</div>}
         </div>
       )}

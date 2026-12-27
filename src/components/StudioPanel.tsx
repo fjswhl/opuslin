@@ -356,7 +356,7 @@ export function StudioPanel({ publishableKey }: { publishableKey: string | null 
         <div className="studio-workspace" data-focus={focusScore ? 'true' : 'false'}>
           <div className="studio-stage">
             <div className="studio-stage-bar">
-              <div className="seg seg-sm studio-stage-tabs" role="group" aria-label={t('演奏工具')}>
+              <fieldset className="seg seg-sm studio-stage-tabs" aria-label={t('演奏工具')}>
                 <button
                   type="button"
                   aria-pressed={stageView === 'follow'}
@@ -387,7 +387,7 @@ export function StudioPanel({ publishableKey }: { publishableKey: string | null 
                 >
                   {t('三角钢琴')}
                 </button>
-              </div>
+              </fieldset>
 
               <div className="studio-stage-actions">
                 <Button
@@ -425,13 +425,13 @@ export function StudioPanel({ publishableKey }: { publishableKey: string | null 
                 <div className="studio-stage-tools">
                   {stageView !== 'roll' && stageView !== 'grand' && (
                     <div className="studio-harmony-checks">
-                      <label>
-                        <Checkbox checked={showHarmony} onChange={setShowHarmony} />
+                      <label htmlFor="studio-show-harmony">
+                        <Checkbox id="studio-show-harmony" checked={showHarmony} onChange={setShowHarmony} />
                         <span>{t('和声分析')}</span>
                       </label>
                       {showHarmony && (
-                        <label>
-                          <Checkbox checked={degrees} onChange={setDegrees} />
+                        <label htmlFor="studio-show-degrees">
+                          <Checkbox id="studio-show-degrees" checked={degrees} onChange={setDegrees} />
                           <span>{t('显示级数')}</span>
                         </label>
                       )}

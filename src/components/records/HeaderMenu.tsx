@@ -84,7 +84,13 @@ export function HeaderMenu({
             sideOffset={8}
             aria-label={t('音乐工具')}
           >
-            <nav aria-label={t('音乐工具')} onClick={() => onOpenChange(false)}>
+            <nav
+              aria-label={t('音乐工具')}
+              onClick={() => onOpenChange(false)}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter' || e.key === ' ') onOpenChange(false);
+              }}
+            >
               {renderTools()}
             </nav>
           </Popover.Content>
@@ -104,7 +110,13 @@ export function HeaderMenu({
           sideOffset={8}
           aria-label={t('更多操作')}
         >
-          <nav aria-label={t('更多操作')} onClick={() => onOpenChange(false)}>
+          <nav
+            aria-label={t('更多操作')}
+            onClick={() => onOpenChange(false)}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter' || e.key === ' ') onOpenChange(false);
+            }}
+          >
             {renderTools(true)}
             <hr className="menu-divider menu-mobile-only" />
             {hasAccount && (
@@ -140,7 +152,7 @@ export function HeaderMenu({
               <span>{singleKeyShortcutsEnabled ? t('已开启') : t('已关闭')}</span>
             </Button>
           </div>
-          <div className="menu-language" role="group" aria-label={t('界面语言')}>
+          <fieldset className="menu-language" aria-label={t('界面语言')}>
             <span className="menu-language-head">
               <Globe2 size={14} aria-hidden="true" />
               {t('界面语言')}
@@ -163,7 +175,7 @@ export function HeaderMenu({
                 </Button>
               ))}
             </div>
-          </div>
+          </fieldset>
         </Popover.Content>
       </Popover.Portal>
     </Popover.Root>

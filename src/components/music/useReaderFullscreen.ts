@@ -14,15 +14,15 @@ export function useReaderFullscreen() {
     function change() {
       if (native.current && !document.fullscreenElement) exit();
     }
-    function escape(event: KeyboardEvent) {
+    function onEscape(event: KeyboardEvent) {
       if (event.key === 'Escape' && !event.defaultPrevented &&
           !document.querySelector('[role="listbox"]')) exit();
     }
     document.addEventListener('fullscreenchange', change);
-    window.addEventListener('keydown', escape);
+    window.addEventListener('keydown', onEscape);
     return () => {
       document.removeEventListener('fullscreenchange', change);
-      window.removeEventListener('keydown', escape);
+      window.removeEventListener('keydown', onEscape);
       if (native.current && document.fullscreenElement === document.documentElement) {
         void document.exitFullscreen().catch(() => {});
       }

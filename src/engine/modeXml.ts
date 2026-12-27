@@ -43,7 +43,9 @@ function setPitch(node: Element, plan: ModePlan, tick: number, pitch?: number) {
       sign.textContent = accidental[diff + 2];
     else sign?.remove();
     // Neighbours now follow the target signature.
-    node.parentElement?.querySelectorAll('ornaments > accidental-mark').forEach((mark) => mark.remove());
+    node.parentElement?.querySelectorAll('ornaments > accidental-mark').forEach((mark) => {
+      mark.remove();
+    });
   }
 }
 
@@ -57,7 +59,9 @@ function arrangeChord(node: Element, plan: ModePlan, tick: number) {
   const tones = source.tones.map((n) => mod(plan.map(chord.root + n, tick) - root)).sort((a, b) => a - b);
   const target = shapes.find((s) => s.tones.join() === tones.join());
   if (!target) return node.remove();
-  node.querySelectorAll('root, bass').forEach((n) => setPitch(n, plan, tick));
+  node.querySelectorAll('root, bass').forEach((n) => {
+    setPitch(n, plan, tick);
+  });
   const kind = node.querySelector('kind');
   if (kind) {
     kind.removeAttribute('text');
@@ -85,6 +89,8 @@ export function arrangeXml(text: string, plan: ModePlan, harmonyTicks: number[])
     const entry = plan.heads.get(i);
     setPitch(n, plan, entry?.tick ?? 0, entry?.pitch);
   });
-  doc.querySelectorAll('harmony').forEach((h, i) => arrangeChord(h, plan, harmonyTicks[i] ?? 0));
+  doc.querySelectorAll('harmony').forEach((h, i) => {
+    arrangeChord(h, plan, harmonyTicks[i] ?? 0);
+  });
   return new XMLSerializer().serializeToString(doc);
 }

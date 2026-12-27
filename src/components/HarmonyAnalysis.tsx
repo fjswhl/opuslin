@@ -351,13 +351,13 @@ export const HarmonyLabels = memo(function HarmonyLabels({
 
   return (
     <g className="harmony-labels">
-      {labels?.map(({ x, line = 0, event, occurrences }, i) => {
+      {labels?.map(({ x, line = 0, event, occurrences }) => {
         const isCurrent = !!current && occurrences.includes(current);
         const value = isCurrent ? current : event;
         const symbol = value.chord.symbol;
         const degree = degrees && value.degree;
         return (
-          <g key={i} className={isCurrent ? 'current' : undefined} data-symbol={symbol} data-line={line || undefined}
+          <g key={`${x}-${line}-${event.chord.symbol}`} className={isCurrent ? 'current' : undefined} data-symbol={symbol} data-line={line || undefined}
             transform={line ? `translate(0 ${-2.2 * line})` : undefined}>
             <text
               x={x}

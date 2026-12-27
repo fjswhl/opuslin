@@ -24,7 +24,10 @@ export function useWorks(request: WorkQuery) {
     const timer = window.setTimeout(() => {
       const failed = () => setResult({ rows: [], total: 0, part: 0, error: true });
       try {
-        const current = worker.current ??= new Worker(new URL('./works.worker.ts', import.meta.url), {type:'module'});
+        if (!worker.current) {
+          worker.current = new Worker(new URL('./works.worker.ts', import.meta.url), {type:'module'});
+        }
+        const current = worker.current;
         current.onmessage = e => {
           if (e.data.serial === serial) setResult(e.data);
         };

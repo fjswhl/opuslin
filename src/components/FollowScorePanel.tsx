@@ -44,7 +44,10 @@ function predecode(url: string) {
 
 function getRowImage(row: SystemRow, page: string, pageBox: number[], book: boolean, forceFallback = false): RowImage {
   let id = rowIdMap.get(row);
-  if (!id) rowIdMap.set(row, (id = nextRowCacheId++));
+  if (!id) {
+    id = nextRowCacheId++;
+    rowIdMap.set(row, id);
+  }
   const key = `${id}:${book ? 1 : 0}:${forceFallback ? 1 : 0}`;
   const hit = rowImageCache.get(key);
   if (hit) {
@@ -105,7 +108,11 @@ export const SystemImages = memo(function SystemImages({ row, page, pageBox, boo
   fail: () => void;
 }) {
   const [forceFallback, setForceFallback] = useState(false);
-  useEffect(() => { setForceFallback(false); }, [row, page]);
+  useEffect(() => {
+    void row;
+    void page;
+    setForceFallback(false);
+  }, [row, page]);
 
   const image = useMemo(
     () => getRowImage(row, page, pageBox, book, forceFallback),
@@ -119,7 +126,7 @@ export const SystemImages = memo(function SystemImages({ row, page, pageBox, boo
   const width = row.right - row.left + 4, height = row.bottom - row.top;
   const [x, y, w, h] = image.box;
   return (
-    <svg x={row.left-3} y={row.top-0.7} width={width} height={height+1.4}
+    <svg x={row.left-3} y={row.top-0.7} width={width} height={height+1.4} aria-hidden="true"
       viewBox={`${row.left-3} ${row.top-0.7} ${width} ${height+1.4}`} overflow="hidden">
       <image href={image.original} onError={handleError} x={x} y={y} width={w} height={h} />
     </svg>
@@ -217,6 +224,7 @@ function ScoreWindow({ score, sources, fail, harmony, degrees = false, onTimelin
     : { row: -1, pass: -1, rx: 0, ry: 0, rw: 1, rh: 1 };
 
   useEffect(() => {
+    void mountedRowObj;
     setHighlightFallback(false);
   }, [mountedRowObj]);
 
@@ -347,11 +355,12 @@ function ScoreWindow({ score, sources, fail, harmony, degrees = false, onTimelin
     }
   }, [positionHighlightLayer, paintHighlight]);
 
+  const mountedNextRowIndex = mountedEntry?.nextRowIndex ?? -1;
   // Pre-create and decode the next 2 upcoming rows during idle time so row turns never hitch.
   useEffect(() => {
-    if (!mountedEntry) return;
+    if (mountedNextRowIndex < 0) return;
     const upcoming: number[] = [];
-    let cursorIdx = mountedEntry.nextRowIndex;
+    let cursorIdx = mountedNextRowIndex;
     for (let step = 0; step < 2 && cursorIdx >= 0 && cursorIdx < timeline.length; step++) {
       const nextEntry = timeline[cursorIdx];
       upcoming.push(nextEntry.bar.row);
@@ -376,7 +385,7 @@ function ScoreWindow({ score, sources, fail, harmony, degrees = false, onTimelin
       clearTimeout(timer);
       if (idleId && typeof window.cancelIdleCallback === 'function') window.cancelIdleCallback(idleId);
     };
-  }, [mountedEntry?.bar.row, mountedEntry?.pass, score, sources, book, timeline]);
+  }, [mountedNextRowIndex, score, sources, book, timeline]);
 
   useLayoutEffect(() => {
     const motion = system.current && cursor.current && stablePath?.length
@@ -491,15 +500,16 @@ function ScoreWindow({ score, sources, fail, harmony, degrees = false, onTimelin
         return <div key={`${rowIndex}/${pass}`} ref={here ? activeRowEl : undefined}
           className={here ? 'follow-row follow-highlight' : 'follow-row'}
           data-bar={here ? active.number : undefined}>
-          <svg ref={here ? system : undefined} className="follow-system" role="group"
+          <svg ref={here ? system : undefined} className="follow-system"
             style={slotHeight ? { height: `calc(${slotHeight} * ${ratio / averageRatio})` } : undefined}
             aria-label={t("第 {0} 行钢琴谱", rowIndex + 1)} data-row={rowIndex + 1} data-current={here}
             viewBox={`${row.left - 3} ${row.top - 0.7 - band} ${width} ${height + 1.4 + band}`}>
+            <title>{t("第 {0} 行钢琴谱", rowIndex + 1)}</title>
             <SystemImages row={row} page={sources[row.page]} pageBox={score.pages[row.page].box}
               book={book} fail={fail} />
             {!book && band > 0 && <rect x={row.left-3} y={row.top-band-0.7} width={width} height={band} fill="white" />}
             {harmonyBand > 0 && <HarmonyLabels labels={labels[rowIndex]} y={row.top-1.1} harmony={harmony} active={here} degrees={degrees} />}
-            {rowMarks.length > 0 && <g className="pencil" aria-hidden="true">
+            {rowMarks.length > 0 && <g className="pencil">
               {rowMarks.map(([bar, text]) => <g key={bar.left}>
                 <rect x={bar.left + 0.3} y={row.top - harmonyBand - 0.9} width={Math.max(1, bar.right - bar.left - 0.6)} height=".16" fill="var(--red)" />
                 <text x={bar.left + 0.4} y={row.top - harmonyBand - 1.4}>{text}</text>
@@ -508,11 +518,11 @@ function ScoreWindow({ score, sources, fail, harmony, degrees = false, onTimelin
             <ScoreNoteTargets score={score} rowIndex={rowIndex} playback={playback} index={barIndex}/>
           </svg>
           {here && activeHighlightImage && (
-            <canvas ref={bindHighlightLayer} className="follow-note" aria-hidden="true" />
+            <canvas ref={bindHighlightLayer} className="follow-note" />
           )}
           {here && (
             <div ref={cursor} className="follow-cue" aria-hidden="true">
-              <svg viewBox={`-.6 ${row.top - 0.7} 1.2 ${height + 1.4}`} preserveAspectRatio="none">
+              <svg viewBox={`-.6 ${row.top - 0.7} 1.2 ${height + 1.4}`} preserveAspectRatio="none" aria-hidden="true">
                 {book ? <>
                   <rect x=".03" y={row.top - 0.45} width=".21" height={height + 0.9} fill="#4a220e" fillOpacity=".13" />
                   <rect x="-.095" y={row.top - 0.45} width=".19" height={height + 0.9} fill="var(--needle)" />
@@ -546,6 +556,7 @@ export function FollowScorePanel(props: HarmonyProps) {
   }, []);
   // Keep the previous layout usable during rotation until the next one is ready.
   useEffect(() => {
+    void attempt;
     if (!load) return;
     let mounted = true;
     setFailed(false);
@@ -555,7 +566,7 @@ export function FollowScorePanel(props: HarmonyProps) {
     return () => { mounted = false; };
   }, [load, attempt, compact, fail]);
   if (!load) return null;
-  return <div className="follow-score" role="group" data-compact={loaded?.compact} aria-label={t("随奏谱")}>
+  return <fieldset className="follow-score" data-compact={loaded?.compact} aria-label={t("随奏谱")}>
     {loaded?.load === load ? <ScoreWindow key={`${takeId}/${track}`} fail={fail} {...loaded} {...props} /> : failed
       ? (
         <Alert variant="destructive">
@@ -567,5 +578,5 @@ export function FollowScorePanel(props: HarmonyProps) {
         </Alert>
       )
       : <LoadingStatus>{t("正在准备随奏谱…")}</LoadingStatus>}
-  </div>;
+  </fieldset>;
 }

@@ -22,14 +22,14 @@ function reEngrave(original: Edition, plan: ModePlan, fileName: string, indices:
   const { piece, importedScore, lyCode } = original;
   const midi = piece.scoreMidi.clone();
   const performanceMarks: PerformanceMarks = new Map();
-  midi.tracks.forEach((track, i) =>
+  midi.tracks.forEach((track, i) => {
     track.notes.forEach((note, j) => {
       const n = piece.scoreMidi.tracks[i].notes[j];
       note.midi = plan.pitches.get(n)!;
       const mark = piece.performanceMarks?.get(n);
       if (mark) performanceMarks.set(note, mark);
-    }),
-  );
+    });
+  });
   midi.header.keySignatures = signatures(plan);
   indexHolds(midi, performanceMarks);
   const composer = importedScore?.composer ?? lyCode.match(/\bcomposer\s*=\s*"([^"]+)"/)?.[1] ?? '';
@@ -99,7 +99,9 @@ export async function arrangeEdition(
     .map((n, i) => ({ i, p: plan.pitches.get(n)!, ticks: n.ticks, duration: n.durationTicks }))
     .sort((a, b) => a.ticks - b.ticks || a.p - b.p);
   const indices: number[] = [];
-  order.forEach(({ i }, j) => (indices[i] = j));
+  order.forEach(({ i }, j) => {
+    indices[i] = j;
+  });
   let importedScore: ImportedScoreData;
   let source: File;
   if (input?.musicXmlText && input.xmlPositions) {

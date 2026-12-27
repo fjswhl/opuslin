@@ -73,7 +73,6 @@ describe('Browse memoization and precomputed counts', () => {
 
     expect(container.querySelectorAll('.browse-row[data-piece]').length).toBe(24);
     const initialInCycleCalls = inCycleSpy.mock.calls.length;
-    const initialCollatorCalls = collatorSpy.mock.calls.length;
     expect(initialInCycleCalls).toBeGreaterThan(0);
 
     inCycleSpy.mockClear();

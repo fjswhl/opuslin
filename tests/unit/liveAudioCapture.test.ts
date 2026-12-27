@@ -90,18 +90,14 @@ function installBrowserAudioMocks(initialState = 'running', sampleRate = 48000):
     })),
   };
 
-  class FakeAudioContext {
-    constructor(opts?: unknown) {
-      if (opts !== undefined) ctxOptions.push(opts);
-      return ctx as unknown as FakeAudioContext;
-    }
-  }
-  class FakeAudioWorkletNode {
-    constructor(...args: unknown[]) {
-      workletArgs.push(args);
-      return workletNode as unknown as FakeAudioWorkletNode;
-    }
-  }
+  const FakeAudioContext = vi.fn(function fakeAudioContext(opts?: unknown) {
+    if (opts !== undefined) ctxOptions.push(opts);
+    return ctx;
+  });
+  const FakeAudioWorkletNode = vi.fn(function fakeAudioWorkletNode(...args: unknown[]) {
+    workletArgs.push(args);
+    return workletNode;
+  });
   class FakeMediaStream {
     constructor(public readonly tracks: unknown[]) {}
   }

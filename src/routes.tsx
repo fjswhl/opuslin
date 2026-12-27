@@ -25,56 +25,72 @@ function shouldRecover(error: unknown): boolean {
   return isChunkLoadError(error) || isReleaseStale();
 }
 
+interface RoutePageState<P extends object> {
+  loaded: ComponentType<P> | undefined;
+  promise: Promise<ComponentType<P> | null> | undefined;
+  failed: boolean;
+  preload: () => Promise<ComponentType<P> | null>;
+}
+
+function RoutePageScreen<P extends object>({
+  state,
+  pageProps,
+}: {
+  state: RoutePageState<P>;
+  pageProps: P;
+}) {
+  const [, bump] = useReducer((n: number) => n + 1, 0);
+  if (state.loaded) return createElement(state.loaded, pageProps);
+  if (state.failed) {
+    return createElement(Unavailable, {
+      onRetry: () => {
+        state.failed = false;
+        state.promise = undefined;
+        bump();
+      },
+    });
+  }
+  throw state.preload();
+}
+
 // Navigation can warm a route while the current screen is still interactive.
 // A resolved component must render immediately, including on its first visit.
 // Failed loads never latch permanently, and stale-release chunk 404s reload
 // seamlessly into the target URL instead of flashing Unavailable.
 export function routePage<P extends object>(load: () => Promise<{ default: ComponentType<P> }>) {
-  let loaded: ComponentType<P> | undefined;
-  let promise: Promise<ComponentType<P> | null> | undefined;
-  let failed = false;
-
-  const preload = () => {
-    if (loaded) return Promise.resolve(loaded);
-    if (!promise) {
-      failed = false;
-      promise = load().then(
-        (m) => {
-          loaded = m.default;
-          return loaded;
-        },
-        (error) => {
-          promise = undefined;
-          if (shouldRecover(error)) {
-            markReleaseStale();
-            if (recoverFromStaleRelease()) {
-              return new Promise<ComponentType<P> | null>(() => {});
+  const state: RoutePageState<P> = {
+    loaded: undefined,
+    promise: undefined,
+    failed: false,
+    preload: () => {
+      if (state.loaded) return Promise.resolve(state.loaded);
+      if (!state.promise) {
+        state.failed = false;
+        state.promise = load().then(
+          (m) => {
+            state.loaded = m.default;
+            return state.loaded;
+          },
+          (error) => {
+            state.promise = undefined;
+            if (shouldRecover(error)) {
+              markReleaseStale();
+              if (recoverFromStaleRelease()) {
+                return new Promise<ComponentType<P> | null>(() => {});
+              }
             }
-          }
-          failed = true;
-          return null;
-        },
-      );
-    }
-    return promise;
+            state.failed = true;
+            return null;
+          },
+        );
+      }
+      return state.promise;
+    },
   };
 
-  function Screen(props: P) {
-    const [, bump] = useReducer((n: number) => n + 1, 0);
-    if (loaded) return createElement(loaded, props);
-    if (failed) {
-      return createElement(Unavailable, {
-        onRetry: () => {
-          failed = false;
-          promise = undefined;
-          bump();
-        },
-      });
-    }
-    throw preload();
-  }
-  const isLoaded = () => Boolean(loaded);
-  return Object.assign(Screen, { preload, isLoaded });
+  const renderScreen = (props: P) => createElement(RoutePageScreen<P>, { state, pageProps: props });
+  const isLoaded = () => Boolean(state.loaded);
+  return Object.assign(renderScreen, { preload: state.preload, isLoaded });
 }
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any

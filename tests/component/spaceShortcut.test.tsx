@@ -184,7 +184,7 @@ describe('useSpaceShortcut', () => {
       <div>
         <ShortcutHarness onTrigger={onTrigger} />
         <button type="button">Btn</button>
-        <a href="/browse">Link</a>
+        <a href="/browse">Browse catalog</a>
         <input aria-label="Text" />
         <textarea aria-label="Area" />
         <select aria-label="Select">

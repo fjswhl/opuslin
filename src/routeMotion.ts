@@ -94,7 +94,9 @@ export function watchNavigation(
     if (active) {
       active = undefined;
       delete root.dataset.motion;
-      document.querySelectorAll('[data-lift]').forEach(node => node.removeAttribute('data-lift'));
+      document.querySelectorAll('[data-lift]').forEach(node => {
+        node.removeAttribute('data-lift');
+      });
     }
   }
 

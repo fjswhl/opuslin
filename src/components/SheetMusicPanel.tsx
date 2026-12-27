@@ -46,6 +46,7 @@ export function SheetMusicPanel({ harmony, degrees, tools }: { harmony?: Harmony
   const [sheetError, setSheetError] = useState<DisplayText>('');
   const [attempt, setAttempt] = useState(0);
   useEffect(() => {
+    void attempt;
     if (!load) { setPages([]); setLoading(false); setSheetError(''); return; }
     if (tab !== 'sheet') return;
     let active = true;
@@ -78,14 +79,14 @@ export function SheetMusicPanel({ harmony, degrees, tools }: { harmony?: Harmony
   return (
     <Card asChild className="sheet-panel"><section>
       <div className="sheet-toolbar">
-        <div className="seg seg-sm" role="group">
-          <button aria-pressed={tab === 'sheet'} onClick={() => setTab('sheet')}>
+        <fieldset className="seg seg-sm">
+          <button type="button" aria-pressed={tab === 'sheet'} onClick={() => setTab('sheet')}>
             <FileMusic />{t("五线谱")}
           </button>
-          <button aria-pressed={tab === 'ann'} onClick={() => setTab('ann')}>
+          <button type="button" aria-pressed={tab === 'ann'} onClick={() => setTab('ann')}>
             <Table2 />{t("琶音明细")}
           </button>
-        </div>
+        </fieldset>
         {tab === 'sheet' && svgPages.length > 0 && (
           <div className="zoom">
             {zoomButton(t("缩小"), -15, ZoomOut)}
@@ -109,15 +110,18 @@ export function SheetMusicPanel({ harmony, degrees, tools }: { harmony?: Harmony
           ) : svgPages.length === 0 ? (
             <p className="empty-row">{t("当前演奏暂无可显示的谱面。")}</p>
           ) : (
-            svgPages.map((svgHtml, i) => (
-              <div key={i} className="svg-sheet-page" style={{ width: `${zoom}%` }}>
+            svgPages
+              .map((svgHtml, idx) => ({ id: `page-${idx + 1}`, svgHtml, idx }))
+              .map(({ id, svgHtml, idx: i }) => (
+              <div key={id} className="svg-sheet-page" style={{ width: `${zoom}%` }}>
                 <div className="harmony-page">
                   {score && <Engraving svg={svgHtml} box={score.pages[i].box} label={t('第 {0} 页钢琴谱，共 {1} 页', i + 1, svgPages.length)} />}
                   {score && playback.rows.size > 0 && <svg className="sheet-note-targets" viewBox={score.pages[i].box.join(' ')}>
-                    {score.rows.map((row,j) => row.page === i && <ScoreNoteTargets key={j} score={score} rowIndex={j} playback={playback}/>)}
+                    <title>{t('第 {0} 页钢琴谱，共 {1} 页', i + 1, svgPages.length)}</title>
+                    {score.rows.map((row,j) => row.page === i && <ScoreNoteTargets key={`row-${row.page}-${row.top}`} score={score} rowIndex={j} playback={playback}/>)}
                   </svg>}
                   {labels.length > 0 && score && <svg className="harmony-overlay" aria-hidden="true" viewBox={score.pages[i].box.join(' ')}>
-                    {score.rows.map((row,j) => row.page === i && <HarmonyLabels key={j} labels={labels[j]}
+                    {score.rows.map((row,j) => row.page === i && <HarmonyLabels key={`harmony-${row.page}-${row.top}`} labels={labels[j]}
                       y={Math.max(2, (row.pageLabelTop ?? row.top) - 0.4)} harmony={harmony} degrees={degrees} />)}
                   </svg>}
                 </div>
@@ -146,8 +150,8 @@ export function SheetMusicPanel({ harmony, degrees, tools }: { harmony?: Harmony
                   </td>
                 </tr>
               ) : (
-                arpeggios.map((a, idx) => (
-                  <tr key={`${a.bar}-${idx}`}>
+                arpeggios.map((a) => (
+                  <tr key={`${a.bar}-${a.time_sec}`}>
                     <td className="font-semibold">{t("第 {0} 小节", a.bar)}</td>
                     <td className="tn">{fmtTime(a.time_sec)} ({a.time_sec}s)</td>
                     <td>{a.note_count} {t("音")}</td>

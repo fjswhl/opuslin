@@ -178,7 +178,10 @@ export function ScoreSidebar({
   const tracks = useAlbumTracks(score?.id ?? selectedPresetId, ready, busy);
   const isPlayingScore = useStudioStore((s) => s.isPlaying);
   const milestone30 = useRef<string | null>(null);
+  const scoreMetaRef = useRef({ score, title });
+  scoreMetaRef.current = { score, title };
   useEffect(() => {
+    void session?.id;
     milestone30.current = null;
   }, [session?.id]);
   useEffect(() => {
@@ -244,6 +247,7 @@ export function ScoreSidebar({
     useStudioStore.getState().playFrom(start);
   }, [ready, pianoReady, selectedPresetId]);
   useEffect(() => {
+    void attempt;
     let canceled = false;
     opened(undefined);
     setKeyError(false);
@@ -266,7 +270,8 @@ export function ScoreSidebar({
       return;
     }
     const source = originalFile ?? new File([lyCode], selectedPresetId + '.ly');
-    const positionKey = score ? 'pianora.position.' + score.id : null;
+    const currentScore = scoreMetaRef.current.score;
+    const positionKey = currentScore ? 'pianora.position.' + currentScore.id : null;
     const controller = new AbortController();
     const engraving = new AbortController();
     let toScore: ReturnType<typeof performanceToScoreTime> | undefined;
@@ -283,7 +288,7 @@ export function ScoreSidebar({
     const previous = useScoreStore.getState().transposition;
     const prepared = previous
       ? Promise.resolve(previous.original.piece)
-      : preparePiece(selectedPresetId, lyCode.trim(), importedScore, score?.url, (msg) => {
+      : preparePiece(selectedPresetId, lyCode.trim(), importedScore, currentScore?.url, (msg) => {
           if (!canceled) setCompileMsg(msg);
         });
     void prepared
@@ -297,7 +302,7 @@ export function ScoreSidebar({
           : {
               piece, source, importedScore, lyCode: lyCode.trim(), performance: undefined, rubatoStyleId: initialStyleId,
             };
-        const identity = previous?.identity ?? await scoreIdentity(source, score?.id).catch(() => '');
+        const identity = previous?.identity ?? await scoreIdentity(source, currentScore?.id).catch(() => '');
         const selected0 = useScoreStore.getState();
         function stale() {
           const latest = useScoreStore.getState();
@@ -316,12 +321,12 @@ export function ScoreSidebar({
           interpretation?: import('../engine/performance/interpretation').Interpretation,
         ) {
           const { piece, performance, source, importedScore, rubatoStyleId: editionStyleId } = current;
-          store().openPerformanceMidi(piece.scoreMidi, title, t('原谱演奏'), undefined, {
+          store().openPerformanceMidi(piece.scoreMidi, scoreMetaRef.current.title, t('原谱演奏'), undefined, {
             autoShowSheet: true, isTranscribed: true,
             piece: {
               ...piece,
               source,
-              id: score?.id,
+              id: currentScore?.id,
               midiNotation: importedScore?.kind === 'midi',
               performance,
               performanceModel: defaultModel,
@@ -390,7 +395,7 @@ export function ScoreSidebar({
                 if (at > 0 && at < store().scoreDuration - 0.2)
                   store().seekTo(initialEd.performance ? scoreToPerformanceTime(take.restoredNotes)(at) : at);
               }
-              localStorage.setItem('pianora.lastPiece', JSON.stringify({ id: score?.id, title }));
+              localStorage.setItem('pianora.lastPiece', JSON.stringify({ id: currentScore?.id, title: scoreMetaRef.current.title }));
             } catch {}
             timer = window.setInterval(savePosition, 15000);
             window.addEventListener('pagehide', savePosition);
@@ -586,6 +591,9 @@ export function ScoreSidebar({
     defaultModel === 'rubato' &&
     (importedScore ? isKeyboardScore(importedScore.midi) : loading || Boolean(lyCode.trim()) || Boolean(selectedPresetId));
   useEffect(() => {
+    void selectedPresetId;
+    void importedScore;
+    void attempt;
     if (!mayUseRubato) return;
     void import('../engine/performance/client').then((m) => m.prewarmRubatoWorker());
   }, [mayUseRubato, selectedPresetId, importedScore, attempt]);
@@ -605,12 +613,34 @@ export function ScoreSidebar({
     };
   }, [ready, streamDone, busy, switchingStyle, nextTrackId, selectedPresetId]);
 
-  const handleDrop = async (e: React.DragEvent<HTMLDivElement>) => {
-    e.preventDefault();
-    setDragging(false);
-    const file = e.dataTransfer.files?.[0];
-    if (file && !busy) await importFile(file);
-  };
+  const dropZoneRef = useRef<HTMLElement>(null);
+  const dropBusyRef = useRef(busy);
+  dropBusyRef.current = busy;
+  const importFileRef = useRef(importFile);
+  importFileRef.current = importFile;
+  useEffect(() => {
+    const el = dropZoneRef.current;
+    if (!el) return;
+    const onDragOver = (e: DragEvent) => {
+      e.preventDefault();
+      setDragging(true);
+    };
+    const onDragLeave = () => setDragging(false);
+    const onDrop = (e: DragEvent) => {
+      e.preventDefault();
+      setDragging(false);
+      const file = e.dataTransfer?.files?.[0];
+      if (file && !dropBusyRef.current) void importFileRef.current(file);
+    };
+    el.addEventListener('dragover', onDragOver);
+    el.addEventListener('dragleave', onDragLeave);
+    el.addEventListener('drop', onDrop);
+    return () => {
+      el.removeEventListener('dragover', onDragOver);
+      el.removeEventListener('dragleave', onDragLeave);
+      el.removeEventListener('drop', onDrop);
+    };
+  }, []);
 
   const handleListeningStyleChange = async (nextStyleId: RubatoStyleId) => {
     setRubatoStyleId(nextStyleId);
@@ -672,14 +702,9 @@ export function ScoreSidebar({
   const noticeVariant = hasBlockingNotice ? 'destructive' : fallback ? 'warning' : 'info';
 
   return (
-    <div
+    <section
+      ref={dropZoneRef}
       className={dragging ? 'piece-page dragging' : 'piece-page'}
-      onDragOver={(e) => {
-        e.preventDefault();
-        setDragging(true);
-      }}
-      onDragLeave={() => setDragging(false)}
-      onDrop={handleDrop}
     >
       {ready ? (
         <TooltipProvider>
@@ -693,8 +718,8 @@ export function ScoreSidebar({
               <AlertDescription>
                 <div className="editor-notice-copy">
                   <span className={editorNotices.length > 1 ? 'font-medium' : undefined}>{editorNotices[0]}</span>
-                  {editorNotices.slice(1).map((msg, i) => (
-                    <span key={i} className="editor-notice-secondary">{msg}</span>
+                  {editorNotices.slice(1).map((msg) => (
+                    <span key={msg} className="editor-notice-secondary">{msg}</span>
                   ))}
                 </div>
                 {(audioError || fallback) && (
@@ -971,6 +996,6 @@ export function ScoreSidebar({
           loading={!ready}
         />
       </TooltipProvider>
-    </div>
+    </section>
   );
 }

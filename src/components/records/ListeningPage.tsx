@@ -120,7 +120,7 @@ export default function Listening({
               ))}
             </Select>
           </div>
-          <div className="piece-options listen-options" role="group" aria-label={t('演奏工具')}>
+          <fieldset className="piece-options listen-options" aria-label={t('演奏工具')}>
             <StandLink mode="record" id={album.score} />
             <Dialog.Root key={album.score}>
               <Dialog.Trigger asChild>
@@ -171,7 +171,7 @@ export default function Listening({
               <span>{t('换风格')}</span>
             </Button>
             <ShareRecord key={id} index={id} />
-          </div>
+          </fieldset>
           {album.note && (
             <section className="piece-below piece-listening-note" aria-labelledby={listeningNoteHeadingId}>
               <h2 id={listeningNoteHeadingId} className="piece-listening-note-title">

@@ -297,14 +297,14 @@ export function Collection({ children, cloud }: { children: React.ReactNode; clo
           <h1>{t('我的音乐')}</h1>
         </div>
         {cloud && (
-          <div className="music-tabs" role="group" aria-label={t('我的音乐')}>
+          <fieldset className="music-tabs" aria-label={t('我的音乐')}>
             <Button variant="ghost" aria-pressed={!online} onClick={() => setOnline(false)}>
               {t('本机保存')}
             </Button>
             <Button variant="ghost" aria-pressed={online} onClick={() => setOnline(true)}>
               {t('云端曲库')}
             </Button>
-          </div>
+          </fieldset>
         )}
       </div>
       {online && cloud ? cloud : children}

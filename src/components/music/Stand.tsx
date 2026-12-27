@@ -87,6 +87,7 @@ export default function Stand(props: Props) {
     root.current?.focus({ preventScroll: true });
   }, []);
   useEffect(() => {
+    void attempt;
     const controller = new AbortController();
     const {signal} = controller;
     setFailed(false);
@@ -255,6 +256,7 @@ function Reader({ request, book, direct, close, listenFrom, fail, large, zoom }:
   }, []);
 
   useEffect(() => {
+    void book;
     return () => {
       const sess = sessionRef.current;
       sessionRef.current = null;
@@ -565,7 +567,7 @@ function Reader({ request, book, direct, close, listenFrom, fail, large, zoom }:
               data-bar={pausedBar.number} aria-label={t('暂停在第 {0} 小节', pausedBar.number)}
               title={t('暂停在第 {0} 小节', pausedBar.number)}
               style={{left: (pausedBar.left - row.left + 3) / width * 100 + '%'}}/>}
-            {barPickingActive && measures.map((measure,i) => <Button variant="ghost" className="stand-pick" key={i}
+            {barPickingActive && measures.map((measure) => <Button variant="ghost" className="stand-pick" key={`${measure.number}-${measure.left}`}
               style={{left: (measure.left-row.left+3)/width*100+'%', width:(measure.right-measure.left)/width*100+'%'}}
               aria-label={reanchoring ? tf('定位到第 {0} 小节', measure.number) : t('从第 {0} 小节试听', measure.number)}
               disabled={!reanchoring && !book.times.has(measure)} onClick={() => play(measure)}>
@@ -609,12 +611,12 @@ function Reader({ request, book, direct, close, listenFrom, fail, large, zoom }:
         <p title={credit}>{credit}</p>
       </div>
       <div className="stand-controls">
-        <div role="group" className="stand-switch" aria-label={t('翻谱方式')}>
+        <fieldset className="stand-switch" aria-label={t('翻谱方式')}>
           <Button variant="toggle" aria-pressed={!half} title={spread ? tf('一次翻两页') : undefined}
             onClick={() => {split(false); mark({bar:marker.bar, preview:false});}}>{spread ? tf('双页') : t('整页')}</Button>
           <Button variant="toggle" aria-pressed={half} title={spread ? tf('交替单页预翻（先翻左页，再翻右页）') : undefined}
             onClick={() => split(true)}>{spread ? tf('单页') : t('半页')}</Button>
-        </div>
+        </fieldset>
         <Button size="icon" variant="ghost" aria-label={t('放大谱面')} aria-pressed={large}
           title={large ? t('恢复标准谱面') : t('放大谱面')} onClick={() => zoom(!large)}>
           {large ? <ZoomOut aria-hidden/> : <ZoomIn aria-hidden/>}

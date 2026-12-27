@@ -36,7 +36,10 @@ let cachePromise: Promise<Cache | undefined> | undefined;
 let storageFull = false;
 
 function diskCache() {
-  return cachePromise ??= Promise.resolve().then(() => caches.open('pianora-asset-packs-v1')).catch(() => undefined);
+  if (!cachePromise) {
+    cachePromise = Promise.resolve().then(() => caches.open('pianora-asset-packs-v1')).catch(() => undefined);
+  }
+  return cachePromise;
 }
 
 function partUrl(path: string, digest: string) {

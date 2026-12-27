@@ -58,6 +58,9 @@ export function PianoRollCanvas({
   sourceRef.current = { externalMidi, externalNotes, usesExternalSource, clock, isPlaying };
 
   useEffect(() => {
+    void externalMidi;
+    void externalNotes;
+    void isPlaying;
     const canvas = canvasRef.current;
     const ctx = canvas?.getContext('2d', { alpha: false });
     if (!canvas || !ctx) return;
@@ -250,9 +253,9 @@ export function PianoRollCanvas({
       {arpeggios.length > 0 && (
         <div className="cues">
           <span>{t('试听琶音片段')}</span>
-          {arpeggios.map((a, idx) => (
+          {arpeggios.map((a) => (
             <Button
-              key={`${a.bar}-${idx}`}
+              key={`${a.bar}-${a.time_sec}`}
               variant="toggle"
               size="xs"
               onClick={() => playFrom(Math.max(0, a.time_sec - 1.5))}

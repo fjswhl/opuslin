@@ -74,7 +74,9 @@ export function bindKeyboard(
       last.y = point.clientY;
     }
     // Separate attacks delivered in the same event without building up latency.
-    path.forEach((next, i) => play(e.pointerId, next, i * Math.min(.007, .035 / path.length)));
+    path.forEach((next, i) => {
+      play(e.pointerId, next, i * Math.min(.007, .035 / path.length));
+    });
   }, options);
 
   function lift(e: PointerEvent) {

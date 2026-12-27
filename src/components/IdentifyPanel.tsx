@@ -464,7 +464,7 @@ export default function IdentifyPanel({ openScore }: Props) {
         </div>
 
         {(systemAudioSupported || midiSupported) && (
-          <div className="id-source-rail" role="group" aria-label={ti('声音来源')}>
+          <fieldset className="id-source-rail" aria-label={ti('声音来源')}>
             <Button
               type="button"
               size="sm"
@@ -508,7 +508,7 @@ export default function IdentifyPanel({ openScore }: Props) {
                 {ti('MIDI 电钢')}
               </Button>
             )}
-          </div>
+          </fieldset>
         )}
       </header>
 
@@ -577,8 +577,8 @@ export default function IdentifyPanel({ openScore }: Props) {
             </g>
           ) : (
             <g fill="#211f1c" opacity="0.14">
-              {IDLE_MOTIF.map((m, idx) => (
-                <g key={idx}>
+              {IDLE_MOTIF.map((m) => (
+                <g key={`${m.x}-${m.y}`}>
                   {m.ledger && <line x1={m.x - 13} y1={m.y} x2={m.x + 13} y2={m.y} stroke="#211f1c" strokeWidth="1" />}
                   <ellipse cx={m.x} cy={m.y} rx="7.8" ry="5.4" transform={`rotate(-18 ${m.x} ${m.y})`} />
                 </g>
@@ -790,7 +790,7 @@ export default function IdentifyPanel({ openScore }: Props) {
         </div>
 
         {/* Column 3: Roman-Numeral Archival Index (Close Matches when matched / Capabilities when idle) */}
-        <div className="id-col-alts" aria-label={primary ? ti('其他相近作品') : ti('曲目特点')}>
+        <section className="id-col-alts" aria-label={primary ? ti('其他相近作品') : ti('曲目特点')}>
           <div className="id-col-alts-head">
             {primary ? `${ti('其他相近作品')} · ARCHIVE INDEX` : `${ti('曲目特点')} · ON-DEVICE`}
           </div>
@@ -837,7 +837,7 @@ export default function IdentifyPanel({ openScore }: Props) {
               </div>
             </div>
           )}
-        </div>
+        </section>
       </section>
 
       {/* Persistent Recently Identified Archival Strip */}

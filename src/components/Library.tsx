@@ -102,7 +102,7 @@ export default function Library({ openScore, search, clearSearch, composers }: {
       .join(' · ') || t('精选曲谱');
   return (
     <div className="library">
-      <div className="themes" role="group" aria-label={t('主题歌单')}>
+      <fieldset className="themes" aria-label={t('主题歌单')}>
         {(
           [
             ['genre', 'nocturne', '夜晚聆听'],
@@ -123,7 +123,7 @@ export default function Library({ openScore, search, clearSearch, composers }: {
             {t(title)}
           </Button>
         ))}
-      </div>
+      </fieldset>
       <Card asChild className="shelf">
         <section>
           <CatalogFilters

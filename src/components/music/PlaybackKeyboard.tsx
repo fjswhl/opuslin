@@ -69,7 +69,7 @@ export function PlaybackKeyboard({
     () => pianoKeys.filter((k) => k.center > left && k.center < right),
     [left, right],
   );
-  const piano = useRef<HTMLDivElement>(null);
+  const piano = useRef<HTMLFieldSetElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const eventsRef = useRef(events);
   eventsRef.current = events;
@@ -117,6 +117,7 @@ export function PlaybackKeyboard({
 
   // Bind pointer/touch/keyboard input and forward manual presses straight to the canvas.
   useEffect(() => {
+    void keys;
     const manual = manualRef.current;
     manual.clear();
     return bindKeyboard(piano.current!, (pitch, pressed) => {
@@ -155,6 +156,7 @@ export function PlaybackKeyboard({
   // Event-driven playback key highlighter: sleeps until exact next note onset/release,
   // zero 60/120fps rAF polling, zero DOM attribute mutations, zero CSS transitions!
   useEffect(() => {
+    void keys;
     let timer = 0;
     let previous = -1;
 
@@ -217,14 +219,13 @@ export function PlaybackKeyboard({
   }, [keys, clock, usesPianoClock, isActive, subscribe]);
 
   return (
-    <div
+    <fieldset
       className="playback-keyboard"
       ref={piano}
-      role="group"
       aria-label={t('钢琴键盘')}
       aria-description={t('点击或滑动琴键演奏。用左右方向键选音，按空格或回车弹奏。')}
     >
-      <canvas ref={canvasRef} className="playback-keyboard-canvas" aria-hidden="true" />
+      <canvas ref={canvasRef} className="playback-keyboard-canvas" />
       {keys.map(({ pitch, center, black }) => (
         <Button
           key={pitch}
@@ -242,6 +243,6 @@ export function PlaybackKeyboard({
           {pitch % 12 === 0 && pitch < 108 && pitchName(pitch)}
         </Button>
       ))}
-    </div>
+    </fieldset>
   );
 }

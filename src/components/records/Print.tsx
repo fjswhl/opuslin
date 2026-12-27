@@ -108,7 +108,7 @@ function Hills({ pitch, beat, at, size, draw, deep, mid, accent, light, ground }
           crest = round(90 + pitch(9 - i) * 118);
         const curve = `M-2 ${y} Q${crest} ${y + 54 - 102 * (i % 2)} 302 ${y + 17 - (i % 2) * 43}`;
         return (
-          <g key={i}>
+          <g key={curve}>
             <path d={curve + 'V350H-2Z'} fill={fill} />
             {series(8, (j) => (
               <path

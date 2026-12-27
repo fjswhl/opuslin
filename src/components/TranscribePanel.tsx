@@ -153,6 +153,22 @@ function computeWaveformPeaks(pcm: Float32Array, buckets = 120): Float32Array {
   return peaks;
 }
 
+const VU_SEGMENTS = Array.from({ length: 24 }, (_, idx) => idx);
+
+function parseSettingsFrom(bpmStr: string, tsStr: string) {
+  const parsedBpm = bpmStr.trim() ? Number(bpmStr.trim()) : null;
+  const bpm =
+    parsedBpm !== null && Number.isFinite(parsedBpm) && parsedBpm >= 30 && parsedBpm <= 260
+      ? Math.round(parsedBpm)
+      : null;
+  const [numStr, denStr] = tsStr.split('/');
+  return {
+    bpm,
+    timeSigNum: Number(numStr) || 4,
+    timeSigDen: Number(denStr) || 4,
+  };
+}
+
 export default function TranscribePanel({
   publishableKey,
   onOpenStudio,
@@ -206,6 +222,32 @@ export default function TranscribePanel({
   const [fileDurationSec, setFileDurationSec] = useState<number | null>(null);
   const [wavePeaks, setWavePeaks] = useState<Float32Array | null>(null);
   const [dragging, setDragging] = useState(false);
+  const uploadDropRef = useRef<HTMLElement>(null);
+  const selectUploadFileRef = useRef<(f: File) => void>(() => {});
+  useEffect(() => {
+    if (mode !== 'upload') return;
+    const el = uploadDropRef.current;
+    if (!el) return;
+    const onDragOver = (e: DragEvent) => {
+      e.preventDefault();
+      setDragging(true);
+    };
+    const onDragLeave = () => setDragging(false);
+    const onDrop = (e: DragEvent) => {
+      e.preventDefault();
+      setDragging(false);
+      const f = e.dataTransfer?.files?.[0];
+      if (f) selectUploadFileRef.current(f);
+    };
+    el.addEventListener('dragover', onDragOver);
+    el.addEventListener('dragleave', onDragLeave);
+    el.addEventListener('drop', onDrop);
+    return () => {
+      el.removeEventListener('dragover', onDragOver);
+      el.removeEventListener('dragleave', onDragLeave);
+      el.removeEventListener('drop', onDrop);
+    };
+  }, [mode]);
   const [chunkProgress, setChunkProgress] = useState<{ completed: number; total: number } | null>(null);
 
   // Live mic / system audio state
@@ -455,20 +497,6 @@ export default function TranscribePanel({
     return () => cancelAnimationFrame(raf);
   }, [isPlaying, listenSource, activeSession, drawPreview, stopLocalPlayback]);
 
-  const parseSettingsFrom = (bpmStr: string, tsStr: string) => {
-    const parsedBpm = bpmStr.trim() ? Number(bpmStr.trim()) : null;
-    const bpm =
-      parsedBpm !== null && Number.isFinite(parsedBpm) && parsedBpm >= 30 && parsedBpm <= 260
-        ? Math.round(parsedBpm)
-        : null;
-    const [numStr, denStr] = tsStr.split('/');
-    return {
-      bpm,
-      timeSigNum: Number(numStr) || 4,
-      timeSigDen: Number(denStr) || 4,
-    };
-  };
-
   const engraveMidiToPages = useCallback(async (midiBytes: Uint8Array<ArrayBuffer>, title = '') => {
     const xml = convertMidiToMusicXml(midiBytes, {
       title,
@@ -580,6 +608,7 @@ export default function TranscribePanel({
     },
     [stopLocalPlayback],
   );
+  selectUploadFileRef.current = selectUploadFile;
 
   const resetPreview = () => {
     stopLocalPlayback(true);
@@ -1008,7 +1037,7 @@ export default function TranscribePanel({
   const auditionBar=useCallback((start:number,end:number,source:'synth'|'original')=>{
     setListenSource(source);
     void startPlaybackAt(start,source,end);
-  },[startPlaybackAt]);
+  },[setListenSource,startPlaybackAt]);
 
   const applyCorrection=useCallback(async (bytes:Uint8Array<ArrayBuffer>)=>{
     if(!activeSession||sheetRendering)return false;
@@ -1114,7 +1143,7 @@ export default function TranscribePanel({
       const parsed = parser.parseFromString(pageSvg, 'image/svg+xml');
       const root = parsed.documentElement;
       if (!root || root.localName !== 'svg' || parsed.querySelector('parsererror')) continue;
-      root.querySelectorAll('script, foreignObject').forEach((el) => el.remove());
+      root.querySelectorAll('script, foreignObject').forEach((el) => { el.remove(); });
       for (const el of [root, ...root.querySelectorAll('*')]) {
         for (const attr of Array.from(el.attributes)) {
           if (
@@ -1163,7 +1192,9 @@ export default function TranscribePanel({
         src={activeSession?.originalUrl ?? undefined}
         preload="auto"
         className="hidden"
-      />
+      >
+        <track kind="captions" />
+      </audio>
 
       {/* Editorial Studio Header */}
       <header className="tx-header work-title">
@@ -1274,20 +1305,10 @@ export default function TranscribePanel({
               </div>
 
               <TabsContent value="upload">
-                <div
+                <section
+                  ref={uploadDropRef}
                   className="tx-dropzone"
                   data-dragging={dragging}
-                  onDragOver={(e) => {
-                    e.preventDefault();
-                    setDragging(true);
-                  }}
-                  onDragLeave={() => setDragging(false)}
-                  onDrop={(e) => {
-                    e.preventDefault();
-                    setDragging(false);
-                    const f = e.dataTransfer.files?.[0];
-                    if (f) selectUploadFile(f);
-                  }}
                 >
                   {selectedFile ? (
                     <div className="flex w-full max-w-xl flex-col items-center gap-3">
@@ -1298,7 +1319,6 @@ export default function TranscribePanel({
                       {wavePeaks && (
                         <canvas
                           ref={waveCanvasRef}
-                          aria-hidden="true"
                           className="tx-wave-canvas"
                         />
                       )}
@@ -1344,7 +1364,7 @@ export default function TranscribePanel({
                       </Button>
                     )}
                   </div>
-                </div>
+                </section>
               </TabsContent>
 
               <TabsContent value="mic">
@@ -1363,7 +1383,7 @@ export default function TranscribePanel({
 
                   {/* 24-segment Studio VU Meter */}
                   <div className="tx-vu" aria-hidden="true">
-                    {Array.from({ length: 24 }, (_, idx) => (
+                    {VU_SEGMENTS.map((idx) => (
                       <i
                         key={idx}
                         data-lit={
@@ -1472,7 +1492,7 @@ export default function TranscribePanel({
                 </div>
 
                 {/* Instant A/B Comparison Switcher */}
-                <div className="tx-ab-seg seg seg-sm" role="group" aria-label={t('试听音源切换')}>
+                <fieldset className="tx-ab-seg seg seg-sm" aria-label={t('试听音源切换')}>
                   <button
                     type="button"
                     aria-pressed={listenSource === 'synth'}
@@ -1496,7 +1516,7 @@ export default function TranscribePanel({
                   >
                     {t('混合试听')}
                   </button>
-                </div>
+                </fieldset>
               </div>
 
               <div className="tx-playback-timeline">
@@ -1613,7 +1633,7 @@ export default function TranscribePanel({
               </div>
 
               <TabsContent value="sheet">
-                <div
+                <section
                   ref={sheetScrollRef}
                   aria-label={t('实时扒谱五线谱预览')}
                   data-empty={!activeSession && !busy && liveSheetPages.length === 0 ? 'true' : undefined}
@@ -1621,8 +1641,10 @@ export default function TranscribePanel({
                 >
                   {liveSheetPages.length > 0 ? (
                     <div className="flex flex-col gap-4">
-                      {liveSheetPages.map((svg, idx) => (
-                        <div key={idx} className="overflow-hidden rounded bg-white">
+                      {liveSheetPages
+                        .map((svg, idx) => ({ id: `tx-page-${idx + 1}`, svg }))
+                        .map(({ id, svg }) => (
+                        <div key={id} className="overflow-hidden rounded bg-white">
                           <LiveSvgPage svg={svg} />
                         </div>
                       ))}
@@ -1642,39 +1664,37 @@ export default function TranscribePanel({
                       )}
                     </div>
                   )}
-                </div>
+                </section>
               </TabsContent>
 
               <TabsContent value="roll">
                 <div className="overflow-hidden rounded-lg border border-border">
-                  <canvas
-                    ref={canvasRef}
-                    role={activeSession && !busy ? 'slider' : 'img'}
-                    tabIndex={activeSession && !busy ? 0 : undefined}
-                    aria-label={t('实时扒谱钢琴卷帘预览')}
-                    aria-valuemin={activeSession && !busy ? 0 : undefined}
-                    aria-valuemax={activeSession && !busy ? Math.max(0.1, activeSession.durationSec) : undefined}
-                    aria-valuenow={
-                      activeSession && !busy
-                        ? Math.max(0, Math.min(playheadSec, activeSession.durationSec))
-                        : undefined
-                    }
-                    aria-valuetext={
-                      activeSession && !busy
-                        ? `${fmtSec(Math.max(0, Math.min(playheadSec, activeSession.durationSec)))} / ${fmtSec(activeSession.durationSec)}`
-                        : undefined
-                    }
-                    className={`block h-[280px] w-full focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring ${
-                      activeSession && !busy ? 'cursor-pointer' : 'cursor-default'
-                    }`}
-                    onKeyDown={handleCanvasKeyDown}
-                    onClick={(e) => {
-                      if (!activeSession || busy) return;
-                      const rect = e.currentTarget.getBoundingClientRect();
-                      const ratio = Math.max(0, Math.min(1, (e.clientX - rect.left) / Math.max(1, rect.width)));
-                      handleSeek(ratio * activeSession.durationSec);
-                    }}
-                  />
+                  {activeSession && !busy ? (
+                    <canvas
+                      ref={canvasRef}
+                      role="slider"
+                      tabIndex={0}
+                      aria-label={t('实时扒谱钢琴卷帘预览')}
+                      aria-valuemin={0}
+                      aria-valuemax={Math.max(0.1, activeSession.durationSec)}
+                      aria-valuenow={Math.max(0, Math.min(playheadSec, activeSession.durationSec))}
+                      aria-valuetext={`${fmtSec(Math.max(0, Math.min(playheadSec, activeSession.durationSec)))} / ${fmtSec(activeSession.durationSec)}`}
+                      className="block h-[280px] w-full cursor-pointer focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring"
+                      onKeyDown={handleCanvasKeyDown}
+                      onClick={(e) => {
+                        const rect = e.currentTarget.getBoundingClientRect();
+                        const ratio = Math.max(0, Math.min(1, (e.clientX - rect.left) / Math.max(1, rect.width)));
+                        handleSeek(ratio * activeSession.durationSec);
+                      }}
+                    />
+                  ) : (
+                    <canvas
+                      ref={canvasRef}
+                      role="img"
+                      aria-label={t('实时扒谱钢琴卷帘预览')}
+                      className="block h-[280px] w-full cursor-default focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring"
+                    />
+                  )}
                 </div>
               </TabsContent>
             </Tabs>

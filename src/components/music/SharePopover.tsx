@@ -81,8 +81,9 @@ export function SharePopover({
             </Popover.Close>
           </div>
           {subtitle && <small>{subtitle}</small>}
-          <label>
+          <label htmlFor="shareIncludeTime">
             <Checkbox
+              id="shareIncludeTime"
               checked={includeTime}
               onChange={(next) => {
                 setIncludeTime(next);
@@ -92,8 +93,9 @@ export function SharePopover({
             <span>{t('从 {0} 开始', formatClock(at))}</span>
           </label>
           {keyOptionLabel && (
-            <label>
+            <label htmlFor="shareIncludeKey">
               <Checkbox
+                id="shareIncludeKey"
                 checked={includeKey}
                 onChange={(next) => {
                   setIncludeKey(next);

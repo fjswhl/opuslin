@@ -86,6 +86,11 @@ export function ModeControls({
   );
 
   useEffect(() => {
+    void original;
+    void to.semitones;
+    void mode;
+    void smart;
+    void disabled;
     setError(false);
     setPlaying(undefined);
     setProgress(null);
@@ -175,7 +180,7 @@ export function ModeControls({
         </strong>
         <span className="plate-play" data-active={active}>
           <span className="audition-disc" aria-hidden>
-            <svg className="audition-ring" viewBox="0 0 32 32">
+            <svg className="audition-ring" viewBox="0 0 32 32" aria-hidden="true">
               <circle className="ring-track" cx="16" cy="16" r="14" />
               {active && (
                 <circle
@@ -199,11 +204,11 @@ export function ModeControls({
 
   return (
     <div className="key-console">
-      <div className="key-stage" role="group" aria-label={t('从当前位置试听 10 秒')}>
+      <fieldset className="key-stage" aria-label={t('从当前位置试听 10 秒')}>
         {renderPlate('original')}
         <ArrowRight className="stage-arrow" aria-hidden />
         {renderPlate('arranged')}
-      </div>
+      </fieldset>
       {error && (
         <Alert variant="destructive" className="stage-error">
           <AlertCircle aria-hidden />
@@ -359,7 +364,7 @@ export function ModeControls({
             <ChevronDown aria-hidden />
           </Button>
           <div id="modePreferences" hidden={!expanded}>
-            <div className="mode-method" role="group" aria-label={t('改编方式')}>
+            <fieldset className="mode-method" aria-label={t('改编方式')}>
               {[false, true].map((v) => (
                 <Button
                   type="button"
@@ -374,7 +379,7 @@ export function ModeControls({
                   {methodName({ mode, smart: v })}
                 </Button>
               ))}
-            </div>
+            </fieldset>
             <p className="mode-hint">{hint}</p>
             {(preference || !original.importedScore?.musicXmlText) && <div className="mode-pref-divider" />}
             {preference}

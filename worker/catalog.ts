@@ -137,7 +137,7 @@ async function catalogFile(
 async function readCatalog(url: URL, env: CatalogEnv) {
   const path = url.pathname;
   if (path.startsWith('/presets/')) {
-    let file;
+    let file: string;
     try {
       file = decodeURIComponent(path.slice(9));
     } catch {

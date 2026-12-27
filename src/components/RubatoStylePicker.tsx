@@ -113,7 +113,7 @@ export function RubatoStylePicker({
         )}
       </div>
 
-      <div className="rubato-pills" role="group" aria-label={t('演奏气质')}>
+      <fieldset className="rubato-pills" aria-label={t('演奏气质')}>
         {FEATURED_RUBATO_STYLES.map((style) => (
           <Button
             key={style.key}
@@ -159,7 +159,7 @@ export function RubatoStylePicker({
             </SelectOption>
           ))}
         </Select>
-      </div>
+      </fieldset>
 
       <p className="rubato-hint">{t(active.hintKey)}</p>
 
