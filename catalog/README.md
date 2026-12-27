@@ -2,7 +2,7 @@
 
 Use the [piano work catalogue](works/README.md) to find works, movements and potential sources. Check editions and permissions against the [repertoire plan](REPERTOIRE.md). This guide covers storage, recovery and publication of playable scores.
 
-The production D1 database `pianora-catalog` (binding `CATALOG`) stores titles, composers, editions, display fields and original file paths. Scores, PDFs, MuseScore sources, provenance records and license files live under `pianora-assets/catalog/v1/` in R2 Standard. Account owners’ files use separate private storage.
+The production D1 database `pianora-catalog` (binding `CATALOG`) stores titles, composers, editions, display fields and original file paths. Scores, PDFs, MuseScore sources, provenance records and license files live under `pianora-assets/catalog/v1/` in R2 Standard. Collection entries marked `"storage": "r2"` are hosted externally in R2 and restored/verified by SHA-256 via `scripts/restore-collection.py` (keeping only edition notes and attribution READMEs under `catalog/editions/`). Account owners’ files use separate private storage.
 
 ## Read and update the library
 
@@ -159,15 +159,15 @@ For both batches, compare catalogue numbers, titles and note sequences with exis
 
 [beethoven-nc](collections/beethoven-nc.json) separately lists 54 Beethoven sonata movements, 50 from DCML and four from ASAP. These editions are for noncommercial use only under [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/). Retain the [sources, credits and changes](editions/beethoven-nc/README.md). The Chinese search queries are `贝多芬 DCML` and `贝多芬 ASAP`.
 
-[piano-completions](collections/piano-completions.json) contains 16 solo scores. Twelve Beethoven movements were split from existing complete scores and two were re-engraved from Durand prints. Schumann and Burgmüller each gained one score. See [individual licenses](editions/piano-completions/README.md) and [movement checks](../artifacts/repertoire/beethoven-sonatas/README.md).
+[piano-completions](collections/piano-completions.json) contains 16 solo scores. Twelve Beethoven movements were split from existing complete scores and two were re-engraved from Durand prints. Schumann and Burgmüller each gained one score. See [individual licenses](editions/piano-completions/README.md) and [movement checks](audit/beethoven-sonatas/README.md).
 
-[debussy-dcml](collections/debussy-dcml.json) lists 35 Debussy solo scores separately for noncommercial use under [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/). Retain the [individual sources, credits and changes](editions/debussy-dcml/README.md) when redistributing. Search Albums for `德彪西 DCML` (Debussy DCML) to find all eight albums containing these editions. Label each edition separately in albums with mixed sources. See the [82-piece inventory and verification](../artifacts/repertoire/debussy-dcml/README.md).
+[debussy-dcml](collections/debussy-dcml.json) lists 35 Debussy solo scores separately for noncommercial use under [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/). Retain the [individual sources, credits and changes](editions/debussy-dcml/README.md) when redistributing. Search Albums for `德彪西 DCML` (Debussy DCML) to find all eight albums containing these editions. Label each edition separately in albums with mixed sources. See the [82-piece inventory and verification](audit/debussy-dcml/README.md).
 
-[debussy-solo](collections/debussy-solo.json) covers *Préludes* Book I Nos. 7, 9 and 11, Book II Nos. 3, 8, 10 and 11, *Morceau de concours* and *Élégie*. All nine [MXL files](editions/debussy-solo) ship in the repository. The first eight use CC0 1.0. *Élégie* was checked against Louis Sauter’s edition and retains CC BY 3.0 attribution. See [sources, coverage and verification](../artifacts/repertoire/debussy-solo/README.md).
+[debussy-solo](collections/debussy-solo.json) covers *Préludes* Book I Nos. 7, 9 and 11, Book II Nos. 3, 8, 10 and 11, *Morceau de concours* and *Élégie*. All nine MXL files are hosted externally in R2 (`"storage": "r2"`). The first eight use CC0 1.0. *Élégie* was checked against Louis Sauter’s edition and retains CC BY 3.0 attribution. See [sources, coverage and verification](audit/debussy-solo/README.md).
 
-[chopin-solo](collections/chopin-solo.json) contains 33 MXL files, 12 converted from the Chopin Institute’s digital first editions and 21 transcribed from public-domain prints. The `packaged` field indicates reviewed scores stored in the repository under [editions](editions/chopin-solo). Restore checks each SHA-256. See the [first 20 reviews](../artifacts/repertoire/chopin-solo/README.md) and [final 13 visual transcriptions and complete set checks](../artifacts/repertoire/chopin-visual/README.md).
+[chopin-solo](collections/chopin-solo.json) contains 33 MXL files, 12 converted from the Chopin Institute’s digital first editions and 21 transcribed from public-domain prints. Entries marked `"storage": "r2"` are hosted externally in R2 and verified by SHA-256 during restore. See the [first 20 reviews](audit/chopin-solo/README.md) and [final 13 visual transcriptions and complete set checks](audit/chopin-visual/README.md).
 
-[chopin-posthumous](collections/chopin-posthumous.json) includes Chopin’s Nocturnes B. 49 and B. 108 and Waltz in A minor, B. 150. All three solo scores use Noctave’s original CC0 1.0 MXL files. The manifest lists sources, engraving details, licenses and checksums individually. See [editorial and playback checks](../artifacts/repertoire/chopin/README.md).
+[chopin-posthumous](collections/chopin-posthumous.json) includes Chopin’s Nocturnes B. 49 and B. 108 and Waltz in A minor, B. 150. All three solo scores use Noctave’s original CC0 1.0 MXL files. The manifest lists sources, engraving details, licenses and checksums individually. See [editorial and playback checks](audit/chopin/README.md).
 
 ## Plan for free-tier capacity
 

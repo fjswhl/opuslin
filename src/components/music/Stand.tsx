@@ -20,7 +20,12 @@ import {
 import { followTimeline } from '../../engine/followScore';
 import { LoadingStatus } from '../ui/loading-status';
 import { compactScore, watchScoreWidth } from '../../engine/sheetLayout';
-import type { AudioStreamState, MidiInputStatus, ScoreFollowSession } from '../../engine/scoreFollow/client';
+import type {
+  AudioStreamState,
+  MidiInputStatus,
+  ScoreFollowSession,
+  ScoreFollowSessionOptions,
+} from '../../engine/scoreFollow/client';
 import type {
   FollowEstimate,
   FollowInputSource,
@@ -35,7 +40,7 @@ import { isChineseLocale, t, useLocale } from '../../i18n';
 import { tf } from './standFollowCopy';
 import { Button } from '../ui/button';
 import { SystemImages } from '../FollowScorePanel';
-import { fitBook, openBook, positionKey, type Book, type StandRequest } from './standBook';
+import { fitBook, measureProgressX, openBook, positionKey, type Book, type StandRequest } from './standBook';
 import { useSpaceShortcut } from '../../lib/spaceShortcut';
 import { useReaderFullscreen } from './useReaderFullscreen';
 import './stand.css';
@@ -50,6 +55,15 @@ type Props = {
 };
 
 type FollowPhase = 'off' | 'starting' | 'active' | 'interrupted' | 'error';
+type FollowEstimateView = FollowEstimate & { barProgress?: number };
+type FollowSessionInitOptions = ScoreFollowSessionOptions & {
+  ornaments?: Book['ornaments'];
+  arpeggios?: Book['rawAnnotations'];
+  composer?: string;
+  performanceNotes?: Array<{ p: number; s: number; d: number; v?: number; scoreTime?: number }>;
+};
+
+const BAR_PROGRESS_STEP = 0.045;
 
 function useWakeLock() {
   useEffect(() => {
@@ -254,7 +268,7 @@ function Reader({ request, book, direct, close, listenFrom, fail, large, zoom }:
   // Real-time audio / MIDI automatic page-turning state
   const [followPhase, setFollowPhase] = useState<FollowPhase>('off');
   const [followError, setFollowError] = useState<string | null>(null);
-  const [followEst, setFollowEst] = useState<FollowEstimate | null>(null);
+  const [followEst, setFollowEst] = useState<FollowEstimateView | null>(null);
   const [followBackend, setFollowBackend] = useState<'dsp' | 'neural'>('dsp');
   const [followSettingsOpen, setFollowSettingsOpen] = useState(false);
   const followSettingsOpenRef = useRef(false);
@@ -270,6 +284,7 @@ function Reader({ request, book, direct, close, listenFrom, fail, large, zoom }:
   );
   const [midiInfo, setMidiInfo] = useState<MidiInputStatus | null>(null);
   const sessionRef = useRef<ScoreFollowSession | null>(null);
+  const followTimelineRef = useRef<ReturnType<typeof followTimeline> | null>(null);
   const pendingBackBarRef = useRef<{ measure: number; since: number } | null>(null);
   const followOn = followPhase === 'starting' || followPhase === 'active' || followPhase === 'interrupted';
 
@@ -349,6 +364,7 @@ function Reader({ request, book, direct, close, listenFrom, fail, large, zoom }:
   const stopFollow = useCallback(async () => {
     const sess = sessionRef.current;
     sessionRef.current = null;
+    followTimelineRef.current = null;
     pendingBackBarRef.current = null;
     setFollowPhase('off');
     setFollowEst(null);
@@ -363,6 +379,7 @@ function Reader({ request, book, direct, close, listenFrom, fail, large, zoom }:
     return () => {
       const sess = sessionRef.current;
       sessionRef.current = null;
+      followTimelineRef.current = null;
       if (sess) void sess.stop();
     };
   }, [book]);
@@ -391,12 +408,12 @@ function Reader({ request, book, direct, close, listenFrom, fail, large, zoom }:
     }
   }
 
-  function handleFollowDecision(est: FollowEstimate, decision: PageTurnDecision) {
+  function handleFollowDecision(est: FollowEstimateView, decision: PageTurnDecision) {
     setFollowEst(prev => {
       const showMeter = followSettingsOpenRef.current;
       // Barline anti-flicker hysteresis: forward moves, explicit repeats, and local practice retries
       // update immediately; a transient 1-bar backward wobble waits 150 ms before shifting display.
-      let displayEst = est;
+      let displayEst: FollowEstimateView = est;
       if (
         prev &&
         est.timelineIndex === prev.timelineIndex - 1 &&
@@ -412,6 +429,8 @@ function Reader({ request, book, direct, close, listenFrom, fail, large, zoom }:
             measureNumber: prev.measureNumber,
             rowIndex: prev.rowIndex,
             timelineIndex: prev.timelineIndex,
+            cueIndex: prev.cueIndex,
+            barProgress: prev.barProgress,
           };
         } else if (est.timeSec - pend.since < 0.15) {
           displayEst = {
@@ -419,6 +438,8 @@ function Reader({ request, book, direct, close, listenFrom, fail, large, zoom }:
             measureNumber: prev.measureNumber,
             rowIndex: prev.rowIndex,
             timelineIndex: prev.timelineIndex,
+            cueIndex: prev.cueIndex,
+            barProgress: prev.barProgress,
           };
         } else {
           pendingBackBarRef.current = null;
@@ -427,16 +448,36 @@ function Reader({ request, book, direct, close, listenFrom, fail, large, zoom }:
         pendingBackBarRef.current = null;
       }
 
-      if (
-        prev &&
-        prev.measureNumber === displayEst.measureNumber &&
-        prev.rowIndex === displayEst.rowIndex &&
-        prev.listeningActive === displayEst.listeningActive &&
-        (prev.confidence >= 0.25) === (displayEst.confidence >= 0.25) &&
-        Math.abs(prev.confidence - displayEst.confidence) < (showMeter ? 0.06 : 0.22) &&
-        (!showMeter || Math.abs(prev.level - displayEst.level) < 0.08)
-      ) {
-        return prev;
+      if (prev) {
+        const prevProg = Number.isFinite(prev.barProgress) ? prev.barProgress : undefined;
+        const nextProg = Number.isFinite(displayEst.barProgress) ? displayEst.barProgress : undefined;
+        const progressUnchanged =
+          prevProg !== undefined && nextProg !== undefined
+            ? Math.abs(nextProg - prevProg) < BAR_PROGRESS_STEP
+            : prevProg === nextProg && prev.cueIndex === displayEst.cueIndex;
+
+        const prevRawTuning = Number.isFinite(prev.tuningCents) ? prev.tuningCents : 0;
+        const nextRawTuning = Number.isFinite(displayEst.tuningCents) ? displayEst.tuningCents : 0;
+        const prevShowsTuning = Math.abs(prevRawTuning) >= 6;
+        const nextShowsTuning = Math.abs(nextRawTuning) >= 6;
+        const tuningUnchanged =
+          prevShowsTuning === nextShowsTuning &&
+          (!nextShowsTuning || Math.abs(Math.round(nextRawTuning) - Math.round(prevRawTuning)) < 2);
+
+        if (
+          prev.timelineIndex === displayEst.timelineIndex &&
+          prev.measureNumber === displayEst.measureNumber &&
+          prev.rowIndex === displayEst.rowIndex &&
+          prev.listeningActive === displayEst.listeningActive &&
+          (prev.confidence >= 0.22) === (displayEst.confidence >= 0.22) &&
+          (prev.confidence >= 0.25) === (displayEst.confidence >= 0.25) &&
+          Math.abs(prev.confidence - displayEst.confidence) < (showMeter ? 0.06 : 0.22) &&
+          progressUnchanged &&
+          tuningUnchanged &&
+          (!showMeter || Math.abs(prev.level - displayEst.level) < 0.08)
+        ) {
+          return prev;
+        }
       }
       return displayEst;
     });
@@ -460,10 +501,11 @@ function Reader({ request, book, direct, close, listenFrom, fail, large, zoom }:
       // so auto-turn can pre-load the next page 2-3s early without ever erasing the bars still being played.
       if (!half) split(true);
       const { ScoreFollowSession } = await import('../../engine/scoreFollow/client');
-      const tl = followTimeline(score, book.midi, [], book.midi.duration, false);
+      const tl = followTimeline(score, book.midi, [], book.midi.duration, true);
+      followTimelineRef.current = tl;
       const startBar = groups[preview ? second : first]?.first ?? marker.bar;
       const initialLayout = half ? layoutRef.current : { ...layoutRef.current, half: true };
-      const sess = new ScoreFollowSession({
+      const sessionOptions: FollowSessionInitOptions = {
         midi: book.midi,
         timeline: tl,
         layout: initialLayout,
@@ -471,6 +513,10 @@ function Reader({ request, book, direct, close, listenFrom, fail, large, zoom }:
         handMode: 'both',
         turnTiming: 'smart',
         startMeasure: startBar,
+        ornaments: book.ornaments.length ? book.ornaments : undefined,
+        arpeggios: book.rawAnnotations.length ? book.rawAnnotations : undefined,
+        composer: book.composer,
+        performanceNotes: book.notes.length ? book.notes : undefined,
         onUpdate: (est, decision) => {
           handleFollowDecision(est, decision);
         },
@@ -494,7 +540,8 @@ function Reader({ request, book, direct, close, listenFrom, fail, large, zoom }:
           setFollowError(msg);
           setFollowPhase('error');
         },
-      });
+      };
+      const sess = new ScoreFollowSession(sessionOptions);
       sessionRef.current = sess;
       await sess.start();
       if (sessionRef.current === sess) {
@@ -646,10 +693,22 @@ function Reader({ request, book, direct, close, listenFrom, fail, large, zoom }:
           const height = row.bottom - row.top + 1.4;
           const isFollowedRow = followPhase === 'active' && followEst !== null &&
             followEst.rowIndex === line.index && followEst.confidence >= 0.22;
+          const tlBar = isFollowedRow ? followTimelineRef.current?.[followEst!.timelineIndex]?.bar : undefined;
           const activeMeasure = isFollowedRow
-            ? measures.find(m => m.number === followEst!.measureNumber)
+            ? (tlBar && tlBar.row === line.index && measures.includes(tlBar)
+                ? tlBar
+                : measures.find(m => m.number === followEst!.measureNumber))
             : undefined;
           const highlightOpacity = followEst ? Math.max(0.24, Math.min(1, 0.20 + followEst.confidence * 0.85)) : 0;
+          const beatX = activeMeasure && followEst
+            ? measureProgressX(activeMeasure, followEst.barProgress, followEst.cueIndex)
+            : null;
+          const beatPct = beatX !== null
+            ? Math.max(0, Math.min(100, ((beatX - row.left + 3) / width) * 100))
+            : null;
+          const beatOpacity = followEst
+            ? Math.max(0.18, Math.min(0.85, (followEst.confidence - 0.16) * 1.05))
+            : 0;
 
           return <div className="stand-system" key={line.index} data-row={line.index}
             data-following={isFollowedRow ? 'true' : undefined}
@@ -662,6 +721,18 @@ function Reader({ request, book, direct, close, listenFrom, fail, large, zoom }:
                 transform: `translate3d(${(activeMeasure.left - row.left + 3) / width * 100}%, 0, 0) scaleX(${Math.max(0, (activeMeasure.right - activeMeasure.left) / width)})`,
                 opacity: highlightOpacity,
               }} />}
+            {activeMeasure && beatPct !== null && (
+              <span className="stand-follow-progress" aria-hidden="true">
+                <span
+                  className="stand-follow-beat"
+                  data-bar={activeMeasure.number}
+                  style={{
+                    transform: `translate3d(${beatPct.toFixed(3)}%, 0, 0)`,
+                    opacity: beatOpacity,
+                  }}
+                />
+              </span>
+            )}
             <svg viewBox={[row.left-3, row.top-.7, width, height].join(' ')}
               role="img" aria-label={t('第 {0} 行钢琴谱',line.index+1)}>
               <SystemImages row={row} page={book.pages[row.page]} pageBox={score.pages[row.page].box}
@@ -814,6 +885,7 @@ function Reader({ request, book, direct, close, listenFrom, fail, large, zoom }:
           midiSupported={midiSupported}
           systemAudioSupported={systemAudioSupported}
           followOn={followOn}
+          followPhase={followPhase}
           followSource={followSource}
           followEst={followEst}
           onSourceChange={(next) => {

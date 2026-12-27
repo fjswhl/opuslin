@@ -29,4 +29,4 @@ The 39 deterministic MusicXML (`.mxl`) editions in this directory were converted
 
 ## Verification
 
-- **Strict check report:** `artifacts/repertoire/haydn-scarlatti-humdrum-nc/checks-strict.jsonl` (`39/39` exit 0, `0` errors, `0` ornament issues, `39/39` unique `pitchHash`/`eventHash`, `0` collisions vs existing catalog hashes).
+- **Strict check report:** `catalog/audit/haydn-scarlatti-humdrum-nc/checks-strict.jsonl` (`39/39` exit 0, `0` errors, `0` ornament issues, `39/39` unique `pitchHash`/`eventHash`, `0` collisions vs existing catalog hashes).

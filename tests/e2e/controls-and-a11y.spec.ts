@@ -854,6 +854,97 @@ test.describe('Design system controls, localization & WCAG 2.2 accessibility', (
     expect(studioAudit.violations).toEqual([]);
   });
 
+  test('Makes overflowing .tx-sheet-viewport on /transcribe a keyboard-focusable named region with visible focus ring', async ({
+    page,
+    pageErrors,
+    viewport,
+  }) => {
+    void pageErrors;
+    test.skip(Boolean(viewport && viewport.width < 360), 'Covered on desktop and 390px viewports');
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+
+    await page.goto('/transcribe');
+    await expect(page.locator('main')).toBeVisible();
+
+    const sheetViewport = page.getByRole('region', { name: '实时扒谱五线谱预览' });
+    await expect(sheetViewport).toBeVisible();
+    await expect(sheetViewport).toHaveClass(/tx-sheet-viewport/);
+    await expect(sheetViewport).toHaveAttribute('tabindex', '0');
+
+    // Render overflowing multi-page score images inside .tx-sheet-viewport (matching LiveSvgPage structure)
+    await sheetViewport.evaluate((el) => {
+      el.removeAttribute('data-empty');
+      const svg = encodeURIComponent(
+        '<svg xmlns="http://www.w3.org/2000/svg" width="800" height="460" viewBox="0 0 800 460">' +
+          '<rect width="800" height="460" fill="#ffffff"/>' +
+          '<g stroke="#211f1c" stroke-width="1.5">' +
+          '<line x1="40" y1="80" x2="760" y2="80"/><line x1="40" y1="92" x2="760" y2="92"/>' +
+          '<line x1="40" y1="104" x2="760" y2="104"/><line x1="40" y1="116" x2="760" y2="116"/>' +
+          '<line x1="40" y1="128" x2="760" y2="128"/>' +
+          '</g></svg>',
+      );
+      const src = `data:image/svg+xml;charset=utf-8,${svg}`;
+      el.innerHTML = `<div class="flex flex-col gap-4">${[1, 2, 3]
+        .map(
+          (n) =>
+            `<div class="overflow-hidden rounded bg-white"><img src="${src}" alt="乐谱预览第 ${n} 页" style="display:block;width:100%;height:460px" /></div>`,
+        )
+        .join('')}</div>`;
+    });
+
+    // Confirm the viewport genuinely overflows vertically
+    const overflowMetrics = await sheetViewport.evaluate((el) => ({
+      scrollHeight: el.scrollHeight,
+      clientHeight: el.clientHeight,
+    }));
+    expect(overflowMetrics.scrollHeight).toBeGreaterThan(overflowMetrics.clientHeight);
+
+    // Tab from the sheet tab trigger to .tx-sheet-viewport and verify :focus-visible outline
+    const sheetTab = page.getByRole('tab', { name: /五线谱/ });
+    await sheetTab.focus();
+    let focusedOutline: {
+      matchesFocusVisible: boolean;
+      outlineStyle: string;
+      outlineWidth: string;
+      outlineOffset: string;
+    } | null = null;
+    for (let i = 0; i < 10; i++) {
+      await page.keyboard.press('Tab');
+      const isTarget = await sheetViewport.evaluate((el) => document.activeElement === el);
+      if (isTarget) {
+        focusedOutline = await sheetViewport.evaluate((el) => {
+          const s = getComputedStyle(el);
+          return {
+            matchesFocusVisible: el.matches(':focus-visible'),
+            outlineStyle: s.outlineStyle,
+            outlineWidth: s.outlineWidth,
+            outlineOffset: s.outlineOffset,
+          };
+        });
+        break;
+      }
+    }
+    expect(focusedOutline).not.toBeNull();
+    expect(focusedOutline?.matchesFocusVisible).toBe(true);
+    expect(focusedOutline?.outlineStyle).toBe('solid');
+    expect(focusedOutline?.outlineWidth).toBe('2px');
+    expect(focusedOutline?.outlineOffset).toBe('2px');
+
+    // Keyboard scrolling works on the focused scrollable region
+    const initialScrollTop = await sheetViewport.evaluate((el) => el.scrollTop);
+    await page.keyboard.press('PageDown');
+    await expect
+      .poll(() => sheetViewport.evaluate((el) => el.scrollTop))
+      .toBeGreaterThan(initialScrollTop);
+
+    // Zero scrollable-region-focusable and aria-prohibited-attr violations on overflowing preview
+    const a11yAudit = await new AxeBuilder({ page })
+      .withRules(['scrollable-region-focusable', 'aria-prohibited-attr'])
+      .analyze();
+    expect(a11yAudit.violations).toEqual([]);
+    await expectNoSeriousA11yViolations(page);
+  });
+
   test('Manages fullscreen enter and exit focus in StudioPanel on /studio', async ({
     page,
     pageErrors,

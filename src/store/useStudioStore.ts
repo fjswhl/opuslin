@@ -146,7 +146,10 @@ export interface StudioState {
   pianoStatus: DisplayText;
   pianoError: DisplayText;
   pianoProgress: PianoLoadProgress | null;
+  lastWorkingTimbreId: string;
+  failedTimbreId: string | null;
   hallError: DisplayText;
+  lastWorkingHallId: string;
   failedHallId: string | null;
 
   // Audio controls
@@ -245,7 +248,6 @@ export const useStudioStore = create<StudioState>((set, get) => {
     pianoPlayer.setReverbWet?.(initialPrefs.reverbWet);
     pianoPlayer.setResonanceAmount?.(initialPrefs.resonanceAmount);
   }
-  let lastWorkingHallId = initialPrefs.activeHallId;
   let timbreSwitchGen = 0;
   let hallSwitchGen = 0;
 
@@ -567,7 +569,10 @@ export const useStudioStore = create<StudioState>((set, get) => {
     pianoStatus: message("钢琴音色待加载"),
     pianoError: '',
     pianoProgress: null,
+    lastWorkingTimbreId: initialPrefs.activeTimbreId,
+    failedTimbreId: null,
     hallError: '',
+    lastWorkingHallId: initialPrefs.activeHallId,
     failedHallId: null,
 
     activeTimbreId: initialPrefs.activeTimbreId,
@@ -736,14 +741,16 @@ export const useStudioStore = create<StudioState>((set, get) => {
 
     switchTimbre: async (presetId, userInitiated = true) => {
       const gen = ++timbreSwitchGen;
+      const before = get();
+      const prevTimbreId = before.lastWorkingTimbreId;
+      const prevReady = before.pianoReady;
+      const prevTimbreDesc = before.timbreDesc;
       const wasPlaying = pianoPlayer.isPlaying;
       const curT = pianoPlayer.getCurrentTime();
       if (wasPlaying) pianoPlayer.pause();
-      if (userInitiated && isPersistableTimbreId(presetId)) {
-        saveAudioPrefs({ activeTimbreId: presetId });
-      }
       set({
         activeTimbreId: presetId,
+        failedTimbreId: null,
         pianoLoading: true,
         pianoReady: false,
         pianoError: '',
@@ -780,7 +787,17 @@ export const useStudioStore = create<StudioState>((set, get) => {
           },
         );
         if (gen !== timbreSwitchGen) return;
-        set({ timbreDesc: () => spec.desc, pianoError: '', pianoProgress: null });
+        if (userInitiated && isPersistableTimbreId(presetId)) {
+          saveAudioPrefs({ activeTimbreId: presetId });
+        }
+        set({
+          activeTimbreId: presetId,
+          lastWorkingTimbreId: presetId,
+          failedTimbreId: null,
+          timbreDesc: () => spec.desc,
+          pianoError: '',
+          pianoProgress: null,
+        });
         if (wasPlaying) {
           set({ isPlaying: true });
           void pianoPlayer.play(curT, () => set({ isPlaying: false }));
@@ -788,25 +805,39 @@ export const useStudioStore = create<StudioState>((set, get) => {
       } catch (e) {
         if (gen !== timbreSwitchGen) return;
         console.error(e);
-        set({
+        const rolledBack = prevReady && prevTimbreId !== presetId;
+        const rollbackMsg = message(
+          "无法加载「{0}」，已回退到「{1}」",
+          () => specShort(presetId),
+          () => specShort(prevTimbreId),
+        );
+        set((s) => ({
+          activeTimbreId: prevTimbreId,
+          failedTimbreId: presetId,
+          timbreDesc: rolledBack ? prevTimbreDesc : s.timbreDesc,
           pianoLoading: false,
-          pianoReady: false,
+          pianoReady: rolledBack,
           pianoProgress: null,
-          pianoError: errorText(e) || message("音色加载失败，请重试"),
-          pianoStatus: message("音色加载失败，请重试"),
-        });
+          pianoError: rolledBack ? rollbackMsg : (errorText(e) || message("音色加载失败，请重试")),
+          pianoStatus: rolledBack ? rollbackMsg : message("音色加载失败，请重试"),
+          stages: rolledBack
+            ? { ...s.stages, st5: { status: 'done', stat: () => specShort(prevTimbreId) } }
+            : s.stages,
+        }));
       }
     },
 
     retryTimbre: async () => {
       const st = get();
       if (st.pianoLoading) return;
-      const custom = st.customTimbres.find((c) => c.id === st.activeTimbreId);
+      const targetId = st.failedTimbreId ?? st.activeTimbreId;
+      const custom = st.customTimbres.find((c) => c.id === targetId);
       if (custom) {
         await st.importCustomSf2(custom.file);
         return;
       }
-      await st.switchTimbre(st.activeTimbreId, false);
+      const userInitiated = Boolean(st.failedTimbreId) && !(st.isMultiInstrument && targetId === GM_TIMBRE_ID);
+      await st.switchTimbre(targetId, userInitiated);
     },
 
     importCustomSf2: async (file) => {
@@ -832,6 +863,8 @@ export const useStudioStore = create<StudioState>((set, get) => {
         const id = `custom_${file.name}`;
         set((s) => ({
           activeTimbreId: id,
+          lastWorkingTimbreId: id,
+          failedTimbreId: null,
           pianoError: '',
           pianoProgress: null,
           timbreDesc: message("本地导入 SoundFont2 ({0}, {1} MB) · 琴弦共鸣 + 音乐厅卷积", file.name, (file.size / 1e6).toFixed(1)),
@@ -856,14 +889,18 @@ export const useStudioStore = create<StudioState>((set, get) => {
 
     switchHallIr: async (hallId) => {
       const gen = ++hallSwitchGen;
-      const prevHallId = lastWorkingHallId;
+      const prevHallId = get().lastWorkingHallId;
       const targetSpec = HALL_IR_PRESETS.find((h) => h.id === hallId) ?? HALL_IR_PRESETS[0];
       set({ activeHallId: hallId, hallError: '', failedHallId: null });
       try {
         const loaded = await pianoPlayer.loadHallIr(hallId);
         if (gen !== hallSwitchGen) return;
-        lastWorkingHallId = loaded.id;
-        set({ activeHallId: loaded.id, hallError: '', failedHallId: null });
+        set({
+          activeHallId: loaded.id,
+          lastWorkingHallId: loaded.id,
+          hallError: '',
+          failedHallId: null,
+        });
         saveAudioPrefs({ activeHallId: loaded.id });
       } catch (err) {
         if (gen !== hallSwitchGen) return;

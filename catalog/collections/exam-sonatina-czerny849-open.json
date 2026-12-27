@@ -18,7 +18,7 @@
       "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
       "sourceSha256": "b170cd0e4b4ae484619bff1bc4b1bce0dfcb5173270ab9694fe3760e28d87071",
       "changes": "Converted from TROMPA MEI to single-part grand-staff Piano MusicXML (MXL), preserving Urtext repeat barlines, slurs, ties, dynamics, expression markings and clef changes.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "TROMPA",
       "sourceUrls": [
         "https://github.com/trompamusic-encodings/Beethoven_WoOAnh5_BreitkopfHaertel",
@@ -45,7 +45,7 @@
       "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
       "sourceSha256": "af26ec475fbea78b2c4def60bb8b3d494f999b31f2a4e20dd7d64fcb402fea3e",
       "changes": "Converted from TROMPA MEI to single-part grand-staff Piano MusicXML (MXL), preserving Urtext repeat barlines, slurs, ties, dynamics, expression markings and clef changes.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "TROMPA",
       "sourceUrls": [
         "https://github.com/trompamusic-encodings/Beethoven_WoOAnh5_BreitkopfHaertel",
@@ -72,7 +72,7 @@
       "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
       "sourceSha256": "1cb937c3e89b799d37b1f30c6056b697ffbda214b5e101f0f5cc59cf059b96df",
       "changes": "Converted from TROMPA MEI to single-part grand-staff Piano MusicXML (MXL), preserving Urtext repeat barlines, slurs, ties, dynamics, expression markings and clef changes.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "TROMPA",
       "sourceUrls": [
         "https://github.com/trompamusic-encodings/Beethoven_WoOAnh5_BreitkopfHaertel",
@@ -99,7 +99,7 @@
       "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
       "sourceSha256": "f3cfdfa0d7f6896d190f4da61c1c459f147b751479d4fbec54103d35d37930a3",
       "changes": "Converted from TROMPA MEI to single-part grand-staff Piano MusicXML (MXL), preserving Urtext repeat barlines, slurs, ties, dynamics, expression markings and clef changes.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "TROMPA",
       "sourceUrls": [
         "https://github.com/trompamusic-encodings/Beethoven_WoOAnh5_BreitkopfHaertel",
@@ -126,7 +126,7 @@
       "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
       "sourceSha256": "874b6ea9f57a20bbb7b333fbfe31e65d361fe175c5d194915ac44864e3ba8e18",
       "changes": "Reconstructed grand-staff Piano MusicXML (MXL) from RANOTE CC BY 4.0 Verovio engraving and play.json, preserving printed barlines, repeats, beaming, tuplets, 8va, slurs, articulations and dynamics; verified note-for-note against RANOTE play.json.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "RANOTE",
       "sourceUrls": [
         "https://ranote.zzxxccvv.com/en/s/czerny-op849-001",
@@ -153,7 +153,7 @@
       "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
       "sourceSha256": "942561c8fec436de9b0af19ad4b2fdbd2bcad9a049bdfc3ae6ab059fc5f1eccd",
       "changes": "Reconstructed grand-staff Piano MusicXML (MXL) from RANOTE CC BY 4.0 Verovio engraving and play.json, preserving printed barlines, repeats, beaming, tuplets, 8va, slurs, articulations and dynamics; verified note-for-note against RANOTE play.json.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "RANOTE",
       "sourceUrls": [
         "https://ranote.zzxxccvv.com/en/s/czerny-op849-002",
@@ -180,7 +180,7 @@
       "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
       "sourceSha256": "8a716ac5349540bf3cdc2c2726c40d143bdd041dc43945f2280e9862cb4fb2c7",
       "changes": "Reconstructed grand-staff Piano MusicXML (MXL) from RANOTE CC BY 4.0 Verovio engraving and play.json, preserving printed barlines, repeats, beaming, tuplets, 8va, slurs, articulations and dynamics; verified note-for-note against RANOTE play.json.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "RANOTE",
       "sourceUrls": [
         "https://ranote.zzxxccvv.com/en/s/czerny-op849-003",
@@ -207,7 +207,7 @@
       "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
       "sourceSha256": "eebf6cbab57ee648755b6cc9980092ba779584b96b5c5a05e3df0f111f002725",
       "changes": "Reconstructed grand-staff Piano MusicXML (MXL) from RANOTE CC BY 4.0 Verovio engraving and play.json, preserving printed barlines, repeats, beaming, tuplets, 8va, slurs, articulations and dynamics; verified note-for-note against RANOTE play.json.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "RANOTE",
       "sourceUrls": [
         "https://ranote.zzxxccvv.com/en/s/czerny-op849-004",
@@ -234,7 +234,7 @@
       "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
       "sourceSha256": "944318fe0f524f3d5a3f0d04486523e4cf33c264e0ac14523a4b22a126dc6487",
       "changes": "Reconstructed grand-staff Piano MusicXML (MXL) from RANOTE CC BY 4.0 Verovio engraving and play.json, preserving printed barlines, repeats, beaming, tuplets, 8va, slurs, articulations and dynamics; verified note-for-note against RANOTE play.json.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "RANOTE",
       "sourceUrls": [
         "https://ranote.zzxxccvv.com/en/s/czerny-op849-005",
@@ -261,7 +261,7 @@
       "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
       "sourceSha256": "33e3de237208cba8816d4b9305af2a08dafe5fde5c9dc0427f2f2e67ee234236",
       "changes": "Reconstructed grand-staff Piano MusicXML (MXL) from RANOTE CC BY 4.0 Verovio engraving and play.json, preserving printed barlines, repeats, beaming, tuplets, 8va, slurs, articulations and dynamics; verified note-for-note against RANOTE play.json. Corrected stray volta/repeat barline on bar 7 to standard Edition Peters two-section repeats (bars 1–8 and 9–31).",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "RANOTE",
       "sourceUrls": [
         "https://ranote.zzxxccvv.com/en/s/czerny-op849-006",
@@ -288,7 +288,7 @@
       "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
       "sourceSha256": "a253a44be18598609d7efdcf9af3a2d6488f6ec3f868ae01c6ee0e31ea21fdd9",
       "changes": "Reconstructed grand-staff Piano MusicXML (MXL) from RANOTE CC BY 4.0 Verovio engraving and play.json, preserving printed barlines, repeats, beaming, tuplets, 8va, slurs, articulations and dynamics; verified note-for-note against RANOTE play.json.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "RANOTE",
       "sourceUrls": [
         "https://ranote.zzxxccvv.com/en/s/czerny-op849-007",
@@ -315,7 +315,7 @@
       "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
       "sourceSha256": "720f15c33c007bfd53e10102b6a0db04f43efef4ab3a93e5507a3f75043e6c89",
       "changes": "Reconstructed grand-staff Piano MusicXML (MXL) from RANOTE CC BY 4.0 Verovio engraving and play.json, preserving printed barlines, repeats, beaming, tuplets, 8va, slurs, articulations and dynamics; verified note-for-note against RANOTE play.json.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "RANOTE",
       "sourceUrls": [
         "https://ranote.zzxxccvv.com/en/s/czerny-op849-008",
@@ -342,7 +342,7 @@
       "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
       "sourceSha256": "3f62eb54c429a0b239176aa7432687227edb95dd1e94c6cc93220c7230a09e59",
       "changes": "Reconstructed grand-staff Piano MusicXML (MXL) from RANOTE CC BY 4.0 Verovio engraving and play.json, preserving printed barlines, repeats, beaming, tuplets, 8va, slurs, articulations and dynamics; verified note-for-note against RANOTE play.json.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "RANOTE",
       "sourceUrls": [
         "https://ranote.zzxxccvv.com/en/s/czerny-op849-009",
@@ -369,7 +369,7 @@
       "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
       "sourceSha256": "c13b8ac1ff264a07f3761d8e036febb7e4d9cc8aad6a9c2dd5ab695f0eb73d18",
       "changes": "Reconstructed grand-staff Piano MusicXML (MXL) from RANOTE CC BY 4.0 Verovio engraving and play.json, preserving printed barlines, repeats, beaming, tuplets, 8va, slurs, articulations and dynamics; verified note-for-note against RANOTE play.json.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "RANOTE",
       "sourceUrls": [
         "https://ranote.zzxxccvv.com/en/s/czerny-op849-010",
@@ -396,7 +396,7 @@
       "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
       "sourceSha256": "32521a5ecdf9da3291f73027e452b7b87e7344439b907d5543e9bf7f34d7a132",
       "changes": "Reconstructed grand-staff Piano MusicXML (MXL) from RANOTE CC BY 4.0 Verovio engraving and play.json, preserving printed barlines, repeats, beaming, tuplets, 8va, slurs, articulations and dynamics; verified note-for-note against RANOTE play.json.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "RANOTE",
       "sourceUrls": [
         "https://ranote.zzxxccvv.com/en/s/czerny-op849-011",
@@ -423,7 +423,7 @@
       "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
       "sourceSha256": "a148f316f94035bc364d825caa320b1f36b6b363eb6ccee5baf758a5bb683896",
       "changes": "Reconstructed grand-staff Piano MusicXML (MXL) from RANOTE CC BY 4.0 Verovio engraving and play.json, preserving printed barlines, repeats, beaming, tuplets, 8va, slurs, articulations and dynamics; verified note-for-note against RANOTE play.json.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "RANOTE",
       "sourceUrls": [
         "https://ranote.zzxxccvv.com/en/s/czerny-op849-012",
@@ -450,7 +450,7 @@
       "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
       "sourceSha256": "0894449fbac3a6d8790fd70c1f8c6267f5011405d1eef908cc9c0837215bcf31",
       "changes": "Reconstructed grand-staff Piano MusicXML (MXL) from RANOTE CC BY 4.0 Verovio engraving and play.json, preserving printed barlines, repeats, beaming, tuplets, 8va, slurs, articulations and dynamics; verified note-for-note against RANOTE play.json.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "RANOTE",
       "sourceUrls": [
         "https://ranote.zzxxccvv.com/en/s/czerny-op849-013",
@@ -477,7 +477,7 @@
       "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
       "sourceSha256": "b51ce1a9edf562ba138885e2cc9cba58cd8f1c6fdb6939e411becfb053577e00",
       "changes": "Reconstructed grand-staff Piano MusicXML (MXL) from RANOTE CC BY 4.0 Verovio engraving and play.json, preserving printed barlines, repeats, beaming, tuplets, 8va, slurs, articulations and dynamics; verified note-for-note against RANOTE play.json.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "RANOTE",
       "sourceUrls": [
         "https://ranote.zzxxccvv.com/en/s/czerny-op849-014",
@@ -504,7 +504,7 @@
       "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
       "sourceSha256": "5560ebbbde519a0b122fce4da5cbaeda733e8c2de643d702ccec58217b5ad452",
       "changes": "Reconstructed grand-staff Piano MusicXML (MXL) from RANOTE CC BY 4.0 Verovio engraving and play.json, preserving printed barlines, repeats, beaming, tuplets, 8va, slurs, articulations and dynamics; verified note-for-note against RANOTE play.json.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "RANOTE",
       "sourceUrls": [
         "https://ranote.zzxxccvv.com/en/s/czerny-op849-015",
@@ -531,7 +531,7 @@
       "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
       "sourceSha256": "8895e7e36b67e3e7fb24aa5f33505221c9bf950e804ba008bfb670427a5210cf",
       "changes": "Reconstructed grand-staff Piano MusicXML (MXL) from RANOTE CC BY 4.0 Verovio engraving and play.json, preserving printed barlines, repeats, beaming, tuplets, 8va, slurs, articulations and dynamics; verified note-for-note against RANOTE play.json.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "RANOTE",
       "sourceUrls": [
         "https://ranote.zzxxccvv.com/en/s/czerny-op849-016",
@@ -558,7 +558,7 @@
       "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
       "sourceSha256": "7f50a323bf80e7a69f614e0069288c521d16571cd4fab2fc68f799704b999d8f",
       "changes": "Reconstructed grand-staff Piano MusicXML (MXL) from RANOTE CC BY 4.0 Verovio engraving and play.json, preserving printed barlines, repeats, beaming, tuplets, 8va, slurs, articulations and dynamics; verified note-for-note against RANOTE play.json.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "RANOTE",
       "sourceUrls": [
         "https://ranote.zzxxccvv.com/en/s/czerny-op849-017",
@@ -585,7 +585,7 @@
       "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
       "sourceSha256": "139020f2434c1f1c01458d400137f17c584424a3d83218da90bf73aa1e5ba6a4",
       "changes": "Reconstructed grand-staff Piano MusicXML (MXL) from RANOTE CC BY 4.0 Verovio engraving and play.json, preserving printed barlines, repeats, beaming, tuplets, 8va, slurs, articulations and dynamics; verified note-for-note against RANOTE play.json.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "RANOTE",
       "sourceUrls": [
         "https://ranote.zzxxccvv.com/en/s/czerny-op849-018",
@@ -612,7 +612,7 @@
       "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
       "sourceSha256": "beca4be5972843d48b412908b49c73187ec9dfe5b4322aae2dcd014d5b999a9d",
       "changes": "Reconstructed grand-staff Piano MusicXML (MXL) from RANOTE CC BY 4.0 Verovio engraving and play.json, preserving printed barlines, repeats, beaming, tuplets, 8va, slurs, articulations and dynamics; verified note-for-note against RANOTE play.json.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "RANOTE",
       "sourceUrls": [
         "https://ranote.zzxxccvv.com/en/s/czerny-op849-019",
@@ -639,7 +639,7 @@
       "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
       "sourceSha256": "379acf8291852e136ccb480878cc6afb265263eebd88f4722c9dfb973bdbe219",
       "changes": "Reconstructed grand-staff Piano MusicXML (MXL) from RANOTE CC BY 4.0 Verovio engraving and play.json, preserving printed barlines, repeats, beaming, tuplets, 8va, slurs, articulations and dynamics; verified note-for-note against RANOTE play.json.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "RANOTE",
       "sourceUrls": [
         "https://ranote.zzxxccvv.com/en/s/czerny-op849-020",
@@ -666,7 +666,7 @@
       "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
       "sourceSha256": "310053c6a28a2ddd9bd4ad2f011190bf971055d7f286f4517ea116aa38e9ebe5",
       "changes": "Reconstructed grand-staff Piano MusicXML (MXL) from RANOTE CC BY 4.0 Verovio engraving and play.json, preserving printed barlines, repeats, beaming, tuplets, 8va, slurs, articulations and dynamics; verified note-for-note against RANOTE play.json.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "RANOTE",
       "sourceUrls": [
         "https://ranote.zzxxccvv.com/en/s/czerny-op849-021",
@@ -693,7 +693,7 @@
       "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
       "sourceSha256": "01c58d11cf9114eeaba3eb122ee567ba56514488ffb9d99bd9558cc8cfafdb3b",
       "changes": "Reconstructed grand-staff Piano MusicXML (MXL) from RANOTE CC BY 4.0 Verovio engraving and play.json, preserving printed barlines, repeats, beaming, tuplets, 8va, slurs, articulations and dynamics; verified note-for-note against RANOTE play.json.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "RANOTE",
       "sourceUrls": [
         "https://ranote.zzxxccvv.com/en/s/czerny-op849-022",
@@ -720,7 +720,7 @@
       "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
       "sourceSha256": "ed17ef9e34d0e61f3de9150ddf55f2ffa47917f2b57894b5a8adc84952ad617a",
       "changes": "Reconstructed grand-staff Piano MusicXML (MXL) from RANOTE CC BY 4.0 Verovio engraving and play.json, preserving printed barlines, repeats, beaming, tuplets, 8va, slurs, articulations and dynamics; verified note-for-note against RANOTE play.json.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "RANOTE",
       "sourceUrls": [
         "https://ranote.zzxxccvv.com/en/s/czerny-op849-023",
@@ -747,7 +747,7 @@
       "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
       "sourceSha256": "81bcc82d272bb4397e8cf9a2eb3e977b218be1e8c4eed6bf5f7070395e4f1745",
       "changes": "Reconstructed grand-staff Piano MusicXML (MXL) from RANOTE CC BY 4.0 Verovio engraving and play.json, preserving printed barlines, repeats, beaming, tuplets, 8va, slurs, articulations and dynamics; verified note-for-note against RANOTE play.json.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "RANOTE",
       "sourceUrls": [
         "https://ranote.zzxxccvv.com/en/s/czerny-op849-024",
@@ -774,7 +774,7 @@
       "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
       "sourceSha256": "ebb3081af5ea828c79034b9803e99875f104292388e8cbdce4a50033c0cef5b7",
       "changes": "Reconstructed grand-staff Piano MusicXML (MXL) from RANOTE CC BY 4.0 Verovio engraving and play.json, preserving printed barlines, repeats, beaming, tuplets, 8va, slurs, articulations and dynamics; verified note-for-note against RANOTE play.json. Corrected stray volta/repeat barline on bar 7 to standard Edition Peters two-section repeats (bars 1–4 and 5–27).",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "RANOTE",
       "sourceUrls": [
         "https://ranote.zzxxccvv.com/en/s/czerny-op849-025",
@@ -801,7 +801,7 @@
       "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
       "sourceSha256": "122db57e9ea85bfa6cd220a5e08453c3269c8cf21b2aaa4d0c74f3019fb16091",
       "changes": "Reconstructed grand-staff Piano MusicXML (MXL) from RANOTE CC BY 4.0 Verovio engraving and play.json, preserving printed barlines, repeats, beaming, tuplets, 8va, slurs, articulations and dynamics; verified note-for-note against RANOTE play.json.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "RANOTE",
       "sourceUrls": [
         "https://ranote.zzxxccvv.com/en/s/czerny-op849-026",
@@ -828,7 +828,7 @@
       "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
       "sourceSha256": "b93a648a129f21915db52c3fa6900fdc8c20fc8a6efc1e17b171c0bfaa8a3d2d",
       "changes": "Reconstructed grand-staff Piano MusicXML (MXL) from RANOTE CC BY 4.0 Verovio engraving and play.json, preserving printed barlines, repeats, beaming, tuplets, 8va, slurs, articulations and dynamics; verified note-for-note against RANOTE play.json.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "RANOTE",
       "sourceUrls": [
         "https://ranote.zzxxccvv.com/en/s/czerny-op849-027",
@@ -855,7 +855,7 @@
       "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
       "sourceSha256": "0bfdda311415b3c802ab52227f83efdceeb51a12f15cd9c579b1eb383fd923a8",
       "changes": "Reconstructed grand-staff Piano MusicXML (MXL) from RANOTE CC BY 4.0 Verovio engraving and play.json, preserving printed barlines, repeats, beaming, tuplets, 8va, slurs, articulations and dynamics; verified note-for-note against RANOTE play.json.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "RANOTE",
       "sourceUrls": [
         "https://ranote.zzxxccvv.com/en/s/czerny-op849-028",
@@ -882,7 +882,7 @@
       "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
       "sourceSha256": "69868bd951c804f0cfb79823da5ff73cfbe7a9b3d231d25479f87a462fe0eb91",
       "changes": "Reconstructed grand-staff Piano MusicXML (MXL) from RANOTE CC BY 4.0 Verovio engraving and play.json, preserving printed barlines, repeats, beaming, tuplets, 8va, slurs, articulations and dynamics; verified note-for-note against RANOTE play.json.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "RANOTE",
       "sourceUrls": [
         "https://ranote.zzxxccvv.com/en/s/czerny-op849-029",
@@ -909,7 +909,7 @@
       "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
       "sourceSha256": "99f94ad60b5481ed6d8328f8727f3d60c3c9242530b0e0b8dda29ff678a52cb8",
       "changes": "Reconstructed grand-staff Piano MusicXML (MXL) from RANOTE CC BY 4.0 Verovio engraving and play.json, preserving printed barlines, repeats, beaming, tuplets, 8va, slurs, articulations and dynamics; verified note-for-note against RANOTE play.json.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "RANOTE",
       "sourceUrls": [
         "https://ranote.zzxxccvv.com/en/s/czerny-op849-030",

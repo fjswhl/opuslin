@@ -2,8 +2,10 @@
 import argparse
 from collections import defaultdict
 import concurrent.futures
+import gzip
 import hashlib
 import json
+import os
 from pathlib import Path
 import subprocess
 import tarfile
@@ -15,6 +17,9 @@ parser = argparse.ArgumentParser()
 parser.add_argument('manifest', type=Path)
 parser.add_argument('directory', type=Path)
 parser.add_argument('--pdmx-archive', type=Path)
+parser.add_argument('--catalog-origin', default=os.environ.get('PIANORA_CATALOG_ORIGIN', 'https://opuslin.uk'))
+parser.add_argument('--r2-bucket', default=os.environ.get('PIANORA_R2_BUCKET', 'pianora-assets'))
+parser.add_argument('--no-local', action='store_true', help='Always fetch external R2 editions instead of reading local catalog/editions/')
 args = parser.parse_args()
 root = args.directory.resolve()
 root.mkdir(parents=True, exist_ok=True)
@@ -30,15 +35,49 @@ def save(row, data):
     path.write_bytes(data)
 
 
-def fetch(url, target):
-    subprocess.run(['curl', '-gfsSL', '--retry', '4', '--retry-all-errors',
-                    '--connect-timeout', '30', url, '-o', str(target)], check=True)
+def fetch(url, target, headers=None):
+    cmd = ['curl', '-gfsSL', '--retry', '4', '--retry-all-errors',
+           '--connect-timeout', '30']
+    for k, v in (headers or {}).items():
+        cmd.extend(['-H', f'{k}: {v}'])
+    cmd.extend([url, '-o', str(target)])
+    subprocess.run(cmd, check=True)
 
 
 def download(row):
-    with tempfile.NamedTemporaryFile() as file:
-        fetch(row['upstream'], file.name)
-        save(row, Path(file.name).read_bytes())
+    with tempfile.NamedTemporaryFile(delete=False) as file:
+        tmp_path = Path(file.name)
+    try:
+        fetch(row['upstream'], tmp_path)
+        save(row, tmp_path.read_bytes())
+    finally:
+        tmp_path.unlink(missing_ok=True)
+
+
+def download_r2_edition(row):
+    ext = Path(row['file']).suffix.lower().lstrip('.')
+    obj_name = f"{row['sha256']}.{ext}"
+    compressed = ext in ('ly', 'xml', 'musicxml', 'txt', 'md')
+    token = os.environ.get('CLOUDFLARE_API_TOKEN')
+    account_id = os.environ.get('CLOUDFLARE_ACCOUNT_ID')
+    with tempfile.NamedTemporaryFile(delete=False) as file:
+        tmp_path = Path(file.name)
+    try:
+        if token and account_id:
+            key = f"catalog/v1/{obj_name}{'.gz' if compressed else ''}"
+            url = f"https://api.cloudflare.com/client/v4/accounts/{account_id}/r2/buckets/{args.r2_bucket}/objects/{key}"
+            fetch(url, tmp_path, headers={'Authorization': f'Bearer {token}'})
+            data = tmp_path.read_bytes()
+            if compressed:
+                data = gzip.decompress(data)
+        else:
+            origin = args.catalog_origin.rstrip('/')
+            url = f"{origin}/api/catalog/files/{obj_name}"
+            fetch(url, tmp_path)
+            data = tmp_path.read_bytes()
+        save(row, data)
+    finally:
+        tmp_path.unlink(missing_ok=True)
 
 
 # Pin the upstream convert-ly tool as well as the original notes for editions
@@ -114,13 +153,19 @@ if members:
 
 archives = defaultdict(list)
 singles = []
+r2_editions = []
+editions_dir = (args.manifest.resolve().parent.parent / 'editions').resolve()
 for row in rows:
-    if row.get('packaged'):
-        editions = (args.manifest.resolve().parent.parent / 'editions').resolve()
-        source = (editions / row['file']).resolve()
-        if not source.is_relative_to(editions):
-            raise ValueError('Invalid packaged edition: ' + row['id'])
-        save(row, source.read_bytes())
+    if row.get('storage') == 'r2' or row.get('packaged'):
+        source = (editions_dir / row['file']).resolve()
+        if not args.no_local and source.is_relative_to(editions_dir) and source.is_file():
+            data = source.read_bytes()
+            if hashlib.sha256(data).hexdigest() != row['sha256'] and Path(row['file']).suffix.lower() in ('.ly', '.xml', '.musicxml'):
+                data = data.replace(b'\r\n', b'\n')
+            if hashlib.sha256(data).hexdigest() == row['sha256']:
+                save(row, data)
+                continue
+        r2_editions.append(row)
     elif 'sourceArchive' in row:
         archives[row['sourceArchive']].append(row)
     elif 'archiveMember' not in row:
@@ -129,4 +174,5 @@ with tempfile.TemporaryDirectory() as tmp, concurrent.futures.ThreadPoolExecutor
     converter = prepare_converter(Path(tmp)) if any('sourceSyntaxVersion' in row for row in rows) else None
     list(pool.map(source_edition, archives.items()))
     list(pool.map(download, singles))
+    list(pool.map(download_r2_edition, r2_editions))
 print('Verified', len(rows), 'score files')
