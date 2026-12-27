@@ -1,5 +1,6 @@
 import { fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
+import { HeaderMenu } from '@/components/records/HeaderMenu';
 import { RecordHeader } from '@/components/records/RecordHeader';
 import { searchHref, urlSearchQuery, type Page } from '@/navigation';
 
@@ -130,6 +131,58 @@ describe('RecordHeader search behavior', () => {
       const toggle = header!.querySelector<HTMLButtonElement>('button.search-toggle');
       expect(toggle, `route ${page} toggle`).not.toBeNull();
       expect(header!.querySelector('form.record-search'), `route ${page} form`).not.toBeNull();
+      unmount();
+    }
+  });
+
+  it('marks Tools active on studio, identify, and transcribe while keeping browse highlighted under Library', () => {
+    for (const toolPage of ['identify', 'transcribe', 'studio'] as const) {
+      const { unmount } = render(
+        <RecordHeader {...baseProps} page={toolPage} detail={false} />,
+      );
+      const toolsTrigger = document.querySelector('header.record-header .nav-tools-trigger');
+      const libraryLink = document.querySelector('header.record-header a.library-nav');
+      expect(toolsTrigger, `route ${toolPage} tools active`).toHaveAttribute('data-active', 'true');
+      expect(libraryLink, `route ${toolPage} library inactive`).not.toHaveAttribute('aria-current');
+      unmount();
+    }
+
+    const { unmount } = render(
+      <RecordHeader {...baseProps} page="browse" detail={false} />,
+    );
+    const toolsTrigger = document.querySelector('header.record-header .nav-tools-trigger');
+    const libraryLink = document.querySelector('header.record-header a.library-nav');
+    expect(toolsTrigger).not.toHaveAttribute('data-active');
+    expect(libraryLink).toHaveAttribute('aria-current', 'page');
+    unmount();
+  });
+
+  it('lists only audio and creation tools (Identify, Transcribe, Import score, Studio) in desktop and mobile menus', () => {
+    for (const kind of ['tools', 'more'] as const) {
+      const { unmount } = render(
+        <HeaderMenu
+          kind={kind}
+          open={true}
+          onOpenChange={vi.fn()}
+          page="studio"
+          hasAccount={false}
+          pipelineBusy={false}
+          importScore={vi.fn()}
+          trigger={<button type="button">Trigger</button>}
+        />,
+      );
+      const nav = document.querySelector('.record-menu nav');
+      expect(nav, `${kind} menu nav`).not.toBeNull();
+      const hrefs = [...nav!.querySelectorAll('a')].map((a) => a.getAttribute('href'));
+      expect(hrefs).toContain('/identify');
+      expect(hrefs).toContain('/transcribe');
+      expect(hrefs).toContain('/studio');
+      expect(hrefs).not.toContain('/browse/scores');
+      expect(hrefs).not.toContain('/composers');
+      expect(screen.getByRole('button', { name: '导入乐谱 (.ly / .mid / MusicXML)' })).toBeInTheDocument();
+      if (kind === 'tools') {
+        expect(nav!.querySelector('a[href="/studio"]')).toHaveAttribute('aria-current', 'page');
+      }
       unmount();
     }
   });

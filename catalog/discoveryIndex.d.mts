@@ -10,4 +10,5 @@ export interface IndexableScore {
 
 export function computeScoreFacets(score: IndexableScore): Array<[dimension: string, value: string]>;
 export function computeScoreSearchText(score: IndexableScore): string;
+export function computeScoreBigrams(searchText: string): string[];
 export function scoreIndexSql(score: IndexableScore): string[];
