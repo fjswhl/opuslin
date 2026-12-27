@@ -436,13 +436,13 @@ const accidentals: Record<string, number> = {
 // C. P. E. Bach, Versuch I:2.4 §§28–34. The preceding upper note prepares
 // the prallender Doppelschlag. The host then plays main, upper, main, lower, main.
 // Keep other stacks and explicit playback instructions available for review.
-export function isTrilledTurn(group: Element, composer: string) {
+export function isTrilledTurn(group: Element, composer: string, ornamentGroupCount?: number) {
   const signs = group.children;
   return signs.length === 2 &&
     signs[0].tagName === 'inverted-mordent' && signs[1].tagName === 'turn' &&
     !signs[0].attributes.length && !signs[1].attributes.length &&
     /^(?:c\.?\s*p\.?\s*e\.?\s*bach|carl philipp emanuel bach)$/i.test(composer) &&
-    group.closest('note')?.querySelectorAll('notations > ornaments').length === 1;
+    (ornamentGroupCount ?? group.closest('note')?.querySelectorAll('notations > ornaments').length) === 1;
 }
 
 export function readXmlOrnament(
@@ -453,9 +453,10 @@ export function readXmlOrnament(
   fifths: number,
   continuedTrill: boolean,
   measureAccidental: (step: string, octave: number) => number | undefined,
-  composer = ''
+  composer = '',
+  preScannedOrnamentGroups?: Element[],
 ): Ornament | undefined {
-  const ornamentGroups = Array.from(note.querySelectorAll('notations > ornaments'));
+  const ornamentGroups = preScannedOrnamentGroups ?? Array.from(note.querySelectorAll('notations > ornaments'));
   const ornaments = ornamentGroups[0] ?? null;
   const allChildren = ornamentGroups.flatMap((g) => Array.from(g.children));
   const symbol = allChildren.find((el) => Object.hasOwn(xmlKinds, el.tagName));
@@ -499,7 +500,7 @@ export function readXmlOrnament(
   }
   const upper = neighbor(1),
     lower = neighbor(-1);
-  if (ornaments && isTrilledTurn(ornaments, composer))
+  if (ornaments && isTrilledTurn(ornaments, composer, ornamentGroups.length))
     return { kind: 'turn', upper, lower, start: 'main', beats: 5 };
   const auxiliary = (side?: string | null) =>
     side === 'above' ? upper : side === 'below' ? lower : undefined;
