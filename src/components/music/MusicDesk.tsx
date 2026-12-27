@@ -18,10 +18,12 @@ import { Alert, AlertDescription } from '../ui/alert';
 import { Button } from '../ui/button';
 import { Select, SelectOption } from '../ui/select';
 import { FollowScorePanel } from '../FollowScorePanel';
+import { useHarmony } from '../HarmonyAnalysis';
 import { formatTakeModelLabel, getRubatoStyle } from '../../engine/performance/rubatoStyles';
 import { PieceHeading } from './PieceHeading';
 import { ScoreReaderShell } from './ScoreReaderShell';
 import type { useAlbumTracks } from './useAlbumTracks';
+import { useHarmonyPreferences } from './useHarmonyPreferences';
 
 export { PieceHeading };
 
@@ -53,6 +55,8 @@ export function MusicDesk({
   studio?: boolean;
 }) {
   const [panel, showPanel] = useState<Panel>(transpose?.startOpen ? 'key' : null);
+  const { showHarmony, degrees, toggleHarmony, toggleDegrees } = useHarmonyPreferences();
+  const harmony = useHarmony(showHarmony);
   const shift = transpose?.state.semitones ?? 0;
   const transposed = Boolean(transpose && changedKey(transpose.state));
   const name = transpose && (shift || transpose.state.arrangement) ? keyLabel(transpose.state) : '';
@@ -164,7 +168,20 @@ export function MusicDesk({
         notes={strikes}
         bookTitle={scoreTitle || title}
         bookKey={name ? <KeyName text={name} /> : undefined}
-        scorePanel={<FollowScorePanel onTimeline={receive} />}
+        harmony={{
+          enabled: showHarmony,
+          degrees,
+          onToggleHarmony: toggleHarmony,
+          onToggleDegrees: toggleDegrees,
+          data: harmony,
+        }}
+        scorePanel={
+          <FollowScorePanel
+            harmony={showHarmony ? harmony : undefined}
+            degrees={degrees}
+            onTimeline={receive}
+          />
+        }
         measureOffset={!studio}
         measureDeps={[!!count, !!queue, ready, loading]}
       />

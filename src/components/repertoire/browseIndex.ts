@@ -14,7 +14,7 @@ import {
 } from './albumIndex';
 
 export const genres: Record<string, MessageKey> = {
-  nocturne: '夜曲', sonata: '奏鸣曲', study: '练习曲', prelude: '前奏曲', waltz: '圆舞曲',
+  nocturne: '体裁：夜曲', sonata: '奏鸣曲', study: '练习曲', prelude: '前奏曲', waltz: '圆舞曲',
   variation: '变奏曲', suite: '组曲', impromptu: '即兴曲', mazurka: '玛祖卡', polonaise: '波兰舞曲',
   ballade: '叙事曲', fugue: '赋格与创意曲', fantasy: '幻想曲与即兴曲', dance: '舞曲',
   song: '流行歌曲', other: '其他体裁',
