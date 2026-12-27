@@ -83,8 +83,23 @@ export function attachLazySampleDeclick(bank: BasicSoundBank): void {
     if (!sample || typeof sample.getAudioData !== 'function' || lazyDeclickWrappedSamples.has(sample)) {
       continue;
     }
-    const origGetAudioData = sample.getAudioData;
     lazyDeclickWrappedSamples.add(sample);
+    const sampleWithInternal = sample as BasicSample & {
+      getPlayableAudio?: (this: BasicSample) => Float32Array | undefined;
+    };
+    if (typeof sampleWithInternal.getPlayableAudio === 'function') {
+      const origGetPlayableAudio = sampleWithInternal.getPlayableAudio;
+      sampleWithInternal.getPlayableAudio = function (this: BasicSample): Float32Array | undefined {
+        const wasDecoded = this.isDecoded;
+        const pcm = origGetPlayableAudio.call(this);
+        if (!wasDecoded && this.isDecoded && pcm) {
+          applySampleOnsetDeclick(pcm);
+        }
+        return pcm;
+      };
+      continue;
+    }
+    const origGetAudioData = sample.getAudioData;
     sample.getAudioData = function (this: BasicSample): Float32Array {
       const wasDecoded = this.isDecoded;
       const pcm = origGetAudioData.call(this);
