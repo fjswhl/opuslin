@@ -4,14 +4,11 @@
  */
 
 import { LiveInputWorkerBridge } from '../liveInputWorkerBridge';
-import { supportsSystemAudioFollow, type AudioStreamState } from '../scoreFollow/liveAudioStream';
-import { supportsWebMidi, type MidiInputStatus } from '../scoreFollow/midiInput';
+import type { AudioStreamState } from '../scoreFollow/liveAudioStream';
+import type { MidiInputStatus } from '../scoreFollow/midiInput';
 import ScoreIdentifyWorker from './scoreIdentify.worker?worker';
 import type { IdentifyWorkerOutMessage } from './scoreIdentify.worker';
 import type { IdentifyInputSource, IdentifySnapshot } from './types';
-
-export { supportsSystemAudioFollow, supportsWebMidi };
-export type { AudioStreamState, MidiInputStatus };
 
 export interface ScoreIdentifySessionOptions {
   source: IdentifyInputSource;

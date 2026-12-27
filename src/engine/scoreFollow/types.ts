@@ -7,7 +7,6 @@
  */
 
 export type HandPracticeMode = 'both' | 'rh' | 'lh';
-export type HighlightStyle = 'cue' | 'bar' | 'off';
 export type TurnTimingMode = 'early' | 'smart' | 'end';
 export type FollowInputSource = 'mic' | 'system' | 'midi';
 
@@ -142,12 +141,6 @@ export interface FollowEstimate {
   relocalized: boolean;
   /** Semantic classification of any non-linear jump on this step. */
   jumpKind?: FollowJumpKind;
-}
-
-export interface FollowConfig {
-  handMode: HandPracticeMode;
-  turnTiming: TurnTimingMode;
-  highlightStyle: HighlightStyle;
 }
 
 export interface StandLayoutSnapshot {
