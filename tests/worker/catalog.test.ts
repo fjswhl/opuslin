@@ -315,13 +315,13 @@ describe('worker/catalog & discovery (SQLite D1 + R2 integration)', () => {
     const env = { CATALOG: catalogDb, BIG_FILES: bigFiles };
     const ctx = createExecutionContext();
 
-    // 1. Seeded D1 list returns all 32 published playlists with live category counts and 5m edge cache
+    // 1. Seeded D1 list returns all 64 published playlists with live category counts and 5m edge cache
     const expectedTotal = CURATED_PLAYLISTS.length;
     const expectedFeatured = CURATED_PLAYLISTS.filter((p) => p.featured).length;
     const expectedMood = CURATED_PLAYLISTS.filter((p) => p.category === 'mood').length;
-    expect(expectedTotal).toBe(32);
+    expect(expectedTotal).toBe(64);
     expect(expectedFeatured).toBe(6);
-    expect(expectedMood).toBe(8);
+    expect(expectedMood).toBe(16);
 
     const listResp = await catalogApi(new Request('https://opuslin.uk/api/catalog/playlists'), env, ctx);
     expect(listResp.status).toBe(200);
@@ -338,15 +338,15 @@ describe('worker/catalog & discovery (SQLite D1 + R2 integration)', () => {
     expect(listBody.total).toBe(expectedTotal);
     expect(listBody.filteredTotal).toBe(expectedTotal);
     expect(listBody.items).toHaveLength(expectedTotal);
-    expect(listBody.uniqueTracks).toBeGreaterThanOrEqual(450);
+    expect(listBody.uniqueTracks).toBeGreaterThanOrEqual(950);
     expect(listBody.categories).toEqual([
-      { id: 'essentials', count: 8 },
-      { id: 'mood', count: 8 },
-      { id: 'style', count: 9 },
-      { id: 'learning', count: 7 },
+      { id: 'essentials', count: 16 },
+      { id: 'mood', count: 16 },
+      { id: 'style', count: 17 },
+      { id: 'learning', count: 15 },
     ]);
 
-    // 2. Featured filter returns 6 featured items while preserving total=32
+    // 2. Featured filter returns 6 featured items while preserving total=64
     const featuredResp = await catalogApi(
       new Request('https://opuslin.uk/api/catalog/playlists?featured=1'),
       env,

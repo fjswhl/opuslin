@@ -13,6 +13,14 @@ import { licenses } from './scripts/licenses.mjs';
 import { earlyHints } from './scripts/early-hints.ts';
 import { isAppRoute } from './src/appRoutes.ts';
 import {
+  EDITORIAL_ID_PATTERN,
+  isValidEditorialGenre,
+  isValidEditorialSetKind,
+  querySeedGuidesList,
+  querySeedSetDetail,
+  querySeedSetsList,
+} from './worker/editorial.ts';
+import {
   isValidPlaylistCategory,
   PLAYLIST_ID_PATTERN,
   querySeedPlaylistDetail,
@@ -47,9 +55,9 @@ function spaRoutes() {
   };
 }
 
-// Local preview/dev middleware mirroring worker/catalog.ts /api/catalog/playlists*
+// Local preview/dev middleware mirroring worker/catalog.ts /api/catalog/{playlists,sets,guides}*
 // so `vite preview` and Playwright E2E exercise the real HTTP contract without bundling
-// playlists.json into the browser build. Production traffic is served from Cloudflare D1.
+// playlists.json/sets.json/guides.json into the browser build. Production traffic is served from Cloudflare D1.
 function previewPlaylistsApi() {
   type Req = { method?: string; url?: string };
   type Res = {
@@ -60,10 +68,14 @@ function previewPlaylistsApi() {
   const handler = (req: Req, res: Res, next: () => void) => {
     if (!req.url) return next();
     const parsed = new URL(req.url, 'http://localhost');
-    if (
-      parsed.pathname !== '/api/catalog/playlists' &&
-      !parsed.pathname.startsWith('/api/catalog/playlists/')
-    ) {
+    const isPlaylists =
+      parsed.pathname === '/api/catalog/playlists' ||
+      parsed.pathname.startsWith('/api/catalog/playlists/');
+    const isSets =
+      parsed.pathname === '/api/catalog/sets' ||
+      parsed.pathname.startsWith('/api/catalog/sets/');
+    const isGuides = parsed.pathname === '/api/catalog/guides';
+    if (!isPlaylists && !isSets && !isGuides) {
       return next();
     }
     const method = (req.method || 'GET').toUpperCase();
@@ -111,19 +123,110 @@ function previewPlaylistsApi() {
       return;
     }
 
-    const id = parsed.pathname.slice('/api/catalog/playlists/'.length);
-    if (!PLAYLIST_ID_PATTERN.test(id)) {
-      res.statusCode = 404;
-      res.end('Not found');
+    if (parsed.pathname.startsWith('/api/catalog/playlists/')) {
+      const id = parsed.pathname.slice('/api/catalog/playlists/'.length);
+      if (!PLAYLIST_ID_PATTERN.test(id)) {
+        res.statusCode = 404;
+        res.end('Not found');
+        return;
+      }
+      const detail = querySeedPlaylistDetail(id);
+      if (!detail) {
+        res.statusCode = 404;
+        res.end('Not found');
+        return;
+      }
+      sendJson(200, detail);
       return;
     }
-    const detail = querySeedPlaylistDetail(id);
-    if (!detail) {
-      res.statusCode = 404;
-      res.end('Not found');
+
+    if (parsed.pathname === '/api/catalog/sets') {
+      const featuredParam = parsed.searchParams.get('featured');
+      if (featuredParam !== null && featuredParam !== '1' && featuredParam !== '0') {
+        res.statusCode = 400;
+        res.end('Invalid catalog query');
+        return;
+      }
+      const genre = parsed.searchParams.get('genre');
+      if (genre !== null && !isValidEditorialGenre(genre)) {
+        res.statusCode = 400;
+        res.end('Invalid catalog query');
+        return;
+      }
+      const kind = parsed.searchParams.get('kind');
+      if (kind !== null && !isValidEditorialSetKind(kind)) {
+        res.statusCode = 400;
+        res.end('Invalid catalog query');
+        return;
+      }
+      const composer = parsed.searchParams.get('composer')?.trim() ?? null;
+      if (composer !== null && (!composer || composer.length > 160)) {
+        res.statusCode = 400;
+        res.end('Invalid catalog query');
+        return;
+      }
+      const q = parsed.searchParams.get('q')?.trim() ?? '';
+      if (q.length > 100) {
+        res.statusCode = 400;
+        res.end('Invalid catalog query');
+        return;
+      }
+      sendJson(
+        200,
+        querySeedSetsList({
+          featured: featuredParam === '1',
+          genre: genre ?? undefined,
+          kind: kind ?? undefined,
+          composer: composer ?? undefined,
+          q: q || undefined,
+        }),
+      );
       return;
     }
-    sendJson(200, detail);
+
+    if (parsed.pathname.startsWith('/api/catalog/sets/')) {
+      const id = parsed.pathname.slice('/api/catalog/sets/'.length);
+      if (!EDITORIAL_ID_PATTERN.test(id)) {
+        res.statusCode = 404;
+        res.end('Not found');
+        return;
+      }
+      const detail = querySeedSetDetail(id);
+      if (!detail) {
+        res.statusCode = 404;
+        res.end('Not found');
+        return;
+      }
+      sendJson(200, detail);
+      return;
+    }
+
+    const featuredParam = parsed.searchParams.get('featured');
+    if (featuredParam !== null && featuredParam !== '1' && featuredParam !== '0') {
+      res.statusCode = 400;
+      res.end('Invalid catalog query');
+      return;
+    }
+    const composer = parsed.searchParams.get('composer')?.trim() ?? null;
+    if (composer !== null && (!composer || composer.length > 160)) {
+      res.statusCode = 400;
+      res.end('Invalid catalog query');
+      return;
+    }
+    const q = parsed.searchParams.get('q')?.trim() ?? '';
+    if (q.length > 100) {
+      res.statusCode = 400;
+      res.end('Invalid catalog query');
+      return;
+    }
+    sendJson(
+      200,
+      querySeedGuidesList({
+        featured: featuredParam === '1',
+        composer: composer ?? undefined,
+        q: q || undefined,
+      }),
+    );
   };
   return {
     name: 'opuslin-preview-playlists-api',
