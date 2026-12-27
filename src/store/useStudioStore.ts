@@ -1,7 +1,12 @@
 import { startTransition } from 'react';
 import { defaultArpeggioMs, renderPerformance, restorePerformance } from '../engine/performance/render';
 import type { SheetLoader } from '../engine/sheetLayout';
-import { measureGrid, staffByMidi } from '../engine/scoreStructure';
+import { beatGrid, measureGrid, resolveCountInPlan, staffByMidi } from '../engine/scoreStructure';
+import {
+  clampMetronomeVolume,
+  type CountInBars,
+  type MetronomeMode,
+} from '../engine/metronome';
 import { ornamentAttacks, playOrnaments, type ScoreOrnament } from '../engine/ornaments';
 import {
   defaultModel,
@@ -160,6 +165,12 @@ export interface StudioState {
   activeHallId: string;
   reverbWet: number;
   resonanceAmount: number;
+  metronomeEnabled: boolean;
+  metronomeMode: MetronomeMode;
+  metronomeVolume: number;
+  countInBars: CountInBars;
+  countingIn: boolean;
+  countInBeat: { beatInBar: number; beatsPerBar: number; index: number; total: number } | null;
   isPlaying: boolean;
   exportingWav: boolean;
 
@@ -217,6 +228,11 @@ export interface StudioState {
   retryHallIr: () => Promise<void>;
   setReverbWet: (v: number) => void;
   setResonanceAmount: (v: number) => void;
+  setMetronomeEnabled: (enabled: boolean) => void;
+  setMetronomeMode: (mode: MetronomeMode) => void;
+  setMetronomeVolume: (volume: number) => void;
+  setCountInBars: (bars: CountInBars) => void;
+  cancelCountIn: () => void;
 
   runFullPipeline: () => Promise<void>;
   patchActivePerformance: (performance: Performance, readyNotes?: number) => void;
@@ -225,7 +241,7 @@ export interface StudioState {
   getActiveTrackData: () => { notes: SimpleNote[]; duration: number; pedals?: Pedal[] };
 
   togglePlay: () => void;
-  playFrom: (sec: number) => void;
+  playFrom: (sec: number, opts?: { skipCountIn?: boolean }) => void;
   stopPlayback: () => void;
   seekTo: (sec: number) => void;
   downloadMidi: () => void;
@@ -248,9 +264,66 @@ export const useStudioStore = create<StudioState>((set, get) => {
     pianoPlayer.activeHallId = initialPrefs.activeHallId;
     pianoPlayer.setReverbWet?.(initialPrefs.reverbWet);
     pianoPlayer.setResonanceAmount?.(initialPrefs.resonanceAmount);
+    pianoPlayer.setMetronomeSettings?.({
+      enabled: initialPrefs.metronomeEnabled,
+      mode: initialPrefs.metronomeMode,
+      volume: initialPrefs.metronomeVolume,
+    });
   }
   let timbreSwitchGen = 0;
   let hallSwitchGen = 0;
+  let countInGen = 0;
+
+  const computeActiveBeatGrid = (st: StudioState) => {
+    if (!st.scoreMidi) return [];
+    const tr = st.getActiveTrackData();
+    const take = st.takes.find((t) => t.id === st.activeTakeId);
+    const clockNotes =
+      st.activeTrack === 'score'
+        ? []
+        : (take?.scoreClock ?? tr.notes);
+    return beatGrid(st.scoreMidi, clockNotes, tr.duration);
+  };
+
+  const cancelActiveCountIn = () => {
+    countInGen++;
+    pianoPlayer.cancelCountIn?.();
+    if (get().countingIn || get().countInBeat) {
+      set({ countingIn: false, countInBeat: null });
+    }
+  };
+
+  const startPlaybackAt = (targetSec: number, skipCountIn = false) => {
+    const st = get();
+    if (!pianoPlayer.ready) return;
+    cancelActiveCountIn();
+    const beats = computeActiveBeatGrid(st);
+    pianoPlayer.setBeatGrid?.(beats);
+
+    if ((st.countInBars === 1 || st.countInBars === 2) && !skipCountIn) {
+      const myGen = ++countInGen;
+      const fallbackBpm = st.scoreMidi?.header.tempos[0]?.bpm || 120;
+      const plan = resolveCountInPlan(beats, targetSec, st.countInBars, fallbackBpm);
+      set({
+        isPlaying: true,
+        countingIn: true,
+        countInBeat: { beatInBar: 0, beatsPerBar: plan.beatsPerBar, index: 1, total: plan.totalBeats },
+      });
+      void pianoPlayer.startCountIn(plan, st.metronomeVolume).then((completed) => {
+        if (myGen !== countInGen) return;
+        set({ countingIn: false, countInBeat: null });
+        if (!completed || !pianoPlayer.ready) {
+          set({ isPlaying: false });
+          return;
+        }
+        void pianoPlayer.play(targetSec, () => set({ isPlaying: false }));
+      });
+      return;
+    }
+
+    set({ isPlaying: true, countingIn: false, countInBeat: null });
+    void pianoPlayer.play(targetSec, () => set({ isPlaying: false }));
+  };
 
   const neuralOrnamentTakes = new Set<string>();
   const renderTakeWithTracking = (
@@ -663,6 +736,12 @@ export const useStudioStore = create<StudioState>((set, get) => {
     activeHallId: initialPrefs.activeHallId,
     reverbWet: initialPrefs.reverbWet,
     resonanceAmount: initialPrefs.resonanceAmount,
+    metronomeEnabled: initialPrefs.metronomeEnabled,
+    metronomeMode: initialPrefs.metronomeMode,
+    metronomeVolume: initialPrefs.metronomeVolume,
+    countInBars: initialPrefs.countInBars,
+    countingIn: false,
+    countInBeat: null,
     isPlaying: false,
     exportingWav: false,
 
@@ -1015,6 +1094,38 @@ export const useStudioStore = create<StudioState>((set, get) => {
       saveAudioPrefs({ resonanceAmount: clamped });
     },
 
+    setMetronomeEnabled: (enabled) => {
+      set({ metronomeEnabled: enabled });
+      pianoPlayer.setMetronomeSettings?.({ enabled });
+      saveAudioPrefs({ metronomeEnabled: enabled });
+    },
+
+    setMetronomeMode: (mode) => {
+      set({ metronomeMode: mode });
+      pianoPlayer.setMetronomeSettings?.({ mode });
+      saveAudioPrefs({ metronomeMode: mode });
+    },
+
+    setMetronomeVolume: (volume) => {
+      const clamped = clampMetronomeVolume(volume);
+      set({ metronomeVolume: clamped });
+      pianoPlayer.setMetronomeSettings?.({ volume: clamped });
+      saveAudioPrefs({ metronomeVolume: clamped });
+    },
+
+    setCountInBars: (bars) => {
+      set({ countInBars: bars });
+      saveAudioPrefs({ countInBars: bars });
+    },
+
+    cancelCountIn: () => {
+      const wasCountingIn = get().countingIn;
+      cancelActiveCountIn();
+      if (wasCountingIn && !pianoPlayer.isPlaying) {
+        set({ isPlaying: false });
+      }
+    },
+
     getActiveTrackData: () => {
       const st = get();
       const tk = st.takes.find((t) => t.id === st.activeTakeId) ?? st.takes[0];
@@ -1033,6 +1144,7 @@ export const useStudioStore = create<StudioState>((set, get) => {
 
     selectTrack: (track, fromSec) => {
       const st = get();
+      cancelActiveCountIn();
       const wasPlaying = pianoPlayer.isPlaying;
       let curT = fromSec ?? pianoPlayer.getCurrentTime();
       const take = st.takes.find(t => t.id === st.activeTakeId);
@@ -1334,28 +1446,37 @@ export const useStudioStore = create<StudioState>((set, get) => {
     togglePlay: () => {
       const st = get();
       if (!pianoPlayer.ready) return;
+      if (st.countingIn) {
+        cancelActiveCountIn();
+        set({ isPlaying: false });
+        return;
+      }
       if (pianoPlayer.isPlaying || st.isPlaying) {
         if (pianoPlayer.isPlaying) pianoPlayer.pause(); else pianoPlayer.stop();
         set({ isPlaying: false });
       } else {
-        set({ isPlaying: true });
         const at = pianoPlayer.getCurrentTime();
-        void pianoPlayer.play(at === 0 ? listeningStart(st) : at, () => set({ isPlaying: false }));
+        startPlaybackAt(at === 0 ? listeningStart(st) : at, false);
       }
     },
 
-    playFrom: (sec) => {
+    playFrom: (sec, opts) => {
       if (!pianoPlayer.ready) return;
-      set({ isPlaying: true });
-      void pianoPlayer.play(sec === 0 ? listeningStart(get()) : sec, () => set({ isPlaying: false }));
+      const target = sec === 0 ? listeningStart(get()) : sec;
+      startPlaybackAt(target, Boolean(opts?.skipCountIn));
     },
 
     stopPlayback: () => {
+      cancelActiveCountIn();
       pianoPlayer.stop(true);
       set({ isPlaying: false });
     },
 
     seekTo: (sec) => {
+      if (get().countingIn) {
+        cancelActiveCountIn();
+        set({ isPlaying: false });
+      }
       pianoPlayer.seek(sec);
     },
 
@@ -1415,4 +1536,40 @@ function specShort(id: string): string {
 
 useStudioStore.subscribe((state, previous) => {
   if (state.busy !== previous.busy) useScoreStore.setState({ pipelineBusy: state.busy });
+  if (
+    state.scoreMidi !== previous.scoreMidi ||
+    state.activeTrack !== previous.activeTrack ||
+    state.activeTakeId !== previous.activeTakeId ||
+    state.takes !== previous.takes ||
+    state.scoreNotes !== previous.scoreNotes
+  ) {
+    if (!state.scoreMidi) {
+      pianoPlayer.setBeatGrid?.([]);
+    } else {
+      const tr = state.getActiveTrackData();
+      const take = state.takes.find((t) => t.id === state.activeTakeId);
+      const clockNotes =
+        state.activeTrack === 'score'
+          ? []
+          : (take?.scoreClock ?? tr.notes);
+      pianoPlayer.setBeatGrid?.(beatGrid(state.scoreMidi, clockNotes, tr.duration));
+    }
+  }
+});
+
+pianoPlayer?.subscribeMetronomePulse?.((pulse) => {
+  const st = useStudioStore.getState();
+  if (!st.countingIn) return;
+  if (pulse && pulse.isCountIn) {
+    useStudioStore.setState({
+      countInBeat: {
+        beatInBar: pulse.beatInBar,
+        beatsPerBar: pulse.beatsPerBar,
+        index: pulse.countInIndex ?? 1,
+        total: pulse.countInTotal ?? pulse.beatsPerBar,
+      },
+    });
+  } else if (!pulse && st.countInBeat) {
+    useStudioStore.setState({ countInBeat: null });
+  }
 });

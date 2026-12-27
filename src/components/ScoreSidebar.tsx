@@ -230,7 +230,7 @@ export function ScoreSidebar({
         scoreId: isPublicScoreId(selectedPresetId) ? selectedPresetId : undefined,
       });
       if (source.playbackMode === 'repeat-one') {
-        studio.playFrom(0);
+        studio.playFrom(0, { skipCountIn: true });
         return;
       }
       tracks?.advance();
@@ -247,8 +247,9 @@ export function ScoreSidebar({
       source.startAtMeasure === undefined
         ? 0
         : pianoPlayer.getCurrentTime();
-    useScoreStore.setState({ playOnReady: false, ...CLEAR_START });
-    useStudioStore.getState().playFrom(start);
+    const skipCountIn = source.skipCountInOnReady;
+    useScoreStore.setState({ playOnReady: false, skipCountInOnReady: false, ...CLEAR_START });
+    useStudioStore.getState().playFrom(start, { skipCountIn });
   }, [ready, pianoReady, selectedPresetId]);
   useEffect(() => {
     let canceled = false;
@@ -353,7 +354,7 @@ export function ScoreSidebar({
           install(current, choice, false, before.takes[0]?.virtuoso?.style);
           setKeyError(false);
           store().selectTrack(before.activeTrack, time);
-          if (before.isPlaying) store().playFrom(time);
+          if (before.isPlaying) store().playFrom(time, { skipCountIn: true });
         }
         function applyStyle(nextEdition: Edition, nextStyleId: RubatoStyleId) {
           const before = store();
@@ -380,7 +381,7 @@ export function ScoreSidebar({
             : curScoreTime;
           const clamped = Math.max(0, Math.min(nextPerfTime, nextTake.restoredDuration));
           store().selectTrack('final_restored', clamped);
-          if (wasPlaying) store().playFrom(clamped);
+          if (wasPlaying) store().playFrom(clamped, { skipCountIn: true });
         }
         function openInstalled(initialEd: Edition, choice: KeyChoice) {
           const sel = useScoreStore.getState();

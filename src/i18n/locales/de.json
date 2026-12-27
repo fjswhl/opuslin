@@ -1717,5 +1717,19 @@
   "本地草稿": "Gespeicherte Entwürfe",
   "清空草稿": "Entwürfe löschen",
   "在演奏室试听 · 第 {0} 小节": "Im Studio öffnen · Takt {0}",
-  "演奏室 · 第 {0} 小节": "Studio · Takt {0}"
+  "演奏室 · 第 {0} 小节": "Studio · Takt {0}",
+  "节拍器": "Metronom",
+  "节拍器设置": "Metronom- & Einzähleinstellungen",
+  "开启节拍器": "Metronom einschalten",
+  "关闭节拍器": "Metronom ausschalten",
+  "节拍模式": "Klickmuster",
+  "每拍": "Jeder Schlag",
+  "仅重拍": "Nur Eins",
+  "预备拍": "Einzählen",
+  "无预备拍": "Aus",
+  "1 小节": "1 Takt",
+  "2 小节": "2 Takte",
+  "节拍器音量": "Metronomlautstärke",
+  "预备拍 {0}/{1}": "Einzählen {0}/{1}",
+  "取消预备拍": "Einzählen abbrechen"
 }

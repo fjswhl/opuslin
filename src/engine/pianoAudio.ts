@@ -15,6 +15,13 @@ import { releaseUrl, soundfonts } from './assetRelease';
 import type { AssetProgress } from './assetPacks';
 import type { SimpleNote } from './arpeggio';
 import { notesToMidiBytes } from './takeMidi';
+import type { BeatPoint, CountInPlan } from './scoreStructure';
+import {
+  CountInRunner,
+  ScoreMetronomeScheduler,
+  type MetronomePulse,
+  type MetronomeSettings,
+} from './metronome';
 
 // AudioWorklet requests are absent from Resource Timing. On a direct first
 // visit, also pass the requested module through the worker once it takes over.
@@ -325,6 +332,10 @@ export class StudioGrandPianoPlayer {
   private calibTimers: number[] = [];
   private idleSuspendTimer: number | null = null;
   private clockListeners = new Set<() => void>();
+  private pulseListeners = new Set<(pulse: MetronomePulse | null) => void>();
+  private readonly metronome = new ScoreMetronomeScheduler((pulse) => this.notifyPulse(pulse));
+  private readonly countIn = new CountInRunner((pulse) => this.notifyPulse(pulse));
+  private metroTimer: number | null = null;
 
   // Retain just the active bank for offline WAV export. Released instruments
   // can be reconstructed from the verified, compressed parts on disk.
@@ -377,6 +388,68 @@ export class StudioGrandPianoPlayer {
         listener();
       } catch { /* ignore subscriber errors */ }
     }
+  }
+
+  subscribeMetronomePulse(listener: (pulse: MetronomePulse | null) => void): () => void {
+    this.pulseListeners.add(listener);
+    return () => {
+      this.pulseListeners.delete(listener);
+    };
+  }
+
+  private notifyPulse(pulse: MetronomePulse | null) {
+    for (const listener of this.pulseListeners) {
+      try {
+        listener(pulse);
+      } catch { /* ignore subscriber errors */ }
+    }
+  }
+
+  setBeatGrid(beats: BeatPoint[]) {
+    const curSec = this.isPlaying ? this.getCurrentTime() : undefined;
+    this.metronome.setBeats(beats, curSec);
+    if (this.isPlaying) this.pumpMetronome();
+  }
+
+  setMetronomeSettings(patch: Partial<MetronomeSettings>) {
+    const curSec = this.isPlaying ? this.getCurrentTime() : undefined;
+    this.metronome.setSettings(patch, curSec);
+    if (this.isPlaying && this.metronome.getSettings().enabled) {
+      this.pumpMetronome();
+    }
+  }
+
+  async startCountIn(plan: CountInPlan, volume?: number): Promise<boolean> {
+    this.clearIdleSuspend();
+    const ctx = this.audioContext();
+    const vol = volume ?? this.metronome.getSettings().volume;
+    return this.countIn.start(ctx, plan, vol);
+  }
+
+  cancelCountIn() {
+    this.countIn.cancel();
+  }
+
+  private startMetroTimer() {
+    this.stopMetroTimer();
+    this.metroTimer = window.setInterval(() => this.pumpMetronome(), 50);
+  }
+
+  private stopMetroTimer() {
+    if (this.metroTimer !== null) {
+      window.clearInterval(this.metroTimer);
+      this.metroTimer = null;
+    }
+  }
+
+  private pumpMetronome() {
+    if (!this.isPlaying || !this.ctx) return;
+    if (this.activeEngine === 'sf2') {
+      if (!this.streamClockReady) return;
+      this.metronome.scheduleAhead(this.ctx, this.genAnchorAudioTime, this.genAnchorSongSec);
+      return;
+    }
+    this.metronome.scheduleAhead(this.ctx, this.startAudioSec, this.offsetSec);
   }
 
   private estimateSpeakerOriginMs(
@@ -815,6 +888,11 @@ export class StudioGrandPianoPlayer {
     if (justStarted) {
       this.streamClockReady = true;
       finishStart('score');
+      this.metronome.resetToSongTime(this.genAnchorSongSec);
+      this.pumpMetronome();
+    } else if (hadUnderrun) {
+      this.metronome.resetToSongTime(this.getCurrentTime());
+      this.pumpMetronome();
     }
     const originChanged = this.updateOriginFromClock(ctx, this.genAnchorAudioTime, this.genAnchorSongSec, hadUnderrun);
     if (justStarted) {
@@ -1133,6 +1211,8 @@ export class StudioGrandPianoPlayer {
       this.lastScheduledSec = warp!(this.lastScheduledSec);
       if (this.ctx) this.startAudioSec = this.ctx.currentTime;
       this.cachedOriginMs = performance.now() - warpedSec * 1000;
+      this.metronome.resetToSongTime(warpedSec);
+      if (this.isPlaying) this.pumpMetronome();
       this.notifyClock();
     } else if (silentBeforeSec !== undefined) {
       this.notifyClock();
@@ -1203,11 +1283,13 @@ export class StudioGrandPianoPlayer {
   }
 
   seek(sec: number) {
+    this.countIn.cancel();
     const wasPlaying = this.isPlaying;
     this.offsetSec = Math.max(0, Math.min(sec, this.duration));
     if (wasPlaying) {
       this.streamClockReady = false;
       this.cachedOriginMs = null;
+      this.metronome.cancelScheduled();
     }
     this.notifyClock();
     if (wasPlaying) void this.play(this.offsetSec, this.onEnd);
@@ -1222,6 +1304,8 @@ export class StudioGrandPianoPlayer {
     this.genScheduledSongEnd = 0;
     this.genEndedScheduled = false;
     this.genEndAudioTime = 0;
+    this.stopMetroTimer();
+    this.metronome.stop();
 
     if (this.segPumpTimer !== null) {
       window.clearInterval(this.segPumpTimer);
@@ -1275,6 +1359,7 @@ export class StudioGrandPianoPlayer {
 
   stop(resetZero = false) {
     this.playRequest++;
+    this.countIn.cancel();
     this.isPlaying = false;
     if (this.timer !== null) {
       window.clearInterval(this.timer);
@@ -1345,6 +1430,7 @@ export class StudioGrandPianoPlayer {
       });
 
       this.segPumpTimer = window.setInterval(() => this.pumpMoreSegments(), 500);
+      this.startMetroTimer();
       this.notifyClock();
       return;
     }
@@ -1375,6 +1461,9 @@ export class StudioGrandPianoPlayer {
     this.originSpeakerCalibrated = false;
     this.updateOriginFromClock(ctx, this.startAudioSec, this.offsetSec);
     this.isPlaying = true;
+    this.metronome.resetToSongTime(this.offsetSec);
+    this.startMetroTimer();
+    this.pumpMetronome();
     this.notifyClock();
 
     const LOOKAHEAD = 0.65;

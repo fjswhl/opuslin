@@ -1717,5 +1717,19 @@
   "本地草稿": "Brouillons enregistrés",
   "清空草稿": "Effacer les brouillons",
   "在演奏室试听 · 第 {0} 小节": "Ouvrir au studio · Mesure {0}",
-  "演奏室 · 第 {0} 小节": "Studio · Mesure {0}"
+  "演奏室 · 第 {0} 小节": "Studio · Mesure {0}",
+  "节拍器": "Métronome",
+  "节拍器设置": "Réglages du métronome et du décompte",
+  "开启节拍器": "Activer le métronome",
+  "关闭节拍器": "Désactiver le métronome",
+  "节拍模式": "Motif de clic",
+  "每拍": "Chaque temps",
+  "仅重拍": "Temps fort seul",
+  "预备拍": "Décompte",
+  "无预备拍": "Désactivé",
+  "1 小节": "1 mesure",
+  "2 小节": "2 mesures",
+  "节拍器音量": "Volume du métronome",
+  "预备拍 {0}/{1}": "Décompte {0}/{1}",
+  "取消预备拍": "Annuler le décompte"
 }

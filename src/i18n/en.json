@@ -1717,5 +1717,19 @@
   "本地草稿": "Saved drafts",
   "清空草稿": "Clear drafts",
   "在演奏室试听 · 第 {0} 小节": "Open in Studio · Bar {0}",
-  "演奏室 · 第 {0} 小节": "Studio · Bar {0}"
+  "演奏室 · 第 {0} 小节": "Studio · Bar {0}",
+  "节拍器": "Metronome",
+  "节拍器设置": "Metronome & count-in settings",
+  "开启节拍器": "Enable metronome",
+  "关闭节拍器": "Disable metronome",
+  "节拍模式": "Click pattern",
+  "每拍": "Every beat",
+  "仅重拍": "Downbeat only",
+  "预备拍": "Count-in",
+  "无预备拍": "Off",
+  "1 小节": "1 bar",
+  "2 小节": "2 bars",
+  "节拍器音量": "Metronome volume",
+  "预备拍 {0}/{1}": "Count-in {0}/{1}",
+  "取消预备拍": "Cancel count-in"
 }

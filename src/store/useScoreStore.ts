@@ -89,6 +89,7 @@ export interface AlbumPlayback {
 
 export interface PlaybackHandoff {
   play?: boolean;
+  skipCountIn?: boolean;
   albumPlayback?: AlbumPlayback;
   startAtScoreTime?: number;
   startAtMeasure?: number;
@@ -116,6 +117,7 @@ interface ScoreState {
   error: DisplayText;
   pipelineBusy: boolean;
   playOnReady: boolean;
+  skipCountInOnReady: boolean;
   startAtScoreTime?: number;
   startAtMeasure?: number;
   startAtPlaybackTime?: number;
@@ -146,6 +148,7 @@ export const useScoreStore = create<ScoreState>((set, get) => ({
   error: '',
   pipelineBusy: false,
   playOnReady: false,
+  skipCountInOnReady: false,
   playbackMode: readPlaybackMode(),
   stageView: 'score',
 
@@ -168,7 +171,7 @@ export const useScoreStore = create<ScoreState>((set, get) => ({
   async importFile(file, requestedShift) {
     const request = ++revision;
     if (currentPage() === 'editor') replaceUrl('/editor');
-    set({ transposition: undefined, requestedShift, openTranspose: false, loading: true, error: '', playOnReady: false, albumPlayback: undefined, ...CLEAR_START });
+    set({ transposition: undefined, requestedShift, openTranspose: false, loading: true, error: '', playOnReady: false, skipCountInOnReady: false, albumPlayback: undefined, ...CLEAR_START });
     try {
       if (isDirectScoreFile(file.name)) {
         const parsed = await parseDirectScoreFile(file);
@@ -231,6 +234,7 @@ export const useScoreStore = create<ScoreState>((set, get) => ({
       loading: true,
       error: '',
       playOnReady: Boolean(h.play),
+      skipCountInOnReady: Boolean(h.skipCountIn),
       albumPlayback: h.albumPlayback,
       startAtScoreTime: h.startAtScoreTime,
       startAtMeasure: h.startAtMeasure,

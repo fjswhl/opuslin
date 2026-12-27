@@ -5,6 +5,29 @@ import { scoreToPerformanceTime } from './performanceClock';
 type Hand = 'left' | 'right';
 export type MeasureTime = { start: number; end: number; scoreStart: number; scoreEnd: number };
 export type MeasureTickSpan = { startTick: number; endTick: number };
+export interface BeatPoint {
+  /** Performed timestamp in seconds (warped via scoreToPerformanceTime). */
+  time: number;
+  /** Written score timestamp in seconds. */
+  scoreTime: number;
+  /** 1-based bar number. */
+  bar: number;
+  /** 0-based beat index within the bar (0 = downbeat). */
+  beatInBar: number;
+  /** Number of beats in the active bar's time signature. */
+  beatsPerBar: number;
+  /** Local performed beat duration in seconds. */
+  beatDuration: number;
+  /** True when beatInBar === 0. */
+  isDownbeat: boolean;
+}
+export interface CountInPlan {
+  beatsPerBar: number;
+  beatDuration: number;
+  bars: 1 | 2;
+  totalBeats: number;
+  startBar: number;
+}
 // MusicXML can encode two staves in one track. Preserve that information
 // separately, without changing a track's exported notes or instrument.
 export const staffByMidi = new WeakMap<Midi, Map<string, number>>();
@@ -66,6 +89,109 @@ export function measureGrid(
   }
   if (bars.length) bars[bars.length - 1] = { ...bars[bars.length - 1], end: duration };
   return bars;
+}
+
+/**
+ * Generate a score-aligned beat grid from MIDI header time signatures, warped onto
+ * performed timestamps via scoreToPerformanceTime. Falls back cleanly to a 4/4 grid
+ * at the MIDI header default tempo (or 120 BPM) when explicit events are absent.
+ */
+export function beatGrid(
+  midi: Midi,
+  notes: Pick<SimpleNote, 'scoreTime' | 's'>[],
+  duration: number,
+): BeatPoint[] {
+  if (!midi?.header) return [];
+  const { header } = midi;
+  const ppq = Math.max(1, header.ppq || 480);
+  const signatures = header.timeSignatures;
+  const time = scoreToPerformanceTime(notes);
+  const beats: BeatPoint[] = [];
+
+  const durationTicksFromSec = duration > 0 ? Math.ceil(header.secondsToTicks(duration)) : 0;
+  const endTick = Math.max(1, midi.durationTicks || 0, durationTicksFromSec);
+  const defaultBpm = header.tempos[0]?.bpm && header.tempos[0].bpm > 0 ? header.tempos[0].bpm : 120;
+  const fallbackBeatDur = 60 / defaultBpm;
+
+  let tick = 0;
+  let sig = 0;
+  for (let barIndex = 0; barIndex < 100000 && tick < endTick; barIndex++) {
+    while (sig + 1 < signatures.length && signatures[sig + 1].ticks <= tick) sig++;
+    const [rawNum, rawDen] = signatures[sig]?.timeSignature ?? [4, 4];
+    const num = Math.max(1, Math.round(rawNum || 4));
+    const den = Math.max(1, Math.round(rawDen || 4));
+    const unit = Math.max(1, (ppq * 4) / den);
+    const barEndTick = Math.min(tick + unit * num, signatures[sig + 1]?.ticks ?? Infinity);
+    if (barEndTick <= tick) break;
+
+    const barNumber = barIndex + 1;
+    const beatsInThisBar = Math.max(1, Math.ceil((barEndTick - tick - 1e-6) / unit));
+    for (let beatInBar = 0; beatInBar < beatsInThisBar; beatInBar++) {
+      const beatTick = tick + beatInBar * unit;
+      if (beatTick >= barEndTick || beatTick >= endTick) break;
+      const nextBeatTick = Math.min(beatTick + unit, barEndTick);
+      const scoreStart = header.ticksToSeconds(beatTick);
+      const scoreEnd = header.ticksToSeconds(nextBeatTick);
+      const perfStart = time(scoreStart);
+      const perfEnd = time(scoreEnd);
+      const perfDelta = perfEnd - perfStart;
+      const scoreDelta = scoreEnd - scoreStart;
+      const beatDuration = Math.max(
+        0.05,
+        perfDelta > 1e-4 ? perfDelta : scoreDelta > 1e-4 ? scoreDelta : fallbackBeatDur,
+      );
+      beats.push({
+        time: Math.max(0, perfStart),
+        scoreTime: Math.max(0, scoreStart),
+        bar: barNumber,
+        beatInBar,
+        beatsPerBar: num,
+        beatDuration,
+        isDownbeat: beatInBar === 0,
+      });
+    }
+    tick = barEndTick;
+  }
+
+  return beats;
+}
+
+/**
+ * Compute a 1-bar or 2-bar count-in plan matching the active measure's time signature
+ * and local tempo at `startSec`.
+ */
+export function resolveCountInPlan(
+  beats: readonly BeatPoint[],
+  startSec: number,
+  bars: 1 | 2,
+  fallbackBpm = 120,
+): CountInPlan {
+  const safeFallbackDur = Math.max(0.15, Math.min(2.5, 60 / Math.max(30, Math.min(240, fallbackBpm || 120))));
+  if (!beats.length) {
+    return {
+      beatsPerBar: 4,
+      beatDuration: safeFallbackDur,
+      bars,
+      totalBeats: 4 * bars,
+      startBar: 1,
+    };
+  }
+  const target = Math.max(0, startSec);
+  let idx = 0;
+  for (let i = 0; i < beats.length; i++) {
+    if (beats[i].time <= target + 0.02) idx = i;
+    else break;
+  }
+  const anchor = beats[idx];
+  const beatsPerBar = Math.max(1, anchor.beatsPerBar || 4);
+  const beatDuration = Math.max(0.15, Math.min(2.5, anchor.beatDuration || safeFallbackDur));
+  return {
+    beatsPerBar,
+    beatDuration,
+    bars,
+    totalBeats: beatsPerBar * bars,
+    startBar: anchor.bar,
+  };
 }
 
 export function resolveMeasureStartTime(

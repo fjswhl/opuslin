@@ -5,6 +5,7 @@
  */
 
 import { LinearResampler, LiveAudioCapture, supportsSystemAudio, type LiveAudioSource } from '../liveAudioCapture';
+import { SteadyMetronomeScheduler } from '../metronome';
 
 const DEFAULT_TARGET_SR = 16000;
 const DEFAULT_CHUNK_SECONDS = 5;
@@ -30,9 +31,8 @@ export interface MicCaptureOptions {
 export class LiveMicCapture {
   private readonly capture: LiveAudioCapture;
   private readonly resampler: LinearResampler;
+  private readonly metronome = new SteadyMetronomeScheduler();
   private wakeLock: WakeLockSentinel | null = null;
-  private metroTimer = 0;
-  private metroBeat = 0;
   private readonly targetSr: number;
   private readonly chunkSamples: number;
   private pending: Float32Array;
@@ -73,33 +73,9 @@ export class LiveMicCapture {
       }
     } catch { /* ignore wake lock denial */ }
 
-    if (source === 'mic' && this.opts.metronomeEnabled && this.opts.bpm) {
-      this.startMetronome(this.opts.bpm, this.opts.beatsPerBar ?? 4);
+    if (source === 'mic' && this.opts.metronomeEnabled && this.opts.bpm && this.capture.audioContext) {
+      this.metronome.start(this.capture.audioContext, this.opts.bpm, this.opts.beatsPerBar ?? 4);
     }
-  }
-
-  private startMetronome(bpm: number, beatsPerBar: number) {
-    this.metroBeat = 0;
-    const intervalMs = Math.max(150, Math.round(60000 / Math.max(30, Math.min(240, bpm))));
-    const click = () => {
-      const ctx = this.capture.audioContext;
-      if (!ctx || !this.capture.isActive) return;
-      const now = ctx.currentTime;
-      const osc = ctx.createOscillator();
-      const gain = ctx.createGain();
-      const isDownbeat = this.metroBeat % beatsPerBar === 0;
-      this.metroBeat++;
-      osc.type = 'triangle';
-      osc.frequency.setValueAtTime(isDownbeat ? 1180 : 820, now);
-      gain.gain.setValueAtTime(isDownbeat ? 0.14 : 0.08, now);
-      gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.045);
-      osc.connect(gain);
-      gain.connect(ctx.destination);
-      osc.start(now);
-      osc.stop(now + 0.05);
-    };
-    click();
-    this.metroTimer = window.setInterval(click, intervalMs);
   }
 
   private ingestBlock(block: Float32Array, srcRate: number) {
@@ -133,10 +109,7 @@ export class LiveMicCapture {
 
   /** Stop recording, flush any remaining audio tail, and release the microphone. */
   async stop(): Promise<{ totalSeconds: number; chunksEmitted: number }> {
-    if (this.metroTimer) {
-      clearInterval(this.metroTimer);
-      this.metroTimer = 0;
-    }
+    this.metronome.stop();
     this.flushChunk(true);
     await this.capture.stop();
     if (this.wakeLock) {

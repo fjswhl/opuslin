@@ -76,6 +76,10 @@ describe('audioPrefs validation and persistence', () => {
       resonanceAmount: 0.8,
       rubatoStyleId: 6,
       rubatoCfgScale: 1.5,
+      metronomeEnabled: DEFAULT_AUDIO_PREFS.metronomeEnabled,
+      metronomeMode: DEFAULT_AUDIO_PREFS.metronomeMode,
+      metronomeVolume: DEFAULT_AUDIO_PREFS.metronomeVolume,
+      countInBars: DEFAULT_AUDIO_PREFS.countInBars,
     });
 
     const invalid = validateAudioPrefs({
@@ -93,6 +97,10 @@ describe('audioPrefs validation and persistence', () => {
       resonanceAmount: 0,
       rubatoStyleId: DEFAULT_AUDIO_PREFS.rubatoStyleId,
       rubatoCfgScale: 1,
+      metronomeEnabled: DEFAULT_AUDIO_PREFS.metronomeEnabled,
+      metronomeMode: DEFAULT_AUDIO_PREFS.metronomeMode,
+      metronomeVolume: DEFAULT_AUDIO_PREFS.metronomeVolume,
+      countInBars: DEFAULT_AUDIO_PREFS.countInBars,
     });
   });
 

@@ -18,6 +18,9 @@ import {
   ZoomOut,
 } from 'lucide-react';
 import { followTimeline } from '../../engine/followScore';
+import { beatGrid, resolveCountInPlan } from '../../engine/scoreStructure';
+import { pianoPlayer } from '../../engine/instances';
+import { CountInPulsePill, MetronomeIcon, MetronomePopover } from '../MetronomePopover';
 import { LoadingStatus } from '../ui/loading-status';
 import { compactScore, watchScoreWidth } from '../../engine/sheetLayout';
 import type {
@@ -271,6 +274,16 @@ function Reader({ request, book, direct, close, listenFrom, fail, large, zoom }:
   const [followEst, setFollowEst] = useState<FollowEstimateView | null>(null);
   const [followBackend, setFollowBackend] = useState<'dsp' | 'neural'>('dsp');
   const [followSettingsOpen, setFollowSettingsOpen] = useState(false);
+  const [metroOpen, setMetroOpen] = useState(false);
+  const metronomeEnabled = useStudioStore((s) => s.metronomeEnabled);
+  const countInBars = useStudioStore((s) => s.countInBars);
+  const [standCountInBeat, setStandCountInBeat] = useState<{
+    beatInBar: number;
+    beatsPerBar: number;
+    index: number;
+    total: number;
+  } | null>(null);
+  const standCountInGenRef = useRef(0);
   const followSettingsOpenRef = useRef(false);
   followSettingsOpenRef.current = followSettingsOpen;
   const [followSource, setFollowSource] = useState<FollowInputSource>('mic');
@@ -360,8 +373,53 @@ function Reader({ request, book, direct, close, listenFrom, fail, large, zoom }:
     sessionRef.current?.updateLayout(layoutSnapshot);
   }, [layoutSnapshot]);
 
+  const cancelStandCountIn = useCallback(() => {
+    standCountInGenRef.current++;
+    pianoPlayer.cancelCountIn?.();
+    setStandCountInBeat(null);
+  }, []);
+
+  const runStandCountIn = useCallback(
+    async (startSec: number): Promise<boolean> => {
+      const { countInBars: bars, metronomeVolume } = useStudioStore.getState();
+      if (bars !== 1 && bars !== 2) return true;
+      cancelStandCountIn();
+      const myGen = ++standCountInGenRef.current;
+      const beats = beatGrid(book.midi, book.notes, book.midi.duration);
+      const fallbackBpm = book.midi.header.tempos[0]?.bpm || 120;
+      const plan = resolveCountInPlan(beats, startSec, bars, fallbackBpm);
+      setStandCountInBeat({
+        beatInBar: 0,
+        beatsPerBar: plan.beatsPerBar,
+        index: 1,
+        total: plan.totalBeats,
+      });
+      const unsub = pianoPlayer.subscribeMetronomePulse?.((pulse) => {
+        if (myGen !== standCountInGenRef.current) return;
+        if (pulse && pulse.isCountIn) {
+          setStandCountInBeat({
+            beatInBar: pulse.beatInBar,
+            beatsPerBar: pulse.beatsPerBar,
+            index: pulse.countInIndex ?? 1,
+            total: pulse.countInTotal ?? pulse.beatsPerBar,
+          });
+        }
+      });
+      try {
+        const completed = await pianoPlayer.startCountIn(plan, metronomeVolume);
+        if (myGen !== standCountInGenRef.current) return false;
+        setStandCountInBeat(null);
+        return completed;
+      } finally {
+        unsub?.();
+      }
+    },
+    [book.midi, book.notes, cancelStandCountIn],
+  );
+
   // Clean up audio/MIDI session on unmount or book switch
   const stopFollow = useCallback(async () => {
+    cancelStandCountIn();
     const sess = sessionRef.current;
     sessionRef.current = null;
     followTimelineRef.current = null;
@@ -373,16 +431,17 @@ function Reader({ request, book, direct, close, listenFrom, fail, large, zoom }:
     setFollowSettingsOpen(false);
     setReanchoring(false);
     if (sess) await sess.stop();
-  }, []);
+  }, [cancelStandCountIn]);
 
   useEffect(() => {
     return () => {
+      cancelStandCountIn();
       const sess = sessionRef.current;
       sessionRef.current = null;
       followTimelineRef.current = null;
       if (sess) void sess.stop();
     };
-  }, [book]);
+  }, [book, cancelStandCountIn]);
 
   const turnRef = useRef<(direction: number, automated?: boolean) => void>(() => {});
   function turn(direction: number, automated = false) {
@@ -504,6 +563,13 @@ function Reader({ request, book, direct, close, listenFrom, fail, large, zoom }:
       const tl = followTimeline(score, book.midi, [], book.midi.duration, true);
       followTimelineRef.current = tl;
       const startBar = groups[preview ? second : first]?.first ?? marker.bar;
+      const startMeasureObj = score.measures.find((m) => m.number === startBar);
+      const startSec = (startMeasureObj ? book.times.get(startMeasureObj)?.start : undefined) ?? 0;
+      const countInDone = await runStandCountIn(startSec);
+      if (!countInDone) {
+        setFollowPhase('off');
+        return;
+      }
       const initialLayout = half ? layoutRef.current : { ...layoutRef.current, half: true };
       const sessionOptions: FollowSessionInitOptions = {
         midi: book.midi,
@@ -588,12 +654,21 @@ function Reader({ request, book, direct, close, listenFrom, fail, large, zoom }:
       listenFrom(request.id, time.scoreStart);
       return;
     }
+    if (request.mode === 'record' && useStudioStore.getState().countInBars > 0) {
+      void runStandCountIn(time.start).then((completed) => {
+        if (!completed) return;
+        book.play?.(time.start);
+        if (direct) navigate(recordHref(useRecords.getState().index), { replace: true });
+        else close();
+      });
+      return;
+    }
     book.play(time.start);
     if (direct) navigate(recordHref(useRecords.getState().index), { replace: true });
     else close();
   }
 
-  useSpaceShortcut(() => turn(1), { enabled: !followSettingsOpen });
+  useSpaceShortcut(() => turn(1), { enabled: !followSettingsOpen && !metroOpen });
 
   useEffect(() => {
     function key(e: KeyboardEvent) {
@@ -612,6 +687,17 @@ function Reader({ request, book, direct, close, listenFrom, fail, large, zoom }:
           setFollowSettingsOpen(false);
           return;
         }
+        if (metroOpen) {
+          e.preventDefault();
+          setMetroOpen(false);
+          return;
+        }
+        if (standCountInBeat) {
+          e.preventDefault();
+          cancelStandCountIn();
+          setFollowPhase('off');
+          return;
+        }
         if (reanchoring) {
           e.preventDefault();
           setReanchoring(false);
@@ -623,7 +709,7 @@ function Reader({ request, book, direct, close, listenFrom, fail, large, zoom }:
           return;
         }
       }
-      if (followSettingsOpen) return;
+      if (followSettingsOpen || metroOpen) return;
       const next = ['PageDown', 'ArrowRight', 'ArrowDown'].includes(e.key);
       const prev = ['PageUp', 'ArrowLeft', 'ArrowUp'].includes(e.key);
       if (!next && !prev && !['Home', 'End'].includes(e.key)) return;
@@ -798,7 +884,7 @@ function Reader({ request, book, direct, close, listenFrom, fail, large, zoom }:
         </Button>
         <Button ref={trigger} size="icon" variant="ghost" className="stand-expand"
           aria-label={expanded ? t('退出全屏') : t('全屏看谱')} title={expanded ? t('退出全屏') : t('全屏看谱')}
-          onClick={() => { pick(false); setReanchoring(false); setFollowSettingsOpen(false); toggle(); }}>
+          onClick={() => { pick(false); setReanchoring(false); setFollowSettingsOpen(false); setMetroOpen(false); toggle(); }}>
           {expanded ? <Minimize aria-hidden/> : <Maximize aria-hidden/>}
         </Button>
       </div>
@@ -811,7 +897,7 @@ function Reader({ request, book, direct, close, listenFrom, fail, large, zoom }:
           if (gesture.current) gesture.current.multiTouch = true;
           return;
         }
-        gesture.current = e.isPrimary && !barPickingActive && !followSettingsOpen
+        gesture.current = e.isPrimary && !barPickingActive && !followSettingsOpen && !metroOpen
           ? { id: e.pointerId, x: e.clientX, y: e.clientY, t: e.timeStamp, pointerType: e.pointerType, multiTouch: false }
           : null;
       }}
@@ -835,9 +921,10 @@ function Reader({ request, book, direct, close, listenFrom, fail, large, zoom }:
       }}
       onPointerUp={e => {
         activePointers.current.delete(e.pointerId);
-        if (followSettingsOpen) {
+        if (followSettingsOpen || metroOpen) {
           gesture.current = null;
           setFollowSettingsOpen(false);
+          setMetroOpen(false);
           return;
         }
         const g = gesture.current;
@@ -902,6 +989,25 @@ function Reader({ request, book, direct, close, listenFrom, fail, large, zoom }:
       </Suspense>
     )}
 
+    {metroOpen && !expanded && (
+      <MetronomePopover
+        id="stand-metronome-sheet"
+        className="stand-metronome-sheet"
+        onClose={() => setMetroOpen(false)}
+      />
+    )}
+
+    {standCountInBeat && (
+      <CountInPulsePill
+        beat={standCountInBeat}
+        onCancel={() => {
+          cancelStandCountIn();
+          if (followPhase === 'starting') setFollowPhase('off');
+        }}
+        className="stand-countin-pill"
+      />
+    )}
+
     {expanded && followOn && (
       <Button
         variant="ghost"
@@ -935,6 +1041,25 @@ function Reader({ request, book, direct, close, listenFrom, fail, large, zoom }:
         <span>{followHint}</span>
       </div>
       <div className="stand-actions">
+        <Button
+          variant="ghost"
+          className="stand-metronome"
+          data-metronome-trigger="true"
+          data-active={metronomeEnabled || countInBars > 0 ? 'true' : undefined}
+          data-countin={countInBars > 0 ? String(countInBars) : undefined}
+          aria-pressed={metronomeEnabled}
+          aria-expanded={metroOpen}
+          aria-controls="stand-metronome-sheet"
+          aria-label={t('节拍器设置')}
+          title={t('节拍器设置')}
+          onClick={() => {
+            setFollowSettingsOpen(false);
+            setMetroOpen((v) => !v);
+          }}
+        >
+          <MetronomeIcon />
+          <span>{countInBars > 0 ? `${t('节拍器')} · ${countInBars}×` : t('节拍器')}</span>
+        </Button>
         <Button
           variant="ghost"
           className="stand-follow"

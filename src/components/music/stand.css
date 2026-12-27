@@ -243,6 +243,9 @@ main#stand-main:focus { outline:none; }
 .stand-progress b { color:var(--ink); font-weight:650; font-variant-numeric:tabular-nums; flex:none; }
 .stand-progress b::before { content:""; width:16px; height:3px; display:inline-block; vertical-align:middle; margin-right:8px; background:var(--needle); border-radius:2px; }
 .stand-actions { display:flex; align-items:center; gap:4px; margin-left:auto; flex:none; }
+.stand-metronome[data-active=true] { color:var(--red); }
+.stand-metronome-sheet { right:max(12px, var(--margin)); bottom:clamp(74px, 9dvh, 102px); }
+.stand-countin-pill { bottom:clamp(74px, 9dvh, 102px); }
 .stand-follow { position:relative; }
 .stand-follow[data-live=true]::after {
   content:""; position:absolute; top:8px; right:8px; width:7px; height:7px; border-radius:50%;
@@ -364,7 +367,7 @@ main#stand-main:focus { outline:none; }
   .stand-switch button { padding-inline:7px; font-size:13px; }
   .stand-progress { font-size:12px; margin-inline:auto; }
   .stand-progress span { text-align:center; line-height:1.15; }
-  .stand-page .stand-listen, .stand-page .stand-follow { flex-direction:column; gap:2px; padding:0 5px; font-size:11px; }
+  .stand-page .stand-listen, .stand-page .stand-follow, .stand-page .stand-metronome { flex-direction:column; gap:2px; padding:0 5px; font-size:11px; }
   .stand-actions { gap:2px; }
   .stand-progress span { display:none; }
   .stand-progress[data-error=true] span { display:block; }

@@ -418,12 +418,84 @@
 @media (hover: hover) and (pointer: fine) {
   .sample-play:hover, .player #playBtn:hover { background: var(--ink-2); }
   .player #playBtn[data-retry='true']:hover { background: var(--danger-ink); }
-  .player button:not(#playBtn):hover { background: var(--bg-2); }
+  .player button:not(#playBtn):not([aria-pressed='true']):hover { background: var(--bg-2); }
 }
 .player-controls svg, .preview-controls svg, .sample-play svg { width: 18px; height: 18px; }
 .player #playBtn svg:not(.spin):not(.retry-icon), .player #stopBtn svg, .player .album-skip svg, .sample-play svg:not(.spin) { fill: currentColor; }
-.player .playback-mode svg, .preview-controls .playback-mode svg, .player #playBtn svg.spin, .player #playBtn svg.retry-icon, .sample-play svg.spin { fill: none; }
+.player .playback-mode svg, .preview-controls .playback-mode svg, .player #playBtn svg.spin, .player #playBtn svg.retry-icon, .sample-play svg.spin, .player .metronome-toggle svg, .player .metronome-settings-btn svg { fill: none; }
 .player #stopBtn svg { width: 14px; height: 14px; }
+.player .metronome-toggle { position: relative; color: var(--ink-2); transition: color 120ms ease, background-color 120ms ease, box-shadow 120ms ease; }
+.player .metronome-toggle[aria-pressed='true'] { color: var(--red); background: var(--red-soft); }
+.player .metronome-toggle[data-pulse='downbeat'] { box-shadow: 0 0 0 3px var(--red-soft), inset 0 0 0 1.5px var(--red); }
+.player .metronome-toggle[data-pulse='beat'] { box-shadow: 0 0 0 2px var(--line), inset 0 0 0 1px var(--ink-3); }
+.player .metronome-settings-btn { color: var(--ink-2); }
+.player .metronome-settings-btn[data-countin], .player .metronome-settings-btn[aria-expanded='true'] { color: var(--red); background: var(--red-soft); }
+.metronome-countin-tag { font-size: 12px; font-weight: 700; font-variant-numeric: tabular-nums; line-height: 1; }
+.metronome-sheet {
+  position: fixed; z-index: 60; width: min(300px, calc(100vw - 24px));
+  padding: 14px 16px; border-radius: 14px;
+  background: var(--card-bg, #fffcf6); border: 1px solid var(--line);
+  box-shadow: 0 16px 38px rgba(32, 22, 12, .18);
+  display: flex; flex-direction: column; gap: 12px;
+  color: var(--ink);
+}
+.metronome-sheet:focus { outline: none; }
+.metronome-sheet:focus-visible { outline: 2px solid var(--red); outline-offset: 2px; }
+.player-metronome-sheet {
+  left: 50%; transform: translateX(-50%);
+  bottom: calc(var(--player-h) + env(safe-area-inset-bottom) + 10px);
+}
+.metronome-sheet-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.metronome-sheet-head strong { font-size: 14px; font-weight: 650; }
+.player .metronome-sheet button,
+.metronome-sheet button {
+  width: auto; height: 32px; border-radius: var(--r-sm, 7px); padding: 0 12px;
+  display: inline-flex; align-items: center; justify-content: center; font-size: 12px;
+}
+.player .metronome-sheet .metronome-sheet-head button,
+.metronome-sheet .metronome-sheet-head button {
+  width: 32px; height: 32px; padding: 0; border-radius: 50%;
+}
+.metronome-field { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.metronome-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.metronome-field-label, .metronome-volume-label {
+  display: inline-flex; align-items: center; gap: 6px;
+  font-size: 12px; font-weight: 500; color: var(--ink-2);
+}
+.metronome-volume-val { font-size: 12px; font-variant-numeric: tabular-nums; color: var(--ink-3); }
+.metronome-seg {
+  display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 4px;
+  padding: 3px; border-radius: var(--r-md, 10px); background: var(--bg-2);
+}
+.player .metronome-sheet .metronome-seg button,
+.metronome-sheet .metronome-seg button { width: 100%; height: 32px; border-radius: var(--r-sm, 7px); font-size: 12px; padding: 0 8px; }
+.player .metronome-sheet button[aria-pressed='true'],
+.player .metronome-sheet button[aria-pressed='true']:hover,
+.metronome-sheet button[aria-pressed='true'],
+.metronome-sheet button[aria-pressed='true']:hover {
+  background: var(--ink); color: var(--primary-foreground);
+}
+.countin-pill {
+  position: fixed; z-index: 55; left: 50%; transform: translateX(-50%);
+  display: inline-flex; align-items: center; gap: 10px;
+  padding: 6px 10px 6px 14px; border-radius: 999px;
+  background: var(--card-bg, #fffcf6); border: 1px solid var(--red);
+  box-shadow: 0 10px 28px rgba(32, 22, 12, .16);
+  color: var(--ink); font-size: 13px; font-weight: 600; font-variant-numeric: tabular-nums;
+}
+.player-countin-pill { bottom: calc(var(--player-h) + env(safe-area-inset-bottom) + 12px); }
+.countin-dots { display: inline-flex; align-items: center; gap: 5px; }
+.countin-dot {
+  width: 8px; height: 8px; border-radius: 50%; background: var(--line);
+  transition: transform 90ms ease, background-color 90ms ease;
+}
+.countin-dot[data-downbeat='true'] { width: 10px; height: 10px; }
+.countin-dot[data-active='true'] { background: var(--red); transform: scale(1.25); }
+.player .countin-pill .countin-cancel,
+.countin-cancel { width: 28px; height: 28px; min-width: 28px; min-height: 28px; padding: 0; border-radius: 50%; }
+@media (max-width: 360px) {
+  .player[data-active-view='true'] button:not(#playBtn) { width: 38px; height: 38px; min-width: 38px; min-height: 38px; }
+}
 .sample-progress, .player-timeline {
   font-size: 12px; font-variant-numeric: tabular-nums; white-space: nowrap; color: var(--ink-2);
   contain: layout style;
