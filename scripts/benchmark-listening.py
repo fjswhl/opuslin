@@ -6,6 +6,7 @@ shared mappings and Chrome itself, excludes GPU/network/browser processes).
 import argparse
 import hashlib
 import json
+import os
 import statistics
 import subprocess
 import threading
@@ -13,6 +14,7 @@ from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from time import monotonic
 from urllib.parse import urlsplit
+from urllib.request import Request, urlopen
 
 from playwright.sync_api import sync_playwright
 from control_actions import reveal, menu_option
@@ -42,7 +44,20 @@ if args.reopen:
     # catalog ID. Neither may consume the built-in performance or sheet URLs.
     item = next(s for s in json.loads(Path("catalog/collections/chopin-solo.json").read_text())["scores"]
                 if s["id"] == "chopin_op7_1")
-    data = (Path("catalog/editions") / item["file"]).read_bytes()
+    local_edition = Path("catalog/editions") / item["file"]
+    if local_edition.is_file():
+        data = local_edition.read_bytes()
+    else:
+        cache_path = Path(".cache/pianora/scores") / (item["sha256"] + ".mxl")
+        if cache_path.is_file():
+            data = cache_path.read_bytes()
+        else:
+            origin = os.environ.get("PIANORA_CATALOG_ORIGIN", "https://opuslin.uk").rstrip("/")
+            req = Request(f"{origin}/api/catalog/files/{item['sha256']}.mxl", headers={"User-Agent": "Opuslin-Bench/1.0"})
+            with urlopen(req, timeout=30) as resp:
+                data = resp.read()
+            cache_path.parent.mkdir(parents=True, exist_ok=True)
+            cache_path.write_bytes(data)
     assert hashlib.sha256(data).hexdigest() == item["sha256"]
     item.update(number=len(scores)+1, url="/api/catalog/files/" + item["sha256"] + ".mxl")
     scores[item["id"]] = item

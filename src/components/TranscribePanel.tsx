@@ -1812,6 +1812,8 @@ export default function TranscribePanel({
               <TabsContent value="sheet">
                 <div
                   ref={sheetScrollRef}
+                  role="region"
+                  tabIndex={0}
                   aria-label={t('实时扒谱五线谱预览')}
                   data-empty={!activeSession && !busy && liveSheetPages.length === 0 ? 'true' : undefined}
                   className="tx-sheet-viewport"

@@ -1629,6 +1629,8 @@
   "“{0}”的搜索结果": "Suchergebnisse für „{0}“",
   "重试音色": "Klang erneut laden",
   "已缓存": "Zwischengespeichert",
+  "需下载": "Download",
+  "即时": "Sofort",
   "使用轻量钢琴": "Leichtes Klavier nutzen",
   "无法加载「{0}」，已恢复先前声场": "„{0}“ konnte nicht geladen werden; vorheriger Saal wiederhergestellt",
   "体裁：夜曲": "Nocturnes",
@@ -1693,5 +1695,10 @@
   "推荐乐谱": "Empfohlene Klavierstücke",
   "打开": "Öffnen",
   "筛选或搜索播放列表失败，当前显示上次加载的结果。": "Playlists konnten nicht aktualisiert werden. Vorherige Ergebnisse werden angezeigt.",
-  "链接可能已失效，或网络连接暂时中断。": "Der Link ist möglicherweise abgelaufen oder die Verbindung wurde unterbrochen."
+  "链接可能已失效，或网络连接暂时中断。": "Der Link ist möglicherweise abgelaufen oder die Verbindung wurde unterbrochen.",
+  "无法加载「{0}」，已回退到「{1}」": "„{0}“ konnte nicht geladen werden. Auf „{1}“ zurückgesetzt.",
+  "Abbey 施坦威 D": "Abbey Steinway D",
+  "FinalEncore G275 大三角": "FinalEncore G275 Flügel",
+  "纽约施坦威 B": "NY Steinway B",
+  "Chateau Grand v2.2 欧式三角": "Chateau Grand v2.2 Flügel"
 }

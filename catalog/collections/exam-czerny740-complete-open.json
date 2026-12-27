@@ -18,7 +18,7 @@
       "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
       "sourceSha256": "aec5026a402591e6655814a2cda3dd5dfdfc652e501678f0eb4306a77c37abef",
       "changes": "Verified unchanged CC0 MusicXML edition against Opuslin strict checker (0 warnings, 0 ornament issues).",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "PDMX",
       "sourceUrls": [
         "https://zenodo.org/records/15571083",
@@ -45,7 +45,7 @@
       "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
       "sourceSha256": "03030181d335392d0e9ea82b54bb9ccac85dee658a0905e7fe20952562797d9d",
       "changes": "Verified unchanged CC0 MusicXML edition against Opuslin strict checker (0 warnings, 0 ornament issues).",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "PDMX",
       "sourceUrls": [
         "https://zenodo.org/records/15571083",
@@ -72,7 +72,7 @@
       "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
       "sourceSha256": "8243d6ee7b564c49ea47b99cccad7dc03d0a5fe6fb0029614b80bca12d3ca5a6",
       "changes": "Transcribed visually system-by-system from public-domain G. Schirmer 1893 Book 2 scan into absolute-pitch LilyPond 2.26.0 with per-bar barchecks, \\unfoldRepeats MIDI, and system-by-system visual proofreading.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "Opuslin",
       "sourceUrls": [
         "https://archive.org/details/imslp-art-of-finger-dexterity-op740-czerny-carl",
@@ -98,7 +98,7 @@
       "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
       "sourceSha256": "8243d6ee7b564c49ea47b99cccad7dc03d0a5fe6fb0029614b80bca12d3ca5a6",
       "changes": "Transcribed visually system-by-system from public-domain G. Schirmer 1893 Book 2 scan into absolute-pitch LilyPond 2.26.0 with per-bar barchecks, \\unfoldRepeats MIDI, and system-by-system visual proofreading.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "Opuslin",
       "sourceUrls": [
         "https://archive.org/details/imslp-art-of-finger-dexterity-op740-czerny-carl",
@@ -124,7 +124,7 @@
       "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
       "sourceSha256": "8243d6ee7b564c49ea47b99cccad7dc03d0a5fe6fb0029614b80bca12d3ca5a6",
       "changes": "Transcribed visually system-by-system from public-domain G. Schirmer 1893 Book 2 scan into absolute-pitch LilyPond 2.26.0 with per-bar barchecks, \\unfoldRepeats MIDI, and system-by-system visual proofreading.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "Opuslin",
       "sourceUrls": [
         "https://archive.org/details/imslp-art-of-finger-dexterity-op740-czerny-carl",
@@ -150,7 +150,7 @@
       "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
       "sourceSha256": "8243d6ee7b564c49ea47b99cccad7dc03d0a5fe6fb0029614b80bca12d3ca5a6",
       "changes": "Transcribed visually system-by-system from public-domain G. Schirmer 1893 Book 2 scan into absolute-pitch LilyPond 2.26.0 with per-bar barchecks, \\unfoldRepeats MIDI, and system-by-system visual proofreading.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "Opuslin",
       "sourceUrls": [
         "https://archive.org/details/imslp-art-of-finger-dexterity-op740-czerny-carl",
@@ -176,7 +176,7 @@
       "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
       "sourceSha256": "8243d6ee7b564c49ea47b99cccad7dc03d0a5fe6fb0029614b80bca12d3ca5a6",
       "changes": "Transcribed visually system-by-system from public-domain G. Schirmer 1893 Book 2 scan into absolute-pitch LilyPond 2.26.0 with per-bar barchecks, \\unfoldRepeats MIDI, and system-by-system visual proofreading.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "Opuslin",
       "sourceUrls": [
         "https://archive.org/details/imslp-art-of-finger-dexterity-op740-czerny-carl",
@@ -202,7 +202,7 @@
       "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
       "sourceSha256": "8243d6ee7b564c49ea47b99cccad7dc03d0a5fe6fb0029614b80bca12d3ca5a6",
       "changes": "Transcribed visually system-by-system from public-domain G. Schirmer 1893 Book 2 scan into absolute-pitch LilyPond 2.26.0 with per-bar barchecks, \\unfoldRepeats MIDI, and system-by-system visual proofreading.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "Opuslin",
       "sourceUrls": [
         "https://archive.org/details/imslp-art-of-finger-dexterity-op740-czerny-carl",
@@ -228,7 +228,7 @@
       "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
       "sourceSha256": "8243d6ee7b564c49ea47b99cccad7dc03d0a5fe6fb0029614b80bca12d3ca5a6",
       "changes": "Transcribed visually system-by-system from public-domain G. Schirmer 1893 Book 2 scan into absolute-pitch LilyPond 2.26.0 with per-bar barchecks, \\unfoldRepeats MIDI, and system-by-system visual proofreading.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "Opuslin",
       "sourceUrls": [
         "https://archive.org/details/imslp-art-of-finger-dexterity-op740-czerny-carl",
@@ -254,7 +254,7 @@
       "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
       "sourceSha256": "8243d6ee7b564c49ea47b99cccad7dc03d0a5fe6fb0029614b80bca12d3ca5a6",
       "changes": "Transcribed visually system-by-system from public-domain G. Schirmer 1893 Book 2 scan into absolute-pitch LilyPond 2.26.0 with per-bar barchecks, \\unfoldRepeats MIDI, and system-by-system visual proofreading.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "Opuslin",
       "sourceUrls": [
         "https://archive.org/details/imslp-art-of-finger-dexterity-op740-czerny-carl",
@@ -280,7 +280,7 @@
       "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
       "sourceSha256": "9234225560322855faa8a01e74dac0785ea90b1a6a6caab6d3c9d3da45431753",
       "changes": "Transcribed visually system-by-system from public-domain G. Schirmer 1893 Book 3 scan into absolute-pitch LilyPond 2.26.0 with per-bar barchecks, \\unfoldRepeats MIDI, and system-by-system visual proofreading.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "Opuslin",
       "sourceUrls": [
         "https://archive.org/details/imslp-art-of-finger-dexterity-op740-czerny-carl",
@@ -306,7 +306,7 @@
       "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
       "sourceSha256": "9234225560322855faa8a01e74dac0785ea90b1a6a6caab6d3c9d3da45431753",
       "changes": "Transcribed visually system-by-system from public-domain G. Schirmer 1893 Book 3 scan into absolute-pitch LilyPond 2.26.0 with per-bar barchecks, \\unfoldRepeats MIDI, and system-by-system visual proofreading.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "Opuslin",
       "sourceUrls": [
         "https://archive.org/details/imslp-art-of-finger-dexterity-op740-czerny-carl",
@@ -332,7 +332,7 @@
       "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
       "sourceSha256": "9234225560322855faa8a01e74dac0785ea90b1a6a6caab6d3c9d3da45431753",
       "changes": "Transcribed visually system-by-system from public-domain G. Schirmer 1893 Book 3 scan into absolute-pitch LilyPond 2.26.0 with per-bar barchecks, \\unfoldRepeats MIDI, and system-by-system visual proofreading.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "Opuslin",
       "sourceUrls": [
         "https://archive.org/details/imslp-art-of-finger-dexterity-op740-czerny-carl",
@@ -358,7 +358,7 @@
       "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
       "sourceSha256": "9234225560322855faa8a01e74dac0785ea90b1a6a6caab6d3c9d3da45431753",
       "changes": "Transcribed visually system-by-system from public-domain G. Schirmer 1893 Book 3 scan into absolute-pitch LilyPond 2.26.0 with per-bar barchecks, \\unfoldRepeats MIDI, and system-by-system visual proofreading.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "Opuslin",
       "sourceUrls": [
         "https://archive.org/details/imslp-art-of-finger-dexterity-op740-czerny-carl",
@@ -384,7 +384,7 @@
       "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
       "sourceSha256": "9234225560322855faa8a01e74dac0785ea90b1a6a6caab6d3c9d3da45431753",
       "changes": "Transcribed visually system-by-system from public-domain G. Schirmer 1893 Book 3 scan into absolute-pitch LilyPond 2.26.0 with per-bar barchecks, \\unfoldRepeats MIDI, and system-by-system visual proofreading.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "Opuslin",
       "sourceUrls": [
         "https://archive.org/details/imslp-art-of-finger-dexterity-op740-czerny-carl",
@@ -410,7 +410,7 @@
       "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
       "sourceSha256": "9234225560322855faa8a01e74dac0785ea90b1a6a6caab6d3c9d3da45431753",
       "changes": "Transcribed visually system-by-system from public-domain G. Schirmer 1893 Book 3 scan into absolute-pitch LilyPond 2.26.0 with per-bar barchecks, \\unfoldRepeats MIDI, and system-by-system visual proofreading.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "Opuslin",
       "sourceUrls": [
         "https://archive.org/details/imslp-art-of-finger-dexterity-op740-czerny-carl",
@@ -436,7 +436,7 @@
       "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
       "sourceSha256": "9234225560322855faa8a01e74dac0785ea90b1a6a6caab6d3c9d3da45431753",
       "changes": "Transcribed visually system-by-system from public-domain G. Schirmer 1893 Book 3 scan into absolute-pitch LilyPond 2.26.0 with per-bar barchecks, \\unfoldRepeats MIDI, and system-by-system visual proofreading.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "Opuslin",
       "sourceUrls": [
         "https://archive.org/details/imslp-art-of-finger-dexterity-op740-czerny-carl",
@@ -462,7 +462,7 @@
       "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
       "sourceSha256": "9234225560322855faa8a01e74dac0785ea90b1a6a6caab6d3c9d3da45431753",
       "changes": "Transcribed visually system-by-system from public-domain G. Schirmer 1893 Book 3 scan into absolute-pitch LilyPond 2.26.0 with per-bar barchecks, \\unfoldRepeats MIDI, and system-by-system visual proofreading.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "Opuslin",
       "sourceUrls": [
         "https://archive.org/details/imslp-art-of-finger-dexterity-op740-czerny-carl",
@@ -488,7 +488,7 @@
       "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
       "sourceSha256": "68f38a9bf38e338d36dd10feab8d33eefc4f51539435da680753a7aefe183ebb",
       "changes": "Transcribed visually system-by-system from public-domain G. Schirmer 1893 Book 4 scan into absolute-pitch LilyPond 2.26.0 with per-bar barchecks, \\unfoldRepeats MIDI, and system-by-system visual proofreading.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "Opuslin",
       "sourceUrls": [
         "https://archive.org/details/imslp-art-of-finger-dexterity-op740-czerny-carl",
@@ -514,7 +514,7 @@
       "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
       "sourceSha256": "68f38a9bf38e338d36dd10feab8d33eefc4f51539435da680753a7aefe183ebb",
       "changes": "Transcribed visually system-by-system from public-domain G. Schirmer 1893 Book 4 scan into absolute-pitch LilyPond 2.26.0 with per-bar barchecks, \\unfoldRepeats MIDI, and system-by-system visual proofreading.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "Opuslin",
       "sourceUrls": [
         "https://archive.org/details/imslp-art-of-finger-dexterity-op740-czerny-carl",
@@ -540,7 +540,7 @@
       "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
       "sourceSha256": "68f38a9bf38e338d36dd10feab8d33eefc4f51539435da680753a7aefe183ebb",
       "changes": "Transcribed visually system-by-system from public-domain G. Schirmer 1893 Book 4 scan into absolute-pitch LilyPond 2.26.0 with per-bar barchecks, \\unfoldRepeats MIDI, and system-by-system visual proofreading.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "Opuslin",
       "sourceUrls": [
         "https://archive.org/details/imslp-art-of-finger-dexterity-op740-czerny-carl",
@@ -566,7 +566,7 @@
       "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
       "sourceSha256": "68f38a9bf38e338d36dd10feab8d33eefc4f51539435da680753a7aefe183ebb",
       "changes": "Transcribed visually system-by-system from public-domain G. Schirmer 1893 Book 4 scan into absolute-pitch LilyPond 2.26.0 with per-bar barchecks, \\unfoldRepeats MIDI, and system-by-system visual proofreading.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "Opuslin",
       "sourceUrls": [
         "https://archive.org/details/imslp-art-of-finger-dexterity-op740-czerny-carl",
@@ -592,7 +592,7 @@
       "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
       "sourceSha256": "68f38a9bf38e338d36dd10feab8d33eefc4f51539435da680753a7aefe183ebb",
       "changes": "Transcribed visually system-by-system from public-domain G. Schirmer 1893 Book 4 scan into absolute-pitch LilyPond 2.26.0 with per-bar barchecks, \\unfoldRepeats MIDI, and system-by-system visual proofreading.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "Opuslin",
       "sourceUrls": [
         "https://archive.org/details/imslp-art-of-finger-dexterity-op740-czerny-carl",
@@ -618,7 +618,7 @@
       "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
       "sourceSha256": "68f38a9bf38e338d36dd10feab8d33eefc4f51539435da680753a7aefe183ebb",
       "changes": "Transcribed visually system-by-system from public-domain G. Schirmer 1893 Book 4 scan into absolute-pitch LilyPond 2.26.0 with per-bar barchecks, \\unfoldRepeats MIDI, and system-by-system visual proofreading.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "Opuslin",
       "sourceUrls": [
         "https://archive.org/details/imslp-art-of-finger-dexterity-op740-czerny-carl",
@@ -644,7 +644,7 @@
       "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
       "sourceSha256": "68f38a9bf38e338d36dd10feab8d33eefc4f51539435da680753a7aefe183ebb",
       "changes": "Transcribed visually system-by-system from public-domain G. Schirmer 1893 Book 4 scan into absolute-pitch LilyPond 2.26.0 with per-bar barchecks, \\unfoldRepeats MIDI, and system-by-system visual proofreading.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "Opuslin",
       "sourceUrls": [
         "https://archive.org/details/imslp-art-of-finger-dexterity-op740-czerny-carl",
@@ -670,7 +670,7 @@
       "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
       "sourceSha256": "68f38a9bf38e338d36dd10feab8d33eefc4f51539435da680753a7aefe183ebb",
       "changes": "Transcribed visually system-by-system from public-domain G. Schirmer 1893 Book 4 scan into absolute-pitch LilyPond 2.26.0 with per-bar barchecks, \\unfoldRepeats MIDI, and system-by-system visual proofreading.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "Opuslin",
       "sourceUrls": [
         "https://archive.org/details/imslp-art-of-finger-dexterity-op740-czerny-carl",
@@ -696,7 +696,7 @@
       "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
       "sourceSha256": "8c937704086a73465fc3364be63be2d6c3246adb025cb1229e1fb83361348a83",
       "changes": "Transcribed visually system-by-system from public-domain G. Schirmer 1893 Book 5 scan into absolute-pitch LilyPond 2.26.0 with per-bar barchecks, \\unfoldRepeats MIDI, and system-by-system visual proofreading.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "Opuslin",
       "sourceUrls": [
         "https://archive.org/details/imslp-art-of-finger-dexterity-op740-czerny-carl",
@@ -722,7 +722,7 @@
       "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
       "sourceSha256": "8c937704086a73465fc3364be63be2d6c3246adb025cb1229e1fb83361348a83",
       "changes": "Transcribed visually system-by-system from public-domain G. Schirmer 1893 Book 5 scan into absolute-pitch LilyPond 2.26.0 with per-bar barchecks, \\unfoldRepeats MIDI, and system-by-system visual proofreading.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "Opuslin",
       "sourceUrls": [
         "https://archive.org/details/imslp-art-of-finger-dexterity-op740-czerny-carl",
@@ -748,7 +748,7 @@
       "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
       "sourceSha256": "8c937704086a73465fc3364be63be2d6c3246adb025cb1229e1fb83361348a83",
       "changes": "Transcribed visually system-by-system from public-domain G. Schirmer 1893 Book 5 scan into absolute-pitch LilyPond 2.26.0 with per-bar barchecks, \\unfoldRepeats MIDI, and system-by-system visual proofreading.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "Opuslin",
       "sourceUrls": [
         "https://archive.org/details/imslp-art-of-finger-dexterity-op740-czerny-carl",
@@ -774,7 +774,7 @@
       "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
       "sourceSha256": "8c937704086a73465fc3364be63be2d6c3246adb025cb1229e1fb83361348a83",
       "changes": "Transcribed visually system-by-system from public-domain G. Schirmer 1893 Book 5 scan into absolute-pitch LilyPond 2.26.0 with per-bar barchecks, \\unfoldRepeats MIDI, and system-by-system visual proofreading.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "Opuslin",
       "sourceUrls": [
         "https://archive.org/details/imslp-art-of-finger-dexterity-op740-czerny-carl",
@@ -800,7 +800,7 @@
       "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
       "sourceSha256": "8c937704086a73465fc3364be63be2d6c3246adb025cb1229e1fb83361348a83",
       "changes": "Transcribed visually system-by-system from public-domain G. Schirmer 1893 Book 5 scan into absolute-pitch LilyPond 2.26.0 with per-bar barchecks, \\unfoldRepeats MIDI, and system-by-system visual proofreading.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "Opuslin",
       "sourceUrls": [
         "https://archive.org/details/imslp-art-of-finger-dexterity-op740-czerny-carl",
@@ -826,7 +826,7 @@
       "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
       "sourceSha256": "8c937704086a73465fc3364be63be2d6c3246adb025cb1229e1fb83361348a83",
       "changes": "Transcribed visually system-by-system from public-domain G. Schirmer 1893 Book 5 scan into absolute-pitch LilyPond 2.26.0 with per-bar barchecks, \\unfoldRepeats MIDI, and system-by-system visual proofreading.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "Opuslin",
       "sourceUrls": [
         "https://archive.org/details/imslp-art-of-finger-dexterity-op740-czerny-carl",
@@ -852,7 +852,7 @@
       "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
       "sourceSha256": "8c937704086a73465fc3364be63be2d6c3246adb025cb1229e1fb83361348a83",
       "changes": "Transcribed visually system-by-system from public-domain G. Schirmer 1893 Book 5 scan into absolute-pitch LilyPond 2.26.0 with per-bar barchecks, \\unfoldRepeats MIDI, and system-by-system visual proofreading.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "Opuslin",
       "sourceUrls": [
         "https://archive.org/details/imslp-art-of-finger-dexterity-op740-czerny-carl",
@@ -878,7 +878,7 @@
       "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
       "sourceSha256": "8c937704086a73465fc3364be63be2d6c3246adb025cb1229e1fb83361348a83",
       "changes": "Transcribed visually system-by-system from public-domain G. Schirmer 1893 Book 5 scan into absolute-pitch LilyPond 2.26.0 with per-bar barchecks, \\unfoldRepeats MIDI, and system-by-system visual proofreading.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "Opuslin",
       "sourceUrls": [
         "https://archive.org/details/imslp-art-of-finger-dexterity-op740-czerny-carl",
@@ -904,7 +904,7 @@
       "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
       "sourceSha256": "8c937704086a73465fc3364be63be2d6c3246adb025cb1229e1fb83361348a83",
       "changes": "Transcribed visually system-by-system from public-domain G. Schirmer 1893 Book 5 scan into absolute-pitch LilyPond 2.26.0 with per-bar barchecks, \\unfoldRepeats MIDI, and system-by-system visual proofreading.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "Opuslin",
       "sourceUrls": [
         "https://archive.org/details/imslp-art-of-finger-dexterity-op740-czerny-carl",
@@ -930,7 +930,7 @@
       "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
       "sourceSha256": "12afec37eee95693564d357595c7a1383f383624a7c837d2d6bb854ff705515e",
       "changes": "Transcribed visually system-by-system from public-domain G. Schirmer 1893 Book 6 scan into absolute-pitch LilyPond 2.26.0 with per-bar barchecks, \\unfoldRepeats MIDI, and system-by-system visual proofreading.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "Opuslin",
       "sourceUrls": [
         "https://archive.org/details/imslp-art-of-finger-dexterity-op740-czerny-carl",
@@ -956,7 +956,7 @@
       "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
       "sourceSha256": "12afec37eee95693564d357595c7a1383f383624a7c837d2d6bb854ff705515e",
       "changes": "Transcribed visually system-by-system from public-domain G. Schirmer 1893 Book 6 scan into absolute-pitch LilyPond 2.26.0 with per-bar barchecks, \\unfoldRepeats MIDI, and system-by-system visual proofreading.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "Opuslin",
       "sourceUrls": [
         "https://archive.org/details/imslp-art-of-finger-dexterity-op740-czerny-carl",
@@ -982,7 +982,7 @@
       "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
       "sourceSha256": "12afec37eee95693564d357595c7a1383f383624a7c837d2d6bb854ff705515e",
       "changes": "Transcribed visually system-by-system from public-domain G. Schirmer 1893 Book 6 scan into absolute-pitch LilyPond 2.26.0 with per-bar barchecks, \\unfoldRepeats MIDI, and system-by-system visual proofreading.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "Opuslin",
       "sourceUrls": [
         "https://archive.org/details/imslp-art-of-finger-dexterity-op740-czerny-carl",
@@ -1008,7 +1008,7 @@
       "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
       "sourceSha256": "12afec37eee95693564d357595c7a1383f383624a7c837d2d6bb854ff705515e",
       "changes": "Transcribed visually system-by-system from public-domain G. Schirmer 1893 Book 6 scan into absolute-pitch LilyPond 2.26.0 with per-bar barchecks, \\unfoldRepeats MIDI, and system-by-system visual proofreading.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "Opuslin",
       "sourceUrls": [
         "https://archive.org/details/imslp-art-of-finger-dexterity-op740-czerny-carl",
@@ -1034,7 +1034,7 @@
       "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
       "sourceSha256": "12afec37eee95693564d357595c7a1383f383624a7c837d2d6bb854ff705515e",
       "changes": "Transcribed visually system-by-system from public-domain G. Schirmer 1893 Book 6 scan into absolute-pitch LilyPond 2.26.0 with per-bar barchecks, \\unfoldRepeats MIDI, and system-by-system visual proofreading.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "Opuslin",
       "sourceUrls": [
         "https://archive.org/details/imslp-art-of-finger-dexterity-op740-czerny-carl",
@@ -1060,7 +1060,7 @@
       "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
       "sourceSha256": "12afec37eee95693564d357595c7a1383f383624a7c837d2d6bb854ff705515e",
       "changes": "Transcribed visually system-by-system from public-domain G. Schirmer 1893 Book 6 scan into absolute-pitch LilyPond 2.26.0 with per-bar barchecks, \\unfoldRepeats MIDI, and system-by-system visual proofreading.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "Opuslin",
       "sourceUrls": [
         "https://archive.org/details/imslp-art-of-finger-dexterity-op740-czerny-carl",
@@ -1086,7 +1086,7 @@
       "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
       "sourceSha256": "12afec37eee95693564d357595c7a1383f383624a7c837d2d6bb854ff705515e",
       "changes": "Transcribed visually system-by-system from public-domain G. Schirmer 1893 Book 6 scan into absolute-pitch LilyPond 2.26.0 with per-bar barchecks, \\unfoldRepeats MIDI, and system-by-system visual proofreading.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "Opuslin",
       "sourceUrls": [
         "https://archive.org/details/imslp-art-of-finger-dexterity-op740-czerny-carl",
@@ -1112,7 +1112,7 @@
       "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
       "sourceSha256": "12afec37eee95693564d357595c7a1383f383624a7c837d2d6bb854ff705515e",
       "changes": "Transcribed visually system-by-system from public-domain G. Schirmer 1893 Book 6 scan into absolute-pitch LilyPond 2.26.0 with per-bar barchecks, \\unfoldRepeats MIDI, and system-by-system visual proofreading.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "Opuslin",
       "sourceUrls": [
         "https://archive.org/details/imslp-art-of-finger-dexterity-op740-czerny-carl",

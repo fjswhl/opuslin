@@ -21,5 +21,5 @@ Standalone absolute-pitch **LilyPond 2.26.0** visual transcription from the glob
 
 ## Verification
 
-- **Strict check report:** `artifacts/repertoire/brahms-op5-senff-1854-open/checks-strict.jsonl` (`2/2` exit `0`, `0` ornaments, `0` issues).
+- **Strict check report:** `catalog/audit/brahms-op5-senff-1854-open/checks-strict.jsonl` (`2/2` exit `0`, `0` ornaments, `0` issues).
 - **Independent visual sign-offs:** III. *Scherzo* v2 `PASS` (`#350`) and IV. *Intermezzo* v2 `PASS` (`#245`), `0` remaining pitch/accidental/octave/clef/rhythm/engraving defects.

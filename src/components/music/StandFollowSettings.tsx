@@ -11,6 +11,7 @@ export interface StandFollowSettingsProps {
   midiSupported: boolean;
   systemAudioSupported: boolean;
   followOn: boolean;
+  followPhase: 'off' | 'starting' | 'active' | 'interrupted' | 'error';
   followSource: FollowInputSource;
   followEst: FollowEstimate | null;
   onSourceChange: (source: FollowInputSource) => void;
@@ -22,6 +23,7 @@ export default function StandFollowSettings({
   midiSupported,
   systemAudioSupported,
   followOn,
+  followPhase,
   followSource,
   followEst,
   onSourceChange,
@@ -30,6 +32,15 @@ export default function StandFollowSettings({
 }: StandFollowSettingsProps) {
   const hasMultipleSources = midiSupported || systemAudioSupported;
   const sheetRef = useRef<HTMLDivElement>(null);
+  const rawTuningCents = followEst?.tuningCents ?? 0;
+  const showTuning =
+    followPhase === 'active' &&
+    Number.isFinite(rawTuningCents) &&
+    Math.abs(rawTuningCents) >= 6;
+  const roundedTuningCents = Math.round(rawTuningCents);
+  const tuningLabel = showTuning
+    ? `A4 ${roundedTuningCents > 0 ? '+' : ''}${roundedTuningCents}c`
+    : null;
 
   useEffect(() => {
     const previous = document.activeElement;
@@ -79,19 +90,32 @@ export default function StandFollowSettings({
         </div>
       )}
       <div className="stand-follow-sheet-foot">
-        <div className="stand-follow-meter" aria-hidden="true">
-          <span
-            className="stand-follow-meter-fill"
-            style={{ transform: `scaleX(${Math.max(0, Math.min(1, followEst?.level ?? 0))})` }}
-          />
+        <div className="stand-follow-status">
+          <div className="stand-follow-status-row">
+            <div className="stand-follow-meter" aria-hidden="true">
+              <span
+                className="stand-follow-meter-fill"
+                style={{ transform: `scaleX(${Math.max(0, Math.min(1, followEst?.level ?? 0))})` }}
+              />
+            </div>
+            <span className="stand-follow-telemetry">
+              {followEst && followEst.confidence >= 0.25
+                ? t('第 {0} 小节', followEst.measureNumber)
+                : tf('本机实时听音')}
+            </span>
+          </div>
+          {tuningLabel && (
+            <span
+              className="stand-follow-tuning whitespace-nowrap"
+              data-tuning={roundedTuningCents}
+              title={`${t('音高')} ${tuningLabel}`}
+            >
+              {tuningLabel}
+            </span>
+          )}
         </div>
-        <span className="stand-follow-telemetry">
-          {followEst && followEst.confidence >= 0.25
-            ? t('第 {0} 小节', followEst.measureNumber)
-            : tf('本机实时听音')}
-        </span>
         {followOn && (
-          <Button size="sm" variant="outline" onClick={onStartReanchor}>
+          <Button size="sm" variant="outline" className="shrink-0" onClick={onStartReanchor}>
             <Crosshair aria-hidden />
             <span>{tf('小节纠偏')}</span>
           </Button>

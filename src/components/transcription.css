@@ -39,6 +39,10 @@
   border-radius: var(--r-md); border: 1px solid var(--line); background: #ffffff;
   padding: 16px;
 }
+.tx-sheet-viewport:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 2px;
+}
 .tx-sheet-viewport[data-empty='true'] { min-height: 148px; }
 .tx-sheet-empty { min-height: 220px; }
 .tx-sheet-viewport[data-empty='true'] .tx-sheet-empty { min-height: 112px; }
