@@ -523,11 +523,6 @@ export class ScoreAlignmentEngine {
     this.hasViewport = true;
   }
 
-  setHandMode(mode: HandPracticeMode): void {
-    this.handMode = mode;
-    if (mode !== 'both') this.activeHand = mode;
-  }
-
   private findFirstValidEventForHand(startEvent: number, mode: HandPracticeMode): number {
     if (this.E === 0 || mode === 'both') return Math.max(0, Math.min(this.E - 1, startEvent));
     const mask = mode === 'rh' ? this.rhOnlySilentMask : this.lhOnlySilentMask;
