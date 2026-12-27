@@ -49,6 +49,7 @@ export class PageTurnController {
   private offPageTargetGroup = -1;
   private offPageKind: FollowJumpKind = 'none';
   private lastSeenTimelineIndex = -1;
+  private lastVisibleTimelineIndex = -1;
   private turnTiming: TurnTimingMode;
 
   constructor(turnTiming: TurnTimingMode = 'smart') {
@@ -68,6 +69,7 @@ export class PageTurnController {
     this.offPageTargetGroup = -1;
     this.offPageKind = 'none';
     this.lastSeenTimelineIndex = -1;
+    this.lastVisibleTimelineIndex = -1;
   }
 
   /** Call whenever the user manually taps or uses a pedal to turn/jump pages. */
@@ -81,6 +83,7 @@ export class PageTurnController {
     this.offPageEnterTime = -1;
     this.offPageTargetGroup = -1;
     this.offPageKind = 'none';
+    this.lastVisibleTimelineIndex = -1;
   }
 
   private lookaheadSeconds(): number {
@@ -283,12 +286,24 @@ export class PageTurnController {
         this.offPageKind = 'none';
         return { action: 'none' };
       }
+      // Adjacent local retry to `minVis - 1`: only allow turning back across the left margin if
+      // the pianist was actually near the start of `minVis` (not jumping 8+ bars backward from
+      // deep inside the spread — those cross-page jumps are verified by `phrase_reloc`!).
+      const minVisFirstBar = layout.groupFirstBar[minVis] ?? 1;
+      const lastVisBar =
+        this.lastVisibleTimelineIndex >= 0 ? score.bars[this.lastVisibleTimelineIndex] : prevBar;
+      const wasNearLeftMargin =
+        lastVisBar === undefined ||
+        lastVisBar.measureNumber <= minVisFirstBar + 2 ||
+        Math.abs(est.measureNumber - lastVisBar.measureNumber) <= 2;
+
       const canJump =
         kind === 'repeat'
           ? est.confidence >= 0.44
           : kind === 'phrase_reloc'
             ? est.listeningActive && est.confidence >= 0.50
             : activeGroup >= minVis - 1 &&
+              wasNearLeftMargin &&
               est.listeningActive &&
               est.confidence >= 0.52 &&
               (now - this.lastJumpTime >= LOCAL_RETRY_COOLDOWN_SEC);
@@ -307,6 +322,7 @@ export class PageTurnController {
           this.offPageEnterTime = -1;
           this.offPageTargetGroup = -1;
           this.offPageKind = 'none';
+          this.lastVisibleTimelineIndex = -1;
           return {
             action: 'jump_bar',
             targetBar: est.measureNumber,
@@ -320,6 +336,7 @@ export class PageTurnController {
       return { action: 'none' };
     }
 
+    this.lastVisibleTimelineIndex = est.timelineIndex;
     this.offPageEnterTime = -1;
     this.offPageTargetGroup = -1;
     this.offPageKind = 'none';
@@ -346,7 +363,10 @@ export class PageTurnController {
         hasMoreAfter = layout.base + 2 < layout.groupCount;
       } else {
         triggerGroup = layout.first; // which is base + 2
-        hasMoreAfter = layout.first + 1 < layout.groupCount;
+        // Even on the final odd group (`first === groupCount - 1`), allow one calm settle turn
+        // (`preview -> false`, revealing the clean `曲终` panel instead of leaving the finished
+        // previous page dimmed on the right half).
+        hasMoreAfter = layout.first < layout.groupCount;
       }
     } else {
       triggerGroup = Math.min(layout.second, layout.groupCount - 1);
@@ -407,8 +427,11 @@ export class PageTurnController {
       // Alternating pre-turn phase 2: Left/Top (`base+2`) is live and Right/Bottom (`base+1`) is already
       // finished & softly dimmed. Refresh the finished side slightly earlier (~4.2s lead, once settled
       // >= 1.5s and >= 35% into the live half) to restore natural L->R / Top->Bottom reading order calmly!
+      // On the final odd group (`first === groupCount - 1`), use standard lookahead (2.6s) so turning
+      // away the dimmed page to `曲终` stays well within the final measure even under heavy ritardando.
+      const isFinalOddGroup = layout.first === layout.groupCount - 1;
       const settledOnLeading = this.previewFirstEnterTime >= 0 && (now - this.previewFirstEnterTime) >= 1.5;
-      const previewLeadSec = Math.max(this.lookaheadSeconds(), 4.2);
+      const previewLeadSec = isFinalOddGroup ? this.lookaheadSeconds() : Math.max(this.lookaheadSeconds(), 4.2);
       const earlyRestore = settledOnLeading && groupProgress >= 0.35 && remainingSec <= previewLeadSec;
       const endLookahead = (remainingSec <= this.lookaheadSeconds() ||
         (remainingBars <= this.lookaheadBars() && remainingSec <= this.lookaheadSeconds() * 1.65)) &&
@@ -436,22 +459,26 @@ export class PageTurnController {
       return { action: 'none' };
     }
 
-    // Phrase / breath-point preference (Eye-Hand Span):
-    // Prefer landing the turn at a barline or long note/breath (>= 0.32s); if in the middle of a dense
-    // 16th-note run (< 0.18s) with ample reading buffer (> 1.4s), gently wait for a natural breath,
-    // while guaranteeing a prompt turn once remainingSec <= 1.4s.
+    // Phrase / breath-point preference (Eye-Hand Span + Rubato musical phraseBreath):
+    // Prefer landing the turn at a genuine musical phrase breath, barline, or long note (>= 0.32s);
+    // if mid-phrase inside a dense 16th-note run (< 0.18s) with ample buffer (> 1.4s), gently wait
+    // for a natural breath, while guaranteeing a prompt turn once remainingSec <= 1.4s.
     const curEv = score.events[est.eventIndex];
     const tempo = Math.max(0.25, Math.min(2.2, est.tempoRatio));
     const curDurSec = curEv ? curEv.duration / tempo : 0.3;
-    const atNaturalBreath = Boolean(curEv?.isBarStart) || curDurSec >= 0.32;
+    const breathStrength = curEv?.phraseBreath ?? 0;
+    const atStrongBreath = breathStrength >= 0.60;
+    const atNaturalBreath = breathStrength >= 0.42 || Boolean(curEv?.isBarStart) || curDurSec >= 0.32;
     const midDenseRun = !atNaturalBreath && curDurSec < 0.18 && remainingSec > 1.4;
     const requiredHold = remainingSec < 0.75
       ? 0.14
-      : atNaturalBreath
-        ? 0.18
-        : midDenseRun
-          ? 0.40
-          : CONFIRM_HOLD_SEC;
+      : atStrongBreath
+        ? 0.15
+        : atNaturalBreath
+          ? 0.18
+          : midDenseRun
+            ? 0.40
+            : CONFIRM_HOLD_SEC;
     if (now - this.zoneEnterTime >= requiredHold) {
       this.lastTurnTime = now;
       this.lastForwardFromGroup = triggerGroup;
