@@ -17,7 +17,7 @@
       "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
       "sourceSha256": "4c62cf06d65cd76c5b600c1cb08da3c441d55a24046a8eef01af150737acf94f",
       "changes": "Opuslin omitted the harmonic analysis, exported MusicXML with MuseScore Studio 4.7.7 and updated the movement title and credits.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "DCML",
       "bars": 100,
       "sha256": "a2bbafaeeffa1bc69dac9c1608082d62f12546b5a7aa100369eaca551bc62f07"
@@ -39,7 +39,7 @@
       "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
       "sourceSha256": "effa41cfe00ecbc7c8ccbc702afffb8dd24124ae95e48109e97a8f6147a89de6",
       "changes": "Opuslin omitted the harmonic analysis, exported MusicXML with MuseScore Studio 4.7.7 and updated the movement title and credits.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "DCML",
       "bars": 76,
       "sha256": "1fc6c39518a4681577e8ed58f3c3ad33643759426ce1913a578d9b58705d8551"
@@ -61,7 +61,7 @@
       "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
       "sourceSha256": "05dd442d07fb56e1fc4e20eff87d32225f28dc8e6568825ceb9ad6b4d6b4dd39",
       "changes": "Opuslin omitted the harmonic analysis, exported MusicXML with MuseScore Studio 4.7.7 and updated the movement title and credits.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "DCML",
       "bars": 160,
       "sha256": "d1b4cdb64d7fe536f382cca0ee0ddca0ca0ad01cc55e79c68e25661607cd1292"
@@ -83,7 +83,7 @@
       "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
       "sourceSha256": "790e5df29776813f83dae41c837773191f75e491c6d6b7a9c53d68ab5965dadc",
       "changes": "Opuslin omitted the harmonic analysis, exported MusicXML with MuseScore Studio 4.7.7 and updated the movement title and credits.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "DCML",
       "bars": 144,
       "sha256": "ed4dca8c0d8eb438009b94c4a0435e9e2e4faf3a83d95cd0c85f1e96f30b704e"
@@ -105,7 +105,7 @@
       "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
       "sourceSha256": "7bd4cd2fa97faea24b5cc318e54759408456b612bdf8d9e58e17bfa56258d7ea",
       "changes": "Opuslin omitted the harmonic analysis, exported MusicXML with MuseScore Studio 4.7.7 and updated the movement title and credits.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "DCML",
       "bars": 60,
       "sha256": "f22e69935c9ee2f210eafa006b6ed661db7f0de5454973c706e08a0c06787e24"
@@ -127,7 +127,7 @@
       "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
       "sourceSha256": "a234fd5aa4aeab65266514eb835d4f27568f5d94dbc09908c6e4188281616bcf",
       "changes": "Opuslin omitted the harmonic analysis, exported MusicXML with MuseScore Studio 4.7.7 and updated the movement title and credits.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "DCML",
       "bars": 192,
       "sha256": "740c6c5aa770438c148502b06e37273378e0fdac924e6ac3e9de518e4fbc2b39"
@@ -149,7 +149,7 @@
       "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
       "sourceSha256": "525b66ab51b43613d2509cdfa97401ed10b76c3274b13f936bb4608ae99a66fc",
       "changes": "Opuslin omitted the harmonic analysis, exported MusicXML with MuseScore Studio 4.7.7 and updated the movement title and credits. Corrected the opening marking to Allegro from the Neue Mozart-Ausgabe, vol. I, PDF p. 26.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "DCML",
       "sourceUrls": [
         "https://github.com/DCMLab/mozart_piano_sonatas/blob/5337257a5318711e6302cfe85c3f1a6ade3c6271/pdf/NMA_vol1.pdf#page=26"
@@ -174,7 +174,7 @@
       "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
       "sourceSha256": "bd84b4184e2b991a6f5f16cbbe8a96bcd84a1248a24977c6843f1c6f5403f8bd",
       "changes": "Opuslin omitted the harmonic analysis, exported MusicXML with MuseScore Studio 4.7.7 and updated the movement title and credits.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "DCML",
       "bars": 106,
       "sha256": "5bc74f56b0f8c9214445cea68497bf5b145b316194b8d03b22c3717507ba1755"
@@ -196,7 +196,7 @@
       "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
       "sourceSha256": "22e5ff157f82b7372a8f6a8388dfd2698c95139ab410ea4afedfe7fb00e678a9",
       "changes": "Opuslin omitted the harmonic analysis, exported MusicXML with MuseScore Studio 4.7.7 and updated the movement title and credits.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "DCML",
       "bars": 163,
       "sha256": "d31451194448ab9543dc20a7feef4cb4c9b082cbe3301ea3bb51f5fe00fda166"
@@ -218,7 +218,7 @@
       "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
       "sourceSha256": "ae92dc6582d2f0e1de3b620f9952e02d57d4b6602935805363e5995ef30043c2",
       "changes": "Opuslin omitted the harmonic analysis, exported MusicXML with MuseScore Studio 4.7.7 and updated the movement title and credits.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "DCML",
       "bars": 36,
       "sha256": "0cb5059c9fcf081aeff99d62454cd8ac473111515f09e3eaa3da583f3b914aa9"
@@ -240,7 +240,7 @@
       "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
       "sourceSha256": "db3a3719165a2b82b63f5ac1c11cd867da81e6e8f3c5ee384569e653ce8df53f",
       "changes": "Opuslin omitted the harmonic analysis, exported MusicXML with MuseScore Studio 4.7.7 and updated the movement title and credits. Wrote out the 34-bar return to Menuetto I without repeats.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "DCML",
       "bars": 110,
       "sha256": "08c16fe356287e8a216cf6d866a74bdac7fb60569d27b22d0cc52a36bae20bff"
@@ -262,7 +262,7 @@
       "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
       "sourceSha256": "c88cd42026fff207c96aa6ee3154d88aa9b1e439a135494c119120fa969a711f",
       "changes": "Opuslin omitted the harmonic analysis, exported MusicXML with MuseScore Studio 4.7.7 and updated the movement title and credits.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "DCML",
       "bars": 104,
       "sha256": "7a94ac35c6c3ba3423ae9f6d7f0a78255442d5c2cb34ec3858123b2a88c83b51"
@@ -284,7 +284,7 @@
       "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
       "sourceSha256": "53f22c67bd08a94b4a8f5b838ae71ca5b071553682de6fe83a98d2fb93f53f5e",
       "changes": "Opuslin omitted the harmonic analysis, exported MusicXML with MuseScore Studio 4.7.7 and updated the movement title and credits.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "DCML",
       "bars": 122,
       "sha256": "51f73c54ecf08f8796a630eb33e5e1af46eb3ca7dfdd470f0e3787559a245840"
@@ -306,7 +306,7 @@
       "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
       "sourceSha256": "bf427498316a0d19e20a1b49a074a625eaf718c308f98008cd8ddde0c9c515bc",
       "changes": "Opuslin omitted the harmonic analysis, exported MusicXML with MuseScore Studio 4.7.7 and updated the movement title and credits. Removed superfluous spacers in the split bars at measures 56 and 227.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "DCML",
       "bars": 277,
       "sha256": "bbb0f58a37b59b73b7e464e0f518c5a6203104c1cde1664f035d91469c39389a"
@@ -328,7 +328,7 @@
       "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
       "sourceSha256": "3bf45125e04d29ca52b0bc444ca409e067c6766b04890f3687833f6a54c70957",
       "changes": "Opuslin omitted the harmonic analysis, exported MusicXML with MuseScore Studio 4.7.7 and updated the movement title and credits.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "DCML",
       "bars": 127,
       "sha256": "03ff0c1954285fa7e843a1c2ebc259363fa91555226219252ddb9ad65324725e"
@@ -350,7 +350,7 @@
       "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
       "sourceSha256": "4e150184ca804a7b0c7da27592e3cac68ab63806b63749feb158bddacf21b330",
       "changes": "Opuslin omitted the harmonic analysis, exported MusicXML with MuseScore Studio 4.7.7 and updated the movement title and credits. Followed the main text in bars 17–20 and 53–56, omitting ten alternative first-edition trill signs from the Neue Mozart-Ausgabe, vol. I, PDF pp. 67 and 69.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "DCML",
       "sourceUrls": [
         "https://github.com/DCMLab/mozart_piano_sonatas/blob/5337257a5318711e6302cfe85c3f1a6ade3c6271/pdf/NMA_vol1.pdf#page=67"
@@ -375,7 +375,7 @@
       "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
       "sourceSha256": "35cd6937d5391c8436227b177df946bb99bd8c2ec93409edf4ed62fb18625d82",
       "changes": "Opuslin omitted the harmonic analysis, exported MusicXML with MuseScore Studio 4.7.7 and updated the movement title and credits.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "DCML",
       "bars": 287,
       "sha256": "bd5306d135b93f255c95bb1c3d3f88bafc541d037c4d2d22e5c8c10bc6e4fd6d"
@@ -397,7 +397,7 @@
       "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
       "sourceSha256": "cd38460283d7578a6ae34cd4bde55cc8d3ca3c4240ed5ee86336f4e756fcf707",
       "changes": "Opuslin omitted the harmonic analysis, exported MusicXML with MuseScore Studio 4.7.7 and updated the movement title and credits.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "DCML",
       "bars": 79,
       "sha256": "efd63c215be35fa0f17122c777342321144cb72e2744fe04965a859fc6ab2ba7"
@@ -419,7 +419,7 @@
       "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
       "sourceSha256": "a196e0b2c0a1a4ccef5d5bc30d29ce3295355aae1254809667339635030474c7",
       "changes": "Opuslin omitted the harmonic analysis, exported MusicXML with MuseScore Studio 4.7.7 and updated the movement title and credits.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "DCML",
       "bars": 253,
       "sha256": "ff406d415cb8cda550af65b583152ab72dd41d2f9bd73eda40d2abc69f74ddf0"
@@ -441,7 +441,7 @@
       "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
       "sourceSha256": "6821473d685f2d034187e967e0eb9896e1a83e895ebdc79aec918b3da735a878",
       "changes": "Opuslin omitted the harmonic analysis, exported MusicXML with MuseScore Studio 4.7.7 and updated the movement title and credits. Used the printed tempo instead of the interchanged K. 310 and K. 311 movement titles in metadata.tsv.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "DCML",
       "bars": 88,
       "sha256": "957ed07f72c3a950bf4f4e598f7c0f4789f38f1748d94dbe528a9f1fa4bc627e"
@@ -463,7 +463,7 @@
       "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
       "sourceSha256": "b670f02222e9fd8ea1fd7709f387f347a5864973b9dfbdbdd3af9923c9c12494",
       "changes": "Opuslin omitted the harmonic analysis, exported MusicXML with MuseScore Studio 4.7.7 and updated the movement title and credits. Used the printed tempo instead of the interchanged K. 310 and K. 311 movement titles in metadata.tsv.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "DCML",
       "bars": 253,
       "sha256": "8a76b5b5e2e1f4947608c25a9ef7ae90be9f153747bceee5d0c958d8b427bcb1"
@@ -485,7 +485,7 @@
       "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
       "sourceSha256": "20d13012e2d0e6e54410c28d93fb5fc1effa0811a17acb93048495be82fd2b72",
       "changes": "Opuslin omitted the harmonic analysis, exported MusicXML with MuseScore Studio 4.7.7 and updated the movement title and credits. Used the printed tempo instead of the interchanged K. 310 and K. 311 movement titles in metadata.tsv.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "DCML",
       "bars": 112,
       "sha256": "1083bea296943d74542118e4f8534bb891f5cb9d194fba0ad654758daa7b3ae3"
@@ -507,7 +507,7 @@
       "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
       "sourceSha256": "b3ddc0da6fbf4ba1ba342a9da42ff60353f94f560cb64fd5c2166c396df501fb",
       "changes": "Opuslin omitted the harmonic analysis, exported MusicXML with MuseScore Studio 4.7.7 and updated the movement title and credits. Used the printed tempo instead of the interchanged K. 310 and K. 311 movement titles in metadata.tsv.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "DCML",
       "bars": 94,
       "sha256": "8743393e55d0a7b0ccb4ef2ca20144e0aeb93af78e7780d0dbae8b55d9c3c716"
@@ -529,7 +529,7 @@
       "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
       "sourceSha256": "630c19b67083ba4b899915c344f7922f8ed621701ab949c7b470dfdcb3e88493",
       "changes": "Opuslin omitted the harmonic analysis, exported MusicXML with MuseScore Studio 4.7.7 and updated the movement title and credits. Supplied the opening tempo indication. Used the printed tempo instead of the interchanged K. 310 and K. 311 movement titles in metadata.tsv.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "DCML",
       "bars": 272,
       "sha256": "8dbe479f58c24add06944b9e6afde8e4c2838058f87174cb5c2f516f2afcbd6a"
@@ -551,7 +551,7 @@
       "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
       "sourceSha256": "9fcd0d320edc61a508d913792d9ed17d820806f8997686ea95ba96d0c12a103a",
       "changes": "Opuslin omitted the harmonic analysis, exported MusicXML with MuseScore Studio 4.7.7 and updated the movement title and credits.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "DCML",
       "bars": 137,
       "sha256": "4a567254092be8024dd84e350388aeb0f3594a99d63515431faa03fe89d7ee94"
@@ -573,7 +573,7 @@
       "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
       "sourceSha256": "1f5094ea083c2edc64fa309981016d38c900280bd42e4e0c17cc441e6e8cb686",
       "changes": "Opuslin omitted the harmonic analysis, exported MusicXML with MuseScore Studio 4.7.7 and updated the movement title and credits. Supplied the opening tempo indication.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "DCML",
       "bars": 229,
       "sha256": "cadac3863b16c8b0d86b5067c995d75a6ad4e47df8389386a6808df76b8aa200"
@@ -595,7 +595,7 @@
       "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
       "sourceSha256": "335c8ee334f0d4b75b9c3626aa5fbdebbf6e3a46ff7c4b9bad29751a48c1172c",
       "changes": "Opuslin omitted the harmonic analysis, joined the piano staves, exported MusicXML with MuseScore Studio 4.7.7 and updated the movement title and credits. Supplied the opening tempo indication.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "DCML",
       "bars": 40,
       "sha256": "8070e76e9660d037fcadae2cb673707f8407d14df36cb1050108a938e208cff0"
@@ -617,7 +617,7 @@
       "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
       "sourceSha256": "3888cc3225fcb7d59472b71b994738526fafc3f3a99240a7924d85ca6070a17a",
       "changes": "Opuslin omitted the harmonic analysis, exported MusicXML with MuseScore Studio 4.7.7 and updated the movement title and credits. Supplied the opening tempo indication.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "DCML",
       "bars": 245,
       "sha256": "00537d44c1bc597c77ae59dfbec85c71774e2ff43edd1c161c7c2025cf55a4f3"
@@ -639,7 +639,7 @@
       "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
       "sourceSha256": "2822921745818df3d3194215b33ea0a46c72756a6468426ed22f575a056839f2",
       "changes": "Opuslin omitted the harmonic analysis, exported MusicXML with MuseScore Studio 4.7.7 and updated the movement title and credits.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "DCML",
       "bars": 167,
       "sha256": "246c5777bebe3634c9d7ed6a774341b9907ac3150e21a5897aebeb08362acb50"
@@ -661,7 +661,7 @@
       "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
       "sourceSha256": "55a6a66e6df2494000227cd89e23d3b4aa5f9ae7ed19ceb3129e016121c412d3",
       "changes": "Opuslin omitted the harmonic analysis, exported MusicXML with MuseScore Studio 4.7.7 and updated the movement title and credits.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "DCML",
       "bars": 83,
       "sha256": "37c62f718eb484d7a4f3d3ae1ece1d3a748488ba5dd7f88d8be58678fc2813e7"
@@ -683,7 +683,7 @@
       "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
       "sourceSha256": "e7915503d7d8755c92cfa8ab18a62df897763de280c7ddf93fb4402ec95a125b",
       "changes": "Opuslin omitted the harmonic analysis, exported MusicXML with MuseScore Studio 4.7.7 and updated the movement title and credits.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "DCML",
       "bars": 227,
       "sha256": "4eb3adef914dd20e9584bcddda42729702b5a0941ca5f6b589238cc7bf984bfa"
@@ -705,7 +705,7 @@
       "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
       "sourceSha256": "79a414b6506efc2a8237bc5c59111856f348051ecc0c1cda5ee25fadc85060bc",
       "changes": "Opuslin omitted the harmonic analysis, exported MusicXML with MuseScore Studio 4.7.7 and updated the movement title and credits.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "DCML",
       "bars": 241,
       "sha256": "e132e8afb482653a3d5f891f70180b1eaabb78daaf0a0b7e9ad6bfabcc1d824d"
@@ -727,7 +727,7 @@
       "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
       "sourceSha256": "63df639b9575f6210b96894ad0126385a3c87876e8627210899319e37fee53b5",
       "changes": "Opuslin omitted the harmonic analysis, exported MusicXML with MuseScore Studio 4.7.7 and updated the movement title and credits.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "DCML",
       "bars": 122,
       "sha256": "9b750b891371ef1c5dcd9c929a12e026da1f3cd55cb042004a11cbc483675f03"
@@ -749,7 +749,7 @@
       "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
       "sourceSha256": "a00c16e9c710b247162b0a5fa861ba347b800b798b9fefddc12835fd5a626ee4",
       "changes": "Opuslin omitted the harmonic analysis, exported MusicXML with MuseScore Studio 4.7.7 and updated the movement title and credits. Restored the first and second endings at bars 116 and 117. Corrected the opening marking to Allegretto from the Neue Mozart-Ausgabe, vol. II, PDF p. 113.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "DCML",
       "sourceUrls": [
         "https://github.com/DCMLab/mozart_piano_sonatas/blob/5337257a5318711e6302cfe85c3f1a6ade3c6271/pdf/NMA_vol2.pdf#page=113"
@@ -774,7 +774,7 @@
       "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
       "sourceSha256": "486c340a244ddf946eed6cca4ad87454b5627c303bb1eaba189f8e7aa6a072b8",
       "changes": "Opuslin omitted the harmonic analysis, exported MusicXML with MuseScore Studio 4.7.7 and updated the movement title and credits.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "DCML",
       "bars": 56,
       "sha256": "5b06ec576d8b3116f92ec5602b2ea9cd65bc7ad3a420fb905bfa1363c328e480"
@@ -796,7 +796,7 @@
       "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
       "sourceSha256": "592dbadf4598c7f0d0032d87a563b1c96e267b7afb6c48419352b9b8f1d0c1af",
       "changes": "Opuslin omitted the harmonic analysis, exported MusicXML with MuseScore Studio 4.7.7 and updated the movement title and credits.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "DCML",
       "bars": 91,
       "sha256": "2c236a45695d8652aefc905d2cad49d5a23768d1ae26d926c3d0870210632262"
@@ -818,7 +818,7 @@
       "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
       "sourceSha256": "303785fbcce62fed6148300132f832176c166ad31bb738a4a8991f0c1a5ba7d5",
       "changes": "Opuslin updated the title and credits. Restored the first ending and repeats, set a starting tempo and corrected ties, pitches, octaves and the broken pattern in bars 67–70 from the printed edition.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "ASAP",
       "sourceUrls": [
         "https://imslp.org/wiki/4_Impromptus,_D.899_%28Schubert,_Franz%29#IMSLP53592",
@@ -844,7 +844,7 @@
       "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
       "sourceSha256": "16b52b6723c9bc668e9b56d33a81681a9f2343584adeee10d8d69fbf26508836",
       "changes": "Opuslin updated the title and credits. Retained sounding small notes at cue size.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "ASAP",
       "bars": 134,
       "sha256": "166444c6f59ff2d6439b345a7d997078211dd7751c365fd1cbdba07b22b96707"
@@ -866,7 +866,7 @@
       "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
       "sourceSha256": "d7f6205bd0781943d25b434939102d8cc2df6f51a16a6ab25949893bfb371d89",
       "changes": "Opuslin updated the title and credits. Restored sounding small notes and trill pitches, corrected the cadenza in bar 10, made tuplet durations exact and shifted octave-line boundaries for re-import.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "ASAP",
       "sourceUrls": [
         "https://imslp.org/wiki/%C3%89tudes_d%27ex%C3%A9cution_transcendante,_S.139_%28Liszt,_Franz%29#IMSLP55010",

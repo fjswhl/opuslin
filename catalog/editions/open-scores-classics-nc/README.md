@@ -12,4 +12,4 @@ The 61 standalone LilyPond 2.26.0 editions in this directory come from the pinne
 
 - Extracted each movement/piece as a standalone LilyPond 2.26.0 file without cover `\bookpart` pages or PDF book `\label` markers; inlined `global.ly` (and `ossiasetup.ly` where used).
 - For *BWV 1080* and *BWV 904*, replaced analytical colored-notehead macros with monochrome pass-through functions and turned analytical markup annotations (`\subject`, `\ieyeglasses`, fugue structure boxes, etc.) into empty stencils while keeping all musical content, repeats, dynamics, pedaling, and ornaments verbatim.
-- Strict check report: `artifacts/repertoire/open-scores-classics-nc/checks-strict.jsonl` (`61/61` parsed with `0` errors and `0` ornament issues).
+- Strict check report: `catalog/audit/open-scores-classics-nc/checks-strict.jsonl` (`61/61` parsed with `0` errors and `0` ornament issues).

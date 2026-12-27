@@ -31,4 +31,4 @@ Nine verified MusicXML (`.mxl`) editions extracted from [PDMX (`Zenodo 15571083`
 
 ## Verification
 
-- **Strict check report:** `artifacts/repertoire/pdmx-w10a-open/checks-strict.jsonl` (`9/9` exit 0, `0` errors, `0` ornament issues, `0` hash collisions).
+- **Strict check report:** `catalog/audit/pdmx-w10a-open/checks-strict.jsonl` (`9/9` exit 0, `0` errors, `0` ornament issues, `0` hash collisions).

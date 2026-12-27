@@ -28,7 +28,9 @@ def passed(row, name, checksum):
             and row.get("file") == name and row.get("sha256") == checksum
             and row.get("pitchHash") and row.get("eventHash")
             and isinstance(row.get("ornamentCheck"), dict)
-            and row["ornamentCheck"].get("issues") == [])
+            and row["ornamentCheck"].get("issues") == []
+            and isinstance(row.get("layoutCheck"), dict)
+            and row["layoutCheck"].get("issues") == [])
 
 
 def lookup(path, name, checksum):
@@ -57,7 +59,7 @@ def check(files, cache):
           file=sys.stderr)
     status = 0
     if pending:
-        command = ["node", str(CHECK), "--strict-ornaments", "--"]
+        command = ["node", str(CHECK), "--strict-ornaments", "--strict-layout", "--"]
         command.extend(str(files[i]) for i, _, _ in pending)
         run = subprocess.run(command, stdout=subprocess.PIPE)
         lines = run.stdout.splitlines()

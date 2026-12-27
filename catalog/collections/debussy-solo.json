@@ -18,7 +18,7 @@
       "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
       "sourceSha256": "49204e2f84010f4ac647880ba5ef6dfac115590895bc33444628165defdfe611",
       "changes": "Pianora visual transcription of the public-domain composition, source pp. 1. Two staves. Editorial playback tempo. Fingering omitted. Grace notes distributed to the following beat.",
-      "packaged": true,
+      "storage": "r2",
       "sha256": "abfa6bc0b41bc78075ea7f880a457fc59be1f57d296fa8bc0dcfe07b2f9d155d"
     },
     {
@@ -39,7 +39,7 @@
       "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
       "sourceSha256": "e7d932ed99e0f4ed2af83a2972cfac1a65ce82d1d6c8c76344530adac55e9ec4",
       "changes": "Pianora visual transcription of the public-domain composition, source pp. 24–30. Two staves. Editorial playback tempo. Fingering omitted. Tremolos written out, hands redistributed. Octaves at sounding pitch.",
-      "packaged": true,
+      "storage": "r2",
       "sha256": "4c14679f1f6fb52f2b5fb18dec0603ab6a599d5e7dfb51e0706bfb97a7800544"
     },
     {
@@ -60,7 +60,7 @@
       "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
       "sourceSha256": "e7d932ed99e0f4ed2af83a2972cfac1a65ce82d1d6c8c76344530adac55e9ec4",
       "changes": "Pianora visual transcription of the public-domain composition, source pp. 33–37. Two staves. Editorial playback tempo. Fingering omitted. Guitar figures and crossed hands regrouped. Tempo changes indicated as text.",
-      "packaged": true,
+      "storage": "r2",
       "sha256": "e6bb99bd04c73a45f10b535e60b55ad984bef9079a05c6943f8c3f4b934ed76c"
     },
     {
@@ -81,7 +81,7 @@
       "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
       "sourceSha256": "e7d932ed99e0f4ed2af83a2972cfac1a65ce82d1d6c8c76344530adac55e9ec4",
       "changes": "Pianora visual transcription of the public-domain composition, source pp. 43–48. Two staves. Editorial playback tempo. Fingering omitted. Alternating tremolos written out. Crossed hands regrouped. Ottava indications written at sounding pitch.",
-      "packaged": true,
+      "storage": "r2",
       "sha256": "5c0353820ae75a890b9762d914bc9cbb5dd59b71a1800700a1520419e303ac32"
     },
     {
@@ -102,7 +102,7 @@
       "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
       "sourceSha256": "77ade012f8a1d4bd38faed21dd0d26612265e62e4c67df4fdf0a5d31e59c74f8",
       "changes": "Pianora visual transcription of the public-domain composition, source pp. 11–15. Two staves. Editorial playback tempo. Fingering omitted. Grace runs and cross-staff passages redistributed. Editorial tempo.",
-      "packaged": true,
+      "storage": "r2",
       "sha256": "521e0584f359162412b8c7a582fa80dd8195c03ac0ba1fcc5a94d3326990709f"
     },
     {
@@ -123,7 +123,7 @@
       "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
       "sourceSha256": "77ade012f8a1d4bd38faed21dd0d26612265e62e4c67df4fdf0a5d31e59c74f8",
       "changes": "Pianora visual transcription of the public-domain composition, source pp. 42–49. Two staves. Editorial playback tempo. Fingering omitted. Three staves combined on two. Hands regrouped. Sounding octaves.",
-      "packaged": true,
+      "storage": "r2",
       "sha256": "baec2b30198570a10f5f068feb46ee6a760c7cf0d60a5c112463b7d0cc601890"
     },
     {
@@ -144,7 +144,7 @@
       "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
       "sourceSha256": "77ade012f8a1d4bd38faed21dd0d26612265e62e4c67df4fdf0a5d31e59c74f8",
       "changes": "Pianora visual transcription of the public-domain composition, source pp. 55–57. Two staves. Editorial playback tempo. Fingering omitted. Inner staff redistributed. Pedal left to performer.",
-      "packaged": true,
+      "storage": "r2",
       "sha256": "52e8896cf8039efcf0b1c1e4975841f6597efb70bc6baa6acf400a7ea6edbbea"
     },
     {
@@ -165,7 +165,7 @@
       "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
       "sourceSha256": "77ade012f8a1d4bd38faed21dd0d26612265e62e4c67df4fdf0a5d31e59c74f8",
       "changes": "Pianora visual transcription of the public-domain composition, source pp. 58–65. Two staves. Editorial playback tempo. Fingering omitted. Alternating thirds on two staves. Editorial redistribution and beaming.",
-      "packaged": true,
+      "storage": "r2",
       "sha256": "533ae691f9938a3ddb2ded003c8f6e5832c4b2ade485b8b7f5472d564bc0f9c6"
     },
     {
@@ -186,7 +186,7 @@
       "licenseUrl": "https://creativecommons.org/licenses/by/3.0/",
       "sourceSha256": "a301df56ade26289698bf7b7fbdebcf43abb46b99444a341691a82acf8f2dd5b",
       "changes": "Pianora visual transcription of the public-domain composition, source pp. 1–2. Two staves. Editorial playback tempo. Fingering omitted. Readings cross-checked against Louis Sauter, 2012, IMSLP #262046 (CC BY 3.0, https://creativecommons.org/licenses/by/3.0/). Grace notes attached to their principal notes. Secondary source https://s9.imslp.org/files/imglnks/usimg/6/65/IMSLP262046-PMLP424981-DebussyElegie.pdf (SHA-256 aa6fa3325b08e975684c56c30a6a3db3280e697148e3ddaf979eec8c2e67f258).",
-      "packaged": true,
+      "storage": "r2",
       "sha256": "e5eb1889815321ee6f2c25a05713aef395244c716a9aa737296848142db0ef37"
     }
   ]

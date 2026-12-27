@@ -29,5 +29,5 @@ Standalone absolute-pitch **LilyPond 2.26.0** visual transcriptions from the glo
 
 ## Verification
 
-- **Strict check report:** `artifacts/repertoire/schumann-op26-bh1887-open/checks-strict.jsonl` (`4/4` exit `0`, `3` ornaments, `0` issues).
+- **Strict check report:** `catalog/audit/schumann-op26-bh1887-open/checks-strict.jsonl` (`4/4` exit `0`, `3` ornaments, `0` issues).
 - **Independent visual sign-offs:** I. *Allegro* (`#359` + `#366`), II. *Romanze* v2 (`#262`), III. *Scherzino* v2 (`#306`), and V. *Finale* v3 (`#347`), all `PASS` with `0` remaining pitch/accidental/octave/clef/rhythm/engraving blockers.
