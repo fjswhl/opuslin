@@ -24,14 +24,8 @@ jobs:
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 24
-      - name: Cache node_modules
-        id: nm
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: node_modules
-          key: node-modules-v1-${{ runner.os }}-${{ runner.arch }}-node24-${{ hashFiles('package-lock.json') }}
-      - if: steps.nm.outputs.cache-hit != 'true'
-        run: npm ci
+          cache: npm
+      - run: npm ci --prefer-offline
       - run: npm run typecheck
 
   audit:
@@ -88,38 +82,10 @@ jobs:
             echo "::warning title=Dev dependency vulnerabilities detected::npm audit --audit-level=high reported high or critical advisories in development dependencies. See the job summary and step log for details."
           fi
 
-  vitest:
-    name: Unit, Worker & Component tests
-    if: github.event_name != 'pull_request'
+  build:
+    name: Build & sheet verification
     runs-on: ubuntu-latest
     timeout-minutes: 10
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
-        with:
-          node-version: 24
-      - name: Cache node_modules
-        id: nm
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: node_modules
-          key: node-modules-v1-${{ runner.os }}-${{ runner.arch }}-node24-${{ hashFiles('package-lock.json') }}
-      - if: steps.nm.outputs.cache-hit != 'true'
-        run: npm ci
-      - run: npm test
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        if: failure()
-        with:
-          name: vitest-results
-          path: test-results/vitest-junit.xml
-
-  e2e:
-    name: Playwright E2E (Desktop + Mobile 390/320)
-    if: github.event_name != 'pull_request'
-    runs-on: ubuntu-latest
-    timeout-minutes: 15
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -140,6 +106,58 @@ jobs:
         with:
           path: node_modules/.cache/pianora
           key: lilypond-wasm-v1-${{ runner.os }}-${{ hashFiles('package-lock.json', 'scripts/lilypond-wasm.mjs') }}
+      - name: Restore browser runtime assets
+        run: npm run setup:runtime
+      - name: Verify public sheet layouts
+        run: npm run verify:sheets
+      - name: Build
+        env:
+          OPUSLIN_SUPPORT_EMAIL: ${{ vars.OPUSLIN_SUPPORT_EMAIL }}
+          VITE_R2_PUBLIC_ORIGIN: ${{ vars.VITE_R2_PUBLIC_ORIGIN }}
+          VITE_POSTHOG_KEY: ${{ vars.VITE_POSTHOG_KEY }}
+          VITE_APP_RELEASE: ${{ github.sha }}
+        run: npm run build
+
+  vitest:
+    name: Unit, Worker & Component tests
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci --prefer-offline
+      - run: npm test
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: failure()
+        with:
+          name: vitest-results
+          path: test-results/vitest-junit.xml
+
+  e2e:
+    name: Playwright E2E (Desktop + Mobile 390/320)
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci --prefer-offline
+      - name: Cache optimized LilyPond WASM
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: .cache/pianora
+          key: lilypond-wasm-v2-${{ runner.os }}-${{ hashFiles('package-lock.json', 'scripts/lilypond-wasm.mjs') }}
       - run: npm run setup:runtime
       - run: npm run build
       - name: Configure browser for Playwright E2E

@@ -4,7 +4,7 @@ import { KeyName } from './KeySignature';
 import { SharePopover } from './SharePopover';
 import { SoundPopover } from './SoundPopover';
 import { StandLink } from './StandLink';
-import { useScoreArtwork } from '../repertoire/scoreArtwork';
+import { useScoreArtwork } from '../repertoire/albumLookup';
 import { useCallback, useMemo, useState, type ReactNode } from 'react';
 import { AlertCircle, ChevronDown, Download } from 'lucide-react';
 import { pianoPlayer } from '../../engine/instances';
@@ -66,6 +66,7 @@ export function MusicDesk({
   const playing = useStudioStore((s) => s.isPlaying);
   const busy = useStudioStore((s) => s.busy);
   const ready = useStudioStore((s) => s.pianoReady);
+  const loading = useStudioStore((s) => s.pianoLoading);
   const data = useStudioStore.getState().getActiveTrackData();
   const { notes, duration } = data;
   // Archived takes also retain the original key releases in their MIDI events.
@@ -165,7 +166,7 @@ export function MusicDesk({
         bookKey={name ? <KeyName text={name} /> : undefined}
         scorePanel={<FollowScorePanel onTimeline={receive} />}
         measureOffset={!studio}
-        measureDeps={[!!count, !!queue, ready]}
+        measureDeps={[!!count, !!queue, ready, loading]}
       />
     </section>
   );

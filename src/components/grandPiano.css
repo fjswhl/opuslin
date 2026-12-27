@@ -80,6 +80,10 @@
     height: clamp(320px, 58cqw, 530px);
   }
 
+  .desk-reader[data-expanded='false'] .desk-grand .grand-canvas-wrap {
+    height: min(clamp(220px, 58cqw, 530px), max(160px, calc(var(--available) - 108px)));
+  }
+
   .desk-reader[data-expanded='true'] .desk-grand .grand-canvas-wrap {
     height: clamp(340px, calc(100dvh - var(--player-h) - 168px), 800px);
   }
@@ -149,10 +153,17 @@
     gap: 8px;
   }
 
+  .desk-reader[data-expanded='false'] .grand-fallback {
+    min-height: min(290px, max(120px, calc(var(--available) - 140px)));
+  }
+
   @media (max-width: 760px) {
     .grand-canvas-wrap,
     .desk-grand .grand-canvas-wrap {
       height: clamp(270px, 74cqw, 390px);
+    }
+    .desk-reader[data-expanded='false'] .desk-grand .grand-canvas-wrap {
+      height: min(clamp(160px, 74cqw, 390px), max(120px, calc(var(--available) - 176px)));
     }
   }
 

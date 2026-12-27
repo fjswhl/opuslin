@@ -91,4 +91,23 @@ describe('GrandPianoPhysics & Steinway sympathetic resonance', () => {
     physics.step(0.05, 0.02, false, true);
     expect(physics.isSustainDown()).toBe(false);
   });
+
+  it('lets a plucked string ring undamped without sustain or hammer strike', () => {
+    const physics = new GrandPianoPhysics();
+    const midC = 60;
+    const idx = midC - MIN_MIDI;
+
+    physics.triggerManualNote(midC, 0.9, 'pluck', true);
+    expect(physics.hammerPos[idx]).toBe(0);
+
+    // Step for 0.6s — a damped string (~90ms tau) would decay below 0.01,
+    // whereas an undamped plucked string keeps ringing with its damper lifted.
+    for (let i = 0; i < 30; i++) {
+      physics.step(0, 0.02, false, true);
+    }
+
+    expect(physics.damperLift[idx]).toBeGreaterThan(0.95);
+    expect(physics.strikeEnergy[idx]).toBeGreaterThan(0.6);
+    expect(physics.activeStruckCount).toBe(1);
+  });
 });
