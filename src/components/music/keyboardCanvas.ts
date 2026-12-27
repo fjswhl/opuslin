@@ -1,6 +1,6 @@
 import type { pianoKeys } from '../pianoKeys';
 
-export type KeyPaintState = 'left' | 'right' | 'manual';
+export type KeyPaintState = 'left' | 'right' | 'left-muted' | 'right-muted' | 'manual';
 export type KeyboardKey = (typeof pianoKeys)[number];
 
 export const SHARP_WIDTH = 0.6;
@@ -39,8 +39,14 @@ export interface KeyboardSurface {
 const COLORS: Record<KeyPaintState, readonly [string, string, string, string, string]> = {
   left: ['#8c480d', '#ab5d14', '#cf7d2b', '#7d410b', '#562a06'],
   right: ['#912b11', '#b83b1b', '#dc5d39', '#85260e', '#5c1707'],
+  'left-muted': ['#c5a17d', '#d2b292', '#dfc4a8', '#b08b66', '#8d6c4c'],
+  'right-muted': ['#c69184', '#d4a397', '#e2b9af', '#b07b6e', '#8b5c51'],
   manual: ['#115652', '#176e69', '#28918b', '#10504c', '#093431'],
 };
+
+function isMutedState(st?: KeyPaintState): boolean {
+  return st === 'left-muted' || st === 'right-muted';
+}
 
 function mkGrad(
   ctx: CanvasRenderingContext2D,
@@ -68,7 +74,7 @@ function drawBlack(ctx: CanvasRenderingContext2D, g: KeyGeom, s: KeyboardSurface
   ctx.fillStyle = st ? 'rgba(252,230,189,.48)' : 'rgba(229,222,206,.36)';
   ctx.fillRect(g.x + inset, feltH + topH - 1, topW, 1);
   if (st) {
-    ctx.fillStyle = '#fff8e5';
+    ctx.fillStyle = isMutedState(st) ? 'rgba(255,248,229,.52)' : '#fff8e5';
     ctx.beginPath();
     ctx.arc(g.x + g.w * 0.5, feltH + topH - Math.max(4, dotR + 2), dotR, 0, 6.2832);
     ctx.fill();
@@ -88,14 +94,15 @@ function drawWhite(ctx: CanvasRenderingContext2D, g: KeyGeom, s: KeyboardSurface
   ctx.fillStyle = 'rgba(42,14,5,.28)';
   ctx.fillRect(g.x, feltH, 1, wh);
   ctx.fillRect(g.x + kw - 0.8, feltH, 0.8, wh);
+  const muted = isMutedState(st);
   if (g.label) {
-    ctx.fillStyle = '#fffdf5';
+    ctx.fillStyle = muted ? 'rgba(66,44,30,.72)' : '#fffdf5';
     ctx.font = `500 ${fontSize}px system-ui,-apple-system,sans-serif`;
     ctx.textAlign = 'center';
     ctx.textBaseline = 'alphabetic';
     ctx.fillText(g.label, g.x + kw * 0.5, feltH + fh - 3);
   } else {
-    ctx.fillStyle = '#fff8e5';
+    ctx.fillStyle = muted ? 'rgba(255,248,229,.55)' : '#fff8e5';
     ctx.beginPath();
     ctx.arc(g.x + kw * 0.5, feltH + fh - Math.max(4.5, dotR + 2.5), dotR, 0, 6.2832);
     ctx.fill();
@@ -166,7 +173,7 @@ export function createKeyboardSurface(
   ]);
 
   const pal = {} as Record<KeyPaintState, PaletteGrad>;
-  for (const key of ['left', 'right', 'manual'] as const) {
+  for (const key of ['left', 'right', 'left-muted', 'right-muted', 'manual'] as const) {
     const [top, mid, bot, lipT, lipB] = COLORS[key];
     pal[key] = [
       mkGrad(ctx, 0, feltH, feltH + fh, [[0, top], [0.42, mid], [0.92, bot], [1, mid]]),

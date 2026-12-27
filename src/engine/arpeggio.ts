@@ -13,6 +13,7 @@ export interface SimpleNote {
   v: number; // velocity 1..127
   ch?: number; // Optional MIDI channel 0..15 (9 = GM percussion) for multi-instrument playback
   prog?: number; // Optional GM program 0..127 for multi-instrument playback
+  hand?: 'left' | 'right'; // Optional hand classification for per-hand playback filtering
 }
 
 export interface RawArpeggioAnnotation {

@@ -78,6 +78,11 @@ export function PlaybackKeyboard({
   const playbackRef = useRef(new Map<number, 'left' | 'right'>());
   const surfaceRef = useRef<KeyboardSurface | null>(null);
   const studioPlaying = useStudioStore((s) => s.isPlaying);
+  const handPracticeMode = useStudioStore((s) => s.handPracticeMode);
+  const isMultiInstrument = useStudioStore((s) => s.isMultiInstrument);
+  const effectiveHandMode = isMultiInstrument ? 'both' : handPracticeMode;
+  const handModeRef = useRef(effectiveHandMode);
+  handModeRef.current = effectiveHandMode;
   const usesPianoClock = clock === performanceTime;
   const isActive = playing !== undefined ? playing : (!usesPianoClock || studioPlaying);
 
@@ -89,8 +94,12 @@ export function PlaybackKeyboard({
     const ctx = canvas.getContext('2d', { alpha: false });
     if (!ctx) return;
 
+    const mode = handModeRef.current;
     const next = new Map<number, KeyPaintState>();
-    for (const [pitch, hand] of playbackRef.current) next.set(pitch, hand);
+    for (const [pitch, hand] of playbackRef.current) {
+      const muted = (mode === 'lh' && hand === 'right') || (mode === 'rh' && hand === 'left');
+      next.set(pitch, muted ? (hand === 'left' ? 'left-muted' : 'right-muted') : hand);
+    }
     for (const pitch of manualRef.current) next.set(pitch, 'manual');
 
     if (forceFull) {
@@ -114,6 +123,10 @@ export function PlaybackKeyboard({
   };
   const flushPaintRef = useRef(flushPaint);
   flushPaintRef.current = flushPaint;
+
+  useEffect(() => {
+    flushPaintRef.current(false);
+  }, [effectiveHandMode]);
 
   // Bind pointer/touch/keyboard input and forward manual presses straight to the canvas.
   useEffect(() => {
@@ -220,6 +233,7 @@ export function PlaybackKeyboard({
     <div
       className="playback-keyboard"
       ref={piano}
+      data-hand-mode={effectiveHandMode}
       role="group"
       aria-label={t('钢琴键盘')}
       aria-description={t('点击或滑动琴键演奏。用左右方向键选音，按空格或回车弹奏。')}

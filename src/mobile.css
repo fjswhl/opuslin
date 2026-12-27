@@ -152,6 +152,7 @@
   .player .player-timeline [data-slot=slider] { height:32px; }
   .sample-title a,.player-now { min-height:44px; }
   .preview-controls [data-slot=button],.sample-title [data-slot=button],.player-controls [data-slot=button],.player-now-wrap [data-slot=button] { min-width:44px; min-height:44px; }
+  .player-controls .player-hand-toggle [data-slot=button] { min-width:30px; min-height:32px; height:32px; padding:0 7px; }
   .player .player-timeline,.record-bar .sample-progress { font-size:12px; gap:9px; }
   .player-caption span, .sample-title small { font-size:12px; }
 }

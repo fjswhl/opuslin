@@ -1717,5 +1717,14 @@
   "本地草稿": "Brouillons enregistrés",
   "清空草稿": "Effacer les brouillons",
   "在演奏室试听 · 第 {0} 小节": "Ouvrir au studio · Mesure {0}",
-  "演奏室 · 第 {0} 小节": "Studio · Mesure {0}"
+  "演奏室 · 第 {0} 小节": "Studio · Mesure {0}",
+  "双手": "Deux",
+  "分手练习": "Mains séparées",
+  "仅播放左手": "Jouer la main gauche uniquement",
+  "播放双手": "Jouer les deux mains",
+  "仅播放右手": "Jouer la main droite uniquement",
+  "分手模式仅适用于钢琴独奏乐谱": "La séparation des mains s’applique uniquement aux pistes de piano",
+  "跟谱声部": "Main suivie",
+  "手部：左手": "MG",
+  "手部：右手": "MD"
 }

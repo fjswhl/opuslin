@@ -2,7 +2,8 @@ import { useEffect, useRef } from 'react';
 import { Crosshair, X } from 'lucide-react';
 import { t } from '../../i18n';
 import { tf } from './standFollowCopy';
-import type { FollowEstimate, FollowInputSource } from '../../engine/scoreFollow/types';
+import type { FollowEstimate, FollowInputSource, HandPracticeMode } from '../../engine/scoreFollow/types';
+import { HandModeToggle } from '../HandModeToggle';
 import { Button } from '../ui/button';
 import { Label } from '../ui/label';
 import { Select, SelectOption } from '../ui/select';
@@ -13,8 +14,11 @@ export interface StandFollowSettingsProps {
   followOn: boolean;
   followPhase: 'off' | 'starting' | 'active' | 'interrupted' | 'error';
   followSource: FollowInputSource;
+  handMode: HandPracticeMode;
+  handModeDisabled?: boolean;
   followEst: FollowEstimate | null;
   onSourceChange: (source: FollowInputSource) => void;
+  onHandModeChange: (mode: HandPracticeMode) => void;
   onStartReanchor: () => void;
   onClose: () => void;
 }
@@ -25,8 +29,11 @@ export default function StandFollowSettings({
   followOn,
   followPhase,
   followSource,
+  handMode,
+  handModeDisabled = false,
   followEst,
   onSourceChange,
+  onHandModeChange,
   onStartReanchor,
   onClose,
 }: StandFollowSettingsProps) {
@@ -72,6 +79,20 @@ export default function StandFollowSettings({
         <Button size="icon" variant="ghost" aria-label={t('关闭')} onClick={onClose}>
           <X aria-hidden />
         </Button>
+      </div>
+      <div className="stand-follow-field">
+        <Label asChild>
+          <span id="stand-follow-hand-label">{tf('跟谱声部')}</span>
+        </Label>
+        <HandModeToggle
+          id="stand-follow-hand"
+          className="stand-follow-hand-toggle"
+          value={handMode}
+          onChange={onHandModeChange}
+          disabled={handModeDisabled}
+          disabledReason={handModeDisabled ? tf('分手模式仅适用于钢琴独奏乐谱') : undefined}
+          ariaLabel={tf('跟谱声部')}
+        />
       </div>
       {hasMultipleSources && (
         <div className="stand-follow-field">

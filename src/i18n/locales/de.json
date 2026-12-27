@@ -1717,5 +1717,14 @@
   "本地草稿": "Gespeicherte Entwürfe",
   "清空草稿": "Entwürfe löschen",
   "在演奏室试听 · 第 {0} 小节": "Im Studio öffnen · Takt {0}",
-  "演奏室 · 第 {0} 小节": "Studio · Takt {0}"
+  "演奏室 · 第 {0} 小节": "Studio · Takt {0}",
+  "双手": "Beide",
+  "分手练习": "Hand-Modus",
+  "仅播放左手": "Nur linke Hand abspielen",
+  "播放双手": "Beide Hände abspielen",
+  "仅播放右手": "Nur rechte Hand abspielen",
+  "分手模式仅适用于钢琴独奏乐谱": "Handtrennung gilt nur für Klavierstücke",
+  "跟谱声部": "Folge-Hand",
+  "手部：左手": "LH",
+  "手部：右手": "RH"
 }
