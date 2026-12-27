@@ -114,7 +114,7 @@ export default function AlbumBrowser({id, search, changeSearch, preview, openSco
     {!preview && <BrowseBack/>}
     <div className="set-top">
       <div>
-        {!preview && <div className="kicker"><i className="press-dot"/>OPUSLIN<span/>ALBUMS</div>}
+        {!preview && <div className="kicker"><i className="press-dot"/>{t('谱林')}<span/>{t('作品集')}</div>}
         <Heading>{t('作品集与专辑')} <small aria-live="polite">{matches.length}</small></Heading>
       </div>
       {preview ? <Button variant="ghost" asChild><a href="/albums">{t('查看全部作品集')}<ArrowRight/></a></Button>

@@ -122,9 +122,9 @@ function Directory({
           {!preview && (
             <div className="kicker">
               <i className="press-dot" />
-              OPUSLIN
+              {t('谱林')}
               <span />
-              COMPOSERS
+              {t('作曲家目录')}
             </div>
           )}
           <Heading>
@@ -303,9 +303,9 @@ function ComposerPage({
         <div className="composer-intro">
           <div className="kicker">
             <i className="press-dot" />
-            OPUSLIN
+            {t('谱林')}
             <span />
-            COMPOSER
+            {t('作曲家')}
           </div>
           <h1>{name}</h1>
           {name !== full && <p lang="en">{full}</p>}
