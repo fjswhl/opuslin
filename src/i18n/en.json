@@ -1483,6 +1483,7 @@
   "声音与声场": "Sound & hall",
   "打开演奏室": "Open Studio",
   "返回播放页": "Back to player",
+  "返回听音扒谱": "Return to Transcribe",
   "专注研谱": "Focus score",
   "退出专注": "Show console",
   "保存": "Save",
@@ -1608,5 +1609,7 @@
   "泛音共振": "Sympathetic resonance",
   "点击或滑过琴弦与琴键发声；拖拽空白处旋转视角，滚轮缩放": "Tap or glide across strings and keys to play; drag background to orbit, scroll to zoom",
   "搜索": "Search",
-  "“{0}”的搜索结果": "Search results for “{0}”"
+  "“{0}”的搜索结果": "Search results for “{0}”",
+  "重试音色": "Retry sound",
+  "重试 Rubato": "Retry Rubato"
 }
