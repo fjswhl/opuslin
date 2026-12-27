@@ -1,11 +1,10 @@
 import { startTransition } from 'react';
 import { defaultArpeggioMs, renderPerformance, restorePerformance } from '../engine/performance/render';
 import type { SheetLoader } from '../engine/sheetLayout';
-import { staffByMidi } from '../engine/scoreStructure';
+import { measureGrid, staffByMidi } from '../engine/scoreStructure';
 import { ornamentAttacks, playOrnaments, type ScoreOrnament } from '../engine/ornaments';
 import {
   defaultModel,
-  modelNames,
   supportsLiveInterpretation,
   takeModelNames,
   type LocalModel,
@@ -117,6 +116,7 @@ function renderTake(...args: Parameters<typeof renderPerformance>) {
 }
 
 let generationController: AbortController | null = null;
+let studioPresetRequest = 0;
 
 export interface StudioState {
   pieceId?: string;
@@ -138,6 +138,7 @@ export interface StudioState {
     },
   ) => void;
   openGeneration: (id: number) => Promise<boolean>;
+  openPresetInStudio: (id: string, measureNumber?: number) => Promise<boolean>;
   // Engine status pills
   wasmReady: boolean;
   wasmStatus: DisplayText;
@@ -413,9 +414,7 @@ export const useStudioStore = create<StudioState>((set, get) => {
         model: perfModel,
         rubatoStyleId: perfStyleId,
         rubatoCfgScale: piece.rubatoCfgScale ?? DEFAULT_RUBATO_CFG,
-        label: perfStyleId
-          ? message('{0} · {1}', modelNames[perfModel], () => t(perfStyle.shortKey))
-          : modelNames[perfModel],
+        label: message(perfStyle.shortKey),
         seed: takeSeed,
         scoreBytes: bytes,
         ...renderTakeWithTracking(
@@ -560,6 +559,89 @@ export const useStudioStore = create<StudioState>((set, get) => {
         set({ errorMsg: errorText(error) });
         return false;
       } finally { set({ busy: false }); }
+    },
+    openPresetInStudio: async (id, measureNumber) => {
+      const request = ++studioPresetRequest;
+      set({
+        busy: true,
+        errorMsg: '',
+        progressMsg: message('正在打开演奏室…'),
+        progressPct: 0,
+        takes: [],
+      });
+      try {
+        const [{ getPreset, label }, { loadPresetSource }, { preparePiece }] = await Promise.all([
+          import('../engine/presets'),
+          import('./useScoreStore'),
+          import('../engine/piece'),
+        ]);
+        const preset = await getPreset(id);
+        if (request !== studioPresetRequest) return false;
+        const input = await loadPresetSource(preset);
+        if (request !== studioPresetRequest) return false;
+        useScoreStore.setState({
+          selectedPresetId: id,
+          selectedPreset: preset,
+          lyCode: input.lyCode,
+          importedScore: input.importedScore,
+          originalFile: input.originalFile,
+          loading: false,
+          error: '',
+          playOnReady: false,
+          startAtScoreTime: undefined,
+          startAtPlaybackTime: undefined,
+        });
+        const piece = await preparePiece(id, input.lyCode.trim(), input.importedScore, preset.url);
+        if (request !== studioPresetRequest) return false;
+        const title = label(preset, 'displayName') || preset.title || label(preset, 'name');
+        const source = input.originalFile ?? new File([input.lyCode], `${id}.ly`);
+        const grid = measureGrid(piece.scoreMidi, [], piece.scoreMidi.duration);
+        const startTime =
+          measureNumber && measureNumber > 1 && grid.length > 0
+            ? (grid[Math.max(0, Math.min(grid.length - 1, Math.floor(measureNumber) - 1))]?.start ?? 0)
+            : 0;
+        set({ busy: false });
+        get().openPerformanceMidi(piece.scoreMidi, title, t('原谱演奏'), undefined, {
+          autoShowSheet: true,
+          pieceId: preset.id,
+          piece: {
+            ...piece,
+            source,
+            id: preset.id,
+            midiNotation: input.importedScore?.kind === 'midi',
+          },
+        });
+        const duration = get().getActiveTrackData().duration;
+        const clampedStart = startTime > 0 && startTime < duration - 0.1 ? startTime : 0;
+        if (clampedStart > 0) {
+          get().seekTo(clampedStart);
+        }
+        const st = get();
+        if (!pianoPlayer.ready) {
+          await st.switchTimbre(st.activeTimbreId, false);
+        }
+        if (request !== studioPresetRequest) return false;
+        const { currentPage } = await import('../navigation');
+        if (currentPage() === 'studio') {
+          get().playFrom(clampedStart);
+        }
+        return true;
+      } catch (error) {
+        if (request === studioPresetRequest) {
+          set({
+            errorMsg:
+              errorText(error) ||
+              (navigator.onLine
+                ? message('曲谱加载失败，请重新选择。')
+                : message('本机尚未缓存这份乐谱，请联网打开一次。')),
+          });
+        }
+        return false;
+      } finally {
+        if (request === studioPresetRequest) {
+          set({ busy: false });
+        }
+      }
     },
 
     wasmReady: false,
@@ -1065,9 +1147,7 @@ export const useStudioStore = create<StudioState>((set, get) => {
             model: modelId,
             rubatoStyleId: styleId,
             rubatoCfgScale: st.rubatoCfgScale,
-            label: styleId
-              ? message('{0} · {1} #{2} (Seed {3})', modelNames[modelId], () => t(styleProfile.shortKey), idx + 1, sd)
-              : `${modelNames[modelId]} #${idx + 1} (Seed ${sd})`,
+            label: message('{0} #{1}', () => t(styleProfile.shortKey), idx + 1),
             seed: sd,
             ...renderTakeWithTracking(
               id,
@@ -1093,8 +1173,8 @@ export const useStudioStore = create<StudioState>((set, get) => {
             cfgScale: st.rubatoCfgScale,
           }, (done, total, loading) => {
             const pct = Math.round(done / total * 100);
-            const status = loading ? message("正在加载 {0} · {1}%", modelNames[modelId], pct)
-              : message("{0} 正在本机演奏 · 第 {1}/{2} 版 · {3}%", modelNames[modelId], b+1, batchCount, pct);
+            const status = loading ? message("正在加载表现力演奏 · {0}%", pct)
+              : message("正在本机演奏 · 第 {0}/{1} 版 · {2}%", b+1, batchCount, pct);
             const takeFraction = loading ? 0.25 * done / total : 0.25 + 0.75 * done / total;
             set(s => ({
               progressMsg: status,
