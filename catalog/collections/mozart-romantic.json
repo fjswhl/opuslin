@@ -17,7 +17,7 @@
       "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
       "sourceSha256": "ec99e105d0c540a7df4ec75badc88e055ed359c91034d288586675916af61954",
       "changes": "Opuslin updated the title and credits. Retained the trill and removed an additional mordent at each of bars 8, 72 and 170, matching the print.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "PDMX",
       "sourceArchiveMember": "mxl/4/24/QmeHuDfTaHhXPjjr6F5cyx96o8icjuvQT8uLpFbhoC6iEQ.mxl",
       "uploader": "tonic64",
@@ -45,7 +45,7 @@
       "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
       "sourceSha256": "dd691e9a88d5404f6f7a14d5670387e9c14f120656c07d2e32fea26b1b6566c4",
       "changes": "Opuslin adapted the articulation symbols and beat settings for LilyPond 2.26. Removed obsolete system-count detection and deferred tuplet-number offsets. The original music, attribution and licence are retained.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "Mutopia",
       "sourceUrls": [
         "https://github.com/MutopiaProject/MutopiaProject/blob/386c76044771c5c8642d664cef945aeff55a1fb1/ftp/RachmaninoffS/O23/rach-prelude23-02/rach-prelude23-02.ly"
@@ -69,7 +69,7 @@
       "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
       "sourceSha256": "0d57f889d498dc0b480d4adc21b198d59d8d68f32d55b6040ae631095c3df26a",
       "changes": "Opuslin adapted the articulation symbols and beat settings for LilyPond 2.26. Restored 3/4 grouping explicitly after the cross-bar beams in bars 67–69. The original music, attribution and licence are retained.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "Mutopia",
       "sourceUrls": [
         "https://github.com/MutopiaProject/MutopiaProject/blob/386c76044771c5c8642d664cef945aeff55a1fb1/ftp/RachmaninoffS/O23/rach-prelude23-03/rach-prelude23-03.ly"
@@ -93,7 +93,7 @@
       "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
       "sourceSha256": "a7af925354595cef654b4aa246775889163ac263255074c5f0efc26ba31f3d2d",
       "changes": "New visual transcription from the public-domain piano score. CC0 applies to the new engraving only.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "Opuslin",
       "sourceUrls": [
         "https://s9.imslp.org/files/imglnks/usimg/2/2a/IMSLP388677-SIBLEY1802.29939.2deb-39087012755064no.7.pdf"
@@ -118,7 +118,7 @@
       "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
       "sourceSha256": "8ec0909d4a65e3eef10d912c0cc999f99958416af5b49032dd1a4bf32cf99717",
       "changes": "New visual transcription from the public-domain piano score. CC0 applies to the new engraving only.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "Opuslin",
       "sourceUrls": [
         "https://s9.imslp.org/files/imglnks/usimg/f/fa/IMSLP105590-PMLP02010-Rachmaninov_-_16_-_6_Moments_Musicaux_%28ed.Jurgenson%29.pdf",
@@ -145,7 +145,7 @@
       "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
       "sourceSha256": "913d440c6e7f5b77a34c051f3e3f1ddf29164264e263451e058d9e0f4d8702b0",
       "changes": "New visual transcription from the public-domain piano score. CC0 applies to the new engraving only.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "Opuslin",
       "sourceUrls": [
         "https://s9.imslp.org/files/imglnks/usimg/5/51/IMSLP16649-Brahms_Op.10.4.pdf"
@@ -170,7 +170,7 @@
       "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
       "sourceSha256": "f4a58ae7b78a499a2d6d3dd862d016c179dd11da0217f4d5a19f4fd1ed7d05a2",
       "changes": "Opuslin updated the title and credits and corrected tuplet durations. Realized 39 tremolo pairs following the printed counts, restored both hands to three beats in bars 67–68 and removed doubling in bars 64 and 66.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "PDMX",
       "sourceArchiveMember": "mxl/10/25/QmSic19YrnJmUhcsmzggCfTYrdnbUEkhN87fkCnDe8Xj3z.mxl",
       "uploader": "mooing",
@@ -199,7 +199,7 @@
       "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
       "sourceSha256": "bb5d93163d56e4718f7d7f7b2068502f5b9a8d637d6bc975bc3f70d24642911d",
       "changes": "New visual transcription from the public-domain piano score. CC0 applies to the new engraving only. Realized written groups and cross-staff runs.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "Opuslin",
       "sourceUrls": [
         "https://s9.imslp.org/files/imglnks/usimg/6/66/IMSLP55010-PMLP02567-Liszt_Musikalische_Werke_2_Band_2_35.pdf",
@@ -226,7 +226,7 @@
       "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
       "sourceSha256": "337a8e32de583bd4bca9fdabb8618b9ecdb2130fe3897293b4967fd716393fc7",
       "changes": "Opuslin updated the title and credits and corrected tuplet durations. Removed the duplicate playback voice in bars 156–163 and realized ten two-beam tremolo pairs in sixteenths. Moved the octave line to the next bar at the end of bar 175.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "PDMX",
       "sourceArchiveMember": "mxl/4/22/QmeGUD86jCsGtpMQCVScrm5yjPv6Hf5H53yMWsJsu9XFPz.mxl",
       "uploader": "venson72150",
@@ -255,7 +255,7 @@
       "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
       "sourceSha256": "bb5d93163d56e4718f7d7f7b2068502f5b9a8d637d6bc975bc3f70d24642911d",
       "changes": "New visual transcription from the public-domain piano score. CC0 applies to the new engraving only. Wrote out the measured tremolos, cross-staff figures and irregular chromatic runs.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "Opuslin",
       "sourceUrls": [
         "https://s9.imslp.org/files/imglnks/usimg/6/66/IMSLP55010-PMLP02567-Liszt_Musikalische_Werke_2_Band_2_35.pdf",

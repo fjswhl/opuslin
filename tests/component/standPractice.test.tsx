@@ -108,6 +108,10 @@ function buildMockBook(singleTrack = false) {
   return {
     title: '降E大调夜曲',
     credit: 'F. Chopin · Op. 9 No. 2',
+    composer: 'F. Chopin',
+    ornaments: [],
+    rawAnnotations: [],
+    notes: [],
     anchor: 1,
     midi,
     pages: ['<svg viewBox="0 0 300 120"></svg>'],

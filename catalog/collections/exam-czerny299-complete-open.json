@@ -18,7 +18,7 @@
       "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
       "sourceSha256": "12a42d283ef6a96c3c1b3bdd9ac43216c76430c4fe496cc2a09b6aba3adfa940",
       "changes": "Transcribed visually system-by-system from public-domain G. Schirmer 1893 scan (pp. 35–38 (32 bars, 12/8)) into absolute-pitch LilyPond 2.26.0 with per-bar barchecks, \\unfoldRepeats MIDI, and system-by-system visual proofreading.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "Opuslin",
       "sourceUrls": [
         "https://archive.org/details/CzernyTheSchoolOfVelocityOp299",
@@ -44,7 +44,7 @@
       "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
       "sourceSha256": "12a42d283ef6a96c3c1b3bdd9ac43216c76430c4fe496cc2a09b6aba3adfa940",
       "changes": "Transcribed visually system-by-system from public-domain G. Schirmer 1893 scan (pp. 45–48 (61 bars, 3/4)) into absolute-pitch LilyPond 2.26.0 with per-bar barchecks, \\unfoldRepeats MIDI, and system-by-system visual proofreading.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "Opuslin",
       "sourceUrls": [
         "https://archive.org/details/CzernyTheSchoolOfVelocityOp299",
@@ -70,7 +70,7 @@
       "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
       "sourceSha256": "12a42d283ef6a96c3c1b3bdd9ac43216c76430c4fe496cc2a09b6aba3adfa940",
       "changes": "Transcribed visually system-by-system from public-domain G. Schirmer 1893 scan (pp. 53–56 (60 bars, 6/8)) into absolute-pitch LilyPond 2.26.0 with per-bar barchecks, \\unfoldRepeats MIDI, and system-by-system visual proofreading.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "Opuslin",
       "sourceUrls": [
         "https://archive.org/details/CzernyTheSchoolOfVelocityOp299",
@@ -96,7 +96,7 @@
       "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
       "sourceSha256": "12a42d283ef6a96c3c1b3bdd9ac43216c76430c4fe496cc2a09b6aba3adfa940",
       "changes": "Transcribed visually system-by-system from public-domain G. Schirmer 1893 scan (pp. 59–60 (43 bars, 2/2)) into absolute-pitch LilyPond 2.26.0 with per-bar barchecks, \\unfoldRepeats MIDI, and system-by-system visual proofreading.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "Opuslin",
       "sourceUrls": [
         "https://archive.org/details/CzernyTheSchoolOfVelocityOp299",
@@ -122,7 +122,7 @@
       "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
       "sourceSha256": "12a42d283ef6a96c3c1b3bdd9ac43216c76430c4fe496cc2a09b6aba3adfa940",
       "changes": "Transcribed visually system-by-system from public-domain G. Schirmer 1893 scan (pp. 61–63 (35 bars, 6/8)) into absolute-pitch LilyPond 2.26.0 with per-bar barchecks, \\unfoldRepeats MIDI, and system-by-system visual proofreading.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "Opuslin",
       "sourceUrls": [
         "https://archive.org/details/CzernyTheSchoolOfVelocityOp299",
@@ -148,7 +148,7 @@
       "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
       "sourceSha256": "12a42d283ef6a96c3c1b3bdd9ac43216c76430c4fe496cc2a09b6aba3adfa940",
       "changes": "Transcribed visually system-by-system from public-domain G. Schirmer 1893 scan (pp. 67–68 (31 bars, 2/2)) into absolute-pitch LilyPond 2.26.0 with per-bar barchecks, \\unfoldRepeats MIDI, and system-by-system visual proofreading.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "Opuslin",
       "sourceUrls": [
         "https://archive.org/details/CzernyTheSchoolOfVelocityOp299",
@@ -174,7 +174,7 @@
       "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
       "sourceSha256": "12a42d283ef6a96c3c1b3bdd9ac43216c76430c4fe496cc2a09b6aba3adfa940",
       "changes": "Transcribed visually system-by-system from public-domain G. Schirmer 1893 scan (pp. 71–74 (66 bars, 3/4)) into absolute-pitch LilyPond 2.26.0 with per-bar barchecks, \\unfoldRepeats MIDI, and system-by-system visual proofreading.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "Opuslin",
       "sourceUrls": [
         "https://archive.org/details/CzernyTheSchoolOfVelocityOp299",
@@ -200,7 +200,7 @@
       "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
       "sourceSha256": "12a42d283ef6a96c3c1b3bdd9ac43216c76430c4fe496cc2a09b6aba3adfa940",
       "changes": "Transcribed visually system-by-system from public-domain G. Schirmer 1893 scan (pp. 75–76 (32 bars, 2/2)) into absolute-pitch LilyPond 2.26.0 with per-bar barchecks, \\unfoldRepeats MIDI, and system-by-system visual proofreading.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "Opuslin",
       "sourceUrls": [
         "https://archive.org/details/CzernyTheSchoolOfVelocityOp299",
@@ -226,7 +226,7 @@
       "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
       "sourceSha256": "12a42d283ef6a96c3c1b3bdd9ac43216c76430c4fe496cc2a09b6aba3adfa940",
       "changes": "Transcribed visually system-by-system from public-domain G. Schirmer 1893 scan (pp. 77–78 (32 bars, 3/4)) into absolute-pitch LilyPond 2.26.0 with per-bar barchecks, \\unfoldRepeats MIDI, and system-by-system visual proofreading.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "Opuslin",
       "sourceUrls": [
         "https://archive.org/details/CzernyTheSchoolOfVelocityOp299",
@@ -252,7 +252,7 @@
       "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
       "sourceSha256": "12a42d283ef6a96c3c1b3bdd9ac43216c76430c4fe496cc2a09b6aba3adfa940",
       "changes": "Transcribed visually system-by-system from public-domain G. Schirmer 1893 scan (pp. 79–81 (43 bars, 2/4)) into absolute-pitch LilyPond 2.26.0 with per-bar barchecks, \\unfoldRepeats MIDI, and system-by-system visual proofreading.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "Opuslin",
       "sourceUrls": [
         "https://archive.org/details/CzernyTheSchoolOfVelocityOp299",
@@ -278,7 +278,7 @@
       "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
       "sourceSha256": "12a42d283ef6a96c3c1b3bdd9ac43216c76430c4fe496cc2a09b6aba3adfa940",
       "changes": "Transcribed visually system-by-system from public-domain G. Schirmer 1893 scan (pp. 82–83 (39 bars, 6/8)) into absolute-pitch LilyPond 2.26.0 with per-bar barchecks, \\unfoldRepeats MIDI, and system-by-system visual proofreading.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "Opuslin",
       "sourceUrls": [
         "https://archive.org/details/CzernyTheSchoolOfVelocityOp299",
@@ -304,7 +304,7 @@
       "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
       "sourceSha256": "12a42d283ef6a96c3c1b3bdd9ac43216c76430c4fe496cc2a09b6aba3adfa940",
       "changes": "Transcribed visually system-by-system from public-domain G. Schirmer 1893 scan (pp. 87–89 (46 bars, 2/4)) into absolute-pitch LilyPond 2.26.0 with per-bar barchecks, \\unfoldRepeats MIDI, and system-by-system visual proofreading.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "Opuslin",
       "sourceUrls": [
         "https://archive.org/details/CzernyTheSchoolOfVelocityOp299",
@@ -330,7 +330,7 @@
       "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
       "sourceSha256": "12a42d283ef6a96c3c1b3bdd9ac43216c76430c4fe496cc2a09b6aba3adfa940",
       "changes": "Transcribed visually system-by-system from public-domain G. Schirmer 1893 scan (pp. 90–92 (41 bars, 2/2)) into absolute-pitch LilyPond 2.26.0 with per-bar barchecks, \\unfoldRepeats MIDI, and system-by-system visual proofreading.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "Opuslin",
       "sourceUrls": [
         "https://archive.org/details/CzernyTheSchoolOfVelocityOp299",
@@ -356,7 +356,7 @@
       "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
       "sourceSha256": "12a42d283ef6a96c3c1b3bdd9ac43216c76430c4fe496cc2a09b6aba3adfa940",
       "changes": "Transcribed visually system-by-system from public-domain G. Schirmer 1893 scan (pp. 96–100 (102 bars, 2/4)) into absolute-pitch LilyPond 2.26.0 with per-bar barchecks, \\unfoldRepeats MIDI, and system-by-system visual proofreading.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "Opuslin",
       "sourceUrls": [
         "https://archive.org/details/CzernyTheSchoolOfVelocityOp299",

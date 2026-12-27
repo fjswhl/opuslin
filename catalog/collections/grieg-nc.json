@@ -17,7 +17,7 @@
       "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
       "sourceSha256": "27559466b061c3c162df892329f8ab44cd6bc2d101a88c81c4b57f80dcfc28b8",
       "changes": "Pianora packaged the pinned DCML MusicXML as MXL and updated the catalogue metadata. The score content was not altered.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "DCML",
       "sourceUrls": [
         "https://github.com/fosfrancesco/piano_corpora_dcml/blob/aa732b635bc75c6583d86c6ac488e77b08b1b37e/scores/grieg_lyric_pieces/op38n01.musicxml",
@@ -44,7 +44,7 @@
       "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
       "sourceSha256": "224cfaaa54ca54a0c53b257950f1c3a0b70fd54051c044f59bfa9aac8802a541",
       "changes": "Pianora packaged the pinned DCML MusicXML as MXL and updated the catalogue metadata. The score content was not altered.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "DCML",
       "sourceUrls": [
         "https://github.com/fosfrancesco/piano_corpora_dcml/blob/aa732b635bc75c6583d86c6ac488e77b08b1b37e/scores/grieg_lyric_pieces/op38n02.musicxml",
@@ -71,7 +71,7 @@
       "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
       "sourceSha256": "40f7335c0d7fb80828ccb698c2022cb9edd758c80f3fc7654275c6eed5fabd2a",
       "changes": "Pianora packaged the pinned DCML MusicXML as MXL and updated the catalogue metadata. The score content was not altered.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "DCML",
       "sourceUrls": [
         "https://github.com/fosfrancesco/piano_corpora_dcml/blob/aa732b635bc75c6583d86c6ac488e77b08b1b37e/scores/grieg_lyric_pieces/op38n03.musicxml",
@@ -98,7 +98,7 @@
       "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
       "sourceSha256": "c7076f267ed830799b4a6bc1b4e16efb6cdde3b5bec4e9695a8ea3757f50e039",
       "changes": "Pianora packaged the pinned DCML MusicXML as MXL and updated the catalogue metadata. The score content was not altered.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "DCML",
       "sourceUrls": [
         "https://github.com/fosfrancesco/piano_corpora_dcml/blob/aa732b635bc75c6583d86c6ac488e77b08b1b37e/scores/grieg_lyric_pieces/op38n04.musicxml",
@@ -125,7 +125,7 @@
       "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
       "sourceSha256": "3be5b4fe9d3664f7c4f25f3ce8891ba69224956330910cbea0d9b0db9da05106",
       "changes": "Pianora packaged the pinned DCML MusicXML as MXL and updated the catalogue metadata. The score content was not altered.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "DCML",
       "sourceUrls": [
         "https://github.com/fosfrancesco/piano_corpora_dcml/blob/aa732b635bc75c6583d86c6ac488e77b08b1b37e/scores/grieg_lyric_pieces/op38n05.musicxml",
@@ -152,7 +152,7 @@
       "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
       "sourceSha256": "b472100fbe5c7f1c7c44aa8213f117d88bb0de8d2d55ec689dbbf8fbdebc5b48",
       "changes": "Pianora packaged the pinned DCML MusicXML as MXL and updated the catalogue metadata. The score content was not altered.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "DCML",
       "sourceUrls": [
         "https://github.com/fosfrancesco/piano_corpora_dcml/blob/aa732b635bc75c6583d86c6ac488e77b08b1b37e/scores/grieg_lyric_pieces/op38n06.musicxml",
@@ -179,7 +179,7 @@
       "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
       "sourceSha256": "e4b66c4696a7b16cbd3e9fd90199c0db861465494f953ece6688c2c2a6a5cbab",
       "changes": "Pianora packaged the pinned DCML MusicXML as MXL and updated the catalogue metadata. The score content was not altered.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "DCML",
       "sourceUrls": [
         "https://github.com/fosfrancesco/piano_corpora_dcml/blob/aa732b635bc75c6583d86c6ac488e77b08b1b37e/scores/grieg_lyric_pieces/op38n07.musicxml",
@@ -206,7 +206,7 @@
       "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
       "sourceSha256": "92d0b39a1d67c17aabd650ed28df6c593184cbf272d7e6a8d0f31f29852c0cdd",
       "changes": "Pianora packaged the pinned DCML MusicXML as MXL and updated the catalogue metadata. The score content was not altered.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "DCML",
       "sourceUrls": [
         "https://github.com/fosfrancesco/piano_corpora_dcml/blob/aa732b635bc75c6583d86c6ac488e77b08b1b37e/scores/grieg_lyric_pieces/op38n08.musicxml",
@@ -233,7 +233,7 @@
       "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
       "sourceSha256": "8a4d9ec11aba971df56f4242295030b23671aa8455e9f75b04bd39aadb234aad",
       "changes": "Pianora packaged the pinned DCML MusicXML as MXL and updated the catalogue metadata. The score content was not altered.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "DCML",
       "sourceUrls": [
         "https://github.com/fosfrancesco/piano_corpora_dcml/blob/aa732b635bc75c6583d86c6ac488e77b08b1b37e/scores/grieg_lyric_pieces/op47n01.musicxml",
@@ -260,7 +260,7 @@
       "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
       "sourceSha256": "3b711bcaf4c578284d11c71dcf48d144164331eb03e1a7930b42f69154deba2d",
       "changes": "Pianora packaged the pinned DCML MusicXML as MXL and updated the catalogue metadata. The score content was not altered.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "DCML",
       "sourceUrls": [
         "https://github.com/fosfrancesco/piano_corpora_dcml/blob/aa732b635bc75c6583d86c6ac488e77b08b1b37e/scores/grieg_lyric_pieces/op47n03.musicxml",
@@ -287,7 +287,7 @@
       "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
       "sourceSha256": "cea9b7fa0f3f050c8ff132d36c67fa490ab05103d764fc51e3dc88578fecf948",
       "changes": "Pianora packaged the pinned DCML MusicXML as MXL and updated the catalogue metadata. The score content was not altered.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "DCML",
       "sourceUrls": [
         "https://github.com/fosfrancesco/piano_corpora_dcml/blob/aa732b635bc75c6583d86c6ac488e77b08b1b37e/scores/grieg_lyric_pieces/op47n04.musicxml",
@@ -314,7 +314,7 @@
       "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
       "sourceSha256": "da4e558b0ae2d5e025e6846fa8b7f2c09f41c3de71e31c4e5775c5b3aa3c5a2e",
       "changes": "Pianora packaged the pinned DCML MusicXML as MXL and updated the catalogue metadata. The score content was not altered.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "DCML",
       "sourceUrls": [
         "https://github.com/fosfrancesco/piano_corpora_dcml/blob/aa732b635bc75c6583d86c6ac488e77b08b1b37e/scores/grieg_lyric_pieces/op47n05.musicxml",
@@ -341,7 +341,7 @@
       "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
       "sourceSha256": "55dcfefae8500a58192f9e8e3ea6bff6f6c7996ee80392c0e761cde24ef3042b",
       "changes": "Pianora packaged the pinned DCML MusicXML as MXL and updated the catalogue metadata. The score content was not altered.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "DCML",
       "sourceUrls": [
         "https://github.com/fosfrancesco/piano_corpora_dcml/blob/aa732b635bc75c6583d86c6ac488e77b08b1b37e/scores/grieg_lyric_pieces/op47n06.musicxml",
@@ -368,7 +368,7 @@
       "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
       "sourceSha256": "2e7324f6a8ebbf9fb085afe3a79717298f8d35d26848600868029f8200c7e8ba",
       "changes": "Pianora packaged the pinned DCML MusicXML as MXL and updated the catalogue metadata. The score content was not altered.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "DCML",
       "sourceUrls": [
         "https://github.com/fosfrancesco/piano_corpora_dcml/blob/aa732b635bc75c6583d86c6ac488e77b08b1b37e/scores/grieg_lyric_pieces/op47n07.musicxml",
@@ -395,7 +395,7 @@
       "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
       "sourceSha256": "756823baa1aa673cf9d22bc98dc83ab0669fd8a0752db169bddce2a8b448693d",
       "changes": "Pianora packaged the pinned DCML MusicXML as MXL and updated the catalogue metadata. The score content was not altered.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "DCML",
       "sourceUrls": [
         "https://github.com/fosfrancesco/piano_corpora_dcml/blob/aa732b635bc75c6583d86c6ac488e77b08b1b37e/scores/grieg_lyric_pieces/op54n01.musicxml",
@@ -422,7 +422,7 @@
       "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
       "sourceSha256": "de12d4959c936c52fc96cb89446c2f83d9e860c026c0146403449c6e4fcc649c",
       "changes": "Pianora packaged the pinned DCML MusicXML as MXL and updated the catalogue metadata. The score content was not altered.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "DCML",
       "sourceUrls": [
         "https://github.com/fosfrancesco/piano_corpora_dcml/blob/aa732b635bc75c6583d86c6ac488e77b08b1b37e/scores/grieg_lyric_pieces/op54n02.musicxml",
@@ -449,7 +449,7 @@
       "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
       "sourceSha256": "ed6a53d4429545d2f1c53883fac55395b3fc02a55d06bc3e24cac7946d19c1fd",
       "changes": "Pianora packaged the pinned DCML MusicXML as MXL and updated the catalogue metadata. The score content was not altered.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "DCML",
       "sourceUrls": [
         "https://github.com/fosfrancesco/piano_corpora_dcml/blob/aa732b635bc75c6583d86c6ac488e77b08b1b37e/scores/grieg_lyric_pieces/op54n04.musicxml",
@@ -476,7 +476,7 @@
       "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
       "sourceSha256": "fb7e41cc29e8d75e4e0a995494805ee6e6964ee0df43dd3ac78a912fbe167298",
       "changes": "Pianora packaged the pinned DCML MusicXML as MXL and updated the catalogue metadata. The score content was not altered.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "DCML",
       "sourceUrls": [
         "https://github.com/fosfrancesco/piano_corpora_dcml/blob/aa732b635bc75c6583d86c6ac488e77b08b1b37e/scores/grieg_lyric_pieces/op54n05.musicxml",
@@ -503,7 +503,7 @@
       "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
       "sourceSha256": "8c63dec25e8c959f99452ae0e4a61ddd33f6294dc1cfced2d029f748ea38ed43",
       "changes": "Pianora packaged the pinned DCML MusicXML as MXL and updated the catalogue metadata. The score content was not altered.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "DCML",
       "sourceUrls": [
         "https://github.com/fosfrancesco/piano_corpora_dcml/blob/aa732b635bc75c6583d86c6ac488e77b08b1b37e/scores/grieg_lyric_pieces/op54n06.musicxml",
@@ -530,7 +530,7 @@
       "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
       "sourceSha256": "32cd6786bceb2abe6a623559efa128161e856617810bbce31dac86e78ad45004",
       "changes": "Pianora packaged the pinned DCML MusicXML as MXL and updated the catalogue metadata. The score content was not altered.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "DCML",
       "sourceUrls": [
         "https://github.com/fosfrancesco/piano_corpora_dcml/blob/aa732b635bc75c6583d86c6ac488e77b08b1b37e/scores/grieg_lyric_pieces/op57n01.musicxml",
@@ -557,7 +557,7 @@
       "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
       "sourceSha256": "c0666dd7d22bae0f050215dd7be103d23e149cbd13690ea4ff357cedbb3a2976",
       "changes": "Pianora packaged the pinned DCML MusicXML as MXL and updated the catalogue metadata. The score content was not altered.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "DCML",
       "sourceUrls": [
         "https://github.com/fosfrancesco/piano_corpora_dcml/blob/aa732b635bc75c6583d86c6ac488e77b08b1b37e/scores/grieg_lyric_pieces/op57n02.musicxml",
@@ -584,7 +584,7 @@
       "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
       "sourceSha256": "1cdb782e469bc1058edaa398b1729193dc836ca23b5df38323ed5c332bfbb7f0",
       "changes": "Pianora packaged the pinned DCML MusicXML as MXL and updated the catalogue metadata. The score content was not altered.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "DCML",
       "sourceUrls": [
         "https://github.com/fosfrancesco/piano_corpora_dcml/blob/aa732b635bc75c6583d86c6ac488e77b08b1b37e/scores/grieg_lyric_pieces/op57n03.musicxml",
@@ -611,7 +611,7 @@
       "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
       "sourceSha256": "fd26b896d6e16980ae84eba9df67aa8869bb528b94bb2018dd8a6208744855a2",
       "changes": "Pianora packaged the pinned DCML MusicXML as MXL and updated the catalogue metadata. The score content was not altered.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "DCML",
       "sourceUrls": [
         "https://github.com/fosfrancesco/piano_corpora_dcml/blob/aa732b635bc75c6583d86c6ac488e77b08b1b37e/scores/grieg_lyric_pieces/op57n04.musicxml",
@@ -638,7 +638,7 @@
       "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
       "sourceSha256": "57340a5339113e497cb982dc66e398b7136d4260d343da8821057d6d9713d9da",
       "changes": "Pianora packaged the pinned DCML MusicXML as MXL and updated the catalogue metadata. The score content was not altered.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "DCML",
       "sourceUrls": [
         "https://github.com/fosfrancesco/piano_corpora_dcml/blob/aa732b635bc75c6583d86c6ac488e77b08b1b37e/scores/grieg_lyric_pieces/op57n05.musicxml",
@@ -665,7 +665,7 @@
       "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
       "sourceSha256": "87fdfcba99d831163a070e3efc5edc05fd87e18f39e0168191a3b3c35a654584",
       "changes": "Pianora packaged the pinned DCML MusicXML as MXL and updated the catalogue metadata. The score content was not altered.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "DCML",
       "sourceUrls": [
         "https://github.com/fosfrancesco/piano_corpora_dcml/blob/aa732b635bc75c6583d86c6ac488e77b08b1b37e/scores/grieg_lyric_pieces/op57n06.musicxml",
@@ -692,7 +692,7 @@
       "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
       "sourceSha256": "6513a0fb4e54ed16215a70cc3318333913fe2e873c824f097ad4c9679a89224c",
       "changes": "Pianora packaged the pinned DCML MusicXML as MXL and updated the catalogue metadata. The score content was not altered.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "DCML",
       "sourceUrls": [
         "https://github.com/fosfrancesco/piano_corpora_dcml/blob/aa732b635bc75c6583d86c6ac488e77b08b1b37e/scores/grieg_lyric_pieces/op62n01.musicxml",
@@ -719,7 +719,7 @@
       "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
       "sourceSha256": "695b96827d0bfb7e14cbd7aab7c8123843dc741cd0b757cece671517ac3ee9c5",
       "changes": "Pianora packaged the pinned DCML MusicXML as MXL and updated the catalogue metadata. The score content was not altered.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "DCML",
       "sourceUrls": [
         "https://github.com/fosfrancesco/piano_corpora_dcml/blob/aa732b635bc75c6583d86c6ac488e77b08b1b37e/scores/grieg_lyric_pieces/op62n02.musicxml",
@@ -746,7 +746,7 @@
       "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
       "sourceSha256": "6fc58bc9f5ed35f7c64cebeb39ef143723f8b0913452559c2e8708e91d8ebffe",
       "changes": "Pianora packaged the pinned DCML MusicXML as MXL and updated the catalogue metadata. The score content was not altered.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "DCML",
       "sourceUrls": [
         "https://github.com/fosfrancesco/piano_corpora_dcml/blob/aa732b635bc75c6583d86c6ac488e77b08b1b37e/scores/grieg_lyric_pieces/op62n03.musicxml",
@@ -773,7 +773,7 @@
       "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
       "sourceSha256": "c526d6a1c56c27a313da8dbcc929310d0622c6491ef4d664b77348e7b4ab18d3",
       "changes": "Pianora packaged the pinned DCML MusicXML as MXL and updated the catalogue metadata. The score content was not altered.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "DCML",
       "sourceUrls": [
         "https://github.com/fosfrancesco/piano_corpora_dcml/blob/aa732b635bc75c6583d86c6ac488e77b08b1b37e/scores/grieg_lyric_pieces/op62n04.musicxml",
@@ -800,7 +800,7 @@
       "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
       "sourceSha256": "7e331e4db211bc262a70ae5a68988034990232e7737a44aa76230147ebe10c66",
       "changes": "Pianora packaged the pinned DCML MusicXML as MXL and updated the catalogue metadata. The score content was not altered.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "DCML",
       "sourceUrls": [
         "https://github.com/fosfrancesco/piano_corpora_dcml/blob/aa732b635bc75c6583d86c6ac488e77b08b1b37e/scores/grieg_lyric_pieces/op62n05.musicxml",
@@ -827,7 +827,7 @@
       "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
       "sourceSha256": "b2f3f2f117bab9a532f93abd8c15a4cad6417affa3ce75dae01abc4df3b3b317",
       "changes": "Pianora packaged the pinned DCML MusicXML as MXL and updated the catalogue metadata. The score content was not altered.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "DCML",
       "sourceUrls": [
         "https://github.com/fosfrancesco/piano_corpora_dcml/blob/aa732b635bc75c6583d86c6ac488e77b08b1b37e/scores/grieg_lyric_pieces/op62n06.musicxml",
@@ -854,7 +854,7 @@
       "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
       "sourceSha256": "c9f54b9a2f17745294702ad887e3be6a2f7cdf86f4da56469a5800d6c216275b",
       "changes": "Pianora packaged the pinned DCML MusicXML as MXL and updated the catalogue metadata. The score content was not altered.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "DCML",
       "sourceUrls": [
         "https://github.com/fosfrancesco/piano_corpora_dcml/blob/aa732b635bc75c6583d86c6ac488e77b08b1b37e/scores/grieg_lyric_pieces/op65n01.musicxml",
@@ -881,7 +881,7 @@
       "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
       "sourceSha256": "8425389338b01f1c0525a5bb5653d27f16c93ea8b3ef75068fc18425a0d389a7",
       "changes": "Pianora packaged the pinned DCML MusicXML as MXL and updated the catalogue metadata. The score content was not altered.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "DCML",
       "sourceUrls": [
         "https://github.com/fosfrancesco/piano_corpora_dcml/blob/aa732b635bc75c6583d86c6ac488e77b08b1b37e/scores/grieg_lyric_pieces/op65n02.musicxml",
@@ -908,7 +908,7 @@
       "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
       "sourceSha256": "82e84e7edac0754d5996df7f439e038de418a17d62876a64cb592c7c7ad36f2c",
       "changes": "Pianora packaged the pinned DCML MusicXML as MXL and updated the catalogue metadata. The score content was not altered.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "DCML",
       "sourceUrls": [
         "https://github.com/fosfrancesco/piano_corpora_dcml/blob/aa732b635bc75c6583d86c6ac488e77b08b1b37e/scores/grieg_lyric_pieces/op65n03.musicxml",
@@ -935,7 +935,7 @@
       "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
       "sourceSha256": "e65883ed8a523291ce8dc09919d1e018e8a87e65b74eae9cd45ae098a94cfa64",
       "changes": "Pianora packaged the pinned DCML MusicXML as MXL and updated the catalogue metadata. The score content was not altered.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "DCML",
       "sourceUrls": [
         "https://github.com/fosfrancesco/piano_corpora_dcml/blob/aa732b635bc75c6583d86c6ac488e77b08b1b37e/scores/grieg_lyric_pieces/op65n04.musicxml",
@@ -962,7 +962,7 @@
       "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
       "sourceSha256": "3f44588dd85fd50e6e1119c57e4425c0baf11ce6512d2ed0f1539828c6e234eb",
       "changes": "Pianora packaged the pinned DCML MusicXML as MXL and updated the catalogue metadata. The score content was not altered.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "DCML",
       "sourceUrls": [
         "https://github.com/fosfrancesco/piano_corpora_dcml/blob/aa732b635bc75c6583d86c6ac488e77b08b1b37e/scores/grieg_lyric_pieces/op65n05.musicxml",
@@ -989,7 +989,7 @@
       "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
       "sourceSha256": "1350bb19b5a2e3fcb4933e01df1ac153ef0c3ba16ef7b52599a2f49f5cd781d1",
       "changes": "Pianora packaged the pinned DCML MusicXML as MXL and updated the catalogue metadata. The score content was not altered.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "DCML",
       "sourceUrls": [
         "https://github.com/fosfrancesco/piano_corpora_dcml/blob/aa732b635bc75c6583d86c6ac488e77b08b1b37e/scores/grieg_lyric_pieces/op68n01.musicxml",
@@ -1016,7 +1016,7 @@
       "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
       "sourceSha256": "279817799f57e569827801678e39d624387b604c51cbaace1326e267914c2c55",
       "changes": "Pianora packaged the pinned DCML MusicXML as MXL and updated the catalogue metadata. The score content was not altered.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "DCML",
       "sourceUrls": [
         "https://github.com/fosfrancesco/piano_corpora_dcml/blob/aa732b635bc75c6583d86c6ac488e77b08b1b37e/scores/grieg_lyric_pieces/op68n02.musicxml",
@@ -1043,7 +1043,7 @@
       "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
       "sourceSha256": "755f58f51bc6bd11e26de02a7d047e3129a40531e45606f8257919e251a9f813",
       "changes": "Pianora packaged the pinned DCML MusicXML as MXL and updated the catalogue metadata. The score content was not altered.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "DCML",
       "sourceUrls": [
         "https://github.com/fosfrancesco/piano_corpora_dcml/blob/aa732b635bc75c6583d86c6ac488e77b08b1b37e/scores/grieg_lyric_pieces/op68n03.musicxml",
@@ -1070,7 +1070,7 @@
       "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
       "sourceSha256": "e83832ebd30e7a405dc7a6072a2ac1ca7e76a70d1a278f208ce8c5c5717e1b66",
       "changes": "Pianora packaged the pinned DCML MusicXML as MXL and updated the catalogue metadata. The score content was not altered.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "DCML",
       "sourceUrls": [
         "https://github.com/fosfrancesco/piano_corpora_dcml/blob/aa732b635bc75c6583d86c6ac488e77b08b1b37e/scores/grieg_lyric_pieces/op68n04.musicxml",
@@ -1097,7 +1097,7 @@
       "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
       "sourceSha256": "a3f508185f964d848c2f482ec5b0e121490e738013e48bcd0ad503dacae86999",
       "changes": "Pianora packaged the pinned DCML MusicXML as MXL and updated the catalogue metadata. The score content was not altered.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "DCML",
       "sourceUrls": [
         "https://github.com/fosfrancesco/piano_corpora_dcml/blob/aa732b635bc75c6583d86c6ac488e77b08b1b37e/scores/grieg_lyric_pieces/op68n05.musicxml",
@@ -1124,7 +1124,7 @@
       "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
       "sourceSha256": "90eed5bf99ca69802e6b8f0d8e83ca664b1cc16b463c7f9db9e07f949b25c989",
       "changes": "Pianora packaged the pinned DCML MusicXML as MXL and updated the catalogue metadata. The score content was not altered.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "DCML",
       "sourceUrls": [
         "https://github.com/fosfrancesco/piano_corpora_dcml/blob/aa732b635bc75c6583d86c6ac488e77b08b1b37e/scores/grieg_lyric_pieces/op68n06.musicxml",
@@ -1151,7 +1151,7 @@
       "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
       "sourceSha256": "1b6995e7c097c4974e0030b5ddc5982d40ec102b80dde094286e6fe7b96e4ccb",
       "changes": "Pianora packaged the pinned DCML MusicXML as MXL and updated the catalogue metadata. The score content was not altered.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "DCML",
       "sourceUrls": [
         "https://github.com/fosfrancesco/piano_corpora_dcml/blob/aa732b635bc75c6583d86c6ac488e77b08b1b37e/scores/grieg_lyric_pieces/op71n01.musicxml",
@@ -1178,7 +1178,7 @@
       "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
       "sourceSha256": "efee63c3527c4552d0b9a80252df9b298cf4e6dcb2be842fe1cecb0c918998b2",
       "changes": "Pianora packaged the pinned DCML MusicXML as MXL and updated the catalogue metadata. The score content was not altered.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "DCML",
       "sourceUrls": [
         "https://github.com/fosfrancesco/piano_corpora_dcml/blob/aa732b635bc75c6583d86c6ac488e77b08b1b37e/scores/grieg_lyric_pieces/op71n02.musicxml",
@@ -1205,7 +1205,7 @@
       "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
       "sourceSha256": "f0a66b5523c71349819ce50aae13dcc126271b68bd748507f8deb1a11059fc53",
       "changes": "Pianora packaged the pinned DCML MusicXML as MXL and updated the catalogue metadata. The score content was not altered.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "DCML",
       "sourceUrls": [
         "https://github.com/fosfrancesco/piano_corpora_dcml/blob/aa732b635bc75c6583d86c6ac488e77b08b1b37e/scores/grieg_lyric_pieces/op71n03.musicxml",
@@ -1232,7 +1232,7 @@
       "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
       "sourceSha256": "f38128d602c5b83a319bc63f7cfd308fdcd8d4256ba6eefceb9f64452a7d706a",
       "changes": "Pianora packaged the pinned DCML MusicXML as MXL and updated the catalogue metadata. The score content was not altered.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "DCML",
       "sourceUrls": [
         "https://github.com/fosfrancesco/piano_corpora_dcml/blob/aa732b635bc75c6583d86c6ac488e77b08b1b37e/scores/grieg_lyric_pieces/op71n04.musicxml",
@@ -1259,7 +1259,7 @@
       "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
       "sourceSha256": "aeb7bf28daa183a6efc4913965d6f92c89f43242b74c90948e93afb2b5a34315",
       "changes": "Pianora packaged the pinned DCML MusicXML as MXL and updated the catalogue metadata. The score content was not altered.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "DCML",
       "sourceUrls": [
         "https://github.com/fosfrancesco/piano_corpora_dcml/blob/aa732b635bc75c6583d86c6ac488e77b08b1b37e/scores/grieg_lyric_pieces/op71n05.musicxml",
@@ -1286,7 +1286,7 @@
       "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
       "sourceSha256": "078930257c30816268bd989b92fab3153a3f7da05ad15860065202e78e190ea9",
       "changes": "Pianora packaged the pinned DCML MusicXML as MXL and updated the catalogue metadata. The score content was not altered.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "DCML",
       "sourceUrls": [
         "https://github.com/fosfrancesco/piano_corpora_dcml/blob/aa732b635bc75c6583d86c6ac488e77b08b1b37e/scores/grieg_lyric_pieces/op71n06.musicxml",
@@ -1313,7 +1313,7 @@
       "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
       "sourceSha256": "5326ef43b013a3b4aae59c107e8923b2e06f0b19c99ec39d248c6d2c2663bdbb",
       "changes": "Pianora packaged the pinned DCML MusicXML as MXL and updated the catalogue metadata. The score content was not altered.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "DCML",
       "sourceUrls": [
         "https://github.com/fosfrancesco/piano_corpora_dcml/blob/aa732b635bc75c6583d86c6ac488e77b08b1b37e/scores/grieg_lyric_pieces/op71n07.musicxml",

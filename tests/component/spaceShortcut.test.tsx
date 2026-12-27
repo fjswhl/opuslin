@@ -65,6 +65,10 @@ function createSyntheticBook(rowCount = 6): Book {
     play: undefined,
     midi: { duration: 60 } as Book['midi'],
     pausedBar: undefined,
+    ornaments: [],
+    rawAnnotations: [],
+    composer: undefined,
+    notes: [],
   };
 }
 
@@ -450,7 +454,7 @@ describe('Stand Space page-turn shortcut', () => {
       />,
     );
     await waitFor(() => {
-      expect(view.container.querySelector('.stand-page')).not.toBeNull();
+      expect(view.container.querySelector('.stand-rack')).not.toBeNull();
     });
     return view;
   }

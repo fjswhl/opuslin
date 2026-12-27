@@ -1,11 +1,13 @@
+import type { RawArpeggioAnnotation, SimpleNote } from '../../engine/arpeggio';
 import { atTime, barOccurrence, followTimeline, readFollowScore, type FollowScore } from '../../engine/followScore';
 import { pianoPlayer } from '../../engine/instances';
+import type { ScoreOrnament } from '../../engine/ornaments';
 import { preparePiece } from '../../engine/piece';
 import { composerName, getPreset, label } from '../../engine/presets';
 import { display, t } from '../../i18n';
 import type { StandMode } from '../../navigation';
 import { albums, useRecords } from '../../store/recordPlayer';
-import { loadPresetSource } from '../../store/useScoreStore';
+import { loadPresetSource, useScoreStore } from '../../store/useScoreStore';
 import { useStudioStore } from '../../store/useStudioStore';
 
 export type StandRequest = { mode: StandMode; id: string };
@@ -17,10 +19,20 @@ async function openSource({ id, mode }: StandRequest, direct: boolean, signal: A
   const album = albums.find(a => a.score === id);
   if (mode === 'record' && album) {
     const index = albums.indexOf(album);
-    const { loadRecording } = await import('../records/RecordSheet');
+    const [{ loadRecording }, marksMod] = await Promise.all([
+      import('../records/RecordSheet'),
+      import('../../engine/editionMarks').catch(() => undefined),
+    ]);
     const recording = await loadRecording(index, signal);
+    const marks = marksMod?.editionMarks(album.score, recording.midi, `composer = "${album.artist}"`);
     return {
-      ...recording, title: t(album.title), credit: album.artist + ' · ' + album.opus,
+      ...recording,
+      title: t(album.title),
+      credit: album.artist + ' · ' + album.opus,
+      composer: album.artist as string | undefined,
+      ornaments: marks?.ornaments ?? ([] as ScoreOrnament[]),
+      rawAnnotations: marks?.rawAnnotations ?? ([] as RawArpeggioAnnotation[]),
+      performanceNotes: recording.notes,
       at: direct ? undefined : recording.time(),
       play(time: number) {
         useRecords.setState({ index });
@@ -35,11 +47,25 @@ async function openSource({ id, mode }: StandRequest, direct: boolean, signal: A
     if (!studio.loadSheetPages || !studio.scoreMidi || !take || (studio.pieceId ?? '') !== id)
       throw Error('No active edition');
     const track = studio.getActiveTrackData();
+    const scoreState = useScoreStore.getState();
+    const matchedPreset = scoreState.selectedPreset?.id === id ? scoreState.selectedPreset : null;
+    const lyComposer = scoreState.lyCode.match(/\bcomposer\s*=\s*"([^"]+)"/)?.[1];
+    const composer =
+      album?.artist ||
+      matchedPreset?.composer ||
+      scoreState.importedScore?.composer ||
+      lyComposer ||
+      undefined;
+    const performanceNotes = studio.activeTrack === 'score' ? ([] as SimpleNote[]) : track.notes;
     return {
       title: display(studio.performanceTitle),
       credit: album ? album.artist + ' · ' + album.opus : t('演奏室'),
+      composer,
+      ornaments: studio.ornaments,
+      rawAnnotations: studio.rawAnnotations,
       midi: studio.scoreMidi,
       notes: studio.activeTrack === 'score' ? [] : take.scoreClock ?? track.notes,
+      performanceNotes,
       duration: track.duration, loadPages: studio.loadSheetPages,
       at: pianoPlayer.getCurrentTime(), play: studio.playFrom,
     };
@@ -50,10 +76,18 @@ async function openSource({ id, mode }: StandRequest, direct: boolean, signal: A
   const { lyCode, importedScore } = await loadPresetSource(preset, signal);
   signal.throwIfAborted();
   const piece = await preparePiece(id, lyCode.trim(), importedScore, preset.url);
+  const lyComposer = lyCode.match(/\bcomposer\s*=\s*"([^"]+)"/)?.[1];
+  const composer = preset.composer || importedScore?.composer || album?.artist || lyComposer || undefined;
   return {
     title: album ? t(album.title) : label(preset, 'displayName') || preset.title || label(preset, 'name'),
     credit: album ? album.artist + ' · ' + album.opus : composerName(preset.composer),
-    midi: piece.scoreMidi, notes: [], duration: piece.scoreMidi.duration,
+    composer,
+    ornaments: piece.ornaments,
+    rawAnnotations: piece.rawAnnotations,
+    midi: piece.scoreMidi,
+    notes: [] as SimpleNote[],
+    performanceNotes: [] as SimpleNote[],
+    duration: piece.scoreMidi.duration,
     loadPages: piece.loadPages, at: undefined, play: undefined,
   };
 }
@@ -94,10 +128,65 @@ export async function openBook(request: StandRequest, direct: boolean, compact: 
   return {
     score, rows, pages, anchor, times, timeline, title: source.title, credit: source.credit, play: source.play,
     midi: source.midi,
+    ornaments: source.ornaments,
+    rawAnnotations: source.rawAnnotations,
+    composer: source.composer,
+    notes: source.performanceNotes,
     pausedBar: source.at !== undefined && source.at > 0 ? timeline[pivot]?.bar : undefined,
   };
 }
 export type Book = Awaited<ReturnType<typeof openBook>>;
+
+/**
+ * Map within-measure alignment progress (`barProgress` in [0..1] or discrete `cueIndex`)
+ * onto the measure's engraved SVG X coordinate, following printed notehead anchors when
+ * available so uneven engraving density and leading clef padding stay visually aligned.
+ */
+export function measureProgressX(
+  measure: Measure,
+  barProgress: number | undefined,
+  cueIndex: number | undefined,
+): number | null {
+  const barWidth = measure.right - measure.left;
+  if (!(barWidth > 0)) return null;
+  const anchors = measure.anchors;
+
+  if (typeof barProgress === 'number' && Number.isFinite(barProgress)) {
+    const p = Math.max(0, Math.min(1, barProgress));
+    const span = measure.end - measure.moment;
+    if (anchors && anchors.length > 0 && span > 1e-6) {
+      const firstU = Math.max(0, Math.min(1, (anchors[0].moment - measure.moment) / span));
+      const firstX = Math.max(measure.left, Math.min(measure.right, anchors[0].x));
+      let prevU = 0;
+      let prevX = firstU <= 0.025 ? firstX : measure.left;
+      if (p <= prevU) return prevX;
+
+      for (let i = 0; i < anchors.length; i++) {
+        const u = Math.max(prevU, Math.min(1, (anchors[i].moment - measure.moment) / span));
+        const x = Math.max(prevX, Math.min(measure.right, anchors[i].x));
+        if (p <= u) {
+          const du = u - prevU;
+          const frac = du > 1e-6 ? (p - prevU) / du : 1;
+          return prevX + (x - prevX) * frac;
+        }
+        prevU = u;
+        prevX = x;
+      }
+      const endX = Math.max(prevX, measure.right - Math.min(1.2, barWidth * 0.04));
+      const du = 1 - prevU;
+      const frac = du > 1e-6 ? (p - prevU) / du : 1;
+      return prevX + (endX - prevX) * frac;
+    }
+    const pad = Math.min(1.2, barWidth * 0.04);
+    return measure.left + pad + (barWidth - 2 * pad) * p;
+  }
+
+  if (typeof cueIndex === 'number' && cueIndex >= 0 && anchors && cueIndex < anchors.length) {
+    return Math.max(measure.left, Math.min(measure.right, anchors[cueIndex].x));
+  }
+
+  return null;
+}
 
 export function fitBook(rows: Book['rows'], width: number, height: number, spread: boolean, large: boolean) {
   const available = spread ? (width - Math.round(width * .04)) / 2 : width;

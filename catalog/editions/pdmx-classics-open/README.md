@@ -34,4 +34,4 @@ The 63 verified MusicXML (`.mxl`) editions in this directory were extracted from
 - **Duplicates skipped (5, already in `catalog/seed/manifest.json`):** Satie `5472726`, `6319492`, `6319493` (*Gymnopédies 1–3*), `6113833` (*Gnossienne 1*); Liszt `6346858` (*Consolation 4*).
 - **Rejected (1):** Galuppi `5889228` (*Sonata VI, T. 27 Andante* — uploader altered score with personalised ornamentation).
 - **Held for review (14, not packaged):** 7 ossia multi-staff scores (`5220385`, `5413794`, `5965664`, `5976041`, `6114129`, `6119664`, `6253463`), Seixas `5240137` (36 stacked ornament warnings), Soler `5023258` (key-sig bug), Mussorgsky `6293606` (WIP), Haydn `5310389` (overlaps existing Mvt I `pdmx_6112463`), Telemann `6281176`/`6281761`/`6281302` (mislabeled single mvts).
-- **Strict check report:** `artifacts/repertoire/pdmx-classics-open/checks-strict.jsonl` (`63/63` exit 0, `0` issues, `63/63` unique `pitchHash`/`eventHash`, `0` collisions vs existing catalog hashes).
+- **Strict check report:** `catalog/audit/pdmx-classics-open/checks-strict.jsonl` (`63/63` exit 0, `0` issues, `63/63` unique `pitchHash`/`eventHash`, `0` collisions vs existing catalog hashes).

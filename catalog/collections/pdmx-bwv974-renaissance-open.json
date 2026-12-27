@@ -20,7 +20,7 @@
       "sourceArchiveMember": "mxl/2/15/Qmcd98UQcjknCUsxzzFnVRHv4zQFE1prQKSMUNNavNkiJc.mxl",
       "sourceSha256": "27daa6d5f379846a6d933ff0138b785bbc57129590d4dc37fe8c344158602318",
       "changes": "Split multi-movement BWV 974 MXL at movement boundary (measures 1–55 of 223); normalized part-name 'ハープシーコード' to 'Harpsichord'; stripped other movements' credits; repackaged deterministically (zip dt 2026-12-25 00:00:00). Note: 'A = 415' in upstream subtitle is a tuning note only; pitch is standard D minor (fifths = -1).",
-      "packaged": true,
+      "storage": "r2",
       "bars": 55,
       "sha256": "c4c49772e2b1508f10c4e7201b2efaf8aa49b46c843089fbdf9ff7a72af01db8"
     },
@@ -44,7 +44,7 @@
       "sourceArchiveMember": "mxl/2/15/Qmcd98UQcjknCUsxzzFnVRHv4zQFE1prQKSMUNNavNkiJc.mxl",
       "sourceSha256": "27daa6d5f379846a6d933ff0138b785bbc57129590d4dc37fe8c344158602318",
       "changes": "Split multi-movement BWV 974 MXL at movement boundary (41 measures); injected inherited key signature (fifths = -1, D minor) and G/2 + F/4 clefs; normalized part-name 'ハープシーコード' to 'Harpsichord'; stripped credits; repackaged deterministically (zip dt 2026-12-25 00:00:00).",
-      "packaged": true,
+      "storage": "r2",
       "bars": 41,
       "sha256": "291308cbeb334e4d754fb18621307dc8d4f3d7948eeb2c588c78d2e5d08a1227"
     },
@@ -68,7 +68,7 @@
       "sourceArchiveMember": "mxl/2/15/Qmcd98UQcjknCUsxzzFnVRHv4zQFE1prQKSMUNNavNkiJc.mxl",
       "sourceSha256": "27daa6d5f379846a6d933ff0138b785bbc57129590d4dc37fe8c344158602318",
       "changes": "Split multi-movement BWV 974 MXL at movement boundary (127 measures, preserving binary repeats at m. 62/63/127); injected inherited key signature (fifths = -1, D minor) and G/2 + F/4 clefs; normalized part-name 'ハープシーコード' to 'Harpsichord'; stripped credits; repackaged deterministically (zip dt 2026-12-25 00:00:00).",
-      "packaged": true,
+      "storage": "r2",
       "bars": 127,
       "sha256": "973a08227d58f038bbeaf6ca2a600de06b700638fba427b0006629bed8ef7329"
     },
@@ -93,7 +93,7 @@
       "sourceArchiveMember": "mxl/11/39/QmTQN5KCPreMiocEaciuUajey2AF8Kj8NioMLJCnTPULok.mxl",
       "sourceSha256": "cb4778b16b55603c58c00ab7a96fa62b31741c03e3df02c873b961416fbd180d",
       "changes": "Copied verbatim from Zenodo 15571083 PDMX archive (note: upstream XML puts 'Freely arranged for piano by Leopold Godowsky' in <creator type='lyricist'>).",
-      "packaged": true,
+      "storage": "r2",
       "bars": 167,
       "sha256": "cb4778b16b55603c58c00ab7a96fa62b31741c03e3df02c873b961416fbd180d"
     }

@@ -18,7 +18,7 @@
       "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
       "sourceSha256": "bd7cdd1965ed700f9c5aaec70396ca445789ede4b29a1cd1fd6168f37f348ac1",
       "changes": "Transcribed visually from P. Jurgenson complete score (PDF pp. 6–8, 46 bars, 3/4, B major) into absolute-pitch LilyPond 2.26.0 with explicit barchecks; joins rubinstein_op3_1 to complete Two Melodies, Op. 3 (2/2).",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "Opuslin",
       "sourceUrls": [
         "https://imslp.org/wiki/2_M%C3%A9lodies,_Op.3_(Rubinstein,_Anton)#IMSLP629185",
@@ -44,7 +44,7 @@
       "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
       "sourceSha256": "34a9b3a9bfd458223310dcdb2d30ac67225977cbbe5ab902abe8c4d0801d03d9",
       "changes": "Transcribed visually from RGB-calibrated University of Warsaw public-domain scan (pickup + 109 bars, 4/4 -> 2/4, C major / F major Trio / C major Coda) into absolute-pitch LilyPond 2.26.0 with explicit barchecks; sounding ottava pitches preserved.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "Opuslin",
       "sourceUrls": [
         "https://imslp.org/wiki/Kinderscenen,_Op.202_(Oesten,_Theodore)#IMSLP722626",
@@ -70,7 +70,7 @@
       "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
       "sourceSha256": "37cd58cd5954af32eb0a38e563b5278f2856511dec22a9853305f519d2176db0",
       "changes": "Transcribed visually from RGB-calibrated PD-dedicated typeset (121 written bars / 185 unfolded, 3/4, F major -> B-flat major -> F major) into absolute-pitch LilyPond 2.26.0 with repeats and explicit barchecks.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "Opuslin",
       "sourceUrls": [
         "https://imslp.org/wiki/Kinderscenen,_Op.202_(Oesten,_Theodore)#IMSLP781302",
@@ -96,7 +96,7 @@
       "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
       "sourceSha256": "2b1dcb590a46f0be3c3a816b2ba5c3383e03d8a94e7ff5e4656a40623640d0a0",
       "changes": "Transcribed visually from RGB-calibrated PD-dedicated typeset (90 written bars, C minor 4/4 -> C major 6/8) into absolute-pitch LilyPond 2.26.0 with explicit barchecks and sounding ottava pitches.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "Opuslin",
       "sourceUrls": [
         "https://imslp.org/wiki/Kinderscenen,_Op.202_(Oesten,_Theodore)#IMSLP780721",
@@ -122,7 +122,7 @@
       "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
       "sourceSha256": "08a3b42c02fe5f32b7bceba5dbc86945922dace44c454ab9d59f26a0ab082f0c",
       "changes": "Transcribed visually from RGB-calibrated PD-dedicated typeset (108 written bars, F major, 3/4 Moderato -> 6/8 Allegretto) into absolute-pitch LilyPond 2.26.0 with explicit barchecks, cross-hand bass clefs, grace notes, and sounding ottava pitches.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "Opuslin",
       "sourceUrls": [
         "https://imslp.org/wiki/Kinderscenen,_Op.202_(Oesten,_Theodore)#IMSLP780722",
@@ -148,7 +148,7 @@
       "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
       "sourceSha256": "5cd24f2410eebf62236f56c565f6d77704a5679048520d6c7d5be9732f4a0ddc",
       "changes": "Transcribed visually from RGB-calibrated PD-dedicated typeset (98 written bars / 138 unfolded, 3/4, G major -> C major -> G major) into absolute-pitch LilyPond 2.26.0 with repeats, explicit barchecks, and sounding ottava pitches.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "Opuslin",
       "sourceUrls": [
         "https://imslp.org/wiki/Kinderscenen,_Op.202_(Oesten,_Theodore)#IMSLP780723",
@@ -174,7 +174,7 @@
       "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
       "sourceSha256": "15097b074b9fc9c6ca4b51a1ee447cb03ed9199070768ce8be2a846137427437",
       "changes": "Transcribed visually from G. Schirmer public-domain scan (49 bars, 2/4, E-flat major) into absolute-pitch LilyPond 2.26.0 with explicit barchecks verified across both hands.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "Opuslin",
       "sourceUrls": [
         "https://imslp.org/wiki/Musikalische_Genrebilder,_Op.14_(Ellmenreich,_Albert)#IMSLP872256",
@@ -200,7 +200,7 @@
       "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
       "sourceSha256": "fab6a5f1f3c2e010f091a7e0a355b0747684e716405406030932b8ff1c17d5e5",
       "changes": "Transcribed visually from deskewed RGB-calibrated Sibley/IMSLP public-domain scan (59 bars, 3/4, B minor -> B major) into absolute-pitch LilyPond 2.26.0 with explicit barchecks; Sibley full anthology PDF SHA-256 b0e6a90402319d1bce26815c1c6b31015fd9a442f5af2c15b19c0c3fe8b34f20.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "Opuslin",
       "sourceUrls": [
         "https://imslp.org/wiki/Musikalische_Genrebilder,_Op.14_(Ellmenreich,_Albert)#IMSLP872257",

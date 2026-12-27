@@ -17,7 +17,7 @@
       "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
       "sourceSha256": "0d39e8c4688b8e4964516a24cd89976acef18daa937668798d1305f02b8d3780",
       "changes": "New visual transcription from the public-domain piano score. CC0 applies to the new engraving only. Includes the opening repeat and the complete printed coda. Broken chords cross the staves. Shared noteheads sound once.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "Opuslin",
       "sourceUrls": [
         "https://s9.imslp.org/files/imglnks/usimg/7/73/IMSLP08445-Brahms_-_Rhapsodies_Op.79_-_Sauer.pdf",
@@ -44,7 +44,7 @@
       "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
       "sourceSha256": "aea2fef1f75a4642f36788a6aac1bf0c48476ea3cf53273d33472d51a3564f57",
       "changes": "New visual transcription from the public-domain piano score. CC0 applies to the new engraving only. Original version. The free closing flourish uses measured groups across the two staves.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "Opuslin",
       "sourceUrls": [
         "https://s9.imslp.org/files/imglnks/usimg/e/e1/IMSLP86365-SIBLEY1802.13503.f095-39087018824120piano.pdf",
@@ -71,7 +71,7 @@
       "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
       "sourceSha256": "aea2fef1f75a4642f36788a6aac1bf0c48476ea3cf53273d33472d51a3564f57",
       "changes": "New visual transcription from the public-domain piano score. CC0 applies to the new engraving only. Supplied treble clefs on the return from the low right-hand chords. Written triplets preserve the held bass.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "Opuslin",
       "sourceUrls": [
         "https://s9.imslp.org/files/imglnks/usimg/e/e1/IMSLP86365-SIBLEY1802.13503.f095-39087018824120piano.pdf",
@@ -98,7 +98,7 @@
       "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
       "sourceSha256": "aea2fef1f75a4642f36788a6aac1bf0c48476ea3cf53273d33472d51a3564f57",
       "changes": "New visual transcription from the public-domain piano score. CC0 applies to the new engraving only. Original version. Restored a treble clef near the end after checking the Bosworth edition.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "Opuslin",
       "sourceUrls": [
         "https://s9.imslp.org/files/imglnks/usimg/e/e1/IMSLP86365-SIBLEY1802.13503.f095-39087018824120piano.pdf",
@@ -125,7 +125,7 @@
       "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
       "sourceSha256": "7dad4090d3632dfc76dbcdd344ebf53549086b64b3ef6ef2f11f40e7d56199f6",
       "changes": "New visual transcription from the public-domain piano score. CC0 applies to the new engraving only. Keeps the repeats and the two partial measures at the double bar.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "Opuslin",
       "sourceUrls": [
         "https://s9.imslp.org/files/imglnks/usimg/d/db/IMSLP289741-PMLP02697-Schumann%2C_Robert_Werke_Breitkopf_Gregg_Serie_7_Band_4_RS_63_Op_28_scan.pdf",
@@ -152,7 +152,7 @@
       "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
       "sourceSha256": "7dad4090d3632dfc76dbcdd344ebf53549086b64b3ef6ef2f11f40e7d56199f6",
       "changes": "New visual transcription from the public-domain piano score. CC0 applies to the new engraving only. Includes both intermezzi. Tied anticipations use cue-sized notes within the preceding rests.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "Opuslin",
       "sourceUrls": [
         "https://s9.imslp.org/files/imglnks/usimg/d/db/IMSLP289741-PMLP02697-Schumann%2C_Robert_Werke_Breitkopf_Gregg_Serie_7_Band_4_RS_63_Op_28_scan.pdf",
@@ -179,7 +179,7 @@
       "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
       "sourceSha256": "a41957895af3971ce809b5cbd2d102ea53f118800ead530fb308afeb96083c72",
       "changes": "New visual transcription from the public-domain piano score. CC0 applies to the new engraving only. Measured tremolos are written out. The opening and the return in G major retain flexible bar lengths. Short approaches use cue-sized notes.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "Opuslin",
       "sourceUrls": [
         "https://s9.imslp.org/files/imglnks/usimg/a/a2/IMSLP55303-PMLP02569-Liszt_Musikalische_Werke_2_Band_3_38.pdf",
@@ -206,7 +206,7 @@
       "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
       "sourceSha256": "a41957895af3971ce809b5cbd2d102ea53f118800ead530fb308afeb96083c72",
       "changes": "New visual transcription from the public-domain piano score. CC0 applies to the new engraving only. Uses the principal text, with flexible cadenza lengths. Wrote out the opening trill and the four alternating trills with their turns. Distributed coda tuplets across successive ticks to preserve held bass notes.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "Opuslin",
       "sourceUrls": [
         "https://s9.imslp.org/files/imglnks/usimg/a/a2/IMSLP55303-PMLP02569-Liszt_Musikalische_Werke_2_Band_3_38.pdf",
@@ -233,7 +233,7 @@
       "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
       "sourceSha256": "a41957895af3971ce809b5cbd2d102ea53f118800ead530fb308afeb96083c72",
       "changes": "New visual transcription from the public-domain piano score. CC0 applies to the new engraving only. The single staff retains opposing stems for the two hands and uses sounding pitches.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "Opuslin",
       "sourceUrls": [
         "https://s9.imslp.org/files/imglnks/usimg/a/a2/IMSLP55303-PMLP02569-Liszt_Musikalische_Werke_2_Band_3_38.pdf",
@@ -260,7 +260,7 @@
       "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
       "sourceSha256": "a41957895af3971ce809b5cbd2d102ea53f118800ead530fb308afeb96083c72",
       "changes": "New visual transcription from the public-domain piano score. CC0 applies to the new engraving only. Four double glissandos ascend in parallel sixths. Includes the turns and the changes of key and tempo.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "Opuslin",
       "sourceUrls": [
         "https://s9.imslp.org/files/imglnks/usimg/a/a2/IMSLP55303-PMLP02569-Liszt_Musikalische_Werke_2_Band_3_38.pdf",

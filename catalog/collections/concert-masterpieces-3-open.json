@@ -18,7 +18,7 @@
       "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
       "sourceSha256": "15b0f13174509012465c412103828f3f8072c173e8eb46621d9cc42a3bb9b58b",
       "changes": "Transcribed visually from 1902 Edition Wood (pp. 2–3, 30 bars, 4/4, A minor) into absolute-pitch LilyPond 2.26.0.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "Opuslin",
       "sourceUrls": [
         "https://archive.org/details/18etudesdegenreo109burg",
@@ -44,7 +44,7 @@
       "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
       "sourceSha256": "15b0f13174509012465c412103828f3f8072c173e8eb46621d9cc42a3bb9b58b",
       "changes": "Transcribed visually from 1902 Edition Wood (pp. 4–5, 30 bars, 3/4, C major) into absolute-pitch LilyPond 2.26.0.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "Opuslin",
       "sourceUrls": [
         "https://archive.org/details/18etudesdegenreo109burg",
@@ -70,7 +70,7 @@
       "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
       "sourceSha256": "15b0f13174509012465c412103828f3f8072c173e8eb46621d9cc42a3bb9b58b",
       "changes": "Transcribed visually from 1902 Edition Wood (pp. 6–7, 58 bars + pickup, 3/4, G major) into absolute-pitch LilyPond 2.26.0.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "Opuslin",
       "sourceUrls": [
         "https://archive.org/details/18etudesdegenreo109burg",
@@ -96,7 +96,7 @@
       "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
       "sourceSha256": "15b0f13174509012465c412103828f3f8072c173e8eb46621d9cc42a3bb9b58b",
       "changes": "Transcribed visually from 1902 Edition Wood (pp. 8–9, 47 bars, 4/4, C minor) into absolute-pitch LilyPond 2.26.0.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "Opuslin",
       "sourceUrls": [
         "https://archive.org/details/18etudesdegenreo109burg",
@@ -122,7 +122,7 @@
       "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
       "sourceSha256": "15b0f13174509012465c412103828f3f8072c173e8eb46621d9cc42a3bb9b58b",
       "changes": "Transcribed visually from 1902 Edition Wood (pp. 10–11, 32 bars, 2/4, G major) into absolute-pitch LilyPond 2.26.0.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "Opuslin",
       "sourceUrls": [
         "https://archive.org/details/18etudesdegenreo109burg",
@@ -148,7 +148,7 @@
       "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
       "sourceSha256": "15b0f13174509012465c412103828f3f8072c173e8eb46621d9cc42a3bb9b58b",
       "changes": "Transcribed visually from 1902 Edition Wood (p. 12, 29 bars, 3/8, C major) into absolute-pitch LilyPond 2.26.0.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "Opuslin",
       "sourceUrls": [
         "https://archive.org/details/18etudesdegenreo109burg",
@@ -174,7 +174,7 @@
       "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
       "sourceSha256": "15b0f13174509012465c412103828f3f8072c173e8eb46621d9cc42a3bb9b58b",
       "changes": "Transcribed visually from 1902 Edition Wood (p. 13, 25 bars, 3/8, F major) into absolute-pitch LilyPond 2.26.0.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "Opuslin",
       "sourceUrls": [
         "https://archive.org/details/18etudesdegenreo109burg",
@@ -200,7 +200,7 @@
       "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
       "sourceSha256": "15b0f13174509012465c412103828f3f8072c173e8eb46621d9cc42a3bb9b58b",
       "changes": "Transcribed visually from 1902 Edition Wood (pp. 16–17, 38 bars + pickup, 3/4, A-flat major) into absolute-pitch LilyPond 2.26.0.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "Opuslin",
       "sourceUrls": [
         "https://archive.org/details/18etudesdegenreo109burg",
@@ -226,7 +226,7 @@
       "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
       "sourceSha256": "15b0f13174509012465c412103828f3f8072c173e8eb46621d9cc42a3bb9b58b",
       "changes": "Transcribed visually from 1902 Edition Wood (pp. 18–19, 40 bars, 6/8, C major) into absolute-pitch LilyPond 2.26.0.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "Opuslin",
       "sourceUrls": [
         "https://archive.org/details/18etudesdegenreo109burg",
@@ -252,7 +252,7 @@
       "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
       "sourceSha256": "15b0f13174509012465c412103828f3f8072c173e8eb46621d9cc42a3bb9b58b",
       "changes": "Transcribed visually from 1902 Edition Wood (pp. 20–21, 38 bars + pickup, 6/8, A minor) into absolute-pitch LilyPond 2.26.0.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "Opuslin",
       "sourceUrls": [
         "https://archive.org/details/18etudesdegenreo109burg",
@@ -278,7 +278,7 @@
       "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
       "sourceSha256": "15b0f13174509012465c412103828f3f8072c173e8eb46621d9cc42a3bb9b58b",
       "changes": "Transcribed visually from 1902 Edition Wood (pp. 22–23, 43 bars, 4/4, F major) into absolute-pitch LilyPond 2.26.0.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "Opuslin",
       "sourceUrls": [
         "https://archive.org/details/18etudesdegenreo109burg",
@@ -304,7 +304,7 @@
       "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
       "sourceSha256": "15b0f13174509012465c412103828f3f8072c173e8eb46621d9cc42a3bb9b58b",
       "changes": "Transcribed visually from 1902 Edition Wood (pp. 24–25, 31 bars, 4/4, D minor → D major) into absolute-pitch LilyPond 2.26.0.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "Opuslin",
       "sourceUrls": [
         "https://archive.org/details/18etudesdegenreo109burg",
@@ -330,7 +330,7 @@
       "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
       "sourceSha256": "15b0f13174509012465c412103828f3f8072c173e8eb46621d9cc42a3bb9b58b",
       "changes": "Transcribed visually from 1902 Edition Wood (pp. 26–27, 38 bars, 6/8, A major) into absolute-pitch LilyPond 2.26.0.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "Opuslin",
       "sourceUrls": [
         "https://archive.org/details/18etudesdegenreo109burg",
@@ -356,7 +356,7 @@
       "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
       "sourceSha256": "15b0f13174509012465c412103828f3f8072c173e8eb46621d9cc42a3bb9b58b",
       "changes": "Transcribed visually from 1902 Edition Wood (pp. 28–29, 68 bars, 3/8, G minor) into absolute-pitch LilyPond 2.26.0.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "Opuslin",
       "sourceUrls": [
         "https://archive.org/details/18etudesdegenreo109burg",
@@ -382,7 +382,7 @@
       "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
       "sourceSha256": "15b0f13174509012465c412103828f3f8072c173e8eb46621d9cc42a3bb9b58b",
       "changes": "Transcribed visually from 1902 Edition Wood (pp. 30–31, 31 bars + pickup, 4/4, E-flat major) into absolute-pitch LilyPond 2.26.0.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "Opuslin",
       "sourceUrls": [
         "https://archive.org/details/18etudesdegenreo109burg",
@@ -408,7 +408,7 @@
       "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
       "sourceSha256": "15b0f13174509012465c412103828f3f8072c173e8eb46621d9cc42a3bb9b58b",
       "changes": "Transcribed visually from 1902 Edition Wood (pp. 32–33, 32 bars + D.C. al Fine, 4/4, F major) into absolute-pitch LilyPond 2.26.0.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "Opuslin",
       "sourceUrls": [
         "https://archive.org/details/18etudesdegenreo109burg",
@@ -434,7 +434,7 @@
       "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
       "sourceSha256": "15b0f13174509012465c412103828f3f8072c173e8eb46621d9cc42a3bb9b58b",
       "changes": "Transcribed visually from 1902 Edition Wood (pp. 34–35, 25 bars + pickups, 4/4, D major) into absolute-pitch LilyPond 2.26.0.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "Opuslin",
       "sourceUrls": [
         "https://archive.org/details/18etudesdegenreo109burg",
@@ -460,7 +460,7 @@
       "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
       "sourceSha256": "d6cc429c5154e9d1b92612273be562c9389932fe9c4868e49818f46233adb1bf",
       "changes": "Transcribed visually from 1850 Bartholf Senff First Edition (pp. 2–3, 45 bars, 4/4, B-flat major) into absolute-pitch LilyPond 2.26.0.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "Opuslin",
       "sourceUrls": [
         "https://archive.org/details/free-scores.com-schumann-robert-waldscenen-complete-score-first-edition-2530-1474",
@@ -486,7 +486,7 @@
       "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
       "sourceSha256": "d6cc429c5154e9d1b92612273be562c9389932fe9c4868e49818f46233adb1bf",
       "changes": "Transcribed visually from 1850 Bartholf Senff First Edition (pp. 4–5, 39 bars, 4/4, D minor) into absolute-pitch LilyPond 2.26.0.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "Opuslin",
       "sourceUrls": [
         "https://archive.org/details/free-scores.com-schumann-robert-waldscenen-complete-score-first-edition-2530-1474",
@@ -512,7 +512,7 @@
       "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
       "sourceSha256": "d6cc429c5154e9d1b92612273be562c9389932fe9c4868e49818f46233adb1bf",
       "changes": "Transcribed visually from 1850 Bartholf Senff First Edition (pp. 6–7, 76 bars, 2/4, B-flat major) into absolute-pitch LilyPond 2.26.0.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "Opuslin",
       "sourceUrls": [
         "https://archive.org/details/free-scores.com-schumann-robert-waldscenen-complete-score-first-edition-2530-1474",
@@ -538,7 +538,7 @@
       "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
       "sourceSha256": "d6cc429c5154e9d1b92612273be562c9389932fe9c4868e49818f46233adb1bf",
       "changes": "Transcribed visually from 1850 Bartholf Senff First Edition (pp. 8–9, 35 bars, 4/4, D minor) into absolute-pitch LilyPond 2.26.0.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "Opuslin",
       "sourceUrls": [
         "https://archive.org/details/free-scores.com-schumann-robert-waldscenen-complete-score-first-edition-2530-1474",
@@ -564,7 +564,7 @@
       "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
       "sourceSha256": "d6cc429c5154e9d1b92612273be562c9389932fe9c4868e49818f46233adb1bf",
       "changes": "Transcribed visually from 1850 Bartholf Senff First Edition (pp. 10–11, 60 bars, 2/4, B-flat major) into absolute-pitch LilyPond 2.26.0.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "Opuslin",
       "sourceUrls": [
         "https://archive.org/details/free-scores.com-schumann-robert-waldscenen-complete-score-first-edition-2530-1474",
@@ -590,7 +590,7 @@
       "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
       "sourceSha256": "d6cc429c5154e9d1b92612273be562c9389932fe9c4868e49818f46233adb1bf",
       "changes": "Transcribed visually from 1850 Bartholf Senff First Edition (pp. 12–14, 56 bars, 4/4, E-flat major) into absolute-pitch LilyPond 2.26.0.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "Opuslin",
       "sourceUrls": [
         "https://archive.org/details/free-scores.com-schumann-robert-waldscenen-complete-score-first-edition-2530-1474",
@@ -616,7 +616,7 @@
       "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
       "sourceSha256": "d6cc429c5154e9d1b92612273be562c9389932fe9c4868e49818f46233adb1bf",
       "changes": "Transcribed visually from 1850 Bartholf Senff First Edition (pp. 15–17, 42 bars + pickup, 4/4, G minor) into absolute-pitch LilyPond 2.26.0.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "Opuslin",
       "sourceUrls": [
         "https://archive.org/details/free-scores.com-schumann-robert-waldscenen-complete-score-first-edition-2530-1474",
@@ -642,7 +642,7 @@
       "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
       "sourceSha256": "d6cc429c5154e9d1b92612273be562c9389932fe9c4868e49818f46233adb1bf",
       "changes": "Transcribed visually from 1850 Bartholf Senff First Edition (pp. 18–20, 128 bars + pickup, 6/8, E-flat major) into absolute-pitch LilyPond 2.26.0.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "Opuslin",
       "sourceUrls": [
         "https://archive.org/details/free-scores.com-schumann-robert-waldscenen-complete-score-first-edition-2530-1474",
@@ -668,7 +668,7 @@
       "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
       "sourceSha256": "d6cc429c5154e9d1b92612273be562c9389932fe9c4868e49818f46233adb1bf",
       "changes": "Transcribed visually from 1850 Bartholf Senff First Edition (pp. 21–23, 53 bars, 4/4, B-flat major) into absolute-pitch LilyPond 2.26.0.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "Opuslin",
       "sourceUrls": [
         "https://archive.org/details/free-scores.com-schumann-robert-waldscenen-complete-score-first-edition-2530-1474",
