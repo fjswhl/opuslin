@@ -1006,4 +1006,114 @@ test.describe('Design system controls, localization & WCAG 2.2 accessibility', (
     await expect(reader).toHaveAttribute('data-expanded', 'false');
     await expect(enterTrigger).toBeFocused();
   });
+
+  test('StandFollowSettings traps focus with Radix Dialog and Stand restores focus on close from album and direct routes', async ({
+    page,
+    pageErrors,
+    isMobile,
+  }) => {
+    void pageErrors;
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+
+    // 1. Direct /stand/score/clair_de_lune route: test StandFollowSettings dialog & Escape close -> #main-content
+    await page.goto('/stand/score/clair_de_lune');
+    const standLayer = page.locator('.stand-layer');
+    await expect(standLayer.locator('.stand-page')).toBeVisible({ timeout: 30_000 });
+
+    if (!isMobile) {
+      const gear = standLayer.locator('.stand-follow-gear');
+      await expect(gear).toBeVisible();
+      await gear.focus();
+      await page.keyboard.press('Enter');
+
+      const sheet = page.locator('.stand-follow-sheet[role="dialog"]');
+      await expect(sheet).toBeVisible();
+      await expect(sheet).toHaveAttribute('aria-modal', 'true');
+      const labelledBy = await sheet.getAttribute('aria-labelledby');
+      expect(labelledBy).toBeTruthy();
+      await expect(page.locator(`#${labelledBy}`)).toHaveText('翻谱设置');
+
+      // Pressing Tab and Shift+Tab keeps focus strictly inside the dialog
+      for (let i = 0; i < 6; i++) {
+        await page.keyboard.press('Tab');
+        const inside = await page.evaluate(() => {
+          const dialog = document.querySelector('.stand-follow-sheet[role="dialog"]');
+          return Boolean(dialog && document.activeElement && dialog.contains(document.activeElement));
+        });
+        expect(inside).toBe(true);
+      }
+      for (let i = 0; i < 6; i++) {
+        await page.keyboard.press('Shift+Tab');
+        const inside = await page.evaluate(() => {
+          const dialog = document.querySelector('.stand-follow-sheet[role="dialog"]');
+          return Boolean(dialog && document.activeElement && dialog.contains(document.activeElement));
+        });
+        expect(inside).toBe(true);
+      }
+
+      // Open Select listbox inside StandFollowSettings; Escape closes listbox first, then dialog
+      const sourceTrigger = sheet.locator('#stand-follow-source');
+      if (await sourceTrigger.isVisible()) {
+        await sourceTrigger.click();
+        const listbox = page.locator('[role="listbox"]');
+        await expect(listbox).toBeVisible();
+
+        // Ensure .choice-menu stacks above .stand-follow-sheet, which stacks above .stand-layer
+        const zLayers = await page.evaluate(() => {
+          const standZ = Number(getComputedStyle(document.querySelector('.stand-layer')!).zIndex);
+          const sheetZ = Number(getComputedStyle(document.querySelector('.stand-follow-sheet')!).zIndex);
+          const menuZ = Number(getComputedStyle(document.querySelector('.choice-menu')!).zIndex);
+          return { standZ, sheetZ, menuZ };
+        });
+        expect(zLayers.sheetZ).toBeGreaterThan(zLayers.standZ);
+        expect(zLayers.menuZ).toBeGreaterThan(zLayers.sheetZ);
+
+        await page.keyboard.press('Escape');
+        await expect(listbox).toHaveCount(0);
+        await expect(sheet).toBeVisible();
+      }
+
+      // Second Escape closes StandFollowSettings and restores focus to .stand-follow-gear
+      await page.keyboard.press('Escape');
+      await expect(sheet).toHaveCount(0);
+      await expect(gear).toBeFocused();
+    }
+
+    // Closing direct /stand/score/clair_de_lune moves focus to #main-content instead of document.body
+    await page.keyboard.press('Escape');
+    await expect(standLayer).toHaveCount(0);
+    await expect(page).toHaveURL(/\/$/);
+    await expect(page.locator('#main-content')).toBeFocused();
+
+    // 2. Opening Stand from an album page and closing restores focus to the exact activating StandLink
+    await page.goto('/albums/debussy-suite-bergamasque');
+    const standLink = page.locator('a[href="/stand/score/clair_de_lune"]').first();
+    await expect(standLink).toBeVisible({ timeout: 20_000 });
+
+    // Tag the exact DOM node to verify it is never unmounted while Stand is open
+    await standLink.evaluate((el) => {
+      (window as unknown as { __standOpener?: Element }).__standOpener = el;
+    });
+    await standLink.focus();
+    await page.keyboard.press('Enter');
+
+    await expect(standLayer.locator('.stand-page')).toBeVisible({ timeout: 30_000 });
+    await page.keyboard.press('Escape');
+    await expect(standLayer).toHaveCount(0);
+    await expect(page).toHaveURL(/\/albums\/debussy-suite-bergamasque$/);
+    await expect(standLink).toBeFocused();
+
+    const sameConnectedNode = await page.evaluate(() => {
+      const opener = (window as unknown as { __standOpener?: Element }).__standOpener;
+      return Boolean(opener && opener.isConnected && document.activeElement === opener);
+    });
+    expect(sameConnectedNode).toBe(true);
+
+    // Also verify closing via the exit button restores focus to the exact same StandLink
+    await standLink.click();
+    await expect(standLayer.locator('.stand-page')).toBeVisible({ timeout: 30_000 });
+    await standLayer.locator('header button[aria-label="退出谱架"]').click();
+    await expect(standLayer).toHaveCount(0);
+    await expect(standLink).toBeFocused();
+  });
 });

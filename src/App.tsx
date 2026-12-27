@@ -190,10 +190,19 @@ export function App() {
       beneath.current = undefined;
       if (original?.url === route.url) {
         const focus = original.focus;
-        if (focus instanceof HTMLElement) requestAnimationFrame(() => focus.focus({ preventScroll: true }));
+        requestAnimationFrame(() => {
+          if (focus instanceof HTMLElement && focus.isConnected) {
+            focus.focus({ preventScroll: true });
+          } else {
+            document.getElementById('main-content')?.focus({ preventScroll: true });
+          }
+        });
         return;
       }
       window.scrollTo(0, 0);
+      requestAnimationFrame(() => {
+        document.getElementById('main-content')?.focus({ preventScroll: true });
+      });
     }
     const next = route.page;
     if (from.page === 'editor' && next !== 'editor') cancelStart();
@@ -346,7 +355,7 @@ export function App() {
         )}
         {page === 'albums' && (
           <Suspense fallback={sk(albumId ? 'detail' : 'catalog')}>
-            <AlbumBrowser search={search} id={albumId} preview={false} changeSearch={setQuery} openScore={openScore} />
+            <AlbumBrowser search={search} id={albumId} routeUrl={url} preview={false} changeSearch={setQuery} openScore={openScore} />
           </Suspense>
         )}
         {page === 'playlists' && (
