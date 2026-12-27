@@ -24,14 +24,8 @@ jobs:
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 24
-      - name: Cache node_modules
-        id: nm
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: node_modules
-          key: node-modules-v1-${{ runner.os }}-${{ runner.arch }}-node24-${{ hashFiles('package-lock.json') }}
-      - if: steps.nm.outputs.cache-hit != 'true'
-        run: npm ci
+          cache: npm
+      - run: npm ci --prefer-offline
       - run: npm run typecheck
 
   audit:
@@ -100,14 +94,8 @@ jobs:
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 24
-      - name: Cache node_modules
-        id: nm
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: node_modules
-          key: node-modules-v1-${{ runner.os }}-${{ runner.arch }}-node24-${{ hashFiles('package-lock.json') }}
-      - if: steps.nm.outputs.cache-hit != 'true'
-        run: npm ci
+          cache: npm
+      - run: npm ci --prefer-offline
       - run: npm test
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: failure()
@@ -127,19 +115,13 @@ jobs:
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 24
-      - name: Cache node_modules
-        id: nm
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: node_modules
-          key: node-modules-v1-${{ runner.os }}-${{ runner.arch }}-node24-${{ hashFiles('package-lock.json') }}
-      - if: steps.nm.outputs.cache-hit != 'true'
-        run: npm ci
+          cache: npm
+      - run: npm ci --prefer-offline
       - name: Cache optimized LilyPond WASM
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
-          path: node_modules/.cache/pianora
-          key: lilypond-wasm-v1-${{ runner.os }}-${{ hashFiles('package-lock.json', 'scripts/lilypond-wasm.mjs') }}
+          path: .cache/pianora
+          key: lilypond-wasm-v2-${{ runner.os }}-${{ hashFiles('package-lock.json', 'scripts/lilypond-wasm.mjs') }}
       - run: npm run setup:runtime
       - run: npm run build
       - name: Configure browser for Playwright E2E
