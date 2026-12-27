@@ -159,14 +159,26 @@ function ScoreWindow({ score, sources, fail, harmony, degrees = false, onTimelin
     }
     return marks;
   }, [timeline, track]);
+  const fullWidth = useMemo(
+    () => score.rows.reduce((max, row) => Math.max(max, row.right - row.left + 4), 0),
+    [score],
+  );
+  // Pad ragged short lines (e.g. a 1–2 bar final system) to fullWidth so they
+  // keep the same staff size instead of zooming in and inflating slotHeight.
+  const rowFrameWidth = useCallback(
+    (width: number) => (fullWidth > 0 && width < fullWidth * 0.85 ? fullWidth : width),
+    [fullWidth],
+  );
   // Keep the keyboard still on page turns. Share this height between the two
   // systems in proportion to their drawings so both staves have the same scale.
   const slotHeight = useMemo(() => {
     if (!book) return;
-    const ratio = score.rows.reduce((max, row) =>
-      Math.max(max, (row.bottom - row.top + 1.4) / (row.right - row.left + 4)), 0);
+    const ratio = score.rows.reduce((max, row) => {
+      const w = rowFrameWidth(row.right - row.left + 4);
+      return w > 0 ? Math.max(max, (row.bottom - row.top + 1.4) / w) : max;
+    }, 0);
     return `min(${ratio * 100}cqw, var(--row-limit))`;
-  }, [score, book]);
+  }, [score, book, rowFrameWidth]);
   const [barPos, setBarPos] = useState(0);
   const [highlightFallback, setHighlightFallback] = useState(false);
   const shortLandscape = useSyncExternalStore(watchScoreHeight, singleSystemScore);
@@ -473,11 +485,12 @@ function ScoreWindow({ score, sources, fail, harmony, degrees = false, onTimelin
     const row = score.rows[rowIndex];
     const height = row.bottom - row.top;
     const width = row.right - row.left + 4;
+    const frameWidth = rowFrameWidth(width);
     const harmonyBand = labels[rowIndex]?.length ? (degrees ? 4.8 : 3) : 0;
     const rowMarks = pencil.get(`${rowIndex}/${timeline[barIndex].pass}`) ?? [];
     const band = harmonyBand + (rowMarks.length ? 2.8 : 0);
-    return { barIndex, rowIndex, row, height, width, harmonyBand, rowMarks, band,
-      ratio: (height + 1.4 + band) / width };
+    return { barIndex, rowIndex, row, height, width, frameWidth, harmonyBand, rowMarks, band,
+      ratio: (height + 1.4 + band) / frameWidth };
   });
   const averageRatio = layouts.reduce((sum, r) => sum + r.ratio, 0) / layouts.length;
   return <div>
@@ -485,7 +498,7 @@ function ScoreWindow({ score, sources, fail, harmony, degrees = false, onTimelin
     <div className="follow-systems" data-playing={isPlaying}
       data-rows={singleRow ? 1 : 2}
       style={slotHeight ? { minHeight: singleRow ? slotHeight : `calc(2 * ${slotHeight} + var(--system-gap))` } : undefined}>
-      {layouts.map(({ barIndex, rowIndex, row, height, width, harmonyBand, rowMarks, band, ratio }) => {
+      {layouts.map(({ barIndex, rowIndex, row, height, width, frameWidth, harmonyBand, rowMarks, band, ratio }) => {
         const pass = timeline[barIndex].pass;
         const here = active.row === rowIndex && entry.pass === pass;
         return <div key={`${rowIndex}/${pass}`} ref={here ? activeRowEl : undefined}
@@ -494,7 +507,7 @@ function ScoreWindow({ score, sources, fail, harmony, degrees = false, onTimelin
           <svg ref={here ? system : undefined} className="follow-system" role="group"
             style={slotHeight ? { height: `calc(${slotHeight} * ${ratio / averageRatio})` } : undefined}
             aria-label={t("第 {0} 行钢琴谱", rowIndex + 1)} data-row={rowIndex + 1} data-current={here}
-            viewBox={`${row.left - 3} ${row.top - 0.7 - band} ${width} ${height + 1.4 + band}`}>
+            viewBox={`${row.left - 3} ${row.top - 0.7 - band} ${frameWidth} ${height + 1.4 + band}`}>
             <SystemImages row={row} page={sources[row.page]} pageBox={score.pages[row.page].box}
               book={book} fail={fail} />
             {!book && band > 0 && <rect x={row.left-3} y={row.top-band-0.7} width={width} height={band} fill="white" />}

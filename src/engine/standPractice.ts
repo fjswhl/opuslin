@@ -64,6 +64,17 @@ export function clampTempoPct(pct: number): number {
  * from a score's `Midi`, ensuring direct Stand opens work without Studio state.
  */
 export function extractPracticeTrack(midi: Midi): PracticeTrack {
+  if (!Array.isArray(midi?.tracks)) {
+    return {
+      notes: [],
+      pedals: [],
+      handByNote: new Map(),
+      duration: midi?.duration || 0,
+      handsEstimated: false,
+      hasLeftHand: false,
+      hasRightHand: false,
+    };
+  }
   const melodicTracks = midi.tracks.filter((t) => t.notes.length > 0 && t.channel !== 9);
   const explicitStaves = staffByMidi.get(midi);
   const hasExplicitStaffMeta = Boolean(
@@ -258,6 +269,7 @@ export function meterPulse(num: number, den: number): { beatsPerBar: number; bea
  */
 export function buildMetronomeGrid(midi: Midi, timeline: PracticeTimeline): MetronomeBeat[] {
   const beats: MetronomeBeat[] = [];
+  if (!midi?.header || typeof midi.header.secondsToTicks !== 'function') return beats;
   const ppq = Math.max(1, midi.header.ppq || 480);
 
   const sourceBars =
@@ -324,6 +336,9 @@ export function meterAtScoreTime(
       beatsPerBar: grid[0].beatsPerBar,
       beatDurationSec: grid[0].beatDurationSec,
     };
+  }
+  if (!midi?.header || typeof midi.header.secondsToTicks !== 'function') {
+    return { beatsPerBar: 4, beatDurationSec: 0.6 };
   }
   const tick = Math.max(0, midi.header.secondsToTicks(Math.max(0, scoreSec)));
   const [num, den] = timeSignatureAtTick(midi, tick);

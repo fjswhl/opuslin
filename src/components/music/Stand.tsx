@@ -48,6 +48,7 @@ import { Button } from '../ui/button';
 import { SystemImages } from '../FollowScorePanel';
 import { fitBook, openBook, positionKey, type Book, type StandRequest } from './standBook';
 import { StandPracticeBar } from './StandPracticeBar';
+import { useSpaceShortcut } from '../../lib/spaceShortcut';
 import { useReaderFullscreen } from './useReaderFullscreen';
 import './stand.css';
 
@@ -849,6 +850,17 @@ function Reader({ request, book, close, fail, large, zoom }: ReaderProps) {
     void startPracticeAtScoreSec(time.scoreStart, countInBarsRef.current > 0);
   }
 
+  useSpaceShortcut(
+    () => {
+      if (practicePlayingRef.current || countInTick !== null) {
+        stopPracticePlayback(false);
+        return;
+      }
+      turn(1);
+    },
+    { enabled: !followSettingsOpen },
+  );
+
   useEffect(() => {
     function key(e: KeyboardEvent) {
       if (e.defaultPrevented) return;
@@ -886,13 +898,7 @@ function Reader({ request, book, close, fail, large, zoom }: ReaderProps) {
       if (followSettingsOpen) return;
       const targetEl = e.target as Element | null;
       if (targetEl?.closest('input, textarea, select')) return;
-      if (e.code === 'Space' && (practicePlayingRef.current || countInTick !== null)) {
-        e.preventDefault();
-        if (!e.repeat) stopPracticePlayback(false);
-        return;
-      }
-      if (e.code === 'Space' && targetEl?.closest('button')) return;
-      const next = ['PageDown', 'ArrowRight', 'ArrowDown', ' '].includes(e.key);
+      const next = ['PageDown', 'ArrowRight', 'ArrowDown'].includes(e.key);
       const prev = ['PageUp', 'ArrowLeft', 'ArrowUp'].includes(e.key);
       if (!next && !prev && !['Home', 'End'].includes(e.key)) return;
       e.preventDefault();
