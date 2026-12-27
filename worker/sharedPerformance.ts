@@ -8,21 +8,35 @@ const privateHeaders = {
 };
 
 export async function recordedAudio(request: Request, bucket: R2Bucket, key: string) {
-  const head = await bucket.head(key);
-  if (!head) return new Response(null, { status: 404, headers: privateHeaders });
-  const size = head.size;
+  const range = request.headers.get('range');
+  const m = range ? /^bytes=(\d*)-(\d*)$/.exec(range) : null;
+  const invalidRange = Boolean(
+    range && (
+      !m ||
+      !(m[1] || m[2]) ||
+      (m[1] && m[2] && Number(m[1]) > Number(m[2])) ||
+      (!m[1] && Number(m[2]) === 0)
+    ),
+  );
+  const isHead = request.method === 'HEAD';
+  const object: R2Object | R2ObjectBody | null =
+    isHead || invalidRange
+      ? await bucket.head(key)
+      : await bucket.get(key, range ? { range: new Headers({ range }) } : undefined);
+  if (!object) return new Response(null, { status: 404, headers: privateHeaders });
+  const body = 'body' in object ? (object as R2ObjectBody).body : null;
+  const size = object.size;
   const headers = new Headers({ ...privateHeaders, 'Content-Type': 'audio/mpeg', 'Accept-Ranges': 'bytes' });
   let offset = 0, end = size - 1;
-  const range = request.headers.get('range');
   if (range) {
-    const m = /^bytes=(\d*)-(\d*)$/.exec(range);
-    if (m && (m[1] || m[2])) {
+    if (!invalidRange && m) {
       if (m[1]) {
         offset = Number(m[1]);
         if (m[2]) end = Math.min(end, Number(m[2]));
       } else offset = Math.max(0, size - Number(m[2]));
     }
-    if (!m || !(m[1] || m[2]) || offset > end) {
+    if (invalidRange || offset > end) {
+      if (body) await body.cancel();
       headers.set('Content-Range', 'bytes */' + size);
       return new Response(null, { status: 416, headers });
     }
@@ -31,9 +45,7 @@ export async function recordedAudio(request: Request, bucket: R2Bucket, key: str
   const length = end - offset + 1;
   headers.set('Content-Length', String(length));
   const status = range ? 206 : 200;
-  if (request.method === 'HEAD') return new Response(null, { status, headers });
-  const object = await bucket.get(key, { range: { offset, length } });
-  return object ? new Response(object.body, { status, headers }) : new Response(null, { status: 404, headers: privateHeaders });
+  return new Response(isHead ? null : body, { status, headers });
 }
 
 const escapeText = (s: string) => s.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;').replaceAll('"', '&quot;');

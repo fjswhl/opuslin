@@ -169,6 +169,7 @@ describe('Pianora design system components & WCAG 2.2 accessibility', () => {
     expect(checkbox).toHaveAttribute('id', 'demo-metronome');
     expect(checkbox).toHaveAccessibleDescription('Clicks at the BPM above');
     expect(checkbox).toHaveClass('choice-checkbox', 'custom-checkbox');
+    expect(checkbox.querySelector('.choice-checkbox-box')).not.toBeNull();
     expect(checkbox).not.toBeChecked();
 
     // Clicking sibling Label toggles the Checkbox via htmlFor/id
@@ -227,10 +228,18 @@ describe('Pianora design system components & WCAG 2.2 accessibility', () => {
     expect(onSliderChange).toHaveBeenCalledWith('0.5');
 
     const titleInput = screen.getByLabelText('Score title');
+    expect(titleInput.className).toContain('focus-visible:outline-2');
+    expect(titleInput.className).toContain('focus-visible:outline-offset-2');
+    expect(titleInput.className).toContain('focus-visible:outline-ring');
+    expect(titleInput.className).not.toContain('outline-none');
     await user.type(titleInput, 'Clair de Lune');
     expect(titleInput).toHaveValue('Clair de Lune');
 
     const notesArea = screen.getByLabelText('Performance notes');
+    expect(notesArea.className).toContain('focus-visible:outline-2');
+    expect(notesArea.className).toContain('focus-visible:outline-offset-2');
+    expect(notesArea.className).toContain('focus-visible:outline-ring');
+    expect(notesArea.className).not.toContain('outline-none');
     await user.type(notesArea, 'Soft pedal');
     expect(notesArea).toHaveValue('Soft pedal');
 

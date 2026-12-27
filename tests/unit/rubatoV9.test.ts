@@ -4,6 +4,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   blendWindowPred12V9,
   buildBarFormEdgesV9,
+  buildDualBand2DRoPEV9,
   buildMusicalGraphEdgesV9,
   computeWholePieceFormV9,
   decodeOpuslinV9Performance,
@@ -1579,6 +1580,127 @@ describe('OpuslinRubato v9 shared single-window inference helper', () => {
       ).rejects.toThrow(fc.errorMessage);
       expect(tensorTracker.allocated.length).toBeGreaterThan(0);
       expect(tensorTracker.live.size).toBe(0);
+    }
+  });
+
+  it('produces bit-exact Dual-Band 2D-RoPE outputs with zero dead Float32Array allocations', () => {
+    const score = makePolyphonicScore();
+    const ext = extractOpuslinV9Features(score);
+
+    const referenceRoPE = (start: number, end: number) => {
+      const L = end - start;
+      const invT = new Float32Array(8);
+      for (let i = 0; i < 8; i++) invT[i] = 1.0 / Math.pow(500.0, (i * 2) / 16.0);
+      const invP = new Float32Array(6);
+      for (let i = 0; i < 6; i++) invP[i] = 1.0 / Math.pow(32.0, (i * 2) / 12.0);
+      const invI = new Float32Array(2);
+      for (let i = 0; i < 2; i++) invI[i] = 1.0 / Math.pow(256.0, (i * 2) / 4.0);
+      const cos = new Float32Array(L * 16);
+      const sin = new Float32Array(L * 16);
+      const q0 = score.notes[start]?.quarter ?? 0;
+      for (let i = 0; i < L; i++) {
+        const qRel = Math.max(0, Math.min(4096, (score.notes[start + i]?.quarter ?? q0) - q0)) * 4.0;
+        const pRel = ext.features[(start + i) * OPUSLIN_V9_FEATURE_DIM] * 12.0;
+        const base = i * 16;
+        for (let k = 0; k < 8; k++) {
+          cos[base + k] = Math.cos(qRel * invT[k]);
+          sin[base + k] = Math.sin(qRel * invT[k]);
+        }
+        for (let k = 0; k < 6; k++) {
+          cos[base + 8 + k] = Math.cos(pRel * invP[k]);
+          sin[base + 8 + k] = Math.sin(pRel * invP[k]);
+        }
+        for (let k = 0; k < 2; k++) {
+          cos[base + 14 + k] = Math.cos(i * invI[k]);
+          sin[base + 14 + k] = Math.sin(i * invI[k]);
+        }
+      }
+      return { cos, sin };
+    };
+
+    const windows: Array<[number, number]> = [
+      [0, 64],
+      [32, 128],
+      [64, score.notes.length],
+    ];
+    for (const [start, end] of windows) {
+      const expected = referenceRoPE(start, end);
+      const OrigFloat32Array = globalThis.Float32Array;
+      let allocBytes = 0;
+      let allocCount = 0;
+      globalThis.Float32Array = new Proxy(OrigFloat32Array, {
+        construct(target, args, newTarget) {
+          const inst = Reflect.construct(target, args, newTarget);
+          allocBytes += inst.byteLength;
+          allocCount += 1;
+          return inst;
+        },
+      });
+      let actual: { cos: Float32Array; sin: Float32Array };
+      try {
+        actual = buildDualBand2DRoPEV9(score.notes, ext.features, start, end);
+      } finally {
+        globalThis.Float32Array = OrigFloat32Array;
+      }
+
+      const expectedBytes = (end - start) * 16 * 4 * 2;
+      expect(allocCount).toBe(2);
+      expect(allocBytes).toBe(expectedBytes);
+      expect(Array.from(actual.cos)).toEqual(Array.from(expected.cos));
+      expect(Array.from(actual.sin)).toEqual(Array.from(expected.sin));
+    }
+  });
+
+  it('preserves bit-exact computeWholePieceFormV9 outputs on >=16 bars (repeats + transpositions) and <16 bars fallback', () => {
+    // 1. Multi-section >=24 bars score exercising sForm tiling, checkerboard novelty, repeats, and transposed shifts
+    const score = makePolyphonicScore();
+    const ext = extractOpuslinV9Features(score);
+    const nBars = ext.nBars;
+    expect(nBars).toBeGreaterThanOrEqual(24);
+    const n = score.notes.length;
+    const bf80 = new Float32Array(nBars * 80);
+    for (let m = 0; m < nBars; m++) bf80.set(ext.barFeatures.subarray(m * 96, m * 96 + 80), m * 80);
+    const f128 = new Float32Array(n * 128);
+    const pitch = new Float32Array(n);
+    const durQ = new Float32Array(n);
+    const streamId = new Uint8Array(n);
+    const cantabile = new Float32Array(n);
+    for (let i = 0; i < n; i++) {
+      f128.set(ext.features.subarray(i * 144, i * 144 + 128), i * 128);
+      pitch[i] = Math.round(f128[i * 128 + 0] * 24.0 + 60.0);
+      durQ[i] = Math.max(0.02, Math.expm1(Math.min(2.85, Math.max(0.0, f128[i * 128 + 16] * 2.8))));
+      for (let v = 0; v < 4; v++) {
+        if (ext.features[i * 144 + 128 + v] > 0.5) streamId[i] = v;
+      }
+      cantabile[i] = ext.features[i * 144 + 132];
+    }
+
+    const form = computeWholePieceFormV9(bf80, nBars, ext.noteBarIdx, pitch, durQ, f128, streamId, cantabile);
+    expect(form.bfExtra.length).toBe(nBars * 16);
+    expect(Array.from(form.bfExtra)).toEqual(
+      Array.from({ length: nBars * 16 }, (_, k) => ext.barFeatures[Math.floor(k / 16) * 96 + 80 + (k % 16)]),
+    );
+    expect(Array.from(form.barFirstOcc)).toEqual(Array.from(ext.barFirstOcc));
+    expect(Array.from(form.barSectionId)).toEqual(Array.from(ext.barSectionId));
+
+    // Verify transposed recapitulation shift detection on bars 16..23
+    let hasKeyShift = false;
+    for (let m = 16; m < nBars; m++) {
+      if (form.bfExtra[m * 16 + 6] > 0.05) hasKeyShift = true;
+    }
+    expect(hasKeyShift).toBe(true);
+
+    // 2. Short <16 bars score keeps novelty=0 and single-section fallback behavior
+    const shortScore: ModelScore = {
+      notes: score.notes.filter((note) => note.bar < 8),
+      pedals: [],
+      composer: 'Johann Sebastian Bach',
+    };
+    const shortExt = extractOpuslinV9Features(shortScore);
+    expect(shortExt.nBars).toBe(8);
+    for (let m = 0; m < shortExt.nBars; m++) {
+      expect(shortExt.barFeatures[m * 96 + 87]).toBe(0); // nov[m] === 0 for nBars < 16
+      expect(shortExt.barSectionId[m]).toBe(0);
     }
   });
 });
