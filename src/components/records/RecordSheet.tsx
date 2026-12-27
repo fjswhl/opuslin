@@ -199,6 +199,13 @@ export default function RecordSheet({
     return () => onScoreTimeResolver(null);
   }, [getScoreTime, onScoreTimeResolver]);
   const seekRecord = useCallback((time: number) => recording?.seek(time), [recording]);
+  const pauseRecord = useCallback((atSec?: number) => {
+    useRecords.getState().pause();
+    if (atSec !== undefined) recording?.seek(atSec);
+  }, [recording]);
+  const resumeRecord = useCallback(() => {
+    useRecords.getState().play();
+  }, []);
   const stageError = failed ? (
     <div className="desk-roll-wait" role="alert">
       <span>{t('随奏谱加载失败。')}</span>
@@ -226,6 +233,8 @@ export default function RecordSheet({
       getTime={getRecordTime}
       onSeek={seekRecord}
       playing={playing}
+      onPause={pauseRecord}
+      onResume={resumeRecord}
       subscribe={recording?.subscribe}
       midi={recording?.midi}
       notes={recording?.notes}

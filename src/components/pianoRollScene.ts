@@ -88,6 +88,21 @@ export interface RollBar {
   hand: RollHand;
 }
 
+export interface RollLiveOverlay {
+  /** Currently held MIDI keys on the learner's keyboard (pitch -> velocity 1..127). */
+  userPressed: ReadonlyMap<number, number>;
+  /** Pitches currently awaited at the strike line (pitch -> hand). */
+  waitingTargets?: ReadonlyMap<number, RollHand>;
+  /** Target pitches already struck in the current waiting chord. */
+  matchedTargets?: ReadonlySet<number>;
+  /** Currently held keys that are not part of the waiting target. */
+  wrongPressed?: ReadonlySet<number>;
+  /** Active hand filter during Wait Mode. */
+  handFilter?: 'both' | 'right' | 'left';
+  /** Monotonic timestamp in ms for gentle target pulse animation. */
+  pulseMs?: number;
+}
+
 export interface RollScene {
   beat: (sec: number) => number;
   bars: RollBar[];
@@ -863,8 +878,18 @@ function drawPressedKeys(
   pressed: Map<number, ActiveKey>,
   compact: boolean,
   base: BaseLayerCache | null,
+  live?: RollLiveOverlay,
+  reduced = false,
 ) {
-  if (pressed.size === 0) return;
+  const userPressed = live?.userPressed;
+  const waitingTargets = live?.waitingTargets;
+  const matchedTargets = live?.matchedTargets;
+  const wrongPressed = live?.wrongPressed;
+  const hasLive =
+    (userPressed && userPressed.size > 0) ||
+    (waitingTargets && waitingTargets.size > 0) ||
+    (wrongPressed && wrongPressed.size > 0);
+  if (pressed.size === 0 && !hasLive) return;
 
   const ivoryFront = compact ? 4 : 7;
   const ebonyFront = compact ? 5 : 8;
@@ -874,13 +899,16 @@ function drawPressedKeys(
   const blackH = whiteH * 0.63;
   const blackW = Math.max(1.5, keyW * SHARP_WIDTH);
   const topW = Math.max(1.5, blackW * 0.78);
+  const pulse = reduced ? 0.82 : 0.45 + 0.55 * (0.5 + 0.5 * Math.sin((live?.pulseMs ?? 0) * 0.006));
 
   let touchedWhite = false;
+  const touchedWhitePitches = hasLive ? new Set<number>() : null;
 
   for (const [pitch, st] of pressed.entries()) {
     const k = allKeys[pitch - 21];
     if (!k || k.black || k.center <= left) continue;
     touchedWhite = true;
+    touchedWhitePitches?.add(pitch);
     const x = cheekW + (k.center - left - 0.5) * keyW;
     const kw = Math.max(1.5, keyW - 0.85);
 
@@ -911,16 +939,90 @@ function drawPressedKeys(
     }
   }
 
+  // Live overlay on white keys: waiting target pulses, correct user hits, and wrong-key muted tint
+  if (hasLive) {
+    if (waitingTargets) {
+      for (const [pitch, hand] of waitingTargets.entries()) {
+        if (matchedTargets?.has(pitch)) continue;
+        const k = allKeys[pitch - 21];
+        if (!k || k.black || k.center <= left) continue;
+        touchedWhite = true;
+        touchedWhitePitches?.add(pitch);
+        const x = cheekW + (k.center - left - 0.5) * keyW;
+        const kw = Math.max(1.5, keyW - 0.85);
+
+        ctx.fillStyle =
+          hand === 'right'
+            ? `rgba(252, 128, 82, ${(0.22 + pulse * 0.24).toFixed(2)})`
+            : `rgba(248, 186, 88, ${(0.22 + pulse * 0.24).toFixed(2)})`;
+        roundedRect(ctx, x, keyTopY, kw, whiteH, [0, 0, 2.5, 2.5]);
+        ctx.fill();
+
+        ctx.strokeStyle =
+          hand === 'right'
+            ? `rgba(255, 198, 166, ${(0.58 + pulse * 0.4).toFixed(2)})`
+            : `rgba(255, 224, 152, ${(0.58 + pulse * 0.4).toFixed(2)})`;
+        ctx.lineWidth = compact ? 1.4 : 2;
+        roundedRect(ctx, x + 0.75, keyTopY + 0.75, Math.max(1, kw - 1.5), Math.max(1, whiteH - 1.5), [0, 0, 2.2, 2.2]);
+        ctx.stroke();
+      }
+    }
+
+    if (userPressed) {
+      for (const [pitch, velocity] of userPressed.entries()) {
+        const k = allKeys[pitch - 21];
+        if (!k || k.black || k.center <= left) continue;
+        touchedWhite = true;
+        touchedWhitePitches?.add(pitch);
+        const x = cheekW + (k.center - left - 0.5) * keyW;
+        const kw = Math.max(1.5, keyW - 0.85);
+        const isWrong = Boolean(wrongPressed?.has(pitch));
+
+        if (isWrong) {
+          ctx.fillStyle = 'rgba(148, 144, 154, 0.78)';
+          roundedRect(ctx, x, keyTopY, kw, whiteH, [0, 0, 2.5, 2.5]);
+          ctx.fill();
+          ctx.strokeStyle = 'rgba(216, 212, 224, 0.55)';
+          ctx.lineWidth = 1;
+          roundedRect(ctx, x + 0.5, keyTopY + 0.5, Math.max(1, kw - 1), Math.max(1, whiteH - 1), [0, 0, 2.2, 2.2]);
+          ctx.stroke();
+        } else {
+          const strength = 0.45 + Math.min(1, velocity / 127) * 0.55;
+          const g = ctx.createLinearGradient(0, keyTopY, 0, keyTopY + whiteH);
+          g.addColorStop(0, 'rgba(98, 240, 198, 0.94)');
+          g.addColorStop(0.58, 'rgba(42, 188, 150, 0.68)');
+          g.addColorStop(1, 'rgba(24, 142, 114, 0.84)');
+          ctx.globalAlpha = Math.min(0.95, 0.55 + strength * 0.4);
+          ctx.fillStyle = g;
+          roundedRect(ctx, x, keyTopY, kw, whiteH, [0, 0, 2.5, 2.5]);
+          ctx.fill();
+          ctx.fillStyle = `rgba(235, 255, 248, ${(0.6 * strength).toFixed(2)})`;
+          ctx.fillRect(x, keyTopY, kw, Math.min(6, whiteH));
+          ctx.globalAlpha = 1;
+        }
+      }
+    }
+  }
+
   for (const k of keys) {
     if (!k.black) continue;
     const st = pressed.get(k.pitch);
-    const neighborLit = touchedWhite && (pressed.has(k.pitch - 1) || pressed.has(k.pitch + 1));
-    if (!st && !neighborLit) continue;
+    const userVel = userPressed?.get(k.pitch);
+    const isWrong = Boolean(wrongPressed?.has(k.pitch));
+    const waitHand = waitingTargets && !matchedTargets?.has(k.pitch) ? waitingTargets.get(k.pitch) : undefined;
+    const neighborLit =
+      touchedWhite &&
+      (pressed.has(k.pitch - 1) ||
+        pressed.has(k.pitch + 1) ||
+        Boolean(touchedWhitePitches?.has(k.pitch - 1)) ||
+        Boolean(touchedWhitePitches?.has(k.pitch + 1)));
+    if (!st && !userVel && !waitHand && !neighborLit) continue;
 
     const shift = SHARP_OFFSET[k.pitch % 12];
     const x = cheekW + (k.center - left - SHARP_WIDTH * (0.5 - shift)) * keyW;
     const topX = x + (blackW - topW) / 2;
-    const pressDip = st ? (compact ? 1.4 : 2.0) * st.strength : 0;
+    const dipStrength = userVel ? Math.max(0.55, userVel / 127) : (st?.strength ?? 0);
+    const pressDip = dipStrength ? (compact ? 1.4 : 2.0) * dipStrength : 0;
     const topH = Math.max(4, blackH - ebonyFront + pressDip * 0.65);
 
     const shadowShift = keyW >= 10 ? 1.4 : 0.7;
@@ -954,6 +1056,47 @@ function drawPressedKeys(
       ctx.fillRect(topX, keyTopY, topW, Math.min(4, topH));
       ctx.globalAlpha = 1;
     }
+
+    if (waitHand) {
+      ctx.fillStyle =
+        waitHand === 'right'
+          ? `rgba(252, 128, 82, ${(0.3 + pulse * 0.28).toFixed(2)})`
+          : `rgba(248, 186, 88, ${(0.3 + pulse * 0.28).toFixed(2)})`;
+      roundedRect(ctx, x + 0.5, keyTopY, Math.max(1, blackW - 1), Math.max(1, blackH - 0.5), [0, 0, 2, 2]);
+      ctx.fill();
+      ctx.strokeStyle =
+        waitHand === 'right'
+          ? `rgba(255, 210, 180, ${(0.65 + pulse * 0.35).toFixed(2)})`
+          : `rgba(255, 232, 170, ${(0.65 + pulse * 0.35).toFixed(2)})`;
+      ctx.lineWidth = compact ? 1.2 : 1.75;
+      roundedRect(ctx, x + 0.75, keyTopY + 0.75, Math.max(1, blackW - 1.5), Math.max(1, blackH - 1.5), [0, 0, 1.8, 1.8]);
+      ctx.stroke();
+    }
+
+    if (userVel) {
+      if (isWrong) {
+        ctx.fillStyle = 'rgba(136, 132, 144, 0.86)';
+        roundedRect(ctx, x + 0.5, keyTopY, Math.max(1, blackW - 1), Math.max(1, blackH - 0.5), [0, 0, 2, 2]);
+        ctx.fill();
+        ctx.strokeStyle = 'rgba(218, 214, 226, 0.6)';
+        ctx.lineWidth = 1;
+        roundedRect(ctx, x + 0.5, keyTopY + 0.5, Math.max(1, blackW - 1), Math.max(1, blackH - 1), [0, 0, 1.8, 1.8]);
+        ctx.stroke();
+      } else {
+        const strength = 0.5 + Math.min(1, userVel / 127) * 0.5;
+        const g = ctx.createLinearGradient(0, keyTopY, 0, keyTopY + blackH);
+        g.addColorStop(0, 'rgba(98, 240, 198, 0.96)');
+        g.addColorStop(0.68, 'rgba(42, 188, 150, 0.76)');
+        g.addColorStop(1, 'rgba(24, 142, 114, 0.88)');
+        ctx.globalAlpha = Math.min(0.96, 0.58 + strength * 0.38);
+        ctx.fillStyle = g;
+        roundedRect(ctx, x + 0.5, keyTopY, Math.max(1, blackW - 1), Math.max(1, blackH - 0.5), [0, 0, 2, 2]);
+        ctx.fill();
+        ctx.fillStyle = `rgba(235, 255, 248, ${(0.68 * strength).toFixed(2)})`;
+        ctx.fillRect(topX, keyTopY, topW, Math.min(4, topH));
+        ctx.globalAlpha = 1;
+      }
+    }
   }
 
   ctx.fillStyle = '#b42c20';
@@ -968,6 +1111,7 @@ export function drawRoll(
   scene: RollScene | undefined,
   now: number,
   reduced: boolean,
+  live?: RollLiveOverlay,
 ): boolean {
   const fx = getFxState(ctx);
   const perfNow = typeof performance !== 'undefined' ? performance.now() : 0;
@@ -1069,6 +1213,19 @@ export function drawRoll(
   for (const [p, st] of pressed) {
     pressedKey += `${p}:${st.hand[0]}${Math.round(st.strength * 20)},`;
   }
+  const hasWaitingPulse = Boolean(live?.waitingTargets && live.waitingTargets.size > 0);
+  if (live) {
+    for (const [p, v] of live.userPressed) {
+      pressedKey += `u${p}:${live.wrongPressed?.has(p) ? 'x' : Math.round(v / 16)},`;
+    }
+    if (live.waitingTargets && live.waitingTargets.size > 0) {
+      const pulseStep = reduced ? 1 : Math.round((0.5 + 0.5 * Math.sin((live.pulseMs ?? 0) * 0.006)) * 12);
+      pressedKey += `w${pulseStep}:`;
+      for (const [p, hnd] of live.waitingTargets) {
+        if (!live.matchedTargets?.has(p)) pressedKey += `${p}${hnd[0]},`;
+      }
+    }
+  }
   const needKeyboardPaint = fx.keyboardDirty || pressedKey !== fx.lastPressedKey;
 
   // =========================================================================
@@ -1102,15 +1259,18 @@ export function drawRoll(
     ctx.fillRect(cheekW, y, keyAreaW, 1);
   }
 
+  const handFilter = live?.handFilter;
   for (let i = 0; i < visibleNotes.length; i++) {
     const vn = visibleNotes[i];
+    const dimmed = handFilter && handFilter !== 'both' && vn.hand !== handFilter;
+    const dimScale = dimmed ? 0.42 : 1;
     if (bank) {
       const sprites = vn.hand === 'right' ? bank.rh : bank.lh;
-      ctx.globalAlpha = vn.isStriking ? 1 : 0.78 + vn.force * 0.22;
+      ctx.globalAlpha = (vn.isStriking ? 1 : 0.78 + vn.force * 0.22) * dimScale;
       drawSheerCapsule(ctx, sprites.capsule, vn.rx, vn.top, vn.nw, vn.nh);
     } else {
       const pal = vn.hand === 'right' ? RH_PALETTE : LH_PALETTE;
-      ctx.globalAlpha = vn.isStriking ? 0.92 : 0.65 + vn.force * 0.25;
+      ctx.globalAlpha = (vn.isStriking ? 0.92 : 0.65 + vn.force * 0.25) * dimScale;
       ctx.fillStyle = `rgb(${pal.core[0]},${pal.core[1]},${pal.core[2]})`;
       roundedRect(ctx, vn.rx, vn.top, vn.nw, vn.nh, Math.min(vn.nw * 0.42, 4.5));
       ctx.fill();
@@ -1168,6 +1328,22 @@ export function drawRoll(
     }
   }
 
+  if (bank && live?.waitingTargets && live.waitingTargets.size > 0) {
+    const pulse = reduced ? 0.8 : 0.45 + 0.55 * (0.5 + 0.5 * Math.sin((live.pulseMs ?? 0) * 0.006));
+    for (const [pitch, hand] of live.waitingTargets.entries()) {
+      if (live.matchedTargets?.has(pitch)) continue;
+      const k = allKeys[pitch - 21];
+      if (!k) continue;
+      const sharpShift = k.black ? SHARP_OFFSET[k.pitch % 12] * SHARP_WIDTH : 0;
+      const x = cheekW + (k.center - left + sharpShift) * keyW;
+      const sprites = hand === 'right' ? bank.rh : bank.lh;
+      const pw = Math.max(40, keyW * (compact ? 4.2 : 5.4));
+      const ph = (reduced ? 34 : compact ? 50 : 86) * (0.72 + pulse * 0.35);
+      ctx.globalAlpha = 0.42 + pulse * 0.45;
+      ctx.drawImage(sprites.plume, x - pw * 0.5, railY - ph, pw, ph);
+    }
+  }
+
   // Razor-crisp warm ivory horizon glint along the crimson felt seam
   ctx.globalAlpha = 0.62;
   ctx.fillStyle = 'rgba(255, 236, 206, 0.92)';
@@ -1213,10 +1389,10 @@ export function drawRoll(
   // 5. Incremental Pressed-Key Illumination (Skipped Entirely When Unchanged!)
   // =========================================================================
   if (needKeyboardPaint || !baseLayer) {
-    drawPressedKeys(ctx, railY, kbH, cheekW, feltH, keyAreaW, keyW, left, keys, pressed, compact, baseLayer);
+    drawPressedKeys(ctx, railY, kbH, cheekW, feltH, keyAreaW, keyW, left, keys, pressed, compact, baseLayer, live, reduced);
     fx.lastPressedKey = pressedKey;
     fx.keyboardDirty = false;
   }
 
-  return fx.particles.length > 0 || hasReleasingKey;
+  return fx.particles.length > 0 || hasReleasingKey || (!reduced && hasWaitingPulse);
 }

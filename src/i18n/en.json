@@ -1717,5 +1717,13 @@
   "本地草稿": "Saved drafts",
   "清空草稿": "Clear drafts",
   "在演奏室试听 · 第 {0} 小节": "Open in Studio · Bar {0}",
-  "演奏室 · 第 {0} 小节": "Studio · Bar {0}"
+  "演奏室 · 第 {0} 小节": "Studio · Bar {0}",
+  "等待模式": "Wait Mode",
+  "双手": "Both",
+  "等待练习手部选择": "Wait Mode hand filter",
+  "等待 {0}": "Waiting for {0}",
+  "未检测到 MIDI 键盘": "No MIDI keyboard detected",
+  "正在连接 MIDI…": "Connecting MIDI…",
+  "MIDI 权限被拒绝或连接失败": "MIDI access denied or unavailable",
+  "Web MIDI 需使用桌面端或 Android 版 Chrome，普通瀑布回放不受影响。": "Web MIDI requires desktop or Android Chrome; passive waterfall playback works unchanged."
 }

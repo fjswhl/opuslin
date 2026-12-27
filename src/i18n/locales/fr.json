@@ -1717,5 +1717,13 @@
   "本地草稿": "Brouillons enregistrés",
   "清空草稿": "Effacer les brouillons",
   "在演奏室试听 · 第 {0} 小节": "Ouvrir au studio · Mesure {0}",
-  "演奏室 · 第 {0} 小节": "Studio · Mesure {0}"
+  "演奏室 · 第 {0} 小节": "Studio · Mesure {0}",
+  "等待模式": "Mode attente",
+  "双手": "Deux mains",
+  "等待练习手部选择": "Choix des mains en mode attente",
+  "等待 {0}": "En attente de {0}",
+  "未检测到 MIDI 键盘": "Aucun clavier MIDI détecté",
+  "正在连接 MIDI…": "Connexion MIDI…",
+  "MIDI 权限被拒绝或连接失败": "Accès MIDI refusé ou indisponible",
+  "Web MIDI 需使用桌面端或 Android 版 Chrome，普通瀑布回放不受影响。": "Web MIDI nécessite Chrome sur ordinateur ou Android ; la lecture passive fonctionne normalement."
 }

@@ -1717,5 +1717,13 @@
   "本地草稿": "Gespeicherte Entwürfe",
   "清空草稿": "Entwürfe löschen",
   "在演奏室试听 · 第 {0} 小节": "Im Studio öffnen · Takt {0}",
-  "演奏室 · 第 {0} 小节": "Studio · Takt {0}"
+  "演奏室 · 第 {0} 小节": "Studio · Takt {0}",
+  "等待模式": "Wartemodus",
+  "双手": "Beide",
+  "等待练习手部选择": "Handauswahl für Wartemodus",
+  "等待 {0}": "Warte auf {0}",
+  "未检测到 MIDI 键盘": "Kein MIDI-Keyboard erkannt",
+  "正在连接 MIDI…": "MIDI wird verbunden…",
+  "MIDI 权限被拒绝或连接失败": "MIDI-Zugriff verweigert oder nicht verfügbar",
+  "Web MIDI 需使用桌面端或 Android 版 Chrome，普通瀑布回放不受影响。": "Web MIDI erfordert Desktop- oder Android-Chrome; die normale Wiedergabe funktioniert unverändert."
 }

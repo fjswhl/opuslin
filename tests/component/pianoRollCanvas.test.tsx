@@ -1,4 +1,4 @@
-import { act, render } from '@testing-library/react';
+import { act, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { Midi } from '@tonejs/midi';
 import type { SimpleNote } from '@/engine/arpeggio';
@@ -448,5 +448,205 @@ describe('PianoRollCanvas playback decoupling and filtered store repaints', () =
       document.dispatchEvent(new Event('visibilitychange'));
     });
     expect(rafSpy).toHaveBeenCalledTimes(1);
+  });
+
+  describe('Web MIDI Wait Mode & live key highlighting', () => {
+    let originalRequestMidiAccess: unknown;
+
+    beforeEach(() => {
+      originalRequestMidiAccess = (navigator as { requestMIDIAccess?: unknown }).requestMIDIAccess;
+      sceneMocks.prepareRoll.mockImplementation((midi: Midi, notes: SimpleNote[]) => ({
+        midi,
+        bars: notes.map((n) => ({
+          n,
+          start: n.s * 2,
+          end: (n.s + n.d) * 2,
+          hold: n.d,
+          latest: n.s + n.d,
+          hand: n.p < 60 ? 'left' : 'right',
+        })),
+        beat: (s: number) => s * 2,
+        left: 0,
+        right: 52,
+        whiteCount: 52,
+        keys: [],
+        beatsPerBar: 4,
+      }));
+    });
+
+    afterEach(() => {
+      if (originalRequestMidiAccess === undefined) {
+        delete (navigator as { requestMIDIAccess?: unknown }).requestMIDIAccess;
+      } else {
+        Object.defineProperty(navigator, 'requestMIDIAccess', {
+          configurable: true,
+          value: originalRequestMidiAccess,
+        });
+      }
+    });
+
+    function createMockMidiAccess(deviceName = 'Yamaha P-125') {
+      const port = {
+        name: deviceName,
+        state: 'connected',
+        onmidimessage: null as ((ev: { data: Uint8Array }) => void) | null,
+      };
+      const inputs = new Map([['port-1', port]]);
+      const access = {
+        inputs,
+        onstatechange: null as (() => void) | null,
+      };
+      return { port, access };
+    }
+
+    it('connects LiveMidiInput on toggle, lights keys while paused, gates playback on chords, handles wrong keys, and cleans up on disable/unmount', async () => {
+      const { port, access } = createMockMidiAccess('Yamaha P-125');
+      const requestMidiSpy = vi.fn(async () => access);
+      Object.defineProperty(navigator, 'requestMIDIAccess', {
+        configurable: true,
+        value: requestMidiSpy,
+      });
+
+      const { midi } = createMidi([48, 67]);
+      const notes: SimpleNote[] = [
+        { p: 48, s: 1.0, d: 0.4, v: 90 }, // LH C3
+        { p: 67, s: 1.015, d: 0.4, v: 95 }, // RH G4 (within 35 ms -> chord)
+        { p: 72, s: 2.0, d: 0.4, v: 95 }, // RH C5
+      ];
+
+      let externalTime = 0;
+      const listeners = new Set<() => void>();
+      const externalSubscribe = (listener: () => void) => {
+        listeners.add(listener);
+        return () => listeners.delete(listener);
+      };
+      const onPause = vi.fn();
+      const onResume = vi.fn();
+
+      const { rerender, unmount } = render(
+        <PianoRollCanvas
+          midi={midi}
+          notes={notes}
+          clock={() => externalTime}
+          playing={false}
+          subscribe={externalSubscribe}
+          onPause={onPause}
+          onResume={onResume}
+          showCues={false}
+        />,
+      );
+
+      // Initial mount must NOT prompt for MIDI access
+      expect(requestMidiSpy).not.toHaveBeenCalled();
+
+      // Enable Wait Mode
+      const waitToggle = screen.getByRole('button', { name: '等待模式' });
+      await act(async () => {
+        fireEvent.click(waitToggle);
+        await Promise.resolve();
+      });
+
+      expect(requestMidiSpy).toHaveBeenCalledTimes(1);
+      expect(waitToggle).toHaveAttribute('aria-pressed', 'true');
+      expect(screen.getByText('MIDI · Yamaha P-125')).toBeInTheDocument();
+
+      // Live key press while playback is paused lights up key on canvas within 1 frame
+      sceneMocks.drawRoll.mockClear();
+      act(() => {
+        port.onmidimessage?.({ data: new Uint8Array([0x90, 60, 100]) });
+      });
+      expect(sceneMocks.drawRoll).toHaveBeenCalledTimes(1);
+      const pausedLiveArg = sceneMocks.drawRoll.mock.calls[0][6];
+      expect(pausedLiveArg.userPressed.get(60)).toBe(100);
+      act(() => {
+        port.onmidimessage?.({ data: new Uint8Array([0x80, 60, 0]) });
+      });
+
+      // Start playback and advance to chord at t=1.0 -> pauses and shows Waiting pill
+      externalTime = 1.0;
+      rerender(
+        <PianoRollCanvas
+          midi={midi}
+          notes={notes}
+          clock={() => externalTime}
+          playing={true}
+          subscribe={externalSubscribe}
+          onPause={onPause}
+          onResume={onResume}
+          showCues={false}
+        />,
+      );
+      act(() => {
+        flushRaf(16);
+      });
+
+      expect(onPause).toHaveBeenCalledWith(1.0);
+      expect(screen.getByTestId('waterfall-wait-pill')).toHaveTextContent('等待 C3 · G4');
+
+      // Wrong note (61) does NOT resume playback
+      act(() => {
+        port.onmidimessage?.({ data: new Uint8Array([0x90, 61, 80]) });
+      });
+      expect(onResume).not.toHaveBeenCalled();
+      const wrongOverlay = sceneMocks.drawRoll.mock.calls.at(-1)?.[6];
+      expect(wrongOverlay.wrongPressed?.has(61)).toBe(true);
+
+      // Play first chord pitch (48) -> still waiting for G4
+      act(() => {
+        port.onmidimessage?.({ data: new Uint8Array([0x90, 48, 90]) });
+      });
+      expect(onResume).not.toHaveBeenCalled();
+      expect(screen.getByTestId('waterfall-wait-pill')).toHaveTextContent('等待 G4');
+
+      // Play second chord pitch (67) -> resumes automatically!
+      act(() => {
+        port.onmidimessage?.({ data: new Uint8Array([0x90, 67, 95]) });
+      });
+      expect(onResume).toHaveBeenCalledWith(1.0);
+      expect(screen.queryByTestId('waterfall-wait-pill')).not.toBeInTheDocument();
+
+      // Switch hand filter to Right hand -> pauses only on RH notes
+      const rightBtn = screen.getByRole('button', { name: '右手' });
+      fireEvent.click(rightBtn);
+      expect(rightBtn).toHaveAttribute('aria-pressed', 'true');
+
+      // Seeking via subscribe resets pending target to next onset at or after new timestamp
+      externalTime = 1.8;
+      act(() => {
+        for (const listener of listeners) listener();
+      });
+      externalTime = 2.0;
+      act(() => {
+        flushRaf(32);
+      });
+      expect(screen.getByTestId('waterfall-wait-pill')).toHaveTextContent('等待 C5');
+
+      // Unmount releases LiveMidiInput listeners cleanly
+      unmount();
+      expect(port.onmidimessage).toBeNull();
+      expect(access.onstatechange).toBeNull();
+    });
+
+    it('shows a clear inline notice without throwing when Web MIDI is unsupported', () => {
+      delete (navigator as { requestMIDIAccess?: unknown }).requestMIDIAccess;
+      const { midi, notes } = createMidi([60, 64]);
+
+      render(
+        <PianoRollCanvas
+          midi={midi}
+          notes={notes}
+          clock={() => 0}
+          playing={false}
+          showCues={false}
+        />,
+      );
+
+      const waitToggle = screen.getByRole('button', { name: '等待模式' });
+      expect(() => fireEvent.click(waitToggle)).not.toThrow();
+      expect(waitToggle).toHaveAttribute('aria-pressed', 'false');
+      expect(
+        screen.getByText('Web MIDI 需使用桌面端或 Android 版 Chrome，普通瀑布回放不受影响。'),
+      ).toBeInTheDocument();
+    });
   });
 });

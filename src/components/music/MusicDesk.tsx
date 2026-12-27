@@ -85,6 +85,14 @@ export function MusicDesk({
   const count = bars.length;
   const getPianoTime = useCallback(() => pianoPlayer.getCurrentTime(), []);
   const seekPiano = useCallback((time: number) => useStudioStore.getState().seekTo(time), []);
+  const pausePiano = useCallback((atSec?: number) => {
+    if (pianoPlayer.isPlaying) pianoPlayer.pause();
+    if (atSec !== undefined) pianoPlayer.seek(atSec);
+    useStudioStore.setState({ isPlaying: false });
+  }, []);
+  const resumePiano = useCallback((atSec?: number) => {
+    useStudioStore.getState().playFrom(atSec ?? pianoPlayer.getCurrentTime());
+  }, []);
   const subscribePiano = useCallback((listener: () => void) => pianoPlayer.subscribeClock(listener), []);
   if (!count) return <Alert variant="destructive"><AlertCircle aria-hidden /><AlertDescription>{t('这份乐谱没有可跟随的小节。')}</AlertDescription></Alert>;
   return (
@@ -163,6 +171,8 @@ export function MusicDesk({
         getTime={getPianoTime}
         onSeek={seekPiano}
         playing={playing}
+        onPause={pausePiano}
+        onResume={resumePiano}
         subscribe={subscribePiano}
         midi={midi}
         notes={strikes}

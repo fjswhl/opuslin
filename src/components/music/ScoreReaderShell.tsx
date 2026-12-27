@@ -26,6 +26,8 @@ export interface ScoreReaderShellProps {
   getTime: () => number;
   onSeek: (time: number) => void;
   playing: boolean;
+  onPause?: (atSec?: number) => void;
+  onResume?: (atSec?: number) => void;
   subscribe?: (listener: () => void) => () => void;
   midi?: Midi;
   notes?: SimpleNote[];
@@ -46,6 +48,8 @@ export function ScoreReaderShell({
   getTime,
   onSeek,
   playing,
+  onPause,
+  onResume,
   subscribe,
   midi,
   notes,
@@ -157,6 +161,8 @@ export function ScoreReaderShell({
                 notes={notes}
                 clock={getTime}
                 playing={playing}
+                onPause={onPause}
+                onResume={onResume}
                 subscribe={subscribe}
                 showCues={false}
                 className="desk-roll"
