@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import { Vinyl } from '../records/Artwork';
-import type { useScoreArtwork } from '../repertoire/scoreArtwork';
+import type { useScoreArtwork } from '../repertoire/albumLookup';
 
 export function PieceHeading({
   artwork,

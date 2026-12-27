@@ -238,8 +238,8 @@ export const useStudioStore = create<StudioState>((set, get) => {
     const st = get();
     if (!takeIds.length || st.ornaments.length === 0 || hasNeuralOrnamentRealizer()) return;
     const targetIds = new Set(takeIds);
-    void import('../engine/performance/ornamentNetV5')
-      .then((m) => m.ensureOrnamentNetV5())
+    void import('../engine/performance/ornamentNetV6')
+      .then((m) => m.ensureOrnamentNetV6())
       .then((eng) => {
         if (!eng) return;
         const cur = get();
