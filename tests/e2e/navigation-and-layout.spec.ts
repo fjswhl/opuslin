@@ -1,3 +1,4 @@
+import { CURATED_PLAYLISTS } from '../../catalog/curatedPlaylists';
 import { expect, expectDesignSystemControlsOnly, expectNoHorizontalOverflow, test } from './fixtures';
 
 test.describe('Navigation, layout frame & performance invariants', () => {
@@ -68,26 +69,30 @@ test.describe('Navigation, layout frame & performance invariants', () => {
       if (req.url().includes('/api/catalog/playlists')) playlistRequests.push(req.url());
     });
 
+    const expectedTotal = CURATED_PLAYLISTS.length;
+    const expectedFeatured = CURATED_PLAYLISTS.filter((p) => p.featured).length;
+    const expectedMood = CURATED_PLAYLISTS.filter((p) => p.category === 'mood').length;
+
     await page.goto('/');
     await expect(page.getByRole('heading', { name: '精选播放列表' })).toBeVisible();
-    await expect(page.locator('.discover-playlist-card')).toHaveCount(6);
+    await expect(page.locator('.discover-playlist-card')).toHaveCount(expectedFeatured);
     await expect
       .poll(() => playlistRequests.some((u) => u.includes('/api/catalog/playlists?featured=1')))
       .toBe(true);
 
     await page.goto('/playlists');
     await expect(page.getByRole('heading', { name: '精选播放列表' })).toBeVisible();
-    await expect(page.locator('.playlist-card')).toHaveCount(16);
+    await expect(page.locator('.playlist-card')).toHaveCount(expectedTotal);
     await expectNoHorizontalOverflow(page);
     await expectDesignSystemControlsOnly(page);
 
     // Filter by category via server query
     await page.getByRole('button', { name: /场景心境/ }).click();
-    await expect(page.locator('.playlist-card')).toHaveCount(6);
+    await expect(page.locator('.playlist-card')).toHaveCount(expectedMood);
 
     // Return to all and test server search + empty state reset
     await page.getByRole('button', { name: /全部/ }).click();
-    await expect(page.locator('.playlist-card')).toHaveCount(16);
+    await expect(page.locator('.playlist-card')).toHaveCount(expectedTotal);
 
     const search = page.locator('.record-search input').first();
     if (await search.isVisible()) {
@@ -96,7 +101,7 @@ test.describe('Navigation, layout frame & performance invariants', () => {
       await search.fill('不存在的冷门关键词xyz');
       await expect(page.getByText('暂无匹配的播放列表')).toBeVisible();
       await page.getByRole('button', { name: '查看全部播放列表' }).click();
-      await expect(page.locator('.playlist-card')).toHaveCount(16);
+      await expect(page.locator('.playlist-card')).toHaveCount(expectedTotal);
     }
 
     await page.locator('#playlist-midnight-sleep').click();

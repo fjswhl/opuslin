@@ -41,6 +41,76 @@
   border: 1px solid var(--line);
 }
 
+/* ---------- Auto-Paused Audio Notice Strip ---------- */
+.id-paused-notice {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+  padding: 8px 14px;
+  background: color-mix(in srgb, var(--bg-2) 82%, transparent);
+  border-top: 1.5px solid var(--ink);
+  border-bottom: 1px solid var(--line);
+  font-size: 12.5px;
+  color: var(--ink);
+}
+
+.id-paused-notice + .id-staff-gallery {
+  border-top: 0;
+}
+
+.id-paused-notice-copy {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  flex: 1 1 220px;
+}
+
+.id-paused-notice-copy svg {
+  color: var(--ink-3);
+}
+
+.id-paused-notice-copy p {
+  margin: 0;
+  line-height: 1.4;
+  min-width: 0;
+}
+
+.id-paused-notice-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  flex: none;
+}
+
+.id-paused-return {
+  color: var(--ink-2);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  text-decoration-color: var(--line-2);
+  transition: color 140ms ease, text-decoration-color 140ms ease;
+  white-space: nowrap;
+}
+
+.id-paused-return:hover {
+  color: var(--ink);
+  text-decoration-color: var(--ink);
+}
+
+.id-paused-dismiss[data-slot='button'] {
+  min-width: 24px;
+  height: 24px;
+  padding: 0 4px;
+  color: var(--ink-3);
+}
+
+.id-paused-dismiss[data-slot='button']:hover {
+  color: var(--ink);
+}
+
 /* ---------- Upper Living Engraved 5-Line Musical Staff Gallery ---------- */
 .id-staff-gallery {
   position: relative;

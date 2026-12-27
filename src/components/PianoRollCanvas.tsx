@@ -206,7 +206,22 @@ export function PianoRollCanvas({
     const unsubClock = usesPianoClock
       ? pianoPlayer.subscribeClock(triggerPaint)
       : (externalSubscribe?.(triggerPaint) ?? null);
-    const unsubStore = usesExternalSource ? null : useStudioStore.subscribe(triggerPaint);
+    const unsubStore = usesExternalSource
+      ? null
+      : useStudioStore.subscribe((state, prevState) => {
+          if (
+            state.scoreMidi === prevState.scoreMidi &&
+            state.activeTrack === prevState.activeTrack &&
+            state.activeTakeId === prevState.activeTakeId &&
+            state.takes === prevState.takes &&
+            state.scoreNotes === prevState.scoreNotes
+          ) {
+            return;
+          }
+          if (!visible || (typeof document !== 'undefined' && document.hidden)) return;
+          paint(false);
+          if (canAnimate()) schedule();
+        });
 
     const observer =
       typeof ResizeObserver !== 'undefined'
@@ -274,12 +289,13 @@ export function PianoRollCanvas({
   }, [usesExternalSource, usesPianoClock, externalSubscribe, externalMidi, externalNotes]);
 
   useEffect(() => {
-    if (isPlaying) {
-      scheduleRef.current?.();
-    }
+    scheduleRef.current?.();
   }, [isPlaying]);
 
+  const prevRangeModeRef = useRef(rangeMode);
   useEffect(() => {
+    if (prevRangeModeRef.current === rangeMode) return;
+    prevRangeModeRef.current = rangeMode;
     paintRef.current?.(true);
   }, [rangeMode]);
 
