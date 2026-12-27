@@ -1,9 +1,9 @@
 /**
- * Pure-TypeScript FP16 runner for `OpuslinOrnamentNetV6` (in=28+32) AND `OpuslinOrnamentNetV9` (in=40+32).
+ * Pure-TypeScript FP16 runner for `OpuslinOrnamentNetV6` (in=28+32) AND `OpuslinOrnamentNetV9`/`V10` (in=40+32).
  *
  * Jointly conditioned on the main Rubato model's Phrase Conductor, Macro Form, and Polyphonic context
  * PLUS the continuous 32-D Style VAE latent `z_style`, predicting trill/turn/mordent timing, velocity,
- * legato, and (in v9) `host_stretch` & `turn_linger`!
+ * legato, and (in v9/v10) `host_stretch` & `turn_linger`!
  */
 
 import { unpackAsset } from '../assetPacks';
@@ -30,7 +30,7 @@ interface Fp16TensorJson {
 }
 
 export interface OrnamentNetV6Json {
-  version: 6 | 9;
+  version: 6 | 9 | 10;
   rubato_version?: number;
   in_dim: number;
   style_dim: number;
@@ -40,14 +40,14 @@ export interface OrnamentNetV6Json {
 }
 
 export class NeuralOrnamentEngineV6 {
-  readonly version: 6 | 9;
+  readonly version: 6 | 9 | 10;
   readonly inDim: number;
   private readonly styleProtos: Float32Array[];
   private readonly mlp: ResidualMlpWeights;
 
   constructor(jsonObj: OrnamentNetV6Json) {
-    this.version = jsonObj.version === 9 ? 9 : 6;
-    this.inDim = jsonObj.in_dim ?? (this.version === 9 ? 40 : 28);
+    this.version = jsonObj.version === 10 ? 10 : jsonObj.version === 9 ? 9 : 6;
+    this.inDim = jsonObj.in_dim ?? (this.version >= 9 ? 40 : 28);
     const W = jsonObj.weights;
     const loadW = (name: string): DenseMatrix => ({
       rows: W[name].shape[0],
@@ -484,6 +484,7 @@ export function getLoadedOrnamentNetV6(): NeuralOrnamentEngineV6 | null {
 
 export function setOrnamentNetV6(engine: NeuralOrnamentEngineV6 | null): void {
   loadedEngineV6 = engine;
+  if (!engine) loadingPromiseV6 = null;
   registerNeuralOrnamentRealizer(
     engine
       ? (host, mark, prev, next, styleId, flourish, jointCtx) =>
@@ -501,7 +502,8 @@ export function ensureOrnamentNetV6(read = unpackAsset): Promise<NeuralOrnamentE
       if (!pack) return null;
       return read({ path: '/performance-packs/rubato_ornaments', pack }).then((bytes) => {
         const json = JSON.parse(new TextDecoder().decode(bytes)) as OrnamentNetV6Json;
-        if ((json.version !== 6 && json.version !== 9) || !json.weights) return null;
+        if ((json.version !== 6 && json.version !== 9 && json.version !== 10) || !json.weights)
+          return null;
         const engine = new NeuralOrnamentEngineV6(json);
         setOrnamentNetV6(engine);
         return engine;

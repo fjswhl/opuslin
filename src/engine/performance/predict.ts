@@ -1,5 +1,5 @@
 import { generator, type Run } from './runtime';
-import { finalizeOpuslinV9Pedals, opuslinPerformerV9 } from './opuslinPerformerV9';
+import { finalizeOpuslinV10Pedals, opuslinPerformerV10 } from './opuslinPerformerV10';
 import { applyWrittenPedals } from './pedaling';
 import type { Performance, Progress, RenderRequest } from './types';
 
@@ -16,19 +16,19 @@ export async function predict(
   helperPorts?: MessagePort[],
 ) {
   const rng = generator(seed);
-  const output = await opuslinPerformerV9(score, run, rng.normal, progress, {
+  const output = await opuslinPerformerV10(score, run, rng.normal, progress, {
     styleId,
     cfgScale,
     helperPorts,
     onPartial: onPartial
       ? (raw, doneW, totalW, readyNotes) => {
-          finalizeOpuslinV9Pedals(score, raw, applyWrittenPedals);
+          finalizeOpuslinV10Pedals(score, raw, applyWrittenPedals);
           onPartial(raw, doneW, totalW, readyNotes);
         }
       : undefined,
   });
   if (output.notes.some((n) => ![n.s, n.d, n.v].every(Number.isFinite)))
     throw new Error('Non-finite model prediction');
-  finalizeOpuslinV9Pedals(score, output, applyWrittenPedals);
+  finalizeOpuslinV10Pedals(score, output, applyWrittenPedals);
   return output;
 }
