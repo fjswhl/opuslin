@@ -49,6 +49,7 @@ function createSyntheticBook(rowCount = 6): Book {
     };
   });
   return {
+    scoreKey: undefined,
     score: {
       rows: rows.map((r) => r.row),
       measures: rows.flatMap((r) => r.measures),

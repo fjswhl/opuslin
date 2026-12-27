@@ -288,10 +288,7 @@ describe('smoothPianoSoundBank (velocity-layer timbre & loudness continuity)', (
       const raw = new Int16Array(length);
       const intVal = Math.max(-32768, Math.min(32767, Math.round(onsetFloat * 32768)));
       raw.fill(intVal);
-      sample.setStoredData({
-        form: 's16le',
-        data: new Uint8Array(raw.buffer, raw.byteOffset, raw.byteLength),
-      });
+      sample.setRawData(raw);
       return sample;
     };
 
@@ -367,10 +364,7 @@ describe('smoothPianoSoundBank (velocity-layer timbre & loudness continuity)', (
       const sample = new BasicSample(name, 48000, key, 0, SampleTypes.monoSample, 0, 0);
       const raw = new Int16Array(4096); // 16 KiB decoded Float32 per sample
       raw.fill(16384); // +0.5 DC step at sample 0
-      sample.setStoredData({
-        form: 's16le',
-        data: new Uint8Array(raw.buffer, raw.byteOffset, raw.byteLength),
-      });
+      sample.setRawData(raw);
       return sample;
     };
 
