@@ -20,6 +20,17 @@ import type { MessageKey } from '../../i18n/catalog';
 import { composerHref, playlistHref } from '../../navigation';
 import type { AlbumPlayback } from '../../store/useScoreStore';
 import {
+  guideHref,
+  localizeGuideText,
+  localizeSetText,
+  setHref,
+} from '../repertoire/editorialCatalog';
+import {
+  useCuratedSetStarter,
+  useFeaturedGuides,
+  useFeaturedSets,
+} from '../repertoire/useEditorialDiscovery';
+import {
   localizePlaylistText,
   playlistCategoryLabel,
 } from '../repertoire/playlistCatalog';
@@ -28,6 +39,7 @@ import {
   useFeaturedPlaylists,
   useRandomLibraryStarter,
 } from '../repertoire/usePlaylistDiscovery';
+import { PlaylistStarterAlert } from '../repertoire/PlaylistStarterAlert';
 import { Alert, AlertActions, AlertDescription } from '../ui/alert';
 import { Button } from '../ui/button';
 import { Jacket } from './Artwork';
@@ -83,16 +95,23 @@ const quickGenres: readonly [string, MessageKey][] = [
 
 export default function DiscoverShowcase({ openScore, importScore, pipelineBusy }: Props) {
   const locale = useLocale();
-  const [startingCycle, setStartingCycle] = useState('');
-  const [failedCycleId, setFailedCycleId] = useState<string | null>(null);
-  const [failedPlaylistId, setFailedPlaylistId] = useState<string | null>(null);
   const { playlists, totalPlaylists } = useFeaturedPlaylists();
+  const { sets: featuredSets } = useFeaturedSets();
+  const { guides: featuredGuides } = useFeaturedGuides();
   const {
     startingPlaylist,
     startPlaylist: startCuratedPlaylist,
+    retryPlaylist,
     playlistError,
     clearPlaylistError,
   } = useCuratedPlaylistStarter(openScore);
+  const {
+    startingSet,
+    startSet,
+    retrySet,
+    setError,
+    clearSetError,
+  } = useCuratedSetStarter(openScore);
   const {
     roaming,
     startRandomLibrary,
@@ -102,15 +121,30 @@ export default function DiscoverShowcase({ openScore, importScore, pipelineBusy 
 
   function clearPlaybackErrors() {
     clearPlaylistError();
-    setFailedPlaylistId(null);
-    setFailedCycleId(null);
+    clearSetError();
     clearRoamError();
   }
 
   async function playCuratedPlaylist(playlistId: string) {
     clearPlaybackErrors();
-    setFailedPlaylistId(playlistId);
     await startCuratedPlaylist(playlistId);
+  }
+
+  async function retryCuratedPlaylist() {
+    clearSetError();
+    clearRoamError();
+    await retryPlaylist();
+  }
+
+  async function playCuratedSet(setId: string, albumId: string) {
+    clearPlaybackErrors();
+    await startSet(setId, albumId);
+  }
+
+  async function retryCuratedSet() {
+    clearPlaylistError();
+    clearRoamError();
+    await retrySet();
   }
 
   async function startRandomAll() {
@@ -126,30 +160,6 @@ export default function DiscoverShowcase({ openScore, importScore, pipelineBusy 
     const timer = window.setInterval(() => setChristmas(isChristmasEggActive()), 60000);
     return () => clearInterval(timer);
   }, [holidaySlot]);
-
-  async function playCycle(cycleId: string) {
-    setStartingCycle(cycleId);
-    clearPlaybackErrors();
-    try {
-      const { loadAlbumIndex } = await import('../repertoire/albumIndex');
-      const index = await loadAlbumIndex();
-      const album = index.cycles.get(cycleId);
-      if (!album) return;
-      const ids = album.tracks.flatMap((track) => (track.scores.length ? [track.scores[0][0]] : []));
-      if (ids.length) {
-        openScore(ids[0], true, {
-          albumId: album.id,
-          ids,
-          continuous: true,
-          daCapo: album.daCapo,
-        });
-      }
-    } catch {
-      setFailedCycleId(cycleId);
-    } finally {
-      setStartingCycle((current) => (current === cycleId ? '' : current));
-    }
-  }
 
   const holidayCard = christmas ? <HolidayEgg openScore={openScore} /> : null;
 
@@ -182,34 +192,13 @@ export default function DiscoverShowcase({ openScore, importScore, pipelineBusy 
             </a>
           </Button>
         </div>
-        {Boolean(playlistError) && (
-          <Alert variant="destructive" className="mb-4">
-            <AlertCircle aria-hidden />
-            <AlertDescription>{t('播放列表加载失败。')}</AlertDescription>
-            <AlertActions>
-              {failedPlaylistId && (
-                <Button
-                  variant="outline"
-                  size="sm"
-                  disabled={Boolean(startingPlaylist)}
-                  onClick={() => void playCuratedPlaylist(failedPlaylistId)}
-                >
-                  {t('重试')}
-                </Button>
-              )}
-              <Button
-                variant="ghost"
-                size="sm"
-                onClick={() => {
-                  clearPlaylistError();
-                  setFailedPlaylistId(null);
-                }}
-              >
-                {t('关闭')}
-              </Button>
-            </AlertActions>
-          </Alert>
-        )}
+        <PlaylistStarterAlert
+          error={playlistError}
+          busy={Boolean(startingPlaylist)}
+          onRetry={() => void retryCuratedPlaylist()}
+          onDismiss={clearPlaylistError}
+          className="mb-4"
+        />
         <div className="discover-playlist-grid">
           {playlists.map((playlist) => {
             const title = localizePlaylistText(playlist, 'title', locale);
@@ -288,14 +277,13 @@ export default function DiscoverShowcase({ openScore, importScore, pipelineBusy 
           </Button>
         </div>
         <div className="guide-grid">
-          {showcase.guides.map((guide, idx) => {
-            const pieceName = t(guide.pieceZh as MessageKey);
+          {featuredGuides.map((guide, idx) => {
+            const pieceName = localizeGuideText(guide, 'piece', locale);
+            const title = localizeGuideText(guide, 'title', locale);
+            const note = localizeGuideText(guide, 'note', locale);
             return (
-              <article className="guide-card" key={guide.scoreId}>
-                <a
-                  className="guide-main"
-                  href={'/albums/' + guide.albumId + '?track=' + guide.position}
-                >
+              <article className="guide-card" key={guide.id}>
+                <a className="guide-main" href={guideHref(guide)}>
                   <Jacket
                     albumId={guide.cover.albumId}
                     art={guide.cover.art as EditionArt}
@@ -309,8 +297,8 @@ export default function DiscoverShowcase({ openScore, importScore, pipelineBusy 
                         {composerName(guide.composer)} · {pieceName}
                       </span>
                     </span>
-                    <strong>{t(guide.title as MessageKey)}</strong>
-                    <span className="guide-note">{t(guide.note as MessageKey)}</span>
+                    <strong>{title}</strong>
+                    <span className="guide-note">{note}</span>
                   </span>
                 </a>
                 <div className="guide-actions">
@@ -353,7 +341,7 @@ export default function DiscoverShowcase({ openScore, importScore, pipelineBusy 
             </a>
           </Button>
         </div>
-        {failedCycleId && (
+        {setError && (
           <Alert variant="destructive" className="mb-4">
             <AlertCircle aria-hidden />
             <AlertDescription>{t('作品集加载失败。')}</AlertDescription>
@@ -361,36 +349,31 @@ export default function DiscoverShowcase({ openScore, importScore, pipelineBusy 
               <Button
                 variant="outline"
                 size="sm"
-                disabled={startingCycle === failedCycleId}
-                onClick={() => void playCycle(failedCycleId)}
+                disabled={Boolean(startingSet)}
+                onClick={() => void retryCuratedSet()}
               >
                 {t('重试')}
               </Button>
-              <Button variant="ghost" size="sm" onClick={() => setFailedCycleId(null)}>
+              <Button variant="ghost" size="sm" onClick={clearSetError}>
                 {t('关闭')}
               </Button>
             </AlertActions>
           </Alert>
         )}
         <div className="cycle-shelf">
-          {showcase.cycles.map((cycle) => {
-            const composer = composerName(cycle.composer);
-            const title = t(cycle.name as MessageKey);
-            const caption =
-              cycle.id === 'chopin-nocturnes'
-                ? t('从 Op. 9 到遗作')
-                : cycle.id.endsWith('-sonatas')
-                  ? t('{0} 辑 · {1} 乐章', cycle.volumes, cycle.tracks)
-                  : t('{0} 辑 · {1} 首', cycle.volumes, cycle.tracks);
+          {featuredSets.map((set) => {
+            const composer = composerName(set.composer);
+            const title = localizeSetText(set, 'title', locale);
+            const caption = localizeSetText(set, 'caption', locale);
             return (
-              <article className="cycle-card" key={cycle.id}>
-                <a className="cycle-link" href={'/albums/' + cycle.id}>
+              <article className="cycle-card" key={set.id}>
+                <a className="cycle-link" href={setHref(set)}>
                   <span
                     className="cycle-stack"
-                    data-count={cycle.covers.length}
+                    data-count={set.covers.length}
                     aria-hidden="true"
                   >
-                    {cycle.covers.map((cover, i) => (
+                    {set.covers.map((cover, i) => (
                       <Jacket
                         key={cover.albumId + '-' + i}
                         albumId={cover.albumId}
@@ -410,11 +393,15 @@ export default function DiscoverShowcase({ openScore, importScore, pipelineBusy 
                   className="cycle-play"
                   variant="secondary"
                   size="icon"
-                  disabled={startingCycle === cycle.id}
+                  disabled={startingSet === set.id}
                   aria-label={t('播放整套《{0} · {1}》', composer, title)}
-                  onClick={() => void playCycle(cycle.id)}
+                  onClick={() => void playCuratedSet(set.id, set.albumId)}
                 >
-                  <Play fill="currentColor" aria-hidden />
+                  {startingSet === set.id ? (
+                    <LoaderCircle className="spin" aria-hidden />
+                  ) : (
+                    <Play fill="currentColor" aria-hidden />
+                  )}
                 </Button>
               </article>
             );

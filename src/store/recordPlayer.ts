@@ -1,69 +1,67 @@
 import { normalizeSearch, searchTerms } from '../../catalog/searchText';
 import { create } from 'zustand';
 import { albums } from './featured';
-import { isPlayer, readRecent, recordHref, recordRoute, saveRecent, seconds, type Bookmark } from './listeningHistory';
+import { isPlayer, readRecent, recordHref, recordRoute, seconds, type Bookmark } from './listeningHistory';
 import { editorHref, editorPageId, navigate, replaceUrl } from '../navigation';
-import { cancelStart, finishStart, measureStart } from './playbackMetrics';
-import { allComposerSearchAliases } from '../../catalog/composerLocales';
 import type { ScorePreset } from '../engine/presets';
+import { cachedAudio, getCachedIndex } from '../engine/audioCache';
+import {
+  buildFeaturedPicksQueue,
+  dailyFeaturedIndex,
+  getPlaybackTime,
+  mountCachedAudio,
+  saveActivePosition,
+  usePlaybackStore,
+} from './playbackStore';
 
-export { albums };
-const files = import.meta.glob<string>('../assets/records/full/*.mp3', {
-  eager: true, query: '?url&no-inline', import: 'default',
-});
-export { seconds };
-export function daily() {
-  const day = new Date();
-  return Math.floor(Date.UTC(day.getFullYear(), day.getMonth(), day.getDate()) / 86400000) % albums.length;
-}
+export { albums, seconds };
+export const daily = dailyFeaturedIndex;
 
 const savedKey = 'pianora.favoriteScores.v1';
 type Favorite = Pick<
   ScorePreset,
   'id' | 'name' | 'nameEn' | 'credit' | 'creditEn' | 'composer' | 'title' | 'displayName' | 'displayNameEn'
 >;
+
 function readFavorites(): Favorite[] {
   try {
     const data: unknown = JSON.parse(localStorage.getItem(savedKey) || '[]');
-    if (Array.isArray(data))
-      return data.filter(
-        (row) =>
-          row &&
-          typeof row.id === 'string' &&
-          typeof row.name === 'string' &&
-          typeof row.composer === 'string',
-      );
-  } catch {
-    /* Private browsing may disable local storage. */
-  }
+    if (Array.isArray(data)) {
+      return data.filter((r) => r && typeof r.id === 'string' && typeof r.name === 'string' && typeof r.composer === 'string');
+    }
+  } catch {}
   return [];
 }
+
 export function watchFavorites() {
-  const sync = (event: StorageEvent) => {
-    if (event.key === savedKey || event.key === null) {
-      useRecords.setState({ favorites: readFavorites(), favoriteError: false });
-    }
+  const sync = (e: StorageEvent) => {
+    if (e.key === savedKey || e.key === null) useRecords.setState({ favorites: readFavorites(), favoriteError: false });
   };
   window.addEventListener('storage', sync);
   return () => window.removeEventListener('storage', sync);
 }
+
 export function albumInfo(id: number) {
-  const record = albums[id];
-  return {
-    id: record.score,
-    name: record.title,
-    nameEn: record.titleEn,
-    composer: record.artist,
-  };
+  const r = albums[id];
+  return { id: r.score, name: r.title, nameEn: r.titleEn, composer: r.artist };
 }
+
+// Inline localized search aliases for the 5 featured composers so the entry chunk
+// never statically pulls in `catalog/composer-locales.json` (~27 KB).
+const FEATURED_ALIASES: Record<string, string> = {
+  Bach: '巴哈 バッハ 바흐',
+  Mozart: '莫札特 モーツァルト 모차르트',
+  Chopin: '蕭邦 ショパン 쇼팽',
+  Debussy: '德布西 ドビュッシー 드뷔시',
+  Satie: '薩提 サティ 사티',
+};
+
 export function matchingAlbums(query: string) {
   const terms = searchTerms(query);
   return albums.map((_, i) => i).filter((i) => {
     const a = albums[i];
     const surname = a.artist.split(' ').at(-1) ?? a.artist;
-    const name = normalizeSearch(
-      [a.title, a.titleEn, a.composer, a.artist, ...allComposerSearchAliases(surname), a.opus].join(' '),
-    );
+    const name = normalizeSearch([a.title, a.titleEn, a.composer, a.artist, FEATURED_ALIASES[surname] ?? '', a.opus].join(' '));
     return terms.every((term) => name.includes(term));
   });
 }
@@ -92,247 +90,106 @@ interface Records {
   showStudio: (stop: () => void, inspect?: () => StudioPlaybackSnapshot | null) => void;
   leaveStudio: () => void;
 }
-let audio: HTMLAudioElement | null = null;
-let playRequest = 0;
-let pendingTime: number | undefined;
-let lastSave = 0;
-let historyCleared = false;
 
-export function currentTime() {
-  return pendingTime ?? audio?.currentTime ?? 0;
-}
-export function applySeek() {
-  if (audio && pendingTime !== undefined && audio.readyState >= 1) {
-    audio.currentTime = pendingTime;
-    pendingTime = undefined;
-  }
-}
-export function savePosition(force = false) {
-  if (historyCleared || !audio || pendingTime !== undefined || audio.readyState < 1) return;
-  const { index, recent } = useRecords.getState();
-  if (audio.dataset.score !== albums[index].score) return;
-  const time = audio.currentTime;
-  const now = performance.now();
-  if (!force && now - lastSave < 15000) return;
-  lastSave = now;
-  const rest = recent.filter(row => row.index !== index);
-  if (!audio.ended && time >= 1 && time < seconds(index) - .5) rest.unshift({ index, time });
-  else if (time === 0 && !audio.played.length) return;
-  saveRecent(rest);
-  if (force || recent[0]?.index !== index) {
-    useRecords.setState({ recent: rest });
-  }
-}
-export function clearRecent() {
-  historyCleared = true;
-  saveRecent([]);
-  useRecords.setState({ recent: [] });
-}
+let stopStudio: (() => void) | undefined;
+let inspectStudio: (() => StudioPlaybackSnapshot | null) | undefined;
+
+export const currentTime = getPlaybackTime;
+export const applySeek = () => cachedAudio.applyPendingSeek();
+export const savePosition = (force = false) => saveActivePosition(force);
+export const clearRecent = () => usePlaybackStore.getState().clearRecent();
+export const playbackFailed = () => usePlaybackStore.setState({ playing: false, waiting: false, failed: true });
+export const activeStudioPlayback = () => inspectStudio?.() ?? null;
+export const mountAudio = (el: HTMLAudioElement | null) => mountCachedAudio(el);
+export const recordAudio = () => cachedAudio.getElement() as HTMLAudioElement | null;
+export const pauseForStand = () => { usePlaybackStore.getState().pauseAndReleaseForCapture(); stopStudio?.(); };
 
 export function openRecording(index: number, time?: number, state?: unknown) {
-  if (time !== undefined) {
-    select(index);
-    useRecords.setState({ index });
-    useRecords.getState().seek(time);
-  }
-  useRecords.getState().play(index);
-  const scoreId = albums[index].score;
-  const onSamePiece =
-    editorPageId(location.pathname) === scoreId ||
-    (isPlayer(location.pathname) && recordRoute(location.pathname, location.search).index === index);
-  if (!onSamePiece) {
-    navigate(editorHref(scoreId), state !== undefined ? { state } : undefined);
+  const a = albums[index];
+  if (!a) return;
+  usePlaybackStore.getState().playPiece(a.score, { queue: buildFeaturedPicksQueue(), startAtPlaybackTime: time });
+  if (!isPlayer(location.pathname) && editorPageId(location.pathname) !== a.score) {
+    navigate(editorHref(a.score), state !== undefined ? { state } : undefined);
   }
 }
 
 export function followRecordLink() {
-  const pathname = location.pathname;
-  if (!isPlayer(pathname)) return;
-  const state = useRecords.getState();
-  const route = recordRoute(pathname, location.search);
-  if (route.index < 0) {
-    state.pause();
-    return;
+  if (!isPlayer(location.pathname)) return;
+  const route = recordRoute(location.pathname, location.search);
+  const pb = usePlaybackStore.getState();
+  if (route.index < 0) { pb.pause(); return; }
+  const a = albums[route.index];
+  if (pb.activePiece?.scoreId !== a.score || route.time !== undefined) {
+    const same = pb.activePiece?.scoreId === a.score;
+    pb.syncActiveSession({
+      piece: { scoreId: a.score, title: a.title, titleEn: a.titleEn, artist: a.composer, artistEn: a.artist, opus: a.opus, coverIndex: route.index, href: recordHref(route.index), source: 'catalog' },
+      backend: pb.backend === 'cache' && same ? 'cache' : 'none',
+      duration: seconds(route.index),
+      queue: buildFeaturedPicksQueue(),
+      playing: same ? pb.playing : false,
+    });
+    if (route.time !== undefined) pb.seek(route.time);
   }
-  const index = route.index;
-  if (index !== state.index || route.time !== undefined || !audio?.dataset.score) {
-    state.pause();
-    const time = route.time ?? state.recent.find(row => row.index === index)?.time ?? 0;
-    select(index);
-    useRecords.setState({ index, failed: false });
-    if (time || currentTime()) state.seek(time);
-  }
-  // A timestamp is an instruction for this visit. A reload should use the
-  // latest local position instead of replaying the shared excerpt.
-  if (location.pathname + location.search !== recordHref(index)) {
-    replaceUrl(recordHref(index));
-  }
-}
-export function playbackFailed() {
-  if (!audio || audio.dataset.score !== albums[useRecords.getState().index].score) return;
-  finishStart('record', 'error');
-  useRecords.setState({ playing: false, waiting: false, failed: true });
+  if (location.pathname + location.search !== recordHref(route.index)) replaceUrl(recordHref(route.index));
 }
 
-// Assign the selected URL synchronously inside the user gesture. The browser
-// can start playback and seek by Range without materializing a whole MP3 blob.
-function select(index: number) {
-  const score = albums[index].score;
-  if (audio && (audio.dataset.score !== score || audio.error || !audio.hasAttribute('src'))) {
-    const retry = audio.dataset.score === score;
-    if (!retry) savePosition(true);
-    pendingTime = retry ? currentTime() : undefined;
-    audio.dataset.score = score;
-    audio.preload = 'none';
-    audio.src = files['../assets/records/full/' + score + '.mp3'];
-  }
-  return audio;
-}
-
-// Keep the heavy MIDI engine out of the discovery bundle.
-let stopStudio: (() => void) | undefined;
-let inspectStudio: (() => StudioPlaybackSnapshot | null) | undefined;
-export function activeStudioPlayback(): StudioPlaybackSnapshot | null {
-  return inspectStudio?.() ?? null;
-}
-export function mountAudio(element: HTMLAudioElement | null) {
-  if (!element && audio) {
-    playRequest++;
-    audio.pause();
-    audio.removeAttribute('src');
-    delete audio.dataset.score;
-    pendingTime = undefined;
-  }
-  audio = element;
-}
-export function recordAudio() {
-  return audio;
-}
-export function pauseForStand() {
-  useRecords.getState().pause();
-  stopStudio?.();
-}
-
-const recent = readRecent();
-const initialRecord = recordRoute(
-  isPlayer(location.pathname) ? location.pathname : location.hash,
-  location.search,
-).index;
+const initialRecent = readRecent();
+const initialRoute = recordRoute(isPlayer(location.pathname) ? location.pathname : location.hash, location.search).index;
 
 export const useRecords = create<Records>((set, get) => ({
-  index: initialRecord >= 0 ? initialRecord : recent[0]?.index ?? daily(),
+  index: initialRoute >= 0 ? initialRoute : initialRecent[0]?.index ?? daily(),
   waiting: false,
-  recent,
+  recent: initialRecent,
   playing: false,
   failed: false,
   studio: false,
   favorites: readFavorites(),
   favoriteError: false,
-  toggleFavorite: ({ id, name, nameEn, credit, creditEn, title, composer, displayName, displayNameEn }) => {
+  toggleFavorite(item) {
     const old = get().favorites;
-    const favorites = old.some((row) => row.id === id)
-      ? old.filter((row) => row.id !== id)
+    const { id, name, nameEn, credit, creditEn, title, composer, displayName, displayNameEn } = item;
+    const favorites = old.some((r) => r.id === id)
+      ? old.filter((r) => r.id !== id)
       : [{ id, name, nameEn, credit, creditEn, title, composer, displayName, displayNameEn }, ...old];
     let favoriteError = false;
-    try {
-      localStorage.setItem(savedKey, JSON.stringify(favorites));
-    } catch {
-      favoriteError = true;
-    }
+    try { localStorage.setItem(savedKey, JSON.stringify(favorites)); } catch { favoriteError = true; }
     set({ favorites, favoriteError });
   },
-  showStudio: (stop, inspect) => {
-    get().pause();
-    stopStudio = stop;
-    inspectStudio = inspect;
-    set({ studio: true });
+  showStudio(stop, inspect) { stopStudio = stop; inspectStudio = inspect; set({ studio: true }); },
+  leaveStudio() { stopStudio?.(); stopStudio = undefined; inspectStudio = undefined; set({ studio: false }); },
+  play(index = get().index) {
+    const a = albums[index];
+    if (a) usePlaybackStore.getState().playPiece(a.score, { queue: buildFeaturedPicksQueue() });
   },
-  leaveStudio: () => {
-    stopStudio?.();
-    stopStudio = undefined;
-    inspectStudio = undefined;
-    set({ studio: false });
-  },
-  play: (index = get().index) => {
-    if (get().studio) get().leaveStudio();
-    const element = select(index);
-    if (!element) return;
-    historyCleared = false;
-    const request = ++playRequest;
-    if (isPlayer(location.pathname) && location.pathname + location.search !== recordHref(index)) {
-      replaceUrl(recordHref(index));
-    } else {
-      const currentEditorId = editorPageId(location.pathname);
-      if (currentEditorId && albums.some((a) => a.score === currentEditorId) && currentEditorId !== albums[index].score) {
-        replaceUrl(editorHref(albums[index].score));
-      }
-    }
-    if (element.paused) measureStart('record');
-    set({ index, playing: true, waiting: element.paused, failed: false });
-    if (element.ended) element.currentTime = 0;
-    void element.play().catch(() => {
-      if (request === playRequest) playbackFailed();
-    });
-  },
-  pause: () => {
-    playRequest++;
-    if (get().playing) cancelStart();
-    savePosition(true);
-    audio?.pause();
-    if (get().waiting && audio && !audio.readyState) {
-      pendingTime = currentTime();
-      audio.removeAttribute('src');
-      audio.load();
-    }
-    set({ playing: false, waiting: false });
-  },
-  seek: (time) => {
-    const element = select(get().index);
-    if (element) {
-      element.preload = 'auto';
-      // A pending MP3 seek can be truncated to whole microseconds when its
-      // metadata arrives. Keep an exact downbeat on the selected side of the bar.
-      pendingTime = Math.ceil(Math.max(0, Math.min(seconds(get().index), time)) * 1e6) / 1e6;
-      applySeek();
-      if (element.networkState === element.NETWORK_IDLE && !element.readyState) element.load();
-    }
-  },
+  pause: () => usePlaybackStore.getState().pause(),
+  seek: (time) => usePlaybackStore.getState().seek(time),
 }));
 
+usePlaybackStore.subscribe((pb, prev) => {
+  const idx = pb.activePiece ? getCachedIndex(pb.activePiece.scoreId) : -1;
+  const hit = idx >= 0;
+  const cur = useRecords.getState();
+  const nextIndex = hit ? idx : cur.index;
+  const nextPlaying = hit ? pb.playing : false;
+  const nextWaiting = hit ? pb.waiting : false;
+  const nextFailed = hit ? pb.failed : false;
+  const nextStudio = pb.backend === 'live';
+  const recChanged = pb.recent !== prev.recent;
+  if (!recChanged && nextIndex === cur.index && nextPlaying === cur.playing && nextWaiting === cur.waiting && nextFailed === cur.failed && nextStudio === cur.studio) return;
+  useRecords.setState({
+    index: nextIndex,
+    playing: nextPlaying,
+    waiting: nextWaiting,
+    failed: nextFailed,
+    studio: nextStudio,
+    ...(recChanged ? { recent: pb.recent.flatMap((r) => { const i = getCachedIndex(r.scoreId); return i >= 0 && r.time > 0 && r.time < seconds(i) ? [{ index: i, time: r.time }] : []; }) } : {}),
+  });
+});
+
 export function toggleRecord(index = useRecords.getState().index) {
-  const s = useRecords.getState();
-  if (s.playing && index === s.index) s.pause();
-  else s.play(index);
+  const a = albums[index];
+  if (a) usePlaybackStore.getState().togglePlayPiece(a.score, { queue: buildFeaturedPicksQueue() });
 }
 
 export const clock = (s: number) => Math.floor(s / 60) + ':' + String(Math.floor(s % 60)).padStart(2, '0');
-
-// Scope OS controls to a recording. Studio playback and the stand have their
-// own transports, so a headset cannot wake a hidden recording underneath them.
-export function mediaControls(index: number, title: string) {
-  const session = navigator.mediaSession;
-  if (!session || typeof MediaMetadata === 'undefined') return;
-  const controls: Partial<Record<MediaSessionAction, MediaSessionActionHandler>> = {
-    play: () => useRecords.getState().play(),
-    pause: () => useRecords.getState().pause(),
-    previoustrack: () => useRecords.getState().play((index + albums.length - 1) % albums.length),
-    nexttrack: () => useRecords.getState().play((index + 1) % albums.length),
-    seekto: ({seekTime}) => { if (seekTime !== undefined) useRecords.getState().seek(seekTime); },
-    seekbackward: ({seekOffset}) => useRecords.getState().seek(currentTime() - (seekOffset ?? 10)),
-    seekforward: ({seekOffset}) => useRecords.getState().seek(currentTime() + (seekOffset ?? 10)),
-  };
-  const actions = Object.keys(controls) as MediaSessionAction[];
-  try {
-    session.metadata = new MediaMetadata({ title, artist: albums[index].artist, album: 'Opuslin',
-      artwork: [{src: '/icons/opuslin-512.png', sizes: '512x512', type: 'image/png'}] });
-  } catch { /* Older embedded browsers may only support a subset of the API. */ }
-  for (const action of actions) {
-    try { session.setActionHandler(action, controls[action]!); } catch { /* Unsupported action. */ }
-  }
-  return () => {
-    for (const action of actions) {
-      try { session.setActionHandler(action, null); } catch { /* Unsupported action. */ }
-    }
-    session.metadata = null;
-  };
-}
+export const mediaControls = (_index?: number, _title?: string): (() => void) | undefined => undefined;

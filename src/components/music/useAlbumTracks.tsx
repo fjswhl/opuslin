@@ -1,9 +1,11 @@
 import { useCallback, useEffect, useMemo, useRef } from 'react';
 import { ArrowUpRight, ListMusic, SkipBack, SkipForward } from 'lucide-react';
 import { ensureShuffleOrder, resolveAdjacentTrack } from '../../engine/playlist';
+import { unlockPlayback } from '../../engine/playbackContext';
 import { t, useLocale } from '../../i18n';
+import type { PlaybackQueue } from '../../store/playbackStore';
 import { useScoreStore, type AlbumPlayback } from '../../store/useScoreStore';
-import { trackTitle, useScoreAlbum } from '../repertoire/albumLookup';
+import { albumTitle, trackTitle, useScoreAlbum } from '../repertoire/albumLookup';
 import { Button } from '../ui/button';
 import { Select, SelectOption } from '../ui/select';
 
@@ -138,6 +140,7 @@ export function useAlbumTracks(id: string | undefined, ready: boolean, busy: boo
   const playTrack = useCallback(
     (nextId: string, origin: string, opts?: { returning?: boolean; shuffleOrder?: string[] }) => {
       if (busy || !ready || !nextId || nextId === id) return;
+      unlockPlayback();
       focus.current = origin;
       void useScoreStore.getState().selectPreset(nextId, true, buildNextQueue(nextId, opts));
     },
@@ -162,9 +165,45 @@ export function useAlbumTracks(id: string | undefined, ready: boolean, busy: boo
     return true;
   }, [album?.daCapo, buildNextQueue, id, ids, isPlaylist, playback?.daCapo, playback?.shuffleOrder, tracks.length]);
 
-  if (!id || position < 0 || tracks.length < 2) return;
-
   const daCapo = !isPlaylist && Boolean(playback?.daCapo ?? album?.daCapo);
+  const albumId = isPlaylist ? undefined : (playback?.albumId ?? album?.id);
+  const playlistTitle = isPlaylist ? playback?.playlistTitle : undefined;
+  const playlistHref = isPlaylist ? playback?.playlistHref : undefined;
+  const continuous = Boolean(playback?.continuous ?? true);
+  const shuffleOrder = playback?.shuffleOrder;
+  const playbackTracks = isPlaylist ? playback?.tracks : undefined;
+
+  const queue = useMemo<PlaybackQueue | undefined>(() => {
+    if (!id || position < 0 || tracks.length < 2) return undefined;
+    return {
+      albumId,
+      playlistTitle,
+      playlistHref,
+      tracks: isPlaylist
+        ? playbackTracks
+        : tracks.map((tr) => ({ id: tr.id, title: tr.title, subtitle: tr.subtitle })),
+      ids,
+      continuous,
+      shuffleOrder,
+      daCapo,
+    };
+  }, [
+    id,
+    position,
+    tracks,
+    isPlaylist,
+    albumId,
+    playlistTitle,
+    playlistHref,
+    playbackTracks,
+    ids,
+    continuous,
+    shuffleOrder,
+    daCapo,
+  ]);
+
+  if (!id || position < 0 || tracks.length < 2 || !queue) return;
+
   const skip = (direction: -1 | 1) => (
     <AlbumSkipButton
       direction={direction}
@@ -230,6 +269,7 @@ export function useAlbumTracks(id: string | undefined, ready: boolean, busy: boo
   const nextTrackId = nextStep.nextId && nextStep.nextId !== id ? nextStep.nextId : undefined;
   const hasPrevious = Boolean(!busy && ready && prevStep.nextId && tracks.some((item) => item.id === prevStep.nextId));
   const hasNext = Boolean(!busy && ready && nextStep.nextId && tracks.some((item) => item.id === nextStep.nextId));
+  const albumName = isPlaylist ? playback?.playlistTitle : (album ? albumTitle(album, locale) : undefined);
 
   return {
     previous: skip(-1),
@@ -257,5 +297,7 @@ export function useAlbumTracks(id: string | undefined, ready: boolean, busy: boo
     isPlaylist,
     advance,
     nextTrackId,
+    albumName,
+    queue,
   };
 }

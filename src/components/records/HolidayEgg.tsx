@@ -35,7 +35,7 @@ export default function HolidayEgg({ openScore }: Props) {
             <span className="holiday-egg-dur">3:59</span>
           </div>
           <h2 className="holiday-egg-title">{t('铃儿响叮当 · D♭ 大调浪漫抒情版')}</h2>
-          <p className="holiday-egg-meta">{t('Gemini Neon 改编 · OpuslinRubato 实演')}</p>
+          <p className="holiday-egg-meta">{t('浪漫钢琴改编 · 表现力实演')}</p>
         </div>
       </div>
       <div className="holiday-egg-actions">

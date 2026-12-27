@@ -24,7 +24,7 @@ import { localizeCatalogText } from '../../catalog/composerLocales';
 import { isPublicScoreId, navigate, standHref } from '../navigation';
 import type { PausedAudioNotice } from '../routeAudioPolicy';
 import { recordHref } from '../store/listeningHistory';
-import { albums, openRecording } from '../store/recordPlayer';
+import { albums } from '../store/recordPlayer';
 import type { PlaybackHandoff } from '../store/useScoreStore';
 import { positionKey } from './music/standBook';
 import { Jacket } from './records/Artwork';
@@ -239,6 +239,7 @@ function formatNoticeTime(sec: number): string {
 
 interface Props {
   openScore: (id: string, handoff?: boolean | PlaybackHandoff) => void;
+  openInStudio?: (id: string, measureNumber?: number) => void;
   pausedAudio?: PausedAudioNotice | null;
   onDismissPausedAudio?: () => void;
   onReturnToPausedAudio?: () => void;
@@ -246,6 +247,7 @@ interface Props {
 
 export default function IdentifyPanel({
   openScore,
+  openInStudio: openInStudioProp,
   pausedAudio,
   onDismissPausedAudio,
   onReturnToPausedAudio,
@@ -424,11 +426,15 @@ export default function IdentifyPanel({
   const openInStudio = useCallback((cand: Pick<IdentifyCandidate, 'id' | 'titleZh' | 'titleEn' | 'composer' | 'bars' | 'measureNumber' | 'confidence'>) => {
     void stopListening();
     recordHistory(cand);
-    openScore(cand.id, {
-      play: true,
-      startAtMeasure: cand.measureNumber > 0 ? cand.measureNumber : 1,
-    });
-  }, [openScore, recordHistory, stopListening]);
+    if (openInStudioProp) {
+      openInStudioProp(cand.id, cand.measureNumber);
+    } else {
+      openScore(cand.id, {
+        play: true,
+        startAtMeasure: cand.measureNumber > 0 ? cand.measureNumber : 1,
+      });
+    }
+  }, [openInStudioProp, openScore, recordHistory, stopListening]);
 
   const primary = snapshot.candidates[0] ?? null;
   const others = snapshot.candidates.slice(1, 4);
@@ -478,14 +484,14 @@ export default function IdentifyPanel({
 
   const pausedNotice = useMemo(() => {
     if (!pausedAudio) return null;
-    if (pausedAudio.source === 'record' && pausedAudio.recordIndex !== undefined) {
+    if (pausedAudio.recordIndex !== undefined && albums[pausedAudio.recordIndex]) {
       const album = albums[pausedAudio.recordIndex];
-      if (!album) return null;
       const artist = showsLocalizedComposer(locale)
         ? t(album.composer)
         : (album.artist.split(' ').at(-1) ?? album.artist);
       return {
         ...pausedAudio,
+        scoreId: pausedAudio.scoreId ?? album.score,
         title: pausedAudio.title || `${artist} · ${t(album.title)}`,
         href: pausedAudio.href || recordHref(pausedAudio.recordIndex),
       };
@@ -504,12 +510,12 @@ export default function IdentifyPanel({
       return;
     }
     if (!pausedNotice) return;
-    if (pausedNotice.source === 'record' && pausedNotice.recordIndex !== undefined) {
-      openRecording(pausedNotice.recordIndex, pausedNotice.time);
+    if (pausedNotice.scoreId && isPublicScoreId(pausedNotice.scoreId) && !pausedNotice.isStudio) {
+      openScore(pausedNotice.scoreId, { play: true, startAtPlaybackTime: pausedNotice.time });
       return;
     }
-    if (pausedNotice.scoreId && pausedNotice.href.startsWith('/editor') && isPublicScoreId(pausedNotice.scoreId)) {
-      openScore(pausedNotice.scoreId, { play: true, startAtPlaybackTime: pausedNotice.time });
+    if (pausedNotice.recordIndex !== undefined && albums[pausedNotice.recordIndex]) {
+      openScore(albums[pausedNotice.recordIndex].score, { play: true, startAtPlaybackTime: pausedNotice.time });
       return;
     }
     navigate(pausedNotice.href);
@@ -866,9 +872,13 @@ export default function IdentifyPanel({
                   </Button>
                   <Button type="button" variant="outline" onClick={() => openInStudio(primary)}>
                     <Disc3 aria-hidden />
-                    {primary.measureNumber > 0
-                      ? ti('从第 {0} 小节播放', primary.measureNumber)
-                      : ti('在演奏室试听')}
+                    {openInStudioProp
+                      ? (primary.measureNumber > 1
+                        ? ti('在演奏室试听 · 第 {0} 小节', primary.measureNumber)
+                        : ti('在演奏室试听'))
+                      : (primary.measureNumber > 0
+                        ? ti('从第 {0} 小节播放', primary.measureNumber)
+                        : ti('在演奏室试听'))}
                   </Button>
                 </div>
               </div>
@@ -998,9 +1008,13 @@ export default function IdentifyPanel({
                       {ti('谱架')}
                     </Button>
                     <Button type="button" size="xs" variant="ghost" onClick={() => openInStudio(item)}>
-                      {item.measureNumber > 0
-                        ? ti('从第 {0} 小节播放', item.measureNumber)
-                        : ti('演奏室')}
+                      {openInStudioProp
+                        ? (item.measureNumber > 1
+                          ? ti('演奏室 · 第 {0} 小节', item.measureNumber)
+                          : ti('演奏室'))
+                        : (item.measureNumber > 0
+                          ? ti('从第 {0} 小节播放', item.measureNumber)
+                          : ti('演奏室'))}
                     </Button>
                   </div>
                 </div>

@@ -14,13 +14,17 @@ import {
   Shrink,
   Sparkles,
 } from 'lucide-react';
+import { getCachedSocialArtwork } from '../engine/audioCache';
 import { pianoPlayer } from '../engine/instances';
+import { ensureLivePlaybackBridge } from '../engine/livePlaybackBridge';
+import { composerName, label } from '../engine/presets';
 import { measureGrid, type MeasureTime } from '../engine/scoreStructure';
-import { display, t } from '../i18n';
-import { editorHref, isPublicScoreId } from '../navigation';
+import { display, showsLocalizedComposer, t, useLocale, type MessageKey } from '../i18n';
+import { currentPage, editorHref, isPublicScoreId, standRoute } from '../navigation';
 import { GrandPianoStage, lazyWithRecovery, PianoRoll } from '../routes';
 import { recordSheet } from '../store/localRecords';
-import { albums, useRecords } from '../store/recordPlayer';
+import { usePlaybackStore } from '../store/playbackStore';
+import { albums } from '../store/recordPlayer';
 import { useScoreStore } from '../store/useScoreStore';
 import { fmtTime, useStudioStore } from '../store/useStudioStore';
 import { FollowScorePanel } from './FollowScorePanel';
@@ -63,25 +67,7 @@ const VirtuosoStyle = lazyWithRecovery(() =>
 type StageView = 'follow' | 'sheet' | 'roll' | 'grand';
 
 export function StudioPanel({ publishableKey }: { publishableKey: string | null }) {
-  useEffect(() => {
-    useRecords.getState().showStudio(
-      () => {
-        const player = useStudioStore.getState();
-        if (player.isPlaying) player.togglePlay();
-      },
-      () => {
-        const player = useStudioStore.getState();
-        return {
-          playing: player.isPlaying,
-          title: display(player.performanceTitle) || t('演奏室'),
-          time: pianoPlayer.getCurrentTime(),
-          href: location.pathname + location.search,
-          scoreId: player.pieceId,
-        };
-      },
-    );
-  }, []);
-
+  const locale = useLocale();
   const pieceId = useStudioStore((s) => s.pieceId);
   const returnOrigin = useStudioStore((s) => s.returnOrigin);
   const artwork = useScoreArtwork(pieceId);
@@ -103,6 +89,9 @@ export function StudioPanel({ publishableKey }: { publishableKey: string | null 
   const harmony = useHarmony(showHarmony);
   const hasVirtuosoTake = Boolean(activeTake?.virtuoso);
   const title = useStudioStore((s) => s.performanceTitle);
+  const studioArtist = useStudioStore((s) => s.performanceArtist);
+  const studioAlbum = useStudioStore((s) => s.performanceAlbum);
+  const selectedPreset = useScoreStore((s) => (s.selectedPreset?.id === pieceId ? s.selectedPreset : null));
   const savedMidi = takes[0]?.model === 'midi';
   const takeCount = takes.length;
   const missingOriginal = useStudioStore(
@@ -149,6 +138,72 @@ export function StudioPanel({ publishableKey }: { publishableKey: string | null 
   const track = useStudioStore((s) => s.activeTrack);
   const activeData = useStudioStore.getState().getActiveTrackData();
   const { notes, duration } = activeData;
+
+  useEffect(() => {
+    ensureLivePlaybackBridge();
+    if (standRoute() || currentPage() !== 'studio') return;
+    const pb = usePlaybackStore.getState();
+    if (pb.backend === 'cache') {
+      pb.promoteToLive('studio', { useCachedPerformanceMidi: true });
+    }
+  }, []);
+
+  useEffect(() => {
+    if (standRoute() || currentPage() !== 'studio') return;
+    const pb = usePlaybackStore.getState();
+    const studioState = useStudioStore.getState();
+    const resolvedScoreId = pieceId || 'studio';
+    // Avoid clobbering an in-flight cache->live promotion for a different piece before it installs.
+    if (
+      pb.backend === 'live' &&
+      pb.waiting &&
+      pb.activePiece &&
+      pb.activePiece.scoreId !== resolvedScoreId
+    ) {
+      return;
+    }
+    const promotingLive = pb.backend === 'live' && pb.playing && pb.waiting;
+    const effectivePlaying = playing || promotingLive;
+    const effectiveWaiting =
+      studioState.pianoLoading ||
+      (busy && !studioState.streamingReady) ||
+      (pb.backend === 'live' && pb.waiting && !playing);
+    const resolvedTitle = display(title) || t('演奏室');
+    const cached = cover >= 0 ? albums[cover] : undefined;
+    const resolvedArtist =
+      display(studioArtist) ||
+      (cached
+        ? showsLocalizedComposer(locale)
+          ? t(cached.composer as MessageKey)
+          : cached.artist
+        : selectedPreset
+          ? label(selectedPreset, 'credit') || composerName(selectedPreset.composer)
+          : isMultiInstrument
+            ? t('多乐器合奏')
+            : t('钢琴独奏'));
+    const resolvedAlbum = display(studioAlbum) || t('演奏室');
+    pb.syncActiveSession({
+      piece: {
+        scoreId: resolvedScoreId,
+        title: resolvedTitle,
+        titleEn: cached?.titleEn ?? selectedPreset?.displayNameEn ?? selectedPreset?.nameEn,
+        artist: resolvedArtist,
+        artistEn: cached?.artist ?? selectedPreset?.creditEn ?? selectedPreset?.composer,
+        albumTitle: resolvedAlbum,
+        albumId: artwork?.albumId,
+        artworkUrl: pieceId ? getCachedSocialArtwork(pieceId) : undefined,
+        coverIndex: cover >= 0 ? cover : undefined,
+        href: location.pathname + location.search,
+        source: pieceId ? 'studio' : 'imported',
+      },
+      backend: 'live',
+      duration,
+      queue: null,
+      playing: effectivePlaying,
+      waiting: effectiveWaiting,
+      activateMediaSession: effectivePlaying,
+    });
+  }, [locale, title, studioArtist, studioAlbum, pieceId, cover, selectedPreset, isMultiInstrument, artwork?.albumId, duration, playing, busy]);
   const strikes =
     track === 'score' || !activeTake?.midi
       ? notes
@@ -587,7 +642,7 @@ export function StudioPanel({ publishableKey }: { publishableKey: string | null 
                     {hasSource && (
                       <Button variant="outline" size="sm" onClick={openLab}>
                         <Sparkles aria-hidden />
-                        {t('使用 OpuslinRubato 重新演绎')}
+                        {t('重新演绎')}
                       </Button>
                     )}
                   </section>
@@ -608,15 +663,6 @@ export function StudioPanel({ publishableKey }: { publishableKey: string | null 
             {trial.gate}
             <div className="advanced-settings">
               <div className="param-grid">
-                <div className="field">
-                  <Label htmlFor="seed">{t('随机种子')}</Label>
-                  <Input
-                    type="number"
-                    id="seed"
-                    value={seed}
-                    onChange={(e) => setSeed(Number(e.target.value) || 42)}
-                  />
-                </div>
                 <div className="field">
                   <Label htmlFor="batchCount">{t('生成版本数')}</Label>
                   <Select
@@ -647,6 +693,21 @@ export function StudioPanel({ publishableKey }: { publishableKey: string | null 
                   />
                 </div>
               </div>
+
+              <details className="disclosure">
+                <summary>{t('技术参数')}</summary>
+                <div className="param-grid">
+                  <div className="field">
+                    <Label htmlFor="seed">{t('变体编号')}</Label>
+                    <Input
+                      type="number"
+                      id="seed"
+                      value={seed}
+                      onChange={(e) => setSeed(Number(e.target.value) || 42)}
+                    />
+                  </div>
+                </div>
+              </details>
 
               <Suspense fallback={null}>
                 <RubatoStylePicker

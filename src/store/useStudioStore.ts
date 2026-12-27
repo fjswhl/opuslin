@@ -1,11 +1,10 @@
 import { startTransition } from 'react';
 import { defaultArpeggioMs, renderPerformance, restorePerformance } from '../engine/performance/render';
 import type { SheetLoader } from '../engine/sheetLayout';
-import { staffByMidi } from '../engine/scoreStructure';
+import { measureGrid, staffByMidi } from '../engine/scoreStructure';
 import { ornamentAttacks, playOrnaments, type ScoreOrnament } from '../engine/ornaments';
 import {
   defaultModel,
-  modelNames,
   supportsLiveInterpretation,
   takeModelNames,
   type LocalModel,
@@ -41,6 +40,7 @@ import {
   HALL_IR_PRESETS,
   PIANO_PRESETS,
 } from '../engine/pianoAudio';
+import { unlockPlayback } from '../engine/playbackContext';
 import { useScoreStore } from './useScoreStore';
 import { lilypondEngine, pianoPlayer } from '../engine/instances';
 import { importedSheetLoader } from '../engine/importedSheet';
@@ -117,6 +117,7 @@ function renderTake(...args: Parameters<typeof renderPerformance>) {
 }
 
 let generationController: AbortController | null = null;
+let studioPresetRequest = 0;
 
 export interface StudioState {
   pieceId?: string;
@@ -127,17 +128,27 @@ export interface StudioState {
     title: string,
     label: string | null,
     notation?: SavedNotation,
-    options?: { autoShowSheet?: boolean; isTranscribed?: boolean; pieceId?: string; musicXmlText?: string;
+    options?: {
+      autoShowSheet?: boolean;
+      isTranscribed?: boolean;
+      pieceId?: string;
+      musicXmlText?: string;
+      artist?: DisplayText;
+      album?: DisplayText;
+      skipTimbreLoad?: boolean;
       piece?: {
         source: File; ornaments: ScoreOrnament[]; loadPages: SheetLoader;
         writtenChords: WrittenChord[]; midiNotation: boolean; id?: string;
         rawAnnotations: RawArpeggioAnnotation[]; performance?: Performance;
         performanceModel?: LocalModel; rubatoStyleId?: RubatoStyleId; rubatoCfgScale?: number;
         interpretation?: Interpretation;
-      }
+        cachedSyncNotes?: SimpleNote[];
+        cachedSyncDuration?: number;
+      };
     },
   ) => void;
   openGeneration: (id: number) => Promise<boolean>;
+  openPresetInStudio: (id: string, measureNumber?: number) => Promise<boolean>;
   // Engine status pills
   wasmReady: boolean;
   wasmStatus: DisplayText;
@@ -164,6 +175,8 @@ export interface StudioState {
 
   // Score & Pipeline params
   performanceTitle: DisplayText;
+  performanceArtist: DisplayText;
+  performanceAlbum: DisplayText;
   savedNotation: SavedNotation | null;
   performanceSource: File | null;
   rubatoStyleId: RubatoStyleId;
@@ -405,6 +418,7 @@ export const useStudioStore = create<StudioState>((set, get) => {
       const perfModel = piece?.performanceModel ?? defaultModel;
       const perfStyleId = piece?.rubatoStyleId ?? DEFAULT_RUBATO_STYLE_ID;
       const perfStyle = getRubatoStyle(perfStyleId);
+      const cachedSyncNotes = piece?.cachedSyncNotes;
       const needLazyOrnNet = Boolean(piece?.performance && ornaments.length > 0 && !hasNeuralOrnamentRealizer());
       const takeSeed = piece?.performance?.seed ?? listeningSeed;
       const takeId = crypto.randomUUID();
@@ -413,9 +427,7 @@ export const useStudioStore = create<StudioState>((set, get) => {
         model: perfModel,
         rubatoStyleId: perfStyleId,
         rubatoCfgScale: piece.rubatoCfgScale ?? DEFAULT_RUBATO_CFG,
-        label: perfStyleId
-          ? message('{0} · {1}', modelNames[perfModel], () => t(perfStyle.shortKey))
-          : modelNames[perfModel],
+        label: message(perfStyle.shortKey),
         seed: takeSeed,
         scoreBytes: bytes,
         ...renderTakeWithTracking(
@@ -428,6 +440,20 @@ export const useStudioStore = create<StudioState>((set, get) => {
           ornaments,
           piece.interpretation ?? naturalStyle,
         ),
+      } : cachedSyncNotes ? {
+        id: takeId,
+        model: perfModel,
+        rubatoStyleId: perfStyleId,
+        rubatoCfgScale: piece?.rubatoCfgScale ?? DEFAULT_RUBATO_CFG,
+        label: message(perfStyle.shortKey),
+        subtitle: summarizeNotes(cachedSyncNotes),
+        seed: takeSeed,
+        scoreBytes: bytes,
+        rawNotes: cachedSyncNotes,
+        rawDuration: piece?.cachedSyncDuration ?? duration,
+        restoredNotes: cachedSyncNotes,
+        restoredDuration: piece?.cachedSyncDuration ?? duration,
+        arpeggios: [],
       } : {
         id: takeId,
         model: 'midi',
@@ -443,13 +469,17 @@ export const useStudioStore = create<StudioState>((set, get) => {
         restoredDuration: duration,
         arpeggios: [],
       };
-      pianoPlayer.stop(true);
-      pianoPlayer.setTrack(take.restoredNotes, take.restoredDuration, take.midi?.pedals);
-      pianoPlayer.seek(0);
+      if (!options?.skipTimbreLoad) {
+        pianoPlayer.stop(true);
+        pianoPlayer.setTrack(take.restoredNotes, take.restoredDuration, take.midi?.pedals);
+        pianoPlayer.seek(0);
+      }
       const lastTick = midi.tracks.reduce((last, track) => Math.max(last, track.notes.at(-1)?.ticks ?? 0), 0);
       set({
         performanceTitle: title,
-        pieceId:piece?.id ?? options?.pieceId,
+        performanceArtist: options?.artist ?? '',
+        performanceAlbum: options?.album ?? '',
+        pieceId: piece?.id ?? options?.pieceId,
         performanceSource: piece?.source ?? null,
         ornaments,
         savedNotation: notation ?? null,
@@ -479,14 +509,16 @@ export const useStudioStore = create<StudioState>((set, get) => {
         progressPct: 100,
         errorMsg: '',
       });
-      if (isMultiInstrument) {
-        if (st.activeTimbreId !== GM_TIMBRE_ID || (!st.pianoReady && !st.pianoLoading)) {
-          void st.switchTimbre(GM_TIMBRE_ID, false);
+      if (!options?.skipTimbreLoad) {
+        if (isMultiInstrument) {
+          if (st.activeTimbreId !== GM_TIMBRE_ID || (!st.pianoReady && !st.pianoLoading)) {
+            void st.switchTimbre(GM_TIMBRE_ID, false);
+          }
+        } else if (st.activeTimbreId === GM_TIMBRE_ID) {
+          void st.switchTimbre(DEFAULT_TIMBRE_ID, false);
+        } else if (!st.pianoReady && !st.pianoLoading) {
+          void st.switchTimbre(st.activeTimbreId, false);
         }
-      } else if (st.activeTimbreId === GM_TIMBRE_ID) {
-        void st.switchTimbre(DEFAULT_TIMBRE_ID, false);
-      } else if (!st.pianoReady && !st.pianoLoading) {
-        void st.switchTimbre(st.activeTimbreId, false);
       }
       if (needLazyOrnNet) {
         scheduleLazyOrnamentUpgrade([take.id]);
@@ -561,6 +593,90 @@ export const useStudioStore = create<StudioState>((set, get) => {
         return false;
       } finally { set({ busy: false }); }
     },
+    openPresetInStudio: async (id, measureNumber) => {
+      const request = ++studioPresetRequest;
+      set({
+        busy: true,
+        errorMsg: '',
+        progressMsg: message('正在打开演奏室…'),
+        progressPct: 0,
+        takes: [],
+      });
+      try {
+        const [{ getPreset, label, composerName }, { loadPresetSource }, { preparePiece }] = await Promise.all([
+          import('../engine/presets'),
+          import('./useScoreStore'),
+          import('../engine/piece'),
+        ]);
+        const preset = await getPreset(id);
+        if (request !== studioPresetRequest) return false;
+        const input = await loadPresetSource(preset);
+        if (request !== studioPresetRequest) return false;
+        useScoreStore.setState({
+          selectedPresetId: id,
+          selectedPreset: preset,
+          lyCode: input.lyCode,
+          importedScore: input.importedScore,
+          originalFile: input.originalFile,
+          loading: false,
+          error: '',
+          playOnReady: false,
+          startAtScoreTime: undefined,
+          startAtPlaybackTime: undefined,
+        });
+        const piece = await preparePiece(id, input.lyCode.trim(), input.importedScore, preset.url);
+        if (request !== studioPresetRequest) return false;
+        const title = label(preset, 'displayName') || preset.title || label(preset, 'name');
+        const source = input.originalFile ?? new File([input.lyCode], `${id}.ly`);
+        const grid = measureGrid(piece.scoreMidi, [], piece.scoreMidi.duration);
+        const startTime =
+          measureNumber && measureNumber > 1 && grid.length > 0
+            ? (grid[Math.max(0, Math.min(grid.length - 1, Math.floor(measureNumber) - 1))]?.start ?? 0)
+            : 0;
+        set({ busy: false });
+        get().openPerformanceMidi(piece.scoreMidi, title, t('原谱演奏'), undefined, {
+          autoShowSheet: true,
+          pieceId: preset.id,
+          artist: () => label(preset, 'credit') || composerName(preset.composer),
+          piece: {
+            ...piece,
+            source,
+            id: preset.id,
+            midiNotation: input.importedScore?.kind === 'midi',
+          },
+        });
+        const duration = get().getActiveTrackData().duration;
+        const clampedStart = startTime > 0 && startTime < duration - 0.1 ? startTime : 0;
+        if (clampedStart > 0) {
+          get().seekTo(clampedStart);
+        }
+        const st = get();
+        if (!pianoPlayer.ready) {
+          await st.switchTimbre(st.activeTimbreId, false);
+        }
+        if (request !== studioPresetRequest) return false;
+        const { currentPage } = await import('../navigation');
+        if (currentPage() === 'studio') {
+          get().playFrom(clampedStart);
+        }
+        return true;
+      } catch (error) {
+        if (request === studioPresetRequest) {
+          set({
+            errorMsg:
+              errorText(error) ||
+              (navigator.onLine
+                ? message('曲谱加载失败，请重新选择。')
+                : message('本机尚未缓存这份乐谱，请联网打开一次。')),
+          });
+        }
+        return false;
+      } finally {
+        if (request === studioPresetRequest) {
+          set({ busy: false });
+        }
+      }
+    },
 
     wasmReady: false,
     wasmStatus: message("LilyPond WASM 待命"),
@@ -587,6 +703,8 @@ export const useStudioStore = create<StudioState>((set, get) => {
     savedNotation: null,
     performanceSource: null,
     performanceTitle: '',
+    performanceArtist: '',
+    performanceAlbum: '',
     rubatoStyleId: initialPrefs.rubatoStyleId,
     rubatoCfgScale: initialPrefs.rubatoCfgScale,
     setRubatoStyleId: (rubatoStyleId) => {
@@ -1065,9 +1183,7 @@ export const useStudioStore = create<StudioState>((set, get) => {
             model: modelId,
             rubatoStyleId: styleId,
             rubatoCfgScale: st.rubatoCfgScale,
-            label: styleId
-              ? message('{0} · {1} #{2} (Seed {3})', modelNames[modelId], () => t(styleProfile.shortKey), idx + 1, sd)
-              : `${modelNames[modelId]} #${idx + 1} (Seed ${sd})`,
+            label: message('{0} #{1}', () => t(styleProfile.shortKey), idx + 1),
             seed: sd,
             ...renderTakeWithTracking(
               id,
@@ -1093,8 +1209,8 @@ export const useStudioStore = create<StudioState>((set, get) => {
             cfgScale: st.rubatoCfgScale,
           }, (done, total, loading) => {
             const pct = Math.round(done / total * 100);
-            const status = loading ? message("正在加载 {0} · {1}%", modelNames[modelId], pct)
-              : message("{0} 正在本机演奏 · 第 {1}/{2} 版 · {3}%", modelNames[modelId], b+1, batchCount, pct);
+            const status = loading ? message("正在加载表现力演奏 · {0}%", pct)
+              : message("正在本机演奏 · 第 {0}/{1} 版 · {2}%", b+1, batchCount, pct);
             const takeFraction = loading ? 0.25 * done / total : 0.25 + 0.75 * done / total;
             set(s => ({
               progressMsg: status,
@@ -1258,6 +1374,7 @@ export const useStudioStore = create<StudioState>((set, get) => {
         if (pianoPlayer.isPlaying) pianoPlayer.pause(); else pianoPlayer.stop();
         set({ isPlaying: false });
       } else {
+        unlockPlayback();
         set({ isPlaying: true });
         const at = pianoPlayer.getCurrentTime();
         void pianoPlayer.play(at === 0 ? listeningStart(st) : at, () => set({ isPlaying: false }));
@@ -1266,6 +1383,7 @@ export const useStudioStore = create<StudioState>((set, get) => {
 
     playFrom: (sec) => {
       if (!pianoPlayer.ready) return;
+      unlockPlayback();
       set({ isPlaying: true });
       void pianoPlayer.play(sec === 0 ? listeningStart(get()) : sec, () => set({ isPlaying: false }));
     },

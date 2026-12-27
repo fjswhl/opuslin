@@ -167,16 +167,16 @@ describe('Unified editor notice strip and Pianora alert button migrations', () =
     expect(strip.className).toContain('bg-danger');
     expect(strip.className).toContain('text-danger-foreground');
 
-    // Blocking audio error is ordered before the secondary OpuslinRubato fallback notice
+    // Blocking audio error is ordered before the secondary expressive playback fallback notice
     const text = strip.textContent ?? '';
     const soundIdx = text.indexOf('音色加载失败，请重试');
-    const rubatoIdx = text.indexOf('OpuslinRubato 暂不可用，已切换到原谱。');
+    const rubatoIdx = text.indexOf('表现力演奏暂不可用，已切换到原谱。');
     expect(soundIdx).toBeGreaterThanOrEqual(0);
     expect(rubatoIdx).toBeGreaterThan(soundIdx);
 
     // Distinct Pianora retry buttons, zero duplicate "重试" buttons
     const retrySoundBtn = screen.getByRole('button', { name: '重试音色' });
-    const retryRubatoBtn = screen.getByRole('button', { name: '重试 Rubato' });
+    const retryRubatoBtn = screen.getByRole('button', { name: '重试表现力演奏' });
     expect(retrySoundBtn).toHaveAttribute('data-slot', 'button');
     expect(retryRubatoBtn).toHaveAttribute('data-slot', 'button');
     expect(screen.queryByRole('button', { name: '重试' })).not.toBeInTheDocument();

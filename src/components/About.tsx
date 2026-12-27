@@ -2,14 +2,15 @@ import { useEffect } from 'react';
 import { ArrowUpRight, Pause, Play } from 'lucide-react';
 import { t, useLocale } from '../i18n';
 import { helpPath } from '../navigation';
-import { albums, clock, seconds, toggleRecord, useRecords } from '../store/recordPlayer';
+import { buildFeaturedPicksQueue, usePlaybackStore } from '../store/playbackStore';
+import { albums, clock, seconds } from '../store/recordPlayer';
 import { Button } from './ui/button';
 import './about.css';
 
 const prelude = albums.findIndex(album => album.score === 'bach_wtc1_prelude1');
 
 function Prelude() {
-  const playing = useRecords(state => state.index === prelude && state.playing);
+  const playing = usePlaybackStore(state => state.activePiece?.scoreId === 'bach_wtc1_prelude1' && state.playing);
   if (prelude < 0) return null;
   const record = albums[prelude];
   return (
@@ -18,7 +19,7 @@ function Prelude() {
       className="about-prelude"
       aria-pressed={playing}
       aria-describedby="about-prelude-meta"
-      onClick={() => toggleRecord(prelude)}
+      onClick={() => usePlaybackStore.getState().togglePlayPiece(record.score, { queue: buildFeaturedPicksQueue() })}
     >
       <span className="prelude-play" aria-hidden>{playing ? <Pause /> : <Play />}</span>
       <span>

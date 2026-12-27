@@ -2,30 +2,33 @@ import { AlertCircle, AudioLines, LibraryBig, Music2 } from 'lucide-react';
 import { t, display, errorText, type DisplayText } from '../i18n';
 import { currentPage, editorHref, editorPageId, isPublicScoreId, navigate, replaceUrl, standRoute } from '../navigation';
 import { lazy, Suspense, useEffect, useState } from 'react';
+import { isCacheEligibleWithStoredPrefs } from '../engine/audioCache';
+import { ensureLivePlaybackBridge } from '../engine/livePlaybackBridge';
 import { Alert, AlertDescription } from './ui/alert';
 import { Button } from './ui/button';
 import { Card } from './ui/card';
 import { LoadingStatus } from './ui/loading-status';
-import { recordRoute } from '../store/listeningHistory';
-import { albums, useRecords } from '../store/recordPlayer';
-import { featuredIndexForScore } from '../store/unifiedPlayback';
+import { usePlaybackStore } from '../store/playbackStore';
 import { followEditorLink, useScoreStore } from '../store/useScoreStore';
 import { useStudioStore } from '../store/useStudioStore';
 import { ScoreSidebar } from './ScoreSidebar';
 import { StudioPanel } from '../routes';
-import { useSpaceShortcut } from '../lib/spaceShortcut';
 
 const RecentGenerations = lazy(() =>
   import('./RecentGenerations').then((m) => ({ default: m.RecentGenerations })),
 );
 
 export default function Workspace({
-  page, shareId, publishableKey,
+  page, shareId, publishableKey, listenScoreId,
 }: {
-  page: 'editor' | 'listen' | 'studio';
+  page: 'editor' | 'studio';
   shareId: string | null;
   publishableKey: string | null;
+  listenScoreId?: string;
 }) {
+  useEffect(() => {
+    ensureLivePlaybackBridge();
+  }, []);
   const [shared, setShared] = useState<{id: string; error?: DisplayText} | null>(null);
   const [sharedAttempt, setSharedAttempt] = useState(0);
   useEffect(() => {
@@ -41,9 +44,27 @@ export default function Workspace({
           ? undefined
           : await import('../engine/savedNotation').then(({ unpackNotation }) => unpackNotation(sheet));
         if (controller.signal.aborted) return;
-        useStudioStore.getState().openPerformanceMidi(bytes,
-          decodeURIComponent(response.headers.get('X-Pianora-Title') ?? ''),
-          decodeURIComponent(response.headers.get('X-Pianora-Take') ?? ''), notation);
+        const sharedTitle = decodeURIComponent(response.headers.get('X-Pianora-Title') ?? '');
+        const sharedTakeLabel = decodeURIComponent(response.headers.get('X-Pianora-Take') ?? '');
+        useStudioStore.getState().openPerformanceMidi(bytes, sharedTitle, sharedTakeLabel, notation);
+        const dur = useStudioStore.getState().getActiveTrackData().duration;
+        if (!standRoute() && currentPage() === 'studio') {
+          usePlaybackStore.getState().syncActiveSession({
+            piece: {
+              scoreId: shareId,
+              title: sharedTitle || t('演奏室'),
+              artist: sharedTakeLabel || t('演奏室'),
+              href: `/studio/${shareId}`,
+              source: 'shared',
+            },
+            backend: 'live',
+            duration: dur,
+            queue: null,
+            playing: false,
+            waiting: false,
+            activateMediaSession: false,
+          });
+        }
         setShared({id:shareId});
       } catch (error) { if (!controller.signal.aborted) setShared({id:shareId, error:errorText(error)}); }
     })();
@@ -53,25 +74,22 @@ export default function Workspace({
   const error = useStudioStore(s => s.errorMsg);
   const progress = useStudioStore(s => s.progressMsg);
   const busy = useStudioStore((s) => s.busy);
-  const listenRoute = page === 'listen' ? recordRoute(location.pathname, location.search) : null;
   useEffect(() => {
     const source = useScoreStore.getState();
-    const rec = useRecords.getState();
+    let targetId = source.selectedPresetId;
     if (page === 'editor') {
-      const urlId = editorPageId();
-      const isPlayingFeaturedUrl =
-        Boolean(urlId) &&
-        featuredIndexForScore(urlId) >= 0 &&
-        !rec.studio &&
-        rec.playing &&
-        rec.index === featuredIndexForScore(urlId);
-      if (isPlayingFeaturedUrl) {
-        if (source.selectedPresetId !== urlId) {
-          useScoreStore.setState({ selectedPresetId: urlId });
-        }
-        return;
-      }
-      if (urlId) {
+      const urlId = listenScoreId ?? editorPageId();
+      if (listenScoreId) {
+        targetId = listenScoreId;
+        const same =
+          source.selectedPresetId === listenScoreId &&
+          (source.loading ||
+            Boolean(source.lyCode) ||
+            Boolean(source.importedScore) ||
+            source.selectedPreset?.id === listenScoreId);
+        if (!same) void source.selectPreset(listenScoreId, false);
+      } else if (urlId) {
+        targetId = urlId;
         followEditorLink(urlId, location.search);
       } else if (
         !source.lyCode &&
@@ -84,37 +102,26 @@ export default function Workspace({
           const recent = JSON.parse(localStorage.getItem('pianora.lastPiece') || 'null');
           if (isPublicScoreId(recent?.id)) id = recent.id;
         } catch { /* Storage can be disabled in private browsing. */ }
+        targetId = id;
         void source.selectPreset(id);
       } else if (isPublicScoreId(source.selectedPresetId)) {
         replaceUrl(editorHref(source.selectedPresetId));
       }
-      const studio = useStudioStore.getState();
-      // Default to the selected piano timbre on score synthesis entry.
-      // Do not override an instrument the musician already loaded or download during featured MP3 listening.
-      if (!studio.pianoLoading && !studio.pianoReady) {
-        void studio.switchTimbre(studio.activeTimbreId, false);
-      }
     }
-  }, [page]);
-  useSpaceShortcut(() => useStudioStore.getState().togglePlay(), {
-    enabled: () => {
-      if (!useRecords.getState().studio || standRoute()) return false;
-      if ((page === 'editor' || page === 'listen') && !document.getElementById('playBtn')) return false;
-      const { scoreMidi, busy, streamingReady } = useStudioStore.getState();
-      return Boolean(scoreMidi && (!busy || streamingReady));
-    },
-  });
-  if (page === 'listen' && listenRoute && listenRoute.index < 0) {
-    return (
-      <Card className="studio-empty grid items-center text-center" role="alert">
-        <h1>{t('找不到这版演奏。')}</h1>
-        <div className="studio-empty-actions">
-          <Button asChild><a href="/">{t('返回唱片馆')}</a></Button>
-          <Button asChild variant="outline"><a href="/picks">{t('精选演奏')}</a></Button>
-        </div>
-      </Card>
+    const studio = useStudioStore.getState();
+    const skipEagerTimbre = Boolean(
+      page === 'editor' &&
+      !source.originalFile &&
+      !source.requestedShift &&
+      !source.openTranspose &&
+      isCacheEligibleWithStoredPrefs(targetId),
     );
-  }
+    // Default to the selected piano timbre (Abbey Road Steinway D) on cold editor entry
+    // for non-cached scores; skip eager SF3 download when pre-generated cache applies.
+    if (!skipEagerTimbre && !studio.pianoLoading && page === 'editor' && !studio.pianoReady) {
+      void studio.switchTimbre(studio.activeTimbreId, false);
+    }
+  }, [page, listenScoreId]);
   if (page === 'studio' && shareId) {
     if (shared?.id !== shareId) return <LoadingStatus>{t("正在打开演奏…")}</LoadingStatus>;
     if (shared.error) {
@@ -132,16 +139,10 @@ export default function Workspace({
       );
     }
   }
-  const featuredRouteIndex =
-    page === 'listen' && listenRoute && listenRoute.index >= 0 && albums[listenRoute.index]
-      ? listenRoute.index
-      : undefined;
-  return (
+  const content = (
     <Suspense fallback={<LoadingStatus>{t("正在打开演奏室…")}</LoadingStatus>}>
-      {(page === 'editor' || page === 'listen') && (
-        <ScoreSidebar
-          publishableKey={publishableKey}
-          featuredRouteIndex={featuredRouteIndex}
+      {page === 'editor' && (
+        <ScoreSidebar publishableKey={publishableKey}
           onGenerated={() => {
             if (currentPage() === 'editor') navigate('/studio');
           }}
@@ -176,4 +177,5 @@ export default function Workspace({
       {page === 'studio' && !shareId && <RecentGenerations hasSession={Boolean(takes.length)} />}
     </Suspense>
   );
+  return content;
 }

@@ -8,51 +8,36 @@ import { useScoreStore } from '@/store/useScoreStore';
 describe('ROUTE_AUDIO_POLICY', () => {
   const allPages = Object.keys(pageTitles) as Page[];
 
-  it('defines an explicit audio policy entry for all 17 routes in navigation.ts', () => {
+  it('defines an explicit unified audio policy entry for all 17 routes in navigation.ts', () => {
     expect(allPages).toHaveLength(17);
     expect(Object.keys(ROUTE_AUDIO_POLICY).sort()).toEqual([...allPages].sort());
     for (const page of allPages) {
       const entry = ROUTE_AUDIO_POLICY[page];
-      expect(typeof entry.pauseRecord, `${page}.pauseRecord`).toBe('boolean');
-      expect(typeof entry.leaveStudio, `${page}.leaveStudio`).toBe('boolean');
+      expect(typeof entry.pausePlayback, `${page}.pausePlayback`).toBe('boolean');
     }
   });
 
-  it('pauses both recording and studio audio on identify, transcribe, and stand', () => {
+  it('pauses playback only on live-capture and silent-stand routes (identify, transcribe, stand)', () => {
     for (const page of ['identify', 'transcribe', 'stand'] as const) {
       expect(resolveRouteAudioPolicy(page)).toEqual({
-        pauseRecord: true,
-        leaveStudio: true,
+        pausePlayback: true,
+        pauseOnShare: false,
       });
     }
   });
 
-  it('preserves active audio on editor for the unified Listening & Study shell', () => {
-    expect(resolveRouteAudioPolicy('editor')).toEqual({
-      pauseRecord: false,
-      leaveStudio: false,
-    });
-  });
-
-  it('leaves studio on listen without pausing recording', () => {
-    expect(resolveRouteAudioPolicy('listen')).toEqual({
-      pauseRecord: false,
-      leaveStudio: true,
-    });
-  });
-
-  it('pauses recording on studio and leaves previous studio only when opening a shareId', () => {
+  it('preserves active playback on studio unless opening a shared take ID', () => {
     expect(resolveRouteAudioPolicy('studio', false)).toEqual({
-      pauseRecord: true,
-      leaveStudio: false,
+      pausePlayback: false,
+      pauseOnShare: false,
     });
     expect(resolveRouteAudioPolicy('studio', true)).toEqual({
-      pauseRecord: true,
-      leaveStudio: true,
+      pausePlayback: true,
+      pauseOnShare: true,
     });
   });
 
-  it('preserves active audio on all browsing and informational routes', () => {
+  it('preserves active audio seamlessly across all browsing and unified listening routes', () => {
     const keepPages: Page[] = [
       'library',
       'browse',
@@ -65,11 +50,13 @@ describe('ROUTE_AUDIO_POLICY', () => {
       'profile',
       'about',
       'notFound',
+      'listen',
+      'editor',
     ];
     for (const page of keepPages) {
       expect(resolveRouteAudioPolicy(page), page).toEqual({
-        pauseRecord: false,
-        leaveStudio: false,
+        pausePlayback: false,
+        pauseOnShare: false,
       });
     }
   });

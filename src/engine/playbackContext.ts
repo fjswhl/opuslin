@@ -1,3 +1,5 @@
+import { primeMediaSessionAudio } from './mediaSession';
+
 // Share the device context with the lazy score engine. A touch browser may
 // only unlock output during the tap, before a module or score can be fetched.
 let context: AudioContext | undefined;
@@ -17,7 +19,7 @@ export function isCompactAudioDevice(): boolean {
   return false;
 }
 
-function configureAudioSession() {
+export function configureAudioSession() {
   try {
     const nav = navigator as Navigator & { audioSession?: { type: string } };
     if (nav.audioSession && nav.audioSession.type !== 'playback') {
@@ -28,7 +30,7 @@ function configureAudioSession() {
 
 export function playbackContext() {
   configureAudioSession();
-  if (context) return context;
+  if (context && context.state !== 'closed') return context;
   // Use 'playback' on desktop/iOS so CoreAudio & OS mixers allocate a power-efficient,
   // glitch-proof hardware buffer (~20–40 ms) with 4–8x fewer audio-thread wakeups.
   // Keep 'balanced' on Android to avoid AUDIO_OUTPUT_FLAG_DEEP_BUFFER burst stalls.
@@ -43,6 +45,9 @@ export function playbackContext() {
 
 export function unlockPlayback() {
   configureAudioSession();
+  try {
+    primeMediaSessionAudio();
+  } catch { /* Keep AudioContext unlock resilient even if keepalive priming fails. */ }
   try {
     const output = playbackContext();
     if (output.state !== 'running') void output.resume().catch(() => {});
