@@ -120,6 +120,7 @@ let generationController: AbortController | null = null;
 
 export interface StudioState {
   pieceId?: string;
+  returnOrigin: 'transcribe' | null;
   historyWarning: DisplayText;
   openPerformanceMidi: (
     sourceMidi: Uint8Array<ArrayBuffer> | Midi,
@@ -469,6 +470,7 @@ export const useStudioStore = create<StudioState>((set, get) => {
         midiNotation: piece?.midiNotation ?? notation?.midiNotation ?? true,
         autoShowSheet: Boolean(options?.autoShowSheet),
         suppressMissingOriginal: Boolean(options?.isTranscribed),
+        returnOrigin: options?.isTranscribed ? 'transcribe' : null,
         isMultiInstrument,
         isPlaying: false,
         progressMsg: '',
@@ -538,6 +540,7 @@ export const useStudioStore = create<StudioState>((set, get) => {
           activeTrack: 'final_restored',
           autoShowSheet: false,
           suppressMissingOriginal: false,
+          returnOrigin: null,
           isMultiInstrument: false,
           loadSheetPages: () => pending ??= loadPages().catch(e => { pending = undefined; throw e; }),
           stages: { ...saved.stages, st5: get().stages.st5 },
@@ -677,6 +680,7 @@ export const useStudioStore = create<StudioState>((set, get) => {
     midiNotation: false,
     autoShowSheet: false,
     suppressMissingOriginal: false,
+    returnOrigin: null,
     isMultiInstrument: false,
     loadSheetPages: null,
     totalBars: 0,
@@ -1085,6 +1089,7 @@ export const useStudioStore = create<StudioState>((set, get) => {
                     midiNotation: imported?.kind === 'midi',
                     autoShowSheet: false,
                     suppressMissingOriginal: false,
+                    returnOrigin: null,
                     isMultiInstrument: false,
                     loadSheetPages: compiled.loadPages,
                     totalBars: totalBarsP,
@@ -1131,6 +1136,7 @@ export const useStudioStore = create<StudioState>((set, get) => {
           midiNotation: imported?.kind === 'midi',
           autoShowSheet: false,
           suppressMissingOriginal: false,
+          returnOrigin: null,
           isMultiInstrument: false,
           loadSheetPages: compiled.loadPages,
           totalBars,
