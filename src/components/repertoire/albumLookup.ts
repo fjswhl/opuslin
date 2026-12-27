@@ -47,7 +47,7 @@ function localizedZh(text: string, localeOrFlag: Locale | boolean): string {
   return typeof localeOrFlag === 'string' ? localizeCatalogText(text, localeOrFlag) : text;
 }
 
-export function albumTitle(album: Album, locale: Locale | boolean) {
+export function albumTitle(album: Pick<Album, 'name' | 'en'>, locale: Locale | boolean) {
   return isZh(locale) || !album.en ? localizedZh(album.name, locale) : album.en;
 }
 export function scoreTitle(score: Edition, locale: Locale | boolean) {
