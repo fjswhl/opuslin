@@ -55,10 +55,6 @@ export class PageTurnController {
     this.turnTiming = turnTiming;
   }
 
-  setTurnTiming(mode: TurnTimingMode): void {
-    this.turnTiming = mode;
-  }
-
   reset(): void {
     this.lastTurnTime = -10;
     this.lastForwardFromGroup = -1;

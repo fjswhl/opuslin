@@ -35,8 +35,6 @@
   html:not([lang^="zh"]) .record-header nav a { font-size:clamp(11px,3.2vw,14px); }
   .record-header nav a[aria-current] > i { inset:auto 18% -1px; }
   .record-header .record-search { grid-area:search; margin:14px 0 0; width:100%; }
-  .record-header .record-search input { padding-inline:40px 45px; }
-  .record-header .record-search [data-slot=button] { width:44px; height:44px; right:0; }
   .record-menu { max-width:calc(100% - 28px); max-height:min(80dvh,var(--radix-popover-content-available-height)); overflow:auto; }
   .record-menu nav > a, .record-menu nav [data-slot=button] { min-height:44px; }
   .record-header .header-tools:has(.pwa-install,.pwa-offline) { flex-wrap:wrap; justify-content:flex-end; }

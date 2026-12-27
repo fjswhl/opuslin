@@ -325,3 +325,297 @@ describe('RubatoWebGpuEngineV9 parallel pipeline compilation', () => {
     expect(elapsedMs).toBeLessThan(perPipelineMs * 5);
   });
 });
+
+interface LoopedLayerStepView {
+  prefix: string;
+  kernel: number;
+  gated: boolean;
+  filmOff: number;
+  loopIdx: number;
+  saveH0After: boolean;
+  anchorBeforeLoop: number;
+}
+
+interface RubatoWebGpuEngineV9Internals {
+  cfg: Record<string, unknown>;
+  arena: {
+    OFF_X: number;
+    OFF_H: number;
+    OFF_H0: number;
+    OFF_D0: number;
+    OFF_LOOP_INJ: number;
+    OFF_T1: number;
+    OFF_T2: number;
+    OFF_FILM_CRIT: number;
+  };
+  u32Off: (name: string) => number;
+  dispW8: (...args: unknown[]) => void;
+  dispLN: (...args: unknown[]) => void;
+  dispF32: (...args: unknown[]) => void;
+  dispUtil: (...args: unknown[]) => void;
+  encodeAnchorGate: (...args: unknown[]) => void;
+  encodeConformerBlock: (...args: unknown[]) => void;
+  encodeSaveAnchorH0: (...args: unknown[]) => void;
+  buildEncLayerPlan: (eFilmBaseOff: number, encLoops: number) => LoopedLayerStepView[];
+  encodeEncoderPlanStep: (pass: GPUComputePassEncoder, L: number, step: LoopedLayerStepView) => void;
+  buildCriticLayerPlan: () => LoopedLayerStepView[];
+  encodeCriticPlanStep: (pass: GPUComputePassEncoder, L: number, B: number, step: LoopedLayerStepView) => void;
+  encodeMacroPass: (
+    pass: GPUComputePassEncoder,
+    M: number,
+    filmBaseOff: number,
+    sbiasOff: number,
+    outBarMacroOff: number,
+  ) => void;
+  encodePhraseAndEncoderStem: (
+    pass: GPUComputePassEncoder,
+    L: number,
+    M: number,
+    P: number,
+    barMacroOff: number,
+    pFilmBaseOff: number,
+    pSbiasOff: number,
+  ) => void;
+}
+
+describe('RubatoWebGpuEngineV9 looped layer plan and step dispatch', () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  async function createTestEngine(): Promise<{ engine: RubatoWebGpuEngineV9; internals: RubatoWebGpuEngineV9Internals }> {
+    installWebGpuGlobals();
+    createMockWebGpuDevice();
+    const engine = await RubatoWebGpuEngineV9.create(buildMinimalOrv9Blob());
+    return { engine, internals: engine as unknown as RubatoWebGpuEngineV9Internals };
+  }
+
+  it('builds encoder and critic plans with 7*D conv core stride, maxLoops coda offset, and anchor flags', async () => {
+    const { engine, internals } = await createTestEngine();
+    try {
+      const D_ENC = OPUSLIN_V9_ENC_DIM;
+      const D_CRIT = 192;
+      internals.cfg.enc_pre_layers = 2;
+      internals.cfg.enc_core_layers = 2;
+      internals.cfg.enc_coda_layers = 1;
+      internals.cfg.enc_max_loops = 4;
+      internals.cfg.enc_pre_kernels = [7, 15];
+      internals.cfg.enc_core_kernels = [15, 31];
+      internals.cfg.enc_coda_kernels = [7];
+
+      const encBase = 1000;
+      const encPlan = internals.buildEncLayerPlan(encBase, 2);
+      const encCoreBase = encBase + 2 * 4 * D_ENC;
+      const encCoreStride = 7 * D_ENC;
+      // Coda must advance by maxLoops (4), not active encLoops (2).
+      const encCodaBase = encCoreBase + 4 * 2 * encCoreStride;
+
+      expect(encPlan).toEqual([
+        { prefix: 'e.pre0', kernel: 7, gated: false, filmOff: encBase, loopIdx: 0, saveH0After: false, anchorBeforeLoop: -1 },
+        { prefix: 'e.pre1', kernel: 15, gated: false, filmOff: encBase + 4 * D_ENC, loopIdx: 0, saveH0After: true, anchorBeforeLoop: -1 },
+        { prefix: 'e.c0', kernel: 15, gated: true, filmOff: encCoreBase, loopIdx: 0, saveH0After: false, anchorBeforeLoop: -1 },
+        { prefix: 'e.c1', kernel: 31, gated: true, filmOff: encCoreBase + encCoreStride, loopIdx: 0, saveH0After: false, anchorBeforeLoop: -1 },
+        { prefix: 'e.c0', kernel: 15, gated: true, filmOff: encCoreBase + 2 * encCoreStride, loopIdx: 1, saveH0After: false, anchorBeforeLoop: 1 },
+        { prefix: 'e.c1', kernel: 31, gated: true, filmOff: encCoreBase + 3 * encCoreStride, loopIdx: 1, saveH0After: false, anchorBeforeLoop: -1 },
+        { prefix: 'e.cod0', kernel: 7, gated: false, filmOff: encCodaBase, loopIdx: 0, saveH0After: false, anchorBeforeLoop: -1 },
+      ]);
+
+      internals.cfg.critic_pre_layers = 1;
+      internals.cfg.critic_core_layers = 2;
+      internals.cfg.critic_coda_layers = 1;
+      internals.cfg.critic_max_loops = 3;
+      internals.cfg.critic_default_loops = 2;
+      internals.cfg.critic_pre_kernels = [7];
+      internals.cfg.critic_core_kernels = [15, 31];
+      internals.cfg.critic_coda_kernels = [7];
+
+      const critBase = internals.arena.OFF_FILM_CRIT;
+      const critCoreBase = critBase + 1 * 4 * D_CRIT;
+      const critCoreStride = 7 * D_CRIT;
+      const critCodaBase = critCoreBase + 3 * 2 * critCoreStride;
+
+      const critPlan = internals.buildCriticLayerPlan();
+      expect(critPlan).toEqual([
+        { prefix: 'c.pre0', kernel: 7, gated: false, filmOff: critBase, loopIdx: 0, saveH0After: true, anchorBeforeLoop: -1 },
+        { prefix: 'c.c0', kernel: 15, gated: true, filmOff: critCoreBase, loopIdx: 0, saveH0After: false, anchorBeforeLoop: -1 },
+        { prefix: 'c.c1', kernel: 31, gated: true, filmOff: critCoreBase + critCoreStride, loopIdx: 0, saveH0After: false, anchorBeforeLoop: -1 },
+        { prefix: 'c.c0', kernel: 15, gated: true, filmOff: critCoreBase + 2 * critCoreStride, loopIdx: 1, saveH0After: false, anchorBeforeLoop: 1 },
+        { prefix: 'c.c1', kernel: 31, gated: true, filmOff: critCoreBase + 3 * critCoreStride, loopIdx: 1, saveH0After: false, anchorBeforeLoop: -1 },
+        { prefix: 'c.cod0', kernel: 7, gated: false, filmOff: critCodaBase, loopIdx: 0, saveH0After: false, anchorBeforeLoop: -1 },
+      ]);
+    } finally {
+      engine.dispose();
+    }
+  });
+
+  it('uses 6*D non-conv core stride, maxLoops coda offset, and unconditional saveH0 when nPre === 0 in phrase pass', async () => {
+    const { engine, internals } = await createTestEngine();
+    try {
+      const D = OPUSLIN_V9_PHRASE_DIM;
+      internals.cfg.phrase_pre_layers = 0;
+      internals.cfg.phrase_core_layers = 2;
+      internals.cfg.phrase_coda_layers = 1;
+      internals.cfg.phrase_max_loops = 4;
+      internals.cfg.phrase_default_loops = 2;
+      internals.cfg.phrase_heads = 4;
+      internals.cfg.phrase_gate_rank = 16;
+
+      const events: string[] = [];
+      vi.spyOn(internals, 'u32Off').mockImplementation((name) => (name === 'rope.phr_cos' ? 111 : 222));
+      vi.spyOn(internals, 'dispW8').mockImplementation(() => {});
+      vi.spyOn(internals, 'dispLN').mockImplementation(() => {});
+      vi.spyOn(internals, 'dispF32').mockImplementation(() => {});
+      vi.spyOn(internals, 'dispUtil').mockImplementation(() => {});
+      const saveSpy = vi.spyOn(internals, 'encodeSaveAnchorH0').mockImplementation((...args) => {
+        events.push(`save:${String(args[1])}`);
+      });
+      const gateSpy = vi.spyOn(internals, 'encodeAnchorGate').mockImplementation((...args) => {
+        events.push(`gate:${String(args[1])}:k${String(args[5])}`);
+      });
+      const blockSpy = vi.spyOn(internals, 'encodeConformerBlock').mockImplementation((...args) => {
+        events.push(`block:${String(args[1])}:conv=${String(args[7])}:gated=${String(args[8])}:film=${String(args[9])}:ebias=${String(args[17])}:mode=${String(args[19])}`);
+      });
+
+      const fakePass = {} as GPUComputePassEncoder;
+      const pFilmBase = 5000;
+      internals.encodePhraseAndEncoderStem(fakePass, 64, 8, 12, 0, pFilmBase, 0);
+
+      const coreStride = 6 * D;
+      const codaBase = pFilmBase + 4 * 2 * coreStride;
+      expect(events).toEqual([
+        'save:p.ag',
+        `block:p.c0:conv=false:gated=true:film=${pFilmBase}:ebias=null:mode=none`,
+        `block:p.c1:conv=false:gated=true:film=${pFilmBase + coreStride}:ebias=null:mode=none`,
+        'gate:p.ag:k1',
+        `block:p.c0:conv=false:gated=true:film=${pFilmBase + 2 * coreStride}:ebias=null:mode=none`,
+        `block:p.c1:conv=false:gated=true:film=${pFilmBase + 3 * coreStride}:ebias=null:mode=none`,
+        `block:p.cod0:conv=false:gated=false:film=${codaBase}:ebias=null:mode=none`,
+      ]);
+      expect(saveSpy).toHaveBeenCalledTimes(1);
+      expect(gateSpy).toHaveBeenCalledTimes(1);
+      expect(blockSpy).toHaveBeenCalledTimes(5);
+    } finally {
+      engine.dispose();
+    }
+  });
+
+  it('preserves 7*D conv stride, bar2 edge bias, and nPre === 0 saveH0 in macro pass', async () => {
+    const { engine, internals } = await createTestEngine();
+    try {
+      const D = OPUSLIN_V9_MACRO_DIM;
+      internals.cfg.macro_pre_layers = 0;
+      internals.cfg.macro_core_layers = 1;
+      internals.cfg.macro_coda_layers = 1;
+      internals.cfg.macro_max_loops = 3;
+      internals.cfg.macro_default_loops = 2;
+      internals.cfg.macro_heads = 4;
+      internals.cfg.macro_gate_rank = 8;
+      internals.cfg.macro_pre_kernels = [];
+      internals.cfg.macro_core_kernels = [15];
+      internals.cfg.macro_coda_kernels = [7];
+
+      const events: string[] = [];
+      vi.spyOn(internals, 'u32Off').mockImplementation((name) => (name === 'rope.bar_cos' ? 333 : 444));
+      vi.spyOn(internals, 'dispW8').mockImplementation(() => {});
+      vi.spyOn(internals, 'dispLN').mockImplementation(() => {});
+      vi.spyOn(internals, 'dispF32').mockImplementation(() => {});
+      vi.spyOn(internals, 'dispUtil').mockImplementation(() => {});
+      vi.spyOn(internals, 'encodeSaveAnchorH0').mockImplementation((...args) => {
+        events.push(`save:${String(args[1])}`);
+      });
+      vi.spyOn(internals, 'encodeAnchorGate').mockImplementation((...args) => {
+        events.push(`gate:${String(args[1])}:k${String(args[5])}`);
+      });
+      vi.spyOn(internals, 'encodeConformerBlock').mockImplementation((...args) => {
+        events.push(`block:${String(args[1])}:k=${String(args[6])}:film=${String(args[9])}:ebias=${String(args[17])}:loop=${String(args[18])}:mode=${String(args[19])}`);
+      });
+
+      const fakePass = {} as GPUComputePassEncoder;
+      const mFilmBase = 2000;
+      internals.encodeMacroPass(fakePass, 16, mFilmBase, 0, 0);
+
+      const coreStride = 7 * D;
+      const codaBase = mFilmBase + 3 * 1 * coreStride;
+      expect(events).toEqual([
+        'save:m.ag',
+        `block:m.c0:k=15:film=${mFilmBase}:ebias=m.c0.ebias:loop=0:mode=bar2`,
+        'gate:m.ag:k1',
+        `block:m.c0:k=15:film=${mFilmBase + coreStride}:ebias=m.c0.ebias:loop=1:mode=bar2`,
+        `block:m.cod0:k=7:film=${codaBase}:ebias=m.cod0.ebias:loop=0:mode=bar2`,
+      ]);
+    } finally {
+      engine.dispose();
+    }
+  });
+
+  it('dispatches encoder and critic plan steps with exact gate injection, heads, and edge-bias modes', async () => {
+    const { engine, internals } = await createTestEngine();
+    try {
+      const gateSpy = vi.spyOn(internals, 'encodeAnchorGate').mockImplementation(() => {});
+      const blockSpy = vi.spyOn(internals, 'encodeConformerBlock').mockImplementation(() => {});
+      const saveSpy = vi.spyOn(internals, 'encodeSaveAnchorH0').mockImplementation(() => {});
+      const fakePass = {} as GPUComputePassEncoder;
+
+      const encStep: LoopedLayerStepView = {
+        prefix: 'e.c0',
+        kernel: 15,
+        gated: true,
+        filmOff: 4096,
+        loopIdx: 2,
+        saveH0After: true,
+        anchorBeforeLoop: 2,
+      };
+      internals.encodeEncoderPlanStep(fakePass, 128, encStep);
+
+      expect(gateSpy).toHaveBeenCalledWith(
+        fakePass, 'e.ag', 128, OPUSLIN_V9_ENC_DIM, internals.cfg.enc_gate_rank, 2,
+        internals.arena.OFF_X, internals.arena.OFF_H0, internals.arena.OFF_D0,
+        internals.arena.OFF_H, internals.arena.OFF_T1, internals.arena.OFF_T2,
+        internals.arena.OFF_LOOP_INJ, true,
+      );
+      expect(blockSpy).toHaveBeenCalledWith(
+        fakePass, 'e.c0', 128, 1, OPUSLIN_V9_ENC_DIM, internals.cfg.enc_heads, 15,
+        true, true, 4096,
+        internals.arena.OFF_X, internals.arena.OFF_H, internals.arena.OFF_T1, internals.arena.OFF_T2,
+        expect.any(Number), expect.any(Number), true,
+        'e.c0.ebias', 2, 'note8',
+      );
+      expect(saveSpy).toHaveBeenCalledWith(
+        fakePass, 'e.ag', 128, OPUSLIN_V9_ENC_DIM,
+        internals.arena.OFF_X, internals.arena.OFF_H0, internals.arena.OFF_D0, internals.arena.OFF_H,
+      );
+
+      gateSpy.mockClear();
+      blockSpy.mockClear();
+      saveSpy.mockClear();
+
+      const critStep: LoopedLayerStepView = {
+        prefix: 'c.c0',
+        kernel: 31,
+        gated: true,
+        filmOff: 8192,
+        loopIdx: 1,
+        saveH0After: false,
+        anchorBeforeLoop: 1,
+      };
+      internals.encodeCriticPlanStep(fakePass, 64, 2, critStep);
+
+      expect(gateSpy).toHaveBeenCalledWith(
+        fakePass, 'c.ag', 128, 192, internals.cfg.critic_gate_rank, 1,
+        internals.arena.OFF_X, internals.arena.OFF_H0, internals.arena.OFF_D0,
+        internals.arena.OFF_H, internals.arena.OFF_T1, internals.arena.OFF_T2,
+      );
+      expect(blockSpy).toHaveBeenCalledWith(
+        fakePass, 'c.c0', 64, 2, 192, 6, 31,
+        true, true, 8192,
+        internals.arena.OFF_X, internals.arena.OFF_H, internals.arena.OFF_T1, internals.arena.OFF_T2,
+        expect.any(Number), expect.any(Number), true,
+        null, 1, 'none',
+      );
+      expect(saveSpy).not.toHaveBeenCalled();
+    } finally {
+      engine.dispose();
+    }
+  });
+});
+

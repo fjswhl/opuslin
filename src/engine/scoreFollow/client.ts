@@ -7,8 +7,8 @@ import type { Midi } from '@tonejs/midi';
 import { LiveInputWorkerBridge } from '../liveInputWorkerBridge';
 import ScoreFollowWorker from './scoreFollow.worker?worker';
 import { compileScoreForFollow, type ScoreTimeline } from './scoreModel';
-import { supportsSystemAudioFollow, type AudioStreamState } from './liveAudioStream';
-import { supportsWebMidi, type MidiInputStatus } from './midiInput';
+import type { AudioStreamState } from './liveAudioStream';
+import type { MidiInputStatus } from './midiInput';
 import type { WorkerOutMessage } from './scoreFollow.worker';
 import type {
   FollowEstimate,
@@ -19,7 +19,6 @@ import type {
   TurnTimingMode,
 } from './types';
 
-export { supportsWebMidi, supportsSystemAudioFollow };
 export type { AudioStreamState, MidiInputStatus };
 
 export interface ScoreFollowSessionOptions {
@@ -80,9 +79,6 @@ export class ScoreFollowSession {
   async start(): Promise<void> { await this.bridge.start(); }
   async resumeAudio(): Promise<boolean> { return this.bridge.resumeAudio(); }
   updateLayout(layout: StandLayoutSnapshot): void { this.bridge.postMessage({ type: 'layout', layout }); }
-  updateConfig(cfg: { handMode?: HandPracticeMode; turnTiming?: TurnTimingMode }): void {
-    this.bridge.postMessage({ type: 'config', ...cfg });
-  }
   reanchor(measureNumber: number, opts?: { pass?: number; manual?: boolean }): void {
     this.bridge.postMessage({ type: 'reanchor', measureNumber, pass: opts?.pass, manual: opts?.manual });
   }
