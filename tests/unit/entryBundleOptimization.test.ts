@@ -81,21 +81,34 @@ describe('entry bundle decoupling and score title externalization', () => {
     const swCode = readFileSync(swPath, 'utf8');
     const match = swCode.match(/^const BUILD = (\{.*\});/m);
     expect(match).not.toBeNull();
-    const build = JSON.parse(match![1]) as { core: string[]; assets: string[] };
+    const build = JSON.parse(match![1]) as { core: string[]; warm: string[]; assets: string[] };
 
-    let coreBytes = 0;
-    for (const path of build.core) {
-      const diskPath = path.startsWith('/assets/')
-        ? join(process.cwd(), 'dist', path)
-        : join(process.cwd(), 'public', path);
-      coreBytes += statSync(diskPath).size;
-    }
+    const measure = (paths: string[]) => {
+      let total = 0;
+      for (const path of paths) {
+        const diskPath = path.startsWith('/assets/')
+          ? join(process.cwd(), 'dist', path)
+          : join(process.cwd(), 'public', path);
+        total += statSync(diskPath).size;
+      }
+      return total;
+    };
 
-    expect(coreBytes).toBeLessThan(1_020_000);
-    expect(build.core.some((p) => p.includes('Workspace-'))).toBe(true);
-    expect(build.core.some((p) => p.includes('StudioPanel-'))).toBe(true);
-    expect(build.core.some((p) => p.includes('MyPerformances-'))).toBe(true);
+    const coreBytes = measure(build.core);
+    const warmBytes = measure(build.warm);
+
+    expect(coreBytes).toBeLessThan(650_000);
+    expect(build.core.some((p) => p.includes('Workspace-'))).toBe(false);
+    expect(build.core.some((p) => p.includes('StudioPanel-'))).toBe(false);
+    expect(build.core.some((p) => p.includes('MyPerformances-'))).toBe(false);
+    expect(build.warm.some((p) => p.includes('Workspace-'))).toBe(true);
+    expect(build.warm.some((p) => p.includes('StudioPanel-'))).toBe(true);
+    expect(build.warm.some((p) => p.includes('MyPerformances-'))).toBe(true);
+    expect(build.warm.every((p) => build.assets.includes(p))).toBe(true);
+    expect(build.warm.every((p) => !build.core.includes(p))).toBe(true);
+    expect(warmBytes).toBeGreaterThan(0);
     expect(build.core.some((p) => p.includes('score-titles-'))).toBe(false);
+    expect(build.warm.some((p) => p.includes('score-titles-'))).toBe(false);
     expect(build.assets.some((p) => /^\/assets\/score-titles-[^.]+\.json$/.test(p))).toBe(true);
   });
 });

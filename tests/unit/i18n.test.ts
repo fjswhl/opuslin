@@ -134,4 +134,22 @@ describe('i18n locale dictionary contracts', () => {
       expect(placeholderMismatches, `${locale} placeholder mismatches`).toEqual([]);
     });
   }
+
+  it('resolves dedicated plural nocturne genre key without altering singular song title', () => {
+    for (const [locale, dict] of Object.entries(localeFiles)) {
+      registerLocale(locale as Locale, dict as Partial<Record<MessageKey, string>>);
+    }
+    expect(formatMessage('zh-CN', '体裁：夜曲')).toBe('夜曲');
+    expect(formatMessage('zh-TW', '体裁：夜曲')).toBe('夜曲');
+    expect(formatMessage('en', '体裁：夜曲')).toBe('Nocturnes');
+    expect(formatMessage('de', '体裁：夜曲')).toBe('Nocturnes');
+    expect(formatMessage('fr', '体裁：夜曲')).toBe('Nocturnes');
+    expect(formatMessage('ja', '体裁：夜曲')).toBe('ノクターン');
+    expect(formatMessage('ko', '体裁：夜曲')).toBe('녹턴');
+
+    // Singular song title key remains singular
+    expect(formatMessage('en', '夜曲')).toBe('Nocturne');
+    expect(formatMessage('de', '夜曲')).toBe('Nocturne');
+    expect(formatMessage('fr', '夜曲')).toBe('Nocturne');
+  });
 });
