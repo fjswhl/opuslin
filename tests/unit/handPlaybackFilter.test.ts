@@ -181,7 +181,7 @@ describe('per-hand playback classification and filtering', () => {
     const { midi } = buildTwoHandMidi();
     const setHandSpy = vi.spyOn(pianoPlayer, 'setHandMode');
 
-    useStudioStore.getState().openPerformanceMidi(midi, 'Two-Hand Piece');
+    useStudioStore.getState().openPerformanceMidi(midi, 'Two-Hand Piece', null);
     useStudioStore.getState().setHandPracticeMode('lh');
     expect(useStudioStore.getState().handPracticeMode).toBe('lh');
     expect(setHandSpy).toHaveBeenCalledWith('lh');
@@ -193,7 +193,7 @@ describe('per-hand playback classification and filtering', () => {
 
     // Opening a multi-instrument score resets handPracticeMode to 'both' and blocks single-hand mode
     const multiMidi = buildMultiInstrumentMidi();
-    useStudioStore.getState().openPerformanceMidi(multiMidi, 'String Duo');
+    useStudioStore.getState().openPerformanceMidi(multiMidi, 'String Duo', null);
     expect(useStudioStore.getState().isMultiInstrument).toBe(true);
     expect(useStudioStore.getState().handPracticeMode).toBe('both');
 
@@ -205,13 +205,14 @@ describe('per-hand playback classification and filtering', () => {
     const { midi } = buildTwoHandMidi();
     const timeline = [
       {
-        bar: { number: 1, row: 0, page: 0, left: 0, right: 100, top: 0, bottom: 50 },
+        bar: { number: 1, row: 0, page: 0, left: 0, right: 100, top: 0, bottom: 50, moment: 0, end: 2 },
         scoreStart: 0,
         scoreEnd: 2,
         start: 0,
         end: 2,
         cues: [],
         pass: 0,
+        nextRowIndex: -1,
       },
     ];
     const compiled = compileScoreForFollow(midi, timeline);
