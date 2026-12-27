@@ -17,7 +17,7 @@
       "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
       "sourceSha256": "b2e1e61cf954d325563836a85e23b0704ae20617149bab5eccb34b721f009567",
       "changes": "Pianora stripped DCML Roman-numeral <Harmony> annotations, converted MSCX to MusicXML 4.0 with MuseScore Studio 4.7.8 and packaged as MXL.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "DCML",
       "sourceUrls": [
         "https://github.com/DCMLab/bach_en_fr_suites/blob/9cd6d362ed8246ed8edfc425944862ed88ddf1a5/MS3/BWV806_01_Prelude.mscx",
@@ -44,7 +44,7 @@
       "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
       "sourceSha256": "71f988fa937c7e29571f8e23000ee016a49db15a4aae19d1ef33d635d627af2e",
       "changes": "Pianora stripped DCML Roman-numeral <Harmony> annotations, converted MSCX to MusicXML 4.0 with MuseScore Studio 4.7.8 and packaged as MXL.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "DCML",
       "sourceUrls": [
         "https://github.com/DCMLab/bach_en_fr_suites/blob/9cd6d362ed8246ed8edfc425944862ed88ddf1a5/MS3/BWV806_02_Allemande.mscx",
@@ -71,7 +71,7 @@
       "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
       "sourceSha256": "fffa87ae81e2a28e45b40bcc120bb2d02a8f1f7ac186455d44cd5f1f942795be",
       "changes": "Pianora stripped DCML Roman-numeral <Harmony> annotations, converted MSCX to MusicXML 4.0 with MuseScore Studio 4.7.8 and packaged as MXL.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "DCML",
       "sourceUrls": [
         "https://github.com/DCMLab/bach_en_fr_suites/blob/9cd6d362ed8246ed8edfc425944862ed88ddf1a5/MS3/BWV806_03_Courante_I.mscx",
@@ -98,7 +98,7 @@
       "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
       "sourceSha256": "c9702a3dfde8b5e4e30d813111fb0ecd5c529f44f3a3ab9960dff63ccba707da",
       "changes": "Pianora stripped DCML Roman-numeral <Harmony> annotations, converted MSCX to MusicXML 4.0 with MuseScore Studio 4.7.8 and packaged as MXL.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "DCML",
       "sourceUrls": [
         "https://github.com/DCMLab/bach_en_fr_suites/blob/9cd6d362ed8246ed8edfc425944862ed88ddf1a5/MS3/BWV806_04_Courante_II.mscx",
@@ -125,7 +125,7 @@
       "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
       "sourceSha256": "aa27cb41abbae660254990f028c1bec30dfc4952eeda587bf52dd0103fbc5ce2",
       "changes": "Pianora stripped DCML Roman-numeral <Harmony> annotations, converted MSCX to MusicXML 4.0 with MuseScore Studio 4.7.8 and packaged as MXL.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "DCML",
       "sourceUrls": [
         "https://github.com/DCMLab/bach_en_fr_suites/blob/9cd6d362ed8246ed8edfc425944862ed88ddf1a5/MS3/BWV806_05_Double_I.mscx",
@@ -152,7 +152,7 @@
       "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
       "sourceSha256": "039eb74a4d1855230aecd2096749bcba324507457066b3f39e962c23dcae1966",
       "changes": "Pianora stripped DCML Roman-numeral <Harmony> annotations, converted MSCX to MusicXML 4.0 with MuseScore Studio 4.7.8 and packaged as MXL.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "DCML",
       "sourceUrls": [
         "https://github.com/DCMLab/bach_en_fr_suites/blob/9cd6d362ed8246ed8edfc425944862ed88ddf1a5/MS3/BWV806_06_Double_II.mscx",
@@ -179,7 +179,7 @@
       "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
       "sourceSha256": "d2b5d540b6e171095fa60039d7b8eb20241e193518193dc6c96449376b794250",
       "changes": "Pianora stripped DCML Roman-numeral <Harmony> annotations, converted MSCX to MusicXML 4.0 with MuseScore Studio 4.7.8 and packaged as MXL.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "DCML",
       "sourceUrls": [
         "https://github.com/DCMLab/bach_en_fr_suites/blob/9cd6d362ed8246ed8edfc425944862ed88ddf1a5/MS3/BWV806_07_Sarabande.mscx",
@@ -206,7 +206,7 @@
       "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
       "sourceSha256": "abe1b8e0d312a78e3cab722477c2dd899c9e57d1631c9a9bf2dcfb821fbb2f64",
       "changes": "Pianora stripped DCML Roman-numeral <Harmony> annotations, converted MSCX to MusicXML 4.0 with MuseScore Studio 4.7.8 and packaged as MXL. Deduplicated 23 duplicate identical <inverted-mordent/> export tags on single chords.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "DCML",
       "sourceUrls": [
         "https://github.com/DCMLab/bach_en_fr_suites/blob/9cd6d362ed8246ed8edfc425944862ed88ddf1a5/MS3/BWV806_10_Gigue.mscx",
@@ -233,7 +233,7 @@
       "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
       "sourceSha256": "bde712edb4b84e17816980d99d2af8d77e8b60c930c45b5137c38db1f9f4f851",
       "changes": "Pianora stripped DCML Roman-numeral <Harmony> annotations, converted MSCX to MusicXML 4.0 with MuseScore Studio 4.7.8 and packaged as MXL.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "DCML",
       "sourceUrls": [
         "https://github.com/DCMLab/bach_en_fr_suites/blob/9cd6d362ed8246ed8edfc425944862ed88ddf1a5/MS3/BWV808_03_Courante.mscx",
@@ -260,7 +260,7 @@
       "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
       "sourceSha256": "4bf9fa0a7526b9e68062b6b60ccdf779073b68d2e0936c3e0950d171a53cea7f",
       "changes": "Pianora stripped DCML Roman-numeral <Harmony> annotations, converted MSCX to MusicXML 4.0 with MuseScore Studio 4.7.8 and packaged as MXL.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "DCML",
       "sourceUrls": [
         "https://github.com/DCMLab/bach_en_fr_suites/blob/9cd6d362ed8246ed8edfc425944862ed88ddf1a5/MS3/BWV808_04_Sarabande.mscx",
@@ -287,7 +287,7 @@
       "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
       "sourceSha256": "f264f1c67405d440faf79a4d490e2b135144fb0cc240b0ca075970ef7aa032b0",
       "changes": "Pianora stripped DCML Roman-numeral <Harmony> annotations, converted MSCX to MusicXML 4.0 with MuseScore Studio 4.7.8 and packaged as MXL. Deduplicated 2 duplicate identical <inverted-mordent/> export tags on single chords.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "DCML",
       "sourceUrls": [
         "https://github.com/DCMLab/bach_en_fr_suites/blob/9cd6d362ed8246ed8edfc425944862ed88ddf1a5/MS3/BWV808_04a_Agrements_de_la_Sarabande.mscx",
@@ -314,7 +314,7 @@
       "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
       "sourceSha256": "aaf90bfe9783c7d2a4c6edd60a628d4628194a598c784f334fe1177a259b94f9",
       "changes": "Pianora stripped DCML Roman-numeral <Harmony> annotations, converted MSCX to MusicXML 4.0 with MuseScore Studio 4.7.8 and packaged as MXL. Deduplicated 1 duplicate identical <inverted-mordent/> export tags on single chords.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "DCML",
       "sourceUrls": [
         "https://github.com/DCMLab/bach_en_fr_suites/blob/9cd6d362ed8246ed8edfc425944862ed88ddf1a5/MS3/BWV808_05_Gavotte_I.mscx",
@@ -341,7 +341,7 @@
       "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
       "sourceSha256": "ce04c15d2528a3cd07d844a8f3cb077ecc9f6900c001f94bd439f43e6098d989",
       "changes": "Pianora stripped DCML Roman-numeral <Harmony> annotations, converted MSCX to MusicXML 4.0 with MuseScore Studio 4.7.8 and packaged as MXL.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "DCML",
       "sourceUrls": [
         "https://github.com/DCMLab/bach_en_fr_suites/blob/9cd6d362ed8246ed8edfc425944862ed88ddf1a5/MS3/BWV808_06_Gavotte_II.mscx",
@@ -368,7 +368,7 @@
       "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
       "sourceSha256": "fcc8dec5280d9a7dd1819505d2db8a64adeb4f4b3fcdd71e9c7ecd6c8496df33",
       "changes": "Pianora stripped DCML Roman-numeral <Harmony> annotations, converted MSCX to MusicXML 4.0 with MuseScore Studio 4.7.8 and packaged as MXL.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "DCML",
       "sourceUrls": [
         "https://github.com/DCMLab/bach_en_fr_suites/blob/9cd6d362ed8246ed8edfc425944862ed88ddf1a5/MS3/BWV808_07_Gigue.mscx",
@@ -395,7 +395,7 @@
       "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
       "sourceSha256": "78bd80c9de687abd5a82844a07e964a77b7614869ebcfa6c8f681a9399cdd61a",
       "changes": "Pianora stripped DCML Roman-numeral <Harmony> annotations, converted MSCX to MusicXML 4.0 with MuseScore Studio 4.7.8 and packaged as MXL.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "DCML",
       "sourceUrls": [
         "https://github.com/DCMLab/bach_en_fr_suites/blob/9cd6d362ed8246ed8edfc425944862ed88ddf1a5/MS3/BWV809_01_Prelude.mscx",
@@ -422,7 +422,7 @@
       "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
       "sourceSha256": "d449073891453dbfeb9c7c28a5bdf033c57c1ea1415e1f2c1fe15aa4de6db673",
       "changes": "Pianora stripped DCML Roman-numeral <Harmony> annotations, converted MSCX to MusicXML 4.0 with MuseScore Studio 4.7.8 and packaged as MXL.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "DCML",
       "sourceUrls": [
         "https://github.com/DCMLab/bach_en_fr_suites/blob/9cd6d362ed8246ed8edfc425944862ed88ddf1a5/MS3/BWV809_02_Allemande.mscx",
@@ -449,7 +449,7 @@
       "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
       "sourceSha256": "0d1eac6a992956ddeb9593324f50cb59940ca0a238425b0162f199c21a702761",
       "changes": "Pianora stripped DCML Roman-numeral <Harmony> annotations, converted MSCX to MusicXML 4.0 with MuseScore Studio 4.7.8 and packaged as MXL.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "DCML",
       "sourceUrls": [
         "https://github.com/DCMLab/bach_en_fr_suites/blob/9cd6d362ed8246ed8edfc425944862ed88ddf1a5/MS3/BWV809_03_Courante.mscx",
@@ -476,7 +476,7 @@
       "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
       "sourceSha256": "eeac54c89ecd80881333fede1fa7c7dd4a0c76303ebe7a6ff80e4c46ab2c410f",
       "changes": "Pianora stripped DCML Roman-numeral <Harmony> annotations, converted MSCX to MusicXML 4.0 with MuseScore Studio 4.7.8 and packaged as MXL.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "DCML",
       "sourceUrls": [
         "https://github.com/DCMLab/bach_en_fr_suites/blob/9cd6d362ed8246ed8edfc425944862ed88ddf1a5/MS3/BWV809_04_Sarabande.mscx",
@@ -503,7 +503,7 @@
       "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
       "sourceSha256": "1ddb180c2061e0a4e5acece80f3fb66c1534e90e7935f354ccaff7cd383ecbb3",
       "changes": "Pianora stripped DCML Roman-numeral <Harmony> annotations, converted MSCX to MusicXML 4.0 with MuseScore Studio 4.7.8 and packaged as MXL.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "DCML",
       "sourceUrls": [
         "https://github.com/DCMLab/bach_en_fr_suites/blob/9cd6d362ed8246ed8edfc425944862ed88ddf1a5/MS3/BWV809_05_Menuett_I.mscx",
@@ -530,7 +530,7 @@
       "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
       "sourceSha256": "07a2e00a64b6d7fdddc6287e5f63180a26704c71f3bed8403d8fc7f51fa2f2f2",
       "changes": "Pianora stripped DCML Roman-numeral <Harmony> annotations, converted MSCX to MusicXML 4.0 with MuseScore Studio 4.7.8 and packaged as MXL.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "DCML",
       "sourceUrls": [
         "https://github.com/DCMLab/bach_en_fr_suites/blob/9cd6d362ed8246ed8edfc425944862ed88ddf1a5/MS3/BWV809_06_Menuett_II.mscx",
@@ -557,7 +557,7 @@
       "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
       "sourceSha256": "1b21d165740a24618d02eaad4ca1c0dff22393b6b184c59cec1beae7abac641d",
       "changes": "Pianora stripped DCML Roman-numeral <Harmony> annotations, converted MSCX to MusicXML 4.0 with MuseScore Studio 4.7.8 and packaged as MXL.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "DCML",
       "sourceUrls": [
         "https://github.com/DCMLab/bach_en_fr_suites/blob/9cd6d362ed8246ed8edfc425944862ed88ddf1a5/MS3/BWV809_07_Gigue.mscx",
@@ -584,7 +584,7 @@
       "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
       "sourceSha256": "3bcfc787036cd0983512ebebe64242d882a288cab6ca514dcc7815405c9178e3",
       "changes": "Pianora stripped DCML Roman-numeral <Harmony> annotations, converted MSCX to MusicXML 4.0 with MuseScore Studio 4.7.8 and packaged as MXL.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "DCML",
       "sourceUrls": [
         "https://github.com/DCMLab/bach_en_fr_suites/blob/9cd6d362ed8246ed8edfc425944862ed88ddf1a5/MS3/BWV810_01_Prelude.mscx",
@@ -611,7 +611,7 @@
       "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
       "sourceSha256": "43b2b238bdfe05d95bbddda5b19e806c536b2cebd6f998cb5c136a36cdbc96d5",
       "changes": "Pianora stripped DCML Roman-numeral <Harmony> annotations, converted MSCX to MusicXML 4.0 with MuseScore Studio 4.7.8 and packaged as MXL.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "DCML",
       "sourceUrls": [
         "https://github.com/DCMLab/bach_en_fr_suites/blob/9cd6d362ed8246ed8edfc425944862ed88ddf1a5/MS3/BWV810_02_Allemande.mscx",
@@ -638,7 +638,7 @@
       "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
       "sourceSha256": "eb17ffa99c49dcb5f1bcf9d3cc2109d444662814f52509fcb5f839451aa894b7",
       "changes": "Pianora stripped DCML Roman-numeral <Harmony> annotations, converted MSCX to MusicXML 4.0 with MuseScore Studio 4.7.8 and packaged as MXL.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "DCML",
       "sourceUrls": [
         "https://github.com/DCMLab/bach_en_fr_suites/blob/9cd6d362ed8246ed8edfc425944862ed88ddf1a5/MS3/BWV810_03_Courante.mscx",
@@ -665,7 +665,7 @@
       "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
       "sourceSha256": "b269b093ea113e48fd35439e30365fd3874cd8123dbfce953a44288446d850a1",
       "changes": "Pianora stripped DCML Roman-numeral <Harmony> annotations, converted MSCX to MusicXML 4.0 with MuseScore Studio 4.7.8 and packaged as MXL.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "DCML",
       "sourceUrls": [
         "https://github.com/DCMLab/bach_en_fr_suites/blob/9cd6d362ed8246ed8edfc425944862ed88ddf1a5/MS3/BWV810_04_Sarabande.mscx",
@@ -692,7 +692,7 @@
       "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
       "sourceSha256": "5c0c9010732ac6cbe8a1e9c76a1e95e1108a8fd6cb4d43e4b21770a0c0780628",
       "changes": "Pianora stripped DCML Roman-numeral <Harmony> annotations, converted MSCX to MusicXML 4.0 with MuseScore Studio 4.7.8 and packaged as MXL.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "DCML",
       "sourceUrls": [
         "https://github.com/DCMLab/bach_en_fr_suites/blob/9cd6d362ed8246ed8edfc425944862ed88ddf1a5/MS3/BWV810_05_Passepied_I.mscx",
@@ -719,7 +719,7 @@
       "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
       "sourceSha256": "0c538262b12bde00a2e9839b98979169ff4a113dc37e4a73d2b35bbec6b48062",
       "changes": "Pianora stripped DCML Roman-numeral <Harmony> annotations, converted MSCX to MusicXML 4.0 with MuseScore Studio 4.7.8 and packaged as MXL.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "DCML",
       "sourceUrls": [
         "https://github.com/DCMLab/bach_en_fr_suites/blob/9cd6d362ed8246ed8edfc425944862ed88ddf1a5/MS3/BWV810_06_Passepied_II.mscx",
@@ -746,7 +746,7 @@
       "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
       "sourceSha256": "d47662ca8e2f6d54f02d302a6fb8bb746c3e93a0338266f0be96101f1e8d5e3e",
       "changes": "Pianora stripped DCML Roman-numeral <Harmony> annotations, converted MSCX to MusicXML 4.0 with MuseScore Studio 4.7.8 and packaged as MXL.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "DCML",
       "sourceUrls": [
         "https://github.com/DCMLab/bach_en_fr_suites/blob/9cd6d362ed8246ed8edfc425944862ed88ddf1a5/MS3/BWV810_07_Gigue.mscx",
@@ -773,7 +773,7 @@
       "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
       "sourceSha256": "24b15158b06e082330be1d8fc178b8ddbffbdb3fdf110f36e8b6b2cc554d1581",
       "changes": "Pianora stripped DCML Roman-numeral <Harmony> annotations, converted MSCX to MusicXML 4.0 with MuseScore Studio 4.7.8 and packaged as MXL.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "DCML",
       "sourceUrls": [
         "https://github.com/DCMLab/bach_en_fr_suites/blob/9cd6d362ed8246ed8edfc425944862ed88ddf1a5/MS3/BWV811_01_Prelude.mscx",
@@ -800,7 +800,7 @@
       "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
       "sourceSha256": "c1fc455fc8887319c944fd45a0a23ef0fa49ecccb3fb861d61dca3b1e7cd5bdb",
       "changes": "Pianora stripped DCML Roman-numeral <Harmony> annotations, converted MSCX to MusicXML 4.0 with MuseScore Studio 4.7.8 and packaged as MXL.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "DCML",
       "sourceUrls": [
         "https://github.com/DCMLab/bach_en_fr_suites/blob/9cd6d362ed8246ed8edfc425944862ed88ddf1a5/MS3/BWV811_02_Allemande.mscx",
@@ -827,7 +827,7 @@
       "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
       "sourceSha256": "fc29c14261a09f9e8e0326c9f8ed5302c6f64a0ffff7b902913e4899313f197b",
       "changes": "Pianora stripped DCML Roman-numeral <Harmony> annotations, converted MSCX to MusicXML 4.0 with MuseScore Studio 4.7.8 and packaged as MXL.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "DCML",
       "sourceUrls": [
         "https://github.com/DCMLab/bach_en_fr_suites/blob/9cd6d362ed8246ed8edfc425944862ed88ddf1a5/MS3/BWV811_03_Courante.mscx",
@@ -854,7 +854,7 @@
       "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
       "sourceSha256": "fef785d900add3dc55da4b90b558819f9f4e5f237d65adfebcd6d44720df3485",
       "changes": "Pianora stripped DCML Roman-numeral <Harmony> annotations, converted MSCX to MusicXML 4.0 with MuseScore Studio 4.7.8 and packaged as MXL.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "DCML",
       "sourceUrls": [
         "https://github.com/DCMLab/bach_en_fr_suites/blob/9cd6d362ed8246ed8edfc425944862ed88ddf1a5/MS3/BWV811_04_Sarabande.mscx",
@@ -881,7 +881,7 @@
       "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
       "sourceSha256": "4326999f82a0162d56cf927e9fa3444743af0365e6cdbb69a30928a60858a783",
       "changes": "Pianora stripped DCML Roman-numeral <Harmony> annotations, converted MSCX to MusicXML 4.0 with MuseScore Studio 4.7.8 and packaged as MXL.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "DCML",
       "sourceUrls": [
         "https://github.com/DCMLab/bach_en_fr_suites/blob/9cd6d362ed8246ed8edfc425944862ed88ddf1a5/MS3/BWV811_05_Double.mscx",
@@ -908,7 +908,7 @@
       "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
       "sourceSha256": "ff77d61ca1c5d8e84dfbdc6194cb945388890d3ab39ddd71419b11b01ba008b5",
       "changes": "Pianora stripped DCML Roman-numeral <Harmony> annotations, converted MSCX to MusicXML 4.0 with MuseScore Studio 4.7.8 and packaged as MXL.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "DCML",
       "sourceUrls": [
         "https://github.com/DCMLab/bach_en_fr_suites/blob/9cd6d362ed8246ed8edfc425944862ed88ddf1a5/MS3/BWV811_06_Gavotte_I.mscx",
@@ -935,7 +935,7 @@
       "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
       "sourceSha256": "2b4be2c3737642b6b523c1a9b9cd94fd06986d1bc4a534c11a0e1a7e5a16b2d9",
       "changes": "Pianora stripped DCML Roman-numeral <Harmony> annotations, converted MSCX to MusicXML 4.0 with MuseScore Studio 4.7.8 and packaged as MXL.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "DCML",
       "sourceUrls": [
         "https://github.com/DCMLab/bach_en_fr_suites/blob/9cd6d362ed8246ed8edfc425944862ed88ddf1a5/MS3/BWV811_07_Gavotte_II.mscx",
@@ -962,7 +962,7 @@
       "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
       "sourceSha256": "2ee5cd49888bd8a9a9579e435ca074c56a210faedf2986d928ab47d5d317acd6",
       "changes": "Pianora stripped DCML Roman-numeral <Harmony> annotations, converted MSCX to MusicXML 4.0 with MuseScore Studio 4.7.8 and packaged as MXL.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "DCML",
       "sourceUrls": [
         "https://github.com/DCMLab/bach_en_fr_suites/blob/9cd6d362ed8246ed8edfc425944862ed88ddf1a5/MS3/BWV811_08_Gigue.mscx",
@@ -989,7 +989,7 @@
       "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
       "sourceSha256": "e73d4798a593a14ddb1acffed2ce5036be467ff0a9a2e89a3d33b6e9e9d68099",
       "changes": "Pianora stripped DCML Roman-numeral <Harmony> annotations, converted MSCX to MusicXML 4.0 with MuseScore Studio 4.7.8 and packaged as MXL.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "DCML",
       "sourceUrls": [
         "https://github.com/DCMLab/bach_en_fr_suites/blob/9cd6d362ed8246ed8edfc425944862ed88ddf1a5/MS3/BWV812_03_Sarabande.mscx",
@@ -1016,7 +1016,7 @@
       "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
       "sourceSha256": "57dbc9139f0cfe838997476605e90228bee844facc8aadebb981ccd2f045edd4",
       "changes": "Pianora stripped DCML Roman-numeral <Harmony> annotations, converted MSCX to MusicXML 4.0 with MuseScore Studio 4.7.8 and packaged as MXL.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "DCML",
       "sourceUrls": [
         "https://github.com/DCMLab/bach_en_fr_suites/blob/9cd6d362ed8246ed8edfc425944862ed88ddf1a5/MS3/BWV812_05_Menuett_II.mscx",
@@ -1043,7 +1043,7 @@
       "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
       "sourceSha256": "8d173a8aa4ee50fbe888f4bc13725ef9f3c5eece4a4353ae0e3d6d53935b011c",
       "changes": "Pianora stripped DCML Roman-numeral <Harmony> annotations, converted MSCX to MusicXML 4.0 with MuseScore Studio 4.7.8 and packaged as MXL.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "DCML",
       "sourceUrls": [
         "https://github.com/DCMLab/bach_en_fr_suites/blob/9cd6d362ed8246ed8edfc425944862ed88ddf1a5/MS3/BWV812_06_Gigue.mscx",
@@ -1070,7 +1070,7 @@
       "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
       "sourceSha256": "9cfbcb4a8348d700f5dd61ab1181e6524ab0d31f4276467004e0b61b445f116a",
       "changes": "Pianora stripped DCML Roman-numeral <Harmony> annotations, converted MSCX to MusicXML 4.0 with MuseScore Studio 4.7.8 and packaged as MXL.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "DCML",
       "sourceUrls": [
         "https://github.com/DCMLab/bach_en_fr_suites/blob/9cd6d362ed8246ed8edfc425944862ed88ddf1a5/MS3/BWV813_01_Allemande.mscx",
@@ -1097,7 +1097,7 @@
       "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
       "sourceSha256": "7c1fcc57cc331b91056104c3a6ffe3f0e88ba52ae82ad57d2a905275cb0df9cf",
       "changes": "Pianora stripped DCML Roman-numeral <Harmony> annotations, converted MSCX to MusicXML 4.0 with MuseScore Studio 4.7.8 and packaged as MXL.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "DCML",
       "sourceUrls": [
         "https://github.com/DCMLab/bach_en_fr_suites/blob/9cd6d362ed8246ed8edfc425944862ed88ddf1a5/MS3/BWV813_02_Courante.mscx",
@@ -1124,7 +1124,7 @@
       "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
       "sourceSha256": "160e9ca1bc650fdfcd64816ed46ee75fe7d0bb705c739550a90d37b876cbf4ff",
       "changes": "Pianora stripped DCML Roman-numeral <Harmony> annotations, converted MSCX to MusicXML 4.0 with MuseScore Studio 4.7.8 and packaged as MXL.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "DCML",
       "sourceUrls": [
         "https://github.com/DCMLab/bach_en_fr_suites/blob/9cd6d362ed8246ed8edfc425944862ed88ddf1a5/MS3/BWV813_03_Sarabande.mscx",
@@ -1151,7 +1151,7 @@
       "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
       "sourceSha256": "af714852526bc12d068f121994b2ebf6a4f7ce905bd92952b8c771a459d4ca7a",
       "changes": "Pianora stripped DCML Roman-numeral <Harmony> annotations, converted MSCX to MusicXML 4.0 with MuseScore Studio 4.7.8 and packaged as MXL.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "DCML",
       "sourceUrls": [
         "https://github.com/DCMLab/bach_en_fr_suites/blob/9cd6d362ed8246ed8edfc425944862ed88ddf1a5/MS3/BWV813_04_Air.mscx",
@@ -1178,7 +1178,7 @@
       "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
       "sourceSha256": "e9432c53614f8be486fbf607c7351d8ffec9228434bc07395cc053cebd0dcca5",
       "changes": "Pianora stripped DCML Roman-numeral <Harmony> annotations, converted MSCX to MusicXML 4.0 with MuseScore Studio 4.7.8 and packaged as MXL.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "DCML",
       "sourceUrls": [
         "https://github.com/DCMLab/bach_en_fr_suites/blob/9cd6d362ed8246ed8edfc425944862ed88ddf1a5/MS3/BWV813_05_Menuett.mscx",
@@ -1205,7 +1205,7 @@
       "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
       "sourceSha256": "bfdea197d89466bbc7015acf219dc79209d4105576331ba1fdd51962e2f8571f",
       "changes": "Pianora stripped DCML Roman-numeral <Harmony> annotations, converted MSCX to MusicXML 4.0 with MuseScore Studio 4.7.8 and packaged as MXL.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "DCML",
       "sourceUrls": [
         "https://github.com/DCMLab/bach_en_fr_suites/blob/9cd6d362ed8246ed8edfc425944862ed88ddf1a5/MS3/BWV813_06_Gigue.mscx",
@@ -1232,7 +1232,7 @@
       "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
       "sourceSha256": "f8929285edad3b050f4e6812c54f538560d950d2649b5509dad10cf01c522b4a",
       "changes": "Pianora stripped DCML Roman-numeral <Harmony> annotations, converted MSCX to MusicXML 4.0 with MuseScore Studio 4.7.8 and packaged as MXL.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "DCML",
       "sourceUrls": [
         "https://github.com/DCMLab/bach_en_fr_suites/blob/9cd6d362ed8246ed8edfc425944862ed88ddf1a5/MS3/BWV814_01_Allemande.mscx",
@@ -1259,7 +1259,7 @@
       "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
       "sourceSha256": "74d13365febedc48ce69263b68bdac8a09924a176ea65fa92ff421715bd11ac6",
       "changes": "Pianora stripped DCML Roman-numeral <Harmony> annotations, converted MSCX to MusicXML 4.0 with MuseScore Studio 4.7.8 and packaged as MXL.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "DCML",
       "sourceUrls": [
         "https://github.com/DCMLab/bach_en_fr_suites/blob/9cd6d362ed8246ed8edfc425944862ed88ddf1a5/MS3/BWV814_02_Courante.mscx",
@@ -1286,7 +1286,7 @@
       "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
       "sourceSha256": "f3d94771a5c83d2ba9d8e19b295e68b9438eb195700238fe22814dac544b6286",
       "changes": "Pianora stripped DCML Roman-numeral <Harmony> annotations, converted MSCX to MusicXML 4.0 with MuseScore Studio 4.7.8 and packaged as MXL.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "DCML",
       "sourceUrls": [
         "https://github.com/DCMLab/bach_en_fr_suites/blob/9cd6d362ed8246ed8edfc425944862ed88ddf1a5/MS3/BWV814_04_Gavotte.mscx",
@@ -1313,7 +1313,7 @@
       "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
       "sourceSha256": "8f10875446ca85c63c265e7aba41af50a3301029736f87854f13854e699b91d8",
       "changes": "Pianora stripped DCML Roman-numeral <Harmony> annotations, converted MSCX to MusicXML 4.0 with MuseScore Studio 4.7.8 and packaged as MXL.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "DCML",
       "sourceUrls": [
         "https://github.com/DCMLab/bach_en_fr_suites/blob/9cd6d362ed8246ed8edfc425944862ed88ddf1a5/MS3/BWV814_05_Menuett.mscx",
@@ -1340,7 +1340,7 @@
       "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
       "sourceSha256": "03b20be3467d5374b485b0b9244942a76109f06d709462fc78ad125896575001",
       "changes": "Pianora stripped DCML Roman-numeral <Harmony> annotations, converted MSCX to MusicXML 4.0 with MuseScore Studio 4.7.8 and packaged as MXL.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "DCML",
       "sourceUrls": [
         "https://github.com/DCMLab/bach_en_fr_suites/blob/9cd6d362ed8246ed8edfc425944862ed88ddf1a5/MS3/BWV814_06_Trio.mscx",
@@ -1367,7 +1367,7 @@
       "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
       "sourceSha256": "bf38ba8f0eb00061a311796a6ca3a37c1e29c64feb445d4a7fc508d64ef513e6",
       "changes": "Pianora stripped DCML Roman-numeral <Harmony> annotations, converted MSCX to MusicXML 4.0 with MuseScore Studio 4.7.8 and packaged as MXL.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "DCML",
       "sourceUrls": [
         "https://github.com/DCMLab/bach_en_fr_suites/blob/9cd6d362ed8246ed8edfc425944862ed88ddf1a5/MS3/BWV814_07_Gigue.mscx",
@@ -1394,7 +1394,7 @@
       "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
       "sourceSha256": "bf46fd2ba3f7051a12973b44e364278e95d1d8c8e0f09ecc8f6a169dd8251e8b",
       "changes": "Pianora stripped DCML Roman-numeral <Harmony> annotations, converted MSCX to MusicXML 4.0 with MuseScore Studio 4.7.8 and packaged as MXL.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "DCML",
       "sourceUrls": [
         "https://github.com/DCMLab/bach_en_fr_suites/blob/9cd6d362ed8246ed8edfc425944862ed88ddf1a5/MS3/BWV815_01_Allemande.mscx",
@@ -1421,7 +1421,7 @@
       "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
       "sourceSha256": "6934a7a234a148278ac5967b57f26af70bf3ef9069855c894b5a4ef9b2d29955",
       "changes": "Pianora stripped DCML Roman-numeral <Harmony> annotations, converted MSCX to MusicXML 4.0 with MuseScore Studio 4.7.8 and packaged as MXL.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "DCML",
       "sourceUrls": [
         "https://github.com/DCMLab/bach_en_fr_suites/blob/9cd6d362ed8246ed8edfc425944862ed88ddf1a5/MS3/BWV815_02_Courante.mscx",
@@ -1448,7 +1448,7 @@
       "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
       "sourceSha256": "01fa6d672c7201c4e28a963d70e7558d2a53a5b3309dc7510c8e83135157b643",
       "changes": "Pianora stripped DCML Roman-numeral <Harmony> annotations, converted MSCX to MusicXML 4.0 with MuseScore Studio 4.7.8 and packaged as MXL.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "DCML",
       "sourceUrls": [
         "https://github.com/DCMLab/bach_en_fr_suites/blob/9cd6d362ed8246ed8edfc425944862ed88ddf1a5/MS3/BWV815_03_Sarabande.mscx",
@@ -1475,7 +1475,7 @@
       "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
       "sourceSha256": "51e5380ad7ff5b6444e8849054cf9b2fc6d92eab0805d76fc5e17f660ef02be5",
       "changes": "Pianora stripped DCML Roman-numeral <Harmony> annotations, converted MSCX to MusicXML 4.0 with MuseScore Studio 4.7.8 and packaged as MXL.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "DCML",
       "sourceUrls": [
         "https://github.com/DCMLab/bach_en_fr_suites/blob/9cd6d362ed8246ed8edfc425944862ed88ddf1a5/MS3/BWV815_04_Gavotte.mscx",
@@ -1502,7 +1502,7 @@
       "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
       "sourceSha256": "2f8fa7302ffd24e90a26fcfc24ba3784139ef8bea48b79455d88399a585e0c60",
       "changes": "Pianora stripped DCML Roman-numeral <Harmony> annotations, converted MSCX to MusicXML 4.0 with MuseScore Studio 4.7.8 and packaged as MXL.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "DCML",
       "sourceUrls": [
         "https://github.com/DCMLab/bach_en_fr_suites/blob/9cd6d362ed8246ed8edfc425944862ed88ddf1a5/MS3/BWV815_05_Air.mscx",
@@ -1529,7 +1529,7 @@
       "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
       "sourceSha256": "b93a3dca686349a2a1976073c099ff14b2136151658645c6fb6d0e6df1312abd",
       "changes": "Pianora stripped DCML Roman-numeral <Harmony> annotations, converted MSCX to MusicXML 4.0 with MuseScore Studio 4.7.8 and packaged as MXL.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "DCML",
       "sourceUrls": [
         "https://github.com/DCMLab/bach_en_fr_suites/blob/9cd6d362ed8246ed8edfc425944862ed88ddf1a5/MS3/BWV815_06_Menuett.mscx",
@@ -1556,7 +1556,7 @@
       "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
       "sourceSha256": "16ff83a3406d58c6ea1ae455704d28a07281cdbb32bcb9f022a6f938fc5baf48",
       "changes": "Pianora stripped DCML Roman-numeral <Harmony> annotations, converted MSCX to MusicXML 4.0 with MuseScore Studio 4.7.8 and packaged as MXL.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "DCML",
       "sourceUrls": [
         "https://github.com/DCMLab/bach_en_fr_suites/blob/9cd6d362ed8246ed8edfc425944862ed88ddf1a5/MS3/BWV815_07_Gigue.mscx",
@@ -1583,7 +1583,7 @@
       "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
       "sourceSha256": "1d8ea14aec0ab1d3f271b744b6729f92cadca522cb928155075f4dfcfcad43c0",
       "changes": "Pianora stripped DCML Roman-numeral <Harmony> annotations, converted MSCX to MusicXML 4.0 with MuseScore Studio 4.7.8 and packaged as MXL.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "DCML",
       "sourceUrls": [
         "https://github.com/DCMLab/bach_en_fr_suites/blob/9cd6d362ed8246ed8edfc425944862ed88ddf1a5/MS3/BWV816_02_Courante.mscx",
@@ -1610,7 +1610,7 @@
       "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
       "sourceSha256": "7a4e521ffd07f067548b67b46cc3ed9bff4156e29b1cf0d01fcdfe279c533113",
       "changes": "Pianora stripped DCML Roman-numeral <Harmony> annotations, converted MSCX to MusicXML 4.0 with MuseScore Studio 4.7.8 and packaged as MXL.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "DCML",
       "sourceUrls": [
         "https://github.com/DCMLab/bach_en_fr_suites/blob/9cd6d362ed8246ed8edfc425944862ed88ddf1a5/MS3/BWV816_03_Sarabande.mscx",
@@ -1637,7 +1637,7 @@
       "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
       "sourceSha256": "585b651d59338ac08cd69d4cd239fbc0cfdc3252a33debde4084f8fca7edd7ba",
       "changes": "Pianora stripped DCML Roman-numeral <Harmony> annotations, converted MSCX to MusicXML 4.0 with MuseScore Studio 4.7.8 and packaged as MXL.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "DCML",
       "sourceUrls": [
         "https://github.com/DCMLab/bach_en_fr_suites/blob/9cd6d362ed8246ed8edfc425944862ed88ddf1a5/MS3/BWV816_04_Gavotte.mscx",
@@ -1664,7 +1664,7 @@
       "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
       "sourceSha256": "56bf9de86b22643d7429a10b367f52102a8e876a2b65c1c122643d17499129b3",
       "changes": "Pianora stripped DCML Roman-numeral <Harmony> annotations, converted MSCX to MusicXML 4.0 with MuseScore Studio 4.7.8 and packaged as MXL.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "DCML",
       "sourceUrls": [
         "https://github.com/DCMLab/bach_en_fr_suites/blob/9cd6d362ed8246ed8edfc425944862ed88ddf1a5/MS3/BWV816_05_Bourree.mscx",
@@ -1691,7 +1691,7 @@
       "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
       "sourceSha256": "db9b4f1050cc3ba6f2413b51f247b2324cd3c07a18aa15d01f0095fd56c97672",
       "changes": "Pianora stripped DCML Roman-numeral <Harmony> annotations, converted MSCX to MusicXML 4.0 with MuseScore Studio 4.7.8 and packaged as MXL.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "DCML",
       "sourceUrls": [
         "https://github.com/DCMLab/bach_en_fr_suites/blob/9cd6d362ed8246ed8edfc425944862ed88ddf1a5/MS3/BWV816_06_Loure.mscx",
@@ -1718,7 +1718,7 @@
       "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
       "sourceSha256": "e5aec980f5f0560477ff712187da6c14b3a795880a7d04e96f94e2409e5ab4a2",
       "changes": "Pianora stripped DCML Roman-numeral <Harmony> annotations, converted MSCX to MusicXML 4.0 with MuseScore Studio 4.7.8 and packaged as MXL.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "DCML",
       "sourceUrls": [
         "https://github.com/DCMLab/bach_en_fr_suites/blob/9cd6d362ed8246ed8edfc425944862ed88ddf1a5/MS3/BWV816_07_Gigue.mscx",
@@ -1745,7 +1745,7 @@
       "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
       "sourceSha256": "6eae8cedf4c95a29a8effd94fe607fffb11b53cc72b559b8aa571bcefd9aabeb",
       "changes": "Pianora stripped DCML Roman-numeral <Harmony> annotations, converted MSCX to MusicXML 4.0 with MuseScore Studio 4.7.8 and packaged as MXL.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "DCML",
       "sourceUrls": [
         "https://github.com/DCMLab/bach_en_fr_suites/blob/9cd6d362ed8246ed8edfc425944862ed88ddf1a5/MS3/BWV817_01_Allemande.mscx",
@@ -1772,7 +1772,7 @@
       "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
       "sourceSha256": "de83bb80972c8a32e794fe7cd503e459ffaae89f6565fcdfc8a1d98f3a950cac",
       "changes": "Pianora stripped DCML Roman-numeral <Harmony> annotations, converted MSCX to MusicXML 4.0 with MuseScore Studio 4.7.8 and packaged as MXL.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "DCML",
       "sourceUrls": [
         "https://github.com/DCMLab/bach_en_fr_suites/blob/9cd6d362ed8246ed8edfc425944862ed88ddf1a5/MS3/BWV817_02_Courante.mscx",
@@ -1799,7 +1799,7 @@
       "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
       "sourceSha256": "ffe2c04902f41152bbf31775a7bcf95b365f7ac88db651a2fec5a8ffed787c60",
       "changes": "Pianora stripped DCML Roman-numeral <Harmony> annotations, converted MSCX to MusicXML 4.0 with MuseScore Studio 4.7.8 and packaged as MXL.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "DCML",
       "sourceUrls": [
         "https://github.com/DCMLab/bach_en_fr_suites/blob/9cd6d362ed8246ed8edfc425944862ed88ddf1a5/MS3/BWV817_03_Sarabande.mscx",
@@ -1826,7 +1826,7 @@
       "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
       "sourceSha256": "af15f31f30dba97c3e27ab59c185c67ad537ca7056d77b0f0fe3f19eb8948217",
       "changes": "Pianora stripped DCML Roman-numeral <Harmony> annotations, converted MSCX to MusicXML 4.0 with MuseScore Studio 4.7.8 and packaged as MXL.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "DCML",
       "sourceUrls": [
         "https://github.com/DCMLab/bach_en_fr_suites/blob/9cd6d362ed8246ed8edfc425944862ed88ddf1a5/MS3/BWV817_05_Polonaise.mscx",
@@ -1853,7 +1853,7 @@
       "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
       "sourceSha256": "d3c297b5501e303cb8707fed260b55efc705318d057738e781e37455d3926526",
       "changes": "Pianora stripped DCML Roman-numeral <Harmony> annotations, converted MSCX to MusicXML 4.0 with MuseScore Studio 4.7.8 and packaged as MXL.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "DCML",
       "sourceUrls": [
         "https://github.com/DCMLab/bach_en_fr_suites/blob/9cd6d362ed8246ed8edfc425944862ed88ddf1a5/MS3/BWV817_06_Bourree.mscx",
@@ -1880,7 +1880,7 @@
       "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
       "sourceSha256": "35fa3244f16e4007eeea5a43b2261c6ffc2a37cf2cd97bc11429479ab8ba88c5",
       "changes": "Pianora stripped DCML Roman-numeral <Harmony> annotations, converted MSCX to MusicXML 4.0 with MuseScore Studio 4.7.8 and packaged as MXL.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "DCML",
       "sourceUrls": [
         "https://github.com/DCMLab/bach_en_fr_suites/blob/9cd6d362ed8246ed8edfc425944862ed88ddf1a5/MS3/BWV817_08_Menuett.mscx",
@@ -1907,7 +1907,7 @@
       "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
       "sourceSha256": "ae0e3975e9cdd60bd6e76e1f99b60260204deaa39555b6770f7dc2df50cc9cbb",
       "changes": "Pianora stripped DCML Roman-numeral <Harmony> annotations, converted MSCX to MusicXML 4.0 with MuseScore Studio 4.7.8 and packaged as MXL.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "DCML",
       "sourceUrls": [
         "https://github.com/DCMLab/bach_en_fr_suites/blob/9cd6d362ed8246ed8edfc425944862ed88ddf1a5/MS3/BWV817_07_Gigue.mscx",

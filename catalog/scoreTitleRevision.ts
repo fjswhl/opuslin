@@ -3,7 +3,7 @@ import { chineseComposerNames } from './composers';
 
 // Bump when an existing published score file hash is replaced so edge and
 // browser metadata caches pick up the updated file URL immediately.
-export const CATALOG_METADATA_VERSION = 2;
+export const CATALOG_METADATA_VERSION = 3;
 
 // Title and composer corrections invalidate both browser and edge search results,
 // including cached empty lists. Keep score-file URLs stable for offline readers.

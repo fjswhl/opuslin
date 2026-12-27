@@ -17,7 +17,7 @@
       "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
       "sourceSha256": "a58f3c455f9171d07aabeab0475c6bfa15ae74e677a9025acf4e5e5a46a9690b",
       "changes": "Pianora exported MusicXML 4.0 via MuseScore Studio 4.7.8 and packaged the score as deterministic MXL. Notes, rhythms, dynamics, slurs and tremolos were preserved.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "DCML",
       "sourceUrls": [
         "https://github.com/DCMLab/ravel_piano/blob/5a97ccee5383a87dc38688733a59dba499ef44d9/MS3/Ravel_-_Miroirs_I._Noctuelles.mscx",
@@ -45,7 +45,7 @@
       "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
       "sourceSha256": "63c309e51bdc1b642d76529895334f59dc4b947e7c79f0beb820d0a81d3f0c9f",
       "changes": "Pianora exported MusicXML 4.0 via MuseScore Studio 4.7.8 and packaged the score as deterministic MXL. Notes, rhythms, dynamics, slurs and tremolos were preserved.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "DCML",
       "sourceUrls": [
         "https://github.com/DCMLab/ravel_piano/blob/5a97ccee5383a87dc38688733a59dba499ef44d9/MS3/Ravel_-_Miroirs_II._Oiseaux_tristes.mscx",
@@ -73,7 +73,7 @@
       "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
       "sourceSha256": "fb8e5604e0324c90411b38dbcdb113775507f570f2805cc9e0f3cb65f44dd97e",
       "changes": "Pianora stripped DCML analytical Harmony tags before exporting MusicXML 4.0 via MuseScore Studio 4.7.8 and packaged the score as deterministic MXL. Notes, rhythms, dynamics, slurs and tremolos were preserved.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "DCML",
       "sourceUrls": [
         "https://github.com/DCMLab/ravel_piano/blob/5a97ccee5383a87dc38688733a59dba499ef44d9/MS3/Ravel_-_Miroirs_III._Une_Barque_sur_l'ocean.mscx",
@@ -101,7 +101,7 @@
       "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
       "sourceSha256": "1212e358a719cd90e2692153a4c98228ce8aa5193133bc2d1556bf57a5df3157",
       "changes": "Pianora stripped DCML analytical Harmony tags before exporting MusicXML 4.0 via MuseScore Studio 4.7.8 and packaged the score as deterministic MXL. Notes, rhythms, dynamics, slurs and tremolos were preserved.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "DCML",
       "sourceUrls": [
         "https://github.com/DCMLab/ravel_piano/blob/5a97ccee5383a87dc38688733a59dba499ef44d9/MS3/Ravel_-_Miroirs_IV._Alborada_del_gracioso.mscx",
@@ -129,7 +129,7 @@
       "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
       "sourceSha256": "34f4ff6298c9e7b70985f86cfe864a91b53848a15b92b367ae4c37ae048466f7",
       "changes": "Pianora stripped DCML analytical Harmony tags before exporting MusicXML 4.0 via MuseScore Studio 4.7.8 and packaged the score as deterministic MXL. Notes, rhythms, ornaments, slurs and dynamics were preserved.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "DCML",
       "sourceUrls": [
         "https://github.com/DCMLab/kozeluh_sonatas/blob/23c1983a48809647af1a08d54b1fade39ec93995/MS3/09op08no1a.mscx",
@@ -157,7 +157,7 @@
       "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
       "sourceSha256": "31db6607b22d2308afe151c557e2fcb0c6e6d9ac3feab62eb1bc3d09a11b6697",
       "changes": "Pianora stripped DCML analytical Harmony tags before exporting MusicXML 4.0 via MuseScore Studio 4.7.8 and packaged the score as deterministic MXL. Notes, rhythms, ornaments, slurs and dynamics were preserved.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "DCML",
       "sourceUrls": [
         "https://github.com/DCMLab/kozeluh_sonatas/blob/23c1983a48809647af1a08d54b1fade39ec93995/MS3/09op08no1b.mscx",
@@ -185,7 +185,7 @@
       "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
       "sourceSha256": "2f564ea4d023cb67db5ab61f5b52368c0607482bfe3ee6e95d25b6517e99e956",
       "changes": "Pianora stripped DCML analytical Harmony tags before exporting MusicXML 4.0 via MuseScore Studio 4.7.8 and packaged the score as deterministic MXL. Notes, rhythms, ornaments, slurs and dynamics were preserved.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "DCML",
       "sourceUrls": [
         "https://github.com/DCMLab/kozeluh_sonatas/blob/23c1983a48809647af1a08d54b1fade39ec93995/MS3/10op08no2a.mscx",
@@ -213,7 +213,7 @@
       "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
       "sourceSha256": "9239e243fd84ef0e53873b84e28fbd29866b45f77596c2af9ac1e521fc248e0c",
       "changes": "Pianora stripped DCML analytical Harmony tags before exporting MusicXML 4.0 via MuseScore Studio 4.7.8 and packaged the score as deterministic MXL. Notes, rhythms, ornaments, slurs and dynamics were preserved.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "DCML",
       "sourceUrls": [
         "https://github.com/DCMLab/kozeluh_sonatas/blob/23c1983a48809647af1a08d54b1fade39ec93995/MS3/10op08no2b.mscx",
@@ -241,7 +241,7 @@
       "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
       "sourceSha256": "2b29ed71893d422004c38fa674427c464afa999899f62755e30d636ed27566c9",
       "changes": "Pianora stripped DCML analytical Harmony tags before exporting MusicXML 4.0 via MuseScore Studio 4.7.8 and packaged the score as deterministic MXL. Notes, rhythms, ornaments, slurs and dynamics were preserved.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "DCML",
       "sourceUrls": [
         "https://github.com/DCMLab/kozeluh_sonatas/blob/23c1983a48809647af1a08d54b1fade39ec93995/MS3/10op08no2c.mscx",
@@ -269,7 +269,7 @@
       "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
       "sourceSha256": "33cf0b7b911589c20d697edb059baef3174f48d217b57107ae518d8b71ca3b90",
       "changes": "Pianora stripped DCML analytical Harmony tags before exporting MusicXML 4.0 via MuseScore Studio 4.7.8 and packaged the score as deterministic MXL. Notes, rhythms, ornaments, slurs and dynamics were preserved.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "DCML",
       "sourceUrls": [
         "https://github.com/DCMLab/kozeluh_sonatas/blob/23c1983a48809647af1a08d54b1fade39ec93995/MS3/11op10no1a.mscx",
@@ -297,7 +297,7 @@
       "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
       "sourceSha256": "d0d0211e0421324698b0472b171419761b8b7d95c78c004cc071a39f1d313d72",
       "changes": "Pianora stripped DCML analytical Harmony tags before exporting MusicXML 4.0 via MuseScore Studio 4.7.8 and packaged the score as deterministic MXL. Notes, rhythms, ornaments, slurs and dynamics were preserved.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "DCML",
       "sourceUrls": [
         "https://github.com/DCMLab/kozeluh_sonatas/blob/23c1983a48809647af1a08d54b1fade39ec93995/MS3/14op13no2a.mscx",
@@ -325,7 +325,7 @@
       "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
       "sourceSha256": "d3be49ccb5053ed474c7993cef6ba0be22b60bba43553ad0f13074ba59a028fe",
       "changes": "Pianora stripped DCML analytical Harmony tags before exporting MusicXML 4.0 via MuseScore Studio 4.7.8 and packaged the score as deterministic MXL. Notes, rhythms, ornaments, slurs and dynamics were preserved.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "DCML",
       "sourceUrls": [
         "https://github.com/DCMLab/kozeluh_sonatas/blob/23c1983a48809647af1a08d54b1fade39ec93995/MS3/14op13no2b.mscx",
@@ -353,7 +353,7 @@
       "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
       "sourceSha256": "c8bc5c86c76567b2de7fbd3d5d05c2c2a83fdec92fb82dca7a61bbe7d805d316",
       "changes": "Pianora stripped DCML analytical Harmony tags before exporting MusicXML 4.0 via MuseScore Studio 4.7.8 and packaged the score as deterministic MXL. Notes, rhythms, ornaments, slurs and dynamics were preserved.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "DCML",
       "sourceUrls": [
         "https://github.com/DCMLab/kozeluh_sonatas/blob/23c1983a48809647af1a08d54b1fade39ec93995/MS3/14op13no2c.mscx",
@@ -381,7 +381,7 @@
       "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
       "sourceSha256": "e225d6b4e2891ac59406c25a051de2ef4931f2eb7999da0b81bb2f66cc453d1e",
       "changes": "Pianora stripped DCML analytical Harmony tags before exporting MusicXML 4.0 via MuseScore Studio 4.7.8 and packaged the score as deterministic MXL. Notes, rhythms, ornaments, slurs and dynamics were preserved.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "DCML",
       "sourceUrls": [
         "https://github.com/DCMLab/kozeluh_sonatas/blob/23c1983a48809647af1a08d54b1fade39ec93995/MS3/15op13no3a.mscx",
@@ -409,7 +409,7 @@
       "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
       "sourceSha256": "a0cf1f350b2034c135ec7275b0ec316ea9a83eb3d22935fe88264bc90fc757df",
       "changes": "Pianora stripped DCML analytical Harmony tags before exporting MusicXML 4.0 via MuseScore Studio 4.7.8 and packaged the score as deterministic MXL. Notes, rhythms, ornaments, slurs and dynamics were preserved.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "DCML",
       "sourceUrls": [
         "https://github.com/DCMLab/kozeluh_sonatas/blob/23c1983a48809647af1a08d54b1fade39ec93995/MS3/15op13no3b.mscx",
@@ -437,7 +437,7 @@
       "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
       "sourceSha256": "95a292e0fb855580a58168e2f559e67bc230eecf4860431a287456d10249103b",
       "changes": "Pianora stripped DCML analytical Harmony tags before exporting MusicXML 4.0 via MuseScore Studio 4.7.8 and packaged the score as deterministic MXL. Notes, rhythms, ornaments, slurs and dynamics were preserved.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "DCML",
       "sourceUrls": [
         "https://github.com/DCMLab/kozeluh_sonatas/blob/23c1983a48809647af1a08d54b1fade39ec93995/MS3/15op13no3c.mscx",
@@ -465,7 +465,7 @@
       "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
       "sourceSha256": "5c110255c8ec1035c3cb673abea47b4a6a7ddd435322255093969b8350de2560",
       "changes": "Pianora stripped DCML analytical Harmony tags before exporting MusicXML 4.0 via MuseScore Studio 4.7.8 and packaged the score as deterministic MXL. Notes, rhythms, ornaments, slurs and dynamics were preserved.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "DCML",
       "sourceUrls": [
         "https://github.com/DCMLab/kozeluh_sonatas/blob/23c1983a48809647af1a08d54b1fade39ec93995/MS3/16op15no1a.mscx",
@@ -493,7 +493,7 @@
       "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
       "sourceSha256": "8e0e1eb5f7cdc7c0591607f0bec0733f233b7a0b2476e5ae07eeb373069a560b",
       "changes": "Pianora stripped DCML analytical Harmony tags before exporting MusicXML 4.0 via MuseScore Studio 4.7.8 and packaged the score as deterministic MXL. Notes, rhythms, ornaments, slurs and dynamics were preserved.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "DCML",
       "sourceUrls": [
         "https://github.com/DCMLab/kozeluh_sonatas/blob/23c1983a48809647af1a08d54b1fade39ec93995/MS3/16op15no1b.mscx",
@@ -521,7 +521,7 @@
       "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
       "sourceSha256": "8c762f2fd9a2ad15f072e1722e1149b842eb1c78cd4dffc1dd8a8cc7488bb5ff",
       "changes": "Pianora stripped DCML analytical Harmony tags before exporting MusicXML 4.0 via MuseScore Studio 4.7.8 and packaged the score as deterministic MXL. Notes, rhythms, ornaments, slurs and dynamics were preserved.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "DCML",
       "sourceUrls": [
         "https://github.com/DCMLab/kozeluh_sonatas/blob/23c1983a48809647af1a08d54b1fade39ec93995/MS3/16op15no1c.mscx",
@@ -549,7 +549,7 @@
       "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
       "sourceSha256": "0c30ce7b87e7f6bdf08adac9049d003ceaa3f2b18d12d060b4cae8dcb7eeddf9",
       "changes": "Pianora stripped DCML analytical Harmony tags before exporting MusicXML 4.0 via MuseScore Studio 4.7.8 and packaged the score as deterministic MXL. Notes, rhythms, ornaments, slurs and dynamics were preserved.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "DCML",
       "sourceUrls": [
         "https://github.com/DCMLab/kozeluh_sonatas/blob/23c1983a48809647af1a08d54b1fade39ec93995/MS3/17op15no2a.mscx",
@@ -577,7 +577,7 @@
       "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
       "sourceSha256": "3203a03aea4f1c1a07bd320405f51f4054622259ad619fbc20707cb132f19ebb",
       "changes": "Pianora stripped DCML analytical Harmony tags before exporting MusicXML 4.0 via MuseScore Studio 4.7.8 and packaged the score as deterministic MXL. Notes, rhythms, ornaments, slurs and dynamics were preserved.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "DCML",
       "sourceUrls": [
         "https://github.com/DCMLab/kozeluh_sonatas/blob/23c1983a48809647af1a08d54b1fade39ec93995/MS3/17op15no2b.mscx",
@@ -605,7 +605,7 @@
       "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
       "sourceSha256": "41e42489ea6d6f1434b633e30abb093426c0a17676ff7c96d3c989d5dd06d057",
       "changes": "Pianora stripped DCML analytical Harmony tags before exporting MusicXML 4.0 via MuseScore Studio 4.7.8 and packaged the score as deterministic MXL. Notes, rhythms, ornaments, slurs and dynamics were preserved.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "DCML",
       "sourceUrls": [
         "https://github.com/DCMLab/kozeluh_sonatas/blob/23c1983a48809647af1a08d54b1fade39ec93995/MS3/17op15no2c.mscx",
@@ -633,7 +633,7 @@
       "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
       "sourceSha256": "aaa250388bb9f857b25b63a332a7405b52234466e5f6a39b499b5c205d10787e",
       "changes": "Pianora stripped DCML analytical Harmony tags before exporting MusicXML 4.0 via MuseScore Studio 4.7.8 and packaged the score as deterministic MXL. Notes, rhythms, ornaments, slurs and dynamics were preserved.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "DCML",
       "sourceUrls": [
         "https://github.com/DCMLab/kozeluh_sonatas/blob/23c1983a48809647af1a08d54b1fade39ec93995/MS3/19op17no1a.mscx",
@@ -661,7 +661,7 @@
       "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
       "sourceSha256": "520c7c0463fd6f7f7db2a12e2c7ab4fd3476dc4c692b8a98897065a3688e96d7",
       "changes": "Pianora stripped DCML analytical Harmony tags before exporting MusicXML 4.0 via MuseScore Studio 4.7.8 and packaged the score as deterministic MXL. Notes, rhythms, ornaments, slurs and dynamics were preserved.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "DCML",
       "sourceUrls": [
         "https://github.com/DCMLab/kozeluh_sonatas/blob/23c1983a48809647af1a08d54b1fade39ec93995/MS3/19op17no1b.mscx",
@@ -689,7 +689,7 @@
       "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
       "sourceSha256": "242051a10832b3c52b0dec399257d16e4ecd0a57ea48671674a780f627b457c6",
       "changes": "Pianora stripped DCML analytical Harmony tags before exporting MusicXML 4.0 via MuseScore Studio 4.7.8 and packaged the score as deterministic MXL. Notes, rhythms, ornaments, slurs and dynamics were preserved.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "DCML",
       "sourceUrls": [
         "https://github.com/DCMLab/kozeluh_sonatas/blob/23c1983a48809647af1a08d54b1fade39ec93995/MS3/19op17no1c.mscx",
@@ -717,7 +717,7 @@
       "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
       "sourceSha256": "deb99957f48a83481028ef9db7ca55e8a50dd482cc111f8ef8291e90d91f56d1",
       "changes": "Pianora stripped DCML analytical Harmony tags before exporting MusicXML 4.0 via MuseScore Studio 4.7.8 and packaged the score as deterministic MXL. Notes, rhythms, ornaments, slurs and dynamics were preserved.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "DCML",
       "sourceUrls": [
         "https://github.com/DCMLab/kozeluh_sonatas/blob/23c1983a48809647af1a08d54b1fade39ec93995/MS3/20op17no2a.mscx",
@@ -745,7 +745,7 @@
       "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
       "sourceSha256": "f9a6221a929579464f7d6f82e57a68bc1582916fd6b5aa4bf411ec5362764bff",
       "changes": "Pianora stripped DCML analytical Harmony tags before exporting MusicXML 4.0 via MuseScore Studio 4.7.8 and packaged the score as deterministic MXL. Notes, rhythms, ornaments, slurs and dynamics were preserved.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "DCML",
       "sourceUrls": [
         "https://github.com/DCMLab/kozeluh_sonatas/blob/23c1983a48809647af1a08d54b1fade39ec93995/MS3/20op17no2b.mscx",
@@ -773,7 +773,7 @@
       "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
       "sourceSha256": "b49a15ce6c56c8266d0149cc3d1111f0837eb51577566255d34b9012140b5e88",
       "changes": "Pianora stripped DCML analytical Harmony tags before exporting MusicXML 4.0 via MuseScore Studio 4.7.8 and packaged the score as deterministic MXL. Notes, rhythms, ornaments, slurs and dynamics were preserved.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "DCML",
       "sourceUrls": [
         "https://github.com/DCMLab/kozeluh_sonatas/blob/23c1983a48809647af1a08d54b1fade39ec93995/MS3/20op17no2c.mscx",
@@ -801,7 +801,7 @@
       "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
       "sourceSha256": "348a66c6c6806086305fdd985e452dbd9f39e0dcbfe05390650c90b3430cc85b",
       "changes": "Pianora stripped DCML analytical Harmony tags before exporting MusicXML 4.0 via MuseScore Studio 4.7.8 and packaged the score as deterministic MXL. Notes, rhythms, ornaments, slurs and dynamics were preserved.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "DCML",
       "sourceUrls": [
         "https://github.com/DCMLab/kozeluh_sonatas/blob/23c1983a48809647af1a08d54b1fade39ec93995/MS3/21op17no3a.mscx",
@@ -829,7 +829,7 @@
       "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
       "sourceSha256": "5eeeb49bfedc2401129ae8b5c844ea237e5ed2f2cb356979a2aa8e114e9a1c6f",
       "changes": "Pianora stripped DCML analytical Harmony tags before exporting MusicXML 4.0 via MuseScore Studio 4.7.8 and packaged the score as deterministic MXL. Notes, rhythms, ornaments, slurs and dynamics were preserved.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "DCML",
       "sourceUrls": [
         "https://github.com/DCMLab/kozeluh_sonatas/blob/23c1983a48809647af1a08d54b1fade39ec93995/MS3/21op17no3b.mscx",
@@ -857,7 +857,7 @@
       "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
       "sourceSha256": "2e94fc98f3a66e7c5c8a19cde52f10d5dc3ddef32dda126fd26ab7e0a91f82c1",
       "changes": "Pianora stripped DCML analytical Harmony tags before exporting MusicXML 4.0 via MuseScore Studio 4.7.8 and packaged the score as deterministic MXL. Notes, rhythms, ornaments, slurs and dynamics were preserved.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "DCML",
       "sourceUrls": [
         "https://github.com/DCMLab/kozeluh_sonatas/blob/23c1983a48809647af1a08d54b1fade39ec93995/MS3/22op20no1a.mscx",
@@ -885,7 +885,7 @@
       "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
       "sourceSha256": "3bbcabd15a1f150f767e820a31819fe29bc37660c38d3096c4d6ad867da29bbe",
       "changes": "Pianora stripped DCML analytical Harmony tags before exporting MusicXML 4.0 via MuseScore Studio 4.7.8 and packaged the score as deterministic MXL. Notes, rhythms, ornaments, slurs and dynamics were preserved.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "DCML",
       "sourceUrls": [
         "https://github.com/DCMLab/kozeluh_sonatas/blob/23c1983a48809647af1a08d54b1fade39ec93995/MS3/22op20no1b.mscx",
@@ -913,7 +913,7 @@
       "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
       "sourceSha256": "96570ada02c2c0628f87a2692972febe12325e2e03e2105af4b1ec6b5cd92435",
       "changes": "Pianora stripped DCML analytical Harmony tags before exporting MusicXML 4.0 via MuseScore Studio 4.7.8 and packaged the score as deterministic MXL. Notes, rhythms, ornaments, slurs and dynamics were preserved.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "DCML",
       "sourceUrls": [
         "https://github.com/DCMLab/kozeluh_sonatas/blob/23c1983a48809647af1a08d54b1fade39ec93995/MS3/22op20no1c.mscx",
@@ -941,7 +941,7 @@
       "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
       "sourceSha256": "7929de6f2d00bd83d48ae16328bd2490c14bfcd8d485422b26dad60ce131567d",
       "changes": "Pianora stripped DCML analytical Harmony tags before exporting MusicXML 4.0 via MuseScore Studio 4.7.8 and packaged the score as deterministic MXL. Notes, rhythms, ornaments, slurs and dynamics were preserved.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "DCML",
       "sourceUrls": [
         "https://github.com/DCMLab/kozeluh_sonatas/blob/23c1983a48809647af1a08d54b1fade39ec93995/MS3/23op20no2a.mscx",
@@ -969,7 +969,7 @@
       "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
       "sourceSha256": "8fb4da3722ed95948a11e464646198602d011ddbfaa9f5d32f9d8ecf46ade5cb",
       "changes": "Pianora stripped DCML analytical Harmony tags before exporting MusicXML 4.0 via MuseScore Studio 4.7.8 and packaged the score as deterministic MXL. Notes, rhythms, ornaments, slurs and dynamics were preserved.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "DCML",
       "sourceUrls": [
         "https://github.com/DCMLab/kozeluh_sonatas/blob/23c1983a48809647af1a08d54b1fade39ec93995/MS3/23op20no2b.mscx",
@@ -997,7 +997,7 @@
       "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
       "sourceSha256": "75bb23a07e1a2ab392a08e2cf0ebece74fb6d35491f59ae75a1f0fb2e8020828",
       "changes": "Pianora stripped DCML analytical Harmony tags before exporting MusicXML 4.0 via MuseScore Studio 4.7.8 and packaged the score as deterministic MXL. Notes, rhythms, ornaments, slurs and dynamics were preserved.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "DCML",
       "sourceUrls": [
         "https://github.com/DCMLab/kozeluh_sonatas/blob/23c1983a48809647af1a08d54b1fade39ec93995/MS3/23op20no2c.mscx",
@@ -1025,7 +1025,7 @@
       "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
       "sourceSha256": "09f7ad26a3d9f036a934d41adeb24d403d1f4e399b85ce3758f2a6071b287044",
       "changes": "Pianora stripped DCML analytical Harmony tags before exporting MusicXML 4.0 via MuseScore Studio 4.7.8 and packaged the score as deterministic MXL. Notes, rhythms, ornaments, slurs and dynamics were preserved.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "DCML",
       "sourceUrls": [
         "https://github.com/DCMLab/kozeluh_sonatas/blob/23c1983a48809647af1a08d54b1fade39ec93995/MS3/24op20no3a.mscx",
@@ -1053,7 +1053,7 @@
       "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
       "sourceSha256": "8e9e223af4d84f7a1c7f0b83e7e81372eebfa7fbd56164538386dce2bdaf47bd",
       "changes": "Pianora stripped DCML analytical Harmony tags before exporting MusicXML 4.0 via MuseScore Studio 4.7.8 and packaged the score as deterministic MXL. Notes, rhythms, ornaments, slurs and dynamics were preserved.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "DCML",
       "sourceUrls": [
         "https://github.com/DCMLab/kozeluh_sonatas/blob/23c1983a48809647af1a08d54b1fade39ec93995/MS3/24op20no3b.mscx",
@@ -1081,7 +1081,7 @@
       "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
       "sourceSha256": "d753826370865936c02ca99b8dc8adbaab794dbb0e9f6423778039dd17a3266a",
       "changes": "Pianora stripped DCML analytical Harmony tags before exporting MusicXML 4.0 via MuseScore Studio 4.7.8 and packaged the score as deterministic MXL. Notes, rhythms, ornaments, slurs and dynamics were preserved.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "DCML",
       "sourceUrls": [
         "https://github.com/DCMLab/kozeluh_sonatas/blob/23c1983a48809647af1a08d54b1fade39ec93995/MS3/24op20no3c.mscx",
@@ -1109,7 +1109,7 @@
       "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
       "sourceSha256": "9c71225b909f978314ded69d1545a5cc764eb4c305f60a07357c9a5e3544a689",
       "changes": "Pianora stripped DCML analytical Harmony tags before exporting MusicXML 4.0 via MuseScore Studio 4.7.8 and packaged the score as deterministic MXL. Notes, rhythms, ornaments, slurs and dynamics were preserved.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "DCML",
       "sourceUrls": [
         "https://github.com/DCMLab/kozeluh_sonatas/blob/23c1983a48809647af1a08d54b1fade39ec93995/MS3/25op26no1a.mscx",
@@ -1136,7 +1136,7 @@
       "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
       "sourceSha256": "dd17dfa8d0b75846f2ff9b2bcc3b6b398a2003d18900d29b44b8f078dfcd7d1d",
       "changes": "Pianora stripped DCML analytical Harmony tags before exporting MusicXML 4.0 via MuseScore Studio 4.7.8 and packaged the score as deterministic MXL. Notes, rhythms, ornaments, slurs and dynamics were preserved.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "DCML",
       "sourceUrls": [
         "https://github.com/DCMLab/kozeluh_sonatas/blob/23c1983a48809647af1a08d54b1fade39ec93995/MS3/25op26no1b.mscx",
@@ -1163,7 +1163,7 @@
       "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
       "sourceSha256": "d36aac13a4195d3b6e4b700be77d7b321c47e7c4dc57648db91c8ebee9de5064",
       "changes": "Pianora stripped DCML analytical Harmony tags before exporting MusicXML 4.0 via MuseScore Studio 4.7.8 and packaged the score as deterministic MXL. Notes, rhythms, ornaments, slurs and dynamics were preserved.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "DCML",
       "sourceUrls": [
         "https://github.com/DCMLab/kozeluh_sonatas/blob/23c1983a48809647af1a08d54b1fade39ec93995/MS3/25op26no1c.mscx",
@@ -1190,7 +1190,7 @@
       "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
       "sourceSha256": "16ebd60f9ba0225afa8826a01de9f4fe8c771266bb9e2cc753af376df0e2c102",
       "changes": "Pianora stripped DCML analytical Harmony tags before exporting MusicXML 4.0 via MuseScore Studio 4.7.8 and packaged the score as deterministic MXL. Notes, rhythms, ornaments, slurs and dynamics were preserved.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "DCML",
       "sourceUrls": [
         "https://github.com/DCMLab/kozeluh_sonatas/blob/23c1983a48809647af1a08d54b1fade39ec93995/MS3/26op26no2a.mscx",
@@ -1217,7 +1217,7 @@
       "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
       "sourceSha256": "4ae0a1e8b9c9a04d7b6f436b0b29993403e860390cd12f6c4b1e1f011077d1fe",
       "changes": "Pianora stripped DCML analytical Harmony tags before exporting MusicXML 4.0 via MuseScore Studio 4.7.8 and packaged the score as deterministic MXL. Notes, rhythms, ornaments, slurs and dynamics were preserved.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "DCML",
       "sourceUrls": [
         "https://github.com/DCMLab/kozeluh_sonatas/blob/23c1983a48809647af1a08d54b1fade39ec93995/MS3/26op26no2b.mscx",
@@ -1244,7 +1244,7 @@
       "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
       "sourceSha256": "ebb528de77a5a766b7d47e966f2e9b71bd721ea99dd7c92184a56fa5dbb14fd6",
       "changes": "Pianora stripped DCML analytical Harmony tags before exporting MusicXML 4.0 via MuseScore Studio 4.7.8 and packaged the score as deterministic MXL. Notes, rhythms, ornaments, slurs and dynamics were preserved.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "DCML",
       "sourceUrls": [
         "https://github.com/DCMLab/kozeluh_sonatas/blob/23c1983a48809647af1a08d54b1fade39ec93995/MS3/27op26no3a.mscx",
@@ -1272,7 +1272,7 @@
       "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
       "sourceSha256": "1dc6f9d22a6df4ea2e67520d34116238e3e0fc860bdf89eb7b19d7cd0d040dad",
       "changes": "Pianora stripped DCML analytical Harmony tags before exporting MusicXML 4.0 via MuseScore Studio 4.7.8 and packaged the score as deterministic MXL. Notes, rhythms, ornaments, slurs and dynamics were preserved.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "DCML",
       "sourceUrls": [
         "https://github.com/DCMLab/kozeluh_sonatas/blob/23c1983a48809647af1a08d54b1fade39ec93995/MS3/27op26no3b.mscx",
@@ -1300,7 +1300,7 @@
       "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
       "sourceSha256": "4c36f0f890f89a4f276a9bd0aa2ffb5910679e0fac56c59b160d2fbfac51eeb5",
       "changes": "Pianora stripped DCML analytical Harmony tags before exporting MusicXML 4.0 via MuseScore Studio 4.7.8 and packaged the score as deterministic MXL. Notes, rhythms, ornaments, slurs and dynamics were preserved.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "DCML",
       "sourceUrls": [
         "https://github.com/DCMLab/kozeluh_sonatas/blob/23c1983a48809647af1a08d54b1fade39ec93995/MS3/27op26no3c.mscx",
@@ -1328,7 +1328,7 @@
       "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
       "sourceSha256": "f9ba9dbf73afb8c45263c199c86119f71d7ef6c44caaeadaa31bbee043ffc53c",
       "changes": "Pianora stripped DCML analytical Harmony tags before exporting MusicXML 4.0 via MuseScore Studio 4.7.8 and packaged the score as deterministic MXL. Notes, rhythms, ornaments, slurs and dynamics were preserved.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "DCML",
       "sourceUrls": [
         "https://github.com/DCMLab/kozeluh_sonatas/blob/23c1983a48809647af1a08d54b1fade39ec93995/MS3/28op30no1a.mscx",
@@ -1356,7 +1356,7 @@
       "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
       "sourceSha256": "d9c60f933bc0bcd1eaf0b4812d532ba37918bd84d91b994acea5a71c8dc23137",
       "changes": "Pianora stripped DCML analytical Harmony tags before exporting MusicXML 4.0 via MuseScore Studio 4.7.8 and packaged the score as deterministic MXL. Notes, rhythms, ornaments, slurs and dynamics were preserved.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "DCML",
       "sourceUrls": [
         "https://github.com/DCMLab/kozeluh_sonatas/blob/23c1983a48809647af1a08d54b1fade39ec93995/MS3/28op30no1b.mscx",
@@ -1384,7 +1384,7 @@
       "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
       "sourceSha256": "97ffc2d54004b11b4997866b1a59d2094ba508f7de7b945c16e13bdae3486fb9",
       "changes": "Pianora stripped DCML analytical Harmony tags before exporting MusicXML 4.0 via MuseScore Studio 4.7.8 and packaged the score as deterministic MXL. Notes, rhythms, ornaments, slurs and dynamics were preserved.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "DCML",
       "sourceUrls": [
         "https://github.com/DCMLab/kozeluh_sonatas/blob/23c1983a48809647af1a08d54b1fade39ec93995/MS3/28op30no1c.mscx",
@@ -1412,7 +1412,7 @@
       "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
       "sourceSha256": "d8ccfd87bfeed3e57d8dc043a2520b77b22e378f4d8b343634fbc3d270ac1eb0",
       "changes": "Pianora stripped DCML analytical Harmony tags before exporting MusicXML 4.0 via MuseScore Studio 4.7.8 and packaged the score as deterministic MXL. Notes, rhythms, ornaments, slurs and dynamics were preserved.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "DCML",
       "sourceUrls": [
         "https://github.com/DCMLab/kozeluh_sonatas/blob/23c1983a48809647af1a08d54b1fade39ec93995/MS3/29op30no2a.mscx",
@@ -1440,7 +1440,7 @@
       "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
       "sourceSha256": "0f60dd2e75f417b09b91310ab132e1a278c74067a559e90cf95e3321338870f3",
       "changes": "Pianora stripped DCML analytical Harmony tags before exporting MusicXML 4.0 via MuseScore Studio 4.7.8 and packaged the score as deterministic MXL. Notes, rhythms, ornaments, slurs and dynamics were preserved.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "DCML",
       "sourceUrls": [
         "https://github.com/DCMLab/kozeluh_sonatas/blob/23c1983a48809647af1a08d54b1fade39ec93995/MS3/29op30no2b.mscx",
@@ -1468,7 +1468,7 @@
       "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
       "sourceSha256": "1f1ef3fab921309463e1ac90961b742d6adb8ecae4e78e39e8666e5eded5254f",
       "changes": "Pianora stripped DCML analytical Harmony tags before exporting MusicXML 4.0 via MuseScore Studio 4.7.8 and packaged the score as deterministic MXL. Notes, rhythms, ornaments, slurs and dynamics were preserved.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "DCML",
       "sourceUrls": [
         "https://github.com/DCMLab/kozeluh_sonatas/blob/23c1983a48809647af1a08d54b1fade39ec93995/MS3/29op30no2c.mscx",
@@ -1496,7 +1496,7 @@
       "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
       "sourceSha256": "69e2dc9430b62cd0863bf3ed059d91bd263d2693636f4507d21bdcb76e29cb3a",
       "changes": "Pianora stripped DCML analytical Harmony tags before exporting MusicXML 4.0 via MuseScore Studio 4.7.8 and packaged the score as deterministic MXL. Notes, rhythms, ornaments, slurs and dynamics were preserved.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "DCML",
       "sourceUrls": [
         "https://github.com/DCMLab/scarlatti_sonatas/blob/7750a6086db69c48e5e65f71565d24bd0f68513a/MS3/K040.mscx",
@@ -1524,7 +1524,7 @@
       "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
       "sourceSha256": "45c51ce8bd05de277dea1d7bdcc02090461a1713bef2f7019b3d5e3e700bad01",
       "changes": "Pianora stripped DCML analytical Harmony tags before exporting MusicXML 4.0 via MuseScore Studio 4.7.8 and packaged the score as deterministic MXL. Notes, rhythms, ornaments, slurs and dynamics were preserved.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "DCML",
       "sourceUrls": [
         "https://github.com/DCMLab/scarlatti_sonatas/blob/7750a6086db69c48e5e65f71565d24bd0f68513a/MS3/K094.mscx",

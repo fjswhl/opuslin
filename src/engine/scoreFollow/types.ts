@@ -6,9 +6,20 @@
  * drive the exact same alignment and page-turn state machine.
  */
 
+import type { RawArpeggioAnnotation } from '../arpeggio';
+import type { ScoreOrnament } from '../ornaments';
+
 export type HandPracticeMode = 'both' | 'rh' | 'lh';
 export type TurnTimingMode = 'early' | 'smart' | 'end';
 export type FollowInputSource = 'mic' | 'system' | 'midi';
+export type ScoreFollowEra = 'baroque' | 'classical' | 'romantic' | 'impressionist' | 'modern';
+
+export interface ScoreFollowCompileOptions {
+  ornaments?: ScoreOrnament[];
+  arpeggios?: RawArpeggioAnnotation[];
+  composer?: string;
+  performanceNotes?: Array<{ p: number; s: number; d: number; v?: number; scoreTime?: number }>;
+}
 
 export interface AcousticObservation {
   /** Monotonic wall/audio time in seconds since session start. */
@@ -79,6 +90,22 @@ export interface ScoreEvent {
   isBarStart: boolean;
   /** Indices of alternate prior events that can legally transition here via repeat/volta skip or repeat-back. */
   repeatFrom: number[];
+  /** Main + auxiliary MIDI pitches belonging to an ornament (trill/turn/mordent/tremolo) on this event. */
+  ornamentPitches?: number[];
+  /** True when this event is an annotated arpeggio or wide rolled/broken chord. */
+  isArpeggio?: boolean;
+  /** Expected roll / hand-asynchrony span in seconds (0 for unrolled simultaneous chords). */
+  rolledSpanSec?: number;
+  /** Per-pitch salience weights parallel to `onsetPitches` (melody & bass anchors weighted > 1.0). */
+  pitchWeights?: Float32Array;
+  /** Per-pitch salience weights parallel to `rhOnsetPitches`. */
+  rhPitchWeights?: Float32Array;
+  /** Per-pitch salience weights parallel to `lhOnsetPitches`. */
+  lhPitchWeights?: Float32Array;
+  /** Tempo/rubato duration elasticity factor (`1.0` nominal, `> 1.0` at cadences/phrase endings/rubato). */
+  durationElasticity?: number;
+  /** Musical phrase-ending / breath strength in `[0..1]` for natural page-turn timing. */
+  phraseBreath?: number;
 }
 
 export type FollowJumpKind = 'none' | 'repeat' | 'local_retry' | 'phrase_reloc' | 'global';
@@ -108,6 +135,8 @@ export interface CompiledScore {
   hasTwoHands: boolean;
   /** Average nominal inter-onset interval in seconds. */
   medianIoi: number;
+  /** Inferred historical style era (guides sustain-pedal decay & rubato elasticity). */
+  era?: ScoreFollowEra;
 }
 
 export interface FollowEstimate {
@@ -125,6 +154,8 @@ export interface FollowEstimate {
   rowIndex: number;
   /** Cue index within `timeline[timelineIndex].cues`, or -1. */
   cueIndex: number;
+  /** Continuous progress [0..1] within the currently displayed measure. */
+  barProgress?: number;
   /** Repeat pass (0, 1, ...). */
   pass: number;
   /** Estimated live tempo ratio relative to nominal score tempo (1.0 = nominal, 0.5 = half speed). */

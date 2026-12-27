@@ -28,7 +28,7 @@
       "sourceSha256": "9523cb59ebcc8b0b537b192794d251ce93e4b72d6f413e0e13c97cb53730b3f6",
       "sourceSyntaxVersion": "2.26.0",
       "changes": "Updated \\version header from 2.18.2 to 2.26.0 for browser LilyPond compatibility. Notes, articulations, pedal markings, and visual repeat barlines (.|: / :|.) preserved verbatim (note: upstream uses visual \\bar rather than \\repeat volta, so MIDI plays straight through; upstream subtitle preserves typo 'Wahusinningen').",
-      "packaged": true,
+      "storage": "r2",
       "sha256": "d56417e674ae9421719fe8e7ab1d32620eb778100d6467bcefa835beec860310"
     },
     {
@@ -59,7 +59,7 @@
       "sourceSha256": "5e9a4da98efeb481eb82e88b7764e2334df18cb35423a2aa2c1d82459f0cd2f5",
       "sourceSyntaxVersion": "2.26.0",
       "changes": "Split Suite7.ly (lines 31-226) into standalone movement file; updated \\version 2.16.1 -> 2.26.0; replaced \\include \"italiano.ly\" with \\language \"italiano\"; set tagline = ##f. Notes, voices, and visual repeat barlines (:|: / :|) preserved verbatim (upstream uses visual \\bar rather than \\repeat volta, so MIDI plays straight through). Preserves Froberger's 1656 Libro Quarto order: Allemande–Gigue–Courante–Sarabande.",
-      "packaged": true,
+      "storage": "r2",
       "sha256": "fcab72d7bbbba04f4f36fdde977f513c7858b529e0386d25514535be7731ce1d"
     },
     {
@@ -90,7 +90,7 @@
       "sourceSha256": "5e9a4da98efeb481eb82e88b7764e2334df18cb35423a2aa2c1d82459f0cd2f5",
       "sourceSyntaxVersion": "2.26.0",
       "changes": "Split Suite7.ly (lines 229-343) into standalone movement file; updated \\version 2.16.1 -> 2.26.0; replaced \\include \"italiano.ly\" with \\language \"italiano\"; set tagline = ##f. Notes, voices, and visual repeat barlines (:|: / :|) preserved verbatim (upstream uses visual \\bar rather than \\repeat volta, so MIDI plays straight through). Preserves Froberger's 1656 Libro Quarto order: Allemande–Gigue–Courante–Sarabande.",
-      "packaged": true,
+      "storage": "r2",
       "sha256": "55902bbb763fdab21b2575e07d9cc96e7f9bf95d1ae5830bdf9820700424daad"
     },
     {
@@ -121,7 +121,7 @@
       "sourceSha256": "5e9a4da98efeb481eb82e88b7764e2334df18cb35423a2aa2c1d82459f0cd2f5",
       "sourceSyntaxVersion": "2.26.0",
       "changes": "Split Suite7.ly (lines 345-455) into standalone movement file; updated \\version 2.16.1 -> 2.26.0; replaced \\include \"italiano.ly\" with \\language \"italiano\"; set tagline = ##f. Notes, voices, and visual repeat barlines (:|: / :|) preserved verbatim (upstream uses visual \\bar rather than \\repeat volta, so MIDI plays straight through). Preserves Froberger's 1656 Libro Quarto order: Allemande–Gigue–Courante–Sarabande.",
-      "packaged": true,
+      "storage": "r2",
       "sha256": "e972f88efde93833c8421761039f6ef2cde4fc71d6b07af04082ee6a75f17d0c"
     },
     {
@@ -152,7 +152,7 @@
       "sourceSha256": "5e9a4da98efeb481eb82e88b7764e2334df18cb35423a2aa2c1d82459f0cd2f5",
       "sourceSyntaxVersion": "2.26.0",
       "changes": "Split Suite7.ly (lines 457-621) into standalone movement file; updated \\version 2.16.1 -> 2.26.0; replaced \\include \"italiano.ly\" with \\language \"italiano\"; set tagline = ##f. Notes, voices, and visual repeat barlines (:|: / :|) preserved verbatim (upstream uses visual \\bar rather than \\repeat volta, so MIDI plays straight through). Preserves Froberger's 1656 Libro Quarto order: Allemande–Gigue–Courante–Sarabande.",
-      "packaged": true,
+      "storage": "r2",
       "sha256": "693c085396415e2869e62c595a8b6c75b464faf69fd632350d3434ccaba888b5"
     }
   ]

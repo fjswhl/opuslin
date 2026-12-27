@@ -17,7 +17,7 @@
       "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
       "sourceSha256": "44c72990f1cd37e92fd04ea0919d93dd834f51561e271eed1fc22eb9ae6ae6a3",
       "changes": "Extracted standalone movement without cover bookpart, inlined global.ly, corrected source cover/comment typo 'BWV 988' to 'BWV 998' in header metadata, and upgraded declaration to LilyPond 2.26.0; musical content, repeats, dynamics, and ornaments preserved verbatim.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "Open Scores",
       "sourceUrls": [
         "https://github.com/madrisan/open-scores/blob/ae12fa76bb26014b91df036662feea458eb4e6b7/src/johann-sebastian-bach/praeludium-fuge-und-allegro-BWV998/parts/praeludium-fuge-und-allegro-BWV998-praeludium.ly",
@@ -43,7 +43,7 @@
       "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
       "sourceSha256": "e3823bac7bfb070c47e402a04302a6f93e89dce748c39a36d18c4ff343c863aa",
       "changes": "Extracted standalone movement without cover bookpart, inlined global.ly, corrected source cover/comment typo 'BWV 988' to 'BWV 998' in header metadata, and upgraded declaration to LilyPond 2.26.0; musical content, repeats, segno/Fine markings, dynamics, and ornaments preserved verbatim.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "Open Scores",
       "sourceUrls": [
         "https://github.com/madrisan/open-scores/blob/ae12fa76bb26014b91df036662feea458eb4e6b7/src/johann-sebastian-bach/praeludium-fuge-und-allegro-BWV998/parts/praeludium-fuge-und-allegro-BWV998-fuge.ly",
@@ -69,7 +69,7 @@
       "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
       "sourceSha256": "5f1c1bc0cc3bd230c30466d78046b3698b6a2d82f75fd172d33d094aff987d23",
       "changes": "Extracted standalone movement without cover bookpart, inlined global.ly, corrected source cover/comment typo 'BWV 988' to 'BWV 998' in header metadata, and upgraded declaration to LilyPond 2.26.0; musical content, repeats, dynamics, and ornaments preserved verbatim.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "Open Scores",
       "sourceUrls": [
         "https://github.com/madrisan/open-scores/blob/ae12fa76bb26014b91df036662feea458eb4e6b7/src/johann-sebastian-bach/praeludium-fuge-und-allegro-BWV998/parts/praeludium-fuge-und-allegro-BWV998-allegro.ly",
@@ -95,7 +95,7 @@
       "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
       "sourceSha256": "3296bc54e0dd29adde3702f743e7c74a66300a68d96501c34055d3eacb88da64",
       "changes": "Extracted standalone movement without cover bookpart, inlined global.ly, added standalone LilyPond 2.26.0 header preserving source cover attribution note ('Bach's authorship uncertain; possibly composed by Johann Christian Kittel'); musical content, repeats, dynamics, and ornaments preserved verbatim.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "Open Scores",
       "sourceUrls": [
         "https://github.com/madrisan/open-scores/blob/ae12fa76bb26014b91df036662feea458eb4e6b7/src/johann-sebastian-bach/praeludium-und-fuge-BWV898/parts/praeludium-und-fuge-BWV898-1-praeludium.ly",
@@ -121,7 +121,7 @@
       "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
       "sourceSha256": "dda27e980fdfc85d57ab89594249fceb5fab26723214f91e7bcae43182f220fa",
       "changes": "Extracted standalone movement without cover bookpart, inlined global.ly, replaced macros.ly analytical coloring macros with monochrome pass-throughs, and added standalone LilyPond 2.26.0 header preserving source cover attribution note ('Bach's authorship uncertain; possibly composed by Johann Christian Kittel'); musical content, repeats, dynamics, and ornaments preserved verbatim.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "Open Scores",
       "sourceUrls": [
         "https://github.com/madrisan/open-scores/blob/ae12fa76bb26014b91df036662feea458eb4e6b7/src/johann-sebastian-bach/praeludium-und-fuge-BWV898/parts/praeludium-und-fuge-BWV898-2-fuge.ly",
@@ -147,7 +147,7 @@
       "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
       "sourceSha256": "2dd9adff9c385fff74f076b7877211d6ea676147f77cccb7f6f50f87798a4f74",
       "changes": "Extracted standalone piece without cover bookpart, preface, index, or PDF \\label marker; inlined global.ly; replaced fugen/macros.ly analytical coloring macros with monochrome pass-throughs; added standalone LilyPond 2.26.0 header metadata; musical content, repeats, dynamics, and ornaments preserved verbatim.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "Open Scores",
       "sourceUrls": [
         "https://github.com/madrisan/open-scores/blob/ae12fa76bb26014b91df036662feea458eb4e6b7/src/johann-sebastian-bach/fugen/BWV946/parts/bach-fuga-bwv946-c-dur.ly",
@@ -173,7 +173,7 @@
       "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
       "sourceSha256": "9328f0b5c1d1ab1867378617b0db54ad4591f73a5e8580bf3c63561682bc0832",
       "changes": "Extracted standalone piece without cover bookpart, preface, index, or PDF \\label marker; inlined global.ly; replaced fugen/macros.ly analytical coloring macros with monochrome pass-throughs; added standalone LilyPond 2.26.0 header metadata; musical content, repeats, dynamics, and ornaments preserved verbatim.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "Open Scores",
       "sourceUrls": [
         "https://github.com/madrisan/open-scores/blob/ae12fa76bb26014b91df036662feea458eb4e6b7/src/johann-sebastian-bach/fugen/BWV947/parts/bach-fuga-bwv947-a-moll.ly",
@@ -199,7 +199,7 @@
       "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
       "sourceSha256": "3b14d732689218278177d55b51bc432f4181dfab6e8a9553668fb62baecd1e5b",
       "changes": "Extracted standalone piece without cover bookpart, preface, index, or PDF \\label marker; inlined global.ly; replaced fugen/macros.ly analytical coloring macros with monochrome pass-throughs; added standalone LilyPond 2.26.0 header metadata; musical content, repeats, dynamics, and ornaments preserved verbatim.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "Open Scores",
       "sourceUrls": [
         "https://github.com/madrisan/open-scores/blob/ae12fa76bb26014b91df036662feea458eb4e6b7/src/johann-sebastian-bach/fugen/BWV948/parts/bach-fuga-bwv948-d-moll.ly",
@@ -225,7 +225,7 @@
       "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
       "sourceSha256": "7fcdb4be42436dc9a8c6c8d80d0e78e24a3d7e89d3b193bc5581fcc8eab448bf",
       "changes": "Extracted standalone piece without cover bookpart, preface, index, or PDF \\label marker; inlined global.ly; replaced fugen/macros.ly analytical coloring macros with monochrome pass-throughs; added standalone LilyPond 2.26.0 header metadata; musical content, repeats, dynamics, and ornaments preserved verbatim.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "Open Scores",
       "sourceUrls": [
         "https://github.com/madrisan/open-scores/blob/ae12fa76bb26014b91df036662feea458eb4e6b7/src/johann-sebastian-bach/fugen/BWV949/parts/bach-fuga-bwv949-a-dur.ly",
@@ -251,7 +251,7 @@
       "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
       "sourceSha256": "2dc2542dfe2f8b74554f19ca136d994c5738dd90fe0777f23024bbb1ea32c45c",
       "changes": "Extracted standalone piece without cover bookpart, preface, index, or PDF \\label marker; inlined global.ly; replaced fugen/macros.ly analytical coloring macros with monochrome pass-throughs; added standalone LilyPond 2.26.0 header metadata; musical content, repeats, dynamics, and ornaments preserved verbatim.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "Open Scores",
       "sourceUrls": [
         "https://github.com/madrisan/open-scores/blob/ae12fa76bb26014b91df036662feea458eb4e6b7/src/johann-sebastian-bach/fugen/BWV950/parts/bach-fuga-bwv950-a-dur.ly",
@@ -277,7 +277,7 @@
       "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
       "sourceSha256": "51c0f9a6a56c44b8d30f31e8d9c1365e3fa030879aa9f700df7624e1f51cb1fa",
       "changes": "Extracted standalone piece without cover bookpart, preface, index, or PDF \\label marker; inlined global.ly; replaced fugen/macros.ly analytical coloring macros with monochrome pass-throughs; added standalone LilyPond 2.26.0 header metadata; musical content, repeats, dynamics, and ornaments preserved verbatim.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "Open Scores",
       "sourceUrls": [
         "https://github.com/madrisan/open-scores/blob/ae12fa76bb26014b91df036662feea458eb4e6b7/src/johann-sebastian-bach/fugen/BWV951/parts/bach-fuga-bwv951-h-moll.ly",
@@ -303,7 +303,7 @@
       "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
       "sourceSha256": "93b796d43014830e2a70dbb79d575bbb4272ab0114913c5b056373478a8a7c54",
       "changes": "Extracted standalone piece without cover bookpart, preface, index, or PDF \\label marker; inlined global.ly; replaced fugen/macros.ly analytical coloring macros with monochrome pass-throughs; added standalone LilyPond 2.26.0 header metadata; musical content, repeats, dynamics, and ornaments preserved verbatim.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "Open Scores",
       "sourceUrls": [
         "https://github.com/madrisan/open-scores/blob/ae12fa76bb26014b91df036662feea458eb4e6b7/src/johann-sebastian-bach/fugen/BWV953/parts/bach-fuga-bwv953-c-dur.ly",
@@ -329,7 +329,7 @@
       "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
       "sourceSha256": "b58d7261adc33114f835b695708ee6f2f9a755dac300e7f84c1388fd3ff3086a",
       "changes": "Extracted standalone piece without cover bookpart, preface, index, or PDF \\label marker; inlined global.ly; replaced fugen/macros.ly analytical coloring macros with monochrome pass-throughs; added standalone LilyPond 2.26.0 header metadata; musical content, repeats, dynamics, and ornaments preserved verbatim.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "Open Scores",
       "sourceUrls": [
         "https://github.com/madrisan/open-scores/blob/ae12fa76bb26014b91df036662feea458eb4e6b7/src/johann-sebastian-bach/fugen/BWV954/parts/bach-fuga-bwv954-b-dur.ly",
@@ -355,7 +355,7 @@
       "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
       "sourceSha256": "deea8ebeb53935f06504d017432966fe46d658e7c22543b2672cb11f2ab43095",
       "changes": "Extracted standalone piece without cover bookpart, preface, index, or PDF \\label marker; inlined global.ly; replaced fugen/macros.ly analytical coloring macros with monochrome pass-throughs; added standalone LilyPond 2.26.0 header metadata (source preface notes former Erselius attribution has been questioned); musical content, repeats, dynamics, and ornaments preserved verbatim.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "Open Scores",
       "sourceUrls": [
         "https://github.com/madrisan/open-scores/blob/ae12fa76bb26014b91df036662feea458eb4e6b7/src/johann-sebastian-bach/fugen/BWV955/parts/bach-fuga-bwv955-b-dur.ly",
@@ -381,7 +381,7 @@
       "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
       "sourceSha256": "d20ba4ddc51c283cd8c66471a41c997a96640c36a88c9e775c487df3f32ce5ad",
       "changes": "Extracted standalone piece without cover bookpart; inlined global.ly; added standalone LilyPond 2.26.0 header metadata; musical content, repeats, dynamics, and ornaments preserved verbatim.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "Open Scores",
       "sourceUrls": [
         "https://github.com/madrisan/open-scores/blob/ae12fa76bb26014b91df036662feea458eb4e6b7/src/johann-sebastian-bach/praludien/neun-kleine-praludien-BWV924-932/parts/neun-kleine-praludien-BWV925.ly",
@@ -407,7 +407,7 @@
       "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
       "sourceSha256": "0c8c5cf4d490d4dab91e97d31cac059a8acbc00d932f7a33b11a2c05de6140ef",
       "changes": "Extracted standalone piece without cover bookpart; inlined global.ly; added standalone LilyPond 2.26.0 header metadata; musical content, repeats, dynamics, and ornaments preserved verbatim.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "Open Scores",
       "sourceUrls": [
         "https://github.com/madrisan/open-scores/blob/ae12fa76bb26014b91df036662feea458eb4e6b7/src/johann-sebastian-bach/praludien/neun-kleine-praludien-BWV924-932/parts/neun-kleine-praludien-BWV927.ly",
@@ -433,7 +433,7 @@
       "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
       "sourceSha256": "3ab284e92a97022fe1753598b4d766c717348e6d002f9db93ed32422de4f8978",
       "changes": "Extracted standalone piece without cover bookpart; inlined global.ly; added standalone LilyPond 2.26.0 header metadata; musical content, repeats, dynamics, and ornaments preserved verbatim.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "Open Scores",
       "sourceUrls": [
         "https://github.com/madrisan/open-scores/blob/ae12fa76bb26014b91df036662feea458eb4e6b7/src/johann-sebastian-bach/praludien/neun-kleine-praludien-BWV924-932/parts/neun-kleine-praludien-BWV930.ly",
@@ -459,7 +459,7 @@
       "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
       "sourceSha256": "475ba962c5c5288e9b87078c9b14dcac7d7de6aa56c92a32f3661adefea066fd",
       "changes": "extracted standalone movement; inlined ../global.ly; added standalone LilyPond 2.26.0 header metadata. Musical content, repeats, dynamics, pedaling, and ornaments preserved verbatim.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "Open Scores",
       "sourceUrls": [
         "https://github.com/madrisan/open-scores/blob/ae12fa76bb26014b91df036662feea458eb4e6b7/src/ferruccio-busoni/drei-albumblatter-BV289/parts/drei-albumblatter-BV289-1-erstes-blatt.ly",
@@ -485,7 +485,7 @@
       "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
       "sourceSha256": "ca3d3df5dd691bbde9f3c8903059bea7be8d29a025da8f50657783cffb9b40ac",
       "changes": "extracted standalone movement; inlined ../global.ly; added standalone LilyPond 2.26.0 header metadata. Musical content, repeats, dynamics, pedaling, and ornaments preserved verbatim.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "Open Scores",
       "sourceUrls": [
         "https://github.com/madrisan/open-scores/blob/ae12fa76bb26014b91df036662feea458eb4e6b7/src/ferruccio-busoni/drei-albumblatter-BV289/parts/drei-albumblatter-BV289-2-zweites-blatt.ly",
@@ -511,7 +511,7 @@
       "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
       "sourceSha256": "3ab508716cebc94c18d473b3e1849285c009308eb533769d8ef5de25742adac1",
       "changes": "extracted standalone movement; inlined ../global.ly; added standalone LilyPond 2.26.0 header metadata. Kept monochrome grey VoiceFollower. Musical content, repeats, dynamics, pedaling, and ornaments preserved verbatim.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "Open Scores",
       "sourceUrls": [
         "https://github.com/madrisan/open-scores/blob/ae12fa76bb26014b91df036662feea458eb4e6b7/src/ferruccio-busoni/drei-albumblatter-BV289/parts/drei-albumblatter-BV289-3-drittes-blatt.ly",
@@ -537,7 +537,7 @@
       "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
       "sourceSha256": "adcb4acf77cd39bf0f9d67f186b270992925c1916814cc22c1ed24519b0a7ddc",
       "changes": "extracted standalone movement; inlined ../global.ly; scaled bar 9 grace duration by 1/2 (preserving printed notehead) to prevent LilyPond MIDI RH/LH +39-tick desync; added standalone LilyPond 2.26.0 header metadata. Musical content, repeats, dynamics, pedaling, and ornaments preserved verbatim.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "Open Scores",
       "sourceUrls": [
         "https://github.com/madrisan/open-scores/blob/ae12fa76bb26014b91df036662feea458eb4e6b7/src/baldassare-galuppi/sonata-5-c-major/parts/sonata-5-1-andante.ly",
@@ -563,7 +563,7 @@
       "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
       "sourceSha256": "74b690b65e95a32190f0e82443efd89282bb44bcb72bd09baa3cc8239bfd3d0b",
       "changes": "extracted standalone movement; inlined ../global.ly; inlined \\rit definition from sonata-5-1-andante.ly; added standalone LilyPond 2.26.0 header metadata. Musical content, repeats, dynamics, pedaling, and ornaments preserved verbatim.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "Open Scores",
       "sourceUrls": [
         "https://github.com/madrisan/open-scores/blob/ae12fa76bb26014b91df036662feea458eb4e6b7/src/baldassare-galuppi/sonata-5-c-major/parts/sonata-5-2-allegro.ly",
@@ -589,7 +589,7 @@
       "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
       "sourceSha256": "1d880a751a420d805e6a463b34e613f8598bcc4c5b8439c03a83cafe274e6fd9",
       "changes": "extracted standalone movement; inlined ../global.ly; inlined \\rit definition from sonata-5-1-andante.ly; added standalone LilyPond 2.26.0 header metadata. Musical content, repeats, dynamics, pedaling, and ornaments preserved verbatim.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "Open Scores",
       "sourceUrls": [
         "https://github.com/madrisan/open-scores/blob/ae12fa76bb26014b91df036662feea458eb4e6b7/src/baldassare-galuppi/sonata-5-c-major/parts/sonata-5-3-allegro-assai.ly",
@@ -615,7 +615,7 @@
       "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
       "sourceSha256": "365d773952e4688e601b65ca54ca14fcee05b832bff4ae52181eaaaaef9a0b15",
       "changes": "stripped cover \\bookpart; removed cover includes and wrapper paper block; inlined global.ly; added standalone LilyPond 2.26.0 header metadata. Musical content, repeats, dynamics, pedaling, and ornaments preserved verbatim.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "Open Scores",
       "sourceUrls": [
         "https://github.com/madrisan/open-scores/blob/ae12fa76bb26014b91df036662feea458eb4e6b7/src/pietro-domenico-paradisi/sonata-06/Pietro-Domenico-Paradisi-Toccata-La-Maggiore.ly",
@@ -641,7 +641,7 @@
       "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
       "sourceSha256": "cb2d184c3654ff477ac1b4354653a243d5233ee46b99d5186db0fcdc7f6bae7b",
       "changes": "stripped cover \\bookpart; removed cover includes and wrapper paper block; inlined global.ly; added standalone LilyPond 2.26.0 header metadata. Kept musica ficta \\shouldbesharp markup and monochrome grey VoiceFollower. Musical content, repeats, dynamics, pedaling, and ornaments preserved verbatim.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "Open Scores",
       "sourceUrls": [
         "https://github.com/madrisan/open-scores/blob/ae12fa76bb26014b91df036662feea458eb4e6b7/src/jan-pieterszoon-sweelinck/fantasia-cromatica-SwWV258/Jan-Pieterszoon-Sweelinck-Fantasia-Cromatica.ly",
@@ -667,7 +667,7 @@
       "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
       "sourceSha256": "2da06f3171a2cd20ef481598f2d23e49efe1b8a822fba14ae895f5737c162c9c",
       "changes": "stripped cover \\bookpart; removed cover includes and wrapper paper block; inlined global.ly; added standalone LilyPond 2.26.0 header metadata. Musical content, repeats, dynamics, pedaling, and ornaments preserved verbatim.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "Open Scores",
       "sourceUrls": [
         "https://github.com/madrisan/open-scores/blob/ae12fa76bb26014b91df036662feea458eb4e6b7/src/dietric-buxtehude/canzonetta-in-a-BuxWV225/Dietric-Buxtehude-BuxWV225-Canzonetta-in-a.ly",
@@ -693,7 +693,7 @@
       "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
       "sourceSha256": "a3761907cae7fe097533e2e3b494d1749add52394524e639752b9f76b49876ab",
       "changes": "extracted standalone movement; added standalone LilyPond 2.26.0 header metadata. Used canonical composer header Clara Schumann. Musical content, repeats, dynamics, pedaling, and ornaments preserved verbatim.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "Open Scores",
       "sourceUrls": [
         "https://github.com/madrisan/open-scores/blob/ae12fa76bb26014b91df036662feea458eb4e6b7/src/clara-schumann-wieck/soirees-musicales-op.6/parts/2-notturno.ly",
@@ -719,7 +719,7 @@
       "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
       "sourceSha256": "f8855bd055b2dd590b0c0133978458d599ea6829b4231216aedffc1cc8f6d9d4",
       "changes": "stripped cover \\bookpart; removed cover includes and wrapper paper block; inlined global.ly; added standalone LilyPond 2.26.0 header metadata. Musical content, repeats, dynamics, pedaling, and ornaments preserved verbatim.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "Open Scores",
       "sourceUrls": [
         "https://github.com/madrisan/open-scores/blob/ae12fa76bb26014b91df036662feea458eb4e6b7/src/carl-philipp-emanuel-bach/solfeggio-H.220/CPE-Bach-H.220-Solfeggio-c-Moll.ly",
@@ -745,7 +745,7 @@
       "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
       "sourceSha256": "8b6093a4e62d32bfa91e1fa1a01d9540e4ae8b89b287f594a5b3c22b91174fd9",
       "changes": "stripped cover \\bookpart; removed cover includes and wrapper paper block; inlined global.ly; added standalone LilyPond 2.26.0 header metadata. Used clean composer header (omitting upstream header.ily birth/death typo 1885-1935). Musical content, repeats, dynamics, pedaling, and ornaments preserved verbatim.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "Open Scores",
       "sourceUrls": [
         "https://github.com/madrisan/open-scores/blob/ae12fa76bb26014b91df036662feea458eb4e6b7/src/mikhail-glinka/nocturne/Mikhail-Glinka-Nocturne.ly",

@@ -29,7 +29,7 @@
       "sourceEntry": "fugue-k41.ly",
       "sourceSha256": "7f5e2c14e6b9becf1f1c848357d51371ce2d505bb081b6640b87b153e421c8d0",
       "changes": "Flattened local include(s) globals.ily into a standalone LilyPond 2.26.0 file (source declared LilyPond 2.24.0); removed articulate.ly include and replaced \\articulate with \\unfoldRepeats for browser LilyPond compatibility (matching sonata-k204b.ly and piano-scarlatti-recovered); added tagline = ##f; preserved all notes, repeats, dynamics, pedal, tempi, and ornaments verbatim.",
-      "packaged": true,
+      "storage": "r2",
       "sha256": "104df2ce9989e7731544530072b86ef3c283252997213553f63c1118f91550fa"
     },
     {
@@ -61,7 +61,7 @@
       "sourceEntry": "minuet-k42.ly",
       "sourceSha256": "28396edcccdca7beff2429075ba1bd8ce6376593351ec89d1a77d644d445fd8f",
       "changes": "Flattened local include(s) globals.ily into a standalone LilyPond 2.26.0 file (source declared LilyPond 2.24.0); removed articulate.ly include and replaced \\articulate with \\unfoldRepeats for browser LilyPond compatibility (matching sonata-k204b.ly and piano-scarlatti-recovered); added tagline = ##f; preserved all notes, repeats, dynamics, pedal, tempi, and ornaments verbatim.",
-      "packaged": true,
+      "storage": "r2",
       "sha256": "f53d6598bf3260b80fc0b2542cc52058296444e1f75b670296809b7d8ca27127"
     },
     {
@@ -93,7 +93,7 @@
       "sourceEntry": "minuet-k80.ly",
       "sourceSha256": "e0e3401a4c62aae7e76a875b8cd13115ac935afea34f9d85d90db7429d73d62d",
       "changes": "Flattened local include(s) globals.ily into a standalone LilyPond 2.26.0 file (source declared LilyPond 2.24.0); removed articulate.ly include and replaced \\articulate with \\unfoldRepeats for browser LilyPond compatibility (matching sonata-k204b.ly and piano-scarlatti-recovered); added tagline = ##f; preserved all notes, repeats, dynamics, pedal, tempi, and ornaments verbatim.",
-      "packaged": true,
+      "storage": "r2",
       "sha256": "349577cf178c94fd20c6f58b558f31fc415fb395c9861f398d8a9a6cadcc9701"
     },
     {
@@ -125,7 +125,7 @@
       "sourceEntry": "fuga-k93.ly",
       "sourceSha256": "4d212539076cd1e5ffb4cc3a530483802b7dcb544dad07e6d096940122e1f68d",
       "changes": "Flattened local include(s) globals.ily into a standalone LilyPond 2.26.0 file (source declared LilyPond 2.24.0); removed articulate.ly include and replaced \\articulate with \\unfoldRepeats for browser LilyPond compatibility (matching sonata-k204b.ly and piano-scarlatti-recovered); added tagline = ##f; preserved all notes, repeats, dynamics, pedal, tempi, and ornaments verbatim.",
-      "packaged": true,
+      "storage": "r2",
       "sha256": "64b3dc206bac465865427f15361f66db7a6ea49c919fab46af60d22ade6d22cb"
     },
     {
@@ -157,7 +157,7 @@
       "sourceEntry": "sonata-k204a.ly",
       "sourceSha256": "ca5b24bd0718716b03e108066a694e9d6c55aa72adaf33646ab76e8a73dc6c2e",
       "changes": "Flattened local include(s) globals.ily into a standalone LilyPond 2.26.0 file (source declared LilyPond 2.26); removed articulate.ly include and replaced \\articulate with \\unfoldRepeats for browser LilyPond compatibility (matching sonata-k204b.ly and piano-scarlatti-recovered); added tagline = ##f; preserved all notes, repeats, dynamics, pedal, tempi, and ornaments verbatim.",
-      "packaged": true,
+      "storage": "r2",
       "sha256": "0ecc9400c45f45731c63669eb8c4b0c891cc5cd82609e0a34b221bf01767a4e3"
     },
     {
@@ -189,7 +189,7 @@
       "sourceEntry": "sonata-k204b.ly",
       "sourceSha256": "b0490d47863193378f651e22775bbd335c3c0cb62e1427e4ba85bf291d1bc785",
       "changes": "Flattened local include(s) globals.ily, initial-clef-engraver.ily into a standalone LilyPond 2.26.0 file (source declared LilyPond 2.26); added tagline = ##f; preserved all notes, repeats, dynamics, pedal, tempi, and ornaments verbatim.",
-      "packaged": true,
+      "storage": "r2",
       "sha256": "80e15efe365dc3b095dd5ff04c2c72bc43a2581313ebe178f65f12c30c8dcf00"
     },
     {
@@ -221,7 +221,7 @@
       "sourceEntry": "sonata-k381.ly",
       "sourceSha256": "6bb38181f7b16606c7d8ce4df2845574a5d466837eac714d9f8f98a4d44cb7aa",
       "changes": "Flattened local include(s) globals.ily into a standalone LilyPond 2.26.0 file (source declared LilyPond 2.26); removed articulate.ly include and replaced \\articulate with \\unfoldRepeats for browser LilyPond compatibility (matching sonata-k204b.ly and piano-scarlatti-recovered); added tagline = ##f; preserved all notes, repeats, dynamics, pedal, tempi, and ornaments verbatim.",
-      "packaged": true,
+      "storage": "r2",
       "sha256": "e87718ab26628956497f50ca6c526bbe3a5029156bfafe7551478efef6077585"
     },
     {
@@ -253,7 +253,7 @@
       "sourceEntry": "sonata-k382.ly",
       "sourceSha256": "b8291743ed755e6791a1dff63838f894ace568b96e4748ba2bbf3984fb723ef6",
       "changes": "Flattened local include(s) globals.ily into a standalone LilyPond 2.26.0 file (source declared LilyPond 2.26); removed articulate.ly include and replaced \\articulate with \\unfoldRepeats for browser LilyPond compatibility (matching sonata-k204b.ly and piano-scarlatti-recovered); added tagline = ##f; preserved all notes, repeats, dynamics, pedal, tempi, and ornaments verbatim.",
-      "packaged": true,
+      "storage": "r2",
       "sha256": "b529934e6df2a99044ed55ce13289df7373b0cb40735820c37ad28e00a2bd49a"
     },
     {
@@ -285,7 +285,7 @@
       "sourceEntry": "sonata-k383.ly",
       "sourceSha256": "f066d1d76b13b5a378ca93f02d8835eb975180cdb8212dcdb3767e06d8a1817b",
       "changes": "Flattened local include(s) globals.ily into a standalone LilyPond 2.26.0 file (source declared LilyPond 2.26); removed articulate.ly include and replaced \\articulate with \\unfoldRepeats for browser LilyPond compatibility (matching sonata-k204b.ly and piano-scarlatti-recovered); added tagline = ##f; preserved all notes, repeats, dynamics, pedal, tempi, and ornaments verbatim.",
-      "packaged": true,
+      "storage": "r2",
       "sha256": "687001fe890b467b0e426d8944c06a75e696d97ad0f5cd03ba27fac019d2b60b"
     },
     {
@@ -317,7 +317,7 @@
       "sourceEntry": "sonata-k384.ly",
       "sourceSha256": "fd28a8bfa30d502d2324deb05989f469c0e5e1ea548a85b839c1f63134a2d751",
       "changes": "Flattened local include(s) globals.ily into a standalone LilyPond 2.26.0 file (source declared LilyPond 2.26); removed articulate.ly include and replaced \\articulate with \\unfoldRepeats for browser LilyPond compatibility (matching sonata-k204b.ly and piano-scarlatti-recovered); split bars 22 and 37 tied grace-into-trill chords (`\\grace { a32~ } <fs a>4\\trill`, `\\grace { d16_~ } <b d>4\\trill`) into layout (tied, verbatim) and midi (untied) tags so all 34 trills link cleanly on playback (kept upstream bar 21 `\\tag layout { \\acciaccatura { a8 } }` verbatim); added tagline = ##f; preserved all notes, repeats, dynamics, pedal, tempi, and ornaments verbatim.",
-      "packaged": true,
+      "storage": "r2",
       "sha256": "5f0f9348ed6c099a4ec0892e0bd9fd200bff1c7c7c219d3006b88c9bfd3aaa07"
     },
     {
@@ -349,7 +349,7 @@
       "sourceEntry": "sonata-k385.ly",
       "sourceSha256": "8798123a25d7e55e8fd685af7fbbc2f72722453907452b152ca369340a9d16b6",
       "changes": "Flattened local include(s) globals.ily into a standalone LilyPond 2.26.0 file (source declared LilyPond 2.26); removed articulate.ly include and replaced \\articulate with \\unfoldRepeats for browser LilyPond compatibility (matching sonata-k204b.ly and piano-scarlatti-recovered); added tagline = ##f; preserved all notes, repeats, dynamics, pedal, tempi, and ornaments verbatim.",
-      "packaged": true,
+      "storage": "r2",
       "sha256": "c6d6b045ea00d82be4048061f9e45fdbcd3899cb61f9226fca6781b3998126af"
     },
     {
@@ -381,7 +381,7 @@
       "sourceEntry": "sonata-k386.ly",
       "sourceSha256": "7c56c2722c8f5d0dcfd8123a5668d26733f040093a88684caaf5025874070f82",
       "changes": "Flattened local include(s) globals.ily into a standalone LilyPond 2.26.0 file (source declared LilyPond 2.26); removed articulate.ly include and replaced \\articulate with \\unfoldRepeats for browser LilyPond compatibility (matching sonata-k204b.ly and piano-scarlatti-recovered); added tagline = ##f; preserved all notes, repeats, dynamics, pedal, tempi, and ornaments verbatim; kept upstream bar 40 typo `\\tag mifi \\fff` verbatim (ignored by both layout and midi tags).",
-      "packaged": true,
+      "storage": "r2",
       "sha256": "bc4ea3e82d2d3d6421fe43c0a51f9e975d9cb34169e8ff127824cadd065c2e92"
     },
     {
@@ -413,7 +413,7 @@
       "sourceEntry": "sonata-k388.ly",
       "sourceSha256": "35789c90d3cc29b14fcfca0f5af7bea5bada3f3ffff2d13c73fd52d29bf871dc",
       "changes": "Flattened local include(s) globals.ily into a standalone LilyPond 2.26.0 file (source declared LilyPond 2.26); removed articulate.ly include and replaced \\articulate with \\unfoldRepeats for browser LilyPond compatibility (matching sonata-k204b.ly and piano-scarlatti-recovered); added tagline = ##f; preserved all notes, repeats, dynamics, pedal, tempi, and ornaments verbatim.",
-      "packaged": true,
+      "storage": "r2",
       "sha256": "1a988da0de6beef7ef26088ef081d4c18dfa0db2bc87b2012b35de4299872adf"
     },
     {
@@ -445,7 +445,7 @@
       "sourceEntry": "sonata-k389.ly",
       "sourceSha256": "0d062d85c38e607dfae1119fc2c5f97cd9463e468da38b1a3a07a1bef1c36af2",
       "changes": "Flattened local include(s) globals.ily into a standalone LilyPond 2.26.0 file (source declared LilyPond 2.26); removed articulate.ly include and replaced \\articulate with \\unfoldRepeats for browser LilyPond compatibility (matching sonata-k204b.ly and piano-scarlatti-recovered); added tagline = ##f; preserved all notes, repeats, dynamics, pedal, tempi, and ornaments verbatim.",
-      "packaged": true,
+      "storage": "r2",
       "sha256": "449d14a8db9cfa20b2e4dd692a4b1e8f1f41529b09109b8f1040b6e635719ae5"
     },
     {
@@ -477,7 +477,7 @@
       "sourceEntry": "sonata-k390.ly",
       "sourceSha256": "29aa90beb92890d53c596de290f844f55a6e2aec1576adb49c5fce136bf081dc",
       "changes": "Flattened local include(s) globals.ily into a standalone LilyPond 2.26.0 file (source declared LilyPond 2.26); removed articulate.ly include and replaced \\articulate with \\unfoldRepeats for browser LilyPond compatibility (matching sonata-k204b.ly and piano-scarlatti-recovered); added tagline = ##f; preserved all notes, repeats, dynamics, pedal, tempi, and ornaments verbatim.",
-      "packaged": true,
+      "storage": "r2",
       "sha256": "4a8c0b94a8e9625008f5af0f50dada0002ff37597728746c402c863bc7591e65"
     },
     {
@@ -509,7 +509,7 @@
       "sourceEntry": "sonata-k391.ly",
       "sourceSha256": "607eb354e00ce6d7ecf5ea8825c72c665c0ec6319566b87edbe962fef7a9042e",
       "changes": "Flattened local include(s) globals.ily into a standalone LilyPond 2.26.0 file (source declared LilyPond 2.26); removed articulate.ly include and replaced \\articulate with \\unfoldRepeats for browser LilyPond compatibility (matching sonata-k204b.ly and piano-scarlatti-recovered); added tagline = ##f; preserved all notes, repeats, dynamics, pedal, tempi, and ornaments verbatim.",
-      "packaged": true,
+      "storage": "r2",
       "sha256": "3ccca428793a93560dcca66ed377abb01ee1225bf7ac681161908817f45e01fd"
     },
     {
@@ -541,7 +541,7 @@
       "sourceEntry": "sonata-k392.ly",
       "sourceSha256": "00f2d58edaa9e92935b72046710e5a42b6187671a5a2077943a8fae9f6575c25",
       "changes": "Flattened local include(s) globals.ily into a standalone LilyPond 2.26.0 file (source declared LilyPond 2.26); removed articulate.ly include and replaced \\articulate with \\unfoldRepeats for browser LilyPond compatibility (matching sonata-k204b.ly and piano-scarlatti-recovered); added tagline = ##f; preserved all notes, repeats, dynamics, pedal, tempi, and ornaments verbatim.",
-      "packaged": true,
+      "storage": "r2",
       "sha256": "30a0474e8ef07b6c0cea5428c85fe376cd1993e0f437e2c7f5127a5575f9cf0c"
     },
     {
@@ -573,7 +573,7 @@
       "sourceEntry": "minuet-k393.ly",
       "sourceSha256": "08bc63f93d3e8819f195f52c0c6244959759081b832fadcddd6d57a4246af013",
       "changes": "Flattened local include(s) globals.ily into a standalone LilyPond 2.26.0 file (source declared LilyPond 2.26); removed articulate.ly include and replaced \\articulate with \\unfoldRepeats for browser LilyPond compatibility (matching sonata-k204b.ly and piano-scarlatti-recovered); added tagline = ##f; preserved all notes, repeats, dynamics, pedal, tempi, and ornaments verbatim.",
-      "packaged": true,
+      "storage": "r2",
       "sha256": "e391a52e5a6e27279dbb4ef70727afc1142c0efc67deb9a94659b8e36a582511"
     },
     {
@@ -605,7 +605,7 @@
       "sourceEntry": "sonata-k394.ly",
       "sourceSha256": "926642ca503279de0a65a08dc73318431ca251521948e2961b6fd29c5897adb3",
       "changes": "Flattened local include(s) globals.ily into a standalone LilyPond 2.26.0 file (source declared LilyPond 2.26); removed articulate.ly include and replaced \\articulate with \\unfoldRepeats for browser LilyPond compatibility (matching sonata-k204b.ly and piano-scarlatti-recovered); added tagline = ##f; preserved all notes, repeats, dynamics, pedal, tempi, and ornaments verbatim.",
-      "packaged": true,
+      "storage": "r2",
       "sha256": "7663532cb23dea9997ec17fedc58b914b7288fcc621743a40e9c4ae210298fa3"
     },
     {
@@ -637,7 +637,7 @@
       "sourceEntry": "sonata-k395.ly",
       "sourceSha256": "706ddb58cf594f309ba77fcec3871f358481fadc6cff17c7c3e180389bc54f1a",
       "changes": "Flattened local include(s) globals.ily, initial-clef-engraver.ily into a standalone LilyPond 2.26.0 file (source declared LilyPond 2.26); removed articulate.ly include and replaced \\articulate with \\unfoldRepeats for browser LilyPond compatibility (matching sonata-k204b.ly and piano-scarlatti-recovered); added tagline = ##f; preserved all notes, repeats, dynamics, pedal, tempi, and ornaments verbatim.",
-      "packaged": true,
+      "storage": "r2",
       "sha256": "e1d7f535e83ed1d892732f8864a19a8d9631ebe54e073430f7dceca24165b98e"
     },
     {
@@ -669,7 +669,7 @@
       "sourceEntry": "sonata-k396.ly",
       "sourceSha256": "b31e3dc891531fc2c016a3bfa12f1aa3982a51d7a95c5fc2fa9ae2ac9f830d4c",
       "changes": "Flattened local include(s) globals.ily into a standalone LilyPond 2.26.0 file (source declared LilyPond 2.26); removed articulate.ly include and replaced \\articulate with \\unfoldRepeats for browser LilyPond compatibility (matching sonata-k204b.ly and piano-scarlatti-recovered); added tagline = ##f; preserved all notes, repeats, dynamics, pedal, tempi, and ornaments verbatim.",
-      "packaged": true,
+      "storage": "r2",
       "sha256": "a5518fe844a41c3e934a616107ca54d0d7d1c0ac463ef0e375f298fa9c5f4f24"
     },
     {
@@ -701,7 +701,7 @@
       "sourceEntry": "minuet-k397.ly",
       "sourceSha256": "ec7ecd1234c341e657232f7f0b1e84fbe4b2e1b05015bbd408b34998296746be",
       "changes": "Flattened local include(s) globals.ily, initial-clef-engraver.ily into a standalone LilyPond 2.26.0 file (source declared LilyPond 2.26); removed articulate.ly include and replaced \\articulate with \\unfoldRepeats for browser LilyPond compatibility (matching sonata-k204b.ly and piano-scarlatti-recovered); added tagline = ##f; preserved all notes, repeats, dynamics, pedal, tempi, and ornaments verbatim.",
-      "packaged": true,
+      "storage": "r2",
       "sha256": "e0c189a87329b8a2622628643652f2d26aae92a6fdf20b61596c8040fa6b8ca2"
     },
     {
@@ -733,7 +733,7 @@
       "sourceEntry": "sonata-k398.ly",
       "sourceSha256": "3fe9391030953f029d5c79f382463f05eaa9748918490e2ad734e46bc1c58098",
       "changes": "Flattened local include(s) globals.ily, initial-clef-engraver.ily into a standalone LilyPond 2.26.0 file (source declared LilyPond 2.26); removed articulate.ly include and replaced \\articulate with \\unfoldRepeats for browser LilyPond compatibility (matching sonata-k204b.ly and piano-scarlatti-recovered); added tagline = ##f; preserved all notes, repeats, dynamics, pedal, tempi, and ornaments verbatim.",
-      "packaged": true,
+      "storage": "r2",
       "sha256": "8fc0279c5e33ca4107f869d47a2ec12218286fb71099110b359fc1567d8e5310"
     },
     {
@@ -765,7 +765,7 @@
       "sourceEntry": "sonata-k399.ly",
       "sourceSha256": "e5830f3bc79922cd8cd30a8a09873190296afc74346686fc387f53cf507b8c6a",
       "changes": "Flattened local include(s) globals.ily into a standalone LilyPond 2.26.0 file (source declared LilyPond 2.26); removed articulate.ly include and replaced \\articulate with \\unfoldRepeats for browser LilyPond compatibility (matching sonata-k204b.ly and piano-scarlatti-recovered); added tagline = ##f; preserved all notes, repeats, dynamics, pedal, tempi, and ornaments verbatim.",
-      "packaged": true,
+      "storage": "r2",
       "sha256": "874e000c61c12dc1aba8525e4b89c4d02326ffbe67a585a74070e63a7cf25a38"
     },
     {
@@ -797,7 +797,7 @@
       "sourceEntry": "sonata-k400.ly",
       "sourceSha256": "b9ab3d72a8521896144862514751aa7f9018f3561e932c82ba85c8410a4981b1",
       "changes": "Flattened local include(s) globals.ily into a standalone LilyPond 2.26.0 file (source declared LilyPond 2.26); removed articulate.ly include and replaced \\articulate with \\unfoldRepeats for browser LilyPond compatibility (matching sonata-k204b.ly and piano-scarlatti-recovered); added tagline = ##f; preserved all notes, repeats, dynamics, pedal, tempi, and ornaments verbatim.",
-      "packaged": true,
+      "storage": "r2",
       "sha256": "f5c5049234d9038063dd541e0da6e322afe36237e172f78d21ec5d5cff600095"
     }
   ]

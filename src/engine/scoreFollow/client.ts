@@ -15,11 +15,12 @@ import type {
   FollowInputSource,
   HandPracticeMode,
   PageTurnDecision,
+  ScoreFollowCompileOptions,
   StandLayoutSnapshot,
   TurnTimingMode,
 } from './types';
 
-export type { AudioStreamState, MidiInputStatus };
+export type { AudioStreamState, MidiInputStatus, ScoreFollowCompileOptions };
 
 export interface ScoreFollowSessionOptions {
   midi: Midi;
@@ -29,6 +30,14 @@ export interface ScoreFollowSessionOptions {
   handMode: HandPracticeMode;
   turnTiming: TurnTimingMode;
   startMeasure?: number;
+  /** Optional score ornament annotations (trills, turns, mordents, tremolos). */
+  ornaments?: ScoreFollowCompileOptions['ornaments'];
+  /** Optional LilyPond/MusicXML arpeggio roll annotations. */
+  arpeggios?: ScoreFollowCompileOptions['arpeggios'];
+  /** Optional composer name for style/era rubato & sustain priors. */
+  composer?: ScoreFollowCompileOptions['composer'];
+  /** Optional Rubato / reference performance notes for expressive salience & elasticity priors. */
+  performanceNotes?: ScoreFollowCompileOptions['performanceNotes'];
   /** Optional custom MediaStream (for external audio routing). */
   customStream?: MediaStream;
   onUpdate: (estimate: FollowEstimate, decision: PageTurnDecision) => void;
@@ -44,7 +53,13 @@ export class ScoreFollowSession {
   readonly hasTwoHands: boolean;
 
   constructor(private readonly opts: ScoreFollowSessionOptions) {
-    const compiled = compileScoreForFollow(opts.midi, opts.timeline);
+    const compileOpts: ScoreFollowCompileOptions = {
+      ornaments: opts.ornaments,
+      arpeggios: opts.arpeggios,
+      composer: opts.composer,
+      performanceNotes: opts.performanceNotes,
+    };
+    const compiled = compileScoreForFollow(opts.midi, opts.timeline, compileOpts);
     this.hasTwoHands = compiled.hasTwoHands;
 
     const worker = new ScoreFollowWorker();

@@ -17,7 +17,7 @@
       "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
       "sourceSha256": "ccd5a0600980ce477c8320f954fdc1fcb454c25ee6ed7f773a1030f11001bbd5",
       "changes": "Pianora stripped 74 DCML analytical Harmony tags before exporting MusicXML 4.0 via MuseScore Studio 4.7.8 and packaged the score as deterministic MXL. Notes, rhythms, clefs, time signatures, fermatas and articulations were preserved.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "DCML",
       "sourceUrls": [
         "https://github.com/DCMLab/frescobaldi_fiori_musicali/blob/e17de917111e900929db785bfa2d0313968ca5d4/MS3/12.18_Toccata_avanti_la_Messa_delli_Apostoli.mscx",
@@ -47,7 +47,7 @@
       "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
       "sourceSha256": "3d83b6e3573e41badea8ad6d3bff7760c3b4096bee96d709d5599f27ebdd8d82",
       "changes": "Pianora stripped 46 DCML analytical Harmony tags before exporting MusicXML 4.0 via MuseScore Studio 4.7.8 and packaged the score as deterministic MXL. Notes, rhythms, clefs, time signatures, fermatas and articulations were preserved.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "DCML",
       "sourceUrls": [
         "https://github.com/DCMLab/frescobaldi_fiori_musicali/blob/e17de917111e900929db785bfa2d0313968ca5d4/MS3/12.19_Kyrie,_Tema_E_1.mscx",
@@ -77,7 +77,7 @@
       "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
       "sourceSha256": "a8b9bb4a4c6ac112afc5456ff44c92f3f6a2dc322592c2b1b3cc21de88b1b9f4",
       "changes": "Pianora stripped 64 DCML analytical Harmony tags before exporting MusicXML 4.0 via MuseScore Studio 4.7.8 and packaged the score as deterministic MXL. Notes, rhythms, clefs, time signatures, fermatas and articulations were preserved.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "DCML",
       "sourceUrls": [
         "https://github.com/DCMLab/frescobaldi_fiori_musicali/blob/e17de917111e900929db785bfa2d0313968ca5d4/MS3/12.20_Kyrie,_Tema_E_2.mscx",
@@ -107,7 +107,7 @@
       "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
       "sourceSha256": "20f3f8e5709e9afe6764c209eea6b44f0d8efea74db1e2d293e3410e1f0d9518",
       "changes": "Pianora stripped 45 DCML analytical Harmony tags before exporting MusicXML 4.0 via MuseScore Studio 4.7.8 and packaged the score as deterministic MXL. Notes, rhythms, clefs, time signatures, fermatas and articulations were preserved.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "DCML",
       "sourceUrls": [
         "https://github.com/DCMLab/frescobaldi_fiori_musicali/blob/e17de917111e900929db785bfa2d0313968ca5d4/MS3/12.21_Kyrie,_Tema_E_3.mscx",
@@ -137,7 +137,7 @@
       "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
       "sourceSha256": "dc2610ea0a7e250ad44f73124dc38a19a2e72b3555bd8b130ab5c93d7d302192",
       "changes": "Pianora stripped 43 DCML analytical Harmony tags before exporting MusicXML 4.0 via MuseScore Studio 4.7.8 and packaged the score as deterministic MXL. Notes, rhythms, clefs, time signatures, fermatas and articulations were preserved.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "DCML",
       "sourceUrls": [
         "https://github.com/DCMLab/frescobaldi_fiori_musicali/blob/e17de917111e900929db785bfa2d0313968ca5d4/MS3/12.22_Christe,_Tema_F_1.mscx",
@@ -167,7 +167,7 @@
       "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
       "sourceSha256": "601bb4adf1081d202d8303577554073a0926a5e66c67ba9c11fc5be55310aa98",
       "changes": "Pianora stripped 52 DCML analytical Harmony tags before exporting MusicXML 4.0 via MuseScore Studio 4.7.8 and packaged the score as deterministic MXL. Notes, rhythms, clefs, time signatures, fermatas and articulations were preserved.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "DCML",
       "sourceUrls": [
         "https://github.com/DCMLab/frescobaldi_fiori_musicali/blob/e17de917111e900929db785bfa2d0313968ca5d4/MS3/12.23_Christe,_Tema_F_2.mscx",
@@ -197,7 +197,7 @@
       "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
       "sourceSha256": "5ee889f6ca115525b980ee36ad99e64957a70aafb87d41db2dbee19370ba5b21",
       "changes": "Pianora stripped 51 DCML analytical Harmony tags before exporting MusicXML 4.0 via MuseScore Studio 4.7.8 and packaged the score as deterministic MXL. Notes, rhythms, clefs, time signatures, fermatas and articulations were preserved.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "DCML",
       "sourceUrls": [
         "https://github.com/DCMLab/frescobaldi_fiori_musicali/blob/e17de917111e900929db785bfa2d0313968ca5d4/MS3/12.24_Kyrie,_Tema_G_1.mscx",
@@ -227,7 +227,7 @@
       "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
       "sourceSha256": "0a3917271dfa236c99519510fcdbf98627a79f5e4b916f88f9f48641963cccca",
       "changes": "Pianora stripped 65 DCML analytical Harmony tags before exporting MusicXML 4.0 via MuseScore Studio 4.7.8 and packaged the score as deterministic MXL. Notes, rhythms, clefs, time signatures, fermatas and articulations were preserved.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "DCML",
       "sourceUrls": [
         "https://github.com/DCMLab/frescobaldi_fiori_musicali/blob/e17de917111e900929db785bfa2d0313968ca5d4/MS3/12.25_Kyrie,_Tema_G_2.mscx",
@@ -257,7 +257,7 @@
       "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
       "sourceSha256": "14244fe83803f440c8d88b1b313a9c4470b1cf44f2889fe0514583f997ecfac8",
       "changes": "Pianora stripped 63 DCML analytical Harmony tags before exporting MusicXML 4.0 via MuseScore Studio 4.7.8 and packaged the score as deterministic MXL. Notes, rhythms, clefs, time signatures, fermatas and articulations were preserved.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "DCML",
       "sourceUrls": [
         "https://github.com/DCMLab/frescobaldi_fiori_musicali/blob/e17de917111e900929db785bfa2d0313968ca5d4/MS3/12.26_Kyrie,_Tema_H.mscx",
@@ -287,7 +287,7 @@
       "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
       "sourceSha256": "b80ba555605437bdcdf6124f39e9aa8dc40fe27037580a9f00e669c53bfc71a6",
       "changes": "Pianora stripped 210 DCML analytical Harmony tags before exporting MusicXML 4.0 via MuseScore Studio 4.7.8 and packaged the score as deterministic MXL. Notes, rhythms, clefs, time signatures, fermatas and articulations were preserved.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "DCML",
       "sourceUrls": [
         "https://github.com/DCMLab/frescobaldi_fiori_musicali/blob/e17de917111e900929db785bfa2d0313968ca5d4/MS3/12.27_Canzon_dopo_l%27Epistola.mscx",
@@ -317,7 +317,7 @@
       "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
       "sourceSha256": "7cdb3f48b8d5fa5f27a4c63ff701f69ee222947a25796708647dbf1de43bbe26",
       "changes": "Pianora stripped 60 DCML analytical Harmony tags before exporting MusicXML 4.0 via MuseScore Studio 4.7.8 and packaged the score as deterministic MXL. Notes, rhythms, clefs, time signatures, fermatas and articulations were preserved. Exported with MuseScore Studio 4.7.8 --force (rc=40 without -f); cross-checked 100% against DCML notes.tsv with 0 pitch or measure-duration diffs and balanced ties.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "DCML",
       "sourceUrls": [
         "https://github.com/DCMLab/frescobaldi_fiori_musicali/blob/e17de917111e900929db785bfa2d0313968ca5d4/MS3/12.28_Toccata_avanti_il_Recercar.mscx",
@@ -347,7 +347,7 @@
       "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
       "sourceSha256": "0b00e3cbdbe652eb13d7920d19fe9b2807d260e80dfbe23bdff3416cb178f385",
       "changes": "Pianora stripped 248 DCML analytical Harmony tags before exporting MusicXML 4.0 via MuseScore Studio 4.7.8 and packaged the score as deterministic MXL. Notes, rhythms, clefs, time signatures, fermatas and articulations were preserved. Exported with MuseScore Studio 4.7.8 --force (rc=40 without -f); cross-checked 100% against DCML notes.tsv with 0 pitch or measure-duration diffs and balanced ties.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "DCML",
       "sourceUrls": [
         "https://github.com/DCMLab/frescobaldi_fiori_musicali/blob/e17de917111e900929db785bfa2d0313968ca5d4/MS3/12.29_Recercar_cromaticho_post_il_Credo.mscx",
@@ -377,7 +377,7 @@
       "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
       "sourceSha256": "cb637fb40460fc3ca475fd5128b182112547e22089f7571ca78b3cdc1c678009",
       "changes": "Pianora stripped 319 DCML analytical Harmony tags before exporting MusicXML 4.0 via MuseScore Studio 4.7.8 and packaged the score as deterministic MXL. Notes, rhythms, clefs, time signatures, fermatas and articulations were preserved.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "DCML",
       "sourceUrls": [
         "https://github.com/DCMLab/frescobaldi_fiori_musicali/blob/e17de917111e900929db785bfa2d0313968ca5d4/MS3/12.30_Alto_recercar.mscx",
@@ -407,7 +407,7 @@
       "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
       "sourceSha256": "7065c0f7a347205a9334ed137b0650928ace5577cea53c0419a7ef5ac54c8186",
       "changes": "Pianora stripped 132 DCML analytical Harmony tags before exporting MusicXML 4.0 via MuseScore Studio 4.7.8 and packaged the score as deterministic MXL. Notes, rhythms, clefs, time signatures, fermatas and articulations were preserved.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "DCML",
       "sourceUrls": [
         "https://github.com/DCMLab/frescobaldi_fiori_musicali/blob/e17de917111e900929db785bfa2d0313968ca5d4/MS3/12.31_Toccata_per_l%27Elevatione.mscx",
@@ -437,7 +437,7 @@
       "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
       "sourceSha256": "de76125b699288c9625ef228f63730526d47b2810a22c13cd29e1cf5961a309e",
       "changes": "Pianora stripped 219 DCML analytical Harmony tags before exporting MusicXML 4.0 via MuseScore Studio 4.7.8 and packaged the score as deterministic MXL. Notes, rhythms, clefs, time signatures, fermatas and articulations were preserved.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "DCML",
       "sourceUrls": [
         "https://github.com/DCMLab/frescobaldi_fiori_musicali/blob/e17de917111e900929db785bfa2d0313968ca5d4/MS3/12.32_Recercar_con_obligo_del_Basso_come_appare.mscx",
@@ -467,7 +467,7 @@
       "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
       "sourceSha256": "4239a4a0ceb5e1f07d870a2acc7ed5d7ae86a045ab3af3719d33622c77c238bd",
       "changes": "Pianora stripped 207 DCML analytical Harmony tags before exporting MusicXML 4.0 via MuseScore Studio 4.7.8 and packaged the score as deterministic MXL. Notes, rhythms, clefs, time signatures, fermatas and articulations were preserved.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "DCML",
       "sourceUrls": [
         "https://github.com/DCMLab/frescobaldi_fiori_musicali/blob/e17de917111e900929db785bfa2d0313968ca5d4/MS3/12.33_Canzon_quarti_toni_dopo_il_post_Comune.mscx",
@@ -497,7 +497,7 @@
       "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
       "sourceSha256": "1e7516615b2e01d6c3bd2d4dce9aafd6def0737846763f13f67dc8503ead5cc7",
       "changes": "Pianora stripped 38 DCML analytical Harmony tags before exporting MusicXML 4.0 via MuseScore Studio 4.7.8 and packaged the score as deterministic MXL. Notes, rhythms, clefs, time signatures, fermatas and articulations were preserved.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "DCML",
       "sourceUrls": [
         "https://github.com/DCMLab/frescobaldi_fiori_musicali/blob/e17de917111e900929db785bfa2d0313968ca5d4/MS3/12.34_Toccata_avanti_la_Messa_della_Madonna.mscx",
@@ -527,7 +527,7 @@
       "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
       "sourceSha256": "783037244a7cb09e252e2037af419fc3af5eb35121029e30862d83bb0f6ae40f",
       "changes": "Pianora stripped 42 DCML analytical Harmony tags before exporting MusicXML 4.0 via MuseScore Studio 4.7.8 and packaged the score as deterministic MXL. Notes, rhythms, clefs, time signatures, fermatas and articulations were preserved.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "DCML",
       "sourceUrls": [
         "https://github.com/DCMLab/frescobaldi_fiori_musicali/blob/e17de917111e900929db785bfa2d0313968ca5d4/MS3/12.35_Kyrie,_Tema_I.mscx",
@@ -557,7 +557,7 @@
       "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
       "sourceSha256": "f2bafd017147bdea84cdc49e3b726c0f3e9d646f8b9be9d5f6457e9db28eb928",
       "changes": "Pianora stripped 46 DCML analytical Harmony tags before exporting MusicXML 4.0 via MuseScore Studio 4.7.8 and packaged the score as deterministic MXL. Notes, rhythms, clefs, time signatures, fermatas and articulations were preserved.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "DCML",
       "sourceUrls": [
         "https://github.com/DCMLab/frescobaldi_fiori_musicali/blob/e17de917111e900929db785bfa2d0313968ca5d4/MS3/12.36_Kyrie,_Tema_K.mscx",
@@ -587,7 +587,7 @@
       "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
       "sourceSha256": "f6f967398e296e23d78d21df7e0c57e302aeeb6f7bc12f6fd03371851299dedd",
       "changes": "Pianora stripped 61 DCML analytical Harmony tags before exporting MusicXML 4.0 via MuseScore Studio 4.7.8 and packaged the score as deterministic MXL. Notes, rhythms, clefs, time signatures, fermatas and articulations were preserved.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "DCML",
       "sourceUrls": [
         "https://github.com/DCMLab/frescobaldi_fiori_musicali/blob/e17de917111e900929db785bfa2d0313968ca5d4/MS3/12.37_Christe,_Tema_L.mscx",
@@ -617,7 +617,7 @@
       "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
       "sourceSha256": "b3166991b6cd8a9395b582c5879a6912fe80263d19c5822ceafba24cf82cf915",
       "changes": "Pianora stripped 40 DCML analytical Harmony tags before exporting MusicXML 4.0 via MuseScore Studio 4.7.8 and packaged the score as deterministic MXL. Notes, rhythms, clefs, time signatures, fermatas and articulations were preserved.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "DCML",
       "sourceUrls": [
         "https://github.com/DCMLab/frescobaldi_fiori_musicali/blob/e17de917111e900929db785bfa2d0313968ca5d4/MS3/12.38_Christe,_Tema_M.mscx",
@@ -647,7 +647,7 @@
       "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
       "sourceSha256": "52ed6917c4af165453b222ef93c0221e94d742cdff51d4f06aab3ddeb2dfc34f",
       "changes": "Pianora stripped 34 DCML analytical Harmony tags before exporting MusicXML 4.0 via MuseScore Studio 4.7.8 and packaged the score as deterministic MXL. Notes, rhythms, clefs, time signatures, fermatas and articulations were preserved.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "DCML",
       "sourceUrls": [
         "https://github.com/DCMLab/frescobaldi_fiori_musicali/blob/e17de917111e900929db785bfa2d0313968ca5d4/MS3/12.39_Kyrie,_Tema_N.mscx",
@@ -677,7 +677,7 @@
       "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
       "sourceSha256": "0157deeaba630a14d02db8e4acdf1c8c66fdc0a69224d85420c642ce836dd3f1",
       "changes": "Pianora stripped 53 DCML analytical Harmony tags before exporting MusicXML 4.0 via MuseScore Studio 4.7.8 and packaged the score as deterministic MXL. Notes, rhythms, clefs, time signatures, fermatas and articulations were preserved.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "DCML",
       "sourceUrls": [
         "https://github.com/DCMLab/frescobaldi_fiori_musicali/blob/e17de917111e900929db785bfa2d0313968ca5d4/MS3/12.40_Kyrie,_Tema_O.mscx",
@@ -707,7 +707,7 @@
       "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
       "sourceSha256": "44e91426d98a3a262f1c56ebb4c350a23ab7788bce92997d53d8efdc6749094a",
       "changes": "Pianora stripped 126 DCML analytical Harmony tags before exporting MusicXML 4.0 via MuseScore Studio 4.7.8 and packaged the score as deterministic MXL. Notes, rhythms, clefs, time signatures, fermatas and articulations were preserved.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "DCML",
       "sourceUrls": [
         "https://github.com/DCMLab/frescobaldi_fiori_musicali/blob/e17de917111e900929db785bfa2d0313968ca5d4/MS3/12.41_Canzon_dopo_l%27Epistola.mscx",
@@ -737,7 +737,7 @@
       "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
       "sourceSha256": "354f4f72f31eff9dec7badf1746368478c5f32f09d29befe84d2bf547d303ce3",
       "changes": "Pianora stripped 156 DCML analytical Harmony tags before exporting MusicXML 4.0 via MuseScore Studio 4.7.8 and packaged the score as deterministic MXL. Notes, rhythms, clefs, time signatures, fermatas and articulations were preserved.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "DCML",
       "sourceUrls": [
         "https://github.com/DCMLab/frescobaldi_fiori_musicali/blob/e17de917111e900929db785bfa2d0313968ca5d4/MS3/12.42_Recercar_dopo_il_Credo.mscx",
@@ -767,7 +767,7 @@
       "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
       "sourceSha256": "f51b6a256722bddec166066d8e1477985b5fb6ba1fa576261591cb0ac467bb2c",
       "changes": "Pianora stripped 38 DCML analytical Harmony tags before exporting MusicXML 4.0 via MuseScore Studio 4.7.8 and packaged the score as deterministic MXL. Notes, rhythms, clefs, time signatures, fermatas and articulations were preserved. Upstream stray trailing F8vb clef at the end of m. 14 (left over from splitting 12.43–12.44) was dropped by MuseScore Studio 4.7.8 on MusicXML export (present only in upstream .mscx).",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "DCML",
       "sourceUrls": [
         "https://github.com/DCMLab/frescobaldi_fiori_musicali/blob/e17de917111e900929db785bfa2d0313968ca5d4/MS3/12.43_Toccata_avanti_il_Recercar.mscx",
@@ -797,7 +797,7 @@
       "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
       "sourceSha256": "88e4a8d926fc6bc3690cdabd26d2e952efcf791ab62a95d5fc9672786012953c",
       "changes": "Pianora stripped 202 DCML analytical Harmony tags before exporting MusicXML 4.0 via MuseScore Studio 4.7.8 and packaged the score as deterministic MXL. Notes, rhythms, clefs, time signatures, fermatas and articulations were preserved. Upstream 2-bar quinta parte cantus motto incipit (mm. 1–2, MIDI 33, 36, 36, 35, 40, 33 = A1–C2–C2–B1–E2–A1, matching DCML notes.tsv 100%) and verbatim upstream title typo ('non senza toccarla' for Frescobaldi's 'senza toccarla') were preserved; MXL m. 1 emits plain F/4 (no clef-octave-change=\"-1\") plus a redundant F/4 at m. 3.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "DCML",
       "sourceUrls": [
         "https://github.com/DCMLab/frescobaldi_fiori_musicali/blob/e17de917111e900929db785bfa2d0313968ca5d4/MS3/12.44_Recercar_con_obligo_di_cantare_la_quinta_parte_non_senza_toccarla.mscx",
@@ -827,7 +827,7 @@
       "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
       "sourceSha256": "105715806e51e501e94b5b68083df71c01f47cde2fbdcd3c4207021a9ea17a1f",
       "changes": "Pianora stripped 86 DCML analytical Harmony tags before exporting MusicXML 4.0 via MuseScore Studio 4.7.8 and packaged the score as deterministic MXL. Notes, rhythms, clefs, time signatures, fermatas and articulations were preserved.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "DCML",
       "sourceUrls": [
         "https://github.com/DCMLab/frescobaldi_fiori_musicali/blob/e17de917111e900929db785bfa2d0313968ca5d4/MS3/12.45_Toccata_per_l%27Elevatione.mscx",
@@ -857,7 +857,7 @@
       "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
       "sourceSha256": "8ef58fef1db35fe8ebeba05b7eaef3a1001e546cf8b9a0e5fc531651f69ba781",
       "changes": "Pianora stripped 415 DCML analytical Harmony tags before exporting MusicXML 4.0 via MuseScore Studio 4.7.8 and packaged the score as deterministic MXL. Notes, rhythms, clefs, time signatures, fermatas and articulations were preserved.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "DCML",
       "sourceUrls": [
         "https://github.com/DCMLab/frescobaldi_fiori_musicali/blob/e17de917111e900929db785bfa2d0313968ca5d4/MS3/12.46_Bergamasca.mscx",
@@ -887,7 +887,7 @@
       "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
       "sourceSha256": "9fc77690ed1ddd7bbbf94f0dc12a7863dba898df79e06c88c73b78ec55ba4fcf",
       "changes": "Pianora stripped 375 DCML analytical Harmony tags before exporting MusicXML 4.0 via MuseScore Studio 4.7.8 and packaged the score as deterministic MXL. Notes, rhythms, clefs, time signatures, fermatas and articulations were preserved.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "DCML",
       "sourceUrls": [
         "https://github.com/DCMLab/frescobaldi_fiori_musicali/blob/e17de917111e900929db785bfa2d0313968ca5d4/MS3/12.47_Capriccio_sopra_la_Girolmeta.mscx",

@@ -821,4 +821,35 @@ describe('TranscribePanel Radix Tabs & piano-roll keyboard slider seek', () => {
     expect(screen.getByText('00:00')).toBeInTheDocument();
     expect(container.querySelectorAll('.tx-vu i[data-lit]')).toHaveLength(0);
   });
+
+  it('exposes .tx-sheet-viewport as a focusable named region in empty and multi-page states with zero a11y violations', async () => {
+    const user = userEvent.setup();
+    vi.mocked(renderMusicXmlToSvgPages).mockResolvedValueOnce([
+      '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 1000"></svg>',
+      '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 1000"></svg>',
+    ]);
+
+    const { container } = render(
+      <TranscribePanel publishableKey={null} onOpenStudio={vi.fn()} onImported={vi.fn()} />,
+    );
+
+    const emptyViewport = screen.getByRole('region', { name: '实时扒谱五线谱预览' });
+    expect(emptyViewport).toHaveClass('tx-sheet-viewport');
+    expect(emptyViewport).toHaveAttribute('tabindex', '0');
+    await expectNoA11yViolations(container);
+
+    // Upload and transcribe to render multi-page score images inside .tx-sheet-viewport
+    const fileInput = container.querySelector('input[type="file"]') as HTMLInputElement;
+    await user.upload(fileInput, new File([new Uint8Array([1, 2, 3])], 'sonata.wav', { type: 'audio/wav' }));
+    await user.click(await screen.findByRole('button', { name: /开始扒谱/ }));
+
+    await waitFor(() => {
+      expect(container.querySelectorAll('.tx-sheet-viewport img')).toHaveLength(2);
+    });
+
+    const populatedViewport = screen.getByRole('region', { name: '实时扒谱五线谱预览' });
+    expect(populatedViewport).toHaveClass('tx-sheet-viewport');
+    expect(populatedViewport).toHaveAttribute('tabindex', '0');
+    await expectNoA11yViolations(container);
+  });
 });

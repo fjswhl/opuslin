@@ -22,5 +22,5 @@ Standalone absolute-pitch **LilyPond 2.26.0** visual transcription of **Franz Sc
 
 ## Verification
 
-- **Strict check report:** `artifacts/repertoire/schubert-d960-cc-by-sa/checks-strict.jsonl` (exit `0`, `3,142` notes, `235s`, `0` ornaments, `0` issues).
+- **Strict check report:** `catalog/audit/schubert-d960-cc-by-sa/checks-strict.jsonl` (exit `0`, `3,142` notes, `235s`, `0` ornaments, `0` issues).
 - **Visual verification:** LilyPond 2.26.0 WASM (`v7_svg/` & `v7_png/`, `0` errors / `0` warnings), independently verified against PDF pp. 31–36 (`#146`).

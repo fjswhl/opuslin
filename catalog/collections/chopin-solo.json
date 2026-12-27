@@ -18,7 +18,7 @@
       "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
       "sourceSha256": "f0e2ccef362de1440f057fefbd908fb0d9845c99c4f322669049ae75ccbed9d2",
       "changes": "Converted from Humdrum with converter21 4.0.2 and music21 10.5.2. Exact tuplet divisions. Removed technical flags and normalized metronome text.",
-      "packaged": true,
+      "storage": "r2",
       "sha256": "1290afb597f9288d9a28d998ddbfb443bc6a0a5cd15e390e5b67d78f40eea0b8"
     },
     {
@@ -39,7 +39,7 @@
       "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
       "sourceSha256": "6ecd49209e3c972950fe58631d93ed8e74430287957634f0ec220d7bbe1b8aaa",
       "changes": "Converted from Humdrum with converter21 4.0.2 and music21 10.5.2. Exact tuplet divisions. Removed technical flags and normalized metronome text.",
-      "packaged": true,
+      "storage": "r2",
       "sha256": "9fea47b42afa316c8f4177c2ec33cc7c090a829c6cd0c11f3cd9ffdc436b70ea"
     },
     {
@@ -60,7 +60,7 @@
       "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
       "sourceSha256": "b9783c68bdbbc599e53a50c18c04e8bb36f9313ca29b3460b7327c3ee809ffd9",
       "changes": "Converted from Humdrum with converter21 4.0.2 and music21 10.5.2. Exact tuplet divisions. Removed technical flags and normalized metronome text.",
-      "packaged": true,
+      "storage": "r2",
       "sha256": "a1033b8af1995539f9ba35e3446e2bb7b3a39a1469ad47410aac2412469b9604"
     },
     {
@@ -81,7 +81,7 @@
       "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
       "sourceSha256": "abb7834385a10aadfa7d6faa409538e1dfd9389d3da66a7d619950b6efe12b54",
       "changes": "Converted from Humdrum with converter21 4.0.2 and music21 10.5.2. Exact tuplet divisions. Removed technical flags and normalized metronome text.",
-      "packaged": true,
+      "storage": "r2",
       "sha256": "c1f54c3a34e83e44811e6903ca880199b95ed9709fefb57b30a3c7459700fe02"
     },
     {
@@ -102,7 +102,7 @@
       "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
       "sourceSha256": "0f9764fc0388204ff46fb87d52d0e7d7422e7b8f86427c2dca3480e52c33252e",
       "changes": "Converted from Humdrum with converter21 4.0.2 and music21 10.5.2. Exact tuplet divisions. Removed technical flags and normalized metronome text.",
-      "packaged": true,
+      "storage": "r2",
       "sha256": "5a8a457d061a6d5a1b5cbb80ffabaa6df283e7e34279c881244ba78f6decc439"
     },
     {
@@ -123,7 +123,7 @@
       "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
       "sourceSha256": "919f2d6bbe6027a721ad0ed7e04d8f4375356dab0cf003f2a1fb14288c5b85cc",
       "changes": "Converted from Humdrum with converter21 4.0.2 and music21 10.5.2. Exact tuplet divisions. Removed technical flags and normalized metronome text. Restored the incoming tie on written bar 66. Playback tempi in quarter notes per minute at written bar positions 1 = 108.",
-      "packaged": true,
+      "storage": "r2",
       "sha256": "f8b5b1373a80b5d91b3a22b8b6c488a636a5394f5bb81da64c80ee5e60d66c47"
     },
     {
@@ -144,7 +144,7 @@
       "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
       "sourceSha256": "74abcfdbf0b52d64d6b5106b3127afa4d38342a8387cbf329a8ba98c49874e8b",
       "changes": "Converted from Humdrum with converter21 4.0.2 and music21 10.5.2. Exact tuplet divisions. Removed technical flags and normalized metronome text. Restored the incoming tie on written bar 129. Playback tempi in quarter notes per minute at written bar positions 1 = 108, 127 = 162, 261 = 108.",
-      "packaged": true,
+      "storage": "r2",
       "sha256": "9e104aa6aa31026c069e9c96725bc15ac5936380039ebbeaa2126b3e399d42f3"
     },
     {
@@ -165,7 +165,7 @@
       "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
       "sourceSha256": "797c61bdd1391eefdee0edb1fe202334ec3a26236ec82df6098784f0b964c424",
       "changes": "Converted from Humdrum with converter21 4.0.2 and music21 10.5.2. Exact tuplet divisions. Removed technical flags and normalized metronome text. Reconnected the upper grace chords to their principal notes in mm. 216 and 218.",
-      "packaged": true,
+      "storage": "r2",
       "sha256": "c44b2612eab2ea55c6d8e27598e86a76c0204df607868a12e33a0fbd08121ef5"
     },
     {
@@ -186,7 +186,7 @@
       "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
       "sourceSha256": "01d1f10aacc7dd01e1a0f5ee350219557c612f5657f95d18bf5b8db356ba8ca3",
       "changes": "Converted from Humdrum with converter21 4.0.2 and music21 10.5.2. Exact tuplet divisions. Removed technical flags and normalized metronome text.",
-      "packaged": true,
+      "storage": "r2",
       "sha256": "a9823257d0840ad287662f15904b45d31eed7bdb76dadc7668b6d24ec549fd2c"
     },
     {
@@ -207,7 +207,7 @@
       "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
       "sourceSha256": "1fcf807be0d8a308b32f5eefae3029b7bff4e53de8dde7a81aea4c9cc2e71aa9",
       "changes": "Converted from Humdrum with converter21 4.0.2 and music21 10.5.2. Exact tuplet divisions. Removed technical flags and normalized metronome text. Playback tempi in quarter notes per minute at written bar positions 1 = 108.",
-      "packaged": true,
+      "storage": "r2",
       "sha256": "a58b80fd4701acdae5dc67dfacc62dd060344d6b275a68df410852169c574945"
     },
     {
@@ -228,7 +228,7 @@
       "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
       "sourceSha256": "60f5888cc495a02dd986fce1859fb57b99add9161090f3a0065bfee170cb8a77",
       "changes": "Converted from Humdrum with converter21 4.0.2 and music21 10.5.2. Exact tuplet divisions. Removed technical flags and normalized metronome text. Playback tempi in quarter notes per minute at written bar positions 1 = 108, 15 = 108, 29 = 160, 44 = 144, 60 = 120, 75 = 63, 90 = 216.",
-      "packaged": true,
+      "storage": "r2",
       "sha256": "d994f0ffd2391f23a36f96b2fa559773463dab736ba3812188d27ad1342bcbe9"
     },
     {
@@ -249,7 +249,7 @@
       "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
       "sourceSha256": "1268d86461028fd72e9fc041796ba34f7d10bd8cad6dcd8d87a4893611f99405",
       "changes": "Converted from Humdrum with converter21 4.0.2 and music21 10.5.2. Exact tuplet divisions. Removed technical flags and normalized metronome text. Restored the incoming tie on written bar 278. Playback tempi in quarter notes per minute at written bar positions 1 = 103.5. Piano-conductor part, including orchestral tuttis in the printed two-hand reduction. Opening tempo follows the dotted beat in the digital edition.",
-      "packaged": true,
+      "storage": "r2",
       "sha256": "1ff3cc5da7b4d314498c7a8ad81498e80b742cb22538285acf8990a238b464f4"
     },
     {
@@ -270,7 +270,7 @@
       "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
       "sourceSha256": "1cc9639ba774cfc3ff99072ee1c2df523a917a4c0ae0654b22c545fc01d05170",
       "changes": "Pianora transcription, source pp. 1. Engraved for two staves in MusicXML. Editorial playback tempo. Fingering omitted. Repeats at 12 and 28 retained.",
-      "packaged": true,
+      "storage": "r2",
       "sha256": "6596ab7f90c147421e145da7ad3d8924ebe7c8b25c423833d15c3249c28a6d57"
     },
     {
@@ -291,7 +291,7 @@
       "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
       "sourceSha256": "86e31abf1ae5d63180afdfe6cf8500bf43c4538e9b67cb538c6290e80e577a70",
       "changes": "Pianora transcription, source pp. 1. Engraved for two staves in MusicXML. Editorial playback tempo. Re-entered both staves including ties, mixed triplets, expressive and pedal marks. Omitted editorial fingering.",
-      "packaged": true,
+      "storage": "r2",
       "sha256": "63be7b77fa1004f5ea0ec06307f19620638ce6d52c99e48db1e501ca51c052a3"
     },
     {
@@ -312,7 +312,7 @@
       "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
       "sourceSha256": "f0f48eed643d266423273d5e9aefd4f43cad1f4702a75324b83c61e5707ef1e4",
       "changes": "Pianora transcription, source pp. 2. Engraved for two staves in MusicXML. Editorial playback tempo. Largely re-entered by hand after inspecting Audiveris output. Retained pickups, change of key, both endings, accents, slurs and pedal. Fingering omitted.",
-      "packaged": true,
+      "storage": "r2",
       "sha256": "f6f95323492174032399a315a2ea129ee0d288ae2458c94f24dbc2ee91d8813b"
     },
     {
@@ -333,7 +333,7 @@
       "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
       "sourceSha256": "f0f48eed643d266423273d5e9aefd4f43cad1f4702a75324b83c61e5707ef1e4",
       "changes": "Pianora transcription, source pp. 3. Engraved for two staves in MusicXML. Editorial playback tempo. Re-entered the notated two-staff version after inspecting an incomplete Audiveris draft. Retained both endings and the Da Capo instruction.",
-      "packaged": true,
+      "storage": "r2",
       "sha256": "faa98be97f62422ea51807de8f9d9d46d215ed1b729bcbc7b3bc5cb978321d94"
     },
     {
@@ -354,7 +354,7 @@
       "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
       "sourceSha256": "5f8fa7ac3032507ccb432e3bd0586ebdbe9377c1eb14ad32979a64ba8ff1afe2",
       "changes": "Pianora transcription, source pp. 2–3. Engraved for two staves in MusicXML. Editorial playback tempo. Manual transcription of both pages, including the written reprise, double sharps and octave shifts. Unison quarter and half notes in the same left-hand chord sound once. Fingering omitted.",
-      "packaged": true,
+      "storage": "r2",
       "sha256": "d0c6b1633ba95f493b907d6fdc09f5b8693b259a0de83e6c7b41663b2360117f"
     },
     {
@@ -375,7 +375,7 @@
       "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
       "sourceSha256": "72fa3b60a6c1fb7d642e0a6fd2521808faad0f2e15f68e90b5f0596f04acafea",
       "changes": "Pianora transcription, source pp. 1–2. Engraved for two staves in MusicXML. Editorial playback tempo. Complete Chopin variation only. The triplet accompaniment is divided between the printed staves. Editorial fingering omitted.",
-      "packaged": true,
+      "storage": "r2",
       "sha256": "83ec52a82f40a06ec492297373237b0adea876371bfbd3377c7b5be871465754"
     },
     {
@@ -396,7 +396,7 @@
       "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
       "sourceSha256": "9165843e864f4ad07bfe17b112ecd89389e16d8c9b784edc2c8918b392bbf883",
       "changes": "Pianora transcription, source pp. 1–3. Engraved for two staves in MusicXML. Editorial playback tempo. Transcription of pitches and rhythms with the written reprise. Includes split measures before and after the trio. First pickup labelled separately. Fingering and pedal omitted. Playback tempo is editorial. Attribution follows National Edition WN 27.",
-      "packaged": true,
+      "storage": "r2",
       "sha256": "e86fe434283875a2a98fb7555514f35543c6bbd439781e1d3ba16c78d40bf88e"
     },
     {
@@ -417,7 +417,7 @@
       "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
       "sourceSha256": "3cc56a87c4e6481006ed889a00e8b75ce695c9133887f5ec45520b7eddbc2da7",
       "changes": "Pianora transcription, source pp. 2–3. Engraved for two staves in MusicXML. Editorial playback tempo. Transcription including the written reprise, the Trio in D-flat and both endings. Split bars at section boundaries. The 3/8 tempo is editorial. The player reads the written score without expanding repeats or Da Capo.",
-      "packaged": true,
+      "storage": "r2",
       "sha256": "d28a1920bc028d83af8785ee2abb4a0e5f908d979770c795aee8a216da6c496b"
     },
     {
@@ -438,7 +438,7 @@
       "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
       "sourceSha256": "57143192dc81310a2a8525ad9799e251cf1711d42a14a02edfb508292eb5a9bb",
       "changes": "Pianora visual transcription of the public-domain composition, source pp. 1. Two staves. Editorial playback tempo. Fingering omitted. One-beat anacrusis and 20 bars. Separate melody and inner voice. The final chord in bar 20 takes the printed quarter rest. Pedal signs interpreted at the nearest beat, including simile. Phrase-end pauses are at the player’s discretion.",
-      "packaged": true,
+      "storage": "r2",
       "sha256": "16cf256674de8530cd6ba0363ee71069820b4ea85456261e5aa2718e83462d60"
     },
     {
@@ -459,7 +459,7 @@
       "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
       "sourceSha256": "1285107ebb7628234292e437ee3867491cdd762f59c10b1c5eef4aad73f55426",
       "changes": "Pianora visual transcription of the public-domain composition, source pp. 1–2. Two staves. Editorial playback tempo. Fingering omitted. The opening and reprise differ in bars 20 and 22. Bar 26 is divided for the Trio in E-flat. Segno, Fine and the return are text cues. Pedal simile interpreted at beat boundaries.",
-      "packaged": true,
+      "storage": "r2",
       "sha256": "0c49f72bafe3d0bf3f92e6b4d5e41575b78673908516f09c3e0502d0e6437b4a"
     },
     {
@@ -480,7 +480,7 @@
       "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
       "sourceSha256": "fcc038f05ab7d3bf66c1a58b8651f9549d40d819bf03999c6c128189f55aab15",
       "changes": "Pianora visual transcription of the public-domain composition, source pp. 1. Two staves. Editorial playback tempo. Fingering omitted. Opening and second anacruses kept separately, with first and second endings. Original manuscript IMSLP #546254, p. 3, also consulted. The bass takes the melody in the second section.",
-      "packaged": true,
+      "storage": "r2",
       "sha256": "12f338160613e8360717330478489bc0695fdb076b74729c3e71056055034aa0"
     },
     {
@@ -501,7 +501,7 @@
       "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
       "sourceSha256": "1201a00647c613ac43db7ef333ff2fd82f277ad074709eb2f2f133fa18916820",
       "changes": "Pianora visual transcription of the public-domain composition, source pp. 1–2. Two staves. Editorial playback tempo. Fingering omitted. Manuscript IMSLP #11523 also consulted. Repeated figures are written in full. Inner notes kept apart from the upper line in bars 11, 12 and 32. Pedal simile continued over opening figures. Playback tempo is editorial.",
-      "packaged": true,
+      "storage": "r2",
       "sha256": "56471bac5b4898211bddbb627c63656a2a7f51e0d4951a8b7e2db72bf41f8642"
     },
     {
@@ -522,7 +522,7 @@
       "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
       "sourceSha256": "2370a5096cbbcd987b6eea84ebbf418fad017eaf673163d711dd7219078e0552",
       "changes": "Pianora visual transcription of the public-domain composition, source pp. 1–2. Two staves. Editorial playback tempo. Fingering omitted. Both register statements, Trio in treble clefs, repeats and written return preserved. Return and Fine shown as text. The two turns use the standard MusicXML turn sign.",
-      "packaged": true,
+      "storage": "r2",
       "sha256": "0d1e91040370c2e4981107794d0974ff372285d2744b67e0edfcb8f976d605a5"
     },
     {
@@ -543,7 +543,7 @@
       "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
       "sourceSha256": "2c5f9b46358ec1c5083782529a4b58be5f07733b0376a68fcdc373c0aca9fcac",
       "changes": "Pianora visual transcription of the public-domain composition, source pp. 1–3. Two staves. Editorial playback tempo. Fingering omitted. Clefs cross between hands in the middle section. The ottava passages are encoded at sounding pitch. Two-flat Trio, both written returns and textual Da Capo al Fine. Trills and turns encoded as signs, without editorial fingerings or auxiliary-note accidentals.",
-      "packaged": true,
+      "storage": "r2",
       "sha256": "452d92f16d95ed658fee63fd64489df485e979682db7d223616f9cc91c0ae68e"
     },
     {
@@ -564,7 +564,7 @@
       "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
       "sourceSha256": "d8b969c52be50054f15334610b458f206f0d60732dad87f25174321c8a57a64f",
       "changes": "Pianora visual transcription of the public-domain composition, source pp. 3–6. Two staves. Editorial playback tempo. Fingering omitted. The written return varies bar 44. Middle section in three left-hand voices. Pedal indications at beats, printed tempo changes shown as cues.",
-      "packaged": true,
+      "storage": "r2",
       "sha256": "240393f8a0bba300e091d5c7ab77326613730337cb10a0779738bebb88ced2c0"
     },
     {
@@ -585,7 +585,7 @@
       "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
       "sourceSha256": "591fd6ae5f783a4ac6a74236a5d6992ff1395d6bbd5e4a612dd4d2ad9d0f682b",
       "changes": "Pianora visual transcription of the public-domain composition, source pp. 1–3. Two staves. Editorial playback tempo. Fingering omitted. Written reprise. Slurs, inner-voice rests, expression and pedalling regularized.",
-      "packaged": true,
+      "storage": "r2",
       "sha256": "3a45ad09aec8f1f362213ad205ede3a9e8f77427ca67573442a7e523fd4d7e6a"
     },
     {
@@ -606,7 +606,7 @@
       "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
       "sourceSha256": "1f8c8e472d828f6fed69472f392b451b291b1ffce90b2a673f2222c820beb83d",
       "changes": "Pianora visual transcription of the public-domain composition, source pp. 1–5. Two staves. Editorial playback tempo. Fingering omitted. Ottava passages written at sounding pitch. Pedal simile as in print. Phrasing and grace note beaming normalized.",
-      "packaged": true,
+      "storage": "r2",
       "sha256": "e658376173b4ddfc3a506c66e211826d5c4f06a155b01c3aa199d17e4483e1b7"
     },
     {
@@ -627,7 +627,7 @@
       "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
       "sourceSha256": "8e1219367bcb895f0c8e93af0f1f0d23ea57d3bcca63039879d84c93567ff0de",
       "changes": "Pianora visual transcription of the public-domain composition, source pp. 1–4. Two staves. Editorial playback tempo. Fingering omitted. Anacrusis and both endings. Ottavas at sounding pitch. Cross-staff runs redistributed by register. Pedalling, grace signs, voice leading and slurs normalized. Da capo al Fine indicated by text.",
-      "packaged": true,
+      "storage": "r2",
       "sha256": "7500b5bbfcd2c8292dcffef0c466b3ef6aa1a081c1ac7aec4ea0ffd2adb4a6ab"
     },
     {
@@ -648,7 +648,7 @@
       "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
       "sourceSha256": "43d6acf89522472e2d7403c046bdafe95d018b354c5e4abf7bb455d975d4b0b7",
       "changes": "Pianora visual transcription of the public-domain composition, source pp. 1–9. Two staves. Editorial playback tempo. Fingering omitted. Two bass clefs in the opening. Ottavas written at pitch. Pedal and slurs normalized. Da capo al Fine printed.",
-      "packaged": true,
+      "storage": "r2",
       "sha256": "b4be07a3e032018dbc32099397ed49cb1d0532a76b1d4bd7b7e4d943d4074cc4"
     },
     {
@@ -669,7 +669,7 @@
       "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
       "sourceSha256": "5abfc407ec2b0533043d1fddfcd2cb09058375e268d135d0da7a0e592e2da9a1",
       "changes": "Pianora visual transcription of the public-domain composition, source pp. 7–12. Two staves. Editorial playback tempo. Fingering omitted. Printed return and first and second endings. Ottavas at sounding pitch. Cross-staff runs redistributed. Slurs and pedal normalized. Da capo al Fine printed.",
-      "packaged": true,
+      "storage": "r2",
       "sha256": "e9e7ef3ba9160d3c7857c0229ba8f0e33826b40a2b3abfc7d23a83d1dbff328a"
     },
     {
@@ -690,7 +690,7 @@
       "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
       "sourceSha256": "5abfc407ec2b0533043d1fddfcd2cb09058375e268d135d0da7a0e592e2da9a1",
       "changes": "Pianora visual transcription of the public-domain composition, source pp. 13–17. Two staves. Editorial playback tempo. Fingering omitted. Opening in two bass clefs. Ottavas written at pitch. Slurs and pedal normalized.",
-      "packaged": true,
+      "storage": "r2",
       "sha256": "105090b48a448cf57238fb193a7d2266ec4ccb2aed42b3992d266efdef466b13"
     }
   ]

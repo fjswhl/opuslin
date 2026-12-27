@@ -17,7 +17,7 @@
       "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
       "sourceSha256": "81f43e6d5af3b99e55c64e93c0b543305e28557b82037386b810064f8f757340",
       "changes": "Pianora packaged the pinned DCML MusicXML as MXL and updated the catalogue metadata. The score content was not altered.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "DCML",
       "sourceUrls": [
         "https://github.com/fosfrancesco/piano_corpora_dcml/blob/aa732b635bc75c6583d86c6ac488e77b08b1b37e/scores/dvorak_silhouettes/op08n01.musicxml",
@@ -44,7 +44,7 @@
       "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
       "sourceSha256": "118780918f36d2c2164864d9ab3d4d8b648ae66298d58d47ef48bbf6456c035a",
       "changes": "Pianora packaged the pinned DCML MusicXML as MXL and updated the catalogue metadata. The score content was not altered.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "DCML",
       "sourceUrls": [
         "https://github.com/fosfrancesco/piano_corpora_dcml/blob/aa732b635bc75c6583d86c6ac488e77b08b1b37e/scores/dvorak_silhouettes/op08n02.musicxml",
@@ -71,7 +71,7 @@
       "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
       "sourceSha256": "2b02f8c76a86fd71382546316cd66e95ec4fcd10e68827f4920074d25f09559b",
       "changes": "Pianora packaged the pinned DCML MusicXML as MXL and updated the catalogue metadata. The score content was not altered.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "DCML",
       "sourceUrls": [
         "https://github.com/fosfrancesco/piano_corpora_dcml/blob/aa732b635bc75c6583d86c6ac488e77b08b1b37e/scores/dvorak_silhouettes/op08n03.musicxml",
@@ -98,7 +98,7 @@
       "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
       "sourceSha256": "91e7ca3e20de072828d75a5a78ae395871725956b9d6de75a376d3427bbfd2d1",
       "changes": "Pianora packaged the pinned DCML MusicXML as MXL and updated the catalogue metadata. The score content was not altered.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "DCML",
       "sourceUrls": [
         "https://github.com/fosfrancesco/piano_corpora_dcml/blob/aa732b635bc75c6583d86c6ac488e77b08b1b37e/scores/dvorak_silhouettes/op08n04.musicxml",
@@ -125,7 +125,7 @@
       "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
       "sourceSha256": "0cff230a16c36766cf864f6a67587fcb4d2e77dbb88b16517e227a707621e7c5",
       "changes": "Pianora packaged the pinned DCML MusicXML as MXL and updated the catalogue metadata. The score content was not altered.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "DCML",
       "sourceUrls": [
         "https://github.com/fosfrancesco/piano_corpora_dcml/blob/aa732b635bc75c6583d86c6ac488e77b08b1b37e/scores/dvorak_silhouettes/op08n05.musicxml",
@@ -152,7 +152,7 @@
       "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
       "sourceSha256": "c8e7628784885a49dc90ed0d8ea714377553ab091b533f790bd66f7755125f4b",
       "changes": "Pianora packaged the pinned DCML MusicXML as MXL and updated the catalogue metadata. The score content was not altered.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "DCML",
       "sourceUrls": [
         "https://github.com/fosfrancesco/piano_corpora_dcml/blob/aa732b635bc75c6583d86c6ac488e77b08b1b37e/scores/dvorak_silhouettes/op08n06.musicxml",
@@ -179,7 +179,7 @@
       "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
       "sourceSha256": "b9f180e19e9bee7912907edda46f27ce0a6a7bea194a685cde8fab511d3e2e9d",
       "changes": "Pianora packaged the pinned DCML MusicXML as MXL and updated the catalogue metadata. The score content was not altered.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "DCML",
       "sourceUrls": [
         "https://github.com/fosfrancesco/piano_corpora_dcml/blob/aa732b635bc75c6583d86c6ac488e77b08b1b37e/scores/dvorak_silhouettes/op08n07.musicxml",
@@ -206,7 +206,7 @@
       "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
       "sourceSha256": "29041b1ddbd344f4cf49d73747cff4a8c8f976007eb60a7d5f3d450029bfb9c8",
       "changes": "Pianora packaged the pinned DCML MusicXML as MXL and updated the catalogue metadata. The score content was not altered.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "DCML",
       "sourceUrls": [
         "https://github.com/fosfrancesco/piano_corpora_dcml/blob/aa732b635bc75c6583d86c6ac488e77b08b1b37e/scores/dvorak_silhouettes/op08n08.musicxml",
@@ -233,7 +233,7 @@
       "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
       "sourceSha256": "1cc45fa399c01f44474f674f817dd1ec424822aa117dcea5d9c9bf58f034d423",
       "changes": "Pianora packaged the pinned DCML MusicXML as MXL and updated the catalogue metadata. The score content was not altered.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "DCML",
       "sourceUrls": [
         "https://github.com/fosfrancesco/piano_corpora_dcml/blob/aa732b635bc75c6583d86c6ac488e77b08b1b37e/scores/dvorak_silhouettes/op08n09.musicxml",
@@ -260,7 +260,7 @@
       "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
       "sourceSha256": "24e96ed418264fe81cbb87ce8f65d035a882c9b3d6f80f47b2f8a8b898c9f1df",
       "changes": "Pianora packaged the pinned DCML MusicXML as MXL and updated the catalogue metadata. The score content was not altered.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "DCML",
       "sourceUrls": [
         "https://github.com/fosfrancesco/piano_corpora_dcml/blob/aa732b635bc75c6583d86c6ac488e77b08b1b37e/scores/dvorak_silhouettes/op08n10.musicxml",
@@ -287,7 +287,7 @@
       "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
       "sourceSha256": "102eb18f41de05edc19ec43b9108aad03ed694778cf562bc3b90de8b3ebe08bf",
       "changes": "Pianora packaged the pinned DCML MusicXML as MXL and updated the catalogue metadata. The score content was not altered.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "DCML",
       "sourceUrls": [
         "https://github.com/fosfrancesco/piano_corpora_dcml/blob/aa732b635bc75c6583d86c6ac488e77b08b1b37e/scores/dvorak_silhouettes/op08n11.musicxml",
@@ -314,7 +314,7 @@
       "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
       "sourceSha256": "ebce97c8ff6bb5b0bb4e5ce49233db6679a5aca9ec1ad4b6efb5f7ed339b00a5",
       "changes": "Pianora packaged the pinned DCML MusicXML as MXL and updated the catalogue metadata. The score content was not altered.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "DCML",
       "sourceUrls": [
         "https://github.com/fosfrancesco/piano_corpora_dcml/blob/aa732b635bc75c6583d86c6ac488e77b08b1b37e/scores/dvorak_silhouettes/op08n12.musicxml",
@@ -341,7 +341,7 @@
       "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
       "sourceSha256": "9ef44e9cee3ae97a1b213797b55b0a427769b3ab23d20147efa788a3af6baad6",
       "changes": "Pianora packaged the pinned ASAP MusicXML as MXL and updated the catalogue metadata. The score content was not altered.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "ASAP",
       "sourceUrls": [
         "https://github.com/fosfrancesco/asap-dataset/blob/afc815c75c42e83a79c03feb6da8a35e77d4c6b8/Haydn/Keyboard_Sonatas/39-1/xml_score.musicxml",
@@ -368,7 +368,7 @@
       "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
       "sourceSha256": "7a8b6e9e51e391503201e7ae1164e889617d3596b5877161fa80095aa5c8f8d6",
       "changes": "Pianora packaged the pinned ASAP MusicXML as MXL and updated the catalogue metadata. The score content was not altered.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "ASAP",
       "sourceUrls": [
         "https://github.com/fosfrancesco/asap-dataset/blob/afc815c75c42e83a79c03feb6da8a35e77d4c6b8/Haydn/Keyboard_Sonatas/39-2/xml_score.musicxml",
@@ -395,7 +395,7 @@
       "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
       "sourceSha256": "4b589137a8fe31df694aa0ee2fc5d83b2002458ce04aa843750463b555415b69",
       "changes": "Pianora packaged the pinned ASAP MusicXML as MXL and updated the catalogue metadata. The score content was not altered.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "ASAP",
       "sourceUrls": [
         "https://github.com/fosfrancesco/asap-dataset/blob/afc815c75c42e83a79c03feb6da8a35e77d4c6b8/Haydn/Keyboard_Sonatas/39-3/xml_score.musicxml",
@@ -422,7 +422,7 @@
       "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
       "sourceSha256": "47bf04b0cb21a80fb826042e85f359869e1de658ef02ff30b07c9a28d368401e",
       "changes": "Pianora packaged the pinned ASAP MusicXML as MXL and updated the catalogue metadata. The score content was not altered.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "ASAP",
       "sourceUrls": [
         "https://github.com/fosfrancesco/asap-dataset/blob/afc815c75c42e83a79c03feb6da8a35e77d4c6b8/Haydn/Keyboard_Sonatas/48-1/xml_score.musicxml",
@@ -449,7 +449,7 @@
       "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
       "sourceSha256": "f6ca9a998efe1f36ff3e7adcd668d0a96b8aab8833780943844b041bb113fa95",
       "changes": "Pianora packaged the pinned ASAP MusicXML as MXL and updated the catalogue metadata. The score content was not altered.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "ASAP",
       "sourceUrls": [
         "https://github.com/fosfrancesco/asap-dataset/blob/afc815c75c42e83a79c03feb6da8a35e77d4c6b8/Haydn/Keyboard_Sonatas/48-2/xml_score.musicxml",
@@ -476,7 +476,7 @@
       "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
       "sourceSha256": "65be8cd97c6795b018ce2852a95abefae8ad0eb3a81222bff2958a7d562ea1ef",
       "changes": "Pianora packaged the pinned ASAP MusicXML as MXL and updated the catalogue metadata. The score content was not altered.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "ASAP",
       "sourceUrls": [
         "https://github.com/fosfrancesco/asap-dataset/blob/afc815c75c42e83a79c03feb6da8a35e77d4c6b8/Schubert/Wanderer_fantasie/xml_score.musicxml",
@@ -503,7 +503,7 @@
       "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
       "sourceSha256": "54180fea849715e88f3556bc135549f294fd9c16a89a380e8c70dc2cb4155dc3",
       "changes": "Pianora packaged the pinned ASAP MusicXML as MXL and updated the catalogue metadata. The score content was not altered.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "ASAP",
       "sourceUrls": [
         "https://github.com/fosfrancesco/asap-dataset/blob/afc815c75c42e83a79c03feb6da8a35e77d4c6b8/Balakirev/Islamey/xml_score.musicxml",
@@ -530,7 +530,7 @@
       "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
       "sourceSha256": "1e08bd3074d82acfe545db0e3def0714cb20eee4c2d0d83c05579040e72c8713",
       "changes": "Pianora packaged the pinned ASAP MusicXML as MXL and updated the catalogue metadata. The score content was not altered.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "ASAP",
       "sourceUrls": [
         "https://github.com/fosfrancesco/asap-dataset/blob/afc815c75c42e83a79c03feb6da8a35e77d4c6b8/Prokofiev/Toccata/xml_score.musicxml",

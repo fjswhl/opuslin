@@ -64,6 +64,10 @@ function createSyntheticBook(rowCount = 6): Book {
     play: undefined,
     midi: { duration: 60 } as Book['midi'],
     pausedBar: undefined,
+    ornaments: [],
+    rawAnnotations: [],
+    composer: undefined,
+    notes: [],
   };
 }
 

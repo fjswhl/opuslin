@@ -18,7 +18,7 @@
       "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
       "sourceSha256": "d337459d1460da7aeb4fc2bd91eef719f0febcc11e9ae1c7c3888fa4a97f53b5",
       "changes": "Transcribed visually system-by-system from 1927 first edition (pp. 2–5, 62 bars, 2/4) into absolute-pitch LilyPond 2.26.0 with re-engraved visual proofreading.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "Opuslin",
       "sourceUrls": [
         "https://archive.org/details/31761071935175",
@@ -44,7 +44,7 @@
       "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
       "sourceSha256": "d337459d1460da7aeb4fc2bd91eef719f0febcc11e9ae1c7c3888fa4a97f53b5",
       "changes": "Transcribed visually system-by-system from 1927 first edition (pp. 6–8, 61 bars, 4/4) into absolute-pitch LilyPond 2.26.0 with re-engraved visual proofreading.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "Opuslin",
       "sourceUrls": [
         "https://archive.org/details/31761071935175",
@@ -70,7 +70,7 @@
       "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
       "sourceSha256": "d337459d1460da7aeb4fc2bd91eef719f0febcc11e9ae1c7c3888fa4a97f53b5",
       "changes": "Transcribed visually system-by-system from 1927 first edition (pp. 9–12, 58 bars, 2/4) into absolute-pitch LilyPond 2.26.0 with re-engraved visual proofreading.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "Opuslin",
       "sourceUrls": [
         "https://archive.org/details/31761071935175",
@@ -96,7 +96,7 @@
       "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
       "sourceSha256": "7e773e67af8f4fc7ca8b0c0ed6275ddf756cb19222cf07145a7ecea801b87645",
       "changes": "Transcribed visually from 1893 G. Schirmer scan (p. 3, 44 bars, 3/4) into absolute-pitch LilyPond 2.26.0 with re-engraved proofreading.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "Opuslin",
       "sourceUrls": [
         "https://archive.org/details/31761057994709",
@@ -122,7 +122,7 @@
       "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
       "sourceSha256": "7e773e67af8f4fc7ca8b0c0ed6275ddf756cb19222cf07145a7ecea801b87645",
       "changes": "Transcribed visually from 1893 G. Schirmer scan (pp. 4–5, 42 bars, 2/4) into absolute-pitch LilyPond 2.26.0 with re-engraved proofreading.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "Opuslin",
       "sourceUrls": [
         "https://archive.org/details/31761057994709",
@@ -148,7 +148,7 @@
       "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
       "sourceSha256": "7e773e67af8f4fc7ca8b0c0ed6275ddf756cb19222cf07145a7ecea801b87645",
       "changes": "Transcribed visually from 1893 G. Schirmer scan (pp. 5–6, 36 bars, 2/4) into absolute-pitch LilyPond 2.26.0 with re-engraved proofreading.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "Opuslin",
       "sourceUrls": [
         "https://archive.org/details/31761057994709",
@@ -174,7 +174,7 @@
       "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
       "sourceSha256": "7e773e67af8f4fc7ca8b0c0ed6275ddf756cb19222cf07145a7ecea801b87645",
       "changes": "Transcribed visually from 1893 G. Schirmer scan (pp. 6–7, 44 bars, 6/8) into absolute-pitch LilyPond 2.26.0 with re-engraved proofreading.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "Opuslin",
       "sourceUrls": [
         "https://archive.org/details/31761057994709",
@@ -200,7 +200,7 @@
       "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
       "sourceSha256": "7e773e67af8f4fc7ca8b0c0ed6275ddf756cb19222cf07145a7ecea801b87645",
       "changes": "Transcribed visually from 1893 G. Schirmer scan (pp. 8–9, 65 bars, 4/4) into absolute-pitch LilyPond 2.26.0 with re-engraved proofreading.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "Opuslin",
       "sourceUrls": [
         "https://archive.org/details/31761057994709",
@@ -226,7 +226,7 @@
       "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
       "sourceSha256": "7e773e67af8f4fc7ca8b0c0ed6275ddf756cb19222cf07145a7ecea801b87645",
       "changes": "Transcribed visually from 1893 G. Schirmer scan (pp. 10–12, 97 bars, 3/8) into absolute-pitch LilyPond 2.26.0 with re-engraved proofreading.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "Opuslin",
       "sourceUrls": [
         "https://archive.org/details/31761057994709",
@@ -252,7 +252,7 @@
       "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
       "sourceSha256": "43f4290f497de77a59c27d8d405a48edec6740ea06d405d01cb2eb62ed77d087",
       "changes": "Transcribed visually system-by-system from Breitkopf & Härtel Urtext (pp. 1–2, 67 bars, 3/8) into absolute-pitch LilyPond 2.26.0 with re-engraved visual proofreading.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "Opuslin",
       "sourceUrls": [
         "https://archive.org/details/imslp-klavierstcke-op119-brahms-johannes",
@@ -278,7 +278,7 @@
       "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
       "sourceSha256": "43f4290f497de77a59c27d8d405a48edec6740ea06d405d01cb2eb62ed77d087",
       "changes": "Transcribed visually system-by-system from Breitkopf & Härtel Urtext (pp. 3–7, 105/141 bars, 3/4) into absolute-pitch LilyPond 2.26.0 with re-engraved visual proofreading.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "Opuslin",
       "sourceUrls": [
         "https://archive.org/details/imslp-klavierstcke-op119-brahms-johannes",
@@ -304,7 +304,7 @@
       "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
       "sourceSha256": "43f4290f497de77a59c27d8d405a48edec6740ea06d405d01cb2eb62ed77d087",
       "changes": "Transcribed visually system-by-system from Breitkopf & Härtel Urtext (pp. 8–10, 70 bars, 6/8) into absolute-pitch LilyPond 2.26.0 with re-engraved visual proofreading.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "Opuslin",
       "sourceUrls": [
         "https://archive.org/details/imslp-klavierstcke-op119-brahms-johannes",
@@ -330,7 +330,7 @@
       "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
       "sourceSha256": "43f4290f497de77a59c27d8d405a48edec6740ea06d405d01cb2eb62ed77d087",
       "changes": "Transcribed visually system-by-system from Breitkopf & Härtel Urtext (pp. 11–18, 262 bars, 2/4) into absolute-pitch LilyPond 2.26.0 with re-engraved visual proofreading.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "Opuslin",
       "sourceUrls": [
         "https://archive.org/details/imslp-klavierstcke-op119-brahms-johannes",
@@ -356,7 +356,7 @@
       "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
       "sourceSha256": "c4bfc5da0ed58ca30dc19c5db451cdb27366fe0c121b47e8636564c15fed291e",
       "changes": "Transcribed visually system-by-system from 1888 print (pp. 2–7, 232/264 bars, 2/4) into absolute-pitch LilyPond 2.26.0 with re-engraved visual proofreading.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "Opuslin",
       "sourceUrls": [
         "https://archive.org/details/b1033368x",
@@ -382,7 +382,7 @@
       "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
       "sourceSha256": "0df00b70712cc7f91fe081913f276060595662b135eec550eaeb64a52c6512db",
       "changes": "Verified solo piano grand-staff MusicXML (3,008 notes, 0 ornament issues) packaged verbatim under CC0 1.0.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "PDMX",
       "sourceUrls": [
         "https://zenodo.org/records/15571083",
