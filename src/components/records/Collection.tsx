@@ -15,7 +15,7 @@ import {
 } from '../../store/recordPlayer';
 import { recordHref } from '../../store/listeningHistory';
 import type { AlbumPlayback } from '../../store/useScoreStore';
-import { useRandomLibraryStarter } from '../repertoire/usePlaylistDiscovery';
+import { useRandomLibraryStarter } from '../repertoire/useRandomLibraryStarter';
 import { Button } from '../ui/button';
 import { Jacket, Vinyl } from './Artwork';
 
@@ -74,7 +74,8 @@ export function Discover({
 }) {
   const [index, choose] = useState(daily);
   const [resume, setResume] = useState(lastPiece);
-  const { roaming, startRandomLibrary } = useRandomLibraryStarter(openScore);
+  const { roaming, startRandomLibrary, roamError, clearRoamError } =
+    useRandomLibraryStarter(openScore);
   useEffect(() => {
     const timer = window.setInterval(() => choose(daily()), 60000);
     return () => clearInterval(timer);
@@ -94,6 +95,7 @@ export function Discover({
     setResume(undefined);
   }
   function showFeatured() {
+    clearRoamError();
     openRecording(index);
   }
   const order = matchingAlbums(search).filter((id) => search || id !== index);
@@ -110,13 +112,19 @@ export function Discover({
             </div>
             <h1>{t(a.title)}</h1>
             <p>
-              {showsLocalizedComposer(locale) ? t(a.composer) : a.artist} <span>/</span>{' '}
-              <span className="daily-opus">{a.opus}</span> <span>/</span>{' '}
+              {showsLocalizedComposer(locale) ? t(a.composer) : a.artist}{' '}
+              <span className="daily-opus">{a.opus}</span>{' '}
               <span className="daily-opus">{clock(seconds(index))}</span>
             </p>
             <p className="listening-note">{t(a.note)}</p>
             <div className="album-actions">
-              <Button data-recording={a.score} onClick={() => toggleRecord(index)}>
+              <Button
+                data-recording={a.score}
+                onClick={() => {
+                  clearRoamError();
+                  toggleRecord(index);
+                }}
+              >
                 {playing ? <Pause fill="currentColor" /> : <Play fill="currentColor" />}
                 {playing ? t('暂停') : t('播放全曲')}
               </Button>
@@ -166,7 +174,10 @@ export function Discover({
               <Button
                 className="resume-piece resume-record"
                 variant="ghost"
-                onClick={() => openRecording(recent.index, recent.time)}
+                onClick={() => {
+                  clearRoamError();
+                  openRecording(recent.index, recent.time);
+                }}
               >
                 <Jacket id={recent.index} />
                 <span className="resume-body">
@@ -206,7 +217,10 @@ export function Discover({
               <Button
                 className="resume-piece"
                 variant="ghost"
-                onClick={() => openScore(showResume.id)}
+                onClick={() => {
+                  clearRoamError();
+                  openScore(showResume.id);
+                }}
               >
                 <span className="resume-emblem" aria-hidden="true">
                   <BookOpen />
@@ -235,6 +249,24 @@ export function Discover({
             </div>
           )}
         </section>
+      )}
+      {!search && Boolean(roamError) && (
+        <div role="alert" data-slot="alert" className="roam-alert">
+          <span>{t('作品目录加载失败。')}</span>
+          <div>
+            <Button
+              variant="outline"
+              size="sm"
+              disabled={roaming}
+              onClick={() => void startRandomLibrary()}
+            >
+              {t('重试')}
+            </Button>
+            <Button variant="ghost" size="sm" onClick={clearRoamError}>
+              {t('关闭')}
+            </Button>
+          </div>
+        </div>
       )}
       {order.length > 0 && (
         <section className="album-shelf">

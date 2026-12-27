@@ -323,7 +323,7 @@ export default function MyPerformances({
                   >
                     <History />
                     <span>
-                      {t('最近生成')} · {t('{0} 版', row.count)}
+                      {t('已保存的演奏')} · {t('{0} 版', row.count)}
                       <small>{new Date(row.time).toLocaleString(locale)}</small>
                     </span>
                   </Button>
@@ -333,7 +333,7 @@ export default function MyPerformances({
           );
         })}
       </div>
-      {history.length > 0 && <p className="muted">{t('此浏览器会保留最近 10 次生成。')}</p>}
+      {history.length > 0 && <p className="muted">{t('此浏览器会保留最近 10 份演奏。')}</p>}
     </section>
   );
 }

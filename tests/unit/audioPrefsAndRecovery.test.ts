@@ -12,8 +12,17 @@ import {
   PIANO_PRESETS,
   StudioGrandPianoPlayer,
 } from '@/engine/pianoAudio';
+import { getCachedAssetUrls } from '@/engine/assetPacks';
 import { pianoPlayer } from '@/engine/instances';
 import { useStudioStore } from '@/store/useStudioStore';
+import { registerLocale, type MessageKey } from '@/i18n/catalog';
+import { setLocale } from '@/i18n';
+import enDict from '@/i18n/en.json';
+import jaDict from '@/i18n/locales/ja.json';
+import koDict from '@/i18n/locales/ko.json';
+import deDict from '@/i18n/locales/de.json';
+import frDict from '@/i18n/locales/fr.json';
+import zhTwDict from '@/i18n/locales/zh-TW.json';
 
 function installMemoryStorage() {
   const map = new Map<string, string>();
@@ -137,7 +146,10 @@ describe('useStudioStore audio recovery, hall rollback, and preference writes', 
     installMemoryStorage();
     useStudioStore.setState({
       activeTimbreId: DEFAULT_TIMBRE_ID,
+      lastWorkingTimbreId: DEFAULT_TIMBRE_ID,
+      failedTimbreId: null,
       activeHallId: HALL_IR_PRESETS[0].id,
+      lastWorkingHallId: HALL_IR_PRESETS[0].id,
       pianoReady: false,
       pianoLoading: false,
       pianoError: '',
@@ -198,6 +210,49 @@ describe('useStudioStore audio recovery, hall rollback, and preference writes', 
     consoleSpy.mockRestore();
   });
 
+  it('rolls back activeTimbreId on switch failure, avoids persisting failed preset, and retries failedTimbreId via retryTimbre', async () => {
+    const consoleSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const g275 = PIANO_PRESETS.find((p) => p.id === 'finalencore_g275')!;
+    useStudioStore.setState({
+      activeTimbreId: DEFAULT_TIMBRE_ID,
+      lastWorkingTimbreId: DEFAULT_TIMBRE_ID,
+      failedTimbreId: null,
+      pianoReady: true,
+      pianoLoading: false,
+    });
+
+    const loadSpy = vi
+      .spyOn(pianoPlayer, 'loadPreset')
+      .mockRejectedValueOnce(new Error('network timeout'))
+      .mockImplementationOnce(async (_id, onStatus) => {
+        onStatus?.(false, 'FinalEncore G275 就绪');
+        return g275;
+      });
+
+    await useStudioStore.getState().switchTimbre('finalencore_g275');
+    expect(useStudioStore.getState().activeTimbreId).toBe(DEFAULT_TIMBRE_ID);
+    expect(useStudioStore.getState().lastWorkingTimbreId).toBe(DEFAULT_TIMBRE_ID);
+    expect(useStudioStore.getState().failedTimbreId).toBe('finalencore_g275');
+    expect(useStudioStore.getState().pianoReady).toBe(true);
+    expect(useStudioStore.getState().pianoError).toBeTruthy();
+    expect(loadAudioPrefs().activeTimbreId).toBe(DEFAULT_TIMBRE_ID);
+
+    await useStudioStore.getState().retryTimbre();
+    expect(loadSpy).toHaveBeenCalledTimes(2);
+    expect(loadSpy).toHaveBeenLastCalledWith(
+      'finalencore_g275',
+      expect.any(Function),
+      expect.any(Function),
+    );
+    expect(useStudioStore.getState().activeTimbreId).toBe('finalencore_g275');
+    expect(useStudioStore.getState().lastWorkingTimbreId).toBe('finalencore_g275');
+    expect(useStudioStore.getState().failedTimbreId).toBeNull();
+    expect(useStudioStore.getState().pianoReady).toBe(true);
+    expect(useStudioStore.getState().pianoError).toBe('');
+    expect(loadAudioPrefs().activeTimbreId).toBe('finalencore_g275');
+    consoleSpy.mockRestore();
+  });
+
   it('writes reverb, resonance, and rubato preferences to localStorage', () => {
     useStudioStore.getState().setReverbWet(0.45);
     useStudioStore.getState().setResonanceAmount(0.75);
@@ -209,5 +264,76 @@ describe('useStudioStore audio recovery, hall rollback, and preference writes', 
     expect(saved.resonanceAmount).toBe(0.75);
     expect(saved.rubatoStyleId).toBe(6);
     expect(saved.rubatoCfgScale).toBe(1.5);
+  });
+});
+
+describe('getCachedAssetUrls read-only Cache Storage lookup', () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    vi.restoreAllMocks();
+  });
+
+  it('checks cache.keys() without calling cache.match() and handles errors gracefully', async () => {
+    const matchSpy = vi.fn();
+    const keysSpy = vi.fn().mockResolvedValue([]);
+    vi.stubGlobal('caches', {
+      has: vi.fn().mockResolvedValue(true),
+      open: vi.fn().mockResolvedValue({
+        keys: keysSpy,
+        match: matchSpy,
+      }),
+    });
+
+    const abbeyUrl = PIANO_PRESETS[0].sf2Url!;
+    const result = await getCachedAssetUrls([abbeyUrl]);
+    expect(result.size).toBe(0);
+    expect(keysSpy).toHaveBeenCalledTimes(1);
+    expect(matchSpy).not.toHaveBeenCalled();
+
+    // Throwing Cache Storage returns empty set without rejecting
+    vi.stubGlobal('caches', {
+      has: vi.fn().mockRejectedValue(new Error('SecurityError')),
+      open: vi.fn(),
+    });
+    await expect(getCachedAssetUrls([abbeyUrl])).resolves.toEqual(new Set());
+  });
+});
+
+describe('PIANO_PRESETS localized shortName getters', () => {
+  afterEach(() => {
+    setLocale('zh-CN');
+  });
+
+  it('localizes all built-in preset shortNames across supported locales without hardcoded English leftovers', () => {
+    registerLocale('en', enDict as Partial<Record<MessageKey, string>>);
+    registerLocale('zh-TW', zhTwDict as Partial<Record<MessageKey, string>>);
+    registerLocale('ja', jaDict as Partial<Record<MessageKey, string>>);
+    registerLocale('ko', koDict as Partial<Record<MessageKey, string>>);
+    registerLocale('de', deDict as Partial<Record<MessageKey, string>>);
+    registerLocale('fr', frDict as Partial<Record<MessageKey, string>>);
+
+    setLocale('en');
+    expect(PIANO_PRESETS[0].shortName).toBe('Abbey Steinway D');
+    expect(PIANO_PRESETS[1].shortName).toBe('FinalEncore G275');
+    expect(PIANO_PRESETS[2].shortName).toBe('NY Steinway B');
+    expect(PIANO_PRESETS[3].shortName).toBe('Chateau Grand v2.2');
+
+    setLocale('zh-CN');
+    expect(PIANO_PRESETS[0].shortName).toBe('Abbey 施坦威 D');
+    expect(PIANO_PRESETS[2].shortName).toBe('纽约施坦威 B');
+
+    setLocale('ja');
+    expect(PIANO_PRESETS[0].shortName).toBe('Abbey スタインウェイ D');
+    expect(PIANO_PRESETS[1].shortName).toBe('FinalEncore G275 グランド');
+    expect(PIANO_PRESETS[2].shortName).toBe('NY スタインウェイ B');
+    expect(PIANO_PRESETS[3].shortName).toBe('Chateau Grand v2.2 グランド');
+
+    setLocale('ko');
+    expect(PIANO_PRESETS[0].shortName).toBe('Abbey 스타인웨이 D');
+    expect(PIANO_PRESETS[2].shortName).toBe('NY 스타인웨이 B');
+
+    setLocale('zh-TW');
+    expect(PIANO_PRESETS[0].shortName).toBe('Abbey 史坦威 D');
+    expect(PIANO_PRESETS[2].shortName).toBe('紐約史坦威 B');
   });
 });

@@ -148,4 +148,31 @@ describe('SoundFields recovery, preset metadata, progress bar, and hall rollback
     await user.click(hallRetryBtn);
     expect(retryHallIrMock).toHaveBeenCalledTimes(1);
   });
+
+  it('shows inline Retry strip when timbre rolled back to working preset while pianoReady is true', async () => {
+    const user = userEvent.setup();
+    useStudioStore.setState({
+      activeTimbreId: DEFAULT_TIMBRE_ID,
+      lastWorkingTimbreId: DEFAULT_TIMBRE_ID,
+      failedTimbreId: 'finalencore_g275',
+      pianoLoading: false,
+      pianoReady: true,
+      pianoError: '无法加载「FinalEncore G275 大三角」，已回退到「Abbey 施坦威 D」',
+    });
+
+    render(
+      <SoundFields
+        pianoStatus="无法加载「FinalEncore G275 大三角」，已回退到「Abbey 施坦威 D」"
+        compact
+      />,
+    );
+
+    expect(screen.getByRole('alert')).toHaveTextContent(
+      '无法加载「FinalEncore G275 大三角」，已回退到「Abbey 施坦威 D」',
+    );
+    const retryBtn = screen.getByRole('button', { name: '重试' });
+    await user.click(retryBtn);
+    expect(retryTimbreMock).toHaveBeenCalledTimes(1);
+    expect(screen.queryByRole('button', { name: '使用轻量钢琴' })).not.toBeInTheDocument();
+  });
 });

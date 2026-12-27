@@ -53,6 +53,7 @@ import { canonicalComposer } from './composerNames';
 import { BrowseBack, useBrowseReturn } from './browseReturn';
 import { localizePlaylistText, playlistCategoryLabel } from './playlistCatalog';
 import { useCuratedPlaylistStarter, useFeaturedPlaylists } from './usePlaylistDiscovery';
+import { PlaylistStarterAlert } from './PlaylistStarterAlert';
 import { useWorks } from './useWorks';
 import './albums.css';
 import './browse.css';
@@ -389,7 +390,9 @@ function Home({ data, openScore }: { data: Catalogue; openScore: OpenScore }) {
   const {
     startingPlaylist,
     startPlaylist: playPresetPlaylist,
+    retryPlaylist,
     playlistError,
+    clearPlaylistError,
   } = useCuratedPlaylistStarter(openScore);
 
   const composerCount = useMemo(
@@ -444,12 +447,13 @@ function Home({ data, openScore }: { data: Catalogue; openScore: OpenScore }) {
         <Heading href="/playlists" label={t('全部 {0} 个播放列表', totalPlaylists)}>
           {t('精选播放列表')}
         </Heading>
-        {Boolean(playlistError) && (
-          <Alert variant="destructive" className="mb-3">
-            <AlertCircle aria-hidden />
-            <AlertDescription>{t('播放列表加载失败。')}</AlertDescription>
-          </Alert>
-        )}
+        <PlaylistStarterAlert
+          error={playlistError}
+          busy={Boolean(startingPlaylist)}
+          onRetry={() => void retryPlaylist()}
+          onDismiss={clearPlaylistError}
+          className="mb-3"
+        />
         <div className="browse-playlist-grid">
           {featuredPlaylists.map((playlist) => {
             const title = localizePlaylistText(playlist, 'title', locale);
@@ -465,7 +469,7 @@ function Home({ data, openScore }: { data: Catalogue; openScore: OpenScore }) {
                   <span className="browse-playlist-stack" aria-hidden="true">
                     {playlist.covers.map((cover) => (
                       <Jacket
-                        key={`${cover.albumId}-${cover.title}-${cover.subtitle ?? ''}`}
+                        key={`${cover.albumId}-${cover.title}`}
                         albumId={cover.albumId}
                         art={cover.art as EditionArt}
                         title={cover.title}

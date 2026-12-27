@@ -1017,11 +1017,11 @@
   border-top: 1px solid var(--line);
   padding: 0 var(--edge) env(safe-area-inset-bottom);
   gap: clamp(16px, 3vw, 40px);
-  grid-template-columns: minmax(190px, 260px) auto 1fr auto;
+  grid-template-columns: minmax(240px, clamp(280px, 30vw, 380px)) auto 1fr auto;
 }
 .player,
 .record-bar[data-active-view="true"] {
-  grid-template-columns: minmax(190px, 260px) auto 1fr;
+  grid-template-columns: minmax(240px, clamp(280px, 30vw, 380px)) auto 1fr;
 }
 .preview-controls,
 .sample-title,
@@ -2582,6 +2582,13 @@ html:has(.stand-layer) {
   .resume-dock[data-count="3"] {
     grid-template-columns: 1fr;
   }
+  .roam-card .resume-body strong {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    white-space: normal;
+    overflow: hidden;
+  }
   .discover-shelf-head {
     margin: 22px 0 12px;
   }
@@ -2603,4 +2610,21 @@ html:has(.stand-layer) {
 }
 .playback-mode[data-active="false"] {
   color: var(--ink-2);
+}
+.roam-alert {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 12px;
+  padding: 10px 14px;
+  border-radius: 8px;
+  background: var(--danger-bg);
+  color: var(--danger-ink);
+  font-size: 14px;
+}
+.roam-alert div {
+  display: flex;
+  gap: 8px;
 }

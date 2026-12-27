@@ -1,4 +1,4 @@
-import { display, t, useLocale } from './i18n';
+import { display, t, useLocale, type MessageKey } from './i18n';
 import {
   HOME_PATH,
   currentUrl,
@@ -6,13 +6,14 @@ import {
   navigate,
   replaceUrl,
   searchHref,
+  studioHref,
   urlSearchQuery,
   type ReturnPage,
 } from './navigation';
 import { resolveRouteAudioPolicy, type PausedAudioNotice } from './routeAudioPolicy';
 import { readRoute, watchNavigation } from './routeMotion';
 import { RecordHeader } from './components/records/RecordHeader';
-import { LoadingStatus } from './components/ui/loading-status';
+import { RouteSkeleton, type RouteSkeletonVariant } from './components/RouteSkeleton';
 import { Suspense, useEffect, useRef, useState } from 'react';
 import { Plus } from 'lucide-react';
 import { Collection, Discover } from './components/records/Collection';
@@ -73,6 +74,9 @@ import {
 } from './routes';
 
 export function App() {
+  const sk = (variant: RouteSkeletonVariant, key: MessageKey = '正在打开曲库…') => (
+    <RouteSkeleton variant={variant} label={t(key)} />
+  );
   const language = useLocale();
   const record = useRecords((s) => s.index);
   const selectedPreset = useScoreStore((s) => s.selectedPreset);
@@ -333,6 +337,16 @@ export function App() {
     void selectPreset(id, { play: true, startAtScoreTime: time });
     navigate(editorHref(id), { replace: true });
   }
+  function openInStudio(id: string, measureNumber?: number) {
+    trackPieceOpened({ source: 'direct_url', isPublic: true, scoreId: id });
+    useRecords.getState().pause();
+    unlockPlayback();
+    void Workspace.preload().catch(() => {});
+    navigate(studioHref());
+    void import('./store/useStudioStore').then(({ useStudioStore }) =>
+      useStudioStore.getState().openPresetInStudio(id, measureNumber),
+    );
+  }
   const shell = (
     <div
       inert={!!stand}
@@ -404,7 +418,7 @@ export function App() {
         />
         <ErrorBoundary level="route" key={pathname}>
           {page === 'composers' && (
-            <Suspense fallback={<LoadingStatus>{t('正在打开曲库…')}</LoadingStatus>}>
+            <Suspense fallback={sk(composerId ? 'detail' : 'catalog')}>
               <Composers
                 id={composerId}
                 catalogue={composers}
@@ -415,7 +429,7 @@ export function App() {
             </Suspense>
           )}
           {page === 'works' && (
-            <Suspense fallback={<LoadingStatus>{t('正在打开曲库…')}</LoadingStatus>}>
+            <Suspense fallback={sk(workId ? 'detail' : 'catalog')}>
               <Repertoire
                 search={search}
                 preview={false}
@@ -426,7 +440,7 @@ export function App() {
             </Suspense>
           )}
           {page === 'albums' && (
-            <Suspense fallback={<LoadingStatus>{t('正在打开曲库…')}</LoadingStatus>}>
+            <Suspense fallback={sk(albumId ? 'detail' : 'catalog')}>
               <AlbumBrowser
                 search={search}
                 id={albumId}
@@ -437,7 +451,7 @@ export function App() {
             </Suspense>
           )}
           {page === 'playlists' && (
-            <Suspense fallback={<LoadingStatus>{t('正在打开播放列表…')}</LoadingStatus>}>
+            <Suspense fallback={sk(playlistId ? 'detail' : 'catalog', '正在打开播放列表…')}>
               <Playlists
                 id={playlistId}
                 search={search}
@@ -447,7 +461,7 @@ export function App() {
             </Suspense>
           )}
           {page === 'browse' && !scores && (
-            <Suspense fallback={<LoadingStatus>{t('正在打开曲库…')}</LoadingStatus>}>
+            <Suspense fallback={sk('catalog')}>
               <Browse
                 key={pathname}
                 pathname={pathname}
@@ -485,7 +499,7 @@ export function App() {
                   <span className="import-short">{t('导入')}</span>
                 </Button>
               </div>
-              <Suspense fallback={<LoadingStatus>{t('正在打开曲库…')}</LoadingStatus>}>
+              <Suspense fallback={sk('catalog')}>
                 <Library
                   search={search}
                   clearSearch={() => setQuery('')}
@@ -501,7 +515,7 @@ export function App() {
             </Suspense>
           )}
           {page === 'about' && (
-            <Suspense fallback={<LoadingStatus>{t('正在打开关于谱林…')}</LoadingStatus>}>
+            <Suspense fallback={sk('detail', '正在打开关于谱林…')}>
               <About />
             </Suspense>
           )}
@@ -515,7 +529,7 @@ export function App() {
               <Collection
                 cloud={
                   online && publishableKey ? (
-                    <Suspense fallback={<LoadingStatus>{t('正在打开曲库…')}</LoadingStatus>}>
+                    <Suspense fallback={sk('catalog')}>
                       <AccountLibrary publishableKey={publishableKey} search={search} embedded />
                     </Suspense>
                   ) : null
@@ -528,7 +542,7 @@ export function App() {
             </>
           )}
           {page === 'transcribe' && (
-            <Suspense fallback={<LoadingStatus>{t('正在打开听音扒谱…')}</LoadingStatus>}>
+            <Suspense fallback={sk('workspace', '正在打开听音扒谱…')}>
               <TranscribePanel
                 publishableKey={online ? publishableKey : null}
                 onOpenStudio={() => {
@@ -541,9 +555,10 @@ export function App() {
             </Suspense>
           )}
           {page === 'identify' && (
-            <Suspense fallback={<LoadingStatus>{t('正在打开听音识曲…')}</LoadingStatus>}>
+            <Suspense fallback={sk('workspace', '正在打开听音识曲…')}>
               <IdentifyPanel
                 openScore={openScore}
+                openInStudio={openInStudio}
                 pausedAudio={pausedAudio}
                 onDismissPausedAudio={() => setPausedAudio(null)}
               />
@@ -567,7 +582,7 @@ export function App() {
                 </div>
               </div>
             ) : publishableKey ? (
-              <Suspense fallback={<LoadingStatus>{t('正在打开曲库…')}</LoadingStatus>}>
+              <Suspense fallback={sk('catalog')}>
                 <AccountLibrary publishableKey={publishableKey} />
               </Suspense>
             ) : accountChecked ? (
@@ -587,7 +602,7 @@ export function App() {
                 </div>
               </div>
             ) : (
-              <LoadingStatus>{t('正在打开曲库…')}</LoadingStatus>
+              sk('catalog')
             ))}
           {page === 'notFound' && (
             <Card className="studio-empty grid items-center text-center" role="status">
@@ -604,7 +619,7 @@ export function App() {
             </Card>
           )}
           {(page === 'editor' || page === 'studio') && (
-            <Suspense fallback={<LoadingStatus>{t('正在打开工作区…')}</LoadingStatus>}>
+            <Suspense fallback={sk('workspace', '正在打开工作区…')}>
               <Workspace
                 page={page}
                 shareId={shareId}
@@ -647,7 +662,7 @@ export function App() {
               fallback={
                 <main id="stand-main" tabIndex={-1} className="stand-status">
                   <h1>{t('谱架')}</h1>
-                  <LoadingStatus>{t('正在打开谱架…')}</LoadingStatus>
+                  {sk('stand', '正在打开谱架…')}
                 </main>
               }
             >

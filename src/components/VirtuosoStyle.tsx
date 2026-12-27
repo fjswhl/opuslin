@@ -155,27 +155,37 @@ export function VirtuosoStyle({
         </details>
       )}
       {live && (
-        <div className="vn-line vn-save">
-          <span>
-            {take ? formatTakeModelLabel(take.model, take.rubatoStyleId, t) : 'OpuslinRubato'} ·{' '}
-            {t('随机种子')} {take?.seed}
-          </span>
-          <Button
-            size="sm"
-            variant="outline"
-            onClick={save}
-            disabled={disabled || saving || saved === style}
-          >
-            {saved === style ? (
-              <>
-                <Check />
-                {t('已存入生成记录')}
-              </>
-            ) : (
-              t('保存到生成记录')
-            )}
-          </Button>
-        </div>
+        <>
+          <div className="vn-line vn-save">
+            <span>
+              {take ? formatTakeModelLabel(take.model, take.rubatoStyleId, t) : t('表现力演奏')}
+            </span>
+            <Button
+              size="sm"
+              variant="outline"
+              onClick={save}
+              disabled={disabled || saving || saved === style}
+            >
+              {saved === style ? (
+                <>
+                  <Check />
+                  {t('已存入演奏记录')}
+                </>
+              ) : (
+                t('保存到演奏记录')
+              )}
+            </Button>
+          </div>
+          {take?.seed !== undefined && (
+            <details className="vn-more">
+              <summary>{t('技术参数')}</summary>
+              <div className="vn-line vn-scale">
+                <span>{t('变体编号')}</span>
+                <span className="whitespace-nowrap">{take.seed}</span>
+              </div>
+            </details>
+          )}
+        </>
       )}
     </section>
   );

@@ -6,6 +6,11 @@
   opacity: 1;
   color: inherit;
 }
+.featured-intro p .daily-opus::before {
+  content: "/";
+  margin: 0 6px 0 2px;
+  opacity: 0.42;
+}
 .piece-name h1 .title-part {
   color: inherit;
   font: inherit;
@@ -155,8 +160,8 @@
     font-size: 13px;
     margin: 0;
   }
-  .page-library .featured-intro p span:not(.daily-opus) {
-    margin-inline: 3px;
+  .page-library .featured-intro p .daily-opus::before {
+    margin: 0 4px 0 0;
   }
   .page-library .featured-intro .listening-note {
     grid-column: 1 / -1;

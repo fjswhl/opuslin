@@ -297,8 +297,14 @@ describe('PlaylistHubView cached error banner and playError dismiss', () => {
     const categoryButtons = Array.from(tabGroup.querySelectorAll('button'));
     await userEvent.click(categoryButtons[categoryButtons.length - 1]);
 
-    const alert = await screen.findByRole('alert');
-    expect(alert).toHaveTextContent('筛选或搜索播放列表失败');
+    const alert = await waitFor(() => {
+      const found = screen
+        .getAllByRole('alert')
+        .find((el) => el.getAttribute('data-slot') === 'alert');
+      expect(found).toBeDefined();
+      return found!;
+    });
+    expect(alert).toHaveTextContent(/无法更新.*播放列表，当前显示的是先前结果。/);
     // Cached card remains visible
     expect(screen.getByText('夜曲精选')).toBeInTheDocument();
 
@@ -315,7 +321,7 @@ describe('PlaylistHubView cached error banner and playError dismiss', () => {
 
     const playAlert = await screen.findByRole('alert');
     expect(playAlert).toHaveTextContent('播放列表加载失败。');
-    await userEvent.click(screen.getByRole('button', { name: '关闭' }));
+    await userEvent.click(screen.getByRole('button', { name: '忽略' }));
     expect(screen.queryByRole('alert')).not.toBeInTheDocument();
   });
 });

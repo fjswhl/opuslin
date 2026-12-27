@@ -41,7 +41,7 @@ const TUNING_REBUILD_THRESH_CENTS = 4.0;
 const TUNING_DEADZONE_CENTS = 4.5;
 const TUNING_MIN_WEIGHT = 22.0;
 
-/** Minimal runtime-agnostic ONNX inference runner (implemented by both onnxruntime-web and onnxruntime-node). */
+/** Minimal runtime-agnostic inference runner (implemented by `streamCrnnWasm.ts` and legacy ONNX runners). */
 export interface NeuralStepRunner {
   runStep(
     xWin: Float32Array,
@@ -52,6 +52,16 @@ export interface NeuralStepRunner {
     activityProb: number;
     hOut: Float32Array;
   }>;
+  /** Zero-copy `[2, 192]` newest-frame input view into WASM linear memory (sync fast path). */
+  readonly xFrameView?: Float32Array;
+  /** Zero-Promise synchronous single-frame inference reading `xFrameView` directly. */
+  runStepSync?(): {
+    onsetProb: Float32Array;
+    frameProb: Float32Array;
+    activityProb: number;
+  };
+  /** Reset internal causal ring caches and GRU hidden states. */
+  reset?(): void;
   dispose?(): void;
 }
 
@@ -139,27 +149,62 @@ function wrapHalfSemitoneCents(cents: number): number {
   return r;
 }
 
-function computeFftMag2048(
+/**
+ * Compute BOTH the long (2048-sample pitch) and short (512-sample right-aligned transient)
+ * 2048-pt FFT magnitude spectra in ONE single complex radix-2 FFT by packing the two real
+ * signals into `z[n] = x_long[n] + j * x_short[n]` and separating via Hermitian symmetry.
+ * Bit-exact (< 1e-6 float32 ULP) vs two separate FFTs at half the CPU cost!
+ */
+function computeDualRealFftMag2048(
   ring: Float32Array,
   ringWrite: number,
-  win: Float32Array,
-  normFactor: number,
+  winLong: Float32Array,
+  winShort: Float32Array,
+  normLong: number,
+  normShort: number,
   re: Float32Array,
   im: Float32Array,
-  magOut: Float32Array,
+  magLongOut: Float32Array,
+  magShortOut: Float32Array,
 ): void {
   const { bitRev } = FFT_PLAN;
-  re.fill(0);
-  im.fill(0);
-  for (let i = 0; i < N_FFT; i++) {
-    const sample = ring[(ringWrite + i) % N_FFT] * win[i];
-    re[bitRev[i]] = sample;
+  const mask = N_FFT - 1;
+  const shortStart = N_FFT - SHORT_SAMPLES;
+
+  for (let i = 0; i < shortStart; i++) {
+    const bi = bitRev[i];
+    re[bi] = ring[(ringWrite + i) & mask] * winLong[i];
+    im[bi] = 0;
+  }
+  for (let i = shortStart; i < N_FFT; i++) {
+    const s = ring[(ringWrite + i) & mask];
+    const bi = bitRev[i];
+    re[bi] = s * winLong[i];
+    im[bi] = s * winShort[i];
   }
 
   FFT_PLAN.transformBitReversed(re, im);
 
-  for (let k = 0; k < HALF_BINS; k++) {
-    magOut[k] = Math.hypot(re[k], im[k]) * normFactor;
+  magLongOut[0] = Math.abs(re[0]) * normLong;
+  magShortOut[0] = Math.abs(im[0]) * normShort;
+  const nyq = HALF_BINS - 1;
+  magLongOut[nyq] = Math.abs(re[nyq]) * normLong;
+  magShortOut[nyq] = Math.abs(im[nyq]) * normShort;
+
+  const halfNormLong = 0.5 * normLong;
+  const halfNormShort = 0.5 * normShort;
+  for (let k = 1; k < nyq; k++) {
+    const m = N_FFT - k;
+    const rk = re[k];
+    const ik = im[k];
+    const rm = re[m];
+    const imM = im[m];
+    const aRe = rk + rm;
+    const aIm = ik - imM;
+    const bRe = ik + imM;
+    const bIm = rm - rk;
+    magLongOut[k] = Math.sqrt(aRe * aRe + aIm * aIm) * halfNormLong;
+    magShortOut[k] = Math.sqrt(bRe * bRe + bIm * bIm) * halfNormShort;
   }
 }
 
@@ -186,6 +231,7 @@ function projectFilterbank(
 export class NeuralAcousticFrontend {
   readonly sampleRate = NEURAL_SAMPLE_RATE;
   readonly hopSize = NEURAL_HOP_SIZE;
+  readonly isSync: boolean;
 
   private readonly runner: NeuralStepRunner;
   private ring = new Float32Array(N_FFT);
@@ -196,8 +242,9 @@ export class NeuralAcousticFrontend {
   private re = new Float32Array(N_FFT);
   private im = new Float32Array(N_FFT);
   private mag = new Float32Array(HALF_BINS);
+  private magShort = new Float32Array(HALF_BINS);
 
-  // Rolling 5-frame causal feature tensor [2, 5, 192] (row-major: ch * 5 * 192 + t * 192 + f)
+  // Rolling 5-frame causal feature tensor [2, 5, 192] (only needed for async legacy ONNX runners)
   private xWin = new Float32Array(2 * CONV_TIME_CTX * N_FREQ_BINS);
   private hState = new Float32Array(GRU_LAYERS * GRU_HIDDEN);
 
@@ -213,6 +260,7 @@ export class NeuralAcousticFrontend {
 
   constructor(runner: NeuralStepRunner) {
     this.runner = runner;
+    this.isSync = typeof runner.runStepSync === 'function' && runner.xFrameView !== undefined;
   }
 
   reset(): void {
@@ -230,6 +278,7 @@ export class NeuralAcousticFrontend {
     this.tuningLocked = false;
     this.frameCount = 0;
     this.lastActivity = 0;
+    this.runner.reset?.();
   }
 
   dispose(): void {
@@ -359,8 +408,12 @@ export class NeuralAcousticFrontend {
     }
   }
 
-  /** Extract the newest causal 2-channel frame into `xWin` (shifting previous 4 frames left by 1). */
-  private pushFeatureFrame(hopRms: number): number {
+  /**
+   * Extract the newest causal 2-channel frame.
+   * When `dstFrame` is provided (WASM `xFrameView`), writes directly to `[2, 192]` with zero shift/copy.
+   * Otherwise shifts `xWin` (`[2, 5, 192]`) left by 1 frame for legacy ONNX runners.
+   */
+  private pushFeatureFrame(hopRms: number, dstFrame?: Float32Array): number {
     this.frameCount++;
     if (hopRms > this.agcRef) {
       this.agcRef = this.agcRef * (1 - AGC_ALPHA_UP) + hopRms * AGC_ALPHA_UP;
@@ -376,20 +429,18 @@ export class NeuralAcousticFrontend {
     );
     const logScale = LOG_C * scale;
 
-    // Shift both channels left by 1 frame inside [2, 5, 192]
-    const chStride = CONV_TIME_CTX * N_FREQ_BINS;
-    this.xWin.copyWithin(0, N_FREQ_BINS, chStride);
-    this.xWin.copyWithin(chStride, chStride + N_FREQ_BINS, 2 * chStride);
-
-    // Channel 0: Long pitch window
-    computeFftMag2048(
+    // Compute BOTH long pitch & short transient spectra in a single 2048-pt FFT
+    computeDualRealFftMag2048(
       this.ring,
       this.ringWrite,
       WIN_LONG,
+      WIN_SHORT,
       2.0 / LONG_SAMPLES,
+      2.0 / SHORT_SAMPLES,
       this.re,
       this.im,
       this.mag,
+      this.magShort,
     );
 
     // Update tonal-peak auto-tuning every 3 active piano frames (~70 ms) before filterbank projection
@@ -397,20 +448,19 @@ export class NeuralAcousticFrontend {
       this.updateTuningEstimate();
     }
 
-    projectFilterbank(this.mag, this.fb, logScale, this.xWin, (CONV_TIME_CTX - 1) * N_FREQ_BINS);
+    if (dstFrame) {
+      projectFilterbank(this.mag, this.fb, logScale, dstFrame, 0);
+      projectFilterbank(this.magShort, this.fb, logScale, dstFrame, N_FREQ_BINS);
+      return scale;
+    }
 
-    // Channel 1: Short right-aligned transient window
-    computeFftMag2048(
-      this.ring,
-      this.ringWrite,
-      WIN_SHORT,
-      2.0 / SHORT_SAMPLES,
-      this.re,
-      this.im,
-      this.mag,
-    );
+    // Legacy 5-frame rolling window [2, 5, 192]
+    const chStride = CONV_TIME_CTX * N_FREQ_BINS;
+    this.xWin.copyWithin(0, N_FREQ_BINS, chStride);
+    this.xWin.copyWithin(chStride, chStride + N_FREQ_BINS, 2 * chStride);
+    projectFilterbank(this.mag, this.fb, logScale, this.xWin, (CONV_TIME_CTX - 1) * N_FREQ_BINS);
     projectFilterbank(
-      this.mag,
+      this.magShort,
       this.fb,
       logScale,
       this.xWin,
@@ -420,75 +470,146 @@ export class NeuralAcousticFrontend {
     return scale;
   }
 
-  /** Feed raw 22.05 kHz mono PCM and run 1-frame stateful ONNX inference per completed 512-sample hop. */
-  async processSamplesAsync(
-    pcm: Float32Array,
-    startTimeSec: number,
-  ): Promise<AcousticObservation[]> {
+  private computeHopRms(): number {
+    const mask = N_FFT - 1;
+    let sq = 0;
+    const hopStart = (this.ringWrite - NEURAL_HOP_SIZE) & mask;
+    for (let j = 0; j < NEURAL_HOP_SIZE; j++) {
+      const s = this.ring[(hopStart + j) & mask];
+      sq += s * s;
+    }
+    return Math.sqrt(sq / NEURAL_HOP_SIZE);
+  }
+
+  private buildObservation(
+    frameTime: number,
+    hopRms: number,
+    scale: number,
+    onsetProb: Float32Array,
+    frameProb: Float32Array,
+    activity: number,
+  ): AcousticObservation {
+    const onset88 = new Float32Array(onsetProb);
+    const frame88 = new Float32Array(frameProb);
+    this.lastActivity = activity;
+
+    let maxOnset = 0;
+    let onsetMass = 0;
+    let maxFrame = 0;
+    const chroma12 = new Float32Array(12);
+    for (let k = 0; k < NUM_KEYS; k++) {
+      const o = onset88[k];
+      const f = frame88[k];
+      if (o > maxOnset) maxOnset = o;
+      if (o > 0.14) onsetMass += o;
+      if (f > maxFrame) maxFrame = f;
+      const pc = (MIN_MIDI + k) % 12;
+      chroma12[pc] += f + 0.6 * o;
+    }
+    let cNorm = 0;
+    for (let c = 0; c < 12; c++) cNorm += chroma12[c] * chroma12[c];
+    if (cNorm > 1e-8) {
+      const invC = 1 / Math.sqrt(cNorm);
+      for (let c = 0; c < 12; c++) chroma12[c] *= invC;
+    }
+
+    const isSilent =
+      hopRms < 0.00025 || activity < 0.3 || (activity < 0.5 && maxFrame < 0.25 && maxOnset < 0.25);
+
+    return {
+      timeSec: frameTime,
+      onset88,
+      frame88,
+      chroma12,
+      // Calibrated neural onset strength: peak probability boosted by multi-note chord onset mass
+      onsetStrength: isSilent ? 0 : maxOnset * 2.5 + onsetMass * 0.65,
+      rms: isSilent ? hopRms : Math.min(1, hopRms * scale),
+      pianoActivity: activity,
+      tuningCents: this.tuningCents,
+      isSilent,
+      isNeural: true,
+    };
+  }
+
+  /**
+   * Synchronous zero-Promise fast path for `streamCrnnWasm.ts` (`runStepSync` + `xFrameView`).
+   * Eliminates per-frame Promise allocation and async queue overhead completely.
+   */
+  processSamples(pcm: Float32Array, startTimeSec: number): AcousticObservation[] {
+    const runSync = this.runner.runStepSync;
+    const xFrame = this.runner.xFrameView;
+    if (!runSync || !xFrame) {
+      throw new Error(
+        'NeuralAcousticFrontend.processSamples requires a synchronous NeuralStepRunner (use processSamplesAsync for async runners)',
+      );
+    }
     const out: AcousticObservation[] = [];
+    const mask = N_FFT - 1;
 
     for (let i = 0; i < pcm.length; i++) {
       this.ring[this.ringWrite] = pcm[i];
-      this.ringWrite = (this.ringWrite + 1) % N_FFT;
+      this.ringWrite = (this.ringWrite + 1) & mask;
       this.hopPending++;
 
       if (this.hopPending >= NEURAL_HOP_SIZE) {
         this.hopPending = 0;
-        let sq = 0;
-        const hopStart = (this.ringWrite - NEURAL_HOP_SIZE + N_FFT) % N_FFT;
-        for (let j = 0; j < NEURAL_HOP_SIZE; j++) {
-          const s = this.ring[(hopStart + j) % N_FFT];
-          sq += s * s;
-        }
-        const hopRms = Math.sqrt(sq / NEURAL_HOP_SIZE);
+        const hopRms = this.computeHopRms();
+        const scale = this.pushFeatureFrame(hopRms, xFrame);
+        const frameTime = startTimeSec + (i + 1) / this.sampleRate;
+        const step = runSync.call(this.runner);
+        out.push(
+          this.buildObservation(
+            frameTime,
+            hopRms,
+            scale,
+            step.onsetProb,
+            step.frameProb,
+            step.activityProb,
+          ),
+        );
+      }
+    }
+
+    return out;
+  }
+
+  /**
+   * Feed raw 22.05 kHz mono PCM and run 1-frame stateful inference per completed 512-sample hop.
+   * Uses the synchronous zero-copy fast path automatically when supported by the runner.
+   */
+  async processSamplesAsync(
+    pcm: Float32Array,
+    startTimeSec: number,
+  ): Promise<AcousticObservation[]> {
+    if (this.isSync) {
+      return this.processSamples(pcm, startTimeSec);
+    }
+    const out: AcousticObservation[] = [];
+    const mask = N_FFT - 1;
+
+    for (let i = 0; i < pcm.length; i++) {
+      this.ring[this.ringWrite] = pcm[i];
+      this.ringWrite = (this.ringWrite + 1) & mask;
+      this.hopPending++;
+
+      if (this.hopPending >= NEURAL_HOP_SIZE) {
+        this.hopPending = 0;
+        const hopRms = this.computeHopRms();
         const scale = this.pushFeatureFrame(hopRms);
         const frameTime = startTimeSec + (i + 1) / this.sampleRate;
 
         const step = await this.runner.runStep(this.xWin, this.hState);
         this.hState.set(step.hOut);
-
-        const onset88 = new Float32Array(step.onsetProb);
-        const frame88 = new Float32Array(step.frameProb);
-        const activity = step.activityProb;
-        this.lastActivity = activity;
-
-        let maxOnset = 0;
-        let onsetMass = 0;
-        let maxFrame = 0;
-        const chroma12 = new Float32Array(12);
-        for (let k = 0; k < NUM_KEYS; k++) {
-          const o = onset88[k];
-          const f = frame88[k];
-          if (o > maxOnset) maxOnset = o;
-          if (o > 0.14) onsetMass += o;
-          if (f > maxFrame) maxFrame = f;
-          const pc = (MIN_MIDI + k) % 12;
-          chroma12[pc] += f + 0.6 * o;
-        }
-        let cNorm = 0;
-        for (let c = 0; c < 12; c++) cNorm += chroma12[c] * chroma12[c];
-        if (cNorm > 1e-8) {
-          const invC = 1 / Math.sqrt(cNorm);
-          for (let c = 0; c < 12; c++) chroma12[c] *= invC;
-        }
-
-        const isSilent =
-          hopRms < 0.00025 ||
-          activity < 0.3 ||
-          (activity < 0.5 && maxFrame < 0.25 && maxOnset < 0.25);
-        out.push({
-          timeSec: frameTime,
-          onset88,
-          frame88,
-          chroma12,
-          // Calibrated neural onset strength: peak probability boosted by multi-note chord onset mass
-          onsetStrength: isSilent ? 0 : maxOnset * 2.5 + onsetMass * 0.65,
-          rms: isSilent ? hopRms : Math.min(1, hopRms * scale),
-          pianoActivity: activity,
-          tuningCents: this.tuningCents,
-          isSilent,
-          isNeural: true,
-        });
+        out.push(
+          this.buildObservation(
+            frameTime,
+            hopRms,
+            scale,
+            step.onsetProb,
+            step.frameProb,
+            step.activityProb,
+          ),
+        );
       }
     }
 

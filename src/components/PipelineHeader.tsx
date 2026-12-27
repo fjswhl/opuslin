@@ -20,7 +20,12 @@ const STAGE_META = [
       return t('装饰音提取');
     },
   },
-  { key: 'st3' as const, name: 'OpuslinRubato' },
+  {
+    key: 'st3' as const,
+    get name() {
+      return t('表现力演奏');
+    },
+  },
   {
     key: 'st4' as const,
     get name() {
@@ -42,7 +47,7 @@ export function GenerationRecord() {
   if (model === 'midi') return null;
   return (
     <details className="disclosure generation-record">
-      <summary>{t('生成记录')}</summary>
+      <summary>{t('演奏记录')}</summary>
       <ul>
         {STAGE_META.map((stage) => (
           <li key={stage.key}>

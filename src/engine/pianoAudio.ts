@@ -203,9 +203,11 @@ export const PIANO_PRESETS: PianoPresetSpec[] = [
     get name() {
       return t('Abbey Road 施坦威 Model D（8.8 MB）');
     },
-    shortName: 'Abbey Steinway D',
+    get shortName() {
+      return t('Abbey 施坦威 D');
+    },
     get desc() {
-      return t('Abbey Road 录音棚施坦威 Model D 音乐会大三角（5 力度层绒毡扩展 SF3）');
+      return t('Abbey Road 录音棚施坦威 Model D 音乐会大三角（5 力度层绒毡扩展）');
     },
     engine: 'sf2',
     sf2Url: releaseUrl(soundfonts.abbey),
@@ -216,9 +218,11 @@ export const PIANO_PRESETS: PianoPresetSpec[] = [
     get name() {
       return t('FinalEncore G275 音乐会大三角（18 MB）');
     },
-    shortName: 'FinalEncore G275',
+    get shortName() {
+      return t('FinalEncore G275 大三角');
+    },
     get desc() {
-      return t('物理建模 30 音区 8 力度层 275 cm 音乐会大三角（SF3），木质共鸣丰满、强弱层次丝滑');
+      return t('物理建模 30 音区 8 力度层 275 cm 音乐会大三角，木质共鸣丰满、强弱层次丝滑');
     },
     engine: 'sf2',
     sf2Url: releaseUrl(soundfonts.g275),
@@ -229,9 +233,11 @@ export const PIANO_PRESETS: PianoPresetSpec[] = [
     get name() {
       return t('纽约施坦威 Model B 温润版（20 MB）');
     },
-    shortName: 'NY Steinway B',
+    get shortName() {
+      return t('纽约施坦威 B');
+    },
     get desc() {
-      return t('7 力度层纽约施坦威 Model B 立体声采样（SF3），温润细腻、动态均匀');
+      return t('7 力度层纽约施坦威 Model B 立体声采样，温润细腻、动态均匀');
     },
     engine: 'sf2',
     sf2Url: releaseUrl(soundfonts.nice),
@@ -242,9 +248,11 @@ export const PIANO_PRESETS: PianoPresetSpec[] = [
     get name() {
       return t('Chateau Grand v2.2 欧式大三角（24 MB）');
     },
-    shortName: 'Chateau Grand v2.2',
+    get shortName() {
+      return t('Chateau Grand v2.2 欧式三角');
+    },
     get desc() {
-      return t('5 力度层欧式木质音乐会大三角（SF3），低频浑厚温润');
+      return t('5 力度层欧式木质音乐会大三角，低频浑厚温润');
     },
     engine: 'sf2',
     sf2Url: releaseUrl(soundfonts.chateau),
@@ -259,7 +267,7 @@ export const PIANO_PRESETS: PianoPresetSpec[] = [
       return t('Fazioli F308 大三角');
     },
     get desc() {
-      return t('意大利 3.08 米 Fazioli F308 旗舰大三角（SF3），动态宽广通透');
+      return t('意大利 3.08 米 Fazioli F308 旗舰大三角，动态宽广通透');
     },
     engine: 'sf2',
     sf2Url: releaseUrl(soundfonts.fazioli),
@@ -274,7 +282,7 @@ export const PIANO_PRESETS: PianoPresetSpec[] = [
       return t('Yamaha C5 三角');
     },
     get desc() {
-      return t('AKG C414 实录 8 力度层大三角（SF3），音准校准并搭配琴弦共鸣与音乐厅混响');
+      return t('AKG C414 实录 8 力度层大三角，音准校准并搭配琴弦共鸣与音乐厅混响');
     },
     engine: 'sf2',
     sf2Url: releaseUrl(soundfonts.salamander),
@@ -296,13 +304,13 @@ export const PIANO_PRESETS: PianoPresetSpec[] = [
   {
     id: 'musescore_general_gm',
     get name() {
-      return t('MuseScore 全乐器 GM 合奏（38 MB）');
+      return t('MuseScore 全乐器合奏（38 MB）');
     },
     get shortName() {
-      return t('全乐器 GM 合奏');
+      return t('全乐器合奏');
     },
     get desc() {
-      return t('全套 128 种 GM 乐器与打击乐，适合多乐器扒谱原声回放');
+      return t('全套 128 种管弦、键盘与打击乐音色，适合多乐器扒谱原声回放');
     },
     engine: 'sf2',
     sf2Url: releaseUrl(soundfonts.gm),
@@ -1139,62 +1147,74 @@ export class StudioGrandPianoPlayer {
     const resolvedId = presetId === 'nice_steinway_v38' ? 'ny_steinway_b_mellow' : presetId;
     const spec = PIANO_PRESETS.find((p) => p.id === resolvedId) ?? DEFAULT_TIMBRE;
     const gen = ++this.loadGeneration;
+    const prevPresetId = this.activePresetId;
+    const prevReady = this.ready;
     this.activePresetId = spec.id;
     this.releaseAll();
 
-    if (spec.engine === 'preview') {
-      this.ready = false;
-      onStatus?.(true, message('正在准备轻量钢琴…'));
-      const [bank] = await Promise.all([loadKeyBank(), this.ensurePreviewChain()]);
-      if (gen === this.loadGeneration && this.activePresetId === spec.id) {
-        this.preview = bank;
-        this.activeEngine = 'preview';
-        this.activeMultiChannel = false;
-        this.ready = true;
-        onStatus?.(
-          false,
-          message('{0} 就绪', () => spec.shortName),
-        );
+    try {
+      if (spec.engine === 'preview') {
+        this.ready = false;
+        onStatus?.(true, message('正在准备轻量钢琴…'));
+        const [bank] = await Promise.all([loadKeyBank(), this.ensurePreviewChain()]);
+        if (gen === this.loadGeneration && this.activePresetId === spec.id) {
+          this.preview = bank;
+          this.activeEngine = 'preview';
+          this.activeMultiChannel = false;
+          this.ready = true;
+          onStatus?.(
+            false,
+            message('{0} 就绪', () => spec.shortName),
+          );
+        }
+        return spec;
       }
-      return spec;
-    }
 
-    // SF2/SF3 preset via buffered Web Worker Synthesizer
-    this.ready = false;
-    const isMulti = Boolean(spec.multiChannel);
-    if (this.sf2Bank?.id === spec.id) {
-      await this.activateSf2Buffer(
-        spec.id,
-        this.sf2Bank.buffer,
-        () => spec.shortName,
-        onStatus,
-        isMulti,
-        gen,
-      );
-      return spec;
-    }
+      // SF2/SF3 preset via buffered Web Worker Synthesizer
+      this.ready = false;
+      const isMulti = Boolean(spec.multiChannel);
+      if (this.sf2Bank?.id === spec.id) {
+        await this.activateSf2Buffer(
+          spec.id,
+          this.sf2Bank.buffer,
+          () => spec.shortName,
+          onStatus,
+          isMulti,
+          gen,
+        );
+        return spec;
+      }
 
-    onStatus?.(
-      true,
-      message('加载 {0} ({1})...', () => spec.shortName, spec.sizeLabel || 'SF3'),
-    );
-    const { assetLoadMessage, downloadBytes } = await import('./download');
-    let lastReport = 0;
-    const ab = await downloadSf2(spec, downloadBytes, (loaded, total, parts) => {
-      const now = performance.now();
-      if (now - lastReport < 120 && loaded < total) return;
-      lastReport = now;
-      onProgress?.(loaded, total, parts);
       onStatus?.(
         true,
-        assetLoadMessage(() => spec.shortName, loaded, total, parts),
+        spec.sizeLabel
+          ? message('加载 {0} ({1})...', () => spec.shortName, spec.sizeLabel)
+          : message('加载 {0}...', () => spec.shortName),
       );
-    });
+      const { assetLoadMessage, downloadBytes } = await import('./download');
+      let lastReport = 0;
+      const ab = await downloadSf2(spec, downloadBytes, (loaded, total, parts) => {
+        const now = performance.now();
+        if (now - lastReport < 120 && loaded < total) return;
+        lastReport = now;
+        onProgress?.(loaded, total, parts);
+        onStatus?.(
+          true,
+          assetLoadMessage(() => spec.shortName, loaded, total, parts),
+        );
+      });
 
-    if (gen === this.loadGeneration && this.activePresetId === spec.id) {
-      await this.activateSf2Buffer(spec.id, ab, () => spec.shortName, onStatus, isMulti, gen);
+      if (gen === this.loadGeneration && this.activePresetId === spec.id) {
+        await this.activateSf2Buffer(spec.id, ab, () => spec.shortName, onStatus, isMulti, gen);
+      }
+      return spec;
+    } catch (err) {
+      if (gen === this.loadGeneration) {
+        this.activePresetId = prevPresetId;
+        this.ready = prevReady;
+      }
+      throw err;
     }
-    return spec;
   }
 
   async loadCustomSf2File(

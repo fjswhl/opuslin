@@ -130,22 +130,85 @@ describe('usePlaylistDiscovery hooks', () => {
 
     expect(onStart).toHaveBeenCalledTimes(1);
     expect(onError).toHaveBeenCalledTimes(1);
+    expect(onError).toHaveBeenCalledWith(
+      expect.objectContaining({
+        kind: 'network',
+        playlistId: 'failing-playlist',
+        shuffle: true,
+        cause: expect.any(Error),
+      }),
+    );
     expect(errResult.current.startingPlaylist).toBe('');
-    expect(errResult.current.playlistError).toBeInstanceOf(Error);
+    expect(errResult.current.playlistError).toEqual(
+      expect.objectContaining({
+        kind: 'network',
+        playlistId: 'failing-playlist',
+        shuffle: true,
+        cause: expect.any(Error),
+      }),
+    );
 
-    act(() => {
-      errResult.current.clearPlaylistError();
+    // Retry reuses the failed playlist ID and shuffle option
+    clearPlaylistClientCache();
+    globalThis.fetch = vi
+      .fn()
+      .mockResolvedValue(jsonResponse({ ...sampleDetail, id: 'failing-playlist' })) as typeof fetch;
+    await act(async () => {
+      await errResult.current.retryPlaylist();
     });
     expect(errResult.current.playlistError).toBeNull();
+    expect(openScore).toHaveBeenCalledWith(
+      expect.stringMatching(/^track_[12]$/),
+      true,
+      expect.objectContaining({
+        playlistHref: '/playlists/failing-playlist',
+        mode: 'shuffle',
+      }),
+    );
 
-    // Verify omitting onError does not throw an unhandled rejection and still sets playlistError
+    // HTTP 404 returns null from fetchCuratedPlaylist -> typed not_found error
+    clearPlaylistClientCache();
+    globalThis.fetch = vi
+      .fn()
+      .mockResolvedValue(new Response(null, { status: 404 })) as typeof fetch;
+    const onNotFoundError = vi.fn();
+    const { result: notFoundResult } = renderHook(() =>
+      useCuratedPlaylistStarter(openScore, { onError: onNotFoundError }),
+    );
+    await act(async () => {
+      await notFoundResult.current.startPlaylist('missing-playlist');
+    });
+    expect(notFoundResult.current.startingPlaylist).toBe('');
+    expect(notFoundResult.current.playlistError).toEqual({
+      kind: 'not_found',
+      playlistId: 'missing-playlist',
+      shuffle: undefined,
+    });
+    expect(onNotFoundError).toHaveBeenCalledWith({
+      kind: 'not_found',
+      playlistId: 'missing-playlist',
+      shuffle: undefined,
+    });
+
+    act(() => {
+      notFoundResult.current.clearPlaylistError();
+    });
+    expect(notFoundResult.current.playlistError).toBeNull();
+
+    // Verify omitting onError does not throw an unhandled rejection and still sets typed playlistError
     clearPlaylistClientCache();
     globalThis.fetch = vi.fn().mockRejectedValue(new Error('offline')) as typeof fetch;
     const { result: defaultErrResult } = renderHook(() => useCuratedPlaylistStarter(openScore));
     await act(async () => {
       await defaultErrResult.current.startPlaylist('offline-playlist');
     });
-    expect(defaultErrResult.current.playlistError).toBeInstanceOf(Error);
+    expect(defaultErrResult.current.playlistError).toEqual(
+      expect.objectContaining({
+        kind: 'network',
+        playlistId: 'offline-playlist',
+        cause: expect.any(Error),
+      }),
+    );
     expect(defaultErrResult.current.startingPlaylist).toBe('');
   });
 
@@ -178,5 +241,31 @@ describe('usePlaylistDiscovery hooks', () => {
       }),
     );
     expect(result.current.roaming).toBe(false);
+    expect(result.current.roamError).toBeNull();
+  });
+
+  it('useRandomLibraryStarter catches loadAlbumIndex errors, sets roamError, and clears on retry or clearRoamError', async () => {
+    const err = new Error('catalog offline');
+    mockLoadAlbumIndex.mockRejectedValueOnce(err);
+    const openScore = vi.fn();
+    const onStart = vi.fn();
+    const onError = vi.fn();
+
+    const { result } = renderHook(() => useRandomLibraryStarter(openScore, { onStart, onError }));
+
+    await act(async () => {
+      await result.current.startRandomLibrary();
+    });
+
+    expect(onStart).toHaveBeenCalledTimes(1);
+    expect(onError).toHaveBeenCalledWith(err);
+    expect(result.current.roaming).toBe(false);
+    expect(result.current.roamError).toBe(err);
+    expect(openScore).not.toHaveBeenCalled();
+
+    act(() => {
+      result.current.clearRoamError();
+    });
+    expect(result.current.roamError).toBeNull();
   });
 });

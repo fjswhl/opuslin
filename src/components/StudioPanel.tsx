@@ -637,7 +637,7 @@ export function StudioPanel({ publishableKey }: { publishableKey: string | null 
                     {hasSource && (
                       <Button variant="outline" size="sm" onClick={openLab}>
                         <Sparkles aria-hidden />
-                        {t('使用 OpuslinRubato 重新演绎')}
+                        {t('重新演绎')}
                       </Button>
                     )}
                   </section>
@@ -658,15 +658,6 @@ export function StudioPanel({ publishableKey }: { publishableKey: string | null 
             {trial.gate}
             <div className="advanced-settings">
               <div className="param-grid">
-                <div className="field">
-                  <Label htmlFor="seed">{t('随机种子')}</Label>
-                  <Input
-                    type="number"
-                    id="seed"
-                    value={seed}
-                    onChange={(e) => setSeed(Number(e.target.value) || 42)}
-                  />
-                </div>
                 <div className="field">
                   <Label htmlFor="batchCount">{t('生成版本数')}</Label>
                   <Select
@@ -697,6 +688,21 @@ export function StudioPanel({ publishableKey }: { publishableKey: string | null 
                   />
                 </div>
               </div>
+
+              <details className="disclosure">
+                <summary>{t('技术参数')}</summary>
+                <div className="param-grid">
+                  <div className="field">
+                    <Label htmlFor="seed">{t('变体编号')}</Label>
+                    <Input
+                      type="number"
+                      id="seed"
+                      value={seed}
+                      onChange={(e) => setSeed(Number(e.target.value) || 42)}
+                    />
+                  </div>
+                </div>
+              </details>
 
               <Suspense fallback={null}>
                 <RubatoStylePicker

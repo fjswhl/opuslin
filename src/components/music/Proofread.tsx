@@ -16,12 +16,12 @@ import { Button } from '../ui/button';
 import { Select, SelectOption } from '../ui/select';
 import { Input } from '../ui/input';
 
-const PIANO_PITCHES = Array.from({ length: 88 }, (_, i) => 21 + i);
-
 type Props = {
   bytes: Uint8Array<ArrayBuffer>;
   original: boolean;
   busy: boolean;
+  undoHistory?: Uint8Array<ArrayBuffer>[];
+  onUndoHistoryChange?: (next: Uint8Array<ArrayBuffer>[]) => void;
   audition: (start: number, end: number, source: 'synth' | 'original') => void;
   apply: (bytes: Uint8Array<ArrayBuffer>) => Promise<boolean>;
 };
@@ -29,13 +29,24 @@ export const Proofread = memo(function Proofread({
   bytes,
   original,
   busy,
+  undoHistory,
+  onUndoHistoryChange,
   audition,
   apply,
 }: Props) {
   useLocale();
   const [selectedBar, go] = useState(0);
   const [selectedNote, pick] = useState(0);
-  const [undo, remember] = useState<Uint8Array<ArrayBuffer>[]>([]);
+  const [localUndo, setLocalUndo] = useState<Uint8Array<ArrayBuffer>[]>([]);
+  const undo = undoHistory ?? localUndo;
+  const setUndo = (updater: (prev: Uint8Array<ArrayBuffer>[]) => Uint8Array<ArrayBuffer>[]) => {
+    const next = updater(undo);
+    if (onUndoHistoryChange) {
+      onUndoHistoryChange(next);
+    } else {
+      setLocalUndo(next);
+    }
+  };
   const [adding, add] = useState(false);
   const [pitch, note] = useState('60');
   const [beat, place] = useState('1');
@@ -65,13 +76,13 @@ export const Proofread = memo(function Proofread({
   const sig = midi.header.timeSignatures.filter((s) => s.ticks <= startTicks).at(-1);
   const unit = (4 * midi.header.ppq) / (sig?.timeSignature[1] || 4);
   const groups = useMemo(() => {
-    const buckets = Array.from(
-      { length: Math.ceil((endTicks - startTicks) / unit) },
-      () => [] as number[],
-    );
-    notes.forEach(({ n }, i) => {
-      buckets[Math.floor((n.ticks - startTicks) / unit)]?.push(i);
-    });
+    const buckets = Array.from({ length: Math.ceil((endTicks - startTicks) / unit) }, (_, idx) => ({
+      beat: idx + 1,
+      indices: [] as number[],
+    }));
+    for (const [i, { n }] of notes.entries()) {
+      buckets[Math.floor((n.ticks - startTicks) / unit)]?.indices.push(i);
+    }
     return buckets;
   }, [notes, startTicks, endTicks, unit]);
   const at = Math.round(startTicks + (Number(beat) - 1) * unit);
@@ -129,7 +140,7 @@ export const Proofread = memo(function Proofread({
             );
           pick(before.length);
         }
-        remember((h) =>
+        setUndo((h) =>
           change === 'undo'
             ? h.slice(0, -1)
             : change === 'reset'
@@ -146,7 +157,10 @@ export const Proofread = memo(function Proofread({
   }
   return (
     <details className="disclosure proofread">
-      <summary>{t('逐小节校对')}</summary>
+      <summary>
+        {t('逐小节校对')}
+        {undo.length > 0 ? ` · ${t('已修改 {0} 处', undo.length)}` : ''}
+      </summary>
       <div className="proof-toolbar">
         <div className="page-turn">
           <Button
@@ -190,37 +204,35 @@ export const Proofread = memo(function Proofread({
       </div>
       {notes.length > 0 && (
         <fieldset className="beat-strip" aria-label={t('按拍选音')}>
-          {groups
-            .map((group, idx) => ({ id: `beat-${idx + 1}`, beatNum: idx + 1, group }))
-            .map(({ id, beatNum, group }) => (
-              <div className="beat-box" key={id}>
-                <small>{t('第 {0} 拍', beatNum)}</small>
-                <div>
-                  {group.length === 0
-                    ? '–'
-                    : group.map((k) => (
-                        <Button
-                          key={k}
-                          variant="toggle"
-                          size="sm"
-                          aria-label={t(
-                            '{0}，第 {1} 秒',
-                            notes[k].n.name,
-                            notes[k].n.time.toFixed(2),
-                          )}
-                          disabled={disabled}
-                          aria-pressed={k === current}
-                          onClick={() => {
-                            pick(k);
-                            add(false);
-                          }}
-                        >
-                          {notes[k].n.name}
-                        </Button>
-                      ))}
-                </div>
+          {groups.map((group) => (
+            <div className="beat-box" key={`beat-${group.beat}`}>
+              <small>{t('第 {0} 拍', group.beat)}</small>
+              <div>
+                {group.indices.length === 0
+                  ? '–'
+                  : group.indices.map((k) => (
+                      <Button
+                        key={k}
+                        variant="toggle"
+                        size="sm"
+                        aria-label={t(
+                          '{0}，第 {1} 秒',
+                          notes[k].n.name,
+                          notes[k].n.time.toFixed(2),
+                        )}
+                        disabled={disabled}
+                        aria-pressed={k === current}
+                        onClick={() => {
+                          pick(k);
+                          add(false);
+                        }}
+                      >
+                        {notes[k].n.name}
+                      </Button>
+                    ))}
               </div>
-            ))}
+            </div>
+          ))}
         </fieldset>
       )}
       <div className="proof-actions">
@@ -233,7 +245,7 @@ export const Proofread = memo(function Proofread({
               onValueChange={(value) => pick(Number(value))}
             >
               {notes.map(({ n, i: trackIdx, j: noteIdx }, idx) => (
-                <SelectOption key={`${trackIdx}-${noteIdx}`} value={idx}>
+                <SelectOption key={`${trackIdx}-${noteIdx}-${n.ticks}-${n.midi}`} value={idx}>
                   {n.time.toFixed(2)}s · {n.name}
                 </SelectOption>
               ))}
@@ -290,16 +302,16 @@ export const Proofread = memo(function Proofread({
       {adding && (
         <div className="proof-actions">
           <Select aria-label={t('音高')} value={pitch} onValueChange={note}>
-            {PIANO_PITCHES.map((midiPitch) => (
+            {Array.from({ length: 88 }, (_, i) => 21 + i).map((midiPitch) => (
               <SelectOption key={midiPitch} value={midiPitch}>
                 {pitchName(midiPitch)}
               </SelectOption>
             ))}
           </Select>
-          <label htmlFor="proofreadBeat">
+          <label htmlFor="proofread-beat">
             {t('第几拍')}
             <Input
-              id="proofreadBeat"
+              id="proofread-beat"
               type="number"
               min={1}
               step={0.25}
@@ -318,7 +330,7 @@ export const Proofread = memo(function Proofread({
           <>
             <Button variant="ghost" disabled={disabled} onClick={() => void edit('undo')}>
               <Undo2 />
-              {t('撤销修改')}
+              {t('撤销修改 ({0})', undo.length)}
             </Button>
             <Button variant="ghost" disabled={disabled} onClick={() => void edit('reset')}>
               <RotateCcw />
