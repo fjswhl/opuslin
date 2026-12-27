@@ -5,8 +5,8 @@ import { isChineseLocale, t, useLocale, type MessageKey } from '../../i18n';
 import { localizeCatalogText } from '../../../catalog/composerLocales';
 import { buildOrderedPlaylist, buildShuffledPlaylist } from '../../engine/playlist';
 import { composerName } from '../../engine/presets';
-import { browseSubpath, composerHref, playlistHref } from '../../navigation';
-import { albums, toggleRecord, useRecords } from '../../store/recordPlayer';
+import { browseSubpath, composerHref, editorHref, playlistHref } from '../../navigation';
+import { usePlaybackStore } from '../../store/playbackStore';
 import type { OpenScore } from './types';
 import { Alert, AlertActions, AlertDescription } from '../ui/alert';
 import { Button } from '../ui/button';
@@ -303,8 +303,8 @@ function PieceRow({
 }
 
 function Lead({piece, note, openScore}: {piece: Piece; note: string; openScore: OpenScore}) {
-  const recording = albums.findIndex(a => a.score === piece.id);
-  const playing = useRecords(s => recording === s.index && s.playing);
+  const locale = useLocale();
+  const playing = usePlaybackStore((s) => s.activePiece?.scoreId === piece.id && s.playing);
   return <section className="browse-lead">
     <a className="browse-title" href={pieceHref(piece)} id={'lead-' + piece.id}>
       {piece.album && <Jacket {...albumArt(piece.album, piece.id)}/>}
@@ -316,7 +316,21 @@ function Lead({piece, note, openScore}: {piece: Piece; note: string; openScore: 
     </a>
     {note && <p>{note}</p>}
     <div>
-      <Button onClick={() => recording < 0 ? openScore(piece.id, true) : toggleRecord(recording)}>
+      <Button
+        onClick={() =>
+          usePlaybackStore.getState().togglePlayPiece(piece.id, {
+            meta: {
+              title: piece.name,
+              artist: composerName(piece.composer),
+              artistEn: piece.composer,
+              albumTitle: piece.album ? albumTitle(piece.album, locale) : undefined,
+              albumId: piece.album?.id,
+              href: editorHref(piece.id),
+              source: 'catalog',
+            },
+          })
+        }
+      >
         {playing ? <Pause aria-hidden fill="currentColor"/> : <Play aria-hidden fill="currentColor"/>}
         {playing ? t('暂停') : t('播放')}
       </Button>
