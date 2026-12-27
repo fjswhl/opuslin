@@ -77,26 +77,39 @@ export function applySampleOnsetDeclick(pcm: Float32Array): void {
  * cached reads are never double-faded and evicted samples (`releaseDecoded()`)
  * are automatically de-clicked again on subsequent decode.
  */
+type PlayableBasicSample = BasicSample & {
+  getPlayableAudio?: () => Float32Array | undefined;
+};
+
 export function attachLazySampleDeclick(bank: BasicSoundBank): void {
   if (!Array.isArray(bank.samples)) return;
-  for (const sample of bank.samples) {
-    if (
-      !sample ||
-      typeof sample.getAudioData !== 'function' ||
-      lazyDeclickWrappedSamples.has(sample)
-    ) {
+  for (const sample of bank.samples as PlayableBasicSample[]) {
+    if (!sample || lazyDeclickWrappedSamples.has(sample)) {
       continue;
     }
-    const origGetAudioData = sample.getAudioData;
-    lazyDeclickWrappedSamples.add(sample);
-    sample.getAudioData = function (this: BasicSample): Float32Array {
-      const wasDecoded = this.isDecoded;
-      const pcm = origGetAudioData.call(this);
-      if (!wasDecoded && this.isDecoded) {
-        applySampleOnsetDeclick(pcm);
-      }
-      return pcm;
-    };
+    if (typeof sample.getPlayableAudio === 'function') {
+      const origGetPlayableAudio = sample.getPlayableAudio;
+      lazyDeclickWrappedSamples.add(sample);
+      sample.getPlayableAudio = function (this: PlayableBasicSample): Float32Array | undefined {
+        const wasDecoded = this.isDecoded;
+        const pcm = origGetPlayableAudio.call(this);
+        if (!wasDecoded && this.isDecoded && pcm) {
+          applySampleOnsetDeclick(pcm);
+        }
+        return pcm;
+      };
+    } else if (typeof sample.getAudioData === 'function') {
+      const origGetAudioData = sample.getAudioData;
+      lazyDeclickWrappedSamples.add(sample);
+      sample.getAudioData = function (this: BasicSample): Float32Array {
+        const wasDecoded = this.isDecoded;
+        const pcm = origGetAudioData.call(this);
+        if (!wasDecoded && this.isDecoded) {
+          applySampleOnsetDeclick(pcm);
+        }
+        return pcm;
+      };
+    }
   }
 }
 
