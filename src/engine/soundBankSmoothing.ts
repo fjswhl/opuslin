@@ -70,29 +70,46 @@ export function applySampleOnsetDeclick(pcm: Float32Array): void {
   }
 }
 
+type SampleWithPlayableAudio = BasicSample & {
+  getPlayableAudio?: () => Float32Array | undefined;
+};
+
 /**
  * Attaches an idempotent lazy de-click wrapper to every sample in `bank.samples`.
- * Runs `applySampleOnsetDeclick` only when `getAudioData()` transitions a sample
+ * Runs `applySampleOnsetDeclick` only when decoding transitions a sample
  * from undecoded (`isDecoded === false`) to decoded (`isDecoded === true`), so
  * cached reads are never double-faded and evicted samples (`releaseDecoded()`)
  * are automatically de-clicked again on subsequent decode.
  */
 export function attachLazySampleDeclick(bank: BasicSoundBank): void {
   if (!Array.isArray(bank.samples)) return;
-  for (const sample of bank.samples) {
-    if (!sample || typeof sample.getAudioData !== 'function' || lazyDeclickWrappedSamples.has(sample)) {
+  for (const sample of bank.samples as SampleWithPlayableAudio[]) {
+    if (!sample || lazyDeclickWrappedSamples.has(sample)) {
       continue;
     }
-    const origGetAudioData = sample.getAudioData;
-    lazyDeclickWrappedSamples.add(sample);
-    sample.getAudioData = function (this: BasicSample): Float32Array {
-      const wasDecoded = this.isDecoded;
-      const pcm = origGetAudioData.call(this);
-      if (!wasDecoded && this.isDecoded) {
-        applySampleOnsetDeclick(pcm);
-      }
-      return pcm;
-    };
+    if (typeof sample.getPlayableAudio === 'function') {
+      const origGetPlayableAudio = sample.getPlayableAudio;
+      lazyDeclickWrappedSamples.add(sample);
+      sample.getPlayableAudio = function (this: SampleWithPlayableAudio): Float32Array | undefined {
+        const wasDecoded = this.isDecoded;
+        const pcm = origGetPlayableAudio.call(this);
+        if (!wasDecoded && this.isDecoded && pcm) {
+          applySampleOnsetDeclick(pcm);
+        }
+        return pcm;
+      };
+    } else if (typeof sample.getAudioData === 'function') {
+      const origGetAudioData = sample.getAudioData;
+      lazyDeclickWrappedSamples.add(sample);
+      sample.getAudioData = function (this: BasicSample): Float32Array {
+        const wasDecoded = this.isDecoded;
+        const pcm = origGetAudioData.call(this);
+        if (!wasDecoded && this.isDecoded) {
+          applySampleOnsetDeclick(pcm);
+        }
+        return pcm;
+      };
+    }
   }
 }
 
