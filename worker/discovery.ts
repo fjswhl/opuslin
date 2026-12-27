@@ -38,6 +38,15 @@ export interface DiscoveryPageResult {
 const SELECT_SCORE_COLS =
   'SELECT s.number,s.id,s.composer,s.collection,s.file,s.metadata,f.object_name';
 
+const COMMON_CATALOG_BIGRAMS = new Set(['op', 'no', 'in', 'de', 'la', 'le', 'du', 'et', 'en']);
+
+function bigramSelectivityRank(term: string): number {
+  if (/^\d+$/.test(term)) return 0;
+  if (/[^\x00-\x7f]/.test(term)) return 1;
+  if (COMMON_CATALOG_BIGRAMS.has(term)) return 3;
+  return 2;
+}
+
 function quoteFtsTerm(term: string): string {
   return '"' + term.replaceAll('"', '""') + '"';
 }
@@ -67,6 +76,9 @@ export function buildDiscoveryQueries(params: DiscoveryQueryParams): DiscoverySq
 
   const terms = search ? searchTerms(search) : [];
   const ftsTerms = terms.filter((t) => [...t].length >= 3);
+  const bigramTerms = [...new Set(terms.filter((t) => [...t].length === 2))].sort(
+    (a, b) => bigramSelectivityRank(a) - bigramSelectivityRank(b),
+  );
   const songMatch = search ? matchSongDetails(search) : null;
   const hasSearch = terms.length > 0 || songMatch !== null;
   const ftsQuery = ftsTerms.map(quoteFtsTerm).join(' ');
@@ -103,6 +115,28 @@ export function buildDiscoveryQueries(params: DiscoveryQueryParams): DiscoverySq
       branch1 =
         'SELECT cs.number FROM catalog_score_search_fts ' +
         'JOIN catalog_score_search cs ON cs.number=catalog_score_search_fts.rowid ' +
+        'WHERE ' +
+        b1Where.join(' AND ');
+    } else if (bigramTerms.length > 0) {
+      const extraJoins: string[] = [];
+      for (let i = 1; i < bigramTerms.length; i++) {
+        extraJoins.push(
+          `JOIN catalog_score_search_bigrams b${i} ON b${i}.bigram=? AND b${i}.number=b0.number`,
+        );
+        cteBindings.push(bigramTerms[i]);
+      }
+      const extraJoinSql = extraJoins.length ? ' ' + extraJoins.join(' ') : '';
+      const b1Where = ['b0.bigram=?'];
+      cteBindings.push(bigramTerms[0]);
+      for (const term of terms) {
+        b1Where.push('INSTR(cs.search_text,?)>0');
+        cteBindings.push(term);
+      }
+      b1Where.push('cs.id NOT IN (SELECT value FROM json_each(?))');
+      cteBindings.push(JSON.stringify(songMatch.allSongIds));
+      branch1 =
+        `SELECT cs.number FROM catalog_score_search_bigrams b0${extraJoinSql} ` +
+        'JOIN catalog_score_search cs ON cs.number=b0.number ' +
         'WHERE ' +
         b1Where.join(' AND ');
     } else {
@@ -202,8 +236,60 @@ export function buildDiscoveryQueries(params: DiscoveryQueryParams): DiscoverySq
     };
   }
 
-  // Mode 3: Short-term search (every term < 3 chars) via INSTR over narrowed catalog_score_search
+  // Mode 3: Short-term search (every term < 3 chars) via bigram index or narrowed INSTR scan
   if (hasSearch) {
+    if (bigramTerms.length > 0) {
+      const extraJoins: string[] = [];
+      const joinBindings: unknown[] = [];
+      for (let i = 1; i < bigramTerms.length; i++) {
+        extraJoins.push(
+          `JOIN catalog_score_search_bigrams b${i} ON b${i}.bigram=? AND b${i}.number=b0.number`,
+        );
+        joinBindings.push(bigramTerms[i]);
+      }
+      facets.forEach(([dim, val], idx) => {
+        extraJoins.push(
+          `JOIN catalog_score_facets f${idx} ON f${idx}.dimension=? AND f${idx}.value=? AND f${idx}.number=b0.number`,
+        );
+        joinBindings.push(dim, val);
+      });
+      const extraJoinSql = extraJoins.length ? ' ' + extraJoins.join(' ') : '';
+
+      const baseWhere = ['b0.bigram=?'];
+      const baseBindings: unknown[] = [bigramTerms[0]];
+      for (const term of terms) {
+        baseWhere.push('INSTR(cs.search_text,?)>0');
+        baseBindings.push(term);
+      }
+
+      const pageWhere = [...baseWhere];
+      const pageTailBindings: unknown[] = [...baseBindings];
+      appendScoreFilters(pageWhere, pageTailBindings);
+      pageWhere.push('b0.number>?');
+      pageTailBindings.push(after, limit + 1);
+      const pageSql =
+        `${SELECT_SCORE_COLS} FROM catalog_score_search_bigrams b0${extraJoinSql} ` +
+        `JOIN catalog_score_search cs ON cs.number=b0.number ` +
+        `JOIN catalog_scores s ON s.number=b0.number JOIN catalog_files f ON f.path=s.file ` +
+        `WHERE ${pageWhere.join(' AND ')} ORDER BY b0.number LIMIT ?`;
+
+      const countWhere = [...baseWhere];
+      const countTailBindings: unknown[] = [...baseBindings];
+      if (needsScoreTableForCount) appendScoreFilters(countWhere, countTailBindings);
+      const countSql =
+        `SELECT COUNT(*) AS total FROM catalog_score_search_bigrams b0${extraJoinSql} ` +
+        `JOIN catalog_score_search cs ON cs.number=b0.number` +
+        (needsScoreTableForCount ? ' JOIN catalog_scores s ON s.number=b0.number' : '') +
+        ` WHERE ${countWhere.join(' AND ')}`;
+
+      return {
+        pageSql,
+        pageBindings: [...joinBindings, ...pageTailBindings],
+        countSql,
+        countBindings: [...joinBindings, ...countTailBindings],
+      };
+    }
+
     if (facets.length > 0) {
       const [firstDim, firstVal] = facets[0];
       const extraJoins: string[] = [];
