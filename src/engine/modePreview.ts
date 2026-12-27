@@ -19,7 +19,8 @@ export async function previewMode(
   signal.throwIfAborted();
   const plan = arrangement && planMode(original, semitones, arrangement);
   const notes =
-    plan?.notes ?? original.piece.scoreMidi.tracks.flatMap((t) => t.notes).sort((a, b) => a.ticks - b.ticks);
+    plan?.notes ??
+    original.piece.scoreMidi.tracks.flatMap((t) => t.notes).sort((a, b) => a.ticks - b.ticks);
   const start = notes.find((n) => n.time >= at - 0.04)?.time ?? notes[0].time;
   const when = ctx.currentTime + 0.05;
   const bus = ctx.createGain();

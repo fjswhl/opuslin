@@ -28,7 +28,11 @@ const LN10_INV_20 = 20 / Math.LN10; // 8.685889638...
  * Computes Chromium / W3C Web Audio `ConvolverNode.normalize = true` scale factor
  * so worker-rendered concert hall reverb matches WebAudio ConvolverNode loudness 1:1.
  */
-export function computeWebAudioIrScale(left: Float32Array, right: Float32Array, sampleRate: number): number {
+export function computeWebAudioIrScale(
+  left: Float32Array,
+  right: Float32Array,
+  sampleRate: number,
+): number {
   const GAIN_CALIBRATION = 0.00125;
   const GAIN_CALIBRATION_SR = 44100;
   const MIN_POWER = 0.000125;
@@ -88,7 +92,13 @@ class UniformPartitionStage {
     this.overlapR = new Float32Array(blockSize);
   }
 
-  loadPartitions(left: Float32Array, right: Float32Array, startOffset: number, length: number, scale: number): void {
+  loadPartitions(
+    left: Float32Array,
+    right: Float32Array,
+    startOffset: number,
+    length: number,
+    scale: number,
+  ): void {
     if (length <= 0) {
       this.clearPartitions();
       return;
@@ -255,7 +265,12 @@ class UniformPartitionStage {
     this.fftPlan.inverse(re, im);
   }
 
-  processBlockTo(inL: Float32Array, inR: Float32Array, outL: Float32Array, outR: Float32Array): void {
+  processBlockTo(
+    inL: Float32Array,
+    inR: Float32Array,
+    outL: Float32Array,
+    outR: Float32Array,
+  ): void {
     const blockSize = this.blockSize;
     const re = this.fftRe;
     const im = this.fftIm;
@@ -383,7 +398,12 @@ export class WorkerHallConvolver {
    * Convolves one 1024-sample stereo dry block through 90 Hz HP + Hall IR,
    * mixing `wetGain * wet` directly into `bufL` / `bufR` in-place.
    */
-  processBlock1024InPlace(bufL: Float32Array, bufR: Float32Array, offset: number, wetGain: number): void {
+  processBlock1024InPlace(
+    bufL: Float32Array,
+    bufR: Float32Array,
+    offset: number,
+    wetGain: number,
+  ): void {
     if (this.headStage.parts === 0 || wetGain <= 0.0005) return;
 
     const re = this.headStage.fftRe;
@@ -576,7 +596,8 @@ export class WorkerMasterLimiter {
 
         const over = envDb - thresh;
         if (over > -halfKnee) {
-          const grDb = over < halfKnee ? kneeFactor * (over + halfKnee) * (over + halfKnee) : slope * over;
+          const grDb =
+            over < halfKnee ? kneeFactor * (over + halfKnee) * (over + halfKnee) : slope * over;
           const gain = Math.exp(-grDb * 0.11512925464970229);
           l *= gain;
           r *= gain;

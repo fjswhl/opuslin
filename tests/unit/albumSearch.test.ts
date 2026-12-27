@@ -58,7 +58,9 @@ describe('album search alias and ordinal recall', () => {
           tracked: true,
           aliases: ['bach-1af892317972', '古组曲第二号'],
           searchAliases: ['巴赫第二帕蒂塔 · Clavier-Übung'],
-          tracks: [{ name: '交响曲', en: 'Sinfonia', scores: [['score_826_1', '交响曲', 'Sinfonia']] }],
+          tracks: [
+            { name: '交响曲', en: 'Sinfonia', scores: [['score_826_1', '交响曲', 'Sinfonia']] },
+          ],
         },
       ],
       {},
@@ -89,21 +91,41 @@ describe('album search alias and ordinal recall', () => {
     const index = buildCatalogIndex();
 
     expect(localizedComposerName('Paradies', 'zh-CN')).toBe('彼得罗·多梅尼科·帕拉迪西');
-    expect(matchAlbums(index, 'Paradisi Toccata', '').map((a) => a.id)).toEqual(['paradies-69a0098e98ca']);
-    expect(matchAlbums(index, '帕拉迪西 托卡塔', '').map((a) => a.id)).toEqual(['paradies-69a0098e98ca']);
+    expect(matchAlbums(index, 'Paradisi Toccata', '').map((a) => a.id)).toEqual([
+      'paradies-69a0098e98ca',
+    ]);
+    expect(matchAlbums(index, '帕拉迪西 托卡塔', '').map((a) => a.id)).toEqual([
+      'paradies-69a0098e98ca',
+    ]);
     expect(matchAlbums(index, 'Paradies', '').map((a) => a.id)).toEqual([
       'paradies-69a0098e98ca',
       'paradies-eb19e7a441b8',
     ]);
-    expect(matchAlbums(index, '布索尼 BV 289', '').map((a) => a.id)).toEqual(['busoni-3fb12c684714']);
-    expect(matchAlbums(index, '加卢皮 T. 27', '').map((a) => a.id)).toEqual(['galuppi-76085fecad76']);
-    expect(matchAlbums(index, '斯韦林克 半音幻想曲', '').map((a) => a.id)).toEqual(['sweelinck-dfa7a5ae7c3c']);
-    expect(matchAlbums(index, '布克斯特胡德 BuxWV 225', '').map((a) => a.id)).toEqual(['buxtehude-0c9d1eb7f9ba']);
+    expect(matchAlbums(index, '布索尼 BV 289', '').map((a) => a.id)).toEqual([
+      'busoni-3fb12c684714',
+    ]);
+    expect(matchAlbums(index, '加卢皮 T. 27', '').map((a) => a.id)).toEqual([
+      'galuppi-76085fecad76',
+    ]);
+    expect(matchAlbums(index, '斯韦林克 半音幻想曲', '').map((a) => a.id)).toEqual([
+      'sweelinck-dfa7a5ae7c3c',
+    ]);
+    expect(matchAlbums(index, '布克斯特胡德 BuxWV 225', '').map((a) => a.id)).toEqual([
+      'buxtehude-0c9d1eb7f9ba',
+    ]);
     expect(matchAlbums(index, '巴赫 BWV 998', '').map((a) => a.id)).toEqual(['bach-c21387768e8c']);
-    expect(matchAlbums(index, '基特尔 BWV 898', '').map((a) => a.id)).toEqual(['bach-e13c92546ff7']);
-    expect(matchAlbums(index, 'Solfeggietto', '').map((a) => a.id)).toEqual(['c-p-e-bach-b53e2cc151e0']);
-    expect(matchAlbums(index, '格林卡 1828 夜曲', '').map((a) => a.id)).toEqual(['glinka-368fbe131ad7']);
-    expect(matchAlbums(index, '克拉拉·舒曼 音乐晚会', '').map((a) => a.id)).toEqual(['clara-schumann-57dda7e3a319']);
+    expect(matchAlbums(index, '基特尔 BWV 898', '').map((a) => a.id)).toEqual([
+      'bach-e13c92546ff7',
+    ]);
+    expect(matchAlbums(index, 'Solfeggietto', '').map((a) => a.id)).toEqual([
+      'c-p-e-bach-b53e2cc151e0',
+    ]);
+    expect(matchAlbums(index, '格林卡 1828 夜曲', '').map((a) => a.id)).toEqual([
+      'glinka-368fbe131ad7',
+    ]);
+    expect(matchAlbums(index, '克拉拉·舒曼 音乐晚会', '').map((a) => a.id)).toEqual([
+      'clara-schumann-57dda7e3a319',
+    ]);
     expect(matchAlbums(index, '赋格的艺术', '').map((a) => a.id)).toContain('bach-e3506914453d');
   });
 
@@ -111,18 +133,36 @@ describe('album search alias and ordinal recall', () => {
     const index = buildCatalogIndex();
 
     expect(localizedComposerName('Carl Nielsen', 'zh-CN')).toBe('卡尔·尼尔森');
-    expect(matchAlbums(index, '卡尔·尼尔森 CNW 85', '').map((a) => a.id)).toEqual(['carl-nielsen-939814907397']);
+    expect(matchAlbums(index, '卡尔·尼尔森 CNW 85', '').map((a) => a.id)).toEqual([
+      'carl-nielsen-939814907397',
+    ]);
     expect(matchAlbums(index, '达坎 杜鹃', '').map((a) => a.id)).toEqual(['daquin-7598371f86ba']);
     expect(matchAlbums(index, '雷斯皮基', '').map((a) => a.id)).toEqual(['respighi-87457c9dd1c5']);
-    expect(matchAlbums(index, '科森科 Op. 19', '').map((a) => a.id)).toEqual(['kosenko-2320fd465045']);
-    expect(matchAlbums(index, '布卢门费尔德 Op. 23', '').map((a) => a.id)).toEqual(['blumenfeld-b25d42be6786']);
-    expect(matchAlbums(index, '法朗克 Op. 50', '').map((a) => a.id)).toEqual(['farrenc-9b02b1dd0640']);
-    expect(matchAlbums(index, '赖因贝格尔 Op. 14', '').map((a) => a.id)).toEqual(['rheinberger-ec4acee3dac0']);
-    expect(matchAlbums(index, '弗雷斯科巴尔迪', '').map((a) => a.id)).toContain('frescobaldi-a3c069bf9258');
+    expect(matchAlbums(index, '科森科 Op. 19', '').map((a) => a.id)).toEqual([
+      'kosenko-2320fd465045',
+    ]);
+    expect(matchAlbums(index, '布卢门费尔德 Op. 23', '').map((a) => a.id)).toEqual([
+      'blumenfeld-b25d42be6786',
+    ]);
+    expect(matchAlbums(index, '法朗克 Op. 50', '').map((a) => a.id)).toEqual([
+      'farrenc-9b02b1dd0640',
+    ]);
+    expect(matchAlbums(index, '赖因贝格尔 Op. 14', '').map((a) => a.id)).toEqual([
+      'rheinberger-ec4acee3dac0',
+    ]);
+    expect(matchAlbums(index, '弗雷斯科巴尔迪', '').map((a) => a.id)).toContain(
+      'frescobaldi-a3c069bf9258',
+    );
     expect(matchAlbums(index, '弗罗伯格', '').map((a) => a.id)).toContain('froberger-906c90465541');
-    expect(matchAlbums(index, '塞萨斯 托卡塔', '').map((a) => a.id)).toEqual(['seixas-2651b1fd6b9e']);
-    expect(matchAlbums(index, '戈多夫斯基 左手', '').map((a) => a.id)).toEqual(['godowsky-d316854d594f']);
-    expect(matchAlbums(index, '雅凯 1687', '').map((a) => a.id)).toEqual(['jacquet-de-la-guerre-ee844255d742']);
+    expect(matchAlbums(index, '塞萨斯 托卡塔', '').map((a) => a.id)).toEqual([
+      'seixas-2651b1fd6b9e',
+    ]);
+    expect(matchAlbums(index, '戈多夫斯基 左手', '').map((a) => a.id)).toEqual([
+      'godowsky-d316854d594f',
+    ]);
+    expect(matchAlbums(index, '雅凯 1687', '').map((a) => a.id)).toEqual([
+      'jacquet-de-la-guerre-ee844255d742',
+    ]);
 
     const bux = index.byId.get('buxtehude-488f4961c82b')!;
     expect(bux.tracks).toHaveLength(30);
@@ -134,7 +174,13 @@ describe('album search alias and ordinal recall', () => {
 
     const jacquet = index.byId.get('jacquet-de-la-guerre-ee844255d742')!;
     expect(jacquet.tracks.map((t) => t.scores[0][0])).toEqual([
-      'pdmx_5960244', 'pdmx_5948737', 'pdmx_5949997', 'pdmx_5951126', 'pdmx_5951987', 'pdmx_5953288', 'pdmx_5954695',
+      'pdmx_5960244',
+      'pdmx_5948737',
+      'pdmx_5949997',
+      'pdmx_5951126',
+      'pdmx_5951987',
+      'pdmx_5953288',
+      'pdmx_5954695',
     ]);
   });
 
@@ -142,41 +188,60 @@ describe('album search alias and ordinal recall', () => {
     const index = buildCatalogIndex();
 
     expect(localizedComposerName('Gottschalk', 'zh-CN')).toBe('路易·莫罗·戈特沙尔克');
-    expect(matchAlbums(index, '戈特沙尔克 Op. 69', '').map((a) => a.id)).toEqual(['gottschalk-72eff7e5e832']);
+    expect(matchAlbums(index, '戈特沙尔克 Op. 69', '').map((a) => a.id)).toEqual([
+      'gottschalk-72eff7e5e832',
+    ]);
 
     const haydn = index.byId.get('haydn-4fc48c11506f')!;
     expect(haydn.tracked).toBe(true);
     expect(haydn.tracks.map((t) => t.scores[0][0])).toEqual([
-      'pdmx_6112463', 'pdmx_5310389_02', 'pdmx_5310389_03',
+      'pdmx_6112463',
+      'pdmx_5310389_02',
+      'pdmx_5310389_03',
     ]);
 
     const kosenko = index.byId.get('kosenko-2320fd465045')!;
     expect(kosenko.tracks.map((t) => t.scores[0][0])).toEqual([
-      'pdmx_6114103', 'pdmx_6114129', 'pdmx_6119664', 'pdmx_6119666', 'pdmx_6119786',
+      'pdmx_6114103',
+      'pdmx_6114129',
+      'pdmx_6119664',
+      'pdmx_6119666',
+      'pdmx_6119786',
     ]);
 
     const blumenfeld = index.byId.get('blumenfeld-b25d42be6786')!;
     expect(blumenfeld.tracks.map((t) => t.scores[0][0])).toEqual([
-      'pdmx_6253463', 'pdmx_6210150', 'pdmx_6258536',
+      'pdmx_6253463',
+      'pdmx_6210150',
+      'pdmx_6258536',
     ]);
 
     const hr = index.byId.get('liszt-4a2d15f2ce3b')!;
     expect(hr.tracks.map((t) => t.scores[0][0])).toEqual([
-      'pdmx_6401484', 'pdmx_6095381', 'pdmx_5859408', 'pdmx_5965664',
+      'pdmx_6401484',
+      'pdmx_6095381',
+      'pdmx_5859408',
+      'pdmx_5965664',
     ]);
 
     const s140 = index.byId.get('liszt-c2add0502766')!;
-    expect(s140.tracks.map((t) => t.scores[0][0])).toEqual([
-      'pdmx_5985882', 'pdmx_5976041',
-    ]);
+    expect(s140.tracks.map((t) => t.scores[0][0])).toEqual(['pdmx_5985882', 'pdmx_5976041']);
   });
 
   it('orders Scarlatti K. 1–400 albums strictly by numeric K. number (completing K. 381–400 and K. 204a/b)', () => {
     const index = buildCatalogIndex();
 
     expect(index.byId.get('scarlatti-40f4d29f8282')!.tracks.map((t) => t.scores[0][0])).toEqual([
-      'scarlatti_k21', 'scarlatti_k22', 'pdmx_1887836', 'scarlatti_k24', 'scarlatti_k25',
-      'scarlatti_k26', 'pdmx_2180221', 'scarlatti_k28', 'scarlatti_k29', 'lib_9329a5325ada36',
+      'scarlatti_k21',
+      'scarlatti_k22',
+      'pdmx_1887836',
+      'scarlatti_k24',
+      'scarlatti_k25',
+      'scarlatti_k26',
+      'pdmx_2180221',
+      'scarlatti_k28',
+      'scarlatti_k29',
+      'lib_9329a5325ada36',
     ]);
     expect(index.byId.get('scarlatti-f782e8fffbef')!.tracks.map((t) => t.scores[0][0])).toEqual(
       Array.from({ length: 10 }, (_, i) => `scarlatti_k${41 + i}`),
@@ -188,8 +253,17 @@ describe('album search alias and ordinal recall', () => {
       Array.from({ length: 10 }, (_, i) => `scarlatti_k${91 + i}`),
     );
     expect(index.byId.get('scarlatti-26507c06e1b4')!.tracks.map((t) => t.scores[0][0])).toEqual([
-      'scarlatti_k201', 'scarlatti_k202', 'scarlatti_k203', 'scarlatti_k204a', 'scarlatti_k204b',
-      'scarlatti_k205', 'scarlatti_k206', 'scarlatti_k207', 'scarlatti_k208', 'scarlatti_k209', 'scarlatti_k210',
+      'scarlatti_k201',
+      'scarlatti_k202',
+      'scarlatti_k203',
+      'scarlatti_k204a',
+      'scarlatti_k204b',
+      'scarlatti_k205',
+      'scarlatti_k206',
+      'scarlatti_k207',
+      'scarlatti_k208',
+      'scarlatti_k209',
+      'scarlatti_k210',
     ]);
     expect(index.byId.get('scarlatti-df603e895514')!.tracks.map((t) => t.scores[0][0])).toEqual(
       Array.from({ length: 10 }, (_, i) => `scarlatti_k${381 + i}`),
@@ -203,30 +277,51 @@ describe('album search alias and ordinal recall', () => {
     const index = buildCatalogIndex();
 
     expect(localizedComposerName('Couperin', 'zh-CN')).toBe('库普兰');
-    expect(matchAlbums(index, '库普兰 触键', '').map((a) => a.id)).toEqual(['couperin-0f3d73eeeca0']);
+    expect(matchAlbums(index, '库普兰 触键', '').map((a) => a.id)).toEqual([
+      'couperin-0f3d73eeeca0',
+    ]);
     expect(index.byId.get('couperin-0f3d73eeeca0')!.tracks).toHaveLength(9);
 
     expect(index.byId.get('handel-2aa286d2c0e4')!.tracks.map((t) => t.scores[0][0])).toEqual([
-      'handel_hwv430d_aria', 'handel_hwv430d_var1', 'handel_hwv430d_var2',
-      'handel_hwv430d_var3', 'handel_hwv430d_var4', 'handel_hwv430d_var5',
+      'handel_hwv430d_aria',
+      'handel_hwv430d_var1',
+      'handel_hwv430d_var2',
+      'handel_hwv430d_var3',
+      'handel_hwv430d_var4',
+      'handel_hwv430d_var5',
     ]);
 
     expect(index.byId.get('c-p-e-bach-c52e50965be4')!.tracks.map((t) => t.scores[0][0])).toEqual([
-      'cpe_bach_wq56n01', 'cpe_bach_wq56n03', 'cpe_bach_wq56n05',
+      'cpe_bach_wq56n01',
+      'cpe_bach_wq56n03',
+      'cpe_bach_wq56n05',
     ]);
     expect(index.byId.get('c-p-e-bach-f4913a260121')!.tracks.map((t) => t.scores[0][0])).toEqual([
-      'cpe_bach_wq57n01', 'cpe_bach_wq57n03', 'cpe_bach_wq57n05',
+      'cpe_bach_wq57n01',
+      'cpe_bach_wq57n03',
+      'cpe_bach_wq57n05',
     ]);
     expect(index.byId.get('c-p-e-bach-2ef39cb21518')!.tracks.map((t) => t.scores[0][0])).toEqual([
-      'cpe_bach_wq112n02', 'cpe_bach_wq112n08', 'cpe_bach_wq112n15', 'cpe_bach_wq114n07',
-      'cpe_bach_wq117n11', 'cpe_bach_wq117n12', 'cpe_bach_wq117n13', 'cpe_bach_wq117n14', 'cpe_bach_wq119n07',
+      'cpe_bach_wq112n02',
+      'cpe_bach_wq112n08',
+      'cpe_bach_wq112n15',
+      'cpe_bach_wq114n07',
+      'cpe_bach_wq117n11',
+      'cpe_bach_wq117n12',
+      'cpe_bach_wq117n13',
+      'cpe_bach_wq117n14',
+      'cpe_bach_wq119n07',
     ]);
   });
 
   it('finds Wave 9D + 10B Frescobaldi Fiori Musicali (31 scores across 4 ordered albums)', () => {
     const index = buildCatalogIndex();
 
-    expect(matchAlbums(index, '弗雷斯科巴尔迪 音乐之花', '').map((a) => a.id).sort()).toEqual([
+    expect(
+      matchAlbums(index, '弗雷斯科巴尔迪 音乐之花', '')
+        .map((a) => a.id)
+        .sort(),
+    ).toEqual([
       'frescobaldi-4662814c44f2',
       'frescobaldi-7a4fcac56186',
       'frescobaldi-86cff8a09683',
@@ -235,7 +330,8 @@ describe('album search alias and ordinal recall', () => {
     expect(index.byId.get('frescobaldi-4662814c44f2')!.tracks).toHaveLength(16);
     expect(index.byId.get('frescobaldi-7a4fcac56186')!.tracks).toHaveLength(12);
     expect(index.byId.get('frescobaldi-a7d008d07850')!.tracks.map((t) => t.scores[0][0])).toEqual([
-      'frescobaldi_f12_46', 'frescobaldi_f12_47',
+      'frescobaldi_f12_46',
+      'frescobaldi_f12_47',
     ]);
   });
 
@@ -243,32 +339,47 @@ describe('album search alias and ordinal recall', () => {
     const index = buildCatalogIndex();
 
     expect(index.byId.get('haydn-35d95745e11f')!.tracks.map((t) => t.scores[0][0])).toEqual([
-      'pdmx_6135332', 'haydn_hob16_20_3',
+      'pdmx_6135332',
+      'haydn_hob16_20_3',
     ]);
     expect(index.byId.get('haydn-952b35bff8fe')!.tracks.map((t) => t.scores[0][0])).toEqual([
-      'haydn_hob16_12_1', 'haydn_hob16_12_2', 'haydn_hob16_12_3',
+      'haydn_hob16_12_1',
+      'haydn_hob16_12_2',
+      'haydn_hob16_12_3',
     ]);
     expect(index.byId.get('haydn-e3397a218c4b')!.tracks.map((t) => t.scores[0][0])).toEqual([
-      'haydn_hob16_14_1', 'haydn_hob16_14_2', 'haydn_hob16_14_3',
+      'haydn_hob16_14_1',
+      'haydn_hob16_14_2',
+      'haydn_hob16_14_3',
     ]);
     expect(index.byId.get('haydn-032d9d03cdca')!.tracks.map((t) => t.scores[0][0])).toEqual([
-      'haydn_hob16_51_1', 'haydn_hob16_51_2',
+      'haydn_hob16_51_1',
+      'haydn_hob16_51_2',
     ]);
     expect(index.byId.get('haydn-4cef39d9a72b')!.tracks.map((t) => t.scores[0][0])).toEqual([
-      'haydn_hob16_52_1', 'haydn_hob16_52_2', 'haydn_hob16_52_3',
+      'haydn_hob16_52_1',
+      'haydn_hob16_52_2',
+      'haydn_hob16_52_3',
     ]);
 
     expect(index.byId.get('scarlatti-633e5d65ca1b')!.tracks.map((t) => t.scores[0][0])).toEqual([
-      'scarlatti_k461', 'lib_0553ac887a6f3a', 'scarlatti_k470',
+      'scarlatti_k461',
+      'lib_0553ac887a6f3a',
+      'scarlatti_k470',
     ]);
     expect(index.byId.get('scarlatti-a96ff58397b2')!.tracks.map((t) => t.scores[0][0])).toEqual([
-      'lib_7c112e56884c56', 'scarlatti_k492', 'scarlatti_k498',
+      'lib_7c112e56884c56',
+      'scarlatti_k492',
+      'scarlatti_k498',
     ]);
     expect(index.byId.get('scarlatti-0ce3c049c96d')!.tracks.map((t) => t.scores[0][0])).toEqual([
-      'scarlatti_k525', 'pdmx_3779791',
+      'scarlatti_k525',
+      'pdmx_3779791',
     ]);
     expect(index.byId.get('scarlatti-6fdd375e58b0')!.tracks.map((t) => t.scores[0][0])).toEqual([
-      'pdmx_2149496', 'pdmx_3779901', 'scarlatti_k534',
+      'pdmx_2149496',
+      'pdmx_3779901',
+      'scarlatti_k534',
     ]);
   });
 
@@ -276,10 +387,18 @@ describe('album search alias and ordinal recall', () => {
     const index = buildCatalogIndex();
 
     expect(localizedComposerName('Alkan', 'zh-CN')).toBe('阿尔康');
-    expect(matchAlbums(index, '阿尔坎 Op. 31', '').map((a) => a.id)).toEqual(['alkan-c4b49f44cec1']);
-    expect(matchAlbums(index, '阿爾坎 Op. 31', '').map((a) => a.id)).toEqual(['alkan-c4b49f44cec1']);
+    expect(matchAlbums(index, '阿尔坎 Op. 31', '').map((a) => a.id)).toEqual([
+      'alkan-c4b49f44cec1',
+    ]);
+    expect(matchAlbums(index, '阿爾坎 Op. 31', '').map((a) => a.id)).toEqual([
+      'alkan-c4b49f44cec1',
+    ]);
     expect(index.byId.get('alkan-c4b49f44cec1')!.tracks.map((t) => t.scores[0][0])).toEqual([
-      'mutopia_1731', 'mutopia_1742', 'mutopia_2232', 'pdmx_5980004', 'pdmx_2558661',
+      'mutopia_1731',
+      'mutopia_1742',
+      'mutopia_2232',
+      'pdmx_5980004',
+      'pdmx_2558661',
     ]);
     expect(index.byId.get('froberger-d07996566fef')!.tracks.map((t) => t.scores[0][0])).toEqual([
       'froberger_fbwv607_1_allemande',
@@ -288,7 +407,9 @@ describe('album search alias and ordinal recall', () => {
       'froberger_fbwv607_4_sarabande',
     ]);
     expect(index.byId.get('bach-dc4e09b28252')!.tracks.map((t) => t.scores[0][0])).toEqual([
-      'pdmx_5361595_01', 'pdmx_5361595_02', 'pdmx_5361595_03',
+      'pdmx_5361595_01',
+      'pdmx_5361595_02',
+      'pdmx_5361595_03',
     ]);
     expect(index.byId.get('rameau-35921e2f1529')!.tracks.map((t) => t.scores[0][0])).toEqual([
       'pdmx_6387080',
@@ -400,12 +521,28 @@ describe('album search alias and ordinal recall', () => {
     expect(schumann.tracks[2].scores[0][1]).toContain('第 3 首 · 谐谑小曲');
     expect(schumann.tracks[3].scores[0][1]).toContain('第 4 首 · 间奏曲');
     expect(schumann.tracks[4].scores[0][1]).toContain('第 5 首 · 终曲');
-    expect(schumann.tracks[0].notices?.schumann_op26_1_allegro).toEqual(['Opuslin', 'Public Domain']);
-    expect(schumann.tracks[1].notices?.schumann_op26_2_romanze).toEqual(['Opuslin', 'Public Domain']);
-    expect(schumann.tracks[2].notices?.schumann_op26_3_scherzino).toEqual(['Opuslin', 'Public Domain']);
-    expect(schumann.tracks[4].notices?.schumann_op26_5_finale).toEqual(['Opuslin', 'Public Domain']);
-    expect(matchAlbums(index, '维也纳狂欢节', '').map((a) => a.id)).toContain('schumann-72050c12eee1');
-    expect(matchAlbums(index, 'Faschingsschwank', '').map((a) => a.id)).toContain('schumann-72050c12eee1');
+    expect(schumann.tracks[0].notices?.schumann_op26_1_allegro).toEqual([
+      'Opuslin',
+      'Public Domain',
+    ]);
+    expect(schumann.tracks[1].notices?.schumann_op26_2_romanze).toEqual([
+      'Opuslin',
+      'Public Domain',
+    ]);
+    expect(schumann.tracks[2].notices?.schumann_op26_3_scherzino).toEqual([
+      'Opuslin',
+      'Public Domain',
+    ]);
+    expect(schumann.tracks[4].notices?.schumann_op26_5_finale).toEqual([
+      'Opuslin',
+      'Public Domain',
+    ]);
+    expect(matchAlbums(index, '维也纳狂欢节', '').map((a) => a.id)).toContain(
+      'schumann-72050c12eee1',
+    );
+    expect(matchAlbums(index, 'Faschingsschwank', '').map((a) => a.id)).toContain(
+      'schumann-72050c12eee1',
+    );
   });
 
   it('merges Wave 11B Schumann Op. 12 Nos. 3–4 into schumann-52f1878a32ec in 1→3→4 order with PD badges', () => {

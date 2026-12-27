@@ -121,26 +121,34 @@ function initial(id: string, name: string, notes?: number[]): Layout {
   const choices = subjects.find(([re]) => re.test(name))?.[1] ?? scenes;
   const scene = choices[Math.floor(draw(1) * choices.length)];
   const pool = scene === 'night' ? night : papers;
-  return { scene, paper: pool[Math.floor(draw(2) * pool.length)], frame: frames[Math.floor(draw(8) * frames.length)] };
+  return {
+    scene,
+    paper: pool[Math.floor(draw(2) * pool.length)],
+    frame: frames[Math.floor(draw(8) * frames.length)],
+  };
 }
 
 // Called offline by scripts/index-album-openings.py. Never reassign a
 // published design just because a new record sorts ahead of it.
 export function planCovers(
   albums: { id: string; name: string; composer: string; notes: number[] }[],
-  previous: Record<string, EditionArt>
+  previous: Record<string, EditionArt>,
 ) {
   const result: Record<string, EditionArt> = {};
   const used = new Set<string>(),
     byComposer = new Set<string>();
   const rank = (id: string) => (previous[id] ? 0 : commissions[id] ? 1 : 2);
-  const sorted = albums.toSorted((a, b) => rank(a.id) - rank(b.id) || a.id.localeCompare(b.id, 'en'));
+  const sorted = albums.toSorted(
+    (a, b) => rank(a.id) - rank(b.id) || a.id.localeCompare(b.id, 'en'),
+  );
   for (const { id, name, composer, notes } of sorted) {
     const choice = previous[id] ?? initial(id, name, notes);
     let selected: Layout = choice;
     // Try a different ink or frame before reusing the same combination.
     const alternatives =
-      choice.scene === 'night' ? [choice.scene, 'peaks' as const, ...scenes] : [choice.scene, ...scenes];
+      choice.scene === 'night'
+        ? [choice.scene, 'peaks' as const, ...scenes]
+        : [choice.scene, ...scenes];
     find: for (const scene of alternatives) {
       const pool = scene === 'night' ? night : papers;
       const start = Math.max(0, pool.indexOf(choice.paper));
@@ -171,11 +179,15 @@ export function coverDesign(id: string, name: string, print?: EditionArt) {
   // A neutral, reproducible fallback covers imports and newly catalogued sets
   // that haven't gone through the score reader yet.
   const size = opening ? opening.length / 2 : 12;
-  const pitches = Array.from({ length: size }, (_, i) => (opening ? opening[i * 2] : 52 + draw(i + 9) * 22));
+  const pitches = Array.from({ length: size }, (_, i) =>
+    opening ? opening[i * 2] : 52 + draw(i + 9) * 22,
+  );
   const low = Math.min(...pitches);
   const span = Math.max(5, Math.max(...pitches) - low);
   const pitch = (i: number) => (pitches[i % size] - low) / span;
-  const gaps = Array.from({ length: size }, (_, i) => (opening ? Math.sqrt(opening[i * 2 + 1]) : 1));
+  const gaps = Array.from({ length: size }, (_, i) =>
+    opening ? Math.sqrt(opening[i * 2 + 1]) : 1,
+  );
   const mean = gaps.reduce((a, b) => a + b, 0) / size;
   const beat = (i: number) => gaps[i % size] / mean;
   const positions = [0];

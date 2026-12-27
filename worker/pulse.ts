@@ -35,7 +35,10 @@ export async function pulseProxy(request: Request, env: PulseEnv): Promise<Respo
     return new Response(null, { status: 404, headers: baseHeaders });
   }
   const fetchSite = request.headers.get('sec-fetch-site');
-  if ((fetchSite && fetchSite !== 'same-origin' && fetchSite !== 'none') || request.headers.get('origin') !== url.origin) {
+  if (
+    (fetchSite && fetchSite !== 'same-origin' && fetchSite !== 'none') ||
+    request.headers.get('origin') !== url.origin
+  ) {
     return new Response(null, { status: 403, headers: baseHeaders });
   }
   const declaredLength = request.headers.get('content-length');

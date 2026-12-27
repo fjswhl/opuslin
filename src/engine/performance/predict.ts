@@ -7,7 +7,12 @@ export async function predict(
   { score, seed, styleId, cfgScale }: RenderRequest,
   run: Run,
   progress: Progress,
-  onPartial?: (output: Performance, doneWindows: number, totalWindows: number, readyNotes: number) => void,
+  onPartial?: (
+    output: Performance,
+    doneWindows: number,
+    totalWindows: number,
+    readyNotes: number,
+  ) => void,
   helperPorts?: MessagePort[],
 ) {
   const rng = generator(seed);

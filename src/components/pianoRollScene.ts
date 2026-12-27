@@ -194,7 +194,9 @@ export function prepareRoll(midi: Midi, notes: SimpleNote[]): RollScene {
   });
 
   const firstSig = midi.header.timeSignatures[0]?.timeSignature;
-  const beatsPerBar = firstSig ? Math.max(2, Math.round((firstSig[0] * 4) / (firstSig[1] || 4))) : 4;
+  const beatsPerBar = firstSig
+    ? Math.max(2, Math.round((firstSig[0] * 4) / (firstSig[1] || 4)))
+    : 4;
 
   return {
     beat,
@@ -257,7 +259,8 @@ function roundedRect(
     ctx.roundRect(x, y, w, h, radii as number | number[]);
     return;
   }
-  const r = typeof radii === 'number' ? Math.min(radii, w / 2, h / 2) : Math.min(radii[2], w / 2, h / 2);
+  const r =
+    typeof radii === 'number' ? Math.min(radii, w / 2, h / 2) : Math.min(radii[2], w / 2, h / 2);
   ctx.moveTo(x + r, y);
   ctx.arcTo(x + w, y, x + w, y + h, r);
   ctx.arcTo(x + w, y + h, x, y + h, r);
@@ -523,7 +526,14 @@ function paintStaticLayer(
   }
 
   // Soft warm candlelight radial spotlight above strike horizon
-  const spot = ctx.createRadialGradient(w * 0.52, railY * 0.92, 12, w * 0.52, railY * 0.72, Math.max(40, w * 0.62));
+  const spot = ctx.createRadialGradient(
+    w * 0.52,
+    railY * 0.92,
+    12,
+    w * 0.52,
+    railY * 0.72,
+    Math.max(40, w * 0.62),
+  );
   spot.addColorStop(0, 'rgba(232, 118, 56, 0.12)');
   spot.addColorStop(0.6, 'rgba(94, 44, 22, 0.035)');
   spot.addColorStop(1, 'rgba(0, 0, 0, 0.26)');
@@ -730,7 +740,22 @@ function getBaseLayer(
   if (!pair) return null;
   const [canvas, bctx] = pair;
   bctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-  paintStaticLayer(bctx, w, h, railY, kbH, cheekW, sillH, feltH, keyAreaW, keyW, left, keys, compact, bank);
+  paintStaticLayer(
+    bctx,
+    w,
+    h,
+    railY,
+    kbH,
+    cheekW,
+    sillH,
+    feltH,
+    keyAreaW,
+    keyW,
+    left,
+    keys,
+    compact,
+    bank,
+  );
 
   const keyTopY = railY + feltH;
   const whiteH = Math.max(12, kbH - feltH);
@@ -885,7 +910,9 @@ function drawPressedKeys(
     const kw = Math.max(1.5, keyW - 0.85);
 
     const wash = base
-      ? st.hand === 'right' ? base.rhWhiteGrad : base.lhWhiteGrad
+      ? st.hand === 'right'
+        ? base.rhWhiteGrad
+        : base.lhWhiteGrad
       : (() => {
           const pal = st.hand === 'right' ? RH_PALETTE : LH_PALETTE;
           const g = ctx.createLinearGradient(0, keyTopY, 0, keyTopY + whiteH);
@@ -937,7 +964,9 @@ function drawPressedKeys(
 
     if (st) {
       const bGlow = base
-        ? st.hand === 'right' ? base.rhBlackGrad : base.lhBlackGrad
+        ? st.hand === 'right'
+          ? base.rhBlackGrad
+          : base.lhBlackGrad
         : (() => {
             const pal = st.hand === 'right' ? RH_PALETTE : LH_PALETTE;
             const g = ctx.createLinearGradient(0, keyTopY, 0, keyTopY + blackH);
@@ -948,7 +977,14 @@ function drawPressedKeys(
           })();
       ctx.globalAlpha = Math.min(0.94, 0.52 + st.strength * 0.42);
       ctx.fillStyle = bGlow;
-      roundedRect(ctx, x + 0.5, keyTopY, Math.max(1, blackW - 1), Math.max(1, blackH - 0.5), [0, 0, 2, 2]);
+      roundedRect(
+        ctx,
+        x + 0.5,
+        keyTopY,
+        Math.max(1, blackW - 1),
+        Math.max(1, blackH - 0.5),
+        [0, 0, 2, 2],
+      );
       ctx.fill();
       ctx.fillStyle = `rgba(255,250,240,${(0.62 * st.strength).toFixed(2)})`;
       ctx.fillRect(topX, keyTopY, topW, Math.min(4, topH));
@@ -1045,7 +1081,17 @@ export function drawRoll(
         const minH = compact ? 6 : 9;
         const top = Math.min(bottom - minH, railY - (end - pos) * pxPerBeat);
         const nh = Math.max(minH, bottom - top);
-        visibleNotes.push({ cx, rx: cx - nw * 0.5, top, nw, nh, force, isStriking, hand, barIdx: i });
+        visibleNotes.push({
+          cx,
+          rx: cx - nw * 0.5,
+          top,
+          nw,
+          nh,
+          force,
+          isStriking,
+          hand,
+          barIdx: i,
+        });
       }
 
       if (age < 0) continue;
@@ -1075,17 +1121,57 @@ export function drawRoll(
   // 2. Single-Blit Cached Static Lacquer Backdrop (Upper Stage Only unless Keys Changed!)
   // =========================================================================
   const baseLayer = getBaseLayer(
-    fx, ctx, w, h, railY, kbH, cheekW, sillH, feltH, keyAreaW, keyW, left, whiteCount, keys, compact, bank,
+    fx,
+    ctx,
+    w,
+    h,
+    railY,
+    kbH,
+    cheekW,
+    sillH,
+    feltH,
+    keyAreaW,
+    keyW,
+    left,
+    whiteCount,
+    keys,
+    compact,
+    bank,
   );
   if (baseLayer) {
     if (needKeyboardPaint) {
       ctx.drawImage(baseLayer.canvas, 0, 0, w, h);
     } else {
       const srcStageH = Math.min(baseLayer.canvas.height, Math.ceil(railY * baseLayer.dpr));
-      ctx.drawImage(baseLayer.canvas, 0, 0, baseLayer.canvas.width, srcStageH, 0, 0, w, srcStageH / baseLayer.dpr);
+      ctx.drawImage(
+        baseLayer.canvas,
+        0,
+        0,
+        baseLayer.canvas.width,
+        srcStageH,
+        0,
+        0,
+        w,
+        srcStageH / baseLayer.dpr,
+      );
     }
   } else {
-    paintStaticLayer(ctx, w, h, railY, kbH, cheekW, sillH, feltH, keyAreaW, keyW, left, keys, compact, bank);
+    paintStaticLayer(
+      ctx,
+      w,
+      h,
+      railY,
+      kbH,
+      cheekW,
+      sillH,
+      feltH,
+      keyAreaW,
+      keyW,
+      left,
+      keys,
+      compact,
+      bank,
+    );
   }
 
   // =========================================================================
@@ -1098,7 +1184,8 @@ export function drawRoll(
 
   for (let b = Math.ceil(pos); b < pos + VISIBLE_BEATS; b++) {
     const y = railY - (b - pos) * pxPerBeat;
-    ctx.fillStyle = b % beatsPerBar === 0 ? 'rgba(255, 224, 182, 0.08)' : 'rgba(255, 218, 174, 0.036)';
+    ctx.fillStyle =
+      b % beatsPerBar === 0 ? 'rgba(255, 224, 182, 0.08)' : 'rgba(255, 218, 174, 0.036)';
     ctx.fillRect(cheekW, y, keyAreaW, 1);
   }
 
@@ -1137,7 +1224,13 @@ export function drawRoll(
       const trailH = Math.min(railY * 0.28, (compact ? 16 : 32) * (0.45 + vn.force * 0.65));
       if (vn.top > -trailH) {
         ctx.globalAlpha = 0.42 + vn.force * 0.45;
-        ctx.drawImage(sprites.wake, vn.cx - vn.nw * 0.46, vn.top - trailH, vn.nw * 0.92, trailH + 5);
+        ctx.drawImage(
+          sprites.wake,
+          vn.cx - vn.nw * 0.46,
+          vn.top - trailH,
+          vn.nw * 0.92,
+          trailH + 5,
+        );
       }
 
       const padX = vn.nw * (vn.isStriking ? 0.9 : 0.45);
@@ -1146,10 +1239,20 @@ export function drawRoll(
       ctx.drawImage(sprites.halo, vn.rx - padX, vn.top - padY, vn.nw + padX * 2, vn.nh + padY * 2);
 
       if (vn.nh > 26) {
-        const sy = ((vn.barIdx * 23 + Math.floor(now * 18)) % 64);
+        const sy = (vn.barIdx * 23 + Math.floor(now * 18)) % 64;
         const sh = Math.min(64, Math.max(16, vn.nh * 0.75));
         ctx.globalAlpha = vn.isStriking ? 0.36 : 0.18 + vn.force * 0.14;
-        ctx.drawImage(sprites.shimmer, 0, sy, 64, sh, vn.rx + 1.2, vn.top + 2, Math.max(1, vn.nw - 2.4), Math.max(1, vn.nh - 4));
+        ctx.drawImage(
+          sprites.shimmer,
+          0,
+          sy,
+          64,
+          sh,
+          vn.rx + 1.2,
+          vn.top + 2,
+          Math.max(1, vn.nw - 2.4),
+          Math.max(1, vn.nh - 4),
+        );
       }
     }
   }
@@ -1192,7 +1295,8 @@ export function drawRoll(
       pt.x += (pt.vx + Math.sin(pt.life * 6.5 + pt.twinkle) * pt.wobble * 0.36) * dt;
       pt.y += pt.vy * dt;
 
-      const alpha = (1 - progress) * (1 - progress) * (0.58 + 0.42 * Math.sin(pt.life * 18 + pt.twinkle));
+      const alpha =
+        (1 - progress) * (1 - progress) * (0.58 + 0.42 * Math.sin(pt.life * 18 + pt.twinkle));
       const sz = pt.size * (1 - progress * 0.35);
       ctx.globalAlpha = Math.min(1, alpha);
       if (bank) {
@@ -1213,7 +1317,20 @@ export function drawRoll(
   // 5. Incremental Pressed-Key Illumination (Skipped Entirely When Unchanged!)
   // =========================================================================
   if (needKeyboardPaint || !baseLayer) {
-    drawPressedKeys(ctx, railY, kbH, cheekW, feltH, keyAreaW, keyW, left, keys, pressed, compact, baseLayer);
+    drawPressedKeys(
+      ctx,
+      railY,
+      kbH,
+      cheekW,
+      feltH,
+      keyAreaW,
+      keyW,
+      left,
+      keys,
+      pressed,
+      compact,
+      baseLayer,
+    );
     fx.lastPressedKey = pressedKey;
     fx.keyboardDirty = false;
   }

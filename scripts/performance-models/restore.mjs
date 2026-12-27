@@ -15,8 +15,13 @@ await mkdir(target, { recursive: true });
 try {
   for (const model of ['rubato']) {
     const files = Object.entries(graphs)
-      .filter(([name]) => name.startsWith(model + '-') || name === model + '_wg' || name === model + '_ornaments')
-      .flatMap(([name, graph]) => graph.parts.map((hash) => ({ name: name + '-' + hash + '.pack', hash })));
+      .filter(
+        ([name]) =>
+          name.startsWith(model + '-') || name === model + '_wg' || name === model + '_ornaments',
+      )
+      .flatMap(([name, graph]) =>
+        graph.parts.map((hash) => ({ name: name + '-' + hash + '.pack', hash })),
+      );
     async function verify(dir) {
       for (const file of files) {
         const bytes = await readFile(join(dir, file.name));
@@ -33,8 +38,17 @@ try {
     const archive = model + '.tar';
     execFileSync(
       'curl',
-      ['--fail', '--location', '--silent', '--show-error', '--retry', '3', '--output', join(temp, archive),
-        'https://github.com/fjswhl/opuslin/releases/download/' + release + '/' + archive],
+      [
+        '--fail',
+        '--location',
+        '--silent',
+        '--show-error',
+        '--retry',
+        '3',
+        '--output',
+        join(temp, archive),
+        'https://github.com/fjswhl/opuslin/releases/download/' + release + '/' + archive,
+      ],
       { stdio: 'inherit' },
     );
     execFileSync('tar', ['-xf', join(temp, archive), '-C', temp, ...files.map((f) => f.name)]);

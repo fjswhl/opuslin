@@ -116,7 +116,14 @@ describe('Semantic markup fixes across shared components', () => {
         <Library
           openScore={vi.fn()}
           search=""
-          composers={{ items: [], total: 0, loading: false, error: false, next: null, more: vi.fn(async () => {}) }}
+          composers={{
+            items: [],
+            total: 0,
+            loading: false,
+            error: false,
+            next: null,
+            more: vi.fn(async () => {}),
+          }}
         />
       </main>,
     );
@@ -157,7 +164,9 @@ describe('Semantic markup fixes across shared components', () => {
     );
 
     // Base landmarks: header primary nav + footer nav
-    const initialLabels = [...document.querySelectorAll('nav')].map((nav) => nav.getAttribute('aria-label'));
+    const initialLabels = [...document.querySelectorAll('nav')].map((nav) =>
+      nav.getAttribute('aria-label'),
+    );
     expect(initialLabels).toEqual(['工作空间', '站点导航']);
 
     // Open Music tools popover and inspect its nav landmark
@@ -172,7 +181,12 @@ describe('Semantic markup fixes across shared components', () => {
     const moreNav = await screen.findByRole('navigation', { name: '更多操作' });
     expect(moreNav).toBeInTheDocument();
 
-    const allLabels = ['工作空间', '站点导航', toolsNav.getAttribute('aria-label'), moreNav.getAttribute('aria-label')];
+    const allLabels = [
+      '工作空间',
+      '站点导航',
+      toolsNav.getAttribute('aria-label'),
+      moreNav.getAttribute('aria-label'),
+    ];
     expect(new Set(allLabels).size).toBe(4);
     expect(allLabels.every((label) => Boolean(label && label.trim().length > 0))).toBe(true);
   });

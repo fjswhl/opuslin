@@ -74,7 +74,7 @@ export function tokenizeNotesForM2ST(rawNotes: M2STInputNote[]): {
 } {
   const sorted = [...rawNotes]
     .filter((n) => n.pitch >= 0 && n.pitch <= 127 && n.end > n.start)
-    .sort((a, b) => a.start - b.start || a.pitch - b.pitch || (a.end - a.start) - (b.end - b.start));
+    .sort((a, b) => a.start - b.start || a.pitch - b.pitch || a.end - a.start - (b.end - b.start));
 
   const n = sorted.length;
   const tokens = new BigInt64Array(n * 4);
@@ -254,13 +254,33 @@ const NATURAL_PC_TO_STEP: Record<number, string> = {
 };
 
 const FLAT_SPELLING: Array<[string, number]> = [
-  ['C', 0], ['D', -1], ['D', 0], ['E', -1], ['E', 0], ['F', 0],
-  ['G', -1], ['G', 0], ['A', -1], ['A', 0], ['B', -1], ['B', 0],
+  ['C', 0],
+  ['D', -1],
+  ['D', 0],
+  ['E', -1],
+  ['E', 0],
+  ['F', 0],
+  ['G', -1],
+  ['G', 0],
+  ['A', -1],
+  ['A', 0],
+  ['B', -1],
+  ['B', 0],
 ];
 
 const SHARP_SPELLING: Array<[string, number]> = [
-  ['C', 0], ['C', 1], ['D', 0], ['D', 1], ['E', 0], ['F', 0],
-  ['F', 1], ['G', 0], ['G', 1], ['A', 0], ['A', 1], ['B', 0],
+  ['C', 0],
+  ['C', 1],
+  ['D', 0],
+  ['D', 1],
+  ['E', 0],
+  ['F', 0],
+  ['F', 1],
+  ['G', 0],
+  ['G', 1],
+  ['A', 0],
+  ['A', 1],
+  ['B', 0],
 ];
 
 const SHARP_ORDER = ['F', 'C', 'G', 'D', 'A', 'E', 'B'];
@@ -284,7 +304,7 @@ function spellPitch(
   const accMap: Record<number, [number, number]> = {
     0: [2, -2], // double-flat
     1: [1, -1], // flat
-    2: [0, 0],  // natural
+    2: [0, 0], // natural
     3: [-1, 1], // sharp
     4: [-2, 2], // double-sharp
   };
@@ -305,12 +325,18 @@ function spellPitch(
 
 function alterToAccidentalName(alter: number): string {
   switch (alter) {
-    case -2: return 'flat-flat';
-    case -1: return 'flat';
-    case 0: return 'natural';
-    case 1: return 'sharp';
-    case 2: return 'double-sharp';
-    default: return 'natural';
+    case -2:
+      return 'flat-flat';
+    case -1:
+      return 'flat';
+    case 0:
+      return 'natural';
+    case 1:
+      return 'sharp';
+    case 2:
+      return 'double-sharp';
+    default:
+      return 'natural';
   }
 }
 
@@ -608,11 +634,7 @@ export function detokenizeM2STToMusicXml(
       i > 0 &&
       i + 1 < validRows.length &&
       dbDivs >= 0 &&
-      !(
-        validRows[i + 1][1] - 1 >= 0 &&
-        validRows[i - 1][0] !== 0 &&
-        validRows[i + 1][0] <= offDivs
-      )
+      !(validRows[i + 1][1] - 1 >= 0 && validRows[i - 1][0] !== 0 && validRows[i + 1][0] <= offDivs)
     ) {
       flushMeasure(dbDivs);
     }
@@ -649,7 +671,10 @@ export function detokenizeM2STToMusicXml(
     for (const staff of [1, 2] as const) {
       const curS = cur.notes.filter((n) => n.staff === staff);
       const nxtS = nxt.notes.filter((n) => n.staff === staff);
-      const curMax = curS.reduce((m, n) => (n.offsetDivs < cur.barDivs ? Math.max(m, n.offsetDivs) : m), 0);
+      const curMax = curS.reduce(
+        (m, n) => (n.offsetDivs < cur.barDivs ? Math.max(m, n.offsetDivs) : m),
+        0,
+      );
       const nxtMin = nxtS.reduce((m, n) => Math.min(m, n.offsetDivs), Infinity);
       if (!(curMax <= nxtMin && nxtMin !== 0 && nxtS.length <= 6)) {
         canMerge = false;
@@ -705,7 +730,8 @@ export function detokenizeM2STToMusicXml(
       let attr = `      <attributes>`;
       if (mi === 0) attr += `<divisions>${DIVISIONS}</divisions>`;
       if (needKey) attr += `<key><fifths>${m.fifths}</fifths></key>`;
-      if (needTime) attr += `<time><beats>${m.beats}</beats><beat-type>${m.beatType}</beat-type></time>`;
+      if (needTime)
+        attr += `<time><beats>${m.beats}</beats><beat-type>${m.beatType}</beat-type></time>`;
       if (mi === 0) {
         attr +=
           `<staves>2</staves>` +
@@ -736,7 +762,7 @@ export function detokenizeM2STToMusicXml(
       const activeAlters = new Map<string, number>();
       const getActiveAlter = (step: string, octave: number) => {
         const k = `${step}${octave}`;
-        return activeAlters.has(k) ? activeAlters.get(k)! : baseKeyAlters[step] ?? 0;
+        return activeAlters.has(k) ? activeAlters.get(k)! : (baseKeyAlters[step] ?? 0);
       };
 
       if (voices.length === 0) {
@@ -811,8 +837,10 @@ export function detokenizeM2STToMusicXml(
               let notations = '';
               if (tieStop) notations += '<tied type="stop"/>';
               if (tieStart) notations += '<tied type="start"/>';
-              if (ai === 0 && ni === 0 && n.trill) notations += '<ornaments><trill-mark/></ornaments>';
-              if (ai === 0 && ni === 0 && n.staccato) notations += '<articulations><staccato/></articulations>';
+              if (ai === 0 && ni === 0 && n.trill)
+                notations += '<ornaments><trill-mark/></ornaments>';
+              if (ai === 0 && ni === 0 && n.staccato)
+                notations += '<articulations><staccato/></articulations>';
 
               // Strict MusicXML 4.0 <note> element order:
               // chord? -> pitch -> duration -> tie* -> voice -> type -> dot* -> accidental? -> time-modification? -> stem? -> staff -> notations?

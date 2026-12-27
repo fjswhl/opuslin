@@ -35,12 +35,24 @@ export function makeMinimalMidi(
 
   const trackLen = events.length;
   const header = [
-    0x4d, 0x54, 0x68, 0x64, // "MThd"
-    0x00, 0x00, 0x00, 0x06, // header length = 6
-    0x00, 0x00, // format 0
-    0x00, 0x01, // 1 track
-    0x01, 0xe0, // 480 ticks per quarter
-    0x4d, 0x54, 0x72, 0x6b, // "MTrk"
+    0x4d,
+    0x54,
+    0x68,
+    0x64, // "MThd"
+    0x00,
+    0x00,
+    0x00,
+    0x06, // header length = 6
+    0x00,
+    0x00, // format 0
+    0x00,
+    0x01, // 1 track
+    0x01,
+    0xe0, // 480 ticks per quarter
+    0x4d,
+    0x54,
+    0x72,
+    0x6b, // "MTrk"
     (trackLen >> 24) & 0xff,
     (trackLen >> 16) & 0xff,
     (trackLen >> 8) & 0xff,
@@ -71,10 +83,8 @@ export function makeMinimalMusicXml(options?: {
   const title = options?.title ?? 'Test Study';
   const fifths = options?.fifths ?? 0;
   const mode = options?.mode ?? 'major';
-  const measures =
-    options?.measures ??
-    [
-      `<measure number="1">
+  const measures = options?.measures ?? [
+    `<measure number="1">
         <attributes>
           <divisions>1</divisions>
           <key><fifths>${fifths}</fifths><mode>${mode}</mode></key>
@@ -86,7 +96,7 @@ export function makeMinimalMusicXml(options?: {
         <note><pitch><step>E</step><octave>4</octave></pitch><duration>1</duration><type>quarter</type></note>
         <note><pitch><step>F</step><octave>4</octave></pitch><duration>1</duration><type>quarter</type></note>
       </measure>`,
-    ];
+  ];
 
   return `<?xml version="1.0" encoding="UTF-8"?>
 <score-partwise version="4.0">

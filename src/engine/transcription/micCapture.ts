@@ -4,7 +4,12 @@
  * and supports optional WebAudio metronome clicks and Screen WakeLock.
  */
 
-import { LinearResampler, LiveAudioCapture, supportsSystemAudio, type LiveAudioSource } from '../liveAudioCapture';
+import {
+  LinearResampler,
+  LiveAudioCapture,
+  supportsSystemAudio,
+  type LiveAudioSource,
+} from '../liveAudioCapture';
 
 const DEFAULT_TARGET_SR = 16000;
 const DEFAULT_CHUNK_SECONDS = 5;
@@ -42,7 +47,10 @@ export class LiveMicCapture {
 
   constructor(private readonly opts: MicCaptureOptions) {
     this.targetSr = opts.sampleRate ?? DEFAULT_TARGET_SR;
-    this.chunkSamples = Math.max(1, Math.round(this.targetSr * (opts.chunkSeconds ?? DEFAULT_CHUNK_SECONDS)));
+    this.chunkSamples = Math.max(
+      1,
+      Math.round(this.targetSr * (opts.chunkSeconds ?? DEFAULT_CHUNK_SECONDS)),
+    );
     this.pending = new Float32Array(this.chunkSamples);
     this.resampler = new LinearResampler(this.targetSr);
     this.capture = new LiveAudioCapture({
@@ -71,7 +79,9 @@ export class LiveMicCapture {
       if (navigator.wakeLock) {
         this.wakeLock = await navigator.wakeLock.request('screen');
       }
-    } catch { /* ignore wake lock denial */ }
+    } catch {
+      /* ignore wake lock denial */
+    }
 
     if (source === 'mic' && this.opts.metronomeEnabled && this.opts.bpm) {
       this.startMetronome(this.opts.bpm, this.opts.beatsPerBar ?? 4);

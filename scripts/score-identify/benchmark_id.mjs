@@ -28,8 +28,12 @@ const vite = await createServer({
   optimizeDeps: { noDiscovery: true },
 });
 
-const { NeuralAcousticFrontend, NEURAL_SAMPLE_RATE } = await vite.ssrLoadModule('/src/engine/scoreFollow/neuralFrontend.ts');
-const { ClassicalScoreIdentifier, NeuralAttackCollector } = await vite.ssrLoadModule('/src/engine/scoreIdentify/identifierEngine.ts');
+const { NeuralAcousticFrontend, NEURAL_SAMPLE_RATE } = await vite.ssrLoadModule(
+  '/src/engine/scoreFollow/neuralFrontend.ts',
+);
+const { ClassicalScoreIdentifier, NeuralAttackCollector } = await vite.ssrLoadModule(
+  '/src/engine/scoreIdentify/identifierEngine.ts',
+);
 
 const modelPath = path.join(ROOT, 'public/models/score_follow_stream.onnx');
 const indexPath = path.join(ROOT, 'public/models/score_id_index.bin');
@@ -108,7 +112,9 @@ function isSameWork(cand, target) {
   return new RegExp(target.workHint, 'i').test(hay);
 }
 
-console.log('=== 1. Real Human Classical Recordings (18 Excerpts: Opening / Middle / Late, 8s clips) ===');
+console.log(
+  '=== 1. Real Human Classical Recordings (18 Excerpts: Opening / Middle / Late, 8s clips) ===',
+);
 let top1Exact = 0;
 let top1Work = 0;
 let top3Work = 0;
@@ -117,7 +123,11 @@ let totalMs = 0;
 
 for (const piece of PIECES) {
   const mp3 = path.join(ROOT, `src/assets/records/full/${piece.id}.mp3`);
-  for (const [label, ss] of [['open', 0], ['mid ', 28], ['late', 58]]) {
+  for (const [label, ss] of [
+    ['open', 0],
+    ['mid ', 28],
+    ['late', 58],
+  ]) {
     const pcm = decodeClip(mp3, ss, 8.5);
     const res = await runQuery(pcm);
     totalReal++;
@@ -125,7 +135,7 @@ for (const piece of PIECES) {
     const c1 = res.candidates[0];
     const okExact = c1?.id === piece.id;
     const okWork1 = isSameWork(c1, piece);
-    const okWork3 = res.candidates.slice(0, 3).some(c => isSameWork(c, piece));
+    const okWork3 = res.candidates.slice(0, 3).some((c) => isSameWork(c, piece));
     if (okExact) top1Exact++;
     if (okWork1) top1Work++;
     if (okWork3) top3Work++;
@@ -139,7 +149,9 @@ console.log(
   `\n  SUMMARY (18 real clips across ${identifier.scores.length} scores): Top-1 Exact=${top1Exact}/${totalReal} (${((100 * top1Exact) / totalReal).toFixed(1)}%), Top-1 Work=${top1Work}/${totalReal} (${((100 * top1Work) / totalReal).toFixed(1)}%), Top-3 Work=${top3Work}/${totalReal} (${((100 * top3Work) / totalReal).toFixed(1)}%), Avg query=${(totalMs / totalReal).toFixed(1)}ms\n`,
 );
 
-console.log('=== 2. Degraded Practice Queries (Far-Field -18dB, +30c Detune, 0.6x Slow, RH-Only, 15% Wrong Notes, Noise Gate) ===');
+console.log(
+  '=== 2. Degraded Practice Queries (Far-Field -18dB, +30c Detune, 0.6x Slow, RH-Only, 15% Wrong Notes, Noise Gate) ===',
+);
 // 2a. Far-Field -18dB phone mic on K.545 + Clair de Lune + Chopin Op.9 No.2
 for (const piece of [PIECES[0], PIECES[1], PIECES[2], PIECES[3]]) {
   const mp3 = path.join(ROOT, `src/assets/records/full/${piece.id}.mp3`);
@@ -157,7 +169,12 @@ for (const piece of [PIECES[0], PIECES[1], PIECES[2], PIECES[3]]) {
 {
   const mp3 = path.join(ROOT, 'src/assets/records/full/chopin_op9_2.mp3');
   const ratio = Math.pow(2, 30 / 1200);
-  const pcm = decodeClip(mp3, 10, 9.0, `asetrate=${Math.round(44100 * ratio)},aresample=44100,atempo=${(1 / ratio).toFixed(6)}`);
+  const pcm = decodeClip(
+    mp3,
+    10,
+    9.0,
+    `asetrate=${Math.round(44100 * ratio)},aresample=44100,atempo=${(1 / ratio).toFixed(6)}`,
+  );
   const res = await runQuery(pcm);
   const c1 = res.candidates[0];
   console.log(
@@ -182,20 +199,29 @@ function synthMidi(midPath, rhOnly, wrongProb, maxSec = 10) {
   const sr = NEURAL_SAMPLE_RATE;
   const pcm = new Float32Array(Math.ceil((maxSec + 1) * sr));
   let seed = 42;
-  const rand = () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; };
+  const rand = () => {
+    seed = (seed * 1664525 + 1013904223) >>> 0;
+    return seed / 4294967296;
+  };
   const tracks = rhOnly ? midi.tracks.slice(0, 1) : midi.tracks;
   for (const tr of tracks) {
     for (const n of tr.notes) {
       if (n.time > maxSec) continue;
       let p = n.midi;
-      if (wrongProb > 0 && rand() < wrongProb) p = Math.max(21, Math.min(108, p + (rand() < 0.5 ? 1 : -1)));
+      if (wrongProb > 0 && rand() < wrongProb)
+        p = Math.max(21, Math.min(108, p + (rand() < 0.5 ? 1 : -1)));
       const f0 = 440 * Math.pow(2, (p - 69) / 12);
       const s0 = Math.floor((n.time + 0.3) * sr);
       const len = Math.min(pcm.length - s0, Math.floor(1.2 * sr));
       for (let i = 0; i < len; i++) {
         const t = i / sr;
         const env = (1 - Math.exp(-t * 180)) * Math.exp(-t * 3.0);
-        pcm[s0 + i] += 0.12 * env * (0.56 * Math.sin(2 * Math.PI * f0 * t) + 0.26 * Math.sin(4 * Math.PI * f0 * t) + 0.13 * Math.sin(6 * Math.PI * f0 * t));
+        pcm[s0 + i] +=
+          0.12 *
+          env *
+          (0.56 * Math.sin(2 * Math.PI * f0 * t) +
+            0.26 * Math.sin(4 * Math.PI * f0 * t) +
+            0.13 * Math.sin(6 * Math.PI * f0 * t));
       }
     }
   }
@@ -204,7 +230,10 @@ function synthMidi(midPath, rhOnly, wrongProb, maxSec = 10) {
 
 {
   const k545Mid = path.join(ROOT, 'src/assets/score-playback/mozart_sonata_k545_1.mid');
-  for (const [lbl, rh, wp] of [['RH-Only     ', true, 0], ['15% Wrong   ', false, 0.15]]) {
+  for (const [lbl, rh, wp] of [
+    ['RH-Only     ', true, 0],
+    ['15% Wrong   ', false, 0.15],
+  ]) {
     const res = await runQuery(synthMidi(k545Mid, rh, wp, 9));
     const c1 = res.candidates[0];
     console.log(
@@ -221,7 +250,8 @@ function synthMidi(midPath, rhOnly, wrongProb, maxSec = 10) {
   for (let i = 0; i < dist.length; i++) {
     let s = (Math.random() * 2 - 1) * 0.015;
     const pos = i % clickInt;
-    if (pos < 220) s += 0.18 * Math.exp(-(pos / sr) * 380) * Math.sin(2 * Math.PI * 1000 * (pos / sr));
+    if (pos < 220)
+      s += 0.18 * Math.exp(-(pos / sr) * 380) * Math.sin(2 * Math.PI * 1000 * (pos / sr));
     dist[i] = s;
   }
   const res = await runQuery(dist);

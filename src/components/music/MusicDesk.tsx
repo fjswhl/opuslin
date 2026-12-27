@@ -80,19 +80,51 @@ export function MusicDesk({
   const count = bars.length;
   const getPianoTime = useCallback(() => pianoPlayer.getCurrentTime(), []);
   const seekPiano = useCallback((time: number) => useStudioStore.getState().seekTo(time), []);
-  const subscribePiano = useCallback((listener: () => void) => pianoPlayer.subscribeClock(listener), []);
-  if (!count) return <Alert variant="destructive"><AlertCircle aria-hidden /><AlertDescription>{t('这份乐谱没有可跟随的小节。')}</AlertDescription></Alert>;
+  const subscribePiano = useCallback(
+    (listener: () => void) => pianoPlayer.subscribeClock(listener),
+    [],
+  );
+  if (!count)
+    return (
+      <Alert variant="destructive">
+        <AlertCircle aria-hidden />
+        <AlertDescription>{t('这份乐谱没有可跟随的小节。')}</AlertDescription>
+      </Alert>
+    );
   return (
-    <section className={'music-desk' + (transpose ? ' has-key-tools' : '') + (studio ? ' desk-studio' : '')}>
+    <section
+      className={
+        'music-desk' + (transpose ? ' has-key-tools' : '') + (studio ? ' desk-studio' : '')
+      }
+    >
       {!studio && (
         <div className="piece-identity">
-          <PieceHeading artwork={artwork} cover={cover} artist={<>{artist}{queue}</>} title={title}>
+          <PieceHeading
+            artwork={artwork}
+            cover={cover}
+            artist={
+              <>
+                {artist}
+                {queue}
+              </>
+            }
+            title={title}
+          >
             <div className="piece-meta">
-              <span>{fmtTime(duration)} · {t('{0} 小节', count)}</span>
+              <span>
+                {fmtTime(duration)} · {t('{0} 小节', count)}
+              </span>
               {transpose && (
-                <Button variant="ghost" disabled={busy} className="key-badge" data-active={!!name}
-                  onClick={() => showPanel('key')} aria-expanded={panel === 'key'} aria-haspopup="dialog"
-                  aria-label={name ? t('移调，当前为 {0}', name) : t('移调')}>
+                <Button
+                  variant="ghost"
+                  disabled={busy}
+                  className="key-badge"
+                  data-active={!!name}
+                  onClick={() => showPanel('key')}
+                  aria-expanded={panel === 'key'}
+                  aria-haspopup="dialog"
+                  aria-label={name ? t('移调，当前为 {0}', name) : t('移调')}
+                >
                   <span className="key-badge-pill">
                     {name ? <KeyName text={name} /> : t('移调')}
                     <ChevronDown aria-hidden />
@@ -102,16 +134,28 @@ export function MusicDesk({
             </div>
           </PieceHeading>
           {(tracks?.playlistLink || album || tracks?.picker) && (
-            <div className="piece-album">{tracks?.playlistLink ?? album}{tracks?.picker}</div>
+            <div className="piece-album">
+              {tracks?.playlistLink ?? album}
+              {tracks?.picker}
+            </div>
           )}
           <fieldset className="piece-options" aria-label={t('演奏工具')}>
             <StandLink id={pieceId} mode="track" />
             <SoundPopover disabled={busy} />
-            {transpose ? <TransposeTools {...transpose} panel={panel} show={showPanel} disabled={busy} title={title} /> :
-            <Button variant="ghost" onClick={() => useStudioStore.getState().downloadMidi()}>
-              <Download aria-hidden />
-              <span>{t('下载 MIDI')}</span>
-            </Button>}
+            {transpose ? (
+              <TransposeTools
+                {...transpose}
+                panel={panel}
+                show={showPanel}
+                disabled={busy}
+                title={title}
+              />
+            ) : (
+              <Button variant="ghost" onClick={() => useStudioStore.getState().downloadMidi()}>
+                <Download aria-hidden />
+                <span>{t('下载 MIDI')}</span>
+              </Button>
+            )}
             {footer}
             {share && (
               <SharePopover
@@ -119,7 +163,11 @@ export function MusicDesk({
                 subtitle={share.subtitle}
                 getTime={() => pianoPlayer.getCurrentTime()}
                 duration={duration}
-                keyOptionLabel={transposed && transpose ? t('打开时使用 {0}', keyLabel(transpose.state)) : undefined}
+                keyOptionLabel={
+                  transposed && transpose
+                    ? t('打开时使用 {0}', keyLabel(transpose.state))
+                    : undefined
+                }
                 buildUrl={({ time, includeKey }) =>
                   transposed && includeKey && transpose
                     ? shareKey(share.id, transpose.state, time) || publicEditorUrl(share.id, time)
@@ -141,9 +189,11 @@ export function MusicDesk({
               disabled={busy}
               wrapperClassName="max-w-full"
               value={track === 'score' ? 'score' : take.model}
-              onValueChange={value => useStudioStore.getState().selectTrack(
-                value === 'score' ? 'score' : 'final_restored',
-              )}
+              onValueChange={(value) =>
+                useStudioStore
+                  .getState()
+                  .selectTrack(value === 'score' ? 'score' : 'final_restored')
+              }
             >
               <SelectOption value={take.model}>
                 {take.model === 'rubato'
@@ -152,7 +202,9 @@ export function MusicDesk({
               </SelectOption>
               <SelectOption value="score">{t('原谱演奏')}</SelectOption>
             </Select>
-          ) : <h2>{t('跟着谱子听')}</h2>
+          ) : (
+            <h2>{t('跟着谱子听')}</h2>
+          )
         }
         bars={bars}
         getTime={getPianoTime}

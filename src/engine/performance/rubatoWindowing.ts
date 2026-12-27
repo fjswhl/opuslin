@@ -43,7 +43,11 @@ export function buildOpuslinV6Windows(n: number): Array<[number, number]> {
 /**
  * Build window-local contiguous phrase IDs `[0..P-1]` and normalized pooling matrix `[P, L]`.
  */
-export function buildWindowPhraseInputsV6(phraseId: Int16Array, start: number, end: number): {
+export function buildWindowPhraseInputsV6(
+  phraseId: Int16Array,
+  start: number,
+  end: number,
+): {
   winPhraseIdx: Int32Array;
   phrasePoolW: Float32Array;
   nPhrases: number;
@@ -105,7 +109,8 @@ export function guardUnpedaledLegatoV6(
 ): void {
   const cc64 = perf.pedals.filter((c) => c.number === 64).sort((a, b) => a.time - b.time);
   const pedalAt = (t: number) => {
-    let lo = 0, hi = cc64.length;
+    let lo = 0,
+      hi = cc64.length;
     while (lo < hi) {
       const m = (lo + hi) >>> 1;
       if (cc64[m].time <= t) lo = m + 1;
@@ -134,7 +139,7 @@ export function guardUnpedaledLegatoV6(
     const needPedalGuard = predPed >= 0.35 && nt.d < wd * 0.78;
     if ((needSlurGuard || needPedalGuard) && pedalAt(nt.s + nt.d + 0.015) < 52) {
       const targetRatio = needSlurGuard ? 0.94 : 0.88;
-      const maxHold = Math.max(nt.d, nextStrike[i] - nt.s - 0.010);
+      const maxHold = Math.max(nt.d, nextStrike[i] - nt.s - 0.01);
       nt.d = Math.min(maxHold, Math.max(nt.d, wd * targetRatio));
     }
   }

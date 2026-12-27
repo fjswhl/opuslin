@@ -18,7 +18,9 @@ vi.mock('@/routes', () => {
   const GrandPianoStage = Object.assign(
     ({ className, onFallbackView }: { className?: string; onFallbackView?: () => void }) => (
       <div data-testid="mock-grand-stage" className={className}>
-        <button type="button" onClick={onFallbackView}>fallback-to-score</button>
+        <button type="button" onClick={onFallbackView}>
+          fallback-to-score
+        </button>
       </div>
     ),
     { preload: () => grandPianoPreload() },
@@ -27,7 +29,9 @@ vi.mock('@/routes', () => {
 });
 
 vi.mock('@/components/music/PlaybackKeyboard', () => ({
-  PlaybackKeyboard: () => <div data-testid="mock-playback-keyboard" className="playback-keyboard" />,
+  PlaybackKeyboard: () => (
+    <div data-testid="mock-playback-keyboard" className="playback-keyboard" />
+  ),
 }));
 
 import { ScoreReaderShell } from '@/components/music/ScoreReaderShell';
@@ -57,7 +61,17 @@ function OffsetHarness({
             reader.current = el;
             if (el) {
               el.getBoundingClientRect = () =>
-                ({ top: topValue, left: 0, right: 0, bottom: topValue + 200, width: 360, height: 200, x: 0, y: topValue, toJSON: () => {} }) as DOMRect;
+                ({
+                  top: topValue,
+                  left: 0,
+                  right: 0,
+                  bottom: topValue + 200,
+                  width: 360,
+                  height: 200,
+                  x: 0,
+                  y: topValue,
+                  toJSON: () => {},
+                }) as DOMRect;
             }
           }}
         />
@@ -113,7 +127,9 @@ describe('useReaderTopOffset', () => {
   });
 
   it('sets --reader-top on narrow viewports, observes desk.parentElement, and cleans up on unmount', () => {
-    window.matchMedia = vi.fn().mockReturnValue({ matches: false }) as unknown as typeof window.matchMedia;
+    window.matchMedia = vi
+      .fn()
+      .mockReturnValue({ matches: false }) as unknown as typeof window.matchMedia;
     Object.defineProperty(window, 'scrollY', { configurable: true, value: 40 });
     const removeListenerSpy = vi.spyOn(window, 'removeEventListener');
 
@@ -152,12 +168,16 @@ describe('useReaderTopOffset', () => {
   });
 
   it('skips setting --reader-top on wide viewports or when disabled', () => {
-    window.matchMedia = vi.fn().mockReturnValue({ matches: true }) as unknown as typeof window.matchMedia;
+    window.matchMedia = vi
+      .fn()
+      .mockReturnValue({ matches: true }) as unknown as typeof window.matchMedia;
     const { rerender } = render(<OffsetHarness enabled topValue={120} />);
     const readerEl = screen.getByTestId('reader');
     expect(readerEl.style.getPropertyValue('--reader-top')).toBe('');
 
-    window.matchMedia = vi.fn().mockReturnValue({ matches: false }) as unknown as typeof window.matchMedia;
+    window.matchMedia = vi
+      .fn()
+      .mockReturnValue({ matches: false }) as unknown as typeof window.matchMedia;
     rerender(<OffsetHarness enabled={false} topValue={120} />);
     expect(readerEl.style.getPropertyValue('--reader-top')).toBe('');
   });
@@ -282,8 +302,16 @@ describe('ScoreReaderShell', () => {
         playing={false}
         bookTitle="Nocturne"
         scoreFallback={<p role="alert">随奏谱加载失败。</p>}
-        waterfallFallback={<div className="desk-roll-wait" role="alert">瀑布加载失败</div>}
-        grandFallback={<div className="desk-roll-wait" role="alert">钢琴加载失败</div>}
+        waterfallFallback={
+          <div className="desk-roll-wait" role="alert">
+            瀑布加载失败
+          </div>
+        }
+        grandFallback={
+          <div className="desk-roll-wait" role="alert">
+            钢琴加载失败
+          </div>
+        }
       />,
     );
 

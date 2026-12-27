@@ -23,15 +23,28 @@ export async function signedInOwner(request: Request, env: AccountEnv): Promise<
   try {
     const keys = env.CLERK_JWT_KEY ? await importSPKI(env.CLERK_JWT_KEY, 'RS256') : cachedKeys.keys;
     const { payload } = await jwtVerify(header.slice(7), keys, {
-      algorithms: ['RS256'], issuer, requiredClaims: ['exp', 'iat', 'sub', 'sid', 'azp'],
+      algorithms: ['RS256'],
+      issuer,
+      requiredClaims: ['exp', 'iat', 'sub', 'sid', 'azp'],
     });
-    if (payload.azp !== env.APP_ORIGIN || payload.sts === 'pending' ||
-        typeof payload.sid !== 'string' || !payload.sid.startsWith('sess_') ||
-        typeof payload.sub !== 'string' || !/^user_[A-Za-z0-9]+$/.test(payload.sub)) return null;
+    if (
+      payload.azp !== env.APP_ORIGIN ||
+      payload.sts === 'pending' ||
+      typeof payload.sid !== 'string' ||
+      !payload.sid.startsWith('sess_') ||
+      typeof payload.sub !== 'string' ||
+      !/^user_[A-Za-z0-9]+$/.test(payload.sub)
+    )
+      return null;
     return payload.sub;
   } catch (error) {
-    if (error instanceof Error && 'code' in error && typeof error.code === 'string' &&
-        /^(ERR_JWT_|ERR_JWS_|ERR_JWKS_NO_MATCHING_KEY|ERR_JOSE_ALG_NOT_ALLOWED)/.test(error.code)) return null;
+    if (
+      error instanceof Error &&
+      'code' in error &&
+      typeof error.code === 'string' &&
+      /^(ERR_JWT_|ERR_JWS_|ERR_JWKS_NO_MATCHING_KEY|ERR_JOSE_ALG_NOT_ALLOWED)/.test(error.code)
+    )
+      return null;
     throw error;
   }
 }

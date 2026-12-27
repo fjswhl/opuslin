@@ -69,7 +69,9 @@ describe('smoothPianoSoundBank (velocity-layer timbre & loudness continuity)', (
     // Strictly idempotent
     expect(smoothPianoSoundBank(bank)).toBe(0);
 
-    const zones = bank.presets[0].zones[0].instrument.zones.sort((a, b) => a.velRange.min - b.velRange.min);
+    const zones = bank.presets[0].zones[0].instrument.zones.sort(
+      (a, b) => a.velRange.min - b.velRange.min,
+    );
     expect(zones).toHaveLength(2);
     expect(zones[0].velRange).toEqual({ min: 0, max: 85 });
     expect(zones[1].velRange).toEqual({ min: 86, max: 127 });
@@ -94,7 +96,9 @@ describe('smoothPianoSoundBank (velocity-layer timbre & loudness continuity)', (
     'attaches soft-felt hammer attack modulators, preserves per-register releaseVolEnv damper tails, and maintains strictly monotonic loudness across all 4 boundaries on the real 5-layer Abbey Steinway D SF3',
     async () => {
       const sfBuf = await readFile('public/soundfonts/abbey_steinway_d_v3.sf3');
-      const bank = SoundBankLoader.fromArrayBuffer(sfBuf.buffer.slice(sfBuf.byteOffset, sfBuf.byteOffset + sfBuf.byteLength));
+      const bank = SoundBankLoader.fromArrayBuffer(
+        sfBuf.buffer.slice(sfBuf.byteOffset, sfBuf.byteOffset + sfBuf.byteLength),
+      );
       // 5-layer Abbey uses 5 distinct stereo samples per register (zero duplicate staircases to merge)
       expect(smoothPianoSoundBank(bank)).toBe(0);
       expect(smoothPianoSoundBank(bank)).toBe(0);
@@ -146,7 +150,12 @@ describe('smoothPianoSoundBank (velocity-layer timbre & loudness continuity)', (
 
       // Verify all 4 layer boundaries (pp->p, p->mp, mp->mf, mf->ff) are smoothly monotonic across bass/mid/treble
       for (const pitch of [45, 73, 94]) {
-        for (const [vLo, vHi] of [[33, 36], [57, 60], [75, 78], [94, 98]] as const) {
+        for (const [vLo, vHi] of [
+          [33, 36],
+          [57, 60],
+          [75, 78],
+          [94, 98],
+        ] as const) {
           const d = measure(pitch, vHi) - measure(pitch, vLo);
           expect(d).toBeGreaterThan(0.4);
           expect(d).toBeLessThan(1.8);
@@ -165,7 +174,8 @@ describe('smoothPianoSoundBank (velocity-layer timbre & loudness continuity)', (
         for (let i = 0; i < holdN; i += 128) synth.process(holdL, holdR, i, 128);
         let susE = 0;
         const susStart = holdN - 1764; // last 40 ms before noteOff
-        for (let i = susStart; i < holdN; i++) susE += 0.5 * (holdL[i] * holdL[i] + holdR[i] * holdR[i]);
+        for (let i = susStart; i < holdN; i++)
+          susE += 0.5 * (holdL[i] * holdL[i] + holdR[i] * holdR[i]);
         const susDb = 10 * Math.log10(Math.max(1e-12, susE / (holdN - susStart)));
 
         synth.noteOff(0, pitch);
@@ -362,7 +372,8 @@ describe('splitSingleTrackPianoMidi (smart two-hand separation for raw Type-0 pi
     ];
     const mel = [76, 79, 77, 76];
     for (let b = 0; b < 4; b++) {
-      for (const p of bass[b]) tr.addNote({ midi: p, ticks: b * ppq, durationTicks: ppq, velocity: 0.6 });
+      for (const p of bass[b])
+        tr.addNote({ midi: p, ticks: b * ppq, durationTicks: ppq, velocity: 0.6 });
       tr.addNote({ midi: mel[b], ticks: b * ppq, durationTicks: ppq, velocity: 0.8 });
     }
 
@@ -378,7 +389,8 @@ describe('splitSingleTrackPianoMidi (smart two-hand separation for raw Type-0 pi
   it('leaves already multi-track or single-hand narrow-range MIDI untouched', () => {
     const narrow = new Midi();
     const tr = narrow.addTrack();
-    for (let i = 0; i < 6; i++) tr.addNote({ midi: 64 + i, ticks: i * 480, durationTicks: 480, velocity: 0.7 });
+    for (let i = 0; i < 6; i++)
+      tr.addNote({ midi: 64 + i, ticks: i * 480, durationTicks: 480, velocity: 0.7 });
     expect(splitSingleTrackPianoMidi(narrow)).toBe(false);
     expect(narrow.tracks).toHaveLength(1);
   });

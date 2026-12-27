@@ -50,7 +50,8 @@ describe('SympatheticResonanceEngine v2', () => {
         for (let i = 0; i < 128; i++) {
           const t = (blk * 128 + i) / sr;
           const env = Math.exp(-t * 2.5);
-          const s = 0.25 * env * (Math.sin(2 * Math.PI * fC4 * t) + 0.7 * Math.sin(2 * Math.PI * fG4 * t));
+          const s =
+            0.25 * env * (Math.sin(2 * Math.PI * fC4 * t) + 0.7 * Math.sin(2 * Math.PI * fG4 * t));
           dryL[i] = s;
           dryR[i] = s;
         }
@@ -263,8 +264,12 @@ describe('SympatheticResonanceEngine v2', () => {
     for (let i = 0; i < totalSamples; i++) {
       const t = i / sr;
       const env = Math.exp(-t * 3.0);
-      dryL[i] = 0.22 * env * (Math.sin(2 * Math.PI * fC4 * t) + 0.6 * Math.sin(2 * Math.PI * fG4 * t));
-      dryR[i] = 0.2 * env * (Math.sin(2 * Math.PI * fC4 * t + 0.1) + 0.65 * Math.sin(2 * Math.PI * fG4 * t));
+      dryL[i] =
+        0.22 * env * (Math.sin(2 * Math.PI * fC4 * t) + 0.6 * Math.sin(2 * Math.PI * fG4 * t));
+      dryR[i] =
+        0.2 *
+        env *
+        (Math.sin(2 * Math.PI * fC4 * t + 0.1) + 0.65 * Math.sin(2 * Math.PI * fG4 * t));
     }
 
     // Reference direct SympatheticResonanceEngine pass

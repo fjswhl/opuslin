@@ -18,8 +18,12 @@ const results = await Promise.all(
       new Promise((resolveCheck) => {
         const child = spawn(process.execPath, args, { stdio: ['ignore', 'pipe', 'pipe'] });
         let out = '';
-        child.stdout.on('data', (chunk) => { out += chunk; });
-        child.stderr.on('data', (chunk) => { out += chunk; });
+        child.stdout.on('data', (chunk) => {
+          out += chunk;
+        });
+        child.stderr.on('data', (chunk) => {
+          out += chunk;
+        });
         child.on('error', (err) => resolveCheck({ name, code: 1, out: `${out}\n${err.message}` }));
         child.on('close', (code) => resolveCheck({ name, code: code ?? 1, out }));
       }),

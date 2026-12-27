@@ -15,9 +15,10 @@ import {
 } from '@/i18n/catalog';
 import { display, errorText, LocalizedError, message, setLocale } from '@/i18n/index';
 
-const enDict = JSON.parse(
-  readFileSync(join(process.cwd(), 'src/i18n/en.json'), 'utf8'),
-) as Record<string, string>;
+const enDict = JSON.parse(readFileSync(join(process.cwd(), 'src/i18n/en.json'), 'utf8')) as Record<
+  string,
+  string
+>;
 
 const localeFiles: Record<Exclude<Locale, 'zh-CN'>, Record<string, string>> = {
   en: enDict,

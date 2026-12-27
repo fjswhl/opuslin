@@ -10,11 +10,7 @@
 import TranscribeWorker from './transcribe.worker?worker';
 import PianoTranscribeWorker from './pianoTranscribe.worker?worker';
 import type { TranscriberVariant } from '../assetRelease';
-import {
-  LiveMicCapture,
-  supportsSystemAudioCapture,
-  type CaptureSource,
-} from './micCapture';
+import { LiveMicCapture, supportsSystemAudioCapture, type CaptureSource } from './micCapture';
 
 export { supportsSystemAudioCapture, type CaptureSource, type TranscriberVariant };
 
@@ -156,7 +152,8 @@ function attachWorkerHandlers(w: Worker, kind: 'piano' | 'muscriptor') {
         variant: normalizeVariant(msg.variant, cb.variant),
         midiFile,
         midiBytes: bytes,
-        musicXml: typeof msg.musicXml === 'string' && msg.musicXml.length > 0 ? msg.musicXml : undefined,
+        musicXml:
+          typeof msg.musicXml === 'string' && msg.musicXml.length > 0 ? msg.musicXml : undefined,
         bpm: msg.bpm,
         noteCount: msg.noteCount,
         elapsedSec: msg.elapsedSec,
@@ -263,18 +260,25 @@ async function decodeAudioFileToSampleRate(
 }
 
 /** Decode any browser-supported audio or video file (MP3/WAV/OGG/M4A/FLAC/MP4/MOV) to 16 kHz mono PCM. */
-export async function decodeAudioFileTo16k(file: File): Promise<{ pcm16k: Float32Array; durationSec: number }> {
+export async function decodeAudioFileTo16k(
+  file: File,
+): Promise<{ pcm16k: Float32Array; durationSec: number }> {
   const { pcm, durationSec } = await decodeAudioFileToSampleRate(file, 16000);
   return { pcm16k: pcm, durationSec };
 }
 
 /** Decode any browser-supported audio or video file to 44.1 kHz mono PCM for Transkun. */
-export async function decodeAudioFileTo44k(file: File): Promise<{ pcm44k: Float32Array; durationSec: number }> {
+export async function decodeAudioFileTo44k(
+  file: File,
+): Promise<{ pcm44k: Float32Array; durationSec: number }> {
   const { pcm, durationSec } = await decodeAudioFileToSampleRate(file, 44100);
   return { pcm44k: pcm, durationSec };
 }
 
-function resolveEffectiveVariant(opts: { variant?: TranscriberVariant; trackMode: TranscriptionTrackMode }): TranscriberVariant {
+function resolveEffectiveVariant(opts: {
+  variant?: TranscriberVariant;
+  trackMode: TranscriptionTrackMode;
+}): TranscriberVariant {
   if (opts.trackMode !== 'piano_only') {
     return opts.variant === 'medium' ? 'medium' : 'small';
   }

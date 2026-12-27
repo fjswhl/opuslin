@@ -119,9 +119,7 @@ describe('precomputed lookup maps and browseIndex parity', () => {
       for (const query of queries) {
         const matchedAlbums = matchAlbums(index, query, '');
         const expectedCycles = referenceCycleMatches(index, query, '');
-        const actualCycles = matchedAlbums
-          .filter((a) => index.cycles.has(a.id))
-          .map((a) => a.id);
+        const actualCycles = matchedAlbums.filter((a) => index.cycles.has(a.id)).map((a) => a.id);
         expect(actualCycles, `cycles for "${query}" (${locale})`).toEqual(expectedCycles);
 
         const searchResult = searchCatalogue(data, query, [], locale);
@@ -142,7 +140,9 @@ describe('precomputed lookup maps and browseIndex parity', () => {
           })();
 
         if (!isExactCycle) {
-          expect(searchResult.composers, `composers for "${query}" (${locale})`).toEqual(ref.composers);
+          expect(searchResult.composers, `composers for "${query}" (${locale})`).toEqual(
+            ref.composers,
+          );
           const resultIds = new Set(searchResult.results.map((r) => r.id));
           for (const seedId of ref.seedIds) {
             expect(resultIds.has(seedId), `seed "${seedId}" for "${query}" (${locale})`).toBe(true);

@@ -173,7 +173,9 @@ export function isRubatoStyleId(value: number): value is RubatoStyleId {
 }
 
 export function getRubatoStyle(id?: number): (typeof OPUSLIN_RUBATO_STYLES)[number] {
-  return id !== undefined && isRubatoStyleId(id) ? OPUSLIN_RUBATO_STYLES[id] : OPUSLIN_RUBATO_STYLES[0];
+  return id !== undefined && isRubatoStyleId(id)
+    ? OPUSLIN_RUBATO_STYLES[id]
+    : OPUSLIN_RUBATO_STYLES[0];
 }
 
 export function formatTakeModelLabel(
@@ -189,11 +191,47 @@ export function formatTakeModelLabel(
 }
 
 const POP_ARTIST_HINTS = [
-  '周杰伦', 'jay chou', '林俊杰', 'jj lin', '陈奕迅', '王菲', '邓紫棋', '薛之谦', '毛不易', '李荣浩',
-  '久石让', 'hisaishi', '坂本龙一', 'sakamoto', 'yiruma', 'ludovico einaudi', 'einaudi',
-  'richard clayderman', 'clayderman', 'bandari', 'radwimps', 'yoasobi', 'kenshi yonezu',
-  '米津玄师', 'taylor swift', 'adele', 'coldplay', 'ed sheeran', 'billie eilish', 'hans zimmer',
-  '电影', '插曲', '主题曲', '影视', '动漫', 'ost', 'pop', 'ballad', 'anime', 'soundtrack', '红尘客栈',
+  '周杰伦',
+  'jay chou',
+  '林俊杰',
+  'jj lin',
+  '陈奕迅',
+  '王菲',
+  '邓紫棋',
+  '薛之谦',
+  '毛不易',
+  '李荣浩',
+  '久石让',
+  'hisaishi',
+  '坂本龙一',
+  'sakamoto',
+  'yiruma',
+  'ludovico einaudi',
+  'einaudi',
+  'richard clayderman',
+  'clayderman',
+  'bandari',
+  'radwimps',
+  'yoasobi',
+  'kenshi yonezu',
+  '米津玄师',
+  'taylor swift',
+  'adele',
+  'coldplay',
+  'ed sheeran',
+  'billie eilish',
+  'hans zimmer',
+  '电影',
+  '插曲',
+  '主题曲',
+  '影视',
+  '动漫',
+  'ost',
+  'pop',
+  'ballad',
+  'anime',
+  'soundtrack',
+  '红尘客栈',
 ];
 
 export function suggestPopRubatoStyle(title?: string, composer?: string): boolean {

@@ -141,24 +141,29 @@ describe('MXL ZIP bounded decompression and header validation', () => {
 
   it('rejects high-ratio deflate expansion (70 MiB payload) with a LocalizedError', async () => {
     const padLen = 70 * 1024 * 1024 - Buffer.byteLength(MINIMAL_SCORE_XML, 'utf8');
-    const scoreBuf = Buffer.concat([Buffer.from(MINIMAL_SCORE_XML, 'utf8'), Buffer.alloc(padLen, 0x20)]);
+    const scoreBuf = Buffer.concat([
+      Buffer.from(MINIMAL_SCORE_XML, 'utf8'),
+      Buffer.alloc(padLen, 0x20),
+    ]);
     const zip = buildZip([
       { name: 'META-INF/container.xml', data: Buffer.from(CONTAINER_XML, 'utf8'), method: 8 },
       { name: 'score.musicxml', data: scoreBuf, method: 8 },
     ]);
 
     expect(zip.byteLength).toBeLessThan(200 * 1024);
-    await expect(parseDirectScoreFile(toMxlFile(zip, 'oversized-test.mxl'))).rejects.toThrow(LocalizedError);
+    await expect(parseDirectScoreFile(toMxlFile(zip, 'oversized-test.mxl'))).rejects.toThrow(
+      LocalizedError,
+    );
   });
 
   it('rejects a stored entry exceeding the uncompressed byte cap', async () => {
     const oversizedStored = new Uint8Array(16 * 1024 * 1024 + 1024);
     oversizedStored.set(Buffer.from(MINIMAL_SCORE_XML, 'utf8'));
-    const zip = buildZip([
-      { name: 'score.musicxml', data: oversizedStored, method: 0 },
-    ]);
+    const zip = buildZip([{ name: 'score.musicxml', data: oversizedStored, method: 0 }]);
 
-    await expect(parseDirectScoreFile(toMxlFile(zip, 'oversized-stored.mxl'))).rejects.toThrow(LocalizedError);
+    await expect(parseDirectScoreFile(toMxlFile(zip, 'oversized-stored.mxl'))).rejects.toThrow(
+      LocalizedError,
+    );
   });
 
   it('rejects archives exceeding the central-directory entry count cap', async () => {
@@ -168,7 +173,9 @@ describe('MXL ZIP bounded decompression and header validation', () => {
     }
     const zip = buildZip(entries);
 
-    await expect(parseDirectScoreFile(toMxlFile(zip, 'many-entries.mxl'))).rejects.toThrow(LocalizedError);
+    await expect(parseDirectScoreFile(toMxlFile(zip, 'many-entries.mxl'))).rejects.toThrow(
+      LocalizedError,
+    );
   });
 
   it('rejects archives with out-of-bounds cdOffset, localHeaderOff, bad local signature, or out-of-bounds compSize', async () => {
@@ -180,23 +187,31 @@ describe('MXL ZIP bounded decompression and header validation', () => {
     // 1. Out-of-bounds cdOffset
     const badCdOffset = new Uint8Array(baseZip);
     new DataView(badCdOffset.buffer).setUint32(eocdOffset + 16, baseZip.length + 100, true);
-    await expect(parseDirectScoreFile(toMxlFile(badCdOffset, 'bad-cd-off.mxl'))).rejects.toThrow(LocalizedError);
+    await expect(parseDirectScoreFile(toMxlFile(badCdOffset, 'bad-cd-off.mxl'))).rejects.toThrow(
+      LocalizedError,
+    );
 
     const cdOffset = new DataView(baseZip.buffer).getUint32(eocdOffset + 16, true);
 
     // 2. Out-of-bounds localHeaderOff
     const badLhOffset = new Uint8Array(baseZip);
     new DataView(badLhOffset.buffer).setUint32(cdOffset + 42, baseZip.length + 50, true);
-    await expect(parseDirectScoreFile(toMxlFile(badLhOffset, 'bad-lh-off.mxl'))).rejects.toThrow(LocalizedError);
+    await expect(parseDirectScoreFile(toMxlFile(badLhOffset, 'bad-lh-off.mxl'))).rejects.toThrow(
+      LocalizedError,
+    );
 
     // 3. Invalid local header signature
     const badLhSig = new Uint8Array(baseZip);
     new DataView(badLhSig.buffer).setUint32(0, 0xdeadbeef, true);
-    await expect(parseDirectScoreFile(toMxlFile(badLhSig, 'bad-lh-sig.mxl'))).rejects.toThrow(LocalizedError);
+    await expect(parseDirectScoreFile(toMxlFile(badLhSig, 'bad-lh-sig.mxl'))).rejects.toThrow(
+      LocalizedError,
+    );
 
     // 4. Out-of-bounds compSize (dataStart + compSize > bytes.length)
     const badCompSize = new Uint8Array(baseZip);
     new DataView(badCompSize.buffer).setUint32(cdOffset + 20, baseZip.length * 2, true);
-    await expect(parseDirectScoreFile(toMxlFile(badCompSize, 'bad-comp-size.mxl'))).rejects.toThrow(LocalizedError);
+    await expect(parseDirectScoreFile(toMxlFile(badCompSize, 'bad-comp-size.mxl'))).rejects.toThrow(
+      LocalizedError,
+    );
   });
 });

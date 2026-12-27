@@ -7,7 +7,7 @@ export function sheetLayouts(render: (compact: boolean) => Promise<string[]>): S
   const load: SheetLoader = (compact = false) => {
     const cached = layouts.get(compact);
     if (cached) return cached;
-    const pages = render(compact).catch(error => {
+    const pages = render(compact).catch((error) => {
       layouts.delete(compact);
       // Some editions specify their own page geometry or unbreakable lines.
       if (compact) return load();

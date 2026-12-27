@@ -37,9 +37,8 @@ function getRubatoWebGpu(progress: Progress): Promise<RubatoWebGpuEngineV9> {
   if (loadedRubatoGpu) return loadedRubatoGpu;
   const pack = graphs.rubato_wg;
   const pending = (async () => {
-    const bytes = await unpackAsset(
-      { path: '/performance-packs/rubato_wg', pack },
-      (done) => progress(done, pack.size, true),
+    const bytes = await unpackAsset({ path: '/performance-packs/rubato_wg', pack }, (done) =>
+      progress(done, pack.size, true),
     ).catch((error) => {
       throw new ModelPackError(error instanceof Error ? error.message : String(error));
     });
@@ -62,7 +61,10 @@ function attachRubatoWindowHelper(port: MessagePort) {
   let pieceSetup: Omit<OpuslinV9WindowJob, 'start' | 'end' | 'x0Slice'> | null = null;
   let helperRun: Promise<Run> | null = null;
   const getHelperRun = () =>
-    (helperRun ??= loadGraphs('rubato', 'WASM', () => {}, undefined, ['rubato-encoder', 'rubato-flow']));
+    (helperRun ??= loadGraphs('rubato', 'WASM', () => {}, undefined, [
+      'rubato-encoder',
+      'rubato-flow',
+    ]));
 
   port.onmessage = async ({ data: msg }: MessageEvent) => {
     try {
@@ -108,7 +110,10 @@ function attachRubatoWindowHelper(port: MessagePort) {
         port.close();
       }
     } catch (error) {
-      port.postMessage({ type: 'win-error', message: String(error instanceof Error ? error.message : error) });
+      port.postMessage({
+        type: 'win-error',
+        message: String(error instanceof Error ? error.message : error),
+      });
     }
   };
   port.start();
@@ -150,7 +155,12 @@ self.onmessage = async ({ data }: MessageEvent<WorkerMessage>) => {
       if (!isCancelled()) send({ id, status: 'progress', done, total, loading });
     };
     const onPartial = data.stream
-      ? (partial: OpuslinV9RawResult, doneWindows: number, totalWindows: number, readyNotes: number) => {
+      ? (
+          partial: OpuslinV9RawResult,
+          doneWindows: number,
+          totalWindows: number,
+          readyNotes: number,
+        ) => {
           if (isCancelled()) return;
           if (partial.notes.some((n) => ![n.s, n.d, n.v].every(Number.isFinite))) return;
           finalizeOpuslinV9Pedals(data.score, partial, applyWrittenPedals);
@@ -190,7 +200,15 @@ self.onmessage = async ({ data }: MessageEvent<WorkerMessage>) => {
       progress,
       data.stream
         ? (partial, doneWindows, totalWindows, readyNotes) => {
-            if (!isCancelled()) send({ id, status: 'partial', output: partial, doneWindows, totalWindows, readyNotes });
+            if (!isCancelled())
+              send({
+                id,
+                status: 'partial',
+                output: partial,
+                doneWindows,
+                totalWindows,
+                readyNotes,
+              });
           }
         : undefined,
       data.helperPorts,

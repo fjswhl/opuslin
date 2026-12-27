@@ -1,82 +1,82 @@
 {
-    "transcriber":  {
-                        "path":  "/models/muscriptor_small_q4.bin",
-                        "revision":  "b22e52e17547774ddd557785cda6ed0a",
-                        "release":  "muscriptor-small-q4-v1"
-                    },
-    "transcriberMedium":  {
-                              "path":  "/models/muscriptor_medium_q4.bin",
-                              "revision":  "23ee68e16f161f68ec13c725fa17520c",
-                              "release":  "muscriptor-medium-q4-v1"
-                          },
-    "transkunBackbone":  {
-                             "path":  "/models/transkun_backbone.onnx",
-                             "revision":  "1d8b933ee48b191aff24d1c166814a4c",
-                             "release":  "transkun-v2-fp16wt-v1"
-                         },
-    "transkunScorer":  {
-                           "path":  "/models/transkun_scorer.onnx",
-                           "revision":  "da87cfce9e2ad533200af8eb0ca99779",
-                           "release":  "transkun-v2-fp16wt-v1"
-                       },
-    "transkunAttrs":  {
-                          "path":  "/models/transkun_attrs.onnx",
-                          "revision":  "96b56140e4d1ff52325f0f2e426f841f",
-                          "release":  "transkun-v2-fp16wt-v1"
-                      },
-    "m2stEncoder":  {
-                        "path":  "/models/m2st_encoder.onnx",
-                        "revision":  "9a27b29c29665e3300910205120900cc",
-                        "release":  "m2st-int8-v1"
-                    },
-    "m2stStep":  {
-                     "path":  "/models/m2st_step.onnx",
-                     "revision":  "3a703240b5561a98f537143bf2ffc140",
-                     "release":  "m2st-int8-v1"
-                 },
-    "scoreFollowStream":  {
-                              "path":  "/models/score_follow_stream.onnx",
-                              "revision":  "8ca7a7fccf2b16712a8636f203615f78",
-                              "release":  "score-follow-stream-int8-v1"
-                          },
-    "scoreIdIndex":  {
-                         "path":  "/models/score_id_index.bin",
-                         "revision":  "521ecbf59061ae0fbfb145068c7b1476",
-                         "release":  "score-id-index-v1"
-                     },
-    "abbey":  {
-                  "path":  "/soundfonts/abbey_steinway_d_v3.sf3",
-                  "revision":  "465a8bc6fdefd85c72214b2703dfbdfb",
-                  "release":  "piano-sf3-v1"
-              },
-    "g275":  {
-                 "path":  "/soundfonts/finalencore_g275.sf3",
-                 "revision":  "0492ec79b5e9ad42a134d90d8f7ada38",
-                 "release":  "piano-sf3-v1"
-             },
-    "nice":  {
-                 "path":  "/soundfonts/ny_steinway_b_mellow.sf3",
-                 "revision":  "a174325b2793ef766841f48feed241db",
-                 "release":  "piano-sf3-v1"
-             },
-    "chateau":  {
-                    "path":  "/soundfonts/chateau_grand_v22.sf3",
-                    "revision":  "0d6628cc31cd66d793003d4ab09a0ca5",
-                    "release":  "piano-sf3-v1"
-                },
-    "fazioli":  {
-                    "path":  "/soundfonts/fazioli_f308.sf3",
-                    "revision":  "5a8514ffdae09f1b852e41df51a9ebf5",
-                    "release":  "piano-sf3-v1"
-                },
-    "salamander":  {
-                       "path":  "/soundfonts/salamander_c5.sf3",
-                       "revision":  "d7a59de03ad45aa710a79a75f0e96c74",
-                       "release":  "piano-sf3-v1"
-                   },
-    "gm":  {
-               "path":  "/soundfonts/musescore_general.sf3",
-               "revision":  "7b354559c7ef4e859a2bfad8738d477d",
-               "release":  "musescore-general-sf3-v1"
-           }
+  "transcriber": {
+    "path": "/models/muscriptor_small_q4.bin",
+    "revision": "b22e52e17547774ddd557785cda6ed0a",
+    "release": "muscriptor-small-q4-v1"
+  },
+  "transcriberMedium": {
+    "path": "/models/muscriptor_medium_q4.bin",
+    "revision": "23ee68e16f161f68ec13c725fa17520c",
+    "release": "muscriptor-medium-q4-v1"
+  },
+  "transkunBackbone": {
+    "path": "/models/transkun_backbone.onnx",
+    "revision": "1d8b933ee48b191aff24d1c166814a4c",
+    "release": "transkun-v2-fp16wt-v1"
+  },
+  "transkunScorer": {
+    "path": "/models/transkun_scorer.onnx",
+    "revision": "da87cfce9e2ad533200af8eb0ca99779",
+    "release": "transkun-v2-fp16wt-v1"
+  },
+  "transkunAttrs": {
+    "path": "/models/transkun_attrs.onnx",
+    "revision": "96b56140e4d1ff52325f0f2e426f841f",
+    "release": "transkun-v2-fp16wt-v1"
+  },
+  "m2stEncoder": {
+    "path": "/models/m2st_encoder.onnx",
+    "revision": "9a27b29c29665e3300910205120900cc",
+    "release": "m2st-int8-v1"
+  },
+  "m2stStep": {
+    "path": "/models/m2st_step.onnx",
+    "revision": "3a703240b5561a98f537143bf2ffc140",
+    "release": "m2st-int8-v1"
+  },
+  "scoreFollowStream": {
+    "path": "/models/score_follow_stream.onnx",
+    "revision": "8ca7a7fccf2b16712a8636f203615f78",
+    "release": "score-follow-stream-int8-v1"
+  },
+  "scoreIdIndex": {
+    "path": "/models/score_id_index.bin",
+    "revision": "521ecbf59061ae0fbfb145068c7b1476",
+    "release": "score-id-index-v1"
+  },
+  "abbey": {
+    "path": "/soundfonts/abbey_steinway_d_v3.sf3",
+    "revision": "465a8bc6fdefd85c72214b2703dfbdfb",
+    "release": "piano-sf3-v1"
+  },
+  "g275": {
+    "path": "/soundfonts/finalencore_g275.sf3",
+    "revision": "0492ec79b5e9ad42a134d90d8f7ada38",
+    "release": "piano-sf3-v1"
+  },
+  "nice": {
+    "path": "/soundfonts/ny_steinway_b_mellow.sf3",
+    "revision": "a174325b2793ef766841f48feed241db",
+    "release": "piano-sf3-v1"
+  },
+  "chateau": {
+    "path": "/soundfonts/chateau_grand_v22.sf3",
+    "revision": "0d6628cc31cd66d793003d4ab09a0ca5",
+    "release": "piano-sf3-v1"
+  },
+  "fazioli": {
+    "path": "/soundfonts/fazioli_f308.sf3",
+    "revision": "5a8514ffdae09f1b852e41df51a9ebf5",
+    "release": "piano-sf3-v1"
+  },
+  "salamander": {
+    "path": "/soundfonts/salamander_c5.sf3",
+    "revision": "d7a59de03ad45aa710a79a75f0e96c74",
+    "release": "piano-sf3-v1"
+  },
+  "gm": {
+    "path": "/soundfonts/musescore_general.sf3",
+    "revision": "7b354559c7ef4e859a2bfad8738d477d",
+    "release": "musescore-general-sf3-v1"
+  }
 }

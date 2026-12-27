@@ -1,11 +1,5 @@
 import { display, getLocale, t, useLocale } from './i18n';
-import {
-  HOME_PATH,
-  currentUrl,
-  editorHref,
-  navigate,
-  type ReturnPage,
-} from './navigation';
+import { HOME_PATH, currentUrl, editorHref, navigate, type ReturnPage } from './navigation';
 import { readRoute, watchNavigation } from './routeMotion';
 import { RecordHeader } from './components/records/RecordHeader';
 import { LoadingStatus } from './components/ui/loading-status';
@@ -24,26 +18,55 @@ import {
   type PieceSource,
 } from './lib/analytics';
 import { syncRouteSeo, useSeoOverride } from './lib/seo';
-import { albums, followRecordLink, openRecording, pauseForStand, useRecords, watchFavorites } from './store/recordPlayer';
+import {
+  albums,
+  followRecordLink,
+  openRecording,
+  pauseForStand,
+  useRecords,
+  watchFavorites,
+} from './store/recordPlayer';
 import { Button } from './components/ui/button';
 import { Card } from './components/ui/card';
 import { BrowseBack } from './components/repertoire/browseReturn';
 import { composerName, label, useComposers } from './engine/presets';
 import { followEditorLink, useScoreStore, type AlbumPlayback } from './store/useScoreStore';
 import {
-  About, AccountLibrary, AlbumBrowser, Browse, Composers, DiscoverShowcase, IdentifyPanel, Library, Listening, MyPerformances, Picks, Playlists, Repertoire, SiteFooter, Stand, StudioBar,
-  TranscribePanel, Workspace, prepareRoute,
+  About,
+  AccountLibrary,
+  AlbumBrowser,
+  Browse,
+  Composers,
+  DiscoverShowcase,
+  IdentifyPanel,
+  Library,
+  Listening,
+  MyPerformances,
+  Picks,
+  Playlists,
+  Repertoire,
+  SiteFooter,
+  Stand,
+  StudioBar,
+  TranscribePanel,
+  Workspace,
+  prepareRoute,
 } from './routes';
 
 export function App() {
   const language = useLocale();
-  const record = useRecords(s => s.index);
-  const selectedPreset = useScoreStore(s => s.selectedPreset);
-  const selectedPresetId = useScoreStore(s => s.selectedPresetId);
+  const record = useRecords((s) => s.index);
+  const selectedPreset = useScoreStore((s) => s.selectedPreset);
+  const selectedPresetId = useScoreStore((s) => s.selectedPresetId);
   const editorScore = selectedPreset?.id === selectedPresetId ? selectedPreset : null;
-  const editorTitle = editorScore ? (label(editorScore, 'displayName') || editorScore.title || label(editorScore, 'name')) : '';
-  const editorArtist = editorScore ? (label(editorScore, 'credit') || composerName(editorScore.composer)) : '';
-  const [{url, pathname, page, workId, albumId, playlistId, composerId, shareId}, setRoute] = useState(readRoute);
+  const editorTitle = editorScore
+    ? label(editorScore, 'displayName') || editorScore.title || label(editorScore, 'name')
+    : '';
+  const editorArtist = editorScore
+    ? label(editorScore, 'credit') || composerName(editorScore.composer)
+    : '';
+  const [{ url, pathname, page, workId, albumId, playlistId, composerId, shareId }, setRoute] =
+    useState(readRoute);
   useEffect(watchFavorites, []);
   useEffect(followRecordLink, []);
   useEffect(() => {
@@ -51,7 +74,10 @@ export function App() {
     trackPageview(location.pathname);
     const initial = readRoute();
     if (initial.stand) {
-      trackStandOpened({ entry: 'direct_url', isPublic: initial.stand.mode !== 'score' || Boolean(initial.stand.id) });
+      trackStandOpened({
+        entry: 'direct_url',
+        isPublic: initial.stand.mode !== 'score' || Boolean(initial.stand.id),
+      });
     }
   }, []);
   useEffect(() => {
@@ -101,7 +127,14 @@ export function App() {
   const [composerQuery, setComposerQuery] = useState('');
   const scores = pathname === '/browse/scores';
   const composers = useComposers(scores || (page === 'composers' && !composerId));
-  const canSearch = page === 'browse' || page === 'library' || page === 'records' || page === 'works' || page === 'albums' || page === 'playlists' || page === 'composers';
+  const canSearch =
+    page === 'browse' ||
+    page === 'library' ||
+    page === 'records' ||
+    page === 'works' ||
+    page === 'albums' ||
+    page === 'playlists' ||
+    page === 'composers';
   const [returnTo, setReturnTo] = useState<ReturnPage>('library');
   const [returnHref, setReturnHref] = useState(HOME_PATH);
   useEffect(() => {
@@ -126,8 +159,8 @@ export function App() {
     let stop: (() => void) | undefined;
     const timer = window.setTimeout(() => {
       void import('./engine/assetPacks')
-        .then(({ warmPerformanceAssets }) => disposed ? undefined : warmPerformanceAssets())
-        .then(cancel => {
+        .then(({ warmPerformanceAssets }) => (disposed ? undefined : warmPerformanceAssets()))
+        .then((cancel) => {
           if (disposed) cancel?.();
           else stop = cancel;
         })
@@ -143,64 +176,93 @@ export function App() {
   const pipelineBusy = useScoreStore((s) => s.pipelineBusy);
   const { selectPreset, importFile } = useScoreStore.getState();
   const fileError = useScoreStore((s) => s.error);
-  useEffect(() => watchNavigation((route, from) => {
-    setStand(route.stand);
-    if (route.stand) {
-      if (!from.stand) {
-        beneath.current = { url: from.url, focus: document.activeElement };
-        trackStandOpened({ entry: 'player', isPublic: route.stand.mode !== 'score' || Boolean(route.stand.id) });
-      }
-      trackPageview(route.pathname);
-      cancelStart();
-      pauseForStand();
-      useScoreStore.setState({ playOnReady: false });
-      return;
-    }
-    if (from.stand) {
-      const original = beneath.current;
-      beneath.current = undefined;
-      if (original?.url === route.url) {
-        const focus = original.focus;
-        if (focus instanceof HTMLElement) requestAnimationFrame(() => focus.focus({ preventScroll: true }));
-        return;
-      }
-      window.scrollTo(0, 0);
-    }
-    const next = route.page;
-    if (from.page === 'editor' && next !== 'editor') cancelStart();
-    if (next === 'listen') followRecordLink();
-    if (next === 'editor') followEditorLink(route.editorId, route.search);
-    // Legacy archive links keep their own list query and matched movement.
-    if (from.page !== next || (next !== 'works' && next !== 'albums' && next !== 'playlists'))
-      changeQuery(history.state?.catalogSearch ?? '');
-    setRoute(route);
-    trackPageview(route.pathname);
-    if (next !== 'editor') useScoreStore.setState({playOnReady: false, albumPlayback: undefined});
-    if (next === 'transcribe' || next === 'studio' || next === 'editor') useRecords.getState().pause();
-    if (next === 'listen' || next === 'transcribe' || next === 'editor' || route.shareId)
-      useRecords.getState().leaveStudio();
-  }, prepareRoute), []);
+  useEffect(
+    () =>
+      watchNavigation((route, from) => {
+        setStand(route.stand);
+        if (route.stand) {
+          if (!from.stand) {
+            beneath.current = { url: from.url, focus: document.activeElement };
+            trackStandOpened({
+              entry: 'player',
+              isPublic: route.stand.mode !== 'score' || Boolean(route.stand.id),
+            });
+          }
+          trackPageview(route.pathname);
+          cancelStart();
+          pauseForStand();
+          useScoreStore.setState({ playOnReady: false });
+          return;
+        }
+        if (from.stand) {
+          const original = beneath.current;
+          beneath.current = undefined;
+          if (original?.url === route.url) {
+            const focus = original.focus;
+            if (focus instanceof HTMLElement)
+              requestAnimationFrame(() => focus.focus({ preventScroll: true }));
+            return;
+          }
+          window.scrollTo(0, 0);
+        }
+        const next = route.page;
+        if (from.page === 'editor' && next !== 'editor') cancelStart();
+        if (next === 'listen') followRecordLink();
+        if (next === 'editor') followEditorLink(route.editorId, route.search);
+        // Legacy archive links keep their own list query and matched movement.
+        if (from.page !== next || (next !== 'works' && next !== 'albums' && next !== 'playlists'))
+          changeQuery(history.state?.catalogSearch ?? '');
+        setRoute(route);
+        trackPageview(route.pathname);
+        if (next !== 'editor')
+          useScoreStore.setState({ playOnReady: false, albumPlayback: undefined });
+        if (next === 'transcribe' || next === 'studio' || next === 'editor')
+          useRecords.getState().pause();
+        if (next === 'listen' || next === 'transcribe' || next === 'editor' || route.shareId)
+          useRecords.getState().leaveStudio();
+      }, prepareRoute),
+    [],
+  );
 
-  const showFooter = page === 'picks' || canSearch || page === 'profile' || page === 'about' || page === 'notFound';
+  const showFooter =
+    page === 'picks' || canSearch || page === 'profile' || page === 'about' || page === 'notFound';
   const showBar = showFooter || page === 'listen';
-  const compactFooter = canSearch && (Boolean(search) || (page !== 'library' && page !== 'records'));
-  function openScore(id: string, play = false, playback?: AlbumPlayback, startAtScoreTime?: number) {
+  const compactFooter =
+    canSearch && (Boolean(search) || (page !== 'library' && page !== 'records'));
+  function openScore(
+    id: string,
+    play = false,
+    playback?: AlbumPlayback,
+    startAtScoreTime?: number,
+  ) {
     const pieceSource: PieceSource =
-      page === 'library' ? 'discover'
-        : page === 'browse' ? (search ? 'search' : 'browse')
-        : page === 'albums' ? 'album'
-        : page === 'playlists' ? 'playlist'
-        : page === 'works' ? 'work'
-        : page === 'composers' ? 'composer'
-        : 'direct_url';
+      page === 'library'
+        ? 'discover'
+        : page === 'browse'
+          ? search
+            ? 'search'
+            : 'browse'
+          : page === 'albums'
+            ? 'album'
+            : page === 'playlists'
+              ? 'playlist'
+              : page === 'works'
+                ? 'work'
+                : page === 'composers'
+                  ? 'composer'
+                  : 'direct_url';
     // Only a complete, matching edition can use its own MP3 and score clock.
     // A queued album or a request to edit keeps the original transport.
     if (play && !playback && startAtScoreTime === undefined) {
-      const index = albums.findIndex(album => album.score === id);
+      const index = albums.findIndex((album) => album.score === id);
       if (index >= 0) {
         trackPieceOpened({ source: pieceSource, isPublic: true, scoreId: id, format: 'mp3' });
         const from = currentUrl();
-        openRecording(index, undefined, page === 'browse' || page === 'library' ? { listeningOrigin: from } : undefined);
+        openRecording(
+          index,
+          undefined,
+          page === 'browse' || page === 'library' ? { listeningOrigin: from } : undefined,
+        );
         return;
       }
     }
@@ -226,7 +288,9 @@ export function App() {
     navigate(editorHref(id), { replace: true });
   }
   const shell = (
-    <div inert={!!stand} aria-hidden={!!stand || undefined}
+    <div
+      inert={!!stand}
+      aria-hidden={!!stand || undefined}
       className={
         'shell page-' +
         page +
@@ -247,7 +311,7 @@ export function App() {
           setQuery('');
           setComposerQuery('');
         }}
-        setQuery={value => {
+        setQuery={(value) => {
           if (page === 'composers') {
             setComposerQuery(value);
             if (!value) setQuery('');
@@ -289,22 +353,45 @@ export function App() {
         {page !== 'editor' && fileError && <p role="alert">{display(fileError)}</p>}
         {page === 'composers' && (
           <Suspense fallback={<LoadingStatus>{t('正在打开曲库…')}</LoadingStatus>}>
-            <Composers id={composerId} catalogue={composers} search={composerQuery.trim()} preview={false} openScore={openScore} />
+            <Composers
+              id={composerId}
+              catalogue={composers}
+              search={composerQuery.trim()}
+              preview={false}
+              openScore={openScore}
+            />
           </Suspense>
         )}
         {page === 'works' && (
           <Suspense fallback={<LoadingStatus>{t('正在打开曲库…')}</LoadingStatus>}>
-            <Repertoire search={search} preview={false} id={workId} changeSearch={setQuery} openScore={openScore} />
+            <Repertoire
+              search={search}
+              preview={false}
+              id={workId}
+              changeSearch={setQuery}
+              openScore={openScore}
+            />
           </Suspense>
         )}
         {page === 'albums' && (
           <Suspense fallback={<LoadingStatus>{t('正在打开曲库…')}</LoadingStatus>}>
-            <AlbumBrowser search={search} id={albumId} preview={false} changeSearch={setQuery} openScore={openScore} />
+            <AlbumBrowser
+              search={search}
+              id={albumId}
+              preview={false}
+              changeSearch={setQuery}
+              openScore={openScore}
+            />
           </Suspense>
         )}
         {page === 'playlists' && (
           <Suspense fallback={<LoadingStatus>{t('正在打开播放列表…')}</LoadingStatus>}>
-            <Playlists id={playlistId} search={search} clearSearch={() => setQuery('')} openScore={openScore} />
+            <Playlists
+              id={playlistId}
+              search={search}
+              clearSearch={() => setQuery('')}
+              openScore={openScore}
+            />
           </Suspense>
         )}
         {((page === 'browse' && !scores) || (page === 'library' && search)) && (
@@ -326,18 +413,27 @@ export function App() {
         )}
         {scores && (
           <>
-            <BrowseBack/>
+            <BrowseBack />
             <div className="shelf-heading catalog-title">
               <h1>{t('筛选曲谱')}</h1>
-              <Button variant="ghost" disabled={pipelineBusy} onClick={importScore}
-                aria-label={t('导入乐谱 (.ly / .mid / MusicXML)')}>
+              <Button
+                variant="ghost"
+                disabled={pipelineBusy}
+                onClick={importScore}
+                aria-label={t('导入乐谱 (.ly / .mid / MusicXML)')}
+              >
                 <Plus />
                 <span className="import-long">{t('导入乐谱 (.ly / .mid / MusicXML)')}</span>
                 <span className="import-short">{t('导入')}</span>
               </Button>
             </div>
             <Suspense fallback={<LoadingStatus>{t('正在打开曲库…')}</LoadingStatus>}>
-              <Library search={search} clearSearch={() => setQuery('')} openScore={openScore} composers={composers} />
+              <Library
+                search={search}
+                clearSearch={() => setQuery('')}
+                openScore={openScore}
+                composers={composers}
+              />
             </Suspense>
           </>
         )}
@@ -358,7 +454,15 @@ export function App() {
         )}
         {page === 'records' && (
           <>
-            <Collection cloud={online&&publishableKey?<Suspense fallback={<LoadingStatus>{t('正在打开曲库…')}</LoadingStatus>}><AccountLibrary publishableKey={publishableKey} search={search} embedded/></Suspense>:null}>
+            <Collection
+              cloud={
+                online && publishableKey ? (
+                  <Suspense fallback={<LoadingStatus>{t('正在打开曲库…')}</LoadingStatus>}>
+                    <AccountLibrary publishableKey={publishableKey} search={search} embedded />
+                  </Suspense>
+                ) : null
+              }
+            >
               <Suspense fallback={null}>
                 <MyPerformances search={search} openScore={openScore} />
               </Suspense>
@@ -389,8 +493,12 @@ export function App() {
               <h1>{t('个人中心')}</h1>
               <p>{t('联网后即可打开个人曲库。')}</p>
               <div className="studio-empty-actions">
-                <Button asChild><a href="/records">{t('我的音乐')}</a></Button>
-                <Button asChild variant="outline"><a href="/">{t('发现')}</a></Button>
+                <Button asChild>
+                  <a href="/records">{t('我的音乐')}</a>
+                </Button>
+                <Button asChild variant="outline">
+                  <a href="/">{t('发现')}</a>
+                </Button>
               </div>
             </div>
           ) : publishableKey ? (
@@ -402,8 +510,12 @@ export function App() {
               <h1>{t('账户服务尚未启用')}</h1>
               <p>{t('本机移调、记住调性和导出乐谱都无需登录。')}</p>
               <div className="studio-empty-actions">
-                <Button asChild><a href="/records">{t('我的音乐')}</a></Button>
-                <Button asChild variant="outline"><a href="/browse">{t('浏览曲库')}</a></Button>
+                <Button asChild>
+                  <a href="/records">{t('我的音乐')}</a>
+                </Button>
+                <Button asChild variant="outline">
+                  <a href="/browse">{t('浏览曲库')}</a>
+                </Button>
               </div>
             </div>
           ) : (
@@ -414,8 +526,12 @@ export function App() {
             <h1>{t('找不到此页面')}</h1>
             <p>{t('链接可能已失效，或此页面不存在。')}</p>
             <div className="studio-empty-actions">
-              <Button asChild><a href="/">{t('返回发现')}</a></Button>
-              <Button asChild variant="outline"><a href="/browse">{t('浏览曲库')}</a></Button>
+              <Button asChild>
+                <a href="/">{t('返回发现')}</a>
+              </Button>
+              <Button asChild variant="outline">
+                <a href="/browse">{t('浏览曲库')}</a>
+              </Button>
             </div>
           </Card>
         )}
@@ -430,7 +546,15 @@ export function App() {
         )}
       </main>
       {showFooter && (
-        <Suspense fallback={<footer className="site-footer site-footer-placeholder" data-compact={compactFooter} aria-hidden="true" />}>
+        <Suspense
+          fallback={
+            <footer
+              className="site-footer site-footer-placeholder"
+              data-compact={compactFooter}
+              aria-hidden="true"
+            />
+          }
+        >
           <SiteFooter compact={compactFooter} about={page === 'about'} />
         </Suspense>
       )}
@@ -444,13 +568,29 @@ export function App() {
         ))}
     </div>
   );
-  return <>
-    {shell}
-    {stand && <div className="stand-layer">
-      <Suspense fallback={<main id="stand-main" tabIndex={-1} className="stand-status"><h1>{t('谱架')}</h1><LoadingStatus>{t('正在打开谱架…')}</LoadingStatus></main>}>
-        <Stand key={stand.mode + '/' + stand.id} request={stand} direct={page === 'stand'}
-          close={closeStand} listenFrom={listenFrom} />
-      </Suspense>
-    </div>}
-  </>;
+  return (
+    <>
+      {shell}
+      {stand && (
+        <div className="stand-layer">
+          <Suspense
+            fallback={
+              <main id="stand-main" tabIndex={-1} className="stand-status">
+                <h1>{t('谱架')}</h1>
+                <LoadingStatus>{t('正在打开谱架…')}</LoadingStatus>
+              </main>
+            }
+          >
+            <Stand
+              key={stand.mode + '/' + stand.id}
+              request={stand}
+              direct={page === 'stand'}
+              close={closeStand}
+              listenFrom={listenFrom}
+            />
+          </Suspense>
+        </div>
+      )}
+    </>
+  );
 }

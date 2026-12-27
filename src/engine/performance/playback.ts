@@ -42,9 +42,7 @@ export function registerDamperTau(midi: number): number {
  */
 export function extractPedalDepthEvents(pedals?: readonly Pedal[]): PedalDepthEvent[] {
   if (!pedals?.length) return [];
-  const cc64 = pedals
-    .filter((cc) => cc.number === 64)
-    .sort((a, b) => a.time - b.time);
+  const cc64 = pedals.filter((cc) => cc.number === 64).sort((a, b) => a.time - b.time);
   if (!cc64.length) return [];
   const out: PedalDepthEvent[] = [];
   for (const cc of cc64) {
@@ -62,7 +60,8 @@ export function extractPedalDepthEvents(pedals?: readonly Pedal[]): PedalDepthEv
   return out;
 }
 
-export const releaseChannel = (n: SimpleNote) => Math.round((n.pedalRelease ?? 0) * (releaseCC.length - 1));
+export const releaseChannel = (n: SimpleNote) =>
+  Math.round((n.pedalRelease ?? 0) * (releaseCC.length - 1));
 
 export function pianoChannel(n: SimpleNote, resume = false): number {
   if (!resume && n.softRepeat) {
@@ -73,7 +72,11 @@ export function pianoChannel(n: SimpleNote, resume = false): number {
 
 // The synthesizer plays note events. Extend key releases with register-calibrated
 // continuous half-pedaling and physical re-pedaling (catch-pedaling) until damped or re-struck.
-export function withSustain(notes: SimpleNote[], pedals: Pedal[], continuous = false): SimpleNote[] {
+export function withSustain(
+  notes: SimpleNote[],
+  pedals: Pedal[],
+  continuous = false,
+): SimpleNote[] {
   const changes = pedals.filter((cc) => cc.number === 64).sort((a, b) => a.time - b.time);
   const softChanges = pedals.filter((cc) => cc.number === 67).sort((a, b) => a.time - b.time);
   const byPitch = new Map<number, number[]>();
@@ -84,7 +87,9 @@ export function withSustain(notes: SimpleNote[], pedals: Pedal[], continuous = f
   for (const strikes of byPitch.values()) strikes.sort((a, b) => a - b);
   const tail = notes.reduce((last, n) => Math.max(last, n.s + n.d), 0);
   const threshold = continuous ? 4 : 64;
-  const releases = changes.filter((cc, i) => cc.value < threshold && i > 0 && changes[i - 1].value >= threshold);
+  const releases = changes.filter(
+    (cc, i) => cc.value < threshold && i > 0 && changes[i - 1].value >= threshold,
+  );
 
   function after<T>(events: T[], time: number, getTime: (v: T) => number) {
     let lo = 0,
@@ -158,7 +163,11 @@ export function withSustain(notes: SimpleNote[], pedals: Pedal[], continuous = f
       const up = releases[after(releases, changes[segIdx].time, (cc) => cc.time)]?.time ?? tail;
       const limit = Math.min(next, up);
       if (limit <= off + 0.005) return baseNote;
-      return { ...baseNote, keyDuration: baseNote.keyDuration ?? n.d, d: Math.max(n.d, limit - n.s) };
+      return {
+        ...baseNote,
+        keyDuration: baseNote.keyDuration ?? n.d,
+        d: Math.max(n.d, limit - n.s),
+      };
     }
 
     // Continuous register-aware half-pedaling & rapid flutter/re-pedaling physics:
@@ -166,10 +175,10 @@ export function withSustain(notes: SimpleNote[], pedals: Pedal[], continuous = f
     // (~60-110 ms) and light half-pedal pressure (~1.38x inertia), while thin treble strings damp
     // crisply (~0.78x inertia, ~27-45 ms damper stop) so upper harmonies clear cleanly!
     const regNorm = Math.max(0, Math.min(1, (n.p - 40) / 48));
-    const regInertia = 1.38 - 0.60 * regNorm;
+    const regInertia = 1.38 - 0.6 * regNorm;
     const pedalHorizon = Math.max(tail, changes[changes.length - 1].time);
     const limit = Math.min(next, pedalHorizon);
-    const E_CATCH_MIN = 0.30;
+    const E_CATCH_MIN = 0.3;
     let endTime = limit;
     let releaseSoftness = 0;
 
@@ -208,7 +217,10 @@ export function withSustain(notes: SimpleNote[], pedals: Pedal[], continuous = f
       if (remaining * hold < dt) {
         const release = from + remaining * hold;
         endTime = release;
-        releaseSoftness = Math.min(1, Math.max(0.08, Math.min(depth, (limit - release) / (0.6 * regInertia))));
+        releaseSoftness = Math.min(
+          1,
+          Math.max(0.08, Math.min(depth, (limit - release) / (0.6 * regInertia))),
+        );
         break;
       }
       remaining -= dt / hold;

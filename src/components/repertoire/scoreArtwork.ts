@@ -12,8 +12,17 @@ function localizedZh(text: string, localeOrFlag: Locale | boolean): string {
   return typeof localeOrFlag === 'string' ? localizeCatalogText(text, localeOrFlag) : text;
 }
 
-export function albumArt(album: Pick<Album, 'id' | 'art' | 'composer' | 'en' | 'name'>, scoreId?: string) {
-  return { scoreId, albumId: album.id, art: album.art, title: album.composer, subtitle: album.en || album.name };
+export function albumArt(
+  album: Pick<Album, 'id' | 'art' | 'composer' | 'en' | 'name'>,
+  scoreId?: string,
+) {
+  return {
+    scoreId,
+    albumId: album.id,
+    art: album.art,
+    title: album.composer,
+    subtitle: album.en || album.name,
+  };
 }
 
 export function scoreTitle(score: Edition, locale: Locale | boolean) {
@@ -21,8 +30,10 @@ export function scoreTitle(score: Edition, locale: Locale | boolean) {
 }
 
 export function trackTitle(track: Track, locale: Locale | boolean) {
-  if (isZh(locale) && track.scores[0]?.[0] === 'mutopia_509') return localizedZh('E 小调第 19 夜曲', locale);
-  if (isZh(locale) && track.scores[0]?.[0] === 'schumann_traumerei') return localizedZh('梦幻曲', locale);
+  if (isZh(locale) && track.scores[0]?.[0] === 'mutopia_509')
+    return localizedZh('E 小调第 19 夜曲', locale);
+  if (isZh(locale) && track.scores[0]?.[0] === 'schumann_traumerei')
+    return localizedZh('梦幻曲', locale);
   if (track.name) return isZh(locale) ? localizedZh(track.name, locale) : track.en || track.name;
   return scoreTitle(track.scores[0], locale);
 }
@@ -54,7 +65,9 @@ export function useLazyAlbumIndex(enabled = true) {
 
 export function useScoreArtwork(pieceId?: string) {
   const { index } = useLazyAlbumIndex(!!pieceId && pieceId !== 'jingle_bells_romantic');
-  const queue = useScoreStore((s) => (s.selectedPresetId === pieceId ? s.albumPlayback?.albumId : undefined));
+  const queue = useScoreStore((s) =>
+    s.selectedPresetId === pieceId ? s.albumPlayback?.albumId : undefined,
+  );
   if (pieceId === 'jingle_bells_romantic' && !queue) {
     return {
       scoreId: 'jingle_bells_romantic',

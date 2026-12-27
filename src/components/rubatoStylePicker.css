@@ -51,7 +51,7 @@
     grid-template-columns: repeat(6, minmax(0, 1fr));
   }
 }
-.music-desk .rubato-picker--sidebar .rubato-pills [data-slot='button'] {
+.music-desk .rubato-picker--sidebar .rubato-pills [data-slot="button"] {
   min-height: 34px;
   padding: 5px 6px;
   font-size: 12.5px;
@@ -74,22 +74,22 @@
   color: var(--ink-2);
 }
 @media (hover: hover) and (pointer: fine) {
-  .rubato-picker--sidebar .rubato-more-trigger:not([data-active='true']):hover {
+  .rubato-picker--sidebar .rubato-more-trigger:not([data-active="true"]):hover {
     color: var(--ink);
     background: var(--input, var(--line));
   }
 }
-.rubato-picker--sidebar .rubato-more-trigger[data-state='open']:not([data-active='true']) {
+.rubato-picker--sidebar .rubato-more-trigger[data-state="open"]:not([data-active="true"]) {
   border-color: var(--line-2);
   background: var(--card-bg);
   color: var(--ink);
 }
-.rubato-picker--sidebar .rubato-more-trigger[data-active='true'] {
+.rubato-picker--sidebar .rubato-more-trigger[data-active="true"] {
   background: var(--ink);
   border-color: var(--ink);
   color: var(--primary-foreground);
 }
-.rubato-picker--sidebar .rubato-more-trigger[data-active='true'] svg {
+.rubato-picker--sidebar .rubato-more-trigger[data-active="true"] svg {
   color: inherit;
   opacity: 0.85;
 }
@@ -106,7 +106,10 @@
   gap: 6px;
   padding: 10px 12px;
 }
-.music-desk .rubato-picker--sidebar:not(:where(:lang(zh), :lang(ja), :lang(ko))) .rubato-pills [data-slot='button'],
+.music-desk
+  .rubato-picker--sidebar:not(:where(:lang(zh), :lang(ja), :lang(ko)))
+  .rubato-pills
+  [data-slot="button"],
 .rubato-picker--sidebar:not(:where(:lang(zh), :lang(ja), :lang(ko))) .rubato-more-trigger {
   min-height: 30px;
   padding: 4px 8px;
@@ -161,7 +164,7 @@
   gap: 8px;
   min-width: 0;
 }
-.rubato-pills [data-slot='button'] {
+.rubato-pills [data-slot="button"] {
   max-width: 100%;
   height: auto;
   min-height: 34px;
@@ -176,7 +179,7 @@
 .rubato-more-trigger {
   max-width: 100%;
 }
-.rubato-more-trigger[data-active='true'] {
+.rubato-more-trigger[data-active="true"] {
   border-color: var(--red);
   color: var(--red);
 }
@@ -240,14 +243,14 @@
   .rubato-pills {
     gap: 6px;
   }
-  .rubato-pills [data-slot='button'] {
+  .rubato-pills [data-slot="button"] {
     font-size: 12.5px;
     padding: 6px 10px;
   }
 }
 @media (pointer: coarse) {
-  .rubato-pills [data-slot='button'],
-  .music-desk .rubato-picker--sidebar .rubato-pills [data-slot='button'],
+  .rubato-pills [data-slot="button"],
+  .music-desk .rubato-picker--sidebar .rubato-pills [data-slot="button"],
   .rubato-picker--sidebar .rubato-more-trigger {
     min-height: 40px;
   }

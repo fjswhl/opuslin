@@ -30,7 +30,11 @@ import {
 } from '../../src/engine/performance/expression';
 import { lilyExpression } from '../../src/engine/performance/lilyExpression';
 import { applyWrittenPedals } from '../../src/engine/performance/pedaling';
-import { NeuralOrnamentEngineV6, realizeOrnamentNeuralV6, type OrnamentNetV6Json } from '../../src/engine/performance/ornamentNetV6';
+import {
+  NeuralOrnamentEngineV6,
+  realizeOrnamentNeuralV6,
+  type OrnamentNetV6Json,
+} from '../../src/engine/performance/ornamentNetV6';
 import type { Run, Tensor } from '../../src/engine/performance/runtime';
 import type { InputNote, ModelScore, ScoreMark } from '../../src/engine/performance/types';
 
@@ -136,8 +140,10 @@ describe('OpuslinRubato v9 4-voice polyphony, form graph & ornament context', ()
     const ext = extractOpuslinV9Features(score);
     expect(ext.features.length).toBe(score.notes.length * OPUSLIN_V9_FEATURE_DIM);
     expect(ext.barFeatures.length).toBe(ext.nBars * OPUSLIN_V9_BAR_FEATURE_DIM);
-    for (let i = 0; i < ext.features.length; i++) expect(Number.isFinite(ext.features[i])).toBe(true);
-    for (let i = 0; i < ext.barFeatures.length; i++) expect(Number.isFinite(ext.barFeatures[i])).toBe(true);
+    for (let i = 0; i < ext.features.length; i++)
+      expect(Number.isFinite(ext.features[i])).toBe(true);
+    for (let i = 0; i < ext.barFeatures.length; i++)
+      expect(Number.isFinite(ext.barFeatures[i])).toBe(true);
 
     // Every note must belong to exactly one of the 4 tracked voices (S/A/T/B)
     const streamCounts = [0, 0, 0, 0];
@@ -198,7 +204,17 @@ describe('OpuslinRubato v9 4-voice polyphony, form graph & ornament context', ()
       macroPlan[m * 10 + 7] = 0.5;
     }
     const { performance } = decodeOpuslinV9Performance(
-      score, pred12, ext.spans, ext.features, 0.0, ext.barFeatures, ext.nBars, 3, undefined, ext.noteBarIdx, macroPlan,
+      score,
+      pred12,
+      ext.spans,
+      ext.features,
+      0.0,
+      ext.barFeatures,
+      ext.nBars,
+      3,
+      undefined,
+      ext.noteBarIdx,
+      macroPlan,
     );
     // Verify Tenor (LH) actually received positive delay relative to Bass/Soprano!
     const [s0, e0] = ext.spans[0];
@@ -258,7 +274,17 @@ describe('OpuslinRubato v9 4-voice polyphony, form graph & ornament context', ()
     expect(pred.turnLinger).toBeCloseTo(0.5, 5);
     const out = realizeOrnamentNeuralV6(
       { p: 76, s: 1.0, d: 0.8, v: 72 },
-      { index: 0, kind: 'trill', pitch: 76, upper: 77, lower: 74, writtenDuration: 0.8, writtenGap: 0.8, quarterSeconds: 0.4, period: 'romantic' },
+      {
+        index: 0,
+        kind: 'trill',
+        pitch: 76,
+        upper: 77,
+        lower: 74,
+        writtenDuration: 0.8,
+        writtenGap: 0.8,
+        quarterSeconds: 0.4,
+        period: 'romantic',
+      },
       undefined,
       { p: 77, s: 1.8, d: 0.5, v: 74 },
       eng,
@@ -271,14 +297,25 @@ describe('OpuslinRubato v9 4-voice polyphony, form graph & ornament context', ()
   });
 
   it('matches Python features_v9.py & model_v9.py graph edges bit-for-bit', () => {
-    const refPath = 'C:/Users/Administrator/.gemini/antigravity/brain/3e21f0d4-4200-4ef0-afbb-61ac59ad14a1/scratch/eval_v9/py_v9_feature_parity.json';
+    const refPath =
+      'C:/Users/Administrator/.gemini/antigravity/brain/3e21f0d4-4200-4ef0-afbb-61ac59ad14a1/scratch/eval_v9/py_v9_feature_parity.json';
     if (!existsSync(refPath)) return;
     const ref = JSON.parse(readFileSync(refPath, 'utf-8')) as {
-      n: number; nBars: number; f128: number[]; bf80: number[];
-      quarter: number[]; gid: number[]; bidx: number[]; wpid: number[];
-      f144_extra: number[]; bf96_extra: number[];
-      bfo: number[]; bsec: number[];
-      bge_e0_sum: number; bge_e1_sum: number; nge_sums: number[];
+      n: number;
+      nBars: number;
+      f128: number[];
+      bf80: number[];
+      quarter: number[];
+      gid: number[];
+      bidx: number[];
+      wpid: number[];
+      f144_extra: number[];
+      bf96_extra: number[];
+      bfo: number[];
+      bsec: number[];
+      bge_e0_sum: number;
+      bge_e1_sum: number;
+      nge_sums: number[];
     };
     const { n, nBars } = ref;
     const f128 = Float32Array.from(ref.f128);
@@ -303,7 +340,16 @@ describe('OpuslinRubato v9 4-voice polyphony, form graph & ornament context', ()
     }
 
     const pv = trackPolyphonicVoicesV9(pitch, quarter, durQ, spans, f128);
-    const form = computeWholePieceFormV9(bf80, nBars, bidx, pitch, durQ, f128, pv.streamId, pv.cantabile);
+    const form = computeWholePieceFormV9(
+      bf80,
+      nBars,
+      bidx,
+      pitch,
+      durQ,
+      f128,
+      pv.streamId,
+      pv.cantabile,
+    );
 
     // Compare barFirstOcc & barSectionId EXACTLY
     expect(Array.from(form.barFirstOcc)).toEqual(ref.bfo);
@@ -344,14 +390,18 @@ describe('OpuslinRubato v9 4-voice polyphony, form graph & ornament context', ()
     let maxNfDiff = 0;
     for (let i = 0; i < n; i++) {
       for (let c = 0; c < 16; c++) {
-        maxNfDiff = Math.max(maxNfDiff, Math.abs(f144[i * 144 + 128 + c] - ref.f144_extra[i * 16 + c]));
+        maxNfDiff = Math.max(
+          maxNfDiff,
+          Math.abs(f144[i * 144 + 128 + c] - ref.f144_extra[i * 16 + c]),
+        );
       }
     }
     expect(maxNfDiff).toBeLessThan(1e-4);
 
     // Compare 2-edge Bar Form Graph & 8-edge Musical Graph sums EXACTLY!
     const bge = buildBarFormEdgesV9(form.barFirstOcc, form.barSectionId, nBars);
-    let e0 = 0, e1 = 0;
+    let e0 = 0,
+      e1 = 0;
     for (let k = 0; k < nBars * nBars; k++) {
       e0 += bge[k];
       e1 += bge[nBars * nBars + k];
@@ -510,17 +560,37 @@ describe('OpuslinRubato v9 4-voice polyphony, form graph & ornament context', ()
     const tr = midi.addTrack();
     // Bar 75 C4 tied through bar 76 beat 1.25 (4.25q), then 16th notes G4, C5, D5, then bar 77 C6
     tr.addNote({ midi: 60, ticks: 0, durationTicks: Math.round(4.25 * ppq), velocity: 0.7 });
-    tr.addNote({ midi: 67, ticks: Math.round(4.25 * ppq), durationTicks: Math.round(0.25 * ppq), velocity: 0.7 });
-    tr.addNote({ midi: 72, ticks: Math.round(4.5 * ppq), durationTicks: Math.round(0.25 * ppq), velocity: 0.7 });
-    tr.addNote({ midi: 74, ticks: Math.round(4.75 * ppq), durationTicks: Math.round(0.25 * ppq), velocity: 0.7 });
-    tr.addNote({ midi: 84, ticks: Math.round(5.0 * ppq), durationTicks: Math.round(1.0 * ppq), velocity: 0.7 });
+    tr.addNote({
+      midi: 67,
+      ticks: Math.round(4.25 * ppq),
+      durationTicks: Math.round(0.25 * ppq),
+      velocity: 0.7,
+    });
+    tr.addNote({
+      midi: 72,
+      ticks: Math.round(4.5 * ppq),
+      durationTicks: Math.round(0.25 * ppq),
+      velocity: 0.7,
+    });
+    tr.addNote({
+      midi: 74,
+      ticks: Math.round(4.75 * ppq),
+      durationTicks: Math.round(0.25 * ppq),
+      velocity: 0.7,
+    });
+    tr.addNote({
+      midi: 84,
+      ticks: Math.round(5.0 * ppq),
+      durationTicks: Math.round(1.0 * ppq),
+      velocity: 0.7,
+    });
     const exprText = [
-      '0\t1\t1\tn\t60\tS',      // bar 75 C4 ends prior slur, tied into bar 76
-      '1\t1\t1\tn\t60\ts',      // bar 76 beat 1 tied continuation C4 starts NEW slur `(`!
-      '1.0625\t1\t1\tn\t67\t',  // G4
-      '1.125\t1\t1\tn\t72\t',   // C5
-      '1.1875\t1\t1\tn\t74\t',  // D5
-      '1.25\t1\t1\tn\t84\tS',   // bar 77 C6 ends slur `)`
+      '0\t1\t1\tn\t60\tS', // bar 75 C4 ends prior slur, tied into bar 76
+      '1\t1\t1\tn\t60\ts', // bar 76 beat 1 tied continuation C4 starts NEW slur `(`!
+      '1.0625\t1\t1\tn\t67\t', // G4
+      '1.125\t1\t1\tn\t72\t', // C5
+      '1.1875\t1\t1\tn\t74\t', // D5
+      '1.25\t1\t1\tn\t84\tS', // bar 77 C6 ends slur `)`
     ].join('\n');
     const marks = lilyExpression(midi, '\\tempo 4 = 60', exprText);
     const mNotes = tr.notes.map((nt) => marks.get(nt)!);
@@ -551,7 +621,13 @@ describe('OpuslinRubato v9 4-voice polyphony, form graph & ornament context', ()
         tempoStart: 0,
         dynamic: 0,
         dynamicStart: 0,
-        slurBeam: isRun ? (i === 0 ? [1, 0, 0, 0, 0, 0] : i === 7 ? [0, 0, 1, 0, 0, 0] : [0, 1, 0, 0, 0, 0]) : [],
+        slurBeam: isRun
+          ? i === 0
+            ? [1, 0, 0, 0, 0, 0]
+            : i === 7
+              ? [0, 0, 1, 0, 0, 0]
+              : [0, 1, 0, 0, 0, 0]
+          : [],
         notation: i === 5 ? [0, 0, 0, 1, 0, 0, 0, 0, 0] : [], // note 5 has explicit staccato under slur
         fermataRest: i === 9 ? true : undefined,
         followingRest: i >= 8 ? 1.0 : undefined,
@@ -574,10 +650,10 @@ describe('OpuslinRubato v9 4-voice polyphony, form graph & ornament context', ()
     const raw = Object.assign(perf, { _pred12: pred12, _writtenDurArr: writtenDurArr });
     finalizeOpuslinV9Pedals(runScore, raw, applyWrittenPedals);
     // Slurred non-staccato 16ths (e.g. idx 2, 3, 4) stay true finger legato (>= 0.90x written duration)
-    expect(raw.notes[2].d).toBeGreaterThanOrEqual(writtenDurArr[2] * 0.90);
-    expect(raw.notes[4].d).toBeGreaterThanOrEqual(writtenDurArr[4] * 0.90);
+    expect(raw.notes[2].d).toBeGreaterThanOrEqual(writtenDurArr[2] * 0.9);
+    expect(raw.notes[4].d).toBeGreaterThanOrEqual(writtenDurArr[4] * 0.9);
     // Explicit staccato-under-slur (idx 5) stays detached
-    expect(raw.notes[5].d).toBeLessThan(writtenDurArr[5] * 0.70);
+    expect(raw.notes[5].d).toBeLessThan(writtenDurArr[5] * 0.7);
     // fermataRest on idx 9 extends gap to idx 10, without clamping note 9's own sounding duration to >= 1.32x
     const normalGap = raw.notes[9].s - raw.notes[8].s;
     const fermataRestGap = raw.notes[10].s - raw.notes[9].s;
@@ -628,11 +704,9 @@ interface MockRunStats {
   }>;
 }
 
-function createMockV9Run(opts: {
-  failOnEncoderCall?: number;
-  failOnFlowCall?: number;
-  errorMessage?: string;
-} = {}): { run: Run; stats: MockRunStats } {
+function createMockV9Run(
+  opts: { failOnEncoderCall?: number; failOnFlowCall?: number; errorMessage?: string } = {},
+): { run: Run; stats: MockRunStats } {
   const stats: MockRunStats = { macroCalls: 0, encoderCalls: 0, flowCalls: [] };
   let lastEncoderInputTensors: TrackedTensor[] = [];
 
@@ -686,8 +760,16 @@ function createMockV9Run(opts: {
       const hasPrev = (feeds.has_prev.data as Float32Array)[0];
       const hPrevFirst = (feeds.h_prev.data as Float32Array)[0];
       const cfgScale = (feeds.cfg_scale.data as Float32Array)[0];
-      const encoderInputsDisposedBeforeFlow = lastEncoderInputTensors.every((tensor) => tensor.disposed);
-      stats.flowCalls.push({ t: tVal, hasPrev, hPrevFirst, cfgScale, encoderInputsDisposedBeforeFlow });
+      const encoderInputsDisposedBeforeFlow = lastEncoderInputTensors.every(
+        (tensor) => tensor.disposed,
+      );
+      stats.flowCalls.push({
+        t: tVal,
+        hasPrev,
+        hPrevFirst,
+        cfgScale,
+        encoderInputsDisposedBeforeFlow,
+      });
 
       if (opts.failOnFlowCall === flowCallIdx) {
         throw new Error(opts.errorMessage ?? `flow failed on call ${flowCallIdx}`);
@@ -750,7 +832,9 @@ describe('OpuslinRubato v9 shared single-window inference helper', () => {
           nBars: ext.nBars,
         },
         run,
-        () => { stepCount++; },
+        () => {
+          stepCount++;
+        },
       );
 
       expect(pred.length).toBe(L * OPUSLIN_V9_TARGET_DIM);
@@ -806,8 +890,12 @@ describe('OpuslinRubato v9 shared single-window inference helper', () => {
 
     // Run helper single-window path with identical macro/noise inputs and verify bit-exact parity
     const helperRun = createMockV9Run();
-    const activeBarCtx = new Float32Array(ext.nBars * OPUSLIN_V9_MACRO_DIM).fill(0.1 + 0.05 * zStyle[0]);
-    const activeMacroPlan = new Float32Array(ext.nBars * OPUSLIN_V9_BAR_TARGET_DIM).fill(0.02 + 0.01 * zStyle[0]);
+    const activeBarCtx = new Float32Array(ext.nBars * OPUSLIN_V9_MACRO_DIM).fill(
+      0.1 + 0.05 * zStyle[0],
+    );
+    const activeMacroPlan = new Float32Array(ext.nBars * OPUSLIN_V9_BAR_TARGET_DIM).fill(
+      0.02 + 0.01 * zStyle[0],
+    );
     const uncondBarCtx = new Float32Array(ext.nBars * OPUSLIN_V9_MACRO_DIM).fill(0.1);
     const uncondMacroPlan = new Float32Array(ext.nBars * OPUSLIN_V9_BAR_TARGET_DIM).fill(0.02);
     const x0Slice = new Float32Array(L * OPUSLIN_V9_TARGET_DIM).fill(0.4 * temp);
@@ -938,8 +1026,16 @@ describe('OpuslinRubato v9 shared single-window inference helper', () => {
       failOnFlowCall?: number;
       errorMessage: string;
     }> = [
-      { label: 'conditional encoder error', failOnEncoderCall: 1, errorMessage: 'cond encoder boom' },
-      { label: 'unconditional encoder error', failOnEncoderCall: 2, errorMessage: 'uncond encoder boom' },
+      {
+        label: 'conditional encoder error',
+        failOnEncoderCall: 1,
+        errorMessage: 'cond encoder boom',
+      },
+      {
+        label: 'unconditional encoder error',
+        failOnEncoderCall: 2,
+        errorMessage: 'uncond encoder boom',
+      },
       { label: 'flow step 0 error', failOnFlowCall: 1, errorMessage: 'flow step 0 boom' },
       { label: 'flow step 1 error', failOnFlowCall: 2, errorMessage: 'flow step 1 boom' },
     ];
@@ -985,11 +1081,17 @@ describe('OpuslinRubato v9 shared single-window inference helper', () => {
       const primaryMock = createMockV9Run(fc);
 
       await expect(
-        opuslinPerformerV9(primaryScore, primaryMock.run, () => 0.1, () => {}, {
-          zStyle,
-          cfgScale: 1.5,
-          steps: 2,
-        }),
+        opuslinPerformerV9(
+          primaryScore,
+          primaryMock.run,
+          () => 0.1,
+          () => {},
+          {
+            zStyle,
+            cfgScale: 1.5,
+            steps: 2,
+          },
+        ),
       ).rejects.toThrow(fc.errorMessage);
       expect(tensorTracker.allocated.length).toBeGreaterThan(0);
       expect(tensorTracker.live.size).toBe(0);

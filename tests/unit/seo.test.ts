@@ -23,7 +23,9 @@ describe('SEO sitemaps, robots, and localized legal pages', () => {
     ]);
 
     const indexXml = files.get('/sitemap.xml')!;
-    expect(indexXml).toContain('<sitemapindex xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">');
+    expect(indexXml).toContain(
+      '<sitemapindex xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">',
+    );
     expect(indexXml).toContain('https://opuslin.uk/sitemaps/core.xml');
     expect(indexXml).toContain('https://opuslin.uk/sitemaps/composers.xml');
     expect(indexXml).toContain('https://opuslin.uk/sitemaps/albums.xml');
@@ -79,9 +81,13 @@ describe('SEO sitemaps, robots, and localized legal pages', () => {
       const html = helpPage(lang, '');
       expect(html).toContain(`<html lang="${lang}">`);
       expect(html).toContain(`<link rel="canonical" href="https://opuslin.uk${href}">`);
-      expect(html).toContain('<link rel="alternate" hreflang="x-default" href="https://opuslin.uk/help/en/">');
+      expect(html).toContain(
+        '<link rel="alternate" hreflang="x-default" href="https://opuslin.uk/help/en/">',
+      );
       for (const [altLang, altHref] of HELP_HREFLANG_LINKS) {
-        expect(html).toContain(`<link rel="alternate" hreflang="${altLang}" href="https://opuslin.uk${altHref}">`);
+        expect(html).toContain(
+          `<link rel="alternate" hreflang="${altLang}" href="https://opuslin.uk${altHref}">`,
+        );
       }
       expect(html).toMatch(/<meta name="description" content="[^"]{20,}">/);
       expect(html).toContain(`<meta property="og:url" content="https://opuslin.uk${href}">`);
@@ -104,13 +110,19 @@ describe('SEO sitemaps, robots, and localized legal pages', () => {
 
   it('keeps valid JSON-LD and noscript landmarks in index.html', () => {
     const html = readFileSync('index.html', 'utf8');
-    const ldMatch = html.match(/<script type="application\/ld\+json" id="opuslin-ld-json">([\s\S]*?)<\/script>/);
+    const ldMatch = html.match(
+      /<script type="application\/ld\+json" id="opuslin-ld-json">([\s\S]*?)<\/script>/,
+    );
     expect(ldMatch).toBeTruthy();
     const parsed = JSON.parse(ldMatch![1]);
     expect(parsed['@context']).toBe('https://schema.org');
     expect(Array.isArray(parsed['@graph'])).toBe(true);
-    expect(parsed['@graph'].some((item: { '@type': string }) => item['@type'] === 'WebSite')).toBe(true);
-    expect(parsed['@graph'].some((item: { '@type': string }) => item['@type'] === 'Organization')).toBe(true);
+    expect(parsed['@graph'].some((item: { '@type': string }) => item['@type'] === 'WebSite')).toBe(
+      true,
+    );
+    expect(
+      parsed['@graph'].some((item: { '@type': string }) => item['@type'] === 'Organization'),
+    ).toBe(true);
     expect(html).toContain('<!--opuslin-noscript-start-->');
     expect(html).toContain('<noscript>');
     expect(html).toContain('<meta name="robots" content="index, follow" />');

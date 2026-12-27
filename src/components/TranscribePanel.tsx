@@ -105,7 +105,8 @@ function parseMidiToPlayable(bytes: Uint8Array<ArrayBuffer>): {
 } {
   const midi = new Midi(bytes);
   const isMultiInstrument = midi.tracks.some(
-    (track) => track.notes.length > 0 && (track.channel === 9 || (track.instrument?.number ?? 0) !== 0),
+    (track) =>
+      track.notes.length > 0 && (track.channel === 9 || (track.instrument?.number ?? 0) !== 0),
   );
   const notes = midi.tracks
     .filter((track) => track.notes.length > 0 && (isMultiInstrument || track.channel !== 9))
@@ -248,7 +249,9 @@ export default function TranscribePanel({
       el.removeEventListener('drop', onDrop);
     };
   }, [mode]);
-  const [chunkProgress, setChunkProgress] = useState<{ completed: number; total: number } | null>(null);
+  const [chunkProgress, setChunkProgress] = useState<{ completed: number; total: number } | null>(
+    null,
+  );
 
   // Live mic / system audio state
   const [micLevel, setMicLevel] = useState(0);
@@ -270,7 +273,7 @@ export default function TranscribePanel({
   const [playheadSec, setPlayheadSec] = useState(0);
   const origAudioRef = useRef<HTMLAudioElement | null>(null);
   const playheadRef = useRef(0);
-  const reviewRef = useRef<{start:number;end:number} | null>(null);
+  const reviewRef = useRef<{ start: number; end: number } | null>(null);
   const auditionId = useRef(0);
   const isPlayingRef = useRef(false);
   isPlayingRef.current = isPlaying;
@@ -282,7 +285,9 @@ export default function TranscribePanel({
   const notesRef = useRef<PreviewNote[]>(activeSession ? [...activeSession.notes] : []);
   const openMapRef = useRef<Map<number, PreviewNote>>(new Map());
   const frontierRef = useRef(activeSession?.durationSec ?? 0);
-  const [liveSheetPages, setLiveSheetPages] = useState<string[]>(() => activeSession?.sheetPages ?? []);
+  const [liveSheetPages, setLiveSheetPages] = useState<string[]>(
+    () => activeSession?.sheetPages ?? [],
+  );
   const [sheetRendering, setSheetRendering] = useState(() =>
     Boolean(activeSession && engravingInFlight.has(activeSession.id)),
   );
@@ -290,14 +295,16 @@ export default function TranscribePanel({
   const sheetDirtyRef = useRef(false);
   const sheetTimerRef = useRef<number | null>(null);
   const sheetGenRef = useRef(0);
-  const lastRenderedCountRef = useRef(activeSession?.sheetPages.length ? activeSession.notes.length : 0);
+  const lastRenderedCountRef = useRef(
+    activeSession?.sheetPages.length ? activeSession.notes.length : 0,
+  );
   const mountedRef = useRef(true);
   const settingsRef = useRef({ trackMode, bpmInput, timeSig, previewTab, phase });
   settingsRef.current = { trackMode, bpmInput, timeSig, previewTab, phase };
 
   const stopLocalPlayback = useCallback((resetZero = false) => {
     auditionId.current++;
-    reviewRef.current=null;
+    reviewRef.current = null;
     pianoPlayer.stop(resetZero);
     const el = origAudioRef.current;
     if (el) {
@@ -318,7 +325,9 @@ export default function TranscribePanel({
   useEffect(() => {
     mountedRef.current = true;
     const unsub = subscribeTranscriberStatus((next) => {
-      setModelStatus((cur) => (next.variant === cur.variant || next.phase === 'loading' ? next : cur));
+      setModelStatus((cur) =>
+        next.variant === cur.variant || next.phase === 'loading' ? next : cur,
+      );
     });
     return () => {
       mountedRef.current = false;
@@ -432,11 +441,18 @@ export default function TranscribePanel({
     for (const n of notes) {
       if (n.end < viewStart || n.start > viewStart + viewSpan) continue;
       const x0 = ((Math.max(n.start, viewStart) - viewStart) / viewSpan) * w;
-      const x1 = ((Math.min(Math.max(n.end, n.start + 0.06), viewStart + viewSpan) - viewStart) / viewSpan) * w;
+      const x1 =
+        ((Math.min(Math.max(n.end, n.start + 0.06), viewStart + viewSpan) - viewStart) / viewSpan) *
+        w;
       const clampedPitch = Math.max(minPitch, Math.min(maxPitch - 1, n.pitch));
       const y = h - ((clampedPitch - minPitch + 0.5) / pitchSpan) * h - noteH / 2;
-      const active = !isRunningNow && playheadRef.current >= n.start && playheadRef.current <= n.end;
-      ctx.fillStyle = active ? '#c8361f' : n.instrument === 'acoustic_piano' ? '#141311' : '#78746c';
+      const active =
+        !isRunningNow && playheadRef.current >= n.start && playheadRef.current <= n.end;
+      ctx.fillStyle = active
+        ? '#c8361f'
+        : n.instrument === 'acoustic_piano'
+          ? '#141311'
+          : '#78746c';
       ctx.fillRect(x0, y, Math.max(2, x1 - x0), noteH);
     }
 
@@ -481,10 +497,10 @@ export default function TranscribePanel({
           return;
         }
       }
-      const review=reviewRef.current;
-      if(review && cur>=review.end){
+      const review = reviewRef.current;
+      if (review && cur >= review.end) {
         stopLocalPlayback(false);
-        playheadRef.current=review.start;
+        playheadRef.current = review.start;
         setPlayheadSec(review.start);
         return;
       }
@@ -688,7 +704,10 @@ export default function TranscribePanel({
         return;
       }
       const cleanTitle =
-        res.midiFile.name.replace(/\.mid$/i, '').replace(/[_-]+/g, ' ').trim() || t('听音扒谱');
+        res.midiFile.name
+          .replace(/\.mid$/i, '')
+          .replace(/[_-]+/g, ' ')
+          .trim() || t('听音扒谱');
       const takeLabel = t('{0} 扒谱', TRANSCRIBER_MODELS[res.variant].shortLabel);
       openPerformanceMidi(res.midiBytes, cleanTitle, takeLabel, undefined, {
         autoShowSheet: true,
@@ -772,8 +791,15 @@ export default function TranscribePanel({
       }
 
       const cleanTitle =
-        res.midiFile.name.replace(/\.mid$/i, '').replace(/[_-]+/g, ' ').trim() || t('听音扒谱');
-      const { notes: playableNotes, durationSec, isMultiInstrument } = parseMidiToPlayable(res.midiBytes);
+        res.midiFile.name
+          .replace(/\.mid$/i, '')
+          .replace(/[_-]+/g, ' ')
+          .trim() || t('听音扒谱');
+      const {
+        notes: playableNotes,
+        durationSec,
+        isMultiInstrument,
+      } = parseMidiToPlayable(res.midiBytes);
       const id = `tx_${Date.now()}`;
       const newSession: SessionItem = {
         id,
@@ -812,7 +838,7 @@ export default function TranscribePanel({
     ],
   );
 
-  const trial = useGuestAllowance('transcribe',publishableKey);
+  const trial = useGuestAllowance('transcribe', publishableKey);
   const handleStartUploadTranscribe = async () => {
     if (!selectedFile || !trial.allow()) return;
     trackTranscription('started', { tool: 'transcribe', inputType: 'file', model: variant });
@@ -835,10 +861,24 @@ export default function TranscribePanel({
         },
       });
       await finishTranscription(res, selectedFileUrl);
-      trackTranscription('completed', { tool: 'transcribe', inputType: 'file', model: variant, outcome: 'success' });
+      trackTranscription('completed', {
+        tool: 'transcribe',
+        inputType: 'file',
+        model: variant,
+        outcome: 'success',
+      });
     } catch (err) {
-      trackTranscription('completed', { tool: 'transcribe', inputType: 'file', model: variant, outcome: 'error' });
-      setErrorMsg(err instanceof Error ? err.message : t('音频扒谱失败，请检查文件格式或浏览器 WebGPU 支持。'));
+      trackTranscription('completed', {
+        tool: 'transcribe',
+        inputType: 'file',
+        model: variant,
+        outcome: 'error',
+      });
+      setErrorMsg(
+        err instanceof Error
+          ? err.message
+          : t('音频扒谱失败，请检查文件格式或浏览器 WebGPU 支持。'),
+      );
       setPhase('idle');
     }
   };
@@ -896,9 +936,19 @@ export default function TranscribePanel({
     try {
       const res = await ctrl.stopAndFinish();
       await finishTranscription(res, null);
-      trackTranscription('completed', { tool: 'transcribe', inputType: 'mic', model: variant, outcome: 'success' });
+      trackTranscription('completed', {
+        tool: 'transcribe',
+        inputType: 'mic',
+        model: variant,
+        outcome: 'success',
+      });
     } catch (err) {
-      trackTranscription('completed', { tool: 'transcribe', inputType: 'mic', model: variant, outcome: 'error' });
+      trackTranscription('completed', {
+        tool: 'transcribe',
+        inputType: 'mic',
+        model: variant,
+        outcome: 'error',
+      });
       setErrorMsg(err instanceof Error ? err.message : t('实时录音扒谱失败。'));
       setPhase('idle');
     }
@@ -918,7 +968,7 @@ export default function TranscribePanel({
 
   // Switch between session history items
   const handleSelectSession = (sess: SessionItem) => {
-    if (phase === 'running' || phase === 'finishing'||sheetRendering) return;
+    if (phase === 'running' || phase === 'finishing' || sheetRendering) return;
     stopLocalPlayback(true);
     useTranscribeStore.getState().selectSession(sess.id);
     setPhase('done');
@@ -932,10 +982,10 @@ export default function TranscribePanel({
 
   // Built-in A/B playback controls
   const startPlaybackAt = useCallback(
-    async (sec: number, srcMode: ListenSource, end?:number) => {
+    async (sec: number, srcMode: ListenSource, end?: number) => {
       if (!activeSession) return;
-      const request=++auditionId.current;
-      reviewRef.current=end===undefined?null:{start:sec,end};
+      const request = ++auditionId.current;
+      reviewRef.current = end === undefined ? null : { start: sec, end };
       pianoPlayer.stop(false);
       origAudioRef.current?.pause();
       setIsPlaying(false);
@@ -944,11 +994,12 @@ export default function TranscribePanel({
       setPlayheadSec(clamped);
 
       const useSynth = srcMode === 'synth' || srcMode === 'mix';
-      const useOrig = (srcMode === 'original' || srcMode === 'mix') && Boolean(activeSession.originalUrl);
+      const useOrig =
+        (srcMode === 'original' || srcMode === 'mix') && Boolean(activeSession.originalUrl);
 
       if (useSynth) {
         await ensureSynthForSession(activeSession);
-        if(request!==auditionId.current)return;
+        if (request !== auditionId.current) return;
       } else {
         pianoPlayer.stop(false);
       }
@@ -957,7 +1008,7 @@ export default function TranscribePanel({
         origAudioRef.current.volume = srcMode === 'mix' ? 0.42 : 1.0;
         origAudioRef.current.currentTime = clamped;
         await origAudioRef.current.play().catch(() => {});
-        if(request!==auditionId.current)return;
+        if (request !== auditionId.current) return;
       } else if (origAudioRef.current) {
         origAudioRef.current.pause();
       }
@@ -967,7 +1018,7 @@ export default function TranscribePanel({
           stopLocalPlayback(true);
         });
       }
-      if(request===auditionId.current)setIsPlaying(true);
+      if (request === auditionId.current) setIsPlaying(true);
     },
     [activeSession, ensureSynthForSession, stopLocalPlayback],
   );
@@ -978,7 +1029,8 @@ export default function TranscribePanel({
       stopLocalPlayback(false);
       return;
     }
-    const startAt = playheadRef.current >= activeSession.durationSec - 0.1 ? 0 : playheadRef.current;
+    const startAt =
+      playheadRef.current >= activeSession.durationSec - 0.1 ? 0 : playheadRef.current;
     await startPlaybackAt(startAt, listenSource);
   };
 
@@ -1003,7 +1055,13 @@ export default function TranscribePanel({
   };
 
   const handleCanvasKeyDown = (e: React.KeyboardEvent<HTMLCanvasElement>) => {
-    if (!activeSession || phase === 'running' || phase === 'finishing' || activeSession.durationSec <= 0) return;
+    if (
+      !activeSession ||
+      phase === 'running' ||
+      phase === 'finishing' ||
+      activeSession.durationSec <= 0
+    )
+      return;
     const step = e.shiftKey ? 5 : 1;
     let nextSec: number | null = null;
     switch (e.key) {
@@ -1034,40 +1092,67 @@ export default function TranscribePanel({
     handleSeek(Math.max(0, Math.min(activeSession.durationSec, nextSec)));
   };
 
-  const auditionBar=useCallback((start:number,end:number,source:'synth'|'original')=>{
-    setListenSource(source);
-    void startPlaybackAt(start,source,end);
-  },[setListenSource,startPlaybackAt]);
+  const auditionBar = useCallback(
+    (start: number, end: number, source: 'synth' | 'original') => {
+      setListenSource(source);
+      void startPlaybackAt(start, source, end);
+    },
+    [setListenSource, startPlaybackAt],
+  );
 
-  const applyCorrection=useCallback(async (bytes:Uint8Array<ArrayBuffer>)=>{
-    if(!activeSession||sheetRendering)return false;
-    stopLocalPlayback(false);
-    setSheetRendering(true);
-    setErrorMsg(null);
-    const session=activeSession;
-    const generation=sheetGenRef.current;
-    try{
-      const {notes:playableNotes,durationSec,isMultiInstrument}=parseMidiToPlayable(bytes);
-      const notes=playableNotes.map((n,index)=>({index,pitch:n.p,start:n.s,end:n.s+n.d,instrument:n.ch===9?'drums':'piano'}));
-      const {xml,pages}=await engraveMidiToPages(bytes,session.title);
-      if(!mountedRef.current||sheetGenRef.current!==generation)return false;
-      const result={...session.result,midiBytes:bytes,noteCount:notes.length,
-        midiFile:new File([bytes],session.result.midiFile.name,{type:'audio/midi'})};
-      const next={...session,result,notes,playableNotes,isMultiInstrument,durationSec,musicXml:xml,sheetPages:pages};
-      useTranscribeStore.getState().updateSession(session.id,()=>next);
-      notesRef.current=notes;
-      frontierRef.current=durationSec;
-      setNoteCountLive(notes.length);
-      setLiveSheetPages(pages);
-      playheadRef.current=Math.min(playheadRef.current,durationSec);
-      setPlayheadSec(playheadRef.current);
-      drawPreview();
-      return true;
-    }catch{
-      setErrorMsg(t('重新排版失败，请重试。'));
-      return false;
-    }finally{if(mountedRef.current)setSheetRendering(false)}
-  },[activeSession,sheetRendering,stopLocalPlayback,engraveMidiToPages,drawPreview]);
+  const applyCorrection = useCallback(
+    async (bytes: Uint8Array<ArrayBuffer>) => {
+      if (!activeSession || sheetRendering) return false;
+      stopLocalPlayback(false);
+      setSheetRendering(true);
+      setErrorMsg(null);
+      const session = activeSession;
+      const generation = sheetGenRef.current;
+      try {
+        const { notes: playableNotes, durationSec, isMultiInstrument } = parseMidiToPlayable(bytes);
+        const notes = playableNotes.map((n, index) => ({
+          index,
+          pitch: n.p,
+          start: n.s,
+          end: n.s + n.d,
+          instrument: n.ch === 9 ? 'drums' : 'piano',
+        }));
+        const { xml, pages } = await engraveMidiToPages(bytes, session.title);
+        if (!mountedRef.current || sheetGenRef.current !== generation) return false;
+        const result = {
+          ...session.result,
+          midiBytes: bytes,
+          noteCount: notes.length,
+          midiFile: new File([bytes], session.result.midiFile.name, { type: 'audio/midi' }),
+        };
+        const next = {
+          ...session,
+          result,
+          notes,
+          playableNotes,
+          isMultiInstrument,
+          durationSec,
+          musicXml: xml,
+          sheetPages: pages,
+        };
+        useTranscribeStore.getState().updateSession(session.id, () => next);
+        notesRef.current = notes;
+        frontierRef.current = durationSec;
+        setNoteCountLive(notes.length);
+        setLiveSheetPages(pages);
+        playheadRef.current = Math.min(playheadRef.current, durationSec);
+        setPlayheadSec(playheadRef.current);
+        drawPreview();
+        return true;
+      } catch {
+        setErrorMsg(t('重新排版失败，请重试。'));
+        return false;
+      } finally {
+        if (mountedRef.current) setSheetRendering(false);
+      }
+    },
+    [activeSession, sheetRendering, stopLocalPlayback, engraveMidiToPages, drawPreview],
+  );
 
   // Exports right inside standalone Transcribe Studio
   const handleDownloadMidi = () => {
@@ -1143,12 +1228,15 @@ export default function TranscribePanel({
       const parsed = parser.parseFromString(pageSvg, 'image/svg+xml');
       const root = parsed.documentElement;
       if (!root || root.localName !== 'svg' || parsed.querySelector('parsererror')) continue;
-      root.querySelectorAll('script, foreignObject').forEach((el) => { el.remove(); });
+      root.querySelectorAll('script, foreignObject').forEach((el) => {
+        el.remove();
+      });
       for (const el of [root, ...root.querySelectorAll('*')]) {
         for (const attr of Array.from(el.attributes)) {
           if (
             /^on/i.test(attr.name) ||
-            ((attr.name === 'href' || attr.name === 'xlink:href') && /^\s*javascript:/i.test(attr.value))
+            ((attr.name === 'href' || attr.name === 'xlink:href') &&
+              /^\s*javascript:/i.test(attr.value))
           ) {
             el.removeAttribute(attr.name);
           }
@@ -1204,7 +1292,11 @@ export default function TranscribePanel({
           <h1>{t('听音扒谱')}</h1>
           {trial.hint && <p className="trial-note">{trial.hint}</p>}
           {trial.gate}
-          <p>{t('上传录音或手机录屏、现场弹奏或桌面内录，实时生成五线谱，并支持原声对比回放与多格式导出。')}</p>
+          <p>
+            {t(
+              '上传录音或手机录屏、现场弹奏或桌面内录，实时生成五线谱，并支持原声对比回放与多格式导出。',
+            )}
+          </p>
         </div>
 
         <div
@@ -1305,23 +1397,14 @@ export default function TranscribePanel({
               </div>
 
               <TabsContent value="upload">
-                <section
-                  ref={uploadDropRef}
-                  className="tx-dropzone"
-                  data-dragging={dragging}
-                >
+                <section ref={uploadDropRef} className="tx-dropzone" data-dragging={dragging}>
                   {selectedFile ? (
                     <div className="flex w-full max-w-xl flex-col items-center gap-3">
                       <div className="flex items-center gap-2 text-sm font-semibold text-foreground">
                         <FileAudio size={16} className="shrink-0 text-ink-2" />
                         <span className="truncate">{selectedFile.name}</span>
                       </div>
-                      {wavePeaks && (
-                        <canvas
-                          ref={waveCanvasRef}
-                          className="tx-wave-canvas"
-                        />
-                      )}
+                      {wavePeaks && <canvas ref={waveCanvasRef} className="tx-wave-canvas" />}
                     </div>
                   ) : (
                     <>
@@ -1333,7 +1416,9 @@ export default function TranscribePanel({
                           {t('拖入音乐文件或手机录屏视频')}
                         </p>
                         <p className="m-0 text-xs text-muted-foreground">
-                          {t('支持 MP3、WAV、OGG、M4A、FLAC 与 MP4 / MOV 录屏（自动提取音轨，零上传）')}
+                          {t(
+                            '支持 MP3、WAV、OGG、M4A、FLAC 与 MP4 / MOV 录屏（自动提取音轨，零上传）',
+                          )}
                         </p>
                       </div>
                     </>
@@ -1386,9 +1471,7 @@ export default function TranscribePanel({
                     {VU_SEGMENTS.map((idx) => (
                       <i
                         key={idx}
-                        data-lit={
-                          idx < litSegments ? (idx >= 19 ? 'red' : 'ink') : undefined
-                        }
+                        data-lit={idx < litSegments ? (idx >= 19 ? 'red' : 'ink') : undefined}
                       />
                     ))}
                   </div>
@@ -1396,13 +1479,23 @@ export default function TranscribePanel({
                   <p className="m-0 max-w-md text-xs text-muted-foreground">
                     {phase === 'running'
                       ? activeSource === 'system'
-                        ? t('正在无损内录桌面音频 · 已完成 {0} 段 / 队列 {1} 段', liveStats.processed, liveStats.queued)
-                        : t('正在采集现场声音（已关闭人声降噪）· 已完成 {0} 段 / 队列 {1} 段', liveStats.processed, liveStats.queued)
+                        ? t(
+                            '正在无损内录桌面音频 · 已完成 {0} 段 / 队列 {1} 段',
+                            liveStats.processed,
+                            liveStats.queued,
+                          )
+                        : t(
+                            '正在采集现场声音（已关闭人声降噪）· 已完成 {0} 段 / 队列 {1} 段',
+                            liveStats.processed,
+                            liveStats.queued,
+                          )
                       : phase === 'finishing'
                         ? t('正在完成尾音识别并排版五线谱…')
                         : canSystemAudio
                           ? t('麦克风直录真钢/电钢，或直接内录电脑标签页与系统播放的音乐')
-                          : t('点击开始现场录音；如需无损内录手机播放的音乐，可先用系统录屏再从「音频 / 录屏文件」导入。')}
+                          : t(
+                              '点击开始现场录音；如需无损内录手机播放的音乐，可先用系统录屏再从「音频 / 录屏文件」导入。',
+                            )}
                   </p>
 
                   <div className="flex flex-wrap items-center justify-center gap-2.5">
@@ -1413,7 +1506,11 @@ export default function TranscribePanel({
                           {t('开始麦克风录音')}
                         </Button>
                         {canSystemAudio && (
-                          <Button type="button" variant="outline" onClick={() => handleStartCapture('system')}>
+                          <Button
+                            type="button"
+                            variant="outline"
+                            onClick={() => handleStartCapture('system')}
+                          >
                             <MonitorSpeaker size={15} />
                             {t('内录桌面 / 标签页声音')}
                           </Button>
@@ -1427,7 +1524,11 @@ export default function TranscribePanel({
                           onClick={handleStopMic}
                           style={{ backgroundColor: '#c8361f', color: '#ffffff' }}
                         >
-                          {phase === 'finishing' ? <Loader2 size={15} className="animate-spin" /> : <Square size={14} />}
+                          {phase === 'finishing' ? (
+                            <Loader2 size={15} className="animate-spin" />
+                          ) : (
+                            <Square size={14} />
+                          )}
                           {phase === 'finishing' ? t('正在收尾…') : t('停止并完成扒谱')}
                         </Button>
                         <Button type="button" variant="outline" onClick={handleCancel}>
@@ -1449,7 +1550,12 @@ export default function TranscribePanel({
                     {modelStatus.phase === 'loading'
                       ? modelStatus.message
                       : chunkProgress
-                        ? t('本地识别中：{0} / {1} 段 · 已检出 {2} 个音符', chunkProgress.completed, chunkProgress.total, noteCountLive)
+                        ? t(
+                            '本地识别中：{0} / {1} 段 · 已检出 {2} 个音符',
+                            chunkProgress.completed,
+                            chunkProgress.total,
+                            noteCountLive,
+                          )
                         : t('正在解码音轨…')}
                   </span>
                   <span className="tn font-mono">{progressPct}%</span>
@@ -1485,8 +1591,14 @@ export default function TranscribePanel({
                       {activeSession.title}
                     </div>
                     <div className="tn text-xs text-muted-foreground">
-                      {t('{0} 个音符 · {1} BPM', activeSession.result.noteCount, activeSession.result.bpm)}
-                      {activeSession.isMultiInstrument ? ` · ${t('多乐器合奏')}` : ` · ${t('纯钢琴')}`}
+                      {t(
+                        '{0} 个音符 · {1} BPM',
+                        activeSession.result.noteCount,
+                        activeSession.result.bpm,
+                      )}
+                      {activeSession.isMultiInstrument
+                        ? ` · ${t('多乐器合奏')}`
+                        : ` · ${t('纯钢琴')}`}
                     </div>
                   </div>
                 </div>
@@ -1542,7 +1654,12 @@ export default function TranscribePanel({
                       : t('点击播放即可自动载入真钢 / 全乐器音色')}
                 </span>
                 <div className="tx-playback-actions">
-                  <SaveRecord key={activeSession.id} title={activeSession.title} disabled={sheetRendering} midi={()=>activeSession.result.midiBytes} />
+                  <SaveRecord
+                    key={activeSession.id}
+                    title={activeSession.title}
+                    disabled={sheetRendering}
+                    midi={() => activeSession.result.midiBytes}
+                  />
                   <button
                     type="button"
                     className="tx-dock-btn"
@@ -1555,7 +1672,9 @@ export default function TranscribePanel({
                   <button
                     type="button"
                     className="tx-dock-btn"
-                    onClick={() => openResultInStudio(activeSession.result, activeSession.musicXml, true)}
+                    onClick={() =>
+                      openResultInStudio(activeSession.result, activeSession.musicXml, true)
+                    }
                   >
                     <BookOpenText size={13} />
                     {t('在谱架练琴')}
@@ -1573,10 +1692,16 @@ export default function TranscribePanel({
             </section>
           )}
 
-          {activeSession&&activeSession.result.noteCount>0&&phase==='done'&&<Proofread key={activeSession.id} bytes={activeSession.result.midiBytes}
-            original={!!activeSession.originalUrl} busy={sheetRendering||exportingWav}
-            audition={auditionBar}
-            apply={applyCorrection}/>}
+          {activeSession && activeSession.result.noteCount > 0 && phase === 'done' && (
+            <Proofread
+              key={activeSession.id}
+              bytes={activeSession.result.midiBytes}
+              original={!!activeSession.originalUrl}
+              busy={sheetRendering || exportingWav}
+              audition={auditionBar}
+              apply={applyCorrection}
+            />
+          )}
           {/* 3. Live Engraved Score & Piano Roll Stage */}
           <Card className="tx-card flex flex-col gap-3">
             <Tabs
@@ -1604,11 +1729,23 @@ export default function TranscribePanel({
 
                 {activeSession && phase === 'done' && (
                   <div className="flex flex-wrap items-center gap-1.5">
-                    <Button type="button" size="sm" disabled={sheetRendering} variant="outline" onClick={handleDownloadMidi}>
+                    <Button
+                      type="button"
+                      size="sm"
+                      disabled={sheetRendering}
+                      variant="outline"
+                      onClick={handleDownloadMidi}
+                    >
                       <Download size={13} />
                       MIDI
                     </Button>
-                    <Button type="button" size="sm" variant="outline" disabled={sheetRendering} onClick={() => void handleDownloadMusicXml()}>
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="outline"
+                      disabled={sheetRendering}
+                      onClick={() => void handleDownloadMusicXml()}
+                    >
                       <FileCode2 size={13} />
                       MusicXML
                     </Button>
@@ -1616,14 +1753,24 @@ export default function TranscribePanel({
                       type="button"
                       size="sm"
                       variant="outline"
-                      disabled={sheetRendering||exportingWav}
+                      disabled={sheetRendering || exportingWav}
                       onClick={() => void handleExportWav()}
                     >
-                      {exportingWav ? <Loader2 size={13} className="animate-spin" /> : <Download size={13} />}
+                      {exportingWav ? (
+                        <Loader2 size={13} className="animate-spin" />
+                      ) : (
+                        <Download size={13} />
+                      )}
                       WAV
                     </Button>
                     {liveSheetPages.length > 0 && (
-                      <Button type="button" size="sm" variant="outline" disabled={sheetRendering} onClick={handlePrintSheet}>
+                      <Button
+                        type="button"
+                        size="sm"
+                        variant="outline"
+                        disabled={sheetRendering}
+                        onClick={handlePrintSheet}
+                      >
                         <Printer size={13} />
                         {t('打印')}
                       </Button>
@@ -1636,7 +1783,9 @@ export default function TranscribePanel({
                 <section
                   ref={sheetScrollRef}
                   aria-label={t('实时扒谱五线谱预览')}
-                  data-empty={!activeSession && !busy && liveSheetPages.length === 0 ? 'true' : undefined}
+                  data-empty={
+                    !activeSession && !busy && liveSheetPages.length === 0 ? 'true' : undefined
+                  }
                   className="tx-sheet-viewport"
                 >
                   {liveSheetPages.length > 0 ? (
@@ -1644,10 +1793,10 @@ export default function TranscribePanel({
                       {liveSheetPages
                         .map((svg, idx) => ({ id: `tx-page-${idx + 1}`, svg }))
                         .map(({ id, svg }) => (
-                        <div key={id} className="overflow-hidden rounded bg-white">
-                          <LiveSvgPage svg={svg} />
-                        </div>
-                      ))}
+                          <div key={id} className="overflow-hidden rounded bg-white">
+                            <LiveSvgPage svg={svg} />
+                          </div>
+                        ))}
                     </div>
                   ) : (
                     <div className="tx-sheet-empty flex flex-col items-center justify-center gap-2 text-center text-xs text-muted-foreground">
@@ -1683,7 +1832,10 @@ export default function TranscribePanel({
                       onKeyDown={handleCanvasKeyDown}
                       onClick={(e) => {
                         const rect = e.currentTarget.getBoundingClientRect();
-                        const ratio = Math.max(0, Math.min(1, (e.clientX - rect.left) / Math.max(1, rect.width)));
+                        const ratio = Math.max(
+                          0,
+                          Math.min(1, (e.clientX - rect.left) / Math.max(1, rect.width)),
+                        );
                         handleSeek(ratio * activeSession.durationSec);
                       }}
                     />
@@ -1716,15 +1868,21 @@ export default function TranscribePanel({
                 onValueChange={(next) => handleTrackModeChange(next as TranscriptionTrackMode)}
               >
                 <SelectOption value="piano_only">{t('仅识别钢琴（钢琴录音推荐）')}</SelectOption>
-                <SelectOption value="all_to_piano">{t('任意曲子转纯钢琴谱（全乐器缩谱）')}</SelectOption>
-                <SelectOption value="multi_instrument">{t('保留多乐器分轨（GM 合奏）')}</SelectOption>
+                <SelectOption value="all_to_piano">
+                  {t('任意曲子转纯钢琴谱（全乐器缩谱）')}
+                </SelectOption>
+                <SelectOption value="multi_instrument">
+                  {t('保留多乐器分轨（GM 合奏）')}
+                </SelectOption>
               </Select>
               <span className="text-xs leading-relaxed text-muted-foreground">
                 {trackMode === 'all_to_piano'
                   ? t('将人声、弦乐、吉他、贝斯等全部声部自动合并为纯钢琴大谱表。')
                   : trackMode === 'multi_instrument'
                     ? t('完整保留各乐器分轨，支持 128 种 GM 乐器与鼓组原声回放。')
-                    : t('默认启用 Transkun + MIDI2ScoreTransformer 纯钢琴专用双模型，还原力度踏板并自动分左右手排谱。')}
+                    : t(
+                        '默认启用 Transkun + MIDI2ScoreTransformer 纯钢琴专用双模型，还原力度踏板并自动分左右手排谱。',
+                      )}
               </span>
             </div>
 
@@ -1738,14 +1896,18 @@ export default function TranscribePanel({
                 onValueChange={(next) => setVariant(next as TranscriberVariant)}
               >
                 {trackMode === 'piano_only' && (
-                  <SelectOption value="piano">{t('纯钢琴专用（Transkun + M2ST · 推荐）')}</SelectOption>
+                  <SelectOption value="piano">
+                    {t('纯钢琴专用（Transkun + M2ST · 推荐）')}
+                  </SelectOption>
                 )}
                 <SelectOption value="small">{t('快速标准（Small · 推荐）')}</SelectOption>
                 <SelectOption value="medium">{t('高精度增强（Medium · 复杂多乐器）')}</SelectOption>
               </Select>
               <span className="text-xs leading-relaxed text-muted-foreground">
                 {variant === 'piano'
-                  ? t('专攻纯钢琴录音：还原真实触键力度与延音踏板，AI 自动识别调号、拍号与左右手大谱表，首次下载约 54 MB。')
+                  ? t(
+                      '专攻纯钢琴录音：还原真实触键力度与延音踏板，AI 自动识别调号、拍号与左右手大谱表，首次下载约 54 MB。',
+                    )
                   : variant === 'medium'
                     ? t('更擅长复杂和声与多乐器分离，首次下载约 145 MB。')
                     : t('通用快速模型，适合手机端或多乐器快速初扒，首次下载约 52 MB。')}
@@ -1822,7 +1984,9 @@ export default function TranscribePanel({
             <Card className="tx-card flex flex-col gap-3">
               <div className="flex items-center justify-between">
                 <span className="tx-section-label">{t('本次扒谱记录')}</span>
-                <span className="tn whitespace-nowrap text-xs text-muted-foreground">{sessions.length}</span>
+                <span className="tn whitespace-nowrap text-xs text-muted-foreground">
+                  {sessions.length}
+                </span>
               </div>
               <div className="tx-history-list">
                 {sessions.map((item) => (
@@ -1836,7 +2000,8 @@ export default function TranscribePanel({
                     <div className="min-w-0 flex-1">
                       <b>{item.title}</b>
                       <small className="tn">
-                        {item.result.noteCount} {t('音')} · {item.result.bpm} BPM · {fmtSec(item.durationSec)}
+                        {item.result.noteCount} {t('音')} · {item.result.bpm} BPM ·{' '}
+                        {fmtSec(item.durationSec)}
                       </small>
                     </div>
                     <Badge variant="secondary" className="shrink-0 text-[11px]">

@@ -25,7 +25,9 @@ describe('worker/auth (Clerk RS256 JWT verification)', () => {
       });
 
     // Valid token -> returns subject
-    expect(await signedInOwner(reqWith(await clerk.sign({ sub: 'user_abc123' })), env)).toBe('user_abc123');
+    expect(await signedInOwner(reqWith(await clerk.sign({ sub: 'user_abc123' })), env)).toBe(
+      'user_abc123',
+    );
 
     // Missing / malformed header
     expect(await signedInOwner(reqWith(), env)).toBeNull();
@@ -38,10 +40,14 @@ describe('worker/auth (Clerk RS256 JWT verification)', () => {
     expect(await signedInOwner(reqWith(await clerk.sign({ sts: 'pending' })), env)).toBeNull();
 
     // Foreign azp origin
-    expect(await signedInOwner(reqWith(await clerk.sign({ azp: 'https://evil.example' })), env)).toBeNull();
+    expect(
+      await signedInOwner(reqWith(await clerk.sign({ azp: 'https://evil.example' })), env),
+    ).toBeNull();
 
     // Wrong issuer
-    expect(await signedInOwner(reqWith(await clerk.sign({ issuer: 'https://other.clerk.test' })), env)).toBeNull();
+    expect(
+      await signedInOwner(reqWith(await clerk.sign({ issuer: 'https://other.clerk.test' })), env),
+    ).toBeNull();
 
     // Invalid sid / sub formats
     expect(await signedInOwner(reqWith(await clerk.sign({ sid: 'invalid_sid' })), env)).toBeNull();
@@ -128,11 +134,22 @@ describe('worker/playback', () => {
       });
 
     expect(playbackMetric(makeReq({ method: 'GET' }), dataset).status).toBe(405);
-    expect(playbackMetric(makeReq({ headers: { Origin: 'https://evil.test' } }), dataset).status).toBe(403);
-    expect(playbackMetric(makeReq({ headers: { 'Sec-Fetch-Site': 'cross-site' } }), dataset).status).toBe(403);
-    expect(playbackMetric(makeReq({ url: 'https://opuslin.uk/api/playback?leak=1' }), dataset).status).toBe(400);
-    expect(playbackMetric(makeReq({ headers: { Cookie: 'session=abc' } }), dataset).status).toBe(400);
-    expect(playbackMetric(makeReq({ headers: { 'X-Opuslin-Playback': 'record/hacked' } }), dataset).status).toBe(400);
+    expect(
+      playbackMetric(makeReq({ headers: { Origin: 'https://evil.test' } }), dataset).status,
+    ).toBe(403);
+    expect(
+      playbackMetric(makeReq({ headers: { 'Sec-Fetch-Site': 'cross-site' } }), dataset).status,
+    ).toBe(403);
+    expect(
+      playbackMetric(makeReq({ url: 'https://opuslin.uk/api/playback?leak=1' }), dataset).status,
+    ).toBe(400);
+    expect(playbackMetric(makeReq({ headers: { Cookie: 'session=abc' } }), dataset).status).toBe(
+      400,
+    );
+    expect(
+      playbackMetric(makeReq({ headers: { 'X-Opuslin-Playback': 'record/hacked' } }), dataset)
+        .status,
+    ).toBe(400);
 
     // DNT / Sec-GPC honor privacy without writing a datapoint
     expect(playbackMetric(makeReq({ headers: { DNT: '1' } }), dataset).status).toBe(204);
@@ -143,7 +160,10 @@ describe('worker/playback', () => {
     expect(playbackMetric(makeReq(), undefined).status).toBe(404);
 
     // Valid telemetry event
-    expect(playbackMetric(makeReq({ headers: { 'X-Opuslin-Playback': 'score/delayed' } }), dataset).status).toBe(204);
+    expect(
+      playbackMetric(makeReq({ headers: { 'X-Opuslin-Playback': 'score/delayed' } }), dataset)
+        .status,
+    ).toBe(204);
     expect(dataset.points).toEqual([{ indexes: ['score'], blobs: ['score', 'delayed'] }]);
   });
 });

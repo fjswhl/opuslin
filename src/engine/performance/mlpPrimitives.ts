@@ -49,7 +49,9 @@ export function base64ToBytes(b64: string): Uint8Array {
     for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
     return out;
   }
-  const buf = (globalThis as { Buffer?: { from(s: string, enc: string): Uint8Array } }).Buffer!.from(b64, 'base64');
+  const buf = (
+    globalThis as { Buffer?: { from(s: string, enc: string): Uint8Array } }
+  ).Buffer!.from(b64, 'base64');
   return new Uint8Array(buf.buffer, buf.byteOffset, buf.byteLength);
 }
 
@@ -64,7 +66,8 @@ export function decodeF16ToF32(b64: string): Float32Array {
     const e = (h >> 10) & 0x1f;
     const m = h & 0x3ff;
     let val: number;
-    if (e === 0) val = (m / 1024) * 6.103515625e-5; // 2^-14
+    if (e === 0)
+      val = (m / 1024) * 6.103515625e-5; // 2^-14
     else if (e === 31) val = m ? NaN : Infinity;
     else val = (1 + m / 1024) * Math.pow(2, e - 15);
     out[i] = s ? -val : val;

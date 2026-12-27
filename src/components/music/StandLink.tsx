@@ -3,7 +3,12 @@ import { t } from '../../i18n';
 import { standHref, type StandMode } from '../../navigation';
 import { Button } from '../ui/button';
 
-export function StandLink({ id, mode = 'score', name, showLabel = !name }: {
+export function StandLink({
+  id,
+  mode = 'score',
+  name,
+  showLabel = !name,
+}: {
   id?: string;
   mode?: StandMode;
   name?: string;

@@ -23,10 +23,15 @@ export function listeningEdition(id: string, digest: string, original: SheetLoad
     }
   }
   return {
-    loadPages: sheetLayouts(async compact => {
+    loadPages: sheetLayouts(async (compact) => {
       const pages = await read<string[]>(compact ? 'compact' : 'wide');
-      if (Array.isArray(pages) && pages.length && pages.every(p => typeof p === 'string' && p.includes('</svg>'))
-        && pages.some(p => p.includes('data-row-ink'))) return pages;
+      if (
+        Array.isArray(pages) &&
+        pages.length &&
+        pages.every((p) => typeof p === 'string' && p.includes('</svg>')) &&
+        pages.some((p) => p.includes('data-row-ink'))
+      )
+        return pages;
       return original(compact);
     }),
   };

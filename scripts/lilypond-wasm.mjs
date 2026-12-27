@@ -11,15 +11,22 @@ import { promisify } from 'node:util';
 // convert_assignment before the first note is parsed. Reuse non-overlapping
 // locals without changing the GC spills, engraving settings or worker model.
 const flags = [
-  '--enable-threads', '--enable-bulk-memory', '--enable-exception-handling',
-  '--enable-nontrapping-float-to-int', '--enable-reference-types',
-  '--coalesce-locals', '-g',
+  '--enable-threads',
+  '--enable-bulk-memory',
+  '--enable-exception-handling',
+  '--enable-nontrapping-float-to-int',
+  '--enable-reference-types',
+  '--coalesce-locals',
+  '-g',
 ];
 
 async function optimize(input) {
   const tool = fileURLToPath(import.meta.resolve('binaryen/bin/wasm-opt'));
-  const key = createHash('sha256').update(await readFile(input)).update(await readFile(tool))
-    .update(JSON.stringify(flags)).digest('hex');
+  const key = createHash('sha256')
+    .update(await readFile(input))
+    .update(await readFile(tool))
+    .update(JSON.stringify(flags))
+    .digest('hex');
   const output = resolve('node_modules/.cache/pianora', key, 'lilypond.wasm');
   if (existsSync(output)) return output;
   await mkdir(dirname(output), { recursive: true });

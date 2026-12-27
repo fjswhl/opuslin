@@ -1,4 +1,10 @@
-import { atTime, barOccurrence, followTimeline, readFollowScore, type FollowScore } from '../../engine/followScore';
+import {
+  atTime,
+  barOccurrence,
+  followTimeline,
+  readFollowScore,
+  type FollowScore,
+} from '../../engine/followScore';
 import { pianoPlayer } from '../../engine/instances';
 import { preparePiece } from '../../engine/piece';
 import { composerName, getPreset, label } from '../../engine/presets';
@@ -14,13 +20,15 @@ type Measure = FollowScore['measures'][number];
 export const positionKey = (id: string) => 'opuslin.stand.measure.' + id;
 
 async function openSource({ id, mode }: StandRequest, direct: boolean, signal: AbortSignal) {
-  const album = albums.find(a => a.score === id);
+  const album = albums.find((a) => a.score === id);
   if (mode === 'record' && album) {
     const index = albums.indexOf(album);
     const { loadRecording } = await import('../records/RecordSheet');
     const recording = await loadRecording(index, signal);
     return {
-      ...recording, title: t(album.title), credit: album.artist + ' · ' + album.opus,
+      ...recording,
+      title: t(album.title),
+      credit: album.artist + ' · ' + album.opus,
       at: direct ? undefined : recording.time(),
       play(time: number) {
         useRecords.setState({ index });
@@ -31,7 +39,7 @@ async function openSource({ id, mode }: StandRequest, direct: boolean, signal: A
   }
   if (mode === 'track' && !direct) {
     const studio = useStudioStore.getState();
-    const take = studio.takes.find(item => item.id === studio.activeTakeId);
+    const take = studio.takes.find((item) => item.id === studio.activeTakeId);
     if (!studio.loadSheetPages || !studio.scoreMidi || !take || (studio.pieceId ?? '') !== id)
       throw Error('No active edition');
     const track = studio.getActiveTrackData();
@@ -39,9 +47,11 @@ async function openSource({ id, mode }: StandRequest, direct: boolean, signal: A
       title: display(studio.performanceTitle),
       credit: album ? album.artist + ' · ' + album.opus : t('演奏室'),
       midi: studio.scoreMidi,
-      notes: studio.activeTrack === 'score' ? [] : take.scoreClock ?? track.notes,
-      duration: track.duration, loadPages: studio.loadSheetPages,
-      at: pianoPlayer.getCurrentTime(), play: studio.playFrom,
+      notes: studio.activeTrack === 'score' ? [] : (take.scoreClock ?? track.notes),
+      duration: track.duration,
+      loadPages: studio.loadSheetPages,
+      at: pianoPlayer.getCurrentTime(),
+      play: studio.playFrom,
     };
   }
   if (!id) throw Error('No public score');
@@ -51,16 +61,27 @@ async function openSource({ id, mode }: StandRequest, direct: boolean, signal: A
   signal.throwIfAborted();
   const piece = await preparePiece(id, lyCode.trim(), importedScore, preset.url);
   return {
-    title: album ? t(album.title) : label(preset, 'displayName') || preset.title || label(preset, 'name'),
+    title: album
+      ? t(album.title)
+      : label(preset, 'displayName') || preset.title || label(preset, 'name'),
     credit: album ? album.artist + ' · ' + album.opus : composerName(preset.composer),
-    midi: piece.scoreMidi, notes: [], duration: piece.scoreMidi.duration,
-    loadPages: piece.loadPages, at: undefined, play: undefined,
+    midi: piece.scoreMidi,
+    notes: [],
+    duration: piece.scoreMidi.duration,
+    loadPages: piece.loadPages,
+    at: undefined,
+    play: undefined,
   };
 }
 
 // Anchor by printed measure, not by page. The same measure may move between
 // systems as the screen changes, or occur twice in the performed timeline.
-export async function openBook(request: StandRequest, direct: boolean, compact: boolean, signal: AbortSignal) {
+export async function openBook(
+  request: StandRequest,
+  direct: boolean,
+  compact: boolean,
+  signal: AbortSignal,
+) {
   const source = await openSource(request, direct, signal);
   signal.throwIfAborted();
   const pages = await source.loadPages(compact);
@@ -80,7 +101,10 @@ export async function openBook(request: StandRequest, direct: boolean, compact: 
     times.set(bar, timeline[barOccurrence(timeline, indexes, pivot)]);
   }
   const rows = score.rows.map((row, index) => ({
-    row, index, measures: [] as Measure[], ratio: (row.bottom - row.top + 1.4) / (row.right - row.left + 4),
+    row,
+    index,
+    measures: [] as Measure[],
+    ratio: (row.bottom - row.top + 1.4) / (row.right - row.left + 4),
   }));
   for (const measure of score.measures) rows[measure.row].measures.push(measure);
   let anchor = timeline[pivot]?.bar.number ?? score.measures[0].number;
@@ -88,19 +112,34 @@ export async function openBook(request: StandRequest, direct: boolean, compact: 
     try {
       const raw = localStorage.getItem(positionKey(request.id));
       const saved = raw === null ? NaN : Number(raw);
-      if (score.measures.some(m => m.number === saved)) anchor = saved;
-    } catch { /* Private browsing may disable preferences. */ }
+      if (score.measures.some((m) => m.number === saved)) anchor = saved;
+    } catch {
+      /* Private browsing may disable preferences. */
+    }
   }
   return {
-    score, rows, pages, anchor, times, title: source.title, credit: source.credit, play: source.play,
+    score,
+    rows,
+    pages,
+    anchor,
+    times,
+    title: source.title,
+    credit: source.credit,
+    play: source.play,
     midi: source.midi,
     pausedBar: source.at !== undefined && source.at > 0 ? timeline[pivot]?.bar : undefined,
   };
 }
 export type Book = Awaited<ReturnType<typeof openBook>>;
 
-export function fitBook(rows: Book['rows'], width: number, height: number, spread: boolean, large: boolean) {
-  const available = spread ? (width - Math.round(width * .04)) / 2 : width;
+export function fitBook(
+  rows: Book['rows'],
+  width: number,
+  height: number,
+  spread: boolean,
+  large: boolean,
+) {
+  const available = spread ? (width - Math.round(width * 0.04)) / 2 : width;
   const slot = (spread ? height : height / 2) - (height < 280 ? 0 : 26);
   // Keep a constant system count across the book. Taller passages fit locally
   // without forcing unrelated pages to shrink or either half to scroll.

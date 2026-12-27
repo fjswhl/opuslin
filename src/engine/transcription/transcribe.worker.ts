@@ -12,11 +12,7 @@
  * and direct local/R2 fetch in development).
  */
 
-import {
-  transcriberReleases,
-  releaseUrl,
-  type TranscriberVariant,
-} from '../assetRelease';
+import { transcriberReleases, releaseUrl, type TranscriberVariant } from '../assetRelease';
 import { downloadBytes } from '../download';
 import { buildMidiBytes, type TranscribedNote } from './midiWriter';
 import {
@@ -31,11 +27,7 @@ import {
   type MT3Vocab,
   type NoteAction,
 } from './mt3';
-import {
-  MAX_SEQ,
-  MuScriptorWebGPU,
-  type WgpuQ4Meta,
-} from './webgpuEngine';
+import { MAX_SEQ, MuScriptorWebGPU, type WgpuQ4Meta } from './webgpuEngine';
 
 const SEGMENT_SAMPLES = 16000 * 5; // 80,000 samples (5.0s @ 16kHz)
 const MAX_GEN_LEN = 960;
@@ -55,9 +47,10 @@ function computeRms(samples: Float32Array): number {
 }
 
 function buildSafeTieTokens(openKeys: Array<[number, number]>): number[] {
-  const capped = openKeys.length > MAX_TIE_OPEN_KEYS
-    ? openKeys.slice(openKeys.length - MAX_TIE_OPEN_KEYS)
-    : openKeys;
+  const capped =
+    openKeys.length > MAX_TIE_OPEN_KEYS
+      ? openKeys.slice(openKeys.length - MAX_TIE_OPEN_KEYS)
+      : openKeys;
   return tieSectionTokenIds(vocab, capped);
 }
 
@@ -159,7 +152,10 @@ async function decodeSingleChunkTokens(
           noShiftStreak = 0;
         } else {
           noShiftStreak++;
-          if (noShiftStreak > MAX_NO_SHIFT_STREAK || (noShiftStreak >= 24 && isRepetitiveLoop(generatedTokens))) {
+          if (
+            noShiftStreak > MAX_NO_SHIFT_STREAK ||
+            (noShiftStreak >= 24 && isRepetitiveLoop(generatedTokens))
+          ) {
             hitEos = true;
             break;
           }
@@ -321,18 +317,21 @@ async function ensureLoaded(variant: TranscriberVariant): Promise<MuScriptorWebG
       const meta = (metaMod.default ?? metaMod) as WgpuQ4Meta;
 
       const url = releaseUrl(release.model);
-      let weightsBytes: Uint8Array<ArrayBuffer> | null = await downloadBytes(url, (loaded, total) => {
-        const frac = total > 0 ? loaded / total : 0;
-        post({
-          type: 'model_status',
-          variant,
-          phase: 'loading',
-          progress: 0.05 + frac * 0.85,
-          loadedMb: Number((loaded / 1048576).toFixed(1)),
-          totalMb: Number((total / 1048576).toFixed(1)),
-          message: `正在加载 ${label} (${(loaded / 1048576).toFixed(1)} / ${(total / 1048576).toFixed(1)} MB)…`,
-        });
-      });
+      let weightsBytes: Uint8Array<ArrayBuffer> | null = await downloadBytes(
+        url,
+        (loaded, total) => {
+          const frac = total > 0 ? loaded / total : 0;
+          post({
+            type: 'model_status',
+            variant,
+            phase: 'loading',
+            progress: 0.05 + frac * 0.85,
+            loadedMb: Number((loaded / 1048576).toFixed(1)),
+            totalMb: Number((total / 1048576).toFixed(1)),
+            message: `正在加载 ${label} (${(loaded / 1048576).toFixed(1)} / ${(total / 1048576).toFixed(1)} MB)…`,
+          });
+        },
+      );
 
       post({
         type: 'model_status',
@@ -401,7 +400,10 @@ interface NoteCollector {
 }
 
 function createCollector(jobId: number): NoteCollector {
-  const openStartMap = new Map<string, { index: number; pitch: number; start: number; instrument: string }>();
+  const openStartMap = new Map<
+    string,
+    { index: number; pitch: number; start: number; instrument: string }
+  >();
   const finishedNotes: TranscribedNote[] = [];
   let nextIndex = 0;
 
@@ -413,21 +415,48 @@ function createCollector(jobId: number): NoteCollector {
     for (const act of actions) {
       if (act.kind === 'drum') {
         const idx = nextIndex++;
-        batchOut.push({ type: 'start', pitch: act.pitch, start: act.time, index: idx, instrument: 'drums' });
+        batchOut.push({
+          type: 'start',
+          pitch: act.pitch,
+          start: act.time,
+          index: idx,
+          instrument: 'drums',
+        });
         batchOut.push({ type: 'end', end: act.time + 0.01, index: idx });
-        finishedNotes.push({ instrument: 'drums', pitch: act.pitch, start: act.time, end: act.time + 0.01 });
+        finishedNotes.push({
+          instrument: 'drums',
+          pitch: act.pitch,
+          start: act.time,
+          end: act.time + 0.01,
+        });
       } else if (act.kind === 'start') {
         const idx = nextIndex++;
         const inst = instrumentForProgram(act.program);
-        openStartMap.set(`${act.program}:${act.pitch}`, { index: idx, pitch: act.pitch, start: act.time, instrument: inst });
-        batchOut.push({ type: 'start', pitch: act.pitch, start: act.time, index: idx, instrument: inst });
+        openStartMap.set(`${act.program}:${act.pitch}`, {
+          index: idx,
+          pitch: act.pitch,
+          start: act.time,
+          instrument: inst,
+        });
+        batchOut.push({
+          type: 'start',
+          pitch: act.pitch,
+          start: act.time,
+          index: idx,
+          instrument: inst,
+        });
       } else if (act.kind === 'end') {
         const k = `${act.program}:${act.pitch}`;
         const st = openStartMap.get(k);
         if (!st) continue;
         openStartMap.delete(k);
         batchOut.push({ type: 'end', end: act.time, index: st.index });
-        finishedNotes.push({ instrument: st.instrument, pitch: st.pitch, start: st.start, end: act.time });
+        finishedNotes.push({
+          instrument: st.instrument,
+          pitch: st.pitch,
+          start: st.start,
+          end: act.time,
+        });
       }
     }
     if (batchOut.length > 0) {
@@ -526,7 +555,11 @@ async function runFileTranscription(
   emitActions(decodeTracker.finish());
 
   const elapsedSec = (performance.now() - t0) / 1000;
-  const { bytes, bpm: resolvedBpm, noteCount } = buildMidiBytes(finishedNotes, {
+  const {
+    bytes,
+    bpm: resolvedBpm,
+    noteCount,
+  } = buildMidiBytes(finishedNotes, {
     bpm,
     timeSigNum,
     timeSigDen,
@@ -638,7 +671,11 @@ async function drainLiveQueue(): Promise<void> {
     if (liveSession === s && s.finishing && s.queue.length === 0) {
       s.collector.emitActions(s.decodeTracker.finish());
       const elapsedSec = (performance.now() - s.startedAt) / 1000;
-      const { bytes, bpm: resolvedBpm, noteCount } = buildMidiBytes(s.collector.finishedNotes, {
+      const {
+        bytes,
+        bpm: resolvedBpm,
+        noteCount,
+      } = buildMidiBytes(s.collector.finishedNotes, {
         bpm: s.bpm,
         timeSigNum: s.timeSigNum,
         timeSigDen: s.timeSigDen,

@@ -1,9 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import {
-  createAsymmetricHannWindow,
-  getRadix2FftPlan,
-  Radix2FftPlan,
-} from '@/engine/fft';
+import { createAsymmetricHannWindow, getRadix2FftPlan, Radix2FftPlan } from '@/engine/fft';
 
 describe('getRadix2FftPlan', () => {
   it('lazily caches and returns the same plan instance for identical sizes', () => {
@@ -37,7 +33,20 @@ describe('getRadix2FftPlan', () => {
   });
 
   it('rejects non-powers-of-two, out-of-range, and non-integer sizes', () => {
-    const invalidSizes = [0, 1, -2, -2048, 3, 6, 100, 3000, 131072, 2.5, Number.NaN, Number.POSITIVE_INFINITY];
+    const invalidSizes = [
+      0,
+      1,
+      -2,
+      -2048,
+      3,
+      6,
+      100,
+      3000,
+      131072,
+      2.5,
+      Number.NaN,
+      Number.POSITIVE_INFINITY,
+    ];
     for (const n of invalidSizes) {
       expect(() => getRadix2FftPlan(n), `expected size ${n} to throw`).toThrow(RangeError);
     }
@@ -225,7 +234,8 @@ describe('createAsymmetricHannWindow', () => {
       expect(Math.abs(win[riseIdx] - expectedRise)).toBeLessThan(1e-5);
 
       const fallIdx = peakIdx + Math.floor((length - 1 - peakIdx) / 2);
-      const expectedFall = 0.5 * (1 + Math.cos((Math.PI * (fallIdx - peakIdx)) / (length - 1 - peakIdx)));
+      const expectedFall =
+        0.5 * (1 + Math.cos((Math.PI * (fallIdx - peakIdx)) / (length - 1 - peakIdx)));
       expect(Math.abs(win[fallIdx] - expectedFall)).toBeLessThan(1e-5);
     }
   });

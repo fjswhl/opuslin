@@ -78,9 +78,12 @@ describe('transkunViterbi', () => {
     it('packs [ctx_a, ctx_b, ctx_a * ctx_b] features accurately for decoded intervals', () => {
       // 1 symbol, T = 3, D = 2
       const ctx = new Float32Array([
-        1, 2, // t=0
-        3, 4, // t=1
-        5, 6, // t=2
+        1,
+        2, // t=0
+        3,
+        4, // t=1
+        5,
+        6, // t=2
       ]);
       const { attrInput, count } = buildAttributeInputs(ctx, 3, 2, [[[0, 2]]]);
       expect(count).toBe(1);

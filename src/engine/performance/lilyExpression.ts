@@ -85,11 +85,17 @@ export function lilyExpression(midi: Midi, source: string, text: string): Perfor
         [item] = list.splice(Math.max(i, 0), 1);
         break;
       }
-      const { staff, voice, signs } = item ?? { tick: note.ticks, staff: preferred, voice: preferred, signs: [] as string[] };
+      const { staff, voice, signs } = item ?? {
+        tick: note.ticks,
+        staff: preferred,
+        voice: preferred,
+        signs: [] as string[],
+      };
       const has = (...names: string[]) => Number(names.some((s) => signs.includes(s)));
       const at = note.ticks / ppq;
       const tied = Boolean(
-        item?.nextTick != null && item.nextTick > note.ticks &&
+        item?.nextTick != null &&
+          item.nextTick > note.ticks &&
           item.nextTick < note.ticks + note.durationTicks - 1,
       );
       const isGrace = has('grace');

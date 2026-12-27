@@ -1,5 +1,10 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import type { ModelScore, Performance, RenderRequest, Update } from '../../src/engine/performance/types';
+import type {
+  ModelScore,
+  Performance,
+  RenderRequest,
+  Update,
+} from '../../src/engine/performance/types';
 
 vi.mock('../../src/engine/performance/ornamentNetV5', () => ({
   ensureOrnamentNetV5: vi.fn(async () => null),
@@ -267,7 +272,13 @@ describe('performance client prewarm and WebGPU startup watchdog fallback', () =
       if (msg.backend === 'WebGPU' && 'model' in msg) {
         // Macro step completes (done=1), then window 0 stalls forever.
         queueMicrotask(() => {
-          worker.emitMessage({ id: msg.id as number, status: 'progress', done: 1, total: 4, loading: false });
+          worker.emitMessage({
+            id: msg.id as number,
+            status: 'progress',
+            done: 1,
+            total: 4,
+            loading: false,
+          });
         });
       } else if (msg.backend === 'WASM' && 'model' in msg) {
         queueMicrotask(() => {
@@ -313,7 +324,13 @@ describe('performance client prewarm and WebGPU startup watchdog fallback', () =
     const total = 40_925_060;
     for (let step = 1; step <= 5; step++) {
       await vi.advanceTimersByTimeAsync(4_000);
-      gpuWorker.emitMessage({ id: gpuReqId, status: 'progress', done: step * 8_000_000, total, loading: true });
+      gpuWorker.emitMessage({
+        id: gpuReqId,
+        status: 'progress',
+        done: step * 8_000_000,
+        total,
+        loading: true,
+      });
     }
 
     expect(gpuWorker.terminated).toBe(false);

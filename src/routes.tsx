@@ -12,13 +12,21 @@ import {
 } from './lib/releaseRecovery';
 
 export function Unavailable({ onRetry }: { onRetry?: () => void }) {
-  return <div className="route-unavailable" role="alert">
-    <span>{t('此页面暂时无法打开。')}</span>
-    <div className="route-unavailable-actions">
-      {onRetry && <Button variant="secondary" onClick={onRetry}>{t('重试')}</Button>}
-      <Button variant="outline" onClick={() => location.reload()}>{t('重新加载页面')}</Button>
+  return (
+    <div className="route-unavailable" role="alert">
+      <span>{t('此页面暂时无法打开。')}</span>
+      <div className="route-unavailable-actions">
+        {onRetry && (
+          <Button variant="secondary" onClick={onRetry}>
+            {t('重试')}
+          </Button>
+        )}
+        <Button variant="outline" onClick={() => location.reload()}>
+          {t('重新加载页面')}
+        </Button>
+      </div>
     </div>
-  </div>;
+  );
 }
 
 function shouldRecover(error: unknown): boolean {
@@ -111,16 +119,28 @@ export function lazyWithRecovery<T extends ComponentType<any>>(
 }
 
 export const Stand = routePage(() => import('./components/music/Stand'));
-export const SiteFooter = routePage(async () => ({ default: (await import('./components/SiteFooter')).SiteFooter }));
-export const HeaderMenu = routePage(async () => ({ default: (await import('./components/records/HeaderMenu')).HeaderMenu }));
-export const StudioBar = routePage(async () => ({ default: (await import('./components/TransportBar')).StudioBar }));
+export const SiteFooter = routePage(async () => ({
+  default: (await import('./components/SiteFooter')).SiteFooter,
+}));
+export const HeaderMenu = routePage(async () => ({
+  default: (await import('./components/records/HeaderMenu')).HeaderMenu,
+}));
+export const StudioBar = routePage(async () => ({
+  default: (await import('./components/TransportBar')).StudioBar,
+}));
 export const MyPerformances = routePage(() => import('./components/records/MyPerformances'));
 export const About = routePage(() => import('./components/About'));
 export const AccountLibrary = routePage(() => import('./components/AccountLibrary'));
 
-export const StudioPanel = routePage(async () => ({ default: (await import('./components/StudioPanel')).StudioPanel }));
-export const PianoRoll = routePage<PianoRollCanvasProps>(async () => ({ default: (await import('./components/PianoRollCanvas')).PianoRollCanvas }));
-export const GrandPianoStage = routePage<GrandPianoStageProps>(async () => ({ default: (await import('./components/GrandPianoStage')).GrandPianoStage }));
+export const StudioPanel = routePage(async () => ({
+  default: (await import('./components/StudioPanel')).StudioPanel,
+}));
+export const PianoRoll = routePage<PianoRollCanvasProps>(async () => ({
+  default: (await import('./components/PianoRollCanvas')).PianoRollCanvas,
+}));
+export const GrandPianoStage = routePage<GrandPianoStageProps>(async () => ({
+  default: (await import('./components/GrandPianoStage')).GrandPianoStage,
+}));
 // TransportBar is already part of Workspace. Resolve its persistent version
 // at the same time so it can move out of the score without a Suspense gap.
 export const Workspace = routePage(async () => {
@@ -139,52 +159,86 @@ export const Composers = routePage(() => import('./components/repertoire/Compose
 export const TranscribePanel = routePage(() => import('./components/TranscribePanel'));
 export const IdentifyPanel = routePage(() => import('./components/IdentifyPanel'));
 
-export function isRouteLoaded(page: Page, pathname = typeof location !== 'undefined' ? location.pathname : '/'): boolean {
+export function isRouteLoaded(
+  page: Page,
+  pathname = typeof location !== 'undefined' ? location.pathname : '/',
+): boolean {
   switch (page) {
-    case 'library': return DiscoverShowcase.isLoaded();
-    case 'about': return About.isLoaded();
-    case 'listen': return Listening.isLoaded();
-    case 'picks': return Picks.isLoaded();
+    case 'library':
+      return DiscoverShowcase.isLoaded();
+    case 'about':
+      return About.isLoaded();
+    case 'listen':
+      return Listening.isLoaded();
+    case 'picks':
+      return Picks.isLoaded();
     case 'browse':
       return pathname === '/browse/scores' || pathname === '/browse/scores/'
         ? Library.isLoaded()
         : Browse.isLoaded();
-    case 'composers': return Composers.isLoaded();
-    case 'albums': return AlbumBrowser.isLoaded();
-    case 'playlists': return Playlists.isLoaded();
-    case 'works': return Repertoire.isLoaded();
-    case 'records': return MyPerformances.isLoaded();
-    case 'transcribe': return TranscribePanel.isLoaded();
-    case 'identify': return IdentifyPanel.isLoaded();
-    case 'editor': return Workspace.isLoaded();
-    case 'studio': return Workspace.isLoaded() && StudioPanel.isLoaded();
-    case 'stand': return Stand.isLoaded();
-    case 'profile': return AccountLibrary.isLoaded();
-    case 'notFound': return true;
+    case 'composers':
+      return Composers.isLoaded();
+    case 'albums':
+      return AlbumBrowser.isLoaded();
+    case 'playlists':
+      return Playlists.isLoaded();
+    case 'works':
+      return Repertoire.isLoaded();
+    case 'records':
+      return MyPerformances.isLoaded();
+    case 'transcribe':
+      return TranscribePanel.isLoaded();
+    case 'identify':
+      return IdentifyPanel.isLoaded();
+    case 'editor':
+      return Workspace.isLoaded();
+    case 'studio':
+      return Workspace.isLoaded() && StudioPanel.isLoaded();
+    case 'stand':
+      return Stand.isLoaded();
+    case 'profile':
+      return AccountLibrary.isLoaded();
+    case 'notFound':
+      return true;
   }
 }
 
 export function prepareRoute(page: Page) {
   switch (page) {
-    case 'about': return About.preload();
-    case 'listen': return Listening.preload();
-    case 'picks': return Picks.preload();
+    case 'about':
+      return About.preload();
+    case 'listen':
+      return Listening.preload();
+    case 'picks':
+      return Picks.preload();
     case 'browse':
-      if (location.pathname === '/browse/scores' || location.pathname === '/browse/scores/') return Library.preload();
-      return Promise.all([Browse.preload(), import('./components/repertoire/albumIndex').then(m => m.loadAlbumIndex())]);
+      if (location.pathname === '/browse/scores' || location.pathname === '/browse/scores/')
+        return Library.preload();
+      return Promise.all([
+        Browse.preload(),
+        import('./components/repertoire/albumIndex').then((m) => m.loadAlbumIndex()),
+      ]);
     case 'composers':
     case 'albums':
       return Promise.all([
         (page === 'albums' ? AlbumBrowser : Composers).preload(),
-        import('./components/repertoire/albumIndex').then(m => m.loadAlbumIndex()),
+        import('./components/repertoire/albumIndex').then((m) => m.loadAlbumIndex()),
       ]);
-    case 'playlists': return Playlists.preload();
-    case 'works': return Repertoire.preload();
-    case 'records': return MyPerformances.preload();
-    case 'transcribe': return TranscribePanel.preload();
-    case 'identify': return IdentifyPanel.preload();
-    case 'editor': return Workspace.preload();
-    case 'studio': return Promise.all([Workspace.preload(), StudioPanel.preload()]);
-    case 'profile': return navigator.onLine ? AccountLibrary.preload() : undefined;
+    case 'playlists':
+      return Playlists.preload();
+    case 'works':
+      return Repertoire.preload();
+    case 'records':
+      return MyPerformances.preload();
+    case 'transcribe':
+      return TranscribePanel.preload();
+    case 'identify':
+      return IdentifyPanel.preload();
+    case 'editor':
+      return Workspace.preload();
+    case 'studio':
+      return Promise.all([Workspace.preload(), StudioPanel.preload()]);
+    case 'profile':
+      return navigator.onLine ? AccountLibrary.preload() : undefined;
   }
 }

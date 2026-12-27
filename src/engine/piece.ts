@@ -13,7 +13,9 @@ import { lilyExpression } from './performance/lilyExpression';
 
 // Keep even short MIDI files and expression data with the selected edition.
 const expressions = import.meta.glob<string>('../assets/score-playback/*.expression.json', {
-  query: '?url&no-inline', import: 'default', eager: true,
+  query: '?url&no-inline',
+  import: 'default',
+  eager: true,
 });
 const editions = import.meta.glob<string>('../assets/score-playback/*.mid', {
   query: '?url&no-inline',
@@ -50,10 +52,12 @@ async function prepare(
       : undefined;
   try {
     const [res, sidecar, prepared, marks] = bundled
-      ? await Promise.all([fetch(editions['../assets/score-playback/' + id + '.mid']),
+      ? await Promise.all([
+          fetch(editions['../assets/score-playback/' + id + '.mid']),
           fetch(expressions['../assets/score-playback/' + id + '.expression.json']),
           import('./listeningEdition').catch(() => undefined),
-          import('./editionMarks')])
+          import('./editionMarks'),
+        ])
       : [await cache?.match(key), undefined];
     if (res?.ok) {
       let scoreMidi: Midi;
@@ -74,14 +78,21 @@ async function prepare(
         ornaments = JSON.parse(String(entry.get('ornaments')));
         rawAnnotations = JSON.parse(String(entry.get('arpeggios')));
         writtenChords = JSON.parse(String(entry.get('chords')));
-        if (![ornaments, rawAnnotations, writtenChords].every(Array.isArray)) throw Error('Incomplete cached score');
+        if (![ornaments, rawAnnotations, writtenChords].every(Array.isArray))
+          throw Error('Incomplete cached score');
       }
       if (scoreMidi.duration > 0 && expressionText) {
         const performanceMarks = lilyExpression(scoreMidi, source, expressionText);
         const loadPages = lilypondEngine.sheetLoader(source);
         const edition = prepared?.listeningEdition(id, hash, loadPages);
-        const result = { scoreMidi, performanceMarks, ornaments, rawAnnotations, writtenChords,
-          loadPages: edition?.loadPages ?? loadPages };
+        const result = {
+          scoreMidi,
+          performanceMarks,
+          ornaments,
+          rawAnnotations,
+          writtenChords,
+          loadPages: edition?.loadPages ?? loadPages,
+        };
         if (edition) bundledPieces.add(result);
         return result;
       }
@@ -138,28 +149,46 @@ export function preparePiece(
   }
   const prior = inflight.get(key);
   if (prior) return prior;
-  const job = prepare(id, source, imported, onProgress).then(async (piece: Piece) => {
-    if (!url || id === 'custom' || piece.scoreMidi.tracks.reduce((n, t) => n + t.notes.length, 0) > 10000) return piece;
-    if (file && !bundledPieces.has(piece) && 'caches' in window && typeof CompressionStream !== 'undefined' &&
-        typeof DecompressionStream !== 'undefined') {
-      // Vite's hashed module URL changes with the renderer or model code.
-      const prefix = new URL(import.meta.url).pathname + '/listening/' + file + '/' +
-        encodeURIComponent(imported?.composer ?? '') + '/';
-      const disk = await import('./catalogListening')
-        .then(m => m.catalogListening(prefix, piece.loadPages, !!xmlHash)).catch(() => undefined);
-      if (disk) piece = { ...piece, ...disk };
-    }
-    const entry = { piece: { ...piece }, chars: imported?.musicXmlText?.length ?? source.length };
-    entry.piece.loadPages = sheetLayouts(async compact => {
-      const pages = await piece.loadPages(compact);
-      entry.chars += pages.reduce((sum, page) => sum + page.length, 0);
+  const job = prepare(id, source, imported, onProgress)
+    .then(async (piece: Piece) => {
+      if (
+        !url ||
+        id === 'custom' ||
+        piece.scoreMidi.tracks.reduce((n, t) => n + t.notes.length, 0) > 10000
+      )
+        return piece;
+      if (
+        file &&
+        !bundledPieces.has(piece) &&
+        'caches' in window &&
+        typeof CompressionStream !== 'undefined' &&
+        typeof DecompressionStream !== 'undefined'
+      ) {
+        // Vite's hashed module URL changes with the renderer or model code.
+        const prefix =
+          new URL(import.meta.url).pathname +
+          '/listening/' +
+          file +
+          '/' +
+          encodeURIComponent(imported?.composer ?? '') +
+          '/';
+        const disk = await import('./catalogListening')
+          .then((m) => m.catalogListening(prefix, piece.loadPages, !!xmlHash))
+          .catch(() => undefined);
+        if (disk) piece = { ...piece, ...disk };
+      }
+      const entry = { piece: { ...piece }, chars: imported?.musicXmlText?.length ?? source.length };
+      entry.piece.loadPages = sheetLayouts(async (compact) => {
+        const pages = await piece.loadPages(compact);
+        entry.chars += pages.reduce((sum, page) => sum + page.length, 0);
+        trimEditions();
+        return pages;
+      });
+      recent.set(key, entry);
       trimEditions();
-      return pages;
-    });
-    recent.set(key, entry);
-    trimEditions();
-    return entry.piece;
-  }).finally(() => inflight.delete(key));
+      return entry.piece;
+    })
+    .finally(() => inflight.delete(key));
   inflight.set(key, job);
   return job;
 }

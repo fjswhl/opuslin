@@ -27,10 +27,16 @@ export function useScoreTimeline(score: FollowScore | undefined, recording?: Rec
   const duration = useStudioStore((s) => s.scoreDuration);
   const timeline = useMemo(() => {
     if (!score) return [];
-    if (recording) return followTimeline(score, recording.midi, recording.notes, recording.duration);
+    if (recording)
+      return followTimeline(score, recording.midi, recording.notes, recording.duration);
     if (!midi) return [];
     if (!take || track === 'score') return followTimeline(score, midi, [], duration);
-    return followTimeline(score, midi, take.scoreClock ?? take.restoredNotes, take.restoredDuration);
+    return followTimeline(
+      score,
+      midi,
+      take.scoreClock ?? take.restoredNotes,
+      take.restoredDuration,
+    );
   }, [score, midi, take, track, duration, recording]);
   return useMemo(() => {
     // Each printed bar has one set of hit areas, but can have several performed occurrences.
@@ -107,7 +113,12 @@ export const ScoreNoteTargets = memo(function ScoreNoteTargets({
           const tabIndex = first ? 0 : -1;
           first = false;
           function seek() {
-            const pivot = index ?? Math.max(0, atTime(timeline, playback.recording?.time() ?? pianoPlayer.getCurrentTime()));
+            const pivot =
+              index ??
+              Math.max(
+                0,
+                atTime(timeline, playback.recording?.time() ?? pianoPlayer.getCurrentTime()),
+              );
             const target = barOccurrence(timeline, occurrences, pivot);
             const time = timeline[target].cues[i].start;
             if (playback.recording) playback.recording.seek(time);

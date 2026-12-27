@@ -1,5 +1,16 @@
 import { useEffect, useRef } from 'react';
-import { AlertCircle, ListMusic, LoaderCircle, Pause, Play, Repeat, Repeat1, Shuffle, SkipBack, SkipForward } from 'lucide-react';
+import {
+  AlertCircle,
+  ListMusic,
+  LoaderCircle,
+  Pause,
+  Play,
+  Repeat,
+  Repeat1,
+  Shuffle,
+  SkipBack,
+  SkipForward,
+} from 'lucide-react';
 import { t } from '../../i18n';
 import { linkUrl, standRoute } from '../../navigation';
 import { finishStart } from '../../store/playbackMetrics';
@@ -8,8 +19,19 @@ import { useSpaceShortcut } from '../../lib/spaceShortcut';
 import { recordHref } from '../../store/listeningHistory';
 import { useScoreStore, type PlaybackMode } from '../../store/useScoreStore';
 import {
-  albumInfo, albums, applySeek, clock, currentTime, mediaControls, mountAudio, playbackFailed,
-  recordAudio, savePosition, seconds, toggleRecord, useRecords,
+  albumInfo,
+  albums,
+  applySeek,
+  clock,
+  currentTime,
+  mediaControls,
+  mountAudio,
+  playbackFailed,
+  recordAudio,
+  savePosition,
+  seconds,
+  toggleRecord,
+  useRecords,
 } from '../../store/recordPlayer';
 import { Alert, AlertActions, AlertDescription } from '../ui/alert';
 import { Button } from '../ui/button';
@@ -44,8 +66,16 @@ export function PlaybackModeButton({ className }: { className?: string }) {
 }
 
 export function returnToResults(event: React.MouseEvent<HTMLAnchorElement>) {
-  if (event.defaultPrevented || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey ||
-    history.state?.listeningOrigin !== linkUrl(event.currentTarget) || history.length < 2) return;
+  if (
+    event.defaultPrevented ||
+    event.metaKey ||
+    event.ctrlKey ||
+    event.shiftKey ||
+    event.altKey ||
+    history.state?.listeningOrigin !== linkUrl(event.currentTarget) ||
+    history.length < 2
+  )
+    return;
   event.preventDefault();
   history.back();
 }
@@ -61,7 +91,9 @@ export function RecordAudio({ stand = false }: { stand?: boolean }) {
   useEffect(() => (stand ? undefined : mediaControls(id, title)), [id, title, stand]);
   useEffect(() => {
     const save = () => savePosition(true);
-    const hide = () => { if (document.hidden) save(); };
+    const hide = () => {
+      if (document.hidden) save();
+    };
     window.addEventListener('pagehide', save);
     document.addEventListener('visibilitychange', hide);
     return () => {
@@ -88,7 +120,12 @@ export function RecordAudio({ stand = false }: { stand?: boolean }) {
         const { index } = useRecords.getState();
         const scoreId = albums[index]?.score;
         if (scoreId) {
-          trackPlaybackMilestone({ milestone: 'completed', mode: 'recording', isPublic: true, scoreId });
+          trackPlaybackMilestone({
+            milestone: 'completed',
+            mode: 'recording',
+            isPublic: true,
+            scoreId,
+          });
         }
         if (mode === 'repeat-one') {
           useRecords.getState().seek(0);
@@ -112,7 +149,7 @@ export function RecordAudio({ stand = false }: { stand?: boolean }) {
         finishStart('record', undefined, { mode: 'recording', isPublic: true, scoreId });
         useRecords.setState({ waiting: false });
       }}
-      onWaiting={event => {
+      onWaiting={(event) => {
         if (!event.currentTarget.paused) useRecords.setState({ waiting: true });
       }}
       onPlay={(event) => {
@@ -121,11 +158,16 @@ export function RecordAudio({ stand = false }: { stand?: boolean }) {
         else useRecords.setState({ playing: true, failed: false });
       }}
       onPause={(e) => {
-        if (e.currentTarget.paused && e.currentTarget.dataset.score === albums[useRecords.getState().index].score)
+        if (
+          e.currentTarget.paused &&
+          e.currentTarget.dataset.score === albums[useRecords.getState().index].score
+        )
           useRecords.setState({ playing: false, waiting: false });
         savePosition(true);
       }}
-      onError={e => { if (e.currentTarget.error) playbackFailed(); }}
+      onError={(e) => {
+        if (e.currentTarget.error) playbackFailed();
+      }}
     >
       <track kind="captions" />
     </audio>
@@ -134,7 +176,7 @@ export function RecordAudio({ stand = false }: { stand?: boolean }) {
 
 export function RecordButton({ className }: { className?: string }) {
   const playing = useRecords((s) => s.playing);
-  const waiting = useRecords(s => s.waiting && s.playing);
+  const waiting = useRecords((s) => s.waiting && s.playing);
   return (
     <Button
       className={className ? `sample-play ${className}` : 'sample-play'}
@@ -142,7 +184,13 @@ export function RecordButton({ className }: { className?: string }) {
       aria-label={waiting ? t('取消加载') : playing ? t('暂停') : t('播放')}
       onClick={() => toggleRecord()}
     >
-      {waiting ? <LoaderCircle className="spin" /> : playing ? <Pause fill="currentColor" /> : <Play fill="currentColor" />}
+      {waiting ? (
+        <LoaderCircle className="spin" />
+      ) : playing ? (
+        <Pause fill="currentColor" />
+      ) : (
+        <Play fill="currentColor" />
+      )}
     </Button>
   );
 }
@@ -261,9 +309,13 @@ export function RecordBar({ expanded, returnHref }: { expanded: boolean; returnH
       {failed && (
         <Alert variant="destructive" className="sample-error">
           <AlertCircle aria-hidden />
-          <AlertDescription>{t('播放中断，请检查网络。频繁切歌后可等一分钟重试。')}</AlertDescription>
+          <AlertDescription>
+            {t('播放中断，请检查网络。频繁切歌后可等一分钟重试。')}
+          </AlertDescription>
           <AlertActions>
-            <Button variant="outline" size="sm" onClick={() => useRecords.getState().play()}>{t('重试')}</Button>
+            <Button variant="outline" size="sm" onClick={() => useRecords.getState().play()}>
+              {t('重试')}
+            </Button>
           </AlertActions>
         </Alert>
       )}
@@ -280,11 +332,23 @@ export function RecordBar({ expanded, returnHref }: { expanded: boolean; returnH
       </div>
       <div className="preview-controls">
         <PlaybackModeButton />
-        <Button className="skip-back" size="icon" variant="ghost" aria-label={t('上一首')} onClick={() => next(-1)}>
+        <Button
+          className="skip-back"
+          size="icon"
+          variant="ghost"
+          aria-label={t('上一首')}
+          onClick={() => next(-1)}
+        >
           <SkipBack fill="currentColor" />
         </Button>
         <RecordButton />
-        <Button className="skip-forward" size="icon" variant="ghost" aria-label={t('下一首')} onClick={() => next(1)}>
+        <Button
+          className="skip-forward"
+          size="icon"
+          variant="ghost"
+          aria-label={t('下一首')}
+          onClick={() => next(1)}
+        >
           <SkipForward fill="currentColor" />
         </Button>
       </div>

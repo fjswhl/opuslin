@@ -57,62 +57,20 @@
     "pad": 1
   },
   "vocabSlices": {
-    "offset": [
-      0,
-      145
-    ],
-    "downbeat": [
-      145,
-      291
-    ],
-    "duration": [
-      291,
-      388
-    ],
-    "pitch": [
-      388,
-      516
-    ],
-    "accidental": [
-      516,
-      523
-    ],
-    "keysignature": [
-      523,
-      539
-    ],
-    "velocity": [
-      539,
-      547
-    ],
-    "grace": [
-      547,
-      549
-    ],
-    "trill": [
-      549,
-      551
-    ],
-    "staccato": [
-      551,
-      553
-    ],
-    "voice": [
-      553,
-      562
-    ],
-    "stem": [
-      562,
-      566
-    ],
-    "hand": [
-      566,
-      569
-    ],
-    "pad": [
-      569,
-      570
-    ]
+    "offset": [0, 145],
+    "downbeat": [145, 291],
+    "duration": [291, 388],
+    "pitch": [388, 516],
+    "accidental": [516, 523],
+    "keysignature": [523, 539],
+    "velocity": [539, 547],
+    "grace": [547, 549],
+    "trill": [549, 551],
+    "staccato": [551, 553],
+    "voice": [553, 562],
+    "stem": [562, 566],
+    "hand": [566, 569],
+    "pad": [569, 570]
   },
   "totalLogitDim": 570
 }

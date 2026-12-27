@@ -24,9 +24,7 @@
     "size": 5243967,
     "chunkSize": 8388608,
     "stride": 4,
-    "parts": [
-      "1fbb6d0bc02aa162f151b70579523e0cb6d19bf155765ef36870e8c7021d3d56"
-    ],
+    "parts": ["1fbb6d0bc02aa162f151b70579523e0cb6d19bf155765ef36870e8c7021d3d56"],
     "revision": "a19137e51554441c7f1f5a9e9db4c6be"
   },
   "rubato_wg": {
@@ -46,9 +44,7 @@
     "size": 1693159,
     "chunkSize": 8388608,
     "stride": 1,
-    "parts": [
-      "202dee7c649e5b124a5493b286d20051bc91ce4ee8bd5462b306a8d465d7408c"
-    ],
+    "parts": ["202dee7c649e5b124a5493b286d20051bc91ce4ee8bd5462b306a8d465d7408c"],
     "revision": "e22577d963f7819746ff28f4f9aef0ba"
   }
 }

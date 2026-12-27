@@ -15,7 +15,15 @@ describe('KeySignature & KeyName', () => {
   });
 
   it('renders exact sharp/flat count and tonic triad highlight on treble staff SVG', () => {
-    const eMajor = { delta: 4, steps: 2, semitones: 4, key: 4, minor: false, tonic: 'E', known: true };
+    const eMajor = {
+      delta: 4,
+      steps: 2,
+      semitones: 4,
+      key: 4,
+      minor: false,
+      tonic: 'E',
+      known: true,
+    };
     expect(staffDegree(eMajor)).toBe(2);
 
     const { container } = render(<Signature by={eMajor} highlight="mode" thirdChanged />);
@@ -35,11 +43,7 @@ describe('PieceHeading', () => {
   it('splits primary title and subtitle on " · ", displays artist byline, and passes a11y checks', async () => {
     const { container } = render(
       <main>
-        <PieceHeading
-          cover={1}
-          artist="Frédéric Chopin"
-          title="降E大调夜曲 · Op. 9 No. 2"
-        />
+        <PieceHeading cover={1} artist="Frédéric Chopin" title="降E大调夜曲 · Op. 9 No. 2" />
       </main>,
     );
 

@@ -44,7 +44,15 @@ describe('WCAG 2.2 SC 2.5.3 Label in Name & procedural img sleeves', () => {
   });
 
   it('derives ModeControls specimen-plate accessible name from visible text without aria-label override', async () => {
-    const from = { delta: 0, steps: 0, semitones: 0, key: 0, minor: false, tonic: 'C', known: true };
+    const from = {
+      delta: 0,
+      steps: 0,
+      semitones: 0,
+      key: 0,
+      minor: false,
+      tonic: 'C',
+      known: true,
+    };
     const to = { delta: 2, steps: 1, semitones: 2, key: 2, minor: false, tonic: 'D', known: true };
     const { container } = render(
       <main>

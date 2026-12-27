@@ -1,9 +1,23 @@
 import { StandLink } from '../music/StandLink';
 import { albumArt, useLazyAlbumIndex } from '../repertoire/scoreArtwork';
 import { normalizeSearch, searchTerms } from '../../../catalog/searchText';
-import { ensureScoreTitles, hasScoreTitles, localizeScore, scoreSearchNames } from '../../../catalog/search';
+import {
+  ensureScoreTitles,
+  hasScoreTitles,
+  localizeScore,
+  scoreSearchNames,
+} from '../../../catalog/search';
 import { useEffect, useState } from 'react';
-import { AlertCircle, ArrowUpRight, AudioLines, BookOpen, Disc3, Play, Trash2, History } from 'lucide-react';
+import {
+  AlertCircle,
+  ArrowUpRight,
+  AudioLines,
+  BookOpen,
+  Disc3,
+  Play,
+  Trash2,
+  History,
+} from 'lucide-react';
 import { isChineseLocale, t, useLocale } from '../../i18n';
 import { localizeCatalogText } from '../../../catalog/composerLocales';
 import { navigate } from '../../navigation';
@@ -118,7 +132,9 @@ export default function MyPerformances({
   }
   for (const favorite of favorites) {
     const f = localizeScore(favorite);
-    const title = (!isChineseLocale(locale) ? f.displayNameEn || f.nameEn : '') || localizeCatalogText(f.displayName || f.name, locale);
+    const title =
+      (!isChineseLocale(locale) ? f.displayNameEn || f.nameEn : '') ||
+      localizeCatalogText(f.displayName || f.name, locale);
     group(title, f.id).favorite = f;
   }
   for (const row of saved) group(row.work || row.title, row.pieceId).records.push(row);
@@ -136,7 +152,9 @@ export default function MyPerformances({
     );
     return terms.every((term) => haystack.includes(term));
   });
-  const emptyMsg = search ? t('没有符合这些条件的曲谱。') : t('点曲目旁的爱心，把喜欢的作品收进这台设备。');
+  const emptyMsg = search
+    ? t('没有符合这些条件的曲谱。')
+    : t('点曲目旁的爱心，把喜欢的作品收进这台设备。');
   return (
     <section className="my-performances">
       {!search && recent.length > 0 && (
@@ -157,7 +175,9 @@ export default function MyPerformances({
                 </span>
                 <strong>{t(albums[recent[0].index].title)}</strong>
               </span>
-              <span className="resume-go" aria-hidden="true"><Play fill="currentColor" /></span>
+              <span className="resume-go" aria-hidden="true">
+                <Play fill="currentColor" />
+              </span>
             </Button>
           </div>
         </div>
@@ -190,13 +210,22 @@ export default function MyPerformances({
           {!search && (
             <div className="empty-actions">
               <Button asChild>
-                <a href="/browse">{t('浏览曲库')}<ArrowUpRight /></a>
+                <a href="/browse">
+                  {t('浏览曲库')}
+                  <ArrowUpRight />
+                </a>
               </Button>
               <Button asChild variant="outline">
-                <a href="/transcribe"><AudioLines />{t('听音扒谱')}</a>
+                <a href="/transcribe">
+                  <AudioLines />
+                  {t('听音扒谱')}
+                </a>
               </Button>
               <Button asChild variant="outline">
-                <a href="/studio"><Disc3 />{t('演奏室')}</a>
+                <a href="/studio">
+                  <Disc3 />
+                  {t('演奏室')}
+                </a>
               </Button>
             </div>
           )}
@@ -210,16 +239,23 @@ export default function MyPerformances({
           const composer = g.favorite?.composer || album?.composer || recording?.artist;
           const solo = groups.size === 1 && g.favorite && !g.records.length && !g.recent.length;
           const Cover = solo ? Vinyl : Jacket;
-          const art = album ? albumArt(album, g.id)
-            : recording ? { id: cover }
-            : { title: composer || 'Opuslin', subtitle: g.title, scoreId: g.id };
+          const art = album
+            ? albumArt(album, g.id)
+            : recording
+              ? { id: cover }
+              : { title: composer || 'Opuslin', subtitle: g.title, scoreId: g.id };
           return (
             <article key={g.key} className="music-group">
               <header>
                 <Cover {...art} />
                 <div className="music-caption">
                   <h3>{g.title}</h3>
-                  {composer && <p>{composerName(composer)}{recording && <> · {recording.opus}</>}</p>}
+                  {composer && (
+                    <p>
+                      {composerName(composer)}
+                      {recording && <> · {recording.opus}</>}
+                    </p>
+                  )}
                 </div>
                 {g.favorite && <FavoriteButton score={g.favorite} />}
                 {g.id && (
@@ -253,7 +289,11 @@ export default function MyPerformances({
                       <Button variant="ghost" disabled={busy} onClick={() => setConfirming('')}>
                         {t('取消')}
                       </Button>
-                      <Button variant="destructive" disabled={busy} onClick={() => operate(row, true)}>
+                      <Button
+                        variant="destructive"
+                        disabled={busy}
+                        onClick={() => operate(row, true)}
+                      >
                         {t('删除本机唱片')}
                       </Button>
                     </div>
@@ -275,7 +315,8 @@ export default function MyPerformances({
                     variant="ghost"
                     disabled={busy || blocked}
                     onClick={async () => {
-                      if (await useStudioStore.getState().openGeneration(row.id)) navigate('/studio');
+                      if (await useStudioStore.getState().openGeneration(row.id))
+                        navigate('/studio');
                       else setError(true);
                     }}
                   >

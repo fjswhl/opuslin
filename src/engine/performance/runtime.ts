@@ -68,7 +68,7 @@ export async function loadGraphs(
         loaded += done - previous;
         previous = done;
         progress(loaded, total, true);
-      }).catch(error => {
+      }).catch((error) => {
         throw new ModelPackError(error instanceof Error ? error.message : String(error));
       });
       ready = ready.then(async () => {

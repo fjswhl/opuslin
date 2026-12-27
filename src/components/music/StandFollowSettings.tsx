@@ -73,7 +73,9 @@ export default function StandFollowSettings({
             onValueChange={(v) => onSourceChange(v as FollowInputSource)}
           >
             <SelectOption value="mic">{tf('麦克风')}</SelectOption>
-            {systemAudioSupported && <SelectOption value="system">{tf('电脑/标签页声音')}</SelectOption>}
+            {systemAudioSupported && (
+              <SelectOption value="system">{tf('电脑/标签页声音')}</SelectOption>
+            )}
             {midiSupported && <SelectOption value="midi">{tf('MIDI 电钢')}</SelectOption>}
           </Select>
         </div>

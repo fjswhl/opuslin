@@ -6,10 +6,10 @@ import { albums, clock, seconds, toggleRecord, useRecords } from '../store/recor
 import { Button } from './ui/button';
 import './about.css';
 
-const prelude = albums.findIndex(album => album.score === 'bach_wtc1_prelude1');
+const prelude = albums.findIndex((album) => album.score === 'bach_wtc1_prelude1');
 
 function Prelude() {
-  const playing = useRecords(state => state.index === prelude && state.playing);
+  const playing = useRecords((state) => state.index === prelude && state.playing);
   if (prelude < 0) return null;
   const record = albums[prelude];
   return (
@@ -20,11 +20,15 @@ function Prelude() {
       aria-describedby="about-prelude-meta"
       onClick={() => toggleRecord(prelude)}
     >
-      <span className="prelude-play" aria-hidden>{playing ? <Pause /> : <Play />}</span>
+      <span className="prelude-play" aria-hidden>
+        {playing ? <Pause /> : <Play />}
+      </span>
       <span>
         <strong>{t(record.title)}</strong>
         <span className="sr-only"> {playing ? t('暂停') : t('播放')}</span>
-        <span id="about-prelude-meta" aria-hidden="true">{record.artist} · {record.opus} · {clock(seconds(prelude))}</span>
+        <span id="about-prelude-meta" aria-hidden="true">
+          {record.artist} · {record.opus} · {clock(seconds(prelude))}
+        </span>
       </span>
     </Button>
   );
@@ -44,16 +48,30 @@ const KEY_STEPS = Array.from({ length: 28 }, (_, n) => n);
 function Keyboard() {
   return (
     <g>
-      <polygon fill="#fff1d4" points={[
-        ...Array.from({ length: 57 }, (_, i) => keyPoint(i / 2, -1)),
-        ...Array.from({ length: 57 }, (_, i) => keyPoint(28 - i / 2, 1)),
-      ].join(' ')} />
+      <polygon
+        fill="#fff1d4"
+        points={[
+          ...Array.from({ length: 57 }, (_, i) => keyPoint(i / 2, -1)),
+          ...Array.from({ length: 57 }, (_, i) => keyPoint(28 - i / 2, 1)),
+        ].join(' ')}
+      />
       {KEY_STEPS.map((n) => (
         <g key={n}>
-          <path d={'M' + keyPoint(n, -1) + 'L' + keyPoint(n, 1)} stroke="#543e2d" strokeWidth={.4 + n / 40} />
+          <path
+            d={'M' + keyPoint(n, -1) + 'L' + keyPoint(n, 1)}
+            stroke="#543e2d"
+            strokeWidth={0.4 + n / 40}
+          />
           {blackKeys[n % 7] && (
-            <polygon fill="#202a25" points={[keyPoint(n - .31, -.07), keyPoint(n - .31, 1.04),
-              keyPoint(n + .31, 1.04), keyPoint(n + .31, -.07)].join(' ')} />
+            <polygon
+              fill="#202a25"
+              points={[
+                keyPoint(n - 0.31, -0.07),
+                keyPoint(n - 0.31, 1.04),
+                keyPoint(n + 0.31, 1.04),
+                keyPoint(n + 0.31, -0.07),
+              ].join(' ')}
+            />
           )}
         </g>
       ))}
@@ -74,7 +92,10 @@ function Hills() {
       <g fill="none" stroke="#33372e" strokeWidth="2.2" strokeLinecap="round">
         <path d="M182 132q10 -2 16 6q4 -12 16 -16M227 100q7 0 10 4q4 -7 11 -9M229 151q6 -1 10 3q1 -6 8 -9" />
       </g>
-      <path fill="#e7b477" d="M0 266Q88 249 180 202T344 190T477 168Q538 130 592 150T720 111V440H0Z" />
+      <path
+        fill="#e7b477"
+        d="M0 266Q88 249 180 202T344 190T477 168Q538 130 592 150T720 111V440H0Z"
+      />
       <path fill="#cd7044" d="M0 295Q87 294 209 209T382 191Q410 201 453 202L720 183V440H0Z" />
       <path fill="#63837a" d="M720 128Q660 111 588 162T420 201Q328 204 232 277L720 311Z" />
       <path fill="#e29a55" d="M0 318Q163 335 302 247Q389 186 461 208T720 219V440H0Z" />
@@ -83,9 +104,20 @@ function Hills() {
       <path fill="#ce522c" d="M720 264Q591 217 469 284T231 299Q111 244 0 320V440H720Z" />
       <path fill="#284a3d" d="M0 385Q112 376 242 321Q351 280 481 348T720 273V440H0Z" />
       <g fill="#1e3730">
-        {[[278,316,64],[302,311,88],[322,310,44],[577,319,130],[609,331,204],[645,331,105],[687,322,152]].map(([x,y,h]) => (
-          <path key={x} transform={`translate(${x} ${y}) scale(${h/100})`}
-            d="M-1 2V-12Q-16 -15 -6 -75L0 -100Q13 -51 10 -26Q8 -12 1 -12V2Z" />
+        {[
+          [278, 316, 64],
+          [302, 311, 88],
+          [322, 310, 44],
+          [577, 319, 130],
+          [609, 331, 204],
+          [645, 331, 105],
+          [687, 322, 152],
+        ].map(([x, y, h]) => (
+          <path
+            key={x}
+            transform={`translate(${x} ${y}) scale(${h / 100})`}
+            d="M-1 2V-12Q-16 -15 -6 -75L0 -100Q13 -51 10 -26Q8 -12 1 -12V2Z"
+          />
         ))}
       </g>
       <path fill="#182e29" d="M0 406Q112 379 262 395Q369 408 506 329Q611 269 720 295V440H0Z" />
@@ -106,9 +138,17 @@ export default function About() {
     <article className="about-page" aria-labelledby="about-heading">
       <header className="about-cover">
         <div className="about-intro">
-          <h1 id="about-heading" className="kicker" tabIndex={-1}><i className="press-dot" />{t('关于谱林')}<span /></h1>
+          <h1 id="about-heading" className="kicker" tabIndex={-1}>
+            <i className="press-dot" />
+            {t('关于谱林')}
+            <span />
+          </h1>
           <p className="about-title">{t('看见音乐')}</p>
-          <p className="about-lead">{t('谱林是一座开放、交互式、可听可翻页的公共古典钢琴数字图书馆。在这里免费听全曲、跟谱看和声、用谱架自动翻页，也可以带上自己的谱子或录音。')}</p>
+          <p className="about-lead">
+            {t(
+              '谱林是一座开放、交互式、可听可翻页的公共古典钢琴数字图书馆。在这里免费听全曲、跟谱看和声、用谱架自动翻页，也可以带上自己的谱子或录音。',
+            )}
+          </p>
           <Prelude />
         </div>
         <Hills />
@@ -116,13 +156,25 @@ export default function About() {
       <div className="about-notes">
         <section>
           <h2>{t('开放的代码')}</h2>
-          <p>{t('谱林的代码以 AGPLv3 开源。你可以查看演奏是怎样生成的，也可以参与开发。乐谱、音色和模型有各自的许可。')}</p>
-          <a href="/licenses/" target="_blank" rel="noreferrer">{t('查看许可说明')} <ArrowUpRight aria-hidden /></a>
+          <p>
+            {t(
+              '谱林的代码以 AGPLv3 开源。你可以查看演奏是怎样生成的，也可以参与开发。乐谱、音色和模型有各自的许可。',
+            )}
+          </p>
+          <a href="/licenses/" target="_blank" rel="noreferrer">
+            {t('查看许可说明')} <ArrowUpRight aria-hidden />
+          </a>
         </section>
         <section>
           <h2>{t('写给谱林')}</h2>
-          <p>{t('如果听到一个错音，或发现谱面上有疏漏，欢迎告诉我们曲名和小节号。也欢迎写下你想在这里听到的作品。')}</p>
-          <a href={helpPath(language) + '#contact'} target="_blank" rel="noreferrer">{t('联系与反馈')} <ArrowUpRight aria-hidden /></a>
+          <p>
+            {t(
+              '如果听到一个错音，或发现谱面上有疏漏，欢迎告诉我们曲名和小节号。也欢迎写下你想在这里听到的作品。',
+            )}
+          </p>
+          <a href={helpPath(language) + '#contact'} target="_blank" rel="noreferrer">
+            {t('联系与反馈')} <ArrowUpRight aria-hidden />
+          </a>
         </section>
       </div>
     </article>

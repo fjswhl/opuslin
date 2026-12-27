@@ -73,8 +73,8 @@ const CAMERA_PRESETS: Record<CameraPresetId, CameraSpec> = {
   // with live key reflections, full rounded concert tail + soaring open black lid & prop stick above.
   pianist: {
     yaw: 0.0,
-    pitch: 0.40,
-    dist: 1.80,
+    pitch: 0.4,
+    dist: 1.8,
     target: [0.0, 0.77, 0.48],
   },
   // Classic 3/4 Steinway concert showroom perspective showing soaring mirror lid, prop stick, legs & 3 pedals.
@@ -127,7 +127,15 @@ export function GrandPianoStage({
     }
     const state = useStudioStore.getState();
     return { midi: state.scoreMidi, notes: state.getActiveTrackData().notes };
-  }, [usesExternalSource, externalMidi, externalNotes, studioMidi, studioTakes, studioTakeId, studioTrack]);
+  }, [
+    usesExternalSource,
+    externalMidi,
+    externalNotes,
+    studioMidi,
+    studioTakes,
+    studioTakeId,
+    studioTrack,
+  ]);
 
   const timeline = useMemo(
     () => prepareGrandTimeline(resolvedSource.midi, resolvedSource.notes),
@@ -323,7 +331,10 @@ export function GrandPianoStage({
     const raycaster = new THREE.Raycaster();
     const ndc = new THREE.Vector2();
 
-    function hitPiano(clientX: number, clientY: number): { pitch: number; kind: 'key' | 'string' } | null {
+    function hitPiano(
+      clientX: number,
+      clientY: number,
+    ): { pitch: number; kind: 'key' | 'string' } | null {
       if (hitTargets.length === 0) return null;
       const rect = canvas!.getBoundingClientRect();
       if (rect.width <= 0 || rect.height <= 0) return null;
@@ -351,7 +362,10 @@ export function GrandPianoStage({
       }
     }
 
-    function playManualHit(pointerId: number, hit: { pitch: number; kind: 'key' | 'string' } | null) {
+    function playManualHit(
+      pointerId: number,
+      hit: { pitch: number; kind: 'key' | 'string' } | null,
+    ) {
       const prev = pointerPitches.get(pointerId);
       if (prev && (!hit || prev.pitch !== hit.pitch)) {
         pointerPitches.delete(pointerId);
@@ -401,7 +415,9 @@ export function GrandPianoStage({
       const hit = hitPiano(e.clientX, e.clientY);
       if (hit) {
         e.preventDefault();
-        try { wrap.setPointerCapture(e.pointerId); } catch {}
+        try {
+          wrap.setPointerCapture(e.pointerId);
+        } catch {}
         playManualHit(e.pointerId, hit);
         return;
       }
@@ -410,7 +426,9 @@ export function GrandPianoStage({
       lastPtrX = e.clientX;
       lastPtrY = e.clientY;
       setDragging(true);
-      try { wrap.setPointerCapture(e.pointerId); } catch {}
+      try {
+        wrap.setPointerCapture(e.pointerId);
+      } catch {}
     };
 
     const onPointerMove = (e: PointerEvent) => {
@@ -422,7 +440,10 @@ export function GrandPianoStage({
         const dist = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
         if (lastPinchDist > 0) {
           const delta = (lastPinchDist - dist) * 0.0055;
-          camTargetRef.current.dist = Math.max(1.05, Math.min(4.2, camTargetRef.current.dist + delta));
+          camTargetRef.current.dist = Math.max(
+            1.05,
+            Math.min(4.2, camTargetRef.current.dist + delta),
+          );
           wake();
         }
         lastPinchDist = dist;
@@ -437,7 +458,7 @@ export function GrandPianoStage({
         camTargetRef.current.yaw -= dx * 0.0065;
         camTargetRef.current.pitch = Math.max(
           0.14,
-          Math.min(1.40, camTargetRef.current.pitch + dy * 0.0062),
+          Math.min(1.4, camTargetRef.current.pitch + dy * 0.0062),
         );
         wake();
         return;
@@ -626,7 +647,11 @@ export function GrandPianoStage({
 
   if (webglFailed) {
     return (
-      <Card className={'grand-fallback grid items-center text-center' + (className ? ' ' + className : '')}>
+      <Card
+        className={
+          'grand-fallback grid items-center text-center' + (className ? ' ' + className : '')
+        }
+      >
         <p>{t('当前浏览器环境暂不支持 WebGL 3D 演奏视图。')}</p>
         {onFallbackView && (
           <div className="grand-fallback-actions">

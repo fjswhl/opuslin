@@ -50,7 +50,11 @@ function ControlledCheckbox() {
   );
 }
 
-function ExtendedCheckboxDemo({ onDisabledChange }: { onDisabledChange: (checked: boolean) => void }) {
+function ExtendedCheckboxDemo({
+  onDisabledChange,
+}: {
+  onDisabledChange: (checked: boolean) => void;
+}) {
   const [metronome, setMetronome] = useState(false);
   return (
     <div>
@@ -63,12 +67,7 @@ function ExtendedCheckboxDemo({ onDisabledChange }: { onDisabledChange: (checked
         checked={metronome}
         onChange={setMetronome}
       />
-      <Checkbox
-        aria-label="Locked option"
-        disabled
-        checked={true}
-        onChange={onDisabledChange}
-      />
+      <Checkbox aria-label="Locked option" disabled checked={true} onChange={onDisabledChange} />
     </div>
   );
 }
@@ -233,7 +232,9 @@ describe('Pianora design system components & WCAG 2.2 accessibility', () => {
 
           <Alert>
             <AlertTitle>Offline ready</AlertTitle>
-            <AlertDescription>Cached scores remain playable without network access.</AlertDescription>
+            <AlertDescription>
+              Cached scores remain playable without network access.
+            </AlertDescription>
           </Alert>
         </CardContent>
       </Card>,

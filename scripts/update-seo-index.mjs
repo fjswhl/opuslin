@@ -136,7 +136,8 @@ for (const w of playableWorks) {
   const rawKey = keyByAuthor.get(w.author) ?? '';
   const composerKey = rawKey ? canonicalComposerKey(rawKey) : '';
   const fullAuthor = fullAuthorName(w.author);
-  const zhComposer = w.zh || (rawKey ? (chineseComposerNames[rawKey] ?? zhByAuthor.get(w.author) ?? '') : '');
+  const zhComposer =
+    w.zh || (rawKey ? (chineseComposerNames[rawKey] ?? zhByAuthor.get(w.author) ?? '') : '');
   workEntries[String(w.id)] = [
     fullAuthor,
     composerKey,

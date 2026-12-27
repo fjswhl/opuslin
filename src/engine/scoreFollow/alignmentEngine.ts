@@ -622,10 +622,11 @@ export class ScoreAlignmentEngine {
 
   reanchorToMeasure(measureNumber: number, preferredPass?: number): void {
     if (this.E === 0) return;
-    let bar = preferredPass !== undefined
-      ? this.score.bars.find(b => b.measureNumber === measureNumber && b.pass === preferredPass)
-      : undefined;
-    bar ??= this.score.bars.find(b => b.measureNumber === measureNumber);
+    let bar =
+      preferredPass !== undefined
+        ? this.score.bars.find((b) => b.measureNumber === measureNumber && b.pass === preferredPass)
+        : undefined;
+    bar ??= this.score.bars.find((b) => b.measureNumber === measureNumber);
     if (!bar) return;
 
     const target = bar.firstEventIndex;
@@ -703,8 +704,9 @@ export class ScoreAlignmentEngine {
     const dEv = newEvent - track.lastAnchorEvent;
     const dtAudio = nowSec - track.lastAnchorTime;
     if (dEv >= 2 && dEv <= 36 && dtAudio >= 0.45 && dtAudio <= 6.0) {
-      const dtScore = this.score.events[newEvent].scoreTime - this.score.events[track.lastAnchorEvent].scoreTime;
-      if (dtScore > 0.20) {
+      const dtScore =
+        this.score.events[newEvent].scoreTime - this.score.events[track.lastAnchorEvent].scoreTime;
+      if (dtScore > 0.2) {
         const inst = Math.max(0.28, Math.min(2.2, dtScore / dtAudio));
         track.tempoWindow.push(inst);
         if (track.tempoWindow.length > 7) track.tempoWindow.shift();
@@ -810,11 +812,26 @@ export class ScoreAlignmentEngine {
         const unexplainedFr = Math.min(2.2, Math.max(0, totalExtraFrame - explainedFr));
 
         emitA = hasAttackPeak
-          ? Math.max(-3.2, Math.min(5.2, 4.4 * onHit + 1.2 * frHit + 0.45 * chromaDot - 1.55 * unexplainedOn - 1.45))
-          : Math.max(-3.0, Math.min(3.0, 1.4 * onHit + 1.6 * frHit + 0.40 * chromaDot - 0.90 * unexplainedOn - 1.30));
+          ? Math.max(
+              -3.2,
+              Math.min(
+                5.2,
+                4.4 * onHit + 1.2 * frHit + 0.45 * chromaDot - 1.55 * unexplainedOn - 1.45,
+              ),
+            )
+          : Math.max(
+              -3.0,
+              Math.min(
+                3.0,
+                1.4 * onHit + 1.6 * frHit + 0.4 * chromaDot - 0.9 * unexplainedOn - 1.3,
+              ),
+            );
         emitS = Math.max(
           -3.0,
-          Math.min(3.2, 2.3 * frHit + 0.45 * chromaDot - 1.95 * unexplainedOn - 0.55 * unexplainedFr - 0.85),
+          Math.min(
+            3.2,
+            2.3 * frHit + 0.45 * chromaDot - 1.95 * unexplainedOn - 0.55 * unexplainedFr - 0.85,
+          ),
         );
       }
     } else {
@@ -840,8 +857,8 @@ export class ScoreAlignmentEngine {
             if (o12 > oVal) oVal = o12;
             if (f12 > fVal) fVal = f12;
           } else if (k < 36) {
-            const o12 = 0.50 * onset88[k + 12];
-            const f12 = 0.50 * frame88[k + 12];
+            const o12 = 0.5 * onset88[k + 12];
+            const f12 = 0.5 * frame88[k + 12];
             if (o12 > oVal) oVal = o12;
             if (f12 > fVal) fVal = f12;
           } else if (k >= 60) {
@@ -872,13 +889,13 @@ export class ScoreAlignmentEngine {
           const k = active[i] - MIN_MIDI;
           let fVal = frame88[k];
           if (k < 24) {
-            const f12 = 0.70 * frame88[k + 12];
+            const f12 = 0.7 * frame88[k + 12];
             if (f12 > fVal) fVal = f12;
           } else if (k < 36) {
             const f12 = 0.48 * frame88[k + 12];
             if (f12 > fVal) fVal = f12;
           } else if (k >= 60) {
-            const f12 = 0.50 * frame88[k - 12];
+            const f12 = 0.5 * frame88[k - 12];
             if (f12 > fVal) fVal = f12;
           }
           actFrameSum += fVal;
@@ -889,15 +906,19 @@ export class ScoreAlignmentEngine {
         const nActDen = nAct > 1 ? nAct : 1;
         const invNAct = 1 / nActDen;
         const invSqrtAct = nAct > 1 ? 1 / Math.sqrt(nAct) : 1;
-        const sustainScore = 0.65 * (actFramePresence * invNAct) + 0.35 * (actFrameSum * invSqrtAct);
+        const sustainScore =
+          0.65 * (actFramePresence * invNAct) + 0.35 * (actFrameSum * invSqrtAct);
         const explainedOnset = Math.min(1.0, actOnsetSum * invSqrtAct * 1.15);
         const unexpectedOnset = hasAttackPeak && explainedOnset < 1.0 ? 1.0 - explainedOnset : 0;
 
         const attackEvidence = hasAttackPeak
-          ? (2.95 * onsetScore + 1.35 * frameOnScore + 0.80 * chromaDot)
-          : (0.70 * onsetScore + 1.15 * frameOnScore + 0.75 * chromaDot);
+          ? 2.95 * onsetScore + 1.35 * frameOnScore + 0.8 * chromaDot
+          : 0.7 * onsetScore + 1.15 * frameOnScore + 0.75 * chromaDot;
         emitA = Math.max(-2.6, Math.min(4.5, attackEvidence - 1.25));
-        emitS = Math.max(-2.4, Math.min(3.0, 1.65 * sustainScore + 1.10 * chromaDot - 1.60 * unexpectedOnset - 0.75));
+        emitS = Math.max(
+          -2.4,
+          Math.min(3.0, 1.65 * sustainScore + 1.1 * chromaDot - 1.6 * unexpectedOnset - 0.75),
+        );
       }
     }
 
@@ -932,9 +953,7 @@ export class ScoreAlignmentEngine {
 
     if (isNeural) {
       if (mode !== 'both' && onset.length === 0) {
-        emitA = active.length === 0
-          ? (hasAttackPeak ? -2.9 : -2.2)
-          : (hasAttackPeak ? -2.8 : -2.0);
+        emitA = active.length === 0 ? (hasAttackPeak ? -2.9 : -2.2) : hasAttackPeak ? -2.8 : -2.0;
       } else {
         let chromaDot = 0;
         for (let i = 0; i < 12; i++) chromaDot += chroma[i] * chroma12[i];
@@ -962,8 +981,20 @@ export class ScoreAlignmentEngine {
         const unexplainedOn = Math.min(2.2, Math.max(0, totalExtraOnset - explainedOn));
 
         emitA = hasAttackPeak
-          ? Math.max(-3.2, Math.min(5.2, 4.4 * onHit + 1.2 * frHit + 0.45 * chromaDot - 1.55 * unexplainedOn - 1.45))
-          : Math.max(-3.0, Math.min(3.0, 1.4 * onHit + 1.6 * frHit + 0.40 * chromaDot - 0.90 * unexplainedOn - 1.30));
+          ? Math.max(
+              -3.2,
+              Math.min(
+                5.2,
+                4.4 * onHit + 1.2 * frHit + 0.45 * chromaDot - 1.55 * unexplainedOn - 1.45,
+              ),
+            )
+          : Math.max(
+              -3.0,
+              Math.min(
+                3.0,
+                1.4 * onHit + 1.6 * frHit + 0.4 * chromaDot - 0.9 * unexplainedOn - 1.3,
+              ),
+            );
       }
     } else {
       if (mode !== 'both' && onset.length === 0) {
@@ -987,8 +1018,8 @@ export class ScoreAlignmentEngine {
             if (o12 > oVal) oVal = o12;
             if (f12 > fVal) fVal = f12;
           } else if (k < 36) {
-            const o12 = 0.50 * onset88[k + 12];
-            const f12 = 0.50 * frame88[k + 12];
+            const o12 = 0.5 * onset88[k + 12];
+            const f12 = 0.5 * frame88[k + 12];
             if (o12 > oVal) oVal = o12;
             if (f12 > fVal) fVal = f12;
           } else if (k >= 60) {
@@ -1012,8 +1043,8 @@ export class ScoreAlignmentEngine {
         const frameOnScore = 0.62 * (frameOnPresence * invNOn) + 0.38 * (frameOnSum * invSqrtOn);
 
         const attackEvidence = hasAttackPeak
-          ? (2.95 * onsetScore + 1.35 * frameOnScore + 0.80 * chromaDot)
-          : (0.70 * onsetScore + 1.15 * frameOnScore + 0.75 * chromaDot);
+          ? 2.95 * onsetScore + 1.35 * frameOnScore + 0.8 * chromaDot
+          : 0.7 * onsetScore + 1.15 * frameOnScore + 0.75 * chromaDot;
         emitA = Math.max(-2.6, Math.min(4.5, attackEvidence - 1.25));
       }
     }
@@ -1033,7 +1064,8 @@ export class ScoreAlignmentEngine {
     const mode = track.mode;
     const localLo = Math.max(0, track.currentEvent - 1);
     const localHi = Math.min(this.E - 1, track.currentEvent + 5);
-    const handSilentMask = mode === 'rh' ? this.rhOnlySilentMask : mode === 'lh' ? this.lhOnlySilentMask : null;
+    const handSilentMask =
+      mode === 'rh' ? this.rhOnlySilentMask : mode === 'lh' ? this.lhOnlySilentMask : null;
     const hasVp = this.hasViewport;
     const inVpScope = this.inViewportScope;
 
@@ -1159,17 +1191,25 @@ export class ScoreAlignmentEngine {
 
     let fwdCorridorHi = track.displayedTimeline + (effMode === 'both' ? 1 : 2);
     if (effMode === 'rh') {
-      fwdCorridorHi = Math.max(fwdCorridorHi, (this.nextRhBar[track.currentEvent] ?? fwdCorridorHi) + 1);
+      fwdCorridorHi = Math.max(
+        fwdCorridorHi,
+        (this.nextRhBar[track.currentEvent] ?? fwdCorridorHi) + 1,
+      );
     } else if (effMode === 'lh') {
-      fwdCorridorHi = Math.max(fwdCorridorHi, (this.nextLhBar[track.currentEvent] ?? fwdCorridorHi) + 1);
+      fwdCorridorHi = Math.max(
+        fwdCorridorHi,
+        (this.nextLhBar[track.currentEvent] ?? fwdCorridorHi) + 1,
+      );
     }
 
     const logAStay = (hasAttackPeak ? -1.15 : -2.2) * dtScale;
-    const logAToS = (hasAttackPeak ? -0.95 : -0.16) + (hasAttackPeak ? logDtScale : logDtScale * 0.4);
+    const logAToS =
+      (hasAttackPeak ? -0.95 : -0.16) + (hasAttackPeak ? logDtScale : logDtScale * 0.4);
     const logAToNextA = (hasAttackPeak ? -0.78 : -3.8) + logDtScale;
     const tempo = Math.max(0.28, Math.min(2.2, track.tempoRatio));
 
-    const handSilentMask = effMode === 'rh' ? this.rhOnlySilentMask : effMode === 'lh' ? this.lhOnlySilentMask : null;
+    const handSilentMask =
+      effMode === 'rh' ? this.rhOnlySilentMask : effMode === 'lh' ? this.lhOnlySilentMask : null;
     const activeCutoff = globalMax - 32;
     const allowInject = (localRetryOpen || jumpGateOpen) && hasAttackPeak;
     const useHandLinks = this.score.hasTwoHands && effMode !== 'both';
@@ -1264,9 +1304,7 @@ export class ScoreAlignmentEngine {
       const timeRatio = curDwell / Math.max(0.04, expectedSec);
 
       // 1. SUSTAIN[e]
-      const sStayBias = (hasAttackPeak
-        ? (timeRatio > 0.50 ? -1.10 : -0.45)
-        : -0.05) * dtScale;
+      const sStayBias = (hasAttackPeak ? (timeRatio > 0.5 ? -1.1 : -0.45) : -0.05) * dtScale;
       nextS[e] = logAddExp(logS[e] + sStayBias, logA[e] + logAToS) + emitS * dtScale;
 
       // 2. ATTACK[e]
@@ -1278,7 +1316,8 @@ export class ScoreAlignmentEngine {
         const prevExpected = prev.duration / tempo;
         const choppyBreakout = isNeural && hasAttackPeak && emitA >= 2.2 && prev.duration < 0.72;
         const durPrior = durationExitLogPrior(track.dwellSec[e - 1], prevExpected, choppyBreakout);
-        const noAttackStep = obs.onsetStrength < 0.45 && (ev.isBarStart || prevExpected >= 0.9) ? -9.5 : -5.6;
+        const noAttackStep =
+          obs.onsetStrength < 0.45 && (ev.isBarStart || prevExpected >= 0.9) ? -9.5 : -5.6;
         const sToNextA = (hasAttackPeak ? -0.62 : noAttackStep) + durPrior + logDtScale;
         const aToNextA = logAToNextA + durPrior;
         candA = logAddExp(candA, logS[e - 1] + sToNextA);
@@ -1293,18 +1332,31 @@ export class ScoreAlignmentEngine {
         if (logS[srcIdx] < candA - 18 && logA[srcIdx] < candA - 18) continue;
         const src = events[srcIdx];
         const skipSpan = (ev.scoreTime - src.scoreTime) / tempo;
-        if (!allSkippedSilent && (ev.timelineIndex > src.timelineIndex + 1 || skipSpan > 0.85 || events[e - 1].duration >= 0.70)) {
+        if (
+          !allSkippedSilent &&
+          (ev.timelineIndex > src.timelineIndex + 1 ||
+            skipSpan > 0.85 ||
+            events[e - 1].duration >= 0.7)
+        ) {
           continue;
         }
-        const durPrior = allSkippedSilent ? 0 : durationExitLogPrior(track.dwellSec[srcIdx], skipSpan);
+        const durPrior = allSkippedSilent
+          ? 0
+          : durationExitLogPrior(track.dwellSec[srcIdx], skipSpan);
         const basePen = allSkippedSilent
-          ? (hasAttackPeak ? -0.45 - 0.15 * (sk - 2) : -3.8 - 0.3 * (sk - 2))
+          ? hasAttackPeak
+            ? -0.45 - 0.15 * (sk - 2)
+            : -3.8 - 0.3 * (sk - 2)
           : sk === 2
-            ? (hasAttackPeak ? -2.7 : -8.5)
-            : (hasAttackPeak ? -5.0 : -11.0);
+            ? hasAttackPeak
+              ? -2.7
+              : -8.5
+            : hasAttackPeak
+              ? -5.0
+              : -11.0;
         const skipPen = basePen + durPrior + logDtScale;
         candA = logAddExp(candA, logS[srcIdx] + skipPen);
-        candA = logAddExp(candA, logA[srcIdx] + skipPen - (skipSpan > 0.30 ? 3.0 : 0.45));
+        candA = logAddExp(candA, logA[srcIdx] + skipPen - (skipSpan > 0.3 ? 3.0 : 0.45));
       }
 
       // 2c. Unlimited single-hand rest-bridging links (bridges 1..96 silent opposite-hand events!)
@@ -1334,7 +1386,11 @@ export class ScoreAlignmentEngine {
           if (sb.repeatSkipToBarIndex === ev.timelineIndex) isRepeatSkip = true;
         }
         const baseRepPen = hasAttackPeak
-          ? (isRepeatBack ? -0.95 : isRepeatSkip ? -2.10 : -2.80)
+          ? isRepeatBack
+            ? -0.95
+            : isRepeatSkip
+              ? -2.1
+              : -2.8
           : -6.8;
         for (let r = 0; r < ev.repeatFrom.length; r++) {
           const src = ev.repeatFrom[r];
@@ -1348,7 +1404,13 @@ export class ScoreAlignmentEngine {
       }
 
       // 2e. Tier 2: In-viewport local practice-retry cone (current bar start + last 8 bars)
-      if (localRetryOpen && hasAttackPeak && inVp && e <= track.currentEvent - 1 && (!handSilentMask || handSilentMask[e] === 0)) {
+      if (
+        localRetryOpen &&
+        hasAttackPeak &&
+        inVp &&
+        e <= track.currentEvent - 1 &&
+        (!handSilentMask || handSilentMask[e] === 0)
+      ) {
         const anchorKind = this.retryAnchorMask[e];
         // Also allow first active event of the hand inside a bar to act as a bar-start retry anchor
         const isHandBarAnchor =
@@ -1357,7 +1419,8 @@ export class ScoreAlignmentEngine {
         if (isHandBarAnchor) {
           const backBars = curTimeline - ev.timelineIndex;
           const inLocalWindow = backBars >= 0 && backBars <= 8;
-          const isSectionStart = anchorKind === 1 && ev.timelineIndex === curSectionStart && backBars > 8;
+          const isSectionStart =
+            anchorKind === 1 && ev.timelineIndex === curSectionStart && backBars > 8;
           if (inLocalWindow || isSectionStart) {
             const nearBoost = backBars <= 4 ? 0 : 1.1;
             const kindOff = (anchorKind === 2 ? 1.5 : 0) + (isSectionStart ? 0.9 : nearBoost);
@@ -1370,7 +1433,8 @@ export class ScoreAlignmentEngine {
       if (jumpGateOpen && hasAttackPeak && inVp && (!handSilentMask || handSilentMask[e] === 0)) {
         const barDist = Math.abs(ev.timelineIndex - curTimeline);
         const nearBonus = ev.isBarStart && barDist <= 12 && barDist >= 1 ? 2.2 : 0;
-        const jumpVal = (ev.isBarStart ? globalJumpBarStart : globalJumpOther) + nearBonus + logDtScale;
+        const jumpVal =
+          (ev.isBarStart ? globalJumpBarStart : globalJumpOther) + nearBonus + logDtScale;
         candA = logAddExp(candA, jumpVal);
       }
 
@@ -1395,13 +1459,18 @@ export class ScoreAlignmentEngine {
 
     // Update sustained mismatch detector
     if (hasAttackPeak) {
-      if (bestLocalEmit < 0.30) track.mismatchScore = Math.min(1.0, track.mismatchScore + 0.17 * dtScale);
-      else if (bestLocalEmit < 0.48) track.mismatchScore = Math.min(1.0, track.mismatchScore + 0.14 * dtScale);
-      else if (bestLocalEmit > 0.95) track.mismatchScore = Math.max(0.0, track.mismatchScore - 0.14 * dtScale);
+      if (bestLocalEmit < 0.3)
+        track.mismatchScore = Math.min(1.0, track.mismatchScore + 0.17 * dtScale);
+      else if (bestLocalEmit < 0.48)
+        track.mismatchScore = Math.min(1.0, track.mismatchScore + 0.14 * dtScale);
+      else if (bestLocalEmit > 0.95)
+        track.mismatchScore = Math.max(0.0, track.mismatchScore - 0.14 * dtScale);
       else track.mismatchScore = Math.max(0.0, track.mismatchScore - 0.03 * dtScale);
     } else {
-      if (bestLocalEmit < -0.15) track.mismatchScore = Math.min(1.0, track.mismatchScore + 0.015 * dtScale);
-      else if (bestLocalEmit > 0.45) track.mismatchScore = Math.max(0.0, track.mismatchScore - 0.03 * dtScale);
+      if (bestLocalEmit < -0.15)
+        track.mismatchScore = Math.min(1.0, track.mismatchScore + 0.015 * dtScale);
+      else if (bestLocalEmit > 0.45)
+        track.mismatchScore = Math.max(0.0, track.mismatchScore - 0.03 * dtScale);
     }
 
     // Swap buffers & active-event lists, clear stale entries over previous active set only, and normalize
@@ -1508,7 +1577,10 @@ export class ScoreAlignmentEngine {
       bestBarTwinProb = Math.max(bestBarProb, twinSum);
     }
 
-    const instConf = Math.max(0, Math.min(1, Math.max(localMass, sameMeasureMass, bestBarTwinProb)));
+    const instConf = Math.max(
+      0,
+      Math.min(1, Math.max(localMass, sameMeasureMass, bestBarTwinProb)),
+    );
     const confAlpha = Math.min(0.65, 0.35 * dtScale);
     track.confidence = track.confidence * (1 - confAlpha) + instConf * confAlpha;
 
@@ -1520,8 +1592,12 @@ export class ScoreAlignmentEngine {
     let jumpKind: FollowJumpKind = 'none';
 
     const dispBar = this.barByTimeline.get(track.displayedTimeline);
-    const isRepeatBackFromDisp = Boolean(dispBar && bestBarSpan && dispBar.repeatBackToBarIndex === bestBarTl);
-    const isRepeatSkipFromDisp = Boolean(dispBar && bestBarSpan && dispBar.repeatSkipToBarIndex === bestBarTl);
+    const isRepeatBackFromDisp = Boolean(
+      dispBar && bestBarSpan && dispBar.repeatBackToBarIndex === bestBarTl,
+    );
+    const isRepeatSkipFromDisp = Boolean(
+      dispBar && bestBarSpan && dispBar.repeatSkipToBarIndex === bestBarTl,
+    );
     const isRepeatFromDisp = isRepeatBackFromDisp || isRepeatSkipFromDisp;
     const prevBar = prevEv ? this.barByTimeline.get(prevEv.timelineIndex) : undefined;
     const bestBar = bestEv ? this.barByTimeline.get(bestEv.timelineIndex) : undefined;
@@ -1535,25 +1611,26 @@ export class ScoreAlignmentEngine {
         }
       }
     }
-    const isWrittenRepeatEdge = isRepeatFromDisp || Boolean(
-      prevBar && bestBar && (
-        prevBar.repeatBackToBarIndex === bestBar.timelineIndex ||
-        prevBar.repeatSkipToBarIndex === bestBar.timelineIndex ||
-        hasNearRepeatFrom
-      ),
-    );
+    const isWrittenRepeatEdge =
+      isRepeatFromDisp ||
+      Boolean(
+        prevBar &&
+          bestBar &&
+          (prevBar.repeatBackToBarIndex === bestBar.timelineIndex ||
+            prevBar.repeatSkipToBarIndex === bestBar.timelineIndex ||
+            hasNearRepeatFrom),
+      );
     const backBarDist = prevEv && bestEv ? prevEv.timelineIndex - bestEv.timelineIndex : -999;
     const isLocalPracticeRetry = Boolean(
-      bestEvent < prevEvent && (
-        (backBarDist >= 0 && backBarDist <= 10) ||
-        (prevBar && bestEv && bestEv.timelineIndex === prevBar.sectionStartBarIndex)
-      ),
+      bestEvent < prevEvent &&
+        ((backBarDist >= 0 && backBarDist <= 10) ||
+          (prevBar && bestEv && bestEv.timelineIndex === prevBar.sectionStartBarIndex)),
     );
     const isHandRestBridgeStep = Boolean(
       effMode !== 'both' &&
-      bestEvent > prevEvent &&
-      ((effMode === 'rh' && this.prevRhEvent[bestEvent] === prevEvent) ||
-        (effMode === 'lh' && this.prevLhEvent[bestEvent] === prevEvent)),
+        bestEvent > prevEvent &&
+        ((effMode === 'rh' && this.prevRhEvent[bestEvent] === prevEvent) ||
+          (effMode === 'lh' && this.prevLhEvent[bestEvent] === prevEvent)),
     );
 
     // 1. Update fine-grained internal event tracker (`currentEvent`)
@@ -1565,10 +1642,10 @@ export class ScoreAlignmentEngine {
       track.relocLastGoodEvent = -1;
     } else if (
       isWrittenRepeatEdge
-        ? (localMass >= 0.45 || (sameMeasureMass >= 0.55 && curMass < 0.25))
+        ? localMass >= 0.45 || (sameMeasureMass >= 0.55 && curMass < 0.25)
         : isLocalPracticeRetry
-          ? (localMass >= 0.48 || (sameMeasureMass >= 0.56 && curMass < 0.22))
-          : (localMass >= 0.56 || (sameMeasureMass >= 0.65 && curMass < 0.12))
+          ? localMass >= 0.48 || (sameMeasureMass >= 0.56 && curMass < 0.22)
+          : localMass >= 0.56 || (sameMeasureMass >= 0.65 && curMass < 0.12)
     ) {
       const requiredStreak = isWrittenRepeatEdge ? 0.08 : isLocalPracticeRetry ? 0.12 : 0.24;
       const isDistantGlobalJump =
@@ -1577,7 +1654,9 @@ export class ScoreAlignmentEngine {
         Math.abs((bestEv?.timelineIndex ?? 0) - (prevEv?.timelineIndex ?? 0)) >= 4;
       const strongAttackThreshold = isNeural ? 1.5 : 0.85;
       const isStrongNewAttack =
-        hasAttackPeak && emitACache[bestEvent] >= strongAttackThreshold && bestEvent > track.relocLastGoodEvent;
+        hasAttackPeak &&
+        emitACache[bestEvent] >= strongAttackThreshold &&
+        bestEvent > track.relocLastGoodEvent;
       if (track.relocCandMeasure >= 0 && Math.abs(bestMeasure - track.relocCandMeasure) <= 2) {
         track.relocStreakSec += dt;
         if (isStrongNewAttack) {
@@ -1587,7 +1666,8 @@ export class ScoreAlignmentEngine {
       } else {
         track.relocCandMeasure = bestMeasure;
         track.relocStreakSec = dt;
-        track.relocGoodEvents = hasAttackPeak && emitACache[bestEvent] >= strongAttackThreshold ? 1 : 0;
+        track.relocGoodEvents =
+          hasAttackPeak && emitACache[bestEvent] >= strongAttackThreshold ? 1 : 0;
         track.relocLastGoodEvent = track.relocGoodEvents > 0 ? bestEvent : -1;
       }
       const globalProgressOk = !isDistantGlobalJump || track.relocGoodEvents >= 2;
@@ -1622,7 +1702,10 @@ export class ScoreAlignmentEngine {
     ) {
       const repHold = isRepeatSkipFromDisp ? 0.18 : 0.045;
       if (track.barCandTimeline === bestBarTl) track.barCandStreakSec += dt;
-      else { track.barCandTimeline = bestBarTl; track.barCandStreakSec = dt; }
+      else {
+        track.barCandTimeline = bestBarTl;
+        track.barCandStreakSec = dt;
+      }
       if (track.barCandStreakSec >= repHold) {
         track.displayedTimeline = bestBarTl;
         track.barCandTimeline = -1;
@@ -1635,7 +1718,10 @@ export class ScoreAlignmentEngine {
     } else if (dBar === 1) {
       if (bestBarProb >= 0.56 && bestBarProb > curBarProb + 0.14) {
         if (track.barCandTimeline === bestBarTl) track.barCandStreakSec += dt;
-        else { track.barCandTimeline = bestBarTl; track.barCandStreakSec = dt; }
+        else {
+          track.barCandTimeline = bestBarTl;
+          track.barCandStreakSec = dt;
+        }
         if (track.barCandStreakSec >= 0.035) {
           track.displayedTimeline = bestBarTl;
           track.barCandTimeline = -1;
@@ -1646,32 +1732,33 @@ export class ScoreAlignmentEngine {
         track.barCandStreakSec = 0;
       }
     } else {
-      const isLocalBack = dBar < 0 && (
-        dBar >= -10 || (dispBar !== undefined && bestBarTl === dispBar.sectionStartBarIndex)
-      );
+      const isLocalBack =
+        dBar < 0 &&
+        (dBar >= -10 || (dispBar !== undefined && bestBarTl === dispBar.sectionStartBarIndex));
       const midBar = dBar === 2 ? this.barByTimeline.get(track.displayedTimeline + 1) : undefined;
       const isSingleHandRestAdvance =
-        effMode !== 'both' &&
-        dBar > 1 &&
-        dBar <= 6 &&
-        bestBarTl <= fwdCorridorHi;
+        effMode !== 'both' && dBar > 1 && dBar <= 6 && bestBarTl <= fwdCorridorHi;
       const isShortSkipFwd =
         isSingleHandRestAdvance ||
         (dBar === 2 &&
           obs.onsetStrength >= 0.45 &&
           (!midBar || midBar.scoreEnd - midBar.scoreStart < 1.2));
-      const recentAttack = obs.timeSec - this.lastAttackTimeSec <= 0.65 || obs.onsetStrength >= 0.45;
-      const massOk = (dBar > 0 && !recentAttack)
-        ? false
-        : isShortSkipFwd
-          ? (bestBarProb >= 0.58 && curBarProb < 0.22)
-          : isLocalBack
-            ? (curBarProb < 0.18 && (bestBarProb >= 0.54 || bestBarTwinProb >= 0.64))
-            : (curBarProb < 0.12 && (bestBarProb >= 0.60 || bestBarTwinProb >= 0.68));
+      const recentAttack =
+        obs.timeSec - this.lastAttackTimeSec <= 0.65 || obs.onsetStrength >= 0.45;
+      const massOk =
+        dBar > 0 && !recentAttack
+          ? false
+          : isShortSkipFwd
+            ? bestBarProb >= 0.58 && curBarProb < 0.22
+            : isLocalBack
+              ? curBarProb < 0.18 && (bestBarProb >= 0.54 || bestBarTwinProb >= 0.64)
+              : curBarProb < 0.12 && (bestBarProb >= 0.6 || bestBarTwinProb >= 0.68);
       const holdNeed = isShortSkipFwd
         ? 0.06
         : isLocalBack
-          ? (dBar === -1 && track.postPauseSec <= 0 ? 0.24 : 0.14)
+          ? dBar === -1 && track.postPauseSec <= 0
+            ? 0.24
+            : 0.14
           : 0.26;
 
       if (massOk) {
@@ -1679,8 +1766,11 @@ export class ScoreAlignmentEngine {
         const sameRegion =
           track.barCandTimeline >= 0 &&
           (Math.abs(bestBarTl - track.barCandTimeline) <= 2 ||
-            (candSpan && bestBarSpan && Math.abs(bestBarSpan.measureNumber - candSpan.measureNumber) <= 1));
-        const isDistantBarJump = !isShortSkipFwd && !isLocalBack && !isRepeatFromDisp && Math.abs(dBar) >= 4;
+            (candSpan &&
+              bestBarSpan &&
+              Math.abs(bestBarSpan.measureNumber - candSpan.measureNumber) <= 1));
+        const isDistantBarJump =
+          !isShortSkipFwd && !isLocalBack && !isRepeatFromDisp && Math.abs(dBar) >= 4;
         const barStrongThresh = isNeural ? 1.5 : 0.85;
         const barStrongAttack = hasAttackPeak && emitACache[bestEvent] >= barStrongThresh;
         if (sameRegion) {
@@ -1699,9 +1789,15 @@ export class ScoreAlignmentEngine {
         const barGlobalProgressOk = !isDistantBarJump || track.barCandGoodEvents >= 2;
         if (track.barCandStreakSec >= holdNeed && barGlobalProgressOk) {
           let chosenTl = bestBarTl;
-          if (!isRepeatFromDisp && bestBarProb < 0.56 && bestBarTwinProb >= 0.66 && dispBar && bestBarSpan) {
+          if (
+            !isRepeatFromDisp &&
+            bestBarProb < 0.56 &&
+            bestBarTwinProb >= 0.66 &&
+            dispBar &&
+            bestBarSpan
+          ) {
             const twin = this.score.bars.find(
-              b => b.measureNumber === bestBarSpan.measureNumber && b.pass === dispBar.pass,
+              (b) => b.measureNumber === bestBarSpan.measureNumber && b.pass === dispBar.pass,
             );
             if (twin && (track.barProb[twin.timelineIndex] ?? 0) >= bestBarProb * 0.55) {
               chosenTl = twin.timelineIndex;
@@ -1715,7 +1811,13 @@ export class ScoreAlignmentEngine {
           track.mismatchScore = 0;
           track.postPauseSec = 0;
           relocalized = !isShortSkipFwd;
-          jumpKind = isRepeatFromDisp ? 'repeat' : isLocalBack ? 'local_retry' : isShortSkipFwd ? 'none' : 'global';
+          jumpKind = isRepeatFromDisp
+            ? 'repeat'
+            : isLocalBack
+              ? 'local_retry'
+              : isShortSkipFwd
+                ? 'none'
+                : 'global';
 
           const committedBar = this.barByTimeline.get(chosenTl);
           if (committedBar && events[track.currentEvent]?.timelineIndex !== chosenTl) {
@@ -1723,7 +1825,10 @@ export class ScoreAlignmentEngine {
             let bestP = NEG_INF;
             for (let e = committedBar.firstEventIndex; e <= committedBar.lastEventIndex; e++) {
               const p = logAddExp(track.logA[e], track.logS[e]);
-              if (p > bestP) { bestP = p; bestInBar = e; }
+              if (p > bestP) {
+                bestP = p;
+                bestInBar = e;
+              }
             }
             track.currentEvent = bestInBar;
           }
@@ -1769,8 +1874,10 @@ export class ScoreAlignmentEngine {
         if (exclusiveOnly && oppStamp[p] === stamp) continue;
         const k = p - MIN_MIDI;
         let v = Math.max(obs.onset88[k], 0.65 * obs.frame88[k]);
-        if (!isNeural && hand === 'lh' && k < 36 && k + 12 < 88) v = Math.max(v, 0.50 * obs.onset88[k + 12]);
-        if (!isNeural && hand === 'rh' && k >= 60 && k - 12 >= 0) v = Math.max(v, 0.50 * obs.onset88[k - 12]);
+        if (!isNeural && hand === 'lh' && k < 36 && k + 12 < 88)
+          v = Math.max(v, 0.5 * obs.onset88[k + 12]);
+        if (!isNeural && hand === 'rh' && k >= 60 && k - 12 >= 0)
+          v = Math.max(v, 0.5 * obs.onset88[k - 12]);
         sum += Math.min(1, v * gain);
         cnt++;
       }
@@ -1789,8 +1896,13 @@ export class ScoreAlignmentEngine {
    * the active winning track's current score neighborhood (so a wandering losing track in another
    * section or shared RH/LH pitches can never falsely trigger a hand switch).
    */
-  private updateParallelHandSelection(obs: AcousticObservation, dtScale: number, isNeural: boolean): void {
-    if (!this.score.hasTwoHands || this.handMode !== 'both' || !this.trackRh || !this.trackLh) return;
+  private updateParallelHandSelection(
+    obs: AcousticObservation,
+    dtScale: number,
+    isNeural: boolean,
+  ): void {
+    if (!this.score.hasTwoHands || this.handMode !== 'both' || !this.trackRh || !this.trackLh)
+      return;
 
     const winner = this.activeTrack();
     const lo = Math.max(0, winner.currentEvent - 2);
@@ -1826,8 +1938,24 @@ export class ScoreAlignmentEngine {
       // Measure acoustic presence around the winning track's neighborhood; when `exclusiveOnly`
       // is true, ignore pitches also written in the opposite hand so overlapping clefs/octaves
       // (e.g., K.545 Bars 5-10 & 19-21 treble-clef LH) never fake the silent hand!
-      const rhSeen = this.measureHandPresence(obs, winner.currentEvent, 'rh', this.activeHand === 'lh', isNeural, gain, stamp);
-      const lhSeen = this.measureHandPresence(obs, winner.currentEvent, 'lh', this.activeHand === 'rh', isNeural, gain, stamp);
+      const rhSeen = this.measureHandPresence(
+        obs,
+        winner.currentEvent,
+        'rh',
+        this.activeHand === 'lh',
+        isNeural,
+        gain,
+        stamp,
+      );
+      const lhSeen = this.measureHandPresence(
+        obs,
+        winner.currentEvent,
+        'lh',
+        this.activeHand === 'rh',
+        isNeural,
+        gain,
+        stamp,
+      );
       this.dualHandAttacks++;
       const pAlpha = (this.dualHandAttacks <= 10 ? 0.24 : 0.14) * Math.min(1.3, dtScale);
       if (rhSeen >= 0) this.rhSeenEma = this.rhSeenEma * (1 - pAlpha) + rhSeen * pAlpha;
@@ -1849,15 +1977,15 @@ export class ScoreAlignmentEngine {
 
       const trueRhOnly =
         this.dualHandAttacks >= 4 &&
-        this.rhSeenEma > 0.40 &&
+        this.rhSeenEma > 0.4 &&
         this.lhSeenEma < 0.16 &&
-        this.lhSeenEma < this.rhSeenEma * 0.30 &&
+        this.lhSeenEma < this.rhSeenEma * 0.3 &&
         this.handLogPost.rh > this.handLogPost.both + 0.5;
       const trueLhOnly =
         this.dualHandAttacks >= 4 &&
-        this.lhSeenEma > 0.40 &&
+        this.lhSeenEma > 0.4 &&
         this.rhSeenEma < 0.16 &&
-        this.rhSeenEma < this.lhSeenEma * 0.30 &&
+        this.rhSeenEma < this.lhSeenEma * 0.3 &&
         this.handLogPost.lh > this.handLogPost.both + 0.5;
       // Returning from single-hand to two-hand requires clear acoustic presence of BOTH hands
       // (exclusive pitches) OR a decisive posterior win for `both` backed by opposite-hand notes.
@@ -1880,7 +2008,7 @@ export class ScoreAlignmentEngine {
     // Gently re-anchor a genuinely struggling/lost companion track to a stably-locked winner,
     // NEVER clobbering a companion track that is confident or beating the active posterior!
     const active = this.activeTrack();
-    if (active.confidence >= 0.65 && !active.lastRelocalized && active.mismatchScore < 0.20) {
+    if (active.confidence >= 0.65 && !active.lastRelocalized && active.mismatchScore < 0.2) {
       const anchorBar = this.barByTimeline.get(active.displayedTimeline);
       if (anchorBar) {
         const activePost = this.handLogPost[active.mode];
@@ -1889,7 +2017,7 @@ export class ScoreAlignmentEngine {
           if (tr === active) continue;
           const barGap = Math.abs(tr.displayedTimeline - active.displayedTimeline);
           const trLosingPost = this.handLogPost[tr.mode] < activePost - 1.0;
-          const trStruggling = tr.confidence < 0.65 || tr.mismatchScore > 0.30;
+          const trStruggling = tr.confidence < 0.65 || tr.mismatchScore > 0.3;
           if (barGap >= 4 && (trLosingPost || trStruggling)) {
             this.resetTrackAt(tr, anchorBar.firstEventIndex, true);
             tr.displayedTimeline = active.displayedTimeline;
@@ -1971,7 +2099,8 @@ export class ScoreAlignmentEngine {
     ctx: StepContext,
     fgStrongLocal: boolean,
   ): FollowEstimate | null {
-    if (!ctx.hasAttackPeak || !this.hasViewport || !this.currentLayout || fgStrongLocal) return null;
+    if (!ctx.hasAttackPeak || !this.hasViewport || !this.currentLayout || fgStrongLocal)
+      return null;
 
     if (this.handMode === 'both') {
       this.populateTrackAttackEmissions(this.trackBoth, obs, ctx);
@@ -2003,7 +2132,15 @@ export class ScoreAlignmentEngine {
     });
     if (!match) return null;
     this.commitShadowRetrieval(match, obs.timeSec);
-    return this.buildEstimate(this.activeTrack(), obs.timeSec, obs.rms, obs.tuningCents, true, true, 'phrase_reloc');
+    return this.buildEstimate(
+      this.activeTrack(),
+      obs.timeSec,
+      obs.rms,
+      obs.tuningCents,
+      true,
+      true,
+      'phrase_reloc',
+    );
   }
 
   private recordStepEmissionStats(runTracks: HandTrackState[], runCount: number): void {
@@ -2028,9 +2165,10 @@ export class ScoreAlignmentEngine {
       return this.emptyEstimate(obs.timeSec, obs.rms, obs.tuningCents);
     }
 
-    const dt = this.lastTimeSec >= 0
-      ? Math.max(0.005, Math.min(0.15, obs.timeSec - this.lastTimeSec))
-      : FRAME_DT_DEFAULT;
+    const dt =
+      this.lastTimeSec >= 0
+        ? Math.max(0.005, Math.min(0.15, obs.timeSec - this.lastTimeSec))
+        : FRAME_DT_DEFAULT;
     this.lastTimeSec = obs.timeSec;
 
     if (obs.isSilent) {
@@ -2053,7 +2191,15 @@ export class ScoreAlignmentEngine {
       this.lastStepTotalEmissionEvals = 0;
       this.lastStepMaxTrackEmissionEvals = 0;
       this.lastStepTrackCount = 0;
-      return this.buildEstimate(this.activeTrack(), obs.timeSec, obs.rms, obs.tuningCents, false, false, 'none');
+      return this.buildEstimate(
+        this.activeTrack(),
+        obs.timeSec,
+        obs.rms,
+        obs.tuningCents,
+        false,
+        false,
+        'none',
+      );
     }
 
     this.silentSec = 0;
@@ -2072,7 +2218,8 @@ export class ScoreAlignmentEngine {
     this.lastObsIsNeural = isNeural;
 
     const attackThresh = isNeural ? 0.85 : 1.05;
-    const hasAttackPeak = obs.onsetStrength > attackThresh && obs.onsetStrength >= this.prevOnsetStrength * 0.58;
+    const hasAttackPeak =
+      obs.onsetStrength > attackThresh && obs.onsetStrength >= this.prevOnsetStrength * 0.58;
     this.prevOnsetStrength = obs.onsetStrength;
     if (hasAttackPeak) this.lastAttackTimeSec = obs.timeSec;
 
@@ -2136,7 +2283,11 @@ export class ScoreAlignmentEngine {
       for (let i = 0; i < runCount && bestOverallVpAttack < 0.25; i++) {
         const tr = runTracks[i];
         const handSilentMask =
-          tr.mode === 'rh' ? this.rhOnlySilentMask : tr.mode === 'lh' ? this.lhOnlySilentMask : null;
+          tr.mode === 'rh'
+            ? this.rhOnlySilentMask
+            : tr.mode === 'lh'
+              ? this.lhOnlySilentMask
+              : null;
         for (let vi = 0; vi < vpCount; vi++) {
           const e = vpEvents[vi];
           if (handSilentMask !== null && handSilentMask[e] !== 0) continue;
@@ -2177,7 +2328,15 @@ export class ScoreAlignmentEngine {
       const shadowEst = this.tryShadowRetrieve(obs, ctx, false);
       this.recordStepEmissionStats(runTracks, runCount);
       if (shadowEst) return shadowEst;
-      return this.buildEstimate(this.activeTrack(), obs.timeSec, obs.rms, obs.tuningCents, true, false, 'none');
+      return this.buildEstimate(
+        this.activeTrack(),
+        obs.timeSec,
+        obs.rms,
+        obs.tuningCents,
+        true,
+        false,
+        'none',
+      );
     }
 
     for (let i = 0; i < runCount; i++) {
@@ -2194,7 +2353,7 @@ export class ScoreAlignmentEngine {
       // Tempo-invariant foreground health: count distinct forward advances vs distinct local misses
       // (separated by >= 55 ms so multi-frame strike bursts never double-count!).
       const strongLocalThresh = isNeural ? 1.45 : 0.85;
-      const weakLocalThresh = isNeural ? 1.00 : 0.60;
+      const weakLocalThresh = isNeural ? 1.0 : 0.6;
       const advancedForward =
         winner.currentEvent > prevActiveEvent &&
         winner.currentEvent > this.fgLastTrackedEvent &&
@@ -2305,12 +2464,20 @@ export class ScoreAlignmentEngine {
   ): FollowEstimate {
     const ev = this.score.events[track.currentEvent];
     const dispBar = this.barByTimeline.get(track.displayedTimeline);
-    const leadSec = listeningActive ? (this.lastObsIsNeural ? NEURAL_LEAD_SEC : PIPELINE_LEAD_SEC) : 0;
-    const dwell = Math.min(ev.duration * 0.95, (track.dwellSec[track.currentEvent] + leadSec) * track.tempoRatio);
+    const leadSec = listeningActive
+      ? this.lastObsIsNeural
+        ? NEURAL_LEAD_SEC
+        : PIPELINE_LEAD_SEC
+      : 0;
+    const dwell = Math.min(
+      ev.duration * 0.95,
+      (track.dwellSec[track.currentEvent] + leadSec) * track.tempoRatio,
+    );
     let scoreTime = ev.scoreTime + dwell;
     if (dispBar) {
       if (ev.timelineIndex < dispBar.timelineIndex) scoreTime = dispBar.scoreStart;
-      else if (ev.timelineIndex > dispBar.timelineIndex) scoreTime = Math.min(scoreTime, dispBar.scoreEnd);
+      else if (ev.timelineIndex > dispBar.timelineIndex)
+        scoreTime = Math.min(scoreTime, dispBar.scoreEnd);
     }
 
     return {

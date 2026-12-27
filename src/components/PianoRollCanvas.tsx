@@ -130,7 +130,16 @@ export function PianoRollCanvas({
         canvas.height = ch;
       }
 
-      if (w && h && (force || resized || changed || now !== prevTime || prevReduced !== motion.matches || fxActive)) {
+      if (
+        w &&
+        h &&
+        (force ||
+          resized ||
+          changed ||
+          now !== prevTime ||
+          prevReduced !== motion.matches ||
+          fxActive)
+      ) {
         ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
         fxActive = drawRoll(ctx, w, h, scene, now, motion.matches);
         prevTime = now;
@@ -222,7 +231,14 @@ export function PianoRollCanvas({
       observer?.disconnect();
       motion.removeEventListener?.('change', onMotionChange);
     };
-  }, [usesExternalSource, usesPianoClock, externalSubscribe, externalMidi, externalNotes, isPlaying]);
+  }, [
+    usesExternalSource,
+    usesPianoClock,
+    externalSubscribe,
+    externalMidi,
+    externalNotes,
+    isPlaying,
+  ]);
 
   return (
     <div className={className ? `roll-surface ${className}` : 'roll-surface'}>
@@ -233,7 +249,9 @@ export function PianoRollCanvas({
           width={1060}
           height={420}
           role="img"
-          aria-label={t('实时钢琴卷帘与琴键：音符越宽、色调越暖，力度越强；下落速度随演奏节拍变化。')}
+          aria-label={t(
+            '实时钢琴卷帘与琴键：音符越宽、色调越暖，力度越强；下落速度随演奏节拍变化。',
+          )}
           className="roll-canvas"
         />
       </div>

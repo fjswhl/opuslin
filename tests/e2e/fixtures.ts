@@ -26,7 +26,10 @@ export const test = base.extend<E2EFixtures>({
     }
 
     await use(errors);
-    expect(errors, `Uncaught page errors detected:\n${errors.map((e) => e.stack || e.message).join('\n')}`).toEqual([]);
+    expect(
+      errors,
+      `Uncaught page errors detected:\n${errors.map((e) => e.stack || e.message).join('\n')}`,
+    ).toEqual([]);
   },
 });
 
@@ -63,10 +66,15 @@ export async function expectNoSeriousA11yViolations(page: Page): Promise<void> {
     .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'])
     .analyze();
 
-  const serious = report.violations.filter((v) => v.impact === 'critical' || v.impact === 'serious');
+  const serious = report.violations.filter(
+    (v) => v.impact === 'critical' || v.impact === 'serious',
+  );
   if (serious.length > 0) {
     const summary = serious
-      .map((v) => `[${v.impact}] ${v.id}: ${v.help} (${v.nodes.map((n) => n.target.join(' ')).join(', ')})`)
+      .map(
+        (v) =>
+          `[${v.impact}] ${v.id}: ${v.help} (${v.nodes.map((n) => n.target.join(' ')).join(', ')})`,
+      )
       .join('\n');
     expect(serious, `Serious/critical WCAG violations found:\n${summary}`).toEqual([]);
   }

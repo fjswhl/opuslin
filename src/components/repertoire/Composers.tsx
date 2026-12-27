@@ -3,7 +3,17 @@ import { BrowseBack } from './browseReturn';
 import { useComposerAlbums } from './composerReturn';
 import { useListReturn } from './useListReturn';
 import { lazy, Suspense, useMemo, useState } from 'react';
-import { AlertCircle, ArrowLeft, ArrowRight, BookOpen, ChevronRight, Disc3, Play, Search, Shuffle } from 'lucide-react';
+import {
+  AlertCircle,
+  ArrowLeft,
+  ArrowRight,
+  BookOpen,
+  ChevronRight,
+  Disc3,
+  Play,
+  Search,
+  Shuffle,
+} from 'lucide-react';
 import { label, useScores, type ComposerCatalogue } from '../../engine/presets';
 import { buildOrderedPlaylist, buildShuffledPlaylist } from '../../engine/playlist';
 import type { OpenScore } from './types';
@@ -86,7 +96,9 @@ function Directory({
       return [{ id, name: localized || short, full, count, cover: albums?.[0] }];
     });
     const collate = new Intl.Collator(locale, { sensitivity: 'base' });
-    return data.sort((a, b) => (order === 'size' && b.count - a.count) || collate.compare(a.name, b.name));
+    return data.sort(
+      (a, b) => (order === 'size' && b.count - a.count) || collate.compare(a.name, b.name),
+    );
   }, [selected, shelves, catalogue.items, search, order, locale]);
   if (selected || (preview && !rows.length)) return null;
   const Heading = preview ? 'h2' : 'h1';
@@ -103,7 +115,8 @@ function Directory({
             </div>
           )}
           <Heading>
-            {chinese ? t('作曲家') : t('作曲家目录')} <small aria-live="polite">{rows.length}</small>
+            {chinese ? t('作曲家') : t('作曲家目录')}{' '}
+            <small aria-live="polite">{rows.length}</small>
           </Heading>
         </div>
         {preview ? (
@@ -142,7 +155,11 @@ function Directory({
         ))}
       </div>
       {!preview && rows.length > limit && (
-        <Button variant="outline" className="composer-more" onClick={() => show({ key, count: limit + 24 })}>
+        <Button
+          variant="outline"
+          className="composer-more"
+          onClick={() => show({ key, count: limit + 24 })}
+        >
           {t('更多作曲家')}
         </Button>
       )}
@@ -178,13 +195,30 @@ function ComposerPage({
   const { localized, full } = composerNames(id, locale);
   const author = catalogueAuthor(id);
   const [catalogue, view] = useState(false);
-  const { albumLimit, expand, trackLimit, extend, query, search, genre, setGenre, shelf, openAlbum } = useComposerAlbums(id);
+  const {
+    albumLimit,
+    expand,
+    trackLimit,
+    extend,
+    query,
+    search,
+    genre,
+    setGenre,
+    shelf,
+    openAlbum,
+  } = useComposerAlbums(id);
   const terms = albumSearchTerms(query);
   const song = matchSong(query);
-  const availableGenres = new Set(tracks.flatMap(track => track.genres ?? []));
-  const series = albums.find(album => album.cycle)?.cycle;
-  const matches = inCycleOrder(tracks.filter((track) =>
-    (!genre || track.genres?.includes(genre)) && (song?.(track.id) ?? terms.every((word) => track.searchable.includes(word)))), genre);
+  const availableGenres = new Set(tracks.flatMap((track) => track.genres ?? []));
+  const series = albums.find((album) => album.cycle)?.cycle;
+  const matches = inCycleOrder(
+    tracks.filter(
+      (track) =>
+        (!genre || track.genres?.includes(genre)) &&
+        (song?.(track.id) ?? terms.every((word) => track.searchable.includes(word))),
+    ),
+    genre,
+  );
   const name = localized || full;
   const canonicalPath = composerHref(id);
   usePageSeo(
@@ -228,9 +262,8 @@ function ComposerPage({
   );
   const showWorks = !!author && (catalogue || !tracks.length);
   const activePool = matches.length ? matches : tracks;
-  const playlistLabel = genre && Object.hasOwn(genres, genre)
-    ? `${name} · ${t(genres[genre])}`
-    : name;
+  const playlistLabel =
+    genre && Object.hasOwn(genres, genre) ? `${name} · ${t(genres[genre])}` : name;
   function playComposerShuffled() {
     if (activePool.length <= 1) {
       if (activePool[0]) openScore(activePool[0].id, true);
@@ -298,7 +331,11 @@ function ComposerPage({
           {!!tracks.length && (
             <div className="set-actions">
               <Button onClick={playComposerShuffled}>
-                {activePool.length > 1 ? <Shuffle aria-hidden /> : <Play fill="currentColor" aria-hidden />}
+                {activePool.length > 1 ? (
+                  <Shuffle aria-hidden />
+                ) : (
+                  <Play fill="currentColor" aria-hidden />
+                )}
                 {activePool.length > 1 ? t('随机连播') : t('播放')}
               </Button>
               {author && (
@@ -335,11 +372,18 @@ function ComposerPage({
             <section className="composer-albums" data-expanded={albumLimit > 5}>
               <div className="composer-heading">
                 <h2>{chinese ? t('作品集') : t('作品集与专辑')}</h2>
-                {series && <Button variant="secondary" asChild>
-                  <a href={albumHref(series)} id={'composer-set-' + series.id} onClick={openAlbum}>
-                    {t(series.name as MessageKey)}<ArrowRight aria-hidden/>
-                  </a>
-                </Button>}
+                {series && (
+                  <Button variant="secondary" asChild>
+                    <a
+                      href={albumHref(series)}
+                      id={'composer-set-' + series.id}
+                      onClick={openAlbum}
+                    >
+                      {t(series.name as MessageKey)}
+                      <ArrowRight aria-hidden />
+                    </a>
+                  </Button>
+                )}
                 {albums.length > albumLimit && (
                   <Button variant="ghost" onClick={() => expand(albumLimit + 10)}>
                     {t('更多作品集')}
@@ -349,8 +393,13 @@ function ComposerPage({
               </div>
               <div className="set-grid" ref={shelf}>
                 {albums.slice(0, albumLimit).map((a) => (
-                  <a className="set-card" key={a.id} id={'composer-album-' + a.id}
-                    href={albumHref(a)} onClick={openAlbum}>
+                  <a
+                    className="set-card"
+                    key={a.id}
+                    id={'composer-album-' + a.id}
+                    href={albumHref(a)}
+                    onClick={openAlbum}
+                  >
                     <Jacket {...albumArt(a)} />
                     <strong>{albumTitle(a, locale)}</strong>
                     <small>{t('{0} 首可听', albumSize(a))}</small>
@@ -362,12 +411,25 @@ function ComposerPage({
           <section className="composer-tracks">
             <div className="composer-heading">
               <h2>{t('曲目列表')}</h2>
-              {availableGenres.size > 1 && <Select aria-label={t('体裁')} value={genre}
-                onValueChange={value => {setGenre(value); extend(12);}}>
-                <SelectOption value="">{t('全部体裁')}</SelectOption>
-                {Object.entries(genres).filter(([key]) => availableGenres.has(key)).map(([key,label]) =>
-                  <SelectOption key={key} value={key}>{t(label)}</SelectOption>)}
-              </Select>}
+              {availableGenres.size > 1 && (
+                <Select
+                  aria-label={t('体裁')}
+                  value={genre}
+                  onValueChange={(value) => {
+                    setGenre(value);
+                    extend(12);
+                  }}
+                >
+                  <SelectOption value="">{t('全部体裁')}</SelectOption>
+                  {Object.entries(genres)
+                    .filter(([key]) => availableGenres.has(key))
+                    .map(([key, label]) => (
+                      <SelectOption key={key} value={key}>
+                        {t(label)}
+                      </SelectOption>
+                    ))}
+                </Select>
+              )}
               {tracks.length > 12 && (
                 <div className="composer-search">
                   <Search size={16} aria-hidden />
@@ -389,9 +451,11 @@ function ComposerPage({
                 <span className="set-pos">{String(i + 1).padStart(2, '0')}</span>
                 <div>
                   <strong>{name}</strong>
-                  {album && <a id={'composer-track-' + id} href={albumHref(album)} onClick={openAlbum}>
-                    {albumTitle(album, chinese)}
-                  </a>}
+                  {album && (
+                    <a id={'composer-track-' + id} href={albumHref(album)} onClick={openAlbum}>
+                      {albumTitle(album, chinese)}
+                    </a>
+                  )}
                 </div>
                 <Button
                   className="set-play"
@@ -434,16 +498,20 @@ function Standalone({ id, openScore }: Pick<Props, 'id' | 'openScore'>) {
         <AlertCircle aria-hidden />
         <AlertDescription>{t('作曲家加载失败。')}</AlertDescription>
         <AlertActions>
-          <Button variant="outline" size="sm" onClick={scores.more}>{t('重试')}</Button>
+          <Button variant="outline" size="sm" onClick={scores.more}>
+            {t('重试')}
+          </Button>
         </AlertActions>
       </Alert>
     );
-  if (!scores.items.length && scores.loading) return <LoadingStatus>{t('正在打开曲库…')}</LoadingStatus>;
-  if (!scores.items.length && !catalogueAuthor(id)) return (
-    <Alert variant="info" role="status" className="set-notice">
-      <AlertDescription>{t('找不到这位作曲家。')}</AlertDescription>
-    </Alert>
-  );
+  if (!scores.items.length && scores.loading)
+    return <LoadingStatus>{t('正在打开曲库…')}</LoadingStatus>;
+  if (!scores.items.length && !catalogueAuthor(id))
+    return (
+      <Alert variant="info" role="status" className="set-notice">
+        <AlertDescription>{t('找不到这位作曲家。')}</AlertDescription>
+      </Alert>
+    );
   const tracks = scores.items.map((score) => {
     const name = label(score, 'displayName') || label(score, 'name');
     return { id: score.id, name, searchable: searchable([name, score.name, score.nameEn]) };
@@ -459,7 +527,11 @@ function Standalone({ id, openScore }: Pick<Props, 'id' | 'openScore'>) {
   );
 }
 
-function Profile({ id, albums, openScore }: Pick<Props, 'id' | 'openScore'> & { albums?: Album[] }) {
+function Profile({
+  id,
+  albums,
+  openScore,
+}: Pick<Props, 'id' | 'openScore'> & { albums?: Album[] }) {
   const locale = useLocale();
   if (!albums && !id.startsWith('@')) return <Standalone id={id} openScore={openScore} />;
   const tracks = (albums ?? []).flatMap((album) =>
@@ -471,7 +543,7 @@ function Profile({ id, albums, openScore }: Pick<Props, 'id' | 'openScore'> & { 
           id: track.scores[0][0],
           name,
           album,
-          genres: trackGenres(album,track),
+          genres: trackGenres(album, track),
           searchable: searchable([
             track.name,
             track.en,
@@ -498,28 +570,41 @@ export default function Composers({ id: requested, search, preview, openScore, c
     }
     return rows;
   }, [index]);
-  if (!index && !failed) return preview ? null : <LoadingStatus>{t('正在打开曲库…')}</LoadingStatus>;
+  if (!index && !failed)
+    return preview ? null : <LoadingStatus>{t('正在打开曲库…')}</LoadingStatus>;
   if (failed)
     return (
       <Alert variant="destructive">
         <AlertCircle aria-hidden />
         <AlertDescription>{t('作品集加载失败。')}</AlertDescription>
         <AlertActions>
-          <Button variant="outline" size="sm" onClick={retry}>{t('重试')}</Button>
+          <Button variant="outline" size="sm" onClick={retry}>
+            {t('重试')}
+          </Button>
         </AlertActions>
       </Alert>
     );
   return (
     <>
-      <Directory shelves={shelves} search={search} preview={preview} selected={id} catalogue={catalogue} />
+      <Directory
+        shelves={shelves}
+        search={search}
+        preview={preview}
+        selected={id}
+        catalogue={catalogue}
+      />
       {id && (
         <section className="set-browser composer-detail">
-          {history.state?.browseOrigin ? <BrowseBack/> : <Button variant="ghost" asChild>
-            <a className="composer-back" href="/composers">
-              <ArrowLeft />
-              {t('返回作曲家目录')}
-            </a>
-          </Button>}
+          {history.state?.browseOrigin ? (
+            <BrowseBack />
+          ) : (
+            <Button variant="ghost" asChild>
+              <a className="composer-back" href="/composers">
+                <ArrowLeft />
+                {t('返回作曲家目录')}
+              </a>
+            </Button>
+          )}
           <Profile key={id} id={id} albums={shelves.get(id)} openScore={openScore} />
         </section>
       )}

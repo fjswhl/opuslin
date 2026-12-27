@@ -142,7 +142,16 @@ describe('appRoutes', () => {
 
     it('is idempotent across arbitrary valid pathnames', () => {
       const routeArb = fc.oneof(
-        fc.constantFrom('/', '/index.html', '/library', '/library/', '/listen', '/listen/', '/picks', '/browse/scores/'),
+        fc.constantFrom(
+          '/',
+          '/index.html',
+          '/library',
+          '/library/',
+          '/listen',
+          '/listen/',
+          '/picks',
+          '/browse/scores/',
+        ),
         fc.constantFrom(...BROWSE_GENRE_IDS).map((g) => `/browse/genre/${g}/`),
         fc.constantFrom(...BROWSE_ERA_IDS).map((e) => `/browse/period/${e}/`),
         fc.stringMatching(/^[a-z0-9_]{1,16}$/).map((id) => `/listen/${id}/v1`),
@@ -163,10 +172,16 @@ describe('appRoutes', () => {
       expect(legacyHashToUrl('#studio')).toBe('/studio');
       expect(legacyHashToUrl('#library')).toBe('/');
       expect(legacyHashToUrl('#listen?t=42')).toBe('/listen?t=42');
-      expect(legacyHashToUrl('#listen/clair_de_lune/v1?t=15')).toBe('/listen/clair_de_lune/v1/?t=15');
-      expect(legacyHashToUrl('#browse/genre/nocturne?q=chopin')).toBe('/browse/genre/nocturne?q=chopin');
+      expect(legacyHashToUrl('#listen/clair_de_lune/v1?t=15')).toBe(
+        '/listen/clair_de_lune/v1/?t=15',
+      );
+      expect(legacyHashToUrl('#browse/genre/nocturne?q=chopin')).toBe(
+        '/browse/genre/nocturne?q=chopin',
+      );
       expect(legacyHashToUrl('#playlists/midnight-sleep')).toBe('/playlists/midnight-sleep');
-      expect(legacyHashToUrl('#key/chopin_op9_2/-2/minor/smart?t=8')).toBe('/key/chopin_op9_2/-2/minor/smart?t=8');
+      expect(legacyHashToUrl('#key/chopin_op9_2/-2/minor/smart?t=8')).toBe(
+        '/key/chopin_op9_2/-2/minor/smart?t=8',
+      );
     });
 
     it('ignores Clerk internal #/... hashes, empty hashes, unknown anchors, and invalid subroutes', () => {

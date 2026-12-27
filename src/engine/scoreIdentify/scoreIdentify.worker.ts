@@ -22,8 +22,7 @@ type WorkerInMessage =
   | { type: 'reset' }
   | { type: 'stop' };
 
-export type IdentifyWorkerOutMessage =
-  | { type: 'snapshot'; snapshot: IdentifySnapshot };
+export type IdentifyWorkerOutMessage = { type: 'snapshot'; snapshot: IdentifySnapshot };
 
 const INDEX_CACHE_NAME = 'pianora-score-id-v1';
 
@@ -63,7 +62,10 @@ function postSnapshot(snap: IdentifySnapshot) {
   });
 }
 
-async function fetchCachedBinary(url: string, onProgress?: (p: number) => void): Promise<Uint8Array<ArrayBuffer>> {
+async function fetchCachedBinary(
+  url: string,
+  onProgress?: (p: number) => void,
+): Promise<Uint8Array<ArrayBuffer>> {
   try {
     if (typeof caches !== 'undefined') {
       const cache = await caches.open(INDEX_CACHE_NAME);
@@ -76,12 +78,19 @@ async function fetchCachedBinary(url: string, onProgress?: (p: number) => void):
         if (total > 0) onProgress?.(Math.min(1, loaded / total));
       });
       try {
-        await cache.put(url, new Response(bytes, { headers: { 'Content-Type': 'application/octet-stream' } }));
-      } catch { /* Quota exceeded — continue in memory */ }
+        await cache.put(
+          url,
+          new Response(bytes, { headers: { 'Content-Type': 'application/octet-stream' } }),
+        );
+      } catch {
+        /* Quota exceeded — continue in memory */
+      }
       onProgress?.(1);
       return bytes;
     }
-  } catch { /* Private mode */ }
+  } catch {
+    /* Private mode */
+  }
   const bytes = await downloadBytes(url, (loaded, total) => {
     if (total > 0) onProgress?.(Math.min(1, loaded / total));
   });
@@ -114,9 +123,10 @@ async function ensureReady(useAudio: boolean): Promise<void> {
             pIndex = p;
             emitProgress();
           }).then((bytes) => {
-            const buf = bytes.byteOffset === 0 && bytes.byteLength === bytes.buffer.byteLength
-              ? bytes.buffer
-              : bytes.slice().buffer;
+            const buf =
+              bytes.byteOffset === 0 && bytes.byteLength === bytes.buffer.byteLength
+                ? bytes.buffer
+                : bytes.slice().buffer;
             identifier = new ClassicalScoreIdentifier(buf);
           }),
         );
@@ -154,7 +164,7 @@ function extractLivePitches(onset88: Float32Array, frame88: Float32Array): numbe
     scored.sort((a, b) => b[1] - a[1]);
     scored.length = 8;
   }
-  return scored.map(x => x[0]).sort((a, b) => a - b);
+  return scored.map((x) => x[0]).sort((a, b) => a - b);
 }
 
 function runIdentification(nowSec: number, force = false): void {

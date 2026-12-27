@@ -141,7 +141,12 @@ function computeFftMag2048(
   }
 }
 
-function projectFilterbank(mag: Float32Array, logScale: number, out: Float32Array, outOffset: number): void {
+function projectFilterbank(
+  mag: Float32Array,
+  logScale: number,
+  out: Float32Array,
+  outOffset: number,
+): void {
   const { binStart, binLen, weightOffset, weights } = LOG_SEMI_FB;
   for (let m = 0; m < N_FREQ_BINS; m++) {
     const s0 = binStart[m];
@@ -195,9 +200,15 @@ export class NeuralAcousticFrontend {
     if (hopRms > this.agcRef) {
       this.agcRef = this.agcRef * (1 - AGC_ALPHA_UP) + hopRms * AGC_ALPHA_UP;
     } else {
-      this.agcRef = Math.max(AGC_FLOOR_RMS, this.agcRef * (1 - AGC_ALPHA_DOWN) + hopRms * AGC_ALPHA_DOWN);
+      this.agcRef = Math.max(
+        AGC_FLOOR_RMS,
+        this.agcRef * (1 - AGC_ALPHA_DOWN) + hopRms * AGC_ALPHA_DOWN,
+      );
     }
-    const scale = Math.min(50.0, Math.max(0.25, AGC_TARGET_RMS / Math.max(AGC_FLOOR_RMS, this.agcRef)));
+    const scale = Math.min(
+      50.0,
+      Math.max(0.25, AGC_TARGET_RMS / Math.max(AGC_FLOOR_RMS, this.agcRef)),
+    );
     const logScale = LOG_C * scale;
 
     // Shift both channels left by 1 frame inside [2, 5, 192]
@@ -206,18 +217,37 @@ export class NeuralAcousticFrontend {
     this.xWin.copyWithin(chStride, chStride + N_FREQ_BINS, 2 * chStride);
 
     // Channel 0: Long pitch window
-    computeFftMag2048(this.ring, this.ringWrite, WIN_LONG, 2.0 / LONG_SAMPLES, this.re, this.im, this.mag);
+    computeFftMag2048(
+      this.ring,
+      this.ringWrite,
+      WIN_LONG,
+      2.0 / LONG_SAMPLES,
+      this.re,
+      this.im,
+      this.mag,
+    );
     projectFilterbank(this.mag, logScale, this.xWin, (CONV_TIME_CTX - 1) * N_FREQ_BINS);
 
     // Channel 1: Short right-aligned transient window
-    computeFftMag2048(this.ring, this.ringWrite, WIN_SHORT, 2.0 / SHORT_SAMPLES, this.re, this.im, this.mag);
+    computeFftMag2048(
+      this.ring,
+      this.ringWrite,
+      WIN_SHORT,
+      2.0 / SHORT_SAMPLES,
+      this.re,
+      this.im,
+      this.mag,
+    );
     projectFilterbank(this.mag, logScale, this.xWin, chStride + (CONV_TIME_CTX - 1) * N_FREQ_BINS);
 
     return scale;
   }
 
   /** Feed raw 22.05 kHz mono PCM and run 1-frame stateful ONNX inference per completed 512-sample hop. */
-  async processSamplesAsync(pcm: Float32Array, startTimeSec: number): Promise<AcousticObservation[]> {
+  async processSamplesAsync(
+    pcm: Float32Array,
+    startTimeSec: number,
+  ): Promise<AcousticObservation[]> {
     const out: AcousticObservation[] = [];
 
     for (let i = 0; i < pcm.length; i++) {
@@ -266,8 +296,8 @@ export class NeuralAcousticFrontend {
 
         const isSilent =
           hopRms < 0.00025 ||
-          activity < 0.30 ||
-          (activity < 0.50 && maxFrame < 0.25 && maxOnset < 0.25);
+          activity < 0.3 ||
+          (activity < 0.5 && maxFrame < 0.25 && maxOnset < 0.25);
         out.push({
           timeSec: frameTime,
           onset88,

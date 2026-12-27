@@ -53,11 +53,11 @@
   line-height: 1.5;
   color: var(--ink-3);
 }
-.discover-section-head > [data-slot='button'],
-.discover-head-actions [data-slot='button'] {
+.discover-section-head > [data-slot="button"],
+.discover-head-actions [data-slot="button"] {
   min-height: 44px;
 }
-.discover-section-head > [data-slot='button'] {
+.discover-section-head > [data-slot="button"] {
   color: var(--ink-2);
 }
 .discover-head-actions {
@@ -66,7 +66,7 @@
   gap: 8px;
   flex-wrap: wrap;
 }
-.discover-head-actions [data-slot='button'] {
+.discover-head-actions [data-slot="button"] {
   border-radius: 999px;
 }
 
@@ -87,7 +87,9 @@
   border-top: 3px solid var(--playlist-accent, var(--line-2));
   box-shadow: var(--shadow-card);
   min-width: 0;
-  transition: border-color 0.18s ease, transform 0.18s ease;
+  transition:
+    border-color 0.18s ease,
+    transform 0.18s ease;
 }
 .discover-playlist-link {
   display: flex;
@@ -191,7 +193,7 @@
   color: var(--ink-3);
   font-variant-numeric: tabular-nums;
 }
-.discover-playlist-card [data-slot='button'].discover-playlist-play {
+.discover-playlist-card [data-slot="button"].discover-playlist-play {
   position: absolute;
   right: 12px;
   bottom: 10px;
@@ -216,7 +218,9 @@
   background: var(--card-bg);
   border: 1px solid var(--line);
   box-shadow: var(--shadow-card);
-  transition: border-color 0.18s ease, transform 0.18s ease;
+  transition:
+    border-color 0.18s ease,
+    transform 0.18s ease;
 }
 .guide-main {
   display: flex;
@@ -268,7 +272,9 @@
   color: var(--red);
 }
 @media (hover: hover) and (pointer: fine) {
-  .guide-main:hover strong { color: var(--red); }
+  .guide-main:hover strong {
+    color: var(--red);
+  }
 }
 .guide-note {
   font-size: 13.5px;
@@ -281,7 +287,7 @@
   padding-top: 12px;
   border-top: 1px solid var(--line);
 }
-.guide-actions [data-slot='button'].guide-play {
+.guide-actions [data-slot="button"].guide-play {
   min-height: 40px;
   padding-inline: 15px;
   border-radius: 999px;
@@ -307,7 +313,9 @@
   border: 1px solid var(--line);
   box-shadow: var(--shadow-card);
   min-width: 0;
-  transition: border-color 0.18s ease, transform 0.18s ease;
+  transition:
+    border-color 0.18s ease,
+    transform 0.18s ease;
 }
 .cycle-link {
   display: flex;
@@ -346,10 +354,10 @@
   z-index: 1;
   transform: translateX(20%) translateY(4%) rotate(8.5deg);
 }
-.cycle-stack[data-count='2'] .jacket:nth-child(1) {
+.cycle-stack[data-count="2"] .jacket:nth-child(1) {
   transform: rotate(-3.5deg);
 }
-.cycle-stack[data-count='2'] .jacket:nth-child(2) {
+.cycle-stack[data-count="2"] .jacket:nth-child(2) {
   transform: translateX(14%) translateY(3%) rotate(6deg);
 }
 .cycle-meta {
@@ -375,7 +383,9 @@
   color: var(--red);
 }
 @media (hover: hover) and (pointer: fine) {
-  .cycle-link:hover strong { color: var(--red); }
+  .cycle-link:hover strong {
+    color: var(--red);
+  }
 }
 .cycle-meta small {
   margin-top: 2px;
@@ -383,7 +393,7 @@
   line-height: 1.4;
   color: var(--ink-3);
 }
-.cycle-card [data-slot='button'].cycle-play {
+.cycle-card [data-slot="button"].cycle-play {
   position: absolute;
   right: 12px;
   bottom: 12px;
@@ -418,7 +428,7 @@
   letter-spacing: -0.015em;
   color: var(--ink);
 }
-.discover-subhead [data-slot='button'] {
+.discover-subhead [data-slot="button"] {
   min-height: 44px;
   color: var(--ink-2);
   margin-right: -8px;
@@ -442,18 +452,20 @@
   color: inherit;
   text-decoration: none;
   box-shadow: var(--shadow-card);
-  transition: border-color 0.18s ease, transform 0.18s ease;
+  transition:
+    border-color 0.18s ease,
+    transform 0.18s ease;
 }
-.era-card[data-era='baroque'] {
+.era-card[data-era="baroque"] {
   --era-ink: #275680;
 }
-.era-card[data-era='classical'] {
+.era-card[data-era="classical"] {
   --era-ink: #c58f24;
 }
-.era-card[data-era='romantic'] {
+.era-card[data-era="romantic"] {
   --era-ink: #ab3018;
 }
-.era-card[data-era='modern'] {
+.era-card[data-era="modern"] {
   --era-ink: #285942;
 }
 .era-top {
@@ -473,7 +485,9 @@
   height: 16px;
   color: var(--ink-3);
   flex: none;
-  transition: transform 0.16s ease, color 0.16s ease;
+  transition:
+    transform 0.16s ease,
+    color 0.16s ease;
 }
 .era-card strong {
   font: 700 20px / 1.25 var(--book);
@@ -499,7 +513,9 @@
 }
 @media (hover: hover) and (pointer: fine) {
   .era-card:hover strong,
-  .era-card:hover .era-arrow { color: var(--red); }
+  .era-card:hover .era-arrow {
+    color: var(--red);
+  }
 }
 
 /* Featured Composers Cabinet */
@@ -520,7 +536,9 @@
   color: var(--ink);
   text-decoration: none;
   box-shadow: var(--shadow-card);
-  transition: border-color 0.16s ease, transform 0.16s ease;
+  transition:
+    border-color 0.16s ease,
+    transform 0.16s ease;
 }
 .cabinet-thumb {
   width: 100%;
@@ -528,7 +546,10 @@
 }
 .cabinet-thumb .jacket {
   width: 100%;
-  box-shadow: 3px 1px var(--card-bg), 5px 2px var(--line-2), 0 4px 8px rgba(44, 32, 15, 0.12);
+  box-shadow:
+    3px 1px var(--card-bg),
+    5px 2px var(--line-2),
+    0 4px 8px rgba(44, 32, 15, 0.12);
 }
 .cabinet-info {
   min-width: 0;
@@ -558,7 +579,9 @@
 }
 .cabinet-card > svg {
   color: var(--ink-3);
-  transition: color 0.15s ease, transform 0.15s ease;
+  transition:
+    color 0.15s ease,
+    transform 0.15s ease;
 }
 .cabinet-card:focus-visible strong,
 .cabinet-card:focus-visible > svg {
@@ -566,7 +589,9 @@
 }
 @media (hover: hover) and (pointer: fine) {
   .cabinet-card:hover strong,
-  .cabinet-card:hover > svg { color: var(--red); }
+  .cabinet-card:hover > svg {
+    color: var(--red);
+  }
 }
 
 /* Quick Genres Bar */
@@ -592,7 +617,7 @@
   gap: 8px;
   flex: 1;
 }
-.discover-genres-list [data-slot='button'] {
+.discover-genres-list [data-slot="button"] {
   min-height: 44px;
   border-radius: 999px;
   padding-inline: 15px;
@@ -638,13 +663,13 @@
   gap: 10px;
   flex-wrap: wrap;
 }
-.workshop-actions [data-slot='button'] {
+.workshop-actions [data-slot="button"] {
   min-height: 44px;
   border-radius: 999px;
   padding-inline: 18px;
   font-weight: 600;
 }
-.workshop-actions [data-variant='outline'] {
+.workshop-actions [data-variant="outline"] {
   background: color-mix(in srgb, var(--card-bg) 72%, transparent);
   border-color: color-mix(in srgb, var(--ink) 32%, transparent);
 }
@@ -703,7 +728,7 @@
 }
 
 @media (pointer: coarse) {
-  .guide-actions [data-slot='button'].guide-play {
+  .guide-actions [data-slot="button"].guide-play {
     min-height: 44px;
   }
 }
@@ -814,7 +839,7 @@
   .workshop-actions {
     width: 100%;
   }
-  .workshop-actions [data-slot='button'] {
+  .workshop-actions [data-slot="button"] {
     flex: 1 1 auto;
     justify-content: center;
   }

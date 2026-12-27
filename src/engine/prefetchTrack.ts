@@ -11,10 +11,17 @@ export async function prefetchNextTrack(nextTrackId: string, signal: AbortSignal
     if (signal.aborted) return;
     const input = await loadPresetSource(preset, signal);
     if (signal.aborted) return;
-    const piece = await preparePiece(nextTrackId, input.lyCode.trim(), input.importedScore, preset.url);
+    const piece = await preparePiece(
+      nextTrackId,
+      input.lyCode.trim(),
+      input.importedScore,
+      preset.url,
+    );
     if (signal.aborted) return;
     const compact = compactScore();
-    const isCachedXml = input.importedScore ? Boolean(await piece.hasCachedPages?.(compact)) : false;
+    const isCachedXml = input.importedScore
+      ? Boolean(await piece.hasCachedPages?.(compact))
+      : false;
     if (signal.aborted) return;
     if (!input.importedScore || isCachedXml || !useStudioStore.getState().isPlaying) {
       void piece.loadPages(compact).catch(() => {});

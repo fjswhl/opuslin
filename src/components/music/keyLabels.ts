@@ -4,21 +4,75 @@ import { targetInterval, type Arrangement, type Mode } from '../../engine/modes'
 import { getLocale, t, type Locale } from '../../i18n';
 
 const GERMAN_MAJOR_TONIC: Record<string, string> = {
-  C: 'C', 'C#': 'Cis', Db: 'Des', D: 'D', 'D#': 'Dis', Eb: 'Es', E: 'E',
-  Fb: 'Fes', 'E#': 'Eis', F: 'F', 'F#': 'Fis', Gb: 'Ges', G: 'G', 'G#': 'Gis',
-  Ab: 'As', A: 'A', 'A#': 'Ais', Bb: 'B', B: 'H', Cb: 'Ces', 'B#': 'His',
+  C: 'C',
+  'C#': 'Cis',
+  Db: 'Des',
+  D: 'D',
+  'D#': 'Dis',
+  Eb: 'Es',
+  E: 'E',
+  Fb: 'Fes',
+  'E#': 'Eis',
+  F: 'F',
+  'F#': 'Fis',
+  Gb: 'Ges',
+  G: 'G',
+  'G#': 'Gis',
+  Ab: 'As',
+  A: 'A',
+  'A#': 'Ais',
+  Bb: 'B',
+  B: 'H',
+  Cb: 'Ces',
+  'B#': 'His',
 };
 
 const FRENCH_TONIC: Record<string, string> = {
-  C: 'Do', 'C#': 'Do♯', Db: 'Ré♭', D: 'Ré', 'D#': 'Ré♯', Eb: 'Mi♭', E: 'Mi',
-  Fb: 'Fa♭', 'E#': 'Mi♯', F: 'Fa', 'F#': 'Fa♯', Gb: 'Sol♭', G: 'Sol', 'G#': 'Sol♯',
-  Ab: 'La♭', A: 'La', 'A#': 'La♯', Bb: 'Si♭', B: 'Si', Cb: 'Do♭', 'B#': 'Si♯',
+  C: 'Do',
+  'C#': 'Do♯',
+  Db: 'Ré♭',
+  D: 'Ré',
+  'D#': 'Ré♯',
+  Eb: 'Mi♭',
+  E: 'Mi',
+  Fb: 'Fa♭',
+  'E#': 'Mi♯',
+  F: 'Fa',
+  'F#': 'Fa♯',
+  Gb: 'Sol♭',
+  G: 'Sol',
+  'G#': 'Sol♯',
+  Ab: 'La♭',
+  A: 'La',
+  'A#': 'La♯',
+  Bb: 'Si♭',
+  B: 'Si',
+  Cb: 'Do♭',
+  'B#': 'Si♯',
 };
 
 const JAPANESE_KEY_TONIC: Record<string, string> = {
-  C: 'ハ', 'C#': '嬰ハ', Db: '変ニ', D: 'ニ', 'D#': '嬰ニ', Eb: '変ホ', E: 'ホ',
-  Fb: '変ヘ', 'E#': '嬰ホ', F: 'ヘ', 'F#': '嬰ヘ', Gb: '変ト', G: 'ト', 'G#': '嬰ト',
-  Ab: '変イ', A: 'イ', 'A#': '嬰イ', Bb: '変ロ', B: 'ロ', Cb: '変ハ', 'B#': '嬰ロ',
+  C: 'ハ',
+  'C#': '嬰ハ',
+  Db: '変ニ',
+  D: 'ニ',
+  'D#': '嬰ニ',
+  Eb: '変ホ',
+  E: 'ホ',
+  Fb: '変ヘ',
+  'E#': '嬰ホ',
+  F: 'ヘ',
+  'F#': '嬰ヘ',
+  Gb: '変ト',
+  G: 'ト',
+  'G#': '嬰ト',
+  Ab: '変イ',
+  A: 'イ',
+  'A#': '嬰イ',
+  Bb: '変ロ',
+  B: 'ロ',
+  Cb: '変ハ',
+  'B#': '嬰ロ',
 };
 
 export const offset = (n: number) => (n > 0 ? '+' + n : String(n).replace('-', '−'));
@@ -55,7 +109,10 @@ export const modeOrder: Mode[] = [
   'pentatonic',
   'minorPentatonic',
 ];
-export const modeCharacter: Record<Mode, { mood: Parameters<typeof t>[0]; color?: string; pentatonic?: boolean }> = {
+export const modeCharacter: Record<
+  Mode,
+  { mood: Parameters<typeof t>[0]; color?: string; pentatonic?: boolean }
+> = {
   major: { mood: '明亮' },
   minor: { mood: '忧郁', color: '♭3 ♭6 ♭7' },
   lydian: { mood: '梦幻', color: '♯4' },
@@ -99,5 +156,7 @@ export function describeKey(value: Interval, arrangement?: Arrangement) {
 
 export function keyLabel(state: Transposition) {
   const value = interval(state.original.piece.scoreMidi, state.semitones);
-  return value ? describeKey(targetInterval(value, state.arrangement), state.arrangement) : offset(state.semitones);
+  return value
+    ? describeKey(targetInterval(value, state.arrangement), state.arrangement)
+    : offset(state.semitones);
 }

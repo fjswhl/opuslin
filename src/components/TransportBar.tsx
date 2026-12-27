@@ -30,8 +30,12 @@ import type { useAlbumTracks } from './music/useAlbumTracks';
 import { TooltipProvider, Tooltip, TooltipContent, TooltipTrigger } from './ui/tooltip';
 
 export function StudioBar() {
-  const title = useStudioStore(s=>s.performanceTitle);
-  return <TooltipProvider><PlayerBar title={display(title)} /></TooltipProvider>;
+  const title = useStudioStore((s) => s.performanceTitle);
+  return (
+    <TooltipProvider>
+      <PlayerBar title={display(title)} />
+    </TooltipProvider>
+  );
 }
 
 function formatPlayedPct(sec: number, dur: number): string {
@@ -64,14 +68,20 @@ export function PlayerBar({
   activeView?: boolean;
   loading?: boolean;
 }) {
-  const base=useStudioStore(s=>Boolean(s.performanceSource&&s.takes[0]?.id===s.activeTakeId&&s.takes[0].model==='midi'));
-  const listening=useStudioStore(s=>Boolean(s.takes[0]?.id===s.activeTakeId&&s.takes[0].scoreBytes));
+  const base = useStudioStore((s) =>
+    Boolean(
+      s.performanceSource && s.takes[0]?.id === s.activeTakeId && s.takes[0].model === 'midi',
+    ),
+  );
+  const listening = useStudioStore((s) =>
+    Boolean(s.takes[0]?.id === s.activeTakeId && s.takes[0].scoreBytes),
+  );
   const selectedPresetId = useScoreStore((s) => s.selectedPresetId);
-  const pieceId = useStudioStore(s => s.pieceId) || (loading ? selectedPresetId : undefined);
+  const pieceId = useStudioStore((s) => s.pieceId) || (loading ? selectedPresetId : undefined);
   const artwork = useScoreArtwork(pieceId);
-  const cover = albums.findIndex(a => a.score === pieceId);
+  const cover = albums.findIndex((a) => a.score === pieceId);
   const hasScore = useStudioStore((s) => Boolean(s.scoreMidi));
-  const pianoReady = useStudioStore(s => s.pianoReady);
+  const pianoReady = useStudioStore((s) => s.pianoReady);
   const busy = useStudioStore((s) => s.busy);
   const streamingReady = useStudioStore((s) => s.streamingReady);
   const isPlaying = useStudioStore((s) => s.isPlaying);
@@ -79,8 +89,8 @@ export function PlayerBar({
   const stopPlayback = useStudioStore((s) => s.stopPlayback);
   const seekTo = useStudioStore((s) => s.seekTo);
   const track = useStudioStore((s) => s.activeTrack);
-  const activeTake = useStudioStore((s) => s.takes.find(take => take.id === s.activeTakeId));
-  const takeIndex = useStudioStore((s) => s.takes.findIndex(take => take.id === s.activeTakeId));
+  const activeTake = useStudioStore((s) => s.takes.find((take) => take.id === s.activeTakeId));
+  const takeIndex = useStudioStore((s) => s.takes.findIndex((take) => take.id === s.activeTakeId));
   const finalTake = Boolean(activeTake?.finalMidi);
 
   // Update seek bar & clock via direct DOM refs -> zero React re-renders during playback.
@@ -196,10 +206,17 @@ export function PlayerBar({
     };
   }, [isPlaying, pieceId, track, activeTake?.id]);
 
-  const trackName = loading ? t('正在准备乐谱…') : base ? t('原谱演奏') : track === 'score' && !finalTake ? t("原谱演奏")
-    : listening && activeTake
-      ? (activeTake.model === 'rubato' ? t(getRubatoStyle(activeTake.rubatoStyleId).shortKey) : formatTakeModelLabel(activeTake.model, activeTake.rubatoStyleId, t))
-    : t("版本 {0}", takeLetter(Math.max(0, takeIndex)));
+  const trackName = loading
+    ? t('正在准备乐谱…')
+    : base
+      ? t('原谱演奏')
+      : track === 'score' && !finalTake
+        ? t('原谱演奏')
+        : listening && activeTake
+          ? activeTake.model === 'rubato'
+            ? t(getRubatoStyle(activeTake.rubatoStyleId).shortKey)
+            : formatTakeModelLabel(activeTake.model, activeTake.rubatoStyleId, t)
+          : t('版本 {0}', takeLetter(Math.max(0, takeIndex)));
   const playDisabled = loading || (busy && !streamingReady) || !hasScore || !pianoReady;
   const playLabel = loading || !pianoReady ? t('准备音色…') : isPlaying ? t('暂停') : t('播放');
   return (
@@ -208,14 +225,23 @@ export function PlayerBar({
       data-playing={isPlaying}
       data-active-view={activeView ? 'true' : undefined}
       data-tracks={tracks ? 'true' : undefined}
-      aria-label={t("播放")}
+      aria-label={t('播放')}
     >
       <div className="player-now-wrap">
         <a className="player-now" href={studioHref(sharedTake())}>
           <span className="mini-sleeve" aria-hidden="true">
-            <i className="vinyl-disc"/><Jacket {...(artwork ?? { id: cover < 0 ? 4 : cover })} />
+            <i className="vinyl-disc" />
+            <Jacket {...(artwork ?? { id: cover < 0 ? 4 : cover })} />
           </span>
-          <div className="player-caption"><b title={title}>{title}</b><span>{trackName}{transposition && (transposition.semitones || transposition.arrangement) ? ' · ' + keyLabel(transposition) : ''}</span></div>
+          <div className="player-caption">
+            <b title={title}>{title}</b>
+            <span>
+              {trackName}
+              {transposition && (transposition.semitones || transposition.arrangement)
+                ? ' · ' + keyLabel(transposition)
+                : ''}
+            </span>
+          </div>
         </a>
         {actions}
       </div>
@@ -229,7 +255,7 @@ export function PlayerBar({
           onClick={togglePlay}
           aria-keyshortcuts="Space"
           aria-label={playLabel}
-          title={`${isPlaying ? t("暂停") : t("播放")} (Space)`}
+          title={`${isPlaying ? t('暂停') : t('播放')} (Space)`}
         >
           {loading || !pianoReady ? (
             <LoaderCircle aria-hidden="true" className="spin" />
@@ -238,25 +264,33 @@ export function PlayerBar({
           ) : (
             <Play aria-hidden="true" style={{ marginLeft: 2 }} />
           )}
-          <span className="sr-only">{isPlaying ? t("暂停") : t("播放")}</span>
+          <span className="sr-only">{isPlaying ? t('暂停') : t('播放')}</span>
         </button>
         {tracks?.next}
         {(!activeView || !tracks) && (
           <Tooltip>
             <TooltipTrigger asChild>
-              <button type="button" id="stopBtn" disabled={loading || !hasScore} onClick={stopPlayback} aria-label={t("停止")}>
+              <button
+                type="button"
+                id="stopBtn"
+                disabled={loading || !hasScore}
+                onClick={stopPlayback}
+                aria-label={t('停止')}
+              >
                 <Square />
               </button>
             </TooltipTrigger>
-            <TooltipContent>{t("停止")}</TooltipContent>
+            <TooltipContent>{t('停止')}</TooltipContent>
           </Tooltip>
         )}
       </div>
       <div className="player-timeline">
-        <span ref={nowRef} id="timeTxt">00:00</span>
+        <span ref={nowRef} id="timeTxt">
+          00:00
+        </span>
         <Slider
           ref={seekRef}
-          aria-label={t("播放位置")}
+          aria-label={t('播放位置')}
           id="seekSlider"
           min={0}
           max={100}
@@ -281,7 +315,8 @@ export function PlayerBar({
               }
               if (nowRef.current) {
                 const previewText = fmtTime(clamped);
-                if (nowRef.current.textContent !== previewText) nowRef.current.textContent = previewText;
+                if (nowRef.current.textContent !== previewText)
+                  nowRef.current.textContent = previewText;
               }
               return;
             }
@@ -331,55 +366,73 @@ export function SoundFields({
     <div className={compact ? 'sound-fields sound-fields-compact' : 'sound-fields'}>
       <div className="sound-select-grid">
         <div className="mixer-field">
-          <label htmlFor={timbreId}>{isMultiInstrument ? t("演奏音色") : t("钢琴音色")}</label>
+          <label htmlFor={timbreId}>{isMultiInstrument ? t('演奏音色') : t('钢琴音色')}</label>
           <Select
             id={timbreId}
             size={compact ? 'sm' : 'default'}
             wrapperClassName="w-full"
             title={display(timbreDesc)}
             value={activeTimbreId}
-            onValueChange={value => void switchTimbre(value)}
+            onValueChange={(value) => void switchTimbre(value)}
           >
             {PIANO_PRESETS.map((p) => (
-              <SelectOption key={p.id} value={p.id}>{p.shortName}</SelectOption>
+              <SelectOption key={p.id} value={p.id}>
+                {p.shortName}
+              </SelectOption>
             ))}
             {customTimbres.map((c) => (
-              <SelectOption key={c.id} value={c.id}>{c.name}</SelectOption>
+              <SelectOption key={c.id} value={c.id}>
+                {c.name}
+              </SelectOption>
             ))}
           </Select>
         </div>
         <div className="mixer-field">
-          <label htmlFor={hallId}>{t("演奏空间")}</label>
+          <label htmlFor={hallId}>{t('演奏空间')}</label>
           <Select
             id={hallId}
             size={compact ? 'sm' : 'default'}
             wrapperClassName="w-full"
             value={activeHallId}
-            onValueChange={value => void switchHallIr(value)}
+            onValueChange={(value) => void switchHallIr(value)}
           >
             {HALL_IR_PRESETS.map((h) => (
-              <SelectOption key={h.id} value={h.id}>{h.shortName}</SelectOption>
+              <SelectOption key={h.id} value={h.id}>
+                {h.shortName}
+              </SelectOption>
             ))}
           </Select>
         </div>
       </div>
       <div className="sound-slider-grid">
         <label className="level-control">
-          {t("厅堂混响")} <output>{Math.round(reverbWet * 100)}%</output>
-          <Slider id={reverbId} min={0} max={0.65} step={0.05} value={reverbWet}
-            onChange={(e) => setReverbWet(Number(e.target.value))} />
+          {t('厅堂混响')} <output>{Math.round(reverbWet * 100)}%</output>
+          <Slider
+            id={reverbId}
+            min={0}
+            max={0.65}
+            step={0.05}
+            value={reverbWet}
+            onChange={(e) => setReverbWet(Number(e.target.value))}
+          />
         </label>
         <label className="level-control">
-          {t("琴弦共鸣")} <output>{Math.round(resonanceAmount * 100)}%</output>
-          <Slider id={resId} min={0} max={1} step={0.05} value={resonanceAmount}
-            onChange={(e) => setResonanceAmount(Number(e.target.value))} />
+          {t('琴弦共鸣')} <output>{Math.round(resonanceAmount * 100)}%</output>
+          <Slider
+            id={resId}
+            min={0}
+            max={1}
+            step={0.05}
+            value={resonanceAmount}
+            onChange={(e) => setResonanceAmount(Number(e.target.value))}
+          />
         </label>
       </div>
       <div className="sound-meta-row">
         <small>{pianoStatus}</small>
         <label className="sf-import">
           <FolderOpen size={14} aria-hidden="true" />
-          {t("导入本地音色")}
+          {t('导入本地音色')}
           <input type="file" accept=".sf2,.sf3,.dls" className="sr-only" onChange={handleSf2} />
         </label>
       </div>
@@ -402,26 +455,57 @@ export function SoundPanel({
   const exportWav = useStudioStore((s) => s.exportWav);
 
   return (
-    <Card asChild className={compact ? 'studio-mixer studio-mixer-compact grid' : 'studio-mixer grid'}><aside>
-      <div className="studio-card-head">
-        <h2 className="panel-title" style={{ marginBottom: 0 }}>{t("声音与声场")}</h2>
-      </div>
-      <SoundFields pianoStatus={pianoStatus} compact={compact} />
-      {showExport && (
-        <footer>
-          <h2 className="panel-title" style={{ margin: '4px 0 4px' }}>{t("带走这一版")}</h2>
-          <button type="button" id="dlMidiBtn" className="row-link" disabled={!hasScore} onClick={downloadMidi}>
-            <i><Download /></i>
-            <span><b>{t("下载 MIDI")}</b><small>{t("含踏板控制")}</small></span>
-            <ChevronRight />
-          </button>
-          <button type="button" id="exportWavBtn" className="row-link" disabled={!hasScore || exportingWav} onClick={() => void exportWav()}>
-            <i><AudioWaveform /></i>
-            <span><b>{exportingWav ? t("渲染中…") : t("导出 WAV")}</b><small>{t("包含音色与厅堂混响")}</small></span>
-            <ChevronRight />
-          </button>
-        </footer>
-      )}
-    </aside></Card>
+    <Card
+      asChild
+      className={compact ? 'studio-mixer studio-mixer-compact grid' : 'studio-mixer grid'}
+    >
+      <aside>
+        <div className="studio-card-head">
+          <h2 className="panel-title" style={{ marginBottom: 0 }}>
+            {t('声音与声场')}
+          </h2>
+        </div>
+        <SoundFields pianoStatus={pianoStatus} compact={compact} />
+        {showExport && (
+          <footer>
+            <h2 className="panel-title" style={{ margin: '4px 0 4px' }}>
+              {t('带走这一版')}
+            </h2>
+            <button
+              type="button"
+              id="dlMidiBtn"
+              className="row-link"
+              disabled={!hasScore}
+              onClick={downloadMidi}
+            >
+              <i>
+                <Download />
+              </i>
+              <span>
+                <b>{t('下载 MIDI')}</b>
+                <small>{t('含踏板控制')}</small>
+              </span>
+              <ChevronRight />
+            </button>
+            <button
+              type="button"
+              id="exportWavBtn"
+              className="row-link"
+              disabled={!hasScore || exportingWav}
+              onClick={() => void exportWav()}
+            >
+              <i>
+                <AudioWaveform />
+              </i>
+              <span>
+                <b>{exportingWav ? t('渲染中…') : t('导出 WAV')}</b>
+                <small>{t('包含音色与厅堂混响')}</small>
+              </span>
+              <ChevronRight />
+            </button>
+          </footer>
+        )}
+      </aside>
+    </Card>
   );
 }

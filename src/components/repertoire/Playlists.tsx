@@ -1,5 +1,13 @@
 import { useEffect, useState, type CSSProperties } from 'react';
-import { AlertCircle, ArrowUpRight, ChevronRight, ListMusic, LoaderCircle, Play, Shuffle } from 'lucide-react';
+import {
+  AlertCircle,
+  ArrowUpRight,
+  ChevronRight,
+  ListMusic,
+  LoaderCircle,
+  Play,
+  Shuffle,
+} from 'lucide-react';
 import { t, useLocale } from '../../i18n';
 import { composerHref, playlistHref } from '../../navigation';
 import { buildBreadcrumbLd, CANONICAL_ORIGIN, usePageSeo } from '../../lib/seo';
@@ -68,7 +76,11 @@ function PlaylistCard({
 
   return (
     <article className="playlist-card" style={style}>
-      <a className="playlist-card-link" href={playlistHref(playlist.id)} id={'playlist-' + playlist.id}>
+      <a
+        className="playlist-card-link"
+        href={playlistHref(playlist.id)}
+        id={'playlist-' + playlist.id}
+      >
         <div className="playlist-card-top">
           <PlaylistCoverStack covers={playlist.covers} />
           <div className="playlist-card-head">
@@ -96,7 +108,11 @@ function PlaylistCard({
         aria-label={t('播放《{0}》', title)}
         onClick={onPlay}
       >
-        {playing ? <LoaderCircle className="spin" aria-hidden /> : <Play fill="currentColor" aria-hidden />}
+        {playing ? (
+          <LoaderCircle className="spin" aria-hidden />
+        ) : (
+          <Play fill="currentColor" aria-hidden />
+        )}
       </Button>
     </article>
   );
@@ -123,13 +139,7 @@ function PlaylistSkeletonGrid({ count = 6 }: { count?: number }) {
   );
 }
 
-function PlaylistDetailView({
-  id,
-  openScore,
-}: {
-  id: string;
-  openScore: OpenScore;
-}) {
+function PlaylistDetailView({ id, openScore }: { id: string; openScore: OpenScore }) {
   const locale = useLocale();
   const [playlist, setPlaylist] = useState<CuratedPlaylist | null | undefined>(undefined);
   const [failed, setFailed] = useState(false);
@@ -295,7 +305,9 @@ function PlaylistDetailView({
               <ListMusic aria-hidden />
               <span className="whitespace-nowrap">{t('{0} 首可听', playlist.trackCount)}</span>
               <span aria-hidden="true">·</span>
-              <span className="whitespace-nowrap">{t('约 {0} 分钟', playlist.estimatedMinutes)}</span>
+              <span className="whitespace-nowrap">
+                {t('约 {0} 分钟', playlist.estimatedMinutes)}
+              </span>
               <span aria-hidden="true">·</span>
               <span className="whitespace-nowrap">{t('{0} 位作曲家', playlist.composerCount)}</span>
             </div>
@@ -304,7 +316,11 @@ function PlaylistDetailView({
                 <Play fill="currentColor" aria-hidden />
                 {t('顺序播放')}
               </Button>
-              <Button variant="outline" onClick={() => launch({ shuffle: true })} disabled={!playlist.tracks.length}>
+              <Button
+                variant="outline"
+                onClick={() => launch({ shuffle: true })}
+                disabled={!playlist.tracks.length}
+              >
                 <Shuffle aria-hidden />
                 {t('随机播放')}
               </Button>
@@ -361,7 +377,9 @@ function PlaylistDetailView({
                       </div>
                     </div>
                     <div className="set-controls">
-                      {dur && <span className="playlist-track-duration whitespace-nowrap">{dur}</span>}
+                      {dur && (
+                        <span className="playlist-track-duration whitespace-nowrap">{dur}</span>
+                      )}
                       <StandLink id={track.id} name={info.title} />
                       <Button
                         className="set-play"

@@ -76,7 +76,9 @@ describe('worker/accounts, library & sharedPerformance (SQLite D1 + R2 integrati
     expect(await backup.json()).toEqual({ publishableKey: null });
 
     const backupLibrary = await accountApi(
-      new Request('https://m.opuslin.uk/api/library', { headers: { Authorization: `Bearer ${ownerToken}` } }),
+      new Request('https://m.opuslin.uk/api/library', {
+        headers: { Authorization: `Bearer ${ownerToken}` },
+      }),
       env,
     );
     expect(backupLibrary.status).toBe(503);
@@ -140,7 +142,9 @@ describe('worker/accounts, library & sharedPerformance (SQLite D1 + R2 integrati
     // Owner sees item and can download source & performance
     const ownerList = await (
       await accountApi(
-        new Request(`${APP_ORIGIN}/api/library`, { headers: { Authorization: `Bearer ${ownerToken}` } }),
+        new Request(`${APP_ORIGIN}/api/library`, {
+          headers: { Authorization: `Bearer ${ownerToken}` },
+        }),
         env,
       )
     ).json();
@@ -158,7 +162,9 @@ describe('worker/accounts, library & sharedPerformance (SQLite D1 + R2 integrati
     // Other user cannot see or read owner's private files (IDOR protection)
     const otherList = await (
       await accountApi(
-        new Request(`${APP_ORIGIN}/api/library`, { headers: { Authorization: `Bearer ${otherToken}` } }),
+        new Request(`${APP_ORIGIN}/api/library`, {
+          headers: { Authorization: `Bearer ${otherToken}` },
+        }),
         env,
       )
     ).json();
@@ -312,7 +318,9 @@ describe('worker/accounts, library & sharedPerformance (SQLite D1 + R2 integrati
       }),
       env,
     );
-    expect((await sharedPerformance(new Request(`${APP_ORIGIN}/p/${share_id}/audio`), env)).status).toBe(404);
+    expect(
+      (await sharedPerformance(new Request(`${APP_ORIGIN}/p/${share_id}/audio`), env)).status,
+    ).toBe(404);
 
     const rotated = (await (
       await accountApi(
@@ -372,12 +380,18 @@ describe('worker/accounts, library & sharedPerformance (SQLite D1 + R2 integrati
     expect(redirect.status).toBe(302);
     expect(redirect.headers.get('Location')).toBe(`/studio/${share_id}`);
 
-    const publicMidi = await sharedPerformance(new Request(`${APP_ORIGIN}/p/${share_id}/performance`), env);
+    const publicMidi = await sharedPerformance(
+      new Request(`${APP_ORIGIN}/p/${share_id}/performance`),
+      env,
+    );
     expect(publicMidi.status).toBe(200);
     expect(publicMidi.headers.get('Content-Type')).toBe('audio/midi');
     expect(new Uint8Array(await publicMidi.arrayBuffer())).toEqual(midiBytes);
 
-    const publicNotation = await sharedPerformance(new Request(`${APP_ORIGIN}/p/${share_id}/notation`), env);
+    const publicNotation = await sharedPerformance(
+      new Request(`${APP_ORIGIN}/p/${share_id}/notation`),
+      env,
+    );
     expect(publicNotation.status).toBe(200);
     expect(new Uint8Array(await publicNotation.arrayBuffer())).toEqual(gz);
   });
@@ -579,8 +593,12 @@ describe('worker/accounts, library & sharedPerformance (SQLite D1 + R2 integrati
 
     // Verify all 3 objects were written and are retrievable
     expect(await (await bucket.get(`user_owner01/${id}/source`))?.text()).toBe(lySource);
-    expect(new Uint8Array(await (await bucket.get(`user_owner01/${id}/performance`))!.arrayBuffer())).toEqual(midiBytes);
-    expect(new Uint8Array(await (await bucket.get(`user_owner01/${id}/notation`))!.arrayBuffer())).toEqual(notationGz);
+    expect(
+      new Uint8Array(await (await bucket.get(`user_owner01/${id}/performance`))!.arrayBuffer()),
+    ).toEqual(midiBytes);
+    expect(
+      new Uint8Array(await (await bucket.get(`user_owner01/${id}/notation`))!.arrayBuffer()),
+    ).toEqual(notationGz);
   });
 
   it('uses the partial index on stored_bytes IS NULL for measureLegacy() query plan', () => {
@@ -716,7 +734,9 @@ describe('worker/accounts, library & sharedPerformance (SQLite D1 + R2 integrati
     // Incomplete row stays hidden from GET /api/library
     const hiddenList = await (
       await accountApi(
-        new Request(`${APP_ORIGIN}/api/library`, { headers: { Authorization: `Bearer ${ownerToken}` } }),
+        new Request(`${APP_ORIGIN}/api/library`, {
+          headers: { Authorization: `Bearer ${ownerToken}` },
+        }),
         flakyEnv,
       )
     ).json();

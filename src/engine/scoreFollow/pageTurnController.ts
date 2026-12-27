@@ -28,7 +28,7 @@ import type {
 
 const MIN_TURN_CONFIDENCE = 0.42;
 const CONFIRM_HOLD_SEC = 0.24;
-const TURN_COOLDOWN_SEC = 1.30;
+const TURN_COOLDOWN_SEC = 1.3;
 const REPEAT_HOLD_SEC = 0.14;
 const LOCAL_RETRY_HOLD_SEC = 0.22;
 const LOCAL_RETRY_COOLDOWN_SEC = 0.75;
@@ -112,7 +112,12 @@ export class PageTurnController {
     est: FollowEstimate,
     layout: StandLayoutSnapshot,
     groupIdx: number,
-  ): { remainingSec: number; remainingBars: number; groupProgress: number; endsAtRepeatSign: boolean } {
+  ): {
+    remainingSec: number;
+    remainingBars: number;
+    groupProgress: number;
+    endsAtRepeatSign: boolean;
+  } {
     const lastRow = layout.groupLastRow[groupIdx] ?? 0;
     const firstRow = layout.groupFirstRow[groupIdx] ?? 0;
 
@@ -151,7 +156,7 @@ export class PageTurnController {
 
     const curBarLen = Math.max(0.05, curBar.scoreEnd - curBar.scoreStart);
     const fracInCurBar = Math.max(0, Math.min(1, (est.scoreTime - curBar.scoreStart) / curBarLen));
-    const remainingBars = (lastBarIdx - est.timelineIndex) + (1 - fracInCurBar);
+    const remainingBars = lastBarIdx - est.timelineIndex + (1 - fracInCurBar);
 
     const spanSec = Math.max(0.1, endBar.scoreEnd - startBar.scoreStart);
     const groupProgress = Math.max(0, Math.min(1, (est.scoreTime - startBar.scoreStart) / spanSec));
@@ -181,7 +186,10 @@ export class PageTurnController {
         est.jumpKind !== 'phrase_reloc' &&
         score.bars[prevTimeline]?.repeatBackToBarIndex !== est.timelineIndex);
     if (steppedBackInPractice) {
-      if (this.retryTimes.length === 0 || now - this.retryTimes[this.retryTimes.length - 1] >= 0.4) {
+      if (
+        this.retryTimes.length === 0 ||
+        now - this.retryTimes[this.retryTimes.length - 1] >= 0.4
+      ) {
         this.retryTimes.push(now);
       }
     }
@@ -211,7 +219,9 @@ export class PageTurnController {
 
       // 1a. Forward by exactly 1 step from current view: handle as clean `turn_next`!
       const nextExpectedGroup = layout.half
-        ? (layout.preview ? layout.first + 1 : layout.second + 1)
+        ? layout.preview
+          ? layout.first + 1
+          : layout.second + 1
         : layout.base + 2;
 
       if (activeGroup === nextExpectedGroup && activeGroup < layout.groupCount) {
@@ -226,7 +236,9 @@ export class PageTurnController {
         } else if (now - this.zoneEnterTime >= advHold) {
           this.lastTurnTime = now;
           this.lastForwardFromGroup = layout.half
-            ? (layout.preview ? layout.first : layout.second)
+            ? layout.preview
+              ? layout.first
+              : layout.second
             : Math.min(layout.second, layout.groupCount - 1);
           this.previewFirstEnterTime = -1;
           this.retryTimes = []; // Cleanly advanced to next page -> exit Practice Drill Mode!
@@ -291,11 +303,11 @@ export class PageTurnController {
         kind === 'repeat'
           ? est.confidence >= 0.44
           : kind === 'phrase_reloc'
-            ? est.listeningActive && est.confidence >= 0.50
+            ? est.listeningActive && est.confidence >= 0.5
             : activeGroup >= minVis - 1 &&
               est.listeningActive &&
               est.confidence >= 0.52 &&
-              (now - this.lastJumpTime >= LOCAL_RETRY_COOLDOWN_SEC);
+              now - this.lastJumpTime >= LOCAL_RETRY_COOLDOWN_SEC;
       const requiredHold =
         kind === 'phrase_reloc' ? 0 : kind === 'repeat' ? REPEAT_HOLD_SEC : LOCAL_RETRY_HOLD_SEC;
 
@@ -372,12 +384,8 @@ export class PageTurnController {
       this.previewFirstEnterTime = -1;
     }
 
-    const { remainingSec, remainingBars, groupProgress, endsAtRepeatSign } = this.remainingTimeInGroup(
-      score,
-      est,
-      layout,
-      triggerGroup,
-    );
+    const { remainingSec, remainingBars, groupProgress, endsAtRepeatSign } =
+      this.remainingTimeInGroup(score, est, layout, triggerGroup);
 
     // If this group ends at a written repeat sign (`:|`, e.g. K.545 m28 -> m1), do NOT blindly pre-turn
     // forward past the repeat sign! Wait for the pianist's actual next note to either flip cleanly back
@@ -392,10 +400,9 @@ export class PageTurnController {
     //   - Single backward retry -> suppress speculative pre-turn for 10s
     //   - Repeated retries (>= 2 within 25s) -> lock page against speculative pre-turn until
     //     the pianist finishes the drill and crosses cleanly into `nextExpectedGroup`!
-    const lastRetryAt = this.retryTimes.length > 0 ? this.retryTimes[this.retryTimes.length - 1] : -100;
-    const inDrillMode =
-      this.retryTimes.length >= 2 ||
-      (now - lastRetryAt) < SINGLE_RETRY_GUARD_SEC;
+    const lastRetryAt =
+      this.retryTimes.length > 0 ? this.retryTimes[this.retryTimes.length - 1] : -100;
+    const inDrillMode = this.retryTimes.length >= 2 || now - lastRetryAt < SINGLE_RETRY_GUARD_SEC;
     if (inDrillMode) {
       this.zoneEnterTime = -1;
       this.zoneTargetKey = '';
@@ -406,16 +413,20 @@ export class PageTurnController {
     if (!layout.half) {
       // Whole-page mode replaces BOTH visible halves simultaneously, so NEVER pre-turn seconds early
       // and erase the measure the pianist is still reading! Flip right at the final beat or on page entry.
-      inTriggerZone = remainingSec <= 0.42 && remainingBars <= 0.35 && groupProgress >= 0.60;
+      inTriggerZone = remainingSec <= 0.42 && remainingBars <= 0.35 && groupProgress >= 0.6;
     } else if (layout.preview) {
       // Alternating pre-turn phase 2: Left/Top (`base+2`) is live and Right/Bottom (`base+1`) is already
       // finished & softly dimmed. Refresh the finished side slightly earlier (~4.2s lead, once settled
       // >= 1.5s and >= 35% into the live half) to restore natural L->R / Top->Bottom reading order calmly!
-      const settledOnLeading = this.previewFirstEnterTime >= 0 && (now - this.previewFirstEnterTime) >= 1.5;
+      const settledOnLeading =
+        this.previewFirstEnterTime >= 0 && now - this.previewFirstEnterTime >= 1.5;
       const previewLeadSec = Math.max(this.lookaheadSeconds(), 4.2);
-      const earlyRestore = settledOnLeading && groupProgress >= 0.35 && remainingSec <= previewLeadSec;
-      const endLookahead = (remainingSec <= this.lookaheadSeconds() ||
-        (remainingBars <= this.lookaheadBars() && remainingSec <= this.lookaheadSeconds() * 1.65)) &&
+      const earlyRestore =
+        settledOnLeading && groupProgress >= 0.35 && remainingSec <= previewLeadSec;
+      const endLookahead =
+        (remainingSec <= this.lookaheadSeconds() ||
+          (remainingBars <= this.lookaheadBars() &&
+            remainingSec <= this.lookaheadSeconds() * 1.65)) &&
         (groupProgress >= 0.35 || remainingBars <= 0.85);
       inTriggerZone = earlyRestore || endLookahead;
     } else {
@@ -424,7 +435,8 @@ export class PageTurnController {
       const maxLeadSec = this.lookaheadSeconds() * 1.65;
       const timeTrigger = remainingSec <= this.lookaheadSeconds();
       const barTrigger = remainingBars <= this.lookaheadBars() && remainingSec <= maxLeadSec;
-      inTriggerZone = (timeTrigger || barTrigger) && (groupProgress >= 0.35 || remainingBars <= 0.85);
+      inTriggerZone =
+        (timeTrigger || barTrigger) && (groupProgress >= 0.35 || remainingBars <= 0.85);
     }
 
     if (!inTriggerZone) {
@@ -449,13 +461,8 @@ export class PageTurnController {
     const curDurSec = curEv ? curEv.duration / tempo : 0.3;
     const atNaturalBreath = Boolean(curEv?.isBarStart) || curDurSec >= 0.32;
     const midDenseRun = !atNaturalBreath && curDurSec < 0.18 && remainingSec > 1.4;
-    const requiredHold = remainingSec < 0.75
-      ? 0.14
-      : atNaturalBreath
-        ? 0.18
-        : midDenseRun
-          ? 0.40
-          : CONFIRM_HOLD_SEC;
+    const requiredHold =
+      remainingSec < 0.75 ? 0.14 : atNaturalBreath ? 0.18 : midDenseRun ? 0.4 : CONFIRM_HOLD_SEC;
     if (now - this.zoneEnterTime >= requiredHold) {
       this.lastTurnTime = now;
       this.lastForwardFromGroup = triggerGroup;

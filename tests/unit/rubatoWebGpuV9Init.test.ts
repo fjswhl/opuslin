@@ -13,7 +13,10 @@ import {
 import { MAGIC_ORV9, RubatoWebGpuEngineV9 } from '../../src/engine/performance/rubatoWebGpuV9';
 
 function buildMinimalOrv9Blob(): Uint8Array {
-  const tensors: Record<string, { off: number; len: number; dtype: 'f32' | 'i8'; shape: number[]; k_pad?: number }> = {};
+  const tensors: Record<
+    string,
+    { off: number; len: number; dtype: 'f32' | 'i8'; shape: number[]; k_pad?: number }
+  > = {};
   let dataBytes = 0;
 
   const addF32 = (name: string, shape: number[]) => {
@@ -160,8 +163,7 @@ function createMockWebGpuDevice(options?: {
   const poppedScopes: number[] = [];
   const createComputePipeline = vi.fn(() => ({ label: 'sync-pipe' }));
   const createComputePipelineAsync =
-    options?.createComputePipelineAsync ??
-    vi.fn(async () => ({ label: 'async-pipe' }));
+    options?.createComputePipelineAsync ?? vi.fn(async () => ({ label: 'async-pipe' }));
   const popErrorScope =
     options?.popErrorScope ??
     vi.fn(async () => {
@@ -278,7 +280,9 @@ describe('RubatoWebGpuEngineV9 parallel pipeline compilation', () => {
     const mock = createMockWebGpuDevice({ createComputePipelineAsync });
     const blob = buildMinimalOrv9Blob();
 
-    await expect(RubatoWebGpuEngineV9.create(blob)).rejects.toThrow('WGSL compilation failed for flash attention');
+    await expect(RubatoWebGpuEngineV9.create(blob)).rejects.toThrow(
+      'WGSL compilation failed for flash attention',
+    );
 
     expect(createComputePipelineAsync).toHaveBeenCalledTimes(8);
     expect(mock.popErrorScope).toHaveBeenCalledTimes(2);
@@ -298,7 +302,9 @@ describe('RubatoWebGpuEngineV9 parallel pipeline compilation', () => {
     const mock = createMockWebGpuDevice({ popErrorScope });
     const blob = buildMinimalOrv9Blob();
 
-    await expect(RubatoWebGpuEngineV9.create(blob)).rejects.toThrow('WebGPU v9 init failed: Invalid storage binding');
+    await expect(RubatoWebGpuEngineV9.create(blob)).rejects.toThrow(
+      'WebGPU v9 init failed: Invalid storage binding',
+    );
 
     expect(mock.buffers).toHaveLength(4);
     for (const buf of mock.buffers) {
@@ -311,7 +317,10 @@ describe('RubatoWebGpuEngineV9 parallel pipeline compilation', () => {
     installWebGpuGlobals();
     const perPipelineMs = 20;
     const createComputePipelineAsync = vi.fn(
-      () => new Promise<{ label: string }>((resolve) => setTimeout(() => resolve({ label: 'pipe' }), perPipelineMs)),
+      () =>
+        new Promise<{ label: string }>((resolve) =>
+          setTimeout(() => resolve({ label: 'pipe' }), perPipelineMs),
+        ),
     );
     createMockWebGpuDevice({ createComputePipelineAsync });
     const blob = buildMinimalOrv9Blob();

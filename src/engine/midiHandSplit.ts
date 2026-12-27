@@ -83,14 +83,24 @@ export function splitSingleTrackPianoMidi(midi: Midi): boolean {
   rhTrack.name = 'Right Hand';
   rhTrack.instrument.number = 0;
   for (const n of rhNotes) {
-    rhTrack.addNote({ midi: n.midi, ticks: n.ticks, durationTicks: n.durationTicks, velocity: n.velocity });
+    rhTrack.addNote({
+      midi: n.midi,
+      ticks: n.ticks,
+      durationTicks: n.durationTicks,
+      velocity: n.velocity,
+    });
   }
   const lhTrack = midi.addTrack();
   lhTrack.name = 'Left Hand';
   lhTrack.instrument.number = 0;
   for (const cc of pedals) lhTrack.addCC({ number: 64, ticks: cc.ticks, value: cc.value });
   for (const n of lhNotes) {
-    lhTrack.addNote({ midi: n.midi, ticks: n.ticks, durationTicks: n.durationTicks, velocity: n.velocity });
+    lhTrack.addNote({
+      midi: n.midi,
+      ticks: n.ticks,
+      durationTicks: n.durationTicks,
+      velocity: n.velocity,
+    });
   }
   return true;
 }

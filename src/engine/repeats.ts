@@ -3,7 +3,7 @@ import type { RawArpeggioAnnotation } from './arpeggio';
 
 function eventsOf(repeats: string) {
   // Old saved layouts can contain one copy of the events per voice.
-  return [...new Set(repeats.split(';'))].map(value => {
+  return [...new Set(repeats.split(';'))].map((value) => {
     const [moment, kind, numbers] = value.split(':');
     return { moment: Number(moment), kind, numbers: numbers ? numbers.split(',').map(Number) : [] };
   });
@@ -52,10 +52,14 @@ export function repeatOrder<T extends { moment: number }>(measures: T[], repeats
 type Span = { start: number; end: number; shift: number };
 
 function playbackSpans(repeats: string, length: number, whole: number) {
-  const cuts = [...new Set([0, ...eventsOf(repeats).map(event => event.moment), length])].sort((a, b) => a - b);
+  const cuts = [...new Set([0, ...eventsOf(repeats).map((event) => event.moment), length])].sort(
+    (a, b) => a - b,
+  );
   if (cuts[0] !== 0 || cuts.at(-1) !== length) return [];
   const sections = cuts.slice(0, -1).map((moment, i) => ({
-    moment, start: Math.round(moment * whole), end: Math.round(cuts[i + 1] * whole),
+    moment,
+    start: Math.round(moment * whole),
+    end: Math.round(cuts[i + 1] * whole),
   }));
   const spans: Span[] = [];
   let tick = 0;
@@ -78,7 +82,7 @@ function settingKey(event: MidiEvent) {
 
 function unfoldTrack(track: MidiEvent[], spans: Span[]) {
   let tick = 0;
-  const events = track.map(event => {
+  const events = track.map((event) => {
     tick += event.deltaTime;
     return { tick, event };
   });
@@ -87,7 +91,7 @@ function unfoldTrack(track: MidiEvent[], spans: Span[]) {
   const entries = new Map<number, { index: number; settings: Map<string, MidiEvent> }>();
   const settings = new Map<string, MidiEvent>();
   let index = 0;
-  for (const start of [...new Set(spans.map(span => span.start))].sort((a, b) => a - b)) {
+  for (const start of [...new Set(spans.map((span) => span.start))].sort((a, b) => a - b)) {
     while (index < events.length && events[index].tick < start) {
       const { event } = events[index++];
       const key = settingKey(event);
@@ -113,7 +117,12 @@ function unfoldTrack(track: MidiEvent[], spans: Span[]) {
     const active = new Map<number, Extract<MidiEvent, { type: 'noteOn' }>>();
     const entry = entries.get(start)!;
     for (const [key, event] of current) {
-      if (event.type === 'controller' && event.controllerType === 64 && event.value && !entry.settings.has(key))
+      if (
+        event.type === 'controller' &&
+        event.controllerType === 64 &&
+        event.value &&
+        !entry.settings.has(key)
+      )
         emit(start + shift, { ...event, value: 0 });
     }
     for (const event of entry.settings.values()) emit(start + shift, event);
@@ -122,10 +131,22 @@ function unfoldTrack(track: MidiEvent[], spans: Span[]) {
       if (tick > end) break;
       if (event.type === 'endOfTrack') continue;
       // Attacks belong to the new section. Releases at the same tick end the old one.
-      if (tick === end && event.type !== 'noteOff' && !(event.type === 'controller' && event.value === 0)) continue;
+      if (
+        tick === end &&
+        event.type !== 'noteOff' &&
+        !(event.type === 'controller' && event.value === 0)
+      )
+        continue;
       if (event.type === 'noteOn') active.set(event.channel * 128 + event.noteNumber, event);
-      if (event.type === 'noteOff' && !active.delete(event.channel * 128 + event.noteNumber)) continue;
-      if (shift && (event.type === 'trackName' || event.type === 'instrumentName' || event.type === 'copyrightNotice')) continue;
+      if (event.type === 'noteOff' && !active.delete(event.channel * 128 + event.noteNumber))
+        continue;
+      if (
+        shift &&
+        (event.type === 'trackName' ||
+          event.type === 'instrumentName' ||
+          event.type === 'copyrightNotice')
+      )
+        continue;
       emit(tick + shift, event);
     }
     for (const { channel, noteNumber } of active.values())
@@ -141,16 +162,26 @@ function unfoldTrack(track: MidiEvent[], spans: Span[]) {
 export function lilyPlayback(midi: Uint8Array, files: Record<string, Uint8Array>) {
   const decoder = new TextDecoder();
   const ornamentText = decoder.decode(files['pn-ornaments-0.tsv']);
-  const rawAnnotations: RawArpeggioAnnotation[] = JSON.parse(decoder.decode(files['annotations.json']) || '[]');
+  const rawAnnotations: RawArpeggioAnnotation[] = JSON.parse(
+    decoder.decode(files['annotations.json']) || '[]',
+  );
   const dynamicLine = decoder.decode(files['pn-dynamics-0.tsv']);
-  const original = { midi, ornamentText, rawAnnotations, expressionText: decoder.decode(files['pn-expression-0.tsv']) };
+  const original = {
+    midi,
+    ornamentText,
+    rawAnnotations,
+    expressionText: decoder.decode(files['pn-expression-0.tsv']),
+  };
   const [length, repeats] = decoder.decode(files['pn-repeats-0.tsv']).trim().split('\t');
   if (!repeats && !dynamicLine) return original;
   const data = parseMidi(midi);
   const whole = (data.header.ticksPerBeat ?? 0) * 4;
   // Some editions already provide a separate, unfolded MIDI score (Mozart K.331).
-  const endTick = Math.max(...data.tracks.map(track => track.reduce((n, e) => n + e.deltaTime, 0)));
-  const aligned = (duration: string) => whole > 0 && Math.abs(endTick - Number(duration) * whole) <= 1;
+  const endTick = Math.max(
+    ...data.tracks.map((track) => track.reduce((n, e) => n + e.deltaTime, 0)),
+  );
+  const aligned = (duration: string) =>
+    whole > 0 && Math.abs(endTick - Number(duration) * whole) <= 1;
   if (dynamicLine) {
     const [duration, ...rows] = dynamicLine.split('\n');
     if (aligned(duration)) original.expressionText += '\n' + rows.join('\n');
@@ -158,20 +189,29 @@ export function lilyPlayback(midi: Uint8Array, files: Record<string, Uint8Array>
   if (!repeats || !aligned(length)) return original;
   const spans = playbackSpans(repeats, Number(length), whole);
   if (spans.length < 2) return original;
-  data.tracks = data.tracks.map(track => unfoldTrack(track, spans));
+  data.tracks = data.tracks.map((track) => unfoldTrack(track, spans));
 
-  const marks = ornamentText.trim().split('\n').filter(Boolean).map(line => line.split('\t'));
-  const directions = original.expressionText.split('\n').filter(Boolean).map(row => row.split('\t'));
+  const marks = ornamentText
+    .trim()
+    .split('\n')
+    .filter(Boolean)
+    .map((line) => line.split('\t'));
+  const directions = original.expressionText
+    .split('\n')
+    .filter(Boolean)
+    .map((row) => row.split('\t'));
   const expressions: string[] = [];
   const ornaments: string[] = [];
   const rolls: RawArpeggioAnnotation[] = [];
-  const entries = new Set(spans.map(span => span.start));
+  const entries = new Set(spans.map((span) => span.start));
   for (const { start, end, shift } of spans) {
-    const inside = (moment: number) => Math.round(moment * whole) >= start && Math.round(moment * whole) < end;
+    const inside = (moment: number) =>
+      Math.round(moment * whole) >= start && Math.round(moment * whole) < end;
     // The first pass may cross a repeat entry without a MIDI jump. Store
     // its expression state there and restore it before replaying the notes.
-    for (const tick of entries) if (tick >= start && tick < end)
-      expressions.push([(tick + shift) / whole, 0, 0, 'entry', tick].join('\t'));
+    for (const tick of entries)
+      if (tick >= start && tick < end)
+        expressions.push([(tick + shift) / whole, 0, 0, 'entry', tick].join('\t'));
     for (const [position, ...detail] of directions) {
       const time = Number(position);
       if (inside(time)) expressions.push([time + shift / whole, ...detail].join('\t'));
@@ -188,8 +228,17 @@ export function lilyPlayback(midi: Uint8Array, files: Record<string, Uint8Array>
     }
     for (const roll of rawAnnotations) {
       if (inside(roll.num / roll.den))
-        rolls.push({ bar: roll.bar, num: Math.round(roll.num / roll.den * whole) + shift, den: whole });
+        rolls.push({
+          bar: roll.bar,
+          num: Math.round((roll.num / roll.den) * whole) + shift,
+          den: whole,
+        });
     }
   }
-  return { midi: new Uint8Array(writeMidi(data)), ornamentText: ornaments.join('\n'), expressionText: expressions.join('\n'), rawAnnotations: rolls };
+  return {
+    midi: new Uint8Array(writeMidi(data)),
+    ornamentText: ornaments.join('\n'),
+    expressionText: expressions.join('\n'),
+    rawAnnotations: rolls,
+  };
 }

@@ -22,9 +22,13 @@ import { applyOfflineSympatheticResonance } from './sympatheticResonance';
 // visit, also pass the requested module through the worker once it takes over.
 function addWorklet(ctx: BaseAudioContext, path: string) {
   if (import.meta.env.PROD && 'serviceWorker' in navigator && !navigator.serviceWorker.controller) {
-    navigator.serviceWorker.addEventListener('controllerchange', () => {
-      void fetch(path, { priority: 'low' }).catch(() => {});
-    }, { once: true });
+    navigator.serviceWorker.addEventListener(
+      'controllerchange',
+      () => {
+        void fetch(path, { priority: 'low' }).catch(() => {});
+      },
+      { once: true },
+    );
   }
   return ctx.audioWorklet.addModule(path);
 }
@@ -68,7 +72,11 @@ function getSoftClipCurve(): Float32Array<ArrayBuffer> {
  * Shorten long concert-hall impulse responses (3–8 s) on touch/mobile devices
  * with a smooth 250 ms cosine fade-out to reduce ConvolverNode FFT load by 55–82%.
  */
-function trimIrForMobile(ctx: AudioContext, buf: AudioBuffer, maxSec = MOBILE_IR_MAX_SEC): AudioBuffer {
+function trimIrForMobile(
+  ctx: AudioContext,
+  buf: AudioBuffer,
+  maxSec = MOBILE_IR_MAX_SEC,
+): AudioBuffer {
   if (buf.duration <= maxSec) return buf;
   const len = Math.max(1, Math.round(maxSec * buf.sampleRate));
   const fadeLen = Math.min(Math.round(0.25 * buf.sampleRate), len >> 1);
@@ -150,26 +158,42 @@ export interface HallIrSpec {
 export const HALL_IR_PRESETS: HallIrSpec[] = [
   {
     id: 'musikverein',
-    get name() { return t("维也纳金色大厅 (Musikverein)"); },
-    get shortName() { return t("维也纳金色大厅"); },
+    get name() {
+      return t('维也纳金色大厅 (Musikverein)');
+    },
+    get shortName() {
+      return t('维也纳金色大厅');
+    },
     url: '/irs/musikverein_hall.wav',
   },
   {
     id: 'french_salon',
-    get name() { return t("18 世纪法式沙龙"); },
-    get shortName() { return t("法式沙龙"); },
+    get name() {
+      return t('18 世纪法式沙龙');
+    },
+    get shortName() {
+      return t('法式沙龙');
+    },
     url: '/irs/french_salon.wav',
   },
   {
     id: 'la_scala',
-    get name() { return t("米兰斯卡拉歌剧院 (La Scala)"); },
-    get shortName() { return t("斯卡拉歌剧院"); },
+    get name() {
+      return t('米兰斯卡拉歌剧院 (La Scala)');
+    },
+    get shortName() {
+      return t('斯卡拉歌剧院');
+    },
     url: '/irs/la_scala_opera.wav',
   },
   {
     id: 'st_nicolaes',
-    get name() { return t("圣尼古拉大教堂（深邃长混响）"); },
-    get shortName() { return t("圣尼古拉大教堂"); },
+    get name() {
+      return t('圣尼古拉大教堂（深邃长混响）');
+    },
+    get shortName() {
+      return t('圣尼古拉大教堂');
+    },
     url: '/irs/st_nicolaes_church.wav',
   },
 ];
@@ -178,70 +202,110 @@ export const PREVIEW_TIMBRE_ID = 'piano_preview';
 export const PIANO_PRESETS: PianoPresetSpec[] = [
   {
     id: 'abbey_steinway_d',
-    get name() { return t("Abbey Road 施坦威 Model D（8.8 MB）"); },
+    get name() {
+      return t('Abbey Road 施坦威 Model D（8.8 MB）');
+    },
     shortName: 'Abbey Steinway D',
-    get desc() { return t("Abbey Road 录音棚施坦威 Model D 音乐会大三角（5 力度层绒毡扩展 SF3）"); },
+    get desc() {
+      return t('Abbey Road 录音棚施坦威 Model D 音乐会大三角（5 力度层绒毡扩展 SF3）');
+    },
     engine: 'sf2',
     sf2Url: releaseUrl(soundfonts.abbey),
     sizeLabel: '8.8 MB',
   },
   {
     id: 'finalencore_g275',
-    get name() { return t("FinalEncore G275 音乐会大三角（18 MB）"); },
+    get name() {
+      return t('FinalEncore G275 音乐会大三角（18 MB）');
+    },
     shortName: 'FinalEncore G275',
-    get desc() { return t("物理建模 30 音区 8 力度层 275 cm 音乐会大三角（SF3），木质共鸣丰满、强弱层次丝滑"); },
+    get desc() {
+      return t('物理建模 30 音区 8 力度层 275 cm 音乐会大三角（SF3），木质共鸣丰满、强弱层次丝滑');
+    },
     engine: 'sf2',
     sf2Url: releaseUrl(soundfonts.g275),
     sizeLabel: '18 MB',
   },
   {
     id: 'ny_steinway_b_mellow',
-    get name() { return t("纽约施坦威 Model B 温润版（20 MB）"); },
+    get name() {
+      return t('纽约施坦威 Model B 温润版（20 MB）');
+    },
     shortName: 'NY Steinway B',
-    get desc() { return t("7 力度层纽约施坦威 Model B 立体声采样（SF3），温润细腻、动态均匀"); },
+    get desc() {
+      return t('7 力度层纽约施坦威 Model B 立体声采样（SF3），温润细腻、动态均匀');
+    },
     engine: 'sf2',
     sf2Url: releaseUrl(soundfonts.nice),
     sizeLabel: '20 MB',
   },
   {
     id: 'chateau_grand_v22',
-    get name() { return t("Chateau Grand v2.2 欧式大三角（24 MB）"); },
+    get name() {
+      return t('Chateau Grand v2.2 欧式大三角（24 MB）');
+    },
     shortName: 'Chateau Grand v2.2',
-    get desc() { return t("5 力度层欧式木质音乐会大三角（SF3），低频浑厚温润"); },
+    get desc() {
+      return t('5 力度层欧式木质音乐会大三角（SF3），低频浑厚温润');
+    },
     engine: 'sf2',
     sf2Url: releaseUrl(soundfonts.chateau),
     sizeLabel: '24 MB',
   },
   {
     id: 'fazioli_f308',
-    get name() { return t("Fazioli F308 旗舰大三角（28 MB）"); },
-    get shortName() { return t("Fazioli F308 大三角"); },
-    get desc() { return t("意大利 3.08 米 Fazioli F308 旗舰大三角（SF3），动态宽广通透"); },
+    get name() {
+      return t('Fazioli F308 旗舰大三角（28 MB）');
+    },
+    get shortName() {
+      return t('Fazioli F308 大三角');
+    },
+    get desc() {
+      return t('意大利 3.08 米 Fazioli F308 旗舰大三角（SF3），动态宽广通透');
+    },
     engine: 'sf2',
     sf2Url: releaseUrl(soundfonts.fazioli),
     sizeLabel: '28 MB',
   },
   {
     id: 'salamander_c5',
-    get name() { return t("雅马哈 C5 三角（Salamander · 23 MB）"); },
-    get shortName() { return t("Yamaha C5 三角"); },
-    get desc() { return t("AKG C414 实录 8 力度层大三角（SF3），音准校准并搭配琴弦共鸣与音乐厅混响"); },
+    get name() {
+      return t('雅马哈 C5 三角（Salamander · 23 MB）');
+    },
+    get shortName() {
+      return t('Yamaha C5 三角');
+    },
+    get desc() {
+      return t('AKG C414 实录 8 力度层大三角（SF3），音准校准并搭配琴弦共鸣与音乐厅混响');
+    },
     engine: 'sf2',
     sf2Url: releaseUrl(soundfonts.salamander),
     sizeLabel: '23 MB',
   },
   {
     id: PREVIEW_TIMBRE_ID,
-    get name() { return t("轻量试听钢琴"); },
-    get shortName() { return t("轻量试听钢琴"); },
-    get desc() { return t("使用同一架施坦威的轻量采样，长音会较早淡出。"); },
+    get name() {
+      return t('轻量试听钢琴');
+    },
+    get shortName() {
+      return t('轻量试听钢琴');
+    },
+    get desc() {
+      return t('使用同一架施坦威的轻量采样，长音会较早淡出。');
+    },
     engine: 'preview',
   },
   {
     id: 'musescore_general_gm',
-    get name() { return t("MuseScore 全乐器 GM 合奏（38 MB）"); },
-    get shortName() { return t("全乐器 GM 合奏"); },
-    get desc() { return t("全套 128 种 GM 乐器与打击乐，适合多乐器扒谱原声回放"); },
+    get name() {
+      return t('MuseScore 全乐器 GM 合奏（38 MB）');
+    },
+    get shortName() {
+      return t('全乐器 GM 合奏');
+    },
+    get desc() {
+      return t('全套 128 种 GM 乐器与打击乐，适合多乐器扒谱原声回放');
+    },
     engine: 'sf2',
     sf2Url: releaseUrl(soundfonts.gm),
     sizeLabel: '38 MB',
@@ -270,7 +334,7 @@ async function downloadSf2(
   onProgress?: AssetProgress,
 ): Promise<ArrayBuffer> {
   const url = spec.sf2Url;
-  if (!url) throw new LocalizedError("音色 {0} 缺少音源地址", spec.shortName);
+  if (!url) throw new LocalizedError('音色 {0} 缺少音源地址', spec.shortName);
 
   return (await downloadBytes(url, onProgress)).buffer;
 }
@@ -291,7 +355,10 @@ export class StudioGrandPianoPlayer {
 
   // Real Concert Hall IR cache (raw ArrayBuffer for both live & offline contexts)
   private irRawCache = new Map<string, ArrayBuffer>();
-  private irDecodedCache = new Map<string, { sampleRate: number; left: Float32Array; right: Float32Array }>();
+  private irDecodedCache = new Map<
+    string,
+    { sampleRate: number; left: Float32Array; right: Float32Array }
+  >();
   public activeHallId = 'musikverein';
 
   // Engine A: Instant Lightweight Preview Key Bank (bundled stereo samples)
@@ -301,7 +368,10 @@ export class StudioGrandPianoPlayer {
   private synthWorker: Worker | null = null;
   private workerInitPromise: Promise<Worker> | null = null;
   private bankReqId = 0;
-  private pendingBankReqs = new Map<number, { resolve: () => void; reject: (err: Error) => void }>();
+  private pendingBankReqs = new Map<
+    number,
+    { resolve: () => void; reject: (err: Error) => void }
+  >();
   private syncedTrackRef: SimpleNote[] | null = null;
   private syncedHallId: string | null = null;
   private streamGeneration = 0;
@@ -377,7 +447,9 @@ export class StudioGrandPianoPlayer {
     for (const listener of this.clockListeners) {
       try {
         listener();
-      } catch { /* ignore subscriber errors */ }
+      } catch {
+        /* ignore subscriber errors */
+      }
     }
   }
 
@@ -391,20 +463,26 @@ export class StudioGrandPianoPlayer {
     const ts = typeof ctx.getOutputTimestamp === 'function' ? ctx.getOutputTimestamp() : null;
     const tsFresh = Boolean(
       ts?.performanceTime &&
-      ts.contextTime &&
-      ts.performanceTime > 0 &&
-      ts.contextTime > 0.05 &&
-      Math.abs(ts.performanceTime - perfNow) < 400 &&
-      Math.abs(ctx.currentTime - ts.contextTime) < 0.45,
+        ts.contextTime &&
+        ts.performanceTime > 0 &&
+        ts.contextTime > 0.05 &&
+        Math.abs(ts.performanceTime - perfNow) < 400 &&
+        Math.abs(ctx.currentTime - ts.contextTime) < 0.45,
     );
     const latKey = `pianora.audioLat.${ctx.sampleRate}`;
     if (tsFresh && ts) {
-      const lat = (ctx.currentTime - ts.contextTime!) + (ts.performanceTime! - perfNow) / 1000;
+      const lat = ctx.currentTime - ts.contextTime! + (ts.performanceTime! - perfNow) / 1000;
       if (lat >= 0 && lat <= 0.45) {
-        this.calibratedLatencySec = this.calibratedLatencySec === null ? lat : 0.7 * this.calibratedLatencySec + 0.3 * lat;
-        try { sessionStorage.setItem(latKey, this.calibratedLatencySec.toFixed(4)); } catch {}
+        this.calibratedLatencySec =
+          this.calibratedLatencySec === null ? lat : 0.7 * this.calibratedLatencySec + 0.3 * lat;
+        try {
+          sessionStorage.setItem(latKey, this.calibratedLatencySec.toFixed(4));
+        } catch {}
       }
-      return { originMs: ts.performanceTime! + (audioTime - ts.contextTime!) * 1000 - songSec * 1000, calibrated: true };
+      return {
+        originMs: ts.performanceTime! + (audioTime - ts.contextTime!) * 1000 - songSec * 1000,
+        calibrated: true,
+      };
     }
     if (this.calibratedLatencySec === null) {
       try {
@@ -413,11 +491,17 @@ export class StudioGrandPianoPlayer {
       } catch {}
     }
     const reportedLat =
-      Math.min(0.25, Math.max(0, ctx.baseLatency || 0)) + Math.min(0.4, Math.max(0, ctx.outputLatency || 0));
+      Math.min(0.25, Math.max(0, ctx.baseLatency || 0)) +
+      Math.min(0.4, Math.max(0, ctx.outputLatency || 0));
     const coldAndroidLat =
-      !ctx.outputLatency && typeof navigator !== 'undefined' && /Android/i.test(navigator.userAgent) ? 0.09 : 0;
+      !ctx.outputLatency && typeof navigator !== 'undefined' && /Android/i.test(navigator.userAgent)
+        ? 0.09
+        : 0;
     const estLat = this.calibratedLatencySec ?? Math.max(reportedLat, coldAndroidLat);
-    return { originMs: perfNow + (audioTime - ctx.currentTime + estLat) * 1000 - songSec * 1000, calibrated: false };
+    return {
+      originMs: perfNow + (audioTime - ctx.currentTime + estLat) * 1000 - songSec * 1000,
+      calibrated: false,
+    };
   }
 
   private updateOriginFromClock(
@@ -447,12 +531,19 @@ export class StudioGrandPianoPlayer {
     this.clearCalibTimers();
     if (typeof window === 'undefined' || this.originSpeakerCalibrated) return;
     for (const delay of [35, 90, 170]) {
-      this.calibTimers.push(window.setTimeout(() => {
-        if (this.isPlaying && this.streamClockReady && this.ctx && !this.originSpeakerCalibrated &&
-            this.updateOriginFromClock(this.ctx, this.genAnchorAudioTime, this.genAnchorSongSec)) {
-          this.notifyClock();
-        }
-      }, delay));
+      this.calibTimers.push(
+        window.setTimeout(() => {
+          if (
+            this.isPlaying &&
+            this.streamClockReady &&
+            this.ctx &&
+            !this.originSpeakerCalibrated &&
+            this.updateOriginFromClock(this.ctx, this.genAnchorAudioTime, this.genAnchorSongSec)
+          ) {
+            this.notifyClock();
+          }
+        }, delay),
+      );
     }
   }
 
@@ -476,9 +567,10 @@ export class StudioGrandPianoPlayer {
 
   private async ensureAudioContext(): Promise<AudioContext> {
     if (!this.ctx) {
-      const turn = typeof document !== 'undefined'
-        ? (document as Document & { activeViewTransition?: ViewTransition }).activeViewTransition
-        : undefined;
+      const turn =
+        typeof document !== 'undefined'
+          ? (document as Document & { activeViewTransition?: ViewTransition }).activeViewTransition
+          : undefined;
       if (turn) await turn.finished.catch(() => {});
     }
     return this.audioContext();
@@ -490,7 +582,9 @@ export class StudioGrandPianoPlayer {
       if (connected) this.previewOutput.connect(this.ctx.destination);
       else this.previewOutput.disconnect();
       this.previewConnected = connected;
-    } catch { /* ignore */ }
+    } catch {
+      /* ignore */
+    }
   }
 
   /**
@@ -580,7 +674,7 @@ export class StudioGrandPianoPlayer {
     if (cached) return cached;
     const spec = HALL_IR_PRESETS.find((h) => h.id === hallId) ?? HALL_IR_PRESETS[0];
     const resp = await fetch(spec.url);
-    if (!resp.ok) throw new LocalizedError("无法加载音乐厅脉冲响应 {0}", spec.url);
+    if (!resp.ok) throw new LocalizedError('无法加载音乐厅脉冲响应 {0}', spec.url);
     const ab = await resp.arrayBuffer();
     this.irRawCache.set(spec.id, ab);
     return ab;
@@ -598,13 +692,19 @@ export class StudioGrandPianoPlayer {
     const maxSec = isCompactAudioDevice() ? MOBILE_IR_MAX_SEC : DESKTOP_IR_MAX_SEC;
     const trimmed = trimIrForMobile(ctx, decoded, maxSec);
     const left = trimmed.getChannelData(0).slice();
-    const right = (trimmed.numberOfChannels > 1 ? trimmed.getChannelData(1) : trimmed.getChannelData(0)).slice();
+    const right = (
+      trimmed.numberOfChannels > 1 ? trimmed.getChannelData(1) : trimmed.getChannelData(0)
+    ).slice();
     const entry = { sampleRate: trimmed.sampleRate, left, right };
     this.irDecodedCache.set(cacheKey, entry);
     return entry;
   }
 
-  private async syncHallIrToWorker(ctx: AudioContext, worker: Worker, hallId: string): Promise<void> {
+  private async syncHallIrToWorker(
+    ctx: AudioContext,
+    worker: Worker,
+    hallId: string,
+  ): Promise<void> {
     const entry = await this.decodeHallIrForWorker(ctx, hallId);
     const leftCopy = entry.left.slice();
     const rightCopy = entry.right.slice();
@@ -637,7 +737,9 @@ export class StudioGrandPianoPlayer {
     const ab = await this.fetchIrRaw(spec.id);
     if (this.ctx && this.hallConvolver) {
       const decoded = await this.ctx.decodeAudioData(ab.slice(0));
-      this.hallConvolver.buffer = isCompactAudioDevice() ? trimIrForMobile(this.ctx, decoded) : decoded;
+      this.hallConvolver.buffer = isCompactAudioDevice()
+        ? trimIrForMobile(this.ctx, decoded)
+        : decoded;
     }
     if (this.ctx && this.synthWorker) {
       await this.syncHallIrToWorker(this.ctx, this.synthWorker, spec.id);
@@ -679,7 +781,7 @@ export class StudioGrandPianoPlayer {
     pedalRelease = 0,
     elapsed = 0,
   ) {
-    const sample = this.preview?.find(zone => midi >= zone.min && midi <= zone.max);
+    const sample = this.preview?.find((zone) => midi >= zone.min && midi <= zone.max);
     if (!sample) return;
     const playbackRate = 2 ** ((midi - sample.root) / 12);
     const gain = 0.31 * (vel / 72) ** 1.5;
@@ -694,7 +796,7 @@ export class StudioGrandPianoPlayer {
     const env = targetCtx.createGain();
     if (elapsed) {
       env.gain.setValueAtTime(0, startTime);
-      env.gain.linearRampToValueAtTime(gain, startTime + Math.min(.012, durSec));
+      env.gain.linearRampToValueAtTime(gain, startTime + Math.min(0.012, durSec));
     } else {
       // 2.5 ms micro-attack eliminates any sample-0 step click on rapid repeated preview strikes
       env.gain.setValueAtTime(0, startTime);
@@ -765,7 +867,11 @@ export class StudioGrandPianoPlayer {
     const sr = ctx.sampleRate;
     const frames = msg.frames;
     const leftData = new Float32Array(msg.left.buffer as ArrayBuffer, msg.left.byteOffset, frames);
-    const rightData = new Float32Array(msg.right.buffer as ArrayBuffer, msg.right.byteOffset, frames);
+    const rightData = new Float32Array(
+      msg.right.buffer as ArrayBuffer,
+      msg.right.byteOffset,
+      frames,
+    );
 
     let startAt: number;
     let hadUnderrun = false;
@@ -818,7 +924,12 @@ export class StudioGrandPianoPlayer {
       this.streamClockReady = true;
       finishStart('score');
     }
-    const originChanged = this.updateOriginFromClock(ctx, this.genAnchorAudioTime, this.genAnchorSongSec, hadUnderrun);
+    const originChanged = this.updateOriginFromClock(
+      ctx,
+      this.genAnchorAudioTime,
+      this.genAnchorSongSec,
+      hadUnderrun,
+    );
     if (justStarted) {
       this.notifyClock();
       if (!this.originSpeakerCalibrated) this.scheduleFastCalibration();
@@ -837,7 +948,9 @@ export class StudioGrandPianoPlayer {
     src.onended = () => {
       const idx = this.scheduledSources.indexOf(src);
       if (idx !== -1) this.scheduledSources.splice(idx, 1);
-      try { src.disconnect(); } catch {}
+      try {
+        src.disconnect();
+      } catch {}
       if (myGen !== this.streamGeneration || !this.isPlaying) return;
       if (isEnded) {
         this.stop(true);
@@ -998,7 +1111,7 @@ export class StudioGrandPianoPlayer {
     multiChannel = false,
     gen = ++this.loadGeneration,
   ): Promise<void> {
-    onStatus?.(true, message("初始化 AudioWorklet 并装载 {0}...", label));
+    onStatus?.(true, message('初始化 AudioWorklet 并装载 {0}...', label));
     const worker = await this.ensureSynthWorker();
     if (gen !== this.loadGeneration) return;
     if (this.notes.length > 0 && this.syncedTrackRef !== this.notes) {
@@ -1016,7 +1129,7 @@ export class StudioGrandPianoPlayer {
     this.activeEngine = 'sf2';
     this.activePresetId = id;
     this.ready = true;
-    onStatus?.(false, message("{0} 就绪", label));
+    onStatus?.(false, message('{0} 就绪', label));
   }
 
   async loadPreset(
@@ -1031,14 +1144,17 @@ export class StudioGrandPianoPlayer {
 
     if (spec.engine === 'preview') {
       this.ready = false;
-      onStatus?.(true, message("正在准备轻量钢琴…"));
+      onStatus?.(true, message('正在准备轻量钢琴…'));
       const [bank] = await Promise.all([loadKeyBank(), this.ensurePreviewChain()]);
       if (gen === this.loadGeneration && this.activePresetId === spec.id) {
         this.preview = bank;
         this.activeEngine = 'preview';
         this.activeMultiChannel = false;
         this.ready = true;
-        onStatus?.(false, message("{0} 就绪", () => spec.shortName));
+        onStatus?.(
+          false,
+          message('{0} 就绪', () => spec.shortName),
+        );
       }
       return spec;
     }
@@ -1047,17 +1163,30 @@ export class StudioGrandPianoPlayer {
     this.ready = false;
     const isMulti = Boolean(spec.multiChannel);
     if (this.sf2Bank?.id === spec.id) {
-      await this.activateSf2Buffer(spec.id, this.sf2Bank.buffer, () => spec.shortName, onStatus, isMulti, gen);
+      await this.activateSf2Buffer(
+        spec.id,
+        this.sf2Bank.buffer,
+        () => spec.shortName,
+        onStatus,
+        isMulti,
+        gen,
+      );
       return spec;
     }
 
-    onStatus?.(true, message("加载 {0} ({1})...", () => spec.shortName, spec.sizeLabel || 'SF3'));
+    onStatus?.(
+      true,
+      message('加载 {0} ({1})...', () => spec.shortName, spec.sizeLabel || 'SF3'),
+    );
     let lastReport = 0;
     const ab = await downloadSf2(spec, (loaded, total, parts) => {
       const now = performance.now();
       if (now - lastReport < 120 && loaded < total) return;
       lastReport = now;
-      onStatus?.(true, assetLoadMessage(() => spec.shortName, loaded, total, parts));
+      onStatus?.(
+        true,
+        assetLoadMessage(() => spec.shortName, loaded, total, parts),
+      );
     });
 
     if (gen === this.loadGeneration && this.activePresetId === spec.id) {
@@ -1074,7 +1203,7 @@ export class StudioGrandPianoPlayer {
     this.releaseAll();
     this.ready = false;
     const shortName = file.name.replace(/\.(sf2|sf3|dls)$/i, '').slice(0, 24);
-    onStatus?.(true, message("读取本地音色 {0}...", shortName));
+    onStatus?.(true, message('读取本地音色 {0}...', shortName));
     const ab = await file.arrayBuffer();
     const customId = `custom_${file.name}`;
     if (gen === this.loadGeneration) {
@@ -1171,7 +1300,9 @@ export class StudioGrandPianoPlayer {
       }
       return rawAudio;
     }
-    const rawPreview = this.offsetSec + Math.max(0, (this.ctx?.currentTime ?? this.startAudioSec) - this.startAudioSec);
+    const rawPreview =
+      this.offsetSec +
+      Math.max(0, (this.ctx?.currentTime ?? this.startAudioSec) - this.startAudioSec);
     if (this.cachedOriginMs !== null) {
       const heard = (performance.now() - this.cachedOriginMs) / 1000;
       return Math.max(this.offsetSec, Math.min(rawPreview + 0.15, heard));
@@ -1234,12 +1365,18 @@ export class StudioGrandPianoPlayer {
       } catch {}
       for (const s of oldSources) {
         s.onended = null;
-        try { s.stop(now + 0.022); } catch {}
+        try {
+          s.stop(now + 0.022);
+        } catch {}
       }
       window.setTimeout(() => {
-        try { oldBus.disconnect(); } catch {}
+        try {
+          oldBus.disconnect();
+        } catch {}
         for (const s of oldSources) {
-          try { s.disconnect(); } catch {}
+          try {
+            s.disconnect();
+          } catch {}
         }
       }, 60);
     }
@@ -1294,7 +1431,8 @@ export class StudioGrandPianoPlayer {
     this.stop(false);
     this.clearIdleSuspend();
     const activePlayGen = this.playRequest;
-    this.offsetSec = fromSec !== undefined ? Math.max(0, Math.min(fromSec, this.duration)) : this.offsetSec;
+    this.offsetSec =
+      fromSec !== undefined ? Math.max(0, Math.min(fromSec, this.duration)) : this.offsetSec;
     if (this.offsetSec >= this.duration || this.offsetSec < 0) this.offsetSec = 0;
 
     // Engine B (SF2/SF3): 100% off-thread Worker synthesis + native C++ AudioBufferSourceNode segments!
@@ -1375,7 +1513,10 @@ export class StudioGrandPianoPlayer {
       this.updateOriginFromClock(this.ctx, this.startAudioSec, this.offsetSec);
       const horizon = songSec + LOOKAHEAD;
 
-      while (held.length || (this.nextIdx < this.notes.length && this.notes[this.nextIdx].s <= horizon)) {
+      while (
+        held.length ||
+        (this.nextIdx < this.notes.length && this.notes[this.nextIdx].s <= horizon)
+      ) {
         const resumed = held.pop();
         const n = resumed ?? this.notes[this.nextIdx++];
         if (n.s > this.lastScheduledSec) this.lastScheduledSec = n.s;
@@ -1425,10 +1566,18 @@ export class StudioGrandPianoPlayer {
     resonanceAmount = this.resonanceAmount,
   ): Promise<Blob> {
     const { audioBufferToWav } = await import('spessasynth_lib');
-    return audioBufferToWav(await this.renderOfflineAudio(notes, duration, reverbWet, resonanceAmount));
+    return audioBufferToWav(
+      await this.renderOfflineAudio(notes, duration, reverbWet, resonanceAmount),
+    );
   }
 
-  async renderOfflineAudio(notes: SimpleNote[], duration: number, reverbWet: number, resonanceAmount: number, hall = this.activeHallId): Promise<AudioBuffer> {
+  async renderOfflineAudio(
+    notes: SimpleNote[],
+    duration: number,
+    reverbWet: number,
+    resonanceAmount: number,
+    hall = this.activeHallId,
+  ): Promise<AudioBuffer> {
     const sfBuf = this.activeEngine === 'sf2' ? this.sf2Bank?.buffer : null;
     const sr = 44100;
     const leadIn = 0.05;
@@ -1453,7 +1602,8 @@ export class StudioGrandPianoPlayer {
         offSynth.midiChannels[ch]?.lockController(91 as never, true);
       }
 
-      const isMultiRender = this.activeMultiChannel && notes.some((n) => (n.ch ?? 0) !== 0 || (n.prog ?? 0) !== 0);
+      const isMultiRender =
+        this.activeMultiChannel && notes.some((n) => (n.ch ?? 0) !== 0 || (n.prog ?? 0) !== 0);
       let midiBytes: Uint8Array;
       const partialPedal = !this.activeMultiChannel && notes.some((n) => pianoChannel(n) > 0);
       if (isMultiRender || partialPedal) {
@@ -1464,7 +1614,10 @@ export class StudioGrandPianoPlayer {
           if (partialPedal && n.ch === 9) continue;
           const key = partialPedal ? pianoChannel(n) + ':0' : `${n.ch ?? 0}:${n.prog ?? 0}`;
           let arr = byChan.get(key);
-          if (!arr) { arr = []; byChan.set(key, arr); }
+          if (!arr) {
+            arr = [];
+            byChan.set(key, arr);
+          }
           arr.push(n);
         }
         for (const [key, list] of byChan.entries()) {
@@ -1472,7 +1625,9 @@ export class StudioGrandPianoPlayer {
           const tr = midi.addTrack();
           tr.channel = Number(chStr);
           if (tr.channel !== 9) tr.instrument.number = Number(progStr);
-          const softCfg = partialPedal ? SOFT_REPEAT_CHANNELS.find((c) => c.ch === tr.channel) : undefined;
+          const softCfg = partialPedal
+            ? SOFT_REPEAT_CHANNELS.find((c) => c.ch === tr.channel)
+            : undefined;
           if (softCfg) {
             tr.addCC({ number: 7, ticks: 0, value: softCfg.cc7 / 127 });
             tr.addCC({ number: 72, ticks: 0, value: softCfg.cc72 / 127 });
@@ -1506,25 +1661,33 @@ export class StudioGrandPianoPlayer {
       });
     } else if (this.preview) {
       for (const n of notes) {
-        this.triggerPreviewNote(dryCtx, dryCtx.destination, n.p, n.v, n.s + leadIn, Math.max(.06, n.d), false, n.pedalRelease);
+        this.triggerPreviewNote(
+          dryCtx,
+          dryCtx.destination,
+          n.p,
+          n.v,
+          n.s + leadIn,
+          Math.max(0.06, n.d),
+          false,
+          n.pedalRelease,
+        );
       }
     }
     const dryBuf = await dryCtx.startRendering();
 
     // 2. Sample-accurate Sympathetic String Resonance pass (canonical TypeScript engine)
     if (resonanceAmount > 0.001) {
-      const offPedals = notes === this.notes && this.pedalEvents.length ? this.pedalEvents : derivePedalEvents(notes);
-      await applyOfflineSympatheticResonance(
-        dryBuf.getChannelData(0),
-        dryBuf.getChannelData(1),
-        {
-          sampleRate: sr,
-          notes,
-          pedalEvents: offPedals,
-          leadInSec: leadIn,
-          resonanceAmount,
-        },
-      );
+      const offPedals =
+        notes === this.notes && this.pedalEvents.length
+          ? this.pedalEvents
+          : derivePedalEvents(notes);
+      await applyOfflineSympatheticResonance(dryBuf.getChannelData(0), dryBuf.getChannelData(1), {
+        sampleRate: sr,
+        notes,
+        pedalEvents: offPedals,
+        leadInSec: leadIn,
+        resonanceAmount,
+      });
     }
 
     // 3. Real Concert Hall Convolution Reverb + Safety Limiter pass

@@ -87,8 +87,10 @@ function createHarmonyLiveStore(times: HarmonyTimeRange[]): HarmonyLiveStore {
     }
     if (!useStudioStore.getState().isPlaying) return;
     let nextBoundary = Infinity;
-    if (current >= 0 && times[current].end > now) nextBoundary = Math.min(nextBoundary, times[current].end);
-    if (lo < times.length && times[lo].start > now) nextBoundary = Math.min(nextBoundary, times[lo].start);
+    if (current >= 0 && times[current].end > now)
+      nextBoundary = Math.min(nextBoundary, times[current].end);
+    if (lo < times.length && times[lo].start > now)
+      nextBoundary = Math.min(nextBoundary, times[lo].start);
     const delayMs = Number.isFinite(nextBoundary)
       ? Math.max(25, Math.min(1000, Math.ceil((nextBoundary - now) * 1000) + 5))
       : 1000;
@@ -166,10 +168,7 @@ export function useHarmony(enabled: boolean): Harmony {
   );
   const times = useMemo(() => {
     if (!midi || !events.length) return [];
-    const notes =
-      track === 'score' || !take
-        ? []
-        : take.scoreClock ?? take.restoredNotes;
+    const notes = track === 'score' || !take ? [] : (take.scoreClock ?? take.restoredNotes);
     const map = scoreToPerformanceTime(notes);
     let previous = 0;
     return events.map((event) => {
@@ -244,9 +243,25 @@ interface Label {
 // Widths in staff spaces of the 600 1.85px label font, measured in Chrome.
 // textLength pins every glyph to this advance so layout and rendering agree.
 const glyphWidth: Record<string, number> = {
-  A: 1.34, B: 1.23, C: 1.32, D: 1.33, E: 1.11, F: 1.06, G: 1.34, i: 0.5,
-  m: 1.66, s: 0.99, u: 1.12, d: 1.13, '2': 1.09, '7': 1.02,
-  '/': 0.86, '+': 1.17, '♭': 0.92, '♯': 1.03, ø: 1.12,
+  A: 1.34,
+  B: 1.23,
+  C: 1.32,
+  D: 1.33,
+  E: 1.11,
+  F: 1.06,
+  G: 1.34,
+  i: 0.5,
+  m: 1.66,
+  s: 0.99,
+  u: 1.12,
+  d: 1.13,
+  '2': 1.09,
+  '7': 1.02,
+  '/': 0.86,
+  '+': 1.17,
+  '♭': 0.92,
+  '♯': 1.03,
+  ø: 1.12,
 };
 function labelWidth(symbol: string) {
   let width = 0;
@@ -357,14 +372,14 @@ export const HarmonyLabels = memo(function HarmonyLabels({
         const symbol = value.chord.symbol;
         const degree = degrees && value.degree;
         return (
-          <g key={`${x}-${line}-${event.chord.symbol}`} className={isCurrent ? 'current' : undefined} data-symbol={symbol} data-line={line || undefined}
-            transform={line ? `translate(0 ${-2.2 * line})` : undefined}>
-            <text
-              x={x}
-              y={y}
-              textLength={labelWidth(symbol)}
-              lengthAdjust="spacingAndGlyphs"
-            >
+          <g
+            key={`${x}-${line}-${event.chord.symbol}`}
+            className={isCurrent ? 'current' : undefined}
+            data-symbol={symbol}
+            data-line={line || undefined}
+            transform={line ? `translate(0 ${-2.2 * line})` : undefined}
+          >
+            <text x={x} y={y} textLength={labelWidth(symbol)} lengthAdjust="spacingAndGlyphs">
               {symbol}
             </text>
             {degree && (

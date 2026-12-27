@@ -16,7 +16,15 @@ import type { RawArpeggioAnnotation } from './arpeggio';
 
 import { collectOrnaments, readXmlOrnament, type Ornament, type ScoreOrnament } from './ornaments';
 import type { Note } from '@tonejs/midi/dist/Note';
-import { addTempoChanges, addWords, applyDirections, completePhrases, wordTempo, type Direction, type WrittenRest } from './performance/expression';
+import {
+  addTempoChanges,
+  addWords,
+  applyDirections,
+  completePhrases,
+  wordTempo,
+  type Direction,
+  type WrittenRest,
+} from './performance/expression';
 import type { PerformanceMarks, ScoreMark } from './performance/types';
 import { indexHolds, metronomeMidi } from './performance/holds';
 
@@ -59,7 +67,7 @@ const STEP_SEMITONES: Record<string, number> = {
 // MusicXML dynamics is a percentage of a MIDI forte (90), not a velocity.
 function xmlVelocity(el?: Element | null) {
   const value = parseFloat(el?.getAttribute('dynamics') ?? '');
-  return Number.isFinite(value) ? Math.min(1, Math.max(1/127, value * .9/127)) : undefined;
+  return Number.isFinite(value) ? Math.min(1, Math.max(1 / 127, (value * 0.9) / 127)) : undefined;
 }
 
 // MusicXML sound tempo counts quarter notes; a printed metronome counts
@@ -71,16 +79,32 @@ function directionTempo(direction: Element): number {
   const perMinute = parseFloat(metro?.querySelector('per-minute')?.textContent ?? '');
   const unit = metro?.querySelector('beat-unit')?.textContent?.trim() || 'quarter';
   const quarters: Record<string, number> = {
-    maxima: 32, long: 16, breve: 8, whole: 4, half: 2, quarter: 1, eighth: 0.5,
-    '16th': 0.25, '32nd': 0.125, '64th': 1/16, '128th': 1/32, '256th': 1/64,
-    '512th': 1/128, '1024th': 1/256,
+    maxima: 32,
+    long: 16,
+    breve: 8,
+    whole: 4,
+    half: 2,
+    quarter: 1,
+    eighth: 0.5,
+    '16th': 0.25,
+    '32nd': 0.125,
+    '64th': 1 / 16,
+    '128th': 1 / 32,
+    '256th': 1 / 64,
+    '512th': 1 / 128,
+    '1024th': 1 / 256,
   };
   const dots = metro?.querySelectorAll('beat-unit-dot').length ?? 0;
   return perMinute * quarters[unit] * (2 - 2 ** -dots);
 }
 
 function cleanBaseName(fileName: string): string {
-  return fileName.replace(/\.(mid|midi|musicxml|xml|mxl)$/i, '').replace(/[_-]+/g, ' ').trim() || t("导入乐谱");
+  return (
+    fileName
+      .replace(/\.(mid|midi|musicxml|xml|mxl)$/i, '')
+      .replace(/[_-]+/g, ' ')
+      .trim() || t('导入乐谱')
+  );
 }
 
 export function summarizeMidi(midi: Midi): {
@@ -134,8 +158,9 @@ export async function parseMidiScoreFile(file: File): Promise<ImportedScoreData>
   } else {
     clean.header.timeSignatures.push({ ticks: 0, timeSignature: [4, 4] });
   }
-  clean.header.keySignatures = raw.header.keySignatures.map(k => ({
-    ...k, ticks: Math.round(k.ticks * clean.header.ppq / ppq),
+  clean.header.keySignatures = raw.header.keySignatures.map((k) => ({
+    ...k,
+    ticks: Math.round((k.ticks * clean.header.ppq) / ppq),
   }));
   clean.header.update();
 
@@ -148,7 +173,8 @@ export async function parseMidiScoreFile(file: File): Promise<ImportedScoreData>
     const dst = clean.addTrack();
     dst.name = srcTrack.name || 'Piano';
     dst.instrument.number = 0;
-    for (const cc of srcTrack.controlChanges[64] ?? []) dst.addCC({ number: 64, ticks: Math.round(cc.ticks * scale), value: cc.value });
+    for (const cc of srcTrack.controlChanges[64] ?? [])
+      dst.addCC({ number: 64, ticks: Math.round(cc.ticks * scale), value: cc.value });
     for (const n of srcTrack.notes) {
       if (n.midi < 21 || n.midi > 108) continue;
       dst.addNote({
@@ -162,7 +188,9 @@ export async function parseMidiScoreFile(file: File): Promise<ImportedScoreData>
   }
 
   if (totalAdded === 0) {
-    throw new LocalizedError("该 MIDI 文件中没有找到可用的钢琴音符（可能仅包含打击乐轨道或为空文件）。");
+    throw new LocalizedError(
+      '该 MIDI 文件中没有找到可用的钢琴音符（可能仅包含打击乐轨道或为空文件）。',
+    );
   }
 
   // Upgrade raw single-track piano MIDI into coherent RH + LH staves for grand-staff engraving & voicing
@@ -178,7 +206,9 @@ export async function parseMidiScoreFile(file: File): Promise<ImportedScoreData>
     midiFile: file,
     fileName: file.name,
     title,
-    get composer() { return t("MIDI 导入"); },
+    get composer() {
+      return t('MIDI 导入');
+    },
     midi: clean,
     rawAnnotations: [],
     ...stats,
@@ -212,12 +242,12 @@ function indexZipEntries(ab: ArrayBuffer): Map<string, ZipEntryMeta> {
     }
   }
   if (eocdOffset === -1) {
-    throw new LocalizedError("无效的 .mxl 压缩文件（未找到 ZIP 目录尾）。");
+    throw new LocalizedError('无效的 .mxl 压缩文件（未找到 ZIP 目录尾）。');
   }
 
   const cdEntries = view.getUint16(eocdOffset + 10, true);
   if (cdEntries > MAX_MXL_ENTRIES) {
-    throw new LocalizedError("压缩包 .mxl 超出安全限制（文件数量过多或解压后过大）。");
+    throw new LocalizedError('压缩包 .mxl 超出安全限制（文件数量过多或解压后过大）。');
   }
 
   let cdOffset = view.getUint32(eocdOffset + 16, true);
@@ -225,7 +255,7 @@ function indexZipEntries(ab: ArrayBuffer): Map<string, ZipEntryMeta> {
 
   for (let i = 0; i < cdEntries; i++) {
     if (cdOffset + 46 > bytes.length || view.getUint32(cdOffset, true) !== 0x02014b50) {
-      throw new LocalizedError("无效的 .mxl 压缩文件（ZIP 结构损坏或越界）。");
+      throw new LocalizedError('无效的 .mxl 压缩文件（ZIP 结构损坏或越界）。');
     }
     const method = view.getUint16(cdOffset + 10, true);
     const compSize = view.getUint32(cdOffset + 20, true);
@@ -237,7 +267,7 @@ function indexZipEntries(ab: ArrayBuffer): Map<string, ZipEntryMeta> {
     const nameEnd = cdOffset + 46 + nameLen;
     const nextCdOffset = nameEnd + extraLen + commentLen;
     if (nameEnd > bytes.length || nextCdOffset > bytes.length) {
-      throw new LocalizedError("无效的 .mxl 压缩文件（ZIP 结构损坏或越界）。");
+      throw new LocalizedError('无效的 .mxl 压缩文件（ZIP 结构损坏或越界）。');
     }
     const fileName = decoder.decode(bytes.subarray(cdOffset + 46, nameEnd));
     cdOffset = nextCdOffset;
@@ -245,13 +275,13 @@ function indexZipEntries(ab: ArrayBuffer): Map<string, ZipEntryMeta> {
     if (fileName.endsWith('/')) continue;
 
     if (localHeaderOff + 30 > bytes.length || view.getUint32(localHeaderOff, true) !== 0x04034b50) {
-      throw new LocalizedError("无效的 .mxl 压缩文件（ZIP 结构损坏或越界）。");
+      throw new LocalizedError('无效的 .mxl 压缩文件（ZIP 结构损坏或越界）。');
     }
     const lhNameLen = view.getUint16(localHeaderOff + 26, true);
     const lhExtraLen = view.getUint16(localHeaderOff + 28, true);
     const dataStart = localHeaderOff + 30 + lhNameLen + lhExtraLen;
     if (dataStart > bytes.length || compSize > bytes.length - dataStart) {
-      throw new LocalizedError("无效的 .mxl 压缩文件（ZIP 结构损坏或越界）。");
+      throw new LocalizedError('无效的 .mxl 压缩文件（ZIP 结构损坏或越界）。');
     }
 
     if (method === 0 || method === 8) {
@@ -270,8 +300,11 @@ async function decompressZipEntry(
 ): Promise<Uint8Array> {
   if (entry.method === 0) {
     const size = entry.compressed.byteLength;
-    if (size > MAX_MXL_UNCOMPRESSED_BYTES || budget.totalBytes + size > MAX_MXL_UNCOMPRESSED_BYTES) {
-      throw new LocalizedError("压缩包 .mxl 超出安全限制（文件数量过多或解压后过大）。");
+    if (
+      size > MAX_MXL_UNCOMPRESSED_BYTES ||
+      budget.totalBytes + size > MAX_MXL_UNCOMPRESSED_BYTES
+    ) {
+      throw new LocalizedError('压缩包 .mxl 超出安全限制（文件数量过多或解压后过大）。');
     }
     budget.totalBytes += size;
     return entry.compressed;
@@ -279,7 +312,10 @@ async function decompressZipEntry(
 
   const copy = new Uint8Array(entry.compressed.byteLength);
   copy.set(entry.compressed);
-  const reader = new Blob([copy]).stream().pipeThrough(new DecompressionStream('deflate-raw')).getReader();
+  const reader = new Blob([copy])
+    .stream()
+    .pipeThrough(new DecompressionStream('deflate-raw'))
+    .getReader();
   const chunks: Uint8Array[] = [];
   let entryBytes = 0;
   let finished = false;
@@ -292,14 +328,17 @@ async function decompressZipEntry(
       }
       entryBytes += value.byteLength;
       budget.totalBytes += value.byteLength;
-      if (entryBytes > MAX_MXL_UNCOMPRESSED_BYTES || budget.totalBytes > MAX_MXL_UNCOMPRESSED_BYTES) {
-        throw new LocalizedError("压缩包 .mxl 超出安全限制（文件数量过多或解压后过大）。");
+      if (
+        entryBytes > MAX_MXL_UNCOMPRESSED_BYTES ||
+        budget.totalBytes > MAX_MXL_UNCOMPRESSED_BYTES
+      ) {
+        throw new LocalizedError('压缩包 .mxl 超出安全限制（文件数量过多或解压后过大）。');
       }
       chunks.push(value);
     }
   } catch (err) {
     if (err instanceof LocalizedError) throw err;
-    throw new LocalizedError("无效的 .mxl 压缩文件（ZIP 结构损坏或越界）。");
+    throw new LocalizedError('无效的 .mxl 压缩文件（ZIP 结构损坏或越界）。');
   } finally {
     if (!finished) {
       await reader.cancel().catch(() => {});
@@ -343,7 +382,7 @@ async function readMusicXmlText(file: File): Promise<string> {
     }
   }
   if (!targetPath) {
-    throw new LocalizedError("压缩包 .mxl 中未找到有效的 MusicXML 乐谱文件。");
+    throw new LocalizedError('压缩包 .mxl 中未找到有效的 MusicXML 乐谱文件。');
   }
   const targetBytes = await decompressZipEntry(entries.get(targetPath)!, budget);
   return decoder.decode(targetBytes);
@@ -383,7 +422,7 @@ function mergeSilentUnisons(notes: PendingNote[], silent: Set<PendingNote>) {
       }
     }
   }
-  return notes.filter(n => {
+  return notes.filter((n) => {
     if (!silent.has(n) || n.grace || n.ornament) return true;
     let held = sound.get(key(n.ticks, n.staff, n.midi));
     // The hands can meet on a key written on both staves. Only extend
@@ -392,8 +431,12 @@ function mergeSilentUnisons(notes: PendingNote[], silent: Set<PendingNote>) {
       held = sound.get(key(n.ticks, '*', n.midi));
       if (held?.note.ornament) return true;
     }
-    if (!held || held.voice === n.voice ||
-        held.note.ticks + held.note.durationTicks < n.ticks + n.durationTicks) return true;
+    if (
+      !held ||
+      held.voice === n.voice ||
+      held.note.ticks + held.note.durationTicks < n.ticks + n.durationTicks
+    )
+      return true;
     held.note.heads.push(...n.heads);
     return false;
   });
@@ -401,7 +444,13 @@ function mergeSilentUnisons(notes: PendingNote[], silent: Set<PendingNote>) {
 
 // Some engravings transfer a held note to a new voice. Prefer a continuous
 // voice (including a staff crossing), then accept only a unique staff match.
-function tieSource(open: Map<string, PendingNote>, key: string, pitch: number, staff: string, at: number) {
+function tieSource(
+  open: Map<string, PendingNote>,
+  key: string,
+  pitch: number,
+  staff: string,
+  at: number,
+) {
   const touches = (n: PendingNote) => Math.abs(n.ticks + n.durationTicks - at) <= 1;
   const same = open.get(key);
   if (same && touches(same)) return key;
@@ -453,7 +502,10 @@ function joinScheduledTies(notes: PendingNote[], starts: Set<PendingNote>, stops
     } else if ((prev.continuations?.at(-1) ?? prev).voice === n.voice) continue;
     prev.heads.push(...n.heads);
     if (!prev.continuations) prev.continuations = [];
-    prev.continuations.push({ ticks: n.ticks, staff: n.staff, voice: n.voice }, ...(n.continuations ?? []));
+    prev.continuations.push(
+      { ticks: n.ticks, staff: n.staff, voice: n.voice },
+      ...(n.continuations ?? []),
+    );
     prev.durationTicks = n.ticks + n.durationTicks - prev.ticks;
     prev.mark.tied = true;
     if (n.mark.slurBeam[2]) prev.mark.slurBeam[2] = 1;
@@ -461,7 +513,11 @@ function joinScheduledTies(notes: PendingNote[], starts: Set<PendingNote>, stops
       let nextInVoice: PendingNote | undefined;
       for (const cand of notes) {
         if (cand === n || joined.has(cand) || cand.ticks < n.ticks) continue;
-        if (cand.staff === n.staff && cand.voice === n.voice && (!nextInVoice || cand.ticks < nextInVoice.ticks)) {
+        if (
+          cand.staff === n.staff &&
+          cand.voice === n.voice &&
+          (!nextInVoice || cand.ticks < nextInVoice.ticks)
+        ) {
           nextInVoice = cand;
         }
       }
@@ -469,7 +525,7 @@ function joinScheduledTies(notes: PendingNote[], starts: Set<PendingNote>, stops
     }
     joined.add(n);
   }
-  return joined.size ? notes.filter(n => !joined.has(n)) : notes;
+  return joined.size ? notes.filter((n) => !joined.has(n)) : notes;
 }
 
 interface TremoloHead {
@@ -481,8 +537,13 @@ interface TremoloHead {
 // MusicXML gives each side of a measured tremolo half the duration. A sign
 // on the leading note also covers all following <chord/> tones. Wait for
 // both complete chords before assigning any ornament, including across staves.
-function pairTremolos(notes: Map<Element, PendingNote>, linked: Set<Element>,
-  silent: Set<PendingNote>, ppq: number, nextPair: () => number) {
+function pairTremolos(
+  notes: Map<Element, PendingNote>,
+  linked: Set<Element>,
+  silent: Set<PendingNote>,
+  ppq: number,
+  nextPair: () => number,
+) {
   const open = new Map<number, TremoloHead>();
   const decorated = new Set<string>();
   const key = (n: PendingNote) => [n.staff, n.ticks, n.durationTicks, n.midi].join('/');
@@ -492,19 +553,34 @@ function pairTremolos(notes: Map<Element, PendingNote>, linked: Set<Element>,
     const first = open.get(voice);
     open.delete(voice);
     const signs = element.querySelectorAll('ornaments > tremolo');
-    if (signs.length !== 1 || note.ornament || note.grace || element.querySelector('tie, tied') ||
-        !['whole', 'half', 'quarter'].includes(element.querySelector('type')?.textContent?.trim() ?? '')) continue;
+    if (
+      signs.length !== 1 ||
+      note.ornament ||
+      note.grace ||
+      element.querySelector('tie, tied') ||
+      !['whole', 'half', 'quarter'].includes(
+        element.querySelector('type')?.textContent?.trim() ?? '',
+      )
+    )
+      continue;
     const strokes = Number(signs[0].textContent);
     if (!Number.isInteger(strokes) || strokes < 1 || strokes > 8) continue;
-    const beats = note.durationTicks * 2 ** strokes / ppq;
+    const beats = (note.durationTicks * 2 ** strokes) / ppq;
     if (!Number.isInteger(beats) || beats < 2 || beats > 2048) continue;
     const tones = [note];
     let sibling = element.nextElementSibling;
     while (sibling?.tagName === 'note' && sibling.querySelector('chord')) {
       const tone = notes.get(sibling);
-      if (!tone || tone.grace || tone.ornament || tone.mark.voice !== voice ||
-          tone.ticks !== note.ticks || tone.durationTicks !== note.durationTicks ||
-          sibling.querySelector('tie, tied, tremolo')) break;
+      if (
+        !tone ||
+        tone.grace ||
+        tone.ornament ||
+        tone.mark.voice !== voice ||
+        tone.ticks !== note.ticks ||
+        tone.durationTicks !== note.durationTicks ||
+        sibling.querySelector('tie, tied, tremolo')
+      )
+        break;
       tones.push(tone);
       sibling = sibling.nextElementSibling;
     }
@@ -516,20 +592,29 @@ function pairTremolos(notes: Map<Element, PendingNote>, linked: Set<Element>,
     }
     if (type !== 'stop' || !first || beats !== first.beats) continue;
     const a = first.notes[0];
-    if (a.durationTicks !== note.durationTicks || a.ticks + a.durationTicks !== note.ticks) continue;
+    if (a.durationTicks !== note.durationTicks || a.ticks + a.durationTicks !== note.ticks)
+      continue;
     if (first.notes.length === 1 && tones.length === 1) {
       if (a.staff !== note.staff || a.midi === note.midi) continue;
       const upper = Math.max(a.midi, note.midi);
       const lower = Math.min(a.midi, note.midi);
       const start = a.midi === upper ? 'upper' : 'below';
       a.ornament = { kind: 'tremolo', upper, lower, beats, start };
-      note.ornament = { ...a.ornament, start: beats % 2 ? (start === 'upper' ? 'below' : 'upper') : start };
+      note.ornament = {
+        ...a.ornament,
+        start: beats % 2 ? (start === 'upper' ? 'below' : 'upper') : start,
+      };
     } else {
       const pair = nextPair();
       for (const chord of [first.notes, tones]) {
         for (const n of chord) {
-          n.ornament = { kind: 'tremolo', upper: n.midi, lower: n.midi, beats,
-            chordTremolo: { pair, side: chord === tones ? 1 : 0 } };
+          n.ornament = {
+            kind: 'tremolo',
+            upper: n.midi,
+            lower: n.midi,
+            beats,
+            chordTremolo: { pair, side: chord === tones ? 1 : 0 },
+          };
           decorated.add(key(n));
         }
       }
@@ -541,8 +626,13 @@ function pairTremolos(notes: Map<Element, PendingNote>, linked: Set<Element>,
   // Merge only identical unisons. Independently timed hidden figures survive.
   if (decorated.size) {
     for (const [el, n] of notes)
-      if (el.getAttribute('print-object') === 'no' && !n.ornament && !el.querySelector('tie, tied') &&
-          decorated.has(key(n))) silent.add(n);
+      if (
+        el.getAttribute('print-object') === 'no' &&
+        !n.ornament &&
+        !el.querySelector('tie, tied') &&
+        decorated.has(key(n))
+      )
+        silent.add(n);
   }
 }
 
@@ -602,28 +692,37 @@ function scheduleGraces(notes: PendingNote[]) {
     voices.get(n.mark.voice)!.push(n);
   }
   for (const voice of voices.values()) {
-    for (let i = 0; i < voice.length;) {
-      if (!voice[i].grace) { i++; continue; }
+    for (let i = 0; i < voice.length; ) {
+      if (!voice[i].grace) {
+        i++;
+        continue;
+      }
       const at = voice[i].ticks;
-      const last = i-1;
+      const last = i - 1;
       const previous = voice[last];
       const groups: PendingNote[][] = [];
       while (voice[i]?.grace && voice[i].ticks === at) {
         const note = voice[i++];
         if (!note.grace!.chord || !groups.length) groups.push([]);
-        groups[groups.length-1].push(note);
+        groups[groups.length - 1].push(note);
       }
       const host = voice[i]?.ticks === at ? voice[i] : undefined;
-      const following = host && (at < groups.length || groups.some(([n]) => n.grace!.following > 0));
+      const following =
+        host && (at < groups.length || groups.some(([n]) => n.grace!.following > 0));
       const gap = at - (previous?.ticks ?? 0);
       const source = following ? host.durationTicks : Math.min(previous?.durationTicks ?? gap, gap);
       const desired = groups.map(([n]) => {
         const pct = following ? n.grace!.following : n.grace!.previous;
-        return Number.isFinite(pct) && pct > 0 && source > 0 ? source * Math.min(pct,100) / 100 : n.durationTicks;
+        return Number.isFinite(pct) && pct > 0 && source > 0
+          ? (source * Math.min(pct, 100)) / 100
+          : n.durationTicks;
       });
-      const total = desired.reduce((a,b) => a+b, 0);
+      const total = desired.reduce((a, b) => a + b, 0);
       const available = following ? host.durationTicks : gap;
-      const span = Math.min(Math.max(groups.length, Math.round(total)), Math.max(groups.length, Math.floor(available * 0.75)));
+      const span = Math.min(
+        Math.max(groups.length, Math.round(total)),
+        Math.max(groups.length, Math.floor(available * 0.75)),
+      );
       const start = following ? at : Math.max(0, at - span);
       if (following) {
         for (let k = i; voice[k]?.ticks === at && !voice[k].grace; k++) {
@@ -633,17 +732,20 @@ function scheduleGraces(notes: PendingNote[]) {
       } else if (previous) {
         for (let k = last; k >= 0 && voice[k].ticks === previous.ticks; k--) {
           const n = voice[k];
-          if (n.ticks+n.durationTicks === at) n.durationTicks = Math.max(1, start-n.ticks);
+          if (n.ticks + n.durationTicks === at) n.durationTicks = Math.max(1, start - n.ticks);
         }
       }
-      let cursor = start, used = 0;
+      let cursor = start,
+        used = 0;
       groups.forEach((chord, j) => {
         used += desired[j];
-        const end = Math.min(start+span-(groups.length-j-1),
-          Math.max(cursor+1, start+Math.round(used / (total || 1) * span)));
+        const end = Math.min(
+          start + span - (groups.length - j - 1),
+          Math.max(cursor + 1, start + Math.round((used / (total || 1)) * span)),
+        );
         for (const n of chord) {
           n.ticks = cursor;
-          n.durationTicks = end-cursor;
+          n.durationTicks = end - cursor;
           if (previous && cursor < (n.mark.measureStart ?? 0)) {
             n.mark.measure = previous.mark.measure;
             n.mark.measureStart = previous.mark.measureStart;
@@ -665,11 +767,14 @@ function addChange<T extends { ticks: number }>(events: T[], event: T) {
 // Retain a change as a real lift and re-depression, even on a single beat.
 function readPedal(element: Element) {
   const mark = element.querySelector('direction-type > pedal')?.getAttribute('type');
-  const sound = (element.tagName === 'sound' ? element : element.querySelector('sound'))?.getAttribute('damper-pedal');
+  const sound = (
+    element.tagName === 'sound' ? element : element.querySelector('sound')
+  )?.getAttribute('damper-pedal');
   let value: number | undefined;
   if (sound === 'yes') value = 127;
   else if (sound === 'no') value = 0;
-  else if (sound && Number.isFinite(Number(sound))) value = Math.round(Math.max(0, Math.min(100, Number(sound))) * 127 / 100);
+  else if (sound && Number.isFinite(Number(sound)))
+    value = Math.round((Math.max(0, Math.min(100, Number(sound))) * 127) / 100);
   if (mark === 'change') return [0, value || 127];
   if (value !== undefined) return [value];
   // Discontinue/resume only interrupt the printed line at a system break.
@@ -680,7 +785,7 @@ function readPedal(element: Element) {
 /** Parse MusicXML, keeping the written rhythm independent from grace attacks. */
 export async function parseMusicXmlFile(file: File): Promise<ImportedScoreData> {
   const xmlText = await readMusicXmlText(file);
-  const voices = new Map<Note,string>();
+  const voices = new Map<Note, string>();
   const ornamentMarks = new Map<Note, Ornament>();
   const linked = new Set<Element>();
   const performanceMarks: PerformanceMarks = new Map();
@@ -700,10 +805,10 @@ export async function parseMusicXmlFile(file: File): Promise<ImportedScoreData> 
   const writtenChords = new Map<number, WrittenChord>();
   const doc = new DOMParser().parseFromString(xmlText, 'application/xml');
   if (doc.querySelector('parsererror')) {
-    throw new LocalizedError("MusicXML 文件解析失败，请检查 XML 格式是否完整。");
+    throw new LocalizedError('MusicXML 文件解析失败，请检查 XML 格式是否完整。');
   }
 
-  const indices = new Map<Element,number>();
+  const indices = new Map<Element, number>();
   for (const selector of ['note > pitch', 'harmony'])
     doc.querySelectorAll(selector).forEach((el, i) => {
       indices.set(el, i);
@@ -713,8 +818,9 @@ export async function parseMusicXmlFile(file: File): Promise<ImportedScoreData> 
   const rawWorkTitle = doc.querySelector('work > work-title')?.textContent?.trim() ?? '';
   const rawMovementTitle = doc.querySelector('movement-title')?.textContent?.trim() ?? '';
   const workTitle = rawWorkTitle || rawMovementTitle || cleanBaseName(file.name);
-  const composer =
-    doc.querySelector('identification > creator[type="composer"]')?.textContent?.trim();
+  const composer = doc
+    .querySelector('identification > creator[type="composer"]')
+    ?.textContent?.trim();
 
   const midi = new Midi();
   const PPQ = midi.header.ppq; // 480
@@ -735,10 +841,14 @@ export async function parseMusicXmlFile(file: File): Promise<ImportedScoreData> 
 
   const parts = Array.from(doc.querySelectorAll('score-partwise > part'));
   if (!parts.length) {
-    throw new LocalizedError("仅支持标准 score-partwise 格式的 MusicXML 文件（未找到 <part> 节点）。");
+    throw new LocalizedError(
+      '仅支持标准 score-partwise 格式的 MusicXML 文件（未找到 <part> 节点）。',
+    );
   }
 
-  const written = parts.map(part => Array.from(part.children).filter(el => el.tagName === 'measure'));
+  const written = parts.map((part) =>
+    Array.from(part.children).filter((el) => el.tagName === 'measure'),
+  );
   const measureOrder = xmlMeasureOrder(written);
   const returns = new Set(measureOrder?.filter((n, i, order) => i && n <= order[i - 1]));
   let totalNotes = 0;
@@ -747,8 +857,9 @@ export async function parseMusicXmlFile(file: File): Promise<ImportedScoreData> 
     const part = parts[pIdx];
     const partId = part.getAttribute('id') || '';
     const partName =
-      doc.querySelector(`part-list > score-part[id="${partId}"] > part-name`)?.textContent?.trim() ||
-      `Part ${pIdx + 1}`;
+      doc
+        .querySelector(`part-list > score-part[id="${partId}"] > part-name`)
+        ?.textContent?.trim() || `Part ${pIdx + 1}`;
 
     const track = midi.addTrack();
     track.name = partName;
@@ -758,7 +869,10 @@ export async function parseMusicXmlFile(file: File): Promise<ImportedScoreData> 
     let partQuarter = 0;
     const partStaves = Math.max(
       1,
-      ...Array.from(part.querySelectorAll('attributes > staves'), (el) => parseInt(el.textContent || '1', 10) || 1),
+      ...Array.from(
+        part.querySelectorAll('attributes > staves'),
+        (el) => parseInt(el.textContent || '1', 10) || 1,
+      ),
     );
     const directions: Direction[] = [];
     const betweenStavesDirs = new Set<Direction>();
@@ -790,9 +904,14 @@ export async function parseMusicXmlFile(file: File): Promise<ImportedScoreData> 
         const reset = restore.get(index);
         if (reset) reset();
         else {
-          const entry = { divisions, fifths, keys: new Map(staffKeys),
-            tempo: tempos.at(-1)?.bpm ?? 92, meter: timeSigs.at(-1)?.timeSignature ?? [4, 4],
-            key: midi.header.keySignatures.at(-1) ?? { key: 'C', scale: 'major' } };
+          const entry = {
+            divisions,
+            fifths,
+            keys: new Map(staffKeys),
+            tempo: tempos.at(-1)?.bpm ?? 92,
+            meter: timeSigs.at(-1)?.timeSignature ?? [4, 4],
+            key: midi.header.keySignatures.at(-1) ?? { key: 'C', scale: 'major' },
+          };
           restore.set(index, () => {
             ({ divisions, fifths } = entry);
             staffKeys.clear();
@@ -817,7 +936,9 @@ export async function parseMusicXmlFile(file: File): Promise<ImportedScoreData> 
         }
       }
       barNum++;
-      const tremolos = measure.querySelector('ornaments > tremolo') ? new Map<Element, PendingNote>() : null;
+      const tremolos = measure.querySelector('ornaments > tremolo')
+        ? new Map<Element, PendingNote>()
+        : null;
       const accidentals = new Map<string, number>();
       const measureStartQuarter = partQuarter;
       const measureStartTick = toTick(measureStartQuarter);
@@ -833,28 +954,38 @@ export async function parseMusicXmlFile(file: File): Promise<ImportedScoreData> 
           const offset = child.querySelector(':scope > offset');
           // A sound's own offset takes precedence. Direction offsets can
           // move printed symbols only, unless sound="yes" was specified.
-          const delay = sound?.querySelector('offset') ??
+          const delay =
+            sound?.querySelector('offset') ??
             (offset?.getAttribute('sound') === 'yes' ? offset : null);
-          const dirQuarter = Math.max(0, cursorQuarter + (Number(delay?.textContent) || 0) / divisions);
+          const dirQuarter = Math.max(
+            0,
+            cursorQuarter + (Number(delay?.textContent) || 0) / divisions,
+          );
           const tick = toTick(dirQuarter);
           const values = readPedal(child);
           if (values && !pedals.has(tick)) pedals.set(tick, values);
           const words = Array.from(child.querySelectorAll('direction-type > words'))
-            .map(el => el.textContent?.trim()).join(' ');
+            .map((el) => el.textContent?.trim())
+            .join(' ');
           if (pIdx === 0) {
             if (child.querySelector('metronome')) hasPrintedMetronome = true;
-            const number = tag === 'sound' ? parseFloat(child.getAttribute('tempo') ?? '') : directionTempo(child);
+            const number =
+              tag === 'sound'
+                ? parseFloat(child.getAttribute('tempo') ?? '')
+                : directionTempo(child);
             if (Number.isFinite(number) && number > 0) hasExplicitTempo = true;
             const bpm = Number.isFinite(number) && number > 0 ? number : wordTempo(words);
-            if (bpm && (number > 0 || !tempos.some(t => t.ticks === tick)))
+            if (bpm && (number > 0 || !tempos.some((t) => t.ticks === tick)))
               addChange(tempos, { ticks: tick, bpm });
           }
           if (words) {
             const lowWords = words.toLowerCase();
             if (/\buna\s+corda\b|\bcon\s+sordino\b/.test(lowWords)) softPedals.set(tick, 127);
-            else if (/\btre\s+corde\b|\btutte\s+le\s+corde\b|\bsenza\s+sordino\b/.test(lowWords)) softPedals.set(tick, 0);
+            else if (/\btre\s+corde\b|\btutte\s+le\s+corde\b|\bsenza\s+sordino\b/.test(lowWords))
+              softPedals.set(tick, 0);
           }
-          const dynamic = child.querySelector('direction-type > dynamics')?.firstElementChild?.tagName;
+          const dynamic = child.querySelector('direction-type > dynamics')?.firstElementChild
+            ?.tagName;
           const wedge = child.querySelector('direction-type > wedge')?.getAttribute('type');
           const at = tick / PPQ;
           const staff = child.querySelector('staff')?.textContent?.trim();
@@ -872,7 +1003,14 @@ export async function parseMusicXmlFile(file: File): Promise<ImportedScoreData> 
               voice,
               velocity,
               dynamic,
-              wedge: wedge === 'crescendo' ? 1 : wedge === 'diminuendo' ? -1 : wedge === 'stop' ? 0 : undefined,
+              wedge:
+                wedge === 'crescendo'
+                  ? 1
+                  : wedge === 'diminuendo'
+                    ? -1
+                    : wedge === 'stop'
+                      ? 0
+                      : undefined,
             };
             directions.push(dir);
             if (isBetweenStaves) betweenStavesDirs.add(dir);
@@ -882,7 +1020,10 @@ export async function parseMusicXmlFile(file: File): Promise<ImportedScoreData> 
             addWords(directions, at, words, staff, voice);
             if (isBetweenStaves) {
               for (let k = beforeLen; k < directions.length; k++) {
-                if (directions[k].staff && (directions[k].dynamic != null || directions[k].wedge != null)) {
+                if (
+                  directions[k].staff &&
+                  (directions[k].dynamic != null || directions[k].wedge != null)
+                ) {
                   betweenStavesDirs.add(directions[k]);
                 }
               }
@@ -900,7 +1041,10 @@ export async function parseMusicXmlFile(file: File): Promise<ImportedScoreData> 
             if (value == null) continue;
             const number = key.getAttribute('number');
             if (number) staffKeys.set(number, Number(value));
-            else { fifths = Number(value); staffKeys.clear(); }
+            else {
+              fifths = Number(value);
+              staffKeys.clear();
+            }
           }
           if (pIdx === 0) {
             const attrTick = toTick(cursorQuarter);
@@ -942,8 +1086,16 @@ export async function parseMusicXmlFile(file: File): Promise<ImportedScoreData> 
           const short = child.querySelector('type')?.textContent?.trim();
           const isSlashedGrace = grace?.getAttribute('slash') === 'yes';
           const graceBeats = isSlashedGrace
-            ? (short === '32nd' ? 0.065 : short === '16th' ? 0.09 : 0.12)
-            : (short === '32nd' ? 0.12 : short === '16th' ? 0.15 : 0.16);
+            ? short === '32nd'
+              ? 0.065
+              : short === '16th'
+                ? 0.09
+                : 0.12
+            : short === '32nd'
+              ? 0.12
+              : short === '16th'
+                ? 0.15
+                : 0.16;
           const durQuarter = isGrace ? graceBeats : durDiv / divisions;
           const onsetQuarter = isGrace
             ? cursorQuarter
@@ -960,14 +1112,20 @@ export async function parseMusicXmlFile(file: File): Promise<ImportedScoreData> 
           const staff = child.querySelector('staff')?.textContent?.trim() || '1';
           const id = voiceNumber(pIdx, !name || parallel.has(name) ? staff : '', voice);
           if (isRest) {
-            rests.push({ at: onsetTick / PPQ, length: durTicks / PPQ, voice: id,
-              fermata: !!child.querySelector('fermata') });
+            rests.push({
+              at: onsetTick / PPQ,
+              length: durTicks / PPQ,
+              voice: id,
+              fermata: !!child.querySelector('fermata'),
+            });
           } else {
             const pitchEl = child.querySelector('pitch');
             // A zero-dynamics cue can be a complete visual guide above the piano.
             // Keep its duration in the measure without attacking the key. Some
             // legacy editions also use cue notation for played alternatives.
-            const silentCue = parseFloat(child.getAttribute('dynamics') ?? '') === 0 && child.querySelector('cue') !== null;
+            const silentCue =
+              parseFloat(child.getAttribute('dynamics') ?? '') === 0 &&
+              child.querySelector('cue') !== null;
             if (pitchEl && !silentCue) {
               const step = (pitchEl.querySelector('step')?.textContent || 'C').trim().toUpperCase();
               const alter = parseFloat(pitchEl.querySelector('alter')?.textContent || '0') || 0;
@@ -982,8 +1140,10 @@ export async function parseMusicXmlFile(file: File): Promise<ImportedScoreData> 
                 // Prefer the sounding tie. Some editions supply only the
                 // printed mark. A slur or a let-ring is not a tie.
                 const soundTies = child.querySelectorAll('tie');
-                const ties = Array.from(soundTies.length ? soundTies : child.querySelectorAll('notations > tied'),
-                  t => t.getAttribute('type'));
+                const ties = Array.from(
+                  soundTies.length ? soundTies : child.querySelectorAll('notations > tied'),
+                  (t) => t.getAttribute('type'),
+                );
                 const hasTieStart = ties.includes('start') || ties.includes('continue');
                 const hasTieStop = ties.includes('stop') || ties.includes('continue');
 
@@ -996,9 +1156,13 @@ export async function parseMusicXmlFile(file: File): Promise<ImportedScoreData> 
                     if (k.startsWith(lineKey)) entry.endedByGrace = true;
                   }
                 }
-                for (const line of lines) if (paired.has(line))
-                  trillLines.set(lineKey + (line.getAttribute('number') || '1'), { pitch: midiPitch, endedByGrace: false });
-                const hasStartLine = lines.some(line => line.getAttribute('type') === 'start');
+                for (const line of lines)
+                  if (paired.has(line))
+                    trillLines.set(lineKey + (line.getAttribute('number') || '1'), {
+                      pitch: midiPitch,
+                      endedByGrace: false,
+                    });
+                const hasStartLine = lines.some((line) => line.getAttribute('type') === 'start');
                 // MusicXML exporters (e.g. music21 / converter21) attach <wavy-line type="stop"/> to
                 // the resolution note where the trill visually ends. Close the line before reading
                 // the ornament unless this note is a same-pitch / tied continuation (e.g. Waldstein).
@@ -1007,20 +1171,33 @@ export async function parseMusicXmlFile(file: File): Promise<ImportedScoreData> 
                     if (line.getAttribute('type') === 'stop') {
                       const k = lineKey + (line.getAttribute('number') || '1');
                       const entry = trillLines.get(k);
-                      if (entry && (entry.endedByGrace || (!hasTieStop && midiPitch !== entry.pitch))) {
+                      if (
+                        entry &&
+                        (entry.endedByGrace || (!hasTieStop && midiPitch !== entry.pitch))
+                      ) {
                         trillLines.delete(k);
                       }
                     }
                   }
                 }
-                const activeTrill = !isChord && Array.from(trillLines.entries()).some(
-                  ([key, entry]) => key.startsWith(lineKey) && !entry.endedByGrace
-                );
-                const ornament = readXmlOrnament(child, step, octave, midiPitch, staffKeys.get(staff) ?? fifths,
+                const activeTrill =
+                  !isChord &&
+                  Array.from(trillLines.entries()).some(
+                    ([key, entry]) => key.startsWith(lineKey) && !entry.endedByGrace,
+                  );
+                const ornament = readXmlOrnament(
+                  child,
+                  step,
+                  octave,
+                  midiPitch,
+                  staffKeys.get(staff) ?? fifths,
                   !isGrace && (hasStartLine || activeTrill),
-                  (s, o) => accidentals.get(accidentalKey(s, o)), composer);
-                for (const line of lines) if (line.getAttribute('type') === 'stop')
-                  trillLines.delete(lineKey + (line.getAttribute('number') || '1'));
+                  (s, o) => accidentals.get(accidentalKey(s, o)),
+                  composer,
+                );
+                for (const line of lines)
+                  if (line.getAttribute('type') === 'stop')
+                    trillLines.delete(lineKey + (line.getAttribute('number') || '1'));
 
                 // Extract symbolic <arpeggiate/> moment for Stage 4 restoration!
                 if (child.querySelector('notations > arpeggiate')) {
@@ -1042,9 +1219,14 @@ export async function parseMusicXmlFile(file: File): Promise<ImportedScoreData> 
                   prev.durationTicks = onsetTick + durTicks - prev.ticks;
                   prev.mark.tied = true;
                   if (child.querySelector('slur[type="stop"]')) prev.mark.slurBeam[2] = 1;
-                  if (child.querySelector('slur[type="start"]')) pendingSlurStarts.set(slurVoiceKey, true);
-                  if (prev.ornament?.kind === 'trill' && ornament?.kind === 'trill' &&
-                      prev.ornament.upper === ornament.upper && child.querySelector('trill-mark')) {
+                  if (child.querySelector('slur[type="start"]'))
+                    pendingSlurStarts.set(slurVoiceKey, true);
+                  if (
+                    prev.ornament?.kind === 'trill' &&
+                    ornament?.kind === 'trill' &&
+                    prev.ornament.upper === ornament.upper &&
+                    child.querySelector('trill-mark')
+                  ) {
                     prev.ornament.continuations = (prev.ornament.continuations ?? 0) + 1;
                     linked.add(child);
                   }
@@ -1056,33 +1238,75 @@ export async function parseMusicXmlFile(file: File): Promise<ImportedScoreData> 
                   const carriedSlurStart = pendingSlurStarts.get(slurVoiceKey) ? 1 : 0;
                   if (carriedSlurStart) pendingSlurStarts.delete(slurVoiceKey);
                   const mark: ScoreMark = {
-                    voice: id, divisions, measure: barNum - 1, measureStart: measureStartTick,
-                    dynamic: 0, dynamicStart: onsetTick / PPQ,
+                    voice: id,
+                    divisions,
+                    measure: barNum - 1,
+                    measureStart: measureStartTick,
+                    dynamic: 0,
+                    dynamicStart: onsetTick / PPQ,
                     slurBeam: [
-                      Number(Boolean(carriedSlurStart || child.querySelector('slur[type="start"]'))),
+                      Number(
+                        Boolean(carriedSlurStart || child.querySelector('slur[type="start"]')),
+                      ),
                       Number(Boolean(child.querySelector('slur[type="continue"]'))),
                       Number(Boolean(child.querySelector('slur[type="stop"]'))),
-                      ...['begin','continue','end'].map(type => Number(Array.from(child.querySelectorAll('beam')).some(el => el.textContent?.trim()===type))),
+                      ...['begin', 'continue', 'end'].map((type) =>
+                        Number(
+                          Array.from(child.querySelectorAll('beam')).some(
+                            (el) => el.textContent?.trim() === type,
+                          ),
+                        ),
+                      ),
                     ],
-                    notation: ['trill-mark','tenuto','accent','staccato, staccatissimo','fermata','arpeggiate','strong-accent','cue','slash']
-                      .map(tag => Number(Boolean(child.querySelector(tag)))),
+                    notation: [
+                      'trill-mark',
+                      'tenuto',
+                      'accent',
+                      'staccato, staccatissimo',
+                      'fermata',
+                      'arpeggiate',
+                      'strong-accent',
+                      'cue',
+                      'slash',
+                    ].map((tag) => Number(Boolean(child.querySelector(tag)))),
                   };
                   const noteObj: PendingNote = {
                     heads: [indices.get(pitchEl)!],
-                    at: onsetTick / PPQ, staff, voice, explicitVelocity: xmlVelocity(child),
-                    ornament, mark,
-                    midi: midiPitch, ticks: onsetTick, durationTicks: durTicks, velocity: .65,
-                    grace: grace ? { chord: isChord, previous: Number(grace.getAttribute('steal-time-previous')),
-                      following: Number(grace.getAttribute('steal-time-following')) } : undefined,
+                    at: onsetTick / PPQ,
+                    staff,
+                    voice,
+                    explicitVelocity: xmlVelocity(child),
+                    ornament,
+                    mark,
+                    midi: midiPitch,
+                    ticks: onsetTick,
+                    durationTicks: durTicks,
+                    velocity: 0.65,
+                    grace: grace
+                      ? {
+                          chord: isChord,
+                          previous: Number(grace.getAttribute('steal-time-previous')),
+                          following: Number(grace.getAttribute('steal-time-following')),
+                        }
+                      : undefined,
                   };
                   if (grace?.getAttribute('slash') === 'yes') mark.notation[8] = 1;
-                  if (ornament && child.querySelector('trill-mark, inverted-mordent, mordent, turn, inverted-turn'))
+                  if (
+                    ornament &&
+                    child.querySelector(
+                      'trill-mark, inverted-mordent, mordent, turn, inverted-turn',
+                    )
+                  )
                     linked.add(child);
                   tremolos?.set(child, noteObj);
                   const local = child.querySelector('notations > dynamics')?.firstElementChild;
-                  if (local) directions.push({ at: noteObj.at, staff, voice, dynamic: local.tagName });
+                  if (local)
+                    directions.push({ at: noteObj.at, staff, voice, dynamic: local.tagName });
                   pendingNotes.push(noteObj);
-                  if (noteObj.explicitVelocity === 1/127 && Number(child.getAttribute('dynamics')) === 0)
+                  if (
+                    noteObj.explicitVelocity === 1 / 127 &&
+                    Number(child.getAttribute('dynamics')) === 0
+                  )
                     silentHeads.add(noteObj);
                   if (hasTieStop) unmatchedStops.push(noteObj);
                   if (hasTieStart) {
@@ -1109,7 +1333,11 @@ export async function parseMusicXmlFile(file: File): Promise<ImportedScoreData> 
         measureSpans.push({ startTick: measureStartTick, endTick: measureEndTick });
       } else {
         const ref = measureSpans[stepIdx];
-        if (!ref || Math.abs(ref.startTick - measureStartTick) > 2 || Math.abs(ref.endTick - measureEndTick) > 2) {
+        if (
+          !ref ||
+          Math.abs(ref.startTick - measureStartTick) > 2 ||
+          Math.abs(ref.endTick - measureEndTick) > 2
+        ) {
           measureSpansConsistent = false;
         }
       }
@@ -1146,8 +1374,11 @@ export async function parseMusicXmlFile(file: File): Promise<ImportedScoreData> 
     // Backup moves the cursor, not the scope of subsequent markings.
     // Resolve the directions before borrowing any time for grace notes.
     addTempoChanges(directions, midi.header.tempos, PPQ);
-    applyDirections(pendingNotes.toSorted((a,b) => a.at-b.at), directions);
-    if (pendingNotes.some(n => n.grace)) scheduleGraces(pendingNotes);
+    applyDirections(
+      pendingNotes.toSorted((a, b) => a.at - b.at),
+      directions,
+    );
+    if (pendingNotes.some((n) => n.grace)) scheduleGraces(pendingNotes);
     // A grace may have borrowed time from either side of the proposed tie.
     const joined = joinScheduledTies(pendingNotes, unmatchedStarts, unmatchedStops);
     joined.sort((a, b) => a.ticks - b.ticks || a.midi - b.midi);
@@ -1160,9 +1391,14 @@ export async function parseMusicXmlFile(file: File): Promise<ImportedScoreData> 
     for (const n of sounding) {
       const { ornament, mark } = n;
       staves.set(n.ticks + '/' + n.midi, Number(n.staff));
-      track.addNote({ midi: n.midi, ticks: n.ticks, durationTicks: n.durationTicks, velocity: n.velocity });
-      heads.set(track.notes[track.notes.length-1], n.heads);
-      performanceMarks.set(track.notes[track.notes.length-1], mark);
+      track.addNote({
+        midi: n.midi,
+        ticks: n.ticks,
+        durationTicks: n.durationTicks,
+        velocity: n.velocity,
+      });
+      heads.set(track.notes[track.notes.length - 1], n.heads);
+      performanceMarks.set(track.notes[track.notes.length - 1], mark);
       voices.set(track.notes[track.notes.length - 1], String(mark.voice));
       if (ornament) ornamentMarks.set(track.notes[track.notes.length - 1], ornament);
       totalNotes++;
@@ -1171,9 +1407,10 @@ export async function parseMusicXmlFile(file: File): Promise<ImportedScoreData> 
 
   for (const track of midi.tracks) {
     if (!track.notes.length) continue;
-    for (const [ticks, values] of pedals) values.forEach((value, i) => {
-      track.addCC({ number: 64, ticks: ticks + i * Math.round(PPQ / 24), value: value / 127 });
-    });
+    for (const [ticks, values] of pedals)
+      values.forEach((value, i) => {
+        track.addCC({ number: 64, ticks: ticks + i * Math.round(PPQ / 24), value: value / 127 });
+      });
     for (const [ticks, value] of softPedals) {
       track.addCC({ number: 67, ticks, value: value / 127 });
     }
@@ -1183,26 +1420,28 @@ export async function parseMusicXmlFile(file: File): Promise<ImportedScoreData> 
     measureTicksByMidi.set(midi, measureSpans);
   }
   if (totalNotes === 0) {
-    throw new LocalizedError("该 MusicXML 文件中未解析到任何音符。");
+    throw new LocalizedError('该 MusicXML 文件中未解析到任何音符。');
   }
 
   const titleMeta = `${rawWorkTitle} ${rawMovementTitle}`.trim();
-  const is34 = (timeSigs[0]?.timeSignature?.[0] === 3 && timeSigs[0]?.timeSignature?.[1] === 4);
+  const is34 = timeSigs[0]?.timeSignature?.[0] === 3 && timeSigs[0]?.timeSignature?.[1] === 4;
   const isFastWaltzTitle =
     is34 &&
     /\b(valse|waltz)\b/i.test(titleMeta) &&
-    !/\b(lento|lente|adagio|largo|andante|sostenuto|triste|melancol\w*|funebr\w*)\b/i.test(titleMeta);
+    !/\b(lento|lente|adagio|largo|andante|sostenuto|triste|melancol\w*|funebr\w*)\b/i.test(
+      titleMeta,
+    );
   const fallbackBpm = wordTempo(rawMovementTitle) ?? wordTempo(rawWorkTitle) ?? 92;
 
   if (tempos.length) {
     // Different voices can attach directions out of chronological order.
-    tempos.sort((a,b) => a.ticks-b.ticks);
-    if (tempos[0].ticks > 0) tempos.unshift({ticks: 0, bpm: fallbackBpm});
+    tempos.sort((a, b) => a.ticks - b.ticks);
+    if (tempos[0].ticks > 0) tempos.unshift({ ticks: 0, bpm: fallbackBpm });
     if (!hasExplicitTempo && isFastWaltzTitle && tempos[0].bpm >= 95 && tempos[0].bpm <= 116) {
       // A 3/4 Valse marked Moderato / Allegretto without an explicit metronome is felt in one (~152 BPM).
       tempos[0] = { ticks: tempos[0].ticks, bpm: 152 };
     }
-    midi.header.tempos = tempos.filter((t,i) => t.ticks !== tempos[i+1]?.ticks);
+    midi.header.tempos = tempos.filter((t, i) => t.ticks !== tempos[i + 1]?.ticks);
   } else {
     const initBpm = isFastWaltzTitle && fallbackBpm >= 95 && fallbackBpm <= 116 ? 152 : fallbackBpm;
     midi.header.setTempo(initBpm);
@@ -1215,14 +1454,21 @@ export async function parseMusicXmlFile(file: File): Promise<ImportedScoreData> 
   midi.header.update();
   if (hasPrintedMetronome) metronomeMidi.add(midi);
   indexHolds(midi, performanceMarks);
-  const ornaments = collectOrnaments(midi, ornamentMarks, composer ?? '', note => voices.get(note) ?? '');
+  const ornaments = collectOrnaments(
+    midi,
+    ornamentMarks,
+    composer ?? '',
+    (note) => voices.get(note) ?? '',
+  );
 
   const stats = summarizeMidi(midi);
   return {
     kind: 'musicxml',
     fileName: file.name,
     title: workTitle,
-    get composer() { return composer || t("MusicXML 导入"); },
+    get composer() {
+      return composer || t('MusicXML 导入');
+    },
     midi,
     rawAnnotations,
     ornaments,
@@ -1234,7 +1480,7 @@ export async function parseMusicXmlFile(file: File): Promise<ImportedScoreData> 
     writtenChords: [...writtenChords.values()],
     ...stats,
     // A tie or rest can fill the final measure without another MIDI attack.
-    barCount: Math.max(...written.map(part => part.length)),
+    barCount: Math.max(...written.map((part) => part.length)),
   };
 }
 
@@ -1247,5 +1493,7 @@ export async function parseDirectScoreFile(file: File): Promise<ImportedScoreDat
   if (/\.(musicxml|xml|mxl)$/i.test(file.name)) {
     return parseMusicXmlFile(file);
   }
-  throw new LocalizedError("不支持的文件格式，请导入 .ly、.mid / .midi、.musicxml / .mxl 乐谱文件。");
+  throw new LocalizedError(
+    '不支持的文件格式，请导入 .ly、.mid / .midi、.musicxml / .mxl 乐谱文件。',
+  );
 }

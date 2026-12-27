@@ -1,4 +1,9 @@
-import { expect, expectDesignSystemControlsOnly, expectNoHorizontalOverflow, test } from './fixtures';
+import {
+  expect,
+  expectDesignSystemControlsOnly,
+  expectNoHorizontalOverflow,
+  test,
+} from './fixtures';
 
 test.describe('Navigation, layout frame & performance invariants', () => {
   test('Discover initial load never fetches albums.json or openings.json and has zero overflow', async ({
@@ -23,7 +28,9 @@ test.describe('Navigation, layout frame & performance invariants', () => {
     await expectDesignSystemControlsOnly(page);
 
     // Performance budget rule: Discover initial load must not fetch heavy secondary catalog indexes
-    const forbidden = requestedUrls.filter((u) => /(?:^|\/)(?:albums|openings|playlists)\.json(?:$|\?)/.test(u));
+    const forbidden = requestedUrls.filter((u) =>
+      /(?:^|\/)(?:albums|openings|playlists)\.json(?:$|\?)/.test(u),
+    );
     expect(forbidden, 'Discover initial load fetched forbidden heavy catalog JSON').toEqual([]);
   });
 
@@ -32,7 +39,16 @@ test.describe('Navigation, layout frame & performance invariants', () => {
     pageErrors,
   }) => {
     void pageErrors;
-    const routes = ['/browse', '/playlists', '/composers', '/albums', '/works', '/records', '/picks', '/about'];
+    const routes = [
+      '/browse',
+      '/playlists',
+      '/composers',
+      '/albums',
+      '/works',
+      '/records',
+      '/picks',
+      '/about',
+    ];
 
     for (const route of routes) {
       await page.goto(route);
@@ -48,7 +64,10 @@ test.describe('Navigation, layout frame & performance invariants', () => {
     }
   });
 
-  test('Legacy hash URLs redirect cleanly to canonical History API paths', async ({ page, pageErrors }) => {
+  test('Legacy hash URLs redirect cleanly to canonical History API paths', async ({
+    page,
+    pageErrors,
+  }) => {
     void pageErrors;
     await page.goto('/#about');
     await expect(page).toHaveURL(/\/about$/);
@@ -155,8 +174,12 @@ test.describe('Navigation, layout frame & performance invariants', () => {
     expect(helpRes.status()).toBe(200);
     const helpHtml = await helpRes.text();
     expect(helpHtml).toContain('<link rel="canonical" href="https://opuslin.uk/help/en/">');
-    expect(helpHtml).toContain('<link rel="alternate" hreflang="zh-CN" href="https://opuslin.uk/help/">');
-    expect(helpHtml).toContain('<link rel="alternate" hreflang="x-default" href="https://opuslin.uk/help/en/">');
+    expect(helpHtml).toContain(
+      '<link rel="alternate" hreflang="zh-CN" href="https://opuslin.uk/help/">',
+    );
+    expect(helpHtml).toContain(
+      '<link rel="alternate" hreflang="x-default" href="https://opuslin.uk/help/en/">',
+    );
 
     // Static listening page carries pre-rendered canonical, OG, and MusicRecording JSON-LD
     await page.goto('/listen/chopin_op9_2/v1/');
@@ -166,9 +189,11 @@ test.describe('Navigation, layout frame & performance invariants', () => {
     );
     const listenLd = await page.locator('script#opuslin-ld-json').textContent();
     expect(listenLd).toBeTruthy();
-    expect(JSON.parse(listenLd!)['@graph'].some((n: { '@type': string }) => n['@type'] === 'MusicRecording')).toBe(
-      true,
-    );
+    expect(
+      JSON.parse(listenLd!)['@graph'].some(
+        (n: { '@type': string }) => n['@type'] === 'MusicRecording',
+      ),
+    ).toBe(true);
 
     // Dynamic detail route updates title, canonical, og:type, and JSON-LD
     await page.goto('/playlists/midnight-sleep');
@@ -178,13 +203,19 @@ test.describe('Navigation, layout frame & performance invariants', () => {
       'href',
       'https://opuslin.uk/playlists/midnight-sleep',
     );
-    await expect(page.locator('meta[property="og:type"]')).toHaveAttribute('content', 'music.playlist');
+    await expect(page.locator('meta[property="og:type"]')).toHaveAttribute(
+      'content',
+      'music.playlist',
+    );
     await expect(page.locator('meta[name="robots"]')).toHaveAttribute('content', 'index, follow');
 
     // Personal route switches robots meta to noindex
     await page.goto('/records');
     await expect(page.locator('meta[name="robots"]')).toHaveAttribute('content', 'noindex');
-    await expect(page.locator('link[rel="canonical"]')).toHaveAttribute('href', 'https://opuslin.uk/records');
+    await expect(page.locator('link[rel="canonical"]')).toHaveAttribute(
+      'href',
+      'https://opuslin.uk/records',
+    );
   });
 
   test('Unified mobile header grid renders across all routes without menu wrapping in zh-CN and en', async ({
@@ -193,7 +224,10 @@ test.describe('Navigation, layout frame & performance invariants', () => {
     viewport,
   }) => {
     void pageErrors;
-    test.skip(!viewport || viewport.width > 760, 'Mobile header grid check applies to viewports <= 760px');
+    test.skip(
+      !viewport || viewport.width > 760,
+      'Mobile header grid check applies to viewports <= 760px',
+    );
 
     const routes = [
       '/',
@@ -235,14 +269,19 @@ test.describe('Navigation, layout frame & performance invariants', () => {
           await expect(link, `${route} (${locale}) missing primary link ${label}`).toBeVisible();
           const linkBox = await link.boundingBox();
           expect(linkBox, `${route} (${locale}) missing bounding box for ${label}`).not.toBeNull();
-          expect(linkBox!.height, `${route} (${locale}) tap target height for ${label}`).toBeGreaterThanOrEqual(44);
+          expect(
+            linkBox!.height,
+            `${route} (${locale}) tap target height for ${label}`,
+          ).toBeGreaterThanOrEqual(44);
         }
 
         const menuTrigger = header.locator('.menu-trigger');
         await expect(menuTrigger).toBeVisible();
         const menuBox = await menuTrigger.boundingBox();
         expect(menuBox, `${route} (${locale}) menu trigger bounding box`).not.toBeNull();
-        expect(menuBox!.y, `${route} (${locale}) menu trigger wrapped below top row`).toBeLessThan(56);
+        expect(menuBox!.y, `${route} (${locale}) menu trigger wrapped below top row`).toBeLessThan(
+          56,
+        );
       }
     }
   });

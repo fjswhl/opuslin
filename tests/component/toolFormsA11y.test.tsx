@@ -19,11 +19,7 @@ describe('Tool form accessibility (TranscribePanel)', () => {
   it('binds TranscribePanel checkboxes to sibling Labels and helper descriptions with zero axe violations', async () => {
     const user = userEvent.setup();
     const { container } = render(
-      <TranscribePanel
-        publishableKey={null}
-        onOpenStudio={() => {}}
-        onImported={() => {}}
-      />,
+      <TranscribePanel publishableKey={null} onOpenStudio={() => {}} onImported={() => {}} />,
     );
 
     // Auto-open studio checkbox is visible in default upload mode
@@ -40,7 +36,10 @@ describe('Tool form accessibility (TranscribePanel)', () => {
     const settingsCard = autoOpen.closest('[data-slot="card"]') ?? container;
     await expectNoA11yViolations(settingsCard);
     await expectNoA11yViolations(container, {
-      runOnly: { type: 'rule', values: ['button-name', 'label', 'aria-toggle-field-name', 'aria-input-field-name'] },
+      runOnly: {
+        type: 'rule',
+        values: ['button-name', 'label', 'aria-toggle-field-name', 'aria-input-field-name'],
+      },
     });
 
     // Switch to microphone mode so the metronome checkbox is also rendered
@@ -55,7 +54,10 @@ describe('Tool form accessibility (TranscribePanel)', () => {
 
     await expectNoA11yViolations(settingsCard);
     await expectNoA11yViolations(container, {
-      runOnly: { type: 'rule', values: ['button-name', 'label', 'aria-toggle-field-name', 'aria-input-field-name'] },
+      runOnly: {
+        type: 'rule',
+        values: ['button-name', 'label', 'aria-toggle-field-name', 'aria-input-field-name'],
+      },
     });
   });
 });

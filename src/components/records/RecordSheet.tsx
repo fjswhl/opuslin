@@ -14,9 +14,14 @@ import { FollowScorePanel } from '../FollowScorePanel';
 import type { Recording } from '../ScoreNoteSeek';
 import { ScoreReaderShell } from '../music/ScoreReaderShell';
 
-const assets = import.meta.glob<string>(['../../assets/records/full/*.sync.bin', '../../assets/score-playback/*.mid'], {
-  eager: true, query: '?url&no-inline', import: 'default',
-});
+const assets = import.meta.glob<string>(
+  ['../../assets/records/full/*.sync.bin', '../../assets/score-playback/*.mid'],
+  {
+    eager: true,
+    query: '?url&no-inline',
+    import: 'default',
+  },
+);
 
 const recordingCache = new Map<number, Promise<Recording>>();
 
@@ -33,7 +38,9 @@ function fetchRecording(id: number, signal?: AbortSignal): Promise<Recording> {
     const stream = sync.body.pipeThrough(new DecompressionStream('gzip'));
     const { digest, notes } = await new Response(stream).json();
     if (digest !== digests[score] || !notes?.length) throw Error('Mismatched recording');
-    const { loadPages } = listeningEdition(score, digest, async () => { throw Error('Missing edition'); });
+    const { loadPages } = listeningEdition(score, digest, async () => {
+      throw Error('Missing edition');
+    });
     // Smooth wall-clock anchor over HTMLAudioElement.currentTime so fast MP3
     // passages can glide on the Web Animations compositor without stepping.
     let anchorOriginMs: number | null = null;
@@ -49,7 +56,8 @@ function fetchRecording(id: number, signal?: AbortSignal): Promise<Recording> {
       }
       const raw = audio.currentTime || 0;
       const rate = audio.playbackRate || 1;
-      const active = !audio.paused && !audio.ended && !state.waiting && audio.readyState >= 2 && rate === 1;
+      const active =
+        !audio.paused && !audio.ended && !state.waiting && audio.readyState >= 2 && rate === 1;
       if (!active) {
         anchorOriginMs = null;
         lastRawTime = raw;
@@ -90,7 +98,10 @@ function fetchRecording(id: number, signal?: AbortSignal): Promise<Recording> {
       };
     };
     return {
-      midi: new Midi(await midi.arrayBuffer()), notes, loadPages, duration: seconds(id),
+      midi: new Midi(await midi.arrayBuffer()),
+      notes,
+      loadPages,
+      duration: seconds(id),
       time: () => sampleAudio().now,
       originMs: () => sampleAudio().origin,
       seek: useRecords.getState().seek,
@@ -143,11 +154,13 @@ export default function RecordSheet({
     setRecording(undefined);
     setBars([]);
     onBars?.(0);
-    loadRecording(id, controller.signal).then((data) => {
-      if (!controller.signal.aborted) setRecording(data);
-    }).catch(() => {
-      if (!controller.signal.aborted) fail(true);
-    });
+    loadRecording(id, controller.signal)
+      .then((data) => {
+        if (!controller.signal.aborted) setRecording(data);
+      })
+      .catch(() => {
+        if (!controller.signal.aborted) fail(true);
+      });
     return () => controller.abort();
   }, [id, attempt, onBars]);
 
@@ -173,10 +186,13 @@ export default function RecordSheet({
     if (!bars.length && fallbackBars.length) onBars?.(fallbackBars.length);
   }, [bars.length, fallbackBars.length, onBars]);
 
-  const receive = useCallback((timeline: { start: number; end: number }[]) => {
-    setBars(timeline);
-    onBars?.(timeline.length);
-  }, [onBars]);
+  const receive = useCallback(
+    (timeline: { start: number; end: number }[]) => {
+      setBars(timeline);
+      onBars?.(timeline.length);
+    },
+    [onBars],
+  );
 
   const getRecordTime = useCallback(() => recording?.time() ?? 0, [recording]);
   const seekRecord = useCallback((time: number) => recording?.seek(time), [recording]);
@@ -223,7 +239,9 @@ export default function RecordSheet({
             <AlertCircle aria-hidden />
             <AlertDescription>{t('随奏谱加载失败。')}</AlertDescription>
             <AlertActions>
-              <Button variant="outline" size="sm" onClick={() => retry((n) => n + 1)}>{t('重试')}</Button>
+              <Button variant="outline" size="sm" onClick={() => retry((n) => n + 1)}>
+                {t('重试')}
+              </Button>
             </AlertActions>
           </Alert>
         ) : (

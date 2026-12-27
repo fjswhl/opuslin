@@ -44,7 +44,10 @@ async function fetchModelBytesCached(url: string): Promise<Uint8Array<ArrayBuffe
       }
       const bytes = await downloadBytes(url);
       try {
-        await cache.put(url, new Response(bytes, { headers: { 'Content-Type': 'application/octet-stream' } }));
+        await cache.put(
+          url,
+          new Response(bytes, { headers: { 'Content-Type': 'application/octet-stream' } }),
+        );
       } catch {
         /* Storage quota full — still use in-memory bytes cleanly. */
       }

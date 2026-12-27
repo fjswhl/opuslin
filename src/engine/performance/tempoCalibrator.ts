@@ -15,13 +15,15 @@ import { OPUSLIN_V4_BAR_FEATURE_DIM, OPUSLIN_V4_FEATURE_DIM } from './rubatoScor
 import { TEMPO_CALIBRATOR_B64, TEMPO_CALIBRATOR_MANIFEST } from './tempoCalibratorWeights';
 import type { ModelScore } from './types';
 
-const NOTE_MEAN_COLS: readonly number[] = Array.from({ length: 80 }, (_, i) => i).filter((i) => i !== 28);
+const NOTE_MEAN_COLS: readonly number[] = Array.from({ length: 80 }, (_, i) => i).filter(
+  (i) => i !== 28,
+);
 const NOTE_STD_COLS: readonly number[] = [0, 16, 17, 18, 25, 29, 30, 34, 45, 48, 77, 78];
 const BAR_MEAN_COLS: readonly number[] = [
-  4, 5, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17,
-  21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35,
+  4, 5, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33,
+  34, 35,
 ];
-const DUR_BIN_EDGES: readonly number[] = [0.18, 0.32, 0.60, 0.88, 1.30, 2.30, 3.60];
+const DUR_BIN_EDGES: readonly number[] = [0.18, 0.32, 0.6, 0.88, 1.3, 2.3, 3.6];
 export const TEMPO_FEAT_DIM = 128;
 
 interface W8Linear {
@@ -295,7 +297,7 @@ export function calibrateConcertTempo(
   const z = Math.abs(diff) / Math.max(0.14, sigmaOct);
 
   // Guard 3: Never contradict explicit slow/fast written tempo directions
-  if (meanTempoAbs <= -0.30 && diff > 0) return noOp(predBpm, sigmaOct, z);
+  if (meanTempoAbs <= -0.3 && diff > 0) return noOp(predBpm, sigmaOct, z);
   if (meanTempoAbs >= 0.45 && diff < 0) return noOp(predBpm, sigmaOct, z);
 
   // Guard 4: Sparse contemplative pieces (e.g. Satie Gymnopedies, slow chorales with almost no

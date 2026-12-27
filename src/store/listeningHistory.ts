@@ -18,27 +18,40 @@ export function recordRoute(pathname: string, search = '') {
   const index = albums.findIndex((_, i) => recordPath(i) === normalized);
   const query = search || inlineQuery || '';
   const at = new URLSearchParams(query).get('t') ?? '';
-  const time = index >= 0 && /^\d{1,5}$/.test(at) && Number(at) < seconds(index) ? Number(at) : undefined;
+  const time =
+    index >= 0 && /^\d{1,5}$/.test(at) && Number(at) < seconds(index) ? Number(at) : undefined;
   return { index, time };
 }
 
 const key = 'opuslin.listening.v1';
-export interface Bookmark { index: number; time: number }
+export interface Bookmark {
+  index: number;
+  time: number;
+}
 export function readRecent(): Bookmark[] {
   try {
     const data = JSON.parse(localStorage.getItem(key) ?? '[]');
     if (!Array.isArray(data)) return [];
-    return data.slice(0, albums.length).flatMap(item => {
-      const index = albums.findIndex(a => a.score === item?.score);
+    return data.slice(0, albums.length).flatMap((item) => {
+      const index = albums.findIndex((a) => a.score === item?.score);
       return index >= 0 && Number.isFinite(item.time) && item.time > 0 && item.time < seconds(index)
-        ? [{ index, time: item.time }] : [];
+        ? [{ index, time: item.time }]
+        : [];
     });
-  } catch { return []; }
+  } catch {
+    return [];
+  }
 }
 
 export function saveRecent(list: Bookmark[]) {
   try {
     if (!list.length) localStorage.removeItem(key);
-    else localStorage.setItem(key, JSON.stringify(list.map(({index, time}) => ({score: albums[index].score, time}))));
-  } catch { /* The player still works without persistent storage. */ }
+    else
+      localStorage.setItem(
+        key,
+        JSON.stringify(list.map(({ index, time }) => ({ score: albums[index].score, time }))),
+      );
+  } catch {
+    /* The player still works without persistent storage. */
+  }
 }

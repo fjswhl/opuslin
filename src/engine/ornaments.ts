@@ -3,12 +3,7 @@ import type { Note } from '@tonejs/midi/dist/Note';
 import type { SimpleNote } from './arpeggio';
 
 export type OrnamentJointContext =
-  | readonly [
-      phraseTension: number,
-      posInPhrase: number,
-      isCadence: number,
-      logTempoLocal: number,
-    ]
+  | readonly [phraseTension: number, posInPhrase: number, isCadence: number, logTempoLocal: number]
   | readonly [
       phraseTension: number,
       posInPhrase: number,
@@ -46,7 +41,16 @@ export function hasNeuralOrnamentRealizer() {
   return activeNeuralRealizer !== null;
 }
 
-const kinds = ['trill', 'prall', 'mordent', 'prallmordent', 'turn', 'reverseturn', 'upprall', 'downprall'] as const;
+const kinds = [
+  'trill',
+  'prall',
+  'mordent',
+  'prallmordent',
+  'turn',
+  'reverseturn',
+  'upprall',
+  'downprall',
+] as const;
 type Kind = (typeof kinds)[number] | 'tremolo';
 export interface Ornament {
   kind: Kind;
@@ -87,9 +91,20 @@ export interface ScoreOrnament extends Ornament {
 function ornamentPeriod(composer: string): ScoreOrnament['period'] {
   const name = composer.normalize('NFD').replace(/[\u0300-\u036f]/g, '');
   if (/carl philipp|c\.?\s*p\.?\s*e\.?\s*bach|johann christian/i.test(name)) return 'classical';
-  if (/\b(bach|handel|haendel|scarlatti|rameau|couperin|telemann|vivaldi|bwv)\b|巴赫|亨德尔|斯卡拉蒂/i.test(name)) return 'baroque';
-  if (/\b(mozart|haydn|beethoven|clementi|kuhlau)\b|莫扎特|海顿|贝多芬/i.test(name)) return 'classical';
-  if (/\b(chopin|schumann|schubert|liszt|brahms|mendelssohn|rachmaninoff|tchaikovsky|grieg|burgmuller)\b|肖邦|舒曼|舒伯特|李斯特|勃拉姆斯/i.test(name)) return 'romantic';
+  if (
+    /\b(bach|handel|haendel|scarlatti|rameau|couperin|telemann|vivaldi|bwv)\b|巴赫|亨德尔|斯卡拉蒂/i.test(
+      name,
+    )
+  )
+    return 'baroque';
+  if (/\b(mozart|haydn|beethoven|clementi|kuhlau)\b|莫扎特|海顿|贝多芬/i.test(name))
+    return 'classical';
+  if (
+    /\b(chopin|schumann|schubert|liszt|brahms|mendelssohn|rachmaninoff|tchaikovsky|grieg|burgmuller)\b|肖邦|舒曼|舒伯特|李斯特|勃拉姆斯/i.test(
+      name,
+    )
+  )
+    return 'romantic';
 }
 
 interface Neighbours {
@@ -102,7 +117,7 @@ export function collectOrnaments(
   marks: Map<Note, Ornament>,
   composer: string,
   voiceOf: (note: Note) => string = () => '',
-  links?: Map<Note, Neighbours>
+  links?: Map<Note, Neighbours>,
 ): ScoreOrnament[] {
   if (!marks.size) return [];
   const period = ornamentPeriod(composer);
@@ -147,9 +162,12 @@ const clamp = (value: number, lo: number, hi: number) => Math.min(hi, Math.max(l
 
 function pitchesFor(mark: ScoreOrnament, span: number, interval: number, previous?: SimpleNote) {
   const { pitch: p, upper, lower, kind } = mark;
-  const upperStart = mark.baroque || mark.period === 'baroque' ||
+  const upperStart =
+    mark.baroque ||
+    mark.period === 'baroque' ||
     (mark.period === 'classical' && mark.writtenDuration >= mark.quarterSeconds);
-  const start = mark.start ?? (kind === 'trill' && upperStart && previous?.p !== upper ? 'upper' : 'main');
+  const start =
+    mark.start ?? (kind === 'trill' && upperStart && previous?.p !== upper ? 'upper' : 'main');
   const first = start === 'upper' ? upper : start === 'below' ? lower : p;
   let pitches: number[];
   if (kind === 'turn' || kind === 'reverseturn') {
@@ -158,7 +176,7 @@ function pitchesFor(mark: ScoreOrnament, span: number, interval: number, previou
     // Written counts include the initial attack. Keep the turn's resolving pair.
     const count = clamp(Math.round(mark.beats ?? (mark.start === 'main' ? 5 : 4)), 2, 2048);
     pitches = Array.from({ length: count - 2 }, (_, i) =>
-      (i % 2 === 0) === (mark.start !== 'main') ? opening : p
+      (i % 2 === 0) === (mark.start !== 'main') ? opening : p,
     );
     pitches.push(resolution, p);
     if (mark.start) pitches[0] = first;
@@ -191,7 +209,7 @@ function performMark(
   character: number,
   flourish: number,
   styleId = 0,
-  jointCtx?: OrnamentJointContext
+  jointCtx?: OrnamentJointContext,
 ): SimpleNote[] {
   if (activeNeuralRealizer && mark.kind !== 'tremolo' && !mark.chordTremolo) {
     const realized = activeNeuralRealizer(n, mark, previous, next, styleId, flourish, jointCtx);
@@ -204,7 +222,10 @@ function performMark(
   // A long trill carries the phrase into its written resolution, even when a
   // model predicts a short key release for the single unornamented host.
   const measured = mark.second !== undefined || mark.last !== undefined;
-  const carry = measured || mark.tailTurn || mark.kind === 'tremolo' ||
+  const carry =
+    measured ||
+    mark.tailTurn ||
+    mark.kind === 'tremolo' ||
     (mark.kind === 'trill' && mark.writtenDuration >= mark.quarterSeconds);
   // Allow a clipped key a short flourish if there is room before the next onset.
   const span = carry && next ? writtenSpan : Math.min(Math.max(0.045, n.d), writtenSpan);
@@ -214,32 +235,70 @@ function performMark(
     if (d < 0.002) return [n];
     return Array.from({ length: mark.beats }, (_, i) => ({
       p: (i % 2 === 0) === (mark.start === 'upper') ? mark.upper : mark.lower,
-      s: n.s + i * d, d, v: n.v, scoreTime: n.scoreTime ?? n.s,
+      s: n.s + i * d,
+      d,
+      v: n.v,
+      scoreTime: n.scoreTime ?? n.s,
     }));
   }
   if (mark.tailTurn) {
     const { offset, upper, lower } = mark.tailTurn;
     const split = span * offset;
     const tail = { ...n, s: n.s + split, d: span - split, scoreTime: n.scoreTime ?? n.s };
-    const headMark = { ...mark, tailTurn: undefined, writtenDuration: mark.writtenDuration * offset };
+    const headMark = {
+      ...mark,
+      tailTurn: undefined,
+      writtenDuration: mark.writtenDuration * offset,
+    };
     return [
-      ...performMark({ ...n, d: split }, { ...headMark, writtenGap: headMark.writtenDuration },
-        previous, tail, character, flourish),
-      ...performMark(tail, { ...headMark, kind: 'turn', upper, lower,
-        writtenDuration: mark.writtenDuration * (1 - offset), writtenGap: mark.writtenGap - headMark.writtenDuration },
-        n, next, character, flourish),
+      ...performMark(
+        { ...n, d: split },
+        { ...headMark, writtenGap: headMark.writtenDuration },
+        previous,
+        tail,
+        character,
+        flourish,
+      ),
+      ...performMark(
+        tail,
+        {
+          ...headMark,
+          kind: 'turn',
+          upper,
+          lower,
+          writtenDuration: mark.writtenDuration * (1 - offset),
+          writtenGap: mark.writtenGap - headMark.writtenDuration,
+        },
+        n,
+        next,
+        character,
+        flourish,
+      ),
     ];
   }
   const beat = mark.quarterSeconds * stretch;
   const detail = measured || mark.beats !== undefined ? 0 : flourish;
-  const interval = clamp((0.054 + 0.039 * beat + 0.012 * character) * (1 - detail * 0.3), 0.043, 0.095);
+  const interval = clamp(
+    (0.054 + 0.039 * beat + 0.012 * character) * (1 - detail * 0.3),
+    0.043,
+    0.095,
+  );
   const pitches = pitchesFor(mark, span, interval, previous);
-  if (mark.kind === 'trill' && !mark.beats && !mark.departure && !mark.ending && pitches.length >= 3) {
+  if (
+    mark.kind === 'trill' &&
+    !mark.beats &&
+    !mark.departure &&
+    !mark.ending &&
+    pitches.length >= 3
+  ) {
     const wantEndMain = !(next && next.p === mark.pitch);
     const endsOnMain = pitches[pitches.length - 1] === mark.pitch;
     if (endsOnMain !== wantEndMain) pitches.push(wantEndMain ? mark.pitch : mark.upper);
   }
-  if (pitches.some((p) => !Number.isInteger(p) || p < 0 || p > 127) || span / pitches.length < 0.002)
+  if (
+    pitches.some((p) => !Number.isInteger(p) || p < 0 || p > 127) ||
+    span / pitches.length < 0.002
+  )
     return [n];
 
   const last = pitches.length - 1;
@@ -251,45 +310,77 @@ function performMark(
     : Math.min(prepared ? 0.78 : 0.54, ((last * interval) / span) * (prepared ? 1.12 : 0.78));
   // When only the second attack is written, fit the unwritten attacks after it.
   const inferredLanding =
-    mark.second === undefined ? defaultLanding : mark.second + (1 - mark.second) * (last - 1) / last;
+    mark.second === undefined
+      ? defaultLanding
+      : mark.second + ((1 - mark.second) * (last - 1)) / last;
   const landing = clamp(mark.last ?? inferredLanding, 0.002, 0.999);
   const risingIntoMark = previous && previous.p < n.p;
   const leadWeight = prepared ? 1.45 + 0.35 * character + (risingIntoMark ? 0.35 : 0) : 1.12;
-  const accelerate = mark.accelerate ?? (full && last > 4 && last <= 12 && mark.period !== 'classical' && mark.period !== 'baroque');
+  const accelerate =
+    mark.accelerate ??
+    (full && last > 4 && last <= 12 && mark.period !== 'classical' && mark.period !== 'baroque');
   const firstWeight = accelerate ? Math.max(1.3, leadWeight) : leadWeight;
   const second =
     last === 1
       ? landing
-      : clamp(mark.second ?? (landing * firstWeight) / (firstWeight + last - 1), 0.001, landing - 0.001);
+      : clamp(
+          mark.second ?? (landing * firstWeight) / (firstWeight + last - 1),
+          0.001,
+          landing - 0.001,
+        );
   const onsets = [0, second];
   if (last > 1) {
     const weights = Array.from({ length: last - 1 }, (_, i) =>
-      accelerate ? 1.2 - (0.35 * i) / Math.max(1, last - 2) : 1
+      accelerate ? 1.2 - (0.35 * i) / Math.max(1, last - 2) : 1,
     );
     const total = weights.reduce((a, b) => a + b, 0);
-    for (const weight of weights) onsets.push(onsets.at(-1)! + ((landing - second) * weight) / total);
+    for (const weight of weights)
+      onsets.push(onsets.at(-1)! + ((landing - second) * weight) / total);
   }
   const direction = clamp(((next?.v ?? n.v) - n.v) / 24, -1, 1);
   const melodicLift = next && next.p > n.p ? 0.035 : 0;
   return pitches.map((p, i) => {
     const fraction = onsets[i];
     const offset = fraction * span;
-    const emphasis = i === 0 ? (prepared ? 1.0 : 0.98) : i === last ? (full ? 0.9 : 0.96) : 0.85 + 0.04 * (p === n.p ? 1 : 0);
+    const emphasis =
+      i === 0
+        ? prepared
+          ? 1.0
+          : 0.98
+        : i === last
+          ? full
+            ? 0.9
+            : 0.96
+          : 0.85 + 0.04 * (p === n.p ? 1 : 0);
     return {
       p,
       s: n.s + offset,
       scoreTime: n.scoreTime ?? n.s,
       d: i === last ? span - offset : (onsets[i + 1] - fraction) * span,
-      v: clamp(Math.round(n.v * (emphasis + (0.07 * direction + melodicLift) * fraction +
-        (p !== mark.pitch ? 0.12 * detail : 0))), 1, 127),
+      v: clamp(
+        Math.round(
+          n.v *
+            (emphasis +
+              (0.07 * direction + melodicLift) * fraction +
+              (p !== mark.pitch ? 0.12 * detail : 0)),
+        ),
+        1,
+        127,
+      ),
     };
   });
 }
 
 // Principal notes may already have been reordered by arpeggio restoration.
-export function playOrnaments(notes: SimpleNote[], plan: ScoreOrnament[], seed = 0, flourish = 0,
-  inspect?: (mark: ScoreOrnament, attacks: SimpleNote[]) => void, styleId = 0,
-  ornamentContext?: Record<number, OrnamentJointContext>): SimpleNote[] {
+export function playOrnaments(
+  notes: SimpleNote[],
+  plan: ScoreOrnament[],
+  seed = 0,
+  flourish = 0,
+  inspect?: (mark: ScoreOrnament, attacks: SimpleNote[]) => void,
+  styleId = 0,
+  ornamentContext?: Record<number, OrnamentJointContext>,
+): SimpleNote[] {
   if (!plan.length) return notes;
   const expanded = ornamentAttacks(notes, plan, seed, flourish, inspect, styleId, ornamentContext);
   return notes.flatMap((n) => expanded.get(n) ?? [n]).sort((a, b) => a.s - b.s || a.p - b.p);
@@ -297,9 +388,15 @@ export function playOrnaments(notes: SimpleNote[], plan: ScoreOrnament[], seed =
 
 // Keep the per-note mapping when the caller must retain individual MIDI
 // tracks, programs, channels and their pedal events.
-export function ornamentAttacks(notes: SimpleNote[], plan: ScoreOrnament[], seed = 0, flourish = 0,
-  inspect?: (mark: ScoreOrnament, attacks: SimpleNote[]) => void, styleId = 0,
-  ornamentContext?: Record<number, OrnamentJointContext>) {
+export function ornamentAttacks(
+  notes: SimpleNote[],
+  plan: ScoreOrnament[],
+  seed = 0,
+  flourish = 0,
+  inspect?: (mark: ScoreOrnament, attacks: SimpleNote[]) => void,
+  styleId = 0,
+  ornamentContext?: Record<number, OrnamentJointContext>,
+) {
   const byIndex = new Map(notes.map((n, i) => [n.scoreIndex ?? i, n]));
   const expanded = new Map<SimpleNote, SimpleNote[]>();
   // Use one clock per pair. Independent model offsets must not split a
@@ -316,8 +413,18 @@ export function ornamentAttacks(notes: SimpleNote[], plan: ScoreOrnament[], seed
       pairs.get(pair)![side].push({ mark, note: n });
       continue;
     }
-    const attacks = n ? performMark(n, mark, byIndex.get(mark.previous ?? -1),
-      byIndex.get(mark.next ?? -1), character, flourish, styleId, ornamentContext?.[mark.index]) : [];
+    const attacks = n
+      ? performMark(
+          n,
+          mark,
+          byIndex.get(mark.previous ?? -1),
+          byIndex.get(mark.next ?? -1),
+          character,
+          flourish,
+          styleId,
+          ornamentContext?.[mark.index],
+        )
+      : [];
     inspect?.(mark, attacks);
     if (n) expanded.set(n, attacks);
   }
@@ -325,13 +432,13 @@ export function ornamentAttacks(notes: SimpleNote[], plan: ScoreOrnament[], seed
     const [a, b] = chords;
     if (!a.length || !b.length) continue;
     const count = a[0].mark.beats!;
-    const [start, middle] = chords.map(head => Math.min(...head.map(h => h.note.s)));
+    const [start, middle] = chords.map((head) => Math.min(...head.map((h) => h.note.s)));
     const last = b[0].mark;
     const next = byIndex.get(last.next ?? -1);
     const gap = next ? next.s - middle : last.writtenDuration;
     const stretch = next && last.writtenGap > 0 ? clamp(gap / last.writtenGap, 0.4, 2.5) : 1;
     const spans = [middle - start, Math.min(gap, last.writtenDuration * stretch)];
-    if (spans.some(s => s / count < 0.002)) continue;
+    if (spans.some((s) => s / count < 0.002)) continue;
     for (const [side, chord] of chords.entries()) {
       for (const { mark, note } of chord) {
         const attacks: SimpleNote[] = [];
@@ -339,8 +446,13 @@ export function ornamentAttacks(notes: SimpleNote[], plan: ScoreOrnament[], seed
           const half = i < count ? 0 : 1;
           const anchor = chords[half][0].note;
           const d = spans[half] / count;
-          attacks.push({ p: note.p, v: note.v, s: (half ? middle : start) + i % count * d, d,
-            scoreTime: anchor.scoreTime ?? anchor.s });
+          attacks.push({
+            p: note.p,
+            v: note.v,
+            s: (half ? middle : start) + (i % count) * d,
+            d,
+            scoreTime: anchor.scoreTime ?? anchor.s,
+          });
         }
         inspect?.(mark, attacks);
         expanded.set(note, attacks);
@@ -372,17 +484,24 @@ export function readLilyOrnaments(midi: Midi, sidecar: string, composer: string)
   // has no MIDI attack. Remember only confirmed continuations in this span.
   const trillHeads = new Map<string, Note | null>();
   for (const line of sidecar.trim().split('\n')) {
-    const [moment, pitch, name, upper, lower, prevTime, prevPitch, nextTime, nextPitch, source] = line.split('\t');
+    const [moment, pitch, name, upper, lower, prevTime, prevPitch, nextTime, nextPitch, source] =
+      line.split('\t');
     const kind = name === 'mordentturn' ? 'mordent' : kinds.find((k) => k === name);
     if (!kind) continue;
     const n = lookup(moment, pitch);
     if (n === null) continue; // More than one matching attack, including rounding offsets.
     const attack = lookup(prevTime, prevPitch);
-    const previous = !n && attack === undefined && kind === 'trill'
-      ? trillHeads.get(prevTime + '/' + prevPitch) ?? undefined
-      : attack ?? undefined;
+    const previous =
+      !n && attack === undefined && kind === 'trill'
+        ? (trillHeads.get(prevTime + '/' + prevPitch) ?? undefined)
+        : (attack ?? undefined);
     const next = lookup(nextTime, nextPitch) ?? undefined;
-    const mark: Ornament = { kind, upper: Number(upper), lower: Number(lower), printed: source === 'glyph' };
+    const mark: Ornament = {
+      kind,
+      upper: Number(upper),
+      lower: Number(lower),
+      printed: source === 'glyph',
+    };
     if (n) {
       if (name === 'mordentturn') {
         // Two separated glyphs on one head give an order but no exact division.
@@ -404,7 +523,11 @@ export function readLilyOrnaments(midi: Midi, sidecar: string, composer: string)
       held.continuations = (held.continuations ?? 0) + 1;
       links.set(previous, { previous: links.get(previous)?.previous, next });
     } else if (kind === 'turn' && held?.kind === 'prallmordent' && !held.tailTurn) {
-      held.tailTurn = { offset: offset / previous.durationTicks, upper: mark.upper, lower: mark.lower };
+      held.tailTurn = {
+        offset: offset / previous.durationTicks,
+        upper: mark.upper,
+        lower: mark.lower,
+      };
       held.continuations = 1;
       links.set(previous, { previous: links.get(previous)?.previous, next });
     } else if (!held && (kind === 'turn' || kind === 'reverseturn')) {
@@ -438,11 +561,15 @@ const accidentals: Record<string, number> = {
 // Keep other stacks and explicit playback instructions available for review.
 export function isTrilledTurn(group: Element, composer: string) {
   const signs = group.children;
-  return signs.length === 2 &&
-    signs[0].tagName === 'inverted-mordent' && signs[1].tagName === 'turn' &&
-    !signs[0].attributes.length && !signs[1].attributes.length &&
+  return (
+    signs.length === 2 &&
+    signs[0].tagName === 'inverted-mordent' &&
+    signs[1].tagName === 'turn' &&
+    !signs[0].attributes.length &&
+    !signs[1].attributes.length &&
     /^(?:c\.?\s*p\.?\s*e\.?\s*bach|carl philipp emanuel bach)$/i.test(composer) &&
-    group.closest('note')?.querySelectorAll('notations > ornaments').length === 1;
+    group.closest('note')?.querySelectorAll('notations > ornaments').length === 1
+  );
 }
 
 export function readXmlOrnament(
@@ -453,7 +580,7 @@ export function readXmlOrnament(
   fifths: number,
   continuedTrill: boolean,
   measureAccidental: (step: string, octave: number) => number | undefined,
-  composer = ''
+  composer = '',
 ): Ornament | undefined {
   const ornamentGroups = Array.from(note.querySelectorAll('notations > ornaments'));
   const ornaments = ornamentGroups[0] ?? null;

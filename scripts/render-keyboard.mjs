@@ -41,16 +41,31 @@ const sharedGain = globalPeak > 0 ? 0.85 / globalPeak : 1;
 const banks = { 'piano-attacks': [], 'piano-keys': [] };
 
 for (const { min, max, root, seconds, channels } of rendered) {
-  for (const [name, duration] of [['piano-attacks', 0.85], ['piano-keys', seconds]]) {
+  for (const [name, duration] of [
+    ['piano-attacks', 0.85],
+    ['piano-keys', seconds],
+  ]) {
     const clip = channels.map((samples) => samples.subarray(0, Math.ceil(duration * rate)));
     const input = new Uint8Array(audioToWav(clip, rate, { normalizeAudio: false }));
     const fade = Math.min(0.65, duration / 3);
     const mp3 = execFileSync(
       'ffmpeg',
       [
-        '-v', 'error', '-i', 'pipe:0',
-        '-af', `volume=${sharedGain.toFixed(4)},afade=t=out:st=${(duration - fade).toFixed(3)}:d=${fade.toFixed(3)}`,
-        '-ar', '32000', '-codec:a', 'libmp3lame', '-b:a', '64k', '-f', 'mp3', 'pipe:1',
+        '-v',
+        'error',
+        '-i',
+        'pipe:0',
+        '-af',
+        `volume=${sharedGain.toFixed(4)},afade=t=out:st=${(duration - fade).toFixed(3)}:d=${fade.toFixed(3)}`,
+        '-ar',
+        '32000',
+        '-codec:a',
+        'libmp3lame',
+        '-b:a',
+        '64k',
+        '-f',
+        'mp3',
+        'pipe:1',
       ],
       { input },
     );
@@ -63,5 +78,11 @@ for (const { min, max, root, seconds, channels } of rendered) {
 for (const [name, entries] of Object.entries(banks)) {
   const bytes = Buffer.concat(entries);
   await writeFile('src/assets/' + name + '.bin', bytes);
-  console.log(name, ZONES.length, 'stereo zones,', bytes.length, 'bytes (gain=' + sharedGain.toFixed(2) + 'x)');
+  console.log(
+    name,
+    ZONES.length,
+    'stereo zones,',
+    bytes.length,
+    'bytes (gain=' + sharedGain.toFixed(2) + 'x)',
+  );
 }

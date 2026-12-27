@@ -2,7 +2,17 @@ import { useState, useEffect } from 'react';
 import { ArrowUpRight, BookOpen, Heart, LoaderCircle, Pause, Play, Shuffle, X } from 'lucide-react';
 import { getLocale, isChineseLocale, showsLocalizedComposer, t } from '../../i18n';
 import { localizeCatalogText } from '../../../catalog/composerLocales';
-import { albums, clearRecent, clock, daily, matchingAlbums, openRecording, seconds, toggleRecord, useRecords } from '../../store/recordPlayer';
+import {
+  albums,
+  clearRecent,
+  clock,
+  daily,
+  matchingAlbums,
+  openRecording,
+  seconds,
+  toggleRecord,
+  useRecords,
+} from '../../store/recordPlayer';
 import { recordHref } from '../../store/listeningHistory';
 import type { AlbumPlayback } from '../../store/useScoreStore';
 import { useRandomLibraryStarter } from '../repertoire/usePlaylistDiscovery';
@@ -15,7 +25,9 @@ export function FavoriteButton({ score }: { score: SavedScore }) {
   const locale = getLocale();
   const label = t(
     liked ? '取消收藏《{0}》' : '收藏《{0}》',
-    !isChineseLocale(locale) && score.nameEn ? score.nameEn : localizeCatalogText(score.name, locale),
+    !isChineseLocale(locale) && score.nameEn
+      ? score.nameEn
+      : localizeCatalogText(score.name, locale),
   );
   return (
     <Button
@@ -45,9 +57,10 @@ export function Caption({ index }: { index: number }) {
 function lastPiece() {
   try {
     const recent = JSON.parse(localStorage.getItem('pianora.lastPiece') || 'null');
-    const time = typeof recent?.id === 'string'
-      ? Number(localStorage.getItem('pianora.position.' + recent.id))
-      : 0;
+    const time =
+      typeof recent?.id === 'string'
+        ? Number(localStorage.getItem('pianora.position.' + recent.id))
+        : 0;
     if (typeof recent?.id === 'string' && typeof recent.title === 'string' && time > 1)
       return { id: recent.id, title: recent.title, time };
   } catch {}
@@ -69,8 +82,9 @@ export function Discover({
   const a = albums[index];
   const locale = getLocale();
   const playing = useRecords((s) => s.playing && s.index === index);
-  const recent = useRecords(s => s.playing ? undefined : s.recent[0]);
-  const showResume = resume && (!recent || resume.id !== albums[recent.index].score) ? resume : undefined;
+  const recent = useRecords((s) => (s.playing ? undefined : s.recent[0]));
+  const showResume =
+    resume && (!recent || resume.id !== albums[recent.index].score) ? resume : undefined;
   const dockCount = 1 + Number(Boolean(recent)) + Number(Boolean(showResume));
   function clearLastPiece() {
     try {
@@ -79,8 +93,10 @@ export function Discover({
     } catch {}
     setResume(undefined);
   }
-  function showFeatured() { openRecording(index); }
-  const order = matchingAlbums(search).filter(id => search || id !== index);
+  function showFeatured() {
+    openRecording(index);
+  }
+  const order = matchingAlbums(search).filter((id) => search || id !== index);
   return (
     <>
       {!search && (
@@ -94,7 +110,9 @@ export function Discover({
             </div>
             <h1>{t(a.title)}</h1>
             <p>
-              {showsLocalizedComposer(locale) ? t(a.composer) : a.artist} <span>/</span> <span className="daily-opus">{a.opus}</span> <span>/</span> <span className="daily-opus">{clock(seconds(index))}</span>
+              {showsLocalizedComposer(locale) ? t(a.composer) : a.artist} <span>/</span>{' '}
+              <span className="daily-opus">{a.opus}</span> <span>/</span>{' '}
+              <span className="daily-opus">{clock(seconds(index))}</span>
             </p>
             <p className="listening-note">{t(a.note)}</p>
             <div className="album-actions">
@@ -196,9 +214,7 @@ export function Discover({
                 <span className="resume-body">
                   <span className="resume-meta">
                     <span className="resume-tag">{t('继续听')}</span>
-                    <span className="resume-time">
-                      {t('已听至 {0}', clock(showResume.time))}
-                    </span>
+                    <span className="resume-time">{t('已听至 {0}', clock(showResume.time))}</span>
                   </span>
                   <strong>{showResume.title}</strong>
                 </span>
@@ -229,9 +245,7 @@ export function Discover({
                   {t('精选演奏')} <ArrowUpRight aria-hidden />
                 </a>
               </h2>
-              <p className="shelf-subtitle">
-                {t('六首完整演奏，随时切入实时乐谱与和声')}
-              </p>
+              <p className="shelf-subtitle">{t('六首完整演奏，随时切入实时乐谱与和声')}</p>
             </div>
             <Button asChild variant="ghost" size="sm">
               <a href="/picks">
@@ -266,17 +280,20 @@ function Albums({ ids }: { ids: number[] }) {
             >
               <span className="cover">
                 <Jacket id={index} />
-                <span className="record-length" aria-hidden>{clock(seconds(index))}</span>
-                <span className="cover-action" aria-hidden>{playing ? <Pause /> : <Play />}</span>
+                <span className="record-length" aria-hidden>
+                  {clock(seconds(index))}
+                </span>
+                <span className="cover-action" aria-hidden>
+                  {playing ? <Pause /> : <Play />}
+                </span>
               </span>
               <Caption index={index} />
               <span className="sr-only"> {playing ? t('暂停') : t('播放')}</span>
-              <span className="album-cue" id={cueId} aria-hidden>{t(album.note)}</span>
+              <span className="album-cue" id={cueId} aria-hidden>
+                {t(album.note)}
+              </span>
             </Button>
-            <a
-              className="album-follow-link"
-              href={recordHref(index)}
-            >
+            <a className="album-follow-link" href={recordHref(index)}>
               <BookOpen aria-hidden />
               <span>{t('跟谱听')}</span>
               <span className="sr-only"> {t(album.title)}</span>
@@ -287,7 +304,13 @@ function Albums({ ids }: { ids: number[] }) {
     </div>
   );
 }
-export function Collection({ children, cloud }: { children: React.ReactNode; cloud?: React.ReactNode }) {
+export function Collection({
+  children,
+  cloud,
+}: {
+  children: React.ReactNode;
+  cloud?: React.ReactNode;
+}) {
   const [online, setOnline] = useState(false);
   return (
     <section className="collection">

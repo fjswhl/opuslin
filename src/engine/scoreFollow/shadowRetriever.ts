@@ -207,11 +207,13 @@ export class ShadowPhraseRetriever {
     const events = this.score.events;
     const mode = st.mode;
     const silentMask = mode === 'rh' ? this.rhSilentMask : mode === 'lh' ? this.lhSilentMask : null;
-    const prevHand = mode === 'rh' ? this.prevRhImmediate : mode === 'lh' ? this.prevLhImmediate : null;
-    const handBarStart = mode === 'rh' ? this.rhBarStartMask : mode === 'lh' ? this.lhBarStartMask : null;
+    const prevHand =
+      mode === 'rh' ? this.prevRhImmediate : mode === 'lh' ? this.prevLhImmediate : null;
+    const handBarStart =
+      mode === 'rh' ? this.rhBarStartMask : mode === 'lh' ? this.lhBarStartMask : null;
 
-    const nullBase = isNeural ? 1.05 : 0.60;
-    const strongHitThresh = isNeural ? 1.50 : 0.88;
+    const nullBase = isNeural ? 1.05 : 0.6;
+    const strongHitThresh = isNeural ? 1.5 : 0.88;
     const s = st.score;
     const h = st.hits;
     const se = st.startEvent;
@@ -281,7 +283,7 @@ export class ShadowPhraseRetriever {
           }
         } else if (age <= 4.5) {
           // Stale hypothesis: if a genuinely new strike arrived elsewhere, decay it steadily
-          const decay = isNewCluster ? (isStrong ? 0.30 : 1.15) : 0;
+          const decay = isNewCluster ? (isStrong ? 0.3 : 1.15) : 0;
           const decayed = curS - decay;
           if (decayed > 0) {
             bestScore = decayed;
@@ -304,7 +306,7 @@ export class ShadowPhraseRetriever {
         if (skipPen < 0 && events[e].timelineIndex - events[p].timelineIndex > 2) return;
         const dtAudio = t - le[p];
         const dtScore = Math.max(0.03, events[e].scoreTime - events[p].scoreTime);
-        const minDt = dtScore < 0.09 ? 0.020 : 0.048;
+        const minDt = dtScore < 0.09 ? 0.02 : 0.048;
         const maxDt = Math.max(3.2, dtScore * 4.8);
         if (dtAudio < minDt || dtAudio > maxDt) return;
 
@@ -416,10 +418,7 @@ export class ShadowPhraseRetriever {
 
     // Tempo-invariant foreground distress gate: NEVER hijack a calmly-tracking foreground
     // (including slow rubato chords in Clair de Lune or freshly-locked in-page retries)!
-    const fgDistressed =
-      fgMismatchScore >= 0.30 ||
-      fgConfidence < 0.55 ||
-      fgMissAttackStreak >= 4;
+    const fgDistressed = fgMismatchScore >= 0.3 || fgConfidence < 0.55 || fgMissAttackStreak >= 4;
     if (!fgDistressed) return null;
 
     const events = this.score.events;
@@ -467,7 +466,7 @@ export class ShadowPhraseRetriever {
         const val = sc[e];
         if (val <= 5.0 || hi[e] < 4 || se[e] < 0) continue;
         // Must be actively matched on a recent strike (not a decaying ghost)
-        if (t - le[e] > 0.40) continue;
+        if (t - le[e] > 0.4) continue;
         // Never let an auto single-hand track steal a two-hand passage where `both` is matching!
         if (isAutoSingle && val < bestBothAnywhere + 2.4) continue;
         const weighted = val + modeBonus;
@@ -500,7 +499,7 @@ export class ShadowPhraseRetriever {
     const barsSpanned = Math.max(0, bestEv.timelineIndex - startEv.timelineIndex);
 
     // Tempo & duration plausibility check
-    if (phraseAudioDur < 0.70 || phraseScoreDur < 0.30) return null;
+    if (phraseAudioDur < 0.7 || phraseScoreDur < 0.3) return null;
     const impliedTempo = phraseScoreDur / Math.max(0.25, phraseAudioDur);
     if (impliedTempo < 0.22 || impliedTempo > 2.45) return null;
 
@@ -526,25 +525,40 @@ export class ShadowPhraseRetriever {
     const isPieceOpening = startEv.measureNumber <= 2;
     const isBack1To2Spreads = targetGroup < minVisGroup && targetGroup >= minVisGroup - 4;
     const isSectionStart =
-      startBarSpan !== undefined && startBarSpan.timelineIndex === startBarSpan.sectionStartBarIndex;
+      startBarSpan !== undefined &&
+      startBarSpan.timelineIndex === startBarSpan.sectionStartBarIndex;
     const isNearPracticeTarget = isPieceOpening || isBack1To2Spreads || isSectionStart;
 
     const minScore = isNeural
-      ? (isNearPracticeTarget ? 8.2 : 11.2)
-      : (isNearPracticeTarget ? 6.8 : 9.4);
+      ? isNearPracticeTarget
+        ? 8.2
+        : 11.2
+      : isNearPracticeTarget
+        ? 6.8
+        : 9.4;
     const minDur = isNearPracticeTarget ? 0.85 : 1.25;
     const isAutoSingleWinner = handMode === 'both' && bestState.mode !== 'both';
     const minHitsFast = (isNearPracticeTarget ? 5 : 6) + (isAutoSingleWinner ? 1 : 0);
     const minHitsSlow = (isNearPracticeTarget ? 4 : 5) + (isAutoSingleWinner ? 1 : 0);
     const hitsOk =
       bestHits >= minHitsFast ||
-      (bestHits >= minHitsSlow && barsSpanned >= 1 && phraseAudioDur >= (isNearPracticeTarget ? 1.10 : 1.55));
+      (bestHits >= minHitsSlow &&
+        barsSpanned >= 1 &&
+        phraseAudioDur >= (isNearPracticeTarget ? 1.1 : 1.55));
     const minVisGap = isNeural
-      ? (isNearPracticeTarget ? 3.2 : 4.5)
-      : (isNearPracticeTarget ? 2.4 : 3.4);
+      ? isNearPracticeTarget
+        ? 3.2
+        : 4.5
+      : isNearPracticeTarget
+        ? 2.4
+        : 3.4;
     const minTop2Margin = isNeural
-      ? (isNearPracticeTarget ? 3.0 : 4.2)
-      : (isNearPracticeTarget ? 2.2 : 3.2);
+      ? isNearPracticeTarget
+        ? 3.0
+        : 4.2
+      : isNearPracticeTarget
+        ? 2.2
+        : 3.2;
 
     if (!hitsOk || bestRawScore < minScore || phraseAudioDur < minDur) return null;
     if (bestRawScore - bestVisibleScore < minVisGap) return null;

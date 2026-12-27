@@ -1,7 +1,11 @@
 import source from '../../../catalog/works/composers.tsv?raw';
 import translations from '../../../catalog/works/composer-zh.tsv?raw';
 import { chineseComposerNames, publicComposer } from '../../../catalog/composers';
-import { allComposerSearchAliases, localizedComposerName, toTraditionalCatalogText } from '../../../catalog/composerLocales';
+import {
+  allComposerSearchAliases,
+  localizedComposerName,
+  toTraditionalCatalogText,
+} from '../../../catalog/composerLocales';
 import { composerName } from '../../engine/presets';
 import { getLocale, type Locale } from '../../i18n';
 
@@ -37,8 +41,9 @@ export function composerNames(id: string, locale: Locale = getLocale()) {
   const author = catalogueAuthor(id);
   const full = author ? author.split(', ').reverse().join(' ') : publicComposer(id);
   const zh = chineseComposerNames[id] ?? (author && chinese.get(author));
-  const localized = localizedComposerName(id, locale)
-    ?? (locale === 'zh-CN' ? zh : locale === 'zh-TW' && zh ? toTraditionalCatalogText(zh) : undefined);
+  const localized =
+    localizedComposerName(id, locale) ??
+    (locale === 'zh-CN' ? zh : locale === 'zh-TW' && zh ? toTraditionalCatalogText(zh) : undefined);
   const aliases = [...new Set([...allComposerSearchAliases(id), ...(zh ? [zh] : [])])];
   return { full, zh, localized, aliases, short: id.startsWith('@') ? full : composerName(id) };
 }

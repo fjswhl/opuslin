@@ -63,9 +63,8 @@ export class NeuralOrnamentEngineV6 {
 
   predict(ctx: Float32Array, styleId = 0, zStyle?: Float32Array): OrnamentPredictionV5 {
     const sid = clamp(Math.round(styleId), 0, Math.max(0, this.styleProtos.length - 1));
-    const z = zStyle && zStyle.length === STYLE_DIM
-      ? zStyle
-      : this.styleProtos[sid] ?? ZERO_STYLE;
+    const z =
+      zStyle && zStyle.length === STYLE_DIM ? zStyle : (this.styleProtos[sid] ?? ZERO_STYLE);
 
     const inp = new Float32Array(this.inDim + STYLE_DIM);
     inp.set(ctx.subarray(0, Math.min(this.inDim, ctx.length)), 0);
@@ -90,25 +89,26 @@ export function realizeOrnamentNeuralV6(
       const ctx = new Float32Array(engine.inDim);
       ctx.set(ctx24, 0);
       if (jointCtx) {
-        ctx[24] = clamp(jointCtx[0], -1.0, 1.0);   // phrase_tension
-        ctx[25] = clamp(jointCtx[1], 0.0, 1.0);    // pos_in_phrase
-        ctx[26] = clamp(jointCtx[2], 0.0, 1.0);    // is_phrase_cadence
+        ctx[24] = clamp(jointCtx[0], -1.0, 1.0); // phrase_tension
+        ctx[25] = clamp(jointCtx[1], 0.0, 1.0); // pos_in_phrase
+        ctx[26] = clamp(jointCtx[2], 0.0, 1.0); // is_phrase_cadence
         ctx[27] = clamp(jointCtx[3], -1.45, 1.45); // log_tempo_local
         if (engine.inDim >= 40) {
           if (jointCtx.length >= 16) {
-            for (let k = 0; k < 12; k++) ctx[28 + k] = Number.isFinite(jointCtx[4 + k]) ? jointCtx[4 + k] : 0;
+            for (let k = 0; k < 12; k++)
+              ctx[28 + k] = Number.isFinite(jointCtx[4 + k]) ? jointCtx[4 + k] : 0;
           } else {
             ctx[28] = 0.0;
             ctx[29] = ctx[27];
             ctx[30] = ctx[24];
             ctx[31] = 0.25;
             ctx[32] = 0.35;
-            ctx[33] = -0.20 * ctx[26];
+            ctx[33] = -0.2 * ctx[26];
             ctx[34] = Math.max(0.0, ctx[24]);
             ctx[35] = 0.0;
             ctx[36] = 0.75;
             ctx[37] = 0.45;
-            ctx[38] = 0.40;
+            ctx[38] = 0.4;
             ctx[39] = 0.15;
           }
         }
@@ -119,7 +119,7 @@ export function realizeOrnamentNeuralV6(
           ctx[32] = 0.35;
           ctx[36] = 0.75;
           ctx[37] = 0.45;
-          ctx[38] = 0.40;
+          ctx[38] = 0.4;
           ctx[39] = 0.15;
         }
       }

@@ -4,7 +4,9 @@ import { mkdir, readFile, writeFile, rename, rm } from 'node:fs/promises';
 import { basename, join } from 'node:path';
 import { gzipSync } from 'node:zlib';
 
-const releases = JSON.parse(await readFile(new URL('../src/engine/assetSources.json', import.meta.url)));
+const releases = JSON.parse(
+  await readFile(new URL('../src/engine/assetSources.json', import.meta.url)),
+);
 const out = 'public/packs';
 const staging = out + '-' + process.pid;
 const chunkSize = 2 * 1024 * 1024;
@@ -45,14 +47,21 @@ async function source(asset) {
   let size = 0;
   for (let attempt = 1; ; attempt++) {
     try {
-      const head = await fetch(url, { method: 'HEAD', redirect: 'error', headers, signal: AbortSignal.timeout(30000) });
+      const head = await fetch(url, {
+        method: 'HEAD',
+        redirect: 'error',
+        headers,
+        signal: AbortSignal.timeout(30000),
+      });
       size = Number(head.headers.get('content-length'));
       if (!head.ok || !Number.isSafeInteger(size) || size <= 0)
-        throw new Error('Cannot determine release size: ' + asset.path + ' (status=' + head.status + ')');
+        throw new Error(
+          'Cannot determine release size: ' + asset.path + ' (status=' + head.status + ')',
+        );
       break;
     } catch (error) {
       if (attempt === 3) throw error;
-      await new Promise(resolve => setTimeout(resolve, attempt * 1000));
+      await new Promise((resolve) => setTimeout(resolve, attempt * 1000));
     }
   }
   const bytes = Buffer.allocUnsafe(size);
@@ -63,9 +72,13 @@ async function source(asset) {
       try {
         const response = await fetch(url, {
           headers: { ...headers, Range: `bytes=${begin}-${end}` },
-          redirect: 'error', signal: AbortSignal.timeout(45000),
+          redirect: 'error',
+          signal: AbortSignal.timeout(45000),
         });
-        if (response.status !== 206 || response.headers.get('content-range') !== `bytes ${begin}-${end}/${size}`) {
+        if (
+          response.status !== 206 ||
+          response.headers.get('content-range') !== `bytes ${begin}-${end}/${size}`
+        ) {
           await response.body?.cancel();
           throw new Error('Invalid byte range: ' + asset.path);
         }
@@ -75,7 +88,7 @@ async function source(asset) {
         break;
       } catch (error) {
         if (attempt === 3) throw error;
-        await new Promise(resolve => setTimeout(resolve, attempt * 500));
+        await new Promise((resolve) => setTimeout(resolve, attempt * 500));
       }
     }
   }
@@ -88,7 +101,8 @@ try {
     const bytes = await source(asset);
     if (!bytes) continue;
     const revision = hash('md5', bytes);
-    if (asset.revision && asset.revision !== revision) throw new Error('Unexpected release ' + asset.path);
+    if (asset.revision && asset.revision !== revision)
+      throw new Error('Unexpected release ' + asset.path);
     const stride = asset.path.includes('transkun_')
       ? 2
       : asset.path.includes('m2st_') || asset.path.includes('score_follow_')

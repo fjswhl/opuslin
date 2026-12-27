@@ -70,7 +70,10 @@ describe('src/lib/seoShared primitives and JSON-LD builders', () => {
   });
 
   it('builds site JSON-LD graphs for both client and Worker parity', () => {
-    const clientGraph = buildSiteGraph('Client description') as { '@context': string; '@graph': Record<string, unknown>[] };
+    const clientGraph = buildSiteGraph('Client description') as {
+      '@context': string;
+      '@graph': Record<string, unknown>[];
+    };
     expect(clientGraph['@context']).toBe('https://schema.org');
     expect(clientGraph['@graph']).toHaveLength(2);
     expect(clientGraph['@graph'][0]).not.toHaveProperty('publisher');
@@ -81,7 +84,9 @@ describe('src/lib/seoShared primitives and JSON-LD builders', () => {
       includeWebApplication: true,
     }) as { '@context': string; '@graph': Record<string, unknown>[] };
     expect(workerGraph['@graph']).toHaveLength(3);
-    expect(workerGraph['@graph'][0].publisher).toEqual({ '@id': 'https://opuslin.uk/#organization' });
+    expect(workerGraph['@graph'][0].publisher).toEqual({
+      '@id': 'https://opuslin.uk/#organization',
+    });
     expect(workerGraph['@graph'][2]).toMatchObject({
       '@type': 'WebApplication',
       '@id': 'https://opuslin.uk/#app',
@@ -169,23 +174,41 @@ describe('src/lib/seoShared primitives and JSON-LD builders', () => {
       selectedPresetId: null,
     };
 
-    const genreMeta = buildBaseRouteSeo({ ...baseCtx, page: 'browse', pathname: '/browse/genre/nocturne' });
+    const genreMeta = buildBaseRouteSeo({
+      ...baseCtx,
+      page: 'browse',
+      pathname: '/browse/genre/nocturne',
+    });
     expect(genreMeta.canonicalPath).toBe('/browse/genre/nocturne');
     expect(genreMeta.robots).toBeUndefined();
-    expect((genreMeta.ldJson?.['@graph'] as Record<string, unknown>[] | undefined)?.[0]).toMatchObject({
+    expect(
+      (genreMeta.ldJson?.['@graph'] as Record<string, unknown>[] | undefined)?.[0],
+    ).toMatchObject({
       '@type': 'CollectionPage',
       url: 'https://opuslin.uk/browse/genre/nocturne',
     });
 
-    const unknownEraMeta = buildBaseRouteSeo({ ...baseCtx, page: 'browse', pathname: '/browse/period/unknown' });
+    const unknownEraMeta = buildBaseRouteSeo({
+      ...baseCtx,
+      page: 'browse',
+      pathname: '/browse/period/unknown',
+    });
     expect(unknownEraMeta.robots).toBe('noindex, follow');
-    expect((unknownEraMeta.ldJson?.['@graph'] as Record<string, unknown>[] | undefined)?.[0]).toMatchObject({
+    expect(
+      (unknownEraMeta.ldJson?.['@graph'] as Record<string, unknown>[] | undefined)?.[0],
+    ).toMatchObject({
       '@type': 'CollectionPage',
       url: 'https://opuslin.uk/browse/period/unknown',
     });
 
-    const transcribeMeta = buildBaseRouteSeo({ ...baseCtx, page: 'transcribe', pathname: '/transcribe' });
-    expect((transcribeMeta.ldJson?.['@graph'] as Record<string, unknown>[] | undefined)?.[0]).toMatchObject({
+    const transcribeMeta = buildBaseRouteSeo({
+      ...baseCtx,
+      page: 'transcribe',
+      pathname: '/transcribe',
+    });
+    expect(
+      (transcribeMeta.ldJson?.['@graph'] as Record<string, unknown>[] | undefined)?.[0],
+    ).toMatchObject({
       '@type': 'WebApplication',
       url: 'https://opuslin.uk/transcribe',
     });

@@ -127,7 +127,11 @@ describe('LiveInputWorkerBridge & session clients', () => {
     expect(audioInst.stop).toHaveBeenCalledTimes(1);
     expect(worker.postMessage).toHaveBeenCalledWith({ type: 'stop' });
     expect(worker.terminate).toHaveBeenCalledTimes(1);
-    expect(callOrder.slice(-3)).toEqual(['audio.stop', 'worker.postMessage:stop', 'worker.terminate']);
+    expect(callOrder.slice(-3)).toEqual([
+      'audio.stop',
+      'worker.postMessage:stop',
+      'worker.terminate',
+    ]);
   });
 
   it('forwards MIDI notes through LiveInputWorkerBridge and returns false for resumeAudio', async () => {
@@ -162,7 +166,12 @@ describe('LiveInputWorkerBridge & session clients', () => {
 
     expect(session.hasTwoHands).toBe(true);
     expect(mockWorkers[0].postMessage).toHaveBeenCalledWith(
-      expect.objectContaining({ type: 'init', useNeural: true, handMode: 'both', turnTiming: 'smart' }),
+      expect.objectContaining({
+        type: 'init',
+        useNeural: true,
+        handMode: 'both',
+        turnTiming: 'smart',
+      }),
     );
 
     await session.start();

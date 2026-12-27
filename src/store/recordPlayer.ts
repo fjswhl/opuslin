@@ -1,7 +1,15 @@
 import { normalizeSearch, searchTerms } from '../../catalog/searchText';
 import { create } from 'zustand';
 import { albums } from './featured';
-import { isPlayer, readRecent, recordHref, recordRoute, saveRecent, seconds, type Bookmark } from './listeningHistory';
+import {
+  isPlayer,
+  readRecent,
+  recordHref,
+  recordRoute,
+  saveRecent,
+  seconds,
+  type Bookmark,
+} from './listeningHistory';
 import { navigate, replaceUrl } from '../navigation';
 import { cancelStart, finishStart, measureStart } from './playbackMetrics';
 import { allComposerSearchAliases } from '../../catalog/composerLocales';
@@ -9,18 +17,31 @@ import type { ScorePreset } from '../engine/presets';
 
 export { albums };
 const files = import.meta.glob<string>('../assets/records/full/*.mp3', {
-  eager: true, query: '?url&no-inline', import: 'default',
+  eager: true,
+  query: '?url&no-inline',
+  import: 'default',
 });
 export { seconds };
 export function daily() {
   const day = new Date();
-  return Math.floor(Date.UTC(day.getFullYear(), day.getMonth(), day.getDate()) / 86400000) % albums.length;
+  return (
+    Math.floor(Date.UTC(day.getFullYear(), day.getMonth(), day.getDate()) / 86400000) %
+    albums.length
+  );
 }
 
 const savedKey = 'pianora.favoriteScores.v1';
 type Favorite = Pick<
   ScorePreset,
-  'id' | 'name' | 'nameEn' | 'credit' | 'creditEn' | 'composer' | 'title' | 'displayName' | 'displayNameEn'
+  | 'id'
+  | 'name'
+  | 'nameEn'
+  | 'credit'
+  | 'creditEn'
+  | 'composer'
+  | 'title'
+  | 'displayName'
+  | 'displayNameEn'
 >;
 function readFavorites(): Favorite[] {
   try {
@@ -58,14 +79,23 @@ export function albumInfo(id: number) {
 }
 export function matchingAlbums(query: string) {
   const terms = searchTerms(query);
-  return albums.map((_, i) => i).filter((i) => {
-    const a = albums[i];
-    const surname = a.artist.split(' ').at(-1) ?? a.artist;
-    const name = normalizeSearch(
-      [a.title, a.titleEn, a.composer, a.artist, ...allComposerSearchAliases(surname), a.opus].join(' '),
-    );
-    return terms.every((term) => name.includes(term));
-  });
+  return albums
+    .map((_, i) => i)
+    .filter((i) => {
+      const a = albums[i];
+      const surname = a.artist.split(' ').at(-1) ?? a.artist;
+      const name = normalizeSearch(
+        [
+          a.title,
+          a.titleEn,
+          a.composer,
+          a.artist,
+          ...allComposerSearchAliases(surname),
+          a.opus,
+        ].join(' '),
+      );
+      return terms.every((term) => name.includes(term));
+    });
 }
 
 interface Records {
@@ -107,8 +137,8 @@ export function savePosition(force = false) {
   const now = performance.now();
   if (!force && now - lastSave < 15000) return;
   lastSave = now;
-  const rest = recent.filter(row => row.index !== index);
-  if (!audio.ended && time >= 1 && time < seconds(index) - .5) rest.unshift({ index, time });
+  const rest = recent.filter((row) => row.index !== index);
+  if (!audio.ended && time >= 1 && time < seconds(index) - 0.5) rest.unshift({ index, time });
   else if (time === 0 && !audio.played.length) return;
   saveRecent(rest);
   if (force || recent[0]?.index !== index) {
@@ -145,7 +175,7 @@ export function followRecordLink() {
   const index = route.index;
   if (index !== state.index || route.time !== undefined || !audio?.dataset.score) {
     state.pause();
-    const time = route.time ?? state.recent.find(row => row.index === index)?.time ?? 0;
+    const time = route.time ?? state.recent.find((row) => row.index === index)?.time ?? 0;
     select(index);
     useRecords.setState({ index, failed: false });
     if (time || currentTime()) state.seek(time);
@@ -204,7 +234,7 @@ const initialRecord = recordRoute(
 ).index;
 
 export const useRecords = create<Records>((set, get) => ({
-  index: initialRecord >= 0 ? initialRecord : recent[0]?.index ?? daily(),
+  index: initialRecord >= 0 ? initialRecord : (recent[0]?.index ?? daily()),
   waiting: false,
   recent,
   playing: false,
@@ -212,11 +242,24 @@ export const useRecords = create<Records>((set, get) => ({
   studio: false,
   favorites: readFavorites(),
   favoriteError: false,
-  toggleFavorite: ({ id, name, nameEn, credit, creditEn, title, composer, displayName, displayNameEn }) => {
+  toggleFavorite: ({
+    id,
+    name,
+    nameEn,
+    credit,
+    creditEn,
+    title,
+    composer,
+    displayName,
+    displayNameEn,
+  }) => {
     const old = get().favorites;
     const favorites = old.some((row) => row.id === id)
       ? old.filter((row) => row.id !== id)
-      : [{ id, name, nameEn, credit, creditEn, title, composer, displayName, displayNameEn }, ...old];
+      : [
+          { id, name, nameEn, credit, creditEn, title, composer, displayName, displayNameEn },
+          ...old,
+        ];
     let favoriteError = false;
     try {
       localStorage.setItem(savedKey, JSON.stringify(favorites));
@@ -281,7 +324,8 @@ export function toggleRecord(index = useRecords.getState().index) {
   else s.play(index);
 }
 
-export const clock = (s: number) => Math.floor(s / 60) + ':' + String(Math.floor(s % 60)).padStart(2, '0');
+export const clock = (s: number) =>
+  Math.floor(s / 60) + ':' + String(Math.floor(s % 60)).padStart(2, '0');
 
 // Scope OS controls to a recording. Studio playback and the stand have their
 // own transports, so a headset cannot wake a hidden recording underneath them.
@@ -293,21 +337,38 @@ export function mediaControls(index: number, title: string) {
     pause: () => useRecords.getState().pause(),
     previoustrack: () => useRecords.getState().play((index + albums.length - 1) % albums.length),
     nexttrack: () => useRecords.getState().play((index + 1) % albums.length),
-    seekto: ({seekTime}) => { if (seekTime !== undefined) useRecords.getState().seek(seekTime); },
-    seekbackward: ({seekOffset}) => useRecords.getState().seek(currentTime() - (seekOffset ?? 10)),
-    seekforward: ({seekOffset}) => useRecords.getState().seek(currentTime() + (seekOffset ?? 10)),
+    seekto: ({ seekTime }) => {
+      if (seekTime !== undefined) useRecords.getState().seek(seekTime);
+    },
+    seekbackward: ({ seekOffset }) =>
+      useRecords.getState().seek(currentTime() - (seekOffset ?? 10)),
+    seekforward: ({ seekOffset }) => useRecords.getState().seek(currentTime() + (seekOffset ?? 10)),
   };
   const actions = Object.keys(controls) as MediaSessionAction[];
   try {
-    session.metadata = new MediaMetadata({ title, artist: albums[index].artist, album: 'Opuslin',
-      artwork: [{src: '/icons/opuslin-512.png', sizes: '512x512', type: 'image/png'}] });
-  } catch { /* Older embedded browsers may only support a subset of the API. */ }
+    session.metadata = new MediaMetadata({
+      title,
+      artist: albums[index].artist,
+      album: 'Opuslin',
+      artwork: [{ src: '/icons/opuslin-512.png', sizes: '512x512', type: 'image/png' }],
+    });
+  } catch {
+    /* Older embedded browsers may only support a subset of the API. */
+  }
   for (const action of actions) {
-    try { session.setActionHandler(action, controls[action]!); } catch { /* Unsupported action. */ }
+    try {
+      session.setActionHandler(action, controls[action]!);
+    } catch {
+      /* Unsupported action. */
+    }
   }
   return () => {
     for (const action of actions) {
-      try { session.setActionHandler(action, null); } catch { /* Unsupported action. */ }
+      try {
+        session.setActionHandler(action, null);
+      } catch {
+        /* Unsupported action. */
+      }
     }
     session.metadata = null;
   };

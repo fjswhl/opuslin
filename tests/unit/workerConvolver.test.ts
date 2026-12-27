@@ -18,7 +18,10 @@ function apply90HzHighpass(input: Float32Array, sr: number): Float32Array {
   const a1 = (-2 * cosW0) / a0;
   const a2 = (1 - alpha) / a0;
   const out = new Float32Array(input.length);
-  let x1 = 0, x2 = 0, y1 = 0, y2 = 0;
+  let x1 = 0,
+    x2 = 0,
+    y1 = 0,
+    y2 = 0;
   for (let i = 0; i < input.length; i++) {
     const x = input[i];
     const y = b0 * x + b1 * x1 + b2 * x2 - a1 * y1 - a2 * y2;

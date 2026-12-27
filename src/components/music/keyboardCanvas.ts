@@ -54,7 +54,12 @@ function mkGrad(
   return g;
 }
 
-function drawBlack(ctx: CanvasRenderingContext2D, g: KeyGeom, s: KeyboardSurface, st?: KeyPaintState) {
+function drawBlack(
+  ctx: CanvasRenderingContext2D,
+  g: KeyGeom,
+  s: KeyboardSurface,
+  st?: KeyPaintState,
+) {
   const { feltH, ebonyFront, blackH, dotR } = s;
   const inset = Math.max(0.8, g.w * 0.08);
   const topW = Math.max(1.2, g.w - inset * 2);
@@ -75,7 +80,12 @@ function drawBlack(ctx: CanvasRenderingContext2D, g: KeyGeom, s: KeyboardSurface
   }
 }
 
-function drawWhite(ctx: CanvasRenderingContext2D, g: KeyGeom, s: KeyboardSurface, st: KeyPaintState) {
+function drawWhite(
+  ctx: CanvasRenderingContext2D,
+  g: KeyGeom,
+  s: KeyboardSurface,
+  st: KeyPaintState,
+) {
   const { h, feltH, ivoryFront, dotR, fontSize } = s;
   const wh = Math.max(8, h - feltH);
   const fh = Math.max(4, wh - ivoryFront * 0.65);
@@ -144,7 +154,9 @@ export function createKeyboardSurface(
     const g: KeyGeom = {
       pitch: k.pitch,
       black: k.black,
-      x: (k.center - left - (k.black ? SHARP_WIDTH * (0.5 - SHARP_OFFSET[k.pitch % 12]) : 0.5)) * whiteW,
+      x:
+        (k.center - left - (k.black ? SHARP_WIDTH * (0.5 - SHARP_OFFSET[k.pitch % 12]) : 0.5)) *
+        whiteW,
       w: (k.black ? SHARP_WIDTH : 1) * whiteW,
       label: !k.black && k.pitch % 12 === 0 && k.pitch < 108 ? labelOf(k.pitch) : '',
     };
@@ -153,32 +165,85 @@ export function createKeyboardSurface(
   }
 
   const wFace = mkGrad(ctx, 0, feltH, feltH + fh, [
-    [0, '#d7cbba'], [0.36, '#faf7ed'], [0.78, '#fffdf4'], [0.95, '#fffefb'], [1, '#efe7d8'],
+    [0, '#d7cbba'],
+    [0.36, '#faf7ed'],
+    [0.78, '#fffdf4'],
+    [0.95, '#fffefb'],
+    [1, '#efe7d8'],
   ]);
-  const wLip = mkGrad(ctx, 0, feltH + fh, h, [[0, '#cfc5b4'], [0.55, '#c6baa7'], [1, '#a99980']]);
-  const bkBody = mkGrad(ctx, 0, feltH, feltH + blackH, [[0, '#1c1815'], [0.84, '#0c0a09'], [1, '#1e1915']]);
+  const wLip = mkGrad(ctx, 0, feltH + fh, h, [
+    [0, '#cfc5b4'],
+    [0.55, '#c6baa7'],
+    [1, '#a99980'],
+  ]);
+  const bkBody = mkGrad(ctx, 0, feltH, feltH + blackH, [
+    [0, '#1c1815'],
+    [0.84, '#0c0a09'],
+    [1, '#1e1915'],
+  ]);
   const bkTop = mkGrad(ctx, 0, feltH, feltH + blackTopH, [
-    [0, '#363330'], [0.3, '#1e1f20'], [0.85, '#191a1b'], [1, '#2f2d2a'],
+    [0, '#363330'],
+    [0.3, '#1e1f20'],
+    [0.85, '#191a1b'],
+    [1, '#2f2d2a'],
   ]);
-  const felt = mkGrad(ctx, w, 0, 0, [[0, '#8c1d17'], [0.22, '#cc382a'], [0.62, '#b0291e'], [1, '#9b2519']]);
+  const felt = mkGrad(ctx, w, 0, 0, [
+    [0, '#8c1d17'],
+    [0.22, '#cc382a'],
+    [0.62, '#b0291e'],
+    [1, '#9b2519'],
+  ]);
   const shadow = mkGrad(ctx, 0, feltH, feltH + 12, [
-    [0, 'rgba(24,11,6,.52)'], [0.45, 'rgba(36,14,5,.16)'], [1, 'rgba(36,14,5,0)'],
+    [0, 'rgba(24,11,6,.52)'],
+    [0.45, 'rgba(36,14,5,.16)'],
+    [1, 'rgba(36,14,5,0)'],
   ]);
 
   const pal = {} as Record<KeyPaintState, PaletteGrad>;
   for (const key of ['left', 'right', 'manual'] as const) {
     const [top, mid, bot, lipT, lipB] = COLORS[key];
     pal[key] = [
-      mkGrad(ctx, 0, feltH, feltH + fh, [[0, top], [0.42, mid], [0.92, bot], [1, mid]]),
-      mkGrad(ctx, 0, feltH + fh, h, [[0, lipT], [1, lipB]]),
-      mkGrad(ctx, 0, feltH, feltH + blackH, [[0, lipB], [0.82, lipT], [1, '#100805']]),
-      mkGrad(ctx, 0, feltH, feltH + blackTopH, [[0, top], [0.45, mid], [1, bot]]),
+      mkGrad(ctx, 0, feltH, feltH + fh, [
+        [0, top],
+        [0.42, mid],
+        [0.92, bot],
+        [1, mid],
+      ]),
+      mkGrad(ctx, 0, feltH + fh, h, [
+        [0, lipT],
+        [1, lipB],
+      ]),
+      mkGrad(ctx, 0, feltH, feltH + blackH, [
+        [0, lipB],
+        [0.82, lipT],
+        [1, '#100805'],
+      ]),
+      mkGrad(ctx, 0, feltH, feltH + blackTopH, [
+        [0, top],
+        [0.45, mid],
+        [1, bot],
+      ]),
     ];
   }
 
   const s: KeyboardSurface = {
-    w, h, dpr, feltH, ivoryFront, ebonyFront, blackH, dotR, fontSize,
-    base, geoms, byPitch, pal, bkBody, bkTop, felt, shadow,
+    w,
+    h,
+    dpr,
+    feltH,
+    ivoryFront,
+    ebonyFront,
+    blackH,
+    dotR,
+    fontSize,
+    base,
+    geoms,
+    byPitch,
+    pal,
+    bkBody,
+    bkTop,
+    felt,
+    shadow,
   };
 
   ctx.fillStyle = '#18110c';
@@ -236,7 +301,8 @@ function paintStrip(
     for (const g of s.geoms) {
       if (!g.black || g.x + g.w + 2 < rx0 || g.x - 1 > rx1) continue;
       const st = active.get(g.pitch);
-      if (clip || st || active.has(g.pitch - 1) || active.has(g.pitch + 1)) drawBlack(ctx, g, s, st);
+      if (clip || st || active.has(g.pitch - 1) || active.has(g.pitch + 1))
+        drawBlack(ctx, g, s, st);
     }
     drawRail(ctx, rx0, rw, s);
   }
@@ -257,11 +323,13 @@ export function paintKeyboardDiff(
   changed: Iterable<number>,
   active: ReadonlyMap<number, KeyPaintState>,
 ) {
-  let minX = Infinity, maxX = -Infinity;
+  let minX = Infinity,
+    maxX = -Infinity;
   for (const pitch of changed) {
     const g = s.byPitch.get(pitch);
     if (!g) continue;
-    let x0 = g.x - 1, x1 = g.x + g.w + 2.5;
+    let x0 = g.x - 1,
+      x1 = g.x + g.w + 2.5;
     const prev = s.byPitch.get(pitch - 1);
     if (prev?.black) x0 = Math.min(x0, prev.x - 1);
     const next = s.byPitch.get(pitch + 1);
@@ -269,5 +337,6 @@ export function paintKeyboardDiff(
     if (x0 < minX) minX = x0;
     if (x1 > maxX) maxX = x1;
   }
-  if (maxX > minX) paintStrip(ctx, s, Math.max(0, Math.floor(minX)), Math.min(s.w, Math.ceil(maxX)), active, true);
+  if (maxX > minX)
+    paintStrip(ctx, s, Math.max(0, Math.floor(minX)), Math.min(s.w, Math.ceil(maxX)), active, true);
 }

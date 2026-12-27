@@ -13,7 +13,9 @@ interface Pack {
 
 // Keep the chunk hashes in their own build-versioned module. Only clients
 // using a soundfont or model need the list, and an open tab keeps its release.
-const manifests = import.meta.glob<Record<string, Pack>>('/public/packs/manifest.json', { import: 'default' });
+const manifests = import.meta.glob<Record<string, Pack>>('/public/packs/manifest.json', {
+  import: 'default',
+});
 const loadManifest = Object.values(manifests)[0];
 export const ortWasmPath = '/ort/ort-wasm-simd-threaded.jsep.wasm';
 const defaultPaths = [sources.abbey.path];
@@ -37,7 +39,9 @@ let storageFull = false;
 
 function diskCache() {
   if (!cachePromise) {
-    cachePromise = Promise.resolve().then(() => caches.open('pianora-asset-packs-v1')).catch(() => undefined);
+    cachePromise = Promise.resolve()
+      .then(() => caches.open('pianora-asset-packs-v1'))
+      .catch(() => undefined);
   }
   return cachePromise;
 }
@@ -49,10 +53,11 @@ function partUrl(path: string, digest: string) {
 
 async function verified(response: Response, digest: string) {
   if (response.status === 429) throw new LocalizedError('操作过于频繁，请在一分钟后重试。');
-  if (!response.ok || response.status !== 200) throw new LocalizedError("下载分块失败");
+  if (!response.ok || response.status !== 200) throw new LocalizedError('下载分块失败');
   const bytes = new Uint8Array(await response.arrayBuffer());
   const hash = new Uint8Array(await crypto.subtle.digest('SHA-256', bytes));
-  if (!hash.every((v, i) => v === parseInt(digest.slice(i * 2, i * 2 + 2), 16))) throw new LocalizedError("资源分块校验失败");
+  if (!hash.every((v, i) => v === parseInt(digest.slice(i * 2, i * 2 + 2), 16)))
+    throw new LocalizedError('资源分块校验失败');
   return bytes;
 }
 
@@ -60,20 +65,26 @@ async function readPart(url: string, digest: string, background: boolean) {
   const cache = await diskCache();
   const hit = await cache?.match(url).catch(() => undefined);
   if (hit) {
-    try { return { bytes: await verified(hit, digest), fromCache: true }; }
-    catch { await cache?.delete(url).catch(() => {}); }
+    try {
+      return { bytes: await verified(hit, digest), fromCache: true };
+    } catch {
+      await cache?.delete(url).catch(() => {});
+    }
   }
   const response = await fetch(url, {
     cache: cache && !storageFull ? 'no-store' : 'default',
     priority: background ? 'low' : 'auto',
-  }).catch(error => {
-    if (!navigator.onLine) throw new LocalizedError("离线所需资源尚未下载完整，请联网继续。");
+  }).catch((error) => {
+    if (!navigator.onLine) throw new LocalizedError('离线所需资源尚未下载完整，请联网继续。');
     throw error;
   });
   const bytes = await verified(response, digest);
   if (cache && !storageFull) {
-    try { await cache.put(url, new Response(bytes, { headers: { Date: new Date().toUTCString() } })); }
-    catch { storageFull = true; }
+    try {
+      await cache.put(url, new Response(bytes, { headers: { Date: new Date().toUTCString() } }));
+    } catch {
+      storageFull = true;
+    }
   }
   return { bytes, fromCache: false };
 }
@@ -84,14 +95,17 @@ function part(path: string, digest: string, background: boolean) {
   if (pending) return pending;
   const read = () => readPart(url, digest, background);
   // Another tab may already be filling this content-addressed cache entry.
-  const download = navigator.locks ? navigator.locks.request('pianora:' + url, read).then(bytes => bytes) : read();
+  const download = navigator.locks
+    ? navigator.locks.request('pianora:' + url, read).then((bytes) => bytes)
+    : read();
   const promise = download.finally(() => jobs.delete(url));
   jobs.set(url, promise);
   return promise;
 }
 
 export async function packedAsset(url: string) {
-  if (!loadManifest || !globalThis.crypto?.subtle || typeof DecompressionStream === 'undefined') return;
+  if (!loadManifest || !globalThis.crypto?.subtle || typeof DecompressionStream === 'undefined')
+    return;
   const request = new URL(url, location.href);
   // Builds without packs and stale tabs can still use the original release URL.
   const packs = await loadManifest().catch(() => undefined);
@@ -103,7 +117,8 @@ export async function packedAsset(url: string) {
 
 function assetGroupForPath(path: string): 'rubato' | 'soundfont' | 'lilypond' | null {
   const lower = path.toLowerCase();
-  if (lower.includes('soundfont') || lower.endsWith('.sf2') || lower.endsWith('.sf3')) return 'soundfont';
+  if (lower.includes('soundfont') || lower.endsWith('.sf2') || lower.endsWith('.sf3'))
+    return 'soundfont';
   if (lower.includes('rubato')) return 'rubato';
   if (lower.includes('lilypond')) return 'lilypond';
   return null;
@@ -135,7 +150,7 @@ export async function unpackAsset(
         const raw = new Uint8Array(await new Response(stream).arrayBuffer());
         const offset = index * pack.chunkSize;
         const length = Math.min(pack.chunkSize, pack.size - offset);
-        if (raw.length !== length) throw new LocalizedError("资源分块长度不匹配");
+        if (raw.length !== length) throw new LocalizedError('资源分块长度不匹配');
         if (pack.stride === 1) output.set(raw, offset);
         else {
           let src = 0;
@@ -169,7 +184,9 @@ export async function unpackAsset(
         });
       }
       throw err;
-    } finally { failed = true; }
+    } finally {
+      failed = true;
+    }
     return output;
   } finally {
     activeReads--;
@@ -193,34 +210,59 @@ export async function warmPerformanceAssets() {
   let index = 0;
   let initialized = false;
   let failures = 0;
-  const queue = defaultPaths.flatMap(path => (packs[path]?.parts ?? []).map(digest => ({ path, digest })));
-  const eligible = () => !disposed && !storageFull && failures < 3 && !!globalThis.crypto?.subtle && typeof DecompressionStream !== 'undefined' && document.visibilityState === 'visible' && navigator.onLine &&
-    !connection?.saveData && !['slow-2g', '2g', '3g'].includes(connection?.effectiveType ?? '') &&
+  const queue = defaultPaths.flatMap((path) =>
+    (packs[path]?.parts ?? []).map((digest) => ({ path, digest })),
+  );
+  const eligible = () =>
+    !disposed &&
+    !storageFull &&
+    failures < 3 &&
+    !!globalThis.crypto?.subtle &&
+    typeof DecompressionStream !== 'undefined' &&
+    document.visibilityState === 'visible' &&
+    navigator.onLine &&
+    !connection?.saveData &&
+    !['slow-2g', '2g', '3g'].includes(connection?.effectiveType ?? '') &&
     connection?.type !== 'cellular' &&
     // Some mobile browsers report a cellular link as effectiveType "4g" even on Wi-Fi.
     // Only speculate on touch devices when the browser identifies an unmetered link.
-    (!matchMedia('(pointer: coarse)').matches || ['wifi','ethernet'].includes(connection?.type ?? ''));
+    (!matchMedia('(pointer: coarse)').matches ||
+      ['wifi', 'ethernet'].includes(connection?.type ?? ''));
   function schedule(delay = 250) {
     clearTimeout(timer);
     if (idle) window.cancelIdleCallback(idle);
     if (running || !eligible() || index >= queue.length) return;
     timer = window.setTimeout(() => {
-      if ('requestIdleCallback' in window) idle = window.requestIdleCallback(() => { idle = 0; void warm(); });
+      if ('requestIdleCallback' in window)
+        idle = window.requestIdleCallback(() => {
+          idle = 0;
+          void warm();
+        });
       else void warm();
     }, delay);
   }
   async function warm() {
     if (!eligible()) return;
-    if (activeReads) { schedule(750); return; }
+    if (activeReads) {
+      schedule(750);
+      return;
+    }
     running = true;
     let retry = false;
     try {
       const cache = await diskCache();
-      if (!cache) { index = queue.length; return; }
+      if (!cache) {
+        index = queue.length;
+        return;
+      }
       if (!initialized) {
         initialized = true;
         const keys = await cache.keys();
-        const expected = new Set(Object.entries(packs).flatMap(([path, pack]) => pack.parts.map(hash => partUrl(path, hash))));
+        const expected = new Set(
+          Object.entries(packs).flatMap(([path, pack]) =>
+            pack.parts.map((hash) => partUrl(path, hash)),
+          ),
+        );
         for (const key of keys) {
           const pathname = new URL(key.url).pathname;
           if (!pathname.startsWith('/packs/') || expected.has(pathname)) continue;
@@ -243,8 +285,10 @@ export async function warmPerformanceAssets() {
       if (!(await cache.keys(partUrl(path, digest))).length) await part(path, digest, true);
       index++;
       failures = 0;
-    } catch { failures++; retry = true; }
-    finally {
+    } catch {
+      failures++;
+      retry = true;
+    } finally {
       running = false;
       schedule(retry ? 30000 : 50);
     }

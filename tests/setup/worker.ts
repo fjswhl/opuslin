@@ -1,7 +1,10 @@
 import { beforeEach } from 'vitest';
 
 class InMemoryCache {
-  private readonly entries = new Map<string, { status: number; headers: [string, string][]; body: Uint8Array }>();
+  private readonly entries = new Map<
+    string,
+    { status: number; headers: [string, string][]; body: Uint8Array }
+  >();
 
   private keyOf(request: RequestInfo | URL): string {
     if (typeof request === 'string') return request;
@@ -17,7 +20,10 @@ class InMemoryCache {
 
     const etag = headers.get('etag');
     const ifNoneMatch = req.headers.get('if-none-match');
-    if (etag && ifNoneMatch?.split(',').some((tag) => ['*', etag, `W/${etag}`].includes(tag.trim()))) {
+    if (
+      etag &&
+      ifNoneMatch?.split(',').some((tag) => ['*', etag, `W/${etag}`].includes(tag.trim()))
+    ) {
       return new Response(null, { status: 304, headers });
     }
 
@@ -68,14 +74,18 @@ class PolyfillFixedLengthStream extends TransformStream<Uint8Array, Uint8Array> 
         const bytes = chunk instanceof Uint8Array ? chunk : new Uint8Array(chunk);
         written += bytes.byteLength;
         if (written > expectedLength) {
-          controller.error(new TypeError(`FixedLengthStream overflow: ${written} > ${expectedLength}`));
+          controller.error(
+            new TypeError(`FixedLengthStream overflow: ${written} > ${expectedLength}`),
+          );
           return;
         }
         controller.enqueue(bytes);
       },
       flush(controller) {
         if (written !== expectedLength) {
-          controller.error(new TypeError(`FixedLengthStream underflow: ${written} !== ${expectedLength}`));
+          controller.error(
+            new TypeError(`FixedLengthStream underflow: ${written} !== ${expectedLength}`),
+          );
         }
       },
     });

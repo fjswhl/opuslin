@@ -1,7 +1,10 @@
 import * as THREE from 'three';
 import { describe, expect, it, vi } from 'vitest';
 import { GrandPianoPhysics, MIN_MIDI, NOTE_COUNT } from '@/components/grandPiano/stringPhysics';
-import { buildNoteStringSpecs, buildStringGeometries } from '@/components/grandPiano/steinwayModelD';
+import {
+  buildNoteStringSpecs,
+  buildStringGeometries,
+} from '@/components/grandPiano/steinwayModelD';
 import {
   addFloorShadows,
   createDisposableTracker,
@@ -15,7 +18,7 @@ const GLB_GLOW: KeyGlowConfig = {
   blackLerp: 0.92,
   whiteLerp: 0.94,
   maxEmissive: 1.18,
-  blackEmissiveScale: 1.10,
+  blackEmissiveScale: 1.1,
   whiteEmissiveScale: 0.78,
 };
 
@@ -184,7 +187,7 @@ describe('steinwayStageRuntime', () => {
         legDiscScale: 0.25,
         planeSize: 7.2,
         shadowColor: '#2b1e11',
-        shadowOpacity: 0.20,
+        shadowOpacity: 0.2,
         contactShadowTex: preCreatedTex,
       });
 
@@ -194,7 +197,7 @@ describe('steinwayStageRuntime', () => {
       expect(contactShadowMeshes[1].position.toArray()).toEqual([0.64, 0.002, 0.87]);
       expect(contactShadowMeshes[2].position.toArray()).toEqual([-0.31, 0.002, -1.23]);
       expect(contactShadowMeshes[3].position.toArray()).toEqual([0.0, 0.002, 0.89]);
-      expect(contactShadowMeshes[3].scale.toArray()).toEqual([0.44, 0.30, 1]);
+      expect(contactShadowMeshes[3].scale.toArray()).toEqual([0.44, 0.3, 1]);
 
       const contactMat = contactShadowMeshes[0].material as THREE.MeshBasicMaterial;
       expect(contactMat.map).toBe(preCreatedTex);
@@ -203,14 +206,14 @@ describe('steinwayStageRuntime', () => {
       expect(contactMat.depthWrite).toBe(false);
 
       expect(floorShadow.receiveShadow).toBe(true);
-      expect(floorShadow.position.toArray()).toEqual([0, 0.001, -0.20]);
+      expect(floorShadow.position.toArray()).toEqual([0, 0.001, -0.2]);
       expect(floorShadow.rotation.x).toBeCloseTo(-Math.PI / 2, 6);
       const floorGeo = floorShadow.geometry as THREE.PlaneGeometry;
       expect(floorGeo.parameters.width).toBe(7.2);
       expect(floorGeo.parameters.height).toBe(7.2);
       const floorMat = floorShadow.material as THREE.ShadowMaterial;
       expect(floorMat.color.getHexString()).toBe('2b1e11');
-      expect(floorMat.opacity).toBeCloseTo(0.20, 6);
+      expect(floorMat.opacity).toBeCloseTo(0.2, 6);
 
       // 4 newly created disposables (contactShadowGeo, contactShadowMat, floorShadowGeo, floorShadowMat);
       // preCreatedTex is NOT double-tracked.
@@ -225,7 +228,9 @@ describe('steinwayStageRuntime', () => {
   describe('updateKeysAndPedals', () => {
     function createKeyRig() {
       const keyObjects: Array<THREE.Object3D | null> = new Array(NOTE_COUNT).fill(null);
-      const keyMaterials: Array<THREE.MeshStandardMaterial | null> = new Array(NOTE_COUNT).fill(null);
+      const keyMaterials: Array<THREE.MeshStandardMaterial | null> = new Array(NOTE_COUNT).fill(
+        null,
+      );
       const keyBaseColors: THREE.Color[] = new Array(NOTE_COUNT);
       const keyIsBlack: boolean[] = new Array(NOTE_COUNT).fill(false);
 
@@ -289,9 +294,7 @@ describe('steinwayStageRuntime', () => {
       const mat0 = rig.keyMaterials[0]!;
       expect(mat0.emissive.getHexString()).toBe('ff5e18');
       expect(mat0.emissiveIntensity).toBeCloseTo(1.0 * 0.78 + 0.8 * 0.22, 6);
-      const expectedWhite0 = rig.keyBaseColors[0]
-        .clone()
-        .lerp(new THREE.Color('#ff7b2e'), 0.94);
+      const expectedWhite0 = rig.keyBaseColors[0].clone().lerp(new THREE.Color('#ff7b2e'), 0.94);
       expect(mat0.color.r).toBeCloseTo(expectedWhite0.r, 5);
       expect(mat0.color.g).toBeCloseTo(expectedWhite0.g, 5);
       expect(mat0.color.b).toBeCloseTo(expectedWhite0.b, 5);
@@ -299,7 +302,7 @@ describe('steinwayStageRuntime', () => {
       // Black key 1 glow (Manual)
       const mat1 = rig.keyMaterials[1]!;
       expect(mat1.emissive.getHexString()).toBe('ff6e20');
-      expect(mat1.emissiveIntensity).toBeCloseTo(0.8 * 1.10 + 0.9 * 0.22, 6);
+      expect(mat1.emissiveIntensity).toBeCloseTo(0.8 * 1.1 + 0.9 * 0.22, 6);
 
       // White key 2 glow (LH, strike 0.57 > 0.56 => keyLit = 0.022 > 0.02)
       const mat2 = rig.keyMaterials[2]!;

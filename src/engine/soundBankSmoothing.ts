@@ -60,7 +60,11 @@ export function applySampleOnsetDeclick(pcm: Float32Array): void {
 export function attachLazySampleDeclick(bank: BasicSoundBank): void {
   if (!Array.isArray(bank.samples)) return;
   for (const sample of bank.samples) {
-    if (!sample || typeof sample.getAudioData !== 'function' || lazyDeclickWrappedSamples.has(sample)) {
+    if (
+      !sample ||
+      typeof sample.getAudioData !== 'function' ||
+      lazyDeclickWrappedSamples.has(sample)
+    ) {
       continue;
     }
     const origGetAudioData = sample.getAudioData;
@@ -87,7 +91,16 @@ function ensureClickFreeAttack(generators: Generator[], globalAttack: number | u
   }
 }
 
-function applyAbbey5SoftFeltAttack(inst: { name: string; zones: Array<{ sample?: object | null; generators: Generator[]; modulators: readonly Modulator[]; setModulators(m: readonly Modulator[]): void; addModulators(...m: Modulator[]): void }> }) {
+function applyAbbey5SoftFeltAttack(inst: {
+  name: string;
+  zones: Array<{
+    sample?: object | null;
+    generators: Generator[];
+    modulators: readonly Modulator[];
+    setModulators(m: readonly Modulator[]): void;
+    addModulators(...m: Modulator[]): void;
+  }>;
+}) {
   if (!inst.name.startsWith('AB5range')) return;
   for (const iz of inst.zones) {
     if (!iz.sample) continue;
@@ -171,7 +184,12 @@ export function smoothPianoSoundBank(bank: BasicSoundBank): number {
         list.push(iz);
       }
 
-      const steppedEntries: Array<{ key: string; zones: typeof inst.zones; minV: number; maxV: number }> = [];
+      const steppedEntries: Array<{
+        key: string;
+        zones: typeof inst.zones;
+        minV: number;
+        maxV: number;
+      }> = [];
       for (const [key, list] of groups.entries()) {
         if (list.length < 2) continue;
         list.sort((a, b) => a.velRange.min - b.velRange.min);
@@ -186,7 +204,8 @@ export function smoothPianoSoundBank(bank: BasicSoundBank): number {
 
       const abbeyCal = getAbbeyCal(inst.name);
       const globalAtten =
-        inst.globalZone.generators.find((g) => g.type === GeneratorTypes.initialAttenuation)?.value ?? 0;
+        inst.globalZone.generators.find((g) => g.type === GeneratorTypes.initialAttenuation)
+          ?.value ?? 0;
       const keepZones: typeof inst.zones = [];
       const handled = new Set<object>();
 
@@ -216,12 +235,21 @@ export function smoothPianoSoundBank(bank: BasicSoundBank): number {
         // Collapse staircase into a single continuous zone spanning [minV..maxV]
         const baseZone = grp[grp.length - 1];
         baseZone.velRange = { min: minV, max: maxV };
-        baseZone.generators = baseZone.generators.filter((g) => g.type !== GeneratorTypes.initialFilterFc);
+        baseZone.generators = baseZone.generators.filter(
+          (g) => g.type !== GeneratorTypes.initialFilterFc,
+        );
         // Avoid double-adding if called more than once on the same bank instance
-        baseZone.setModulators(baseZone.modulators.filter((m) => m.destination !== GeneratorTypes.initialFilterFc));
+        baseZone.setModulators(
+          baseZone.modulators.filter((m) => m.destination !== GeneratorTypes.initialFilterFc),
+        );
 
         // Key-tracked minimum cutoff (at least +1400 cents above top key fundamental so high treble never muffles)
-        const topKey = pz.keyRange.max >= 0 ? pz.keyRange.max : baseZone.keyRange.max >= 0 ? baseZone.keyRange.max : 72;
+        const topKey =
+          pz.keyRange.max >= 0
+            ? pz.keyRange.max
+            : baseZone.keyRange.max >= 0
+              ? baseZone.keyRange.max
+              : 72;
         const safeMinFc = Math.min(13000, Math.max(6400, topKey * 100 + 1400));
 
         const isUpperLayer = minV >= 70 && maxV >= 120;

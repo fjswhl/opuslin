@@ -75,7 +75,11 @@ export function ScoreReaderShell({
         />
         <div className="desk-tools">
           <fieldset className="seg seg-sm desk-view-switch" aria-label={t('视图切换')}>
-            <button type="button" aria-pressed={stageView === 'score'} onClick={() => setStageView('score')}>
+            <button
+              type="button"
+              aria-pressed={stageView === 'score'}
+              onClick={() => setStageView('score')}
+            >
               {t('曲谱')}
             </button>
             <button
@@ -111,7 +115,13 @@ export function ScoreReaderShell({
       <div className="score-stage">
         {stageView === 'waterfall' ? (
           midi && notes ? (
-            <Suspense fallback={<div className="desk-roll-wait" role="status">{t('正在准备钢琴瀑布…')}</div>}>
+            <Suspense
+              fallback={
+                <div className="desk-roll-wait" role="status">
+                  {t('正在准备钢琴瀑布…')}
+                </div>
+              }
+            >
               <PianoRoll
                 midi={midi}
                 notes={notes}
@@ -123,11 +133,21 @@ export function ScoreReaderShell({
               />
             </Suspense>
           ) : (
-            waterfallFallback ?? <div className="desk-roll-wait" role="status">{t('正在准备钢琴瀑布…')}</div>
+            (waterfallFallback ?? (
+              <div className="desk-roll-wait" role="status">
+                {t('正在准备钢琴瀑布…')}
+              </div>
+            ))
           )
         ) : stageView === 'grand' ? (
           midi && notes ? (
-            <Suspense fallback={<div className="desk-roll-wait" role="status">{t('正在准备 3D 施坦威钢琴…')}</div>}>
+            <Suspense
+              fallback={
+                <div className="desk-roll-wait" role="status">
+                  {t('正在准备 3D 施坦威钢琴…')}
+                </div>
+              }
+            >
               <GrandPianoStage
                 midi={midi}
                 notes={notes}
@@ -139,7 +159,11 @@ export function ScoreReaderShell({
               />
             </Suspense>
           ) : (
-            grandFallback ?? <div className="desk-roll-wait" role="status">{t('正在准备 3D 施坦威钢琴…')}</div>
+            (grandFallback ?? (
+              <div className="desk-roll-wait" role="status">
+                {t('正在准备 3D 施坦威钢琴…')}
+              </div>
+            ))
           )
         ) : (
           <>
@@ -149,14 +173,10 @@ export function ScoreReaderShell({
               <div className="score-book-heading" aria-hidden="true">
                 <span className="score-book-caption">
                   <span className="score-book-title">{bookTitle}</span>
-                  {bookKey && (
-                    <span className="score-book-key">{bookKey}</span>
-                  )}
+                  {bookKey && <span className="score-book-key">{bookKey}</span>}
                 </span>
               </div>
-              <div>
-                {scorePanel ?? scoreFallback}
-              </div>
+              <div>{scorePanel ?? scoreFallback}</div>
             </div>
             {midi && notes && (
               <PlaybackKeyboard

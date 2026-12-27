@@ -188,7 +188,10 @@ const blkR = new Float32Array(BLOCK_SIZE);
 
 function postMain(msg: unknown, transfer?: Transferable[]) {
   if (transfer) {
-    (self as unknown as { postMessage(m: unknown, t: Transferable[]): void }).postMessage(msg, transfer);
+    (self as unknown as { postMessage(m: unknown, t: Transferable[]): void }).postMessage(
+      msg,
+      transfer,
+    );
   } else {
     (self as unknown as { postMessage(m: unknown): void }).postMessage(msg);
   }
@@ -287,7 +290,10 @@ function triggerNote(n: SimpleNote, resumed: boolean, blockTime: number) {
 
   const pitch = Math.max(0, Math.min(127, Math.round(n.p)));
   const soften = resumed && !activeMultiChannel;
-  let vel = Math.max(1, Math.min(127, soften ? Math.round(n.v / (1 + elapsed * 0.38)) : Math.round(n.v)));
+  let vel = Math.max(
+    1,
+    Math.min(127, soften ? Math.round(n.v / (1 + elapsed * 0.38)) : Math.round(n.v)),
+  );
   let ch = activeMultiChannel ? (n.ch ?? 0) : pianoChannel(n, soften);
   let dtSinceSameKey = 10;
   // Subtle physical piano-action repetition variation on rapid same-key re-strikes:
@@ -299,7 +305,7 @@ function triggerNote(n: SimpleNote, resumed: boolean, blockTime: number) {
       const run = Math.min(255, keyRepeatRun[pitch] + 1);
       keyRepeatRun[pitch] = run;
       if (!n.softRepeat) {
-        vel = Math.max(12, Math.min(127, vel + ((run & 1) ? -1 : 1)));
+        vel = Math.max(12, Math.min(127, vel + (run & 1 ? -1 : 1)));
         if (dt < 0.14 && run >= 2) {
           ch = pitch >= 90 ? SOFT_REPEAT_HIGH_CHANNEL : SOFT_REPEAT_MID_CHANNEL;
         }
@@ -322,7 +328,9 @@ function triggerNote(n: SimpleNote, resumed: boolean, blockTime: number) {
   // identical-sample comb-filter phasing, zombie voice leaks, and trill volume bloat.
   if (!activeMultiChannel) {
     const prev = activePianoOff[pitch];
-    const hasRecentSameKey = Boolean((prev && !prev.released) || (dtSinceSameKey > 0.005 && dtSinceSameKey < 0.42));
+    const hasRecentSameKey = Boolean(
+      (prev && !prev.released) || (dtSinceSameKey > 0.005 && dtSinceSameKey < 0.42),
+    );
     if (hasRecentSameKey) {
       dampSupersededVoices(pitch);
     }
@@ -353,7 +361,8 @@ function triggerNote(n: SimpleNote, resumed: boolean, blockTime: number) {
 }
 
 function nextSegmentConvBlocks(): number {
-  if (segSeq === 0) return compactDevice ? STARTUP_SEG_CONV_BLOCKS_COMPACT : STARTUP_SEG_CONV_BLOCKS_DESKTOP;
+  if (segSeq === 0)
+    return compactDevice ? STARTUP_SEG_CONV_BLOCKS_COMPACT : STARTUP_SEG_CONV_BLOCKS_DESKTOP;
   if (segSeq === 1) return RAMP1_SEG_CONV_BLOCKS;
   if (segSeq === 2) return RAMP2_SEG_CONV_BLOCKS;
   return STEADY_SEG_CONV_BLOCKS;

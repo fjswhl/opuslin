@@ -42,12 +42,28 @@ export function readRoute() {
 }
 export type Route = ReturnType<typeof readRoute>;
 
-const order: Page[] = ['library', 'browse', 'playlists', 'works', 'albums', 'composers', 'records', 'transcribe'];
+const order: Page[] = [
+  'library',
+  'browse',
+  'playlists',
+  'works',
+  'albums',
+  'composers',
+  'records',
+  'transcribe',
+];
 function depth(r: Route) {
   if (r.page === 'studio') return 3;
   if (r.page === 'editor' || r.page === 'listen') return 2;
   if (r.pathname.startsWith('/browse/')) return 1;
-  return r.albumId || r.playlistId || r.workId || r.composerId || r.page === 'profile' || r.page === 'about' ? 1 : 0;
+  return r.albumId ||
+    r.playlistId ||
+    r.workId ||
+    r.composerId ||
+    r.page === 'profile' ||
+    r.page === 'about'
+    ? 1
+    : 0;
 }
 function direction(from: Route, to: Route) {
   // The two detail pages are nested when browsing a composer's albums.
@@ -94,7 +110,7 @@ export function watchNavigation(
     if (active) {
       active = undefined;
       delete root.dataset.motion;
-      document.querySelectorAll('[data-lift]').forEach(node => {
+      document.querySelectorAll('[data-lift]').forEach((node) => {
         node.removeAttribute('data-lift');
       });
     }
@@ -119,7 +135,11 @@ export function watchNavigation(
     }
     const loading = prepare(to.page);
     // Never hold the browser's snapshot lock across a network request.
-    if (loading) await Promise.race([loading.catch(() => {}), new Promise(resolve => setTimeout(resolve, 120))]);
+    if (loading)
+      await Promise.race([
+        loading.catch(() => {}),
+        new Promise((resolve) => setTimeout(resolve, 120)),
+      ]);
     if (id !== revision) return;
     function commit() {
       if (id !== revision) return;
@@ -131,8 +151,9 @@ export function watchNavigation(
     if (typeof document.startViewTransition !== 'function') {
       commit();
       // Transforming main would re-anchor the fixed player to the document.
-      fallback = document.querySelector('main')?.animate?.([{ opacity: .5 }, { opacity: 1 }],
-        { duration: 175, easing: 'ease-out' });
+      fallback = document
+        .querySelector('main')
+        ?.animate?.([{ opacity: 0.5 }, { opacity: 1 }], { duration: 175, easing: 'ease-out' });
       return;
     }
     const dir = direction(from, to);
@@ -149,7 +170,8 @@ export function watchNavigation(
       commit();
       if (!sleeve) return;
       target = cover(to, from);
-      if (target && target.dataset.sleeve === sleeve.dataset.sleeve) target.setAttribute('data-lift', '');
+      if (target && target.dataset.sleeve === sleeve.dataset.sleeve)
+        target.setAttribute('data-lift', '');
     };
     const start = document.startViewTransition.bind(document) as unknown as (
       arg: (() => void) | { update: () => void; types: string[] },
@@ -170,8 +192,15 @@ export function watchNavigation(
   }
 
   function onDocumentClick(event: MouseEvent) {
-    if (event.defaultPrevented || event.button !== 0 ||
-      event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+    if (
+      event.defaultPrevented ||
+      event.button !== 0 ||
+      event.metaKey ||
+      event.ctrlKey ||
+      event.shiftKey ||
+      event.altKey
+    )
+      return;
     const link = (event.target as Element | null)?.closest<HTMLAnchorElement>('a[href]');
     if (!link || link.hasAttribute('download')) return;
     const targetAttr = link.getAttribute('target');
@@ -186,7 +215,11 @@ export function watchNavigation(
       return;
     }
     let url: URL;
-    try { url = new URL(link.href); } catch { return; }
+    try {
+      url = new URL(link.href);
+    } catch {
+      return;
+    }
     if (url.origin !== location.origin || !isAppRoute(url.pathname)) return;
     markUserNavigation();
     const target = canonicalPathname(url.pathname) + url.search;
@@ -198,7 +231,11 @@ export function watchNavigation(
     // When a newer release has already activated in the background and the
     // destination route chunk is not in memory, let the browser perform a clean
     // document navigation instead of fetching a deleted hashed chunk.
-    if (isReleaseStale() && navigator.onLine !== false && !isRouteLoaded(currentPage(url.pathname), url.pathname)) {
+    if (
+      isReleaseStale() &&
+      navigator.onLine !== false &&
+      !isRouteLoaded(currentPage(url.pathname), url.pathname)
+    ) {
       return;
     }
     event.preventDefault();
@@ -208,24 +245,34 @@ export function watchNavigation(
   function onHashChange() {
     const legacy = legacyHashToUrl(location.hash);
     if (!legacy) return;
-    const resolved = legacy === '/listen' || legacy.startsWith('/listen?')
-      ? recordHref(useRecords.getState().index) + (legacy.includes('?') ? legacy.slice(legacy.indexOf('?')) : '')
-      : legacy;
+    const resolved =
+      legacy === '/listen' || legacy.startsWith('/listen?')
+        ? recordHref(useRecords.getState().index) +
+          (legacy.includes('?') ? legacy.slice(legacy.indexOf('?')) : '')
+        : legacy;
     history.replaceState(history.state, '', resolved);
     void transition();
   }
 
   function onPopState() {
-    const canonical = isAppRoute(location.pathname) ? canonicalPathname(location.pathname) : location.pathname;
+    const canonical = isAppRoute(location.pathname)
+      ? canonicalPathname(location.pathname)
+      : location.pathname;
     if (canonical !== location.pathname) {
       history.replaceState(history.state, '', canonical + location.search);
     }
     void transition();
   }
 
-  const onNavigate = () => { void transition(); };
-  const onSyncRoute = () => { shown = readRoute(); };
-  const reduce = () => { if (motion.matches) stop(); };
+  const onNavigate = () => {
+    void transition();
+  };
+  const onSyncRoute = () => {
+    shown = readRoute();
+  };
+  const reduce = () => {
+    if (motion.matches) stop();
+  };
 
   motion.addEventListener('change', reduce);
   document.addEventListener('click', onDocumentClick);

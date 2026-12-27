@@ -13,7 +13,10 @@ import {
 } from 'lucide-react';
 import { Popover } from 'radix-ui';
 import { LOCALE_LABELS, setLocale, SUPPORTED_LOCALES, t, useLocale } from '../../i18n';
-import { setSingleKeyShortcutsEnabled, useSingleKeyShortcutsEnabled } from '../../lib/spaceShortcut';
+import {
+  setSingleKeyShortcutsEnabled,
+  useSingleKeyShortcutsEnabled,
+} from '../../lib/spaceShortcut';
 import { helpPath, pageTitles, type Page } from '../../navigation';
 import { Button } from '../ui/button';
 
@@ -47,11 +50,19 @@ export function HeaderMenu({
     const cls = mobile ? 'menu-mobile-only' : undefined;
     return (
       <>
-        <a className={cls} href="/identify" aria-current={!mobile && page === 'identify' ? 'page' : undefined}>
+        <a
+          className={cls}
+          href="/identify"
+          aria-current={!mobile && page === 'identify' ? 'page' : undefined}
+        >
           <Mic />
           {t(pageTitles.identify)}
         </a>
-        <a className={cls} href="/transcribe" aria-current={!mobile && page === 'transcribe' ? 'page' : undefined}>
+        <a
+          className={cls}
+          href="/transcribe"
+          aria-current={!mobile && page === 'transcribe' ? 'page' : undefined}
+        >
           <AudioLines />
           {t(pageTitles.transcribe)}
         </a>

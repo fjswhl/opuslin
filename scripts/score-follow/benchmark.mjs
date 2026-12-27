@@ -54,13 +54,27 @@ const viteServer = await createServer({
   optimizeDeps: { noDiscovery: true },
 });
 
-const { DspAcousticFrontend, FOLLOW_SAMPLE_RATE } = await viteServer.ssrLoadModule('/src/engine/scoreFollow/dspFrontend.ts');
-const { NeuralAcousticFrontend } = await viteServer.ssrLoadModule('/src/engine/scoreFollow/neuralFrontend.ts');
-const { ScoreAlignmentEngine } = await viteServer.ssrLoadModule('/src/engine/scoreFollow/alignmentEngine.ts');
-const { compileScoreForFollow } = await viteServer.ssrLoadModule('/src/engine/scoreFollow/scoreModel.ts');
-const { PageTurnController } = await viteServer.ssrLoadModule('/src/engine/scoreFollow/pageTurnController.ts');
-const { followTimeline, readFollowScore } = await viteServer.ssrLoadModule('/src/engine/followScore.ts');
-const { performanceToScoreTime, scoreToPerformanceTime } = await viteServer.ssrLoadModule('/src/engine/performanceClock.ts');
+const { DspAcousticFrontend, FOLLOW_SAMPLE_RATE } = await viteServer.ssrLoadModule(
+  '/src/engine/scoreFollow/dspFrontend.ts',
+);
+const { NeuralAcousticFrontend } = await viteServer.ssrLoadModule(
+  '/src/engine/scoreFollow/neuralFrontend.ts',
+);
+const { ScoreAlignmentEngine } = await viteServer.ssrLoadModule(
+  '/src/engine/scoreFollow/alignmentEngine.ts',
+);
+const { compileScoreForFollow } = await viteServer.ssrLoadModule(
+  '/src/engine/scoreFollow/scoreModel.ts',
+);
+const { PageTurnController } = await viteServer.ssrLoadModule(
+  '/src/engine/scoreFollow/pageTurnController.ts',
+);
+const { followTimeline, readFollowScore } = await viteServer.ssrLoadModule(
+  '/src/engine/followScore.ts',
+);
+const { performanceToScoreTime, scoreToPerformanceTime } = await viteServer.ssrLoadModule(
+  '/src/engine/performanceClock.ts',
+);
 const PIECES = [
   'bach_wtc1_prelude1',
   'mozart_sonata_k545_1',
@@ -136,10 +150,14 @@ function loadPieceAssets(id) {
   const midiBytes = fs.readFileSync(path.join(ROOT, `src/assets/score-playback/${id}.mid`));
   const midi = new Midi(midiBytes);
 
-  const syncRaw = zlib.gunzipSync(fs.readFileSync(path.join(ROOT, `src/assets/records/full/${id}.sync.bin`)));
+  const syncRaw = zlib.gunzipSync(
+    fs.readFileSync(path.join(ROOT, `src/assets/records/full/${id}.sync.bin`)),
+  );
   const sync = JSON.parse(syncRaw.toString('utf8'));
 
-  const pagesRaw = zlib.gunzipSync(fs.readFileSync(path.join(ROOT, `src/assets/listening/${id}.wide.bin`)));
+  const pagesRaw = zlib.gunzipSync(
+    fs.readFileSync(path.join(ROOT, `src/assets/listening/${id}.wide.bin`)),
+  );
   const pages = JSON.parse(pagesRaw.toString('utf8')).data;
 
   const followScore = readFollowScore(pages);
@@ -160,9 +178,9 @@ function makeStandLayout(followScore, systemsPerGroup = 2, half = true) {
   for (let g = 0; g < groupCount; g++) {
     const r0 = g * systemsPerGroup;
     const r1 = Math.min(rows.length - 1, r0 + systemsPerGroup - 1);
-    const ms = followScore.measures.filter(m => m.row >= r0 && m.row <= r1);
+    const ms = followScore.measures.filter((m) => m.row >= r0 && m.row <= r1);
     groupFirstBar.push(ms[0]?.number ?? 1);
-    groupLastBar.push(ms.at(-1)?.number ?? (ms[0]?.number ?? 1));
+    groupLastBar.push(ms.at(-1)?.number ?? ms[0]?.number ?? 1);
     groupFirstRow.push(r0);
     groupLastRow.push(r1);
   }
@@ -189,7 +207,7 @@ function applyStandTurn(layout, decision, score) {
     const targetGroup = step;
     const block = targetGroup;
     const base = block - (block % 2);
-    const preview = layout.half && (step % 2 === 1) && base + 2 < layout.groupCount;
+    const preview = layout.half && step % 2 === 1 && base + 2 < layout.groupCount;
     layout.base = base;
     layout.preview = preview;
     layout.first = preview ? base + 2 : base;
@@ -197,7 +215,7 @@ function applyStandTurn(layout, decision, score) {
     return true;
   }
   if (decision.action === 'jump_bar' && decision.targetBar !== undefined) {
-    const bar = score.bars.find(b => b.measureNumber === decision.targetBar);
+    const bar = score.bars.find((b) => b.measureNumber === decision.targetBar);
     const row = bar?.rowIndex ?? 0;
     const block = Math.floor(row / layout.systemsPerGroup);
     const base = block - (block % 2);
@@ -210,7 +228,15 @@ function applyStandTurn(layout, decision, score) {
   return false;
 }
 
-async function evaluateRun(id, pcm, compiled, followScore, gtPerfToScore, gtScoreToPerf, opts = {}) {
+async function evaluateRun(
+  id,
+  pcm,
+  compiled,
+  followScore,
+  gtPerfToScore,
+  gtScoreToPerf,
+  opts = {},
+) {
   const frontendKind = opts.frontend ?? 'dsp';
   const frontend = await createFrontend(frontendKind, opts.modelPath);
   const engine = new ScoreAlignmentEngine(compiled, opts.handMode ?? 'both');
@@ -219,7 +245,7 @@ async function evaluateRun(id, pcm, compiled, followScore, gtPerfToScore, gtScor
   engine.setLayout?.(layout);
 
   const firstGtPerf = opts.firstPerfTime ?? 0.5;
-  const lastGtPerf = opts.lastPerfTime ?? (pcm.length / FOLLOW_SAMPLE_RATE - 1.0);
+  const lastGtPerf = opts.lastPerfTime ?? pcm.length / FOLLOW_SAMPLE_RATE - 1.0;
 
   const absScoreErrorsMs = [];
   const signedErrorsMs = [];
@@ -266,7 +292,9 @@ async function evaluateRun(id, pcm, compiled, followScore, gtPerfToScore, gtScor
         absScoreErrorsMs.push((errSec / denom) * 1000);
         signedErrorsMs.push((signedSec / denom) * 1000);
 
-        const gtBar = compiled.bars.find(b => gtScore >= b.scoreStart - 0.05 && gtScore <= b.scoreEnd + 0.05);
+        const gtBar = compiled.bars.find(
+          (b) => gtScore >= b.scoreStart - 0.05 && gtScore <= b.scoreEnd + 0.05,
+        );
         if (gtBar) {
           const barDiff = Math.abs(est.timelineIndex - gtBar.timelineIndex);
           if (barDiff <= 1) {
@@ -305,24 +333,31 @@ async function evaluateRun(id, pcm, compiled, followScore, gtPerfToScore, gtScor
   let falseTurns = 0;
 
   for (const ev of turnEvents) {
-    const gtBar = compiled.bars.find(b => ev.gtScoreTime >= b.scoreStart - 0.15 && ev.gtScoreTime <= b.scoreEnd + 0.15);
+    const gtBar = compiled.bars.find(
+      (b) => ev.gtScoreTime >= b.scoreStart - 0.15 && ev.gtScoreTime <= b.scoreEnd + 0.15,
+    );
     const gtGroup = gtBar ? Math.floor(gtBar.rowIndex / layout.systemsPerGroup) : -1;
 
     if (ev.action === 'jump_bar') {
       const gtNext = gtPerfToScore(ev.timeSec + 0.35);
-      const gtBarNext = compiled.bars.find(b => gtNext >= b.scoreStart - 0.15 && gtNext <= b.scoreEnd + 0.15);
+      const gtBarNext = compiled.bars.find(
+        (b) => gtNext >= b.scoreStart - 0.15 && gtNext <= b.scoreEnd + 0.15,
+      );
       const gtGroupNext = gtBarNext ? Math.floor(gtBarNext.rowIndex / layout.systemsPerGroup) : -1;
       const landedVisible =
-        gtGroup === ev.newState.first || gtGroup === ev.newState.second ||
-        gtGroupNext === ev.newState.first || gtGroupNext === ev.newState.second;
+        gtGroup === ev.newState.first ||
+        gtGroup === ev.newState.second ||
+        gtGroupNext === ev.newState.first ||
+        gtGroupNext === ev.newState.second;
       if (landedVisible) onTimeTurns++;
       else falseTurns++;
       continue;
     }
 
     const prevTriggerGroup = ev.prevState.preview ? ev.prevState.first : ev.prevState.second;
-    const seg = gtGroupSeq.find(s => s.group === prevTriggerGroup && s.pass === ev.estPass)
-      ?? gtGroupSeq.find(s => s.group === prevTriggerGroup);
+    const seg =
+      gtGroupSeq.find((s) => s.group === prevTriggerGroup && s.pass === ev.estPass) ??
+      gtGroupSeq.find((s) => s.group === prevTriggerGroup);
     const idealEndPerf = seg ? gtScoreToPerf(seg.endScore) : 0;
     const leadSec = idealEndPerf - ev.timeSec;
     if (leadSec >= -1.8 && leadSec <= 6.0) {
@@ -366,10 +401,11 @@ function synthesizeHandAudio(midi, hand, wrongNoteProb = 0) {
 
   for (const ev of compiled.events) {
     if (ev.scoreTime > dur - 1.0) break;
-    const pitches = hand === 'rh' ? ev.rhOnsetPitches : hand === 'lh' ? ev.lhOnsetPitches : ev.onsetPitches;
+    const pitches =
+      hand === 'rh' ? ev.rhOnsetPitches : hand === 'lh' ? ev.lhOnsetPitches : ev.onsetPitches;
     for (let p of pitches) {
       if (wrongNoteProb > 0 && rand() < wrongNoteProb) {
-        const shift = rand() < 0.5 ? (rand() < 0.5 ? -1 : 1) : (rand() < 0.5 ? -2 : 2);
+        const shift = rand() < 0.5 ? (rand() < 0.5 ? -1 : 1) : rand() < 0.5 ? -2 : 2;
         p = Math.max(21, Math.min(108, p + shift));
       }
       const f0 = 440 * Math.pow(2, (p - 69) / 12);
@@ -408,8 +444,8 @@ async function runStressSuite(frontendKind, modelPath) {
       pcmSlow,
       compiled,
       followScore,
-      t => baseP2S(t * 0.5),
-      s => baseS2P(s) * 2.0,
+      (t) => baseP2S(t * 0.5),
+      (s) => baseS2P(s) * 2.0,
       { ...fOpts, firstPerfTime: 1.5, lastPerfTime: 66 },
     );
     console.log(
@@ -465,7 +501,11 @@ async function runStressSuite(frontendKind, modelPath) {
     let relocLatencySec = -1;
 
     for (let off = 0; off < spliced.length; off += 2048) {
-      const obsList = await feedSamples(frontend, spliced.subarray(off, Math.min(spliced.length, off + 2048)), off / sr);
+      const obsList = await feedSamples(
+        frontend,
+        spliced.subarray(off, Math.min(spliced.length, off + 2048)),
+        off / sr,
+      );
       for (const obs of obsList) {
         const est = engine.stepAudio(obs);
         if (obs.timeSec > jumpStartAudio + 0.3 && relocLatencySec < 0) {
@@ -488,9 +528,9 @@ async function runStressSuite(frontendKind, modelPath) {
     const mp3 = path.join(ROOT, `src/assets/records/full/${id}.mp3`);
     const s2p = scoreToPerformanceTime(sync.notes);
     const p2s = performanceToScoreTime(sync.notes);
-    const bar28Pass0 = compiled.bars.find(b => b.measureNumber === 28 && b.pass === 0);
-    const bar29Dev = compiled.bars.find(b => b.measureNumber === 29);
-    const bar40Dev = compiled.bars.find(b => b.measureNumber === 40);
+    const bar28Pass0 = compiled.bars.find((b) => b.measureNumber === 28 && b.pass === 0);
+    const bar29Dev = compiled.bars.find((b) => b.measureNumber === 29);
+    const bar40Dev = compiled.bars.find((b) => b.measureNumber === 40);
     if (bar28Pass0 && bar29Dev && bar40Dev) {
       const full = decodeMp3ToFloat32(mp3);
       const sr = FOLLOW_SAMPLE_RATE;
@@ -498,7 +538,10 @@ async function runStressSuite(frontendKind, modelPath) {
       const tStartDev = s2p(bar29Dev.scoreStart);
       const tEndDev = s2p(bar40Dev.scoreEnd);
       const segA = full.subarray(0, Math.min(full.length, Math.floor(tEndExpo * sr)));
-      const segB = full.subarray(Math.floor(tStartDev * sr), Math.min(full.length, Math.floor(tEndDev * sr)));
+      const segB = full.subarray(
+        Math.floor(tStartDev * sr),
+        Math.min(full.length, Math.floor(tEndDev * sr)),
+      );
       const spliced = new Float32Array(segA.length + segB.length);
       spliced.set(segA, 0);
       spliced.set(segB, segA.length);
@@ -510,11 +553,17 @@ async function runStressSuite(frontendKind, modelPath) {
       let devOk = 0;
       let devTot = 0;
       for (let off = 0; off < spliced.length; off += 2048) {
-        for (const obs of await feedSamples(frontend, spliced.subarray(off, Math.min(spliced.length, off + 2048)), off / sr)) {
+        for (const obs of await feedSamples(
+          frontend,
+          spliced.subarray(off, Math.min(spliced.length, off + 2048)),
+          off / sr,
+        )) {
           const est = engine.stepAudio(obs);
           if (obs.timeSec > skipAudioT + 0.15) {
             const gtScore = p2s(tStartDev + (obs.timeSec - skipAudioT));
-            const gtBar = compiled.bars.find(b => gtScore >= b.scoreStart - 0.05 && gtScore <= b.scoreEnd + 0.05);
+            const gtBar = compiled.bars.find(
+              (b) => gtScore >= b.scoreStart - 0.05 && gtScore <= b.scoreEnd + 0.05,
+            );
             if (gtBar) {
               devTot++;
               if (Math.abs(est.timelineIndex - gtBar.timelineIndex) <= 1) {
@@ -542,8 +591,8 @@ async function runStressSuite(frontendKind, modelPath) {
       pcmRh,
       compiled,
       followScore,
-      t => Math.max(0, t - 0.4),
-      s => s + 0.4,
+      (t) => Math.max(0, t - 0.4),
+      (s) => s + 0.4,
       { ...fOpts, handMode: 'both', firstPerfTime: 0.8, lastPerfTime: 42 },
     );
     console.log(
@@ -561,8 +610,8 @@ async function runStressSuite(frontendKind, modelPath) {
       pcmLh,
       compiled,
       followScore,
-      t => Math.max(0, t - 0.4),
-      s => s + 0.4,
+      (t) => Math.max(0, t - 0.4),
+      (s) => s + 0.4,
       { ...fOpts, handMode: 'both', firstPerfTime: 0.8, lastPerfTime: 42 },
     );
     console.log(
@@ -580,8 +629,8 @@ async function runStressSuite(frontendKind, modelPath) {
       pcmRh,
       compiled,
       followScore,
-      t => Math.max(0, t - 0.4),
-      s => s + 0.4,
+      (t) => Math.max(0, t - 0.4),
+      (s) => s + 0.4,
       { ...fOpts, handMode: 'both', firstPerfTime: 1.0, lastPerfTime: 38 },
     );
     console.log(
@@ -598,10 +647,10 @@ async function runStressSuite(frontendKind, modelPath) {
     const sr = FOLLOW_SAMPLE_RATE;
     const s2p = scoreToPerformanceTime(sync.notes);
     const p2s = performanceToScoreTime(sync.notes);
-    const b1 = compiled.bars.find(b => b.measureNumber === 1 && b.pass === 0);
-    const b4 = compiled.bars.find(b => b.measureNumber === 4 && b.pass === 0);
-    const b6 = compiled.bars.find(b => b.measureNumber === 6 && b.pass === 0);
-    const b14 = compiled.bars.find(b => b.measureNumber === 14 && b.pass === 0);
+    const b1 = compiled.bars.find((b) => b.measureNumber === 1 && b.pass === 0);
+    const b4 = compiled.bars.find((b) => b.measureNumber === 4 && b.pass === 0);
+    const b6 = compiled.bars.find((b) => b.measureNumber === 6 && b.pass === 0);
+    const b14 = compiled.bars.find((b) => b.measureNumber === 14 && b.pass === 0);
     if (b1 && b4 && b6 && b14) {
       const t4 = s2p(b4.scoreStart);
       const t6End = s2p(b6.scoreEnd);
@@ -609,7 +658,10 @@ async function runStressSuite(frontendKind, modelPath) {
       const segIntro = full.subarray(0, Math.floor(t6End * sr));
       const segLoop = full.subarray(Math.floor(t4 * sr), Math.floor(t6End * sr));
       const pause = new Float32Array(Math.floor(1.2 * sr));
-      const segTail = full.subarray(Math.floor(t4 * sr), Math.min(full.length, Math.floor(t14End * sr)));
+      const segTail = full.subarray(
+        Math.floor(t4 * sr),
+        Math.min(full.length, Math.floor(t14End * sr)),
+      );
       const parts = [segIntro, pause, segLoop, pause, segLoop, pause, segLoop, pause, segTail];
       const totalLen = parts.reduce((a, b) => a + b.length, 0);
       const spliced = new Float32Array(totalLen);
@@ -641,7 +693,11 @@ async function runStressSuite(frontendKind, modelPath) {
       const loopEndTime = segments.at(-1).t0;
 
       for (let off = 0; off < spliced.length; off += 2048) {
-        for (const obs of await feedSamples(frontend, spliced.subarray(off, Math.min(spliced.length, off + 2048)), off / sr)) {
+        for (const obs of await feedSamples(
+          frontend,
+          spliced.subarray(off, Math.min(spliced.length, off + 2048)),
+          off / sr,
+        )) {
           const est = engine.stepAudio(obs);
           const dec = turner.evaluate(compiled, est, layout);
           if (dec.action !== 'none') {
@@ -653,14 +709,23 @@ async function runStressSuite(frontendKind, modelPath) {
           if (obs.timeSec < loopEndTime && est.measureNumber > maxBarDuringLoop) {
             maxBarDuringLoop = est.measureNumber;
           }
-          const seg = segments.find(s => obs.timeSec >= s.t0 + 0.45 && obs.timeSec <= s.t1 - 0.15);
+          const seg = segments.find(
+            (s) => obs.timeSec >= s.t0 + 0.45 && obs.timeSec <= s.t1 - 0.15,
+          );
           if (seg) {
             const gtScore = p2s(seg.perfOffset + (obs.timeSec - seg.t0));
-            const gtBar = compiled.bars.find(b => gtScore >= b.scoreStart - 0.05 && gtScore <= b.scoreEnd + 0.05);
+            const gtBar = compiled.bars.find(
+              (b) => gtScore >= b.scoreStart - 0.05 && gtScore <= b.scoreEnd + 0.05,
+            );
             if (gtBar) {
               const ok = Math.abs(est.measureNumber - gtBar.measureNumber) <= 1;
-              if (seg.isLoop) { loopTot++; if (ok) loopOk++; }
-              else if (obs.timeSec >= loopEndTime) { tailTot++; if (ok) tailOk++; }
+              if (seg.isLoop) {
+                loopTot++;
+                if (ok) loopOk++;
+              } else if (obs.timeSec >= loopEndTime) {
+                tailTot++;
+                if (ok) tailOk++;
+              }
             }
           }
         }
@@ -680,8 +745,11 @@ async function runStressSuite(frontendKind, modelPath) {
     const sr = FOLLOW_SAMPLE_RATE;
     // Synthesize choppy practice: bars 1-10 with varying tempo, 1.5s pauses at bars 3, 5, 7, 25% wrong notes, and a 5s off-score noodling detour after bar 4!
     let seed = 4242;
-    const rand = () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; };
-    const b10 = compiled.bars.find(b => b.measureNumber === 10 && b.pass === 0);
+    const rand = () => {
+      seed = (seed * 1664525 + 1013904223) >>> 0;
+      return seed / 4294967296;
+    };
+    const b10 = compiled.bars.find((b) => b.measureNumber === 10 && b.pass === 0);
     const maxScoreT = b10 ? b10.scoreEnd : 18.0;
     const noteSpecs = [];
     const gtMap = []; // { audioT, scoreT, bar }
@@ -689,7 +757,7 @@ async function runStressSuite(frontendKind, modelPath) {
     let prevScoreT = 0;
     let prevBar = 1;
     let noodled = false;
-    const barTempos = [0.55, 0.45, 0.70, 0.42, 0.85, 0.50, 0.65, 0.48, 0.80, 0.60];
+    const barTempos = [0.55, 0.45, 0.7, 0.42, 0.85, 0.5, 0.65, 0.48, 0.8, 0.6];
     for (const ev of compiled.events) {
       if (ev.scoreTime > maxScoreT) break;
       const barNo = ev.measureNumber;
@@ -702,7 +770,10 @@ async function runStressSuite(frontendKind, modelPath) {
           const randomPitches = [54, 61, 70, 75, 58, 66, 73, 63, 56, 68];
           for (let n = 0; n < 10; n++) {
             noteSpecs.push({ t: audioT + n * 0.42, p: randomPitches[n] });
-            noteSpecs.push({ t: audioT + n * 0.42, p: randomPitches[(n + 3) % randomPitches.length] });
+            noteSpecs.push({
+              t: audioT + n * 0.42,
+              p: randomPitches[(n + 3) % randomPitches.length],
+            });
           }
           audioT += 4.8;
         }
@@ -714,7 +785,7 @@ async function runStressSuite(frontendKind, modelPath) {
       gtMap.push({ audioT, scoreT: ev.scoreTime, bar: barNo });
       for (let p of ev.onsetPitches) {
         if (rand() < 0.25) {
-          const shift = rand() < 0.5 ? (rand() < 0.5 ? -1 : 1) : (rand() < 0.5 ? -2 : 2);
+          const shift = rand() < 0.5 ? (rand() < 0.5 ? -1 : 1) : rand() < 0.5 ? -2 : 2;
           p = Math.max(21, Math.min(108, p + shift));
         }
         noteSpecs.push({ t: audioT, p });
@@ -729,7 +800,13 @@ async function runStressSuite(frontendKind, modelPath) {
       for (let i = 0; i < len; i++) {
         const t = i / sr;
         const env = (1 - Math.exp(-t * 180)) * Math.exp(-t * 3.0);
-        pcm[s0 + i] += 0.13 * env * (0.56 * Math.sin(2 * Math.PI * f0 * t) + 0.26 * Math.sin(4 * Math.PI * f0 * t) + 0.13 * Math.sin(6 * Math.PI * f0 * t) + 0.07 * Math.sin(8 * Math.PI * f0 * t));
+        pcm[s0 + i] +=
+          0.13 *
+          env *
+          (0.56 * Math.sin(2 * Math.PI * f0 * t) +
+            0.26 * Math.sin(4 * Math.PI * f0 * t) +
+            0.13 * Math.sin(6 * Math.PI * f0 * t) +
+            0.07 * Math.sin(8 * Math.PI * f0 * t));
       }
     }
 
@@ -743,7 +820,11 @@ async function runStressSuite(frontendKind, modelPath) {
     let okFrames = 0;
     let totFrames = 0;
     for (let off = 0; off < pcm.length; off += 2048) {
-      for (const obs of await feedSamples(frontend, pcm.subarray(off, Math.min(pcm.length, off + 2048)), off / sr)) {
+      for (const obs of await feedSamples(
+        frontend,
+        pcm.subarray(off, Math.min(pcm.length, off + 2048)),
+        off / sr,
+      )) {
         const est = engine.stepAudio(obs);
         const dec = turner.evaluate(compiled, est, layout);
         if (dec.action !== 'none') {
@@ -757,7 +838,10 @@ async function runStressSuite(frontendKind, modelPath) {
         // Find active GT entry (skip the 5s noodling gap)
         let gt = null;
         for (let i = gtMap.length - 1; i >= 0; i--) {
-          if (gtMap[i].audioT <= obs.timeSec) { gt = gtMap[i]; break; }
+          if (gtMap[i].audioT <= obs.timeSec) {
+            gt = gtMap[i];
+            break;
+          }
         }
         if (gt && obs.timeSec - gt.audioT < 1.2) {
           totFrames++;
@@ -780,10 +864,10 @@ async function runStressSuite(frontendKind, modelPath) {
     const sr = FOLLOW_SAMPLE_RATE;
     const s2p = scoreToPerformanceTime(sync.notes);
     const p2s = performanceToScoreTime(sync.notes);
-    const b29 = compiled.bars.find(b => b.measureNumber === 29);
-    const b36 = compiled.bars.find(b => b.measureNumber === 36);
-    const b1 = compiled.bars.find(b => b.measureNumber === 1 && b.pass === 0);
-    const b8 = compiled.bars.find(b => b.measureNumber === 8 && b.pass === 0);
+    const b29 = compiled.bars.find((b) => b.measureNumber === 29);
+    const b36 = compiled.bars.find((b) => b.measureNumber === 36);
+    const b1 = compiled.bars.find((b) => b.measureNumber === 1 && b.pass === 0);
+    const b8 = compiled.bars.find((b) => b.measureNumber === 8 && b.pass === 0);
     if (b29 && b36 && b1 && b8) {
       const t29 = s2p(b29.scoreStart);
       const t36End = s2p(b36.scoreEnd);
@@ -810,7 +894,11 @@ async function runStressSuite(frontendKind, modelPath) {
       let postOk = 0;
       let postTot = 0;
       for (let off = 0; off < spliced.length; off += 2048) {
-        for (const obs of await feedSamples(frontend, spliced.subarray(off, Math.min(spliced.length, off + 2048)), off / sr)) {
+        for (const obs of await feedSamples(
+          frontend,
+          spliced.subarray(off, Math.min(spliced.length, off + 2048)),
+          off / sr,
+        )) {
           const est = engine.stepAudio(obs);
           const dec = turner.evaluate(compiled, est, layout);
           if (dec.action !== 'none' && applyStandTurn(layout, dec, compiled)) {
@@ -825,7 +913,9 @@ async function runStressSuite(frontendKind, modelPath) {
           }
           if (page1TurnSec >= 0 && obs.timeSec >= restartStartT + page1TurnSec + 0.15) {
             const gtScore = p2s(t1 + (obs.timeSec - restartStartT));
-            const gtBar = compiled.bars.find(b => b.pass === 0 && gtScore >= b.scoreStart - 0.05 && gtScore <= b.scoreEnd + 0.05);
+            const gtBar = compiled.bars.find(
+              (b) => b.pass === 0 && gtScore >= b.scoreStart - 0.05 && gtScore <= b.scoreEnd + 0.05,
+            );
             if (gtBar) {
               postTot++;
               if (Math.abs(est.measureNumber - gtBar.measureNumber) <= 1) postOk++;
@@ -849,10 +939,10 @@ async function runStressSuite(frontendKind, modelPath) {
     const sr = FOLLOW_SAMPLE_RATE;
     const s2p = scoreToPerformanceTime(sync.notes);
     const p2s = performanceToScoreTime(sync.notes);
-    const b33 = compiled.bars.find(b => b.measureNumber === 33);
-    const b41 = compiled.bars.find(b => b.measureNumber === 41);
-    const b14 = compiled.bars.find(b => b.measureNumber === 14 && b.pass === 0);
-    const b22 = compiled.bars.find(b => b.measureNumber === 22 && b.pass === 0);
+    const b33 = compiled.bars.find((b) => b.measureNumber === 33);
+    const b41 = compiled.bars.find((b) => b.measureNumber === 41);
+    const b14 = compiled.bars.find((b) => b.measureNumber === 14 && b.pass === 0);
+    const b22 = compiled.bars.find((b) => b.measureNumber === 22 && b.pass === 0);
     if (b33 && b41 && b14 && b22) {
       const t33 = s2p(b33.scoreStart);
       const t41End = s2p(b41.scoreEnd);
@@ -880,14 +970,19 @@ async function runStressSuite(frontendKind, modelPath) {
       let postOk = 0;
       let postTot = 0;
       for (let off = 0; off < spliced.length; off += 2048) {
-        for (const obs of await feedSamples(frontend, spliced.subarray(off, Math.min(spliced.length, off + 2048)), off / sr)) {
+        for (const obs of await feedSamples(
+          frontend,
+          spliced.subarray(off, Math.min(spliced.length, off + 2048)),
+          off / sr,
+        )) {
           const est = engine.stepAudio(obs);
           const dec = turner.evaluate(compiled, est, layout);
           if (dec.action !== 'none' && applyStandTurn(layout, dec, compiled)) {
             engine.setLayout?.(layout);
             if (obs.timeSec >= jumpStartT) {
               const hitTarget =
-                Math.abs(layout.first - targetGroup) <= 1 || Math.abs(layout.second - targetGroup) <= 1;
+                Math.abs(layout.first - targetGroup) <= 1 ||
+                Math.abs(layout.second - targetGroup) <= 1;
               if (hitTarget) {
                 if (jumpedSec < 0) jumpedSec = obs.timeSec - jumpStartT;
               } else {
@@ -897,7 +992,9 @@ async function runStressSuite(frontendKind, modelPath) {
           }
           if (jumpedSec >= 0 && obs.timeSec >= jumpStartT + jumpedSec + 0.15) {
             const gtScore = p2s(t14 + (obs.timeSec - jumpStartT));
-            const gtBar = compiled.bars.find(b => b.pass === 0 && gtScore >= b.scoreStart - 0.05 && gtScore <= b.scoreEnd + 0.05);
+            const gtBar = compiled.bars.find(
+              (b) => b.pass === 0 && gtScore >= b.scoreStart - 0.05 && gtScore <= b.scoreEnd + 0.05,
+            );
             if (gtBar) {
               postTot++;
               if (Math.abs(est.measureNumber - gtBar.measureNumber) <= 1) postOk++;
@@ -917,8 +1014,8 @@ async function runStressSuite(frontendKind, modelPath) {
     const id = 'mozart_sonata_k545_1';
     const { midi, followScore, compiled } = loadPieceAssets(id);
     const sr = FOLLOW_SAMPLE_RATE;
-    const b5 = compiled.bars.find(b => b.measureNumber === 5 && b.pass === 0);
-    const b12 = compiled.bars.find(b => b.measureNumber === 12 && b.pass === 0);
+    const b5 = compiled.bars.find((b) => b.measureNumber === 5 && b.pass === 0);
+    const b12 = compiled.bars.find((b) => b.measureNumber === 12 && b.pass === 0);
     if (b5 && b12) {
       const t5 = b5.scoreStart;
       const t12End = b12.scoreEnd;
@@ -933,7 +1030,12 @@ async function runStressSuite(frontendKind, modelPath) {
         for (let i = 0; i < len; i++) {
           const t = i / sr;
           const env = (1 - Math.exp(-t * 180)) * Math.exp(-t * 3.0);
-          pcm[s0 + i] += 0.14 * env * (0.56 * Math.sin(2 * Math.PI * f0 * t) + 0.26 * Math.sin(4 * Math.PI * f0 * t) + 0.13 * Math.sin(6 * Math.PI * f0 * t));
+          pcm[s0 + i] +=
+            0.14 *
+            env *
+            (0.56 * Math.sin(2 * Math.PI * f0 * t) +
+              0.26 * Math.sin(4 * Math.PI * f0 * t) +
+              0.13 * Math.sin(6 * Math.PI * f0 * t));
         }
       }
       const frontend = await createFrontend(frontendKind, modelPath);
@@ -949,7 +1051,11 @@ async function runStressSuite(frontendKind, modelPath) {
       let postOk = 0;
       let postTot = 0;
       for (let off = 0; off < pcm.length; off += 2048) {
-        for (const obs of await feedSamples(frontend, pcm.subarray(off, Math.min(pcm.length, off + 2048)), off / sr)) {
+        for (const obs of await feedSamples(
+          frontend,
+          pcm.subarray(off, Math.min(pcm.length, off + 2048)),
+          off / sr,
+        )) {
           const est = engine.stepAudio(obs);
           const dec = turner.evaluate(compiled, est, layout);
           if (dec.action !== 'none' && applyStandTurn(layout, dec, compiled)) {
@@ -962,7 +1068,9 @@ async function runStressSuite(frontendKind, modelPath) {
           }
           if (jumpedSec >= 0 && obs.timeSec >= 0.8 + jumpedSec + 0.15) {
             const gtScore = t5 + (obs.timeSec - 0.8);
-            const gtBar = compiled.bars.find(b => b.pass === 0 && gtScore >= b.scoreStart - 0.05 && gtScore <= b.scoreEnd + 0.05);
+            const gtBar = compiled.bars.find(
+              (b) => b.pass === 0 && gtScore >= b.scoreStart - 0.05 && gtScore <= b.scoreEnd + 0.05,
+            );
             if (gtBar) {
               postTot++;
               if (Math.abs(est.measureNumber - gtBar.measureNumber) <= 1) postOk++;
@@ -987,8 +1095,8 @@ async function runStressSuite(frontendKind, modelPath) {
       pcmWrong,
       compiled,
       followScore,
-      t => Math.max(0, t - 0.4),
-      s => s + 0.4,
+      (t) => Math.max(0, t - 0.4),
+      (s) => s + 0.4,
       { ...fOpts, handMode: 'both', firstPerfTime: 0.8, lastPerfTime: 42 },
     );
     console.log(
@@ -1017,7 +1125,12 @@ async function runStressSuite(frontendKind, modelPath) {
       if (t >= 6 && t <= 11) {
         const syll = Math.max(0, Math.sin(2 * Math.PI * 3.5 * t));
         const f0 = 165 + 22 * Math.sin(2 * Math.PI * 1.4 * t);
-        s += 0.045 * syll * (Math.sin(2 * Math.PI * f0 * t) + 0.7 * Math.sin(2 * Math.PI * 3.2 * f0 * t) + 0.4 * Math.sin(2 * Math.PI * 7.1 * f0 * t));
+        s +=
+          0.045 *
+          syll *
+          (Math.sin(2 * Math.PI * f0 * t) +
+            0.7 * Math.sin(2 * Math.PI * 3.2 * f0 * t) +
+            0.4 * Math.sin(2 * Math.PI * 7.1 * f0 * t));
       }
       dist[i] = s;
     }
@@ -1028,13 +1141,19 @@ async function runStressSuite(frontendKind, modelPath) {
     let falseTurns = 0;
     let maxEvent = 0;
     for (let off = 0; off < dist.length; off += 2048) {
-      for (const obs of await feedSamples(frontend, dist.subarray(off, Math.min(dist.length, off + 2048)), off / sr)) {
+      for (const obs of await feedSamples(
+        frontend,
+        dist.subarray(off, Math.min(dist.length, off + 2048)),
+        off / sr,
+      )) {
         const est = engine.stepAudio(obs);
         if (est.eventIndex > maxEvent) maxEvent = est.eventIndex;
         if (turner.evaluate(compiled, est, layout).action !== 'none') falseTurns++;
       }
     }
-    console.log(`  [DistractorGate] 15s noise+metronome+speech -> maxEvent=${maxEvent}, falseTurns=${falseTurns}`);
+    console.log(
+      `  [DistractorGate] 15s noise+metronome+speech -> maxEvent=${maxEvent}, falseTurns=${falseTurns}`,
+    );
   }
 
   // 8. Far-field phone/laptop mic (-18 dB K.545 + laptop speaker HP + room echo + room noise)
@@ -1047,7 +1166,8 @@ async function runStressSuite(frontendKind, modelPath) {
     const pre = 2 * sr;
     const pcm = new Float32Array(pre + raw.length);
     for (let i = 0; i < pre; i++) pcm[i] = (Math.random() * 2 - 1) * 0.0012;
-    for (let i = 0; i < raw.length; i++) pcm[pre + i] = raw[i] * 0.11 + (Math.random() * 2 - 1) * 0.0012;
+    for (let i = 0; i < raw.length; i++)
+      pcm[pre + i] = raw[i] * 0.11 + (Math.random() * 2 - 1) * 0.0012;
     const baseP2S = performanceToScoreTime(sync.notes);
     const baseS2P = scoreToPerformanceTime(sync.notes);
     const res = await evaluateRun(
@@ -1055,8 +1175,8 @@ async function runStressSuite(frontendKind, modelPath) {
       pcm,
       compiled,
       followScore,
-      t => baseP2S(Math.max(0, t - 2.0)),
-      s => baseS2P(s) + 2.0,
+      (t) => baseP2S(Math.max(0, t - 2.0)),
+      (s) => baseS2P(s) + 2.0,
       { ...fOpts, firstPerfTime: 3.0, lastPerfTime: 30.0 },
     );
     console.log(
@@ -1074,7 +1194,8 @@ async function runStressSuite(frontendKind, modelPath) {
     const pre = 2 * sr;
     const pcm = new Float32Array(pre + raw.length);
     for (let i = 0; i < pre; i++) pcm[i] = (Math.random() * 2 - 1) * 0.0008;
-    for (let i = 0; i < raw.length; i++) pcm[pre + i] = raw[i] * 0.05 + (Math.random() * 2 - 1) * 0.0008;
+    for (let i = 0; i < raw.length; i++)
+      pcm[pre + i] = raw[i] * 0.05 + (Math.random() * 2 - 1) * 0.0008;
     const baseP2S = performanceToScoreTime(sync.notes);
     const baseS2P = scoreToPerformanceTime(sync.notes);
     const res = await evaluateRun(
@@ -1082,8 +1203,8 @@ async function runStressSuite(frontendKind, modelPath) {
       pcm,
       compiled,
       followScore,
-      t => baseP2S(Math.max(0, t - 2.0)),
-      s => baseS2P(s) + 2.0,
+      (t) => baseP2S(Math.max(0, t - 2.0)),
+      (s) => baseS2P(s) + 2.0,
       { ...fOpts, firstPerfTime: 3.5, lastPerfTime: 44.0 },
     );
     console.log(
@@ -1093,7 +1214,9 @@ async function runStressSuite(frontendKind, modelPath) {
 }
 
 async function runSuite(frontendKind, modelPath, targets, runStress) {
-  console.log(`\n=== Opuslin Score-Following Benchmark [${frontendKind.toUpperCase()}] (${targets.length} Real Recordings) ===`);
+  console.log(
+    `\n=== Opuslin Score-Following Benchmark [${frontendKind.toUpperCase()}] (${targets.length} Real Recordings) ===`,
+  );
   const rows = [];
   for (const id of targets) {
     const { sync, followScore, compiled } = loadPieceAssets(id);
@@ -1121,7 +1244,9 @@ async function runSuite(frontendKind, modelPath, targets, runStress) {
     const totFalse = rows.reduce((s, r) => s + r.falseTurns, 0);
     const totGl = rows.reduce((s, r) => s + r.glitches, 0);
     const avgMs = rows.reduce((s, r) => s + r.msPerFrame, 0) / rows.length;
-    console.log('---------------------------------------------------------------------------------------------------------------');
+    console.log(
+      '---------------------------------------------------------------------------------------------------------------',
+    );
     console.log(
       `  AVERAGE (${rows.length} pieces)          | med=${avgMed.toFixed(1).padStart(6)}ms | <=1bar=${avgBar.toFixed(1).padStart(5)}% | turns=${totOnTime}/${totExpected} (false=${totFalse}, gl=${totGl}) | ${avgMs.toFixed(3)}ms/f`,
     );
@@ -1134,11 +1259,13 @@ async function runSuite(frontendKind, modelPath, targets, runStress) {
 
 // CLI entry
 const args = process.argv.slice(2);
-const pieceFilter = args.find(a => a.startsWith('--piece='))?.split('=')[1];
-const modelPath = args.find(a => a.startsWith('--model='))?.split('=')[1]
-  ?? path.join(ROOT, 'public/models/score_follow_stream.onnx');
-const frontendArg = args.find(a => a.startsWith('--frontend='))?.split('=')[1]
-  ?? (fs.existsSync(modelPath) ? 'neural' : 'dsp');
+const pieceFilter = args.find((a) => a.startsWith('--piece='))?.split('=')[1];
+const modelPath =
+  args.find((a) => a.startsWith('--model='))?.split('=')[1] ??
+  path.join(ROOT, 'public/models/score_follow_stream.onnx');
+const frontendArg =
+  args.find((a) => a.startsWith('--frontend='))?.split('=')[1] ??
+  (fs.existsSync(modelPath) ? 'neural' : 'dsp');
 const runStress = args.includes('--stress') || !pieceFilter;
 const targets = pieceFilter ? [pieceFilter] : PIECES;
 

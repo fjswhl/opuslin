@@ -66,7 +66,13 @@ function exportMidi(state: Transposition) {
   return scoreMidiBytes(performance);
 }
 
-type Props = { title: string; state: Transposition; score: ScorePreset | null; panel: Panel; show: (v: Panel) => void };
+type Props = {
+  title: string;
+  state: Transposition;
+  score: ScorePreset | null;
+  panel: Panel;
+  show: (v: Panel) => void;
+};
 export default function ScoreExport({ title, state, score, panel, show }: Props) {
   const { current, original, semitones } = state;
   const link = score ? shareKey(score.id, state) : '';
@@ -83,7 +89,10 @@ export default function ScoreExport({ title, state, score, panel, show }: Props)
   const activeTake = useStudioStore((s) => s.takes[0]);
   const model = activeTake?.scoreBytes;
   const creator =
-    score?.composer || current.importedScore?.composer || current.lyCode.match(/composer\s*=\s*"([^"]+)"/)?.[1] || '';
+    score?.composer ||
+    current.importedScore?.composer ||
+    current.lyCode.match(/composer\s*=\s*"([^"]+)"/)?.[1] ||
+    '';
   const credit = [creator, score?.sourceName, score?.transcriber, score?.license, score?.sourceUrl]
     .filter(Boolean)
     .join(' · ');
@@ -91,7 +100,9 @@ export default function ScoreExport({ title, state, score, panel, show }: Props)
   const summary = (
     <div className="key-summary">
       <div>
-        <b><KeyName text={keyLabel(state)} /></b>
+        <b>
+          <KeyName text={keyLabel(state)} />
+        </b>
         <small>
           {state.arrangement
             ? methodName(state.arrangement)
@@ -116,7 +127,16 @@ export default function ScoreExport({ title, state, score, panel, show }: Props)
     if (panel === 'print') {
       void current.piece
         .loadPages(false)
-        .then((pages) => renderPaper(pages, paper, { title, key: description, credit }, controller.signal, () => {}, true))
+        .then((pages) =>
+          renderPaper(
+            pages,
+            paper,
+            { title, key: description, credit },
+            controller.signal,
+            () => {},
+            true,
+          ),
+        )
         .then(({ images }) => {
           if (!controller.signal.aborted) {
             url = URL.createObjectURL(images[0]);
@@ -139,19 +159,30 @@ export default function ScoreExport({ title, state, score, panel, show }: Props)
     failed(false);
     try {
       if (format === 'midi') {
-        download(new Blob([new Uint8Array(exportMidi(state))], { type: 'audio/midi' }), filename + '.mid');
+        download(
+          new Blob([new Uint8Array(exportMidi(state))], { type: 'audio/midi' }),
+          filename + '.mid',
+        );
         trackScoreExported('midi');
         show(null);
       } else if (format === 'xml') {
         const music =
           current.importedScore?.musicXmlText ??
-          convertMidiToMusicXml(scoreMidiBytes(current.piece.scoreMidi), { title: filename, creator: credit });
-        download(new Blob([music], { type: 'application/vnd.recordare.musicxml+xml' }), filename + '.musicxml');
+          convertMidiToMusicXml(scoreMidiBytes(current.piece.scoreMidi), {
+            title: filename,
+            creator: credit,
+          });
+        download(
+          new Blob([music], { type: 'application/vnd.recordare.musicxml+xml' }),
+          filename + '.musicxml',
+        );
         trackScoreExported('musicxml');
       } else {
         progress(t('正在排版…'));
         const pages = await current.piece.loadPages(false);
-        const rendered = await renderPaper(pages, paper, info, signal, (i) => progress(i + ' / ' + pages.length));
+        const rendered = await renderPaper(pages, paper, info, signal, (i) =>
+          progress(i + ' / ' + pages.length),
+        );
         signal.throwIfAborted();
         if (format === 'print') await printScore(rendered, signal);
         else download(scorePdf(rendered), filename + '.pdf');
@@ -229,7 +260,13 @@ export default function ScoreExport({ title, state, score, panel, show }: Props)
             <Link2 />
             {t('链接只包含公开作品和调性，不会改变对方的默认调性。')}
           </p>
-          <Input aria-label={t('调性链接')} ref={input} readOnly value={link} onFocus={(e) => e.target.select()} />
+          <Input
+            aria-label={t('调性链接')}
+            ref={input}
+            readOnly
+            value={link}
+            onFocus={(e) => e.target.select()}
+          />
           {copyState === 'manual' && (
             <Alert variant="info" role="status">
               <AlertDescription>{t('请手动复制已选中的链接。')}</AlertDescription>
@@ -260,17 +297,29 @@ export default function ScoreExport({ title, state, score, panel, show }: Props)
             </span>
             <ChevronRight />
           </Button>
-          <Button variant="ghost" className="key-row" aria-label={t('下载 MusicXML')} onClick={() => output('xml')}>
+          <Button
+            variant="ghost"
+            className="key-row"
+            aria-label={t('下载 MusicXML')}
+            onClick={() => output('xml')}
+          >
             <FileMusic />
             <span>
               <b>MusicXML</b>
               <small>
-                {original.importedScore?.musicXmlText ? t('在制谱软件中继续编辑') : t('由音符重建，部分演奏标记会简化')}
+                {original.importedScore?.musicXmlText
+                  ? t('在制谱软件中继续编辑')
+                  : t('由音符重建，部分演奏标记会简化')}
               </small>
             </span>
             <Download />
           </Button>
-          <Button variant="ghost" className="key-row" aria-label={t('下载 MIDI')} onClick={() => output('midi')}>
+          <Button
+            variant="ghost"
+            className="key-row"
+            aria-label={t('下载 MIDI')}
+            onClick={() => output('midi')}
+          >
             <Piano />
             <span>
               <b>MIDI</b>

@@ -2,7 +2,8 @@ import type { StudioState } from './useStudioStore';
 
 type LocalAudio = { bytes: Uint8Array<ArrayBuffer>; sheet?: Blob };
 export async function recordSheet(studio: StudioState) {
-  const { scoreMidi, loadSheetPages, writtenChords, totalBars, midiNotation, savedNotation } = studio;
+  const { scoreMidi, loadSheetPages, writtenChords, totalBars, midiNotation, savedNotation } =
+    studio;
   if (!scoreMidi || !loadSheetPages || (!studio.performanceSource && !savedNotation)) return;
   const take = studio.takes.find((t) => t.id === studio.activeTakeId);
   const { captureNotation, packNotation } = await import('../engine/savedNotation');
@@ -21,7 +22,13 @@ export async function recordSheet(studio: StudioState) {
 
 // Explicit local saves have no account dependency and never evict generated history.
 // Keep the MIDI out of the listing so opening the shelf doesn't load every recording.
-export type LocalRecord = { id: string; title: string; created: number; pieceId?: string; work?: string };
+export type LocalRecord = {
+  id: string;
+  title: string;
+  created: number;
+  pieceId?: string;
+  work?: string;
+};
 async function run<T>(mode: IDBTransactionMode, work: (tx: IDBTransaction) => IDBRequest<T>) {
   const db = await new Promise<IDBDatabase>((resolve, reject) => {
     const req = indexedDB.open('pianora-records', 1);
@@ -76,7 +83,9 @@ export async function readRecord(id: string) {
   // Original local records stored just the MIDI byte array.
   const { bytes, sheet } = data instanceof Uint8Array ? { bytes: data, sheet: undefined } : data;
   const notation = sheet
-    ? await import('../engine/savedNotation').then(({ unpackNotation }) => unpackNotation(new Response(sheet))).catch(() => undefined)
+    ? await import('../engine/savedNotation')
+        .then(({ unpackNotation }) => unpackNotation(new Response(sheet)))
+        .catch(() => undefined)
     : undefined;
   return { bytes, notation };
 }

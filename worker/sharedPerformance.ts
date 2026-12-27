@@ -11,8 +11,13 @@ export async function recordedAudio(request: Request, bucket: R2Bucket, key: str
   const head = await bucket.head(key);
   if (!head) return new Response(null, { status: 404, headers: privateHeaders });
   const size = head.size;
-  const headers = new Headers({ ...privateHeaders, 'Content-Type': 'audio/mpeg', 'Accept-Ranges': 'bytes' });
-  let offset = 0, end = size - 1;
+  const headers = new Headers({
+    ...privateHeaders,
+    'Content-Type': 'audio/mpeg',
+    'Accept-Ranges': 'bytes',
+  });
+  let offset = 0,
+    end = size - 1;
   const range = request.headers.get('range');
   if (range) {
     const m = /^bytes=(\d*)-(\d*)$/.exec(range);
@@ -33,33 +38,67 @@ export async function recordedAudio(request: Request, bucket: R2Bucket, key: str
   const status = range ? 206 : 200;
   if (request.method === 'HEAD') return new Response(null, { status, headers });
   const object = await bucket.get(key, { range: { offset, length } });
-  return object ? new Response(object.body, { status, headers }) : new Response(null, { status: 404, headers: privateHeaders });
+  return object
+    ? new Response(object.body, { status, headers })
+    : new Response(null, { status: 404, headers: privateHeaders });
 }
 
-const escapeText = (s: string) => s.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;').replaceAll('"', '&quot;');
+const escapeText = (s: string) =>
+  s
+    .replaceAll('&', '&amp;')
+    .replaceAll('<', '&lt;')
+    .replaceAll('>', '&gt;')
+    .replaceAll('"', '&quot;');
 
 export async function sharedPerformance(request: Request, env: AccountEnv): Promise<Response> {
-  if (!['GET','HEAD'].includes(request.method)) return new Response(null, { status: 405, headers: { ...privateHeaders, Allow: 'GET, HEAD' } });
+  if (!['GET', 'HEAD'].includes(request.method))
+    return new Response(null, { status: 405, headers: { ...privateHeaders, Allow: 'GET, HEAD' } });
   const path = new URL(request.url).pathname;
   const match = /^\/p\/([a-f0-9]{32})(\/audio|\/performance|\/notation)?\/?$/.exec(path);
-  const row = match && env.DB && env.PRIVATE_SCORES ? await env.DB.prepare(
-    'SELECT id,user_id,title,take_label,audio_sha256 FROM saved_scores WHERE share_id=? AND ready=1 AND has_performance=1',
-  ).bind(match[1]).first<{id:string;user_id:string;title:string;take_label:string;audio_sha256:string|null}>() : null;
+  const row =
+    match && env.DB && env.PRIVATE_SCORES
+      ? await env.DB.prepare(
+          'SELECT id,user_id,title,take_label,audio_sha256 FROM saved_scores WHERE share_id=? AND ready=1 AND has_performance=1',
+        )
+          .bind(match[1])
+          .first<{
+            id: string;
+            user_id: string;
+            title: string;
+            take_label: string;
+            audio_sha256: string | null;
+          }>()
+      : null;
   if (match?.[2]) {
-    if (row?.audio_sha256 && match[2] === '/audio') return recordedAudio(request, env.PRIVATE_SCORES!, row.user_id+'/'+row.id+'/audio');
+    if (row?.audio_sha256 && match[2] === '/audio')
+      return recordedAudio(request, env.PRIVATE_SCORES!, row.user_id + '/' + row.id + '/audio');
     if (row && !row.audio_sha256 && (match[2] === '/performance' || match[2] === '/notation')) {
-      const key = row.user_id+'/'+row.id+match[2];
-      const object = request.method === 'HEAD' ? await env.PRIVATE_SCORES!.head(key) : await env.PRIVATE_SCORES!.get(key);
-      if (object) return new Response('body' in object ? (object as R2ObjectBody).body : null, { headers: {
-        ...privateHeaders, 'Content-Type':match[2] === '/performance' ? 'audio/midi' : 'application/octet-stream', 'X-Pianora-Title':encodeURIComponent(row.title),
-        'X-Pianora-Take':encodeURIComponent(row.take_label ?? ''),
-      } });
+      const key = row.user_id + '/' + row.id + match[2];
+      const object =
+        request.method === 'HEAD'
+          ? await env.PRIVATE_SCORES!.head(key)
+          : await env.PRIVATE_SCORES!.get(key);
+      if (object)
+        return new Response('body' in object ? (object as R2ObjectBody).body : null, {
+          headers: {
+            ...privateHeaders,
+            'Content-Type': match[2] === '/performance' ? 'audio/midi' : 'application/octet-stream',
+            'X-Pianora-Title': encodeURIComponent(row.title),
+            'X-Pianora-Take': encodeURIComponent(row.take_label ?? ''),
+          },
+        });
     }
-    return new Response(null, {status:404, headers:privateHeaders});
+    return new Response(null, { status: 404, headers: privateHeaders });
   }
-  if (row && !row.audio_sha256 && match) return new Response(null, {status:302, headers:{
-    ...privateHeaders, Location:'/studio/'+match[1], 'Referrer-Policy':'no-referrer',
-  }});
+  if (row && !row.audio_sha256 && match)
+    return new Response(null, {
+      status: 302,
+      headers: {
+        ...privateHeaders,
+        Location: '/studio/' + match[1],
+        'Referrer-Policy': 'no-referrer',
+      },
+    });
   const locale = resolveLocale(request.headers.get('accept-language'), 'en');
   const title = row ? escapeText(row.title) : workerMessage(locale, '这场演奏暂不可用');
   const html = `<!doctype html><html lang="${locale}"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="color-scheme" content="light"><meta name="text-scale" content="scale">
@@ -75,10 +114,14 @@ article{margin-top:1.5rem;padding:clamp(1.4rem,5vw,3rem);background:#fffaf1;bord
     'X-Frame-Options': 'DENY',
     'Cross-Origin-Opener-Policy': 'same-origin',
     'Permissions-Policy': 'camera=(), microphone=(), geolocation=(), payment=(), usb=()',
-    'Content-Security-Policy': "default-src 'none'; img-src 'self'; media-src 'self'; style-src 'unsafe-inline'; frame-ancestors 'none'; base-uri 'none'",
+    'Content-Security-Policy':
+      "default-src 'none'; img-src 'self'; media-src 'self'; style-src 'unsafe-inline'; frame-ancestors 'none'; base-uri 'none'",
   };
   if (new URL(request.url).protocol === 'https:') {
     responseHeaders['Strict-Transport-Security'] = 'max-age=31536000; includeSubDomains';
   }
-  return new Response(request.method === 'HEAD' ? null : html, { status: row ? 200 : 404, headers: responseHeaders });
+  return new Response(request.method === 'HEAD' ? null : html, {
+    status: row ? 200 : 404,
+    headers: responseHeaders,
+  });
 }

@@ -1,4 +1,8 @@
-import { registerDamperTau, UNDAMPED_TREBLE_MIDI, type PedalDepthEvent } from './performance/playback';
+import {
+  registerDamperTau,
+  UNDAMPED_TREBLE_MIDI,
+  type PedalDepthEvent,
+} from './performance/playback';
 import type { SimpleNote } from './arpeggio';
 
 const MAX_SYMP_SLOTS = 36;
@@ -11,10 +15,10 @@ const SYMP_INTERVALS = new Map<number, number>([
   [24, 0.66],
   [7, 0.54],
   [28, 0.48],
-  [31, 0.40],
+  [31, 0.4],
   [16, 0.38],
   [5, 0.34],
-  [36, 0.30],
+  [36, 0.3],
   [4, 0.28],
 ]);
 
@@ -267,7 +271,7 @@ export class SympatheticResonanceEngine {
     if (depth <= 0.02) return 0.0;
     if (depth >= 0.94) return 1.0;
     const u = Math.max(0, Math.min(1, (midi - 21) / (UNDAMPED_TREBLE_MIDI - 1 - 21)));
-    const floor = 0.10 + 0.28 * u;
+    const floor = 0.1 + 0.28 * u;
     if (depth <= floor) return 0.0;
     return Math.max(0, Math.min(1, (depth - floor) / (0.94 - floor)));
   }
@@ -306,7 +310,13 @@ export class SympatheticResonanceEngine {
     this.undampedCount = count;
   }
 
-  private allocateSlot(ownerMidi: number, targetFreq: number, strength: number, decayScale = 1.0, secondary = false) {
+  private allocateSlot(
+    ownerMidi: number,
+    targetFreq: number,
+    strength: number,
+    decayScale = 1.0,
+    secondary = false,
+  ) {
     if (targetFreq < 36 || targetFreq > Math.min(5400, this.sr * 0.36)) return;
     let slot: SympSlot | null = null;
     for (let i = 0; i < this.maxSlots; i++) {
@@ -337,7 +347,8 @@ export class SympatheticResonanceEngine {
     }
     if (!slot) return;
     // On dense fast passages, never steal a loudly ringing string just to add a secondary overtone
-    const isReuse = slot.active && slot.midi === ownerMidi && Math.abs(slot.freq - targetFreq) < 0.25;
+    const isReuse =
+      slot.active && slot.midi === ownerMidi && Math.abs(slot.freq - targetFreq) < 0.25;
     if (!isReuse && slot.active && secondary && !slot.damped && bestEnergy > 0.012) {
       return;
     }
@@ -395,7 +406,8 @@ export class SympatheticResonanceEngine {
   noteOn(midi: number, vel: number, isUnaCorda = false) {
     if (midi < 21 || midi > 108) return;
     const dtSinceStrike = (this.sampleClock - this.noteOnSample[midi]) / this.sr;
-    const isReStrike = dtSinceStrike > 0.005 && dtSinceStrike < 0.45 && this.stringEnergy[midi] > 0.14;
+    const isReStrike =
+      dtSinceStrike > 0.005 && dtSinceStrike < 0.45 && this.stringEnergy[midi] > 0.14;
 
     // Physical felt-hammer re-strike damping: when a hammer hits an already-vibrating string,
     // its ~2.2 ms felt contact absorbs excess prior standing-wave energy cleanly without clicks!
@@ -412,7 +424,9 @@ export class SympatheticResonanceEngine {
       }
     }
 
-    const wasUndamped = this.heldKeys[midi] === 1 || (this.pedaledKeys[midi] === 1 && this.registerOpenness(midi) > 0.15);
+    const wasUndamped =
+      this.heldKeys[midi] === 1 ||
+      (this.pedaledKeys[midi] === 1 && this.registerOpenness(midi) > 0.15);
     if (!this.heldKeys[midi]) {
       this.heldKeys[midi] = 1;
       this.heldCount++;
@@ -423,7 +437,10 @@ export class SympatheticResonanceEngine {
     if (!wasUndamped) this.undampedCount++;
 
     const velFactor = Math.max(0.16, Math.min(1.0, vel / 108));
-    this.stringEnergy[midi] = Math.max(this.stringEnergy[midi] * (isReStrike ? 0.5 : 1.0), velFactor);
+    this.stringEnergy[midi] = Math.max(
+      this.stringEnergy[midi] * (isReStrike ? 0.5 : 1.0),
+      velFactor,
+    );
     this.noteOnSample[midi] = this.sampleClock;
     if (isUnaCorda) this.unaCordaActive++;
 
@@ -458,11 +475,23 @@ export class SympatheticResonanceEngine {
         this.allocateSlot(midi, pianoPartialFreq(midi, 3), 0.34 * velFactor * harpOpen, 0.92, true);
       }
       if (midi - 12 >= 24 && midi <= 78) {
-        this.allocateSlot(midi - 12, pianoPartialFreq(midi, 1), 0.42 * velFactor * harpOpen, 1.0, true);
+        this.allocateSlot(
+          midi - 12,
+          pianoPartialFreq(midi, 1),
+          0.42 * velFactor * harpOpen,
+          1.0,
+          true,
+        );
       }
       // Subtle duplex-scale upper-treble aliquot halo (Steinway front/rear duplex strings)
       if (this.pedalDepth >= 0.35 && midi >= 60 && midi <= 92) {
-        this.allocateSlot(midi, pianoPartialFreq(midi, 2), 0.30 * velFactor * this.pedalDepth, 0.72, true);
+        this.allocateSlot(
+          midi,
+          pianoPartialFreq(midi, 2),
+          0.3 * velFactor * this.pedalDepth,
+          0.72,
+          true,
+        );
       }
     }
   }
@@ -483,7 +512,7 @@ export class SympatheticResonanceEngine {
 
     const open = this.registerOpenness(midi);
     // Under full or deep half-pedal for this register, string stays open/partially coupled!
-    if (open >= 0.20) {
+    if (open >= 0.2) {
       this.pedaledKeys[midi] = 1;
       this.dampKeySlots(midi);
       this.recomputeUndampedCount();
@@ -507,7 +536,10 @@ export class SympatheticResonanceEngine {
       this.feltEnv = Math.min(0.0048, this.feltEnv + keyOffFelt);
       // Warm woody damper-stop body (~175 Hz) strongest on short energetic bass/mid releases
       if (midi <= 72 && contactStrength >= 0.35) {
-        this.thumpEnv = Math.min(0.0036, this.thumpEnv + 0.00075 * (1.15 - 0.8 * pitchNorm) * contactStrength);
+        this.thumpEnv = Math.min(
+          0.0036,
+          this.thumpEnv + 0.00075 * (1.15 - 0.8 * pitchNorm) * contactStrength,
+        );
       }
     }
     this.dampKeySlots(midi);
@@ -536,7 +568,7 @@ export class SympatheticResonanceEngine {
       let caughtCount = 0;
       for (let m = 21; m <= 108; m++) {
         const open = this.registerOpenness(m, depth);
-        if (open < 0.20) continue;
+        if (open < 0.2) continue;
         if (this.heldKeys[m]) {
           this.pedaledKeys[m] = 1;
           const e = Math.max(0.25, this.stringEnergy[m]);
@@ -572,7 +604,8 @@ export class SympatheticResonanceEngine {
       let dampedNow = 0;
       for (let i = 0; i < this.maxSlots; i++) {
         const s = this.slots[i];
-        if (!s.active || s.midi < 21 || s.midi >= UNDAMPED_TREBLE_MIDI || this.heldKeys[s.midi]) continue;
+        if (!s.active || s.midi < 21 || s.midi >= UNDAMPED_TREBLE_MIDI || this.heldKeys[s.midi])
+          continue;
         const wasOpen = !s.damped;
         const nextOpen = this.registerOpenness(s.midi, depth);
         this.applySlotOpenness(s, nextOpen);
@@ -636,7 +669,12 @@ export class SympatheticResonanceEngine {
       const open = this.registerOpenness(m);
       const tauOpen = this.keyOpenTau[m];
       const tauDamp = this.keyDampTau[m];
-      const tau = open >= 0.99 ? tauOpen : open <= 0.04 ? tauDamp : tauDamp * Math.pow(tauOpen / tauDamp, open);
+      const tau =
+        open >= 0.99
+          ? tauOpen
+          : open <= 0.04
+            ? tauDamp
+            : tauDamp * Math.pow(tauOpen / tauDamp, open);
       const nextE = e * Math.exp(-dtBlock / tau);
       if (nextE < 0.04 && !this.heldKeys[m] && m < UNDAMPED_TREBLE_MIDI && open < 0.12) {
         this.stringEnergy[m] = 0;
@@ -676,14 +714,22 @@ export class SympatheticResonanceEngine {
     const b1 = this.bodyLines[1];
     const b2 = this.bodyLines[2];
     const b3 = this.bodyLines[3];
-    const b0Buf = b0.buf, b0Len = b0.len;
-    const b1Buf = b1.buf, b1Len = b1.len;
-    const b2Buf = b2.buf, b2Len = b2.len;
-    const b3Buf = b3.buf, b3Len = b3.len;
-    let b0Idx = b0.idx, b0Lp = b0.lp;
-    let b1Idx = b1.idx, b1Lp = b1.lp;
-    let b2Idx = b2.idx, b2Lp = b2.lp;
-    let b3Idx = b3.idx, b3Lp = b3.lp;
+    const b0Buf = b0.buf,
+      b0Len = b0.len;
+    const b1Buf = b1.buf,
+      b1Len = b1.len;
+    const b2Buf = b2.buf,
+      b2Len = b2.len;
+    const b3Buf = b3.buf,
+      b3Len = b3.len;
+    let b0Idx = b0.idx,
+      b0Lp = b0.lp;
+    let b1Idx = b1.idx,
+      b1Lp = b1.lp;
+    let b2Idx = b2.idx,
+      b2Lp = b2.lp;
+    let b3Idx = b3.idx,
+      b3Lp = b3.lp;
 
     const inLpA = this.inputLpAlpha;
     const inHpA = this.inputHpAlpha;
@@ -727,7 +773,7 @@ export class SympatheticResonanceEngine {
       if (ucE > 0.002) {
         ucL += ucA * (xL - ucL);
         ucR += ucA * (xR - ucR);
-        const blend = 0.40 * ucE;
+        const blend = 0.4 * ucE;
         const trim = 1.0 - 0.13 * ucE;
         xL = (xL + blend * (ucL - xL)) * trim;
         xR = (xR + blend * (ucR - xR)) * trim;
@@ -803,7 +849,7 @@ export class SympatheticResonanceEngine {
       const sbR = xR - bHpR;
       const sbMono = 0.5 * (sbL + sbR);
 
-      const fb = 0.30 + 0.24 * (bloomEnv > 1.0 ? 1.0 : bloomEnv);
+      const fb = 0.3 + 0.24 * (bloomEnv > 1.0 ? 1.0 : bloomEnv);
       b0Lp += bLpBass * (b0Buf[b0Idx] - b0Lp);
       b1Lp += bLpBass * (b1Buf[b1Idx] - b1Lp);
       b2Lp += bLpTreb * (b2Buf[b2Idx] - b2Lp);
@@ -833,10 +879,14 @@ export class SympatheticResonanceEngine {
       bufR[i] = xR + wetR + feltSig;
     }
 
-    b0.idx = b0Idx; b0.lp = b0Lp;
-    b1.idx = b1Idx; b1.lp = b1Lp;
-    b2.idx = b2Idx; b2.lp = b2Lp;
-    b3.idx = b3Idx; b3.lp = b3Lp;
+    b0.idx = b0Idx;
+    b0.lp = b0Lp;
+    b1.idx = b1Idx;
+    b1.lp = b1Lp;
+    b2.idx = b2Idx;
+    b2.lp = b2Lp;
+    b3.idx = b3Idx;
+    b3.lp = b3Lp;
     this.bloomEnv = bloomEnv;
     this.stealTailL = stL;
     this.stealTailR = stR;
@@ -974,7 +1024,12 @@ export async function applyOfflineSympatheticResonance(
       }
     }
     const blockLen = blockEnd - pos;
-    engine.mixInto(left.subarray(pos, blockEnd), right.subarray(pos, blockEnd), blockLen, resonanceAmount);
+    engine.mixInto(
+      left.subarray(pos, blockEnd),
+      right.subarray(pos, blockEnd),
+      blockLen,
+      resonanceAmount,
+    );
     blockCount++;
     if (yieldInterval > 0 && blockCount % yieldInterval === 0 && blockEnd < totalSamples) {
       await onYield();

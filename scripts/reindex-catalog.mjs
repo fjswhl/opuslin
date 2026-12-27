@@ -24,7 +24,9 @@ const { values: opts } = parseArgs({
   },
 });
 
-const modes = [Boolean(opts.manifest), Boolean(opts.local), Boolean(opts.remote)].filter(Boolean).length;
+const modes = [Boolean(opts.manifest), Boolean(opts.local), Boolean(opts.remote)].filter(
+  Boolean,
+).length;
 if (modes > 1) {
   throw new Error('Specify at most one source: --manifest, --local, or --remote');
 }
@@ -80,7 +82,11 @@ for (const score of scores) {
 const sql = statements.join('\n') + '\n';
 console.log(
   JSON.stringify({
-    source: opts.local ? 'd1-local' : opts.remote ? 'd1-remote' : (opts.manifest ?? 'catalog/seed/manifest.json'),
+    source: opts.local
+      ? 'd1-local'
+      : opts.remote
+        ? 'd1-remote'
+        : (opts.manifest ?? 'catalog/seed/manifest.json'),
     scores: scores.length,
     statements: statements.length - 1,
     bytes: Buffer.byteLength(sql),

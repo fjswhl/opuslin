@@ -66,7 +66,9 @@ export class LiveMidiInput {
       return st;
     };
 
-    access.onstatechange = () => { bindAll(); };
+    access.onstatechange = () => {
+      bindAll();
+    };
     return bindAll();
   }
 

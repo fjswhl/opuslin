@@ -30,7 +30,10 @@ function float16ToFloat32(u16: Uint16Array): Float32Array {
         bits = sign;
       } else {
         exp = 1;
-        while ((frac & 0x0400) === 0) { frac <<= 1; exp--; }
+        while ((frac & 0x0400) === 0) {
+          frac <<= 1;
+          exp--;
+        }
         frac &= 0x03ff;
         bits = sign | ((exp + (127 - 15)) << 23) | (frac << 13);
       }
@@ -45,7 +48,7 @@ function float16ToFloat32(u16: Uint16Array): Float32Array {
   return out;
 }
 
-export const MAX_SEQ = 1536;    // ~504 prefill + up to 960 generated tokens per 5s chunk
+export const MAX_SEQ = 1536; // ~504 prefill + up to 960 generated tokens per 5s chunk
 export const MAX_PREFILL = 560;
 export const DECODE_CHAIN = 16;
 const UNIFORM_STRIDE = 256;
@@ -393,9 +396,9 @@ fn gemv_q4_gelu(@builtin(local_invocation_id) lid: vec3<u32>, @builtin(workgroup
 `;
   }
 
-  const enableLine = `${useF16 ? "enable f16;\n" : ""}${useDirectSubgroup ? "enable subgroups;\n" : ""}`;
-  const T = useF16 ? "f16" : "f32";
-  const shDecl = useDirectSubgroup ? "" : "var<workgroup> sh_acc: array<vec4<f32>, 32>;\n";
+  const enableLine = `${useF16 ? 'enable f16;\n' : ''}${useDirectSubgroup ? 'enable subgroups;\n' : ''}`;
+  const T = useF16 ? 'f16' : 'f32';
+  const shDecl = useDirectSubgroup ? '' : 'var<workgroup> sh_acc: array<vec4<f32>, 32>;\n';
   const reduceBody = useDirectSubgroup
     ? `  return subgroupAdd(vec4<f32>(a0, a1, a2, a3));`
     : `  sh_acc[tid] = vec4<f32>(a0, a1, a2, a3);
@@ -480,28 +483,28 @@ fn run_4rows(row0: u32, tid: u32) -> vec4<f32> {
       let sp = unpack2x16float(w_s[s0 + s_off]);
       let sc = select(sp.x, sp.y, odd);
       let qv = w_q[q0 + blk];
-${dotBlock("qv")}
+${dotBlock('qv')}
       a0 += (bsum - xsum8) * sc;
     }
     {
       let sp = unpack2x16float(w_s[s1 + s_off]);
       let sc = select(sp.x, sp.y, odd);
       let qv = w_q[q1 + blk];
-${dotBlock("qv")}
+${dotBlock('qv')}
       a1 += (bsum - xsum8) * sc;
     }
     {
       let sp = unpack2x16float(w_s[s2 + s_off]);
       let sc = select(sp.x, sp.y, odd);
       let qv = w_q[q2 + blk];
-${dotBlock("qv")}
+${dotBlock('qv')}
       a2 += (bsum - xsum8) * sc;
     }
     {
       let sp = unpack2x16float(w_s[s3 + s_off]);
       let sc = select(sp.x, sp.y, odd);
       let qv = w_q[q3 + blk];
-${dotBlock("qv")}
+${dotBlock('qv')}
       a3 += (bsum - xsum8) * sc;
     }
   }
@@ -549,8 +552,8 @@ fn gemv_q4_gelu(@builtin(local_invocation_id) lid: vec3<u32>, @builtin(workgroup
 
 // High-throughput B=1 4-Row-Per-Workgroup Q8_64 GEMV for lm_head
 function buildGemvQ8Wgsl(useDirectSubgroup: boolean): string {
-  const enableLine = useDirectSubgroup ? "enable subgroups;\n" : "";
-  const shDecl = useDirectSubgroup ? "" : "var<workgroup> sh_acc: array<vec4<f32>, 32>;\n";
+  const enableLine = useDirectSubgroup ? 'enable subgroups;\n' : '';
+  const shDecl = useDirectSubgroup ? '' : 'var<workgroup> sh_acc: array<vec4<f32>, 32>;\n';
   const reduceBody = useDirectSubgroup
     ? `  let v = subgroupAdd(vec4<f32>(a0, a1, a2, a3));`
     : `  sh_acc[tid] = vec4<f32>(a0, a1, a2, a3);
@@ -881,8 +884,8 @@ fn gemm_q4_gelu(@builtin(local_invocation_id) lid: vec3<u32>, @builtin(workgroup
 `;
   }
 
-  const enableLine = "";
-  const T = "f32";
+  const enableLine = '';
+  const T = 'f32';
 
   return /* wgsl */ `${enableLine}${WGSL_COMMON}
 
@@ -1777,34 +1780,39 @@ export class MuScriptorWebGPU {
     weightsBuf: ArrayBuffer,
     options: { onDeviceLost?: (reason: string) => void } = {},
   ): Promise<MuScriptorWebGPU> {
-    if (typeof navigator === "undefined" || !("gpu" in navigator)) {
-      throw new Error("当前浏览器不支持 WebGPU，请升级至新版 Chrome / Safari 或改用桌面端浏览器。");
+    if (typeof navigator === 'undefined' || !('gpu' in navigator)) {
+      throw new Error('当前浏览器不支持 WebGPU，请升级至新版 Chrome / Safari 或改用桌面端浏览器。');
     }
 
     // Try high-performance first, then fall back to default adapter (needed on some mobile GPUs)
-    let adapter = await navigator.gpu.requestAdapter({ powerPreference: "high-performance" }).catch(() => null);
+    let adapter = await navigator.gpu
+      .requestAdapter({ powerPreference: 'high-performance' })
+      .catch(() => null);
     if (!adapter) {
       adapter = await navigator.gpu.requestAdapter().catch(() => null);
     }
     if (!adapter) {
-      throw new Error("无法获取 WebGPU 显卡设备，请检查浏览器硬件加速或稍后重试。");
+      throw new Error('无法获取 WebGPU 显卡设备，请检查浏览器硬件加速或稍后重试。');
     }
 
-    const info = (adapter as unknown as {
-      info?: { vendor?: string; architecture?: string; device?: string; description?: string };
-    }).info;
+    const info = (
+      adapter as unknown as {
+        info?: { vendor?: string; architecture?: string; device?: string; description?: string };
+      }
+    ).info;
     const adapterName =
-      [info?.vendor, info?.device, info?.description, info?.architecture].filter(Boolean).join(" / ") ||
-      "WebGPU";
+      [info?.vendor, info?.device, info?.description, info?.architecture]
+        .filter(Boolean)
+        .join(' / ') || 'WebGPU';
 
     // Detect mobile / memory-constrained devices broadly (UA, deviceMemory, or tight WebGPU limits)
-    const ua = typeof navigator !== "undefined" ? navigator.userAgent : "";
+    const ua = typeof navigator !== 'undefined' ? navigator.userAgent : '';
     const devMem =
-      typeof navigator !== "undefined"
+      typeof navigator !== 'undefined'
         ? (navigator as Navigator & { deviceMemory?: number }).deviceMemory
         : undefined;
     const isMobileUa = /Mobi|Android|iPhone|iPad|iPod|HarmonyOS|Mobile/i.test(ua);
-    const isLowMem = typeof devMem === "number" && devMem > 0 && devMem <= 6;
+    const isLowMem = typeof devMem === 'number' && devMem > 0 && devMem <= 6;
     const isTightGpuLimit =
       adapter.limits.maxBufferSize <= 256 * 1024 * 1024 ||
       adapter.limits.maxStorageBufferBindingSize <= 128 * 1024 * 1024;
@@ -1825,36 +1833,37 @@ export class MuScriptorWebGPU {
       // Opportunistically request hardware shader-f16 & subgroups for 2-4x higher throughput;
       // fall back cleanly to core WebGPU 1.0 if a mobile driver declines optional features.
       const optFeatures: GPUFeatureName[] = [];
-      if (adapter.features.has("shader-f16")) optFeatures.push("shader-f16");
-      if (adapter.features.has("subgroups" as GPUFeatureName)) {
-        optFeatures.push("subgroups" as GPUFeatureName);
+      if (adapter.features.has('shader-f16')) optFeatures.push('shader-f16');
+      if (adapter.features.has('subgroups' as GPUFeatureName)) {
+        optFeatures.push('subgroups' as GPUFeatureName);
       }
 
       let device: GPUDevice;
       try {
-        device = optFeatures.length > 0
-          ? await adapter.requestDevice({ requiredFeatures: optFeatures })
-          : await adapter.requestDevice();
+        device =
+          optFeatures.length > 0
+            ? await adapter.requestDevice({ requiredFeatures: optFeatures })
+            : await adapter.requestDevice();
       } catch {
         try {
           device = await adapter.requestDevice();
         } catch (reqErr) {
           throw reqErr instanceof Error
             ? reqErr
-            : new Error("WebGPU 设备初始化失败，请检查浏览器硬件加速或改用 Small 模型。");
+            : new Error('WebGPU 设备初始化失败，请检查浏览器硬件加速或改用 Small 模型。');
         }
       }
 
       const sgInfo = info as { subgroupMinSize?: number; subgroupMaxSize?: number } | undefined;
-      const hasF16 = device.features.has("shader-f16");
-      const hasSubgroups = device.features.has("subgroups" as GPUFeatureName);
+      const hasF16 = device.features.has('shader-f16');
+      const hasSubgroups = device.features.has('subgroups' as GPUFeatureName);
       const sgMin = sgInfo?.subgroupMinSize ?? 0;
       // For @workgroup_size(32), subgroupMinSize >= 32 guarantees all 32 lanes sit in ONE subgroup
       // (valid on BOTH wave32 and wave64 GPUs: AMD RDNA, NVIDIA, Apple Silicon, Adreno!)
       const useDirectSubgroup32 = hasSubgroups && sgMin >= 32;
 
-      device.pushErrorScope("out-of-memory");
-      device.pushErrorScope("validation");
+      device.pushErrorScope('out-of-memory');
+      device.pushErrorScope('validation');
 
       let instance: MuScriptorWebGPU | null = null;
       let syncErr: unknown = null;
@@ -1892,21 +1901,21 @@ export class MuScriptorWebGPU {
       if (oomErr) {
         lastErr = new Error(
           isMedium
-            ? `显存不足，无法初始化 Medium 模型（${oomErr.message || "Out of memory"}），建议切换回「快速标准 (Small · 推荐)」。`
-            : `显存不足（${oomErr.message || "Out of memory"}），请关闭其他标签页后重试。`,
+            ? `显存不足，无法初始化 Medium 模型（${oomErr.message || 'Out of memory'}），建议切换回「快速标准 (Small · 推荐)」。`
+            : `显存不足（${oomErr.message || 'Out of memory'}），请关闭其他标签页后重试。`,
         );
         throw lastErr;
       }
       if (validationErr) {
         lastErr = new Error(
-          `WebGPU 初始化校验失败：${validationErr.message || "validation error"}` +
-            (isMedium ? "（移动端建议改用 Small 模型）" : ""),
+          `WebGPU 初始化校验失败：${validationErr.message || 'validation error'}` +
+            (isMedium ? '（移动端建议改用 Small 模型）' : ''),
         );
         throw lastErr;
       }
       throw syncErr instanceof Error
         ? syncErr
-        : new Error("WebGPU 引擎初始化失败，请切换回「快速标准 (Small · 推荐)」重试。");
+        : new Error('WebGPU 引擎初始化失败，请切换回「快速标准 (Small · 推荐)」重试。');
     }
   }
 
@@ -1936,31 +1945,36 @@ export class MuScriptorWebGPU {
     void device.lost.then((info) => {
       if (this.isDestroyed) return;
       this.isDestroyed = true;
-      this.onDeviceLostCb?.(info?.message || info?.reason || "GPU device lost");
+      this.onDeviceLostCb?.(info?.message || info?.reason || 'GPU device lost');
     });
 
     const getSlice = (name: string) => meta.tensors[name];
-    const hannT = getSlice("hann");
+    const hannT = getSlice('hann');
     this.hann = new Float32Array(weightsBuf.slice(hannT.offset, hannT.offset + hannT.bytes));
 
-    const melFbT = getSlice("mel_fb");
-    const melFbDense = float16ToFloat32(new Uint16Array(weightsBuf, melFbT.offset, melFbT.bytes / 2));
+    const melFbT = getSlice('mel_fb');
+    const melFbDense = float16ToFloat32(
+      new Uint16Array(weightsBuf, melFbT.offset, melFbT.bytes / 2),
+    );
     this.melFbSparse = new Array(N_MELS);
     for (let m = 0; m < N_MELS; m++) {
       const bins: number[] = [];
       const weights: number[] = [];
       for (let f = 0; f < N_FREQS; f++) {
         const w = melFbDense[f * N_MELS + m];
-        if (w !== 0) { bins.push(f); weights.push(w); }
+        if (w !== 0) {
+          bins.push(f);
+          weights.push(w);
+        }
       }
       this.melFbSparse[m] = { bins: new Uint16Array(bins), weights: new Float32Array(weights) };
     }
 
-    const instT = getSlice("inst_emb");
+    const instT = getSlice('inst_emb');
     this.instEmb = new Float32Array(weightsBuf.slice(instT.offset, instT.offset + instT.bytes));
-    const dsT = getSlice("ds_emb");
+    const dsT = getSlice('ds_emb');
     this.dsEmb = new Float32Array(weightsBuf.slice(dsT.offset, dsT.offset + dsT.bytes));
-    const tokT = getSlice("tok_emb");
+    const tokT = getSlice('tok_emb');
     this.tokEmbF32 = float16ToFloat32(new Uint16Array(weightsBuf, tokT.offset, tokT.bytes / 2));
 
     // Upload read-only weight buffers via mappedAtCreation: true to avoid the 168 MB
@@ -2001,14 +2015,20 @@ export class MuScriptorWebGPU {
     this.bufFFN = mkStorage(MAX_PREFILL * ffnDim * 4);
     this.bufLogits = mkStorage(maxBatch * 1393 * 4);
     this.bufForbidden = mkStorage(1393 * 4, GPUBufferUsage.COPY_DST);
-    this.bufTokens = mkStorage((DECODE_CHAIN + 1) * maxBatch * 4, GPUBufferUsage.COPY_DST | GPUBufferUsage.COPY_SRC);
+    this.bufTokens = mkStorage(
+      (DECODE_CHAIN + 1) * maxBatch * 4,
+      GPUBufferUsage.COPY_DST | GPUBufferUsage.COPY_SRC,
+    );
     this.bufReadback = device.createBuffer({
       size: DECODE_CHAIN * maxBatch * 4,
       usage: GPUBufferUsage.MAP_READ | GPUBufferUsage.COPY_DST,
     });
 
     const mkUniform = (bytes: number, init?: Uint32Array) => {
-      const b = device.createBuffer({ size: bytes, usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST });
+      const b = device.createBuffer({
+        size: bytes,
+        usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST,
+      });
       if (init) device.queue.writeBuffer(b, 0, init.buffer, init.byteOffset, init.byteLength);
       return b;
     };
@@ -2031,40 +2051,50 @@ export class MuScriptorWebGPU {
     this.bpMelBias = mkUniform(16, new Uint32Array([500, dim, 0, 500]));
 
     const bglStepDyn = device.createBindGroupLayout({
-      entries: [{ binding: 0, visibility: GPUShaderStage.COMPUTE, buffer: { type: "uniform", hasDynamicOffset: true } }],
+      entries: [
+        {
+          binding: 0,
+          visibility: GPUShaderStage.COMPUTE,
+          buffer: { type: 'uniform', hasDynamicOffset: true },
+        },
+      ],
     });
     const bglUStatic = device.createBindGroupLayout({
-      entries: [{ binding: 0, visibility: GPUShaderStage.COMPUTE, buffer: { type: "uniform" } }],
+      entries: [{ binding: 0, visibility: GPUShaderStage.COMPUTE, buffer: { type: 'uniform' } }],
     });
     const bglEmbed = device.createBindGroupLayout({
       entries: [
-        { binding: 0, visibility: GPUShaderStage.COMPUTE, buffer: { type: "read-only-storage" } },
-        { binding: 1, visibility: GPUShaderStage.COMPUTE, buffer: { type: "read-only-storage" } },
-        { binding: 2, visibility: GPUShaderStage.COMPUTE, buffer: { type: "storage" } },
+        { binding: 0, visibility: GPUShaderStage.COMPUTE, buffer: { type: 'read-only-storage' } },
+        { binding: 1, visibility: GPUShaderStage.COMPUTE, buffer: { type: 'read-only-storage' } },
+        { binding: 2, visibility: GPUShaderStage.COMPUTE, buffer: { type: 'storage' } },
       ],
     });
     const bgl4 = (rw3 = true) =>
       device.createBindGroupLayout({
         entries: [
-          { binding: 0, visibility: GPUShaderStage.COMPUTE, buffer: { type: "read-only-storage" } },
-          { binding: 1, visibility: GPUShaderStage.COMPUTE, buffer: { type: "read-only-storage" } },
-          { binding: 2, visibility: GPUShaderStage.COMPUTE, buffer: { type: "read-only-storage" } },
-          { binding: 3, visibility: GPUShaderStage.COMPUTE, buffer: { type: rw3 ? "storage" : "read-only-storage" } },
+          { binding: 0, visibility: GPUShaderStage.COMPUTE, buffer: { type: 'read-only-storage' } },
+          { binding: 1, visibility: GPUShaderStage.COMPUTE, buffer: { type: 'read-only-storage' } },
+          { binding: 2, visibility: GPUShaderStage.COMPUTE, buffer: { type: 'read-only-storage' } },
+          {
+            binding: 3,
+            visibility: GPUShaderStage.COMPUTE,
+            buffer: { type: rw3 ? 'storage' : 'read-only-storage' },
+          },
         ],
       });
     const bglNorm = bgl4(true);
     const bglMat = bgl4(true);
     const bglBias = device.createBindGroupLayout({
       entries: [
-        { binding: 0, visibility: GPUShaderStage.COMPUTE, buffer: { type: "read-only-storage" } },
-        { binding: 1, visibility: GPUShaderStage.COMPUTE, buffer: { type: "storage" } },
+        { binding: 0, visibility: GPUShaderStage.COMPUTE, buffer: { type: 'read-only-storage' } },
+        { binding: 1, visibility: GPUShaderStage.COMPUTE, buffer: { type: 'storage' } },
       ],
     });
     const bglKv = device.createBindGroupLayout({
       entries: [
-        { binding: 0, visibility: GPUShaderStage.COMPUTE, buffer: { type: "read-only-storage" } },
-        { binding: 1, visibility: GPUShaderStage.COMPUTE, buffer: { type: "storage" } },
-        { binding: 2, visibility: GPUShaderStage.COMPUTE, buffer: { type: "storage" } },
+        { binding: 0, visibility: GPUShaderStage.COMPUTE, buffer: { type: 'read-only-storage' } },
+        { binding: 1, visibility: GPUShaderStage.COMPUTE, buffer: { type: 'storage' } },
+        { binding: 2, visibility: GPUShaderStage.COMPUTE, buffer: { type: 'storage' } },
       ],
     });
 
@@ -2075,40 +2105,77 @@ export class MuScriptorWebGPU {
       });
 
     const modEmbed = device.createShaderModule({ code: buildEmbedPosWgsl(dim) });
-    this.plEmbedNextBatch = mkPl(modEmbed, "embed_next_token_batch", [bglStepDyn, bglEmbed]);
-    this.plAddPosPrefill = mkPl(modEmbed, "add_pos_prefill", [bglStepDyn, bglEmbed]);
+    this.plEmbedNextBatch = mkPl(modEmbed, 'embed_next_token_batch', [bglStepDyn, bglEmbed]);
+    this.plAddPosPrefill = mkPl(modEmbed, 'add_pos_prefill', [bglStepDyn, bglEmbed]);
 
-    this.plLayerNorm = mkPl(device.createShaderModule({ code: buildLayerNormWgsl(dim, useDirectSubgroup32) }), "layer_norm", [bglStepDyn, bglNorm]);
+    this.plLayerNorm = mkPl(
+      device.createShaderModule({ code: buildLayerNormWgsl(dim, useDirectSubgroup32) }),
+      'layer_norm',
+      [bglStepDyn, bglNorm],
+    );
 
-    const modGemvQ4 = device.createShaderModule({ code: buildGemvQ4Wgsl(useDirectSubgroup32, hasF16) });
-    this.plGemvQ4Write = mkPl(modGemvQ4, "gemv_q4_write", [bglUStatic, bglMat]);
-    this.plGemvQ4Add = mkPl(modGemvQ4, "gemv_q4_add", [bglUStatic, bglMat]);
-    this.plGemvQ4Gelu = mkPl(modGemvQ4, "gemv_q4_gelu", [bglUStatic, bglMat]);
+    const modGemvQ4 = device.createShaderModule({
+      code: buildGemvQ4Wgsl(useDirectSubgroup32, hasF16),
+    });
+    this.plGemvQ4Write = mkPl(modGemvQ4, 'gemv_q4_write', [bglUStatic, bglMat]);
+    this.plGemvQ4Add = mkPl(modGemvQ4, 'gemv_q4_add', [bglUStatic, bglMat]);
+    this.plGemvQ4Gelu = mkPl(modGemvQ4, 'gemv_q4_gelu', [bglUStatic, bglMat]);
 
-    this.plGemvQ8Write = mkPl(device.createShaderModule({ code: buildGemvQ8Wgsl(useDirectSubgroup32) }), "gemv_q8_write", [bglUStatic, bglMat]);
+    this.plGemvQ8Write = mkPl(
+      device.createShaderModule({ code: buildGemvQ8Wgsl(useDirectSubgroup32) }),
+      'gemv_q8_write',
+      [bglUStatic, bglMat],
+    );
 
     const modGemmQ4 = device.createShaderModule({ code: buildGemmQ4Wgsl(hasF16) });
-    this.plGemmQ4Write = mkPl(modGemmQ4, "gemm_q4_write", [bglUStatic, bglMat]);
-    this.plGemmQ4Add = mkPl(modGemmQ4, "gemm_q4_add", [bglUStatic, bglMat]);
-    this.plGemmQ4Gelu = mkPl(modGemmQ4, "gemm_q4_gelu", [bglUStatic, bglMat]);
+    this.plGemmQ4Write = mkPl(modGemmQ4, 'gemm_q4_write', [bglUStatic, bglMat]);
+    this.plGemmQ4Add = mkPl(modGemmQ4, 'gemm_q4_add', [bglUStatic, bglMat]);
+    this.plGemmQ4Gelu = mkPl(modGemmQ4, 'gemm_q4_gelu', [bglUStatic, bglMat]);
 
-    this.plGemmQ8Write = mkPl(device.createShaderModule({ code: WGSL_GEMM_Q8 }), "gemm_q8_write", [bglUStatic, bglMat]);
-    this.plAddBiasZero = mkPl(device.createShaderModule({ code: WGSL_ADD_BIAS_MASK }), "add_bias_and_zero", [bglUStatic, bglBias]);
+    this.plGemmQ8Write = mkPl(device.createShaderModule({ code: WGSL_GEMM_Q8 }), 'gemm_q8_write', [
+      bglUStatic,
+      bglMat,
+    ]);
+    this.plAddBiasZero = mkPl(
+      device.createShaderModule({ code: WGSL_ADD_BIAS_MASK }),
+      'add_bias_and_zero',
+      [bglUStatic, bglBias],
+    );
 
-    const modKvPrefill = device.createShaderModule({ code: buildKvPrefillWgsl(dim, meta.num_heads, useDirectSubgroup32) });
-    this.plWriteKvPrefill = mkPl(modKvPrefill, "write_kv_prefill", [bglStepDyn, bglKv]);
-    this.plAttnPrefill = mkPl(modKvPrefill, "attn_prefill", [bglStepDyn, bglKv]);
+    const modKvPrefill = device.createShaderModule({
+      code: buildKvPrefillWgsl(dim, meta.num_heads, useDirectSubgroup32),
+    });
+    this.plWriteKvPrefill = mkPl(modKvPrefill, 'write_kv_prefill', [bglStepDyn, bglKv]);
+    this.plAttnPrefill = mkPl(modKvPrefill, 'attn_prefill', [bglStepDyn, bglKv]);
 
-    const modKvDecode = device.createShaderModule({ code: buildKvDecodeWgsl(dim, meta.num_heads, useDirectSubgroup32) });
-    this.plKvAttnDecodeBatch = mkPl(modKvDecode, "kv_attn_decode_batch", [bglStepDyn, bglKv]);
+    const modKvDecode = device.createShaderModule({
+      code: buildKvDecodeWgsl(dim, meta.num_heads, useDirectSubgroup32),
+    });
+    this.plKvAttnDecodeBatch = mkPl(modKvDecode, 'kv_attn_decode_batch', [bglStepDyn, bglKv]);
 
-    this.plArgmaxBatch = mkPl(device.createShaderModule({ code: WGSL_ARGMAX }), "argmax_batch", [bglStepDyn, bglEmbed]);
+    this.plArgmaxBatch = mkPl(device.createShaderModule({ code: WGSL_ARGMAX }), 'argmax_batch', [
+      bglStepDyn,
+      bglEmbed,
+    ]);
 
-    this.bgStepDynamic = device.createBindGroup({ layout: bglStepDyn, entries: [{ binding: 0, resource: { buffer: this.bufStepParams, offset: 0, size: 32 } }] });
-    this.bgStepPrefill = device.createBindGroup({ layout: bglStepDyn, entries: [{ binding: 0, resource: { buffer: this.bufStepPrefill, offset: 0, size: 32 } }] });
-    this.bgStepFinalNorm = device.createBindGroup({ layout: bglStepDyn, entries: [{ binding: 0, resource: { buffer: this.bufStepFinalNorm, offset: 0, size: 32 } }] });
+    this.bgStepDynamic = device.createBindGroup({
+      layout: bglStepDyn,
+      entries: [{ binding: 0, resource: { buffer: this.bufStepParams, offset: 0, size: 32 } }],
+    });
+    this.bgStepPrefill = device.createBindGroup({
+      layout: bglStepDyn,
+      entries: [{ binding: 0, resource: { buffer: this.bufStepPrefill, offset: 0, size: 32 } }],
+    });
+    this.bgStepFinalNorm = device.createBindGroup({
+      layout: bglStepDyn,
+      entries: [{ binding: 0, resource: { buffer: this.bufStepFinalNorm, offset: 0, size: 32 } }],
+    });
 
-    const mkU = (b: GPUBuffer) => device.createBindGroup({ layout: bglUStatic, entries: [{ binding: 0, resource: { buffer: b } }] });
+    const mkU = (b: GPUBuffer) =>
+      device.createBindGroup({
+        layout: bglUStatic,
+        entries: [{ binding: 0, resource: { buffer: b } }],
+      });
     this.bgMpDecodeQkv = mkU(this.mpDecodeQkv);
     this.bgMpDecodeOut = mkU(this.mpDecodeOut);
     this.bgMpDecodeFfn1 = mkU(this.mpDecodeFfn1);
@@ -2129,7 +2196,7 @@ export class MuScriptorWebGPU {
     this.bgEmbed = device.createBindGroup({
       layout: bglEmbed,
       entries: [
-        { binding: 0, resource: gEntry("tok_emb") },
+        { binding: 0, resource: gEntry('tok_emb') },
         { binding: 1, resource: { buffer: this.bufTokens } },
         { binding: 2, resource: { buffer: this.bufX } },
       ],
@@ -2138,8 +2205,8 @@ export class MuScriptorWebGPU {
       layout: bglNorm,
       entries: [
         { binding: 0, resource: { buffer: this.bufX } },
-        { binding: 1, resource: gEntry("out_norm.w") },
-        { binding: 2, resource: gEntry("out_norm.b") },
+        { binding: 1, resource: gEntry('out_norm.w') },
+        { binding: 2, resource: gEntry('out_norm.b') },
         { binding: 3, resource: { buffer: this.bufNorm } },
       ],
     });
@@ -2147,8 +2214,8 @@ export class MuScriptorWebGPU {
       layout: bglMat,
       entries: [
         { binding: 0, resource: { buffer: this.bufNorm } },
-        { binding: 1, resource: gEntry("lm_head.q") },
-        { binding: 2, resource: gEntry("lm_head.s") },
+        { binding: 1, resource: gEntry('lm_head.q') },
+        { binding: 2, resource: gEntry('lm_head.s') },
         { binding: 3, resource: { buffer: this.bufLogits } },
       ],
     });
@@ -2164,15 +2231,15 @@ export class MuScriptorWebGPU {
       layout: bglMat,
       entries: [
         { binding: 0, resource: { buffer: this.bufMel } },
-        { binding: 1, resource: gEntry("mel_proj.q") },
-        { binding: 2, resource: gEntry("mel_proj.s") },
+        { binding: 1, resource: gEntry('mel_proj.q') },
+        { binding: 2, resource: gEntry('mel_proj.s') },
         { binding: 3, resource: { buffer: this.bufX } },
       ],
     });
     this.bgMelBiasData = device.createBindGroup({
       layout: bglBias,
       entries: [
-        { binding: 0, resource: gEntry("mel_proj.b") },
+        { binding: 0, resource: gEntry('mel_proj.b') },
         { binding: 1, resource: { buffer: this.bufX } },
       ],
     });
@@ -2271,18 +2338,26 @@ export class MuScriptorWebGPU {
     padded.set(chunk80k, HALF_FFT);
     for (let i = 0; i < HALF_FFT; i++) padded[HALF_FFT + T + i] = chunk80k[T - 2 - i];
 
-    const re = this.fftRe; const im = this.fftIm; const mag = this.mag;
-    const hann = this.hann; const melFb = this.melFbSparse; const out = this.logMel;
+    const re = this.fftRe;
+    const im = this.fftIm;
+    const mag = this.mag;
+    const hann = this.hann;
+    const melFb = this.melFbSparse;
+    const out = this.logMel;
 
     for (let t = 0; t < 500; t++) {
       const start = t * HOP_LENGTH;
-      for (let n = 0; n < N_FFT; n++) { re[n] = padded[start + n] * hann[n]; im[n] = 0; }
+      for (let n = 0; n < N_FFT; n++) {
+        re[n] = padded[start + n] * hann[n];
+        im[n] = 0;
+      }
       FFT_PLAN.forward(re, im);
       for (let f = 0; f < N_FREQS; f++) mag[f] = Math.hypot(re[f], im[f]);
       const row = t * N_MELS;
       for (let m = 0; m < N_MELS; m++) {
         const filt = melFb[m];
-        const bins = filt.bins; const weights = filt.weights;
+        const bins = filt.bins;
+        const weights = filt.weights;
         let acc = 0;
         for (let k = 0; k < bins.length; k++) acc += mag[bins[k]] * weights[k];
         out[row + m] = Math.log(acc + EPS);
@@ -2335,8 +2410,16 @@ export class MuScriptorWebGPU {
     const numHeads = this.meta.num_heads;
     device.queue.writeBuffer(this.mpMelProj, 0, new Uint32Array([500, dim, 512, melStartRow]));
     device.queue.writeBuffer(this.bpMelBias, 0, new Uint32Array([500, dim, melStartRow, 500]));
-    device.queue.writeBuffer(this.bufStepPrefill, 0, new Uint32Array([0, seqLen, kvSlot, 0, 0, 0, 0, 0]));
-    device.queue.writeBuffer(this.bufStepFinalNorm, 0, new Uint32Array([0, seqLen, 1, seqLen - 1, 0, 0, 0, 0]));
+    device.queue.writeBuffer(
+      this.bufStepPrefill,
+      0,
+      new Uint32Array([0, seqLen, kvSlot, 0, 0, 0, 0, 0]),
+    );
+    device.queue.writeBuffer(
+      this.bufStepFinalNorm,
+      0,
+      new Uint32Array([0, seqLen, 1, seqLen - 1, 0, 0, 0, 0]),
+    );
 
     device.queue.writeBuffer(this.mpPrefillQkv, 0, new Uint32Array([seqLen, qkvDim, dim, 0]));
     device.queue.writeBuffer(this.mpPrefillOut, 0, new Uint32Array([seqLen, dim, dim, 0]));
@@ -2367,17 +2450,42 @@ export class MuScriptorWebGPU {
     const attnQGroups = this.useSubgroupFlashAttn ? Math.ceil(seqLen / 4) : seqLen;
     // On mobile/constrained GPUs with deep models (24-layer Medium), split prefill into
     // small command buffers every 4 layers to prevent OS GPU watchdog (TDR) context kills.
-    const layersPerSubmit = this.isConstrainedGpu && this.meta.num_layers >= 20 ? 4 : this.meta.num_layers;
+    const layersPerSubmit =
+      this.isConstrainedGpu && this.meta.num_layers >= 20 ? 4 : this.meta.num_layers;
     for (let i = 0; i < this.meta.num_layers; i++) {
       const lb = this.layerBindings[i];
-      pass.setPipeline(this.plLayerNorm); pass.setBindGroup(0, this.bgStepPrefill, [0]); pass.setBindGroup(1, lb.norm1BG); pass.dispatchWorkgroups(seqLen);
-      pass.setPipeline(this.plGemmQ4Write); pass.setBindGroup(0, this.bgMpPrefillQkv); pass.setBindGroup(1, lb.qkvBG); pass.dispatchWorkgroups(Math.ceil(qkvDim / tile), wgM);
-      pass.setPipeline(this.plWriteKvPrefill); pass.setBindGroup(0, this.bgStepPrefill, [0]); pass.setBindGroup(1, lb.kvAttnBG); pass.dispatchWorkgroups(numHeads, seqLen);
-      pass.setPipeline(this.plAttnPrefill); pass.setBindGroup(0, this.bgStepPrefill, [0]); pass.setBindGroup(1, lb.kvAttnBG); pass.dispatchWorkgroups(numHeads, attnQGroups);
-      pass.setPipeline(this.plGemmQ4Add); pass.setBindGroup(0, this.bgMpPrefillOut); pass.setBindGroup(1, lb.outProjBG); pass.dispatchWorkgroups(Math.ceil(dim / tile), wgM);
-      pass.setPipeline(this.plLayerNorm); pass.setBindGroup(0, this.bgStepPrefill, [0]); pass.setBindGroup(1, lb.norm2BG); pass.dispatchWorkgroups(seqLen);
-      pass.setPipeline(this.plGemmQ4Gelu); pass.setBindGroup(0, this.bgMpPrefillFfn1); pass.setBindGroup(1, lb.ffn1BG); pass.dispatchWorkgroups(Math.ceil(ffnDim / tile), wgM);
-      pass.setPipeline(this.plGemmQ4Add); pass.setBindGroup(0, this.bgMpPrefillFfn2); pass.setBindGroup(1, lb.ffn2BG); pass.dispatchWorkgroups(Math.ceil(dim / tile), wgM);
+      pass.setPipeline(this.plLayerNorm);
+      pass.setBindGroup(0, this.bgStepPrefill, [0]);
+      pass.setBindGroup(1, lb.norm1BG);
+      pass.dispatchWorkgroups(seqLen);
+      pass.setPipeline(this.plGemmQ4Write);
+      pass.setBindGroup(0, this.bgMpPrefillQkv);
+      pass.setBindGroup(1, lb.qkvBG);
+      pass.dispatchWorkgroups(Math.ceil(qkvDim / tile), wgM);
+      pass.setPipeline(this.plWriteKvPrefill);
+      pass.setBindGroup(0, this.bgStepPrefill, [0]);
+      pass.setBindGroup(1, lb.kvAttnBG);
+      pass.dispatchWorkgroups(numHeads, seqLen);
+      pass.setPipeline(this.plAttnPrefill);
+      pass.setBindGroup(0, this.bgStepPrefill, [0]);
+      pass.setBindGroup(1, lb.kvAttnBG);
+      pass.dispatchWorkgroups(numHeads, attnQGroups);
+      pass.setPipeline(this.plGemmQ4Add);
+      pass.setBindGroup(0, this.bgMpPrefillOut);
+      pass.setBindGroup(1, lb.outProjBG);
+      pass.dispatchWorkgroups(Math.ceil(dim / tile), wgM);
+      pass.setPipeline(this.plLayerNorm);
+      pass.setBindGroup(0, this.bgStepPrefill, [0]);
+      pass.setBindGroup(1, lb.norm2BG);
+      pass.dispatchWorkgroups(seqLen);
+      pass.setPipeline(this.plGemmQ4Gelu);
+      pass.setBindGroup(0, this.bgMpPrefillFfn1);
+      pass.setBindGroup(1, lb.ffn1BG);
+      pass.dispatchWorkgroups(Math.ceil(ffnDim / tile), wgM);
+      pass.setPipeline(this.plGemmQ4Add);
+      pass.setBindGroup(0, this.bgMpPrefillFfn2);
+      pass.setBindGroup(1, lb.ffn2BG);
+      pass.dispatchWorkgroups(Math.ceil(dim / tile), wgM);
 
       if ((i + 1) % layersPerSubmit === 0 && i + 1 < this.meta.num_layers) {
         pass.end();
@@ -2387,9 +2495,18 @@ export class MuScriptorWebGPU {
       }
     }
 
-    pass.setPipeline(this.plLayerNorm); pass.setBindGroup(0, this.bgStepFinalNorm, [0]); pass.setBindGroup(1, this.bgOutNorm); pass.dispatchWorkgroups(1);
-    pass.setPipeline(this.plGemvQ8Write); pass.setBindGroup(0, this.bgMpDecodeLmHead); pass.setBindGroup(1, this.bgLmHead); pass.dispatchWorkgroups(Math.ceil(1393 / 4));
-    pass.setPipeline(this.plArgmaxBatch); pass.setBindGroup(0, this.bgStepFinalNorm, [0]); pass.setBindGroup(1, this.bgArgmax); pass.dispatchWorkgroups(1);
+    pass.setPipeline(this.plLayerNorm);
+    pass.setBindGroup(0, this.bgStepFinalNorm, [0]);
+    pass.setBindGroup(1, this.bgOutNorm);
+    pass.dispatchWorkgroups(1);
+    pass.setPipeline(this.plGemvQ8Write);
+    pass.setBindGroup(0, this.bgMpDecodeLmHead);
+    pass.setBindGroup(1, this.bgLmHead);
+    pass.dispatchWorkgroups(Math.ceil(1393 / 4));
+    pass.setPipeline(this.plArgmaxBatch);
+    pass.setBindGroup(0, this.bgStepFinalNorm, [0]);
+    pass.setBindGroup(1, this.bgArgmax);
+    pass.dispatchWorkgroups(1);
 
     pass.end();
     enc.copyBufferToBuffer(this.bufTokens, 0, this.bufReadback, 0, 4);
@@ -2462,18 +2579,48 @@ export class MuScriptorWebGPU {
       for (let i = 0; i < this.meta.num_layers; i++) {
         const lb = this.layerBindings[i];
 
-        pass.setPipeline(this.plLayerNorm); pass.setBindGroup(0, this.bgStepDynamic, [dynOff]); pass.setBindGroup(1, lb.norm1BG); pass.dispatchWorkgroups(B);
-        pass.setPipeline(this.plGemvQ4Write); pass.setBindGroup(0, this.bgMpDecodeQkv); pass.setBindGroup(1, lb.qkvBG); pass.dispatchWorkgroups(wgQkv);
-        pass.setPipeline(this.plKvAttnDecodeBatch); pass.setBindGroup(0, this.bgStepDynamic, [dynOff]); pass.setBindGroup(1, lb.kvAttnBG); pass.dispatchWorkgroups(numHeads, B);
-        pass.setPipeline(this.plGemvQ4Add); pass.setBindGroup(0, this.bgMpDecodeOut); pass.setBindGroup(1, lb.outProjBG); pass.dispatchWorkgroups(wgDim);
-        pass.setPipeline(this.plLayerNorm); pass.setBindGroup(0, this.bgStepDynamic, [dynOff]); pass.setBindGroup(1, lb.norm2BG); pass.dispatchWorkgroups(B);
-        pass.setPipeline(this.plGemvQ4Gelu); pass.setBindGroup(0, this.bgMpDecodeFfn1); pass.setBindGroup(1, lb.ffn1BG); pass.dispatchWorkgroups(wgFfn1);
-        pass.setPipeline(this.plGemvQ4Add); pass.setBindGroup(0, this.bgMpDecodeFfn2); pass.setBindGroup(1, lb.ffn2BG); pass.dispatchWorkgroups(wgDim);
+        pass.setPipeline(this.plLayerNorm);
+        pass.setBindGroup(0, this.bgStepDynamic, [dynOff]);
+        pass.setBindGroup(1, lb.norm1BG);
+        pass.dispatchWorkgroups(B);
+        pass.setPipeline(this.plGemvQ4Write);
+        pass.setBindGroup(0, this.bgMpDecodeQkv);
+        pass.setBindGroup(1, lb.qkvBG);
+        pass.dispatchWorkgroups(wgQkv);
+        pass.setPipeline(this.plKvAttnDecodeBatch);
+        pass.setBindGroup(0, this.bgStepDynamic, [dynOff]);
+        pass.setBindGroup(1, lb.kvAttnBG);
+        pass.dispatchWorkgroups(numHeads, B);
+        pass.setPipeline(this.plGemvQ4Add);
+        pass.setBindGroup(0, this.bgMpDecodeOut);
+        pass.setBindGroup(1, lb.outProjBG);
+        pass.dispatchWorkgroups(wgDim);
+        pass.setPipeline(this.plLayerNorm);
+        pass.setBindGroup(0, this.bgStepDynamic, [dynOff]);
+        pass.setBindGroup(1, lb.norm2BG);
+        pass.dispatchWorkgroups(B);
+        pass.setPipeline(this.plGemvQ4Gelu);
+        pass.setBindGroup(0, this.bgMpDecodeFfn1);
+        pass.setBindGroup(1, lb.ffn1BG);
+        pass.dispatchWorkgroups(wgFfn1);
+        pass.setPipeline(this.plGemvQ4Add);
+        pass.setBindGroup(0, this.bgMpDecodeFfn2);
+        pass.setBindGroup(1, lb.ffn2BG);
+        pass.dispatchWorkgroups(wgDim);
       }
 
-      pass.setPipeline(this.plLayerNorm); pass.setBindGroup(0, this.bgStepDynamic, [dynOff]); pass.setBindGroup(1, this.bgOutNorm); pass.dispatchWorkgroups(B);
-      pass.setPipeline(this.plGemvQ8Write); pass.setBindGroup(0, this.bgMpDecodeLmHead); pass.setBindGroup(1, this.bgLmHead); pass.dispatchWorkgroups(Math.ceil(1393 / 4));
-      pass.setPipeline(this.plArgmaxBatch); pass.setBindGroup(0, this.bgStepDynamic, [dynOff]); pass.setBindGroup(1, this.bgArgmax); pass.dispatchWorkgroups(B);
+      pass.setPipeline(this.plLayerNorm);
+      pass.setBindGroup(0, this.bgStepDynamic, [dynOff]);
+      pass.setBindGroup(1, this.bgOutNorm);
+      pass.dispatchWorkgroups(B);
+      pass.setPipeline(this.plGemvQ8Write);
+      pass.setBindGroup(0, this.bgMpDecodeLmHead);
+      pass.setBindGroup(1, this.bgLmHead);
+      pass.dispatchWorkgroups(Math.ceil(1393 / 4));
+      pass.setPipeline(this.plArgmaxBatch);
+      pass.setBindGroup(0, this.bgStepDynamic, [dynOff]);
+      pass.setBindGroup(1, this.bgArgmax);
+      pass.dispatchWorkgroups(B);
     }
 
     pass.end();

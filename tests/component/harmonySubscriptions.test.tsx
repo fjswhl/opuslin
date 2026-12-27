@@ -55,7 +55,12 @@ vi.mock('@/components/music/PlaybackKeyboard', async (importOriginal) => {
 });
 
 import { FollowScorePanel } from '@/components/FollowScorePanel';
-import { HarmonyLabels, HarmonyReadout, useHarmony, useHarmonyLayout } from '@/components/HarmonyAnalysis';
+import {
+  HarmonyLabels,
+  HarmonyReadout,
+  useHarmony,
+  useHarmonyLayout,
+} from '@/components/HarmonyAnalysis';
 import { SheetMusicPanel } from '@/components/SheetMusicPanel';
 import { StudioPanel } from '@/components/StudioPanel';
 import { PlaybackKeyboard } from '@/components/music/PlaybackKeyboard';
@@ -169,14 +174,29 @@ function HarmonyHarness({ score, midi, strikes, counts }: HarmonyHarnessProps) {
       <FollowScorePanel harmony={harmony} degrees={false} />
       <SheetMusicPanel harmony={harmony} degrees={false} />
       <PlaybackKeyboard midi={midi} notes={strikes} />
-      <Profiler id="HarmonyReadout" onRender={() => { counts.readout++; }}>
+      <Profiler
+        id="HarmonyReadout"
+        onRender={() => {
+          counts.readout++;
+        }}
+      >
         <HarmonyReadout harmony={harmony} degrees={false} />
       </Profiler>
       <svg aria-hidden="true">
-        <Profiler id="Row0" onRender={() => { counts.row0++; }}>
+        <Profiler
+          id="Row0"
+          onRender={() => {
+            counts.row0++;
+          }}
+        >
           <HarmonyLabels labels={labels[0]} y={8} harmony={harmony} degrees={false} />
         </Profiler>
-        <Profiler id="Row1" onRender={() => { counts.row1++; }}>
+        <Profiler
+          id="Row1"
+          onRender={() => {
+            counts.row1++;
+          }}
+        >
           <HarmonyLabels labels={labels[1]} y={43} harmony={harmony} degrees={false} />
         </Profiler>
       </svg>
@@ -273,7 +293,9 @@ describe('Leaf harmony subscriptions', () => {
     // Wait for async harmony analyzer and sheet pages to finish loading
     await waitFor(() => {
       expect(container.querySelector('[data-current-chord="C"]')).toBeInTheDocument();
-      expect(container.querySelector('.harmony-labels g.current[data-symbol="C"]')).toBeInTheDocument();
+      expect(
+        container.querySelector('.harmony-labels g.current[data-symbol="C"]'),
+      ).toBeInTheDocument();
     });
 
     // Reset render counters after initial load settles
@@ -287,8 +309,12 @@ describe('Leaf harmony subscriptions', () => {
     });
 
     expect(container.querySelector('[data-current-chord="G"]')).toBeInTheDocument();
-    expect(container.querySelector('.harmony-labels g.current[data-symbol="G"]')).toBeInTheDocument();
-    expect(container.querySelector('.harmony-labels g.current[data-symbol="C"]')).not.toBeInTheDocument();
+    expect(
+      container.querySelector('.harmony-labels g.current[data-symbol="G"]'),
+    ).toBeInTheDocument();
+    expect(
+      container.querySelector('.harmony-labels g.current[data-symbol="C"]'),
+    ).not.toBeInTheDocument();
     expect(renderCounts.StudioPanel).toBe(0);
     expect(renderCounts.FollowScorePanel).toBe(0);
     expect(renderCounts.PlaybackKeyboard).toBe(0);
@@ -334,7 +360,9 @@ describe('Leaf harmony subscriptions', () => {
 
     await waitFor(() => {
       expect(container.querySelector('[data-current-chord="C"]')).toBeInTheDocument();
-      expect(container.querySelectorAll('.harmony-labels g.current[data-symbol="C"]').length).toBeGreaterThanOrEqual(2);
+      expect(
+        container.querySelectorAll('.harmony-labels g.current[data-symbol="C"]').length,
+      ).toBeGreaterThanOrEqual(2);
     });
 
     // Reset all counters after initial mount and async layout load

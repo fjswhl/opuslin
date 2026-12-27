@@ -97,8 +97,10 @@ export class Radix2FftPlan {
 
     // Stage 1 (size = 2): twiddle is always (1, 0) -> zero multiplications
     for (let i = 0; i < n; i += 2) {
-      const r0 = re[i], r1 = re[i + 1];
-      const i0 = im[i], i1 = im[i + 1];
+      const r0 = re[i],
+        r1 = re[i + 1];
+      const i0 = im[i],
+        i1 = im[i + 1];
       re[i] = r0 + r1;
       re[i + 1] = r0 - r1;
       im[i] = i0 + i1;
@@ -109,15 +111,19 @@ export class Radix2FftPlan {
     if (n >= 4) {
       const sign = inverse ? 1 : -1;
       for (let i = 0; i < n; i += 4) {
-        const r0 = re[i], r2 = re[i + 2];
-        const i0 = im[i], i2 = im[i + 2];
+        const r0 = re[i],
+          r2 = re[i + 2];
+        const i0 = im[i],
+          i2 = im[i + 2];
         re[i] = r0 + r2;
         re[i + 2] = r0 - r2;
         im[i] = i0 + i2;
         im[i + 2] = i0 - i2;
 
-        const r1 = re[i + 1], r3 = re[i + 3];
-        const i1 = im[i + 1], i3 = im[i + 3];
+        const r1 = re[i + 1],
+          r3 = re[i + 3];
+        const i1 = im[i + 1],
+          i3 = im[i + 3];
         const tr = -sign * i3;
         const ti = sign * r3;
         re[i + 1] = r1 + tr;

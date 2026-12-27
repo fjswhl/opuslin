@@ -68,7 +68,7 @@ function sampleOuterRimXZ(): XZ[] {
   path.lineTo(-0.77, -0.95);
   path.bezierCurveTo(-0.77, -1.42, -0.58, -1.56, -0.32, -1.56);
   path.bezierCurveTo(-0.04, -1.56, 0.13, -1.38, 0.15, -1.04);
-  path.bezierCurveTo(0.17, -0.68, 0.25, -0.40, 0.48, -0.14);
+  path.bezierCurveTo(0.17, -0.68, 0.25, -0.4, 0.48, -0.14);
   path.bezierCurveTo(0.68, 0.08, 0.77, 0.34, 0.77, 0.62);
   path.lineTo(0.77, 1.02);
   path.lineTo(-0.77, 1.02);
@@ -84,7 +84,7 @@ export function sampleConcertLidXZ(): XZ[] {
   path.lineTo(-0.77, -0.95);
   path.bezierCurveTo(-0.77, -1.42, -0.58, -1.56, -0.32, -1.56);
   path.bezierCurveTo(-0.04, -1.56, 0.13, -1.38, 0.15, -1.04);
-  path.bezierCurveTo(0.17, -0.68, 0.25, -0.40, 0.48, -0.14);
+  path.bezierCurveTo(0.17, -0.68, 0.25, -0.4, 0.48, -0.14);
   path.bezierCurveTo(0.68, 0.08, 0.77, 0.34, 0.77, 0.58);
   path.lineTo(-0.77, 0.58);
   const pts = path.getSpacedPoints(128);
@@ -131,10 +131,7 @@ function offsetPolygonInward(poly: XZ[], inset: number): XZ[] {
     const p = out[(i - 1 + n) % n];
     const c = out[i];
     const nx = out[(i + 1) % n];
-    smoothed.push([
-      c[0] * 0.72 + (p[0] + nx[0]) * 0.14,
-      c[1] * 0.72 + (p[1] + nx[1]) * 0.14,
-    ]);
+    smoothed.push([c[0] * 0.72 + (p[0] + nx[0]) * 0.14, c[1] * 0.72 + (p[1] + nx[1]) * 0.14]);
   }
   return smoothed;
 }
@@ -154,17 +151,17 @@ function buildSculptedRimWall(
   const prof: Array<[number, number]> = [
     [0.04, yBottom],
     [-0.08, yBottom + 0.011],
-    [-0.08, yBottom + 0.030],
-    [0.00, yBottom + 0.040],
-    [0.00, yTop - 0.018],
+    [-0.08, yBottom + 0.03],
+    [0.0, yBottom + 0.04],
+    [0.0, yTop - 0.018],
     [0.06, yTop - 0.009],
     [0.16, yTop - 0.003],
     [0.28, yTop],
     [0.76, yTop],
     [0.88, yTop - 0.003],
     [0.96, yTop - 0.009],
-    [1.00, yTop - 0.018],
-    [1.00, yBottom + h * 0.20],
+    [1.0, yTop - 0.018],
+    [1.0, yBottom + h * 0.2],
   ];
   const P = prof.length;
   const positions: number[] = [];
@@ -306,7 +303,11 @@ function buildFlatFeltRibbon(
     side.crossVectors(up, tan).normalize();
     for (let k = 0; k < C; k++) {
       const [cx, cy] = cross[k];
-      positions.push(c.x + side.x * cx * halfWidth, c.y + cy * thickness, c.z + side.z * cx * halfWidth);
+      positions.push(
+        c.x + side.x * cx * halfWidth,
+        c.y + cy * thickness,
+        c.z + side.z * cx * halfWidth,
+      );
       uvs.push(t * 16, k / C);
     }
   }
@@ -356,11 +357,26 @@ export function buildNoteStringSpecs(): NoteStringGeometry[] {
 
       const front = new THREE.Vector3(frontX, Y_BASS - 0.002, frontZ);
       const bridge = new THREE.Vector3(bridgeX, Y_BASS + 0.002, bridgeZ);
-      const hitch = new THREE.Vector3(bridgeX + ux * lerp(0.11, 0.095, u), Y_BASS - 0.006, bridgeZ + uz * lerp(0.11, 0.095, u));
+      const hitch = new THREE.Vector3(
+        bridgeX + ux * lerp(0.11, 0.095, u),
+        Y_BASS - 0.006,
+        bridgeZ + uz * lerp(0.11, 0.095, u),
+      );
       const pin = new THREE.Vector3(frontX - ux * 0.125, 0.855, frontZ - uz * 0.125);
       const strikePos = front.clone().lerp(bridge, 0.115);
       const damperPos = front.clone().lerp(bridge, 0.175);
-      specs.push({ midi, index: i, isBass: true, count, front, bridge, hitch, pin, strikePos, damperPos });
+      specs.push({
+        midi,
+        index: i,
+        isBass: true,
+        count,
+        front,
+        bridge,
+        hitch,
+        pin,
+        strikePos,
+        damperPos,
+      });
     } else if (midi <= 64) {
       const u = (midi - 41) / 23;
       const frontX = lerp(-0.242, 0.082, u);
@@ -376,11 +392,26 @@ export function buildNoteStringSpecs(): NoteStringGeometry[] {
 
       const front = new THREE.Vector3(frontX, Y_TENOR - 0.002, frontZ);
       const bridge = new THREE.Vector3(bridgeX, Y_TENOR, bridgeZ);
-      const hitch = new THREE.Vector3(bridgeX + ux * lerp(0.13, 0.105, u), Y_TENOR - 0.006, bridgeZ + uz * lerp(0.13, 0.105, u));
+      const hitch = new THREE.Vector3(
+        bridgeX + ux * lerp(0.13, 0.105, u),
+        Y_TENOR - 0.006,
+        bridgeZ + uz * lerp(0.13, 0.105, u),
+      );
       const pin = new THREE.Vector3(frontX - ux * 0.12, 0.848, frontZ - uz * 0.12);
       const strikePos = front.clone().lerp(bridge, 0.125);
       const damperPos = front.clone().lerp(bridge, 0.19);
-      specs.push({ midi, index: i, isBass: false, count: 3, front, bridge, hitch, pin, strikePos, damperPos });
+      specs.push({
+        midi,
+        index: i,
+        isBass: false,
+        count: 3,
+        front,
+        bridge,
+        hitch,
+        pin,
+        strikePos,
+        damperPos,
+      });
     } else if (midi <= 84) {
       const u = (midi - 65) / 19;
       const frontX = lerp(0.145, 0.386, u);
@@ -396,17 +427,32 @@ export function buildNoteStringSpecs(): NoteStringGeometry[] {
 
       const front = new THREE.Vector3(frontX, Y_TENOR - 0.002, frontZ);
       const bridge = new THREE.Vector3(bridgeX, Y_TENOR, bridgeZ);
-      const hitch = new THREE.Vector3(bridgeX + ux * lerp(0.11, 0.088, u), Y_TENOR - 0.006, bridgeZ + uz * lerp(0.11, 0.088, u));
+      const hitch = new THREE.Vector3(
+        bridgeX + ux * lerp(0.11, 0.088, u),
+        Y_TENOR - 0.006,
+        bridgeZ + uz * lerp(0.11, 0.088, u),
+      );
       const pin = new THREE.Vector3(frontX - ux * 0.115, 0.848, frontZ - uz * 0.115);
       const strikePos = front.clone().lerp(bridge, 0.135);
       const damperPos = front.clone().lerp(bridge, 0.21);
-      specs.push({ midi, index: i, isBass: false, count: 3, front, bridge, hitch, pin, strikePos, damperPos });
+      specs.push({
+        midi,
+        index: i,
+        isBass: false,
+        count: 3,
+        front,
+        bridge,
+        hitch,
+        pin,
+        strikePos,
+        damperPos,
+      });
     } else {
       const u = (midi - 85) / 23;
       const frontX = lerp(0.445, 0.625, u);
       const frontZ = lerp(0.768, 0.818, u);
       const bridgeX = lerp(0.395, 0.612, u);
-      const bridgeZ = lerp(0.295, 0.655, Math.pow(u, 0.90));
+      const bridgeZ = lerp(0.295, 0.655, Math.pow(u, 0.9));
 
       const dx = bridgeX - frontX;
       const dz = bridgeZ - frontZ;
@@ -416,11 +462,26 @@ export function buildNoteStringSpecs(): NoteStringGeometry[] {
 
       const front = new THREE.Vector3(frontX, Y_TENOR - 0.002, frontZ);
       const bridge = new THREE.Vector3(bridgeX, Y_TENOR, bridgeZ);
-      const hitch = new THREE.Vector3(bridgeX + ux * lerp(0.082, 0.056, u), Y_TENOR - 0.006, bridgeZ + uz * lerp(0.082, 0.056, u));
+      const hitch = new THREE.Vector3(
+        bridgeX + ux * lerp(0.082, 0.056, u),
+        Y_TENOR - 0.006,
+        bridgeZ + uz * lerp(0.082, 0.056, u),
+      );
       const pin = new THREE.Vector3(frontX - ux * 0.105, 0.848, frontZ - uz * 0.105);
       const strikePos = front.clone().lerp(bridge, 0.16);
       const damperPos = front.clone().lerp(bridge, 0.25);
-      specs.push({ midi, index: i, isBass: false, count: 3, front, bridge, hitch, pin, strikePos, damperPos });
+      specs.push({
+        midi,
+        index: i,
+        isBass: false,
+        count: 3,
+        front,
+        bridge,
+        hitch,
+        pin,
+        strikePos,
+        damperPos,
+      });
     }
   }
   return specs;
@@ -677,10 +738,10 @@ function buildPortholeCollarGeometry(): THREE.BufferGeometry {
   const pts = [
     new THREE.Vector2(0.95, -0.022),
     new THREE.Vector2(0.96, -0.005),
-    new THREE.Vector2(1.00, 0.004),
+    new THREE.Vector2(1.0, 0.004),
     new THREE.Vector2(1.08, 0.0085),
     new THREE.Vector2(1.18, 0.006),
-    new THREE.Vector2(1.30, 0.0005),
+    new THREE.Vector2(1.3, 0.0005),
   ];
   return new THREE.LatheGeometry(pts, 36);
 }
@@ -695,7 +756,7 @@ function buildSculptedFallboardGeometry(width: number): THREE.BufferGeometry {
   const shape = new THREE.Shape();
   shape.moveTo(0, 0);
   shape.lineTo(0.044, 0);
-  shape.bezierCurveTo(0.040, 0.035, 0.042, 0.072, 0.048, 0.094);
+  shape.bezierCurveTo(0.04, 0.035, 0.042, 0.072, 0.048, 0.094);
   shape.quadraticCurveTo(0.048, 0.114, 0.026, 0.114);
   shape.quadraticCurveTo(0.004, 0.114, 0, 0.092);
   shape.closePath();
@@ -716,7 +777,11 @@ function buildSculptedFallboardGeometry(width: number): THREE.BufferGeometry {
 /**
  * Authentic tapered & sloped African ebony black sharp key.
  */
-function buildSculptedBlackKeyGeometry(baseWidth: number, height: number, length: number): THREE.BufferGeometry {
+function buildSculptedBlackKeyGeometry(
+  baseWidth: number,
+  height: number,
+  length: number,
+): THREE.BufferGeometry {
   const hwBot = baseWidth * 0.5;
   const hwTop = baseWidth * 0.37;
   const topLen = length - 0.012;
@@ -741,7 +806,10 @@ function buildSculptedBlackKeyGeometry(baseWidth: number, height: number, length
   const positions: number[] = [];
   const uvs: number[] = [];
   for (const [a, b, c, d] of quads) {
-    const pA = v[a], pB = v[b], pC = v[c], pD = v[d];
+    const pA = v[a],
+      pB = v[b],
+      pC = v[c],
+      pD = v[d];
     positions.push(...pA, ...pB, ...pC, ...pA, ...pC, ...pD);
     uvs.push(0, 0, 0, 1, 1, 1, 0, 0, 1, 1, 1, 0);
   }
@@ -755,7 +823,11 @@ function buildSculptedBlackKeyGeometry(baseWidth: number, height: number, length
 /**
  * Authentic ivory white key with chamfered overhanging top plate and recessed vertical front.
  */
-function buildSculptedWhiteKeyGeometry(width: number, height: number, length: number): THREE.BufferGeometry {
+function buildSculptedWhiteKeyGeometry(
+  width: number,
+  height: number,
+  length: number,
+): THREE.BufferGeometry {
   const topH = 0.0044;
   const overhang = 0.0024;
   const shape = new THREE.Shape();
@@ -785,7 +857,11 @@ function buildSculptedWhiteKeyGeometry(width: number, height: number, length: nu
  * Gracefully swept Steinway S-curve keyblock (cheek arm) with ultra-smooth 8-segment
  * rounded edge molding so feathered studio highlights glide smoothly without boxy seams.
  */
-function buildSculptedCheekGeometry(width: number, height: number, length: number): THREE.BufferGeometry {
+function buildSculptedCheekGeometry(
+  width: number,
+  height: number,
+  length: number,
+): THREE.BufferGeometry {
   const shape = new THREE.Shape();
   shape.moveTo(0, 0);
   shape.lineTo(length - 0.022, 0);
@@ -837,11 +913,17 @@ function buildSteinwaySpadeLeg(
   pillar.position.y = 0.34;
   pillar.castShadow = true;
 
-  const collar = new THREE.Mesh(track(new THREE.CylinderGeometry(0.043, 0.045, 0.014, 8)), brassMat);
+  const collar = new THREE.Mesh(
+    track(new THREE.CylinderGeometry(0.043, 0.045, 0.014, 8)),
+    brassMat,
+  );
   collar.rotation.y = Math.PI / 8;
   collar.position.y = 0.576;
 
-  const ferrule = new THREE.Mesh(track(new THREE.CylinderGeometry(0.029, 0.025, 0.048, 14)), brassMat);
+  const ferrule = new THREE.Mesh(
+    track(new THREE.CylinderGeometry(0.029, 0.025, 0.048, 14)),
+    brassMat,
+  );
   ferrule.position.y = 0.082;
   ferrule.castShadow = true;
 
@@ -865,9 +947,9 @@ function buildSculptedPedalGeometry(): THREE.BufferGeometry {
   shape.moveTo(-0.009, 0);
   shape.lineTo(0.009, 0);
   shape.lineTo(0.011, 0.088);
-  shape.quadraticCurveTo(0.020, 0.112, 0.017, 0.136);
+  shape.quadraticCurveTo(0.02, 0.112, 0.017, 0.136);
   shape.quadraticCurveTo(0, 0.152, -0.017, 0.136);
-  shape.quadraticCurveTo(-0.020, 0.112, -0.011, 0.088);
+  shape.quadraticCurveTo(-0.02, 0.112, -0.011, 0.088);
   shape.closePath();
 
   const geo = new THREE.ExtrudeGeometry(shape, {
@@ -950,7 +1032,9 @@ export function createSteinwayModelD(): SteinwayModelController {
   const ivoryKeyTex = track(createIvoryKeyTexture());
   const contactShadowTex = track(createContactShadowTexture());
   const fallboardCrestTex = track(createSteinwayCrestTexture('STEINWAY & SONS', '', true));
-  const plateCrestTex = track(createSteinwayCrestTexture('STEINWAY & SONS', 'MODEL D · 274', false));
+  const plateCrestTex = track(
+    createSteinwayCrestTexture('STEINWAY & SONS', 'MODEL D · 274', false),
+  );
 
   // --- Unified Photorealistic Steinway Materials ---
   // Mirror-gloss Jet Ebony polyester lacquer catching feathered studio softbox reflections
@@ -960,7 +1044,7 @@ export function createSteinwayModelD(): SteinwayModelController {
       roughness: 0.045,
       metalness: 0.02,
       clearcoat: 1.0,
-      clearcoatRoughness: 0.020,
+      clearcoatRoughness: 0.02,
       reflectivity: 0.92,
       envMapIntensity: 1.15,
     }),
@@ -979,10 +1063,10 @@ export function createSteinwayModelD(): SteinwayModelController {
       map: plateColTex,
       color: '#d4ac54',
       metalness: 0.68,
-      roughness: 0.30,
+      roughness: 0.3,
       roughnessMap: plateRoughTex,
       bumpMap: plateRoughTex,
-      bumpScale: 0.0020,
+      bumpScale: 0.002,
       clearcoat: 0.24,
       clearcoatRoughness: 0.26,
       envMapIntensity: 1.25,
@@ -1035,7 +1119,7 @@ export function createSteinwayModelD(): SteinwayModelController {
   const pinMetalMat = track(
     new THREE.MeshStandardMaterial({
       color: '#5a6372',
-      metalness: 0.90,
+      metalness: 0.9,
       roughness: 0.24,
       envMapIntensity: 1.25,
     }),
@@ -1092,9 +1176,12 @@ export function createSteinwayModelD(): SteinwayModelController {
   // =========================================================================
   const outerRim = sampleOuterRimXZ();
   const innerRim = offsetPolygonInward(outerRim, 0.052);
-  const innerLinerHole = offsetPolygonInward(outerRim, 0.060);
+  const innerLinerHole = offsetPolygonInward(outerRim, 0.06);
 
-  const rimWall = new THREE.Mesh(track(buildSculptedRimWall(outerRim, innerRim, 0.662, 0.968)), rimMat);
+  const rimWall = new THREE.Mesh(
+    track(buildSculptedRimWall(outerRim, innerRim, 0.662, 0.968)),
+    rimMat,
+  );
   rimWall.castShadow = true;
   rimWall.receiveShadow = true;
   root.add(rimWall);
@@ -1109,7 +1196,10 @@ export function createSteinwayModelD(): SteinwayModelController {
   belly.castShadow = true;
   root.add(belly);
 
-  const liner = new THREE.Mesh(track(buildSimpleHollowWall(innerRim, innerLinerHole, 0.778, 0.954)), innerMapleMat);
+  const liner = new THREE.Mesh(
+    track(buildSimpleHollowWall(innerRim, innerLinerHole, 0.778, 0.954)),
+    innerMapleMat,
+  );
   liner.receiveShadow = true;
   root.add(liner);
 
@@ -1120,19 +1210,25 @@ export function createSteinwayModelD(): SteinwayModelController {
   keybed.receiveShadow = true;
   root.add(keybed);
 
-  const keyframeBed = new THREE.Mesh(track(new THREE.BoxGeometry(1.236, 0.012, 0.168)), darkCavityMat);
-  keyframeBed.position.set(0, 0.742, 1.110);
+  const keyframeBed = new THREE.Mesh(
+    track(new THREE.BoxGeometry(1.236, 0.012, 0.168)),
+    darkCavityMat,
+  );
+  keyframeBed.position.set(0, 0.742, 1.11);
   root.add(keyframeBed);
 
   // Rounded front keyslip + centered polished brass keylock keyhole escutcheon
   const keyslip = new THREE.Mesh(track(new THREE.BoxGeometry(1.246, 0.028, 0.018)), rimMat);
-  keyslip.position.set(0, 0.742, 1.200);
+  keyslip.position.set(0, 0.742, 1.2);
   keyslip.castShadow = true;
   root.add(keyslip);
 
   const keyholePlate = new THREE.Mesh(track(new THREE.BoxGeometry(0.032, 0.012, 0.003)), brassMat);
-  keyholePlate.position.set(0, 0.742, 1.210);
-  const keyholeSlot = new THREE.Mesh(track(new THREE.BoxGeometry(0.005, 0.007, 0.004)), darkCavityMat);
+  keyholePlate.position.set(0, 0.742, 1.21);
+  const keyholeSlot = new THREE.Mesh(
+    track(new THREE.BoxGeometry(0.005, 0.007, 0.004)),
+    darkCavityMat,
+  );
   keyholeSlot.position.set(0, 0.742, 1.2105);
   root.add(keyholePlate, keyholeSlot);
 
@@ -1167,7 +1263,7 @@ export function createSteinwayModelD(): SteinwayModelController {
   }
 
   // Refined Steinway & Sons gilded lyre & lettering seated cleanly on the concave fallboard face
-  const frontCrest = new THREE.Mesh(track(new THREE.PlaneGeometry(0.24, 0.060)), fallboardCrestMat);
+  const frontCrest = new THREE.Mesh(track(new THREE.PlaneGeometry(0.24, 0.06)), fallboardCrestMat);
   frontCrest.position.set(0, 0.826, 1.0355);
   root.add(frontCrest);
 
@@ -1188,7 +1284,7 @@ export function createSteinwayModelD(): SteinwayModelController {
   const lidMesh = new THREE.Mesh(
     track(
       new THREE.ExtrudeGeometry(shapeFromXZ(lidContour), {
-        depth: 0.020,
+        depth: 0.02,
         bevelEnabled: true,
         bevelThickness: 0.0055,
         bevelSize: 0.005,
@@ -1209,7 +1305,10 @@ export function createSteinwayModelD(): SteinwayModelController {
   flapMesh.castShadow = true;
   lidPivot.add(flapMesh);
 
-  const lidHingeBar = new THREE.Mesh(track(new THREE.CylinderGeometry(0.0042, 0.0042, 1.51, 10)), brassMat);
+  const lidHingeBar = new THREE.Mesh(
+    track(new THREE.CylinderGeometry(0.0042, 0.0042, 1.51, 10)),
+    brassMat,
+  );
   lidHingeBar.rotation.z = Math.PI / 2;
   lidHingeBar.position.set(0.76, 0.022, 0.576);
   lidPivot.add(lidHingeBar);
@@ -1220,7 +1319,7 @@ export function createSteinwayModelD(): SteinwayModelController {
   const knuckleGeo = track(new THREE.CylinderGeometry(0.0068, 0.0068, 0.062, 12));
   knuckleGeo.rotateX(Math.PI / 2);
   const strapGeo = track(new THREE.BoxGeometry(0.004, 0.028, 0.062));
-  for (const hz of [0.36, -0.30, -0.88]) {
+  for (const hz of [0.36, -0.3, -0.88]) {
     const knuckle = new THREE.Mesh(knuckleGeo, brassMat);
     knuckle.position.set(-0.772, 0.968, hz);
     const strap = new THREE.Mesh(strapGeo, brassMat);
@@ -1247,7 +1346,10 @@ export function createSteinwayModelD(): SteinwayModelController {
   root.add(propStick);
 
   // Folded shorter half-stick resting cleanly along the right inner rim rail
-  const halfStick = new THREE.Mesh(track(new THREE.CylinderGeometry(0.0065, 0.0085, 0.34, 8)), rimMat);
+  const halfStick = new THREE.Mesh(
+    track(new THREE.CylinderGeometry(0.0065, 0.0085, 0.34, 8)),
+    rimMat,
+  );
   halfStick.rotation.x = Math.PI / 2;
   halfStick.position.set(0.695, 0.966, 0.48);
   root.add(halfStick);
@@ -1264,7 +1366,9 @@ export function createSteinwayModelD(): SteinwayModelController {
   // =========================================================================
   const soundboardPoly = offsetPolygonInward(outerRim, 0.056);
   const soundboardShape = shapeFromXZ(soundboardPoly);
-  const soundboardGeo = track(new THREE.ExtrudeGeometry(soundboardShape, { depth: 0.014, bevelEnabled: false }));
+  const soundboardGeo = track(
+    new THREE.ExtrudeGeometry(soundboardShape, { depth: 0.014, bevelEnabled: false }),
+  );
   const sbPos = soundboardGeo.attributes.position;
   const sbUv = soundboardGeo.attributes.uv;
   for (let i = 0; i < sbPos.count; i++) {
@@ -1279,7 +1383,7 @@ export function createSteinwayModelD(): SteinwayModelController {
   // =========================================================================
   // 4. UNIFIED CHAMPAGNE-GOLD CAST-IRON HARP, CONCAVE PORTHOLES & PINBLOCK BAYS
   // =========================================================================
-  const platePoly = offsetPolygonInward(outerRim, 0.060);
+  const platePoly = offsetPolygonInward(outerRim, 0.06);
   const plateShape = shapeFromXZ(platePoly);
 
   const windowPts = smoothCurveXZ(
@@ -1291,12 +1395,12 @@ export function createSteinwayModelD(): SteinwayModelController {
       [-0.22, -1.22],
       [-0.12, -0.82],
       [-0.04, -0.44],
-      [0.10, -0.10],
+      [0.1, -0.1],
       [0.32, 0.24],
-      [0.50, 0.52],
+      [0.5, 0.52],
       [0.48, 0.61],
       [0.05, 0.61],
-      [-0.36, 0.60],
+      [-0.36, 0.6],
     ],
     64,
   );
@@ -1306,7 +1410,7 @@ export function createSteinwayModelD(): SteinwayModelController {
     { x: -0.17, z: -1.35, r: 0.045 },
     { x: -0.01, z: -1.12, r: 0.044 },
     { x: 0.05, z: -0.82, r: 0.044 },
-    { x: 0.145, z: -0.50, r: 0.045 },
+    { x: 0.145, z: -0.5, r: 0.045 },
     { x: 0.34, z: -0.16, r: 0.045 },
     { x: 0.56, z: 0.19, r: 0.042 },
   ];
@@ -1351,7 +1455,7 @@ export function createSteinwayModelD(): SteinwayModelController {
     const well = new THREE.Mesh(portholeWellGeo, portholeWellMat);
     well.rotation.x = -Math.PI / 2;
     well.scale.set(h.r * 0.96, h.r * 0.96, 1);
-    well.position.set(h.x, 0.790, h.z);
+    well.position.set(h.x, 0.79, h.z);
     root.add(well);
   }
 
@@ -1363,7 +1467,7 @@ export function createSteinwayModelD(): SteinwayModelController {
 
   // 4 Open rock-maple wrestplank windows separated cleanly by the golden strut ribs
   const pinBays: Array<[number, number, number]> = [
-    [-0.48, 0.30, 0.865],
+    [-0.48, 0.3, 0.865],
     [-0.08, 0.34, 0.868],
     [0.265, 0.25, 0.876],
     [0.535, 0.19, 0.892],
@@ -1377,13 +1481,25 @@ export function createSteinwayModelD(): SteinwayModelController {
 
   // 16 Machined Brass Cast-Iron Flange Bolts & Washers
   const boltCoords: XZ[] = [
-    [-0.68, 0.62], [-0.68, 0.05], [-0.68, -0.58], [-0.64, -1.16],
-    [-0.44, -1.45], [-0.25, -1.46], [-0.07, -1.39], [0.05, -1.20],
-    [0.09, -0.94], [0.14, -0.66], [0.24, -0.34], [0.43, -0.04],
-    [0.62, 0.26], [0.66, 0.58], [0.65, 0.86], [-0.65, 0.86],
+    [-0.68, 0.62],
+    [-0.68, 0.05],
+    [-0.68, -0.58],
+    [-0.64, -1.16],
+    [-0.44, -1.45],
+    [-0.25, -1.46],
+    [-0.07, -1.39],
+    [0.05, -1.2],
+    [0.09, -0.94],
+    [0.14, -0.66],
+    [0.24, -0.34],
+    [0.43, -0.04],
+    [0.62, 0.26],
+    [0.66, 0.58],
+    [0.65, 0.86],
+    [-0.65, 0.86],
   ];
   const washerGeo = track(new THREE.CylinderGeometry(0.011, 0.011, 0.004, 14));
-  const boltHeadGeo = track(new THREE.CylinderGeometry(0.0068, 0.0068, 0.010, 6));
+  const boltHeadGeo = track(new THREE.CylinderGeometry(0.0068, 0.0068, 0.01, 6));
   const washers = new THREE.InstancedMesh(washerGeo, darkMetalMat, boltCoords.length);
   const boltHeads = new THREE.InstancedMesh(boltHeadGeo, brassMat, boltCoords.length);
   const tmpObj = new THREE.Object3D();
@@ -1402,7 +1518,7 @@ export function createSteinwayModelD(): SteinwayModelController {
   root.add(washers, boltHeads);
 
   // Subtle gilded embossed cast-iron crest on right treble shoulder
-  const plateCrest = new THREE.Mesh(track(new THREE.PlaneGeometry(0.24, 0.060)), plateCrestMat);
+  const plateCrest = new THREE.Mesh(track(new THREE.PlaneGeometry(0.24, 0.06)), plateCrestMat);
   plateCrest.rotation.x = -Math.PI / 2;
   plateCrest.rotation.z = -0.36;
   plateCrest.position.set(0.57, 0.837, 0.44);
@@ -1416,12 +1532,12 @@ export function createSteinwayModelD(): SteinwayModelController {
     buildCastCupolaStrut(
       [
         [-0.665, 0.836, 0.84],
-        [-0.675, 0.892, 0.10],
+        [-0.675, 0.892, 0.1],
         [-0.665, 0.896, -0.78],
-        [-0.59, 0.838, -1.40],
+        [-0.59, 0.838, -1.4],
       ],
       0.023,
-      0.020,
+      0.02,
       harpGoldMat,
     ),
   );
@@ -1446,7 +1562,7 @@ export function createSteinwayModelD(): SteinwayModelController {
         [-0.265, 0.918, 0.15],
       ],
       0.023,
-      0.020,
+      0.02,
       harpGoldMat,
     ),
   );
@@ -1459,7 +1575,7 @@ export function createSteinwayModelD(): SteinwayModelController {
         [-0.44, 0.838, -1.44],
       ],
       0.024,
-      0.020,
+      0.02,
       harpGoldMat,
     ),
   );
@@ -1483,7 +1599,7 @@ export function createSteinwayModelD(): SteinwayModelController {
         [-0.04, 0.898, -0.18],
         [0.14, 0.838, -0.54],
       ],
-      0.020,
+      0.02,
       0.017,
       harpGoldMat,
     ),
@@ -1494,7 +1610,10 @@ export function createSteinwayModelD(): SteinwayModelController {
   hub.castShadow = true;
   strutsGroup.add(hub);
 
-  const hubNut = new THREE.Mesh(track(new THREE.CylinderGeometry(0.0085, 0.0085, 0.012, 6)), brassMat);
+  const hubNut = new THREE.Mesh(
+    track(new THREE.CylinderGeometry(0.0085, 0.0085, 0.012, 6)),
+    brassMat,
+  );
   hubNut.position.set(-0.265, 0.935, 0.15);
   strutsGroup.add(hubNut);
 
@@ -1516,9 +1635,9 @@ export function createSteinwayModelD(): SteinwayModelController {
     buildCastCupolaStrut(
       [
         [0.416, 0.836, 0.87],
-        [0.442, 0.880, 0.50],
-        [0.470, 0.866, 0.25],
-        [0.490, 0.836, 0.08],
+        [0.442, 0.88, 0.5],
+        [0.47, 0.866, 0.25],
+        [0.49, 0.836, 0.08],
       ],
       0.017,
       0.016,
@@ -1533,8 +1652,8 @@ export function createSteinwayModelD(): SteinwayModelController {
         [0.39, 0.864, 0.764],
         [0.635, 0.864, 0.818],
       ],
-      0.010,
-      0.010,
+      0.01,
+      0.01,
       harpGoldMat,
     ),
   );
@@ -1550,10 +1669,28 @@ export function createSteinwayModelD(): SteinwayModelController {
 
   const bassBridgePts = noteSpecs.slice(0, 20).map((s) => s.bridge);
   const trebleBridgePts = noteSpecs.slice(20).map((s) => s.bridge);
-  const bassBridge = buildBridgeMesh(bassBridgePts, 0.785, 0.881, 0.022, bridgeBodyMat, bridgeCapMat);
-  const trebleBridge = buildBridgeMesh(trebleBridgePts, 0.785, 0.858, 0.019, bridgeBodyMat, bridgeCapMat);
-  bassBridge.traverse((c) => { if (c instanceof THREE.Mesh) disposables.push(c.geometry); });
-  trebleBridge.traverse((c) => { if (c instanceof THREE.Mesh) disposables.push(c.geometry); });
+  const bassBridge = buildBridgeMesh(
+    bassBridgePts,
+    0.785,
+    0.881,
+    0.022,
+    bridgeBodyMat,
+    bridgeCapMat,
+  );
+  const trebleBridge = buildBridgeMesh(
+    trebleBridgePts,
+    0.785,
+    0.858,
+    0.019,
+    bridgeBodyMat,
+    bridgeCapMat,
+  );
+  bassBridge.traverse((c) => {
+    if (c instanceof THREE.Mesh) disposables.push(c.geometry);
+  });
+  trebleBridge.traverse((c) => {
+    if (c instanceof THREE.Mesh) disposables.push(c.geometry);
+  });
   root.add(bassBridge, trebleBridge);
 
   // Authentic FLAT tightly woven deep-burgundy Steinway felt ribbons tucked cleanly under/around hitch pins
@@ -1566,11 +1703,16 @@ export function createSteinwayModelD(): SteinwayModelController {
   const trebleHitchFelt = buildFlatFeltRibbon(
     noteSpecs.slice(20).map((s) => new THREE.Vector3(s.hitch.x, s.hitch.y - 0.004, s.hitch.z)),
     0.0085,
-    0.0040,
+    0.004,
     feltMat,
   );
   const frontDuplexFelt = buildFlatFeltRibbon(
-    noteSpecs.map((s, i) => s.pin.clone().lerp(s.front, 0.42).setY(i < 20 ? 0.844 : 0.842)),
+    noteSpecs.map((s, i) =>
+      s.pin
+        .clone()
+        .lerp(s.front, 0.42)
+        .setY(i < 20 ? 0.844 : 0.842),
+    ),
     0.0075,
     0.0034,
     feltMat,
@@ -1580,8 +1722,8 @@ export function createSteinwayModelD(): SteinwayModelController {
 
   // 243 Blued-Steel Tuning Pins + Metallic Wire Coils + 88 Brass Agraffes + 176 Brass Bridge Pins
   const totalWires = noteSpecs.reduce((acc, s) => acc + s.count, 0);
-  const pinGeo = track(new THREE.CylinderGeometry(0.0031, 0.0033, 0.030, 8));
-  const coilGeo = track(new THREE.CylinderGeometry(0.0041, 0.0041, 0.010, 8));
+  const pinGeo = track(new THREE.CylinderGeometry(0.0031, 0.0033, 0.03, 8));
+  const coilGeo = track(new THREE.CylinderGeometry(0.0041, 0.0041, 0.01, 8));
   const agraffeGeo = track(new THREE.CylinderGeometry(0.0038, 0.0044, 0.017, 6));
   const hitchPinGeo = track(new THREE.CylinderGeometry(0.0025, 0.0025, 0.015, 6));
   const bridgePinGeo = track(new THREE.CylinderGeometry(0.0014, 0.0014, 0.012, 6));
@@ -1627,7 +1769,7 @@ export function createSteinwayModelD(): SteinwayModelController {
       const staggerZ = (w - (s.count - 1) * 0.5) * 0.022 + ((s.index % 2) - 0.5) * 0.014;
       const px = s.pin.x + sideVec.x * spread;
       const pz = s.pin.z + staggerZ;
-      tmpObj.position.set(px, 0.850, pz);
+      tmpObj.position.set(px, 0.85, pz);
       tmpObj.updateMatrix();
       tuningPins.setMatrixAt(pinIdx, tmpObj.matrix);
 
@@ -1656,18 +1798,18 @@ export function createSteinwayModelD(): SteinwayModelController {
   // =========================================================================
   const DAMPER_COUNT = UNDAMPED_TREBLE_MIDI - MIN_MIDI; // 68 (A0..F6); F#6..C8 undamped!
   // Unit-length damper geometries scaled smoothly per note (long 58 mm bass wedges -> compact 26 mm treble!)
-  const damperHeadGeo = track(new THREE.BoxGeometry(0.0110, 0.0135, 1.0));
+  const damperHeadGeo = track(new THREE.BoxGeometry(0.011, 0.0135, 1.0));
   const damperHeadMat = track(
     new THREE.MeshPhysicalMaterial({
       color: '#110f10',
-      roughness: 0.20,
+      roughness: 0.2,
       metalness: 0.04,
       clearcoat: 0.85,
       clearcoatRoughness: 0.14,
     }),
   );
   const damperAccentGeo = track(new THREE.BoxGeometry(0.0112, 0.0028, 1.0));
-  const damperFeltGeo = track(new THREE.BoxGeometry(0.0106, 0.0090, 0.96));
+  const damperFeltGeo = track(new THREE.BoxGeometry(0.0106, 0.009, 0.96));
   const damperFeltMat = track(
     new THREE.MeshStandardMaterial({ color: '#f3eee4', roughness: 0.94, metalness: 0.0 }),
   );
@@ -1703,9 +1845,13 @@ export function createSteinwayModelD(): SteinwayModelController {
   const stringAngles = noteSpecs.map((s) =>
     Math.atan2(s.bridge.x - s.front.x, s.bridge.z - s.front.z),
   );
-  const damperLengths = noteSpecs.slice(0, DAMPER_COUNT).map((_, i) =>
-    i < 20 ? lerp(0.058, 0.048, i / 19) : lerp(0.046, 0.026, (i - 20) / Math.max(1, DAMPER_COUNT - 21)),
-  );
+  const damperLengths = noteSpecs
+    .slice(0, DAMPER_COUNT)
+    .map((_, i) =>
+      i < 20
+        ? lerp(0.058, 0.048, i / 19)
+        : lerp(0.046, 0.026, (i - 20) / Math.max(1, DAMPER_COUNT - 21)),
+    );
 
   // =========================================================================
   // 8. 88 SCULPTED IVORY-GRAIN WHITE KEYS & TAPERED AFRICAN EBONY SHARPS
@@ -1726,7 +1872,7 @@ export function createSteinwayModelD(): SteinwayModelController {
   const keyHitTargets: THREE.Object3D[] = [];
   const keysGroup = new THREE.Group();
 
-  const SHARP_OFFSETS: Record<number, number> = { 1: -0.08, 3: 0.08, 6: -0.10, 8: 0, 10: 0.10 };
+  const SHARP_OFFSETS: Record<number, number> = { 1: -0.08, 3: 0.08, 6: -0.1, 8: 0, 10: 0.1 };
   for (let i = 0; i < NOTE_COUNT; i++) {
     const info = pianoKeys[i];
     const black = info.black;
@@ -1734,7 +1880,7 @@ export function createSteinwayModelD(): SteinwayModelController {
     const offset = black ? (SHARP_OFFSETS[info.pitch % 12] ?? 0) * WHITE_PITCH : 0;
     const x = -KEYBED_WIDTH / 2 + info.center * WHITE_PITCH + offset;
 
-    const warmJitter = ((i * 37) % 11 - 5) * 0.0022;
+    const warmJitter = (((i * 37) % 11) - 5) * 0.0022;
     const ivoryCol = new THREE.Color('#f7f1e5').offsetHSL(0, warmJitter * 0.5, warmJitter);
     const baseCol = black ? new THREE.Color('#18191d') : ivoryCol;
     keyBaseColors[i] = baseCol;
@@ -1758,7 +1904,7 @@ export function createSteinwayModelD(): SteinwayModelController {
               roughness: 0.14,
               metalness: 0.01,
               clearcoat: 0.78,
-              clearcoatRoughness: 0.10,
+              clearcoatRoughness: 0.1,
               emissive: '#000000',
               emissiveIntensity: 0,
             },
@@ -1767,7 +1913,7 @@ export function createSteinwayModelD(): SteinwayModelController {
     keyBaseMats[i] = mat;
 
     const mesh = new THREE.Mesh(black ? blackKeyGeo : whiteKeyGeo, mat);
-    mesh.position.set(x, black ? 0.768 : 0.770, KEY_PIVOT_Z);
+    mesh.position.set(x, black ? 0.768 : 0.77, KEY_PIVOT_Z);
     mesh.castShadow = true;
     mesh.receiveShadow = true;
     mesh.userData = { pitch: info.pitch, kind: 'key' };
@@ -1821,7 +1967,7 @@ export function createSteinwayModelD(): SteinwayModelController {
     rod.position.set(rx, 0.39, 0.006);
     lyreGroup.add(rod);
   }
-  const brassEscutcheon = new THREE.Mesh(track(new THREE.BoxGeometry(0.24, 0.030, 0.006)), brassMat);
+  const brassEscutcheon = new THREE.Mesh(track(new THREE.BoxGeometry(0.24, 0.03, 0.006)), brassMat);
   brassEscutcheon.position.set(0, 0.092, 0.054);
   lyreGroup.add(lyreLeft, lyreRight, lyreBox, brassEscutcheon);
 

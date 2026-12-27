@@ -127,7 +127,9 @@ async function drainAudioQueue(gen: number): Promise<void> {
         }
         // Guard against slow legacy devices falling behind the 23.22 ms real-time frame hop
         if (neuralFrames >= 24 && neuralMsEma > 21.0) {
-          fallbackToDsp(`Neural inference exceeded real-time budget (${neuralMsEma.toFixed(1)} ms/frame)`);
+          fallbackToDsp(
+            `Neural inference exceeded real-time budget (${neuralMsEma.toFixed(1)} ms/frame)`,
+          );
           break;
         }
       }
@@ -184,7 +186,10 @@ self.onmessage = (e: MessageEvent<WorkerInMessage>) => {
         .catch((err) => {
           if (gen !== sessionGen) return;
           neuralDisabled = true;
-          console.warn('[opuslin-follow] Neural model unavailable, continuing with DSP fallback:', err);
+          console.warn(
+            '[opuslin-follow] Neural model unavailable, continuing with DSP fallback:',
+            err,
+          );
         });
     }
     return;

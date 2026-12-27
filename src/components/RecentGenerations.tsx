@@ -9,7 +9,13 @@ import { fmtTime, useStudioStore } from '../store/useStudioStore';
 import { Alert, AlertDescription } from './ui/alert';
 import { LoadingStatus } from './ui/loading-status';
 
-export function RecentGenerations({ hasSession, search = '' }: { hasSession: boolean; search?: string }) {
+export function RecentGenerations({
+  hasSession,
+  search = '',
+}: {
+  hasSession: boolean;
+  search?: string;
+}) {
   const [entries, setEntries] = useState<HistoryEntry[] | null>(null);
   const [failed, setFailed] = useState(false);
   const [open, setOpen] = useState(!hasSession);
@@ -91,11 +97,13 @@ export function RecentGenerations({ hasSession, search = '' }: { hasSession: boo
                     <span>
                       <strong>{entry.title}</strong>
                       <small>
-                        {formatTakeModelLabel(entry.model, entry.rubatoStyleId, t)} · Seed {entry.seed} · {fmtTime(entry.duration)} ·{' '}
-                        {t('{0} 版', entry.count)}
+                        {formatTakeModelLabel(entry.model, entry.rubatoStyleId, t)} · Seed{' '}
+                        {entry.seed} · {fmtTime(entry.duration)} · {t('{0} 版', entry.count)}
                       </small>
                     </span>
-                    <time dateTime={new Date(entry.time).toISOString()}>{dates.format(entry.time)}</time>
+                    <time dateTime={new Date(entry.time).toISOString()}>
+                      {dates.format(entry.time)}
+                    </time>
                     <ArrowUpRight size={16} aria-hidden="true" />
                   </button>
                 </li>

@@ -16,8 +16,16 @@ interface JacketProps {
   priority?: boolean;
 }
 
-const samples = previews as Record<string, Required<Omit<JacketProps, 'id' | 'scoreId' | 'priority'>>>;
-const local = { albumId: 'short_etude', title: 'Opuslin', subtitle: 'Lune Miniature', art: undefined };
+const samples = previews as Record<
+  string,
+  Required<Omit<JacketProps, 'id' | 'scoreId' | 'priority'>>
+>;
+const local = {
+  albumId: 'short_etude',
+  title: 'Opuslin',
+  subtitle: 'Lune Miniature',
+  art: undefined,
+};
 const xml = (v: string) => v.replace(/[&<>"]/g, (c) => `&#${c.charCodeAt(0)};`);
 
 function svgStr(node: ReactNode): string {
@@ -25,11 +33,13 @@ function svgStr(node: ReactNode): string {
   if (Array.isArray(node)) return node.map(svgStr).join('');
   const { type, props } = node as { type?: unknown; props?: Record<string, unknown> };
   if (!type || !props) return '';
-  if (typeof type !== 'string') return svgStr(typeof type === 'function' ? type(props) : (props.children as ReactNode));
+  if (typeof type !== 'string')
+    return svgStr(typeof type === 'function' ? type(props) : (props.children as ReactNode));
   let a = '';
   for (const k in props) {
     const v = props[k];
-    if (k !== 'children' && v != null && v !== false) a += ` ${k.replace(/[A-Z]/g, (c) => '-' + c.toLowerCase())}="${v}"`;
+    if (k !== 'children' && v != null && v !== false)
+      a += ` ${k.replace(/[A-Z]/g, (c) => '-' + c.toLowerCase())}="${v}"`;
   }
   const c = svgStr(props.children as ReactNode);
   return c ? `<${type}${a}>${c}</${type}>` : `<${type}${a}/>`;
@@ -45,7 +55,15 @@ function caption(text: string) {
   return text;
 }
 
-export const Jacket = memo(function Jacket({ id = 0, albumId, scoreId, art, title, subtitle, priority = false }: JacketProps) {
+export const Jacket = memo(function Jacket({
+  id = 0,
+  albumId,
+  scoreId,
+  art,
+  title,
+  subtitle,
+  priority = false,
+}: JacketProps) {
   const [missingArt, setMissingArt] = useState(false);
   const sample = samples[albums[id]?.score] ?? local;
   const name = title ?? sample.title;
@@ -95,7 +113,15 @@ export const Jacket = memo(function Jacket({ id = 0, albumId, scoreId, art, titl
           </g>
           <rect x="0" y="88" width="300" height="212" fill="#0d2923" />
           <circle cx="150" cy="212" r="76" fill="none" stroke="#2c6656" strokeWidth="1.4" />
-          <circle cx="150" cy="212" r="54" fill="none" stroke="#c99c4e" strokeOpacity="0.45" strokeWidth="1.2" />
+          <circle
+            cx="150"
+            cy="212"
+            r="54"
+            fill="none"
+            stroke="#c99c4e"
+            strokeOpacity="0.45"
+            strokeWidth="1.2"
+          />
           <path d="M150 118 L188 184 L112 184 Z" fill="#1e594a" />
           <path d="M150 146 L202 224 L98 224 Z" fill="#2a725e" />
           <path d="M150 176 L216 262 L84 262 Z" fill="#194a3e" />
@@ -121,8 +147,21 @@ export const Jacket = memo(function Jacket({ id = 0, albumId, scoreId, art, titl
       `<svg viewBox="0 0 300 300" xmlns="http://www.w3.org/2000/svg"><rect width="300" height="300" fill="${d.ground}"/>${svgStr(Print({ design: d }))}<rect width="300" height="84" fill="${d.ground}"/><g fill="${d.type}" font-family="Baskerville, Times New Roman, Songti SC, serif"><text x="16" y="50" font-size="${size}" letter-spacing="${length > 12 ? '-.015em' : '-.052em'}">${xml(name)}</text><text x="18" y="77" font-size="14" font-style="italic">${xml(caption(work))}</text><text x="283" y="21" font-size="8.5" text-anchor="end" font-family="ui-monospace, monospace" font-weight="600" letter-spacing=".8">OP · ${d.serial}</text></g></svg>`,
     );
   return (
-    <span className="jacket" data-sleeve={key} data-scene={d.scene} data-frame={d.frame} aria-hidden="true">
-      <img src={src} width={300} height={300} alt="" decoding="async" fetchPriority={priority ? 'high' : undefined} />
+    <span
+      className="jacket"
+      data-sleeve={key}
+      data-scene={d.scene}
+      data-frame={d.frame}
+      aria-hidden="true"
+    >
+      <img
+        src={src}
+        width={300}
+        height={300}
+        alt=""
+        decoding="async"
+        fetchPriority={priority ? 'high' : undefined}
+      />
     </span>
   );
 });

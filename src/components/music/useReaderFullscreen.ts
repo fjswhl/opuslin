@@ -15,8 +15,12 @@ export function useReaderFullscreen() {
       if (native.current && !document.fullscreenElement) exit();
     }
     function onEscape(event: KeyboardEvent) {
-      if (event.key === 'Escape' && !event.defaultPrevented &&
-          !document.querySelector('[role="listbox"]')) exit();
+      if (
+        event.key === 'Escape' &&
+        !event.defaultPrevented &&
+        !document.querySelector('[role="listbox"]')
+      )
+        exit();
     }
     document.addEventListener('fullscreenchange', change);
     window.addEventListener('keydown', onEscape);
@@ -35,7 +39,9 @@ export function useReaderFullscreen() {
     // A fixed reader also works on devices that don't offer native fullscreen.
     if (!expanded && document.fullscreenEnabled && !document.fullscreenElement) {
       native.current = true;
-      void document.documentElement.requestFullscreen().catch(() => { native.current = false; });
+      void document.documentElement.requestFullscreen().catch(() => {
+        native.current = false;
+      });
     }
     setExpanded(!expanded);
   }

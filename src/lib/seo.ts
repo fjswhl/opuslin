@@ -68,7 +68,8 @@ export function syncRouteSeo(ctx: RouteSeoContext, override: SeoOverrideState) {
       if (seq !== syncSeq) return;
       const base = buildBaseRouteSeo(ctx);
       const clean = canonicalPathname(ctx.pathname);
-      const merged = override.path === clean && override.meta ? { ...base, ...override.meta } : base;
+      const merged =
+        override.path === clean && override.meta ? { ...base, ...override.meta } : base;
       applyDocumentSeo(merged);
     })
     .catch(() => {

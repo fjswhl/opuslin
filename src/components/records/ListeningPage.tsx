@@ -1,13 +1,6 @@
 import { Dialog } from 'radix-ui';
 import { Suspense, useCallback, useId, useState } from 'react';
-import {
-  ArrowUpDown,
-  ArrowUpRight,
-  Feather,
-  ListMusic,
-  SlidersHorizontal,
-  X,
-} from 'lucide-react';
+import { ArrowUpDown, ArrowUpRight, Feather, ListMusic, SlidersHorizontal, X } from 'lucide-react';
 import '../music/transpose.css';
 import { getLocale, showsLocalizedComposer, t } from '../../i18n';
 import { composerHref, type ReturnPage } from '../../navigation';
@@ -39,13 +32,20 @@ export default function Listening({
   const composer = useAlbumIndex().index?.byScore.get(album.score)?.composer;
   const handleBars = useCallback((count: number) => setBarCount(count), []);
 
-  if (location.pathname.startsWith('/listen/') && recordRoute(location.pathname, location.search).index < 0)
+  if (
+    location.pathname.startsWith('/listen/') &&
+    recordRoute(location.pathname, location.search).index < 0
+  )
     return (
       <Card className="studio-empty grid items-center text-center" role="alert">
         <h1>{t('找不到这版演奏。')}</h1>
         <div className="studio-empty-actions">
-          <Button asChild><a href="/">{t('返回唱片馆')}</a></Button>
-          <Button asChild variant="outline"><a href="/picks">{t('精选演奏')}</a></Button>
+          <Button asChild>
+            <a href="/">{t('返回唱片馆')}</a>
+          </Button>
+          <Button asChild variant="outline">
+            <a href="/picks">{t('精选演奏')}</a>
+          </Button>
         </div>
       </Card>
     );
@@ -60,17 +60,20 @@ export default function Listening({
     artistName
   );
   const license = 'shareAlike' in album ? `CC BY-SA ${album.shareAlike}` : '';
-  const licenseUrl = 'shareAlike' in album
-    ? `https://creativecommons.org/licenses/by-sa/${album.shareAlike}/`
-    : '';
+  const licenseUrl =
+    'shareAlike' in album ? `https://creativecommons.org/licenses/by-sa/${album.shareAlike}/` : '';
   const sourceUrl = 'source' in album ? album.source : 'https://www.mutopiaproject.org/';
   const byline = (
     <span className="piece-credits">
       {composerLink}
       <span className="piece-credit-badges">
-        <a href={sourceUrl} target="_blank" rel="noreferrer">{album.credit}</a>
+        <a href={sourceUrl} target="_blank" rel="noreferrer">
+          {album.credit}
+        </a>
         {license && (
-          <a href={licenseUrl} target="_blank" rel="noreferrer">{license}</a>
+          <a href={licenseUrl} target="_blank" rel="noreferrer">
+            {license}
+          </a>
         )}
       </span>
     </span>
@@ -83,12 +86,7 @@ export default function Listening({
     <div className="piece-page">
       <section className="music-desk listening-desk-view">
         <div className="piece-identity">
-          <PieceHeading
-            cover={id}
-            priority
-            artist={byline}
-            title={fullTitle}
-          >
+          <PieceHeading cover={id} priority artist={byline} title={fullTitle}>
             <div className="piece-meta">
               <span>
                 {clock(seconds(id))}
@@ -173,7 +171,10 @@ export default function Listening({
             <ShareRecord key={id} index={id} />
           </fieldset>
           {album.note && (
-            <section className="piece-below piece-listening-note" aria-labelledby={listeningNoteHeadingId}>
+            <section
+              className="piece-below piece-listening-note"
+              aria-labelledby={listeningNoteHeadingId}
+            >
               <h2 id={listeningNoteHeadingId} className="piece-listening-note-title">
                 <Feather size={14} aria-hidden="true" />
                 <span>{t('聆听导赏')}</span>
@@ -196,7 +197,12 @@ export default function Listening({
             </div>
           }
         >
-          <RecordSheet key={id} id={id} onSwitchStyle={() => openScore(album.score)} onBars={handleBars} />
+          <RecordSheet
+            key={id}
+            id={id}
+            onSwitchStyle={() => openScore(album.score)}
+            onBars={handleBars}
+          />
         </Suspense>
       </section>
     </div>

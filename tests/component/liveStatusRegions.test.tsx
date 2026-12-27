@@ -191,7 +191,9 @@ describe('Scoped live regions and error alerts across all seven views', () => {
       ],
     };
     const fakeIndex = {
-      entries: [{ album: albumA, key: albumA.id, composer: 'Chopin', title: 'Nocturnes', year: 1832 }],
+      entries: [
+        { album: albumA, key: albumA.id, composer: 'Chopin', title: 'Nocturnes', year: 1832 },
+      ],
       cycles: new Map([['chopin-nocturnes', albumA]]),
       composers: new Map([['Chopin', [albumA]]]),
       byId: new Map([['chopin-nocturnes', albumA]]),
@@ -234,9 +236,7 @@ describe('Scoped live regions and error alerts across all seven views', () => {
     globalThis.fetch = vi.fn().mockRejectedValue(new Error('network error')) as typeof fetch;
     mockLoadAlbumIndex.mockRejectedValue(new Error('cycle fetch failed'));
 
-    render(
-      <DiscoverShowcase openScore={vi.fn()} importScore={vi.fn()} pipelineBusy={false} />,
-    );
+    render(<DiscoverShowcase openScore={vi.fn()} importScore={vi.fn()} pipelineBusy={false} />);
 
     const playlistPlayBtn = screen.getAllByRole('button', { name: /^播放《/ })[0];
     await user.click(playlistPlayBtn);
@@ -268,9 +268,7 @@ describe('Scoped live regions and error alerts across all seven views', () => {
       recent: [],
     });
 
-    const { container, rerender } = render(
-      <MyPerformances openScore={vi.fn()} search="" />,
-    );
+    const { container, rerender } = render(<MyPerformances openScore={vi.fn()} search="" />);
 
     const liveRegions = container.querySelectorAll('[data-slot="live-status"]');
     expect(liveRegions.length).toBeGreaterThanOrEqual(2);

@@ -1,7 +1,10 @@
 import { act, renderHook, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import showcase from '../../catalog/works/discover-showcase.json';
-import { clearPlaylistClientCache, type CuratedPlaylist } from '@/components/repertoire/playlistCatalog';
+import {
+  clearPlaylistClientCache,
+  type CuratedPlaylist,
+} from '@/components/repertoire/playlistCatalog';
 import {
   useCuratedPlaylistStarter,
   useFeaturedPlaylists,

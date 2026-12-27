@@ -1,4 +1,14 @@
-import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
+import {
+  lazy,
+  Suspense,
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+  useSyncExternalStore,
+} from 'react';
 import {
   AlertCircle,
   ArrowLeft,
@@ -19,7 +29,11 @@ import { followTimeline } from '../../engine/followScore';
 import { Alert, AlertDescription } from '../ui/alert';
 import { LoadingStatus } from '../ui/loading-status';
 import { compactScore, watchScoreWidth } from '../../engine/sheetLayout';
-import type { AudioStreamState, MidiInputStatus, ScoreFollowSession } from '../../engine/scoreFollow/client';
+import type {
+  AudioStreamState,
+  MidiInputStatus,
+  ScoreFollowSession,
+} from '../../engine/scoreFollow/client';
 import type {
   FollowEstimate,
   FollowInputSource,
@@ -60,7 +74,9 @@ function useWakeLock() {
         const acquired = await navigator.wakeLock.request('screen');
         if (canceled) void acquired.release();
         else lock = acquired;
-      } catch { /* Battery, permissions and the platform can deny a screen lock. */ }
+      } catch {
+        /* Battery, permissions and the platform can deny a screen lock. */
+      }
     }
     void acquire();
     document.addEventListener('visibilitychange', acquire);
@@ -89,41 +105,75 @@ export default function Stand(props: Props) {
   useEffect(() => {
     void attempt;
     const controller = new AbortController();
-    const {signal} = controller;
+    const { signal } = controller;
     setFailed(false);
-    openBook(request, direct, compact, signal).then(result => {
-      if (!signal.aborted) setBook(result);
-    }).catch(() => { if (!signal.aborted) fail(); });
+    openBook(request, direct, compact, signal)
+      .then((result) => {
+        if (!signal.aborted) setBook(result);
+      })
+      .catch(() => {
+        if (!signal.aborted) fail();
+      });
     return () => controller.abort();
   }, [request, direct, compact, attempt, fail]);
-  return <div ref={root} className="stand" role="dialog" aria-modal="true" aria-label={t('谱架')} tabIndex={-1}
-    onKeyDown={event => {
-      if (event.key === 'Escape' && !event.defaultPrevented && !root.current?.querySelector('[data-quiet=true]')) close();
-    }}>
-    <a className="skip-link" href="#stand-main">{t('跳至主内容')}</a>
-    {book && !failed ? <Reader {...props} book={book} fail={fail} large={large} zoom={zoom}/> :
-      <main id="stand-main" tabIndex={-1} className="stand-status">
-        <h1>{t('谱架')}</h1>
-        {failed ? (
-          <Alert variant="destructive">
-            <AlertCircle aria-hidden />
-            <AlertDescription>
-              {!request.id && direct ? t('请从原来的演奏重新打开谱架。') :
-                navigator.onLine ? t('这份谱暂时无法打开。') : t('本机尚未缓存这份乐谱，请联网打开一次。')}
-            </AlertDescription>
-          </Alert>
-        ) : (
-          <LoadingStatus>{t('正在打开谱架…')}</LoadingStatus>
-        )}
-        <Button variant="outline" onClick={close}><ArrowLeft aria-hidden/>{t('返回')}</Button>
-        {failed && (request.id || !direct) && <Button onClick={() => retry(n => n + 1)}>{t('重试')}</Button>}
-      </main>}
-  </div>;
+  return (
+    <div
+      ref={root}
+      className="stand"
+      role="dialog"
+      aria-modal="true"
+      aria-label={t('谱架')}
+      tabIndex={-1}
+      onKeyDown={(event) => {
+        if (
+          event.key === 'Escape' &&
+          !event.defaultPrevented &&
+          !root.current?.querySelector('[data-quiet=true]')
+        )
+          close();
+      }}
+    >
+      <a className="skip-link" href="#stand-main">
+        {t('跳至主内容')}
+      </a>
+      {book && !failed ? (
+        <Reader {...props} book={book} fail={fail} large={large} zoom={zoom} />
+      ) : (
+        <main id="stand-main" tabIndex={-1} className="stand-status">
+          <h1>{t('谱架')}</h1>
+          {failed ? (
+            <Alert variant="destructive">
+              <AlertCircle aria-hidden />
+              <AlertDescription>
+                {!request.id && direct
+                  ? t('请从原来的演奏重新打开谱架。')
+                  : navigator.onLine
+                    ? t('这份谱暂时无法打开。')
+                    : t('本机尚未缓存这份乐谱，请联网打开一次。')}
+              </AlertDescription>
+            </Alert>
+          ) : (
+            <LoadingStatus>{t('正在打开谱架…')}</LoadingStatus>
+          )}
+          <Button variant="outline" onClick={close}>
+            <ArrowLeft aria-hidden />
+            {t('返回')}
+          </Button>
+          {failed && (request.id || !direct) && (
+            <Button onClick={() => retry((n) => n + 1)}>{t('重试')}</Button>
+          )}
+        </main>
+      )}
+    </div>
+  );
 }
 
 function initialFlag(key: string, defaultValue: boolean) {
-  try { return (localStorage.getItem(key) ?? String(defaultValue)) === 'true'; }
-  catch { return defaultValue; }
+  try {
+    return (localStorage.getItem(key) ?? String(defaultValue)) === 'true';
+  } catch {
+    return defaultValue;
+  }
 }
 
 type Measure = Book['score']['measures'][number];
@@ -144,7 +194,7 @@ function Reader({ request, book, direct, close, listenFrom, fail, large, zoom }:
   const { expanded, toggle, trigger } = useReaderFullscreen();
   const rack = useRef<HTMLElement>(null);
   const [size, resize] = useState({ width: 0, height: 0 });
-  const ready = useStudioStore(s => request.mode !== 'track' || direct || s.pianoReady);
+  const ready = useStudioStore((s) => request.mode !== 'track' || direct || s.pianoReady);
   const spread = !large && size.width > size.height * 1.42 && size.height >= 395;
 
   // Real-time audio / MIDI automatic page-turning state
@@ -156,23 +206,25 @@ function Reader({ request, book, direct, close, listenFrom, fail, large, zoom }:
   const followSettingsOpenRef = useRef(false);
   followSettingsOpenRef.current = followSettingsOpen;
   const [followSource, setFollowSource] = useState<FollowInputSource>('mic');
-  const [midiSupported] = useState(() =>
-    typeof navigator !== 'undefined' && typeof navigator.requestMIDIAccess === 'function',
+  const [midiSupported] = useState(
+    () => typeof navigator !== 'undefined' && typeof navigator.requestMIDIAccess === 'function',
   );
-  const [systemAudioSupported] = useState(() =>
-    typeof navigator !== 'undefined' &&
-    !/Mobi|Android|iPhone|iPad/i.test(navigator.userAgent) &&
-    typeof navigator.mediaDevices?.getDisplayMedia === 'function',
+  const [systemAudioSupported] = useState(
+    () =>
+      typeof navigator !== 'undefined' &&
+      !/Mobi|Android|iPhone|iPad/i.test(navigator.userAgent) &&
+      typeof navigator.mediaDevices?.getDisplayMedia === 'function',
   );
   const [midiInfo, setMidiInfo] = useState<MidiInputStatus | null>(null);
   const sessionRef = useRef<ScoreFollowSession | null>(null);
   const pendingBackBarRef = useRef<{ measure: number; since: number } | null>(null);
-  const followOn = followPhase === 'starting' || followPhase === 'active' || followPhase === 'interrupted';
+  const followOn =
+    followPhase === 'starting' || followPhase === 'active' || followPhase === 'interrupted';
 
   useLayoutEffect(() => {
     const el = rack.current!;
     const observer = new ResizeObserver(([entry]) => {
-      const {width, height} = entry.contentRect;
+      const { width, height } = entry.contentRect;
       resize({ width, height });
     });
     observer.observe(el);
@@ -182,9 +234,9 @@ function Reader({ request, book, direct, close, listenFrom, fail, large, zoom }:
     () => fitBook(rows, size.width, size.height, spread, large),
     [rows, size, spread, large],
   );
-  const row = score.measures.find(m => m.number === marker.bar)?.row ?? 0;
+  const row = score.measures.find((m) => m.number === marker.bar)?.row ?? 0;
   const block = Math.floor(row / count);
-  const base = block - block % 2;
+  const base = block - (block % 2);
   const preview = half && marker.preview && block % 2 === 1 && base + 2 < groups.length;
   const first = preview ? base + 2 : base;
   const second = base + 1;
@@ -193,39 +245,56 @@ function Reader({ request, book, direct, close, listenFrom, fail, large, zoom }:
   const atStart = !preview && base === 0;
   const atEnd = page === total;
 
-  const layoutSnapshot = useMemo<StandLayoutSnapshot>(() => ({
-    systemsPerGroup: count,
-    groupCount: groups.length,
-    groupFirstBar: groups.map(g => g.first),
-    groupLastBar: groups.map(g => g.last),
-    groupFirstRow: groups.map(g => g.lines[0]?.index ?? 0),
-    groupLastRow: groups.map(g => g.lines.at(-1)?.index ?? 0),
-    half,
-    first,
-    second,
-    base,
-    preview,
-  }), [count, groups, half, first, second, base, preview]);
+  const layoutSnapshot = useMemo<StandLayoutSnapshot>(
+    () => ({
+      systemsPerGroup: count,
+      groupCount: groups.length,
+      groupFirstBar: groups.map((g) => g.first),
+      groupLastBar: groups.map((g) => g.last),
+      groupFirstRow: groups.map((g) => g.lines[0]?.index ?? 0),
+      groupLastRow: groups.map((g) => g.lines.at(-1)?.index ?? 0),
+      half,
+      first,
+      second,
+      base,
+      preview,
+    }),
+    [count, groups, half, first, second, base, preview],
+  );
   const layoutRef = useRef(layoutSnapshot);
   layoutRef.current = layoutSnapshot;
 
   // Keep just the outgoing paper mounted. The new position takes effect
   // immediately, even when a pedal sends a second turn before the first lands.
   const [outgoing, leave] = useState<{
-    first: number; second: number; preview: boolean; direction: number;
-    groups: typeof groups; half: boolean; picking: boolean;
+    first: number;
+    second: number;
+    preview: boolean;
+    direction: number;
+    groups: typeof groups;
+    half: boolean;
+    picking: boolean;
   }>();
-  const flip = outgoing?.groups === groups && outgoing.half === half && outgoing.picking === picking ? outgoing : undefined;
+  const flip =
+    outgoing?.groups === groups && outgoing.half === half && outgoing.picking === picking
+      ? outgoing
+      : undefined;
   useLayoutEffect(() => {
     if (!outgoing) return;
-    if (!flip) { leave(undefined); return; }
-    const animations = rack.current!.getAnimations({subtree:true}).filter(a =>
-      a instanceof CSSAnimation && a.animationName === 'stand-fold');
+    if (!flip) {
+      leave(undefined);
+      return;
+    }
+    const animations = rack
+      .current!.getAnimations({ subtree: true })
+      .filter((a) => a instanceof CSSAnimation && a.animationName === 'stand-fold');
     let active = true;
-    void Promise.allSettled(animations.map(a => a.finished)).then(() => {
+    void Promise.allSettled(animations.map((a) => a.finished)).then(() => {
       if (active) leave(undefined);
     });
-    return () => { active = false; };
+    return () => {
+      active = false;
+    };
   }, [flip, outgoing]);
 
   useEffect(() => {
@@ -233,7 +302,9 @@ function Reader({ request, book, direct, close, listenFrom, fail, large, zoom }:
       localStorage.setItem('opuslin.stand.half', String(half));
       localStorage.setItem('opuslin.stand.large', String(large));
       if (request.id) localStorage.setItem(positionKey(request.id), String(marker.bar));
-    } catch { /* Reading also works when storage is disabled. */ }
+    } catch {
+      /* Reading also works when storage is disabled. */
+    }
   }, [marker.bar, request.id, large, half]);
 
   // Keep running worker synced with Stand layout changes
@@ -270,8 +341,13 @@ function Reader({ request, book, direct, close, listenFrom, fail, large, zoom }:
     if (step < 0 || step > (total - 1) * 2) return;
     const bar = groups[step]?.first;
     if (bar === undefined) return;
-    leave(!flip && rack.current?.getAnimations && matchMedia('(prefers-reduced-motion: no-preference)').matches
-      ? { first, second, preview, direction, groups, half, picking } : undefined);
+    leave(
+      !flip &&
+        rack.current?.getAnimations &&
+        matchMedia('(prefers-reduced-motion: no-preference)').matches
+        ? { first, second, preview, direction, groups, half, picking }
+        : undefined,
+    );
     mark({ bar, preview: step % 2 === 1 });
     if (!automated && sessionRef.current) {
       sessionRef.current.reanchor(bar, { manual: true });
@@ -289,7 +365,7 @@ function Reader({ request, book, direct, close, listenFrom, fail, large, zoom }:
   }
 
   function handleFollowDecision(est: FollowEstimate, decision: PageTurnDecision) {
-    setFollowEst(prev => {
+    setFollowEst((prev) => {
       const showMeter = followSettingsOpenRef.current;
       // Barline anti-flicker hysteresis: forward moves, explicit repeats, and local practice retries
       // update immediately; a transient 1-bar backward wobble waits 150 ms before shifting display.
@@ -329,7 +405,7 @@ function Reader({ request, book, direct, close, listenFrom, fail, large, zoom }:
         prev.measureNumber === displayEst.measureNumber &&
         prev.rowIndex === displayEst.rowIndex &&
         prev.listeningActive === displayEst.listeningActive &&
-        (prev.confidence >= 0.25) === (displayEst.confidence >= 0.25) &&
+        prev.confidence >= 0.25 === displayEst.confidence >= 0.25 &&
         Math.abs(prev.confidence - displayEst.confidence) < (showMeter ? 0.06 : 0.22) &&
         (!showMeter || Math.abs(prev.level - displayEst.level) < 0.08)
       ) {
@@ -494,8 +570,17 @@ function Reader({ request, book, direct, close, listenFrom, fail, large, zoom }:
     multiTouch: boolean;
   } | null>(null);
   const activePointers = useRef(new Set<number>());
-  const nextLabel = atEnd ? t('最后一页') : !half ? t('下一页') :
-    spread ? preview ? t('再翻右页') : t('先翻左页') : preview ? t('再翻下半页') : t('先翻上半页');
+  const nextLabel = atEnd
+    ? t('最后一页')
+    : !half
+      ? t('下一页')
+      : spread
+        ? preview
+          ? t('再翻右页')
+          : t('先翻左页')
+        : preview
+          ? t('再翻下半页')
+          : t('先翻上半页');
 
   const followHint = (() => {
     if (reanchoring) return tf('点选当前小节以纠偏');
@@ -512,7 +597,11 @@ function Reader({ request, book, direct, close, listenFrom, fail, large, zoom }:
       }
       return tf('开弹即自动跟随');
     }
-    return preview ? (spread ? t('右页弹完，接左页') : t('下半页弹完，接上半页')) : t('点两侧翻谱，点中间全屏');
+    return preview
+      ? spread
+        ? t('右页弹完，接左页')
+        : t('下半页弹完，接上半页')
+      : t('点两侧翻谱，点中间全屏');
   })();
 
   const barPickingActive = picking || reanchoring;
@@ -526,289 +615,441 @@ function Reader({ request, book, direct, close, listenFrom, fail, large, zoom }:
 
   function panel(index: number, future: boolean, played = false) {
     const group = groups[index];
-    if (!group) return <section key="end" className="stand-end">{t('曲终')}</section>;
+    if (!group)
+      return (
+        <section key="end" className="stand-end">
+          {t('曲终')}
+        </section>
+      );
     const { first: start, last, lines, lineWidth } = group;
-    return <section key={index} className="stand-part" data-next={future} data-played={played || undefined} data-first={start}
-      aria-label={t('第 {0}–{1} 小节', start, last)}>
-      <div className="stand-index score-book-heading">
-        {future && <strong>{t('下一段')}</strong>}
-        {played && <em>{tf('已弹完')}</em>}
-        <span className="score-book-title">{start}{last !== start && '–'+last}</span>
-      </div>
-      <div className="stand-lines">
-        {lines.map(line => {
-          const { row, measures } = line;
-          const width = row.right - row.left + 4;
-          const height = row.bottom - row.top + 1.4;
-          const isFollowedRow = followPhase === 'active' && followEst !== null &&
-            followEst.rowIndex === line.index && followEst.confidence >= 0.22;
-          const activeMeasure = isFollowedRow
-            ? measures.find(m => m.number === followEst!.measureNumber)
-            : undefined;
-          const highlightOpacity = followEst ? Math.max(0.24, Math.min(1, 0.20 + followEst.confidence * 0.85)) : 0;
+    return (
+      <section
+        key={index}
+        className="stand-part"
+        data-next={future}
+        data-played={played || undefined}
+        data-first={start}
+        aria-label={t('第 {0}–{1} 小节', start, last)}
+      >
+        <div className="stand-index score-book-heading">
+          {future && <strong>{t('下一段')}</strong>}
+          {played && <em>{tf('已弹完')}</em>}
+          <span className="score-book-title">
+            {start}
+            {last !== start && '–' + last}
+          </span>
+        </div>
+        <div className="stand-lines">
+          {lines.map((line) => {
+            const { row, measures } = line;
+            const width = row.right - row.left + 4;
+            const height = row.bottom - row.top + 1.4;
+            const isFollowedRow =
+              followPhase === 'active' &&
+              followEst !== null &&
+              followEst.rowIndex === line.index &&
+              followEst.confidence >= 0.22;
+            const activeMeasure = isFollowedRow
+              ? measures.find((m) => m.number === followEst!.measureNumber)
+              : undefined;
+            const highlightOpacity = followEst
+              ? Math.max(0.24, Math.min(1, 0.2 + followEst.confidence * 0.85))
+              : 0;
 
-          return <div className="stand-system" key={line.index} data-row={line.index}
-            data-following={isFollowedRow ? 'true' : undefined}
-            style={{ width: lineWidth, height: lineWidth * line.ratio }}>
-            {activeMeasure && <span
-              className="stand-follow-bar"
-              data-bar={activeMeasure.number}
-              aria-hidden="true"
-              style={{
-                transform: `translate3d(${(activeMeasure.left - row.left + 3) / width * 100}%, 0, 0) scaleX(${Math.max(0, (activeMeasure.right - activeMeasure.left) / width)})`,
-                opacity: highlightOpacity,
-              }} />}
-            <svg viewBox={[row.left-3, row.top-.7, width, height].join(' ')}
-              role="img" aria-label={t('第 {0} 行钢琴谱',line.index+1)}>
-              <SystemImages row={row} page={book.pages[row.page]} pageBox={score.pages[row.page].box}
-                book fail={fail}/>
-            </svg>
-            {!barPickingActive && !followOn && pausedBar?.row === line.index && <span className="stand-cue" role="img"
-              data-bar={pausedBar.number} aria-label={t('暂停在第 {0} 小节', pausedBar.number)}
-              title={t('暂停在第 {0} 小节', pausedBar.number)}
-              style={{left: (pausedBar.left - row.left + 3) / width * 100 + '%'}}/>}
-            {barPickingActive && measures.map((measure) => <Button variant="ghost" className="stand-pick" key={`${measure.number}-${measure.left}`}
-              style={{left: (measure.left-row.left+3)/width*100+'%', width:(measure.right-measure.left)/width*100+'%'}}
-              aria-label={reanchoring ? tf('定位到第 {0} 小节', measure.number) : t('从第 {0} 小节试听', measure.number)}
-              disabled={!reanchoring && !book.times.has(measure)} onClick={() => play(measure)}>
-              <span>{measure.number}</span>
-            </Button>)}
-          </div>;
-        })}
-      </div>
-    </section>;
+            return (
+              <div
+                className="stand-system"
+                key={line.index}
+                data-row={line.index}
+                data-following={isFollowedRow ? 'true' : undefined}
+                style={{ width: lineWidth, height: lineWidth * line.ratio }}
+              >
+                {activeMeasure && (
+                  <span
+                    className="stand-follow-bar"
+                    data-bar={activeMeasure.number}
+                    aria-hidden="true"
+                    style={{
+                      transform: `translate3d(${((activeMeasure.left - row.left + 3) / width) * 100}%, 0, 0) scaleX(${Math.max(0, (activeMeasure.right - activeMeasure.left) / width)})`,
+                      opacity: highlightOpacity,
+                    }}
+                  />
+                )}
+                <svg
+                  viewBox={[row.left - 3, row.top - 0.7, width, height].join(' ')}
+                  role="img"
+                  aria-label={t('第 {0} 行钢琴谱', line.index + 1)}
+                >
+                  <SystemImages
+                    row={row}
+                    page={book.pages[row.page]}
+                    pageBox={score.pages[row.page].box}
+                    book
+                    fail={fail}
+                  />
+                </svg>
+                {!barPickingActive && !followOn && pausedBar?.row === line.index && (
+                  <span
+                    className="stand-cue"
+                    role="img"
+                    data-bar={pausedBar.number}
+                    aria-label={t('暂停在第 {0} 小节', pausedBar.number)}
+                    title={t('暂停在第 {0} 小节', pausedBar.number)}
+                    style={{ left: ((pausedBar.left - row.left + 3) / width) * 100 + '%' }}
+                  />
+                )}
+                {barPickingActive &&
+                  measures.map((measure) => (
+                    <Button
+                      variant="ghost"
+                      className="stand-pick"
+                      key={`${measure.number}-${measure.left}`}
+                      style={{
+                        left: ((measure.left - row.left + 3) / width) * 100 + '%',
+                        width: ((measure.right - measure.left) / width) * 100 + '%',
+                      }}
+                      aria-label={
+                        reanchoring
+                          ? tf('定位到第 {0} 小节', measure.number)
+                          : t('从第 {0} 小节试听', measure.number)
+                      }
+                      disabled={!reanchoring && !book.times.has(measure)}
+                      onClick={() => play(measure)}
+                    >
+                      <span>{measure.number}</span>
+                    </Button>
+                  ))}
+              </div>
+            );
+          })}
+        </div>
+      </section>
+    );
   }
 
   function leaf(index: number, side: 'left' | 'right' | 'top' | 'bottom' | 'whole', old = false) {
     const leading = side !== 'right' && side !== 'bottom';
-    const changed = flip && (side === 'whole' || (leading ? flip.first !== first : flip.second !== second));
+    const changed =
+      flip && (side === 'whole' || (leading ? flip.first !== first : flip.second !== second));
     if (old && !changed) return null;
     // A right-hand leaf lifts on advance and lands on rewind. On the other
     // side of the rings its reverse face follows the complementary path.
-    const lifts = flip && (flip.direction > 0) !== (side === 'left');
-    const phase = !changed ? undefined : lifts ? old ? 'lift' : 'reveal' : old ? 'cover' : 'land';
+    const lifts = flip && flip.direction > 0 !== (side === 'left');
+    const phase = !changed ? undefined : lifts ? (old ? 'lift' : 'reveal') : old ? 'cover' : 'land';
     const isPreview = old ? flip!.preview : preview;
     const isFuture = leading && isPreview && (old || !crossedToLeading);
     const isPlayed = !old && !leading && crossedToLeading;
-    return <div className="stand-leaf" key={index} data-side={side} data-phase={phase} inert={old}>
-      {panel(index, isFuture, isPlayed)}
-      {side === 'whole' && panel(index + 1, false, false)}
-    </div>;
+    return (
+      <div className="stand-leaf" key={index} data-side={side} data-phase={phase} inert={old}>
+        {panel(index, isFuture, isPlayed)}
+        {side === 'whole' && panel(index + 1, false, false)}
+      </div>
+    );
   }
-  function leaves(position: {first:number; second:number}, old = false) {
+  function leaves(position: { first: number; second: number }, old = false) {
     if (!spread && !half) return [leaf(position.first, 'whole', old)];
-    return [leaf(position.first, spread ? 'left' : 'top', old), leaf(position.second, spread ? 'right' : 'bottom', old)];
+    return [
+      leaf(position.first, spread ? 'left' : 'top', old),
+      leaf(position.second, spread ? 'right' : 'bottom', old),
+    ];
   }
 
-  return <div className="stand-page" data-quiet={expanded} data-picking={barPickingActive} data-following={followPhase}>
-    <header>
-      <Button variant="ghost" size="icon" onClick={close} aria-label={t('退出谱架')} title={t('退出谱架')}>
-        <ArrowLeft aria-hidden/>
-      </Button>
-      <img className="stand-signature" src="/icons/opuslin-signature.svg" alt="Opuslin"/>
-      <div className="stand-title">
-        <h1 title={title}>{title}</h1>
-        <p title={credit}>{credit}</p>
-      </div>
-      <div className="stand-controls">
-        <fieldset className="stand-switch" aria-label={t('翻谱方式')}>
-          <Button variant="toggle" aria-pressed={!half} title={spread ? tf('一次翻两页') : undefined}
-            onClick={() => {split(false); mark({bar:marker.bar, preview:false});}}>{spread ? tf('双页') : t('整页')}</Button>
-          <Button variant="toggle" aria-pressed={half} title={spread ? tf('交替单页预翻（先翻左页，再翻右页）') : undefined}
-            onClick={() => split(true)}>{spread ? tf('单页') : t('半页')}</Button>
-        </fieldset>
-        <Button size="icon" variant="ghost" aria-label={t('放大谱面')} aria-pressed={large}
-          title={large ? t('恢复标准谱面') : t('放大谱面')} onClick={() => zoom(!large)}>
-          {large ? <ZoomOut aria-hidden/> : <ZoomIn aria-hidden/>}
-        </Button>
-        <Button ref={trigger} size="icon" variant="ghost" className="stand-expand"
-          aria-label={expanded ? t('退出全屏') : t('全屏看谱')} title={expanded ? t('退出全屏') : t('全屏看谱')}
-          onClick={() => { pick(false); setReanchoring(false); setFollowSettingsOpen(false); toggle(); }}>
-          {expanded ? <Minimize aria-hidden/> : <Maximize aria-hidden/>}
-        </Button>
-      </div>
-    </header>
-    <main id="stand-main" tabIndex={-1} ref={rack} className="stand-rack score-book" data-spread={spread} data-paired={spread && !half}
-      onPointerDown={e => {
-        if (e.isPrimary) activePointers.current.clear();
-        activePointers.current.add(e.pointerId);
-        if (activePointers.current.size > 1) {
-          if (gesture.current) gesture.current.multiTouch = true;
-          return;
-        }
-        gesture.current = e.isPrimary && !barPickingActive && !followSettingsOpen
-          ? { id: e.pointerId, x: e.clientX, y: e.clientY, t: e.timeStamp, pointerType: e.pointerType, multiTouch: false }
-          : null;
-      }}
-      onPointerMove={e => {
-        const g = gesture.current;
-        if (!g || g.id !== e.pointerId || g.multiTouch) return;
-        if (g.pointerType !== 'touch' && g.pointerType !== 'pen') return;
-        const dx = e.clientX - g.x;
-        const dy = e.clientY - g.y;
-        if (Math.abs(dx) > 12 && Math.abs(dx) > Math.abs(dy) * 1.2) {
-          try {
-            if (!e.currentTarget.hasPointerCapture(e.pointerId)) {
-              e.currentTarget.setPointerCapture(e.pointerId);
-            }
-          } catch { /* Synthetic or already-released pointer */ }
-        }
-      }}
-      onPointerCancel={e => {
-        activePointers.current.delete(e.pointerId);
-        if (gesture.current?.id === e.pointerId) gesture.current = null;
-      }}
-      onPointerUp={e => {
-        activePointers.current.delete(e.pointerId);
-        if (followSettingsOpen) {
-          gesture.current = null;
-          setFollowSettingsOpen(false);
-          return;
-        }
-        const g = gesture.current;
-        if (g?.id === e.pointerId) gesture.current = null;
-        if (!g || g.id !== e.pointerId || g.multiTouch || (window.visualViewport?.scale ?? 1) > 1.02) return;
-
-        const dx = e.clientX - g.x;
-        const dy = e.clientY - g.y;
-        const absX = Math.abs(dx);
-        const absY = Math.abs(dy);
-
-        // Touchscreen / stylus horizontal swipe page turn (left -> next, right -> previous)
-        if (g.pointerType === 'touch' || g.pointerType === 'pen') {
-          const dt = Math.max(1, e.timeStamp - g.t);
-          const velocity = absX / dt;
-          const isSwipe =
-            absX > absY * 1.35 &&
-            (absX >= 48 || (absX >= 28 && velocity >= 0.35));
-          if (isSwipe) {
-            turn(dx < 0 ? 1 : -1);
-            return;
-          }
-        }
-
-        if (e.button !== 0 || Math.hypot(dx, dy) > 14) return;
-        const rect = e.currentTarget.getBoundingClientRect();
-        const x = (g.x - rect.left) / rect.width;
-        if (x < .29) turn(-1);
-        else if (x > .71) turn(1);
-        else toggle();
-      }}>
-      <div className="score-binding" aria-hidden="true" />
-      <div className="score-ribbon" aria-hidden="true" />
-      {size.width > 0 && [...leaves({first,second}), ...flip ? leaves(flip, true) : []]}
-      {preview && !crossedToLeading && (
-        <div className="stand-bridge" data-spread={spread || undefined} aria-hidden>
-          {spread ? <ArrowLeft/> : <ArrowUp/>}
-        </div>
-      )}
-    </main>
-
-    {followSettingsOpen && !expanded && (
-      <Suspense fallback={null}>
-        <StandFollowSettings
-          midiSupported={midiSupported}
-          systemAudioSupported={systemAudioSupported}
-          followOn={followOn}
-          followSource={followSource}
-          followEst={followEst}
-          onSourceChange={(next) => {
-            setFollowSource(next);
-            if (followOn) void startFollow(next);
-          }}
-          onStartReanchor={() => {
-            setFollowSettingsOpen(false);
-            pick(false);
-            setReanchoring(true);
-          }}
-          onClose={() => setFollowSettingsOpen(false)}
-        />
-      </Suspense>
-    )}
-
-    {expanded && followOn && (
-      <Button
-        variant="ghost"
-        className="stand-follow-quiet"
-        data-active={followEst?.listeningActive ? 'true' : 'false'}
-        data-interrupted={followPhase === 'interrupted' ? 'true' : 'false'}
-        onClick={(e) => {
-          e.stopPropagation();
-          void toggleFollow();
-        }}
-      >
-        <span className="stand-follow-dot" aria-hidden="true" />
-        <span>
-          {followPhase === 'interrupted'
-            ? tf('轻点恢复听音')
-            : tf('跟谱中')}
-        </span>
-        <span className="sr-only">
-          {' '}
-          {followPhase === 'interrupted' ? tf('恢复听音翻谱') : tf('停止自动翻谱')}
-        </span>
-      </Button>
-    )}
-
-    <footer>
-      <Button variant="ghost" className="stand-back" disabled={atStart} onClick={() => turn(-1)}>
-        <ChevronLeft aria-hidden/><span>{t('往前')}</span><span className="sr-only"> {t('往前翻')}</span>
-      </Button>
-      <div className="stand-progress" role="status" aria-live="polite" data-error={followPhase === 'error' ? 'true' : undefined}>
-        <b>{page} / {total}</b>
-        <span>{followHint}</span>
-      </div>
-      <div className="stand-actions">
+  return (
+    <div
+      className="stand-page"
+      data-quiet={expanded}
+      data-picking={barPickingActive}
+      data-following={followPhase}
+    >
+      <header>
         <Button
           variant="ghost"
-          className="stand-follow"
-          aria-pressed={followOn}
-          data-live={followPhase === 'active' && followEst?.listeningActive ? 'true' : undefined}
-          data-backend={followOn ? followBackend : undefined}
-          title={followOn ? tf('停止自动翻谱') : tf('听音自动翻谱')}
-          onClick={() => void toggleFollow()}
+          size="icon"
+          onClick={close}
+          aria-label={t('退出谱架')}
+          title={t('退出谱架')}
         >
-          {followPhase === 'interrupted' ? <MicOff aria-hidden/> : <Mic aria-hidden/>}
-          <span>{followPhase === 'interrupted' ? tf('恢复听音') : followOn ? tf('跟谱中') : tf('自动翻谱')}</span>
-          <span className="sr-only">
-            {' '}
-            {followPhase === 'interrupted' ? tf('恢复听音翻谱') : followOn ? tf('停止自动翻谱') : tf('听音自动翻谱')}
-          </span>
+          <ArrowLeft aria-hidden />
         </Button>
-        {(followOn || followPhase === 'error' || systemAudioSupported) && (
+        <img className="stand-signature" src="/icons/opuslin-signature.svg" alt="Opuslin" />
+        <div className="stand-title">
+          <h1 title={title}>{title}</h1>
+          <p title={credit}>{credit}</p>
+        </div>
+        <div className="stand-controls">
+          <fieldset className="stand-switch" aria-label={t('翻谱方式')}>
+            <Button
+              variant="toggle"
+              aria-pressed={!half}
+              title={spread ? tf('一次翻两页') : undefined}
+              onClick={() => {
+                split(false);
+                mark({ bar: marker.bar, preview: false });
+              }}
+            >
+              {spread ? tf('双页') : t('整页')}
+            </Button>
+            <Button
+              variant="toggle"
+              aria-pressed={half}
+              title={spread ? tf('交替单页预翻（先翻左页，再翻右页）') : undefined}
+              onClick={() => split(true)}
+            >
+              {spread ? tf('单页') : t('半页')}
+            </Button>
+          </fieldset>
           <Button
             size="icon"
             variant="ghost"
-            className="stand-follow-gear"
-            aria-pressed={followSettingsOpen}
-            aria-label={tf('翻谱设置')}
-            title={tf('翻谱设置')}
-            onClick={() => setFollowSettingsOpen(v => !v)}
+            aria-label={t('放大谱面')}
+            aria-pressed={large}
+            title={large ? t('恢复标准谱面') : t('放大谱面')}
+            onClick={() => zoom(!large)}
           >
-            <SlidersHorizontal aria-hidden/>
+            {large ? <ZoomOut aria-hidden /> : <ZoomIn aria-hidden />}
           </Button>
-        )}
-        <Button variant="ghost" className="stand-listen" aria-pressed={picking || reanchoring}
-          title={reanchoring ? tf('取消定位') : ready ? t('选小节试听') : t('准备音色…')}
-          disabled={!reanchoring && (!ready || !book.times.size)}
-          onClick={() => {
-            if (reanchoring) {
+          <Button
+            ref={trigger}
+            size="icon"
+            variant="ghost"
+            className="stand-expand"
+            aria-label={expanded ? t('退出全屏') : t('全屏看谱')}
+            title={expanded ? t('退出全屏') : t('全屏看谱')}
+            onClick={() => {
+              pick(false);
               setReanchoring(false);
-            } else {
               setFollowSettingsOpen(false);
-              pick(!picking);
+              toggle();
+            }}
+          >
+            {expanded ? <Minimize aria-hidden /> : <Maximize aria-hidden />}
+          </Button>
+        </div>
+      </header>
+      <main
+        id="stand-main"
+        tabIndex={-1}
+        ref={rack}
+        className="stand-rack score-book"
+        data-spread={spread}
+        data-paired={spread && !half}
+        onPointerDown={(e) => {
+          if (e.isPrimary) activePointers.current.clear();
+          activePointers.current.add(e.pointerId);
+          if (activePointers.current.size > 1) {
+            if (gesture.current) gesture.current.multiTouch = true;
+            return;
+          }
+          gesture.current =
+            e.isPrimary && !barPickingActive && !followSettingsOpen
+              ? {
+                  id: e.pointerId,
+                  x: e.clientX,
+                  y: e.clientY,
+                  t: e.timeStamp,
+                  pointerType: e.pointerType,
+                  multiTouch: false,
+                }
+              : null;
+        }}
+        onPointerMove={(e) => {
+          const g = gesture.current;
+          if (!g || g.id !== e.pointerId || g.multiTouch) return;
+          if (g.pointerType !== 'touch' && g.pointerType !== 'pen') return;
+          const dx = e.clientX - g.x;
+          const dy = e.clientY - g.y;
+          if (Math.abs(dx) > 12 && Math.abs(dx) > Math.abs(dy) * 1.2) {
+            try {
+              if (!e.currentTarget.hasPointerCapture(e.pointerId)) {
+                e.currentTarget.setPointerCapture(e.pointerId);
+              }
+            } catch {
+              /* Synthetic or already-released pointer */
             }
-          }}>
-          {barPickingActive ? <X aria-hidden/> : <Headphones aria-hidden/>}
-          <span>{barPickingActive ? t('取消') : t('选小节试听')}</span>
-          {barPickingActive && (
-            <span className="sr-only"> {reanchoring ? tf('取消定位') : t('取消试听选择')}</span>
-          )}
+          }
+        }}
+        onPointerCancel={(e) => {
+          activePointers.current.delete(e.pointerId);
+          if (gesture.current?.id === e.pointerId) gesture.current = null;
+        }}
+        onPointerUp={(e) => {
+          activePointers.current.delete(e.pointerId);
+          if (followSettingsOpen) {
+            gesture.current = null;
+            setFollowSettingsOpen(false);
+            return;
+          }
+          const g = gesture.current;
+          if (g?.id === e.pointerId) gesture.current = null;
+          if (
+            !g ||
+            g.id !== e.pointerId ||
+            g.multiTouch ||
+            (window.visualViewport?.scale ?? 1) > 1.02
+          )
+            return;
+
+          const dx = e.clientX - g.x;
+          const dy = e.clientY - g.y;
+          const absX = Math.abs(dx);
+          const absY = Math.abs(dy);
+
+          // Touchscreen / stylus horizontal swipe page turn (left -> next, right -> previous)
+          if (g.pointerType === 'touch' || g.pointerType === 'pen') {
+            const dt = Math.max(1, e.timeStamp - g.t);
+            const velocity = absX / dt;
+            const isSwipe = absX > absY * 1.35 && (absX >= 48 || (absX >= 28 && velocity >= 0.35));
+            if (isSwipe) {
+              turn(dx < 0 ? 1 : -1);
+              return;
+            }
+          }
+
+          if (e.button !== 0 || Math.hypot(dx, dy) > 14) return;
+          const rect = e.currentTarget.getBoundingClientRect();
+          const x = (g.x - rect.left) / rect.width;
+          if (x < 0.29) turn(-1);
+          else if (x > 0.71) turn(1);
+          else toggle();
+        }}
+      >
+        <div className="score-binding" aria-hidden="true" />
+        <div className="score-ribbon" aria-hidden="true" />
+        {size.width > 0 && [...leaves({ first, second }), ...(flip ? leaves(flip, true) : [])]}
+        {preview && !crossedToLeading && (
+          <div className="stand-bridge" data-spread={spread || undefined} aria-hidden>
+            {spread ? <ArrowLeft /> : <ArrowUp />}
+          </div>
+        )}
+      </main>
+
+      {followSettingsOpen && !expanded && (
+        <Suspense fallback={null}>
+          <StandFollowSettings
+            midiSupported={midiSupported}
+            systemAudioSupported={systemAudioSupported}
+            followOn={followOn}
+            followSource={followSource}
+            followEst={followEst}
+            onSourceChange={(next) => {
+              setFollowSource(next);
+              if (followOn) void startFollow(next);
+            }}
+            onStartReanchor={() => {
+              setFollowSettingsOpen(false);
+              pick(false);
+              setReanchoring(true);
+            }}
+            onClose={() => setFollowSettingsOpen(false)}
+          />
+        </Suspense>
+      )}
+
+      {expanded && followOn && (
+        <Button
+          variant="ghost"
+          className="stand-follow-quiet"
+          data-active={followEst?.listeningActive ? 'true' : 'false'}
+          data-interrupted={followPhase === 'interrupted' ? 'true' : 'false'}
+          onClick={(e) => {
+            e.stopPropagation();
+            void toggleFollow();
+          }}
+        >
+          <span className="stand-follow-dot" aria-hidden="true" />
+          <span>{followPhase === 'interrupted' ? tf('轻点恢复听音') : tf('跟谱中')}</span>
+          <span className="sr-only">
+            {' '}
+            {followPhase === 'interrupted' ? tf('恢复听音翻谱') : tf('停止自动翻谱')}
+          </span>
         </Button>
-      </div>
-      <Button variant="ghost" className="stand-next" disabled={atEnd} onClick={() => turn(1)}>
-        <span>{nextLabel}</span><span className="sr-only"> {t('往后翻')}</span><ChevronRight aria-hidden/>
-      </Button>
-    </footer>
-  </div>;
+      )}
+
+      <footer>
+        <Button variant="ghost" className="stand-back" disabled={atStart} onClick={() => turn(-1)}>
+          <ChevronLeft aria-hidden />
+          <span>{t('往前')}</span>
+          <span className="sr-only"> {t('往前翻')}</span>
+        </Button>
+        <div
+          className="stand-progress"
+          role="status"
+          aria-live="polite"
+          data-error={followPhase === 'error' ? 'true' : undefined}
+        >
+          <b>
+            {page} / {total}
+          </b>
+          <span>{followHint}</span>
+        </div>
+        <div className="stand-actions">
+          <Button
+            variant="ghost"
+            className="stand-follow"
+            aria-pressed={followOn}
+            data-live={followPhase === 'active' && followEst?.listeningActive ? 'true' : undefined}
+            data-backend={followOn ? followBackend : undefined}
+            title={followOn ? tf('停止自动翻谱') : tf('听音自动翻谱')}
+            onClick={() => void toggleFollow()}
+          >
+            {followPhase === 'interrupted' ? <MicOff aria-hidden /> : <Mic aria-hidden />}
+            <span>
+              {followPhase === 'interrupted'
+                ? tf('恢复听音')
+                : followOn
+                  ? tf('跟谱中')
+                  : tf('自动翻谱')}
+            </span>
+            <span className="sr-only">
+              {' '}
+              {followPhase === 'interrupted'
+                ? tf('恢复听音翻谱')
+                : followOn
+                  ? tf('停止自动翻谱')
+                  : tf('听音自动翻谱')}
+            </span>
+          </Button>
+          {(followOn || followPhase === 'error' || systemAudioSupported) && (
+            <Button
+              size="icon"
+              variant="ghost"
+              className="stand-follow-gear"
+              aria-pressed={followSettingsOpen}
+              aria-label={tf('翻谱设置')}
+              title={tf('翻谱设置')}
+              onClick={() => setFollowSettingsOpen((v) => !v)}
+            >
+              <SlidersHorizontal aria-hidden />
+            </Button>
+          )}
+          <Button
+            variant="ghost"
+            className="stand-listen"
+            aria-pressed={picking || reanchoring}
+            title={reanchoring ? tf('取消定位') : ready ? t('选小节试听') : t('准备音色…')}
+            disabled={!reanchoring && (!ready || !book.times.size)}
+            onClick={() => {
+              if (reanchoring) {
+                setReanchoring(false);
+              } else {
+                setFollowSettingsOpen(false);
+                pick(!picking);
+              }
+            }}
+          >
+            {barPickingActive ? <X aria-hidden /> : <Headphones aria-hidden />}
+            <span>{barPickingActive ? t('取消') : t('选小节试听')}</span>
+            {barPickingActive && (
+              <span className="sr-only"> {reanchoring ? tf('取消定位') : t('取消试听选择')}</span>
+            )}
+          </Button>
+        </div>
+        <Button variant="ghost" className="stand-next" disabled={atEnd} onClick={() => turn(1)}>
+          <span>{nextLabel}</span>
+          <span className="sr-only"> {t('往后翻')}</span>
+          <ChevronRight aria-hidden />
+        </Button>
+      </footer>
+    </div>
+  );
 }

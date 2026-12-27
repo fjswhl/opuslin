@@ -79,7 +79,7 @@ export function PlaybackKeyboard({
   const surfaceRef = useRef<KeyboardSurface | null>(null);
   const studioPlaying = useStudioStore((s) => s.isPlaying);
   const usesPianoClock = clock === performanceTime;
-  const isActive = playing !== undefined ? playing : (!usesPianoClock || studioPlaying);
+  const isActive = playing !== undefined ? playing : !usesPianoClock || studioPlaying;
 
   // Merge automated playback keys + manual user presses and repaint ONLY changed strips.
   const flushPaint = (forceFull = false) => {
@@ -135,7 +135,10 @@ export function PlaybackKeyboard({
       const w = canvas.clientWidth;
       const h = canvas.clientHeight;
       if (w <= 0 || h <= 0) return;
-      const dpr = Math.min(typeof window !== 'undefined' && window.devicePixelRatio ? window.devicePixelRatio : 1, 2);
+      const dpr = Math.min(
+        typeof window !== 'undefined' && window.devicePixelRatio ? window.devicePixelRatio : 1,
+        2,
+      );
       const pw = Math.max(1, Math.round(w * dpr));
       const ph = Math.max(1, Math.round(h * dpr));
       if (canvas.width !== pw || canvas.height !== ph) {
@@ -236,7 +239,10 @@ export function PlaybackKeyboard({
           aria-label={pitchName(pitch)}
           className={black ? 'black' : 'white'}
           style={{
-            left: (center - left - (black ? SHARP_WIDTH * (0.5 - SHARP_OFFSET[pitch % 12]) : 0.5)) * width + '%',
+            left:
+              (center - left - (black ? SHARP_WIDTH * (0.5 - SHARP_OFFSET[pitch % 12]) : 0.5)) *
+                width +
+              '%',
             width: (black ? SHARP_WIDTH : 1) * width + '%',
           }}
         >

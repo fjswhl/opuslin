@@ -12,7 +12,14 @@ import { useState, useEffect } from 'react';
 import { ChevronRight, ArrowUpRight } from 'lucide-react';
 import { Button } from './ui/button';
 import { Card } from './ui/card';
-import { bundledScores, useScores, useCollections, composerName, label, type ComposerCatalogue } from '../engine/presets';
+import {
+  bundledScores,
+  useScores,
+  useCollections,
+  composerName,
+  label,
+  type ComposerCatalogue,
+} from '../engine/presets';
 
 const primaryComposers = [
   '周杰伦',
@@ -32,7 +39,12 @@ const primaryComposers = [
   'Pianora',
 ];
 
-export default function Library({ openScore, search, clearSearch, composers }: {
+export default function Library({
+  openScore,
+  search,
+  clearSearch,
+  composers,
+}: {
   openScore: (id: string) => void;
   search: string;
   clearSearch?: () => void;
@@ -69,16 +81,27 @@ export default function Library({ openScore, search, clearSearch, composers }: {
   // Built-in editions are absent from the online catalogue. Apply the same
   // predicates locally without changing the API cursor or the online IDs.
   const match = scoreFilter(selected, term);
-  const included = bundledScores.filter(p => (!composer || p.composer === composer) &&
-    (!collection || p.collection === collection) &&
-    match({...p, title:p.title ?? null, aliases:p.nameEn, collection:p.collection ?? ''}));
-  const {index} = useAlbumIndex(!!selected.genre);
+  const included = bundledScores.filter(
+    (p) =>
+      (!composer || p.composer === composer) &&
+      (!collection || p.collection === collection) &&
+      match({ ...p, title: p.title ?? null, aliases: p.nameEn, collection: p.collection ?? '' }),
+  );
+  const { index } = useAlbumIndex(!!selected.genre);
   const combined = [...scores.items, ...included];
-  const items = selected.genre && index ? inCycleOrder(combined.map(score => ({
-    id:score.id, album:index.byScore.get(score.id), score,
-  })), selected.genre).map(p => p.score) : combined;
+  const items =
+    selected.genre && index
+      ? inCycleOrder(
+          combined.map((score) => ({
+            id: score.id,
+            album: index.byScore.get(score.id),
+            score,
+          })),
+          selected.genre,
+        ).map((p) => p.score)
+      : combined;
   const counts = new Map(composers.items.map((c) => [c.composer, c.pieces]));
-  const volumes = new Map(collections.items.map(c => [c.collection, c.pieces]));
+  const volumes = new Map(collections.items.map((c) => [c.collection, c.pieces]));
   for (const p of bundledScores) {
     counts.set(p.composer, (counts.get(p.composer) ?? 0) + 1);
     if (p.composer === composer && p.collection)
@@ -86,12 +109,17 @@ export default function Library({ openScore, search, clearSearch, composers }: {
   }
   const orderedComposers = [
     ...primaryComposers.filter((id) => counts.has(id)),
-    ...[...counts.keys()].filter(id => !primaryComposers.includes(id)),
+    ...[...counts.keys()].filter((id) => !primaryComposers.includes(id)),
   ];
   const total = term || Object.keys(selected).length ? scores.total : composers.total;
-  const count = !term && !Object.keys(selected).length && composer
-    ? collection ? volumes.get(collection) : counts.get(composer)
-    : total === undefined ? undefined : total + included.length;
+  const count =
+    !term && !Object.keys(selected).length && composer
+      ? collection
+        ? volumes.get(collection)
+        : counts.get(composer)
+      : total === undefined
+        ? undefined
+        : total + included.length;
   const heading =
     [
       collection || composerName(composer),
@@ -148,7 +176,10 @@ export default function Library({ openScore, search, clearSearch, composers }: {
                     label: '作品集',
                     value: collection,
                     onChange: setCollection,
-                    options: [...volumes].map(([value,n]) => ({value, text: value + ' (' + n + ')'})),
+                    options: [...volumes].map(([value, n]) => ({
+                      value,
+                      text: value + ' (' + n + ')',
+                    })),
                     disabled: collections.loading && !collections.items.length,
                     retry: collections.error ? collections.more : undefined,
                   }
@@ -163,9 +194,14 @@ export default function Library({ openScore, search, clearSearch, composers }: {
               </span>
             </div>
             {collection && <AlbumLinks composer={composer} collection={collection} />}
-            {composer && <Button asChild variant="ghost"><a href={composerHref(composer)}>
-              {t('作曲家主页')}<ArrowUpRight aria-hidden/>
-            </a></Button>}
+            {composer && (
+              <Button asChild variant="ghost">
+                <a href={composerHref(composer)}>
+                  {t('作曲家主页')}
+                  <ArrowUpRight aria-hidden />
+                </a>
+              </Button>
+            )}
             {!filtered && !term && (
               <div className="catalog-starter">
                 <span>{t('初次体验 · 月光小品')}</span>
@@ -193,16 +229,26 @@ export default function Library({ openScore, search, clearSearch, composers }: {
                     : credit;
               return (
                 <div key={p.id} className="catalog-row">
-                  <Button variant="ghost" className="score-card grid w-full justify-items-stretch h-auto whitespace-normal font-normal"
-                    data-source={bundledScores.includes(p) ? 'bundled' : 'online'} data-score={p.id}
-                    onClick={() => openScore(p.id)}>
-                    <span className="catalogue-no whitespace-nowrap">{bundledScores.includes(p) ? t('内置') : String(p.number).padStart(3, '0')}</span>
+                  <Button
+                    variant="ghost"
+                    className="score-card grid w-full justify-items-stretch h-auto whitespace-normal font-normal"
+                    data-source={bundledScores.includes(p) ? 'bundled' : 'online'}
+                    data-score={p.id}
+                    onClick={() => openScore(p.id)}
+                  >
+                    <span className="catalogue-no whitespace-nowrap">
+                      {bundledScores.includes(p) ? t('内置') : String(p.number).padStart(3, '0')}
+                    </span>
                     <span className="min-w-0">
                       <span className="score-card-title">{headingText}</span>
                       <span className="score-card-subtitle">{subText}</span>
                     </span>
-                    <span className="type">{p.scoreType ? label(p, 'subtitle') : t('钢琴独奏')}</span>
-                    <span className="bars">{(p.bars ?? 0) > 0 ? `${p.bars} ${t('小节')}` : ''}</span>
+                    <span className="type">
+                      {p.scoreType ? label(p, 'subtitle') : t('钢琴独奏')}
+                    </span>
+                    <span className="bars">
+                      {(p.bars ?? 0) > 0 ? `${p.bars} ${t('小节')}` : ''}
+                    </span>
                     <span className="go" aria-hidden="true">
                       <ChevronRight />
                     </span>

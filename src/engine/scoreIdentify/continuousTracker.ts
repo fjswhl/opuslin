@@ -68,7 +68,10 @@ export class ContinuousScoreTracker {
   pushObservation(obs: AcousticObservation): void {
     const isPiano = !obs.isSilent && obs.pianoActivity >= 0.35;
     if (isPiano) {
-      if (this.lastActiveAudioSec >= 0 && obs.timeSec - this.lastActiveAudioSec >= SILENCE_GAP_SEC) {
+      if (
+        this.lastActiveAudioSec >= 0 &&
+        obs.timeSec - this.lastActiveAudioSec >= SILENCE_GAP_SEC
+      ) {
         // Clean pause between pieces or phrases — start a fresh segment immediately!
         this.collector.clearSegment();
         this.lastQuerySec = -10;
@@ -92,7 +95,11 @@ export class ContinuousScoreTracker {
   }
 
   /** Run identification when enough new piano events have arrived, handling continuous track switches. */
-  maybeQuery(identifier: ClassicalScoreIdentifier, nowSec: number, force = false): { queried: boolean; state: TrackerState } {
+  maybeQuery(
+    identifier: ClassicalScoreIdentifier,
+    nowSec: number,
+    force = false,
+  ): { queried: boolean; state: TrackerState } {
     const events = this.collector.events;
     const nEvents = events.length;
     const minInterval = this.lockedMatch ? 1.05 : 0.85;
@@ -101,7 +108,11 @@ export class ContinuousScoreTracker {
     const enoughNewNotes =
       nEvents >= 6 &&
       ((!this.lockedMatch && nEvents - this.lastQueryEventCount >= 3) ||
-        (enoughTime && (eventDelta >= 2 || (this.lastActiveAudioSec >= 0 && nowSec - this.lastActiveAudioSec < 1.2 && nEvents >= 8))));
+        (enoughTime &&
+          (eventDelta >= 2 ||
+            (this.lastActiveAudioSec >= 0 &&
+              nowSec - this.lastActiveAudioSec < 1.2 &&
+              nEvents >= 8))));
 
     if (!force && !enoughNewNotes) {
       return { queried: false, state: this.state };
@@ -135,7 +146,8 @@ export class ContinuousScoreTracker {
         this.pendingSwitchId = null;
         this.pendingSwitchHits = 0;
       }
-      const timedOutNoMatch = !this.lockedMatch && this.collector.activeSec >= 14.0 && candidates.length === 0;
+      const timedOutNoMatch =
+        !this.lockedMatch && this.collector.activeSec >= 14.0 && candidates.length === 0;
       return {
         queried: true,
         state: {
@@ -153,7 +165,9 @@ export class ContinuousScoreTracker {
       // Same piece continues — smoothly update printed bar position!
       this.lockedMatch = {
         ...top1,
-        confidence: Number(Math.max(top1.confidence, this.lockedMatch.confidence * 0.92).toFixed(3)),
+        confidence: Number(
+          Math.max(top1.confidence, this.lockedMatch.confidence * 0.92).toFixed(3),
+        ),
       };
       this.displayCandidates = [this.lockedMatch, ...candidates.slice(1)];
       this.switching = false;
@@ -171,7 +185,10 @@ export class ContinuousScoreTracker {
       const decisiveSwitch =
         isLocked ||
         (this.pendingSwitchHits >= 2 && top1.confidence >= 0.42 && top1.rawScore >= 1.12) ||
-        (this.switching && this.pendingSwitchHits >= 2 && top1.confidence >= 0.36 && top1.rawScore >= 1.05);
+        (this.switching &&
+          this.pendingSwitchHits >= 2 &&
+          top1.confidence >= 0.36 &&
+          top1.rawScore >= 1.05);
 
       if (decisiveSwitch) {
         // Switched cleanly to the new classical piece!

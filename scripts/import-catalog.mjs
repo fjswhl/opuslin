@@ -24,9 +24,7 @@ if ([opts.remote, opts.local, opts.plan].filter(Boolean).length !== 1)
 if (!opts.plan && !opts['sql-out'])
   throw Error('Specify --sql-out for the verified D1 import file');
 const root = await realpath(opts.files);
-const { scores, attachments = [] } = JSON.parse(
-  await readFile(opts.manifest, 'utf8'),
-);
+const { scores, attachments = [] } = JSON.parse(await readFile(opts.manifest, 'utf8'));
 const hash = (bytes) => createHash('sha256').update(bytes).digest('hex');
 const sqlString = (s) => "'" + String(s).replaceAll("'", "''") + "'";
 const ids = new Set();
@@ -45,8 +43,10 @@ for (const score of scores) {
     composer.length > 160 ||
     typeof metadata.name !== 'string' ||
     !metadata.name.trim() ||
-    (metadata.collection !== undefined && (typeof metadata.collection !== 'string' ||
-      !metadata.collection.trim() || metadata.collection.length > 240)) ||
+    (metadata.collection !== undefined &&
+      (typeof metadata.collection !== 'string' ||
+        !metadata.collection.trim() ||
+        metadata.collection.length > 240)) ||
     [
       'subtitle',
       'title',
@@ -58,11 +58,8 @@ for (const score of scores) {
       'creditEn',
       'subtitleEn',
       'displayNameEn',
-    ].some(
-      (key) => metadata[key] !== undefined && typeof metadata[key] !== 'string',
-    ) ||
-    (metadata.bars !== undefined &&
-      (!Number.isSafeInteger(metadata.bars) || metadata.bars < 0)) ||
+    ].some((key) => metadata[key] !== undefined && typeof metadata[key] !== 'string') ||
+    (metadata.bars !== undefined && (!Number.isSafeInteger(metadata.bars) || metadata.bars < 0)) ||
     !/\.(ly|mid|midi|musicxml|xml|mxl)$/i.test(file) ||
     Buffer.byteLength(JSON.stringify(metadata)) > 8192
   )
@@ -84,15 +81,12 @@ for (const { file } of [...scores, ...attachments]) {
   )
     throw Error('Invalid file: ' + file);
   const path = await realpath(resolve(root, file));
-  if (!path.startsWith(root + sep))
-    throw Error('File outside batch directory: ' + file);
+  if (!path.startsWith(root + sep)) throw Error('File outside batch directory: ' + file);
   const bytes = await readFile(path);
   const digest = hash(bytes);
   const name = digest + '.' + ext;
   const key = storageKey(name);
-  const size = key.endsWith('.gz')
-    ? gzipSync(bytes, { level: 9 }).length
-    : bytes.length;
+  const size = key.endsWith('.gz') ? gzipSync(bytes, { level: 9 }).length : bytes.length;
   const info = { path, name, key, digest, bytes: bytes.length, size };
   files.set(file, info);
   objects.set(key, info);
@@ -126,10 +120,7 @@ if (opts.local) {
   bucket = proxy.env.BIG_FILES;
 } else {
   const { CLOUDFLARE_API_TOKEN, CLOUDFLARE_ACCOUNT_ID } = process.env;
-  if (
-    !CLOUDFLARE_API_TOKEN ||
-    !/^[0-9a-f]{32}$/.test(CLOUDFLARE_ACCOUNT_ID ?? '')
-  )
+  if (!CLOUDFLARE_API_TOKEN || !/^[0-9a-f]{32}$/.test(CLOUDFLARE_ACCOUNT_ID ?? ''))
     throw Error('Provide Cloudflare account ID and R2 token');
   endpoint =
     'https://api.cloudflare.com/client/v4/accounts/' +
@@ -144,9 +135,12 @@ async function remote(key, method, body, attempt = 0) {
     headers: { Authorization: 'Bearer ' + process.env.CLOUDFLARE_API_TOKEN },
   });
   if ((result.status === 429 || result.status >= 500) && attempt < 8) {
-    const seconds = Math.max(Number(result.headers.get('retry-after')) || 0, Math.min(90, 2 ** attempt));
+    const seconds = Math.max(
+      Number(result.headers.get('retry-after')) || 0,
+      Math.min(90, 2 ** attempt),
+    );
     await result.body?.cancel();
-    await new Promise(resolve => setTimeout(resolve, (seconds + Math.random()) * 1000));
+    await new Promise((resolve) => setTimeout(resolve, (seconds + Math.random()) * 1000));
     return remote(key, method, body, attempt + 1);
   }
   if (method === 'GET' && result.status === 404) return null;
@@ -162,17 +156,13 @@ async function publish(f) {
   let stored = await get(f.key);
   if (stored === null) {
     const bytes = await readFile(f.path);
-    if (hash(bytes) !== f.digest)
-      throw Error('Source changed during import: ' + f.path);
+    if (hash(bytes) !== f.digest) throw Error('Source changed during import: ' + f.path);
     const body = f.key.endsWith('.gz') ? gzipSync(bytes, { level: 9 }) : bytes;
     if (bucket) await bucket.put(f.key, body);
     else await remote(f.key, 'PUT', body);
     stored = await get(f.key);
   }
-  if (
-    !stored ||
-    hash(f.key.endsWith('.gz') ? gunzipSync(stored) : stored) !== f.digest
-  )
+  if (!stored || hash(f.key.endsWith('.gz') ? gunzipSync(stored) : stored) !== f.digest)
     throw Error('Stored checksum mismatch: ' + f.key);
 }
 try {
@@ -182,10 +172,7 @@ try {
   });
   const results = await Promise.allSettled(jobs);
   for (const r of results) if (r.status === 'rejected') throw r.reason;
-  await writeFile(
-    opts['sql-out'],
-    [...fileSql, ...statements].join('\n') + '\n',
-  );
+  await writeFile(opts['sql-out'], [...fileSql, ...statements].join('\n') + '\n');
   console.log('Verified objects. D1 publication file: ' + opts['sql-out']);
 } finally {
   await proxy?.dispose();

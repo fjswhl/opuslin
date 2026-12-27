@@ -79,7 +79,9 @@ describe('worker/seo route builders', () => {
     const featured = await resolveRouteSeo('/editor/bach_wtc1_prelude1', 'en');
     expect(featured.ogType).toBe('music.song');
     expect(featured.image).toBe('https://opuslin.uk/social/bach_wtc1_prelude1.jpg');
-    const featuredNode = (featured.ldJson?.['@graph'] as Record<string, unknown>[] | undefined)?.[0];
+    const featuredNode = (
+      featured.ldJson?.['@graph'] as Record<string, unknown>[] | undefined
+    )?.[0];
     expect(featuredNode).toMatchObject({
       '@type': 'MusicComposition',
       url: 'https://opuslin.uk/editor/bach_wtc1_prelude1',
@@ -89,10 +91,14 @@ describe('worker/seo route builders', () => {
 
     const db = createCatalogD1();
     db.rawDb
-      .prepare('INSERT INTO catalog_files(path, object_name, bytes, stored_bytes) VALUES (?, ?, ?, ?)')
+      .prepare(
+        'INSERT INTO catalog_files(path, object_name, bytes, stored_bytes) VALUES (?, ?, ?, ?)',
+      )
       .run('chopin/etude_op10_1.mid', `${'a'.repeat(64)}.mid`, 32, 32);
     db.rawDb
-      .prepare('INSERT INTO catalog_scores(number, id, composer, file, metadata) VALUES (?, ?, ?, ?, ?)')
+      .prepare(
+        'INSERT INTO catalog_scores(number, id, composer, file, metadata) VALUES (?, ?, ?, ?, ?)',
+      )
       .run(
         1,
         'custom_chopin_etude',

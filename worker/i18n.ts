@@ -3,7 +3,7 @@ import { resolveLocale, type Locale } from '../src/i18n/catalog';
 export { resolveLocale, type Locale };
 
 const WORKER_MESSAGES = {
-  '请求来源无效': {
+  请求来源无效: {
     'zh-CN': '请求来源无效',
     'zh-TW': '請求來源無效',
     en: 'Invalid request origin',
@@ -12,7 +12,7 @@ const WORKER_MESSAGES = {
     de: 'Ungültige Anfragequelle',
     fr: 'Origine de requête invalide',
   },
-  '未找到接口': {
+  未找到接口: {
     'zh-CN': '未找到接口',
     'zh-TW': '找不到介面',
     en: 'Endpoint not found',
@@ -21,7 +21,7 @@ const WORKER_MESSAGES = {
     de: 'Endpunkt nicht gefunden',
     fr: 'Point de terminaison introuvable',
   },
-  '账户服务尚未启用': {
+  账户服务尚未启用: {
     'zh-CN': '账户服务尚未启用',
     'zh-TW': '帳號服務尚未啟用',
     en: 'Account service is not enabled',
@@ -39,7 +39,7 @@ const WORKER_MESSAGES = {
     de: 'Die Anfrage konnte nicht abgeschlossen werden. Bitte erneut versuchen.',
     fr: 'La requête n’a pas abouti. Veuillez réessayer.',
   },
-  '请先登录': {
+  请先登录: {
     'zh-CN': '请先登录',
     'zh-TW': '請先登入',
     en: 'Sign in first',
@@ -48,7 +48,7 @@ const WORKER_MESSAGES = {
     de: 'Bitte zuerst anmelden',
     fr: 'Veuillez d’abord vous connecter',
   },
-  '未找到作品': {
+  未找到作品: {
     'zh-CN': '未找到作品',
     'zh-TW': '找不到作品',
     en: 'Work not found',
@@ -66,7 +66,7 @@ const WORKER_MESSAGES = {
     de: 'Jede Speicherung ist auf 12 MB begrenzt',
     fr: 'Chaque enregistrement est limité à 12 Mo',
   },
-  '文件格式无效': {
+  文件格式无效: {
     'zh-CN': '文件格式无效',
     'zh-TW': '檔案格式無效',
     en: 'Invalid file format',
@@ -75,7 +75,7 @@ const WORKER_MESSAGES = {
     de: 'Ungültiges Dateiformat',
     fr: 'Format de fichier invalide',
   },
-  '乐谱文件或名称无效': {
+  乐谱文件或名称无效: {
     'zh-CN': '乐谱文件或名称无效',
     'zh-TW': '樂譜檔案或名稱無效',
     en: 'Invalid score file or title',
@@ -84,7 +84,7 @@ const WORKER_MESSAGES = {
     de: 'Ungültige Notendatei oder ungültiger Titel',
     fr: 'Fichier de partition ou titre invalide',
   },
-  '这场演奏暂不可用': {
+  这场演奏暂不可用: {
     'zh-CN': '这场演奏暂不可用',
     'zh-TW': '這場演奏暫時無法使用',
     en: 'Performance unavailable',
@@ -93,7 +93,7 @@ const WORKER_MESSAGES = {
     de: 'Diese Einspielung ist nicht verfügbar',
     fr: 'Cette interprétation est indisponible',
   },
-  '演奏录音': {
+  演奏录音: {
     'zh-CN': '演奏录音',
     'zh-TW': '演奏錄音',
     en: 'Performance',

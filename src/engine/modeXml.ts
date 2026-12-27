@@ -13,7 +13,8 @@ function setPitch(node: Element, plan: ModePlan, tick: number, pitch?: number) {
   let alter = node.querySelector(prefix + 'alter');
   const from = letters.indexOf(step?.textContent?.trim() ?? '?');
   if (!step || from < 0) throw Error('Invalid pitch');
-  const original = (Number(octave?.textContent ?? 4) + 1) * 12 + natural[from] + Number(alter?.textContent ?? 0);
+  const original =
+    (Number(octave?.textContent ?? 4) + 1) * 12 + natural[from] + Number(alter?.textContent ?? 0);
   if (!Number.isInteger(original)) throw Error('Unsupported microtone');
   const to = pitch ?? plan.map(original, tick);
   const { steps, key } = plan.at(tick).target;
@@ -56,7 +57,9 @@ function arrangeChord(node: Element, plan: ModePlan, tick: number) {
   const source = shapes.find((s) => s.kind === chord?.kind);
   if (!chord || !source || node.querySelector('degree')) return node.remove();
   const root = plan.map(chord.root, tick);
-  const tones = source.tones.map((n) => mod(plan.map(chord.root + n, tick) - root)).sort((a, b) => a - b);
+  const tones = source.tones
+    .map((n) => mod(plan.map(chord.root + n, tick) - root))
+    .sort((a, b) => a - b);
   const target = shapes.find((s) => s.tones.join() === tones.join());
   if (!target) return node.remove();
   node.querySelectorAll('root, bass').forEach((n) => {
@@ -76,7 +79,12 @@ export function arrangeXml(text: string, plan: ModePlan, harmonyTicks: number[])
     const fifths = k.querySelector('fifths');
     if (!fifths) continue;
     let mode = k.querySelector('mode');
-    const target = modeSignature(Number(fifths.textContent), mode?.textContent === 'minor', plan.semitones, plan.mode);
+    const target = modeSignature(
+      Number(fifths.textContent),
+      mode?.textContent === 'minor',
+      plan.semitones,
+      plan.mode,
+    );
     fifths.textContent = String(target.key);
     k.querySelector('cancel')?.remove();
     if (!mode) {

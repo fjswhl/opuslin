@@ -91,10 +91,7 @@ export function RubatoStylePicker({
   const isSidebar = variant === 'sidebar';
 
   return (
-    <section
-      className={`rubato-picker rubato-picker--${variant}`}
-      aria-label={t('演奏气质')}
-    >
+    <section className={`rubato-picker rubato-picker--${variant}`} aria-label={t('演奏气质')}>
       <div className="rubato-head">
         <h3 className="rubato-title">
           <SlurPhraseIcon size={isSidebar ? 15 : 16} />
@@ -135,7 +132,9 @@ export function RubatoStylePicker({
           size="sm"
           disabled={controlsDisabled}
           wrapperClassName={isSidebar ? 'rubato-more-wrap w-full' : 'rubato-more-wrap'}
-          className={isSidebar ? 'rubato-more-trigger w-full justify-center' : 'rubato-more-trigger'}
+          className={
+            isSidebar ? 'rubato-more-trigger w-full justify-center' : 'rubato-more-trigger'
+          }
           data-active={isMoreSelected}
           value={isMoreSelected ? String(value) : 'more'}
           valueLabel={
@@ -166,7 +165,12 @@ export function RubatoStylePicker({
       {suggestPop && value !== 15 && !switching && (
         <div className="rubato-suggest" role="status">
           <span>{t('适合流行或影视曲目，推荐试试「流行抒情」')}</span>
-          <Button size="sm" variant="outline" disabled={controlsDisabled} onClick={() => onChange(15)}>
+          <Button
+            size="sm"
+            variant="outline"
+            disabled={controlsDisabled}
+            onClick={() => onChange(15)}
+          >
             {t('切换')}
           </Button>
         </div>

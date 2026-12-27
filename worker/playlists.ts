@@ -62,10 +62,38 @@ interface SeedPlaylistRaw {
 export const PLAYLIST_ID_PATTERN = /^[a-z0-9][a-z0-9-]{0,63}$/;
 const KNOWN_CATEGORY_ORDER = PLAYLIST_CATEGORIES.map((c) => c.id);
 const CATEGORY_SEARCH_ALIASES: Record<string, string[]> = {
-  essentials: ['经典必听', '經典必聽', 'essentials', '定番名曲', '필수 명곡', 'klassiker', 'incontournables'],
-  mood: ['场景心境', '場景心境', 'moods', 'moments', '気分', 'シーン', '무드', 'stimmung', 'humeurs'],
+  essentials: [
+    '经典必听',
+    '經典必聽',
+    'essentials',
+    '定番名曲',
+    '필수 명곡',
+    'klassiker',
+    'incontournables',
+  ],
+  mood: [
+    '场景心境',
+    '場景心境',
+    'moods',
+    'moments',
+    '気分',
+    'シーン',
+    '무드',
+    'stimmung',
+    'humeurs',
+  ],
   style: ['风格漫游', '風格漫遊', 'styles', 'eras', 'スタイル', '스타일', 'stile'],
-  learning: ['学琴与亲子', '學琴與親子', 'learning', 'family', '練習', '親子', '연습', 'lernen', 'apprentissage'],
+  learning: [
+    '学琴与亲子',
+    '學琴與親子',
+    'learning',
+    'family',
+    '練習',
+    '親子',
+    '연습',
+    'lernen',
+    'apprentissage',
+  ],
 };
 
 function parseJson<T>(raw: string, fallback: T): T {
@@ -158,7 +186,9 @@ function matchesPlaylistQuery(
   return words.every((w) => haystack.includes(w));
 }
 
-function buildCategoryCounts(items: readonly { category: string }[]): { id: string; count: number }[] {
+function buildCategoryCounts(
+  items: readonly { category: string }[],
+): { id: string; count: number }[] {
   const counts = new Map<string, number>();
   for (const item of items) {
     counts.set(item.category, (counts.get(item.category) ?? 0) + 1);
@@ -295,7 +325,9 @@ async function hasSeededPlaylistsTable(db: D1Database): Promise<boolean> {
   const cached = seededTableCache.get(db);
   if (cached && Date.now() < cached.expires) return cached.seeded;
   try {
-    const count = await db.prepare('SELECT COUNT(*) AS n FROM catalog_playlists').first<number>('n');
+    const count = await db
+      .prepare('SELECT COUNT(*) AS n FROM catalog_playlists')
+      .first<number>('n');
     const seeded = typeof count === 'number' && count > 0;
     seededTableCache.set(db, { seeded, expires: Date.now() + PLAYLIST_CACHE_TTL_MS });
     return seeded;

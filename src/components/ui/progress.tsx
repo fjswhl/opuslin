@@ -1,30 +1,23 @@
-import * as React from "react"
-import { cn } from "@/lib/utils"
-import { Progress as ProgressPrimitive } from "radix-ui"
+import * as React from 'react';
+import { cn } from '@/lib/utils';
+import { Progress as ProgressPrimitive } from 'radix-ui';
 
 type AccessibleProgressLabel =
-  | { "aria-label": string; "aria-labelledby"?: string }
-  | { "aria-label"?: string; "aria-labelledby": string }
+  | { 'aria-label': string; 'aria-labelledby'?: string }
+  | { 'aria-label'?: string; 'aria-labelledby': string };
 
 type ProgressProps = Omit<
   React.ComponentProps<typeof ProgressPrimitive.Root>,
-  "aria-label" | "aria-labelledby"
+  'aria-label' | 'aria-labelledby'
 > &
-  AccessibleProgressLabel
+  AccessibleProgressLabel;
 
-function Progress({
-  className,
-  value,
-  ...props
-}: ProgressProps) {
+function Progress({ className, value, ...props }: ProgressProps) {
   return (
     <ProgressPrimitive.Root
       data-slot="progress"
       value={value}
-      className={cn(
-        "relative h-1 w-full overflow-hidden rounded-full bg-secondary",
-        className
-      )}
+      className={cn('relative h-1 w-full overflow-hidden rounded-full bg-secondary', className)}
       {...props}
     >
       <ProgressPrimitive.Indicator
@@ -33,7 +26,7 @@ function Progress({
         style={{ transform: `translateX(-${100 - (value || 0)}%)` }}
       />
     </ProgressPrimitive.Root>
-  )
+  );
 }
 
-export { Progress }
+export { Progress };

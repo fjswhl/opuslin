@@ -1,12 +1,5 @@
 import { Suspense, useEffect, useRef, useState } from 'react';
-import {
-  ChevronDown,
-  Menu,
-  Mic,
-  Search,
-  User,
-  X,
-} from 'lucide-react';
+import { ChevronDown, Menu, Mic, Search, User, X } from 'lucide-react';
 import { t } from '../../i18n';
 import { currentUrl, linkUrl, type Page } from '../../navigation';
 import { HeaderMenu } from '../../routes';
@@ -37,12 +30,23 @@ export function RecordHeader({
   online,
   hasAccount,
 }: Props) {
-  const catalogue = page === 'browse' || page === 'works' || page === 'albums' || page === 'composers' || page === 'playlists';
+  const catalogue =
+    page === 'browse' ||
+    page === 'works' ||
+    page === 'albums' ||
+    page === 'composers' ||
+    page === 'playlists';
   const canSearch = page === 'library' || page === 'records' || catalogue;
-  const searchLabel = page === 'composers' ? t('搜索作曲家') :
-    page === 'playlists' ? t('搜索播放列表、曲名或作曲家') :
-    page === 'browse' || page === 'library' ? t('搜索曲名、作曲家或作品编号') :
-    page === 'albums' ? t('搜索作品集、作曲家或曲名') : t('搜索曲名、作曲家');
+  const searchLabel =
+    page === 'composers'
+      ? t('搜索作曲家')
+      : page === 'playlists'
+        ? t('搜索播放列表、曲名或作曲家')
+        : page === 'browse' || page === 'library'
+          ? t('搜索曲名、作曲家或作品编号')
+          : page === 'albums'
+            ? t('搜索作品集、作曲家或曲名')
+            : t('搜索曲名、作曲家');
   const [searching, setSearching] = useState(false);
   const searchOpen = searching || (!detail && (catalogue || !!query));
   const [menuOpen, setMenuOpen] = useState(false);
@@ -81,10 +85,14 @@ export function RecordHeader({
       aria-expanded={toolsOpen}
       onPointerEnter={preloadMenu}
       onFocus={preloadMenu}
-      onClick={toolsMounted ? undefined : () => {
-        setToolsMounted(true);
-        setToolsOpen(true);
-      }}
+      onClick={
+        toolsMounted
+          ? undefined
+          : () => {
+              setToolsMounted(true);
+              setToolsOpen(true);
+            }
+      }
     >
       <span>{t('工具')}</span>
       <ChevronDown size={14} aria-hidden="true" />
@@ -102,10 +110,14 @@ export function RecordHeader({
       aria-expanded={menuOpen}
       onPointerEnter={preloadMenu}
       onFocus={preloadMenu}
-      onClick={menuMounted ? undefined : () => {
-        setMenuMounted(true);
-        setMenuOpen(true);
-      }}
+      onClick={
+        menuMounted
+          ? undefined
+          : () => {
+              setMenuMounted(true);
+              setMenuOpen(true);
+            }
+      }
     >
       <Menu />
     </Button>
@@ -113,12 +125,7 @@ export function RecordHeader({
 
   return (
     <header className="record-header" data-browse={!detail && canSearch} data-detail={detail}>
-      <a
-        className="wordmark"
-        href="/"
-        aria-label={'Opuslin · ' + t('发现')}
-        onClick={goHome}
-      >
+      <a className="wordmark" href="/" aria-label={'Opuslin · ' + t('发现')} onClick={goHome}>
         <img src="/icons/opuslin-signature.svg" alt="Opuslin" width="146" height="35" />
       </a>
       <nav aria-label={t('工作空间')}>
@@ -235,12 +242,7 @@ export function RecordHeader({
               <X />
             </Button>
           ) : (
-            <Button
-              asChild
-              variant="ghost"
-              size="icon"
-              className="search-identify"
-            >
+            <Button asChild variant="ghost" size="icon" className="search-identify">
               <a href="/identify" aria-label={t('听音识曲')} title={t('听音识曲')}>
                 <Mic />
               </a>

@@ -135,11 +135,16 @@ function estimateKey(hist: number[]): Key | undefined {
         tonic,
         minor: mode === 1,
         sharp: false,
-        value: hist.reduce((sum, v, i) => sum + (v * (profile[(i - tonic + 12) % 12] - mean)) / norm, 0),
+        value: hist.reduce(
+          (sum, v, i) => sum + (v * (profile[(i - tonic + 12) % 12] - mean)) / norm,
+          0,
+        ),
       }));
     })
     .sort((a, b) => b.value - a.value);
-  return candidates[0].value > 0 && candidates[1].value < candidates[0].value * 0.9 ? candidates[0] : undefined;
+  return candidates[0].value > 0 && candidates[1].value < candidates[0].value * 0.9
+    ? candidates[0]
+    : undefined;
 }
 
 function degreeOf(chord: Chord, key?: Key) {
@@ -247,7 +252,12 @@ export function analyzeHarmony(midi: Midi, marks: WrittenChord[]): HarmonyEvent[
     }
     while (meterIndex < beatChanges.length && beatChanges[meterIndex].ticks <= tick) {
       const [num, den] = beatChanges[meterIndex++].timeSignature;
-      beat = Math.max(1, Math.round(((midi.header.ppq * 4) / den) * (den === 8 && num >= 6 && num % 3 === 0 ? 3 : 1)));
+      beat = Math.max(
+        1,
+        Math.round(
+          ((midi.header.ppq * 4) / den) * (den === 8 && num >= 6 && num % 3 === 0 ? 3 : 1),
+        ),
+      );
     }
     while (markIndex < authored.length && authored[markIndex].tick <= tick) markIndex++;
     const previousMark = authored[markIndex - 1];
@@ -261,12 +271,14 @@ export function analyzeHarmony(midi: Midi, marks: WrittenChord[]): HarmonyEvent[
       keys[keyIndex]?.ticks ?? Infinity,
     );
     sounding = sounding.filter((n) => n.ticks + n.durationTicks > tick);
-    while (noteIndex < notes.length && notes[noteIndex].ticks < next) sounding.push(notes[noteIndex++]);
+    while (noteIndex < notes.length && notes[noteIndex].ticks < next)
+      sounding.push(notes[noteIndex++]);
     let chord = mark ? mark.chord : recognize(sounding, tick, next, key);
     // Broken chords may need the next beat to complete the triad.
     if (!mark && !chord && sounding.length) {
       const context = [...sounding];
-      for (let i = noteIndex; i < notes.length && notes[i].ticks < next + beat; i++) context.push(notes[i]);
+      for (let i = noteIndex; i < notes.length && notes[i].ticks < next + beat; i++)
+        context.push(notes[i]);
       chord = recognize(context, tick, next + beat, key);
     }
     if (chord) {

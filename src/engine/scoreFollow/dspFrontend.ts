@@ -37,7 +37,7 @@ interface WindowedFftPlan {
  * whose energy peaks near `peakFrac` (e.g. 0.80 = latest 20% of audio!), cutting
  * acoustic group delay by 2.5x–3.5x while preserving full zero-padded FFT bin spacing.
  */
-function makeFftPlan(n: number, activeSamples = n, peakFrac = 0.80): WindowedFftPlan {
+function makeFftPlan(n: number, activeSamples = n, peakFrac = 0.8): WindowedFftPlan {
   return {
     fft: getRadix2FftPlan(n),
     activeSamples,
@@ -102,8 +102,8 @@ function buildSemitoneFilterbank(
     // Flat-top semitone passband: flat 1.0 over [-20c, +28c] (covers acoustic piano Railsback
     // treble stretch without adjacent-semitone bleed), tapering smoothly to 0 at [-46c, +48c].
     const fLo = fc * Math.pow(2, -0.46 / 12);
-    const fFlatLo = fc * Math.pow(2, -0.20 / 12);
-    const fFlatHi = fc * Math.pow(2, (midi >= 76 ? 0.30 : 0.22) / 12);
+    const fFlatLo = fc * Math.pow(2, -0.2 / 12);
+    const fFlatHi = fc * Math.pow(2, (midi >= 76 ? 0.3 : 0.22) / 12);
     const fHi = fc * Math.pow(2, 0.48 / 12);
 
     const cBin = fc / binHz;
@@ -177,11 +177,12 @@ function buildHarmonicDict(): HarmonicDict {
   for (let p = 0; p < NUM_KEYS; p++) {
     const midi = MIN_MIDI + p;
     // Account for small phone/tablet mic bass roll-off (< 110 Hz): bass keys project strongly in 2nd/3rd harmonics
-    const raw = midi < 45
-      ? [0.42, 1.0, 0.80, 0.50, 0.25, 0.14]
-      : midi < 72
-        ? [1.0, 0.60, 0.32, 0.18, 0.09, 0.05]
-        : [1.0, 0.40, 0.16, 0.06, 0.0, 0.0];
+    const raw =
+      midi < 45
+        ? [0.42, 1.0, 0.8, 0.5, 0.25, 0.14]
+        : midi < 72
+          ? [1.0, 0.6, 0.32, 0.18, 0.09, 0.05]
+          : [1.0, 0.4, 0.16, 0.06, 0.0, 0.0];
 
     let sum = 0;
     for (let h = 0; h < stride; h++) {
@@ -417,7 +418,7 @@ export class DspAcousticFrontend implements AcousticFrontend {
       const l1 = Math.log(m + 1e-9);
       const l2 = Math.log(this.magLong[b + 1] + 1e-9);
       const denom = l0 - 2 * l1 + l2;
-      const shift = Math.abs(denom) > 1e-9 ? 0.5 * (l0 - l2) / denom : 0;
+      const shift = Math.abs(denom) > 1e-9 ? (0.5 * (l0 - l2)) / denom : 0;
       const peakFreq = (b + Math.max(-0.5, Math.min(0.5, shift))) * binHz;
       const midiFloat = 69 + 12 * Math.log2(peakFreq / 440);
       const centsOff = (midiFloat - Math.round(midiFloat)) * 100; // [-50, +50]
@@ -434,7 +435,10 @@ export class DspAcousticFrontend implements AcousticFrontend {
       let bestVal = -1;
       for (let i = 0; i < 25; i++) {
         // 3-bin smoothed circular peak
-        const v = this.tuningHist[(i + 24) % 25] * 0.5 + this.tuningHist[i] + this.tuningHist[(i + 1) % 25] * 0.5;
+        const v =
+          this.tuningHist[(i + 24) % 25] * 0.5 +
+          this.tuningHist[i] +
+          this.tuningHist[(i + 1) % 25] * 0.5;
         if (v > bestVal) {
           bestVal = v;
           bestBin = i;
@@ -489,7 +493,7 @@ export class DspAcousticFrontend implements AcousticFrontend {
         this.bgRmsFloor = Math.min(0.015, hopRms);
         this.bgRmsInit = true;
       } else if (hopRms < this.bgRmsFloor) {
-        this.bgRmsFloor = this.bgRmsFloor * 0.80 + hopRms * 0.20;
+        this.bgRmsFloor = this.bgRmsFloor * 0.8 + hopRms * 0.2;
       } else if (rawUnpitchedHiss && hopRms < this.bgRmsFloor * 2.2) {
         this.bgRmsFloor = this.bgRmsFloor * 0.94 + hopRms * 0.06;
       } else {
@@ -582,9 +586,15 @@ export class DspAcousticFrontend implements AcousticFrontend {
     const peakiness = semiMean > 1e-5 ? semiMax / semiMean : 0;
 
     const absRmsGate = Math.max(0, Math.min(1, (hopRms - 0.0003) / 0.0012));
-    const snrGate = Math.max(0, Math.min(1, (hopRms / Math.max(0.00025, this.bgRmsFloor) - 1.12) / 1.15));
+    const snrGate = Math.max(
+      0,
+      Math.min(1, (hopRms / Math.max(0.00025, this.bgRmsFloor) - 1.12) / 1.15),
+    );
     const rmsGate = absRmsGate * snrGate;
-    const tonalGate = Math.max(0, Math.min(1, (Math.max(peakiness, cleanPeakiness * 0.72) - 2.1) / 3.0));
+    const tonalGate = Math.max(
+      0,
+      Math.min(1, (Math.max(peakiness, cleanPeakiness * 0.72) - 2.1) / 3.0),
+    );
     const cleanBandGate = hasPianoHarmonics
       ? 1.0
       : Math.max(0, Math.min(1, 1 - (hfNoiseRatio - 0.42) / 0.45));

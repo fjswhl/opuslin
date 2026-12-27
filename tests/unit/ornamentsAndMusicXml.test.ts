@@ -157,9 +157,13 @@ describe('MusicXML trill stop & unslashed grace note fixes', () => {
     const prevDom = globalThis.DOMParser;
     (globalThis as unknown as { DOMParser: typeof DOMParser }).DOMParser = DOMParser;
     try {
-      const file = new File([MAIDENS_PRAYER_M12_XML], 'maidens_m12.musicxml', { type: 'application/xml' });
+      const file = new File([MAIDENS_PRAYER_M12_XML], 'maidens_m12.musicxml', {
+        type: 'application/xml',
+      });
       const parsed = await parseMusicXmlFile(file);
-      const notes = parsed.midi.tracks.flatMap((t) => t.notes).sort((a, b) => a.ticks - b.ticks || a.midi - b.midi);
+      const notes = parsed.midi.tracks
+        .flatMap((t) => t.notes)
+        .sort((a, b) => a.ticks - b.ticks || a.midi - b.midi);
 
       // Exactly 1 trill on Bb5 (MIDI 82); resolution Eb6 (MIDI 87) MUST NOT be trilled!
       expect(parsed.ornaments).toHaveLength(1);
@@ -170,7 +174,7 @@ describe('MusicXML trill stop & unslashed grace note fixes', () => {
       const graces = notes.slice(1, 5);
       expect(graces.map((g) => g.midi)).toEqual([81, 82, 91, 89]);
       for (const g of graces) {
-        expect(g.durationTicks / parsed.midi.header.ppq).toBeGreaterThanOrEqual(0.10);
+        expect(g.durationTicks / parsed.midi.header.ppq).toBeGreaterThanOrEqual(0.1);
       }
       // Landing Eb6 (MIDI 87) remains intact as a single quarter note
       expect(notes[5].midi).toBe(87);
@@ -183,7 +187,9 @@ describe('MusicXML trill stop & unslashed grace note fixes', () => {
     const prevDom = globalThis.DOMParser;
     (globalThis as unknown as { DOMParser: typeof DOMParser }).DOMParser = DOMParser;
     try {
-      const file = new File([WALDSTEIN_TIED_TRILL_XML], 'waldstein.musicxml', { type: 'application/xml' });
+      const file = new File([WALDSTEIN_TIED_TRILL_XML], 'waldstein.musicxml', {
+        type: 'application/xml',
+      });
       const parsed = await parseMusicXmlFile(file);
       expect(parsed.ornaments).toHaveLength(1);
       expect(parsed.ornaments![0].pitch).toBe(79);
@@ -221,11 +227,22 @@ describe('NeuralOrnamentEngineV5, pianoChannel routing, and restorePerformance n
       { p: 72, s: 0.3, d: 0.67, v: 64 },
     ];
 
-    const restored = restorePerformance(midi, principals, arps, defaultArpeggioMs, [], 0, 0, true, 2);
+    const restored = restorePerformance(
+      midi,
+      principals,
+      arps,
+      defaultArpeggioMs,
+      [],
+      0,
+      0,
+      true,
+      2,
+    );
     expect(restored.notes[0].s).toBeCloseTo(principals[0].s, 5);
     expect(restored.notes[3].s).toBeCloseTo(principals[3].s, 5);
     expect(restored.notes[3].s - restored.notes[0].s).toBeGreaterThan(0.2);
-    for (let k = 1; k < 4; k++) expect(restored.notes[k].s).toBeGreaterThan(restored.notes[k - 1].s);
+    for (let k = 1; k < 4; k++)
+      expect(restored.notes[k].s).toBeGreaterThan(restored.notes[k - 1].s);
   });
 
   it('realizes long Romantic trills at sparkling piano speed and aligns final pitch to resolution', () => {
@@ -289,7 +306,14 @@ describe('NeuralOrnamentEngineV5, pianoChannel routing, and restorePerformance n
       quarterSeconds: 0.5,
       period: 'baroque',
     };
-    const mordent = realizeOrnamentNeuralV5({ p: 72, s: 0, d: 0.25, v: 70 }, mordentMark, undefined, undefined, engine, 0);
+    const mordent = realizeOrnamentNeuralV5(
+      { p: 72, s: 0, d: 0.25, v: 70 },
+      mordentMark,
+      undefined,
+      undefined,
+      engine,
+      0,
+    );
     expect(mordent).not.toBeNull();
     expect(mordent!.every((n) => !n.softRepeat)).toBe(true);
 

@@ -3,7 +3,11 @@ import { execFileSync } from 'node:child_process';
 import { readFile, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import {
-  audioToWav, BasicMIDI, SoundBankLoader, SpessaSynthProcessor, SpessaSynthSequencer,
+  audioToWav,
+  BasicMIDI,
+  SoundBankLoader,
+  SpessaSynthProcessor,
+  SpessaSynthSequencer,
 } from 'spessasynth_core';
 
 const [baseline, current] = process.argv.slice(2);
@@ -11,14 +15,22 @@ if (!baseline || !current) throw new Error('Expected the baseline and current MI
 const rate = 44100;
 const passages = [
   { id: 'goldberg', score: 'bach_goldberg_aria_BWV988', start: 0, end: 3.6, currentFirst: true },
-  { id: 'invention', score: 'bach_invention_01_BWV772', start: 1.45, end: 3.12, currentFirst: false },
+  {
+    id: 'invention',
+    score: 'bach_invention_01_BWV772',
+    start: 1.45,
+    end: 3.12,
+    currentFirst: false,
+  },
   { id: 'mozart', score: 'mozart_sonata_k545_1', start: 43.05, end: 45.85, currentFirst: true },
 ];
 async function readBuffer(path) {
   const bytes = await readFile(path);
   return bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength);
 }
-const piano = SoundBankLoader.fromArrayBuffer(await readBuffer('public/soundfonts/abbey_steinway_d_v3.sf3'));
+const piano = SoundBankLoader.fromArrayBuffer(
+  await readBuffer('public/soundfonts/abbey_steinway_d_v3.sf3'),
+);
 
 async function excerpt(path, start, end) {
   const synth = new SpessaSynthProcessor(rate, { eventsEnabled: false });
@@ -35,7 +47,7 @@ async function excerpt(path, start, end) {
     seq.processTick();
     synth.process(left, right, i, Math.min(128, frames - i));
   }
-  return [left, right].map(channel => {
+  return [left, right].map((channel) => {
     const part = channel.subarray(Math.round(start * rate));
     const fade = Math.round(0.02 * rate);
     for (let i = 0; i < fade; i++) {
@@ -59,8 +71,11 @@ for (const { id, score, start, end, currentFirst } of passages) {
     joined.set(second[ch], part.length + silence);
     return joined;
   });
-  execFileSync('ffmpeg', ['-v', 'error', '-y', '-i', 'pipe:0', '-b:a', '192k', join(current, id + '-ab.mp3')],
-    { input: new Uint8Array(audioToWav(pair, rate)) });
+  execFileSync(
+    'ffmpeg',
+    ['-v', 'error', '-y', '-i', 'pipe:0', '-b:a', '192k', join(current, id + '-ab.mp3')],
+    { input: new Uint8Array(audioToWav(pair, rate)) },
+  );
   key[id] = { A: currentFirst ? '新版' : '旧版', B: currentFirst ? '旧版' : '新版', start, end };
 }
 await writeFile(join(current, 'listening-key.json'), JSON.stringify(key, null, 2) + '\n');

@@ -99,7 +99,10 @@ function buildToolRouteSeo(
       '@context': 'https://schema.org',
       '@graph': [
         buildWebApplicationLd({ canonicalPath, name: title, description }),
-        buildBreadcrumbLd([['Opuslin', '/'], [breadcrumbLabel, canonicalPath]]),
+        buildBreadcrumbLd([
+          ['Opuslin', '/'],
+          [breadcrumbLabel, canonicalPath],
+        ]),
       ],
     },
   };
@@ -123,7 +126,11 @@ function buildBrowseCollectionSeo(
       '@context': 'https://schema.org',
       '@graph': [
         buildCollectionPageLd({ canonicalPath, name: title, description }),
-        buildBreadcrumbLd([['Opuslin', '/'], [t('曲库'), '/browse'], [name, canonicalPath]]),
+        buildBreadcrumbLd([
+          ['Opuslin', '/'],
+          [t('曲库'), '/browse'],
+          [name, canonicalPath],
+        ]),
       ],
     },
   };
@@ -171,7 +178,9 @@ export function buildBaseRouteSeo({
   if (page === 'library') {
     const title = t('Opuslin 谱林 · 看见音乐');
     const description = chinese
-      ? zh('Opuslin 谱林是免费开放的古典钢琴数字图书馆。在线聆听完整钢琴演奏、实时跟谱看和声，支持浏览器本地听音扒谱与识曲。')
+      ? zh(
+          'Opuslin 谱林是免费开放的古典钢琴数字图书馆。在线聆听完整钢琴演奏、实时跟谱看和声，支持浏览器本地听音扒谱与识曲。',
+        )
       : 'Opuslin is a free, open digital library for classical piano. Listen to 3,100+ complete performances, follow synchronized sheet music and harmony in real time, or transcribe and practice in your browser.';
     return {
       locale,
@@ -188,7 +197,9 @@ export function buildBaseRouteSeo({
     const pieceTitle = t(item.title);
     const title = `${pieceTitle} · ${item.artist} | Opuslin`;
     const description = chinese
-      ? zh(`${item.note} 在 Opuslin 谱林完整聆听${item.composer}《${item.title}》（${item.opus}）并实时跟谱看和声。`)
+      ? zh(
+          `${item.note} 在 Opuslin 谱林完整聆听${item.composer}《${item.title}》（${item.opus}）并实时跟谱看和声。`,
+        )
       : `${t(item.note)} Listen to ${item.artist}’s ${item.titleEn} (${item.opus}) and follow the score on Opuslin.`;
     const path = recordHref(record);
     return {
@@ -212,7 +223,11 @@ export function buildBaseRouteSeo({
             description,
             isAccessibleForFree: true,
           },
-          buildBreadcrumbLd([['Opuslin', '/'], [t('精选演奏'), '/picks'], [pieceTitle, path]]),
+          buildBreadcrumbLd([
+            ['Opuslin', '/'],
+            [t('精选演奏'), '/picks'],
+            [pieceTitle, path],
+          ]),
         ],
       },
     };
@@ -232,7 +247,10 @@ export function buildBaseRouteSeo({
         '@context': 'https://schema.org',
         '@graph': [
           buildCollectionPageLd({ canonicalPath: '/picks', name: title, description }),
-          buildBreadcrumbLd([['Opuslin', '/'], [t('精选演奏'), '/picks']]),
+          buildBreadcrumbLd([
+            ['Opuslin', '/'],
+            [t('精选演奏'), '/picks'],
+          ]),
         ],
       },
     };
@@ -241,7 +259,9 @@ export function buildBaseRouteSeo({
   if (page === 'about') {
     const title = `${t(pageTitles.about)} | Opuslin`;
     const description = chinese
-      ? zh('谱林是一座开放、交互式、可听可翻页的公共古典钢琴数字图书馆。以 AGPLv3 开源，免费听全曲、跟谱看和声、用谱架自动翻页。')
+      ? zh(
+          '谱林是一座开放、交互式、可听可翻页的公共古典钢琴数字图书馆。以 AGPLv3 开源，免费听全曲、跟谱看和声、用谱架自动翻页。',
+        )
       : 'Opuslin is an open-source (AGPLv3), interactive public digital library for classical piano: free complete listening, synchronized scores, and practice tools in your browser.';
     return {
       locale,
@@ -252,7 +272,10 @@ export function buildBaseRouteSeo({
         '@context': 'https://schema.org',
         '@graph': [
           { '@type': 'AboutPage', url: `${CANONICAL_ORIGIN}/about`, name: title, description },
-          buildBreadcrumbLd([['Opuslin', '/'], [t(pageTitles.about), '/about']]),
+          buildBreadcrumbLd([
+            ['Opuslin', '/'],
+            [t(pageTitles.about), '/about'],
+          ]),
         ],
       },
     };
@@ -281,16 +304,26 @@ export function buildBaseRouteSeo({
   if (page === 'editor') {
     const canonicalPath = editorHref(selectedPresetId);
     const title = editorTitle
-      ? (editorArtist ? `${editorTitle} · ${editorArtist} | Opuslin` : `${editorTitle} | Opuslin`)
-      : (chinese ? zh('在线钢琴乐谱阅读器与演奏编辑器 | Opuslin') : 'Online Piano Score Player & Editor | Opuslin');
+      ? editorArtist
+        ? `${editorTitle} · ${editorArtist} | Opuslin`
+        : `${editorTitle} | Opuslin`
+      : chinese
+        ? zh('在线钢琴乐谱阅读器与演奏编辑器 | Opuslin')
+        : 'Online Piano Score Player & Editor | Opuslin';
     const description = editorTitle
-      ? (chinese
-          ? zh(`在 Opuslin 谱林免费查看并播放${editorArtist ? editorArtist + '的' : ''}《${editorTitle}》钢琴乐谱，支持实时跟谱、和声分析与变速移调。`)
-          : `Follow the interactive piano score and play ${editorTitle}${editorArtist ? ' by ' + editorArtist : ''} free in your browser on Opuslin.`)
-      : (chinese
-          ? zh('在浏览器免费阅读、编辑并播放 LilyPond、MusicXML 与 MIDI 钢琴乐谱，支持实时跟谱、和声分析与移调。')
-          : 'Read, play, transpose, and shape LilyPond, MusicXML, and MIDI piano scores directly in your browser on Opuslin.');
-    const featured = selectedPresetId ? featuredAlbums.find((a) => a.score === selectedPresetId) : undefined;
+      ? chinese
+        ? zh(
+            `在 Opuslin 谱林免费查看并播放${editorArtist ? editorArtist + '的' : ''}《${editorTitle}》钢琴乐谱，支持实时跟谱、和声分析与变速移调。`,
+          )
+        : `Follow the interactive piano score and play ${editorTitle}${editorArtist ? ' by ' + editorArtist : ''} free in your browser on Opuslin.`
+      : chinese
+        ? zh(
+            '在浏览器免费阅读、编辑并播放 LilyPond、MusicXML 与 MIDI 钢琴乐谱，支持实时跟谱、和声分析与移调。',
+          )
+        : 'Read, play, transpose, and shape LilyPond, MusicXML, and MIDI piano scores directly in your browser on Opuslin.';
+    const featured = selectedPresetId
+      ? featuredAlbums.find((a) => a.score === selectedPresetId)
+      : undefined;
     return {
       locale,
       title,
@@ -308,7 +341,11 @@ export function buildBaseRouteSeo({
                 ...(editorArtist ? { composer: { name: editorArtist } } : {}),
                 description,
               }),
-              buildBreadcrumbLd([['Opuslin', '/'], [t('曲库'), '/browse'], [editorTitle, canonicalPath]]),
+              buildBreadcrumbLd([
+                ['Opuslin', '/'],
+                [t('曲库'), '/browse'],
+                [editorTitle, canonicalPath],
+              ]),
             ],
           }
         : undefined,
@@ -321,7 +358,9 @@ export function buildBaseRouteSeo({
       const gid = sub.slice(6);
       const label = GENRE_LABELS[gid];
       const name = label ? (chinese ? zh(label.zh) : label.en) : t('曲库');
-      const title = chinese ? zh(`${name} — 免费乐谱与完整演奏 | Opuslin`) : `${name} — Free Scores & Performances | Opuslin`;
+      const title = chinese
+        ? zh(`${name} — 免费乐谱与完整演奏 | Opuslin`)
+        : `${name} — Free Scores & Performances | Opuslin`;
       const description = chinese
         ? zh(`在 Opuslin 谱林浏览并免费聆听${name}，支持实时乐谱同步跟随与和声显示。`)
         : `Explore and listen to ${name.toLowerCase()} on Opuslin with synchronized sheet music and harmony.`;

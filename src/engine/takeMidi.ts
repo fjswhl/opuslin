@@ -31,7 +31,9 @@ export function scoreMidiBytes(midi: Midi) {
 
 /** Serialize SimpleNote[] back to a standard downloadable .mid Uint8Array */
 export function notesToMidiBytes(
-  notes: SimpleNote[], name = 'OpuslinRubato', pedals: import('./performance/types').Pedal[] = [],
+  notes: SimpleNote[],
+  name = 'OpuslinRubato',
+  pedals: import('./performance/types').Pedal[] = [],
   scoreHeader?: Midi['header'],
 ): Uint8Array {
   const midi = new Midi();
@@ -52,6 +54,6 @@ export function notesToMidiBytes(
       velocity: Math.max(0.01, Math.min(1.0, n.v / 127)),
     });
   }
-  for (const cc of pedals) tr.addCC({number:cc.number,time:cc.time,value:cc.value/127});
+  for (const cc of pedals) tr.addCC({ number: cc.number, time: cc.time, value: cc.value / 127 });
   return midi.toArray();
 }

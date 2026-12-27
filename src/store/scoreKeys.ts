@@ -9,12 +9,15 @@ export async function scoreIdentity(source: File, id?: string) {
   if (id) return 'catalog:' + id;
   if (!crypto.subtle) return '';
   const bytes = await crypto.subtle.digest('SHA-256', await source.arrayBuffer());
-  return 'file:' + Array.from(new Uint8Array(bytes), (b) => b.toString(16).padStart(2, '0')).join('');
+  return (
+    'file:' + Array.from(new Uint8Array(bytes), (b) => b.toString(16).padStart(2, '0')).join('')
+  );
 }
 
 function encode({ semitones, arrangement }: KeyChoice) {
   return (
-    String(semitones) + (arrangement ? '/' + arrangement.mode + '/' + (arrangement.smart ? 'smart' : 'standard') : '')
+    String(semitones) +
+    (arrangement ? '/' + arrangement.mode + '/' + (arrangement.smart ? 'smart' : 'standard') : '')
   );
 }
 function decode(value: string): KeyChoice | undefined {
@@ -37,7 +40,8 @@ export function rememberedShift(identity: string): KeyChoice {
 export function rememberShift(identity: string, choice?: KeyChoice) {
   if (!identity) return false;
   try {
-    if (choice && changedKey(choice)) localStorage.setItem('opuslin.key.' + identity, encode(choice));
+    if (choice && changedKey(choice))
+      localStorage.setItem('opuslin.key.' + identity, encode(choice));
     else localStorage.removeItem('opuslin.key.' + identity);
     return true;
   } catch {
@@ -65,7 +69,9 @@ export function versionLabel(v: KeyVersion) {
   return (v.arrangement ? 'key-v2|' : 'key-v1|') + encode(v) + '|' + v.identity + '|' + v.name;
 }
 export function keyVersion(label: string | null): KeyVersion | null {
-  const match = /^key-v([12])\|([^|]+)\|(catalog:[\w-]{1,128}|file:[a-f0-9]{64})\|(.{1,48})$/u.exec(label ?? '');
+  const match = /^key-v([12])\|([^|]+)\|(catalog:[\w-]{1,128}|file:[a-f0-9]{64})\|(.{1,48})$/u.exec(
+    label ?? '',
+  );
   if (!match) return null;
   const choice = decode(match[2]);
   if (!choice || !!choice.arrangement !== (match[1] === '2')) return null;

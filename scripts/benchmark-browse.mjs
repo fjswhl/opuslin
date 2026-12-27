@@ -46,11 +46,17 @@ const server = await createServer({
 });
 
 try {
-  const { indexAlbums, matchAlbums } = await server.ssrLoadModule('/src/components/repertoire/albumIndex.ts');
-  const { piecesFor, searchCatalogue, inCycleOrder, genres, eras } = await server.ssrLoadModule('/src/components/repertoire/browseIndex.ts');
+  const { indexAlbums, matchAlbums } = await server.ssrLoadModule(
+    '/src/components/repertoire/albumIndex.ts',
+  );
+  const { piecesFor, searchCatalogue, inCycleOrder, genres, eras } = await server.ssrLoadModule(
+    '/src/components/repertoire/browseIndex.ts',
+  );
   const { composerName } = await server.ssrLoadModule('/src/engine/presets.ts');
 
-  const rawAlbums = JSON.parse(readFileSync(join(process.cwd(), 'catalog/works/albums.json'), 'utf8'));
+  const rawAlbums = JSON.parse(
+    readFileSync(join(process.cwd(), 'catalog/works/albums.json'), 'utf8'),
+  );
   const tIndex0 = performance.now();
   const index = indexAlbums(structuredClone(rawAlbums), {});
   const tIndex1 = performance.now();
@@ -59,7 +65,7 @@ try {
 
   console.log(
     `Catalog: ${index.entries.length} albums, ${index.cycles.size} cycles, ${data.pieces.length} pieces ` +
-    `(indexAlbums=${(tIndex1 - tIndex0).toFixed(1)} ms, piecesFor=${(tPieces1 - tIndex1).toFixed(1)} ms)`,
+      `(indexAlbums=${(tIndex1 - tIndex0).toFixed(1)} ms, piecesFor=${(tPieces1 - tIndex1).toFixed(1)} ms)`,
   );
 
   for (const term of ['a', 'op', 'chopin nocturne']) {
@@ -94,8 +100,10 @@ try {
   // Also measure Genres + Eras counts (linear vs precomputed if available)
   measure('Genres+Eras multi-pass linear counts', () => {
     let total = 0;
-    for (const id of Object.keys(genres)) total += data.pieces.filter((p) => p.genres.includes(id)).length;
-    for (const id of Object.keys(eras)) total += data.pieces.filter((p) => p.periods.includes(id)).length;
+    for (const id of Object.keys(genres))
+      total += data.pieces.filter((p) => p.genres.includes(id)).length;
+    for (const id of Object.keys(eras))
+      total += data.pieces.filter((p) => p.periods.includes(id)).length;
     total += data.pieces.filter((p) => p.periods.includes('unknown')).length;
     return total;
   });
@@ -132,7 +140,12 @@ try {
         matchAlbums: matched,
         composers: cat.composers,
         series: cat.series.map((a) => a.id),
-        results: cat.results.map((p) => ({ id: p.id, name: p.name, subtitle: p.subtitle, position: p.position })),
+        results: cat.results.map((p) => ({
+          id: p.id,
+          name: p.name,
+          subtitle: p.subtitle,
+          position: p.position,
+        })),
       };
     }
     writeFileSync(dumpGoldenPath, JSON.stringify(snapshot, null, 2));

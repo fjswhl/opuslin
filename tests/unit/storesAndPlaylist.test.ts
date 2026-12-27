@@ -17,7 +17,15 @@ import {
   type PlaylistCandidate,
 } from '@/engine/playlist';
 import { albums } from '@/store/featured';
-import { isPlayer, publicRecord, readRecent, recordHref, recordRoute, saveRecent, seconds } from '@/store/listeningHistory';
+import {
+  isPlayer,
+  publicRecord,
+  readRecent,
+  recordHref,
+  recordRoute,
+  saveRecent,
+  seconds,
+} from '@/store/listeningHistory';
 import {
   keyVersion,
   rememberedShift,
@@ -102,8 +110,16 @@ describe('scoreKeys', () => {
         expect(url.searchParams.get('t')).toBe('42');
         expect(sharedKey(url.pathname)).toEqual({ id: 'chopin_op9_2', choice });
 
-        const label = versionLabel({ ...choice, identity: 'catalog:chopin_op9_2', name: 'D minor' });
-        expect(keyVersion(label)).toEqual({ ...choice, identity: 'catalog:chopin_op9_2', name: 'D minor' });
+        const label = versionLabel({
+          ...choice,
+          identity: 'catalog:chopin_op9_2',
+          name: 'D minor',
+        });
+        expect(keyVersion(label)).toEqual({
+          ...choice,
+          identity: 'catalog:chopin_op9_2',
+          name: 'D minor',
+        });
 
         rememberShift('catalog:chopin_op9_2', choice);
         expect(rememberedShift('catalog:chopin_op9_2')).toEqual(choice);
@@ -140,7 +156,10 @@ describe('listeningHistory', () => {
     // Timestamp >= track duration must be ignored
     expect(recordRoute(href, `?t=${Math.ceil(dur) + 10}`)).toEqual({ index: 0, time: undefined });
     // Unknown score
-    expect(recordRoute('/listen/nonexistent_score/v1/', '?t=5')).toEqual({ index: -1, time: undefined });
+    expect(recordRoute('/listen/nonexistent_score/v1/', '?t=5')).toEqual({
+      index: -1,
+      time: undefined,
+    });
   });
 
   it('persists valid bookmarks and filters out corrupted or out-of-bounds entries', () => {
@@ -246,7 +265,9 @@ describe('curated preset playlists integrity', () => {
   const seed = JSON.parse(readFileSync('catalog/seed/manifest.json', 'utf8')) as {
     scores: { id: string }[];
   };
-  const playlists = JSON.parse(readFileSync('catalog/works/playlists.json', 'utf8')) as CuratedPlaylist[];
+  const playlists = JSON.parse(
+    readFileSync('catalog/works/playlists.json', 'utf8'),
+  ) as CuratedPlaylist[];
   const showcase = JSON.parse(readFileSync('catalog/works/discover-showcase.json', 'utf8')) as {
     stats: { playlists: number };
     playlists: { id: string; trackCount: number; covers: unknown[] }[];

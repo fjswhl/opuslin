@@ -94,7 +94,10 @@ export function getLoadedOrnamentNetV5(): NeuralOrnamentEngineV5 | null {
 export function setOrnamentNetV5(engine: NeuralOrnamentEngineV5 | null): void {
   loadedEngine = engine;
   registerNeuralOrnamentRealizer(
-    engine ? (host, mark, prev, next, styleId, flourish) => realizeOrnamentNeuralV5(host, mark, prev, next, engine, styleId, flourish) : null,
+    engine
+      ? (host, mark, prev, next, styleId, flourish) =>
+          realizeOrnamentNeuralV5(host, mark, prev, next, engine, styleId, flourish)
+      : null,
   );
 }
 
@@ -106,7 +109,9 @@ export function ensureOrnamentNetV5(read = unpackAsset): Promise<NeuralOrnamentE
       const pack = (graphs as Record<string, (typeof graphs)['rubato_wg']>)[`rubato_ornaments`];
       if (!pack) return null;
       return read({ path: '/performance-packs/rubato_ornaments', pack }).then(async (bytes) => {
-        const json = JSON.parse(new TextDecoder().decode(bytes)) as OrnamentNetV5Json & { weights?: unknown };
+        const json = JSON.parse(new TextDecoder().decode(bytes)) as OrnamentNetV5Json & {
+          weights?: unknown;
+        };
         if ((json.version === 6 || json.version === 9) && json.weights) {
           const { NeuralOrnamentEngineV6, setOrnamentNetV6 } = await import('./ornamentNetV6');
           const v6 = new NeuralOrnamentEngineV6(json as unknown as OrnamentNetV6Json);
@@ -174,35 +179,42 @@ export function realizeOrnamentNeuralV5(
   if (mark.tailTurn) {
     const { offset, upper, lower } = mark.tailTurn;
     const split = span * offset;
-    const tail: SimpleNote = { ...host, s: host.s + split, d: span - split, scoreTime: host.scoreTime ?? host.s };
-    const headMark: ScoreOrnament = { ...mark, tailTurn: undefined, writtenDuration: mark.writtenDuration * offset };
-    const headNotes =
-      realizeOrnamentNeuralV5(
-        { ...host, d: split },
-        { ...headMark, writtenGap: headMark.writtenDuration },
-        prev,
-        tail,
-        engine,
-        styleId,
-        flourish,
-      ) ?? [{ ...host, d: split }];
-    const tailNotes =
-      realizeOrnamentNeuralV5(
-        tail,
-        {
-          ...headMark,
-          kind: 'turn',
-          upper,
-          lower,
-          writtenDuration: mark.writtenDuration * (1 - offset),
-          writtenGap: mark.writtenGap - headMark.writtenDuration,
-        },
-        host,
-        next,
-        engine,
-        styleId,
-        flourish,
-      ) ?? [tail];
+    const tail: SimpleNote = {
+      ...host,
+      s: host.s + split,
+      d: span - split,
+      scoreTime: host.scoreTime ?? host.s,
+    };
+    const headMark: ScoreOrnament = {
+      ...mark,
+      tailTurn: undefined,
+      writtenDuration: mark.writtenDuration * offset,
+    };
+    const headNotes = realizeOrnamentNeuralV5(
+      { ...host, d: split },
+      { ...headMark, writtenGap: headMark.writtenDuration },
+      prev,
+      tail,
+      engine,
+      styleId,
+      flourish,
+    ) ?? [{ ...host, d: split }];
+    const tailNotes = realizeOrnamentNeuralV5(
+      tail,
+      {
+        ...headMark,
+        kind: 'turn',
+        upper,
+        lower,
+        writtenDuration: mark.writtenDuration * (1 - offset),
+        writtenGap: mark.writtenGap - headMark.writtenDuration,
+      },
+      host,
+      next,
+      engine,
+      styleId,
+      flourish,
+    ) ?? [tail];
     return [...headNotes, ...tailNotes];
   }
 
@@ -215,7 +227,8 @@ export function realizeOrnamentNeuralV5(
   ctx[10] = clamp(Math.log2(span), -3.5, 2.5);
   ctx[11] = clamp(Math.log2(beatSec), -2.5, 1.5);
   ctx[12] = clamp(
-    Math.log2(Math.max(0.02, mark.writtenDuration / Math.max(0.1, mark.quarterSeconds)) + 0.05) / 2.5,
+    Math.log2(Math.max(0.02, mark.writtenDuration / Math.max(0.1, mark.quarterSeconds)) + 0.05) /
+      2.5,
     -1.5,
     2.0,
   );
@@ -244,7 +257,8 @@ export function realizeOrnamentNeuralV5(
     mark.baroque ||
     mark.period === 'baroque' ||
     (mark.period === 'classical' && mark.writtenDuration >= mark.quarterSeconds);
-  const start = mark.start ?? (kind === 'trill' && upperStart && prev?.p !== upper ? 'upper' : 'main');
+  const start =
+    mark.start ?? (kind === 'trill' && upperStart && prev?.p !== upper ? 'upper' : 'main');
   const first = start === 'upper' ? upper : start === 'below' ? lower : p;
 
   const isLongTrill = kind === 'trill' && span >= 0.55;
@@ -256,7 +270,9 @@ export function realizeOrnamentNeuralV5(
     const opening = kind === 'turn' ? upper : lower;
     const resolution = kind === 'turn' ? lower : upper;
     const count = clamp(Math.round(mark.beats ?? (mark.start === 'main' ? 5 : 4)), 3, 6);
-    pitches = Array.from({ length: count - 2 }, (_, i) => ((i % 2 === 0) === (mark.start !== 'main') ? opening : p));
+    pitches = Array.from({ length: count - 2 }, (_, i) =>
+      (i % 2 === 0) === (mark.start !== 'main') ? opening : p,
+    );
     pitches.push(resolution, p);
     if (mark.start) pitches[0] = first;
   } else if (kind === 'upprall' || kind === 'downprall') {
@@ -276,12 +292,20 @@ export function realizeOrnamentNeuralV5(
     const detailScale = 1 + clamp(flourish, -0.5, 0.8) * 0.22;
     const neuralRate = (pred.kPred / Math.max(0.18, Math.min(span, 0.72))) * detailScale;
     const musicalRate = isLongTrill
-      ? clamp(0.72 * regRate + 0.28 * clamp(neuralRate, 11.5, 16.6), p < 62 ? 11.2 : 13.5, p < 62 ? 13.4 : 16.6)
+      ? clamp(
+          0.72 * regRate + 0.28 * clamp(neuralRate, 11.5, 16.6),
+          p < 62 ? 11.2 : 13.5,
+          p < 62 ? 13.4 : 16.6,
+        )
       : clamp(neuralRate, 9.0, 16.6);
     const maxFeasible = Math.max(3, Math.floor(span / 0.046));
     let targetK = mark.beats
       ? Math.round(mark.beats)
-      : clamp(Math.round(isLongTrill ? span * musicalRate : pred.kPred * detailScale), 3, Math.min(64, maxFeasible));
+      : clamp(
+          Math.round(isLongTrill ? span * musicalRate : pred.kPred * detailScale),
+          3,
+          Math.min(64, maxFeasible),
+        );
     // Align final trill pitch cleanly into the resolution / following grace note.
     const wantEndMain = !(next && next.p === p);
     const startIsMain = first === p;
@@ -297,14 +321,20 @@ export function realizeOrnamentNeuralV5(
   if (mark.approach !== undefined && mark.approach !== pitches[0]) pitches.unshift(mark.approach);
   if (mark.departure !== undefined) pitches.push(mark.departure, p);
   else if (mark.ending) pitches.push(lower, p);
-  if (pitches.length < 2 || pitches.some((mp) => !Number.isInteger(mp) || mp < 21 || mp > 108)) return null;
+  if (pitches.length < 2 || pitches.some((mp) => !Number.isInteger(mp) || mp < 21 || mp > 108))
+    return null;
 
   const k = pitches.length;
   const isShortWave = kind === 'prall' || kind === 'mordent';
-  const isPrepared = kind === 'prallmordent' || kind === 'downprall' || kind === 'upprall' || pitches[0] === upper;
+  const isPrepared =
+    kind === 'prallmordent' || kind === 'downprall' || kind === 'upprall' || pitches[0] === upper;
   const defaultNeuralLanding =
     kind === 'trill'
-      ? clamp(Math.max(pred.landing, (k - 1) / (k + (isLongTrill ? 0.06 : 0.15))), 0.6, isLongTrill ? 0.978 : 0.965)
+      ? clamp(
+          Math.max(pred.landing, (k - 1) / (k + (isLongTrill ? 0.06 : 0.15))),
+          0.6,
+          isLongTrill ? 0.978 : 0.965,
+        )
       : isShortWave
         ? clamp(Math.min(pred.landing, ((k - 1) * 0.075) / Math.max(0.05, span)), 0.25, 0.68)
         : clamp(pred.landing, isPrepared ? 0.42 : 0.3, 0.88);
@@ -335,15 +365,26 @@ export function realizeOrnamentNeuralV5(
       const nHi = interp16(pred.timing16, (i + 1) / (k - 1));
       const neuralW = Math.max(0.35, (nHi - nLo) * (k - 1));
       const openBreath =
-        i === 0 ? (isRomantic ? 0.54 : 0.26)
-        : i === 1 ? (isRomantic ? 0.21 : 0.1)
-        : i === 2 ? (isRomantic ? 0.08 : 0.04)
-        : 0;
+        i === 0
+          ? isRomantic
+            ? 0.54
+            : 0.26
+          : i === 1
+            ? isRomantic
+              ? 0.21
+              : 0.1
+            : i === 2
+              ? isRomantic
+                ? 0.08
+                : 0.04
+              : 0;
       const midBloom = isVeryLongTrill
         ? -0.06 * Math.sin(Math.pow(clamp((u - 0.12) / 0.62, 0, 1), 0.9) * Math.PI)
         : 0;
-      const lingerScale = pred.turnLinger !== undefined ? 0.65 + 0.70 * clamp(pred.turnLinger, 0, 1) : 1.0;
-      const tailRit = isRomantic && u > 0.66 ? Math.pow((u - 0.66) / 0.34, 1.65) * 0.42 * lingerScale : 0;
+      const lingerScale =
+        pred.turnLinger !== undefined ? 0.65 + 0.7 * clamp(pred.turnLinger, 0, 1) : 1.0;
+      const tailRit =
+        isRomantic && u > 0.66 ? Math.pow((u - 0.66) / 0.34, 1.65) * 0.42 * lingerScale : 0;
       const organicWave = 0.026 * Math.sin(u * Math.PI * (isVeryLongTrill ? 4.2 : 2.8) + (p % 7));
       const breathW = 0.89 + openBreath + midBloom + tailRit + organicWave;
       const w = 0.84 * breathW + 0.16 * clamp(neuralW, 0.72, 1.35);
@@ -373,7 +414,11 @@ export function realizeOrnamentNeuralV5(
   const peakBoost = isVeryLongTrill ? 8.0 : 6.5;
   const maxBodyVel = host.v <= 90 ? 68 : clamp(Math.round(68 + (host.v - 90) * 1.1), 68, 84);
   const minBodyVel = host.v >= 82 ? 58 : host.v >= 72 ? 54 : 26;
-  const entryVel = clamp(Math.round(host.v * 0.88 - (p >= 92 ? 4 : 2)), 40, Math.min(86, maxBodyVel + 6));
+  const entryVel = clamp(
+    Math.round(host.v * 0.88 - (p >= 92 ? 4 : 2)),
+    40,
+    Math.min(86, maxBodyVel + 6),
+  );
   const nextVel = next ? clamp(next.v, 36, 94) : baseBodyVel + 4;
 
   const realized: SimpleNote[] = [];
@@ -408,13 +453,16 @@ export function realizeOrnamentNeuralV5(
         const startDip = i === 1 ? -3.0 : i === 2 ? -1.5 : 0;
         const tailTaper =
           u > 0.65
-            ? -Math.pow((u - 0.65) / 0.35, 1.4) * 4.5 + (nextVel - baseBodyVel) * 0.14 * ((u - 0.65) / 0.35)
+            ? -Math.pow((u - 0.65) / 0.35, 1.4) * 4.5 +
+              (nextVel - baseBodyVel) * 0.14 * ((u - 0.65) / 0.35)
             : 0;
         const neuralV = interp16(pred.vel16, u) * 18 * 0.12;
         const fingerAsym = pitches[i] === p ? 1.3 : -1.7;
         const microHuman = Math.sin(i * 1.618 + (p % 5)) * 1.1;
         vel = clamp(
-          Math.round(baseBodyVel + swell + startDip + tailTaper + neuralV + fingerAsym + microHuman),
+          Math.round(
+            baseBodyVel + swell + startDip + tailTaper + neuralV + fingerAsym + microHuman,
+          ),
           minBodyVel,
           maxBodyVel,
         );
@@ -423,7 +471,10 @@ export function realizeOrnamentNeuralV5(
     } else {
       dur =
         i === k - 1
-          ? Math.max(0.04, Math.min(gap - onsets[i], (span - onsets[i]) * clamp(pred.legato, 0.95, 1.08)))
+          ? Math.max(
+              0.04,
+              Math.min(gap - onsets[i], (span - onsets[i]) * clamp(pred.legato, 0.95, 1.08)),
+            )
           : Math.max(0.03, ioi * clamp(pred.legato, 0.88, 1.12));
       const vShift = interp16(pred.vel16, u) * 32 * 0.52;
       const trillBodyOffset = kind === 'trill' ? (i === 0 ? 0 : -5) : 0;

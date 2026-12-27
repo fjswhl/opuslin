@@ -58,13 +58,20 @@ export function catalogListening(prefix: string, original: SheetLoader, xml: boo
         return false;
       }
     },
-    loadPages: sheetLayouts(async compact => {
+    loadPages: sheetLayouts(async (compact) => {
       const kind = compact ? 'compact' : 'wide';
       const saved = await read<{ pages: string[]; layout?: FollowScore }>(kind);
-      if (Array.isArray(saved?.pages) && saved.pages.length &&
-          saved.pages.every(p => typeof p === 'string' && p.includes('</svg>'))) {
+      if (
+        Array.isArray(saved?.pages) &&
+        saved.pages.length &&
+        saved.pages.every((p) => typeof p === 'string' && p.includes('</svg>'))
+      ) {
         const { pages, layout } = saved;
-        if (layout?.pages?.length === pages.length && layout.rows?.length && layout.measures?.length) {
+        if (
+          layout?.pages?.length === pages.length &&
+          layout.rows?.length &&
+          layout.measures?.length
+        ) {
           registerFollowScore(pages, layout);
           return pages;
         }

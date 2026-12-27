@@ -20,7 +20,11 @@ const CHUNK_ERROR_PATTERNS = [
 
 export function isChunkLoadError(error: unknown): boolean {
   if (!error) return false;
-  if (typeof error === 'object' && 'name' in error && (error as { name?: unknown }).name === 'ChunkLoadError') {
+  if (
+    typeof error === 'object' &&
+    'name' in error &&
+    (error as { name?: unknown }).name === 'ChunkLoadError'
+  ) {
     return true;
   }
   const message =

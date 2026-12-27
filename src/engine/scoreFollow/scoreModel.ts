@@ -32,7 +32,7 @@ function classifyTrackHands(midi: Midi): Map<number, 'rh' | 'lh' | 'split'> {
 
   midi.tracks.forEach((track, idx) => {
     if (!track.notes.length || track.channel === 9) return;
-    const pitches = track.notes.map(n => n.midi).sort((a, b) => a - b);
+    const pitches = track.notes.map((n) => n.midi).sort((a, b) => a - b);
     const medianPitch = pitches[pitches.length >> 1];
     nonEmpty.push({ idx, name: (track.name || '').toLowerCase(), medianPitch });
   });
@@ -120,10 +120,7 @@ function findTimelineBar(timeline: ScoreTimeline, scoreTime: number): number {
   return lo;
 }
 
-function findNearestCue(
-  cues: ScoreTimeline[number]['cues'],
-  scoreTime: number,
-): number {
+function findNearestCue(cues: ScoreTimeline[number]['cues'], scoreTime: number): number {
   if (!cues.length) return -1;
   let bestIdx = 0;
   let bestDiff = Math.abs(cues[0].start - scoreTime);
@@ -144,10 +141,7 @@ function findNearestCue(
  * When `timeline` is omitted (e.g., offline MIDI-only benchmarks), synthetic bars
  * are synthesized from the MIDI time signature so the exact same code runs everywhere.
  */
-export function compileScoreForFollow(
-  midi: Midi,
-  timeline?: ScoreTimeline,
-): CompiledScore {
+export function compileScoreForFollow(midi: Midi, timeline?: ScoreTimeline): CompiledScore {
   const handMap = classifyTrackHands(midi);
   const rawNotes: RawNote[] = [];
 
@@ -196,7 +190,8 @@ export function compileScoreForFollow(
   for (let i = 0; i < clusters.length; i++) {
     const c = clusters[i];
     const scoreTime = c.start;
-    const nextTime = i + 1 < clusters.length ? clusters[i + 1].start : Math.max(scoreTime + 0.5, midi.duration);
+    const nextTime =
+      i + 1 < clusters.length ? clusters[i + 1].start : Math.max(scoreTime + 0.5, midi.duration);
     const duration = Math.max(0.03, nextTime - scoreTime);
 
     // Prune notes that finished before this event (leave tiny 25ms overlap margin)
@@ -296,7 +291,7 @@ export function compileScoreForFollow(
         rowIndex: ev.rowIndex,
         pass: ev.pass,
         scoreStart: tlEntry?.scoreStart ?? ev.scoreTime,
-        scoreEnd: tlEntry?.scoreEnd ?? (ev.scoreTime + ev.duration),
+        scoreEnd: tlEntry?.scoreEnd ?? ev.scoreTime + ev.duration,
         firstEventIndex: ev.index,
         lastEventIndex: ev.index,
         sectionStartBarIndex: 0,
@@ -316,7 +311,8 @@ export function compileScoreForFollow(
     // chord occupying the second half of the bar, or beating beat 3 would prematurely skip the bar!).
     const lastEv = events[fromBar.lastEventIndex];
     const barDur = Math.max(0.1, fromBar.scoreEnd - fromBar.scoreStart);
-    const shortTail = lastEv && lastEv.duration <= 0.45 && (lastEv.scoreTime - fromBar.scoreStart) >= barDur * 0.72;
+    const shortTail =
+      lastEv && lastEv.duration <= 0.45 && lastEv.scoreTime - fromBar.scoreStart >= barDur * 0.72;
     const startSrc = shortTail
       ? Math.max(fromBar.firstEventIndex, fromBar.lastEventIndex - 1)
       : fromBar.lastEventIndex;
@@ -350,14 +346,17 @@ export function compileScoreForFollow(
       const next = bars[i + 1];
 
       // Case 1: Written repeat-back jump (printed measure goes backward or stays on same measure, e.g. K.545 m28 -> m1)
-      if (next.measureNumber <= cur.measureNumber && !(next.measureNumber === cur.measureNumber && next.pass === cur.pass)) {
+      if (
+        next.measureNumber <= cur.measureNumber &&
+        !(next.measureNumber === cur.measureNumber && next.pass === cur.pass)
+      ) {
         cur.repeatBackToBarIndex = next.timelineIndex;
         repeatEndBarIdx.add(i);
         currentSectionStart = next.timelineIndex;
 
         // 1a. Allow skipping the repeat on pass 1: jump from `cur` to the continuation *after* the later pass of `cur`
         const curOccs = occsByMeasure.get(cur.measureNumber) ?? [];
-        const laterPos = curOccs.find(pos => pos > i);
+        const laterPos = curOccs.find((pos) => pos > i);
         if (laterPos !== undefined) {
           const afterLater = bars[laterPos + 1];
           if (afterLater) {
@@ -375,7 +374,7 @@ export function compileScoreForFollow(
 
         // 1c. Also link Volta-1 end (`cur`) to the next printed measure (`cur.measureNumber + 1`, Volta 2) if present later
         const nextPrintedOccs = occsByMeasure.get(cur.measureNumber + 1) ?? [];
-        const skipPos = nextPrintedOccs.find(pos => pos > i + 1);
+        const skipPos = nextPrintedOccs.find((pos) => pos > i + 1);
         if (skipPos !== undefined) {
           if (cur.repeatSkipToBarIndex === undefined) {
             cur.repeatSkipToBarIndex = bars[skipPos].timelineIndex;
@@ -409,7 +408,10 @@ export function compileScoreForFollow(
         } else if (
           prev.pass > 0 &&
           cur.pass === prev.pass &&
-          bars.some((b, idx) => repeatEndBarIdx.has(idx) && b.measureNumber === prev.measureNumber && idx < i - 1)
+          bars.some(
+            (b, idx) =>
+              repeatEndBarIdx.has(idx) && b.measureNumber === prev.measureNumber && idx < i - 1,
+          )
         ) {
           // Just exited a repeated section into new material (e.g., K.545 m28 p1 -> m29 p1)!
           secStart = cur.timelineIndex;
@@ -420,13 +422,20 @@ export function compileScoreForFollow(
   }
 
   // Compute median inter-onset interval for tempo priors
-  const iois = events.slice(0, -1).map(e => e.duration).filter(d => d >= 0.04 && d <= 4.0).sort((a, b) => a - b);
+  const iois = events
+    .slice(0, -1)
+    .map((e) => e.duration)
+    .filter((d) => d >= 0.04 && d <= 4.0)
+    .sort((a, b) => a - b);
   const medianIoi = iois.length ? iois[iois.length >> 1] : 0.25;
 
   return {
     events,
     bars,
-    totalScoreDuration: Math.max(midi.duration, events.at(-1) ? events.at(-1)!.scoreTime + events.at(-1)!.duration : 0),
+    totalScoreDuration: Math.max(
+      midi.duration,
+      events.at(-1) ? events.at(-1)!.scoreTime + events.at(-1)!.duration : 0,
+    ),
     hasTwoHands: rhTotal > 0 && lhTotal > 0,
     medianIoi,
   };

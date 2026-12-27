@@ -67,7 +67,7 @@ export function estimateTempoBpm(notes: TranscribedNote[]): number {
         if (bpm < minBpm || bpm > maxBpm) continue;
         const w = mult === 1 ? 1.0 : 0.45;
         // Prefer natural musical tempo center around ~95 BPM
-        const prior = Math.exp(-0.5 * ((Math.log2(bpm / 96)) / 0.55) ** 2);
+        const prior = Math.exp(-0.5 * (Math.log2(bpm / 96) / 0.55) ** 2);
         const center = bpm - minBpm;
         const lo = Math.max(0, Math.floor(center) - 2);
         const hi = Math.min(bins.length - 1, Math.ceil(center) + 2);
@@ -145,10 +145,7 @@ export function buildMidiBytes(
   rawNotes: TranscribedNote[],
   opts: MidiBuildOptions = {},
 ): { bytes: Uint8Array<ArrayBuffer>; bpm: number; noteCount: number } {
-  const bpm = Math.max(
-    30,
-    Math.min(300, Math.round(opts.bpm ?? estimateTempoBpm(rawNotes))),
-  );
+  const bpm = Math.max(30, Math.min(300, Math.round(opts.bpm ?? estimateTempoBpm(rawNotes))));
   const tsNum = opts.timeSigNum ?? 4;
   const tsDen = opts.timeSigDen ?? 4;
   const tsDenPow = tsDen === 8 ? 3 : tsDen === 2 ? 1 : 2;
@@ -161,7 +158,11 @@ export function buildMidiBytes(
     .map((n) => ({
       instrument: opts.pianoOnly ? 'acoustic_piano' : n.instrument,
       isDrum: !opts.pianoOnly && n.instrument === 'drums',
-      program: opts.pianoOnly ? 0 : n.instrument === 'drums' ? DRUM_PROGRAM : programForInstrument(n.instrument),
+      program: opts.pianoOnly
+        ? 0
+        : n.instrument === 'drums'
+          ? DRUM_PROGRAM
+          : programForInstrument(n.instrument),
       pitch: opts.pianoOnly ? foldToPianoRange(n.pitch) : Math.round(n.pitch),
       start: Math.max(0, n.start),
       end: Math.max(Math.max(0, n.start) + MINIMUM_NOTE_DURATION_SEC, n.end),
@@ -219,7 +220,7 @@ export function buildMidiBytes(
         const melody = cluster[cluster.length - 1];
         const middle = cluster
           .slice(1, -1)
-          .sort((a, b) => (b.end - b.start) - (a.end - a.start))
+          .sort((a, b) => b.end - b.start - (a.end - a.start))
           .slice(0, 8);
         capped.push(bass, ...middle, melody);
       }
@@ -234,7 +235,14 @@ export function buildMidiBytes(
   const metaEvents: Array<{ tick: number; bytes: number[] }> = [
     {
       tick: 0,
-      bytes: [0xff, 0x51, 0x03, (usPerBeat >> 16) & 0xff, (usPerBeat >> 8) & 0xff, usPerBeat & 0xff],
+      bytes: [
+        0xff,
+        0x51,
+        0x03,
+        (usPerBeat >> 16) & 0xff,
+        (usPerBeat >> 8) & 0xff,
+        usPerBeat & 0xff,
+      ],
     },
     {
       tick: 0,
@@ -282,7 +290,11 @@ export function buildMidiBytes(
       for (const cc of opts.controlChanges) {
         evs.push({
           tick: secToTick(Math.max(0, cc.time)),
-          bytes: [0xb0 | channel, cc.number & 0x7f, Math.max(0, Math.min(127, Math.round(cc.value))) & 0x7f],
+          bytes: [
+            0xb0 | channel,
+            cc.number & 0x7f,
+            Math.max(0, Math.min(127, Math.round(cc.value))) & 0x7f,
+          ],
         });
       }
     }

@@ -58,7 +58,7 @@ export class BrowserLilyPondEngine {
           onProgress: ({ loadedBytes, totalBytes }) => {
             if (totalBytes)
               this.progress?.(
-                message("加载 LilyPond：{0}%", Math.round((100 * loadedBytes) / totalBytes)),
+                message('加载 LilyPond：{0}%', Math.round((100 * loadedBytes) / totalBytes)),
                 5 + (15 * loadedBytes) / totalBytes,
               );
           },
@@ -88,14 +88,19 @@ export class BrowserLilyPondEngine {
       const { files } = await compiler.compile(injectSchemeHook(source), {
         format,
         includeSettings: settings,
-        files: { [settings]: new TextEncoder().encode(format === 'svg' ? lilyLayout(compact) : midiOnly) },
+        files: {
+          [settings]: new TextEncoder().encode(format === 'svg' ? lilyLayout(compact) : midiOnly),
+        },
       });
       performance.measure('pianora:lilypond-' + format, { start });
       return readScoreFiles(files);
     } catch (error) {
       if (this.ready === ready && /unreachable|RuntimeError|abort/i.test(String(error))) {
         this.ready = undefined;
-        void ready.then(compiler => compiler.dispose(), () => {});
+        void ready.then(
+          (compiler) => compiler.dispose(),
+          () => {},
+        );
       }
       throw error;
     } finally {
@@ -103,7 +108,10 @@ export class BrowserLilyPondEngine {
       // then release its WASM heap after 2 minutes idle. Never terminate a queued compilation.
       if (--this.jobs === 0 && this.ready && typeof window !== 'undefined') {
         this.idle = setTimeout(() => {
-          void this.ready?.then(compiler => compiler.dispose(), () => {});
+          void this.ready?.then(
+            (compiler) => compiler.dispose(),
+            () => {},
+          );
           this.ready = undefined;
         }, 120_000);
       }
@@ -112,7 +120,7 @@ export class BrowserLilyPondEngine {
 
   sheetLoader(source: string) {
     if (this.lastSheet?.source === source) return this.lastSheet.load;
-    const load = sheetLayouts(async compact => (await this.run(source, 'svg', compact)).svgPages);
+    const load = sheetLayouts(async (compact) => (await this.run(source, 'svg', compact)).svgPages);
     this.lastSheet = { source, load };
     return load;
   }
@@ -128,15 +136,17 @@ export class BrowserLilyPondEngine {
         method,
       };
     };
-    if (this.last?.source === source)
-      return result(this.last.data, message("复用上次结果"));
+    if (this.last?.source === source) return result(this.last.data, message('复用上次结果'));
 
-    onProgress?.(message("正在准备浏览器 LilyPond 编译器…"), 5);
+    onProgress?.(message('正在准备浏览器 LilyPond 编译器…'), 5);
     this.progress = onProgress;
     try {
       await this.prepare();
-      onProgress?.(message("正在提取演奏 MIDI 和琶音标记…"), 22);
-      const { midi, rawAnnotations, chordText, ornamentText, expressionText } = await this.run(source, 'midi');
+      onProgress?.(message('正在提取演奏 MIDI 和琶音标记…'), 22);
+      const { midi, rawAnnotations, chordText, ornamentText, expressionText } = await this.run(
+        source,
+        'midi',
+      );
       const scoreMidi = new Midi(midi);
       const composer = source.match(/\bcomposer\s*=\s*"([^"]+)"/)?.[1] ?? '';
       const ornaments = readLilyOrnaments(scoreMidi, ornamentText, composer);
@@ -157,17 +167,31 @@ export class BrowserLilyPondEngine {
             for (const mark of marks) {
               const stop = Math.min(mark.endTick ?? end, end);
               if (stop <= start || mark.tick >= end) continue;
-              writtenChords.push({ ...mark, tick: tick + Math.max(0, mark.tick-start), endTick: tick+stop-start });
+              writtenChords.push({
+                ...mark,
+                tick: tick + Math.max(0, mark.tick - start),
+                endTick: tick + stop - start,
+              });
             }
-            tick += end-start;
+            tick += end - start;
           }
         }
       }
       const ornamentEvents = ornamentText.trim().split('\n').filter(Boolean).length;
       const performanceMarks = lilyExpression(scoreMidi, source, expressionText);
-      const data = { scoreMidi, expressionText, performanceMarks, midiBytes: midi, ornaments, ornamentEvents, writtenChords, loadPages, rawAnnotations };
+      const data = {
+        scoreMidi,
+        expressionText,
+        performanceMarks,
+        midiBytes: midi,
+        ornaments,
+        ornamentEvents,
+        writtenChords,
+        loadPages,
+        rawAnnotations,
+      };
       this.last = { source, data };
-      return result(data, message("浏览器编译"));
+      return result(data, message('浏览器编译'));
     } finally {
       this.progress = undefined;
     }

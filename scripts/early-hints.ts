@@ -28,9 +28,7 @@ export function normalizeDnsPrefetchOrigin(rawOrigin?: string): string | null {
   }
 }
 
-export function extractEarlyHintLinks(
-  bundle: Record<string, EntryBundleItem>,
-): string[] {
+export function extractEarlyHintLinks(bundle: Record<string, EntryBundleItem>): string[] {
   const cssLinks: string[] = [];
   const jsLinks: string[] = [];
   const seen = new Set<string>();

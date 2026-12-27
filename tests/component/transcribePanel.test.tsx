@@ -63,25 +63,27 @@ vi.mock('@/engine/transcription/client', () => ({
   startLiveRecordingTranscription: vi.fn(),
   subscribeTranscriberStatus: vi.fn(() => () => {}),
   supportsSystemAudioCapture: vi.fn(() => false),
-  transcribeAudioFile: vi.fn(async (_file: File, opts?: { onProgress?: (done: number, total: number) => void }) => {
-    opts?.onProgress?.(1, 1);
-    const midi = new Midi();
-    const track = midi.addTrack();
-    track.addNote({ midi: 60, time: 0, duration: 2, velocity: 0.8 });
-    track.addNote({ midi: 64, time: 23, duration: 2, velocity: 0.8 });
-    const raw = midi.toArray();
-    const buf = new ArrayBuffer(raw.byteLength);
-    const midiBytes = new Uint8Array(buf);
-    midiBytes.set(raw);
-    return {
-      midiBytes,
-      midiFile: new File([midiBytes], 'sample.mid', { type: 'audio/midi' }),
-      noteCount: 2,
-      bpm: 120,
-      durationSec: 25,
-      variant: 'piano',
-    };
-  }),
+  transcribeAudioFile: vi.fn(
+    async (_file: File, opts?: { onProgress?: (done: number, total: number) => void }) => {
+      opts?.onProgress?.(1, 1);
+      const midi = new Midi();
+      const track = midi.addTrack();
+      track.addNote({ midi: 60, time: 0, duration: 2, velocity: 0.8 });
+      track.addNote({ midi: 64, time: 23, duration: 2, velocity: 0.8 });
+      const raw = midi.toArray();
+      const buf = new ArrayBuffer(raw.byteLength);
+      const midiBytes = new Uint8Array(buf);
+      midiBytes.set(raw);
+      return {
+        midiBytes,
+        midiFile: new File([midiBytes], 'sample.mid', { type: 'audio/midi' }),
+        noteCount: 2,
+        bpm: 120,
+        durationSec: 25,
+        variant: 'piano',
+      };
+    },
+  ),
 }));
 
 describe('TranscribePanel Radix Tabs & piano-roll keyboard slider seek', () => {
@@ -230,7 +232,9 @@ describe('TranscribePanel Radix Tabs & piano-roll keyboard slider seek', () => {
     );
 
     const fileInput = container.querySelector('input[type="file"]') as HTMLInputElement;
-    const audioFile = new File([new Uint8Array([1, 2, 3, 4])], 'nocturne.wav', { type: 'audio/wav' });
+    const audioFile = new File([new Uint8Array([1, 2, 3, 4])], 'nocturne.wav', {
+      type: 'audio/wav',
+    });
     await user.upload(fileInput, audioFile);
 
     await user.click(await screen.findByRole('button', { name: /开始扒谱/ }));
@@ -284,7 +288,10 @@ describe('TranscribePanel Radix Tabs & piano-roll keyboard slider seek', () => {
     expect(useTranscribeStore.getState().autoOpenStudio).toBe(true);
 
     const fileInput = rendered.container.querySelector('input[type="file"]') as HTMLInputElement;
-    await user.upload(fileInput, new File([new Uint8Array([9, 8, 7])], 'auto-studio.wav', { type: 'audio/wav' }));
+    await user.upload(
+      fileInput,
+      new File([new Uint8Array([9, 8, 7])], 'auto-studio.wav', { type: 'audio/wav' }),
+    );
     await user.click(await screen.findByRole('button', { name: /开始扒谱/ }));
 
     await waitFor(() => {
@@ -320,7 +327,10 @@ describe('TranscribePanel Radix Tabs & piano-roll keyboard slider seek', () => {
 
     // Complete take 1
     const fileInput = container.querySelector('input[type="file"]') as HTMLInputElement;
-    await user.upload(fileInput, new File([new Uint8Array([1, 2])], 'first.wav', { type: 'audio/wav' }));
+    await user.upload(
+      fileInput,
+      new File([new Uint8Array([1, 2])], 'first.wav', { type: 'audio/wav' }),
+    );
     await user.click(await screen.findByRole('button', { name: /开始扒谱/ }));
 
     await waitFor(() => {

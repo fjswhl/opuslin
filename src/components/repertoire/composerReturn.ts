@@ -19,8 +19,14 @@ interface AlbumOrigin {
 }
 
 function isPlainClick(event: MouseEvent<HTMLAnchorElement>) {
-  return !event.defaultPrevented && event.button === 0 &&
-    !event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey;
+  return (
+    !event.defaultPrevented &&
+    event.button === 0 &&
+    !event.metaKey &&
+    !event.ctrlKey &&
+    !event.shiftKey &&
+    !event.altKey
+  );
 }
 
 export function useComposerAlbums(id: string) {
@@ -47,7 +53,13 @@ export function useComposerAlbums(id: string) {
     const to = linkUrl(link);
     const from = currentUrl();
     const composerView: ComposerView = {
-      id, albumLimit, trackLimit, query, genre, x: shelf.current?.scrollLeft ?? 0, y: window.scrollY,
+      id,
+      albumLimit,
+      trackLimit,
+      query,
+      genre,
+      x: shelf.current?.scrollLeft ?? 0,
+      y: window.scrollY,
       focus: event.detail === 0 ? link.id : undefined,
     };
     const albumOrigin: AlbumOrigin = { album: link.pathname, composer: id, href: from };
@@ -57,7 +69,18 @@ export function useComposerAlbums(id: string) {
     navigate(to, { state: { albumOrigin } });
   }
 
-  return { albumLimit, expand, trackLimit, extend, query, search, genre, setGenre, shelf, openAlbum };
+  return {
+    albumLimit,
+    expand,
+    trackLimit,
+    extend,
+    query,
+    search,
+    genre,
+    setGenre,
+    shelf,
+    openAlbum,
+  };
 }
 
 export function albumOrigin(id: string) {

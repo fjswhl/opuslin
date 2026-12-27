@@ -8,7 +8,7 @@ function Staff() {
   return (
     <div className="footer-staff" aria-hidden="true">
       <svg viewBox="0 0 210 42" fill="none" aria-hidden="true">
-        {[0, 1, 2, 3, 4].map(i => (
+        {[0, 1, 2, 3, 4].map((i) => (
           <path key={i} d={`M0 24 C47 24 55 ${-14 + 7 * i} 105 ${19 + i * 3} S165 24 210 24`} />
         ))}
         <circle cx="114" cy="10" r="4.5" />
@@ -25,22 +25,41 @@ export function SiteFooter({ compact, about }: { compact: boolean; about: boolea
       {!compact && <Staff />}
       <div className="footer-body">
         <div className="footer-signature">
-          {!compact && <img src="/icons/opuslin-signature.svg" alt="Opuslin" width="146" height="35" />}
+          {!compact && (
+            <img src="/icons/opuslin-signature.svg" alt="Opuslin" width="146" height="35" />
+          )}
           <small>© {new Date().getFullYear()} Opuslin</small>
         </div>
         <nav aria-label={t('站点导航')}>
           <div>
-            <a href="/about" aria-current={about ? 'page' : undefined}
-              onClick={about ? () => {
-                window.scrollTo(0, 0);
-                document.getElementById('about-heading')?.focus({ preventScroll: true });
-              } : undefined}>{t(pageTitles.about)}</a>
-            <a href={help + '#contact'} target="_blank" rel="noreferrer">{t('帮助与反馈')}</a>
+            <a
+              href="/about"
+              aria-current={about ? 'page' : undefined}
+              onClick={
+                about
+                  ? () => {
+                      window.scrollTo(0, 0);
+                      document.getElementById('about-heading')?.focus({ preventScroll: true });
+                    }
+                  : undefined
+              }
+            >
+              {t(pageTitles.about)}
+            </a>
+            <a href={help + '#contact'} target="_blank" rel="noreferrer">
+              {t('帮助与反馈')}
+            </a>
           </div>
           <div>
-            <a href={help + '#privacy'} target="_blank" rel="noreferrer">{t('隐私政策')}</a>
-            <a href={help + '#terms'} target="_blank" rel="noreferrer">{t('使用条款')}</a>
-            <a href="/licenses/" target="_blank" rel="noreferrer">{t('开源许可')}</a>
+            <a href={help + '#privacy'} target="_blank" rel="noreferrer">
+              {t('隐私政策')}
+            </a>
+            <a href={help + '#terms'} target="_blank" rel="noreferrer">
+              {t('使用条款')}
+            </a>
+            <a href="/licenses/" target="_blank" rel="noreferrer">
+              {t('开源许可')}
+            </a>
           </div>
         </nav>
         <div className="footer-languages">

@@ -64,7 +64,8 @@ export class ScoreFollowSession {
       else if (msg.type === 'backend') this.opts.onBackendChange?.(msg.backend);
     };
     worker.onerror = (err) => {
-      if (!this.bridge.isDisposed) this.opts.onError?.(err.message || '听音跟谱引擎异常退出，请重试。');
+      if (!this.bridge.isDisposed)
+        this.opts.onError?.(err.message || '听音跟谱引擎异常退出，请重试。');
     };
     this.bridge.postMessage({
       type: 'init',
@@ -77,14 +78,27 @@ export class ScoreFollowSession {
     });
   }
 
-  async start(): Promise<void> { await this.bridge.start(); }
-  async resumeAudio(): Promise<boolean> { return this.bridge.resumeAudio(); }
-  updateLayout(layout: StandLayoutSnapshot): void { this.bridge.postMessage({ type: 'layout', layout }); }
+  async start(): Promise<void> {
+    await this.bridge.start();
+  }
+  async resumeAudio(): Promise<boolean> {
+    return this.bridge.resumeAudio();
+  }
+  updateLayout(layout: StandLayoutSnapshot): void {
+    this.bridge.postMessage({ type: 'layout', layout });
+  }
   updateConfig(cfg: { handMode?: HandPracticeMode; turnTiming?: TurnTimingMode }): void {
     this.bridge.postMessage({ type: 'config', ...cfg });
   }
   reanchor(measureNumber: number, opts?: { pass?: number; manual?: boolean }): void {
-    this.bridge.postMessage({ type: 'reanchor', measureNumber, pass: opts?.pass, manual: opts?.manual });
+    this.bridge.postMessage({
+      type: 'reanchor',
+      measureNumber,
+      pass: opts?.pass,
+      manual: opts?.manual,
+    });
   }
-  async stop(): Promise<void> { await this.bridge.stop(); }
+  async stop(): Promise<void> {
+    await this.bridge.stop();
+  }
 }
