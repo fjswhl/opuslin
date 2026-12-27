@@ -1684,5 +1684,15 @@
   "返回作品": "Revenir à l’œuvre",
   "关闭提示": "Fermer l’avis",
   "免费乐谱与完整演奏": "Partitions gratuites et interprétations",
-  "钢琴作品与免费乐谱": "Partitions et enregistrements pour piano"
+  "钢琴作品与免费乐谱": "Partitions et enregistrements pour piano",
+  "页面出现意外错误": "Une erreur est survenue",
+  "你可以重试当前页面，或返回发现页继续使用。": "Vous pouvez réessayer cette page ou revenir à Découvrir pour continuer.",
+  "应用遇到意外错误": "Opuslin a rencontré une erreur inattendue",
+  "请重新加载页面，或返回发现页继续使用。": "Rechargez la page ou revenez à Découvrir pour continuer.",
+  "谱架上还没有乐谱": "Aucune partition sur le pupitre",
+  "从下方挑一首作品开始看谱，或返回曲库浏览全部乐谱。": "Ouvrez une pièce ci-dessous pour commencer à lire, ou retournez à la bibliothèque.",
+  "推荐乐谱": "Pièces de piano suggérées",
+  "打开": "Ouvrir",
+  "筛选或搜索播放列表失败，当前显示上次加载的结果。": "Impossible de mettre à jour les playlists. Affichage des résultats précédents.",
+  "链接可能已失效，或网络连接暂时中断。": "Le lien a peut-être expiré ou votre connexion a été interrompue."
 }

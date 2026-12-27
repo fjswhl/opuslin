@@ -1,4 +1,4 @@
-import { createElement, lazy, useReducer, type ComponentType } from 'react';
+import { createElement, useReducer, type ComponentType } from 'react';
 import type { PianoRollCanvasProps } from './components/PianoRollCanvas';
 import type { GrandPianoStageProps } from './components/GrandPianoStage';
 import type { Page } from './navigation';
@@ -80,18 +80,8 @@ export function routePage<P extends object>(load: () => Promise<{ default: Compo
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 export function lazyWithRecovery<T extends ComponentType<any>>(
   load: () => Promise<{ default: T }>,
-) {
-  return lazy<T>(() =>
-    load().catch((error) => {
-      if (shouldRecover(error)) {
-        markReleaseStale();
-        if (recoverFromStaleRelease()) {
-          return new Promise<{ default: T }>(() => {});
-        }
-      }
-      return { default: (() => createElement(Unavailable)) as unknown as T };
-    }),
-  );
+): T {
+  return routePage(load as () => Promise<{ default: ComponentType<Record<string, unknown>> }>) as unknown as T;
 }
 
 export const Stand = routePage(() => import('./components/music/Stand'));

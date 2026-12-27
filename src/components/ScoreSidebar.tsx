@@ -60,7 +60,8 @@ import { LiveStatus } from './ui/live-status';
 import { Progress } from './ui/progress';
 import { Select, SelectOption } from './ui/select';
 
-const RubatoStylePicker = lazy(() =>
+import { lazyWithRecovery } from '../routes';
+const RubatoStylePicker = lazyWithRecovery(() =>
   import('./RubatoStylePicker').then((m) => ({ default: m.RubatoStylePicker })),
 );
 
