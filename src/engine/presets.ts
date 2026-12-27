@@ -1,6 +1,7 @@
 import { editionCredit } from '../../catalog/composers';
 import { displayComposerName, localizeCatalogText } from '../../catalog/composerLocales';
-import { localizeScore, scoreTitleRevision } from '../../catalog/search';
+import { scoreTitleRevision } from '../../catalog/scoreTitleRevision';
+import { ensureScoreTitles, localizeScore } from '../../catalog/search';
 import type { Selections } from '../../catalog/discovery';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { getLocale, isChineseLocale, t } from '../i18n';
@@ -83,7 +84,11 @@ export async function getPreset(id: string, signal?: AbortSignal): Promise<Score
       void fetch(path, { priority: 'low' }).catch(() => {});
     return cached.score;
   }
-  return remember(await read<ScorePreset>(path, signal));
+  const [score] = await Promise.all([
+    read<ScorePreset>(path, signal),
+    ensureScoreTitles().catch(() => undefined),
+  ]);
+  return remember(score);
 }
 
 interface Page<T> {
@@ -116,7 +121,10 @@ function usePages<T>(path: string | null, mapItem?: (item: T) => T, allPages = f
         do {
           const append = next !== null;
           if (next !== null) url.searchParams.set('after', String(next));
-          const result = await read<Page<T>>(url.toString(), controller.signal);
+          const [result] = await Promise.all([
+            read<Page<T>>(url.toString(), controller.signal),
+            mapItem ? ensureScoreTitles().catch(() => undefined) : Promise.resolve(),
+          ]);
           if (controller.signal.aborted) return;
           if (mapItem) result.items = result.items.map(mapItem);
           setPage(old => ({

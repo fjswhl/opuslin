@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react';
-import { ListMusic, LoaderCircle, Pause, Play, Repeat, Repeat1, Shuffle, SkipBack, SkipForward } from 'lucide-react';
+import { AlertCircle, ListMusic, LoaderCircle, Pause, Play, Repeat, Repeat1, Shuffle, SkipBack, SkipForward } from 'lucide-react';
 import { t } from '../../i18n';
 import { linkUrl, standRoute } from '../../navigation';
 import { finishStart } from '../../store/playbackMetrics';
@@ -11,6 +11,7 @@ import {
   albumInfo, albums, applySeek, clock, currentTime, mediaControls, mountAudio, playbackFailed,
   recordAudio, savePosition, seconds, toggleRecord, useRecords,
 } from '../../store/recordPlayer';
+import { Alert, AlertActions, AlertDescription } from '../ui/alert';
 import { Button } from '../ui/button';
 import { Slider } from '../ui/slider';
 import { Jacket } from './Artwork';
@@ -251,10 +252,13 @@ export function RecordBar({ expanded, returnHref }: { expanded: boolean; returnH
       aria-label={t('唱片播放器')}
     >
       {failed && (
-        <p className="sample-error" role="alert">
-          {t('播放中断，请检查网络。频繁切歌后可等一分钟重试。')}
-          <Button variant="outline" onClick={() => useRecords.getState().play()}>{t('重试')}</Button>
-        </p>
+        <Alert variant="destructive" className="sample-error">
+          <AlertCircle aria-hidden />
+          <AlertDescription>{t('播放中断，请检查网络。频繁切歌后可等一分钟重试。')}</AlertDescription>
+          <AlertActions>
+            <Button variant="outline" size="sm" onClick={() => useRecords.getState().play()}>{t('重试')}</Button>
+          </AlertActions>
+        </Alert>
       )}
       <div className="sample-title">
         <a href={link} onClick={expanded ? returnToResults : undefined}>

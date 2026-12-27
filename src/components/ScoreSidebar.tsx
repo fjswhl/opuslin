@@ -34,7 +34,7 @@ import {
   type Performance,
 } from '../engine/performance/types';
 import { suggestPopRubatoStyle, type RubatoStyleId } from '../engine/performance/rubatoStyles';
-import { Alert, AlertDescription } from './ui/alert';
+import { Alert, AlertActions, AlertDescription } from './ui/alert';
 import { Button } from './ui/button';
 import { FileUploadButton } from './ui/file-upload-button';
 import { LiveStatus } from './ui/live-status';
@@ -171,6 +171,7 @@ export function ScoreSidebar({
   ) : composer;
   const pianoReady = useStudioStore(s => s.pianoReady);
   const pianoLoading = useStudioStore(s => s.pianoLoading);
+  const pianoStatus = useStudioStore(s => s.pianoStatus);
   useEffect(() => {
     if (useScoreStore.getState().playOnReady && (failure || error || (ready && !pianoLoading && !pianoReady))) {
       finishStart('score', 'error');
@@ -582,19 +583,14 @@ export function ScoreSidebar({
     }
     useScoreStore.setState({ startAtPlaybackTime: undefined });
   }, [ready, startAtPlaybackTime]);
+  const mayUseRubato =
+    !error &&
+    defaultModel === 'rubato' &&
+    (importedScore ? isKeyboardScore(importedScore.midi) : loading || Boolean(lyCode.trim()) || Boolean(selectedPresetId));
   useEffect(() => {
-    if (!ready || !listeningTake?.scoreBytes || listeningTake.model !== 'rubato') return;
-    let idle = 0;
-    const timer = window.setTimeout(() => {
-      const prewarm = () => void import('../engine/performance/client').then((m) => m.prewarmRubatoWorker());
-      if ('requestIdleCallback' in window) idle = window.requestIdleCallback(prewarm);
-      else prewarm();
-    }, 900);
-    return () => {
-      clearTimeout(timer);
-      if (idle) window.cancelIdleCallback(idle);
-    };
-  }, [ready, listeningTake?.id]);
+    if (!mayUseRubato) return;
+    void import('../engine/performance/client').then((m) => m.prewarmRubatoWorker());
+  }, [mayUseRubato, selectedPresetId, importedScore, attempt]);
 
   const nextTrackId = tracks?.nextTrackId;
   // Once the current track has finished streaming and settled into playback,
@@ -667,6 +663,16 @@ export function ScoreSidebar({
   const scoreArtwork = useScoreArtwork(selectedPresetId);
   const canSave = !busy && !loading && !error && (Boolean(importedScore) || Boolean(lyCode.trim()));
 
+  const audioError = !pianoReady && !pianoLoading;
+  const audioLoading = !pianoReady && pianoLoading;
+  const editorNotices: string[] = [];
+  if (audioError) editorNotices.push(display(pianoStatus));
+  if (keyError) editorNotices.push(t('无法应用这次移调，已打开原谱。'));
+  if (fallback) editorNotices.push(t('{0} 暂不可用，已切换到原谱。', modelNames[defaultModel]));
+  if (audioLoading) editorNotices.push(display(pianoStatus));
+  const hasBlockingNotice = audioError || keyError;
+  const noticeVariant = hasBlockingNotice ? 'destructive' : fallback ? 'warning' : 'info';
+
   return (
     <div
       className={dragging ? 'piece-page dragging' : 'piece-page'}
@@ -679,14 +685,54 @@ export function ScoreSidebar({
     >
       {ready ? (
         <TooltipProvider>
-          {keyError && <p role="alert">{t('无法应用这次移调，已打开原谱。')}</p>}
-          {fallback && <div className="listening-fallback" role="status">
-            {t('{0} 暂不可用，已切换到原谱。', modelNames[defaultModel])}
-            <Button variant="ghost" size="sm" onClick={() => {
-              useScoreStore.setState({ transposition: undefined, requestedShift: { semitones: session.state.semitones, arrangement: session.state.arrangement } });
-              retry(n => n + 1);
-            }}>{t('重试')}</Button>
-          </div>}
+          {editorNotices.length > 0 && (
+            <Alert
+              variant={noticeVariant}
+              role={hasBlockingNotice ? 'alert' : 'status'}
+              className="editor-notice-strip"
+            >
+              <AlertCircle aria-hidden />
+              <AlertDescription>
+                <div className="editor-notice-copy">
+                  <span className={editorNotices.length > 1 ? 'font-medium' : undefined}>{editorNotices[0]}</span>
+                  {editorNotices.slice(1).map((msg, i) => (
+                    <span key={i} className="editor-notice-secondary">{msg}</span>
+                  ))}
+                </div>
+                {(audioError || fallback) && (
+                  <AlertActions>
+                    {audioError && (
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        onClick={() => {
+                          const st = useStudioStore.getState();
+                          void st.switchTimbre(st.activeTimbreId);
+                        }}
+                      >
+                        {t('重试音色')}
+                      </Button>
+                    )}
+                    {fallback && (
+                      <Button
+                        size="sm"
+                        variant={audioError ? 'ghost' : 'outline'}
+                        onClick={() => {
+                          useScoreStore.setState({
+                            transposition: undefined,
+                            requestedShift: { semitones: session.state.semitones, arrangement: session.state.arrangement },
+                          });
+                          retry((n) => n + 1);
+                        }}
+                      >
+                        {t('重试 Rubato')}
+                      </Button>
+                    )}
+                  </AlertActions>
+                )}
+              </AlertDescription>
+            </Alert>
+          )}
           <MusicDesk
             key={selectedPresetId}
             transpose={isKeyboardScore(session.state.original.piece.scoreMidi) ? { ...session, score, publishableKey } : undefined}

@@ -692,4 +692,46 @@ test.describe('Design system controls, localization & WCAG 2.2 accessibility', (
     });
     expect(preventedOnIdentifyWhenOff).toBe(false);
   });
+
+  test('Preserves accessible names on album, work, and studio controls across mobile and desktop viewports', async ({
+    page,
+    pageErrors,
+  }) => {
+    void pageErrors;
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+
+    // 1. Album page: verify .set-play buttons have accessible names and zero axe button-name/link-name violations
+    await page.goto('/albums/chopin-nocturnes');
+    await expect(page.locator('main')).toBeVisible();
+    const albumPlayButtons = page.locator('.set-play');
+    await expect(albumPlayButtons.first()).toBeVisible();
+    const albumPlayCount = await albumPlayButtons.count();
+    expect(albumPlayCount).toBeGreaterThan(0);
+    for (let i = 0; i < Math.min(albumPlayCount, 5); i++) {
+      await expect(albumPlayButtons.nth(i)).toHaveAttribute('aria-label', /.+/);
+    }
+    const albumAudit = await new AxeBuilder({ page })
+      .withRules(['button-name', 'link-name'])
+      .analyze();
+    expect(albumAudit.violations).toEqual([]);
+
+    // 2. Work page: verify .work-actions .work-play buttons have accessible names and zero axe button-name/link-name violations
+    await page.goto('/works/533917');
+    await expect(page.locator('main')).toBeVisible();
+    const workPlayButtons = page.locator('.work-actions .work-play');
+    await expect(workPlayButtons.first()).toBeVisible();
+    await expect(workPlayButtons.first()).toHaveAttribute('aria-label', /.+/);
+    const workAudit = await new AxeBuilder({ page })
+      .withRules(['button-name', 'link-name'])
+      .analyze();
+    expect(workAudit.violations).toEqual([]);
+
+    // 3. Studio page: verify zero axe button-name/link-name violations
+    await page.goto('/studio');
+    await expect(page.locator('main')).toBeVisible();
+    const studioAudit = await new AxeBuilder({ page })
+      .withRules(['button-name', 'link-name'])
+      .analyze();
+    expect(studioAudit.violations).toEqual([]);
+  });
 });

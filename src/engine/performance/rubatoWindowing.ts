@@ -15,39 +15,8 @@ import {
 } from './rubatoScoreFeatures';
 import type { ModelScore, Pedal, Performance } from './types';
 
-const TEACHER_STEPS = 8;
-const STEP_FACTOR = 1.6;
-
 function clamp(v: number, lo: number, hi: number): number {
   return v < lo ? lo : v > hi ? hi : v;
-}
-
-export function buildV4TimeGrid(steps: number, factor = STEP_FACTOR): number[] {
-  if (steps <= 1) return [0, 1];
-  if (Math.abs(factor - 1) < 1e-4) return Array.from({ length: steps + 1 }, (_, i) => i / steps);
-  const raw = Array.from({ length: steps + 1 }, (_, i) => Math.pow(factor, i));
-  const diffs: number[] = [];
-  let sum = 0;
-  for (let i = 0; i < steps; i++) {
-    const d = Math.abs(raw[i + 1] - raw[i]);
-    diffs.push(d);
-    sum += d;
-  }
-  const ts = [0];
-  let acc = 0;
-  for (let i = 0; i < steps; i++) {
-    acc += diffs[i] / sum;
-    ts.push(Math.min(1, acc));
-  }
-  ts[steps] = 1;
-  return ts;
-}
-
-export function getV4DistillGrid(steps: 2 | 4): number[] {
-  const ts8 = buildV4TimeGrid(TEACHER_STEPS, STEP_FACTOR);
-  return steps === 4
-    ? [ts8[0], ts8[2], ts8[4], ts8[6], ts8[8]]
-    : [ts8[0], ts8[4], ts8[8]];
 }
 
 /**

@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import source from '../../../catalog/works/albums.json?url&no-inline';
 import { allComposerSearchAliases } from '../../../catalog/composerLocales';
-import { editionSearchNames, matchSong } from '../../../catalog/search';
+import { editionSearchNames, ensureScoreTitles, matchSong } from '../../../catalog/search';
 import type { EditionArt } from '../records/coverDesign';
 import {
   setLoadedAlbumMaps,
@@ -250,6 +250,7 @@ export function loadAlbumIndex() {
     import('../../../catalog/works/openings.json')
       .then(data => data.default as Record<string, EditionArt>)
       .catch(() => ({})),
+    ensureScoreTitles().catch(() => undefined),
   ]).then(([albums, covers]) => {
     ready = indexAlbums(albums, covers);
     setLoadedAlbumMaps(ready);

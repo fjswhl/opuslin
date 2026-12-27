@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
-import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
+import { Alert, AlertActions, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -403,6 +403,45 @@ describe('Pianora design system components & WCAG 2.2 accessibility', () => {
     await user.keyboard('{ArrowLeft}');
     expect(sheetTab).toHaveAttribute('aria-selected', 'true');
     expect(sheetTab).toHaveFocus();
+
+    await expectNoA11yViolations(container);
+  });
+
+  it('supports warning and info Alert variants, optional status role, and AlertActions flex-gap slot', async () => {
+    const user = userEvent.setup();
+    const onRetry = vi.fn();
+
+    const { container } = render(
+      <div>
+        <Alert variant="warning" role="status">
+          <AlertDescription>OpuslinRubato fallback active.</AlertDescription>
+          <AlertActions>
+            <Button variant="outline" size="sm" onClick={onRetry}>
+              Retry Rubato
+            </Button>
+          </AlertActions>
+        </Alert>
+        <Alert variant="info" role="status">
+          <AlertDescription>Loading piano sound…</AlertDescription>
+        </Alert>
+      </div>,
+    );
+
+    const statuses = screen.getAllByRole('status');
+    expect(statuses).toHaveLength(2);
+    expect(statuses[0]).toHaveAttribute('data-slot', 'alert');
+    expect(statuses[0].className).toContain('bg-warning');
+    expect(statuses[0].className).toContain('text-warning-foreground');
+    expect(statuses[1].className).toContain('bg-secondary');
+    expect(statuses[1].className).toContain('text-ink-2');
+
+    const actions = container.querySelector('[data-slot="alert-actions"]');
+    expect(actions).not.toBeNull();
+    expect(actions?.className).toContain('flex');
+    expect(actions?.className).toContain('gap-2');
+
+    await user.click(screen.getByRole('button', { name: 'Retry Rubato' }));
+    expect(onRetry).toHaveBeenCalledTimes(1);
 
     await expectNoA11yViolations(container);
   });

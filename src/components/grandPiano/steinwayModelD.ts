@@ -13,9 +13,21 @@ import {
   createSteinwayCrestTexture,
 } from './textures';
 import {
-  createStringCoreMaterial,
-  createStringHaloMaterial,
-} from './stringShaders';
+  addFloorShadows,
+  createDisposableTracker,
+  createStringRig,
+  updateKeysAndPedals,
+  type KeyGlowConfig,
+} from './steinwayStageRuntime';
+
+const MODEL_D_KEY_GLOW_CONFIG: KeyGlowConfig = {
+  strikeThreshold: 0.58,
+  blackLerp: 0.88,
+  whiteLerp: 0.92,
+  maxEmissive: 1.25,
+  blackEmissiveScale: 1.05,
+  whiteEmissiveScale: 0.72,
+};
 
 export interface NoteStringGeometry {
   midi: number;
@@ -925,11 +937,7 @@ function buildBridgeMesh(
  */
 export function createSteinwayModelD(): SteinwayModelController {
   const root = new THREE.Group();
-  const disposables: Array<{ dispose: () => void }> = [];
-  const track = <T extends { dispose: () => void }>(item: T): T => {
-    disposables.push(item);
-    return item;
-  };
+  const { disposables, track, disposeAll } = createDisposableTracker();
 
   // --- Procedural Luthiery PBR Maps ---
   const spruceTex = track(createSpruceTexture());
@@ -1636,44 +1644,12 @@ export function createSteinwayModelD(): SteinwayModelController {
   bridgePins.instanceMatrix.needsUpdate = true;
   root.add(tuningPins, wireCoils, agraffes, hitchPins, bridgePins);
 
-  const stateData = new Uint8Array(NOTE_COUNT * 4);
-  const stateTex = track(new THREE.DataTexture(stateData, NOTE_COUNT, 1, THREE.RGBAFormat, THREE.UnsignedByteType));
-  stateTex.minFilter = THREE.NearestFilter;
-  stateTex.magFilter = THREE.NearestFilter;
-  stateTex.generateMipmaps = false;
-  stateTex.needsUpdate = true;
-
-  const { coreGeo, haloGeo } = buildStringGeometries(noteSpecs);
-  track(coreGeo);
-  track(haloGeo);
-  const stringCoreMat = track(createStringCoreMaterial(stateTex));
-  const stringHaloMat = track(createStringHaloMaterial(stateTex));
-  const stringCoreMesh = new THREE.Mesh(coreGeo, stringCoreMat);
-  const stringHaloMesh = new THREE.Mesh(haloGeo, stringHaloMat);
-  stringCoreMesh.frustumCulled = false;
-  stringHaloMesh.frustumCulled = false;
-  root.add(stringCoreMesh, stringHaloMesh);
-
-  const stringHitTargets: THREE.Object3D[] = [];
-  const hitPlaneGeo = track(new THREE.PlaneGeometry(1, 1));
-  const hitMat = track(new THREE.MeshBasicMaterial({ visible: false, side: THREE.DoubleSide }));
-  const stringHitGroup = new THREE.Group();
-  for (const s of noteSpecs) {
-    const mid = s.front.clone().lerp(s.bridge, 0.5);
-    const span = s.front.distanceTo(s.bridge);
-    const angle = Math.atan2(s.bridge.x - s.front.x, s.bridge.z - s.front.z);
-    const width = s.isBass ? 0.0155 : 0.0135;
-    const strip = new THREE.Mesh(hitPlaneGeo, hitMat);
-    strip.position.set(mid.x, mid.y + 0.004, mid.z);
-    strip.rotation.order = 'YXZ';
-    strip.rotation.y = angle;
-    strip.rotation.x = -Math.PI / 2;
-    strip.scale.set(width, span, 1);
-    strip.userData = { pitch: s.midi, kind: 'string' };
-    stringHitGroup.add(strip);
-    stringHitTargets.push(strip);
-  }
-  root.add(stringHitGroup);
+  const { stringHitTargets, updateStrings } = createStringRig({
+    root,
+    noteSpecs,
+    buildGeometries: buildStringGeometries,
+    track,
+  });
 
   // =========================================================================
   // 7. REGISTER-GRADUATED 68 STEINWAY DAMPERS + GREEN GUIDE RAIL + 88 HAMMERS
@@ -1804,22 +1780,6 @@ export function createSteinwayModelD(): SteinwayModelController {
   // =========================================================================
   // 9. STEINWAY SPADE LEGS, CONCERT LYRE, 3 PEDALS & GROUNDED FLOOR CONTACT AO
   // =========================================================================
-  const contactShadowGeo = track(new THREE.PlaneGeometry(1, 1));
-  const contactShadowMat = track(
-    new THREE.MeshBasicMaterial({
-      map: contactShadowTex,
-      transparent: true,
-      depthWrite: false,
-    }),
-  );
-  const addContactShadow = (x: number, z: number, sx: number, sz: number) => {
-    const disc = new THREE.Mesh(contactShadowGeo, contactShadowMat);
-    disc.rotation.x = -Math.PI / 2;
-    disc.position.set(x, 0.002, z);
-    disc.scale.set(sx, sz, 1);
-    root.add(disc);
-  };
-
   const legCoords: Array<[number, number]> = [
     [-0.64, 0.86],
     [0.64, 0.86],
@@ -1829,7 +1789,6 @@ export function createSteinwayModelD(): SteinwayModelController {
     const leg = buildSteinwaySpadeLeg(rimMat, brassMat, disposables);
     leg.position.set(lx, 0, lz);
     root.add(leg);
-    addContactShadow(lx, lz + 0.01, 0.24, 0.24);
   }
 
   const lyreGroup = new THREE.Group();
@@ -1878,78 +1837,38 @@ export function createSteinwayModelD(): SteinwayModelController {
   sustainPedal.castShadow = true;
   lyreGroup.add(unaCordaPedal, sostenutoPedal, sustainPedal);
   root.add(lyreGroup);
-  addContactShadow(0, 0.89, 0.44, 0.30);
-
-  // Soft directional floor shadow receiver
-  const floorShadow = new THREE.Mesh(
-    track(new THREE.PlaneGeometry(7.0, 7.0)),
-    track(new THREE.ShadowMaterial({ color: '#281c10', opacity: 0.22 })),
-  );
-  floorShadow.rotation.x = -Math.PI / 2;
-  floorShadow.position.set(0, 0.001, -0.20);
-  floorShadow.receiveShadow = true;
-  root.add(floorShadow);
+  addFloorShadows({
+    root,
+    track,
+    contactOpacity: 1.0,
+    legDiscScale: 0.24,
+    planeSize: 7.0,
+    shadowColor: '#281c10',
+    shadowOpacity: 0.22,
+    contactShadowTex,
+  });
 
   // =========================================================================
   // PER-FRAME PHYSICAL ANIMATION
   // =========================================================================
-  const strikeRHCol = new THREE.Color('#ff5e18');
-  const strikeLHCol = new THREE.Color('#e88a18');
-  const strikeManualCol = new THREE.Color('#ff6e20');
-  const keyGlowWhiteRH = new THREE.Color('#ff7b2e');
-  const keyGlowWhiteLH = new THREE.Color('#f5a638');
-  const keyGlowWhiteManual = new THREE.Color('#ff8434');
-  const keyGlowBlackRH = new THREE.Color('#ff9d48');
-  const keyGlowBlackLH = new THREE.Color('#ffc458');
-  const keyGlowBlackManual = new THREE.Color('#ffad52');
+  const keysAndPedalsRig = {
+    keyObjects: keyPivots,
+    keyMaterials: keyBaseMats,
+    keyBaseColors,
+    keyIsBlack,
+    pedalObjects: [unaCordaPedal, sostenutoPedal, sustainPedal] as const,
+  };
 
   function update(
     physics: GrandPianoPhysics,
     elapsedSec: number,
     options: { reducedMotion: boolean },
   ) {
-    for (let i = 0; i < NOTE_COUNT; i++) {
-      const o = i * 4;
-      stateData[o] = Math.min(255, Math.round(physics.strikeEnergy[i] * 255));
-      stateData[o + 1] = Math.min(255, Math.round(physics.sympEnergy[i] * 255));
-      const modeBits = Math.max(1, Math.min(15, Math.round(physics.harmonicMode[i])));
-      const handBits = Math.min(3, physics.handTag[i]);
-      stateData[o + 2] = (handBits << 4) | modeBits;
-      stateData[o + 3] = Math.min(255, Math.round(physics.damperLift[i] * 255));
-    }
-    stateTex.needsUpdate = true;
-
-    stringCoreMat.uniforms.uTime.value = elapsedSec;
-    stringCoreMat.uniforms.uResonanceVis.value = 1;
-    stringCoreMat.uniforms.uReducedMotion.value = options.reducedMotion ? 1 : 0;
-
-    stringHaloMat.uniforms.uTime.value = elapsedSec;
-    stringHaloMat.uniforms.uResonanceVis.value = 1;
-    stringHaloMat.uniforms.uReducedMotion.value = options.reducedMotion ? 1 : 0;
+    updateStrings(physics, elapsedSec, options);
+    updateKeysAndPedals(physics, keysAndPedalsRig, MODEL_D_KEY_GLOW_CONFIG);
 
     const ucShiftX = physics.unaCordaDepth * 0.003;
     for (let i = 0; i < NOTE_COUNT; i++) {
-      const dep = physics.keyDepress[i];
-      const isBlack = keyIsBlack[i];
-      keyPivots[i].rotation.x = dep * (isBlack ? 0.105 : 0.092);
-
-      const mat = keyBaseMats[i];
-      const strike = physics.strikeEnergy[i];
-      const keyLit = Math.max(dep, strike > 0.58 ? (strike - 0.58) * 2.2 : 0);
-      if (keyLit > 0.02) {
-        const h = physics.handTag[i];
-        const emCol = h === 3 ? strikeManualCol : h === 2 ? strikeLHCol : strikeRHCol;
-        const surfCol = isBlack
-          ? (h === 3 ? keyGlowBlackManual : h === 2 ? keyGlowBlackLH : keyGlowBlackRH)
-          : (h === 3 ? keyGlowWhiteManual : h === 2 ? keyGlowWhiteLH : keyGlowWhiteRH);
-        mat.color.copy(keyBaseColors[i]).lerp(surfCol, Math.min(1, keyLit * (isBlack ? 0.88 : 0.92)));
-        mat.emissive.copy(emCol);
-        mat.emissiveIntensity = Math.min(1.25, keyLit * (isBlack ? 1.05 : 0.72) + strike * 0.22);
-      } else if (mat.emissiveIntensity !== 0) {
-        mat.color.copy(keyBaseColors[i]);
-        mat.emissiveIntensity = 0;
-      }
-
       const spec = noteSpecs[i];
       const hLift = physics.hammerPos[i] * 0.019;
       tmpObj.position.set(
@@ -1998,14 +1917,10 @@ export function createSteinwayModelD(): SteinwayModelController {
     damperAccents.instanceMatrix.needsUpdate = true;
     damperFelts.instanceMatrix.needsUpdate = true;
     damperWires.instanceMatrix.needsUpdate = true;
-
-    unaCordaPedal.rotation.x = physics.unaCordaDepth * 0.22;
-    sostenutoPedal.rotation.x = physics.sostenutoDepth * 0.22;
-    sustainPedal.rotation.x = physics.sustainDepth * 0.26;
   }
 
   function dispose() {
-    for (const item of disposables) item.dispose();
+    disposeAll();
   }
 
   return {

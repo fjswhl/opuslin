@@ -2,6 +2,7 @@ import { render, screen } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import { KeyName, Signature, staffDegree } from '@/components/music/KeySignature';
 import { PieceHeading } from '@/components/music/PieceHeading';
+import { StandLink } from '@/components/music/StandLink';
 import { expectNoA11yViolations } from '../helpers/a11y';
 
 describe('KeySignature & KeyName', () => {
@@ -45,6 +46,29 @@ describe('PieceHeading', () => {
     expect(screen.getByRole('heading', { level: 1, name: '降E大调夜曲' })).toBeInTheDocument();
     expect(screen.getByText('Op. 9 No. 2')).toBeInTheDocument();
     expect(screen.getByText('Frédéric Chopin')).toBeInTheDocument();
+
+    await expectNoA11yViolations(container);
+  });
+});
+
+describe('StandLink', () => {
+  it('exposes aria-label when showLabel is true with or without a piece name', async () => {
+    const { container } = render(
+      <main>
+        <StandLink id="clair_de_lune" name="月光" showLabel />
+        <StandLink id="clair_de_lune" showLabel />
+      </main>,
+    );
+
+    const links = container.querySelectorAll('a.stand-link');
+    expect(links).toHaveLength(2);
+    expect(links[0]).toHaveAttribute('aria-label', '在谱架打开《月光》');
+    expect(links[0]).toHaveAttribute('title', '在谱架打开《月光》');
+    expect(links[0].querySelector('.sr-only')?.textContent?.trim()).toBe('月光');
+
+    expect(links[1]).toHaveAttribute('aria-label', '谱架');
+    expect(links[1]).toHaveAttribute('title', '谱架');
+    expect(links[1].querySelector('.sr-only')).toBeNull();
 
     await expectNoA11yViolations(container);
   });

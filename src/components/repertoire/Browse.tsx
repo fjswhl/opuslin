@@ -8,9 +8,10 @@ import { composerName } from '../../engine/presets';
 import { browseSubpath, composerHref, playlistHref } from '../../navigation';
 import { albums, toggleRecord, useRecords } from '../../store/recordPlayer';
 import type { OpenScore } from './types';
-import { Alert, AlertDescription } from '../ui/alert';
+import { Alert, AlertActions, AlertDescription } from '../ui/alert';
 import { Button } from '../ui/button';
 import { LiveStatus } from '../ui/live-status';
+import { LoadingStatus } from '../ui/loading-status';
 import { Select, SelectOption } from '../ui/select';
 import { Jacket } from '../records/Artwork';
 import type { EditionArt } from '../records/coverDesign';
@@ -358,9 +359,21 @@ function SearchResults({data, search, openScore}: {data: Catalogue; search: stri
     </div>}
     {!!series.length && <div className="browse-rows browse-grid">{series.map(album =>
       <AlbumRow key={album.id} album={album} openScore={openScore}/>)}</div>}
-    {!result && <p role="status">{t('正在查找作品…')}</p>}
-    {result?.error && <p role="alert">{t('作品目录加载失败。')} <Button variant="outline" onClick={restart}>{t('重试')}</Button></p>}
-    {result && !results.length && !series.length && <p className="set-notice" role="status">{t('暂无匹配的可听曲目')}</p>}
+    {!result && <LoadingStatus>{t('正在查找作品…')}</LoadingStatus>}
+    {result?.error && (
+      <Alert variant="destructive">
+        <AlertCircle aria-hidden />
+        <AlertDescription>{t('作品目录加载失败。')}</AlertDescription>
+        <AlertActions>
+          <Button variant="outline" size="sm" onClick={restart}>{t('重试')}</Button>
+        </AlertActions>
+      </Alert>
+    )}
+    {result && !results.length && !series.length && (
+      <Alert variant="info" role="status" className="set-notice">
+        <AlertDescription>{t('暂无匹配的可听曲目')}</AlertDescription>
+      </Alert>
+    )}
     {!!missing?.length && <section className="browse-missing">
       <Heading href="/works" label={t('完整目录')}>{t('待补谱')}</Heading>
       {missing.map(w => <a className="browse-row" href={'/works/' + w.id} id={'missing-' + w.id} key={w.id}>
@@ -542,9 +555,16 @@ export default function Browse({pathname, search, openScore}: Props) {
   const locale = useLocale();
   const {index, failed, retry} = useAlbumIndex();
   const data = useMemo(() => index && piecesFor(index, locale), [index, locale]);
-  if (failed) return <div role="alert" className="set-notice">{t('作品集加载失败。')}
-    <Button variant="outline" onClick={retry}>{t('重试')}</Button></div>;
-  if (!data) return <p role="status" className="set-notice" aria-busy="true">{t('正在打开曲库…')}</p>;
+  if (failed) return (
+    <Alert variant="destructive" className="set-notice">
+      <AlertCircle aria-hidden />
+      <AlertDescription>{t('作品集加载失败。')}</AlertDescription>
+      <AlertActions>
+        <Button variant="outline" size="sm" onClick={retry}>{t('重试')}</Button>
+      </AlertActions>
+    </Alert>
+  );
+  if (!data) return <LoadingStatus className="set-notice">{t('正在打开曲库…')}</LoadingStatus>;
   return <section className="set-browser browse" aria-label={t('曲库')}>
     {search ? <SearchResults data={data} search={search} openScore={openScore}/> :
       <Browser data={data} pathname={pathname} openScore={openScore}/>}

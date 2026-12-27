@@ -1481,14 +1481,14 @@ export class RubatoWebGpuEngineV9 {
   private readBuf: GPUBuffer;
   private bindGroup: GPUBindGroup;
 
-  private pW8: GPUComputePipeline;
-  private pF32: GPUComputePipeline;
-  private pLN: GPUComputePipeline;
-  private pAttnPlain: GPUComputePipeline;
-  private pAttnBar2: GPUComputePipeline;
-  private pAttnGraph: GPUComputePipeline;
-  private pDw: GPUComputePipeline;
-  private pUtil: GPUComputePipeline;
+  private pW8!: GPUComputePipeline;
+  private pF32!: GPUComputePipeline;
+  private pLN!: GPUComputePipeline;
+  private pAttnPlain!: GPUComputePipeline;
+  private pAttnBar2!: GPUComputePipeline;
+  private pAttnGraph!: GPUComputePipeline;
+  private pDw!: GPUComputePipeline;
+  private pUtil!: GPUComputePipeline;
 
   private uniCpu = new Uint32Array((MAX_DISPATCH_SLOTS * UNIFORM_STRIDE) / 4);
   private uniCpuF32 = new Float32Array(this.uniCpu.buffer);
@@ -1545,10 +1545,9 @@ export class RubatoWebGpuEngineV9 {
     header: Orv9Header,
     blob: Uint8Array,
     dataOffset: number,
-    useF16: boolean,
     arena: ArenaLayoutV9,
-    maxWorkgroupStorageBytes: number,
     tightGpu: boolean,
+    bgl: GPUBindGroupLayout,
   ) {
     this.device = device;
     this.cfg = header.config;
@@ -1589,29 +1588,6 @@ export class RubatoWebGpuEngineV9 {
       size: maxReadBytes,
       usage: GPUBufferUsage.MAP_READ | GPUBufferUsage.COPY_DST,
     });
-
-    const bgl = device.createBindGroupLayout({
-      entries: [
-        { binding: 0, visibility: GPUShaderStage.COMPUTE, buffer: { type: 'read-only-storage' } },
-        { binding: 1, visibility: GPUShaderStage.COMPUTE, buffer: { type: 'storage' } },
-        { binding: 2, visibility: GPUShaderStage.COMPUTE, buffer: { type: 'uniform', hasDynamicOffset: true } },
-      ],
-    });
-    const layout = device.createPipelineLayout({ bindGroupLayouts: [bgl] });
-    const makePipe = (code: string) =>
-      device.createComputePipeline({
-        layout,
-        compute: { module: device.createShaderModule({ code }), entryPoint: 'main' },
-      });
-
-    this.pW8 = makePipe(buildWgslW8Linear(useF16, maxWorkgroupStorageBytes));
-    this.pF32 = makePipe(WGSL_F32_LINEAR_V8);
-    this.pLN = makePipe(WGSL_LAYERNORM_MOD);
-    this.pAttnPlain = makePipe(buildWgslFlashAttnV9(useF16, 'none'));
-    this.pAttnBar2 = makePipe(buildWgslFlashAttnV9(useF16, 'bar2'));
-    this.pAttnGraph = makePipe(buildWgslFlashAttnV9(useF16, 'note8'));
-    this.pDw = makePipe(WGSL_GLU_DWCONV_TILED);
-    this.pUtil = makePipe(WGSL_UTIL_V8);
 
     this.bindGroup = device.createBindGroup({
       layout: bgl,
@@ -1765,13 +1741,65 @@ export class RubatoWebGpuEngineV9 {
     );
     device.pushErrorScope('validation');
     device.pushErrorScope('out-of-memory');
-    const engine = new RubatoWebGpuEngineV9(device, header, blob, dataOffset, useF16, arena, maxLds, tightGpu);
-    const [oomErr, valErr] = await Promise.all([device.popErrorScope(), device.popErrorScope()]);
-    if (oomErr || valErr) {
-      engine.dispose();
-      throw new Error(`WebGPU v9 init failed: ${(valErr ?? oomErr)?.message ?? 'unknown error'}`);
+    let engine: RubatoWebGpuEngineV9 | null = null;
+    let scopesPopped = false;
+    try {
+      const bgl = device.createBindGroupLayout({
+        entries: [
+          { binding: 0, visibility: GPUShaderStage.COMPUTE, buffer: { type: 'read-only-storage' } },
+          { binding: 1, visibility: GPUShaderStage.COMPUTE, buffer: { type: 'storage' } },
+          { binding: 2, visibility: GPUShaderStage.COMPUTE, buffer: { type: 'uniform', hasDynamicOffset: true } },
+        ],
+      });
+      const layout = device.createPipelineLayout({ bindGroupLayouts: [bgl] });
+      const makePipeAsync = (code: string) =>
+        device.createComputePipelineAsync({
+          layout,
+          compute: { module: device.createShaderModule({ code }), entryPoint: 'main' },
+        });
+
+      const pipesPromise = Promise.all([
+        makePipeAsync(buildWgslW8Linear(useF16, maxLds)),
+        makePipeAsync(WGSL_F32_LINEAR_V8),
+        makePipeAsync(WGSL_LAYERNORM_MOD),
+        makePipeAsync(buildWgslFlashAttnV9(useF16, 'none')),
+        makePipeAsync(buildWgslFlashAttnV9(useF16, 'bar2')),
+        makePipeAsync(buildWgslFlashAttnV9(useF16, 'note8')),
+        makePipeAsync(WGSL_GLU_DWCONV_TILED),
+        makePipeAsync(WGSL_UTIL_V8),
+      ]);
+      // Prevent unhandled rejection if synchronous buffer/table setup throws before await.
+      pipesPromise.catch(() => {});
+
+      engine = new RubatoWebGpuEngineV9(device, header, blob, dataOffset, arena, tightGpu, bgl);
+      const [pW8, pF32, pLN, pAttnPlain, pAttnBar2, pAttnGraph, pDw, pUtil] = await pipesPromise;
+      engine.pW8 = pW8;
+      engine.pF32 = pF32;
+      engine.pLN = pLN;
+      engine.pAttnPlain = pAttnPlain;
+      engine.pAttnBar2 = pAttnBar2;
+      engine.pAttnGraph = pAttnGraph;
+      engine.pDw = pDw;
+      engine.pUtil = pUtil;
+
+      scopesPopped = true;
+      const [oomErr, valErr] = await Promise.all([device.popErrorScope(), device.popErrorScope()]);
+      if (oomErr || valErr) {
+        engine.dispose();
+        throw new Error(`WebGPU v9 init failed: ${(valErr ?? oomErr)?.message ?? 'unknown error'}`);
+      }
+      return engine;
+    } catch (err) {
+      if (!scopesPopped) {
+        await Promise.all([
+          device.popErrorScope().catch(() => null),
+          device.popErrorScope().catch(() => null),
+        ]);
+      }
+      if (engine) engine.dispose();
+      else device.destroy();
+      throw err;
     }
-    return engine;
   }
 
   dispose() {

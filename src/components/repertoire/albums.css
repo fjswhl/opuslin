@@ -96,7 +96,7 @@
   .set-versions .choice-trigger { width:100%; margin-top:0; }
   .set-name:has(.set-versions) + .set-controls { grid-row:1; grid-column:3; }
   .set-controls .set-play { width:44px; padding:0; }
-  .set-play span { display:none; }
+  .set-play span:not(.sr-only) { display:none; }
   .set-pages { justify-content:center; }
   .set-pages > span { order:-1; text-align:center; flex-basis:100%; }
 }
