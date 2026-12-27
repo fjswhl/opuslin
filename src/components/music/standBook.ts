@@ -2,6 +2,7 @@ import type { Midi } from '@tonejs/midi';
 import type { RawArpeggioAnnotation, SimpleNote } from '../../engine/arpeggio';
 import { atTime, barOccurrence, followTimeline, readFollowScore, type FollowScore } from '../../engine/followScore';
 import { pianoPlayer } from '../../engine/instances';
+import { hasAudioCache } from '../../engine/audioCache';
 import { playOrnaments, type ScoreOrnament } from '../../engine/ornaments';
 import { preparePiece } from '../../engine/piece';
 import { unlockPlayback } from '../../engine/playbackContext';
@@ -9,6 +10,7 @@ import { composerName, getPreset, label } from '../../engine/presets';
 import type { StandLayoutSnapshot } from '../../engine/scoreFollow/types';
 import { display, t } from '../../i18n';
 import type { StandMode } from '../../navigation';
+import { buildFeaturedPicksQueue, getPlaybackTime, usePlaybackStore } from '../../store/playbackStore';
 import { albums, recordAudio, useRecords } from '../../store/recordPlayer';
 import { loadPresetSource, useScoreStore } from '../../store/useScoreStore';
 import { useStudioStore } from '../../store/useStudioStore';
@@ -68,6 +70,7 @@ export function createRecordPlaybackController(
     duration: number;
     time: () => number;
     seek: (time: number) => void;
+    play?: (fromSec?: number) => void;
   },
 ): StandPlaybackController {
   const isThisRecord = () => {
@@ -90,6 +93,10 @@ export function createRecordPlaybackController(
     getSnapshot,
     getCurrentTime,
     play(fromSec?: number) {
+      if (recording.play) {
+        recording.play(fromSec);
+        return;
+      }
       if (fromSec !== undefined) {
         useRecords.setState({ index });
         recording.seek(fromSec);
@@ -248,6 +255,7 @@ export function createScorePlaybackController(
       }
       error = undefined;
       if (useRecords.getState().playing) useRecords.getState().pause();
+      if (usePlaybackStore.getState().playing) usePlaybackStore.getState().pause();
 
       if (!pianoPlayer.ready) {
         loading = true;
@@ -399,24 +407,41 @@ export function resolvePlaybackPageAction(
 
 async function openSource({ id, mode }: StandRequest, direct: boolean, signal: AbortSignal) {
   const album = albums.find(a => a.score === id);
-  if (mode === 'record' && album) {
-    const index = albums.indexOf(album);
-    const [{ loadRecording }, marksMod] = await Promise.all([
-      import('../records/RecordSheet'),
+  const pb = usePlaybackStore.getState();
+  const useCachedSync = (mode === 'record' && Boolean(album)) ||
+    (mode === 'track' && !direct && pb.backend === 'cache' && pb.activePiece?.scoreId === id && hasAudioCache(id));
+  if (useCachedSync && album) {
+    const [{ loadCachedSyncData }, marksMod] = await Promise.all([
+      import('../../engine/audioCacheSync'),
       import('../../engine/editionMarks').catch(() => undefined),
     ]);
-    const recording = await loadRecording(index, signal);
-    const marks = marksMod?.editionMarks(album.score, recording.midi, `composer = "${album.artist}"`);
-    const playback = createRecordPlaybackController(index, recording);
+    const index = albums.indexOf(album);
+    const syncData = await loadCachedSyncData(album.score, signal);
+    const marks = marksMod?.editionMarks(album.score, syncData.midi, `composer = "${album.artist}"`);
+    const playback = createRecordPlaybackController(index, {
+      duration: syncData.duration,
+      time: () => getPlaybackTime(),
+      seek: (time: number) => usePlaybackStore.getState().seek(time),
+      play: (fromSec?: number) => {
+        const cur = usePlaybackStore.getState();
+        cur.playPiece(album.score, {
+          queue: cur.queue?.ids.includes(album.score) ? cur.queue : buildFeaturedPicksQueue(),
+          startAtPlaybackTime: fromSec,
+        });
+      },
+    });
     return {
-      ...recording,
+      midi: syncData.midi,
+      notes: syncData.notes,
+      duration: syncData.duration,
+      loadPages: syncData.loadPages,
       title: t(album.title),
       credit: album.artist + ' · ' + album.opus,
       composer: album.artist as string | undefined,
       ornaments: marks?.ornaments ?? ([] as ScoreOrnament[]),
       rawAnnotations: marks?.rawAnnotations ?? ([] as RawArpeggioAnnotation[]),
-      performanceNotes: recording.notes,
-      at: direct ? undefined : recording.time(),
+      performanceNotes: syncData.notes,
+      at: direct ? undefined : getPlaybackTime(),
       play(time: number) {
         playback.play(time);
       },
