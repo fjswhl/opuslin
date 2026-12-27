@@ -1,12 +1,14 @@
 import type { RawArpeggioAnnotation, SimpleNote } from '../../engine/arpeggio';
 import { atTime, barOccurrence, followTimeline, readFollowScore, type FollowScore } from '../../engine/followScore';
 import { pianoPlayer } from '../../engine/instances';
+import { hasAudioCache } from '../../engine/audioCache';
 import type { ScoreOrnament } from '../../engine/ornaments';
 import { preparePiece } from '../../engine/piece';
 import { composerName, getPreset, label } from '../../engine/presets';
 import { display, t } from '../../i18n';
 import type { StandMode } from '../../navigation';
-import { albums, useRecords } from '../../store/recordPlayer';
+import { buildFeaturedPicksQueue, getPlaybackTime, usePlaybackStore } from '../../store/playbackStore';
+import { albums } from '../../store/recordPlayer';
 import { scoreIdentity } from '../../store/scoreKeys';
 import { loadPresetSource, useScoreStore } from '../../store/useScoreStore';
 import { useStudioStore } from '../../store/useStudioStore';
@@ -18,28 +20,34 @@ export const positionKey = (id: string) => 'opuslin.stand.measure.' + id;
 
 async function openSource({ id, mode }: StandRequest, direct: boolean, signal: AbortSignal) {
   const album = albums.find(a => a.score === id);
-  if (mode === 'record' && album) {
-    const index = albums.indexOf(album);
-    const [{ loadRecording }, marksMod] = await Promise.all([
-      import('../records/RecordSheet'),
+  const pb = usePlaybackStore.getState();
+  const useCachedSync = (mode === 'record' && Boolean(album)) ||
+    (mode === 'track' && !direct && pb.backend === 'cache' && pb.activePiece?.scoreId === id && hasAudioCache(id));
+  if (useCachedSync && album) {
+    const [{ loadCachedSyncData }, marksMod] = await Promise.all([
+      import('../../engine/audioCacheSync'),
       import('../../engine/editionMarks').catch(() => undefined),
     ]);
-    const recording = await loadRecording(index, signal);
-    const marks = marksMod?.editionMarks(album.score, recording.midi, `composer = "${album.artist}"`);
+    const syncData = await loadCachedSyncData(album.score, signal);
+    const marks = marksMod?.editionMarks(album.score, syncData.midi, `composer = "${album.artist}"`);
     return {
-      ...recording,
       scoreKey: 'catalog:' + album.score,
+      midi: syncData.midi,
+      notes: syncData.notes,
+      duration: syncData.duration,
+      loadPages: syncData.loadPages,
       title: t(album.title),
       credit: album.artist + ' · ' + album.opus,
       composer: album.artist as string | undefined,
       ornaments: marks?.ornaments ?? ([] as ScoreOrnament[]),
       rawAnnotations: marks?.rawAnnotations ?? ([] as RawArpeggioAnnotation[]),
-      performanceNotes: recording.notes,
-      at: direct ? undefined : recording.time(),
+      performanceNotes: syncData.notes,
+      at: direct ? undefined : getPlaybackTime(),
       play(time: number) {
-        useRecords.setState({ index });
-        recording.seek(time);
-        useRecords.getState().play(index);
+        usePlaybackStore.getState().playPiece(album.score, {
+          queue: pb.queue?.ids.includes(album.score) ? pb.queue : buildFeaturedPicksQueue(),
+          startAtPlaybackTime: time,
+        });
       },
     };
   }
