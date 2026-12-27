@@ -56,20 +56,20 @@ export function RecentGenerations({ hasSession, search = '' }: { hasSession: boo
       <details className="disclosure" open={open} onToggle={(e) => setOpen(e.currentTarget.open)}>
         <summary>
           <History size={17} aria-hidden="true" />
-          {t('最近生成')}
+          {t('已保存的演奏')}
           {matches && matches.length > 0 && <small>{matches.length} / 10</small>}
         </summary>
         {failed ? (
           <Alert variant="warning" role="status">
-            <AlertDescription>{t('无法读取此浏览器的生成记录。')}</AlertDescription>
+            <AlertDescription>{t('无法读取此浏览器保存的演奏记录。')}</AlertDescription>
           </Alert>
         ) : !matches ? (
-          <LoadingStatus>{t('正在读取生成记录…')}</LoadingStatus>
+          <LoadingStatus>{t('正在读取已保存的演奏…')}</LoadingStatus>
         ) : !matches.length ? (
-          <p>{search ? t('没有符合这些条件的曲谱。') : t('这台设备还没有生成记录。')}</p>
+          <p>{search ? t('没有符合这些条件的曲谱。') : t('这台设备还没有保存的演奏。')}</p>
         ) : (
           <>
-            <p>{t('此浏览器会保留最近 10 次生成。')}</p>
+            <p>{t('此浏览器会保留最近 10 份演奏。')}</p>
             <ul>
               {matches.map((entry) => (
                 <li key={entry.id}>
@@ -89,7 +89,7 @@ export function RecentGenerations({ hasSession, search = '' }: { hasSession: boo
                     <span>
                       <strong>{entry.title}</strong>
                       <small>
-                        {formatTakeModelLabel(entry.model, entry.rubatoStyleId, t)} · Seed {entry.seed} · {fmtTime(entry.duration)} ·{' '}
+                        {formatTakeModelLabel(entry.model, entry.rubatoStyleId, t)} · {fmtTime(entry.duration)} ·{' '}
                         {t('{0} 版', entry.count)}
                       </small>
                     </span>

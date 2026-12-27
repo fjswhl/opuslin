@@ -5,7 +5,6 @@ import { measureGrid, staffByMidi } from '../engine/scoreStructure';
 import { ornamentAttacks, playOrnaments, type ScoreOrnament } from '../engine/ornaments';
 import {
   defaultModel,
-  modelNames,
   supportsLiveInterpretation,
   takeModelNames,
   type LocalModel,
@@ -415,9 +414,7 @@ export const useStudioStore = create<StudioState>((set, get) => {
         model: perfModel,
         rubatoStyleId: perfStyleId,
         rubatoCfgScale: piece.rubatoCfgScale ?? DEFAULT_RUBATO_CFG,
-        label: perfStyleId
-          ? message('{0} · {1}', modelNames[perfModel], () => t(perfStyle.shortKey))
-          : modelNames[perfModel],
+        label: message(perfStyle.shortKey),
         seed: takeSeed,
         scoreBytes: bytes,
         ...renderTakeWithTracking(
@@ -1150,9 +1147,7 @@ export const useStudioStore = create<StudioState>((set, get) => {
             model: modelId,
             rubatoStyleId: styleId,
             rubatoCfgScale: st.rubatoCfgScale,
-            label: styleId
-              ? message('{0} · {1} #{2} (Seed {3})', modelNames[modelId], () => t(styleProfile.shortKey), idx + 1, sd)
-              : `${modelNames[modelId]} #${idx + 1} (Seed ${sd})`,
+            label: message('{0} #{1}', () => t(styleProfile.shortKey), idx + 1),
             seed: sd,
             ...renderTakeWithTracking(
               id,
@@ -1178,8 +1173,8 @@ export const useStudioStore = create<StudioState>((set, get) => {
             cfgScale: st.rubatoCfgScale,
           }, (done, total, loading) => {
             const pct = Math.round(done / total * 100);
-            const status = loading ? message("正在加载 {0} · {1}%", modelNames[modelId], pct)
-              : message("{0} 正在本机演奏 · 第 {1}/{2} 版 · {3}%", modelNames[modelId], b+1, batchCount, pct);
+            const status = loading ? message("正在加载表现力演奏 · {0}%", pct)
+              : message("正在本机演奏 · 第 {0}/{1} 版 · {2}%", b+1, batchCount, pct);
             const takeFraction = loading ? 0.25 * done / total : 0.25 + 0.75 * done / total;
             set(s => ({
               progressMsg: status,
