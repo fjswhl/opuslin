@@ -12,6 +12,7 @@ import { Alert, AlertActions, AlertDescription } from '../ui/alert';
 import { Button } from '../ui/button';
 import { LoadingStatus } from '../ui/loading-status';
 import { FollowScorePanel } from '../FollowScorePanel';
+import { useScoreAnnotationsStore } from '../../store/scoreAnnotations';
 import { useRecordingHarmony } from '../HarmonyAnalysis';
 import type { Recording } from '../ScoreNoteSeek';
 import { ScoreReaderShell } from '../music/ScoreReaderShell';
@@ -199,6 +200,9 @@ export default function RecordSheet({
     return () => onScoreTimeResolver(null);
   }, [getScoreTime, onScoreTimeResolver]);
   const seekRecord = useCallback((time: number) => recording?.seek(time), [recording]);
+  const annotationsVisible = useScoreAnnotationsStore((s) => s.visible);
+  const toggleAnnotationsVisible = useScoreAnnotationsStore((s) => s.toggleVisible);
+  const scoreKey = 'catalog:' + album.score;
   const stageError = failed ? (
     <div className="desk-roll-wait" role="alert">
       <span>{t('随奏谱加载失败。')}</span>
@@ -238,6 +242,10 @@ export default function RecordSheet({
         onToggleDegrees: toggleDegrees,
         data: harmony,
       }}
+      annotations={{
+        enabled: annotationsVisible,
+        onToggle: toggleAnnotationsVisible,
+      }}
       scorePanel={
         recording ? (
           <FollowScorePanel
@@ -245,6 +253,8 @@ export default function RecordSheet({
             playing={playing}
             harmony={showHarmony ? harmony : undefined}
             degrees={degrees}
+            scoreKey={scoreKey}
+            showAnnotations={annotationsVisible}
             onTimeline={receive}
           />
         ) : undefined

@@ -7,6 +7,7 @@ import { composerName, getPreset, label } from '../../engine/presets';
 import { display, t } from '../../i18n';
 import type { StandMode } from '../../navigation';
 import { albums, useRecords } from '../../store/recordPlayer';
+import { scoreIdentity } from '../../store/scoreKeys';
 import { loadPresetSource, useScoreStore } from '../../store/useScoreStore';
 import { useStudioStore } from '../../store/useStudioStore';
 
@@ -27,6 +28,7 @@ async function openSource({ id, mode }: StandRequest, direct: boolean, signal: A
     const marks = marksMod?.editionMarks(album.score, recording.midi, `composer = "${album.artist}"`);
     return {
       ...recording,
+      scoreKey: 'catalog:' + album.score,
       title: t(album.title),
       credit: album.artist + ' · ' + album.opus,
       composer: album.artist as string | undefined,
@@ -57,7 +59,14 @@ async function openSource({ id, mode }: StandRequest, direct: boolean, signal: A
       lyComposer ||
       undefined;
     const performanceNotes = studio.activeTrack === 'score' ? ([] as SimpleNote[]) : track.notes;
+    const sourceFile = scoreState.originalFile ?? studio.performanceSource;
+    const scoreKey = studio.pieceId
+      ? 'catalog:' + studio.pieceId
+      : sourceFile
+        ? await scoreIdentity(sourceFile).catch(() => '')
+        : '';
     return {
+      scoreKey,
       title: display(studio.performanceTitle),
       credit: album ? album.artist + ' · ' + album.opus : t('演奏室'),
       composer,
@@ -79,6 +88,7 @@ async function openSource({ id, mode }: StandRequest, direct: boolean, signal: A
   const lyComposer = lyCode.match(/\bcomposer\s*=\s*"([^"]+)"/)?.[1];
   const composer = preset.composer || importedScore?.composer || album?.artist || lyComposer || undefined;
   return {
+    scoreKey: 'catalog:' + id,
     title: album ? t(album.title) : label(preset, 'displayName') || preset.title || label(preset, 'name'),
     credit: album ? album.artist + ' · ' + album.opus : composerName(preset.composer),
     composer,
@@ -126,6 +136,7 @@ export async function openBook(request: StandRequest, direct: boolean, compact: 
     } catch { /* Private browsing may disable preferences. */ }
   }
   return {
+    scoreKey: source.scoreKey as string | undefined,
     score, rows, pages, anchor, times, title: source.title, credit: source.credit, play: source.play,
     midi: source.midi,
     ornaments: source.ornaments,

@@ -2,6 +2,7 @@ import type { AccountEnv } from './auth';
 
 export const capacity = 512 * 1024 * 1024;
 export const audioLimit = 96 * 1024 * 1024;
+export const annotationLimit = 256 * 1024;
 export const dailyLimit = 50;
 export const shareLimit = 20;
 const day = 86_400_000;
@@ -37,7 +38,8 @@ export async function measureLegacy({db,bucket,owner}: Library, prefetched?: Leg
 
 export async function usage(db: D1Database, owner: string) {
   const row = await db.prepare(`SELECT
-    COALESCE(SUM(stored_bytes+notation_bytes),0) AS used,
+    COALESCE(SUM(stored_bytes+notation_bytes),0)
+      + COALESCE((SELECT SUM(bytes) FROM score_annotations WHERE user_id=?1),0) AS used,
     COUNT(share_id) AS shared,
     COALESCE((SELECT saves FROM library_saves WHERE owner=?1 AND day=?2),0) AS today,
     (SELECT requested_at FROM account_closures WHERE owner=?1) AS closing,
@@ -57,7 +59,8 @@ export async function reserve(db:D1Database, owner:string, file:{
       SELECT ?1,?2,?3,?4,?5,?6,?7,?8,?9,?10 WHERE
         NOT EXISTS(SELECT 1 FROM account_closures WHERE owner=?2)
         AND COALESCE((SELECT saves FROM library_saves WHERE owner=?2 AND day=?11),0) < ?12
-        AND (SELECT COALESCE(SUM(stored_bytes+notation_bytes),0) FROM saved_scores WHERE user_id=?2)+?9+?10 <= ?13`)
+        AND (SELECT COALESCE(SUM(stored_bytes+notation_bytes),0) FROM saved_scores WHERE user_id=?2)
+          + COALESCE((SELECT SUM(bytes) FROM score_annotations WHERE user_id=?2),0)+?9+?10 <= ?13`)
       .bind(file.id,owner,file.title,file.filename,Number(file.midi),now,file.hash,file.label,
         file.size,file.notation,Math.floor(now/day),dailyLimit,capacity),
     db.prepare('SELECT ready,created_at FROM saved_scores WHERE id=? AND user_id=?')

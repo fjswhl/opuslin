@@ -1020,4 +1020,102 @@ describe('worker/accounts, library & sharedPerformance (SQLite D1 + R2 integrati
     expect(beforeMs).toBeGreaterThanOrEqual(r2DelayMs * 1.8);
     expect(afterMs).toBeLessThan(beforeMs - r2DelayMs * 0.5);
   });
+
+  it('stores, isolates, validates, accounts for quota, and deletes private score annotations', async () => {
+    const scoreKey = 'catalog:beethoven_moonlight_1';
+    const url = `${APP_ORIGIN}/api/library/annotations?score=${encodeURIComponent(scoreKey)}`;
+
+    // Unauthenticated rejected
+    const unauth = await accountApi(new Request(url), env);
+    expect(unauth.status).toBe(401);
+
+    // Invalid scoreKey rejected
+    const invalidKey = await accountApi(
+      new Request(`${APP_ORIGIN}/api/library/annotations?score=bad/key`, {
+        headers: { Authorization: `Bearer ${ownerToken}` },
+      }),
+      env,
+    );
+    expect(invalidKey.status).toBe(400);
+
+    // Empty initial GET returns empty document
+    const initial = await accountApi(
+      new Request(url, { headers: { Authorization: `Bearer ${ownerToken}` } }),
+      env,
+    );
+    expect(initial.status).toBe(200);
+    expect(await initial.json()).toEqual({ version: 1, scoreKey, updatedAt: 0, items: [] });
+
+    // Owner saves annotations
+    const payload = {
+      version: 1,
+      scoreKey,
+      updatedAt: 1700000000000,
+      items: [
+        { id: 'f1', kind: 'fingering', measure: 1, digit: '5', x: 0.4, y: 0.1, updatedAt: 1700000000000 },
+        { id: 'h1', kind: 'highlight', measure: 2, color: 'amber', updatedAt: 1700000000000 },
+      ],
+    };
+    const putResp = await accountApi(
+      new Request(url, {
+        method: 'PUT',
+        headers: {
+          Origin: APP_ORIGIN,
+          'Sec-Fetch-Site': 'same-origin',
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${ownerToken}`,
+        },
+        body: JSON.stringify(payload),
+      }),
+      env,
+    );
+    expect(putResp.status).toBe(200);
+
+    // Owner reads back their saved annotations
+    const ownerRead = await accountApi(
+      new Request(url, { headers: { Authorization: `Bearer ${ownerToken}` } }),
+      env,
+    );
+    expect(ownerRead.status).toBe(200);
+    expect(await ownerRead.json()).toEqual(payload);
+
+    // Another user cannot see owner's annotations (strict privacy isolation)
+    const otherRead = await accountApi(
+      new Request(url, { headers: { Authorization: `Bearer ${otherToken}` } }),
+      env,
+    );
+    expect(otherRead.status).toBe(200);
+    expect(await otherRead.json()).toEqual({ version: 1, scoreKey, updatedAt: 0, items: [] });
+
+    // Library usage reflects annotation bytes
+    const usageResp = await accountApi(
+      new Request(`${APP_ORIGIN}/api/library/usage`, {
+        headers: { Authorization: `Bearer ${ownerToken}` },
+      }),
+      env,
+    );
+    expect(usageResp.status).toBe(200);
+    const usageBody = (await usageResp.json()) as { used: number };
+    expect(usageBody.used).toBeGreaterThan(0);
+
+    // Owner deletes annotations
+    const delResp = await accountApi(
+      new Request(url, {
+        method: 'DELETE',
+        headers: {
+          Origin: APP_ORIGIN,
+          'Sec-Fetch-Site': 'same-origin',
+          Authorization: `Bearer ${ownerToken}`,
+        },
+      }),
+      env,
+    );
+    expect(delResp.status).toBe(204);
+
+    const afterDelete = await accountApi(
+      new Request(url, { headers: { Authorization: `Bearer ${ownerToken}` } }),
+      env,
+    );
+    expect(await afterDelete.json()).toEqual({ version: 1, scoreKey, updatedAt: 0, items: [] });
+  });
 });

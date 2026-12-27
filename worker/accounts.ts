@@ -1,10 +1,11 @@
-import { audioLimit, capacity, legacyQuery, measureLegacy, removeCloudItem, reserve, shareLimit, usage, type LegacyRow } from './library';
+import { annotationLimit, audioLimit, capacity, legacyQuery, measureLegacy, removeCloudItem, reserve, shareLimit, usage, type LegacyRow } from './library';
 import { writeLimit } from './limits';
 import { resolveLocale, workerMessage } from './i18n';
 import { recordedAudio } from './sharedPerformance';
 import { signedInOwner, type AccountEnv } from './auth';
 
 const maxScoreSize = 12 * 1024 * 1024;
+const annotationScoreKeyPattern = /^(?:catalog:[\w-]{1,128}|file:[a-f0-9]{64})$/;
 
 export async function accountApi(request: Request, env: AccountEnv): Promise<Response> {
   const headers = {
@@ -83,6 +84,78 @@ export async function accountApi(request: Request, env: AccountEnv): Promise<Res
     ]);
     if (closing.results.length) return json({code:'closing'},409);
     if (!await measureLegacy(library, legacy.results as LegacyRow[])) return unavailable();
+  }
+  if (path === '/api/library/annotations') {
+    const scoreKey = new URL(request.url).searchParams.get('score') ?? '';
+    if (!annotationScoreKeyPattern.test(scoreKey)) {
+      return json({ error: 'Invalid score key' }, 400);
+    }
+    if (request.method === 'GET') {
+      const row = await db.prepare(
+        'SELECT payload, updated_at FROM score_annotations WHERE user_id=? AND score_key=?',
+      ).bind(owner, scoreKey).first<{ payload: string; updated_at: number }>();
+      if (!row) return json({ version: 1, scoreKey, updatedAt: 0, items: [] });
+      try {
+        return json(JSON.parse(row.payload));
+      } catch {
+        return json({ version: 1, scoreKey, updatedAt: 0, items: [] });
+      }
+    }
+    if (request.method === 'PUT') {
+      const rawText = await request.text();
+      const bytes = new TextEncoder().encode(rawText).byteLength;
+      if (bytes === 0 || bytes > annotationLimit) {
+        return json({ error: 'Invalid annotation payload size' }, 413);
+      }
+      let parsed: unknown;
+      try {
+        parsed = JSON.parse(rawText);
+      } catch {
+        return json({ error: 'Invalid JSON payload' }, 400);
+      }
+      if (
+        !parsed ||
+        typeof parsed !== 'object' ||
+        (parsed as Record<string, unknown>).version !== 1 ||
+        (parsed as Record<string, unknown>).scoreKey !== scoreKey ||
+        !Array.isArray((parsed as Record<string, unknown>).items)
+      ) {
+        return json({ error: 'Invalid annotation document' }, 400);
+      }
+      const rawUpdatedAt = (parsed as Record<string, unknown>).updatedAt;
+      const updatedAt =
+        typeof rawUpdatedAt === 'number' && Number.isFinite(rawUpdatedAt) && rawUpdatedAt >= 0
+          ? Math.floor(rawUpdatedAt)
+          : Date.now();
+      const [savedSum, annSum, existingRow] = await db.batch([
+        db.prepare('SELECT COALESCE(SUM(stored_bytes+notation_bytes),0) AS total FROM saved_scores WHERE user_id=?').bind(owner),
+        db.prepare('SELECT COALESCE(SUM(bytes),0) AS total FROM score_annotations WHERE user_id=?').bind(owner),
+        db.prepare('SELECT bytes FROM score_annotations WHERE user_id=? AND score_key=?').bind(owner, scoreKey),
+      ]);
+      const currentSaved = Number((savedSum.results[0] as { total?: number } | undefined)?.total ?? 0);
+      const currentAnn = Number((annSum.results[0] as { total?: number } | undefined)?.total ?? 0);
+      const existingBytes = Number((existingRow.results[0] as { bytes?: number } | undefined)?.bytes ?? 0);
+      if (currentSaved + currentAnn - existingBytes + bytes > capacity) {
+        return full();
+      }
+      await db.prepare(
+        `INSERT INTO score_annotations (user_id, score_key, payload, bytes, updated_at)
+         VALUES (?1, ?2, ?3, ?4, ?5)
+         ON CONFLICT(user_id, score_key) DO UPDATE SET
+           payload=excluded.payload,
+           bytes=excluded.bytes,
+           updated_at=excluded.updated_at`,
+      ).bind(owner, scoreKey, rawText, bytes, updatedAt).run();
+      return json({ scoreKey, updatedAt, synced: true });
+    }
+    if (request.method === 'DELETE') {
+      const stopped = await writeLimit(env, owner);
+      if (stopped) return stopped;
+      await db.prepare('DELETE FROM score_annotations WHERE user_id=? AND score_key=?')
+        .bind(owner, scoreKey).run();
+      return empty();
+    }
+    return json({ code: 'method' }, 405);
   }
   if (path === '/api/library' && request.method === 'GET') {
     const { results } = await db.prepare(

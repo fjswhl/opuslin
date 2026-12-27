@@ -24,6 +24,7 @@ import { albums, useRecords } from '../store/recordPlayer';
 import { useScoreStore } from '../store/useScoreStore';
 import { fmtTime, useStudioStore } from '../store/useStudioStore';
 import { FollowScorePanel } from './FollowScorePanel';
+import { useScoreAnnotationsStore } from '../store/scoreAnnotations';
 import { useGuestAllowance } from './GuestAllowance';
 import { HarmonyReadout, useHarmony } from './HarmonyAnalysis';
 import { GenerationRecord, TakeRail, TrackSwitch } from './PipelineHeader';
@@ -133,6 +134,7 @@ export function StudioPanel({ publishableKey }: { publishableKey: string | null 
   const downloadMidi = useStudioStore((s) => s.downloadMidi);
   const exportWav = useStudioStore((s) => s.exportWav);
   const trial = useGuestAllowance('render', publishableKey);
+  const annotationsVisible = useScoreAnnotationsStore((s) => s.visible);
   const hasSource = useScoreStore(
     (s) => Boolean(s.importedScore) || Boolean(s.lyCode.trim()),
   );
@@ -529,7 +531,13 @@ export function StudioPanel({ publishableKey }: { publishableKey: string | null 
                           {t('显示 MIDI 随奏谱')}
                         </Button>
                       ) : (
-                        <FollowScorePanel harmony={harmony} degrees={degrees} onTimeline={receive} />
+                        <FollowScorePanel
+                          harmony={harmony}
+                          degrees={degrees}
+                          scoreKey={pieceId ? 'catalog:' + pieceId : undefined}
+                          showAnnotations={annotationsVisible}
+                          onTimeline={receive}
+                        />
                       )}
                     </div>
                     {showHarmony && (
