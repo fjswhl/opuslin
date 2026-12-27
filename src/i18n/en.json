@@ -1612,7 +1612,14 @@
   "“{0}”的搜索结果": "Search results for “{0}”",
   "重试音色": "Retry sound",
   "重试 Rubato": "Retry Rubato",
-  "已缓存": "Cached",
+  "已缓存": "Saved",
+  "需下载": "Download",
+  "即时": "Instant",
   "使用轻量钢琴": "Use lightweight piano",
-  "无法加载「{0}」，已恢复先前声场": "Couldn’t load “{0}”; restored previous hall"
+  "无法加载「{0}」，已恢复先前声场": "Couldn’t load “{0}”; restored previous hall",
+  "无法加载「{0}」，已回退到「{1}」": "Couldn’t load {0}. Rolled back to {1}.",
+  "Abbey 施坦威 D": "Abbey Steinway D",
+  "FinalEncore G275 大三角": "FinalEncore G275",
+  "纽约施坦威 B": "NY Steinway B",
+  "Chateau Grand v2.2 欧式三角": "Chateau Grand v2.2"
 }

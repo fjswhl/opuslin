@@ -178,7 +178,7 @@ export const PIANO_PRESETS: PianoPresetSpec[] = [
   {
     id: 'abbey_steinway_d',
     get name() { return t("Abbey Road 施坦威 Model D（8.8 MB）"); },
-    shortName: 'Abbey Steinway D',
+    get shortName() { return t("Abbey 施坦威 D"); },
     get desc() { return t("Abbey Road 录音棚施坦威 Model D 音乐会大三角（5 力度层绒毡扩展 SF3）"); },
     engine: 'sf2',
     sf2Url: releaseUrl(soundfonts.abbey),
@@ -187,7 +187,7 @@ export const PIANO_PRESETS: PianoPresetSpec[] = [
   {
     id: 'finalencore_g275',
     get name() { return t("FinalEncore G275 音乐会大三角（18 MB）"); },
-    shortName: 'FinalEncore G275',
+    get shortName() { return t("FinalEncore G275 大三角"); },
     get desc() { return t("物理建模 30 音区 8 力度层 275 cm 音乐会大三角（SF3），木质共鸣丰满、强弱层次丝滑"); },
     engine: 'sf2',
     sf2Url: releaseUrl(soundfonts.g275),
@@ -196,7 +196,7 @@ export const PIANO_PRESETS: PianoPresetSpec[] = [
   {
     id: 'ny_steinway_b_mellow',
     get name() { return t("纽约施坦威 Model B 温润版（20 MB）"); },
-    shortName: 'NY Steinway B',
+    get shortName() { return t("纽约施坦威 B"); },
     get desc() { return t("7 力度层纽约施坦威 Model B 立体声采样（SF3），温润细腻、动态均匀"); },
     engine: 'sf2',
     sf2Url: releaseUrl(soundfonts.nice),
@@ -205,7 +205,7 @@ export const PIANO_PRESETS: PianoPresetSpec[] = [
   {
     id: 'chateau_grand_v22',
     get name() { return t("Chateau Grand v2.2 欧式大三角（24 MB）"); },
-    shortName: 'Chateau Grand v2.2',
+    get shortName() { return t("Chateau Grand v2.2 欧式三角"); },
     get desc() { return t("5 力度层欧式木质音乐会大三角（SF3），低频浑厚温润"); },
     engine: 'sf2',
     sf2Url: releaseUrl(soundfonts.chateau),
@@ -1026,46 +1026,56 @@ export class StudioGrandPianoPlayer {
     const resolvedId = presetId === 'nice_steinway_v38' ? 'ny_steinway_b_mellow' : presetId;
     const spec = PIANO_PRESETS.find((p) => p.id === resolvedId) ?? DEFAULT_TIMBRE;
     const gen = ++this.loadGeneration;
+    const prevPresetId = this.activePresetId;
+    const prevReady = this.ready;
     this.activePresetId = spec.id;
     this.releaseAll();
 
-    if (spec.engine === 'preview') {
+    try {
+      if (spec.engine === 'preview') {
+        this.ready = false;
+        onStatus?.(true, message("正在准备轻量钢琴…"));
+        const [bank] = await Promise.all([loadKeyBank(), this.ensurePreviewChain()]);
+        if (gen === this.loadGeneration && this.activePresetId === spec.id) {
+          this.preview = bank;
+          this.activeEngine = 'preview';
+          this.activeMultiChannel = false;
+          this.ready = true;
+          onStatus?.(false, message("{0} 就绪", () => spec.shortName));
+        }
+        return spec;
+      }
+
+      // SF2/SF3 preset via buffered Web Worker Synthesizer
       this.ready = false;
-      onStatus?.(true, message("正在准备轻量钢琴…"));
-      const [bank] = await Promise.all([loadKeyBank(), this.ensurePreviewChain()]);
+      const isMulti = Boolean(spec.multiChannel);
+      if (this.sf2Bank?.id === spec.id) {
+        await this.activateSf2Buffer(spec.id, this.sf2Bank.buffer, () => spec.shortName, onStatus, isMulti, gen);
+        return spec;
+      }
+
+      onStatus?.(true, message("加载 {0} ({1})...", () => spec.shortName, spec.sizeLabel || 'SF3'));
+      const { assetLoadMessage, downloadBytes } = await import('./download');
+      let lastReport = 0;
+      const ab = await downloadSf2(spec, downloadBytes, (loaded, total, parts) => {
+        const now = performance.now();
+        if (now - lastReport < 120 && loaded < total) return;
+        lastReport = now;
+        onProgress?.(loaded, total, parts);
+        onStatus?.(true, assetLoadMessage(() => spec.shortName, loaded, total, parts));
+      });
+
       if (gen === this.loadGeneration && this.activePresetId === spec.id) {
-        this.preview = bank;
-        this.activeEngine = 'preview';
-        this.activeMultiChannel = false;
-        this.ready = true;
-        onStatus?.(false, message("{0} 就绪", () => spec.shortName));
+        await this.activateSf2Buffer(spec.id, ab, () => spec.shortName, onStatus, isMulti, gen);
       }
       return spec;
+    } catch (err) {
+      if (gen === this.loadGeneration) {
+        this.activePresetId = prevPresetId;
+        this.ready = prevReady;
+      }
+      throw err;
     }
-
-    // SF2/SF3 preset via buffered Web Worker Synthesizer
-    this.ready = false;
-    const isMulti = Boolean(spec.multiChannel);
-    if (this.sf2Bank?.id === spec.id) {
-      await this.activateSf2Buffer(spec.id, this.sf2Bank.buffer, () => spec.shortName, onStatus, isMulti, gen);
-      return spec;
-    }
-
-    onStatus?.(true, message("加载 {0} ({1})...", () => spec.shortName, spec.sizeLabel || 'SF3'));
-    const { assetLoadMessage, downloadBytes } = await import('./download');
-    let lastReport = 0;
-    const ab = await downloadSf2(spec, downloadBytes, (loaded, total, parts) => {
-      const now = performance.now();
-      if (now - lastReport < 120 && loaded < total) return;
-      lastReport = now;
-      onProgress?.(loaded, total, parts);
-      onStatus?.(true, assetLoadMessage(() => spec.shortName, loaded, total, parts));
-    });
-
-    if (gen === this.loadGeneration && this.activePresetId === spec.id) {
-      await this.activateSf2Buffer(spec.id, ab, () => spec.shortName, onStatus, isMulti, gen);
-    }
-    return spec;
   }
 
   async loadCustomSf2File(
