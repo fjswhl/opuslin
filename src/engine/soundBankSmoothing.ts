@@ -83,16 +83,31 @@ export function attachLazySampleDeclick(bank: BasicSoundBank): void {
     if (!sample || typeof sample.getAudioData !== 'function' || lazyDeclickWrappedSamples.has(sample)) {
       continue;
     }
-    const origGetAudioData = sample.getAudioData;
-    lazyDeclickWrappedSamples.add(sample);
-    sample.getAudioData = function (this: BasicSample): Float32Array {
-      const wasDecoded = this.isDecoded;
-      const pcm = origGetAudioData.call(this);
-      if (!wasDecoded && this.isDecoded) {
-        applySampleOnsetDeclick(pcm);
-      }
-      return pcm;
+    const playableHolder = sample as BasicSample & {
+      getPlayableAudio?: (this: BasicSample) => Float32Array | undefined;
     };
+    lazyDeclickWrappedSamples.add(sample);
+    if (typeof playableHolder.getPlayableAudio === 'function') {
+      const origGetPlayableAudio = playableHolder.getPlayableAudio;
+      playableHolder.getPlayableAudio = function (this: BasicSample): Float32Array | undefined {
+        const wasDecoded = this.isDecoded;
+        const pcm = origGetPlayableAudio.call(this);
+        if (!wasDecoded && this.isDecoded && pcm) {
+          applySampleOnsetDeclick(pcm);
+        }
+        return pcm;
+      };
+    } else {
+      const origGetAudioData = sample.getAudioData;
+      sample.getAudioData = function (this: BasicSample): Float32Array {
+        const wasDecoded = this.isDecoded;
+        const pcm = origGetAudioData.call(this);
+        if (!wasDecoded && this.isDecoded) {
+          applySampleOnsetDeclick(pcm);
+        }
+        return pcm;
+      };
+    }
   }
 }
 
