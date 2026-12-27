@@ -20,7 +20,6 @@ import {
   buildTranskunDspTables,
   computeTranskunMelChunk,
   type TranskunDspJson,
-  type TranskunDspTables,
 } from './transkunDsp';
 import {
   buildAttributeInputs,
@@ -37,24 +36,12 @@ import {
   type M2STInputNote,
   type M2STMeta,
 } from './m2stMusicXml';
-
-type OrtModule = typeof Ort;
+import { createPianoModelLoader, type OrtModule } from './pianoModelLoader';
 
 const SCORER_SYMBOL_SLICE = 15; // 90 / 15 = 6 slices -> peak scorer buffer <= 28.5 MB (safe for all WebGPU adapters)
 
 let ortMod: OrtModule | null = null;
-let dspTables: TranskunDspTables | null = null;
-let m2stMeta: M2STMeta | null = null;
-
-let transkunBackbone: Ort.InferenceSession | null = null;
-let transkunScorer: Ort.InferenceSession | null = null;
-let transkunAttrs: Ort.InferenceSession | null = null;
-let m2stEncoder: Ort.InferenceSession | null = null;
-let m2stStep: Ort.InferenceSession | null = null;
-
-let transkunBackend: 'WebGPU' | 'WASM' = 'WASM';
-let activeAdapterLabel = 'Transkun + M2ST (WASM)';
-let loadPromise: Promise<void> | null = null;
+let ortInitPromise: Promise<OrtModule> | null = null;
 let currentJobId = 0;
 
 const workerPost = (msg: unknown, transfer?: Transferable[]) => {
@@ -79,15 +66,24 @@ function postStatus(
 
 async function initOrtRuntime(): Promise<OrtModule> {
   if (ortMod) return ortMod;
-  const ort = await import('onnxruntime-web');
-  ort.env.wasm.numThreads = 1;
-  ort.env.wasm.wasmPaths = { wasm: new URL(ortWasmPath, location.origin).href };
-  const runtimePack = await packedAsset(ortWasmPath);
-  if (runtimePack) {
-    ort.env.wasm.wasmBinary = await unpackAsset(runtimePack);
-  }
-  ortMod = ort;
-  return ort;
+  if (ortInitPromise) return ortInitPromise;
+  ortInitPromise = (async () => {
+    try {
+      const ort = await import('onnxruntime-web');
+      ort.env.wasm.numThreads = 1;
+      ort.env.wasm.wasmPaths = { wasm: new URL(ortWasmPath, location.origin).href };
+      const runtimePack = await packedAsset(ortWasmPath);
+      if (runtimePack) {
+        ort.env.wasm.wasmBinary = await unpackAsset(runtimePack);
+      }
+      ortMod = ort;
+      return ort;
+    } catch (err) {
+      ortInitPromise = null;
+      throw err;
+    }
+  })();
+  return ortInitPromise;
 }
 
 async function createSessionWithFallback(
@@ -114,80 +110,33 @@ async function createSessionWithFallback(
   return { session, ep: 'WASM' };
 }
 
-async function ensureModelsLoaded(): Promise<void> {
-  if (transkunBackbone && transkunScorer && transkunAttrs && m2stEncoder && m2stStep && dspTables && m2stMeta) {
-    postStatus('ready', 1, '纯钢琴专用引擎已就绪', activeAdapterLabel);
-    return;
-  }
-  if (loadPromise) return loadPromise;
-
-  loadPromise = (async () => {
-    try {
-      postStatus('loading', 0.01, '正在初始化纯钢琴推理运行时…');
-      const [ort, dspMod, metaMod] = await Promise.all([
-        initOrtRuntime(),
-        pianoTranscriberRelease.transkun.dsp(),
-        pianoTranscriberRelease.m2st.meta(),
-      ]);
-      dspTables = buildTranskunDspTables((dspMod.default ?? dspMod) as unknown as TranskunDspJson);
-      m2stMeta = (metaMod.default ?? metaMod) as unknown as M2STMeta;
-
-      const assets = [
-        { key: 'bb', label: 'Transkun 声学主干', asset: pianoTranscriberRelease.transkun.backbone, weight: 0.46 },
-        { key: 'sc', label: 'Transkun 区间解码器', asset: pianoTranscriberRelease.transkun.scorer, weight: 0.02 },
-        { key: 'at', label: 'Transkun 力度/踏板头', asset: pianoTranscriberRelease.transkun.attrs, weight: 0.04 },
-        { key: 'me', label: 'M2ST 打谱编码器', asset: pianoTranscriberRelease.m2st.encoder, weight: 0.24 },
-        { key: 'ms', label: 'M2ST 打谱解码器', asset: pianoTranscriberRelease.m2st.step, weight: 0.24 },
-      ] as const;
-
-      const buffers: Record<string, Uint8Array> = {};
-      let baseProgress = 0.02;
-      const dlSpan = 0.84;
-
-      for (const item of assets) {
-        const url = releaseUrl(item.asset);
-        const bytes = await downloadBytes(url, (loaded, total) => {
-          const frac = total > 0 ? Math.min(1, loaded / total) : 0;
-          const pct = baseProgress + dlSpan * item.weight * frac;
-          postStatus(
-            'loading',
-            pct,
-            `加载 ${item.label} · ${(loaded / 1e6).toFixed(1)} / ${(Math.max(loaded, total) / 1e6).toFixed(1)} MB`,
-          );
-        });
-        buffers[item.key] = bytes;
-        baseProgress += dlSpan * item.weight;
-      }
-
-      postStatus('loading', 0.88, '正在编译纯钢琴识别模型 (Transkun)…');
-      const bbRes = await createSessionWithFallback(ort, buffers.bb, true);
-      transkunBackbone = bbRes.session;
-      transkunBackend = bbRes.ep;
-
-      const scRes = await createSessionWithFallback(ort, buffers.sc, bbRes.ep === 'WebGPU');
-      transkunScorer = scRes.session;
-
-      const atRes = await createSessionWithFallback(ort, buffers.at, false);
-      transkunAttrs = atRes.session;
-
-      postStatus('loading', 0.94, '正在编译 AI 打谱模型 (MIDI2ScoreTransformer)…');
-      m2stEncoder = await ort.InferenceSession.create(buffers.me, { executionProviders: ['wasm'] });
-      m2stStep = await ort.InferenceSession.create(buffers.ms, { executionProviders: ['wasm'] });
-
-      // Release cached wasm binary reference after sessions are constructed
-      ort.env.wasm.wasmBinary = undefined;
-      activeAdapterLabel = `Transkun (${transkunBackend}) + M2ST (WASM)`;
-      postStatus('ready', 1, '纯钢琴专用引擎已就绪', activeAdapterLabel);
-    } catch (err) {
-      loadPromise = null;
-      const msg = err instanceof Error ? err.message : String(err);
-      postStatus('error', 0, msg);
-      throw err;
-    }
-  })();
-
-  return loadPromise;
-}
+const modelLoader = createPianoModelLoader({
+  initOrtRuntime,
+  loadTranskunDsp: async () => {
+    const dspMod = await pianoTranscriberRelease.transkun.dsp();
+    return buildTranskunDspTables((dspMod.default ?? dspMod) as unknown as TranskunDspJson);
+  },
+  loadM2stMeta: async () => {
+    const metaMod = await pianoTranscriberRelease.m2st.meta();
+    return (metaMod.default ?? metaMod) as unknown as M2STMeta;
+  },
+  downloadBytes,
+  resolveAssetUrl: releaseUrl,
+  createSessionWithFallback,
+  postStatus,
+  transkunAssets: [
+    { key: 'bb', label: 'Transkun 声学主干', asset: pianoTranscriberRelease.transkun.backbone, weight: 0.46 },
+    { key: 'sc', label: 'Transkun 区间解码器', asset: pianoTranscriberRelease.transkun.scorer, weight: 0.02 },
+    { key: 'at', label: 'Transkun 力度/踏板头', asset: pianoTranscriberRelease.transkun.attrs, weight: 0.04 },
+  ],
+  m2stAssets: [
+    { key: 'me', label: 'M2ST 打谱编码器', asset: pianoTranscriberRelease.m2st.encoder, weight: 0.24 },
+    { key: 'ms', label: 'M2ST 打谱解码器', asset: pianoTranscriberRelease.m2st.step, weight: 0.24 },
+  ],
+  onBackgroundM2stError: (err) => {
+    console.warn('[pianora-piano] Background M2ST preload failed, will retry in Stage 2:', err);
+  },
+});
 
 /** Run Transkun on a single padded 16-second 44.1 kHz slice. */
 async function runTranskunChunk(
@@ -195,8 +144,9 @@ async function runTranskunChunk(
   forcedStartPos: number[],
   lastFrameIdx: number,
 ): Promise<{ events: TranskunRawEvent[]; lastP: number[] }> {
-  const ort = ortMod!;
-  const dsp = dspTables!;
+  const { ortMod: ortRef, dspTables: dspRef, transkunBackbone, transkunScorer, transkunAttrs } = modelLoader.getState();
+  const ort = ortRef!;
+  const dsp = dspRef!;
   const mel = computeTranskunMelChunk(slice44k, dsp);
   const T = dsp.nFrames;
   const nSym = dsp.targetMidiPitch.length;
@@ -276,8 +226,9 @@ async function runM2ST(
   jobId: number,
   onProgress?: (done: number, total: number) => void,
 ): Promise<string> {
-  const ort = ortMod!;
-  const meta = m2stMeta!;
+  const { ortMod: ortRef, m2stMeta: metaRef, m2stEncoder, m2stStep } = modelLoader.getState();
+  const ort = ortRef!;
+  const meta = metaRef!;
   const { tokens, count } = tokenizeNotesForM2ST(notes);
   if (count === 0) {
     return detokenizeM2STToMusicXml(new Int32Array(0), 0, { title, bpm });
@@ -488,10 +439,11 @@ async function handleFileTranscribe(msg: {
   const jobId = ++currentJobId;
   const t0 = performance.now();
 
-  await ensureModelsLoaded();
+  await modelLoader.ensureTranskunLoaded();
   if (jobId !== currentJobId) return;
+  void modelLoader.warmM2stInBackground();
 
-  const dsp = dspTables!;
+  const dsp = modelLoader.getState().dspTables!;
   const padTime = dsp.segmentSizeInSecond - dsp.segmentHopSizeInSecond; // 8s
   const padSamples = Math.ceil(padTime * dsp.fs);
   const stepSize = Math.ceil((dsp.segmentHopSizeInSecond * dsp.fs) / dsp.hopSize) * dsp.hopSize;
@@ -550,6 +502,8 @@ async function handleFileTranscribe(msg: {
   let musicXml: string | undefined;
   if (m2stNotes.length > 0) {
     try {
+      await modelLoader.ensureM2stLoaded({ reportProgress: false });
+      if (jobId !== currentJobId) return;
       musicXml = await runM2ST(m2stNotes, msg.title || '', bpm, jobId);
     } catch (err) {
       if (jobId !== currentJobId) return;
@@ -570,7 +524,7 @@ async function handleFileTranscribe(msg: {
       noteCount,
       elapsedSec,
       tokens: m2stNotes.length,
-      adapter: activeAdapterLabel,
+      adapter: modelLoader.getState().activeAdapterLabel,
     },
     [midiBytes.buffer],
   );
@@ -580,7 +534,7 @@ self.onmessage = async (e: MessageEvent) => {
   const msg = e.data;
   try {
     if (msg.type === 'preload') {
-      await ensureModelsLoaded();
+      await modelLoader.ensureAllModelsLoaded();
       return;
     }
 
@@ -597,9 +551,10 @@ self.onmessage = async (e: MessageEvent) => {
 
     if (msg.type === 'live_start') {
       const jobId = ++currentJobId;
-      await ensureModelsLoaded();
+      await modelLoader.ensureTranskunLoaded();
       if (jobId !== currentJobId) return;
-      const dsp = dspTables!;
+      void modelLoader.warmM2stInBackground();
+      const dsp = modelLoader.getState().dspTables!;
       const padTime = dsp.segmentSizeInSecond - dsp.segmentHopSizeInSecond;
       const startFrameIdx = Math.floor((padTime * dsp.fs) / dsp.hopSize);
       liveSession = {
@@ -634,7 +589,7 @@ self.onmessage = async (e: MessageEvent) => {
       // Run a live 16s window centered on the newly arrived 8s chunk for real-time note feedback
       sess.queue = sess.queue.then(async () => {
         if (!liveSession || liveSession.jobId !== sess.jobId || sess.jobId !== currentJobId) return;
-        const dsp = dspTables!;
+        const dsp = modelLoader.getState().dspTables!;
         const segSize = Math.ceil(dsp.segmentSizeInSecond * dsp.fs);
         const hopSamples = Math.ceil(dsp.segmentHopSizeInSecond * dsp.fs);
         const lastFrameIdx = Math.round(segSize / dsp.hopSize);
@@ -684,7 +639,7 @@ self.onmessage = async (e: MessageEvent) => {
       if (sess.jobId !== currentJobId) return;
 
       // Flush final trailing half-window so notes at the very end get proper offsets
-      const dsp = dspTables!;
+      const dsp = modelLoader.getState().dspTables!;
       const segSize = Math.ceil(dsp.segmentSizeInSecond * dsp.fs);
       const hopSamples = Math.ceil(dsp.segmentHopSizeInSecond * dsp.fs);
       const lastFrameIdx = Math.round(segSize / dsp.hopSize);
@@ -709,6 +664,8 @@ self.onmessage = async (e: MessageEvent) => {
       let musicXml: string | undefined;
       if (m2stNotes.length > 0) {
         try {
+          await modelLoader.ensureM2stLoaded({ reportProgress: false });
+          if (sess.jobId !== currentJobId) return;
           musicXml = await runM2ST(m2stNotes, sess.title, bpm, sess.jobId);
         } catch (err) {
           if (sess.jobId !== currentJobId) return;
@@ -729,7 +686,7 @@ self.onmessage = async (e: MessageEvent) => {
           noteCount,
           elapsedSec,
           tokens: m2stNotes.length,
-          adapter: activeAdapterLabel,
+          adapter: modelLoader.getState().activeAdapterLabel,
         },
         [midiBytes.buffer],
       );
