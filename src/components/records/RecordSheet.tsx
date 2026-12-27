@@ -179,14 +179,15 @@ export default function RecordSheet({
 
   const getRecordTime = useCallback(() => recording?.time() ?? 0, [recording]);
   const seekRecord = useCallback((time: number) => recording?.seek(time), [recording]);
-  const stageError = failed ? (
-    <div className="desk-roll-wait" role="alert">
-      <span>{t('随奏谱加载失败。')}</span>
-      <Button variant="outline" size="sm" onClick={() => retry((n) => n + 1)}>
-        {t('重试')}
-      </Button>
-    </div>
-  ) : undefined;
+  const renderStageError = (msg: string) =>
+    failed ? (
+      <div className="desk-roll-wait" role="alert">
+        <span>{msg}</span>
+        <Button variant="outline" size="sm" onClick={() => retry((n) => n + 1)}>
+          {t('重试')}
+        </Button>
+      </div>
+    ) : undefined;
 
   return (
     <ScoreReaderShell
@@ -229,8 +230,8 @@ export default function RecordSheet({
           <LoadingStatus>{t('正在准备随奏谱…')}</LoadingStatus>
         )
       }
-      waterfallFallback={stageError}
-      grandFallback={stageError}
+      waterfallFallback={renderStageError(t('钢琴瀑布加载失败。'))}
+      grandFallback={renderStageError(t('3D 钢琴加载失败。'))}
       measureDeps={[bars.length]}
     />
   );

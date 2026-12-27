@@ -1,12 +1,20 @@
 import './pianoRoll.css';
 import { t } from '../i18n';
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState, type KeyboardEvent, type PointerEvent } from 'react';
 import { Button } from './ui/button';
 import { pianoPlayer } from '../engine/instances';
 import { useStudioStore, fmtTime } from '../store/useStudioStore';
 import type { SimpleNote } from '../engine/arpeggio';
 import type { Midi } from '@tonejs/midi';
-import { drawRoll, prepareRoll, resetRollFx, type RollScene } from './pianoRollScene';
+import {
+  drawRoll,
+  prepareRoll,
+  resetRollFx,
+  rollMetrics,
+  seekTimeForY,
+  type RollRangeMode,
+  type RollScene,
+} from './pianoRollScene';
 
 export interface PianoRollCanvasProps {
   /** Optional external MIDI source (defaults to active Studio score). */
@@ -19,6 +27,8 @@ export interface PianoRollCanvasProps {
   playing?: boolean;
   /** Optional clock subscription for immediate redraws on seek/pause. */
   subscribe?: (listener: () => void) => () => void;
+  /** Optional seek callback in seconds (defaults to Studio seekTo when using Studio store). */
+  onSeek?: (sec: number) => void;
   /** Show arpeggio audition cue chips beneath the waterfall (Studio only). */
   showCues?: boolean;
   className?: string;
@@ -32,6 +42,7 @@ export function PianoRollCanvas({
   clock = performanceTime,
   playing: externalPlaying,
   subscribe: externalSubscribe,
+  onSeek: externalOnSeek,
   showCues = true,
   className,
 }: PianoRollCanvasProps = {}) {
@@ -44,6 +55,15 @@ export function PianoRollCanvas({
   const usesExternalSource = externalMidi !== undefined || externalNotes !== undefined;
   const usesPianoClock = clock === performanceTime;
   const isPlaying = externalPlaying !== undefined ? externalPlaying : studioPlaying;
+  const seekHandler =
+    externalOnSeek ??
+    (!usesExternalSource ? (sec: number) => useStudioStore.getState().seekTo(sec) : undefined);
+
+  const [isNarrow, setIsNarrow] = useState(
+    () => (typeof window !== 'undefined' ? window.innerWidth < 520 : false),
+  );
+  const [rangeOverride, setRangeOverride] = useState<RollRangeMode | null>(null);
+  const rangeMode: RollRangeMode = rangeOverride ?? (isNarrow ? 'fit' : 'full');
 
   const activeTake = takes.find((item) => item.id === activeTakeId) ?? takes[0] ?? null;
   const arpeggios = showCues && !usesExternalSource ? (activeTake?.arpeggios ?? []) : [];
@@ -54,8 +74,25 @@ export function PianoRollCanvas({
     usesExternalSource,
     clock,
     isPlaying,
+    rangeMode,
+    seekHandler,
   });
-  sourceRef.current = { externalMidi, externalNotes, usesExternalSource, clock, isPlaying };
+  sourceRef.current = {
+    externalMidi,
+    externalNotes,
+    usesExternalSource,
+    clock,
+    isPlaying,
+    rangeMode,
+    seekHandler,
+  };
+
+  const sceneRef = useRef<RollScene | undefined>(undefined);
+  const boxRef = useRef({ w: 0, h: 0 });
+  const scheduleRef = useRef<(() => void) | null>(null);
+  const paintRef = useRef<((force?: boolean) => void) | null>(null);
+  const seekPreviewRef = useRef<{ y: number; time: number; label: string } | null>(null);
+  const dragRef = useRef<{ pointerId: number; startY: number } | null>(null);
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -80,6 +117,8 @@ export function PianoRollCanvas({
     // Cache layout box outside rAF so reading dimensions never triggers per-frame layout reflow.
     let boxW = canvas.clientWidth;
     let boxH = canvas.clientHeight;
+    boxRef.current = { w: boxW, h: boxH };
+    if (boxW > 0) setIsNarrow(boxW < 520);
 
     const canAnimate = () =>
       visible &&
@@ -105,6 +144,7 @@ export function PianoRollCanvas({
         prevLast !== notes.at(-1);
       if (changed) {
         scene = midi ? prepareRoll(midi, notes) : undefined;
+        sceneRef.current = scene;
         prevMidi = midi;
         prevNotes = notes;
         prevCount = notes.length;
@@ -129,7 +169,12 @@ export function PianoRollCanvas({
 
       if (w && h && (force || resized || changed || now !== prevTime || prevReduced !== motion.matches || fxActive)) {
         ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
-        fxActive = drawRoll(ctx, w, h, scene, now, motion.matches);
+        const preview = seekPreviewRef.current;
+        fxActive = drawRoll(ctx, w, h, scene, now, motion.matches, {
+          rangeMode: sourceRef.current.rangeMode,
+          seekPreviewY: preview?.y ?? null,
+          seekPreviewLabel: preview?.label ?? null,
+        });
         prevTime = now;
         prevReduced = motion.matches;
       }
@@ -155,6 +200,9 @@ export function PianoRollCanvas({
       if (canAnimate()) schedule();
     };
 
+    scheduleRef.current = schedule;
+    paintRef.current = paint;
+
     const unsubClock = usesPianoClock
       ? pianoPlayer.subscribeClock(triggerPaint)
       : (externalSubscribe?.(triggerPaint) ?? null);
@@ -171,6 +219,8 @@ export function PianoRollCanvas({
               boxW = canvas.clientWidth;
               boxH = canvas.clientHeight;
             }
+            boxRef.current = { w: boxW, h: boxH };
+            if (boxW > 0) setIsNarrow(boxW < 520);
             paint(true);
           })
         : null;
@@ -211,6 +261,8 @@ export function PianoRollCanvas({
     if (canAnimate()) schedule();
 
     return () => {
+      scheduleRef.current = null;
+      paintRef.current = null;
       if (raf) cancelAnimationFrame(raf);
       document.removeEventListener('visibilitychange', onVisibility);
       io?.disconnect();
@@ -219,7 +271,98 @@ export function PianoRollCanvas({
       observer?.disconnect();
       motion.removeEventListener?.('change', onMotionChange);
     };
-  }, [usesExternalSource, usesPianoClock, externalSubscribe, externalMidi, externalNotes, isPlaying]);
+  }, [usesExternalSource, usesPianoClock, externalSubscribe, externalMidi, externalNotes]);
+
+  useEffect(() => {
+    if (isPlaying) {
+      scheduleRef.current?.();
+    }
+  }, [isPlaying]);
+
+  useEffect(() => {
+    paintRef.current?.(true);
+  }, [rangeMode]);
+
+  const resolveCanvasPointer = (e: PointerEvent<HTMLCanvasElement>) => {
+    const rect = e.currentTarget.getBoundingClientRect();
+    const w = rect.width || boxRef.current.w || e.currentTarget.clientWidth;
+    const h = rect.height || boxRef.current.h || e.currentTarget.clientHeight;
+    const y = e.clientY - rect.top;
+    return { y, w, h };
+  };
+
+  const handlePointerDown = (e: PointerEvent<HTMLCanvasElement>) => {
+    if (e.button !== 0 || !sourceRef.current.seekHandler || !sceneRef.current) return;
+    const { y, w, h } = resolveCanvasPointer(e);
+    if (!w || !h) return;
+    const { railY } = rollMetrics(w, h);
+    if (y > railY + 6) return;
+
+    const target = seekTimeForY(sceneRef.current, sourceRef.current.clock(), y, w, h);
+    dragRef.current = { pointerId: e.pointerId, startY: y };
+    if (e.pointerType !== 'touch') {
+      e.currentTarget.setPointerCapture?.(e.pointerId);
+      seekPreviewRef.current = { y, time: target.time, label: fmtTime(target.time) };
+      paintRef.current?.(true);
+    }
+  };
+
+  const handlePointerMove = (e: PointerEvent<HTMLCanvasElement>) => {
+    const drag = dragRef.current;
+    if (!drag || drag.pointerId !== e.pointerId || !sceneRef.current) return;
+    const { y, w, h } = resolveCanvasPointer(e);
+    if (!w || !h) return;
+    const target = seekTimeForY(sceneRef.current, sourceRef.current.clock(), y, w, h);
+    seekPreviewRef.current = { y, time: target.time, label: fmtTime(target.time) };
+    paintRef.current?.(true);
+  };
+
+  const handlePointerUp = (e: PointerEvent<HTMLCanvasElement>) => {
+    const drag = dragRef.current;
+    if (!drag || drag.pointerId !== e.pointerId) return;
+    dragRef.current = null;
+    seekPreviewRef.current = null;
+    if (e.currentTarget.hasPointerCapture?.(e.pointerId)) {
+      e.currentTarget.releasePointerCapture?.(e.pointerId);
+    }
+    if (sceneRef.current && sourceRef.current.seekHandler) {
+      const { y, w, h } = resolveCanvasPointer(e);
+      if (w && h) {
+        const target = seekTimeForY(sceneRef.current, sourceRef.current.clock(), y, w, h);
+        sourceRef.current.seekHandler(target.time);
+      }
+    }
+    paintRef.current?.(true);
+  };
+
+  const handlePointerCancel = (e: PointerEvent<HTMLCanvasElement>) => {
+    if (dragRef.current?.pointerId !== e.pointerId) return;
+    dragRef.current = null;
+    seekPreviewRef.current = null;
+    paintRef.current?.(true);
+  };
+
+  const handleKeyDown = (e: KeyboardEvent<HTMLCanvasElement>) => {
+    const seek = sourceRef.current.seekHandler;
+    const scene = sceneRef.current;
+    if (!seek || !scene) return;
+    if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight' && e.key !== 'Home') return;
+
+    e.preventDefault();
+    if (e.key === 'Home') {
+      seek(0);
+      paintRef.current?.(true);
+      return;
+    }
+    const now = sourceRef.current.clock();
+    const currentBeat = scene.beat(now);
+    const step = e.shiftKey ? scene.beatsPerBar : 1;
+    const targetBeat = Math.max(0, currentBeat + (e.key === 'ArrowRight' ? step : -step));
+    const rawTime = scene.timeAtBeat(targetBeat);
+    const clamped = scene.duration > 0 ? Math.max(0, Math.min(scene.duration, rawTime)) : Math.max(0, rawTime);
+    seek(clamped);
+    paintRef.current?.(true);
+  };
 
   return (
     <div className={className ? `roll-surface ${className}` : 'roll-surface'}>
@@ -230,21 +373,47 @@ export function PianoRollCanvas({
           width={1060}
           height={420}
           role="img"
-          aria-label={t('实时钢琴卷帘与琴键：音符越宽、色调越暖，力度越强；下落速度随演奏节拍变化。')}
+          tabIndex={seekHandler ? 0 : undefined}
+          data-seekable={seekHandler ? 'true' : undefined}
+          data-range={rangeMode}
+          aria-label={t('实时钢琴瀑布与琴键：音符光泽越亮，力度越强；下落速度随演奏节拍变化，可点击、拖拽或按左右方向键跳转。')}
           className="roll-canvas"
+          onPointerDown={handlePointerDown}
+          onPointerMove={handlePointerMove}
+          onPointerUp={handlePointerUp}
+          onPointerCancel={handlePointerCancel}
+          onKeyDown={handleKeyDown}
         />
       </div>
       <div className="roll-label">
-        <span className="roll-hands">
-          <span className="roll-hand">
-            <i className="roll-dot roll-dot-rh" aria-hidden="true" />
-            {t('右手')}
+        <div className="roll-label-top">
+          <span className="roll-hands">
+            <span className="roll-hand">
+              <i className="roll-dot roll-dot-rh" aria-hidden="true" />
+              {t('右手')}
+            </span>
+            <span className="roll-hand">
+              <i className="roll-dot roll-dot-lh" aria-hidden="true" />
+              {t('左手')}
+            </span>
           </span>
-          <span className="roll-hand">
-            <i className="roll-dot roll-dot-lh" aria-hidden="true" />
-            {t('左手')}
-          </span>
-        </span>
+          <div className="seg seg-sm roll-range-seg" role="group" aria-label={t('键盘音域')}>
+            <button
+              type="button"
+              aria-pressed={rangeMode === 'fit'}
+              onClick={() => setRangeOverride('fit')}
+            >
+              {t('自适应')}
+            </button>
+            <button
+              type="button"
+              aria-pressed={rangeMode === 'full'}
+              onClick={() => setRangeOverride('full')}
+            >
+              {t('88 键')}
+            </button>
+          </div>
+        </div>
         <span className="roll-hint">{t('光泽越亮力度越强')}</span>
       </div>
       {arpeggios.length > 0 && (

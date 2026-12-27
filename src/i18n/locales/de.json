@@ -330,7 +330,7 @@
   "按作曲家筛选": "Nach Komponist filtern",
   "钢琴独奏": "Klavier solo",
   "林俊杰《江南》前奏 · Sheen 改编 · 查看 4 小节 PDF ↗": "JJ Lin · River South (Intro), arr. Sheen · 4-Takt-PDF ansehen ↗",
-  "实时钢琴卷帘与琴键：音符越宽、色调越暖，力度越强；下落速度随演奏节拍变化。": "Live-Pianorolle und Klaviatur: Breitere, wärmere Balken zeigen stärkere Dynamik; die Fallgeschwindigkeit folgt dem Spieltempo.",
+  "实时钢琴瀑布与琴键：音符光泽越亮，力度越强；下落速度随演奏节拍变化，可点击、拖拽或按左右方向键跳转。": "Live-Pianorolle und Klaviatur. Helleres Leuchten zeigt stärkere Dynamik; die Fallgeschwindigkeit folgt dem Spieltempo. Klicken, ziehen oder Pfeiltasten links/rechts zum Springen verwenden.",
   "试听琶音片段": "Arpeggio vorhören",
   "琶音跨度 {0} → {1} ms": "Arpeggio-Spanne {0} → {1} ms",
   ".ly 乐谱编译": "LilyPond-Partitur kompilieren",
@@ -1614,5 +1614,12 @@
   "重试 Rubato": "Rubato erneut laden",
   "已缓存": "Zwischengespeichert",
   "使用轻量钢琴": "Leichtes Klavier nutzen",
-  "无法加载「{0}」，已恢复先前声场": "„{0}“ konnte nicht geladen werden; vorheriger Saal wiederhergestellt"
+  "无法加载「{0}」，已恢复先前声场": "„{0}“ konnte nicht geladen werden; vorheriger Saal wiederhergestellt",
+  "键盘音域": "Klaviaturbereich",
+  "自适应": "Passend",
+  "88 键": "88 Tasten",
+  "全屏瀑布": "Vollbild-Pianorolle",
+  "全屏钢琴": "Vollbild-Klavier",
+  "钢琴瀑布加载失败。": "Die Pianorolle konnte nicht geladen werden.",
+  "3D 钢琴加载失败。": "Das 3D-Klavier konnte nicht geladen werden."
 }

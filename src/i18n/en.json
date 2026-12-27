@@ -330,7 +330,7 @@
   "按作曲家筛选": "Filter by composer",
   "钢琴独奏": "Solo piano",
   "林俊杰《江南》前奏 · Sheen 改编 · 查看 4 小节 PDF ↗": "JJ Lin · River South intro, arranged by Sheen · View four-bar PDF ↗",
-  "实时钢琴卷帘与琴键：音符越宽、色调越暖，力度越强；下落速度随演奏节拍变化。": "Live piano roll and keyboard. Wider, warmer notes indicate stronger dynamics. Notes fall in time with the performance.",
+  "实时钢琴瀑布与琴键：音符光泽越亮，力度越强；下落速度随演奏节拍变化，可点击、拖拽或按左右方向键跳转。": "Live piano waterfall and keyboard. Brighter glow indicates stronger dynamics. Notes fall in time with the performance; click, drag, or use Left and Right arrows to seek.",
   "试听琶音片段": "Preview arpeggio",
   "琶音跨度 {0} → {1} ms": "Arpeggio spread {0} → {1} ms",
   ".ly 乐谱编译": "Compile LilyPond score",
@@ -1614,5 +1614,12 @@
   "重试 Rubato": "Retry Rubato",
   "已缓存": "Cached",
   "使用轻量钢琴": "Use lightweight piano",
-  "无法加载「{0}」，已恢复先前声场": "Couldn’t load “{0}”; restored previous hall"
+  "无法加载「{0}」，已恢复先前声场": "Couldn’t load “{0}”; restored previous hall",
+  "键盘音域": "Keyboard range",
+  "自适应": "Fit",
+  "88 键": "88 keys",
+  "全屏瀑布": "Fullscreen waterfall",
+  "全屏钢琴": "Fullscreen piano",
+  "钢琴瀑布加载失败。": "Couldn’t load the piano waterfall.",
+  "3D 钢琴加载失败。": "Couldn’t load the 3D piano."
 }

@@ -1,6 +1,13 @@
 import { Midi } from '@tonejs/midi';
 import { describe, expect, it, vi } from 'vitest';
-import { drawRoll, hasActiveRollFx, prepareRoll, resetRollFx } from '@/components/pianoRollScene';
+import {
+  drawRoll,
+  hasActiveRollFx,
+  prepareRoll,
+  resetRollFx,
+  rollMetrics,
+  seekTimeForY,
+} from '@/components/pianoRollScene';
 import type { SimpleNote } from '@/engine/arpeggio';
 
 function createMockCtx() {
@@ -30,6 +37,7 @@ function createMockCtx() {
     stroke: vi.fn(),
     fillRect: vi.fn(),
     fillText: vi.fn(),
+    measureText: vi.fn((text: string) => ({ width: text.length * 6 })),
     drawImage: vi.fn(),
     createPattern: vi.fn(() => null),
     createLinearGradient: vi.fn(() => grad),
@@ -39,7 +47,7 @@ function createMockCtx() {
 }
 
 describe('pianoRollScene (Concert Lacquer & Ember)', () => {
-  it('assigns left/right hands, filters percussion, clamps keyDuration, and always frames the full 88-key keyboard', () => {
+  it('assigns left/right hands, filters percussion, clamps keyDuration, and frames both full 88-key and adaptive fit ranges', () => {
     const midi = new Midi();
     midi.header.setTempo(120);
     midi.header.timeSignatures.push({ ticks: 0, timeSignature: [3, 4] });
@@ -67,7 +75,94 @@ describe('pianoRollScene (Concert Lacquer & Ember)', () => {
     expect(scene.keys).toHaveLength(88);
     expect(scene.keys[0].pitch).toBe(21);
     expect(scene.keys[87].pitch).toBe(108);
+    expect(scene.fit.left).toBe(11);
+    expect(scene.fit.right).toBe(52);
+    expect(scene.fit.whiteCount).toBe(41);
     expect(scene.beat(0.5)).toBeGreaterThan(scene.beat(0));
+    expect(scene.timeAtBeat(scene.beat(0.75))).toBeCloseTo(0.75, 2);
+  });
+
+  it('keeps a 30-white-key adaptive four-octave core for mid-range pieces and maps pointer Y to seek seconds', () => {
+    const midi = new Midi();
+    midi.header.setTempo(120); // 2 beats/sec
+    const tr = midi.addTrack();
+    tr.addNote({ midi: 60, ticks: 0, durationTicks: 1920, velocity: 0.8 });
+    const notes: SimpleNote[] = [
+      { p: 48, s: 0, d: 1.0, v: 80, scoreTime: 0 },
+      { p: 72, s: 1.0, d: 3.0, v: 90, scoreTime: 1.0 },
+    ];
+    const scene = prepareRoll(midi, notes);
+    expect(scene.fit.left).toBe(11);
+    expect(scene.fit.right).toBe(41);
+    expect(scene.fit.whiteCount).toBe(30);
+
+    const { railY } = rollMetrics(358, 260);
+    const atRail = seekTimeForY(scene, 1.0, railY, 358, 260);
+    expect(atRail.time).toBeCloseTo(1.0, 2);
+
+    const aboveRail = seekTimeForY(scene, 1.0, railY * 0.5, 358, 260);
+    expect(aboveRail.time).toBeGreaterThan(1.0);
+    expect(aboveRail.time).toBeLessThanOrEqual(scene.duration);
+
+    const belowRail = seekTimeForY(scene, 2.0, railY + 40, 358, 260);
+    expect(belowRail.time).toBeLessThan(2.0);
+    expect(belowRail.time).toBeGreaterThanOrEqual(0);
+  });
+
+  it('draws octave markers on compact mobile canvases in Fit mode when keyW >= 9.5 and renders seek preview hairline', () => {
+    const midi = new Midi();
+    midi.header.setTempo(120);
+    const tr = midi.addTrack();
+    tr.addNote({ midi: 60, ticks: 0, durationTicks: 480, velocity: 0.8 });
+    const notes: SimpleNote[] = [{ p: 60, s: 0.2, d: 0.5, v: 90, scoreTime: 0.2 }];
+    const scene = prepareRoll(midi, notes);
+
+    // 358px canvas with 6px cheeks => 346px / 30 white keys = 11.53px >= 9.5px
+    const fitCtx = createMockCtx();
+    drawRoll(fitCtx, 358, 260, scene, 0, true, {
+      rangeMode: 'fit',
+      seekPreviewY: 120,
+      seekPreviewLabel: '00:05',
+    });
+    const drawnTexts = (fitCtx.fillText as unknown as ReturnType<typeof vi.fn>).mock.calls.map(
+      (call) => String(call[0]),
+    );
+    expect(drawnTexts).toContain('C4');
+    expect(drawnTexts).toContain('00:05');
+
+    // Same 358px canvas in 88-key mode => 346px / 52 = 6.65px < 9.5px (no octave labels)
+    const fullCtx = createMockCtx();
+    drawRoll(fullCtx, 358, 260, scene, 0, true, { rangeMode: 'full' });
+    const fullTexts = (fullCtx.fillText as unknown as ReturnType<typeof vi.fn>).mock.calls.map(
+      (call) => String(call[0]),
+    );
+    expect(fullTexts).not.toContain('C4');
+  });
+
+  it('decays active release glows cleanly over 0.22s when playback is paused at a stationary timestamp', () => {
+    const midi = new Midi();
+    midi.header.setTempo(120);
+    const tr = midi.addTrack();
+    tr.addNote({ midi: 60, ticks: 0, durationTicks: 480, velocity: 0.9 });
+    const notes: SimpleNote[] = [{ p: 60, s: 0.5, d: 0.5, v: 110, scoreTime: 0.5 }];
+    const scene = prepareRoll(midi, notes);
+    const ctx = createMockCtx();
+
+    let perfMs = 1000;
+    const perfSpy = vi.spyOn(performance, 'now').mockImplementation(() => perfMs);
+    try {
+      // Note ends at 1.0s; pause at 1.05s (in release tail, reduced=true so only release glow is active)
+      expect(drawRoll(ctx, 840, 380, scene, 1.05, true)).toBe(true);
+      // Advance 6 frames of 40ms (0.24s > 0.22s RELEASE_SEC) with stationary audio clock
+      let active = true;
+      for (let i = 0; i < 6; i++) {
+        perfMs += 40;
+        active = drawRoll(ctx, 840, 380, scene, 1.05, true);
+      }
+      expect(active).toBe(false);
+    } finally {
+      perfSpy.mockRestore();
+    }
   });
 
   it('draws empty and active scenes cleanly, spawns embers on attacks, respects reduced motion, and clears on reset/seek', () => {
