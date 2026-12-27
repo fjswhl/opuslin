@@ -12,8 +12,10 @@ import { Alert, AlertActions, AlertDescription } from '../ui/alert';
 import { Button } from '../ui/button';
 import { LoadingStatus } from '../ui/loading-status';
 import { FollowScorePanel } from '../FollowScorePanel';
+import { useRecordingHarmony } from '../HarmonyAnalysis';
 import type { Recording } from '../ScoreNoteSeek';
 import { ScoreReaderShell } from '../music/ScoreReaderShell';
+import { useHarmonyPreferences } from '../music/useHarmonyPreferences';
 
 const assets = import.meta.glob<string>(['../../assets/records/full/*.sync.bin', '../../assets/score-playback/*.mid'], {
   eager: true, query: '?url&no-inline', import: 'default',
@@ -137,6 +139,8 @@ export default function RecordSheet({
   const [failed, fail] = useState(false);
   const [attempt, retry] = useState(0);
   const [bars, setBars] = useState<{ start: number; end: number }[]>([]);
+  const { showHarmony, degrees, toggleHarmony, toggleDegrees } = useHarmonyPreferences();
+  const harmony = useRecordingHarmony(showHarmony, recording);
   const playing = useRecords((s) => s.playing);
   const album = albums[id];
   const fallbackBars = useMemo(
@@ -243,9 +247,22 @@ export default function RecordSheet({
       notes={recording?.notes}
       bookTitle={t(album.title)}
       bookKey={album.opus}
+      harmony={{
+        enabled: showHarmony,
+        degrees,
+        onToggleHarmony: toggleHarmony,
+        onToggleDegrees: toggleDegrees,
+        data: harmony,
+      }}
       scorePanel={
         recording ? (
-          <FollowScorePanel recording={recording} playing={playing} onTimeline={receive} />
+          <FollowScorePanel
+            recording={recording}
+            playing={playing}
+            harmony={showHarmony ? harmony : undefined}
+            degrees={degrees}
+            onTimeline={receive}
+          />
         ) : undefined
       }
       scoreFallback={

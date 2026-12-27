@@ -165,7 +165,6 @@ export function RecordHeader({
               hasAccount={hasAccount}
               pipelineBusy={pipelineBusy}
               importScore={importScore}
-              goHome={goHome}
               trigger={toolsTrigger}
             />
           </Suspense>
@@ -214,7 +213,6 @@ export function RecordHeader({
               hasAccount={hasAccount}
               pipelineBusy={pipelineBusy}
               importScore={importScore}
-              goHome={goHome}
               trigger={moreTrigger}
             />
           </Suspense>

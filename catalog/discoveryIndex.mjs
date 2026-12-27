@@ -197,12 +197,25 @@ export function computeScoreSearchText(score) {
   );
 }
 
+export function computeScoreBigrams(searchText) {
+  const seen = new Set();
+  for (const token of searchText.split(' ')) {
+    if (!token) continue;
+    const chars = [...token];
+    for (let i = 0; i < chars.length - 1; i++) {
+      seen.add(chars[i] + chars[i + 1]);
+    }
+  }
+  return [...seen];
+}
+
 const sqlString = (s) => "'" + String(s).replaceAll("'", "''") + "'";
 
 export function scoreIndexSql(score) {
   const parsed = parseScoreInput(score);
   const facets = computeScoreFacets(parsed);
   const searchText = computeScoreSearchText(parsed);
+  const bigrams = computeScoreBigrams(searchText);
   const statements = [];
 
   if (parsed.number !== undefined) {
@@ -213,6 +226,15 @@ export function scoreIndexSql(score) {
         .join(',');
       statements.push(
         `INSERT OR IGNORE INTO catalog_score_facets(dimension,value,number) VALUES ${values};`,
+      );
+    }
+    statements.push(`DELETE FROM catalog_score_search_bigrams WHERE number=${parsed.number};`);
+    if (bigrams.length) {
+      const values = bigrams
+        .map((b) => `(${sqlString(b)},${parsed.number})`)
+        .join(',');
+      statements.push(
+        `INSERT OR IGNORE INTO catalog_score_search_bigrams(bigram,number) VALUES ${values};`,
       );
     }
     statements.push(
@@ -227,6 +249,15 @@ export function scoreIndexSql(score) {
       const values = facets.map(([d, v]) => `(${sqlString(d)},${sqlString(v)})`).join(',');
       statements.push(
         `WITH f(d,v) AS (VALUES ${values}) INSERT OR IGNORE INTO catalog_score_facets(dimension,value,number) SELECT f.d,f.v,s.number FROM catalog_scores s JOIN f WHERE s.id=${idSql};`,
+      );
+    }
+    statements.push(
+      `DELETE FROM catalog_score_search_bigrams WHERE number=(SELECT number FROM catalog_scores WHERE id=${idSql});`,
+    );
+    if (bigrams.length) {
+      const values = bigrams.map((b) => `(${sqlString(b)})`).join(',');
+      statements.push(
+        `WITH b(bigram) AS (VALUES ${values}) INSERT OR IGNORE INTO catalog_score_search_bigrams(bigram,number) SELECT b.bigram,s.number FROM catalog_scores s JOIN b WHERE s.id=${idSql};`,
       );
     }
     statements.push(

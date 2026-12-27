@@ -873,14 +873,25 @@ function emitStaffMeasureXml(
   fifths: number,
   voiceNum: number,
   staffNum: number | null,
-): string {
+  startIndex = 0,
+): { xml: string; nextIndex: number } {
   const measureEndDiv = measureStartDiv + measureDivs;
   const pieces: NotationPiece[] = [];
   let cursor = measureStartDiv;
 
-  for (const ev of events) {
-    if (ev.endDiv <= measureStartDiv) continue;
+  let i = startIndex;
+  while (i < events.length && events[i].endDiv <= measureStartDiv) {
+    i++;
+  }
+  let nextIndex = i;
+
+  for (; i < events.length; i++) {
+    const ev = events[i];
     if (ev.startDiv >= measureEndDiv) break;
+    if (ev.endDiv <= measureStartDiv) continue;
+    if (nextIndex === i && ev.endDiv <= measureEndDiv) {
+      nextIndex = i + 1;
+    }
 
     const clippedStart = Math.max(ev.startDiv, measureStartDiv);
     const clippedEnd = Math.min(ev.endDiv, measureEndDiv);
@@ -1004,7 +1015,7 @@ function emitStaffMeasureXml(
     }
   }
 
-  return xml;
+  return { xml, nextIndex };
 }
 
 /**
@@ -1171,22 +1182,37 @@ export function convertMidiToMusicXml(
   }
   xml += '  </part-list>\n';
 
+  // Precompute sorted key-signature timeline in quantized division units
+  const keyChanges = (midi.header.keySignatures || [])
+    .map((k, order) => ({
+      startDiv: Math.round((k.ticks * divisions) / ppq),
+      key: k.key,
+      scale: k.scale,
+      order,
+    }))
+    .sort((a, b) => a.startDiv - b.startDiv || a.order - b.order);
+
   // Parts & measures
   for (let pIdx = 0; pIdx < preparedParts.length; pIdx++) {
     const { part, stavesEvents } = preparedParts[pIdx];
     xml += `  <part id="${part.id}">\n`;
 
-    const changes = midi.header.keySignatures.toReversed();
+    let keyIdx = 0;
+    let activeSignature: (typeof keyChanges)[number] | undefined;
     let fifths = initialFifths;
     let mode = midi.header.keySignatures[0]?.scale;
+    let staff0Idx = 0;
+    let staff1Idx = 0;
     for (const m of measures) {
-      const signature = changes.find(k =>
-        Math.round(k.ticks * divisions / ppq) <= m.startDiv);
-      const index = signature ? keyNames.indexOf(signature.key) : -1;
-      const newKey = index >= 0 && (index - 7 !== fifths || signature?.scale !== mode);
+      while (keyIdx < keyChanges.length && keyChanges[keyIdx].startDiv <= m.startDiv) {
+        activeSignature = keyChanges[keyIdx];
+        keyIdx++;
+      }
+      const index = activeSignature ? keyNames.indexOf(activeSignature.key) : -1;
+      const newKey = index >= 0 && (index - 7 !== fifths || activeSignature?.scale !== mode);
       if (newKey) {
         fifths = index - 7;
-        mode = signature!.scale;
+        mode = activeSignature!.scale;
       }
       xml += `    <measure number="${m.number}">\n`;
 
@@ -1244,7 +1270,7 @@ export function convertMidiToMusicXml(
 
       if (part.staves === 2) {
         // Staff 1 (Treble / Right Hand) -> Voice 1
-        xml += emitStaffMeasureXml(
+        const rhOut = emitStaffMeasureXml(
           stavesEvents[0],
           m.startDiv,
           m.measureDivs,
@@ -1254,13 +1280,16 @@ export function convertMidiToMusicXml(
           fifths,
           1,
           1,
+          staff0Idx,
         );
+        xml += rhOut.xml;
+        staff0Idx = rhOut.nextIndex;
         // Rewind exact measure duration before Staff 2 (MusicXML grand-staff requirement!)
         xml += '      <backup>\n';
         xml += `        <duration>${m.measureDivs}</duration>\n`;
         xml += '      </backup>\n';
         // Staff 2 (Bass / Left Hand) -> Voice 5
-        xml += emitStaffMeasureXml(
+        const lhOut = emitStaffMeasureXml(
           stavesEvents[1],
           m.startDiv,
           m.measureDivs,
@@ -1270,9 +1299,12 @@ export function convertMidiToMusicXml(
           fifths,
           5,
           2,
+          staff1Idx,
         );
+        xml += lhOut.xml;
+        staff1Idx = lhOut.nextIndex;
       } else {
-        xml += emitStaffMeasureXml(
+        const out = emitStaffMeasureXml(
           stavesEvents[0],
           m.startDiv,
           m.measureDivs,
@@ -1282,7 +1314,10 @@ export function convertMidiToMusicXml(
           fifths,
           1,
           null,
+          staff0Idx,
         );
+        xml += out.xml;
+        staff0Idx = out.nextIndex;
       }
 
       // Final barline on last measure
