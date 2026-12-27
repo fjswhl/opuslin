@@ -12,7 +12,7 @@ afterEach(() => {
 });
 
 describe('PlaybackSpeedControl component', () => {
-  it('opens popover, applies presets and 5% slider steps, and resets to 1.0x in one click', () => {
+  it('opens popover, applies presets and 5% slider steps, and resets to 1.0x in one click', async () => {
     const onRateChange = vi.fn();
     const { rerender } = render(
       <PlaybackSpeedControl rate={1.0} onRateChange={onRateChange} />,
@@ -23,6 +23,7 @@ describe('PlaybackSpeedControl component', () => {
     expect(trigger.getAttribute('data-active')).toBeNull();
 
     fireEvent.click(trigger);
+    await screen.findByRole('dialog');
 
     // Verify all 6 quick presets exist
     for (const label of ['0.5x', '0.75x', '0.85x', '1.0x', '1.25x', '1.5x']) {
@@ -61,7 +62,7 @@ describe('PlaybackSpeedControl component', () => {
 });
 
 describe('RecordBar speed control integration', () => {
-  it('updates useRecords, useStudioStore, and mounted HTMLAudioElement from RecordBar', () => {
+  it('updates useRecords, useStudioStore, and mounted HTMLAudioElement from RecordBar', async () => {
     const fakeAudio = {
       paused: true,
       ended: false,
@@ -86,7 +87,7 @@ describe('RecordBar speed control integration', () => {
     render(<RecordBar expanded={false} returnHref="/" />);
 
     fireEvent.click(screen.getByRole('button', { name: /1\.0x/ }));
-    fireEvent.click(screen.getByRole('button', { name: '0.85x' }));
+    fireEvent.click(await screen.findByRole('button', { name: '0.85x' }));
 
     expect(useRecords.getState().playbackRate).toBe(0.85);
     expect(useStudioStore.getState().playbackRate).toBe(0.85);

@@ -1,6 +1,6 @@
 // Generate catalog/works/discover-showcase.json and catalog/works/playlists.json
 // so Discover and /playlists render rich curated shelves without fetching albums.json or openings.json.
-import { readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { periods } from '../catalog/classification.ts';
 import { chineseComposerNames, publicComposer } from '../catalog/composers.ts';
 import { CURATED_PLAYLISTS } from '../catalog/curatedPlaylists.ts';
@@ -47,7 +47,7 @@ function coverFor(albumId) {
   };
 }
 
-// 1. Five curated listening cycles (same order as browseIndex.ts)
+// 1. Curated listening cycles / complete sets (prefers server-delivered catalog/works/sets.json)
 const cycleIds = [
   'chopin-nocturnes',
   'beethoven-sonatas',
@@ -56,31 +56,54 @@ const cycleIds = [
   'rachmaninoff-preludes',
 ];
 
-const cycles = cycleIds.map((cid) => {
-  const parts = albums
-    .filter((a) => a.cycle?.id === cid)
-    .sort((a, b) => a.cycle.order - b.cycle.order);
-  const allTracks = parts.flatMap((a) =>
-    a.cycle.members.map((m) => ({ album: a, position: m.position })),
-  );
-  const first = parts[0];
-  const last = parts.at(-1);
-  const middle =
-    parts.length >= 3
-      ? parts[Math.floor(parts.length / 2)]
-      : allTracks[Math.floor(allTracks.length / 2)].album;
-  return {
-    id: cid,
-    composer: first.composer,
-    name: first.cycle.name,
-    en: first.cycle.en,
-    tracks: allTracks.length,
-    volumes: parts.length,
-    covers: (parts.length === 2 ? [first.id, last.id] : [first.id, middle.id, last.id]).map(coverFor),
-  };
-});
+const setsPath = 'catalog/works/sets.json';
+const allSets = existsSync(setsPath) ? JSON.parse(readFileSync(setsPath, 'utf8')) : null;
+const cycles = allSets
+  ? allSets
+      .filter((s) => s.featured)
+      .sort((a, b) => (a.sortOrder ?? 0) - (b.sortOrder ?? 0))
+      .map((s) => ({
+        id: s.id,
+        kind: s.kind,
+        albumId: s.albumId,
+        composer: s.composer,
+        genre: s.genre,
+        name: s.title,
+        en: s.enTitle,
+        caption: s.caption,
+        i18n: s.i18n,
+        tracks: s.trackCount,
+        volumes: s.volumeCount,
+        ...(s.daCapo ? { daCapo: true } : {}),
+        covers: s.covers,
+      }))
+  : cycleIds.map((cid) => {
+      const parts = albums
+        .filter((a) => a.cycle?.id === cid)
+        .sort((a, b) => a.cycle.order - b.cycle.order);
+      const allTracks = parts.flatMap((a) =>
+        a.cycle.members.map((m) => ({ album: a, position: m.position })),
+      );
+      const first = parts[0];
+      const last = parts.at(-1);
+      const middle =
+        parts.length >= 3
+          ? parts[Math.floor(parts.length / 2)]
+          : allTracks[Math.floor(allTracks.length / 2)].album;
+      return {
+        id: cid,
+        composer: first.composer,
+        name: first.cycle.name,
+        en: first.cycle.en,
+        tracks: allTracks.length,
+        volumes: parts.length,
+        covers: (parts.length === 2 ? [first.id, last.id] : [first.id, middle.id, last.id]).map(
+          coverFor,
+        ),
+      };
+    });
 
-// 2. Four curated score-following listening guides (matching browseIndex.ts themes)
+// 2. Curated score-following listening guides (prefers server-delivered catalog/works/guides.json)
 const guideSpecs = [
   {
     scoreId: 'bach_invention_01',
@@ -112,17 +135,36 @@ const guideSpecs = [
   },
 ];
 
-const guides = guideSpecs.map((spec) => {
-  const hit = byScore.get(spec.scoreId);
-  if (!hit) throw new Error('Missing guide score: ' + spec.scoreId);
-  return {
-    ...spec,
-    composer: hit.album.composer,
-    albumId: hit.album.id,
-    position: hit.position,
-    cover: coverFor(hit.album.id),
-  };
-});
+const guidesPath = 'catalog/works/guides.json';
+const allGuides = existsSync(guidesPath) ? JSON.parse(readFileSync(guidesPath, 'utf8')) : null;
+const guides = allGuides
+  ? allGuides
+      .filter((g) => g.featured)
+      .sort((a, b) => (a.sortOrder ?? 0) - (b.sortOrder ?? 0))
+      .map((g) => ({
+        id: g.id,
+        scoreId: g.scoreId,
+        composer: g.composer,
+        albumId: g.albumId,
+        position: g.position,
+        title: g.title,
+        note: g.note,
+        pieceZh: g.pieceZh,
+        pieceEn: g.pieceEn,
+        i18n: g.i18n,
+        cover: g.cover,
+      }))
+  : guideSpecs.map((spec) => {
+      const hit = byScore.get(spec.scoreId);
+      if (!hit) throw new Error('Missing guide score: ' + spec.scoreId);
+      return {
+        ...spec,
+        composer: hit.album.composer,
+        albumId: hit.album.id,
+        position: hit.position,
+        cover: coverFor(hit.album.id),
+      };
+    });
 
 // 3. Six canonical piano composers for the archive cabinet
 const composerSpecs = [
@@ -198,12 +240,23 @@ const localeDicts = {
   fr: JSON.parse(readFileSync('src/i18n/locales/fr.json', 'utf8')),
 };
 
+const playlistI18nPath = 'catalog/playlist-i18n.json';
+const playlistI18nById = existsSync(playlistI18nPath)
+  ? JSON.parse(readFileSync(playlistI18nPath, 'utf8'))
+  : {};
+
 function playlistI18n(spec) {
+  const byId = playlistI18nById[spec.id];
   const out = {};
   for (const [locale, dict] of Object.entries(localeDicts)) {
-    const title = dict[spec.title];
-    const tagline = dict[spec.tagline];
-    const description = dict[spec.description];
+    const override = byId?.[locale];
+    const title =
+      (typeof override?.title === 'string' && override.title.trim()) || dict[spec.title];
+    const tagline =
+      (typeof override?.tagline === 'string' && override.tagline.trim()) || dict[spec.tagline];
+    const description =
+      (typeof override?.description === 'string' && override.description.trim()) ||
+      dict[spec.description];
     if (title || tagline || description) {
       out[locale] = {
         ...(title ? { title } : {}),
@@ -315,6 +368,8 @@ const showcase = {
     albums: albums.length,
     composers: seenComposers.size,
     playlists: resolvedPlaylists.length,
+    sets: allSets ? allSets.length : cycles.length,
+    guides: allGuides ? allGuides.length : guides.length,
   },
   eras: eraCounts,
   playlists: featuredPlaylists,

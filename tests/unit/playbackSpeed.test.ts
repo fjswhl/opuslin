@@ -10,6 +10,7 @@ import {
   setSharedPlaybackRate,
 } from '@/store/playbackRate';
 import { mountAudio, useRecords } from '@/store/recordPlayer';
+import { usePlaybackStore } from '@/store/playbackStore';
 import { useStudioStore } from '@/store/useStudioStore';
 import { pianoPlayer } from '@/engine/instances';
 import { StudioGrandPianoPlayer } from '@/engine/pianoAudio';
@@ -55,6 +56,8 @@ describe('playbackRate helpers and cross-store sync', () => {
       dataset: {} as Record<string, string>,
       pause: vi.fn(),
       removeAttribute: vi.fn(),
+      addEventListener: vi.fn(),
+      removeEventListener: vi.fn(),
     } as unknown as HTMLAudioElement & {
       preservesPitch: boolean;
       webkitPreservesPitch: boolean;
@@ -69,6 +72,7 @@ describe('playbackRate helpers and cross-store sync', () => {
 
     useRecords.getState().setPlaybackRate(0.75);
     expect(useRecords.getState().playbackRate).toBe(0.75);
+    expect(usePlaybackStore.getState().playbackRate).toBe(0.75);
     expect(useStudioStore.getState().playbackRate).toBe(0.75);
     expect(pianoPlayer.playbackRate).toBe(0.75);
     expect(fakeAudio.playbackRate).toBe(0.75);
@@ -78,6 +82,7 @@ describe('playbackRate helpers and cross-store sync', () => {
 
     useStudioStore.getState().setPlaybackRate(1.25);
     expect(useStudioStore.getState().playbackRate).toBe(1.25);
+    expect(usePlaybackStore.getState().playbackRate).toBe(1.25);
     expect(useRecords.getState().playbackRate).toBe(1.25);
     expect(pianoPlayer.playbackRate).toBe(1.25);
     expect(fakeAudio.playbackRate).toBe(1.25);

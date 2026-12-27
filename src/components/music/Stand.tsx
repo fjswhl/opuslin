@@ -33,9 +33,10 @@ import type {
   StandLayoutSnapshot,
 } from '../../engine/scoreFollow/types';
 import { useStudioStore } from '../../store/useStudioStore';
-import { recordHref } from '../../store/listeningHistory';
-import { albums, useRecords } from '../../store/recordPlayer';
-import { navigate, standHref } from '../../navigation';
+import { getCachedIndex } from '../../engine/audioCache';
+import { usePlaybackStore } from '../../store/playbackStore';
+import { albums } from '../../store/recordPlayer';
+import { editorHref, navigate, standHref } from '../../navigation';
 import { isChineseLocale, t, useLocale } from '../../i18n';
 import { tf } from './standFollowCopy';
 import { Button } from '../ui/button';
@@ -100,14 +101,15 @@ export default function Stand(props: Props) {
   const [failed, setFailed] = useState(false);
   const fail = useCallback(() => setFailed(true), []);
   const isEmptyStand = !request.id && direct;
-  const recent = useRecords((s) => s.recent);
+  const recent = usePlaybackStore((s) => s.recent);
   const locale = useLocale();
   const zh = isChineseLocale(locale);
   const suggestions = useMemo(() => {
     const picked: (typeof albums)[number][] = [];
     const seen = new Set<string>();
     for (const item of recent) {
-      const album = albums[item.index];
+      const idx = getCachedIndex(item.scoreId);
+      const album = idx >= 0 ? albums[idx] : undefined;
       if (album && !seen.has(album.score)) {
         seen.add(album.score);
         picked.push(album);
@@ -264,8 +266,8 @@ function Reader({ request, book, direct, close, listenFrom, fail, large, zoom }:
   const rack = useRef<HTMLElement>(null);
   const [size, resize] = useState({ width: 0, height: 0 });
   const ready = useStudioStore(s => request.mode !== 'track' || direct || s.pianoReady);
-  const playbackRate = useRecords((s) => s.playbackRate);
-  const setPlaybackRate = useRecords((s) => s.setPlaybackRate);
+  const playbackRate = usePlaybackStore((s) => s.playbackRate);
+  const setPlaybackRate = usePlaybackStore((s) => s.setPlaybackRate);
   const spread = !large && size.width > size.height * 1.42 && size.height >= 395;
 
   // Real-time audio / MIDI automatic page-turning state
@@ -592,7 +594,7 @@ function Reader({ request, book, direct, close, listenFrom, fail, large, zoom }:
       return;
     }
     book.play(time.start);
-    if (direct) navigate(recordHref(useRecords.getState().index), { replace: true });
+    if (direct) navigate(editorHref(request.id), { replace: true });
     else close();
   }
 
