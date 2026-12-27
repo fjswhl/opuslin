@@ -502,9 +502,9 @@ function PlaylistHubView({
           <div>
             <div className="kicker">
               <i className="press-dot" />
-              OPUSLIN
+              {t('谱林')}
               <span />
-              PLAYLISTS
+              {t('播放列表')}
             </div>
             <h1>{t('精选播放列表')}</h1>
             <p>

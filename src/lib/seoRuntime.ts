@@ -1,5 +1,7 @@
-import { isChineseLocale, t } from '../i18n';
+import { formatMessage, isChineseLocale, type Locale } from '../i18n/catalog';
 import { localizeCatalogText } from '../../catalog/composerLocales';
+import { facets } from '../../catalog/discovery';
+import { genres } from '../components/repertoire/browseIndex';
 import { browseSubpath, canonicalPathname, editorHref, pageTitles } from '../navigation';
 import { albums as featuredAlbums } from '../store/featured';
 import { recordHref } from '../store/listeningHistory';
@@ -13,11 +15,8 @@ import {
   buildWebApplicationLd,
   CANONICAL_ORIGIN,
   DEFAULT_SOCIAL_IMAGE,
-  ERA_LABELS,
-  GENRE_LABELS,
   OG_LOCALES,
 } from './seoShared';
-import type { Locale } from '../i18n';
 
 function upsertMeta(attr: 'name' | 'property', key: string, content: string) {
   let el = document.head.querySelector<HTMLMetaElement>(`meta[${attr}="${key}"]`);
@@ -123,7 +122,7 @@ function buildBrowseCollectionSeo(
       '@context': 'https://schema.org',
       '@graph': [
         buildCollectionPageLd({ canonicalPath, name: title, description }),
-        buildBreadcrumbLd([['Opuslin', '/'], [t('曲库'), '/browse'], [name, canonicalPath]]),
+        buildBreadcrumbLd([['Opuslin', '/'], [formatMessage(locale, '曲库'), '/browse'], [name, canonicalPath]]),
       ],
     },
   };
@@ -145,7 +144,7 @@ export function buildBaseRouteSeo({
   if (page === 'notFound') {
     return {
       locale,
-      title: `${t(pageTitles.notFound)} | Opuslin`,
+      title: `${formatMessage(locale, pageTitles.notFound)} | Opuslin`,
       description: chinese
         ? zh('链接可能已失效，或此页面不存在。欢迎返回 Opuslin 谱林浏览古典钢琴曲库。')
         : 'This page could not be found on Opuslin. Return to discover or browse the classical piano library.',
@@ -158,7 +157,7 @@ export function buildBaseRouteSeo({
   if (page === 'records' || page === 'profile' || page === 'studio' || page === 'stand') {
     return {
       locale,
-      title: `${t(pageTitles[page])} | Opuslin`,
+      title: `${formatMessage(locale, pageTitles[page])} | Opuslin`,
       description: chinese
         ? zh('在 Opuslin 谱林浏览器内管理个人收藏、打开谱架或试听演奏。')
         : 'Manage your library, open the fullscreen music stand, or listen in the Opuslin studio.',
@@ -169,7 +168,7 @@ export function buildBaseRouteSeo({
   }
 
   if (page === 'library') {
-    const title = t('Opuslin 谱林 · 看见音乐');
+    const title = formatMessage(locale, 'Opuslin 谱林 · 看见音乐');
     const description = chinese
       ? zh('Opuslin 谱林是免费开放的古典钢琴数字图书馆。在线聆听完整钢琴演奏、实时跟谱看和声，支持浏览器本地听音扒谱与识曲。')
       : 'Opuslin is a free, open digital library for classical piano. Listen to 3,100+ complete performances, follow synchronized sheet music and harmony in real time, or transcribe and practice in your browser.';
@@ -185,11 +184,11 @@ export function buildBaseRouteSeo({
 
   if (page === 'listen') {
     const item = featuredAlbums[record] ?? featuredAlbums[0];
-    const pieceTitle = t(item.title);
+    const pieceTitle = formatMessage(locale, item.title);
     const title = `${pieceTitle} · ${item.artist} | Opuslin`;
     const description = chinese
       ? zh(`${item.note} 在 Opuslin 谱林完整聆听${item.composer}《${item.title}》（${item.opus}）并实时跟谱看和声。`)
-      : `${t(item.note)} Listen to ${item.artist}’s ${item.titleEn} (${item.opus}) and follow the score on Opuslin.`;
+      : `${formatMessage(locale, item.note)} Listen to ${item.artist}’s ${item.titleEn} (${item.opus}) and follow the score on Opuslin.`;
     const path = recordHref(record);
     return {
       locale,
@@ -212,14 +211,14 @@ export function buildBaseRouteSeo({
             description,
             isAccessibleForFree: true,
           },
-          buildBreadcrumbLd([['Opuslin', '/'], [t('精选演奏'), '/picks'], [pieceTitle, path]]),
+          buildBreadcrumbLd([['Opuslin', '/'], [formatMessage(locale, '精选演奏'), '/picks'], [pieceTitle, path]]),
         ],
       },
     };
   }
 
   if (page === 'picks') {
-    const title = `${t('六首钢琴曲，六种听法')} | Opuslin`;
+    const title = `${formatMessage(locale, '六首钢琴曲，六种听法')} | Opuslin`;
     const description = chinese
       ? zh('从巴赫、莫扎特、肖邦到德彪西与萨蒂，聆听六首完整古典钢琴演奏并实时同步跟谱看和声。')
       : 'From Bach to Satie, listen to six complete classical piano performances and follow the synchronized score and harmony in real time on Opuslin.';
@@ -232,14 +231,15 @@ export function buildBaseRouteSeo({
         '@context': 'https://schema.org',
         '@graph': [
           buildCollectionPageLd({ canonicalPath: '/picks', name: title, description }),
-          buildBreadcrumbLd([['Opuslin', '/'], [t('精选演奏'), '/picks']]),
+          buildBreadcrumbLd([['Opuslin', '/'], [formatMessage(locale, '精选演奏'), '/picks']]),
         ],
       },
     };
   }
 
   if (page === 'about') {
-    const title = `${t(pageTitles.about)} | Opuslin`;
+    const aboutLabel = formatMessage(locale, pageTitles.about);
+    const title = `${aboutLabel} | Opuslin`;
     const description = chinese
       ? zh('谱林是一座开放、交互式、可听可翻页的公共古典钢琴数字图书馆。以 AGPLv3 开源，免费听全曲、跟谱看和声、用谱架自动翻页。')
       : 'Opuslin is an open-source (AGPLv3), interactive public digital library for classical piano: free complete listening, synchronized scores, and practice tools in your browser.';
@@ -252,37 +252,35 @@ export function buildBaseRouteSeo({
         '@context': 'https://schema.org',
         '@graph': [
           { '@type': 'AboutPage', url: `${CANONICAL_ORIGIN}/about`, name: title, description },
-          buildBreadcrumbLd([['Opuslin', '/'], [t(pageTitles.about), '/about']]),
+          buildBreadcrumbLd([['Opuslin', '/'], [aboutLabel, '/about']]),
         ],
       },
     };
   }
 
   if (page === 'transcribe') {
-    const title = chinese
-      ? zh('免费在线钢琴听音扒谱（音频转五线谱 / MIDI）| Opuslin')
-      : 'Free Browser Piano Audio-to-Score Transcription | Opuslin';
+    const label = formatMessage(locale, pageTitles.transcribe);
+    const title = `${label} | Opuslin`;
     const description = chinese
       ? zh('直接在浏览器本地将钢琴录音或音频转为五线谱、MusicXML 与 MIDI，无需上传音频到云端。')
       : 'Transcribe piano recordings into sheet music, MusicXML, and MIDI directly on your device in the browser on Opuslin.';
-    return buildToolRouteSeo(locale, title, description, '/transcribe', t(pageTitles.transcribe));
+    return buildToolRouteSeo(locale, title, description, '/transcribe', label);
   }
 
   if (page === 'identify') {
-    const title = chinese
-      ? zh('古典钢琴听音识曲 — 实时定位到具体乐谱小节 | Opuslin')
-      : 'Classical Piano Piece Identifier — Find the Exact Bar | Opuslin';
+    const label = formatMessage(locale, pageTitles.identify);
+    const title = `${label} | Opuslin`;
     const description = chinese
       ? zh('通过麦克风或浏览器音频识别古典钢琴曲目，直接定位到乐谱中的具体小节并立即跟谱聆听。')
       : 'Identify classical piano pieces from microphone or browser audio on your device and jump straight to the exact printed measure on Opuslin.';
-    return buildToolRouteSeo(locale, title, description, '/identify', t(pageTitles.identify));
+    return buildToolRouteSeo(locale, title, description, '/identify', label);
   }
 
   if (page === 'editor') {
     const canonicalPath = editorHref(selectedPresetId);
     const title = editorTitle
       ? (editorArtist ? `${editorTitle} · ${editorArtist} | Opuslin` : `${editorTitle} | Opuslin`)
-      : (chinese ? zh('在线钢琴乐谱阅读器与演奏编辑器 | Opuslin') : 'Online Piano Score Player & Editor | Opuslin');
+      : `${formatMessage(locale, pageTitles.editor)} | Opuslin`;
     const description = editorTitle
       ? (chinese
           ? zh(`在 Opuslin 谱林免费查看并播放${editorArtist ? editorArtist + '的' : ''}《${editorTitle}》钢琴乐谱，支持实时跟谱、和声分析与变速移调。`)
@@ -308,7 +306,7 @@ export function buildBaseRouteSeo({
                 ...(editorArtist ? { composer: { name: editorArtist } } : {}),
                 description,
               }),
-              buildBreadcrumbLd([['Opuslin', '/'], [t('曲库'), '/browse'], [editorTitle, canonicalPath]]),
+              buildBreadcrumbLd([['Opuslin', '/'], [formatMessage(locale, '曲库'), '/browse'], [editorTitle, canonicalPath]]),
             ],
           }
         : undefined,
@@ -319,9 +317,9 @@ export function buildBaseRouteSeo({
     const sub = browseSubpath(cleanPath);
     if (sub?.startsWith('genre/')) {
       const gid = sub.slice(6);
-      const label = GENRE_LABELS[gid];
-      const name = label ? (chinese ? zh(label.zh) : label.en) : t('曲库');
-      const title = chinese ? zh(`${name} — 免费乐谱与完整演奏 | Opuslin`) : `${name} — Free Scores & Performances | Opuslin`;
+      const genreKey = Object.hasOwn(genres, gid) ? genres[gid] : undefined;
+      const name = formatMessage(locale, genreKey ?? '曲库');
+      const title = `${name} — ${formatMessage(locale, '免费乐谱与完整演奏')} | Opuslin`;
       const description = chinese
         ? zh(`在 Opuslin 谱林浏览并免费聆听${name}，支持实时乐谱同步跟随与和声显示。`)
         : `Explore and listen to ${name.toLowerCase()} on Opuslin with synchronized sheet music and harmony.`;
@@ -329,8 +327,10 @@ export function buildBaseRouteSeo({
     }
     if (sub?.startsWith('period/')) {
       const pid = sub.slice(7);
-      const label = ERA_LABELS[pid];
-      const name = label ? (chinese ? zh(label.zh) : label.en) : t('曲库');
+      const periodKey = Object.hasOwn(facets.period, pid)
+        ? facets.period[pid as keyof typeof facets.period]
+        : undefined;
+      const name = formatMessage(locale, periodKey ?? '曲库');
       const title = `${name} | Opuslin`;
       const description = chinese
         ? zh(`按历史时期浏览${name}，在 Opuslin 谱林免费听全曲并实时跟谱。`)
@@ -346,7 +346,7 @@ export function buildBaseRouteSeo({
     }
   }
 
-  const title = `${t(pageTitles[page])} | Opuslin`;
+  const title = `${formatMessage(locale, pageTitles[page])} | Opuslin`;
   const description = chinese
     ? zh('在 Opuslin 谱林免费聆听古典钢琴完整演奏，浏览作曲家、作品集、播放列表与可听乐谱目录。')
     : 'Browse classical piano composers, albums, curated playlists, and playable sheet music free on Opuslin.';
