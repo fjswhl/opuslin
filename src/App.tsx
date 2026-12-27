@@ -6,6 +6,7 @@ import {
   navigate,
   replaceUrl,
   searchHref,
+  studioHref,
   urlSearchQuery,
   type ReturnPage,
 } from './navigation';
@@ -236,6 +237,16 @@ export function App() {
     void selectPreset(id, true, undefined, time);
     navigate(editorHref(id), { replace: true });
   }
+  function openInStudio(id: string, measureNumber?: number) {
+    trackPieceOpened({ source: 'direct_url', isPublic: true, scoreId: id });
+    useRecords.getState().pause();
+    unlockPlayback();
+    void Workspace.preload().catch(() => {});
+    navigate(studioHref());
+    void import('./store/useStudioStore').then(({ useStudioStore }) =>
+      useStudioStore.getState().openPresetInStudio(id, measureNumber),
+    );
+  }
   const shell = (
     <div inert={!!stand} aria-hidden={!!stand || undefined}
       className={
@@ -371,7 +382,7 @@ export function App() {
         )}
         {page === 'identify' && (
           <Suspense fallback={<LoadingStatus>{t('正在打开听音识曲…')}</LoadingStatus>}>
-            <IdentifyPanel openScore={openScore} />
+            <IdentifyPanel openScore={openScore} openInStudio={openInStudio} />
           </Suspense>
         )}
         {page === 'profile' &&

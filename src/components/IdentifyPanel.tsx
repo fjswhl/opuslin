@@ -226,9 +226,10 @@ const PianoEarStrip = memo(function PianoEarStrip({
 
 interface Props {
   openScore: (id: string) => void;
+  openInStudio?: (id: string, measureNumber?: number) => void;
 }
 
-export default function IdentifyPanel({ openScore }: Props) {
+export default function IdentifyPanel({ openScore, openInStudio: openInStudioProp }: Props) {
   const locale = useLocale();
   const [source, setSource] = useState<IdentifyInputSource>('mic');
   const [snapshot, setSnapshot] = useState<IdentifySnapshot>(EMPTY_SNAPSHOT);
@@ -402,8 +403,12 @@ export default function IdentifyPanel({ openScore }: Props) {
   const openInStudio = useCallback((cand: Pick<IdentifyCandidate, 'id' | 'titleZh' | 'titleEn' | 'composer' | 'bars' | 'measureNumber' | 'confidence'>) => {
     void stopListening();
     recordHistory(cand);
-    openScore(cand.id);
-  }, [openScore, recordHistory, stopListening]);
+    if (openInStudioProp) {
+      openInStudioProp(cand.id, cand.measureNumber);
+    } else {
+      openScore(cand.id);
+    }
+  }, [openInStudioProp, openScore, recordHistory, stopListening]);
 
   const primary = snapshot.candidates[0] ?? null;
   const others = snapshot.candidates.slice(1, 4);
@@ -767,7 +772,9 @@ export default function IdentifyPanel({ openScore }: Props) {
                   </Button>
                   <Button type="button" variant="outline" onClick={() => openInStudio(primary)}>
                     <Disc3 aria-hidden />
-                    {ti('在演奏室试听')}
+                    {primary.measureNumber > 1
+                      ? ti('在演奏室试听 · 第 {0} 小节', primary.measureNumber)
+                      : ti('在演奏室试听')}
                   </Button>
                 </div>
               </div>
@@ -897,7 +904,9 @@ export default function IdentifyPanel({ openScore }: Props) {
                       {ti('谱架')}
                     </Button>
                     <Button type="button" size="xs" variant="ghost" onClick={() => openInStudio(item)}>
-                      {ti('演奏室')}
+                      {item.measureNumber > 1
+                        ? ti('演奏室 · 第 {0} 小节', item.measureNumber)
+                        : ti('演奏室')}
                     </Button>
                   </div>
                 </div>
