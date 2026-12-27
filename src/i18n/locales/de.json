@@ -1717,5 +1717,16 @@
   "本地草稿": "Gespeicherte Entwürfe",
   "清空草稿": "Entwürfe löschen",
   "在演奏室试听 · 第 {0} 小节": "Im Studio öffnen · Takt {0}",
-  "演奏室 · 第 {0} 小节": "Studio · Takt {0}"
+  "演奏室 · 第 {0} 小节": "Studio · Takt {0}",
+  "跳转页码或小节": "Zu Seite oder Takt springen",
+  "第 {0} / {1} 页 · 第 {2}–{3} 小节": "Seite {0} von {1} · Takte {2}–{3}",
+  "第 {0} / {1} 页 · 第 {2} 小节": "Seite {0} von {1} · Takt {2}",
+  "页码滑块": "Seitenregler",
+  "跳至小节": "Zu Takt",
+  "跳转": "Springen",
+  "书签": "Lesezeichen",
+  "收藏第 {0} 小节": "Takt {0} merken",
+  "暂无书签": "Noch keine Lesezeichen",
+  "删除第 {0} 小节书签": "Lesezeichen für Takt {0} löschen",
+  "点击输入小节号跳转": "Klicken, um zu einem Takt zu springen"
 }

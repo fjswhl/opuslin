@@ -1717,5 +1717,16 @@
   "本地草稿": "Saved drafts",
   "清空草稿": "Clear drafts",
   "在演奏室试听 · 第 {0} 小节": "Open in Studio · Bar {0}",
-  "演奏室 · 第 {0} 小节": "Studio · Bar {0}"
+  "演奏室 · 第 {0} 小节": "Studio · Bar {0}",
+  "跳转页码或小节": "Jump to page or bar",
+  "第 {0} / {1} 页 · 第 {2}–{3} 小节": "Page {0} of {1} · Bars {2}–{3}",
+  "第 {0} / {1} 页 · 第 {2} 小节": "Page {0} of {1} · Bar {2}",
+  "页码滑块": "Page scrubber",
+  "跳至小节": "Go to bar",
+  "跳转": "Jump",
+  "书签": "Bookmarks",
+  "收藏第 {0} 小节": "Bookmark bar {0}",
+  "暂无书签": "No bookmarks yet",
+  "删除第 {0} 小节书签": "Delete bookmark for bar {0}",
+  "点击输入小节号跳转": "Click to jump to a bar"
 }

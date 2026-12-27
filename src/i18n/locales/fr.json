@@ -1717,5 +1717,16 @@
   "本地草稿": "Brouillons enregistrés",
   "清空草稿": "Effacer les brouillons",
   "在演奏室试听 · 第 {0} 小节": "Ouvrir au studio · Mesure {0}",
-  "演奏室 · 第 {0} 小节": "Studio · Mesure {0}"
+  "演奏室 · 第 {0} 小节": "Studio · Mesure {0}",
+  "跳转页码或小节": "Aller à une page ou mesure",
+  "第 {0} / {1} 页 · 第 {2}–{3} 小节": "Page {0} sur {1} · Mesures {2}–{3}",
+  "第 {0} / {1} 页 · 第 {2} 小节": "Page {0} sur {1} · Mesure {2}",
+  "页码滑块": "Curseur de page",
+  "跳至小节": "Aller à la mesure",
+  "跳转": "Aller",
+  "书签": "Signets",
+  "收藏第 {0} 小节": "Marquer la mesure {0}",
+  "暂无书签": "Aucun signet",
+  "删除第 {0} 小节书签": "Supprimer le signet de la mesure {0}",
+  "点击输入小节号跳转": "Cliquer pour aller à une mesure"
 }
