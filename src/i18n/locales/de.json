@@ -1694,5 +1694,17 @@
   "Abbey 施坦威 D": "Abbey Steinway D",
   "FinalEncore G275 大三角": "FinalEncore G275 Flügel",
   "纽约施坦威 B": "NY Steinway B",
-  "Chateau Grand v2.2 欧式三角": "Chateau Grand v2.2 Flügel"
+  "Chateau Grand v2.2 欧式三角": "Chateau Grand v2.2 Flügel",
+  "已修改 {0} 处": "{0} Änderungen",
+  "撤销修改 ({0})": "Rückgängig ({0})",
+  "MusicXML 导出失败，请重试。": "MusicXML-Export fehlgeschlagen. Bitte erneut versuchen.",
+  "无法打开打印窗口，请允许浏览器弹出窗口后重试。": "Druckfenster konnte nicht geöffnet werden. Bitte Pop-ups im Browser erlauben und erneut versuchen.",
+  "已从本地恢复草稿 · 保留 {0} 处校对修改": "Entwurf lokal wiederhergestellt · {0} Korrekturen behalten",
+  "已从本地恢复草稿": "Entwurf lokal wiederhergestellt",
+  "自动保存于 {0}": "Automatisch gespeichert: {0}",
+  "MusicXML · 排谱中…": "MusicXML · Notensatz…",
+  "本地草稿": "Gespeicherte Entwürfe",
+  "清空草稿": "Entwürfe löschen",
+  "在演奏室试听 · 第 {0} 小节": "Im Studio öffnen · Takt {0}",
+  "演奏室 · 第 {0} 小节": "Studio · Takt {0}"
 }

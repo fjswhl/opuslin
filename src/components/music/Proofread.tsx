@@ -11,14 +11,33 @@ type Props = {
   bytes: Uint8Array<ArrayBuffer>;
   original: boolean;
   busy: boolean;
+  undoHistory?: Uint8Array<ArrayBuffer>[];
+  onUndoHistoryChange?: (next: Uint8Array<ArrayBuffer>[]) => void;
   audition: (start: number, end: number, source: 'synth' | 'original') => void;
   apply: (bytes: Uint8Array<ArrayBuffer>) => Promise<boolean>;
 };
-export const Proofread = memo(function Proofread({ bytes, original, busy, audition, apply }: Props) {
+export const Proofread = memo(function Proofread({
+  bytes,
+  original,
+  busy,
+  undoHistory,
+  onUndoHistoryChange,
+  audition,
+  apply,
+}: Props) {
   useLocale();
   const [selectedBar, go] = useState(0);
   const [selectedNote, pick] = useState(0);
-  const [undo, remember] = useState<Uint8Array<ArrayBuffer>[]>([]);
+  const [localUndo, setLocalUndo] = useState<Uint8Array<ArrayBuffer>[]>([]);
+  const undo = undoHistory ?? localUndo;
+  const setUndo = (updater: (prev: Uint8Array<ArrayBuffer>[]) => Uint8Array<ArrayBuffer>[]) => {
+    const next = updater(undo);
+    if (onUndoHistoryChange) {
+      onUndoHistoryChange(next);
+    } else {
+      setLocalUndo(next);
+    }
+  };
   const [adding, add] = useState(false);
   const [pitch, note] = useState('60');
   const [beat, place] = useState('1');
@@ -106,7 +125,7 @@ export const Proofread = memo(function Proofread({ bytes, original, busy, auditi
             );
           pick(before.length);
         }
-        remember((h) =>
+        setUndo((h) =>
           change === 'undo'
             ? h.slice(0, -1)
             : change === 'reset'
@@ -123,7 +142,10 @@ export const Proofread = memo(function Proofread({ bytes, original, busy, auditi
   }
   return (
     <details className="disclosure proofread">
-      <summary>{t('逐小节校对')}</summary>
+      <summary>
+        {t('逐小节校对')}
+        {undo.length > 0 ? ` · ${t('已修改 {0} 处', undo.length)}` : ''}
+      </summary>
       <div className="proof-toolbar">
         <div className="page-turn">
           <Button
@@ -282,7 +304,7 @@ export const Proofread = memo(function Proofread({ bytes, original, busy, auditi
           <>
             <Button variant="ghost" disabled={disabled} onClick={() => void edit('undo')}>
               <Undo2 />
-              {t('撤销修改')}
+              {t('撤销修改 ({0})', undo.length)}
             </Button>
             <Button variant="ghost" disabled={disabled} onClick={() => void edit('reset')}>
               <RotateCcw />

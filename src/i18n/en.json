@@ -1694,5 +1694,17 @@
   "Abbey 施坦威 D": "Abbey Steinway D",
   "FinalEncore G275 大三角": "FinalEncore G275",
   "纽约施坦威 B": "NY Steinway B",
-  "Chateau Grand v2.2 欧式三角": "Chateau Grand v2.2"
+  "Chateau Grand v2.2 欧式三角": "Chateau Grand v2.2",
+  "已修改 {0} 处": "{0} edits",
+  "撤销修改 ({0})": "Undo ({0})",
+  "MusicXML 导出失败，请重试。": "MusicXML export failed. Please try again.",
+  "无法打开打印窗口，请允许浏览器弹出窗口后重试。": "Unable to open the print window. Please allow pop-ups in your browser and try again.",
+  "已从本地恢复草稿 · 保留 {0} 处校对修改": "Draft restored locally · {0} proofreading edits kept",
+  "已从本地恢复草稿": "Draft restored locally",
+  "自动保存于 {0}": "Auto-saved {0}",
+  "MusicXML · 排谱中…": "MusicXML · Engraving…",
+  "本地草稿": "Saved drafts",
+  "清空草稿": "Clear drafts",
+  "在演奏室试听 · 第 {0} 小节": "Open in Studio · Bar {0}",
+  "演奏室 · 第 {0} 小节": "Studio · Bar {0}"
 }

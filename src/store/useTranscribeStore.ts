@@ -5,6 +5,12 @@ import type {
   TranscriptionDoneResult,
   TranscriptionTrackMode,
 } from '../engine/transcription/client';
+import {
+  clearTranscribeDrafts,
+  loadTranscribeDrafts,
+  saveTranscribeDraft,
+  setActiveTranscribeDraftId,
+} from './transcribeDrafts';
 
 export type PreviewTab = 'sheet' | 'roll';
 export type ListenSource = 'synth' | 'original' | 'mix';
@@ -20,6 +26,7 @@ export interface PreviewNote {
 export interface TranscribeSessionItem {
   id: string;
   title: string;
+  savedAt?: number;
   result: TranscriptionDoneResult;
   trackMode: TranscriptionTrackMode;
   notes: PreviewNote[];
@@ -29,6 +36,7 @@ export interface TranscribeSessionItem {
   originalUrl: string | null;
   sheetPages: string[];
   musicXml: string | null;
+  proofreadUndo?: Uint8Array<ArrayBuffer>[];
 }
 
 export const MAX_TRANSCRIBE_SESSIONS = 8;
@@ -49,12 +57,17 @@ function isUrlReferenced(
   return sessions.some((session) => session.originalUrl === url);
 }
 
+let hydratePromise: Promise<void> | null = null;
+
 export interface TranscribeState {
   sessions: TranscribeSessionItem[];
   activeSessionId: string | null;
   listenSource: ListenSource;
   previewTab: PreviewTab;
   pendingUploadUrl: string | null;
+  hydrated: boolean;
+  restoredFromDraft: boolean;
+  unsavedProofread: boolean;
 
   // Transcription settings
   trackMode: TranscriptionTrackMode;
@@ -65,12 +78,14 @@ export interface TranscribeState {
   metronome: boolean;
 
   // Actions
+  hydrateDrafts: () => Promise<void>;
   setPendingUploadUrl: (url: string | null) => void;
   addSession: (session: TranscribeSessionItem) => void;
   updateSession: (
     id: string,
     updater: (session: TranscribeSessionItem) => TranscribeSessionItem,
   ) => void;
+  setProofreadUndo: (id: string, undo: Uint8Array<ArrayBuffer>[]) => void;
   selectSession: (id: string) => void;
   setListenSource: (source: ListenSource) => void;
   setPreviewTab: (tab: PreviewTab) => void;
@@ -81,6 +96,7 @@ export interface TranscribeState {
   setTimeSig: (value: string) => void;
   setMetronome: (value: boolean) => void;
   clearSessions: () => void;
+  clearDrafts: () => Promise<void>;
   resetStore: () => void;
 }
 
@@ -99,7 +115,42 @@ export const useTranscribeStore = create<TranscribeState>((set, get) => ({
   activeSessionId: null,
   listenSource: 'synth',
   pendingUploadUrl: null,
+  hydrated: false,
+  restoredFromDraft: false,
+  unsavedProofread: false,
   ...DEFAULT_SETTINGS,
+
+  hydrateDrafts: async () => {
+    const current = get();
+    if (current.hydrated || current.sessions.length > 0) {
+      if (!current.hydrated) set({ hydrated: true });
+      return;
+    }
+    if (hydratePromise) return hydratePromise;
+    hydratePromise = (async () => {
+      const loaded = await loadTranscribeDrafts();
+      const latest = get();
+      if (latest.sessions.length > 0) {
+        set({ hydrated: true });
+        return;
+      }
+      if (loaded.sessions.length > 0) {
+        set({
+          sessions: loaded.sessions,
+          activeSessionId: loaded.activeSessionId,
+          listenSource: 'synth',
+          hydrated: true,
+          restoredFromDraft: true,
+          unsavedProofread: false,
+        });
+      } else {
+        set({ hydrated: true });
+      }
+    })().finally(() => {
+      hydratePromise = null;
+    });
+    return hydratePromise;
+  },
 
   setPendingUploadUrl: (url) => {
     const prev = get();
@@ -112,12 +163,20 @@ export const useTranscribeStore = create<TranscribeState>((set, get) => ({
 
   addSession: (session) => {
     const prev = get();
-    const nextSessions = [session, ...prev.sessions.slice(0, MAX_TRANSCRIBE_SESSIONS - 1)];
+    const stamped: TranscribeSessionItem = {
+      ...session,
+      savedAt: session.savedAt ?? Date.now(),
+      proofreadUndo: session.proofreadUndo ?? [],
+    };
+    const nextSessions = [stamped, ...prev.sessions.slice(0, MAX_TRANSCRIBE_SESSIONS - 1)];
     const evicted = prev.sessions.slice(MAX_TRANSCRIBE_SESSIONS - 1);
     set({
       sessions: nextSessions,
-      activeSessionId: session.id,
+      activeSessionId: stamped.id,
       listenSource: 'synth',
+      hydrated: true,
+      restoredFromDraft: false,
+      unsavedProofread: false,
     });
     const revoked = new Set<string>();
     for (const item of evicted) {
@@ -128,16 +187,45 @@ export const useTranscribeStore = create<TranscribeState>((set, get) => ({
         safeRevokeObjectUrl(url);
       }
     }
+    void saveTranscribeDraft(stamped, stamped.id);
   },
 
   updateSession: (id, updater) => {
+    let updatedItem: TranscribeSessionItem | null = null;
     set((state) => ({
-      sessions: state.sessions.map((item) => (item.id === id ? updater(item) : item)),
+      sessions: state.sessions.map((item) => {
+        if (item.id !== id) return item;
+        updatedItem = { ...updater(item), savedAt: Date.now() };
+        return updatedItem;
+      }),
     }));
+    if (updatedItem) {
+      void saveTranscribeDraft(updatedItem);
+    }
+  },
+
+  setProofreadUndo: (id, undo) => {
+    let updatedItem: TranscribeSessionItem | null = null;
+    set((state) => ({
+      unsavedProofread: true,
+      sessions: state.sessions.map((item) => {
+        if (item.id !== id) return item;
+        updatedItem = { ...item, proofreadUndo: undo, savedAt: Date.now() };
+        return updatedItem;
+      }),
+    }));
+    if (updatedItem) {
+      void saveTranscribeDraft(updatedItem).then((ok) => {
+        if (ok) {
+          set({ unsavedProofread: false });
+        }
+      });
+    }
   },
 
   selectSession: (id) => {
     set({ activeSessionId: id, listenSource: 'synth' });
+    void setActiveTranscribeDraftId(id);
   },
 
   setListenSource: (listenSource) => set({ listenSource }),
@@ -173,14 +261,28 @@ export const useTranscribeStore = create<TranscribeState>((set, get) => ({
       activeSessionId: null,
       listenSource: 'synth',
       pendingUploadUrl: null,
+      restoredFromDraft: false,
+      unsavedProofread: false,
     });
     for (const url of urls) {
       safeRevokeObjectUrl(url);
     }
   },
 
-  resetStore: () => {
+  clearDrafts: async () => {
     get().clearSessions();
-    set({ ...DEFAULT_SETTINGS });
+    set({ hydrated: true });
+    await clearTranscribeDrafts();
+  },
+
+  resetStore: () => {
+    hydratePromise = null;
+    get().clearSessions();
+    set({
+      hydrated: false,
+      restoredFromDraft: false,
+      unsavedProofread: false,
+      ...DEFAULT_SETTINGS,
+    });
   },
 }));
