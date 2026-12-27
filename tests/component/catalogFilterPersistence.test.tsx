@@ -72,7 +72,7 @@ describe('catalog filter persistence primitives', () => {
     expect(history.state?.listReturn).toBeUndefined();
   });
 
-  it('RecordHeader Tools menu records browseOrigin in history.state when navigating from Discover to /browse/scores', () => {
+  it('RecordHeader Tools menu records browseOrigin in history.state when navigating from Discover to /browse/scores', async () => {
     history.replaceState(null, '', '/');
     render(
       <RecordHeader
@@ -91,7 +91,7 @@ describe('catalog filter persistence primitives', () => {
     const toolsTrigger = screen.getByRole('button', { name: '工具' });
     fireEvent.click(toolsTrigger);
 
-    const scoresLink = screen.getByRole('link', { name: '筛选曲谱' });
+    const scoresLink = await screen.findByRole('link', { name: '筛选曲谱' });
     fireEvent.click(scoresLink);
 
     expect(location.pathname).toBe('/browse/scores');

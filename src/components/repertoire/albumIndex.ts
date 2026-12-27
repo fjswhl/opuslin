@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import source from '../../../catalog/works/albums.json?url&no-inline';
 import { allComposerSearchAliases, localizeCatalogText } from '../../../catalog/composerLocales';
-import { editionSearchNames, matchSong } from '../../../catalog/search';
+import { editionSearchNames, ensureScoreTitles, matchSong } from '../../../catalog/search';
 import { isChineseLocale, type Locale } from '../../i18n';
 import { useScoreStore } from '../../store/useScoreStore';
 import type { EditionArt } from '../records/coverDesign';
@@ -247,6 +247,7 @@ export function loadAlbumIndex() {
     import('../../../catalog/works/openings.json')
       .then(data => data.default as Record<string, EditionArt>)
       .catch(() => ({})),
+    ensureScoreTitles().catch(() => undefined),
   ]).then(([albums, covers]) => ready = indexAlbums(albums, covers))
     .finally(() => { loading = undefined; });
 }

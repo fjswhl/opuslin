@@ -27,6 +27,13 @@ import {
 import { t, display } from '../i18n';
 import { navigate, standHref } from '../navigation';
 import { useScoreStore } from '../store/useScoreStore';
+import {
+  useTranscribeStore,
+  type ListenSource,
+  type PreviewNote,
+  type PreviewTab,
+  type TranscribeSessionItem,
+} from '../store/useTranscribeStore';
 import { SaveRecord } from './records/SaveRecord';
 import { Jacket } from './records/Artwork';
 import { useStudioStore } from '../store/useStudioStore';
@@ -69,31 +76,10 @@ import { Slider } from './ui/slider';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from './ui/tabs';
 
 type Mode = 'upload' | 'mic';
-type PreviewTab = 'sheet' | 'roll';
 type RunPhase = 'idle' | 'running' | 'finishing' | 'done';
-type ListenSource = 'synth' | 'original' | 'mix';
+type SessionItem = TranscribeSessionItem;
 
-interface PreviewNote {
-  index: number;
-  pitch: number;
-  start: number;
-  end: number;
-  instrument: string;
-}
-
-interface SessionItem {
-  id: string;
-  title: string;
-  result: TranscriptionDoneResult;
-  trackMode: TranscriptionTrackMode;
-  notes: PreviewNote[];
-  playableNotes: SimpleNote[];
-  durationSec: number;
-  isMultiInstrument: boolean;
-  originalUrl: string | null;
-  sheetPages: string[];
-  musicXml: string | null;
-}
+const engravingInFlight = new Set<string>();
 
 const LiveSvgPage = memo(function LiveSvgPage({ svg }: { svg: string }) {
   const [url, setUrl] = useState('');
@@ -184,29 +170,35 @@ export default function TranscribePanel({
   const pianoStatus = useStudioStore((s) => s.pianoStatus);
   const activeTimbreId = useStudioStore((s) => s.activeTimbreId);
 
-  const [mode, setMode] = useState<Mode>('upload');
-  const [previewTab, setPreviewTab] = useState<PreviewTab>('sheet');
-  const [phase, setPhase] = useState<RunPhase>('idle');
-  const [variant, setVariant] = useState<TranscriberVariant>('piano');
-  const [modelStatus, setModelStatus] = useState<TranscriberModelStatus>(() =>
-    getTranscriberModelStatus('piano'),
+  const sessions = useTranscribeStore((s) => s.sessions);
+  const activeSessionId = useTranscribeStore((s) => s.activeSessionId);
+  const listenSource = useTranscribeStore((s) => s.listenSource);
+  const previewTab = useTranscribeStore((s) => s.previewTab);
+  const trackMode = useTranscribeStore((s) => s.trackMode);
+  const variant = useTranscribeStore((s) => s.variant);
+  const autoOpenStudio = useTranscribeStore((s) => s.autoOpenStudio);
+  const bpmInput = useTranscribeStore((s) => s.bpmInput);
+  const timeSig = useTranscribeStore((s) => s.timeSig);
+  const metronome = useTranscribeStore((s) => s.metronome);
+  const setListenSource = useTranscribeStore((s) => s.setListenSource);
+  const setPreviewTab = useTranscribeStore((s) => s.setPreviewTab);
+  const handleTrackModeChange = useTranscribeStore((s) => s.setTrackMode);
+  const setVariant = useTranscribeStore((s) => s.setVariant);
+  const setAutoOpenStudio = useTranscribeStore((s) => s.setAutoOpenStudio);
+  const setBpmInput = useTranscribeStore((s) => s.setBpmInput);
+  const setTimeSig = useTranscribeStore((s) => s.setTimeSig);
+  const setMetronome = useTranscribeStore((s) => s.setMetronome);
+
+  const activeSession = useMemo(
+    () => sessions.find((s) => s.id === activeSessionId) ?? null,
+    [sessions, activeSessionId],
   );
 
-  // Transcription settings
-  const [trackMode, setTrackMode] = useState<TranscriptionTrackMode>('piano_only');
-
-  const handleTrackModeChange = useCallback((next: TranscriptionTrackMode) => {
-    setTrackMode(next);
-    if (next === 'piano_only') {
-      setVariant('piano');
-    } else {
-      setVariant((cur) => (cur === 'piano' ? 'small' : cur));
-    }
-  }, []);
-  const [autoOpenStudio, setAutoOpenStudio] = useState(false);
-  const [bpmInput, setBpmInput] = useState('');
-  const [timeSig, setTimeSig] = useState('4/4');
-  const [metronome, setMetronome] = useState(false);
+  const [mode, setMode] = useState<Mode>('upload');
+  const [phase, setPhase] = useState<RunPhase>(() => (activeSession ? 'done' : 'idle'));
+  const [modelStatus, setModelStatus] = useState<TranscriberModelStatus>(() =>
+    getTranscriberModelStatus(variant),
+  );
 
   // Upload & waveform state
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
@@ -227,19 +219,11 @@ export default function TranscribePanel({
   const liveCtrlRef = useRef<LiveSessionController | null>(null);
   const canSystemAudio = supportsSystemAudioCapture();
 
-  // Results, session history & built-in A/B playback
-  const [sessions, setSessions] = useState<SessionItem[]>([]);
-  const [activeSessionId, setActiveSessionId] = useState<string | null>(null);
-  const activeSession = useMemo(
-    () => sessions.find((s) => s.id === activeSessionId) ?? null,
-    [sessions, activeSessionId],
-  );
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
-  const [noteCountLive, setNoteCountLive] = useState(0);
+  const [noteCountLive, setNoteCountLive] = useState(() => activeSession?.result.noteCount ?? 0);
   const [exportingWav, setExportingWav] = useState(false);
 
   // Built-in playback state (Synth / Original / Mix)
-  const [listenSource, setListenSource] = useState<ListenSource>('synth');
   const [isPlaying, setIsPlaying] = useState(false);
   const [playheadSec, setPlayheadSec] = useState(0);
   const origAudioRef = useRef<HTMLAudioElement | null>(null);
@@ -253,18 +237,19 @@ export default function TranscribePanel({
   const waveCanvasRef = useRef<HTMLCanvasElement | null>(null);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const sheetScrollRef = useRef<HTMLDivElement | null>(null);
-  const notesRef = useRef<PreviewNote[]>([]);
+  const notesRef = useRef<PreviewNote[]>(activeSession ? [...activeSession.notes] : []);
   const openMapRef = useRef<Map<number, PreviewNote>>(new Map());
-  const frontierRef = useRef(0);
-  const [liveSheetPages, setLiveSheetPages] = useState<string[]>([]);
-  const [sheetRendering, setSheetRendering] = useState(false);
+  const frontierRef = useRef(activeSession?.durationSec ?? 0);
+  const [liveSheetPages, setLiveSheetPages] = useState<string[]>(() => activeSession?.sheetPages ?? []);
+  const [sheetRendering, setSheetRendering] = useState(() =>
+    Boolean(activeSession && engravingInFlight.has(activeSession.id)),
+  );
   const sheetBusyRef = useRef(false);
   const sheetDirtyRef = useRef(false);
   const sheetTimerRef = useRef<number | null>(null);
   const sheetGenRef = useRef(0);
-  const lastRenderedCountRef = useRef(0);
+  const lastRenderedCountRef = useRef(activeSession?.sheetPages.length ? activeSession.notes.length : 0);
   const mountedRef = useRef(true);
-  const ownedUrlsRef = useRef<Set<string>>(new Set());
   const settingsRef = useRef({ trackMode, bpmInput, timeSig, previewTab, phase });
   settingsRef.current = { trackMode, bpmInput, timeSig, previewTab, phase };
 
@@ -309,11 +294,10 @@ export default function TranscribePanel({
       const studio = useStudioStore.getState();
       if (studio.scoreMidi) {
         const track = studio.getActiveTrackData();
-        pianoPlayer.setTrack(track.notes, track.duration);
+        pianoPlayer.setTrack(track.notes, track.duration, track.pedals);
       }
       origAudioRef.current?.pause();
-      for (const u of ownedUrlsRef.current) URL.revokeObjectURL(u);
-      ownedUrlsRef.current.clear();
+      useTranscribeStore.getState().setPendingUploadUrl(null);
       unsub();
     };
   }, []);
@@ -581,7 +565,7 @@ export default function TranscribePanel({
       setWavePeaks(null);
       setErrorMsg(null);
       const url = URL.createObjectURL(f);
-      ownedUrlsRef.current.add(url);
+      useTranscribeStore.getState().setPendingUploadUrl(url);
       setSelectedFileUrl(url);
       // Lightweight background waveform decode for visual feedback
       void decodeAudioFileTo16k(f)
@@ -691,6 +675,65 @@ export default function TranscribePanel({
     [openPerformanceMidi, onOpenStudio, stopLocalPlayback],
   );
 
+  const engraveFinalSession = useCallback(
+    async (id: string, res: TranscriptionDoneResult, cleanTitle: string) => {
+      if (engravingInFlight.has(id)) return;
+      engravingInFlight.add(id);
+      if (mountedRef.current && useTranscribeStore.getState().activeSessionId === id) {
+        setSheetRendering(true);
+      }
+      try {
+        let xml: string;
+        let pages: string[];
+        if (res.musicXml) {
+          try {
+            xml = res.musicXml;
+            pages = await renderMusicXmlToSvgPages(xml);
+          } catch {
+            const fallback = await engraveMidiToPages(res.midiBytes, cleanTitle);
+            xml = fallback.xml;
+            pages = fallback.pages;
+          }
+        } else {
+          const engraved = await engraveMidiToPages(res.midiBytes, cleanTitle);
+          xml = engraved.xml;
+          pages = engraved.pages;
+        }
+        useTranscribeStore
+          .getState()
+          .updateSession(id, (item) => ({ ...item, sheetPages: pages, musicXml: xml }));
+        if (mountedRef.current && useTranscribeStore.getState().activeSessionId === id) {
+          setLiveSheetPages(pages);
+          if (sheetScrollRef.current) sheetScrollRef.current.scrollTop = 0;
+        }
+      } catch {
+        // Keep last live-engraved pages
+      } finally {
+        engravingInFlight.delete(id);
+        if (mountedRef.current && useTranscribeStore.getState().activeSessionId === id) {
+          setSheetRendering(false);
+        }
+      }
+    },
+    [engraveMidiToPages],
+  );
+
+  useEffect(() => {
+    if (phase !== 'done' || !activeSession) return;
+    if (activeSession.sheetPages.length > 0) {
+      setLiveSheetPages(activeSession.sheetPages);
+      setSheetRendering(false);
+      return;
+    }
+    if (activeSession.result.noteCount > 0) {
+      if (engravingInFlight.has(activeSession.id)) {
+        setSheetRendering(true);
+      } else {
+        void engraveFinalSession(activeSession.id, activeSession.result, activeSession.title);
+      }
+    }
+  }, [activeSession, engraveFinalSession, phase]);
+
   const finishTranscription = useCallback(
     async (res: TranscriptionDoneResult, originalUrl: string | null) => {
       if (res.noteCount <= 0) {
@@ -717,51 +760,22 @@ export default function TranscribePanel({
         musicXml: res.musicXml ?? null,
       };
 
-      setSessions((prev) => [newSession, ...prev.slice(0, 7)]);
-      setActiveSessionId(id);
-      setListenSource('synth');
+      useTranscribeStore.getState().addSession(newSession);
       setPhase('done');
 
       if (autoOpenStudio) {
+        void engraveFinalSession(id, res, cleanTitle);
         openResultInStudio(res, res.musicXml);
         return;
       }
 
       // Warm matching synth soundfont & produce final MusicXML + engraved SVG pages in parallel
       void ensureSynthForSession(newSession).catch(() => {});
-      setSheetRendering(true);
-      try {
-        let xml: string;
-        let pages: string[];
-        if (res.musicXml) {
-          try {
-            xml = res.musicXml;
-            pages = await renderMusicXmlToSvgPages(xml);
-          } catch {
-            const fallback = await engraveMidiToPages(res.midiBytes, cleanTitle);
-            xml = fallback.xml;
-            pages = fallback.pages;
-          }
-        } else {
-          const engraved = await engraveMidiToPages(res.midiBytes, cleanTitle);
-          xml = engraved.xml;
-          pages = engraved.pages;
-        }
-        if (!mountedRef.current) return;
-        setLiveSheetPages(pages);
-        if(sheetScrollRef.current)sheetScrollRef.current.scrollTop=0;
-        setSessions((prev) =>
-          prev.map((item) => (item.id === id ? { ...item, sheetPages: pages, musicXml: xml } : item)),
-        );
-      } catch {
-        // Keep last live-engraved pages
-      } finally {
-        if (mountedRef.current) setSheetRendering(false);
-      }
+      await engraveFinalSession(id, res, cleanTitle);
     },
     [
       autoOpenStudio,
-      engraveMidiToPages,
+      engraveFinalSession,
       ensureSynthForSession,
       liveSheetPages,
       openResultInStudio,
@@ -877,13 +891,12 @@ export default function TranscribePanel({
   const handleSelectSession = (sess: SessionItem) => {
     if (phase === 'running' || phase === 'finishing'||sheetRendering) return;
     stopLocalPlayback(true);
-    setActiveSessionId(sess.id);
+    useTranscribeStore.getState().selectSession(sess.id);
     setPhase('done');
     notesRef.current = [...sess.notes];
     frontierRef.current = sess.durationSec;
     setNoteCountLive(sess.result.noteCount);
     setLiveSheetPages(sess.sheetPages);
-    setListenSource('synth');
     drawPreview();
     void ensureSynthForSession(sess).catch(() => {});
   };
@@ -1012,7 +1025,7 @@ export default function TranscribePanel({
       const result={...session.result,midiBytes:bytes,noteCount:notes.length,
         midiFile:new File([bytes],session.result.midiFile.name,{type:'audio/midi'})};
       const next={...session,result,notes,playableNotes,isMultiInstrument,durationSec,musicXml:xml,sheetPages:pages};
-      setSessions(list=>list.map(item=>item.id===session.id?next:item));
+      useTranscribeStore.getState().updateSession(session.id,()=>next);
       notesRef.current=notes;
       frontierRef.current=durationSec;
       setNoteCountLive(notes.length);

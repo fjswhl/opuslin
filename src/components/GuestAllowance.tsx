@@ -1,6 +1,8 @@
 import { lazy, Suspense, useCallback, useState } from 'react';
 import { t } from '../i18n';
 import { trackAuthCompleted, trackGuestGateShown } from '../lib/analytics';
+import { Alert, AlertDescription } from './ui/alert';
+import { LoadingStatus } from './ui/loading-status';
 
 const TrialSignIn = lazy(()=>import('./AccountLibrary').then(m=>({default:m.TrialSignIn})));
 const fallback = new Map<string,string>();
@@ -41,8 +43,12 @@ export function useGuestAllowance(action:'render'|'transcribe', publishableKey:s
     : t('游客每天可开始 3 次扒谱。录音在本机处理。');
   const gate = publishableKey && (
     <>
-      {notice && <p className="trial-note" role="status">{t('已登录，请再次点击开始。')}</p>}
-      {checking && <Suspense fallback={<p role="status">{t('检查登录状态…')}</p>}>
+      {notice && (
+        <Alert variant="info" role="status" className="trial-note">
+          <AlertDescription>{t('已登录，请再次点击开始。')}</AlertDescription>
+        </Alert>
+      )}
+      {checking && <Suspense fallback={<LoadingStatus>{t('检查登录状态…')}</LoadingStatus>}>
         <TrialSignIn publishableKey={publishableKey} finish={finish}/>
       </Suspense>}
     </>
