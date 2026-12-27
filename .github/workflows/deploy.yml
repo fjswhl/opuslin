@@ -59,22 +59,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           PIANORA_PACK_ORIGIN: ${{ vars.VITE_R2_PUBLIC_ORIGIN || 'https://opuslin.uk' }}
-        run: |
-          node -e '
-            const src = require("./src/engine/assetSources.json");
-            for (const key of ["transcriber", "transcriberMedium", "transkunBackbone", "transkunScorer", "transkunAttrs", "m2stEncoder", "m2stStep", "scoreFollowStream", "scoreIdIndex", "abbey", "g275", "nice", "chateau", "fazioli", "salamander", "gm"]) {
-              const item = src[key];
-              if (item && item.release) console.log(item.path, item.revision, item.release);
-            }
-          ' | while read -r path revision release; do
-            if [[ -z "$release" ]] || curl -fsSI "$PIANORA_PACK_ORIGIN$path?rev=$revision" >/dev/null; then
-              continue
-            fi
-            dir="public${path%/*}"
-            mkdir -p "$dir"
-            gh release download "$release" --pattern "${path##*/}" --dir "$dir"
-            printf '%s  %s\n' "$revision" "public$path" | md5sum --check --strict
-          done
+        run: node scripts/sync-released-assets.mjs
 
       - name: Compress released binaries
         if: steps.packs.outputs.cache-hit != 'true'
@@ -153,23 +138,7 @@ jobs:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           PIANORA_PACK_ORIGIN: ${{ vars.VITE_R2_PUBLIC_ORIGIN || 'https://opuslin.uk' }}
-        run: |
-          node -e '
-            const src = require("./src/engine/assetSources.json");
-            for (const key of ["transcriber", "transcriberMedium", "transkunBackbone", "transkunScorer", "transkunAttrs", "m2stEncoder", "m2stStep", "scoreFollowStream", "scoreIdIndex", "abbey", "g275", "nice", "chateau", "fazioli", "salamander", "gm"]) {
-              const item = src[key];
-              if (item && item.release) console.log(item.path, item.revision, item.release);
-            }
-          ' | while read -r path revision release; do
-            if [[ -z "$release" ]] || curl -fsSI "$PIANORA_PACK_ORIGIN$path?rev=$revision" >/dev/null; then
-              continue
-            fi
-            dir="public${path%/*}"
-            mkdir -p "$dir"
-            gh release download "$release" --pattern "${path##*/}" --dir "$dir"
-            printf '%s  %s\n' "$revision" "public$path" | md5sum --check --strict
-            node_modules/.bin/wrangler r2 object put "pianora-assets$path" --file "public$path" --content-type application/octet-stream --remote
-          done
+        run: node scripts/sync-released-assets.mjs --publish
 
       # Needs production environment (or repo) secrets: CLOUDFLARE_API_TOKEN + CLOUDFLARE_ACCOUNT_ID
       - name: Deploy Worker + static assets
