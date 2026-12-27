@@ -20,8 +20,36 @@ function requestDurableStorage() {
       .catch(() => {});
 }
 
+interface ConnectionInfo {
+  saveData?: boolean;
+}
+function shouldWarmPwa(): boolean {
+  if (!navigator.onLine) return false;
+  const connection = (navigator as Navigator & { connection?: ConnectionInfo }).connection;
+  return !connection?.saveData;
+}
+
 export function startPwa() {
   if (!import.meta.env.PROD || !('serviceWorker' in navigator)) return;
+  let warmupScheduled = false;
+  function scheduleWarmup() {
+    if (warmupScheduled || !shouldWarmPwa()) return;
+    warmupScheduled = true;
+    const trigger = () => {
+      warmupScheduled = false;
+      if (!shouldWarmPwa()) return;
+      navigator.serviceWorker.controller?.postMessage({ type: 'pianora:warm' });
+    };
+    const runWhenIdle = () => {
+      if (typeof window.requestIdleCallback === 'function') {
+        window.requestIdleCallback(() => trigger(), { timeout: 5_000 });
+      } else {
+        setTimeout(trigger, 1_500);
+      }
+    };
+    if (document.readyState === 'complete') runWhenIdle();
+    else window.addEventListener('load', runWhenIdle, { once: true });
+  }
   if (location.search === '?pianora-upgrade')
     history.replaceState(history.state, '', location.pathname + location.hash);
   window.addEventListener('beforeinstallprompt', (event) => {
@@ -48,6 +76,7 @@ export function startPwa() {
     else hadController = true;
     const cover = document.querySelector<HTMLImageElement>('.single-sleeve img');
     if (cover) void fetch(cover.src, { priority: 'low' }).catch(() => {});
+    scheduleWarmup();
   });
   // A direct score visit can fetch the edition and soundfont manifest before
   // installation finishes. An older worker also misses new hashed modules.
@@ -90,6 +119,11 @@ export function startPwa() {
     },
     { once: true },
   );
+  void navigator.serviceWorker.ready
+    .then(() => {
+      if (navigator.serviceWorker.controller) scheduleWarmup();
+    })
+    .catch(() => {});
   void navigator.serviceWorker
     .register('/sw.js', { updateViaCache: 'none' })
     .then((reg) => {

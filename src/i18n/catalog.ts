@@ -81,13 +81,19 @@ export function hasLocaleDictionary(locale: Locale): boolean {
   return locale === 'zh-CN' || Boolean(dictionaries[locale]);
 }
 
+const ZH_CN_OVERRIDES: Partial<Record<MessageKey, string>> = {
+  '体裁：夜曲': '夜曲',
+};
+
 export function formatMessage(
   locale: Locale,
   key: MessageKey,
   ...values: (string | number)[]
 ): string {
   const template =
-    locale === 'zh-CN' ? key : (dictionaries[locale]?.[key] ?? dictionaries.en?.[key] ?? key);
+    locale === 'zh-CN'
+      ? (ZH_CN_OVERRIDES[key] ?? key)
+      : (dictionaries[locale]?.[key] ?? dictionaries.en?.[key] ?? key);
   return template.replace(/\{(\d+)\}/g, (_, index: string) => {
     const value = values[Number(index)];
     return String(value);

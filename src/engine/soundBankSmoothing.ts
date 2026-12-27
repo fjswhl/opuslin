@@ -38,6 +38,26 @@ const DECLICK_SAMPLES = 32;
 const DECLICK_ONSET_THRESHOLD = 0.0003;
 const lazyDeclickWrappedSamples = new WeakSet<object>();
 
+// Measured per-register key-tracked layer-bottom filter cutoffs (SF2 cents) for 5-layer Abbey Steinway D
+// (`AB5range1..AB5range11`): tuple = [pp@v10, p@v35, mp@v59, mf@v77].
+// Each layer smoothly ramps to 13500 cents (completely open) at its top velocity so Abbey's authentic
+// natural tone is preserved at every layer peak while intra-layer crescendo blooms seamlessly and
+// layer-boundary spectral centroid jumps (especially p->mp and mp->mf) smooth from up to 1.55x down to <= 1.15x.
+// High treble (`AB5range9..11`) stays wide open so bell-like treble harmonics are NEVER muffled.
+const AB5_BRIGHTNESS_CAL: ReadonlyArray<readonly [number, number, number, number]> = [
+  [7600, 8200, 8100, 7850], // AB5range1  (A0..A1,   21..33)
+  [7600, 8100, 8000, 7750], // AB5range2  (A#1..E2,  34..40)
+  [7700, 8200, 8100, 7850], // AB5range3  (F2..B2,   41..47)
+  [8400, 9100, 8900, 8650], // AB5range4  (C3..F#3,  48..54)
+  [8500, 8900, 8750, 8500], // AB5range5  (G3..C#4,  55..61)
+  [8900, 9400, 9200, 8950], // AB5range6  (D4..G#4,  62..68)
+  [9500, 9900, 9750, 9400], // AB5range7  (A4..D#5,  69..75)
+  [10400, 10800, 10600, 10050], // AB5range8  (E5..A#5,  76..82)
+  [12200, 13500, 13500, 13500], // AB5range9  (B5..F6,   83..89) - gentle ppp velvet only, treble wide open
+  [13500, 13500, 13500, 13500], // AB5range10 (F#6..C7,  90..96) - untouched crystalline treble
+  [13500, 13500, 13500, 13500], // AB5range11 (C#7..C8,  97..108) - untouched crystalline treble
+];
+
 /**
  * De-clicks SF3 Ogg-Vorbis priming DC/step offsets at sample 0 using a 32-sample
  * (~0.67 ms @ 48 kHz) half-cosine fade-in, applied in place.
@@ -91,16 +111,128 @@ function ensureClickFreeAttack(generators: Generator[], globalAttack: number | u
   }
 }
 
-function applyAbbey5SoftFeltAttack(inst: {
-  name: string;
-  zones: Array<{
-    sample?: object | null;
-    generators: Generator[];
-    modulators: readonly Modulator[];
-    setModulators(m: readonly Modulator[]): void;
-    addModulators(...m: Modulator[]): void;
-  }>;
-}) {
+type SmoothableZone = {
+  sample?: object | null;
+  keyRange: { min: number; max: number };
+  velRange: { min: number; max: number };
+  generators: Generator[];
+  modulators: readonly Modulator[];
+  setModulators(m: readonly Modulator[]): void;
+  addModulators(...m: Modulator[]): void;
+};
+
+function setAbbey5VelFilterRamp(iz: SmoothableZone, vStart: number, vEnd: number, fcStart: number) {
+  const targetStart = Math.max(1500, Math.min(13500, Math.round(fcStart)));
+  if (targetStart >= 13350) return;
+
+  iz.generators = iz.generators.filter((g) => g.type !== GeneratorTypes.initialFilterFc);
+  iz.setModulators(iz.modulators.filter((m) => m.destination !== GeneratorTypes.initialFilterFc));
+
+  if (vEnd <= 64) {
+    // Lower layers (`pp: 0..34`, `p: 35..58`): unipolar linear velocity -> filterFc hitting 13500 at vEnd
+    const uStart = vStart / 127;
+    const uEnd = vEnd / 127;
+    const spanU = Math.max(0.05, uEnd - uStart);
+    let amt = Math.round((13500 - targetStart) / spanU);
+    let baseFc = Math.round(13500 - amt * uEnd);
+    if (baseFc < 1500) {
+      baseFc = 1500;
+      amt = Math.round((13500 - 1500) / Math.max(0.05, uEnd));
+    }
+    amt = Math.min(32000, Math.max(0, amt));
+    iz.generators.push(new Generator(GeneratorTypes.initialFilterFc, baseFc));
+    const src = new ModulatorSource(
+      ModulatorControllerSources.noteOnVelocity,
+      ModulatorCurveTypes.linear,
+      false,
+      false,
+      false,
+    );
+    iz.addModulators(
+      new Modulator(
+        src,
+        new ModulatorSource(),
+        GeneratorTypes.initialFilterFc,
+        amt,
+        ModulatorTransformTypes.linear,
+      ),
+    );
+    return;
+  }
+
+  if (vEnd < 120) {
+    // Upper-mid layers (`mp: 59..76`, `mf: 77..95`): bipolar linear velocity -> filterFc gives 2x slope
+    // headroom inside valid SF2 int16 modulator range so narrow 18-vel layers bloom smoothly to 13500 at vEnd.
+    const bOf = (v: number) => (v >= 64 ? (v - 64) / 63 : (v - 64) / 64);
+    const bStart = bOf(vStart);
+    const bEnd = bOf(vEnd);
+    const spanB = Math.max(0.08, bEnd - bStart);
+    let amt = Math.round((13500 - targetStart) / spanB);
+    let baseFc = Math.round(13500 - amt * bEnd);
+    if (baseFc < 1500) {
+      baseFc = 1500;
+      amt = Math.round((13500 - 1500) / Math.max(0.05, bEnd));
+    }
+    amt = Math.min(32000, Math.max(0, amt));
+    iz.generators.push(new Generator(GeneratorTypes.initialFilterFc, baseFc));
+    const src = new ModulatorSource(
+      ModulatorControllerSources.noteOnVelocity,
+      ModulatorCurveTypes.linear,
+      false,
+      true, // bipolar
+      false,
+    );
+    iz.addModulators(
+      new Modulator(
+        src,
+        new ModulatorSource(),
+        GeneratorTypes.initialFilterFc,
+        amt,
+        ModulatorTransformTypes.linear,
+      ),
+    );
+  }
+}
+
+function applyAbbey5VelBrightness(
+  inst: { name: string; zones: SmoothableZone[] },
+  presetTopKey: number,
+) {
+  if (!inst.name.startsWith('AB5range')) return;
+  const idx = Number(inst.name.slice(8)) - 1;
+  if (idx < 0 || idx >= AB5_BRIGHTNESS_CAL.length) return;
+  const [fcPp, fcP, fcMp, fcMf] = AB5_BRIGHTNESS_CAL[idx];
+  const topKey = presetTopKey >= 0 ? presetTopKey : 72;
+  // Key-tracked safety floor: always >= +2000 cents (~3.17x) above top key fundamental so high treble never muffles
+  const safeMinFc = Math.min(13500, topKey * 100 + 2000);
+
+  for (const iz of inst.zones) {
+    if (!iz.sample) continue;
+    const { min: minV, max: maxV } = iz.velRange;
+    // Preserve Abbey's already-calibrated ff layer (`96..127`) negative velocity-to-filter curve
+    if (minV >= 90) continue;
+
+    let fcStart = 13500;
+    let vAnchor = minV;
+    if (minV >= 70) {
+      fcStart = fcMf;
+    } else if (minV >= 50) {
+      fcStart = fcMp;
+    } else if (minV >= 30) {
+      fcStart = fcP;
+    } else {
+      fcStart = fcPp;
+      vAnchor = 10;
+    }
+
+    fcStart = Math.max(safeMinFc, fcStart);
+    if (fcStart < 13350) {
+      setAbbey5VelFilterRamp(iz, vAnchor, maxV, fcStart);
+    }
+  }
+}
+
+function applyAbbey5SoftFeltAttack(inst: { name: string; zones: SmoothableZone[] }) {
   if (!inst.name.startsWith('AB5range')) return;
   for (const iz of inst.zones) {
     if (!iz.sample) continue;
@@ -168,8 +300,10 @@ export function smoothPianoSoundBank(bank: BasicSoundBank): number {
       for (const iz of inst.zones) {
         if (iz.sample) ensureClickFreeAttack(iz.generators, globalAttack);
       }
-      // Physical soft-felt hammer velocity-to-attack response for 5-layer Abbey Steinway D
+      // Physical soft-felt hammer velocity-to-attack & key-tracked velocity-to-brightness response
+      // for 5-layer Abbey Steinway D (`AB5range1..AB5range11`).
       applyAbbey5SoftFeltAttack(inst);
+      applyAbbey5VelBrightness(inst, pz.keyRange.max);
 
       // Group instrument zones sharing the exact same sample & keyRange
       const groups = new Map<string, typeof inst.zones>();

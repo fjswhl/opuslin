@@ -1,8 +1,16 @@
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { BrowseBack } from '@/components/repertoire/browseReturn';
+import { BrowseBack, useBrowseReturn } from '@/components/repertoire/browseReturn';
 import { useListReturn } from '@/components/repertoire/useListReturn';
-import { RecordHeader } from '@/components/records/RecordHeader';
+
+function BrowseOriginHarness() {
+  const { remember } = useBrowseReturn(0, '曲库', true, '');
+  return (
+    <a href="/browse/scores" onClick={remember}>
+      筛选曲谱
+    </a>
+  );
+}
 
 function ListHarness({ detail, ready = true }: { detail: boolean; ready?: boolean }) {
   const remember = useListReturn(detail, ready);
@@ -72,33 +80,18 @@ describe('catalog filter persistence primitives', () => {
     expect(history.state?.listReturn).toBeUndefined();
   });
 
-  it('RecordHeader Tools menu records browseOrigin in history.state when navigating from Discover to /browse/scores', async () => {
-    history.replaceState(null, '', '/');
-    render(
-      <RecordHeader
-        page="library"
-        detail={false}
-        query=""
-        setQuery={() => {}}
-        resetSearch={() => {}}
-        importScore={() => {}}
-        pipelineBusy={false}
-        online={true}
-        hasAccount={false}
-      />,
-    );
+  it('useBrowseReturn records browseOrigin in history.state when navigating from /browse to /browse/scores', () => {
+    history.replaceState(null, '', '/browse');
+    render(<BrowseOriginHarness />);
 
-    const toolsTrigger = screen.getByRole('button', { name: '工具' });
-    fireEvent.click(toolsTrigger);
-
-    const scoresLink = await screen.findByRole('link', { name: '筛选曲谱' });
+    const scoresLink = screen.getByRole('link', { name: '筛选曲谱' });
     fireEvent.click(scoresLink);
 
     expect(location.pathname).toBe('/browse/scores');
     expect(history.state?.browseOrigin).toEqual({
-      from: '/',
+      from: '/browse',
       to: '/browse/scores',
-      title: '发现',
+      title: '曲库',
     });
   });
 });

@@ -106,7 +106,7 @@ export function Discover({
               <i className="press-dot" />
               <b className="daily-label">{t('今日选曲')}</b>
               <span />
-              <span className="daily-en">THE DAILY SPIN</span>
+              <span className="daily-en">{t('每日一曲')}</span>
             </div>
             <h1>{t(a.title)}</h1>
             <p>

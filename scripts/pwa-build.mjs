@@ -42,37 +42,50 @@ function generateWorker(_options, bundle) {
     '/icons/opuslin.svg',
     '/icons/opuslin-signature.svg',
   ]);
-  function include(chunk) {
-    if (!chunk || chunk.type !== 'chunk' || core.has('/' + chunk.fileName)) return;
-    core.add('/' + chunk.fileName);
-    for (const css of chunk.viteMetadata?.importedCss ?? []) core.add('/' + css);
-    for (const dep of chunk.imports) include(bundle[dep]);
+  const warm = new Set();
+  function include(target, chunk, skip = null) {
+    if (!chunk || chunk.type !== 'chunk') return;
+    const path = '/' + chunk.fileName;
+    if (target.has(path) || skip?.has(path)) return;
+    target.add(path);
+    for (const css of chunk.viteMetadata?.importedCss ?? []) {
+      const cssPath = '/' + css;
+      if (!skip?.has(cssPath)) target.add(cssPath);
+    }
+    for (const dep of chunk.imports) include(target, bundle[dep], skip);
   }
-  const coreScreen = /\/components\/(Workspace|StudioPanel|records\/MyPerformances)\.tsx$/;
+  for (const entry of Object.values(bundle)) {
+    if (entry.type === 'chunk' && entry.isEntry) include(core, entry);
+  }
+  const warmScreen = /\/components\/(Workspace|StudioPanel|records\/MyPerformances)\.tsx$/;
   for (const entry of Object.values(bundle)) {
     if (
       entry.type === 'chunk' &&
-      (entry.isEntry ||
-        coreScreen.test(entry.facadeModuleId ?? '') ||
-        entry.moduleIds.some((id) => coreScreen.test(id)))
+      (warmScreen.test(entry.facadeModuleId ?? '') ||
+        entry.moduleIds.some((id) => warmScreen.test(id)))
     )
-      include(entry);
+      include(warm, entry, core);
   }
   // Match verify-pwa.py: count each install request once, before HTTP
   // compression. The release build may contain more packs than a local one.
   const budget = 1024 * 1024;
-  let bytes = 0;
-  for (const path of core) {
-    const file = bundle[path.slice(1)];
-    bytes += file
-      ? Buffer.byteLength(file.type === 'chunk' ? file.code : file.source)
-      : statSync('public' + path).size;
+  function measure(paths) {
+    let total = 0;
+    for (const path of paths) {
+      const file = bundle[path.slice(1)];
+      total += file
+        ? Buffer.byteLength(file.type === 'chunk' ? file.code : file.source)
+        : statSync('public' + path).size;
+    }
+    return total;
   }
-  const summary = `PWA install: ${bytes} bytes uncompressed (must be below ${budget})`;
+  const bytes = measure(core);
+  const warmBytes = measure(warm);
+  const summary = `PWA install: ${bytes} bytes uncompressed (${core.size} files, must be below ${budget}); idle warm-up: ${warmBytes} bytes (${warm.size} files)`;
   if (bytes >= budget) this.error(summary);
   this.info(summary);
   const routes = APP_ROUTE_PATTERNS.map((pattern) => pattern.source);
-  const config = { html, assets, runtime, core: [...core], routes };
+  const config = { html, assets, runtime, core: [...core], warm: [...warm], routes };
   const worker = readFileSync(new URL('./pwa-worker.js', import.meta.url), 'utf8');
   this.emitFile({
     type: 'asset',

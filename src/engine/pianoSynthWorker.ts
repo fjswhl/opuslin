@@ -57,7 +57,7 @@ interface PendingNoteOff {
   pitch: number;
   released: boolean;
   symp: boolean;
-  unaCorda: boolean;
+  unaCorda: number;
   pedalRelease: number;
 }
 
@@ -315,7 +315,8 @@ function triggerNote(n: SimpleNote, resumed: boolean, blockTime: number) {
     }
     lastKeyStrikeSec[pitch] = blockTime;
   }
-  const isUnaCorda = !activeMultiChannel && !soften && (n.unaCorda ?? 0) >= 0.45;
+  const unaCordaDepth =
+    !activeMultiChannel && !soften ? Math.max(0, Math.min(1, n.unaCorda ?? 0)) : 0;
   const prog = activeMultiChannel && ch !== 9 ? (n.prog ?? 0) : 0;
 
   if (activeMultiChannel && ch !== 9 && channelPrograms[ch] !== prog) {
@@ -345,7 +346,7 @@ function triggerNote(n: SimpleNote, resumed: boolean, blockTime: number) {
   synth.noteOn(ch, pitch, vel);
 
   const useSymp = !isDrum && (!activeMultiChannel || prog < 8);
-  if (useSymp) symp?.noteOn(pitch, vel, isUnaCorda);
+  if (useSymp) symp?.noteOn(pitch, vel, unaCordaDepth);
 
   const offEv: PendingNoteOff = {
     offSec: blockTime + dur,
@@ -353,7 +354,7 @@ function triggerNote(n: SimpleNote, resumed: boolean, blockTime: number) {
     pitch,
     released: false,
     symp: useSymp,
-    unaCorda: isUnaCorda,
+    unaCorda: unaCordaDepth,
     pedalRelease: activeMultiChannel ? 0 : (n.pedalRelease ?? 0),
   };
   if (!activeMultiChannel) activePianoOff[pitch] = offEv;

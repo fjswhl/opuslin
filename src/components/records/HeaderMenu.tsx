@@ -1,4 +1,4 @@
-import type { MouseEvent, ReactNode } from 'react';
+import type { ReactNode } from 'react';
 import {
   AudioLines,
   CodeXml,
@@ -9,7 +9,6 @@ import {
   Plus,
   SlidersHorizontal,
   User,
-  Users,
 } from 'lucide-react';
 import { Popover } from 'radix-ui';
 import { LOCALE_LABELS, setLocale, SUPPORTED_LOCALES, t, useLocale } from '../../i18n';
@@ -17,15 +16,7 @@ import {
   setSingleKeyShortcutsEnabled,
   useSingleKeyShortcutsEnabled,
 } from '../../lib/spaceShortcut';
-import {
-  canonicalPathname,
-  currentUrl,
-  helpPath,
-  linkUrl,
-  navigate,
-  pageTitles,
-  type Page,
-} from '../../navigation';
+import { helpPath, pageTitles, type Page } from '../../navigation';
 import { Button } from '../ui/button';
 
 export interface HeaderMenuProps {
@@ -36,7 +27,6 @@ export interface HeaderMenuProps {
   hasAccount: boolean;
   pipelineBusy: boolean;
   importScore: () => void;
-  goHome: (event: MouseEvent<HTMLAnchorElement>) => void;
   trigger: ReactNode;
 }
 
@@ -48,29 +38,10 @@ export function HeaderMenu({
   hasAccount,
   pipelineBusy,
   importScore,
-  goHome,
   trigger,
 }: HeaderMenuProps) {
   const language = useLocale();
   const singleKeyShortcutsEnabled = useSingleKeyShortcutsEnabled();
-
-  const goTool = (event: MouseEvent<HTMLAnchorElement>) => {
-    goHome(event);
-    if (
-      event.defaultPrevented ||
-      event.button !== 0 ||
-      event.ctrlKey ||
-      event.altKey ||
-      event.metaKey ||
-      event.shiftKey
-    )
-      return;
-    const from = currentUrl();
-    const to = linkUrl(event.currentTarget);
-    if (canonicalPathname(to) === canonicalPathname(location.pathname)) return;
-    event.preventDefault();
-    navigate(to, { state: { browseOrigin: { from, to, title: t(pageTitles[page]) } } });
-  };
 
   const renderTools = (mobile?: boolean) => {
     const cls = mobile ? 'menu-mobile-only' : undefined;
@@ -96,14 +67,13 @@ export function HeaderMenu({
           <Plus />
           {t('导入乐谱 (.ly / .mid / MusicXML)')}
         </Button>
-        {!mobile && <hr className="menu-divider" />}
-        <a className={cls} href="/browse/scores" onClick={goTool}>
+        <a
+          className={cls}
+          href="/studio"
+          aria-current={!mobile && page === 'studio' ? 'page' : undefined}
+        >
           <SlidersHorizontal />
-          {t('筛选曲谱')}
-        </a>
-        <a className={cls} href="/composers" onClick={goTool}>
-          <Users />
-          {t('作曲家目录')}
+          {t(pageTitles.studio)}
         </a>
       </>
     );

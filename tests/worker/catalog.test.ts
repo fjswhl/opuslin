@@ -4,7 +4,12 @@ import { performance } from 'node:perf_hooks';
 import { gzipSync } from 'node:zlib';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { CURATED_PLAYLISTS } from '../../catalog/curatedPlaylists';
-import { computeScoreFacets, computeScoreSearchText } from '../../catalog/discoveryIndex.mjs';
+import {
+  computeScoreBigrams,
+  computeScoreFacets,
+  computeScoreSearchText,
+  scoreIndexSql,
+} from '../../catalog/discoveryIndex.mjs';
 import { goals, scoreFilter, type Row } from '../../catalog/filterScores';
 import { dimensions, type Selections } from '../../catalog/discovery';
 import { storageKey } from '../../catalog/objects.mjs';
@@ -30,6 +35,10 @@ function indexAllScores(rawDb: ReturnType<typeof createCatalogD1>['rawDb']) {
   const insertFacet = rawDb.prepare(
     'INSERT OR IGNORE INTO catalog_score_facets(dimension, value, number) VALUES (?, ?, ?)',
   );
+  const deleteBigrams = rawDb.prepare('DELETE FROM catalog_score_search_bigrams WHERE number = ?');
+  const insertBigram = rawDb.prepare(
+    'INSERT OR IGNORE INTO catalog_score_search_bigrams(bigram, number) VALUES (?, ?)',
+  );
   const upsertSearch = rawDb.prepare(
     `INSERT INTO catalog_score_search(number, id, search_text) VALUES (?, ?, ?)
      ON CONFLICT(number) DO UPDATE SET id = excluded.id, search_text = excluded.search_text
@@ -42,7 +51,12 @@ function indexAllScores(rawDb: ReturnType<typeof createCatalogD1>['rawDb']) {
       for (const [dim, val] of computeScoreFacets(row)) {
         insertFacet.run(dim, val, row.number);
       }
-      upsertSearch.run(row.number, row.id, computeScoreSearchText(row));
+      const searchText = computeScoreSearchText(row);
+      deleteBigrams.run(row.number);
+      for (const bigram of computeScoreBigrams(searchText)) {
+        insertBigram.run(bigram, row.number);
+      }
+      upsertSearch.run(row.number, row.id, searchText);
     }
     rawDb.exec('COMMIT');
   } catch (error) {
@@ -741,7 +755,9 @@ describe('worker/catalog & discovery (SQLite D1 + R2 integration)', () => {
       'q=c',
       'q=bw',
       'q=op+9',
+      'q=op+28',
       'q=' + encodeURIComponent('肖邦'),
+      'q=' + encodeURIComponent('肖邦 c'),
       'q=' + encodeURIComponent('夜曲'),
       'q=' + encodeURIComponent('巴赫'),
       // Punctuation / FTS5 operators as literals
@@ -749,6 +765,7 @@ describe('worker/catalog & discovery (SQLite D1 + R2 integration)', () => {
       'q=not',
       'q=and',
       // Mendelssohn Songs Without Words
+      'q=Op.+19',
       'q=Op.+19+No.+1',
       'q=MWV+U+86',
       'q=MWV+U+161',
@@ -859,7 +876,63 @@ describe('worker/catalog & discovery (SQLite D1 + R2 integration)', () => {
     await ctx.flush();
   });
 
-  it('uses index lookups on catalog_score_facets and catalog_score_search_fts without SCAN catalog_scores', () => {
+  it('extracts token-bounded bigrams, emits valid scoreIndexSql, and cleans up bigrams on score delete', () => {
+    expect(computeScoreBigrams('op 28 肖邦夜曲 c')).toEqual(['op', '28', '肖邦', '邦夜', '夜曲']);
+
+    const db = createCatalogD1();
+    db.rawDb
+      .prepare(
+        'INSERT INTO catalog_files(path, object_name, bytes, stored_bytes) VALUES (?, ?, ?, ?)',
+      )
+      .run('chopin/op28_4.ly', lyObjectName, 64, 48);
+    db.rawDb
+      .prepare(
+        'INSERT INTO catalog_scores(number, id, composer, file, metadata) VALUES (?, ?, ?, ?, ?)',
+      )
+      .run(
+        7,
+        'chopin_op28_4',
+        'Chopin',
+        'chopin/op28_4.ly',
+        JSON.stringify({ name: 'Prelude Op. 28 No. 4', collection: '24 首前奏曲' }),
+      );
+
+    // Populate via id-based scoreIndexSql (import path)
+    const byIdSql = scoreIndexSql({
+      id: 'chopin_op28_4',
+      composer: 'Chopin',
+      metadata: { name: 'Prelude Op. 28 No. 4', collection: '24 首前奏曲' },
+    });
+    for (const stmt of byIdSql) db.rawDb.exec(stmt);
+
+    const indexedBigrams = (
+      db.rawDb
+        .prepare('SELECT bigram FROM catalog_score_search_bigrams WHERE number = 7 ORDER BY bigram')
+        .all() as Array<{ bigram: string }>
+    ).map((r) => r.bigram);
+    expect(indexedBigrams).toContain('肖邦');
+    expect(indexedBigrams).toContain('op');
+    expect(indexedBigrams).toContain('28');
+
+    // Re-populate via number-based scoreIndexSql (reindex path)
+    const byNumberSql = scoreIndexSql({
+      number: 7,
+      id: 'chopin_op28_4',
+      composer: 'Chopin',
+      collection: '24 首前奏曲',
+      metadata: JSON.stringify({ name: 'Prelude Op. 28 No. 4', collection: '24 首前奏曲' }),
+    });
+    for (const stmt of byNumberSql) db.rawDb.exec(stmt);
+
+    // Deleting the score should remove bigram rows via BEFORE DELETE trigger without FK errors
+    db.rawDb.prepare('DELETE FROM catalog_scores WHERE number = 7').run();
+    const remaining = db.rawDb
+      .prepare('SELECT COUNT(*) AS count FROM catalog_score_search_bigrams WHERE number = 7')
+      .get() as { count: number };
+    expect(remaining.count).toBe(0);
+  });
+
+  it('uses index lookups on catalog_score_facets, catalog_score_search_fts, and catalog_score_search_bigrams without full scans', () => {
     const db = createCatalogD1();
     db.rawDb
       .prepare(
@@ -882,7 +955,10 @@ describe('worker/catalog & discovery (SQLite D1 + R2 integration)', () => {
     const explainCases: Array<{
       label: string;
       params: Parameters<typeof buildDiscoveryQueries>[0];
-      expectedIndex: 'catalog_score_facets' | 'catalog_score_search_fts';
+      expectedIndex:
+        | 'catalog_score_facets'
+        | 'catalog_score_search_fts'
+        | 'catalog_score_search_bigrams';
       expectNoTempBTree?: boolean;
       expectFtsRowidPushdown?: boolean;
     }> = [
@@ -1038,6 +1114,84 @@ describe('worker/catalog & discovery (SQLite D1 + R2 integration)', () => {
         },
         expectedIndex: 'catalog_score_search_fts',
       },
+      {
+        label: '2-char CJK composer search 肖邦',
+        params: {
+          composer: null,
+          collection: null,
+          selected: {},
+          view: null,
+          search: '肖邦',
+          after: 0,
+          limit: 48,
+        },
+        expectedIndex: 'catalog_score_search_bigrams',
+      },
+      {
+        label: '2-char CJK genre search 夜曲',
+        params: {
+          composer: null,
+          collection: null,
+          selected: {},
+          view: null,
+          search: '夜曲',
+          after: 0,
+          limit: 48,
+        },
+        expectedIndex: 'catalog_score_search_bigrams',
+      },
+      {
+        label: '2-char opus search op 28',
+        params: {
+          composer: null,
+          collection: null,
+          selected: {},
+          view: null,
+          search: 'op 28',
+          after: 0,
+          limit: 48,
+        },
+        expectedIndex: 'catalog_score_search_bigrams',
+      },
+      {
+        label: '2-char CJK composer search 巴赫',
+        params: {
+          composer: null,
+          collection: null,
+          selected: {},
+          view: null,
+          search: '巴赫',
+          after: 0,
+          limit: 48,
+        },
+        expectedIndex: 'catalog_score_search_bigrams',
+      },
+      {
+        label: '2-char + 1-char mixed search 肖邦 c',
+        params: {
+          composer: null,
+          collection: null,
+          selected: {},
+          view: null,
+          search: '肖邦 c',
+          after: 0,
+          limit: 48,
+        },
+        expectedIndex: 'catalog_score_search_bigrams',
+      },
+      {
+        label: '2-char Mode 1 Mendelssohn search Op. 19',
+        params: {
+          composer: null,
+          collection: null,
+          selected: {},
+          view: null,
+          search: 'Op. 19',
+          after: 0,
+          limit: 48,
+        },
+        expectedIndex: 'catalog_score_search_bigrams',
+      },
     ];
 
     for (const {
@@ -1065,6 +1219,15 @@ describe('worker/catalog & discovery (SQLite D1 + R2 integration)', () => {
             details,
             `${label} (${kind}) should use catalog_score_facets index:\n${details}`,
           ).toMatch(/SEARCH (?:catalog_score_facets|f0) USING (?:COVERING )?PRIMARY KEY/);
+        } else if (expectedIndex === 'catalog_score_search_bigrams') {
+          expect(
+            details,
+            `${label} (${kind}) must not scan catalog_score_search:\n${details}`,
+          ).not.toMatch(/\bSCAN (?:catalog_score_search|cs\b)/);
+          expect(
+            details,
+            `${label} (${kind}) should use catalog_score_search_bigrams index:\n${details}`,
+          ).toMatch(/SEARCH (?:catalog_score_search_bigrams|b\d+) USING (?:COVERING )?PRIMARY KEY/);
         } else {
           expect(
             details,
@@ -1363,6 +1526,22 @@ describe('worker/catalog & discovery (SQLite D1 + R2 integration)', () => {
         limit: 48,
       },
       {
+        name: 'search:夜曲',
+        url: 'https://opuslin.uk/api/catalog/scores?q=' + encodeURIComponent('夜曲') + '&limit=48',
+        selected: {},
+        search: '夜曲',
+        after: 0,
+        limit: 48,
+      },
+      {
+        name: 'search:op+28',
+        url: 'https://opuslin.uk/api/catalog/scores?q=op+28&limit=48',
+        selected: {},
+        search: 'op 28',
+        after: 0,
+        limit: 48,
+      },
+      {
         name: 'paginated:genre=nocturne&after=1500',
         url: 'https://opuslin.uk/api/catalog/scores?genre=nocturne&after=1500&limit=48',
         selected: { genre: 'nocturne' },
@@ -1466,5 +1645,5 @@ describe('worker/catalog & discovery (SQLite D1 + R2 integration)', () => {
     }
 
     console.info('[catalog-discovery-benchmark]', JSON.stringify(summary));
-  });
+  }, 15_000);
 });

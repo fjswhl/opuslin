@@ -113,8 +113,12 @@ function fitPageLabels(svg: SVGSVGElement) {
 
 // VexFlow can give a mid-bar clef and grace notes the same x coordinate.
 // Use the space already reserved for both, before the main chord.
-function separateGraceClefs(svg: SVGSVGElement) {
+export function separateGraceClefs(svg: SVGSVGElement) {
   const graceNotes = svg.querySelectorAll('.vf-modifiers > .vf-stavenote');
+  const writes: Array<{ el: SVGGraphicsElement; transform: string }> = [];
+  const claimed = new Set<SVGGraphicsElement>();
+
+  // Phase 1: complete all getBBox() reads before mutating any transform attributes.
   for (const modifiers of new Set([...graceNotes].map((n) => n.parentElement!))) {
     const note = modifiers.parentElement?.querySelector<SVGGElement>(':scope > .vf-note');
     if (!note) continue;
@@ -129,11 +133,10 @@ function separateGraceClefs(svg: SVGSVGElement) {
       (p) => Math.abs(p.x - left) < 2 && p.width > 18 && p.width < 23 && p.height > 24,
     );
     if (!clef) continue;
-    const ink: SVGGraphicsElement[] = [
-      ...grace,
-      ...modifiers.querySelectorAll<SVGGElement>(':scope > .vf-ledgers'),
-    ];
-    const dx = clef.x + clef.width + 4 - Math.min(...ink.map((n) => n.getBBox().x));
+    const ledgers = [...modifiers.querySelectorAll<SVGGElement>(':scope > .vf-ledgers')];
+    const ink: SVGGraphicsElement[] = [...grace, ...ledgers];
+    const minInkX = Math.min(left, ...ledgers.map((n) => n.getBBox().x));
+    const dx = clef.x + clef.width + 4 - minInkX;
     const limit = Math.min(note.getBBox().x, ...paths.filter((p) => p !== clef).map((p) => p.x));
     if (right + dx + 2 > limit) continue;
     // Independently flagged grace notes carry their own stems inside the group.
@@ -155,25 +158,48 @@ function separateGraceClefs(svg: SVGSVGElement) {
       if (strokes.filter((n) => n.matches('.vf-stem')).length !== grace.length) continue;
       ink.push(...strokes);
     }
-    if (ink.some((n) => n.hasAttribute('transform'))) continue;
+    if (ink.some((n) => n.hasAttribute('transform') || claimed.has(n))) continue;
     const slur = modifiers.querySelector<SVGGElement>(':scope > .vf-stavetie');
+    let slurTransform: string | null = null;
     if (slur) {
       // Move the left endpoint with the grace, keeping the other end fixed.
       const { x, width } = slur.getBBox();
-      if (width <= dx || slur.hasAttribute('transform')) continue;
-      slur.setAttribute(
-        'transform',
-        `translate(${x + dx},0) scale(${1 - dx / width},1) translate(${-x},0)`,
-      );
+      if (width <= dx || slur.hasAttribute('transform') || claimed.has(slur)) continue;
+      slurTransform = `translate(${x + dx},0) scale(${1 - dx / width},1) translate(${-x},0)`;
     }
-    for (const n of ink) n.setAttribute('transform', `translate(${dx},0)`);
+    if (slur && slurTransform !== null) {
+      claimed.add(slur);
+      writes.push({ el: slur, transform: slurTransform });
+    }
+    for (const n of ink) {
+      claimed.add(n);
+      writes.push({ el: n, transform: `translate(${dx},0)` });
+    }
+  }
+
+  // Phase 2: apply all queued transform mutations in one write pass.
+  for (const { el, transform } of writes) {
+    el.setAttribute('transform', transform);
   }
 }
 
-// In a dense run VexFlow can put the final head past the barline even
-// after reflow. Keep the staff, key and meter fixed. Give the musical ink
-// and its playback anchors the same small horizontal adjustment on both hands.
-function fitBar(svg: SVGSVGElement, index: number, unit: number) {
+interface BarFitPlan {
+  index: number;
+  bars: SVGGElement[];
+  offset: number;
+  scale: number;
+  markUpdates: Array<{ mark: SVGGraphicsElement; transform: string }>;
+  shift: (x: number) => number;
+}
+
+// Read phase for fitting a crowded measure without mutating the SVG DOM.
+function measureBarFit(
+  svg: SVGSVGElement,
+  index: number,
+  unit: number,
+  claimedMarks: Set<SVGGraphicsElement>,
+  markBoxes: Map<SVGGraphicsElement, DOMRect>,
+): BarFitPlan | undefined {
   const bars = [...svg.querySelectorAll<SVGGElement>(`.vf-measure[id^="osmd-m${index}-"]`)];
   const stave = bars[0]?.querySelector<SVGPathElement>('.vf-stave path')?.getBBox();
   if (!stave?.width) return;
@@ -192,42 +218,89 @@ function fitBar(svg: SVGSVGElement, index: number, unit: number) {
   if (scale < 0.85) return;
   const offset = left * (1 - scale);
   const shift = (x: number) => (x > left && x <= right ? x * scale + offset : x);
-  // Read all sibling mark bounding boxes BEFORE mutating any transforms so Chromium
-  // doesn't trigger a forced synchronous SVG layout on every single mark in the bar.
   const markUpdates: Array<{ mark: SVGGraphicsElement; transform: string }> = [];
   const seenMarks = new Set<SVGGraphicsElement>();
   for (const bar of bars) {
     for (const mark of bar.parentElement?.querySelectorAll<SVGGraphicsElement>(
       ':scope > :is(.vf-curve, .vf-line, .vf-textbracket, .vf-vibratobracket, .vf-text, .vf-pedalmarking)',
     ) ?? []) {
-      if (seenMarks.has(mark) || mark.hasAttribute('transform')) continue;
+      if (seenMarks.has(mark) || claimedMarks.has(mark) || mark.hasAttribute('transform')) continue;
       seenMarks.add(mark);
-      const { x, width } = mark.getBBox();
+      let box = markBoxes.get(mark);
+      if (!box) {
+        box = mark.getBBox();
+        markBoxes.set(mark, box);
+      }
+      const { x, width } = box;
       const dx = shift(x) - x;
       const end = x + width;
       const dw = mark.matches('.vf-text') ? 0 : shift(end) - end - dx;
       if ((!dx && !dw) || width + dw <= 0) continue;
+      claimedMarks.add(mark);
       markUpdates.push({
         mark,
         transform: `translate(${x + dx},0) scale(${1 + dw / width},1) translate(${-x},0)`,
       });
     }
   }
-  for (const bar of bars) {
+  return {
+    index,
+    bars,
+    offset,
+    scale,
+    markUpdates,
+    // Invisible playback heads may lie past the last printed note. Keep
+    // those anchors inside this bar too, in the same order as its ink.
+    shift: (x: number) => shift(Math.min(right, x * unit)) / unit,
+  };
+}
+
+// Write phase for fitting a crowded measure after all page-wide getBBox() reads finish.
+function applyBarFit(plan: BarFitPlan) {
+  for (const bar of plan.bars) {
     for (const ink of bar.querySelectorAll(
       ':scope > :is(.vf-stavenote, .vf-ledgers, .vf-stem, .vf-beam, .vf-tuplet, .vf-stavetie)',
     )) {
       // Beamed grace stems may already carry a mid-bar clef adjustment.
       const prior = ink.getAttribute('transform') || '';
-      ink.setAttribute('transform', `translate(${offset},0) scale(${scale},1) ${prior}`.trim());
+      ink.setAttribute(
+        'transform',
+        `translate(${plan.offset},0) scale(${plan.scale},1) ${prior}`.trim(),
+      );
     }
   }
-  for (const { mark, transform } of markUpdates) {
+  for (const { mark, transform } of plan.markUpdates) {
     mark.setAttribute('transform', transform);
   }
-  // Invisible playback heads may lie past the last printed note. Keep
-  // those anchors inside this bar too, in the same order as its ink.
-  return (x: number) => shift(Math.min(right, x * unit)) / unit;
+}
+
+// In a dense run VexFlow can put the final head past the barline even
+// after reflow. Keep the staff, key and meter fixed. Give the musical ink
+// and its playback anchors the same small horizontal adjustment on both hands.
+// Batch all crowded bars on a page into one read phase followed by one write phase.
+export function fitBarsOnPage(
+  svg: SVGSVGElement,
+  indices: number[],
+  unit: number,
+): Map<number, (x: number) => number> {
+  const plans: BarFitPlan[] = [];
+  const shifts = new Map<number, (x: number) => number>();
+  const claimedMarks = new Set<SVGGraphicsElement>();
+  const markBoxes = new Map<SVGGraphicsElement, DOMRect>();
+  for (const index of indices) {
+    const plan = measureBarFit(svg, index, unit, claimedMarks, markBoxes);
+    if (!plan) continue;
+    plans.push(plan);
+    shifts.set(index, plan.shift);
+  }
+  for (const plan of plans) {
+    applyBarFit(plan);
+  }
+  return shifts;
+}
+
+export function fitBar(svg: SVGSVGElement, index: number, unit: number) {
+  return fitBarsOnPage(svg, [index], unit).get(index);
 }
 
 function readSvgDimension(svg: SVGSVGElement): { width: number; height: number } {
@@ -284,8 +357,7 @@ function serializeNormalizedSvg(
 // OSMD draws each system as sibling staff groups, then its brace and bar
 // numbers. Keep the complete group, before page credits, for the two-row view.
 // Keep the groups in the original order so these layers survive saving.
-function systemInks(svg: SVGSVGElement, count: number, unitPx: number) {
-  const groups: SVGGElement[] = [];
+export function systemInks(svg: SVGSVGElement, count: number, unitPx: number) {
   const children = [...svg.children];
   const index = children
     .find((child) => child.matches('.osmd-staffline'))
@@ -294,24 +366,42 @@ function systemInks(svg: SVGSVGElement, count: number, unitPx: number) {
   if (!index || !/^\d+$/.test(index)) return [];
   const firstStaff = '.osmd-staffline[id$="-' + index + '"]';
   if (children.filter((child) => child.matches(firstStaff)).length !== count) return [];
+
+  // Phase 1: plan system groupings without mutating the live DOM.
+  const plans: Array<{
+    anchor: Element;
+    group: SVGGElement;
+    members: Element[];
+    bassStaves: Element[];
+  }> = [];
   for (const child of children) {
     if (child.matches(firstStaff)) {
       const group = document.createElementNS('http://www.w3.org/2000/svg', 'g');
       group.setAttribute('data-row-ink', '');
-      child.before(group);
-      groups.push(group);
+      plans.push({ anchor: child, group, members: [], bassStaves: [] });
     } else if (child.matches('.osmd-staffline')) {
-      child.setAttribute('data-bass', '');
+      plans.at(-1)?.bassStaves.push(child);
     }
     if (
       !child.matches(
         'defs,style,.osmd-title,.osmd-subtitle,.osmd-composer,.osmd-lyricist,.osmd-copyright',
       )
-    )
-      groups.at(-1)?.append(child);
+    ) {
+      plans.at(-1)?.members.push(child);
+    }
   }
-  return groups.map((group) => {
-    const box = group.getBBox();
+
+  // Phase 2: batch all DOM reparenting across all systems before reading geometry.
+  for (const { anchor, group, members, bassStaves } of plans) {
+    for (const bass of bassStaves) bass.setAttribute('data-bass', '');
+    anchor.before(group);
+    group.append(...members);
+  }
+
+  // Phase 3: read all system bounding boxes in one pass once all groups are attached.
+  const boxes = plans.map(({ group }) => group.getBBox());
+  return plans.map(({ group }, i) => {
+    const box = boxes[i];
     if (!(box.height > 0)) return undefined;
     return {
       top: box.y / unitPx,
@@ -516,6 +606,7 @@ async function drawPages(
     const svg = svgElements[page];
     fitPageLabels(svg);
     separateGraceClefs(svg);
+    const crowdedIndices: number[] = [];
     for (const system of musicPages[page]?.MusicSystems ?? []) {
       for (const column of system.GraphicalMeasures) {
         const close = column.some((m) => {
@@ -526,9 +617,12 @@ async function drawPages(
           return end !== undefined && end + 6 >= box.AbsolutePosition.x + box.BorderRight;
         });
         if (!close) continue;
-        const index = column[0].parentSourceMeasure.measureListIndex;
-        const shift = fitBar(svg, index, unitPx);
-        if (shift) fitted.set(index, shift);
+        crowdedIndices.push(column[0].parentSourceMeasure.measureListIndex);
+      }
+    }
+    if (crowdedIndices.length) {
+      for (const [index, shift] of fitBarsOnPage(svg, crowdedIndices, unitPx)) {
+        fitted.set(index, shift);
       }
     }
     const inks = systemInks(svg, musicPages[page]?.MusicSystems.length ?? 0, unitPx);

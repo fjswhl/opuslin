@@ -23,7 +23,7 @@ import {
 } from './albumIndex';
 
 export const genres: Record<string, MessageKey> = {
-  nocturne: '夜曲',
+  nocturne: '体裁：夜曲',
   sonata: '奏鸣曲',
   study: '练习曲',
   prelude: '前奏曲',

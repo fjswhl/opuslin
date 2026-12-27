@@ -3,7 +3,7 @@ import { expect, test } from './fixtures';
 test.use({ serviceWorkers: 'block' });
 
 test.describe('Catalog filter & state persistence in URL', () => {
-  test('Scores (/browse/scores): preserves Night listening filter across Editor round-trip and reload, and preserves Discover back link from Tools menu', async ({
+  test('Scores (/browse/scores): preserves Night listening filter across Editor round-trip and reload, and preserves Library back link from /browse', async ({
     page,
     pageErrors: _pageErrors,
   }) => {
@@ -70,28 +70,15 @@ test.describe('Catalog filter & state persistence in URL', () => {
       });
     });
 
-    // 1. Start on Discover (/) and open Scores via Tools menu (desktop or mobile overflow)
-    await page.goto('/');
-    const toolsBtn = page.getByRole('button', { name: '工具' });
-    if (await toolsBtn.isVisible()) {
-      await toolsBtn.click();
-      await page
-        .getByRole('navigation', { name: '音乐工具' })
-        .getByRole('link', { name: '筛选曲谱' })
-        .click();
-    } else {
-      await page.getByRole('button', { name: '更多操作' }).click();
-      await page
-        .getByRole('navigation', { name: '更多操作' })
-        .getByRole('link', { name: '筛选曲谱' })
-        .click();
-    }
+    // 1. Start on Library (/browse) and open Scores via the Filter scores action
+    await page.goto('/browse');
+    await page.getByRole('link', { name: '筛选曲谱' }).first().click();
     await expect(page).toHaveURL(/\/browse\/scores$/);
 
-    // Back link should show Discover (发现)
+    // Back link should show Library (曲库)
     const backLink = page.locator('.set-back').first();
-    await expect(backLink).toContainText('发现');
-    await expect(backLink).toHaveAttribute('href', '/');
+    await expect(backLink).toContainText('曲库');
+    await expect(backLink).toHaveAttribute('href', '/browse');
 
     // 2. Click Night listening (夜晚聆听) chip
     const nightChip = page.getByRole('button', { name: '夜晚聆听' });
@@ -99,9 +86,9 @@ test.describe('Catalog filter & state persistence in URL', () => {
     await expect(nightChip).toHaveAttribute('aria-pressed', 'true');
     await expect(page).toHaveURL(/\/browse\/scores\?genre=nocturne$/);
 
-    // Discover back link must still point to / after query string changes
-    await expect(backLink).toContainText('发现');
-    await expect(backLink).toHaveAttribute('href', '/');
+    // Library back link must still point to /browse after query string changes
+    await expect(backLink).toContainText('曲库');
+    await expect(backLink).toHaveAttribute('href', '/browse');
 
     // Load page 2 via "更多曲谱"
     await page.getByRole('button', { name: '更多曲谱' }).click();
@@ -123,12 +110,12 @@ test.describe('Catalog filter & state persistence in URL', () => {
       'true',
     );
     await expect(page.locator('[data-score="mock_nocturne_p2"]')).toBeVisible();
-    await expect(backLink).toContainText('发现');
-    await expect(backLink).toHaveAttribute('href', '/');
+    await expect(backLink).toContainText('曲库');
+    await expect(backLink).toHaveAttribute('href', '/browse');
 
-    // Clicking Discover back link returns to /
+    // Clicking Library back link returns to /browse
     await backLink.click();
-    await expect(page).toHaveURL(/\/$/);
+    await expect(page).toHaveURL(/\/browse$/);
 
     // 4. Reload filtered URL and verify persistence
     await page.goto('/browse/scores?genre=nocturne&pages=2');

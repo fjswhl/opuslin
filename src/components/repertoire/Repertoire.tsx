@@ -269,53 +269,50 @@ function Details({
               {t('分曲与乐章')} <small>{w.parts.length}</small>
             </h2>
           )}
-          {visible
-            .map((_, idx) => idx)
-            .map((i) => {
-              const ids = w.links[i] ?? [];
-              const cue = w.cues?.[i];
-              const name =
-                chinese && w.partNames[i]
-                  ? localizeCatalogText(w.partNames[i], locale)
-                  : w.parts[i];
-              return (
-                <div
-                  key={`part-${i + 1}`}
-                  ref={part === i + 1 ? chosen : undefined}
-                  className={'movement' + (part === i + 1 ? ' chosen' : '')}
-                >
-                  <span className="work-index">{String(i + 1).padStart(2, '0')}</span>
-                  <div>
-                    <strong>{name}</strong>
-                    {name !== w.parts[i] && <small>{w.parts[i]}</small>}
-                    {ids.length > 1 &&
-                      ids.map((id) => (
-                        <div key={id} className="edition">
-                          <span>{scoreName(scores.get(id)!)}</span>
-                          <ScoreButton openScore={openScore} score={scores.get(id)!} />
-                        </div>
-                      ))}
-                  </div>
-                  {ids.length === 1 && (
-                    <ScoreButton openScore={openScore} score={scores.get(ids[0])!} />
-                  )}
-                  {cue && (
-                    <Button
-                      variant="secondary"
-                      className="work-play"
-                      onClick={() => openScore(w.scores[0][0], true, undefined, cue.at)}
-                    >
-                      <Play fill="currentColor" aria-hidden />
-                      <span>{t('播放')}</span>
-                      <span className="sr-only"> {name}</span>
-                    </Button>
-                  )}
-                  {w.links.length > 0 && !ids.length && (
-                    <span className="work-badge missing">{t('待补谱')}</span>
-                  )}
+          {visible.map((partTitle, i) => {
+            const ids = w.links[i] ?? [];
+            const cue = w.cues?.[i];
+            const name =
+              chinese && w.partNames[i] ? localizeCatalogText(w.partNames[i], locale) : w.parts[i];
+            const partKey = `${partTitle}-${w.partNames[i] ?? ''}-${cue?.at ?? ids.join(',')}`;
+            return (
+              <div
+                key={partKey}
+                ref={part === i + 1 ? chosen : undefined}
+                className={'movement' + (part === i + 1 ? ' chosen' : '')}
+              >
+                <span className="work-index">{String(i + 1).padStart(2, '0')}</span>
+                <div>
+                  <strong>{name}</strong>
+                  {name !== w.parts[i] && <small>{w.parts[i]}</small>}
+                  {ids.length > 1 &&
+                    ids.map((id) => (
+                      <div key={id} className="edition">
+                        <span>{scoreName(scores.get(id)!)}</span>
+                        <ScoreButton openScore={openScore} score={scores.get(id)!} />
+                      </div>
+                    ))}
                 </div>
-              );
-            })}
+                {ids.length === 1 && (
+                  <ScoreButton openScore={openScore} score={scores.get(ids[0])!} />
+                )}
+                {cue && (
+                  <Button
+                    variant="secondary"
+                    className="work-play"
+                    onClick={() => openScore(w.scores[0][0], true, undefined, cue.at)}
+                  >
+                    <Play fill="currentColor" aria-hidden />
+                    <span>{t('播放')}</span>
+                    <span className="sr-only"> {name}</span>
+                  </Button>
+                )}
+                {w.links.length > 0 && !ids.length && (
+                  <span className="work-badge missing">{t('待补谱')}</span>
+                )}
+              </div>
+            );
+          })}
           {visible.length < w.parts.length && (
             <Button variant="ghost" onClick={() => setExpanded(true)}>
               {t('展开全部分曲')}
@@ -441,9 +438,9 @@ export default function Repertoire({
             {!preview && !author && (
               <div className="kicker">
                 <i className="press-dot" />
-                OPUSLIN
+                {t('谱林')}
                 <span />
-                REPERTOIRE
+                {t('作品目录')}
               </div>
             )}
             <Heading>

@@ -1,7 +1,15 @@
 import { readFileSync } from 'node:fs';
-import { describe, expect, it } from 'vitest';
+import { beforeAll, describe, expect, it } from 'vitest';
 import { buildSitemaps, HELP_HREFLANG_LINKS, xmlEscape } from '../../scripts/seo-sitemap.mjs';
 import { helpPage } from '../../scripts/help.mjs';
+import {
+  formatMessage,
+  registerLocale,
+  SUPPORTED_LOCALES,
+  type Dictionary,
+  type Locale,
+} from '../../src/i18n/catalog';
+import { buildBaseRouteSeo } from '../../src/lib/seoRuntime';
 
 describe('SEO sitemaps, robots, and localized legal pages', () => {
   const seoIndex = JSON.parse(readFileSync('catalog/works/seo-index.json', 'utf8'));
@@ -127,4 +135,113 @@ describe('SEO sitemaps, robots, and localized legal pages', () => {
     expect(html).toContain('<noscript>');
     expect(html).toContain('<meta name="robots" content="index, follow" />');
   });
+});
+
+describe('buildBaseRouteSeo 7-locale client title localization', () => {
+  const localePaths: Record<Exclude<Locale, 'zh-CN'>, string> = {
+    en: 'src/i18n/en.json',
+    'zh-TW': 'src/i18n/locales/zh-TW.json',
+    ja: 'src/i18n/locales/ja.json',
+    ko: 'src/i18n/locales/ko.json',
+    de: 'src/i18n/locales/de.json',
+    fr: 'src/i18n/locales/fr.json',
+  };
+
+  beforeAll(() => {
+    for (const [locale, filePath] of Object.entries(localePaths)) {
+      const dict = JSON.parse(readFileSync(filePath, 'utf8')) as Partial<Dictionary>;
+      registerLocale(locale as Locale, dict);
+    }
+  });
+
+  const baseCtx = {
+    record: 0,
+    editorTitle: '',
+    editorArtist: '',
+    selectedPresetId: null,
+  };
+
+  for (const locale of SUPPORTED_LOCALES) {
+    it(`localizes tool, empty editor, genre, and period titles for "${locale}"`, () => {
+      const transcribe = buildBaseRouteSeo({
+        ...baseCtx,
+        locale,
+        page: 'transcribe',
+        pathname: '/transcribe',
+      });
+      expect(transcribe.title).toBe(`${formatMessage(locale, '听音扒谱')} | Opuslin`);
+      expect(transcribe.canonicalPath).toBe('/transcribe');
+
+      const identify = buildBaseRouteSeo({
+        ...baseCtx,
+        locale,
+        page: 'identify',
+        pathname: '/identify',
+      });
+      expect(identify.title).toBe(`${formatMessage(locale, '听音识曲')} | Opuslin`);
+      expect(identify.canonicalPath).toBe('/identify');
+
+      const emptyEditor = buildBaseRouteSeo({
+        ...baseCtx,
+        locale,
+        page: 'editor',
+        pathname: '/editor',
+      });
+      expect(emptyEditor.title).toBe(`${formatMessage(locale, '作品')} | Opuslin`);
+      expect(emptyEditor.canonicalPath).toBe('/editor');
+
+      const genre = buildBaseRouteSeo({
+        ...baseCtx,
+        locale,
+        page: 'browse',
+        pathname: '/browse/genre/nocturne',
+      });
+      expect(genre.title).toBe(
+        `${formatMessage(locale, '夜曲')} — ${formatMessage(locale, '免费乐谱与完整演奏')} | Opuslin`,
+      );
+      expect(genre.canonicalPath).toBe('/browse/genre/nocturne');
+
+      const unknownGenre = buildBaseRouteSeo({
+        ...baseCtx,
+        locale,
+        page: 'browse',
+        pathname: '/browse/genre/nonexistent',
+      });
+      expect(unknownGenre.title).toBe(`${formatMessage(locale, '曲库')} | Opuslin`);
+
+      const period = buildBaseRouteSeo({
+        ...baseCtx,
+        locale,
+        page: 'browse',
+        pathname: '/browse/period/romantic',
+      });
+      expect(period.title).toBe(`${formatMessage(locale, '浪漫时期')} | Opuslin`);
+      expect(period.canonicalPath).toBe('/browse/period/romantic');
+
+      const unknownEra = buildBaseRouteSeo({
+        ...baseCtx,
+        locale,
+        page: 'browse',
+        pathname: '/browse/period/unknown',
+      });
+      expect(unknownEra.title).toBe(`${formatMessage(locale, '时期待考订')} | Opuslin`);
+      expect(unknownEra.robots).toBe('noindex, follow');
+
+      const nonexistentEra = buildBaseRouteSeo({
+        ...baseCtx,
+        locale,
+        page: 'browse',
+        pathname: '/browse/period/nonexistent',
+      });
+      expect(nonexistentEra.title).toBe(`${formatMessage(locale, '曲库')} | Opuslin`);
+
+      if (locale !== 'en') {
+        expect(transcribe.title).not.toContain('Audio-to-Score');
+        expect(identify.title).not.toContain('Exact Bar');
+        expect(emptyEditor.title).not.toContain('Online Piano Score');
+        expect(genre.title).not.toContain('Free Scores & Performances');
+        expect(period.title).not.toContain('Romantic Period Piano Music');
+      }
+    });
+  }
 });

@@ -15,8 +15,9 @@
 }
 .desk-header {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
-  gap: 4px;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: 4px 10px;
   padding: 0 0 10px 1px;
 }
 .desk-header #listeningVersion {
@@ -48,6 +49,7 @@
   align-items: center;
   justify-self: end;
   gap: 6px;
+  min-width: 0;
 }
 .desk-view-switch {
   flex: none;
@@ -56,6 +58,50 @@
   min-height: 32px;
   padding: 0 11px;
   font-size: 13px;
+}
+.desk-harmony-tools {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex: none;
+}
+.desk-header .desk-harmony-pill {
+  min-height: 32px;
+  height: 32px;
+  padding-inline: 11px;
+  border: 1px solid var(--line-2);
+  background: var(--card-bg);
+  color: var(--ink-2);
+  font-size: 12.5px;
+  font-weight: 500;
+}
+.desk-header .desk-harmony-pill:hover {
+  background: var(--bg-2);
+  color: var(--ink);
+  border-color: var(--control-border);
+}
+.desk-header .desk-harmony-pill[aria-pressed="true"] {
+  background: color-mix(in srgb, var(--red) 12%, var(--card-bg));
+  border-color: color-mix(in srgb, var(--red) 38%, var(--line));
+  color: var(--ink);
+  font-weight: 600;
+}
+.desk-header .desk-harmony-pill[aria-pressed="true"]:hover {
+  background: color-mix(in srgb, var(--red) 17%, var(--card-bg));
+  border-color: color-mix(in srgb, var(--red) 50%, var(--line));
+}
+.desk-header .desk-degrees-pill {
+  background: var(--bg-2);
+  border-color: var(--line);
+}
+.desk-header .desk-degrees-pill[aria-pressed="true"] {
+  background: color-mix(in srgb, var(--ink) 8%, var(--bg-2));
+  border-color: var(--control-border);
+  color: var(--ink);
+  font-weight: 600;
+}
+.desk-header .desk-degrees-pill[aria-pressed="true"]:hover {
+  background: color-mix(in srgb, var(--ink) 12%, var(--bg-2));
 }
 .desk-roll-wait {
   display: flex;
@@ -239,6 +285,32 @@
 .score-book .follow-cue {
   z-index: 3;
 }
+.score-book-harmony-foot {
+  margin-top: 8px;
+  padding-top: 8px;
+  border-top: 1px solid color-mix(in srgb, var(--line) 82%, transparent);
+  font-size: 12.5px;
+  color: var(--ink-2);
+}
+.score-book-harmony-foot .harmony-readout {
+  margin: 0;
+  gap: 4px 8px;
+  align-items: baseline;
+}
+.score-book-harmony-foot .harmony-readout strong {
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--ink);
+}
+.score-book-harmony-foot .harmony-readout b {
+  font-weight: 700;
+  color: var(--red);
+}
+.score-book-harmony-foot .harmony-readout small {
+  margin-inline-start: auto;
+  font-size: 11.5px;
+  color: var(--ink-3);
+}
 
 /* Walnut case & polished rails around the pre-baked canvas keybed.
    Interactive buttons remain transparent hit targets so fast passages trigger
@@ -338,7 +410,7 @@ html:has(.desk-reader[data-expanded="true"]) {
   --row-limit: max(100px, (100dvh - var(--player-h) - 158px) / 2);
 }
 
-@container (max-width: 570px) {
+@container (max-width: 660px) {
   .desk-header {
     grid-template-columns: minmax(0, 1fr) auto;
     gap: 4px 6px;
@@ -347,7 +419,9 @@ html:has(.desk-reader[data-expanded="true"]) {
   .desk-header .desk-tools {
     grid-column: 2;
     grid-row: 1;
-    gap: 2px;
+    gap: 4px;
+    flex-wrap: wrap;
+    justify-content: flex-end;
   }
   .desk-header .page-turn {
     grid-column: 1 / -1;
@@ -359,6 +433,12 @@ html:has(.desk-reader[data-expanded="true"]) {
     min-height: 34px;
     padding: 0 9px;
     font-size: 12.5px;
+  }
+  .desk-header .desk-harmony-pill {
+    min-height: 34px;
+    height: 34px;
+    padding-inline: 10px;
+    font-size: 12px;
   }
   .desk-header h2 {
     font-size: 16px;
@@ -430,6 +510,7 @@ html:has(.desk-reader[data-expanded="true"]) {
     width: 100%;
     justify-self: stretch;
     justify-content: space-between;
+    flex-wrap: wrap;
     gap: 6px;
   }
   .desk-header :is(.page-turn [data-size="icon"], .desk-expand) {
@@ -439,6 +520,12 @@ html:has(.desk-reader[data-expanded="true"]) {
   .desk-view-switch > button {
     min-height: 44px;
     padding: 0 11px;
+  }
+  .desk-header .desk-harmony-pill {
+    min-height: 38px;
+    height: 38px;
+    padding-inline: 12px;
+    font-size: 12.5px;
   }
 }
 @media (max-width: 880px) {

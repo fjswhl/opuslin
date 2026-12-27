@@ -6,10 +6,19 @@ import { t } from '../../i18n';
 import { GrandPianoStage, PianoRoll } from '../../routes';
 import { useScoreStore } from '../../store/useScoreStore';
 import { Button } from '../ui/button';
+import { HarmonyReadout, type Harmony } from '../HarmonyAnalysis';
 import { BarTurnControl } from './BarTurnControl';
 import { PlaybackKeyboard } from './PlaybackKeyboard';
 import { useReaderFullscreen } from './useReaderFullscreen';
 import { useReaderTopOffset } from './useReaderTopOffset';
+
+export interface ScoreReaderHarmonyProps {
+  enabled: boolean;
+  degrees: boolean;
+  onToggleHarmony: () => void;
+  onToggleDegrees: () => void;
+  data: Harmony;
+}
 
 export interface ScoreReaderShellProps {
   headerLeading: ReactNode;
@@ -22,6 +31,7 @@ export interface ScoreReaderShellProps {
   notes?: SimpleNote[];
   bookTitle: ReactNode;
   bookKey?: ReactNode;
+  harmony?: ScoreReaderHarmonyProps;
   scorePanel?: ReactNode;
   scoreFallback?: ReactNode;
   waterfallFallback?: ReactNode;
@@ -41,6 +51,7 @@ export function ScoreReaderShell({
   notes,
   bookTitle,
   bookKey,
+  harmony,
   scorePanel,
   scoreFallback,
   waterfallFallback,
@@ -60,6 +71,7 @@ export function ScoreReaderShell({
       className="desk-reader"
       ref={reader}
       data-expanded={expanded}
+      data-harmony={harmony?.enabled ? 'true' : undefined}
       data-keys="true"
       data-playing={playing}
       data-view={stageView}
@@ -99,6 +111,34 @@ export function ScoreReaderShell({
               {t('钢琴')}
             </button>
           </fieldset>
+          {harmony && stageView === 'score' && (
+            <fieldset className="desk-harmony-tools" aria-label={t('和声分析')}>
+              <Button
+                type="button"
+                variant="ghost"
+                size="sm"
+                className="desk-harmony-pill"
+                aria-pressed={harmony.enabled}
+                title={harmony.enabled ? t('隐藏和声') : t('显示和声')}
+                onClick={harmony.onToggleHarmony}
+              >
+                {t('和声')}
+              </Button>
+              {harmony.enabled && (
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="sm"
+                  className="desk-harmony-pill desk-degrees-pill"
+                  aria-pressed={harmony.degrees}
+                  title={t('显示级数')}
+                  onClick={harmony.onToggleDegrees}
+                >
+                  {t('级数')}
+                </Button>
+              )}
+            </fieldset>
+          )}
           <Button
             className="desk-expand"
             ref={trigger}
@@ -177,6 +217,11 @@ export function ScoreReaderShell({
                 </span>
               </div>
               <div>{scorePanel ?? scoreFallback}</div>
+              {harmony?.enabled && scorePanel && (
+                <div className="score-book-harmony-foot">
+                  <HarmonyReadout harmony={harmony.data} degrees={harmony.degrees} />
+                </div>
+              )}
             </div>
             {midi && notes && (
               <PlaybackKeyboard

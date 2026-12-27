@@ -68,7 +68,7 @@ const eraSpecs = [
 ] as const;
 
 const quickGenres: readonly [string, MessageKey][] = [
-  ['nocturne', '夜曲'],
+  ['nocturne', '体裁：夜曲'],
   ['sonata', '奏鸣曲'],
   ['prelude', '前奏曲'],
   ['study', '练习曲'],
@@ -138,7 +138,7 @@ export default function DiscoverShowcase({ openScore, importScore, pipelineBusy 
           <div>
             <div className="kicker">
               <i className="press-dot" />
-              CURATED PLAYLISTS
+              {t('精选歌单')}
             </div>
             <h2 id="discover-playlists-heading">
               <a className="picks-link" href="/playlists">
@@ -230,7 +230,7 @@ export default function DiscoverShowcase({ openScore, importScore, pipelineBusy 
           <div>
             <div className="kicker">
               <i className="press-dot" />
-              SEE THE MUSIC
+              {t('看见乐谱')}
             </div>
             <h2 id="discover-guides-heading">{t('跟着谱听')}</h2>
             <p className="discover-section-lead">{t('在乐谱与和声中，听懂决定性的几小节')}</p>
@@ -296,7 +296,7 @@ export default function DiscoverShowcase({ openScore, importScore, pipelineBusy 
           <div>
             <div className="kicker">
               <i className="press-dot" />
-              COMPLETE CYCLES
+              {t('完整套曲')}
             </div>
             <h2 id="discover-cycles-heading">{t('整套听')}</h2>
             <p className="discover-section-lead">{t('按原出版顺序连播整套名作')}</p>
@@ -368,7 +368,7 @@ export default function DiscoverShowcase({ openScore, importScore, pipelineBusy 
           <div>
             <div className="kicker">
               <i className="press-dot" />
-              THE ARCHIVE
+              {t('钢琴档案馆')}
             </div>
             <h2 id="discover-archive-heading">
               <a className="picks-link" href="/browse">

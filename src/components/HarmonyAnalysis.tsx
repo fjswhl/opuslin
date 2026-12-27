@@ -3,10 +3,12 @@ import type { analyzeHarmony, HarmonyEvent } from '../engine/harmony';
 import { performanceOrder, type FollowScore } from '../engine/followScore';
 import { pianoPlayer } from '../engine/instances';
 import { scoreToPerformanceTime } from '../engine/performanceClock';
+import { useRecords } from '../store/recordPlayer';
 import { useStudioStore } from '../store/useStudioStore';
 import { t } from '../i18n';
 import type { MessageKey } from '../i18n/catalog';
 import type { Midi } from '@tonejs/midi';
+import type { Recording } from './ScoreNoteSeek';
 
 const kinds: Record<string, MessageKey> = {
   major: '大三和弦',
@@ -56,7 +58,17 @@ function findHarmonyIndex(times: HarmonyTimeRange[], now: number) {
   return { current, lo };
 }
 
-function createHarmonyLiveStore(times: HarmonyTimeRange[]): HarmonyLiveStore {
+interface HarmonyClockSource {
+  getTime: () => number;
+  isPlaying: () => boolean;
+  subscribeClock: (listener: () => void) => () => void;
+  subscribePlaying: (listener: () => void) => () => void;
+}
+
+function createHarmonyLiveStore(
+  times: HarmonyTimeRange[],
+  clock: HarmonyClockSource,
+): HarmonyLiveStore {
   if (!times.length) return EMPTY_LIVE_STORE;
 
   const listeners = new Set<() => void>();
@@ -77,7 +89,7 @@ function createHarmonyLiveStore(times: HarmonyTimeRange[]): HarmonyLiveStore {
     clearScheduled();
     if (!listening) return;
     if (typeof document !== 'undefined' && document.hidden) return;
-    const now = pianoPlayer.getCurrentTime();
+    const now = clock.getTime();
     const { current, lo } = findHarmonyIndex(times, now);
     if (current !== index) {
       index = current;
@@ -85,7 +97,7 @@ function createHarmonyLiveStore(times: HarmonyTimeRange[]): HarmonyLiveStore {
         for (const listener of listeners) listener();
       }
     }
-    if (!useStudioStore.getState().isPlaying) return;
+    if (!clock.isPlaying()) return;
     let nextBoundary = Infinity;
     if (current >= 0 && times[current].end > now)
       nextBoundary = Math.min(nextBoundary, times[current].end);
@@ -106,10 +118,8 @@ function createHarmonyLiveStore(times: HarmonyTimeRange[]): HarmonyLiveStore {
     if (listening) return;
     listening = true;
     syncOnce(false);
-    unsubClock = pianoPlayer.subscribeClock(() => syncOnce(true));
-    unsubPlaying = useStudioStore.subscribe((state, prev) => {
-      if (state.isPlaying !== prev.isPlaying) syncOnce(true);
-    });
+    unsubClock = clock.subscribeClock(() => syncOnce(true));
+    unsubPlaying = clock.subscribePlaying(() => syncOnce(true));
     if (typeof document !== 'undefined') {
       document.addEventListener('visibilitychange', onVisibility);
     }
@@ -139,18 +149,24 @@ function createHarmonyLiveStore(times: HarmonyTimeRange[]): HarmonyLiveStore {
     },
     getSnapshot() {
       if (!listening) {
-        return findHarmonyIndex(times, pianoPlayer.getCurrentTime()).current;
+        return findHarmonyIndex(times, clock.getTime()).current;
       }
       return index;
     },
   };
 }
 
-export function useHarmony(enabled: boolean): Harmony {
-  const midi = useStudioStore((s) => s.scoreMidi);
-  const written = useStudioStore((s) => s.writtenChords);
-  const track = useStudioStore((s) => s.activeTrack);
-  const take = useStudioStore((s) => s.takes.find((item) => item.id === s.activeTakeId));
+const STUDIO_CLOCK_SOURCE: HarmonyClockSource = {
+  getTime: () => pianoPlayer.getCurrentTime(),
+  isPlaying: () => useStudioStore.getState().isPlaying,
+  subscribeClock: (listener) => pianoPlayer.subscribeClock(listener),
+  subscribePlaying: (listener) =>
+    useStudioStore.subscribe((state, prev) => {
+      if (state.isPlaying !== prev.isPlaying) listener();
+    }),
+};
+
+function useHarmonyAnalyzer(enabled: boolean) {
   const [analyzer, setAnalyzer] = useState<typeof analyzeHarmony | null>(null);
   useEffect(() => {
     if (!enabled || analyzer) return;
@@ -162,6 +178,15 @@ export function useHarmony(enabled: boolean): Harmony {
       active = false;
     };
   }, [enabled, analyzer]);
+  return analyzer;
+}
+
+export function useHarmony(enabled: boolean): Harmony {
+  const midi = useStudioStore((s) => s.scoreMidi);
+  const written = useStudioStore((s) => s.writtenChords);
+  const track = useStudioStore((s) => s.activeTrack);
+  const take = useStudioStore((s) => s.takes.find((item) => item.id === s.activeTakeId));
+  const analyzer = useHarmonyAnalyzer(enabled);
   const events = useMemo(
     () => (enabled && midi && analyzer ? analyzer(midi, written) : []),
     [enabled, midi, written, analyzer],
@@ -178,7 +203,40 @@ export function useHarmony(enabled: boolean): Harmony {
       return { start, end };
     });
   }, [midi, events, track, take]);
-  const live = useMemo(() => createHarmonyLiveStore(times), [times]);
+  const live = useMemo(() => createHarmonyLiveStore(times, STUDIO_CLOCK_SOURCE), [times]);
+  return useMemo(() => ({ midi, events, times, live }), [midi, events, times, live]);
+}
+
+export function useRecordingHarmony(enabled: boolean, recording?: Recording): Harmony {
+  const midi = recording?.midi ?? null;
+  const analyzer = useHarmonyAnalyzer(enabled);
+  const events = useMemo(
+    () => (enabled && midi && analyzer ? analyzer(midi, []) : []),
+    [enabled, midi, analyzer],
+  );
+  const times = useMemo(() => {
+    if (!midi || !events.length || !recording) return [];
+    const map = scoreToPerformanceTime(recording.notes);
+    let previous = 0;
+    return events.map((event) => {
+      const start = Math.max(previous, map(midi.header.ticksToSeconds(event.tick)));
+      const end = Math.max(start, map(midi.header.ticksToSeconds(event.end)));
+      previous = end;
+      return { start, end };
+    });
+  }, [midi, events, recording]);
+  const live = useMemo(() => {
+    if (!recording || !times.length) return EMPTY_LIVE_STORE;
+    return createHarmonyLiveStore(times, {
+      getTime: () => recording.time(),
+      isPlaying: () => useRecords.getState().playing,
+      subscribeClock: (listener) => recording.subscribe?.(listener) ?? (() => {}),
+      subscribePlaying: (listener) =>
+        useRecords.subscribe((state, prev) => {
+          if (state.playing !== prev.playing) listener();
+        }),
+    });
+  }, [times, recording]);
   return useMemo(() => ({ midi, events, times, live }), [midi, events, times, live]);
 }
 

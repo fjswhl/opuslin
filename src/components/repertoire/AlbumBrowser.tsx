@@ -158,9 +158,9 @@ export default function AlbumBrowser({ id, search, changeSearch, preview, openSc
           {!preview && (
             <div className="kicker">
               <i className="press-dot" />
-              OPUSLIN
+              {t('谱林')}
               <span />
-              ALBUMS
+              {t('作品集')}
             </div>
           )}
           <Heading>

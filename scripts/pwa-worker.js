@@ -81,6 +81,49 @@ self.addEventListener('activate', (event) => {
   );
 });
 
+let warming = null;
+async function warmStatic() {
+  const list = BUILD.warm || [];
+  if (!list.length) return;
+  let cache;
+  try {
+    cache = await caches.open(STATIC);
+  } catch {
+    return;
+  }
+  let index = 0;
+  async function worker() {
+    while (index < list.length) {
+      const path = list[index++];
+      const key = staticKey(path);
+      if (!key) continue;
+      try {
+        if (await cache.match(key)) continue;
+        const response = await fetch(
+          new Request(path, {
+            priority: 'low',
+            cache: BUILD.runtime[path] ? 'no-cache' : 'default',
+          }),
+        );
+        if (storable(response)) await cache.put(key, response);
+      } catch {
+        /* Best-effort idle warm-up; routePage retries or shows fallback on navigation. */
+      }
+    }
+  }
+  await Promise.all(Array.from({ length: Math.min(4, list.length) }, worker));
+}
+
+self.addEventListener('message', (event) => {
+  if (event.data?.type !== 'pianora:warm') return;
+  if (!warming) {
+    warming = warmStatic().finally(() => {
+      warming = null;
+    });
+  }
+  event.waitUntil?.(warming);
+});
+
 async function trim(cache, limit) {
   const keys = await cache.keys();
   await Promise.all(

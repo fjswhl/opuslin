@@ -23,7 +23,8 @@ export default function Picks() {
     <section className="picks">
       <header>
         <div className="kicker">
-          <i className="press-dot" /> OPUSLIN　/　01—06
+          <i className="press-dot" />
+          {t('谱林精选 · 01—06')}
         </div>
         <h1>{t('六首钢琴曲，六种听法')}</h1>
         <p>

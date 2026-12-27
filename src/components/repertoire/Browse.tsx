@@ -416,9 +416,9 @@ function Home({ data, openScore }: { data: Catalogue; openScore: OpenScore }) {
         <div>
           <div className="kicker">
             <i className="press-dot" />
-            OPUSLIN
+            {t('谱林')}
             <span />
-            LIBRARY
+            {t('曲库')}
           </div>
           <h1>{t('曲库')}</h1>
           <p>
@@ -431,11 +431,13 @@ function Home({ data, openScore }: { data: Catalogue; openScore: OpenScore }) {
           </p>
         </div>
         <div className="browse-hero-actions">
-          <Button onClick={shuffleAll} disabled={!data.pieces.length}>
+          <Button className="rounded-full" onClick={shuffleAll} disabled={!data.pieces.length}>
             <Shuffle aria-hidden />
             {t('随心漫游')}
           </Button>
-          <Tools />
+          <Button className="rounded-full" variant="outline" asChild>
+            <a href="/browse/scores">{t('筛选曲谱')}</a>
+          </Button>
         </div>
       </header>
       <section className="browse-playlists-section">
@@ -463,7 +465,7 @@ function Home({ data, openScore }: { data: Catalogue; openScore: OpenScore }) {
                   <span className="browse-playlist-stack" aria-hidden="true">
                     {playlist.covers.map((cover) => (
                       <Jacket
-                        key={`${cover.albumId}-${cover.title}-${cover.subtitle}`}
+                        key={`${cover.albumId}-${cover.title}-${cover.subtitle ?? ''}`}
                         albumId={cover.albumId}
                         art={cover.art as EditionArt}
                         title={cover.title}
@@ -512,20 +514,20 @@ function Home({ data, openScore }: { data: Catalogue; openScore: OpenScore }) {
         <Eras data={data} compact />
         <div className="browse-ways">
           <Button asChild variant="secondary">
-            <a href="/playlists">
-              {t('精选播放列表')}
-              <ChevronRight aria-hidden />
-            </a>
-          </Button>
-          <Button asChild variant="secondary">
             <a href="/composers">
               {t('按作曲家')}
               <ChevronRight aria-hidden />
             </a>
           </Button>
           <Button asChild variant="secondary">
-            <a href="/browse/periods">
-              {t('按时期')}
+            <a href="/works">
+              {t('完整目录')}
+              <ChevronRight aria-hidden />
+            </a>
+          </Button>
+          <Button asChild variant="secondary">
+            <a href="/albums">
+              {t('全部作品集')}
               <ChevronRight aria-hidden />
             </a>
           </Button>
@@ -611,9 +613,9 @@ function SearchResults({
         <div>
           <div className="kicker">
             <i className="press-dot" />
-            OPUSLIN
+            {t('谱林')}
             <span />
-            SEARCH
+            {t('搜索')}
           </div>
           <h1>{t('“{0}”的搜索结果', search)}</h1>
           {result && !result.error && (
