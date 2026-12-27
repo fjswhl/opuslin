@@ -1165,6 +1165,70 @@ describe('P0 & P2 Score-Following Engine Upgrades', () => {
     }
   });
 
+  it('flips semiShift = -1 on distressed partial-chord -65c neural input (+42.4c frontend wrap) with dense parity while keeping 0c tuned playback stable', () => {
+    const score = makeSyntheticAlignmentScore(8, 8, 0.28);
+    const dt = 512 / 22050;
+    const framesPerEvent = Math.max(4, Math.round(0.28 / dt));
+    const layout = makeLayoutForScore(score, 2);
+
+    const sparse = new ScoreAlignmentEngine(score, 'both');
+    const dense = new DenseReferenceAlignmentEngine(score, 'both');
+    sparse.setLayout(layout);
+    dense.setLayout(layout);
+
+    let t = 0;
+    let lastSparse = null as FollowEstimate | null;
+    // Simulate -65c piano on a 442Hz (+7.4c) recording -> frontend auto-tuner locks +42.4c at -1st,
+    // with only 2 of 3 chord pitches strongly detected (hit ~ 0.58, sc ~ 1.45) after a brief event-0 lock.
+    for (let e = 0; e < 24; e++) {
+      const ev = score.events[e];
+      for (let f = 0; f < framesPerEvent; f++) {
+        const base = makeObsForEvent(ev, t, f === 0, true);
+        if (e > 0 && ev.onsetPitches.length >= 3) {
+          // Drop the lowest chord tone to simulate a soft/masked bass note (2/3 chord hit ~ 0.58)
+          const dropKey = ev.onsetPitches[0] - 21;
+          base.onset88[dropKey] = 0;
+          base.frame88[dropKey] = 0;
+          for (let i = 1; i < ev.onsetPitches.length; i++) {
+            const k = ev.onsetPitches[i] - 21;
+            if (f === 0) base.onset88[k] = 0.87;
+          }
+        }
+        const obs = e === 0
+          ? { ...base, tuningCents: 42.4 }
+          : { ...makeShiftedObs(base, -1), tuningCents: 42.4 };
+        const sEst = sparse.stepAudio(obs);
+        const dEst = dense.stepAudio(obs);
+        expectEstimatesEqual(sEst, dEst, `detune-m65c-partial:e${e}:f${f}`);
+        lastSparse = sEst;
+        t += dt;
+      }
+    }
+
+    expect(sparse.getSemiShift()).toBe(-1);
+    expect(lastSparse!.eventIndex).toBeGreaterThanOrEqual(20);
+    expect(lastSparse!.tuningCents).toBeCloseTo(-57.6, 3);
+
+    // Tuned 0c playback with the same partial-chord drops must NEVER falsely flip semiShift
+    const tuned = new ScoreAlignmentEngine(score, 'both');
+    tuned.setLayout(layout);
+    t = 0;
+    for (let e = 0; e < 24; e++) {
+      const ev = score.events[e];
+      for (let f = 0; f < framesPerEvent; f++) {
+        const obs = makeObsForEvent(ev, t, f === 0, true);
+        if (ev.onsetPitches.length >= 3) {
+          const dropKey = ev.onsetPitches[0] - 21;
+          obs.onset88[dropKey] = 0;
+          obs.frame88[dropKey] = 0;
+        }
+        tuned.stepAudio(obs);
+        t += dt;
+      }
+    }
+    expect(tuned.getSemiShift()).toBe(0);
+  });
+
   it('accelerates off-page ShadowPhraseRetriever via inverted index on large scores (>= 400 events) with exact dense parity', () => {
     const score = makeSyntheticAlignmentScore(60, 8, 0.22); // 480 events (>= 256 threshold)
     expect(score.events.length).toBe(480);

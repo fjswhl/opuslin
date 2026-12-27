@@ -949,9 +949,10 @@ export class ScoreAlignmentEngine {
     startEv: number,
     sh: -1 | 0 | 1,
     isNeural: boolean,
+    distressed: boolean,
   ): number {
     const lo = Math.max(0, startEv - 1);
-    const span = this.hasLockedFirstNote ? 4 : (isNeural ? 8 : 5);
+    const span = distressed ? (isNeural ? 14 : 8) : (this.hasLockedFirstNote ? 4 : (isNeural ? 8 : 5));
     const hi = Math.min(this.E - 1, startEv + span);
     const events = this.score.events;
     const onset88 = obs.onset88;
@@ -1026,22 +1027,24 @@ export class ScoreAlignmentEngine {
     this.lastShiftProbeTime = obs.timeSec;
 
     const anchorEv = cur.currentEvent;
-    const sNeg = this.evalLocalShiftAttack(obs, anchorEv, -1, isNeural);
-    const sZero = this.evalLocalShiftAttack(obs, anchorEv, 0, isNeural);
-    const sPos = this.evalLocalShiftAttack(obs, anchorEv, 1, isNeural);
+    const distressed = cur.mismatchScore >= 0.30;
+    const sNeg = this.evalLocalShiftAttack(obs, anchorEv, -1, isNeural, distressed);
+    const sZero = this.evalLocalShiftAttack(obs, anchorEv, 0, isNeural, distressed);
+    const sPos = this.evalLocalShiftAttack(obs, anchorEv, 1, isNeural, distressed);
 
-    const strongMin = isNeural ? 1.50 : 1.15;
-    const marginMin = isNeural ? 1.10 : 0.55;
+    const strongMin = isNeural ? 0.95 : 1.15;
+    const marginMin = isNeural ? 1.15 : 0.55;
+    const oppMarginMin = isNeural ? 0.45 : 0.40;
 
     this.shiftAccumNeg = this.shiftAccumNeg * 0.88 + sNeg;
     this.shiftAccumZero = this.shiftAccumZero * 0.88 + sZero;
     this.shiftAccumPos = this.shiftAccumPos * 0.88 + sPos;
 
-    if (sNeg >= strongMin && sNeg >= sZero + marginMin && sNeg >= sPos + marginMin) {
+    if (sNeg >= strongMin && sNeg >= sZero + marginMin && sNeg >= sPos + oppMarginMin) {
       this.shiftVotesNeg++;
       this.shiftVotesZero = Math.max(0, this.shiftVotesZero - 1);
       this.shiftVotesPos = Math.max(0, this.shiftVotesPos - 1);
-    } else if (sPos >= strongMin && sPos >= sZero + marginMin && sPos >= sNeg + marginMin) {
+    } else if (sPos >= strongMin && sPos >= sZero + marginMin && sPos >= sNeg + oppMarginMin) {
       this.shiftVotesPos++;
       this.shiftVotesZero = Math.max(0, this.shiftVotesZero - 1);
       this.shiftVotesNeg = Math.max(0, this.shiftVotesNeg - 1);
@@ -1052,7 +1055,7 @@ export class ScoreAlignmentEngine {
     }
 
     let nextShift: -1 | 0 | 1 = this.semiShift;
-    const minVotes = isNeural ? 4 : 5;
+    const minVotes = isNeural ? 3 : 5;
     const accumMargin = isNeural ? 4.0 : 2.8;
     if (
       this.semiShift !== -1 &&
@@ -1083,9 +1086,9 @@ export class ScoreAlignmentEngine {
       for (const tr of this.allTracks()) {
         this.resetTrackAt(tr, restartEv, true);
         if (keepBar) tr.displayedTimeline = keepBar.timelineIndex;
-        // Spread startup prior across first few events so if pianist already progressed 1 bar
+        // Spread startup prior across first few bars so if pianist already progressed 1–2 bars
         // while probing semitone shift, we lock immediately onto their live bar!
-        const spreadHi = Math.min(this.E - 1, restartEv + 12);
+        const spreadHi = Math.min(this.E - 1, restartEv + 18);
         for (let se = restartEv + 2; se <= spreadHi; se++) {
           tr.logA[se] = -3.4;
           tr.activeEvents[tr.activeCount++] = se;
