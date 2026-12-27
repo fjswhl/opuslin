@@ -7,10 +7,11 @@ import type { Edition, Transposition } from '../engine/transpose';
 import { compactScore } from '../engine/sheetLayout';
 import { t, display, getLocale, showsLocalizedComposer } from '../i18n';
 import { lazy, Suspense, useCallback, useEffect, useId, useRef, useState } from 'react';
-import { composerHref, currentPage, isPublicScoreId } from '../navigation';
+import { composerHref, currentPage, editorHref, isPublicScoreId } from '../navigation';
 import { preparePiece } from '../engine/piece';
 import { isKeyboardScore, performForListening } from '../engine/performance/listening';
 import { performanceToScoreTime, scoreToPerformanceTime } from '../engine/performanceClock';
+import { measureGrid, resolveMeasureStartTime } from '../engine/scoreStructure';
 import { albums, clock, seconds, useRecords } from '../store/recordPlayer';
 import {
   activeRecordTime,
@@ -30,7 +31,7 @@ import type { Recording } from './ScoreNoteSeek';
 import { TooltipProvider } from './ui/tooltip';
 import { pianoPlayer } from '../engine/instances';
 import { message, type DisplayText } from '../i18n';
-import { useScoreStore } from '../store/useScoreStore';
+import { CLEAR_START, useScoreStore } from '../store/useScoreStore';
 import { useScores, label, composerName } from '../engine/presets';
 import {
   FileUp,
@@ -59,7 +60,9 @@ import { LiveStatus } from './ui/live-status';
 import { Progress } from './ui/progress';
 import { Select, SelectOption } from './ui/select';
 
-import { RubatoStylePicker } from './RubatoStylePicker';
+const RubatoStylePicker = lazy(() =>
+  import('./RubatoStylePicker').then((m) => ({ default: m.RubatoStylePicker })),
+);
 
 function CancelAutoPlayButton() {
   const autoPlay = useScoreStore((s) => s.playOnReady);
@@ -112,6 +115,8 @@ export function ScoreSidebar({
           !scoreState.requestedShift &&
           !scoreState.albumPlayback &&
           scoreState.startAtScoreTime === undefined &&
+          scoreState.startAtMeasure === undefined &&
+          scoreState.startAtPlaybackTime === undefined &&
           !scoreState.openTranspose);
       if (activeFeaturedRecording) {
         return 'recording';
@@ -150,6 +155,8 @@ export function ScoreSidebar({
         !scoreState.requestedShift &&
         !scoreState.albumPlayback &&
         scoreState.startAtScoreTime === undefined &&
+        scoreState.startAtMeasure === undefined &&
+        scoreState.startAtPlaybackTime === undefined &&
         !scoreState.openTranspose &&
         pendingTrackRef.current === null);
     if (shouldUseRecording) {
@@ -343,10 +350,12 @@ export function ScoreSidebar({
     if (!ready || !pianoReady || !source.playOnReady || source.selectedPresetId !== selectedPresetId
       || currentPage() !== 'editor') return;
     const start =
-      source.startAtScoreTime === undefined && source.startAtPlaybackTime === undefined
+      source.startAtScoreTime === undefined &&
+      source.startAtPlaybackTime === undefined &&
+      source.startAtMeasure === undefined
         ? 0
         : pianoPlayer.getCurrentTime();
-    useScoreStore.setState({ playOnReady: false, startAtScoreTime: undefined, startAtPlaybackTime: undefined });
+    useScoreStore.setState({ playOnReady: false, ...CLEAR_START });
     useStudioStore.getState().playFrom(start);
   }, [ready, pianoReady, selectedPresetId]);
   useEffect(() => {
@@ -487,8 +496,8 @@ export function ScoreSidebar({
           if (wasPlaying) store().playFrom(clamped);
         }
         function openInstalled(initialEd: Edition, choice: KeyChoice) {
-          const latestSel = useScoreStore.getState();
-          const take = install(initialEd, choice, !!latestSel.openTranspose);
+          const sel = useScoreStore.getState();
+          const take = install(initialEd, choice, !!sel.openTranspose);
           const handoff = handoffRef.current;
           handoffRef.current = null;
           const desiredTrack = pendingTrackRef.current;
@@ -497,50 +506,56 @@ export function ScoreSidebar({
           if (useOriginalTrack) {
             store().selectTrack('score');
           }
-          if (handoff) {
-            const recState = useRecords.getState();
-            let liveScoreTime = handoff.scoreTime;
-            if (recState.playing && recState.index === handoff.featuredIndex) {
-              const liveRecTime = activeRecordTime();
-              const rec = recordingRef.current;
-              liveScoreTime = rec?.notes?.length
-                ? performanceToScoreTime(rec.notes)(liveRecTime)
-                : liveRecTime;
-            }
-            const targetTime =
-              useOriginalTrack || !initialEd.performance
-                ? liveScoreTime
-                : scoreToPerformanceTime(take.restoredNotes)(liveScoreTime);
-            const maxDur = useOriginalTrack || !initialEd.performance ? store().scoreDuration : take.restoredDuration;
-            const clamped = Math.max(0, Math.min(targetTime, Math.max(0, maxDur - 0.1)));
-            store().seekTo(clamped);
-            if (handoff.wasPlaying && store().pianoReady) {
-              useScoreStore.setState({ playOnReady: false, startAtScoreTime: undefined, startAtPlaybackTime: undefined });
-              store().playFrom(clamped);
-            }
-          } else if (existingTime !== undefined) {
-            store().seekTo(existingTime);
-            store().playFrom(existingTime);
-          } else if (positionKey) {
-            try {
-              const activeDuration = initialEd.performance && !useOriginalTrack ? take.restoredDuration : store().scoreDuration;
-              if (latestSel.startAtPlaybackTime !== undefined) {
-                const at = latestSel.startAtPlaybackTime;
-                if (at > 0 && at < activeDuration - 0.2) store().seekTo(at);
-                useScoreStore.setState({ startAtPlaybackTime: undefined });
-              } else {
-                const at = latestSel.startAtScoreTime ?? Number(localStorage.getItem(positionKey));
-                if (at > 0 && at < store().scoreDuration - 0.2)
-                  store().seekTo(initialEd.performance && !useOriginalTrack ? scoreToPerformanceTime(take.restoredNotes)(at) : at);
+          const activeDuration = initialEd.performance && !useOriginalTrack ? take.restoredDuration : store().scoreDuration;
+          try {
+            if (handoff) {
+              const recState = useRecords.getState();
+              let liveScoreTime = handoff.scoreTime;
+              if (recState.playing && recState.index === handoff.featuredIndex) {
+                const liveRecTime = activeRecordTime();
+                const rec = recordingRef.current;
+                liveScoreTime = rec?.notes?.length
+                  ? performanceToScoreTime(rec.notes)(liveRecTime)
+                  : liveRecTime;
               }
-              localStorage.setItem('pianora.lastPiece', JSON.stringify({ id: score?.id, title }));
-            } catch {}
+              const targetTime =
+                useOriginalTrack || !initialEd.performance
+                  ? liveScoreTime
+                  : scoreToPerformanceTime(take.restoredNotes)(liveScoreTime);
+              const clamped = Math.max(0, Math.min(targetTime, Math.max(0, activeDuration - 0.1)));
+              store().seekTo(clamped);
+              if (handoff.wasPlaying && store().pianoReady) {
+                useScoreStore.setState({ playOnReady: false, ...CLEAR_START });
+                store().playFrom(clamped);
+              }
+            } else if (existingTime !== undefined) {
+              store().seekTo(existingTime);
+              store().playFrom(existingTime);
+            } else if (sel.startAtPlaybackTime !== undefined) {
+              if (sel.startAtPlaybackTime > 0 && sel.startAtPlaybackTime < activeDuration - 0.2) {
+                store().seekTo(sel.startAtPlaybackTime);
+              }
+            } else {
+              const at =
+                sel.startAtMeasure !== undefined
+                  ? resolveMeasureStartTime(sel.startAtMeasure, measureGrid(initialEd.piece.scoreMidi, take.restoredNotes, activeDuration))
+                  : (sel.startAtScoreTime ?? (positionKey ? Number(localStorage.getItem(positionKey)) : 0));
+              if (at !== undefined && at > 0 && at < store().scoreDuration - 0.2) {
+                store().seekTo(initialEd.performance && !useOriginalTrack ? scoreToPerformanceTime(take.restoredNotes)(at) : at);
+              }
+            }
+            if (!sel.playOnReady) useScoreStore.setState(CLEAR_START);
+            if (positionKey) localStorage.setItem('pianora.lastPiece', JSON.stringify({ id: score?.id, title }));
+          } catch {}
+          if (positionKey) {
             timer = window.setInterval(savePosition, 15000);
             window.addEventListener('pagehide', savePosition);
           }
-          useRecords.getState().showStudio(() => {
-            if (store().isPlaying) store().togglePlay();
-          });
+          const sid = score?.id ?? selectedPresetId;
+          useRecords.getState().showStudio(
+            () => { if (store().isPlaying) store().togglePlay(); },
+            () => ({ playing: store().isPlaying, title, time: pianoPlayer.getCurrentTime(), href: editorHref(sid), scoreId: sid }),
+          );
         }
 
         let streamOpened = false;
@@ -830,9 +845,18 @@ export function ScoreSidebar({
       const clamped = Math.max(0, Math.min(targetTime, Math.max(0, maxDur - 0.1)));
       handoffRef.current = null;
       pendingTrackRef.current = null;
-      useRecords.getState().showStudio(() => {
-        if (useStudioStore.getState().isPlaying) useStudioStore.getState().togglePlay();
-      });
+      useRecords.getState().showStudio(
+        () => {
+          if (useStudioStore.getState().isPlaying) useStudioStore.getState().togglePlay();
+        },
+        () => ({
+          playing: useStudioStore.getState().isPlaying,
+          title,
+          time: pianoPlayer.getCurrentTime(),
+          href: editorHref(featuredAlbum.score),
+          scoreId: featuredAlbum.score,
+        }),
+      );
       st.selectTrack(target === 'original' ? 'score' : 'final_restored', clamped);
       if (wasPlaying) st.playFrom(clamped);
       if (openTranspose) useScoreStore.setState({ openTranspose: true });
@@ -1140,18 +1164,20 @@ export function ScoreSidebar({
             onToggleDrawer={() => setDrawerOpen((v) => !v)}
             below={
               listeningTake?.scoreBytes && listeningTake.model === 'rubato' ? (
-                <RubatoStylePicker
-                  idPrefix="listening-rubato"
-                  variant="sidebar"
-                  value={listeningTake.rubatoStyleId ?? rubatoStyleId}
-                  onChange={(styleId) => void handleListeningStyleChange(styleId)}
-                  disabled={busy}
-                  switchingStyleId={switchingStyle}
-                  switchingPct={switchingPct}
-                  error={styleError}
-                  onRetry={() => void handleListeningStyleChange(rubatoStyleId)}
-                  suggestPop={suggestPopRubatoStyle(title, typeof artist === 'string' ? artist : '')}
-                />
+                <Suspense fallback={null}>
+                  <RubatoStylePicker
+                    idPrefix="listening-rubato"
+                    variant="sidebar"
+                    value={listeningTake.rubatoStyleId ?? rubatoStyleId}
+                    onChange={(styleId) => void handleListeningStyleChange(styleId)}
+                    disabled={busy}
+                    switchingStyleId={switchingStyle}
+                    switchingPct={switchingPct}
+                    error={styleError}
+                    onRetry={() => void handleListeningStyleChange(rubatoStyleId)}
+                    suggestPop={suggestPopRubatoStyle(title, typeof artist === 'string' ? artist : '')}
+                  />
+                </Suspense>
               ) : undefined
             }
           />

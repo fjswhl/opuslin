@@ -1,10 +1,13 @@
-import { useState } from 'react';
+import { lazy, Suspense, useState } from 'react';
 import { Popover } from 'radix-ui';
 import { ArrowUpRight, AudioLines, X } from 'lucide-react';
 import { display, t } from '../../i18n';
 import { useStudioStore } from '../../store/useStudioStore';
-import { SoundFields } from '../TransportBar';
 import { Button } from '../ui/button';
+
+const SoundFields = lazy(() =>
+  import('../TransportBar').then((m) => ({ default: m.SoundFields })),
+);
 
 export function SoundPopover({ disabled = false }: { disabled?: boolean }) {
   const [open, setOpen] = useState(false);
@@ -41,7 +44,9 @@ export function SoundPopover({ disabled = false }: { disabled?: boolean }) {
               </Button>
             </Popover.Close>
           </div>
-          <SoundFields pianoStatus={display(pianoStatus)} compact idPrefix="editor-" />
+          <Suspense fallback={null}>
+            <SoundFields pianoStatus={display(pianoStatus)} compact idPrefix="editor-" />
+          </Suspense>
           <div className="sound-popover-foot">
             <a href="/studio" onClick={() => setOpen(false)}>
               {t('打开演奏室')}

@@ -1,20 +1,34 @@
-import { useLayoutEffect, useRef, type MouseEvent } from 'react';
+import { useLayoutEffect, type MouseEvent } from 'react';
 
-// A detail replaces its list but keeps its filters and page. Restore the exact
-// viewport before the browser captures the return trip, including on Back.
-export function useListReturn(detail: boolean) {
-  const last = useRef<{ id: string; keyboard: boolean; y: number } | null>(null);
+interface ListReturnState {
+  id: string;
+  keyboard: boolean;
+  y: number;
+}
+
+// A detail or editor replaces its list. Persist focus and viewport offset in
+// history.state so returning via Back restores them even after remounting.
+export function useListReturn(detail: boolean, ready = true) {
   useLayoutEffect(() => {
-    if (detail || !last.current) return;
-    const { id, keyboard, y } = last.current;
-    last.current = null;
-    const item = document.getElementById(id);
-    if (!item) return;
-    if (keyboard) item.focus({ preventScroll: true });
-    window.scrollTo(0, y);
-  }, [detail]);
-  return (event: MouseEvent<HTMLAnchorElement>) => {
+    if (detail || !ready) return;
+    const saved = history.state?.listReturn as ListReturnState | undefined;
+    if (!saved || typeof saved.y !== 'number') return;
+    const item = saved.id ? document.getElementById(saved.id) : null;
+    if (saved.keyboard && item) item.focus({ preventScroll: true });
+    window.scrollTo(0, saved.y);
+    const nextState = history.state && typeof history.state === 'object' ? { ...history.state } : {};
+    delete (nextState as Record<string, unknown>).listReturn;
+    history.replaceState(nextState, '');
+  }, [detail, ready]);
+
+  return (event: MouseEvent<HTMLElement>) => {
     if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
-    last.current = { id: event.currentTarget.id, keyboard: event.detail === 0, y: window.scrollY };
+    const listReturn: ListReturnState = {
+      id: event.currentTarget.id,
+      keyboard: event.detail === 0,
+      y: window.scrollY,
+    };
+    const nextState = history.state && typeof history.state === 'object' ? { ...history.state, listReturn } : { listReturn };
+    history.replaceState(nextState, '');
   };
 }

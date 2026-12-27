@@ -45,7 +45,7 @@ describe('unifiedPlayback routing and state helpers', () => {
   });
 
   it('falls back to latest recent featured recording for offline href when pianora.lastPiece is absent', () => {
-    useRecords.setState({ recent: [{ index: 0, at: Date.now() }] });
+    useRecords.setState({ recent: [{ index: 0, time: 12 }] });
     expect(resolveOfflineHref()).toBe(`/editor/${albums[0].score}`);
     expect(resolveOfflineHref()).not.toContain('/studio');
   });
