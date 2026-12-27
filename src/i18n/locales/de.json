@@ -1717,5 +1717,9 @@
   "本地草稿": "Gespeicherte Entwürfe",
   "清空草稿": "Entwürfe löschen",
   "在演奏室试听 · 第 {0} 小节": "Im Studio öffnen · Takt {0}",
-  "演奏室 · 第 {0} 小节": "Studio · Takt {0}"
+  "演奏室 · 第 {0} 小节": "Studio · Takt {0}",
+  "纸张": "Papier",
+  "深色": "Dunkel",
+  "暖色": "Sepia",
+  "谱面外观：{0}（按 D 切换）": "Notenansicht: {0} (D)"
 }

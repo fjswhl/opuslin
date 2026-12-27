@@ -1717,5 +1717,9 @@
   "本地草稿": "Brouillons enregistrés",
   "清空草稿": "Effacer les brouillons",
   "在演奏室试听 · 第 {0} 小节": "Ouvrir au studio · Mesure {0}",
-  "演奏室 · 第 {0} 小节": "Studio · Mesure {0}"
+  "演奏室 · 第 {0} 小节": "Studio · Mesure {0}",
+  "纸张": "Papier",
+  "深色": "Sombre",
+  "暖色": "Sépia",
+  "谱面外观：{0}（按 D 切换）": "Apparence du pupitre : {0} (D)"
 }

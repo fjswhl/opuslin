@@ -65,7 +65,7 @@ main#stand-main:focus { outline:none; }
 .stand-page header { border-bottom:0; }
 .stand-page header > button { margin-inline-start:-10px; }
 .stand-signature { width:clamp(100px,10vw,132px); }
-.stand-title { position:absolute; width:calc(100% - 510px); left:50%; transform:translateX(-50%); text-align:center; }
+.stand-title { position:absolute; width:calc(100% - 560px); left:50%; transform:translateX(-50%); text-align:center; }
 .stand-title h1,.stand-title p { overflow:hidden; white-space:nowrap; text-overflow:ellipsis; }
 .stand-title h1 { font:700 clamp(1.375rem, 0.85rem + 1.5vw, 2rem)/1.25 var(--book); letter-spacing:.025em; }
 .stand-title p { font:italic clamp(0.9375rem, 0.65rem + 0.8vw, 1.1875rem)/1.2 var(--book); margin-top:3px; color:var(--ink-3); }
@@ -339,7 +339,7 @@ main#stand-main:focus { outline:none; }
 .stand-page[data-quiet=true] .stand-progress { position:absolute; left:50%; transform:translateX(-50%); }
 @media(max-width:960px){
   .stand-progress { flex-direction:column; gap:2px; }
-  .stand-title { width:calc(100% - 480px); }
+  .stand-title { width:calc(100% - 520px); }
   .stand-page footer { gap:6px; }
   .stand-controls { gap:3px; }
   .stand-switch button { padding-inline:11px; }
@@ -389,4 +389,168 @@ main#stand-main:focus { outline:none; }
   .stand-rack .stand-index { display:none; }
   .stand-rack .score-ribbon { height:15px; width:12px; right:1%; }
   .stand-bridge { top:50%; left:4%; width:16px; height:16px; }
+}
+
+/* ==========================================================================
+   Music Stand appearance themes: Dark (matte warm charcoal) & Sepia (dimmed)
+   ========================================================================== */
+.stand[data-theme='dark'] {
+  color-scheme:dark;
+  --bg:#171513;
+  --bg-2:#23201c;
+  --card-bg:#1f1c19;
+  --ink:#efe9de;
+  --ink-2:#cfc5b6;
+  --ink-3:#9e9384;
+  --line:#342f29;
+  --line-2:#49423a;
+  --control-border:#62594e;
+  --red:#f06d49;
+  --red-soft:rgba(240, 109, 73, 0.18);
+  --needle:#f2683f;
+  --background:var(--bg);
+  --foreground:var(--ink);
+  --card:var(--card-bg);
+  --card-foreground:var(--ink);
+  --primary:var(--ink);
+  --primary-foreground:#171513;
+  --secondary:var(--bg-2);
+  --secondary-foreground:var(--ink);
+  --muted:var(--bg-2);
+  --muted-foreground:var(--ink-3);
+  --accent:var(--bg-2);
+  --accent-foreground:var(--ink);
+  --destructive:var(--red);
+  --border:var(--line);
+  --input:var(--control-border);
+  --ring:var(--ink);
+}
+.stand[data-theme='dark'] .stand-page {
+  background:linear-gradient(180deg, rgba(189, 123, 52, 0.08), transparent 44%), var(--bg);
+  color:var(--ink);
+}
+.stand[data-theme='dark'] .stand-signature {
+  filter:invert(0.92) hue-rotate(180deg) brightness(1.05);
+}
+.stand[data-theme='dark'] .stand-recovery-card {
+  box-shadow:0 4px 24px rgba(0, 0, 0, 0.42);
+}
+.stand[data-theme='dark'] .stand-follow-sheet {
+  box-shadow:0 16px 38px rgba(0, 0, 0, 0.55);
+}
+.stand[data-theme='dark'] .stand-rack {
+  background:
+    linear-gradient(90deg, rgba(0, 0, 0, .34), rgba(255, 240, 220, .03) 1.5%, rgba(0, 0, 0, .14) 2.5%, transparent 5.5%, transparent 94.5%, rgba(0, 0, 0, .18)),
+    linear-gradient(180deg, rgba(255, 244, 228, .025), transparent 6%, transparent 93%, rgba(0, 0, 0, .2)),
+    linear-gradient(90deg, #1a1815, #24211d 1.5%, #1d1a17 2.3%, #211e1a 4.5%, #24201c 36%, #201d19 83%, #24201c 99%, #1b1815);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 244, 228, .06), 0 0 0 1px #363029,
+    1px 2px 0 #1b1815, 2px 3px 0 #2d2822, 3px 4px 0 #181512,
+    4px 5px 0 #2b241e, 1px 6px 0 3px #2e1a12, 2px 9px 0 1px #170c08,
+    1px 14px 12px -5px rgba(0, 0, 0, .55), 0 18px 24px -12px rgba(0, 0, 0, .45);
+}
+.stand[data-theme='dark'] .stand-rack.score-book::after,
+.stand[data-theme='dark'] .stand-rack[data-spread=true]::after {
+  background:
+    linear-gradient(90deg, rgba(0, 0, 0, .18), transparent 4%, transparent 96%, rgba(0, 0, 0, .18)),
+    linear-gradient(180deg, rgba(0, 0, 0, .1), transparent 6%, transparent 93%, rgba(0, 0, 0, .18)),
+    radial-gradient(ellipse 44% 74% at 25% 24%, rgba(255, 244, 228, .025), transparent 72%),
+    radial-gradient(ellipse 44% 74% at 75% 24%, rgba(255, 244, 228, .025), transparent 72%);
+}
+.stand[data-theme='dark'] .stand-rack[data-spread=true]::before {
+  background:linear-gradient(90deg, transparent, rgba(0, 0, 0, .24) 36%, rgba(0, 0, 0, .56) 49%, rgba(255, 240, 220, .06) 51%, rgba(0, 0, 0, .24) 59%, transparent);
+}
+.stand[data-theme='dark'] .score-book-heading {
+  color:var(--ink-2);
+  mix-blend-mode:normal;
+}
+.stand[data-theme='dark'] .score-book-heading::before,
+.stand[data-theme='dark'] .score-book-heading::after {
+  background:linear-gradient(90deg, transparent, rgba(207, 197, 182, 0.36));
+}
+.stand[data-theme='dark'] .stand-rack .stand-system > svg {
+  mix-blend-mode:screen;
+  filter:invert(0.92) contrast(0.95);
+}
+.stand[data-theme='dark'] .stand-system[data-following=true]::before {
+  background:rgba(242, 104, 63, 0.8);
+}
+.stand[data-theme='dark'] .stand-follow-bar {
+  background:linear-gradient(180deg, rgba(242, 104, 63, 0.14), rgba(210, 135, 43, 0.08) 84%, rgba(242, 104, 63, 0.34));
+  border-bottom-color:rgba(242, 104, 63, 0.85);
+}
+.stand[data-theme='dark'] .stand-follow-beat::before {
+  background:linear-gradient(180deg, transparent, rgba(242, 104, 63, 0.45) 16%, rgba(242, 104, 63, 0.78) 50%, rgba(242, 104, 63, 0.65) 84%, transparent);
+}
+.stand[data-theme='dark'] .stand-bridge {
+  box-shadow:0 2px 6px rgba(0, 0, 0, 0.45);
+}
+@media (prefers-reduced-motion:no-preference) {
+  .stand[data-theme='dark'] .stand-leaf:is([data-phase=lift],[data-phase=land],[data-phase=cover]) {
+    background:linear-gradient(var(--light), #1b1815, #23201c 5%, #25211d 50%, #201d19 92%, #24201c);
+  }
+  .stand[data-theme='dark'] .stand-leaf:is([data-phase=lift],[data-phase=land])::before {
+    background:linear-gradient(var(--light), rgba(0, 0, 0, .55), rgba(0, 0, 0, .28) 21%, rgba(255, 240, 220, .04) 45%, rgba(255, 244, 228, .12) 68%, rgba(255, 240, 220, .02) 84%, rgba(0, 0, 0, .35));
+  }
+  .stand[data-theme='dark'] .stand-leaf:is([data-phase=lift],[data-phase=land])::after {
+    background:linear-gradient(45deg, #1b1815 31%, #2c2722 34%, #38322b 40%, #2b2621 49%, #211d19 64%, rgba(0, 0, 0, .48) 65%, transparent 75%);
+  }
+  .stand[data-theme='dark'] .stand-leaf:is([data-phase=cover],[data-phase=reveal])::before {
+    background:linear-gradient(var(--light), rgba(0, 0, 0, .72), rgba(0, 0, 0, .38) 50%, rgba(0, 0, 0, .42) 83%, transparent);
+  }
+}
+
+.stand[data-theme='sepia'] {
+  --bg:#e6dac4;
+  --bg-2:#dbceb4;
+  --card-bg:#ede2ce;
+  --ink:#2b2219;
+  --ink-2:#4c3927;
+  --ink-3:#685540;
+  --line:#cebe9f;
+  --line-2:#b6a382;
+  --control-border:#8a785d;
+  --background:var(--bg);
+  --foreground:var(--ink);
+  --card:var(--card-bg);
+  --card-foreground:var(--ink);
+  --primary:var(--ink);
+  --primary-foreground:#f4ead6;
+  --secondary:var(--bg-2);
+  --secondary-foreground:var(--ink);
+  --muted:var(--bg-2);
+  --muted-foreground:var(--ink-3);
+  --accent:var(--bg-2);
+  --accent-foreground:var(--ink);
+  --border:var(--line);
+  --input:var(--control-border);
+  --ring:var(--ink);
+}
+.stand[data-theme='sepia'] .stand-page {
+  background:linear-gradient(180deg, rgba(164, 108, 44, 0.14), transparent 48%), var(--bg);
+  color:var(--ink);
+}
+.stand[data-theme='sepia'] .stand-rack {
+  background:
+    linear-gradient(90deg, rgba(64, 42, 20, .16), rgba(242, 232, 212, .1) 1.5%, rgba(74, 48, 22, .07) 2.5%, transparent 5.5%, transparent 94.5%, rgba(64, 42, 20, .06)),
+    linear-gradient(180deg, rgba(74, 52, 28, .04), transparent 6%, transparent 93%, rgba(64, 42, 20, .07)),
+    radial-gradient(ellipse 84% 72% at 48% 22%, rgba(246, 236, 216, .08), transparent 66%, rgba(76, 52, 26, .045)),
+    url('../../assets/score-paper.png') top left / 256px 256px repeat,
+    linear-gradient(90deg, #d8c8ab, #eae0cb 1.5%, #dfd1b7 2.3%, #ebe1cd 4.5%, #eee4d0 36%, #e8dcc4 83%, #ede3cf 99%, #dfcfb3);
+  box-shadow:
+    inset 0 1px 2px rgba(248, 240, 222, .55), 0 0 0 1px #b29d7e,
+    1px 2px 0 #e2d4b8, 2px 3px 0 #9f8667, 3px 4px 0 #e5d7bb,
+    4px 5px 0 #876347, 1px 6px 0 3px #6e341e, 2px 9px 0 1px #451d12,
+    1px 14px 10px -5px #4e2a1266, 0 18px 22px -12px #52281236;
+}
+.stand[data-theme='sepia'] .stand-rack[data-spread=true]::before {
+  background:linear-gradient(90deg, transparent, #6c4c2f22 36%, #44301c4f 49%, #ebe0ca 51%, #5c3c1e24 59%, transparent);
+}
+@media (prefers-reduced-motion:no-preference) {
+  .stand[data-theme='sepia'] .stand-leaf:is([data-phase=lift],[data-phase=land],[data-phase=cover]) {
+    background:url('../../assets/score-paper.png') top left / 256px 256px repeat, linear-gradient(var(--light), #d7c5a6, #ebe1cd 5%, #eee4d0 50%, #e7dbc3 92%, #ede3cf);
+  }
+  .stand[data-theme='sepia'] .stand-leaf:is([data-phase=lift],[data-phase=land])::after {
+    background:linear-gradient(45deg, #9d7f55 31%, #dac8aa 34%, #efe5d1 40%, #e1d2b6 49%, #bea57f 64%, #50311d52 65%, transparent 75%);
+  }
 }

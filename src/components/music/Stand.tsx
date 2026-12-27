@@ -11,8 +11,11 @@ import {
   Mic,
   MicOff,
   Minimize,
+  Moon,
   Music,
   SlidersHorizontal,
+  Sun,
+  SunDim,
   X,
   ZoomIn,
   ZoomOut,
@@ -55,6 +58,8 @@ type Props = {
 };
 
 type FollowPhase = 'off' | 'starting' | 'active' | 'interrupted' | 'error';
+type StandTheme = 'paper' | 'dark' | 'sepia';
+const STAND_THEMES: readonly StandTheme[] = ['paper', 'dark', 'sepia'];
 type FollowEstimateView = FollowEstimate & { barProgress?: number };
 type FollowSessionInitOptions = ScoreFollowSessionOptions & {
   ornaments?: Book['ornaments'];
@@ -93,6 +98,7 @@ export default function Stand(props: Props) {
   const root = useRef<HTMLDivElement>(null);
   const narrow = useSyncExternalStore(watchScoreWidth, compactScore);
   const [large, zoom] = useState(() => initialFlag('opuslin.stand.large', false));
+  const [theme, setTheme] = useState<StandTheme>(initialTheme);
   const compact = narrow || large;
   const [book, setBook] = useState<Book>();
   const [attempt, retry] = useState(0);
@@ -141,12 +147,12 @@ export default function Stand(props: Props) {
     }).catch(() => { if (!signal.aborted) fail(); });
     return () => controller.abort();
   }, [request, direct, compact, attempt, fail, isEmptyStand]);
-  return <div ref={root} className="stand" role="dialog" aria-modal="true" aria-label={t('谱架')} tabIndex={-1}
+  return <div ref={root} className="stand" data-theme={theme} role="dialog" aria-modal="true" aria-label={t('谱架')} tabIndex={-1}
     onKeyDown={event => {
       if (event.key === 'Escape' && !event.defaultPrevented && !root.current?.querySelector('[data-quiet=true]')) close();
     }}>
     <a className="skip-link" href="#stand-main">{t('跳至主内容')}</a>
-    {book && !failed ? <Reader {...props} book={book} fail={fail} large={large} zoom={zoom}/> :
+    {book && !failed ? <Reader {...props} book={book} fail={fail} large={large} zoom={zoom} theme={theme} setTheme={setTheme}/> :
       <div className="stand-page stand-status-page">
         <header>
           <Button variant="ghost" size="icon" onClick={close} aria-label={t('退出谱架')} title={t('退出谱架')}>
@@ -244,6 +250,14 @@ function initialFlag(key: string, defaultValue: boolean) {
   catch { return defaultValue; }
 }
 
+function initialTheme(): StandTheme {
+  try {
+    const saved = localStorage.getItem('opuslin.stand.theme');
+    if (saved === 'paper' || saved === 'dark' || saved === 'sepia') return saved;
+  } catch { /* Storage may be disabled. */ }
+  return 'paper';
+}
+
 type Measure = Book['score']['measures'][number];
 
 type ReaderProps = Props & {
@@ -251,9 +265,11 @@ type ReaderProps = Props & {
   fail: () => void;
   large: boolean;
   zoom: (large: boolean) => void;
+  theme: StandTheme;
+  setTheme: (next: StandTheme | ((prev: StandTheme) => StandTheme)) => void;
 };
 
-function Reader({ request, book, direct, close, listenFrom, fail, large, zoom }: ReaderProps) {
+function Reader({ request, book, direct, close, listenFrom, fail, large, zoom, theme, setTheme }: ReaderProps) {
   const { title, credit, rows, score, pausedBar } = book;
   const [half, split] = useState(() => initialFlag('opuslin.stand.half', true));
   const [picking, pick] = useState(false);
@@ -351,9 +367,10 @@ function Reader({ request, book, direct, close, listenFrom, fail, large, zoom }:
     try {
       localStorage.setItem('opuslin.stand.half', String(half));
       localStorage.setItem('opuslin.stand.large', String(large));
+      localStorage.setItem('opuslin.stand.theme', theme);
       if (request.id) localStorage.setItem(positionKey(request.id), String(marker.bar));
     } catch { /* Reading also works when storage is disabled. */ }
-  }, [marker.bar, request.id, large, half]);
+  }, [marker.bar, request.id, large, half, theme]);
 
   // Keep running worker synced with Stand layout changes
   useEffect(() => {
@@ -593,6 +610,10 @@ function Reader({ request, book, direct, close, listenFrom, fail, large, zoom }:
     else close();
   }
 
+  function cycleTheme() {
+    setTheme(current => STAND_THEMES[(STAND_THEMES.indexOf(current) + 1) % STAND_THEMES.length]);
+  }
+
   useSpaceShortcut(() => turn(1), { enabled: !followSettingsOpen });
 
   useEffect(() => {
@@ -624,6 +645,12 @@ function Reader({ request, book, direct, close, listenFrom, fail, large, zoom }:
         }
       }
       if (followSettingsOpen) return;
+      if (e.key === 'd' || e.key === 'D') {
+        if (e.target instanceof Element && e.target.closest('input, textarea, select, [contenteditable="true"]')) return;
+        e.preventDefault();
+        if (!e.repeat) cycleTheme();
+        return;
+      }
       const next = ['PageDown', 'ArrowRight', 'ArrowDown'].includes(e.key);
       const prev = ['PageUp', 'ArrowLeft', 'ArrowUp'].includes(e.key);
       if (!next && !prev && !['Home', 'End'].includes(e.key)) return;
@@ -647,6 +674,8 @@ function Reader({ request, book, direct, close, listenFrom, fail, large, zoom }:
   const activePointers = useRef(new Set<number>());
   const nextLabel = atEnd ? t('最后一页') : !half ? t('下一页') :
     spread ? preview ? t('再翻右页') : t('先翻左页') : preview ? t('再翻下半页') : t('先翻上半页');
+  const themeName = theme === 'dark' ? tf('深色') : theme === 'sepia' ? tf('暖色') : tf('纸张');
+  const themeLabel = tf('谱面外观：{0}（按 D 切换）', themeName);
 
   const followHint = (() => {
     if (reanchoring) return tf('点选当前小节以纠偏');
@@ -792,6 +821,10 @@ function Reader({ request, book, direct, close, listenFrom, fail, large, zoom }:
           <Button variant="toggle" aria-pressed={half} title={spread ? tf('交替单页预翻（先翻左页，再翻右页）') : undefined}
             onClick={() => split(true)}>{spread ? tf('单页') : t('半页')}</Button>
         </div>
+        <Button size="icon" variant="ghost" className="stand-theme" aria-label={themeLabel} aria-pressed={theme !== 'paper'}
+          title={themeLabel} onClick={cycleTheme}>
+          {theme === 'dark' ? <Moon aria-hidden/> : theme === 'sepia' ? <SunDim aria-hidden/> : <Sun aria-hidden/>}
+        </Button>
         <Button size="icon" variant="ghost" aria-label={t('放大谱面')} aria-pressed={large}
           title={large ? t('恢复标准谱面') : t('放大谱面')} onClick={() => zoom(!large)}>
           {large ? <ZoomOut aria-hidden/> : <ZoomIn aria-hidden/>}
