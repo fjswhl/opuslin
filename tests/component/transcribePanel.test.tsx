@@ -16,9 +16,13 @@ import {
 } from '@/store/transcribeDrafts';
 import {
   abortTranscription,
+  getTranscriberModelStatus,
+  preloadTranscriberModel,
   startLiveRecordingTranscription,
+  subscribeTranscriberStatus,
   supportsSystemAudioCapture,
   transcribeAudioFile,
+  type TranscriberModelStatus,
 } from '@/engine/transcription/client';
 import { useStudioStore } from '@/store/useStudioStore';
 import { useTranscribeStore } from '@/store/useTranscribeStore';
@@ -850,6 +854,389 @@ describe('TranscribePanel Radix Tabs & piano-roll keyboard slider seek', () => {
     const populatedViewport = screen.getByRole('region', { name: '实时扒谱五线谱预览' });
     expect(populatedViewport).toHaveClass('tx-sheet-viewport');
     expect(populatedViewport).toHaveAttribute('tabindex', '0');
+    await expectNoA11yViolations(container);
+  });
+
+  it('announces model preload 25% milestones, ready transition once, and preload errors via role="alert"', async () => {
+    const user = userEvent.setup();
+    let emitModelStatus: ((status: TranscriberModelStatus) => void) | null = null;
+    vi.mocked(getTranscriberModelStatus).mockReturnValue({
+      variant: 'piano',
+      phase: 'idle',
+      message: '',
+      progress: 0,
+    });
+    vi.mocked(subscribeTranscriberStatus).mockImplementation((cb) => {
+      emitModelStatus = cb;
+      return () => {
+        emitModelStatus = null;
+      };
+    });
+
+    const { container } = render(
+      <TranscribePanel publishableKey={null} onOpenStudio={vi.fn()} onImported={vi.fn()} />,
+    );
+
+    const modelLive = container.querySelector('[data-tx-live="model"]') as HTMLElement;
+    expect(modelLive).not.toBeNull();
+    expect(modelLive).toHaveAttribute('role', 'status');
+    expect(modelLive).toHaveAttribute('aria-live', 'polite');
+    expect(modelLive.className).toContain('sr-only');
+    expect(modelLive).toHaveTextContent('');
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+
+    // Trigger preload
+    await user.click(screen.getByRole('button', { name: /预载/ }));
+    expect(preloadTranscriberModel).toHaveBeenCalledWith('piano');
+    expect(emitModelStatus).not.toBeNull();
+
+    // 0% bucket announced
+    act(() => {
+      emitModelStatus!({ variant: 'piano', phase: 'loading', message: '下载模型中', progress: 0.05 });
+    });
+    expect(modelLive).toHaveTextContent('下载模型中 0%');
+
+    // Intermediate ticks inside [0, 25) stay silent
+    act(() => {
+      emitModelStatus!({ variant: 'piano', phase: 'loading', message: '下载模型中', progress: 0.14 });
+      emitModelStatus!({ variant: 'piano', phase: 'loading', message: '下载模型中', progress: 0.24 });
+    });
+    expect(modelLive).toHaveTextContent('下载模型中 0%');
+
+    // Crossing 25%, 50%, 75%, 100% buckets updates live region
+    act(() => {
+      emitModelStatus!({ variant: 'piano', phase: 'loading', message: '下载模型中', progress: 0.28 });
+    });
+    expect(modelLive).toHaveTextContent('下载模型中 25%');
+
+    act(() => {
+      emitModelStatus!({ variant: 'piano', phase: 'loading', message: '下载模型中', progress: 0.52 });
+    });
+    expect(modelLive).toHaveTextContent('下载模型中 50%');
+
+    act(() => {
+      emitModelStatus!({ variant: 'piano', phase: 'loading', message: '下载模型中', progress: 0.77 });
+    });
+    expect(modelLive).toHaveTextContent('下载模型中 75%');
+
+    // Ready state transition announces once
+    act(() => {
+      emitModelStatus!({ variant: 'piano', phase: 'ready', message: 'Ready', progress: 1 });
+    });
+    await waitFor(() => {
+      expect(modelLive).toHaveTextContent('Transkun 已就绪');
+    });
+    expect(modelLive).toHaveAttribute('role', 'status');
+    expect(modelLive).toHaveAttribute('aria-live', 'polite');
+
+    // Preload failure switches to role="alert" (aria-live="assertive") without populating errorMsg
+    act(() => {
+      emitModelStatus!({ variant: 'piano', phase: 'error', message: 'Network timeout', progress: 0 });
+    });
+    expect(modelLive).toHaveAttribute('role', 'alert');
+    expect(modelLive).toHaveAttribute('aria-live', 'assertive');
+    expect(modelLive).toHaveTextContent('模型加载异常：Network timeout');
+    expect(screen.getByRole('alert')).toBe(modelLive);
+
+    await expectNoA11yViolations(container);
+
+    // Restore default mock for subsequent tests
+    vi.mocked(getTranscriberModelStatus).mockReturnValue({
+      variant: 'piano',
+      phase: 'ready',
+      message: 'Ready',
+      progress: 1,
+    });
+  });
+
+  it('announces upload decoding start, 25% chunk milestones, completion, and resets cleanly on cancel and retry', async () => {
+    const user = userEvent.setup();
+    let emitProgress: ((completed: number, total: number) => void) | undefined;
+    let resolveUpload: ((res: Awaited<ReturnType<typeof transcribeAudioFile>>) => void) | undefined;
+
+    const makeResult = () => {
+      const midi = new Midi();
+      const track = midi.addTrack();
+      track.addNote({ midi: 60, time: 0, duration: 1, velocity: 0.8 });
+      track.addNote({ midi: 64, time: 1, duration: 1, velocity: 0.8 });
+      const raw = midi.toArray();
+      const buf = new ArrayBuffer(raw.byteLength);
+      const midiBytes = new Uint8Array(buf);
+      midiBytes.set(raw);
+      return {
+        midiBytes,
+        midiFile: new File([midiBytes], 'upload-live.mid', { type: 'audio/midi' }),
+        noteCount: 2,
+        bpm: 120,
+        elapsedSec: 1,
+        tokens: 10,
+        adapter: 'mock',
+        variant: 'piano' as const,
+      };
+    };
+
+    vi.mocked(transcribeAudioFile)
+      .mockImplementationOnce((_file, opts) => {
+        emitProgress = opts?.onProgress;
+        return new Promise((resolve) => {
+          resolveUpload = resolve;
+        });
+      })
+      .mockImplementationOnce((_file, opts) => {
+        emitProgress = opts?.onProgress;
+        return new Promise((resolve) => {
+          resolveUpload = resolve;
+        });
+      });
+
+    const { container } = render(
+      <TranscribePanel publishableKey={null} onOpenStudio={vi.fn()} onImported={vi.fn()} />,
+    );
+
+    const txLive = container.querySelector('[data-tx-live="transcription"]') as HTMLElement;
+    expect(txLive).not.toBeNull();
+    expect(txLive).toHaveAttribute('role', 'status');
+    expect(txLive).toHaveAttribute('aria-live', 'polite');
+    expect(txLive.className).toContain('sr-only');
+    expect(txLive).toHaveTextContent('');
+
+    const fileInput = container.querySelector('input[type="file"]') as HTMLInputElement;
+    await user.upload(fileInput, new File([new Uint8Array([1, 2, 3])], 'milestones.wav', { type: 'audio/wav' }));
+    await user.click(await screen.findByRole('button', { name: /开始扒谱/ }));
+
+    // Decoding start announced
+    expect(txLive).toHaveTextContent('正在解码音轨…');
+
+    // Intermediate ticks < 25% stay silent
+    act(() => {
+      emitProgress?.(1, 10);
+      emitProgress?.(2, 10);
+    });
+    expect(txLive).toHaveTextContent('正在解码音轨…');
+
+    // 25% bucket announced; 40% stays in 25% bucket
+    act(() => {
+      emitProgress?.(3, 10);
+    });
+    expect(txLive).toHaveTextContent('音频扒谱进度 25%');
+
+    act(() => {
+      emitProgress?.(4, 10);
+    });
+    expect(txLive).toHaveTextContent('音频扒谱进度 25%');
+
+    // 50%, 75%, 100% milestones announced
+    act(() => {
+      emitProgress?.(5, 10);
+    });
+    expect(txLive).toHaveTextContent('音频扒谱进度 50%');
+
+    act(() => {
+      emitProgress?.(8, 10);
+    });
+    expect(txLive).toHaveTextContent('音频扒谱进度 75%');
+
+    act(() => {
+      emitProgress?.(10, 10);
+    });
+    expect(txLive).toHaveTextContent('音频扒谱进度 100%');
+
+    // Completion announces note count and BPM
+    await act(async () => {
+      resolveUpload?.(makeResult());
+      await Promise.resolve();
+    });
+    await waitFor(() => {
+      expect(txLive).toHaveTextContent('扒谱完成：2 个音符 · 估算速度 120 BPM');
+    });
+
+    // Starting a second run and canceling resets live region cleanly without stale completion text
+    await user.click(screen.getByRole('button', { name: /开始扒谱/ }));
+    expect(txLive).toHaveTextContent('正在解码音轨…');
+
+    await user.click(screen.getByRole('button', { name: /取消/ }));
+    await waitFor(() => {
+      expect(txLive).toHaveTextContent('');
+    });
+
+    await expectNoA11yViolations(container);
+  });
+
+  it('announces live recording start, finishing, and completion while staying silent on elapsed and liveStats ticks', async () => {
+    const user = userEvent.setup();
+    let capturedOnElapsed: ((sec: number) => void) | undefined;
+    let capturedOnLevel: ((level: number) => void) | undefined;
+    let capturedOnLiveProgress: ((processed: number, queued: number) => void) | undefined;
+    let resolveFinish: ((res: Awaited<ReturnType<typeof transcribeAudioFile>>) => void) | undefined;
+
+    vi.mocked(startLiveRecordingTranscription).mockImplementationOnce(async (opts) => {
+      capturedOnElapsed = opts.onElapsed;
+      capturedOnLevel = opts.onLevel;
+      capturedOnLiveProgress = opts.onLiveProgress;
+      return {
+        stopAndFinish: () =>
+          new Promise((resolve) => {
+            resolveFinish = resolve;
+          }),
+        cancel: vi.fn(async () => undefined),
+      };
+    });
+
+    const { container } = render(
+      <TranscribePanel publishableKey={null} onOpenStudio={vi.fn()} onImported={vi.fn()} />,
+    );
+
+    const txLive = container.querySelector('[data-tx-live="transcription"]') as HTMLElement;
+    expect(txLive).toHaveTextContent('');
+
+    await user.click(screen.getByRole('tab', { name: /现场录音/ }));
+    await user.click(screen.getByRole('button', { name: /开始麦克风录音/ }));
+
+    await waitFor(() => {
+      expect(txLive).toHaveTextContent('实时录音');
+    });
+
+    // High-frequency timer, VU level, and liveStats chunk updates stay silent in live region
+    act(() => {
+      capturedOnElapsed?.(1.5);
+      capturedOnElapsed?.(5.2);
+      capturedOnLevel?.(0.6);
+      capturedOnLiveProgress?.(1, 0);
+      capturedOnLiveProgress?.(2, 1);
+    });
+    expect(txLive).toHaveTextContent('实时录音');
+
+    // Stopping announces finishing
+    await user.click(screen.getByRole('button', { name: /停止并完成扒谱/ }));
+    expect(txLive).toHaveTextContent('正在完成尾音识别并排版五线谱…');
+
+    // Resolving announces completion with note count
+    const midi = new Midi();
+    midi.addTrack().addNote({ midi: 60, time: 0, duration: 1, velocity: 0.8 });
+    const raw = midi.toArray();
+    const buf = new ArrayBuffer(raw.byteLength);
+    const midiBytes = new Uint8Array(buf);
+    midiBytes.set(raw);
+
+    await act(async () => {
+      resolveFinish?.({
+        midiBytes,
+        midiFile: new File([midiBytes], 'mic.mid', { type: 'audio/midi' }),
+        noteCount: 1,
+        bpm: 100,
+        elapsedSec: 5,
+        tokens: 8,
+        adapter: 'mock',
+        variant: 'piano',
+      });
+      await Promise.resolve();
+    });
+
+    await waitFor(() => {
+      expect(txLive).toHaveTextContent('扒谱完成：1 个音符 · 估算速度 100 BPM');
+    });
+
+    await expectNoA11yViolations(container);
+  });
+
+  it('announces playback timbre loading/ready transitions and sheet engraving start/completion while ignoring noteCountLive ticks', async () => {
+    const user = userEvent.setup();
+    useStudioStore.setState({
+      pianoLoading: false,
+      pianoReady: false,
+      pianoStatus: '',
+      activeTimbreId: 'default',
+    });
+
+    let emitNotes: ((events: Array<{ type: 'start' | 'end'; index: number; pitch?: number; start?: number; end?: number }>) => void) | undefined;
+    let resolveSheet: ((pages: string[]) => void) | undefined;
+
+    vi.mocked(transcribeAudioFile).mockImplementationOnce(async (_file, opts) => {
+      emitNotes = opts?.onNotes;
+      const midi = new Midi();
+      midi.addTrack().addNote({ midi: 60, time: 0, duration: 1, velocity: 0.8 });
+      const raw = midi.toArray();
+      const buf = new ArrayBuffer(raw.byteLength);
+      const midiBytes = new Uint8Array(buf);
+      midiBytes.set(raw);
+      return {
+        midiBytes,
+        midiFile: new File([midiBytes], 'engrave.mid', { type: 'audio/midi' }),
+        noteCount: 1,
+        bpm: 110,
+        elapsedSec: 1,
+        tokens: 8,
+        adapter: 'mock',
+        variant: 'piano',
+      };
+    });
+
+    vi.mocked(renderMusicXmlToSvgPages).mockImplementationOnce(
+      () =>
+        new Promise<string[]>((resolve) => {
+          resolveSheet = resolve;
+        }),
+    );
+
+    const { container } = render(
+      <TranscribePanel publishableKey={null} onOpenStudio={vi.fn()} onImported={vi.fn()} />,
+    );
+
+    const timbreLive = container.querySelector('[data-tx-live="timbre"]') as HTMLElement;
+    const sheetLive = container.querySelector('[data-tx-live="sheet"]') as HTMLElement;
+    expect(timbreLive).not.toBeNull();
+    expect(timbreLive).toHaveAttribute('role', 'status');
+    expect(timbreLive).toHaveAttribute('aria-live', 'polite');
+    expect(timbreLive.className).toContain('sr-only');
+    expect(timbreLive).toHaveTextContent('');
+
+    expect(sheetLive).not.toBeNull();
+    expect(sheetLive).toHaveAttribute('role', 'status');
+    expect(sheetLive).toHaveAttribute('aria-live', 'polite');
+    expect(sheetLive.className).toContain('sr-only');
+    expect(sheetLive).toHaveTextContent('');
+
+    // Timbre loading -> ready transitions
+    act(() => {
+      useStudioStore.setState({ pianoLoading: true, pianoReady: false, pianoStatus: '加载音色中...' });
+    });
+    expect(timbreLive).toHaveTextContent('加载音色中...');
+
+    act(() => {
+      useStudioStore.setState({ pianoLoading: false, pianoReady: true, pianoStatus: '施坦威 D 就绪' });
+    });
+    expect(timbreLive).toHaveTextContent('施坦威 D 就绪');
+
+    // Start upload to trigger sheet engraving
+    const fileInput = container.querySelector('input[type="file"]') as HTMLInputElement;
+    await user.upload(fileInput, new File([new Uint8Array([1, 2, 3])], 'engrave.wav', { type: 'audio/wav' }));
+    await user.click(await screen.findByRole('button', { name: /开始扒谱/ }));
+
+    await waitFor(() => {
+      expect(sheetLive).toHaveTextContent('排谱中…');
+    });
+
+    // Frequent noteCountLive updates do not disturb sheet engraving live region
+    act(() => {
+      emitNotes?.([
+        { type: 'start', index: 1, pitch: 60, start: 0 },
+        { type: 'end', index: 1, end: 0.5 },
+        { type: 'start', index: 2, pitch: 64, start: 0.5 },
+        { type: 'end', index: 2, end: 1.0 },
+      ]);
+    });
+    expect(sheetLive).toHaveTextContent('排谱中…');
+
+    // Completing engraving announces sheet ready
+    await act(async () => {
+      resolveSheet?.(['<svg xmlns="http://www.w3.org/2000/svg"></svg>']);
+      await Promise.resolve();
+    });
+
+    await waitFor(() => {
+      expect(sheetLive).toHaveTextContent('五线谱 就绪');
+    });
+
     await expectNoA11yViolations(container);
   });
 });
