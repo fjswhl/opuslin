@@ -21,6 +21,7 @@ import { albums, toggleRecord, useRecords } from '../../store/recordPlayer';
 import type { OpenScore } from './types';
 import { Alert, AlertActions, AlertDescription } from '../ui/alert';
 import { Button } from '../ui/button';
+import { Card } from '../ui/card';
 import { LiveStatus } from '../ui/live-status';
 import { LoadingStatus } from '../ui/loading-status';
 import { Select, SelectOption } from '../ui/select';
@@ -45,12 +46,31 @@ import {
   pieceHref,
   piecesFor,
   searchCatalogue,
-  themes,
   type Catalogue,
   type Piece,
 } from './browseIndex';
 import { canonicalComposer } from './composerNames';
 import { BrowseBack, useBrowseReturn } from './browseReturn';
+import {
+  curatedSetsHeading,
+  guideHref,
+  localizeGuideText,
+  localizeSetText,
+  setHref,
+  type CuratedGuideItem,
+  type CuratedSetSummary,
+  type PlaylistCover,
+} from './editorialCatalog';
+import {
+  SHOWCASE_FEATURED_GUIDES,
+  SHOWCASE_FEATURED_SETS,
+  useCuratedGuides,
+  useCuratedSets,
+  useCuratedSetStarter,
+  useFeaturedGuides,
+  useFeaturedSets,
+  type CuratedSetError,
+} from './useEditorialDiscovery';
 import { localizePlaylistText, playlistCategoryLabel } from './playlistCatalog';
 import { useCuratedPlaylistStarter, useFeaturedPlaylists } from './usePlaylistDiscovery';
 import { PlaylistStarterAlert } from './PlaylistStarterAlert';
@@ -97,13 +117,24 @@ function PlayButton({ name, play }: { name: string; play: () => void }) {
   );
 }
 
+const MOVEMENT_CYCLE_IDS = new Set([
+  'beethoven-sonatas',
+  'mozart-sonatas',
+  'jc-bach-sonatas',
+  'bach-french-suites',
+  'bach-partitas',
+  'bach-english-suites',
+  'kuhlau-op55',
+  'kuhlau-op20',
+]);
+
 function AlbumRow({ album, openScore }: { album: Album; openScore: OpenScore }) {
   const locale = useLocale();
   const title = composerName(album.composer) + ' · ' + albumTitle(album, locale);
   const caption =
     album.id === 'chopin-nocturnes'
       ? t('从 Op. 9 到遗作')
-      : album.id.endsWith('-sonatas')
+      : MOVEMENT_CYCLE_IDS.has(album.id)
         ? t('共 {0} 个乐章', album.tracks.length)
         : t('{0} 首可听', albumSize(album));
   return (
@@ -127,6 +158,164 @@ function AlbumRow({ album, openScore }: { album: Album; openScore: OpenScore }) 
           });
         }}
       />
+    </div>
+  );
+}
+
+function SetCoverStack({ covers }: { covers: readonly PlaylistCover[] }) {
+  if (!covers.length) return null;
+  if (covers.length === 1) {
+    const cover = covers[0];
+    return (
+      <Jacket
+        albumId={cover.albumId}
+        art={cover.art as EditionArt}
+        title={cover.title}
+        subtitle={cover.subtitle}
+      />
+    );
+  }
+  return (
+    <span className="series-cover" aria-hidden="true">
+      {covers.slice(0, 3).map((cover) => (
+        <Jacket
+          key={`${cover.albumId}-${cover.title}`}
+          albumId={cover.albumId}
+          art={cover.art as EditionArt}
+          title={cover.title}
+          subtitle={cover.subtitle}
+        />
+      ))}
+    </span>
+  );
+}
+
+function SetStarterAlert({
+  error,
+  busy,
+  onRetry,
+  onDismiss,
+}: {
+  error: CuratedSetError | null;
+  busy: boolean;
+  onRetry: () => void;
+  onDismiss: () => void;
+}) {
+  if (!error) return null;
+  return (
+    <Alert variant="destructive" className="mb-3">
+      <AlertCircle aria-hidden />
+      <AlertDescription>{t('作品集加载失败。')}</AlertDescription>
+      <AlertActions>
+        <Button variant="outline" size="sm" disabled={busy} onClick={onRetry}>
+          {t('重试')}
+        </Button>
+        <Button variant="ghost" size="sm" onClick={onDismiss}>
+          {t('关闭')}
+        </Button>
+      </AlertActions>
+    </Alert>
+  );
+}
+
+function EditorialRowsSkeleton({ count = 6, grid = false }: { count?: number; grid?: boolean }) {
+  const rowKeys = Array.from({ length: count }, (_, idx) => `editorial-skeleton-${idx}`);
+  return (
+    <div className={grid ? 'browse-rows browse-grid' : 'browse-rows'} aria-hidden="true">
+      {rowKeys.map((rowKey) => (
+        <div className="browse-row" key={rowKey}>
+          <div className="browse-title">
+            <span className="h-14 w-14 shrink-0 rounded-md bg-[var(--bg-2)] animate-pulse" />
+            <span className="grid flex-1 gap-2 min-w-0">
+              <span className="h-4 w-3/5 rounded bg-[var(--bg-2)] animate-pulse" />
+              <span className="h-3.5 w-2/5 rounded bg-[var(--bg-2)] animate-pulse" />
+            </span>
+          </div>
+          <span className="h-11 w-11 shrink-0 rounded-full bg-[var(--bg-2)] animate-pulse" />
+        </div>
+      ))}
+    </div>
+  );
+}
+
+function CuratedSetRow({
+  set,
+  idPrefix = 'set-',
+  playing,
+  onPlay,
+}: {
+  set: CuratedSetSummary;
+  idPrefix?: string;
+  playing: boolean;
+  onPlay: () => void;
+}) {
+  const locale = useLocale();
+  const title = composerName(set.composer) + ' · ' + localizeSetText(set, 'title', locale);
+  const caption = localizeSetText(set, 'caption', locale);
+  return (
+    <div className="browse-row" data-curated-set={set.id}>
+      <a className="browse-title" href={setHref(set)} id={idPrefix + set.id}>
+        <SetCoverStack covers={set.covers} />
+        <span>
+          <strong>{title}</strong>
+          <small>{caption}</small>
+        </span>
+      </a>
+      <Button
+        variant="secondary"
+        size="icon"
+        disabled={playing}
+        onClick={onPlay}
+        aria-label={t('播放《{0}》', title)}
+      >
+        {playing ? (
+          <LoaderCircle className="spin" aria-hidden />
+        ) : (
+          <Play fill="currentColor" aria-hidden />
+        )}
+      </Button>
+    </div>
+  );
+}
+
+function CuratedGuideRow({
+  guide,
+  openScore,
+  preview,
+}: {
+  guide: CuratedGuideItem;
+  openScore: OpenScore;
+  preview?: boolean;
+}) {
+  const locale = useLocale();
+  const title = localizeGuideText(guide, 'title', locale);
+  const pieceName = localizeGuideText(guide, 'piece', locale);
+  const note = localizeGuideText(guide, 'note', locale);
+  return (
+    <div className="browse-row" data-curated-guide={guide.id}>
+      <a className="browse-title" href={guideHref(guide)} id={'theme-' + guide.scoreId}>
+        <Jacket
+          albumId={guide.cover.albumId}
+          art={guide.cover.art as EditionArt}
+          title={guide.cover.title}
+          subtitle={guide.cover.subtitle}
+        />
+        <span>
+          <strong>{title}</strong>
+          <small>
+            {composerName(guide.composer)} · {pieceName}
+          </small>
+          {!preview && <small>{note}</small>}
+        </span>
+      </a>
+      <Button
+        size="icon"
+        variant="secondary"
+        aria-label={t('跟谱听《{0}》', pieceName)}
+        onClick={() => openScore(guide.scoreId, true, { ids: [guide.scoreId], continuous: false })}
+      >
+        <Play fill="currentColor" aria-hidden />
+      </Button>
     </div>
   );
 }
@@ -247,44 +436,153 @@ const eraMeta = [
   { id: 'modern', years: '1900–', summary: '德彪西、萨蒂、拉赫玛尼诺夫的现代音色' as MessageKey },
 ] as const;
 
-function Themes({
-  data,
-  openScore,
-  preview,
-}: {
-  data: Catalogue;
-  openScore: OpenScore;
-  preview?: boolean;
-}) {
+function ThemesPage({ openScore }: { openScore: OpenScore }) {
+  const { items, loading, error, retry } = useCuratedGuides();
+  const displayItems = items.length > 0 ? items : error ? SHOWCASE_FEATURED_GUIDES : [];
+
   return (
-    <div className="browse-rows">
-      {themes.slice(0, preview ? 4 : undefined).map(([id, title, note]) => {
-        const piece = data.byScore.get(id);
-        if (!piece?.album) return null;
-        return (
-          <div className="browse-row" key={id}>
-            <a className="browse-title" href={pieceHref(piece)} id={'theme-' + id}>
-              <Jacket {...albumArt(piece.album, id)} />
-              <span>
-                <strong>{t(title)}</strong>
-                <small>
-                  {composerName(piece.composer)} · {piece.name}
-                </small>
-                {!preview && <small>{t(note)}</small>}
-              </span>
-            </a>
-            <Button
-              size="icon"
-              variant="secondary"
-              aria-label={t('跟谱听《{0}》', piece.name)}
-              onClick={() => openScore(id, true, { ids: [id], continuous: false })}
-            >
-              <Play fill="currentColor" aria-hidden />
+    <section aria-label={t('跟着谱听')}>
+      {error && (
+        <Alert variant="destructive" className="mb-4">
+          <AlertCircle aria-hidden />
+          <AlertDescription>
+            {t('作品目录加载失败。')} {t('请检查网络连接后重试。')}
+          </AlertDescription>
+          <AlertActions>
+            <Button variant="outline" size="sm" onClick={retry}>
+              {t('重试')}
+            </Button>
+          </AlertActions>
+        </Alert>
+      )}
+      {loading && items.length === 0 ? (
+        <>
+          <LoadingStatus className="mb-3">{t('正在加载…')}</LoadingStatus>
+          <EditorialRowsSkeleton count={6} />
+        </>
+      ) : displayItems.length > 0 ? (
+        <div className="browse-rows">
+          {displayItems.map((guide) => (
+            <CuratedGuideRow key={guide.id} guide={guide} openScore={openScore} />
+          ))}
+        </div>
+      ) : (
+        <Card className="grid items-center gap-3 p-6 text-center" role="status">
+          <p className="m-0 text-sm text-[var(--ink-2)]">{t('暂无匹配的可听曲目')}</p>
+          <div className="flex flex-wrap justify-center gap-2">
+            <Button variant="outline" size="sm" onClick={retry}>
+              {t('重试')}
+            </Button>
+            <Button asChild variant="ghost" size="sm">
+              <a href="/browse">{t('返回曲库')}</a>
             </Button>
           </div>
-        );
-      })}
-    </div>
+        </Card>
+      )}
+    </section>
+  );
+}
+
+function setMatchesPeriod(set: CuratedSetSummary, period: string, data: Catalogue): boolean {
+  if (!period) return true;
+  const album = data.index.byId.get(set.albumId) ?? data.index.cycles.get(set.id);
+  if (!album) return true;
+  return album.tracks.some((track) => {
+    const scoreId = track.scores[0]?.[0];
+    const piece = scoreId ? data.byScore.get(scoreId) : undefined;
+    return Boolean(piece && piece.periods.includes(period));
+  });
+}
+
+function CuratedSetsSection({
+  genre,
+  composer,
+  period,
+  data,
+  openScore,
+}: {
+  genre: string;
+  composer: string;
+  period: string;
+  data: Catalogue;
+  openScore: OpenScore;
+}) {
+  const locale = useLocale();
+  const { items, loading, error, retry } = useCuratedSets({
+    genre: genre || undefined,
+    composer: composer || undefined,
+  });
+  const { startingSet, startSet, retrySet, setError, clearSetError } =
+    useCuratedSetStarter(openScore);
+
+  const visibleSets = useMemo(() => {
+    const base =
+      items.length > 0
+        ? items
+        : error
+          ? SHOWCASE_FEATURED_SETS.filter(
+              (set) => (!genre || set.genre === genre) && (!composer || set.composer === composer),
+            )
+          : [];
+    return period ? base.filter((set) => setMatchesPeriod(set, period, data)) : base;
+  }, [items, error, genre, composer, period, data]);
+
+  return (
+    <section className="curated-sets-section" aria-labelledby="curated-sets-heading">
+      <div className="browse-heading">
+        <h2 id="curated-sets-heading">
+          {curatedSetsHeading(locale)}{' '}
+          <small role="status" aria-live="polite" aria-atomic="true">
+            {visibleSets.length}
+          </small>
+        </h2>
+      </div>
+      <SetStarterAlert
+        error={setError}
+        busy={Boolean(startingSet)}
+        onRetry={() => void retrySet()}
+        onDismiss={clearSetError}
+      />
+      {error && (
+        <Alert variant="destructive" className="mb-4">
+          <AlertCircle aria-hidden />
+          <AlertDescription>
+            {t('作品集加载失败。')} {t('请检查网络连接后重试。')}
+          </AlertDescription>
+          <AlertActions>
+            <Button variant="outline" size="sm" onClick={retry}>
+              {t('重试')}
+            </Button>
+          </AlertActions>
+        </Alert>
+      )}
+      {loading && items.length === 0 ? (
+        <>
+          <LoadingStatus className="mb-3">{t('正在加载…')}</LoadingStatus>
+          <EditorialRowsSkeleton count={6} grid />
+        </>
+      ) : visibleSets.length > 0 ? (
+        <div
+          className={
+            'browse-rows browse-grid' + (visibleSets.length === 1 ? ' browse-grid-single' : '')
+          }
+        >
+          {visibleSets.map((set) => (
+            <CuratedSetRow
+              key={set.id}
+              set={set}
+              idPrefix="curated-set-"
+              playing={startingSet === set.id}
+              onPlay={() => void startSet(set.id, set.albumId)}
+            />
+          ))}
+        </div>
+      ) : (
+        <Alert variant="info" role="status" className="mb-4">
+          <AlertDescription>{t('暂无匹配作品集')}</AlertDescription>
+        </Alert>
+      )}
+    </section>
   );
 }
 
@@ -387,6 +685,8 @@ function Tools() {
 function Home({ data, openScore }: { data: Catalogue; openScore: OpenScore }) {
   const locale = useLocale();
   const { playlists: featuredPlaylists, totalPlaylists } = useFeaturedPlaylists();
+  const { sets: featuredSets } = useFeaturedSets();
+  const { guides: featuredGuides } = useFeaturedGuides();
   const {
     startingPlaylist,
     startPlaylist: playPresetPlaylist,
@@ -394,6 +694,8 @@ function Home({ data, openScore }: { data: Catalogue; openScore: OpenScore }) {
     playlistError,
     clearPlaylistError,
   } = useCuratedPlaylistStarter(openScore);
+  const { startingSet, startSet, retrySet, setError, clearSetError } =
+    useCuratedSetStarter(openScore);
 
   const composerCount = useMemo(
     () =>
@@ -540,18 +842,32 @@ function Home({ data, openScore }: { data: Catalogue; openScore: OpenScore }) {
       <div className="browse-columns">
         <section>
           <Heading href="/browse/sets">{t('整套听')}</Heading>
+          <SetStarterAlert
+            error={setError}
+            busy={Boolean(startingSet)}
+            onRetry={() => void retrySet()}
+            onDismiss={clearSetError}
+          />
           <div className="browse-rows">
-            {cycles.slice(0, 4).map(([id]) => {
-              const album = data.index.cycles.get(id);
-              return album && <AlbumRow key={id} album={album} openScore={openScore} />;
-            })}
+            {featuredSets.map((set) => (
+              <CuratedSetRow
+                key={set.id}
+                set={set}
+                playing={startingSet === set.id}
+                onPlay={() => void startSet(set.id, set.albumId)}
+              />
+            ))}
           </div>
         </section>
         <section>
           <Heading href="/browse/themes" label={t('更多主题')}>
             {t('跟着谱听')}
           </Heading>
-          <Themes data={data} openScore={openScore} preview />
+          <div className="browse-rows">
+            {featuredGuides.map((guide) => (
+              <CuratedGuideRow key={guide.id} guide={guide} openScore={openScore} preview />
+            ))}
+          </div>
         </section>
       </div>
     </div>
@@ -967,17 +1283,23 @@ function Browser({
       ) : path === 'periods' ? (
         <Eras data={data} />
       ) : path === 'themes' ? (
-        <Themes data={data} openScore={openScore} />
+        <ThemesPage openScore={openScore} />
       ) : sets ? (
         <>
-          {series(cycles.flatMap(([key]) => index.cycles.get(key) ?? []))}
+          {filters}
+          <CuratedSetsSection
+            genre={view.genre}
+            composer={artist}
+            period={view.period}
+            data={data}
+            openScore={openScore}
+          />
           <Heading href="/albums" label={t('全部作品集')}>
             {t('完整收录')}{' '}
             <small role="status" aria-live="polite" aria-atomic="true">
               {complete.length}
             </small>
           </Heading>
-          {filters}
           {series(complete.slice(0, count))}
           {more}
           <LiveStatus
