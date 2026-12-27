@@ -311,4 +311,111 @@ describe('ScoreReaderShell', () => {
     fireEvent.click(screen.getByRole('button', { name: '钢琴' }));
     expect(screen.getByRole('status')).toHaveTextContent('正在准备 3D 施坦威钢琴…');
   });
+
+  it('renders Harmony toggle, conditional Degrees pill, and HarmonyReadout footer in score view', () => {
+    const onToggleHarmony = vi.fn();
+    const onToggleDegrees = vi.fn();
+    const harmonyData = {
+      midi: null,
+      events: [
+        {
+          tick: 0,
+          end: 960,
+          chord: { root: 0, kind: 'major', symbol: 'C' },
+          degree: 'I',
+          written: true,
+        },
+        {
+          tick: 960,
+          end: 1920,
+          chord: { root: 7, kind: 'major', symbol: 'G' },
+          degree: 'V',
+          written: false,
+        },
+      ],
+      times: [
+        { start: 0, end: 1 },
+        { start: 1, end: 2 },
+      ],
+      live: {
+        subscribe: () => () => {},
+        getSnapshot: () => 0,
+      },
+    };
+
+    const { container, rerender } = render(
+      <ScoreReaderShell
+        headerLeading={<h2>跟着谱子听</h2>}
+        bars={fakeBars}
+        getTime={() => 0}
+        onSeek={() => {}}
+        playing={false}
+        midi={fakeMidi}
+        notes={fakeNotes}
+        bookTitle="Nocturne"
+        harmony={{
+          enabled: false,
+          degrees: false,
+          onToggleHarmony,
+          onToggleDegrees,
+          data: harmonyData,
+        }}
+        scorePanel={<div data-testid="score-panel">Score</div>}
+      />,
+    );
+
+    const harmonyBtn = screen.getByRole('button', { name: '和声' });
+    expect(harmonyBtn).toHaveAttribute('aria-pressed', 'false');
+    expect(screen.queryByRole('button', { name: '级数' })).not.toBeInTheDocument();
+    expect(container.querySelector('.score-book-harmony-foot')).not.toBeInTheDocument();
+
+    fireEvent.click(harmonyBtn);
+    expect(onToggleHarmony).toHaveBeenCalledTimes(1);
+
+    rerender(
+      <ScoreReaderShell
+        headerLeading={<h2>跟着谱子听</h2>}
+        bars={fakeBars}
+        getTime={() => 0}
+        onSeek={() => {}}
+        playing={false}
+        midi={fakeMidi}
+        notes={fakeNotes}
+        bookTitle="Nocturne"
+        harmony={{
+          enabled: true,
+          degrees: true,
+          onToggleHarmony,
+          onToggleDegrees,
+          data: harmonyData,
+        }}
+        scorePanel={<div data-testid="score-panel">Score</div>}
+      />,
+    );
+
+    expect(screen.getByRole('button', { name: '和声' })).toHaveAttribute('aria-pressed', 'true');
+    const degreesBtn = screen.getByRole('button', { name: '级数' });
+    expect(degreesBtn).toHaveAttribute('aria-pressed', 'true');
+    fireEvent.click(degreesBtn);
+    expect(onToggleDegrees).toHaveBeenCalledTimes(1);
+
+    const footer = container.querySelector('.score-book-harmony-foot');
+    expect(footer).toBeInTheDocument();
+    expect(footer?.querySelector('[data-current-chord="C"]')).toBeInTheDocument();
+    expect(footer?.textContent).toContain('I');
+    expect(footer?.textContent).toContain('G · V');
+
+    // Fullscreen preserves harmony controls and footer
+    fireEvent.click(screen.getByRole('button', { name: '全屏看谱' }));
+    expect(container.querySelector('.desk-reader')).toHaveAttribute('data-expanded', 'true');
+    expect(screen.getByRole('button', { name: '和声' })).toHaveAttribute('aria-pressed', 'true');
+    expect(screen.getByRole('button', { name: '级数' })).toHaveAttribute('aria-pressed', 'true');
+    expect(container.querySelector('.score-book-harmony-foot')).toBeInTheDocument();
+
+    // Switching to waterfall hides harmony controls; returning to score restores them
+    fireEvent.click(screen.getByRole('button', { name: '瀑布' }));
+    expect(screen.queryByRole('button', { name: '和声' })).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: '曲谱' }));
+    expect(screen.getByRole('button', { name: '和声' })).toBeInTheDocument();
+  });
 });

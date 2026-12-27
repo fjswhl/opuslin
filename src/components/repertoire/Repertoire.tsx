@@ -262,7 +262,7 @@ export default function Repertoire({ search, preview, id, changeSearch, openScor
     {!id && !preview && !author && <BrowseBack/>}
     {id && history.state?.browseOrigin ? <BrowseBack/> : id ? <Button asChild variant="ghost" className="work-back"><a href="/works"><ArrowLeft/>{t('返回作品目录')}</a></Button>
       : <div className="repertoire-heading">
-        <div>{!preview && !author && <div className="kicker"><i className="press-dot"/>OPUSLIN<span/>REPERTOIRE</div>}
+        <div>{!preview && !author && <div className="kicker"><i className="press-dot"/>{t('谱林')}<span/>{t('作品目录')}</div>}
           <Heading>{t('作品目录')} <small aria-live="polite">{!result?.error && count}</small></Heading>
         </div>
         {preview ? <Button asChild variant="ghost"><a href="/works">{t('查看全部')}<ArrowRight/></a></Button> :

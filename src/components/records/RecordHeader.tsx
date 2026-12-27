@@ -56,7 +56,7 @@ export function RecordHeader({
   const [toolsOpen, setToolsOpen] = useState(false);
   const [toolsMounted, setToolsMounted] = useState(false);
   const searchRef = useRef<HTMLInputElement>(null);
-  const isToolPage = page === 'identify' || page === 'transcribe';
+  const isToolPage = page === 'identify' || page === 'transcribe' || page === 'studio';
 
   const goHome = (event: React.MouseEvent<HTMLAnchorElement>) => {
     resetSearch();
@@ -165,7 +165,6 @@ export function RecordHeader({
               hasAccount={hasAccount}
               pipelineBusy={pipelineBusy}
               importScore={importScore}
-              goHome={goHome}
               trigger={toolsTrigger}
             />
           </Suspense>
@@ -214,7 +213,6 @@ export function RecordHeader({
               hasAccount={hasAccount}
               pipelineBusy={pipelineBusy}
               importScore={importScore}
-              goHome={goHome}
               trigger={moreTrigger}
             />
           </Suspense>

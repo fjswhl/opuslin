@@ -235,7 +235,7 @@ function Home({data, openScore}: {data: Catalogue; openScore: OpenScore}) {
   return <div className="browse-home">
     <header className="browse-hero">
       <div>
-        <div className="kicker"><i className="press-dot"/>OPUSLIN<span/>LIBRARY</div>
+        <div className="kicker"><i className="press-dot"/>{t('谱林')}<span/>{t('曲库')}</div>
         <h1>{t('曲库')}</h1>
         <p>{t(
           '{0} 首可听 · {1} 个作品集 · {2} 位作曲家',
@@ -245,11 +245,13 @@ function Home({data, openScore}: {data: Catalogue; openScore: OpenScore}) {
         )}</p>
       </div>
       <div className="browse-hero-actions">
-        <Button onClick={shuffleAll} disabled={!data.pieces.length}>
+        <Button className="rounded-full" onClick={shuffleAll} disabled={!data.pieces.length}>
           <Shuffle aria-hidden/>
           {t('随心漫游')}
         </Button>
-        <Tools/>
+        <Button className="rounded-full" variant="outline" asChild>
+          <a href="/browse/scores">{t('筛选曲谱')}</a>
+        </Button>
       </div>
     </header>
     <section className="browse-playlists-section">
@@ -313,9 +315,9 @@ function Home({data, openScore}: {data: Catalogue; openScore: OpenScore}) {
       <Genres data={data} preview/>
       <Eras data={data} compact/>
       <div className="browse-ways">
-        <Button asChild variant="secondary"><a href="/playlists">{t('精选播放列表')}<ChevronRight aria-hidden/></a></Button>
         <Button asChild variant="secondary"><a href="/composers">{t('按作曲家')}<ChevronRight aria-hidden/></a></Button>
-        <Button asChild variant="secondary"><a href="/browse/periods">{t('按时期')}<ChevronRight aria-hidden/></a></Button>
+        <Button asChild variant="secondary"><a href="/works">{t('完整目录')}<ChevronRight aria-hidden/></a></Button>
+        <Button asChild variant="secondary"><a href="/albums">{t('全部作品集')}<ChevronRight aria-hidden/></a></Button>
       </div>
     </section>
     <div className="browse-columns">
@@ -354,7 +356,7 @@ function SearchResults({data, search, clearSearch, openScore}: {data: Catalogue;
   return <section onClickCapture={remember} className="browse-results" data-query={search} aria-busy={!result}>
     <header className="browse-hero">
       <div>
-        <div className="kicker"><i className="press-dot"/>OPUSLIN<span/>SEARCH</div>
+        <div className="kicker"><i className="press-dot"/>{t('谱林')}<span/>{t('搜索')}</div>
         <h1>{t('“{0}”的搜索结果', search)}</h1>
         {result && !result.error && (
           <p>{t(
