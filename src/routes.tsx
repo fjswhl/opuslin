@@ -95,6 +95,8 @@ export function lazyWithRecovery<T extends ComponentType<any>>(
 }
 
 export const Stand = routePage(() => import('./components/music/Stand'));
+export const SiteFooter = routePage(async () => ({ default: (await import('./components/SiteFooter')).SiteFooter }));
+export const HeaderMenu = routePage(async () => ({ default: (await import('./components/records/HeaderMenu')).HeaderMenu }));
 export const StudioBar = routePage(async () => ({ default: (await import('./components/TransportBar')).StudioBar }));
 export const MyPerformances = routePage(() => import('./components/records/MyPerformances'));
 export const About = routePage(() => import('./components/About'));

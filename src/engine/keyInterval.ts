@@ -1,5 +1,5 @@
 import type { Midi } from '@tonejs/midi';
-import { keyNames } from './harmony';
+import { keyNames } from './keyNames';
 
 const minorNames = ['Ab', 'Eb', 'Bb', 'F', 'C', 'G', 'D', 'A', 'E', 'B', 'F#', 'C#', 'G#', 'D#', 'A#'];
 

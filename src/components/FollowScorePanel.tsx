@@ -1,4 +1,7 @@
+import { AlertCircle } from 'lucide-react';
+import { Alert, AlertActions, AlertDescription } from './ui/alert';
 import { Button } from './ui/button';
+import { LoadingStatus } from './ui/loading-status';
 import { useScoreTimeline, ScoreNoteTargets, type Recording } from './ScoreNoteSeek';
 import { HarmonyLabels, useHarmonyLayout, type Harmony } from './HarmonyAnalysis';
 import { t } from '../i18n';
@@ -554,7 +557,15 @@ export function FollowScorePanel(props: HarmonyProps) {
   if (!load) return null;
   return <div className="follow-score" role="group" data-compact={loaded?.compact} aria-label={t("随奏谱")}>
     {loaded?.load === load ? <ScoreWindow key={`${takeId}/${track}`} fail={fail} {...loaded} {...props} /> : failed
-      ? <p role="alert">{t("随奏谱加载失败。")} <Button variant="outline" size="sm" onClick={() => retry(n => n + 1)}>{t("重试")}</Button></p>
-      : <p role="status">{t("正在准备随奏谱…")}</p>}
+      ? (
+        <Alert variant="destructive">
+          <AlertCircle aria-hidden />
+          <AlertDescription>{t("随奏谱加载失败。")}</AlertDescription>
+          <AlertActions>
+            <Button variant="outline" size="sm" onClick={() => retry(n => n + 1)}>{t("重试")}</Button>
+          </AlertActions>
+        </Alert>
+      )
+      : <LoadingStatus>{t("正在准备随奏谱…")}</LoadingStatus>}
   </div>;
 }
