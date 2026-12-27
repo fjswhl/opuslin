@@ -38,13 +38,14 @@ import { Jacket } from './records/Artwork';
 const SaveRecord = lazy(() =>
   import('./records/SaveRecord').then((m) => ({ default: m.SaveRecord })),
 );
-import { useScoreArtwork } from './repertoire/albumIndex';
+import { useScoreArtwork } from './repertoire/scoreArtwork';
 import { Alert, AlertDescription } from './ui/alert';
 import { Button } from './ui/button';
 import { Card } from './ui/card';
 import { Checkbox } from './ui/checkbox';
 import { Input } from './ui/input';
 import { Label } from './ui/label';
+import { LoadingStatus } from './ui/loading-status';
 import { Progress } from './ui/progress';
 import { Select, SelectOption } from './ui/select';
 import { Slider } from './ui/slider';
@@ -80,6 +81,7 @@ export function StudioPanel({ publishableKey }: { publishableKey: string | null 
   }, []);
 
   const pieceId = useStudioStore((s) => s.pieceId);
+  const returnOrigin = useStudioStore((s) => s.returnOrigin);
   const artwork = useScoreArtwork(pieceId);
   const cover = albums.findIndex((a) => a.score === pieceId);
   const takes = useStudioStore((s) => s.takes);
@@ -175,8 +177,20 @@ export function StudioPanel({ publishableKey }: { publishableKey: string | null 
     setStageView(next);
   };
 
-  const backHref = isPublicScoreId(pieceId) ? editorHref(pieceId) : hasSource ? '/editor' : '/browse';
-  const backLabel = hasSource || isPublicScoreId(pieceId) ? t('返回播放页') : t('浏览曲库');
+  const backHref =
+    returnOrigin === 'transcribe'
+      ? '/transcribe'
+      : isPublicScoreId(pieceId)
+        ? editorHref(pieceId)
+        : hasSource
+          ? '/editor'
+          : '/browse';
+  const backLabel =
+    returnOrigin === 'transcribe'
+      ? t('返回听音扒谱')
+      : hasSource || isPublicScoreId(pieceId)
+        ? t('返回播放页')
+        : t('浏览曲库');
   const displayBars = writtenBars ?? performanceBars;
   const showFollowBook = stageView === 'follow' && Boolean(score);
   const canSaveLocal = !busy;
@@ -187,7 +201,7 @@ export function StudioPanel({ publishableKey }: { publishableKey: string | null 
         <header className="studio-topbar">
           <div className="studio-topbar-id">
             <Button asChild variant="outline" size="sm" className="studio-back">
-              <a href={backHref}>
+              <a href={backHref} aria-label={backLabel}>
                 <ArrowLeft aria-hidden />
                 <span>{backLabel}</span>
               </a>
@@ -330,9 +344,11 @@ export function StudioPanel({ publishableKey }: { publishableKey: string | null 
         {takeCount > 1 && <TakeRail compact onMore={openLab} />}
 
         {missingOriginal && (
-          <p role="status" className="muted studio-notice">
-            {t('这份旧演奏没有保存原谱。显示的谱面由演奏 MIDI 估算。')}
-          </p>
+          <Alert variant="info" role="status" className="studio-notice">
+            <AlertDescription>
+              {t('这份旧演奏没有保存原谱。显示的谱面由演奏 MIDI 估算。')}
+            </AlertDescription>
+          </Alert>
         )}
         {busy && (
           <div role="status" className="studio-busy-banner">
@@ -513,7 +529,7 @@ export function StudioPanel({ publishableKey }: { publishableKey: string | null 
                 </div>
               </div>
             ) : stageView === 'sheet' ? (
-              <Suspense fallback={<p role="status" className="muted">{t('正在准备五线谱…')}</p>}>
+              <Suspense fallback={<LoadingStatus className="muted">{t('正在准备五线谱…')}</LoadingStatus>}>
                 <SheetMusicPanel
                   harmony={harmony}
                   degrees={degrees}
@@ -532,7 +548,7 @@ export function StudioPanel({ publishableKey }: { publishableKey: string | null 
             ) : (
               <Card asChild className="roll-card">
                 <section>
-                  <Suspense fallback={<p role="status" className="muted">{t('正在加载…')}</p>}>
+                  <Suspense fallback={<LoadingStatus className="muted">{t('正在加载…')}</LoadingStatus>}>
                     <PianoRoll />
                   </Suspense>
                   <GenerationRecord />

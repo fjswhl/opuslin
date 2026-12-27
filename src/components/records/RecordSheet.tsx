@@ -6,8 +6,11 @@ import { performanceToScoreTime } from '../../engine/performanceClock';
 import { measureGrid } from '../../engine/scoreStructure';
 import { compactScore } from '../../engine/sheetLayout';
 import { albums, currentTime, recordAudio, seconds, useRecords } from '../../store/recordPlayer';
+import { AlertCircle } from 'lucide-react';
 import { t } from '../../i18n';
+import { Alert, AlertActions, AlertDescription } from '../ui/alert';
 import { Button } from '../ui/button';
+import { LoadingStatus } from '../ui/loading-status';
 import { FollowScorePanel } from '../FollowScorePanel';
 import type { Recording } from '../ScoreNoteSeek';
 import { ScoreReaderShell } from '../music/ScoreReaderShell';
@@ -231,9 +234,15 @@ export default function RecordSheet({
       }
       scoreFallback={
         failed ? (
-          <p role="alert">{t('随奏谱加载失败。')} <Button variant="outline" size="sm" onClick={() => retry((n) => n + 1)}>{t('重试')}</Button></p>
+          <Alert variant="destructive">
+            <AlertCircle aria-hidden />
+            <AlertDescription>{t('随奏谱加载失败。')}</AlertDescription>
+            <AlertActions>
+              <Button variant="outline" size="sm" onClick={() => retry((n) => n + 1)}>{t('重试')}</Button>
+            </AlertActions>
+          </Alert>
         ) : (
-          <p role="status">{t('正在准备随奏谱…')}</p>
+          <LoadingStatus>{t('正在准备随奏谱…')}</LoadingStatus>
         )
       }
       waterfallFallback={stageError}

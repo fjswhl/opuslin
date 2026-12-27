@@ -3,7 +3,7 @@ import { create } from 'zustand';
 import { getPreset, label, composerName, type ScorePreset } from '../engine/presets';
 import { isDirectScoreFile, parseDirectScoreFile } from '../engine/scoreFormat';
 import type { ImportedScoreData } from '../engine/scoreImport';
-import { nextPlaybackMode, readPlaybackMode, savePlaybackMode } from '../engine/playlist';
+import { nextPlaybackMode, readPlaybackMode, savePlaybackMode } from '../engine/playbackMode';
 import { currentPage, editorHref, editorPageId, editorStartTime, replaceUrl } from '../navigation';
 import { trackLocalFileImported, trackPieceOpened } from '../lib/analytics';
 

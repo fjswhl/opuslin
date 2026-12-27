@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { ArrowRight, Check, ChevronDown, Info, Minus, Play, Plus, Square } from 'lucide-react';
+import { AlertCircle, ArrowRight, Check, ChevronDown, Info, Minus, Play, Plus, Square } from 'lucide-react';
 import { pianoPlayer } from '../../engine/instances';
 import { performanceToScoreTime } from '../../engine/performanceClock';
 import { modes, targetInterval, type Arrangement, type Mode } from '../../engine/modes';
@@ -7,6 +7,7 @@ import type { Edition, Interval } from '../../engine/transpose';
 import { previewMode } from '../../engine/modePreview';
 import { useStudioStore } from '../../store/useStudioStore';
 import { t } from '../../i18n';
+import { Alert, AlertDescription } from '../ui/alert';
 import { Button } from '../ui/button';
 import { Select, SelectOption } from '../ui/select';
 import { describeKey, methodName, modeCharacter, modeNames, modeOrder, modeScaleTag, modeSummary, offset, tonicName } from './keyLabels';
@@ -204,9 +205,10 @@ export function ModeControls({
         {renderPlate('arranged')}
       </div>
       {error && (
-        <p role="alert" className="stage-error">
-          {t('无法试听，请检查音域或重试。')}
-        </p>
+        <Alert variant="destructive" className="stage-error">
+          <AlertCircle aria-hidden />
+          <AlertDescription>{t('无法试听，请检查音域或重试。')}</AlertDescription>
+        </Alert>
       )}
 
       <div className="key-fields">
@@ -265,10 +267,12 @@ export function ModeControls({
             </Button>
           </div>
           {atLimit && (
-            <p role="status" className="key-note compact">
-              <Info />
-              {to.semitones === low ? t('再降将低于钢琴最低音 A0。') : t('再升将超出钢琴最高音 C8。')}
-            </p>
+            <Alert variant="info" role="status" className="key-note compact">
+              <Info aria-hidden />
+              <AlertDescription>
+                {to.semitones === low ? t('再降将低于钢琴最低音 A0。') : t('再升将超出钢琴最高音 C8。')}
+              </AlertDescription>
+            </Alert>
           )}
         </div>
 
