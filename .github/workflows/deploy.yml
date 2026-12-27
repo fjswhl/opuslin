@@ -182,3 +182,20 @@ jobs:
           PIANORA_D1_ID: ${{ vars.PIANORA_D1_ID }}
           PIANORA_APPLIED_SCHEMA: ${{ vars.PIANORA_APPLIED_SCHEMA }}
           CLERK_PUBLISHABLE_KEY: ${{ vars.CLERK_PUBLISHABLE_KEY }}
+
+      - name: Verify live site and www redirect
+        run: |
+          max_attempts=5
+          delay=15
+          for attempt in $(seq 1 "$max_attempts"); do
+            echo "Post-deploy smoke check attempt ${attempt}/${max_attempts}..."
+            if node scripts/production-check.mjs --site-only; then
+              exit 0
+            fi
+            if [ "$attempt" -lt "$max_attempts" ]; then
+              echo "Attempt ${attempt} failed; retrying in ${delay}s..."
+              sleep "$delay"
+            fi
+          done
+          echo "Post-deploy smoke check failed after ${max_attempts} attempts."
+          exit 1
