@@ -38,4 +38,4 @@ Extracted from the complete 3-movement PDMX source `5310389` (`mxl/7/2/QmP3dmeeq
 
 ## Verification
 
-- **Strict check report:** `artifacts/repertoire/pdmx-repairs-open/checks-strict.jsonl` (`8/8` exit 0, `0` errors, `0` ornament issues, `8/8` unique `pitchHash`/`eventHash`, `0` collisions against existing catalog hashes).
+- **Strict check report:** `catalog/audit/pdmx-repairs-open/checks-strict.jsonl` (`8/8` exit 0, `0` errors, `0` ornament issues, `8/8` unique `pitchHash`/`eventHash`, `0` collisions against existing catalog hashes).

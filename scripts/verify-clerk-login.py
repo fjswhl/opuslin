@@ -30,7 +30,7 @@ user = clerk("users", body={"email_address":[email], "first_name":"Aria", "last_
 music = '\\header {\n title = "晨光练习曲"\n}\n\\score { { c4 d e f } \\layout {} \\midi {} }'
 def verify_performance(page, browser):
     import hashlib
-    page.locator("#fileInput").set_input_files({"name":"夜曲片段.mid", "mimeType":"audio/midi", "buffer":Path("artifacts/browser-models/inputs/classical.mid").read_bytes()})
+    page.locator("#fileInput").set_input_files({"name":"夜曲片段.mid", "mimeType":"audio/midi", "buffer":Path("tests/fixtures/classical.mid").read_bytes()})
     page.locator(".piece-name").wait_for()
     page.locator("#renderBtn").click()
     page.wait_for_url("**/studio", timeout=300000)

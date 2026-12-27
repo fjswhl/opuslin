@@ -17,7 +17,7 @@
       "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
       "sourceSha256": "714af26b9a646f544aff4ec38a3959d67cd549724a2479734d27e1347f264b15",
       "changes": "Extracted standalone movement, inlined two-line global.ly bar-number box override, removed PDF book label markers, and added standalone LilyPond 2.26.0 header metadata.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "Open Scores",
       "sourceUrls": [
         "https://github.com/madrisan/open-scores/blob/ae12fa76bb26014b91df036662feea458eb4e6b7/src/johann-sebastian-bach/partitas/BWV826/parts/bach-partita-2-3-courante.ly",
@@ -43,7 +43,7 @@
       "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
       "sourceSha256": "d6371b691c5d08e8f2a4d399c5c61df71b72349ce77c34450251c2188b763eab",
       "changes": "Extracted standalone movement, inlined two-line global.ly bar-number box override, removed PDF book label markers, and added standalone LilyPond 2.26.0 header metadata.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "Open Scores",
       "sourceUrls": [
         "https://github.com/madrisan/open-scores/blob/ae12fa76bb26014b91df036662feea458eb4e6b7/src/johann-sebastian-bach/partitas/BWV826/parts/bach-partita-2-4-sarabande.ly",
@@ -69,7 +69,7 @@
       "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
       "sourceSha256": "5f22652fbe4500b17e21c2603a2ad84e8a9403599896e02e53df47c9cde428f6",
       "changes": "Extracted standalone movement, inlined two-line global.ly bar-number box override, removed PDF book label markers, and added standalone LilyPond 2.26.0 header metadata.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "Open Scores",
       "sourceUrls": [
         "https://github.com/madrisan/open-scores/blob/ae12fa76bb26014b91df036662feea458eb4e6b7/src/johann-sebastian-bach/partitas/BWV826/parts/bach-partita-2-5-rondeau.ly",
@@ -95,7 +95,7 @@
       "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
       "sourceSha256": "c6d6f4da2518745a756d19c5cf145ddf827d44dd19ff8788b52625a5d876c84a",
       "changes": "Extracted standalone movement, inlined two-line global.ly bar-number box override, removed PDF book label markers, and added standalone LilyPond 2.26.0 header metadata.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "Open Scores",
       "sourceUrls": [
         "https://github.com/madrisan/open-scores/blob/ae12fa76bb26014b91df036662feea458eb4e6b7/src/johann-sebastian-bach/partitas/BWV826/parts/bach-partita-2-6-capriccio.ly",
@@ -121,7 +121,7 @@
       "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
       "sourceSha256": "2ee35a6ad337f21a7b6a3d3b9b174782bee0e144aeb01f2b5934b9c549b14928",
       "changes": "Extracted standalone movement, inlined two-line global.ly bar-number box override, removed PDF book label markers, and added standalone LilyPond 2.26.0 header metadata.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "Open Scores",
       "sourceUrls": [
         "https://github.com/madrisan/open-scores/blob/ae12fa76bb26014b91df036662feea458eb4e6b7/src/johann-sebastian-bach/ouverture-nach-franzosischer-art-BWV831/parts/bach-ouverture-nach-franzosischer-art-1-ouverture.ly",
@@ -147,7 +147,7 @@
       "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
       "sourceSha256": "90d7142f8f3e3a5dc8953ac53006775c09190fd8d9fd0172493e02dee52d8ca0",
       "changes": "Extracted standalone movement, inlined two-line global.ly bar-number box override, removed PDF book label markers, and added standalone LilyPond 2.26.0 header metadata.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "Open Scores",
       "sourceUrls": [
         "https://github.com/madrisan/open-scores/blob/ae12fa76bb26014b91df036662feea458eb4e6b7/src/johann-sebastian-bach/ouverture-nach-franzosischer-art-BWV831/parts/bach-ouverture-nach-franzosischer-art-2-courante.ly",
@@ -173,7 +173,7 @@
       "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
       "sourceSha256": "0c9145cd137b73b703b1d4d9c5655b9de8fb779f23b217d2abb8c673f2cf0990",
       "changes": "Extracted standalone movement, inlined two-line global.ly bar-number box override, removed PDF book label markers, and added standalone LilyPond 2.26.0 header metadata.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "Open Scores",
       "sourceUrls": [
         "https://github.com/madrisan/open-scores/blob/ae12fa76bb26014b91df036662feea458eb4e6b7/src/johann-sebastian-bach/ouverture-nach-franzosischer-art-BWV831/parts/bach-ouverture-nach-franzosischer-art-3-gavotte-1.ly",
@@ -199,7 +199,7 @@
       "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
       "sourceSha256": "ccb75475bc37f01c627b608860b339c0bcf5cc0e9ea75b34336f5df1d22be5b5",
       "changes": "Extracted standalone movement, inlined two-line global.ly bar-number box override, removed PDF book label markers, and added standalone LilyPond 2.26.0 header metadata.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "Open Scores",
       "sourceUrls": [
         "https://github.com/madrisan/open-scores/blob/ae12fa76bb26014b91df036662feea458eb4e6b7/src/johann-sebastian-bach/ouverture-nach-franzosischer-art-BWV831/parts/bach-ouverture-nach-franzosischer-art-3-gavotte-2.ly",
@@ -225,7 +225,7 @@
       "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
       "sourceSha256": "1787bd3cc441424d2bb5291a7e44af39624185f08aba5334acb90f856cd735c6",
       "changes": "Extracted standalone movement, inlined two-line global.ly bar-number box override, removed PDF book label markers, and added standalone LilyPond 2.26.0 header metadata.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "Open Scores",
       "sourceUrls": [
         "https://github.com/madrisan/open-scores/blob/ae12fa76bb26014b91df036662feea458eb4e6b7/src/johann-sebastian-bach/ouverture-nach-franzosischer-art-BWV831/parts/bach-ouverture-nach-franzosischer-art-4-passepied-1.ly",
@@ -251,7 +251,7 @@
       "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
       "sourceSha256": "fe39e9e42b22211ea66a7e6316a864d329e3558383adbc5611776b0f3fae4272",
       "changes": "Extracted standalone movement, inlined two-line global.ly bar-number box override, removed PDF book label markers, and added standalone LilyPond 2.26.0 header metadata.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "Open Scores",
       "sourceUrls": [
         "https://github.com/madrisan/open-scores/blob/ae12fa76bb26014b91df036662feea458eb4e6b7/src/johann-sebastian-bach/ouverture-nach-franzosischer-art-BWV831/parts/bach-ouverture-nach-franzosischer-art-4-passepied-2.ly",
@@ -277,7 +277,7 @@
       "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
       "sourceSha256": "b2c11d19648a809a9c65d8ef915cd1211b24930b434ca25fdeb98bda75756cf4",
       "changes": "Extracted standalone movement, inlined two-line global.ly bar-number box override, removed PDF book label markers, and added standalone LilyPond 2.26.0 header metadata.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "Open Scores",
       "sourceUrls": [
         "https://github.com/madrisan/open-scores/blob/ae12fa76bb26014b91df036662feea458eb4e6b7/src/johann-sebastian-bach/ouverture-nach-franzosischer-art-BWV831/parts/bach-ouverture-nach-franzosischer-art-5-sarabande.ly",
@@ -303,7 +303,7 @@
       "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
       "sourceSha256": "f45de8dd44f1baf9b2b74f5ad8897ec088b6c3974e81532cc9c96bb5128af75b",
       "changes": "Extracted standalone movement, inlined two-line global.ly bar-number box override, removed PDF book label markers, and added standalone LilyPond 2.26.0 header metadata.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "Open Scores",
       "sourceUrls": [
         "https://github.com/madrisan/open-scores/blob/ae12fa76bb26014b91df036662feea458eb4e6b7/src/johann-sebastian-bach/ouverture-nach-franzosischer-art-BWV831/parts/bach-ouverture-nach-franzosischer-art-6-bourree-1.ly",
@@ -329,7 +329,7 @@
       "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
       "sourceSha256": "437d0e96bb5afb82a0453fbf24acb9a318440305a6fea961e9a17371571e942a",
       "changes": "Extracted standalone movement, inlined two-line global.ly bar-number box override, removed PDF book label markers, and added standalone LilyPond 2.26.0 header metadata.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "Open Scores",
       "sourceUrls": [
         "https://github.com/madrisan/open-scores/blob/ae12fa76bb26014b91df036662feea458eb4e6b7/src/johann-sebastian-bach/ouverture-nach-franzosischer-art-BWV831/parts/bach-ouverture-nach-franzosischer-art-6-bourree-2.ly",
@@ -355,7 +355,7 @@
       "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
       "sourceSha256": "f88978eafa325851ee46915c72bbc032c3695c94ac59a8372d0eadfebaae5c4d",
       "changes": "Extracted standalone movement, inlined two-line global.ly bar-number box override, removed PDF book label markers, and added standalone LilyPond 2.26.0 header metadata.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "Open Scores",
       "sourceUrls": [
         "https://github.com/madrisan/open-scores/blob/ae12fa76bb26014b91df036662feea458eb4e6b7/src/johann-sebastian-bach/ouverture-nach-franzosischer-art-BWV831/parts/bach-ouverture-nach-franzosischer-art-7-gigue.ly",
@@ -381,7 +381,7 @@
       "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
       "sourceSha256": "cda08dcb9a3a347bdee9d6a8372fb13118d3307e009f003b2389e6a69bb280b2",
       "changes": "Extracted standalone movement, inlined two-line global.ly bar-number box override, removed PDF book label markers, and added standalone LilyPond 2.26.0 header metadata.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "Open Scores",
       "sourceUrls": [
         "https://github.com/madrisan/open-scores/blob/ae12fa76bb26014b91df036662feea458eb4e6b7/src/johann-sebastian-bach/ouverture-nach-franzosischer-art-BWV831/parts/bach-ouverture-nach-franzosischer-art-8-echo.ly",

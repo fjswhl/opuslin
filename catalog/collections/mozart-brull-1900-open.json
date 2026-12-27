@@ -25,7 +25,7 @@
       ],
       "sourceSha256": "bd4c37dec8304ffaf99bee77a98f41aab35934bbafc7a051b55dfd3b3f3dc459",
       "changes": "Visually transcribed strictly from the Universal Edition U.E. 238 (1900, ed. Ignaz Brüll) PD scan (PDF pp. 6–15, printed pp. 2–11; 179 bars + 1 cadenza = 180 entries; zero ASAP XML consulted) into self-contained absolute-pitch LilyPond 2.26.0 with tagline = ##f and editorial fingerings omitted. Preserves Mozart's printed dynamics, hairpins, slurs, ties, articulations, pedal markings, grace notes, ornaments, key/time/tempo changes, and clef transitions. p14 m. 167 LH beat 2.5 preserves U.E. 238's literal fes'16 print quirk (flat belly in F4 space); p07 m. 20 RH run 1 matches tight ledger engraving.",
-      "packaged": true,
+      "storage": "r2",
       "bars": 180,
       "sha256": "b1bd22e66b6dd1c4cf37a9b0bb1fc4f0705f1e1e055a3e47ec8abe2bed3070e1"
     },
@@ -54,7 +54,7 @@
       ],
       "sourceSha256": "bd4c37dec8304ffaf99bee77a98f41aab35934bbafc7a051b55dfd3b3f3dc459",
       "changes": "Visually transcribed all 53 systems (182 bars + pickups, including \\repeat volta 2 around mm. 89–97 in the A major episode; :|| dots verified at 4x on page-50.png) from Universal Edition U.E. 238 (1900, ed. Ignaz Brüll) into self-contained LilyPond 2.26.0 with absolute pitches, tagline = ##f, and editorial fingerings omitted. Preserves Mozart's printed dynamics, hairpins, slurs, ties, articulations, pedal markings, grace notes, trills, turns (with sharp below where printed), and key/clef transitions (F major episode written with 0 sharps/flats and explicit accidentals per Brüll 1900).",
-      "packaged": true,
+      "storage": "r2",
       "bars": 182,
       "sha256": "c61c2beaa380933e8c0006912ba53fb90603764dad186e322b395de3dfabd2ae"
     },
@@ -83,7 +83,7 @@
       ],
       "sourceSha256": "bd4c37dec8304ffaf99bee77a98f41aab35934bbafc7a051b55dfd3b3f3dc459",
       "changes": "Visually transcribed all 42 systems (73 complete 4/4 bars) from Universal Edition U.E. 238 (1900, ed. Ignaz Brüll, PDF pp. 20–25) into self-contained absolute-pitch LilyPond 2.26.0 with tagline = ##f and editorial fingerings omitted. Preserves Mozart's printed dynamics, hairpins, slurs, ties, articulations, pedal markings, grace notes, 22 ornaments, and clef transitions. v3 independent sign-off verifies all 8 final patches (mm. 24, 31, 39, 42, 47, 49, 59, 71) with 0 warnings, 0 errors, and 0 issues.",
-      "packaged": true,
+      "storage": "r2",
       "bars": 73,
       "sha256": "ed1e1e0245378bd6d40e2b01c05f147a5c8b5a9b9bccda0f650a00b9f674bb57"
     },
@@ -112,7 +112,7 @@
       ],
       "sourceSha256": "bd4c37dec8304ffaf99bee77a98f41aab35934bbafc7a051b55dfd3b3f3dc459",
       "changes": "Visually transcribed all 54 systems (132 bar entries; Fantasia and Fugue, K. 394/383a) from Universal Edition U.E. 238 (1900, ed. Ignaz Brüll, PDF pp. 26–33 / printed pp. 22–29) into self-contained absolute-pitch LilyPond 2.26.0 with tagline = ##f and editorial fingerings omitted. Preserves printed dynamics, hairpins, slurs, ties, articulations, pedal markings, grace notes, 3 ornaments, attacca transition, Fuge heading, and clef/meter changes. v3 independent sign-off verifies all 17 final patches with 0 warnings, 0 errors, and 0 issues.",
-      "packaged": true,
+      "storage": "r2",
       "bars": 132,
       "sha256": "6a7265f7bf4ae5eb0ec2e10766b849e5225de1dce070d36f0cfdabf45401d984"
     }

@@ -20,7 +20,7 @@
       "sourceSha256": "aca2b90ebd0179334f417e21461ca323544909965d44da4c4d8a57f64bd6f121",
       "firstPublished": "1869 (posth. 1870/1874, comp. 1869)",
       "changes": "Removed ossia staff 1 (88 notes in mm. 15, 17, 23, 25 and its octave-shift markings); renumbered staves 2–3 to 1–2 and <clef>/<staff-layout>; preserved 9 global tempo/dynamic/expression directions from old staff 1 (mm. 1, 5, 15, 43, 57, 65, 123, 180, 203) on staff 1.",
-      "packaged": true,
+      "storage": "r2",
       "bars": 244,
       "sha256": "8877f3814646b8a793096d0e43b1517ba1bfb3c01bdef612edcd92697f2ef897"
     },
@@ -44,7 +44,7 @@
       "sourceSha256": "7407e070de458c51808b7033e5011982ca5ffd59026a113bc5d1d4e8eadf1bfa",
       "firstPublished": "1851",
       "changes": "Removed 4 ossia/facilité staves 1, 2, 5, 6 (321 notes across mm. 37–41, 174–178, 180–181, plus ossia/facilité labels, duplicate cresc./f markings, and ossia octave-shifts); renumbered staves 3–4 to 1–2 and <clef>/<staff-layout>; rescued all 267 tempo/metronome directions from old staff 1 onto staff 1 at their exact beat offsets; removed the 5-tick tuplet overflow caused by dropped staff 2 in mm. 174–178 so staves 1–2 now align cleanly at beat 0; corrected <work-title> template typo 'Consolations' to 'Hungarian Rhapsody No. 15'.",
-      "packaged": true,
+      "storage": "r2",
       "bars": 227,
       "sha256": "e173c19c417576c9c2fcd69fd10fb5f4af7bf88e3135a15780aeddaa8cdc4ec4"
     },
@@ -68,7 +68,7 @@
       "sourceSha256": "5f6178f5cf16e427df96f8acda276f3d7cedc3a42f5fb9a9f5505863d677de1c",
       "firstPublished": "1838",
       "changes": "Removed ossia LH staff 3 (58 alternate wide-span 10th notes in Var. VI mm. 1–4 / physical mm. 102–105); updated <staves> from 3 to 2 and removed <clef number='3'>/<staff-layout number='3'>; moved the crescendo wedge (mm. 102–103) from old staff 3 to staff 2.",
-      "packaged": true,
+      "storage": "r2",
       "bars": 200,
       "sha256": "cb6c905d605cddb59d22d3a6afdd79d81fc03b8fd5157d652a277938c3e38d1f"
     },
@@ -92,7 +92,7 @@
       "sourceSha256": "7df62fa80deb2c6adf9c8e833075fff1d0eb959254e9112e865b408a2561fc56",
       "firstPublished": "1930",
       "changes": "Removed ossia part P1 (24 notes in physical mm. 176–177, 180–181 / written mm. 175–176, 179–180 and 'ossia' labels); renamed main piano part P2 to P1 and dropped redundant <part-group>; copied m. 1 'Vivace' (tempo 112.5 BPM) from old P1 into P1; populated missing <work-title> and <creator type='composer'>.",
-      "packaged": true,
+      "storage": "r2",
       "bars": 231,
       "sha256": "2c6fc866e4fa37e94272533adf9a5ad0795364f43869d49e51e410d0ec1f9ec5"
     },
@@ -116,7 +116,7 @@
       "sourceSha256": "f6f506841406d0fb2bcbe9bde5e27fe0f85c5a3b425cd7a6ed5a0e9b3468a042",
       "firstPublished": "1930",
       "changes": "Removed ossia staff 1 (72 simplified-octave notes in mm. 108–111 and 'ossia' label); renumbered staves 2–3 to 1–2 and <clef>/<staff-layout>; rescued m. 1 '[Mosso]' (tempo 140 BPM) from old staff 1 onto staff 1.",
-      "packaged": true,
+      "storage": "r2",
       "bars": 115,
       "sha256": "f68d969380728850b501ee12b18f90dcd197609d7d4e254a8fcaa462f9c072a5"
     },
@@ -140,7 +140,7 @@
       "sourceSha256": "de00357ce6a6b24d96b0f2e0a002a7b7f50a32e32709bb15119a1a5d386cb995",
       "firstPublished": "1897",
       "changes": "Removed ossia part P1 (21 notes in mm. 97–98 and 'Ossia' label); renamed main piano part P2 to P1 and dropped redundant <part-group>; copied global tempo/expression directions from old P1 mm. 1 ('Allegretto giocoso.' 116 BPM), 43 (100 BPM), 44 (90/80/70/60 BPM), and 45 ('a tempo, ma più tranquillo / non legato' 116 BPM) onto P1 at their exact beat offsets.",
-      "packaged": true,
+      "storage": "r2",
       "bars": 98,
       "sha256": "47ea28a392d5d83ca4c782118467fdcae58176314f2455c29cee839a42139d64"
     },
@@ -164,7 +164,7 @@
       "sourceSha256": "76ae05fd44aae01f99428041b1e33b3e6769d99c659b96d68c9160a55b4d67b2",
       "firstPublished": "1784",
       "changes": "Split Movement II (Adagio, original measure indices 126..174, written mm. 1-49) from complete 3-movement Hob. XVI:34 source 5310389 to pair with existing Mvt I (pdmx_6112463) without duplication. Injected inherited <key><fifths>1</fifths></key>, <clef number=\"1\">G2</clef>, and <clef number=\"2\">F4</clef> into m. 1 <attributes>. Removed inherited new-page break on m. 1; updated <work-title>, added <movement-number>2</movement-number>, <movement-title>Adagio</movement-title>, <credit> subtitle, and <source> URL.",
-      "packaged": true,
+      "storage": "r2",
       "bars": 49,
       "sha256": "eaf7e4951586cbf6698a054054c263eea00a0c374025eba4bd7fb2eb8500cc24"
     },
@@ -188,7 +188,7 @@
       "sourceSha256": "76ae05fd44aae01f99428041b1e33b3e6769d99c659b96d68c9160a55b4d67b2",
       "firstPublished": "1784",
       "changes": "Split Movement III (Molto vivace, original measure indices 175..318: implicit m. 0 pickup + mm. 1-136 + X1..X7 repeat-split pickups = 144 <measure> elements) from complete 3-movement Hob. XVI:34 source 5310389 to pair with existing Mvt I (pdmx_6112463) without duplication. Injected inherited <key><fifths>1</fifths></key> and <clef number=\"2\">F4</clef> into m. 0 <attributes> (clef 1 G2 already present). Removed inherited new-system break on m. 0; updated <work-title>, added <movement-number>3</movement-number>, <movement-title>Molto vivace</movement-title>, <credit> subtitle, and <source> URL.",
-      "packaged": true,
+      "storage": "r2",
       "bars": 144,
       "sha256": "836060343da5f450be37c321e1f9510e877651fd31eb7ca9c7c6bbc2f1b1553d"
     },
@@ -214,7 +214,7 @@
       "sourceLicenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
       "firstPublished": "1851",
       "changes": "Stripped display-step/display-octave from 78 hidden rests (octaves -1..42), hid 5 off-page dragged rests (mm. 1, X2, 8, 11), and reset m. 379 B0 rest to default staff position; converted 42 machine metronome directions and 69 repeated/dragged playback tempo words to bare <sound tempo> elements (preserving exact 6,861 notes, 512.57s timing, pitchHash, and eventHash); removed 14 stray '.' placeholder words and m. 163 debug text 'HERE@#@#@#'; merged m. 9 'Lassan' into 'Lassan — Andante Mesto' and fixed m. 421 typo 'più rienuto' -> 'più ritenuto'; moved m. 6 cross-voice <wedge type='stop'> to tick 960 after its diminuendo start; consolidated overlapping/unclosed mm. 382–450 octave-shift spanners (#1..#4) into clean single-layer #1 spans and removed 3 orphaned m. 450 stops; clamped extreme MuseScore staff/system/mark layout distances.",
-      "packaged": true,
+      "storage": "r2",
       "bars": 463,
       "sha256": "6f2fe56817d3c482cdea8e8fbb6b07773b1d22b03499e1f4f99f241680708ad7"
     }

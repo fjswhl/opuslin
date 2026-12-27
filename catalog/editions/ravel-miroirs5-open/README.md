@@ -20,5 +20,5 @@ Standalone absolute-pitch **LilyPond 2.26.0** visual transcription of **Maurice 
 
 ## Verification
 
-- **Strict check report:** `artifacts/repertoire/ravel-miroirs5-open/checks-strict.jsonl` (exit `0`, `1,402` notes, `283.2s`, `0` ornaments, `0` issues).
+- **Strict check report:** `catalog/audit/ravel-miroirs5-open/checks-strict.jsonl` (exit `0`, `1,402` notes, `283.2s`, `0` ornaments, `0` issues).
 - **Visual verification:** LilyPond 2.26.0 WASM (`out_v3_final/score-1..5.png`, `0` errors / `0` warnings), independently verified against Demets 1906 pp. 44–48 (`#168`).

@@ -17,7 +17,7 @@
       "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
       "sourceSha256": "3db36ed5470e3df991ba9b5aa005147859354c1e3d9b71f14ca5f01acf0f896b",
       "changes": "Pianora packaged the pinned DCML MusicXML as MXL and updated the catalogue metadata. The score content was not altered.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "DCML",
       "sourceUrls": [
         "https://github.com/fosfrancesco/piano_corpora_dcml/blob/aa732b635bc75c6583d86c6ac488e77b08b1b37e/scores/liszt_pelerinage/160.01_Chapelle_de_Guillaume_Tell.musicxml",
@@ -44,7 +44,7 @@
       "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
       "sourceSha256": "b2143c969f2d9d27d143f4c8043986577c40399c69b6e93128bc2cc6f5d9ca9b",
       "changes": "Pianora packaged the pinned DCML MusicXML as MXL and updated the catalogue metadata. The score content was not altered.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "DCML",
       "sourceUrls": [
         "https://github.com/fosfrancesco/piano_corpora_dcml/blob/aa732b635bc75c6583d86c6ac488e77b08b1b37e/scores/liszt_pelerinage/160.02_Au_Lac_de_Wallenstadt.musicxml",
@@ -71,7 +71,7 @@
       "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
       "sourceSha256": "b027c891ed568de5f2010c91076c7c77c7d88fdccd247e7fd39f028f72733f45",
       "changes": "Pianora packaged the pinned DCML MusicXML as MXL and updated the catalogue metadata. The score content was not altered.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "DCML",
       "sourceUrls": [
         "https://github.com/fosfrancesco/piano_corpora_dcml/blob/aa732b635bc75c6583d86c6ac488e77b08b1b37e/scores/liszt_pelerinage/160.03_Pastorale.musicxml",
@@ -98,7 +98,7 @@
       "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
       "sourceSha256": "62cf76c32f8b93bc18ae5b2a388510402a73691022954ac9e95dbd639126db17",
       "changes": "Pianora packaged the pinned DCML MusicXML as MXL and updated the catalogue metadata. The score content was not altered.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "DCML",
       "sourceUrls": [
         "https://github.com/fosfrancesco/piano_corpora_dcml/blob/aa732b635bc75c6583d86c6ac488e77b08b1b37e/scores/liszt_pelerinage/160.04_Au_Bord_dUne_Source.musicxml",
@@ -125,7 +125,7 @@
       "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
       "sourceSha256": "94a7e488b8de6c0141798ad9986dd3756ae82870571e77fe5e922f3dc868f277",
       "changes": "Pianora packaged the pinned DCML MusicXML as MXL and updated the catalogue metadata. The score content was not altered.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "DCML",
       "sourceUrls": [
         "https://github.com/fosfrancesco/piano_corpora_dcml/blob/aa732b635bc75c6583d86c6ac488e77b08b1b37e/scores/liszt_pelerinage/160.05_Orage.musicxml",
@@ -152,7 +152,7 @@
       "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
       "sourceSha256": "d0d9e00f60450bcc41e701e2f5b1aefa44b188e718e66525baeb45be481c8db2",
       "changes": "Pianora packaged the pinned DCML MusicXML as MXL and updated the catalogue metadata. The score content was not altered.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "DCML",
       "sourceUrls": [
         "https://github.com/fosfrancesco/piano_corpora_dcml/blob/aa732b635bc75c6583d86c6ac488e77b08b1b37e/scores/liszt_pelerinage/160.06_Vallee_dObermann.musicxml",
@@ -179,7 +179,7 @@
       "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
       "sourceSha256": "3e6424c372563201b5889f1b2c10ee6fb069e6e9482ee058cba32a00af27e518",
       "changes": "Pianora packaged the pinned DCML MusicXML as MXL and updated the catalogue metadata. The score content was not altered.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "DCML",
       "sourceUrls": [
         "https://github.com/fosfrancesco/piano_corpora_dcml/blob/aa732b635bc75c6583d86c6ac488e77b08b1b37e/scores/liszt_pelerinage/160.07_Eglogue.musicxml",
@@ -206,7 +206,7 @@
       "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
       "sourceSha256": "1e670548df5739d9048377e4afefa3019a65a4002578a3b647a66aa02ff003bf",
       "changes": "Pianora packaged the pinned DCML MusicXML as MXL and updated the catalogue metadata. The score content was not altered.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "DCML",
       "sourceUrls": [
         "https://github.com/fosfrancesco/piano_corpora_dcml/blob/aa732b635bc75c6583d86c6ac488e77b08b1b37e/scores/liszt_pelerinage/160.08_Le_Mal_du_Pays_(Heimweh).musicxml",
@@ -233,7 +233,7 @@
       "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
       "sourceSha256": "b0524c7ea80733098a65e57827795ebef5651b941f891236794eebc5c9529bf7",
       "changes": "Pianora packaged the pinned DCML MusicXML as MXL and updated the catalogue metadata. The score content was not altered.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "DCML",
       "sourceUrls": [
         "https://github.com/fosfrancesco/piano_corpora_dcml/blob/aa732b635bc75c6583d86c6ac488e77b08b1b37e/scores/liszt_pelerinage/160.09_Les_Cloches_de_Geneve_(Nocturne).musicxml",
@@ -260,7 +260,7 @@
       "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
       "sourceSha256": "e3384dc123d4a8d83a73a8ebc0c04751ea1bf44cebbeb9363bb0f719e1aa51bb",
       "changes": "Pianora packaged the pinned DCML MusicXML as MXL and updated the catalogue metadata. The score content was not altered.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "DCML",
       "sourceUrls": [
         "https://github.com/fosfrancesco/piano_corpora_dcml/blob/aa732b635bc75c6583d86c6ac488e77b08b1b37e/scores/liszt_pelerinage/161.01_Sposalizio.musicxml",
@@ -287,7 +287,7 @@
       "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
       "sourceSha256": "901e20891d96dc84afaef56788eaec48ce04d2231e2b99ba2c8ae4074f0bb473",
       "changes": "Pianora packaged the pinned DCML MusicXML as MXL and updated the catalogue metadata. The score content was not altered.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "DCML",
       "sourceUrls": [
         "https://github.com/fosfrancesco/piano_corpora_dcml/blob/aa732b635bc75c6583d86c6ac488e77b08b1b37e/scores/liszt_pelerinage/161.02_Il_Pensieroso.musicxml",
@@ -314,7 +314,7 @@
       "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
       "sourceSha256": "cbfdca65b9621ec223670307b81b8fc184dec7b388358b860edf443f6fc9b582",
       "changes": "Pianora packaged the pinned DCML MusicXML as MXL and updated the catalogue metadata. The score content was not altered.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "DCML",
       "sourceUrls": [
         "https://github.com/fosfrancesco/piano_corpora_dcml/blob/aa732b635bc75c6583d86c6ac488e77b08b1b37e/scores/liszt_pelerinage/161.03_Canzonetta_del_Salvator_Rosa.musicxml",
@@ -341,7 +341,7 @@
       "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
       "sourceSha256": "1714ad2d4eb1062c3c9cd4acabe45fa20aae4f827392d63d72a8092bf5fa1144",
       "changes": "Pianora packaged the pinned DCML MusicXML as MXL and updated the catalogue metadata. The score content was not altered.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "DCML",
       "sourceUrls": [
         "https://github.com/fosfrancesco/piano_corpora_dcml/blob/aa732b635bc75c6583d86c6ac488e77b08b1b37e/scores/liszt_pelerinage/161.04_Sonetto_47_del_Petrarca.musicxml",
@@ -368,7 +368,7 @@
       "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
       "sourceSha256": "9bc6daa348bb895ab55049203100482e02ca3480708d8b3092b35e5ca5b24f1b",
       "changes": "Pianora packaged the pinned DCML MusicXML as MXL and updated the catalogue metadata. The score content was not altered.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "DCML",
       "sourceUrls": [
         "https://github.com/fosfrancesco/piano_corpora_dcml/blob/aa732b635bc75c6583d86c6ac488e77b08b1b37e/scores/liszt_pelerinage/161.05_Sonetto_104_del_Petrarca.musicxml",
@@ -395,7 +395,7 @@
       "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
       "sourceSha256": "bac22286f08ae52d9b36f2993a5e111ee11487d1745704ebc3f78429b73826b5",
       "changes": "Pianora packaged the pinned DCML MusicXML as MXL and updated the catalogue metadata. The score content was not altered.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "DCML",
       "sourceUrls": [
         "https://github.com/fosfrancesco/piano_corpora_dcml/blob/aa732b635bc75c6583d86c6ac488e77b08b1b37e/scores/liszt_pelerinage/161.06_Sonetto_123_del_Petrarca.musicxml",
@@ -422,7 +422,7 @@
       "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
       "sourceSha256": "90dd20c4a4e1da0cf755f1f59962e45a2bdc50175befb69c3eac96567797ad34",
       "changes": "Pianora packaged the pinned DCML MusicXML as MXL and updated the catalogue metadata. The score content was not altered.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "DCML",
       "sourceUrls": [
         "https://github.com/fosfrancesco/piano_corpora_dcml/blob/aa732b635bc75c6583d86c6ac488e77b08b1b37e/scores/liszt_pelerinage/161.07_Apres_une_lecture_du_Dante.musicxml",
@@ -449,7 +449,7 @@
       "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
       "sourceSha256": "09c33bf9af5a923aa1d98ffe216c43808afcc375ac1b8ec8be0ee352cf2054b0",
       "changes": "Pianora packaged the pinned DCML MusicXML as MXL and updated the catalogue metadata. The score content was not altered.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "DCML",
       "sourceUrls": [
         "https://github.com/fosfrancesco/piano_corpora_dcml/blob/aa732b635bc75c6583d86c6ac488e77b08b1b37e/scores/liszt_pelerinage/162.02_Canzone.musicxml",
@@ -476,7 +476,7 @@
       "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
       "sourceSha256": "d2e7360d3a0ef2085e3c88bbe7b838633ee39015ad9a97859c99c360bc790be8",
       "changes": "Pianora packaged the pinned DCML MusicXML as MXL and updated the catalogue metadata. The score content was not altered.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "DCML",
       "sourceUrls": [
         "https://github.com/fosfrancesco/piano_corpora_dcml/blob/aa732b635bc75c6583d86c6ac488e77b08b1b37e/scores/liszt_pelerinage/162.03_Tarantella_da_Guillaume_Louis_Cottrau._Presto_e_canzone_napolitana.musicxml",
@@ -503,7 +503,7 @@
       "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
       "sourceSha256": "1bedd50eeaacd29076d36d6415fc327324b28b6d38f32b5546bfe0127c041c99",
       "changes": "Pianora updated the title and credits and packaged the ASAP MusicXML as MXL. The score content was not altered.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "ASAP",
       "sourceUrls": [
         "https://imslp.org/wiki/Piano_Sonata_in_B_minor,_S.178_(Liszt,_Franz)#IMSLP14018",
@@ -529,7 +529,7 @@
       "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
       "sourceSha256": "f1a6366ee558a0ec1ac2a6ff80d36282966fa6ae74af5841687be39f41eb1bee",
       "changes": "Pianora updated the title and credits and packaged the ASAP MusicXML as MXL. The score content was not altered.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "ASAP",
       "sourceUrls": [
         "https://imslp.org/wiki/Mephisto_Waltz_No.1,_S.514_(Liszt,_Franz)#IMSLP2602",

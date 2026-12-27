@@ -18,7 +18,7 @@
       "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
       "sourceSha256": "d47bbbe80359bd77887e3fb9e781aeb228ae2b8299faa367ee325318d15ddc81",
       "changes": "Transcribed visually from Op_105_01.pdf (43 bars + pickup, 6/8, C major) into absolute-pitch LilyPond 2.26.0.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "Opuslin",
       "sourceUrls": [
         "https://archive.org/details/imslp-tudes-op105-burgmller-friedrich",
@@ -44,7 +44,7 @@
       "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
       "sourceSha256": "306768325bf7a726cb3a95d6d2daf4539d4bee7d01954034660725b0370010bb",
       "changes": "Transcribed visually from Op_105_02.pdf (48 bars + pickup, 4/4, C minor) into absolute-pitch LilyPond 2.26.0.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "Opuslin",
       "sourceUrls": [
         "https://archive.org/details/imslp-tudes-op105-burgmller-friedrich",
@@ -70,7 +70,7 @@
       "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
       "sourceSha256": "78d1d81208c27d4eed2cf83e35232f06b7920858195379fcd965b4690e416b49",
       "changes": "Transcribed visually from Op_105_03.pdf (43 bars, 4/4, F major) into absolute-pitch LilyPond 2.26.0.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "Opuslin",
       "sourceUrls": [
         "https://archive.org/details/imslp-tudes-op105-burgmller-friedrich",
@@ -96,7 +96,7 @@
       "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
       "sourceSha256": "caeb786b0decd2d02b35e61c27ec1b4bbfcf8af81a7e838f7f4df8d9fd4f6fe2",
       "changes": "Transcribed visually from Op_105_04.pdf (30 bars, 4/4, D major) into absolute-pitch LilyPond 2.26.0.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "Opuslin",
       "sourceUrls": [
         "https://archive.org/details/imslp-tudes-op105-burgmller-friedrich",
@@ -122,7 +122,7 @@
       "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
       "sourceSha256": "c49d0395fd49263541c0d10140ff7e7b76bcb9309a331cadc807af394d948200",
       "changes": "Transcribed visually from Op_105_05.pdf (57 bars + pickups, 3/8, B-flat major) into absolute-pitch LilyPond 2.26.0.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "Opuslin",
       "sourceUrls": [
         "https://archive.org/details/imslp-tudes-op105-burgmller-friedrich",
@@ -148,7 +148,7 @@
       "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
       "sourceSha256": "1d098be28a75145df1181f0796b8aa16a616ba3b706144a405f440f3ea4d6310",
       "changes": "Transcribed visually from Op_105_06.pdf (59 bars, 3/4, G major) into absolute-pitch LilyPond 2.26.0.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "Opuslin",
       "sourceUrls": [
         "https://archive.org/details/imslp-tudes-op105-burgmller-friedrich",
@@ -174,7 +174,7 @@
       "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
       "sourceSha256": "a6420fdb0aedd0a5d04a3ee875d9601061e9f4d9ced5f8f2d21173f71c35aa4b",
       "changes": "Transcribed visually from Op_105_07.pdf (139 bars, 2/4, D minor → D major) into absolute-pitch LilyPond 2.26.0.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "Opuslin",
       "sourceUrls": [
         "https://archive.org/details/imslp-tudes-op105-burgmller-friedrich",
@@ -200,7 +200,7 @@
       "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
       "sourceSha256": "8efdc2cf9db19ca456d0301ba8aad478b734c5226f7c3c7dffde83fc91a21967",
       "changes": "Transcribed visually from Op_105_08.pdf (63 bars, 6/8, A major) into absolute-pitch LilyPond 2.26.0.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "Opuslin",
       "sourceUrls": [
         "https://archive.org/details/imslp-tudes-op105-burgmller-friedrich",
@@ -226,7 +226,7 @@
       "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
       "sourceSha256": "149c89566232654d4e2e50d390b631dc629879f40192bc28fd03c6d0455bcfe3",
       "changes": "Transcribed visually from Op_105_09.pdf (72 bars, 2/4, E major, Allegretto non troppo) into absolute-pitch LilyPond 2.26.0.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "Opuslin",
       "sourceUrls": [
         "https://archive.org/details/imslp-tudes-op105-burgmller-friedrich",
@@ -252,7 +252,7 @@
       "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
       "sourceSha256": "ad0fea40eb8a304861d7b7770412269d70c6d3bb4d5f70fb3b1d1107808e3c7a",
       "changes": "Transcribed visually from Op_105_10.pdf (56 bars, 6/8, A minor) into absolute-pitch LilyPond 2.26.0.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "Opuslin",
       "sourceUrls": [
         "https://archive.org/details/imslp-tudes-op105-burgmller-friedrich",
@@ -278,7 +278,7 @@
       "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
       "sourceSha256": "c8704c700db06b86833b54e721564d0b757fb61f75fab85dae5d2bbd9f093bab",
       "changes": "Transcribed visually from Op_105_11.pdf (39 bars incl. cadenza, 4/4, A-flat major) into absolute-pitch LilyPond 2.26.0.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "Opuslin",
       "sourceUrls": [
         "https://archive.org/details/imslp-tudes-op105-burgmller-friedrich",
@@ -304,7 +304,7 @@
       "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
       "sourceSha256": "7ed6363823ebfbbe38c2e340bc927379998b00b91f1a2338e4a512b560f5737f",
       "changes": "Transcribed visually from Op_105_12.pdf (55 bars + pickup, 3/4, E-flat major) into absolute-pitch LilyPond 2.26.0.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "Opuslin",
       "sourceUrls": [
         "https://archive.org/details/imslp-tudes-op105-burgmller-friedrich",
@@ -330,7 +330,7 @@
       "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
       "sourceSha256": "711d745f76912da0529ba7744460587381d7fbdeb7790aa1f42591dec48cff87",
       "changes": "Transcribed visually from Augener 1900 p. 2 (22 bars incl. Introduzione, 3/4, D major) into absolute-pitch LilyPond 2.26.0.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "Opuslin",
       "sourceUrls": [
         "https://archive.org/details/31761061932158",
@@ -356,7 +356,7 @@
       "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
       "sourceSha256": "711d745f76912da0529ba7744460587381d7fbdeb7790aa1f42591dec48cff87",
       "changes": "Transcribed visually from Augener 1900 p. 3 (12 bars + pickup, 2/4, E-flat major) into absolute-pitch LilyPond 2.26.0.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "Opuslin",
       "sourceUrls": [
         "https://archive.org/details/31761061932158",
@@ -382,7 +382,7 @@
       "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
       "sourceSha256": "711d745f76912da0529ba7744460587381d7fbdeb7790aa1f42591dec48cff87",
       "changes": "Transcribed visually from Augener 1900 pp. 3–4 (28 bars + pickup, 3/4, F-sharp minor) into absolute-pitch LilyPond 2.26.0.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "Opuslin",
       "sourceUrls": [
         "https://archive.org/details/31761061932158",
@@ -408,7 +408,7 @@
       "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
       "sourceSha256": "711d745f76912da0529ba7744460587381d7fbdeb7790aa1f42591dec48cff87",
       "changes": "Transcribed visually from Augener 1900 pp. 4–5 (50 bars, 3/8, A major) into absolute-pitch LilyPond 2.26.0.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "Opuslin",
       "sourceUrls": [
         "https://archive.org/details/31761061932158",
@@ -434,7 +434,7 @@
       "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
       "sourceSha256": "711d745f76912da0529ba7744460587381d7fbdeb7790aa1f42591dec48cff87",
       "changes": "Transcribed visually from Augener 1900 pp. 5–6 (26 bars, 3/4, B-flat major) into absolute-pitch LilyPond 2.26.0.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "Opuslin",
       "sourceUrls": [
         "https://archive.org/details/31761061932158",
@@ -460,7 +460,7 @@
       "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
       "sourceSha256": "711d745f76912da0529ba7744460587381d7fbdeb7790aa1f42591dec48cff87",
       "changes": "Transcribed visually from Augener 1900 pp. 7–8 (41 bars + pickup, 3/4, D minor) into absolute-pitch LilyPond 2.26.0.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "Opuslin",
       "sourceUrls": [
         "https://archive.org/details/31761061932158",
@@ -486,7 +486,7 @@
       "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
       "sourceSha256": "711d745f76912da0529ba7744460587381d7fbdeb7790aa1f42591dec48cff87",
       "changes": "Transcribed visually from Augener 1900 p. 8 (24 bars, 3/8, F minor) into absolute-pitch LilyPond 2.26.0.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "Opuslin",
       "sourceUrls": [
         "https://archive.org/details/31761061932158",
@@ -512,7 +512,7 @@
       "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
       "sourceSha256": "711d745f76912da0529ba7744460587381d7fbdeb7790aa1f42591dec48cff87",
       "changes": "Transcribed visually from Augener 1900 p. 9 (32 bars, 3/4, C-sharp minor) into absolute-pitch LilyPond 2.26.0.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "Opuslin",
       "sourceUrls": [
         "https://archive.org/details/31761061932158",
@@ -538,7 +538,7 @@
       "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
       "sourceSha256": "711d745f76912da0529ba7744460587381d7fbdeb7790aa1f42591dec48cff87",
       "changes": "Transcribed visually from Augener 1900 p. 10 (41 bars + pickup, 3/8, B-flat minor) into absolute-pitch LilyPond 2.26.0.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "Opuslin",
       "sourceUrls": [
         "https://archive.org/details/31761061932158",
@@ -564,7 +564,7 @@
       "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
       "sourceSha256": "711d745f76912da0529ba7744460587381d7fbdeb7790aa1f42591dec48cff87",
       "changes": "Transcribed visually from Augener 1900 pp. 11–12 (82 bars, 3/8→3/4, C major) into absolute-pitch LilyPond 2.26.0.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "Opuslin",
       "sourceUrls": [
         "https://archive.org/details/31761061932158",
@@ -590,7 +590,7 @@
       "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
       "sourceSha256": "711d745f76912da0529ba7744460587381d7fbdeb7790aa1f42591dec48cff87",
       "changes": "Transcribed visually from Augener 1900 pp. 13–15 (67 bars, 3/4, D major) into absolute-pitch LilyPond 2.26.0.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "Opuslin",
       "sourceUrls": [
         "https://archive.org/details/31761061932158",
@@ -616,7 +616,7 @@
       "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
       "sourceSha256": "711d745f76912da0529ba7744460587381d7fbdeb7790aa1f42591dec48cff87",
       "changes": "Transcribed visually from Augener 1900 pp. 16–17 (96 bars + pickup, incl. Großvatertanz, 6 AM clock chimes & fading A7 pedal chord) into absolute-pitch LilyPond 2.26.0.",
-      "packaged": true,
+      "storage": "r2",
       "sourceName": "Opuslin",
       "sourceUrls": [
         "https://archive.org/details/31761061932158",
