@@ -24,7 +24,8 @@
  * Usage:
  *   node scripts/score-follow/benchmark_hard.mjs
  *     [--frontend=neural|dsp|both]
- *     [--model=<path>]
+ *     [--engine=wasm|ort|both]
+ *     [--model=<path>] [--bin-model=<path>] [--onnx-model=<path>]
  *     [--suite=all|asap|stress]
  *     [--category=asap,detune,pedal_wash,overlap_noise,ornaments,rolled_async,virtuoso,hand_split]
  *     [--case=<substring>]
@@ -169,20 +170,86 @@ function computeRms(pcm, threshold = 0) {
 }
 
 // ============================================================================
-// ONNX Neural Runner & Frontend Factory (matches benchmark.mjs)
+// Neural Runners (Hand-Written WASM SIMD OSF2 + ONNX Runtime Web) & Frontend Factory
 // ============================================================================
 
-let cachedOrtRunner = null;
-async function getNodeNeuralRunner(modelPath) {
-  if (cachedOrtRunner && cachedOrtRunner.modelPath === modelPath) return cachedOrtRunner.runner;
-  const ort = await import('onnxruntime-web');
-  ort.env.wasm.numThreads = 1;
+let cachedOrtModule = null;
+let cachedWasmModule = null;
+const cachedNeuralRunners = new Map();
+
+function hrMs(startNs) {
+  return Number(process.hrtime.bigint() - startNs) / 1e6;
+}
+
+async function loadOrtModule() {
+  if (!cachedOrtModule) {
+    cachedOrtModule = await import('onnxruntime-web');
+    cachedOrtModule.env.wasm.numThreads = 1;
+  }
+  return cachedOrtModule;
+}
+
+async function loadStreamCrnnWasmModule() {
+  if (!cachedWasmModule) {
+    const modPath = path.join(ROOT, 'src/engine/scoreFollow/streamCrnnWasm.ts');
+    if (!fs.existsSync(modPath)) {
+      throw new Error(
+        `Hand-written WASM SIMD engine not found at ${modPath}. Use --engine=ort or integrate streamCrnnWasm.ts first.`,
+      );
+    }
+    cachedWasmModule = await viteServer.ssrLoadModule('/src/engine/scoreFollow/streamCrnnWasm.ts');
+  }
+  return cachedWasmModule;
+}
+
+function inspectWasmKernelBytes(mod, runner) {
+  if (runner && typeof runner.wasmBytes === 'number') return runner.wasmBytes;
+  if (runner && typeof runner.wasmByteLength === 'number') return runner.wasmByteLength;
+  if (typeof mod?.getStreamCrnnWasmBinary === 'function') {
+    return mod.getStreamCrnnWasmBinary().byteLength;
+  }
+  return null;
+}
+
+async function getNodeNeuralRunnerEntry(engineKind, modelPath) {
+  const key = `${engineKind}:${modelPath}`;
+  if (cachedNeuralRunners.has(key)) return cachedNeuralRunners.get(key);
+
+  if (engineKind === 'wasm') {
+    if (!fs.existsSync(modelPath)) {
+      throw new Error(`OSF2 binary model not found: ${modelPath}`);
+    }
+    const mod = await loadStreamCrnnWasmModule();
+    const rawBuf = fs.readFileSync(modelPath);
+    const bytes = new Uint8Array(rawBuf.buffer, rawBuf.byteOffset, rawBuf.byteLength);
+    const t0 = process.hrtime.bigint();
+    const runner = mod.createStreamCrnnWasmRunner(bytes);
+    const entry = {
+      engine: 'wasm',
+      backend: runner.backend ?? 'wasm-simd',
+      modelPath,
+      runner,
+      coldInitMs: Number(hrMs(t0).toFixed(2)),
+      modelBytes: bytes.byteLength,
+      wasmKernelBytes: inspectWasmKernelBytes(mod, runner),
+    };
+    cachedNeuralRunners.set(key, entry);
+    return entry;
+  }
+
+  if (!fs.existsSync(modelPath)) {
+    throw new Error(`ONNX model not found: ${modelPath}`);
+  }
+  const ort = await loadOrtModule();
   const bytes = fs.readFileSync(modelPath);
+  const t0 = process.hrtime.bigint();
   const session = await ort.InferenceSession.create(bytes, {
     executionProviders: ['wasm'],
     graphOptimizationLevel: 'all',
   });
+  const coldInitMs = Number(hrMs(t0).toFixed(2));
   const runner = {
+    engine: 'ort',
     async runStep(xWin, hIn) {
       const xTensor = new ort.Tensor('float32', xWin, [1, 2, 5, 192]);
       const hTensor = new ort.Tensor('float32', hIn, [2, 1, 256]);
@@ -206,24 +273,43 @@ async function getNodeNeuralRunner(modelPath) {
         }
       }
     },
+    reset() {
+      // ORT session is stateless; NeuralAcousticFrontend owns xWin & hState.
+    },
   };
-  cachedOrtRunner = { modelPath, runner };
-  return runner;
+  const entry = {
+    engine: 'ort',
+    modelPath,
+    runner,
+    coldInitMs,
+    modelBytes: bytes.byteLength,
+    wasmKernelBytes: null,
+  };
+  cachedNeuralRunners.set(key, entry);
+  return entry;
 }
 
-async function createFrontend(kind, modelPath) {
+function canFrontendRunSync(frontend, runner) {
+  if (typeof frontend.isSync === 'boolean') return frontend.isSync;
+  if (typeof frontend.processSamples !== 'function') return false;
+  if (typeof frontend.processSamplesAsync !== 'function') return true;
+  return Boolean(
+    runner &&
+      typeof runner.runStepSync === 'function' &&
+      runner.xFrameView instanceof Float32Array,
+  );
+}
+
+async function createFrontend(kind, engineKind, modelPath) {
   if (kind === 'neural') {
-    const runner = await getNodeNeuralRunner(modelPath);
-    return new NeuralAcousticFrontend(runner);
+    const entry = await getNodeNeuralRunnerEntry(engineKind, modelPath);
+    entry.runner.reset?.();
+    const frontend = new NeuralAcousticFrontend(entry.runner);
+    const useSync = canFrontendRunSync(frontend, entry.runner);
+    return { frontend, runner: entry.runner, entry, useSync };
   }
-  return new DspAcousticFrontend();
-}
-
-async function feedSamples(frontend, slice, startTimeSec) {
-  if (typeof frontend.processSamplesAsync === 'function') {
-    return await frontend.processSamplesAsync(slice, startTimeSec);
-  }
-  return frontend.processSamples(slice, startTimeSec);
+  const frontend = new DspAcousticFrontend();
+  return { frontend, runner: null, entry: null, useSync: true };
 }
 
 // ============================================================================
@@ -859,7 +945,8 @@ function computeScenarioScore(res) {
 
 async function evaluateScenario(meta, pcm, compiled, layoutInit, gtPerfToScore, gtScoreToPerf, opts = {}) {
   const frontendKind = opts.frontend ?? 'neural';
-  const frontend = await createFrontend(frontendKind, opts.modelPath);
+  const engineKind = opts.engine ?? 'ort';
+  const { frontend, useSync } = await createFrontend(frontendKind, engineKind, opts.modelPath);
   const engine = new ScoreAlignmentEngine(compiled, opts.handMode ?? 'both');
   const turner = new PageTurnController('smart');
   const layout = structuredClone(layoutInit);
@@ -879,12 +966,14 @@ async function evaluateScenario(meta, pcm, compiled, layoutInit, gtPerfToScore, 
 
   const turnEvents = [];
   let lastEstTuningCents = 0;
-  const tStart = performance.now();
+  const tStart = process.hrtime.bigint();
 
   const BLOCK = 2048;
   for (let offset = 0; offset < pcm.length; offset += BLOCK) {
     const slice = pcm.subarray(offset, Math.min(pcm.length, offset + BLOCK));
-    const observations = await feedSamples(frontend, slice, offset / FOLLOW_SAMPLE_RATE);
+    const observations = useSync
+      ? frontend.processSamples(slice, offset / FOLLOW_SAMPLE_RATE)
+      : await frontend.processSamplesAsync(slice, offset / FOLLOW_SAMPLE_RATE);
     for (const obs of observations) {
       frameCount++;
       const est = engine.stepAudio(obs);
@@ -931,7 +1020,7 @@ async function evaluateScenario(meta, pcm, compiled, layoutInit, gtPerfToScore, 
     }
   }
 
-  const computeMs = performance.now() - tStart;
+  const computeMs = hrMs(tStart);
   absScoreErrorsMs.sort((a, b) => a - b);
   signedErrorsMs.sort((a, b) => a - b);
   const medErrMs = absScoreErrorsMs[absScoreErrorsMs.length >> 1] ?? 0;
@@ -1186,7 +1275,7 @@ async function runAsapSubset(cfg, onFirstRow) {
         layout,
         clock.p2s,
         clock.s2p,
-        { frontend: cfg.frontend, modelPath: cfg.modelPath, firstPerfTime: firstPerf, lastPerfTime: lastPerf },
+        { frontend: cfg.frontend, engine: cfg.engine, modelPath: cfg.modelPath, firstPerfTime: firstPerf, lastPerfTime: lastPerf },
       );
       results.push(res);
       printRow(res);
@@ -1241,7 +1330,7 @@ async function runAsapSubset(cfg, onFirstRow) {
       layout,
       clock.p2s,
       clock.s2p,
-      { frontend: cfg.frontend, modelPath: cfg.modelPath, firstPerfTime: firstPerf, lastPerfTime: lastPerf },
+      { frontend: cfg.frontend, engine: cfg.engine, modelPath: cfg.modelPath, firstPerfTime: firstPerf, lastPerfTime: lastPerf },
     );
     results.push(res);
     printRow(res);
@@ -1675,7 +1764,7 @@ async function runHardStressSuite(cfg, onFirstRow) {
       layout,
       p2s,
       s2p,
-      { frontend: cfg.frontend, modelPath: cfg.modelPath, firstPerfTime: 2.0, lastPerfTime: Math.min(trim - 2.0, (sync.notes.at(-1)?.s ?? trim) - 0.5) },
+      { frontend: cfg.frontend, engine: cfg.engine, modelPath: cfg.modelPath, firstPerfTime: 2.0, lastPerfTime: Math.min(trim - 2.0, (sync.notes.at(-1)?.s ?? trim) - 0.5) },
     );
     results.push(res);
     printRow(res);
@@ -1696,7 +1785,7 @@ async function runHardStressSuite(cfg, onFirstRow) {
       makeStandLayoutFromFollowScore(followScore, 2, true),
       performanceToScoreTime(sync.notes),
       scoreToPerformanceTime(sync.notes),
-      { frontend: cfg.frontend, modelPath: cfg.modelPath, firstPerfTime: 2.0, lastPerfTime: Math.min(trim - 2.0, (sync.notes.at(-1)?.s ?? trim) - 0.5) },
+      { frontend: cfg.frontend, engine: cfg.engine, modelPath: cfg.modelPath, firstPerfTime: 2.0, lastPerfTime: Math.min(trim - 2.0, (sync.notes.at(-1)?.s ?? trim) - 0.5) },
     );
     results.push(res);
     printRow(res);
@@ -1716,7 +1805,7 @@ async function runHardStressSuite(cfg, onFirstRow) {
       makeStandLayoutFromFollowScore(followScore, 2, true),
       take.clock.p2s,
       take.clock.s2p,
-      { frontend: cfg.frontend, modelPath: cfg.modelPath, firstPerfTime: 1.0, lastPerfTime: take.maxPerf - 1.2 },
+      { frontend: cfg.frontend, engine: cfg.engine, modelPath: cfg.modelPath, firstPerfTime: 1.0, lastPerfTime: take.maxPerf - 1.2 },
     );
     results.push(res);
     printRow(res);
@@ -1738,7 +1827,7 @@ async function runHardStressSuite(cfg, onFirstRow) {
       makeStandLayoutFromFollowScore(followScore, 2, true),
       performanceToScoreTime(sync.notes),
       scoreToPerformanceTime(sync.notes),
-      { frontend: cfg.frontend, modelPath: cfg.modelPath, firstPerfTime: 1.5, lastPerfTime: Math.min(trim - 1.5, (sync.notes.at(-1)?.s ?? trim) - 0.5) },
+      { frontend: cfg.frontend, engine: cfg.engine, modelPath: cfg.modelPath, firstPerfTime: 1.5, lastPerfTime: Math.min(trim - 1.5, (sync.notes.at(-1)?.s ?? trim) - 0.5) },
     );
     results.push(res);
     printRow(res);
@@ -1759,7 +1848,7 @@ async function runHardStressSuite(cfg, onFirstRow) {
       makeStandLayoutFromFollowScore(followScore, 2, true),
       performanceToScoreTime(sync.notes),
       scoreToPerformanceTime(sync.notes),
-      { frontend: cfg.frontend, modelPath: cfg.modelPath, firstPerfTime: 2.0, lastPerfTime: Math.min(trim - 1.5, (sync.notes.at(-1)?.s ?? trim) - 0.5) },
+      { frontend: cfg.frontend, engine: cfg.engine, modelPath: cfg.modelPath, firstPerfTime: 2.0, lastPerfTime: Math.min(trim - 1.5, (sync.notes.at(-1)?.s ?? trim) - 0.5) },
     );
     results.push(res);
     printRow(res);
@@ -1786,7 +1875,7 @@ async function runHardStressSuite(cfg, onFirstRow) {
       makeStandLayoutFromFollowScore(followScore, 2, true),
       take.clock.p2s,
       take.clock.s2p,
-      { frontend: cfg.frontend, modelPath: cfg.modelPath, firstPerfTime: 1.0, lastPerfTime: take.maxPerf - 1.2 },
+      { frontend: cfg.frontend, engine: cfg.engine, modelPath: cfg.modelPath, firstPerfTime: 1.0, lastPerfTime: take.maxPerf - 1.2 },
     );
     results.push(res);
     printRow(res);
@@ -1812,7 +1901,7 @@ async function runHardStressSuite(cfg, onFirstRow) {
       makeStandLayoutFromFollowScore(followScore, 2, true),
       take.clock.p2s,
       take.clock.s2p,
-      { frontend: cfg.frontend, modelPath: cfg.modelPath, firstPerfTime: 0.9, lastPerfTime: take.maxPerf - 1.2 },
+      { frontend: cfg.frontend, engine: cfg.engine, modelPath: cfg.modelPath, firstPerfTime: 0.9, lastPerfTime: take.maxPerf - 1.2 },
     );
     results.push(res);
     printRow(res);
@@ -1839,7 +1928,7 @@ async function runHardStressSuite(cfg, onFirstRow) {
       makeStandLayoutFromFollowScore(followScore, 2, true),
       take.clock.p2s,
       take.clock.s2p,
-      { frontend: cfg.frontend, modelPath: cfg.modelPath, firstPerfTime: 1.0, lastPerfTime: take.maxPerf - 1.2 },
+      { frontend: cfg.frontend, engine: cfg.engine, modelPath: cfg.modelPath, firstPerfTime: 1.0, lastPerfTime: take.maxPerf - 1.2 },
     );
     results.push(res);
     printRow(res);
@@ -1865,7 +1954,7 @@ async function runHardStressSuite(cfg, onFirstRow) {
       makeStandLayoutFromFollowScore(followScore, 2, true),
       take.clock.p2s,
       take.clock.s2p,
-      { frontend: cfg.frontend, modelPath: cfg.modelPath, firstPerfTime: 1.0, lastPerfTime: take.maxPerf - 1.2 },
+      { frontend: cfg.frontend, engine: cfg.engine, modelPath: cfg.modelPath, firstPerfTime: 1.0, lastPerfTime: take.maxPerf - 1.2 },
     );
     results.push(res);
     printRow(res);
@@ -1889,7 +1978,7 @@ async function runHardStressSuite(cfg, onFirstRow) {
       makeStandLayoutFromFollowScore(followScore, 2, true),
       t => baseP2S(t * 1.15),
       s => baseS2P(s) / 1.15,
-      { frontend: cfg.frontend, modelPath: cfg.modelPath, firstPerfTime: 1.0, lastPerfTime: lastSyncT },
+      { frontend: cfg.frontend, engine: cfg.engine, modelPath: cfg.modelPath, firstPerfTime: 1.0, lastPerfTime: lastSyncT },
     );
     results.push(res);
     printRow(res);
@@ -1909,7 +1998,7 @@ async function runHardStressSuite(cfg, onFirstRow) {
       makeStandLayoutFromFollowScore(followScore, 2, true),
       take.clock.p2s,
       take.clock.s2p,
-      { frontend: cfg.frontend, modelPath: cfg.modelPath, firstPerfTime: 0.9, lastPerfTime: take.maxPerf - 1.2 },
+      { frontend: cfg.frontend, engine: cfg.engine, modelPath: cfg.modelPath, firstPerfTime: 0.9, lastPerfTime: take.maxPerf - 1.2 },
     );
     results.push(res);
     printRow(res);
@@ -1936,7 +2025,7 @@ async function runHardStressSuite(cfg, onFirstRow) {
       makeStandLayoutFromFollowScore(followScore, 2, true),
       t => Math.max(0, t - leadInSec),
       s => s + leadInSec,
-      { frontend: cfg.frontend, modelPath: cfg.modelPath, handMode: 'both', firstPerfTime: 1.0, lastPerfTime: maxPerf - 1.2 },
+      { frontend: cfg.frontend, engine: cfg.engine, modelPath: cfg.modelPath, handMode: 'both', firstPerfTime: 1.0, lastPerfTime: maxPerf - 1.2 },
     );
     results.push(res);
     printRow(res);
@@ -2003,9 +2092,12 @@ function printSummaryLine(label, agg) {
   );
 }
 
-async function runForFrontend(frontendKind, cfg) {
+async function runForFrontend(frontendKind, cfg, engineKind = null, activeModelPath = null) {
   const t0 = performance.now();
-  const runCfg = { ...cfg, frontend: frontendKind };
+  const effEngine = frontendKind === 'neural' ? (engineKind ?? cfg.engine ?? 'ort') : null;
+  const effModelPath = frontendKind === 'neural' ? (activeModelPath ?? cfg.modelPath) : null;
+  const tag = frontendKind === 'neural' ? `NEURAL/${effEngine.toUpperCase()}` : frontendKind.toUpperCase();
+  const runCfg = { ...cfg, frontend: frontendKind, engine: effEngine, modelPath: effModelPath };
   let asapRes = [];
   let asapSkipped = [];
   let stressRes = [];
@@ -2013,7 +2105,7 @@ async function runForFrontend(frontendKind, cfg) {
   if (cfg.suite === 'all' || cfg.suite === 'asap') {
     if (!cfg.categoryFilter || cfg.categoryFilter.has('asap')) {
       const out = await runAsapSubset(runCfg, () =>
-        printHeader(`Suite A — ASAP Real Human Performances [${frontendKind.toUpperCase()}]`),
+        printHeader(`Suite A — ASAP Real Human Performances [${tag}]`),
       );
       asapRes = out.results;
       asapSkipped = out.skipped;
@@ -2026,7 +2118,7 @@ async function runForFrontend(frontendKind, cfg) {
     const stressCats = ['detune', 'pedal_wash', 'overlap_noise', 'ornaments', 'rolled_async', 'virtuoso', 'hand_split'];
     if (!cfg.categoryFilter || stressCats.some(c => cfg.categoryFilter.has(c))) {
       stressRes = await runHardStressSuite(runCfg, () =>
-        printHeader(`Suite B — Targeted Hard Stress Suite [${frontendKind.toUpperCase()}]`),
+        printHeader(`Suite B — Targeted Hard Stress Suite [${tag}]`),
       );
       if (stressRes.length) printSummaryLine(`HARD STRESS AVG (${stressRes.length})`, aggregate(stressRes));
     }
@@ -2047,7 +2139,7 @@ async function runForFrontend(frontendKind, cfg) {
     (byCategory[r.category] ??= []).push(r);
   }
   const categorySummary = {};
-  console.log(`\n=== Category Breakdown & Overall Score [${frontendKind.toUpperCase()}] ===`);
+  console.log(`\n=== Category Breakdown & Overall Score [${tag}] ===`);
   for (const [cat, rows] of Object.entries(byCategory)) {
     const agg = aggregate(rows);
     categorySummary[cat] = agg;
@@ -2056,13 +2148,19 @@ async function runForFrontend(frontendKind, cfg) {
     );
   }
   const wallSec = Number(((performance.now() - t0) / 1000).toFixed(1));
+  const runnerEntry = frontendKind === 'neural' ? cachedNeuralRunners.get(`${effEngine}:${effModelPath}`) : null;
+  const initSuffix = runnerEntry ? `, init=${runnerEntry.coldInitMs}ms` : '';
   console.log(
-    `  >>> OVERALL HARD SCORE [${frontendKind.toUpperCase()}]: ${overallScore.toFixed(1)} / 100  (ASAP=${asapAgg.score.toFixed(1)}, Stress=${stressAgg.score.toFixed(1)}, avg=${allAgg.msPerFrame.toFixed(3)}ms/f, wall=${wallSec}s)`,
+    `  >>> OVERALL HARD SCORE [${tag}]: ${overallScore.toFixed(1)} / 100  (ASAP=${asapAgg.score.toFixed(1)}, Stress=${stressAgg.score.toFixed(1)}, avg=${allAgg.msPerFrame.toFixed(3)}ms/f${initSuffix}, wall=${wallSec}s)`,
   );
 
   return {
     frontend: frontendKind,
-    modelPath: frontendKind === 'neural' ? cfg.modelPath : null,
+    engine: effEngine,
+    modelPath: effModelPath,
+    coldInitMs: runnerEntry?.coldInitMs ?? null,
+    modelBytes: runnerEntry?.modelBytes ?? null,
+    wasmKernelBytes: runnerEntry?.wasmKernelBytes ?? null,
     wallSec,
     overallScore,
     summary: {
@@ -2074,6 +2172,39 @@ async function runForFrontend(frontendKind, cfg) {
     scenarios: allRes,
     skipped: asapSkipped,
   };
+}
+
+function buildAndPrintHeadToHead(ortRun, wasmRun) {
+  const speedup = wasmRun.summary.all.msPerFrame > 0
+    ? Number((ortRun.summary.all.msPerFrame / wasmRun.summary.all.msPerFrame).toFixed(2))
+    : 0;
+  const scoreDelta = Number((wasmRun.overallScore - ortRun.overallScore).toFixed(1));
+  const initSpeedup =
+    ortRun.coldInitMs && wasmRun.coldInitMs
+      ? Number((ortRun.coldInitMs / wasmRun.coldInitMs).toFixed(1))
+      : null;
+
+  console.log('\n=== Head-to-Head Hard Suite Comparison: ORT WASM vs Hand-Written WASM SIMD ===');
+  console.log(
+    `  ${'Engine'.padEnd(22)} | ${'Overall'.padStart(7)} | ${'ASAP'.padStart(6)} | ${'Stress'.padStart(6)} | ${'<=1bar'.padStart(7)} | ${'Turns (F)'.padStart(11)} | ${'Gl'.padStart(3)} | ${'ms/f'.padStart(7)} | ${'Init'.padStart(8)} | ${'Speedup'.padStart(7)}`,
+  );
+  console.log('  ' + '-'.repeat(106));
+  for (const [label, r, sp] of [
+    ['ORT WASM (.onnx)', ortRun, '1.00x'],
+    ['WASM SIMD (.bin)', wasmRun, `${speedup.toFixed(2)}x`],
+  ]) {
+    const a = r.summary.all;
+    const turns = `${a.onTimeTurns}/${a.expectedTurns} (${a.falseTurns})`.padStart(11);
+    const initStr = r.coldInitMs != null ? `${r.coldInitMs.toFixed(1)}ms` : 'N/A';
+    console.log(
+      `  ${label.padEnd(22)} | ${r.overallScore.toFixed(1).padStart(7)} | ${r.summary.asap.score.toFixed(1).padStart(6)} | ${r.summary.stress.score.toFixed(1).padStart(6)} | ${(a.within1BarPct.toFixed(1) + '%').padStart(7)} | ${turns} | ${String(a.glitches).padStart(3)} | ${a.msPerFrame.toFixed(3).padStart(7)} | ${initStr.padStart(8)} | ${sp.padStart(7)}`,
+    );
+  }
+  console.log(
+    `  >>> Delta: score=${scoreDelta >= 0 ? '+' : ''}${scoreDelta.toFixed(1)} pts | E2E speedup=${speedup.toFixed(2)}x` +
+      (initSpeedup != null ? ` | cold init=${initSpeedup.toFixed(1)}x faster` : ''),
+  );
+  return { speedup, initSpeedup, scoreDelta };
 }
 
 // ============================================================================
@@ -2089,9 +2220,35 @@ function getArg(name) {
   return undefined;
 }
 
-const defaultModelPath = resolvePublicAsset(path.join('models', 'score_follow_stream.onnx'));
-const modelPath = getArg('model') ?? defaultModelPath;
-const frontendArg = getArg('frontend') ?? (fs.existsSync(modelPath) ? 'neural' : 'dsp');
+const defaultBinModelPath = resolvePublicAsset(path.join('models', 'score_follow_stream.bin'));
+const defaultOnnxModelPath = resolvePublicAsset(path.join('models', 'score_follow_stream.onnx'));
+const explicitModel = getArg('model');
+const binModelPath = getArg('bin-model') ?? (explicitModel && explicitModel.endsWith('.bin') ? explicitModel : defaultBinModelPath);
+const onnxModelPath = getArg('onnx-model') ?? (explicitModel && explicitModel.endsWith('.onnx') ? explicitModel : defaultOnnxModelPath);
+
+const engineArgRaw = getArg('engine');
+const resolvedEngine = (() => {
+  if (engineArgRaw) {
+    const e = engineArgRaw.toLowerCase();
+    if (e !== 'wasm' && e !== 'ort' && e !== 'both') {
+      throw new Error(`Invalid --engine=${engineArgRaw}; expected wasm, ort, or both.`);
+    }
+    return e;
+  }
+  if (explicitModel) {
+    if (explicitModel.endsWith('.onnx')) return 'ort';
+    if (explicitModel.endsWith('.bin')) return 'wasm';
+  }
+  return fs.existsSync(binModelPath) ? 'wasm' : 'ort';
+})();
+
+const activeSingleModelPath =
+  resolvedEngine === 'wasm'
+    ? (explicitModel && !explicitModel.endsWith('.onnx') ? explicitModel : binModelPath)
+    : (explicitModel && !explicitModel.endsWith('.bin') ? explicitModel : onnxModelPath);
+const hasAnyNeuralModel =
+  fs.existsSync(binModelPath) || fs.existsSync(onnxModelPath) || Boolean(explicitModel && fs.existsSync(explicitModel));
+const frontendArg = getArg('frontend') ?? (hasAnyNeuralModel ? 'neural' : 'dsp');
 const suiteArg = getArg('suite') ?? 'all';
 const catArg = getArg('category');
 const categoryFilter = catArg ? new Set(catArg.split(',').map(s => s.trim()).filter(Boolean)) : null;
@@ -2105,7 +2262,10 @@ const asapDir = getArg('asap-dir') ?? DEFAULT_ASAP_ALIGNED_DIR;
 const asapRawDir = getArg('asap-raw-dir') ?? DEFAULT_ASAP_RAW_DIR;
 
 const cfg = {
-  modelPath,
+  modelPath: activeSingleModelPath,
+  binModelPath,
+  onnxModelPath,
+  engine: resolvedEngine,
   suite: suiteArg,
   categoryFilter,
   caseFilter,
@@ -2119,17 +2279,22 @@ const cfg = {
 
 let gitHead = 'unknown';
 try {
-  gitHead = execFileSync('git', ['rev-parse', '--short', 'HEAD'], { cwd: ROOT, encoding: 'utf8' }).trim();
+  gitHead = execFileSync('git', ['rev-parse', '--short', 'HEAD'], {
+    cwd: ROOT,
+    encoding: 'utf8',
+    stdio: ['ignore', 'pipe', 'ignore'],
+  }).trim();
 } catch {
   // ignore
 }
 
 const report = {
-  schemaVersion: 1,
+  schemaVersion: 2,
   timestamp: new Date().toISOString(),
   gitHead,
   options: {
     frontend: frontendArg,
+    engine: resolvedEngine,
     suite: suiteArg,
     maxSec: full ? null : maxSec,
     full,
@@ -2138,11 +2303,23 @@ const report = {
 };
 
 try {
-  if (frontendArg === 'both') {
+  if (frontendArg === 'dsp') {
     report.runs.dsp = await runForFrontend('dsp', cfg);
-    report.runs.neural = await runForFrontend('neural', cfg);
+  } else if (frontendArg === 'both') {
+    report.runs.dsp = await runForFrontend('dsp', cfg);
+    if (resolvedEngine === 'both') {
+      report.runs.neural_ort = await runForFrontend('neural', cfg, 'ort', onnxModelPath);
+      report.runs.neural_wasm = await runForFrontend('neural', cfg, 'wasm', binModelPath);
+      report.headToHead = buildAndPrintHeadToHead(report.runs.neural_ort, report.runs.neural_wasm);
+    } else {
+      report.runs.neural = await runForFrontend('neural', cfg, resolvedEngine, activeSingleModelPath);
+    }
+  } else if (resolvedEngine === 'both') {
+    report.runs.neural_ort = await runForFrontend('neural', cfg, 'ort', onnxModelPath);
+    report.runs.neural_wasm = await runForFrontend('neural', cfg, 'wasm', binModelPath);
+    report.headToHead = buildAndPrintHeadToHead(report.runs.neural_ort, report.runs.neural_wasm);
   } else {
-    report.runs[frontendArg] = await runForFrontend(frontendArg, cfg);
+    report.runs.neural = await runForFrontend('neural', cfg, resolvedEngine, activeSingleModelPath);
   }
 
   if (jsonPath) {

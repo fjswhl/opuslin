@@ -1,11 +1,11 @@
 import { lazy, Suspense, useState, useEffect } from 'react';
 import { ArrowUpRight, BookOpen, Heart, LoaderCircle, Pause, Play, Plus, Shuffle, X } from 'lucide-react';
-import { getLocale, isChineseLocale, showsLocalizedComposer, t } from '../../i18n';
-import { localizeCatalogText } from '../../../catalog/composerLocales';
-import { albums, clearRecent, clock, daily, matchingAlbums, openRecording, seconds, toggleRecord, useRecords, useSetlists, type SetlistItemRef } from '../../store/recordPlayer';
-import { recordHref } from '../../store/listeningHistory';
-import type { AlbumPlayback } from '../../store/useScoreStore';
-import { useRandomLibraryStarter } from '../repertoire/useRandomLibraryStarter';
+import { getLocale, isChineseLocale, showsLocalizedComposer, t, useLocale, type MessageKey } from '../../i18n';
+import { editorHref } from '../../navigation';
+import { getCachedIndex } from '../../engine/audioCache';
+import { buildFeaturedPicksQueue, usePlaybackStore } from '../../store/playbackStore';
+import { albums, clock, daily, matchingAlbums, seconds, useRecords, useSetlists, type SetlistItemRef } from '../../store/recordPlayer';
+import type { AlbumPlayback, PlaybackHandoff } from '../../store/useScoreStore';
 import { Button } from '../ui/button';
 import { Jacket, Vinyl } from './Artwork';
 
@@ -17,7 +17,7 @@ export function AddToSetlistButton({ item }: { item: SetlistItemRef }) {
     s.setlists.some((sl) => sl.items.some((x) => x.kind === item.kind && x.id === item.id)),
   );
   const locale = getLocale();
-  const label = t('将《{0}》加入曲单', !isChineseLocale(locale) && item.titleEn ? item.titleEn : localizeCatalogText(item.title, locale));
+  const label = t('将《{0}》加入曲单', !isChineseLocale(locale) && item.titleEn ? item.titleEn : item.title);
   return (
     <span className="setlist-trigger-wrap">
       <Button
@@ -49,7 +49,7 @@ type SavedScore = ReturnType<typeof useRecords.getState>['favorites'][number];
 export function FavoriteButton({ score, hideSetlist = false }: { score: SavedScore; hideSetlist?: boolean }) {
   const liked = useRecords((s) => s.favorites.some((x) => x.id === score.id));
   const locale = getLocale();
-  const displayName = !isChineseLocale(locale) && score.nameEn ? score.nameEn : localizeCatalogText(score.name, locale);
+  const displayName = !isChineseLocale(locale) && score.nameEn ? score.nameEn : score.name;
   const label = t(liked ? '取消收藏《{0}》' : '收藏《{0}》', displayName);
   const albumIdx = albums.findIndex((a) => a.score === score.id);
   const setlistItem: SetlistItemRef = {
@@ -88,46 +88,65 @@ export function Caption({ index }: { index: number }) {
     </span>
   );
 }
-function lastPiece() {
-  try {
-    const recent = JSON.parse(localStorage.getItem('pianora.lastPiece') || 'null');
-    const time = typeof recent?.id === 'string'
-      ? Number(localStorage.getItem('pianora.position.' + recent.id))
-      : 0;
-    if (typeof recent?.id === 'string' && typeof recent.title === 'string' && time > 1)
-      return { id: recent.id, title: recent.title, time };
-  } catch {}
-}
 export function Discover({
   search,
   openScore,
 }: {
   search: string;
-  openScore: (id: string, play?: boolean, playback?: AlbumPlayback) => void;
+  openScore: (id: string, play?: boolean | PlaybackHandoff, playback?: AlbumPlayback) => void;
 }) {
   const [index, choose] = useState(daily);
-  const [resume, setResume] = useState(lastPiece);
-  const { roaming, startRandomLibrary, roamError, clearRoamError } = useRandomLibraryStarter(openScore);
+  const [roaming, setRoaming] = useState(false);
+  const [roamError, setRoamError] = useState<unknown>(null);
+  const locale = useLocale();
+  const clearRoamError = () => setRoamError(null);
+  async function startRandomLibrary() {
+    if (roaming) return;
+    setRoaming(true);
+    setRoamError(null);
+    try {
+      const [{ loadAlbumIndex }, { piecesFor }, { buildShuffledPlaylist }, { composerName }] = await Promise.all([
+        import('../repertoire/albumIndex'),
+        import('../repertoire/browseIndex'),
+        import('../../engine/playlist'),
+        import('../../engine/presets'),
+      ]);
+      const { pieces } = piecesFor(await loadAlbumIndex(), locale);
+      const playlist = buildShuffledPlaylist(
+        pieces.map((p) => ({
+          id: p.id,
+          title: p.name,
+          subtitle: composerName(p.composer),
+          composer: p.composer,
+        })),
+        { title: t('全库随心听'), href: '/browse/all', maxSize: 60, diversifyComposers: true },
+      );
+      if (playlist) openScore(playlist.startId, true, playlist);
+    } catch (error) {
+      setRoamError(error);
+    } finally {
+      setRoaming(false);
+    }
+  }
   useEffect(() => {
     const timer = window.setInterval(() => choose(daily()), 60000);
     return () => clearInterval(timer);
   }, []);
   const a = albums[index];
-  const locale = getLocale();
-  const playing = useRecords((s) => s.playing && s.index === index);
-  const recent = useRecords(s => s.playing ? undefined : s.recent[0]);
-  const showResume = resume && (!recent || resume.id !== albums[recent.index].score) ? resume : undefined;
-  const dockCount = 1 + Number(Boolean(recent)) + Number(Boolean(showResume));
-  function clearLastPiece() {
-    try {
-      if (resume?.id) localStorage.removeItem('pianora.position.' + resume.id);
-      localStorage.removeItem('pianora.lastPiece');
-    } catch {}
-    setResume(undefined);
-  }
+  const playing = usePlaybackStore((s) => s.playing && s.activePiece?.scoreId === a.score);
+  const recent = usePlaybackStore((s) => (s.playing ? undefined : s.recent[0]));
+  const recentCoverIndex = recent ? getCachedIndex(recent.scoreId) : -1;
+  const recentTitle = recent
+    ? recentCoverIndex >= 0
+      ? t(albums[recentCoverIndex].title as MessageKey)
+      : !isChineseLocale(locale) && recent.titleEn
+        ? recent.titleEn
+        : recent.title
+    : '';
+  const dockCount = 1 + Number(Boolean(recent));
   function showFeatured() {
     clearRoamError();
-    openRecording(index);
+    openScore(a.score, { play: true, albumPlayback: buildFeaturedPicksQueue() });
   }
   const order = matchingAlbums(search).filter(id => search || id !== index);
   return (
@@ -149,7 +168,13 @@ export function Discover({
             </p>
             <p className="listening-note">{t(a.note)}</p>
             <div className="album-actions">
-              <Button data-recording={a.score} onClick={() => { clearRoamError(); toggleRecord(index); }}>
+              <Button
+                data-recording={a.score}
+                onClick={() => {
+                  clearRoamError();
+                  usePlaybackStore.getState().togglePlayPiece(a.score, { queue: buildFeaturedPicksQueue() });
+                }}
+              >
                 {playing ? <Pause fill="currentColor" /> : <Play fill="currentColor" />}
                 {playing ? t('暂停') : t('播放全曲')}
               </Button>
@@ -199,24 +224,39 @@ export function Discover({
               <Button
                 className="resume-piece resume-record"
                 variant="ghost"
-                onClick={() => { clearRoamError(); openRecording(recent.index, recent.time); }}
+                onClick={() => {
+                  clearRoamError();
+                  openScore(recent.scoreId, {
+                    play: true,
+                    startAtPlaybackTime: recent.time,
+                    albumPlayback: recentCoverIndex >= 0 ? buildFeaturedPicksQueue() : undefined,
+                  });
+                }}
               >
-                <Jacket id={recent.index} />
+                {recentCoverIndex >= 0 ? (
+                  <Jacket id={recentCoverIndex} />
+                ) : (
+                  <Jacket scoreId={recent.scoreId} title={recent.artist || 'Opuslin'} subtitle={recentTitle} />
+                )}
                 <span className="resume-body">
                   <span className="resume-meta">
                     <span className="resume-tag">{t('继续听')}</span>
                     <span className="resume-time">
-                      {clock(recent.time)} / {clock(seconds(recent.index))}
+                      {recent.duration && recent.duration > 0
+                        ? `${clock(recent.time)} / ${clock(recent.duration)}`
+                        : t('已听至 {0}', clock(recent.time))}
                     </span>
                   </span>
-                  <strong>{t(albums[recent.index].title)}</strong>
-                  <span className="resume-bar" aria-hidden="true">
-                    <i
-                      style={{
-                        width: `${Math.min(100, Math.max(4, (recent.time / seconds(recent.index)) * 100))}%`,
-                      }}
-                    />
-                  </span>
+                  <strong>{recentTitle}</strong>
+                  {recent.duration && recent.duration > 0 && (
+                    <span className="resume-bar" aria-hidden="true">
+                      <i
+                        style={{
+                          width: `${Math.min(100, Math.max(4, (recent.time / recent.duration) * 100))}%`,
+                        }}
+                      />
+                    </span>
+                  )}
                 </span>
                 <span className="resume-go" aria-hidden="true">
                   <Play fill="currentColor" />
@@ -228,42 +268,7 @@ export function Discover({
                 size="icon"
                 aria-label={t('清除唱片播放记录')}
                 title={t('清除唱片播放记录')}
-                onClick={clearRecent}
-              >
-                <X />
-              </Button>
-            </div>
-          )}
-          {showResume && (
-            <div className="resume-card resume-score-card">
-              <Button
-                className="resume-piece"
-                variant="ghost"
-                onClick={() => { clearRoamError(); openScore(showResume.id); }}
-              >
-                <span className="resume-emblem" aria-hidden="true">
-                  <BookOpen />
-                </span>
-                <span className="resume-body">
-                  <span className="resume-meta">
-                    <span className="resume-tag">{t('继续听')}</span>
-                    <span className="resume-time">
-                      {t('已听至 {0}', clock(showResume.time))}
-                    </span>
-                  </span>
-                  <strong>{showResume.title}</strong>
-                </span>
-                <span className="resume-go" aria-hidden="true">
-                  <ArrowUpRight />
-                </span>
-              </Button>
-              <Button
-                className="resume-dismiss"
-                variant="ghost"
-                size="icon"
-                aria-label={t('清除乐谱播放记录')}
-                title={t('清除乐谱播放记录')}
-                onClick={clearLastPiece}
+                onClick={() => usePlaybackStore.getState().clearRecent(recent.scoreId)}
               >
                 <X />
               </Button>
@@ -311,12 +316,12 @@ export function Discover({
   );
 }
 function Albums({ ids }: { ids: number[] }) {
-  const active = useRecords((s) => (s.playing ? s.index : -1));
+  const activeScoreId = usePlaybackStore((s) => (s.playing ? s.activePiece?.scoreId : undefined));
   return (
     <div className={ids.length === 4 ? 'albums four-albums' : 'albums'}>
       {ids.map((index) => {
         const album = albums[index];
-        const playing = active === index;
+        const playing = activeScoreId === album.score;
         const cueId = `album-cue-${album.score}`;
         return (
           <div className="album-item" key={album.score}>
@@ -326,7 +331,7 @@ function Albums({ ids }: { ids: number[] }) {
               data-recording={album.score}
               aria-describedby={cueId}
               aria-pressed={playing}
-              onClick={() => toggleRecord(index)}
+              onClick={() => usePlaybackStore.getState().togglePlayPiece(album.score, { queue: buildFeaturedPicksQueue() })}
             >
               <span className="cover">
                 <Jacket id={index} />
@@ -339,7 +344,7 @@ function Albums({ ids }: { ids: number[] }) {
             </Button>
             <a
               className="album-follow-link"
-              href={recordHref(index)}
+              href={editorHref(album.score)}
             >
               <BookOpen aria-hidden />
               <span>{t('跟谱听')}</span>
