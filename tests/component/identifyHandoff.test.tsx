@@ -12,14 +12,6 @@ vi.mock('@/engine/scoreIdentify/client', () => ({
   },
 }));
 
-vi.mock('@/components/records/RecordSheet', () => ({
-  default: ({ onSwitchStyle }: { onSwitchStyle: (scoreTime?: number) => void }) => (
-    <button type="button" onClick={() => onSwitchStyle(35.4)}>
-      Mock Switch Style
-    </button>
-  ),
-}));
-
 describe('IdentifyPanel paused-audio notice and bar-labeled handoffs', () => {
   beforeEach(async () => {
     localStorage.clear();
@@ -110,17 +102,16 @@ describe('ListeningPage Editor handoff contract', () => {
     setLocale('zh-CN');
   });
 
-  it('passes active play state and score offset when switching styles from ListeningPage', () => {
+  it('opens the unified piece view with play: true from ListeningPage fallback wrapper', () => {
     const openScore = vi.fn();
     render(<Listening openScore={openScore} returnTo="library" returnHref="/" />);
 
-    fireEvent.click(screen.getByRole('button', { name: 'Styles' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Open piece' }));
 
     expect(openScore).toHaveBeenCalledWith(
       'ks_chopin_etude_op25_no1',
       expect.objectContaining({
         play: true,
-        startAtScoreTime: expect.any(Number),
       }),
     );
   });

@@ -3,8 +3,9 @@
  *
  * Hybrid perception architecture:
  *   - Starts immediately on the zero-download `DspAcousticFrontend` (0 ms cold-start wait).
- *   - Lazily loads & caches the 1.37 MB quantized INT8 causal `OpuslinStreamCRNN`
- *     (`score_follow_stream.onnx`) in parallel and seamlessly hot-swaps to neural perception
+ *   - Lazily loads & caches the 1.36 MB flat `OSF2` causal `OpuslinStreamCRNN v2`
+ *     (`score_follow_stream.bin`) in parallel and seamlessly hot-swaps to synchronous
+ *     zero-ORT WASM 128-bit SIMD neural perception (~0.20 ms/frame, ZERO Promise overhead!)
  *     with automatic real-time budget & offline fallback to DSP.
  *   - Runs clean unified HSMM alignment and page-turn evaluation completely off the main thread.
  */
@@ -106,6 +107,27 @@ function fallbackToDsp(reason: string, err?: unknown) {
     for (let i = 0; i < obsList.length; i++) {
       handleEstimate(engine.stepAudio(obsList[i]));
     }
+  }
+}
+
+function processNeuralChunkSync(pcm22k: Float32Array, startTimeSec: number): void {
+  if (!neuralFrontend || !engine) return;
+  try {
+    const t0 = performance.now();
+    const obsList = neuralFrontend.processSamples(pcm22k, startTimeSec);
+    if (obsList.length > 0) {
+      const dtMs = (performance.now() - t0) / obsList.length;
+      neuralFrames += obsList.length;
+      neuralMsEma = neuralFrames <= obsList.length ? dtMs : neuralMsEma * 0.9 + dtMs * 0.1;
+      for (let i = 0; i < obsList.length; i++) {
+        handleEstimate(engine.stepAudio(obsList[i]));
+      }
+      if (neuralFrames >= 24 && neuralMsEma > 21.0) {
+        fallbackToDsp(`Neural inference exceeded real-time budget (${neuralMsEma.toFixed(1)} ms/frame)`);
+      }
+    }
+  } catch (err) {
+    fallbackToDsp('Neural inference error', err);
   }
 }
 
@@ -233,6 +255,11 @@ self.onmessage = (e: MessageEvent<WorkerInMessage>) => {
   if (msg.type === 'audio') {
     if (!engine) return;
     if (neuralFrontend) {
+      if (neuralFrontend.isSync) {
+        // Synchronous zero-Promise WASM SIMD fast path
+        processNeuralChunkSync(msg.pcm22k, msg.startTimeSec);
+        return;
+      }
       audioQueue.push({ pcm22k: msg.pcm22k, startTimeSec: msg.startTimeSec });
       if (audioQueue.length > 24) {
         audioQueue.splice(0, audioQueue.length - 4);

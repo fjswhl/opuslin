@@ -1,6 +1,7 @@
 import { Midi } from '@tonejs/midi';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { SimpleNote } from '@/engine/arpeggio';
+import { getCachedScoreIds, isCacheEligible } from '@/engine/audioCache';
 import { pianoPlayer } from '@/engine/instances';
 import { StudioGrandPianoPlayer } from '@/engine/pianoAudio';
 import { ScoreAlignmentEngine } from '@/engine/scoreFollow/alignmentEngine';
@@ -227,5 +228,13 @@ describe('per-hand playback classification and filtering', () => {
 
     engine.setHandMode('both');
     expect(engine.getHandMode()).toBe('both');
+  });
+
+  it('marks cached MP3 ineligible when handPracticeMode is single-hand', () => {
+    const cachedId = getCachedScoreIds()[0];
+    expect(cachedId).toBeTruthy();
+    expect(isCacheEligible({ scoreId: cachedId, handPracticeMode: 'both' })).toBe(true);
+    expect(isCacheEligible({ scoreId: cachedId, handPracticeMode: 'lh' })).toBe(false);
+    expect(isCacheEligible({ scoreId: cachedId, handPracticeMode: 'rh' })).toBe(false);
   });
 });
