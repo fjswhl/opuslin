@@ -30,7 +30,6 @@ import { useStudioStore } from '../store/useStudioStore';
 import {
   defaultModel,
   modelDownloadMiB,
-  modelNames,
   type Performance,
 } from '../engine/performance/types';
 import { suggestPopRubatoStyle, type RubatoStyleId } from '../engine/performance/rubatoStyles';
@@ -668,7 +667,7 @@ export function ScoreSidebar({
   const editorNotices: string[] = [];
   if (audioError) editorNotices.push(display(pianoStatus));
   if (keyError) editorNotices.push(t('无法应用这次移调，已打开原谱。'));
-  if (fallback) editorNotices.push(t('{0} 暂不可用，已切换到原谱。', modelNames[defaultModel]));
+  if (fallback) editorNotices.push(t('表现力演奏暂不可用，已切换到原谱。'));
   if (audioLoading) editorNotices.push(display(pianoStatus));
   const hasBlockingNotice = audioError || keyError;
   const noticeVariant = hasBlockingNotice ? 'destructive' : fallback ? 'warning' : 'info';
@@ -724,7 +723,7 @@ export function ScoreSidebar({
                           retry((n) => n + 1);
                         }}
                       >
-                        {t('重试 Rubato')}
+                        {t('重试表现力演奏')}
                       </Button>
                     )}
                   </AlertActions>
@@ -806,8 +805,8 @@ export function ScoreSidebar({
                     ? display(compileMsg)
                     : t('正在准备乐谱…')
                   : preparing.loadingPct === undefined
-                    ? t('{0} 正在准备演奏…', modelNames[defaultModel])
-                    : t('正在加载 {0} · {1}%', modelNames[defaultModel], preparing.loadingPct)}
+                    ? t('正在准备表现力演奏…')
+                    : t('正在加载表现力演奏 · {0}%', preparing.loadingPct)}
               </span>
             </PieceHeading>
             {album && <div className="piece-album"><Suspense fallback={null}><AlbumLinks scores={[selectedPresetId]} albumId={playback?.albumId}/></Suspense></div>}

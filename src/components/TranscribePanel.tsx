@@ -809,7 +809,7 @@ export default function TranscribePanel({
       trackTranscription('completed', { tool: 'transcribe', inputType: 'file', model: variant, outcome: 'success' });
     } catch (err) {
       trackTranscription('completed', { tool: 'transcribe', inputType: 'file', model: variant, outcome: 'error' });
-      setErrorMsg(err instanceof Error ? err.message : t('音频扒谱失败，请检查文件格式或浏览器 WebGPU 支持。'));
+      setErrorMsg(err instanceof Error ? err.message : t('音频扒谱失败，请检查音频格式后重试，或换用较短的录音片段。'));
       setPhase('idle');
     }
   };
@@ -1178,7 +1178,7 @@ export default function TranscribePanel({
 
         <div
           className="tx-engine-pill"
-          title={modelStatus.adapter ? `WebGPU · ${modelStatus.adapter}` : selectedModel.label}
+          title={selectedModel.label}
         >
           <span
             className="tx-engine-dot"
@@ -1697,14 +1697,14 @@ export default function TranscribePanel({
               >
                 <SelectOption value="piano_only">{t('仅识别钢琴（钢琴录音推荐）')}</SelectOption>
                 <SelectOption value="all_to_piano">{t('任意曲子转纯钢琴谱（全乐器缩谱）')}</SelectOption>
-                <SelectOption value="multi_instrument">{t('保留多乐器分轨（GM 合奏）')}</SelectOption>
+                <SelectOption value="multi_instrument">{t('保留多乐器分轨（全乐器合奏）')}</SelectOption>
               </Select>
               <span className="text-xs leading-relaxed text-muted-foreground">
                 {trackMode === 'all_to_piano'
                   ? t('将人声、弦乐、吉他、贝斯等全部声部自动合并为纯钢琴大谱表。')
                   : trackMode === 'multi_instrument'
-                    ? t('完整保留各乐器分轨，支持 128 种 GM 乐器与鼓组原声回放。')
-                    : t('默认启用 Transkun + MIDI2ScoreTransformer 纯钢琴专用双模型，还原力度踏板并自动分左右手排谱。')}
+                    ? t('完整保留各乐器分轨，支持多乐器与打击乐原声回放。')
+                    : t('默认使用纯钢琴专用识别，还原触键力度与延音踏板，并自动分左右手排谱。')}
               </span>
             </div>
 
@@ -1718,10 +1718,10 @@ export default function TranscribePanel({
                 onValueChange={(next) => setVariant(next as TranscriberVariant)}
               >
                 {trackMode === 'piano_only' && (
-                  <SelectOption value="piano">{t('纯钢琴专用（Transkun + M2ST · 推荐）')}</SelectOption>
+                  <SelectOption value="piano">{t('纯钢琴专用（推荐）')}</SelectOption>
                 )}
-                <SelectOption value="small">{t('快速标准（Small · 推荐）')}</SelectOption>
-                <SelectOption value="medium">{t('高精度增强（Medium · 复杂多乐器）')}</SelectOption>
+                <SelectOption value="small">{t('快速标准（推荐）')}</SelectOption>
+                <SelectOption value="medium">{t('高精度合奏（复杂多乐器）')}</SelectOption>
               </Select>
               <span className="text-xs leading-relaxed text-muted-foreground">
                 {variant === 'piano'

@@ -10,6 +10,7 @@
 import TranscribeWorker from './transcribe.worker?worker';
 import PianoTranscribeWorker from './pianoTranscribe.worker?worker';
 import type { TranscriberVariant } from '../assetRelease';
+import { t } from '../../i18n';
 import {
   LiveMicCapture,
   supportsSystemAudioCapture,
@@ -22,9 +23,21 @@ export const TRANSCRIBER_MODELS: Record<
   TranscriberVariant,
   { label: string; shortLabel: string; sizeMb: number }
 > = {
-  piano: { label: 'Transkun + M2ST', shortLabel: 'Transkun + M2ST', sizeMb: 54 },
-  small: { label: 'MuScriptor-small Q4', shortLabel: 'Small Q4', sizeMb: 52 },
-  medium: { label: 'MuScriptor-medium Q4', shortLabel: 'Medium Q4', sizeMb: 145 },
+  piano: {
+    get label() { return t('纯钢琴专用'); },
+    get shortLabel() { return t('纯钢琴专用'); },
+    sizeMb: 54,
+  },
+  small: {
+    get label() { return t('快速标准'); },
+    get shortLabel() { return t('快速标准'); },
+    sizeMb: 52,
+  },
+  medium: {
+    get label() { return t('高精度合奏'); },
+    get shortLabel() { return t('高精度合奏'); },
+    sizeMb: 145,
+  },
 };
 
 export interface TranscriberModelStatus {
@@ -223,7 +236,7 @@ export function preloadTranscriberModel(variant: TranscriberVariant = 'piano'): 
     return;
   }
   const info = TRANSCRIBER_MODELS[variant];
-  setStatus({ variant, phase: 'loading', progress: 0, message: `正在准备 ${info.label}…` });
+  setStatus({ variant, phase: 'loading', progress: 0, message: t('正在准备 {0}…', info.label) });
   w.postMessage({ type: 'preload', variant });
 }
 
