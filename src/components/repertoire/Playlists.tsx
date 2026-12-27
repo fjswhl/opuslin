@@ -3,7 +3,7 @@ import { AlertCircle, ArrowUpRight, ChevronRight, ListMusic, LoaderCircle, Play,
 import { t, useLocale } from '../../i18n';
 import { composerHref, playlistHref } from '../../navigation';
 import { buildBreadcrumbLd, CANONICAL_ORIGIN, usePageSeo } from '../../lib/seo';
-import { Alert, AlertDescription } from '../ui/alert';
+import { Alert, AlertActions, AlertDescription } from '../ui/alert';
 import { Button } from '../ui/button';
 import { Card } from '../ui/card';
 import { LoadingStatus } from '../ui/loading-status';
@@ -24,6 +24,8 @@ import {
   type CuratedPlaylistSummary,
   type PlaylistCover,
 } from './playlistCatalog';
+import { PlaylistStarterAlert } from './PlaylistStarterAlert';
+import { useCuratedPlaylistStarter } from './usePlaylistDiscovery';
 import type { OpenScore } from './types';
 import './albums.css';
 import './playlists.css';
@@ -133,8 +135,13 @@ function PlaylistDetailView({
   const [playlist, setPlaylist] = useState<CuratedPlaylist | null | undefined>(undefined);
   const [failed, setFailed] = useState(false);
   const [attempt, setAttempt] = useState(0);
-  const [startingOther, setStartingOther] = useState('');
-  const [playError, setPlayError] = useState(false);
+  const {
+    startingPlaylist: startingOther,
+    startPlaylist: launchOther,
+    retryPlaylist: retryOther,
+    playlistError: otherPlayError,
+    clearPlaylistError: clearOtherPlayError,
+  } = useCuratedPlaylistStarter(openScore);
 
   useEffect(() => {
     const abort = new AbortController();
@@ -258,22 +265,6 @@ function PlaylistDetailView({
     if (built) openScore(built.startId, true, built.playback);
   }
 
-  async function launchOther(targetId: string) {
-    if (startingOther) return;
-    setStartingOther(targetId);
-    setPlayError(false);
-    try {
-      const detail = await fetchCuratedPlaylist(targetId);
-      if (!detail) return;
-      const built = buildCuratedPlaylistQueue(detail, locale);
-      if (built) openScore(built.startId, true, built.playback);
-    } catch {
-      setPlayError(true);
-    } finally {
-      setStartingOther((current) => (current === targetId ? '' : current));
-    }
-  }
-
   const headStyle = { '--playlist-accent': playlist.accent } as CSSProperties;
 
   return (
@@ -310,12 +301,13 @@ function PlaylistDetailView({
           </div>
         </header>
 
-        {playError && (
-          <Alert variant="destructive" className="playlist-inline-alert">
-            <AlertCircle aria-hidden />
-            <AlertDescription>{t('播放列表加载失败。')}</AlertDescription>
-          </Alert>
-        )}
+        <PlaylistStarterAlert
+          error={otherPlayError}
+          busy={Boolean(startingOther)}
+          onRetry={() => void retryOther()}
+          onDismiss={clearOtherPlayError}
+          className="playlist-inline-alert"
+        />
 
         <section className="playlist-track-section" aria-labelledby="playlist-tracks-heading">
           <h2 id="playlist-tracks-heading">
@@ -420,14 +412,26 @@ function PlaylistHubView({
   openScore: OpenScore;
 }) {
   const locale = useLocale();
-  const [category, setCategory] = useState<string>('all');
   const [data, setData] = useState<CuratedPlaylistListResponse | null>(null);
   const [loading, setLoading] = useState(true);
   const [failed, setFailed] = useState(false);
+  const [refreshDismissed, setRefreshDismissed] = useState(false);
   const [attempt, setAttempt] = useState(0);
-  const [startingId, setStartingId] = useState('');
-  const [playError, setPlayError] = useState(false);
-  const { remember } = useBrowseReturn(null, t('播放列表'), Boolean(data), search);
+  const {
+    startingPlaylist: startingId,
+    startPlaylist: playById,
+    retryPlaylist,
+    playlistError,
+    clearPlaylistError,
+  } = useCuratedPlaylistStarter(openScore);
+  const { view, setView, remember } = useBrowseReturn(
+    { category: 'all' },
+    t('播放列表'),
+    Boolean(data),
+    search,
+  );
+  const category = view.category;
+  const setCategory = (next: string) => setView({ category: next });
 
   useEffect(() => {
     const abort = new AbortController();
@@ -435,6 +439,7 @@ function PlaylistHubView({
       () => {
         setLoading(true);
         setFailed(false);
+        setRefreshDismissed(false);
         fetchCuratedPlaylists(
           {
             category: category === 'all' ? undefined : category,
@@ -464,28 +469,25 @@ function PlaylistHubView({
     };
   }, [category, search, attempt]);
 
-  async function playById(playlistId: string, shuffle = false) {
-    if (startingId) return;
-    setStartingId(playlistId);
-    setPlayError(false);
-    try {
-      const detail = await fetchCuratedPlaylist(playlistId);
-      if (!detail) return;
-      const built = buildCuratedPlaylistQueue(detail, locale, { shuffle });
-      if (built) openScore(built.startId, true, built.playback);
-    } catch {
-      setPlayError(true);
-    } finally {
-      setStartingId((current) => (current === playlistId ? '' : current));
-    }
-  }
-
   function surpriseMe() {
     const pool = data?.items ?? [];
     if (!pool.length) return;
     const chosen = pool[Math.floor(Math.random() * pool.length)];
-    void playById(chosen.id, false);
+    void playById(chosen.id, { shuffle: false });
   }
+
+  function retryHubFetch() {
+    setFailed(false);
+    setRefreshDismissed(false);
+    setAttempt((n) => n + 1);
+  }
+
+  const refreshErrorMessage = search
+    ? t('无法更新“{0}”的播放列表，当前显示的是先前结果。', search)
+    : category !== 'all'
+      ? t('无法更新“{0}”分类的播放列表，当前显示的是先前结果。', playlistCategoryLabel(category))
+      : t('无法更新播放列表，当前显示的是先前结果。');
+  const showRefreshBanner = failed && Boolean(data) && !refreshDismissed;
 
   const items = data?.items ?? [];
   const categories = data?.categories ?? [];
@@ -558,39 +560,72 @@ function PlaylistHubView({
           </div>
         )}
 
-        {playError && (
-          <Alert variant="destructive" className="playlist-inline-alert">
-            <AlertCircle aria-hidden />
-            <AlertDescription>{t('播放列表加载失败。')}</AlertDescription>
-          </Alert>
-        )}
+        <PlaylistStarterAlert
+          error={playlistError}
+          busy={Boolean(startingId)}
+          onRetry={() => void retryPlaylist()}
+          onDismiss={clearPlaylistError}
+          className="playlist-inline-alert"
+        />
 
         <LiveStatus
           as="p"
+          politeness={failed ? 'assertive' : 'polite'}
           srOnly={!search || loading || failed}
           className={search && !loading && !failed ? 'playlist-search-status' : undefined}
         >
-          {!loading && !failed && data
-            ? search
-              ? t('找到 {0} 个相关播放列表', items.length)
-              : category === 'all'
-                ? t('全部 {0} 个播放列表', items.length)
-                : `${playlistCategoryLabel(category)} · ${t('找到 {0} 个相关播放列表', items.length)}`
-            : ''}
+          {failed
+            ? data
+              ? refreshErrorMessage
+              : t('播放列表加载失败。')
+            : !loading && data
+              ? search
+                ? t('找到 {0} 个相关播放列表', items.length)
+                : category === 'all'
+                  ? t('全部 {0} 个播放列表', items.length)
+                  : `${playlistCategoryLabel(category)} · ${t('找到 {0} 个相关播放列表', items.length)}`
+              : ''}
         </LiveStatus>
+
+        {showRefreshBanner && (
+          <Alert
+            variant="destructive"
+            className="playlist-inline-alert flex flex-col gap-3 rounded-2xl sm:flex-row sm:items-center sm:justify-between"
+          >
+            <div className="flex items-center gap-2.5 min-w-0">
+              <AlertCircle className="size-4 shrink-0" aria-hidden />
+              <AlertDescription className="text-sm font-medium">
+                {refreshErrorMessage}
+              </AlertDescription>
+            </div>
+            <AlertActions className="shrink-0 self-end pt-0 sm:self-auto">
+              <Button
+                variant="outline"
+                size="sm"
+                className="rounded-full bg-background"
+                disabled={loading}
+                onClick={retryHubFetch}
+              >
+                {t('重试')}
+              </Button>
+              <Button
+                variant="ghost"
+                size="sm"
+                className="rounded-full"
+                onClick={() => setRefreshDismissed(true)}
+              >
+                {t('忽略')}
+              </Button>
+            </AlertActions>
+          </Alert>
+        )}
 
         {failed && !data ? (
           <Card className="playlist-empty grid items-center text-center" role="alert">
             <h2>{t('播放列表加载失败。')}</h2>
             <p>{t('请检查网络连接后重试。')}</p>
             <div className="playlist-empty-actions">
-              <Button
-                variant="outline"
-                onClick={() => {
-                  setFailed(false);
-                  setAttempt((n) => n + 1);
-                }}
-              >
+              <Button variant="outline" onClick={retryHubFetch}>
                 {t('重试')}
               </Button>
             </div>
@@ -601,13 +636,16 @@ function PlaylistHubView({
             <PlaylistSkeletonGrid count={6} />
           </div>
         ) : items.length > 0 ? (
-          <div className="playlist-grid" aria-busy={loading}>
+          <div
+            className={showRefreshBanner ? 'playlist-grid playlist-grid-stale' : 'playlist-grid'}
+            aria-busy={loading}
+          >
             {items.map((item) => (
               <PlaylistCard
                 key={item.id}
                 playlist={item}
                 playing={startingId === item.id}
-                onPlay={() => void playById(item.id, false)}
+                onPlay={() => void playById(item.id, { shuffle: false })}
               />
             ))}
           </div>

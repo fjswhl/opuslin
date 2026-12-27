@@ -28,6 +28,7 @@ import {
   useFeaturedPlaylists,
   useRandomLibraryStarter,
 } from '../repertoire/usePlaylistDiscovery';
+import { PlaylistStarterAlert } from '../repertoire/PlaylistStarterAlert';
 import { Alert, AlertDescription } from '../ui/alert';
 import { Button } from '../ui/button';
 import { Jacket } from './Artwork';
@@ -86,7 +87,13 @@ export default function DiscoverShowcase({ openScore, importScore, pipelineBusy 
   const [startingCycle, setStartingCycle] = useState('');
   const [cycleError, setCycleError] = useState(false);
   const { playlists, totalPlaylists } = useFeaturedPlaylists();
-  const { startingPlaylist, startPlaylist: playCuratedPlaylist, playlistError } = useCuratedPlaylistStarter(openScore);
+  const {
+    startingPlaylist,
+    startPlaylist: playCuratedPlaylist,
+    retryPlaylist,
+    playlistError,
+    clearPlaylistError,
+  } = useCuratedPlaylistStarter(openScore);
   const { roaming, startRandomLibrary: startRandomAll } = useRandomLibraryStarter(openScore);
   const [christmas, setChristmas] = useState(() => isChristmasEggActive());
   const [holidaySlot, setHolidaySlot] = useState<HTMLElement | null>(() =>
@@ -153,12 +160,13 @@ export default function DiscoverShowcase({ openScore, importScore, pipelineBusy 
             </a>
           </Button>
         </div>
-        {Boolean(playlistError) && (
-          <Alert variant="destructive" className="mb-4">
-            <AlertCircle aria-hidden />
-            <AlertDescription>{t('播放列表加载失败。')}</AlertDescription>
-          </Alert>
-        )}
+        <PlaylistStarterAlert
+          error={playlistError}
+          busy={Boolean(startingPlaylist)}
+          onRetry={() => void retryPlaylist()}
+          onDismiss={clearPlaylistError}
+          className="mb-4"
+        />
         <div className="discover-playlist-grid">
           {playlists.map((playlist) => {
             const title = localizePlaylistText(playlist, 'title', locale);

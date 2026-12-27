@@ -29,6 +29,7 @@ import {
   useCuratedPlaylistStarter,
   useFeaturedPlaylists,
 } from './usePlaylistDiscovery';
+import { PlaylistStarterAlert } from './PlaylistStarterAlert';
 import { useWorks } from './useWorks';
 import './albums.css';
 import './browse.css';
@@ -217,7 +218,13 @@ function Tools() {
 function Home({data, openScore}: {data: Catalogue; openScore: OpenScore}) {
   const locale = useLocale();
   const { playlists: featuredPlaylists, totalPlaylists } = useFeaturedPlaylists();
-  const { startingPlaylist, startPlaylist: playPresetPlaylist, playlistError } = useCuratedPlaylistStarter(openScore);
+  const {
+    startingPlaylist,
+    startPlaylist: playPresetPlaylist,
+    retryPlaylist,
+    playlistError,
+    clearPlaylistError,
+  } = useCuratedPlaylistStarter(openScore);
 
   const composerCount = useMemo(
     () => new Set([...data.index.composers.keys(), ...data.pieces.map(p => p.composer)].map(canonicalComposer)).size,
@@ -254,12 +261,13 @@ function Home({data, openScore}: {data: Catalogue; openScore: OpenScore}) {
     </header>
     <section className="browse-playlists-section">
       <Heading href="/playlists" label={t('全部 {0} 个播放列表', totalPlaylists)}>{t('精选播放列表')}</Heading>
-      {Boolean(playlistError) && (
-        <Alert variant="destructive" className="mb-3">
-          <AlertCircle aria-hidden />
-          <AlertDescription>{t('播放列表加载失败。')}</AlertDescription>
-        </Alert>
-      )}
+      <PlaylistStarterAlert
+        error={playlistError}
+        busy={Boolean(startingPlaylist)}
+        onRetry={() => void retryPlaylist()}
+        onDismiss={clearPlaylistError}
+        className="mb-3"
+      />
       <div className="browse-playlist-grid">
         {featuredPlaylists.map((playlist) => {
           const title = localizePlaylistText(playlist, 'title', locale);

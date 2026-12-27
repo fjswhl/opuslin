@@ -1614,5 +1614,10 @@
   "重试 Rubato": "Retry Rubato",
   "已缓存": "Cached",
   "使用轻量钢琴": "Use lightweight piano",
-  "无法加载「{0}」，已恢复先前声场": "Couldn’t load “{0}”; restored previous hall"
+  "无法加载「{0}」，已恢复先前声场": "Couldn’t load “{0}”; restored previous hall",
+  "忽略": "Dismiss",
+  "该播放列表已不可用。": "This playlist is no longer available.",
+  "无法更新播放列表，当前显示的是先前结果。": "Couldn’t update playlists. Showing previous results.",
+  "无法更新“{0}”分类的播放列表，当前显示的是先前结果。": "Couldn’t update playlists for {0}. Showing previous results.",
+  "无法更新“{0}”的播放列表，当前显示的是先前结果。": "Couldn’t update playlists for “{0}”. Showing previous results."
 }
