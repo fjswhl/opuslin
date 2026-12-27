@@ -353,38 +353,55 @@ async function runM2ST(
     let pos = 0;
     let prevOffset = -1;
 
+    const runDecoderStep = async (
+      past: Ort.Tensor,
+      stepPos: number,
+      onLogits?: (logits: Float32Array) => void,
+    ): Promise<Ort.Tensor> => {
+      if (jobId !== currentJobId) throw new Error('aborted');
+      const pastLen = past.dims[3];
+      const maskArr = new Float32Array(pastLen + 1);
+      maskArr[0] = -1e9;
+      posBuf[0] = BigInt(stepPos);
+
+      const decIn = new ort.Tensor('int64', decBuf, [1, 13]);
+      const posIn = new ort.Tensor('int64', posBuf, [1]);
+      const maskIn = new ort.Tensor('float32', maskArr, [1, 1, 1, pastLen + 1]);
+      let stepOut: Ort.InferenceSession.OnnxValueMapType;
+      try {
+        stepOut = await m2stStep!.run({
+          dec_tokens: decIn,
+          pos: posIn,
+          cross_kv: crossKv,
+          self_past: past,
+          self_mask: maskIn,
+        });
+      } finally {
+        decIn.dispose();
+        posIn.dispose();
+        maskIn.dispose();
+      }
+
+      try {
+        onLogits?.(stepOut.logits.data as Float32Array);
+      } catch (err) {
+        stepOut.self_present.dispose();
+        throw err;
+      } finally {
+        stepOut.logits.dispose();
+      }
+
+      past.dispose();
+      return stepOut.self_present;
+    };
+
     try {
       // Teacher-force `overlap` prefix rows from previous chunk
       const prefixLen = start === 0 ? 0 : Math.min(overlap, filled);
       const prefixStartRow = filled - prefixLen;
 
       for (let oi = 0; oi < prefixLen; oi++) {
-        if (jobId !== currentJobId) throw new Error('aborted');
-        const pastLen = selfPast.dims[3];
-        const maskArr = new Float32Array(pastLen + 1);
-        maskArr[0] = -1e9;
-        posBuf[0] = BigInt(pos);
-
-        const decIn = new ort.Tensor('int64', decBuf, [1, 13]);
-        const posIn = new ort.Tensor('int64', posBuf, [1]);
-        const maskIn = new ort.Tensor('float32', maskArr, [1, 1, 1, pastLen + 1]);
-        let stepOut: Ort.InferenceSession.OnnxValueMapType;
-        try {
-          stepOut = await m2stStep!.run({
-            dec_tokens: decIn,
-            pos: posIn,
-            cross_kv: crossKv,
-            self_past: selfPast,
-            self_mask: maskIn,
-          });
-        } finally {
-          decIn.dispose();
-          posIn.dispose();
-          maskIn.dispose();
-        }
-        stepOut.logits.dispose();
-        selfPast.dispose();
-        selfPast = stepOut.self_present;
+        selfPast = await runDecoderStep(selfPast, pos);
 
         const rBase = (prefixStartRow + oi) * M2ST_ROW_COLS;
         for (let c = 0; c < M2ST_ROW_COLS; c++) decBuf[c] = BigInt(fullRows[rBase + c]);
@@ -395,35 +412,9 @@ async function runM2ST(
       // Autoregressively decode remaining notes in this chunk
       const toGen = tLen - prefixLen;
       for (let gi = 0; gi < toGen; gi++) {
-        if (jobId !== currentJobId) throw new Error('aborted');
-        const pastLen = selfPast.dims[3];
-        const maskArr = new Float32Array(pastLen + 1);
-        maskArr[0] = -1e9;
-        posBuf[0] = BigInt(pos);
-
-        const decIn = new ort.Tensor('int64', decBuf, [1, 13]);
-        const posIn = new ort.Tensor('int64', posBuf, [1]);
-        const maskIn = new ort.Tensor('float32', maskArr, [1, 1, 1, pastLen + 1]);
-        let stepOut: Ort.InferenceSession.OnnxValueMapType;
-        try {
-          stepOut = await m2stStep!.run({
-            dec_tokens: decIn,
-            pos: posIn,
-            cross_kv: crossKv,
-            self_past: selfPast,
-            self_mask: maskIn,
-          });
-        } finally {
-          decIn.dispose();
-          posIn.dispose();
-          maskIn.dispose();
-        }
-
-        const logits = stepOut.logits.data as Float32Array;
-        prevOffset = decodeM2STLogitsRow(logits, slices, pos > 0, prevOffset, rowTmp);
-        stepOut.logits.dispose();
-        selfPast.dispose();
-        selfPast = stepOut.self_present;
+        selfPast = await runDecoderStep(selfPast, pos, (logits) => {
+          prevOffset = decodeM2STLogitsRow(logits, slices, pos > 0, prevOffset, rowTmp);
+        });
 
         if (filled < count) {
           fullRows.set(rowTmp, filled * M2ST_ROW_COLS);

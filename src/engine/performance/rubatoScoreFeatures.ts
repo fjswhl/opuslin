@@ -165,35 +165,6 @@ function inferEra(composer: string): number {
   return -1;
 }
 
-export function inferEraV6(composer: string): number {
-  const c = (composer || '').toLowerCase();
-  if (!c) return -1;
-  if (
-    /\b(bach|handel|händel|scarlatti|couperin|rameau|telemann|vivaldi|buxtehude|pachelbel)\b|巴赫|亨德尔|斯卡拉蒂/.test(
-      c,
-    )
-  ) {
-    if (/c\.?\s*p\.?\s*e\.?\s*bach|carl philipp|johann christian/.test(c)) return 1;
-    return 0;
-  }
-  if (/\b(mozart|haydn|beethoven|clementi|kuhlau|diabelli|hummel)\b|莫扎特|海顿|贝多芬/.test(c))
-    return 1;
-  if (
-    /\b(chopin|liszt|schumann|schubert|brahms|mendelssohn|rachmanin|tchaikovsky|scriabin|grieg|albeniz|albéniz|granados|mussorgsky|czerny|burgmuller|burgmüller|badarzewska|bądarzewska|field|rubinstein|moszkowski|godowsky|sibelius)\b|肖邦|李斯特|舒曼|舒伯特|勃拉姆斯|拉赫玛尼诺夫|柴可夫斯基/.test(
-      c,
-    )
-  )
-    return 2;
-  if (/\b(debussy|ravel|satie|faure|fauré|poulenc|messiaen)\b|德彪西|拉威尔|萨蒂/.test(c)) return 3;
-  if (
-    /\b(prokofiev|shostakovich|bartok|bartók|stravinsky|gershwin|kapustin|ligeti|einaudi|yiruma|sakamoto|hisaishi)\b/.test(
-      c,
-    )
-  )
-    return 4;
-  return -1;
-}
-
 function popcount12(mask: number): number {
   let c = 0;
   let m = mask;
@@ -244,7 +215,7 @@ function groupOnsets(
 /**
  * Exact 1:1 TypeScript mirror of `scripts/performance-models/train/features_v2.py:extract_score_features_v2`.
  */
-export function extractOpuslinV2Features(score: ModelScore): {
+function extractOpuslinV2Features(score: ModelScore): {
   features: Float32Array;
   gid: Int32Array;
   spans: Array<[number, number]>;
@@ -645,10 +616,7 @@ export function extractOpuslinV2Features(score: ModelScore): {
 /**
  * Exact 1:1 TypeScript mirror of `features_v3.py:infer_hand_assignment`.
  */
-export function inferHandAssignment(
-  notes: InputNote[],
-  spans: Array<[number, number]>,
-): Float32Array {
+function inferHandAssignment(notes: InputNote[], spans: Array<[number, number]>): Float32Array {
   const n = notes.length;
   const hand = new Float32Array(n);
   let runningSplit = 60.0;
@@ -695,7 +663,7 @@ export function inferHandAssignment(
 /**
  * Exact 1:1 TypeScript mirror of `features_v3.py:compute_local_harmonic_change`.
  */
-export function computeLocalHarmonicChange(
+function computeLocalHarmonicChange(
   notes: InputNote[],
   spans: Array<[number, number]>,
 ): Float32Array {
@@ -747,7 +715,7 @@ export function computeLocalHarmonicChange(
 /**
  * Exact 1:1 TypeScript mirror of `features_v3.py:compute_bar_indices_and_features`.
  */
-export function computeBarIndicesAndFeatures(
+function computeBarIndicesAndFeatures(
   score: ModelScore,
   f78: Float32Array,
   spans: Array<[number, number]>,
@@ -1049,7 +1017,7 @@ export function computeBarIndicesAndFeatures(
 /**
  * Exact 1:1 TypeScript mirror of `features_v3.py:extract_score_features_v3`.
  */
-export function extractOpuslinV3Features(score: ModelScore): {
+function extractOpuslinV3Features(score: ModelScore): {
   features: Float32Array;
   barFeatures: Float32Array;
   noteBarIdx: Int16Array;
@@ -1134,7 +1102,7 @@ export function extractOpuslinV4Features(score: ModelScore): {
 
 // ── V5 Features (96-dim note + 48-dim bar) ──────────────────────────────────────────────────
 
-export interface ExtractedOpuslinV5 {
+interface ExtractedOpuslinV5 {
   features: Float32Array;
   barFeatures: Float32Array;
   noteBarIdx: Int16Array;
@@ -1451,7 +1419,7 @@ export function extractOpuslinV5Features(score: ModelScore): ExtractedOpuslinV5 
 
 // ── V6 Features (112-dim note + 64-dim bar) ─────────────────────────────────────────────────
 
-export interface ExtractedOpuslinV6 {
+interface ExtractedOpuslinV6 {
   features: Float32Array; // [N * 112]
   barFeatures: Float32Array; // [nBars * 64]
   noteBarIdx: Int16Array; // [N]

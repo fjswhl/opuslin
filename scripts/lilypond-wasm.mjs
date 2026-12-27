@@ -27,7 +27,7 @@ async function optimize(input) {
     .update(await readFile(tool))
     .update(JSON.stringify(flags))
     .digest('hex');
-  const output = resolve('node_modules/.cache/pianora', key, 'lilypond.wasm');
+  const output = resolve('.cache/pianora', key, 'lilypond.wasm');
   if (existsSync(output)) return output;
   await mkdir(dirname(output), { recursive: true });
   const temp = output + '.' + process.pid;

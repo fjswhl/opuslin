@@ -10,6 +10,7 @@ import {
   Pause,
   Play,
   Shuffle,
+  X,
 } from 'lucide-react';
 import { isChineseLocale, t, useLocale, type MessageKey } from '../../i18n';
 import { localizeCatalogText } from '../../../catalog/composerLocales';
@@ -59,6 +60,7 @@ import './browse.css';
 interface Props {
   pathname: string;
   search: string;
+  clearSearch?: () => void;
   openScore: OpenScore;
 }
 
@@ -461,7 +463,7 @@ function Home({ data, openScore }: { data: Catalogue; openScore: OpenScore }) {
                   <span className="browse-playlist-stack" aria-hidden="true">
                     {playlist.covers.map((cover) => (
                       <Jacket
-                        key={`${cover.albumId}-${cover.title}`}
+                        key={`${cover.albumId}-${cover.title}-${cover.subtitle}`}
                         albumId={cover.albumId}
                         art={cover.art as EditionArt}
                         title={cover.title}
@@ -553,10 +555,12 @@ function Home({ data, openScore }: { data: Catalogue; openScore: OpenScore }) {
 function SearchResults({
   data,
   search,
+  clearSearch,
   openScore,
 }: {
   data: Catalogue;
   search: string;
+  clearSearch?: () => void;
   openScore: OpenScore;
 }) {
   const locale = useLocale();
@@ -603,25 +607,59 @@ function SearchResults({
       data-query={search}
       aria-busy={!result}
     >
-      <Heading>{t('搜索结果')}</Heading>
-      {composers.length > 0 && (
-        <div className="browse-people">
-          {composers.map((c) => (
-            <Button key={c} asChild variant="secondary">
-              <a href={composerHref(c)}>
-                {composerName(c)}
-                <ChevronRight aria-hidden />
-              </a>
-            </Button>
-          ))}
+      <header className="browse-hero">
+        <div>
+          <div className="kicker">
+            <i className="press-dot" />
+            OPUSLIN
+            <span />
+            SEARCH
+          </div>
+          <h1>{t('“{0}”的搜索结果', search)}</h1>
+          {result && !result.error && (
+            <p>
+              {t(
+                '{0} 首可听 · {1} 个作品集 · {2} 位作曲家',
+                results.length.toLocaleString(locale),
+                series.length.toLocaleString(locale),
+                composers.length.toLocaleString(locale),
+              )}
+            </p>
+          )}
         </div>
+        {clearSearch && (
+          <div className="browse-hero-actions">
+            <Button variant="outline" className="rounded-full" onClick={clearSearch}>
+              <X aria-hidden />
+              {t('清除搜索')}
+            </Button>
+          </div>
+        )}
+      </header>
+      {composers.length > 0 && (
+        <section>
+          <Heading>{chinese ? t('作曲家') : t('作曲家目录')}</Heading>
+          <div className="browse-people">
+            {composers.map((c) => (
+              <Button key={c} asChild variant="secondary">
+                <a href={composerHref(c)}>
+                  {composerName(c)}
+                  <ChevronRight aria-hidden />
+                </a>
+              </Button>
+            ))}
+          </div>
+        </section>
       )}
       {!!series.length && (
-        <div className="browse-rows browse-grid">
-          {series.map((album) => (
-            <AlbumRow key={album.id} album={album} openScore={openScore} />
-          ))}
-        </div>
+        <section>
+          <Heading>{t('作品集')}</Heading>
+          <div className="browse-rows browse-grid">
+            {series.map((album) => (
+              <AlbumRow key={album.id} album={album} openScore={openScore} />
+            ))}
+          </div>
+        </section>
       )}
       {!result && <LoadingStatus>{t('正在查找作品…')}</LoadingStatus>}
       {result?.error && (
@@ -662,15 +700,20 @@ function SearchResults({
           ))}
         </section>
       )}
-      <div className="browse-rows browse-grid">
-        {results.slice(0, limit).map((p) => (
-          <PieceRow key={p.id} piece={p} openScore={openScore} />
-        ))}
-      </div>
-      {results.length > limit && (
-        <Button variant="outline" onClick={() => setView({ search, count: limit + 24 })}>
-          {t('加载更多')}
-        </Button>
+      {!!results.length && (
+        <section>
+          <Heading>{t('曲目列表')}</Heading>
+          <div className="browse-rows browse-grid">
+            {results.slice(0, limit).map((p) => (
+              <PieceRow key={p.id} piece={p} openScore={openScore} />
+            ))}
+          </div>
+          {results.length > limit && (
+            <Button variant="outline" onClick={() => setView({ search, count: limit + 24 })}>
+              {t('加载更多')}
+            </Button>
+          )}
+        </section>
       )}
       <Tools />
     </section>
@@ -1010,7 +1053,7 @@ function Browser({
   );
 }
 
-export default function Browse({ pathname, search, openScore }: Props) {
+export default function Browse({ pathname, search, clearSearch, openScore }: Props) {
   const locale = useLocale();
   const { index, failed, retry } = useAlbumIndex();
   const data = useMemo(() => index && piecesFor(index, locale), [index, locale]);
@@ -1030,7 +1073,12 @@ export default function Browse({ pathname, search, openScore }: Props) {
   return (
     <section className="set-browser browse" aria-label={t('曲库')}>
       {search ? (
-        <SearchResults data={data} search={search} openScore={openScore} />
+        <SearchResults
+          data={data}
+          search={search}
+          clearSearch={clearSearch}
+          openScore={openScore}
+        />
       ) : (
         <Browser data={data} pathname={pathname} openScore={openScore} />
       )}

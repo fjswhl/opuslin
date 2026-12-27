@@ -1751,7 +1751,7 @@ interface ScoreV9Cache {
 
 let cachedV9: ScoreV9Cache | null = null;
 
-function scoreCacheKeyV9(score: ModelScore): string {
+export function scoreCacheKeyV9(score: ModelScore): string {
   const n = score.notes.length;
   if (!n) return 'empty';
   let h = n * 2654435761;
@@ -1776,6 +1776,59 @@ function scoreCacheKeyV9(score: ModelScore): string {
       0;
   }
   return `v9|${score.composer}|${n}|${score.notes[0].p}|${score.notes[n - 1].p}|${h >>> 0}`;
+}
+
+export function blendWindowPred12V9(
+  accum: Float32Array | readonly Float32Array[],
+  weightSum: Float32Array,
+  winPred12: Float32Array,
+  windows: ReadonlyArray<readonly [number, number]>,
+  wIdx: number,
+  candidateCount?: number,
+): void {
+  const [start, end] = windows[wIdx];
+  const L = end - start;
+  const ovLeft = wIdx > 0 ? Math.min(L, windows[wIdx - 1][1] - start) : 0;
+  const ovRight = wIdx + 1 < windows.length ? Math.min(L, end - windows[wIdx + 1][0]) : 0;
+  const singleAccum = accum instanceof Float32Array ? accum : null;
+  const count = singleAccum ? 1 : (candidateCount ?? accum.length);
+  const winStride = L * OPUSLIN_V9_TARGET_DIM;
+
+  for (let i = 0; i < L; i++) {
+    let w = 1.0;
+    if (ovLeft > 1 && i < ovLeft) w *= 0.5 * (1.0 - Math.cos((Math.PI * i) / (ovLeft - 1)));
+    if (ovRight > 1 && i >= L - ovRight) {
+      const j = i - (L - ovRight);
+      w *= 0.5 * (1.0 + Math.cos((Math.PI * j) / (ovRight - 1)));
+    }
+    const gIdx = start + i;
+    weightSum[gIdx] += w;
+    const dst = gIdx * OPUSLIN_V9_TARGET_DIM;
+    if (singleAccum) {
+      const src = i * OPUSLIN_V9_TARGET_DIM;
+      for (let c = 0; c < OPUSLIN_V9_TARGET_DIM; c++)
+        singleAccum[dst + c] += w * winPred12[src + c];
+    } else {
+      const multiAccum = accum as readonly Float32Array[];
+      for (let k = 0; k < count; k++) {
+        const src = k * winStride + i * OPUSLIN_V9_TARGET_DIM;
+        const acc = multiAccum[k];
+        for (let c = 0; c < OPUSLIN_V9_TARGET_DIM; c++) acc[dst + c] += w * winPred12[src + c];
+      }
+    }
+  }
+}
+
+export function normalizePred12ByWeightSumV9(
+  pred12: Float32Array,
+  weightSum: Float32Array,
+  noteCount = weightSum.length,
+): void {
+  for (let i = 0; i < noteCount; i++) {
+    const inv = weightSum[i] > 0 ? 1 / weightSum[i] : 1;
+    const off = i * OPUSLIN_V9_TARGET_DIM;
+    for (let c = 0; c < OPUSLIN_V9_TARGET_DIM; c++) pred12[off + c] *= inv;
+  }
 }
 
 function getOrBuildScoreV9Cache(score: ModelScore, styledKey: string): ScoreV9Cache {
@@ -2224,22 +2277,7 @@ export async function opuslinPerformerV9(
           lastStart = start;
           lastEnd = end;
         } else {
-          const ovLeft = wIdx > 0 ? Math.min(L, windows[wIdx - 1][1] - start) : 0;
-          const ovRight = wIdx + 1 < windows.length ? Math.min(L, end - windows[wIdx + 1][0]) : 0;
-          for (let i = 0; i < L; i++) {
-            let w = 1.0;
-            if (ovLeft > 1 && i < ovLeft) w *= 0.5 * (1.0 - Math.cos((Math.PI * i) / (ovLeft - 1)));
-            if (ovRight > 1 && i >= L - ovRight) {
-              const j = i - (L - ovRight);
-              w *= 0.5 * (1.0 + Math.cos((Math.PI * j) / (ovRight - 1)));
-            }
-            const gIdx = start + i;
-            weightSum[gIdx] += w;
-            const src = i * OPUSLIN_V9_TARGET_DIM;
-            const dst = gIdx * OPUSLIN_V9_TARGET_DIM;
-            for (let c = 0; c < OPUSLIN_V9_TARGET_DIM; c++)
-              accum[dst + c] += w * winPred12[src + c];
-          }
+          blendWindowPred12V9(accum, weightSum, winPred12, windows, wIdx);
         }
         committedCount++;
       }
@@ -2477,11 +2515,7 @@ export async function opuslinPerformerV9(
   }
 
   if (!(options.onPartial && windows.length > 1)) {
-    for (let i = 0; i < n; i++) {
-      const inv = weightSum[i] > 0 ? 1 / weightSum[i] : 1;
-      const off = i * OPUSLIN_V9_TARGET_DIM;
-      for (let c = 0; c < OPUSLIN_V9_TARGET_DIM; c++) accum[off + c] *= inv;
-    }
+    normalizePred12ByWeightSumV9(accum, weightSum, n);
   }
 
   const { performance, writtenDurArr } = decodeOpuslinV9Performance(

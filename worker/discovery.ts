@@ -179,16 +179,23 @@ export function buildDiscoveryQueries(params: DiscoveryQueryParams): DiscoverySq
       baseBindings.push(term);
     }
 
+    const cursorCol =
+      facets.length > 0
+        ? 'f0.number'
+        : composer || collection
+          ? 's.number'
+          : 'catalog_score_search_fts.rowid';
+
     const pageWhere = [...baseWhere];
     const pageTailBindings: unknown[] = [...baseBindings];
     appendScoreFilters(pageWhere, pageTailBindings);
-    pageWhere.push('s.number>?');
+    pageWhere.push(`${cursorCol}>?`);
     pageTailBindings.push(after, limit + 1);
     const pageSql =
       `${SELECT_SCORE_COLS} FROM catalog_score_search_fts ` +
       `JOIN catalog_score_search cs ON cs.number=catalog_score_search_fts.rowid${facetJoinSql} ` +
       `JOIN catalog_scores s ON s.number=cs.number JOIN catalog_files f ON f.path=s.file ` +
-      `WHERE ${pageWhere.join(' AND ')} ORDER BY s.number LIMIT ?`;
+      `WHERE ${pageWhere.join(' AND ')} ORDER BY ${cursorCol} LIMIT ?`;
 
     const countWhere = [...baseWhere];
     const countTailBindings: unknown[] = [...baseBindings];
@@ -360,16 +367,13 @@ export async function discoverPage(
   const queries = buildDiscoveryQueries(params);
   if (!queries) return { rows: [], next: null, total: 0 };
 
-  const [{ results }, total] = await Promise.all([
-    db
-      .prepare(queries.pageSql)
-      .bind(...queries.pageBindings)
-      .all<ScoreRow>(),
-    db
-      .prepare(queries.countSql)
-      .bind(...queries.countBindings)
-      .first<number>('total'),
+  const [pageResult, countResult] = await db.batch([
+    db.prepare(queries.pageSql).bind(...queries.pageBindings),
+    db.prepare(queries.countSql).bind(...queries.countBindings),
   ]);
+
+  const results = pageResult.results as ScoreRow[];
+  const total = (countResult.results[0] as { total?: number } | undefined)?.total;
 
   const hasMore = results.length > params.limit;
   const rows = hasMore ? results.slice(0, params.limit) : results;

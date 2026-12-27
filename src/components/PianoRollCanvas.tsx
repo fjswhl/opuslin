@@ -56,11 +56,11 @@ export function PianoRollCanvas({
     isPlaying,
   });
   sourceRef.current = { externalMidi, externalNotes, usesExternalSource, clock, isPlaying };
+  const wakeRef = useRef<(() => void) | null>(null);
 
   useEffect(() => {
     void externalMidi;
     void externalNotes;
-    void isPlaying;
     const canvas = canvasRef.current;
     const ctx = canvas?.getContext('2d', { alpha: false });
     if (!canvas || !ctx) return;
@@ -170,7 +170,22 @@ export function PianoRollCanvas({
     const unsubClock = usesPianoClock
       ? pianoPlayer.subscribeClock(triggerPaint)
       : (externalSubscribe?.(triggerPaint) ?? null);
-    const unsubStore = usesExternalSource ? null : useStudioStore.subscribe(triggerPaint);
+    const unsubStore = usesExternalSource
+      ? null
+      : useStudioStore.subscribe((state, prevState) => {
+          if (
+            state.scoreMidi === prevState.scoreMidi &&
+            state.activeTrack === prevState.activeTrack &&
+            state.activeTakeId === prevState.activeTakeId &&
+            state.takes === prevState.takes &&
+            state.scoreNotes === prevState.scoreNotes
+          ) {
+            return;
+          }
+          if (!visible || (typeof document !== 'undefined' && document.hidden)) return;
+          paint(false);
+          if (canAnimate()) schedule();
+        });
 
     const observer =
       typeof ResizeObserver !== 'undefined'
@@ -219,10 +234,15 @@ export function PianoRollCanvas({
     const onMotionChange = () => paint(true);
     motion.addEventListener?.('change', onMotionChange);
 
+    wakeRef.current = () => {
+      if (canAnimate()) schedule();
+    };
+
     paint(true);
     if (canAnimate()) schedule();
 
     return () => {
+      wakeRef.current = null;
       if (raf) cancelAnimationFrame(raf);
       document.removeEventListener('visibilitychange', onVisibility);
       io?.disconnect();
@@ -231,14 +251,12 @@ export function PianoRollCanvas({
       observer?.disconnect();
       motion.removeEventListener?.('change', onMotionChange);
     };
-  }, [
-    usesExternalSource,
-    usesPianoClock,
-    externalSubscribe,
-    externalMidi,
-    externalNotes,
-    isPlaying,
-  ]);
+  }, [usesExternalSource, usesPianoClock, externalSubscribe, externalMidi, externalNotes]);
+
+  useEffect(() => {
+    void isPlaying;
+    wakeRef.current?.();
+  }, [isPlaying]);
 
   return (
     <div className={className ? `roll-surface ${className}` : 'roll-surface'}>

@@ -105,14 +105,10 @@ export interface RenderRequest {
   background?: boolean;
 }
 export type Backend = 'WASM' | 'WebGPU';
-export type WorkerRequest = RenderRequest & {
-  id?: number;
-  backend: Backend;
-  helperPorts?: MessagePort[];
-};
-export type WorkerPrewarmRequest = { id?: number; prewarmModel: LocalModel; backend: Backend };
-export type WorkerCancelRequest = { cancelId: number };
-export type WorkerHelperRequest = { helperPort: MessagePort };
+type WorkerRequest = RenderRequest & { id?: number; backend: Backend; helperPorts?: MessagePort[] };
+type WorkerPrewarmRequest = { id?: number; prewarmModel: LocalModel; backend: Backend };
+type WorkerCancelRequest = { cancelId: number };
+type WorkerHelperRequest = { helperPort: MessagePort };
 export type WorkerMessage =
   WorkerRequest | WorkerPrewarmRequest | WorkerCancelRequest | WorkerHelperRequest;
 export type Update =

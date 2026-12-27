@@ -523,11 +523,6 @@ export class ScoreAlignmentEngine {
     this.hasViewport = true;
   }
 
-  setHandMode(mode: HandPracticeMode): void {
-    this.handMode = mode;
-    if (mode !== 'both') this.activeHand = mode;
-  }
-
   private findFirstValidEventForHand(startEvent: number, mode: HandPracticeMode): number {
     if (this.E === 0 || mode === 'both') return Math.max(0, Math.min(this.E - 1, startEvent));
     const mask = mode === 'rh' ? this.rhOnlySilentMask : this.lhOnlySilentMask;
@@ -741,8 +736,36 @@ export class ScoreAlignmentEngine {
     obs: AcousticObservation,
     ctx: StepContext,
   ): void {
+    this.computeEmission(track, e, obs, ctx, true);
+  }
+
+  /** Lazily compute and cache ONLY `emitACache[e]` (skipping `emitSCache`) for viewport checks & shadow retrieval. */
+  private ensureAttackEmission(
+    track: HandTrackState,
+    e: number,
+    obs: AcousticObservation,
+    ctx: StepContext,
+  ): number {
+    return this.computeEmission(track, e, obs, ctx, false);
+  }
+
+  /**
+   * Unified lazy emission scorer for both full (`includeSustain = true`) and attack-only
+   * (`includeSustain = false`) evaluations, preserving the `+2` per-frame `emitFrameStamp` protocol.
+   */
+  private computeEmission(
+    track: HandTrackState,
+    e: number,
+    obs: AcousticObservation,
+    ctx: StepContext,
+    includeSustain: boolean,
+  ): number {
     const stamp = track.emitFrameStamp;
-    if (track.emitStamp[e] === stamp) return;
+    if (includeSustain) {
+      if (track.emitStamp[e] === stamp) return track.emitACache[e];
+    } else {
+      if (track.emitStamp[e] >= stamp - 1) return track.emitACache[e];
+    }
 
     const ev = this.score.events[e];
     const mode = track.mode;
@@ -753,33 +776,37 @@ export class ScoreAlignmentEngine {
     const active = useRh ? ev.rhActivePitches : useLh ? ev.lhActivePitches : ev.activePitches;
     const chroma = useRh ? ev.chromaRh : useLh ? ev.chromaLh : ev.chromaBoth;
     const { onset88, frame88, chroma12 } = obs;
-    const { isNeural, hasAttackPeak, totalExtraOnset, totalExtraFrame } = ctx;
+    const { isNeural, hasAttackPeak, totalExtraOnset } = ctx;
 
     let emitA: number;
-    let emitS: number;
+    let emitS = 0;
 
     if (isNeural) {
       if (mode !== 'both' && onset.length === 0) {
         if (active.length === 0) {
           emitA = hasAttackPeak ? -2.9 : -2.2;
-          emitS = Math.max(-2.6, -0.35 - 1.4 * Math.min(2.0, totalExtraOnset));
-        } else {
-          let frSum = 0;
-          let exOn = 0;
-          let exFr = 0;
-          for (let i = 0; i < active.length; i++) {
-            const k = active[i] - MIN_MIDI;
-            const o = onset88[k];
-            const f = frame88[k];
-            frSum += f;
-            if (o > 0.25) exOn += o - 0.25;
-            if (f > 0.38) exFr += f - 0.38;
+          if (includeSustain) {
+            emitS = Math.max(-2.6, -0.35 - 1.4 * Math.min(2.0, totalExtraOnset));
           }
-          const frHit = frSum / active.length;
-          const unOn = Math.min(2.2, Math.max(0, totalExtraOnset - exOn));
-          const unFr = Math.min(2.2, Math.max(0, totalExtraFrame - exFr));
+        } else {
           emitA = hasAttackPeak ? -2.8 : -2.0;
-          emitS = Math.max(-3.0, Math.min(2.8, 2.1 * frHit - 1.8 * unOn - 0.5 * unFr - 0.85));
+          if (includeSustain) {
+            let frSum = 0;
+            let exOn = 0;
+            let exFr = 0;
+            for (let i = 0; i < active.length; i++) {
+              const k = active[i] - MIN_MIDI;
+              const o = onset88[k];
+              const f = frame88[k];
+              frSum += f;
+              if (o > 0.25) exOn += o - 0.25;
+              if (f > 0.38) exFr += f - 0.38;
+            }
+            const frHit = frSum / active.length;
+            const unOn = Math.min(2.2, Math.max(0, totalExtraOnset - exOn));
+            const unFr = Math.min(2.2, Math.max(0, ctx.totalExtraFrame - exFr));
+            emitS = Math.max(-3.0, Math.min(2.8, 2.1 * frHit - 1.8 * unOn - 0.5 * unFr - 0.85));
+          }
         }
       } else {
         let chromaDot = 0;
@@ -805,177 +832,7 @@ export class ScoreAlignmentEngine {
           const f = frame88[k];
           frHitSum += f;
           if (o > 0.25) explainedOn += o - 0.25;
-          if (f > 0.38) explainedFr += f - 0.38;
-        }
-        const frHit = frHitSum / (nAct > 1 ? nAct : 1);
-        const unexplainedOn = Math.min(2.2, Math.max(0, totalExtraOnset - explainedOn));
-        const unexplainedFr = Math.min(2.2, Math.max(0, totalExtraFrame - explainedFr));
-
-        emitA = hasAttackPeak
-          ? Math.max(
-              -3.2,
-              Math.min(
-                5.2,
-                4.4 * onHit + 1.2 * frHit + 0.45 * chromaDot - 1.55 * unexplainedOn - 1.45,
-              ),
-            )
-          : Math.max(
-              -3.0,
-              Math.min(
-                3.0,
-                1.4 * onHit + 1.6 * frHit + 0.4 * chromaDot - 0.9 * unexplainedOn - 1.3,
-              ),
-            );
-        emitS = Math.max(
-          -3.0,
-          Math.min(
-            3.2,
-            2.3 * frHit + 0.45 * chromaDot - 1.95 * unexplainedOn - 0.55 * unexplainedFr - 0.85,
-          ),
-        );
-      }
-    } else {
-      if (mode !== 'both' && onset.length === 0) {
-        emitA = hasAttackPeak ? -2.4 : -1.8;
-        emitS = -0.6;
-      } else {
-        let chromaDot = 0;
-        for (let i = 0; i < 12; i++) chromaDot += chroma[i] * chroma12[i];
-
-        const nOn = onset.length;
-        let onsetSum = 0;
-        let onsetPresence = 0;
-        let frameOnSum = 0;
-        let frameOnPresence = 0;
-        for (let i = 0; i < nOn; i++) {
-          const k = onset[i] - MIN_MIDI;
-          let oVal = onset88[k];
-          let fVal = frame88[k];
-          if (k < 24) {
-            const o12 = 0.72 * onset88[k + 12];
-            const f12 = 0.72 * frame88[k + 12];
-            if (o12 > oVal) oVal = o12;
-            if (f12 > fVal) fVal = f12;
-          } else if (k < 36) {
-            const o12 = 0.5 * onset88[k + 12];
-            const f12 = 0.5 * frame88[k + 12];
-            if (o12 > oVal) oVal = o12;
-            if (f12 > fVal) fVal = f12;
-          } else if (k >= 60) {
-            const o12 = 0.52 * onset88[k - 12];
-            const f12 = 0.52 * frame88[k - 12];
-            if (o12 > oVal) oVal = o12;
-            if (f12 > fVal) fVal = f12;
-          }
-          onsetSum += oVal;
-          const op = oVal * 3.0;
-          onsetPresence += op < 1.0 ? op : 1.0;
-          frameOnSum += fVal;
-          const fp = fVal * 3.0;
-          frameOnPresence += fp < 1.0 ? fp : 1.0;
-        }
-
-        const nOnDen = nOn > 1 ? nOn : 1;
-        const invNOn = 1 / nOnDen;
-        const invSqrtOn = nOn > 1 ? 1 / Math.sqrt(nOn) : 1;
-        const onsetScore = 0.62 * (onsetPresence * invNOn) + 0.38 * (onsetSum * invSqrtOn);
-        const frameOnScore = 0.62 * (frameOnPresence * invNOn) + 0.38 * (frameOnSum * invSqrtOn);
-
-        const nAct = active.length;
-        let actFrameSum = 0;
-        let actFramePresence = 0;
-        let actOnsetSum = 0;
-        for (let i = 0; i < nAct; i++) {
-          const k = active[i] - MIN_MIDI;
-          let fVal = frame88[k];
-          if (k < 24) {
-            const f12 = 0.7 * frame88[k + 12];
-            if (f12 > fVal) fVal = f12;
-          } else if (k < 36) {
-            const f12 = 0.48 * frame88[k + 12];
-            if (f12 > fVal) fVal = f12;
-          } else if (k >= 60) {
-            const f12 = 0.5 * frame88[k - 12];
-            if (f12 > fVal) fVal = f12;
-          }
-          actFrameSum += fVal;
-          const fp = fVal * 2.8;
-          actFramePresence += fp < 1.0 ? fp : 1.0;
-          actOnsetSum += onset88[k];
-        }
-        const nActDen = nAct > 1 ? nAct : 1;
-        const invNAct = 1 / nActDen;
-        const invSqrtAct = nAct > 1 ? 1 / Math.sqrt(nAct) : 1;
-        const sustainScore =
-          0.65 * (actFramePresence * invNAct) + 0.35 * (actFrameSum * invSqrtAct);
-        const explainedOnset = Math.min(1.0, actOnsetSum * invSqrtAct * 1.15);
-        const unexpectedOnset = hasAttackPeak && explainedOnset < 1.0 ? 1.0 - explainedOnset : 0;
-
-        const attackEvidence = hasAttackPeak
-          ? 2.95 * onsetScore + 1.35 * frameOnScore + 0.8 * chromaDot
-          : 0.7 * onsetScore + 1.15 * frameOnScore + 0.75 * chromaDot;
-        emitA = Math.max(-2.6, Math.min(4.5, attackEvidence - 1.25));
-        emitS = Math.max(
-          -2.4,
-          Math.min(3.0, 1.65 * sustainScore + 1.1 * chromaDot - 1.6 * unexpectedOnset - 0.75),
-        );
-      }
-    }
-
-    track.emitACache[e] = emitA;
-    track.emitSCache[e] = emitS;
-    track.emitStamp[e] = stamp;
-    track.lastStepEmissionEvals++;
-  }
-
-  /** Lazily compute and cache ONLY `emitACache[e]` (skipping `emitSCache`) for viewport checks & shadow retrieval. */
-  private ensureAttackEmission(
-    track: HandTrackState,
-    e: number,
-    obs: AcousticObservation,
-    ctx: StepContext,
-  ): number {
-    const attackStamp = track.emitFrameStamp - 1;
-    if (track.emitStamp[e] >= attackStamp) return track.emitACache[e];
-
-    const ev = this.score.events[e];
-    const mode = track.mode;
-    const hasTwoHands = this.score.hasTwoHands;
-    const useRh = hasTwoHands && mode === 'rh';
-    const useLh = hasTwoHands && mode === 'lh';
-    const onset = useRh ? ev.rhOnsetPitches : useLh ? ev.lhOnsetPitches : ev.onsetPitches;
-    const active = useRh ? ev.rhActivePitches : useLh ? ev.lhActivePitches : ev.activePitches;
-    const chroma = useRh ? ev.chromaRh : useLh ? ev.chromaLh : ev.chromaBoth;
-    const { onset88, frame88, chroma12 } = obs;
-    const { isNeural, hasAttackPeak, totalExtraOnset } = ctx;
-
-    let emitA: number;
-
-    if (isNeural) {
-      if (mode !== 'both' && onset.length === 0) {
-        emitA = active.length === 0 ? (hasAttackPeak ? -2.9 : -2.2) : hasAttackPeak ? -2.8 : -2.0;
-      } else {
-        let chromaDot = 0;
-        for (let i = 0; i < 12; i++) chromaDot += chroma[i] * chroma12[i];
-
-        const nOn = onset.length;
-        let onHitSum = 0;
-        for (let i = 0; i < nOn; i++) {
-          const k = onset[i] - MIN_MIDI;
-          const ov = onset88[k];
-          const fv = 0.35 * frame88[k];
-          onHitSum += ov >= fv ? ov : fv;
-        }
-        const onHit = onHitSum / (nOn > 1 ? nOn : 1);
-
-        const nAct = active.length;
-        let frHitSum = 0;
-        let explainedOn = 0;
-        for (let i = 0; i < nAct; i++) {
-          const k = active[i] - MIN_MIDI;
-          const o = onset88[k];
-          frHitSum += frame88[k];
-          if (o > 0.25) explainedOn += o - 0.25;
+          if (includeSustain && f > 0.38) explainedFr += f - 0.38;
         }
         const frHit = frHitSum / (nAct > 1 ? nAct : 1);
         const unexplainedOn = Math.min(2.2, Math.max(0, totalExtraOnset - explainedOn));
@@ -995,10 +852,24 @@ export class ScoreAlignmentEngine {
                 1.4 * onHit + 1.6 * frHit + 0.4 * chromaDot - 0.9 * unexplainedOn - 1.3,
               ),
             );
+
+        if (includeSustain) {
+          const unexplainedFr = Math.min(2.2, Math.max(0, ctx.totalExtraFrame - explainedFr));
+          emitS = Math.max(
+            -3.0,
+            Math.min(
+              3.2,
+              2.3 * frHit + 0.45 * chromaDot - 1.95 * unexplainedOn - 0.55 * unexplainedFr - 0.85,
+            ),
+          );
+        }
       }
     } else {
       if (mode !== 'both' && onset.length === 0) {
         emitA = hasAttackPeak ? -2.4 : -1.8;
+        if (includeSustain) {
+          emitS = -0.6;
+        }
       } else {
         let chromaDot = 0;
         for (let i = 0; i < 12; i++) chromaDot += chroma[i] * chroma12[i];
@@ -1046,11 +917,53 @@ export class ScoreAlignmentEngine {
           ? 2.95 * onsetScore + 1.35 * frameOnScore + 0.8 * chromaDot
           : 0.7 * onsetScore + 1.15 * frameOnScore + 0.75 * chromaDot;
         emitA = Math.max(-2.6, Math.min(4.5, attackEvidence - 1.25));
+
+        if (includeSustain) {
+          const nAct = active.length;
+          let actFrameSum = 0;
+          let actFramePresence = 0;
+          let actOnsetSum = 0;
+          for (let i = 0; i < nAct; i++) {
+            const k = active[i] - MIN_MIDI;
+            let fVal = frame88[k];
+            if (k < 24) {
+              const f12 = 0.7 * frame88[k + 12];
+              if (f12 > fVal) fVal = f12;
+            } else if (k < 36) {
+              const f12 = 0.48 * frame88[k + 12];
+              if (f12 > fVal) fVal = f12;
+            } else if (k >= 60) {
+              const f12 = 0.5 * frame88[k - 12];
+              if (f12 > fVal) fVal = f12;
+            }
+            actFrameSum += fVal;
+            const fp = fVal * 2.8;
+            actFramePresence += fp < 1.0 ? fp : 1.0;
+            actOnsetSum += onset88[k];
+          }
+          const nActDen = nAct > 1 ? nAct : 1;
+          const invNAct = 1 / nActDen;
+          const invSqrtAct = nAct > 1 ? 1 / Math.sqrt(nAct) : 1;
+          const sustainScore =
+            0.65 * (actFramePresence * invNAct) + 0.35 * (actFrameSum * invSqrtAct);
+          const explainedOnset = Math.min(1.0, actOnsetSum * invSqrtAct * 1.15);
+          const unexpectedOnset = hasAttackPeak && explainedOnset < 1.0 ? 1.0 - explainedOnset : 0;
+
+          emitS = Math.max(
+            -2.4,
+            Math.min(3.0, 1.65 * sustainScore + 1.1 * chromaDot - 1.6 * unexpectedOnset - 0.75),
+          );
+        }
       }
     }
 
     track.emitACache[e] = emitA;
-    track.emitStamp[e] = attackStamp;
+    if (includeSustain) {
+      track.emitSCache[e] = emitS;
+      track.emitStamp[e] = stamp;
+    } else {
+      track.emitStamp[e] = stamp - 1;
+    }
     track.lastStepEmissionEvals++;
     return emitA;
   }

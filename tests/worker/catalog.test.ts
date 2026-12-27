@@ -9,7 +9,7 @@ import { dimensions, type Selections } from '../../catalog/discovery';
 import { storageKey } from '../../catalog/objects.mjs';
 import studyData from '../../catalog/studies.json';
 import { catalogApi } from '../../worker/catalog';
-import { buildDiscoveryQueries } from '../../worker/discovery';
+import { buildDiscoveryQueries, discoverPage } from '../../worker/discovery';
 import { createCatalogD1, createExecutionContext, createMemoryR2 } from '../helpers/cloudflare';
 import { clearWorkerCache } from '../setup/worker';
 
@@ -52,8 +52,9 @@ function indexAllScores(rawDb: ReturnType<typeof createCatalogD1>['rawDb']) {
 
 function instrumentRowsRead(db: D1Database) {
   let rowsRead = 0;
-  const wrapStmt = (stmt: D1PreparedStatement): D1PreparedStatement =>
-    ({
+  const unwrapped = new WeakMap<D1PreparedStatement, D1PreparedStatement>();
+  const wrapStmt = (stmt: D1PreparedStatement): D1PreparedStatement => {
+    const wrappedStmt: D1PreparedStatement = {
       bind(...values: unknown[]) {
         return wrapStmt(stmt.bind(...values));
       },
@@ -79,13 +80,22 @@ function instrumentRowsRead(db: D1Database) {
         rowsRead += rows.length;
         return rows;
       },
-    }) as D1PreparedStatement;
+    } as D1PreparedStatement;
+    unwrapped.set(wrappedStmt, stmt);
+    return wrappedStmt;
+  };
 
   const wrapped: D1Database = {
     prepare(query: string) {
       return wrapStmt(db.prepare(query));
     },
-    batch: db.batch.bind(db),
+    async batch<T = unknown>(statements: D1PreparedStatement[]): Promise<D1Result<T>[]> {
+      const results = await db.batch<T>(statements.map((stmt) => unwrapped.get(stmt) ?? stmt));
+      for (const res of results) {
+        rowsRead += res.meta?.rows_read ?? 0;
+      }
+      return results;
+    },
     exec: db.exec.bind(db),
     dump: db.dump.bind(db),
     withSession: db.withSession.bind(db),
@@ -865,6 +875,8 @@ describe('worker/catalog & discovery (SQLite D1 + R2 integration)', () => {
       label: string;
       params: Parameters<typeof buildDiscoveryQueries>[0];
       expectedIndex: 'catalog_score_facets' | 'catalog_score_search_fts';
+      expectNoTempBTree?: boolean;
+      expectFtsRowidPushdown?: boolean;
     }> = [
       {
         label: 'genre=nocturne',
@@ -930,6 +942,8 @@ describe('worker/catalog & discovery (SQLite D1 + R2 integration)', () => {
           limit: 48,
         },
         expectedIndex: 'catalog_score_search_fts',
+        expectNoTempBTree: true,
+        expectFtsRowidPushdown: true,
       },
       {
         label: '3+ char search nocturne',
@@ -943,6 +957,8 @@ describe('worker/catalog & discovery (SQLite D1 + R2 integration)', () => {
           limit: 48,
         },
         expectedIndex: 'catalog_score_search_fts',
+        expectNoTempBTree: true,
+        expectFtsRowidPushdown: true,
       },
       {
         label: '3+ char CJK search 前奏曲',
@@ -956,6 +972,8 @@ describe('worker/catalog & discovery (SQLite D1 + R2 integration)', () => {
           limit: 48,
         },
         expectedIndex: 'catalog_score_search_fts',
+        expectNoTempBTree: true,
+        expectFtsRowidPushdown: true,
       },
       {
         label: '3+ char search + facet',
@@ -969,6 +987,35 @@ describe('worker/catalog & discovery (SQLite D1 + R2 integration)', () => {
           limit: 48,
         },
         expectedIndex: 'catalog_score_search_fts',
+        expectNoTempBTree: true,
+      },
+      {
+        label: '3+ char search + composer',
+        params: {
+          composer: 'Bach',
+          collection: null,
+          selected: {},
+          view: null,
+          search: 'prelude',
+          after: 0,
+          limit: 48,
+        },
+        expectedIndex: 'catalog_score_search_fts',
+        expectNoTempBTree: true,
+      },
+      {
+        label: '3+ char search + composer + collection',
+        params: {
+          composer: 'Bach',
+          collection: '平均律钢琴曲集 I',
+          selected: {},
+          view: null,
+          search: 'prelude',
+          after: 0,
+          limit: 48,
+        },
+        expectedIndex: 'catalog_score_search_fts',
+        expectNoTempBTree: true,
       },
       {
         label: 'Mendelssohn exact search MWV U 86',
@@ -985,7 +1032,13 @@ describe('worker/catalog & discovery (SQLite D1 + R2 integration)', () => {
       },
     ];
 
-    for (const { label, params, expectedIndex } of explainCases) {
+    for (const {
+      label,
+      params,
+      expectedIndex,
+      expectNoTempBTree,
+      expectFtsRowidPushdown,
+    } of explainCases) {
       const built = buildDiscoveryQueries(params);
       expect(built, label).not.toBeNull();
       for (const [kind, sql, bindings] of [
@@ -1010,8 +1063,101 @@ describe('worker/catalog & discovery (SQLite D1 + R2 integration)', () => {
             `${label} (${kind}) should use FTS5 virtual table index:\n${details}`,
           ).toMatch(/VIRTUAL TABLE INDEX/);
         }
+        if (expectNoTempBTree && kind === 'page') {
+          expect(
+            details,
+            `${label} (${kind}) must not use temp B-tree for ORDER BY:\n${details}`,
+          ).not.toMatch(/USE TEMP B-TREE FOR ORDER BY/);
+        }
+        if (expectFtsRowidPushdown && kind === 'page') {
+          expect(
+            details,
+            `${label} (${kind}) should push down rowid range/order to FTS5:\n${details}`,
+          ).toMatch(/VIRTUAL TABLE INDEX 64:M1>/);
+        }
       }
     }
+  });
+
+  it('batches page and count reads into a single db.batch call in discoverPage', async () => {
+    let batchCalls = 0;
+    let batchLengths: number[] = [];
+    const trackedDb: D1Database = {
+      prepare: catalogDb.prepare.bind(catalogDb),
+      async batch<T = unknown>(statements: D1PreparedStatement[]): Promise<D1Result<T>[]> {
+        batchCalls += 1;
+        batchLengths.push(statements.length);
+        return catalogDb.batch<T>(statements);
+      },
+      exec: catalogDb.exec.bind(catalogDb),
+      dump: catalogDb.dump.bind(catalogDb),
+      withSession: catalogDb.withSession.bind(catalogDb),
+    };
+
+    const result = await discoverPage(trackedDb, {
+      composer: null,
+      collection: null,
+      selected: {},
+      view: null,
+      search: 'BWV 846',
+      after: 0,
+      limit: 48,
+    });
+
+    expect(batchCalls).toBe(1);
+    expect(batchLengths).toEqual([2]);
+    expect(result.rows.map((r) => r.id)).toEqual(['bach_wtc1_prelude1']);
+    expect(result.next).toBeNull();
+    expect(result.total).toBe(1);
+
+    // Empty count result should safely default total to 0
+    const emptyCountDb: D1Database = {
+      prepare: catalogDb.prepare.bind(catalogDb),
+      async batch<T = unknown>(): Promise<D1Result<T>[]> {
+        return [
+          {
+            results: [],
+            success: true,
+            meta: {
+              duration: 0,
+              size_after: 0,
+              rows_read: 0,
+              rows_written: 0,
+              last_row_id: 0,
+              changed_db: false,
+              changes: 0,
+            },
+          },
+          {
+            results: [],
+            success: true,
+            meta: {
+              duration: 0,
+              size_after: 0,
+              rows_read: 0,
+              rows_written: 0,
+              last_row_id: 0,
+              changed_db: false,
+              changes: 0,
+            },
+          },
+        ];
+      },
+      exec: catalogDb.exec.bind(catalogDb),
+      dump: catalogDb.dump.bind(catalogDb),
+      withSession: catalogDb.withSession.bind(catalogDb),
+    };
+
+    const emptyResult = await discoverPage(emptyCountDb, {
+      composer: null,
+      collection: null,
+      selected: {},
+      view: null,
+      search: 'BWV 846',
+      after: 0,
+      limit: 48,
+    });
+    expect(emptyResult).toEqual({ rows: [], next: null, total: 0 });
   });
 
   it('bounds D1 rows_read and improves latency over full-table scan on a 3,810-row catalog benchmark', async () => {

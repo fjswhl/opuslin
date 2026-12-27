@@ -1,5 +1,14 @@
 import { display, getLocale, t, useLocale } from './i18n';
-import { HOME_PATH, currentUrl, editorHref, navigate, type ReturnPage } from './navigation';
+import {
+  HOME_PATH,
+  currentUrl,
+  editorHref,
+  navigate,
+  replaceUrl,
+  searchHref,
+  urlSearchQuery,
+  type ReturnPage,
+} from './navigation';
 import { readRoute, watchNavigation } from './routeMotion';
 import { RecordHeader } from './components/records/RecordHeader';
 import { LoadingStatus } from './components/ui/loading-status';
@@ -124,7 +133,6 @@ export function App() {
   }, [online]);
   const [stand, setStand] = useState(() => readRoute().stand);
   const beneath = useRef<{ url: string; focus: Element | null } | undefined>(undefined);
-  const [composerQuery, setComposerQuery] = useState('');
   const scores = pathname === '/browse/scores';
   const composers = useComposers(scores || (page === 'composers' && !composerId));
   const canSearch =
@@ -135,6 +143,7 @@ export function App() {
     page === 'albums' ||
     page === 'playlists' ||
     page === 'composers';
+  const detail = !!(albumId || playlistId || workId || composerId);
   const [returnTo, setReturnTo] = useState<ReturnPage>('library');
   const [returnHref, setReturnHref] = useState(HOME_PATH);
   useEffect(() => {
@@ -143,10 +152,20 @@ export function App() {
       setReturnHref(url);
     }
   }, [canSearch, page, url]);
-  const [query, changeQuery] = useState<string>(history.state?.catalogSearch ?? '');
+  const [query, changeQuery] = useState<string>(() => urlSearchQuery(location.search));
   function setQuery(value: string) {
     changeQuery(value);
-    history.replaceState({ ...history.state, catalogSearch: value }, '');
+    replaceUrl(searchHref(location.pathname, value, location.search));
+  }
+  function submitSearch(value: string) {
+    const trimmed = value.trim();
+    if (!detail && canSearch && page !== 'library') {
+      setQuery(trimmed);
+      return;
+    }
+    if (!trimmed) return;
+    changeQuery(trimmed);
+    navigate(searchHref(playlistId ? '/playlists' : '/browse', trimmed));
   }
   const studioPlayer = useRecords((s) => s.studio);
   const favoriteError = useRecords((s) => s.favoriteError);
@@ -209,9 +228,7 @@ export function App() {
         if (from.page === 'editor' && next !== 'editor') cancelStart();
         if (next === 'listen') followRecordLink();
         if (next === 'editor') followEditorLink(route.editorId, route.search);
-        // Legacy archive links keep their own list query and matched movement.
-        if (from.page !== next || (next !== 'works' && next !== 'albums' && next !== 'playlists'))
-          changeQuery(history.state?.catalogSearch ?? '');
+        changeQuery(urlSearchQuery(route.search));
         setRoute(route);
         trackPageview(route.pathname);
         if (next !== 'editor')
@@ -305,31 +322,11 @@ export function App() {
       <RecordAudio stand={!!stand} />
       <RecordHeader
         page={page}
-        detail={!!(albumId || playlistId || workId || composerId)}
-        query={page === 'composers' ? composerQuery : query}
-        resetSearch={() => {
-          setQuery('');
-          setComposerQuery('');
-        }}
-        setQuery={(value) => {
-          if (page === 'composers') {
-            setComposerQuery(value);
-            if (!value) setQuery('');
-            if (composerId) navigate('/composers');
-            return;
-          }
-          if (playlistId && currentUrl() === url) {
-            changeQuery(value);
-            navigate('/playlists', { state: { catalogSearch: value } });
-            return;
-          }
-          if ((workId || albumId) && currentUrl() === url) {
-            changeQuery(value);
-            navigate('/browse', { state: { catalogSearch: value } });
-            return;
-          }
-          setQuery(value);
-        }}
+        detail={detail}
+        query={query}
+        resetSearch={() => changeQuery('')}
+        setQuery={setQuery}
+        submitSearch={submitSearch}
         importScore={importScore}
         pipelineBusy={pipelineBusy}
         online={online}
@@ -356,7 +353,7 @@ export function App() {
             <Composers
               id={composerId}
               catalogue={composers}
-              search={composerQuery.trim()}
+              search={composerId ? '' : search}
               preview={false}
               openScore={openScore}
             />
@@ -394,12 +391,18 @@ export function App() {
             />
           </Suspense>
         )}
-        {((page === 'browse' && !scores) || (page === 'library' && search)) && (
+        {page === 'browse' && !scores && (
           <Suspense fallback={<LoadingStatus>{t('正在打开曲库…')}</LoadingStatus>}>
-            <Browse key={pathname} pathname={pathname} search={search} openScore={openScore} />
+            <Browse
+              key={pathname}
+              pathname={pathname}
+              search={search}
+              clearSearch={() => setQuery('')}
+              openScore={openScore}
+            />
           </Suspense>
         )}
-        {page === 'library' && !search && (
+        {page === 'library' && (
           <>
             <Discover search="" openScore={openScore} />
             <Suspense fallback={null}>

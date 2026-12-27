@@ -6,8 +6,8 @@ import type {
   Update,
 } from '../../src/engine/performance/types';
 
-vi.mock('../../src/engine/performance/ornamentNetV5', () => ({
-  ensureOrnamentNetV5: vi.fn(async () => null),
+vi.mock('../../src/engine/performance/ornamentNetV6', () => ({
+  ensureOrnamentNetV6: vi.fn(async () => null),
 }));
 
 import {
