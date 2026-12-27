@@ -1608,6 +1608,11 @@
   "琴槌击弦": "Frappe du marteau",
   "泛音共振": "Résonance sympathique",
   "点击或滑过琴弦与琴键发声；拖拽空白处旋转视角，滚轮缩放": "Cliquez ou glissez sur les cordes et touches pour jouer ; faites glisser le fond pour pivoter, molette pour zoomer",
+  "搜索": "Rechercher",
+  "“{0}”的搜索结果": "Résultats pour « {0} »",
   "重试音色": "Réessayer le son",
-  "重试 Rubato": "Réessayer Rubato"
+  "重试 Rubato": "Réessayer Rubato",
+  "已缓存": "En cache",
+  "使用轻量钢琴": "Utiliser le piano léger",
+  "无法加载「{0}」，已恢复先前声场": "Impossible de charger « {0} » ; salle précédente restaurée"
 }

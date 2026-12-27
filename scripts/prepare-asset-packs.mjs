@@ -1,35 +1,19 @@
 // Prepare lossless, independently cacheable files below the Workers Static Assets size limit.
 import { createHash } from 'node:crypto';
 import { mkdir, readFile, writeFile, rename, rm } from 'node:fs/promises';
-import { basename, join } from 'node:path';
+import { basename, join, resolve } from 'node:path';
+import { pathToFileURL } from 'node:url';
 import { gzipSync } from 'node:zlib';
+import { extractReleasedAssets, loadReleasedAssets } from './sync-released-assets.mjs';
 
-const releases = JSON.parse(await readFile(new URL('../src/engine/assetSources.json', import.meta.url)));
 const out = 'public/packs';
-const staging = out + '-' + process.pid;
 const chunkSize = 2 * 1024 * 1024;
 const hash = (algorithm, data) => createHash(algorithm).update(data).digest('hex');
-const runtime = '/ort/ort-wasm-simd-threaded.jsep.wasm';
-const assets = [
-  releases.transcriber,
-  releases.transcriberMedium,
-  releases.transkunBackbone,
-  releases.transkunScorer,
-  releases.transkunAttrs,
-  releases.m2stEncoder,
-  releases.m2stStep,
-  releases.scoreFollowStream,
-  releases.scoreIdIndex,
-  releases.abbey,
-  releases.g275,
-  releases.nice,
-  releases.chateau,
-  releases.fazioli,
-  releases.salamander,
-  releases.gm,
-  { path: runtime },
-];
-const manifest = {};
+export const RUNTIME_WASM_PATH = '/ort/ort-wasm-simd-threaded.jsep.wasm';
+
+export function buildPackAssets(manifest) {
+  return [...extractReleasedAssets(manifest), { path: RUNTIME_WASM_PATH }];
+}
 
 async function source(asset) {
   try {
@@ -82,47 +66,57 @@ async function source(asset) {
   return bytes;
 }
 
-try {
-  await mkdir(staging, { recursive: true });
-  for (const asset of assets) {
-    const bytes = await source(asset);
-    if (!bytes) continue;
-    const revision = hash('md5', bytes);
-    if (asset.revision && asset.revision !== revision) throw new Error('Unexpected release ' + asset.path);
-    const stride = asset.path.includes('transkun_')
-      ? 2
-      : asset.path.includes('m2st_') || asset.path.includes('score_follow_')
-        ? 1
-        : asset.path.endsWith('.onnx')
-          ? 4
-          : asset.path.endsWith('.sf2')
-            ? 2
-            : 1;
-    const parts = [];
-    let wire = 0;
-    for (let offset = 0; offset < bytes.length; offset += chunkSize) {
-      const raw = bytes.subarray(offset, offset + chunkSize);
-      // Group equal byte positions of float32 weights / 16-bit samples before gzip.
-      let data = raw;
-      if (stride > 1) {
-        data = Buffer.allocUnsafe(raw.length);
-        let dest = 0;
-        for (let lane = 0; lane < stride; lane++)
-          for (let i = lane; i < raw.length; i += stride) data[dest++] = raw[i];
+export async function prepareAssetPacks() {
+  const staging = out + '-' + process.pid;
+  const assets = [...(await loadReleasedAssets()), { path: RUNTIME_WASM_PATH }];
+  const manifest = {};
+
+  try {
+    await mkdir(staging, { recursive: true });
+    for (const asset of assets) {
+      const bytes = await source(asset);
+      if (!bytes) continue;
+      const revision = hash('md5', bytes);
+      if (asset.revision && asset.revision !== revision) throw new Error('Unexpected release ' + asset.path);
+      const stride = asset.path.includes('transkun_')
+        ? 2
+        : asset.path.includes('m2st_') || asset.path.includes('score_follow_')
+          ? 1
+          : asset.path.endsWith('.onnx')
+            ? 4
+            : asset.path.endsWith('.sf2')
+              ? 2
+              : 1;
+      const parts = [];
+      let wire = 0;
+      for (let offset = 0; offset < bytes.length; offset += chunkSize) {
+        const raw = bytes.subarray(offset, offset + chunkSize);
+        // Group equal byte positions of float32 weights / 16-bit samples before gzip.
+        let data = raw;
+        if (stride > 1) {
+          data = Buffer.allocUnsafe(raw.length);
+          let dest = 0;
+          for (let lane = 0; lane < stride; lane++)
+            for (let i = lane; i < raw.length; i += stride) data[dest++] = raw[i];
+        }
+        const packed = gzipSync(data, { level: 6 });
+        const digest = hash('sha256', packed);
+        const name = basename(asset.path) + '-' + digest + '.pack';
+        await writeFile(join(staging, name), packed);
+        parts.push(digest);
+        wire += packed.length;
       }
-      const packed = gzipSync(data, { level: 6 });
-      const digest = hash('sha256', packed);
-      const name = basename(asset.path) + '-' + digest + '.pack';
-      await writeFile(join(staging, name), packed);
-      parts.push(digest);
-      wire += packed.length;
+      manifest[asset.path] = { revision, size: bytes.length, chunkSize, stride, parts };
+      console.log(`[packs] ${asset.path} · ${bytes.length} → ${wire} bytes · ${parts.length} chunks`);
     }
-    manifest[asset.path] = { revision, size: bytes.length, chunkSize, stride, parts };
-    console.log(`[packs] ${asset.path} · ${bytes.length} → ${wire} bytes · ${parts.length} chunks`);
+    await writeFile(join(staging, 'manifest.json'), JSON.stringify(manifest));
+    await rm(out, { recursive: true, force: true });
+    await rename(staging, out);
+  } finally {
+    await rm(staging, { recursive: true, force: true });
   }
-  await writeFile(join(staging, 'manifest.json'), JSON.stringify(manifest));
-  await rm(out, { recursive: true, force: true });
-  await rename(staging, out);
-} finally {
-  await rm(staging, { recursive: true, force: true });
+}
+
+if (process.argv[1] && pathToFileURL(resolve(process.argv[1])).href === import.meta.url) {
+  await prepareAssetPacks();
 }

@@ -14,7 +14,6 @@ import {
   silu,
   type DenseMatrix,
 } from '@/engine/performance/mlpPrimitives';
-import { NeuralOrnamentEngineV5 } from '@/engine/performance/ornamentNetV5';
 import {
   getLoadedOrnamentNetV6,
   NeuralOrnamentEngineV6,
@@ -53,13 +52,6 @@ function mkF16(n: number, seed: number): string {
   const vals: number[] = [];
   for (let i = 0; i < n; i++) vals.push(Math.sin(seed + i * 0.37) * 0.25);
   return encodeF16Array(vals);
-}
-
-function mkQ8(r: number, c: number, seed: number) {
-  const raw = new Int8Array(r * c);
-  for (let i = 0; i < raw.length; i++) raw[i] = Math.round(Math.sin(seed + i * 0.13) * 40);
-  const scale = Array.from({ length: r }, (_, i) => 0.01 + (i % 5) * 0.002);
-  return { shape: [r, c], q8: Buffer.from(raw.buffer).toString('base64'), scale };
 }
 
 function makeSyntheticV6Model(hidden = 16, ffn = 32): OrnamentNetV6Json {
@@ -286,57 +278,7 @@ describe('NeuralOrnamentEngineV6 and numerical parity across refactored modules'
     expect(expanded.length).toBe(withoutJoint!.length + 1);
   });
 
-  it('produces bit-for-bit identical predictions to pre-refactor baselines for V5, V6, and tempoCalibrator', () => {
-    const v5 = new NeuralOrnamentEngineV5({
-      version: 5,
-      tensors: {
-        'style_emb.weight': mkQ8(16, 32, 1),
-        'in_proj.0.weight': mkQ8(16, 56, 2),
-        'in_proj.0.bias': { shape: [16], f16: mkF16(16, 3) },
-        'in_proj.1.weight': { shape: [16], f16: mkF16(16, 4) },
-        'in_proj.1.bias': { shape: [16], f16: mkF16(16, 5) },
-        'blocks.0.norm.weight': { shape: [16], f16: mkF16(16, 6) },
-        'blocks.0.norm.bias': { shape: [16], f16: mkF16(16, 7) },
-        'blocks.0.fc1.weight': mkQ8(32, 16, 8),
-        'blocks.0.fc1.bias': { shape: [32], f16: mkF16(32, 9) },
-        'blocks.0.fc2.weight': mkQ8(16, 32, 10),
-        'blocks.0.fc2.bias': { shape: [16], f16: mkF16(16, 11) },
-        'blocks.1.norm.weight': { shape: [16], f16: mkF16(16, 12) },
-        'blocks.1.norm.bias': { shape: [16], f16: mkF16(16, 13) },
-        'blocks.1.fc1.weight': mkQ8(32, 16, 14),
-        'blocks.1.fc1.bias': { shape: [32], f16: mkF16(32, 15) },
-        'blocks.1.fc2.weight': mkQ8(16, 32, 16),
-        'blocks.1.fc2.bias': { shape: [16], f16: mkF16(16, 17) },
-        'blocks.2.norm.weight': { shape: [16], f16: mkF16(16, 18) },
-        'blocks.2.norm.bias': { shape: [16], f16: mkF16(16, 19) },
-        'blocks.2.fc1.weight': mkQ8(32, 16, 20),
-        'blocks.2.fc1.bias': { shape: [32], f16: mkF16(32, 21) },
-        'blocks.2.fc2.weight': mkQ8(16, 32, 22),
-        'blocks.2.fc2.bias': { shape: [16], f16: mkF16(16, 23) },
-        'final_norm.weight': { shape: [16], f16: mkF16(16, 24) },
-        'final_norm.bias': { shape: [16], f16: mkF16(16, 25) },
-        'head.weight': mkQ8(34, 16, 26),
-        'head.bias': { shape: [34], f16: mkF16(34, 27) },
-      },
-    });
-    const ctx24 = Float32Array.from({ length: 24 }, (_, i) => Math.cos(i * 0.5) * 0.4);
-    const p5 = v5.predict(ctx24, 3);
-    expect(p5.kPred).toBe(3);
-    expect(p5.landing).toBe(0.6310351756907421);
-    expect(p5.legato).toBe(1.4749257642378741);
-    expect(Array.from(p5.timing16)).toEqual([
-      0, 0.02519521489739418, 0.16165988147258759, 0.22483676671981812,
-      0.24973498284816742, 0.33417385816574097, 0.3862244784832001, 0.4009585678577423,
-      0.5101584196090698, 0.5652639865875244, 0.5876734852790833, 0.6964111924171448,
-      0.779068648815155, 0.7982985973358154, 0.9077848792076111, 1,
-    ]);
-    expect(Array.from(p5.vel16)).toEqual([
-      -0.7014381885528564, 0.8399137258529663, 0.5823330283164978, -0.6369880437850952,
-      0.45647668838500977, 0.26418137550354004, -1.088489055633545, 0.47444823384284973,
-      0.07094931602478027, -0.9425773024559021, 0.35968783497810364, 0.4624921381473541,
-      -1.056917667388916, 0.4475938379764557, 0.600750207901001, -0.7176893353462219,
-    ]);
-
+  it('produces bit-for-bit identical predictions to pre-refactor baselines for V6 and tempoCalibrator', () => {
     const v6 = new NeuralOrnamentEngineV6(makeSyntheticV6Model());
     const ctx28 = Float32Array.from({ length: 28 }, (_, i) => Math.cos(i * 0.5) * 0.4);
     const p6 = v6.predict(ctx28, 1);

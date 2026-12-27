@@ -106,6 +106,19 @@ export function linkUrl(anchor: Pick<HTMLAnchorElement, 'pathname' | 'search'>) 
   return canonicalPathname(anchor.pathname) + anchor.search;
 }
 
+export function urlSearchQuery(search = location.search) {
+  return new URLSearchParams(search).get('q') ?? '';
+}
+
+export function searchHref(pathname: string, query: string, currentSearch = '') {
+  const params = new URLSearchParams(currentSearch);
+  const trimmed = query.trim();
+  if (trimmed) params.set('q', trimmed);
+  else params.delete('q');
+  const qs = params.toString();
+  return canonicalPathname(pathname) + (qs ? '?' + qs : '');
+}
+
 export function composerPageId(pathname = location.pathname) {
   const match = /^\/composers\/([^/]+)$/.exec(pathname);
   if (!match) return '';

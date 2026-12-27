@@ -5,11 +5,11 @@ import { handsFor } from '../../engine/scoreStructure';
 
 export const NOTE_COUNT = 88;
 export const MIN_MIDI = 21;
-export const MAX_MIDI = 108;
+const MAX_MIDI = 108;
 
 // Mirrors SympatheticResonanceEngine (src/engine/sympatheticResonance.ts):
 // Harmonically coupled sympathetic string intervals in semitones.
-export const SYMP_INTERVALS = new Map<number, number>([
+const SYMP_INTERVALS = new Map<number, number>([
   [12, 1.0],
   [19, 0.78],
   [24, 0.66],
@@ -22,7 +22,7 @@ export const SYMP_INTERVALS = new Map<number, number>([
   [4, 0.28],
 ]);
 
-export interface GrandNoteEvent {
+interface GrandNoteEvent {
   start: number;
   keyEnd: number;
   ringEnd: number;
@@ -38,13 +38,6 @@ export interface GrandTimeline {
   sustainSpans: Array<[number, number]>;
   unaCordaSpans: Array<[number, number]>;
   duration: number;
-}
-
-export interface SoundboardPulse {
-  pitch: number;
-  energy: number;
-  age: number;
-  sympathetic: number; // 0 = direct strike (amber-gold), 1 = sympathetic (cyan-aqua)
 }
 
 function mergeSpans(spans: Array<[number, number]>, gap = 0.06): Array<[number, number]> {
@@ -177,8 +170,6 @@ export function sympatheticHarmonicMode(sourceMidi: number, receiverMidi: number
   }
 }
 
-export const MAX_SOUNDBOARD_PULSES = 12;
-
 /**
  * Real-time 88-string + 68-damper + 88-hammer + 3-pedal acoustic state engine.
  * Synchronizes smoothly with playback clocks (including seek/pause) and merges
@@ -187,7 +178,6 @@ export const MAX_SOUNDBOARD_PULSES = 12;
 export class GrandPianoPhysics {
   readonly keyDepress = new Float32Array(NOTE_COUNT);
   readonly hammerPos = new Float32Array(NOTE_COUNT);
-  readonly hammerVel = new Float32Array(NOTE_COUNT);
   readonly damperLift = new Float32Array(NOTE_COUNT);
   readonly strikeEnergy = new Float32Array(NOTE_COUNT);
   readonly sympEnergy = new Float32Array(NOTE_COUNT);
@@ -199,14 +189,6 @@ export class GrandPianoPhysics {
   private readonly manualHeld = new Uint8Array(NOTE_COUNT);
   private readonly pedaled = new Uint8Array(NOTE_COUNT);
 
-  readonly pulses: SoundboardPulse[] = Array.from({ length: MAX_SOUNDBOARD_PULSES }, () => ({
-    pitch: 60,
-    energy: 0,
-    age: 10,
-    sympathetic: 0,
-  }));
-  private pulseCursor = 0;
-
   sustainDepth = 0;
   unaCordaDepth = 0;
   sostenutoDepth = 0;
@@ -215,7 +197,6 @@ export class GrandPianoPhysics {
   playbackUnaCorda = false;
 
   activeStruckCount = 0;
-  activeResonanceCount = 0;
   totalEnergy = 0;
 
   private timeline: GrandTimeline = { events: [], sustainSpans: [], unaCordaSpans: [], duration: 0 };
@@ -241,7 +222,6 @@ export class GrandPianoPhysics {
   reset() {
     this.keyDepress.fill(0);
     this.hammerPos.fill(0);
-    this.hammerVel.fill(0);
     this.strikeEnergy.fill(0);
     this.sympEnergy.fill(0);
     this.sympTarget.fill(0);
@@ -253,10 +233,6 @@ export class GrandPianoPhysics {
     for (let i = 0; i < NOTE_COUNT; i++) {
       this.damperLift[i] = i + MIN_MIDI >= UNDAMPED_TREBLE_MIDI ? 1 : 0;
     }
-    for (const p of this.pulses) {
-      p.energy = 0;
-      p.age = 10;
-    }
     this.sustainDepth = 0;
     this.unaCordaDepth = 0;
     this.sostenutoDepth = 0;
@@ -265,7 +241,6 @@ export class GrandPianoPhysics {
     this.lastSongTime = -1;
     this.lastTriggeredIdx = 0;
     this.activeStruckCount = 0;
-    this.activeResonanceCount = 0;
     this.totalEnergy = 0;
   }
 
@@ -279,15 +254,6 @@ export class GrandPianoPhysics {
 
   isSustainDown(): boolean {
     return this.manualSustain || this.playbackSustain;
-  }
-
-  private emitPulse(pitch: number, energy: number, sympathetic: number) {
-    const slot = this.pulses[this.pulseCursor];
-    this.pulseCursor = (this.pulseCursor + 1) % MAX_SOUNDBOARD_PULSES;
-    slot.pitch = pitch;
-    slot.energy = Math.min(1, energy);
-    slot.age = 0;
-    slot.sympathetic = sympathetic;
   }
 
   private onPedalDown() {
@@ -353,7 +319,6 @@ export class GrandPianoPhysics {
           this.sympTarget[idx] = boost;
           if (this.strikeEnergy[idx] < 0.25) this.harmonicMode[idx] = 2;
         }
-        this.emitPulse(lowerOct, boost * 0.7, 1);
       }
       const upperOct = sourceMidi + 12;
       if (upperOct <= MAX_MIDI) {
@@ -381,12 +346,10 @@ export class GrandPianoPhysics {
     this.handTag[idx] = hand;
     if (withHammer) {
       this.hammerPos[idx] = 1.0;
-      this.hammerVel[idx] = 0;
     }
     if (this.isSustainDown() || midi >= UNDAMPED_TREBLE_MIDI) {
       this.pedaled[idx] = 1;
     }
-    this.emitPulse(midi, velocity, 0);
     this.exciteSympathetic(midi, velocity, resonanceEnabled);
   }
 
@@ -400,8 +363,6 @@ export class GrandPianoPhysics {
     if (idx < 0 || idx >= NOTE_COUNT) return;
     if (kind === 'key') {
       this.manualHeld[idx] = 1;
-    } else if (midi >= UNDAMPED_TREBLE_MIDI || this.isSustainDown()) {
-      this.pedaled[idx] = 1;
     } else {
       // Plucking a string directly inside the open harp rings freely like a finger-plucked harp string
       this.pedaled[idx] = 1;
@@ -514,7 +475,6 @@ export class GrandPianoPhysics {
     const sympRise = 1 - Math.exp(-safeDt * 16);
 
     let struckCount = 0;
-    let resonanceCount = 0;
     let sumEnergy = 0;
 
     for (let i = 0; i < NOTE_COUNT; i++) {
@@ -568,21 +528,10 @@ export class GrandPianoPhysics {
       if (this.sympEnergy[i] < 0.004) this.sympEnergy[i] = 0;
 
       if (this.strikeEnergy[i] > 0.06) struckCount++;
-      else if (this.sympEnergy[i] > 0.07) resonanceCount++;
       sumEnergy += this.strikeEnergy[i] + this.sympEnergy[i] * 0.65;
     }
 
-    // 4. Advance acoustic wavefront pulses radiating across the harp & soundboard
-    for (const p of this.pulses) {
-      if (p.energy > 0.004) {
-        p.age += safeDt;
-        p.energy *= Math.exp(-safeDt * 1.18);
-        if (p.energy < 0.004 || p.age > 2.4) p.energy = 0;
-      }
-    }
-
     this.activeStruckCount = struckCount;
-    this.activeResonanceCount = resonanceCount;
     this.totalEnergy = Math.min(1.0, sumEnergy / 6.0);
   }
 }

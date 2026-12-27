@@ -149,6 +149,114 @@ interface CpuLinearF32 {
   k: number;
 }
 
+interface LoopedLayerStep {
+  prefix: string;
+  kernel: number;
+  gated: boolean;
+  filmOff: number;
+  loopIdx: number;
+  saveH0After: boolean;
+  anchorBeforeLoop: number;
+}
+
+interface LoopedLayerPlanConfig {
+  stackPrefix: string;
+  dim: number;
+  filmBaseOff: number;
+  nPre: number;
+  nCore: number;
+  nCoda: number;
+  maxLoops: number;
+  loops: number;
+  useConv: boolean;
+  preKernels?: readonly number[];
+  coreKernels?: readonly number[];
+  codaKernels?: readonly number[];
+}
+
+interface LoopedLayerStepDispatchConfig {
+  stackPrefix: string;
+  dim: number;
+  heads: number;
+  gateRank: number;
+  useConv: boolean;
+  xOff: number;
+  hOff: number;
+  h0Off: number;
+  d0Off: number;
+  t1Off: number;
+  t2Off: number;
+  cosOff: number;
+  sinOff: number;
+  ropeInAct: boolean;
+  loopInjOff?: number;
+  useEbias: boolean;
+  graphMode: 'none' | 'bar2' | 'note8';
+}
+
+type LoopedStackConfig = LoopedLayerPlanConfig & LoopedLayerStepDispatchConfig;
+
+function buildLoopedLayerPlan(spec: LoopedLayerPlanConfig): LoopedLayerStep[] {
+  const {
+    stackPrefix,
+    dim: D,
+    filmBaseOff,
+    nPre,
+    nCore,
+    nCoda,
+    maxLoops,
+    loops,
+    useConv,
+    preKernels,
+    coreKernels,
+    codaKernels,
+  } = spec;
+  const plan: LoopedLayerStep[] = [];
+  const coreStride = (useConv ? 7 : 6) * D;
+
+  for (let i = 0; i < nPre; i++) {
+    plan.push({
+      prefix: `${stackPrefix}.pre${i}`,
+      kernel: preKernels ? preKernels[i] : 0,
+      gated: false,
+      filmOff: filmBaseOff + i * 4 * D,
+      loopIdx: 0,
+      saveH0After: i === nPre - 1,
+      anchorBeforeLoop: -1,
+    });
+  }
+
+  const coreBase = filmBaseOff + nPre * 4 * D;
+  for (let k = 0; k < loops; k++) {
+    for (let i = 0; i < nCore; i++) {
+      plan.push({
+        prefix: `${stackPrefix}.c${i}`,
+        kernel: coreKernels ? coreKernels[i] : 0,
+        gated: true,
+        filmOff: coreBase + (k * nCore + i) * coreStride,
+        loopIdx: k,
+        saveH0After: false,
+        anchorBeforeLoop: k > 0 && i === 0 ? k : -1,
+      });
+    }
+  }
+
+  const codaBase = coreBase + maxLoops * nCore * coreStride;
+  for (let i = 0; i < nCoda; i++) {
+    plan.push({
+      prefix: `${stackPrefix}.cod${i}`,
+      kernel: codaKernels ? codaKernels[i] : 0,
+      gated: false,
+      filmOff: codaBase + i * 4 * D,
+      loopIdx: 0,
+      saveH0After: false,
+      anchorBeforeLoop: -1,
+    });
+  }
+
+  return plan;
+}
+
 // ============================================================================
 // WGSL Compute Shaders (identical battle-tested v7 kernels + 3 tiny util ops 13/14/15)
 // ============================================================================
@@ -1248,7 +1356,7 @@ const OFF_PHR_PLAN = OFF_PHR_T2 + alignF32(OPUSLIN_V9_MAX_WIN_PHRASES * 2 * D_PH
 
 const CAND_STRIDE = alignF32(WINDOW_LEN * OPUSLIN_V9_TARGET_DIM);
 
-export interface ArenaLayoutV9 {
+interface ArenaLayoutV9 {
   maxBatch: 2 | 4;
   OFF_X: number;
   OFF_H: number;
@@ -1290,7 +1398,7 @@ export interface ArenaLayoutV9 {
   ACT_TOTAL_F32: number;
 }
 
-export function createArenaLayoutV9(maxBatch: 2 | 4): ArenaLayoutV9 {
+function createArenaLayoutV9(maxBatch: 2 | 4): ArenaLayoutV9 {
   const maxBatchM = maxBatch * WINDOW_LEN;
   const OFF_X = OFF_PHR_PLAN + alignF32(OPUSLIN_V9_MAX_WIN_PHRASES * OPUSLIN_V9_PHRASE_TARGET_DIM);
   const OFF_H = OFF_X + alignF32(maxBatchM * D_MODEL);
@@ -1468,6 +1576,37 @@ function buildLoopedFilmTable(
   }
 
   return out;
+}
+
+export interface ChunkedGpuPacingV9 {
+  gentle: boolean;
+  runBatch: number;
+  isSubLayer: boolean;
+  encStep: number;
+  flowStep: number;
+  criticStep: number;
+  breatherMs: number;
+  fuseCombineAndCritic: boolean;
+}
+
+export function getChunkedGpuPacingV9(opts: {
+  isBg: boolean;
+  isStreamingAfterStart: boolean;
+  maxBatch: number;
+  gpuPaceTier: 0 | 1 | 2;
+}): ChunkedGpuPacingV9 {
+  const { isBg, isStreamingAfterStart, maxBatch, gpuPaceTier } = opts;
+  const gentle = isBg || isStreamingAfterStart;
+  return {
+    gentle,
+    runBatch: gentle ? 1 : maxBatch,
+    isSubLayer: gentle && gpuPaceTier >= 2,
+    encStep: !gentle ? 4 : gpuPaceTier === 0 ? 2 : 1,
+    flowStep: !gentle ? 4 : gpuPaceTier === 0 ? 2 : 1,
+    criticStep: !gentle ? 6 : gpuPaceTier === 0 ? 2 : 1,
+    breatherMs: isBg ? 10 : !isStreamingAfterStart ? 0 : gpuPaceTier === 0 ? 0 : 4,
+    fuseCombineAndCritic: !gentle,
+  };
 }
 
 export class RubatoWebGpuEngineV9 {
@@ -2066,61 +2205,99 @@ export class RubatoWebGpuEngineV9 {
     this.encodeSwiGluFfn(pass, prefix, M, xOff, hOff, t1Off, t2Off, outMode, g3Off);
   }
 
+  private encodeLoopedLayerStep(
+    pass: GPUComputePassEncoder,
+    L: number,
+    B: number,
+    step: LoopedLayerStep,
+    cfg: LoopedLayerStepDispatchConfig,
+  ) {
+    const M = B * L;
+    const agPrefix = `${cfg.stackPrefix}.ag`;
+    if (step.anchorBeforeLoop > 0) {
+      if (cfg.loopInjOff !== undefined) {
+        this.encodeAnchorGate(
+          pass, agPrefix, M, cfg.dim, cfg.gateRank, step.anchorBeforeLoop,
+          cfg.xOff, cfg.h0Off, cfg.d0Off, cfg.hOff, cfg.t1Off, cfg.t2Off,
+          cfg.loopInjOff, true,
+        );
+      } else {
+        this.encodeAnchorGate(
+          pass, agPrefix, M, cfg.dim, cfg.gateRank, step.anchorBeforeLoop,
+          cfg.xOff, cfg.h0Off, cfg.d0Off, cfg.hOff, cfg.t1Off, cfg.t2Off,
+        );
+      }
+    }
+    this.encodeConformerBlock(
+      pass, step.prefix, L, B, cfg.dim, cfg.heads, step.kernel,
+      cfg.useConv, step.gated, step.filmOff,
+      cfg.xOff, cfg.hOff, cfg.t1Off, cfg.t2Off,
+      cfg.cosOff, cfg.sinOff, cfg.ropeInAct,
+      cfg.useEbias ? `${step.prefix}.ebias` : null,
+      step.loopIdx,
+      cfg.graphMode,
+    );
+    if (step.saveH0After) {
+      this.encodeSaveAnchorH0(pass, agPrefix, M, cfg.dim, cfg.xOff, cfg.h0Off, cfg.d0Off, cfg.hOff);
+    }
+  }
+
+  private encodeLoopedStack(
+    pass: GPUComputePassEncoder,
+    L: number,
+    B: number,
+    cfg: LoopedStackConfig,
+  ) {
+    const plan = buildLoopedLayerPlan(cfg);
+    if (cfg.nPre === 0) {
+      this.encodeSaveAnchorH0(
+        pass, `${cfg.stackPrefix}.ag`, B * L, cfg.dim,
+        cfg.xOff, cfg.h0Off, cfg.d0Off, cfg.hOff,
+      );
+    }
+    for (const step of plan) {
+      this.encodeLoopedLayerStep(pass, L, B, step, cfg);
+    }
+  }
+
   private encodeMacroPass(
     pass: GPUComputePassEncoder, M: number, filmBaseOff: number, sbiasOff: number, outBarMacroOff: number,
   ) {
     const D = D_MACRO;
-    const H = this.cfg.macro_heads;
     const cosOff = this.u32Off('rope.bar_cos');
     const sinOff = this.u32Off('rope.bar_sin');
-    const nPre = this.cfg.macro_pre_layers;
-    const nCore = this.cfg.macro_core_layers;
-    const nCoda = this.cfg.macro_coda_layers;
-    const maxL = this.cfg.macro_max_loops;
-    const kLoops = this.cfg.macro_default_loops;
 
     this.dispW8(pass, 'm.in0', M, OFF_BAR_IN, OFF_BAR_H, 0);
     this.dispLN(pass, M, D, 1, OFF_BAR_H, OFF_BAR_T1, 'm.in_ln');
     this.dispW8(pass, 'm.in1', M, OFF_BAR_T1, OFF_BAR_X, 0);
 
-    for (let i = 0; i < nPre; i++) {
-      this.encodeConformerBlock(
-        pass, `m.pre${i}`, M, 1, D, H, this.cfg.macro_pre_kernels[i],
-        true, false, filmBaseOff + i * 4 * D,
-        OFF_BAR_X, OFF_BAR_H, OFF_BAR_T1, OFF_BAR_T2, cosOff, sinOff, false,
-        `m.pre${i}.ebias`, 0, 'bar2',
-      );
-    }
-    this.encodeSaveAnchorH0(pass, 'm.ag', M, D, OFF_BAR_X, OFF_BAR_H0, OFF_BAR_D0, OFF_BAR_H);
-
-    const coreBaseOff = filmBaseOff + nPre * 4 * D;
-    for (let k = 0; k < kLoops; k++) {
-      if (k > 0) {
-        this.encodeAnchorGate(
-          pass, 'm.ag', M, D, this.cfg.macro_gate_rank, k,
-          OFF_BAR_X, OFF_BAR_H0, OFF_BAR_D0, OFF_BAR_H, OFF_BAR_T1, OFF_BAR_T2,
-        );
-      }
-      for (let i = 0; i < nCore; i++) {
-        const fOff = coreBaseOff + (k * nCore + i) * 7 * D;
-        this.encodeConformerBlock(
-          pass, `m.c${i}`, M, 1, D, H, this.cfg.macro_core_kernels[i],
-          true, true, fOff,
-          OFF_BAR_X, OFF_BAR_H, OFF_BAR_T1, OFF_BAR_T2, cosOff, sinOff, false,
-          `m.c${i}.ebias`, k, 'bar2',
-        );
-      }
-    }
-
-    const codaBaseOff = coreBaseOff + maxL * nCore * 7 * D;
-    for (let i = 0; i < nCoda; i++) {
-      this.encodeConformerBlock(
-        pass, `m.cod${i}`, M, 1, D, H, this.cfg.macro_coda_kernels[i],
-        true, false, codaBaseOff + i * 4 * D,
-        OFF_BAR_X, OFF_BAR_H, OFF_BAR_T1, OFF_BAR_T2, cosOff, sinOff, false,
-        `m.cod${i}.ebias`, 0, 'bar2',
-      );
-    }
+    this.encodeLoopedStack(pass, M, 1, {
+      stackPrefix: 'm',
+      dim: D,
+      filmBaseOff,
+      nPre: this.cfg.macro_pre_layers,
+      nCore: this.cfg.macro_core_layers,
+      nCoda: this.cfg.macro_coda_layers,
+      maxLoops: this.cfg.macro_max_loops,
+      loops: this.cfg.macro_default_loops,
+      useConv: true,
+      preKernels: this.cfg.macro_pre_kernels,
+      coreKernels: this.cfg.macro_core_kernels,
+      codaKernels: this.cfg.macro_coda_kernels,
+      heads: this.cfg.macro_heads,
+      gateRank: this.cfg.macro_gate_rank,
+      xOff: OFF_BAR_X,
+      hOff: OFF_BAR_H,
+      h0Off: OFF_BAR_H0,
+      d0Off: OFF_BAR_D0,
+      t1Off: OFF_BAR_T1,
+      t2Off: OFF_BAR_T2,
+      cosOff,
+      sinOff,
+      ropeInAct: false,
+      useEbias: true,
+      graphMode: 'bar2',
+    });
 
     this.dispLN(pass, M, D, 0, OFF_BAR_X, OFF_BAR_H, 'm.fln');
     this.dispW8(pass, 'm.h0', M, OFF_BAR_H, OFF_BAR_T1, 1);
@@ -2148,46 +2325,30 @@ export class RubatoWebGpuEngineV9 {
 
     const pCosOff = this.u32Off('rope.phr_cos');
     const pSinOff = this.u32Off('rope.phr_sin');
-    const nPre = this.cfg.phrase_pre_layers;
-    const nCore = this.cfg.phrase_core_layers;
-    const nCoda = this.cfg.phrase_coda_layers;
-    const maxL = this.cfg.phrase_max_loops;
-    const kLoops = this.cfg.phrase_default_loops;
-
-    for (let i = 0; i < nPre; i++) {
-      this.encodeConformerBlock(
-        pass, `p.pre${i}`, P, 1, D_PHRASE, this.cfg.phrase_heads, 0,
-        false, false, pFilmBaseOff + i * 4 * D_PHRASE,
-        OFF_PHR_X, OFF_PHR_H, OFF_PHR_T1, OFF_PHR_T2, pCosOff, pSinOff, false,
-      );
-    }
-    this.encodeSaveAnchorH0(pass, 'p.ag', P, D_PHRASE, OFF_PHR_X, OFF_PHR_H0, OFF_PHR_D0, OFF_PHR_H);
-
-    const coreBaseOff = pFilmBaseOff + nPre * 4 * D_PHRASE;
-    for (let k = 0; k < kLoops; k++) {
-      if (k > 0) {
-        this.encodeAnchorGate(
-          pass, 'p.ag', P, D_PHRASE, this.cfg.phrase_gate_rank, k,
-          OFF_PHR_X, OFF_PHR_H0, OFF_PHR_D0, OFF_PHR_H, OFF_PHR_T1, OFF_PHR_T2,
-        );
-      }
-      for (let i = 0; i < nCore; i++) {
-        this.encodeConformerBlock(
-          pass, `p.c${i}`, P, 1, D_PHRASE, this.cfg.phrase_heads, 0,
-          false, true, coreBaseOff + (k * nCore + i) * 6 * D_PHRASE,
-          OFF_PHR_X, OFF_PHR_H, OFF_PHR_T1, OFF_PHR_T2, pCosOff, pSinOff, false,
-        );
-      }
-    }
-
-    const codaBaseOff = coreBaseOff + maxL * nCore * 6 * D_PHRASE;
-    for (let i = 0; i < nCoda; i++) {
-      this.encodeConformerBlock(
-        pass, `p.cod${i}`, P, 1, D_PHRASE, this.cfg.phrase_heads, 0,
-        false, false, codaBaseOff + i * 4 * D_PHRASE,
-        OFF_PHR_X, OFF_PHR_H, OFF_PHR_T1, OFF_PHR_T2, pCosOff, pSinOff, false,
-      );
-    }
+    this.encodeLoopedStack(pass, P, 1, {
+      stackPrefix: 'p',
+      dim: D_PHRASE,
+      filmBaseOff: pFilmBaseOff,
+      nPre: this.cfg.phrase_pre_layers,
+      nCore: this.cfg.phrase_core_layers,
+      nCoda: this.cfg.phrase_coda_layers,
+      maxLoops: this.cfg.phrase_max_loops,
+      loops: this.cfg.phrase_default_loops,
+      useConv: false,
+      heads: this.cfg.phrase_heads,
+      gateRank: this.cfg.phrase_gate_rank,
+      xOff: OFF_PHR_X,
+      hOff: OFF_PHR_H,
+      h0Off: OFF_PHR_H0,
+      d0Off: OFF_PHR_D0,
+      t1Off: OFF_PHR_T1,
+      t2Off: OFF_PHR_T2,
+      cosOff: pCosOff,
+      sinOff: pSinOff,
+      ropeInAct: false,
+      useEbias: false,
+      graphMode: 'none',
+    });
 
     this.dispLN(pass, P, D_PHRASE, 0, OFF_PHR_X, OFF_PHR_H, 'p.fln');
     this.dispW8(pass, 'p.h0', P, OFF_PHR_H, OFF_PHR_T1, 1);
@@ -2205,91 +2366,48 @@ export class RubatoWebGpuEngineV9 {
     this.dispW8(pass, 'e.ploop', L, OFF_NOTE_PHRASE, OFF_LOOP_INJ, 3);
   }
 
-  private buildEncLayerPlan(eFilmBaseOff: number, encLoops: number): Array<{
-    prefix: string;
-    kernel: number;
-    gated: boolean;
-    filmOff: number;
-    loopIdx: number;
-    saveH0After: boolean;
-    anchorBeforeLoop: number;
-  }> {
-    const D = D_MODEL;
-    const nPre = this.cfg.enc_pre_layers;
-    const nCore = this.cfg.enc_core_layers;
-    const nCoda = this.cfg.enc_coda_layers;
-    const maxL = this.cfg.enc_max_loops;
-    const plan: Array<{
-      prefix: string;
-      kernel: number;
-      gated: boolean;
-      filmOff: number;
-      loopIdx: number;
-      saveH0After: boolean;
-      anchorBeforeLoop: number;
-    }> = [];
-
-    for (let i = 0; i < nPre; i++) {
-      plan.push({
-        prefix: `e.pre${i}`,
-        kernel: this.cfg.enc_pre_kernels[i],
-        gated: false,
-        filmOff: eFilmBaseOff + i * 4 * D,
-        loopIdx: 0,
-        saveH0After: i === nPre - 1,
-        anchorBeforeLoop: -1,
-      });
-    }
-    const coreBase = eFilmBaseOff + nPre * 4 * D;
-    for (let k = 0; k < encLoops; k++) {
-      for (let i = 0; i < nCore; i++) {
-        plan.push({
-          prefix: `e.c${i}`,
-          kernel: this.cfg.enc_core_kernels[i],
-          gated: true,
-          filmOff: coreBase + (k * nCore + i) * 7 * D,
-          loopIdx: k,
-          saveH0After: false,
-          anchorBeforeLoop: k > 0 && i === 0 ? k : -1,
-        });
-      }
-    }
-    const codaBase = coreBase + maxL * nCore * 7 * D;
-    for (let i = 0; i < nCoda; i++) {
-      plan.push({
-        prefix: `e.cod${i}`,
-        kernel: this.cfg.enc_coda_kernels[i],
-        gated: false,
-        filmOff: codaBase + i * 4 * D,
-        loopIdx: 0,
-        saveH0After: false,
-        anchorBeforeLoop: -1,
-      });
-    }
-    return plan;
+  private buildEncLayerPlan(eFilmBaseOff: number, encLoops: number): LoopedLayerStep[] {
+    return buildLoopedLayerPlan({
+      stackPrefix: 'e',
+      dim: D_MODEL,
+      filmBaseOff: eFilmBaseOff,
+      nPre: this.cfg.enc_pre_layers,
+      nCore: this.cfg.enc_core_layers,
+      nCoda: this.cfg.enc_coda_layers,
+      maxLoops: this.cfg.enc_max_loops,
+      loops: encLoops,
+      useConv: true,
+      preKernels: this.cfg.enc_pre_kernels,
+      coreKernels: this.cfg.enc_core_kernels,
+      codaKernels: this.cfg.enc_coda_kernels,
+    });
   }
 
   private encodeEncoderPlanStep(
     pass: GPUComputePassEncoder,
     L: number,
-    step: ReturnType<RubatoWebGpuEngineV9['buildEncLayerPlan']>[number],
+    step: LoopedLayerStep,
   ) {
     const { OFF_X, OFF_H, OFF_H0, OFF_D0, OFF_LOOP_INJ, OFF_T1, OFF_T2 } = this.arena;
-    if (step.anchorBeforeLoop > 0) {
-      this.encodeAnchorGate(
-        pass, 'e.ag', L, D_MODEL, this.cfg.enc_gate_rank, step.anchorBeforeLoop,
-        OFF_X, OFF_H0, OFF_D0, OFF_H, OFF_T1, OFF_T2, OFF_LOOP_INJ, true,
-      );
-    }
-    this.encodeConformerBlock(
-      pass, step.prefix, L, 1, D_MODEL, this.cfg.enc_heads, step.kernel,
-      true, step.gated, step.filmOff,
-      OFF_X, OFF_H, OFF_T1, OFF_T2, OFF_ROPE_COS, OFF_ROPE_SIN, true,
-      `${step.prefix}.ebias`, step.loopIdx,
-    );
-    if (step.saveH0After) {
-      this.encodeSaveAnchorH0(pass, 'e.ag', L, D_MODEL, OFF_X, OFF_H0, OFF_D0, OFF_H);
-    }
+    this.encodeLoopedLayerStep(pass, L, 1, step, {
+      stackPrefix: 'e',
+      dim: D_MODEL,
+      heads: this.cfg.enc_heads,
+      gateRank: this.cfg.enc_gate_rank,
+      useConv: true,
+      xOff: OFF_X,
+      hOff: OFF_H,
+      h0Off: OFF_H0,
+      d0Off: OFF_D0,
+      t1Off: OFF_T1,
+      t2Off: OFF_T2,
+      cosOff: OFF_ROPE_COS,
+      sinOff: OFF_ROPE_SIN,
+      ropeInAct: true,
+      loopInjOff: OFF_LOOP_INJ,
+      useEbias: true,
+      graphMode: 'note8',
+    });
   }
 
   private encodeEncoderHead(
@@ -2406,65 +2524,21 @@ export class RubatoWebGpuEngineV9 {
     }
   }
 
-  private buildCriticLayerPlan(): Array<{
-    prefix: string;
-    kernel: number;
-    gated: boolean;
-    filmOff: number;
-    saveH0After: boolean;
-    anchorBeforeLoop: number;
-  }> {
-    const D = D_CRITIC;
-    const base = this.arena.OFF_FILM_CRIT;
-    const nPre = this.cfg.critic_pre_layers;
-    const nCore = this.cfg.critic_core_layers;
-    const nCoda = this.cfg.critic_coda_layers;
-    const maxL = this.cfg.critic_max_loops;
-    const kLoops = this.cfg.critic_default_loops;
-    const plan: Array<{
-      prefix: string;
-      kernel: number;
-      gated: boolean;
-      filmOff: number;
-      saveH0After: boolean;
-      anchorBeforeLoop: number;
-    }> = [];
-
-    for (let i = 0; i < nPre; i++) {
-      plan.push({
-        prefix: `c.pre${i}`,
-        kernel: this.cfg.critic_pre_kernels[i],
-        gated: false,
-        filmOff: base + i * 4 * D,
-        saveH0After: i === nPre - 1,
-        anchorBeforeLoop: -1,
-      });
-    }
-    const coreBase = base + nPre * 4 * D;
-    for (let k = 0; k < kLoops; k++) {
-      for (let i = 0; i < nCore; i++) {
-        plan.push({
-          prefix: `c.c${i}`,
-          kernel: this.cfg.critic_core_kernels[i],
-          gated: true,
-          filmOff: coreBase + (k * nCore + i) * 7 * D,
-          saveH0After: false,
-          anchorBeforeLoop: k > 0 && i === 0 ? k : -1,
-        });
-      }
-    }
-    const codaBase = coreBase + maxL * nCore * 7 * D;
-    for (let i = 0; i < nCoda; i++) {
-      plan.push({
-        prefix: `c.cod${i}`,
-        kernel: this.cfg.critic_coda_kernels[i],
-        gated: false,
-        filmOff: codaBase + i * 4 * D,
-        saveH0After: false,
-        anchorBeforeLoop: -1,
-      });
-    }
-    return plan;
+  private buildCriticLayerPlan(): LoopedLayerStep[] {
+    return buildLoopedLayerPlan({
+      stackPrefix: 'c',
+      dim: D_CRITIC,
+      filmBaseOff: this.arena.OFF_FILM_CRIT,
+      nPre: this.cfg.critic_pre_layers,
+      nCore: this.cfg.critic_core_layers,
+      nCoda: this.cfg.critic_coda_layers,
+      maxLoops: this.cfg.critic_max_loops,
+      loops: this.cfg.critic_default_loops,
+      useConv: true,
+      preKernels: this.cfg.critic_pre_kernels,
+      coreKernels: this.cfg.critic_core_kernels,
+      codaKernels: this.cfg.critic_coda_kernels,
+    });
   }
 
   private encodeCriticStem(pass: GPUComputePassEncoder, L: number, B: number, yOff: number) {
@@ -2480,24 +2554,27 @@ export class RubatoWebGpuEngineV9 {
   private encodeCriticPlanStep(
     pass: GPUComputePassEncoder,
     L: number, B: number,
-    step: ReturnType<RubatoWebGpuEngineV9['buildCriticLayerPlan']>[number],
+    step: LoopedLayerStep,
   ) {
     const { OFF_X, OFF_H, OFF_H0, OFF_D0, OFF_T1, OFF_T2 } = this.arena;
-    const M = B * L;
-    if (step.anchorBeforeLoop > 0) {
-      this.encodeAnchorGate(
-        pass, 'c.ag', M, D_CRITIC, this.cfg.critic_gate_rank, step.anchorBeforeLoop,
-        OFF_X, OFF_H0, OFF_D0, OFF_H, OFF_T1, OFF_T2,
-      );
-    }
-    this.encodeConformerBlock(
-      pass, step.prefix, L, B, D_CRITIC, 6, step.kernel,
-      true, step.gated, step.filmOff,
-      OFF_X, OFF_H, OFF_T1, OFF_T2, OFF_ROPE_COS, OFF_ROPE_SIN, true,
-    );
-    if (step.saveH0After) {
-      this.encodeSaveAnchorH0(pass, 'c.ag', M, D_CRITIC, OFF_X, OFF_H0, OFF_D0, OFF_H);
-    }
+    this.encodeLoopedLayerStep(pass, L, B, step, {
+      stackPrefix: 'c',
+      dim: D_CRITIC,
+      heads: 6,
+      gateRank: this.cfg.critic_gate_rank,
+      useConv: true,
+      xOff: OFF_X,
+      hOff: OFF_H,
+      h0Off: OFF_H0,
+      d0Off: OFF_D0,
+      t1Off: OFF_T1,
+      t2Off: OFF_T2,
+      cosOff: OFF_ROPE_COS,
+      sinOff: OFF_ROPE_SIN,
+      ropeInAct: true,
+      useEbias: false,
+      graphMode: 'none',
+    });
   }
 
   private encodeCriticHead(pass: GPUComputePassEncoder, L: number, B: number, scoreSlot: number) {
@@ -2552,17 +2629,6 @@ export class RubatoWebGpuEngineV9 {
       if (shouldAbort?.()) throw new DOMException('Aborted', 'AbortError');
     }
     return gpuMs;
-  }
-
-  private async readActSlice(f32Offset: number, count: number): Promise<Float32Array> {
-    const byteLen = count * 4;
-    const enc = this.device.createCommandEncoder();
-    enc.copyBufferToBuffer(this.actBuf, f32Offset * 4, this.readBuf, 0, byteLen);
-    this.device.queue.submit([enc.finish()]);
-    await this.readBuf.mapAsync(GPUMapMode.READ, 0, byteLen);
-    const out = new Float32Array(this.readBuf.getMappedRange(0, byteLen)).slice();
-    this.readBuf.unmap();
-    return out;
   }
 
   private computeGlobalTempoBias(pooledBarCtx: Float32Array, mStyleCond: Float32Array, isStyled: boolean): number {
@@ -2655,131 +2721,6 @@ export class RubatoWebGpuEngineV9 {
       })),
     };
     return this.scoreCache;
-  }
-
-  /**
-   * Diagnostic raw tensor runner for exact layer-by-layer PyTorch W8 parity verification
-   * across elastic encoder depths (`K_enc = 2, 3, 4`) & flow steps (`2` or `4`).
-   */
-  async runRawParity(
-    barFeatures96: Float32Array,
-    barFirstOcc: Int16Array | number[],
-    barSectionId: Int16Array | number[],
-    M: number,
-    features144: Float32Array,
-    quarter: Float32Array,
-    gid: Int32Array | number[],
-    noteBarIdx: Int16Array | number[],
-    winPhraseIdx: Int32Array | number[],
-    L: number,
-    P: number,
-    x0: Float32Array,
-    styleId: number,
-    cfgScale: number,
-    encLoops = 3,
-    flowSteps: 2 | 4 = 4,
-  ): Promise<{
-    barMacro: Float32Array;
-    tempoBias: number;
-    scoreCtx: Float32Array;
-    muStyled: Float32Array;
-    yOut: Float32Array;
-    criticScore: number;
-  }> {
-    const {
-      OFF_ENC_CTX, OFF_MU_S0, OFF_MU_SK,
-      OFF_FILM_M_S0, OFF_FILM_M_SK, OFF_FILM_P_S0, OFF_FILM_P_SK, OFF_FILM_E_S0, OFF_FILM_E_SK,
-      OFF_SBIAS_M_S0, OFF_SBIAS_M_SK, OFF_SBIAS_P_S0, OFF_SBIAS_P_SK, OFF_SBIAS_E_S0, OFF_SBIAS_E_SK,
-      OFF_FLOW_COND, OFF_CAND_XT, OFF_CAND_Y, OFF_CRIT_SCORES,
-    } = this.arena;
-    const zStyle = this.lookupProto(styleId);
-    const isStyled = styleId !== 0;
-    const effCfg = isStyled ? cfgScale : 1.0;
-    const useCfg = isStyled && Math.abs(effCfg - 1.0) > 1e-3;
-    const mStyleCond = this.uploadStyleCondTables(
-      zStyle, OFF_FILM_M_SK, OFF_FILM_P_SK, OFF_FILM_E_SK, OFF_SBIAS_M_SK, OFF_SBIAS_P_SK, OFF_SBIAS_E_SK,
-    );
-
-    const bidxF = new Float32Array(L);
-    const wpidF = new Float32Array(L);
-    for (let i = 0; i < L; i++) {
-      bidxF[i] = noteBarIdx[i];
-      wpidF[i] = winPhraseIdx[i];
-    }
-    const gAttr = packGraphAttrV9(gid, features144, noteBarIdx, winPhraseIdx, 0, L);
-    const barGAttr = packBarGraphAttrV9(barFirstOcc, barSectionId, M);
-    const barFoF = new Float32Array(M);
-    for (let m = 0; m < M; m++) barFoF[m] = barFirstOcc[m];
-
-    const invT = new Float32Array(8);
-    for (let i = 0; i < 8; i++) invT[i] = 1.0 / Math.pow(500.0, (i * 2) / 16.0);
-    const invP = new Float32Array(6);
-    for (let i = 0; i < 6; i++) invP[i] = 1.0 / Math.pow(32.0, (i * 2) / 12.0);
-    const invI = new Float32Array(2);
-    for (let i = 0; i < 2; i++) invI[i] = 1.0 / Math.pow(256.0, (i * 2) / 4.0);
-    const cos = new Float32Array(L * 16);
-    const sin = new Float32Array(L * 16);
-    const q0 = quarter[0];
-    for (let i = 0; i < L; i++) {
-      const qRel = Math.max(0, Math.min(4096, quarter[i] - q0)) * 4.0;
-      const pRel = features144[i * OPUSLIN_V9_FEATURE_DIM] * 12.0;
-      for (let k = 0; k < 8; k++) { cos[i * 16 + k] = Math.cos(qRel * invT[k]); sin[i * 16 + k] = Math.sin(qRel * invT[k]); }
-      for (let k = 0; k < 6; k++) { cos[i * 16 + 8 + k] = Math.cos(pRel * invP[k]); sin[i * 16 + 8 + k] = Math.sin(pRel * invP[k]); }
-      for (let k = 0; k < 2; k++) { cos[i * 16 + 14 + k] = Math.cos(i * invI[k]); sin[i * 16 + 14 + k] = Math.sin(i * invI[k]); }
-    }
-
-    this.device.queue.writeBuffer(this.actBuf, OFF_BAR_IN * 4, barFeatures96.buffer, barFeatures96.byteOffset, M * OPUSLIN_V9_BAR_FEATURE_DIM * 4);
-    this.device.queue.writeBuffer(this.actBuf, OFF_BAR_FO * 4, barFoF);
-    this.device.queue.writeBuffer(this.actBuf, OFF_BAR_GRAPH_ATTR * 4, barGAttr.buffer, barGAttr.byteOffset, barGAttr.byteLength);
-    this.device.queue.writeBuffer(this.actBuf, OFF_NOTE_IN * 4, features144.buffer, features144.byteOffset, L * OPUSLIN_V9_FEATURE_DIM * 4);
-    this.device.queue.writeBuffer(this.actBuf, OFF_NOTE_BIDX * 4, bidxF);
-    this.device.queue.writeBuffer(this.actBuf, OFF_NOTE_WPID * 4, wpidF);
-    this.device.queue.writeBuffer(this.actBuf, OFF_ROPE_COS * 4, cos);
-    this.device.queue.writeBuffer(this.actBuf, OFF_ROPE_SIN * 4, sin);
-    this.device.queue.writeBuffer(this.actBuf, OFF_GRAPH_ATTR * 4, gAttr.buffer, gAttr.byteOffset, gAttr.byteLength);
-    this.device.queue.writeBuffer(this.actBuf, OFF_CAND_XT * 4, x0.buffer, x0.byteOffset, L * OPUSLIN_V9_TARGET_DIM * 4);
-
-    const ts = flowSteps === 4 ? this.cfg.flow_ts4 : this.cfg.flow_ts2;
-    for (let s = 0; s < flowSteps; s++) {
-      const c = this.computeFlowCondCpu(ts[s], zStyle, effCfg);
-      this.device.queue.writeBuffer(this.actBuf, (OFF_FLOW_COND + s * FLOW_COND_STRIDE) * 4, c.buffer, c.byteOffset, c.byteLength);
-    }
-
-    this.uniSlot = 0;
-    const cmd = this.device.createCommandEncoder();
-    const pass = cmd.beginComputePass();
-    if (useCfg) {
-      this.encodeMacroPass(pass, M, OFF_FILM_M_S0, OFF_SBIAS_M_S0, OFF_BAR_MACRO_S0);
-      this.encodePhraseAndEncoderPass(
-        pass, L, M, P, encLoops, OFF_BAR_MACRO_S0,
-        OFF_FILM_P_S0, OFF_SBIAS_P_S0, OFF_FILM_E_S0, OFF_SBIAS_E_S0, OFF_MU_S0, false,
-      );
-    }
-    this.encodeMacroPass(pass, M, OFF_FILM_M_SK, OFF_SBIAS_M_SK, OFF_BAR_MACRO_SK);
-    this.encodePhraseAndEncoderPass(
-      pass, L, M, P, encLoops, OFF_BAR_MACRO_SK,
-      OFF_FILM_P_SK, OFF_SBIAS_P_SK, OFF_FILM_E_SK, OFF_SBIAS_E_SK, OFF_MU_SK, true,
-    );
-    for (let s = 0; s < flowSteps; s++) {
-      this.encodeFlowStepPass(pass, L, 1, ts[s + 1] - ts[s], OFF_FLOW_COND + s * FLOW_COND_STRIDE, OFF_CAND_XT, s > 0);
-    }
-    const priorCfg = Math.min(1.0 + 0.55 * (effCfg - 1.0), 1.45);
-    this.dispUtil(pass, L * OPUSLIN_V9_TARGET_DIM, 8, L, OFF_MU_SK, OFF_MU_S0, OFF_CAND_XT, OFF_CAND_Y, useCfg ? 1 : 0, priorCfg, 1);
-    if (this.cfg.has_critic) {
-      this.encodeCriticPass(pass, L, 1, OFF_CAND_Y, 0);
-    }
-    pass.end();
-    this.device.queue.writeBuffer(this.uniBuf, 0, this.uniCpu.subarray(0, (this.uniSlot * UNIFORM_STRIDE) / 4));
-    this.device.queue.submit([cmd.finish()]);
-
-    const barMacro = await this.readActSlice(OFF_BAR_MACRO_SK, M * OPUSLIN_V9_MACRO_RAW_DIM);
-    const pooled = await this.readActSlice(OFF_BAR_POOL, D_MACRO);
-    const tempoBias = this.computeGlobalTempoBias(pooled, mStyleCond, isStyled);
-    const scoreCtx = await this.readActSlice(OFF_ENC_CTX, L * D_MODEL);
-    const muStyled = await this.readActSlice(OFF_MU_SK, L * OPUSLIN_V9_TARGET_DIM);
-    const yOut = await this.readActSlice(OFF_CAND_Y, L * OPUSLIN_V9_TARGET_DIM);
-    const critArr = this.cfg.has_critic ? await this.readActSlice(OFF_CRIT_SCORES, 1) : new Float32Array(1);
-    return { barMacro, tempoBias, scoreCtx, muStyled, yOut, criticScore: critArr[0] };
   }
 
   async predict(
@@ -2995,23 +2936,25 @@ export class RubatoWebGpuEngineV9 {
 
       if (shouldChunkGpu) {
         // Same proven 3-tier self-calibrating GPU pacing from v7 (zero UI/cursor jank on 165fps desktop & iPad!)
-        const gentle = isBg || isStreamingAfterStart;
-        const runBatch = this.tightGpu || gentle ? 1 : maxBatch;
+        const getPacing = () =>
+          getChunkedGpuPacingV9({
+            isBg,
+            isStreamingAfterStart,
+            maxBatch,
+            gpuPaceTier: this.gpuPaceTier,
+          });
+        const { gentle, runBatch, fuseCombineAndCritic } = getPacing();
         const attnHeadChunk = L > 512 ? 3 : 6;
         const mTilesTotal = Math.ceil(L / 64);
         const mTileChunk = L > 512 ? Math.ceil(mTilesTotal / 2) : mTilesTotal;
         let sliceIdx = 0;
         let slowStreak = 0;
 
-        const isSubLayer = () => gentle && this.gpuPaceTier >= 2;
-        const curEncStep = () => (!gentle && !this.tightGpu ? 4 : this.gpuPaceTier === 0 ? 2 : 1);
-        const curFlowStep = () => (!gentle && !this.tightGpu ? 4 : this.gpuPaceTier === 0 ? 2 : 1);
-        const curCriticStep = () => (!gentle && !this.tightGpu ? 6 : this.gpuPaceTier === 0 ? 2 : 1);
-        const curBreatherMs = () => {
-          if (isBg) return 10;
-          if (!isStreamingAfterStart) return this.tightGpu ? 2 : 0;
-          return this.gpuPaceTier === 0 ? 0 : 4;
-        };
+        const isSubLayer = () => getPacing().isSubLayer;
+        const curEncStep = () => getPacing().encStep;
+        const curFlowStep = () => getPacing().flowStep;
+        const curCriticStep = () => getPacing().criticStep;
+        const curBreatherMs = () => getPacing().breatherMs;
 
         const runSlice = async (encode: (pass: GPUComputePassEncoder) => void): Promise<number> => {
           const gpuMs = await this.submitGpuSlice(encode, curBreatherMs(), shouldAbort, gentle);
@@ -3211,20 +3154,29 @@ export class RubatoWebGpuEngineV9 {
               }
             }
           }
-          await runSlice((pass) => {
-            this.dispUtil(pass, chunkB * xtLen, 8, L, activeMuOff, OFF_MU_S0, xtBase, yBase, useCfg ? 1 : 0, priorCfg, chunkB);
-          });
-          if (winBestOf > 1 && this.cfg.has_critic) {
-            const cPlan = this.buildCriticLayerPlan();
-            await runSlice((pass) => this.encodeCriticStem(pass, L, chunkB, yBase));
-            for (let i = 0; i < cPlan.length; ) {
-              const endLayer = Math.min(cPlan.length, i + curCriticStep());
-              const isLast = endLayer === cPlan.length;
-              await runSlice((pass) => {
-                for (let l = i; l < endLayer; l++) this.encodeCriticPlanStep(pass, L, chunkB, cPlan[l]);
-                if (isLast) this.encodeCriticHead(pass, L, chunkB, bOff);
-              });
-              i = endLayer;
+          if (fuseCombineAndCritic) {
+            await runSlice((pass) => {
+              this.dispUtil(pass, chunkB * xtLen, 8, L, activeMuOff, OFF_MU_S0, xtBase, yBase, useCfg ? 1 : 0, priorCfg, chunkB);
+              if (winBestOf > 1 && this.cfg.has_critic) {
+                this.encodeCriticPass(pass, L, chunkB, yBase, bOff);
+              }
+            });
+          } else {
+            await runSlice((pass) => {
+              this.dispUtil(pass, chunkB * xtLen, 8, L, activeMuOff, OFF_MU_S0, xtBase, yBase, useCfg ? 1 : 0, priorCfg, chunkB);
+            });
+            if (winBestOf > 1 && this.cfg.has_critic) {
+              const cPlan = this.buildCriticLayerPlan();
+              await runSlice((pass) => this.encodeCriticStem(pass, L, chunkB, yBase));
+              for (let i = 0; i < cPlan.length; ) {
+                const endLayer = Math.min(cPlan.length, i + curCriticStep());
+                const isLast = endLayer === cPlan.length;
+                await runSlice((pass) => {
+                  for (let l = i; l < endLayer; l++) this.encodeCriticPlanStep(pass, L, chunkB, cPlan[l]);
+                  if (isLast) this.encodeCriticHead(pass, L, chunkB, bOff);
+                });
+                i = endLayer;
+              }
             }
           }
         }

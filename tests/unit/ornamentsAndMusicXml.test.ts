@@ -5,11 +5,11 @@ import { parseMusicXmlFile } from '../../src/engine/scoreImport';
 import { playOrnaments, type ScoreOrnament } from '../../src/engine/ornaments';
 import { defaultArpeggioMs, restorePerformance } from '../../src/engine/performance/render';
 import {
-  NeuralOrnamentEngineV5,
-  realizeOrnamentNeuralV5,
-  setOrnamentNetV5,
-  type OrnamentNetV5Json,
-} from '../../src/engine/performance/ornamentNetV5';
+  NeuralOrnamentEngineV6,
+  realizeOrnamentNeuralV6,
+  setOrnamentNetV6,
+  type OrnamentNetV6Json,
+} from '../../src/engine/performance/ornamentNetV6';
 import {
   pianoChannel,
   SOFT_REPEAT_HIGH_CHANNEL,
@@ -107,22 +107,21 @@ function encodeF16Array(vals: number[]): string {
   return btoa(bin);
 }
 
-function makeZeroOrnamentModel(): OrnamentNetV5Json {
-  const z1d = (n: number, val = 0) => ({ shape: [n], f16: encodeF16Array(new Array(n).fill(val)) });
-  const z2d = (r: number, c: number) => ({
-    shape: [r, c],
-    q8: btoa('\0'.repeat(r * c)),
-    scale: new Array(r).fill(0.01),
-  });
+function makeZeroOrnamentModel(): OrnamentNetV6Json {
+  const z1d = (n: number, val = 0) => ({ shape: [n], b64: encodeF16Array(new Array(n).fill(val)) });
+  const z2d = (r: number, c: number) => ({ shape: [r, c], b64: btoa('\0'.repeat(r * c * 2)) });
   // headB[0] = log2(10) ~ 3.32 so kPred=10; headB[1] = 1.0 -> landing ~ 0.76
   const headBias = new Array(34).fill(0);
   headBias[0] = 3.32;
   headBias[1] = 1.0;
   return {
-    version: 5,
-    tensors: {
-      'style_emb.weight': z2d(16, 32),
-      'in_proj.0.weight': z2d(256, 56),
+    version: 6,
+    in_dim: 28,
+    style_dim: 32,
+    knots: 16,
+    style_protos: [new Array(32).fill(0)],
+    weights: {
+      'in_proj.0.weight': z2d(256, 60),
       'in_proj.0.bias': z1d(256),
       'in_proj.1.weight': z1d(256, 1),
       'in_proj.1.bias': z1d(256),
@@ -147,7 +146,7 @@ function makeZeroOrnamentModel(): OrnamentNetV5Json {
       'final_norm.weight': z1d(256, 1),
       'final_norm.bias': z1d(256),
       'head.weight': z2d(34, 256),
-      'head.bias': { shape: [34], f16: encodeF16Array(headBias) },
+      'head.bias': { shape: [34], b64: encodeF16Array(headBias) },
     },
   };
 }
@@ -196,8 +195,8 @@ describe('MusicXML trill stop & unslashed grace note fixes', () => {
   });
 });
 
-describe('NeuralOrnamentEngineV5, pianoChannel routing, and restorePerformance native arpeggios', () => {
-  afterEach(() => setOrnamentNetV5(null));
+describe('NeuralOrnamentEngineV6, pianoChannel routing, and restorePerformance native arpeggios', () => {
+  afterEach(() => setOrnamentNetV6(null));
 
   it('preserves native neural arpeggio onsets untouched in restorePerformance at default sweep', () => {
     const midi = new Midi();
@@ -229,8 +228,8 @@ describe('NeuralOrnamentEngineV5, pianoChannel routing, and restorePerformance n
   });
 
   it('realizes long Romantic trills at sparkling piano speed and aligns final pitch to resolution', () => {
-    const engine = new NeuralOrnamentEngineV5(makeZeroOrnamentModel());
-    setOrnamentNetV5(engine);
+    const engine = new NeuralOrnamentEngineV6(makeZeroOrnamentModel());
+    setOrnamentNetV6(engine);
 
     const host: SimpleNote = { p: 82, s: 1.0, d: 2.0, v: 76, scoreIndex: 0 };
     const nextGrace: SimpleNote = { p: 81, s: 3.0, d: 0.12, v: 64, scoreIndex: 1 };
@@ -247,7 +246,7 @@ describe('NeuralOrnamentEngineV5, pianoChannel routing, and restorePerformance n
       period: 'romantic',
     };
 
-    const realized = realizeOrnamentNeuralV5(host, mark, undefined, nextGrace, engine, 0);
+    const realized = realizeOrnamentNeuralV6(host, mark, undefined, nextGrace, engine, 0);
     expect(realized).not.toBeNull();
     // 2-second Romantic trill should have sparkling concert density (24-36 notes, ~58-82ms avg IOI)
     expect(realized!.length).toBeGreaterThanOrEqual(24);
@@ -289,11 +288,11 @@ describe('NeuralOrnamentEngineV5, pianoChannel routing, and restorePerformance n
       quarterSeconds: 0.5,
       period: 'baroque',
     };
-    const mordent = realizeOrnamentNeuralV5({ p: 72, s: 0, d: 0.25, v: 70 }, mordentMark, undefined, undefined, engine, 0);
+    const mordent = realizeOrnamentNeuralV6({ p: 72, s: 0, d: 0.25, v: 70 }, mordentMark, undefined, undefined, engine, 0);
     expect(mordent).not.toBeNull();
     expect(mordent!.every((n) => !n.softRepeat)).toBe(true);
 
-    // playOrnaments dispatches cleanly to the active NeuralOrnamentEngineV5
+    // playOrnaments dispatches cleanly to the active NeuralOrnamentEngineV6
     const expanded = playOrnaments([host, nextGrace], [mark], 42, 0, undefined, 0);
     expect(expanded.length).toBe(realized!.length + 1);
   });

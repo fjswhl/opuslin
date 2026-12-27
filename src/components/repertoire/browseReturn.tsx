@@ -3,7 +3,7 @@ import { useLayoutEffect, useState, type MouseEvent } from 'react';
 import { Button } from '../ui/button';
 import { t } from '../../i18n';
 import type { MessageKey } from '../../i18n/catalog';
-import { currentUrl, linkUrl, navigate } from '../../navigation';
+import { currentUrl, linkUrl, navigate, searchHref } from '../../navigation';
 
 function plain(event: MouseEvent) {
   return !event.defaultPrevented && event.button === 0 && !event.ctrlKey && !event.altKey && !event.metaKey && !event.shiftKey;
@@ -47,8 +47,10 @@ export function useBrowseReturn<T>(initial: T, title: string, ready: boolean, se
     const to = linkUrl(control);
     if (to === from) return;
     event.preventDefault();
-    const catalogSearch = control.pathname === '/works' || control.pathname === '/browse/scores' ? search : '';
-    navigate(to, { state: { catalogSearch, browseOrigin: { from, to, title } } });
+    const target = (control.pathname === '/works' || control.pathname === '/browse/scores') && search
+      ? searchHref(control.pathname, search, control.search)
+      : to;
+    navigate(target, { state: { browseOrigin: { from, to: target, title } } });
   }
   return { view, setView, remember };
 }
