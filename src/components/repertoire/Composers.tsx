@@ -215,9 +215,7 @@ function ComposerPage({
   usePageSeo(
     location.pathname,
     {
-      title: chinese
-        ? `${name}${name !== full ? ` (${full})` : ''} · 钢琴作品与免费乐谱 | Opuslin`
-        : `${name} · Piano Scores & Recordings | Opuslin`,
+      title: `${name}${name !== full ? ` (${full})` : ''} · ${t('钢琴作品与免费乐谱')} | Opuslin`,
       description: chinese
         ? `在 Opuslin 谱林免费聆听${name}的 ${tracks.length} 首钢琴作品${albums.length ? `（${albums.length} 套作品集）` : ''}，支持实时跟谱与和声显示。`
         : `Listen to ${tracks.length} playable piano pieces${albums.length ? ` across ${albums.length} albums` : ''} by ${full} free on Opuslin with synchronized scores.`,
