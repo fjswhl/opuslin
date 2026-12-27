@@ -32,18 +32,27 @@ export function resolveSourceMeasureNumber(
   return index + 1;
 }
 
-// converter21 translates Humdrum layout-review comments into crimson
-// warning signs. Omit only those editorial flags before OSMD joins adjacent
-// words, preserving musical instructions, sound data and the original file.
-function engravingSource(xml: string) {
-  if (!xml.includes('converter21') || !xml.includes('⚠')) return xml;
-  const doc = new DOMParser().parseFromString(xml, 'application/xml');
+function directChild(el: Element, tag: string): Element | undefined {
+  for (let child = el.firstElementChild; child; child = child.nextElementSibling) {
+    if (child.tagName === tag) return child;
+  }
+  return undefined;
+}
+
+function xmlDuration(el: Element): number {
+  const dur = Number.parseInt(directChild(el, 'duration')?.textContent?.trim() ?? '0', 10);
+  return Number.isFinite(dur) ? dur : 0;
+}
+
+function omitConverterWarnings(doc: Document): boolean {
   if (
     ![...doc.querySelectorAll('encoding > software')].some(
       (s) => s.textContent?.trim() === 'converter21',
     )
-  )
-    return xml;
+  ) {
+    return false;
+  }
+  let changed = false;
   for (const words of doc.querySelectorAll('direction-type > words[color="#dc143c" i]')) {
     if (words.textContent?.trim() !== '⚠') continue;
     const type = words.parentElement!;
@@ -51,8 +60,175 @@ function engravingSource(xml: string) {
     words.remove();
     if (!type.childElementCount) type.remove();
     if (!direction.querySelector('direction-type, sound')) direction.remove();
+    changed = true;
   }
-  return doc;
+  return changed;
+}
+
+// OSMD computes staff skylines and inter-staff distance from <rest><display-octave>
+// even when print-object="no". MuseScore exports dragged/hidden rests with octaves
+// like -1 or 14..42, blowing up vertical spacing by hundreds of pixels and shrinking
+// two-row follow systems into a narrow strip.
+function sanitizeRestPositions(doc: Document): boolean {
+  let changed = false;
+  for (const rest of doc.querySelectorAll('note > rest')) {
+    const note = rest.parentElement;
+    if (!note) continue;
+    const stepEl = directChild(rest, 'display-step');
+    const octEl = directChild(rest, 'display-octave');
+    if (!stepEl && !octEl) continue;
+    const hidden = note.getAttribute('print-object') === 'no';
+    const oct = octEl ? Number.parseInt(octEl.textContent?.trim() ?? '', 10) : NaN;
+    if (hidden) {
+      stepEl?.remove();
+      octEl?.remove();
+      changed = true;
+    } else if (Number.isFinite(oct) && (oct < 1 || oct > 7)) {
+      stepEl?.remove();
+      octEl?.remove();
+      // Rests dragged 6+ octaves outside the 88-key piano are off-page MuseScore hide hacks.
+      if (oct >= 10 || oct <= -2) note.setAttribute('print-object', 'no');
+      changed = true;
+    }
+  }
+  return changed;
+}
+
+// OSMD processes <wedge> elements in XML document order without pending stop tracking.
+// In multi-voice measures, voice 1 can emit <wedge type="stop"> at a later tick before
+// <backup> rewinds to voice 2's <wedge type="crescendo|diminuendo">. Reorder standalone
+// same-measure stops to the matching tick inside the start voice so hairpins close cleanly.
+function repairCrossVoiceWedges(doc: Document): boolean {
+  let changed = false;
+  for (const part of doc.querySelectorAll('part')) {
+    const openWedges = new Set<string>();
+    for (const measure of part.querySelectorAll('measure')) {
+      let tick = 0;
+      const strayStops: Array<{ key: string; tick: number; dir: Element }> = [];
+      const children = [...measure.children];
+      for (let i = 0; i < children.length; i++) {
+        const child = children[i];
+        const startTick = tick;
+        if (child.tagName === 'note') {
+          if (!directChild(child, 'chord') && !directChild(child, 'grace')) {
+            tick += xmlDuration(child);
+          }
+        } else if (child.tagName === 'forward') {
+          tick += xmlDuration(child);
+        } else if (child.tagName === 'backup') {
+          tick = Math.max(0, tick - xmlDuration(child));
+        } else if (child.tagName === 'direction') {
+          const staff = directChild(child, 'staff')?.textContent?.trim() || '1';
+          const dirTypes = [...child.children].filter((el) => el.tagName === 'direction-type');
+          for (const dt of dirTypes) {
+            for (const wedge of [...dt.children].filter((el) => el.tagName === 'wedge')) {
+              const type = wedge.getAttribute('type')?.trim().toLowerCase();
+              const num = wedge.getAttribute('number')?.trim() || '1';
+              const key = `${staff}:${num}`;
+              if (type === 'crescendo' || type === 'diminuendo') {
+                openWedges.add(key);
+                const stopIdx = strayStops.findIndex((s) => s.key === key && s.tick > startTick);
+                if (stopIdx < 0) continue;
+                const stop = strayStops[stopIdx];
+                let scanTick = startTick;
+                let insertAfter: Element | null = null;
+                for (let k = i + 1; k < children.length; k++) {
+                  const el = children[k];
+                  if (el.tagName === 'backup') break;
+                  if (el.tagName === 'note') {
+                    if (!directChild(el, 'chord') && !directChild(el, 'grace')) {
+                      scanTick += xmlDuration(el);
+                    }
+                  } else if (el.tagName === 'forward') {
+                    scanTick += xmlDuration(el);
+                  }
+                  if (scanTick === stop.tick) {
+                    // Never split a chord: advance past immediately following <chord/> notes.
+                    let last = k;
+                    while (
+                      last + 1 < children.length &&
+                      children[last + 1].tagName === 'note' &&
+                      directChild(children[last + 1], 'chord')
+                    ) {
+                      last++;
+                    }
+                    insertAfter = children[last];
+                    break;
+                  }
+                  if (scanTick > stop.tick) break;
+                }
+                if (insertAfter) {
+                  measure.insertBefore(stop.dir, insertAfter.nextSibling);
+                  strayStops.splice(stopIdx, 1);
+                  openWedges.delete(key);
+                  changed = true;
+                }
+              } else if (type === 'stop') {
+                if (openWedges.has(key)) {
+                  openWedges.delete(key);
+                } else if (
+                  dirTypes.length === 1 &&
+                  dirTypes[0].childElementCount === 1 &&
+                  !directChild(child, 'sound') &&
+                  !directChild(child, 'offset')
+                ) {
+                  strayStops.push({ key, tick: startTick, dir: child });
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+  return changed;
+}
+
+// MuseScore authors sometimes drag playback-only tempo marks far off the staff to
+// simulate rubato while keeping <sound tempo>. OSMD ignores relative-y/default-y
+// vertical offsets and stacks them into tall staircases above the system. Omit only
+// clearly off-page tempo-sound markings for engraving; playback reads the raw XML.
+function omitOffpageTempoDirections(doc: Document): boolean {
+  let changed = false;
+  for (const dir of [...doc.querySelectorAll('direction')]) {
+    const children = [...dir.children];
+    if (!children.some((el) => el.tagName === 'sound' && el.hasAttribute('tempo'))) continue;
+    const types = children.filter((el) => el.tagName === 'direction-type');
+    if (types.length !== 1 || types[0].childElementCount !== 1) continue;
+    const mark = types[0].firstElementChild!;
+    if (mark.tagName !== 'words' && mark.tagName !== 'metronome') continue;
+    const ry = Math.abs(parseFloat(mark.getAttribute('relative-y') ?? '0'));
+    const dy = Math.abs(parseFloat(mark.getAttribute('default-y') ?? '0'));
+    const rx = Math.abs(parseFloat(mark.getAttribute('relative-x') ?? '0'));
+    if (
+      (Number.isFinite(ry) && ry >= 260) ||
+      (Number.isFinite(dy) && dy >= 300) ||
+      (Number.isFinite(rx) && Number.isFinite(ry) && rx >= 400 && ry >= 100)
+    ) {
+      dir.remove();
+      changed = true;
+    }
+  }
+  return changed;
+}
+
+// Prepare MusicXML strictly for OSMD visual engraving, preserving playback,
+// sound data and the original file intact.
+export function engravingSource(xml: string): string | Document {
+  const needsCheck =
+    (xml.includes('converter21') && xml.includes('⚠')) ||
+    xml.includes('<display-octave') ||
+    xml.includes('<wedge') ||
+    xml.includes('tempo=');
+  if (!needsCheck) return xml;
+  const doc = new DOMParser().parseFromString(xml, 'application/xml');
+  if (doc.querySelector('parsererror')) return xml;
+  const changed =
+    Number(omitConverterWarnings(doc)) +
+    Number(sanitizeRestPositions(doc)) +
+    Number(repairCrossVoiceWedges(doc)) +
+    Number(omitOffpageTempoDirections(doc));
+  return changed > 0 ? doc : xml;
 }
 
 // OSMD centers titles and publisher credits without reserving space for
