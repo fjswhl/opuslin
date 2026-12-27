@@ -7,6 +7,7 @@ config="./wrangler.accounts-test.$$.json"
 export PIANORA_TEST_CONFIG="$config"
 bg_pids=()
 cleanup() {
+  local exit_code=$?
   for pid in "${bg_pids[@]:-}"; do
     [ -n "$pid" ] || continue
     kill "$pid" 2>/dev/null || true
@@ -16,8 +17,27 @@ cleanup() {
     kill "$server" 2>/dev/null || true
     wait "$server" 2>/dev/null || true
   fi
-  rm -rf "$test_dir"
-  rm -f "$config"
+  if [ -d "${test_dir:-}" ]; then
+    local preserved=0
+    local log_name
+    for log_name in catalog-import.log worker.log; do
+      if [ -f "$test_dir/$log_name" ]; then
+        if [ "$preserved" -eq 0 ]; then
+          mkdir -p test-results || true
+          preserved=1
+        fi
+        cp "$test_dir/$log_name" "test-results/$log_name" || true
+        if [ "$exit_code" -ne 0 ]; then
+          {
+            printf '=== %s (tail) ===\n' "$log_name"
+            tail -n 100 "$test_dir/$log_name"
+          } >&2 || true
+        fi
+      fi
+    done
+    rm -rf "$test_dir" || true
+  fi
+  rm -f "${config:-}" || true
 }
 trap cleanup EXIT
 export PIANORA_TEST_DIR="$test_dir"
@@ -61,13 +81,27 @@ tool=node_modules/.bin/wrangler
 "$tool" d1 migrations apply DB --local --persist-to "$test_dir/state" -c "$config"
 "$tool" d1 migrations apply CATALOG --local --persist-to "$test_dir/state" -c "$config"
 node scripts/import-catalog.mjs --local --persist-to "$test_dir/state" --sql-out "$test_dir/catalog.sql"
-"$tool" d1 execute CATALOG --local --persist-to "$test_dir/state" --file "$test_dir/catalog.sql" -c "$config" > "$test_dir/catalog-import.log"
+"$tool" d1 execute CATALOG --local --persist-to "$test_dir/state" --file "$test_dir/catalog.sql" -c "$config" >"$test_dir/catalog-import.log" 2>&1
 "$tool" dev --local -c "$config" --port 8791 --persist-to "$test_dir/state" >"$test_dir/worker.log" 2>&1 &
 server=$!
-for attempt in $(seq 1 300); do
-  curl -fsS http://127.0.0.1:8791/api/account/options 2>/dev/null | grep -q "$CLERK_PUBLISHABLE_KEY" && break
+worker_ready=0
+for _ in $(seq 1 300); do
+  if curl -fsS http://127.0.0.1:8791/api/account/options 2>/dev/null | grep -q "$CLERK_PUBLISHABLE_KEY"; then
+    worker_ready=1
+    break
+  fi
+  if ! kill -0 "$server" 2>/dev/null; then
+    wait "$server" && server_status=0 || server_status=$?
+    server=""
+    printf 'ERROR: Local Worker (wrangler dev) exited before becoming ready (exit code %s).\n' "$server_status" >&2
+    exit 1
+  fi
   sleep 0.2
 done
+if [ "$worker_ready" -ne 1 ]; then
+  printf 'ERROR: Timed out after 60s waiting for local Worker at http://127.0.0.1:8791/api/account/options.\n' >&2
+  exit 1
+fi
 mkdir -p artifacts/release
 
 # Run independent read-only verifications concurrently with the DB account & recovery chain.
