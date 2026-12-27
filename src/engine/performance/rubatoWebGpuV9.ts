@@ -15,6 +15,7 @@
  */
 
 import {
+  blendWindowPred12V9,
   buildDualBand2DRoPEV9,
   buildOpuslinV9Windows,
   buildStreamingPartialPred12V9,
@@ -24,6 +25,7 @@ import {
   decodeOpuslinV9Performance,
   extractOpuslinV9Features,
   getStyleLatentV9,
+  normalizePred12ByWeightSumV9,
   OPUSLIN_V9_BAR_FEATURE_DIM,
   OPUSLIN_V9_BAR_TARGET_DIM,
   OPUSLIN_V9_CRITIC_IN_DIM,
@@ -44,6 +46,7 @@ import {
   OPUSLIN_V9_STYLE_DIM,
   OPUSLIN_V9_TARGET_DIM,
   OPUSLIN_V9_WINDOW_LEN,
+  scoreCacheKeyV9,
   type OpuslinV9RawResult,
   type StreamingTempoAnchor,
 } from './opuslinPerformerV9';
@@ -2645,28 +2648,7 @@ export class RubatoWebGpuEngineV9 {
 
   private getOrBuildScoreCache(score: ModelScore, styledKey: string): ScoreWebGpuCacheV9 {
     const n = score.notes.length;
-    let h = n * 2654435761;
-    const step = Math.max(1, Math.floor(n / 64));
-    for (let i = 0; i < n; i += step) {
-      const nt = score.notes[i];
-      const tw = nt.tempoWords;
-      const twHash = tw
-        ? (Math.round((tw[0] ?? 0) * 10) +
-            (Math.round((tw[1] ?? 0) * 10) << 5) +
-            (Math.round((tw[2] ?? 0) * 10) << 10) +
-            (Math.round((tw[3] ?? 0) * 10) << 15))
-        : 0;
-      h =
-        (Math.imul(h ^ nt.p, 16777619) ^
-          Math.round(nt.quarter * 16) ^
-          Math.round((nt.bpm || 0) * 4) ^
-          Math.round((nt.dynamic || 0) * 100) ^
-          twHash ^
-          (nt.arpeggio ? 1 : 0) ^
-          ((nt.ornamentKind ?? 0) << 1)) |
-        0;
-    }
-    const key = `v9|${score.composer}|${n}|${score.notes[0].p}|${score.notes[n - 1].p}|${h >>> 0}`;
+    const key = scoreCacheKeyV9(score);
 
     if (this.scoreCache && this.scoreCache.key === key) {
       if (styledKey && this.scoreCache.styledKey !== styledKey) {
@@ -3307,24 +3289,7 @@ export class RubatoWebGpuEngineV9 {
         const winPred12 = yAll.subarray(winBestK * xtLen, (winBestK + 1) * xtLen);
         commitStreamingWindowPred12V9(committed, weightSum, winPred12, start, L, ovLen);
       } else {
-        const ovLeft = wIdx > 0 ? Math.min(L, windows[wIdx - 1][1] - start) : 0;
-        const ovRight = wIdx + 1 < windows.length ? Math.min(L, end - windows[wIdx + 1][0]) : 0;
-        for (let i = 0; i < L; i++) {
-          let w = 1.0;
-          if (ovLeft > 1 && i < ovLeft) w *= 0.5 * (1.0 - Math.cos((Math.PI * i) / (ovLeft - 1)));
-          if (ovRight > 1 && i >= L - ovRight) {
-            const j = i - (L - ovRight);
-            w *= 0.5 * (1.0 + Math.cos((Math.PI * j) / (ovRight - 1)));
-          }
-          const gIdx = start + i;
-          weightSum[gIdx] += w;
-          const dst = gIdx * OPUSLIN_V9_TARGET_DIM;
-          for (let k = 0; k < winBestOf; k++) {
-            const src = k * xtLen + i * OPUSLIN_V9_TARGET_DIM;
-            const acc = candAccum[k];
-            for (let c = 0; c < OPUSLIN_V9_TARGET_DIM; c++) acc[dst + c] += w * yAll[src + c];
-          }
-        }
+        blendWindowPred12V9(candAccum, weightSum, yAll, windows, wIdx, winBestOf);
       }
       this.readBuf.unmap();
 
@@ -3362,11 +3327,7 @@ export class RubatoWebGpuEngineV9 {
         }
       }
       finalPred = candAccum[bestK];
-      for (let i = 0; i < n; i++) {
-        const inv = weightSum[i] > 0 ? 1 / weightSum[i] : 1;
-        const off = i * OPUSLIN_V9_TARGET_DIM;
-        for (let c = 0; c < OPUSLIN_V9_TARGET_DIM; c++) finalPred[off + c] *= inv;
-      }
+      normalizePred12ByWeightSumV9(finalPred, weightSum, n);
     }
 
     const { performance: decodedPerf, writtenDurArr } = decodeOpuslinV9Performance(
