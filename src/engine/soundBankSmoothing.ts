@@ -77,14 +77,30 @@ export function applySampleOnsetDeclick(pcm: Float32Array): void {
  * cached reads are never double-faded and evicted samples (`releaseDecoded()`)
  * are automatically de-clicked again on subsequent decode.
  */
+type PlayableSample = BasicSample & {
+  getPlayableAudio?: () => Float32Array | undefined;
+};
+
 export function attachLazySampleDeclick(bank: BasicSoundBank): void {
   if (!Array.isArray(bank.samples)) return;
-  for (const sample of bank.samples) {
+  for (const sample of bank.samples as PlayableSample[]) {
     if (!sample || typeof sample.getAudioData !== 'function' || lazyDeclickWrappedSamples.has(sample)) {
       continue;
     }
-    const origGetAudioData = sample.getAudioData;
     lazyDeclickWrappedSamples.add(sample);
+    if (typeof sample.getPlayableAudio === 'function') {
+      const origGetPlayableAudio = sample.getPlayableAudio;
+      sample.getPlayableAudio = function (this: PlayableSample): Float32Array | undefined {
+        const wasDecoded = this.isDecoded;
+        const pcm = origGetPlayableAudio.call(this);
+        if (pcm && !wasDecoded && this.isDecoded) {
+          applySampleOnsetDeclick(pcm);
+        }
+        return pcm;
+      };
+      continue;
+    }
+    const origGetAudioData = sample.getAudioData;
     sample.getAudioData = function (this: BasicSample): Float32Array {
       const wasDecoded = this.isDecoded;
       const pcm = origGetAudioData.call(this);
