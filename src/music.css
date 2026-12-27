@@ -576,6 +576,45 @@
 .sound-fields-compact .mixer-field { gap: 4px; }
 .sound-fields-compact .mixer-field > label { font-size: 12px; }
 .sound-fields-compact .level-control { font-size: 12px; }
+.choice-option:has(.sound-option) > span:first-child {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+.choice-option:has(.sound-option) > span:not(:first-child) {
+  color: var(--red);
+  flex: none;
+}
+.sound-option {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  width: 100%;
+  min-width: 0;
+}
+.sound-option-name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.sound-option-meta {
+  flex: none;
+  font-size: 11.5px;
+  font-weight: 400;
+  color: var(--ink-3);
+  white-space: nowrap;
+}
+.choice-trigger .sound-option-meta {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
 .sound-meta-row {
   display: flex;
   align-items: center;
@@ -604,8 +643,9 @@
   align-items: center;
   justify-content: space-between;
   flex-wrap: wrap;
-  gap: 6px 8px;
-  padding: 6px 9px;
+  gap: 6px 10px;
+  padding: 7px 10px;
+  border: 1px solid color-mix(in srgb, var(--red) 24%, transparent);
   border-radius: var(--r-sm, 8px);
   background: var(--danger-bg);
   color: var(--danger-ink);
